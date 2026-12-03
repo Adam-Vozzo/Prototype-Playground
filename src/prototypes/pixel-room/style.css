@@ -1,0 +1,184 @@
+/* Pixel Room – classes prefixed pr- ; injected on mount, removed on unmount.
+   DESIGN.md: 40px+ targets (48 on touch), labelled toggles with aria-pressed,
+   an accordion disclosure, motion tokens. */
+
+.pr { position: absolute; inset: 0; display: flex; flex-direction: column; background: #07070c; color: #eceaf4; }
+
+.pr-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.pr-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  background: #0b0a12;
+}
+@supports (image-rendering: pixelated) { .pr-canvas { image-rendering: pixelated; } }
+
+.pr-msg {
+  position: absolute;
+  inset: auto 16px 50% 16px;
+  transform: translateY(50%);
+  margin: 0 auto;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  background: #17181f;
+  border: 1px solid #3a3d4c;
+  border-radius: 12px;
+}
+
+/* ---------- touch pad: coarse pointers only ---------- */
+.pr-pad { display: none; }
+@media (pointer: coarse) {
+  .pr-pad {
+    position: absolute;
+    inset: auto max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .pr-pad[hidden] { display: none; }
+  .pr-pad-move { display: flex; gap: 12px; }
+}
+.pr-pad-btn {
+  pointer-events: auto;
+  width: 60px;
+  height: 60px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f4f1ff;
+  background: rgba(20, 19, 34, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.pr-pad-jump { width: 72px; height: 72px; border-radius: 999px; }
+.pr-pad-btn.is-down { background: rgba(224, 119, 44, 0.55); border-color: rgba(255, 215, 122, 0.8); transform: scale(0.94); }
+
+/* ---------- bottom panel ---------- */
+.pr-panel {
+  flex: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #111019;
+  padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+}
+.pr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.pr-disc {
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 8px;
+  margin-left: -8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+@media (hover: hover) { .pr-disc:hover { background: rgba(255, 255, 255, 0.07); } }
+.pr-disc:active { transform: scale(0.97); }
+.pr-disc-sum { font-weight: 400; color: #a9a6bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-chev { transition: transform var(--dur-3) var(--ease-out); }
+.pr-disc[aria-expanded='false'] .pr-chev { transform: rotate(180deg); }
+.pr-fps { font-size: 12px; color: #8d8aa3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.pr-drawer {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--dur-3) var(--ease-out);
+}
+.pr.is-closed .pr-drawer { grid-template-rows: 0fr; transition-timing-function: var(--ease-in); transition-duration: var(--dur-2); }
+.pr-drawer-in { overflow: hidden; min-height: 0; }
+
+.pr-views { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0 0 4px; border: 0; }
+.pr-views legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pr-seg { position: relative; flex: 1 1 0; min-width: 84px; }
+.pr-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; pointer-events: none; }
+.pr-seg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: #1c1b29;
+  border: 1px solid #2f2d42;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+@media (hover: hover) { .pr-seg:hover span { border-color: #6a6690; } }
+.pr-seg:active span { transform: scale(0.96); }
+.pr-seg input:checked + span { background: #3d2a1c; border-color: #e0772c; color: #ffe9c8; font-weight: 600; box-shadow: inset 0 -2px 0 #f6a945; }
+.pr-seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.pr-caption { margin: 8px 0 10px; min-height: 3em; max-width: 75ch; font-size: 14px; line-height: 1.45; color: #cfcbe0; }
+
+.pr-toggles { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+.pr-tog {
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: #1c1b29;
+  border: 1px solid #2f2d42;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+/* state toggle: a switch pip that fills when on (a cue besides colour) */
+.pr-tog::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid #77738f;
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+.pr-tog[aria-pressed='true'] { background: #23302e; border-color: #3ea8a0; }
+.pr-tog[aria-pressed='true']::before { background: #6fd6c4; border-color: #6fd6c4; }
+@media (hover: hover) { .pr-tog:hover { border-color: #6a6690; } .pr-tog[aria-pressed='true']:hover { border-color: #6fd6c4; } }
+.pr-tog:active { transform: scale(0.96); }
+
+.pr-keys { display: none; margin: 0 0 12px; font-size: 13px; color: #8d8aa3; }
+@media (hover: hover) and (pointer: fine) { .pr-keys { display: block; } }
+
+@media (pointer: coarse) {
+  .pr-seg span, .pr-tog { min-height: var(--tap-lg); }
+}
+@media (max-width: 520px) {
+  .pr-seg { flex: 1 1 calc(33% - 6px); min-width: 0; }
+  .pr-fps { display: none; }
+}
+/* Short landscape phones: keep the room as big as possible */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pr-caption { min-height: 0; margin: 4px 0 6px; font-size: 13px; }
+  .pr-seg span, .pr-tog { min-height: var(--tap); }
+}
