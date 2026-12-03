@@ -4,8 +4,9 @@
 //   jfa        jump flood: nearest emitter/occluder per pixel = a distance field
 //   cascades   radiance cascades: 5 probe grids, each with 4× the rays over 4× the reach,
 //              traced through the distance field and merged far → near
-//   resolve    cascade 0 averaged per probe = irradiance (bilinear-filtered when read)
-//   composite  albedo × light + emission, wrapped onto wall edges via the baked normals
+//   resolve    cascade 0 averaged per probe = irradiance, blended with last frame's
+//   composite  albedo × (cascade light + lamps) + emission. Lamps are the moving
+//              lights: per pixel, stepped falloff, shadow marched through the walls
 //   bloom      quarter-res blur of the bright part
 //   grade      tonemap → ordered dither → snap to the palette (or a debug view) → canvas
 
@@ -26,7 +27,17 @@ export interface FrameOpts {
   bounce: boolean;
   bloom: boolean;
   flicker: number; // 0..1 amplitude (reduced motion turns it down)
+  lamps: Lamp[];
 }
+
+/** A moving light, lit analytically per pixel with a marched shadow (not through the cascades). */
+export interface Lamp {
+  x: number;
+  y: number;
+  radius: number;
+  color: [number, number, number]; // linear, × intensity
+}
+export const MAX_LAMPS = 8;
 
 export interface StaticLayers {
   albedo: Uint8Array;
@@ -57,8 +68,10 @@ const float PI = 3.14159265;
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 `;
 
-// Emission shared by the scene and composite passes. Static strength is packed
-// as group << 6 | strength; dynamic strength is a / 4.
+// Emission shared by the scene and composite passes. Static a = flicker group << 6 | strength.
+// Dynamic a = mode << 6 | strength, mode 0 = seen and casts light, 1 = seen only
+// (sparks, fireflies, the fast flame: tiny or twitchy sources make the cascades
+// crawl), 2 = casts light only.
 const EMISSION = `
 uniform sampler2D u_emis;
 uniform sampler2D u_dEmis;
@@ -66,18 +79,19 @@ uniform float u_time;
 uniform float u_flick;
 float flicker(int g, vec2 p) {
   float t = u_time;
-  if (g == 1) return 1.0 - u_flick * (0.25 + 0.25 * sin(t * 1.7 + p.x * 0.13));
-  if (g == 2) return 1.0 - u_flick * (0.3 + 0.3 * sin(t * 0.9 + p.y * 0.21 + p.x * 0.05));
-  if (g == 3) return 1.0 - u_flick * (0.25 + 0.25 * sin(t * 13.0 + p.x * 1.7) * sin(t * 7.3 + p.x * 0.9));
+  if (g == 1) return 1.0 - u_flick * (0.12 + 0.12 * sin(t * 1.1 + p.x * 0.13));
+  if (g == 2) return 1.0 - u_flick * (0.15 + 0.15 * sin(t * 0.7 + p.y * 0.21 + p.x * 0.05));
+  if (g == 3) return 1.0 - u_flick * (0.12 + 0.12 * sin(t * 2.3 + p.x * 1.7) * sin(t * 1.4 + p.x * 0.9));
   return 1.0;
 }
 // rgb = colour (linear), a = strength in radiance units
-vec4 emission(ivec2 p) {
+vec4 emission(ivec2 p, bool forLight) {
   vec4 e = texelFetch(u_emis, p, 0);
   int packed = int(e.a * 255.0 + 0.5);
   float s = float(packed & 63) * flicker(packed >> 6, vec2(p));
   vec4 d = texelFetch(u_dEmis, p, 0);
-  float ds = d.a * 255.0 / 4.0;
+  int dp = int(d.a * 255.0 + 0.5), mode = dp >> 6;
+  float ds = (forLight ? mode != 1 : mode != 2) ? float(dp & 63) : 0.0;
   vec3 col = lin(e.rgb) * s + lin(d.rgb) * ds;
   float str = s + ds;
   return vec4(str > 0.0 ? col / str : vec3(0.0), str);
@@ -96,7 +110,7 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 aux = texelFetch(u_aux, p, 0);
   int layer = int(aux.a * 255.0 + 0.5);
-  vec4 e = emission(p);
+  vec4 e = emission(p, true);
   vec3 rad = e.rgb * e.a;
   vec3 alb = lin(texelFetch(u_alb, p, 0).rgb);
   if (layer == 0) rad += alb * u_sky;                    // the sky is a big, dim emitter
@@ -205,14 +219,18 @@ void main() {
   o = r;
 }`;
 
+// Average cascade 0's four rays per probe, and blend with last frame's result so
+// what's left of the probe-grid crawl is smoothed out over a few frames.
 const RESOLVE_FS = `${HEAD}
 uniform sampler2D u_c0;
+uniform sampler2D u_prev;
+uniform float u_keep;
 out vec4 o;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec3 s = vec3(0.0);
   for (int k = 0; k < 4; k++) s += texelFetch(u_c0, p * 2 + ivec2(k & 1, k >> 1), 0).rgb;
-  o = vec4(s * 0.25, 1.0);
+  o = vec4(mix(s * 0.25, texelFetch(u_prev, p, 0).rgb, u_keep), 1.0);
 }`;
 
 const COMPOSITE_FS = `${HEAD}${EMISSION}
@@ -224,35 +242,93 @@ uniform vec2 u_res;
 uniform vec3 u_amb;
 uniform float u_gi;
 uniform float u_haze;
+uniform float u_halo;
+uniform int u_lightView;
+uniform int u_lampCount;
+uniform vec4 u_lampPos[${MAX_LAMPS}];   // xy = px, z = radius
+uniform vec3 u_lampCol[${MAX_LAMPS}];
 out vec4 o;
+const int BAYER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 vec3 irr(vec2 pos) { return texture(u_irr, pos / u_res).rgb; }
+bool solidAt(vec2 q) { return int(texelFetch(u_aux, clamp(ivec2(q), ivec2(0), ivec2(u_res) - 1), 0).a * 255.0 + 0.5) == 2; }
+
+// March from the pixel to the lamp through the solid mask. A rock pixel may sit up
+// to a few px inside its own wall (light soaks in at the edge); any other rock on
+// the way casts a shadow.
+float lampVis(vec2 p, vec2 lp, bool solid) {
+  vec2 d = lp - p;
+  float n = clamp(ceil(length(d) / 1.5), 1.0, 72.0);
+  vec2 st = d / n;
+  float own = 0.0, other = 0.0;
+  bool inOwn = solid;
+  for (int i = 1; i < 72; i++) {
+    if (float(i) >= n) break;
+    if (solidAt(p + st * float(i))) {
+      if (inOwn) own += 1.0;
+      else { other += 1.0; if (other > 2.0) return 0.0; }
+    } else inOwn = false;
+  }
+  return exp(-own * length(st) / 2.5) * exp(-other * 1.5);
+}
+
+// Lamp light with a stepped falloff (the pixel-art "rings"), dithered at each step
+// on a Bayer pattern anchored to the pixel grid, so it doesn't swim.
+vec3 g_halo = vec3(0.0);   // glow in the air close to a lamp (not shadowed)
+vec3 lamps(ivec2 ip, vec2 p, vec2 n, bool solid, bool sprite) {
+  vec3 L = vec3(0.0);
+  float b = (float(BAYER[(ip.y & 3) * 4 + (ip.x & 3)]) + 0.5) / 16.0;
+  for (int i = 0; i < ${MAX_LAMPS}; i++) {
+    if (i >= u_lampCount) break;
+    vec4 lp = u_lampPos[i];
+    vec2 d = lp.xy - p;
+    float dist = length(d);
+    float u = 1.0 - dist / lp.z;
+    if (u <= 0.0) continue;
+    float hu = max(0.0, 1.0 - dist / (lp.z * 0.2));
+    g_halo += u_lampCol[i] * floor(hu * hu * 4.0 + b) * 0.25;
+    float v = u * u * (0.35 + 0.65 * u);
+    v = floor(v * 6.0 + (b - 0.5) * 0.7 + 0.5) / 6.0;
+    if (v <= 0.0) continue;
+    float ndl = solid ? clamp(dot(n, d / max(dist, 1e-3)) * 0.6 + 0.4, 0.0, 1.0) : 1.0;
+    float vis = sprite ? 1.0 : lampVis(p, lp.xy, solid);
+    L += u_lampCol[i] * v * ndl * vis;
+  }
+  return L;
+}
+
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec2 pc = vec2(p) + 0.5;
   vec4 aux = texelFetch(u_aux, p, 0);
   int layer = int(aux.a * 255.0 + 0.5);
   vec4 da = texelFetch(u_dAlb, p, 0);
-  vec3 col;
+  vec3 col, light, albedo;
   bool air = true;
   if (da.a > 0.5) {
-    col = lin(da.rgb) * (u_amb + irr(pc) * u_gi);
+    albedo = lin(da.rgb);
+    light = u_amb + irr(pc) * u_gi + lamps(p, pc, vec2(0.0), false, true);
   } else if (layer == 0) {
-    col = lin(texelFetch(u_alb, p, 0).rgb) * 0.9;
+    albedo = lin(texelFetch(u_alb, p, 0).rgb);
+    light = vec3(0.9);
   } else if (layer == 2) {
     // Rock is lit from the open air next to it: sample the light a little way out
     // along the baked normal, and let it fade a few pixels into the wall.
     vec2 n = (aux.rg * 255.0 - 128.0) / 127.0;
     float depth = aux.b * 255.0;
     vec3 L = irr(pc + n * (1.5 + min(depth, 4.0))) * exp(-depth * 0.22);
-    col = lin(texelFetch(u_alb, p, 0).rgb) * (u_amb + L * u_gi);
+    albedo = lin(texelFetch(u_alb, p, 0).rgb);
+    light = u_amb + L * u_gi + lamps(p, pc, n, true, false);
     air = false;
   } else {
     float k = layer == 1 ? 0.5 : 1.0;   // the back wall sits behind the light, so it catches less
-    col = lin(texelFetch(u_alb, p, 0).rgb) * (u_amb + irr(pc) * u_gi * k);
+    albedo = lin(texelFetch(u_alb, p, 0).rgb);
+    light = u_amb + (irr(pc) * u_gi + lamps(p, pc, vec2(0.0), false, false)) * k;
   }
-  vec4 e = emission(p);
+  col = albedo * light;
+  vec4 e = emission(p, false);
   if (e.a > 0.0) col = max(col, e.rgb * (0.7 + 0.28 * log2(1.0 + e.a)));
-  if (air) col += irr(pc) * u_haze;     // a little light in the air: cheap volumetric glow
+  if (air) col += irr(pc) * u_haze + g_halo * u_halo;   // a little light in the air: cheap volumetric glow
+  if (u_lightView == 1) col = layer == 0 ? vec3(0.0) : light * 0.25 + (e.a > 0.0 ? e.rgb : vec3(0.0));
   o = vec4(col, 1.0);
 }`;
 
@@ -349,7 +425,7 @@ void main() {
     float band = fract(d / 6.0) < 0.5 ? 1.0 : 0.8;
     c = d < 0.5 ? vec3(0.95) : mix(vec3(0.95, 0.55, 0.25), vec3(0.08, 0.1, 0.3), clamp(d / 40.0, 0.0, 1.0)) * band;
   } else {
-    c = tone(texture(u_irr, pc / u_res).rgb * 1.6);
+    c = tone(texelFetch(u_hdr, p, 0).rgb);
   }
   o = vec4(c, 1.0);
 }`;
@@ -456,7 +532,8 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
     cascades.push(target(px * bs, py * bs, 'f16'));
   }
   const [irrW, irrH] = probes(0);
-  const irr = target(irrW, irrH, 'f16', gl.LINEAR);
+  const irrs = [target(irrW, irrH, 'f16', gl.LINEAR), target(irrW, irrH, 'f16', gl.LINEAR)];
+  let cur = 0;
   const hdr = target(W, H, 'f16', gl.LINEAR);
   const bw = W / 4, bh = H / 4;
   const bloomA = target(bw, bh, 'f16', gl.LINEAR);
@@ -475,9 +552,13 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   // the light buffers start black, so the first frame's bounce reads nothing
-  gl.bindFramebuffer(gl.FRAMEBUFFER, irr.fbo);
-  gl.clearColor(0, 0, 0, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  for (const t of irrs) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  const lampPos = new Float32Array(MAX_LAMPS * 4);
+  const lampCol = new Float32Array(MAX_LAMPS * 3);
 
   let unit = 0;
   const use = (p: Prog, t: Target | null, w = W, h = H) => {
@@ -510,12 +591,14 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
     },
 
     render(o) {
+      const prev = irrs[cur], irr = irrs[1 - cur];
+      cur = 1 - cur;
       // 1. scene: radiance + "is a surface"
       use(pScene, scene);
       emissionUniforms(pScene, o);
       tex(pScene, 'u_alb', tAlb);
       tex(pScene, 'u_aux', tAux);
-      tex(pScene, 'u_irr', irr.tex);
+      tex(pScene, 'u_irr', prev.tex);
       gl.uniform1f(pScene.u('u_bounce'), o.bounce ? 0.9 : 0);
       gl.uniform1f(pScene.u('u_sky'), 2.2);
       gl.uniform2f(pScene.u('u_res'), W, H);
@@ -554,6 +637,8 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
       // 4. irradiance per probe
       use(pResolve, irr);
       tex(pResolve, 'u_c0', cascades[0].tex);
+      tex(pResolve, 'u_prev', prev.tex);
+      gl.uniform1f(pResolve.u('u_keep'), 0.6);
       draw();
 
       // 5. composite
@@ -567,6 +652,17 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
       gl.uniform3f(pComposite.u('u_amb'), 0.02, 0.022, 0.036);
       gl.uniform1f(pComposite.u('u_gi'), 2.2);
       gl.uniform1f(pComposite.u('u_haze'), 0.014);
+      gl.uniform1f(pComposite.u('u_halo'), 0.012);
+      gl.uniform1i(pComposite.u('u_lightView'), o.view === 'radiance' ? 1 : 0);
+      const n = Math.min(MAX_LAMPS, o.lamps.length);
+      for (let i = 0; i < n; i++) {
+        const l = o.lamps[i];
+        lampPos.set([l.x, l.y, l.radius, 0], i * 4);
+        lampCol.set(l.color, i * 3);
+      }
+      gl.uniform1i(pComposite.u('u_lampCount'), n);
+      gl.uniform4fv(pComposite.u('u_lampPos'), lampPos);
+      gl.uniform3fv(pComposite.u('u_lampCol'), lampCol);
       draw();
 
       // 6. bloom

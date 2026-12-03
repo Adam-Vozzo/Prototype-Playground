@@ -20,9 +20,9 @@ const CAPTIONS: Record<View, string> = {
   final: `Painted in code at ${W}×${H}, lit by 2D global illumination, then every pixel snapped to a ${PALETTE.length}-colour palette with ordered dithering.`,
   albedo: 'Base colour only. The room is baked once from a 48×27 tile grid with noise. The player, vines, lamp, fire and sparks are redrawn pixel by pixel every frame.',
   normals: 'Each rock pixel stores which way the open air is, and how deep it sits in the wall. Light is read just outside the surface and fades a few pixels in.',
-  emitters: 'What the light solver sees. Glowing pixels emit light, solid pixels block it, and nothing else counts. There are no light objects, only pixels.',
+  emitters: 'What the light solver sees: static glowing pixels (sky, moon, mushrooms, crystals, coals) emit, solid pixels block. Moving lights are left out on purpose, because small moving emitters make this kind of solver crawl.',
   distance: 'A jump-flood pass finds the nearest wall or glowing pixel for every pixel, so rays can leap across open air instead of stepping one pixel at a time.',
-  radiance: 'Radiance cascades. Five grids of probes, each with 4× the ray directions over 4× the distance, are merged from far to near. This is the light that lands on everything.',
+  radiance: 'All the light. Radiance cascades (five probe grids, 4× the rays over 4× the reach, merged far to near) carry the glow from the sky, mushrooms and crystals. The lantern, lamp and brazier are lit per pixel, with marched shadows.',
 };
 
 export const mount: MountFn = (root, { slug, signal }) => {
@@ -213,7 +213,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     if (!pipe) return;
     world.draw(layer, reduced ? 0.4 : 1);
     pipe.upload(layer.alb, layer.emis);
-    pipe.render({ time: clock * (reduced ? 0.4 : 1), flicker: reduced ? 0.3 : 1, ...opts });
+    pipe.render({ time: clock * (reduced ? 0.4 : 1), flicker: reduced ? 0.3 : 1, lamps: world.lamps(reduced ? 0.4 : 1), ...opts });
     frames++;
     if (now - fpsT > 500) {
       fps.textContent = `${Math.round((frames * 1000) / (now - fpsT))} fps · bake ${Math.round(baked.ms)} ms`;

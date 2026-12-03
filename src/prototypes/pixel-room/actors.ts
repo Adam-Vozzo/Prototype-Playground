@@ -2,7 +2,13 @@
 // flame and particles are simulated and then drawn pixel by pixel into a
 // 384×216 buffer every frame (albedo + emission), which the GPU lights like the room.
 
+import type { Lamp } from './gfx';
 import { W, H, TILE, RAMP, tileAt, isSolidTile, isOneWay, hash2, vnoise, BRAZIER, SPAWN, CAGE_ANCHOR, VINE_COLS } from './room';
+
+export const EMIT = { SEEN_AND_LIGHT: 0, SEEN_ONLY: 1, LIGHT_ONLY: 2 } as const;
+
+const srgbLin = (c: number, k: number): [number, number, number] =>
+  [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => v ** 2.2 * k) as [number, number, number];
 
 // ---------- the per-frame pixel layer ----------
 export class DynLayer {
@@ -15,15 +21,21 @@ export class DynLayer {
     const i = (y * W + x) * 4, a = this.alb;
     a[i] = (c >> 16) & 255; a[i + 1] = (c >> 8) & 255; a[i + 2] = c & 255; a[i + 3] = 255;
   }
-  /** strength is in radiance units (how much light the pixel throws). */
-  glow(x: number, y: number, c: number, strength: number) {
+  /**
+   * strength is in radiance units (how bright the pixel looks, 0..63).
+   * mode: SEEN_AND_LIGHT also feeds the cascades. Everything that moves uses
+   * SEEN_ONLY: a small moving emitter is hit or missed by different probe rays
+   * from frame to frame, which makes the whole room's light crawl. Moving lights
+   * that matter are sent as lamps instead (see lamps()).
+   */
+  glow(x: number, y: number, c: number, strength: number, mode: number = EMIT.SEEN_AND_LIGHT) {
     x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= W || y >= H) return;
     const i = (y * W + x) * 4, e = this.emis;
     e[i] = (c >> 16) & 255; e[i + 1] = (c >> 8) & 255; e[i + 2] = c & 255;
-    e[i + 3] = Math.max(e[i + 3], Math.min(255, Math.round(strength * 4)));
+    e[i + 3] = (mode << 6) | Math.max(1, Math.min(63, Math.round(strength)));
   }
-  lit(x: number, y: number, c: number, strength: number) { this.put(x, y, c); this.glow(x, y, c, strength); }
+  lit(x: number, y: number, c: number, strength: number, mode: number = EMIT.SEEN_AND_LIGHT) { this.put(x, y, c); this.glow(x, y, c, strength, mode); }
   line(x0: number, y0: number, x1: number, y1: number, c: number) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
     for (let k = 0; k <= n; k++) this.put(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n, c);
@@ -55,11 +67,28 @@ export class World {
   scarf: Point[] = [];
   // scene
   vines: { pts: Point[]; seg: number; bud: boolean }[] = [];
-  cage = { a: 0.5, v: 0, len: 42 };
+  cage = { a: 0.3, v: 0, len: 42 };
   parts: Particle[] = [];
   flies: { x: number; y: number; vx: number; vy: number; ph: number }[] = [];
   t = 0;
   emberClock = 0;
+  lanternAt: [number, number] = [SPAWN.x, SPAWN.y - 8];
+
+  /**
+   * The moving lights, handed to the GPU as analytic lamps: lit per pixel with a
+   * marched shadow, every frame, at full resolution. Flicker is slow noise so the
+   * room breathes instead of strobing.
+   */
+  lamps(motion: number): Lamp[] {
+    const t = this.t * motion;
+    const c = this.cage;
+    const fl = (s: number, sp: number, amt: number) => 1 - amt + amt * 2 * vnoise(t * sp, s, 31);
+    return [
+      { x: this.lanternAt[0] + 0.5, y: this.lanternAt[1] + 0.5, radius: 72, color: srgbLin(RAMP.ember[5], 9 * fl(1, 2, 0.03)) },
+      { x: CAGE_ANCHOR.x + Math.sin(c.a) * c.len + 0.5, y: CAGE_ANCHOR.y + Math.cos(c.a) * c.len + 1, radius: 84, color: srgbLin(RAMP.wisp[2], 8) },
+      { x: BRAZIER.x + 0.5, y: BRAZIER.y - 16, radius: 120, color: srgbLin(RAMP.ember[3], 16 * fl(3, 2.5, 0.08)) },
+    ];
+  }
 
   constructor() {
     for (let k = 0; k < 6; k++) this.scarf.push(pt(this.x, this.y - 11));
@@ -225,7 +254,7 @@ export class World {
         const p = v.pts[k];
         const vx = (p.x - p.px) * 0.97, vy = (p.y - p.py) * 0.97;
         p.px = p.x; p.py = p.y;
-        p.x += vx + Math.sin(this.t * 0.7 + p0.x * 0.1 + k * 0.3) * 0.004;
+        p.x += vx + Math.sin(this.t * 0.7 + p0.x * 0.1 + k * 0.3) * 0.0005; // a light draught
         p.y += vy + 60 * dt * dt;
         // the player brushes through
         if (Math.abs(p.x - this.x) < 5 && p.y > this.y - T.HGT && p.y < this.y) p.x += this.vx * dt * 0.6;
@@ -278,12 +307,12 @@ export class World {
       const k = 1 - p.life / p.max;
       if (p.kind === 0) {
         const c = k > 0.6 ? RAMP.ember[5] : k > 0.3 ? RAMP.ember[3] : RAMP.ember[1];
-        L.lit(p.x, p.y, c, 3 * k + 0.5);
+        L.lit(p.x, p.y, c, 3 * k + 1, EMIT.SEEN_ONLY);
       } else if (k > 0.2) L.put(p.x, p.y, k > 0.6 ? RAMP.stone[4] : RAMP.stone[2]);
     }
     for (const f of this.flies) {
       const b = Math.max(0, Math.sin(this.t * 1.3 * ambient + f.ph * 3));
-      if (b > 0.15) L.lit(f.x, f.y, b > 0.7 ? RAMP.wisp[3] : RAMP.wisp[2], 8 * b * b);
+      if (b > 0.15) L.lit(f.x, f.y, b > 0.7 ? RAMP.wisp[3] : RAMP.wisp[2], 8 * b * b, EMIT.SEEN_ONLY);
     }
   }
 
@@ -295,7 +324,7 @@ export class World {
         if (k % 3 === 1) L.put(pts[k].x + ((k + n) % 2 ? 1 : -1), pts[k].y, RAMP.moss[3]);
       }
       const tip = pts[pts.length - 1];
-      if (v.bud) { L.lit(tip.x, tip.y + 1, RAMP.teal[5], 6); L.lit(tip.x, tip.y, RAMP.teal[4], 3); }
+      if (v.bud) { L.lit(tip.x, tip.y + 1, RAMP.teal[5], 6, EMIT.SEEN_ONLY); L.lit(tip.x, tip.y, RAMP.teal[4], 3, EMIT.SEEN_ONLY); }
     }
   }
 
@@ -312,7 +341,7 @@ export class World {
       if (frame) { if (Math.abs(dx) !== 2 || dy % 2 === 0 || dy === -3 || dy === 4) L.put(lx + dx, ly + dy, dy === -3 ? RAMP.stone[4] : RAMP.stone[2]); }
       else {
         const core = Math.abs(dx) + Math.abs(dy - 0.5) < 1.6;
-        L.lit(lx + dx, ly + dy, core ? RAMP.wisp[3] : RAMP.wisp[2], core ? 26 : 7);
+        L.lit(lx + dx, ly + dy, core ? RAMP.wisp[3] : RAMP.wisp[2], core ? 26 : 7, EMIT.SEEN_ONLY);
       }
     }
     L.put(lx, ly - 4, RAMP.stone[4]);
@@ -329,7 +358,7 @@ export class World {
         const v = shape * (1.15 - h * 1.1) + n - 0.6;
         if (v <= 0.1) continue;
         const [c, s] = v > 0.78 ? [RAMP.ember[6], 22] : v > 0.55 ? [RAMP.ember[5], 16] : v > 0.36 ? [RAMP.ember[4], 10] : v > 0.22 ? [RAMP.ember[3], 6] : [RAMP.ember[2], 3];
-        L.lit(cx + dx, by - dy, c, s);
+        L.lit(cx + dx, by - dy, c, s, EMIT.SEEN_ONLY);
       }
     }
   }
@@ -410,7 +439,7 @@ export class World {
     if (this.blink > 0) {
       for (const ex of [2, 3]) {
         const [x, y] = toWorld(ex + OX, Math.round(hy) + OY);
-        L.lit(x, y, RAMP.teal[5], 3);
+        L.lit(x, y, RAMP.teal[5], 3, EMIT.SEEN_ONLY);
       }
     }
     // 3. lantern: brass frame and a bright wick, hanging from the hand
@@ -418,12 +447,13 @@ export class World {
     const lx = handX + Math.sin(la) * 3, ly = handY + Math.cos(la) * 3;
     const hand = toWorld(Math.round(handX) + OX, Math.round(handY) + OY);
     const lc = toWorld(Math.round(lx) + OX, Math.round(ly) + OY);
+    this.lanternAt = [lx * f + wx, ly + wy];
     L.line(hand[0], hand[1], lc[0], lc[1] - 2, RAMP.earth[2]);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = lc[0] + dx, y = lc[1] + dy;
       if (dy === -2 || dy === 2) L.put(x, y, RAMP.earth[dy < 0 ? 4 : 2]);
-      else if (dx === 0) L.lit(x, y, dy === 0 ? RAMP.ember[6] : RAMP.ember[5], dy === 0 ? 48 : 22);
-      else L.lit(x, y, RAMP.ember[4], 4);
+      else if (dx === 0) L.lit(x, y, dy === 0 ? RAMP.ember[6] : RAMP.ember[5], dy === 0 ? 40 : 20, EMIT.SEEN_ONLY);
+      else L.lit(x, y, RAMP.ember[4], 4, EMIT.SEEN_ONLY);
     }
   }
 }
