@@ -7,7 +7,7 @@
 //   resolve    cascade 0 averaged per probe = irradiance, blended with last frame's
 //   composite  albedo × (cascade light + lamps) + emission. Lamps are the moving
 //              lights: per pixel, stepped falloff, shadow marched through the walls
-//   bloom      quarter-res blur of the bright part
+//   bloom      quarter-res blur of the glowing pixels only, kept subtle
 //   grade      tonemap → ordered dither → snap to the palette (or a debug view) → canvas
 
 import { W, H } from './room';
@@ -329,7 +329,7 @@ void main() {
   if (e.a > 0.0) col = max(col, e.rgb * (0.7 + 0.28 * log2(1.0 + e.a)));
   if (air) col += irr(pc) * u_haze + g_halo * u_halo;   // a little light in the air: cheap volumetric glow
   if (u_lightView == 1) col = layer == 0 ? vec3(0.0) : light * 0.25 + (e.a > 0.0 ? e.rgb : vec3(0.0));
-  o = vec4(col, 1.0);
+  o = vec4(col, e.a > 0.0 ? 1.0 : 0.0);
 }`;
 
 const EXTRACT_FS = `${HEAD}
@@ -339,9 +339,13 @@ out vec4 o;
 void main() {
   vec2 uv = gl_FragCoord.xy * u_px;
   vec3 c = vec3(0.0);
-  for (int k = 0; k < 4; k++) c += texture(u_hdr, uv + (vec2(k & 1, k >> 1) - 0.5) * u_px * 0.5).rgb;
+  // hdr.a marks pixels that glow themselves: only those bloom, never a lit wall
+  for (int k = 0; k < 4; k++) {
+    vec4 h = texture(u_hdr, uv + (vec2(k & 1, k >> 1) - 0.5) * u_px * 0.5);
+    c += h.rgb * h.a;
+  }
   c *= 0.25;
-  o = vec4(max(c - vec3(1.0), 0.0), 1.0);
+  o = vec4(max(c - vec3(0.35), 0.0), 1.0);
 }`;
 
 const BLUR_FS = `${HEAD}
@@ -402,7 +406,9 @@ void main() {
   vec2 pc = vec2(p) + 0.5;
   vec3 c;
   if (u_view == 0) {
-    vec3 h = texelFetch(u_hdr, p, 0).rgb + texture(u_bloom, pc / u_res).rgb * u_bloomK;
+    // glow hangs in the air; on solid rock it's mostly held back so it can't leak through floors
+    bool rock = int(texelFetch(u_aux, p, 0).a * 255.0 + 0.5) == 2;
+    vec3 h = texelFetch(u_hdr, p, 0).rgb + texture(u_bloom, pc / u_res).rgb * u_bloomK * (rock ? 0.3 : 1.0);
     c = tone(h);
     if (u_snap == 1) c = snap(c, p);
   } else if (u_view == 1) {
@@ -694,7 +700,7 @@ export function createPipeline(canvas: HTMLCanvasElement, layers: StaticLayers):
       tex(pGrade, 'u_irr', irr.tex);
       gl.uniform1i(pGrade.u('u_view'), VIEWS.indexOf(o.view));
       gl.uniform1i(pGrade.u('u_snap'), o.snap ? 1 : 0);
-      gl.uniform1f(pGrade.u('u_bloomK'), o.bloom ? 0.45 : 0);
+      gl.uniform1f(pGrade.u('u_bloomK'), o.bloom ? 0.12 : 0);
       gl.uniform1f(pGrade.u('u_exposure'), 1.5);
       gl.uniform1f(pGrade.u('u_dither'), 1.0);
       gl.uniform2f(pGrade.u('u_res'), W, H);
