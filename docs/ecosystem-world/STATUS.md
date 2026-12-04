@@ -105,14 +105,26 @@ it before the next wave.
 
 **Round 1**, in four workflows, with a look at the result between each:
 
-1. **Foundation** (assignment 1, one Opus builder, alone on the code). Alongside it, an Opus doc
-   sweep applies `RULINGS.md` to the other documents and corrects `WORLD.md` section 3 for the
-   eight ungridded rooms. Check: `npm run build` passes and the walking skeleton runs.
+1. **Foundation** (assignment 1). **Done and committed.** The build passes; a box walks, jumps and
+   collides on flat tiles and the cut between two test rooms works. Contract changes accepted:
+   `SaveState` gained `clockOffset`, `worldRng`, `wakeDen`, `secrets`; `InputSource` gained `pad()`.
+   `contracts.ts` is the truth where it differs from `ENGINE.md` 2.1.
 2. **Engine wave** (assignments 2 to 12, Opus, two at a time, files do not overlap) plus the ref-6
-   painter. Check: build, `lint-sim.mjs`, validator, each builder's own check.
+   painter (Opus) and its review (Fable). **Running**: workflow script
+   `ebblight-round1b-engine-wave`. Queue order: 2, 3, 6, 5, 4, 7, ref-6, 12, 8, 9, 10, 11. Each
+   builder saves evidence images to `updates/round-1/NN-*.png`. In parallel a doc sweep (Opus)
+   applies `RULINGS.md` to the other documents and corrects `WORLD.md` section 3 for the eight
+   ungridded rooms. Check when it returns: `npm run build`, `lint-sim.mjs`, the validator, each
+   builder's own check; fold `src/prototypes/ebblight/world/FORMAT.md` into `WORLD.md` 4.5; apply
+   contract requests.
 3. **Animals and rooms** (13 grazers, 13b Lintel, 14 the other eight rooms), then **integration**
    (15) and `capture.mjs all --name round-1`.
 4. **Critics** (six, on Fable, `CRITICS.md`), then fixes or reverts, `ROUNDS.md`, a visual update
    to the owner, PR, merge on green.
 
 At the end of round 1, ask the owner to open the bench link on a real phone (`RULINGS.md` R8).
+
+**Usage limit.** The 5-hour limit covers Opus agents as well as Fable. One window fits roughly
+eight to ten builder runs, so the engine wave will span more than one window. When a workflow
+stops on the limit, resume it with `resumeFromRunId` after the reset: finished builders replay
+from cache.
