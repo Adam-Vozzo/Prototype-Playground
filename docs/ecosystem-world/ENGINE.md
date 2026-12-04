@@ -5,6 +5,13 @@ passes, room changes, determinism, the tools and the round-1 work split. Visual 
 `ART_BIBLE.md`; rooms and the tide from `WORLD.md`; animals from `CREATURES.md`; measurements from
 `research/techniques.md` (cited as T §x). The painters in `tools/ecosystem-world/concept/` are the
 executable spec of the look: where this file and a painter disagree about a pixel, the painter wins.
+Where this file and `RULINGS.md` disagree, the rulings win; they are cited as R1 to R11. Species
+names are capitalised when they mean the animal (Float, Stud, Turnkey, Lintel, Shutter, Caisson).
+
+**`contracts.ts` is the truth where it differs from section 2.1.** Section 2 is the round-0 text and
+is not edited between waves; the foundation (assignment 1) applied two accepted changes in the
+file: `SaveState` gained `clockOffset`, `worldRng`, `wakeDen` and `secrets`, and `InputSource`
+gained `pad()`. Contract requests made by the rulings are listed in 9.2, to be filed in `STATUS.md`.
 
 Evidence labels: **[V]** measured for this file (4-core Xeon VM, Node 22.23.5, Playwright Chromium
 on SwiftShader); **[T]** measured in `techniques.md`; **[E]** estimate. Phone CPU numbers are desktop
@@ -55,7 +62,7 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `meta.ts` | F | | Library card. Imports only the `PrototypeMeta` type. `hidden: true` until the lead lists it | default |
 | `index.ts` | F | | `mount`: styles, shell, world sources, game, optional debug chunk, cleanup | `mount` |
 | `style.css` | U | | Every class prefixed `eb-` | |
-| `contracts.ts` | F | . | Section 2, verbatim | everything |
+| `contracts.ts` | F | . | Section 2, plus the accepted changes (the file is the truth) | everything |
 | `core/rng.ts` | F | . | mulberry32 streams; `hash2`, `vnoise`, `fbm` with eblib's lattice hash | `makeRng`, `makeStreams`, `rnd`, `hash2`, `vnoise`, `fbm` |
 | `core/shapes.ts` | F | . | Point tests ported from `eblib.py` section 5: rect, disc, ring, ellipse, arch, capsule, hand-wheel | 2.2 |
 | `core/clock.ts` | F | . | Tick counter, tide cycle, `Lw(t)`, beats, knock, pin | `createClock` |
@@ -995,7 +1002,7 @@ The light field needs no step: it reads the player's glow, creature glows and th
 
 | # | Step | Reads | Writes |
 | --- | --- | --- | --- |
-| a | Count due ticks (0 to 5). None due: skip the frame (120 Hz screens draw every second refresh) | time | |
+| a | Count due ticks (0 to 5; exactly 6 per frame while the player is curled in a den, R4 and 5.3). None due: skip the frame (120 Hz screens draw every second refresh) | time | |
 | b | Run them: 3.1, then the cosmetic step, per tick | input | sim state, rigs |
 | c | Draw | rigs, sim | `layer.clear`, `lamps.clear`; then strings, creatures back to front (stop at 40 creatures or 8,000 pixels, farthest from the player dropped first), movers, the player, particles, debug marks |
 | d | Pack and upload | `RoomWater`, layer, dirty bits | `cols` 320 x 1 (1.3 KB) and the dynamic layer (230 KB) every frame; the water tile map 64 x 36 when `version` changed; `mark` or `food` when dirty |
@@ -1045,7 +1052,7 @@ Shutter) with work at or under 8 ms, so thermal throttling has room (T §7.7). T
 
 Hard caps, enforced in code and reported by `__eb.stats()`: 256 creature records, 40 drawn, 12
 small lamps, 8,000 dynamic pixels, 256 particles, 12 light groups and 64 sites per room, 5 ticks per
-frame.
+frame for catch-up (6, by design, while the player rests, 5.3).
 
 ### 3.4 Quality tiers
 
@@ -1118,6 +1125,11 @@ a hard edge. The owner goes to `meta` and picks the sub-palette: `lutId(region, 
 | den | K, S1, S2, V1-V3 | K, A | K, V1-V3 | K0, K1, B |
 | below the line | K, W | K, W, S1-S3 | K, W, V1-V4 | K, W, B1-B3 |
 
+**The den region** (R5f) is the flood fill from a room's `d` tile, bounded by solids and the `O`
+block, plus the rims of the solids round it. The terrain bake writes `REGION.DEN` into `geom.a` on
+those pixels, in any room whatever its `lut` (D2 is in a `dry` room, D3 in an `ash` one); every other
+pixel takes the room's `lut`.
+
 Each table is 32 x 32 x 32 cells of (nearest colour, dither partner, share), a port of
 `eblib.quantise()`: the partner must be the neighbour on the same ramp or an ink against a ramp's
 dark end; dead zone 0.44; a `FLAT` pixel or a water pixel takes the nearest colour only. All 16 sit
@@ -1150,6 +1162,8 @@ A rim therefore takes the owner of the air beside it, which is the art bible's "
 | `caustics`, `filaments`, `water_light`, `water_ramp`, `water_body`, `wet_rule`, `row_wobble`, `tide_line`, `wet_band` | composite shader (4.2) |
 | `mirror_rows`, `halo`, `tonemap`, `quantise`, `grade` | grade shader, `gfx/palette.ts` |
 | `player`, `stud`, `floater`, `lintel`, `shutter`, `ink_actor`, `put_*` | `species/*`, `player/rig.ts`, through `kit/raster.ts` and the `DYN` modes |
+| the Turnkey and Caisson painters of `ref5_creatures.py` (they move into `eblib.py` in round 2, R7) | `species/turnkey.ts` (round 2), `species/caisson.ts` (round 3) |
+| the one wet rule (R3; written in `eblib.py` by assignment R) | composite shader, 4.2 item 4 |
 | `rubric`, `report` | `tools/ecosystem-world/measure.py` calls them unchanged |
 
 **How an animal reaches the screen.** A species draws tones into the scratch grid, then `blit`s
@@ -1172,11 +1186,16 @@ lift, ring, wet band height), the 64 x 36 water tile map, `fxStep`.
 3. **Body.** `wl = 0.10 e^(-d/6) + 0.42 S e^(-d/10) + 0.25 grate e^(-d/40)`, d = depth under the
    line in px; cut to W1..W5 at 0.07, 0.22, 0.45, 0.75 with the ripple matrix, edges 3 rows at most.
    Food light turns bands V1..V3: `food x e^(-d/16)` cut at 0.10, 0.28, 0.55.
-4. **Behind the water.** Wall and machine: `lit x (1 - murk) x (0.5, 0.85, 0.9) + water x murk`,
-   murk 0.72 on wall and 0.8 on machine. Far halls hold the tank light, `min(0.70, 1.5 e^(-d/40))`,
-   and show as the water band stepped down by the far-hall step in `mark.g` (art bible section 6,
-   "Tank"). In a flooded room the wall steps down 3 and the machine 4 the same way; `ref2_cistern.py`
-   is the worked example.
+4. **Behind the water: one wet rule** (R3). Wall, machine and far halls follow a single function of
+   the depth below the line and the height of the water column, continuous in both, written in
+   `eblib.py` by assignment R and ported here unchanged. At ref-1's depth it gives the sheet (the
+   round-0 murk blend, `lit x (1 - murk) x (0.5, 0.85, 0.9) + water x murk`, murk 0.72 on wall and
+   0.8 on machine); at ref-2's it gives the tank (far halls hold the tank light,
+   `min(0.70, 1.5 e^(-d/40))`, shown as the water band stepped down by the far-hall step in
+   `mark.g`; the wall 3 steps down, the machine 4; `ref2_cistern.py` is the worked example). A room
+   passes from one to the other as the line rises with no jump. Until assignment R lands, the
+   pipeline uses those two round-0 forms as its stand-in, the sheet in middle-row rooms and the
+   tank in bottom-row rooms, and is checked against the tide strip and ref-6 once they exist.
 5. **Solids and animals.** Solid interior K0; ring 0 `max(water x 0.45, K1)`; bed top
    `max(water x 0.85, W2)`. Dynamic pixels K1 unless `KEEP_WET`.
 6. **Caustics.** Within 20 px above and below the line: the 64 px tile read twice at two scales
@@ -1287,6 +1306,29 @@ cross-edge props have partners; (E4) every `machine` prop names a registered pai
 12 light groups and 64 sites per room; (E6) every home mark is on a tile legal for that body type
 at some tide step.
 
+### 4.6 The back plane (R2)
+
+Collision is tiles only. Machines (L2) and the back wall (L1) never collide, but they are surfaces
+for flora and Studs.
+
+- **Substrate.** The terrain bake keeps a per-pixel class: none (an opening or far hall), brick,
+  iron, copper. It is already in the bake's layers: `geom.a`'s layer is `FAR` (none), `WALL` (brick)
+  or `MACHINE`, where machine painters write iron or copper wherever they draw plate or pipe
+  through the `bake/materials.ts` helpers (2.2). The layer alone does not tell iron from copper;
+  9.2 item 6 asks for one free `GEOM` bit for that, and until it lands `MACHINE` counts as iron. This class is the rule for flora and Studs; the
+  flora `substrate` byte of `PaintCtx` (joint, rivet head, lip) says where on that surface beads sit.
+- **Growth points.** `*` grows on brick, `+` on iron (a machine's plates included), `!` hangs from a
+  solid or a machine edge; the validator's tile-level form is `WORLD.md` 4.3 rule 5. One `*` grows a
+  colony along joints within 14 px, one `+` lights rivet heads within 16 px, one `!` hangs one
+  string 20 to 45 px long by hash; colonies keep gaps and ragged edges (art bible section 8). In an
+  upper-works room there are at most three strings, each below a leak (R11).
+- **Studs** walk the back plane at tile resolution: a non-solid tile whose back plane is brick or
+  iron (`WORLD.md` 4.1: iron inside a `machine` rectangle, brick inside a `pier` rectangle, none
+  inside a `farhall` rectangle, brick elsewhere), 4-connected. `eco/nav.ts` builds this as the tile
+  class of `BODY.CRAWLER`, from the room's props, so Node needs no bake. They cannot cross openings
+  or far halls; under water they clamp shut where they are. They are drawn first, on the wall,
+  behind the player and every other animal. A bore passes them (R5d; contract request in 9.2).
+
 ## 5. Determinism and the off-screen world
 
 ### 5.1 Rules
@@ -1301,7 +1343,9 @@ at some tide step.
    room, which is always complete before it is shown (4.4 item 4), and a coarse estimate from pool
    biomass everywhere else.
 5. `Sim.hash()` is FNV-1a over the tick, tide state, doors, water levels and springs, every store
-   array up to `high`, biomass, census and all stream states. Equal hashes mean equal worlds.
+   array up to `high`, biomass, census, the world stream and every creature stream. The cosmetic
+   stream is left out: it never changes the sim (rule 3), and only the browser advances it (Node
+   runs no cosmetic step), so the browser and Node agree. Equal hashes mean equal worlds.
 6. Promise: the same build, seed and input script give the same hashes and the same PNG bytes in
    the same browser engine. Under SwiftShader that is already true of rendering [T]. Nothing is
    promised across engines (`Math.sin` may differ).
@@ -1332,6 +1376,30 @@ has two real ones waits at the exit node (CREATURES.md 4.1).
 
 The abstract world is visible from day one: `__eb.overlay({ abstract: true })` draws nodes, counts,
 routes and stocks; `soak.mjs` prints them per tide.
+
+### 5.3 Rest, death and saving (R4)
+
+The run is `WORLD.md` 1.7. What the engine does:
+
+- **Rest.** `player.ts` curls the player when Down is held for 1 s inside a den region (pose `curl`;
+  `CREATURES.md` 3.3) and uncurls it on any input; while curled the reserve drains at a quarter
+  rate. Time runs six times faster by running the sim six times per rendered frame: `core/loop.ts`
+  steps exactly 6 ticks a frame while the player is curled (the 5-tick cap is for catch-up only).
+  A den is a quiet room, so 6 ticks fit the frame budget (3.3: under 0.6 ms of CPU per tick on a
+  phone outside the draw). Curling records the den as the wake den (`SaveState.wakeDen`).
+- **Death.** The picture holds for 2 s on the light-fall (the sim keeps running), then the game
+  skips to the next low slack (cycle second 0 of the next cycle): every room, the visible one
+  included, gets coarse steps only (water levels, growth, the abstract population of 5.2; no real
+  bodies, no surface springs) from the death tick to the target tick, the clock advancing by its
+  own `step()` so beats, knocks and tide jitter stay those of the world stream. The player is
+  placed curled at the wake den's `d` with reserve 0.35, the view cuts to the wake den's room (4.4;
+  its animals enter by item 5 there), and play resumes. A skip of one cycle is 16,200 ticks, about 1,350 coarse passes: tens of ms
+  here [E], behind the cut. Nothing else is reset: doors, secrets and biomass carry over.
+- **Saving** (round 2, `core/game.ts`, `localStorage` under `ebblight:`). Saved when the player curls
+  up in a den and when the tab is hidden: `SaveState` holds the wake den, reserve, glow, the clock
+  (`tick`, `clockOffset`), the doors (the flap), `secrets` (one bit per secret found), and the
+  population summary (`biomass`, `creatures`, `census`, `worldRng`). Restart in the pause menu
+  clears it, behind `setBusy`.
 
 ## 6. Debug and capture tools
 
@@ -1376,11 +1444,12 @@ T §8.2. Any console error, page error or shader log fails the run. Output goes 
 | `sheet --room r11 --species lintel [--frames 24 --every 2 --cols 8 --scale 4] [--script wade]` | Finds or spawns one animal of that species, runs the named input or behaviour script, calls `__eb.sheet` | `sheet-<species>-<script>.png`: N consecutive frames of one creature |
 | `flicker --room r11 [--tide low] [--frames 60]` | Run 1, sim frozen, only `fxStep` advancing: counts pixels that change outside the water zone (under water, or within 22 px above a line). Run 2, sim live, player still: the same, also leaving out pixels within 6 px of a dynamic pixel | Worst and mean percent per frame, a heat map PNG. Fails if run 1 is above 0 or run 2 above 0.05% of static pixels in any frame (art bible check 10: static light does not crawl) |
 | `bench [--room r11] [--frames 600] [--tier A]` | Unfrozen run on a driven clock. CPU split per phase; GPU per pass by timer query where the browser has one, else a 1 x 1 read after each pass less the measured sync cost (T §8.2 item 15) | A table and `bench.json`. Headless numbers rank passes and catch regressions; they are not phone numbers |
-| `compare --room r11 --tide low --ref ref-1-gallery-lowtide` | Still beside its reference at 4x, both measured | `compare-<room>.png`, both rubric tables |
+| `compare --room r11 --tide low --ref ref-1-gallery-lowtide` | Still beside its reference at 4x, both measured. The compare is for look only (R1): a layout difference is never a fault. Pairs: ref-1 r11 low, ref-2 r12 at flood (t 84), ref-3 r20, ref-4 den D2 in r21 at high tide, ref-6 r02 low | `compare-<room>.png`, both rubric tables |
+| `timelapse --room r11 [--heights 5]` | The tide strip (R3): one room at five tide heights, the same five as the painted strip of assignment R, from low to high; and a tide time-lapse of one cycle for the critics (R9) | `strip-<room>.png`, `timelapse-<room>.png` |
 | `rubric DIR` | `measure.py`: palette only, 36 colours, value table, emitter share, carmine budget, E runs, the line checks, using `meta.lineY` and the masks | PASS or FAIL per check per still |
 | `determinism [--ticks 3600]` | Two fresh pages, same seed and script: hashes every 600 ticks and the final PNG bytes must match | exit code |
 | `phone` | Full-page screenshots at 390 x 844 and 844 x 390; runs the target audit of DESIGN.md section 11 | two PNGs, a list of small targets |
-| `all --name round-1` | Room validation, stills (final and lights off), maps, the four compares, flicker in the four key rooms, sheets for the player and every species present, bench, rubric, determinism | the round's capture set |
+| `all --name round-1` | Room validation, stills (final and lights off), maps, the compares (ref-1 to ref-4, and ref-6 once it is locked), the tide strip and time-lapse, flicker in the four key rooms, sheets for the player and every species present (the Lintel walking, the leaf dropping as one plate), bench, rubric, determinism, and the soak run's event log (R9) | the round's capture set |
 
 On a real phone: open `#/ebblight?debug=1&bench=600`; the HUD runs the bench in the busiest room
 and shows the table with a labelled Copy button.
@@ -1389,26 +1458,32 @@ Headless tools, no browser:
 
 - `node tools/ecosystem-world/validate-rooms.mjs`: WORLD.md rules 1 to 10 and E1 to E6.
 - `node tools/ecosystem-world/soak.mjs --tides 20 --seed 1`: population per species and mean
-  biomass per tide; fails on a clamp breach, a NaN, or two runs with different hashes.
+  biomass per tide, and an event log (knocks, beats, deaths, light-falls, migrations) for the
+  critics (R9); fails on a clamp breach, a NaN, two runs with different hashes, or any room's
+  biomass falling to 30% of its maximum or below (R6: grazing must not out-eat regrowth).
 - `node tools/ecosystem-world/lint-sim.mjs`.
 
 ## 7. Round 1 work split
 
 Round 1 ends when: the four gridded rooms (r11, r02, r20, r00) run through the whole pipeline at
-low and high tide and are captured beside the references; the player walks, climbs, swims and glows
-through them; the tide floods and drains them; bead-strings, Floats and Studs live in them; the
-other eight rooms have validated grids and bake with stand-in machines; `soak.mjs` holds the
-populations for 20 tides; every command of 6.2 runs; `npm run build` passes with no stub left in a
-round-1 file. Round 2: the four hunters (one builder each), the eight remaining machines, movers,
-the player's spine rig, sound and saving.
+low and high tide and are captured beside the references (for look only, R1); the player walks,
+climbs (R5b), swims, glows and rests through them; the tide floods and drains them; bead-strings,
+Floats and Studs live in them and answer the knock (R6); a Lintel walks (13b); the other eight
+rooms have validated grids and bake with stand-in machines (r12 with its real volute); ref-6 and
+the one wet rule exist (assignment R); `soak.mjs` holds the populations and the biomass for 20
+tides; every command of 6.2 runs; `npm run build` passes with no stub left in a round-1 file; and
+the owner is asked to open the bench link on a phone (R8). Round 2: the Turnkey and the Shutter
+(R7), the remaining machines, movers, the player's spine rig, sound and saving. Round 3: the
+Caisson. The round-1 scope changes of R10 are folded into the assignments below.
 
-Order: 1 first and alone. 2 to 12 then run in parallel in any grouping; their files do not overlap.
-13 and 14 start when the named input has landed. 15 closes the round. Each builder runs
+Order: 1 first and alone. 2 to 12 and R then run in parallel in any grouping; their files do not
+overlap. 13, 13b and 14 start when the named input has landed. 15 closes the round. Each builder runs
 `npm run build` and `lint-sim.mjs` before reporting, and never commits.
 
 Models, by the rule in `STATUS.md` (Fable decides and judges, Opus builds): every assignment below
-is an Opus builder. The contract text in section 2 is what makes that safe for assignment 1. If the
-rule's escalation is ever used, assignment 6 is the first candidate: it carries the look.
+is an Opus builder, assignment R included (its review is Fable's). The contract text in section 2
+is what makes that safe for assignment 1. **Escalation** (R10): the render pipeline (assignment 6)
+carries the look, so it goes to Fable after **one** failed compare, not two.
 
 1. **Foundation.**
    Files: `contracts.ts`, `meta.ts`, `index.ts`, `core/*` (rng, shapes, clock, events, sim, game,
@@ -1422,14 +1497,22 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
    the cut works between two rooms.
    Depends on: nothing. Check: the build passes; the main bundle grew only by `meta.ts`;
    `clock.levelAt` prints WORLD.md's table.
+   **Done.** Accepted contract changes, now in `contracts.ts` (the truth where it differs from
+   2.1): `SaveState` gained `clockOffset`, `worldRng`, `wakeDen`, `secrets`; `InputSource` gained
+   `pad()`.
 
 2. **World data, loader and validator.**
    Files: `world/roomfile.ts`, `world/validate.ts`, `world/grid.ts`, `world/movers.ts` (empty
    list), `world/world.map`, `world/rooms/r11.room`, `r02.room`, `r20.room`, `r00.room`,
    `tools/ecosystem-world/lib/ts-loader.mjs`, `tools/ecosystem-world/validate-rooms.mjs`.
-   Delivers: the format of WORLD.md section 4 with the additions of section 9 below; the four grids
-   copied from WORLD.md section 5; `WorldGrid` with doors and `sd`; rules 1 to 10 and E3 to E6 (E1
-   and E2 call `fillWorld` and switch on when assignment 7 lands).
+   Delivers: the format of WORLD.md section 4 with the additions of WORLD.md 4.5 (R5e: marks `t`
+   and `c`, `prop drain`, `prop pocket`, the `weights` header line, `source` and the start second in
+   `world.map`; this assignment owns the exact syntax and writes it into WORLD.md 4.5 as
+   implemented); the four grids copied from WORLD.md section 5 (r11 with its `drain` and the `+`
+   points on its gate leaf, R2); `WorldGrid` with doors and `sd`; rules 1 to 10 as corrected by the
+   rulings (rule 5 by the back plane of R2, rule 9's walk test with R5b's climb: jump 2 up and 4
+   across, rungs, chains, 10 tiles of climb on dry masonry above the crust) and E3 to E6 (E1 and E2
+   call `fillWorld` and switch on when assignment 7 lands).
    Depends on: contracts 3. Check: the validator prints WORLD.md 5.5 for these rooms.
 
 3. **Terrain bake and materials.**
@@ -1437,18 +1520,21 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
    `bake/farhalls.ts`, `bake/flora.ts`, `bake/props.ts`.
    Delivers: `Baker` and `PaintCtx`; the four layers except `light.rg` and `food`; distance field
    and normals; every generic prop; flora by art bible section 8 with site ids, thresholds and bloom
-   classes; `stampBite`; a plain riveted stand-in for any machine without a painter; all noise in
-   world coordinates; slices of about 2 ms.
+   classes, on the back plane of 4.6 with the reaches of R2 (14, 16, 20 to 45 px); `REGION.DEN`
+   over each den region (R5f, 4.1); `stampBite`; a plain riveted stand-in for any machine without a
+   painter; all noise in world coordinates; slices of about 2 ms.
    Depends on: contracts 2, 3, 4. Reference: `eblib.py` sections 5 to 8 and 11; `ref1_gallery.py`
    stages 1 to 3 and 7. Check: views `albedo`, `height`, `geom`, `layers`, `exact` of the four
    rooms; bake under 40 ms a room here; lights-off stills show cut lines and four different darks.
 
 4. **Machines.**
    Files: `bake/machines/index.ts`, `sluice-gate.ts` (r11), `flywheel.ts` (r20), `gate-valve.ts`
-   (r00), `valve-disc.ts` (r02); `volute.ts` (r12) if time allows.
+   (r00, and the dens of r21 and r30: a stack taller than it is wide, R1), `valve-disc.ts` (r02),
+   and `volute.ts` (r12), which is required (R10): r12 is captured beside ref-2.
    Delivers: one `PropPainter` each, at the sizes of WORLD.md section 3 and the references; rivets
-   at 6 px pitch written to the substrate; `FLAT`; light factors (iron 0.8 of the organ, the den
-   valve 0.3); `maskPool` for a recessed bay.
+   at 6 px pitch written to the substrate; iron or copper written to the back plane wherever plate
+   or pipe is drawn (4.6, R2); `FLAT`; light factors (iron 0.8 of the organ, the den valve 0.3);
+   `maskPool` for a recessed bay.
    Depends on: contracts 4 (`PaintCtx`); `core/shapes.ts` and the `bake/materials.ts` helpers of
    2.2 (flat stubs until 3 lands). Reference: `ref1_gallery.py`, `ref3_pumphall.py`, `ref4_den.py`,
    `ref2_cistern.py`. Check: each machine reads as its hardware in the `albedo` and
@@ -1469,8 +1555,9 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
    switch; tiers A to C; context loss and restore from the CPU bakes; `read`; pass timing.
    Depends on: contracts 2, 4, 5, 6, 7, 12. Reference: `eblib.py` sections 3, 9, 10, 13; the ref
    scripts' stages 5 to 9; `pixel-room/gfx.ts` for the GL plumbing only.
+   The wet rule of 4.2 item 4 is assignment R's function once it lands.
    Check: `rubric` palette-only passes on every view `final`; `flicker` run 1 is zero; r11 at low
-   tide beside ref-1.
+   tide beside ref-1, for look only. One failed compare escalates this assignment to Fable (R10).
 
 7. **Water and tide.**
    Files: `water/tide.ts`, `water/surface.ts`, `fx/particles.ts`.
@@ -1491,8 +1578,11 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
 
 9. **Player and input.**
    Files: `player/input.ts`, `player/player.ts`, `player/rig.ts`.
-   Delivers: `InputSource` (keys of CREATURES.md 3.4, pad state, scripts); the move set of 3.3 on
-   tiles and movers; glow and reserve of 3.2; eating growth; `PlayerView`; the organ lamp. Round 1
+   Delivers: `InputSource` (keys of CREATURES.md 3.4, pad state through `pad()`, scripts); the move
+   set of 3.3 on tiles and movers, climbing by R5b (dry `#` above the crust only, grip 3 s, then a
+   slide; never iron, copper or stained masonry; rungs and chains everywhere); rest (curl in a den
+   region, 5.3) and waking at the wake den; glow and reserve of 3.2; eating growth; `PlayerView`;
+   the organ lamp. Round 1
    draws the locked bit patterns (`PLAYER_STAND`, `PLAYER_DIM`, `PLAYER_REST`, `PLAYER_CURL` of
    `eblib.py` section 12) with the sac sizes of 3.2 and the `RIM_DARK` rim; the spine rig is round 2.
    Depends on: contracts 3, 5, 6, 7, 9, 10, 13. Check: a scripted run measures the jump (apex 14 px,
@@ -1504,49 +1594,90 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
     numbers; light-falls; group gains with bleed; the relationship table of 1.2; clamps and
     restocking of 4.2; nodes from exits, dens, pools and home marks; tile classes per body type;
     fields; tide-step costs; the soak tool. Until 13 lands it runs on plain count rules.
-    Depends on: contracts 3, 7, 10, 11, 13. Check: `soak.mjs --tides 20` stays inside the clamps
-    and gives the same hash twice.
+    Studs' tile class is the back plane of 4.6 (R2); the bore passes Studs (R5d).
+    Depends on: contracts 3, 7, 10, 11, 13. Check: `soak.mjs --tides 20` stays inside the clamps,
+    keeps every room's biomass above 30% of its maximum (R6), writes its event log (R9) and gives
+    the same hash twice.
 
 11. **Interface shell and touch pad.**
     Files: `ui/shell.ts`, `ui/touchpad.ts`, `style.css`.
     Delivers: `Shell`. The canvas scaled by whole device pixels (`fit()` of `pixel-room`); the pad
-    of CREATURES.md 3.4 (a 120 px analog move pad with a deflection ring; labelled Jump, Eat,
-    Glow + and Glow - buttons with pressed, focus and held states; the glow fill) outside the canvas
-    where the viewport allows; a labelled Pause and a pause menu (Resume, Restart, Controls, a
-    Quality segmented control, a Reduced motion toggle); one narrated boot line; the failure state.
-    K and S colours only; Lucide icons; safe areas; `touch-action: none` on the pad only.
+    of CREATURES.md 3.4 (a 120 px analog move pad with a deflection ring; buttons labelled with
+    verbs, **Jump**, **Eat**, **Brighten**, **Dim** (R8), with pressed, focus and held states; the
+    glow fill), handed to `input.ts` through `InputSource.pad()`; a labelled Pause and a pause menu
+    (Resume, Restart, Controls, a Quality segmented control, a Reduced motion toggle; Restart and any
+    other button that starts work call `setBusy()` from `src/lib/feedback.ts`); one narrated boot
+    line; the failure state. **Layout (R8):** tuned for landscape on a phone, the move pad left of
+    the picture and the buttons right of it, both outside it; if a side gutter is narrower than 132
+    px, the picture drops one whole-pixel scale step to make room; in landscape the controls never
+    cover the frame. In portrait the picture sits full width at the top with the pad below it and
+    one dismissible line: "Turn your phone sideways for a bigger picture." K and S colours only;
+    Lucide icons; safe areas; `touch-action: none` on the pad only.
     Depends on: contracts 9, 13. Check: DESIGN.md section 11, at 390 x 844 and 844 x 390.
 
 12. **Debug API and capture tools.**
     Files: `debug/*`, `tools/ecosystem-world/capture.mjs`, `lib/browser.mjs`, `measure.py`,
     `scenarios.json`.
-    Delivers: all of section 6. Scenarios copy the references' player tile, glow and tide: ref-1
-    is r11 at low tide, glow 1; ref-3 is r20, glow 1; ref-2 is r12 at tide second 84, glow 0.55
-    (r02 at flood until 14 lands); ref-4 is den D2 in r21 at high tide (r00 until 14 lands).
+    Delivers: all of section 6. Scenarios copy the references' player tile, glow and tide (R1):
+    ref-1 is r11 at low tide, glow 1; ref-3 is r20, glow 1; ref-2 is r12 at flood (tide second 84),
+    glow 0.55 (r02 at flood until 14 lands); ref-4 is den D2 in r21 at high tide (r00 until 14
+    lands); ref-6 is r02 at low tide (once assignment R locks it). The compares are for look only.
+    The tide strip and time-lapse, and the soak event log in `all` (R3, R9).
     Depends on: contracts 12, 13, 14. Check: `capture.mjs all` completes on the skeleton.
 
 13. **Grazers** (after 8 and 10).
     Files: `species/index.ts`, `species/float.ts`, `species/stud.ts`.
     Delivers: both species by CREATURES.md 2.1 and 2.2: every method of `SpeciesDef`, hulls and
     shells as stamped patterns from `eblib.py` section 12, gut lamps, rings, the three "alive
-    details" each. Depends on: contracts 5, 6, 7, 10, 11; 2.2. Check: motion sheets; `soak.mjs`
-    with the real count rules.
+    details" each; Studs on the back plane (4.6, R2), drawn behind every other animal; the knock,
+    beat and ebb responses of CREATURES.md 0.2 (R6); the bite values of CREATURES.md 4.3, set from
+    the soak run and written there (R6). Depends on: contracts 5, 6, 7, 10, 11; 2.2. Check: motion
+    sheets; `soak.mjs --tides 20` with the real count rules keeps every room's biomass above 30% of
+    its maximum and every species inside its clamps.
+
+13b. **Lintel** (after 8 and 10; R10).
+    Files: `species/lintel.ts`.
+    Delivers: the Lintel of CREATURES.md 2.4, so a jointed body walks in round 1 and the creature
+    kit is tested by a real rig: two hip chunks, two-bone IK stilts, one stilt at a time with
+    half-second holds; its ground (dry floor, stairs, water up to 45 px; never swims; steps of 3
+    tiles at most; gratings never block it, R5c); the knock walk to the r30 roost and the return
+    within 20 s of the ebb (R6). The leaf is **one rigid toothed plate** that drops and lifts as a
+    whole, with a single `drop` parameter (R11): no ropes, no per-tooth motion, never reaching
+    toward a sound or lifting prey; the strike pins the prey where it is. Catches set hunger to 0
+    until round 2 sets its numbers. Depends on: contracts 5, 6, 7, 10, 11; 2.2; 8 and 10. Check: a
+    motion sheet of a wade and a strike (`sheet --species lintel`) beside ref-5, judged by the
+    motion critic for R11; a Lintel walking r31's stair in a scripted run.
 
 14. **The other eight rooms** (after 2).
     Files: `world/rooms/r10.room`, `r30`, `r01`, `r21`, `r31`, `r12`, `r22`, `r32`.
     Delivers: grids to WORLD.md section 3 that pass the validator, r12 and r21 first (ref-2 and
-    ref-4 are theirs). Depends on: contracts 3; WORLD.md sections 3 and 4. Check: `validate-rooms.mjs` with no errors; `map-low.png` and `map-high.png`.
+    ref-4 are theirs). WORLD.md section 3 has been corrected for these eight rooms as R10 asks
+    (r21's chain clear of its gantry and its own cold light prop; r32 with no side light; r31's
+    weir gate; r12's well light; r01's `weights`) and gives each to the tile; the sumps of R5a are
+    in r12 and r22. Depends on: contracts 3; WORLD.md sections 3 and 4; assignment 2. Check:
+    `validate-rooms.mjs` with no errors; `map-low.png` and `map-high.png`.
+
+R. **ref-6 and the one wet rule** (R3; a painter, in parallel with the builders).
+    Files: a new painter script beside the others in `tools/ecosystem-world/concept/`, the
+    wet-rule function in `eblib.py`, `refs/ref-6-beds-lowtide*.png` and its `.md`, the tide strip.
+    Delivers: ref-6, r02 Low Beds at low tide, bare feeding beds lit by food alone under dark air,
+    passing every measured check of `rubric()`; the wet rule as one function continuous in the
+    depth below the line and the height of the water column, reproducing ref-1's sheet and ref-2's
+    tank at their own depths (ref-1 and ref-2 re-rendered through it unchanged); a tide strip, one
+    room at five tide heights. Depends on: nothing in the engine. Check: Fable's review; the engine
+    ports the function (4.2 item 4) and the round's captures include the same five heights.
 
 15. **Integration and the round's captures** (last; the foundation owner).
     Files: `core/game.ts`, `core/sim.ts`, `scenarios.json` by agreement with 12.
-    Delivers: every stub gone from round-1 files, every `// CONTRACT:` comment resolved,
-    `capture.mjs all --name round-1`, a first bench, and `STATUS.md` updated.
+    Delivers: every stub gone from round-1 files, every `// CONTRACT:` comment resolved; rest at 6
+    ticks a frame and the death skip of 5.3 (R4); `capture.mjs all --name round-1`, a first bench,
+    and `STATUS.md` updated, with a request to the owner to open the bench link on a phone (R8).
 
 ## 8. Risks and fallbacks
 
 | # | Risk | How we will know | Fallback |
 | --- | --- | --- | --- |
-| 1 | No phone has run this. The 4 ms GPU budget is an estimate | `?debug=1&bench=600` on a real phone at the end of round 1 | Tiers B and C; 30 pictures a second under C; then merge bloom into the grade for all tiers |
+| 1 | No phone has run this. The 4 ms GPU budget is an estimate | At the end of round 1 the owner is asked to open `?debug=1&bench=600` on a real phone (R8) | Tiers B and C; 30 pictures a second under C; then merge bloom into the grade for all tiers |
 | 2 | The composite shader is long: slow to compile, or over a driver limit | Boot time in `stats`; a compile error fails every capture | Compile behind the boot line (with `KHR_parallel_shader_compile` where present); split wet and dry into two programs drawn with a scissor at the line |
 | 3 | Two colour attachments of different formats fail on some GPU | Framebuffer status at boot | Pack `meta` into a second RGBA8 pass that repeats only the cheap tests; or tier C's RGBA8 `hdr` |
 | 4 | CPU-solved pools lack something critics want (bounce, softer penumbra) | The food view beside the reference | Run `pixel-room`'s jump flood and cascades once per group at load into the same `food` maps and read them back once; nothing downstream changes. Costs the determinism of rule 5.1.6 across GPUs |
@@ -1575,58 +1706,92 @@ documents they name; the rest are still open.
   step of up to 20 px in the line at open edges; they become the delay of the beat's surge instead.
   Events for the bottom and middle rows then happen at the `Lw` times of 2.3 with nothing added.
 - **WORLD.md 2.2, r11:** by the sill rule the west pool is held by the kerb top (row 27), not the
-  weir (row 28). Either lower the kerb or add `prop drain` joining the two pools. (WORLD.md 4.5 now
-  says r11 needs the `drain`; the prop is not yet in the r11 header of 5.1.)
+  weir (row 28). Either lower the kerb or add `prop drain` joining the two pools. Resolved: RULINGS
+  R5 (the `drain` is in the r11 header of WORLD.md 5.1).
 - **WORLD.md 1.5, S1 (done):** the vent rule puts the bell's line at the throat's lower lip (row
   13); WORLD.md says row 10. `prop pocket ... line=10` pins it, and WORLD.md 1.5 now says so.
-- **Room format additions (listed in WORLD.md 4.2 and 4.5; argument syntax still to be fixed by
-  assignment 2):** marks `t` (Turnkey home) and `c` (Caisson home); props `drain` (two pools share a
-  level) and `pocket` (pin a pocket's line); in `world.map`, `source r32 E` and a start second on
-  the `tide` line. Paths: `src/prototypes/ebblight/world/world.map` and `world/rooms/rCR.room`.
+- **Room format additions (listed in WORLD.md 4.2 and 4.5):** marks `t` (Turnkey home) and `c`
+  (Caisson home); props `drain` (two pools share a level) and `pocket` (pin a pocket's line); the
+  `weights` header line; in `world.map`, `source r32 E` and a start second on the `tide` line.
+  Paths: `src/prototypes/ebblight/world/world.map` and `world/rooms/rCR.room`. Resolved: RULINGS R5
+  (R5e's default syntax is in WORLD.md 4.5; assignment 2 owns the exact syntax and records it
+  there).
 - **WORLD.md 2.3, moving machine parts** (crosshead lift, flap, clack, flywheel spokes): the
-  `Mover` type is in the contract; they are round 2, with r21.
+  `Mover` type is in the contract; they are round 2, with r21. (WORLD.md section 3 now says what the
+  crosshead lift reaches and that the clack is clock-driven.)
 - **CREATURES.md 0.1:** `light_at` is `LightField.at`: baked maps in the visible room, a coarse
   estimate elsewhere. The 64 x 36 grid is not kept as a separate model.
 - **T §6, the mist grid:** dropped. The art bible has no drifting mist; motes are particles and the
   far-hall "mist" of ref-3 is baked.
 
-### 9.1 Found by the completeness check (round 0), still open in this file
+### 9.1 Found by the completeness check (round 0)
 
-1. **The back plane.** Decision 1 makes collision tiles only, but studs graze the gate leaf, the
+1. **The back plane.** Decision 1 makes collision tiles only, but Studs graze the gate leaf, the
    volute and the wall in every frame, and flora grows there. Nothing says how a crawler moves over
    wall and machine pixels (which are not tiles), how the sim knows where the wall stops at an arch
-   or a bay, or what an abstract stud count stands on.
+   or a bay, or what an abstract Stud count stands on. Resolved: RULINGS R2 (4.6).
 2. **Den region.** `REGION.DEN` is per pixel in `geom.a`, but a room file has one `lut`. D2 is in a
    `dry` room and D3 in an `ash` room, and ref-4's rule (amber-owned pixels snap to K0, K1 and B
    only) needs the den table inside the chamber. Proposed: the baker writes DEN on the tiles
-   reachable from `d` without passing `O` (validator rule 4) and on their rims.
+   reachable from `d` without passing `O` (validator rule 4) and on their rims. Resolved: RULINGS
+   R5 (R5f; 4.1).
 3. **Two wet rules, one tide.** 4.2 item 4 has a murk blend (0.72 wall, 0.8 machine: ref-1's sheet)
    and a stepped tank (wall 3 steps down, machine 4: ref-2, whose script uses murk 0.42 and 0.30).
    Nothing says when a pixel uses which, and a room passes from one to the other as the line rises.
-   It needs one rule that is continuous in depth, and a tide time-lapse to check it.
+   It needs one rule that is continuous in depth, and a tide time-lapse to check it. Resolved:
+   RULINGS R3 (one function in `eblib.py` by assignment R, ported in 4.2 item 4; the tide strip in
+   6.2).
 4. **Machine flora and colony size.** How a growth point becomes a colony on a machine's rivets,
    and how far it spreads, is not specified here or in WORLD.md (its 7.1 item 4). The reference
-   scripts place zones and densities by hand.
+   scripts place zones and densities by hand. Resolved: RULINGS R2 (4.6; WORLD.md 4.3 rule 5).
 5. **The Caisson's air pocket** (CREATURES.md 2.6) is a moving dry volume with its own line under
    the room's water. One surface per column and tile bodies cannot hold it. Round 2, but the
-   contract (`Water.depth`, `RoomWater`) may need a hook.
-6. **Studs and the bore.** `BORE` is open to the player only and `WHO` has two classes, yet studs
-   sleep in dens (CREATURES.md 2.2, 4.1; ref-4). Either studs collide as `WHO.PLAYER` at a bore or
-   `enter()` places them inside.
+   contract (`Water.depth`, `RoomWater`) may need a hook. Resolved: RULINGS R7 (not a second water
+   surface in the first version: the bell is drawn dark inside; no hook needed).
+6. **Studs and the bore.** `BORE` is open to the player only and `WHO` has two classes, yet Studs
+   sleep in dens (CREATURES.md 2.2, 4.1; ref-4). Either Studs collide as `WHO.PLAYER` at a bore or
+   `enter()` places them inside. Resolved: RULINGS R5 (R5d: a bore passes bodies up to 10 px, the
+   player and Studs). The contract change is a request: `TILE_ID.BORE` open to `WHO.PLAYER` and to
+   a new small-body class for Studs (for example `WHO.SMALL`, solid at `PIPE` like `ANIMAL`), with
+   `WorldGrid.solid` and `kit/body.ts collide` taking it. Until it lands, `eco/population.ts` may
+   place a sleeping Stud inside with `enter()`, with a `// CONTRACT:` comment.
 7. **Save.** `SaveState` has no sprouted sites (colonies seeded by light-falls) and no record of
-   where the player wakes; what triggers a save is WORLD.md 7.1 item 1.
+   where the player wakes; what triggers a save is WORLD.md 7.1 item 1. Partly resolved: RULINGS R4
+   (triggers and contents in 5.3; `wakeDen` and `secrets` are in `contracts.ts`). Still open:
+   sprouted sites are not in `SaveState`, so a colony a light-fall seeded is lost on reload.
 8. **Phone layout.** The pad goes "outside the canvas where the viewport allows". On a phone with a
    device pixel ratio of 3, `fit()` gives: at 390 x 844 a picture 320 CSS px wide (3 device pixels,
    1 CSS px, per game pixel: the player is 20 x 6 CSS px); at 844 x 390, under the host's top bar,
    6 device pixels per game pixel (640 x 360 CSS px) does not fit, and 5 (533 x 300) leaves about
    155 px each side before safe areas, against a 120 px move pad. The shell needs a stated rule per
    orientation, which orientation the game is tuned for, and what happens when the pad cannot stay
-   outside the frame (the art bible puts nothing inside it).
+   outside the frame (the art bible puts nothing inside it). Resolved: RULINGS R8 (assignment 11).
 9. **Round-1 scope.** Assignment 4 makes `volute.ts` optional, but assignment 12 compares r12 with
    ref-2 and risk 17 forbids a stand-in machine in a captured room. The creature kit's only client
    in round 1 is bead-strings, and the player is four stamped poses: no jointed body is animated
-   until round 2, so the kit and the motion critic are untested for a whole round.
+   until round 2, so the kit and the motion critic are untested for a whole round. Resolved:
+   RULINGS R10 (`volute.ts` required; assignment 13b, the Lintel).
 10. **Repo rules.** The boot is asynchronous: besides the narrated line, any button that starts
     work (Restart, Quality) calls `setBusy()` from `src/lib/feedback.ts` (CLAUDE.md, DESIGN.md §5).
     DESIGN.md §3 asks for verb labels: "Brighten" and "Dim" (the move names of CREATURES.md 3.3)
-    fit better than "Glow +" and "Glow -".
+    fit better than "Glow +" and "Glow -". Resolved: RULINGS R8 (assignment 11).
+
+### 9.2 Contract requests made by the rulings (for `STATUS.md`)
+
+Section 2 is not edited here; these are requests to the foundation owner, applied between waves
+(2.3).
+
+1. **Bore and Studs** (R5d; needed by 10 and 13): 9.1 item 6.
+2. **Room weights** (R5e; needed by 2 and 10): `RoomDef` gains
+   `weights: Readonly<Partial<Record<SpeciesName, 'attract' | 'avoid' | 'forbid'>>>` from the
+   `weights` header line.
+3. **Rest** (R4; needed by 9 and 15): `PlayerView` gains `curled: boolean`, so `core/loop.ts` can run
+   6 ticks a frame and the den view can show the line moving; `Player` gains `wake(wx, wy, reserve)`
+   to place the player curled at the wake den.
+4. **Death skip** (R4; needed by 15): `Sim` gains `skipTo(tick: number): void`, the coarse run of
+   5.3 (every room abstract, no real bodies), so the game can jump to the next low slack.
+5. **Tide events** (R6; optional, for 13 and 13b): a `{ kind: 'ebb' }` `SimEvent` on the tick the
+   tide turns to ebb, beside `beat` and `knock`; without it each species reads `TideState.phase`.
+6. **Copper on the back plane** (R2; needed by 3, 4 and 10): `GEOM` gains `COPPER: 0x20` (bit 5 is
+   free), set by `copperPipe`, so the back-plane class (none, brick, iron, copper) reads from
+   `geom.a` alone.

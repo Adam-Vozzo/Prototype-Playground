@@ -237,7 +237,7 @@ Shutter's back.
 **Glow.** E3 window with E4 core, gut lamp r 8, gain `0.3 + 0.7 * reserve`. Brighter for 3 s after a
 bite. E2 when dozing. K1 (shut) when startled or sunk. Never flashes.
 
-**Death and eaters.** Lintel (leaf strike), Shutter (from below: the float vanishes, the line rings),
+**Death and eaters.** Lintel (leaf strike), Shutter (from below: the Float vanishes, the line rings),
 Turnkey (stranded at pool edges), player (from below). Starves after 60 s at zero reserve: it rolls on
 its side, gut dark, and becomes a light-fall.
 
@@ -288,7 +288,7 @@ deep joints when the room's food light is under 0.1), bud (reserve over 0.9).
 | --- | --- | --- |
 | Graze | hunger^2 x site b | sits in growth, eats a disc r 6-9 over about 40 s, moves to the disc's edge |
 | Creep to food | hunger x (1 - d / 60) | nearest site along the surface within 60 px |
-| Wet band | +0.25 to graze | growth uncovered by a falling line is tender: studs follow the line down a wall |
+| Wet band | +0.25 to graze | growth uncovered by a falling line is tender: Studs follow the line down a wall |
 | Light-creep | 0.4 x hunger x gradient | slow lure toward a steady glow (the player can farm it) |
 | Clamp | logistic(fear, 0.3) | shade, vibration, sudden light; held 2-10 s |
 | Shelter | rest > 0.8 | to the nearest den (through its bore) or deep joint, side pose, slot a dark slit |
@@ -309,9 +309,9 @@ stays on the wall as a dead bolt and leaks a small light-fall (8 px).
 
 **Three alive details.**
 1. A wave of slots blinking shut along a wall as something passes in front of a light: the player
-   sees a hunter's path in the studs before it sees the hunter.
-2. Every 1 px hop narrows the slot for 2 ticks, so a creeping stud flickers in time with its steps.
-3. Two studs meeting at the edge of one disc both clamp, then turn away: a tiny standoff.
+   sees a hunter's path in the Studs before it sees the hunter.
+2. Every 1 px hop narrows the slot for 2 ticks, so a creeping Stud flickers in time with its steps.
+3. Two Studs meeting at the edge of one disc both clamp, then turn away: a tiny standoff.
 
 ---
 
@@ -361,11 +361,11 @@ bay; never a player den: the 10 px bore is too small), fear (water, the Lintel's
 
 | Behaviour | Score | Switches on / off |
 | --- | --- | --- |
-| Mimic | 0.5 x (1 - 0.5 x hunger^2) | default: clamped among hardware near a stud site, pits dark |
-| Pry studs | hunger x open studs within 40 px | prowls to a stud, pries 1.5 s, the stud's light vanishes into the hub |
+| Mimic | 0.5 x (1 - 0.5 x hunger^2) | default: clamped among hardware near a Stud site, pits dark |
+| Pry Studs | hunger x open Studs within 40 px | prowls to a Stud, pries 1.5 s, the Stud's light vanishes into the hub |
 | Investigate | awareness 0.7-1.0 | prowls toward the ghost; pits light C1 |
 | Hunt | hunger x awareness >= 1 x target lit | rolls after the target; drops when awareness < 0.3 or stamina is out |
-| Fish | low tide, stranded floats at a pool edge | clamps at the edge and reaches one spoke over the water |
+| Fish | low tide, stranded Floats at a pool edge | clamps at the edge and reaches one spoke over the water |
 | Escape tide | priming knock, or water within 10 px of its path to dry ground | rolls for high ground: dry tiles above the high line (R6) |
 | Come down | the turn to ebb | back down to its low-tide ground within 20 s (R6) |
 | Rest | stamina < 0.2 or rest > 0.8 | clamp; spokes splay |
@@ -381,15 +381,15 @@ ticks, flash twice. After eating, C1 for 2 s. It casts no light.
 
 **Death and eaters.** The Lintel (when it rolls through a Lintel's frame at low tide), drowning in a
 rising tide, then the Shutter. Starved after 90 s at full hunger: it clamps for good; the dead wheel stays
-on the wall and leaks a light-fall from the studs inside it.
+on the wall and leaks a light-fall from the Studs inside it.
 
-**Off-screen.** An individual record (node, hunger, stamina, ghosts). At a wall node with studs it eats
+**Off-screen.** An individual record (node, hunger, stamina, ghosts). At a wall node with Studs it eats
 one per 20 s of abstract time; an encounter roll with the player's node uses the player's glow.
 
 **Three alive details.**
 1. Clamped, one spoke at a time re-grips every 4 s or so: a tip lifts 1 px and resets. Real hand-wheels
    never do.
-2. When a stud's slot opens within 30 px, the nearest spoke tip turns toward it a tick before the hub
+2. When a Stud's slot opens within 30 px, the nearest spoke tip turns toward it a tick before the hub
    moves.
 3. After a roll it spins down with a visible wobble (two partial turns, the hub lagging), then clamps.
 
@@ -434,9 +434,10 @@ pinned, not carried.
   is pinned where it is and eaten there over 2 s; then the leaf lifts as a whole. Recovery 1.5 s.
 - Ground and stairs (R5c): its ground is dry floor, stairs and water up to 45 px deep; it never
   swims. It steps up or down at most 3 tiles (15 px) at a time, needs 20 rows of headroom standing
-  and 14 ducking, and is 11 tiles wide. Its hips pass the iron gratings (`=`) of the spillway stair,
-  which are drawn in front of it, and its feet plant on them: it climbs the stairwell on the
-  alternating landings, one stilt at a time.
+  and 14 ducking, and is 11 tiles wide. Iron gratings (`=`) never block its body: they are drawn in
+  front of it (the galleries over the r12 and r22 sumps), and its feet plant on those of the
+  spillway stair: it climbs the stairwell on the alternating landings, 3 rows a step, one stilt at a
+  time. It wades through the two sumps by their 2-row steps (`WORLD.md` section 3).
 
 **Senses.** Sight from the soffit pits, looking down: cone +-40 degrees from vertical, `d0` 90 px. It
 sees silhouettes: add a backlight term `contrast(target, light behind it)`, strong over lit water and pale
@@ -674,7 +675,7 @@ Light is food, literally: the player stores what it eats as **reserve** `R` 0..1
   resting glow (0.35) in about 450 s, an ember in about 11 minutes.
 - Glow cap `0.2 + 0.8 * min(1, R / 0.3)`: a starving animal cannot shine.
 - Food: bead tip +0.03, rivet-button +0.05 (a swollen 4 x 4 one +0.08), light-fall bite +0.02 (6 bites),
-  stud +0.18, Float +0.30.
+  Stud +0.18, Float +0.30.
 - Hunger shows on the body, never in a meter: the sac's resting size between inputs is `R`.
 - While resting in a den (3.3) the drain is a quarter of the above. There is no food threshold for
   resting (R4).
@@ -735,8 +736,8 @@ targets 40 px or more, `--tap-lg` on coarse pointers, 8 px gaps, safe-area inset
 ### 3.5 How the player eats, hides and dies
 
 - **Eats.** Growth by the bite (bead tips at the line, rivet-buttons, light-falls); grazers as meals:
-  a stud pried off a wall, a Float taken from below the line. The usual hunt: dim, creep close, then
-  brighten slowly to lure a raft or a stud toward you, then take one. The lure works on hunters too.
+  a Stud pried off a wall, a Float taken from below the line. The usual hunt: dim, creep close, then
+  brighten slowly to lure a raft or a Stud toward you, then take one. The lure works on hunters too.
 - **Hides.** By species: from the Turnkey, go dark and still (it sees only light); from the Lintel,
   never swim or wade under its span across lit water (it sees silhouettes against light), go round it
   on dry ground, where its leaf cannot reach; from the Shutter, stop swimming (it feels movement).
@@ -834,13 +835,13 @@ Each happens without the player causing it, in rooms built to make it likely, ne
 3. **The procession.** At the priming knock, before any water moves, two Lintels walk out of a gallery
    one stilt at a time and up the spillway stair; minutes later carmine slits come up the flooded
    galleries under the water.
-4. **The wave of slots.** On a dim wall, studs blink shut in sequence along a line: something is
+4. **The wave of slots.** On a dim wall, Studs blink shut in sequence along a line: something is
    passing in front of the light. Then a five-spoke "hand-wheel" a few tiles away turns.
-5. **The prying.** A Turnkey prowls one spoke at a time to an open stud, holds, and the stud's green
+5. **The prying.** A Turnkey prowls one spoke at a time to an open Stud, holds, and the Stud's green
    light disappears into the hub; the pits flush C1 for two seconds.
 6. **Too long in the shallows.** A Lintel lingering over a stalk at flood is taken by a leg: the frame
    tilts, slides into the water, the line breaks into T2 dashes over a pulse of slits.
-7. **The light-fall.** A starved Float rolls on its side; its body leaks light; studs converge on it
+7. **The light-fall.** A starved Float rolls on its side; its body leaks light; Studs converge on it
    from across the wall; next outing, a small new colony grows there.
 8. **The lit ship.** At high tide, scattered portholes cross a black drowned cistern at 4 px/s; a
    Shutter's slits turn aside around it; the Studs on the wall behind it clamp shut as it passes.
@@ -903,13 +904,13 @@ settled one as a bunker; a Lintel cannot reach the line from standing height wit
 
 1. **What food is worth to an animal.** Hunger empties on a clock for every species and grazing
    draws biomass, but nothing says how much hunger a bite or a catch restores, for any animal but
-   the player. If a stud grazed all the time at 0.002/s, 100 studs would take 0.2 of a site per
+   the player. If a Stud grazed all the time at 0.002/s, 100 Studs would take 0.2 of a site per
    second from the map. A site regrows 0.0012 per second at its best (b = 0.5), so about 150 sites
-   (the four gridded rooms average 12) would only just keep up, and the floats eat on top of that.
+   (the four gridded rooms average 12) would only just keep up, and the Floats eat on top of that.
    The ecosystem builder needs these numbers, or the soak test sets them. Resolved: RULINGS R6
    (section 4.3: first values, set by assignment 13 from the soak, which must keep every room's
    biomass above 30%).
-2. **The knock.** `WORLD.md` 2.4 and 6 have studs shut and lintels turn at the priming knock, ten
+2. **The knock.** `WORLD.md` 2.4 and 6 have Studs shut and Lintels turn at the priming knock, ten
    seconds before the water. No species here listens for the knock or the beat (`WORLD.md` 7.1
    item 7). Resolved: RULINGS R6 (section 0.2).
 3. **Where a Lintel may walk.** Its legal band is water 6 to 45 px deep, but it climbs the dry
@@ -924,8 +925,8 @@ settled one as a bunker; a Lintel cannot reach the line from standing height wit
    Resolved: RULINGS R11 (one rigid plate that drops and lifts; section 2.4).
 5. **Studs and the bore.** Studs shelter in dens, but the bore is open to the player only
    (`WORLD.md` 4.2, `ENGINE.md` `TILE_ID.BORE`). One of the two has to give. Resolved: RULINGS R5
-   (a bore passes bodies up to 10 px: the player and Studs; the contract change is requested in
-   `STATUS.md`).
+   (a bore passes bodies up to 10 px: the player and Studs; `WORLD.md` 4.2 says so, and the
+   contract change is listed in `ENGINE.md` 9.1 item 6 for the lead to file in `STATUS.md`).
 6. **Tells at 1x.** Five swept spokes against four straight ones on a 16 px wheel, and slats
    against a smooth tube on the Shutter (in ref-2 at 1x it reads as an eel first), are both close
    to the limit of the pixel grid. Check them on a phone before the hunters are built; the

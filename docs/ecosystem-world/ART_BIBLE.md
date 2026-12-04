@@ -166,7 +166,7 @@ an animal is drawn is.
 
 - **Dry upper works.** Ref-3. `LUT_ASH`: warm ash through roof grates, ash far halls. Dry brick,
   rust runs, dust; no crust or stain. Water stands in troughs, pits and header tanks: a short line
-  that never moves, with floats on it. Seam-glow near leaks, rivet-buttons on beam engines, Studs. Bead-strings here are rare (R11): at most
+  that never moves, with Floats on it. Seam-glow near leaks, rivet-buttons on beam engines, Studs. Bead-strings here are rare (R11): at most
   three in a room, each below a leak, beaded with a hot tip; never leafy, never a curtain.
 - **Tidal middle galleries.** Ref-1: cold stone light, the full tide chart, sluice gates. Low tide:
   bead curtains hang, Lintels wade, Floats ride the line. High tide: the gate is a silhouette in lit

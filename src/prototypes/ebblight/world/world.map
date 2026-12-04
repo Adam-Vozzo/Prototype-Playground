@@ -1,3 +1,47 @@
-# STUB(foundation): replace this file
-# Owner: world data (assignment 2). The world block of WORLD.md 4.4 with the additions of 4.5.
-# Until it lands, world/roomfile.ts ignores this text and builds a two-room test world.
+# Ebblight world block (WORLD.md 4.4, with the additions of RULINGS R5(e)).
+# Syntax: src/prototypes/ebblight/world/FORMAT.md. Owner: world data (assignment 2).
+grid 4 3
+# One cycle: low slack, flood, high slack, ebb (s). Lw in world tiles. Each slack is drawn in
+# +/- jitter s per cycle from the world seed; the priming knock is knock s into low slack; the
+# game opens at cycle second start.
+tide period=270 phases=45,90,45,90 low=103 high=46 jitter=10 knock=35 start=200
+# Where the river enters (ENGINE.md 4.3 item 1).
+source r32 E
+#    id   name               biome   role      low  high
+room r00 "Valve House"       den     den       -    -
+room r10 "Header Loft"       upper   vista     -    -
+room r20 "Pump Hall"         upper   hub       -    -
+room r30 "Screen House"      upper   den       -    -
+room r01 "West Sluice"       tidal   feeding   29   10
+room r11 "Gate Gallery"      tidal   hub       28   10
+room r21 "Rod Shaft"         tidal   gauntlet  28   10
+room r31 "Spillway"          tidal   gauntlet  28   10
+room r02 "Low Beds"          drowned feeding   31   above
+room r12 "Volute Cistern"    drowned feeding   31   above
+room r22 "The Heart"         drowned secret    31   above
+room r32 "Outfall"           drowned vista     31   above
+link r00 E r10 19-22
+link r10 E r20 14-15 secret
+link r10 E r20 18-25
+link r20 E r30 11-16
+link r20 E r30 21-28
+link r01 E r11 14-19
+link r11 E r21 5-9
+link r11 E r21 12-32 lintel
+link r21 E r31 10-32 lintel
+link r02 E r12 7-33 lintel
+link r12 E r22 8-32 lintel
+link r22 E r32 8-32 lintel
+link r00 S r01 40-42
+link r20 S r21 10-12
+link r30 S r31 30-43 lintel
+link r01 S r02 4-6
+link r11 S r12 37-42
+link r21 S r22 36-39 door=flap22 opens-from=S
+link r31 S r32 28-43 lintel
+den D1 r00 15 22
+den D2 r21 16 9
+den D3 r30 54 8
+secret S1 r32 air-bell
+secret S2 r20 gauge-loft
+secret S3 r22 valve-chest
