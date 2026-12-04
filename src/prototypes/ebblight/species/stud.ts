@@ -221,9 +221,11 @@ function sense(i: number, env: SimEnv): void {
   // ---- senses ----
   const light = env.light.at(x, y, i);
   const ref = Math.max(s.l1, s.l2);
-  if (ref > 0.06 && light < ref * 0.7) st.fear[i] += 0.7;                        // shade: a 30 % drop in 0.15 s
+  // shade: a 30 % drop in 0.15 s; the absolute floor keeps a neighbour's gut lamp going out from
+  // reading as a shadow
+  if (ref > 0.06 && light < ref * 0.7 && ref - light > 0.2) st.fear[i] += 0.7;
   const low = Math.min(s.l1, s.l2);
-  if (low > 0.02 && light > low * 1.45 && light - low > 0.08) st.fear[i] += 0.5;  // a sudden brightening
+  if (low > 0.02 && light > low * 1.45 && light - low > 0.25) st.fear[i] += 0.5;  // a sudden brightening
   s.l2 = s.l1; s.l1 = light;
   // something passing in front of a light near it (alive detail 1)
   if (light > 0.12) {

@@ -160,15 +160,15 @@ void main() {
   int lineRaw = int(cw.r + 0.5);
   bool hasLine = lineRaw != 255;
   int line0 = lineRaw == 254 ? -1000 : lineRaw;
-  float S = cw.g / 180.0;
   int lr = int(cw.b + 0.5);
   int lift = lr & 3;
   bool ring = ((lr >> 2) & 1) == 1;
   float wetH = cw.a;
-  float colH = texelFetch(u_cols, ivec2(p.x, 1), 0).r * 255.0;
+  float colH = texelFetch(u_cols, ivec2(p.x, 1), 0).r * 255.0;   // the pool's water height (pipeline.ts)
   int lineY = line0 - lift;
   float depth = float(p.y - line0);
   float tank = wetTank(colH);
+  float S = wetSurface(cw.g / 180.0, tank);       // tank_surface: the line, the caustics and the water use it
   bool waterCol = hasLine && lineRaw != 254 && waterTile(ivec2(p.x, line0 + 1));
 
   /* ---------- static reads, with the row slip under water ---------- */
@@ -223,10 +223,10 @@ void main() {
   float heroBand = cut5(bandQ(hW, thrB, 0.03, length(vec2(dFdx(hW), dFdy(hW))), 2.0), HERO_CUTS, HERO_VALS);
   // the water's light and its gradient, for every pixel (only water pixels use it)
   float grateOn = grateAt(p) > 0.0 && sw(SW_GRATE) ? 1.0 : 0.0;
-  float dd = max(depth, 0.0);
+  float dd = max(float(p.y - lineY), 0.0);       // wet_water counts depth from the lifted line
   float wl = wetLight(dd, S, grateOn, tank);
   float foodAll = max(foodBand, guts);
-  float wf = wetFood(dd, foodAll);
+  float wf = wetFood(dd, foodAll, tank);
   float gWl = length(vec2(dFdx(wl), dFdy(wl))), gWf = length(vec2(dFdx(wf), dFdy(wf)));
 
   /* ---------- the dynamic layer ---------- */
@@ -326,7 +326,7 @@ void main() {
     int kind = solid ? (nrm.y < -0.5 ? WK_BED : WK_RING) : farStepped ? WK_FAR : layer == ${LAYER.MACHINE} ? WK_MACHINE : WK_WALL;
     vec3 behind = farStepped && exIdx >= 0 ? PAL[exIdx] : lit;
     if (solid && sd <= -1.0) { exact = K0; col = PAL[K0]; }
-    else col = wetRule(behind, kind, int(mk.g + 0.5), tank, wl, gWl, wf, gWf, thrR, band);
+    else col = wetRule(behind, kind, int(mk.g + 0.5), tank, dd, colH, wl, gWl, wf, gWf, thrR, band);
     int wo;
     airLight(pc, thrB, wo);
     owner = wo;

@@ -145,13 +145,10 @@ function sense(i: number, env: SimEnv): void {
   const hunger = st.hunger[i];
   const line = lineAt(env, x, y);
   const wet = line === line;
-  // ---- shadow: S(x) at x - 12, x, x + 12; a drop over 35 % within 0.2 s startles ----
-  for (let k = 0; k < 3; k++) {
-    const v = env.light.line(x + (k - 1) * 12, y);
-    const old = s.s1[k];
-    if (old > 0.1 && v < old * 0.65) { st.fear[i] += 0.8; s.threatX = x + (k - 1) * 12; }
-    s.s1[k] = s.s0[k]; s.s0[k] = v;
-  }
+  // ---- shadow: S(x) at x - 12, x, x + 12 is tracked for the rig; the startle is a body moving
+  // over it (S itself carries the raft's own gut lamps, so its drops are not shadows: a raft
+  // would startle itself every time a neighbour's gut shut) ----
+  for (let k = 0; k < 3; k++) { s.s1[k] = s.s0[k]; s.s0[k] = env.light.line(x + (k - 1) * 12, y); }
   // something moving over it (a shadow), or under it (pressure, F6 for the player moving under)
   const p = env.player;
   const pvx = (p.wx - s.ppx) / SENSE_DT, pvy = (p.wy - s.ppy) / SENSE_DT;
