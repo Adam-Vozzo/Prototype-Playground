@@ -1,0 +1,230 @@
+// The simulation: builds the SimEnv and owns the tick order of ENGINE.md 3.1, the state hash
+// and save / load. This and core/game.ts are the only places factories are wired together.
+// Node-safe: no DOM, no WebGL, no import.meta, no clock reads, erasable syntax only.
+import {
+  ABSTRACT_EVERY, COLS, H, MAP_COLS, MAP_ROWS, MAX_BODIES, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TILE, W,
+  type Input, type RoomId, type SaveState, type Sim, type SimEnv, type SpeciesId, type ViewState, type Water, type WorldSource,
+} from '../contracts';
+import { createEcology } from '../eco/growth';
+import { createNav } from '../eco/nav';
+import { createPopulation } from '../eco/population';
+import { createRegistry } from '../eco/registry';
+import { createLightField } from '../light/lightfield';
+import { createPlayer } from '../player/player';
+import { SPECIES_DEFS } from '../species/index';
+import { createWater } from '../water/tide';
+import { createGrid } from '../world/grid';
+import { createMovers } from '../world/movers';
+import { parseWorld } from '../world/roomfile';
+import { createClock, type WorldClock } from './clock';
+import { createEvents } from './events';
+import { makeStreams } from './rng';
+
+/** The view moves when the head is this far past the room's edge (ENGINE.md 4.4 item 1).
+ *  Going back needs the same distance past the new room's edge: 4 px of travel in all. */
+export const CUT_PX = 2;
+
+/** What core/game.ts and the tools need beyond the contract. */
+export interface WorldSim extends Sim {
+  readonly clock: WorldClock;
+  readonly seed: number;
+  /** Move the view to a room now (debug jump, load). Emits nothing; game.ts does the cut. */
+  setView(room: number): void;
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+export const roomIndexOf = (id: RoomId): number => Number(id[2]) * MAP_COLS + Number(id[1]);
+export const roomIdOf = (index: number): RoomId => `r${index % MAP_COLS}${Math.floor(index / MAP_COLS)}` as RoomId;
+
+/* ---------- FNV-1a over bytes ---------- */
+const FNV_OFFSET = 0x811c9dc5, FNV_PRIME = 0x01000193;
+const scratch = new Float64Array(1);
+const scratchBytes = new Uint8Array(scratch.buffer);
+function fnvBytes(h: number, b: Uint8Array, n = b.length): number {
+  for (let i = 0; i < n; i++) h = Math.imul(h ^ b[i], FNV_PRIME);
+  return h >>> 0;
+}
+function fnvNum(h: number, v: number): number {
+  scratch[0] = v;
+  return fnvBytes(h, scratchBytes);
+}
+function fnvArr(h: number, a: ArrayBufferView, count: number, elemBytes: number): number {
+  return fnvBytes(h, new Uint8Array(a.buffer, a.byteOffset, Math.min(a.byteLength, count * elemBytes)));
+}
+function fnvStr(h: number, s: string): number {
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ (s.charCodeAt(i) & 255), FNV_PRIME);
+  return h >>> 0;
+}
+
+export function createSim(src: WorldSource, seed: number): WorldSim {
+  const def = parseWorld(src);
+  const world = createGrid(def);
+  for (const m of createMovers(def)) world.movers.push(m);
+  const rng = makeStreams(seed);
+  const clock = createClock(def.tide, def.start.cycleT, rng.seed);
+  const events = createEvents();
+  const species = createRegistry();
+  for (const d of SPECIES_DEFS) species.register(d);
+  const population = createPopulation(species);
+  const store = population.store;
+  const eco = createEcology(world);
+  let water: Water | null = null;
+  const light = createLightField(world, store, eco, () => water);
+  water = createWater(world, clock, light);
+  const nav = createNav(world, water);
+  const player = createPlayer();
+
+  const doorIds: string[] = [];
+  for (const l of def.links) if (l.door && !doorIds.includes(l.door)) doorIds.push(l.door);
+  for (const r of def.rooms) for (const p of r.props) if (p.kind === 'door' && p.args.id && !doorIds.includes(p.args.id)) doorIds.push(p.args.id);
+  doorIds.sort();
+
+  const startRoom = roomIndexOf(def.start.room);
+  const view: ViewState = { room: startRoom, ox: 0, oy: 0 };
+  const setView = (room: number) => {
+    view.room = room;
+    view.ox = (room % MAP_COLS) * W;
+    view.oy = Math.floor(room / MAP_COLS) * H;
+  };
+  setView(startRoom);
+  player.place(view.ox + def.start.tx * TILE + TILE / 2, view.oy + def.start.ty * TILE + TILE / 2);
+
+  const env: Mutable<SimEnv> = {
+    tick: 0, world, clock, water, light, store, species, eco, nav, events, rng, player: player.view, view,
+  };
+
+  const waterVersions = new Int32Array(ROOM_COUNT);
+  for (let r = 0; r < ROOM_COUNT; r++) waterVersions[r] = water.room(r).version;
+  let doorVersion = world.version;
+
+  const syncPlayerRecord = () => {
+    const v = player.view;
+    store.x[0] = v.wx; store.y[0] = v.wy;
+    store.glow[0] = v.glow; store.reserve[0] = v.reserve;
+    store.alive[0] = v.alive ? 1 : 0;
+    store.real[0] = 1;
+    store.species[0] = SPECIES.PLAYER;
+  };
+  syncPlayerRecord();
+
+  const w = water;
+  const sim: WorldSim = {
+    env, player, population, clock, seed: rng.seed,
+    setView,
+    tick(input: Input) {
+      // 0. last tick's events become events.now
+      events.flip();
+      // 1. clock
+      clock.step();
+      env.tick = clock.tide.tick;
+      if (clock.tide.beat) events.emit({ kind: 'beat' });
+      if (clock.tide.knock) events.emit({ kind: 'knock' });
+      // 2. movers
+      for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
+      // 3. water; a room whose bodies changed (a level crossed a tile row, a door moved) drops its nav fields
+      if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
+      w.step(view.room);
+      for (let r = 0; r < ROOM_COUNT; r++) {
+        const v = w.room(r).version;
+        if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
+      }
+      // 4. room slot: growth for room r; the coarse step if r is not visible
+      const r = env.tick % ABSTRACT_EVERY;
+      eco.step(env);
+      if (r !== view.room) population.stepAbstract(r, env);
+      // 5. player
+      player.update(input, env);
+      syncPlayerRecord();
+      // 6. real creatures
+      population.stepReal(env);
+      // 7. view: the head 2 px or more outside the visible room moves it
+      const hx = player.view.wx, hy = player.view.wy;
+      if (hx <= view.ox - CUT_PX || hx >= view.ox + W + CUT_PX || hy <= view.oy - CUT_PX || hy >= view.oy + H + CUT_PX) {
+        const col = Math.max(0, Math.min(MAP_COLS - 1, Math.floor(hx / W)));
+        const row = Math.max(0, Math.min(MAP_ROWS - 1, Math.floor(hy / H)));
+        const to = row * MAP_COLS + col;
+        if (to !== view.room) {
+          const from = view.room;
+          setView(to);
+          events.emit({ kind: 'room', from, to });
+        }
+      }
+      // 8. real and abstract switching
+      population.retarget(env);
+    },
+    hash() {
+      let h = FNV_OFFSET;
+      h = fnvStr(h, 'eb1');
+      h = fnvNum(h, env.tick);
+      const t = clock.tide;
+      h = fnvNum(h, t.cycle); h = fnvNum(h, t.t); h = fnvNum(h, t.level); h = fnvNum(h, t.phase);
+      h = fnvNum(h, clock.offset); h = fnvNum(h, clock.beatPhase); h = fnvNum(h, t.pinned ? 1 : 0);
+      for (const id of doorIds) h = fnvNum(h, world.doorOpen(id) ? 1 : 0);
+      h = fnvNum(h, view.room);
+      for (let r = 0; r < ROOM_COUNT; r++) {
+        const rw = w.room(r);
+        h = fnvArr(h, rw.level, MAX_BODIES, 4);
+        h = fnvArr(h, rw.lineY, W, 2);
+        h = fnvArr(h, rw.body, COLS * ROWS, 1);
+      }
+      const v = player.view;
+      h = fnvNum(h, v.wx); h = fnvNum(h, v.wy); h = fnvNum(h, v.glow); h = fnvNum(h, v.reserve);
+      h = fnvNum(h, (v.alive ? 1 : 0) | (v.inWater ? 2 : 0) | (v.sneaking ? 4 : 0) | (v.still ? 8 : 0) | (v.sheltered ? 16 : 0));
+      const n = store.high;
+      h = fnvNum(h, n);
+      h = fnvArr(h, store.alive, n, 1); h = fnvArr(h, store.real, n, 1); h = fnvArr(h, store.species, n, 1);
+      h = fnvArr(h, store.seed, n, 4); h = fnvArr(h, store.rng, n, 4);
+      h = fnvArr(h, store.x, n, 4); h = fnvArr(h, store.y, n, 4); h = fnvArr(h, store.vx, n, 4); h = fnvArr(h, store.vy, n, 4);
+      h = fnvArr(h, store.facing, n, 1); h = fnvArr(h, store.behaviour, n, 1); h = fnvArr(h, store.hold, n, 2);
+      h = fnvArr(h, store.hunger, n, 4); h = fnvArr(h, store.fear, n, 4); h = fnvArr(h, store.rest, n, 4);
+      h = fnvArr(h, store.reserve, n, 4); h = fnvArr(h, store.glow, n, 4);
+      h = fnvArr(h, store.target, n, 2); h = fnvArr(h, store.home, n, 2); h = fnvArr(h, store.node, n, 2);
+      h = fnvArr(h, store.timer, n, 4);
+      h = fnvArr(h, eco.biomass, eco.biomass.length, 4);
+      for (const node of nav.nodes) for (let s = 1; s < SPECIES_COUNT; s++) h = fnvNum(h, eco.count(node.room, node.id, s as SpeciesId));
+      // Streams: the world stream only. The cosmetic stream is advanced by rendering, which a
+      // Node run never does, so it is left out (ENGINE.md 5.1 rule 3).
+      h = fnvNum(h, rng.world.state);
+      return h.toString(16).padStart(8, '0');
+    },
+    save(): SaveState {
+      const doors: Record<string, boolean> = {};
+      for (const id of doorIds) doors[id] = world.doorOpen(id);
+      const creatures: number[] = [];
+      for (let i = 1; i < store.high; i++) {
+        if (!store.alive[i]) continue;
+        creatures.push(store.species[i], store.seed[i], store.rng[i], store.x[i], store.y[i], store.hunger[i],
+          store.fear[i], store.rest[i], store.reserve[i], store.home[i], store.node[i]);
+      }
+      const census: number[] = [];
+      for (const node of nav.nodes) for (let s = 1; s < SPECIES_COUNT; s++) {
+        const c = eco.count(node.room, node.id, s as SpeciesId);
+        if (c) census.push(node.id, s, c);
+      }
+      return {
+        version: 1, seed: rng.seed, tick: env.tick, doors,
+        clockOffset: 0, worldRng: 0, wakeDen: 0, secrets: 0,   // round 2 (saving) fills these
+        player: { wx: player.view.wx, wy: player.view.wy, glow: player.view.glow, reserve: player.view.reserve },
+        biomass: Array.from(eco.biomass), creatures, census,
+      };
+    },
+    load(s: SaveState) {
+      // Round 2 completes this (creature records go through population once it can spawn).
+      // Round 2: restore clockOffset, worldRng, wakeDen and secrets (now in SaveState). Until then a
+      // load continues from `tick` with the start offset, and the world stream restarts from the seed.
+      clock.setTick(s.tick);
+      env.tick = s.tick;
+      for (const id of doorIds) world.setDoor(id, !!s.doors[id]);
+      eco.biomass.set(s.biomass.slice(0, eco.biomass.length));
+      player.place(s.player.wx, s.player.wy);
+      player.view.glow = s.player.glow;
+      player.view.reserve = s.player.reserve;
+      syncPlayerRecord();
+      setView(Math.max(0, Math.min(ROOM_COUNT - 1,
+        Math.floor(s.player.wy / H) * MAP_COLS + Math.floor(s.player.wx / W))));
+      w.refill();
+    },
+  };
+  return sim;
+}

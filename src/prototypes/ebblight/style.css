@@ -1,0 +1,51 @@
+/* STUB(foundation): replace this file
+   Owner: interface (assignment 11). Every class prefixed eb-. The stub only frames the canvas
+   and the status line; K and S colours only. */
+.eb {
+  position: absolute;
+  inset: 0;
+  background: #04060a;
+  color: #ccd3b8;
+}
+.eb-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.eb-frame {
+  position: relative;
+  grid-area: 1 / 1;
+}
+.eb-canvas,
+.eb-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.eb-overlay {
+  pointer-events: none;
+}
+.eb-status {
+  grid-area: 1 / 1;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #0a1016;
+  border: 1px solid #283a42;
+  border-radius: 8px;
+  font: 500 15px/1.4 system-ui, sans-serif;
+}
+.eb-status[hidden] {
+  display: none;
+}
+.eb-status.is-error {
+  color: #ccd3b8;
+}
