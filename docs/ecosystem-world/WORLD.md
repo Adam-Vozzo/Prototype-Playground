@@ -332,8 +332,8 @@ Nothing is written or drawn on top of the frame (art bible §10). The signs, fro
 
 Accent hue is the ramp that owns the room's dominant light (art bible §2). Food pools: at most 3 per
 room. Exits repeat section 1.2 from the room's side. Every room outside a den names one machine 90
-px or more across (rubric check 7); a den's valve stack is the one exception to "one machine per
-room" (art bible §7, Dens).
+px or more across (rubric check 7). A den's valve stack (R1) is a `valve` prop, not the room's
+machine; in r00, the den room, it is the machine.
 
 The eight rooms without grids (r10, r30, r01, r21, r31, r12, r22, r32) are given here to the tile,
 for assignment 14 to draw (R10). Each entry lists, in in-room tile coordinates: **Solids** (borders,
@@ -388,7 +388,8 @@ section 5 or entry here.
   (41,19), (46,19); `!` below the same leak, two strings (a dry room has three at most, R11):
   (22,19), (37,19); `*` down the east wall where the overflow drips: (55,5), (55,8), (55,11). Pools
   A (32,21), B (54,9).
-- **Marks:** `f` (24,11), (39,11) on the tank's top water row; `s` (30,21), (53,7). No hunters.
+- **Marks:** `f` (24,11), (39,11) on the tank's top water row; `s` (40,25) on the east floor, (53,15)
+  on the ledge. No hunters.
 - **Water:** the tank, `~`, line y 11, fixed. `tide - -`, `lag 0`.
 - **Exits:** W rows 19-22 (r00); E rows 14-15 secret, rows 18-25 (r20).
 - **Walk test:** W and E (rows 18-25) reach each other over the floors and the step, or by the rungs
@@ -433,7 +434,7 @@ section 5 or entry here.
   floor rows 33-35. East mass x 50-63, rows 2-28, holding den D3. Ledge `#` x 44-49, rows 9-10 (top
   y 9) against the mass.
 - **Den D3:** chamber x 52-61, rows 2-8 (50 x 35 px), floor top y 9; bore `O` (50-51, 7-8), its sill
-  level with the ledge top; `d` (54,8); `prop machine L2 58 3 3 6 kind=gate-valve` (15 x 30 px);
+  level with the ledge top; `d` (54,8); `prop valve L2 58 3 3 6 kind=gate-valve` (15 x 30 px);
   `prop flange L1 49 6 4 4 kind=bore-flange`.
 - **The stairwell's top:** landings `=` row 31, cols 30-35, and row 34, cols 36-42 (section 1.6 item
   11).
@@ -446,7 +447,7 @@ section 5 or entry here.
 - **Growth:** `+` on the drum (inside its box): (17,10), (24,6), (35,11), (31,22), (19,24); `!` under
   the roof, below the spray pipe: (22,2), (27,2), (33,2); `*` at the trough lip: (15,28), (22,28).
   Pools A (27,12), B (18,27).
-- **Marks:** `s` (38,20) on the drum, (46,15) on the east mass; `f` (18,31) on the trough's top water
+- **Marks:** `s` (24,28) on the floor before the drum, (46,8) on the ledge; `f` (18,31) on the trough's top water
   row. The roost is behaviour, not a mark.
 - **Species:** Lintels roost here from their arrival (about t 100: the walk from the bottom row after
   the knock takes about a minute) until the turn to ebb (t 180), leaving within 20 s (R6). They
@@ -486,7 +487,8 @@ section 5 or entry here.
   room's curtain, uneven); `*` on the kerb below the crust: (3,28), (9,30), (9,32); `+` on the gate
   leaves (inside the machine's box): (15,22), (30,18), (46,24). Pools A (22,15), B (6,27), C
   (42,24).
-- **Marks:** `f` (20,29), (33,29), (50,29); `s` (30,16) on a gate, (5,14) on the west wall.
+- **Marks:** `f` (20,29), (33,29), (50,29); `s` (30,10) on the headbeam (a gate behind it), (2,28)
+  on the kerb.
 - **Exits:** N cols 40-42 (r00); E rows 14-19 (r11); S cols 4-6 (r02).
 - **Walk test:** N to E by the x 42 rungs and the walkway; the walkway to the channel by the x 39
   rungs; over the kerb (its top is the line) and down the x 4 rungs to S. At high tide everything
@@ -541,7 +543,7 @@ section 5 or entry here.
 - **Den D2:** bore `O` (13-14, 6-7) in the den mass's west face; its sill (row 8) is 2 tiles above
   the crust row (row 10), as R1 asks, so the den is dry at high tide by two rows; chamber x 15-26,
   rows 2-8 (60 x 35 px), floor top y 9, one row below the bore's invert; `d` (16,8);
-  `prop machine L2 22 3 3 6 kind=gate-valve` (15 x 30 px); `prop flange L1 11 5 4 4
+  `prop valve L2 22 3 3 6 kind=gate-valve` (15 x 30 px); `prop flange L1 11 5 4 4
   kind=bore-flange`. From the gantry's end (x 9, top y 10) a jump of 2 up and 4 across lands on the
   bore's sill (x 13, top y 8); or step off the chain.
 - **Other props:** `prop slit L1 10 0 3 1 light=stone steps=3` (R10); `prop arch L1 0 5 9 28
@@ -560,8 +562,8 @@ section 5 or entry here.
 - **Growth:** `+` on the crosshead frame (inside the machine's box, all below the crust): (26,12),
   (35,16), (29,24), (38,20); `*` at the bed: (8,32), (20,32), (46,32), (54,32). Pools A (31,18), B
   (14,30), C (50,30).
-- **Marks:** `s` (33,20) on the guide frame, (20,15) on the wall under the den mass; `f` (20,28),
-  (47,28).
+- **Marks:** `s` (33,28) on the kerb's west step, in the guide frame, (20,16) on the ledge; `f`
+  (20,28), (47,28).
 - **Species:** Studs on the crosshead (from round 2 they ride it); Floats ride the line up and down
   the shaft; Lintels pass through at low tide between r11 and r31; the Shutter at high tide (and
   through the flap once it is open).
@@ -602,7 +604,7 @@ section 5 or entry here.
 - **Growth:** `+` on the weir gate (inside its box): (12,15), (18,20), (24,24), (14,26); `*` on the
   step and the crest face below the crust: (21,30), (19,32). Pools A (16,20), B (20,30).
 - **Marks:** `t` (2,6) (a Turnkey home, round 2: clamped on the west wall above the high line, by the
-  counterweight's winch wheels); `s` (10,20) on the gate, (38,5) on the north wall; `f` (8,28),
+  counterweight's winch wheels); `s` (10,32) on the bed under the gate, (38,3) on the landing of row 4; `f` (8,28),
   (16,28).
 - **Species:** Lintels (up after the knock, down within 20 s of the ebb), Studs on the landings'
   frames, Floats on the pool. The Shutter at high tide.
@@ -665,7 +667,7 @@ section 5 or entry here.
 - **Growth:** `+` on the volute (inside its box): (8,14), (15,11), (20,19), (12,22), (18,25); `*` up
   one arris of each pier: (24,18), (24,24), (56,16), (56,22). Pools A (13,17), B (26,23), C (55,20).
 - **Marks:** `h` (20,33) on the sump's floor; `l` (48,33) (a Lintel home, in the 15 px sheet); `f`
-  (20,28) on the sump's line, (46,31), (58,31); `s` (10,15) on the volute, (54,14) on the east pier.
+  (46,31), (58,31); `s` (6,29) on the outer step, before the volute, (54,33) at the east pier's foot.
 - **Species:** Floats on the line, Studs on the volute, Lintels at low tide, one Shutter coiled in the
   sump at low tide and abroad at high.
 - **Water:** low y 31 (15 px over the bed) outside the sump, y 28 in it; high above, with the vault
@@ -715,8 +717,9 @@ section 5 or entry here.
   hanging from the pump body's lower edge (row 27) into the pit pool, where they float up: (28,28),
   (34,28); the chest's colony, `+` touching its iron: (48,9), (51,10), (49,12). Pools A (28,12), B
   (31,30), C (49,11) masked to the chest.
-- **Marks:** `h` (31,33) on the pit's floor; `f` (26,28), (36,28) on the pit's line, (8,31), (56,31)
-  on the room's; `s` (20,14), (44,10) on the casing.
+- **Marks:** `h` (31,33) on the pit's floor; `f` (8,31), (56,31) on the room's line (Floats drift onto
+  the pit pool from there); `s` (24,11) on the gallery, (44,27) on the east rim, both before the
+  casing.
 - **Species:** the Shutter (home); Floats on the pit pool; Studs on the casing.
 - **Water:** low y 31 over the bed, the pit y 28; high above, with two pockets: the west vault
   (rows 2-6, line y 7) and, while the flap is shut, the flap shaft (rows 2-6, line y 7). Half-life
@@ -756,7 +759,7 @@ section 5 or entry here.
   its sill (inside the machine's box): (46,30), (52,26), (58,31); the bell colony: `*` (4,5), (11,2),
   (18,7), (13,9) and `!` (15,2). Pools A (11,6) masked to the bell, B (34,30), C (53,28).
 - **Marks:** `c` (20,33), the Caisson's home (round 3; 13 columns and 9 rows clear around it); `f`
-  (14,31), (50,31); `s` (24,20) on the wall, (50,15) on the screen.
+  (14,31), (50,31); `s` (26,33) on the bed, (50,33) at the screen's foot.
 - **Species:** Lintels arrive down the spillway at low tide; Floats come in on the flood; the Shutter
   passes on its way to the river side and back; the Caisson walks the bottom row from here.
 - **Water:** low y 31 (15 px over the bed), high above (the bell keeps rows 2-9, line y 10, 40 px).
@@ -785,7 +788,7 @@ exit E 12-32 lintel            # one line per opening: side, range, flags (linte
 pool A 27 18                   # food-light group centres, at most 3
 weights shutter=avoid          # optional (R5e): per species attract | avoid | forbid (r01's line shown)
 prop machine L2 20 3 20 28 kind=sluice-gate
-prop drain 28,30 50,30         # R5e default syntax: two pools share a level (r11's)
+prop drain 28,31 54,31         # two pools share a level (r11's west and east pools)
 grid
 ...36 lines of 64 characters...
 end
@@ -798,7 +801,9 @@ Kinds: `machine` (the room's one colossal machine: `kind=` names its painter), `
 edge it leaves by), `rod`, `chain` and `fg` (L5 foreground), `flange`, `door` (an `X` region with
 `opens-from=` a side and `state=closed|open`), `slit` (light only, on open or solid tiles:
 `light=stone|ash`, `steps=`), and the two water props of section 4.5, `drain` and `pocket`, which
-take the point arguments shown there instead of a rectangle. Props never change collision except
+take the point arguments shown there instead of a rectangle, and `valve` (new, for assignment 2: a
+den chamber's black-iron gate-valve stack, R1, drawn by the `gate-valve` painter; it is not the
+room's machine). Props never change collision except
 `door`.
 
 **The back plane** (R2). Collision is tiles only; machines (L2) and the back wall (L1) never collide,
@@ -850,11 +855,12 @@ A room file fails if any of these is false:
    In tidal rooms no growth point lies above the high line (the crust). In an upper-works room at
    most three `!` (R11). Every growth point is within 16 tiles of a `pool`; at most 3 pools.
 6. `~` only in upper and den rooms; every `~` tile has `~` or solid below and on both sides.
-7. `p`, `l`, `d` stand on solid or `=`. `s` is on a tile whose back plane is brick or iron (R2:
-   Studs walk the back plane, not floors). `f` sits on the room's low line row (tidal, drowned), on
-   the line of a sill pool or sump, or on the top row of standing water. `h` lies in a sump (R5a:
-   r22's pit, r12's volute sump).
-8. Props lie inside the room, and a `door` prop covers exactly the `X` tiles it names.
+7. `p`, `s`, `l`, `d` stand on solid or `=`; an `s` is also on a tile whose back plane is brick or
+   iron (R2, engine rule E6). `t` touches a solid; `c` has solid below in a bottom-row room. `f`
+   sits on the room's low line row (tidal, drowned) or on the top row of standing water. `h` lies in
+   a sump (R5a: r22's pit, r12's volute sump).
+8. Props lie inside the room, and a `door` prop covers exactly the `X` tiles it names. One
+   `machine` per room (a den's valve stack is a `valve` prop, 4.1).
 9. Walk test at low and at high tide (coarse player: 2 tiles tall, rise 2, gap 4, rungs, chains,
    swimming, breach 2, and 10 tiles of climb on legal masonry, R5b and section 0; the four grids of
    section 5 were run in round 0 without the climb, and must be re-run with it): from every exit the player reaches every other exit in at least one tide
@@ -874,7 +880,7 @@ for round 0; `ENGINE.md` should port it into the repo's tools next to the room l
 
 ```world
 grid 4 3
-tide period 270 phases 45 90 45 90 low 103 high 46 start 200
+tide period=270 phases=45,90,45,90 low=103 high=46 jitter=10 knock=35 start=200
 source r32 E
 #    id   name               biome   role      low  high
 room r00 "Valve House"       den     den       -    -
@@ -919,25 +925,30 @@ secret S3 r22 valve-chest
 ### 4.5 Additions to the format (R5e)
 
 `ENGINE.md` (sections 4.3 and 9) and `RULINGS.md` R5e add these to the format. They are part of it.
-The syntax below is R5e's default; **engine assignment 2 owns the exact syntax** and writes it here
-as implemented (in `world/roomfile.ts`), replacing this list.
+**Engine assignment 2 owns the exact syntax.** It has implemented it in `world/roomfile.ts` and
+written it up in `src/prototypes/ebblight/world/FORMAT.md`, which the lead folds into this section;
+where this list and that file differ, that file is what the parser reads. The lines below use its
+syntax.
 
 - **Marks** `t` (Turnkey home) and `c` (Caisson home). `t` touches a solid (it clamps on a floor, a
   wall or a ceiling); `c` stands on solid in a bottom-row room. Engine rule E6 also checks that
   every home mark is on a tile its body type may use at some tide step. Section 3 places `t` in r31
   and `c` in r32; the Turnkey's other homes (r11's hand-wheel, r20's flywheel) go into those grids
   in round 2, when the Turnkey arrives (R7).
-- **`prop drain x1,y1 x2,y2`:** two pools in one room share a level (a hidden pipe joins the tiles
-  named). r11 has one between its west pool and its east pool (5.1): without it the sill rule holds
-  the west pool at the kerb top (row 27) and the line of ref-1 (row 28) is not reached.
+- **`prop drain x1,y1 x2,y2`:** two pools in one room share a level (a hidden pipe joins the open
+  tiles named). r11 has `prop drain 28,31 54,31` between its west pool and its east pool (5.1):
+  without it the sill rule holds the west pool at the kerb top (row 27) and the line of ref-1 (row
+  28) is not reached.
 - **`prop pocket x,y line=ROW`:** pins the line of the trapped-air pocket that holds tile (x, y) at
   a row (r32: `prop pocket 11,5 line=10` for the S1 air bell).
 - **`weights species=attract|avoid|forbid`** in a room header, one or more pairs: a species' nav
   weight for the room (r01: `weights shutter=avoid`).
-- **`world.map`:** `source r32 E` (where the river enters) and the start second of the game's first
-  cycle (200) on the `tide` line; R5e's default spelling is `tide period=270 start=200`. The slack
-  jitter (10 s) and the knock (35 s into low slack) are clock constants (`ENGINE.md` section 2) until
-  assignment 2 says otherwise. The world block of 4.4 carries `start 200` and `source r32 E`.
+- **`world.map`:** `source r32 E` (where the river enters), and a `tide` line of `key=value` words
+  carrying the start second of the game's first cycle, the slack jitter and the knock:
+  `tide period=270 phases=45,90,45,90 low=103 high=46 jitter=10 knock=35 start=200`, as in 4.4.
+- **`prop valve`:** a den chamber's gate-valve stack (1.5, R1), so that a room keeps one `machine`;
+  used in r21 (D2) and r30 (D3). New with this correction: assignment 2 adds the kind, assignment 4's
+  `gate-valve` painter draws it.
 
 ## 5. Key room grids
 
@@ -979,7 +990,7 @@ prop grille L1 52 0 7 4 light=stone steps=3
 prop gauge L1 23 10 1 23
 prop pipe L1 2 20 2 16 hidden=1 kind=rising-main to=S
 prop fg L5 0 22 5 14 kind=fallen-chain
-prop drain 28,30 50,30
+prop drain 28,31 54,31
 grid
 ################################################################
 ################################################################
