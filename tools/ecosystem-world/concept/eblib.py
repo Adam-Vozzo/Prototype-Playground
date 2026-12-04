@@ -1,41 +1,69 @@
-"""Ebblight concept painter: shared helpers for the four locked reference frames.
+"""Ebblight concept painter: the shared paint library for the locked reference frames.
 
-Every function here stands for something the WebGL2 engine does per pixel at 320x180:
-G-buffer layers (albedo, emission, relief, layer id, play-plane solid mask), baked ambient
-and grate shafts, baked per-group food light, analytic banded lamps with marched shadows,
-hue ownership between light families, the water pass (in-scatter by layer, tide line,
-mirror, caustics, wet band), an emitter-only halo, and a palette snap with ramp-restricted
-dither. numpy + PIL only. No image files are read. See docs/ecosystem-world/ART_BIBLE.md.
+Every reference frame in docs/ecosystem-world/refs/ is painted by a script that imports
+this module. Nothing here reads an image or a font: numpy + PIL only.
+
+Each function stands for something the WebGL2 engine does per pixel at 320x180, so a
+frame painted with it is a frame the engine can reach:
+
+  section 2  palette, ramps, sub-palettes (the engine's LUTs)
+  section 3  ordered-dither matrices and band cutting
+  section 4  hash, value noise, fbm
+  section 5  geometry masks (all accept warped coordinates, for the far layers)
+  section 6  masonry and iron painters: albedo + height (the baked G-buffer)
+  section 7  the wall as a tide chart: stain, rings, crust, wet band, gauge board
+  section 8  layers and depth: far-hall coordinates, section-cut solids
+  section 9  lighting: marched visibility, lamps, baked pools and shafts, relief,
+             hue ownership, rim gather
+  section 10 water: surface light row, caustic filaments, water body, mirror, column shadow
+  section 11 flora: seam-glow, rivet-buttons, bead-strings
+  section 12 creatures: player, stud, float, lintel, shutter
+  section 13 grade: tonemap, palette snap, exact-colour writes, emitter halo
+  section 14 output: save(img, name), crops, the value report
+
+Conventions: images are float arrays (H, W, 3). "lin" means linear light, "srgb" means
+display values 0..1. Masks are boolean (H, W). Coordinates are frame pixels, y down.
+See docs/ecosystem-world/ART_BIBLE.md for the rules these helpers serve.
 """
+import os
+
 import numpy as np
 from PIL import Image
 
-W, H = 320, 180
+# ============================================================================
+# 1. FRAME
+# ============================================================================
+W, H = 320, 180                  # internal resolution: one room is one screen
+TILE = 5                         # 64 x 36 tiles
 Y, X = np.mgrid[0:H, 0:W].astype(np.float64)
 XI = X.astype(np.int64)
 YI = Y.astype(np.int64)
+REFS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'docs',
+                                     'ecosystem-world', 'refs'))
 
-# ------------------------------------------------------------------ palette --
-# 39 colours in 10 ramps, dark to light. The art bible holds the usage rules.
+# ============================================================================
+# 2. PALETTE
+# ============================================================================
+# 39 colours in 10 ramps, dark to light. ART_BIBLE.md holds the usage rules.
 PAL = {
     # K ink: section-cut solids, foreground, bodies, unlit wall
-    'K0': '#04060a', 'K1': '#0a1015', 'K2': '#111b22', 'K3': '#1a2830',
-    # S stone: cold grate light, limescale (tidal and drowned rows)
-    'S1': '#273840', 'S2': '#3c5052', 'S3': '#5d726b', 'S4': '#8e9f8d', 'S5': '#cad1b5',
+    'K0': '#04060a', 'K1': '#0a1016', 'K2': '#121c24', 'K3': '#1b2a33',
+    # S stone: cold grate light on any surface, limescale, the cut line
+    'S1': '#283a42', 'S2': '#3d5254', 'S3': '#5e736c', 'S4': '#8fa08f', 'S5': '#ccd3b8',
     # A ash: warm grate light of the dry upper works
     'A1': '#2c2229', 'A2': '#47353b', 'A3': '#6d5257', 'A4': '#9d7d7a', 'A5': '#d3b9a7',
-    # B brick: true masonry, only under the player's light
-    'B1': '#2b1412', 'B2': '#51201a', 'B3': '#833624', 'B4': '#b5562d', 'B5': '#df8d46',
+    # B brick: true masonry colour, only under the player's light
+    'B1': '#2a1311', 'B2': '#4f1f19', 'B3': '#7f3323', 'B4': '#b0532c', 'B5': '#dc8a45',
     # O organ: the player's light itself
     'O1': '#ffb44a', 'O2': '#ffecb0',
     # V patina: verdigris fittings, and any surface under food light
-    'V1': '#0b1f1a', 'V2': '#11352b', 'V3': '#1b5440', 'V4': '#2e815c', 'V5': '#62bf85',
+    'V1': '#0b1f1b', 'V2': '#11352c', 'V3': '#1a5442', 'V4': '#2c8160', 'V5': '#5fbf8a',
     # E ebblight: living light. E1-E3 growing, E4 stored (grazer guts)
-    'E1': '#2c9a4c', 'E2': '#62dc6c', 'E3': '#b6f78e', 'E4': '#f1ffd4',
+    'E1': '#2f9c56', 'E2': '#66dc78', 'E3': '#b9f79a', 'E4': '#f3ffd8',
     # W water body
-    'W1': '#06111a', 'W2': '#0a2031', 'W3': '#0f3549', 'W4': '#185669', 'W5': '#2c8291',
+    'W1': '#06111a', 'W2': '#0a2030', 'W3': '#103547', 'W4': '#1a5566', 'W5': '#30808c',
     # T tide: the line, glints, caustic cores
-    'T1': '#86dcea', 'T2': '#dcfaff',
+    'T1': '#8cdbe4', 'T2': '#e0fbff',
     # C carmine: sense organs of things that eat the player
     'C1': '#6e1230', 'C2': '#ff3f6c',
 }
@@ -44,37 +72,50 @@ RAMPS = {
     'B': ['B1', 'B2', 'B3', 'B4', 'B5'], 'O': ['O1', 'O2'], 'V': ['V1', 'V2', 'V3', 'V4', 'V5'],
     'E': ['E1', 'E2', 'E3', 'E4'], 'W': ['W1', 'W2', 'W3', 'W4', 'W5'], 'T': ['T1', 'T2'], 'C': ['C1', 'C2'],
 }
+# Sub-palettes the grade snaps to (the engine builds one 3D LUT for each at boot).
+# Emitters (E, O, T, C) are never in a LUT: they are written after the grade with put().
+LUT_DRY = RAMPS['K'] + RAMPS['S'] + RAMPS['B'] + RAMPS['V']                # tidal and drowned rows, above the line
+LUT_ASH = RAMPS['K'] + RAMPS['A'] + RAMPS['B'] + RAMPS['V']                # dry upper works
+LUT_WET = RAMPS['K'] + RAMPS['W'] + RAMPS['V'][:4] + ['S1', 'S2', 'S3'] + RAMPS['B'][:3]   # below the line
+LUT_DEN = RAMPS['K'] + RAMPS['B'] + ['S1', 'S2', 'V1', 'V2', 'V3']         # dens: brick and ink only
 
 
 def hexc(s):
+    """'#rrggbb' -> sRGB float triple 0..1."""
     s = s.lstrip('#')
     return np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], dtype=np.float64) / 255.0
 
 
 def s2l(c):
+    """sRGB 0..1 -> linear."""
     c = np.asarray(c, dtype=np.float64)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
 def l2s(c):
+    """linear -> sRGB 0..1."""
     c = np.clip(c, 0, 1)
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 
 def lin(name_or_hex):
+    """Linear RGB of a palette name ('S3') or a hex string."""
     return s2l(hexc(PAL.get(name_or_hex, name_or_hex)))
 
 
 def lum(c):
+    """Relative luminance of linear RGB."""
     return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
 
 
 def lstar(srgb):
+    """CIE L* of sRGB 0..1."""
     y = lum(s2l(srgb))
     return np.where(y > 0.008856, 116 * np.cbrt(y) - 16, 903.3 * y)
 
 
 def oklab(l):
+    """Linear RGB -> OKLab."""
     r, g, b = l[..., 0], l[..., 1], l[..., 2]
     a = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
     m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
@@ -85,25 +126,39 @@ def oklab(l):
                      0.0259040371 * a + 0.7827717662 * m - 0.8086757660 * s], -1)
 
 
-# ------------------------------------------------------------------- dither --
+# ============================================================================
+# 3. DITHER AND BANDS
+# ============================================================================
 _B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.float64)
-BAYER = (_B4[YI % 4, XI % 4] + 0.5) / 16.0            # air: crisp 1 px checker edges
-# water: cells 2 px wide, alternate row pairs shifted, so edges break into horizontal dashes
+# Air: crisp 1 px ordered dither.
+BAYER = (_B4[YI % 4, XI % 4] + 0.5) / 16.0
+# Water: cells 2 px wide with alternate row pairs shifted, so edges break into short
+# horizontal dashes. This is the only difference between a dry edge and a wet edge.
 RIPPLE = (_B4[YI % 4, ((XI + (YI // 2 % 2)) // 2) % 4] + 0.5) / 16.0
 
 
-def bands(f, cuts, vals, thr=None, edge=0.03):
-    """Cut a 0..1 light term into flat levels. `cuts` ascending thresholds, `vals` the level
-    above each cut. Edges get a narrow ordered dither (about 1.5 px on a lamp)."""
+def bands(f, cuts, vals, thr=None, edge=0.03, px=2.0):
+    """Cut a 0..1 light term into flat levels. `cuts` are ascending thresholds, `vals` the
+    level at or above each cut. Each edge gets an ordered dither at most `px` pixels wide
+    (the dither amplitude is limited by the local gradient, as fwidth() would in a shader),
+    so a shallow field still ends in a crisp edge and never in a field of checker. Pass
+    px=None for water, where wide dashed edges are wanted. No smooth gradient ever leaves
+    this function."""
     thr = BAYER if thr is None else thr
-    fq = f + (thr - 0.5) * edge * 2
-    out = np.zeros_like(f)
+    e = edge
+    if px is not None:
+        gy, gx = np.gradient(f)
+        e = np.minimum(edge, np.hypot(gx, gy) * px * 0.5)
+    fq = f + (thr - 0.5) * e * 2
+    out = np.zeros_like(f, dtype=np.float64)
     for c, v in zip(cuts, vals):
         out = np.where(fq >= c, v, out)
     return out
 
 
-# -------------------------------------------------------------------- noise --
+# ============================================================================
+# 4. NOISE
+# ============================================================================
 def _hash_u32(ix, iy, seed):
     with np.errstate(over='ignore'):
         h = (ix.astype(np.uint32) * np.uint32(374761393) + iy.astype(np.uint32) * np.uint32(668265263)
@@ -114,6 +169,7 @@ def _hash_u32(ix, iy, seed):
 
 
 def hash01(ix, iy, seed=0):
+    """Integer lattice hash -> 0..1. The same hash the engine's bake uses."""
     ix = np.asarray(ix).astype(np.int64) & 0xffffffff
     iy = np.asarray(iy).astype(np.int64) & 0xffffffff
     ix, iy = np.broadcast_arrays(ix, iy)
@@ -121,6 +177,7 @@ def hash01(ix, iy, seed=0):
 
 
 def vnoise(x, y, seed=0):
+    """Value noise, smoothstep interpolated, period 1."""
     x, y = np.broadcast_arrays(np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64))
     x0, y0 = np.floor(x), np.floor(y)
     fx, fy = x - x0, y - y0
@@ -133,6 +190,7 @@ def vnoise(x, y, seed=0):
 
 
 def fbm(x, y, seed=0, octaves=4):
+    """Fractal value noise, 0..1."""
     v, amp, tot = 0.0, 0.5, 0.0
     for o in range(octaves):
         v = v + amp * vnoise(x * 2 ** o, y * 2 ** o, seed + o * 17)
@@ -141,30 +199,49 @@ def fbm(x, y, seed=0, octaves=4):
     return v / tot
 
 
-# ----------------------------------------------------------------- geometry --
-def rect(x0, y0, x1, y1):
-    return (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
+# ============================================================================
+# 5. GEOMETRY
+# ============================================================================
+# Every mask takes optional x, y coordinate arrays. Pass warped coordinates (see
+# far_coords) to redraw the same architecture smaller for a far layer.
+def _xy(x, y):
+    return (X if x is None else x), (Y if y is None else y)
 
 
-def disc(cx, cy, r):
-    return np.hypot(X - cx, Y - cy) < r
+def empty():
+    return np.zeros((H, W), bool)
 
 
-def ring(cx, cy, r0, r1):
-    d = np.hypot(X - cx, Y - cy)
+def rect(x0, y0, x1, y1, x=None, y=None):
+    x, y = _xy(x, y)
+    return (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
+
+
+def disc(cx, cy, r, x=None, y=None):
+    x, y = _xy(x, y)
+    return np.hypot(x - cx, y - cy) < r
+
+
+def ring(cx, cy, r0, r1, x=None, y=None):
+    x, y = _xy(x, y)
+    d = np.hypot(x - cx, y - cy)
     return (d >= r0) & (d < r1)
 
 
-def ellipse(cx, cy, rx, ry):
-    return ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2 < 1
+def ellipse(cx, cy, rx, ry, x=None, y=None):
+    x, y = _xy(x, y)
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1
 
 
-def arch(cx, half, spring, base):
-    """Round-headed opening: a rectangle from `base` up to `spring`, then a semicircle."""
-    return ((np.abs(X - cx) < half) & (Y >= spring) & (Y < base)) | ((np.hypot(X - cx, Y - spring) < half) & (Y < spring + 1))
+def arch(cx, half, spring, base, x=None, y=None):
+    """Round-headed opening: a rectangle from `base` up to `spring`, then a semicircle.
+    The signature opening of the works; segmental and pointed arches are not used."""
+    x, y = _xy(x, y)
+    return ((np.abs(x - cx) < half) & (y >= spring) & (y < base)) | ((np.hypot(x - cx, y - spring) < half) & (y < spring + 1))
 
 
 def capsule(ax, ay, bx, by, ra, rb=None):
+    """Tapered capsule from a to b: the engine's chunk-and-bond body primitive."""
     rb = ra if rb is None else rb
     dx, dy = bx - ax, by - ay
     l2 = dx * dx + dy * dy + 1e-9
@@ -174,8 +251,9 @@ def capsule(ax, ay, bx, by, ra, rb=None):
 
 
 def polyline(pts, ra, rb=None):
+    """Chain of capsules with radius tapering from ra to rb."""
     rb = ra if rb is None else rb
-    m = np.zeros((H, W), bool)
+    m = empty()
     n = len(pts) - 1
     for i in range(n):
         r0 = ra + (rb - ra) * i / n
@@ -185,8 +263,8 @@ def polyline(pts, ra, rb=None):
 
 
 def line1(ax, ay, bx, by):
-    """One-pixel line (DDA)."""
-    m = np.zeros((H, W), bool)
+    """One-pixel line (DDA): threads, stays, tines."""
+    m = empty()
     n = int(max(abs(bx - ax), abs(by - ay))) + 1
     xs = np.round(np.linspace(ax, bx, n)).astype(int)
     ys = np.round(np.linspace(ay, by, n)).astype(int)
@@ -196,15 +274,15 @@ def line1(ax, ay, bx, by):
 
 
 def path1(pts):
-    m = np.zeros((H, W), bool)
+    m = empty()
     for a, b in zip(pts[:-1], pts[1:]):
         m |= line1(a[0], a[1], b[0], b[1])
     return m
 
 
 def poly(pts):
-    """Filled convex or concave polygon (even-odd rule)."""
-    m = np.zeros((H, W), bool)
+    """Filled polygon (even-odd rule)."""
+    m = empty()
     n = len(pts)
     for i in range(n):
         x0, y0 = pts[i]
@@ -218,6 +296,7 @@ def poly(pts):
 
 
 def shift(a, dx, dy, fill=0):
+    """Move an array by whole pixels, filling the uncovered edge."""
     out = np.full_like(a, fill)
     ys0, ys1 = max(0, dy), min(H, H + dy)
     xs0, xs1 = max(0, dx), min(W, W + dx)
@@ -225,9 +304,11 @@ def shift(a, dx, dy, fill=0):
     return out
 
 
-def erode(m):
-    p = np.pad(m, 1, mode='edge')
-    return p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+def erode(m, n=1):
+    for _ in range(n):
+        p = np.pad(m, 1, mode='edge')
+        m = p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    return m
 
 
 def dilate(m, n=1):
@@ -237,8 +318,14 @@ def dilate(m, n=1):
     return m
 
 
+def outline(m):
+    """The outermost pixel ring of a mask."""
+    return m & ~erode(m)
+
+
 def depth_in(mask, n=6):
-    """0 on the outermost pixel ring of a mask, counting inward up to n."""
+    """0 on the outermost pixel ring of a mask, counting inward up to n. The engine keeps
+    this as 'depth into wall' in the G-buffer."""
     d = np.zeros(mask.shape)
     cur = mask.copy()
     for _ in range(n):
@@ -248,6 +335,7 @@ def depth_in(mask, n=6):
 
 
 def blur(a, r):
+    """Separable Gaussian, edge-clamped."""
     if r <= 0:
         return a
     k = np.exp(-0.5 * (np.arange(-int(3 * r) - 1, int(3 * r) + 2) / r) ** 2)
@@ -268,7 +356,7 @@ def blur(a, r):
 
 
 def normals(mask, r=1.6):
-    """Unit vector pointing from inside a mask toward open air."""
+    """Unit vector pointing from inside a mask toward open air (the G-buffer normal)."""
     b = blur(mask.astype(np.float64), r)
     gy, gx = np.gradient(b)
     n = np.hypot(gx, gy) + 1e-6
@@ -276,6 +364,7 @@ def normals(mask, r=1.6):
 
 
 def sample(a, x, y):
+    """Nearest-neighbour read with edge clamp."""
     xi = np.clip(np.round(x).astype(int), 0, W - 1)
     yi = np.clip(np.round(y).astype(int), 0, H - 1)
     return a[yi, xi]
@@ -291,28 +380,180 @@ def sprite(rows, x, y, flip=False):
                 continue
             px, py = int(x + i), int(y + j)
             if 0 <= px < W and 0 <= py < H:
-                out.setdefault(ch, np.zeros((H, W), bool))[py, px] = True
+                out.setdefault(ch, empty())[py, px] = True
     return out
 
 
-# ------------------------------------------------------------------ masonry --
-def bricks(ox=0, oy=0, bw=10, bh=5, seed=1):
-    """Running bond on the tile grid: one brick is 10x5 px. Returns per-pixel mortar mask,
-    a per-brick 0..1 hash and brick ids. Joints are the pixels where growth lives."""
-    row = np.floor((Y - oy) / bh).astype(np.int64)
+# ============================================================================
+# 6. MASONRY AND IRON (albedo + height: the baked G-buffer)
+# ============================================================================
+# Height convention: 0 = joint, 1 = face, 2 and up = raised fittings (pipes, ribs, rivets,
+# crust). relief() turns height into edge light for a lamp.
+def brick_wall(bw=10, bh=5, ox=0, oy=0, seed=1, faces=('#874032', '#a05538'), odd=0.72, joint=0.5, x=None, y=None):
+    """Running bond on the tile grid: one brick is 10 x 5 px, so the bond is the tile grid.
+    Returns (albedo, height, J). J holds the joint masks growth lives in:
+    mortar, bed (horizontal joints), perp (vertical joints), hash (per brick 0..1), col, row."""
+    x, y = _xy(x, y)
+    xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    row = np.floor((y - oy) / bh).astype(np.int64)
     xo = (row % 2) * (bw // 2)
-    col = np.floor((X - ox + xo) / bw).astype(np.int64)
-    lx = (XI - ox + xo) - col * bw
-    ly = (YI - oy) - row * bh
+    col = np.floor((x - ox + xo) / bw).astype(np.int64)
+    lx = (xi - ox + xo) - col * bw
+    ly = (yi - oy) - row * bh
     bed = ly == 0
     perp = lx == 0
-    return bed | perp, hash01(col, row, seed), bed, perp, col, row
+    mortar = bed | perp
+    h = hash01(col, row, seed)
+    alb = np.where((h > odd)[..., None], lin(faces[1]), lin(faces[0])) * (0.80 + 0.40 * h)[..., None]
+    alb = np.where(mortar[..., None], alb * joint, alb)
+    hmap = np.where(mortar, 0.0, 1.0)
+    return alb, hmap, {'mortar': mortar, 'bed': bed, 'perp': perp, 'hash': h, 'col': col, 'row': row}
 
 
-# ----------------------------------------------------------------- lighting --
+def ashlar(bw=20, bh=10, ox=0, oy=0, seed=5, face='#8f8f80', joint=0.45, x=None, y=None):
+    """Dressed stone blocks for piers, lintels and arch rings. Paler and larger than brick.
+    Returns (albedo, height, J) like brick_wall."""
+    x, y = _xy(x, y)
+    xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    row = np.floor((y - oy) / bh).astype(np.int64)
+    xo = (row % 2) * (bw // 2)
+    col = np.floor((x - ox + xo) / bw).astype(np.int64)
+    bed = ((yi - oy) - row * bh) == 0
+    perp = ((xi - ox + xo) - col * bw) == 0
+    mortar = bed | perp
+    h = hash01(col, row, seed)
+    alb = lin(face) * (0.85 + 0.3 * h)[..., None]
+    alb = np.where(mortar[..., None], alb * joint, alb)
+    hmap = np.where(mortar, 0.3, 1.5)
+    return alb, hmap, {'mortar': mortar, 'bed': bed, 'perp': perp, 'hash': h, 'col': col, 'row': row}
+
+
+def iron(seed=41, base='#59656b', runs=0.5):
+    """Plate iron: near-neutral grey with vertical rust runs (never blotches). Returns albedo."""
+    alb = lin(base) * (0.94 + 0.12 * (fbm(X / 17.0, Y / 40.0, seed) > 0.5))[..., None]
+    streak = (fbm(X / 2.2, Y / 46.0, seed + 3) > 0.70) & (fbm(X / 30.0, Y / 30.0, seed + 5) > 1 - runs)
+    return np.where(streak[..., None], lin('#6b4a36') * 0.8, alb)
+
+
+def rivets_along(x0, y0, x1, y1, pitch=6, size=2):
+    """Rivet heads (size x size) along a horizontal or vertical run, `pitch` px apart."""
+    m = empty()
+    if y0 == y1:
+        for x in range(int(x0), int(x1), pitch):
+            m |= rect(x, y0, x + size, y0 + size)
+    else:
+        for y in range(int(y0), int(y1), pitch):
+            m |= rect(x0, y, x0 + size, y + size)
+    return m
+
+
+def verdigris_pipe(alb, hmap, mask, axis='h', colour='#3f9a7c'):
+    """Paint a copper pipe run into albedo and height: lit top edge, shaded belly.
+    `axis` 'h' for a horizontal run, 'v' for a riser."""
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return alb, hmap
+    c = Y if axis == 'h' else X
+    lo = np.where(mask, c, 1e9).min(0 if axis == 'h' else 1, keepdims=True)
+    hi = np.where(mask, c, -1e9).max(0 if axis == 'h' else 1, keepdims=True)
+    t = np.clip((c - lo) / np.maximum(hi - lo, 1), 0, 1)
+    shade = np.where(t < 0.2, 1.5, np.where(t > 0.7, 0.5, 1.0))
+    alb = np.where(mask[..., None], lin(colour) * shade[..., None], alb)
+    hmap = np.where(mask, 2.0, hmap)
+    return alb, hmap
+
+
+# ============================================================================
+# 7. THE WALL AS A TIDE CHART
+# ============================================================================
+def tide_stain(alb, mask, y_high, y_low, tint=(0.62, 0.95, 0.78), dark=0.34, green=0.5):
+    """Below the high-water row the wall is stained: darker and greener toward low water."""
+    tz = np.clip((Y - y_high) / max(1.0, (y_low - y_high)), 0, 1)
+    k = (1.0 - dark * tz)[..., None] * (np.ones(3) * (1 - tz[..., None] * green) + np.array(tint) * tz[..., None] * green)
+    return np.where((mask & (Y > y_high))[..., None], alb * k, alb)
+
+
+def crust_line(y_high, seed=20, x=None, y=None):
+    """Limescale crust at the high-water row: one broken 1 px line with a ragged second row.
+    The same world height in every room, on every layer, far ones included."""
+    x, y = _xy(x, y)
+    xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    rag = np.round(0.9 * vnoise(x / 9.0, x * 0, seed + 1)).astype(np.int64)
+    c = (yi == y_high + rag) & (hash01(xi // 3, 3, seed) > 0.16)
+    c |= (yi == y_high + rag + 1) & (hash01(xi // 4, 4, seed) > 0.62)
+    return c
+
+
+def mineral_rings(rows, seed=31, keep=0.5):
+    """Older, fainter stillstand lines below the crust: broken 5 px dashes that sag 1 px."""
+    m = empty()
+    for i, yr in enumerate(rows):
+        sag = np.round(1.0 * np.sin(X / 19.0 + seed + i)).astype(np.int64)
+        m |= (YI == yr + sag) & (hash01(XI // 5, seed + i, 34) > 1 - keep)
+    return m
+
+
+def wet_band(ys, height=16, seed=7):
+    """The band above a falling line that has not dried yet. Ragged top edge. Albedo x 0.7
+    and sharper lamp response in the engine."""
+    top = ys - height + np.round(2.0 * hash01(XI // 2, 0, seed))
+    return (Y >= top) & (Y < ys)
+
+
+def gauge_board(x0, y0, x1, y1, pitch=5):
+    """Enamel staff gauge: a pale board with ruler ticks down one edge, a longer tick every
+    second mark. A tick never spans the board (it must not read as a ladder). Ticks only:
+    numerals, letters and glyphs are never drawn in the world.
+    Returns (board mask, tick mask)."""
+    board = rect(x0, y0, x1, y1)
+    k = (YI - int(y0)) % (pitch * 2)
+    w = x1 - x0
+    t = board & (((k == 2) & (XI >= x0 + w // 3)) | ((k == 2 + pitch) & (XI >= x0 + (2 * w) // 3)))
+    return board, t
+
+
+# ============================================================================
+# 8. LAYERS AND DEPTH
+# ============================================================================
+# Far to near: L0 far halls (2 to 3 flat value steps), L1 back wall, L2 machine and
+# fixtures, L3 play plane (section-cut solids and animals), L4 water, L5 foreground.
+def far_coords(vx, vy, s):
+    """Room coordinates seen at scale `s` through the vanishing point (vx, vy). Redraw the
+    room's own architecture with the returned (u, v) to get a far hall. The vanishing point
+    sits on the tide line, so every far waterline lands on the near one."""
+    return vx + (X - vx) / s, vy + (Y - vy) / s
+
+
+def section_cut(solid, air_light, floor='S1', side='K3', under='K2', hatch_pitch=6, rim_colour=(0.36, 0.36, 0.33),
+                reach=2.0):
+    """Play-plane solids drawn as an engineer's section: flat ink with a faint 45 degree
+    hatch, bounded by a cut line. The outer ring takes the light of the air beside it
+    (rim_gather); where there is no light the top edge still shows `floor`, side faces
+    `side`, soffits `under`. A room is readable with every light off.
+    `air_light` is (H, W, 3) linear: what a neutral surface in the air would receive.
+    Returns (colour (H,W,3) linear, depth-in-wall)."""
+    rim, d = rim_gather(air_light, solid, reach=reach, levels=(1.0, 0.3))
+    col = rim * np.array(rim_colour)
+    air_up = solid & ~shift(solid, 0, 1, True) & (Y > 0)
+    air_dn = solid & ~shift(solid, 0, -1, True) & (Y < H - 1)
+    air_lr = solid & (~shift(solid, 1, 0, True) | ~shift(solid, -1, 0, True)) & (X > 0) & (X < W - 1)
+    col = np.where((air_lr & ~air_up)[..., None], np.maximum(col, lin(side)), col)
+    col = np.where((air_dn & ~air_lr & ~air_up)[..., None], np.maximum(col, lin(under)), col)
+    col = np.where(air_up[..., None], np.maximum(col * 1.5, lin(floor)), col)
+    inside = solid & (d >= 2)
+    hatch = inside & (d >= 3) & (((XI + YI) % hatch_pitch) == 0)
+    col = np.where(inside[..., None], lin('K0'), col)
+    col = np.where(hatch[..., None], lin('K1'), col)
+    return col, d
+
+
+# ============================================================================
+# 9. LIGHTING
+# ============================================================================
 def visibility(occ, lx, ly, steps=56, start=0.03):
-    """1 where the straight path from the pixel to (lx, ly) crosses no occluder. The engine
-    marches the baked distance field instead (at most 14 fetches)."""
+    """1 where the straight path from the pixel to (lx, ly) crosses no occluder. `occ` is a
+    float mask of play-plane solids. The engine marches the baked distance field instead
+    (at most 14 fetches) and gets the same answer."""
     vis = np.ones((H, W))
     for k in range(steps):
         t = start + (0.985 - start) * k / (steps - 1)
@@ -321,32 +562,43 @@ def visibility(occ, lx, ly, steps=56, start=0.03):
 
 
 def falloff(lx, ly, r):
+    """Smooth lamp falloff (1 - (d/r)^2)^2, zero at radius r."""
     d = np.hypot(X - lx, Y - ly) / r
     return np.clip(1 - d * d, 0, 1) ** 2
 
 
 def wobble(seed=0, amp=0.05, scale=9.0):
-    """Band-radius noise so pools are not circles."""
+    """Band-radius noise so pools are never circles."""
     return (vnoise(X / scale, Y / scale, seed) - 0.5) * 2 * amp
 
 
-LAMP_CUTS = (0.035, 0.16, 0.40, 0.72)
+LAMP_CUTS = (0.035, 0.16, 0.40, 0.72)       # four bands for analytic lamps
 LAMP_VALS = (0.07, 0.20, 0.48, 1.0)
-POOL_CUTS = (0.03, 0.10, 0.24, 0.46, 0.74)
+HERO_CUTS = LAMP_CUTS + (0.90,)             # the player's lamp adds a hot core about 12 px across
+HERO_VALS = LAMP_VALS + (1.7,)
+POOL_CUTS = (0.05, 0.12, 0.26, 0.48, 0.76)  # five bands for baked food light
 POOL_VALS = (0.05, 0.13, 0.30, 0.58, 1.0)
 
 
 def lamp(lx, ly, r, occ, seed=0, steps=56, wob=0.05, thr=None, cuts=LAMP_CUTS, vals=LAMP_VALS):
-    """Analytic lamp: smooth quadratic falloff, marched shadow, cut to four flat bands."""
+    """Analytic lamp: smooth falloff, marched shadow, cut to four flat bands. The player's
+    organ is the only hero lamp in most rooms: r = 14 + 40 * glow px."""
     f = falloff(lx, ly, r) * visibility(occ, lx, ly, steps)
     f = np.where(f > 0, np.clip(f + wobble(seed, wob) * (f > 0.02), 0, 1), 0)
     return bands(f, cuts, vals, thr)
 
 
-def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40, raw=False):
-    """Baked food light for one emitter group: the area light of its emitting pixels, blocked
-    by play-plane solids, in five flat bands. Stands for a per-group irradiance map that the
-    engine solves once per room."""
+def small_lamp(lx, ly, r=7.0, cuts=(0.10, 0.45), vals=(0.4, 1.0)):
+    """Unshadowed lamp for stored light (grazer guts): two bands, radius 10 px or less."""
+    return bands(falloff(lx, ly, r), cuts, vals)
+
+
+def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40, raw=False, soften=2.5):
+    """Baked food light for one emitter group: the area light of its emitting pixels,
+    blocked by play-plane solids, in five flat bands. Stands for the per-group irradiance
+    map the engine solves once per room (cascades at load, never per frame). `r` is the
+    reach of one emitting pixel; `gain` scales with how much of the patch is still uneaten;
+    `soften` blurs the sampled field before banding so the few samples leave no cusps."""
     ys, xs = np.nonzero(emit_mask)
     if len(xs) == 0:
         return np.zeros((H, W))
@@ -355,19 +607,28 @@ def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40
     f = np.zeros((H, W))
     for i in pick:
         f += falloff(xs[i] + 0.5, ys[i] + 0.5, r) * visibility(occ, xs[i] + 0.5, ys[i] + 0.5, steps)
-    f = np.clip(f / len(pick) * gain, 0, 1)
+    f = f / len(pick) * gain
+    if soften:
+        f = blur(f, soften) * (1 - blur(occ, 0.8) > 0.5)      # an area light has no hard cusps
+    f = np.clip(f, 0, 1)
     if raw:
         return f
     f = np.where(f > 0, np.clip(f + wobble(seed, wob) * (f > 0.02), 0, 1), 0)
     return bands(f, POOL_CUTS, POOL_VALS, thr)
 
 
-def shaft(x0, x1, ytop, slope, occ, steps=90, soft=3.0):
-    """Baked grate light: parallel rays from a roof slot [x0, x1] at row ytop, leaning `slope`
-    px sideways per px down. Returns 0..1 before banding; 1 in the core."""
-    xs = X - (Y - ytop) * slope
+def shaft(x0, x1, ytop, slope, occ, steps=90, soft=3.0, x=None, y=None):
+    """Baked grate light: parallel rays from a roof slot [x0, x1] at row ytop, leaning
+    `slope` px sideways per px down, blocked by play-plane solids. Returns 0..1 before
+    banding, 1 in the core. Pass far_coords to get the same shaft in a far hall (then
+    `occ` is ignored)."""
+    far = x is not None
+    x, y = _xy(x, y)
+    xs = x - (y - ytop) * slope
     edge = np.minimum(xs - x0, x1 - xs)
-    core = np.clip(edge / soft, 0, 1) * (Y >= ytop)
+    core = np.clip(edge / soft, 0, 1) * (y >= ytop)
+    if far or occ is None:
+        return core
     vis = np.ones((H, W))
     for k in range(1, steps):
         t = (Y - ytop) * k / steps
@@ -375,21 +636,39 @@ def shaft(x0, x1, ytop, slope, occ, steps=90, soft=3.0):
     return core * vis
 
 
-def relief(hmap, lx, ly, k=0.9):
-    """Cheap lamp relief: brighter where the height map rises toward the lamp."""
+def relief(hmap, lx, ly, k=0.9, lo=0.35, hi=1.9):
+    """Lamp relief from the height map: brighter where the surface rises toward the light
+    at (lx, ly) (arrays allowed, for parallel light). The engine does this with two reads
+    of the depth channel, one or two pixels toward the lamp."""
     gy, gx = np.gradient(hmap)
     dx, dy = lx - X, ly - Y
     d = np.hypot(dx, dy) + 1e-6
-    return np.clip(1.0 - k * (gx * dx + gy * dy) / d, 0.35, 1.9)
+    return np.clip(1.0 - k * (gx * dx + gy * dy) / d, lo, hi)
 
 
-def own(contribs, thr=None, close=0.8):
-    """Hue ownership: the brightest light family owns the pixel. Where the two brightest are
-    level (ratio above `close`) a one-step ordered dither decides. No blends."""
+def desat(alb, s):
+    """Albedo with saturation s (0 grey, 1 true colour). The material answer to a light:
+    the player's lamp uses 1 (true materials), grate light about 0.2, food light 0."""
+    g = lum(alb)[..., None]
+    return g + (alb - g) * s
+
+
+def own(contribs, thr=None, close=0.8, floor=None):
+    """Hue ownership: the brightest light family owns the pixel. Where the two brightest
+    are level (ratio above `close`) a one-step ordered dither decides. Light families never
+    blend. `contribs` is a list of (H, W, 3) linear images, one per family. `floor` is the
+    ambient image: it shows wherever no family beats it, with a hard edge (ambient never
+    dithers against a light, or flat regions fill with checker).
+    Returns (image, owner index; -1 where the floor shows)."""
+    if floor is not None:
+        img, idx = own(contribs, thr, close)
+        amb = lum(floor) >= lum(img)
+        return np.where(amb[..., None], floor, img), np.where(amb, -1, idx)
     thr = BAYER if thr is None else thr
     L = np.stack([lum(c) for c in contribs], 0)
     order = np.argsort(-L, 0)
-    a, b = order[0], order[1] if len(contribs) > 1 else order[0]
+    a = order[0]
+    b = order[1] if len(contribs) > 1 else order[0]
     la = np.take_along_axis(L, a[None], 0)[0]
     lb = np.take_along_axis(L, b[None], 0)[0]
     t = np.clip((lb / (la + 1e-9) - close) / (1 - close), 0, 1) * 0.5
@@ -399,10 +678,11 @@ def own(contribs, thr=None, close=0.8):
 
 
 def rim_gather(field, mask, reach=2.0, levels=(1.0, 0.35)):
-    """Light a solid's outer pixel rings from the air next to them: sample `field` (H,W,3)
-    `reach` px out along the open-air normal. Ring 0 takes levels[0], ring 1 levels[1]."""
+    """Light a solid's outer pixel rings from the air next to them: read `field` (H, W, 3)
+    `reach` px out along the open-air normal. Ring 0 takes levels[0], ring 1 levels[1].
+    Returns (light, depth-in-mask)."""
     nx, ny = normals(mask)
-    d = depth_in(mask, len(levels) + 1)
+    d = depth_in(mask, len(levels) + 2)
     out = np.zeros((H, W, 3))
     for i in range(3):
         out[..., i] = sample(field[..., i], X + nx * (d + reach), Y + ny * (d + reach))
@@ -412,30 +692,100 @@ def rim_gather(field, mask, reach=2.0, levels=(1.0, 0.35)):
     return out * k[..., None], d
 
 
-def mono(alb):
-    """Albedo as seen by a monochrome light: luminance only."""
-    return lum(alb)[..., None]
+def top_rim(body, light01, ldir=(0.0, -1.0), seed=91, gap=0.25, facing=0.55):
+    """The single rim an animal gets in the dry rule: outline pixels that face the light
+    (`ldir`, a unit-ish vector pointing from the animal toward the light; up is (0, -1)),
+    where `light01` (a 0..1 map, usually the banded shaft) reaches them. Broken by a hash so
+    it reads as wet highlights, not an outline. Never rim both sides of a limb."""
+    nx, ny = normals(body, 1.2)
+    ln = float(np.hypot(*ldir)) + 1e-9
+    dot = (nx * ldir[0] + ny * ldir[1]) / ln
+    return outline(body) & (dot > facing) & (sample(light01, X + nx * 2, Y + ny * 2) > 0.3) & (
+        hash01(XI, YI, seed) > gap)
 
 
-def desat(alb, s):
-    """Albedo with saturation s (0 grey, 1 true colour)."""
-    g = lum(alb)[..., None]
-    return g + (alb - g) * s
+# ============================================================================
+# 10. WATER
+# ============================================================================
+def row_of(a, y, r=2.0):
+    """One row of a 2D map, blurred along x: how much of that light reaches the line."""
+    y = int(np.clip(y, 0, H - 1))
+    return blur(np.tile(a[y][None, :], (H, 1)), r)[0]
 
 
-# ---------------------------------------------------------------------- water --
+def surface_row(ys, parts, floor=0.2, cap=1.4):
+    """S(x): the light arriving at the tide line per column. `parts` is a list of
+    (map, rows_above_line, gain). In the engine this is a 160 x 1 CPU row uploaded each
+    frame; it drives the line, the caustics, the water light and the AI."""
+    S = np.full(W, floor)
+    for a, up, g in parts:
+        S = S + g * row_of(a, ys - up)
+    return np.clip(S, 0, cap)
+
+
+def column_shadow(body, ys):
+    """How much of each column a body blocks below the line, 0..1. Multiply S(x) by
+    (1 - k * this): a big animal dims the line and the vault before it arrives. The same
+    row darkens the water under it, so no lamp ever has to march against an animal."""
+    under = body & (Y > ys)
+    return np.clip(under.sum(0) / 12.0, 0, 1)
+
+
 def filaments(seed=0, phase=0.0, pitch=4.0, gate=0.42):
-    """Water light thrown on a wall: short wavering horizontal filaments. 0..1. Engine: a
-    64x64 tile read twice (min) times a 160 px gate so the repeat never shows."""
+    """Water light thrown on a wall: short wavering horizontal filaments, 0..1. The engine
+    reads a 64 x 64 tile twice (min) and gates it with a 160 px noise so the repeat never
+    shows; time steps at 10 Hz."""
     warp = 4.0 * fbm(X / 21.0, Y / 9.0, seed) + 1.5 * np.sin(X / 9.0 + phase + Y / 13.0)
     fil = np.abs(np.sin((Y + warp) * (np.pi / pitch))) ** 6
     g = fbm(X / 7.0 + phase, Y / 4.0, seed + 7)
     return np.clip(fil * np.clip((g - gate) * 6.0, 0, 1), 0, 1)
 
 
+def caustics(S, ys, reach=20, seed=9, phase=0.0, pitch=4.0, gate=0.45, below=False, floor=0.2):
+    """Caustic filaments scaled by S(x), in two bands (0.5, 1.0). Above the line they climb
+    `reach` px up the wall; with below=True they fall `reach` px down through the water.
+    Use the result as a gain on whatever light already owns the pixel
+    (lit *= 1 + k * caustics): water light has no hue of its own, it is the light that
+    reached the line, thrown back. Columns where only the floor light reaches the line get
+    none. Caustics are short horizontal dashes only: that is how they differ from food,
+    which has joints and verticals."""
+    S2 = np.tile(S[None, :], (H, 1))
+    if below:
+        rise = np.clip(1 - (Y - ys) / float(reach), 0, 1) * (Y > ys)
+    else:
+        rise = np.clip(1 - (ys - Y) / float(reach), 0, 1) * (Y < ys)
+    c = filaments(seed=seed, phase=phase, pitch=pitch, gate=gate) * rise ** 0.6 * np.clip((S2 - floor) * 1.3, 0, 1)
+    return bands(c, (0.25, 0.6), (0.5, 1.0), edge=0.02, px=None)
+
+
+def water_ramp(light01, thr=None, cuts=(0.07, 0.22, 0.45, 0.75), edge=0.05):
+    """In-scatter: a 0..1 water light term cut onto the W ramp with the ripple dither.
+    Returns (colour (H,W,3) linear, band 0..4)."""
+    thr = RIPPLE if thr is None else thr
+    b = bands(np.clip(light01, 0, 1), cuts, (1, 2, 3, 4), thr=thr, edge=edge, px=None)
+    col = np.zeros((H, W, 3)) + lin('W1')
+    for lv, c in zip((1, 2, 3, 4), ('W2', 'W3', 'W4', 'W5')):
+        col = np.where((b >= lv)[..., None], lin(c), col)
+    return col, b
+
+
+def water_light(S, ys, shaft01=None, base=0.10, k_line=0.42, k_shaft=0.25):
+    """The 0..1 light term of the water body for water_ramp: a thin skin under the line
+    everywhere, the surface row S(x) dying over about 10 px, and grate light reaching
+    deeper. Gives W5 for a pixel or two under a lit line, then W4, W3, W2 in level bands."""
+    depth = np.clip(Y - ys, 0, None)
+    S2 = np.tile(S[None, :], (H, 1))
+    wl = base * np.exp(-depth / 6.0) + S2 * k_line * np.exp(-depth / 10.0)
+    if shaft01 is not None:
+        wl = wl + shaft01 * k_shaft * np.exp(-depth / 40.0)
+    return wl * (Y > ys)
+
+
 def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
     """The lit scene above the line, flipped and compressed into the rows under it, with a
-    stepped 1 px row slip. Returns (H,W,3) and a 0..1 weight that fades with depth."""
+    stepped 1 px row slip, every fourth row dropped and 3 px gaps that widen with depth, so
+    a reflection is dashes and never a second line. Returns (H, W, 3) and a 0..1 weight
+    that fades with depth. One extra fetch in the engine's grade pass."""
     out = np.zeros_like(img)
     wgt = np.zeros((H, W))
     for dy in range(1, depth + 1):
@@ -445,26 +795,410 @@ def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
             break
         slip = int(round(1.4 * np.sin(dy * 1.3 + slip_seed)))
         out[y] = np.roll(img[src], slip, axis=0)
-        wgt[y] = (1 - dy / (depth + 1)) * (0.0 if dy % 4 == 3 else 1.0)
+        gaps = hash01((np.arange(W) + slip * 2) // 3, y, slip_seed) > 0.18 + 0.5 * dy / depth
+        wgt[y] = (1 - dy / (depth + 1)) * (0.0 if dy % 4 == 3 else 1.0) * gaps
     return out, wgt
 
 
-# -------------------------------------------------------------------- output --
+def row_wobble(img, ys, amp=1.0, period=7.0, phase=0.0):
+    """Stepped refraction: rows under the line slip sideways by -1, 0 or +1 px."""
+    out = img.copy()
+    for y in range(int(ys) + 2, H):
+        s = int(round(amp * np.sin((y - ys) / period * 2 * np.pi + phase)))
+        if s:
+            out[y] = np.roll(img[y], s, axis=0)
+    return out
+
+
+def ripple_rings(xs, ys, half=4):
+    """Rings where something breaks the line (a leg, a drip, a thread): two short dashes
+    either side of each x, on the line row."""
+    m = empty()
+    for x in xs:
+        m |= rect(x - half - 2, ys, x - half + 1, ys + 1) | rect(x + half, ys, x + half + 3, ys + 1)
+    return m
+
+
+# ============================================================================
+# 11. FLORA (light is food)
+# ============================================================================
+# Three forms only. All of them follow the building: seam-glow lives in mortar joints,
+# rivet-buttons on rivet heads, bead-strings hang from lips and drips.
+def blob(cx, cy, rx, ry, seed, thr=0.5):
+    """Soft-edged colony zone: an ellipse broken by fbm."""
+    d = ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2
+    return (fbm(X / 11.0, Y / 9.0, seed) + 0.55 * (1 - d)) > thr + 0.42
+
+
+def seam_glow(J, zone, keep, seed=51, bites=None, bud_rate=0.3):
+    """Growth in the joints: beads of light sitting in the mortar, every second pixel, so a
+    colony reads as dew strung along the bond and never as wiring. `J` is the joint dict
+    from brick_wall/ashlar, `zone` the colony mask, `keep` a 0..1 map: the chance a 4 px
+    run of joint carries beads (1 in the heart of a colony, falling toward its edge),
+    `bites` grazed discs that have gone dark.
+    Returns {'seam': dim beads, 'bright': the brighter third of them, 'bud': 2 x 2 buds at
+    joint crossings}."""
+    run_h = hash01(XI // 4, YI, seed)
+    run_v = hash01(XI, YI // 3, seed + 1)
+    seam = J['mortar'] & zone
+    seam &= np.where(J['bed'], run_h < keep, run_v < keep * 0.9)
+    seam &= np.where(J['bed'], (XI % 2) == 0, (YI % 2) == 1)
+    cross = J['bed'] & J['perp']
+    budseed = cross & zone & (hash01(XI, YI, seed + 2) < bud_rate * keep)
+    bud = (budseed | shift(budseed, 0, -1) | shift(budseed, 1, 0) | shift(budseed, 1, -1)) & zone
+    if bites is not None:
+        seam &= ~bites
+        bud &= ~bites
+    seam &= ~bud
+    return {'seam': seam, 'bright': seam & (hash01(XI, YI, seed + 3) < 0.34), 'bud': bud}
+
+
+def rivet_buttons(rivet, density, seed=55, bites=None, bloom_rate=0.18):
+    """Growth on rivet heads. `density` is a 0..1 map: the chance a head is colonised.
+    Colonised heads are beads on the rivet row; some swell into 4 x 4 blooms with a hot
+    centre. No lines are drawn between them. Returns {'button', 'bloom', 'hot'}: `bloom` is
+    the swollen skirt around a button, `hot` the bright pixel of each head."""
+    cx, cy = XI // 2 * 2 + 1, YI // 2 * 2 + 1
+    button = rivet & (hash01(cx, cy, seed) < density)
+    if bites is not None:
+        button &= ~bites
+    big = button & (hash01(cx, cy, seed + 4) < bloom_rate)
+    bloom = dilate(big) & ~button
+    if bites is not None:
+        bloom &= ~bites
+    hot = button & ~shift(button, 1, 0) & ~shift(button, 0, 1) & ((hash01(cx, cy, seed + 6) < 0.5) | big)
+    return {'button': button, 'bloom': bloom, 'hot': hot}
+
+
+def bead_strings(specs, solid=None, up=False):
+    """Bead-strings: 1 px threads with a bead every 4 px and a hot bead at the free end.
+    They hang in air and float upward under water (`up=True`): a moving tide read inside
+    every room. `specs` is a list of (x, y_anchor, length, seed, sway).
+    Returns {'thread', 'bead', 'hot', 'tips': [(x, y)]}."""
+    thread, bead, hot, tips = empty(), empty(), empty(), []
+    for x, y0, n, seed, sway in specs:
+        last = None
+        for i in range(int(n)):
+            xx = int(round(x + sway * np.sin(i / 4.0 + seed)))
+            yy = int(y0 - i if up else y0 + i)
+            if not (0 <= yy < H and 0 <= xx < W):
+                continue
+            if solid is not None and solid[yy, xx]:
+                break
+            thread[yy, xx] = True
+            if i > 1 and (i + seed) % 4 == 0:
+                bead[yy, xx] = True
+            last = (xx, yy)
+        if last:
+            bead[last[1], last[0]] = True
+            hot[last[1], last[0]] = True
+            tips.append(last)
+    return {'thread': thread, 'bead': bead, 'hot': hot, 'tips': tips}
+
+
+# ============================================================================
+# 12. CREATURES
+# ============================================================================
+# Design rule: every animal rhymes with a piece of waterworks hardware, is one closed ink
+# mass plus threads, carries one organ row and one translucent part, and reads as a flat
+# silhouette at 1x. The engine draws the same shapes from chunk chains every frame; these
+# functions fix the proportions the critics compare against.
+#
+# Each function returns a dict of masks. Common keys:
+#   body  flat ink mass            thin  translucent membrane (0.35 of what is behind it)
+#   rim   always-on lighter edge   organ / core  emitter pixels, written after the grade
+
+# -- the player: a low, soft, long-tailed amphibian, 20 x 6 px, facing right. Belly near the
+#    ground, short legs, blunt head as deep as the body, gill plumes swept back from it, a
+#    tail that lifts at the tip, and a throat sac under the chin that is the luminous organ
+#    (4 x 3 inflated, one ember when dim). It must never read as a cat, a dog or a rat:
+#    no ears, no leg gap under the belly, no thin tail.
+PLAYER_STAND = [
+    ".........gg.........",
+    "..........gggrrrrr..",
+    "......rrrrrr######e#",
+    "t..rrr########oOOo#.",
+    ".ttt##########oOOo..",
+    ".....##....##..oo...",
+]
+PLAYER_DIM = [              # organ shut down to an ember: the sac is slack
+    ".........gg.........",
+    "..........gggrrrrr..",
+    "......rrrrrr######e#",
+    "t..rrr#############.",
+    ".ttt###########o....",
+    ".....##....##.......",
+]
+PLAYER_CURL = [            # asleep in a den: tail wrapped round the body, sac a slow ember
+    "....rrrrr.....",
+    "..rr#####rr...",
+    ".r#########rg.",
+    "t####oo#####gg",
+    "tt###oo###ttg.",
+    ".tttttttttt...",
+]
+
+
+def player(x, y, flip=False, pose='stand'):
+    """(x, y) is the ground point under the middle of the body. Keys: body, flesh, rim, tail,
+    gill, eye, organ, core, lamp (centre of the organ: put the hero lamp here)."""
+    rows = {'stand': PLAYER_STAND, 'dim': PLAYER_DIM, 'curl': PLAYER_CURL}[pose]
+    w = len(rows[0])
+    m = sprite(rows, x - w // 2, y - len(rows) + 1, flip)
+    out = {k: m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
+                                             ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
+    out['body'] = out['flesh'] | out['rim'] | out['tail'] | out['gill'] | out['eye']
+    ys, xs = np.nonzero(out['organ'] | out['core'])
+    out['lamp'] = (xs.mean() + 0.5, ys.mean() + 0.5) if len(xs) else (x, y - 3)
+    return out
+
+
+# -- stud: grazer of walls and plates. Rhymes with a bolt head. Seen from above on the back
+#    wall: a 5 x 5 boss with a lit gut slot, like a slotted screw. Clamped, the slot shuts
+#    and it is one more bolt.
+STUD_OPEN = [
+    ".rrr.",
+    "r###l",
+    "#eEe#",
+    "l###l",
+    ".lll.",
+]
+STUD_SHUT = [
+    ".rrr.",
+    "r###l",
+    "#####",
+    "l###l",
+    ".lll.",
+]
+STUD_SIDE = [            # walking on a floor: dome, flank window, two feet
+    ".rrr..",
+    "r####.",
+    "#eE###",
+    "l....l",
+]
+
+
+def stud(x, y, pose='open', flip=False):
+    """Centre (x, y), or the ground point for pose 'side'. Keys: body, rim (lit side), leg
+    (shaded side), organ, core."""
+    rows = {'open': STUD_OPEN, 'shut': STUD_SHUT, 'side': STUD_SIDE}[pose]
+    m = sprite(rows, x - 2, y - len(rows) // 2 if pose != 'side' else y - 3, flip)
+    out = {k: m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('leg', 'l'), ('organ', 'e'), ('core', 'E'))}
+    out['body'] = out['flesh'] | out['rim'] | out['leg']
+    return out
+
+
+# -- float: grazer of the tide line. Rhymes with a cistern ball float. A dark dome riding
+#    the line, a lit gut window above it, a keel below, two outriggers resting on the surface.
+def floater(x, ys, lean=0):
+    """x centre, ys the tide-line row under it. Keys: body, hull, keel, legs, organ, core,
+    rim, pads (the outrigger feet: draw ripple glints beside them)."""
+    x = int(x)
+    hull = rect(x - 3, ys - 2, x + 4, ys + 1) | rect(x - 2, ys - 4, x + 3, ys - 2) | rect(x - 1, ys - 5, x + 2, ys - 4)
+    keel = rect(x - 2, ys + 1, x + 3, ys + 2) | rect(x - 1, ys + 2, x + 2, ys + 3) | rect(x, ys + 3, x + 1, ys + 5)
+    legs = line1(x - 3, ys - 3, x - 7, ys - 1) | line1(x + 3, ys - 3, x + 7, ys - 1)
+    pads = rect(x - 9, ys - 1, x - 6, ys) | rect(x + 7, ys - 1, x + 10, ys)
+    organ = rect(x - 1, ys - 4, x + 2, ys - 2)
+    core = rect(x + lean, ys - 4, x + 1 + lean, ys - 3)
+    rim = rect(x - 1, ys - 5, x + 2, ys - 4) | rect(x - 2, ys - 4, x - 1, ys - 3) | rect(x + 2, ys - 4, x + 3, ys - 3)
+    return {'body': hull | keel | legs | pads, 'hull': hull, 'keel': keel, 'legs': legs | pads, 'organ': organ & ~core,
+            'core': core, 'rim': rim, 'pads': pads}
+
+
+# -- lintel: wading hunter of the tidal galleries. Rhymes with a sluice gate in its frame:
+#    a humped beam carried on two stilts, with a toothed leaf hanging under it. It stands in
+#    a pool as one more doorway and drops the leaf on what passes beneath.
+#    Organ row: carmine pits along the soffit. Translucent part: the web between the tines.
+def lintel(hip_l, hip_r, foot_l, foot_r, knee_l=None, knee_r=None, drop=0.5, sway=0.0, tines=6, pits=5, rise=8.0):
+    """hip_*/foot_*/knee_* are (x, y). `drop` 0..1 lowers the leaf (0 furled, 1 struck),
+    `sway` leans it like a pendulum (px at the hem). Keys: body, mass (beam and legs, the part
+    that takes a rim), thin, pits, pits_dim, legs, beam, tines, feet and tips (lists of (x, y))."""
+    (lx, ly), (rx, ry) = hip_l, hip_r
+    span = np.hypot(rx - lx, ry - ly)
+    ux, uy = (rx - lx) / span, (ry - ly) / span          # along the beam
+    nx, ny = uy, -ux                                     # up, out of the hump
+    # beam: straight soffit, humped back, a boss at each hip
+    t = ((X - lx) * ux + (Y - ly) * uy) / span
+    off = (X - lx) * nx + (Y - ly) * ny                  # height above the soffit
+    hump = rise * np.sin(np.clip(t, 0, 1) * np.pi) ** 0.7 + 2.5
+    beam = (t > -0.06) & (t < 1.06) & (off > -1.0) & (off < hump)
+    beam |= disc(lx, ly, 4.2) | disc(rx, ry, 4.2)
+    # plate edges notch the back: it is ribbed, like a roller shutter laid flat
+    notch = empty()
+    for k in range(1, 7):
+        tt = k / 7.0
+        cx, cy = lx + (rx - lx) * tt, ly + (ry - ly) * tt
+        h = rise * np.sin(tt * np.pi) ** 0.7 + 2.5
+        notch |= disc(cx + nx * (h + 0.4), cy + ny * (h + 0.4), 1.25)
+    beam &= ~notch
+    # legs: thick at the hip, a knee boss, thin below, a pad at the foot
+    legs = empty()
+    feet = []
+    for (hx, hy), foot, knee, side in ((hip_l, foot_l, knee_l, -1), (hip_r, foot_r, knee_r, 1)):
+        fx, fy = foot
+        if knee is None:
+            knee = ((hx + fx) / 2 + side * 4.0, (hy + fy) / 2 - 4.0)
+        kx, ky = knee
+        legs |= polyline([(hx, hy), (kx, ky)], 2.5, 1.8) | disc(kx, ky, 2.5)
+        legs |= polyline([(kx, ky), (fx, fy - 1)], 1.7, 1.2)
+        legs |= rect(fx - 3, fy - 1, fx + 4, fy + 1)
+        feet.append((fx, fy))
+    # the leaf: tines hang from the soffit; the web between them is translucent and its hem
+    # is scalloped; each tine ends in a point below the hem
+    length = 12.0 + 34.0 * drop
+    tine_m = empty()
+    web = empty()
+    ends = []
+    for i in range(tines):
+        tt = 0.14 + 0.72 * i / (tines - 1)
+        ax, ay = lx + (rx - lx) * tt, ly + (ry - ly) * tt
+        ln = length * (0.82 + 0.18 * np.sin(tt * np.pi)) * (0.86 + 0.28 * float(hash01(i, 7, 5)))
+        bx, by = ax + sway * (ln / length), ay + ln
+        tine_m |= line1(ax, ay, bx, by) | line1(ax + 1, ay, ax + 1 + sway * 0.4, ay + ln * 0.45)
+        ends.append((ax, ay, bx, by))
+    for (ax, ay, bx, by), (cx, cy, dx, dy) in zip(ends[:-1], ends[1:]):
+        hem_l, hem_r = by - 5.0, dy - 5.0
+        mid = ((bx + dx) / 2, (hem_l + hem_r) / 2 - 2.5)
+        web |= poly([(ax, ay), (cx, cy), (dx, hem_r), mid, (bx, hem_l)])
+        tine_m |= path1([(bx, hem_l), mid, (dx, hem_r)])          # the hem is a thread: it draws the web's edge
+    body = beam | legs | tine_m
+    # sense pits along the soffit, one bright pixel each with a dim one under it
+    pm, pd = empty(), empty()
+    for i in range(pits):
+        tt = 0.2 + 0.6 * i / max(1, pits - 1)
+        px, py = int(round(lx + (rx - lx) * tt)), int(round(ly + (ry - ly) * tt))
+        if 0 <= px < W and 0 <= py + 1 < H:
+            pm[py, px] = True
+            pd[py + 1, px] = True
+    return {'body': body, 'mass': beam | legs, 'thin': web & ~body, 'pits': pm, 'pits_dim': pd & ~pm, 'legs': legs,
+            'beam': beam, 'tines': tine_m, 'feet': feet, 'tips': [(int(round(e[2])), int(round(e[3]))) for e in ends]}
+
+
+# -- shutter: apex of the flood. Rhymes with a roller shutter: a ribbon of overlapping
+#    plates. Light leaks from the gaps on the outside of every bend, so it is dark only when
+#    straight and still. Blunt head with one vertical slot, three barbels, thread tail.
+def _resample(pts, n):
+    pts = np.array(pts, dtype=np.float64)
+    seg = np.hypot(*(pts[1:] - pts[:-1]).T)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    t = np.linspace(0, s[-1], n)
+    return np.stack([np.interp(t, s, pts[:, 0]), np.interp(t, s, pts[:, 1])], 1), s[-1]
+
+
+def _smooth(pts, it=4):
+    p = np.array(pts, dtype=np.float64)
+    for _ in range(it):
+        q = [p[0]]
+        for a, b in zip(p[:-1], p[1:]):
+            q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
+        q.append(p[-1])
+        p = np.array(q)
+    return p
+
+
+def shutter(ctrl, thick=7.5, plate=7.0, slit_gain=1.0):
+    """ctrl: spine control points, head first. Keys: body, mass, slits (C2), slits_dim (C1),
+    slot, threads, spine (resampled points), length. The slits are emission only: they
+    bloom, they never cast light, and they are the one exception to the 16-pixel carmine
+    budget (up to 48 bright pixels)."""
+    sp = _smooth(ctrl)
+    n_pl = int(_resample(sp, 2)[1] / plate)
+    P, length = _resample(sp, n_pl * 4 + 1)
+    n = len(P)
+    tang = np.gradient(P, axis=0)
+    tang /= np.hypot(tang[:, 0], tang[:, 1])[:, None] + 1e-9
+    nor = np.stack([-tang[:, 1], tang[:, 0]], 1)
+    ang = np.unwrap(np.arctan2(tang[:, 1], tang[:, 0]))
+    curv = np.gradient(ang) / (length / (n - 1))            # signed, rad per px
+    body, slits, sdim, notch = empty(), empty(), empty(), empty()
+
+    def rad(u):                                           # u = 0 head .. 1 tail
+        head = np.clip(u / 0.05, 0.55, 1.0) if u < 0.05 else 1.0
+        return thick * head * (1.0 - 0.72 * np.clip((u - 0.45) / 0.55, 0, 1) ** 1.4)
+
+    for i in range(n - 1):
+        u = i / (n - 1)
+        body |= capsule(P[i, 0], P[i, 1], P[i + 1, 0], P[i + 1, 1], rad(u), rad((i + 1) / (n - 1)))
+    for k in range(1, n_pl):
+        i = k * 4
+        u = i / (n - 1)
+        r = rad(u)
+        if r < 2.6:
+            continue
+        c = curv[i]
+        side = 1.0 if c < 0 else -1.0                      # outside of the bend
+        open_ = np.clip((abs(c) - 0.006) / 0.03, 0, 1) * slit_gain
+        ox, oy = P[i] + nor[i] * side * r
+        # every plate edge shows as a notch on the outside: the body steps like a shutter
+        notch |= disc(ox + tang[i, 0] * 1.2, oy + tang[i, 1] * 1.2, 1.3)
+        if open_ > 0.2:
+            ln = 1.5 + 3.0 * open_
+            a = P[i] + nor[i] * side * (r - 0.3)
+            b = P[i] + nor[i] * side * (r - 0.3 - ln)
+            slits |= line1(a[0], a[1], b[0], b[1])
+            if open_ > 0.55:
+                sdim |= line1(a[0] + tang[i, 0], a[1] + tang[i, 1], b[0] + tang[i, 0] * 1.4, b[1] + tang[i, 1] * 1.4)
+    body &= ~notch
+    hx, hy = P[0]
+    tx, ty = tang[0]
+    slot = line1(hx + tx * 1.0 - nor[0, 0] * 2.5, hy + ty * 1.0 - nor[0, 1] * 2.5,
+                 hx + tx * 1.0 + nor[0, 0] * 2.5, hy + ty * 1.0 + nor[0, 1] * 2.5)
+    barb = empty()
+    for s_, l_ in ((-1, 13), (0, 9), (1, 12)):
+        bx0, by0 = hx - tx * 3 + nor[0, 0] * s_ * 3.5, hy - ty * 3 + nor[0, 1] * s_ * 3.5
+        barb |= path1([(bx0, by0), (bx0 - tx * l_ * 0.5 + nor[0, 0] * s_ * 3, by0 - ty * l_ * 0.5 + nor[0, 1] * s_ * 3 + 1),
+                       (bx0 - tx * l_ + nor[0, 0] * s_ * 4, by0 - ty * l_ + nor[0, 1] * s_ * 4 + 4)])
+    ex, ey = P[-1]
+    etx, ety = tang[-1]
+    thr_ = empty()
+    for s_, l_ in ((-1, 16), (1, 22)):
+        thr_ |= path1([(ex, ey), (ex + etx * l_ * 0.5 + nor[-1, 0] * s_ * 2, ey + ety * l_ * 0.5 + nor[-1, 1] * s_ * 2),
+                       (ex + etx * l_ + nor[-1, 0] * s_ * 5, ey + ety * l_ + nor[-1, 1] * s_ * 5 + 3)])
+    return {'body': body | barb | thr_, 'mass': body, 'slits': slits & body, 'slits_dim': sdim & body & ~slits,
+            'slot': slot & body, 'threads': barb | thr_, 'spine': P, 'length': length}
+
+
+def ink_actor(img, a, light01=None, ldir=(0.0, -1.0), ink='K1', rim='S2', thin_k=0.35):
+    """Draw an animal by the dry rule: a flat ink body (one step lighter than foreground
+    ink), its translucent part at `thin_k` of what is behind it, and one broken rim on the
+    side `ldir` where `light01` reaches it (threads and tines never take a rim). Under the
+    line the wet rule is the same call with no light: the body reads because it blocks lit
+    water. Returns the new image."""
+    thin = a.get('thin')
+    if thin is not None:
+        img = np.where(thin[..., None], img * thin_k + lin(ink) * (1 - thin_k), img)
+    img = np.where(a['body'][..., None], lin(ink), img)
+    if light01 is not None:
+        img = np.where(top_rim(a.get('mass', a['body']), light01, ldir)[..., None], lin(rim), img)
+    return img
+
+
+# ============================================================================
+# 13. GRADE
+# ============================================================================
 def tonemap(c, exposure=1.0):
+    """Luminance tonemap, hue preserved."""
     c = np.maximum(c, 0) * exposure
     l = lum(c)
     k = (1 - np.exp(-l)) / (l + 1e-9)
     return np.clip(c * k[..., None], 0, 1)
 
 
-def _ramp_of(n):
-    return n[0]
+def halo(emis, blockers=None, near=(1.0, 0.30), far=(3.0, 0.16)):
+    """Bloom from emitters only: a tight 1 px glow plus a faint 3 px one, both at full
+    resolution, cut by anything in front (`blockers`). Add the result before the tonemap."""
+    h = blur(emis, near[0]) * near[1] + blur(emis, far[0]) * far[1]
+    if blockers is not None:
+        h = np.where(blockers[..., None], 0, h)
+    return h
 
 
 def quantise(img_lin, names, thr, dz=0.30, dark_joins=('V1', 'B1', 'W1', 'W2', 'S1', 'A1')):
     """Snap linear RGB to a sub-palette, nearest in OKLab. The dither partner must be the
-    neighbour on the same ramp, or the dark end of a ramp meeting the inks. In the engine this
-    is one 3D LUT per sub-palette, built at boot."""
+    neighbour on the same ramp, or the dark end of a ramp meeting the inks, so hues never
+    speckle into each other. `dz` is the dead zone: 0.5 means no dither at all. In the
+    engine this is one 3D LUT per sub-palette, built at boot.
+    Returns (srgb image, palette-name array)."""
     pal = np.array([hexc(PAL[n]) for n in names])
     plab = oklab(s2l(pal))
     n = len(names)
@@ -473,7 +1207,7 @@ def quantise(img_lin, names, thr, dz=0.30, dark_joins=('V1', 'B1', 'W1', 'W2', '
         for j, b in enumerate(names):
             if i == j:
                 continue
-            same = _ramp_of(a) == _ramp_of(b) and abs(int(a[1]) - int(b[1])) == 1
+            same = a[0] == b[0] and abs(int(a[1]) - int(b[1])) == 1
             dj = (a[0] == 'K' and b in dark_joins) or (b[0] == 'K' and a in dark_joins)
             allow[i, j] = same or dj
     lab = oklab(np.clip(img_lin, 0, 1)).reshape(-1, 3)
@@ -485,14 +1219,18 @@ def quantise(img_lin, names, thr, dz=0.30, dark_joins=('V1', 'B1', 'W1', 'W2', '
     seg = c2 - c1
     l2 = (seg ** 2).sum(-1) + 1e-12
     t = np.clip(((lab - c1) * seg).sum(-1) / l2, 0, 0.5)
-    t = np.clip((t - dz) / (0.5 - dz), 0, 1) * 0.5
+    t = np.clip((t - dz) / max(0.5 - dz, 1e-6), 0, 1) * 0.5 if dz < 0.5 else t * 0
     pick2 = (t > thr.reshape(-1)) & (d2.min(1) < 1e8)
     idx = np.where(pick2, i2, i1)
     return pal[idx].reshape(H, W, 3), np.array(names)[idx].reshape(H, W)
 
 
-def grade(img_lin, lut_id, luts, thr_air=BAYER, thr_water=RIPPLE, under=None, dz=0.30):
-    """Palette snap with one sub-palette per region. `lut_id` (H,W) indexes `luts`."""
+def grade(img_lin, lut_id, luts, under=None, dz=0.30, thr_air=None, thr_water=None):
+    """Palette snap with one sub-palette per region. `lut_id` (H, W) indexes `luts`.
+    `under` marks pixels below the tide line: they dither with RIPPLE instead of BAYER.
+    Returns (srgb image, palette-name array)."""
+    thr_air = BAYER if thr_air is None else thr_air
+    thr_water = RIPPLE if thr_water is None else thr_water
     out = np.zeros((H, W, 3))
     names = np.empty((H, W), dtype='<U2')
     thr = thr_air if under is None else np.where(under, thr_water, thr_air)
@@ -507,37 +1245,62 @@ def grade(img_lin, lut_id, luts, thr_air=BAYER, thr_water=RIPPLE, under=None, dz
 
 
 def put(img, names, mask, name):
-    """Write emitter or ink pixels after the grade at their exact ramp colour."""
+    """Write emitter, line or ink pixels after the grade at their exact ramp colour."""
     img[mask] = hexc(PAL[name])
     names[mask] = name
 
 
-def save(img_srgb, path_base):
+# ============================================================================
+# 14. OUTPUT
+# ============================================================================
+def save(img_srgb, name):
+    """Write NAME.png (320 x 180) and NAME@4x.png (nearest-neighbour x4) into
+    docs/ecosystem-world/refs/. `name` is a bare frame name such as 'ref-1-gallery-lowtide'."""
     a = (np.clip(img_srgb, 0, 1) * 255 + 0.5).astype(np.uint8)
     im = Image.fromarray(a, 'RGB')
-    assert im.size == (W, H)
-    im.save(path_base + '.png')
-    im.resize((W * 4, H * 4), Image.NEAREST).save(path_base + '@4x.png')
+    assert im.size == (W, H), im.size
+    os.makedirs(REFS, exist_ok=True)
+    base = os.path.join(REFS, name)
+    im.save(base + '.png')
+    im.resize((W * 4, H * 4), Image.NEAREST).save(base + '@4x.png')
+    return base
 
 
-def crop4(img_srgb, path, x0, y0, x1, y1, scale=8):
+def crop(img_srgb, path, x0, y0, x1, y1, scale=8):
+    """Save an enlarged crop anywhere (for look-and-revise passes; not a reference)."""
     a = (np.clip(img_srgb, 0, 1) * 255 + 0.5).astype(np.uint8)[y0:y1, x0:x1]
     Image.fromarray(a, 'RGB').resize(((x1 - x0) * scale, (y1 - y0) * scale), Image.NEAREST).save(path)
 
 
+def grey(img_srgb, path, scale=4):
+    """Save the frame as L* greyscale: the silhouette and value test."""
+    g = np.clip(lstar(img_srgb) / 100.0, 0, 1)
+    a = (np.repeat(g[..., None], 3, -1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(a, 'RGB').resize((W * scale, H * scale), Image.NEAREST).save(path)
+
+
 def report(img_srgb, names, title=''):
-    """Numbers the art bible's value rules are checked against."""
+    """Print the numbers the art bible's value rules and critic rubric are checked against."""
     L = lstar(img_srgb)
-    n = L.size
     cols = len(set(map(tuple, (img_srgb.reshape(-1, 3) * 255 + 0.5).astype(int))))
-    fam = {}
-    for k in RAMPS:
-        fam[k] = float((np.char.find(names, k) == 0).mean() * 100)
+    fam = {k: float((np.char.find(names, k) == 0).mean() * 100) for k in RAMPS}
     print('%s  colours %d | L*<5 %.1f%%  <12 %.1f%%  <20 %.1f%%  20-50 %.1f%%  >50 %.1f%%  >70 %.2f%%' % (
         title, cols, (L < 5).mean() * 100, (L < 12).mean() * 100, (L < 20).mean() * 100,
         ((L >= 20) & (L < 50)).mean() * 100, (L > 50).mean() * 100, (L > 70).mean() * 100))
     print('   families %: ' + '  '.join('%s %.2f' % (k, v) for k, v in fam.items()))
+    print('   carmine C2 px: %d   emitter px (E,O,T): %d' % (int((names == 'C2').sum()), int(
+        sum((np.char.find(names, k) == 0).sum() for k in 'EOT'))))
     return L
+
+
+def palette_sheet(name='palette', cell=14):
+    """Write the palette as a swatch sheet (one ramp per row) into the refs folder."""
+    rows = list(RAMPS.items())
+    sheet = np.zeros((H, W, 3)) + hexc(PAL['K0'])
+    for j, (k, r) in enumerate(rows):
+        for i, n in enumerate(r):
+            sheet[6 + j * (cell + 3):6 + j * (cell + 3) + cell, 8 + i * (cell + 3):8 + i * (cell + 3) + cell] = hexc(PAL[n])
+    return save(sheet, name)
 
 
 def print_palette():
@@ -547,3 +1310,4 @@ def print_palette():
 
 if __name__ == '__main__':
     print_palette()
+    palette_sheet()
