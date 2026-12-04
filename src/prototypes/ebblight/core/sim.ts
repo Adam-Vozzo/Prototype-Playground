@@ -225,6 +225,24 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
         Math.floor(s.player.wy / H) * MAP_COLS + Math.floor(s.player.wx / W))));
       w.refill();
     },
+    skipTo(tick: number) {
+      // After a death (RULINGS R4). First version: the clock, movers, water, growth and the coarse
+      // step of every room, the visible one included, with no player and no real bodies.
+      // Assignment 15 completes it (real bodies become abstract first; events are not replayed).
+      while (env.tick < tick) {
+        clock.step();
+        env.tick = clock.tide.tick;
+        for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
+        if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
+        w.step(view.room);
+        for (let r = 0; r < ROOM_COUNT; r++) {
+          const v = w.room(r).version;
+          if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
+        }
+        eco.step(env);
+        population.stepAbstract(env.tick % ABSTRACT_EVERY, env);
+      }
+    },
   };
   return sim;
 }

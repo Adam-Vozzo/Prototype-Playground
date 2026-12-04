@@ -92,7 +92,7 @@ export const TILE_ID = {
 } as const;
 export type TileId = (typeof TILE_ID)[keyof typeof TILE_ID];
 
-export const WHO = { ANIMAL: 0, PLAYER: 1 } as const;
+export const WHO = { ANIMAL: 0, PLAYER: 1, SMALL: 2 } as const;   // SMALL (Studs): open at BORE like the player, solid at PIPE like an animal (RULINGS R5d)
 export type Who = (typeof WHO)[keyof typeof WHO];
 
 export type RoomId = `r${0 | 1 | 2 | 3}${0 | 1 | 2}`;
@@ -127,6 +127,7 @@ export interface RoomDef {
   tideHigh: number | 'above' | null;
   lag: number;                                  // seconds
   exits: readonly ExitDef[]; pools: readonly PoolDef[]; props: readonly PropDef[]; marks: readonly MarkDef[];
+  weights?: Readonly<Partial<Record<SpeciesName, 'attract' | 'avoid' | 'forbid'>>>;   // RULINGS R5e; absent = neutral
   tiles: Uint8Array;                            // COLS * ROWS TileId, row-major
 }
 export interface TideParams {
@@ -184,8 +185,9 @@ export const LAYER = { FAR: 0, WALL: 1, MACHINE: 2, SOLID: 3, FRONT: 5 } as cons
 //  mark    r   = exact palette index + 1 (0 = lit normally) g = feeding site + 1, or the far-hall step if FAR_STEP
 //          b   = emitter threshold: the exact colour shows while site biomass x 255 >= b
 //          a   = flags, see MARK
-export const GEOM = { LAYER_MASK: 0x07, FLAT: 0x08, OVER: 0x10, REGION_SHIFT: 6 } as const;
+export const GEOM = { LAYER_MASK: 0x07, FLAT: 0x08, OVER: 0x10, COPPER: 0x20, REGION_SHIFT: 6 } as const;
 //  FLAT: no dither on this pixel (far halls, machine).  OVER: drawn in front of animals (foreground, gratings).
+//  COPPER: the back plane here is copper pipe (RULINGS R2: neither growth nor Studs live on it).
 export const MARK = { BLOOM_MASK: 0x03, FLOOR: 0x04, KEEP_WET: 0x08, FAR_STEP: 0x10 } as const;
 //  BLOOM: 0 none, 1 half (E1, E2), 2 full (E3).  FLOOR: the exact colour is a minimum; brighter light shows instead.
 //  KEEP_WET: keeps its exact colour under the line (hatch, hidden lines, flora).
@@ -393,6 +395,7 @@ export type SimEvent =
   | { kind: 'ripple'; wx: number; wy: number }
   | { kind: 'beat' }
   | { kind: 'knock' }
+  | { kind: 'ebb' }                               // the tick the tide turns to ebb (RULINGS R6)
   | { kind: 'death'; id: number; species: number; wx: number; wy: number; by: number }
   | { kind: 'bite'; room: number; site: number; wx: number; wy: number; r: number }
   | { kind: 'door'; id: string; open: boolean }
@@ -445,6 +448,7 @@ export interface PlayerView {
   wx: number; wy: number;                       // head chunk
   glow: number; reserve: number;
   alive: boolean; inWater: boolean; sneaking: boolean; still: boolean; sheltered: boolean;
+  curled: boolean;                              // resting in a den: the loop runs 6 ticks per frame (RULINGS R4)
 }
 export interface ViewState { room: number; ox: number; oy: number }   // the visible room and its world px origin
 
@@ -598,11 +602,13 @@ export interface Sim {
   hash(): string;                               // FNV-1a over every sim array: equal hashes mean equal worlds
   save(): SaveState;
   load(s: SaveState): void;
+  skipTo(tick: number): void;                   // after a death: run every room coarsely, with no real bodies, up to this tick (RULINGS R4)
 }
 
 export interface Player {
   readonly view: PlayerView;
   place(wx: number, wy: number): void;
+  wake(wx: number, wy: number, reserve: number): void;   // alive again, curled, at the wake den (RULINGS R4)
   update(input: Input, env: SimEnv): void;      // two half-steps of 1/120 s
   animate(env: DrawEnv): void;
   draw(env: DrawEnv): void;

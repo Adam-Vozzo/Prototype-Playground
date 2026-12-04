@@ -3,7 +3,7 @@
 // cutting, colour (luminance, OKLab, tonemap, the palette as constant arrays), the LIGHT table of
 // contracts.ts, and THE WET RULE: one table (WET) and one pair of functions (wetLight, wetRule),
 // so the rule of RULINGS R3 can be swapped in one place when eblib.py's unified function lands.
-import { FOOD_H, FOOD_W, H, LIGHT, W } from '../../contracts';
+import { FOOD_H, FOOD_W, H, LIGHT, PAL, W } from '../../contracts';
 import { PAL_COUNT, PAL_LINEAR, PAL_OKLAB, partnerBits, subPaletteBits } from '../palette';
 
 const f = (v: number): string => {
@@ -51,6 +51,8 @@ const int NPAL = ${PAL_COUNT};
 /* ---------- palette (contracts PAL; gfx/palette.ts) ---------- */
 const vec3 PAL[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${vec3s(PAL_LINEAR, PAL_COUNT)});
+const vec3 PALS[${PAL_COUNT}] = vec3[${PAL_COUNT}](
+  ${PAL.map((c) => `vec3(${f((c >> 16) / 255)}, ${f(((c >> 8) & 255) / 255)}, ${f((c & 255) / 255)})`).join(',\n  ')});
 const vec3 PLAB[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${vec3s(PAL_OKLAB, PAL_COUNT)});
 const uvec2 SUBP[16] = uvec2[16](${uvec2s(sub, 16)});

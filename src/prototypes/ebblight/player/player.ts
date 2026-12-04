@@ -11,7 +11,7 @@ const WALK = 40, GRAV = 420, JUMP = 108;
 export function createPlayer(): Player {
   const view: PlayerView = {
     id: 0, wx: 0, wy: 0, glow: 0.5, reserve: 0.8,
-    alive: true, inWater: false, sneaking: false, still: true, sheltered: false,
+    alive: true, inWater: false, sneaking: false, still: true, sheltered: false, curled: false,
   };
   let vx = 0, vy = 0, ground = false;
 
@@ -53,6 +53,7 @@ export function createPlayer(): Player {
   return {
     view,
     place(wx, wy) { view.wx = wx; view.wy = wy; vx = 0; vy = 0; ground = false; },
+    wake(wx, wy, reserve) { view.wx = wx; view.wy = wy; vx = 0; vy = 0; ground = false; view.reserve = reserve; view.alive = true; view.curled = true; },
     update(input: Input, env: SimEnv) {
       half(input, env.world, DT / 2, input.jumpPressed);
       half(input, env.world, DT / 2, false);

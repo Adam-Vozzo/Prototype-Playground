@@ -32,7 +32,8 @@ surfaces.
 - **Growth points.** `*` (seam-glow) is legal on any tile whose back plane is brick. `+`
   (rivet-button) is legal on any tile whose back plane is iron, which includes a machine's plates:
   the validator checks `+` against iron tiles **or** a machine prop's box. `!` (bead-string) needs
-  a solid or a machine edge directly above it.
+  a solid or a machine edge directly above it. In the drowned row a `!` may instead be anchored to
+  the bed directly below it: that string lies along the bed at low tide and floats up under water.
 - **Spread.** One `*` grows a colony along joints within 14 px. One `+` lights rivet heads within
   16 px. One `!` hangs one string 20 to 45 px long (by hash). Colonies keep gaps and ragged edges
   (art bible section 8).
@@ -80,7 +81,9 @@ cycle counter, no score and no meter.
 - **(a) Sumps.** At low tide the bottom row is a 15 px sheet over bare beds, except in sumps. A
   sump is a pit at least 6 tiles deep and 12 tiles wide that keeps 30 px of water or more at the
   lowest ebb. The Shutter's low-tide homes are sumps only: the Heart's pit in r22 and the volute
-  sump in r12. The Lintel wades in water 6 to 45 px deep and prefers 15 to 45.
+  sump in r12. Both are stepped (2-row steps, rim at row 28, 30 px of water at the lowest ebb) so a
+  Lintel can wade through them: the bottom row is joined only west to east, and a deeper pit would
+  cut Lintels off from their roost. A Lintel standing in the Shutter's home at low tide is intended. The Lintel wades in water 6 to 45 px deep and prefers 15 to 45.
 - **(b) Climbing.** The player climbs **dry masonry above the crust line** (brick, ashlar, rough
   stone), grip 3 s, then slides. It never climbs iron, copper, limescale, or any masonry below the
   crust: the stain zone is slick. Upper-works rooms have no crust, so all their masonry is
@@ -155,8 +158,9 @@ judged.
 - **Lintel.** The leaf is one rigid toothed plate that drops and lifts as a whole. It never sways
   as separate strands, reaches toward sounds or lifts prey: nothing about it may read as tentacles.
   The strike is a drop; the prey is pinned, not carried.
-- **Shutter.** It bends only at its plate gaps, as a chain of straight 15 px plates that telescope
-  ("squeeze, then glide"). It never makes a smooth wave like an eel.
+- **Shutter.** It bends only at its plate gaps, as a chain of straight plates (15 px deep, at the
+  painted 7 px pitch) that telescope ("squeeze, then glide"). It never makes a smooth wave like an
+  eel.
 - **Player.** The sac hangs under the chin, never on the head or back. Warm ink body, never black.
 - **Caisson.** A shelter by standing near or under it. Never ridden.
 - **Bead-strings in dry rooms.** At most three per upper-works room, only below a leak, always

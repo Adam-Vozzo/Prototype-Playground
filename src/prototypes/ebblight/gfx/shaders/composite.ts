@@ -253,13 +253,13 @@ void main() {
     if (float(line0 - p.y) <= top && wetH > 0.0) albL *= ${f(C.WETBAND_K)};
   }
   float h0 = alb.a * 255.0 / 64.0;
-  float relA = 1.0, relF = 1.0, relG = 1.0, cast = 1.0;
+  float relA = 1.0, relF = 1.0, relG = 1.0, castK = 1.0;
   if (u_tier < 2 && !solid) {
     vec2 ua = normalize(u_hero.xy - pc + 1e-4);
     float h1 = heightAt(q + ivec2(round(ua)));
     relA = clamp(1.0 - ${f(C.REL_AMBER[0])} * (h1 - h0), ${f(C.REL_AMBER[1])}, ${f(C.REL_AMBER[2])});
     ivec2 q3 = q + ivec2(round(ua * 3.0));
-    if (layer == ${LAYER.WALL} && layerOf(G(q3)) == ${LAYER.MACHINE} && heightAt(q3) >= ${f(C.CAST_HEIGHT)}) cast = ${f(C.CAST_SHADOW)};
+    if (layer == ${LAYER.WALL} && layerOf(G(q3)) == ${LAYER.MACHINE} && heightAt(q3) >= ${f(C.CAST_HEIGHT)}) castK = ${f(C.CAST_SHADOW)};
     if (u_tier == 0) {
       float dl = length(dF);
       if (dl > 1e-5) {
@@ -271,7 +271,7 @@ void main() {
   }
   float gI = grate * ${f(C.GRATE_GAIN)} * kAll * relG * (shadowed && !solid ? ${f(C.SHADOW_K)} : 1.0);
   float fI = foodAll * kAll * relF;
-  float aI = heroBand * u_hero.w * kAll * kOrg * relA * cast;
+  float aI = heroBand * u_hero.w * kAll * kOrg * relA * castK;
   vec3 cg = capLum(desat(albL, L_SAT[1]) * u_grateCol * gI, L_CAP[1]);
   vec3 cf = capLum(desat(albL, L_SAT[2]) * L_FOOD * fI, L_CAP[2]);
   vec3 ca = capLum(desat(albL, L_SAT[3]) * L_AMBER * aI, L_CAP[3]);

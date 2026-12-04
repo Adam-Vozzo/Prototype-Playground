@@ -69,7 +69,7 @@ void main() {
   int flags = int(m.b + 0.5);
   if ((flags & MF_DEBUG) != 0) { o = vec4(texelFetch(u_hdr, p, 0).rgb, 1.0); return; }
   int exact = int(m.g + 0.5) - 1;
-  if (exact >= 0) { o = vec4(l2s(PAL[exact]), 1.0); return; }
+  if (exact >= 0) { o = vec4(PALS[exact], 1.0); return; }
   int lut = int(m.r + 0.5);
   vec4 h = hdrDec(texelFetch(u_hdr, p, 0));
   vec3 c = h.rgb;
@@ -120,7 +120,7 @@ void main() {
     ivec2 wp = p + u_origin;
     if (hash01(wp.x + u_fx * 37, wp.y, ${COMPOSITE.SPECK_SEED}u) > ${(1 - GRADE.SPECK_RATE).toFixed(4)}) idx = W5;
   }
-  o = vec4(l2s(PAL[idx]), 1.0);
+  o = vec4(PALS[idx], 1.0);
 }
 `;
 }

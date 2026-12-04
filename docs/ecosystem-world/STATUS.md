@@ -92,7 +92,16 @@ it before the next wave.
 
 | Request | From | State |
 | --- | --- | --- |
-| (none yet) | | |
+| `SaveState` gains `clockOffset`, `worldRng`, `wakeDen`, `secrets` | foundation, R4 | applied; `Sim.load` restores them in round 2 |
+| `InputSource.pad(state)` | foundation | applied |
+| State hash leaves out the cosmetic stream | foundation | applied (`ENGINE.md` 5.1) |
+| `WHO.SMALL` for Studs: open at `BORE`, solid at `PIPE` | doc sweep, R5d | constant applied; `world/grid.ts` and `kit/body.ts` must honour it (integration) |
+| `RoomDef.weights` | doc sweep, R5e | applied as optional; `world/roomfile.ts` must fill it from its `weights` prop (integration) |
+| `PlayerView.curled`, `Player.wake()` | doc sweep, R4 | applied; the loop's 6 ticks per frame while curled is integration's |
+| `Sim.skipTo(tick)` | doc sweep, R4 | applied as a first version; integration completes it |
+| `GEOM.COPPER` | doc sweep, R2 | constant applied; bake, machines and eco must use it (check assignment 3's encoding at integration) |
+| `SimEvent` `{ kind: 'ebb' }` | doc sweep, R6 | type applied; `core/sim.ts` must emit it (integration) |
+| Validator: `*` is legal on any open tile with a brick back plane, not only beside `#` | doc sweep, R2 | open: `world/validate.ts` (integration) |
 
 ## Round log
 

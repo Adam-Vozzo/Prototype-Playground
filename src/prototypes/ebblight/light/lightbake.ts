@@ -19,7 +19,7 @@
 // Node-safe: no DOM, no clock, erasable syntax only. The generators yield after every row band
 // and every sampled emitter, well under 2 ms of work each.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, LIGHT, MARK, MAP_COLS, MAP_ROWS, P, REGION, ROWS, TILE, TILE_ID,
+  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, LIGHT, MARK, MAP_COLS, P, REGION, ROWS, TILE, TILE_ID,
   W, WORLD_COLS, WORLD_ROWS,
   type LightBaker, type LightGroup, type PropDef, type RoomBake, type RoomDef, type Side, type WorldGrid,
 } from '../contracts';
@@ -228,7 +228,7 @@ interface Emitters { xs: number[]; ys: number[]; onMachine: number; span: number
 const isAir = (geom: Uint8Array, x: number, y: number): boolean => geom[(y * W + x) * 4 + 2] > 128;
 
 /** The emitter pixels of light group g (room px). */
-function emittersOf(world: WorldGrid, room: RoomDef, bake: RoomBake, g: number): Emitters {
+function emittersOf(room: RoomDef, bake: RoomBake, g: number): Emitters {
   const xs: number[] = [], ys: number[] = [];
   const grp = bake.groups[g];
   const geom = bake.geom;
@@ -278,7 +278,6 @@ function emittersOf(world: WorldGrid, room: RoomDef, bake: RoomBake, g: number):
     if (xs[i] < x0) x0 = xs[i]; if (xs[i] > x1) x1 = xs[i];
     if (ys[i] < y0) y0 = ys[i]; if (ys[i] > y1) y1 = ys[i];
   }
-  void world;
   return { xs, ys, onMachine, span: xs.length ? Math.max(x1 - x0, y1 - y0) : 0, stringsOnly };
 }
 
@@ -420,7 +419,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     if (grp.kind === 'bleed') {
       grp.weights = grp.from >= 0 && grp.side ? bleedWeights(world, occ, room, grp.side, grp.from) : [0, 0, 0];
     }
-    const em = emittersOf(world, room, bake, g);
+    const em = emittersOf(room, bake, g);
     if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
     const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
     const geom = bake.geom;
@@ -522,4 +521,3 @@ export function createLightBaker(world: WorldGrid): LightBaker {
 
 /** World px origin of a room index (for tools). */
 export const roomOrigin = (index: number): [number, number] => [(index % MAP_COLS) * W, Math.floor(index / MAP_COLS) * H];
-void MAP_ROWS;
