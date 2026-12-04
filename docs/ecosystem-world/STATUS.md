@@ -27,13 +27,25 @@ tracked here.
 
 | File | What it holds | State |
 | --- | --- | --- |
-| `research/rain-world.md`, `research/animal-well.md`, `research/techniques.md` | Research digests | round 0, in progress |
-| `ART_BIBLE.md` | Locked visual direction, palette, lighting recipe, critic rubric | round 0, in progress |
-| `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | round 0, in progress |
+| `research/rain-world.md`, `research/animal-well.md`, `research/techniques.md` | Research digests | done |
+| `pitches/` | Three competing art-direction pitches and `JUDGING.md` (C "Wet light" 21.5, A 19, B 18) | done |
+| `ART_BIBLE.md` | Locked visual direction "Wet light": palette, lighting recipe, 12-check critic rubric | locked |
+| `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | ref-1 gallery, ref-2 cistern, ref-3 pump hall painted; ref-4 den and the set review in progress |
 | `WORLD.md` | Map, tide, rooms, room file format | round 0, in progress |
 | `CREATURES.md` | Food chain, species, player, populations | round 0, in progress |
 | `ENGINE.md` | Module map, contracts, frame, tools, work split | round 0, in progress |
 | `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | not started |
+
+## How agents are run (owner's standing instruction)
+
+- **Fable orchestrates; every subagent runs on Opus.** In workflow scripts every `agent()` call sets
+  `model: 'opus'`; Agent-tool calls pass `model: "opus"`. This follows
+  `https://flaviocopes.com/fable-orchestrator/` and keeps the 5-hour usage limit from stopping rounds.
+- The container has 4 cores, so only two agents run at once. Keep each agent's task small enough that
+  an interruption loses little: agents write their main file early and refine it.
+- When a workflow stops on a usage limit or a container restart, resume it from its journal
+  (`resumeFromRunId`) or start a follow-up script for the unfinished steps. Never redo finished work.
+- Commit and push work in progress at every check.
 
 ## The round loop
 
@@ -51,7 +63,7 @@ Stop when every critic scores at least 8/10 two rounds running, or after round 1
 
 | Round | State | Summary |
 | --- | --- | --- |
-| 0 | in progress | Research → three art-direction pitches with painted key frames → judged → locked art bible and reference frames → world, creature and engine design. Then capture tools and the engine foundation. |
+| 0 | in progress | Done: research; three pitches judged; art bible locked; reference frames 1 to 3. Running (workflow `ebblight-round0b`): den frame, set review, WORLD.md, CREATURES.md, ENGINE.md, completeness check. Then capture tools and the engine foundation. |
 
 ## Next round
 
