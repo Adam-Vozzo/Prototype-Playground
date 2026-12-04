@@ -20,7 +20,8 @@ Sections
                    organ_lamp, small_lamp, gut_lamps, pool, shaft, relief, desat, own,
                    light_families, air_field, rim_gather, top_rim
   10  water        surface_row, column_shadow, filaments, caustics, water_light, water_ramp,
-                   water_body, wet_rule, mirror_rows, row_wobble, ripple_rings, tide_line
+                   water_body, wet_rule, the wet rule (tank_weight, tank_hold, tank_surface,
+                   wet_layers, wet_water), mirror_rows, row_wobble, ripple_rings, tide_line
   11  flora        blob, seam_glow, rivet_buttons, bead_strings, flora_emission, put_flora
   12  creatures    player, stud, floater, lintel, shutter, ink_actor, paint_stud,
                    actor_emission, put_player, put_grazers, put_hunter
@@ -40,7 +41,8 @@ The recipe (every frame follows it in this order; see ref1_gallery.py)
                    light_families composes them (hue ownership); air_field for the solids
    6  far halls    far_halls into every opening that the machine does not cover
    7  solids       section_cut; grate bars; ink_actor for hunters; paint_stud
-   8  water        water_body, wet_rule (the mirror is inside it), motes and specks
+   8  water        wet_water (the one wet rule, sheet to tank; the mirror is inside it),
+                   motes and specks
    9  grade        flora_emission + actor_emission -> halo; tonemap; grade with one LUT per
                    region and `flat` for far halls, machine and water; then the exact-colour
                    writes: put_flora, tide_line, put_grazers, put_hunter, put_player
@@ -955,7 +957,8 @@ def water_light(S, ys, shaft01=None, base=0.10, k_line=0.42, k_shaft=0.25):
 
 
 def water_body(S, ys, shaft01=None, food01=None, food_depth=16.0, food_cuts=(0.10, 0.28, 0.55), **kw):
-    """The water body below the line: water_light cut to the W ramp, turned V1-V3 where
+    """The water body of a sheet (wet_water at tau 0 builds the same thing; kept for
+    direct use): water_light cut to the W ramp, turned V1-V3 where
     food light (`food01`, the banded food intensity map) enters it. Extra keywords go to
     water_light. Returns (colour (H,W,3) linear, band 0..4)."""
     wcol, wband = water_ramp(water_light(S, ys, shaft01, **kw))
@@ -993,14 +996,17 @@ def tide_line(out, names, ys, cols, S, bodies=None, lit=0.40, glint=0.95, rings=
     return line
 
 
-def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror_depth=18, tint=(0.5, 0.85, 0.9)):
-    """Everything below the line, by the wet rule. `img` is the lit scene (linear) before
-    water; `under` the mask of water pixels; `wcol` the water body from water_body().
+def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror_depth=18, tint=(0.5, 0.85, 0.9),
+             mirror_mask=None):
+    """The compositor of the wet rule (call wet_water(), which feeds it; use this directly only
+    with a water colour you built yourself). `img` is the lit scene (linear) before
+    water; `under` the mask of water pixels; `wcol` the water colour per pixel.
     Surfaces behind the water show through at (1 - murk), tinted (`murk` is a scalar or an
-    (H, W) map: 1.0 over far halls, about 0.8 over the machine, 0.72 over the wall).
-    Solids are ink with an edge that takes the water's light; their top edge (the bed) a
-    little more. `actors` (a mask) are flat K1 silhouettes: under the line a thing is seen
-    because it blocks lit water. Bright things above the line leave mirror dashes.
+    (H, W) map). Solids are ink with an edge that takes the water's light; their top edge
+    (the bed) a little more. `actors` (a mask) are flat K1 silhouettes: under the line a
+    thing is seen because it blocks lit water. Bright things above the line leave mirror
+    dashes, only inside `mirror_mask` when one is given (no mirror where there is no free
+    surface, e.g. under a slab).
     Returns the image with the `under` pixels replaced."""
     murk = np.zeros((H, W)) + murk
     actors = empty() if actors is None else actors
@@ -1013,8 +1019,151 @@ def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror
     if mirror_depth:
         mir, mw = mirror_rows(img + 0.0, ys, depth=mirror_depth, squash=2.0)
         mw = mw * ~(solid | actors) * (lum(mir) > 0.05)
+        if mirror_mask is not None:
+            mw = mw * mirror_mask
         wet = np.where((mw > 0.25)[..., None], mir * 0.62, wet)
     return np.where(under[..., None], wet, img)
+
+
+# -- THE WET RULE (R3). One function, wet_water(), paints everything below a line in every room.
+#    ref-1's sheet (murk over a lit wall) and ref-2's tank (everything behind the water a
+#    flat step of the tank band) are the same rule at two water-column heights. Two
+#    continuous variables drive it:
+#      d    depth below the line, per pixel: absorbs the line's light over 10 px, grate light
+#           over 40, the far halls' tank light over 40 (water_light and the tank term)
+#      h    height of the water column, line to bed, in px (`column`): through
+#           tau = tank_weight(h) it fades the tank in. tau = 0 up to SHEET_H (ref-1's 25 px
+#           sheet, ref-3's pit, ref-5's two sheets), 1 from TANK_H (one e-fold of the tank
+#           light: ref-4's 42 px gallery, ref-5's 70 px flood, ref-2's 127 px cistern).
+#    What tau does, each term linear in it (a continuous rise of the line can only move a
+#    pixel by the ripple dither, never flip a whole layer at once):
+#      light   water_light(d) + tau * hold(d), floored at TANK_FLOOR * tau; hold is the far
+#              halls' baked scalar min(1.5 exp(-d/40), 0.70) (a room may bake its own)
+#      steps   a layer behind the water sits floor(tau * steps + RIPPLE) bands below the
+#              band in front of it (TANK_STEPS: nearest far hall 2, farther ones 1, back
+#              wall and near piers 3, machine 4)
+#      murk    lerp(murk_sheet, murk_tank, tau) (MURK_SHEET, MURK_TANK by layer)
+#      food    the food light entering the water dies over 16 px in a sheet and not at all
+#              in a tank (it grows down there): food * lerp(exp(-d/16), 1, tau)
+#    Solids in the water take the band where they stand (no step) and their edges the
+#    water's light; animals are flat K1; mirror dashes where the surface is free.
+SHEET_H, TANK_H = 25.0, 40.0
+TANK_FLOOR = 0.09                     # a tank's deepest water never falls below W2
+TANK_STEPS = {'far0': 2, 'far': 1, 'wall': 3, 'machine': 4}
+MURK_SHEET = {'far': 1.0, 'wall': 0.72, 'machine': 0.80}
+MURK_TANK = {'far': 1.0, 'wall': 0.42, 'machine': 0.30}
+W_RAMP = np.stack([lin(n) for n in RAMPS['W']])
+V_RAMP = np.stack([lin(n) for n in ('V1', 'V2', 'V3')])
+
+
+def tank_weight(column):
+    """tau, 0..1: how much of the tank the water holds, from the height of its column (px,
+    line to bed; a scalar, or one value per column, smoothed along x so that a bed face
+    never draws a seam in the water). Smoothstep from SHEET_H to TANK_H."""
+    t = np.clip((np.asarray(column, dtype=np.float64) - SHEET_H) / (TANK_H - SHEET_H), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def tank_hold(depth):
+    """The far halls' own light in a tank: a baked scalar dying over 40 px of depth, held at
+    0.70 so it never passes the W5 cut (W4 for 48 px under the line, then W3, then W2)."""
+    return np.minimum(1.5 * np.exp(-depth / 40.0), 0.70)
+
+
+def tank_surface(S, column):
+    """S(x) of a tank: the lit tank lights its own line, S + 0.30 tau (ref-2 and ref-4 at
+    tau 1). Use it wherever S feeds the line and the water, so the line brightens with the
+    column instead of jumping."""
+    tau = tank_weight(column)
+    return S + 0.30 * tau if np.ndim(tau) else (S + 0.30 * float(tau) if tau > 0 else S)
+
+
+def wet_layers(far=None, machine=None, far_step=None, wall_steps=None):
+    """Per-pixel layer data for wet_water(): (steps, murk_sheet, murk_tank) from the masks of far
+    halls and machine. `far_step` (from far_halls) puts the nearest far hall 2 bands
+    under the band in front of it and the rest 1; `wall_steps` overrides the back wall's 3."""
+    far = empty() if far is None else far
+    machine = empty() if machine is None else machine
+    ws = TANK_STEPS['wall'] if wall_steps is None else wall_steps
+    if far_step is None:
+        fk = TANK_STEPS['far0']
+    else:                                 # the 4th hall and the haze beyond the last are the tank itself
+        fk = np.select([far_step == 0, far_step <= 2], [TANK_STEPS['far0'], TANK_STEPS['far']], 0)
+    steps = np.where(far, fk, np.where(machine, TANK_STEPS['machine'], ws))
+    ms = np.where(far, MURK_SHEET['far'], np.where(machine, MURK_SHEET['machine'], MURK_SHEET['wall']))
+    mt = np.where(far, MURK_TANK['far'], np.where(machine, MURK_TANK['machine'], MURK_TANK['wall']))
+    return steps, ms, mt
+
+
+def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, murk=None, shaft01=None, food01=None,
+        step01=None, hold=None, extent=None, opaque=None, actors=None, mirror_depth=18, mirror_mask=None,
+        hatch=None, tint=(0.5, 0.85, 0.9)):
+    """THE WET RULE: everything below the line, from a sheet over a lit floor to a lit tank
+    under a dark lid (see the block above for the rule; R3, art bible section 6).
+    img       the lit scene before water (linear); under: the water pixels
+    ys        the line row (int); `lift` (int per column, 0..3) raises it over a big body
+    column    height of the water column in px (scalar or per column): sets tau
+    S         S(x), the light reaching the line (surface_row)
+    steps     per-pixel bands a layer drops at full tank (wet_layers); default the wall's 3
+    murk      (murk_sheet, murk_tank) maps or scalars, or one map for every tau
+    shaft01   grate light reaching into the water (dies over 40 px)
+    food01    the banded food intensity; it turns the water V1-V3 where it is brighter
+    step01    one extra flat band where it passes 0.20 (a roof well's wedge in a tank)
+    hold      the room's own baked tank light (default tank_hold(depth)), times tau
+    extent    where the water's light field exists (default: everything below the line)
+    opaque    water that hides what is behind it (a skin over a lid): murk 1, no step
+    mirror_*  depth of the mirror dashes (0: none) and where the surface is free
+    hatch     the section_cut colour: restores the hatch inside solids under the water
+    Returns (image, info) with info = {'tau', 'light', 'band', 'lev', 'col', 'depth'}:
+    `band` is the band in front, `lev` the band each pixel shows after its layer's step."""
+    tau = float(np.max(tank_weight(column))) if np.ndim(column) == 0 else tank_weight(column)[None, :]
+    lift = np.zeros(W, int) if lift is None else np.asarray(lift).astype(int)
+    ysc = ys - lift
+    depth = np.clip(Y - ysc[None, :], 0, None)
+    wl = water_light(S, ysc[None, :], shaft01)
+    if np.any(tau > 0):
+        wl = wl + tau * (tank_hold(depth) if hold is None else hold)
+        wl = np.maximum(wl, TANK_FLOOR * tau)
+    if extent is not None:
+        wl = wl * extent
+    wcol, band = water_ramp(wl)
+    if step01 is not None:
+        band = np.clip(band + bands(step01, (0.20,), (1,), thr=RIPPLE, edge=0.04, px=3.0), 0, 4)
+    band = band.astype(int)
+    k = np.zeros((H, W)) + (TANK_STEPS['wall'] if steps is None else steps)
+    k = np.floor(tau * k + RIPPLE) if np.any(tau > 0) else np.zeros((H, W))
+    if opaque is not None:
+        k = np.where(opaque, 0, k)
+    lev = np.clip(band - k, 0, 4).astype(int)
+    col = W_RAMP[lev]
+    if food01 is not None:
+        fd = np.exp(-depth / 16.0)
+        if np.any(tau > 0):
+            fd = (1 - tau) * fd + tau * 1.0
+        fw = bands(food01 * fd, (0.10, 0.28, 0.55), (1, 2, 3), thr=RIPPLE, edge=0.05, px=3.0)
+        fed, fed_s = np.zeros((H, W), int), np.zeros((H, W), int)
+        for lv in (1, 2, 3):
+            fed = np.where((fw >= lv) & (lev < lv + 1), lv, fed)
+            fed_s = np.where((fw >= lv) & (band < lv + 1), lv, fed_s)        # solids stand in the band in front
+        col = np.where((fed > 0)[..., None], V_RAMP[np.maximum(fed - 1, 0)], col)
+        scol = np.where((fed_s > 0)[..., None], V_RAMP[np.maximum(fed_s - 1, 0)], W_RAMP[band])
+    else:
+        scol = W_RAMP[band]
+    if murk is None:
+        murk = (MURK_SHEET['wall'], MURK_TANK['wall'])
+    if isinstance(murk, tuple):
+        m_s, m_t = murk
+        m = m_s if not np.any(tau > 0) else (1 - tau) * m_s + tau * m_t
+    else:
+        m = murk
+    m = np.zeros((H, W)) + m
+    if opaque is not None:
+        m = np.where(opaque, 1.0, m)
+    out = wet_rule(img, under, np.where(solid[..., None], scol, col), ys, solid, sdepth, actors=actors, murk=m,
+                   mirror_depth=mirror_depth, tint=tint, mirror_mask=mirror_mask)
+    if hatch is not None:
+        out = np.where((solid & under & (sdepth >= 2))[..., None], hatch, out)
+    return out, {'tau': tau, 'light': wl, 'band': band, 'lev': lev, 'col': col, 'depth': depth}
 
 
 def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):

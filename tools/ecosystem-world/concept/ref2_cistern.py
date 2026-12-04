@@ -3,14 +3,15 @@
 Same nine stages and the same eblib calls as ref1_gallery.py. What differs is below the
 line, where four fifths of this frame are:
 
-  - the tank light (tank_light): the far halls' own light as a baked scalar dying over
-    40 px of depth and held under the W5 cut, plus the skin S(x) leaves under the line,
-    cut to the W ramp. Its two band edges fall on the feet of the two far colonnades.
+  - the tank light, eblib.wet_water at full strength (a 127 px column, tau 1): the far
+    halls' own light as a baked scalar dying over 40 px of depth and held under the W5 cut,
+    plus the skin S(x) leaves under the line, cut to the W ramp. Its two band edges fall
+    on the feet of the two far colonnades.
   - the roof well's beam: one flat step on the band behind it, a wedge that narrows as it
     dies over the same 40 px; a big body shadows it per column
-  - layers under water are flat steps of the water band behind them (layered_water): far
-    colonnades two and one step down, the near piers and the machine ink unless food
-    lights them; then eblib.wet_rule for solids, animals and the mirror
+  - layers under water are flat steps of the water band in front of them (wet_water's
+    steps): far colonnades two and one step down, the near piers and the machine ink unless
+    food lights them; solids, animals and the mirror as in every frame
   - submerged food turns the water round it V1-V3 with no depth term (it is already in)
   - the line lifts over the Shutter and S(x) dims above it; rows behind the water slip
 
@@ -336,28 +337,14 @@ if LIGHTS_OFF:
 #     die over 40 px of depth. S(x) adds a skin.
 shadow = np.clip(np.cumsum(sbody, axis=0), 0, 1) * ~sbody       # water under the big body, per column
 S = surface_row(YS, [(sh_on, 2, 0.95), (food_I, 4, 0.9), (amber_I, 3, 0.7)], floor=0.2)
-S = S + 0.30                                                      # the lit tank under the line
+S = tank_surface(S, BED - YS)                                     # the lit tank lights its own line (+0.30 at tau 1)
 S = np.clip(S * (1 - 0.7 * column_shadow(sbody, YS)), 0, 1.4)
-S2 = np.tile(S[None, :], (H, 1))
-K_FAR, K_BEAM = 1.5, 1.3
-
-
-def tank_light():
-    """0..1 light term of the water body for water_ramp: the far halls' light, held under
-    the W5 cut, plus the skin S(x) leaves under the line."""
-    far = np.minimum(K_FAR * np.exp(-depth / 40.0), 0.70)
-    skin = 0.10 * np.exp(-depth / 6.0) + S2 * 0.42 * np.exp(-depth / 10.0)
-    return np.maximum(far + skin, 0.09) * under
-
-
-W_LIN = np.stack([lin(n) for n in RAMPS['W']])
-V_LIN = np.stack([lin(n) for n in ('V1', 'V2', 'V3')])
-wcol, wband = water_ramp(tank_light())
-# our own well: one flat step on the band behind it, a wedge that narrows as it dies; the
-# big body shadows it
+K_BEAM = 1.3
+# the tank itself is eblib.wet_water at full strength (a 127 px column: tau 1): the far halls'
+# baked light dying over 40 px, held under the W5 cut, plus the skin S(x) leaves under the
+# line. Our own well adds one flat step on the band behind it, a wedge that narrows as it
+# dies; the big body shadows it
 beam_t = K_BEAM * beam * (1 - 0.6 * shadow) * np.exp(-depth / 40.0) * under
-wband = np.clip(wband + bands(beam_t, (0.20,), (1,), thr=RIPPLE, edge=0.04, px=3.0), 0, 4).astype(int)
-wcol = W_LIN[wband]
 caus_I = caustics(S, YS, reach=20, seed=9)
 
 k_layer = np.where(machine, 1.5, 1.0)
@@ -387,29 +374,18 @@ img = np.where(solid[..., None], solid_col, scene)
 # =========================================================================
 # 8. WATER: the wet rule at full strength
 # =========================================================================
-def layered_water(wband, food01):
-    """The water colour seen at each pixel: the band behind it, stepped down once or twice
-    by the far colonnades in front, three by the near colonnade and four by the machine;
-    V1-V3 wherever submerged food light is at least as bright. Returns (colour, step)."""
-    k = np.where(is_far, far_k, np.where(machine, 4, 3))
-    k = np.where(Y < LID, 0, k)                             # the skin and the swell are opaque
-    lev = np.clip(wband - k, 0, 4).astype(int)
-    col = W_LIN[lev]
-    fw = bands(food01, (0.10, 0.28, 0.55), (1, 2, 3), thr=RIPPLE, edge=0.05, px=3.0).astype(int)
-    for lv in (1, 2, 3):
-        col = np.where(((fw >= lv) & (lev < lv + 1))[..., None], V_LIN[lv - 1], col)
-    return np.where(solid[..., None], wcol, col), lev
-
-
-wlay, wlev = layered_water(wband, food_I * 0.7)
-murk = np.where(is_far | (Y < LID), 1.0, np.where(machine, 0.30, 0.42))
+# layers under water are flat steps of the band in front of them: far colonnades two and one
+# step down, the near piers three, the machine four (wet_layers); the skin over the lid is opaque.
+# Food light turns the water V1-V3 wherever it is at least as bright, with no depth term
+steps, murk_s, murk_t = wet_layers(is_far, machine)
+steps = np.where(is_far, far_k, steps)
 actor_uw = sbody | (keels & under)
 swell = np.convolve((lift > 0).astype(float), np.ones(25), 'same') > 0
-free = np.tile((open_line & ~swell)[None, :], (H, 1))      # the mirror breaks over the swell
-img_m = wet_rule(img, under, wlay, YS, solid, sdepth, actors=actor_uw, murk=murk)
-img_n = wet_rule(img, under, wlay, YS, solid, sdepth, actors=actor_uw, murk=murk, mirror_depth=0)
-img = np.where(free[..., None], img_m, img_n)            # no mirror under the walkway: there is no surface there
-img = np.where((solid & under & (sdepth >= 2))[..., None], solid_col, img)      # the section hatch holds under water
+free = np.tile((open_line & ~swell)[None, :], (H, 1))      # the mirror breaks over the swell; none under the walkway
+img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, lift=lift, steps=steps, murk=(murk_s, murk_t),
+                    food01=food_I * 0.7, step01=beam_t, extent=under, opaque=Y < LID, actors=actor_uw,
+                    mirror_mask=free, hatch=solid_col)
+wlev = wi['lev']
 keep = solid | actor_uw
 moved = slip_rows(img)
 img = np.where((keep | shift(keep, 1, 0) | shift(keep, -1, 0) | ~under)[..., None], img, moved)

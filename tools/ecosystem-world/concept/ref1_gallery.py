@@ -304,9 +304,10 @@ for s in studs:
 # 8. WATER: the wet rule, in the sill pool
 # =========================================================================
 under = (Y > YS) & (X >= WATER_X0)
-wcol, wband = water_body(S, YS, sh_on, food_I)
-murk = np.where(is_far, 1.0, np.where(machine, 0.8, 0.72))
-img = wet_rule(img, under, wcol, YS, solid, sdepth, actors=actor, murk=murk)
+steps, murk_s, murk_t = wet_layers(is_far, machine, far_step)    # the layers behind the water
+img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, steps=steps, murk=(murk_s, murk_t), shaft01=sh_on,
+                    food01=food_I, actors=actor)             # a 25 px column: the sheet (tau 0)
+wband = wi['band']
 
 hulls = np.any([f['hull'] for f in floats], axis=0)
 drip_tips = [lt['tips'][1], lt['tips'][4]]

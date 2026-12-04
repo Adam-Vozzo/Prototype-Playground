@@ -27,14 +27,18 @@ export const S_FOOD = { UP: 4, GAIN: 0.9 } as const;
 export const S_ORGAN = { UP: 3, GAIN: 0.7 } as const;
 /** eblib.column_shadow use in ref2/ref4: S x (1 - 0.7 x shadow). */
 export const SHADE_K = 0.7;
-/** S(x) is recomputed every this many ticks (20 Hz; water effects step at 10 Hz, art bible 9). */
-export const S_EVERY = 3;
+/** S(x) is recomputed every this many ticks: 10 Hz, the rate water effects step at (art bible 9).
+ *  It is sampled on every S_STRIDE-th spring column (4 px apart) and filled between; the blur of
+ *  eblib.row_of smooths it anyway. */
+export const S_EVERY = 6, S_STRIDE = 2;
 /** Rings: two 3 px dashes either side of x (eblib.ripple_rings), spreading 1 px per 10 Hz step. */
 export const RING = { MAX: 16, LIFE: 36, HALF0: 2, STEP: 6 } as const;
 /** Lift and shade hold for this many ticks after the last call, then fall 1 px (lift) or fade. */
 export const HOLD_TICKS = 8;
 
 const COLW = W / SURF_COLS;                  // 2 px per spring column
+/** Below this (largest |h| + |v|, px) the surface is put to rest and the passes are skipped. */
+const REST = 0.004;
 
 /** Cosmetic events the water records for fx/particles.ts (same owner). Ring buffers, no allocation. */
 export interface WaterFx {
@@ -73,28 +77,30 @@ export interface Surface {
 
 export function createSurface(): Surface {
   const h = new Float32Array(SURF_COLS), v = new Float32Array(SURF_COLS), wall = new Uint8Array(SURF_COLS);
-  const lD = new Float32Array(SURF_COLS), rD = new Float32Array(SURF_COLS);
+  const d = new Float32Array(SURF_COLS);
   return {
     h, v, wall,
     reset() { h.fill(0); v.fill(0); },
     step() {
       const k = SPRING.TENSION, c = SPRING.DAMPING, s = SPRING.SPREAD, m = SPRING.MAX_H;
+      let live = 0;
       for (let i = 0; i < SURF_COLS; i++) {
         if (wall[i]) { h[i] = 0; v[i] = 0; continue; }
         v[i] += -k * h[i] - c * v[i];
         h[i] += v[i];
         if (h[i] > m) { h[i] = m; v[i] = 0; } else if (h[i] < -m) { h[i] = -m; v[i] = 0; }
+        const a = (h[i] < 0 ? -h[i] : h[i]) + (v[i] < 0 ? -v[i] : v[i]);
+        if (a > live) live = a;
       }
+      if (live < REST) { if (live > 0) { h.fill(0); v.fill(0); } return; }
+      // the tutorial's neighbour passes, per edge: each column hands `spread` of its height
+      // difference to the neighbour, as velocity and as height, from the heights before the pass
       for (let p = 0; p < SPRING.PASSES; p++) {
-        for (let i = 0; i < SURF_COLS; i++) {
-          lD[i] = 0; rD[i] = 0;
-          if (wall[i]) continue;
-          if (i > 0 && !wall[i - 1]) { lD[i] = s * (h[i] - h[i - 1]); v[i - 1] += lD[i]; }
-          if (i < SURF_COLS - 1 && !wall[i + 1]) { rD[i] = s * (h[i] - h[i + 1]); v[i + 1] += rD[i]; }
-        }
-        for (let i = 0; i < SURF_COLS; i++) {
-          if (lD[i] !== 0) h[i - 1] += lD[i];
-          if (rD[i] !== 0) h[i + 1] += rD[i];
+        for (let e = 0; e < SURF_COLS - 1; e++) d[e] = wall[e] || wall[e + 1] ? 0 : s * (h[e] - h[e + 1]);
+        for (let e = 0; e < SURF_COLS - 1; e++) {
+          const de = d[e];
+          if (de === 0) continue;
+          v[e + 1] += de; v[e] -= de; h[e + 1] += de; h[e] -= de;
         }
       }
     },
@@ -191,6 +197,7 @@ export function computeS(S: Float32Array, lineY: Int16Array, ox: number, oy: num
     const x = c * COLW + 1;
     const ly = lineY[x];
     if (ly === LINE_NONE || ly === LINE_ABOVE || ly < 0 || ly >= H) { tmp[c] = -1; continue; }
+    if (c % S_STRIDE !== 0) { tmp[c] = -2; continue; }       // filled from its sampled neighbours below
     const wx = ox + x, wy = oy + ly;
     let s = S_FLOOR;
     if (light.grate(wx, wy - S_SHAFT.UP) > 0) s += S_SHAFT.GAIN;
@@ -199,6 +206,11 @@ export function computeS(S: Float32Array, lineY: Int16Array, ox: number, oy: num
     const organ = light.at(wx, oyO) - at3.call(light, wx, oyO, 0);
     if (organ > 0) s += S_ORGAN.GAIN * organ;
     tmp[c] = s;
+  }
+  for (let c = 0; c < SURF_COLS; c++) {
+    if (tmp[c] !== -2) continue;
+    const l = c > 0 && tmp[c - 1] >= 0 ? tmp[c - 1] : -1, r = c < SURF_COLS - 1 && tmp[c + 1] >= 0 ? tmp[c + 1] : -1;
+    tmp[c] = l >= 0 && r >= 0 ? 0.5 * (l + r) : l >= 0 ? l : r >= 0 ? r : S_FLOOR;
   }
   for (let c = 0; c < SURF_COLS; c++) {
     const m = tmp[c];
@@ -232,10 +244,10 @@ export function packCols(rw: RoomWater, marks: Marks | null): void {
 /** The wet band of one column (ENGINE.md 4.2 item 8): `mark` is the highest the line has been
  *  lately (px, + is down), raised to 16 px behind a falling line and drying at 0.5 px/s. */
 export const WET = { MAX: 16, DRY_PX_S: 0.5 } as const;
-export function wetStep(mark: number, line: number): number {
+export function wetStep(mark: number, line: number, dt: number = DT): number {
   if (mark !== mark) return line;                            // NaN: no water seen yet
   if (line <= mark) return line;
-  let m = mark + WET.DRY_PX_S * DT;
+  let m = mark + WET.DRY_PX_S * dt;
   if (m < line - WET.MAX) m = line - WET.MAX;
   return m > line ? line : m;
 }
