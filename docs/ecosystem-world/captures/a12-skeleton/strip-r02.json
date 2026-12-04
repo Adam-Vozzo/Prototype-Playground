@@ -1,0 +1,56 @@
+{
+ "room": "r02",
+ "heights": [
+  {
+   "t": 20,
+   "level": 515,
+   "phase": "low slack",
+   "lineRows": [
+    155,
+    155
+   ],
+   "above": false
+  },
+  {
+   "t": 65,
+   "level": 479.0329218106996,
+   "phase": "flood",
+   "lineRows": [
+    119,
+    119
+   ],
+   "above": false
+  },
+  {
+   "t": 74,
+   "level": 445.297366255144,
+   "phase": "flood",
+   "lineRows": [
+    85,
+    85
+   ],
+   "above": true
+  },
+  {
+   "t": 82,
+   "level": 410.099670781893,
+   "phase": "flood",
+   "lineRows": [
+    50,
+    50
+   ],
+   "above": false
+  },
+  {
+   "t": 157,
+   "level": 230,
+   "phase": "high slack",
+   "lineRows": [
+    35,
+    35
+   ],
+   "above": true
+  }
+ ],
+ "note": "Five tide heights from low to high: r02's line at y 31, 24, 17 and 10, then high water (the crown pocket). Replace with assignment R's five when its painted strip lands."
+}

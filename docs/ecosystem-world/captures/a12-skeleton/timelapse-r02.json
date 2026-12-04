@@ -1,0 +1,140 @@
+{
+ "room": "r02",
+ "frames": 12,
+ "everyTicks": 1350,
+ "cols": 4,
+ "shots": [
+  {
+   "tick": 1,
+   "t": 0,
+   "phase": "low slack",
+   "level": 515,
+   "room": "r02",
+   "hash": "335ff08b",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 1351,
+   "t": 22.5,
+   "phase": "low slack",
+   "level": 515,
+   "room": "r02",
+   "hash": "8cdb2411",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 2701,
+   "t": 45,
+   "phase": "flood",
+   "level": 515,
+   "room": "r02",
+   "hash": "61e838f8",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 4051,
+   "t": 67.5,
+   "phase": "flood",
+   "level": 470.46875,
+   "room": "r02",
+   "hash": "4088da3b",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 5401,
+   "t": 90,
+   "phase": "flood",
+   "level": 372.5,
+   "room": "r02",
+   "hash": "e227f5ca",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 6751,
+   "t": 112.5,
+   "phase": "flood",
+   "level": 274.53125,
+   "room": "r02",
+   "hash": "1d74e758",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 8101,
+   "t": 135,
+   "phase": "high slack",
+   "level": 230,
+   "room": "r02",
+   "hash": "c9b13097",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 9451,
+   "t": 157.5,
+   "phase": "high slack",
+   "level": 230,
+   "room": "r02",
+   "hash": "f09c74bb",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 10801,
+   "t": 180,
+   "phase": "ebb",
+   "level": 230,
+   "room": "r02",
+   "hash": "839962db",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 12151,
+   "t": 202.5,
+   "phase": "ebb",
+   "level": 274.53125,
+   "room": "r02",
+   "hash": "31bc8083",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 13501,
+   "t": 225,
+   "phase": "ebb",
+   "level": 372.5,
+   "room": "r02",
+   "hash": "e456a9fd",
+   "bySpecies": {
+    "player": 1
+   }
+  },
+  {
+   "tick": 14851,
+   "t": 247.5,
+   "phase": "ebb",
+   "level": 470.46875,
+   "room": "r02",
+   "hash": "0f82d46f",
+   "bySpecies": {
+    "player": 1
+   }
+  }
+ ]
+}

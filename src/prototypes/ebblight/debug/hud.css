@@ -1,12 +1,12 @@
 /* Debug HUD (ENGINE.md 6.1, assignment 12). Outside the picture, never on the canvas. */
 .eb-hud {
   position: fixed;
-  top: calc(8px + env(safe-area-inset-top));
-  left: calc(8px + env(safe-area-inset-left));
+  top: calc(56px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
   z-index: 40;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 8px;
   max-width: min(360px, calc(100vw - 16px));
   font: 13px/1.35 system-ui, sans-serif;
@@ -45,6 +45,9 @@
   border: 1px solid #3d5254;
   border-radius: 12px;
   background: rgba(4, 6, 10, 0.92);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   transition: opacity var(--dur-2, 160ms) var(--ease-out, ease-out), transform var(--dur-2, 160ms) var(--ease-out, ease-out);
 }
 .eb-hud-panel[hidden] { display: none; }
@@ -63,6 +66,8 @@
 .eb-hud-table {
   margin: 0;
   max-height: 40vh;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 8px;

@@ -1,79 +1,774 @@
-// STUB(foundation): replace this file
-// Owner: player (assignment 9). The player's body, moves, glow, reserve, eating, dying.
-// The stub is the walking skeleton's box: 12 x 6 px, walks at 40 px/s, jumps (apex about
-// 14 px), falls, collides with solid tiles and lands on grates from above. Two half-steps of
-// 1/120 s per tick. (wx, wy) is the box centre. Node-safe.
-import { DT, P, WHO, type DrawEnv, type Input, type Player, type PlayerView, type SimEnv, type WorldGrid } from '../contracts';
+// The player (ENGINE.md section 1, contracts 9, 10 and 13; assignment 9): body, moves, glow,
+// reserve, eating, resting and dying. Node-safe: no DOM, no clock, erasable syntax only.
+//
+// Numbers are CREATURES.md 3.2 and 3.3 (first tuning values), with RULINGS R4 (rest: hold Down
+// 1 s in a den region, time x 6 while curled, wake curled at the wake den) and R5(b) (climb dry
+// masonry above the crust only, grip 3 s, then slide; never iron or stained masonry; rungs and
+// chains everywhere).
+//
+// The body is one collision box in world px (tiles, solid movers and one-way platforms):
+//   stand 14 x 6, low 14 x 5 (sneak, crawl, rest, curl), climb 5 x 14 (one tile wide) (head up against a wall or
+//   on a rung). 14 px is the two chunks of 3.1 (r 2.5, bond 9). The tail overhangs the box
+//   behind, as the pattern does. `view.wx, wy` is the head chunk: the front of the box, 4.5 px
+//   from its middle, moving over (at 60 px/s) when the animal turns; on a wall, the top.
+// Two half-steps of 1/120 s per tick, positions integrated exactly under constant gravity, so the
+// jump's apex is 121^2 / (2 x 520) = 14.1 px and its span at 50 px/s is 23.3 px.
+import {
+  COLS, DT, MAP_COLS, MAX_SITES, ROWS, SPECIES, TILE, TILE_ID, WHO,
+  type Input, type Player, type PlayerView, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
+} from '../contracts';
+import { createRig, type BodyPose, type PoseName } from './rig';
 
-const HW = 6, HH = 3;                 // half width, half height
-const WALK = 40, GRAV = 420, JUMP = 108;
+/* ---------- tuning: CREATURES.md 3.3 ---------- */
+const RUN = 56, RUN_ACC = RUN / 0.12, RUN_DEC = RUN / 0.08;
+const SNEAK = 20, CRAWL = 12, STARVE_RUN = 0.75;
+const GRAV = 520, JUMP_V = 121, AIR = 50, AIR_CTRL = 0.6, MIN_JUMP = 6;
+const COYOTE = 6, BUFFER = 6;                         // ticks
+const TERMINAL = 200;
+const LOUD_FALL = 10, STUN_FALL = 60, STUN_FALL_2 = 120, STUN_T = 1, STUN_T_2 = 2.5;
+const CLIMB_UP = 18, CLIMB_DOWN = 24, CLIMB_SIDE = 14, GRIP = 3, SLIDE = 6;
+const WALL_JUMP_UP = 10, WALL_JUMP_OUT = 16;
+const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUOY = 4, LEAP = 10;
+const SWIM_DRAG = 8;                                  // 1/s: how fast the body takes the swim speed
+/* ---------- glow and reserve: CREATURES.md 3.2 ---------- */
+const GLOW_MIN = 0.05, GLOW_UP = 1.2, GLOW_DOWN = 2.0, EMBER_T = 0.15;
+const DOUBLE_TAP = 18;                                // ticks: 0.3 s
+const FLASH_T = 0.3, FLASH_COST = 0.15;
+const DRAIN_BASE = 0.0015, DRAIN_GLOW = 0.006, CURL_DRAIN = 0.25;
+const STARVE_DIE = 180;
+/* ---------- eating: CREATURES.md 3.3 and 3.2 ---------- */
+const EAT_REACH = 3, EAT_GROWTH_T = 0.5, PRY_T = 1.2, FLOAT_WINDOW = 18;   // px, s, s, ticks
+const BITE_R = 2;
+const FOOD_STRING = 0.03, FOOD_RIVET = 0.05, FOOD_SEAM = 0.03, FOOD_STUD = 0.18, FOOD_FLOAT = 0.30;
+/* ---------- rest: RULINGS R4 ---------- */
+const REST_HOLD = 60, LIE_AFTER = 15;                 // ticks: curl after 1 s, lie down after 0.25 s
 
-export function createPlayer(): Player {
+/* ---------- the body ---------- */
+const BW = 14, STAND_H = 6, LOW_H = 5, CLIMB_W = 5, CLIMB_H = 14, HEAD_OFF = 4.5;
+const EPS = 1e-4;
+
+type Mode = 'ground' | 'air' | 'wall' | 'ladder' | 'swim' | 'curl' | 'dead';
+type Shape = 'stand' | 'low' | 'climb';
+
+/** What sim.ts and the tools can read beyond the contract. */
+export interface PlayerSim extends Player {
+  /** Index into `WorldDef.dens` of the wake den (RULINGS R4): the last den curled up in; 0 is D1. */
+  readonly wakeDen: number;
+  /** The mode the body is in, for tests and the debug overlay. */
+  readonly mode: string;
+  /** The rig's pose, as published to the drawing. */
+  readonly pose: Readonly<BodyPose>;
+}
+
+/** World px of the centre of a den's `d` tile, for `wake()` (RULINGS R4, ENGINE.md 5.3). */
+export function denWorldPoint(def: WorldDef, den: number): [number, number] {
+  const d = def.dens[Math.max(0, Math.min(def.dens.length - 1, den))];
+  if (!d) return [def.start.tx * TILE + TILE / 2, def.start.ty * TILE + TILE / 2];
+  const col = Number(d.room[1]), row = Number(d.room[2]);
+  return [(col * COLS + d.tx) * TILE + TILE / 2, (row * ROWS + d.ty) * TILE + TILE / 2];
+}
+
+export function createPlayer(): PlayerSim {
   const view: PlayerView = {
     id: 0, wx: 0, wy: 0, glow: 0.5, reserve: 0.8,
     alive: true, inWater: false, sneaking: false, still: true, sheltered: false, curled: false,
   };
-  let vx = 0, vy = 0, ground = false;
-
-  const blocked = (w: WorldGrid, x0: number, y0: number, x1: number, y1: number) => {
-    for (let y = Math.floor(y0); y <= Math.floor(y1); y++)
-      for (let x = Math.floor(x0); x <= Math.floor(x1); x++)
-        if (w.solidAt(x, y, WHO.PLAYER)) return true;
-    return false;
-  };
-  const grateUnder = (w: WorldGrid, x0: number, x1: number, y: number) => {
-    for (let x = Math.floor(x0); x <= Math.floor(x1); x++) if (w.tile(Math.floor(x / 5), Math.floor(y / 5)) === 5) return true;
-    return false;
+  const rig = createRig();
+  const pose: BodyPose = {
+    pose: 'stand', facing: 1, side: 1, x0: 0, y0: 0, w: BW, h: STAND_H, speed: 0, air: false,
+    glow: view.glow, alive: true, deadFor: 0,
   };
 
-  const half = (input: Input, w: WorldGrid, dt: number, jumpNow: boolean) => {
-    vx = input.moveX * WALK * (input.sneak ? 0.5 : 1);
-    if (jumpNow && ground) { vy = -JUMP; ground = false; }
-    vy = Math.min(vy + GRAV * dt, 240);
-    // x
-    const nx = view.wx + vx * dt;
-    if (!blocked(w, nx - HW, view.wy - HH, nx + HW - 0.001, view.wy + HH - 0.001)) view.wx = nx;
-    else vx = 0;
-    // y
-    const ny = view.wy + vy * dt;
-    const feetOld = view.wy + HH, feetNew = ny + HH;
-    const dropping = input.moveY > 0.5 && input.jump;
-    let land = blocked(w, view.wx - HW, ny - HH, view.wx + HW - 0.001, ny + HH - 0.001);
-    if (!land && vy > 0 && !dropping && Math.floor(feetNew / 5) > Math.floor((feetOld - 0.001) / 5)
-      && grateUnder(w, view.wx - HW, view.wx + HW - 0.001, feetNew)) land = true;
-    if (land) {
-      if (vy > 0) { ground = true; view.wy = Math.floor(feetNew / 5) * 5 - HH; }
-      vy = 0;
-    } else {
-      view.wy = ny;
-      ground = false;
+  // body
+  let bx = 0, by = 0, bw = BW, bh = STAND_H;          // box left, top, size
+  let shape: Shape = 'stand';
+  let vx = 0, vy = 0, facing: 1 | -1 = 1, headOff = HEAD_OFF;
+  let mode: Mode = 'air';
+  let side: 1 | -1 = 1;                               // wall or rung side while climbing
+  // timers (ticks unless named _s)
+  let coyote = 0, buffer = 0, dropTicks = 0;
+  let jumpY = 0, jumpCut = false, jumpRising = false;
+  let peakY = 0;                                      // highest feet y since leaving the ground
+  let stun_s = 0, grip_s = 0, wallLock_s = 0;
+  let burst_s = 0, burstCd_s = 0, ring_s = 0;
+  let stepAcc = 0;
+  let restHold = 0, needRelease = false;
+  let flash_s = 0, preFlash = 0, ember_s = 0, emberFrom = 0;
+  let lastUp = -999, lastDown = -999, tickNo = 0;
+  let eat_s = 0, prey = -1, floatTouch = -999, floatId = -1;
+  let starve_s = 0, dead_s = 0, skipStoreCheck = true;
+  let wakeDen = 0;
+  // world caches
+  let denWorld: WorldGrid | null = null;
+  let denOf: Int8Array | null = null;                 // per world tile: den index, -1 none
+
+  /* ---------- collision ---------- */
+  let W = null as unknown as WorldGrid;               // set at the top of update()
+  let haveWorld = false;
+
+  const solidPx = (tx: number, ty: number) => W.solid(tx, ty, WHO.PLAYER);
+  const blocked = (x0: number, y0: number, x1: number, y1: number): boolean => {
+    const tx0 = Math.floor(x0 / TILE), tx1 = Math.floor((x1 - EPS) / TILE);
+    const ty0 = Math.floor(y0 / TILE), ty1 = Math.floor((y1 - EPS) / TILE);
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (solidPx(tx, ty)) return true;
+    const ms = W.movers;
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i];
+      if (m.solid && x0 < m.x + m.w && x1 > m.x && y0 < m.y + m.h && y1 > m.y) return true;
+    }
+    return false;
+  };
+  const freeBox = (x0: number, y0: number, w: number, h: number) => !blocked(x0, y0, x0 + w, y0 + h);
+  const isClimbTile = (t: number) => t === TILE_ID.RUNG || t === TILE_ID.CHAIN;
+  const tileAt = (px: number, py: number) => W.tile(Math.floor(px / TILE), Math.floor(py / TILE));
+
+  /** A one-way top at this boundary row under [x0, x1): gratings, and the top rung of a ladder. */
+  const platformAt = (x0: number, x1: number, boundary: number): boolean => {
+    const ty = Math.round(boundary / TILE);
+    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - EPS) / TILE); tx++) {
+      const t = W.tile(tx, ty);
+      if (t === TILE_ID.GRATE) return true;
+      if (isClimbTile(t) && !isClimbTile(W.tile(tx, ty - 1))) return true;
+    }
+    return false;
+  };
+  const onBoundary = (y: number) => Math.abs(y - Math.round(y / TILE) * TILE) < EPS;
+
+  /** R5(b): `#` above the room's crust row. Upper works have no crust; the bottom row's is above it. */
+  const climbable = (px: number, py: number): boolean => {
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+    if (W.tile(tx, ty) !== TILE_ID.MASONRY) return false;
+    const row = Math.floor(ty / ROWS), col = Math.floor(tx / COLS);
+    const room = W.def.rooms[row * MAP_COLS + col];
+    if (!room) return false;
+    const hi = room.tideHigh;
+    if (hi === null) return true;
+    if (hi === 'above') return false;
+    return ty - row * ROWS < hi;
+  };
+
+  const setBox = (x0: number, y0: number, w: number, h: number, s: Shape) => { bx = x0; by = y0; bw = w; bh = h; shape = s; };
+  /** Change shape keeping the feet and the middle; try small sideways nudges. */
+  const reshape = (s: Shape, anchorX?: number): boolean => {
+    const w = s === 'climb' ? CLIMB_W : BW, h = s === 'stand' ? STAND_H : s === 'low' ? LOW_H : CLIMB_H;
+    const cx = anchorX ?? bx + bw / 2, feet = by + bh;
+    for (const d of [0, -2, 2, -4, 4, -6, 6]) {
+      const x0 = cx - w / 2 + d;
+      if (freeBox(x0, feet - h, w, h)) { setBox(x0, feet - h, w, h, s); return true; }
+    }
+    return false;
+  };
+
+  /** Move along x; on contact snap to the tile edge. Returns the side touched (0 none). */
+  const moveX = (dx: number): number => {
+    if (dx === 0) return 0;
+    const nx = bx + dx;
+    if (!blocked(nx, by, nx + bw, by + bh)) { bx = nx; return 0; }
+    if (dx > 0) {
+      const edge = Math.floor((nx + bw) / TILE) * TILE;
+      if (edge - bw >= bx - EPS && !blocked(edge - bw, by, edge, by + bh)) bx = Math.max(bx, edge - bw);
+      return 1;
+    }
+    const edge = Math.ceil(nx / TILE) * TILE;
+    if (edge <= bx + EPS && !blocked(edge, by, edge + bw, by + bh)) bx = Math.min(bx, edge);
+    return -1;
+  };
+  /** Move along y; lands on solids and (falling, not dropping) on one-way tops. */
+  const moveY = (dy: number, platforms: boolean): number => {
+    if (dy === 0) return 0;
+    const ny = by + dy;
+    if (dy > 0 && platforms) {
+      const oldFeet = by + bh, newFeet = ny + bh;
+      const b0 = Math.floor((oldFeet - EPS) / TILE) + 1;
+      for (let b = b0; b * TILE <= newFeet + EPS; b++) {
+        if (platformAt(bx, bx + bw, b * TILE) && !blocked(bx, b * TILE - bh, bx + bw, b * TILE)) {
+          by = b * TILE - bh;
+          return 1;
+        }
+      }
+    }
+    if (!blocked(bx, ny, bx + bw, ny + bh)) { by = ny; return 0; }
+    if (dy > 0) {
+      const edge = Math.floor((ny + bh) / TILE) * TILE;
+      if (!blocked(bx, edge - bh, bx + bw, edge)) by = Math.max(by, edge - bh);
+      return 1;
+    }
+    const edge = Math.ceil(ny / TILE) * TILE;
+    if (!blocked(bx, edge, bx + bw, edge + bh)) by = Math.min(by, edge);
+    return -1;
+  };
+  const grounded = (): boolean => {
+    const feet = by + bh;
+    if (blocked(bx, by + 0.05, bx + bw, feet + 0.05)) return true;
+    return dropTicks === 0 && onBoundary(feet) && platformAt(bx, bx + bw, Math.round(feet / TILE) * TILE);
+  };
+  /** Out of a solid after `place()`: the nearest free spot within 12 px. */
+  const unstick = () => {
+    if (freeBox(bx, by, bw, bh)) return;
+    for (let r = 1; r <= 12; r++) for (const [dx, dy] of [[0, -r], [r, 0], [-r, 0], [0, r], [r, -r], [-r, -r]]) {
+      if (freeBox(bx + dx, by + dy, bw, bh)) { bx += dx; by += dy; return; }
     }
   };
 
-  return {
-    view,
-    place(wx, wy) { view.wx = wx; view.wy = wy; vx = 0; vy = 0; ground = false; },
-    wake(wx, wy, reserve) { view.wx = wx; view.wy = wy; vx = 0; vy = 0; ground = false; view.reserve = reserve; view.alive = true; view.curled = true; },
-    update(input: Input, env: SimEnv) {
-      half(input, env.world, DT / 2, input.jumpPressed);
-      half(input, env.world, DT / 2, false);
-      view.still = vx === 0 && ground;
-      view.sneaking = input.sneak;
-      if (input.glowUp) view.glow = Math.min(1, view.glow + DT * 0.5);
-      if (input.glowDown) view.glow = Math.max(0, view.glow - DT * 0.5);
-    },
-    animate(env: DrawEnv) { void env; },
-    draw(env: DrawEnv) {
-      const x0 = Math.round(view.wx - HW), y0 = Math.round(view.wy - HH);
-      for (let y = 0; y < HH * 2; y++) for (let x = 0; x < HW * 2; x++) {
-        const edge = y === 0 || x === 0 || x === HW * 2 - 1 || y === HH * 2 - 1;
-        env.layer.put(x0 + x, y0 + y, edge ? P.B1 : P.B3);
+  /* ---------- dens (RULINGS R5f: flood fill from `d`, bounded by solids and the O block) ---------- */
+  const buildDens = (w: WorldGrid) => {
+    denWorld = w;
+    const total = w.tiles.length, wc = COLS * MAP_COLS;
+    denOf = new Int8Array(total).fill(-1);
+    const stack: number[] = [];
+    w.def.dens.forEach((d, i) => {
+      const col = Number(d.room[1]), row = Number(d.room[2]);
+      const gx0 = col * COLS, gy0 = row * ROWS;
+      stack.length = 0;
+      stack.push((gy0 + d.ty) * wc + gx0 + d.tx);
+      let n = 0;
+      while (stack.length && n < 1500) {
+        const k = stack.pop()!;
+        const tx = k % wc, ty = (k - tx) / wc;
+        if (tx < gx0 || tx >= gx0 + COLS || ty < gy0 || ty >= gy0 + ROWS) continue;
+        if (denOf![k] >= 0) continue;
+        const t = w.tiles[k];
+        if (t === TILE_ID.MASONRY || t === TILE_ID.IRON || t === TILE_ID.DOOR || t === TILE_ID.BORE || t === TILE_ID.PIPE) continue;
+        denOf![k] = i; n++;
+        stack.push(k - 1, k + 1, k - wc, k + wc);
       }
-      env.layer.glow(x0 + HW + 3, y0 + HH * 2 - 1, P.O1, 255);   // the sac, under the chin
-      env.lamps.heroOn = true;
-      env.lamps.heroX = view.wx; env.lamps.heroY = view.wy;
-      env.lamps.heroRadius = 16 + 40 * view.glow;
-      env.lamps.heroGain = 3;
-    },
+    });
   };
+  const denAt = (px: number, py: number): number => {
+    if (!denOf) return -1;
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE), wc = COLS * MAP_COLS;
+    if (tx < 0 || ty < 0 || tx >= wc || ty * wc >= denOf.length) return -1;
+    return denOf[ty * wc + tx];
+  };
+
+  /* ---------- helpers ---------- */
+  const sound = (env: SimEnv, tag: SoundTag, loud: number) => {
+    env.events.emit({ kind: 'sound', wx: bx + bw / 2, wy: by + bh / 2, loud, tag, by: 0 });
+  };
+  const approach = (v: number, target: number, rate: number, dt: number) =>
+    v < target ? Math.min(target, v + rate * dt) : Math.max(target, v - rate * dt);
+  const depthMid = (env: SimEnv) => env.water.depth(bx + bw / 2, by + bh / 2);
+  const toAir = () => { mode = 'air'; peakY = by + bh; coyote = 0; };
+  const land = (env: SimEnv) => {
+    const fall = by + bh - peakY;
+    mode = 'ground';
+    jumpRising = false;
+    grip_s = 0;
+    if (fall > LOUD_FALL) sound(env, 'land', 0.4);
+    if (fall > STUN_FALL_2) stun_s = STUN_T_2;
+    else if (fall > STUN_FALL) stun_s = STUN_T;
+  };
+  const startJump = (v: number) => {
+    vy = -v; jumpY = by + bh; jumpCut = false; jumpRising = true;
+    toAir(); buffer = 0;
+    if (vx > AIR) vx = AIR; else if (vx < -AIR) vx = -AIR;
+  };
+
+  /* ---------- the half step ---------- */
+  const half = (input: Input, env: SimEnv, dt: number, first: boolean) => {
+    const starving = view.reserve <= 0;
+    const stunned = stun_s > 0;
+    const mx = stunned ? 0 : input.moveX, my = stunned ? 0 : input.moveY;
+    const wantJump = !stunned && buffer > 0;
+
+    if (mode === 'dead' || mode === 'curl') {
+      // Lies where it is; falls if the floor goes.
+      vx = 0;
+      vy = Math.min(vy + GRAV * dt, TERMINAL);
+      const r = moveY(vy * dt + 0.5 * GRAV * dt * dt, true);
+      if (r) vy = 0;
+      return;
+    }
+
+    // Water: the body's middle under the line is swimming.
+    const dMid = depthMid(env);
+    if (mode !== 'swim' && dMid > 1 && !(mode === 'air' && vy < 0)) {
+      if (Math.abs(vy) > 40) { env.water.splash(bx + bw / 2, by + bh / 2, vy, bw); sound(env, 'splash', 0.6); }
+      mode = 'swim'; grip_s = 0; jumpRising = false;
+      if (shape === 'climb') reshape('stand') || reshape('low');
+    }
+
+    switch (mode) {
+      case 'swim': {
+        if (dMid < -1) {                              // out of the water
+          if (grounded()) land(env); else toAir();
+          break;
+        }
+        const atSurface = dMid < 4;
+        const speed = (atSurface ? SWIM_SURF : SWIM) * (starving ? STARVE_RUN : 1);
+        if (mx > 0.3) facing = 1; else if (mx < -0.3) facing = -1;
+        if (wantJump && first) {
+          if (atSurface && my <= 0.3) {                 // leap: the feet clear the line by 10 px
+            const sY = env.water.surfaceY(bx + bw / 2, by + bh / 2);
+            const under = Number.isFinite(sY) ? Math.max(0, by + bh - sY) : bh;
+            startJump(Math.sqrt(2 * GRAV * (under + LEAP)));
+            vx = mx * AIR;
+            sound(env, 'splash', 0.6);
+            env.water.splash(bx + bw / 2, by + bh / 2, vy, bw);
+            break;
+          }
+          if (burstCd_s <= 0) {                         // swim burst: a pulse the Shutter feels
+            const l = Math.hypot(mx, my);
+            const ux = l > 0.1 ? mx / l : facing, uy = l > 0.1 ? my / l : 0;
+            vx = ux * BURST; vy = uy * BURST;
+            burst_s = BURST_T; burstCd_s = BURST_CD; buffer = 0;
+            sound(env, 'burst', 0.5);
+          }
+        }
+        if (burst_s <= 0) {
+          let ty = my * speed;
+          if (Math.abs(my) < 0.2) ty = atSurface ? Math.max(-BUOY, Math.min(BUOY, (dMid - 2) * -4)) : -BUOY;
+          if (atSurface && my < 0 && dMid < 2.5) ty = Math.max(ty, 0);   // the line holds it: leap to leave
+          const k = Math.min(1, SWIM_DRAG * dt);
+          vx += (mx * speed - vx) * k;
+          vy += (ty - vy) * k;
+        }
+        moveX(vx * dt);
+        const r = moveY(vy * dt, false);
+        if (r) vy = 0;
+        if (shape !== 'stand' && !input.sneak) reshape('stand');
+        break;
+      }
+
+      case 'ladder': {
+        const cx = bx + bw / 2;
+        const rungX = Math.floor(cx / TILE) * TILE + TILE / 2;
+        if (wantJump && first) {                        // jump off
+          if (reshape('stand') || reshape('low')) { startJump(JUMP_V * 0.8); vx = mx * AIR; }
+          break;
+        }
+        const target = Math.abs(mx) > 0.5 ? Math.sign(mx) * CLIMB_SIDE : (rungX - cx) * 6;
+        vx = target;
+        vy = my < -0.3 ? -CLIMB_UP : my > 0.3 ? CLIMB_DOWN : 0;
+        if (Math.abs(mx) > 0.5) facing = mx > 0 ? 1 : -1;
+        moveX(vx * dt);
+        const ncx = bx + bw / 2;
+        const onRung = (y: number) => isClimbTile(tileAt(ncx, y));
+        if (!onRung(by + 1) && !onRung(by + bh / 2) && !onRung(by + bh - 0.01) && !onRung(by + bh + 0.5)) {   // stepped off the side
+          if (!reshape('stand')) reshape('low');
+          toAir();
+          break;
+        }
+        const r = moveY(vy * dt, false);
+        if (vy > 0 && (r > 0 || grounded())) {    // down to the floor
+          if (reshape('stand') || reshape('low')) land(env);
+          vy = 0;
+          break;
+        }
+        if (vy < 0 && !onRung(by + bh - 0.5)) {        // above the top rung: stand on it
+          const top = Math.floor((by + bh) / TILE) * TILE;  // the top rung's top edge, just above the feet
+          if (freeBox(bx, top - bh, bw, bh)) by = top - bh;
+          if (reshape('stand') || reshape('low')) { land(env); vy = 0; }
+          else vy = 0;
+        }
+        if (r < 0) vy = 0;
+        break;
+      }
+
+      case 'wall': {
+        const faceX = side > 0 ? bx + bw + 0.5 : bx - 0.5;
+        const headY = by + 2, footY = by + bh - 3;
+        const headOk = climbable(faceX, headY), footOk = climbable(faceX, footY);
+        if (starving || (!headOk && !footOk) || (mx * side < -0.5 && !wantJump)) {   // let go
+          vx = -side * 10;
+          toAir();
+          break;
+        }
+        if (wantJump && first) {                        // wall jump: 10 px up, 16 px out at the apex
+          const v = Math.sqrt(2 * GRAV * WALL_JUMP_UP);
+          if (reshape('stand') || reshape('low')) {
+            startJump(v);
+            vx = -side * WALL_JUMP_OUT / (v / GRAV);
+            wallLock_s = v / GRAV;
+            facing = side > 0 ? -1 : 1;
+            jumpCut = true;                             // a wall jump is never cut short
+          }
+          break;
+        }
+        grip_s += dt;
+        if (grip_s < GRIP) vy = my < -0.3 ? -CLIMB_UP : my > 0.3 ? CLIMB_DOWN : 0;
+        else vy = my > 0.3 ? CLIMB_DOWN : SLIDE;
+        if (vy < 0 && !headOk) {
+          // The face ends above the head: mantle onto the top if it is open there.
+          if (!solidPx(Math.floor(faceX / TILE), Math.floor(headY / TILE))) {
+            let topY = by + 2;
+            for (let i = 0; i < 6 && !solidPx(Math.floor(faceX / TILE), Math.floor(topY / TILE)); i++) topY += TILE;
+            const top = Math.floor(topY / TILE) * TILE;
+            const lx = side > 0 ? Math.floor(faceX / TILE) * TILE : Math.floor(faceX / TILE) * TILE + TILE - BW;
+            let up = false;
+            for (const d of [0, -side * 4, -side * 7]) {
+              if (freeBox(lx + d, top - STAND_H, BW, STAND_H)) {
+                setBox(lx + d, top - STAND_H, BW, STAND_H, 'stand');
+                vx = 0; vy = 0; peakY = top; land(env);
+                up = true;
+                break;
+              }
+            }
+            if (up) break;
+          }
+          vy = 0;                                       // iron or stained masonry above: no higher
+        }
+        vx = 0;
+        const r = moveY(vy * dt, false);
+        if (r < 0) vy = 0;
+        if (vy > 0 && (r > 0 || grounded())) {
+          if (reshape('stand') || reshape('low')) land(env);
+          vy = 0;
+        }
+        break;
+      }
+
+      case 'ground':
+      case 'air': {
+        const ground = mode === 'ground';
+        // horizontal
+        if (Math.abs(mx) > 0.3 && wallLock_s <= 0) facing = mx > 0 ? 1 : -1;
+        const sneaking = input.sneak || (Math.abs(mx) > 0.05 && Math.abs(mx) < 0.5);
+        if (ground) {
+          const crawling = shape === 'low' && !freeBox(bx, by + bh - STAND_H, bw, STAND_H);
+          const top = crawling ? CRAWL : sneaking ? SNEAK : RUN;
+          const target = (Math.abs(mx) > 0.05 ? Math.sign(mx) * top : 0) * (starving ? STARVE_RUN : 1);
+          vx = approach(vx, target, Math.abs(target) > Math.abs(vx) && target * vx >= 0 ? RUN_ACC : RUN_DEC, dt);
+        } else if (wallLock_s <= 0) {
+          const target = mx * AIR;
+          vx = approach(vx, target, RUN_ACC * AIR_CTRL, dt);
+        }
+        // jump, drop
+        if (wantJump && first && (ground || coyote > 0)) {
+          if (my > 0.5 && ground && onBoundary(by + bh) && platformAt(bx, bx + bw, by + bh) &&
+            !blocked(bx, by + 0.05, bx + bw, by + bh + 0.05)) {
+            dropTicks = 8; buffer = 0; toAir();
+          } else startJump(JUMP_V);
+        }
+        // jump release: vertical speed x 0.5, once, after at least 6 px of rise
+        if (mode === 'air' && jumpRising && !jumpCut && !input.jump && vy < 0 && jumpY - (by + bh) >= MIN_JUMP) {
+          vy *= 0.5; jumpCut = true;
+        }
+        // x
+        const touched = moveX(vx * dt);
+        if (touched) {
+          // Into a wall: a low slot ahead? Duck into it.
+          if (ground && shape === 'stand' && touched === Math.sign(mx) &&
+            freeBox(bx + touched * 1, by + bh - LOW_H, bw, LOW_H) && reshape('low')) moveX(vx * dt);
+          else vx = 0;
+        }
+        // y: exact parabola over the half step
+        const vy0 = vy;
+        vy = Math.min(vy + GRAV * dt, TERMINAL);
+        const dy = vy0 < TERMINAL ? vy0 * dt + 0.5 * GRAV * dt * dt : vy0 * dt;
+        const r = moveY(Math.min(dy, TERMINAL * dt), dropTicks === 0);
+        if (r < 0) { vy = 0; jumpRising = false; }
+        if (vy >= 0) jumpRising = false;
+        if (mode === 'air') peakY = Math.min(peakY, by + bh);
+        const g = vy >= 0 && grounded();
+        if (g) {
+          vy = 0;
+          if (mode === 'air') land(env);
+          coyote = COYOTE;
+        } else if (mode === 'ground') {
+          toAir();
+          coyote = COYOTE;
+        }
+        // shape: low when sneaking or in a slot, stand when it fits
+        if (mode === 'ground') {
+          if (sneaking && shape === 'stand') reshape('low');
+          else if (!sneaking && shape !== 'stand') reshape('stand');
+        } else if (shape !== 'stand') reshape('stand');
+        // grab: a rung or chain with up or down held; a climbable wall pushed against
+        if (stunned) break;
+        // the rung column under the box nearest its middle
+        const cx = bx + bw / 2;
+        let rx = NaN, rungAtBody = false, rungBelow = false;
+        for (let tx = Math.floor(bx / TILE); tx <= Math.floor((bx + bw - EPS) / TILE); tx++) {
+          const px = tx * TILE + TILE / 2;
+          const atBody = isClimbTile(W.tile(tx, Math.floor((by + bh / 2) / TILE))) || isClimbTile(W.tile(tx, Math.floor((by + bh - 1) / TILE)));
+          const below = mode === 'ground' && isClimbTile(W.tile(tx, Math.floor((by + bh + 1) / TILE))) && denAt(px, by + bh - 1) < 0;
+          if ((atBody || below) && (Number.isNaN(rx) || Math.abs(px - cx) < Math.abs(rx - cx))) { rx = px; rungAtBody = atBody; rungBelow = below; }
+        }
+        if (!Number.isNaN(rx) && ((my < -0.5 && rungAtBody) || (my > 0.5 && (rungBelow || (mode === 'air' && rungAtBody))))) {
+          const feet = by + bh;
+          if (freeBox(rx - CLIMB_W / 2, feet - CLIMB_H, CLIMB_W, CLIMB_H) || reshape('climb', rx)) {
+            if (shape !== 'climb') setBox(rx - CLIMB_W / 2, feet - CLIMB_H, CLIMB_W, CLIMB_H, 'climb');
+            mode = 'ladder'; vx = 0; vy = 0; grip_s = 0; jumpRising = false;
+            side = facing;
+            break;
+          }
+        }
+        const push = Math.abs(mx) > 0.5 ? (mx > 0 ? 1 : -1) : 0;
+        // walls: pushed against in the air once the rise has nearly spent itself, or Up on the floor;
+        // never from the water (the body swims there)
+        if (!starving && push !== 0 && (mode === 'air' ? vy > -40 : my < -0.5) && depthMid(env) < -2) {
+          const faceX = push > 0 ? bx + bw + 0.5 : bx - 0.5;
+          const contact = blocked(push > 0 ? bx + bw : bx - 0.5, by, push > 0 ? bx + bw + 0.5 : bx, by + bh);
+          if (contact && climbable(faceX, by + bh / 2)) {
+            const x0 = push > 0 ? bx + bw - CLIMB_W : bx;
+            const midY = by + bh / 2;
+            for (const top of [midY - CLIMB_H / 2, by + bh - CLIMB_H, midY - CLIMB_H / 2 + 3]) {
+              if (freeBox(x0, top, CLIMB_W, CLIMB_H) && climbable(faceX, top + 2)) {
+                setBox(x0, top, CLIMB_W, CLIMB_H, 'climb');
+                mode = 'wall'; side = push; vx = 0; vy = 0; jumpRising = false;
+                break;
+              }
+            }
+          }
+        }
+        break;
+      }
+    }
+  };
+
+  /* ---------- the tick ---------- */
+  const update = (input: Input, env: SimEnv) => {
+    W = env.world; haveWorld = true;
+    if (denWorld !== env.world) buildDens(env.world);
+    tickNo++;
+    const st = env.store;
+
+    // Death by a hunter: the store's record was killed (CreatureStore.kill(0, by)).
+    if (skipStoreCheck) skipStoreCheck = false;
+    else if (view.alive && mode !== 'dead' && st.alive[0] === 0) die(env, false);
+    if (mode === 'dead' && view.alive) { mode = 'air'; dead_s = 0; starve_s = 0; skipStoreCheck = true; }   // revived (godmode)
+    if (!view.alive && mode !== 'dead') { mode = 'dead'; dead_s = 0; }
+
+    // per-tick timers
+    if (input.jumpPressed) buffer = BUFFER; else if (buffer > 0) buffer--;
+    if (coyote > 0 && mode !== 'ground') coyote--;
+    if (dropTicks > 0) dropTicks--;
+    stun_s = Math.max(0, stun_s - DT);
+    wallLock_s = Math.max(0, wallLock_s - DT);
+    burst_s = Math.max(0, burst_s - DT);
+    burstCd_s = Math.max(0, burstCd_s - DT);
+
+    // curled: any input, after a release, uncurls
+    if (mode === 'curl') {
+      const any = input.moveX !== 0 || input.moveY !== 0 || input.jump || input.eat || input.glowUp || input.glowDown ||
+        input.jumpPressed || input.eatPressed || input.glowUpPressed || input.glowDownPressed;
+      if (!any) needRelease = false;
+      else if (!needRelease) { mode = 'ground'; view.curled = false; restHold = 0; buffer = 0; }
+    }
+
+    // rest: hold Down for 1 s, still, on the floor of a den region
+    if (mode === 'ground' && view.alive) {
+      const den = denAt(bx + bw / 2, by + bh - 1);
+      if (den >= 0 && input.moveY > 0.5 && Math.abs(input.moveX) < 0.3 && !input.jump && Math.abs(vx) < 1 && stun_s <= 0) {
+        restHold++;
+        if (restHold >= REST_HOLD) {
+          mode = 'curl'; view.curled = true; needRelease = true; wakeDen = den;
+          vx = 0;
+          reshape('low');
+        }
+      } else restHold = 0;
+    } else if (mode !== 'curl') restHold = 0;
+
+    const x0 = bx, y0 = by;
+    half(input, env, DT / 2, true);
+    half(input, env, DT / 2, false);
+    // riders: a solid mover under the feet carries the body
+    if (mode === 'ground') {
+      const feet = by + bh;
+      for (const m of W.movers) {
+        if (m.solid && Math.abs(m.y - feet) < 0.5 && bx < m.x + m.w && bx + bw > m.x) { moveX(m.vx * DT); moveY(m.vy * DT, true); break; }
+      }
+    }
+
+    glowAndReserve(input, env);
+    eat(input, env);
+
+    // footsteps (silent when sneaking), rings at the line
+    const moved = Math.abs(bx - x0);
+    if (mode === 'ground' && shape === 'stand' && moved > 0) {
+      stepAcc += moved;
+      if (stepAcc >= 8) { stepAcc -= 8; sound(env, 'step', 0.1); }
+    }
+    if (mode === 'swim') {
+      ring_s -= DT;
+      if (ring_s <= 0 && depthMid(env) < 4 && (Math.abs(bx - x0) + Math.abs(by - y0)) > 0.05) { ring_s = 0.5; env.water.ringAt(bx + bw / 2, by); }
+    }
+
+    publish(env);
+  };
+
+  const die = (env: SimEnv, starved: boolean) => {
+    mode = 'dead'; dead_s = 0;
+    view.curled = false;
+    if (starved && env.store.alive[0]) env.store.kill(0, -1);   // emits 'death'; the light-fall follows it
+    view.alive = false;
+    reshape('low');
+  };
+
+  const glowAndReserve = (input: Input, env: SimEnv) => {
+    if (mode === 'dead') {
+      dead_s += DT;
+      return;
+    }
+    let g = view.glow, R = view.reserve;
+    const cap = R <= 0 ? GLOW_MIN : 0.2 + 0.8 * Math.min(1, R / 0.3);
+    if (mode !== 'curl') {
+      if (input.glowUpPressed) {
+        if (tickNo - lastUp <= DOUBLE_TAP && flash_s <= 0 && R > 0) {   // flash
+          preFlash = g; flash_s = FLASH_T; R = Math.max(0, R - FLASH_COST);
+          lastUp = -999;
+        } else lastUp = tickNo;
+      }
+      if (input.glowDownPressed) {
+        if (tickNo - lastDown <= DOUBLE_TAP) { ember_s = EMBER_T; emberFrom = g; lastDown = -999; }   // snap to ember
+        else lastDown = tickNo;
+      }
+    }
+    if (flash_s > 0) {
+      flash_s -= DT;
+      g = flash_s > 0 ? 1 : Math.min(preFlash, cap);
+    } else if (ember_s > 0) {
+      ember_s = Math.max(0, ember_s - DT);
+      g = GLOW_MIN + (emberFrom - GLOW_MIN) * (ember_s / EMBER_T);
+    } else if (mode !== 'curl') {
+      if (input.glowUp) g += GLOW_UP * DT;
+      if (input.glowDown) g -= GLOW_DOWN * DT;
+    }
+    if (flash_s <= 0 && g > cap) g = Math.max(cap, g - GLOW_DOWN * DT);   // a starving animal cannot shine
+    g = Math.max(GLOW_MIN, Math.min(1, g));
+    // stored light: dR/dt = -(0.0015 + 0.006 g^2); a quarter while curled
+    R -= (DRAIN_BASE + DRAIN_GLOW * g * g) * DT * (mode === 'curl' ? CURL_DRAIN : 1);
+    R = Math.max(0, Math.min(1, R));
+    view.glow = g; view.reserve = R;
+    if (R <= 0) {
+      starve_s += DT;
+      if (starve_s >= STARVE_DIE) die(env, true);
+    } else starve_s = 0;
+  };
+
+  const eat = (input: Input, env: SimEnv) => {
+    if (mode === 'dead' || mode === 'curl' || stun_s > 0) { eat_s = 0; prey = -1; return; }
+    const st = env.store;
+    const sx = mode === 'wall' || mode === 'ladder' ? bx + bw / 2 : facing > 0 ? bx + bw : bx;
+    const sy = mode === 'wall' || mode === 'ladder' ? by : by + bh / 2;
+    const near = (i: number, r: number) => Math.abs(st.x[i] - sx) <= r && Math.abs(st.y[i] - sy) <= r;
+    // a Float taken from below the line: Eat within 0.3 s of touching its keel
+    if (mode === 'swim') {
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i] || !st.real[i] || st.species[i] !== SPECIES.FLOAT) continue;
+        if (near(i, EAT_REACH + 2) && sy >= st.y[i] - 1) { floatTouch = tickNo; floatId = i; break; }
+      }
+      if ((input.eatPressed || input.eat) && floatId > 0 && tickNo - floatTouch <= FLOAT_WINDOW &&
+        st.alive[floatId] && st.species[floatId] === SPECIES.FLOAT) {
+        st.kill(floatId, 0);
+        view.reserve = Math.min(1, view.reserve + FOOD_FLOAT);
+        floatId = -1; eat_s = 0;
+        return;
+      }
+    }
+    if (!input.eat) { eat_s = 0; prey = -1; return; }
+    // a Stud pried off the wall: 1.2 s, it clamps, loudness 0.3
+    if (prey > 0 && !(st.alive[prey] && st.real[prey] && near(prey, EAT_REACH + 1))) { prey = -1; eat_s = 0; }
+    if (prey < 0) {
+      for (let i = 1; i < st.high; i++) {
+        if (st.alive[i] && st.real[i] && st.species[i] === SPECIES.STUD && near(i, EAT_REACH + 2)) {
+          prey = i; eat_s = 0; sound(env, 'pry', 0.3); break;
+        }
+      }
+    }
+    eat_s += DT;
+    if (prey > 0) {
+      if (eat_s >= PRY_T) {
+        st.kill(prey, 0);
+        view.reserve = Math.min(1, view.reserve + FOOD_STUD);
+        prey = -1; eat_s = 0;
+      }
+      return;
+    }
+    // growth: one bite (a 2 px nick) per 0.5 s held, where a site's growth is within reach
+    if (eat_s < EAT_GROWTH_T) return;
+    eat_s = 0;
+    const room = env.view.room;
+    const col = room % MAP_COLS, row = Math.floor(room / MAP_COLS);
+    const ox = col * COLS * TILE, oy = row * ROWS * TILE;
+    let kind = '';
+    let best = Infinity;
+    for (const s of env.eco.sites(room)) {
+      if (env.eco.biomass[room * MAX_SITES + s.index] < 0.05) continue;
+      const ax = ox + s.tx * TILE + TILE / 2, ay = oy + s.ty * TILE + TILE / 2;
+      let d: number;
+      if (s.kind === 'string') {
+        // a string hangs (or floats up) from its anchor, 20 to 45 px
+        const dx = Math.abs(sx - ax), dy = sy - ay;
+        d = dx <= EAT_REACH + 1 && Math.abs(dy) <= 45 + EAT_REACH ? dx : Infinity;
+      } else d = Math.hypot(sx - ax, sy - ay) - (s.kind === 'seam' ? 14 : 16);
+      if (d <= EAT_REACH && d < best) { best = d; kind = s.kind; }
+    }
+    if (!kind) return;
+    const taken = env.eco.bite(sx, sy, BITE_R);
+    if (taken > 0) {
+      const v = kind === 'string' ? FOOD_STRING : kind === 'rivet' ? FOOD_RIVET : FOOD_SEAM;
+      view.reserve = Math.min(1, view.reserve + v);
+    }
+  };
+
+  const publish = (env: SimEnv) => {
+    // head chunk: the front of the box, turning over at 60 px/s; on a wall or rung, the top
+    const target = facing * HEAD_OFF;
+    headOff = headOff < target ? Math.min(target, headOff + 60 * DT) : Math.max(target, headOff - 60 * DT);
+    if (shape === 'climb') { view.wx = bx + bw / 2; view.wy = by + 2.5; }
+    else { view.wx = bx + bw / 2 + headOff; view.wy = by + bh / 2; }
+    const dMid = depthMid(env);
+    view.inWater = dMid > 0 || env.water.depth(bx + bw / 2, by + bh - 1) > 0;
+    const crawling = shape === 'low' && !freeBox(bx, by + bh - STAND_H, bw, STAND_H);
+    view.sneaking = mode === 'ground' && shape === 'low' && !crawling;
+    view.still = (mode === 'ground' || mode === 'curl' || mode === 'dead') && Math.abs(vx) < 1 && Math.abs(vy) < 1;
+    view.sheltered = denAt(bx + bw / 2, by + bh - 1) >= 0 || crawling;
+    view.curled = mode === 'curl';
+    let p: PoseName = 'stand';
+    if (mode === 'curl') p = 'curl';
+    else if (mode === 'dead') p = 'rest';
+    else if (shape === 'climb') p = 'climb';
+    else if (shape === 'low' || restHold >= LIE_AFTER) p = 'rest';
+    pose.pose = p;
+    pose.facing = facing; pose.side = side;
+    pose.x0 = bx; pose.y0 = by; pose.w = bw; pose.h = bh;
+    pose.speed = mode === 'wall' || mode === 'ladder' ? Math.abs(vy) : Math.abs(vx);
+    pose.air = mode === 'air';
+    pose.glow = view.glow; pose.alive = view.alive; pose.deadFor = dead_s;
+  };
+
+  const resetMotion = () => {
+    vx = 0; vy = 0; coyote = 0; buffer = 0; dropTicks = 0; jumpRising = false; jumpCut = false;
+    stun_s = 0; grip_s = 0; wallLock_s = 0; burst_s = 0; burstCd_s = 0; restHold = 0;
+    flash_s = 0; ember_s = 0; eat_s = 0; prey = -1; floatId = -1;
+  };
+  const placeBox = (wx: number, wy: number, s: Shape) => {
+    const h = s === 'stand' ? STAND_H : LOW_H;
+    const feet = Math.floor(wy / TILE) * TILE + TILE;
+    setBox(wx - BW / 2, feet - h, BW, h, s);
+    if (haveWorld) unstick();
+    peakY = by + bh;
+    headOff = facing * HEAD_OFF;
+    view.wx = bx + bw / 2 + headOff; view.wy = by + bh / 2;
+    pose.x0 = bx; pose.y0 = by; pose.w = bw; pose.h = bh;
+  };
+
+  const player: PlayerSim = {
+    view,
+    get wakeDen() { return wakeDen; },
+    get mode() { return mode; },
+    get pose() { return pose; },
+    place(wx, wy) {
+      resetMotion();
+      placeBox(wx, wy, 'stand');
+      mode = view.alive ? 'air' : 'dead';
+      view.curled = false;
+      pose.pose = 'stand';
+    },
+    wake(wx, wy, reserve) {
+      resetMotion();
+      view.alive = true; view.reserve = Math.max(0, Math.min(1, reserve));
+      view.glow = Math.max(GLOW_MIN, Math.min(view.glow, 0.35));
+      starve_s = 0; dead_s = 0; skipStoreCheck = true;
+      placeBox(wx, wy, 'low');
+      mode = 'curl'; view.curled = true; needRelease = true;
+      pose.pose = 'curl'; pose.alive = true; pose.deadFor = 0;
+    },
+    update,
+    animate(env) { rig.animate(pose, env.reducedMotion); },
+    draw(env) { rig.draw(pose, env.layer, env.lamps); },
+  };
+  return player;
 }

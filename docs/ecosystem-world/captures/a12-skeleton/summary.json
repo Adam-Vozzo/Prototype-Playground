@@ -1,0 +1,298 @@
+{
+ "name": "a12-skeleton",
+ "seed": 1,
+ "when": "2026-12-04T16:27:54.803Z",
+ "ran": true,
+ "allChecksPass": false,
+ "steps": [
+  {
+   "name": "validate rooms",
+   "ran": true,
+   "ok": true,
+   "seconds": 0.236
+  },
+  {
+   "name": "build",
+   "ran": true,
+   "ok": true,
+   "seconds": 0.58
+  },
+  {
+   "name": "stills",
+   "ran": true,
+   "ok": true,
+   "seconds": 3.651
+  },
+  {
+   "name": "maps",
+   "ran": true,
+   "ok": true,
+   "seconds": 1.382
+  },
+  {
+   "name": "compares",
+   "ran": true,
+   "ok": true,
+   "seconds": 2.477
+  },
+  {
+   "name": "tide strip and time-lapse r02",
+   "ran": true,
+   "ok": true,
+   "seconds": 2.031
+  },
+  {
+   "name": "tide strip and time-lapse r11",
+   "ran": true,
+   "ok": true,
+   "seconds": 1.996
+  },
+  {
+   "name": "flicker r11",
+   "ran": true,
+   "ok": true,
+   "seconds": 5.863
+  },
+  {
+   "name": "flicker r02",
+   "ran": true,
+   "ok": true,
+   "seconds": 4.915
+  },
+  {
+   "name": "flicker r20",
+   "ran": true,
+   "ok": true,
+   "seconds": 5.601
+  },
+  {
+   "name": "flicker r00",
+   "ran": true,
+   "ok": true,
+   "seconds": 5.033
+  },
+  {
+   "name": "sheets",
+   "ran": true,
+   "ok": true,
+   "seconds": 2.39
+  },
+  {
+   "name": "bench",
+   "ran": true,
+   "ok": true,
+   "seconds": 12.493
+  },
+  {
+   "name": "rubric",
+   "ran": true,
+   "ok": false,
+   "seconds": 1.214
+  },
+  {
+   "name": "determinism",
+   "ran": true,
+   "ok": true,
+   "seconds": 4.131
+  },
+  {
+   "name": "phone",
+   "ran": true,
+   "ok": true,
+   "seconds": 4.395
+  },
+  {
+   "name": "soak log",
+   "ran": true,
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "name": "event log",
+   "ran": true,
+   "ok": true,
+   "seconds": 1.391
+  }
+ ],
+ "checks": [
+  {
+   "name": "validate-rooms",
+   "ok": true,
+   "detail": "OK: no errors"
+  },
+  {
+   "name": "stills",
+   "ok": true,
+   "detail": "16 pictures in docs/ecosystem-world/captures/a12-skeleton"
+  },
+  {
+   "name": "map-low",
+   "ok": true,
+   "detail": "1280 x 540"
+  },
+  {
+   "name": "map-high",
+   "ok": true,
+   "detail": "1280 x 540"
+  },
+  {
+   "name": "compare ref1 r11",
+   "ok": true,
+   "detail": "engine rubric fail (for look only)"
+  },
+  {
+   "name": "compare ref2 r02",
+   "ok": true,
+   "detail": "engine rubric fail (for look only)"
+  },
+  {
+   "name": "compare ref3 r20",
+   "ok": true,
+   "detail": "engine rubric fail (for look only)"
+  },
+  {
+   "name": "compare ref4 r00",
+   "ok": true,
+   "detail": "engine rubric pass (for look only)"
+  },
+  {
+   "name": "compare ref6 r02",
+   "ok": true,
+   "detail": "engine rubric fail (for look only)"
+  },
+  {
+   "name": "strip r02",
+   "ok": true,
+   "detail": "5 heights"
+  },
+  {
+   "name": "timelapse r02",
+   "ok": true,
+   "detail": "12 frames over one cycle"
+  },
+  {
+   "name": "strip r11",
+   "ok": true,
+   "detail": "5 heights"
+  },
+  {
+   "name": "timelapse r11",
+   "ok": true,
+   "detail": "12 frames over one cycle"
+  },
+  {
+   "name": "flicker r11 run 1",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0%)"
+  },
+  {
+   "name": "flicker r11 run 2",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0.05%)"
+  },
+  {
+   "name": "flicker r02 run 1",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0%)"
+  },
+  {
+   "name": "flicker r02 run 2",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0.05%)"
+  },
+  {
+   "name": "flicker r20 run 1",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0%)"
+  },
+  {
+   "name": "flicker r20 run 2",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0.05%)"
+  },
+  {
+   "name": "flicker r00 run 1",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0%)"
+  },
+  {
+   "name": "flicker r00 run 2",
+   "ok": true,
+   "detail": "worst 0.0000% (limit 0.05%)"
+  },
+  {
+   "name": "sheet player walk",
+   "ok": true,
+   "detail": "24 frames"
+  },
+  {
+   "name": "sheet player jump",
+   "ok": true,
+   "detail": "24 frames"
+  },
+  {
+   "name": "sheet lintel",
+   "ok": true,
+   "skipped": true,
+   "detail": "species not available yet"
+  },
+  {
+   "name": "sheet float",
+   "ok": true,
+   "skipped": true,
+   "detail": "species not available yet"
+  },
+  {
+   "name": "sheet stud",
+   "ok": true,
+   "skipped": true,
+   "detail": "species not available yet"
+  },
+  {
+   "name": "bench",
+   "ok": true,
+   "detail": "median 16.7 ms, p95 33.4 ms, max 33.5 ms (recorded)"
+  },
+  {
+   "name": "rubric",
+   "ok": false,
+   "detail": "measure: 23 stills, 3 pass, 20 fail"
+  },
+  {
+   "name": "determinism hashes",
+   "ok": true,
+   "detail": "7 hashes over 3600 ticks"
+  },
+  {
+   "name": "determinism final png",
+   "ok": true,
+   "detail": "identical bytes"
+  },
+  {
+   "name": "determinism node = browser",
+   "ok": true,
+   "detail": "same hashes"
+  },
+  {
+   "name": "phone 390x844 targets",
+   "ok": true,
+   "detail": "0 under 40 px, 0 under 24 px"
+  },
+  {
+   "name": "phone 844x390 targets",
+   "ok": true,
+   "detail": "0 under 40 px, 0 under 24 px"
+  },
+  {
+   "name": "soak",
+   "ok": true,
+   "skipped": true,
+   "detail": "soak.mjs does not exist yet (assignment 10)"
+  },
+  {
+   "name": "event log",
+   "ok": true,
+   "detail": "5 tides, NaN positions 0"
+  }
+ ]
+}

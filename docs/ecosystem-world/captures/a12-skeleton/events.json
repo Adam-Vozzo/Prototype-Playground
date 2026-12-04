@@ -1,0 +1,85 @@
+{
+ "seed": 1,
+ "tides": 4,
+ "hash": "1af4e239",
+ "nan": 0,
+ "perTide": [
+  {
+   "cycle": 0,
+   "tick": 4200,
+   "beats": 0,
+   "knocks": 0,
+   "deaths": 0,
+   "bites": {},
+   "migrations": 0,
+   "events": {},
+   "records": {},
+   "counted": {},
+   "biomass": {}
+  },
+  {
+   "cycle": 1,
+   "tick": 19823,
+   "beats": 46,
+   "knocks": 2,
+   "deaths": 0,
+   "bites": {},
+   "migrations": 0,
+   "events": {
+    "knock": 2,
+    "beat": 46
+   },
+   "records": {},
+   "counted": {},
+   "biomass": {}
+  },
+  {
+   "cycle": 2,
+   "tick": 35800,
+   "beats": 46,
+   "knocks": 2,
+   "deaths": 0,
+   "bites": {},
+   "migrations": 0,
+   "events": {
+    "knock": 2,
+    "beat": 46
+   },
+   "records": {},
+   "counted": {},
+   "biomass": {}
+  },
+  {
+   "cycle": 3,
+   "tick": 52019,
+   "beats": 48,
+   "knocks": 2,
+   "deaths": 0,
+   "bites": {},
+   "migrations": 0,
+   "events": {
+    "knock": 2,
+    "beat": 48
+   },
+   "records": {},
+   "counted": {},
+   "biomass": {}
+  },
+  {
+   "cycle": 4,
+   "tick": 68529,
+   "beats": 48,
+   "knocks": 2,
+   "deaths": 0,
+   "bites": {},
+   "migrations": 0,
+   "events": {
+    "knock": 2,
+    "beat": 48
+   },
+   "records": {},
+   "counted": {},
+   "biomass": {}
+  }
+ ]
+}

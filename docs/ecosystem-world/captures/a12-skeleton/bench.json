@@ -1,0 +1,35 @@
+{
+ "frames": 600,
+ "room": "r11",
+ "tier": "A",
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "frameMs": {
+  "median": 16.69999999999709,
+  "p95": 33.39999999999418,
+  "max": 33.5
+ },
+ "cpuMs": {
+  "tick": 0.03661229160087712,
+  "animate": 0.006395971760555194,
+  "draw": 0.01590994399873998,
+  "upload": 0.0039037122651228314,
+  "render": 0.10059757292203528
+ },
+ "gpuMs": {
+  "frameSync": 17.300000000745058
+ },
+ "counts": {
+  "real": 1,
+  "drawn": 1,
+  "abstract": 0,
+  "smallLamps": 0,
+  "dynPixels": 113,
+  "particles": 0,
+  "passes": 4
+ },
+ "syncMs": {
+  "median": 17.300000000745058,
+  "p95": 18.40000000037253
+ },
+ "seconds": 11.329
+}

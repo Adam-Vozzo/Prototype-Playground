@@ -1,0 +1,26 @@
+  world: 12 rooms, 16 room links, 1 component, cycle rank 5, 1 door, 3 dens, 3 secrets
+  r00: den region of (15,22) is 180 tiles
+  r00 low : from entry E->ES, S->ES; dens reached True; food in reach 2/2; wet tiles 12
+  r00 high: from entry E->ES, S->ES; dens reached True; food in reach 2/2; wet tiles 12
+  r20 low : from entry E->ESW, S->ESW, W->ESW, W*->W; dens reached True; food in reach 12/19; wet tiles 84
+  r20 high: from entry E->ESW, S->ESW, W->ESW, W*->W; dens reached True; food in reach 12/19; wet tiles 84
+  r20: grazer-only growth points (player never in reach): *(22,4) *(22,6) *(22,9) *(22,11) *(22,14) *(22,16) +(58,19)
+  r11 low : from entry E->ESW, S->ESW, W->ESW; dens reached True; food in reach 13/19; wet tiles 160
+  r11 high: from entry E->ESW, S->ESW, W->ESW; dens reached True; food in reach 19/19; wet tiles 1072
+  r02 low : from entry E->EN, N->EN; dens reached True; food in reach 14/14; wet tiles 60
+  r02 high: from entry E->EN, N->EN; dens reached True; food in reach 14/14; wet tiles 1458; trapped air tiles 80 rows 2-6
+  r10: no grid in this file (exits checked only through links)
+  r30: no grid in this file (exits checked only through links)
+  r01: no grid in this file (exits checked only through links)
+  r21: no grid in this file (exits checked only through links)
+  r31: no grid in this file (exits checked only through links)
+  r12: no grid in this file (exits checked only through links)
+  r22: no grid in this file (exits checked only through links)
+  r32: no grid in this file (exits checked only through links)
+  note: r00: E3: prop pipe to=E: partner in r10 unchecked (no grid yet)
+  note: r20: E3: prop rod to=S: partner in r21 unchecked (no grid yet)
+  note: r20: E3: prop pipe from=W: partner in r10 unchecked (no grid yet)
+  note: r11: E3: prop pipe to=S: partner in r12 unchecked (no grid yet)
+  note: E1, E2: skipped until every room has a grid (8 missing)
+
+OK: no errors

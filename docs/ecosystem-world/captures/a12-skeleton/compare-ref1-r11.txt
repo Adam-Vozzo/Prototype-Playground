@@ -1,0 +1,36 @@
+compare-ref1-r11: engine r11 at low (left) beside ref-1-gallery-lowtide (right), 4x. For look only (RULINGS R1).
+note: ref-1 is r11 at low tide, glow 1 (R1)
+
+engine still:
+rubric: compare-ref1-r11-engine (low)
+   PASS palette only                 0 stray colours
+   PASS 36 colours at most           30 on screen
+   PASS value: below L*12            64.7% (want 55-70)
+   PASS value: L*18-50               30.0% (want 22-35)
+   PASS value: above L*50            2.60% (max 4)
+   PASS value: above L*70            0.82% (under 1.2)
+   FAIL emitters 0.5-1.5%            0.27%
+   PASS organ 16 px at most          1 px
+   PASS carmine budget               0 C2 px (max 0)
+   PASS E runs 6 px at most          longest 4
+   PASS no W above the line          0 px
+   PASS no pale ramps below          0 px
+   PASS T only on the line           0 px elsewhere
+   PASS line unbroken                0 columns missing
+   PASS line 30 L* over beneath      min 45
+   PASS thin bright runs near line   longest 1 px (max 12)
+   SOME CHECKS FAIL
+
+reference (no masks: line checks not run):
+rubric: ref-1-gallery-lowtide (low)
+   PASS palette only                 0 stray colours
+   PASS 36 colours at most           34 on screen
+   PASS value: below L*12            60.2% (want 55-70)
+   PASS value: L*18-50               32.6% (want 22-35)
+   PASS value: above L*50            2.77% (max 4)
+   PASS value: above L*70            0.79% (under 1.2)
+   PASS emitters 0.5-1.5%            0.69%
+   PASS organ 16 px at most          10 px
+   PASS carmine budget               5 C2 px (max 16)
+   PASS E runs 6 px at most          longest 5
+   ALL MEASURED CHECKS PASS

@@ -1,0 +1,60 @@
+{
+  "_about": "The fixed list of shots for tools/ecosystem-world/capture.mjs (ENGINE.md 6.2). Owner: debug and capture (assignment 12); core/game.ts's owner may edit it by agreement (assignment 15). Tides are cycle seconds (low 20, high 157, flood 84 as ref-2). Tiles are room tiles under the references' player (RULINGS R1: the compares are for look only, so a tile that is solid in the room grid falls back to a safe tile). kind is measure.py's value-table row.",
+  "seed": 1,
+  "settleTicks": 120,
+  "tides": { "low": 20, "flood": 84, "high": 157 },
+  "rooms": ["r11", "r02", "r20", "r00"],
+  "player": {
+    "r11": { "tile": [11, 19], "glow": 1.0 },
+    "r02": { "tile": [15, 28], "glow": 1.0 },
+    "r20": { "tile": [53, 25], "glow": 1.0 },
+    "r00": { "tile": [25, 24], "glow": 1.0 }
+  },
+  "kinds": {
+    "den": "den",
+    "upper": "upper",
+    "low": "low",
+    "flood": "flood",
+    "high": "flood"
+  },
+  "compares": [
+    { "ref": "ref-1-gallery-lowtide", "room": "r11", "tide": "low", "tile": [11, 19], "glow": 1.0, "kind": "low", "note": "ref-1 is r11 at low tide, glow 1 (R1)" },
+    { "ref": "ref-2-cistern-hightide", "room": "r02", "tide": 84, "tile": [52, 6], "glow": 0.55, "kind": "flood", "note": "ref-2 is r12 at flood (t 84), glow 0.55; r02 at flood until assignment 14 lands r12" },
+    { "ref": "ref-3-pumphall", "room": "r20", "tide": "low", "tile": [53, 25], "glow": 1.0, "kind": "upper", "note": "ref-3 is r20, glow 1" },
+    { "ref": "ref-4-den", "room": "r00", "tide": "high", "tile": [25, 24], "glow": 1.0, "kind": "den", "note": "ref-4 is den D2 in r21 at high tide; r00 until assignment 14 lands r21" },
+    { "ref": "ref-6-beds-lowtide", "room": "r02", "tide": "low", "tile": [15, 28], "glow": 1.0, "kind": "low", "note": "ref-6 is r02 at low tide (assignment R)" }
+  ],
+  "strip": {
+    "room": "r02",
+    "heights": [20, 65, 74, 82, 157],
+    "note": "Five tide heights from low to high: r02's line at y 31, 24, 17 and 10, then high water (the crown pocket). Replace with assignment R's five when its painted strip lands."
+  },
+  "timelapse": { "rooms": ["r02", "r11"], "frames": 12, "cols": 4 },
+  "flickerRooms": ["r11", "r02", "r20", "r00"],
+  "scripts": {
+    "idle": [{ "ticks": 48, "input": {} }],
+    "walk": [{ "ticks": 48, "input": { "moveX": 1 } }],
+    "jump": [{ "ticks": 2, "input": { "jump": true, "jumpPressed": true } }, { "ticks": 46, "input": { "moveX": 1, "jump": true } }],
+    "wade": [{ "ticks": 48, "input": { "moveX": -1 } }]
+  },
+  "sheets": [
+    { "species": "player", "room": "r11", "tide": "low", "script": "walk", "frames": 24, "every": 2, "cols": 8, "scale": 4 },
+    { "species": "player", "room": "r11", "tide": "low", "script": "jump", "frames": 24, "every": 2, "cols": 8, "scale": 4 },
+    { "species": "lintel", "room": "r11", "tide": "low", "script": "wade", "frames": 24, "every": 4, "cols": 8, "scale": 4, "spawn": [40, 26] },
+    { "species": "float", "room": "r11", "tide": "high", "script": "idle", "frames": 24, "every": 4, "cols": 8, "scale": 4, "spawn": [30, 12] },
+    { "species": "stud", "room": "r11", "tide": "low", "script": "idle", "frames": 24, "every": 4, "cols": 8, "scale": 4, "spawn": [20, 14] }
+  ],
+  "determinism": {
+    "ticks": 3600,
+    "every": 600,
+    "script": [
+      { "ticks": 300, "input": {} },
+      { "ticks": 120, "input": { "moveX": 1 } },
+      { "ticks": 2, "input": { "jump": true, "jumpPressed": true } },
+      { "ticks": 60, "input": { "moveX": 1, "jump": true } },
+      { "ticks": 240, "input": { "moveX": -1 } },
+      { "ticks": 120, "input": { "glowUp": true } }
+    ]
+  },
+  "bench": { "room": "r11", "frames": 600, "tier": "A" }
+}

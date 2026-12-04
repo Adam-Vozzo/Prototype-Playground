@@ -1,0 +1,36 @@
+compare-ref4-r00: engine r00 at high (left) beside ref-4-den (right), 4x. For look only (RULINGS R1).
+note: ref-4 is den D2 in r21 at high tide; r00 until assignment 14 lands r21
+
+engine still:
+rubric: compare-ref4-r00-engine (den)
+   PASS palette only                 0 stray colours
+   PASS 36 colours at most           31 on screen
+   PASS value: below L*12            89.1% (want 75-100)
+   PASS value: L*18-50               8.4% (want 0-15)
+   PASS value: above L*50            0.91% (max 1)
+   PASS value: above L*70            0.07% (under 1.2)
+   PASS emitters                     0.09% (max 1.5)
+   PASS organ 16 px at most          1 px
+   PASS carmine budget               0 C2 px (max 0)
+   PASS E runs 6 px at most          longest 3
+   PASS no W above the line          0 px
+   PASS no pale ramps below          0 px
+   PASS T only on the line           0 px elsewhere
+   PASS line unbroken                0 columns missing
+   PASS line 30 L* over beneath      min 45
+   PASS thin bright runs near line   longest 1 px (max 12)
+   ALL MEASURED CHECKS PASS
+
+reference (no masks: line checks not run):
+rubric: ref-4-den (den)
+   PASS palette only                 0 stray colours
+   PASS 36 colours at most           28 on screen
+   PASS value: below L*12            88.3% (want 75-100)
+   PASS value: L*18-50               7.7% (want 0-15)
+   PASS value: above L*50            0.82% (max 1)
+   PASS value: above L*70            0.11% (under 1.2)
+   PASS emitters                     0.11% (max 1.5)
+   PASS organ 16 px at most          6 px
+   FAIL carmine budget               21 C2 px (max 16)
+   PASS E runs 6 px at most          longest 3
+   SOME CHECKS FAIL

@@ -1,0 +1,34 @@
+{
+ "seed": 1,
+ "ticks": 3600,
+ "every": 600,
+ "pageA": [
+  "ee946e86",
+  "1338793c",
+  "f68ff393",
+  "e77c3113",
+  "9447e8a2",
+  "8011eb50",
+  "dc5edbef"
+ ],
+ "pageB": [
+  "ee946e86",
+  "1338793c",
+  "f68ff393",
+  "e77c3113",
+  "9447e8a2",
+  "8011eb50",
+  "dc5edbef"
+ ],
+ "node": [
+  "ee946e86",
+  "1338793c",
+  "f68ff393",
+  "e77c3113",
+  "9447e8a2",
+  "8011eb50",
+  "dc5edbef"
+ ],
+ "nodeError": null,
+ "pngEqual": true
+}

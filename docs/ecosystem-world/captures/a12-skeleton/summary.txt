@@ -1,0 +1,58 @@
+capture all: docs/ecosystem-world/captures/a12-skeleton  seed 1
+  ran    ok    validate rooms  (0.2 s)
+  ran    ok    build  (0.6 s)
+  ran    ok    stills  (3.7 s)
+  ran    ok    maps  (1.4 s)
+  ran    ok    compares  (2.5 s)
+  ran    ok    tide strip and time-lapse r02  (2.0 s)
+  ran    ok    tide strip and time-lapse r11  (2.0 s)
+  ran    ok    flicker r11  (5.9 s)
+  ran    ok    flicker r02  (4.9 s)
+  ran    ok    flicker r20  (5.6 s)
+  ran    ok    flicker r00  (5.0 s)
+  ran    ok    sheets  (2.4 s)
+  ran    ok    bench  (12.5 s)
+  ran    FAIL  rubric  (1.2 s)
+  ran    ok    determinism  (4.1 s)
+  ran    ok    phone  (4.4 s)
+  ran    ok    soak log  (0.0 s)
+  ran    ok    event log  (1.4 s)
+
+checks:
+  PASS  validate-rooms  OK: no errors
+  PASS  stills  16 pictures in docs/ecosystem-world/captures/a12-skeleton
+  PASS  map-low  1280 x 540
+  PASS  map-high  1280 x 540
+  PASS  compare ref1 r11  engine rubric fail (for look only)
+  PASS  compare ref2 r02  engine rubric fail (for look only)
+  PASS  compare ref3 r20  engine rubric fail (for look only)
+  PASS  compare ref4 r00  engine rubric pass (for look only)
+  PASS  compare ref6 r02  engine rubric fail (for look only)
+  PASS  strip r02  5 heights
+  PASS  timelapse r02  12 frames over one cycle
+  PASS  strip r11  5 heights
+  PASS  timelapse r11  12 frames over one cycle
+  PASS  flicker r11 run 1  worst 0.0000% (limit 0%)
+  PASS  flicker r11 run 2  worst 0.0000% (limit 0.05%)
+  PASS  flicker r02 run 1  worst 0.0000% (limit 0%)
+  PASS  flicker r02 run 2  worst 0.0000% (limit 0.05%)
+  PASS  flicker r20 run 1  worst 0.0000% (limit 0%)
+  PASS  flicker r20 run 2  worst 0.0000% (limit 0.05%)
+  PASS  flicker r00 run 1  worst 0.0000% (limit 0%)
+  PASS  flicker r00 run 2  worst 0.0000% (limit 0.05%)
+  PASS  sheet player walk  24 frames
+  PASS  sheet player jump  24 frames
+  SKIP  sheet lintel  species not available yet
+  SKIP  sheet float  species not available yet
+  SKIP  sheet stud  species not available yet
+  PASS  bench  median 16.7 ms, p95 33.4 ms, max 33.5 ms (recorded)
+  FAIL  rubric  measure: 23 stills, 3 pass, 20 fail
+  PASS  determinism hashes  7 hashes over 3600 ticks
+  PASS  determinism final png  identical bytes
+  PASS  determinism node = browser  same hashes
+  PASS  phone 390x844 targets  0 under 40 px, 0 under 24 px
+  PASS  phone 844x390 targets  0 under 40 px, 0 under 24 px
+  SKIP  soak  soak.mjs does not exist yet (assignment 10)
+  PASS  event log  5 tides, NaN positions 0
+
+every step ran; 30 pass, 1 fail, 4 skipped
