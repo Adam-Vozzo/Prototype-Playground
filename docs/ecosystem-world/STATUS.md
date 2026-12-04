@@ -125,16 +125,16 @@ it before the next wave.
    collides on flat tiles and the cut between two test rooms works. Contract changes accepted:
    `SaveState` gained `clockOffset`, `worldRng`, `wakeDen`, `secrets`; `InputSource` gained `pad()`.
    `contracts.ts` is the truth where it differs from `ENGINE.md` 2.1.
-2. **Engine wave** (assignments 2 to 12, Opus, two at a time, files do not overlap) plus the ref-6
-   painter (Opus) and its review (Fable). **Running**: workflow script
-   `ebblight-round1b-engine-wave`. Queue order: 2, 3, 6, 5, 4, 7, ref-6, 12, 8, 9, 10, 11. Each
-   builder saves evidence images to `updates/round-1/NN-*.png`. In parallel a doc sweep (Opus)
-   applies `RULINGS.md` to the other documents and corrects `WORLD.md` section 3 for the eight
-   ungridded rooms. Check when it returns: `npm run build`, `lint-sim.mjs`, the validator, each
-   builder's own check; fold `src/prototypes/ebblight/world/FORMAT.md` into `WORLD.md` 4.5; apply
-   contract requests.
-3. **Animals and rooms** (13 grazers, 13b Lintel, 14 the other eight rooms), then **integration**
-   (15) and `capture.mjs all --name round-1`.
+2. **Engine wave** (assignments 2 to 12). **Done and committed**: all eleven modules build together
+   (`npm run build` passes; stubs left: `species/index.ts` for step 3, `ui/audio.ts` for round 2).
+   ref-6 and ref-7 are painted and the wet rule is one function (`eblib.wet_water`); the art
+   director's review of them (Fable) is the last thing running in workflow
+   `ebblight-round1b-engine-wave`. The doc sweep is done.
+3. **Animals, rooms, integration.** **Running**: workflow `ebblight-round1c-animals-rooms-integration`
+   (Opus). In parallel: 13 grazers then 13b Lintel; 14 the other eight rooms in two halves; 15 part 1,
+   wiring (every open row of the contract table below, plus rest, death, bites, restart). Then 15
+   part 2: whole-game checks, soak on the full map, `capture.mjs all --name round-1`, and
+   `updates/round-1/README.md` indexing the captures for the critics.
 4. **Critics** (six, on Fable, `CRITICS.md`), then fixes or reverts, `ROUNDS.md`, a visual update
    to the owner, PR, merge on green.
 
