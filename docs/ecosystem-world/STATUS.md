@@ -55,6 +55,20 @@ tracked here.
   (`resumeFromRunId`) or start a follow-up script for the unfinished steps. Never redo finished work.
 - Commit and push work in progress at every check.
 
+## Visual updates (owner's standing instruction)
+
+The owner wants regular visual updates on creatures, biomes, lighting and colours. At every check
+that has something new to show, send images with `SendUserFile` (display `render`) and say in one
+line each what they show. Good material:
+
+- new or changed reference frames and the palette;
+- creature close-ups and model sheets, and motion contact sheets once creatures move;
+- engine captures of each biome at low and high tide, beside the matching reference frame;
+- lighting debug views (lights off, food light only, lamps only) and before/after pairs for fixes.
+
+Composite sheets made for updates live in `updates/` (close-ups are cut from frames at 1x and
+enlarged with nearest-neighbour scaling). Never send the same image twice unless it changed.
+
 ## The round loop
 
 1. Builders implement this file's "Next round" plan, each on its own files.
