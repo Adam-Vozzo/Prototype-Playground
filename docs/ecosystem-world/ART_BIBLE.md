@@ -4,7 +4,14 @@ The locked direction: pitch C ("Wet light"), with pitch A's depth and scale and 
 creature rule and hue ownership. Palette, painters and the measurable rubric (`rubric()`):
 `tools/ecosystem-world/concept/eblib.py`. The four locked frames are in `refs/`, one per biome, each
 painted by a script beside `eblib.py`; `refs/README.md` says what each one locks. Coordinates are 1x
-pixels; lightness is CIE L*.
+pixels; lightness is CIE L*. Where this file and `RULINGS.md` disagree, the rulings win; the rulings
+that touch the look are folded in below and cited as R1 to R11.
+
+**The frames lock the look, not the layout** (R1). They fix palette, value structure, light,
+materials, machines, water and how animals are drawn. They do not fix where walls, ladders or exits
+are: room grids come from `WORLD.md` and serve play. A capture is compared with its frame for look
+only. A layout difference is never a fault; a difference in how a brick, a gate, a pool of light or
+an animal is drawn is.
 
 ## 1. Pillars
 
@@ -43,6 +50,9 @@ pixels; lightness is CIE L*.
 
 - One sub-palette per region: `LUT_DRY` (K S B V), `LUT_ASH` (K A B V), `LUT_WET` (K W, V1-V4,
   S1-S3, B1-B3), `LUT_DEN` (K B, S1-S2, V1-V3). E, O, T and C are written after the grade.
+- **The den region** (R5f) is the flood fill from a room's `d` tile, bounded by solids and the bore's
+  `O` block, with the rims of the solids round it. Its pixels use the den sub-palette in any room,
+  whatever the room's own `lut`: den D2 sits in a dry room and D3 in an ash one.
 - Inside a region the snap is split by the light that owns the pixel, so a hue never leaves its
   light. Brick (B) is offered only where the player's amber owns the pixel, and on the 3 px of
   solid rim beside it: a dim warm brick under grate light or ambient must fall to K, S or A, never
@@ -108,6 +118,11 @@ pixels; lightness is CIE L*.
   with the water.
 - **L1 back wall**, with the tide chart and all flora.
 - **L2 machine.** One per room: gate, flywheel, pump casing, header tank.
+- **The back plane** (R2). L1 and L2 never collide (collision is tiles only), but they are surfaces.
+  The terrain bake keeps a substrate class per pixel: none (an opening or a far hall), brick, iron,
+  copper; machine painters write iron or copper where they draw plate or pipe. Seam-glow grows only
+  on brick, rivet-buttons only on iron (a machine's plates included), and Studs walk only on brick
+  and iron. Openings and far halls carry nothing.
 - **L3 play plane.** Solids and animals. Solids are straight, on the 5 px grid, 2 tiles thick or more;
   every curve belongs to L0-L2.
 - **L4 water. L5 foreground.** Under 12% of the frame, never in the middle half.
@@ -128,13 +143,20 @@ pixels; lightness is CIE L*.
   Everything behind the water is that band stepped down: the nearest far hall 2, the next ones 1,
   the back wall and near piers 3 (ink with faint courses), the machine 4. Far piers stand open at
   the foot: the floor between them is water.
+- **One wet rule** (R3). The sheet of ref-1 (murk over a lit wall) and the tank of ref-2 (everything
+  behind the water a step of the tank band) are two depths of one rule: a single function in
+  `eblib.py`, continuous in the depth below the line and in the height of the water column, that
+  reproduces each frame at its own depth. A room passes from sheet to tank as the line rises with no
+  jump. The engine ports that function. It is painted with a tide strip (one room at five tide
+  heights) and checked against ref-6 (section 12).
 - **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak.
 - **Caustics.** Dashes of 8 px or less: a gain on whatever light owns the pixel, within 20 px of the
   line. Never emitters, never a room's main light. A 64 px tile read twice (min), gated by 160 px
   noise.
 - **Baked marks.** A limescale crust at high water (y 50 in ref-1) across every layer; below it a
   stain, darker and greener toward low water (on the machine: one flat step), with unlit mineral
-  rings; gauge boards with ticks only.
+  rings; gauge boards with ticks only. The stain is also how a wall says it cannot be climbed: the
+  player climbs dry masonry above the crust only (R5b), so stained brick reads as slick.
 - **Wet band.** 16 px above a falling line: albedo x0.7, ragged top, drying at 0.5 px/s. A rising
   line has none.
 - **Bottom row at full flood.** The line leaves the frame; air trapped under crowns keeps 24 px of it
@@ -144,22 +166,29 @@ pixels; lightness is CIE L*.
 
 - **Dry upper works.** Ref-3. `LUT_ASH`: warm ash through roof grates, ash far halls. Dry brick,
   rust runs, dust; no crust or stain. Water stands in troughs, pits and header tanks: a short line
-  that never moves, with floats on it. Seam-glow near leaks, rivet-buttons on beam engines, studs.
+  that never moves, with floats on it. Seam-glow near leaks, rivet-buttons on beam engines, Studs. Bead-strings here are rare (R11): at most
+  three in a room, each below a leak, beaded with a hot tip; never leafy, never a curtain.
 - **Tidal middle galleries.** Ref-1: cold stone light, the full tide chart, sluice gates. Low tide:
-  bead curtains hang, lintels wade, floats ride the line. High tide: the gate is a silhouette in lit
+  bead curtains hang, Lintels wade, Floats ride the line. High tide: the gate is a silhouette in lit
   water.
-- **Drowned lower cisterns.** Ref-2. Colonnades with flat soffits and arcades behind. No grates:
-  light is food that never dries, what the line carries down, and at most one roof well, the open
-  shaft up to the gallery above (three stone steps on the lid wall, one flat wedge in the water).
-  No crust: the whole room lies below high water and is stained throughout. Low tide bares feeding
-  beds under dark air. Flood is the wet rule at full strength: the tank of section 6, columns stepping
-  away, the Shutter.
-- **Dens.** `LUT_DEN`, the exception to pillar 1: a dry valve chamber behind a 10 px copper bore,
-  the only opening that small. The bore is drawn in section like every play-plane passage: V2
-  flanges 6 x 24 px at both mouths, V1 inside, K2 crown and invert. It is the one surface that holds
-  V with no light on it (elsewhere unlit copper falls to ink), so a den mouth can be found in the
-  dark. Inside: no food, line or grate. The player's light on true brick is the whole picture, the
-  machine is black iron against it. In a tidal room the bore's sill stands above the crust. Ref-4.
+- **Drowned lower cisterns.** Ref-2 at flood, ref-6 at low tide (R3). Colonnades with flat soffits
+  and arcades behind. No grates: light is food that never dries, what the line carries down, and at
+  most one roof well, the open shaft up to the gallery above (three stone steps on the lid wall, one
+  flat wedge in the water). No crust: the whole room lies below high water and is stained
+  throughout. Low tide bares feeding beds under dark air, lit by food alone: a 15 px sheet over the
+  floor, deeper water only in sumps (R5a), and never a generic dark cave. Flood is the wet rule at
+  full strength: the tank of section 6, columns stepping away, the Shutter. A room whose outside is
+  only seen (the outfall) shows it as a far hall whose far end is pale grate haze; it casts no light
+  into the room (R10).
+- **Dens.** `LUT_DEN` over the den region (section 2), the exception to pillar 1: a dry valve
+  chamber behind a 10 px copper bore, the only opening that small. The bore is 10 px in diameter
+  (the 2 x 2 tile `O` block) and may be any length (R1). It is drawn in section like every
+  play-plane passage: V2 flanges 6 x 24 px at both mouths, V1 inside, K2 crown and invert. It is the
+  one surface that holds V with no light on it (elsewhere unlit copper falls to ink), so a den mouth
+  can be found in the dark. Inside: no food, line or grate. The player's light on true brick is the
+  whole picture, the machine is black iron against it: a gate-valve stack taller than it is wide
+  (ref-4: 29 x 61 px), scaled to the chamber. In a tidal room the bore's sill sits 2 tiles above the
+  room's crust row. Chamber sizes are `WORLD.md`'s, not ref-4's. Ref-4.
 
 ## 8. Shape language
 
@@ -171,29 +200,57 @@ pixels; lightness is CIE L*.
   no run over 10 beads, and where a colony covers more than three courses no run over 6.
   *Rivet-buttons*: lit rivet heads, some swollen to 4x4. *Bead-strings*: 1 px threads, a bead every
   4 px, a hot tip; they hang in air and float up under water. Colonies have gaps and ragged edges.
+  In a dry upper-works room bead-strings are at most three, only below a leak, always beaded with a
+  hot tip, never leafy and never a curtain (R11).
   Grazed discs (r 6-9 px) go dark, so a feeding grazer sits in the hole it ate. In tidal rooms
   nothing grows above the crust.
+- **How far one growth point reaches** (R2). One seam-glow point (`*` in a room grid) grows a colony
+  along the joints within 14 px of it; one rivet-button point (`+`) lights rivet heads within 16 px;
+  one bead-string anchor (`!`) hangs one string 20 to 45 px long (by hash). Seam-glow grows only on
+  brick, rivet-buttons only on iron, including a machine's plates: a machine in a captured room
+  carries its own growth points (r11's gate leaf has `+` points).
 - **How it spreads.** From low water upward: along a lip, up each upright to a different height, out
   along a ledge only within 12 px of an upright. Whole panels stay bare. Of any 8 rivet heads in a
   row 5 at most are lit, two neighbours never both bloom, and in the heart of a colony dim beads
-  fill the seam between heads. A curtain is eaten short above a float. Regular rows of equal dots
+  fill the seam between heads. A curtain is eaten short above a Float. Regular rows of equal dots
   read as indicator lights: a fault. In a dry room growth starts at a leak and follows the water:
   along a bed joint to the next perpend, down a course, and on, two or three trickles that thin to
   one (ref-3). Every course beaded from side to side reads as a lamp matrix: a fault.
 - **Creatures.** One closed K1 mass plus 1 px threads, one organ row, one translucent part (0.35 of
-  what is behind). No outline or texture.
+  what is behind). No outline or texture. Six species, each a piece of waterworks kit; Turnkey and
+  Caisson are accepted as painted on `refs/ref-5-creatures.png` (R7), their painters moving into
+  `eblib.py` in round 2.
   - *Player*, 20x6: low long-tailed amphibian, gill plumes, throat sac (4x3 full, an ember dim). Warm
     ink (B1), never black; a B3 rim on back, gills and tail wherever the backdrop is dark. No ears;
-    legs are 1 px stubs; the tail tapers from the body's depth and lies low. At rest in a den it
-    lies flat, 20x5, the sac 3x2 between chin and floor (pose `rest`).
-  - *Stud*, 5x5: bolt-head grazer of plates. Slot shut, it is one more bolt.
+    legs are 1 px stubs; the tail tapers from the body's depth and lies low. The sac hangs under the
+    chin, never on the head or the back (R11). At rest in a den it lies flat, 20x5, the sac 3x2
+    between chin and floor (pose `rest`).
+  - *Stud*, 5x5: bolt-head grazer of plates. Slot shut, it is one more bolt. It lives on the back
+    plane (R2): drawn on the wall, behind the player and every other animal.
   - *Float*, 19x10: ball-float grazer of the line: dome, gut window, keel, two outriggers.
+  - *Turnkey*, 16x17: a five-spoke hand-wheel. A 5x5 K1 hub with a 1 px axle hole (no eyes), five
+    spokes swept like an impeller's vanes (2 px to r 5, then 1 px threads to the tips at r 8), a
+    translucent web between the tips edged by a near-round rim thread, so the outline is a wheel and
+    never a star. One carmine pit on each spoke tip, C2 with a C1 neighbour toward the hub: 5 C2 px.
+    The waterworks' own wheels have four straight spokes; five swept ones are the tell.
   - *Lintel*, about 55x100: a sluice gate in its frame. Ribbed beam (5 px deep at the hips, cambered
     4 px) on two near-vertical stilts with foot pads, a toothed leaf with a translucent web, five
-    pits along the soffit. It stands inside an arch as one more doorway.
-  - *Shutter*, 15 px thick, 200 px long at most: a roller shutter. Plates 7 px long; each gap
+    pits along the soffit. It stands inside an arch as one more doorway. The leaf is one rigid plate
+    (R11): it drops and lifts as a whole and never sways as separate strands, reaches toward a sound
+    or lifts prey. Nothing about it may read as tentacles.
+  - *Shutter*, 15 px thick, 200 px long at most: a roller shutter. Straight plates 15 px deep (the
+    body's thickness) and 7 px long; it bends only at the gaps between them (R11), and each gap
     notches the outside of a bend (1 to 3 px, wider as the bend tightens), so the silhouette is slats
-    and never a smooth tube. Carmine leaks from those gaps; it is dark only when straight and still.
+    and never a smooth tube. Carmine leaks from those gaps, at most 48 C2 px; it is dark only when
+    straight and still.
+  - *Caisson*, 66x42 walking, 73x35 settled: a walking diving bell, the one animal at the colossal
+    scale. Near-vertical flanks flaring to a 64 px lip, rounded shoulders, a flat crown with a 5x3
+    lifting lug, plate seams that notch crown and flanks, a 6 px skirt of translucent membrane with a
+    wavy hem, ten 2 px pillar legs that knuckle out under the lip when it settles. Its organ row is
+    four portholes scattered at different heights and sizes, each an ink ring with E2 to E4 inside:
+    a grazer's gut, so E4 is allowed in one of them. Never four equal lights in a row, never two lit
+    windows side by side near the crown. The bell is drawn dark inside: no second water line (R7).
+    It shelters what stands near or under it and is never ridden (R11).
 - An unlit hunter still shows: a broken K3 top rim, T2 rings where feet break the line, and the beads
   it eclipses.
 
@@ -202,19 +259,32 @@ pixels; lightness is CIE L*.
 - The world is still. Only water, light on water, threads, drips, motes and animals move. Water
   effects step at 10 Hz.
 - Bodies are dragged along a path; limbs, plumes and tails arrive late.
-- Predators commit and hold. Lintel: one stilt at a time, half-second holds; the leaf swings, then
-  drops. Shutter: squeeze then glide every 1.2 s. Floats: 6 px darts. Studs creep and clamp.
+- Predators commit and hold. Lintel: one stilt at a time, half-second holds; the strike is a drop:
+  the beam sinks and the leaf drops as one plate, then lifts as one (R11). Shutter: it telescopes,
+  squeeze then glide every 1.2 s, bending only at its plate gaps and never in a smooth travelling
+  wave like an eel (R11). Turnkey: one spoke at a time when it prowls, a free-rolling wheel when it
+  hunts. Floats: 6 px darts. Studs creep and clamp. Caisson: one leg at a time, 4 px/s.
 - Glow is behaviour: pits brighten for 6 ticks and flash twice before a strike; slits open with bend;
   a gut slot shuts under a passing shadow; the sac swells with glow.
-- Warnings come in light and water first: the line lifts, the vault dims, the surface breaks.
+- Warnings come in light and water first: the line lifts, the vault dims, the surface breaks. And
+  through animals (R6): at the priming knock Studs creep up out of the stain, Lintels walk for
+  their roost, Floats bunch into rafts, Turnkeys roll for high ground.
 - Reduced motion freezes caustics, row slip and motes; tide and animals continue.
 
 ## 10. UI
 
 Nothing inside the frame: no text, numerals, icons or meters. Tide is read from the line, gauge
 boards, the wet band, bead-strings and animal traffic; glow from the sac's size; hunger from its
-resting step. Touch pad, pause and menus are DOM controls outside the canvas where the viewport
-allows, built to `DESIGN.md`, in K and S colours only.
+resting step. Touch pad, pause and menus are DOM controls outside the canvas, built to `DESIGN.md`,
+in K and S colours only.
+
+- **Phone layout** (R8). Tuned for landscape: the move pad left of the picture and the buttons
+  right of it, both outside it. If a side gutter is narrower than 132 px, the picture drops one
+  whole-pixel scale step to make room; in landscape the controls never cover the frame. In portrait
+  the picture sits full width at the top with the pad below it, and one dismissible line of text:
+  "Turn your phone sideways for a bigger picture."
+- **Button labels are verbs:** Jump, Eat, Brighten, Dim. Buttons that start work (Restart) show the
+  busy state of `DESIGN.md` section 5.
 
 ## 11. What we take, what we never take
 
@@ -229,12 +299,28 @@ allows, built to `DESIGN.md`, in K and S colours only.
   jewel pools on pure black; wireframe room outlines; a lantern item.
 - **Never, from stock fantasy:** mushrooms, crystals, vines, fronds, fireflies, stalactites, cave
   walls, paired red eyes, torches, fire, sun.
+- **Never, from this game's own watch list** (R11, checked by the critics every round): a Lintel
+  leaf that sways as strands, reaches or lifts (tentacles); a Shutter that bends in a smooth wave
+  (an eel); a sac on the head or back, or a black body (a lizard with a coloured head); a Caisson
+  ridden like a vehicle; bead-strings in a dry room that are leafy, curtained or more than three.
+- These never lists apply to motion and behaviour as well as to pictures (R11).
 - No name, glyph, layout or image from any game; nothing downloaded, traced or sampled.
 
 ## 12. State of the references
 
-All four frames are locked. `refs/README.md` says what each locks and how to repaint it. Every frame
-passes every measured check of `rubric()`, and each script renders check 6 with `--lights-off`.
+All four room frames are locked, and so is the creature sheet `ref-5-creatures` (all six species
+and the player, `CREATURES.md` section 6). `refs/README.md` says what each locks and how to repaint
+it. Every frame passes every measured check of `rubric()`, and each script renders check 6 with
+`--lights-off`.
+
+A fifth room frame is painted in round 1 (R3): **ref-6-beds-lowtide**, r02 Low Beds at low tide,
+bare feeding beds lit by food alone under dark air, the room most likely to turn into a generic dark
+cave. With it, the wet rule becomes one function in `eblib.py` (section 6) and a tide strip shows
+one room at five tide heights. Until ref-6 is locked, a bottom-row room at low tide is judged
+against this file's section 7 and ref-1's dry rule.
+
+Which room each frame is compared with (R1): ref-1 is r11 at low tide; ref-2 is r12 at flood; ref-3
+is r20; ref-4 is den D2 in r21 at high tide; ref-6 is r02 at low tide. The compare is for look only.
 
 | Frame | Biome | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters | C2 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -257,7 +343,8 @@ say what the frames do where they had disagreed with it.
 Apply to 1x engine captures beside the references. Round 1 also checks a phone in daylight; if cut
 lines vanish, widen K2/K3. `eblib.rubric()` measures checks 1 to 4 and the E-run part of 8 on a
 still, and every frame script renders check 6 with `--lights-off`; the engine's capture tool should
-print the same numbers. The rest needs eyes. Compare a capture with the frame of its own biome.
+print the same numbers. The rest needs eyes. Compare a capture with the frame of its own biome, for
+look only (R1): where walls, ladders and exits stand is `WORLD.md`'s business, never a fault here.
 
 **Pass or fail**
 
