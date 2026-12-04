@@ -187,7 +187,7 @@ BED1, BED3, BED4 = 170, 84, 170
 
 solid = empty()
 # P1: ceiling with a grate slot, bed under a 24 px sheet
-SL0, SL1 = 26, 82
+SL0, SL1 = 12, 96
 solid |= rect(2, 2, 106, 12) & ~rect(SL0, 2, SL1, 12)
 solid |= rect(2, BED1, 106, 178)
 # P2: ceiling course and the walkway ledge
@@ -368,7 +368,7 @@ lift4 = np.clip(np.round(3.6 - (top_of - YS4) / 3.0), 0, 3).astype(int) * P4.any
 amb_map = np.where(P1 | P3, 0.60, 0.50)
 
 # P1: grate shaft, three flat steps dimming down the wall; it lights the far arch
-sh1 = shaft(SL0, SL1, 12, 0.10, occ, soft=2.5) * P1
+sh1 = shaft(SL0, SL1, 12, 0.03, occ, soft=2.5) * P1
 sh1_b = bands(sh1 * np.clip(0.98 - (Y - 12) / 260.0, 0, 1), (0.12, 0.46, 0.74), (0.45, 0.72, 1.0), edge=0.05)
 sh1_on = bands(sh1, (0.5,), (1.0,), edge=0.0)
 shadowA = shift((ltA['body'] | ltB['body']).astype(float), -2, 3)
