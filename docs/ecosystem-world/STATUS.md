@@ -36,11 +36,19 @@ tracked here.
 | `ENGINE.md` | Module map, contracts, frame, tools, work split | round 0, in progress |
 | `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | not started |
 
-## How agents are run (owner's standing instruction)
+## How agents are run (owner's standing instruction: use discretion per role)
 
-- **Fable orchestrates; every subagent runs on Opus.** In workflow scripts every `agent()` call sets
-  `model: 'opus'`; Agent-tool calls pass `model: "opus"`. This follows
-  `https://flaviocopes.com/fable-orchestrator/` and keeps the 5-hour usage limit from stopping rounds.
+- **Fable decides and judges; Opus builds.** The owner's instruction is to use discretion per role.
+  - *Fable* (omit `model`, so the agent inherits the session model): the orchestrator, every critic
+    and judge, the lead art director's accept or reject calls, the engine architect, the
+    completeness critic. These steer everything downstream and produce few tokens.
+  - *Opus* (`model: 'opus'` on `agent()`, `model: "opus"` on the Agent tool): researchers, painters,
+    design drafters and every builder and fixer. This is where most tokens go, and a locked spec
+    plus a strict critic carries the work.
+  - Escalate one builder to Fable only when critics show Opus cannot reach the reference on that
+    item after two rounds.
+  - Background: `https://flaviocopes.com/fable-orchestrator/`. Fable use counts roughly double
+    against the 5-hour limit, which stopped round 0 twice.
 - The container has 4 cores, so only two agents run at once. Keep each agent's task small enough that
   an interruption loses little: agents write their main file early and refine it.
 - When a workflow stops on a usage limit or a container restart, resume it from its journal
