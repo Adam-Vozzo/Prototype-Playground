@@ -391,7 +391,19 @@ export interface RoomAnalysis {
   states: StateAnalysis[];
 }
 
-export function analyseRoom(def: WorldDef, room: RoomDef): RoomAnalysis {
+/** The room as the game's grid sees it: a door prop with `state=open` is air (world/grid.ts). */
+function withOpenDoors(room: RoomDef): RoomDef {
+  const open = room.props.filter((p) => p.kind === 'door' && p.args.state === 'open');
+  if (!open.length) return room;
+  const tiles = room.tiles.slice();
+  for (const p of open) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) {
+    if (inRoom(x, y) && tiles[idx(x, y)] === T.DOOR) tiles[idx(x, y)] = T.AIR;
+  }
+  return { ...room, tiles };
+}
+
+export function analyseRoom(def: WorldDef, room0: RoomDef): RoomAnalysis {
+  const room = withOpenDoors(room0);
   const growth = room.marks.filter((m) => isGrowth(m.kind));
   const dens = room.marks.filter((m) => m.kind === 'rest');
   const states: StateAnalysis[] = [];

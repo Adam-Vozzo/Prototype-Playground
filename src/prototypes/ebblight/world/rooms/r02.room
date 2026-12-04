@@ -14,7 +14,10 @@ pool C 13 29
 prop machine L2 22 12 23 22 kind=fallen-valve-disc
 prop pier L2 12 6 5 28
 prop pier L2 46 6 5 28
-prop farhall L0 2 6 61 28 kind=colonnade vp=40,31 steps=0.62,0.38,0.23
+# Integration (15 part 2): the far hall is the east bay beyond the pier only, unlit, as ref-6 has
+# it (dark arcade at the east end, brick elsewhere). Across the whole back and lit it was pale S5
+# haze, the brightest thing in the room (the same fault r12 fixed with lit=0).
+prop farhall L0 51 6 12 28 kind=colonnade vp=56,31 steps=0.62,0.38,0.23 lit=0
 prop arch L1 30 2 16 5 kind=vault-crown
 prop gauge L1 58 6 1 28
 grid

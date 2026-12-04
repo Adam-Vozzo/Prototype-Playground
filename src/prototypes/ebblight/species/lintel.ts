@@ -62,7 +62,7 @@ import { alarmOf } from './stud';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
 export const LINTEL = {
-  HIP_H: 86, DUCK_H: 70, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2,
+  HIP_H: 86, DUCK_H: 59, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2,
   CARRY: 12, CARRY_STALK: 6, CARRY_T: 24, SWING_AT: 3, SWING_T: 27, HOLD_T: 30, HOLD_STALK: 48,
   LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12,
   TELL_T: 22, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_T: 30, RECOVER_S: 1.5, COMMIT_S: 0.4,
@@ -102,6 +102,7 @@ interface LintelSim {
   blocked: number;         // seconds since a step was refused, or -1
   // goals
   wantX: number;           // world x it walks toward, NaN to stand
+  badGoal: number;         // the last node it could not reach (skipped when it wades on)
   goal: number;            // nav node it walks toward, -1 none
   stalk: boolean;
   // hunting
@@ -293,7 +294,7 @@ function sense(i: number, env: SimEnv): void {
   if (alarm) {
     if (tide.phase === PHASE.HIGH_SLACK && s.atRoost && (st.rest[i] > 0.7 || beh0 === B.SLEEP)) sc[B.SLEEP] = 1.2;
     else sc[B.ROOST] = 1;
-  } else if (ebb && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN)) {
+  } else if (ebb && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN || beh0 === B.RETREAT)) {
     sc[B.DOWN] = beh0 === B.DOWN && s.goal < 0 && s.wantX !== s.wantX ? NaN : 1;
   }
   if (best >= 0 && bestA >= 0.7 && hunger > 0.25) {
@@ -347,7 +348,7 @@ function sense(i: number, env: SimEnv): void {
       let g = -1;
       if (beh === B.ROOST) g = roostNode(eco, nav, x, groundY);
       else if (beh === B.DOWN) g = st.home[i] >= 0 ? st.home[i] : wadeNode(env, eco, nav, i, x, groundY, true);
-      else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > 0.4);
+      else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > 0.4, s.badGoal);
       else if (beh === B.RETREAT) g = nav.highestNode(room, BODY.WADER, nav.step);   // upward, to the room's highest ground it may stand on
       s.goal = g;
     }
@@ -363,13 +364,16 @@ function sense(i: number, env: SimEnv): void {
       const arrived = tgt === s.goal && Math.abs(pxBuf[0] - x) < LINTEL.ARRIVE + 4;
       if (arrived) {
         if (beh === B.ROOST) s.atRoost = true;
-        if (beh === B.DOWN || beh === B.WADE || beh === B.RETREAT) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
+        if (beh === B.DOWN || beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
+        // retreating up out of the flood counts as roosting there: it comes down at the ebb
+        if (beh === B.RETREAT) { st.behaviour[i] = alarm ? B.ROOST : B.FRAME; st.hold[i] = HOLD; s.atRoost = alarm; }
         s.wantX = NaN; s.goal = -1;
       }
     }
   }
   // a route its body cannot take (a wall too high, a roof too low): give it up and stand
   if (s.blocked >= 2 && !ord) {
+    if (s.goal >= 0) s.badGoal = s.goal;
     s.wantX = NaN; s.goal = -1; s.blocked = -1;
     if (beh === B.WADE || beh === B.DOWN) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD * 4; s.noPrey = 0; }
   }
@@ -398,7 +402,7 @@ function roostNode(eco: EcoEcology, nav: EcoNav, x: number, y: number): number {
  *  hungry, else one by its own stream. -1 if none. */
 const cand: number[] = [];
 const nb: number[] = [];
-function wadeNode(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, x: number, y: number, hungry: boolean): number {
+function wadeNode(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, x: number, y: number, hungry: boolean, skip = -1): number {
   const at = nav.nearest(x, y - 2, BODY.WADER);
   if (at < 0) return -1;
   const room = nav.nodes[at].room, step = nav.step;
@@ -407,7 +411,7 @@ function wadeNode(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, x: numbe
   for (const id of eco.table.byRoom[room]) { const l = nav.nodes[id].link; if (l >= 0 && !nb.includes(nav.nodes[l].room)) nb.push(nav.nodes[l].room); }
   for (const r of nb) for (const id of eco.table.byRoom[r]) {
     const n = nav.nodes[id];
-    if (id === at || (n.kind !== 'water' && !(n.kind === 'home' && eco.table.home[id] === SPECIES.LINTEL))) continue;
+    if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && eco.table.home[id] === SPECIES.LINTEL))) continue;
     const a = nav.anchor(id, BODY.WADER);
     if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
     anchorPx(nav, id, BODY.WADER, pxBuf);
@@ -770,8 +774,9 @@ function draw(i: number, env: DrawEnv): void {
     const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
     // a leg shorter than standing (the higher pad on a stair) bends its knee out further
     const dl = Math.sqrt((fx - hx) * (fx - hx) + (fy - 1 - hy) * (fy - 1 - hy));
-    const kOut = kneeOut + Math.max(0, s.hipH - s.sink - dl) * 0.8
-      + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T)));
+    // (capped: a wide crouch reads as a spider; past the cap the stilts telescope instead)
+    const kOut = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - s.sink - dl) * 0.8
+      + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
     leg(hx, hy, fx, fy - 1, kOut, q === 0 ? 1 : -1);
     const kx = knee[0], ky = knee[1];
     capsule(t, hx, hy, kx, ky, 2.8, 2.0, T_MASS);
@@ -870,7 +875,7 @@ function enter(i: number, env: SimEnv): void {
     hipR: { x: x + span / 2, y: pad + 1 - LINTEL.HIP_H, px: x + span / 2, py: pad + 1 - LINTEL.HIP_H, r: 4, m: 6 },
     feet: [], span, bx: x, hipH: LINTEL.HIP_H, sink: 0, drop: 0,
     stepK: -1, stepT: 0, stepC: 0, stepD: 0, bx0: x, toX: x, toY: pad, holdT: 0, landT: 999, landK: -1, freeze: 0, blocked: -1,
-    wantX: NaN, goal: -1, stalk: false,
+    wantX: NaN, goal: -1, badGoal: -1, stalk: false,
     ghosts: makeGhosts(2), prey: -1, preyA: 0, strikeT: -1, liftT: -1, recover: 9, sinceCommit: 9, eatT: 0,
     caught: -1, caughtSp: 0, caughtX: 0, caughtY: 0, noPrey: (st.seed[i] >>> 8) / 16777216 * 20,
     count: 0, soundX: x, soundT: 0, ppx: env.player.wx, ppy: env.player.wy, starve: 0, atRoost: false,
@@ -885,6 +890,7 @@ function enter(i: number, env: SimEnv): void {
   sim.hipH = hh > 0 ? hh : LINTEL.DUCK_H;
   st.sim[i] = sim;
   st.rig[i] = null;
+  if (st.home[i] < 0) st.home[i] = env.nav.nearest(x, pad - 2, BODY.WADER);   // its lair: where it was first met
   const b = st.behaviour[i];
   st.behaviour[i] = b === B.ROOST || b === B.DOWN || b === B.SLEEP || b === B.WADE || b === B.RETREAT ? b : B.FRAME;
   st.hold[i] = 0;
@@ -959,7 +965,7 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     const roost = roostNode(eco, nav, pxBuf[0], pxBuf[1] + 2);
     if (roost === at || roost < 0) beh = tide.phase === PHASE.HIGH_SLACK && (st.rest[i] > 0.7 || beh0 === B.SLEEP) ? B.SLEEP : B.ROOST;
     else { beh = B.ROOST; goal = roost; }
-  } else if (tide.phase === PHASE.EBB && (beh0 === B.ROOST || beh0 === B.SLEEP || (beh0 === B.DOWN && st.target[i] >= 0 && st.target[i] !== at))) {
+  } else if (tide.phase === PHASE.EBB && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.RETREAT || (beh0 === B.DOWN && st.target[i] >= 0 && st.target[i] !== at))) {
     // come down within 20 s of the ebb: to its lair, or hungry, after the rafts
     beh = B.DOWN;
     if (beh0 !== B.DOWN) {

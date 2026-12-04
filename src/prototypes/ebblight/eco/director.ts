@@ -137,6 +137,8 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
       // a raft needs a bead-string within its 60 px reach along the line (CREATURES.md 2.1)
       const nx = n.tx * TILE + 2.5;
       const hasString = eco.sites(room).some((s) => s.kind === 'string' && Math.abs(ox + s.tx * TILE + 2.5 - nx) <= 60);
+      // a Stud's node must be dry at the low-tide step (a node drowned at every tide is no home)
+      if (species === SPECIES.STUD && nav.depthAt(room, nav.anchor(id, body as never), 0) >= 0) continue;
       if (species === SPECIES.STUD && (n.kind === 'site' || (n.kind === 'home' && table.home[id] === SPECIES.STUD))) out.push(id);
       if (species === SPECIES.FLOAT && hasString && (n.kind === 'water' || (n.kind === 'home' && table.home[id] === SPECIES.FLOAT))) out.push(id);
     }

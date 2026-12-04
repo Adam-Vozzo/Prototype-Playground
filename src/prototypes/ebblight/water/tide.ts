@@ -229,6 +229,7 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
     const si = roomIndex(def.source.room);
     if (si >= 0 && !placeholder[si]) {
       const d = def.rooms[si], ox = d.col * COLS, oy = d.row * ROWS;
+      const nSeed0 = waterSeedTile.length;   // only the source edge's own seeds decide the fallback
       for (let k = 0; k < (def.source.side === 'E' || def.source.side === 'W' ? ROWS : COLS); k++) {
         let tx = ox, ty = oy;
         if (def.source.side === 'E') { tx = ox + COLS - 1; ty = oy + k; }
@@ -238,7 +239,7 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
         const t = ty * WORLD_COLS + tx;
         if (open[t]) { waterSeedTile.push(t); waterSeedValue.push(ty); topRowAir.push(t); }
       }
-      if (!waterSeedTile.length && d.tideLow !== null) {
+      if (waterSeedTile.length === nSeed0 && d.tideLow !== null) {
         // a source room with no opening on its side: the river stands in its own low water
         for (let y = d.tideLow; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
           const t = (oy + y) * WORLD_COLS + ox + x;

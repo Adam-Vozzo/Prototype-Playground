@@ -122,8 +122,12 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
       px[1] = (Math.floor(n.room / MAP_COLS) * 36 + Math.floor(t / 64)) * 5 + 2.5;
     } else { px[0] = n.tx * 5 + 2.5; px[1] = n.ty * 5 + 2.5; }
   };
-  let lastView = -1;
+  let lastView = -1, lastRealised = -1;
   const realise = (e: SimEnv, eco: EcoEcology, nav: EcoNav, room: number) => {
+    // the first realise of a view keeps the old seeds; later arrivals mix in the tick so two bodies
+    // made from one node at different times do not share a seed
+    const salt = room === lastRealised ? hashU32(e.rng.seed, e.tick, 0x4ea1) : e.rng.seed;
+    lastRealised = room;
     for (let s = 1; s < SPECIES_COUNT; s++) {
       const def = reg.defs[s];
       if (!COUNTED(s) || !def) continue;
@@ -133,7 +137,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
         let made = 0;
         for (let k = 0; k < c; k++) {
           anchorPx(nav, id, BODY_OF[s] as BodyType);
-          const seed = hashU32(e.rng.seed, room * 1024 + id, k);
+          const seed = hashU32(salt, room * 1024 + id, k);
           const i = store.spawn(s as SpeciesId, px[0], px[1], seed);
           if (i < 0) break;
           const spread = ((seed >>> 8) / 16777216 - 0.5) * 0.2;
@@ -177,7 +181,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
         store.real[i] = 0; store.sim[i] = null; store.rig[i] = null;
         if (COUNTED(store.species[i]) && eco && nav) countBack(eco, nav, i);
       }
-      lastView = -1;
+      lastView = -1; lastRealised = -1;
     },
     stepReal(e) {
       env = e;
@@ -199,7 +203,10 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
       env = e;
       if (!isEcoEcology(e.eco) || !isEcoNav(e.nav)) return;
       const eco = e.eco, nav = e.nav;
-      if (e.view.room !== lastView) { lastView = e.view.room; realise(e, eco, nav, e.view.room); }
+      // Counts that land in the visible room (the opening stock, a release, a neighbour's migration)
+      // become individuals at once, not only when the view changes rooms.
+      if (e.view.room !== lastView) { lastView = e.view.room; lastRealised = -1; }
+      realise(e, eco, nav, e.view.room);
       let hunters = 0;
       for (let i = 1; i < store.high; i++) if (store.alive[i] && store.real[i] && HUNTER(store.species[i])) hunters++;
       for (let i = 1; i < store.high; i++) {
@@ -216,7 +223,8 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
             if (counted) countBack(eco, nav, i);
           }
         } else if (counted) {
-          countBack(eco, nav, i);                 // an abstract individual of a counted species joins its node's count
+          if (d <= def.radius + ENTER_MARGIN) { store.real[i] = 1; def.enter(i, e); }   // e.g. a debug spawn in view
+          else countBack(eco, nav, i);            // an abstract individual of a counted species joins its node's count
         } else if (d <= def.radius + ENTER_MARGIN) {
           if (HUNTER(store.species[i]) && hunters >= 2) continue;
           store.real[i] = 1;

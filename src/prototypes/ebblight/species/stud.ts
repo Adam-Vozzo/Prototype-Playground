@@ -676,6 +676,12 @@ function exitRooms(eco: EcoEcology, nav: EcoNav, room: number): number[] {
   return nbRooms;
 }
 
+/** A room already holds its CREATURES.md 4.1 maximum of Studs: migration must not add to it. */
+function full(env: SimEnv, eco: EcoEcology, room: number): boolean {
+  const [, cap] = roomRange(env.world.def, room, SPECIES.STUD);
+  return eco.director.roomTotal(env, eco, room, SPECIES.STUD) >= cap;
+}
+
 function abstractCount(room: number, env: SimEnv, dt: number): void {
   if (!isEcoEcology(env.eco) || !isEcoNav(env.nav)) return;
   const eco = env.eco, nav = env.nav;
@@ -730,6 +736,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
             if (nd.kind !== 'exit' || l < 0) continue;
             const t = nav.anchor(l, body), lr = nav.nodes[l].room;
             if (t < 0 || nav.depthAt(lr, t, step) >= 0) continue;
+            if (full(env, eco, lr)) continue;                    // the far room is at its cap (CREATURES.md 4.1)
             const d = Math.abs(nd.tx - ax) + Math.abs(nd.ty - ay);
             if (d < bd) { bd = d; dest = l; }
           }
@@ -786,6 +793,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         if (dest < 0 && !food && fall <= 0 && !climb) {
           // nothing here: the nearest fed site through an exit
           for (const nb of exitRooms(eco, nav, room)) {
+            if (full(env, eco, nb)) continue;                    // never into a room at its cap (CREATURES.md 4.1)
             for (const c of eco.table.byRoom[nb]) {
               const sc = eco.table.site[c];
               if (sc < 0 || eco.sites(nb)[sc]?.kind === 'string') continue;

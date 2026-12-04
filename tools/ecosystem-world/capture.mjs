@@ -288,40 +288,78 @@ async function preroll(s, script) {
   return segs[segs.length - 1];
 }
 
+/** One motion contact sheet. Options beyond the basics (scenarios.json "sheets"):
+ *  name    the file name (default sheet-SPECIES-SCRIPT)
+ *  tile    the player's tile for this sheet (default the room's in "player")
+ *  spawn   [tx, ty] where to spawn the creature if none is in the room; fresh: true always spawns
+ *  order   the Lintel's debug order ({ goalX, strike, hold }), set as globalThis.__ebLintel for
+ *          this creature while the sheet runs (species/lintel.ts reads it; absent in play)
+ *  aim     'float': first walk the Lintel (held) under a real Float of the room, then order the strike
+ *  pre     ticks to run after spawning and ordering, before the sheet starts */
 async function cmdSheet(s, o = {}) {
   const room = o.room ?? opt('room', 'r11');
   const species = o.species ?? opt('species', 'player');
   const script = o.script ?? opt('script', species === 'player' ? 'walk' : 'idle');
   const frames = o.frames ?? num('frames', 24), every = o.every ?? num('every', 2), cols = o.cols ?? num('cols', 8), scale = o.scale ?? num('scale', 4);
-  await setup(s, { room, tide: o.tide ?? opt('tide', 'low') });
+  const name = o.name ?? `sheet-${species}-${script}`;
+  await setup(s, { room, tide: o.tide ?? opt('tide', 'low'), tile: o.tile });
   let id = 0;
   if (species !== 'player') {
     id = await s.page.evaluate((o) => {
       const eb = window.__eb;
-      const found = eb.list(o.room).find((c) => c.species === o.species && c.real);
+      window.__ebLintel = undefined;
+      const found = o.fresh ? null : eb.list(o.room).find((c) => c.species === o.species && c.real);
       if (found) return found.id;
       try { return eb.spawn(o.species, o.spawn[0], o.spawn[1]); } catch { return -1; }
-    }, { room, species, spawn: o.spawn ?? [32, 18] });
+    }, { room, species, spawn: o.spawn ?? [32, 18], fresh: !!o.fresh });
     if (id < 0) {
-      log(`  sheet-${species}-${script}: skipped (no ${species} in ${room}, and spawn returned -1: the population or species module is still a stub)`);
+      log(`  ${name}: skipped (no ${species} in ${room}, and spawn returned -1: the population or species module is still a stub)`);
       checks.push({ name: `sheet ${species}`, ok: true, skipped: true, detail: 'species not available yet' });
       return null;
     }
   }
+  if (o.aim === 'float') {
+    // walk the held Lintel under the nearest real Float, then order the strike and wait for it to start
+    const r = await s.page.evaluate((o) => {
+      const eb = window.__eb, L = () => eb.list(o.room);
+      const fl = L().filter((c) => c.species === 'float' && c.real);
+      const me = L().find((c) => c.id === o.id);
+      if (!fl.length || !me) return { ok: false, why: 'no real Float in the room' };
+      fl.sort((a, b) => Math.abs(a.wx - me.wx) - Math.abs(b.wx - me.wx));
+      const f = fl[0];
+      window.__ebLintel = { id: o.id, goalX: f.wx };
+      let under = -1;
+      for (let k = 0; k < 1800; k++) {
+        eb.step(1);
+        const a = L().find((c) => c.id === o.id), b = L().find((c) => c.id === f.id);
+        if (!a || !b) break;
+        window.__ebLintel = { id: o.id, goalX: b.wx };
+        if (Math.abs(a.wx - b.wx) < 6) { under = k; break; }
+      }
+      window.__ebLintel = { id: o.id, strike: true };
+      let started = -1;
+      for (let k = 0; k < 60; k++) { if (L().find((c) => c.id === o.id)?.behaviour === 'b2') { started = k; break; } eb.step(1); }
+      return { ok: started >= 0, under, started, float: f.id };
+    }, { room, id });
+    log(`  ${name}: aim at Float #${r.float ?? '-'}: under its span after ${r.under} ticks, strike ${r.ok ? `began after ${r.started}` : `did not begin (${r.why ?? 'not under the span'})`}`);
+  } else if (o.order) {
+    await s.page.evaluate((o) => { window.__ebLintel = { ...o.order, id: o.id }; }, { order: o.order, id });
+  }
+  if (o.pre) await s.page.evaluate((n) => window.__eb.step(n), o.pre);
   const last = await preroll(s, script);
   const url = await s.page.evaluate((o) => {
     const eb = window.__eb;
     eb.input(o.last.input, o.frames * o.every + 1);
     const u = eb.sheet({ id: o.id, frames: o.frames, every: o.every, cols: o.cols, scale: o.scale, pad: 8 });
     eb.input({}, 0);
+    window.__ebLintel = undefined;
     return u;
   }, { id, frames, every, cols, scale, last });
-  const name = `sheet-${species}-${script}`;
   writeDataUrl(join(outDir, `${name}.png`), url);
   const sz = pngSize(url);
-  assertClean(s, `sheet ${species}`);
+  assertClean(s, `sheet ${name}`);
   log(`  ${name}.png  ${frames} frames, ${every} ticks apart, ${sz.width} x ${sz.height}`);
-  check(`sheet ${species} ${script}`, true, `${frames} frames`);
+  check(`sheet ${name.replace(/^sheet-/, '')}`, true, `${frames} frames`);
   return name;
 }
 
@@ -610,9 +648,12 @@ async function runAll() {
     await guard('compares', (ss) => cmdCompare(ss, { all: true }));
     for (const room of SC.timelapse.rooms) await guard(`tide strip and time-lapse ${room}`, (ss) => cmdTimelapse(ss, { room }));
     for (const room of SC.flickerRooms) await guard(`flicker ${room}`, (ss) => cmdFlicker(ss, { room, tide: 'low' }));
-    await guard('sheets', async (ss) => {
-      const done = new Set();
-      for (const sh of SC.sheets) { await cmdSheet(ss, sh); done.add(sh.species); }
+    const done = new Set();
+    for (const sh of SC.sheets) {
+      await guard(`sheet ${sh.name ?? `${sh.species} ${sh.script ?? ''}`}`, (ss) => cmdSheet(ss, sh));
+      done.add(sh.species);
+    }
+    await guard('sheets of species not listed', async (ss) => {
       await setup(ss, { room: 'r11', tide: 'low' });
       for (const sp of await speciesPresent(ss)) if (!done.has(sp)) await cmdSheet(ss, { species: sp, room: 'r11', script: 'idle' });
     });
