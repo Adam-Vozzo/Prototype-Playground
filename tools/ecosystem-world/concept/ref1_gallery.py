@@ -44,7 +44,7 @@ solid &= ~rect(SLOT0, 0, SLOT1, CEIL)                  # grate slot: the shaft
 solid |= X < PIER
 tunnel = rect(0, 80, PIER, 100)                        # the culvert, seen in section
 solid &= ~tunnel
-solid |= rect(PIER, 100, 65, 110)                      # sill at the culvert mouth
+solid |= rect(PIER, 100, 70, 110)                      # sill at the culvert mouth
 solid |= rect(305, 0, 320, 105)                        # right wall above the exit
 solid |= (Y >= BED) & (X >= PIER)
 solid |= rect(PIER, 135, 90, 180)                      # quay: dry at low tide
@@ -71,11 +71,8 @@ plate = rect(130, 30, 220, LIP)
 rack = rect(172, 30, 178, LIP - 5)
 teeth = rect(178, 30, 180, LIP - 5) & ((YI % 4) < 2)
 gearbox = rect(155, 18, 197, 30)
-WH = (176, 24)
-wr_ = np.hypot(X - WH[0], Y - WH[1])
-wa_ = np.arctan2(Y - WH[1], X - WH[0])
-handwheel = ((wr_ >= 9) & (wr_ < 11.5)) | ((wr_ < 10) & (np.abs(np.sin(2 * (wa_ - 0.35))) < 0.16 + 1.2 / (wr_ + 1))) | (wr_ < 2.5)
-machine = plate | guides | gearbox | handwheel
+wheel_m = handwheel(176, 27, 11.5, spokes=4, rot=0.4, rim=2.5, hub=2.5, spoke=0.9)
+machine = plate | guides | gearbox | wheel_m
 
 # far halls: the long hall's arcade redrawn smaller toward a vanishing point on the tide line
 VX, VY = 252, YS
@@ -91,10 +88,7 @@ is_far = opening & ~machine
 wallish = ~opening                                      # L1: brick and stonework
 
 # foreground (L5): a hand-wheel in flat ink, touching the frame edge, clear of every animal
-fw_c = (320, 174)
-fr_ = np.hypot(X - fw_c[0], Y - fw_c[1])
-fa_ = np.arctan2(Y - fw_c[1], X - fw_c[0])
-fg = ((fr_ >= 24) & (fr_ < 28)) | ((fr_ < 25) & (np.abs(np.sin(2 * (fa_ + 0.5))) < 0.10 + 1.5 / (fr_ + 1))) | (fr_ < 6)
+fg = handwheel(320, 174, 28, spokes=4, rot=-0.5, rim=4, hub=6, spoke=1.6)
 
 # =========================================================================
 # 2. G-BUFFER: ALBEDO, HEIGHT, THE TIDE CHART
@@ -127,19 +121,19 @@ frame = plate & ~rect(134, 0, 216, LIP - 5)
 stiff = plate & (rect(134, 58, 216, 62) | rect(134, 88, 216, 92))
 seams = plate & ((XI == 152) | (XI == 198)) & ~stiff & ~frame
 raised = frame | stiff | rack | teeth
-galb = np.zeros((H, W, 3)) + IRON
-galb = np.where(raised[..., None], IRON * 1.9, galb)
+galb = np.zeros((H, W, 3)) + IRON * 0.85
+galb = np.where(raised[..., None], IRON * 2.2, galb)
 galb = np.where(seams[..., None], IRON * 0.4, galb)
 ghm = np.where(raised, 2.4, 1.0) + np.where(seams, -0.8, 0)
-galb = tide_stain(galb, plate, YHW, LIP, tint=(0.8, 1.0, 0.9), dark=0.25, green=1.0)
+galb = np.where((plate & (Y > YHW))[..., None], galb * np.array([0.72, 0.9, 0.8]), galb)    # the stain on flat-graded iron is one step, not a ramp
 alb = np.where(plate[..., None], galb, alb)
 hmap = np.where(plate, ghm, hmap)
 alb = np.where(guides[..., None], IRON * 1.5, alb)
 hmap = np.where(guides, 2.2, hmap)
 alb = np.where(gearbox[..., None], IRON * 1.3, alb)
 hmap = np.where(gearbox, 2.0, hmap)
-alb = np.where(handwheel[..., None], IRON * 2.6, alb)
-hmap = np.where(handwheel, 3.0, hmap)
+alb = np.where(wheel_m[..., None], IRON * 2.6, alb)
+hmap = np.where(wheel_m, 3.0, hmap)
 
 rivet_v = empty()                                        # down both frames and the rack's flank
 for xv in (131, 217, 169):
@@ -177,30 +171,44 @@ bite_l = disc(70, 128, 6)
 seam_l = seam_glow(joints, zone_l & below_hw & wallish & ~pipe & ~solid, np.clip(1.3 - d_l, 0.25, 1.0), 51, bite_l)
 seam, seam_hi, bud = seam_l['seam'], seam_l['bright'], seam_l['bud']
 
-# rivet-buttons on the gate: colonies climb the rivet rows from the lip and thin out toward
-# the crust; nothing grows above it. Colonies have gaps; grazed discs are dark.
-climb = np.clip((Y - (YHW + 6)) / float(LIP - YHW - 6), 0, 1) ** 0.6
-colony = np.clip((fbm(X / 30.0, Y / 34.0, 64) - 0.40) * 7.0, 0, 1)
-dens = (0.06 + 0.56 * colony) * (0.25 + 0.75 * climb) * below_hw
-dens = np.where(rivet_b, 0.62 * np.clip((fbm(X / 14.0, Y * 0, 66) - 0.30) * 6.0, 0, 1), dens)
-bite_g = disc(150, 103, 9) | disc(204, 78, 8) | disc(190, 112, 7)
-rb = rivet_buttons(rivet, dens, 55, bite_g, bloom_rate=0.34)
+# rivet-buttons on the gate. The growth climbs each upright from the lip, a different height
+# on each, spreads along a ledge only next to an upright, and stops well short of the crust.
+# Whole panels stay bare; grazed discs are dark.
+def climb_on(xc, top, half):
+    """Chance that a rivet head near the upright at xc is colonised, below row `top`."""
+    return np.exp(-((X - xc) / half) ** 2) * np.clip((Y - top) / 10.0, 0, 1)
+
+
+lipn = fbm(X / 9.0, Y * 0, 66)                            # 1D: where the lip is colonised
+dens = np.maximum.reduce([climb_on(132, 82, 11.0), climb_on(170, 60, 10.0), climb_on(218, 74, 10.0)])
+dens = np.where(rivet_b, np.clip((lipn - 0.34) * 6.0, 0, 1), dens)
+dens = np.clip(1.15 * dens, 0, 1) * below_hw
+bite_g = disc(133, 97, 7) | disc(170, 76, 7) | disc(197, 116, 8)
+rb = rivet_buttons(rivet, dens, 55, bite_g)
 button, bloom, hot = rb['button'], rb['bloom'] & plate, rb['hot']
-old_btn = button & (hash01(XI // 2 * 2 + 1, YI // 2 * 2 + 1, 59) < 0.3) & ~dilate(bloom)    # spent heads: one step dimmer
-lip = plate & (YI == LIP - 1) & ((XI % 2) == 0) & (fbm(X / 14.0, Y * 0, 66) > 0.42) & ~bite_g
+old_btn = button & (hash01(XI // 2 * 2 + 1, YI // 2 * 2 + 1, 59) < 0.36) & ~dilate(bloom)    # spent heads: one step dimmer
+# in the heart of a colony the growth leaves the heads and beads the seam beside them
+rowmask = empty()
+for yv in (56, 65, 86, 95):
+    rowmask |= (YI == yv)
+colmask = (XI == 132) | (XI == 218) | (XI == 170)
+rib_seam = plate & ~dilate(button | bloom, 1) & ~bite_g & (dens > 0.5) & ~rect(171, 0, 181, H) & (
+    (rowmask & ((XI % 2) == 0) & (hash01(XI // 5, YI, 61) < 0.7))
+    | (colmask & ((YI % 2) == 1) & (hash01(XI, YI // 5, 62) < 0.7)))
+lip = plate & (YI == LIP - 1) & ((XI % 2) == 0) & (lipn > 0.45) & (hash01(XI // 3, 9, 57) > 0.3) & ~bite_g
 
 # bead-strings: a curtain from the gate lip, eaten short over each float; two from the outfall
 FLOAT_X = (147, 196, 266)
 specs = []
-for i, x in enumerate(range(134, 218, 4)):
+for i, x in enumerate(range(134, 218, 3)):
     r = hash01(x, 7, 71)
-    if r < 0.22 or fbm(x / 14.0, 0, 66) < 0.36:
+    if r < 0.30 or lipn[0, x] < 0.36:
         continue
-    n = int(5 + 15 * hash01(x, 8, 72) ** 0.8)
+    n = int(6 + 13 * hash01(x, 8, 72) ** 0.8)
     near = min(abs(x - fx) for fx in FLOAT_X)
     if near < 9:
         n = min(n, 4 + near // 2)
-    specs.append((x + int(r * 3) - 1, LIP, n, i, 0.7))
+    specs.append((x, LIP, n, i, 0.7))
 specs += [(101, 118, 9, 2, 0.5), (104, 118, 14, 5, 0.6)]
 bs = bead_strings(specs, solid)
 thread, bead, bead_hot = bs['thread'] & (Y < YS), bs['bead'] & (Y < YS), bs['hot'] & (Y < YS)
@@ -208,13 +216,13 @@ thread, bead, bead_hot = bs['thread'] & (Y < YS), bs['bead'] & (Y < YS), bs['hot
 # =========================================================================
 # 4. ACTORS
 # =========================================================================
-pl = player(30, 99)
+pl = player(58, 99)
 PLX, PLY = pl['lamp']
 
-lt = lintel(hip_l=(246, 76), hip_r=(288, 70), foot_l=(248, BED), foot_r=(291, BED),
-            knee_l=(239, 114), knee_r=(297, 111), drop=0.6, sway=-3.0)
+lt = lintel(hip_l=(246, 77), hip_r=(288, 71), foot_l=(247, BED), foot_r=(291, BED),
+            knee_l=(242, 118), knee_r=(294, 113), drop=0.6, sway=-3.0)
 floats = [floater(FLOAT_X[2], YS), floater(FLOAT_X[1], YS, -1), floater(FLOAT_X[0], YS)]
-studs = [stud(150, 103, 'open'), stud(204, 79, 'open'), stud(188, 112, 'open'), stud(160, 44, 'shut'),
+studs = [stud(133, 97, 'open'), stud(169, 76, 'open'), stud(198, 115, 'open'), stud(160, 44, 'shut'),
          stud(209, 38, 'shut'), stud(81, 134, 'side')]
 grazers = floats + studs
 actor = lt['body'].copy()
@@ -237,11 +245,12 @@ lt_shadow = shift(lt['body'].astype(float), -3, 3)     # one offset read: the an
 sh_wall = sh_b * (1 - 0.5 * lt_shadow)
 
 # 5c. baked food light, one pool per emitter group; grazer guts are small lamps of the same family
-g_gate = pool(button | bloom | lip | (bead & rect(126, LIP - 2, 226, YS)), 34, occ, n=44, seed=1, gain=1.6, wob=0.012, soften=3.5)
+g_gate = pool(button | bloom | lip | rib_seam | (bead & rect(126, LIP - 2, 226, YS)), 72, occ, n=56, seed=1, gain=0.74, wob=0.006, soften=7.0)
+g_gate = g_gate * dilate(bay, 2)                          # the leaf is recessed: its light stays inside the bay
 g_left = pool(seam | bud | (bead & (X < 126)), 20, occ, n=24, seed=3, gain=1.15, wob=0.012)
-food_I = np.maximum(np.maximum(g_gate, g_left), gut_lamps(grazers))
+food_I = np.maximum(np.maximum(g_gate, g_left), gut_lamps(floats))
 
-# 5d. the player's lamp: analytic, marched; the culvert throws it as a wedge
+# 5d. the player's lamp: analytic, marched; the pier cuts it on the left, the sill underneath
 amber_I = organ_lamp(PLX, PLY, GLOW, occ)
 
 if LIGHTS_OFF:
@@ -251,36 +260,37 @@ if LIGHTS_OFF:
 S = surface_row(YS, [(sh_on, 2, 0.95), (food_I, 4, 0.9), (amber_I, 3, 0.7)])
 caus_I = caustics(S, YS, reach=20, seed=9)
 
-k_layer = np.where(machine, 1.1, 1.0) * ~is_far
+k_layer = np.where(machine, 1.5, 1.0) * ~is_far
 jamb = dilate(pier_l | pier_r | lintel_st, 3) & plate     # contact shadow where the leaf sits behind the piers
 k_layer = np.where(jamb, k_layer * 0.45, k_layer)
 
 rel_amber = relief(hmap, PLX, PLY, 0.8)
-rel_food = relief(hmap, 176, 150, 0.6)
+rel_food = relief(hmap, 176, 150, 1.1, lo=0.3, hi=2.3)
 rel_sh = relief(hmap, X - SLOPE * 200, Y - 200, 0.7)
 
-scene, owner, _ = light_families(alb, [
-    (sh_wall * 1.2 * k_layer * rel_sh, STONE, SAT['grate']),
-    (food_I * k_layer * rel_food, FOOD, SAT['food']),
-    (amber_I * 3.0 * k_layer * rel_amber, AMBER, SAT['amber']),
+scene, owner = light_families(alb, [
+    (sh_wall * 1.2 * k_layer * rel_sh, STONE, SAT['grate'], FAMILY_CAP['grate']),
+    (food_I * k_layer * rel_food, FOOD, SAT['food'], FAMILY_CAP['food']),
+    (amber_I * 3.0 * k_layer * rel_amber, AMBER, SAT['amber'], FAMILY_CAP['amber']),
 ], ambient=amb_map * k_layer)
 scene = scene * (1 + 1.3 * caus_I)[..., None]            # water light: a gain on the light that is already there
-_, _, air_light = light_families(alb, [(sh_b * 1.2, STONE, 0), (food_I, FOOD, 0), (amber_I * 3.0, AMBER, 0)])
+air_light = air_field([(sh_b * 1.2, STONE), (food_I, FOOD), (amber_I * 3.0, AMBER)])
 
 # =========================================================================
 # 6. FAR HALLS: flat steps. Pale where the long hall has its own grates, ink behind the gate
 # =========================================================================
-far_col, _, far_step = far_halls(opening, arcade, VX, VY, lit=arch_r, crust_y=YHW)
+far_col, far_step = far_halls(opening, arcade, VX, VY, lit=arch_r, crust_y=YHW)
 scene = np.where(is_far[..., None], far_col, scene)
 
 # =========================================================================
 # 7. PLAY-PLANE SOLIDS: section cut; actors by the dry rule
 # =========================================================================
-solid_col, sdepth = section_cut(solid, air_light)
 # pipes run on inside the masonry: drawn as an engineer's hidden lines, dashed
-hidden = solid & (X < PIER - 1) & ((YI == 64) | (YI == 70)) & ((XI % 7) < 4)
-hidden |= solid & (X > PIER + 2) & (X < 88) & (Y > 137) & ((XI == 72) | (XI == 78)) & ((YI % 7) < 4)
-solid_col = np.where((hidden & (sdepth >= 3))[..., None], lin('K2'), solid_col)
+hidden = dashes(0, 64, PIER - 2, 64) | dashes(0, 70, PIER - 2, 70) | dashes(20, 0, 20, 64) | dashes(26, 0, 26, 64)
+hidden |= dashes(172, 0, 172, CEIL) | dashes(179, 0, 179, CEIL)          # the rack runs on up through the crown
+hidden |= dashes(20, 100, 20, 160) | dashes(26, 100, 26, 154)            # a drain falls from the culvert floor...
+hidden |= dashes(26, 154, 90, 154) | dashes(20, 160, 90, 160)            # ...and out through the quay, under the line
+solid_col, sdepth = section_cut(solid, air_light, hidden=hidden)
 img = np.where(solid[..., None], solid_col, scene)
 
 bars = grate(SLOT0, SLOT1, 0, CEIL, pitch=7, bar=2, cross=(0.45,))
@@ -296,18 +306,7 @@ for s in studs:
 under = (Y > YS) & (X >= WATER_X0)
 wcol, wband = water_body(S, YS, sh_on, food_I)
 murk = np.where(is_far, 1.0, np.where(machine, 0.8, 0.72))
-wet_scene = img * (1 - murk[..., None]) * np.array([0.5, 0.85, 0.9]) + wcol * murk[..., None]
-sil = solid | actor
-bed_top = solid & ~shift(solid, 0, 1, True) & under
-wet_scene = np.where(solid[..., None], lin('K0'), wet_scene)
-wet_scene = np.where((solid & (sdepth == 0))[..., None], np.maximum(wcol * 0.45, lin('K1')), wet_scene)
-wet_scene = np.where(bed_top[..., None], np.maximum(wcol * 0.85, lin('W2')), wet_scene)
-wet_scene = np.where(actor[..., None], lin('K1'), wet_scene)
-# the mirror: only bright things leave a streak, and the streak keeps their colour
-mir, mw = mirror_rows(img + 0.0, YS, depth=18, squash=2.0)
-mw = mw * (~sil) * (lum(mir) > 0.05)
-wet_scene = np.where((mw > 0.25)[..., None], mir * 0.62, wet_scene)
-img = np.where(under[..., None], wet_scene, img)
+img = wet_rule(img, under, wcol, YS, solid, sdepth, actors=actor, murk=murk)
 
 hulls = np.any([f['hull'] for f in floats], axis=0)
 drip_tips = [lt['tips'][1], lt['tips'][4]]
@@ -316,32 +315,31 @@ for (tx, ty), gap in zip(drip_tips, (4, 9)):
     drips |= rect(tx, ty + gap, tx + 1, ty + gap + 2)
 rings_w = ripple_rings([x for x, _ in lt['feet']] + [t[0] for t in bs['tips'] if t[1] >= YS - 1], YS, 4)
 rings_w |= ripple_rings([t[0] for t in drip_tips], YS, 2)
+drips |= rect(160, 130, 161, 132) | rect(209, 125, 210, 127)        # the lip still drips
+rings_w |= ripple_rings([160], YS, 2)
 
 # dust in the shaft, specks in the lit water: a dark volume only reads if something hangs in it
 motes = (hash01(XI, YI, 301) > 0.9975) & (sh_on > 0) & arch_r & (Y < YS - 14) & ~actor & ~dilate(lt['thin'])
-specks = (hash01(XI, YI, 302) > 0.992) & under & (wband >= 2) & ~sil & (Y > YS + 3)
+specks = (hash01(XI, YI, 302) > 0.992) & under & (wband >= 2) & ~(solid | actor) & (Y > YS + 3)
 
 img = np.where(fg[..., None], lin('K0'), img)            # foreground last
 
 # =========================================================================
 # 9. EMITTERS, HALO, GRADE
 # =========================================================================
-emis = flora_emission(np.zeros((H, W, 3)), dim=seam | bloom | lip, mid=button | bead, hot=bud | hot | bead_hot)
+emis = flora_emission(np.zeros((H, W, 3)), dim=seam | bloom | lip | rib_seam, mid=button | bead, hot=bud | hot | bead_hot)
 emis = actor_emission(emis, grazers, pl)
 emis = np.where(fg[..., None], 0, emis)
 img = img + halo(emis, (solid & (sdepth >= 1)) | fg | lt['body'] | pl['body'])
 
 img = tonemap(img, 1.0)
 lut_id = under.astype(int)
-out, names = grade(img, lut_id, [LUT_DRY, LUT_WET], under=under, dz=0.44)
-flat, fnames = grade(img, lut_id, [LUT_DRY, LUT_WET], under=under, dz=0.5)
-flat_m = ((is_far | machine) & ~under) | under          # far halls, the machine and the water are flat steps
-out[flat_m] = flat[flat_m]
-names[flat_m] = fnames[flat_m]
+flat_m = is_far | machine | under                       # far halls, the machine and the water are flat steps
+out, names = grade(img, lut_id, [LUT_DRY, LUT_WET], under=under, flat=flat_m)
 
 # exact-colour pixels, written after the grade
 nf = ~fg
-put_flora(out, names, thread=thread, dim=seam | bloom | lip | (button & old_btn), keep=nf,
+put_flora(out, names, thread=thread, dim=seam | bloom | lip | rib_seam | (button & old_btn), keep=nf,
           mid=(seam_hi | (button & ~old_btn) | bead), hot=bud | (hot & ~old_btn) | bead_hot)
 tide_line(out, names, YS, X[0] >= WATER_X0, S, bodies=lt['body'] | hulls | fg, rings=rings_w)
 put(out, names, motes & nf, 'S3')

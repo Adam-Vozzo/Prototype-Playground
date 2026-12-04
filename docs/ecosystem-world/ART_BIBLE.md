@@ -1,8 +1,9 @@
 # Ebblight art bible: Wet light
 
 The locked direction: pitch C ("Wet light"), with pitch A's depth and scale and pitch B's flora,
-creature rule and hue ownership. Palette and painters: `tools/ecosystem-world/concept/eblib.py`. First
-frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness is CIE L*.
+creature rule and hue ownership. Palette, painters and the measurable rubric (`rubric()`):
+`tools/ecosystem-world/concept/eblib.py`. First frame: `refs/ref-1-gallery-lowtide@4x.png`, painted by
+`ref1_gallery.py`. Coordinates are 1x pixels; lightness is CIE L*.
 
 ## 1. Pillars
 
@@ -17,8 +18,8 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
    level. Hues never blend.
 4. **The glow wears the building; animals rhyme with its hardware.** Food grows in joints, on rivet
    heads and on threads. Each species has converged on a piece of waterworks kit.
-5. **Drawn in section.** Solids are cut ink with a hatch and a pale cut line. A room reads with every
-   light off.
+5. **Drawn in section.** Solids are cut ink with a hatch and a pale cut line; pipes and shafts that run
+   on inside the masonry are dashed hidden lines. A room reads with every light off.
 6. **Colossal.** One huge machine in every room, arcades repeating into the distance, a 20x6 px
    player.
 
@@ -28,9 +29,9 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
 
 | Ramp, L* | Hex | Role | May | Never |
 | --- | --- | --- | --- | --- |
-| **K ink**, 2-16 | `04060a 0a1016 121c24 1b2a33` | Solids, bodies, unlit wall | K0 solids, foreground; K1 animals; K2 hatch; K2/K3 unlit brick | K0 in an opening |
-| **S stone**, 23-83 | `283a42 3d5254 5e736c 8fa08f ccd3b8` | Cold grate light, limescale | Lower rows: grate-lit surfaces, far halls, cut line (S1), crust | Food, animals; S4/S5 under water |
-| **A ash**, 15-77 | `2c2229 47353b 6d5257 9d7d7a d3b9a7` | Warm grate light | Upper works only | Lower rows |
+| **K ink**, 2-16 | `04060a 0a1016 121c24 1b2a33` | Solids, bodies, unlit wall | K0 solids, foreground; K1 animals; K2 hatch (every 8 px); K3 hidden lines; K2/K3 unlit brick | K0 in an opening |
+| **S stone**, 23-83 | `283a42 3d5254 5e736c 8fa08f ccd3b8` | Cold grate light, limescale | Lower rows: grate-lit surfaces, far halls, cut line (S1), crust; one broken rim on an animal in grate light | Food, animal bodies; S4/S5 under water |
+| **A ash**, 15-77 | `2c2229 47353b 6d5257 9d7d7a d3b9a7` | Warm grate light | Upper works only, used as S is below | Lower rows |
 | **B brick**, 9-65 | `2a1311 4f1f19 7f3323 b0532c dc8a45` | True masonry | In the player's light; the player's body | Other light; B4/B5 under water |
 | **O organ**, 79-94 | `ffb44a ffecb0` | You | The throat sac, 16 px at most | Anything else |
 | **V patina**, 10-71 | `0b1f1b 11352c 1a5442 2c8160 5fbf8a` | Verdigris | Food-lit surfaces and water; copper pipes; threads | Emitters; V5 under water |
@@ -42,19 +43,23 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
 - One LUT per sub-palette, picked per pixel: `LUT_DRY` (K S B V), `LUT_ASH` (K A B V), `LUT_WET`
   (K W, V1-V4, S1-S3, B1-B3), `LUT_DEN` (K B, S1-S2, V1-V3). E, O, T and C are written after the grade.
 - Dither only between ramp neighbours, or a ramp's dark end and ink. Air: Bayer, edges 2 px at most.
-  Water: the ripple matrix, which breaks edges into dashes. Far halls, machine and water are flat.
+  Water: the ripple matrix, which breaks band edges into dashes 3 rows deep at most. Far halls,
+  machine and water are flat: no dither inside a band, so everything painted on them is stepped (a
+  smooth albedo ramp there turns into stray contour lines).
+- A lit highlight stays on its light's ramp: food-lit surfaces stop at V5, amber-lit ones and cut
+  lines at B5. The engine caps each family's lit luminance before the snap.
 - At most 36 colours on screen (ref-1: 34). No gradients.
 
 ## 3. Value structure
 
 | Frame | Below L* 12 | L* 18-50 | Above L* 50 |
 | --- | --- | --- | --- |
-| Low tide (ref-1: 65%, 30%, 3.1%) | 55-70% | 22-35% | ≤4% |
+| Low tide (ref-1: 60%, 33%, 2.8%) | 55-70% | 22-35% | ≤4% |
 | Flood | ≥45% | 25-40%, lit water | ≤3% |
 | Upper works | 50-65% | 22-35% | ≤5% |
 | Den | ≥75% | ≤15% | ≤1% |
 
-- Above L* 70: under 1.2%. Emitters (E, O, T): 0.5-1.5% (ref-1: 0.95%).
+- Above L* 70: under 1.2% (ref-1: 0.8%). Emitters (E, O, T): 0.5-1.5% (ref-1: 0.7%).
 - Unlit wall keeps its courses (K1 joints, K2/K3 faces). Flat dark air over 40x40 px is a fault.
 - Four darks, told apart by edges. Solid: K0, K2 hatch, cut line. Foreground: flat K0, no line,
   touching a frame edge. Animal: K1, broken rim, organ. Opening: far steps or K3.
@@ -67,15 +72,16 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
 | Class | Lights | Engine pass and rule |
 | --- | --- | --- |
 | **Baked** per room | Ambient, grate shaft | Ambient: a cool scalar map, about 0.13. Shaft: parallel rays marched against solids, 3 flat steps; an animal's shadow is one offset read |
-| **Global illumination**, solved once | Food light | Cascades run at room load, once per emitter group (12 at most), into 160x90 maps. The composite sums `gain x map` in 5 bands; gain follows the uneaten share. 3 pools per room. Never per frame, never from moving emitters |
+| **Global illumination**, solved once | Food light | Cascades run at room load, once per emitter group (12 at most), into 160x90 maps. The composite sums `gain x map` in 5 bands; gain follows the uneaten share. 3 pools per room. A group on a recessed machine carries a mask and lights only its bay. Never per frame, never from moving emitters |
 | **Analytic lamps** | Player's organ, grazer guts | Organ: `r = 16 + 40 x glow` px, distance-field march (14 fetches), 4 bands plus a hot core, 9 px noise wobble, relief from two depth reads, never fully out. Guts: 12 at most, r 7-10 px, 2 bands, unshadowed. Predators cast nothing |
 | **CPU row** | Water light | `S(x)`, 160x1 per frame: light reaching the line per column, less the shadow of bodies under it. Drives line colour, caustics, in-scatter |
-| **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
+| **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground; E1 and E2 feed it at about half strength, so a field of beads is not a field of haloed lamps. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
 
 - Surfaces keep saturation 1 under amber, 0.2 under grate light, 0 under food light.
 - Solids take the air's light on their outer 2 px.
-- Pools take the architecture's shape: a culvert throws a wedge, a sill cuts it flat. A free circle
-  is a fault.
+- Pools take the architecture's shape: a culvert throws a wedge, a sill cuts it flat, a jamb stops
+  it. A free circle is a fault. In ref-1 the pier cuts the amber on the left and the sill cuts it
+  underneath; the gate's food light stops at its jambs and at the lip.
 - Hunters read CPU copies of the same maps and `S(x)`: they see what you see.
 
 ## 5. Layers and depth, far to near
@@ -97,14 +103,15 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
 - **Line.** 1 px across every water column, broken only where a body stands in it: W5 unlit, T1 lit,
   W1 beneath. Over a large body it lifts up to 3 px and breaks into T2 dashes.
 - **Body.** `S(x)` dying over 10 px of depth plus grate light dying over 40, cut to the W ramp; V1-V3
-  where food light enters. Absorption uses depth, not path length. Rows slip 1 px at 10 Hz. Specks on
-  0.8% of lit water.
+  where food light enters. Absorption uses depth, not path length. Rows slip 1 px at 10 Hz; solids and
+  animals do not slip. Specks on 0.8% of lit water, never within 3 px of the line.
 - **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak.
 - **Caustics.** Dashes of 8 px or less: a gain on whatever light owns the pixel, within 20 px of the
   line. Never emitters, never a room's main light. A 64 px tile read twice (min), gated by 160 px
   noise.
 - **Baked marks.** A limescale crust at high water (y 50 in ref-1) across every layer; below it a
-  stain, darker and greener toward low water, with unlit mineral rings; gauge boards with ticks only.
+  stain, darker and greener toward low water (on the machine: one flat step), with unlit mineral
+  rings; gauge boards with ticks only.
 - **Wet band.** 16 px above a falling line: albedo x0.7, ragged top, drying at 0.5 px/s. A rising
   line has none.
 - **Bottom row at full flood.** The line leaves the frame; air trapped under crowns keeps 24 px of it
@@ -136,14 +143,21 @@ frame: `refs/ref-1-gallery-lowtide@4x.png`. Coordinates are 1x pixels; lightness
   4 px, a hot tip; they hang in air and float up under water. Colonies have gaps and ragged edges.
   Grazed discs (r 6-9 px) go dark, so a feeding grazer sits in the hole it ate. In tidal rooms
   nothing grows above the crust.
+- **How it spreads.** From low water upward: along a lip, up each upright to a different height, out
+  along a ledge only within 12 px of an upright. Whole panels stay bare. Of any 8 rivet heads in a
+  row 5 at most are lit, two neighbours never both bloom, and in the heart of a colony dim beads
+  fill the seam between heads. A curtain is eaten short above a float. Regular rows of equal dots
+  read as indicator lights: a fault.
 - **Creatures.** One closed K1 mass plus 1 px threads, one organ row, one translucent part (0.35 of
   what is behind). No outline or texture.
   - *Player*, 20x6: low long-tailed amphibian, gill plumes, throat sac (4x3 full, an ember dim). Warm
-    ink, never black. No ears, leg gap or thin tail.
+    ink (B1), never black; a B3 rim on back, gills and tail wherever the backdrop is dark. No ears;
+    legs are 1 px stubs; the tail tapers from the body's depth and lies low.
   - *Stud*, 5x5: bolt-head grazer of plates. Slot shut, it is one more bolt.
   - *Float*, 19x10: ball-float grazer of the line: dome, gut window, keel, two outriggers.
-  - *Lintel*, about 50x95: a sluice gate in its frame. Ribbed beam on two stilts with foot pads, a
-    toothed leaf with a translucent web, five pits along the soffit.
+  - *Lintel*, about 55x100: a sluice gate in its frame. Ribbed beam (5 px deep at the hips, cambered
+    4 px) on two near-vertical stilts with foot pads, a toothed leaf with a translucent web, five
+    pits along the soffit. It stands inside an arch as one more doorway.
   - *Shutter*, 15 px thick, 200 px long at most: a roller shutter. Carmine leaks from plate gaps on
     the outside of each bend; it is dark only when straight and still.
 - An unlit hunter still shows: a broken K3 top rim, T2 rings where feet break the line, and the beads
@@ -185,21 +199,23 @@ allows, built to `DESIGN.md`, in K and S colours only.
 
 ## 12. State of the references
 
-`ref-1-gallery-lowtide` is the dry-rule target. To change there and in `eblib.py`:
+`ref-1-gallery-lowtide` is locked: the dry-rule target, and the standard the other three are held to.
+`refs/ref-1-gallery-lowtide.md` says what it locks. It passes every measured check of `rubric()`:
+34 colours; 60% below L* 12, 33% in L* 18-50, 2.8% above 50; emitters 0.7%; 5 carmine pixels.
 
-1. Hatch K1 to K2, for phones.
-2. Solids onto the 5 px grid (x 67, 92, 104, 226, 242 and y 152 are off).
-3. Rivet-buttons on the gate read as indicator lights: at most 5 lit heads in any run of 8, more
-   blooms, bigger bites.
-4. Lamp radius `16 + 40 x glow` (docstring says 14, frame uses 56).
-5. No "caustic cores" in the T comment; no speck under the line (x 148).
+Changed from the first draft, in the frame and in `eblib.py`: hatch is K2 every 8 px; hidden lines;
+every solid on the 5 px grid and 2 tiles thick; the gate redrawn as a machine (guides, ribbed leaf,
+rack, hand-wheel); its growth by the spreading rule in section 8; the lamp radius function; the
+food-light cap and the bay mask of section 4; specks kept off the line.
 
 Still to paint: flood (Shutter, findable player, no foreground through the middle), upper works, den.
 
 ## 13. Critic rubric
 
 Apply to 1x engine captures beside the references. Round 1 also checks a phone in daylight; if cut
-lines vanish, widen K2/K3.
+lines vanish, widen K2/K3. `eblib.rubric()` measures checks 1 to 4 and the E-run part of 8 on a
+still, and `ref1_gallery.py --lights-off` renders check 6; the engine's capture tool should print
+the same numbers. The rest needs eyes.
 
 **Pass or fail**
 
@@ -213,8 +229,8 @@ lines vanish, widen K2/K3.
    B3 rim showing.
 6. **Lights off.** With food and lamps zeroed, cut lines show and the four darks differ in greyscale.
 7. **Scale.** Outside dens: a 90 px machine, two far steps, only animals at 6-19 px.
-8. **Food.** Follows joints, rivets or threads, with gaps and bites; never mistaken for caustics, the
-   line or a grazer.
+8. **Food.** Follows joints, rivets or threads, with gaps and bites; no E run over 6 px; never
+   mistaken for caustics, the line, a grazer or a row of indicator lights.
 9. **Creatures.** Each reads at 1x in greyscale as a silhouette and as its hardware; contact points
    show; no paired eyes.
 10. **Light.** Every lit pixel has an owner; pools are cut by solids; amber shows true materials;

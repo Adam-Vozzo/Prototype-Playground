@@ -1,29 +1,56 @@
 """Ebblight concept painter: the shared paint library for the locked reference frames.
 
 Every reference frame in docs/ecosystem-world/refs/ is painted by a script that imports
-this module. Nothing here reads an image or a font: numpy + PIL only.
+this module (`from eblib import *`). Nothing here reads an image or a font: numpy + PIL
+only. Each function stands for something the WebGL2 engine does per pixel at 320x180, so a
+frame painted with it is a frame the engine can reach. The rules these helpers serve are in
+docs/ecosystem-world/ART_BIBLE.md; the worked example is ref1_gallery.py.
 
-Each function stands for something the WebGL2 engine does per pixel at 320x180, so a
-frame painted with it is a frame the engine can reach:
+Sections
+   1  frame        W, H, TILE, X, Y, XI, YI, REFS
+   2  palette      PAL, RAMPS, LUT_DRY / LUT_ASH / LUT_WET / LUT_DEN, lin, lum, lstar, oklab
+   3  dither       BAYER (air), RIPPLE (water), bands
+   4  noise        hash01, vnoise, fbm
+   5  geometry     rect, disc, ring, ellipse, arch, handwheel, capsule, polyline, line1, path1,
+                   poly, shift, erode, dilate, outline, depth_in, blur, normals, sample, sprite
+   6  G-buffer     brick_wall, ashlar, iron, rivets_along, verdigris_pipe  (albedo + height)
+   7  tide chart   tide_stain, crust_line, mineral_rings, wet_band, gauge_board
+   8  layers       far_coords, far_halls, grate, section_cut, dashes
+   9  lighting     AMBIENT / STONE / ASH / FOOD / AMBER, visibility, falloff, lamp, organ_radius,
+                   organ_lamp, small_lamp, gut_lamps, pool, shaft, relief, desat, own,
+                   light_families, air_field, rim_gather, top_rim
+  10  water        surface_row, column_shadow, filaments, caustics, water_light, water_ramp,
+                   water_body, wet_rule, mirror_rows, row_wobble, ripple_rings, tide_line
+  11  flora        blob, seam_glow, rivet_buttons, bead_strings, flora_emission, put_flora
+  12  creatures    player, stud, floater, lintel, shutter, ink_actor, paint_stud,
+                   actor_emission, put_player, put_grazers, put_hunter
+  13  grade        halo, tonemap, quantise, grade, put
+  14  output       save, crop, grey, report, rubric, palette_sheet
 
-  section 2  palette, ramps, sub-palettes (the engine's LUTs)
-  section 3  ordered-dither matrices and band cutting
-  section 4  hash, value noise, fbm
-  section 5  geometry masks (all accept warped coordinates, for the far layers)
-  section 6  masonry and iron painters: albedo + height (the baked G-buffer)
-  section 7  the wall as a tide chart: stain, rings, crust, wet band, gauge board
-  section 8  layers and depth: far-hall coordinates, section-cut solids
-  section 9  lighting: marched visibility, lamps, baked pools and shafts, relief,
-             hue ownership, rim gather
-  section 10 water: surface light row, caustic filaments, water body, mirror, column shadow
-  section 11 flora: seam-glow, rivet-buttons, bead-strings
-  section 12 creatures: player, stud, float, lintel, shutter
-  section 13 grade: tonemap, palette snap, exact-colour writes, emitter halo
-  section 14 output: save(img, name), crops, the value report
+The recipe (every frame follows it in this order; see ref1_gallery.py)
+   1  geometry     play-plane solids as one bool mask on the 5 px grid; back-wall openings;
+                   the machine; foreground
+   2  G-buffer     albedo and height: brick_wall, ashlar over stonework, iron and pipes on
+                   top; then the tide chart (tide_stain, mineral_rings, wet_band, crust_line,
+                   gauge_board)
+   3  flora        emitter masks per group: seam_glow, rivet_buttons, bead_strings
+   4  actors       player, stud, floater, lintel, shutter: dicts of masks
+   5  light        ambient map; shaft (grate light, 3 bands); pool per emitter group and
+                   gut_lamps (food light); organ_lamp (amber); S = surface_row; caustics;
+                   light_families composes them (hue ownership); air_field for the solids
+   6  far halls    far_halls into every opening that the machine does not cover
+   7  solids       section_cut; grate bars; ink_actor for hunters; paint_stud
+   8  water        water_body, wet_rule (the mirror is inside it), motes and specks
+   9  grade        flora_emission + actor_emission -> halo; tonemap; grade with one LUT per
+                   region and `flat` for far halls, machine and water; then the exact-colour
+                   writes: put_flora, tide_line, put_grazers, put_hunter, put_player
+  10  output       save(out, NAME) writes NAME.png and NAME@4x.png into the refs folder;
+                   report and rubric print the numbers; crop and grey are for looking
 
 Conventions: images are float arrays (H, W, 3). "lin" means linear light, "srgb" means
 display values 0..1. Masks are boolean (H, W). Coordinates are frame pixels, y down.
-See docs/ecosystem-world/ART_BIBLE.md for the rules these helpers serve.
+Emitters (E, O, T, C) are never produced by the grade: they are written after it with the
+put_* helpers, so they are always the exact palette colour.
 """
 import os
 
@@ -209,26 +236,31 @@ def _xy(x, y):
 
 
 def empty():
+    """An all-False mask."""
     return np.zeros((H, W), bool)
 
 
 def rect(x0, y0, x1, y1, x=None, y=None):
+    """Axis-aligned box, x0 <= x < x1 and y0 <= y < y1."""
     x, y = _xy(x, y)
     return (x >= x0) & (x < x1) & (y >= y0) & (y < y1)
 
 
 def disc(cx, cy, r, x=None, y=None):
+    """Filled circle."""
     x, y = _xy(x, y)
     return np.hypot(x - cx, y - cy) < r
 
 
 def ring(cx, cy, r0, r1, x=None, y=None):
+    """Annulus, r0 <= d < r1."""
     x, y = _xy(x, y)
     d = np.hypot(x - cx, y - cy)
     return (d >= r0) & (d < r1)
 
 
 def ellipse(cx, cy, rx, ry, x=None, y=None):
+    """Filled ellipse."""
     x, y = _xy(x, y)
     return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1
 
@@ -238,6 +270,22 @@ def arch(cx, half, spring, base, x=None, y=None):
     The signature opening of the works; segmental and pointed arches are not used."""
     x, y = _xy(x, y)
     return ((np.abs(x - cx) < half) & (y >= spring) & (y < base)) | ((np.hypot(x - cx, y - spring) < half) & (y < spring + 1))
+
+
+def handwheel(cx, cy, r, spokes=4, rot=0.35, rim=2.5, hub=2.5, spoke=1.0, x=None, y=None):
+    """A spoked hand-wheel seen face on: rim `rim` px thick, `spokes` straight spokes
+    `spoke` px half-wide, a hub. Curves belong to the machine, far and foreground layers
+    only (never to play-plane solids)."""
+    x, y = _xy(x, y)
+    d = np.hypot(x - cx, y - cy)
+    m = ((d >= r - rim) & (d < r)) | (d < hub)
+    odd = spokes % 2 == 1
+    for k in range(spokes if odd else spokes // 2):
+        a = rot + 2 * np.pi * k / spokes
+        along = (x - cx) * np.cos(a) + (y - cy) * np.sin(a)
+        across = -(x - cx) * np.sin(a) + (y - cy) * np.cos(a)
+        m |= (np.abs(across) < spoke) & (d < r - rim / 2) & ((along > 0) | (not odd))
+    return m
 
 
 def capsule(ax, ay, bx, by, ra, rb=None):
@@ -274,6 +322,7 @@ def line1(ax, ay, bx, by):
 
 
 def path1(pts):
+    """One-pixel polyline through a list of (x, y)."""
     m = empty()
     for a, b in zip(pts[:-1], pts[1:]):
         m |= line1(a[0], a[1], b[0], b[1])
@@ -305,6 +354,7 @@ def shift(a, dx, dy, fill=0):
 
 
 def erode(m, n=1):
+    """Shrink a mask by n pixels (4-neighbour)."""
     for _ in range(n):
         p = np.pad(m, 1, mode='edge')
         m = p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
@@ -312,6 +362,7 @@ def erode(m, n=1):
 
 
 def dilate(m, n=1):
+    """Grow a mask by n pixels (4-neighbour)."""
     for _ in range(n):
         p = np.pad(m, 1, mode='constant')
         m = p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
@@ -533,7 +584,9 @@ def far_halls(opening, wall_fn, vx, vy, scales=(0.62, 0.38, 0.23, 0.14), lit=Non
     where `lit` is True (grate light reaches the far halls), `ramp_dark` (then `void`)
     elsewhere. Use A1..A5 for the upper works. `crust_y`: the high-water row, drawn across
     every step. No detail, no emitters.
-    Returns (colour (H,W,3) linear, is_far mask, step (H,W): 0 nearest .. n = beyond)."""
+    Returns (colour (H,W,3) linear, step (H,W): 0 nearest .. n = beyond the last hall, -1
+    outside `opening`). Write the colour only where the opening is not covered by the
+    machine: scene = np.where((opening & ~machine)[..., None], colour, scene)."""
     lit = np.zeros((H, W), bool) if lit is None else lit
     n = len(scales)
     step = np.full((H, W), n)
@@ -546,7 +599,7 @@ def far_halls(opening, wall_fn, vx, vy, scales=(0.62, 0.38, 0.23, 0.14), lit=Non
             c = np.where(crust_line(crust_y, x=u, y=v)[..., None], c * crust_gain + 0.003, c)
         col = np.where(wall[..., None], c, col)
         step = np.where(wall, i, step)
-    return col, opening.copy(), np.where(opening, step, -1)
+    return col, np.where(opening, step, -1)
 
 
 def grate(x0, x1, y0, y1, pitch=7, bar=2, cross=(0.5,)):
@@ -560,28 +613,45 @@ def grate(x0, x1, y0, y1, pitch=7, bar=2, cross=(0.5,)):
     return m
 
 
-def section_cut(solid, air_light, floor='S1', side='K3', under='K2', hatch_pitch=6, rim_colour=(0.36, 0.36, 0.33),
-                reach=2.0, hatch='K2'):
+def section_cut(solid, air_light, floor='S1', side='K3', under='K2', hatch_pitch=8, rim_colour=(0.36, 0.36, 0.33),
+                reach=2.0, hatch='K2', rim_cap=0.30, hidden=None):
     """Play-plane solids drawn as an engineer's section: flat K0 ink with a 45 degree
     hatch (`hatch`, K2 so it survives a phone in daylight), bounded by a cut line. The outer
-    ring takes the light of the air beside it (rim_gather); where there is no light the top
-    edge still shows `floor` (S1; A2 in the upper works), side faces `side`, soffits
-    `under`. A room is readable with every light off.
+    ring takes the light of the air beside it (rim_gather), capped at `rim_cap` luminance
+    so a lit edge stays on its light's own ramp (amber gives B4/B5, never a pale S step).
+    Where there is no light the top edge still shows `floor` (S1; A2 in the upper works),
+    side faces `side`, soffits `under`. A room is readable with every light off.
     `air_light` is (H, W, 3) linear: what a neutral surface in the air would receive.
+    `hidden`: a mask of engineer's hidden lines (pipes and voids running on inside the
+    masonry, see dashes()): drawn K3 with the hatch cleared around them.
     Returns (colour (H,W,3) linear, depth-in-wall)."""
     rim, d = rim_gather(air_light, solid, reach=reach, levels=(1.0, 0.3))
     col = rim * np.array(rim_colour)
     air_up = solid & ~shift(solid, 0, 1, True) & (Y > 0)
     air_dn = solid & ~shift(solid, 0, -1, True) & (Y < H - 1)
     air_lr = solid & (~shift(solid, 1, 0, True) | ~shift(solid, -1, 0, True)) & (X > 0) & (X < W - 1)
+    col = np.where(air_up[..., None], col * 1.5, col)
+    l = lum(col)[..., None]
+    col = col * np.minimum(1.0, rim_cap / (l + 1e-9))
     col = np.where((air_lr & ~air_up)[..., None], np.maximum(col, lin(side)), col)
     col = np.where((air_dn & ~air_lr & ~air_up)[..., None], np.maximum(col, lin(under)), col)
-    col = np.where(air_up[..., None], np.maximum(col * 1.5, lin(floor)), col)
+    col = np.where(air_up[..., None], np.maximum(col, lin(floor)), col)
     inside = solid & (d >= 2)
     hatch_m = inside & (d >= 3) & (((XI + YI) % hatch_pitch) == 0)
     col = np.where(inside[..., None], lin('K0'), col)
+    if hidden is not None:
+        hidden = hidden & inside & (d >= 3)
+        hatch_m &= ~dilate(hidden, 1)
+        col = np.where(hidden[..., None], lin('K3'), col)
     col = np.where(hatch_m[..., None], lin(hatch), col)
     return col, d
+
+
+def dashes(x0, y0, x1, y1, on=4, off=3):
+    """A dashed 1 px horizontal or vertical line: the engineer's hidden line."""
+    if y0 == y1:
+        return rect(min(x0, x1), y0, max(x0, x1), y0 + 1) & (((XI - int(min(x0, x1))) % (on + off)) < on)
+    return rect(x0, min(y0, y1), x0 + 1, max(y0, y1)) & (((YI - int(min(y0, y1))) % (on + off)) < on)
 
 
 # ============================================================================
@@ -747,17 +817,35 @@ def own(contribs, thr=None, close=0.8, floor=None):
     return np.take_along_axis(stack, idx[None, ..., None], 0)[0], idx
 
 
+FAMILY_CAP = {'food': 0.36, 'amber': 0.62, 'grate': 0.80}     # luminance caps that keep a family on its ramp
+
+
 def light_families(alb, fams, ambient=None, thr=None):
     """The composite the engine's lighting pass does. `fams` is a list of
-    (intensity (H,W), light colour (3,), saturation kept by the material); `ambient` an
-    (H, W) scalar map for the baked ambient (or None). Surfaces answer each family with
-    their own saturation, then the brightest family owns the pixel (`own`).
-    Returns (scene (H,W,3) linear, owner index (-1 = ambient), air_light (H,W,3): what a
-    neutral surface in the air receives, ambient excluded: feed it to section_cut)."""
+    (intensity (H,W), light colour (3,), saturation kept by the material[, luminance cap]);
+    `ambient` an (H, W) scalar map for the baked ambient (or None). Surfaces answer each
+    family with their own saturation, then the brightest family owns the pixel (`own`).
+    The optional cap (see FAMILY_CAP) limits a family's lit luminance so that a bright
+    highlight stays on that family's ramp: food light must stop at V5 and never snap to a
+    pale S step.
+    Returns (scene (H,W,3) linear, owner index (-1 = ambient))."""
     floor = None if ambient is None else desat(alb, SAT['ambient']) * AMBIENT * ambient[..., None]
-    scene, owner = own([desat(alb, sat) * col * I[..., None] for I, col, sat in fams], thr, floor=floor)
-    air, _ = own([np.ones((H, W, 3)) * col * I[..., None] for I, col, _ in fams], thr)
-    return scene, owner, air
+    contribs = []
+    for f in fams:
+        I, col, sat = f[0], f[1], f[2]
+        c = desat(alb, sat) * col * I[..., None]
+        if len(f) > 3 and f[3] is not None:
+            c = c * np.minimum(1.0, f[3] / (lum(c) + 1e-9))[..., None]
+        contribs.append(c)
+    return own(contribs, thr, floor=floor)
+
+
+def air_field(lights, thr=None):
+    """What a neutral surface standing in the air would receive, ambient excluded: the
+    brightest of `lights`, a list of (intensity (H,W), light colour (3,)). Pass the plain
+    banded intensities (no wall relief, no layer factors). Feed the result to section_cut
+    (the lit outer rings of solids) and to anything else that takes the air's light."""
+    return own([np.ones((H, W, 3)) * col * I[..., None] for I, col in lights], thr)[0]
 
 
 def rim_gather(field, mask, reach=2.0, levels=(1.0, 0.35)):
@@ -905,6 +993,30 @@ def tide_line(out, names, ys, cols, S, bodies=None, lit=0.40, glint=0.95, rings=
     return line
 
 
+def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror_depth=18, tint=(0.5, 0.85, 0.9)):
+    """Everything below the line, by the wet rule. `img` is the lit scene (linear) before
+    water; `under` the mask of water pixels; `wcol` the water body from water_body().
+    Surfaces behind the water show through at (1 - murk), tinted (`murk` is a scalar or an
+    (H, W) map: 1.0 over far halls, about 0.8 over the machine, 0.72 over the wall).
+    Solids are ink with an edge that takes the water's light; their top edge (the bed) a
+    little more. `actors` (a mask) are flat K1 silhouettes: under the line a thing is seen
+    because it blocks lit water. Bright things above the line leave mirror dashes.
+    Returns the image with the `under` pixels replaced."""
+    murk = np.zeros((H, W)) + murk
+    actors = empty() if actors is None else actors
+    wet = img * (1 - murk[..., None]) * np.array(tint) + wcol * murk[..., None]
+    bed_top = solid & ~shift(solid, 0, 1, True) & under
+    wet = np.where(solid[..., None], lin('K0'), wet)
+    wet = np.where((solid & (sdepth == 0))[..., None], np.maximum(wcol * 0.45, lin('K1')), wet)
+    wet = np.where(bed_top[..., None], np.maximum(wcol * 0.85, lin('W2')), wet)
+    wet = np.where(actors[..., None], lin('K1'), wet)
+    if mirror_depth:
+        mir, mw = mirror_rows(img + 0.0, ys, depth=mirror_depth, squash=2.0)
+        mw = mw * ~(solid | actors) * (lum(mir) > 0.05)
+        wet = np.where((mw > 0.25)[..., None], mir * 0.62, wet)
+    return np.where(under[..., None], wet, img)
+
+
 def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
     """The lit scene above the line, flipped and compressed into the rows under it, with a
     stepped 1 px row slip, every fourth row dropped and 3 px gaps that widen with depth, so
@@ -924,13 +1036,17 @@ def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
     return out, wgt
 
 
-def row_wobble(img, ys, amp=1.0, period=7.0, phase=0.0):
-    """Stepped refraction: rows under the line slip sideways by -1, 0 or +1 px."""
+def row_wobble(img, ys, amp=1.0, period=7.0, phase=0.0, keep=None):
+    """Stepped refraction: rows under the line slip sideways by -1, 0 or +1 px. `keep` is
+    a mask of pixels that must not move (play-plane solids, animals): only the back wall and
+    far halls seen through the water slip."""
     out = img.copy()
     for y in range(int(ys) + 2, H):
         s = int(round(amp * np.sin((y - ys) / period * 2 * np.pi + phase)))
         if s:
             out[y] = np.roll(img[y], s, axis=0)
+    if keep is not None:
+        out = np.where((keep | shift(keep, 1, 0) | shift(keep, -1, 0))[..., None], img, out)
     return out
 
 
@@ -977,16 +1093,28 @@ def seam_glow(J, zone, keep, seed=51, bites=None, bud_rate=0.3):
     return {'seam': seam, 'bright': seam & (hash01(XI, YI, seed + 3) < 0.34), 'bud': bud}
 
 
-def rivet_buttons(rivet, density, seed=55, bites=None, bloom_rate=0.18):
+def rivet_buttons(rivet, density, seed=55, bites=None, bloom_rate=0.5, pitch=6, gaps=True):
     """Growth on rivet heads. `density` is a 0..1 map: the chance a head is colonised.
     Colonised heads are beads on the rivet row; some swell into 4 x 4 blooms with a hot
-    centre. No lines are drawn between them. Returns {'button', 'bloom', 'hot'}: `bloom` is
-    the swollen skirt around a button, `hot` the bright pixel of each head."""
+    centre. No lines are drawn between them.
+    With `gaps` (default) the rows can never read as indicator lights: heads are taken in
+    threes (`pitch` px apart) and one of every three stays bare, a third of the threes stay
+    bare altogether, and two neighbouring heads never both bloom. That keeps any run of
+    eight heads to five lit at most.
+    Returns {'button', 'bloom', 'hot'}: `bloom` is the swollen skirt around a button, `hot`
+    the bright pixel of each head."""
     cx, cy = XI // 2 * 2 + 1, YI // 2 * 2 + 1
     button = rivet & (hash01(cx, cy, seed) < density)
+    ix, iy = cx // pitch, cy // pitch
+    if gaps:
+        gx, gy = ix // 3, iy // 3
+        bare = ((ix % 3) == np.floor(hash01(gx, gy, seed + 11) * 3)) | ((iy % 3) == np.floor(hash01(gx, gy, seed + 12) * 3))
+        button &= ~bare
     if bites is not None:
         button &= ~bites
     big = button & (hash01(cx, cy, seed + 4) < bloom_rate)
+    if gaps:
+        big &= ((ix + iy) % 2) == 0
     bloom = dilate(big) & ~button
     if bites is not None:
         bloom &= ~bites
@@ -1036,21 +1164,22 @@ def bead_strings(specs, solid=None, up=False):
 #    ground, short legs, blunt head as deep as the body, gill plumes swept back from it, a
 #    tail that lifts at the tip, and a throat sac under the chin that is the luminous organ
 #    (4 x 3 inflated, one ember when dim). It must never read as a cat, a dog or a rat:
-#    no ears, no leg gap under the belly, no thin tail.
+#    no ears, legs are 1 px stubs (never daylight taller than 1 px under the belly), and the
+#    tail tapers from the body's depth and lies low (never a thin raised tail).
 PLAYER_STAND = [
     ".........gg.........",
     "..........gggrrrrr..",
     "......rrrrrr######e#",
-    "t..rrr########oOOo#.",
-    ".ttt##########oOOo..",
+    "..rrrr########oOOo#.",
+    "tttt##########oOOo..",
     ".....##....##..oo...",
 ]
 PLAYER_DIM = [              # organ shut down to an ember: the sac is slack
     ".........gg.........",
     "..........gggrrrrr..",
     "......rrrrrr######e#",
-    "t..rrr#############.",
-    ".ttt###########o....",
+    "..rrrr#############.",
+    "tttt###########o....",
     ".....##....##.......",
 ]
 PLAYER_CURL = [            # asleep in a den: tail wrapped round the body, sac a slow ember
@@ -1133,10 +1262,13 @@ def floater(x, ys, lean=0):
 #    a humped beam carried on two stilts, with a toothed leaf hanging under it. It stands in
 #    a pool as one more doorway and drops the leaf on what passes beneath.
 #    Organ row: carmine pits along the soffit. Translucent part: the web between the tines.
-def lintel(hip_l, hip_r, foot_l, foot_r, knee_l=None, knee_r=None, drop=0.5, sway=0.0, tines=6, pits=5, rise=8.0):
+def lintel(hip_l, hip_r, foot_l, foot_r, knee_l=None, knee_r=None, drop=0.5, sway=0.0, tines=6, pits=5, rise=4.0,
+           thick=5.0, leg=1.0):
     """hip_*/foot_*/knee_* are (x, y). `drop` 0..1 lowers the leaf (0 furled, 1 struck),
-    `sway` leans it like a pendulum (px at the hem). Keys: body, mass (beam and legs, the part
-    that takes a rim), thin, pits, pits_dim, legs, beam, tines, feet and tips (lists of (x, y))."""
+    `sway` leans it like a pendulum (px at the hem). The beam is `thick` px deep at the
+    hips and cambers `rise` px more at mid-span; `leg` scales the stilts' thickness.
+    Keys: body, mass (beam and legs, the part that takes a rim), thin, pits, pits_dim, legs,
+    beam, tines, feet and tips (lists of (x, y))."""
     (lx, ly), (rx, ry) = hip_l, hip_r
     span = np.hypot(rx - lx, ry - ly)
     ux, uy = (rx - lx) / span, (ry - ly) / span          # along the beam
@@ -1144,15 +1276,15 @@ def lintel(hip_l, hip_r, foot_l, foot_r, knee_l=None, knee_r=None, drop=0.5, swa
     # beam: straight soffit, humped back, a boss at each hip
     t = ((X - lx) * ux + (Y - ly) * uy) / span
     off = (X - lx) * nx + (Y - ly) * ny                  # height above the soffit
-    hump = rise * np.sin(np.clip(t, 0, 1) * np.pi) ** 0.7 + 2.5
-    beam = (t > -0.06) & (t < 1.06) & (off > -1.0) & (off < hump)
+    hump = rise * np.sin(np.clip(t, 0, 1) * np.pi) ** 0.7 + thick
+    beam = (t > -0.08) & (t < 1.08) & (off > -1.0) & (off < hump)
     beam |= disc(lx, ly, 4.2) | disc(rx, ry, 4.2)
     # plate edges notch the back: it is ribbed, like a roller shutter laid flat
     notch = empty()
     for k in range(1, 7):
         tt = k / 7.0
         cx, cy = lx + (rx - lx) * tt, ly + (ry - ly) * tt
-        h = rise * np.sin(tt * np.pi) ** 0.7 + 2.5
+        h = rise * np.sin(tt * np.pi) ** 0.7 + thick
         notch |= disc(cx + nx * (h + 0.4), cy + ny * (h + 0.4), 1.25)
     beam &= ~notch
     # legs: thick at the hip, a knee boss, thin below, a pad at the foot
@@ -1163,8 +1295,8 @@ def lintel(hip_l, hip_r, foot_l, foot_r, knee_l=None, knee_r=None, drop=0.5, swa
         if knee is None:
             knee = ((hx + fx) / 2 + side * 4.0, (hy + fy) / 2 - 4.0)
         kx, ky = knee
-        legs |= polyline([(hx, hy), (kx, ky)], 2.5, 1.8) | disc(kx, ky, 2.5)
-        legs |= polyline([(kx, ky), (fx, fy - 1)], 1.7, 1.2)
+        legs |= polyline([(hx, hy), (kx, ky)], 2.8 * leg, 2.0 * leg) | disc(kx, ky, 2.7 * leg)
+        legs |= polyline([(kx, ky), (fx, fy - 1)], 1.8 * leg, 1.3 * leg)
         legs |= rect(fx - 3, fy - 1, fx + 4, fy + 1)
         feet.append((fx, fy))
     # the leaf: tines hang from the soffit; the web between them is translucent and its hem
@@ -1282,18 +1414,25 @@ def shutter(ctrl, thick=7.5, plate=7.0, slit_gain=1.0):
             'slot': slot & body, 'threads': barb | thr_, 'spine': P, 'length': length}
 
 
-def ink_actor(img, a, light01=None, ldir=(0.0, -1.0), ink='K1', rim='S2', thin_k=0.35):
-    """Draw an animal by the dry rule: a flat ink body (one step lighter than foreground
-    ink), its translucent part at `thin_k` of what is behind it, and one broken rim on the
-    side `ldir` where `light01` reaches it (threads and tines never take a rim). Under the
-    line the wet rule is the same call with no light: the body reads because it blocks lit
-    water. Returns the new image."""
+def ink_actor(img, a, light01=None, ldir=(0.0, -1.0), ink='K1', rim='S2', thin_k=0.35, unlit_rim='K3'):
+    """Draw an animal above the line by the dry rule: a flat ink body (K1, one step lighter
+    than foreground ink), its translucent part at `thin_k` of what is behind it, a broken
+    `unlit_rim` (K3) along its top so it still shows with every light off, and one broken
+    `rim` on the side `ldir` where `light01` (a 0..1 map, usually the banded shaft) reaches
+    it. Threads and tines never take a rim. Use rim S2..S4 in grate light (A2..A4 in the
+    upper works); a rim is the only place a stone or ash step may sit on an animal.
+    Below the line do not use this: pass the body mask to wet_rule(actors=...), which
+    draws it as a flat K1 silhouette. Returns the new image."""
     thin = a.get('thin')
     if thin is not None:
         img = np.where(thin[..., None], img * thin_k + lin(ink) * (1 - thin_k), img)
     img = np.where(a['body'][..., None], lin(ink), img)
+    mass = a.get('mass', a['body'])
+    if unlit_rim:
+        img = np.where(top_rim(mass, np.ones((H, W)), (0.0, -1.0), seed=93, gap=0.45, facing=0.7)[..., None],
+                       lin(unlit_rim), img)
     if light01 is not None:
-        img = np.where(top_rim(a.get('mass', a['body']), light01, ldir)[..., None], lin(rim), img)
+        img = np.where(top_rim(mass, light01, ldir)[..., None], lin(rim), img)
     return img
 
 
@@ -1334,8 +1473,9 @@ def put_player(out, names, pl, dark=None):
 
 def put_grazers(out, names, floats=(), studs=(), keep=None):
     """Exact-colour writes for grazers after the grade. Floats: K1 body, V3 dome rim, E3 gut
-    window with an E4 core (E4 always sits inside an ink ring). Studs: E3 slot, E4 core;
-    their body was painted before the grade by paint_stud. `keep` masks out foreground."""
+    window with an E4 core (E4 always sits inside an ink ring). Studs: K1 boss, K3 lit
+    edge, K0 shaded edge, E3 slot with an E4 core (paint_stud before the grade only keeps
+    the halo and the mirror honest). `keep` masks out foreground."""
     keep = np.ones((H, W), bool) if keep is None else keep
     for f in floats:
         put(out, names, f['body'] & keep, 'K1')
@@ -1343,6 +1483,9 @@ def put_grazers(out, names, floats=(), studs=(), keep=None):
         put(out, names, f['organ'] & keep, 'E3')
         put(out, names, f['core'] & keep, 'E4')
     for s in studs:
+        put(out, names, s['flesh'] & keep, 'K1')
+        put(out, names, s['rim'] & keep, 'K3')
+        put(out, names, s['leg'] & keep, 'K0')
         put(out, names, s['organ'] & keep, 'E3')
         put(out, names, s['core'] & keep, 'E4')
 
@@ -1431,22 +1574,29 @@ def quantise(img_lin, names, thr, dz=0.30, dark_joins=('V1', 'B1', 'W1', 'W2', '
     return pal[idx].reshape(H, W, 3), np.array(names)[idx].reshape(H, W)
 
 
-def grade(img_lin, lut_id, luts, under=None, dz=0.30, thr_air=None, thr_water=None):
+def grade(img_lin, lut_id, luts, under=None, dz=0.44, thr_air=None, thr_water=None, flat=None):
     """Palette snap with one sub-palette per region. `lut_id` (H, W) indexes `luts`.
     `under` marks pixels below the tide line: they dither with RIPPLE instead of BAYER.
+    `flat` marks pixels that take no dither at all: far halls, the machine and the water
+    are flat steps (their only edges are band edges). Everything on a flat-graded surface
+    must itself be stepped: a smooth albedo ramp there turns into stray contour lines.
     Returns (srgb image, palette-name array)."""
     thr_air = BAYER if thr_air is None else thr_air
     thr_water = RIPPLE if thr_water is None else thr_water
     out = np.zeros((H, W, 3))
     names = np.empty((H, W), dtype='<U2')
     thr = thr_air if under is None else np.where(under, thr_water, thr_air)
-    for i, lut in enumerate(luts):
-        m = lut_id == i
-        if not m.any():
-            continue
-        o, nm = quantise(img_lin, lut, thr, dz)
-        out[m] = o[m]
-        names[m] = nm[m]
+    passes = [(dz, np.ones((H, W), bool) if flat is None else ~flat)]
+    if flat is not None:
+        passes.append((0.5, flat))
+    for dzi, region in passes:
+        for i, lut in enumerate(luts):
+            m = (lut_id == i) & region
+            if not m.any():
+                continue
+            o, nm = quantise(img_lin, lut, thr, dzi)
+            out[m] = o[m]
+            names[m] = nm[m]
     return out, names
 
 
@@ -1518,11 +1668,13 @@ def _max_run(m, axis):
     return best
 
 
-def rubric(img_srgb, names, kind='low', ys=None, water=None, bodies=None, title='', c2_max=16):
+def rubric(img_srgb, names, kind='low', ys=None, water=None, bodies=None, title='', c2_max=16, lift=None):
     """Print PASS/FAIL for every rule of the art bible that can be measured on a still, and
     return True if all pass. `kind`: 'low', 'flood', 'upper' or 'den' (the value table row).
     `ys`: the tide-line row (None for a room without one); `water`: mask of pixels below the
-    line; `bodies`: animals and solids standing in the line (they may break it).
+    line; `bodies`: animals and solids standing in the line (they may break it); `lift`: the
+    same int row given to tide_line where the line rises over a large body; `c2_max`: 16,
+    or 48 with the Shutter on screen.
     Checks: palette only and 36 colours at most; the value table; above L* 70 under 1.2%;
     emitter share 0.5-1.5%; carmine budget; E runs of 6 px at most; no W above the line;
     no S4, S5, A, B4, B5, V5 below it; T only on the line row; the line unbroken and 30 L*
@@ -1564,21 +1716,25 @@ def rubric(img_srgb, names, kind='low', ys=None, water=None, bodies=None, title=
     if ys is not None:
         water = (Y > ys) if water is None else water
         bodies = empty() if bodies is None else bodies
+        row = ys - (np.zeros(W, int) if lift is None else np.asarray(lift).astype(int))     # line row per column
+        on_row = YI == row[None, :]
         cols = water.any(0)
-        above = (Y < ys) | ~cols[None, :]
-        check('no W above the line', not ((fam == 'W') & above & (YI != ys)).any(),
-              '%d px' % ((fam == 'W') & above & (YI != ys)).sum())
+        xs = np.arange(W)
+        above = (Y < row[None, :]) | ~cols[None, :]
+        w_above = (fam == 'W') & above
+        check('no W above the line', not w_above.any(), '%d px' % w_above.sum())
         bad = np.isin(names, ('S4', 'S5', 'B4', 'B5', 'V5')) | (fam == 'A')
-        check('no pale ramps below', not (bad & water).any(), '%d px' % (bad & water).sum())
-        t_off = (fam == 'T') & (YI != ys)
+        check('no pale ramps below', not (bad & water & ~on_row).any(), '%d px' % (bad & water & ~on_row).sum())
+        t_off = (fam == 'T') & ~on_row
         check('T only on the line', not t_off.any(), '%d px elsewhere' % t_off.sum())
-        on_line = np.isin(names[ys], ('W5', 'T1', 'T2')) | bodies[ys]
+        on_line = np.isin(names[row, xs], ('W5', 'T1', 'T2')) | bodies[row, xs]
         gap = int((cols & ~on_line).sum())
         check('line unbroken', gap == 0, '%d columns missing' % gap)
-        free = cols & ~bodies[ys] & ~bodies[min(ys + 1, H - 1)]
-        dl = (L[ys] - L[min(ys + 1, H - 1)])[free]
+        below = np.minimum(row + 1, H - 1)
+        free = cols & ~bodies[row, xs] & ~bodies[below, xs]
+        dl = (L[row, xs] - L[below, xs])[free]
         check('line 30 L* over beneath', len(dl) == 0 or dl.min() >= 30, 'min %.0f' % (dl.min() if len(dl) else 0))
-        thin = (L >= 45) & (shift(L, 0, 1, 0) < 45) & (shift(L, 0, -1, 0) < 45) & (np.abs(Y - ys) <= 20) & (YI != ys)
+        thin = (L >= 45) & (shift(L, 0, 1, 0) < 45) & (shift(L, 0, -1, 0) < 45) & (np.abs(Y - ys) <= 20) & ~on_row
         tr = _max_run(thin, 0)
         check('thin bright runs near line', tr <= 12, 'longest %d px (max 12)' % tr)
     print('   %s' % ('ALL MEASURED CHECKS PASS' if ok else 'SOME CHECKS FAIL'))
