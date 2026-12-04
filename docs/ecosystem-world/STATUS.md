@@ -109,6 +109,17 @@ it before the next wave.
 | The player writes glow `g`, not emission, to `store.glow[0]` | light bake | to check when assignment 9 lands |
 | `DynLayer.glow`'s bloom byte: strength = byte / 170 | render pipeline | to write into `ENGINE.md` at integration |
 | Per-group pool settings (reach, samples, gain, soften) come from a fitted rule in `light/lightbake.ts` | light bake | accepted as is; revisit only if critics fault the pools |
+| `world/roomfile.ts`: add `valve` to the prop kinds | rooms (14a) | open: wiring (15 part 1) |
+| `world/validate.ts` rule 8: accept a door prop that no link names (r22's clack) | rooms (14a) | open: wiring (15 part 1) |
+| `world/validate.ts` rule 5: accept `*` inside a `pier` prop's box (a pier's back plane is brick) | rooms (14a) | open: wiring (15 part 1) |
+| `world/validate.ts` rule 9, lead's ruling: a den must be reachable from at least one exit at each tide, and from every exit at some tide. It need not be reachable from every exit at both | rooms (14a) | open: wiring (15 part 1) |
+| `bake/farhalls.ts` reads `haze=1` (a pale far end) | rooms (14a) | open: wiring (15 part 1) |
+| r21: restore `prop valve L2 22 3 3 6 kind=gate-valve` (den D2's stack, which ref-4 needs) and remove the rungs on x 9 so the ledge route is tide-gated again, once rule 9 allows it | rooms (14a) | open: integration (15 part 2) |
+| r22: the clack becomes a door prop `id=clack22 state=open` once rule 8 allows it | rooms (14a) | open: integration (15 part 2) |
+| r12: seam points back on the pier arrises once rule 5 allows it | rooms (14a) | open: integration (15 part 2) |
+| Den D2's rest spot is (16,9), as in `world.map`; `WORLD.md` section 3 says (16,8) | rooms (14a) | lead's ruling: (16,9); fix `WORLD.md` (integration) |
+| Machines with no painter yet (crosshead r21, pump-heart r22, bar-screen r32) bake as plain stand-in plates; in r32 the plate hides the outfall's far hall | rooms (14a) | round 2 (the eight remaining machines); integration may shrink r32's stand-in box so the far hall shows |
+| The engine's water shading must follow `eblib.wet_water` and `tank_steps`; `measure.py` needs the deep-flood row | art director | in progress: workflow `ebblight-round1-wet-rule-port` |
 
 ## Round log
 
@@ -131,7 +142,7 @@ it before the next wave.
    director's review of them (Fable) is the last thing running in workflow
    `ebblight-round1b-engine-wave`. The doc sweep is done.
 3. **Animals, rooms, integration.** **Running**: workflow `ebblight-round1c-animals-rooms-integration`
-   (Opus). In parallel: 13 grazers then 13b Lintel; 14 the other eight rooms in two halves; 15 part 1,
+   (Opus; resume with `resumeFromRunId: wf_64b1988c-360`; the first half of the rooms is done and cached). In parallel: 13 grazers then 13b Lintel; 14 the other eight rooms in two halves; 15 part 1,
    wiring (every open row of the contract table below, plus rest, death, bites, restart). Then 15
    part 2: whole-game checks, soak on the full map, `capture.mjs all --name round-1`, and
    `updates/round-1/README.md` indexing the captures for the critics.
