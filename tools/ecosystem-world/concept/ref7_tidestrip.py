@@ -7,12 +7,17 @@ grows. Each panel is 320 x 180; they stand side by side with 4 px ink gutters.
   panel  line   column  tau   the moment
   1      y 155  15 px   0     low slack: the beds bare, the wet band half dried (10 px). = ref-6
   2      y 138  32 px   0.45  ebb, the beds just bared: A, C and D still under, bed B awash;
-                              the strings trail flat under the surface; the band 16 px
+                              the strings trail flat under the surface; the band 16 px. The
+                              tank is half in: its light at W3, and the layers' steps have come
+                              up from the bed to about half the column (eblib.tank_steps), as
+                              level edges, never as a stipple
   3      y 113  57 px   1     ebb: a tank to the ledge; the player waits on the ledge
   4      y 68   102 px  1     ebb: the ledge under; the player swims for the shaft
   5      flood  beyond  1     full flood: the room is water to the soffit, the shaft to the
                               brim; only the crown pocket keeps air and a line. No band
-                              (a line that has stopped rising leaves none)
+                              (a line that has stopped rising leaves none). Depth counts from
+                              r01's line, 165 px over the soffit, so the tank light is gone
+                              and the room is judged on the value table's 'deep' row
 
 Read right to left it is the ebb: the wet band exists only above a falling line. The
 bead-strings lie along the beds in air, trail under a shallow surface and stand up off
@@ -39,7 +44,7 @@ PANELS = [
     dict(ys=138, falling=True, band_h=16, player_at=(76, 140, 'swim'), kind='low'),
     dict(ys=113, falling=True, band_h=16, player_at=(42, 79, 'stand'), kind='flood'),
     dict(ys=68, falling=True, band_h=16, player_at=(48, 70, 'swim'), kind='flood'),
-    dict(ys=room.YS_FLOOD, falling=False, band_h=0, player_at=(196, 37, 'swim'), kind='flood'),
+    dict(ys=room.YS_FLOOD, falling=False, band_h=0, player_at=(196, 37, 'swim'), kind='deep'),
 ]
 
 

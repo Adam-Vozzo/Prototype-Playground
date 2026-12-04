@@ -2,7 +2,7 @@
 
 The locked direction: pitch C ("Wet light"), with pitch A's depth and scale and pitch B's flora,
 creature rule and hue ownership. Palette, painters and the measurable rubric (`rubric()`):
-`tools/ecosystem-world/concept/eblib.py`. The four locked frames are in `refs/`, one per biome, each
+`tools/ecosystem-world/concept/eblib.py`. The locked frames are in `refs/` (section 12), each
 painted by a script beside `eblib.py`; `refs/README.md` says what each one locks. Coordinates are 1x
 pixels; lightness is CIE L*. Where this file and `RULINGS.md` disagree, the rulings win; the rulings
 that touch the look are folded in below and cited as R1 to R11.
@@ -72,8 +72,9 @@ an animal is drawn is.
 
 | Frame | Below L* 12 | L* 18-50 | Above L* 50 |
 | --- | --- | --- | --- |
-| Low tide (ref-1: 60%, 33%, 2.8%) | 55-70% | 22-35% | ≤4% |
-| Flood (ref-2: 66%, 29%, 1.4%) | ≥45% | 25-40%, lit water | ≤3% |
+| Low tide (ref-1: 60%, 33%, 2.8%; ref-6: 64%, 25%, 1.4%) | 55-70% | 22-35% | ≤4% |
+| Flood, the line in the frame (ref-2: 66%, 29%, 1.4%) | ≥45% | 25-40%, lit water | ≤3% |
+| Deep flood, a bottom-row room with the line in the room above (ref-7 panel 5: 77%, 20%, 1.2%) | ≥65% | 12-30%, food-lit water | ≤3% |
 | Upper works (ref-3: 58%, 23.5%, 2.8%) | 50-65% | 22-35% | ≤5% |
 | Den (ref-4: 88%, 7.7%, 0.8%) | ≥75% | ≤15% | ≤1% |
 
@@ -132,23 +133,49 @@ an animal is drawn is.
 
 ## 6. Water, the tide line and wet marks
 
-- **Line.** 1 px across every water column, broken only where a body stands in it: W5 unlit, T1 lit,
-  W1 beneath. Over a large body it lifts up to 3 px and breaks into T2 dashes.
-- **Body.** `S(x)` dying over 10 px of depth plus grate light dying over 40, cut to the W ramp; V1-V3
-  where food light enters. Absorption uses depth, not path length. Rows slip 1 px at 10 Hz; solids and
-  animals do not slip. Specks on 0.8% of lit water, never within 3 px of the line.
-- **Tank.** Wherever far halls stand in water (flood, ref-2; the view out of ref-4) they hold their
-  own light: a baked scalar, `1.5 x exp(-depth / 40)` held at 0.70 so it never passes the W5 cut. It
-  gives W4 for 48 px under the line, then W3, then W2; `S(x)` adds a W5 skin a few rows deep.
-  Everything behind the water is that band stepped down: the nearest far hall 2, the next ones 1,
-  the back wall and near piers 3 (ink with faint courses), the machine 4. Far piers stand open at
-  the foot: the floor between them is water.
-- **One wet rule** (R3). The sheet of ref-1 (murk over a lit wall) and the tank of ref-2 (everything
-  behind the water a step of the tank band) are two depths of one rule: a single function in
-  `eblib.py`, continuous in the depth below the line and in the height of the water column, that
-  reproduces each frame at its own depth. A room passes from sheet to tank as the line rises with no
-  jump. The engine ports that function. It is painted with a tide strip (one room at five tide
-  heights) and checked against ref-6 (section 12).
+- **Line.** 1 px across every water column, broken only where a body stands in it: W5 unlit, T1
+  where `S(x)` passes 0.40, W1 beneath. Over a large body it lifts up to 3 px and breaks into T2
+  dashes.
+- **The wet rule** (R3). Everything below a line, in every room and at every tide, is painted by
+  one function: `wet_water()` in `eblib.py`. The engine ports that function and nothing else
+  paints water. This bullet is the only statement of it; where the two differ, the function wins.
+  - *Two inputs.* `d`, the depth of the pixel below the line, and `h`, the height of the water
+    column in px, from the line to the floor of the pool the pixel is in. `h` is one value for a
+    pool (or a row per column, smoothed along x), so a bed standing in the water draws no seam.
+  - *Sheet to tank.* `tau = smoothstep(h, 25, 40)`: 0 is a sheet (ref-1's 25 px, ref-3's 17 px pit,
+    ref-6's 15 px), 1 is a tank (ref-4's 42 px, ref-2's 127 px). A 30 px sump at the lowest ebb
+    holds 0.26.
+  - *Light.* `S(x)` dying over 10 px of depth, plus grate light dying over 40, plus `tau` times the
+    light far halls hold in a tank, a baked scalar `min(1.5 x exp(-d / 40), 0.70)`, the whole never
+    under `0.09 x tau`. Cut to the W ramp in flat bands. At tau 1 that gives W4 for 48 px under the
+    line, then W3, then W2, with a W5 skin a few rows deep from `S(x)`. A roof well adds one flat
+    band where its beam falls. Absorption uses depth, not path length.
+  - *Layers.* In a tank everything behind the water is the band in front of it stepped down: the
+    nearest far hall 2, the next two 1 (the fourth and the haze beyond are the tank itself), the
+    back wall and near piers 3 (ink with faint courses), the machine 4. Far piers stand open at
+    the foot: the floor between them is water. Between sheet and tank the steps come up from the
+    bed: a layer has dropped `floor(steps x clamp(2 tau - 1 + d / h, 0, 1))` bands, so each step
+    is a level edge that starts at the bed and climbs to the line as the column grows.
+  - *Murk.* What stands behind shows through at `1 - murk`, and murk runs with tau from the
+    sheet's value to the tank's: back wall 0.72 to 0.42, machine 0.80 to 0.30, far halls 1.
+  - *Food.* Food light entering the water turns it V1-V3 wherever it is at least as bright as the
+    water's band. It dies over 16 px of depth in a sheet and not at all in a tank, where it grows:
+    `food x lerp(exp(-d / 16), 1, tau)`.
+  - *The line's own light.* The lit tank lights its line: `S(x) + 0.30 x tau` wherever `S` is used.
+  - *Solids and animals.* Solids stand in the band in front of them (no step), keep their section
+    hatch and take the water's light on their edges; animals are flat K1.
+  - *Flat at every height.* Every term above moves band edges as the line moves. None may flip a
+    whole layer at once, and none may fill an area with dither: at any tau the water is flat bands
+    whose edges the ripple matrix breaks into dashes 3 rows deep at most. A step count dithered
+    across a layer is a fault (it stipples far halls for as long as tau stays between 0 and 1).
+  - Rows slip 1 px at 10 Hz; solids and animals do not slip. Specks on 0.8% of lit water, never
+    within 3 px of the line.
+  - *Where it is painted.* Ref-1 and ref-6 at tau 0, ref-2 and ref-4 at tau 1, ref-7 at five
+    heights of one room (section 12). Three things in the frames are their own settings and not
+    the rule; a capture that follows the rule there is not at fault. The wheel in ref-3's pit
+    stands in the water, not behind it, at murk 0.45. The flood panel of the creature sheet has
+    its own tank light and layer steps. The thin bed strips under ref-1's and ref-3's water were
+    locked without their hatch.
 - **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak.
 - **Caustics.** Dashes of 8 px or less: a gain on whatever light owns the pixel, within 20 px of the
   line. Never emitters, never a room's main light. A 64 px tile read twice (min), gated by 160 px
@@ -160,7 +187,10 @@ an animal is drawn is.
 - **Wet band.** 16 px above a falling line: albedo x0.7, ragged top, drying at 0.5 px/s. A rising
   line has none.
 - **Bottom row at full flood.** The line leaves the frame; air trapped under crowns keeps 24 px of it
-  or more, and `S(x)` comes from the room above.
+  or more, and `S(x)` comes from the room above. The wet rule goes on counting depth from that
+  line, so the tank light dies away as it climbs: once it is 80 px over the soffit the open water
+  is W2 at most, and the room is lit by its food from below (ref-7 panel 5; section 3's deep-flood
+  row).
 
 ## 7. Biomes
 
@@ -308,26 +338,25 @@ in K and S colours only.
 
 ## 12. State of the references
 
-All four room frames are locked, and so is the creature sheet `ref-5-creatures` (all six species
-and the player, `CREATURES.md` section 6). `refs/README.md` says what each locks and how to repaint
-it. Every frame passes every measured check of `rubric()`, and each script renders check 6 with
+Locked: five room frames, the tide strip `ref-7-tide-strip`, and the creature sheet
+`ref-5-creatures` (all six species and the player, `CREATURES.md` section 6). `refs/README.md` says
+what each locks and how to repaint it. Every room frame and every panel of the strip passes every
+measured check of `rubric()` on its own value row, and each room script renders check 6 with
 `--lights-off`.
-
-A fifth room frame is painted in round 1 (R3): **ref-6-beds-lowtide**, r02 Low Beds at low tide,
-bare feeding beds lit by food alone under dark air, the room most likely to turn into a generic dark
-cave. With it, the wet rule becomes one function in `eblib.py` (section 6) and a tide strip shows
-one room at five tide heights. Until ref-6 is locked, a bottom-row room at low tide is judged
-against this file's section 7 and ref-1's dry rule.
 
 Which room each frame is compared with (R1): ref-1 is r11 at low tide; ref-2 is r12 at flood; ref-3
 is r20; ref-4 is den D2 in r21 at high tide; ref-6 is r02 at low tide. The compare is for look only.
+Ref-7 is r02 with its line at y 155, 138, 113 and 68 and at full flood: round captures show the
+engine at the same five lines and are compared with it panel by panel (R3).
 
 | Frame | Biome | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters | C2 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ref-1-gallery-lowtide` | tidal, low tide: the dry rule | 34 | 60.2% | 32.6% | 2.8% | 0.69% | 5 |
-| `ref-2-cistern-hightide` | drowned, flood: the wet rule | 34 | 66.2% | 28.9% | 1.4% | 0.80% | 43 |
+| `ref-2-cistern-hightide` | drowned, flood: the wet rule as a tank | 34 | 66.2% | 28.9% | 1.4% | 0.80% | 43 |
 | `ref-3-pumphall` | dry upper works | 32 | 57.7% | 23.5% | 2.8% | 0.59% | 0 |
 | `ref-4-den` | den, with a tidal gallery at high tide outside | 28 | 88.3% | 7.7% | 0.8% | 0.11% | 21 |
+| `ref-6-beds-lowtide` | drowned, low tide: food light alone, the wet rule as a sheet | 29 | 63.7% | 25.0% | 1.4% | 0.53% | 0 |
+| `ref-7-tide-strip`, panels 1 to 5 | drowned, low tide to deep flood: the wet rule in between | 25-30 | 60.8-77.3% | 20.2-30.8% | 1.2-1.6% | 0.53-0.95% | 0 |
 
 Ref-1 is the standard the others were held to and has not changed since it was locked. Changed in
 the set review: ref-4 repainted (the standard organ lamp at full glow instead of a capped one; the
@@ -337,6 +366,27 @@ colony thinned from a lattice of beaded courses to three trickles; ref-2's snap 
 (19 stray brick pixels at the well gone); the Shutter's plate gaps made to notch its silhouette, in
 `eblib.shutter()`; the resting pose moved into `eblib.py`. Bible sections 2, 3, 4, 6, 7 and 8 now
 say what the frames do where they had disagreed with it.
+
+Round 1 (R3). The wet rule became one function, `eblib.wet_water()` (section 6), and ref-6 and
+ref-7 were painted with it. Ref-1 to ref-5 call it too and came out byte-identical, both when the
+rule was unified and after the lead's review of it. What that review changed:
+
+- **The layer steps.** Between sheet and tank they had been dithered across each layer, which
+  stippled far halls and wall for the whole passage (and would have for every low slack in a
+  sump). They now come up from the bed as level edges (section 6). Only ref-7's panel 2 moved.
+- **Ref-6's east bay.** The unlit far hall was a flat K2 field 57 px square with one arch. It is
+  now a two-tier arcade in three dark steps, K1, K2 and K3, the nearest darkest: an unlit far
+  hall is still an arcade stepping away. The largest flat area above a line in any room frame is
+  now under 30 px square.
+- **Ref-6's disc.** 30 food-lit pixels that bloom and caustics had pushed to S4 are V5 (a hue
+  never leaves its light), and the shut Stud moved off the gauge board onto ashlar.
+- **A value row for deep flood** (section 3), so that a bottom-row room with its line in the room
+  above is measured as what it is, not as ref-2's lit tank. Ref-7's panel 5 passes it.
+
+What ref-6 adds to the look, beyond section 7: iron in section is cross-hatched (the second
+diagonal at the same 8 px pitch), so an iron-faced solid can be told from masonry with every light
+off; a stained room bakes a higher ambient (0.20 to 0.23) so that its wall keeps its K2/K3
+courses; bead-strings anchored to a bed lie along it in air and drape over its edge to the water.
 
 ## 13. Critic rubric
 

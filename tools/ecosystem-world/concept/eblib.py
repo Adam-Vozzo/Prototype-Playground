@@ -21,7 +21,8 @@ Sections
                    light_families, air_field, rim_gather, top_rim
   10  water        surface_row, column_shadow, filaments, caustics, water_light, water_ramp,
                    water_body, wet_rule, the wet rule (tank_weight, tank_hold, tank_surface,
-                   wet_layers, wet_water), mirror_rows, row_wobble, ripple_rings, tide_line
+                   tank_steps, wet_layers, wet_water), mirror_rows, row_wobble, ripple_rings,
+                   tide_line
   11  flora        blob, seam_glow, rivet_buttons, bead_strings, flora_emission, put_flora
   12  creatures    player, stud, floater, lintel, shutter, ink_actor, paint_stud,
                    actor_emission, put_player, put_grazers, put_hunter
@@ -1031,22 +1032,29 @@ def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror
 #    continuous variables drive it:
 #      d    depth below the line, per pixel: absorbs the line's light over 10 px, grate light
 #           over 40, the far halls' tank light over 40 (water_light and the tank term)
-#      h    height of the water column, line to bed, in px (`column`): through
-#           tau = tank_weight(h) it fades the tank in. tau = 0 up to SHEET_H (ref-1's 25 px
-#           sheet, ref-3's pit, ref-5's two sheets), 1 from TANK_H (one e-fold of the tank
-#           light: ref-4's 42 px gallery, ref-5's 70 px flood, ref-2's 127 px cistern).
-#    What tau does, each term linear in it (a continuous rise of the line can only move a
-#    pixel by the ripple dither, never flip a whole layer at once):
+#      h    height of the water column in px (`column`): from the line to the floor of the
+#           pool the pixel belongs to. One value for the whole pool (or a row per column,
+#           smoothed along x), so a bed standing in the water draws no seam. Through
+#           tau = tank_weight(h) it fades the tank in. tau = 0 up to
+#           SHEET_H (ref-1's 25 px sheet, ref-3's pit, ref-5's two sheets, ref-6's 15 px),
+#           1 from TANK_H (one e-fold of the tank light: ref-4's 42 px gallery, ref-5's 70 px
+#           flood, ref-2's 127 px cistern). A 30 px sump at the lowest ebb sits at tau 0.26.
+#    What tau does. Every term moves band edges, never a whole layer at once, and never
+#    fills an area with dither: at any tau the water is flat bands with ripple-dashed edges.
 #      light   water_light(d) + tau * hold(d), floored at TANK_FLOOR * tau; hold is the far
 #              halls' baked scalar min(1.5 exp(-d/40), 0.70) (a room may bake its own)
-#      steps   a layer behind the water sits floor(tau * steps + RIPPLE) bands below the
-#              band in front of it (TANK_STEPS: nearest far hall 2, farther ones 1, back
-#              wall and near piers 3, machine 4)
+#      steps   at full tank a layer behind the water sits `steps` bands below the band in
+#              front of it (TANK_STEPS: nearest far hall 2, farther ones 1, back wall and
+#              near piers 3, machine 4). In between, the steps come up from the bed:
+#              floor(steps * clamp(2 tau - 1 + d/h, 0, 1)) (tank_steps), so each step is a
+#              level edge that starts at the bed and climbs to the line as the column grows
 #      murk    lerp(murk_sheet, murk_tank, tau) (MURK_SHEET, MURK_TANK by layer)
 #      food    the food light entering the water dies over 16 px in a sheet and not at all
 #              in a tank (it grows down there): food * lerp(exp(-d/16), 1, tau)
-#    Solids in the water take the band where they stand (no step) and their edges the
-#    water's light; animals are flat K1; mirror dashes where the surface is free.
+#      line    S(x) + 0.30 tau (tank_surface): the lit tank lights its own line
+#    Solids in the water take the band where they stand (no step), keep their section hatch
+#    (`hatch`) and take the water's light on their edges; animals are flat K1; mirror dashes
+#    where the surface is free.
 SHEET_H, TANK_H = 25.0, 40.0
 TANK_FLOOR = 0.09                     # a tank's deepest water never falls below W2
 TANK_STEPS = {'far0': 2, 'far': 1, 'wall': 3, 'machine': 4}
@@ -1078,6 +1086,21 @@ def tank_surface(S, column):
     return S + 0.30 * tau if np.ndim(tau) else (S + 0.30 * float(tau) if tau > 0 else S)
 
 
+def tank_steps(tau, steps, depth, column):
+    """How many bands each pixel's layer has dropped behind the water: 0 in a sheet, `steps`
+    in a tank. In between the steps come up from the bed: floor(steps * t) with
+    t = clamp(2 tau - 1 + d / h, 0, 1), so at tau 0.5 the bed has every step and the line
+    none, and each step is a level edge climbing through the column. The edge is broken by
+    the ripple matrix over 3 rows at most. Never floor(tau * steps + RIPPLE): that stipples
+    a whole layer for as long as tau stays between 0 and 1 (a sump holds 0.26 all through
+    low slack), and far halls, machine and water are flat."""
+    h = np.maximum(np.asarray(column, dtype=np.float64), 1.0)
+    h = h if h.ndim == 0 else h[None, :]
+    k = np.zeros((H, W)) + steps
+    t = np.clip(2.0 * tau - 1.0 + np.clip(depth / h, 0, 1), 0, 1)
+    return np.floor(k * t + RIPPLE * np.minimum(1.0, 3.0 * k / h))
+
+
 def wet_layers(far=None, machine=None, far_step=None, wall_steps=None):
     """Per-pixel layer data for wet_water(): (steps, murk_sheet, murk_tank) from the masks of far
     halls and machine. `far_step` (from far_halls) puts the nearest far hall 2 bands
@@ -1104,7 +1127,7 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
     ys        the line row (int); `lift` (int per column, 0..3) raises it over a big body
     column    height of the water column in px (scalar or per column): sets tau
     S         S(x), the light reaching the line (surface_row)
-    steps     per-pixel bands a layer drops at full tank (wet_layers); default the wall's 3
+    steps     per-pixel bands a layer drops at full tank (wet_layers; tank_steps brings them in); default the wall's 3
     murk      (murk_sheet, murk_tank) maps or scalars, or one map for every tau
     shaft01   grate light reaching into the water (dies over 40 px)
     food01    the banded food intensity; it turns the water V1-V3 where it is brighter
@@ -1113,7 +1136,9 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
     extent    where the water's light field exists (default: everything below the line)
     opaque    water that hides what is behind it (a skin over a lid): murk 1, no step
     mirror_*  depth of the mirror dashes (0: none) and where the surface is free
-    hatch     the section_cut colour: restores the hatch inside solids under the water
+    hatch     the section_cut colour: restores the hatch inside solids under the water. This is
+              the rule (ref-2, 4, 6, 7 and the engine); ref-1 and ref-3 were locked without it,
+              so their thin bed strips stay plain K0
     Returns (image, info) with info = {'tau', 'light', 'band', 'lev', 'col', 'depth'}:
     `band` is the band in front, `lev` the band each pixel shows after its layer's step."""
     tau = float(np.max(tank_weight(column))) if np.ndim(column) == 0 else tank_weight(column)[None, :]
@@ -1130,8 +1155,7 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
     if step01 is not None:
         band = np.clip(band + bands(step01, (0.20,), (1,), thr=RIPPLE, edge=0.04, px=3.0), 0, 4)
     band = band.astype(int)
-    k = np.zeros((H, W)) + (TANK_STEPS['wall'] if steps is None else steps)
-    k = np.floor(tau * k + RIPPLE) if np.any(tau > 0) else np.zeros((H, W))
+    k = tank_steps(tau, TANK_STEPS['wall'] if steps is None else steps, depth, column)
     if opaque is not None:
         k = np.where(opaque, 0, k)
     lev = np.clip(band - k, 0, 4).astype(int)
@@ -1809,6 +1833,7 @@ def report(img_srgb, names, title=''):
 VALUE_TABLE = {            # art bible section 3: (% below L* 12, % in L* 18-50, max % above L* 50)
     'low': ((55, 70), (22, 35), 4.0),
     'flood': ((45, 100), (25, 40), 3.0),
+    'deep': ((65, 100), (12, 30), 3.0),     # the bottom row with the line overhead: no lit tank, food-lit water only
     'upper': ((50, 65), (22, 35), 5.0),
     'den': ((75, 100), (0, 15), 1.0),
 }
@@ -1827,7 +1852,8 @@ def _max_run(m, axis):
 
 def rubric(img_srgb, names, kind='low', ys=None, water=None, bodies=None, title='', c2_max=16, lift=None):
     """Print PASS/FAIL for every rule of the art bible that can be measured on a still, and
-    return True if all pass. `kind`: 'low', 'flood', 'upper' or 'den' (the value table row).
+    return True if all pass. `kind`: 'low', 'flood', 'deep', 'upper' or 'den' (the value table
+    row; 'deep' is a bottom-row room at full flood, its line in the room above).
     `ys`: the tide-line row (None for a room without one); `water`: mask of pixels below the
     line; `bodies`: animals and solids standing in the line (they may break it); `lift`: the
     same int row given to tide_line where the line rises over a large body; `c2_max`: 16,

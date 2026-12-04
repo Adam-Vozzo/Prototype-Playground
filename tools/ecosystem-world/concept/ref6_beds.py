@@ -11,8 +11,8 @@ growths, so everything that says "waterworks, drawn in section" is pushed to the
     wall, the suction main under the floor)
   - the back plane is built: brick courses that keep their K2/K3 faces in the dark, two
     ashlar colonnade piers under a dressed lintel course, a tick-only gauge board on the
-    east pier, the vault crown of the air pocket in the soffit, the east bay open on the
-    colonnade running on to r12 in four flat dark steps
+    east pier, the vault crown of the air pocket in the soffit, the east bay open on a
+    two-tier arcade running on to r12 in three flat dark steps (K1, K2, K3)
   - the whole room lies below high water: stained throughout, mineral rings at old
     stillstands, no crust, and a wet band above the line that is still drying (the ebb has
     just stopped)
@@ -105,11 +105,16 @@ VX, VY = 288, YS_LOW                                   # far halls baked for the
 
 
 def colonnade(u, v):
-    """The arcade beyond the east bay: round arches 56 px wide on piers 14 px wide, under
-    the soffit's flat lintel, open under each pier's foot (the floor there is water)."""
-    k = np.round((u - 296.0) / 70.0)
-    cx = 296.0 + 70.0 * k
-    return (~arch(cx, 28.0, 92.0, BED + 1, x=u, y=v) | (v < 42)) & (v < BED + 1)
+    """The arcade beyond the east bay, in two tiers: round arches 56 px wide on piers 14 px
+    wide, open under each pier's foot (the floor there is water), and over them a row of
+    tall round-headed lights, two to a bay (18 px wide, 34 tall). The upper tier is what
+    shows above the far halls' arches now that the vanishing point sits on the low line:
+    without it the nearest hall is a blank wall 57 px square."""
+    cx = 296.0 + 70.0 * np.round((u - 296.0) / 70.0)
+    cu = 296.0 + 35.0 * np.round((u - 296.0) / 35.0)
+    lower = arch(cx, 28.0, 92.0, BED + 1, x=u, y=v)
+    upper = arch(cu, 9.0, 15.0, 40.0, x=u, y=v)
+    return ~(lower | upper) & (v < BED + 1)
 
 
 # =========================================================================
@@ -338,7 +343,8 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
     scene = scene * (1 + 1.3 * caus_I)[..., None]
     air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
 
-    far_col, far_step = far_halls(bay, colonnade, VX, VY, ramp_dark=('K2', 'K3', 'K3', 'K3'), void='K3')
+    # three dark steps, nearest darkest: the bay is an opening, never a wall, and the arcade is seen twice
+    far_col, far_step = far_halls(bay, colonnade, VX, VY, ramp_dark=('K1', 'K2', 'K3', 'K3'), void='K3')
     scene = np.where(is_far[..., None], far_col, scene)
 
     # solids: the section
@@ -395,6 +401,9 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
     out, names = grade(img, lut_id, [LUT_DRY, LUT_WET, lut_dry_n, lut_amber], under=under, flat=flat_m)
     for a_, b_ in (('S1', 'V2'), ('S2', 'V3'), ('S3', 'V3')):
         put(out, names, (names == a_) & under & ~solid, b_)          # under water food is never stone
+    for a_, b_ in (('S3', 'V4'), ('S4', 'V5'), ('S5', 'V5')):
+        put(out, names, (names == a_) & (owner == 0) & ~under & ~solid, b_)    # a food-lit highlight stops at V5 (bloom
+                                                                                # and caustics had pushed 30 px to S4)
     for a_, b_ in (('K0', 'W1'), ('K1', 'W1'), ('K2', 'W1'), ('K3', 'W2')):
         put(out, names, (names == a_) & under & is_far & ~solid & ~actors, b_)     # open water is never ink
 
@@ -423,7 +432,8 @@ def BED_TOP(k):
     return BEDS[k][1]
 
 
-STUDS = [(150, 124, 'open'), (196, 133, 'open'), (124, 132, 'open'), (178, 95, 'shut'), (245, 104, 'shut')]
+STUDS = [(150, 124, 'open'), (196, 133, 'open'), (124, 132, 'open'), (178, 95, 'shut'),
+         (250, 104, 'shut')]         # the last one on the pier's ashlar, clear of the gauge board (R2: brick and iron only)
 
 if __name__ == '__main__':
     r = render(YS_LOW, falling=True, band_h=10, lights_off=LIGHTS_OFF)
