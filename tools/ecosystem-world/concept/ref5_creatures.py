@@ -203,7 +203,8 @@ occ = (solid | gutter).astype(np.float64)
 
 # back-wall openings onto far halls
 ARCH1 = (54, 34, 64, BED1 + 1)
-open1 = arch(*ARCH1) & P1 & ~solid
+recess1 = arch(*ARCH1) & P1 & ~solid        # a blind arch: a shallow recess, lit by the shaft
+open1 = empty()
 ARCH3 = (267, 36, 46, BED3 + 1)
 open3 = arch(*ARCH3) & P3 & ~solid
 NEAR_PIERS = rect(126, 96, 138, BED4) | rect(232, 96, 244, BED4)
@@ -240,6 +241,9 @@ st_alb, st_h, JS = ashlar(bw=20, bh=10, seed=12)
 # the gallery is dressed stone; the plate wall, the cisterns brick
 alb = np.where(P1[..., None], st_alb, alb)
 hmap = np.where(P1, st_h, hmap)
+ring1 = arch(ARCH1[0], ARCH1[1] + 5, ARCH1[2], ARCH1[3]) & ~recess1 & P1 & ~solid
+alb = np.where(recess1[..., None], alb * 0.82, alb)
+hmap = np.where(ring1, hmap + 0.8, hmap)
 joints = {k: np.where(P1, JS[k], J[k]) for k in ('mortar', 'bed', 'perp')}
 
 # tide chart on the gallery stone: crust at high water, stain below

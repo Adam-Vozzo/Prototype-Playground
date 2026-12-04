@@ -43,8 +43,8 @@ PLAYER_REST = [
     ".........gg.........",
     "..........gggrrrr...",
     "......rrrrrr######e#",
-    "t.rrrr#############.",
-    "tt###########oO###..",
+    "t.rrrr#######ooo###.",
+    "tt###########oOo##..",
 ]
 
 # =========================================================================
@@ -113,11 +113,11 @@ alb = np.where((recess & ~machine)[..., None], alb * 0.85, alb)          # the r
 alb = np.where(c_ring[..., None], st_alb * 0.9, alb)
 
 IRON = lin('#3b4143')                                    # rusted iron: a step darker than brick
-alb = np.where(v_body[..., None], IRON * 1.0, alb)
+alb = np.where(v_body[..., None], IRON * 1.2, alb)
 hmap = np.where(v_body, 2.0, hmap)
-alb = np.where(v_bon[..., None], IRON * 1.15, alb)
+alb = np.where(v_bon[..., None], IRON * 1.2, alb)
 hmap = np.where(v_bon, 2.2, hmap)
-alb = np.where(v_fl[..., None], IRON * 1.7, alb)
+alb = np.where(v_fl[..., None], IRON * 2.1, alb)
 hmap = np.where(v_fl, 2.8, hmap)
 alb = np.where((v_yoke | v_spin)[..., None], IRON * 2.8, alb)
 hmap = np.where(v_yoke | v_spin, 2.8, hmap)
@@ -156,7 +156,7 @@ bs = bead_strings(specs, solid, up=True)
 # =========================================================================
 # 4. ACTORS
 # =========================================================================
-_m = sprite(PLAYER_REST, 112, FLOOR - len(PLAYER_REST))
+_m = sprite(PLAYER_REST, 118, FLOOR - len(PLAYER_REST))
 pl = {k: _m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
                                           ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
 pl['body'] = pl['flesh'] | pl['rim'] | pl['tail'] | pl['gill'] | pl['eye']
