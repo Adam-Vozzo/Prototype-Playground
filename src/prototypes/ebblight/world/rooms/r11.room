@@ -18,7 +18,7 @@ pool C 21 28
 prop machine L2 20 3 20 28 kind=sluice-gate
 prop arch L1 47 5 16 28 springing=14
 prop farhall L0 47 5 16 28 vp=56,28 steps=0.62,0.38,0.23,0.14
-prop grille L1 52 0 7 4 light=stone steps=3
+prop grille L1 52 0 7 5 light=stone steps=3
 prop gauge L1 23 10 1 23
 prop pipe L1 2 20 2 16 hidden=1 kind=rising-main to=S
 prop fg L5 0 22 5 14 kind=fallen-chain

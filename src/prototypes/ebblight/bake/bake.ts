@@ -152,7 +152,7 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
         const o = i * 4;
         albedo[o] = (rgb >> 16) & 255; albedo[o + 1] = (rgb >> 8) & 255; albedo[o + 2] = rgb & 255;
         albedo[o + 3] = height < 0 ? 0 : height > 255 ? 255 : height | 0;
-        let f = flags & (GEOM.FLAT | GEOM.OVER);
+        let f = flags & (GEOM.FLAT | GEOM.OVER | GEOM.COPPER);
         if (layer === LAYER.FAR || layer === LAYER.MACHINE) f |= GEOM.FLAT;
         geom[o + 3] = (geom[o + 3] & 0xc0) | (layer & GEOM.LAYER_MASK) | f;
         mark[o] = 0; mark[o + 1] = 0; mark[o + 2] = 0; mark[o + 3] = 0;

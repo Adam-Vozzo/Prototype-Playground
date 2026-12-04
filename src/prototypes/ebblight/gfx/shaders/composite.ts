@@ -25,7 +25,7 @@ export const COMPOSITE = {
   LINE_LIT: 0.40, LINE_GLINT: 0.95,
   WETBAND_K: 0.7,
   SHADOW_K: 0.5,                     // an animal's shadow in grate light
-  SLIP_PERIOD: 7, SLIP_PHASE: 0.9,   // row_wobble(amp 1, period 7); phase per fxStep
+  SLIP_SEED: 401, SLIP_SHARE: 0.14,  // ref2_cistern.slip_rows: hash(y // 2, ., 401) > 0.86 -> +1, < 0.14 -> -1
   RIM_DARK_Y: 0.0409,                // L* 24 as luminance: RIM_DARK shows its colour on darker backdrops
 } as const;
 
@@ -92,12 +92,14 @@ float heroRaw(vec2 pc) {
   int steps = u_tier == 0 ? 14 : u_tier == 1 ? 8 : 6;
   float t = 1.0;
   for (int i = 0; i < 14; i++) {
-    if (i >= steps || t >= D - 0.5) break;
+    if (t >= D - 0.5) return fall;
+    if (i >= steps) break;
     float s = sdAt(ivec2(floor(pc + dir * t)));
     if (s <= 0.0) return 0.0;
     t += max(s - 0.75, 1.0);
   }
-  return fall;
+  // out of fetches: lit only if the lamp is near, or the last step stood in open air
+  return D - t < 6.0 || sdAt(ivec2(floor(pc + dir * min(t, D)))) > 4.0 ? fall : 0.0;
 }
 
 /** Small lamps (grazer guts): two bands each, the brightest wins; unshadowed. */
@@ -178,9 +180,15 @@ void main() {
   bool under = hasLine && p.y > line0 && underTile;
   ivec2 q = p;
   if (under && !solid0 && u_tier < 2 && p.y >= line0 + 2) {
-    int s = int(round(sin(depth / ${f(C.SLIP_PERIOD)} * 6.2831853 + float(u_fx) * ${f(C.SLIP_PHASE)})));
+    // ref2_cistern.slip_rows: row pairs slip by one pixel, about one pair in seven each way;
+    // the pattern steps with fxStep (10 Hz)
+    float hs = hash01((p.y + u_origin.y) >> 1, u_fx, ${C.SLIP_SEED}u);
+    int s = hs > ${f(1 - C.SLIP_SHARE)} ? 1 : hs < ${f(C.SLIP_SHARE)} ? -1 : 0;
     ivec2 qs = clampP(p + ivec2(s, 0));
-    if (s != 0 && layerOf(G(qs)) != ${LAYER.SOLID} && layerOf(G(qs - ivec2(s, 0) * 2)) != ${LAYER.SOLID}) q = qs;
+    // solids and their neighbours never move; nor does flora, whose halo would crawl onto dry rims
+    vec4 m0 = texelFetch(u_mark, p, 0) * 255.0, m1 = texelFetch(u_mark, qs, 0) * 255.0;
+    bool flora = (m0.g > 0.5 && (int(m0.a + 0.5) & ${MARK.FAR_STEP}) == 0) || (m1.g > 0.5 && (int(m1.a + 0.5) & ${MARK.FAR_STEP}) == 0);
+    if (s != 0 && !flora && layerOf(G(qs)) != ${LAYER.SOLID} && layerOf(G(qs - ivec2(s, 0) * 2)) != ${LAYER.SOLID}) q = qs;
   }
   vec4 alb = texelFetch(u_alb, q, 0);
   vec4 gq = q == p ? g0 : G(q);

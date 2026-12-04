@@ -531,7 +531,7 @@ export interface Nav {
 // The CPU copy of the light on screen. In the visible room it reads the same baked bytes the GPU
 // samples, plus the lamps; in every other room it is a coarse estimate from pool biomass.
 export interface LightField {
-  at(wx: number, wy: number): number;           // all light on that point: ambient + grate + food x gain + lamps
+  at(wx: number, wy: number, except?: number): number;   // all light on that point: ambient + grate + food x gain + lamps; `except` = a creature id whose own lamp is left out (0 = the player)
   food(wx: number, wy: number): number;
   grate(wx: number, wy: number): number;
   line(wx: number, wy: number): number;         // S(x) of the surface over this point; 0 if none

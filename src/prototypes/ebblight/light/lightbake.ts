@@ -87,7 +87,10 @@ export function shaftSources(world: WorldGrid): ShaftSource[] {
 const isLightProp = (p: PropDef): boolean => p.kind === 'grille' || (p.kind === 'slit' && !!p.args.light);
 
 /** World tile occluders for light: masonry, iron, live pipe and closed doors stop it; a light
- *  prop's own rectangle (the slot the baker opens over a grille, a slit through a roof) passes it. */
+ *  prop's own rectangle (the slot the baker opens over a grille, a slit through a roof) passes it,
+ *  and so does the rest of the roof straight below it, down to the first open tile of each of its
+ *  columns (2 tiles at most) (WORLD.md 4.1: a grille is "a light source over solid tiles"; r11's grille covers rows
+ *  0-3 of a roof that is 5 tiles thick, so without this its shaft never reaches the room). */
 export function lightOccluders(world: WorldGrid, out?: Uint8Array): Uint8Array {
   const occ = out ?? new Uint8Array(WORLD_COLS * WORLD_ROWS);
   const t = world.tiles;
@@ -99,8 +102,12 @@ export function lightOccluders(world: WorldGrid, out?: Uint8Array): Uint8Array {
     const otx = r.col * COLS, oty = r.row * ROWS;
     for (const p of r.props) {
       if (!isLightProp(p)) continue;
-      for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) {
-        if (x >= 0 && y >= 0 && x < COLS && y < ROWS) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
+      for (let x = p.x; x < p.x + p.w; x++) {
+        if (x < 0 || x >= COLS) continue;
+        for (let y = Math.max(0, p.y); y < p.y + p.h && y < ROWS; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
+        // CONTRACT: (data, assignments 2 and 3) r11's grille should cover the whole roof (h=5), or the
+        // terrain bake should open the same run as this does, so the drawn slot meets the shaft.
+        for (let y = p.y + p.h; y >= 0 && y < ROWS && y < p.y + p.h + 2 && occ[(oty + y) * WORLD_COLS + otx + x]; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
       }
     }
   }
@@ -332,16 +339,120 @@ export function bleedWeights(world: WorldGrid, occ: Uint8Array, room: RoomDef, s
   return w;
 }
 
+/* ---------- the two solvers as pure functions (the tools call them on the painters' masks) ---------- */
+
+/** eblib.bands(sh_fall, SHAFT_CUTS, SHAFT_VALS, edge=0.05) into light.g: the ordered dither is
+ *  limited by the local gradient (np.gradient), so a shallow field still ends in a crisp edge. Then
+ *  the machine's offset shadow: x 0.45 on a non-machine pixel that the L2 mask shifted by (-3, 5)
+ *  covers. `field` is W x H, 0..1, before banding. */
+export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Array): void {
+  const layerAt = (x: number, y: number) => geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, f = field[i];
+    if (f <= 0 && (x === 0 || field[i - 1] <= 0) && (x === W - 1 || field[i + 1] <= 0)
+      && (y === 0 || field[i - W] <= 0) && (y === H - 1 || field[i + W] <= 0)) { light[i * 4 + 1] = 0; continue; }
+    const gx = x === 0 ? field[i + 1] - f : x === W - 1 ? f - field[i - 1] : (field[i + 1] - field[i - 1]) / 2;
+    const gy = y === 0 ? field[i + W] - f : y === H - 1 ? f - field[i - W] : (field[i + W] - field[i - W]) / 2;
+    const e = Math.min(SHAFT_EDGE, Math.hypot(gx, gy));
+    let v = band(f + (bayer(x, y) - 0.5) * e * 2, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS);
+    if (v > 0 && layerAt(x, y) !== LAYER.MACHINE) {
+      const sx = x - SHADOW_OFF[0], sy = y - SHADOW_OFF[1];
+      if (sx >= 0 && sy >= 0 && sx < W && sy < H && layerAt(sx, sy) === LAYER.MACHINE) v *= SHADOW_K;
+    }
+    light[i * 4 + 1] = Math.round(v * 255);
+  }
+}
+
+export interface PoolScratch { field: Float32Array; tmp: Float32Array; texAir: Uint8Array }
+export const poolScratch = (): PoolScratch => ({
+  field: new Float32Array(FOOD_W * FOOD_H), tmp: new Float32Array(FOOD_W * FOOD_H), texAir: new Uint8Array(FOOD_W * FOOD_H),
+});
+
+/** eblib.pool(emit, r, occ, n, seed, gain, soften, raw=True) at half resolution, into one food map
+ *  (0..255 = 0..1). Emitters are room px; geom.b is the distance field; `bit` the poolMask bit (0:
+ *  unmasked). Yields after every 4 sampled emitters. */
+export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs: readonly number[], ys: readonly number[],
+  pp: PoolParams, ox: number, oy: number, map: Uint8Array, sc: PoolScratch): Generator<number, void, void> {
+  const { field, tmp, texAir } = sc;
+  // texels whose 2 x 2 pixels are mostly air (eblib.pool: x (1 - blur(occ, 0.8) > 0.5))
+  for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
+    let a = 0;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (isAir(geom, 2 * i + dx, 2 * j + dy)) a++;
+    texAir[j * FOOD_W + i] = a >= 2 ? 1 : 0;
+  }
+  // order = argsort(hash01(xs, ys, seed + 77)); pick = order[::max(1, len // n)][:n]
+  const N = xs.length;
+  const order = new Array<number>(N);
+  const hv = new Float64Array(N);
+  for (let k = 0; k < N; k++) { order[k] = k; hv[k] = hash2(ox + xs[k], oy + ys[k], pp.seed + 77); }
+  order.sort((a, b) => hv[a] - hv[b] || a - b);
+  const stride = Math.max(1, Math.floor(N / pp.n));
+  const pick: number[] = [];
+  for (let k = 0; k < N && pick.length < pp.n; k += stride) pick.push(order[k]);
+
+  const sdAt = (x: number, y: number): number => {
+    const xi = x < 0 ? 0 : x >= W ? W - 1 : x | 0, yi = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
+    return geom[(yi * W + xi) * 4 + 2] - 128;
+  };
+  field.fill(0);
+  const r = pp.reach, r2 = r * r;
+  for (let pi = 0; pi < pick.length; pi++) {
+    const ex = xs[pick[pi]] + 0.5, ey = ys[pick[pi]] + 0.5;
+    const i0 = Math.max(0, Math.floor((ex - r) / 2)), i1 = Math.min(FOOD_W - 1, Math.ceil((ex + r) / 2));
+    const j0 = Math.max(0, Math.floor((ey - r) / 2)), j1 = Math.min(FOOD_H - 1, Math.ceil((ey + r) / 2));
+    for (let j = j0; j <= j1; j++) {
+      const py = 2 * j + 1, ddy = ey - py;
+      for (let i = i0; i <= i1; i++) {
+        const t = j * FOOD_W + i;
+        if (!texAir[t]) continue;
+        const px = 2 * i + 1, ddx = ex - px;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 >= r2) continue;
+        // visibility: sphere-trace from the texel toward the emitter on the distance field
+        const Ld = Math.sqrt(d2);
+        let vis = 1;
+        if (Ld > 1.5) {
+          const ux = ddx / Ld, uy = ddy / Ld;
+          let s = 0;
+          for (let k = 0; k < SPHERE_STEPS; k++) {
+            const rem = Ld - s;
+            if (rem <= 1.5) break;
+            const sd = sdAt(px + ux * s, py + uy * s);
+            if (sd <= 0) { vis = 0; break; }
+            if (sd - 0.5 >= rem) break;
+            s += sd - 0.5 > 1 ? sd - 0.5 : 1;
+          }
+        }
+        if (vis === 0) continue;
+        const q = 1 - d2 / r2;
+        field[t] += q * q;
+      }
+    }
+    if ((pi & 3) === 3) yield pi / pick.length;
+  }
+  const k = pp.gain / Math.max(1, pick.length);
+  for (let t = 0; t < field.length; t++) field[t] *= k;
+  blurField(field, tmp, pp.soften / 2);       // soften is in px; the map is half resolution
+  for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
+    const t = j * FOOD_W + i;
+    let v = texAir[t] ? field[t] : 0;
+    if (v > 0 && bit) {
+      const p0 = 2 * j * W + 2 * i;
+      if (!((poolMask[p0] | poolMask[p0 + 1] | poolMask[p0 + W] | poolMask[p0 + W + 1]) & bit)) v = 0;
+    }
+    map[t] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+  }
+  yield 1;
+}
+
 /* ---------- the baker ---------- */
 
 export function createLightBaker(world: WorldGrid): LightBaker {
   const occ = new Uint8Array(WORLD_COLS * WORLD_ROWS);
   let occVersion = -1;
   let sources: ShaftSource[] = [];
-  const field = new Float32Array(FOOD_W * FOOD_H);
-  const tmp = new Float32Array(FOOD_W * FOOD_H);
+  const scratch = poolScratch();
   const shaft = new Float32Array(W * H);
-  const texAir = new Uint8Array(FOOD_W * FOOD_H);
 
   function prepare(): void {
     if (occVersion === world.version) return;
@@ -372,7 +483,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
         }
         L[i * 4] = Math.min(255, Math.round(v * 196));
       }
-      if ((y & 31) === 31) yield y / H;
+      if ((y & 7) === 7) yield y / H;
     }
   }
 
@@ -389,25 +500,10 @@ export function createLightBaker(world: WorldGrid): LightBaker {
           for (const s of mine) { const f = shaftAt(s, occ, ox + x, oy + y); if (f > v) v = f; }
           shaft[y * W + x] = v;
         }
-        if ((y & 15) === 15) yield y / H;
+        if ((y & 3) === 3) yield y / H;
       }
     }
-    // bands(sh_fall, SHAFT_CUTS, SHAFT_VALS, edge=0.05): the dither is limited by the local gradient
-    const L = bake.light, geom = bake.geom;
-    const layerAt = (x: number, y: number) => geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, f = shaft[i];
-      if (f <= 0 && (x === 0 || shaft[i - 1] <= 0) && (x === W - 1 || shaft[i + 1] <= 0)) { L[i * 4 + 1] = 0; continue; }
-      const gx = x === 0 ? shaft[i + 1] - f : x === W - 1 ? f - shaft[i - 1] : (shaft[i + 1] - shaft[i - 1]) / 2;
-      const gy = y === 0 ? shaft[i + W] - f : y === H - 1 ? f - shaft[i - W] : (shaft[i + W] - shaft[i - W]) / 2;
-      const e = Math.min(SHAFT_EDGE, Math.hypot(gx, gy));
-      let v = band(f + (bayer(x, y) - 0.5) * e * 2, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS);
-      if (v > 0 && layerAt(x, y) !== LAYER.MACHINE) {
-        const sx = x - SHADOW_OFF[0], sy = y - SHADOW_OFF[1];
-        if (sx >= 0 && sy >= 0 && sx < W && sy < H && layerAt(sx, sy) === LAYER.MACHINE) v *= SHADOW_K;
-      }
-      L[i * 4 + 1] = Math.round(v * 255);
-    }
+    bandShaft(shaft, bake.geom, bake.light);
     yield 1;
   }
 
@@ -422,82 +518,8 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     const em = emittersOf(room, bake, g);
     if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
     const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
-    const geom = bake.geom;
-    const ox = room.col * W, oy = room.row * H;
-
-    // texels whose 2 x 2 pixels are mostly air (eblib.pool: x (1 - blur(occ, 0.8) > 0.5))
-    for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
-      let a = 0;
-      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (isAir(geom, 2 * i + dx, 2 * j + dy)) a++;
-      texAir[j * FOOD_W + i] = a >= 2 ? 1 : 0;
-    }
-
-    // order = argsort(hash01(xs, ys, seed + 77)); pick = order[::max(1, len // n)][:n]
-    const N = em.xs.length;
-    const order = new Array<number>(N);
-    const hv = new Float64Array(N);
-    for (let k = 0; k < N; k++) { order[k] = k; hv[k] = hash2(ox + em.xs[k], oy + em.ys[k], pp.seed + 77); }
-    order.sort((a, b) => hv[a] - hv[b] || a - b);
-    const stride = Math.max(1, Math.floor(N / pp.n));
-    const pick: number[] = [];
-    for (let k = 0; k < N && pick.length < pp.n; k += stride) pick.push(order[k]);
-
-    const sdAt = (x: number, y: number): number => {
-      const xi = x < 0 ? 0 : x >= W ? W - 1 : x | 0, yi = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
-      return geom[(yi * W + xi) * 4 + 2] - 128;
-    };
-    field.fill(0);
-    const r = pp.reach, r2 = r * r;
-    for (let pi = 0; pi < pick.length; pi++) {
-      const ex = em.xs[pick[pi]] + 0.5, ey = em.ys[pick[pi]] + 0.5;
-      const i0 = Math.max(0, Math.floor((ex - r) / 2)), i1 = Math.min(FOOD_W - 1, Math.ceil((ex + r) / 2));
-      const j0 = Math.max(0, Math.floor((ey - r) / 2)), j1 = Math.min(FOOD_H - 1, Math.ceil((ey + r) / 2));
-      for (let j = j0; j <= j1; j++) {
-        const py = 2 * j + 1, ddy = ey - py;
-        for (let i = i0; i <= i1; i++) {
-          const t = j * FOOD_W + i;
-          if (!texAir[t]) continue;
-          const px = 2 * i + 1, ddx = ex - px;
-          const d2 = ddx * ddx + ddy * ddy;
-          if (d2 >= r2) continue;
-          // visibility: sphere-trace from the texel toward the emitter on the distance field
-          const Ld = Math.sqrt(d2);
-          let vis = 1;
-          if (Ld > 1.5) {
-            const ux = ddx / Ld, uy = ddy / Ld;
-            let s = 0;
-            for (let k = 0; k < SPHERE_STEPS; k++) {
-              const rem = Ld - s;
-              if (rem <= 1.5) break;
-              const sd = sdAt(px + ux * s, py + uy * s);
-              if (sd <= 0) { vis = 0; break; }
-              if (sd - 0.5 >= rem) break;
-              s += sd - 0.5 > 1 ? sd - 0.5 : 1;
-            }
-          }
-          if (vis === 0) continue;
-          const q = 1 - d2 / r2;
-          field[t] += q * q;
-        }
-      }
-      if ((pi & 3) === 3) yield pi / pick.length;
-    }
-    const k = pp.gain / pick.length;
-    for (let t = 0; t < field.length; t++) field[t] *= k;
-    blurField(field, tmp, pp.soften / 2);       // soften is in px; the map is half resolution
-    const bit = g < 8 ? 1 << g : 0;
-    const mask = bake.poolMask;
-    for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
-      const t = j * FOOD_W + i;
-      let v = texAir[t] ? field[t] : 0;
-      if (v > 0 && bit) {
-        const p0 = 2 * j * W + 2 * i;
-        if (!((mask[p0] | mask[p0 + 1] | mask[p0 + W] | mask[p0 + W + 1]) & bit)) v = 0;
-      }
-      map[t] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
-    }
+    yield* poolMap(bake.geom, bake.poolMask, g < 8 ? 1 << g : 0, em.xs, em.ys, pp, room.col * W, room.row * H, map, scratch);
     grp.solved = true;
-    yield 1;
   }
 
   return {

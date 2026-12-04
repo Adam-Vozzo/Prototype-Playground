@@ -19,7 +19,7 @@ import {
   type LightSwitches, type Pipeline, type RoomBake, type Shell, type Stats, type Tier, type WorldSource,
 } from '../contracts';
 import { createBaker } from '../bake/bake';
-import { MACHINES } from '../bake/machines/index';
+import { MACHINES, PROP_PAINTERS } from '../bake/machines/index';
 import { createParticles } from '../fx/particles';
 import { createStrings } from '../fx/strings';
 import { createDynLayer, createLampList } from '../gfx/dynlayer';
@@ -55,6 +55,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   const makeBakers = () => {
     baker = createBaker(sim.env.world, sim.seed);
     for (const m of MACHINES) baker.register(`machine:${m.kind}`, m.paint);
+    for (const m of PROP_PAINTERS) baker.register(m.kind, m.paint);   // den valves: `prop valve ...`
     lightBaker = createLightBaker(sim.env.world);
   };
   makeBakers();

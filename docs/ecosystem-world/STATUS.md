@@ -102,6 +102,13 @@ it before the next wave.
 | `GEOM.COPPER` | doc sweep, R2 | constant applied; bake, machines and eco must use it (check assignment 3's encoding at integration) |
 | `SimEvent` `{ kind: 'ebb' }` | doc sweep, R6 | type applied; `core/sim.ts` must emit it (integration) |
 | Validator: `*` is legal on any open tile with a brick back plane, not only beside `#` | doc sweep, R2 | open: `world/validate.ts` (integration) |
+| `LightField.at(wx, wy, except?)` leaves out one creature's own lamp | light bake | applied |
+| `PaintCtx.surface()` passes `GEOM.COPPER` through | machines | applied in `bake/bake.ts` |
+| Den valves: `core/game.ts` registers `PROP_PAINTERS` under their bare kind | machines | applied |
+| r11's grate slot was one tile short of its roof, so no shaft reached the wall | light bake | fixed in `r11.room` (grille height 5) |
+| The player writes glow `g`, not emission, to `store.glow[0]` | light bake | to check when assignment 9 lands |
+| `DynLayer.glow`'s bloom byte: strength = byte / 170 | render pipeline | to write into `ENGINE.md` at integration |
+| Per-group pool settings (reach, samples, gain, soften) come from a fitted rule in `light/lightbake.ts` | light bake | accepted as is; revisit only if critics fault the pools |
 
 ## Round log
 
