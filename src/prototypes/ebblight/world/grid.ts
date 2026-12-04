@@ -5,6 +5,8 @@
 // (solid to everyone); when it opens they become AIR in `tiles` itself, so every reader of the
 // grid (water fill, nav, bake) sees the opening, and `version` rises. Closing puts DOOR back.
 // A door named by a link but with no prop yet (its room has no file) has a state and no tiles.
+// Who. PIPE is open to the player only; BORE to the player and Studs (WHO.SMALL); the creature
+// kit's collide() passes `who` straight through, so a Stud body clears a bore and stops at a pipe.
 import {
   COLS, MAP_COLS, ROWS, TILE, TILE_ID, WHO, WORLD_COLS, WORLD_ROWS,
   type Mover, type TileId, type Who, type WorldDef, type WorldGrid,
@@ -55,7 +57,8 @@ export function createGrid(def: WorldDef): WorldGrid {
   const solid = (tx: number, ty: number, who: Who): boolean => {
     switch (tile(tx, ty)) {
       case TILE_ID.MASONRY: case TILE_ID.IRON: case TILE_ID.DOOR: return true;
-      case TILE_ID.PIPE: case TILE_ID.BORE: return who !== WHO.PLAYER;
+      case TILE_ID.PIPE: return who !== WHO.PLAYER;              // open to the player only
+      case TILE_ID.BORE: return who === WHO.ANIMAL;              // open to the player and Studs (WHO.SMALL, RULINGS R5d)
       default: return false;
     }
   };

@@ -32,13 +32,10 @@ type PadMode = 'auto' | 'on' | 'off';
 type Quality = 'auto' | 'A' | 'B' | 'C';
 interface Saved { tier: Quality; reducedMotion: boolean | null; pad: PadMode; hintDismissed: boolean }
 
-// CONTRACT: `Shell` has no restart hook, so Restart cannot reach `game.reset()`. Requested:
-// `onRestart: (() => void | Promise<void>) | null` on `Shell`, set by core/game.ts (reset with the
-// same seed, then resume). Until then the shell exposes it here and, when it is null, Restart
-// reloads the page, which is a full restart while the game has no save (round 1).
-export interface UiShell extends Shell {
-  onRestart: (() => void | Promise<void>) | null;
-}
+// Restart calls `Shell.onRestart`, which core/game.ts sets (a reset with the same seed); when it
+// is null (no game yet) Restart reloads the page. Pause is the shell's alone: the game's
+// `onPause` stops the loop, and the sim never reads `Input.pause`.
+export type UiShell = Shell;
 
 const KEYS: readonly (readonly [string, string])[] = [
   ['Move, climb, swim', 'Arrows or WASD'],

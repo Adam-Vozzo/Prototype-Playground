@@ -229,6 +229,10 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     paintFixtures(ctx, room);
     for (const p of room.props) if (p.layer === LAYER.FRONT) call(p);
 
+    // GEOM.COPPER (R2) follows the substrate: every pixel a painter marked copper says so in geom,
+    // whether or not it passed the flag to surface() (integration, assignment 15)
+    for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_COPPER) b.geom[i * 4 + 3] |= GEOM.COPPER;
+
     const grilles = room.props.filter((p) => p.kind === 'grille');
     b.grateIsAsh = grilles.some((p) => p.args.light === 'ash')
       || (!grilles.some((p) => p.args.light === 'stone') && (room.lut === 'ash' || upper));

@@ -29,9 +29,7 @@ export const MACHINES: readonly MachineEntry[] = [
 // A den chamber's valve stack is a `valve` prop, not the room's machine (WORLD.md 4.1, R1:
 // `prop valve L2 58 3 3 6 kind=gate-valve` in r21 and r30). The baker looks a non-machine prop up
 // by its prop kind, so `valve` needs its own registration.
-// CONTRACT: core/game.ts registers only `machine:<kind>`. Requested: also register each entry of
-// PROP_PAINTERS under its bare kind (`baker.register('valve', ...)`), or have bake.ts look a
-// `valve` prop up as `machine:<args.kind>`. Until then r21's and r30's valves are not drawn.
+// core/game.ts registers each entry of PROP_PAINTERS under its bare kind (`baker.register('valve', ...)`).
 export const PROP_PAINTERS: readonly MachineEntry[] = [
   { kind: 'valve', paint: gateValve },
 ];

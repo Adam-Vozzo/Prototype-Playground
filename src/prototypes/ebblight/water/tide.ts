@@ -75,7 +75,7 @@ const MAX_WORLD_BODIES = 255;
 const solidToWater = (t: number) => t === TILE_ID.MASONRY || t === TILE_ID.IRON || t === TILE_ID.DOOR || t === TILE_ID.PIPE;
 const roomOfTile = (tx: number, ty: number) => ((ty / ROWS) | 0) * MAP_COLS + ((tx / COLS) | 0);
 
-/** A room without a room file: the loader's solid placeholder (world/FORMAT.md section 3). */
+/** A room without a room file: the loader's solid placeholder (WORLD.md 4.5.6). */
 function isPlaceholderRoom(r: RoomDef): boolean {
   if (r.exits.length || r.props.length || r.marks.length) return false;
   const t = r.tiles;

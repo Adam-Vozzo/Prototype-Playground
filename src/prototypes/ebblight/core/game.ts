@@ -13,6 +13,13 @@
 // The cut. Sim step 7 moves the view; right after that tick the game finishes the room's bake
 // if it is not ready (the frame waits; the sim cannot tell), shows it, attaches its light maps
 // and settles the cosmetic step 20 times.
+// Rest. While the player is curled the loop runs exactly REST_TICKS ticks a frame (RULINGS R4).
+// Death. The sim holds 2 s on the body, skips to the next low slack and wakes the player at its
+// wake den by itself (core/sim.ts step 9); the view change it makes is cut here like any other.
+// Bites. A 'bite' event on a site has the baker stamp the grazed disc into that room's `mark`
+// layer; the next render patches the visible room's changed layers to the GPU.
+// Restart (Shell.onRestart) resets with the same seed; Pause is the shell's (the sim never reads
+// Input.pause).
 import {
   DIRTY, FX_EVERY, MAP_COLS, MAX_DRAWN, MAX_LIGHT_GROUPS, MAX_SITES, ROOM_COUNT, TILE, TILE_ID, W, H, COLS, ROWS, WHO,
   type Baker, type DebugView, type DrawEnv, type FrameInputs, type Game, type Input, type LightBaker,
@@ -24,6 +31,7 @@ import { createParticles } from '../fx/particles';
 import { createStrings } from '../fx/strings';
 import { createDynLayer, createLampList } from '../gfx/dynlayer';
 import { createPipeline } from '../gfx/pipeline';
+import { isEcoEcology } from '../eco/growth';
 import { createLightBaker } from '../light/lightbake';
 import { startLoop, type Loop } from './loop';
 import { createSim, roomIdOf, type WorldSim } from './sim';
@@ -42,6 +50,7 @@ const MAX_SETS = 5;
 const SLICE_MS = 1.8, FRAME_WORK_MS = 12;
 const GOV_FRAMES = 120, GOV_LIMIT_MS = 18.5;
 const SETTLE_STEPS = 20;
+const REST_TICKS = 6;                    // ticks a frame while curled (RULINGS R4)
 
 const NULL_PIPELINE: Pipeline = {
   tier: 'C', setTier() {}, hold() {}, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
@@ -218,10 +227,26 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     ms.background += performance.now() - t0;
   };
 
+  /** Events of the tick before the one that just ran (the bus is double-buffered). */
+  const handleEvents = () => {
+    const now = sim.env.events.now;
+    for (let k = 0; k < now.length; k++) {
+      const e = now[k];
+      if (e.kind !== 'bite' || e.site < 0) continue;
+      const b = bakeOf(e.room);
+      if (!b) continue;
+      const ox = (e.room % MAP_COLS) * W, oy = Math.floor(e.room / MAP_COLS) * H;
+      baker.stampBite(b, e.wx - ox, e.wy - oy, e.r);
+      // a held room that is not visible gets its patch now; the visible one in render()
+      if (e.room !== sim.env.view.room && isHeld(e.room) && b.dirty & (DIRTY.MARK | DIRTY.FOOD)) pipeline.patch(b);
+    }
+  };
+
   const tickOnce = () => {
     const t0 = performance.now();
     shell.input.read(input);
     sim.tick(input);
+    handleEvents();
     const t1 = performance.now();
     if (sim.env.view.room !== shown) cut(sim.env.view.room);
     const t2 = performance.now();
@@ -245,7 +270,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   };
   bindSites();
 
-  const render = () => {
+  const render = (fxStep?: number) => {
     if (failed) return;
     const t0 = performance.now();
     const env = sim.env, r = env.view.room;
@@ -253,6 +278,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     lamps.clear();
     strings.draw(drawEnv);
     sim.population.draw(drawEnv);
+    if (isEcoEcology(env.eco)) env.eco.drawFalls(drawEnv);   // light-falls: E1 / E2 on the spot, a gut lamp
     for (const m of env.world.movers) if (m.room === r) m.draw(drawEnv);
     sim.player.draw(drawEnv);
     particles.draw(drawEnv);
@@ -263,7 +289,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     frameIn.water = env.water.room(r);
     frameIn.view = env.view;
     frameIn.siteBiomass = siteViews[r];
-    frameIn.fxStep = game.reducedMotion ? fxFrozenAt : Math.floor(env.tick / FX_EVERY);
+    frameIn.fxStep = fxStep !== undefined ? fxStep : game.reducedMotion ? fxFrozenAt : Math.floor(env.tick / FX_EVERY);
     frameIn.debugView = game.debugView;
     frameIn.lights = game.lights;
     const t2 = performance.now();
@@ -340,12 +366,13 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     render();
     bootDone = true;
     shell.status(null);
-    loop = startLoop({ tick: tickOnce, frame, idle }, opts.signal);
+    loop = startLoop({ tick: tickOnce, frame, idle, burst: () => (sim.env.player.curled ? REST_TICKS : 0) }, opts.signal);
     loop.frozen = frozen;
     loop.timeScale = timeScale;
   })();
 
   shell.onPause = (on) => { if (loop) loop.paused = on; shell.setPaused(on); };
+  shell.onRestart = () => { game.reset(sim.seed); };
   shell.onSetting = (key, value) => {
     if (key === 'tier') {
       if (value === 'auto') game.autoTier = true;
@@ -382,10 +409,14 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       drawEnv.reducedMotion = on;
     },
     autoTier: opts.tier === undefined,
+    get godmode() { return sim.godmode; },
+    set godmode(on: boolean) { sim.godmode = on; },
     stepTicks(n: number) { for (let i = 0; i < n; i++) tickOnce(); },
     render,
     reset(seed: number) {
+      const god = sim.godmode;
       sim = createSim(src, seed);
+      sim.godmode = god;
       drawEnv.sim = sim.env;
       makeBakers();
       buildTopology();
@@ -399,9 +430,16 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     },
     showRoom(index: number, tx?: number, ty?: number) {
       const [sx, sy] = tx !== undefined && ty !== undefined ? [tx, ty] : safeTile(index);
+      sim.holdView(null);
       sim.setView(index);
       const ox = (index % MAP_COLS) * W, oy = Math.floor(index / MAP_COLS) * H;
       sim.player.place(ox + sx * TILE + TILE / 2, oy + sy * TILE + TILE / 2);
+      sim.population.retarget(sim.env);
+      cut(index);
+    },
+    setView(index: number) {
+      if (index < 0 || index >= ROOM_COUNT) { sim.holdView(null); return; }   // released: the view goes back to the player
+      sim.holdView(index);
       sim.population.retarget(sim.env);
       cut(index);
     },

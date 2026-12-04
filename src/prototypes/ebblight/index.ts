@@ -40,7 +40,7 @@ export const mount: MountFn = (root, { signal }) => {
 
   if (debug) {
     import('./debug/api')
-      .then((m) => { if (!signal.aborted) m.install(game); })
+      .then((m) => { if (!signal.aborted) m.install(game, signal); })
       .catch((err) => console.error('[ebblight] debug tools failed to load', err));
   }
 

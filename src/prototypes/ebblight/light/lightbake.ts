@@ -105,8 +105,7 @@ export function lightOccluders(world: WorldGrid, out?: Uint8Array): Uint8Array {
       for (let x = p.x; x < p.x + p.w; x++) {
         if (x < 0 || x >= COLS) continue;
         for (let y = Math.max(0, p.y); y < p.y + p.h && y < ROWS; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
-        // CONTRACT: (data, assignments 2 and 3) r11's grille should cover the whole roof (h=5), or the
-        // terrain bake should open the same run as this does, so the drawn slot meets the shaft.
+        // r11's grille now covers its roof (h=5); this keeps a slot one or two rows short open too.
         for (let y = p.y + p.h; y >= 0 && y < ROWS && y < p.y + p.h + 2 && occ[(oty + y) * WORLD_COLS + otx + x]; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
       }
     }

@@ -187,11 +187,8 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
   };
 
   return {
-    // CONTRACT: senses need the light on a target without the target's own lamp (CREATURES.md 0.1
-    // counts the player's emission in its `glow` term; with its organ in `light_at` too, the
-    // player could never hide at ember). Requested: `at(wx, wy, except?: number)` in LightField,
-    // `except` a creature index whose own lamp is left out. Implemented here as an optional third
-    // argument; callers through the contract type cannot pass it yet.
+    // `except`: a creature index whose own lamp is left out (CREATURES.md 0.1 counts the player's
+    // emission in its `glow` term; with its organ in `light_at` too, it could never hide at ember).
     at(wx: number, wy: number, except = -1): number {
       const r = roomAt(wx, wy);
       if (r < 0) return 0;

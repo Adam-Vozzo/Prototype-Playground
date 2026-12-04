@@ -15,9 +15,10 @@
 // `counts[node * 7 + species]`, `reserves[...]`. eco/abstract.ts moves them; eco/director.ts
 // stocks and clamps them.
 import {
-  ABSTRACT_EVERY, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, ROOM_COUNT, ROWS, SPECIES_COUNT, TILE, W, WHO,
-  type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
+  ABSTRACT_EVERY, BITE, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, ROOM_COUNT, ROWS, SPECIES_COUNT, TILE, W, WHO,
+  type DrawEnv, type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
 } from '../contracts';
+import { hashU32 } from '../core/rng';
 import { createDirector, type Director } from './director';
 import { buildNodes, isEcoNav, type NodeTable } from './nav';
 
@@ -26,6 +27,8 @@ export const REGROW = { LOGISTIC: 0.004, FLOOR: 0.0002, WET: 1.5 } as const;
 export const LIGHT_FALL = { SECONDS: 90, SPROUT_B: 0.15, MAX: 32 } as const;
 const SEAM_REACH = 14, RIVET_REACH = 16, STRING_MAX = 45;
 const PLAYER_BITE = 0.01;                             // CREATURES.md 1.3: the player 0.01 per bite
+const FALL_BITES = 6;                                 // CREATURES.md 3.4: a light-fall gives 6 bites
+const FALL_REACH = 6;                                 // px around a light-fall's point that a bite reaches
 
 /** A short log of what the ecosystem did, for soak.mjs and the critics (R9). */
 export interface EcoLog {
@@ -52,6 +55,12 @@ export interface EcoEcology extends Ecology {
   moveCount(from: number, to: number, species: SpeciesId, k: number): void;
   /** Light a still-leaking light-fall gives within `reach` px: 0..1 (its remaining time). */
   fallFood(room: number, wx: number, wy: number, reach: number): number;
+  /** Draw the visible room's light-falls (CREATURES.md 1.3): up to 24 px of E1 / E2 on the spot
+   *  where the body lay, fading with the time left, and one gut lamp r 8 at gain 0.4. Cosmetic:
+   *  reads the falls, writes only the dynamic layer and the lamp list. */
+  drawFalls(de: DrawEnv): void;
+  /** Light-falls still leaking in a room (debug and tools). */
+  fallCount(room: number): number;
   /** Seconds since the site came out of the water (the tender wet band), Infinity if not lately. */
   uncovered(room: number, site: number): number;
   /** Mean biomass of a room's sites, or NaN when it has none. */
@@ -202,8 +211,19 @@ export function createEcology(world: WorldGrid): EcoEcology {
       return take;
     },
     bite(wx, wy, r) {
+      // Returns what was bitten (contracts BITE): the site index, BITE.FALL, or BITE.NONE.
       const room = roomOf(wx, wy);
-      if (room < 0) return 0;
+      if (room < 0) return BITE.NONE;
+      // a light-fall still leaking within reach: each bite takes a sixth of its time
+      for (let k = 0; k < LIGHT_FALL.MAX; k++) {
+        if (froom[k] !== room || ft[k] <= 0) continue;
+        const reach = FALL_REACH + r;
+        if ((fx[k] - wx) * (fx[k] - wx) + (fy[k] - wy) * (fy[k] - wy) > reach * reach) continue;
+        ft[k] -= LIGHT_FALL.SECONDS / FALL_BITES;
+        if (lastEnv) lastEnv.events.emit({ kind: 'bite', room, site: -1, wx, wy, r });
+        if (ft[k] <= 0) sprout(k);
+        return BITE.FALL;
+      }
       const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
       let best = -1, bd = Infinity;
       for (const s of sites[room]) {
@@ -217,11 +237,13 @@ export function createEcology(world: WorldGrid): EcoEcology {
         } else d = Math.hypot(wx - ax, wy - ay) - (s.kind === 'seam' ? SEAM_REACH : RIVET_REACH);
         if (d <= r && d < bd) { bd = d; best = s.index; }
       }
-      if (best < 0) return 0;
+      if (best < 0) return BITE.NONE;
       const taken = eco.graze(room, best, PLAYER_BITE);
-      if (taken > 0 && lastEnv) lastEnv.events.emit({ kind: 'bite', room, site: best, wx, wy, r });
-      return taken;
+      if (!(taken > 0)) return BITE.NONE;
+      if (lastEnv) lastEnv.events.emit({ kind: 'bite', room, site: best, wx, wy, r });
+      return best;
     },
+    pressure: (room) => director.pressure(room),
     groupGain(room, out) {
       const n = Math.min(out.length, MAX_LIGHT_GROUPS);
       if (room < 0 || room >= ROOM_COUNT) { out.fill(1, 0, n); return; }
@@ -283,6 +305,34 @@ export function createEcology(world: WorldGrid): EcoEcology {
       }
       fx[k] = wx; fy[k] = wy; fpix[k] = Math.min(24, pixels); ft[k] = LIGHT_FALL.SECONDS; froom[k] = room;
       if (lastEnv) log.push(lastEnv.tick, `light-fall ${def.rooms[room]?.id ?? room} at ${Math.round(wx)},${Math.round(wy)} ${Math.round(fpix[k])} px`);
+    },
+    drawFalls(de) {
+      const room = de.sim.view.room, layer = de.layer;
+      for (let k = 0; k < LIGHT_FALL.MAX; k++) {
+        if (froom[k] !== room || ft[k] <= 0) continue;
+        const left = ft[k] / LIGHT_FALL.SECONDS;
+        const n = Math.max(1, Math.round(fpix[k] * left));
+        const cx = Math.round(fx[k]), cy = Math.round(fy[k]);
+        // the patch lies on the body's spot: a low blob, 9 x 5 px, settled onto the floor under it
+        let floor = cy;
+        for (let d = 0; d < 6 && !world.solidAt(cx, floor + 1, WHO.ANIMAL); d++) floor++;
+        let put = 0;
+        for (let j = 0; j < 45 && put < n; j++) {
+          const h = hashU32(k * 977 + cx, cy, j);
+          const x = cx - 4 + (j % 9), y = floor - Math.floor(j / 9);
+          if (world.solidAt(x, y, WHO.ANIMAL)) continue;
+          if ((h & 3) === 0 && j > 8) continue;                 // ragged, with gaps (art bible 8)
+          const hot = (h >>> 8) % 5 === 0 && left > 0.4;
+          layer.glow(x, y, hot ? P.E2 : P.E1, hot ? 94 : 102);   // bloom bytes: EMIT x 170 (gfx/palette.ts)
+          put++;
+        }
+        de.lamps.addSmall(cx, floor - 2, 8, 0.4 * left);
+      }
+    },
+    fallCount(room) {
+      let n = 0;
+      for (let k = 0; k < LIGHT_FALL.MAX; k++) if (froom[k] === room && ft[k] > 0) n++;
+      return n;
     },
     fallFood(room, wx, wy, reach) {
       let best = 0;

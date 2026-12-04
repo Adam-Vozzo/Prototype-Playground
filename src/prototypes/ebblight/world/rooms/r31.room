@@ -3,7 +3,8 @@
 # stairwell, laid on each landing; it goes on down into r32 (WORLD.md 1.6 item 13).
 # Changes from WORLD.md 3:
 # - a far hall behind an arch over the pool (x 4-25, rows 2-11), above the weir gate's counterweight,
-#   so the room has far halls (CRITICS 4.6): the middle pool's arcade receding west.
+#   so the room has far halls (CRITICS 4.6): the middle pool's arcade receding west, unlit
+#   (lit=0) so the stone column down the stairwell stays the one dominant light.
 id r31
 name Spillway
 biome tidal
@@ -20,7 +21,7 @@ prop machine L2 8 12 20 19 kind=weir-gate
 prop slit L1 30 0 14 1 light=stone steps=3
 prop gauge L1 20 10 1 18
 prop arch L1 4 2 22 10 springing=10
-prop farhall L0 4 2 22 10 vp=15,10 steps=0.62,0.38,0.23,0.14
+prop farhall L0 4 2 22 10 vp=15,10 steps=0.62,0.38,0.23,0.14 lit=0
 grid
 ##############################.............H####################
 ##############################======.......H####################

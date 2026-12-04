@@ -189,10 +189,8 @@ export function createMarks(): Marks {
  *  food 4 rows above x 0.9 + organ 3 rows above x 0.7, blurred along x (row_of, r 2 px), capped at
  *  1.4; 0 in columns with no line in the frame. `lineY` is the room's line row per pixel column. */
 export function computeS(S: Float32Array, lineY: Int16Array, ox: number, oy: number, light: LightField, tmp: Float32Array): void {
-  // CONTRACT: LightField has no organ-only read. The organ is taken as at(p) - at(p, except = 0),
-  // through light/lightfield.ts's optional third argument; if that argument is ever dropped the
-  // organ term is 0 and S loses only the player's part. Requested: `LightField.organ(wx, wy)`.
-  const at3 = light.at as (wx: number, wy: number, except?: number) => number;
+  // The organ is taken as at(p) - at(p, except = 0) (LightField.at's `except`, in the contract).
+  const at3 = light.at;
   for (let c = 0; c < SURF_COLS; c++) {
     const x = c * COLW + 1;
     const ly = lineY[x];

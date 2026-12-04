@@ -397,7 +397,7 @@ export type SimEvent =
   | { kind: 'knock' }
   | { kind: 'ebb' }                               // the tick the tide turns to ebb (RULINGS R6)
   | { kind: 'death'; id: number; species: number; wx: number; wy: number; by: number }
-  | { kind: 'bite'; room: number; site: number; wx: number; wy: number; r: number }
+  | { kind: 'bite'; room: number; site: number; wx: number; wy: number; r: number }   // site -1: a light-fall (nothing to stamp)
   | { kind: 'door'; id: string; open: boolean }
   | { kind: 'room'; from: number; to: number };
 export interface EventBus {
@@ -449,6 +449,7 @@ export interface PlayerView {
   glow: number; reserve: number;
   alive: boolean; inWater: boolean; sneaking: boolean; still: boolean; sheltered: boolean;
   curled: boolean;                              // resting in a den: the loop runs 6 ticks per frame (RULINGS R4)
+  wakeDen: number;                              // index into WorldDef.dens of the last den curled up in; 0 is D1
 }
 export interface ViewState { room: number; ox: number; oy: number }   // the visible room and its world px origin
 
@@ -499,11 +500,13 @@ export interface SpeciesRegistry {
 
 /* ---------- 11. Food, nodes and light the simulation can read ---------- */
 
+export const BITE = { NONE: -1, FALL: -2 } as const;   // what Ecology.bite reports besides a site index
 export interface Ecology {
   readonly biomass: Float32Array;               // ROOM_COUNT * MAX_SITES, 0..1
   sites(room: number): readonly SiteDef[];
   graze(room: number, site: number, amount: number): number;           // returns what was taken
-  bite(wx: number, wy: number, r: number): number;                     // a positional bite in the visible room
+  bite(wx: number, wy: number, r: number): number;                     // a positional bite: the site index bitten, BITE.FALL for a light-fall, BITE.NONE
+  pressure(room: number): number;                                      // the director's pressure valve: 0, or 0.2 for the rest of a tide (CREATURES.md 4.2)
   groupGain(room: number, out: Float32Array): void;                    // 0.25 + 0.75 * biomass, per light group
   count(room: number, node: number, species: SpeciesId): number;       // counted species off-screen
   addCount(room: number, node: number, species: SpeciesId, d: number): void;
@@ -633,6 +636,7 @@ export interface Shell {                        // the DOM around the canvas: ui
   setGlow(g: number): void;                     // fill level of the glow rocker
   onPause: ((on: boolean) => void) | null;
   onSetting: ((key: 'tier' | 'reducedMotion', value: string) => void) | null;
+  onRestart: (() => void | Promise<void>) | null;   // Restart in the pause menu: core/game.ts resets with the same seed
 }
 export interface Game {                         // browser only: core/game.ts
   readonly sim: Sim;
@@ -645,10 +649,12 @@ export interface Game {                         // browser only: core/game.ts
   lights: LightSwitches;
   reducedMotion: boolean;
   autoTier: boolean;
+  godmode: boolean;                             // debug: the player neither starves nor dies
   stepTicks(n: number): void;
-  render(): void;
+  render(fxStep?: number): void;                // fxStep: debug override of FrameInputs.fxStep for this frame
   reset(seed: number): void;
   showRoom(index: number, tx?: number, ty?: number): void;
+  setView(index: number): void;                 // debug: cut the view to a room and hold it there without moving the player; -1 releases
   bakeOf(room: number): RoomBake | null;
   stats(): Stats;
   dispose(): void;

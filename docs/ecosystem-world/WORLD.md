@@ -922,33 +922,187 @@ secret S2 r20 gauge-loft
 secret S3 r22 valve-chest
 ```
 
-### 4.5 Additions to the format (R5e)
+### 4.5 The format as implemented (R5e; folded from `world/FORMAT.md`)
 
-`ENGINE.md` (sections 4.3 and 9) and `RULINGS.md` R5e add these to the format. They are part of it.
-**Engine assignment 2 owns the exact syntax.** It has implemented it in `world/roomfile.ts` and
-written it up in `src/prototypes/ebblight/world/FORMAT.md`, which the lead folds into this section;
-where this list and that file differ, that file is what the parser reads. The lines below use its
-syntax.
+This section is exactly what `world/roomfile.ts` parses and `world/validate.ts` checks (round 1,
+assignments 2 and 15). It was written by the world-data builder as `world/FORMAT.md` and folded in
+here at integration; where 4.1 to 4.4 above differ, this section wins. **(changed)** and **(new)**
+mark what differs from round 0.
 
-- **Marks** `t` (Turnkey home) and `c` (Caisson home). `t` touches a solid (it clamps on a floor, a
-  wall or a ceiling); `c` stands on solid in a bottom-row room. Engine rule E6 also checks that
-  every home mark is on a tile its body type may use at some tide step. Section 3 places `t` in r31
-  and `c` in r32; the Turnkey's other homes (r11's hand-wheel, r20's flywheel) go into those grids
-  in round 2, when the Turnkey arrives (R7).
-- **`prop drain x1,y1 x2,y2`:** two pools in one room share a level (a hidden pipe joins the open
-  tiles named). r11 has `prop drain 28,31 54,31` between its west pool and its east pool (5.1):
-  without it the sill rule holds the west pool at the kerb top (row 27) and the line of ref-1 (row
-  28) is not reached.
-- **`prop pocket x,y line=ROW`:** pins the line of the trapped-air pocket that holds tile (x, y) at
-  a row (r32: `prop pocket 11,5 line=10` for the S1 air bell).
-- **`weights species=attract|avoid|forbid`** in a room header, one or more pairs: a species' nav
-  weight for the room (r01: `weights shutter=avoid`).
-- **`world.map`:** `source r32 E` (where the river enters), and a `tide` line of `key=value` words
-  carrying the start second of the game's first cycle, the slack jitter and the knock:
-  `tide period=270 phases=45,90,45,90 low=103 high=46 jitter=10 knock=35 start=200`, as in 4.4.
-- **`prop valve`:** a den chamber's gate-valve stack (1.5, R1), so that a room keeps one `machine`;
-  used in r21 (D2) and r30 (D3). New with this correction: assignment 2 adds the kind, assignment 4's
-  `gate-valve` painter draws it.
+Files: `src/prototypes/ebblight/world/world.map` and `src/prototypes/ebblight/world/rooms/rCR.room`.
+Plain text, UTF-8. In every line except grid rows, `#` starts a comment and blank lines are
+ignored. Words are separated by spaces; `"double quotes"` keep a phrase as one word.
+
+#### 4.5.1 `world.map`
+
+One line per item, in any order.
+
+```text
+grid 4 3
+tide period=270 phases=45,90,45,90 low=103 high=46 jitter=10 knock=35 start=200
+source r32 E
+room r00 "Valve House" den den - -
+link r21 S r22 36-39 door=flap22 opens-from=S
+den D1 r00 15 22
+secret S1 r32 air-bell
+```
+
+| Line | Syntax | Meaning |
+| --- | --- | --- |
+| `grid` | `grid 4 3` | the map is 4 rooms wide and 3 tall; nothing else is accepted |
+| `tide` **(changed)** | `tide period=S phases=A,B,C,D low=Lw high=Lw jitter=S knock=S start=S` | all seven keys required, `key=value` words only. `phases`: low slack, flood, high slack, ebb in seconds, summing to `period`. `low`, `high`: `Lw` in world tiles (`high` < `low`). `jitter`: each slack is drawn in `+/- jitter` s per cycle from the world seed (smaller than either slack). `knock`: the priming knock, seconds into low slack (inside it). `start`: the cycle second the game opens at |
+| `source` **(new)** | `source <room> <side>` | where the river enters (`ENGINE.md` 4.3 item 1); the side must be on the map's outer edge and the room must have a tide |
+| `room` | `room <id> "<name>" <biome> <role> <low> <high>` | every one of the 12 rooms, once. `low`: a row 0-35 or `-`; `high`: a row, `above` or `-`. Must equal the room file's `name`, `biome`, `role` and `tide` |
+| `link` | `link <a> <E\|S> <b> <from>-<to> [lintel] [secret] [door=<id> opens-from=<side>]` | `b` lies east (`E`, a range of rows) or south (`S`, a range of columns) of `a`; inclusive range; `door=` and `opens-from=` go together |
+| `den` | `den <id> <room> <x> <y>` | the den's `d` tile |
+| `secret` | `secret <id> <room> <kind>` | |
+
+Parsed into `WorldDef` (`contracts.ts` section 3): `tide` gives `TideParams` (`slackJitter` from
+`jitter`, `knockAt` from `knock`) and `start.cycleT`; `start.room`, `tx`, `ty` come from the one
+`p` mark in the room files.
+
+#### 4.5.2 Room files
+
+```text
+id r11                     # required, must match the file name
+name Gate Gallery          # the rest of the line; quotes optional
+biome tidal                # upper | den | tidal | drowned
+role hub                   # hub | feeding | gauntlet | den | secret | vista
+lut dry                    # dry | ash | den
+tide 28 10                 # low row, high row ('above' for a drowned room's high), or '- -'
+lag 4                      # seconds
+weights shutter=avoid      # optional (new), see 4.5.5
+exit E 12-32 lintel        # side, inclusive range, flags: lintel, secret, door=<id>
+pool A 27 18               # name, centre tile; at most 3
+prop machine L2 20 3 20 28 kind=sluice-gate
+prop drain 28,31 54,31     # (new) see 4.5.4
+prop pocket 10,6 line=10   # (new) see 4.5.4
+grid
+...exactly 36 rows of exactly 64 legend characters...
+end
+```
+
+`id`, `name`, `biome`, `role`, `lut`, `tide` and `lag` are required, each once. Header lines come
+before `grid`; nothing but blank lines may follow `end`. Trailing spaces on grid rows are ignored.
+
+#### 4.5.3 Props
+
+`prop <kind> <layer> <x> <y> <w> <h> [key=value ...]`: tiles, the rectangle the prop's painter
+owns; layer `L0` to `L5` (or `0` to `5`). Kinds: `machine` (needs `kind=`; one per room), `arch`,
+`bay`, `pier`, `farhall`, `grille`, `gauge`, `pipe`, `rod`, `chain`, `fg`, `flange`, `door`
+(needs `id=`; may have `state=open`), `slit`, and **(new)** `valve`: a den chamber's gate-valve
+stack (1.5, R1), so that a room keeps one `machine` (r21's D2, r30's D3); `core/game.ts` registers
+the machine painters' `PROP_PAINTERS` under their bare kind, so `prop valve ... kind=gate-valve` is
+drawn by assignment 4's `gate-valve` painter. Values are kept as strings in `PropDef.args`
+(`vp=56,28`, `steps=0.62,0.38`, `to=S`). A prop with `to=<side>` or `from=<side>` must reach that
+edge and have a partner of the same prop kind in the neighbour on the same rows or columns (E3).
+
+`farhall` args: `vp=x,y` (vanishing point, tiles), `steps=a,b,c,d` (scales), `pitch=` (tiles),
+`kind=colonnade`, `lit=1|0` (grate light reaches the halls: the lit ramp S1-S4 or A1-A4), and
+**(new)** `haze=1`: the far end beyond the last hall is pale S5 (A5 in the upper works) haze even
+when the halls themselves are dark (r32's outfall, R10).
+
+#### 4.5.4 The water props (new; RULINGS R5(e))
+
+- `prop drain <x1>,<y1> <x2>,<y2>`: two pools in one room share a level (a hidden pipe joins the
+  open tiles named). Each point is an open tile inside one of the pools. Parsed as
+  `PropDef { kind: 'drain', layer: 4, x, y, w, h }` = the box spanning both points, with
+  `args.a = "x1,y1"` and `args.b = "x2,y2"`. r11 has `prop drain 28,31 54,31` between its west and
+  east pools (5.1): without it the sill rule holds the west pool at the kerb top (row 27) and the
+  line of ref-1 (row 28) is not reached.
+- `prop pocket <x>,<y> line=<row>`: pins the line of a trapped-air pocket at `row`; the point is an
+  open tile inside the pocket. Parsed as `PropDef { kind: 'pocket', layer: 4, x, y, w: 1, h: 1 }`,
+  `args.line = "<row>"` (r32: `prop pocket 11,5 line=10` for the S1 air bell).
+
+Layer 4 is the water, which is never baked: painters skip these props.
+
+#### 4.5.5 Weights (new; RULINGS R5(e))
+
+`weights <species>=<attract|avoid|forbid> ...` on one header line, at most once. Species: `float`,
+`stud`, `turnkey`, `lintel`, `shutter`, `caisson`. **(changed at integration)** The parser fills
+`RoomDef.weights` (`{ shutter: 'avoid' }` for r01); absent means neutral. It is no longer stored as
+a prop.
+
+#### 4.5.6 Legend
+
+| Char | Tile (`TILE_ID`) | Notes |
+| --- | --- | --- |
+| `#` | MASONRY | solid |
+| `I` | IRON | solid |
+| `X` | DOOR | solid while closed; becomes AIR in `WorldGrid.tiles` while its `door` prop is open |
+| `%` | PIPE | solid to animals and Studs, open to the player |
+| `.` | AIR | |
+| `=` | GRATE | one-way platform |
+| `H` | RUNG | climbable |
+| `\|` | CHAIN | climbable |
+| `~` | STANDING | standing water, upper and den rooms only |
+| `O` | BORE | 2 x 2 blocks; open to the player and to Studs (`WHO.SMALL`, R5(d)), solid to every other animal |
+| `*` `+` `!` | AIR | growth points: `MarkDef` kinds `seam`, `rivet`, `string` |
+| `d` `p` | AIR | den rest spot, player start |
+| `s` `f` `l` `h` `t` `c` | AIR | homes: Stud, Float, Lintel, Shutter, Turnkey, Caisson. `t` touches a solid; `c` stands on solid in a bottom-row room |
+
+**(new)** A `f` with `~` directly left or right of it is STANDING, not AIR: it floats in the
+standing water it was drawn in (r00, r20). Marks are listed in `RoomDef.marks` in grid order (row
+by row, west to east).
+
+A room listed in `world.map` with no room file is built as a solid placeholder: all MASONRY, no
+exits, pools, props or marks, with the name, biome, role and tide of its `room` line.
+`isPlaceholder(room)` (in `roomfile.ts`) tells it apart; the validator checks it only through
+`world.map` and prints "no grid in this file". Round 1 has every room on file.
+
+#### 4.5.7 Validator rules as implemented
+
+`node tools/ecosystem-world/validate-rooms.mjs [--strict] [--quiet]` prints the report of 5.5 and
+exits 1 on any error. The rules of 4.3, with these readings:
+
+1. Shape and legend, checked by the parser.
+2. As written. A `secret` exit's tiles are `%` or open; a `door` exit's are `X` or open.
+3. Each `#`, `I`, `X` or `%` lies in a 2 x 2 block of such tiles inside the room (kinds may mix).
+4. `O` tiles form 2 x 2 blocks. The den region is the flood fill (4-connected) from `d` over tiles
+   open to the player, stopping at `O`; it must touch an `O`, hold one `d`, no growth point and no
+   water at low or high tide. Every bore must open onto a den region. Every `d` is a `den` line in
+   `world.map` and every `den` line has its `d`.
+5. **(changed, R2)** `*` touches `#` or `%`, **or** stands on any open tile whose back plane is
+   brick (the back wall, or a `pier` or `bay` box, even inside a far hall); `+` touches `I` or lies
+   inside a `machine` prop's box; `!` has a solid or a machine box's bottom edge directly above it,
+   **or**, in the drowned row only, a solid directly below it (a thread anchored on the bed floats
+   up under water: r02). In tidal rooms no growth point lies above the high line. Every growth
+   point is within 16 tiles (straight line) of a pool; at most 3 pools.
+6. As written; `~` beside or below `~` or a solid.
+7. `p`, `s`, `l`, `d` have solid or `=` below; `t` touches a solid; `c` has solid below in a
+   bottom-row room; `f` is on the low line row or the top row of standing water.
+8. Props inside the room; each `door` prop covers only `X` tiles and every `X` is in one; a door
+   exit's prop exists in one of its two rooms; `drain` and `pocket` points are open tiles; one
+   `machine` per room. **(changed)** A `door` prop that no link names is legal (a door inside a
+   room, r22's clack); the report notes it.
+9. The walk test, per room at low and at high tide, from every exit: a coarse player 2 tiles tall
+   walks, falls, jumps 2 up and lands up to 5 across (a 4-tile gap), climbs rungs and chains, swims
+   and jumps 2 out of water, drops through `=`, and climbs 10 tiles of legal masonry per grip
+   (R5(b): `#` above the crust in the middle row, any `#` in the top row, none in the bottom row,
+   never iron), wall-jumping from it (the rise counts against the grip). Every exit must reach every
+   other at one tide or the other (secret and door exits excepted). **(changed, the lead's ruling)**
+   A den must be reachable from at least one exit at each tide, and from every exit at some tide; it
+   need not be reachable from every exit at both. At least half the growth points must lie within 1
+   tile of a reached tile at some tide (a `!` counts along 8 tiles of thread, down from a ceiling
+   or up from a floor). Water for the test: open tiles at or below the room's line (its `tide`
+   header, held between its high and low rows), less air that cannot rise out (up or sideways to
+   the air above the line, or out by an N, E or W exit), less bodies that drain through an exit
+   into a neighbour whose line stands lower (the r11 roof well at low tide); a `pocket` pins its
+   pocket's line; `~` is water.
+10. As written; links overlapping on one edge, and a `source` off the outer edge, also fail.
+
+Engine rules (`ENGINE.md` 4.5): E1 and E2 run on `water/tide.ts`'s `fillWorld`, injected by the
+tool, now that every room has a file. **(changed)** E2 reads the low line of a drowned room as its
+sheet: a run of columns standing above the header's row is legal when it is a sump (R5(a): 12
+side-by-side columns each 6 rows deep under one line, stepped sides included). A header of `above`
+holds when no dry open air in the room touches an exit (air held under the ceiling is a pocket, not
+a line: r22's bell). E3 as in 4.5.3; E4 is a warning while round 1 allows stand-in machines
+(`--strict` makes it an error); E5 counts pools plus sides with exits as light groups (at most 12)
+and growth points as sites (at most 64); E6 checks each home at six tide steps from low to high: a
+Stud on a tile whose back plane is brick or iron (a `machine` box is iron, a `pier` or `bay` brick,
+a `farhall` none, anywhere else the back wall), a Float on the line, a Lintel on a floor under
+45 px of water or less, a Shutter in 20 px or more, a Turnkey dry against a solid, a Caisson on a
+floor in the bottom row.
 
 ## 5. Key room grids
 

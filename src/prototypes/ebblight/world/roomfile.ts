@@ -1,5 +1,5 @@
 // Parses `world/world.map` and `world/rooms/rCR.room` (WORLD.md section 4, with the additions of
-// RULINGS R5(e); the exact syntax as implemented is in world/FORMAT.md).
+// RULINGS R5(e); the exact syntax as implemented is WORLD.md 4.5).
 // Owner: world data (assignment 2). Node-safe: no DOM, no import.meta, erasable syntax only.
 //
 // `parseWorld` throws on the first file that does not parse (the game must not start on bad data).
@@ -9,9 +9,11 @@
 import {
   COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
   type Biome, type ExitDef, type LinkDef, type MarkDef, type MarkKind, type PoolDef, type PropDef,
-  type RegionName, type RoomDef, type RoomId, type RoomRole, type Side, type TideParams, type TileId,
+  type RegionName, type RoomDef, type RoomId, type RoomRole, type Side, type SpeciesName, type TideParams, type TileId,
   type WorldDef, type WorldSource,
 } from '../contracts';
+
+type Weight = 'attract' | 'avoid' | 'forbid';
 
 /* ---------- the legend (WORLD.md 4.2) ---------- */
 
@@ -35,15 +37,17 @@ const BIOMES: readonly Biome[] = ['upper', 'den', 'tidal', 'drowned'];
 const ROLES: readonly RoomRole[] = ['hub', 'feeding', 'gauntlet', 'den', 'secret', 'vista'];
 const LUTS: readonly RegionName[] = ['dry', 'ash', 'den'];
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
-/** Prop kinds of WORLD.md 4.1 plus the water props of R5(e) and the `weights` header (below). */
+/** Prop kinds of WORLD.md 4.1, the water props of R5(e), `valve` (a den's valve stack, painted by
+ *  bake/machines' PROP_PAINTERS under its bare kind) and the `weights` header word, which is not
+ *  a prop (it fills RoomDef.weights). */
 export const PROP_KINDS: readonly string[] = [
   'machine', 'arch', 'bay', 'pier', 'farhall', 'grille', 'gauge', 'pipe', 'rod', 'chain', 'fg', 'flange',
-  'door', 'slit', 'drain', 'pocket', 'weights',
+  'door', 'slit', 'drain', 'pocket', 'valve', 'weights',
 ];
 /** Species a room's `weights` header may name, and the three weights. */
 export const WEIGHT_SPECIES: readonly string[] = ['float', 'stud', 'turnkey', 'lintel', 'shutter', 'caisson'];
 export const WEIGHT_VALUES: readonly string[] = ['attract', 'avoid', 'forbid'];
-/** Layer given to props that are never painted: `drain`, `pocket`, `weights` (L4 is the water and
+/** Layer given to props that are never painted: `drain`, `pocket` (L4 is the water and
  *  is never baked, ENGINE.md 2.1 `LAYER`). */
 export const LAYER_UNPAINTED = 4;
 
@@ -288,6 +292,7 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
     biome: 'upper' as Biome, role: 'vista' as RoomRole, lut: 'dry' as RegionName,
     tideLow: null as number | null, tideHigh: null as number | 'above' | null, lag: 0,
     exits: [] as ExitDef[], pools: [] as PoolDef[], props: [] as PropDef[], marks: [] as MarkDef[],
+    weights: undefined as Partial<Record<SpeciesName, Weight>> | undefined,
     tiles: new Uint8Array(COLS * ROWS).fill(TILE_ID.MASONRY),
   };
   const seen = new Set<string>();
@@ -377,10 +382,12 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
           if (!WEIGHT_SPECIES.includes(k)) err(`weights: unknown species "${k}"`);
           if (!WEIGHT_VALUES.includes(v)) err(`weights: "${v}" is not attract, avoid or forbid`);
         }
-        // CONTRACT: RoomDef has no field for weights. Until it gains
-        // `weights: Readonly<Partial<Record<SpeciesName, 'attract' | 'avoid' | 'forbid'>>>`, they ride
-        // as an unpainted prop of kind `weights` covering the room, args = species -> weight.
-        room.props.push({ kind: 'weights', layer: LAYER_UNPAINTED, x: 0, y: 0, w: COLS, h: ROWS, args });
+        // RoomDef.weights (RULINGS R5e): species -> attract | avoid | forbid; absent = neutral.
+        const wts: Partial<Record<SpeciesName, Weight>> = {};
+        for (const [k, v] of Object.entries(args)) {
+          if (WEIGHT_SPECIES.includes(k) && WEIGHT_VALUES.includes(v)) wts[k as SpeciesName] = v as Weight;
+        }
+        room.weights = wts;
         break;
       }
       case 'prop': {

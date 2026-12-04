@@ -79,6 +79,7 @@ interface FloatSim {
   wander: number;
   spawnCycle: number;
   dartEnd: number;                 // ticks since the last dart ended (for the rig)
+  push: number;                    // a neighbour's blocked dart asks it to make room: -1, 0, 1
   scores: Float32Array;
 }
 
@@ -239,7 +240,8 @@ function sense(i: number, env: SimEnv): void {
   else if (beh === B.LIGHT) { kw = 0.3; kl = 0.9; }
   let food = 0;
   if (s.food >= 0) { const d = s.foodX - x; food = Math.abs(d) <= FLOAT.GRAZE_DX ? 0 : Math.max(-1, Math.min(1, d / 6)); }
-  s.desire = sep + 0.5 * ali + kc * coh + kf * food + kl * (gl > 0 ? grad : -grad) + kw * s.wander;
+  s.desire = sep + 0.5 * ali + kc * coh + kf * food + kl * (gl > 0 ? grad : -grad) + kw * s.wander + 0.6 * s.push;
+  s.push = 0;
   // ---- spawn: high slack, reserve over 0.8, a raft of 4 or more, once per raft ----
   const tide = env.clock.tide;
   if (tide.phase === PHASE.HIGH_SLACK && st.reserve[i] > 0.8 && raft >= 4 && s.spawnCycle !== tide.cycle
@@ -266,6 +268,24 @@ function sense(i: number, env: SimEnv): void {
     }
     if (k > 0) eco.log.push(env.tick, `spawn ${k} float seedling${k > 1 ? 's' : ''} in ${env.world.def.rooms[room]?.id} (real)`);
   }
+}
+
+/** A dart ending at tx keeps the hard spacing: no Float on the line lands (or sits) within 8 px
+ *  of tx unless it is already that close (a dart never closes a gap below 8 px). */
+function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, push = 0): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+    if (Math.abs(st.y[j] - y) > 6) continue;
+    const sj = st.sim[j] as FloatSim | null;
+    const xj = st.x[j] + (sj && sj.dartT > 0 ? sj.dartV * sj.dartT : 0);
+    const after = Math.abs(xj - tx);
+    if (after < FLOAT.SEP_HARD && after < Math.abs(xj - x)) {
+      if (push !== 0 && sj) { sj.push = push; sj.holdT = Math.min(sj.holdT, 0.15); }
+      return false;
+    }
+  }
+  return true;
 }
 
 function update(i: number, env: SimEnv): void {
@@ -302,8 +322,13 @@ function update(i: number, env: SimEnv): void {
       const need = beh === B.DOZE ? 0.45 : 0.15;
       if (s.holdT <= 0 && s.leanT <= 0 && Math.abs(s.desire) > need) {
         const dir = s.desire > 0 ? 1 : -1;
-        s.dartT = FLOAT.DART_TICKS; s.dartV = dir * FLOAT.DART_PX / FLOAT.DART_TICKS;
-        s.holdT = s.holdBase * (0.8 + 0.4 * rnd(st.rng, i));
+        // the longest dart, 6 px down to 2, that lands clear of the raft
+        let len: number = FLOAT.DART_PX;
+        while (len >= 2 && !landingClear(env, i, x, y, x + dir * len, len === 2 ? dir : 0)) len--;
+        if (len >= 2) {
+          s.dartT = FLOAT.DART_TICKS; s.dartV = dir * len / FLOAT.DART_TICKS;
+          s.holdT = s.holdBase * (0.8 + 0.4 * rnd(st.rng, i));
+        } else s.holdT = 0.1;
       }
     }
   }
@@ -508,7 +533,7 @@ function enter(i: number, env: SimEnv): void {
     flee: 0, fleeDir: 1, fleeGap: 0, shutT: 0, blocked: false,
     s0: new Float32Array(3), s1: new Float32Array(3), beadT: BITE.BEAD_S, food: -1, foodX: -1,
     leanT: 0, leanDir: 0, starve: 0, bright: 0, ppx: env.player.wx, ppy: env.player.wy, desire: 0,
-    threatX: x, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, scores: new Float32Array(NB),
+    threatX: x, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, push: 0, scores: new Float32Array(NB),
   };
   for (let k = 0; k < 3; k++) { const v = env.light.line(x + (k - 1) * 12, y); sim.s0[k] = v; sim.s1[k] = v; }
   st.sim[i] = sim;

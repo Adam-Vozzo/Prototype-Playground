@@ -969,12 +969,95 @@ export function logistic(x: number, mid: number, k?: number): number;
 export function relation(reg: SpeciesRegistry, observer: SpeciesId, target: number): number;   // REL << 8 | intensity
 ```
 
+**Added by the creature kit in round 1 (assignment 8).** Every species may use these as well:
+
+```ts
+// kit/body.ts
+export function speedOf(c: Chunk): number;                                // px/s
+export function placeChunk(c: Chunk, x: number, y: number): void;         // move with no velocity (placement, a cut)
+export function bendLimit(a: Chunk, b: Chunk, c: Chunk, len: number, maxBend: number): void;   // a mode-1 bond from a to c
+
+// kit/brain.ts
+export function urgency2(x: number): number;                              // x^2 clamped to 0..1 (techniques.md 3.2 item 6)
+export function decay(x: number, halfLifeTicks: number): number;          // one tick of a need decaying
+export const relType: (rel: number) => number;                            // REL from relation()
+export const relIntensity: (rel: number) => number;                       // 0..1 from relation()
+
+// kit/chain.ts
+export function push(pts: Float32Array, i: number, ax: number, ay: number, drag: number): void;   // before rope()
+export function layRope(pts: Float32Array, n: number, seg: number, dx: number, dy: number): void;
+export function ropeCollide(pts: Float32Array, n: number, world: WorldGrid, who: Who, r: number, friction: number): number;
+export function nearSolid(world: WorldGrid, x: number, y: number, r: number, who: Who): boolean;   // the cheap test before sd()
+
+// kit/gait.ts   (stepFeet gains three optional arguments: holdTicks = 0, lift = 2, snap: 0 | 1 = 0)
+export function makeFoot(x: number, y: number): Foot;
+export function snapToSurface(world: WorldGrid, x: number, y: number, who: Who, out: Float32Array): boolean;
+export function ground(world: WorldGrid, x: number, y: number, maxDrop: number, who: Who): number;   // NaN if none
+export function holdBack(x: number, y: number, fx: number, fy: number, reach: number, len: number, out: Float32Array): boolean;
+
+// kit/ik.ts
+export function pole(pts: Float32Array, n: number, px: number, py: number, k: number): void;     // bend toward a pole before fabrik
+
+// kit/raster.ts
+export const TONES_MAX = 224;
+export function createTones(size?: number): Tones;
+export const SCRATCH: Tones;                                               // the one shared grid
+export function toneAt(t: Tones, x: number, y: number): number;
+export function dot(t: Tones, x: number, y: number, tone: number): void;
+export function outline(t: Tones, tone: number): void;
+export function steady(prev: number, x: number): number;                   // hysteresis for a pixel position
+
+// kit/senses.ts
+export function makeGhosts(slots: number): Ghosts;
+export function driftGhosts(g: Ghosts, slow: number): void;
+export function ghostOf(g: Ghosts, target: number): number;               // slot or -1
+
+// kit/spring.ts
+export function reset(s: Follower, y: number): void;                       // re-seat with no motion
+```
+
+`collide`, `ropeCollide`, `nearSolid`, `ground` and `stepFeet` take a `Who`: Studs pass
+`WHO.SMALL` (open at `BORE`, solid at `PIPE`, `world/grid.ts`), every other animal `WHO.ANIMAL`.
+
 ### 2.3 Changing a contract
 
 `contracts.ts` and 2.2 change only between waves, by the foundation owner, after a line under
 "Contract requests" in `STATUS.md` naming the type, the change and who needs it. A builder who is
 blocked casts locally with a `// CONTRACT:` comment and files the request; the integration pass
 removes every such comment.
+
+### 2.4 Contract changes in round 1
+
+`contracts.ts` is the truth; these are every change made to it in round 1, in order.
+
+| Change | Asked by | Notes |
+| --- | --- | --- |
+| `SaveState` gains `clockOffset`, `worldRng`, `wakeDen`, `secrets` | foundation, R4 | `Sim.save` writes the clock offset, the world stream, the wake den; `secrets` stays 0 and `Sim.load` restores them in round 2 |
+| `InputSource.pad(state)` | foundation | the touch pad hands its state to `read()` |
+| State hash leaves out the cosmetic stream | foundation | 5.1 |
+| `WHO.SMALL` | doc sweep, R5d | Studs: open at `BORE`, solid at `PIPE` (`world/grid.ts`) |
+| `RoomDef.weights?` | doc sweep, R5e | filled by `world/roomfile.ts` from the `weights` header (`WORLD.md` 4.5.5) |
+| `PlayerView.curled`, `Player.wake()` | doc sweep, R4 | 5.3 |
+| `Sim.skipTo(tick)` | doc sweep, R4 | every real body becomes abstract first; events of the gap are dropped (5.3) |
+| `GEOM.COPPER` | doc sweep, R2 | the back plane is copper: no growth, no Studs |
+| `SimEvent { kind: 'ebb' }` | doc sweep, R6 | emitted by `core/sim.ts` on the tick the phase turns to ebb |
+| `LightField.at(wx, wy, except?)` | light bake | leaves one creature's own lamp out |
+| `PaintCtx.surface()` passes `GEOM.COPPER` | machines | |
+| **integration:** `PlayerView.wakeDen` | 15, R4 | index into `WorldDef.dens` of the last den curled up in; 0 is D1 |
+| **integration:** `BITE = { NONE: -1, FALL: -2 }`; `Ecology.bite()` returns what it bit | 15 | a site index, `BITE.FALL` (a light-fall: 6 bites of 15 s each) or `BITE.NONE`, so the player's values for a swollen rivet-button (+0.08, a rivet site at 0.9 biomass or more) and a light-fall bite (+0.02) work. The `bite` event's `site` is -1 for a light-fall (nothing to stamp) |
+| **integration:** `Ecology.pressure(room)` | 15 | the director's pressure valve (`CREATURES.md` 4.2 item 6) |
+| **integration:** `Shell.onRestart` | interface shell | `core/game.ts` sets it: a reset with the same seed. Pause stays the shell's: the sim never reads `Input.pause` |
+| **integration:** `Game.godmode` | debug | the player neither starves nor dies (`__eb.godmode`) |
+| **integration:** `Game.render(fxStep?)` | debug | a one-frame override of `FrameInputs.fxStep` (the flicker check's frozen run) |
+| **integration:** `Game.setView(index)` | debug | cuts the view to a room and holds it there without moving the player; -1 releases it (`__eb.follow`) |
+
+Other wiring done at integration that the contract does not show: the debug API is
+`install(game, signal)` and follows mount's signal; `DynLayer.glow`'s bloom byte means bloom
+strength = byte / 170 (E3 = 170, E2 = 94, E1 = 102: `EMIT x 170`, `gfx/palette.ts`); the player
+writes its glow `g` (not its emission) to `store.glow[0]` (`core/sim.ts` `syncPlayerRecord`); a
+`bite` event has the baker stamp the grazed disc and the next frame patches the changed layers to
+the GPU (`core/game.ts`); light-falls are drawn by `eco/growth.ts` `drawFalls` (E1/E2 on the spot,
+one gut lamp r 8 at 0.4, fading with the 90 s).
 
 ## 3. The frame
 
@@ -1395,6 +1478,14 @@ The run is `WORLD.md` 1.7. What the engine does:
   placed curled at the wake den's `d` with reserve 0.35, the view cuts to the wake den's room (4.4;
   its animals enter by item 5 there), and play resumes. A skip of one cycle is 16,200 ticks, about 1,350 coarse passes: tens of ms
   here [E], behind the cut. Nothing else is reset: doors, secrets and biomass carry over.
+- **As built (round 1, integration).** Rest: `core/loop.ts` asks `burst()` each tick, and while
+  `PlayerView.curled` a due frame runs exactly 6 ticks (the accumulator decides only whether a
+  frame is due); it drops back the tick the player uncurls. Death: `core/sim.ts` step 9 counts the
+  ticks since `PlayerView.alive` went false; at `DEATH_HOLD` (120) it calls `revive()`:
+  `skipTo(nextLowSlack())`, then `player.wake()` at `denWorldPoint(def, player.wakeDen)` with
+  reserve 0.35 and the view on the den's room, which `core/game.ts` cuts to like any other room
+  change. Because it is in the sim, Node tools (`soak.mjs`) die and wake the same way. The one
+  light-fall comes from `CreatureStore.kill(0, by)`, which emits the `death` event.
 - **Saving** (round 2, `core/game.ts`, `localStorage` under `ebblight:`). Saved when the player curls
   up in a den and when the tab is hidden: `SaveState` holds the wake den, reserve, glow, the clock
   (`tick`, `clockOffset`), the doors (the flap), `secrets` (one bit per secret found), and the

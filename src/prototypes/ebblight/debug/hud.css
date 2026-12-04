@@ -1,12 +1,15 @@
-/* Debug HUD (ENGINE.md 6.1, assignment 12). Outside the picture, never on the canvas. */
+/* Debug HUD (ENGINE.md 6.1, assignment 12). Never on the canvas, never over Pause: Pause sits at
+   the top of the right gutter (landscape) or at the right end of the hint row (portrait), so the
+   HUD takes the top-left corner of the game's own box (the left gutter's top is empty: the keys
+   and the move pad sit at its bottom). */
 .eb-hud {
-  position: fixed;
-  top: calc(56px + env(safe-area-inset-top));
-  right: calc(8px + env(safe-area-inset-right));
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(8px + env(safe-area-inset-left));
   z-index: 40;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
   max-width: min(360px, calc(100vw - 16px));
   font: 13px/1.35 system-ui, sans-serif;

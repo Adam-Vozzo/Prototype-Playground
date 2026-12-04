@@ -33,50 +33,52 @@ export interface EbDebugExtra extends EbDebug {
   tideState(): { t: number; phase: number; level: number; cycle: number; pinned: boolean };
   /** The seed the present world was built from. */
   seedOf(): number;
+  /** The player beyond CreatureInfo: rest, death and the wake den (RULINGS R4). */
+  playerState(): { alive: boolean; curled: boolean; wakeDen: number; reserve: number; glow: number; room: RoomId; deadTicks: number; god: boolean };
+  /** Light-falls still leaking in a room (default: the visible one). */
+  fallCount(room?: RoomId): number;
+  /** Moves the ecosystem's log lines ("tick text": deaths, light-falls, sprouts, ...) out to the caller. */
+  ecoLog(): string[];
+  /** Eat once at the player's mouth now, as one held Eat bite would: what Ecology.bite reports
+   *  (a site index, -2 a light-fall, -1 nothing). The 'bite' event is stamped after the next tick. */
+  biteAt(wx: number, wy: number, r?: number): number;
 }
 
 function urlParams(): URLSearchParams {
   return new URLSearchParams(location.hash.split('?')[1] ?? '');
 }
 
-export function install(game: Game): void {
+export function install(game: Game, mountSignal: AbortSignal): void {
   const q = urlParams();
   const capture = q.get('capture') === '1';
   const benchArg = Number(q.get('bench'));
   const autoBench = Number.isFinite(benchArg) && benchArg > 0 ? Math.round(benchArg) : 0;
   const urlSeed = q.has('seed') && Number.isFinite(Number(q.get('seed'))) ? Number(q.get('seed')) >>> 0 : 1;
 
-  // CONTRACT: install(game) gets no AbortSignal. The API's own loop watches the game canvas and
-  // cleans up when the shell removes it (mount's cleanup); Game.dispose deletes window.__eb.
+  // Cleanup follows mount's signal; the API's own loop also stops if the canvas leaves the page.
+  // Game.dispose deletes window.__eb.
   const ctl = new AbortController();
   const signal = ctl.signal;
+  if (mountSignal.aborted) ctl.abort();
+  else mountSignal.addEventListener('abort', () => ctl.abort(), { once: true });
 
   let seed = (game.sim as unknown as { seed?: number }).seed ?? urlSeed;
-  let god = false;
   let followId: number | null = null;
   const overlay = createOverlay(game);
 
-  /* ---------- per-tick hooks: godmode and follow ---------- */
+  /* ---------- per-tick hook: follow (god mode is the game's own, Game.godmode) ---------- */
   const afterTick = () => {
     const env = game.sim.env;
-    if (god) {
-      // CONTRACT: Player has no godmode; the API tops the reserve up and keeps the player alive.
-      env.player.reserve = 1;
-      env.player.alive = true;
-    }
-    if (followId !== null) {
+    if (followId !== null && followId > 0) {
       const st = env.store;
-      if (followId > 0 && !st.alive[followId]) { followId = null; return; }
-      const wx = followId === 0 ? env.player.wx : st.x[followId], wy = followId === 0 ? env.player.wy : st.y[followId];
-      const r = roomAt(wx, wy);
-      // CONTRACT: Game has no way to move the view without moving the player; follow moves the
-      // player to a safe tile in the creature's room, which moves the view with it.
-      if (r !== env.view.room) game.showRoom(r);
+      if (!st.alive[followId]) { followId = null; game.setView(-1); return; }
+      const r = roomAt(st.x[followId], st.y[followId]);
+      if (r !== env.view.room) game.setView(r);   // the view cuts; the player stays where it is
     }
   };
   const stepN = (n: number) => {
     const k = Math.max(0, Math.floor(n));
-    if (!god && followId === null) { game.stepTicks(k); return; }
+    if (followId === null || followId === 0) { game.stepTicks(k); return; }
     for (let i = 0; i < k; i++) { game.stepTicks(1); afterTick(); }
   };
 
@@ -136,6 +138,7 @@ export function install(game: Game): void {
     seed(s: number) {
       seed = s >>> 0;
       followId = null;
+      game.setView(-1);
       game.reset(seed);
       overlay.draw();
     },
@@ -178,7 +181,9 @@ export function install(game: Game): void {
       return i;
     },
     kill(id) {
-      if (id <= 0) throw new Error('__eb.kill: the player cannot be killed from here');
+      // id 0 kills the player as starvation would (by = -1): one light-fall from the death event,
+      // the 2 s hold, then the jump to the next low slack (RULINGS R4). God mode refuses it.
+      if (id < 0) throw new Error('__eb.kill: no creature -1');
       const st = game.sim.env.store;
       if (id < st.high && st.alive[id]) st.kill(id, -1);
     },
@@ -193,12 +198,13 @@ export function install(game: Game): void {
     },
     follow(id) {
       followId = id;
-      if (id !== null) afterTick();
+      if (id === null || id === 0) game.setView(-1);   // back to the player
+      else afterTick();
     },
     // player
     input(state: Partial<Input>, ticks: number) { game.shell.input.script(state, Math.max(0, Math.floor(ticks))); },
     glow(v: number) { game.sim.env.player.glow = Math.max(0, Math.min(1, v)); },
-    godmode(on: boolean) { god = on; if (on) afterTick(); },
+    godmode(on: boolean) { game.godmode = on; },
     // views
     view(name) {
       if (!VIEWS.includes(name)) throw new Error(`__eb.view: no view ${name}`);
@@ -226,6 +232,25 @@ export function install(game: Game): void {
       return { t: t.t, phase: t.phase, level: t.level, cycle: t.cycle, pinned: t.pinned };
     },
     seedOf() { return seed; },
+    playerState() {
+      const env = game.sim.env, p = env.player;
+      const ws = game.sim as unknown as { deadTicks?: number };
+      return {
+        alive: p.alive, curled: p.curled, wakeDen: p.wakeDen, reserve: p.reserve, glow: p.glow,
+        room: roomIdOf(env.view.room), deadTicks: ws.deadTicks ?? 0, god: game.godmode,
+      };
+    },
+    fallCount(room) {
+      const eco = game.sim.env.eco as unknown as { fallCount?: (r: number) => number };
+      return eco.fallCount ? eco.fallCount(room === undefined ? game.sim.env.view.room : roomIndex(room)) : 0;
+    },
+    ecoLog() {
+      const eco = game.sim.env.eco as unknown as { log?: { drain(out: string[]): void } };
+      const out: string[] = [];
+      eco.log?.drain(out);
+      return out;
+    },
+    biteAt(wx, wy, r = 2) { return game.sim.env.eco.bite(wx, wy, r); },
   };
   window.__eb = api;
 }

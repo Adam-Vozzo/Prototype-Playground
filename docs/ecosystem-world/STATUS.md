@@ -95,30 +95,40 @@ it before the next wave.
 | `SaveState` gains `clockOffset`, `worldRng`, `wakeDen`, `secrets` | foundation, R4 | applied; `Sim.load` restores them in round 2 |
 | `InputSource.pad(state)` | foundation | applied |
 | State hash leaves out the cosmetic stream | foundation | applied (`ENGINE.md` 5.1) |
-| `WHO.SMALL` for Studs: open at `BORE`, solid at `PIPE` | doc sweep, R5d | constant applied; `world/grid.ts` and `kit/body.ts` must honour it (integration) |
-| `RoomDef.weights` | doc sweep, R5e | applied as optional; `world/roomfile.ts` must fill it from its `weights` prop (integration) |
-| `PlayerView.curled`, `Player.wake()` | doc sweep, R4 | applied; the loop's 6 ticks per frame while curled is integration's |
-| `Sim.skipTo(tick)` | doc sweep, R4 | applied as a first version; integration completes it |
-| `GEOM.COPPER` | doc sweep, R2 | constant applied; bake, machines and eco must use it (check assignment 3's encoding at integration) |
-| `SimEvent` `{ kind: 'ebb' }` | doc sweep, R6 | type applied; `core/sim.ts` must emit it (integration) |
-| Validator: `*` is legal on any open tile with a brick back plane, not only beside `#` | doc sweep, R2 | open: `world/validate.ts` (integration) |
+| `WHO.SMALL` for Studs: open at `BORE`, solid at `PIPE` | doc sweep, R5d | applied by the wiring pass |
+| `RoomDef.weights` | doc sweep, R5e | applied by the wiring pass |
+| `PlayerView.curled`, `Player.wake()` | doc sweep, R4 | applied by the wiring pass (6 ticks per frame while curled, measured in the browser) |
+| `Sim.skipTo(tick)` | doc sweep, R4 | applied by the wiring pass (real bodies become abstract first; death holds 2 s, then wakes in the den at the next low slack) |
+| `GEOM.COPPER` | doc sweep, R2 | applied by the wiring pass (copper mirrored into the geometry flags) |
+| `SimEvent` `{ kind: 'ebb' }` | doc sweep, R6 | applied by the wiring pass |
+| Validator: `*` is legal on any open tile with a brick back plane, not only beside `#` | doc sweep, R2 | applied by the wiring pass |
 | `LightField.at(wx, wy, except?)` leaves out one creature's own lamp | light bake | applied |
 | `PaintCtx.surface()` passes `GEOM.COPPER` through | machines | applied in `bake/bake.ts` |
 | Den valves: `core/game.ts` registers `PROP_PAINTERS` under their bare kind | machines | applied |
 | r11's grate slot was one tile short of its roof, so no shaft reached the wall | light bake | fixed in `r11.room` (grille height 5) |
-| The player writes glow `g`, not emission, to `store.glow[0]` | light bake | to check when assignment 9 lands |
-| `DynLayer.glow`'s bloom byte: strength = byte / 170 | render pipeline | to write into `ENGINE.md` at integration |
+| The player writes glow `g`, not emission, to `store.glow[0]` | light bake | checked by the wiring pass |
+| `DynLayer.glow`'s bloom byte: strength = byte / 170 | render pipeline | written into `ENGINE.md` by the wiring pass |
 | Per-group pool settings (reach, samples, gain, soften) come from a fitted rule in `light/lightbake.ts` | light bake | accepted as is; revisit only if critics fault the pools |
-| `world/roomfile.ts`: add `valve` to the prop kinds | rooms (14a) | open: wiring (15 part 1) |
-| `world/validate.ts` rule 8: accept a door prop that no link names (r22's clack) | rooms (14a) | open: wiring (15 part 1) |
-| `world/validate.ts` rule 5: accept `*` inside a `pier` prop's box (a pier's back plane is brick) | rooms (14a) | open: wiring (15 part 1) |
-| `world/validate.ts` rule 9, lead's ruling: a den must be reachable from at least one exit at each tide, and from every exit at some tide. It need not be reachable from every exit at both | rooms (14a) | open: wiring (15 part 1) |
-| `bake/farhalls.ts` reads `haze=1` (a pale far end) | rooms (14a) | open: wiring (15 part 1) |
+| `world/roomfile.ts`: add `valve` to the prop kinds | rooms (14a) | applied by the wiring pass |
+| `world/validate.ts` rule 8: accept a door prop that no link names (r22's clack) | rooms (14a) | applied by the wiring pass |
+| `world/validate.ts` rule 5: accept `*` inside a `pier` prop's box (a pier's back plane is brick) | rooms (14a) | applied by the wiring pass |
+| `world/validate.ts` rule 9, lead's ruling: a den must be reachable from at least one exit at each tide, and from every exit at some tide. It need not be reachable from every exit at both | rooms (14a) | applied by the wiring pass |
+| `bake/farhalls.ts` reads `haze=1` (a pale far end) | rooms (14a) | applied by the wiring pass |
 | r21: restore `prop valve L2 22 3 3 6 kind=gate-valve` (den D2's stack, which ref-4 needs) and remove the rungs on x 9 so the ledge route is tide-gated again, once rule 9 allows it | rooms (14a) | open: integration (15 part 2) |
 | r22: the clack becomes a door prop `id=clack22 state=open` once rule 8 allows it | rooms (14a) | open: integration (15 part 2) |
 | r12: seam points back on the pier arrises once rule 5 allows it | rooms (14a) | open: integration (15 part 2) |
 | Den D2's rest spot is (16,9), as in `world.map`; `WORLD.md` section 3 says (16,8) | rooms (14a) | lead's ruling: (16,9); fix `WORLD.md` (integration) |
 | Machines with no painter yet (crosshead r21, pump-heart r22, bar-screen r32) bake as plain stand-in plates; in r32 the plate hides the outfall's far hall | rooms (14a) | round 2 (the eight remaining machines); integration may shrink r32's stand-in box so the far hall shows |
+| New contract items from the wiring pass: `PlayerView.wakeDen`, `Ecology.bite`'s result, `Ecology.pressure`, `Shell.onRestart`, `Game.godmode`, `Game.render({ fxStep })`, `Game.setView` | wiring | applied |
+| Lead's ruling: r21's flap-well kerb tops go down to row 28, so the middle pool is one body and r11 and r21 hold their line at row 28 as `WORLD.md` says (validator rule E2 fails until then) | rooms (14b), wiring | open: integration (15 part 2) |
+| `eco/population.ts`: counts that land in the visible room must be realised (r11's Floats and Studs do not appear until the view leaves and returns) | grazers | open: integration (15 part 2) |
+| `eco/director.ts` `release()`: put Studs only on nodes that are dry at the low-tide step | grazers | open: integration (15 part 2) |
+| `species/stud.ts`: migration must respect the destination room's range (Studs pile into den r00 and starve; r00's biomass dips to 26 % in the soak) | wiring | open: integration (15 part 2) |
+| `scenarios.json`: player tiles for the eight new rooms (r10 [40,24], r30 [24,27], r01 [50,18], r31 [24,26], and sensible ones for r12, r21, r22, r32), and the Float sheet at low tide with spawn [30,27] | rooms, grazers | open: integration (15 part 2) |
+| `CREATURES.md` 4.3: a Stud's bite restores 0.015 x b per second (was 0.010), as the soak required | grazers | lead's ruling: accepted; write it into `CREATURES.md` (integration) |
+| The grille painter ignores `bars=6` (r10's louvre throws one wedge of light, not six bars) | rooms (14b) | round 2 |
+| Seven machines have no painter and bake as stand-ins: crosshead (r21), pump-heart (r22), bar-screen (r32), header-tank (r10), drum-screen (r30), penstock-gates (r01), weir-gate (r31) | rooms | round 2 |
+| A sprouted colony (from a light-fall) needs its own light group and a re-solve | ecosystem, wiring | round 2 |
 | The engine's water shading must follow `eblib.wet_water` and `tank_steps`; `measure.py` needs the deep-flood row | art director | applied (one pool height per run of columns, specks on the stepped band, the deep row). Open: every bottom-row room stays at full flood at every tide until r01 and r31 have room files; integration (15 part 2) must confirm low tide drains |
 
 ## Round log

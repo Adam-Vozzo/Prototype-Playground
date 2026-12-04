@@ -2,12 +2,16 @@
 // fixed TICK_HZ, at most MAX_TICKS_PER_FRAME ticks per frame (beyond that the game slows down
 // instead of spiralling), no frame drawn when no tick is due, a pause while the tab is hidden,
 // and freeze / time-scale hooks for the debug API. Browser only.
+// Rest (RULINGS R4, ENGINE.md 5.3): while `burst()` says so (the player is curled in a den), a
+// frame that is due runs exactly that many ticks (6) instead of the accumulator's count, so time
+// runs six times faster; it drops back as soon as the player uncurls, mid-frame included.
 import { DT, MAX_TICKS_PER_FRAME } from '../contracts';
 
 export interface LoopHooks {
   tick(): void;                          // one fixed step and its cosmetic step
   frame(ticks: number, now: number): void;   // draw after `ticks` (>= 1) ticks ran this frame
   idle(frameStart: number): void;        // background work after the frame
+  burst(): number;                       // ticks a due frame must run regardless of the accumulator (0 = normal)
 }
 
 export interface Loop {
@@ -47,8 +51,14 @@ export function startLoop(hooks: LoopHooks, signal: AbortSignal): Loop {
     if (n === 0) return;                 // no tick due: skip the frame (120 Hz screens draw every second refresh)
     if (n > MAX_TICKS_PER_FRAME) { n = MAX_TICKS_PER_FRAME; acc = 0; }
     else acc = Math.max(0, acc - n * DT);
-    for (let i = 0; i < n; i++) hooks.tick();
-    hooks.frame(n, now);
+    let ran = 0;
+    for (;;) {
+      const b = hooks.burst();
+      if (ran >= (b > 0 ? b : n)) break;
+      hooks.tick();
+      ran++;
+    }
+    hooks.frame(ran, now);
     hooks.idle(start);
   };
 

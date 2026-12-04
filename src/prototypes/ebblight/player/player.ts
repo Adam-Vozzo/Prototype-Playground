@@ -14,7 +14,7 @@
 // Two half-steps of 1/120 s per tick, positions integrated exactly under constant gravity, so the
 // jump's apex is 121^2 / (2 x 520) = 14.1 px and its span at 50 px/s is 23.3 px.
 import {
-  COLS, DT, MAP_COLS, MAX_SITES, ROWS, SPECIES, TILE, TILE_ID, WHO,
+  BITE, COLS, DT, MAP_COLS, MAX_SITES, ROWS, SPECIES, TILE, TILE_ID, WHO,
   type Input, type Player, type PlayerView, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
 } from '../contracts';
 import { createRig, type BodyPose, type PoseName } from './rig';
@@ -40,6 +40,8 @@ const STARVE_DIE = 180;
 const EAT_REACH = 3, EAT_GROWTH_T = 0.5, PRY_T = 1.2, FLOAT_WINDOW = 18;   // px, s, s, ticks
 const BITE_R = 2;
 const FOOD_STRING = 0.03, FOOD_RIVET = 0.05, FOOD_SEAM = 0.03, FOOD_STUD = 0.18, FOOD_FLOAT = 0.30;
+const FOOD_SWOLLEN = 0.08, FOOD_FALL = 0.02;           // a swollen 4 x 4 rivet-button; one of a light-fall's 6 bites
+const SWOLLEN_B = 0.9;                                // a rivet colony this full shows swollen heads (eblib.rivet_buttons)
 /* ---------- rest: RULINGS R4 ---------- */
 const REST_HOLD = 60, LIE_AFTER = 15;                 // ticks: curl after 1 s, lie down after 0.25 s
 
@@ -58,6 +60,8 @@ export interface PlayerSim extends Player {
   readonly mode: string;
   /** The rig's pose, as published to the drawing. */
   readonly pose: Readonly<BodyPose>;
+  /** Debug god mode (Game.godmode): the reserve stays full and nothing kills the player. */
+  god: boolean;
 }
 
 /** World px of the centre of a den's `d` tile, for `wake()` (RULINGS R4, ENGINE.md 5.3). */
@@ -71,7 +75,7 @@ export function denWorldPoint(def: WorldDef, den: number): [number, number] {
 export function createPlayer(): PlayerSim {
   const view: PlayerView = {
     id: 0, wx: 0, wy: 0, glow: 0.5, reserve: 0.8,
-    alive: true, inWater: false, sneaking: false, still: true, sheltered: false, curled: false,
+    alive: true, inWater: false, sneaking: false, still: true, sheltered: false, curled: false, wakeDen: 0,
   };
   const rig = createRig();
   const pose: BodyPose = {
@@ -97,7 +101,7 @@ export function createPlayer(): PlayerSim {
   let lastUp = -999, lastDown = -999, tickNo = 0;
   let eat_s = 0, prey = -1, floatTouch = -999, floatId = -1;
   let starve_s = 0, dead_s = 0, skipStoreCheck = true;
-  let wakeDen = 0;
+  let wakeDen = 0, god = false;
   // world caches
   let denWorld: WorldGrid | null = null;
   let denOf: Int8Array | null = null;                 // per world tile: den index, -1 none
@@ -553,7 +557,7 @@ export function createPlayer(): PlayerSim {
       if (den >= 0 && input.moveY > 0.5 && Math.abs(input.moveX) < 0.3 && !input.jump && Math.abs(vx) < 1 && stun_s <= 0) {
         restHold++;
         if (restHold >= REST_HOLD) {
-          mode = 'curl'; view.curled = true; needRelease = true; wakeDen = den;
+          mode = 'curl'; view.curled = true; needRelease = true; wakeDen = den; view.wakeDen = den;
           vx = 0;
           reshape('low');
         }
@@ -589,6 +593,7 @@ export function createPlayer(): PlayerSim {
   };
 
   const die = (env: SimEnv, starved: boolean) => {
+    if (god) { if (!env.store.alive[0]) env.store.alive[0] = 1; starve_s = 0; return; }
     mode = 'dead'; dead_s = 0;
     view.curled = false;
     if (starved && env.store.alive[0]) env.store.kill(0, -1);   // emits 'death'; the light-fall follows it
@@ -630,6 +635,7 @@ export function createPlayer(): PlayerSim {
     // stored light: dR/dt = -(0.0015 + 0.006 g^2); a quarter while curled
     R -= (DRAIN_BASE + DRAIN_GLOW * g * g) * DT * (mode === 'curl' ? CURL_DRAIN : 1);
     R = Math.max(0, Math.min(1, R));
+    if (god) R = 1;
     view.glow = g; view.reserve = R;
     if (R <= 0) {
       starve_s += DT;
@@ -695,12 +701,20 @@ export function createPlayer(): PlayerSim {
       } else d = Math.hypot(sx - ax, sy - ay) - (s.kind === 'seam' ? 14 : 16);
       if (d <= EAT_REACH && d < best) { best = d; kind = s.kind; }
     }
-    if (!kind) return;
-    const taken = env.eco.bite(sx, sy, BITE_R);
-    if (taken > 0) {
-      const v = kind === 'string' ? FOOD_STRING : kind === 'rivet' ? FOOD_RIVET : FOOD_SEAM;
-      view.reserve = Math.min(1, view.reserve + v);
+    // Ecology.bite looks for a light-fall within reach first, then the nearest site, so it is
+    // asked even when no site is in reach here; `kind` is the fallback if its site list moved.
+    const what = env.eco.bite(sx, sy, BITE_R);
+    if (what === BITE.NONE) return;
+    let v: number;
+    if (what === BITE.FALL) v = FOOD_FALL;
+    else {
+      const site = env.eco.sites(room)[what];
+      const k = site ? site.kind : kind;
+      // the bite has already taken 0.01: a colony that was this full shows swollen heads
+      const swollen = k === 'rivet' && env.eco.biomass[room * MAX_SITES + what] + 0.01 >= SWOLLEN_B;
+      v = k === 'string' ? FOOD_STRING : k === 'rivet' ? (swollen ? FOOD_SWOLLEN : FOOD_RIVET) : FOOD_SEAM;
     }
+    view.reserve = Math.min(1, view.reserve + v);
   };
 
   const publish = (env: SimEnv) => {
@@ -748,6 +762,8 @@ export function createPlayer(): PlayerSim {
   const player: PlayerSim = {
     view,
     get wakeDen() { return wakeDen; },
+    get god() { return god; },
+    set god(on: boolean) { god = on; },
     get mode() { return mode; },
     get pose() { return pose; },
     place(wx, wy) {

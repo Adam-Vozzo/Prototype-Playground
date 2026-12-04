@@ -5,6 +5,9 @@
 // Far-hall pixels are exact writes (above the line) with their step number in mark.g and the
 // FAR_STEP flag, so the composite can step the tank band down by it under water (ENGINE.md 4.2
 // item 4). They carry no substrate and take no light (factor 0). Node-safe, erasable syntax only.
+// `farhall` args: vp=x,y (tiles), steps=a,b,c,d, pitch (tiles), kind=colonnade, lit=1|0 (grate light
+// reaches the halls: the lit ramp), haze=1 (the far end beyond the last hall is pale S5 / A5 haze
+// even when the halls themselves are dark: r32's outfall, RULINGS R10).
 import { GEOM, H, LAYER, MARK, P, PAL, W, type Pal, type PropDef } from '../contracts';
 import { inArch } from '../core/shapes';
 import { asTerrain, type TerrainCtx } from './materials';
@@ -42,6 +45,7 @@ export interface FarSpec {
   vx: number; vy: number;                 // vanishing point, room px
   scales: number[];
   lit: boolean;                           // grate light reaches the far halls
+  haze: boolean;                          // the far end is pale haze whatever `lit` says
   ash: boolean;                           // the upper works' ramp
   colonnade: boolean;                     // piers under a flat lintel (drowned row) instead of arches
   cx: number; half: number; spring: number; base: number; pitch: number;   // the far arcade, room px
@@ -75,6 +79,7 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
     vx, vy,
     scales: parseList(prop?.args.steps, FAR_SCALES),
     lit: litArg === undefined ? lit : litArg === '1' || litArg === 'true',
+    haze: prop?.args.haze === '1' || prop?.args.haze === 'true',
     ash, colonnade,
     cx: op.cx, half, spring: op.spring, base: op.base, pitch,
     crust: tr && tr.crust !== null ? tr.crust : null,
@@ -86,7 +91,7 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
 export function paintFarHalls(ctxIn: TerrainCtx, s: FarSpec, inBox: (x: number, y: number) => boolean): number {
   const ctx = asTerrain(ctxIn)!;
   const ramp = s.lit ? (s.ash ? LIT_ASH : LIT_STONE) : DARK;
-  const beyond: Pal = s.lit ? (s.ash ? P.A5 : P.S5) : P.K3;
+  const beyond: Pal = s.lit || s.haze ? (s.ash ? P.A5 : P.S5) : P.K3;
   const n = s.scales.length;
   const alb = ctx.bake.albedo, geom = ctx.bake.geom, mark = ctx.bake.mark, light = ctx.bake.light;
   let count = 0;

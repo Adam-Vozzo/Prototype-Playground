@@ -48,8 +48,8 @@ export function maskPNG(mask: Uint8Array): string {
 /* ---------- reading the frame ---------- */
 
 /** Draw the present state and read it back, in one task. */
-export function grab(game: Game, out: Uint8Array): void {
-  game.render();
+export function grab(game: Game, out: Uint8Array, fxStep?: number): void {
+  game.render(fxStep);
   game.pipeline.read(out);
 }
 
@@ -249,18 +249,13 @@ export interface FlickerFull extends FlickerResult { meanPercent: number; live: 
 export function flicker(game: Game, frames: number, live: boolean, step: (n: number) => void): FlickerFull {
   const n = Math.max(2, frames | 0);
   const env = game.sim.env;
-  const clockOf = env as unknown as { tick: number };
-  const tick0 = env.tick;
+  const fx0 = Math.floor(env.tick / FX_EVERY);
   const shots: Uint8Array[] = [];
   const excl = new Uint8Array(N), wm = new Uint8Array(N), dyn = new Uint8Array(N), grow = new Uint8Array(N);
   const scratch = new Uint8Array(N * 4);
   for (let f = 0; f < n; f++) {
-    if (f > 0) {
-      if (live) step(1);
-      // CONTRACT: Game.render has no fxStep override, so run 1 moves env.tick by one FX step
-      // for the draw and puts it back afterwards. The sim does not run.
-      else clockOf.tick = tick0 + f * FX_EVERY;
-    }
+    if (f > 0 && live) step(1);
+    // Run 1: the sim does not run; Game.render's fxStep override moves the cosmetic step one a frame.
     waterMask(game, wm, 22);
     for (let i = 0; i < N; i++) if (wm[i]) excl[i] = 1;
     if (live) {
@@ -269,10 +264,10 @@ export function flicker(game: Game, frames: number, live: boolean, step: (n: num
       for (let i = 0; i < N; i++) if (grow[i]) excl[i] = 1;
     }
     const buf = new Uint8Array(N * 4);
-    grab(game, buf);
+    grab(game, buf, live ? undefined : fx0 + f);
     shots.push(buf);
   }
-  if (!live) { clockOf.tick = tick0; game.render(); }
+  if (!live) game.render();
   let staticPixels = 0;
   for (let i = 0; i < N; i++) if (!excl[i]) staticPixels++;
   const heat = new Uint16Array(N);

@@ -30,6 +30,12 @@ const ENTER_MARGIN = 16, LEAVE_MARGIN = 48;
 
 export interface EcoPopulation extends Population {
   readonly abstract: Abstract;
+  /** Debug god mode: kill(0, ...) does nothing. */
+  sparePlayer: boolean;
+  /** Every real body becomes abstract (leave(), counted species back into their node's count),
+   *  and the visible room's census is realised again at the next retarget. Sim.skipTo runs this
+   *  first (RULINGS R4: no real bodies across the gap). */
+  abstractAll(env: SimEnv): void;
 }
 
 export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
@@ -62,6 +68,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
     },
     kill(i: number, by: number) {
       if (i < 0 || i >= store.high || !store.alive[i]) return;
+      if (i === 0 && pop.sparePlayer) return;
       store.alive[i] = 0;
       if (i !== 0) { store.real[i] = 0; store.sim[i] = null; store.rig[i] = null; }
       const sp = store.species[i];
@@ -159,6 +166,19 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
   const pop: EcoPopulation = {
     store,
     abstract: abs,
+    sparePlayer: false,
+    abstractAll(e) {
+      env = e;
+      const eco = isEcoEcology(e.eco) ? e.eco : null, nav = isEcoNav(e.nav) ? e.nav : null;
+      for (let i = 1; i < store.high; i++) {
+        if (!store.alive[i] || !store.real[i]) continue;
+        const def = defOf(i);
+        if (def) def.leave(i, e);
+        store.real[i] = 0; store.sim[i] = null; store.rig[i] = null;
+        if (COUNTED(store.species[i]) && eco && nav) countBack(eco, nav, i);
+      }
+      lastView = -1;
+    },
     stepReal(e) {
       env = e;
       for (let i = 1; i < store.high; i++) {

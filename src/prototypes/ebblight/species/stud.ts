@@ -233,9 +233,11 @@ function sense(i: number, env: SimEnv): void {
   const ref = Math.max(s.l1, s.l2);
   // shade: a 30 % drop in 0.15 s; the absolute floor keeps a neighbour's gut lamp going out from
   // reading as a shadow
-  if (ref > 0.06 && light < ref * 0.7 && ref - light > 0.2) st.fear[i] += 0.7;
+  // (a hop of its own across a light's edge is not a change in the light)
+  const still = s.hopped >= 2 * SENSE_EVERY;
+  if (still && ref > 0.06 && light < ref * 0.7 && ref - light > 0.2) st.fear[i] += 0.7;
   const low = Math.min(s.l1, s.l2);
-  if (low > 0.02 && light > low * 1.45 && light - low > 0.25) st.fear[i] += 0.5;  // a sudden brightening
+  if (still && low > 0.02 && light > low * 1.45 && light - low > 0.25) st.fear[i] += 0.5;  // a sudden brightening
   s.l2 = s.l1; s.l1 = light;
   // something passing in front of a light near it (alive detail 1)
   if (light > 0.12) {
@@ -478,7 +480,11 @@ function update(i: number, env: SimEnv): void {
       }
     }
   } else if (beh === B.CLAMP) {
-    if (s.clampT > 0 && !s.wet) s.clampT -= DT;
+    if (s.clampT > 0 && !s.wet) {
+      s.clampT -= DT;
+      // the clamp ran its course and nothing new came: it settles (one fright, one clamp)
+      if (s.clampT <= 0) st.fear[i] = Math.min(st.fear[i], 0.2);
+    }
   } else if (beh === B.GRAZE) {
     if (isEcoEcology(env.eco) && s.site >= 0 && room >= 0) {
       const eco = env.eco;
@@ -603,6 +609,8 @@ function draw(i: number, env: DrawEnv): void {
   }
 }
 
+const NUDGE = [5, 0, -5, 0, 0, 5, 0, -5, 5, 5, -5, -5, 5, -5, -5, 5, 10, 0, -10, 0, 0, 10, 0, -10];
+
 function enter(i: number, env: SimEnv): void {
   const st = env.store;
   let x = Math.round(st.x[i]), y = Math.round(st.y[i]);
@@ -610,11 +618,24 @@ function enter(i: number, env: SimEnv): void {
     const n = env.nav.nearest(x, y, BODY.CRAWLER);
     if (n >= 0) { anchorPx(env.nav, n, BODY.CRAWLER, pxBuf); x = Math.round(pxBuf[0]); y = Math.round(pxBuf[1]); }
   }
+  // several Studs realised from one node: each takes a free pixel near the anchor
+  const taken = (px: number, py: number) => {
+    for (let j = 1; j < st.high; j++) {
+      if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+      if (Math.abs(st.x[j] - px) < 5 && Math.abs(st.y[j] - py) < 5) return true;
+    }
+    return false;
+  };
+  if (taken(x, y)) {
+    for (let k = 0; k < NUDGE.length; k += 2) {
+      const nx = x + NUDGE[k], ny = y + NUDGE[k + 1];
+      if (passable(env, nx, ny, true) && !taken(nx, ny)) { x = nx; y = ny; break; }
+    }
+  }
   st.x[i] = x; st.y[i] = y; st.vx[i] = 0; st.vy[i] = 0;
-  const light = env.light.at(x, y, i);
   const sim: StudSim = {
     goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % STUD.HOP_TICKS), site: -1, discT: 0, discR: STUD.DISC_R0,
-    clampT: 0, l1: light, l2: light, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
+    clampT: 0, l1: 0, l2: 0, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
     starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, sideStep: 0, side: false, scores: new Float32Array(NB),
   };
   st.sim[i] = sim;

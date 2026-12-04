@@ -11,6 +11,18 @@
 // The walk test and the coarse water model here are the validator's own, per room, from the
 // rooms' `tide` headers (the round-0 reference validator's method): the real water model is
 // assignment 7's and is checked against the headers by E2.
+//
+// Integration (assignment 15) changes:
+// - Rule 5 follows RULINGS R2: `*` on any open tile whose back plane is brick (a pier's or bay's
+//   box is brick); `+` touching iron or inside a machine's box; `!` with a solid or a machine's
+//   bottom edge directly above, or, in the drowned row only, anchored to the bed directly below.
+// - Rule 8: a door prop no link names is legal (a door inside a room, r22's clack); it is noted.
+// - Rule 9, the lead's ruling: each den is reachable from at least one exit at each tide, and from
+//   every (non-secret, non-door) exit at some tide.
+// - E2 reads the low line of a drowned room as its sheet: a body standing above the header's row
+//   is legal when it is a sump (R5(a): 12 columns side by side, each 6 rows deep under its line).
+//   A header of `above` holds when no open air in the room reaches an exit (air pockets under
+//   the ceiling, r22's bell, are no line).
 import {
   COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
   type ExitDef, type MarkDef, type MarkKind, type PropDef, type RoomDef, type Side, type WorldDef,
@@ -369,7 +381,8 @@ export interface StateAnalysis {
   reach: Uint8Array;              // union over all entries
   entries: EntryReach[];
   pairs: boolean[][];             // [from exit][to exit]
-  densReached: boolean;
+  densFrom: boolean[];            // by exit: every den of the room is reached from it
+  densReached: boolean;           // from at least one non-secret, non-door exit (or no dens)
   foodInReach: boolean[];         // by growth point (room.marks filtered by isGrowth)
 }
 export interface RoomAnalysis {
@@ -386,24 +399,24 @@ export function analyseRoom(def: WorldDef, room: RoomDef): RoomAnalysis {
     const water = roomWaterAt(def, room, state === 'low' ? def.tide.low : def.tide.high);
     const reach = new Uint8Array(COLS * ROWS);
     const pairs: boolean[][] = [];
-    let densReached = true;
+    const densFrom: boolean[] = [];
     const byLabel = new Map<string, Set<Side>>();
     room.exits.forEach((e, ei) => {
       const w = walkRoom(room, water.wet, entryStarts(e));
       for (let i = 0; i < reach.length; i++) reach[i] |= w.reach[i];
       pairs[ei] = w.exits;
-      if (!e.secret && !e.door) for (const d of dens) if (!w.reach[idx(d.tx, d.ty)]) densReached = false;
+      densFrom[ei] = dens.every((d) => w.reach[idx(d.tx, d.ty)] === 1);
       if (e.door) return;
       const label = e.side + (e.secret ? '*' : '');
       const set = byLabel.get(label) ?? new Set<Side>();
       w.exits.forEach((ok, j) => { if (ok && !room.exits[j].door) set.add(room.exits[j].side); });
       byLabel.set(label, set);
     });
-    if (room.exits.length === 0) densReached = dens.length === 0;
+    const densReached = dens.length === 0 || room.exits.some((e, ei) => !e.secret && !e.door && densFrom[ei]);
     const entries = [...byLabel.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))
       .map(([label, set]) => ({ label, reached: [...set].sort().join('') }));
     const foodInReach = growth.map((m) => inReach(reach, foodTiles(room, m)));
-    states.push({ state, water, reach, entries, pairs, densReached, foodInReach });
+    states.push({ state, water, reach, entries, pairs, densFrom, densReached, foodInReach });
   }
   return { room, growth, states };
 }
@@ -585,12 +598,12 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const machines = room.props.filter((p) => p.kind === 'machine');
     for (const m of analysis.growth) {
       const n4 = [tileAt(m.tx - 1, m.ty), tileAt(m.tx + 1, m.ty), tileAt(m.tx, m.ty - 1), tileAt(m.tx, m.ty + 1)];
-      if (m.kind === 'seam' && !n4.some((c) => c === T.MASONRY || c === T.PIPE)) e('rule 5', `${markStr(m)} touches no # or %`);
+      if (m.kind === 'seam' && !n4.some((c) => c === T.MASONRY || c === T.PIPE) && backPlane(room, m.tx, m.ty) !== 'brick') e('rule 5', `${markStr(m)} touches no # or % and its back plane is not brick (R2)`);
       if (m.kind === 'rivet' && !n4.some((c) => c === T.IRON) && !machines.some((p) => inBox(p, m.tx, m.ty))) e('rule 5', `${markStr(m)} touches no I and lies in no machine's box (R2)`);
       if (m.kind === 'string') {
-        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1) && !inBox(p, m.tx, m.ty - 2));
-        const floats = m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1)) && high.water.wet[idx(m.tx, m.ty)] === 1;
-        if (!hangs && !floats) e('rule 5', `${markStr(m)} has no solid or machine edge directly above (nor a floor under high water)`);
+        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1) && !inBox(p, m.tx, m.ty));
+        const bed = room.biome === 'drowned' && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1));
+        if (!hangs && !bed) e('rule 5', `${markStr(m)} has no solid or machine edge directly above (nor, in the drowned row, a bed below)`);
       }
       if (room.biome === 'tidal' && typeof room.tideHigh === 'number' && m.ty < room.tideHigh) e('rule 5', `${markStr(m)} lies above the high line (row ${room.tideHigh})`);
       const near = room.pools.some((p) => Math.hypot(p.tx - m.tx, p.ty - m.ty) <= WALK.POOL_REACH);
@@ -642,7 +655,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) {
           if (tileAt(x, y) !== T.DOOR) { e('rule 8', `door ${p.args.id} covers (${x},${y}), which is not X`); y = ROWS; break; }
         }
-        if (!def.links.some((l) => l.door === p.args.id && (l.a === id || l.b === id))) e('rule 8', `door ${p.args.id} is named by no link of this room`);
+        if (!def.links.some((l) => l.door === p.args.id && (l.a === id || l.b === id))) notes.push(`${id}: rule 8: door ${p.args.id} is named by no link: a door inside the room`);
       }
       if (p.kind === 'drain') {
         const a = parsePoint(p.args.a), b = parsePoint(p.args.b);
@@ -668,7 +681,10 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
       if (i === j) continue;
       if (!low.pairs[i][j] && !high.pairs[i][j]) e('rule 9', `from exit ${exitStr(a)} the player reaches exit ${exitStr(b)} at neither tide`);
     }
-    for (const s of analysis.states) if (!s.densReached) e('rule 9', `a den (d) is out of reach at ${s.state} tide`);
+    for (const s of analysis.states) if (!s.densReached) e('rule 9', `at ${s.state} tide no exit reaches the den (d)`);
+    if (room.marks.some((m) => m.kind === 'rest')) {
+      for (const { ex, i } of normal) if (!low.densFrom[i] && !high.densFrom[i]) e('rule 9', `from exit ${exitStr(ex)} the den (d) is out of reach at both tides`);
+    }
     const reachedEver = analysis.growth.map((_, k) => low.foodInReach[k] || high.foodInReach[k]);
     const nReach = reachedEver.filter(Boolean).length;
     if (analysis.growth.length && nReach * 2 < analysis.growth.length) e('rule 9', `only ${nReach} of ${analysis.growth.length} growth points are in the player's reach`);
@@ -786,6 +802,19 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
   return { ok: errors.length === 0, errors, warnings, text };
 }
 
+/** R5(a): a sump keeps 6 rows (30 px) of water under its line across 12 columns or more. */
+const SUMP_DEPTH = 6, SUMP_WIDTH = 12;
+
+/** Is any dry open tile of the room joined (4-connected, through dry open tiles) to an open exit
+ *  tile? Such air sets a line in the room; air held only under the ceiling is a pocket. */
+function freeAir(r: RoomDef, wet: (x: number, y: number) => boolean): boolean {
+  const seen = new Uint8Array(COLS * ROWS);
+  const st: number[] = [];
+  const dry = (x: number, y: number) => inRoom(x, y) && waterOpen(r.tiles[idx(x, y)]) && r.tiles[idx(x, y)] !== T.STANDING && !wet(x, y);
+  for (const e of r.exits) for (const [x, y] of exitTiles(e)) if (dry(x, y) && !seen[idx(x, y)]) { seen[idx(x, y)] = 1; st.push(idx(x, y)); }
+  return st.length > 0;
+}
+
 /** E1 (one surface per column at 12 levels) and E2 (lines at low and high equal the headers). */
 function checkWater(def: WorldDef, fill: NonNullable<ValidateOptions['fillWorld']>, errors: string[]): void {
   const doors: Record<string, boolean> = {};
@@ -811,15 +840,41 @@ function checkWater(def: WorldDef, fill: NonNullable<ValidateOptions['fillWorld'
     if (k !== 0 && k !== 11) continue;
     for (const r of def.rooms) {
       const ox = r.col * COLS, oy = r.row * ROWS;
-      let top = ROWS;
-      for (let y = 0; y < ROWS && top === ROWS; y++) for (let x = 0; x < COLS; x++) {
-        if (body[(oy + y) * WC + ox + x] && tileW(r, x, y) !== T.STANDING) { top = y; break; }
+      const wetAt = (x: number, y: number) => body[(oy + y) * WC + ox + x] !== 0 && tileW(r, x, y) !== T.STANDING;
+      // each column's surface: its first tidal wet row, and how many rows its wet run is deep
+      const surf = new Int16Array(COLS).fill(ROWS), deep = new Int16Array(COLS);
+      for (let x = 0; x < COLS; x++) {
+        for (let y = 0; y < ROWS; y++) if (wetAt(x, y)) { surf[x] = y; break; }
+        for (let y = surf[x]; y < ROWS && wetAt(x, y); y++) deep[x]++;
       }
       const want = k === 0 ? r.tideLow : r.tideHigh;
       const name = k === 0 ? 'low' : 'high';
+      let top = ROWS;
+      for (let x = 0; x < COLS; x++) top = Math.min(top, surf[x]);
       if (want === null) { if (top !== ROWS) errors.push(`${r.id}: E2: tidal water at row ${top} at ${name} tide in a room with no tide`); continue; }
-      const ok = want === 'above' ? top === 0 : top === want;
-      if (!ok) errors.push(`${r.id}: E2: the water model puts the ${name} line at row ${top === ROWS ? 'none' : top}, the header says ${want}`);
+      if (want === 'above') {
+        if (top !== 0 && freeAir(r, (x, y) => wetAt(x, y))) errors.push(`${r.id}: E2: the water model puts the ${name} line at row ${top === ROWS ? 'none' : top}, the header says above`);
+        continue;
+      }
+      // R5(a): in the drowned row the low header is the sheet; a sump may stand above it
+      let line = top;
+      if (k === 0 && r.biome === 'drowned' && top < want) {
+        line = ROWS;
+        // a run of columns sharing one surface above the header is a sump (stepped sides included)
+        // when 12 side-by-side columns of it are 6 rows deep or more
+        for (let x = 0; x < COLS;) {
+          if (surf[x] >= want) { line = Math.min(line, surf[x]); x++; continue; }
+          let end = x, best = 0, cur = 0;
+          while (end < COLS && surf[end] === surf[x]) {
+            cur = deep[end] >= SUMP_DEPTH ? cur + 1 : 0;
+            best = Math.max(best, cur);
+            end++;
+          }
+          if (best < SUMP_WIDTH) line = Math.min(line, surf[x]);   // not a sump: it is the line
+          x = end;
+        }
+      }
+      if (line !== want) errors.push(`${r.id}: E2: the water model puts the ${name} line at row ${line === ROWS ? 'none' : line}, the header says ${want}`);
     }
   }
 }

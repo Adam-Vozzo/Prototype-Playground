@@ -2,7 +2,7 @@
 // and save / load. This and core/game.ts are the only places factories are wired together.
 // Node-safe: no DOM, no WebGL, no import.meta, no clock reads, erasable syntax only.
 import {
-  ABSTRACT_EVERY, COLS, H, MAP_COLS, MAP_ROWS, MAX_BODIES, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TILE, W,
+  ABSTRACT_EVERY, COLS, H, MAP_COLS, MAP_ROWS, MAX_BODIES, PHASE, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TICK_HZ, TILE, W,
   type Input, type RoomId, type SaveState, type Sim, type SimEnv, type SpeciesId, type ViewState, type Water, type WorldSource,
 } from '../contracts';
 import { createEcology } from '../eco/growth';
@@ -10,7 +10,7 @@ import { createNav } from '../eco/nav';
 import { createPopulation } from '../eco/population';
 import { createRegistry } from '../eco/registry';
 import { createLightField } from '../light/lightfield';
-import { createPlayer } from '../player/player';
+import { createPlayer, denWorldPoint, type PlayerSim } from '../player/player';
 import { SPECIES_DEFS } from '../species/index';
 import { createWater } from '../water/tide';
 import { createGrid } from '../world/grid';
@@ -24,12 +24,31 @@ import { makeStreams } from './rng';
  *  Going back needs the same distance past the new room's edge: 4 px of travel in all. */
 export const CUT_PX = 2;
 
+/** RULINGS R4: the picture holds this many ticks on the body (the sim keeps running), then the
+ *  world skips to the next low slack and the player wakes curled at its wake den. */
+export const DEATH_HOLD = 2 * TICK_HZ;
+export const WAKE_RESERVE = 0.35;
+
 /** What core/game.ts and the tools need beyond the contract. */
 export interface WorldSim extends Sim {
   readonly clock: WorldClock;
   readonly seed: number;
   /** Move the view to a room now (debug jump, load). Emits nothing; game.ts does the cut. */
   setView(room: number): void;
+  /** Debug: keep the view on this room whatever the player does (step 7 is skipped while held);
+   *  null releases it, and the next tick's step 7 brings the view back to the player. */
+  holdView(room: number | null): void;
+  readonly player: PlayerSim;
+  /** Debug god mode: the player's reserve stays full and nothing kills it. */
+  godmode: boolean;
+  /** The tick the next low slack starts (cycle second 0 of the next cycle). */
+  nextLowSlack(): number;
+  /** The jump after a death (RULINGS R4), done by tick() itself DEATH_HOLD ticks after the
+   *  player's alive flag goes false: skipTo(nextLowSlack()), wake at the wake den with reserve
+   *  0.35, view on the den's room. Exposed for tools; returns the tick it woke at. */
+  revive(): number;
+  /** Ticks since the player died; 0 while it is alive. */
+  readonly deadTicks: number;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -109,26 +128,70 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
   syncPlayerRecord();
 
   const w = water;
+  let prevPhase: number = clock.tide.phase;
+  let deadTicks = 0;
+  let viewHeld = false;
+
+  /** Steps 1 to 3 of the tick: clock (and its events), movers, water and the nav fields it drops. */
+  const stepWorld = () => {
+    clock.step();
+    env.tick = clock.tide.tick;
+    if (clock.tide.beat) events.emit({ kind: 'beat' });
+    if (clock.tide.knock) events.emit({ kind: 'knock' });
+    if (clock.tide.phase === PHASE.EBB && prevPhase !== PHASE.EBB) events.emit({ kind: 'ebb' });   // RULINGS R6
+    prevPhase = clock.tide.phase;
+    for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
+    if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
+    w.step(view.room);
+    for (let r = 0; r < ROOM_COUNT; r++) {
+      const v = w.room(r).version;
+      if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
+    }
+  };
+
+  const nextLowSlack = () => {
+    const t = clock.tide;
+    const left = Math.round(t.period * TICK_HZ) - Math.round(t.t * TICK_HZ);
+    return env.tick + Math.max(1, left);
+  };
+
+  const revive = (): number => {
+    sim.skipTo(nextLowSlack());
+    const [wx, wy] = denWorldPoint(def, player.wakeDen);
+    const room = Math.max(0, Math.min(ROOM_COUNT - 1, Math.floor(wy / H) * MAP_COLS + Math.floor(wx / W)));
+    const from = view.room;
+    viewHeld = false;
+    setView(room);
+    player.wake(wx, wy, WAKE_RESERVE);
+    syncPlayerRecord();
+    deadTicks = 0;
+    if (from !== room) events.emit({ kind: 'room', from, to: room });
+    population.retarget(env);
+    return env.tick;
+  };
+
   const sim: WorldSim = {
     env, player, population, clock, seed: rng.seed,
     setView,
+    holdView(room: number | null) {
+      viewHeld = room !== null;
+      if (room !== null) setView(room);
+    },
+    get godmode() { return player.god; },
+    set godmode(on: boolean) {
+      player.god = on;
+      population.sparePlayer = on;
+      if (on && !player.view.alive) { player.view.alive = true; player.view.reserve = 1; deadTicks = 0; syncPlayerRecord(); }
+    },
+    get deadTicks() { return deadTicks; },
+    nextLowSlack,
+    revive,
     tick(input: Input) {
       // 0. last tick's events become events.now
       events.flip();
-      // 1. clock
-      clock.step();
-      env.tick = clock.tide.tick;
-      if (clock.tide.beat) events.emit({ kind: 'beat' });
-      if (clock.tide.knock) events.emit({ kind: 'knock' });
-      // 2. movers
-      for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
-      // 3. water; a room whose bodies changed (a level crossed a tile row, a door moved) drops its nav fields
-      if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
-      w.step(view.room);
-      for (let r = 0; r < ROOM_COUNT; r++) {
-        const v = w.room(r).version;
-        if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
-      }
+      // 1. clock ('beat', 'knock', 'ebb'); 2. movers; 3. water: a room whose bodies changed (a
+      // level crossed a tile row, a door moved) drops its nav fields
+      stepWorld();
       // 4. room slot: growth for room r; the coarse step if r is not visible
       const r = env.tick % ABSTRACT_EVERY;
       eco.step(env);
@@ -140,7 +203,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       population.stepReal(env);
       // 7. view: the head 2 px or more outside the visible room moves it
       const hx = player.view.wx, hy = player.view.wy;
-      if (hx <= view.ox - CUT_PX || hx >= view.ox + W + CUT_PX || hy <= view.oy - CUT_PX || hy >= view.oy + H + CUT_PX) {
+      if (!viewHeld && (hx <= view.ox - CUT_PX || hx >= view.ox + W + CUT_PX || hy <= view.oy - CUT_PX || hy >= view.oy + H + CUT_PX)) {
         const col = Math.max(0, Math.min(MAP_COLS - 1, Math.floor(hx / W)));
         const row = Math.max(0, Math.min(MAP_ROWS - 1, Math.floor(hy / H)));
         const to = row * MAP_COLS + col;
@@ -152,6 +215,9 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       }
       // 8. real and abstract switching
       population.retarget(env);
+      // 9. death (RULINGS R4): the picture holds 2 s on the body, then the jump to the next low slack
+      if (player.view.alive) deadTicks = 0;
+      else if (++deadTicks >= DEATH_HOLD) revive();
     },
     hash() {
       let h = FNV_OFFSET;
@@ -204,7 +270,8 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       }
       return {
         version: 1, seed: rng.seed, tick: env.tick, doors,
-        clockOffset: 0, worldRng: 0, wakeDen: 0, secrets: 0,   // round 2 (saving) fills these
+        clockOffset: clock.offset, worldRng: rng.world.state, wakeDen: player.wakeDen,
+        secrets: 0,                                            // round 2: one bit per secret found
         player: { wx: player.view.wx, wy: player.view.wy, glow: player.view.glow, reserve: player.view.reserve },
         biomass: Array.from(eco.biomass), creatures, census,
       };
@@ -226,22 +293,20 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       w.refill();
     },
     skipTo(tick: number) {
-      // After a death (RULINGS R4). First version: the clock, movers, water, growth and the coarse
-      // step of every room, the visible one included, with no player and no real bodies.
-      // Assignment 15 completes it (real bodies become abstract first; events are not replayed).
+      // After a death (RULINGS R4; ENGINE.md 5.3). Every real body becomes abstract first; then
+      // the clock, movers, water, growth and the coarse step of every room, the visible one
+      // included, with no player and no real bodies, one tick at a time so beats, knocks and
+      // tide jitter stay the world stream's. Events of the gap are dropped, not replayed: the
+      // bus is flipped every tick and emptied at the end.
+      population.abstractAll(env);
       while (env.tick < tick) {
-        clock.step();
-        env.tick = clock.tide.tick;
-        for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
-        if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
-        w.step(view.room);
-        for (let r = 0; r < ROOM_COUNT; r++) {
-          const v = w.room(r).version;
-          if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
-        }
+        events.flip();
+        stepWorld();
         eco.step(env);
         population.stepAbstract(env.tick % ABSTRACT_EVERY, env);
       }
+      events.flip();
+      events.flip();
     },
   };
   return sim;
