@@ -245,7 +245,7 @@ lid_zone = (rect(36, 30, 60, 38) | rect(76, 30, 94, 38)) & (fbm(X / 6.0, Y / 5.0
 sg_lid = seam_glow(joints, lid_zone, np.full((H, W), 0.55), 65, bud_rate=0.25)
 fl_seam = rect(NOZ0 - 2, 26, NOZ1 + 2, 27) & ((XI % 2) == 0) & (hash01(XI // 3, 5, 67) > 0.35)
 
-# bead-strings float upward under water: from the casing's crown and from the stump
+# bead-strings float upward under water, from the casing's crown; floats graze the two that reach the line
 FLOAT_X = (47, 83, 171)
 specs = []
 for i, x in enumerate((41, 47, 58, 72, 83, 93)):
@@ -350,12 +350,14 @@ def tank_light():
     return np.maximum(far + skin, 0.09) * under
 
 
+W_LIN = np.stack([lin(n) for n in RAMPS['W']])
+V_LIN = np.stack([lin(n) for n in ('V1', 'V2', 'V3')])
 wcol, wband = water_ramp(tank_light())
 # our own well: one flat step on the band behind it, a wedge that narrows as it dies; the
 # big body shadows it
 beam_t = K_BEAM * beam * (1 - 0.6 * shadow) * np.exp(-depth / 40.0) * under
 wband = np.clip(wband + bands(beam_t, (0.20,), (1,), thr=RIPPLE, edge=0.04, px=3.0), 0, 4).astype(int)
-wcol = np.stack([lin(n) for n in RAMPS['W']])[wband]
+wcol = W_LIN[wband]
 caus_I = caustics(S, YS, reach=20, seed=9)
 
 k_layer = np.where(machine, 1.5, 1.0)
@@ -385,14 +387,10 @@ img = np.where(solid[..., None], solid_col, scene)
 # =========================================================================
 # 8. WATER: the wet rule at full strength
 # =========================================================================
-W_LIN = np.stack([lin(n) for n in RAMPS['W']])
-V_LIN = np.stack([lin(n) for n in ('V1', 'V2', 'V3')])
-
-
 def layered_water(wband, food01):
     """The water colour seen at each pixel: the band behind it, stepped down once or twice
     by the far colonnades in front, three by the near colonnade and four by the machine;
-    V1-V3 wherever submerged food light is at least as bright."""
+    V1-V3 wherever submerged food light is at least as bright. Returns (colour, step)."""
     k = np.where(is_far, far_k, np.where(machine, 4, 3))
     k = np.where(Y < LID, 0, k)                             # the skin and the swell are opaque
     lev = np.clip(wband - k, 0, 4).astype(int)
