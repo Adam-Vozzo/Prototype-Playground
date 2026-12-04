@@ -321,7 +321,7 @@ function sense(i: number, env: SimEnv): void {
     st.behaviour[i] = beh; st.hold[i] = HOLD;
     if (beh === B.STRIKE) startStrike(s, best);
     if (beh === B.WADE) { s.goal = -1; s.wantX = NaN; s.noPrey = 0; }
-    if (beh === B.DOWN || beh === B.ROOST) { s.goal = -1; s.wantX = NaN; }
+    if (beh === B.DOWN || beh === B.ROOST || beh === B.RETREAT) { s.goal = -1; s.wantX = NaN; }
   }
   // ---- goals ----
   s.stalk = beh === B.STALK;
@@ -336,7 +336,7 @@ function sense(i: number, env: SimEnv): void {
     const q = ghostOf(s.ghosts, best);
     if (q >= 0) s.wantX = s.ghosts.x[q] + s.ghosts.vx[q] * 1.5;
     s.goal = -1;
-  } else if (beh === B.RETREAT) {
+  } else if (beh === B.RETREAT && !(nav && eco && nav.highestNode(room, BODY.WADER, nav.step) >= 0)) {
     // toward shallower water, upward: test both sides
     const dl = env.water.depth(x - 30, groundY - 1), dr = env.water.depth(x + 30, groundY - 1);
     const gl = padY(env, x - 30, groundY, 20), gr = padY(env, x + 30, groundY, 20);
@@ -348,6 +348,7 @@ function sense(i: number, env: SimEnv): void {
       if (beh === B.ROOST) g = roostNode(eco, nav, x, groundY);
       else if (beh === B.DOWN) g = st.home[i] >= 0 ? st.home[i] : wadeNode(env, eco, nav, i, x, groundY, true);
       else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > 0.4);
+      else if (beh === B.RETREAT) g = nav.highestNode(room, BODY.WADER, nav.step);   // upward, to the room's highest ground it may stand on
       s.goal = g;
     }
     s.wantX = NaN;
@@ -362,7 +363,7 @@ function sense(i: number, env: SimEnv): void {
       const arrived = tgt === s.goal && Math.abs(pxBuf[0] - x) < LINTEL.ARRIVE + 4;
       if (arrived) {
         if (beh === B.ROOST) s.atRoost = true;
-        if (beh === B.DOWN || beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
+        if (beh === B.DOWN || beh === B.WADE || beh === B.RETREAT) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
         s.wantX = NaN; s.goal = -1;
       }
     }
