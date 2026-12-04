@@ -376,7 +376,7 @@ void main() {
   }
 
   /* ---------- outputs ---------- */
-  bool speck = wetPix && !dynPix && exact < 0 && band >= 2 && depth > ${f(GRADE.SPECK_DEPTH)};
+  bool speck = wetPix && !dynPix && !solid && exact < 0 && band >= 2 && depth > ${f(GRADE.SPECK_DEPTH)};
   int flags = (wetPix || (under && dynPix) ? MF_WET | MF_RIPPLE : 0) | ((flat_ || wetPix) ? MF_FLAT : 0)
             | (noBloom ? MF_NOBLOOM : 0) | (mirrorOK && exact < 0 ? MF_MIRROR : 0) | (speck ? MF_SPECK : 0)
             | (bloom > 0.0 ? MF_EMIT : 0);

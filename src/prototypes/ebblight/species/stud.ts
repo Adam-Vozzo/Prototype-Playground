@@ -13,8 +13,8 @@
 // emptied in 360 s; fear (half-life 1.5 s); rest (sleeps about once in ten minutes).
 //
 // What a bite restores (CREATURES.md 4.3, R6): grazing a site draws 0.002 b/s from it and gives
-// back 0.010 x b of hunger per second of grazing; a light-fall feeds at its own b. These are the
-// values the soak run confirmed (see BITE below and CREATURES.md 4.3).
+// back 0.015 x b of hunger per second of grazing (first value 0.010); a light-fall feeds at its own b.
+// The soak (three seeds, 20 tides) set these; CREATURES.md 4.3 should carry them (contract request).
 //
 // The three alive details (2.2): (1) a slot blinks shut when something passes in front of a
 // light within 14 px, so a wave of slots closes along a wall ahead of a walking animal; (2)
@@ -37,7 +37,8 @@ import { roomRange } from '../eco/director';
 
 /** The Stud's numbers (CREATURES.md 2.2, 4.2, 4.3). */
 export const BITE = {
-  RESTORE: 0.010,      // hunger per second of grazing, times the site's b (4.3, set by assignment 13)
+  RESTORE: 0.015,      // hunger per second of grazing, times the site's b (4.3: first value 0.010, raised by
+                       // assignment 13 from the soak: tidal-room Studs lose the knock-to-ebb window)
   GRAZE: 0.002,        // b per second a grazing Stud draws (1.3)
 } as const;
 export const STUD = {
@@ -68,7 +69,8 @@ interface StudSim {
   awayT: number;
   starve: number;
   wet: boolean;
-  hopped: number;          // ticks since the last hop (the slot narrows for 2)
+  wade: boolean;           // creeping out of water the tide never uncovers (strandedWet)
+  hopped: number;         // ticks since the last hop (the slot narrows for 2)
   sideStep: number;        // hop counter: the diagonal pair of feet in side view
   side: boolean;           // walking along a floor: side pose
   scores: Float32Array;
@@ -95,10 +97,18 @@ export function alarmOf(env: SimEnv): boolean {
 
 const simOf = (env: SimEnv, i: number): StudSim | null => (env.store.sim[i] as StudSim | null) ?? null;
 
-/** The tile the nav calls back plane for a Stud, and dry (a wet tile is legal but not passable). */
-function passable(env: SimEnv, wx: number, wy: number): boolean {
+/** The tile the nav calls back plane for a Stud, and dry (a wet tile is legal but not passable,
+ *  except to a Stud wading out at low slack, `wade`). */
+function passable(env: SimEnv, wx: number, wy: number, wade = false): boolean {
   if (!env.nav.legal(wx, wy, BODY.CRAWLER)) return false;
-  return !(env.water.depth(wx, wy) >= 0);
+  return wade || !(env.water.depth(wx, wy) >= 0);
+}
+
+/** Low slack before the knock: the line will go no lower, so a Stud still under water has been
+ *  left in water the tide never uncovers (a sump, a released Stud on a drowned bed). It stops
+ *  waiting for the line, and creeps out along the wall, shut, to the nearest dry back plane. */
+function strandedWet(env: SimEnv): boolean {
+  return env.clock.tide.phase === PHASE.LOW_SLACK && !alarmOf(env);
 }
 
 const pxBuf = new Float32Array(2);
@@ -149,7 +159,7 @@ function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
     const useX = (k === 0) === first;
     const mx = useX ? sx : 0, my = useX ? 0 : sy;
     if (mx === 0 && my === 0) continue;
-    if (!passable(env, x + mx, y + my)) continue;
+    if (!passable(env, x + mx, y + my, s.wade)) continue;
     st.x[i] = x + mx; st.y[i] = y + my;
     st.vx[i] = mx * 3; st.vy[i] = my * 3;
     if (mx !== 0) st.facing[i] = mx > 0 ? 1 : -1;
@@ -279,7 +289,8 @@ function sense(i: number, env: SimEnv): void {
   const sc = s.scores;
   sc.fill(NaN);
   const fearK = logistic(st.fear[i], 0.3, 12);
-  sc[B.CLAMP] = wet || s.clampT > 0 ? 2 : fearK > 0.5 ? fearK : NaN;
+  const wadeOut = wet && strandedWet(env);
+  sc[B.CLAMP] = (wet && !wadeOut) || s.clampT > 0 ? 2 : fearK > 0.5 ? fearK : NaN;
   if (s.rightT > 0 || st.behaviour[i] === B.FALLEN && s.fallV !== 0) sc[B.FALLEN] = 3;
   const eating = st.behaviour[i] === B.GRAZE;
   const hungry = eating ? hunger > STUD.STOP_HUNGER : hunger > STUD.START_HUNGER;
@@ -330,6 +341,19 @@ function sense(i: number, env: SimEnv): void {
       if (!(sc[B.CREEP] >= sc6) && !(sc[B.GRAZE] >= sc6)) { sc[B.CREEP] = sc6; target = -2; }
     }
   }
+  // left under water at low slack: creep out, shut, to the nearest dry back plane (strandedWet)
+  let wadeX = x, wadeY = y;
+  if (wadeOut) {
+    let bd = Infinity;
+    for (const id of nav.table.byRoom[room]) {
+      const a = nav.anchor(id, BODY.CRAWLER);
+      if (a < 0 || nav.depthAt(room, a, nav.step) >= 0) continue;
+      anchorPx(nav, id, BODY.CRAWLER, pxBuf);
+      const d = Math.abs(pxBuf[0] - x) + Math.abs(pxBuf[1] - y);
+      if (d < bd) { bd = d; wadeX = Math.round(pxBuf[0]); wadeY = Math.round(pxBuf[1]); }
+    }
+    if (bd < Infinity) { sc[B.CREEP] = 1.5; target = -3; }
+  }
   // rest: to a den through its bore, or a deep joint
   if (st.rest[i] > 0.8 || (st.behaviour[i] === B.SHELTER && st.rest[i] > 0.1)) sc[B.SHELTER] = 0.6;
   // climb out at the knock (R6): score 1, over grazing and rest, not over a clamp
@@ -337,13 +361,15 @@ function sense(i: number, env: SimEnv): void {
   const prev = st.behaviour[i];
   const beh = pick(sc, NB, prev, 0.1, st.hold[i]);
   if (beh !== prev) { st.behaviour[i] = beh; st.hold[i] = HOLD; }
+  s.wade = beh === B.CREEP && target === -3;
   // ---- goals ----
   if (beh === B.CLAMP && s.clampT <= 0 && !wet) s.clampT = STUD.CLAMP_MIN + rnd(st.rng, i) * (STUD.CLAMP_MAX - STUD.CLAMP_MIN) * clamp01(st.fear[i]);
   if (beh === B.GRAZE || beh === B.CREEP) {
-    if (target === -2) { s.goal = -1; s.gx = fallX; s.gy = fallY; s.site = -1; }
+    if (target === -3) { s.goal = -1; s.gx = wadeX; s.gy = wadeY; s.site = -1; }
+    else if (target === -2) { s.goal = -1; s.gx = fallX; s.gy = fallY; s.site = -1; }
     else if (target >= 0 && target !== s.site) { pickDisc(env, i, s, room, target); s.goal = siteNode(nav, room, target); }
     else if (target >= 0 && s.goal < 0) s.goal = siteNode(nav, room, target);
-    if (s.awayT > 0) { s.gx = s.awayX; s.gy = s.awayY; s.goal = -1; }
+    if (s.awayT > 0 && !s.wade) { s.gx = s.awayX; s.gy = s.awayY; s.goal = -1; }
   } else if (beh === B.LIGHT) {
     s.goal = -1; s.gx = x + Math.round(lgx * 4); s.gy = y + Math.round(lgy * 4); s.site = -1;
   } else if (beh === B.SHELTER) {
@@ -589,7 +615,7 @@ function enter(i: number, env: SimEnv): void {
   const sim: StudSim = {
     goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % STUD.HOP_TICKS), site: -1, discT: 0, discR: STUD.DISC_R0,
     clampT: 0, l1: light, l2: light, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
-    starve: 0, wet: env.water.depth(x, y) >= 0, hopped: 99, sideStep: 0, side: false, scores: new Float32Array(NB),
+    starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, sideStep: 0, side: false, scores: new Float32Array(NB),
   };
   st.sim[i] = sim;
   st.rig[i] = null;
@@ -639,6 +665,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   const crust = rdef && rdef.biome === 'tidal' && typeof rdef.tideHigh === 'number' ? rdef.tideHigh : -1;
   const bottom = Math.floor(room / MAP_COLS) === 2;
   const climb = alarmOf(env) && (crust >= 0 || bottom);
+  const wadeOut = strandedWet(env);
   const rng = env.rng.world;
   const dir = eco.director;
   const over = dir.total(env, eco, sp) > dir.clampMax[sp];
@@ -665,6 +692,38 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
     const wet = a >= 0 && nav.depthAt(room, a, step) >= 0;
     if (wet) {
       R -= (dt / STUD.HUNGER_S) * STUD.CLAMP_DRAIN;              // clamped shut where it is
+      if (wadeOut && a >= 0) {
+        // left in water the tide never uncovers: creep out, shut, to the nearest dry back plane,
+        // in this room, or through an exit to a room where the exit's far side is dry
+        const ax = a % COLS, ay = Math.floor(a / COLS);
+        let dest = -1, bd = Infinity;
+        for (let m = 0; m < ids.length; m++) {
+          const t = nav.anchor(ids[m], body);
+          if (t < 0 || nav.depthAt(room, t, step) >= 0) continue;
+          const d = Math.abs((t % COLS) - ax) + Math.abs(Math.floor(t / COLS) - ay);
+          if (d < bd) { bd = d; dest = ids[m]; }
+        }
+        if (dest < 0) {
+          for (let m = 0; m < ids.length; m++) {
+            const nd = nav.nodes[ids[m]], l = nd.link;
+            if (nd.kind !== 'exit' || l < 0) continue;
+            const t = nav.anchor(l, body), lr = nav.nodes[l].room;
+            if (t < 0 || nav.depthAt(lr, t, step) >= 0) continue;
+            const d = Math.abs(nd.tx - ax) + Math.abs(nd.ty - ay);
+            if (d < bd) { bd = d; dest = l; }
+          }
+        }
+        // 1 px per hop, 3 px a second
+        if (dest >= 0 && rng.chance(Math.min(1, (dt * n) / Math.max(2, (bd * TILE) / 3)))) {
+          eco.reserves[ci] = clamp01(R);
+          eco.moveCount(id, dest, sp, 1);
+          const rb = nav.nodes[dest].room;
+          if (rb !== room) eco.log.push(env.tick, `migrate stud ${rdef?.id} -> ${env.world.def.rooms[rb]?.id} (out of standing water)`);
+          n = eco.counts[ci];
+          if (n <= 0) continue;
+          R = eco.reserves[ci];
+        }
+      }
     } else {
       R -= dt / STUD.HUNGER_S;
       const row = a >= 0 ? Math.floor(a / COLS) : 0;

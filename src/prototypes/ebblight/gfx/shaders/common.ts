@@ -174,7 +174,9 @@ float wetSteps(float k, float tank, float d, float colH, float thr) {
  *  the water (linear), \`kind\` one of WK_*, \`farStep\` the far-hall step (mark.g), \`tank\` tau, \`d\`
  *  the depth under the (lifted) line, \`colH\` the column height, \`wl\` and \`wf\` the water and food
  *  light (wetLight, wetFood) with their gradients, \`thr\` the ripple threshold. Returns the colour
- *  and the band in front (0..4). Inner solids (section ink, hatch) keep their exact pixels. */
+ *  and the band it shows (0..4): the band in front for a solid's edge, \`lev\` (the band after
+ *  the layer's step) for a layer, which is what the specks key on. Inner solids (section ink,
+ *  hatch: MARK.KEEP_WET) keep their exact pixels, as wet_water(hatch=...). */
 vec3 wetRule(vec3 behind, int kind, int farStep, float tank, float d, float colH, float wl, float gWl, float wf, float gWf, float thr, out int band) {
   float q = bandQ(clamp(wl, 0.0, 1.0), thr, WET_EDGE, gWl, WET_EDGE_PX);
   int b = 0;
@@ -192,6 +194,7 @@ vec3 wetRule(vec3 behind, int kind, int farStep, float tank, float d, float colH
   float k = kind == WK_MACHINE ? WET_STEP_MACHINE : kind == WK_WALL ? WET_STEP_WALL
           : farStep == 0 ? WET_STEP_FAR_NEAR : farStep <= 2 ? WET_STEP_FAR : 0.0;
   int lev = clamp(b - int(wetSteps(k, tank, d, colH, thr)), 0, 4);
+  band = lev;
   vec3 layered = PAL[30 + lev];
   if (fb > 0 && lev < fb + 1) layered = PAL[20 + fb];
   float murk = kind == WK_FAR ? 1.0 : kind == WK_MACHINE ? mix(WET_MURK_MACHINE.x, WET_MURK_MACHINE.y, tank)

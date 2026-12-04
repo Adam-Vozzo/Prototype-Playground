@@ -119,7 +119,7 @@ it before the next wave.
 | r12: seam points back on the pier arrises once rule 5 allows it | rooms (14a) | open: integration (15 part 2) |
 | Den D2's rest spot is (16,9), as in `world.map`; `WORLD.md` section 3 says (16,8) | rooms (14a) | lead's ruling: (16,9); fix `WORLD.md` (integration) |
 | Machines with no painter yet (crosshead r21, pump-heart r22, bar-screen r32) bake as plain stand-in plates; in r32 the plate hides the outfall's far hall | rooms (14a) | round 2 (the eight remaining machines); integration may shrink r32's stand-in box so the far hall shows |
-| The engine's water shading must follow `eblib.wet_water` and `tank_steps`; `measure.py` needs the deep-flood row | art director | in progress: workflow `ebblight-round1-wet-rule-port` |
+| The engine's water shading must follow `eblib.wet_water` and `tank_steps`; `measure.py` needs the deep-flood row | art director | applied (one pool height per run of columns, specks on the stepped band, the deep row). Open: every bottom-row room stays at full flood at every tide until r01 and r31 have room files; integration (15 part 2) must confirm low tide drains |
 
 ## Round log
 

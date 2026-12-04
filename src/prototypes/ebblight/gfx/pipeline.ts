@@ -65,6 +65,8 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
   // scratch, made once
   const foodBuf = new Uint8Array(FOOD_W * FOOD_H * 4);
   const colsBuf = new Uint8Array(W * 2 * 4);
+  const colH = new Uint8Array(W);              // per-column water height before it is pooled
+  const POOL_LINE_STEP = 3;                    // px: neighbouring columns whose lines differ by more are two pools
   const gainBuf = new Float32Array(12);
   const bioBuf = new Float32Array(MAX_SITES);
   const smallBuf = new Float32Array(MAX_SMALL_LAMPS * 4);
@@ -171,7 +173,10 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
   const uploadFrame = (f: FrameInputs) => {
     const s = st!, fm = F();
     s.g.upload(s.dyn, W, H, fm.RGBA8, f.dyn.px);
-    // cols row 0: the water module's packed row; row 1: water height under the line (px)
+    // cols row 0: the water module's packed row. Row 1: the height of the water column (px),
+    // eblib.wet_water's `column`, from the line to the floor of the pool and ONE value per pool
+    // (a run of columns whose line steps by POOL_LINE_STEP px at most takes its deepest column, as
+    // the painters' BED - ys), so a bed standing in the water draws no seam (ART_BIBLE 6)
     const cw = f.water.cols;
     colsBuf.set(cw.subarray(0, W * 4), 0);
     const geom = visible?.bake.geom;
@@ -184,8 +189,21 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
         while (y < H && (geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK) !== LAYER.SOLID) y++;
         h = line === 254 ? 255 : y - line;
       }
-      const o = (W + x) * 4;
-      colsBuf[o] = h > 255 ? 255 : h; colsBuf[o + 1] = 0; colsBuf[o + 2] = 0; colsBuf[o + 3] = 255;
+      colH[x] = h > 255 ? 255 : h;
+    }
+    for (let x0 = 0; x0 < W;) {
+      const l0 = cw[x0 * 4];
+      let x1 = x0 + 1;
+      if (l0 !== 255) {
+        while (x1 < W && cw[x1 * 4] !== 255 && Math.abs(cw[x1 * 4] - cw[(x1 - 1) * 4]) <= POOL_LINE_STEP) x1++;
+      }
+      let hp = 0;
+      for (let x = x0; x < x1; x++) hp = Math.max(hp, colH[x]);
+      for (let x = x0; x < x1; x++) {
+        const o = (W + x) * 4;
+        colsBuf[o] = l0 === 255 ? 0 : hp; colsBuf[o + 1] = 0; colsBuf[o + 2] = 0; colsBuf[o + 3] = 255;
+      }
+      x0 = x1;
     }
     s.g.upload(s.cols, W, 2, fm.RGBA8, colsBuf);
     if (f.water.room !== wtileRoom || f.water.version !== wtileVersion) {
