@@ -28,12 +28,12 @@ from eblib import *          # noqa: E402,F401,F403
 NAME = 'ref-4-den'
 LIGHTS_OFF = '--lights-off' in sys.argv
 
-GLOW = 0.70      # resting: the sac slack, but awake enough to light the nook
+GLOW = 0.80      # resting: the sac slack, but awake enough to light the nook
 FLOOR = 125      # den floor
 YS = 128         # tide line in the cistern: high tide, 13 px under the bore's sill
 YHW = 124        # high-water crust: the tide has never reached the bore
-CX0 = 240        # face of the cistern wall
-CTOP = 30        # cistern soffit
+CX0 = 225        # face of the cistern wall
+CTOP = 50        # cistern soffit
 BED = 170
 
 # the player at rest: lying flat, belly on the floor, gills laid back, sac slack under the chin,
@@ -50,10 +50,10 @@ PLAYER_REST = [
 # 1. GEOMETRY
 # =========================================================================
 solid = np.ones((H, W), bool)
-nook = rect(45, 85, 95, FLOOR)                          # low sleeping nook under a soffit
-hall = rect(95, 50, 185, FLOOR)                         # the valve chamber
-step = rect(170, 115, 185, FLOOR)                       # the step up to the bore
-bore = rect(185, 105, CX0, 115)                         # 10 px copper bore through the wall
+nook = rect(40, 95, 95, FLOOR)                          # low sleeping nook under a soffit
+hall = rect(95, 50, 195, FLOOR)                         # the valve chamber
+step = rect(180, 115, 195, FLOOR)                       # the step up to the bore
+bore = rect(195, 105, CX0, 115)                         # 10 px copper bore through the wall
 cistern = rect(CX0, CTOP, W, BED)
 den_air = (nook | hall) & ~step
 solid &= ~(den_air | bore | cistern)
@@ -61,7 +61,7 @@ occ = solid.astype(np.float64)
 WATER_COLS = X[0] >= CX0
 
 # back wall in the den: a relieving arch over the valve (L1, curves allowed)
-VCX = 140
+VCX = 136
 arch_out = arch(VCX, 31, 84, FLOOR)
 arch_in = arch(VCX, 25, 84, FLOOR)
 ring = arch_out & ~arch_in & den_air
@@ -77,17 +77,17 @@ v_wheel = handwheel(VCX + 1, 64, 9.5, spokes=4, rot=0.3, rim=2.0, hub=2.0, spoke
 machine = (v_body | v_fl | v_bon | v_yoke | v_spin | v_wheel) & den_air
 
 # the bore's copper: lining 2 px into the masonry above and below, a flange at each mouth
-lining = (rect(185, 103, CX0, 105) | rect(185, 115, CX0, 117))
-fl_in = rect(181, 98, 187, 122) & ~bore
+lining = (rect(195, 103, CX0, 105) | rect(195, 115, CX0, 117))
+fl_in = rect(191, 98, 197, 122) & ~bore
 fl_out = rect(CX0 - 2, 98, CX0 + 4, 122) & ~bore
 flange = fl_in | fl_out
 copper = lining | flange
 
 # cistern back wall: an arch onto far halls
-ARCH = (292, 22, 76, BED + 1)
+ARCH = (284, 22, 86, BED + 1)
 c_arch = arch(*ARCH) & cistern
 c_ring = arch(ARCH[0], ARCH[1] + 5, ARCH[2], ARCH[3]) & ~arch(*ARCH) & cistern
-VX, VY = 292, YS
+VX, VY = 284, YS
 
 
 def arcade(u, v):
@@ -139,32 +139,32 @@ alb = np.where(crust[..., None], lin('#d6d8c0'), alb)
 hmap = np.where(crust, 2.5, hmap)
 rings_m = mineral_rings((140, 152, 161)) & c_wall
 alb = np.where(rings_m[..., None], alb * 1.45 + 0.012, alb)
-gauge, gtick = gauge_board(252, 60, 258, 168)
+gauge, gtick = gauge_board(238, 70, 244, 168)
 alb = np.where(gauge[..., None], lin('#d9dccb') * 0.45, alb)
 alb = np.where(gtick[..., None], lin('#20262a'), alb)
 
 # =========================================================================
 # 3. FLORA: none in the den. In the cistern, a few bead-strings float up off the drowned bed
 # =========================================================================
-specs = [(306, BED - 1, 30, 1, 1.2), (313, BED - 1, 21, 6, 1.0), (299, BED - 1, 14, 3, 0.8)]
+specs = [(311, BED - 1, 30, 1, 1.2), (316, BED - 1, 19, 6, 1.0)]
 bs = bead_strings(specs, solid, up=True)
 
 # =========================================================================
 # 4. ACTORS
 # =========================================================================
-_m = sprite(PLAYER_REST, 72, FLOOR - len(PLAYER_REST))
+_m = sprite(PLAYER_REST, 64, FLOOR - len(PLAYER_REST))
 pl = {k: _m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
                                           ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
 pl['body'] = pl['flesh'] | pl['rim'] | pl['tail'] | pl['gill'] | pl['eye']
 _ys, _xs = np.nonzero(pl['organ'] | pl['core'])
 PLX, PLY = _xs.mean() + 0.5, _ys.mean() - 0.5
 
-st_valve = stud(VCX + 9, 113, 'open')                  # asleep on the valve, gut slot open
-st_shut = stud(VCX - 9, 92, 'shut')                    # one more bolt on the bonnet
+st_valve = stud(VCX - 14, 110, 'open')                 # asleep on the valve in the warm light, slot open
+st_shut = stud(VCX + 9, 93, 'shut')                    # one more bolt on the bonnet
 studs = [st_valve, st_shut]
 
-sh = shutter([(247, 136), (257, 133), (268, 137), (276, 149), (288, 158), (302, 156), (312, 146), (324, 139),
-              (340, 141)], slit_gain=0.8)
+sh = shutter([(231, 136), (242, 133), (254, 137), (263, 149), (276, 158), (292, 156), (303, 146), (316, 139),
+              (334, 141)], slit_gain=0.8)
 sbody = sh['body'] & cistern
 has = sh['mass'].any(0)
 top_of = np.where(has, np.argmax(sh['mass'], axis=0), H)
@@ -176,15 +176,15 @@ under = cistern & (Y > (YS - lift)[None, :])
 # =========================================================================
 amb_map = np.where(den_air | bore, 0.55, 0.70)
 amber_I = organ_lamp(PLX, PLY, GLOW, occ)
-gut_I = gut_lamps([st_valve], r=9.0, gain=0.45) * machine
-food_c = pool(bs['bead'] | bs['hot'], 26, occ, n=24, seed=4, gain=1.0, wob=0.01) * (Y > YS) * cistern
+gut_I = np.zeros((H, W))                               # the gut is shut down to a slit: it lights nothing
+food_c = pool(bs['bead'] | bs['hot'], 16, occ, n=16, seed=4, gain=0.9, wob=0.01) * (Y > YS) * cistern
 if LIGHTS_OFF:
     amber_I, gut_I, food_c = amber_I * 0, gut_I * 0, food_c * 0
 food_I = np.maximum(gut_I, food_c)
 
 k_layer = np.where(machine, 1.3, 1.0) * ~is_far
 rel_amber = relief(hmap, PLX, PLY, 0.8)
-rel_food = relief(hmap, VCX + 9, 113, 1.0)
+rel_food = relief(hmap, 313, 155, 1.0)
 scene, owner = light_families(alb, [
     (food_I * k_layer * rel_food, FOOD, SAT['food'], FAMILY_CAP['food']),
     (amber_I * 3.0 * k_layer * rel_amber, AMBER, SAT['amber'], FAMILY_CAP['amber']),
@@ -193,7 +193,7 @@ air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
 
 # tank light: the far halls beyond the arch hold their own light under the line (ref-2),
 # strongest behind the arch, dying with depth and toward the wall
-tank = 0.62 * np.exp(-((X - ARCH[0]) / 34.0) ** 2) * np.exp(-np.clip(Y - YS, 0, None) / 46.0)
+tank = 0.62 * np.exp(-((X - ARCH[0]) / 52.0) ** 2) * np.exp(-np.clip(Y - YS, 0, None) / 46.0)
 S = surface_row(YS, [(tank, -3, 0.9), (food_c, -4, 0.5)], floor=0.12)
 S = S * (1 - 0.75 * column_shadow(sh['mass'], YS))
 
