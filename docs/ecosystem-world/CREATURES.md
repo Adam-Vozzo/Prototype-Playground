@@ -51,25 +51,25 @@ x 0.25.
 ### 1.1 Diagram
 
 ```
-                        SHUTTER  (apex of the flood, bottom row; middle row at high tide)
-                       /    |     \________________________
-                      v     v                              v
-                 LINTEL   PLAYER <-----------------+     FLOAT
-                 /  |  \     ^ \                    |       ^
-                v   v   v    |  \                   |       |
-         TURNKEY  PLAYER FLOAT  |   v                |       |
-          /   \          ^      | STUD  FLOAT        |       |
-         v     v         |      |   \     |          |       |
-      STUD   PLAYER   (stranded)|    v    v          |       |
-        |             FLOAT     |   GROWTH  <--------+-------+
-        v                       |   seam-glow, rivet-buttons, bead-strings
-      GROWTH                    +-- bead tips, rivet-buttons, light-falls
-        ^
-        |        CAISSON (neutral giant) eats the drowned feeding beds; nothing eats it
-        +------- LIGHT-FALL: every body that dies uneaten seeds new growth
+ level 4   SHUTTER ------------+---------------+----------------+
+              | eats            |               |                |
+              v                 v               v                v
+ level 3   LINTEL --------+   (player)       (Float)      (drowned Turnkey, Lintel in deep water)
+              | eats      |
+              v           v
+ level 2   PLAYER       TURNKEY          the Lintel also takes Turnkeys that roll under it
+              | eats      | eats
+              v           v
+ level 1   FLOAT, STUD   STUD, player, stranded Float      CAISSON (neutral giant)
+              | eat                                            | eats the drowned beds
+              v                                                v
+ level 0   GROWTH: seam-glow, rivet-buttons, bead-strings <----+
+              ^
+              +---- LIGHT-FALL: every body that dies uneaten leaks light and seeds growth
 ```
 
-Read it as: arrows point from eater to eaten. Four levels:
+Arrows point from eater to eaten; names in brackets are prey already shown on another level. The
+player also eats growth directly (bead tips, rivet-buttons, light-falls). Five levels:
 
 | Level | Who | Eats |
 | --- | --- | --- |
@@ -122,22 +122,24 @@ ecosystem each colony is a **feeding site** with a biomass `b` 0..1:
 
 ## 2. Species
 
-Six animals. Three are locked by the art bible (Float, Stud, Lintel, Shutter; four with the apex); two
-are new here (Turnkey, Caisson).
+Six animals. Four are locked by the art bible and drawn by `eblib.py` (Float, Stud, Lintel, Shutter); two
+are new here (Turnkey, Caisson) and drawn by `ref5_creatures.py`. Sizes are measured on the model sheet.
 
 | Species | Role | Hardware | Size (px) | Rows | Organ |
 | --- | --- | --- | --- | --- | --- |
 | Float | tiny flocking grazer of the line | cistern ball float | 19 x 10 (hull 7 x 6) | all, on the line | E3/E4 gut window |
 | Stud | wall-crawling grazer | slotted bolt head | 5 x 5 (side 6 x 4) | all | E3/E4 slot |
-| Turnkey | mid-size hunter | five-spoke hand-wheel | 17 x 17 | top and middle; bottom at low tide | 5 C2 pits on the spoke tips |
-| Lintel | tall wading stalker | sluice gate in its frame | about 55 x 100 | follows 6-45 px water | 5 C2 pits on the soffit |
+| Turnkey | mid-size hunter | five-spoke hand-wheel / impeller | 16 x 17 | top and middle; bottom at low tide | 5 C2 pits on the spoke tips |
+| Lintel | tall wading stalker | sluice gate in its frame | 49 x 98 (span 36-40) | follows 6-45 px water | 5 C2 pits on the soffit |
 | Shutter | deep ambush predator riding the tide | roller shutter | 15 x 150-200 | bottom; middle at high tide | C2 slits on the outside of bends |
-| Caisson | huge slow neutral giant | diving bell / caisson | 66 x 40 (settled 66 x 30) | bottom only | 4 E3 portholes |
+| Caisson | huge slow neutral giant | diving bell / caisson | 66 x 42 (settled 73 x 35) | bottom only | 4 portholes, E2-E4 |
 
 Originality check, done against `research/rain-world.md` section 10 and the art bible section 11: none
 is a reptile, a rodent on a rope, a fly swarm, a centipede, a jet fish, a long-legged running bird, a
 tentacled mass, a leech, an eel with a coloured head or any Animal Well animal. The Turnkey is a wheel,
-not a spider: straight spokes inside a closed rim, pits on the rim and never clustered on the hub.
+not a spider or a star: swept spokes inside a near-round closed rim, pits on the rim and never clustered
+on the hub. (A first draft with straight spokes and a sagging rim read as a five-pointed star in a circle
+on the model sheet; it was redrawn.)
 
 ---
 
@@ -271,16 +273,17 @@ stays on the wall as a dead bolt and leaks a small light-fall (8 px).
 
 ### 2.3 Turnkey (mid-size hunter)
 
-**Silhouette and size.** A five-spoke hand-wheel 17 x 17 px. Hub: a 5 x 5 K1 boss with a 1 px K0 axle
-hole (no eyes). Spokes: 2 px thick to r 5, then 1 px threads to the tips at r 8. Rim: a translucent web
-(0.35) between the tips, edged by a 1 px thread, so the outline is a wheel, not a star. Organ row: one
+**Silhouette and size.** A five-spoke hand-wheel 16 x 17 px. Hub: a 5 x 5 K1 boss with a 1 px K0 axle
+hole (no eyes). Spokes: swept like an impeller's vanes (each turns 0.62 rad from hub to tip), 2 px thick
+to r 5, then 1 px threads to the tips at r 8. Rim: a translucent web (0.35) between the tips, edged by a
+near-round 1 px thread that sags 0.7 px between tips, so the outline is a wheel, never a star. Organ row: one
 carmine pit at each spoke tip ("knuckle"), C2 with a C1 neighbour toward the hub: 5 C2 px. Clamped on a
 wall with its pits shut it is a hand-wheel among hand-wheels; the waterworks' wheels have four spokes,
-the Turnkey has five. That is the tell.
+the Turnkey has five, and they are swept. That is the tell.
 
 **Rig.**
 - Sim body: 1 chunk at the hub, r 8, mass 2.0, plus a rotation angle.
-- Spokes: 5 limbs of 2 bones (inner 5 px, outer 4 px), two-bone IK. In roll mode the tip targets are
+- Spokes: 5 limbs of 2 bones (inner 5 px, outer 4 px), two-bone IK bending in the sweep direction. In roll mode the tip targets are
   rigid rim points at `angle + k * 72 degrees`; in walk and clamp mode the tips plant on sampled holds
   (`techniques.md` 2.6: home snapped to the surface, step when 0.6 of reach away).
 - Rim web: a polygon through the 5 tips, drawn translucent; its edge thread is a 1 px path.
@@ -347,7 +350,8 @@ one per 20 s of abstract time; an encounter roll with the player's node uses the
 
 ### 2.4 Lintel (tall wading stalker)
 
-**Silhouette and size.** About 55 x 100 px. A ribbed beam 40 to 46 px hip to hip, 5 px deep at the hips
+**Silhouette and size.** 49 x 98 px standing (the art bible's "about 55 x 100"). A ribbed beam 36 to 42
+px hip to hip, 5 px deep at the hips
 and cambered 4 px more at mid-span, notched every seventh of the span like plates; a boss at each hip;
 two near-vertical stilts with knee bosses and 7 x 2 foot pads; under the beam a toothed leaf of 6 tines
 with a translucent web and a scalloped hem thread; 5 carmine pits along the soffit. It stands inside an
@@ -355,8 +359,9 @@ arch as one more doorway. `eblib.lintel()`.
 
 **Rig.**
 - Sim body: 2 chunks (the hips), r 4, mass 6 each, bonded at the span with stiffness 0.9.
-- Legs: two-bone IK, thigh 48 px (2.8 to 2.0 px thick), shin 50 px (1.8 to 1.3 px), knees bent outward
-  and up (+-4 px).
+- Legs: two-bone IK, thigh 44 px (2.8 to 2.0 px thick), shin 46 px (1.8 to 1.3 px), nearly straight
+  standing (knees 4 to 5 px out, hips 86 px over the feet). Knees never splay wide: a wide crouch reads
+  as a spider.
 - Leaf: 6 verlet ropes of 4 points hanging from the soffit, stiff (0.8), rest length `12 + 34 * drop`;
   the web is the polygon between neighbouring ropes; the hem is a 1 px path.
 - Pits: fixed points along the soffit.
@@ -368,8 +373,10 @@ arch as one more doorway. `eblib.lintel()`.
 - Stalk: half speed, 0.8 s holds, leaf furled (drop 0). It places itself so the prey's predicted path
   passes between its feet.
 - Strike: pits brighten 6 ticks and flash twice; the leaf swings 6 px toward the prey over 10 ticks
-  (pendulum), then drops (drop 0 to 1 in 6 ticks, reach 46 px under the soffit). Pinned prey is lifted
-  over 2 s and eaten at the soffit. Recovery 1.5 s.
+  (pendulum), then the gate drops: the beam sinks up to 20 px (knees out to 8-10 px) while the leaf
+  drops (drop 0 to 1 in 6 ticks, 46 px). Reach: 66 px under the standing soffit, which is the line and
+  the top 10 px of water when it stands in 20 to 45 px of water. Pinned prey is lifted over 2 s and
+  eaten at the soffit. Recovery 1.5 s.
 
 **Senses.** Sight from the soffit pits, looking down: cone +-40 degrees from vertical, `d0` 90 px. It
 sees silhouettes: add a backlight term `contrast(target, light behind it)`, strong over lit water and pale
@@ -384,7 +391,7 @@ slack, in a top-row arch), tide.
 
 | Behaviour | Score | Switches on / off |
 | --- | --- | --- |
-| Frame | 0.45 | default: stands in an arch or over a channel, leaf furled, pits C1 |
+| Frame | 0.45 | default: stands in 20-45 px of water in an arch or over a channel, leaf furled, pits C1 |
 | Stalk | awareness 0.7-1.0 x hunger | repositions so the target passes between its feet |
 | Strike | target under the span, awareness >= 1 | the strike above; at least 0.4 s since the last commit |
 | Eat | after a catch | 2 s, leaf lifts, catch vanishes at the soffit |
@@ -392,7 +399,8 @@ slack, in a top-row arch), tide.
 | Retreat | depth at its feet > 45 px, or the Shutter sensed | walks to shallower ground, upward; overrides everything but Eat |
 | Sleep | high slack, rest > 0.7 | in a top-row arch; pits dark |
 
-**Tide.** It follows the shallow band: water 6 to 45 px deep. Low tide: the bottom row's bared beds and
+**Tide.** It follows the shallow band: it walks in water 6 to 45 px deep and hunts only where it is 20 to
+45 px deep (its leaf cannot reach a dry floor: on dry ground the player can pass under it). Low tide: the bottom row's bared beds and
 stranded pools, and the middle row's sheets. High tide: the top row's troughs and header tanks and the
 middle row's edges. A rising tide drives a visible procession of Lintels up the stair shafts; one that
 lingers to finish a stalk is the Shutter's.
@@ -480,12 +488,16 @@ in middle-row nodes at high tide and with Float counts.
 
 ### 2.6 Caisson (huge slow neutral giant)
 
-**Silhouette and size.** A walking diving bell, 66 x 40 px walking, 66 x 30 settled. A dome 64 px wide
-and 24 px tall with a flat-topped crown, ribbed by 7 plate seams that notch the outline (rhyming with the
-Lintel's back), a band of rivet heads along the waist; under its rim a 6 px skirt of translucent
-membrane with a wavy hem thread; under the skirt 10 pillar legs, 2 px thick. Organ row: 4 portholes on
-the waist, round 3 x 3 ink rings of uneven spacing, E3 inside, one with an E4 core. It is the only animal
-built at the colossal scale, and it is ink: it reads as a vault or a gasholder until it moves.
+**Silhouette and size.** A walking diving bell, 66 x 42 px walking, 73 x 35 settled (skirt splayed). A
+bell, not a dome: near-vertical flanks that flare to a lip 64 px wide, rounded shoulders, a flat crown
+24 px up with a 5 x 3 lifting lug, plate seams that notch the crown and flanks (rhyming with the
+Lintel's back), a 1 px waist lip; under it a 6 px skirt of translucent membrane with a wavy hem thread;
+under the skirt 10 pillar legs, 2 px thick. Organ row: 4 portholes scattered over the flank at different
+heights and sizes (2 x 2, 3 x 2, 2 x 2, 1 x 1), each an ink ring: two E3 (one with an E4 core), two E2
+(the breathing pair). Never four equal lights in a row: that reads as indicator lamps, or as a vehicle.
+Settled, the legs knuckle out under the lip and the skirt drapes between them; that is what keeps a
+resting bell reading as an animal and not a bunker. It is the only animal at the colossal scale, and
+it is ink: it reads as a vault or a gasholder until it moves.
 
 **Rig.**
 - Sim body: 3 chunks in a row, r 10, mass 40 each, stiff bonds. Nothing moves it.
@@ -510,7 +522,7 @@ passes room edges only through openings 45 px tall or more (the bottom row's arc
 | --- | --- | --- |
 | Graze-walk | 0.6 x bed b under it | rasps the bed as it walks, leaving a bare stripe 30 px wide |
 | Travel | bed b < 0.3 | to the next bottom-row bed with b over 0.5 |
-| Settle | low tide and in air | lowers the dome to the floor in 4 s, legs fold, skirt splays; rests 60 s |
+| Settle | low tide and in air | lowers the bell to 8 px over the floor in 4 s, legs knuckle out under the lip, skirt drapes; rests 60 s |
 | Exhale | the falling line passes its crown | vents the air pocket: bubbles from two crown vents, T2 rings on the line |
 | Hold air | rising line covers the rim | keeps its pocket; walks on submerged |
 
@@ -518,8 +530,10 @@ passes room edges only through openings 45 px tall or more (the bottom row's arc
 drowned floor with its pocket of air, a slow procession of lit windows in the dark tank; the Shutter
 yields to it.
 
-**Glow.** 4 portholes, E3 with one E4 core; 2 gut lamps (r 10), gain from recent food. They pulse with
-its breath (6 s period, two windows stepping E2 to E3). Settled and fasting: E2.
+**Glow.** 4 portholes, two E3 (one with an E4 core) and two E2; 2 gut lamps (r 10), gain from recent
+food. The E2 pair pulse with its breath (6 s period, E2 to E3 and back). Settled and fasting: all E2.
+No two lit windows side by side at one height near the crown: with a Stud riding there, that reads as a
+pair of eyes.
 
 **Death and eaters.** None in play. Nothing eats it. It is the slowest clock in the map: it crosses the
 bottom row in about two tides.
@@ -628,8 +642,8 @@ insets, `touch-action: none` on the pad only, visible text labels):
   a stud pried off a wall, a Float taken from below the line. The usual hunt: dim, creep close, then
   brighten slowly to lure a raft or a stud toward you, then take one. The lure works on hunters too.
 - **Hides.** By species: from the Turnkey, go dark and still (it sees only light); from the Lintel,
-  never cross a lit backdrop under its span (it sees silhouettes), and pass behind it, never between
-  its feet; from the Shutter, stop swimming (it feels movement). Absolute safety: 1-tile slots, dens,
+  never swim or wade under its span across lit water (it sees silhouettes against light), go round it
+  on dry ground, where its leaf cannot reach; from the Shutter, stop swimming (it feels movement). Absolute safety: 1-tile slots, dens,
   the Caisson's bell.
 - **Dies.** Pinned by the Lintel's leaf and lifted (2 s, the sac fading); closed in a Turnkey's wheel
   (escapable only by a flash in the first 0.4 s); swallowed by the Shutter (the sac's light is seen once,
@@ -675,7 +689,7 @@ Restock and clamp by rule (`rain-world.md` 8.6 item 26); do not hope a food web 
 | Float | on the line | carried; stranded in closed pools at low tide |
 | Stud | any surface | stays; follows the falling line down |
 | Turnkey | dry, water under 4 px | up at flood, down at ebb |
-| Lintel | water 6-45 px deep at its feet | up at flood, down at ebb, always in the shallows |
+| Lintel | water 6-45 px deep at its feet (hunts in 20-45) | up at flood, down at ebb, always in the shallows |
 | Shutter | water at least 20 px deep | up into the middle row at flood, back to its sump at ebb |
 | Caisson | bottom row, any depth | settles at low tide, walks at high |
 
@@ -709,14 +723,42 @@ Each happens without the player causing it, in rooms built to make it likely, ne
 
 ## 6. The model sheet
 
-`refs/ref-5-creatures@4x.png` shows every species and the player to scale on a dark ground, two poses
-each, in the art bible's palette and by its two rules (seen by light above the line, by blocking lit
-water below it). Section 7 of this file lists what the sheet locks.
+![ref-5](refs/ref-5-creatures@4x.png)
+
+`refs/ref-5-creatures@4x.png`, painted by `tools/ecosystem-world/concept/ref5_creatures.py` (numpy and
+PIL only, the same nine stages and `eblib` calls as the room frames). Every species and the player, to
+scale, two poses each, on a K0 ground, in the art bible's palette (33 colours on screen). It is four
+small lit scenes rather than a lineup, because a K1 animal is only visible against light (dry rule) or
+lit water (wet rule):
+
+| Panel | Light | Shows |
+| --- | --- | --- |
+| P1, gallery at low tide (x 2-106) | grate shaft on dressed stone, a blind arch | Lintel standing furled (pits C1, idle) and Lintel an instant before the leaf lands (beam dropped 14 px, pits C2); Float riding with its gut open, Float sunk and shut under the falling leaf |
+| P2, plate wall (x 108-212, y 2-90) | rivet-button food light on an iron plate; the player's amber on true brick | Stud open in the disc it grazed, Stud shut (one more bolt), Stud walking in side view; Turnkey clamped beside a real four-spoke hand-wheel, Turnkey rolling at the player with its pits lit; the player standing at glow 0.72 |
+| P3, dry cistern at low tide (x 214-318, y 2-90) | roof well into a pale far arch; seam-glow beds | Caisson settled in a 2 px sheet, legs knuckled out, skirt draped, a Stud riding its crown; the bed grazed bare behind it |
+| P4, flooded cistern at high tide (x 108-318, y 92-178) | far halls' baked tank light under a dark lid | Caisson walking the drowned floor; the player swimming at an ember over it; Shutter straight and still under the line (dark, the line lifted over its head), Shutter squeezing (slits lit on the outside of each bend) |
+
+What it locks: the two new silhouettes (Turnkey: swept spokes, near-round rim, pits on the rim;
+Caisson: a bell with a lug, scattered portholes, knuckled legs when settled); the relative scale of all
+seven (measured: player 20 x 6, Stud 5 x 5, Float 19 x 10, Turnkey 16 x 17, Lintel 49 x 98, Caisson
+66 x 42 walking and 73 x 35 settled, Shutters 104 and 133 px of visible body); awareness shown on pits
+(C1 idle, C2 committed); straight and still means a dark Shutter. Each animal passes the greyscale test
+(`--crops DIR` writes `r5-grey.png`): the weakest is the squeezing Shutter low in the tank, which its slits
+carry. Measured: 55% of pixels below L* 12, 35% in L* 18-50, 2.8% above 50, 0.8% above 70. The sheet
+does not fit the per-room budgets, which it is not meant to: 55 C2 pixels across five hunters, and two
+Shutters, two Caissons and two players in one frame.
+
+Found while painting, and fixed in the design above: straight Turnkey spokes read as a five-pointed
+star; evenly spaced Caisson portholes read as indicator lamps; a domed Caisson read as a hill and a
+settled one as a bunker; a Lintel cannot reach the line from standing height without its strike drop.
 
 ## 7. Open points for the lead
 
 - The art bible's section 8 lists four creatures; Turnkey and Caisson need adding there, with their
-  carmine budget (Turnkey 5 C2) and the Caisson's portholes as a grazer gut (E3/E4 inside ink rings).
+  carmine budget (Turnkey 5 C2) and the Caisson's portholes as a grazer gut (E2-E4 inside ink rings),
+  and their painters moved from `ref5_creatures.py` into `eblib.py` section 12.
+- The art bible's Lintel strike ("the leaf swings, then drops") gains the beam drop of section 2.4;
+  without it the leaf cannot reach the line from the height ref-1 locks.
 - Light-fall pixels are E1/E2 on a dead body: the art bible allows E only in flora and grazer guts.
   Proposal: a light-fall counts as flora while it lasts.
 - The Caisson's air pocket has its own short water line (W5, T1 under the player's light): it is a

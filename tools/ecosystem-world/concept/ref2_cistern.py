@@ -436,9 +436,15 @@ emis = np.where(sbody[..., None], 0, emis)
 img = img + halo(emis, (solid & (sdepth >= 1)) | sbody | pl['body'])
 
 img = tonemap(img, 1.0)
-lut_id = under.astype(int)
+# LUT_DRY split by light owner, as in ref-3 and ref-4: only pixels the player's light owns (and
+# the solids' rims beside them) may snap to brick; a dim warm brick under the well's light or
+# the ambient stays on K + S + V
+amber_px = (owner == 2) & ~solid & ~under
+own_b = amber_px | (solid & dilate(amber_px, 3))
+LUT_DRY_N = [n for n in LUT_DRY if n[0] != 'B']
+lut_id = np.select([under, own_b], [1, 0], 2)
 flat_m = machine | under
-out, names = grade(img, lut_id, [LUT_DRY, LUT_WET], under=under, flat=flat_m)
+out, names = grade(img, lut_id, [LUT_DRY, LUT_WET, LUT_DRY_N], under=under, flat=flat_m)
 
 # the snap must not hand a food halo to stone, or ink to an opening: under water only the
 # mirror of the well's patch may be S, and open water is never K

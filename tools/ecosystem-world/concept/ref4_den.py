@@ -1,20 +1,25 @@
 """ref-4-den: a den. A dry valve chamber deep in the masonry, reached by a 10 px copper bore
-that opens onto a drowned cistern at high tide (the LUT_DEN exception to pillar 1).
+that opens onto a tidal gallery at high tide (the LUT_DEN exception to pillar 1).
 
 Same nine stages and the same eblib calls as ref1_gallery.py. What differs:
 
   - most of the frame is section: the den is a pocket cut into a mass of masonry; the main
     under it, the spindle extension, the sealed twin of the bore and a drain are hidden lines
   - inside the den there is no food, no line and no grate: the player's organ on true brick
-    is the whole picture. The player lies just past the end of the soffit's lip, so the pool
-    is cut flat under the lip and opens past its end as a fan up the back wall and the valve.
-    A stud sleeps on the floor beside it, its gut a slit that lights nothing
-  - the bore frames the view out: the cistern beyond is cold and wet (LUT_DRY above the line,
-    LUT_WET below), the tide 13 px under the bore's sill, and the Shutter's head levelled
-    under the line in front of the mouth, black against the tank light of the far arch,
-    lifting and breaking the line over it
-  - one LUT per region: LUT_DEN for the den and every solid, LUT_DRY for the cistern air,
-    LUT_WET under the line
+    is the whole picture. The player lies just past the end of the soffit's lip at full glow,
+    so the pool is cut flat under the lip, runs back under it into the nook, and opens past
+    its end as a dome on the back wall. A stud sleeps under the lip behind the player's tail,
+    its gut a slit that lights nothing
+  - the machine is a gate valve in an arched recess: black iron, so inside the pool it is a
+    dark stack (flange, body, flange, bonnet) against lit brick with its cast shadow on the
+    far side, and above the pool the yoke and hand-wheel are K3 on K2
+  - the bore frames the view out: the gallery beyond is cold and wet (LUT_DRY above the line,
+    LUT_WET below), the tide 13 px under the bore's sill and 4 px under the crust, the tank
+    lit by ref-2's recipe, and the Shutter's head levelled under the line in front of the
+    mouth, flat K1 against the lit water, lifting and breaking the line over it
+  - the snap is split by light owner: K0, K1 and B where the player's light owns the pixel,
+    K with S1/S2 and V1-V3 elsewhere in the den, K and V on the copper; LUT_DRY for the
+    gallery's air, LUT_WET under the line
 
 Run: python3 ref4_den.py [--crops DIR] [--lights-off]
 """
@@ -29,23 +34,13 @@ from eblib import *          # noqa: E402,F401,F403
 NAME = 'ref-4-den'
 LIGHTS_OFF = '--lights-off' in sys.argv
 
-GLOW = 0.80      # resting: the sac slack, but awake enough to light the nook
+GLOW = 1.0       # at rest but awake, the sac full: the den at its warmest
 FLOOR = 125      # den floor
-YS = 128         # tide line in the cistern: high tide, 13 px under the bore's sill
+YS = 128         # tide line in the gallery: high tide, 13 px under the bore's sill
 YHW = 124        # high-water crust: the tide has never reached the bore
-CX0 = 225        # face of the cistern wall
-CTOP = 50        # cistern soffit
+CX0 = 225        # face of the gallery wall (the room outside: `cistern` below)
+CTOP = 50        # its soffit
 BED = 170
-
-# the player at rest: lying flat, belly on the floor, gills laid back, sac slack under the chin,
-# tail low along the floor with the tip turned up. 20 x 5, facing right (toward the mouth).
-PLAYER_REST = [
-    ".........gg.........",
-    "..........gggrrrr...",
-    "......rrrrrr######e#",
-    "t.rrrr#######ooo###.",
-    "tt###########oOo##..",
-]
 
 # =========================================================================
 # 1. GEOMETRY
@@ -63,7 +58,7 @@ occ = solid.astype(np.float64)
 WATER_COLS = X[0] >= CX0
 
 # back wall in the den: a relieving arch over the valve (L1, curves allowed)
-VCX = 157
+VCX = 153
 arch_out = arch(VCX, 28, 83, FLOOR)
 arch_in = arch(VCX, 22, 83, FLOOR)
 ring = arch_out & ~arch_in & den_air
@@ -73,12 +68,12 @@ recess = arch_in & den_air
 # Read from the floor up, the way every gate valve stacks: riser flange, body, bonnet flange,
 # bonnet, gland, two yoke arms and their bridge, the spindle, the hand-wheel. Wide, narrow,
 # wide, narrow: the silhouette is the valve.
-v_fl = rect(VCX - 13, 120, VCX + 14, FLOOR) | rect(VCX - 14, 101, VCX + 15, 105)       # riser flange, bonnet flange
-v_body = rect(VCX - 9, 105, VCX + 10, 120)
-v_bon = (ellipse(VCX + 0.5, 101, 10, 9) & (Y < 101)) | rect(VCX - 3, 88, VCX + 4, 93)   # bonnet dome and gland
-v_yoke = rect(VCX - 8, 72, VCX - 5, 96) | rect(VCX + 6, 72, VCX + 9, 96) | rect(VCX - 10, 70, VCX + 11, 74)
-v_spin = rect(VCX, 50, VCX + 2, 93)
-v_wheel = handwheel(VCX + 1, 61, 9.5, spokes=4, rot=0.3, rim=2.0, hub=2.0, spoke=0.8)
+v_fl = rect(VCX - 13, 120, VCX + 14, FLOOR) | rect(VCX - 14, 106, VCX + 15, 110)       # riser flange, bonnet flange
+v_body = rect(VCX - 9, 110, VCX + 10, 120)
+v_bon = (ellipse(VCX + 0.5, 106, 10, 9) & (Y < 106)) | rect(VCX - 3, 93, VCX + 4, 98)   # bonnet dome and gland
+v_yoke = rect(VCX - 8, 85, VCX - 5, 101) | rect(VCX + 6, 85, VCX + 9, 101) | rect(VCX - 10, 83, VCX + 11, 87)
+v_spin = rect(VCX, 50, VCX + 2, 98)
+v_wheel = handwheel(VCX + 1, 74, 9.5, spokes=4, rot=0.3, rim=2.0, hub=2.0, spoke=0.8)
 machine = (v_body | v_fl | v_bon | v_yoke | v_spin | v_wheel) & den_air
 
 # the bore's copper: lining 2 px into the masonry above and below, a flange at each mouth
@@ -88,16 +83,16 @@ fl_out = rect(CX0 - 2, 98, CX0 + 4, 122) & ~bore
 flange = fl_in | fl_out
 copper = lining | flange
 
-# cistern back wall: an arch onto far halls
+# the gallery's back wall: one wide arch onto far halls
 ARCH = (263, 30, 88, BED + 1)                            # wide, and behind the Shutter's head
 c_arch = arch(*ARCH) & cistern
 c_ring = arch(ARCH[0], ARCH[1] + 5, ARCH[2], ARCH[3]) & ~arch(*ARCH) & cistern
-VX, VY = ARCH[0], YS
+VX, VY = 238, YS                                         # the halls run away to the left: open water behind the head
 
 
 def arcade(u, v):
     k = np.round((u - ARCH[0]) / 84.0)
-    return ~arch(ARCH[0] + 84 * k, 32, ARCH[2], ARCH[3], x=u, y=v)
+    return ~arch(ARCH[0] + 84 * k, 36, ARCH[2], ARCH[3], x=u, y=v) & (v < BED + 1)     # open under each pier's foot: the floor there is water (ref-2)
 
 
 is_far = c_arch
@@ -107,24 +102,24 @@ is_far = c_arch
 # =========================================================================
 alb, hmap, J = brick_wall(seed=4)
 st_alb, st_h, JS = ashlar(bw=10, bh=10, seed=8)
-alb = np.where(ring[..., None], st_alb, alb)
+alb = np.where(ring[..., None], st_alb * 0.86, alb)
 hmap = np.where(ring, st_h, hmap)
 alb = np.where((recess & ~machine)[..., None], alb * 0.85, alb)          # the recess sits a little deeper
 alb = np.where(c_ring[..., None], st_alb * 0.9, alb)
 
 IRON = lin('#3b4143')                                    # rusted iron: a step darker than brick
-alb = np.where(v_body[..., None], IRON * 1.2, alb)
+alb = np.where(v_body[..., None], IRON * 0.8, alb)
 hmap = np.where(v_body, 2.0, hmap)
-alb = np.where(v_bon[..., None], IRON * 1.2, alb)
+alb = np.where(v_bon[..., None], IRON * 0.8, alb)
 hmap = np.where(v_bon, 2.2, hmap)
-alb = np.where(v_fl[..., None], IRON * 2.1, alb)
+alb = np.where(v_fl[..., None], IRON * 1.4, alb)
 hmap = np.where(v_fl, 2.8, hmap)
 alb = np.where((v_yoke | v_spin)[..., None], IRON * 2.8, alb)
 hmap = np.where(v_yoke | v_spin, 2.8, hmap)
 alb = np.where(v_wheel[..., None], IRON * 3.4, alb)
 hmap = np.where(v_wheel, 3.0, hmap)
-bolts = (rivets_along(VCX - 11, 102, VCX + 13, 102) | rivets_along(VCX - 10, 121, VCX + 12, 121)) & machine
-alb = np.where(bolts[..., None], IRON * 1.3, alb)                     # bolts read by relief, not as a row of lamps
+bolts = (rivets_along(VCX - 11, 107, VCX + 13, 107) | rivets_along(VCX - 10, 121, VCX + 12, 121)) & machine
+alb = np.where(bolts[..., None], IRON * 2.4, alb)                     # bolts read by relief, not as a row of lamps
 hmap = np.where(bolts, 3.4, hmap)
 
 COPPER = lin('#3f9a7c')
@@ -135,7 +130,7 @@ hmap = np.where(copper, 2.5, hmap)
 cyl = np.clip(1 - np.abs(Y - 109.5) / 5.0, 0, 1)
 alb = np.where(bore[..., None], COPPER * (0.35 + 0.65 * np.round(cyl * 2) / 2)[..., None], alb)
 
-# cistern tide chart
+# the gallery's tide chart
 c_wall = cistern & ~c_arch
 alb = tide_stain(alb, c_wall, YHW, YS + 30)
 crust = crust_line(YHW) & c_wall
@@ -148,7 +143,7 @@ alb = np.where(gauge[..., None], lin('#d9dccb') * 0.45, alb)
 alb = np.where(gtick[..., None], lin('#20262a'), alb)
 
 # =========================================================================
-# 3. FLORA: none in the den. In the cistern, a few bead-strings float up off the drowned bed
+# 3. FLORA: none in the den. Outside, a few bead-strings float up off the drowned bed
 # =========================================================================
 specs = [(312, BED - 1, 30, 1, 1.2), (316, BED - 1, 19, 6, 1.0)]
 bs = bead_strings(specs, solid, up=True)
@@ -156,25 +151,21 @@ bs = bead_strings(specs, solid, up=True)
 # =========================================================================
 # 4. ACTORS
 # =========================================================================
-_m = sprite(PLAYER_REST, 118, FLOOR - len(PLAYER_REST))
-pl = {k: _m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
-                                          ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
-pl['body'] = pl['flesh'] | pl['rim'] | pl['tail'] | pl['gill'] | pl['eye']
-_ys, _xs = np.nonzero(pl['organ'] | pl['core'])
-PLX, PLY = _xs.mean() + 0.5, _ys.mean() + 0.3           # the sac lies on the floor: the core hugs it
+pl = player(125, FLOOR - 1, pose='rest')               # lying just past the end of the lip, facing the mouth
+PLX, PLY = pl['lamp']
 
 st_valve = stud(101, FLOOR - 1, 'side')                # a stud asleep under the lip, behind the player's tail
-st_shut = stud(VCX + 11, 103, 'shut')                  # one more bolt on the bonnet flange
+st_shut = stud(VCX + 11, 108, 'shut')                  # one more bolt on the bonnet flange
 studs = [st_valve, st_shut]
 FLOAT_X = 287
 fl = floater(FLOAT_X, YS)                              # prey on the line, over the Shutter's back
 
-sh = shutter([(231, 136), (242, 133), (254, 137), (263, 149), (276, 158), (292, 156), (303, 146), (316, 139),
+sh = shutter([(239, 136), (249, 134), (259, 138), (267, 149), (279, 158), (293, 156), (304, 146), (316, 139),
               (334, 141)], slit_gain=0.8)
 # the two plate gaps behind the head open side by side at the same height: two carmine marks
 # over a dark head read as a pair of eyes (never). The second gap stays shut.
 for k in ('slits', 'slits_dim'):
-    sh[k] = sh[k] & ~rect(244, 126, 249, 136)
+    sh[k] = sh[k] & ~rect(252, 126, 257, 136)
 sbody = sh['body'] & cistern
 has = sh['mass'].any(0)
 top_of = np.where(has, np.argmax(sh['mass'], axis=0), H)
@@ -187,6 +178,12 @@ under = cistern & (Y > (YS - lift)[None, :])
 amb_map = np.where(den_air | bore, 0.55, 0.70)
 # the same organ lamp as every other room (eblib.organ_lamp): four bands and the hot core
 amber_I = organ_lamp(PLX, PLY, GLOW, occ)
+# the machine stands proud of the wall: where the lamp's second depth read (3 px toward the
+# lamp) lands on it, the wall is in its shadow. One read, so the valve keeps an edge on its far side
+_d = np.hypot(PLX - X, PLY - Y) + 1e-6
+heavy = (v_body | v_fl | v_bon).astype(np.float64)       # the castings throw it; the yoke and spindle are too thin to
+cast = (sample(heavy, X + (PLX - X) / _d * 3.0, Y + (PLY - Y) / _d * 3.0) > 0.5) & ~machine & den_air
+amber_I = amber_I * np.where(cast, 0.3, 1.0)
 gut_I = np.zeros((H, W))                               # a sleeping stud's gut is a slit: it lights nothing
 food_c = np.maximum(pool(bs['bead'] | bs['hot'], 9, occ, n=12, seed=4, gain=0.8, wob=0.01, soften=1.0) * (Y > YS),
                      gut_lamps([fl], r=8.0, gain=0.5)) * cistern
@@ -195,7 +192,7 @@ if LIGHTS_OFF:
 food_I = np.maximum(gut_I, food_c)
 
 k_layer = (~is_far).astype(np.float64)
-k_amber = np.where(machine, 0.8, 1.0)                    # rusted iron stays darker than brick in the player's light (ref-3)
+k_amber = np.where(machine, 0.3, 1.0)                    # black iron: in the player's light the valve stays a dark mass against lit brick
 rel_amber = relief(hmap, PLX, PLY, 0.8)
 rel_food = relief(hmap, 313, 155, 1.0)
 scene, owner = light_families(alb, [
@@ -204,11 +201,11 @@ scene, owner = light_families(alb, [
 ], ambient=amb_map * k_layer)
 air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
 
-# tank light: the far halls beyond the arch hold their own light under the line (ref-2),
-# strongest behind the arch, dying with depth and toward the wall
-tank = (0.30 + 0.34 * np.exp(-((X - ARCH[0]) / 46.0) ** 2)) * np.exp(-np.clip(Y - YS, 0, None) / 40.0)
-S = surface_row(YS, [(tank, -3, 0.9), (food_c, -4, 0.5)], floor=0.12)
-S = S * (1 - 0.75 * column_shadow(sh['mass'], YS))
+# the tank, by ref-2's recipe: the far halls beyond the arch hold their own light under the
+# line (a baked scalar, dying over 40 px of depth, held under the W5 cut); S(x) adds a skin
+# and is shadowed by the Shutter
+S = surface_row(YS, [(food_c, -4, 0.5)], floor=0.2) + 0.30
+S = np.clip(S * (1 - 0.7 * column_shadow(sh['mass'], YS)), 0, 1.4)
 
 # =========================================================================
 # 6. FAR HALLS
@@ -233,11 +230,13 @@ for s in studs:
 # =========================================================================
 # 8. WATER
 # =========================================================================
-depth = np.clip(Y - YS, 0, None)
-wl = water_light(S, YS) + tank * (Y > YS)
-wcol, wband = water_ramp(wl)
-# far halls under the line: flat steps of the band behind them (silhouettes against lit water)
-fw = np.where(is_far & under & (far_step < 4), np.where(far_step <= 1, 2, 1), 0)
+depth = np.clip(Y - (YS - lift)[None, :], 0, None)
+S2 = np.tile(S[None, :], (H, 1))
+tank = np.minimum(1.5 * np.exp(-depth / 40.0), 0.70) + 0.10 * np.exp(-depth / 6.0) + S2 * 0.42 * np.exp(-depth / 10.0)
+wcol, wband = water_ramp(np.maximum(tank, 0.09) * under)
+# everything behind the water is a flat step of the band behind it: the nearest far hall two
+# steps down, the next two one step down, the back wall three (ink with faint courses)
+fw = np.where(is_far, np.select([far_step == 0, far_step <= 2], [2, 1], 0), 3)
 lev = np.clip(wband - fw, 0, 4).astype(int)
 W_LIN = np.array([lin(c) for c in ('W1', 'W2', 'W3', 'W4', 'W5')])
 wcol = W_LIN[lev]
@@ -245,8 +244,8 @@ f_b = bands(food_c, (0.10, 0.28, 0.55), (1, 2, 3), thr=RIPPLE, edge=0.05, px=3.0
 V_LIN = np.array([lin(c) for c in ('V1', 'V2', 'V3')])
 for lv in (1, 2, 3):
     wcol = np.where(((f_b >= lv) & (lev < lv + 1))[..., None], V_LIN[lv - 1], wcol)
-murk = np.where(is_far, 1.0, 0.72)
-img = wet_rule(img, under, wcol, YS, solid, sdepth, actors=sbody | (fl['body'] & under), murk=murk, mirror_depth=12)
+murk = np.where(is_far, 1.0, 0.42)
+img = wet_rule(img, under, wcol, YS, solid, sdepth, actors=sbody | (fl['body'] & under), murk=murk, mirror_depth=0)
 img = np.where((solid & under & (sdepth >= 2))[..., None], solid_col, img)
 
 rings_w = ripple_rings([t[0] for t in bs['tips'] if t[1] <= YS + 2], YS, 3) | ripple_rings([FLOAT_X - 8, FLOAT_X + 8], YS, 2)
@@ -264,7 +263,7 @@ img = img + halo(emis, (solid & (sdepth >= 1)) | pl['body'] | sbody | is_far)
 img = tonemap(img, 1.0)
 # LUT_DEN split by light owner, so a hue never leaves its light: amber-lit pixels (and the
 # solids' rims beside them) snap to K + B, true materials; unlit ones to K + S1/S2 + V1-V3
-LUT_DEN_B = RAMPS['K'] + RAMPS['B']
+LUT_DEN_B = ['K0', 'K1'] + RAMPS['B']                  # no K2/K3: a cool step inside the warm pool reads as a hole in it
 LUT_DEN_N = RAMPS['K'] + ['S1', 'S2', 'V1', 'V2', 'V3']
 assert set(LUT_DEN_B + LUT_DEN_N) == set(LUT_DEN)
 amber_px = (owner == 1) & ~solid & ~cistern

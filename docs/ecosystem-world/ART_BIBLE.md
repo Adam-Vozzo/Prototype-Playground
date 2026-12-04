@@ -2,8 +2,9 @@
 
 The locked direction: pitch C ("Wet light"), with pitch A's depth and scale and pitch B's flora,
 creature rule and hue ownership. Palette, painters and the measurable rubric (`rubric()`):
-`tools/ecosystem-world/concept/eblib.py`. First frame: `refs/ref-1-gallery-lowtide@4x.png`, painted by
-`ref1_gallery.py`. Coordinates are 1x pixels; lightness is CIE L*.
+`tools/ecosystem-world/concept/eblib.py`. The four locked frames are in `refs/`, one per biome, each
+painted by a script beside `eblib.py`; `refs/README.md` says what each one locks. Coordinates are 1x
+pixels; lightness is CIE L*.
 
 ## 1. Pillars
 
@@ -40,8 +41,15 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
 | **T tide**, 83-97 | `8cdbe4 e0fbff` | The tide | The lit line, glints, ripple rings | Caustics, flora, animals |
 | **C carmine**, 24-58 | `6e1230 ff3f6c` | What eats you | 1 px pits: 16 per hunter, 48 on the Shutter | Casting light; pairs; scenery |
 
-- One LUT per sub-palette, picked per pixel: `LUT_DRY` (K S B V), `LUT_ASH` (K A B V), `LUT_WET`
-  (K W, V1-V4, S1-S3, B1-B3), `LUT_DEN` (K B, S1-S2, V1-V3). E, O, T and C are written after the grade.
+- One sub-palette per region: `LUT_DRY` (K S B V), `LUT_ASH` (K A B V), `LUT_WET` (K W, V1-V4,
+  S1-S3, B1-B3), `LUT_DEN` (K B, S1-S2, V1-V3). E, O, T and C are written after the grade.
+- Inside a region the snap is split by the light that owns the pixel, so a hue never leaves its
+  light. Brick (B) is offered only where the player's amber owns the pixel, and on the 3 px of
+  solid rim beside it: a dim warm brick under grate light or ambient must fall to K, S or A, never
+  to B1 (in all four frames no B pixel lies outside the amber's ownership). Ash-owned pixels and
+  far halls get K + A, food-owned and unlit ones K + V (plus S in the lower rows). Inside the amber
+  pool the only darks are K0, K1 and B1: K2 or K3 there reads as a cool hole in the pool. Below
+  the line B is offered only in the columns the player's light reaches.
 - Dither only between ramp neighbours, or a ramp's dark end and ink. Air: Bayer, edges 2 px at most.
   Water: the ripple matrix, which breaks band edges into dashes 3 rows deep at most. Far halls,
   machine and water are flat: no dither inside a band, so everything painted on them is stepped (a
@@ -55,11 +63,12 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
 | Frame | Below L* 12 | L* 18-50 | Above L* 50 |
 | --- | --- | --- | --- |
 | Low tide (ref-1: 60%, 33%, 2.8%) | 55-70% | 22-35% | ≤4% |
-| Flood | ≥45% | 25-40%, lit water | ≤3% |
-| Upper works | 50-65% | 22-35% | ≤5% |
-| Den | ≥75% | ≤15% | ≤1% |
+| Flood (ref-2: 66%, 29%, 1.4%) | ≥45% | 25-40%, lit water | ≤3% |
+| Upper works (ref-3: 58%, 23.5%, 2.8%) | 50-65% | 22-35% | ≤5% |
+| Den (ref-4: 88%, 7.7%, 0.8%) | ≥75% | ≤15% | ≤1% |
 
-- Above L* 70: under 1.2% (ref-1: 0.8%). Emitters (E, O, T): 0.5-1.5% (ref-1: 0.7%).
+- Above L* 70: under 1.2% (ref-1: 0.8%). Emitters (E, O, T): 0.5-1.5% (ref-1: 0.7%); a den has no
+  food, so only the upper limit applies there (ref-4: 0.11%).
 - Unlit wall keeps its courses (K1 joints, K2/K3 faces). Flat dark air over 40x40 px is a fault.
 - Four darks, told apart by edges. Solid: K0, K2 hatch, cut line. Foreground: flat K0, no line,
   touching a frame edge. Animal: K1, broken rim, organ. Opening: far steps or K3.
@@ -78,6 +87,11 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
 | **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground; E1 and E2 feed it at about half strength, so a field of beads is not a field of haloed lamps. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
 
 - Surfaces keep saturation 1 under amber, 0.2 under grate light, 0 under food light.
+- The organ lamp is the same in every room, dens included: only `glow` changes it.
+- Iron is darker than brick in the player's light: a machine takes 0.8 of it (the den's black-iron
+  valve 0.3, so it stays a dark mass against lit brick). A machine stands proud of the wall: where
+  the lamp's second depth read, 3 px toward the lamp, lands on its castings, the wall is in their
+  shadow (light x 0.3). Thin parts (spindles, yokes, spokes) cast none.
 - Solids take the air's light on their outer 2 px.
 - Pools take the architecture's shape: a culvert throws a wedge, a sill cuts it flat, a jamb stops
   it. A free circle is a fault. In ref-1 the pier cuts the amber on the left and the sill cuts it
@@ -105,6 +119,12 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
 - **Body.** `S(x)` dying over 10 px of depth plus grate light dying over 40, cut to the W ramp; V1-V3
   where food light enters. Absorption uses depth, not path length. Rows slip 1 px at 10 Hz; solids and
   animals do not slip. Specks on 0.8% of lit water, never within 3 px of the line.
+- **Tank.** Wherever far halls stand in water (flood, ref-2; the view out of ref-4) they hold their
+  own light: a baked scalar, `1.5 x exp(-depth / 40)` held at 0.70 so it never passes the W5 cut. It
+  gives W4 for 48 px under the line, then W3, then W2; `S(x)` adds a W5 skin a few rows deep.
+  Everything behind the water is that band stepped down: the nearest far hall 2, the next ones 1,
+  the back wall and near piers 3 (ink with faint courses), the machine 4. Far piers stand open at
+  the foot: the floor between them is water.
 - **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak.
 - **Caustics.** Dashes of 8 px or less: a gain on whatever light owns the pixel, within 20 px of the
   line. Never emitters, never a room's main light. A 64 px tile read twice (min), gated by 160 px
@@ -119,18 +139,24 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
 
 ## 7. Biomes
 
-- **Dry upper works.** `LUT_ASH`: warm ash through roof grates, ash far halls. Dry brick, rust runs,
-  dust; no crust or stain. Water stands in troughs and header tanks: a short line that never moves.
-  Seam-glow near leaks, rivet-buttons on beam engines, studs.
+- **Dry upper works.** Ref-3. `LUT_ASH`: warm ash through roof grates, ash far halls. Dry brick,
+  rust runs, dust; no crust or stain. Water stands in troughs, pits and header tanks: a short line
+  that never moves, with floats on it. Seam-glow near leaks, rivet-buttons on beam engines, studs.
 - **Tidal middle galleries.** Ref-1: cold stone light, the full tide chart, sluice gates. Low tide:
   bead curtains hang, lintels wade, floats ride the line. High tide: the gate is a silhouette in lit
   water.
-- **Drowned lower cisterns.** Colonnades with flat soffits and arcades behind. No grates: light is
-  food that never dries and what the line carries down. Low tide bares feeding beds under dark air.
-  Flood is the wet rule at full strength: W3/W4 water, columns stepping away, the Shutter.
-- **Dens.** `LUT_DEN`, the exception to pillar 1: a dry valve chamber behind a 10 px round bore with a
-  verdigris flange, the only round opening that small. No food, line or grate: the player's light on
-  true brick is the whole picture.
+- **Drowned lower cisterns.** Ref-2. Colonnades with flat soffits and arcades behind. No grates:
+  light is food that never dries, what the line carries down, and at most one roof well, the open
+  shaft up to the gallery above (three stone steps on the lid wall, one flat wedge in the water).
+  No crust: the whole room lies below high water and is stained throughout. Low tide bares feeding
+  beds under dark air. Flood is the wet rule at full strength: the tank of section 6, columns stepping
+  away, the Shutter.
+- **Dens.** `LUT_DEN`, the exception to pillar 1: a dry valve chamber behind a 10 px copper bore,
+  the only opening that small. The bore is drawn in section like every play-plane passage: V2
+  flanges 6 x 24 px at both mouths, V1 inside, K2 crown and invert. It is the one surface that holds
+  V with no light on it (elsewhere unlit copper falls to ink), so a den mouth can be found in the
+  dark. Inside: no food, line or grate. The player's light on true brick is the whole picture, the
+  machine is black iron against it. In a tidal room the bore's sill stands above the crust. Ref-4.
 
 ## 8. Shape language
 
@@ -138,7 +164,8 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
   ribbed plate iron with rivets at 6 px pitch, 5 px copper pipes, hand-wheels. Diagonals only for the
   hatch, braces and fallen things. No outlined boxes, corbel steps, soffit ticks or toothed edges that
   look like stairs. What looks enterable is enterable.
-- **Flora, three forms.** *Seam-glow*: beads in joints on every second pixel, 2x2 buds at crossings.
+- **Flora, three forms.** *Seam-glow*: beads in joints on every second pixel, 2x2 buds at crossings;
+  no run over 10 beads, and where a colony covers more than three courses no run over 6.
   *Rivet-buttons*: lit rivet heads, some swollen to 4x4. *Bead-strings*: 1 px threads, a bead every
   4 px, a hot tip; they hang in air and float up under water. Colonies have gaps and ragged edges.
   Grazed discs (r 6-9 px) go dark, so a feeding grazer sits in the hole it ate. In tidal rooms
@@ -147,19 +174,23 @@ creature rule and hue ownership. Palette, painters and the measurable rubric (`r
   along a ledge only within 12 px of an upright. Whole panels stay bare. Of any 8 rivet heads in a
   row 5 at most are lit, two neighbours never both bloom, and in the heart of a colony dim beads
   fill the seam between heads. A curtain is eaten short above a float. Regular rows of equal dots
-  read as indicator lights: a fault.
+  read as indicator lights: a fault. In a dry room growth starts at a leak and follows the water:
+  along a bed joint to the next perpend, down a course, and on, two or three trickles that thin to
+  one (ref-3). Every course beaded from side to side reads as a lamp matrix: a fault.
 - **Creatures.** One closed K1 mass plus 1 px threads, one organ row, one translucent part (0.35 of
   what is behind). No outline or texture.
   - *Player*, 20x6: low long-tailed amphibian, gill plumes, throat sac (4x3 full, an ember dim). Warm
     ink (B1), never black; a B3 rim on back, gills and tail wherever the backdrop is dark. No ears;
-    legs are 1 px stubs; the tail tapers from the body's depth and lies low.
+    legs are 1 px stubs; the tail tapers from the body's depth and lies low. At rest in a den it
+    lies flat, 20x5, the sac 3x2 between chin and floor (pose `rest`).
   - *Stud*, 5x5: bolt-head grazer of plates. Slot shut, it is one more bolt.
   - *Float*, 19x10: ball-float grazer of the line: dome, gut window, keel, two outriggers.
   - *Lintel*, about 55x100: a sluice gate in its frame. Ribbed beam (5 px deep at the hips, cambered
     4 px) on two near-vertical stilts with foot pads, a toothed leaf with a translucent web, five
     pits along the soffit. It stands inside an arch as one more doorway.
-  - *Shutter*, 15 px thick, 200 px long at most: a roller shutter. Carmine leaks from plate gaps on
-    the outside of each bend; it is dark only when straight and still.
+  - *Shutter*, 15 px thick, 200 px long at most: a roller shutter. Plates 7 px long; each gap
+    notches the outside of a bend (1 to 3 px, wider as the bend tightens), so the silhouette is slats
+    and never a smooth tube. Carmine leaks from those gaps; it is dark only when straight and still.
 - An unlit hunter still shows: a broken K3 top rim, T2 rings where feet break the line, and the beads
   it eclipses.
 
@@ -199,30 +230,38 @@ allows, built to `DESIGN.md`, in K and S colours only.
 
 ## 12. State of the references
 
-`ref-1-gallery-lowtide` is locked: the dry-rule target, and the standard the other three are held to.
-`refs/ref-1-gallery-lowtide.md` says what it locks. It passes every measured check of `rubric()`:
-34 colours; 60% below L* 12, 33% in L* 18-50, 2.8% above 50; emitters 0.7%; 5 carmine pixels.
+All four frames are locked. `refs/README.md` says what each locks and how to repaint it. Every frame
+passes every measured check of `rubric()`, and each script renders check 6 with `--lights-off`.
 
-Changed from the first draft, in the frame and in `eblib.py`: hatch is K2 every 8 px; hidden lines;
-every solid on the 5 px grid and 2 tiles thick; the gate redrawn as a machine (guides, ribbed leaf,
-rack, hand-wheel); its growth by the spreading rule in section 8; the lamp radius function; the
-food-light cap and the bay mask of section 4; specks kept off the line.
+| Frame | Biome | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters | C2 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ref-1-gallery-lowtide` | tidal, low tide: the dry rule | 34 | 60.2% | 32.6% | 2.8% | 0.69% | 5 |
+| `ref-2-cistern-hightide` | drowned, flood: the wet rule | 34 | 66.2% | 28.9% | 1.4% | 0.80% | 43 |
+| `ref-3-pumphall` | dry upper works | 32 | 57.7% | 23.5% | 2.8% | 0.59% | 0 |
+| `ref-4-den` | den, with a tidal gallery at high tide outside | 28 | 88.3% | 7.7% | 0.8% | 0.11% | 21 |
 
-Still to paint: flood (Shutter, findable player, no foreground through the middle), upper works, den.
+Ref-1 is the standard the others were held to and has not changed since it was locked. Changed in
+the set review: ref-4 repainted (the standard organ lamp at full glow instead of a capped one; the
+pool moved off the valve onto brick; the valve redrawn as a black-iron stack in its recess; the
+view out relit by ref-2's tank recipe with the Shutter's head against lit water); ref-3's spandrel
+colony thinned from a lattice of beaded courses to three trickles; ref-2's snap split by owner
+(19 stray brick pixels at the well gone); the Shutter's plate gaps made to notch its silhouette, in
+`eblib.shutter()`; the resting pose moved into `eblib.py`. Bible sections 2, 3, 4, 6, 7 and 8 now
+say what the frames do where they had disagreed with it.
 
 ## 13. Critic rubric
 
 Apply to 1x engine captures beside the references. Round 1 also checks a phone in daylight; if cut
 lines vanish, widen K2/K3. `eblib.rubric()` measures checks 1 to 4 and the E-run part of 8 on a
-still, and `ref1_gallery.py --lights-off` renders check 6; the engine's capture tool should print
-the same numbers. The rest needs eyes.
+still, and every frame script renders check 6 with `--lights-off`; the engine's capture tool should
+print the same numbers. The rest needs eyes. Compare a capture with the frame of its own biome.
 
 **Pass or fail**
 
 1. **Line.** One unbroken 1 px line in every room with water, 30 L* over the pixel beneath in every
    column. T on no other row; within 20 px of the line no other thin run that bright exceeds 12 px.
 2. **Two rules.** No W above the line; no S4, S5, A, B4 or B5 below; animals below are flat K1.
-3. **Value.** Section 3's table and emitter share are met.
+3. **Value.** Section 3's table and emitter share are met (a den has no lower emitter limit).
 4. **Palette.** Only the 39 colours, 36 at most on screen; O, E, T and C only where section 2 allows;
    pool borders 2 px at most.
 5. **Player.** Found within one second at 1x at any glow and tide: body 25 L* from its backdrop, or
@@ -230,10 +269,12 @@ the same numbers. The rest needs eyes.
 6. **Lights off.** With food and lamps zeroed, cut lines show and the four darks differ in greyscale.
 7. **Scale.** Outside dens: a 90 px machine, two far steps, only animals at 6-19 px.
 8. **Food.** Follows joints, rivets or threads, with gaps and bites; no E run over 6 px; never
-   mistaken for caustics, the line, a grazer or a row of indicator lights.
+   mistaken for caustics, the line, a grazer, a row of indicator lights or a lamp matrix (courses
+   beaded from side to side, one under another).
 9. **Creatures.** Each reads at 1x in greyscale as a silhouette and as its hardware; contact points
    show; no paired eyes.
-10. **Light.** Every lit pixel has an owner; pools are cut by solids; amber shows true materials;
+10. **Light.** Every lit pixel has an owner and sits on that owner's ramp (no B outside the
+    player's pool, no K2 or K3 inside it); pools are cut by solids; amber shows true materials;
     static light does not crawl over 60 frames.
 11. **Motion.** A still world; water at 10 Hz; no tile repeat; hunters hold 0.4 s between commits and
     warn before striking.

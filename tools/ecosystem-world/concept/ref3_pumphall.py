@@ -148,7 +148,7 @@ def seam_colony(joints, path, allow, seed, bites=None, reach=2.2, bud_rate=0.22)
     soft = blur(path.astype(np.float64), reach)
     peak = 1.0 / (np.sqrt(2 * np.pi) * reach)
     zone = (soft > 0.22 * peak) & allow
-    keep = np.clip(soft / (1.1 * peak), 0.12, 0.85) * np.clip(0.35 + 1.3 * fbm(X / 8.0, Y / 6.0, seed + 9), 0.3, 1.0)
+    keep = np.clip(soft / (1.1 * peak), 0.12, 0.85) * np.clip(0.2 + 1.3 * fbm(X / 8.0, Y / 6.0, seed + 9), 0.25, 1.0)
     return seam_glow(joints, zone, keep, seed, bites, bud_rate=bud_rate)      # gaps: no joint is beaded end to end
 
 
@@ -307,7 +307,7 @@ grow_on = wallish & ~pipe & ~machine & ~solid
 ARCH_LX = ARCH[0] - PITCH
 STUD_L = (112, 62)
 bite_l = disc(STUD_L[0], STUD_L[1], 6)
-starts_l = [(98, 25, 4), (104, 25, 9), (109, 25, 15), (115, 25, 12), (121, 25, 5)]
+starts_l = [(103, 25, 6), (109, 25, 15), (117, 25, 10)]
 path_l = joint_paths(starts_l, 51) & ~rect(0, 108, W, H)
 seam_l = seam_colony(joints, path_l, grow_on, 51, bite_l)
 specs = []

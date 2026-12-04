@@ -1190,12 +1190,19 @@ PLAYER_CURL = [            # asleep in a den: tail wrapped round the body, sac a
     "tt###oo###ttg.",
     ".tttttttttt...",
 ]
+PLAYER_REST = [            # at rest in a den, awake (ref-4): lying flat, belly on the floor, gills laid
+    ".........gg.........",  # back, tail low with the tip turned up, the sac pressed between chin and
+    "..........gggrrrr...",  # floor (3 x 2). 20 x 5, no daylight under the body
+    "......rrrrrr######e#",
+    "t.rrrr#######ooo###.",
+    "tt###########oOo##..",
+]
 
 
 def player(x, y, flip=False, pose='stand'):
     """(x, y) is the ground point under the middle of the body. Keys: body, flesh, rim, tail,
     gill, eye, organ, core, lamp (centre of the organ: put the hero lamp here)."""
-    rows = {'stand': PLAYER_STAND, 'dim': PLAYER_DIM, 'curl': PLAYER_CURL}[pose]
+    rows = {'stand': PLAYER_STAND, 'dim': PLAYER_DIM, 'curl': PLAYER_CURL, 'rest': PLAYER_REST}[pose]
     w = len(rows[0])
     m = sprite(rows, x - w // 2, y - len(rows) + 1, flip)
     out = {k: m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
@@ -1385,8 +1392,9 @@ def shutter(ctrl, thick=7.5, plate=7.0, slit_gain=1.0):
         side = 1.0 if c < 0 else -1.0                      # outside of the bend
         open_ = np.clip((abs(c) - 0.006) / 0.03, 0, 1) * slit_gain
         ox, oy = P[i] + nor[i] * side * r
-        # every plate edge shows as a notch on the outside: the body steps like a shutter
-        notch |= disc(ox + tang[i, 0] * 1.2, oy + tang[i, 1] * 1.2, 1.3)
+        # every plate edge shows as a notch on the outside, wider where the bend opens the gap:
+        # the body steps like a shutter going round its roller, so the silhouette is slats
+        notch |= disc(ox + tang[i, 0] * (1.2 + 0.8 * open_), oy + tang[i, 1] * (1.2 + 0.8 * open_), 1.3 + 1.3 * open_)
         if open_ > 0.2:
             ln = 1.5 + 3.0 * open_
             a = P[i] + nor[i] * side * (r - 0.3)

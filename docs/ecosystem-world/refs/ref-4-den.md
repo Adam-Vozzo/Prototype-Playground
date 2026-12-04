@@ -7,25 +7,33 @@ Painted by `tools/ecosystem-world/concept/ref4_den.py` (`--lights-off` renders r
 **What this frame locks.** The den, and how safety reads at a glance: a small dry valve chamber
 (nook 55 x 20 px under a 10 px soffit, chamber 100 x 75 px) cut into a mass of section masonry that
 fills most of the frame (K0 with the K2 hatch every 8 px, S1 cut lines, dashed K3 hidden lines for
-the main under the floor, the valve's spindle extension, the bore's sealed twin and a drain), so the
-pocket is enclosed on every side but one. Inside there is no food, no line, no grate and no water:
-the player's organ on true brick is the whole picture, graded with `LUT_DEN` split by owner
-(amber-lit pixels and the rims beside them K + B only, unlit wall K2/K3 courses with K1 joints and S1
-cut lines, copper K + V). The pool (radius 48) is shaped by the architecture: cut flat under the
-soffit's lip, opening past the lip's end as a broad fan up the back wall, the relieving arch and the
-valve, cut by the floor, with its hot core held to about 6 px on the floor under the chin (a taller
-core over a lying animal reads as a campfire). The den's machine is a gate valve on the main:
-rusted iron one step darker than brick, so in the pool it is a dark mass against lit brick, with the
-unlit yoke and hand-wheel kept as K3 on K2. The mouth is the one 10 px bore, copper in section (V2
-flanges at both ends, V1 inside back with K2 crown and invert), 30 px long from a 5 px step. The
-view out is cold and wet: the cistern at high tide, its line at y 128 just 13 px under the bore's
-sill and 4 px under the crust, tank light from a far arch behind the water, the gauge board, and
-the Shutter's head levelled under the line in front of the mouth, flat K1 against W3/W4 water, which
-lifts the line into T2 dashes over it. The animals: the player at rest (a new lying pose, 20 x 5,
-belly on the floor, B1 with a 2 px sac, facing the mouth), a stud asleep beside it in side view
-(dark dome, slit gut that lights nothing), a float on the line over the Shutter's back, and the
-Shutter (C2 slits on the outside of its bends, no two marks side by side at the head, so nothing
-reads as a pair of eyes). Warm, small and still inside; cold, open and moving outside; the only
-link is the bore. Measured: 28 colours; 90.5% of pixels below L* 12, 5.3% in L* 18-50, 0.34% above
-50, 0.09% above 70; emitters 0.09%; 31 C2 pixels; every measured check of
-`eblib.rubric(kind='den')` passes.
+the main under the floor, the valve's riser and spindle extension, the bore's sealed twin and a
+drain), so the pocket is enclosed on every side but one. Inside there is no food, no line, no grate
+and no water: the player's organ on true brick is the whole picture. It is the same lamp as in every
+other room (full glow, radius 56, four bands and the hot core), and the pool takes the room's shape:
+cut flat by the floor, cut by the soffit's lip on the left with a band running back under it into
+the nook, rising past the lip's end as a dome on the back wall (100 px wide in all), the lit leg of
+the relieving arch standing in it as a pale pilaster. The snap is split by light owner: pixels the
+amber owns (and the solids' rims beside them) use K0, K1 and B only, so nothing cool sits inside the
+warm pool; unlit wall is K2/K3 courses with K1 joints. The den's machine is a gate valve in an
+arched recess, 29 px wide and 61 px from the floor to the top of its hand-wheel, stacked the way
+every gate valve is (riser flange, body, bonnet flange, bonnet, gland, yoke, wheel). It is black
+iron: inside the pool a dark mass against lit brick, its bolts picked out, with a 3 px cast shadow
+on the wall on its far side (one extra depth read toward the lamp); above the pool the yoke and
+wheel are K3 on K2. The mouth is the one 10 px bore, copper drawn in section, 30 px long from a 10
+px step: V2 flanges 6 x 24 px at both ends, V1 inside with K2 crown and invert. It is the only
+surface that holds V with no light on it, so a den mouth can be found in the dark. The view out is
+cold and wet: a tidal gallery at high tide, its line at y 128, 13 px under the bore's sill and 4 px
+under the crust; one arch 60 px wide onto far halls that run away to the left (K steps above the
+line); below the line the tank by ref-2's recipe (a W5 skin, W4 to the bed, far piers two and one
+steps down, the back wall ink with faint courses), a tick-only gauge and two bead-strings. The
+Shutter lies in it with its head levelled 8 px under the line, 14 px from the mouth: flat K1 against
+the lit water, plate gaps notching the outside of each bend, 21 C2 pixels in them and no two side by
+side at the head; the line lifts 3 px over the head and the first bend (x 235 to 265) and breaks
+into T2 dashes, and is W5 over the rest of the back. The animals: the player at rest (pose `rest` in
+`eblib.py`: lying flat, 20 x 5, B1 with a 3 x 2 O1/O2 sac pressed between chin and floor, facing the
+mouth), a stud asleep under the lip behind its tail in side view (dark dome, slit gut that lights
+nothing), one shut on the valve's bonnet flange, and a float on the line over the Shutter's back.
+Warm, small and still inside; cold, open and moving outside; the only link is the bore. Measured: 28
+colours; 88.3% of pixels below L* 12, 7.7% in L* 18-50, 0.82% above 50, 0.11% above 70; emitters
+0.11% (E 18 px, O 6, T 39); every measured check of `eblib.rubric(kind='den')` passes.
