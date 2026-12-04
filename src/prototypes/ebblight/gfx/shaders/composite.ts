@@ -280,7 +280,7 @@ void main() {
 
   // caustics: water light thrown back up the wall, a gain on whatever owns the pixel
   float caus = 0.0;
-  if (sw(SW_CAUS) && u_tier < 2 && waterCol && (p.y < line0 || under) && abs(depth) <= ${f(C.CAUSTIC_REACH)}.0) {
+  if (sw(SW_CAUS) && u_tier < 2 && waterCol && (p.y < line0 || under) && abs(depth) <= ${f(C.CAUSTIC_REACH)}) {
     float rise = clamp(1.0 - abs(depth) / ${f(C.CAUSTIC_REACH)}, 0.0, 1.0);
     vec2 o1 = vec2(float(u_fx) * 3.0, 0.0), o2 = vec2(-float(u_fx) * 2.0, float(u_fx));
     float c1 = texture(u_caus, (wp + 0.5 + o1) / 64.0).r;
