@@ -151,15 +151,21 @@ it before the next wave.
    ref-6 and ref-7 are painted and the wet rule is one function (`eblib.wet_water`); the art
    director's review of them (Fable) is the last thing running in workflow
    `ebblight-round1b-engine-wave`. The doc sweep is done.
-3. **Animals, rooms, integration.** **Running**: workflow `ebblight-round1c-animals-rooms-integration`
-   (Opus; resume with `resumeFromRunId: wf_64b1988c-360`; the first half of the rooms is done and cached). In parallel: 13 grazers then 13b Lintel; 14 the other eight rooms in two halves; 15 part 1,
-   wiring (every open row of the contract table below, plus rest, death, bites, restart). Then 15
-   part 2: whole-game checks, soak on the full map, `capture.mjs all --name round-1`, and
-   `updates/round-1/README.md` indexing the captures for the critics.
-4. **Critics** (six, on Fable, `CRITICS.md`), then fixes or reverts, `ROUNDS.md`, a visual update
-   to the owner, PR, merge on green.
+3. **Animals, rooms, integration.** **Done and committed.** Float, Stud and Lintel; all twelve
+   rooms; wiring; the whole-game pass. `npm run build`, `lint-sim` and the validator are green; a
+   scripted play-through crosses every room at both tides; the 20-tide soak passes for seeds 1 to 3;
+   `capture.mjs all --name round-1` runs every step. The capture set lives in
+   `captures/round-1/` (regenerable, not in git) and is indexed in `updates/round-1/README.md`.
+   The measured rubric fails on every still (529 checks pass, 70 fail): look gaps for the critics.
+4. **Critics** (six, on Fable, `CRITICS.md`). **Running**: workflow `ebblight-round1d-critics`. Then:
+   fix what they flag or carry it into round 2, `ROUNDS.md`, a visual update to the owner, mark the
+   PR ready, merge on green.
 
 At the end of round 1, ask the owner to open the bench link on a real phone (`RULINGS.md` R8).
+
+**Images and the repo's size.** Evidence images are now about 12 MB in `updates/round-1/`. From
+round 2 on, builders save evidence to `captures/round-N/` (not in git); only the images picked for
+the owner's updates are copied into `updates/round-N/`.
 
 **Usage limit.** The 5-hour limit covers Opus agents as well as Fable. One window fits roughly
 eight to ten builder runs, so the engine wave will span more than one window. When a workflow
