@@ -28,7 +28,7 @@ from eblib import *          # noqa: E402,F401,F403
 NAME = 'ref-4-den'
 LIGHTS_OFF = '--lights-off' in sys.argv
 
-GLOW = 0.80      # resting: the sac slack, but awake enough to light the nook
+GLOW = 0.60      # resting: the sac slack, but awake enough to light the nook
 FLOOR = 125      # den floor
 YS = 128         # tide line in the cistern: high tide, 13 px under the bore's sill
 YHW = 124        # high-water crust: the tide has never reached the bore
@@ -50,12 +50,13 @@ PLAYER_REST = [
 # 1. GEOMETRY
 # =========================================================================
 solid = np.ones((H, W), bool)
-nook = rect(40, 95, 95, FLOOR)                          # low sleeping nook under a soffit
+nook = rect(40, 105, 95, FLOOR)                         # low sleeping nook under a soffit
 hall = rect(95, 50, 195, FLOOR)                         # the valve chamber
+lip = rect(95, 95, 115, 105)                            # the soffit runs on into the chamber: the bunk
 step = rect(180, 115, 195, FLOOR)                       # the step up to the bore
 bore = rect(195, 105, CX0, 115)                         # 10 px copper bore through the wall
 cistern = rect(CX0, CTOP, W, BED)
-den_air = (nook | hall) & ~step
+den_air = (nook | hall) & ~step & ~lip
 solid &= ~(den_air | bore | cistern)
 occ = solid.astype(np.float64)
 WATER_COLS = X[0] >= CX0
@@ -152,14 +153,14 @@ bs = bead_strings(specs, solid, up=True)
 # =========================================================================
 # 4. ACTORS
 # =========================================================================
-_m = sprite(PLAYER_REST, 64, FLOOR - len(PLAYER_REST))
+_m = sprite(PLAYER_REST, 92, FLOOR - len(PLAYER_REST))
 pl = {k: _m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
                                           ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
 pl['body'] = pl['flesh'] | pl['rim'] | pl['tail'] | pl['gill'] | pl['eye']
 _ys, _xs = np.nonzero(pl['organ'] | pl['core'])
-PLX, PLY = _xs.mean() + 0.5, _ys.mean() - 0.5
+PLX, PLY = _xs.mean() + 0.5, _ys.mean() - 1.0
 
-st_valve = stud(VCX - 14, 110, 'open')                 # asleep on the valve in the warm light, slot open
+st_valve = stud(VCX - 12, 113, 'open')                 # asleep on the valve in the warm light, slot open
 st_shut = stud(VCX + 9, 93, 'shut')                    # one more bolt on the bonnet
 studs = [st_valve, st_shut]
 
