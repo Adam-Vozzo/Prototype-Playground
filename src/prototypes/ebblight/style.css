@@ -1,22 +1,40 @@
-/* STUB(foundation): replace this file
-   Owner: interface (assignment 11). Every class prefixed eb-. The stub only frames the canvas
-   and the status line; K and S colours only. */
+/* Ebblight interface (assignment 11; ART_BIBLE section 10; DESIGN.md). Every class is prefixed
+   eb-. K and S ramps only:
+     K0 #04060a  K1 #0a1016  K2 #121c24  K3 #1b2a33
+     S1 #283a42  S2 #3d5254  S3 #5e736c  S4 #8fa08f  S5 #ccd3b8
+   Positions of the frame and the gutters are set by ui/shell.ts (whole-pixel fit, R8). */
 .eb {
+  --eb-k0: #04060a; --eb-k1: #0a1016; --eb-k2: #121c24; --eb-k3: #1b2a33;
+  --eb-s1: #283a42; --eb-s2: #3d5254; --eb-s3: #5e736c; --eb-s4: #8fa08f; --eb-s5: #ccd3b8;
+  --focus: var(--eb-s5);
+  --eb-tap: var(--tap, 40px);
   position: absolute;
   inset: 0;
-  background: #04060a;
-  color: #ccd3b8;
+  background: var(--eb-k0);
+  color: var(--eb-s5);
+  font: 500 14px/1.4 system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* The in-game Reduced motion switch drops UI motion too, as the OS setting does in the shell. */
+.eb.is-reduced { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; --dur-4: 0ms; }
+.eb-inset-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .eb-stage {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
   overflow: hidden;
 }
+
+/* ---------- the frame ---------- */
 .eb-frame {
-  position: relative;
-  grid-area: 1 / 1;
+  position: absolute;
+  background: var(--eb-k0);
 }
 .eb-canvas,
 .eb-overlay {
@@ -27,25 +45,402 @@
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
-.eb-overlay {
-  pointer-events: none;
-}
+.eb-overlay { pointer-events: none; }
+.eb.is-failed .eb-canvas { visibility: hidden; }
+.eb.is-failed .eb-move, .eb.is-failed .eb-buttons, .eb.is-failed .eb-hint { visibility: hidden; }
+
 .eb-status {
-  grid-area: 1 / 1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
   z-index: 1;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
   margin: 0;
   padding: 10px 16px;
   display: flex;
   gap: 10px;
   align-items: center;
-  background: #0a1016;
-  border: 1px solid #283a42;
+  background: var(--eb-k1);
+  border: 1px solid var(--eb-s1);
   border-radius: 8px;
-  font: 500 15px/1.4 system-ui, sans-serif;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  animation: eb-in var(--dur-3) var(--ease-out);
 }
-.eb-status[hidden] {
-  display: none;
+.eb-status > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.eb-status[hidden] { display: none; }
+/* The breathing dot: the ambient "working" signal while the rooms bake. */
+.eb-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--eb-s4);
+  animation: eb-breathe 1.2s ease-in-out infinite alternate;
 }
-.eb-status.is-error {
-  color: #ccd3b8;
+@keyframes eb-breathe { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes eb-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 6px)); } }
+
+.eb-fail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  box-sizing: border-box;
+  text-align: center;
+  background: var(--eb-k1);
+  border: 1px solid var(--eb-s1);
+  overflow: auto;
 }
+.eb-fail[hidden] { display: none; }
+.eb-fail p { margin: 0; max-width: 46ch; }
+.eb-fail-title { font-weight: 650; font-size: 16px; }
+.eb-fail-msg { color: var(--eb-s4); font: 13px/1.4 ui-monospace, monospace; word-break: break-word; }
+.eb-fail-hint { color: var(--eb-s4); }
+
+/* ---------- buttons ---------- */
+.eb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--eb-tap);
+  min-width: var(--eb-tap);
+  padding: 0 14px;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--eb-s5);
+  background: var(--eb-k2);
+  border: 1px solid var(--eb-s2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+@media (hover: hover) {
+  .eb-btn:hover:not(:disabled) { background: var(--eb-k3); border-color: var(--eb-s3); }
+}
+.eb-btn:active:not(:disabled),
+.eb-btn.is-held { background: var(--eb-k0); border-color: var(--eb-s4); transform: scale(0.96); }
+.eb-btn:disabled { opacity: 0.45; cursor: default; }
+.eb-btn.is-busy:disabled { opacity: 1; cursor: progress; }
+.eb-btn-primary { background: var(--eb-s2); border-color: var(--eb-s3); font-weight: 650; }
+@media (hover: hover) {
+  .eb-btn-primary:hover:not(:disabled) { background: var(--eb-s3); border-color: var(--eb-s4); }
+}
+.eb-icon-btn { padding: 0; }
+.eb-pause { gap: 6px; padding: 0 12px; }
+
+/* ---------- gutters (landscape) and dock (portrait) ---------- */
+.eb-side {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+  min-width: 0;
+}
+.eb-side-l { align-items: flex-start; justify-content: flex-end; }
+.eb-side-r { align-items: flex-end; justify-content: space-between; }
+.eb-side-r > .eb-pause { flex: none; }
+.eb-side-r > .eb-buttons { margin-top: auto; }
+.eb.is-landscape .eb-side { padding-bottom: 12px; }
+.eb.is-portrait .eb-side { padding: 8px 12px 16px; justify-content: flex-end; }
+.eb.is-portrait .eb-side-l:has(.eb-keys) { justify-content: flex-start; }
+.eb-hint-row {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.eb.is-landscape .eb-hint-row { display: none; }
+.eb-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  min-height: var(--eb-tap);
+  background: var(--eb-k1);
+  border: 1px solid var(--eb-s1);
+  border-radius: 8px;
+  color: var(--eb-s4);
+  font-size: 13px;
+  line-height: 1.3;
+  animation: eb-fade var(--dur-2) var(--ease-out);
+}
+.eb-hint > span { flex: 1; }
+.eb-hint .eb-icon-btn { border-color: transparent; background: transparent; flex: none; }
+.eb-hint[hidden] { display: none; }
+@keyframes eb-fade { from { opacity: 0; } }
+
+/* ---------- the key list (fine pointers) ---------- */
+.eb-keys { color: var(--eb-s4); font-size: 12px; line-height: 1.3; width: 100%; }
+.eb-keys-title { margin: 0 0 6px; font-size: 12px; font-weight: 650; color: var(--eb-s5); text-transform: none; }
+.eb-keys-list { margin: 0; display: grid; gap: 6px; }
+.eb-keys-list > div { display: grid; gap: 1px; }
+.eb-keys-list dt { color: var(--eb-s4); }
+.eb-keys-list dd { margin: 0; color: var(--eb-s5); font-weight: 600; }
+
+/* ---------- the move pad ---------- */
+.eb-move {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.eb-pad {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--eb-k1);
+  border: 1px solid var(--eb-s2);
+  box-sizing: border-box;
+  touch-action: none;
+  transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.eb-pad.is-held { border-color: var(--eb-s4); background: var(--eb-k2); }
+/* The deflection ring at half travel: inside it is sneak (CREATURES.md 3.3). */
+.eb-pad-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  border: 1px dashed var(--eb-s2);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.eb-pad.is-sneak .eb-pad-ring { border: 2px solid var(--eb-s4); background: var(--eb-k3); }
+.eb-pad.is-run .eb-pad-ring { border-color: var(--eb-s3); }
+.eb-pad-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--eb-s2);
+  border: 1px solid var(--eb-s3);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+/* Direct manipulation: the knob follows the thumb with no lag; it eases home on release. */
+.eb-pad.is-held .eb-pad-knob { transition: background-color var(--dur-1) var(--ease-out); background: var(--eb-s3); }
+.eb-pad-label {
+  font-size: 12px;
+  color: var(--eb-s4);
+  min-width: 6ch;
+  text-align: center;
+}
+.eb-move.is-off, .eb-buttons.is-off { opacity: 0.45; }
+.eb-move.is-off .eb-pad { pointer-events: none; }
+
+/* ---------- the action buttons: an arc for the right thumb ----------
+   [Brighten]
+   [Dim     ]
+   [Eat]   [Jump]     Jump the largest and lowest; 124 px wide so it fits the 132 px gutter. */
+.eb-buttons {
+  display: grid;
+  grid-template-columns: 52px 64px;
+  grid-template-rows: auto auto;
+  gap: 8px;
+  align-items: end;
+}
+.eb-pad-btn {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  touch-action: none;
+  border-radius: 10px;
+}
+.eb-btn-jump { grid-column: 2; grid-row: 2; width: 64px; height: 64px; border-radius: 50%; font-size: 14px; }
+.eb-btn-eat { grid-column: 1; grid-row: 2; width: 52px; height: 56px; margin-bottom: 20px; border-radius: 50%; }
+.eb-rocker {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  justify-self: end;
+  position: relative;
+  width: 88px;
+  display: grid;
+  border: 1px solid var(--eb-s2);
+  border-radius: 10px;
+  background: var(--eb-k1);
+  overflow: hidden;
+}
+/* The glow fill: the only glow read outside the sac (CREATURES.md 3.4). */
+.eb-rocker-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--eb-s1);
+  transform: scaleY(0.5);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: transform var(--dur-1) linear;
+}
+.eb-rocker .eb-pad-btn {
+  position: relative;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.eb-rocker .eb-pad-btn + .eb-pad-btn { border-top: 1px solid var(--eb-s2); }
+@media (hover: hover) {
+  .eb-rocker .eb-pad-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--eb-k3) 70%, transparent); }
+}
+.eb-rocker .eb-pad-btn:active:not(:disabled),
+.eb-rocker .eb-pad-btn.is-held { background: color-mix(in srgb, var(--eb-k0) 70%, transparent); transform: scale(0.96); }
+.eb-rocker .eb-pad-btn:focus-visible { outline-offset: -3px; }
+.eb-rocker .eb-pad-btn:disabled { opacity: 1; }
+@media (pointer: coarse) {
+  .eb-pause { min-height: var(--tap-lg, 48px); }
+}
+
+/* ---------- the pause menu ---------- */
+.eb-menu {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--eb-s5);
+  max-width: min(360px, calc(100vw - 24px));
+  width: 100%;
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.eb-menu.is-open { opacity: 1; transform: none; }
+.eb-menu::backdrop { background: rgb(4 6 10 / 0.78); }
+.eb-menu-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--eb-k1);
+  border: 1px solid var(--eb-s2);
+  border-radius: 12px;
+  font: 500 14px/1.4 system-ui, sans-serif;
+}
+.eb-menu-title { margin: 0; font-size: 18px; font-weight: 650; }
+.eb-menu-text { margin: 0 0 4px; color: var(--eb-s4); font-size: 14px; }
+.eb-menu-note { margin: 0; color: var(--eb-s4); font-size: 13px; }
+.eb-menu-note:empty { display: none; }
+.eb-menu-wide { width: 100%; justify-content: flex-start; min-height: var(--tap-lg, 48px); }
+
+.eb-disclose { justify-content: space-between; }
+.eb-chev { transition: transform var(--dur-3) var(--ease-out); }
+.eb-disclosure.is-open .eb-chev { transform: rotate(180deg); }
+.eb-disclosure.is-open .eb-disclose { border-color: var(--eb-s4); }
+.eb-disclosure-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-3) var(--ease-out);
+}
+.eb-disclosure.is-open .eb-disclosure-body { grid-template-rows: 1fr; }
+.eb-disclosure-inner { overflow: hidden; min-height: 0; display: grid; gap: 10px; }
+.eb-disclosure.is-open .eb-disclosure-inner { padding: 10px 2px 4px; }
+.eb-disclosure-inner .eb-keys-list { grid-template-columns: 1fr; font-size: 13px; }
+.eb-disclosure-inner .eb-keys-list > div { grid-template-columns: 1fr auto; gap: 8px; }
+.eb-disclosure-inner .eb-keys-list dd { text-align: right; }
+
+/* segmented control (radio group) */
+.eb-seg { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
+.eb-seg legend { padding: 0; margin-bottom: 6px; font-weight: 650; }
+.eb-seg-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; border: 1px solid var(--eb-s2); border-radius: 10px; background: var(--eb-k0); }
+.eb-seg-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: var(--eb-tap);
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.eb-seg-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.eb-seg-check { display: none; }
+@media (hover: hover) { .eb-seg-opt:hover { background: var(--eb-k3); } }
+.eb-seg-opt:active { transform: scale(0.96); }
+.eb-seg-opt:has(:checked) { background: var(--eb-s2); border-color: var(--eb-s4); font-weight: 650; }
+.eb-seg-opt:has(:checked) .eb-seg-check { display: block; }
+.eb-seg-opt:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* switch (role="switch" checkbox inside its label) */
+.eb-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-lg, 48px);
+  padding: 0 4px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+@media (hover: hover) { .eb-switch:hover .eb-switch-track { border-color: var(--eb-s4); } }
+.eb-switch-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.eb-switch-track {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--eb-k0);
+  border: 1px solid var(--eb-s3);
+  box-sizing: border-box;
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.eb-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--eb-s3);
+  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.eb-switch:active .eb-switch-track::after { transform: scale(0.9); }
+.eb-switch-input:checked + .eb-switch-track { background: var(--eb-s2); border-color: var(--eb-s4); }
+.eb-switch-input:checked + .eb-switch-track::after { transform: translateX(16px); background: var(--eb-s5); }
+.eb-switch-input:focus-visible + .eb-switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-status, .eb-hint { animation: none; }
+  .eb-status-dot { animation: none; opacity: 1; }
+}
+.eb.is-reduced .eb-status, .eb.is-reduced .eb-hint { animation: none; }
+.eb.is-reduced .eb-status-dot { animation: none; opacity: 1; }

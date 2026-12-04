@@ -32,7 +32,7 @@ const NODE_FILES = [
   'kit/senses.ts', 'kit/brain.ts',
   'species/*.ts',
   'eco/registry.ts', 'eco/population.ts', 'eco/abstract.ts', 'eco/growth.ts', 'eco/director.ts', 'eco/nav.ts',
-  'player/player.ts',
+  'player/player.ts', 'player/rig.ts',
 ];
 
 const RULES = [

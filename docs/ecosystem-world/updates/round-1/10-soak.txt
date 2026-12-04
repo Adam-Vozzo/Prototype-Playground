@@ -1,0 +1,240 @@
+Ebblight soak: seed 1, 20 tides, 312360 ticks (86.8 min of world time) in 5.2 s
+Rooms with grids: r00 r20 r11 r02 (4 of 12); the others are solid placeholders
+Species in play, clamps (map totals of CREATURES.md 4.2 scaled by the gridded rooms' share of each species' room capacity, 4.1):
+  float    clamp 5-16  opening stock 10  (share 0.26)
+  stud     clamp 16-39  opening stock 28  (share 0.28)
+  lintel   clamp 1-1  opening stock 1  (share 0.25)
+  not in play: turnkey, shutter, caisson (no def and not a round-1 species, or no lair in a gridded room)
+
+opening stock   tick       1  hash 34976609  float 9, stud 28, lintel 1  |  biomass r00 100% r20 100% r11 100% r02 100%
+    r00 Valve House     biomass 100%  stud 1
+    r20 Pump Hall       biomass 100%  float 1, stud 8
+    r11 Gate Gallery    biomass 100%  float 5, stud 9, lintel 1
+    r02 Low Beds        biomass 100%  float 3, stud 10
+after tide 1    tick    4200  hash 190a45b7  float 8, stud 28, lintel 1  |  biomass r00 96% r20 98% r11 98% r02 98%
+after tide 2    tick   19823  hash a676626c  float 6, stud 30, lintel 1  |  biomass r00 95% r20 91% r11 96% r02 97%
+after tide 3    tick   35800  hash 65aad923  float 5, stud 31, lintel 1  |  biomass r00 64% r20 93% r11 95% r02 88%
+after tide 4    tick   52019  hash ce6f29aa  float 5, stud 30, lintel 1  |  biomass r00 74% r20 95% r11 91% r02 94%
+after tide 5    tick   68529  hash 6cc42984  float 7, stud 29, lintel 1  |  biomass r00 84% r20 95% r11 89% r02 96%
+    r00 Valve House     biomass  84%  stud 2
+    r20 Pump Hall       biomass  95%  stud 10
+    r11 Gate Gallery    biomass  89%  float 7, stud 7, lintel 1
+    r02 Low Beds        biomass  96%  stud 10
+after tide 6    tick   84930  hash 461c0743  float 8, stud 29, lintel 1  |  biomass r00 90% r20 95% r11 90% r02 98%
+after tide 7    tick  101596  hash 15640fa3  float 10, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 88% r02 99%
+after tide 8    tick  117827  hash 635be152  float 10, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 84% r02 99%
+after tide 9    tick  134088  hash e3283f9a  float 9, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 82% r02 99%
+after tide 10   tick  150368  hash b25e2e0f  float 8, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 80% r02 99%
+    r00 Valve House     biomass  92%  stud 2
+    r20 Pump Hall       biomass  95%  stud 10
+    r11 Gate Gallery    biomass  80%  float 8, stud 7, lintel 1
+    r02 Low Beds        biomass  99%  stud 10
+after tide 11   tick  166639  hash eeb365fc  float 9, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 80% r02 99%
+after tide 12   tick  181944  hash 0a8340d4  float 8, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 79% r02 99%
+after tide 13   tick  198488  hash 6bc729df  float 7, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 81% r02 99%
+after tide 14   tick  214969  hash f2de6561  float 8, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 82% r02 99%
+after tide 15   tick  230802  hash 91b722f4  float 10, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 83% r02 99%
+    r00 Valve House     biomass  92%  stud 2
+    r20 Pump Hall       biomass  95%  stud 10
+    r11 Gate Gallery    biomass  83%  float 10, stud 7, lintel 1
+    r02 Low Beds        biomass  99%  stud 10
+after tide 16   tick  246693  hash c67d7e1d  float 9, stud 29, lintel 1  |  biomass r00 92% r20 95% r11 81% r02 99%
+after tide 17   tick  263020  hash 19ccf0c0  float 9, stud 28, lintel 1  |  biomass r00 92% r20 95% r11 80% r02 99%
+after tide 18   tick  279620  hash 2f7d0fd6  float 9, stud 28, lintel 1  |  biomass r00 92% r20 95% r11 79% r02 99%
+after tide 19   tick  296206  hash 9a19875a  float 9, stud 28, lintel 1  |  biomass r00 92% r20 95% r11 80% r02 99%
+after tide 20   tick  312360  hash cc0451f9  float 9, stud 28, lintel 1  |  biomass r00 92% r20 95% r11 80% r02 99%
+    r00 Valve House     biomass  92%  stud 2
+    r20 Pump Hall       biomass  95%  stud 10
+    r11 Gate Gallery    biomass  80%  float 9, stud 6, lintel 1
+    r02 Low Beds        biomass  99%  stud 10
+
+Range over the run (sampled every second):
+  float    4-10 (clamp 5-16; under the floor for 98 s between a death and the next slack's restock)
+  stud     28-31 (clamp 16-39)
+  lintel   0-1 (clamp 1-1; under the floor for 115 s between a death and the next slack's restock)
+  clamp floors checked at 39 slacks, after each restock
+  lowest biomass: r00 63.4%, r20 91.1%, r11 78.8%, r02 85.3% (must stay above 30%)
+
+Event log: 179 entries (release 5, stock 3, death 24, low 20, bud 3, knock 38, flood 19, high 19, light-fall 11, ebb 19, sprout 7, spawn 11)
+        1    0.0 min  release lintel #1 at r11 node 67 (opening stock)
+        1    0.0 min  stock float 9 (clamp 5-16, share 0.26 of the map)
+        1    0.0 min  stock stud 28 (clamp 16-39, share 0.28 of the map)
+        1    0.0 min  stock lintel 1 (clamp 1-1, share 0.25 of the map)
+     3534    1.0 min  death float in r11 by #1
+     4200    1.2 min  low slack
+     5582    1.6 min  bud stud in r20 node 23
+     5630    1.6 min  bud stud in r20 node 31
+     6044    1.7 min  knock
+     6080    1.7 min  knock
+     6643    1.8 min  flood, cycle 1
+    12043    3.3 min  high slack
+    12146    3.4 min  light-fall r20 at 823,153 12 px
+    12147    3.4 min  death float in r20 by starvation
+    14423    4.0 min  ebb, 46 beats this tide
+    17558    4.9 min  sprout r20 site 19 at 36,30
+    17574    4.9 min  death float in r11 by #1
+    19823    5.5 min  low slack
+    22002    6.1 min  knock
+    22038    6.1 min  knock
+    22601    6.3 min  flood, cycle 2
+    24516    6.8 min  bud stud in r00 node 5
+    27586    7.7 min  light-fall r00 at 97,112 24 px
+    27587    7.7 min  death player #0 in r00 by starvation
+    28001    7.8 min  high slack
+    28208    7.8 min  light-fall r02 at 188,518 12 px
+    28209    7.8 min  death float in r02 by starvation
+    29900    8.3 min  light-fall r02 at 188,518 12 px
+    29901    8.3 min  death float in r02 by starvation
+    30400    8.4 min  ebb, 46 beats this tide
+    32988    9.2 min  sprout r00 site 2 at 19,22
+    33620    9.3 min  sprout r02 site 14 at 37,31
+    35312    9.8 min  sprout r02 site 15 at 37,31
+    35800    9.9 min  low slack
+    35800    9.9 min  release float at r11 node 65 (under the clamp: 4 < 5)
+    36293   10.1 min  light-fall r11 at 548,333 8 px
+    36294   10.1 min  death stud in r11 by starvation
+    37441   10.4 min  knock
+    37477   10.4 min  knock
+    38040   10.6 min  flood, cycle 3
+    41705   11.6 min  sprout r11 site 19 at 45,30
+    43440   12.1 min  high slack
+    45605   12.7 min  spawn 1 float seedling in r11 node 64
+    46619   12.9 min  ebb, 48 beats this tide
+    47288   13.1 min  light-fall r02 at 188,518 12 px
+    47289   13.1 min  death float in r02 by starvation
+    52019   14.4 min  low slack
+    52700   14.6 min  sprout r02 site 16 at 37,31
+    53937   15.0 min  knock
+    53973   15.0 min  knock
+    54536   15.1 min  flood, cycle 4
+    56969   15.8 min  light-fall r11 at 513,283 8 px
+    56970   15.8 min  death stud in r11 by starvation
+    57173   15.9 min  light-fall r11 at 608,343 24 px
+    57174   15.9 min  death lintel #1 in r11 by starvation
+    59936   16.6 min  high slack
+    59936   16.6 min  release lintel #1 at r11 node 67 (under the clamp: 0 < 1)
+    62105   17.3 min  spawn 2 float seedlings in r11 node 65
+    62381   17.3 min  sprout r11 site 20 at 38,20
+    63129   17.5 min  ebb, 48 beats this tide
+    68529   19.0 min  low slack
+    70736   19.6 min  knock
+    70772   19.7 min  knock
+    71335   19.8 min  flood, cycle 5
+    76735   21.3 min  high slack
+    79205   22.0 min  spawn 1 float seedling in r11 node 64
+    79530   22.1 min  ebb, 47 beats this tide
+    84930   23.6 min  low slack
+    87491   24.3 min  knock
+    87527   24.3 min  knock
+    88090   24.5 min  flood, cycle 6
+    90893   25.2 min  light-fall r11 at 608,343 24 px
+    90894   25.2 min  death lintel #1 in r11 by starvation
+    93490   26.0 min  high slack
+    93490   26.0 min  release lintel #1 at r11 node 67 (under the clamp: 0 < 1)
+    96053   26.7 min  spawn 2 float seedlings in r11 node 64
+    96196   26.7 min  ebb, 47 beats this tide
+   101596   28.2 min  low slack
+   103726   28.8 min  knock
+   103762   28.8 min  knock
+   104325   29.0 min  flood, cycle 7
+   109725   30.5 min  high slack
+   112427   31.2 min  ebb, 47 beats this tide
+   117827   32.7 min  low slack
+   119943   33.3 min  knock
+   119979   33.3 min  knock
+   120542   33.5 min  flood, cycle 8
+   124445   34.6 min  light-fall r11 at 608,343 24 px
+   124446   34.6 min  death lintel #1 in r11 by starvation
+   125942   35.0 min  high slack
+   125942   35.0 min  release lintel #1 at r11 node 67 (under the clamp: 0 < 1)
+   128688   35.7 min  ebb, 47 beats this tide
+   133950   37.2 min  death float in r11 by #1
+   134088   37.2 min  low slack
+   136165   37.8 min  knock
+   136201   37.8 min  knock
+   136764   38.0 min  flood, cycle 9
+   142164   39.5 min  high slack
+   144968   40.3 min  ebb, 47 beats this tide
+   149370   41.5 min  death float in r11 by #1
+   150368   41.8 min  low slack
+   152465   42.4 min  knock
+   152501   42.4 min  knock
+   153064   42.5 min  flood, cycle 10
+   158464   44.0 min  high slack
+   161213   44.8 min  spawn 2 float seedlings in r11 node 40
+   161239   44.8 min  ebb, 47 beats this tide
+   163134   45.3 min  death float in r11 by #1
+   166639   46.3 min  low slack
+   168140   46.7 min  knock
+   168176   46.7 min  knock
+   168739   46.9 min  flood, cycle 11
+   174139   48.4 min  high slack
+   176544   49.0 min  ebb, 46 beats this tide
+   178878   49.7 min  death float in r11 by #1
+   181944   50.5 min  low slack
+   184314   51.2 min  knock
+   184350   51.2 min  knock
+   184913   51.4 min  flood, cycle 12
+   190313   52.9 min  high slack
+   193088   53.6 min  ebb, 47 beats this tide
+   195666   54.4 min  death float in r11 by #1
+   198488   55.1 min  low slack
+   200461   55.7 min  knock
+   200497   55.7 min  knock
+   201060   55.9 min  flood, cycle 13
+   206460   57.4 min  high slack
+   208961   58.0 min  spawn 2 float seedlings in r11 node 65
+   209569   58.2 min  ebb, 48 beats this tide
+   212982   59.2 min  death float in r11 by #1
+   214969   59.7 min  low slack
+   216635   60.2 min  knock
+   216671   60.2 min  knock
+   217234   60.3 min  flood, cycle 14
+   222634   61.8 min  high slack
+   224957   62.5 min  spawn 2 float seedlings in r11 node 65
+   225402   62.6 min  ebb, 47 beats this tide
+   230802   64.1 min  low slack
+   232594   64.6 min  knock
+   232630   64.6 min  knock
+   233193   64.8 min  flood, cycle 15
+   238593   66.3 min  high slack
+   241293   67.0 min  ebb, 47 beats this tide
+   243558   67.7 min  death float in r11 by #1
+   246693   68.5 min  low slack
+   248371   69.0 min  knock
+   248407   69.0 min  knock
+   248970   69.2 min  flood, cycle 16
+   254370   70.7 min  high slack
+   257105   71.4 min  spawn 1 float seedling in r11 node 40
+   257620   71.6 min  ebb, 48 beats this tide
+   259494   72.1 min  death float in r11 by #1
+   262553   72.9 min  light-fall r11 at 473,228 8 px
+   262554   72.9 min  death stud in r11 by starvation
+   263020   73.1 min  low slack
+   265256   73.7 min  knock
+   265292   73.7 min  knock
+   265855   73.8 min  flood, cycle 17
+   271255   75.3 min  high slack
+   273773   76.0 min  spawn 1 float seedling in r11 node 66
+   274220   76.2 min  ebb, 48 beats this tide
+   277110   77.0 min  death float in r11 by #1
+   279620   77.7 min  low slack
+   281927   78.3 min  knock
+   281963   78.3 min  knock
+   282526   78.5 min  flood, cycle 18
+   287926   80.0 min  high slack
+   290261   80.6 min  spawn 1 float seedling in r11 node 65
+   290806   80.8 min  ebb, 47 beats this tide
+   295614   82.1 min  death float in r11 by #1
+   296206   82.3 min  low slack
+   297941   82.8 min  knock
+   297977   82.8 min  knock
+   298540   82.9 min  flood, cycle 19
+   303940   84.4 min  high slack
+   306269   85.1 min  spawn 1 float seedling in r11 node 65
+   306960   85.3 min  ebb, 48 beats this tide
+   311370   86.5 min  death float in r11 by #1
+   312360   86.8 min  low slack
+
+Determinism: second run gives the same 21 hashes (final cc0451f9 / cc0451f9)
+PASS: every species inside its clamp at every slack, never over it, every room above 30% biomass, no NaN, same hashes
