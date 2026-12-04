@@ -823,7 +823,7 @@ export interface CaptureMeta {
   lineY: number[];                              // W entries, for the rubric's line checks
   waterMask: string;                            // PNG data URL, white = pixel under water
   bodyMask: string;                             // PNG data URL, white = animal, solid or foreground pixel that may break the line
-  carmineMax: number;                           // 16, or 48 with a Shutter on screen
+  carmineMax: number;                           // C2 budget of this frame: the sum over hunters on screen, 16 each, 48 for a Shutter
 }
 export interface SheetOpts { id: number; frames: number; every: number; cols: number; scale: number; pad: number }
 export interface FlickerResult {
@@ -1078,7 +1078,7 @@ every tier. Tiers only remove secondary effects.
 | Art bible class | Computed | Stored | Used |
 | --- | --- | --- | --- |
 | **Ambient**, a cool scalar map near 0.13 | `light/lightbake.ts`, at bake: 0.50 plus a bump near the low line and one toward open halls, clipped to 1.3 | `light.r` | composite: the floor under every family, saturation 0.25, hard edge |
-| **Grate shaft**, parallel rays, 3 flat steps | `lightbake.ts`, at bake: rays from each `grille` or `slit` prop, leaning by its `lean`, stopped by play-plane solids, dimming down the wall, cut to 0.45, 0.72, 1.0 with a Bayer edge. Rays are marched on the world tile grid, so a shaft that leaves through a south exit lights the room below too | `light.g` | composite: grate family (stone, or ash where `grateIsAsh`), saturation 0.2, cap 0.80. An animal's shadow is one read of the dynamic layer at `shaftShadow`: x 0.5 |
+| **Grate shaft**, parallel rays, 3 flat steps | `lightbake.ts`, at bake: rays from each `grille` or `slit` prop, leaning by its `lean`, stopped by play-plane solids, dimming down the wall, cut to 0.45, 0.72, 1.0 with a Bayer edge. Rays are marched on the world tile grid, so a shaft that leaves through a south exit lights the room below too. The machine and proud pipes (L2) shadow the wall behind them at bake, also with one offset read: shaft x 0.45 on a wall pixel that the L2 mask shifted by (-3, 5) px covers (`ref3_pumphall.py` stage 5b; an animal's offset there is (-3, 3), `ref1_gallery.py`) | `light.g` | composite: grate family (stone, or ash where `grateIsAsh`), saturation 0.2, cap 0.80. An animal's shadow is one read of the dynamic layer at `shaftShadow`: x 0.5 |
 | **Food light**, solved once per emitter group, 5 bands | `lightbake.ts`, at bake, per group: up to 56 emitter pixels of the group's sites picked by hash; for each map texel the sum of `(1 - (d/r)^2)^2 x visibility`, visibility sphere-traced on the room's distance field (16 steps at most); blurred 1 to 3 texels; times `poolMask` | `food`, 12 one-byte maps of 160 x 90, uploaded as 3 RGBA8 textures | composite: `sum(gain[g] x map[g])`, 9 px noise wobble, cut by `POOL_CUTS`; small lamps are taken in with `max`. Food family, saturation 0, cap 0.36. `gain = 0.25 + 0.75 x biomass` |
 | **Organ lamp**, analytic | composite, per pixel | uniforms | `r = 16 + 40 x glow`; `(1 - (d/r)^2)^2`; shadow by marching `geom.b` toward the lamp, 14 fetches at most; wobble; `HERO_CUTS` (four bands and a core); x 3; relief from two reads of `albedo.a` 1 and 3 px toward the lamp; x `light.a` (iron 0.8, the den valve 0.3). Amber family, saturation 1, cap 0.62 |
 | **Gut lamps**, 12 at most | composite, per pixel | uniforms | radius 7 to 10 px, two bands, no shadow; part of the food family |
@@ -1566,22 +1566,67 @@ rule's escalation is ever used, assignment 6 is the first candidate: it carries 
 
 ## 9. Open points for the other documents
 
-- **ART_BIBLE.md section 4:** "cascades run at room load" should read "solved once per room on the
-  CPU". Same maps, same bands, same rule (never per frame, never from moving emitters).
-- **WORLD.md 2.1, lag:** only r01 lags (4.3 item 5). The other rooms' half-lives would put a step
-  of up to 20 px in the line at open edges; they become the delay of the beat's surge instead.
+Status after the round-0 completeness check: the points marked done are now written into the
+documents they name; the rest are still open.
+
+- **ART_BIBLE.md section 4 (done):** "cascades run at room load" should read "solved once per room
+  on the CPU". Same maps, same bands, same rule (never per frame, never from moving emitters).
+- **WORLD.md 2.1, lag (done):** only r01 lags (4.3 item 5). The other rooms' half-lives would put a
+  step of up to 20 px in the line at open edges; they become the delay of the beat's surge instead.
   Events for the bottom and middle rows then happen at the `Lw` times of 2.3 with nothing added.
 - **WORLD.md 2.2, r11:** by the sill rule the west pool is held by the kerb top (row 27), not the
-  weir (row 28). Either lower the kerb or add `prop drain` joining the two pools.
-- **WORLD.md 1.5, S1:** the vent rule puts the bell's line at the throat's lower lip (row 13);
-  WORLD.md says row 10. `prop pocket ... line=10` pins it if that is what is wanted.
-- **Room format additions:** marks `t` (Turnkey home) and `c` (Caisson home); props `drain` (two
-  pools share a level) and `pocket` (pin a pocket's line); in `world.map`, `source r32 E` and a
-  start second on the `tide` line. Paths: `src/prototypes/ebblight/world/world.map` and
-  `world/rooms/rCR.room`.
+  weir (row 28). Either lower the kerb or add `prop drain` joining the two pools. (WORLD.md 4.5 now
+  says r11 needs the `drain`; the prop is not yet in the r11 header of 5.1.)
+- **WORLD.md 1.5, S1 (done):** the vent rule puts the bell's line at the throat's lower lip (row
+  13); WORLD.md says row 10. `prop pocket ... line=10` pins it, and WORLD.md 1.5 now says so.
+- **Room format additions (listed in WORLD.md 4.2 and 4.5; argument syntax still to be fixed by
+  assignment 2):** marks `t` (Turnkey home) and `c` (Caisson home); props `drain` (two pools share a
+  level) and `pocket` (pin a pocket's line); in `world.map`, `source r32 E` and a start second on
+  the `tide` line. Paths: `src/prototypes/ebblight/world/world.map` and `world/rooms/rCR.room`.
 - **WORLD.md 2.3, moving machine parts** (crosshead lift, flap, clack, flywheel spokes): the
   `Mover` type is in the contract; they are round 2, with r21.
 - **CREATURES.md 0.1:** `light_at` is `LightField.at`: baked maps in the visible room, a coarse
   estimate elsewhere. The 64 x 36 grid is not kept as a separate model.
 - **T §6, the mist grid:** dropped. The art bible has no drifting mist; motes are particles and the
   far-hall "mist" of ref-3 is baked.
+
+### 9.1 Found by the completeness check (round 0), still open in this file
+
+1. **The back plane.** Decision 1 makes collision tiles only, but studs graze the gate leaf, the
+   volute and the wall in every frame, and flora grows there. Nothing says how a crawler moves over
+   wall and machine pixels (which are not tiles), how the sim knows where the wall stops at an arch
+   or a bay, or what an abstract stud count stands on.
+2. **Den region.** `REGION.DEN` is per pixel in `geom.a`, but a room file has one `lut`. D2 is in a
+   `dry` room and D3 in an `ash` room, and ref-4's rule (amber-owned pixels snap to K0, K1 and B
+   only) needs the den table inside the chamber. Proposed: the baker writes DEN on the tiles
+   reachable from `d` without passing `O` (validator rule 4) and on their rims.
+3. **Two wet rules, one tide.** 4.2 item 4 has a murk blend (0.72 wall, 0.8 machine: ref-1's sheet)
+   and a stepped tank (wall 3 steps down, machine 4: ref-2, whose script uses murk 0.42 and 0.30).
+   Nothing says when a pixel uses which, and a room passes from one to the other as the line rises.
+   It needs one rule that is continuous in depth, and a tide time-lapse to check it.
+4. **Machine flora and colony size.** How a growth point becomes a colony on a machine's rivets,
+   and how far it spreads, is not specified here or in WORLD.md (its 7.1 item 4). The reference
+   scripts place zones and densities by hand.
+5. **The Caisson's air pocket** (CREATURES.md 2.6) is a moving dry volume with its own line under
+   the room's water. One surface per column and tile bodies cannot hold it. Round 2, but the
+   contract (`Water.depth`, `RoomWater`) may need a hook.
+6. **Studs and the bore.** `BORE` is open to the player only and `WHO` has two classes, yet studs
+   sleep in dens (CREATURES.md 2.2, 4.1; ref-4). Either studs collide as `WHO.PLAYER` at a bore or
+   `enter()` places them inside.
+7. **Save.** `SaveState` has no sprouted sites (colonies seeded by light-falls) and no record of
+   where the player wakes; what triggers a save is WORLD.md 7.1 item 1.
+8. **Phone layout.** The pad goes "outside the canvas where the viewport allows". On a phone with a
+   device pixel ratio of 3, `fit()` gives: at 390 x 844 a picture 320 CSS px wide (3 device pixels,
+   1 CSS px, per game pixel: the player is 20 x 6 CSS px); at 844 x 390, under the host's top bar,
+   6 device pixels per game pixel (640 x 360 CSS px) does not fit, and 5 (533 x 300) leaves about
+   155 px each side before safe areas, against a 120 px move pad. The shell needs a stated rule per
+   orientation, which orientation the game is tuned for, and what happens when the pad cannot stay
+   outside the frame (the art bible puts nothing inside it).
+9. **Round-1 scope.** Assignment 4 makes `volute.ts` optional, but assignment 12 compares r12 with
+   ref-2 and risk 17 forbids a stand-in machine in a captured room. The creature kit's only client
+   in round 1 is bead-strings, and the player is four stamped poses: no jointed body is animated
+   until round 2, so the kit and the motion critic are untested for a whole round.
+10. **Repo rules.** The boot is asynchronous: besides the narrated line, any button that starts
+    work (Restart, Quality) calls `setBusy()` from `src/lib/feedback.ts` (CLAUDE.md, DESIGN.md §5).
+    DESIGN.md §3 asks for verb labels: "Brighten" and "Dim" (the move names of CREATURES.md 3.3)
+    fit better than "Glow +" and "Glow -".

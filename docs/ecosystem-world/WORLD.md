@@ -20,10 +20,12 @@ exact movement numbers come from `CREATURES.md`. Room entries name the art bible
   columns open on both border rows (y 35 of the upper room, y 0 of the lower). Ranges must be equal on
   both sides. Every border tile outside a declared exit is solid. The outside of the 4 x 3 map is solid.
 - **Player for layout.** Art bible: 20 x 6 px, low and long. For layout it needs 2 tiles of clearance
-  (10 px), shafts 2 tiles wide or more, and rooms are built to a jump of **3 tiles up and 5 across**
-  (brief: about 4 and 7; the margin is for the creature designer's final numbers). Climbing is on rungs
-  and chains only. Breaching from water clears 2 tiles. Lintel corridors (marked `lintel` below) are
-  at least 21 tiles tall or 12 wide, so the 11 x 20 tile lintel fits.
+  (10 px), shafts 2 tiles wide or more, and rooms are built to a jump of **2 tiles up and 4 across**
+  (`CREATURES.md` 3.3: apex 14 px, about 23 px across; a 3-tile rise or a 5-tile gap cannot be jumped).
+  The walk test climbs rungs and chains only. The real player also climbs brick and ashlar faces for
+  up to 6 s and never iron (`CREATURES.md` 3.3), so the test under-counts its reach; which faces
+  count is an open point (section 7). Breaching from water clears 2 tiles. Lintel corridors (marked
+  `lintel` below) are at least 21 tiles tall or 12 wide, so the 11 x 20 tile lintel fits.
 
 ## 1. The map
 
@@ -45,7 +47,7 @@ tidal   | West Sluice    = Gate Gallery   = Rod Shaft      L Spillway       |
 row 2   | r02            | r12            | r22            | r32            |
 drowned | Low Beds       L Volute Cistern L The Heart      L Outfall        |
         | tidal feeding  | feeding        | lair, S3       | vista, S1      |
-        | food beds      | food on volute | carmine        | outside light  |
+        | food beds      | food on volute | food, C accent | outside light  |
         +----------------+----------------+----------------+----------------+
  =  east-west link       ||  north-south link (narrow)     L, LLLL  lintel-wide link
  *  live hidden pipe (secret S2)                            XX  the Heart flap: opens from r22 only
@@ -85,8 +87,10 @@ Closed: r10-r11 only (the gate's head wall: the hub keeps a solid vault over it)
 1. **West ring:** r01 - r11 - r12 - r02 - r01 (walkway, roof well, colonnade, penstock shaft).
 2. **East ring:** r20 - r30 - r31 - r21 - r20 (deck, spillway, shaft, rod drop).
 3. **Upper ring:** r00 - r10 - r20 - r21 - r11 - r01 - r00. The long dry way home.
-4. **Low ring:** r11 - r21 - r31 - r32 - r22 - r12 - r11. Before the flap opens this is the only way
-   from the hub to the Heart; once it is open the ring shortens to r11 - r21 - r22 - r12 - r11.
+4. **Low ring:** r11 - r21 - r31 - r32 - r22 - r12 - r11. From the hub the Heart is two rooms away
+   through r12 with or without the flap. From the rod shaft (r21, den D2, the upper hub above it) it
+   is three rooms either way round until the flap opens; once it is open the ring shortens to
+   r11 - r21 - r22 - r12 - r11.
 
 The room graph has 16 linked room pairs over 12 rooms: cycle rank 5. Every room has at least two
 neighbours, so no room is the end of a spoke.
@@ -98,8 +102,9 @@ on its north side. From r21 it is an iron plate in the floor of the rod shaft, f
 dashed hidden line drops from it to the Heart. From r22 the player climbs the pump casing (rungs on
 x 40, y 2-21) or swims up at high tide, and pushes it: it swings up into r21 and its counterweight
 lever falls past the crosshead guide and jams. From then on it stays open (world state, saved), and
-r21 to r22 is a 4-tile drop or climb. Before it opens, reaching the Heart from the hub takes the low
-ring (5 rooms); after, 2. The Shutter can use it too once it is open (it is 20 px wide): opening it
+r21 to r22 is a 4-tile drop or climb. Before it opens, the rod shaft and den D2 are three rooms from
+the Heart (by r11 and r12, or by r31 and r32); after, one. The hub itself is two rooms from the Heart
+through r12 either way. The Shutter can use it too once it is open (the flap is 20 px wide): opening it
 lets the apex into the rod shaft at high tide. That is the price.
 
 ### 1.5 Dens and secrets
@@ -119,7 +124,8 @@ lets the apex into the rod shaft at high tide. That is the price.
   rows 2-9 with its own line at y 10 (a 40 px pocket). Inside: the one undisturbed colony in the bottom row
   (seam-glow on every course, threads lying on the floor). The throat is 10 px: the Shutter (15 px)
   cannot follow. It is a refuge for the whole flood, and the line inside rises and falls a tile with
-  each beat.
+  each beat. The engine's vent rule would put this line at the throat's lower lip (row 13), so r32
+  pins it at row 10 with a `pocket` prop (`ENGINE.md` 4.3 item 3).
 - **S2 Gauge Loft.** In r10 one of the dashed hidden lines in the east wall ends at a broken flange on
   a ledge (x 52-55, y 16-17). It is a real pipe: the player crawls 14 tiles inside masonry (r10 x 56-63,
   r20 x 0-5, rows 14-15) into a sealed chamber above the pump hall's walkway. In it: the master gauge of
@@ -175,13 +181,17 @@ out the same way. One cycle, `T = 270 s` (4.5 min):
 | Ebb | 180-270 | `46 + 57 x s(u)`, u = (t - 180) / 90 | no beats: drain, gurgle, drips off the crust |
 
 `s(u) = u^2 (3 - 2u)`. Range 57 tiles (285 px); fastest rate 0.95 tiles/s (4.8 px/s) at mid-flood, so
-the tide is a deadline, not a chase (swimmers make 40-60 px/s). Each beat adds a 1 px surge to every
+the tide is a deadline, not a chase (the player swims 26 to 32 px/s, the Shutter 40 to 70). Each beat adds a 1 px surge to every
 water column in the map, standing water included. Each slack is drawn in `45 +/- 10 s` per cycle
 from the world seed; flood and ebb stay 90 s, so a cycle is 250 to 290 s.
 
-Each room follows `Lw` through its openings with a half-life (techniques §5.1): r32 0 s, r12 and r31 2 s,
-r02 and r22 3 s, r11 and r21 4 s, r01 10 s. Rooms keep water up to their lowest outlet (sill pools).
-Times below are for `Lw` itself; add about two half-lives for a room.
+Only r01 lags the level: every one of its links is 6 tiles or narrower, so its water follows `Lw`
+with a half-life of 10 s (`ENGINE.md` 4.3 item 5). Every other room stands at `Lw` exactly, because
+rooms joined by a wide opening share one surface (r11, r21 and r31 are one pool and cannot stand at
+three heights). For those rooms the `lag` value (r32 0 s, r12 and r31 2 s, r02 and r22 3 s, r11 and
+r21 4 s; "half-life" in the room entries of section 3) delays only the beat's surge and sound in
+that room. Rooms keep water up to their lowest outlet (sill pools). Times below are for `Lw` itself
+and hold in every room but r01, which follows 10 to 20 s later.
 
 ### 2.2 Water in every room
 
@@ -346,9 +356,11 @@ room. Exits repeat section 1.2 from the room's side.
 ### r21 Rod Shaft
 
 - **Role:** gauntlet (vertical), den D2. **Biome:** tidal.
-- **Dominant light:** the tide itself. Ash light falling down the rod drop from r20 (cols 10-12) lands
-  on the line, so the line is the brightest thing in the shaft and climbs it in the flood, throwing
-  caustic dashes up the walls. **Accent:** T.
+- **Dominant light:** the tide itself. Grate light falling down the rod drop from r20 (cols 10-12)
+  lands on the line, so the line is the brightest thing in the shaft and climbs it in the flood,
+  throwing caustic dashes up the walls. Below the room edge this light is cold stone: ash stays in
+  the upper works (art bible §2), and r20's own slot (x 32-39, leaning left) does not reach the
+  drop, so r21 needs a `grille` or `slit` prop of its own over cols 10-12. **Accent:** T.
 - **Set pieces:** the pump rod (L2, x 30-31, full height) and its crosshead, an iron platform 6 x 2
   tiles (x 28-33) that strokes y 14-26 once per beat (the beat-driven lift); the flap plate in the floor
   (cols 36-39); the gantry end and den D2 at the top of the west side.
@@ -411,9 +423,10 @@ room. Exits repeat section 1.2 from the room's side.
 ### r22 The Heart
 
 - **Role:** secret (S3) and the Shutter's lair; the shortcut. **Biome:** drowned.
-- **Dominant light:** carmine. At low tide the Shutter lies coiled in the heart pit, stranded, and a
-  coiled Shutter leaks carmine from every bend: the only light in the room besides threads floating
-  up in the pit pool. **Accent:** C.
+- **Dominant light:** food on the casing's flange bolts and the threads floating up in the pit pool,
+  kept sparse. Carmine is the accent, not a light: it never casts (art bible §2, §4) and stays
+  inside the Shutter's 48 px. At low tide the Shutter lies coiled in the heart pit, stranded, and a
+  coiled Shutter leaks carmine from every bend: the thing you look at in the room. **Accent:** C.
 - **Set pieces:** the pump-heart, a double-acting pump body 160 x 155 px (L2, x 14-46, y 2-33) with the
   rod entering its top cover at x 30-31; the heart pit (x 18-44, rim y 22, holds water at low); the
   valve chest (S3) on its east flank; the flap in the ceiling (cols 36-39); rungs up the casing (x 40,
@@ -441,8 +454,9 @@ room. Exits repeat section 1.2 from the room's side.
 
 ## 4. Room file format
 
-One file per room, `src/prototypes/ebblight/rooms/rCR.room` (proposed; `ENGINE.md` owns the path), and
-one `world.map` holding the `world` block below. Plain text, `#` starts a comment in header lines.
+One file per room, `src/prototypes/ebblight/world/rooms/rCR.room`, and one
+`src/prototypes/ebblight/world/world.map` holding the `world` block below (paths from `ENGINE.md`
+section 1). Plain text, `#` starts a comment in header lines.
 
 ### 4.1 Header
 
@@ -453,7 +467,7 @@ biome tidal                    # upper | den | tidal | drowned
 role hub                       # hub | feeding | gauntlet | den | secret | vista
 lut dry                        # dry | ash | den: the LUT above the line; below the line is always LUT_WET
 tide 28 10                     # low and high line rows; '-' for none, 'above' for a drowned room's high
-lag 4                          # half-life in seconds
+lag 4                          # seconds: in r01 the level's half-life, elsewhere the delay of the beat's surge (2.1)
 exit E 12-32 lintel            # one line per opening: side, range, flags (lintel, secret, door=<prop id>)
 pool A 27 18                   # food-light group centres, at most 3
 prop machine L2 20 3 20 28 kind=sluice-gate
@@ -467,8 +481,8 @@ Kinds: `machine` (the room's one colossal machine: `kind=` names its painter), `
 `farhall` (L0, with `vp=x,y` and `steps=`), `grille` (a light source over solid tiles: `light=ash|stone`,
 `lean=`, `steps=`), `gauge` (tick board), `pipe` (`hidden=1` for a dashed line inside solid, `to=` the
 edge it leaves by), `rod`, `chain` and `fg` (L5 foreground), `flange`, `door` (an `X` region with
-`opens-from=` a side and `state=closed|open`), `slit` (light only). Props never change collision
-except `door`.
+`opens-from=` a side and `state=closed|open`), `slit` (light only), and the two water props of
+section 4.5, `drain` and `pocket`. Props never change collision except `door`.
 
 ### 4.2 Legend
 
@@ -489,7 +503,7 @@ except `door`.
 | `O` | den mouth, the 10 px bore: always a 2 x 2 block | open to the player only |
 | `d` | den rest spot, one per den | open |
 | `p` | player start, one in the world | open |
-| `s` `f` `l` `h` | home node of a stud, float, lintel, Shutter (not a trigger: where the abstract simulation starts it and where it returns) | open |
+| `s` `f` `l` `h` `t` `c` | home node of a stud, float, lintel, Shutter, Turnkey, Caisson (not a trigger: where the abstract simulation starts it and where it returns) | open |
 
 ### 4.3 Validator rules
 
@@ -510,8 +524,9 @@ A room file fails if any of these is false:
 7. `p`, `s`, `l`, `d` stand on solid or `=`. `f` sits on the room's low line row (tidal, drowned) or on
    the top row of standing water.
 8. Props lie inside the room, and a `door` prop covers exactly the `X` tiles it names.
-9. Walk test at low and at high tide (coarse player: 2 tiles tall, rise 3, gap 5, rungs, chains,
-   swimming, breach 2): from every exit the player reaches every other exit in at least one tide
+9. Walk test at low and at high tide (coarse player: 2 tiles tall, rise 2, gap 4, rungs, chains,
+   swimming, breach 2; the four grids of section 5 were run at the first draft's rise 3 and gap 5
+   for 5.5, and re-run at these numbers with the same result, section 7): from every exit the player reaches every other exit in at least one tide
    state (a `secret` exit may lead only to its secret), and every `d` in both. At least half the growth
    points are within 1 tile of the player's path (bead-strings count along 8 tiles of thread) in some
    state; the rest are grazer-only and listed. The report lists which exits each entry reaches in
@@ -568,6 +583,26 @@ secret S1 r32 air-bell
 secret S2 r20 gauge-loft
 secret S3 r22 valve-chest
 ```
+
+### 4.5 Additions the engine needs
+
+`ENGINE.md` (sections 4.3 and 9) adds these to the format. They are part of it; the blocks above
+were validated before they existed and do not use them yet.
+
+- **Marks** `t` (Turnkey home) and `c` (Caisson home). `t` touches a solid (it clamps on a floor, a
+  wall or a ceiling); `c` stands on solid in a bottom-row room. Engine rule E6 also checks that
+  every home mark is on a tile its body type may use at some tide step. Homes proposed in section 7
+  are not yet in any grid.
+- **Prop `drain`:** two pools in one room share a level (a hidden pipe joins them). r11 needs one
+  between its west pool and its east pool: without it the sill rule holds the west pool at the kerb
+  top (row 27) and the line of ref-1 (row 28) is not reached.
+- **Prop `pocket`:** pins the line of a trapped-air pocket at a row (`line=10` for the S1 air bell).
+- **`world.map`:** a `source r32 E` line (where the river enters) and the start second of the cycle
+  (200) on the `tide` line.
+
+The exact arguments of `drain` and `pocket`, and how the `tide` line carries the start second, the
+slack jitter (10 s) and the knock (35 s into low slack), are not written anywhere yet: the world-data
+builder (engine assignment 2) fixes them in `world/roomfile.ts` and records them here.
 
 ## 5. Key room grids
 
@@ -911,11 +946,58 @@ the low slack, the warning and the flood. g is time since start.
   thickness decides the penstock shaft (3 tiles) and S1's throat (2 tiles).
 - **Turnkey** (17 px wheel, 3 in the map): homes on the hand-wheel of the r11 gate, among the r20
   flywheel's bosses and on the r31 landings: places where a five-spoke wheel hides among four-spoke
-  ones. **Caisson** (66 x 40 px, needs openings 45 px tall): only the bottom-row arcades qualify
+  ones. **Caisson** (66 x 42 px, needs openings 45 px tall): only the bottom-row arcades qualify
   (r02-r12 rows 7-33, r12-r22 and r22-r32 rows 8-32), so it walks the bottom row, east to west and back,
   a room every 80 s. Second **Shutter** home: the suction main in r12, the first in the r22 pit.
 - `CREATURES.md`: the per-species response to the tide signals in section 2.4 (knock, beat rate, slack).
 - `ENGINE.md`: room files and `world.map` path; the door state in the save; per-room tide lag;
   trapped-air pockets decided on the tile grid when the level crosses a row (techniques §5.1 item 4).
+  All four are answered there now (section 1, `SaveState`, 4.3) and folded back into 2.1, 4 and 4.5.
 - The eight rooms without grids are specified to the level of exits, set pieces and key coordinates
   here; their grids are round-1 work and must pass the same validator.
+
+### 7.1 Found by the completeness check (round 0), still open
+
+Each needs a decision before the room or rule it touches is built.
+
+1. **The run.** Nothing says what sleeping in a den does (`CREATURES.md` 3.2 needs R of 0.4 to
+   sleep and sends the rule here), what happens after a death, when the game saves, or what an
+   outing is for beyond staying fed. It has to be our own loop, not Rain World's hibernate, save
+   and skip.
+2. **Dens against ref-4.** The frame was repainted after sections 1.5, 3 and 5.4 were written. It
+   locks a chamber of 100 x 75 px with a nook, a valve 29 x 61 px, a bore 30 px long with 6 x 24 px
+   flanges, and a sill 9 px above the crust. Here D1 is 90 x 50 px with a valve prop of 80 x 50 px,
+   D2 is 60 x 35 px and D3 50 x 35 px, every bore is one 2 x 2 block (10 px long), and D2's sill is
+   level with the crust. Either the dens grow to the frame or the frame is accepted as a look, not a
+   plan. No room has ref-4's view (a tidal gallery whose crust is at y 124): the middle row's crust
+   is at y 50 everywhere.
+3. **r11 against ref-1.** The grid adds a full-width iron gantry at rows 10-11, a chain and two
+   ladders the full height of the room, the roof well and its kerbs at the gate's foot, an arch cut
+   by the room edge and a gate about 25 px further west. The frame has none of these. Say whether
+   the hub moves toward the frame or the compare judges the look only.
+4. **Machine flora.** The gate leaf of r11, the volute of r12, the rod joints of r21, the drum of
+   r30 and the Heart's casing carry their rooms' main food light. Rule 5 ties `+` to an `I` tile and
+   `!` to a solid, and a machine is an L2 prop behind air. r11's grid hangs bead-strings in front of
+   the gate and seeds seam-glow at its foot, but has no rivet point on the leaf, where ref-1 has the
+   colony. Nothing says how a colony gets onto a machine or how far one growth point spreads: either
+   marks are allowed on air tiles inside a `machine` prop's rectangle, or the spread rule (art bible
+   §8) is given a reach in pixels per growth point.
+5. **Depth in the bottom row at low tide.** The line is row 31 and the floor is rows 34-35, so the
+   water is 15 px deep at most. The Shutter needs 20 px (`CREATURES.md` 2.5): its second home, the
+   r12 suction main, is not legal at low tide. The Lintel hunts in 20 to 45 px, so it cannot hunt
+   the bottom row's channels as 2.3 and section 6 have it do.
+6. **Climbable faces.** If the player climbs any `#` face for 6 s (108 px), most rungs are
+   optional, S1's "no climbable face" needs iron, and r20's spandrel run is in reach although the
+   room entry says it is not. One rule in tile terms is needed, and the walk test should use it.
+7. **The knock and the animals.** Sections 2.4 and 6 have studs shut and lintels turn at the knock.
+   `CREATURES.md` gives no species a response to the knock or the beat (slack is used: floats doze
+   and spawn, lintels sleep). Its animals leave when the depth at their feet changes, which is
+   after the water has come, so the traffic is not yet a warning.
+8. **r32.** "Outside light through the bar screen" is a grate light in a drowned room (the art
+   bible allows a drowned room one roof well and no grate), it cannot "lie flat across the water at
+   high tide" because the line has left the frame by then, and the engine's shafts fall from the
+   roof, not from a side wall.
+9. **Smaller.** r21: the guide chain on x 11 (y 0-20) runs through the gantry (x 0-12, rows 10-11).
+   r31 names no machine of 90 px (rubric check 7). r30 has lintels roosting on a dry floor, while
+   their legal band is water 6 to 45 px deep. r01's "avoid" weight for the Shutter has no field in
+   the room format. r12's well light needs its own `slit` prop: nothing in r11 shines down the well.

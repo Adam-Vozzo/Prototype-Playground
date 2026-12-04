@@ -79,7 +79,8 @@ player also eats growth directly (bead tips, rivet-buttons, light-falls). Five l
 | 3, hunters | Lintel | Floats, the player, Turnkeys that roll under it |
 | 4, apex | Shutter | Floats, the player, Lintels caught by the flood, drowned Turnkeys |
 
-The player sits at level 2: it eats growth and grazers, and four of the six species can kill it.
+The player sits at level 2: it eats growth and grazers, and three of the six species can kill it
+(Turnkey, Lintel, Shutter).
 
 ### 1.2 Relationship matrix
 
@@ -305,7 +306,8 @@ the Turnkey has five, and they are swept. That is the tell.
   and climbs out.
 
 **Senses.** It sees light only: `sight` with `d0` 50 px, no cone (radial, all round), moving term on.
-A still target with glow under 0.1 and `light_at` under 0.1 has stimulus 0: it is invisible to the
+A still target whose own glow is under 0.1 (for the player: `g` under 0.1, an ember, not the emission
+`0.1 + 0.9 * g` of section 0.1) and whose `light_at` is under 0.1 has stimulus 0: it is invisible to the
 Turnkey even in plain view. Clamped, it feels vibration through the solid it grips within 40 px:
 landings are loud to it, sneaking is not. Leak 0.25/s (it forgets fast).
 
@@ -441,7 +443,9 @@ it is dark. `eblib.shutter()`.
 **Movement controller.** Squeeze then glide every 1.2 s: the squeeze (0.35 s) raises the spine wave's
 amplitude and the slits flash on each bend; the glide (0.85 s) is straight and dark. Cruising 40 px/s,
 hunting 70 px/s; strike lunge 140 px/s for 0.35 s, the head and first 6 plates straightening, then a
-forced 1.2 s glide. Minimum turn radius 20 px. Needs water at least 20 px deep. Its head can level 6 px
+forced 1.2 s glide. Minimum turn radius 20 px. Needs water at least 20 px deep and openings at least
+20 px (4 tiles) wide: the 3-tile penstock shaft and 2-tile throats stop it, the 4-tile Heart flap does
+not (`WORLD.md` 1.2, 1.4, 1.5). Its head can level 6 px
 under the line; only the barbels break it, lifting the line into T2 dashes over the head.
 
 **Senses.** Blind. Pressure: any body moving over 12 px/s in water within 48 px of the head or 24 px of
@@ -672,7 +676,8 @@ Restock and clamp by rule (`rain-world.md` 8.6 item 26); do not hope a food web 
 1. **Food.** Every feeding site regrows logistically with a floor (1.3). Grazers that find their site
    under 0.2 move to the next known site; hunters starving in a room leave it.
 2. **Breeding.** Studs bud (reserve over 0.9, site over 0.6, room under its cap). Floats spawn
-   seedlings at high slack (raft of 4 or more, reserve over 0.8); seedlings grow over two tides.
+   seedlings at high slack (raft of 4 or more, reserve over 0.8); a seedling drifts for one tide and
+   is full grown by the end of the next (two tides in all, as in 2.1).
    Hunters and the Caisson never breed in play: each has a home lair, and a dead hunter is replaced
    from its lair after 2 tides, never in view.
 3. **Starvation.** Grazers: 60 s (Float), 120 s (Stud) at zero reserve. Turnkey 90 s, Lintel 180 s at full
@@ -745,8 +750,8 @@ seven (measured: player 20 x 6, Stud 5 x 5, Float 19 x 10, Turnkey 16 x 17, Lint
 (C1 idle, C2 committed); straight and still means a dark Shutter. Each animal passes the greyscale test
 (`--crops DIR` writes `r5-grey.png`): the weakest is the squeezing Shutter low in the tank, which its slits
 carry. Measured: 55% of pixels below L* 12, 35% in L* 18-50, 2.8% above 50, 0.8% above 70. The sheet
-does not fit the per-room budgets, which it is not meant to: 55 C2 pixels across five hunters, and two
-Shutters, two Caissons and two players in one frame.
+does not fit the per-room budgets, which it is not meant to: 50 C2 pixels across its hunters (the
+script prints the count), and two Shutters, two Caissons and two players in one frame.
 
 Found while painting, and fixed in the design above: straight Turnkey spokes read as a five-pointed
 star; evenly spaced Caisson portholes read as indicator lamps; a domed Caisson read as a hill and a
@@ -764,3 +769,37 @@ settled one as a bunker; a Lintel cannot reach the line from standing height wit
 - The Caisson's air pocket has its own short water line (W5, T1 under the player's light): it is a
   second line in the frame. Proposal: allowed because it is a real water surface, and it never moves.
 - What sleeping in a den does to the tide and the run (save, skip, carry-over) belongs to `WORLD.md`.
+  It is not written there yet (`WORLD.md` 7.1 item 1).
+
+### 7.1 Found by the completeness check (round 0), still open
+
+1. **What food is worth to an animal.** Hunger empties on a clock for every species and grazing
+   draws biomass, but nothing says how much hunger a bite or a catch restores, for any animal but
+   the player. If a stud grazed all the time at 0.002/s, 100 studs would take 0.2 of a site per
+   second from the map. A site regrows 0.0012 per second at its best (b = 0.5), so about 150 sites
+   (the four gridded rooms average 12) would only just keep up, and the floats eat on top of that.
+   The ecosystem builder needs these numbers, or the soak test sets them.
+2. **The knock.** `WORLD.md` 2.4 and 6 have studs shut and lintels turn at the priming knock, ten
+   seconds before the water. No species here listens for the knock or the beat (`WORLD.md` 7.1
+   item 7).
+3. **Where a Lintel may walk.** Its legal band is water 6 to 45 px deep, but it climbs the dry
+   landings of the spillway and roosts on r30's floor. Say that the band is where it rests and
+   hunts, and that it may cross dry ground between waters, or change the rooms. The bottom row is
+   15 px deep at most at low tide, under its hunting band of 20 to 45 (`WORLD.md` 7.1 item 5).
+4. **The leaf must stay a gate.** Six swaying verlet ropes that swing toward a splash and lift
+   prey to the soffit will read, once they move, as tentacles under a long-legged body: the nearest
+   thing on `research/rain-world.md` section 10's list (the tentacled mass on long legs). Keep the
+   tines rigid on one hinge, so the whole leaf swings as one plate and drops, and never reaches.
+5. **Studs and the bore.** Studs shelter in dens, but the bore is open to the player only
+   (`WORLD.md` 4.2, `ENGINE.md` `TILE_ID.BORE`). One of the two has to give.
+6. **Tells at 1x.** Five swept spokes against four straight ones on a 16 px wheel, and slats
+   against a smooth tube on the Shutter (in ref-2 at 1x it reads as an eel first), are both close
+   to the limit of the pixel grid. Check them on a phone before the hunters are built; the
+   Turnkey's re-grip (detail 1) may have to carry its tell.
+7. **The player is not a lizard.** A low four-legged long-tailed animal with one bright spot at the
+   head end is two steps from the brief's "lizards with coloured heads". Keep the sac under the
+   chin and on the ground line, the head blunt, the gill plumes visible, and the body soft.
+8. **The Caisson's role** (a neutral giant the player shelters under to cross danger) is close to
+   Rain World's neutral giant that the player rides. The silhouette is ours; decide whether the
+   role is far enough, with the two new species, when the lead rules on the first point of this
+   section.

@@ -30,11 +30,14 @@ tracked here.
 | `research/rain-world.md`, `research/animal-well.md`, `research/techniques.md` | Research digests | done |
 | `pitches/` | Three competing art-direction pitches and `JUDGING.md` (C "Wet light" 21.5, A 19, B 18) | done |
 | `ART_BIBLE.md` | Locked visual direction "Wet light": palette, lighting recipe, 12-check critic rubric | locked |
-| `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | ref-1 gallery, ref-2 cistern, ref-3 pump hall painted; ref-4 den and the set review in progress |
-| `WORLD.md` | Map, tide, rooms, room file format | round 0, in progress |
-| `CREATURES.md` | Food chain, species, player, populations | round 0, in progress |
-| `ENGINE.md` | Module map, contracts, frame, tools, work split | round 0, in progress |
-| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | not started |
+| `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | locked: ref-1 gallery, ref-2 cistern, ref-3 pump hall, ref-4 den, ref-5 creature sheet. ref-6 (r02 at low tide) is a round-1 task |
+| `WORLD.md` | 12-room map, 19 links, tide clock, every room, the room file format, four key grids | done; eight rooms still need grids (round 1) |
+| `CREATURES.md` | Food chain, six species, the player, populations, stability rules | done |
+| `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
+| `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
+| `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
+| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | started |
+| `updates/` | Composite sheets made for the owner's visual updates | ongoing |
 
 ## How agents are run (owner's standing instruction: use discretion per role)
 
@@ -46,7 +49,7 @@ tracked here.
     design drafters and every builder and fixer. This is where most tokens go, and a locked spec
     plus a strict critic carries the work.
   - Escalate one builder to Fable only when critics show Opus cannot reach the reference on that
-    item after two rounds.
+    item after two rounds. The render pipeline escalates after one failed compare (`RULINGS.md` R10).
   - Background: `https://flaviocopes.com/fable-orchestrator/`. Fable use counts roughly double
     against the 5-hour limit, which stopped round 0 twice.
 - The container has 4 cores, so only two agents run at once. Keep each agent's task small enough that
@@ -81,13 +84,35 @@ enlarged with nearest-neighbour scaling). Never send the same image twice unless
 
 Stop when every critic scores at least 8/10 two rounds running, or after round 10.
 
+## Contract requests
+
+`ENGINE.md` section 2 (`contracts.ts`) changes only between waves. A builder who needs a change
+leaves a `// CONTRACT:` comment in its own file and reports it; the lead lists it here and applies
+it before the next wave.
+
+| Request | From | State |
+| --- | --- | --- |
+| (none yet) | | |
+
 ## Round log
 
 | Round | State | Summary |
 | --- | --- | --- |
-| 0 | in progress | Done: research; three pitches judged; art bible locked; reference frames 1 to 3. Running (workflow `ebblight-round0b`): den frame, set review, WORLD.md, CREATURES.md, ENGINE.md, completeness check. Then capture tools and the engine foundation. |
+| 0 | done | Research; three art-direction pitches judged (C "Wet light" won); art bible and five reference frames locked; world, creature and engine design; completeness check; the lead's rulings and critic rubrics. See `ROUNDS.md`. |
+| 1 | in progress | Build the engine to `ENGINE.md` section 7 with the changes in `RULINGS.md` R10. |
 
 ## Next round
 
-Round 0, part 2 (after the design workflow returns): review the locked references, resolve the
-completeness critic's open points, then build the foundation from `ENGINE.md`'s round-1 work split.
+**Round 1**, in four workflows, with a look at the result between each:
+
+1. **Foundation** (assignment 1, one Opus builder, alone on the code). Alongside it, an Opus doc
+   sweep applies `RULINGS.md` to the other documents and corrects `WORLD.md` section 3 for the
+   eight ungridded rooms. Check: `npm run build` passes and the walking skeleton runs.
+2. **Engine wave** (assignments 2 to 12, Opus, two at a time, files do not overlap) plus the ref-6
+   painter. Check: build, `lint-sim.mjs`, validator, each builder's own check.
+3. **Animals and rooms** (13 grazers, 13b Lintel, 14 the other eight rooms), then **integration**
+   (15) and `capture.mjs all --name round-1`.
+4. **Critics** (six, on Fable, `CRITICS.md`), then fixes or reverts, `ROUNDS.md`, a visual update
+   to the owner, PR, merge on green.
+
+At the end of round 1, ask the owner to open the bench link on a real phone (`RULINGS.md` R8).

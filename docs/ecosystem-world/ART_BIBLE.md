@@ -81,7 +81,7 @@ pixels; lightness is CIE L*.
 | Class | Lights | Engine pass and rule |
 | --- | --- | --- |
 | **Baked** per room | Ambient, grate shaft | Ambient: a cool scalar map, about 0.13. Shaft: parallel rays marched against solids, 3 flat steps; an animal's shadow is one offset read |
-| **Global illumination**, solved once | Food light | Cascades run at room load, once per emitter group (12 at most), into 160x90 maps. The composite sums `gain x map` in 5 bands; gain follows the uneaten share. 3 pools per room. A group on a recessed machine carries a mask and lights only its bay. Never per frame, never from moving emitters |
+| **Global illumination**, solved once | Food light | Solved once per room at load, on the CPU: the engine's port of `eblib.pool()`, the function these frames were painted with (`ENGINE.md` 4.1), once per emitter group (12 at most), into 160x90 maps. The composite sums `gain x map` in 5 bands; gain follows the uneaten share. 3 pools per room. A group on a recessed machine carries a mask and lights only its bay. Never per frame, never from moving emitters |
 | **Analytic lamps** | Player's organ, grazer guts | Organ: `r = 16 + 40 x glow` px, distance-field march (14 fetches), 4 bands plus a hot core, 9 px noise wobble, relief from two depth reads, never fully out. Guts: 12 at most, r 7-10 px, 2 bands, unshadowed. Predators cast nothing |
 | **CPU row** | Water light | `S(x)`, 160x1 per frame: light reaching the line per column, less the shadow of bodies under it. Drives line colour, caustics, in-scatter |
 | **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground; E1 and E2 feed it at about half strength, so a field of beads is not a field of haloed lamps. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
@@ -102,7 +102,10 @@ pixels; lightness is CIE L*.
 
 - **L0 far halls.** The room's arcade redrawn at 0.62, 0.38, 0.23 and 0.14 toward a vanishing point on
   the tide line, in flat steps: S1-S4 (A1-A4) then S5 haze where grate light reaches, K1-K3 elsewhere,
-  silhouettes against lit water below the line. No detail or emitters. The crust crosses them.
+  silhouettes against lit water below the line. No detail or emitters. The crust crosses them. The
+  vanishing point is baked: one fixed point per room (its `farhall` prop), set on the line of the
+  tide that room is composed for (the low line in ref-1, the flood line in ref-2). It does not move
+  with the water.
 - **L1 back wall**, with the tide chart and all flora.
 - **L2 machine.** One per room: gate, flywheel, pump casing, header tank.
 - **L3 play plane.** Solids and animals. Solids are straight, on the 5 px grid, 2 tiles thick or more;
