@@ -171,12 +171,16 @@ machines redrawn); Y1 the player's spine rig (distinct silhouettes in a run went
 physics trace identical); E1 ecology (bodies spread over their places, wader routes exist, the soak
 under R13's rules); S1 the Lintel (the strike lands: 6 of 9, was 0 of 9; records roost in r30 at
 high slack in about 30 of 38 cases, was 0); B3 far halls and food (rubric: mid band passes in 17
-of 24 stills, was 12; emitters in 14, was 5). S2 (Float and Stud) is running.
+of 24 stills, was 12; emitters in 14, was 5); S2 Float and Stud (the 20-tide soak passes on seeds
+1 to 3 under R13: no Float released and 32 to 42 born, 3 to 5 Lintels released; resting Studs are
+shut and spaced; pads and outriggers never inside a solid). The usage limit then stopped B4 and E2
+mid-edit; the workflow was resumed at 18:45 UTC and they continue.
 
 Open after these eight, with where each goes:
-- The soak still fails R13's release cap: Floats 19 to 32 and Lintels 9 to 10 releases in 20
-  tides. S2 (Floats carried by the tide), B4 (a lair where the food is), then the integrator, under
-  R13's "Rulings made during round 2".
+- The soak passes R13's release cap since S2. Still open in the ecology: the Float census sits at
+  23 to 32 (target 30 to 50) until more food reaches the line in r21, r31 and r12 (B4); a watched
+  Lintel in r11 rarely has prey in reach until its lair is where the Floats are (B4); the opening
+  stock puts Floats in tanks where no food reaches (integrator).
 - Three low-tide mid bands fell when far bays replaced lit brick (r22, r31, r32); the volute's
   wash is a green slab; emitters are still under 0.5 % in six stills; the mirror in r10's tank.
   All four go to the art pass after integration.
