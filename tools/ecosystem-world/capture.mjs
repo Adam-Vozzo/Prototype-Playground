@@ -65,6 +65,7 @@ const W = 320, H = 180, MAP_COLS = 4, MAP_ROWS = 3, TICK_HZ = 60;
 const ROOM_IDS = Array.from({ length: 12 }, (_, i) => `r${i % MAP_COLS}${Math.floor(i / MAP_COLS)}`);
 const PHASES = ['low slack', 'flood', 'high slack', 'ebb'];
 
+
 /* ---------- arguments ---------- */
 const argv = process.argv.slice(2);
 const cmd = argv[0];
@@ -132,6 +133,41 @@ async function setup(s, o) {
   return shot;
 }
 
+/** Round 2 (I2): a room still from the world as the sim left it. The opening stock is placed at the
+ *  first slack and a count that arrives while its room is on screen waits for the next cut (R13), so
+ *  a still taken straight after a reseed at a pinned tide shows empty rooms (round 2's first capture
+ *  run had 1 to 5 bodies a room where round 1 had 10 to 23). This runs the world from the seed to
+ *  cycle 1 at the still's tide (as the bench, the compares and the time-lapses do), pins the tide
+ *  there, then cuts to the room with the player on its tile and settles. `cache` (one object per
+ *  command) keeps that world between rooms at the same tide, so a set of stills costs one run per
+ *  tide, as the maps do. */
+async function setupNatural(s, o, cache = {}) {
+  const tideIn = o.tide ?? 'low';
+  const tv = tideValue(tideArg(tideIn));
+  const t = typeof tv === 'number' ? tv : SC.tides?.[tv] ?? (tv === 'high' ? 157 : 20);
+  const p = playerFor(o.room, tideIn);
+  const tile = o.tile === undefined ? p.tile : o.tile;
+  const key = `${o.seed ?? seed}:${t}`;
+  if (cache.key !== key) { await natural(s, { seed: o.seed ?? seed, t, pin: true }); cache.key = key; }
+  const shot = { room: o.room, tile, glow: o.glow ?? p.glow ?? 1, settle: o.settle ?? SC.settleTicks ?? 120 };
+  await s.page.evaluate((o) => {
+    const eb = window.__eb;
+    eb.freeze(true);
+    eb.view('final');
+    eb.lights({ ambient: true, grate: true, food: true, organ: true, guts: true, bloom: true, caustics: true, mirror: true, snap: true });
+    eb.overlay({ nav: false, senses: false, ids: false, abstract: false, light: false, water: false });
+    eb.input({}, 0);
+    if (o.tile) eb.go(o.room, o.tile[0], o.tile[1]); else eb.go(o.room);
+    eb.godmode(true);
+    eb.glow(o.glow);
+    eb.step(o.settle);
+    eb.glow(o.glow);
+    eb.render();
+  }, shot);
+  assertClean(s, `setting up ${o.room} at ${tideName(tideArg(tideIn))} (natural)`);
+  return { ...shot, t };
+}
+
 /** Snapshot + meta of the present state; writes NAME.png, @4x and .json. */
 async function still(s, dir, name, extra = {}) {
   const r = await s.page.evaluate(() => {
@@ -154,8 +190,10 @@ async function cmdStills(s, o = {}) {
   const views = o.views ?? list('views', ['final', 'lightsoff']);
   log(`stills: ${rooms.join(', ')} at ${tides.map(tideName).join(', ')} (${views.join(', ')})`);
   let n = 0;
-  for (const room of rooms) for (const tide of tides) {
-    await setup(s, { room, tide });
+  const world = {};
+  // tide-major order, so the world runs from the seed once per tide (setupNatural)
+  for (const tide of tides) for (const room of rooms) {
+    await setupNatural(s, { room, tide }, world);
     const name = `${room}-${tideName(tide)}`;
     if (views.includes('final')) { const r = await still(s, outDir, name, { tide, room }); n++; log(`  ${name}.png  tick ${r.meta.tick}  t ${r.meta.tideT.toFixed(1)}  hash ${r.hash}`); }
     if (views.includes('lightsoff') && (tide === 'low' || tide === 'high')) {
@@ -173,7 +211,7 @@ async function cmdStills(s, o = {}) {
   }
   // round 2 (WD7): stills the world critic asked for by time (r31 in the ebb spill, r22 either side of the knock, r21 in the flood)
   if (!o.rooms && !opt('rooms', null)) for (const x of SC.extraStills ?? []) {
-    await setup(s, { room: x.room, tide: x.tide, tile: x.tile });
+    await setupNatural(s, { room: x.room, tide: x.tide, tile: x.tile }, world);
     const name = `${x.room}-${tideName(tideArg(x.tide))}`;
     const r = await still(s, outDir, name, { tide: x.tide, room: x.room, why: x.why });
     n++;
@@ -262,7 +300,7 @@ async function cmdTimelapse(s, o = {}) {
   // the strip: one room at five (or more) tide heights, low to high
   const strip = [], stripInfo = [];
   for (let i = 0; i < heights.length; i++) {
-    await setup(s, { room, tide: heights[i] });
+    await setupNatural(s, { room, tide: heights[i] });
     const r = await still(s, outDir, `strip-${room}-${i}-t${Math.round(heights[i])}`, { tide: heights[i], room });
     strip.push({ url: r.url, x: 0, y: i * (H + gap) });
     const line = r.meta.lineY.filter((y) => y >= 0 && y < H);
@@ -474,6 +512,18 @@ async function stageBench(s, st, room) {
 async function benchOne(s, st, staged, frames, tier) {
   return s.page.evaluate(async (o) => {
     const eb = window.__eb, F = window.__glf;
+    // round 2 (I2): a natural start reseeds, and a reseed bakes all twelve rooms again in the
+    // background (5 s or so, as at boot; the background baker runs only in the live loop). A steady
+    // state lets the loop run until that is done (the tide moves about 5 s on, inside the same phase),
+    // so its heap, GC and CPU figures are play's; the `rebake` state measures the rebake itself.
+    let bakeWaitMs = 0;
+    if (!o.rebake) {
+      const t0 = performance.now();
+      eb.freeze(false);
+      while (!eb.rooms().every((r) => r.baked && r.solved) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 100));
+      eb.freeze(true);
+      bakeWaitMs = performance.now() - t0;
+    }
     eb.tier(o.tier);
     const f0 = F ? F.n : 0;
     let strikes = 0, topped = 0, lastT = -1e9, strikeTicks = [];
@@ -498,8 +548,8 @@ async function benchOne(s, st, staged, frames, tier) {
     const gl = [];
     if (F) for (let i = f0; i < F.n; i++) gl.push([F.cpu[i], F.bytes[i], F.calls[i]]);
     const struck = [];
-    return { b, gl, orders: strikes, strikeTicks, topped };
-  }, { frames, tier, name: st.name, lintel: staged.lintel, every: st.strikeEvery ?? 540, room: staged.room ?? 'r11' });
+    return { b, gl, orders: strikes, strikeTicks, topped, bakeWaitMs, bakedAtStart: eb.rooms().filter((r) => r.baked).length };
+  }, { frames, tier, name: st.name, lintel: staged.lintel, every: st.strikeEvery ?? 540, room: staged.room ?? 'r11', rebake: !!st.rebake });
 }
 
 /** The scripted cut (PF3): the player at r11 (58, 9) in the live loop, every room baked and the
@@ -590,6 +640,8 @@ function benchText(r) {
     const b = x.bench;
     L.push('');
     L.push(`== ${x.name}: ${x.why}`);
+    L.push(x.rebake ? '   rebake     measured straight after the reseed, while the twelve rooms bake again in the background (not play: see the steady states)'
+      : `   baked      every room baked and solved before the first frame (the live loop ran ${((x.bakeWaitMs ?? 0) / 1000).toFixed(1)} s first)`);
     L.push(`   staged     natural start, cycle 1 t ${x.staged.tide.t.toFixed(1)} (${PHASES[x.staged.tide.phase]}); in view ${JSON.stringify(x.staged.inView)}; caps ${JSON.stringify(x.staged.caps)}; added ${JSON.stringify(x.staged.added)}`);
     L.push(`   ended      t ${b.tide.t.toFixed(1)} (${PHASES[b.tide.phase]}); in view ${JSON.stringify(b.inView)}; counts ${Object.entries(b.counts).map(([k, v]) => `${k} ${v}`).join('  ')}`);
     if (x.orders) L.push(`   Lintel     ordered to strike ${x.orders} times (every ${x.strikeEvery} ticks), ${x.topped} Floats put back`);
@@ -638,7 +690,7 @@ async function cmdBench(o = {}) {
       const r = await benchOne(s, st, staged, frames, tier);
       const raf = { cpu: seriesJs(r.gl.map((g) => g[0])), bytes: seriesJs(r.gl.map((g) => g[1])) };
       out.renderer = r.b.renderer;
-      out.states.push({ name: st.name, why: st.why, staged, bench: r.b, raf, orders: r.orders, strikeTicks: r.strikeTicks, strikeEvery: st.strikeEvery ?? 540, topped: r.topped });
+      out.states.push({ name: st.name, why: st.why, rebake: !!st.rebake, bakeWaitMs: r.bakeWaitMs, staged, bench: r.b, raf, orders: r.orders, strikeTicks: r.strikeTicks, strikeEvery: st.strikeEvery ?? 540, topped: r.topped });
       assertClean(s, `bench ${st.name}`);
       log(`  ${st.name}: cpu median ${r.b.series.cpu.median.toFixed(3)} p95 ${r.b.series.cpu.p95.toFixed(3)} max ${r.b.series.cpu.max.toFixed(3)} ms, over 3x ${r.b.series.cpu.over3x}; heap ${r.b.heap ? Math.round(r.b.heap.bytesPerFrame) : '-'} B/frame; in view ${JSON.stringify(r.b.inView)}`);
     }
@@ -1058,11 +1110,12 @@ function cmdRounds(o = {}) {
     add('CPU a frame, sum of 1 s means (low slack)', r1bench ? sumObj(r1bench.cpuMs) : R1.cpuMeanSum, means(low?.bench), { unit: 'ms', r1src: fb, note: `round 1 had ${R1.realInView} animals in view, this round ${sumObj(low?.bench.inView)}` });
     add('CPU a frame, sum of 1 s means (mid-flood)', R1.cpuMeanSumTwoLintels, means(flood?.bench), { unit: 'ms', note: 'round 1: two Lintels in view (no Shutter); this round: one Lintel striking, grazers at caps' });
     add('CPU a frame, median (r11, per frame)', R1.cpuFrame.median, low?.bench.series.cpu.median, { unit: 'ms' });
-    add('CPU a frame, max (r11, per frame; worst state)', R1.cpuFrame.max, Math.max(...bench.states.map((x) => x.bench.series.cpu.max)), { unit: 'ms' });
-    add('frames over 3x the median (share; worst state)', R1.cpuFrame.over3x / R1.cpuFrame.n, Math.max(...bench.states.map((x) => x.bench.series.cpu.over3x / Math.max(1, x.bench.series.cpu.n))), { unit: '', note: `round 1: ${R1.cpuFrame.over3x} of ${R1.cpuFrame.n}` });
-    const heapW = Math.max(...bench.states.map((x) => x.bench.heap?.bytesPerFrame ?? 0));
+    const steady = bench.states.filter((x) => !x.rebake);
+    add('CPU a frame, max (r11, per frame; worst state)', R1.cpuFrame.max, Math.max(...steady.map((x) => x.bench.series.cpu.max)), { unit: 'ms' });
+    add('frames over 3x the median (share; worst state)', R1.cpuFrame.over3x / R1.cpuFrame.n, Math.max(...steady.map((x) => x.bench.series.cpu.over3x / Math.max(1, x.bench.series.cpu.n))), { unit: '', note: `round 1: ${R1.cpuFrame.over3x} of ${R1.cpuFrame.n}` });
+    const heapW = Math.max(...steady.map((x) => x.bench.heap?.bytesPerFrame ?? 0));
     add('heap growth a frame (worst state)', R1.heap.bytesPerFrame, heapW, { unit: 'B' });
-    const gcs = Math.max(...bench.states.map((x) => (x.bench.heap?.gcDrops ?? 0) / Math.max(0.1, x.bench.seconds)));
+    const gcs = Math.max(...steady.map((x) => (x.bench.heap?.gcDrops ?? 0) / Math.max(0.1, x.bench.seconds)));
     add('GC drops a second (worst state)', R1.heap.gcDrops / R1.heap.seconds, gcs, { unit: '/s' });
     const cuts = bench.cut.runs.filter((x) => x.cut);
     const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
@@ -1278,13 +1331,14 @@ async function cmdEmbers(s, o = {}) {
   const rooms = o.rooms ?? list('rooms', SC.rooms);
   const glow = SC.ember?.glow ?? 0.05;
   let n = 0;
-  for (const room of rooms) for (const tide of ['low', 'high']) {
-    await setup(s, { room, tide, glow });
+  const world = {};
+  for (const tide of ['low', 'high']) for (const room of rooms) {
+    await setupNatural(s, { room, tide, glow }, world);
     let where = 'air';
     if (tide === 'high') {
       const p = playerFor(room, tide).tile ?? [32, 18];
       const wt = await wetTile(s, p);
-      if (wt) { await setup(s, { room, tide, glow, tile: wt }); where = 'under water'; }
+      if (wt) { await setupNatural(s, { room, tide, glow, tile: wt }, world); where = 'under water'; }
     }
     const name = `ember-${room}-${tide}`;
     const r = await still(s, outDir, name, { tide, room, ember: true, glow, where });

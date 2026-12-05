@@ -1008,6 +1008,12 @@ function draw(i: number, env: DrawEnv): void {
     const kOut = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - sinkMid - dl) * 0.8
       + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
     leg(hx, hy, fx, fy - 1, kOut, q === 0 ? 1 : -1);
+    // CM7: a knee boss never stands inside a wall (r31's stair, x 220): the knee bows less, down to
+    // a straight stilt, until the boss (r 1.4) is clear of solid tiles
+    const wg = env.sim.world;
+    for (let kk = kOut - 1; kk >= 0 && (wg.solidAt(knee[0] - 1.4, knee[1], WHO.ANIMAL) || wg.solidAt(knee[0] + 1.4, knee[1], WHO.ANIMAL)); kk -= 1) {
+      leg(hx, hy, fx, fy - 1, kk, q === 0 ? 1 : -1);
+    }
     const kx = knee[0], ky = knee[1];
     kneeXY[q * 2] = kx; kneeXY[q * 2 + 1] = ky;
     const tl = q === 0 ? T_LEGL : T_LEGR;

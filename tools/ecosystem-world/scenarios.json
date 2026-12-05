@@ -157,8 +157,12 @@
    ],
    "glow": 0.55,
    "kind": "flood",
-   "note": "ref-2 is r12 at flood (t 84), glow 0.55, the player in the east bay's air (R1)",
-   "c2max": 48
+   "note": "ref-2 is r12 at flood (t 84), glow 0.55, the player in the east bay's air (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "c2max": 48,
+   "natural": {
+    "t": 84,
+    "wait": 60
+   }
   },
   {
    "ref": "ref-3-pumphall",
@@ -170,7 +174,11 @@
    ],
    "glow": 1.0,
    "kind": "upper",
-   "note": "ref-3 is r20, glow 1 (R1)"
+   "note": "ref-3 is r20, glow 1 (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "natural": {
+    "t": 20,
+    "wait": 60
+   }
   },
   {
    "ref": "ref-4-den",
@@ -182,8 +190,12 @@
    ],
    "glow": 1.0,
    "kind": "den",
-   "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1)",
-   "c2max": 48
+   "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "c2max": 48,
+   "natural": {
+    "t": 157,
+    "wait": 60
+   }
   },
   {
    "ref": "ref-6-beds-lowtide",
@@ -195,7 +207,11 @@
    ],
    "glow": 1.0,
    "kind": "low",
-   "note": "ref-6 is r02 at low tide (R1, R3)"
+   "note": "ref-6 is r02 at low tide (R1, R3). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "natural": {
+    "t": 20,
+    "wait": 60
+   }
   }
  ],
  "strip": {
@@ -975,6 +991,12 @@
     "name": "low",
     "t": 20,
     "why": "r11 at low slack, its own animals (the Lintel hunting at its lair)"
+   },
+   {
+    "name": "rebake",
+    "t": 20,
+    "rebake": true,
+    "why": "r11 at low slack straight after the reseed, while all twelve rooms bake again in the background as at boot (round 2, I2: the other states wait for the bake, so their heap and CPU are play's)"
    },
    {
     "name": "flood",

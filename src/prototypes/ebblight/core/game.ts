@@ -61,6 +61,7 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const MAX_SETS = 5;
 const BG_MS = 4;                         // R13: background work per frame once play has started
+const BG_PLAN_MS = BG_MS - 1;                 // background steps are planned to end by this, a 1 ms margin under BG_MS
 const STEP_EST_MS = 1;                   // first guess of a bake step's cost, before one is measured
 const BOOT_SLICE_MS = 40;                // boot bakes run in slices under the 50 ms long-task line
 const CUT_QUIET = 3;                     // R13: no uploads on the cut frame and the two after it
@@ -179,7 +180,9 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     }
     if (!done) {
       const d = performance.now() - t0;
-      stepEst = Math.max(d, stepEst * 0.9, 0.05);
+      // a slow-falling worst case, not a mean: one heavy step in a run of light ones must not find
+      // the estimate low and overrun the 4 ms (integration, R13)
+      stepEst = Math.max(d, stepEst * 0.98, 0.05);
     }
     return done;
   };
@@ -460,8 +463,8 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
    *  quiet frames after a cut), then bake steps while the time left covers a step. */
   const background = () => {
     const t0 = performance.now();
+    let did = false;
     if (quiet === 0) {
-      let did = false;
       for (let i = 0; i < ROOM_COUNT && !did; i++) {
         const r = order[i];
         if (wanted(r) && bakeOf(r) && !isHeld(r)) { holdRoom(r); did = true; }
@@ -471,6 +474,9 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         if (r !== shown && b && isHeld(r) && b.dirty & PATCH_BITS) { pipeline.patch(b); did = true; }
       }
     }
+    // a frame that sent a room's textures bakes nothing more: a hold is 1.4 MB, and with a step after
+    // it the frame went past BG_MS in the bench (integration)
+    if (did && performance.now() - t0 > 1) return performance.now() - t0;
     let steps = 0;
     outer: for (let i = 0; i < ROOM_COUNT; i++) {
       const r = order[i];
@@ -478,12 +484,14 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         const el = performance.now() - t0;
         // a step starts only if the estimate fits; one step a frame may start on a fresh budget
         // whatever the estimate says, so a heavy job still advances
-        if (el >= BG_MS || (el + stepEst > BG_MS && (steps > 0 || el > 0.5))) break outer;
+        // (planned to BG_PLAN_MS, so a step that runs over its estimate, or a collection inside it,
+        // still ends inside BG_MS)
+        if (el >= BG_PLAN_MS || (el + stepEst > BG_PLAN_MS && (steps > 0 || el > 0.5))) break outer;
         if (stepJob(r)) break;
         steps++;
       }
     }
-    if (steps === 0) stepEst = Math.max(STEP_EST_MS * 0.25, stepEst * 0.8);
+    if (steps === 0) stepEst = Math.max(STEP_EST_MS * 0.25, stepEst * 0.95);
     return performance.now() - t0;
   };
 

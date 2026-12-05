@@ -199,7 +199,28 @@ arch. T2: the bench in three states with per-frame series, heap, cut and backgro
 determinism through three rooms; phone steps at real pixel ratios; failure stills. D: `WORLD.md`,
 `CREATURES.md` and `ENGINE.md` agree with R12 to R14 and the code (60 stale statements, now none).
 
-For the integrator and the polish pass, from these last reports:
+At 23:25 UTC the first integration pass is done and the captures pass is running. The whole game,
+measured by the integrator: `npm run build` passes (main chunk 10.30 kB, unchanged; game chunk
+483 kB); lint and validator clean; the soak passes on seeds 1 to 3 with releases Float 0/0/0, Stud
+0/0/0, Lintel 1/0/0 and Float births against deaths 48/53, 52/47, 49/49; the real-input walk
+arrives on 86 of 86 legs; page A = page B = Node over 153 hashes through five rooms with animals;
+frozen flicker 0 in four rooms; worst background frame 3.6 ms; nothing uploaded on a cut; failure
+states 10 of 10; every phone check passes at six sizes; the player's draw allocates 0.85 KB a
+render (was 49.5 KB); all `// CONTRACT:` notes answered.
+
+Left by the integrator for the polish pass:
+- Floats flow one way along the drowned row and starve in r32 (38 of 42 starvations in seed 1);
+  r31's lair has no prey once its Floats ride down, so one Lintel still starves in seed 1. Needs
+  food on the lines in r31, r32 and r22 and a way back up on the flood.
+- A Lintel's strike on a Float is rarely seen: 0 to 1 in six watched tides in r11.
+- `Baker.sprout` is a stub: sprouts are never painted yet count as lit (against R13).
+- The bench's heap figure (106 to 132 KB a frame) includes background baking; in play it is about
+  16 KB a frame. The bench should measure after the bakes are done.
+- 3 to 5 frames per bench state are over 3 times the median (the Lintel's route search, a water
+  crossing).
+
+For the integrator and the polish pass, from the builders' last reports (the first three are now
+fixed or measured above):
 - `player/rig.ts` drawSpine allocates about 49 KB a render; the bench shows 110 to 148 KB of heap
   growth a frame (round 1: 23 KB). A regression to fix before the critics.
 - Under the arch r11's Lintel catches less (seeds 1/2/3: 1, 2 and 0 in six tides) and starved once.

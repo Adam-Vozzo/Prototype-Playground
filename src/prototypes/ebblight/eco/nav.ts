@@ -323,13 +323,21 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     for (let k = 0; k < live.length; k++) routeOk[live[k]] = 0;
     live.length = 0;
   };
+  // passable tiles: [(room * STEPS + step) * BODIES + body], one N-byte mask each (1 pass, 0 not),
+  // made on a BFS's first need and dropped with the room's locals (integration, PF2/PF7: the BFS
+  // asked passTile some 90 times a tile for a wader; a route rebuilt after a water change ran
+  // 6 to 11 ms in r11 and r31)
+  const passBuf = new Uint8Array(ROOM_COUNT * STEPS * BODIES * N);
+  const passOk = new Uint8Array(ROOM_COUNT * STEPS * BODIES);
   const dropRoom = (r: number, s: number) => {
+    for (let b = 0; b < BODIES; b++) passOk[(r * STEPS + s) * BODIES + b] = 0;
     const ids = table.byRoom[r];
     for (let k = 0; k < ids.length; k++) for (let b = 0; b < BODIES; b++) localOk[(s * BODIES + b) * NN + ids[k]] = 0;
     clearRoutes(s);
     if (s === cur) clearFields(r);
   };
   const clearAll = () => {
+    passOk.fill(0);
     localOk.fill(0); fieldOk.fill(0); routeOk.fill(0);
     fieldLive.length = 0;
     for (let s = 0; s < STEPS; s++) routeLive[s].length = 0;
@@ -354,9 +362,18 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
 
   // BFS in one room at one step from a start tile; writes steps into out (-1 unreachable)
   const queue = new Int16Array(N);
+  const passMask = (r: number, body: BodyType, s: number): number => {
+    const m = (r * STEPS + s) * BODIES + body, o = m * N;
+    if (!passOk[m]) {
+      for (let i = 0; i < N; i++) passBuf[o + i] = passTile(r, i, body, s) ? 1 : 0;
+      passOk[m] = 1;
+    }
+    return o;
+  };
   const bfs = (r: number, start: number, body: BodyType, s: number, out: Int16Array) => {
     out.fill(-1);
     if (start < 0 || !legalTile(r, start, body, s)) return;
+    const po = passMask(r, body, s), pass = passBuf;
     let qh = 0, qt = 0;
     out[start] = 0; queue[qt++] = start;
     const walker = body === BODY.WADER || body === BODY.ROLLER || body === BODY.GIANT;
@@ -371,7 +388,7 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
             const ny = y + dy;
             if (ny < 0 || ny >= ROWS) continue;
             const j = ny * COLS + nx;
-            if (out[j] >= 0 || !passTile(r, j, body, s)) continue;
+            if (out[j] >= 0 || !pass[po + j]) continue;
             out[j] = dn + Math.abs(dy); queue[qt++] = j;
           }
         }
@@ -386,7 +403,7 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
               const ny = y + dy;
               if (ny < 0 || ny >= ROWS) continue;
               const j = ny * COLS + nx;
-              if (out[j] >= 0 || !passTile(r, j, body, s)) continue;
+              if (out[j] >= 0 || !pass[po + j]) continue;
               const top = ny < y ? ny : y, sx = dx > 0 ? 1 : -1;
               let clear = true;
               for (let k = sx; k !== dx && clear; k += sx) for (let yy = top - 2; yy <= top && clear; yy++) clear = yy < 0 || (cls[r][yy * COLS + x + k] & 16) !== 0;
@@ -401,16 +418,16 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
             const ny = y + dy;
             if (ny < 0 || ny >= ROWS) continue;
             const j = ny * COLS + x, t = tileOf(r, x, ny);
-            if (out[j] >= 0 || (t !== TILE_ID.RUNG && t !== TILE_ID.CHAIN) || !passTile(r, j, body, s)) continue;
+            if (out[j] >= 0 || (t !== TILE_ID.RUNG && t !== TILE_ID.CHAIN) || !pass[po + j]) continue;
             out[j] = dn; queue[qt++] = j;
           }
         }
       } else {
         if (body === BODY.CRAWLER && depthAt(r, i, s) >= 0 && i !== start) continue;
-        if (x > 0) { const j = i - 1; if (out[j] < 0 && passTile(r, j, body, s)) { out[j] = dn; queue[qt++] = j; } }
-        if (x < COLS - 1) { const j = i + 1; if (out[j] < 0 && passTile(r, j, body, s)) { out[j] = dn; queue[qt++] = j; } }
-        if (y > 0) { const j = i - COLS; if (out[j] < 0 && passTile(r, j, body, s)) { out[j] = dn; queue[qt++] = j; } }
-        if (y < ROWS - 1) { const j = i + COLS; if (out[j] < 0 && passTile(r, j, body, s)) { out[j] = dn; queue[qt++] = j; } }
+        if (x > 0) { const j = i - 1; if (out[j] < 0 && pass[po + j]) { out[j] = dn; queue[qt++] = j; } }
+        if (x < COLS - 1) { const j = i + 1; if (out[j] < 0 && pass[po + j]) { out[j] = dn; queue[qt++] = j; } }
+        if (y > 0) { const j = i - COLS; if (out[j] < 0 && pass[po + j]) { out[j] = dn; queue[qt++] = j; } }
+        if (y < ROWS - 1) { const j = i + COLS; if (out[j] < 0 && pass[po + j]) { out[j] = dn; queue[qt++] = j; } }
       }
     }
   };
