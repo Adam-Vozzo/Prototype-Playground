@@ -250,7 +250,9 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs go into
   r01 and r21 as well; one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
   high tide. **A room never shows two Lintels at once**: the second waits at the link. This is also
-  the look rule (one colossal thing per room).
+  the look rule (one colossal thing per room). It means one real body per room: the unwatched
+  world may count any number in a room, so all of them can be at the roost in r30 at high slack
+  while one is drawn and the next waits at the link.
 - **The strike in view is the reference.** Fix the hit test first, measure catches per low slack
   with the room watched, then set the unwatched rate to the same figure. A Lintel does not strike
   more often than once in 8 s.

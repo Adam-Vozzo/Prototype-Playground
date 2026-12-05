@@ -2,6 +2,12 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the architect, added after this brief was cut
+
+`r30.room`'s header still says the parser refuses `prop valve`. It accepts it now, so den D3's valve
+stack goes back and the stale note goes. `world/FORMAT.md` has a "Round 2 additions" section (the
+roost mark, lairs, spans across a seam, the `fall` argument): it is the format you write to.
+
 ## WD2 (World design, fix 2, medium): Make secret S1 enterable, and make the validator use the engine's body
 
 **Why.** A secret nobody can enter. The 14 px swimming box cannot pass the 10 px throat, yet the validator reports the bell colony in reach, so the tool that guards the map is wrong about it.

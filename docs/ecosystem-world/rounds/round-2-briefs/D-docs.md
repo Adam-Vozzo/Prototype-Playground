@@ -2,6 +2,12 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the architect, added after this brief was cut
+
+Fold `world/FORMAT.md`'s "Round 2 additions" into `WORLD.md` 4.5, and bring `ENGINE.md` 2.1 (its
+copy of the contract) and 2.4 (the change log) in line with `contracts.ts` as it now stands, pointing
+to the file rather than copying it. `rounds/round-2-interfaces.md` lists every seam added this round.
+
 ## Owner's guidance, added after this brief was cut: the twelve principles of animation
 
 The owner has ruled that creature animation is designed with, and assessed against, Disney's

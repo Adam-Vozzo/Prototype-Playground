@@ -2,6 +2,16 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the architect, added after this brief was cut
+
+**Your first edit is in a file you do not otherwise own.** Set `VIEW_BAKE = true` in `core/sim.ts`
+(one line; the performance critic's fix PF1, `RULINGS.md` R13 "Animals sense the light the screen
+shows, in Node as well"; the interfaces document, section 9). With it on, Node and the browser gave
+the same hash on 12 of 12 checkpoints in the architect's probe; with it off, 2 of 12. It moves the
+soak's hashes (seed 1: 07079fb9 becomes 068e3db5), so record the soak for seeds 1, 2 and 3 before
+and after that one edit, before you change anything else, and tune from the "after" world. Touch
+nothing else in `core/sim.ts`.
+
 ## EB1 (Ecosystem behaviour, fix 1, large): Give the Lintel a tide: a route, a roost, one per lair, and a knock that walks it
 
 **Why.** R6's centrepiece (the procession) and CREATURES.md moment 3 cannot happen. All three Lintels are stocked on one node of r11 with the same seed, stand on one pixel at low, flood, high and ebb, hold 'roost' without moving for 80 s after the knock, then stand in 110 px of water through high slack. nav gives a WADER no route between any two lairs at any tide step, r30 has no Lintel home, and r11 has no legal wader ground at high tide. Nine starve in 20 tides. Target: at the knock every Lintel is walking within 2 s and is out of its pool before the line there has risen 10 px; at high slack all are in r30; within 20 s of the ebb they have left it.

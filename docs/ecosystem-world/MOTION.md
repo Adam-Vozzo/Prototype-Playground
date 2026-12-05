@@ -481,7 +481,10 @@ t = up + hold + down; `jolt(1, 1, 2) = 1`, `jolt(2, 1, 2) = 0`; `lagTicks(2.5, 0
 
 One sheet per animal per action in section 3 (`principles/<animal>-<action>.*`), staged with that one
 animal in view, one frame per tick, from 6 ticks before tick 0 to 12 ticks after the action's last
-key pose (cycles: two whole cycles). The rig exposes its tracked points through the debug API (body
+key pose (cycles: two whole cycles). The route is fixed by the round's interfaces document: a rig writes its tracked points in `draw()` with
+`env.motion.put(TRACK.<kind>, wx, wy)` while `env.motion.on` is set and `env.motion.id` is its own creature
+(the player is id 0), and the capture tool reads them from `game.motion` (`MotionTrace` in `contracts.ts`).
+The rig exposes its tracked points through the debug API (body
 centre, head, tail tip, each foot or pad, the acting part's box, the Stud's slot spring value, and for
 the Lintel each knee, the beam and the comb's hem); measure from those or from the dynamic layer's
 pixels, whichever is exact. Changed-pixel counts are of that animal's own drawing plus the rings and
