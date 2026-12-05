@@ -67,6 +67,11 @@ tracked here.
 - When a workflow stops on a usage limit or a container restart, resume it from its journal
   (`resumeFromRunId`) or start a follow-up script for the unfinished steps. Never redo finished work.
 - Commit and push work in progress at every check.
+- **Launch and resume workflows only from a loop tick, or from a turn where the owner asked for that
+  work.** The workflow harness shows every agent the user message of the turn that launched the run
+  and tells it that message wins over the script's task. A workflow resumed in a turn where the
+  owner had asked a question (which models run which roles) had three agents answer the question
+  and do no work.
 
 ## Visual updates (owner's standing instruction)
 
