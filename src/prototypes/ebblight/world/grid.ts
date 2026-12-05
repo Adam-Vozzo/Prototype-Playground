@@ -65,6 +65,7 @@ export function createGrid(def: WorldDef): WorldGrid {
 
   const g: WorldGrid = {
     def, tiles, movers, version: 0,
+    doors: doorIds,                               // round 2: link doors first, then doors only a prop names (the clack)
     tile,
     solid,
     solidAt: (wx, wy, who) => solid(Math.floor(wx / TILE), Math.floor(wy / TILE), who),

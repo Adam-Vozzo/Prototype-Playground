@@ -354,6 +354,9 @@ export function createEcology(world: WorldGrid): EcoEcology {
       if (list) for (const st of list) if (st.group >= SPROUT.FIRST_GROUP) { n++; s += biomass[room * MAX_SITES + st.index]; }
       return n > 0 ? s / n : NaN;
     },
+    // Round 2 (EB8, R13) stub: today a sprout feeds a pool's group and counts at once, so there is
+    // nothing to switch on. Lane E: a sprout counts in roomBiomass only after this call for its room.
+    sproutsLit(room) { void room; },
     roomRange: (room, species) => roomRange(def, room, species),
     total: (env, species) => director.total(env, eco, species),
     roomTotal: (env, room, species) => director.roomTotal(env, eco, room, species),

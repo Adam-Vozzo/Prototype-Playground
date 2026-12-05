@@ -65,7 +65,7 @@ export function createClock(p: TideParams, startCycleT: number, seed: number): W
 
   const tide: TideState = {
     tick: 0, cycle: 0, t: 0, period: periodT / TICK_HZ, phase: PHASE.LOW_SLACK, u: 0,
-    level: lowPx, rate: 0, beat: false, knock: false, beatInterval: 0, step6: 0, pinned: false,
+    level: lowPx, rate: 0, beat: false, knock: false, knocked: false, beatInterval: 0, step6: 0, pinned: false,
   };
 
   /** Seconds between beats at `inT` ticks into the present cycle; 0 when silent. */
@@ -97,6 +97,7 @@ export function createClock(p: TideParams, startCycleT: number, seed: number): W
     }
     tide.phase = phase;
     tide.u = u;
+    tide.knocked = inT >= Math.round(lowT - knockLead);   // round 2: from the first thud to the end of the cycle
     tide.level = level;
     tide.rate = rate;
     tide.step6 = Math.min(5, Math.max(0, Math.floor(((lowPx - level) / rangePx) * 6)));

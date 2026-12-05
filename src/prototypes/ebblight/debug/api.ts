@@ -26,7 +26,7 @@ const NAMES: SpeciesName[] = ['player', 'float', 'stud', 'turnkey', 'lintel', 's
 /** What the API offers beyond EbDebug (debug tooling only; the capture script uses these). */
 export interface EbDebugExtra extends EbDebug {
   flicker(frames: number, live: boolean): FlickerFull;
-  bench(frames: number): Promise<BenchFull>;
+  bench(frames: number, state?: string): Promise<BenchFull>;
   /** The final picture with the overlay marks over it. */
   snapshotOverlay(scale?: number): string;
   /** Seconds into the cycle, phase and level right now. */
@@ -224,7 +224,8 @@ export function install(game: Game, mountSignal: AbortSignal): void {
     snapshotOverlay(scale = 1) { overlay.draw(); return snapshotWithOverlay(game, game.shell.overlay, scale); },
     sheet(o: SheetOpts) { return sheet(game, o, stepN); },
     flicker(frames: number, live: boolean) { return flicker(game, frames, live, stepN); },
-    bench(frames: number) { return bench(game, frames); },
+    bench(frames: number, state?: string) { return bench(game, frames, state); },
+    fault(kind) { game.fault(kind); },
     hash() { return game.sim.hash(); },
     stats() { return game.stats(); },
     meta() { return captureMeta(game, seed); },

@@ -665,7 +665,8 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const doorIds = new Set<string>();
     if (machines.length > 1) e('rule 8', `${machines.length} machine props; a room has one`);
     for (const p of room.props) {
-      if (p.x < 0 || p.y < 0 || p.x + p.w > COLS || p.y + p.h > ROWS) e('rule 8', `prop ${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} leaves the room`);
+      // a room's copy of a span (round 2, world.map `span`) crosses the room edge by design: the parser checked its box against the map
+      if (!p.args.span && (p.x < 0 || p.y < 0 || p.x + p.w > COLS || p.y + p.h > ROWS)) e('rule 8', `prop ${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} leaves the room`);
       if (p.kind === 'door') {
         doorIds.add(p.args.id);
         for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) {

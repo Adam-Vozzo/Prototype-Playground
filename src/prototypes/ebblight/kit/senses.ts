@@ -15,6 +15,11 @@
 //                            Writes the heard position to out[0], out[1] with an error that grows
 //                            with distance (drawn from i's own stream); returns the loudness heard,
 //                            0 for none. A creature never hears its own sounds.
+//   makeEar(), listen(env, i, range, ear)   round 2 (R13 "hearing loses nothing"): call listen from
+//                            update(), every tick; the ear keeps the loudest sound that reached i
+//                            since it was last emptied. sense() reads ear.loud, ear.x, ear.y and
+//                            sets ear.loud = 0. hear() alone, called at the sense rate, misses
+//                            five sounds in six.
 //   pressure(env, i, radius) the nearest real creature moving faster than 12 px/s in water within
 //                            radius of i (the Float's and the Shutter's sense); its index or -1.
 //   aware(g, target, stimulus, leak, wx, wy)   graded awareness per remembered target, at the
@@ -107,6 +112,17 @@ export function hear(env: SimEnv, i: number, range: number, out: Float32Array): 
     out[1] = by + (rnd(s.rng, i) * 2 - 1) * err;
   }
   return best;
+}
+
+/** What a creature has heard since its last sense (round 2): the loudest sound and where. */
+export interface Ear { loud: number; x: number; y: number }
+export function makeEar(): Ear { return { loud: 0, x: 0, y: 0 }; }
+const earOut = new Float32Array(2);
+/** Every tick, from update(): hear this tick's sounds and keep the loudest since the ear was last
+ *  emptied (the species' sense() reads it, then sets `ear.loud = 0`). */
+export function listen(env: SimEnv, i: number, range: number, ear: Ear): void {
+  const l = hear(env, i, range, earOut);
+  if (l > ear.loud) { ear.loud = l; ear.x = earOut[0]; ear.y = earOut[1]; }
 }
 
 export function pressure(env: SimEnv, i: number, radius: number): number {

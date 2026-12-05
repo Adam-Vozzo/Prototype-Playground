@@ -105,8 +105,14 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   // The bakes are the sim's own (Sim.bakery): a reset makes a new sim and so a new bakery.
   const bakeOf = (r: number): RoomBake | null => sim.bakery.bakeOf(r);
 
+  /** Round 2 (RR1), debug: `Game.fault('bake')` makes the next bake step throw, as a painter with
+   *  a bug would. Nothing catches it yet (round 1's behaviour); the game core builder does. */
+  let faultBake = false;
+  let loseExt: WEBGL_lose_context | null = null;   // kept from before the loss: a lost context hands out no extensions
+
   /** Advance room r's bake by one generator step; true when nothing is left to do for it. */
   const stepJob = (r: number): boolean => {
+    if (faultBake) { faultBake = false; throw new Error('debug fault: the bake was told to fail'); }
     const was = sim.bakery.bakeOf(r) !== null;
     const done = sim.bakery.step(r);
     if (!was && sim.bakery.bakeOf(r) !== null) bgStats.bakedAt[r] = performance.now();
@@ -442,6 +448,13 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       };
     },
     resetStats() { /* round 2 (PF3): the game core builder starts a new window here */ },
+    fault(kind) {
+      // Round 2 (RR1), debug only (contracts `Fault`). 'bake': the next bake step throws, in the
+      // next frame's background slice or in a cut, whichever comes first.
+      if (kind === 'bake') { faultBake = true; return; }
+      loseExt ??= shell.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
+      if (kind === 'lose') loseExt?.loseContext(); else loseExt?.restoreContext();
+    },
     dispose() {
       disposed = true;
       loop?.stop();

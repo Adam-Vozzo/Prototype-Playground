@@ -184,7 +184,11 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
   const attachView = (): RoomBake => {
     const room = view.room;
     const bake = bakery.ensure(room);
-    if (light.attached !== room) { light.attach(room, bake); bakery.pin(room); }
+    if (light.attached !== room) {
+      light.attach(room, bake);
+      bakery.pin(room);
+      eco.sproutsLit(room);                        // EB8: every colony seeded there so far is in this bake
+    }
     return bake;
   };
 

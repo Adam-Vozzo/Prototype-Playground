@@ -150,6 +150,9 @@ export interface PropDef {
   layer: number;                                // 0-5, the art bible's L0-L5
   x: number; y: number; w: number; h: number;   // tiles, in the room
   args: Readonly<Record<string, string>>;
+  // Round 2 arguments (world/FORMAT.md): `fall=<px>` on a grille or a lit slit (WD5: its darkest step ends that many px
+  // below the prop's top row, through any exit under it); `timed=clack` and `opens-from=<side>` on a door (WD4, see
+  // Movers); `span=<id>` on every room's copy of a SpanDef (WD3).
 }
 export interface MarkDef { kind: MarkKind; tx: number; ty: number }
 export interface RoomDef {
@@ -199,7 +202,9 @@ export interface Mover {
 
 // Round 2 (WD4): the timed and pushed doors and every Mover, stepped by the sim (tick step 2, before the
 // water). `step` is the only place a door changes in play: it calls WorldGrid.setDoor and emits
-// { kind: 'door' }. The clack follows the clock; the flap answers 'push' events (world/movers.ts).
+// { kind: 'door' }. A door prop with `timed=clack` follows the clock: open while TideState.knocked is
+// false (from the start of low slack to the knock), shut for the rest of the cycle. A door prop with
+// `opens-from=<side>` opens for good on a 'push' event that names it from that side (world/movers.ts).
 export interface Movers {
   readonly list: readonly Mover[];              // the same objects as WorldGrid.movers
   step(env: SimEnv): void;                      // every Mover.update(clock), then the door rules
@@ -218,6 +223,7 @@ export interface WorldGrid {
   doorOpen(id: string): boolean;
   setDoor(id: string, open: boolean): void;
   doorAt(tx: number, ty: number): string | null;   // round 2: the id of the door whose tiles include this world tile (open or shut), else null
+  readonly doors: readonly string[];            // round 2: every door id, named by a link or by a door prop (the clack is named by no link), in a fixed order
 }
 
 /* ---------- 4. The baked G-buffer: four RGBA8 layers of W x H per room, top row first ---------- */
@@ -235,9 +241,11 @@ export const LAYER = { FAR: 0, WALL: 1, MACHINE: 2, SOLID: 3, FRONT: 5 } as cons
 export const GEOM = { LAYER_MASK: 0x07, FLAT: 0x08, OVER: 0x10, COPPER: 0x20, REGION_SHIFT: 6 } as const;
 //  FLAT: no dither on this pixel (far halls, machine).  OVER: drawn in front of animals (foreground, gratings).
 //  COPPER: the back plane here is copper pipe (RULINGS R2: neither growth nor Studs live on it).
-export const MARK = { BLOOM_MASK: 0x03, FLOOR: 0x04, KEEP_WET: 0x08, FAR_STEP: 0x10 } as const;
+export const MARK = { BLOOM_MASK: 0x03, FLOOR: 0x04, KEEP_WET: 0x08, FAR_STEP: 0x10, IRON: 0x20, SCALE: 0x40 } as const;
 //  BLOOM: 0 none, 1 half (E1, E2), 2 full (E3).  FLOOR: the exact colour is a minimum; brighter light shows instead.
 //  KEEP_WET: keeps its exact colour under the line (hatch, hidden lines, flora).
+//  Round 2 (AD2, R12 "what amber shows"): IRON: the surface here is iron (substrate material 2); SCALE: limescale.
+//  With GEOM.COPPER these are the material classes the organ's ramp is chosen by; any other lit surface is brick or ashlar.
 
 export interface SiteDef {
   index: number;                                // 0..MAX_SITES-1 within its room
@@ -385,6 +393,8 @@ export interface TideState {
   rate: number;                                 // px/s, positive while the water rises
   beat: boolean;                                // true on the tick a beat of the Heart lands
   knock: boolean;                               // true on each of the two thuds of the priming knock
+  knocked: boolean;                             // round 2 (WD4, R6): this cycle's first thud has landed: false from the start of low slack to the knock, true
+                                                // for the rest of the cycle. A pure function of the cycle second, so it also holds while the clock is pinned
   beatInterval: number;                         // seconds between beats now; 0 when the Heart is silent
   step6: number;                                // tide level quantised to 6 steps, for the abstract layer
   pinned: boolean;
@@ -618,6 +628,8 @@ export interface Ecology {
   stringLength(room: number, site: number): number;   // full length, px, of a 'string' site's bead-string (20 to 45 by hash, R2); 0 for other kinds
   roomBiomass(room: number): number;            // mean biomass of the room's sites, the figure R6 is judged on; NaN with no sites
   sproutBiomass(room: number): number;          // the same for colonies seeded in play (group >= SPROUT.FIRST_GROUP), reported apart; NaN with none
+  sproutsLit(room: number): void;               // EB8: every colony seeded in this room so far is now painted and solved in the bake the light field reads. Only
+                                                // Sim.attachView calls it (at a cut, the same tick in Node and in the browser); from then on they count in roomBiomass
   roomRange(room: number, species: SpeciesId): readonly [number, number];   // CREATURES.md 4.1: [fewest, most] a room holds
   total(env: SimEnv, species: SpeciesId): number;                // the whole map: records and counts
   roomTotal(env: SimEnv, room: number, species: SpeciesId): number;
@@ -729,6 +741,9 @@ export interface Pipeline {
   readonly uploadBytes: number;                 // PF3, PF5: running total of texture bytes sent to the GPU (hold, patch and frame)
 }
 export type ContextState = 'lost' | 'restored' | 'failed';
+// Round 2 (RR1): debug only, for the failure stills. 'lose': the GPU context is lost now (WEBGL_lose_context); 'restore':
+// it comes back; 'bake': the next bake step throws.
+export type Fault = 'lose' | 'restore' | 'bake';
 
 // Round 2 (RR1): what the failure panel says. Shell.fail(text) is final (Reload is the next step);
 // Shell.interrupt(text) is the recoverable state and clears with interrupt(null).
@@ -834,6 +849,7 @@ export interface Game {                         // browser only: core/game.ts
   bakeOf(room: number): RoomBake | null;
   stats(): Stats;
   resetStats(): void;                           // round 2 (PF3): start a new window for Stats.frames, Stats.heap and Stats.skip
+  fault(kind: Fault): void;                     // round 2 (RR1): debug, see Fault
   dispose(): void;
 }
 
@@ -886,6 +902,10 @@ export interface BenchResult {
   cpuMs: { tick: number; animate: number; draw: number; upload: number; render: number };
   gpuMs: Readonly<Record<string, number>> | null;
   counts: Stats['counts'];
+  // ---- round 2 (PF3, R13): the bench calls Game.resetStats() when it starts and copies these from Game.stats() when it ends ----
+  state: string;                                // the caller's name for the state benched: 'low', 'flood', 'ebb'
+  tide: Stats['tide'];                          // where the tide stood when the bench ended
+  series: Stats['frames']; heap: Stats['heap']; cut: Stats['cut']; boot: Stats['boot']; skip: Stats['skip'];
 }
 export interface EbDebug {
   readonly ready: Promise<void>;                // the start room is baked and one frame is drawn
@@ -921,7 +941,8 @@ export interface EbDebug {
   snapshot(scale?: number): string;             // PNG data URL of the final image, nearest-neighbour x scale
   sheet(o: SheetOpts): string;                  // steps the sim itself; PNG data URL of a contact sheet cropped to one creature
   flicker(frames: number, live: boolean): FlickerResult;
-  bench(frames: number): Promise<BenchResult>;
+  bench(frames: number, state?: string): Promise<BenchResult>;   // round 2: `state` is copied into BenchResult.state ('' when absent)
+  fault(kind: Fault): void;                     // round 2 (RR1): Game.fault
   hash(): string;
   stats(): Stats;
   meta(): CaptureMeta;

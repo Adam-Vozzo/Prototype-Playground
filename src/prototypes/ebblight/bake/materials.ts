@@ -6,7 +6,7 @@
 // Also the colour and substrate helpers every bake file shares. Machine painters (assignment 4)
 // may import anything exported here (ENGINE.md 1, "Rules for every file").
 // Node-safe: no DOM, erasable syntax only. Allocation-free per pixel.
-import { H, LAYER, P, PAL, W, type PaintCtx, type Pal } from '../contracts';
+import { H, LAYER, MARK, P, PAL, W, type PaintCtx, type Pal } from '../contracts';
 import { fbm, hash2 } from '../core/rng';
 
 /* ---------- substrate: what the back plane is made of, per pixel (RULINGS R2) ---------- */
@@ -245,10 +245,12 @@ export function flange(ctx: PaintCtx, x0: number, y0: number, x1: number, y1: nu
 
 /* ---------- limescale ---------- */
 
-/** Limescale on a pixel (the crust): pale, proud. */
+/** Limescale on a pixel (the crust): pale, proud. Round 2 (R12 "what amber shows"): the pixel is
+ *  flagged MARK.SCALE, so the organ's ramp may show it in S. Nothing reads the flag yet. */
 export function limescale(ctx: PaintCtx, x: number, y: number): void {
   const l = layerAt(ctx, x, y);
   ctx.surface(x, y, linRgb(COL.CRUST.r, COL.CRUST.g, COL.CRUST.b), hByte(2.5), l, ctx.bake.geom[(y * W + x) * 4 + 3] & 0x18);
+  if (x >= 0 && y >= 0 && x < W && y < H && !ctx.solid[y * W + x]) ctx.bake.mark[(y * W + x) * 4 + 3] |= MARK.SCALE;
 }
 
 /* ---------- hidden lines (eblib.dashes) ---------- */

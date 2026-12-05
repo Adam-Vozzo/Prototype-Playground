@@ -6,7 +6,8 @@
 #   the pit floor (28,33), (34,33) instead: rule 5 takes a machine's top edge or a solid above, or
 #   a floor under high water, and these float up through the pit pool as WORLD.md wants.
 # - the clack (x 52-53, rows 11-12) is a door prop `id=clack22 state=open` that no link names
-#   (validator rule 8 accepts it since the wiring pass). It stands open in round 1.
+#   (validator rule 8 accepts it since the wiring pass). It stands open in round 1. Round 2 marks
+#   it `timed=clack` (world/FORMAT.md): the movers builder makes the clock open and shut it.
 id r22
 name The Heart
 biome drowned
@@ -22,7 +23,7 @@ pool B 31 30
 pool C 49 11
 prop machine L2 14 7 32 21 kind=pump-heart
 prop door L2 36 0 4 2 id=flap22 opens-from=S state=closed
-prop door L2 52 11 2 2 id=clack22 state=open
+prop door L2 52 11 2 2 id=clack22 state=open timed=clack
 prop rod L2 30 0 2 7 hidden=1 kind=pump-rod to=N
 prop pipe L1 0 31 14 2 kind=suction-main from=W
 prop arch L1 4 2 9 5 kind=vault-crown

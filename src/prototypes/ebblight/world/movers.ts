@@ -4,9 +4,10 @@
 //
 // Round 1 and the architect's pass of round 2: the list is empty and `step` only runs every
 // Mover.update(clock), so every door still changes through `WorldGrid.setDoor` alone (debug).
-// The movers builder fills in the rules of rounds/round-2-interfaces.md section 7: the clack
-// (`clack22`: open from cycle second 0, shut on the first 'knock') and the flap (`flap22`: opens
-// for good on a 'push' from its `opens-from` side).
+// The movers builder fills in the rules of rounds/round-2-interfaces.md section 7: a door prop
+// with `timed=clack` (r22's `clack22`) is open while `clock.tide.knocked` is false and shut for the
+// rest of the cycle; a door prop with `opens-from=<side>` (r22's `flap22`) opens for good on a
+// 'push' event from that side. `WorldGrid.doors` lists every door id.
 import type { Mover, Movers, SimEnv, WorldGrid } from '../contracts';
 
 export function createMovers(world: WorldGrid): Movers {

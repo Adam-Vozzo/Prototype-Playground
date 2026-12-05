@@ -68,12 +68,13 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `core/clock.ts` | F | . | Tick counter, tide cycle, `Lw(t)`, beats, knock, pin | `createClock` |
 | `core/events.ts` | F | . | Per-tick event list | `createEvents` |
 | `core/sim.ts` | F | . | Builds `SimEnv`; owns the tick order (3.1), the state hash, save and load | `createSim(src, seed)` |
+| `core/bakery.ts` | F | . | Round 2: `Bakery`, every room's CPU bake for one world (terrain, light solve, sprouts), the same code in Node and in the browser. The third composition root: it wires the terrain baker, the machine painters and the light baker | `createBakery(world, seed, sites)` |
 | `core/game.ts` | F | | Browser composition root: sim, bakers, pipeline, shell; view, bake queue, room cut, tier governor; the save in `localStorage` under `ebblight:` (round 2) | `createGame(shell, src, opts)` |
 | `core/loop.ts` | F | | rAF accumulator, pause on a hidden tab, freeze and step hooks | `startLoop` |
 | `world/roomfile.ts` | W | . | Parse `.room` files and `world.map` | `parseWorld(src)` |
 | `world/validate.ts` | W | . | Validator rules (WORLD.md 4.3 and 4.5 below) | `validate(def)` |
 | `world/grid.ts` | W | . | `WorldGrid`: tiles, doors, `sd()` | `createGrid(def)` |
-| `world/movers.ts` | W | . | Crosshead, flap, clack, flywheel spokes (round 2; an empty list in round 1) | `createMovers(def)` |
+| `world/movers.ts` | W | . | `Movers`: crosshead, flap, clack, flywheel spokes and the door rules (round 2; an empty list in round 1) | `createMovers(world)` |
 | `world/world.map`, `world/rooms/rCR.room` | W | | The data: 12 room files and the world block | read as raw text |
 | `bake/bake.ts` | T | . | `Baker`: step list, `PaintCtx`, solid mask, distance field, normals | `createBaker(world, seed)` |
 | `bake/materials.ts` | T | . | Brick, ashlar, iron plate, rivets, copper pipe, limescale: albedo and height | 2.2 |
@@ -130,7 +131,7 @@ Dev tools, in `tools/ecosystem-world/` (plain Node `.mjs` and Python, never bund
 | `lib/ts-loader.mjs` | W | Loader hook: extension-less imports resolve to `.ts`, `?raw` becomes a string module |
 | `validate-rooms.mjs` | W | Runs `validate()` on the real room files; prints the report of WORLD.md 5.5 |
 | `soak.mjs` | E | Headless sim for N tides: populations, biomass, hashes |
-| `lint-sim.mjs` | F | Fails on `Math.random`, `Date`, `performance.now`, DOM globals, `enum` or `namespace` in a Node-marked file |
+| `lint-sim.mjs` | F | Fails on `Math.random`, `Date`, `performance.now`, DOM globals, `globalThis`, `enum` or `namespace` in a Node-marked file, and (round 2) on any import across owners that the rule below does not allow, type-only imports included |
 | `capture.mjs`, `lib/browser.mjs` | D | Playwright capture commands (6.2) |
 | `measure.py` | D | The art bible's measured rubric on a capture, through `eblib.rubric()` |
 | `scenarios.json` | D | The fixed list of shots: room, tide, seed, player tile and glow, scripted input |
@@ -140,7 +141,8 @@ Rules for every file:
 
 - Across owners a file imports only `contracts.ts`, `core/rng.ts`, `core/shapes.ts`, `kit/*` and,
   for machine painters, the `bake/materials.ts` helpers of 2.2. Factories are wired together in
-  `core/sim.ts` and `core/game.ts` and nowhere else.
+  `core/sim.ts`, `core/game.ts` and (round 2) `core/bakery.ts`, and nowhere else. `lint-sim.mjs`
+  checks this rule on every file; a type another owner needs belongs in `contracts.ts`.
 - `index.ts` reads `world/world.map` and `world/rooms/*.room` as raw text (`?raw`, through
   `import.meta.glob`) and hands them to `createGame` as a `WorldSource`. Tools read the same files
   with `fs`. No other file knows where the data lives.

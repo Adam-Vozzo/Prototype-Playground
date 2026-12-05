@@ -13,7 +13,7 @@
 // room's bake, and every phase comes from world px. The generator yields after each stage and each
 // prop, about every 2 ms here. Node-safe: no DOM, no clock, erasable syntax only.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, MAX_LIGHT_GROUPS, PAL, REGION, ROWS, TILE, TILE_ID, W,
+  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, MARK, MAX_LIGHT_GROUPS, PAL, REGION, ROWS, TILE, TILE_ID, W,
   type Baker, type LightGroup, type Pal, type PropDef, type PropPainter, type RoomBake, type RoomDef, type Side,
   type WorldGrid,
 } from '../contracts';
@@ -231,6 +231,10 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     // GEOM.COPPER (R2) follows the substrate: every pixel a painter marked copper says so in geom,
     // whether or not it passed the flag to surface() (integration, assignment 15)
     for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_COPPER) b.geom[i * 4 + 3] |= GEOM.COPPER;
+    // MARK.IRON (round 2, R12 "what amber shows") follows the substrate the same way, on every
+    // surface that is lit normally (an exact pixel keeps its own flags). Nothing reads it yet: the
+    // picture builder's organ ramp does (rounds/round-2-interfaces.md section 13).
+    for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_IRON && b.mark[i * 4] === 0) b.mark[i * 4 + 3] |= MARK.IRON;
 
     const grilles = room.props.filter((p) => p.kind === 'grille');
     b.grateIsAsh = grilles.some((p) => p.args.light === 'ash')

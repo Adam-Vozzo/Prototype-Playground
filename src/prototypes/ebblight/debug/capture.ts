@@ -325,9 +325,10 @@ export interface BenchFull extends BenchResult {
  *  requestAnimationFrame, the CPU split from Game.stats() sampled once a second, GPU per pass by
  *  timer query where the browser has one. Then 60 driven frames measure the GPU sync cost (a
  *  1 x 1 read after the frame) for browsers without timer queries. */
-export async function bench(game: Game, frames: number): Promise<BenchFull> {
+export async function bench(game: Game, frames: number, state = ''): Promise<BenchFull> {
   const n = Math.max(30, frames | 0);
   const wasFrozen = game.frozen;
+  game.resetStats();                            // round 2 (PF3): Stats.frames, heap and skip cover this run only
   game.pipeline.passTimes();                    // switches pass timing on where it exists
   game.frozen = false;
   const intervals: number[] = [];
@@ -370,6 +371,8 @@ export async function bench(game: Game, frames: number): Promise<BenchFull> {
     cpuMs: { tick: mean(cpu.tick), animate: mean(cpu.animate), draw: mean(cpu.draw), upload: mean(cpu.upload), render: mean(cpu.render) },
     gpuMs: timed ?? (sync.length ? { frameSync: median(sync) } : null),
     counts: st.counts,
+    // round 2 (PF3, R13): copied as they stand; Game.stats() measures them (the game core builder)
+    state, tide: st.tide, series: st.frames, heap: st.heap, cut: st.cut, boot: st.boot, skip: st.skip,
     syncMs: { median: median(sync), p95: pct(sync, 0.95) },
     seconds,
   };
