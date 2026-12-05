@@ -15,7 +15,7 @@ import {
   type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type RoomWater, type Tier,
 } from '../contracts';
 import { CAUSTIC_SIZE, causticTile } from './caustics';
-import { createGl, fmt, type Gl, type Prog, type Target } from './gl';
+import { createGl, fmt, type Gl, type PendingProg, type Prog, type Target } from './gl';
 import { bloomFS } from './shaders/bloom';
 import { compositeFS } from './shaders/composite';
 import { gradeFS } from './shaders/grade';
@@ -54,11 +54,23 @@ interface SetTex {
   alb: WebGLTexture; geom: WebGLTexture; light: WebGLTexture; mark: WebGLTexture;
   food: WebGLTexture[]; pool: WebGLTexture;
 }
-interface TexSet { room: RoomId; bake: RoomBake; tex: SetTex | null; used: number }
+/** A held room. `slot` is its texture set in the pool (PF5: five sets made once and refilled). */
+interface TexSet { room: RoomId; bake: RoomBake; slot: number; used: number }
+
+/** What the pipeline offers beyond the contract (PF5, PF8; lane G may read it, see the
+ *  CONTRACT note at `roomUploadBytes`). */
+export interface PipelineExt extends Pipeline {
+  /** PF5: bytes sent by `hold` and `patch` only (the room's own textures), a running total.
+   *  `uploadBytes` also counts what every `frame` sends (the dynamic layer, cols, the tile map). */
+  readonly roomUploadBytes: number;
+  /** PF5: is this room's bake on the GPU now (a hold since its last change)? */
+  isHeld(room: RoomId, bake: RoomBake): boolean;
+}
 
 interface GpuState {
   g: Gl;
-  comp: Prog; bloom: Prog; grade: Prog;
+  comp: Prog | null; bloom: Prog | null; grade: Prog | null;   // null until the compile is finished (PF8)
+  pending: PendingProg[];
   main: Target;                       // hdr + meta
   bloomFull: [Target, Target] | null;
   bloomHalf: [Target, Target] | null;
@@ -67,7 +79,8 @@ interface GpuState {
   timer: { ext: unknown; q: (WebGLQuery | null)[]; ms: Record<string, number> } | null;
 }
 
-export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline {
+/** `signal` (RR8, optional): the mount's signal; aborting it disposes the pipeline. */
+export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: AbortSignal): PipelineExt {
   const opts: WebGLContextAttributes = { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false };
   const gl = canvas.getContext('webgl2', opts);
   if (!gl) throw new Error('This browser cannot run WebGL2, which Ebblight needs.');
@@ -78,7 +91,10 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
   let lost = false;
   let st: GpuState | null = null;
   const sets: TexSet[] = [];
+  const pool: (SetTex | null)[] = new Array(MAX_SETS).fill(null);   // PF5: made in init, refilled by hold
   let visible: TexSet | null = null;
+  let roomBytes = 0;
+  let disposed = false;
   let useCount = 0;
   let lastFrame: FrameInputs | null = null;
   let timing = false;
@@ -109,34 +125,39 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     }
     return foodBuf;
   };
-  const makeSet = (bake: RoomBake): SetTex => {
-    const g = st!.g, f = F();
+  /** An empty texture set (PF5: the five are made once, in init; a hold refills one). */
+  const makeSet = (g: Gl): SetTex => {
+    const f = F();
     return {
-      alb: g.texture(W, H, f.RGBA8, bake.albedo),
-      geom: g.texture(W, H, f.RGBA8, bake.geom),
-      light: g.texture(W, H, f.RGBA8, bake.light),
-      mark: g.texture(W, H, f.RGBA8, bake.mark),
-      food: [0, 1, 2].map((k) => g.texture(FOOD_W, FOOD_H, f.RGBA8, packFood(bake, k), true)),
-      pool: g.texture(W, H, f.R8, bake.poolMask),
+      alb: g.texture(W, H, f.RGBA8, null),
+      geom: g.texture(W, H, f.RGBA8, null),
+      light: g.texture(W, H, f.RGBA8, null),
+      mark: g.texture(W, H, f.RGBA8, null),
+      food: [g.texture(FOOD_W, FOOD_H, f.RGBA8, null, true), g.texture(FOOD_W, FOOD_H, f.RGBA8, null, true), g.texture(FOOD_W, FOOD_H, f.RGBA8, null, true)],
+      pool: g.texture(W, H, f.R8, null),
     };
   };
   const uploadSet = (t: SetTex, bake: RoomBake, bits: number) => {
     const g = st!.g, f = F();
+    const b0 = g.uploadBytes;
     if (bits & DIRTY.ALBEDO) g.upload(t.alb, W, H, f.RGBA8, bake.albedo);
     if (bits & DIRTY.GEOM) g.upload(t.geom, W, H, f.RGBA8, bake.geom);
     if (bits & DIRTY.LIGHT) { g.upload(t.light, W, H, f.RGBA8, bake.light); g.upload(t.pool, W, H, f.R8, bake.poolMask); }
     if (bits & DIRTY.MARK) g.upload(t.mark, W, H, f.RGBA8, bake.mark);
     if (bits & DIRTY.FOOD) for (let k = 0; k < 3; k++) g.upload(t.food[k], FOOD_W, FOOD_H, f.RGBA8, packFood(bake, k));
-  };
-  const freeSet = (t: SetTex | null) => {
-    if (!t || !st) return;
-    for (const x of [t.alb, t.geom, t.light, t.mark, t.pool, ...t.food]) st.g.free(x);
+    roomBytes += g.uploadBytes - b0;
   };
   const ALL = DIRTY.ALBEDO | DIRTY.GEOM | DIRTY.LIGHT | DIRTY.MARK | DIRTY.FOOD;
 
   /* ---------- boot and restore ---------- */
+  // Bytes sent by the GL helpers of earlier contexts (a restore makes a new helper).
+  let bytesBefore = 0;
+  let gNow: Gl | null = null;
+
   const init = () => {
+    if (gNow) bytesBefore += gNow.uploadBytes;
     const g = createGl(gl);
+    gNow = g;
     const f = fmt(gl);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     floatTargets = !!gl.getExtension('EXT_color_buffer_float');
@@ -159,11 +180,11 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    // PF8: the three programs are started here and finished later (warm(), or the first frame)
     st = {
       g,
-      comp: g.program('composite', compositeFS()),
-      bloom: g.program('bloom', bloomFS()),
-      grade: g.program('grade', gradeFS()),
+      comp: null, bloom: null, grade: null,
+      pending: [g.programAsync('composite', compositeFS()), g.programAsync('bloom', bloomFS()), g.programAsync('grade', gradeFS())],
       main,
       bloomFull: pair(W, H),
       bloomHalf: pair(W >> 1, H >> 1),
@@ -174,26 +195,40 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       hdrCode,
       timer: tq ? { ext: tq, q: [null, null, null, null], ms: {} } : null,
     };
-    const set1 = (p: Prog, name: string, unit: number) => { gl.useProgram(p.p); gl.uniform1i(p.u(name), unit); };
-    ['u_alb', 'u_geom', 'u_light', 'u_mark', 'u_food0', 'u_food1', 'u_food2', 'u_pool', 'u_dyn', 'u_cols', 'u_wtile', 'u_caus']
-      .forEach((n, i) => set1(st!.comp, n, i));
-    set1(st.bloom, 'u_src', 0);
-    ['u_hdr', 'u_meta', 'u_bloom', 'u_cols'].forEach((n, i) => set1(st!.grade, n, i));
-    for (const p of [st.comp, st.bloom, st.grade]) { gl.useProgram(p.p); gl.uniform1i(p.u('u_hdrCode'), hdrCode); }
-    for (const s of sets) s.tex = makeSet(s.bake);
+    // PF5: the five texture sets, made once and refilled by hold(); after a restore the rooms
+    // held before are refilled from their CPU bakes
+    for (let i = 0; i < MAX_SETS; i++) pool[i] = makeSet(g);
+    for (const s of sets) uploadSet(pool[s.slot]!, s.bake, ALL);
     wtileRoom = -1; wtileVersion = -1;
+  };
+
+  /** PF8: wait for the programs (blocking if the driver is not done) and set their samplers. */
+  const finishPrograms = (): boolean => {
+    const s = st;
+    if (!s) return false;
+    if (s.comp && s.bloom && s.grade) return true;
+    const comp = s.pending[0].finish(), bloom = s.pending[1].finish(), grade = s.pending[2].finish();
+    const set1 = (p: Prog, name: string, unit: number) => { gl.useProgram(p.p); gl.uniform1i(p.u(name), unit); };
+    const compUnits = ['u_alb', 'u_geom', 'u_light', 'u_mark', 'u_food0', 'u_food1', 'u_food2', 'u_pool', 'u_dyn', 'u_cols', 'u_wtile', 'u_caus'];
+    for (let i = 0; i < compUnits.length; i++) set1(comp, compUnits[i], i);
+    set1(bloom, 'u_src', 0);
+    const gradeUnits = ['u_hdr', 'u_meta', 'u_bloom', 'u_cols'];
+    for (let i = 0; i < gradeUnits.length; i++) set1(grade, gradeUnits[i], i);
+    for (const p of [comp, bloom, grade]) { gl.useProgram(p.p); gl.uniform1i(p.u('u_hdrCode'), s.hdrCode); }
+    s.comp = comp; s.bloom = bloom; s.grade = grade;
+    return true;
   };
 
   // Round 2 (RR1): the game hears about the context through `Pipeline.onContext` (contracts). With
   // nobody listening (null) this is round 1's behaviour: a silent restore from the CPU bakes.
   const onLost = (e: Event) => {
-    e.preventDefault(); lost = true; st?.g.forget(); st = null; for (const s of sets) s.tex = null;
+    e.preventDefault(); lost = true; st?.g.forget(); st = null; pool.fill(null);
     pipe.onContext?.('lost');
   };
   const onRestored = () => {
     lost = false;
     let failed: string | null = null;
-    try { init(); } catch (err) {
+    try { init(); finishPrograms(); } catch (err) {
       console.error('[ebblight] restoring the GPU failed', err);
       lost = true;
       failed = err instanceof Error ? err.message : String(err);
@@ -202,7 +237,14 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
-  init();
+  // RR8: when init() throws, nothing is left behind: the listeners go and every GL object made
+  try { init(); } catch (err) {
+    canvas.removeEventListener('webglcontextlost', onLost);
+    canvas.removeEventListener('webglcontextrestored', onRestored);
+    (gNow as Gl | null)?.freeAll();
+    st = null;
+    throw err;
+  }
 
   /* ---------- per-frame uploads ---------- */
   const uploadFrame = (f: FrameInputs) => {
@@ -213,7 +255,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     // (a run of columns whose line steps by POOL_LINE_STEP px at most takes its deepest column, as
     // the painters' BED - ys), so a bed standing in the water draws no seam (ART_BIBLE 6)
     const cw = f.water.cols;
-    colsBuf.set(cw.subarray(0, W * 4), 0);
+    for (let i = 0; i < W * 4; i++) colsBuf[i] = cw[i];   // PF6: no subarray view per frame
     const geom = visible?.bake.geom;
     for (let x = 0; x < W; x++) {
       const line = cw[x * 4];
@@ -299,14 +341,17 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       let ready = true;
       for (const q of pending) if (q && !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) ready = false;
       if (!ready) return;
-      pending.forEach((q, i) => {
-        if (!q) return;
+      for (let i = 0; i < pending.length; i++) {
+        const q = pending[i];
+        if (!q) continue;
         if (!disjoint) t.ms[PASS_NAMES[i]] = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
         gl.deleteQuery(q);
-      });
+      }
       pending = [];
     }
-    if (t.q.some((q) => q)) { pending = t.q.slice(); t.q = [null, null, null, null]; }
+    let anyQ = false;   // PF6: no closure per frame (timing is off in play: t.q stays empty)
+    for (let i = 0; i < t.q.length; i++) if (t.q[i]) anyQ = true;
+    if (anyQ) { pending = t.q.slice(); t.q = [null, null, null, null]; }
   };
 
   /* ---------- the four passes ---------- */
@@ -316,7 +361,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     const tn = TIER_NUM[current];
     const view = Math.max(0, VIEWS.indexOf(f.debugView));
     let swBits = 0;
-    SWITCH_BITS.forEach((k, i) => { if (f.lights[k]) swBits |= 1 << i; });
+    for (let i = 0; i < SWITCH_BITS.length; i++) if (f.lights[SWITCH_BITS[i]]) swBits |= 1 << i;   // PF6: no closure per frame
     const fx = f.fxStep | 0;
     gl.bindVertexArray(s.g.vao);
     gl.disable(gl.BLEND);
@@ -326,9 +371,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     beginPass(0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, s.main.fb);
     gl.viewport(0, 0, W, H);
-    const c = s.comp;
+    const c = s.comp!;
     gl.useProgram(c.p);
-    const t = set?.tex ?? null;
+    const t = set ? pool[set.slot] : null;
     bindTex(0, t?.alb ?? null); bindTex(1, t?.geom ?? null); bindTex(2, t?.light ?? null); bindTex(3, t?.mark ?? null);
     bindTex(4, t?.food[0] ?? null); bindTex(5, t?.food[1] ?? null); bindTex(6, t?.food[2] ?? null); bindTex(7, t?.pool ?? null);
     bindTex(8, s.dyn); bindTex(9, s.cols); bindTex(10, s.wtile); bindTex(11, s.caus);
@@ -361,9 +406,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     }
     gl.uniform4fv(c.u('u_small'), smallBuf);
     gl.uniform1i(c.u('u_smallN'), nSmall);
-    gainBuf.set(f.groupGain.subarray(0, 12));
+    for (let i = 0; i < 12; i++) gainBuf[i] = i < f.groupGain.length ? f.groupGain[i] : 0;   // PF6: no subarray
     gl.uniform4fv(c.u('u_gain'), gainBuf);
-    bioBuf.set(f.siteBiomass.subarray(0, MAX_SITES));
+    for (let i = 0; i < MAX_SITES; i++) bioBuf[i] = i < f.siteBiomass.length ? f.siteBiomass[i] : 0;
     gl.uniform4fv(c.u('u_bio'), bioBuf);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     endPass(0);
@@ -372,23 +417,24 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     const pairT = tn === 1 ? s.bloomHalf : s.bloomFull;
     const doBloom = tn < 2 && f.lights.bloom && pairT !== null && view <= 1;
     if (doBloom) {
-      const [a, b] = pairT!;
+      const a = pairT![0], b = pairT![1];
       const half = tn === 1 ? 1 : 0;
-      gl.useProgram(s.bloom.p);
-      gl.uniform1i(s.bloom.u('u_half'), half);
+      const bl = s.bloom!;
+      gl.useProgram(bl.p);
+      gl.uniform1i(bl.u('u_half'), half);
       beginPass(1);
       gl.bindFramebuffer(gl.FRAMEBUFFER, a.fb);
       gl.viewport(0, 0, a.w, a.h);
       bindTex(0, s.main.tex[0]);
-      gl.uniform1i(s.bloom.u('u_axis'), 0);
-      gl.uniform2i(s.bloom.u('u_srcSize'), W, H);
+      gl.uniform1i(bl.u('u_axis'), 0);
+      gl.uniform2i(bl.u('u_srcSize'), W, H);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       endPass(1);
       beginPass(2);
       gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb);
       bindTex(0, a.tex[0]);
-      gl.uniform1i(s.bloom.u('u_axis'), 1);
-      gl.uniform2i(s.bloom.u('u_srcSize'), a.w, a.h);
+      gl.uniform1i(bl.u('u_axis'), 1);
+      gl.uniform2i(bl.u('u_srcSize'), a.w, a.h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       endPass(2);
     }
@@ -397,7 +443,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     beginPass(3);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
-    const gr = s.grade;
+    const gr = s.grade!;
     gl.useProgram(gr.p);
     bindTex(0, s.main.tex[0]); bindTex(1, s.main.tex[1]);
     bindTex(2, doBloom ? pairT![1].tex[0] : null); bindTex(3, s.cols);
@@ -414,52 +460,128 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     collect();
   };
 
-  const pipe: Pipeline = {
-    // Round 2 stubs (lane P fills them in: rounds/round-2-interfaces.md sections 8 and 11).
-    onContext: null,                               // RR1: set by core/game.ts
-    warm: () => Promise.resolve(),                 // PF8: programs are still compiled synchronously in init()
-    get uploadBytes() { return 0; },               // PF3, PF5: not counted yet
+  /** PF8: one frame of each program into the offscreen targets, forced with a 1 x 1 read, so the
+   *  driver's deferred work happens behind the status line and not on the first real frame. */
+  const px1 = new Uint8Array(4);
+  const warmDraw = () => {
+    const s = st;
+    if (!s || !s.comp || !s.bloom || !s.grade) return;
+    gl.bindVertexArray(s.g.vao);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.main.fb);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(s.comp.p);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const pr = s.bloomFull ?? s.bloomHalf;
+    if (pr) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pr[0].fb);
+      gl.viewport(0, 0, pr[0].w, pr[0].h);
+      gl.useProgram(s.bloom.p);
+      gl.uniform1i(s.bloom.u('u_axis'), 0);
+      gl.uniform2i(s.bloom.u('u_srcSize'), W, H);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, pr[1].fb);
+    } else gl.bindFramebuffer(gl.FRAMEBUFFER, s.main.fb);
+    gl.useProgram(s.grade.p);
+    gl.uniform1i(s.grade.u('u_toCanvas'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.main.fb);
+    gl.readBuffer(gl.COLOR_ATTACHMENT1);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  let warming: Promise<void> | null = null;
+
+  /** A free slot of the pool, or -1. */
+  const freeSlot = (): number => {
+    for (let i = 0; i < MAX_SETS; i++) {
+      let used = false;
+      for (let k = 0; k < sets.length; k++) if (sets[k].slot === i) used = true;
+      if (!used) return i;
+    }
+    return -1;
+  };
+  const setOf = (room: RoomId): TexSet | null => {
+    for (let i = 0; i < sets.length; i++) if (sets[i].room === room) return sets[i];
+    return null;
+  };
+
+  const pipe: PipelineExt = {
+    onContext: null,                               // RR1: set by core/game.ts (rounds/round-2-interfaces.md 8)
+    warm() {
+      // PF8: resolves when the three programs have linked (polled, so the page keeps painting, where
+      // KHR_parallel_shader_compile is there) and a warm-up frame was forced; rejects with the error
+      if (warming) return warming;
+      warming = new Promise<void>((resolve, reject) => {
+        const poll = () => {
+          const s = st;
+          if (disposed || lost || !s) { resolve(); return; }
+          if (!s.comp) {
+            for (let i = 0; i < s.pending.length; i++) if (!s.pending[i].ready()) { setTimeout(poll, 4); return; }
+          }
+          try { finishPrograms(); warmDraw(); resolve(); } catch (err) { reject(err instanceof Error ? err : new Error(String(err))); }
+        };
+        poll();
+      });
+      return warming;
+    },
+    get uploadBytes() { return bytesBefore + (gNow ? gNow.uploadBytes : 0); },   // PF3, PF5: hold, patch and frame
+    // CONTRACT: lane G's `Stats.cut.uploadBytes` wants the room uploads alone (a frame always sends
+    // the dynamic layer and cols); `roomUploadBytes` (PipelineExt) is that figure. contracts.ts
+    // Pipeline could carry it.
+    get roomUploadBytes() { return roomBytes; },
+    isHeld(room, bake) {
+      const s = setOf(room);
+      return s !== null && s.bake === bake && (bake.dirty & ALL) === 0;
+    },
     get tier() { return current; },
     setTier(t) { current = floatTargets ? t : 'C'; },
     hold(bake) {
-      let s = sets.find((x) => x.room === bake.room);
+      // PF5: a held room refills a set of the pool with texSubImage2D; nothing is made or freed
+      let s = setOf(bake.room);
       if (!s) {
-        if (sets.length >= MAX_SETS) {
-          // evict the set used least recently that is not on screen
+        let slot = freeSlot();
+        if (slot < 0) {
+          // evict the set used least recently that is not on screen; its textures are reused
           let worst = -1;
           for (let i = 0; i < sets.length; i++) if (sets[i] !== visible && (worst < 0 || sets[i].used < sets[worst].used)) worst = i;
-          const [gone] = sets.splice(worst, 1);
-          if (!lost) freeSet(gone.tex);
+          slot = sets[worst].slot;
+          sets.splice(worst, 1);
         }
-        s = { room: bake.room, bake, tex: null, used: ++useCount };
+        s = { room: bake.room, bake, slot, used: ++useCount };
         sets.push(s);
-        if (!lost && st) s.tex = makeSet(bake);
       } else {
         s.bake = bake;
         s.used = ++useCount;
-        if (!lost && st && s.tex) uploadSet(s.tex, bake, ALL);
       }
+      const t = pool[s.slot];
+      if (!lost && st && t) uploadSet(t, bake, ALL);
       bake.dirty = 0;
     },
     show(room) {
-      const s = sets.find((x) => x.room === room);
+      const s = setOf(room);
       if (!s) throw new Error(`pipeline.show(${room}): that room was never held`);
       visible = s;
       s.used = ++useCount;
     },
     patch(bake) {
-      const s = sets.find((x) => x.room === bake.room && x.bake === bake);
-      if (s && s.tex && !lost && st) uploadSet(s.tex, bake, bake.dirty & ALL);
+      const s = setOf(bake.room);
+      const t = s && s.bake === bake ? pool[s.slot] : null;
+      if (t && !lost && st) uploadSet(t, bake, bake.dirty & ALL);
       bake.dirty = 0;
     },
     frame(f) {
       lastFrame = f;
       if (lost || !st) return;
+      if (!finishPrograms()) return;
       uploadFrame(f);
       draw(f);
     },
     read(out) {
       if (lost || !st || !lastFrame) return;
+      if (!finishPrograms()) return;
       uploadFrame(lastFrame);
       draw(lastFrame);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, readBuf);
@@ -471,6 +593,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       return Object.keys(st.timer.ms).length ? { ...st.timer.ms } : null;
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      signal?.removeEventListener('abort', onAbort);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       if (!lost && st) {
@@ -480,9 +605,16 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       }
       st = null;
       sets.length = 0;
+      pool.fill(null);
       visible = null;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
+  // RR8: the mount's signal ends the pipeline too (game.dispose still calls dispose: it runs once)
+  const onAbort = () => pipe.dispose();
+  if (signal) {
+    if (signal.aborted) pipe.dispose();
+    else signal.addEventListener('abort', onAbort);
+  }
   return pipe;
 }

@@ -169,7 +169,14 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 B1 and B2 machines, Y1 player rig, E1 ecology, S1 Lintel, S2 Float and Stud, B3 far halls and food).
 Six of them (Y1, E1, B2, S1, B3, S2) ran a second time after the 18:45 resume, because of a fault in
 the script (below); the second passes were useful but cost about six agent runs of the usage window.
-B4 (rooms) and E2 (kit and sim) are running.
+B4 (rooms), E2 (kit and sim) and Y2 (player movement) finished at about 20:30 UTC; P2 (cost) is
+running. B4: the arch across r11|r21 is one span, light falls unbroken from r30's grille to r32's
+water, lairs are marked in r11, r21 and r31, r31's tower opens on a far bay, no bake step over
+2 ms; rubric failures across 24 stills fell from 20 to 13 with none worse. E2: hearing keeps every
+sound (was 18 %), no Lintel pad overlaps a solid on the stair, the death skip no longer freezes a
+frame (worst 16 ms, was up to 880). Y2: ladder snags and leaps fixed, S1 can be entered with the
+upright body, the rig gets the draw environment, physics unchanged. The lead then ruled r11's lair
+back under the arch (R13); the movers builder does it first.
 
 Where the numbers stand after the second passes:
 - **Soak, 20 tides, seeds 1 to 3: passes R13.** Floats: none released, 39 to 44 born against 40 to

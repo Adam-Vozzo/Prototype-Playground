@@ -2,6 +2,21 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the lead: one small room job before the movers (R13, "In r11 the Lintel's place is the arch")
+
+The rooms builder moved r11's lair mark `l` from the east pool under the arch (57,32) to the west
+basin in front of the sluice gate (27,32), and joined the two basins for a wader (steps at x 31
+and x 46-47, a grating over the well mouth). Keep the join. **Put the lair back under the arch**
+(open `docs/ecosystem-world/refs/ref-1-gallery-lowtide@4x.png`: the Lintel stands in the arch
+against the far hall, Floats graze under the gate's strings and one drifts under the arch), and
+add one growth point at the line on the arch's pier in the east pool so Floats have a reason to go
+there (a colony on the masonry, never strings across the lit far hall). Then check, with the soak
+on seeds 1 to 3 and a Node probe of r11 held in view over six tides, that r11's Lintel still eats
+(catches per low slack no lower than before your change, no new starvation) and that the wader
+route from the lair to the roost is still finite at tide steps 0 to 4. If the Lintel starves under
+the arch, say so with the numbers and leave the lair under the arch: the integrator tunes from
+there.
+
 ## Owner's guidance, added after this brief was cut: the twelve principles of animation
 
 The owner has ruled that creature animation is designed with, and assessed against, Disney's

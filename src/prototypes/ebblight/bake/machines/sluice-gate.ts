@@ -40,7 +40,8 @@ function wheel(x: number, y: number, cx: number, cy: number, r: number, spokes: 
   return false;
 }
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE;
   const x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const bw = x1 - x0 + 1;
@@ -74,7 +75,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const isStiff = (x: number, y: number) => x >= FX0 && x < FX1 && stiffs.some((s) => y >= s && y < s + 4);
 
   /* the leaf: frame, stiffeners, rack, teeth raised; seams sunk; the rest flat */
-  for (let y = PT; y < LIP; y++) for (let x = GX1; x < GX2; x++) {
+  for (let y = PT; y < LIP; y++) { if ((++rowTick & 7) === 0) yield; for (let x = GX1; x < GX2; x++) {
     const frame = !(x >= FX0 && x < FX1 && y < LIP - 5);
     const stiff = isStiff(x, y);
     const rack = x >= RK0 && x < RK1 && y < LIP - 5;
@@ -82,34 +83,34 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     const seam = SEAMS.includes(x) && !stiff && !frame;
     const raised = frame || stiff || rack || teeth;
     put(ctx, x, y, seam ? 0.4 : raised ? 2.2 : 0.85, raised ? 2.4 : seam ? 0.2 : 1.0);
-  }
+  } }
   /* guides down both jambs, top to bed (round 2, AD7): channel irons, each a lit outer flange, its
    * web, and the dark slot the leaf runs in, bolted to the pier every 12 px */
   const GW = GX1 - GX0;
-  for (let y = T; y <= y1; y++) for (let i = 0; i < GW; i++) {
+  for (let y = T; y <= y1; y++) { if ((++rowTick & 7) === 0) yield; for (let i = 0; i < GW; i++) {
     const outer = i === 0, slot = i === GW - 1;
     put(ctx, GX0 + i, y, outer ? 2.3 : slot ? 0.35 : 1.5, outer ? 2.6 : slot ? 0.5 : 2.2);
     const xr = GX3 - 1 - i;
     put(ctx, xr, y, outer ? 0.7 : slot ? 0.35 : 1.4, outer ? 2.6 : slot ? 0.5 : 2.2);
-  }
+  } }
   /* the rack (round 2): from the gearbox down the leaf's middle to the lip, teeth 3 px proud,
    * 2 on 2 off by world phase, their tops lit */
-  for (let y = GBY1; y < LIP - 5; y++) {
+  for (let y = GBY1; y < LIP - 5; y++) { if ((++rowTick & 7) === 0) yield;
     for (let x = RK0; x < RK1; x++) put(ctx, x, y, x === RK0 ? 2.4 : x === RK1 - 1 ? 0.6 : 1.8, 2.6);
     const ph = (((ctx.oy + y) % 4) + 4) % 4;
     if (ph < 2) for (let x = RK1; x < RK1 + 3; x++) put(ctx, x, y, ph === 0 ? 2.6 : 1.3, 3.0);
     else put(ctx, RK1, y, 0.3, 0.4);
   }
   /* the lip: a cast bar along the leaf's foot, proud of the frame, a shadow line under it */
-  for (let y = LIP; y < LIP + 4; y++) for (let x = GX1 - 1; x <= GX2; x++) {
+  for (let y = LIP; y < LIP + 4; y++) { if ((++rowTick & 7) === 0) yield; for (let x = GX1 - 1; x <= GX2; x++) {
     put(ctx, x, y, y === LIP ? 2.4 : y === LIP + 3 ? 0.35 : 1.3, y === LIP + 3 ? 1.0 : 2.8);
-  }
+  } }
   /* gearbox, then the hand-wheel over it */
-  for (let y = GBY0; y < GBY1; y++) for (let x = GB0; x < GB1; x++) put(ctx, x, y, 1.3, 2.0);
+  for (let y = GBY0; y < GBY1; y++) { if ((++rowTick & 7) === 0) yield; for (let x = GB0; x < GB1; x++) put(ctx, x, y, 1.3, 2.0); }
   const WR = 11.5;
-  for (let y = Math.floor(WCY - WR); y <= WCY + WR; y++) for (let x = Math.floor(WCX - WR); x <= WCX + WR; x++) {
+  for (let y = Math.floor(WCY - WR); y <= WCY + WR; y++) { if ((++rowTick & 7) === 0) yield; for (let x = Math.floor(WCX - WR); x <= WCX + WR; x++) {
     if (wheel(x, y, WCX, WCY, WR, 4, 0.4, 2.5, 2.5, 0.9)) put(ctx, x, y, 2.6, 3.0);
-  }
+  } }
 
   /* rivets: 2 x 2 heads on the even world lattice, 6 px pitch, on the leaf only */
   const vx = [rx(131), rx(217), rx(169)];
@@ -152,10 +153,10 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     const bit = 1 << g;
     const bx0 = x0 - 2, bx1 = x1 + 2, by0 = y0 - 2, by1 = y1 + 2;
     const mask = ctx.bake.poolMask;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) {
       if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1) continue;
       const i = y * W + x;
       ctx.maskPool(x, y, mask[i] & ~bit);
-    }
+    } }
   });
 };

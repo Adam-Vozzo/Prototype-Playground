@@ -1,6 +1,6 @@
 # r30 Screen House, den D3 and the Lintels' high-tide roost (WORLD.md section 3). Syntax:
-# world/FORMAT.md. Assignment 14. Lit by food on the jammed drum screen; one ash slot over the drum
-# is the secondary and does not reach the stairwell.
+# world/FORMAT.md. Assignment 14. Lit by food on the jammed drum screen; the secondary is the ash
+# grille over the stairwell (round 2, R13), whose shaft goes on down the spillway to r32.
 # Changes from WORLD.md 3:
 # - a far hall behind an arch in the west bay (x 2-13, rows 2-10), over the upper W exit, so the
 #   room has the far halls CRITICS 4.6 asks for: more screen chambers receding toward the pump hall.
@@ -12,8 +12,11 @@
 # - round 2 (R13, EB1): the Lintels' roost `r` (27,28) on the floor under the drum's middle, dry at
 #   every tide (interfaces section 2). The drum screen is painted (bake/machines/drum-screen.ts):
 #   a mesh cylinder seen from the side, not a wheel; its spray pipe runs along row 2 over the strings.
-# - round 2 (WD5, R13): the stone grille over the stairwell (x 30-43, rows 0-1) is the spillway's
-#   light, moved up from r31's N exit: it lights this stairwell's foot, all of r31's and r32's water.
+# - round 2 (WD5, R13): the grille over the stairwell (x 33-43, rows 0-1) is the spillway's light,
+#   moved up from r31's N exit: it lights the drum's east end, this stairwell's foot and on down r31
+#   to r32's water. It is the room's secondary light now; the ash slot over the drum's middle went.
+#   One more `+` (38,22) on the east trestle under that shaft (low still's food pixels 0.29 % ->
+#   0.40 %; 0.32 % before the grille moved).
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (39,17), (31,27), (23,26),
 #   (33,6), (24,14)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
@@ -30,11 +33,13 @@ exit S 30-43 lintel
 pool A 27 12
 pool B 18 27
 prop machine L2 14 3 27 26 kind=drum-screen cx=27 cy=15 r=12
-prop grille L1 20 0 6 2 light=ash steps=3
-# Round 2 (WD5, R13): the spillway's stone light. r30 owns the opening over the stairwell (r31's
-# slit sat on its N exit); the shaft falls through this room and r31 to r32's low line, 515 px below
-# this row (2 x 180 + 155), where it is r32's water light (WORLD.md 1.6 item 13).
-prop grille L1 30 0 14 2 light=stone steps=3 fall=515
+# Round 2 (WD5, R13): the spillway's light. r30 owns the opening over the stairwell (r31's slit sat
+# on its N exit); the shaft falls through this room and r31 to r32's low line, 515 px below this
+# row (2 x 180 + 155), where it is r32's water light (WORLD.md 1.6 item 13). It replaces the ash
+# slot over the drum's middle (`grille 20 0 6 2`): with both, the drum's mesh under two shafts put
+# 7.0 % of the still over L* 50 (max 5); 11 tiles wide (x 33-43) it is 4.8 %. Each room draws a
+# shaft in its own light kind, so r31 and r32 still see stone.
+prop grille L1 33 0 11 2 light=ash steps=3 fall=515
 prop arch L1 2 2 12 9 kind=screen-bay
 prop farhall L0 2 2 12 9 vp=8,9 steps=0.62,0.38,0.23
 prop flange L1 49 6 4 4 kind=bore-flange
@@ -62,7 +67,7 @@ IIIIIIIIH..................................|......##############
 ##......H..................................|......##############
 ##......H..................................|......##############
 ........H..................................|......##############
-........H..................................|......##############
+........H.............................+....|......##############
 ........H..................................|......##############
 ........H..........+.......................|......##############
 ........H...................+..............|......##############

@@ -5,7 +5,7 @@
 //     --strict  a machine prop with no registered painter is an error (E4), not a warning
 //     --quiet   print only the last line and the errors
 //     --rooms DIR  read the room files from DIR instead of world/rooms (to check a draft set)
-//     --fall-width  falls and jumps take the level body's width too (WALK.FALL_W), a stricter walk test
+//     --fall-width  (kept for old scripts) falls and jumps take the level body's width; on by default
 // Exit code 0 when there are no errors, 1 otherwise. Owner: world data (assignment 2).
 //
 // It reads world/world.map and world/rooms/*.room with fs, and injects what validate.ts may not

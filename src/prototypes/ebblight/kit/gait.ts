@@ -40,6 +40,9 @@ export interface Foot {
   /** snap 1 only (kit-internal): progress of x along the swing, 0..1, and the row the ground
    *  search starts from (above every height the pad takes on this swing). */
   p: number; sy: number;
+  /** snap 1 only (kit-internal): a sideways offset, px, the pad takes while it rises so that it
+   *  passes the end of a flight above it rather than through it (0 for most steps). */
+  o: number;
 }
 
 const SD_NEAR = 14.5;           // the grid's sd is exact within 15 px
@@ -50,7 +53,7 @@ export const PAD = 3;
 
 /** A foot planted at (x, y) with no step in progress. */
 export function makeFoot(x: number, y: number): Foot {
-  return { x, y, homeX: x, homeY: y, fromX: x, fromY: y, toX: x, toY: y, t: 0, planted: true, p: 0, sy: y };
+  return { x, y, homeX: x, homeY: y, fromX: x, fromY: y, toX: x, toY: y, t: 0, planted: true, p: 0, sy: y, o: 0 };
 }
 
 /** Snap a point onto the nearest tile face (along the sd gradient). False when no face is
@@ -239,6 +242,7 @@ function swingPad(f: Foot, s: number, ticks: number, lift: number, pad: number, 
     if (Math.abs(f.toX - f.fromX) < 1 && Math.abs(f.toY - f.fromY) < 1) {
       f.x = f.fromX; f.y = f.fromY; f.p = 1; f.planted = true; f.t = 0; return;
     }
+    f.o = f.toY < f.fromY - 0.5 ? riseOffset(world, f.fromX, f.fromY, f.toX, f.toY, lift, pad, who) : 0;
   }
   if (s >= 1) { f.x = f.toX; f.y = f.toY; f.p = 1; f.planted = true; f.t = 0; return; }
   const dx = f.toX - f.fromX, dy = f.toY - f.fromY, D = Math.abs(dx);
@@ -249,9 +253,10 @@ function swingPad(f: Foot, s: number, ticks: number, lift: number, pad: number, 
   // which lifted it into the flight above on r31's stair).
   const v = dy < -0.5 ? smoothU(s / 0.6) : dy > 0.5 ? smoothU((s - 0.4) / 0.6) : s;
   let y = f.fromY + dy * v - Math.sin(Math.PI * s) * lift;
-  // guard 1: never below the floor under the pad where it is now
-  const here = f.fromX + dx * f.p;
-  const c0 = padCeil(world, here, f.sy, pad, who);
+  // guard 1: never below the floor under the pad where it is now, searched from the pad's own
+  // height on the last tick (a grating the pad is still under, or passing up through, is not under it)
+  const here = f.x;
+  const c0 = padCeil(world, here, f.y, pad, who);
   if (y > c0) y = c0;
   // guard 3: never up into a solid tile over the pad (a grating is one-way: a pad may rise
   // through one from below, as every body does)
@@ -270,7 +275,38 @@ function swingPad(f: Foot, s: number, ticks: number, lift: number, pad: number, 
     }
   } else p = smoothU(s);
   f.p = p;
-  f.x = f.fromX + dx * p; f.y = y;
+  // the sideways offset of a rise: in over the first 12 % of the swing, held while it rises, out
+  // over the travel at the top
+  const wo = f.o === 0 ? 0 : s <= 0.6 ? smoothU(s / 0.12) : 1 - smoothU((s - 0.6) / 0.3);
+  f.x = f.fromX + dx * p + f.o * wo; f.y = y;
+}
+
+/** True when a pad at x is clear of every solid tile and grating at every height from y0 up to y1. */
+function sweepFree(world: WorldGrid, x: number, y0: number, y1: number, pad: number, who: Who): boolean {
+  for (let y = Math.floor(y0); y >= Math.floor(y1); y--) if (!padFree(world, x, y, pad, who)) return false;
+  return true;
+}
+
+/** The smallest sideways offset (0, then 1 to 2 * pad px either way) that lets a pad planted at
+ *  (x0, y0) rise to the landing at height y1 (and `lift` over it) and travel at that height to x1
+ *  without touching a solid tile or a grating, other than the grating it lands on, which a pad
+ *  rising from below must pass (a grating is one-way). 0 when the straight rise is already clear
+ *  or no offset is. */
+function riseOffset(world: WorldGrid, x0: number, y0: number, x1: number, y1: number, lift: number, pad: number, who: Who): number {
+  const under = y1 + TILE + 2, yt = y1 - lift;          // the pad wholly under the landing's tile; the top of the arc
+  const clear = (x: number) => sweepFree(world, x, y0, under, pad, who) && sweepFree(world, x, y1, yt, pad, who);
+  if (clear(x0)) return 0;
+  for (let k = 1; k <= 4 * pad; k++) {
+    const o = (k & 1 ? 1 : -1) * ((k + 1) >> 1);
+    if (!clear(x0 + o)) continue;
+    // the way out to the offset, low down, and the way back along the top
+    let ok = true;
+    for (let j = 1; ok && j < Math.abs(o); j++) ok = sweepFree(world, x0 + Math.sign(o) * j, y0, y0 - 4, pad, who);
+    const a = Math.min(x0 + o, x1), b = Math.max(x0 + o, x1);
+    for (let x = a; ok && x <= b; x++) ok = padFree(world, x, yt, pad, who);
+    if (ok) return o;
+  }
+  return 0;
 }
 
 function maxGroup(groups: Uint8Array, n: number): number {

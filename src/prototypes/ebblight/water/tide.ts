@@ -43,7 +43,7 @@
 // without a tide is all air. When every room has a grid this changes nothing: no placeholder is
 // left, and the only source is the outfall (`source r32 E`).
 import {
-  ABSTRACT_EVERY, COLS, DT, H, LINE_ABOVE, LINE_NONE, MAP_COLS, MAX_BODIES, ROOM_COUNT, ROWS, SURF_COLS, TICK_HZ, TILE, TILE_ID, W,
+  ABSTRACT_EVERY, COLS, DT, H, LINE_ABOVE, LINE_NONE, MAP_COLS, MAX_BODIES, PHASE, ROOM_COUNT, ROWS, SURF_COLS, TICK_HZ, TILE, TILE_ID, W,
   WORLD_COLS, WORLD_ROWS,
   type Clock, type LightField, type RoomDef, type RoomWater, type Water, type WorldDef, type WorldGrid,
 } from '../contracts';
@@ -68,6 +68,9 @@ export const FLOW = { K: 0.6, MAX_FACTOR: 12 } as const;
 export const SPLASH = { K: 0.03, MAX_DV: 3, NEAR_PX: 12 } as const;
 
 const N = WORLD_COLS * WORLD_ROWS;
+/** PF2: the fill job's tile arithmetic (WORLD_COLS is 256). */
+const COL_SHIFT = 8, COL_MASK = WORLD_COLS - 1;
+if (1 << COL_SHIFT !== WORLD_COLS) throw new Error('water/tide.ts: WORLD_COLS is no longer 256; change COL_SHIFT');
 const KIND = { DRY: 0, CONNECTED: 1, POOL: 2, POCKET: 3, STANDING: 4 } as const;
 const NO_LAG = -1;
 const MAX_WORLD_BODIES = 255;
@@ -98,26 +101,79 @@ interface VirtualExit {
   across: number;        // world row of the placeholder's tile across the edge
 }
 
-interface Model {
-  readonly def: WorldDef;
-  readonly placeholder: Uint8Array;          // per room
-  readonly lagRoom: Int8Array;               // per room: its index in `lagRooms`, or -1
-  readonly lagRooms: number[];
-  readonly kind: Uint8Array;                 // per tile, after fill
-  readonly param: Int16Array;
+/** One fill of the world at one key (the level's row, each lagging room's row, the door state)
+ *  and its projection into the rooms: what a row crossing swaps in (PF2, RULINGS R13: "the tick
+ *  does not rebuild the world's water"). Made once and reused; nothing in it is allocated per tick. */
+interface FillOut {
+  key: number;                               // -1: empty or being written
+  version: number;                           // world.version the fill is for
+  used: number;                              // LRU stamp
   readonly wbody: Uint8Array;                // per tile: world body id, 0 dry
   readonly bodyKind: Uint8Array;             // per world body
   readonly bodyParam: Int16Array;
   bodyCount: number;
   readonly fx: Float32Array;                 // per tile: direction toward the source x factor x K
   readonly fy: Float32Array;
+  // the projection, per room
+  readonly body: Uint8Array;                 // ROOM_COUNT x COLS x ROWS: local body ids
+  readonly local: Uint8Array;                // ROOM_COUNT x (MAX_BODIES + 1): local id -> world id
+  readonly localCount: Uint8Array;           // ROOM_COUNT
+  readonly topRow: Uint8Array;               // ROOM_COUNT x COLS
+  readonly topBody: Uint8Array;
+  readonly bound: Uint8Array;
+  /** Per room: does `body` differ from the room's body as it stood at `baseSerial` (PF2: the
+   *  comparison is done in the job, not on the crossing tick). */
+  readonly changed: Uint8Array;
+  baseSerial: number;
+}
+
+const RB = COLS * ROWS;
+function newFillOut(): FillOut {
+  return {
+    key: -1, version: -1, used: 0,
+    wbody: new Uint8Array(N), bodyKind: new Uint8Array(MAX_WORLD_BODIES + 1), bodyParam: new Int16Array(MAX_WORLD_BODIES + 1),
+    bodyCount: 0, fx: new Float32Array(N), fy: new Float32Array(N),
+    body: new Uint8Array(ROOM_COUNT * RB), local: new Uint8Array(ROOM_COUNT * (MAX_BODIES + 1)),
+    localCount: new Uint8Array(ROOM_COUNT), topRow: new Uint8Array(ROOM_COUNT * COLS), topBody: new Uint8Array(ROOM_COUNT * COLS),
+    bound: new Uint8Array(ROOM_COUNT * COLS), changed: new Uint8Array(ROOM_COUNT), baseSerial: -1,
+  };
+}
+
+interface Model {
+  readonly def: WorldDef;
+  readonly placeholder: Uint8Array;          // per room
+  readonly lagRoom: Int8Array;               // per room: its index in `lagRooms`, or -1
+  readonly lagRooms: number[];
   readonly open: Uint8Array;
   readonly sill: Int16Array;
-  /** Sills, pool sumps, standing groups: after a door changes. */
+  /** Sills, pool sumps, standing groups: after a door changes. Aborts a job in progress. */
   rebuild(): void;
-  /** Wetness, pockets, bodies and currents at these levels (world px, per room). */
-  fill(levelPx: Float64Array, Lw: number): void;
+  /** Start a fill into `out` (PF2): the level's row `Lrow` for every room, `lagRows[k]` for
+   *  lagging room k. `cmp` (optional) is each room's present body map, so the job also marks the
+   *  rooms whose bodies change; `serial` names that state. */
+  begin(out: FillOut, Lrow: number, lagRows: Int32Array, key: number, cmp: ((r: number) => Uint8Array) | null, serial: number): void;
+  /** Advance the job by about `budget` units of work (one unit is about one tile visited);
+   *  true when it is done (or none is running). */
+  run(budget: number): boolean;
+  /** The buffer being written, or null. */
+  readonly job: FillOut | null;
+  /** Units the job has done so far, and what the last whole fill took. */
+  readonly jobUnits: number;
+  readonly lastUnits: number;
+  /** The key the job is writing (meaningful while `job` is not null). */
+  readonly jobKey: number;
+  abort(): void;
 }
+
+// The job's phases, in order (each is resumable: `pi` is its position)
+const PH = {
+  IDLE: 0, CAND: 1, CLEAR: 2, ROOTS: 3, AIR: 4, VENT_SEED: 5, VENTS: 6, POCKET_CLEAR: 7, POCKETS: 8, UNREACHED: 9,
+  BODY_CLEAR: 10, BODIES: 11, FLOW_CLEAR: 12, FLOW_BFS: 13, FLOW_LAYERS: 14, FLOW_DIR: 15, PROJECT: 16, DONE: 17,
+} as const;
+/** An unlimited budget for `run` (PF2). */
+const RUN_ALL = 0x3fffffff;
+/** Work units a room's projection counts for. */
+const PROJECT_UNITS = RB + COLS * 4;
 
 function createModel(def: WorldDef, tiles: Uint8Array): Model {
   const highRow = Math.round(def.tide.high);
@@ -136,14 +192,19 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
 
   const open = new Uint8Array(N), sill = new Int16Array(N), keep = new Uint8Array(N), standTop = new Int16Array(N);
   const partner = new Int32Array(N);
-  const kind = new Uint8Array(N), param = new Int16Array(N), wbody = new Uint8Array(N);
+  const kind = new Uint8Array(N), param = new Int16Array(N);
   const atm = new Uint8Array(N), reach = new Uint8Array(N), mark = new Uint8Array(N);
   const dist = new Int32Array(N);
-  const fx = new Float32Array(N), fy = new Float32Array(N);
   const queue = new Int32Array(N);
-  const bodyKind = new Uint8Array(MAX_WORLD_BODIES + 1), bodyParam = new Int16Array(MAX_WORLD_BODIES + 1);
   const layer = new Int32Array(N + 1), surf = new Int32Array(N + 1);
   const colBottom = new Int16Array(WORLD_COLS);
+  const tileRoom = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const tx = i % WORLD_COLS; tileRoom[i] = roomOfTile(tx, (i - tx) / WORLD_COLS); }
+  const roomTx0 = new Int32Array(ROOM_COUNT), roomTy0 = new Int32Array(ROOM_COUNT);
+  for (let r = 0; r < ROOM_COUNT; r++) {
+    const d = def.rooms[r];
+    roomTx0[r] = (d ? d.col : r % MAP_COLS) * COLS; roomTy0[r] = (d ? d.row : Math.floor(r / MAP_COLS)) * ROWS;
+  }
 
   // static seed lists, built in rebuild()
   const virt: VirtualExit[] = [];
@@ -163,6 +224,7 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
   };
 
   function rebuild(): void {
+    abort();
     // open tiles, standing groups
     for (let i = 0; i < N; i++) open[i] = solidToWater(tiles[i]) ? 0 : 1;
     standTop.fill(-1);
@@ -318,140 +380,355 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
     }
   }
 
-  function fill(levelPx: Float64Array, Lw: number): void {
-    const Lrow = Math.floor(Lw / TILE);
-    // 1. candidates and their level
-    for (let i = 0; i < N; i++) {
-      kind[i] = KIND.DRY; param[i] = 0;
-      if (!open[i]) continue;
-      const tx = i % WORLD_COLS, ty = (i - tx) / WORLD_COLS;
-      const r = roomOfTile(tx, ty);
-      const lr = lagRoom[r] >= 0 ? Math.floor(levelPx[r] / TILE) : Lrow;
-      const s = sill[i];
-      if (s >= 0 && s >= lr) { kind[i] = KIND.CONNECTED; param[i] = lagRoom[r] >= 0 ? r : NO_LAG; }
-      else if (s >= 0 && s >= highRow && ty > s) {
-        if (keep[i]) { kind[i] = KIND.POOL; param[i] = s; }
-        else if (ty >= lr) { kind[i] = KIND.CONNECTED; param[i] = lagRoom[r] >= 0 ? r : NO_LAG; }
-      }
-      if (kind[i] === KIND.DRY && standTop[i] >= 0) { kind[i] = KIND.STANDING; param[i] = standTop[i]; }
-    }
+  /* ---------- the fill as a resumable job (PF2) ----------
+   * The same passes, in the same order, as round 1's one-call fill: candidates and their level;
+   * atmospheric air; vents; pockets; bodies; currents; then the projection into each room. Every
+   * pass keeps its position, so the job can stop after any tile and go on next tick; with an
+   * unlimited budget it runs straight through. Results do not depend on where it stopped. */
+  let out: FillOut | null = null;
+  let ph: number = PH.IDLE;
+  let pi = 0, qn = 0, qh = 0, nb = 0, bkd = 0, bpr = 0, inBody = false, maxD = 0, units = 0, lastUnits = 0;
+  let Lrow = 0, serial = -1, pendingKey = -1;
+  let cmpOf: ((r: number) => Uint8Array) | null = null;
+  const lrRoom = new Int32Array(ROOM_COUNT);
+  const worldToLocal = new Int16Array(MAX_WORLD_BODIES + 1);
 
-    // 2. atmospheric air: from its roots through dry open tiles, any direction
-    atm.fill(0); reach.fill(0);
-    let n = 0;
-    const rootAir = (t: number) => { if (!atm[t] && open[t] && kind[t] === KIND.DRY) { atm[t] = 1; queue[n++] = t; } };
-    for (const t of topRowAir) rootAir(t);
-    for (const v of virt) {
-      const vr = virtualRow(v.room, Lrow);
-      if (v.dir === 0) { if (vr > def.rooms[v.room].row * ROWS) rootAir(v.tile); }
-      else if (v.dir !== 2 && v.across < vr) rootAir(v.tile);
-    }
-    for (let h = 0; h < n; h++) {
-      const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS;
-      if (tx > 0) rootAir(k - 1);
-      if (tx < WORLD_COLS - 1) rootAir(k + 1);
-      if (ty > 0) rootAir(k - WORLD_COLS);
-      if (ty < WORLD_ROWS - 1) rootAir(k + WORLD_COLS);
-    }
+  function abort(): void {
+    if (out) out.key = -1;
+    out = null; ph = PH.IDLE; cmpOf = null;
+  }
 
-    // 3. vents: from that air, down or sideways into candidates
-    let q = 0;
-    for (let i = 0; i < N; i++) if (atm[i]) { reach[i] = 1; queue[q++] = i; }
-    const reachSeed = (t: number) => { if (!reach[t]) { reach[t] = 1; queue[q++] = t; } };
-    for (const v of virt) {
-      const vr = virtualRow(v.room, Lrow);
-      // air escapes up into a placeholder that has air, or sideways into its dry rows
-      if (v.dir === 0 && vr > def.rooms[v.room].row * ROWS) reachSeed(v.tile);
-      else if ((v.dir === 1 || v.dir === 3) && v.across < vr) reachSeed(v.tile);
-    }
-    const wetCand = (t: number) => kind[t] === KIND.CONNECTED || kind[t] === KIND.POOL;
-    for (let h = 0; h < q; h++) {
-      const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS;
-      if (tx > 0 && !reach[k - 1] && wetCand(k - 1)) { reach[k - 1] = 1; queue[q++] = k - 1; }
-      if (tx < WORLD_COLS - 1 && !reach[k + 1] && wetCand(k + 1)) { reach[k + 1] = 1; queue[q++] = k + 1; }
-      if (ty < WORLD_ROWS - 1 && !reach[k + WORLD_COLS] && wetCand(k + WORLD_COLS)) { reach[k + WORLD_COLS] = 1; queue[q++] = k + WORLD_COLS; }
-    }
+  function begin(o: FillOut, lrow: number, lagRows: Int32Array, key: number, cmp: ((r: number) => Uint8Array) | null, ser: number): void {
+    abort();
+    out = o; o.key = -1;
+    Lrow = lrow;
+    for (let r = 0; r < ROOM_COUNT; r++) lrRoom[r] = lagRoom[r] >= 0 ? lagRows[lagRoom[r]] : lrow;
+    cmpOf = cmp; serial = ser;
+    ph = PH.CAND; pi = 0; units = 0;
+    o.bodyCount = 0;
+    pendingKey = key;
+  }
 
-    // 4. pockets: pinned ones keep water below their line; the rest are dry
-    mark.fill(0);
-    for (const p of pockets) {
-      if (!wetCand(p.tile) || reach[p.tile]) continue;
-      let m = 0;
-      queue[m++] = p.tile; mark[p.tile] = 1;
-      for (let h = 0; h < m; h++) {
-        const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS;
-        for (let d = 0; d < 4; d++) {
-          const j = d === 0 ? (tx > 0 ? k - 1 : -1) : d === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
-            : d === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1);
-          if (j >= 0 && !mark[j] && !reach[j] && wetCand(j)) { mark[j] = 1; queue[m++] = j; }
+  const wetCand = (t: number) => kind[t] === KIND.CONNECTED || kind[t] === KIND.POOL;
+
+  /** Atmospheric air from tile t (step 2's rootAir). */
+  const rootAir = (t: number): void => {
+    if (!atm[t] && open[t] && kind[t] === KIND.DRY) { atm[t] = 1; queue[qn++] = t; }
+  };
+
+  /** The job is written: it becomes a cached fill. */
+  function finish(spent: number): void {
+    units += spent;
+    lastUnits = units;
+    out = null; ph = PH.IDLE; cmpOf = null;
+  }
+
+  function run(budget: number): boolean {
+    const o = out;
+    if (!o) return true;
+    // a small integer, so the job's arithmetic stays in V8's small-integer range (an unlimited
+    // budget is 2^30 units, far more than a fill)
+    const B = budget >= RUN_ALL ? RUN_ALL : Math.max(1, Math.floor(budget));
+    let left = B;
+    work: while (left > 0) {
+      switch (ph) {
+        case PH.CAND: {
+          // 1. candidates and their level
+          const end = Math.min(N, pi + left);
+          for (let i = pi; i < end; i++) {
+            kind[i] = KIND.DRY; param[i] = 0;
+            if (!open[i]) continue;
+            const ty = i >> COL_SHIFT;
+            const r = tileRoom[i];
+            const lr = lrRoom[r];
+            const s = sill[i];
+            if (s >= 0 && s >= lr) { kind[i] = KIND.CONNECTED; param[i] = lagRoom[r] >= 0 ? r : NO_LAG; }
+            else if (s >= 0 && s >= highRow && ty > s) {
+              if (keep[i]) { kind[i] = KIND.POOL; param[i] = s; }
+              else if (ty >= lr) { kind[i] = KIND.CONNECTED; param[i] = lagRoom[r] >= 0 ? r : NO_LAG; }
+            }
+            if (kind[i] === KIND.DRY && standTop[i] >= 0) { kind[i] = KIND.STANDING; param[i] = standTop[i]; }
+          }
+          left -= end - pi; pi = end;
+          if (pi >= N) { ph = PH.CLEAR; pi = 0; }
+          break;
         }
-      }
-      for (let h = 0; h < m; h++) {
-        const k = queue[h];
-        if (((k / WORLD_COLS) | 0) >= p.line) { kind[k] = KIND.POCKET; param[k] = p.line; reach[k] = 1; }
-      }
-    }
-    for (let i = 0; i < N; i++) if (wetCand(i) && !reach[i]) { kind[i] = KIND.DRY; param[i] = 0; }
-
-    // 5. bodies: 4-connected wet tiles of one kind and level
-    wbody.fill(0);
-    let nb = 0;
-    for (let i = 0; i < N; i++) {
-      if (kind[i] === KIND.DRY || wbody[i]) continue;
-      if (nb < MAX_WORLD_BODIES) nb++;
-      const kd = kind[i], pr = param[i];
-      bodyKind[nb] = kd; bodyParam[nb] = pr;
-      let m = 0;
-      queue[m++] = i; wbody[i] = nb;
-      for (let h = 0; h < m; h++) {
-        const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS;
-        for (let j = 0; j < 5; j++) {
-          const t = j === 0 ? (tx > 0 ? k - 1 : -1) : j === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
-            : j === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : j === 3 ? (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1) : partner[k];
-          if (t >= 0 && !wbody[t] && kind[t] === kd && param[t] === pr) { wbody[t] = nb; queue[m++] = t; }
+        case PH.CLEAR: {
+          const end = Math.min(N, pi + (left < N ? left : N) * 4);
+          atm.fill(0, pi, end); reach.fill(0, pi, end);
+          left -= ((end - pi) >> 2) + 1; pi = end;
+          if (pi >= N) { ph = PH.ROOTS; pi = 0; qn = 0; }
+          break;
         }
+        case PH.ROOTS: {
+          // 2. atmospheric air: its roots
+          const end = Math.min(topRowAir.length, pi + left);
+          for (let k = pi; k < end; k++) rootAir(topRowAir[k]);
+          left -= end - pi + 1; pi = end;
+          if (pi >= topRowAir.length) {
+            for (let k = 0; k < virt.length; k++) {
+              const v = virt[k];
+              const vr = virtualRow(v.room, Lrow);
+              if (v.dir === 0) { if (vr > def.rooms[v.room].row * ROWS) rootAir(v.tile); }
+              else if (v.dir !== 2 && v.across < vr) rootAir(v.tile);
+            }
+            ph = PH.AIR; qh = 0;
+          }
+          break;
+        }
+        case PH.AIR: {
+          // ... through dry open tiles, any direction
+          let h = qh;
+          for (; h < qn && left > 0; h++, left -= 2) {
+            const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT;
+            if (tx > 0) rootAir(k - 1);
+            if (tx < WORLD_COLS - 1) rootAir(k + 1);
+            if (ty > 0) rootAir(k - WORLD_COLS);
+            if (ty < WORLD_ROWS - 1) rootAir(k + WORLD_COLS);
+          }
+          qh = h;
+          if (qh >= qn) { ph = PH.VENT_SEED; pi = 0; qn = 0; }
+          break;
+        }
+        case PH.VENT_SEED: {
+          // 3. vents: from that air, down or sideways into candidates
+          const end = Math.min(N, pi + left);
+          for (let i = pi; i < end; i++) if (atm[i]) { reach[i] = 1; queue[qn++] = i; }
+          left -= end - pi; pi = end;
+          if (pi >= N) {
+            for (let k = 0; k < virt.length; k++) {
+              const v = virt[k];
+              const vr = virtualRow(v.room, Lrow);
+              // air escapes up into a placeholder that has air, or sideways into its dry rows
+              const seed = (v.dir === 0 && vr > def.rooms[v.room].row * ROWS) || ((v.dir === 1 || v.dir === 3) && v.across < vr);
+              if (seed && !reach[v.tile]) { reach[v.tile] = 1; queue[qn++] = v.tile; }
+            }
+            ph = PH.VENTS; qh = 0;
+          }
+          break;
+        }
+        case PH.VENTS: {
+          let h = qh;
+          for (; h < qn && left > 0; h++, left -= 2) {
+            const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT;
+            if (tx > 0 && !reach[k - 1] && wetCand(k - 1)) { reach[k - 1] = 1; queue[qn++] = k - 1; }
+            if (tx < WORLD_COLS - 1 && !reach[k + 1] && wetCand(k + 1)) { reach[k + 1] = 1; queue[qn++] = k + 1; }
+            if (ty < WORLD_ROWS - 1 && !reach[k + WORLD_COLS] && wetCand(k + WORLD_COLS)) { reach[k + WORLD_COLS] = 1; queue[qn++] = k + WORLD_COLS; }
+          }
+          qh = h;
+          if (qh >= qn) { ph = PH.POCKET_CLEAR; pi = 0; }
+          break;
+        }
+        case PH.POCKET_CLEAR: {
+          const end = Math.min(N, pi + (left < N ? left : N) * 8);
+          mark.fill(0, pi, end);
+          left -= ((end - pi) >> 3) + 1; pi = end;
+          if (pi >= N) { ph = PH.POCKETS; pi = 0; }
+          break;
+        }
+        case PH.POCKETS: {
+          // 4. pockets: pinned ones keep water below their line; the rest are dry (one a step)
+          if (pi < pockets.length) {
+            const p = pockets[pi++];
+            if (!wetCand(p.tile) || reach[p.tile]) { left -= 1; break; }
+            let m = 0;
+            queue[m++] = p.tile; mark[p.tile] = 1;
+            for (let h = 0; h < m; h++) {
+              const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT;
+              for (let d = 0; d < 4; d++) {
+                const j = d === 0 ? (tx > 0 ? k - 1 : -1) : d === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
+                  : d === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1);
+                if (j >= 0 && !mark[j] && !reach[j] && wetCand(j)) { mark[j] = 1; queue[m++] = j; }
+              }
+            }
+            for (let h = 0; h < m; h++) {
+              const k = queue[h];
+              if ((k >> COL_SHIFT) >= p.line) { kind[k] = KIND.POCKET; param[k] = p.line; reach[k] = 1; }
+            }
+            left -= 2 * m + 1;
+          } else { ph = PH.UNREACHED; pi = 0; }
+          break;
+        }
+        case PH.UNREACHED: {
+          const end = Math.min(N, pi + left);
+          for (let i = pi; i < end; i++) if (wetCand(i) && !reach[i]) { kind[i] = KIND.DRY; param[i] = 0; }
+          left -= end - pi; pi = end;
+          if (pi >= N) { ph = PH.BODY_CLEAR; pi = 0; }
+          break;
+        }
+        case PH.BODY_CLEAR: {
+          const end = Math.min(N, pi + (left < N ? left : N) * 8);
+          o.wbody.fill(0, pi, end);
+          left -= ((end - pi) >> 3) + 1; pi = end;
+          if (pi >= N) { ph = PH.BODIES; pi = 0; nb = 0; inBody = false; }
+          break;
+        }
+        case PH.BODIES: {
+          // 5. bodies: 4-connected wet tiles of one kind and level
+          const wbody = o.wbody;
+          if (inBody) {
+            let h = qh;
+            for (; h < qn && left > 0; h++, left -= 3) {
+              const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT;
+              for (let j = 0; j < 5; j++) {
+                const t = j === 0 ? (tx > 0 ? k - 1 : -1) : j === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
+                  : j === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : j === 3 ? (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1) : partner[k];
+                if (t >= 0 && !wbody[t] && kind[t] === bkd && param[t] === bpr) { wbody[t] = nb; queue[qn++] = t; }
+              }
+            }
+            qh = h;
+            if (qh >= qn) { inBody = false; pi++; }
+            break;
+          }
+          let i = pi;
+          for (; i < N && left > 0; i++, left--) {
+            if (kind[i] === KIND.DRY || wbody[i]) continue;
+            if (nb < MAX_WORLD_BODIES) nb++;
+            bkd = kind[i]; bpr = param[i];
+            o.bodyKind[nb] = bkd; o.bodyParam[nb] = bpr;
+            qn = 0; qh = 0;
+            queue[qn++] = i; wbody[i] = nb;
+            inBody = true;
+            break;
+          }
+          pi = i;
+          if (!inBody && pi >= N) { o.bodyCount = nb; ph = PH.FLOW_CLEAR; pi = 0; }
+          break;
+        }
+        case PH.FLOW_CLEAR: {
+          // 6. currents: distance from the source over connected water
+          const end = Math.min(N, pi + (left < N ? left : N) * 4);
+          dist.fill(-1, pi, end); o.fx.fill(0, pi, end); o.fy.fill(0, pi, end);
+          left -= ((end - pi) >> 2) + 1; pi = end;
+          if (pi >= N) {
+            qn = 0;
+            for (let s = 0; s < waterSeedTile.length; s++) {
+              const t = waterSeedTile[s];
+              if (kind[t] === KIND.CONNECTED && dist[t] < 0) { dist[t] = 0; queue[qn++] = t; }
+            }
+            maxD = 0; qh = 0;
+            ph = PH.FLOW_BFS;
+          }
+          break;
+        }
+        case PH.FLOW_BFS: {
+          let h = qh;
+          for (; h < qn && left > 0; h++, left -= 2) {
+            const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT, d = dist[k] + 1;
+            for (let j = 0; j < 4; j++) {
+              const t = j === 0 ? (tx > 0 ? k - 1 : -1) : j === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
+                : j === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1);
+              if (t >= 0 && dist[t] < 0 && kind[t] === KIND.CONNECTED) { dist[t] = d; if (d > maxD) maxD = d; queue[qn++] = t; }
+            }
+          }
+          qh = h;
+          if (qh >= qn) {
+            for (let d = 0; d <= maxD + 1; d++) { layer[d] = 0; surf[d] = 0; }
+            ph = PH.FLOW_LAYERS; pi = 0; left -= (maxD >> 3) + 1;
+          }
+          break;
+        }
+        case PH.FLOW_LAYERS: {
+          const end = Math.min(qn, pi + left);
+          for (let h = pi; h < end; h++) {
+            const k = queue[h], ty = k >> COL_SHIFT, d = dist[k];
+            layer[d]++;
+            if (ty === 0 || (open[k - WORLD_COLS] && kind[k - WORLD_COLS] === KIND.DRY)) surf[d]++;
+          }
+          left -= end - pi + 1; pi = end;
+          if (pi >= qn) {
+            for (let d = maxD - 1; d >= 0; d--) surf[d] += surf[d + 1];   // surface at this distance or farther
+            left -= (maxD >> 3) + 1;
+            ph = PH.FLOW_DIR; pi = 0;
+          }
+          break;
+        }
+        case PH.FLOW_DIR: {
+          const fx = o.fx, fy = o.fy;
+          const end = Math.min(qn, pi + Math.ceil(left / 2));
+          for (let h = pi; h < end; h++) {
+            const k = queue[h], tx = k & COL_MASK, ty = k >> COL_SHIFT, d = dist[k];
+            if (d === 0) continue;
+            let dx = 0, dy = 0;
+            if (tx > 0 && dist[k - 1] === d - 1) dx -= 1;
+            if (tx < WORLD_COLS - 1 && dist[k + 1] === d - 1) dx += 1;
+            if (ty > 0 && dist[k - WORLD_COLS] === d - 1) dy -= 1;
+            if (ty < WORLD_ROWS - 1 && dist[k + WORLD_COLS] === d - 1) dy += 1;
+            // Math.hypot of two of -1, 0, 1 is exactly this square root (PF6: no hypot)
+            const len = Math.sqrt(dx * dx + dy * dy);
+            if (len === 0) continue;
+            const f = Math.min(FLOW.MAX_FACTOR, surf[d] / Math.max(1, layer[d])) * FLOW.K;
+            fx[k] = (dx / len) * f; fy[k] = (dy / len) * f;
+          }
+          left -= 2 * (end - pi) + 1; pi = end;
+          if (pi >= qn) { ph = PH.PROJECT; pi = 0; }
+          break;
+        }
+        case PH.PROJECT: {
+          // the projection of one room: local bodies, `body`, column tops
+          const r = pi, wb = o.wbody;
+          const tx0 = roomTx0[r], ty0 = roomTy0[r];
+          const bo = r * RB, lo = r * (MAX_BODIES + 1), co = r * COLS;
+          worldToLocal.fill(-1);
+          let count = 0;
+          for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+            const w = wb[(ty0 + y) * WORLD_COLS + tx0 + x];
+            let l = 0;
+            if (w) {
+              if (worldToLocal[w] < 0) {
+                if (count < MAX_BODIES) { count++; o.local[lo + count] = w; worldToLocal[w] = count; }
+                else worldToLocal[w] = MAX_BODIES;   // more than 8 bodies in a room: the rest share the last id
+              }
+              l = worldToLocal[w];
+            }
+            o.body[bo + y * COLS + x] = l;
+          }
+          o.localCount[r] = count;
+          for (let x = 0; x < COLS; x++) {
+            o.topRow[co + x] = 255; o.topBody[co + x] = 0; o.bound[co + x] = 1;
+            for (let y = 0; y < ROWS; y++) {
+              const l = o.body[bo + y * COLS + x];
+              if (!l) continue;
+              o.topRow[co + x] = y; o.topBody[co + x] = l;
+              const above = (ty0 + y - 1) * WORLD_COLS + tx0 + x;
+              if (ty0 + y - 1 < 0) o.bound[co + x] = 1;
+              else if (wb[above]) o.bound[co + x] = 1;
+              else o.bound[co + x] = open[above] ? 0 : 1;
+              break;
+            }
+          }
+          let ch = 1;
+          if (cmpOf) {
+            const cur = cmpOf(r);
+            ch = 0;
+            for (let i = 0; i < RB; i++) if (o.body[bo + i] !== cur[i]) { ch = 1; break; }
+          }
+          o.changed[r] = ch;
+          left -= PROJECT_UNITS;
+          pi++;
+          if (pi >= ROOM_COUNT) {
+            o.baseSerial = cmpOf ? serial : -1;
+            o.key = pendingKey;
+            ph = PH.DONE;
+          }
+          break;
+        }
+        default:
+          break work;
       }
     }
-    model.bodyCount = nb;
-
-    // 6. currents: distance from the source over connected water
-    dist.fill(-1); fx.fill(0); fy.fill(0);
-    let m = 0;
-    for (const t of waterSeedTile) if (kind[t] === KIND.CONNECTED && dist[t] < 0) { dist[t] = 0; queue[m++] = t; }
-    let maxD = 0;
-    for (let h = 0; h < m; h++) {
-      const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS, d = dist[k] + 1;
-      for (let j = 0; j < 4; j++) {
-        const t = j === 0 ? (tx > 0 ? k - 1 : -1) : j === 1 ? (tx < WORLD_COLS - 1 ? k + 1 : -1)
-          : j === 2 ? (ty > 0 ? k - WORLD_COLS : -1) : (ty < WORLD_ROWS - 1 ? k + WORLD_COLS : -1);
-        if (t >= 0 && dist[t] < 0 && kind[t] === KIND.CONNECTED) { dist[t] = d; if (d > maxD) maxD = d; queue[m++] = t; }
-      }
-    }
-    for (let d = 0; d <= maxD + 1; d++) { layer[d] = 0; surf[d] = 0; }
-    for (let h = 0; h < m; h++) {
-      const k = queue[h], ty = (k / WORLD_COLS) | 0, d = dist[k];
-      layer[d]++;
-      if (ty === 0 || (open[k - WORLD_COLS] && kind[k - WORLD_COLS] === KIND.DRY)) surf[d]++;
-    }
-    for (let d = maxD - 1; d >= 0; d--) surf[d] += surf[d + 1];   // surface at this distance or farther
-    for (let h = 0; h < m; h++) {
-      const k = queue[h], tx = k % WORLD_COLS, ty = (k - tx) / WORLD_COLS, d = dist[k];
-      if (d === 0) continue;
-      let dx = 0, dy = 0;
-      if (tx > 0 && dist[k - 1] === d - 1) dx -= 1;
-      if (tx < WORLD_COLS - 1 && dist[k + 1] === d - 1) dx += 1;
-      if (ty > 0 && dist[k - WORLD_COLS] === d - 1) dy -= 1;
-      if (ty < WORLD_ROWS - 1 && dist[k + WORLD_COLS] === d - 1) dy += 1;
-      const len = Math.hypot(dx, dy);
-      if (len === 0) continue;
-      const f = Math.min(FLOW.MAX_FACTOR, surf[d] / Math.max(1, layer[d])) * FLOW.K;
-      fx[k] = (dx / len) * f; fy[k] = (dy / len) * f;
-    }
+    if (ph === PH.DONE) { finish(B - left); return true; }
+    units += B - left;
+    return false;
   }
 
   const model: Model = {
-    def, placeholder, lagRoom, lagRooms, kind, param, wbody, bodyKind, bodyParam, bodyCount: 0, fx, fy, open, sill,
-    rebuild, fill,
+    def, placeholder, lagRoom, lagRooms, open, sill,
+    rebuild, begin, run, abort,
+    get job() { return out; },
+    get jobUnits() { return units; },
+    get lastUnits() { return lastUnits; },
+    get jobKey() { return pendingKey; },
   };
   rebuild();
   return model;
@@ -459,8 +736,8 @@ function createModel(def: WorldDef, tiles: Uint8Array): Model {
 
 /* ---------- the pure fill, for the validator (rules E1, E2) ---------- */
 
-const pureCache = new WeakMap<WorldDef, { key: string; model: Model; tiles: Uint8Array }>();
-const pureLevels = new Float64Array(ROOM_COUNT);
+const pureCache = new WeakMap<WorldDef, { key: string; model: Model; tiles: Uint8Array; out: FillOut }>();
+const pureLags = new Int32Array(ROOM_COUNT);
 
 /** Pure fill of the world at one level, for the validator (rules E1, E2): one body id per world
  *  tile (0 dry), WORLD_COLS x WORLD_ROWS. `level` is Lw in world px. No lag: every room stands at
@@ -482,12 +759,14 @@ export function fillWorld(def: WorldDef, level: number, doors: Readonly<Record<s
         }
       }
     }
-    c = { key, tiles, model: createModel(def, tiles) };
+    c = { key, tiles, model: createModel(def, tiles), out: newFillOut() };
     pureCache.set(def, c);
   }
-  pureLevels.fill(level);
-  c.model.fill(pureLevels, level);
-  return c.model.wbody.slice();
+  const row = Math.floor(level / TILE);
+  pureLags.fill(row);
+  c.model.begin(c.out, row, pureLags, 0, null, -1);
+  c.model.run(Infinity);
+  return c.out.wbody.slice();
 }
 
 /* ---------- the live water ---------- */
@@ -509,7 +788,21 @@ export interface WorldWater extends Water, WaterWithFx {
   roomLevel(room: number): number;
   /** Debug: the world tile map of bodies (0 dry) after the last fill. */
   readonly worldBodies: Uint8Array;
+  /** PF2 (E2's request for the death skip): the levels, the lag over `ticks` x DT and the fill
+   *  for the present clock, with no lines, springs, S, packing or spills. The next `step()` brings
+   *  every room's lines up to date. `step(-1)` (no visible room) is the per-tick form. */
+  stepCoarse(ticks: number): void;
+  /** Debug and tools (PF2): the fill cache, and the work done ahead of the crossings. */
+  readonly fillStats: { hits: number; misses: number; jobs: number; syncUnits: number; aheadUnits: number; lastJob: number; lastKey: number };
 }
+
+/** PF2: fills kept ready (the present one, the ones just left, the ones ahead). */
+const FILL_SLOTS = 6;
+/** PF2: work units (about one tile visited) a tick may spend on the fill ahead at the least, and
+ *  the ticks before a predicted crossing the job aims to be done by. */
+const AHEAD_UNITS = 4000, AHEAD_MARGIN = 3, AHEAD_CLOSE = 10;
+/** Keys pack the level's row and each lagging room's row, 8 bits each (rows are under 255). */
+const KEY_FIELDS = 6;
 
 export function createWater(world: WorldGrid, clock: Clock, light: LightField): WorldWater {
   const def = world.def;
@@ -518,16 +811,36 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
   const fxLog: WaterFx = createWaterFx();
   const surface = createSurface(), marks = createMarks();
   const tmpS = new Float32Array(SURF_COLS);
-  const scratchBody = new Uint8Array(COLS * ROWS);
-  const worldToLocal = new Int16Array(MAX_WORLD_BODIES + 1);
   const bodyLevel = new Float64Array(MAX_WORLD_BODIES + 1);   // world px, per world body, this tick
   const levelPx = new Float64Array(ROOM_COUNT);               // per room: Lw, or the lagging level
+  const nLag = model.lagRooms.length;
+  const predict = nLag + 1 <= KEY_FIELDS;                     // more lagging rooms than a key holds: fill on the crossing
 
   // lag state
-  const lagLevel = new Float64Array(model.lagRooms.length);
-  const lagLocked = new Uint8Array(model.lagRooms.length);
-  const lagLinks = model.lagRooms.map((r) => def.links.filter((l) => l.a === def.rooms[r].id || l.b === def.rooms[r].id));
+  const lagLevel = new Float64Array(nLag);
+  const lagPrev = new Float64Array(nLag);
+  const lagLocked = new Uint8Array(nLag);
   const roomIndex = (id: string) => def.rooms.findIndex((d) => d && d.id === id);
+  // each lagging room's links, flat (PF6: no iterators or lookups per tick): a, b, side E, floor px,
+  // the other room's index; the spill's edge and width
+  const lagLinkStart = new Int32Array(nLag + 1);
+  const linkA: number[] = [], linkB: number[] = [], linkE: number[] = [], linkFloor: number[] = [], linkOther: number[] = [];
+  const linkEdge: number[] = [], linkCx: number[] = [], linkW: number[] = [];
+  for (let k = 0; k < nLag; k++) {
+    lagLinkStart[k] = linkA.length;
+    const r = model.lagRooms[k], d = def.rooms[r];
+    for (const l of def.links) {
+      if (l.a !== d.id && l.b !== d.id) continue;
+      const a = roomIndex(l.a), b = roomIndex(l.b);
+      linkA.push(a); linkB.push(b); linkE.push(l.side === 'E' ? 1 : 0);
+      linkFloor.push((d.row * ROWS + l.to + 1) * TILE);
+      linkOther.push(roomIndex(l.a === d.id ? l.b : l.a));
+      linkEdge.push(b >= 0 ? (l.side === 'E' ? def.rooms[b].col * COLS * TILE : def.rooms[b].row * ROWS * TILE) : 0);
+      linkCx.push(a >= 0 ? (def.rooms[a].col * COLS + (l.from + l.to + 1) / 2) * TILE : 0);
+      linkW.push((l.to - l.from + 1) * TILE);
+    }
+  }
+  lagLinkStart[nLag] = linkA.length;
 
   // beats waiting for the visible room's surge delay (WORLD.md 2.1: the `lag` header)
   const pendingBeat = new Float64Array(8).fill(-1);
@@ -557,96 +870,230 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
       mark: new Float32Array(W).fill(NaN),
     });
   }
+  const bodyOf = (r: number): Uint8Array => rooms[r].rw.body;
 
-  let lastRow = -1;
-  const lastLagRow = new Int32Array(model.lagRooms.length).fill(-1);
   let visible = -1;
   let force = true;
+  let linesStale = false;
 
   const Lw = () => clock.tide.level;
 
+  /* ---------- the fill cache (PF2) ---------- */
+  const slots: FillOut[] = [];
+  for (let i = 0; i < FILL_SLOTS; i++) slots.push(newFillOut());
+  let cur: FillOut = slots[0];
+  let curKey = -2;
+  let stamp = 0, serial = 0;
+  const stats = { hits: 0, misses: 0, jobs: 0, syncUnits: 0, aheadUnits: 0, lastJob: -1, lastKey: -1 };
+  const rowsTmp = new Int32Array(Math.max(1, nLag));
+  const candLag = new Int32Array(Math.max(1, nLag));
+  const candEta = new Float64Array(4), candKey = new Float64Array(4);
+
+  const packKey = (lrow: number, lags: Int32Array): number => {
+    let k = lrow + 1;
+    for (let i = 0; i < nLag; i++) k = k * 256 + (lags[i] + 1);
+    return k;
+  };
+  /** Unpack a key's rows into rowsTmp; the level's row is returned. */
+  const unpackKey = (key: number): number => {
+    let k = key;
+    for (let i = nLag - 1; i >= 0; i--) { rowsTmp[i] = (k % 256) - 1; k = Math.floor(k / 256); }
+    return k - 1;
+  };
+  const find = (key: number): FillOut | null => {
+    for (let i = 0; i < FILL_SLOTS; i++) {
+      const s = slots[i];
+      if (s.key === key && s.version === world.version) return s;
+    }
+    return null;
+  };
+  /** A slot to write: an empty one, else the one used least recently (never the present fill). */
+  const freeSlot = (): FillOut => {
+    let best: FillOut | null = null;
+    for (let i = 0; i < FILL_SLOTS; i++) {
+      const s = slots[i];
+      if (s === cur || s === model.job) continue;
+      if (s.key < 0 || s.version !== world.version) return s;
+      if (!best || s.used < best.used) best = s;
+    }
+    return best ?? slots[slots[0] === cur ? 1 : 0];
+  };
+  const startJob = (key: number, out: FillOut): void => {
+    const lrow = unpackKey(key);
+    out.version = world.version;
+    out.used = ++stamp;
+    model.begin(out, lrow, rowsTmp, key, bodyOf, serial);
+    stats.jobs++; stats.lastJob = key;
+  };
+
+  /** Make `f` the present fill: swap the world maps, copy each room's projection. */
+  function apply(f: FillOut): void {
+    const known = f.baseSerial === serial;
+    for (let r = 0; r < ROOM_COUNT; r++) {
+      const st = rooms[r], rw = st.rw, bo = r * RB;
+      let ch = 1;
+      if (known) ch = f.changed[r];
+      else {
+        ch = 0;
+        for (let i = 0; i < RB; i++) if (f.body[bo + i] !== rw.body[i]) { ch = 1; break; }
+      }
+      if (ch) { for (let i = 0; i < RB; i++) rw.body[i] = f.body[bo + i]; rw.version++; }
+      const lo = r * (MAX_BODIES + 1), co = r * COLS;
+      for (let i = 0; i <= MAX_BODIES; i++) st.local[i] = f.local[lo + i];
+      st.localCount = f.localCount[r];
+      for (let x = 0; x < COLS; x++) { st.topRow[x] = f.topRow[co + x]; st.topBody[x] = f.topBody[co + x]; st.bound[x] = f.bound[co + x]; }
+    }
+    serial++;
+    cur = f;
+    f.used = ++stamp;
+  }
+
+  /** The fill for `key`, now: cached, finished from the job ahead, or made on this tick. */
+  function fillFor(key: number): void {
+    let f = find(key);
+    if (f) stats.hits++;
+    else {
+      stats.misses++;
+      const job = model.job;
+      if (job && model.jobKey === key) {
+        const u0 = model.jobUnits;
+        model.run(Infinity);
+        stats.syncUnits += model.lastUnits - u0;
+        f = job;
+      } else {
+        model.abort();
+        f = freeSlot();
+        startJob(key, f);
+        model.run(Infinity);
+        stats.syncUnits += model.lastUnits;
+      }
+    }
+    apply(f);
+    curKey = key; stats.lastKey = key;
+    recheck = true;
+  }
+
+  /** The rows now, as a key. */
+  const keyNow = (): number => {
+    const L = Lw();
+    for (let k = 0; k < nLag; k++) candLag[k] = Math.floor(lagLevel[k] / TILE);
+    return packKey(Math.floor(L / TILE), candLag);
+  };
+
+  /** PF2: after the tick's fill, the next fills the clock will want are made ahead, a slice a
+   *  tick. The level's next row is known from the tide's phase; a lagging room's from its last
+   *  move (or with the level while it is locked to it). The nearest missing candidate is the
+   *  job; its slice grows as its crossing nears. */
+  let jobDue = 0, recheck = false;
+  function ahead(): void {
+    if (!predict) return;
+    const t = clock.tide;
+    if (t.pinned) return;
+    if (!model.job || recheck) {
+      recheck = false;
+      const L = Lw(), lrow = Math.floor(L / TILE);
+      const sL = t.rate > 0 ? -1 : t.rate < 0 ? 1 : t.phase === PHASE.HIGH_SLACK ? 1 : -1;   // rate is the rise: the level (px) falls as it rises
+      const vL = Math.abs(t.rate) * DT;
+      const etaL = vL > 0 ? (sL > 0 ? (lrow + 1) * TILE - L : L - lrow * TILE) / vL : 1e9;
+      // the lagging room that moves next, alone
+      // (a room standing still moves toward the level next, some time)
+      let kNext = -1, etaK = 1e9, sK = 0, kStill = false;
+      for (let k = 0; k < nLag; k++) {
+        if (lagLocked[k]) continue;
+        const lv = lagLevel[k], v = lv - lagPrev[k];
+        const s = v > 0 ? 1 : v < 0 ? -1 : L > lv ? 1 : L < lv ? -1 : 0;
+        if (s === 0) continue;
+        const r = Math.floor(lv / TILE);
+        const eta = v !== 0 ? (s > 0 ? (r + 1) * TILE - lv : lv - r * TILE) / Math.abs(v) : 1e8;
+        if (eta < etaK) { etaK = eta; kNext = k; sK = s; kStill = v === 0; }
+      }
+      // a locked room unlocks when the level crosses one of its links' floors
+      const edge = sL > 0 ? (lrow + 1) * TILE : lrow * TILE;
+      let unlock = false;
+      for (let k = 0; k < nLag; k++) {
+        if (!lagLocked[k]) continue;
+        for (let j = lagLinkStart[k]; j < lagLinkStart[k + 1]; j++) if (linkE[j] && Math.abs(linkFloor[j] - edge) <= TILE) unlock = true;
+      }
+      // the candidates, as a sequence: the nearer crossing, then both (the one after it). 0 the
+      // level moves (a locked room with it); 1 the level moves and a locked room unlocks (stays);
+      // 2 the next lagging room moves alone; 3 both. When the two crossings are close the farther
+      // one alone is made as well, in case they come the other way round.
+      const levelFirst = etaL <= etaK, close = Math.abs(etaL - etaK) < AHEAD_CLOSE;
+      candEta[0] = levelFirst || close ? etaL : -1;
+      candEta[1] = unlock ? etaL + 0.5 : -1;
+      candEta[2] = kNext >= 0 && (!levelFirst || close || kStill) ? Math.min(etaK, etaL + 1) : -1;
+      candEta[3] = kNext >= 0 ? Math.max(etaL, etaK) + 0.5 : -1;
+      for (let c = 0; c < 4; c++) {
+        if (candEta[c] < 0) { candKey[c] = -1; continue; }
+        const useL = c !== 2, follow = c === 0 || c === 3, useK = c >= 2;
+        for (let k = 0; k < nLag; k++) {
+          const r = Math.floor(lagLevel[k] / TILE);
+          candLag[k] = lagLocked[k] && follow ? r + sL : k === kNext && useK ? r + sK : r;
+        }
+        candKey[c] = packKey(useL ? lrow + sL : lrow, candLag);
+      }
+      // a job still wanted goes on (its crossing may be nearer now); any other is dropped
+      if (model.job) {
+        let keepIt = false;
+        for (let c = 0; c < 4; c++) if (candKey[c] >= 0 && candKey[c] === model.jobKey) { keepIt = true; jobDue = t.tick + Math.min(1e6, Math.floor(candEta[c])); }
+        if (!keepIt) model.abort();
+      }
+      while (!model.job) {
+        let c = -1;
+        for (let i = 0; i < 4; i++) if (candKey[i] >= 0 && (c < 0 || candEta[i] < candEta[c])) c = i;
+        if (c < 0) break;
+        const key = candKey[c];
+        candKey[c] = -1;
+        if (key === curKey || find(key)) continue;
+        startJob(key, freeSlot());
+        jobDue = t.tick + Math.min(1e6, Math.floor(candEta[c]));
+      }
+      if (!model.job) return;
+    }
+    // the slice: at least AHEAD_UNITS, more as the crossing nears
+    const left = Math.max(0, (model.lastUnits || 400000) - model.jobUnits);
+    const budget = Math.max(AHEAD_UNITS, Math.ceil(left / Math.max(1, jobDue - t.tick - AHEAD_MARGIN)));
+    const u0 = model.jobUnits;
+    const done = model.run(budget);
+    stats.aheadUnits += (done ? model.lastUnits : model.jobUnits) - u0;
+  }
+
   function bodyLevelOf(id: number): number {
-    const k = model.bodyKind[id], p = model.bodyParam[id];
+    const k = cur.bodyKind[id], p = cur.bodyParam[id];
     if (k === KIND.CONNECTED) return p === NO_LAG ? Lw() : levelPx[p];
     if (k === KIND.POOL) return (p + 1) * TILE;
     return p * TILE;                           // pocket line, standing top
   }
 
-  /** Map the world fill into each room: local bodies, `body`, `version`, column tops. */
-  function project(): void {
-    const wb = model.wbody;
-    for (let r = 0; r < ROOM_COUNT; r++) {
-      const st = rooms[r], rw = st.rw;
-      const d = def.rooms[r];
-      const tx0 = (d ? d.col : r % MAP_COLS) * COLS, ty0 = (d ? d.row : Math.floor(r / MAP_COLS)) * ROWS;
-      worldToLocal.fill(-1);
-      let count = 0;
-      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-        const w = wb[(ty0 + y) * WORLD_COLS + tx0 + x];
-        let l = 0;
-        if (w) {
-          if (worldToLocal[w] < 0) {
-            if (count < MAX_BODIES) { count++; st.local[count] = w; worldToLocal[w] = count; }
-            else worldToLocal[w] = MAX_BODIES;   // more than 8 bodies in a room: the rest share the last id
-          }
-          l = worldToLocal[w];
-        }
-        scratchBody[y * COLS + x] = l;
-      }
-      st.localCount = count;
-      let changed = false;
-      for (let i = 0; i < COLS * ROWS; i++) if (scratchBody[i] !== rw.body[i]) { changed = true; break; }
-      if (changed) { rw.body.set(scratchBody); rw.version++; }
-      for (let x = 0; x < COLS; x++) {
-        st.topRow[x] = 255; st.topBody[x] = 0; st.bound[x] = 1;
-        for (let y = 0; y < ROWS; y++) {
-          const l = scratchBody[y * COLS + x];
-          if (!l) continue;
-          st.topRow[x] = y; st.topBody[x] = l;
-          const above = (ty0 + y - 1) * WORLD_COLS + tx0 + x;
-          if (ty0 + y - 1 < 0) st.bound[x] = 1;
-          else if (wb[above]) st.bound[x] = 1;
-          else st.bound[x] = model.open[above] ? 0 : 1;
-          break;
-        }
-      }
-    }
-  }
-
-  function refillNow(): void {
-    if (modelVersion !== world.version) { model.rebuild(); modelVersion = world.version; }
-    model.fill(levelPx, Lw());
-    project();
-  }
-
-  function updateLag(): void {
+  function updateLag(dt: number): void {
     const L = Lw();
-    for (let k = 0; k < model.lagRooms.length; k++) {
+    for (let k = 0; k < nLag; k++) {
       const r = model.lagRooms[k];
       const d = def.rooms[r];
       if (force) { lagLevel[k] = L; lagLocked[k] = 1; }
-      let cur = lagLevel[k];
+      let lv = lagLevel[k];
+      lagPrev[k] = lv;
       // side links: both sides over the link's floor lock the room to its neighbour
       let bothOver = false, anyOver = false;
-      for (const l of lagLinks[k]) {
-        if (l.side !== 'E') continue;
-        const floorPx = (d.row * ROWS + l.to + 1) * TILE;
-        const other = roomIndex(l.a === d.id ? l.b : l.a);
+      for (let j = lagLinkStart[k]; j < lagLinkStart[k + 1]; j++) {
+        if (!linkE[j]) continue;
+        const floorPx = linkFloor[j];
+        const other = linkOther[j];
         const otherL = other >= 0 && model.lagRoom[other] >= 0 ? lagLevel[model.lagRoom[other]] : L;
-        if (otherL < floorPx) { anyOver = true; if (cur < floorPx) bothOver = true; }
+        if (otherL < floorPx) { anyOver = true; if (lv < floorPx) bothOver = true; }
       }
       if (lagLocked[k] && !anyOver) lagLocked[k] = 0;
-      if (lagLocked[k]) cur = L;
+      if (lagLocked[k]) lv = L;
       else if (bothOver) {
-        const step = LAG.CLOSE_PX_S * DT;
-        cur = Math.abs(L - cur) <= step ? L : cur + Math.sign(L - cur) * step;
-        if (cur === L) lagLocked[k] = 1;
+        const step = LAG.CLOSE_PX_S * dt;
+        lv = Math.abs(L - lv) <= step ? L : lv + Math.sign(L - lv) * step;
+        if (lv === L) lagLocked[k] = 1;
       } else {
         const half = d.lag > 0 ? d.lag : LAG.DEFAULT_HALF_LIFE;
-        cur += (L - cur) * (1 - Math.pow(2, -DT / half));
+        lv += (L - lv) * (1 - Math.pow(2, -dt / half));
       }
-      lagLevel[k] = cur;
-      levelPx[r] = cur;
+      lagLevel[k] = lv;
+      levelPx[r] = lv;
     }
   }
 
@@ -659,23 +1106,20 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
   /** Falling sheets at a lagging room's links (4.3 item 9). */
   function findSpills(): void {
     fxLog.spillCount = 0;
-    for (let k = 0; k < model.lagRooms.length; k++) {
-      const r = model.lagRooms[k], d = def.rooms[r];
-      for (const l of lagLinks[k]) {
+    for (let k = 0; k < nLag; k++) {
+      for (let j = lagLinkStart[k]; j < lagLinkStart[k + 1]; j++) {
         if (fxLog.spillCount >= MAX_SPILLS) return;
-        const a = roomIndex(l.a), b = roomIndex(l.b);
+        const a = linkA[j], b = linkB[j];
         if (a < 0 || b < 0) continue;
         const la = levelPx[a], lb = levelPx[b];
-        if (l.side === 'E') {
-          const floorPx = (d.row * ROWS + l.to + 1) * TILE;
-          const edge = (def.rooms[b].col * COLS) * TILE;
+        if (linkE[j]) {
+          const floorPx = linkFloor[j];
+          const edge = linkEdge[j];
           if (la < floorPx && lb > floorPx + 1) addSpill(edge, floorPx, lb, 3);
           else if (lb < floorPx && la > floorPx + 1) addSpill(edge - 1, floorPx, la, 3);
         } else {
-          const edgeY = def.rooms[b].row * ROWS * TILE;
-          const cx = (def.rooms[a].col * COLS + (l.from + l.to + 1) / 2) * TILE;
-          const wpx = (l.to - l.from + 1) * TILE;
-          if (la < edgeY && lb > edgeY + 1) addSpill(cx, edgeY, lb, wpx);
+          const edgeY = linkEdge[j];
+          if (la < edgeY && lb > edgeY + 1) addSpill(linkCx[j], edgeY, lb, linkW[j]);
         }
       }
     }
@@ -706,7 +1150,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     }
   }
 
-  /** Lines, wet band, springs, S, packing. */
+  /** Lines, wet band, springs, S, packing. `view` < 0: no visible room (lines of the slot only). */
   function surfaceStep(view: number): void {
     const tick = clock.tide.tick;
     if (view !== visible) {
@@ -716,7 +1160,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     }
     // beat surge, delayed by the visible room's `lag` (not in the lagging room: there it is a half-life)
     if (clock.tide.beat) { pendingBeat[pendingNext] = tick; pendingNext = (pendingNext + 1) % pendingBeat.length; }
-    const vd = def.rooms[view];
+    const vd = view >= 0 ? def.rooms[view] : null;
     const delay = vd && model.lagRoom[view] < 0 ? Math.round(vd.lag * TICK_HZ) : 0;
     for (let i = 0; i < pendingBeat.length; i++) {
       if (pendingBeat[i] >= 0 && tick >= pendingBeat[i] + delay) { surface.surge(-SURGE_V); pendingBeat[i] = -1; }
@@ -726,10 +1170,13 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     // the visible room every tick; the others in their room slot (tick % 12), as the coarse step
     // a start or a jump (load, the skip after a death) on a falling tide: the band is already full
     if (force && clock.tide.rate < 0) for (let r = 0; r < ROOM_COUNT; r++) rooms[r].mark.fill(-Infinity);
+    const all = force || linesStale;
     for (let r = 0; r < ROOM_COUNT; r++) {
       if (r === view) roomLines(r, true, DT);
-      else if (force || r === tick % ABSTRACT_EVERY) roomLines(r, false, DT * ABSTRACT_EVERY);
+      else if (all || r === tick % ABSTRACT_EVERY) roomLines(r, false, DT * ABSTRACT_EVERY);
     }
+    linesStale = false;
+    if (view < 0) return;
 
     // springs of the visible room: walls where a column has no line in the frame
     const vw = rooms[view].rw;
@@ -743,29 +1190,35 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     packCols(vw, marks);
   }
 
-  function step(view: number): void {
+  /** Levels, lag and the fill for the present clock (steps 1 to 5 of the model). */
+  function levels(dt: number): void {
     const L = Lw();
     for (let r = 0; r < ROOM_COUNT; r++) if (model.lagRoom[r] < 0) levelPx[r] = L;
-    updateLag();
-    const row = Math.floor(L / TILE);
-    let lagChanged = false;
-    for (let k = 0; k < model.lagRooms.length; k++) {
-      const lr = Math.floor(lagLevel[k] / TILE);
-      if (lr !== lastLagRow[k]) { lastLagRow[k] = lr; lagChanged = true; }
-    }
-    if (force || row !== lastRow || lagChanged || modelVersion !== world.version) {
-      lastRow = row;
-      refillNow();
-    }
-    for (let b = 1; b <= model.bodyCount; b++) bodyLevel[b] = bodyLevelOf(b);
+    updateLag(dt);
+    if (modelVersion !== world.version) { model.rebuild(); modelVersion = world.version; }
+    const key = keyNow();
+    if (force || key !== curKey || cur.version !== world.version) fillFor(key);
+    for (let b = 1; b <= cur.bodyCount; b++) bodyLevel[b] = bodyLevelOf(b);
+  }
+
+  function step(view: number): void {
+    levels(DT);
     findSpills();
     surfaceStep(view);
+    force = false;
+    ahead();
+  }
+
+  function stepCoarse(ticks: number): void {
+    levels(DT * Math.max(1, ticks));
+    fxLog.spillCount = 0;
+    linesStale = true;
     force = false;
   }
 
   /* ---------- point queries (world px) ---------- */
 
-  const wetAt = (t: number) => model.wbody[t] !== 0;
+  const wetAt = (t: number) => cur.wbody[t] !== 0;
   /** World y of the surface over (wx, wy), or NaN. */
   function surfaceY(wx: number, wy: number): number {
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
@@ -783,7 +1236,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
       }
       if (!wetAt(t)) return NaN;
     }
-    const lvl = bodyLevel[model.wbody[t]];
+    const lvl = bodyLevel[cur.wbody[t]];
     const topPx = top * TILE;
     const aboveOpenDry = top > 0 && model.open[t - WORLD_COLS] && !wetAt(t - WORLD_COLS);
     let y = lvl > topPx ? lvl : aboveOpenDry ? topPx : lvl;
@@ -801,7 +1254,8 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
 
   const water: WorldWater = {
     fx: fxLog,
-    get worldBodies() { return model.wbody; },
+    get worldBodies() { return cur.wbody; },
+    fillStats: stats,
     roomLevel: (r) => levelPx[r],
     room: (i) => rooms[i].rw,
     depth(wx, wy) {
@@ -814,10 +1268,10 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
       out[0] = 0; out[1] = 0;
       if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return;
       const t = ty * WORLD_COLS + tx;
-      if (!model.wbody[t]) return;
+      if (!cur.wbody[t]) return;
       const rate = clock.tide.rate;
-      out[0] = -model.fx[t] * rate;
-      out[1] = -model.fy[t] * rate;
+      out[0] = -cur.fx[t] * rate;
+      out[1] = -cur.fy[t] * rate;
     },
     splash(wx, wy, vy, width) {
       if (visible < 0) return;
@@ -851,14 +1305,15 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
       marks.addShade(wx0 - ox, wx1 - ox, k);
     },
     step,
+    stepCoarse,
     refill() { force = true; },
   };
 
   // the first fill, so rooms are right before the first tick
   for (let r = 0; r < ROOM_COUNT; r++) levelPx[r] = Lw();
-  for (let k = 0; k < model.lagRooms.length; k++) { lagLevel[k] = Lw(); lagLocked[k] = 1; levelPx[model.lagRooms[k]] = Lw(); }
-  refillNow();
-  for (let b = 1; b <= model.bodyCount; b++) bodyLevel[b] = bodyLevelOf(b);
+  for (let k = 0; k < nLag; k++) { lagLevel[k] = Lw(); lagPrev[k] = Lw(); lagLocked[k] = 1; levelPx[model.lagRooms[k]] = Lw(); }
+  fillFor(keyNow());
+  for (let b = 1; b <= cur.bodyCount; b++) bodyLevel[b] = bodyLevelOf(b);
   for (let r = 0; r < ROOM_COUNT; r++) {
     if (clock.tide.rate < 0) rooms[r].mark.fill(-Infinity);
     roomLines(r, false, DT); packCols(rooms[r].rw, null);

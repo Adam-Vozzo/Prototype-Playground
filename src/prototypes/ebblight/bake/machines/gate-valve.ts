@@ -21,7 +21,8 @@ const IRON = hexLin(0x3b4143);         // ref-4: rusted black iron
 const ALL = 1.0, ORGAN = 0.3;
 const REF_H = 61, REF_W = 29;
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
   const wide = bw >= 2.2 * REF_W * Math.min(1, (bh * 0.9) / REF_H);
@@ -80,7 +81,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       return Math.hypot(dx, y - spring) < half && y < spring + 1;
     };
     const t: Lin = { r: 0, g: 0, b: 0 };
-    for (let y = Math.max(0, Math.floor(spring - ho)); y < Math.min(H, F); y++) {
+    for (let y = Math.max(0, Math.floor(spring - ho)); y < Math.min(H, F); y++) { if ((++rowTick & 7) === 0) yield;
       for (let x = Math.max(0, Math.floor(VCX - ho)); x <= Math.min(W - 1, Math.ceil(VCX + ho)); x++) {
         const i = y * W + x;
         if (ctx.solid[i] || !inArchP(x, y, ho)) continue;
@@ -113,7 +114,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   };
   const ya = Math.max(0, y0), yb = Math.min(H - 1, y1);
   const xa = Math.max(0, X(-14) - 1), xb = Math.min(W - 1, X(15) + 1);
-  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+  for (let y = ya; y <= yb; y++) { if ((++rowTick & 7) === 0) yield; for (let x = xa; x <= xb; x++) {
     if (wheel(x, y)) { ink(x, y, P.K3, 3.4, 3.0, SUB.NONE); continue; }
     if (yokeL(x, y) || yokeR(x, y) || bridge(x, y) || spin(x, y)) { ink(x, y, P.K3, 2.8, 2.8, SUB.NONE); continue; }
     if (flRiser(x, y) || flBon(x, y)) {
@@ -124,17 +125,17 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       const west = !castings(x - 1, y);
       ink(x, y, west ? P.K2 : P.K1, 0.8, 2.1, SUB.NONE);
     }
-  }
+  } }
   /* its cast shadow: 3 px on the wall on the far side from the den's lamp (the `d` mark), where
    * the player's light does not reach (ref-4: amber x 0.3 behind the castings) */
   const rest = ctx.room.marks.find((m) => m.kind === 'rest');
   const toLamp = rest && rest.tx * TILE + 2 < VCX ? -1 : 1;
-  for (let y = ya; y <= yb; y++) for (let x = xa - 4; x <= xb + 4; x++) {
+  for (let y = ya; y <= yb; y++) { if ((++rowTick & 7) === 0) yield; for (let x = xa - 4; x <= xb + 4; x++) {
     if (x < 0 || x >= W || ctx.solid[y * W + x] || castings(x, y) || layerAt(ctx, x, y) !== LAYER.WALL) continue;
     let shade = false;
     for (let k = 1; k <= 3 && !shade; k++) if (castings(x + toLamp * k, y + 1)) shade = true;
     if (shade) ctx.factor(x, y, 1.0, 0.3);
-  }
+  } }
   /* bolts on both flanges, 6 px pitch, read by relief (ref-4 rivets_along at 107 and 121) */
   const bolts = (yv: number, xs: number, xe: number) => {
     for (let x = xs; x < xe; x += 6) {

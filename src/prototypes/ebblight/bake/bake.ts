@@ -124,6 +124,7 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     const slots = room.props.filter((p) => p.kind === 'grille').map((p) => propBox(p));
     solidKinds(world, room, slots, kinds);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) solid[y * W + x] = kinds[(y + MARGIN) * EW + x + MARGIN] ? 1 : 0;
+    yield 0.02;   // round 2 (PF4): no single step past 2 ms
     depthIn(kinds, depth, scratch);
     yield 0.05;
     for (const _ of signedDistance(kinds, sd)) yield 0.1;
@@ -188,10 +189,14 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
       noise: (wx, wy, salt) => vnoise(wx, wy, salt),
     };
 
+    yield 0.205;
+
     /* 2. G-buffer: the back wall, openings, far halls */
-    paintBrick(ctx, 0, 0, W - 1, H / 2 - 1);
-    yield 0.25;
-    paintBrick(ctx, 0, H / 2, W - 1, H - 1);
+    // four bands of rows, one a step (round 2, PF4: a half frame of brick ran to 3.5 ms here)
+    for (let k = 0; k < 4; k++) {
+      paintBrick(ctx, 0, (k * H) / 4, W - 1, ((k + 1) * H) / 4 - 1);
+      if (k < 3) yield 0.21 + 0.03 * k;
+    }
     base = false;
     yield 0.3;
     const openings: Opening[] = [];
@@ -201,23 +206,30 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
       openings.push(op);
       paintOpening(ctx, op, p.layer <= LAYER.MACHINE ? LAYER.WALL : p.layer);
     }
-    paintOpenings(ctx, room, openings, upper || room.lut === 'ash');
+    yield 0.35;
+    yield* paintOpenings(ctx, room, openings, upper || room.lut === 'ash');
     yield 0.4;
 
-    // props by layer, file order inside a layer: L1 fittings, then the machine and L2 props
-    const call = (p: PropDef) => {
+    // props by layer, file order inside a layer: L1 fittings, then the machine and L2 props.
+    // Round 2 (PF4, R13 "no single bake step longer than 2 ms"): a painter may be a generator
+    // function (a heavy machine painter yields every few rows); the baker runs it a step at a time
+    // and yields between its steps. Every other painter is one call, as before.
+    const call = function* (p: PropDef, at: number): Generator<number, void, void> {
       const painter = p.kind === 'machine' ? painters.get(`machine:${p.args.kind ?? ''}`) ?? standInMachine : painters.get(p.kind);
-      if (painter) painter(ctx, p);
+      if (!painter) return;
+      const r = (painter as (c: TerrainCtx, q: PropDef) => unknown)(ctx, p);
+      if (r && typeof (r as Iterator<unknown>).next === 'function') for (const _ of r as Iterable<unknown>) yield at;
     };
     for (const layer of [LAYER.WALL, LAYER.MACHINE]) {
       for (const p of room.props) {
         if (p.layer !== layer || p.kind === 'arch' || p.kind === 'bay' || p.kind === 'farhall') continue;
-        call(p);
-        yield 0.4 + 0.2 * (layer === LAYER.MACHINE ? 1 : 0.5);
+        const at = 0.4 + 0.2 * (layer === LAYER.MACHINE ? 1 : 0.5);
+        yield* call(p, at);
+        yield at;
       }
     }
-    for (const p of room.props) if (p.layer !== LAYER.WALL && p.layer !== LAYER.MACHINE && p.layer !== LAYER.FRONT && p.kind !== 'farhall') call(p);
-    paintTideChart(ctx, room);
+    for (const p of room.props) if (p.layer !== LAYER.WALL && p.layer !== LAYER.MACHINE && p.layer !== LAYER.FRONT && p.kind !== 'farhall') { yield* call(p, 0.6); yield 0.6; }
+    yield* paintTideChart(ctx, room);
     yield 0.65;
 
     /* 3. section */
@@ -227,12 +239,14 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
 
     /* 4. flora */
     markLips(ctx);
-    b.sites = growFlora(ctx, room);
+    yield 0.8;
+    b.sites = yield* growFlora(ctx, room);
     yield 0.9;
 
     /* 5. fixtures, then the foreground over everything */
     paintFixtures(ctx, room);
-    for (const p of room.props) if (p.layer === LAYER.FRONT) call(p);
+    yield 0.92;
+    for (const p of room.props) if (p.layer === LAYER.FRONT) { yield* call(p, 0.95); yield 0.95; }
 
     // GEOM.COPPER (R2) follows the substrate: every pixel a painter marked copper says so in geom,
     // whether or not it passed the flag to surface() (integration, assignment 15)

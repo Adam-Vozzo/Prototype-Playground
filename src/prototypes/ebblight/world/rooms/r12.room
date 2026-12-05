@@ -6,6 +6,9 @@
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (12,26), (5,19), (15,17),
 #   (12,15), (19,16)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
+# - round 2 (S2's request, "bead tips that reach the line"): two strings `!` (49,33) and (57,33)
+#   rise from the bed by the Floats' line at (46,31) and (58,31), their tips through the low line.
+#   They also lift the low still's food pixels 0.36 % -> 0.47 % and its mid band 17.2 % -> 20.6 %.
 # - round 2 (WD5, R13): the stone slit over the well (`slit 37 0 6 1`) sat on the N exit's tiles.
 #   r11 owns the opening now (a grille in its roof over the well, `fall=335`): the shaft comes down
 #   r11's gallery and well and on to this room's low line.
@@ -75,7 +78,7 @@ grid
 ......######..................######......H.....................
 ......######..................######......H...f...........f.....
 ....##########..............##########....H.....................
-....##########......h.......##########....H.....l.....s.......##
+....##########......h.......##########....H......!....s..!....##
 ################################################################
 ################################################################
 end

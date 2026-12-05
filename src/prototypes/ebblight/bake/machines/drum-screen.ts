@@ -22,7 +22,8 @@ import { head, iron, type Mask } from './draw';
 
 const IRON = COL.IRON_UPPER;
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const cA = Number(p.args.cx), cB = Number(p.args.cy), rA = Number(p.args.r);
   const hasC = Number.isFinite(cA) && Number.isFinite(cB) && Number.isFinite(rA);
@@ -58,7 +59,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     && !(y > TY1 - 6 && x > TX1 - 9 + ((y * 3) % 4)) && !(y < TY0 + 4 && x < TX0 + 5 - (y - TY0));
 
   /* 1. the drum's side: mesh in flat value steps round the cylinder, bars, hoops, end rings */
-  for (let y = Math.floor(CY - R); y <= Math.ceil(CY + R); y++) for (let x = DX0; x <= DX1 + EW; x++) {
+  for (let y = Math.floor(CY - R); y <= Math.ceil(CY + R); y++) { if ((++rowTick & 7) === 0) yield; for (let x = DX0; x <= DX1 + EW; x++) {
     if (!drum(x, y)) continue;
     const t = theta(y);                                           // -pi/2 crown .. pi/2 belly
     const step = t < -0.95 ? 1.55 : t < -0.35 ? 1.3 : t < 0.45 ? 1.1 : t < 1.0 ? 0.95 : 0.75;
@@ -78,7 +79,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       k = step * (wire ? 1.0 : 0.8); h = wire ? 1.2 : 0.8;
     }
     put(x, y, k, h);
-  }
+  } }
   // the bent bar hanging from the tear's lower edge (a fallen thing: it may lean)
   for (let i = 0; i < 16; i++) {
     const x = Math.round(TX0 + 6 + i * 0.55), y = TY1 - 2 + i;
@@ -86,15 +87,15 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   }
 
   /* 2. the west end plate, seen a little from the side: a narrow ellipse with rim and boss */
-  for (let y = Math.floor(CY - R); y <= Math.ceil(CY + R); y++) for (let x = DX0 - EW; x < DX0 + EW; x++) {
+  for (let y = Math.floor(CY - R); y <= Math.ceil(CY + R); y++) { if ((++rowTick & 7) === 0) yield; for (let x = DX0 - EW; x < DX0 + EW; x++) {
     const u = (x + 0.5 - DX0) / EW, v = (y + 0.5 - CY) / R;
     const d = Math.hypot(u, v);
     if (d >= 1 || drum(x, y)) continue;
     const rim = d >= 0.86, boss = Math.hypot(u * EW, v * R) < 5;
     put(x, y, rim ? (v < 0 ? 1.9 : 1.0) : boss ? 1.6 : 0.6, rim ? 2.6 : boss ? 2.4 : 1.2);
-  }
+  } }
   /* 2b. the east end's ring gear: square teeth along the end ring's outer edge */
-  for (let y = Math.floor(CY - R) + 2; y <= Math.ceil(CY + R) - 2; y++) {
+  for (let y = Math.floor(CY - R) + 2; y <= Math.ceil(CY + R) - 2; y++) { if ((++rowTick & 7) === 0) yield;
     const wy = ctx.oy + y;
     if (((wy % 4) + 4) % 4 >= 2) continue;
     const v = (y + 0.5 - CY) / R;
@@ -107,10 +108,10 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const AY = Math.round(CY);
   const trestle = (ax: number) => {
     // bearing block on the axle
-    for (let y = AY - 5; y <= AY + 5; y++) for (let x = ax - 6; x <= ax + 6; x++) {
+    for (let y = AY - 5; y <= AY + 5; y++) { for (let x = ax - 6; x <= ax + 6; x++) {
       const d = Math.hypot(x + 0.5 - ax, y + 0.5 - AY);
       put(x, y, d < 2 ? 0.3 : d < 4 ? 1.8 : y === AY - 5 ? 2.0 : x === ax + 6 ? 0.5 : 1.1, d < 4 ? 2.8 : 2.2);
-    }
+    } }
     // two raking legs from under the block to the floor
     for (let y = AY + 6; y < floorY; y++) {
       const t = (y - AY - 6) / Math.max(1, floorY - AY - 6), spread = 3 + 9 * t;
@@ -121,17 +122,17 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       if (y === Math.round(AY + 6 + (floorY - AY - 6) * 0.55)) for (let x = Math.round(ax - spread); x <= Math.round(ax + spread); x++) { put(x, y, 1.7, 2.0); put(x, y + 1, 0.9, 1.6); }
     }
     // feet
-    for (let y = floorY - 3; y < floorY; y++) for (let x = ax - 15; x <= ax + 15; x++) {
+    for (let y = floorY - 3; y < floorY; y++) { for (let x = ax - 15; x <= ax + 15; x++) {
       if (Math.abs(x - ax) < 8) continue;
       put(x, y, y === floorY - 3 ? 1.9 : 1.1, 2.2);
-    }
+    } }
     rivet(ax - 4, AY + 2, null); rivet(ax + 3, AY + 2, null);
     hiddenLine(ctx, ax - 12, floorY, ax - 12, Math.min(H - 1, floorY + 12));
     hiddenLine(ctx, ax + 12, floorY, ax + 12, Math.min(H - 1, floorY + 12));
   };
   for (let x = DX0 - EW - 10; x <= DX1 + 10; x++) {
     if (x > DX0 - EW && x < DX1 + EW + 4 && !(x >= DX0 - EW && x < DX0)) continue;   // the axle shows only outside the drum
-    for (let y = AY - 2; y <= AY + 2; y++) put(x, y, y === AY - 2 ? 1.9 : y === AY + 2 ? 0.5 : 1.15, 2.6);
+    for (let y = AY - 2; y <= AY + 2; y++) { if ((++rowTick & 7) === 0) yield; put(x, y, y === AY - 2 ? 1.9 : y === AY + 2 ? 0.5 : 1.15, 2.6); }
   }
   trestle(DX0 - EW - 8);
   trestle(DX1 + EW + 7);
@@ -160,10 +161,10 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       ctx.bake.geom[(y * W + x) * 4 + 3] |= GEOM.COPPER;
       ctx.factor(x, y, 1.5, 0.8);
     };
-    for (let y = PY0; y <= PY1; y++) for (let x = sx0; x <= sx1; x++) copper(x, y, y === PY0 ? 1.5 : y >= PY1 - 1 ? 0.5 : 1.0, 2.0);
+    for (let y = PY0; y <= PY1; y++) { if ((++rowTick & 7) === 0) yield; for (let x = sx0; x <= sx1; x++) copper(x, y, y === PY0 ? 1.5 : y >= PY1 - 1 ? 0.5 : 1.0, 2.0); }
     for (const m of strings) {
       const lx = m.tx * TILE + 2;
-      for (let y = PY0 - 1; y <= PY1 + 2; y++) for (let x = lx - 2; x <= lx + 2; x++) copper(x, y, y === PY0 - 1 ? 1.6 : 1.15, 2.6);
+      for (let y = PY0 - 1; y <= PY1 + 2; y++) { if ((++rowTick & 7) === 0) yield; for (let x = lx - 2; x <= lx + 2; x++) copper(x, y, y === PY0 - 1 ? 1.6 : 1.15, 2.6); }
     }
     // the pipe's brackets: two straps up into the roof
     for (const bx of [sx0 + 4, sx1 - 6]) for (let y = PY0; y <= PY1 + 1; y++) for (let x = bx; x < bx + 2; x++) put(x, y, 1.5, 2.4);

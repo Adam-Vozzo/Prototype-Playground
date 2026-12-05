@@ -28,7 +28,8 @@ function put(ctx: PaintCtx, x: number, y: number, c: Lin, k: number, h: number, 
 
 const fmod = (a: number, m: number) => a - m * Math.floor(a / m);   // Python's %
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const bx0 = p.x * TILE, by0 = p.y * TILE, bx1 = (p.x + p.w) * TILE - 1, by1 = (p.y + p.h) * TILE - 1;
   const cA = Number(p.args.cx), cB = Number(p.args.cy), rA = Number(p.args.r);
   const hasC = Number.isFinite(cA) && Number.isFinite(cB) && Number.isFinite(rA);
@@ -73,7 +74,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
 
   const ya = Math.max(0, Math.floor(Math.min(cy - R, by0))), yb = Math.min(H - 1, Math.ceil(cy + R));
   const xa = Math.max(0, Math.floor(cx - R)), xb = Math.min(W - 1, Math.ceil(cx + R));
-  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+  for (let y = ya; y <= yb; y++) { if ((++rowTick & 7) === 0) yield; for (let x = xa; x <= xb; x++) {
     const part = inWheel(x, y);
     const crank = inCrank(x, y), big = inBigEnd(x, y), rod = inRod(x, y);
     if (!part && !crank && !big && !rod) continue;
@@ -97,7 +98,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     if (seam) h -= 0.9;
     if (rod || crank) h += 0.8;
     put(ctx, x, y, c, k, h);
-  }
+  } }
 
   /* rivets: two staggered rows round the rim (56 heads each), six on the hub; 2 x 2 on the even
    * world lattice; on the rim only (ref-3 arc_heads, zigzag) */

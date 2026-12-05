@@ -28,7 +28,7 @@ const GUT_R: Readonly<Record<number, number>> = { [SPECIES.FLOAT]: 8, [SPECIES.S
  *  reach plus its colony). */
 const COARSE_PEAK = 0.58, COARSE_REACH = 48;
 
-interface Coarse { version: number; amb: Float32Array; grate: Float32Array; pools: [number, number][] }
+interface Coarse { version: number; amb: Float32Array; grate: Float32Array; pools: Float64Array; poolN: number }
 
 export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ecology, water: () => Water | null): LightField {
   let room = -1, bake: RoomBake | null = null, ox = 0, oy = 0;
@@ -86,8 +86,11 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
       for (const s of sources) { const f = shaftAt(s, occ, rox + x, roy + y); if (f > g) g = f; }
       grate[t] = band(g, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS);
     }
-    const pools: [number, number][] = def.pools.slice(0, 3).map((p) => [rox + p.tx * TILE + 2.5, roy + p.ty * TILE + 2.5]);
-    const out: Coarse = { version: world.version, amb, grate, pools };
+    // PF6: pool centres flat (x, y pairs), so poolOf reads them without destructuring
+    const poolN = Math.min(3, def.pools.length);
+    const pools = new Float64Array(6);
+    for (let p = 0; p < poolN; p++) { pools[p * 2] = rox + def.pools[p].tx * TILE + 2.5; pools[p * 2 + 1] = roy + def.pools[p].ty * TILE + 2.5; }
+    const out: Coarse = { version: world.version, amb, grate, pools, poolN };
     coarse[r] = out;
     return out;
   }
@@ -140,8 +143,8 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
       const c = coarseOf(r);
       if (!c) return 0;
       prepare();
-      for (let p = 0; p < c.pools.length; p++) {
-        const [px, py] = c.pools[p];
+      for (let p = 0; p < c.poolN; p++) {
+        const px = c.pools[p * 2], py = c.pools[p * 2 + 1];
         const d2 = ((wx - px) * (wx - px) + (wy - py) * (wy - py)) / (COARSE_REACH * COARSE_REACH);
         if (d2 >= 1 || !lineOfSight(occ, px, py, wx, wy)) continue;
         const q = 1 - d2;

@@ -357,6 +357,11 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   wader can reach it from the room's other pools. r11's lair moves or its pools are joined. The
   route from each lair to the roost has ground a wader can stand on at every tide step until the
   Lintel has passed.
+- **In r11 the Lintel's place is the arch.** ref-1 is the rule here (R1): the lair mark sits in
+  the east pool under the arch, where the animal stands as one more doorway against the far hall.
+  That picture is the art critic's first "do not break". The basins stay joined for a wader, so
+  the Lintel can reach the gate's strings to hunt, and a colony at the line on the arch's pier
+  gives Floats a reason to drift under it. A lair in front of the gate's plate loses the picture.
 - **The Lintel's economy.** It is a patient, heavy animal: one catch feeds it for two tides, and it
   starves only after six tides without one. It hunts from its return on the ebb until the knock
   and strikes no more often than once in 8 s. With that and prey in its lair pool, a Lintel that

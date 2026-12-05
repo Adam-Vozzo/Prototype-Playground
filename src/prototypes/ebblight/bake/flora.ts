@@ -279,7 +279,9 @@ function siteKind(m: MarkDef): SiteDef['kind'] | null {
 }
 
 /** Grow every growth point of the room into its colony; returns the sites (at most MAX_SITES). */
-export function growFlora(ctx: TerrainCtx, room: RoomDef): SiteDef[] {
+/** A generator since round 2 (PF4): it yields after every 8 sites, so no bake step runs past 2 ms;
+ *  its return value is the site list. */
+export function* growFlora(ctx: TerrainCtx, room: RoomDef): Generator<number, SiteDef[], void> {
   const tr = tideRows(room);
   // In tidal rooms nothing grows above the crust (art bible 8): 4 px below it.
   const top = tr && tr.crust !== null ? tr.crust + 4 : -1;
@@ -308,6 +310,7 @@ export function growFlora(ctx: TerrainCtx, room: RoomDef): SiteDef[] {
       g.count += Math.floor(len / 4) + 1;          // the beads and hot tip fx/strings.ts draws
     }
     sites.push({ index, kind, tx: m.tx, ty: m.ty, group, pixels: g.count });
+    if (sites.length % 8 === 0) yield 0.85;
   }
   return sites;
 }

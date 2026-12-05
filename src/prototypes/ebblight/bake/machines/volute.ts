@@ -13,7 +13,8 @@ import { COL, SUB, hByte, hiddenLine, linRgb, setSub } from '../materials';
 const IRON = COL.IRON;                 // eblib '#59656b'
 const ALL = 1.5, ORGAN = 0.8;
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const s = (x1 - x0 + 1) / 102;
   const R1 = 51 * s, R0 = 34 * s;
@@ -67,7 +68,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     ctx.factor(x, y, ALL, ORGAN);
   };
 
-  for (let y = Math.max(0, Math.min(y0, RTOP)); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 60); x++) {
+  for (let y = Math.max(0, Math.min(y0, RTOP)); y <= Math.min(H - 1, y1); y++) { if ((++rowTick & 7) === 0) yield; for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 60); x++) {
     if (!machine(x, y)) continue;
     if (!inBox(x, y) && !flNoz(x, y) && !flTop(x, y) && !flMid(x, y) && !riser(x, y)) continue;
     const cas = casing(x, y), dm = dmOf(x, y), r = rv(x, y);
@@ -104,7 +105,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     if (split) h -= 0.8;
     if (cover && !coverRing) h += 0.5;
     put(x, y, k, h, SUB.NONE);
-  }
+  } }
 
   /* rivet heads (2 x 2, even world lattice): the edge flange at 6 px along the scroll, the cover's
    * bolt circle of 12, both sides of the split line, up the nozzle, the nozzle flange, the seam

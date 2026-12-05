@@ -155,6 +155,9 @@ const grille: PropPainter = (ctxIn, p) => {
   const [x0, y0, x1, y1] = propBox(p);
   const yc = Math.round(y0 + (y1 + 1 - y0) * 0.45);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    // round 2 (WD5): a grille laid over a row of `=` (r11's well mouth) is that grating: the
+    // fixture painter draws it, so the grille paints no bars of its own there
+    if (x >= 0 && y >= 0 && x < W && y < H && ctx.room.tiles[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] === TILE_ID.GRATE) continue;
     if ((x - x0) % 7 < 2 || y === yc) ink(ctx, x, y, P.K0, LAYER.FRONT, MARK.KEEP_WET, GEOM.OVER);
   }
   if (ctx.upper) rustRuns(ctx, 11 + p.x, y1 + 10, 30, x0 - 22, x1 + 1);
@@ -321,7 +324,7 @@ export const GENERIC: Readonly<Record<string, PropPainter>> = {
 
 /** Far halls for every opening: each `farhall` prop paints the openings in its box; an opening
  *  no farhall covers gets the default arcade (four steps toward a point on its low line). */
-export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly Opening[], ash: boolean): void {
+export function* paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly Opening[], ash: boolean): Generator<number, void, void> {
   const lit = room.props.some((p) => p.kind === 'grille' || p.kind === 'slit');
   const halls = room.props.filter((p) => p.kind === 'farhall');
   for (const op of openings) {
@@ -332,6 +335,7 @@ export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly
     }
     const spec = farSpec(ctx, op, prop, lit, ash);
     paintFarHalls(ctx, spec, (x, y) => x >= op.x0 && x <= op.x1 && y >= op.y0 && y <= op.y1 && inOpening(op, x, y));
+    yield 0.37;   // round 2 (PF4): one far hall a step
   }
   // a farhall with no arch or bay under it looks through its whole box (a colonnade bay)
   for (const f of halls) {
@@ -344,6 +348,7 @@ export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly
     }
     const spec = farSpec(ctx, op, f, lit, ash);
     paintFarHalls(ctx, spec, (x, y) => x >= fx0 && x <= fx1 && y >= fy0 && y <= fy1);
+    yield 0.38;
   }
 }
 

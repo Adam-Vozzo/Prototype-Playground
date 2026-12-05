@@ -12,6 +12,10 @@
 // rooms' `tide` headers (the round-0 reference validator's method): the real water model is
 // assignment 7's and is checked against the headers by E2.
 //
+// Round 2 (WD2, WD5): the walk test's moves up and down need a passage as wide as the body that
+// makes them (WALK.SWIM_W, CLIMB_W, FALL_W, from contracts PLAYER_BODY), and the swim leap's
+// height is PLAYER_MOVE.LEAP's; rule 8 fails a light prop on an exit tile.
+//
 // Integration (assignment 15) changes:
 // - Rule 5 follows RULINGS R2: `*` on any open tile whose back plane is brick (a pier's or bay's
 //   box is brick); `+` touching iron or inside a machine's box; `!` with a solid or a machine's
@@ -274,8 +278,9 @@ export function climbable(room: RoomDef, x: number, y: number): boolean {
  *  tall; walks, falls, jumps 2 up and lands up to 5 across (a 4-tile gap), climbs rungs and chains,
  *  swims and breaches 2, drops through grates, climbs 10 tiles of legal masonry per grip and wall
  *  jumps from it (the rise counts against the grip). */
-/** Round 2: falls and jumps take the level body's width (WALK.FALL_W). Off until the rooms and the
- *  engine agree on it; see the note on WALK. */
+/** Round 2 (WD2): falls and jumps take the level body's width (WALK.FALL_W), as player/player.ts
+ *  does (a 14 px body does not drop through a 10 px hole). On; tools may turn it off to compare
+ *  with round 1's one-tile walker (validate-rooms.mjs has no switch for that). */
 let BODY_FALL = true;
 export function setWalkFallWidth(on: boolean): void { BODY_FALL = on; }
 export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [number, number][]): WalkResult {

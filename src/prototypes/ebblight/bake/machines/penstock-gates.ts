@@ -20,7 +20,8 @@ import { head, headRow, iron, type Mask } from './draw';
 
 interface Gate { gx0: number; gx1: number; top: number; leaf0: number; leaf1: number; bed: number; stand: number; rise: number }
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const solid = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || ctx.solid[y * W + x] === 1;
   const down = (x: number, y: number) => { while (y < H - 1 && !solid(x, y)) y++; return y; };   // first solid at or below
@@ -54,25 +55,25 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
 
     /* the culvert mouth under a raised leaf */
     if (g.leaf1 < g.bed - 8) {
-      for (let y = g.leaf1 + 1; y < g.bed; y++) for (let x = L0; x <= L1; x++) {
+      for (let y = g.leaf1 + 1; y < g.bed; y++) { if ((++rowTick & 7) === 0) yield; for (let x = L0; x <= L1; x++) {
         const sill = y >= g.bed - 3;
         iron(ctx, x, y, sill ? (y === g.bed - 3 ? 1.6 : 0.9) : y < g.leaf1 + 4 ? 0.12 : 0.3, sill ? 2.0 : 0.1);
-      }
+      } }
     }
     /* guides: channel irons, lit west flange, dark slot, bolted to the wall every 12 px */
     const guide: Mask = (x, y) => y >= g.top && y < g.bed && ((x >= g.gx0 && x < L0) || (x > L1 && x <= g.gx1));
-    for (let y = g.top; y < g.bed; y++) for (let i = 0; i < G; i++) {
+    for (let y = g.top; y < g.bed; y++) { if ((++rowTick & 7) === 0) yield; for (let i = 0; i < G; i++) {
       for (const [x, west] of [[g.gx0 + i, true], [g.gx1 - i, false]] as [number, boolean][]) {
         const outer = i === 0, slot = i === G - 1;
         iron(ctx, x, y, outer ? (west ? 1.9 : 0.6) : slot ? 0.3 : 1.2, outer ? 2.4 : slot ? 0.6 : 1.8);
       }
-    }
-    for (let y = g.top + 4; y < g.bed - 2; y += 12) { head(ctx, g.gx0 + 1, y, guide); head(ctx, g.gx1 - 2, y, guide); }
+    } }
+    for (let y = g.top + 4; y < g.bed - 2; y += 12) { if ((++rowTick & 7) === 0) yield; { head(ctx, g.gx0 + 1, y, guide); head(ctx, g.gx1 - 2, y, guide); } }
 
     /* the leaf */
     const ST = [g.leaf0 + Math.round((g.leaf1 - g.leaf0) * 0.34), g.leaf0 + Math.round((g.leaf1 - g.leaf0) * 0.68)];
     const leaf: Mask = (x, y) => x >= L0 && x <= L1 && y >= g.leaf0 && y <= g.leaf1;
-    for (let y = g.leaf0; y <= g.leaf1; y++) for (let x = L0; x <= L1; x++) {
+    for (let y = g.leaf0; y <= g.leaf1; y++) { if ((++rowTick & 7) === 0) yield; for (let x = L0; x <= L1; x++) {
       const frame = x < L0 + 3 || x > L1 - 3 || y < g.leaf0 + 3;
       const lip = y > g.leaf1 - 4;
       const stiff = ST.some((s) => y >= s && y < s + 3);
@@ -83,7 +84,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       if (x === L1) k = 0.5;
       if (lip) { k = y === g.leaf1 - 3 ? 2.0 : y === g.leaf1 ? 0.4 : 1.3; h = 2.6; }
       iron(ctx, x, y, k, h);
-    }
+    } }
     for (const s of ST) {
       headRow(ctx, L0 + 5, s - 3, cx - 4, s - 3, 6, leaf);
       headRow(ctx, cx + 4, s + 4, L1 - 4, s + 4, 6, leaf);
@@ -92,22 +93,22 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     headRow(ctx, L1 - 2, g.leaf0 + 5, L1 - 2, g.leaf1 - 6, 6, leaf);
     headRow(ctx, L0 + 5, g.leaf1 - 6, L1 - 4, g.leaf1 - 6, 6, leaf);
     // the lifting lug on the leaf's head
-    for (let y = g.leaf0 - 4; y < g.leaf0; y++) for (let x = cx - 3; x <= cx + 3; x++) {
+    for (let y = g.leaf0 - 4; y < g.leaf0; y++) { if ((++rowTick & 7) === 0) yield; for (let x = cx - 3; x <= cx + 3; x++) {
       const d = Math.hypot(x + 0.5 - (cx + 0.5), y + 0.5 - g.leaf0);
       if (d < 4) iron(ctx, x, y, d < 1.5 ? 0.3 : 1.8, 2.4);
-    }
+    } }
 
     /* the spindle: from the lug up through the beam (hidden) to the headstock, threaded */
     const thread = (x: number, y: number) => {
       const t = (((ctx.oy + y) % 2) + 2) % 2 === 0;
       iron(ctx, x, y, x === cx - 1 ? (t ? 2.0 : 1.2) : x === cx + 1 ? 0.5 : t ? 1.5 : 0.9, t ? 2.6 : 2.0);
     };
-    for (let y = g.top; y < g.leaf0 - 4; y++) for (let x = cx - 1; x <= cx + 1; x++) thread(x, y);
+    for (let y = g.top; y < g.leaf0 - 4; y++) { if ((++rowTick & 7) === 0) yield; for (let x = cx - 1; x <= cx + 1; x++) thread(x, y); }
     hiddenLine(ctx, cx - 1, g.stand, cx - 1, g.top - 1); hiddenLine(ctx, cx + 2, g.stand, cx + 2, g.top - 1);
 
     /* the headstock on the beam: pedestal, cap, hand-wheel, the spindle standing out of it */
     const PB = g.stand - 1, PT = g.stand - 11;
-    for (let y = PT; y <= PB; y++) {
+    for (let y = PT; y <= PB; y++) { if ((++rowTick & 7) === 0) yield;
       const half = y > PB - 2 ? 8 : y < PT + 3 ? 6 : 4;          // foot, cap, waist
       for (let x = cx - half; x <= cx + half; x++) {
         const lit = x === cx - half || y === PT || y === PB - 1;
@@ -116,15 +117,15 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     }
     head(ctx, cx - 7, PB - 1, null); head(ctx, cx + 6, PB - 1, null);
     const WY = PT - 3, WR = 7;
-    for (let y = WY - WR; y <= WY + 1; y++) for (let x = cx - WR - 1; x <= cx + WR + 1; x++) {
+    for (let y = WY - WR; y <= WY + 1; y++) { if ((++rowTick & 7) === 0) yield; for (let x = cx - WR - 1; x <= cx + WR + 1; x++) {
       // the hand-wheel seen edge-on from a little above: a flat ellipse, rim and two spokes
       const u = (x + 0.5 - (cx + 0.5)) / (WR + 1), v = (y + 0.5 - WY) / 2.2;
       const d = Math.hypot(u, v);
       if (d < 1 && (d >= 0.7 || Math.abs(u) < 0.12)) iron(ctx, x, y, v < 0 ? 2.2 : 1.2, 2.8);
-    }
-    for (let y = PT - 1 - g.rise; y < PT; y++) for (let x = cx - 1; x <= cx + 1; x++) if (!(y > WY - 3 && y < WY + 2)) thread(x, y);
+    } }
+    for (let y = PT - 1 - g.rise; y < PT; y++) { if ((++rowTick & 7) === 0) yield; for (let x = cx - 1; x <= cx + 1; x++) if (!(y > WY - 3 && y < WY + 2)) thread(x, y); }
     // the thread's cap nut
-    for (let y = PT - 3 - g.rise; y < PT - 1 - g.rise; y++) for (let x = cx - 2; x <= cx + 2; x++) iron(ctx, x, y, 1.8, 2.6);
+    for (let y = PT - 3 - g.rise; y < PT - 1 - g.rise; y++) { if ((++rowTick & 7) === 0) yield; for (let x = cx - 2; x <= cx + 2; x++) iron(ctx, x, y, 1.8, 2.6); }
   }
   void y1;
 };

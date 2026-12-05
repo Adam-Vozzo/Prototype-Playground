@@ -47,7 +47,8 @@ const c3 = [0, 0, 0];
 
 /** Stain, mineral rings and crust over the wall (L1 masonry and fittings except copper) and the
  *  machine (L2). Call after the machine painters, before flora. */
-export function paintTideChart(ctx: PaintCtx, room: RoomDef): void {
+/** A generator since round 2 (PF4): it yields every 45 rows, so no bake step runs past 2 ms. */
+export function* paintTideChart(ctx: PaintCtx, room: RoomDef): Generator<number, void, void> {
   const tr = tideRows(room);
   if (!tr) return;
   const alb = ctx.bake.albedo;
@@ -56,6 +57,7 @@ export function paintTideChart(ctx: PaintCtx, room: RoomDef): void {
     ? [ctx.oy + 20, ctx.oy + 28]
     : [0.27, 0.52, 0.76].map((f) => ctx.oy + Math.round(tr.crust! + (tr.low - tr.crust!) * f));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x === 0 && y > 0 && y % 45 === 0) yield 0.62;
     const i = y * W + x;
     if (ctx.solid[i]) continue;
     const layer = layerAt(ctx, x, y);

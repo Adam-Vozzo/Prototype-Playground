@@ -23,7 +23,8 @@ const BRONZE = COL.COPPER;             // eblib '#3f9a7c'
 const ALL = 1.5, ORGAN = 0.8;
 const ROT = -0.17, ASPECT = 53 / 57.5;
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1;
   const RX = (x1 - x0 + 1) / 2, RY = RX * ASPECT;
   const CX = (x0 + x1 + 1) / 2;
@@ -43,7 +44,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   };
 
   const ext = RX * 1.45;
-  for (let y = Math.max(0, Math.floor(CY - ext)); y <= Math.min(H - 1, Math.ceil(CY + ext)); y++) {
+  for (let y = Math.max(0, Math.floor(CY - ext)); y <= Math.min(H - 1, Math.ceil(CY + ext)); y++) { if ((++rowTick & 7) === 0) yield;
     for (let x = Math.max(0, Math.floor(CX - ext)); x <= Math.min(W - 1, Math.ceil(CX + ext)); x++) {
       const [du, dv] = uv(x + 0.5, y + 0.5);
       const dn = Math.hypot(du, dv);

@@ -65,12 +65,18 @@ const AMB = {
  *  `ambientCode(room)` gives a room's code; the composite and the light field decode with it. */
 export const AMB_DROWNED = { base: 1.5, line: 0.95, lineSig: 34, max: 1.75 } as const;
 export const AMB_REF2 = { base: 0.50, line: 0.55, lineSig: 26, max: 1.3 } as const;
-/** Rooms of the drowned row painted by other numbers than ref-6's. CONTRACT: this wants a room
- *  header (`light ref-2`) in lane B's room files; until then it is this list. r12 is ref-2's room. */
+/** Rooms of the drowned row painted by other numbers than ref-6's. The room file's `light` header
+ *  (`light ref-2`, `light ref-6`; world/roomfile.ts sets `light` on the RoomDef) decides; this list
+ *  is the fallback for a room without one. CONTRACT: contracts.ts RoomDef could carry
+ *  `light?: 'ref-1' | 'ref-2' | 'ref-6'`; it is read here by name until then. */
 const DROWNED_STYLE: Readonly<Record<string, 'ref2' | 'ref1'>> = { r12: 'ref2' };
+const HEADER_STYLE: Readonly<Record<string, 'ref6' | 'ref2' | 'ref1'>> = { 'ref-6': 'ref6', 'ref-2': 'ref2', 'ref-1': 'ref1' };
 export type DrownedStyle = 'ref6' | 'ref2' | 'ref1' | null;
-export const drownedStyle = (room: RoomDef): DrownedStyle =>
-  room.biome !== 'drowned' ? null : DROWNED_STYLE[room.id] ?? 'ref6';
+export const drownedStyle = (room: RoomDef): DrownedStyle => {
+  if (room.biome !== 'drowned') return null;
+  const header = (room as RoomDef & { light?: string }).light;
+  return (header !== undefined ? HEADER_STYLE[header] : undefined) ?? DROWNED_STYLE[room.id] ?? 'ref6';
+};
 export const AMB_CODE = 196;
 export const DROWNED_CODE = 255 / AMB_DROWNED.max;
 /** The light.r code of a room: ambient x code = byte. */
@@ -277,6 +283,9 @@ export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, o
 }
 
 const E_FIRST = P.E1, E_LAST = P.E4;
+/** PF4 (RULINGS R13: no bake step over 2 ms): texels of emitter squares one step of a pool may
+ *  visit. A machine pool's emitter (reach 72) is about 5,300 alone. */
+const POOL_WORK = 6000;
 const SPHERE_STEPS = 16;
 
 /** The length of the bead-string a `!` anchor hangs (bake/flora.ts stringLength: R2, 20 to 45 px
@@ -344,23 +353,31 @@ function emittersOf(room: RoomDef, bake: RoomBake, g: number): Emitters {
   return { xs, ys, onMachine, span: xs.length ? Math.max(x1 - x0, y1 - y0) : 0, stringsOnly };
 }
 
-/** Separable Gaussian on a FOOD_W x FOOD_H field, edge-clamped (eblib.blur). */
-function blurField(a: Float32Array, tmp: Float32Array, sigma: number): void {
+/** Separable Gaussian on a FOOD_W x FOOD_H field, edge-clamped (eblib.blur). PF4: a generator
+ *  that yields between the two passes and every BLUR_ROWS rows of each. */
+const BLUR_ROWS = 30;
+function* blurFieldSteps(a: Float32Array, tmp: Float32Array, sigma: number): Generator<number, void, void> {
   if (sigma <= 0) return;
   const R = Math.floor(3 * sigma) + 1;
   const k = new Float32Array(2 * R + 1);
   let s = 0;
   for (let i = -R; i <= R; i++) { k[i + R] = Math.exp(-0.5 * (i / sigma) * (i / sigma)); s += k[i + R]; }
   for (let i = 0; i < k.length; i++) k[i] /= s;
-  for (let y = 0; y < FOOD_H; y++) for (let x = 0; x < FOOD_W; x++) {
-    let v = 0;
-    for (let i = -R; i <= R; i++) { const xx = x + i < 0 ? 0 : x + i >= FOOD_W ? FOOD_W - 1 : x + i; v += k[i + R] * a[y * FOOD_W + xx]; }
-    tmp[y * FOOD_W + x] = v;
+  for (let y = 0; y < FOOD_H; y++) {
+    for (let x = 0; x < FOOD_W; x++) {
+      let v = 0;
+      for (let i = -R; i <= R; i++) { const xx = x + i < 0 ? 0 : x + i >= FOOD_W ? FOOD_W - 1 : x + i; v += k[i + R] * a[y * FOOD_W + xx]; }
+      tmp[y * FOOD_W + x] = v;
+    }
+    if (y % BLUR_ROWS === BLUR_ROWS - 1) yield 0.25 * (y / FOOD_H);
   }
-  for (let y = 0; y < FOOD_H; y++) for (let x = 0; x < FOOD_W; x++) {
-    let v = 0;
-    for (let i = -R; i <= R; i++) { const yy = y + i < 0 ? 0 : y + i >= FOOD_H ? FOOD_H - 1 : y + i; v += k[i + R] * tmp[yy * FOOD_W + x]; }
-    a[y * FOOD_W + x] = v;
+  for (let y = 0; y < FOOD_H; y++) {
+    for (let x = 0; x < FOOD_W; x++) {
+      let v = 0;
+      for (let i = -R; i <= R; i++) { const yy = y + i < 0 ? 0 : y + i >= FOOD_H ? FOOD_H - 1 : y + i; v += k[i + R] * tmp[yy * FOOD_W + x]; }
+      a[y * FOOD_W + x] = v;
+    }
+    if (y % BLUR_ROWS === BLUR_ROWS - 1) yield 0.5 + 0.25 * (y / FOOD_H);
   }
 }
 
@@ -436,6 +453,7 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
     for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (isAir(geom, 2 * i + dx, 2 * j + dy)) a++;
     texAir[j * FOOD_W + i] = a >= 2 ? 1 : 0;
   }
+  yield 0;                                    // PF4: every part of the solve is its own step
   // order = argsort(hash01(xs, ys, seed + 77)); pick = order[::max(1, len // n)][:n]
   const N = xs.length;
   const order = new Array<number>(N);
@@ -445,6 +463,7 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
   const stride = Math.max(1, Math.floor(N / pp.n));
   const pick: number[] = [];
   for (let k = 0; k < N && pick.length < pp.n; k += stride) pick.push(order[k]);
+  yield 0;
 
   const sdAt = (x: number, y: number): number => {
     const xi = x < 0 ? 0 : x >= W ? W - 1 : x | 0, yi = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
@@ -452,10 +471,15 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
   };
   field.fill(0);
   const r = pp.reach, r2 = r * r;
+  let work = 0;
   for (let pi = 0; pi < pick.length; pi++) {
     const ex = xs[pick[pi]] + 0.5, ey = ys[pick[pi]] + 0.5;
     const i0 = Math.max(0, Math.floor((ex - r) / 2)), i1 = Math.min(FOOD_W - 1, Math.ceil((ex + r) / 2));
     const j0 = Math.max(0, Math.floor((ey - r) / 2)), j1 = Math.min(FOOD_H - 1, Math.ceil((ey + r) / 2));
+    // PF4: a step ends when the next emitter's square would take it past POOL_WORK texels
+    const area = (i1 - i0 + 1) * (j1 - j0 + 1);
+    if (work > 0 && work + area > POOL_WORK) { work = 0; yield pi / pick.length; }
+    work += area;
     for (let j = j0; j <= j1; j++) {
       const py = 2 * j + 1, ddy = ey - py;
       for (let i = i0; i <= i1; i++) {
@@ -484,11 +508,11 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
         field[t] += q * q;
       }
     }
-    if ((pi & 3) === 3) yield pi / pick.length;
   }
+  yield 1;
   const k = pp.gain / Math.max(1, pick.length);
   for (let t = 0; t < field.length; t++) field[t] *= k;
-  blurField(field, tmp, pp.soften / 2);       // soften is in px; the map is half resolution
+  yield* blurFieldSteps(field, tmp, pp.soften / 2);   // soften is in px; the map is half resolution
   for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
     const t = j * FOOD_W + i;
     let v = texAir[t] ? field[t] : 0;
@@ -574,6 +598,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     }
     const em = emittersOf(room, bake, g);
     if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
+    yield 0;
     const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
     // a sprout (round 2, R13 seam i: groups 7-11) is not one of the room's pools: no pool-mask bit
     // keeps it in a bay (groups 8-11 have none in the 8-bit mask anyway)

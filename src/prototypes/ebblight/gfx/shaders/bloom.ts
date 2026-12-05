@@ -2,7 +2,14 @@
 // emitters only (hdr.rgb x hdr.a, which the composite sets on flora, guts and the sac and zeroes
 // everywhere else), blurred with sigma 3 px in 13 taps per direction. Tier B runs both at half
 // size: the first pass then averages 2 x 2 hdr texels and the taps are spaced 1.5 texels.
-import { common } from './common';
+/** PF8: the bloom needs only the header and the hdr decode, not common.ts's palettes and helpers
+ *  (19.7 KB of source for a 13-tap blur). These lines are common.ts's own, word for word. */
+const bloomHead = (): string => `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform int u_hdrCode;
+vec4 hdrDec(vec4 e) { return u_hdrCode == 1 ? vec4(e.rgb * e.rgb * 2.0, e.a * 2.0) : e; }`;
 
 const SIGMA = 3.0;
 /** Normalised Gaussian weights for offsets 0..6. */
@@ -15,7 +22,7 @@ export function bloomWeights(sigma = SIGMA): number[] {
 
 export function bloomFS(): string {
   const w = bloomWeights();
-  return `${common()}
+  return `${bloomHead()}
 uniform sampler2D u_src;
 uniform int u_axis;          // 0 across (reads hdr), 1 down (reads bloomA)
 uniform int u_half;          // tier B: targets are 160 x 90
