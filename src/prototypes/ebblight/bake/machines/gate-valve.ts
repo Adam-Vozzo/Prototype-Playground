@@ -5,14 +5,16 @@
 // the silhouette is the valve, taller than it is wide (R1: ref-4's 29 x 61 px, scaled to the
 // chamber). Black iron (#3b4143), a step darker than brick; bolts on both flanges read by relief.
 // Light factors 1.0 for every family and 0.3 of the organ: in the player's light the valve stays
-// a dark mass against lit brick (ref-4 k_amber).
+// a dark mass against lit brick (ref-4 k_amber). Round 2 (AD7): the stack is exact ink (K1 castings
+// with a K2 west edge, K2 flanges with a K3 top, K3 yoke, spindle, wheel and bolts) and throws a
+// 3 px shadow on the wall away from the den's lamp: round 1's lit stack dithered to a smear.
 //
 // Where the box is wide enough (the room's machine in r00), the stack stands at its west end,
 // one tile in, under a relieving arch of ashlar with the recess a little darker (ref-4's ring
 // and recess); a narrow `valve` prop is filled by the stack alone. The stack's height is the
 // box's (r00: 45 of 50 px, WORLD.md: x 12-15, y 14-22; r21's valve: 30 px). The spindle runs on up
 // into the masonry as a hidden line. Node-safe, erasable syntax only.
-import { H, LAYER, TILE, W, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
+import { H, LAYER, MARK, P, TILE, W, type Pal, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
 import { SUB, ashlarAt, brickAt, hByte, hexLin, hiddenLine, layerAt, linRgb, setSub, type Lin } from '../materials';
 
 const IRON = hexLin(0x3b4143);         // ref-4: rusted black iron
@@ -100,18 +102,38 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     }
   }
 
-  /* the stack */
+  /* the stack (round 2, AD7): exact ink, so it is a clean black stack in the lamp and with every
+   * light off, never a dithered smear (ref-4: castings a step darker than brick, flanges a step
+   * lighter, the yoke, spindle and wheel K3 against the K2 recess). The pixel is first written as
+   * black iron (substrate, factors), then as ink. */
+  const ink = (x: number, y: number, pal: Pal, k: number, h: number, feature: number) => {
+    if (x < 0 || y < 0 || x >= W || y >= H || ctx.solid[y * W + x]) return;
+    put(x, y, k, h, feature);
+    ctx.exact(x, y, pal, MARK.KEEP_WET);
+  };
   const ya = Math.max(0, y0), yb = Math.min(H - 1, y1);
   const xa = Math.max(0, X(-14) - 1), xb = Math.min(W - 1, X(15) + 1);
   for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-    let k = -1, h = 0;
-    if (bodyP(x, y)) { k = 0.8; h = 2.0; }
-    if (dome(x, y) || gland(x, y)) { k = 0.8; h = 2.2; }
-    if (flRiser(x, y) || flBon(x, y)) { k = 1.4; h = 2.8; }
-    if (yokeL(x, y) || yokeR(x, y) || bridge(x, y) || spin(x, y)) { k = 2.8; h = 2.8; }
-    if (wheel(x, y)) { k = 3.4; h = 3.0; }
-    if (k < 0) continue;
-    put(x, y, k, h, SUB.NONE);
+    if (wheel(x, y)) { ink(x, y, P.K3, 3.4, 3.0, SUB.NONE); continue; }
+    if (yokeL(x, y) || yokeR(x, y) || bridge(x, y) || spin(x, y)) { ink(x, y, P.K3, 2.8, 2.8, SUB.NONE); continue; }
+    if (flRiser(x, y) || flBon(x, y)) {
+      const top = !(flRiser(x, y - 1) || flBon(x, y - 1));
+      ink(x, y, top ? P.K3 : P.K2, 1.4, 2.8, SUB.NONE); continue;
+    }
+    if (bodyP(x, y) || dome(x, y) || gland(x, y)) {
+      const west = !castings(x - 1, y);
+      ink(x, y, west ? P.K2 : P.K1, 0.8, 2.1, SUB.NONE);
+    }
+  }
+  /* its cast shadow: 3 px on the wall on the far side from the den's lamp (the `d` mark), where
+   * the player's light does not reach (ref-4: amber x 0.3 behind the castings) */
+  const rest = ctx.room.marks.find((m) => m.kind === 'rest');
+  const toLamp = rest && rest.tx * TILE + 2 < VCX ? -1 : 1;
+  for (let y = ya; y <= yb; y++) for (let x = xa - 4; x <= xb + 4; x++) {
+    if (x < 0 || x >= W || ctx.solid[y * W + x] || castings(x, y) || layerAt(ctx, x, y) !== LAYER.WALL) continue;
+    let shade = false;
+    for (let k = 1; k <= 3 && !shade; k++) if (castings(x + toLamp * k, y + 1)) shade = true;
+    if (shade) ctx.factor(x, y, 1.0, 0.3);
   }
   /* bolts on both flanges, 6 px pitch, read by relief (ref-4 rivets_along at 107 and 121) */
   const bolts = (yv: number, xs: number, xe: number) => {
@@ -120,7 +142,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
         const bx = hx + dx, by = hy + dy;
         if (!castings(bx, by)) continue;
-        put(bx, by, 2.4, 3.4, SUB.RIVET);
+        ink(bx, by, P.K3, 2.4, 3.4, SUB.RIVET);
       }
     }
   };

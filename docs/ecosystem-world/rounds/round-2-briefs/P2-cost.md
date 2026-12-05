@@ -2,6 +2,16 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the lead, after the first eight builders reported (this wins over requests in your prompt)
+
+Your prompt will list a request from B3 about `light/lightbake.ts`: a food-light gain that rises
+more slowly with a group's pixel count. **Do not do it in this task.** It is a picture change and
+the lead has put it in the art pass that follows integration (`RULINGS.md` R13, "Rulings made
+during round 2"). Your stills must stay byte-identical. Do read the drowned-room header key if B4
+has added it (it replaces your `// CONTRACT:` table for `DROWNED_STYLE`), provided the picture does
+not change. P1 asked for `AMB_CODE` and `DROWNED_CODE` in `contracts.ts`: leave a `// CONTRACT:`
+note; the integrator applies it.
+
 ## PF1 (Performance, fix 1, medium): Give the sim one light source in Node and in the browser
 
 **Why.** Node and browser hashes split within 300-600 ticks in r11, r01, r21 and r20. The soak, the event log and the determinism check therefore describe a different world from the one played, and check 5 fails. Proven cause: only the browser attaches the visible room's bake to the light field.

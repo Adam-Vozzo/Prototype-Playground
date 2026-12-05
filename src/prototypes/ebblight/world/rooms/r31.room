@@ -7,6 +7,8 @@
 #   (lit=0) so the stone column down the stairwell stays the one dominant light.
 # - round 2 (WD1): the weir gate is painted (bake/machines/weir-gate.ts); one more `+`, (23,18),
 #   on the leaf's riveted face.
+# - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (21,21), (11,28), (25,21)
+#   on its rims and bolt circles (placed by the rivet heads each one reaches).
 id r31
 name Spillway
 biome tidal
@@ -24,6 +26,11 @@ prop slit L1 30 0 14 1 light=stone steps=3
 prop gauge L1 20 10 1 18
 prop arch L1 4 2 22 10 springing=10
 prop farhall L0 4 2 22 10 vp=15,10 steps=0.62,0.38,0.23,0.14 lit=0
+# Round 2 (AD4, RULINGS R12): the back wall under the crust west of the stairwell opens on a dark
+# colonnade
+# behind the weir gate, rows 14-27 (the stone column and the wall above keep their lit brick), so
+# the gate and the landings stand dark in lit water at flood.
+prop farhall L0 0 14 32 14 kind=colonnade vp=22,22 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=19 lintel=14
 grid
 ##############################.............H####################
 ##############################======.......H####################
@@ -46,14 +53,14 @@ grid
 .......................+...................H####################
 ............................========.......H####################
 ..................+........................H####################
-...........................................H####################
+.....................+...+.................H####################
 ....................................=======H####################
 ...........................................H####################
 ........................+..................H####################
 ............................========.......H####################
 ..............+............................H####################
 ...........................................H####################
-........f.......f.....######........=======H####################
+........f..+....f.....######........=======H####################
 ......................######...............H####################
 .....................*######...............H####################
 ....................########========.......H####################

@@ -8,6 +8,12 @@
 // `farhall` args: vp=x,y (tiles), steps=a,b,c,d, pitch (tiles), kind=colonnade, lit=1|0 (grate light
 // reaches the halls: the lit ramp), haze=1 (the far end beyond the last hall is pale S5 / A5 haze
 // even when the halls themselves are dark: r32's outfall, RULINGS R10).
+// Round 2 (AD4, RULINGS R12): a colonnade is square piers under a flat lintel standing on a floor,
+// as ref-2's cistern paints them: the piers run from the lintel to the floor in air and through
+// every water band, and stand on a floor line (4 px in far coordinates); under the floor line the
+// hall is open, as ref-2's floor is water. `gap=<tiles>` is the clear width between two far piers (default: the old 1.6 x the
+// box's half-width) and `lintel=<row>` the far lintel's soffit in room tiles (default: the box's
+// top row), so a farhall prop that spans a whole room keeps ref-2's proportions.
 import { GEOM, H, LAYER, MARK, P, PAL, W, type Pal, type PropDef } from '../contracts';
 import { inArch } from '../core/shapes';
 import { asTerrain, type TerrainCtx } from './materials';
@@ -49,6 +55,7 @@ export interface FarSpec {
   ash: boolean;                           // the upper works' ramp
   colonnade: boolean;                     // piers under a flat lintel (drowned row) instead of arches
   cx: number; half: number; spring: number; base: number; pitch: number;   // the far arcade, room px
+  lintel: number;                         // colonnade: the far lintel's soffit, room px (v above it is wall)
   crust: number | null;                   // the high-water row, room px
 }
 
@@ -56,7 +63,9 @@ export interface FarSpec {
 function wallAt(s: FarSpec, u: number, v: number): boolean {
   const k = Math.round((u - s.cx) / s.pitch);
   const cx = s.cx + s.pitch * k;
-  if (s.colonnade) return Math.abs(u - cx) > s.half && v < s.base;
+  // piers under a flat lintel, standing on the hall's floor (R12: to the floor in air, and seen
+  // through every water band)
+  if (s.colonnade) return (Math.abs(u - cx) > s.half && v < s.base + 4) || v < s.lintel || (v >= s.base && v < s.base + 4);
   return !inArch(u, v, cx, s.half, s.spring, s.base);
 }
 
@@ -72,7 +81,9 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
   }
   const colonnade = (prop?.args.kind ?? '') === 'colonnade';
   // The hall behind is wider than our opening (ref-1: our half 31, the long hall's 40, 124 apart).
-  const half = colonnade ? Math.max(20, op.half * 1.6) : op.half * 1.3;
+  const gap = Number(prop?.args.gap);
+  const half = colonnade ? (gap > 0 ? gap * 2.5 : Math.max(20, op.half * 1.6)) : op.half * 1.3;
+  const lintelArg = Number(prop?.args.lintel);
   const pitch = Number(prop?.args.pitch) > 0 ? Number(prop!.args.pitch) * 5 : colonnade ? half * 2 + 25 : op.half * 4;
   const litArg = prop?.args.lit;
   return {
@@ -82,6 +93,7 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
     haze: prop?.args.haze === '1' || prop?.args.haze === 'true',
     ash, colonnade,
     cx: op.cx, half, spring: op.spring, base: op.base, pitch,
+    lintel: prop?.args.lintel !== undefined && Number.isFinite(lintelArg) ? lintelArg * 5 : op.y0,
     crust: tr && tr.crust !== null ? tr.crust : null,
   };
 }

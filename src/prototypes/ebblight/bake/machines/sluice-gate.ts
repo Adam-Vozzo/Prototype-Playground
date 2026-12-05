@@ -10,7 +10,9 @@
 // Geometry is ref-1's, in ref-1's numbers: the prop box is the 100 px between the outer faces
 // of the guides (ref x 125..224), its first open row is ref-1's ceiling (y 15), its bottom is
 // ref-1's bed (165). Widths scale with the box; heights of rivet rows, stiffeners and frames do
-// not (grain stays grain). Node-safe, erasable syntax only.
+// not (grain stays grain). Round 2 (AD7: "guides, rack, lip"): the guides are channel irons with a
+// lit flange and the leaf's dark slot, the rack runs from the gearbox to the lip with proud teeth,
+// and a cast lip bar closes the leaf's foot with a shadow line under it. Node-safe, erasable syntax only.
 import { H, LAYER, TILE, W, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
 import { COL, SUB, hByte, hiddenLine, linRgb, setSub } from '../materials';
 
@@ -54,7 +56,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const LIP = T + Math.round(105 * sy);                               // lower edge of the raised leaf (ref 120)
   const GX0 = rx(125), GX1 = rx(130), GX2 = rx(220), GX3 = Math.max(rx(225), GX2 + 1);   // guides [GX0,GX1) [GX2,GX3)
   const FX0 = rx(134), FX1 = rx(216);                                 // inside of the side frames
-  const RK0 = rx(172), RK1 = RK0 + 6, TH1 = RK1 + 2;                  // rack and its teeth
+  const RK0 = rx(172), RK1 = RK0 + 6, TH1 = RK1 + 3;                  // rack and its teeth
   const SEAMS = [rx(152), rx(198)];
   const GB0 = rx(155), GB1 = rx(197), GBY0 = T + 3, GBY1 = T + 15;    // gearbox
   const WCX = rx(176), WCY = T + 12;                                  // hand-wheel on the gearbox
@@ -81,10 +83,26 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     const raised = frame || stiff || rack || teeth;
     put(ctx, x, y, seam ? 0.4 : raised ? 2.2 : 0.85, raised ? 2.4 : seam ? 0.2 : 1.0);
   }
-  /* guides down both jambs, top to bed */
-  for (let y = T; y <= y1; y++) {
-    for (let x = GX0; x < GX1; x++) put(ctx, x, y, 1.5, 2.2);
-    for (let x = GX2; x < GX3; x++) put(ctx, x, y, 1.5, 2.2);
+  /* guides down both jambs, top to bed (round 2, AD7): channel irons, each a lit outer flange, its
+   * web, and the dark slot the leaf runs in, bolted to the pier every 12 px */
+  const GW = GX1 - GX0;
+  for (let y = T; y <= y1; y++) for (let i = 0; i < GW; i++) {
+    const outer = i === 0, slot = i === GW - 1;
+    put(ctx, GX0 + i, y, outer ? 2.3 : slot ? 0.35 : 1.5, outer ? 2.6 : slot ? 0.5 : 2.2);
+    const xr = GX3 - 1 - i;
+    put(ctx, xr, y, outer ? 0.7 : slot ? 0.35 : 1.4, outer ? 2.6 : slot ? 0.5 : 2.2);
+  }
+  /* the rack (round 2): from the gearbox down the leaf's middle to the lip, teeth 3 px proud,
+   * 2 on 2 off by world phase, their tops lit */
+  for (let y = GBY1; y < LIP - 5; y++) {
+    for (let x = RK0; x < RK1; x++) put(ctx, x, y, x === RK0 ? 2.4 : x === RK1 - 1 ? 0.6 : 1.8, 2.6);
+    const ph = (((ctx.oy + y) % 4) + 4) % 4;
+    if (ph < 2) for (let x = RK1; x < RK1 + 3; x++) put(ctx, x, y, ph === 0 ? 2.6 : 1.3, 3.0);
+    else put(ctx, RK1, y, 0.3, 0.4);
+  }
+  /* the lip: a cast bar along the leaf's foot, proud of the frame, a shadow line under it */
+  for (let y = LIP; y < LIP + 4; y++) for (let x = GX1 - 1; x <= GX2; x++) {
+    put(ctx, x, y, y === LIP ? 2.4 : y === LIP + 3 ? 0.35 : 1.3, y === LIP + 3 ? 1.0 : 2.8);
   }
   /* gearbox, then the hand-wheel over it */
   for (let y = GBY0; y < GBY1; y++) for (let x = GB0; x < GB1; x++) put(ctx, x, y, 1.3, 2.0);

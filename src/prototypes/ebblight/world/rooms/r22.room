@@ -30,6 +30,11 @@ prop door L2 52 11 2 2 id=clack22 state=open timed=clack
 prop rod L2 30 0 2 7 hidden=1 kind=pump-rod to=N
 prop pipe L1 0 31 14 2 kind=suction-main from=W
 prop arch L1 4 2 9 5 kind=vault-crown
+# Round 2 (AD4, RULINGS R12): a dark colonnade behind the Heart, x 0-37, rows 10-27, behind the pump
+# body and
+# the pit (it had no far hall); a band, not the whole wall, so the brick above keeps its food light.
+# At flood the pump stands dark in lit water. The pit's rims and the chest keep their brick.
+prop farhall L0 0 10 38 18 kind=colonnade vp=19,20 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=10
 prop gauge L1 48 15 1 16
 # West of the pit the bed drains through the pump body to the east bed (RULINGS R5e): without this
 # the pit's rims (top y 28) would hold the whole bottom row west of the Heart at row 28 at low tide.

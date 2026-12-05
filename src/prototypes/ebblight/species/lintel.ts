@@ -20,13 +20,32 @@
 // or down at most 15 px, never into water over 45 px. Low ceilings make it duck (hip height 86 down
 // to 70); lower than that it does not pass.
 //
-// The leaf (R11) is one rigid toothed plate: one number `drop` 0..1 slides the whole stamp (six
-// tines, the translucent web between them, the scalloped hem) down its guides along the beam's
-// own down-normal, so a tilted beam tilts the plate. No per-tooth motion, no sway, no reaching.
-// The strike: the pits brighten for 6 ticks and flash twice (4 ticks each, 4 dark between), then
-// the leaf drops 0 -> 1 in 6 ticks (46 px) while the beam sinks 20 px (knees out to 9 px); prey
-// under the teeth is pinned where it is and eaten there over 2 s; the leaf lifts as a whole;
-// 1.5 s of recovery. Reach: 66 px under the standing soffit.
+// The comb (R11, R12; round 2) is one rigid toothed plate of fixed size: six tines of fixed length
+// (30 px, plus a fixed per-tine offset in px), the web between them filled all the way down to the
+// hem (THIN, 0.35 of what is behind), the teeth 3 px below the scalloped hem and a head rail along
+// its top. At rest it hangs 30 px below the soffit, as ref-1 paints it. It is drawn as one stamp in
+// whole pixels, moved only by whole-pixel translation, so no tooth ever moves or grows on its own.
+// The stilts are its guides: the strike slides the whole comb straight down them (SLIDE px, steady)
+// while the beam sinks on its knees, and the lift slides it back up.
+//
+// The strike (MOTION.md 3.4, RULINGS R12, R13): the tell is 28 ticks. t0-5 the pits brighten one
+// after another (light first); t6-11 the first flash (pits 2 px tall), a ring at each stilt on t6,
+// the plate's hem shadow darkens the line under it from t6, the beam rises 2 px on straightening
+// knees (t6-16, the left hip a tick ahead of the right) and holds; t12-17 dark; t18-23 the second
+// flash, a ring at each stilt on t18; t24-27 steady. Drop: t28-34 the comb slides SLIDE px at a
+// steady rate and stops dead (1 px past for 2 ticks, then back); the beam sinks 22 px (from +2) on
+// its knees t28-37. The hit test runs on t34, when the slide is complete, against the full reach:
+// the standing soffit + SINK + HANG + SLIDE = 70 px, so the comb reaches the line in its own pool
+// (15 to 45 px of water). Prey under the teeth is pinned and eaten there over 2 s; then the lift:
+// 12 ticks of dip (the beam 1 px lower), 30 ticks of steady rise, a 1 px stop past rest, drips from
+// the tips that ring the line, 1.5 s of recovery. A Lintel never begins a strike within 8 s of its
+// last (R13): commit and hold, not a jackhammer.
+//
+// The tide (R13, EB1): from the knock until the ebb a Lintel walks its route to the roost in r30
+// (r11, r21, r31's stair, r30; nav.roosts) and stands there through the flood, asleep at high slack;
+// from the ebb it walks back to its lair (store.home). Where the roost cannot be reached it keeps
+// round 1's retreat to the highest ground of its room. A record never walks into the visible room
+// while another Lintel is shown there: it waits at the link.
 //
 // Legs: two-bone IK (kit twoBone). The stilts are drawn at the knee offset the design asks for
 // (4.5 px standing, 9 px at full sink, +2 on a swinging leg), so the bone lengths stretch by a few
@@ -46,7 +65,7 @@
 // `__eb.order(id, { goalX?, strike?, hold? })` (EbDebug -> Sim.order -> CreatureStore.order[id]).
 // The order is read in sense(), never written here, and is null in play.
 import {
-  BODY, COLS, DT, DYN, H, MAP_COLS, P, PHASE, SENSE_EVERY, SPECIES, SPECIES_COUNT, TILE, W, WHO,
+  BODY, COLS, DT, DYN, H, MAP_COLS, P, PHASE, ROWS, SENSE_EVERY, SPECIES, SPECIES_COUNT, TILE, TILE_ID, TRACK, W, WHO,
   type CreatureOrder, type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
 import { hash2, rnd } from '../core/rng';
@@ -55,19 +74,19 @@ import { pick } from '../kit/brain';
 import { ground, makeFoot, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
 import { SCRATCH, capsule, clearTones, dot, line1, poly, rim } from '../kit/raster';
-import { aware, driftGhosts, ghostOf, hear, los, makeGhosts, type Ghosts } from '../kit/senses';
-import { alarmOf } from './stud';
+import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear, type Ghosts } from '../kit/senses';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
 export const LINTEL = {
   HIP_H: 86, DUCK_H: 59, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2,
   CARRY: 12, CARRY_STALK: 6, CARRY_T: 24, SWING_AT: 3, SWING_T: 27, HOLD_T: 30, HOLD_STALK: 48,
-  LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12,
-  TELL_T: 22, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_T: 30, RECOVER_S: 1.5, COMMIT_S: 0.4,
-  REACH: 66, LEAF0: 12, LEAF1: 34, FURL: 0.12,
-  HUNGER_S: 480, STARVE_S: 180, NO_PREY_S: 40, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
+  LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12, GAP_REACH: 20, CLIMB_MAX: 30, PAD_SPREAD: 36,
+  TELL_T: 28, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
+  RISE: 2, RISE_AT: 6, RISE_T: 10, FLASH1: 6, FLASH2: 18, FLASH_T: 6,
+  HANG: 30, SLIDE: 20, HEM: 3, REACH: 70,            // REACH = SINK + HANG + SLIDE: the teeth under the standing soffit, struck
+  HUNGER_S: 480, STARVE_S: 180, NO_PREY_S: 40, NO_PREY_HUNGRY_S: 8, HUNGRY: 0.25, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
   D0: 90, CONE_COS: 0.766, SEE_PX: 150, LEAK: 0.15, BACKLIT: 3,
-  ARRIVE: 6, CATCH_S: 60, ABS_REACH: 60,
+  ARRIVE: 6, CATCH_S: 10, ABS_REACH: 60,       // CATCH_S: the watched rate (R13): one catch per 10 s of hungry time with prey within reach
 } as const;
 /** What a catch restores: hunger taken off (CREATURES.md 4.3 and the plain rules of eco/abstract.ts: a catch sets hunger to 0; round 2 tunes hunters). */
 export const CATCH = { FLOAT: 1, PLAYER: 1, TURNKEY: 1 } as const;
@@ -76,7 +95,6 @@ const B = { FRAME: 0, STALK: 1, STRIKE: 2, EAT: 3, WADE: 4, ROOST: 5, DOWN: 6, R
 const NB = 9;
 const HOLD = 30;
 const SENSE_DT = SENSE_EVERY * DT;
-const R30 = 3;                                   // room index of the roost (r30)
 
 interface LintelSim {
   hipL: Chunk; hipR: Chunk;
@@ -84,7 +102,8 @@ interface LintelSim {
   span: number;
   bx: number;              // beam middle x
   hipH: number;            // hip height over the pads (86, less when ducking)
-  sink: number;            // px the beam has sunk (strike)
+  sink: number;            // px the beam has sunk (strike); negative while it rises in the tell
+  sinkR: number;           // the same for the right hip (it follows the left by a tick in the tell)
   drop: number;            // leaf 0..1
   // walking
   stepK: number;           // foot swinging in the present step, -1 none
@@ -102,6 +121,9 @@ interface LintelSim {
   wantX: number;           // world x it walks toward, NaN to stand
   badGoal: number;         // the last node it could not reach (skipped when it wades on)
   goal: number;            // nav node it walks toward, -1 none
+  via: number;             // the waypoint (nav node) it was last walking to, -1 none
+  climb: number;           // a stair of landings under or over a N or S exit: -1 down, 1 up, 0 none
+  wantY: number;           // the pad row of the waypoint it walks to, NaN none
   stalk: boolean;
   // hunting
   ghosts: Ghosts;
@@ -110,7 +132,7 @@ interface LintelSim {
   strikeT: number;         // ticks into the strike, -1 none
   liftT: number;           // ticks into the lift, -1 none
   recover: number;         // seconds since the leaf went back up
-  sinceCommit: number;
+  sinceCommit: number;     // seconds since the last strike began (R13: 8 s at least between strikes)
   eatT: number;
   caught: number; caughtSp: number; caughtX: number; caughtY: number;
   noPrey: number;
@@ -120,10 +142,14 @@ interface LintelSim {
   starve: number;
   atRoost: boolean;
   scores: Float32Array;
-  heard: Float32Array;
+  ear: Ear;                // hearing (R13: every sound in range reaches it; kit/senses listen, from update)
 }
 
-interface LintelRig { settle: number; jolt: number; shift: number; shiftT: number; ringT: number; countT: number; shown: number; lastLand: number; ringLand: boolean; ringIdle: boolean }
+interface LintelRig {
+  settle: number; jolt: number; shift: number; shiftT: number; ringT: number; countT: number; shown: number; lastLand: number; ringLand: boolean; ringIdle: boolean;
+  lastStrikeT: number; lastLiftT: number; ringTell: boolean;   // the tell's rings (t6, t18), seen across frames
+  drips: Float32Array; dripN: number;                          // after the lift: x, y, vy per drip
+}
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (u: number) => { const c = clamp01(u); return c * c * (3 - 2 * c); };
@@ -199,10 +225,14 @@ function seeOf(env: SimEnv, s: LintelSim, tx: number, ty: number, glow: number, 
   return st;
 }
 
-/** The prey's point and whether it sits under the span, inside the leaf's reach. */
+/** The standing soffit: where the beam's underside is with both pads planted and no strike (the
+ *  hips' row less the sink and the walk's tilt), from the pads, so it is right on any tick. */
+const standingSoffit = (s: LintelSim): number => (s.feet[0].y + s.feet[1].y) * 0.5 + 1 - s.hipH;
+
+/** Whether a point sits under the span, inside the comb's reach when struck. */
 function underSpan(s: LintelSim, x: number, y: number): boolean {
-  const soffit = (s.hipL.y + s.hipR.y) * 0.5 + s.sink * 0;   // the standing soffit (sink is 0 before a strike)
-  return x >= s.hipL.x + 3 && x <= s.hipR.x - 3 && y >= soffit + 8 && y <= soffit + LINTEL.REACH - 2;
+  const soffit = standingSoffit(s);
+  return x >= s.hipL.x + 3 && x <= s.hipR.x - 3 && y >= soffit + 8 && y <= soffit + LINTEL.REACH;
 }
 
 const seenV = new Float32Array(4), seenX = new Float32Array(4), seenY = new Float32Array(4);
@@ -211,7 +241,8 @@ const isPrey = (sp: number) => sp === SPECIES.FLOAT || sp === SPECIES.TURNKEY;
 function sense(i: number, env: SimEnv): void {
   const st = env.store, s = simOf(env, i);
   if (!s) return;
-  const x = s.bx, room = roomOf(x, st.y[i]);
+  // the room its pads stand in (on a stair under a N exit the beam can already be in the room above)
+  const x = s.bx, room = roomOf(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2);
   if (room < 0) return;
   const tide = env.clock.tide;
   const beh0 = st.behaviour[i];
@@ -258,23 +289,28 @@ function sense(i: number, env: SimEnv): void {
   s.count = count;
   s.prey = best; s.preyA = bestA;
   if (bestA >= 0.3) s.noPrey = 0;
-  // ---- hearing: a splash within 100 px freezes it mid-step, then it turns toward the sound ----
-  const heard = hear(env, i, LINTEL.HEAR_PX, s.heard);
+  // ---- hearing: a splash within 100 px freezes it mid-step, then it turns toward the sound. The ear
+  // keeps the loudest sound since the last sense (listen runs every tick in update), so one splash is
+  // heard whatever tick it lands on (R13 "hearing loses nothing") ----
+  const ear = s.ear, heard = ear.loud, heardX = ear.x, heardY = ear.y;
+  ear.loud = 0;
   if (heard >= 0.4 && s.strikeT < 0 && s.soundT <= 0) {
-    s.soundX = s.heard[0]; s.soundT = 4;
+    s.soundX = heardX; s.soundT = 4;
     if (s.stepK >= 0) s.freeze = 30;
     st.facing[i] = s.soundX >= x ? 1 : -1;
   }
   // ---- needs and the ground under it ----
   const dL = depthAt(env, s.feet[0].x, s.feet[0].y - 1), dR = depthAt(env, s.feet[1].x, s.feet[1].y - 1);
   const deep = Math.max(dL, dR) > LINTEL.DEEP;
+  // the Shutter (not in play yet): a distance test, not a sense (CREATURES.md 2.4 names it so): a
+  // Shutter in deep water within 80 px of the beam sends the Lintel up
   let shutter = false;
   for (let j = 1; j < st.high; j++) {
     if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.SHUTTER) continue;
     if (Math.abs(st.x[j] - x) < 80 && env.water.depth(st.x[j], st.y[j]) > LINTEL.DEEP) { shutter = true; break; }
   }
-  const alarm = alarmOf(env);
-  const ebb = tide.phase === PHASE.EBB;
+  // the tide (R13): from the knock to the ebb it goes to the roost; then home
+  const alarm = tide.knocked && tide.phase !== PHASE.EBB;
   const hunger = st.hunger[i];
   // ---- scores ----
   const sc = s.scores;
@@ -286,16 +322,21 @@ function sense(i: number, env: SimEnv): void {
   if (alarm) {
     if (tide.phase === PHASE.HIGH_SLACK && s.atRoost && (st.rest[i] > 0.7 || beh0 === B.SLEEP)) sc[B.SLEEP] = 1.2;
     else sc[B.ROOST] = 1;
-  } else if (ebb && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN || beh0 === B.RETREAT)) {
-    sc[B.DOWN] = beh0 === B.DOWN && s.goal < 0 && s.wantX !== s.wantX ? NaN : 1;
+  } else if ((beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN || beh0 === B.RETREAT) && st.home[i] >= 0
+    && env.nav.nearest(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2, BODY.WADER) !== st.home[i]) {
+    sc[B.DOWN] = 1;                                     // back down the route to its lair
   }
-  if (best >= 0 && bestA >= 0.7 && hunger > 0.25) {
+  // it hunts only off the tide's route: from the ebb's end at its lair to the knock
+  if (!alarm && best >= 0 && bestA >= 0.7 && hunger > LINTEL.HUNGRY) {
     sc[B.STALK] = Math.min(1.4, bestA) * hunger + 0.2;
     const px = best === 0 ? p.wx : st.x[best], py = best === 0 ? p.wy : st.y[best];
-    if (bestA >= 1 && s.stepK < 0 && underSpan(s, px, py) && s.sinceCommit >= LINTEL.COMMIT_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
+    if (bestA >= 1 && s.stepK < 0 && underSpan(s, px, py) && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
   }
-  if (s.noPrey >= LINTEL.NO_PREY_S && !alarm) sc[B.WADE] = 0.6;
-  if (beh0 === B.WADE && (s.goal >= 0 || s.wantX === s.wantX)) sc[B.WADE] = 0.6;
+  // nothing seen for a while: it wades on, after the rafts when hungry (sooner, as the low-water
+  // window is short), else along its own stream
+  const wadeAfter = hunger > LINTEL.HUNGRY ? LINTEL.NO_PREY_HUNGRY_S : LINTEL.NO_PREY_S;
+  if (s.noPrey >= wadeAfter && !alarm) sc[B.WADE] = 0.6;
+  if (beh0 === B.WADE && !alarm && (s.goal >= 0 || s.wantX === s.wantX)) sc[B.WADE] = 0.6;
   // the debug order
   const ord = orderFor(env, i);
   if (ord) {
@@ -303,7 +344,7 @@ function sense(i: number, env: SimEnv): void {
     const running = (beh0 === B.STRIKE || beh0 === B.EAT) && (s.strikeT >= 0 || s.liftT >= 0);
     if (running) sc[beh0] = 9;                         // an order never cuts a strike short
     else if (ord.strike) {
-      if (s.stepK < 0 && s.recover >= LINTEL.RECOVER_S && s.sinceCommit >= LINTEL.COMMIT_S) sc[B.STRIKE] = 9;
+      if (s.stepK < 0 && s.recover >= LINTEL.RECOVER_S && s.sinceCommit >= LINTEL.GAP_S) sc[B.STRIKE] = 9;
       else sc[B.FRAME] = 9;
     }
     else if (typeof ord.goalX === 'number') sc[B.WADE] = 9;
@@ -340,22 +381,49 @@ function sense(i: number, env: SimEnv): void {
       let g = -1;
       if (beh === B.ROOST) g = roostNode(nav, x, groundY);
       else if (beh === B.DOWN) g = st.home[i] >= 0 ? st.home[i] : wadeNode(env, eco, nav, i, x, groundY, true);
-      else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > 0.4, s.badGoal);
+      else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > LINTEL.HUNGRY, s.badGoal);
       else if (beh === B.RETREAT) g = nav.highestNode(room, BODY.WADER, nav.step);   // upward, to the room's highest ground it may stand on
       s.goal = g;
     }
     s.wantX = NaN;
     if (s.goal >= 0) {
       const here = nav.nearest(x, groundY - 2, BODY.WADER);
-      const next = here >= 0 ? (here === s.goal ? s.goal : nav.nextHop(here, s.goal, BODY.WADER, nav.step)) : -1;
-      const tgt = next >= 0 && nav.nodes[next].room === room ? next : s.goal;
-      nav.anchorPx(tgt, BODY.WADER, pxBuf);
-      const n = nav.nodes[tgt];
-      // an exit: walk on through it, past the edge
-      s.wantX = n.kind === 'exit' && (n.tx % COLS === 0 || n.tx % COLS === COLS - 1) ? pxBuf[0] + (n.tx % COLS === 0 ? -40 : 40) : pxBuf[0];
+      let from = here, next = here >= 0 ? (here === s.goal ? s.goal : hopToward(nav, here, s.goal)) : -1;
+      // the nearest node can be one its route does not pass (a site on a mound, over a shaft): then
+      // it goes on from the waypoint it was walking to
+      if (next < 0 && s.via >= 0 && s.via !== here && nav.nodes[s.via].room === room) {
+        from = s.via; next = from === s.goal ? s.goal : hopToward(nav, from, s.goal);
+        if (next >= 0 && nav.nodes[next].room === room) {
+          nav.anchorPx(from, BODY.WADER, pxBuf);
+          if (Math.abs(pxBuf[0] - x) >= LINTEL.ARRIVE + 4) next = from;   // not there yet: on to it first
+        }
+      }
+      // the next node in this room; across a link, the exit it leaves by; none: it waits where it is
+      let tgt = next < 0 ? -1 : nav.nodes[next].room === room ? next : from;
+      // standing on a waypoint already (nearest() can lag on uneven ground): on to the one after it
+      for (let hop = 0; hop < 3 && tgt >= 0 && tgt !== s.goal && tgt !== from; hop++) {
+        nav.anchorPx(tgt, BODY.WADER, pxBuf);
+        if (Math.abs(pxBuf[0] - x) >= LINTEL.ARRIVE + 4) break;
+        from = tgt; next = hopToward(nav, from, s.goal);
+        tgt = next < 0 ? from : nav.nodes[next].room === room ? next : from;
+      }
+      s.via = tgt;
+      s.climb = 0; s.wantY = NaN;
+      if (tgt >= 0) {
+        nav.anchorPx(tgt, BODY.WADER, pxBuf);
+        s.wantY = pxBuf[1] + 2.5;
+        const n = nav.nodes[tgt];
+        // an exit: walk on through it, past the edge
+        s.wantX = n.kind === 'exit' && (n.tx % COLS === 0 || n.tx % COLS === COLS - 1) ? pxBuf[0] + (n.tx % COLS === 0 ? -40 : 40) : pxBuf[0];
+        // a N or S exit, or a waypoint well above or below its pads: it climbs the landings there
+        const vert = n.kind === 'exit' && (n.ty % ROWS === 0 || n.ty % ROWS === ROWS - 1) && next >= 0 && nav.nodes[next].room !== room;
+        const dy = pxBuf[1] - groundY;
+        if (Math.abs(pxBuf[0] - x) < 30 && (vert || Math.abs(dy) > 12)) s.climb = vert ? (n.ty % ROWS === 0 ? 1 : -1) : dy < 0 ? 1 : -1;
+      }
       const arrived = tgt === s.goal && Math.abs(pxBuf[0] - x) < LINTEL.ARRIVE + 4;
       if (arrived) {
         if (beh === B.ROOST) s.atRoost = true;
+        if (beh === B.DOWN) st.target[i] = -1;
         if (beh === B.DOWN || beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
         // retreating up out of the flood counts as roosting there: it comes down at the ebb
         if (beh === B.RETREAT) { st.behaviour[i] = alarm ? B.ROOST : B.FRAME; st.hold[i] = HOLD; s.atRoost = alarm; }
@@ -367,26 +435,44 @@ function sense(i: number, env: SimEnv): void {
   if (s.blocked >= 2 && !ord) {
     if (s.goal >= 0) s.badGoal = s.goal;
     s.wantX = NaN; s.goal = -1; s.blocked = -1;
-    if (beh === B.WADE || beh === B.DOWN) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD * 4; s.noPrey = 0; }
+    // (on its way home it tries again from where it stands: the route is re-planned next sense)
+    if (beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD * 4; s.noPrey = 0; }
   }
   if (beh !== B.ROOST && beh !== B.SLEEP) s.atRoost = false;
   // the roost: dark pits, asleep standing
   if (beh === B.SLEEP) { s.wantX = NaN; s.goal = -1; }
+  // the sense overlay (debug data; nothing in the sim reads it)
+  const tr = env.trace;
+  if (tr.on) {
+    tr.note(i, env.tick);
+    tr.range[i] = LINTEL.SEE_PX; tr.axisX[i] = 0; tr.axisY[i] = 1; tr.coneCos[i] = LINTEL.CONE_COS;
+    tr.seen[i] = best; tr.seenA[i] = bestA;
+    tr.heard[i] = heard; tr.heardX[i] = heardX; tr.heardY[i] = heardY;
+  }
 }
 
-/** The roost node: r30's Lintel home, else its den, else the highest wader node of the room it is in. */
+/** The next node from `a` toward `b` for a wader: nextHop at this tide step; when the whole route
+ *  is shut now (the water still over a lower stretch), the next hop of the route as it opens at a
+ *  lower step, if that one hop is open now. So on the ebb it starts down as soon as the first
+ *  stretch is dry, and waits at the water's edge for the rest. -1 when nothing is open. */
+function hopToward(nav: Nav, a: number, b: number): number {
+  const now = nav.step;
+  const n0 = nav.nextHop(a, b, BODY.WADER, now);
+  if (n0 >= 0) return n0;
+  for (let k = now - 1; k >= 0; k--) {
+    const n = nav.nextHop(a, b, BODY.WADER, k);
+    if (n >= 0) return nav.cost(a, n, BODY.WADER, now) < Infinity ? n : -1;
+  }
+  return -1;
+}
+
+/** Where the tide sends it: the roost (nav.roosts, the `r` mark in r30) when its route there is
+ *  open at this tide step, else round 1's retreat, the highest ground of the room it is in. */
 function roostNode(nav: Nav, x: number, y: number): number {
   const here = nav.nearest(x, y - 2, BODY.WADER);
-  if (nav.table.gridded[R30]) {
-    let any = -1;
-    for (const id of nav.table.byRoom[R30]) {
-      if (nav.anchor(id, BODY.WADER) < 0) continue;
-      if (nav.table.home[id] === SPECIES.LINTEL) { any = id; break; }
-      if (any < 0 || nav.nodes[id].kind === 'den') any = id;
-    }
-    if (any >= 0 && here >= 0 && nav.cost(here, any, BODY.WADER, nav.step) < Infinity) return any;
-  }
-  const r = roomOf(x, y);
+  const roost = nav.roosts(SPECIES.LINTEL)[0] ?? -1;
+  if (roost >= 0 && here >= 0 && (here === roost || nav.cost(here, roost, BODY.WADER, nav.step) < Infinity)) return roost;
+  const r = here >= 0 ? nav.nodes[here].room : roomOf(x, y);
   return r >= 0 ? nav.highestNode(r, BODY.WADER, nav.step) : -1;
 }
 
@@ -447,20 +533,32 @@ function startStrike(s: LintelSim, prey: number): void {
   s.sinceCommit = 0;
 }
 
-/** One tick of the strike: tell, drop, pin, eat, lift. Returns true while it runs. */
+/** The beam's offset in the tell: 0 until RISE_AT, then up RISE px on straightening knees over
+ *  RISE_T ticks (smooth), held. Negative is up. */
+const tellRise = (t: number): number => -LINTEL.RISE * smooth((t - LINTEL.RISE_AT) / LINTEL.RISE_T);
+/** The beam's offset in the drop, d ticks after the tell: from +RISE up to SINK down (smooth). */
+const dropSink = (d: number): number => -LINTEL.RISE + (LINTEL.SINK + LINTEL.RISE) * smooth(d / LINTEL.SINK_T);
+
+/** One tick of the strike: tell, drop, pin, eat, lift. Returns true while it runs. Tick t of the
+ *  strike is s.strikeT after its increment here: t1..t28 the tell, t29..t34 the drop. */
 function strikeTick(i: number, env: SimEnv, s: LintelSim): boolean {
   const st = env.store;
   if (s.strikeT >= 0) {
     s.strikeT++;
-    const t = s.strikeT - LINTEL.TELL_T;
-    if (t > 0) {
-      s.drop = clamp01(t / LINTEL.DROP_T);
-      s.sink = LINTEL.SINK * smooth(t / LINTEL.SINK_T);
+    const t = s.strikeT, d = t - LINTEL.TELL_T;
+    if (d <= 0) {
+      // the tell: the gate rises 2 px and holds; the right hip a tick behind the left
+      s.sink = tellRise(t); s.sinkR = tellRise(t - 1); s.drop = 0;
+    } else {
+      // the drop: the comb slides at a steady rate (driven iron), the beam sinks on its knees
+      s.drop = clamp01(d / LINTEL.DROP_T);
+      s.sink = dropSink(d); s.sinkR = dropSink(d - 1);
     }
-    if (t === LINTEL.DROP_T) {
-      // the gate is down: what is under the teeth is pinned where it is
-      const soffit = (s.hipL.y + s.hipR.y) * 0.5 - s.sink;        // standing soffit (hips include the sink)
-      const teeth = soffit + s.sink + LINTEL.LEAF0 + LINTEL.LEAF1;
+    if (d === LINTEL.DROP_T) {
+      // the comb is down: what is under the teeth is pinned where it is. The test is against the
+      // full reach under the standing soffit (the slide is complete on this tick, the sink nearly)
+      const soffit = standingSoffit(s);
+      const teeth = soffit + LINTEL.REACH;
       env.events.emit({ kind: 'sound', wx: s.bx, wy: teeth, loud: 0.8, tag: 'strike', by: i });
       let hit = -1;
       for (let j = 0; j < st.high; j++) {
@@ -468,34 +566,46 @@ function strikeTick(i: number, env: SimEnv, s: LintelSim): boolean {
         let px: number, py: number;
         if (j === 0) { if (!env.player.alive || env.player.curled) continue; px = env.player.wx; py = env.player.wy; }
         else { if (!st.real[j] || !isPrey(st.species[j])) continue; px = st.x[j]; py = st.y[j]; }
-        if (px < s.hipL.x + 2 || px > s.hipR.x - 2 || py < soffit + 6 || py > teeth + 2) continue;
+        if (px < s.hipL.x + 2 || px > s.hipR.x - 2 || py < soffit + 6 || py > teeth + 3) continue;
         if (hit < 0 || j === s.prey) hit = j;
       }
       if (hit >= 0) {
         s.caught = hit; s.caughtSp = hit === 0 ? SPECIES.PLAYER : st.species[hit];
         s.caughtX = hit === 0 ? env.player.wx : st.x[hit]; s.caughtY = hit === 0 ? env.player.wy : st.y[hit];
-        // eaten on the spot (nothing is carried, R7): the body is gone, its pinned shape stays under the leaf
+        // eaten on the spot (nothing is carried, R7): the body is gone, its pinned shape stays under the comb
         st.kill(hit, i);
         st.behaviour[i] = B.EAT; st.hold[i] = HOLD;
         s.eatT = LINTEL.EAT_S;
         const k = s.caughtSp === SPECIES.FLOAT ? CATCH.FLOAT : s.caughtSp === SPECIES.PLAYER ? CATCH.PLAYER : CATCH.TURNKEY;
         st.hunger[i] = Math.max(0, st.hunger[i] - k);
         s.starve = 0;
+      } else {
+        // a miss: what it was watching is forgotten (it starts again from nothing)
+        const q = ghostOf(s.ghosts, s.prey);
+        if (q >= 0) s.ghosts.a[q] = 0;
       }
     }
-    if (t >= LINTEL.DROP_T) {
+    if (d >= LINTEL.DROP_T) {
       if (s.caught >= 0) { s.eatT -= DT; if (s.eatT <= 0) { s.strikeT = -1; s.liftT = 0; s.eatT = 0; } }
-      else if (t >= LINTEL.DROP_T + LINTEL.MISS_HOLD) { s.strikeT = -1; s.liftT = 0; }
+      else if (d >= LINTEL.DROP_T + LINTEL.MISS_HOLD) { s.strikeT = -1; s.liftT = 0; }
     }
     return true;
   }
   if (s.liftT >= 0) {
     s.liftT++;
-    // the leaf lifts as a whole; the beam rises a little behind it
-    s.drop = 1 - smooth(s.liftT / LINTEL.LIFT_T);
-    s.sink = LINTEL.SINK * (1 - smooth((s.liftT - 6) / (LINTEL.LIFT_T + 10)));
-    if (s.liftT >= LINTEL.LIFT_T + 16) {
-      s.liftT = -1; s.drop = 0; s.sink = 0; s.recover = 0; s.caught = -1;
+    const u = s.liftT - LINTEL.LIFT_ANT;
+    if (u <= 0) {
+      // the dip before the lift: the beam 1 px lower on its knees
+      s.sink = s.sinkR = LINTEL.SINK + smooth(s.liftT / LINTEL.LIFT_ANT);
+      s.drop = 1;
+    } else {
+      // the comb rises at a steady rate; the beam rises on its knees (smooth)
+      s.drop = 1 - clamp01(u / LINTEL.LIFT_T);
+      s.sink = (LINTEL.SINK + 1) * (1 - smooth(u / LINTEL.LIFT_T));
+      s.sinkR = (LINTEL.SINK + 1) * (1 - smooth((u - 1) / LINTEL.LIFT_T));
+    }
+    if (u >= LINTEL.LIFT_T + 2) {
+      s.liftT = -1; s.drop = 0; s.sink = 0; s.sinkR = 0; s.recover = 0; s.caught = -1;
       st.behaviour[i] = B.FRAME; st.hold[i] = HOLD;
     }
     return true;
@@ -528,6 +638,7 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
   for (let tries = 0; tries < 2; tries++) {
     const py = padY(env, tx, f.y, LINTEL.STEP_MAX + 6);
     const ok = py === py && Math.abs(py - f.y) <= LINTEL.STEP_MAX && Math.abs(tx - f.x) >= 1
+      && Math.abs(py - s.feet[1 - k].y) <= LINTEL.PAD_SPREAD
       && depthAt(env, tx, py - 1) <= Math.max(LINTEL.DEEP, depthAt(env, f.x, f.y - 1))
       && !env.world.solidAt(tx, py - 3, WHO.ANIMAL);
     if (ok) {
@@ -544,6 +655,68 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
     if (square >= 0) break;
     c = Math.floor(c / 2);
     tx = hipX(s, k, s.bx + d * c) + d * Math.floor((s.stalk ? LINTEL.CARRY_STALK : LINTEL.LEAD) / 2);
+  }
+  // uneven ground (a stair of narrow landings, a mound) or a gap under the step (a shaft, a channel
+  // too deep to wade): with the full carry, the stilt tries every 2 px from just short of its usual
+  // place back toward its hip, then reaches across, up to GAP_REACH px further, so the frame climbs
+  // a stepped mound or straddles a gap (R13: the route to the roost crosses r21's flap well). The
+  // planted pad's weight rule is unchanged.
+  if (square < 0 && !s.stalk) {
+    const cmax = LINTEL.CARRY, o0 = d * (s.feet[0].x - hipX(s, 0, s.bx)), o1 = d * (s.feet[1].x - hipX(s, 1, s.bx));
+    const other = k === 0 ? o1 : o0;
+    const cc = Math.min(Math.max(0, Math.min(cmax, other + LINTEL.REACH_BACK - cmax)), Math.max(0, other + LINTEL.REACH_BACK));
+    const bx1 = s.bx + d * cc, oth = s.feet[1 - k];
+    const SHORT = (LINTEL.LEAD + LINTEL.REACH_BACK) / 2;    // 12 tries back: as far as the hip less REACH_BACK
+    for (let m = 0; m < SHORT + 6; m++) {
+      const g = m < SHORT ? -2 - 2 * m : 4 * (m - SHORT + 1);  // -2 .. -24, then +4 .. +GAP_REACH
+      if (g > LINTEL.GAP_REACH) break;
+      const gx = hipX(s, k, bx1) + d * (LINTEL.LEAD + g);
+      if (d * (gx - f.x) < 2) continue;                       // a step goes forward
+      const py = padY(env, gx, f.y, LINTEL.STEP_MAX + 6);
+      if (!(py === py) || Math.abs(py - f.y) > LINTEL.STEP_MAX || depthAt(env, gx, py - 1) > Math.max(LINTEL.DEEP, depthAt(env, f.x, f.y - 1))
+        || env.world.solidAt(gx, py - 3, WHO.ANIMAL) || Math.abs(py - oth.y) > LINTEL.PAD_SPREAD) continue;
+      if (headroom(env, bx1 - s.span * 0.5 - 4, bx1 + s.span * 0.5 + 4, Math.min(py, oth.y)) <= 0) continue;
+      s.stepK = k; s.stepT = 0; s.stepC = cc; s.stepD = d; s.bx0 = s.bx; s.toX = gx; s.toY = py;
+      return true;
+    }
+  }
+  return false;
+}
+
+const floorTile = (env: SimEnv, tx: number, ty: number) => env.world.solid(tx, ty, WHO.ANIMAL) || env.world.tile(tx, ty) === TILE_ID.GRATE;
+/** The pad row of the nearest landing above (dir 1) or below (dir -1) a pad at (x, y): a floor or
+ *  grate top with open air over it, 5 to CLIMB_MAX px away. NaN if none. */
+function landing(env: SimEnv, x: number, y: number, dir: number): number {
+  const tx = Math.floor(x / TILE), row = Math.floor((y + 1) / TILE);        // the row the pad stands on
+  for (let k = 1; k * TILE <= LINTEL.CLIMB_MAX; k++) {
+    const ty = row - dir * k;
+    if (floorTile(env, tx, ty) && !floorTile(env, tx, ty - 1) && !env.world.solid(tx, ty - 2, WHO.ANIMAL)) return ty * TILE - 1;
+  }
+  return NaN;
+}
+
+/** A step up (dir 1) or down (-1) a stair of landings, standing over a N or S exit: the lower pad
+ *  climbs to the nearest landing above (the higher pad to the nearest below), near where it is or
+ *  toward its hip. The beam rises or sinks with the pads (LEVEL keeps it nearly level). */
+function planClimb(env: SimEnv, s: LintelSim, dir: number): boolean {
+  const f0 = s.feet[0], f1 = s.feet[1];
+  // up: the lower pad goes first; down: the higher one
+  const first = dir > 0 ? (f0.y >= f1.y ? 0 : 1) : (f0.y <= f1.y ? 0 : 1);
+  for (let a = 0; a < 2; a++) {
+    const k = a === 0 ? first : 1 - first, f = s.feet[k], hx = hipX(s, k, s.bx);
+    for (let m = 0; m < 9; m++) {
+      const off = m === 0 ? 0 : (m & 1 ? 1 : -1) * 2 * ((m + 1) >> 1);     // 0, +2, -2, +4, -4 ... px
+      const gx = f.x + off;
+      if (Math.abs(gx - hx) > LINTEL.REACH_BACK + 2) continue;
+      const py = landing(env, gx, f.y, dir);
+      if (!(py === py) || env.world.solidAt(gx, py - 3, WHO.ANIMAL)) continue;
+      if (depthAt(env, gx, py - 1) > LINTEL.DEEP) continue;
+      const oth = s.feet[1 - k];
+      if (Math.abs(py - oth.y) > LINTEL.PAD_SPREAD) continue;              // the two pads within one flight
+      if (headroom(env, s.bx - s.span * 0.5 - 4, s.bx + s.span * 0.5 + 4, Math.min(py, oth.y)) <= 0) continue;
+      s.stepK = k; s.stepT = 0; s.stepC = 0; s.stepD = gx >= f.x ? 1 : -1; s.bx0 = s.bx; s.toX = gx; s.toY = py;
+      return true;
+    }
   }
   return false;
 }
@@ -567,8 +740,14 @@ function walkTick(env: SimEnv, s: LintelSim, i: number): void {
       let d = 0;
       if (want === want && Math.abs(want - s.bx) > LINTEL.ARRIVE) d = want > s.bx ? 1 : -1;
       if (d !== 0) {
-        if (!planStep(env, s, d, -1)) { if (s.blocked < 0) s.blocked = 0; s.holdT = 0; }
+        // a walk; where the ground in front is a flight of landings up or down, a climb toward them
+        const pad = (s.feet[0].y + s.feet[1].y) * 0.5, wy = s.wantY;
+        const cl = wy === wy && Math.abs(wy - pad) > 12 ? (wy < pad ? 1 : -1) : 0;
+        if (!planStep(env, s, d, -1) && !(cl !== 0 && planClimb(env, s, cl))) { if (s.blocked < 0) s.blocked = 0; s.holdT = 0; }
         else { s.blocked = -1; st.facing[i] = d; }
+      } else if (s.climb !== 0 && want === want) {
+        if (!planClimb(env, s, s.climb)) { if (s.blocked < 0) s.blocked = 0; s.holdT = 0; }
+        else s.blocked = -1;
       } else if (s.holdT > 150) {
         // square up: a pad far from under its hip steps back under it
         const o0 = s.feet[0].x - hipX(s, 0, s.bx), o1 = s.feet[1].x - hipX(s, 1, s.bx);
@@ -610,7 +789,7 @@ function placeBody(env: SimEnv, s: LintelSim, i: number): void {
     const c = q === 0 ? s.hipL : s.hipR;
     c.px = c.x; c.py = c.y;
     c.x = hipX(s, q, s.bx);
-    c.y = gy + 1 - s.hipH + s.sink + tilt;
+    c.y = gy + 1 - s.hipH + (q === 0 ? s.sink : s.sinkR) + tilt;
   }
   bond(s.hipL, s.hipR, s.span, 0.9);
   const ox = st.x[i];
@@ -636,6 +815,7 @@ function update(i: number, env: SimEnv): void {
     if (s.starve >= LINTEL.STARVE_S) { st.kill(i, -1); return; }
   } else s.starve = 0;
   s.sinceCommit += DT; s.recover += DT; s.noPrey += DT;
+  listen(env, i, LINTEL.HEAR_PX, s.ear);
   if (s.soundT > 0) s.soundT -= DT;
   if (s.blocked >= 0) s.blocked += DT;
   if (s.landT < 1000) s.landT++;
@@ -656,15 +836,21 @@ function update(i: number, env: SimEnv): void {
 
 /* ---------- drawing ---------- */
 
-// Tones: K1 mass (beam, legs, pads), K1 tines and hem (no shadow, no rim), the web (THIN, 0.35 of
-// what is behind), the unlit K3 top rim, the lit S4 rim (RIM_LIT toward the light above), C2 and
-// C1 pits (keep their colour under the line), the pinned catch's dying light.
+// Tones: K1 mass (beam, pads), K1 stilts left and right and knee bosses (apart, for their side
+// rims), K1 tines, head rail and hem (no shadow, no rim), the web (THIN, 0.35 of what is behind),
+// the unlit K3 rim (top edges, and broken down the stilts' outer sides and both sides of the knee
+// bosses, so an unlit room keeps the whole frame), the lit S4 rim (RIM_LIT toward the light above),
+// C2 and C1 pits (keep their colour under the line), the pinned catch's dying light, drips (S5).
 const T_MASS = 1, T_TINE = 2, T_WEB = 3, T_K3 = 4, T_LIT = 5, T_PIT = 6, T_PITDIM = 7, T_PITHOT = 8, T_CATCH = 9, T_CATCHLIT = 10;
-const RAMP = new Uint8Array(11 * 4);
+const T_LEGL = 11, T_LEGR = 12, T_KNEE = 13, T_DRIP = 14;
+const RAMP = new Uint8Array(15 * 4);
 const setTone = (t: number, pal: number, mode: number, param: number, bloom: number) => {
   RAMP[t * 4] = pal + 1; RAMP[t * 4 + 1] = mode; RAMP[t * 4 + 2] = param; RAMP[t * 4 + 3] = bloom;
 };
 setTone(T_MASS, P.K1, DYN.INK, 0, 0);
+setTone(T_LEGL, P.K1, DYN.INK, 0, 0);
+setTone(T_LEGR, P.K1, DYN.INK, 0, 0);
+setTone(T_KNEE, P.K1, DYN.INK, 0, 0);
 setTone(T_TINE, P.K1, DYN.INK | DYN.NO_SHADOW, 0, 0);
 setTone(T_WEB, P.K1, DYN.THIN | DYN.NO_SHADOW, 0, 0);
 setTone(T_K3, P.K3, DYN.INK, 0, 0);
@@ -674,18 +860,39 @@ setTone(T_PITDIM, P.C1, DYN.INK | DYN.KEEP_WET, 0, 0);
 setTone(T_PITHOT, P.C2, DYN.INK | DYN.KEEP_WET, 0, 40);
 setTone(T_CATCH, P.K1, DYN.INK, 0, 0);
 setTone(T_CATCHLIT, P.E3, DYN.INK | DYN.KEEP_WET, 0, 90);
+setTone(T_DRIP, P.S5, DYN.INK | DYN.NO_SHADOW, 0, 0);
+
+const DRIPS = 4;
 
 function animate(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   let r = st.rig[i] as LintelRig | null;
-  if (!r) { r = { settle: 0, jolt: 0, shift: 0, shiftT: 120, ringT: 90, countT: 0, shown: 0, lastLand: 999, ringLand: false, ringIdle: false }; st.rig[i] = r; }
+  if (!r) {
+    r = { settle: 0, jolt: 0, shift: 0, shiftT: 120, ringT: 90, countT: 0, shown: 0, lastLand: 999, ringLand: false, ringIdle: false,
+      lastStrikeT: -1, lastLiftT: -1, ringTell: false, drips: new Float32Array(DRIPS * 3), dripN: 0 };
+    st.rig[i] = r;
+  }
   const cos = env.sim.rng.cosmetic;
-  // alive detail 1: on a landing the beam settles 1 px onto the planted leg, the leaf jolts 1 px
-  if (s.landT < r.lastLand) { r.settle = 12; r.jolt = 6; r.ringLand = true; }
+  // alive detail 1: on a landing the beam settles 1 px onto the planted leg, the comb jolts 1 px
+  if (s.landT < r.lastLand) { r.settle = 12; r.jolt = 2; r.ringLand = true; }
   r.lastLand = s.landT;
   if (r.settle > 0) r.settle--;
   if (r.jolt > 0) r.jolt--;
+  // the tell's rings: one at each stilt on the first flash and one on the second (R12)
+  const tt = s.strikeT;
+  if (tt >= 0 && ((r.lastStrikeT < LINTEL.FLASH1 && tt >= LINTEL.FLASH1) || (r.lastStrikeT < LINTEL.FLASH2 && tt >= LINTEL.FLASH2))) r.ringTell = true;
+  r.lastStrikeT = tt;
+  // the lift's stop: 2 to 4 drips fall from the tips and ring the line
+  const stopT = LINTEL.LIFT_ANT + LINTEL.LIFT_T;
+  if (s.liftT >= stopT && r.lastLiftT < stopT && !env.reducedMotion) {
+    r.dripN = 2 + Math.floor(cos.next() * 3);
+    for (let k = 0; k < r.dripN; k++) {
+      const q = Math.floor(cos.next() * TINES);
+      r.drips[k * 3] = tineX[q] + 0.5; r.drips[k * 3 + 1] = tipY[q] + 1 + Math.floor(cos.next() * 6); r.drips[k * 3 + 2] = 0.5 + cos.next() * 0.5;
+    }
+  }
+  r.lastLiftT = s.liftT;
   // standing still, it shifts its weight from one stilt to the other every 3 to 5 s
   const still = s.stepK < 0 && s.strikeT < 0 && s.liftT < 0;
   if (still && !env.reducedMotion) {
@@ -699,9 +906,11 @@ function animate(i: number, env: DrawEnv): void {
 }
 
 const knee = new Float32Array(4);
+const kneeXY = new Float32Array(4);
 const polyBuf = new Float32Array(32);
 const PITS = 5, TINES = 6;
-const tineA = new Float32Array(TINES * 2), tineB = new Float32Array(TINES * 2);
+// the comb as drawn this frame, world px (whole pixels): each tine's x, its tip's y, the hem's y
+const tineX = new Float32Array(TINES), tipY = new Float32Array(TINES), hemY = new Float32Array(TINES);
 
 /** Two-bone IK at a chosen knee offset: the bone lengths that put the knee `k` px off the line at
  *  44 / 90 of the way down, then the kit's closed form. Writes knee (0, 1) and the foot (2, 3). */
@@ -712,17 +921,43 @@ function leg(hx: number, hy: number, fx: number, fy: number, k: number, side: 1 
   twoBone(hx, hy, fx, fy, a, b, side, knee);
 }
 
+/** The comb's fixed shape for one animal: tine q's x offset from the middle of the span and its
+ *  length, px. Both depend only on the span and the seed, so the plate never changes (R12). */
+function combShape(span: number, seed: number, q: number, out: Float32Array): void {
+  const tt = 0.14 + 0.72 * q / (TINES - 1);
+  out[0] = Math.round((tt - 0.5) * span);
+  // ref-1's ragged teeth, as fixed offsets: longest in the middle, a hashed px or two each
+  const f = (0.82 + 0.18 * Math.sin(tt * Math.PI)) * (0.86 + 0.28 * hash2(q, 7, 5 + (seed & 7)));
+  const off = Math.max(-6, Math.min(3, Math.round(LINTEL.HANG * (f - 1))));
+  out[1] = LINTEL.HANG + off;
+}
+const shapeBuf = new Float32Array(2);
+
+/** Whole px the comb sits below its rest place on its guides, this frame (the slide, and the
+ *  1 px stops: past on the drop's stop and on the lift's, and the landing jolt). */
+function combSlide(s: LintelSim, r: LintelRig | null, still: boolean): number {
+  let y = Math.round(LINTEL.SLIDE * s.drop);
+  if (still) return y;
+  const d = s.strikeT - LINTEL.TELL_T;
+  if (s.strikeT >= 0 && d >= LINTEL.DROP_T && d < LINTEL.DROP_T + 2) y += 1;          // dead stop, 1 px past, back
+  const u = s.liftT - LINTEL.LIFT_ANT;
+  if (s.liftT >= 0 && u >= LINTEL.LIFT_T && u < LINTEL.LIFT_T + 2) y -= 1;           // the lift's stop
+  if (r && r.jolt > 0 && s.strikeT < 0 && s.liftT < 0) y += 1;                         // a landing
+  return y;
+}
+
 function draw(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   const r = st.rig[i] as LintelRig | null;
   const beh = st.behaviour[i];
+  const rm = env.reducedMotion;
   const t = SCRATCH;
   const bxr = Math.round(s.bx);
   clearTones(t, 104, 124, bxr - 52, Math.round(Math.min(s.hipL.y, s.hipR.y)) - 16);
   // the beam: hips with the rig's settle and idle weight shift
   let lx = s.hipL.x, ly = s.hipL.y, rx = s.hipR.x, ry = s.hipR.y;
-  if (r && !env.reducedMotion) {
+  if (r && !rm) {
     if (r.settle > 0 && s.landK >= 0) { const v = r.settle > 6 ? 1 : 0.5; if (s.landK === 0) ly += v; else ry += v; }
     if (r.shift < 0) ly += 1; else if (r.shift > 0) ry += 1;
   }
@@ -730,36 +965,34 @@ function draw(i: number, env: DrawEnv): void {
   const ux = (rx - lx) / span, uy = (ry - ly) / span;
   const nx = uy, ny = -ux;                                       // up, out of the hump
   const thick = 5, rise = 4;
-  // the leaf first (the beam is drawn over its top edge): one rigid plate, `drop` slides it
-  const jolt = r && r.jolt > 0 && !env.reducedMotion ? 1 : 0;
-  // furled is not flat: it rests a little open, as painted on ref-5 (drop 0.12)
-  const length = LINTEL.LEAF0 + LINTEL.LEAF1 * (LINTEL.FURL + (1 - LINTEL.FURL) * s.drop) + jolt;
+  // the comb first (the beam is drawn over its head rail): one rigid stamp in whole pixels, hung
+  // straight down its guides from the middle of the soffit, moved only by translation
   const seed = st.seed[i];
+  const cx0 = Math.round((lx + rx) * 0.5), cy0 = Math.round((ly + ry) * 0.5) + combSlide(s, r, rm);
+  const rail = cy0 - 1;
   for (let q = 0; q < TINES; q++) {
-    const tt = 0.14 + 0.72 * q / (TINES - 1);
-    const ax = lx + (rx - lx) * tt, ay = ly + (ry - ly) * tt;
-    const ln = length * (0.82 + 0.18 * Math.sin(tt * Math.PI)) * (0.86 + 0.28 * hash2(q, 7, 5 + (seed & 7)));
-    tineA[q * 2] = ax; tineA[q * 2 + 1] = ay;
-    tineB[q * 2] = ax - nx * ln; tineB[q * 2 + 1] = ay - ny * ln;
+    combShape(s.span, seed, q, shapeBuf);
+    tineX[q] = cx0 + shapeBuf[0]; tipY[q] = cy0 + shapeBuf[1]; hemY[q] = tipY[q] - LINTEL.HEM;
   }
   for (let q = 0; q < TINES - 1; q++) {
-    const ax = tineA[q * 2], ay = tineA[q * 2 + 1], cx = tineA[q * 2 + 2], cy = tineA[q * 2 + 3];
-    const bx = tineB[q * 2], by = tineB[q * 2 + 1], dx = tineB[q * 2 + 2], dy = tineB[q * 2 + 3];
-    const hlx = bx + nx * 5, hly = by + ny * 5, hrx = dx + nx * 5, hry = dy + ny * 5;   // hem 5 px above the points
-    const mx = (hlx + hrx) * 0.5 + nx * 2.5, my = (hly + hry) * 0.5 + ny * 2.5;      // scallop up between teeth
-    polyBuf[0] = ax; polyBuf[1] = ay; polyBuf[2] = cx; polyBuf[3] = cy; polyBuf[4] = hrx; polyBuf[5] = hry;
-    polyBuf[6] = mx; polyBuf[7] = my; polyBuf[8] = hlx; polyBuf[9] = hly;
+    const ax = tineX[q], bx = tineX[q + 1], ha = hemY[q], hb = hemY[q + 1];
+    const mx = Math.round((ax + bx) * 0.5), my = Math.round((ha + hb) * 0.5) - 2;   // the hem scallops up between teeth
+    polyBuf[0] = ax; polyBuf[1] = rail; polyBuf[2] = bx; polyBuf[3] = rail; polyBuf[4] = bx; polyBuf[5] = hb;
+    polyBuf[6] = mx; polyBuf[7] = my; polyBuf[8] = ax; polyBuf[9] = ha;
     poly(t, polyBuf, 5, T_WEB);
-    line1(t, hlx, hly, mx, my, T_TINE);
-    line1(t, mx, my, hrx, hry, T_TINE);
+    line1(t, ax, ha, mx, my, T_TINE);
+    line1(t, mx, my, bx, hb, T_TINE);
   }
+  line1(t, tineX[0], rail, tineX[TINES - 1], rail, T_TINE);        // the head rail: the plate's top edge
   for (let q = 0; q < TINES; q++) {
-    const ax = tineA[q * 2], ay = tineA[q * 2 + 1], bx = tineB[q * 2], by = tineB[q * 2 + 1];
-    line1(t, ax, ay, bx, by, T_TINE);
-    line1(t, ax + ux, ay + uy, ax + ux + (bx - ax) * 0.45, ay + uy + (by - ay) * 0.45, T_TINE);
+    const x = tineX[q];
+    line1(t, x, rail, x, tipY[q], T_TINE);
+    line1(t, x + 1, rail, x + 1, rail + Math.round((tipY[q] - rail) * 0.45), T_TINE);
   }
-  // the legs: thick at the hip, a knee boss, thin below, a 7 x 2 pad
-  const kneeOut = LINTEL.KNEE + (LINTEL.KNEE_SINK - LINTEL.KNEE) * (s.sink / LINTEL.SINK);
+  // the legs: thick at the hip, a knee boss, thin below, a 7 x 2 pad. The knees straighten as the
+  // beam rises in the tell and bow out as it sinks
+  const sinkMid = (s.sink + s.sinkR) * 0.5;
+  const kneeOut = Math.max(2.5, LINTEL.KNEE + (LINTEL.KNEE_SINK - LINTEL.KNEE) * (sinkMid / LINTEL.SINK));
   for (let q = 0; q < 2; q++) {
     const f = s.feet[q];
     const hx = q === 0 ? lx : rx, hy = q === 0 ? ly : ry;
@@ -767,13 +1000,15 @@ function draw(i: number, env: DrawEnv): void {
     // a leg shorter than standing (the higher pad on a stair) bends its knee out further
     const dl = Math.sqrt((fx - hx) * (fx - hx) + (fy - 1 - hy) * (fy - 1 - hy));
     // (capped: a wide crouch reads as a spider; past the cap the stilts telescope instead)
-    const kOut = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - s.sink - dl) * 0.8
+    const kOut = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - sinkMid - dl) * 0.8
       + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
     leg(hx, hy, fx, fy - 1, kOut, q === 0 ? 1 : -1);
     const kx = knee[0], ky = knee[1];
-    capsule(t, hx, hy, kx, ky, 2.8, 2.0, T_MASS);
-    capsule(t, kx, ky, kx, ky, 2.7, 2.7, T_MASS);
-    capsule(t, kx, ky, fx, fy - 1, 1.8, 1.3, T_MASS);
+    kneeXY[q * 2] = kx; kneeXY[q * 2 + 1] = ky;
+    const tl = q === 0 ? T_LEGL : T_LEGR;
+    capsule(t, hx, hy, kx, ky, 2.8, 2.0, tl);
+    capsule(t, kx, ky, fx, fy - 1, 1.8, 1.3, tl);
+    capsule(t, kx, ky, kx, ky, 2.7, 2.7, T_KNEE);
     const pxl = Math.floor(f.x), pyl = Math.floor(f.y);
     for (let yy = pyl - 1; yy <= pyl; yy++) for (let xx = pxl - 3; xx <= pxl + 3; xx++) dot(t, xx, yy, T_MASS);
   }
@@ -794,9 +1029,15 @@ function draw(i: number, env: DrawEnv): void {
     const cx = lx + (rx - lx) * tt + nx * h, cy = ly + (ry - ly) * tt + ny * h;
     capsule(t, cx, cy, cx, cy, 1.25, 1.25, 0);
   }
-  // rims: the lit S4 edge where the shaft reaches it, the unlit K3 one where it does not (broken)
+  // rims: the lit S4 edge where the shaft reaches it, the unlit K3 one where it does not (broken);
+  // K3 also down the outer side of each stilt (about 1 px in 3) and on both sides of the knee
+  // bosses, so in an unlit room the frame keeps its legs (CM6)
   rim(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3));
   rim(t, T_MASS, T_K3, 0, -1, 0, 93);
+  rim(t, T_KNEE, T_K3, -1, 0, 0, 94);
+  rim(t, T_KNEE, T_K3, 1, 0, 0, 95);
+  rim(t, T_LEGL, T_K3, -1, 0, 1.5, 96 + (seed & 3));
+  rim(t, T_LEGR, T_K3, 1, 0, 1.5, 97 + (seed & 3));
   // the pits along the soffit: dark asleep, C1 at rest, C2 aware, the tell, the count
   const asleep = beh === B.SLEEP;
   if (!asleep) {
@@ -805,12 +1046,12 @@ function draw(i: number, env: DrawEnv): void {
     let flash = false;
     if (s.strikeT >= 0) {
       const tt = s.strikeT;
-      // brighten 6 ticks (one pit after another), then two flashes of 4 ticks, 4 dark between
-      if (tt < 6) hot = Math.min(PITS, 1 + Math.floor(tt * PITS / 6));
-      else if (tt < 10) hot = 0;
-      else if (tt < 14) { hot = PITS; flash = true; }
-      else if (tt < 18) hot = 0;
-      else if (tt < LINTEL.TELL_T) { hot = PITS; flash = true; }
+      // brighten over 6 ticks (one pit after another), then two flashes of 6 ticks, 6 dark between,
+      // then steady to the drop (MOTION.md 3.4: t0-5, t6-11, t12-17, t18-23, t24-27)
+      if (tt < LINTEL.FLASH1) hot = Math.min(PITS, 1 + Math.floor(tt * PITS / LINTEL.FLASH1));
+      else if (tt < LINTEL.FLASH1 + LINTEL.FLASH_T) { hot = PITS; flash = true; }
+      else if (tt < LINTEL.FLASH2) hot = 0;
+      else if (tt < LINTEL.FLASH2 + LINTEL.FLASH_T) { hot = PITS; flash = true; }
       else hot = PITS;
     } else if (r && r.shown > hot) hot = r.shown;
     for (let q = 0; q < PITS; q++) {
@@ -820,7 +1061,7 @@ function draw(i: number, env: DrawEnv): void {
       const order = q === 2 ? 0 : q === 1 ? 1 : q === 3 ? 2 : q === 0 ? 3 : 4;
       const lit = order < hot;
       dot(t, px, py, lit ? (flash ? T_PITHOT : T_PIT) : T_PITDIM);
-      dot(t, px, py + 1, T_PITDIM);
+      dot(t, px, py + 1, lit && flash ? T_PITHOT : T_PITDIM);     // a flash is 2 px tall
     }
   }
   // the catch, pinned where it was under the teeth, its light going out
@@ -830,25 +1071,60 @@ function draw(i: number, env: DrawEnv): void {
     for (let yy = -1; yy <= 1; yy++) for (let xx = big ? -4 : -3; xx <= (big ? 4 : 3); xx++) if (Math.abs(xx) + Math.abs(yy) < (big ? 5 : 4)) dot(t, cx + xx, cy + yy, T_CATCH);
     if (s.eatT > LINTEL.EAT_S * 0.35 && (s.eatT > LINTEL.EAT_S * 0.7 || ((env.sim.tick >> 2) & 1) === 0)) dot(t, cx, cy - 1, T_CATCHLIT);
   }
+  // drips after the lift: 1 x 2 px, falling to the line, where each rings
+  const w = env.sim.water;
+  if (r && r.dripN > 0) {
+    let live = 0;
+    for (let k = 0; k < r.dripN; k++) {
+      const o = k * 3;
+      if (!(r.drips[o + 1] === r.drips[o + 1])) continue;
+      r.drips[o + 2] += 0.12; r.drips[o + 1] += r.drips[o + 2];
+      const x = r.drips[o], y = r.drips[o + 1], ln = w.surfaceY(x, y);
+      if ((ln === ln && y >= ln) || env.sim.world.solidAt(x, y, WHO.ANIMAL)) {
+        if (ln === ln && y >= ln) w.ringAt(x, ln);
+        r.drips[o + 1] = NaN; continue;
+      }
+      dot(t, Math.floor(x), Math.floor(y), T_DRIP); dot(t, Math.floor(x), Math.floor(y) - 1, T_DRIP);
+      live++;
+    }
+    if (!live) r.dripN = 0;
+  }
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
-  // rings where the stilts break the line: on a landing, every 2 to 4 s standing, and where a
-  // tooth at the line touches it (alive detail 1)
-  if (r && (r.ringLand || r.ringIdle)) {
-    const w = env.sim.water;
+  // the plate's hem shadow on the line under it, from the tell's first flash until the comb is up
+  const padMid = (s.feet[0].y + s.feet[1].y) * 0.5 - 1;
+  const ln0 = w.surfaceY(s.bx, padMid);
+  const shading = (s.strikeT >= LINTEL.FLASH1) || s.liftT >= 0 || (s.caught >= 0 && s.eatT > 0);
+  if (shading && ln0 === ln0 && ln0 > rail && ln0 < padMid) w.shade(tineX[0], tineX[TINES - 1] + 1, ln0, 0.8);
+  // rings where the stilts break the line: on a landing, every 2 to 4 s standing, on the tell's two
+  // flashes, and where a tooth at the line touches it (alive detail 1)
+  if (r && (r.ringLand || r.ringIdle || r.ringTell)) {
     for (let q = 0; q < 2; q++) {
       const f = s.feet[q];
       const ln = w.surfaceY(f.x, f.y - 1);
       if (!(ln === ln) || ln >= f.y - 1 || ln < f.y - LINTEL.HIP_H) continue;
-      if ((r.ringLand && q === s.landK) || (r.ringIdle && f.planted)) { w.ringAt(f.x - 2, ln); w.ringAt(f.x + 2, ln); }
+      if ((r.ringLand && q === s.landK) || ((r.ringIdle || r.ringTell) && f.planted)) { w.ringAt(f.x - 2, ln); w.ringAt(f.x + 2, ln); }
     }
     if (r.ringLand) {
       for (let q = 0; q < TINES; q++) {
-        const bx = tineB[q * 2], by = tineB[q * 2 + 1];
-        const ln = w.surfaceY(bx, by);
-        if (ln === ln && Math.abs(by - ln) <= 1.5) { w.ringAt(bx, ln); break; }
+        const ln = w.surfaceY(tineX[q], tipY[q]);
+        if (ln === ln && Math.abs(tipY[q] - ln) <= 1.5) { w.ringAt(tineX[q], ln); break; }
       }
     }
-    r.ringLand = false; r.ringIdle = false;
+    r.ringLand = false; r.ringIdle = false; r.ringTell = false;
+  }
+  // the tracked points for the principles sheets (debug data, MOTION.md 7)
+  const mo = env.motion;
+  if (mo.on && mo.id === i) {
+    mo.put(TRACK.CENTRE, (lx + rx) * 0.5, (ly + ry) * 0.5);
+    for (let q = 0; q < 2; q++) mo.put(TRACK.FOOT, s.feet[q].x, s.feet[q].y);
+    for (let q = 0; q < 2; q++) mo.put(TRACK.KNEE, kneeXY[q * 2], kneeXY[q * 2 + 1]);
+    mo.put(TRACK.HEM, cx0, (hemY[2] + hemY[3]) * 0.5);
+    mo.put(TRACK.ACT0, tineX[0], rail);
+    mo.put(TRACK.ACT1, tineX[TINES - 1] + 1, Math.max(tipY[0], tipY[1], tipY[2], tipY[3], tipY[4], tipY[5]));
+    let iron = 0;
+    const d = t.data, nn = t.w * t.h;
+    for (let k = 0; k < nn; k++) if (d[k] !== 0) iron++;
+    mo.flesh = 0; mo.iron = iron;
   }
 }
 
@@ -865,13 +1141,13 @@ function enter(i: number, env: SimEnv): void {
   const sim: LintelSim = {
     hipL: { x: x - span / 2, y: pad + 1 - LINTEL.HIP_H, px: x - span / 2, py: pad + 1 - LINTEL.HIP_H, r: 4, m: 6 },
     hipR: { x: x + span / 2, y: pad + 1 - LINTEL.HIP_H, px: x + span / 2, py: pad + 1 - LINTEL.HIP_H, r: 4, m: 6 },
-    feet: [], span, bx: x, hipH: LINTEL.HIP_H, sink: 0, drop: 0,
+    feet: [], span, bx: x, hipH: LINTEL.HIP_H, sink: 0, sinkR: 0, drop: 0,
     stepK: -1, stepT: 0, stepC: 0, stepD: 0, bx0: x, toX: x, toY: pad, holdT: 0, landT: 999, landK: -1, freeze: 0, blocked: -1,
-    wantX: NaN, goal: -1, badGoal: -1, stalk: false,
-    ghosts: makeGhosts(2), prey: -1, preyA: 0, strikeT: -1, liftT: -1, recover: 9, sinceCommit: 9, eatT: 0,
+    wantX: NaN, wantY: NaN, goal: -1, via: -1, climb: 0, badGoal: -1, stalk: false,
+    ghosts: makeGhosts(2), prey: -1, preyA: 0, strikeT: -1, liftT: -1, recover: 9, sinceCommit: LINTEL.GAP_S, eatT: 0,
     caught: -1, caughtSp: 0, caughtX: 0, caughtY: 0, noPrey: (st.seed[i] >>> 8) / 16777216 * 20,
     count: 0, soundX: x, soundT: 0, ppx: env.player.wx, ppy: env.player.wy, starve: 0, atRoost: false,
-    scores: new Float32Array(NB), heard: new Float32Array(2),
+    scores: new Float32Array(NB), ear: makeEar(),
   };
   for (let k = 0; k < 2; k++) {
     const fx = x + (k === 0 ? -0.5 : 0.5) * span;
@@ -905,10 +1181,12 @@ function leave(i: number, env: SimEnv): void {
 }
 
 /** The abstract record (CREATURES.md 2.4 "Off-screen"): individual on nodes of its ground; each
- *  tide step re-plans its route. From the knock to high slack's end it walks to the r30 roost and
- *  sleeps there through high slack; at the ebb it comes down to its lair; with no prey for 40 s it
- *  wades on; water over 45 px sends it to shallower ground; at a pool node with Floats within
- *  60 px, one catch per 60 s when hungry. Starves 180 s at full hunger. */
+ *  tide step re-plans its route. From the knock to the ebb it walks to the r30 roost (the same goal
+ *  and nextHop as a body) and sleeps there through high slack; from the ebb it walks back to its
+ *  lair; with no prey for 40 s it wades on; water over 45 px sends it to shallower ground; at a pool
+ *  node with Floats within reach, one catch per CATCH_S when hungry, the rate measured on watched
+ *  Lintels (R13). It never steps into the visible room while a Lintel is shown there: it waits at
+ *  the link. Starves 180 s at full hunger. */
 function abstractStep(i: number, env: SimEnv, dt: number): void {
   const st = env.store, eco = env.eco, nav = env.nav, body = BODY.WADER, step = nav.step;
   if (st.node[i] < 0) st.node[i] = nav.nearest(st.x[i], st.y[i], body);
@@ -939,9 +1217,15 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
   const at = st.node[i], room = nav.nodes[at].room;
   const a = nav.anchor(at, body);
   const depth = a >= 0 ? nav.depthAt(room, a, step) : -1;
-  const alarm = alarmOf(env);
+  const alarm = tide.knocked && tide.phase !== PHASE.EBB;
+  const roost = alarm ? nav.roosts(SPECIES.LINTEL)[0] ?? -1 : -1;
+  const routed = roost >= 0 && (roost === at || nav.cost(at, roost, body, step) < Infinity);
   let beh: number = B.FRAME, goal = -1;
-  if (depth > LINTEL.DEEP || (a >= 0 && !nav.legalTile(room, a, body, step))) {
+  if (alarm && routed) {
+    // the tide's walk to the roost, and the night there
+    if (roost === at) beh = tide.phase === PHASE.HIGH_SLACK && (st.rest[i] > 0.7 || beh0 === B.SLEEP) ? B.SLEEP : B.ROOST;
+    else { beh = B.ROOST; goal = roost; }
+  } else if (depth > LINTEL.DEEP || (a >= 0 && !nav.legalTile(room, a, body, step))) {
     beh = B.RETREAT;
     const lt = nav.local(at, body, step), ids = nav.table.byRoom[room];
     let bd = Infinity;
@@ -956,15 +1240,11 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     const roost = roostNode(nav, pxBuf[0], pxBuf[1] + 2);
     if (roost === at || roost < 0) beh = tide.phase === PHASE.HIGH_SLACK && (st.rest[i] > 0.7 || beh0 === B.SLEEP) ? B.SLEEP : B.ROOST;
     else { beh = B.ROOST; goal = roost; }
-  } else if (tide.phase === PHASE.EBB && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.RETREAT || (beh0 === B.DOWN && st.target[i] >= 0 && st.target[i] !== at))) {
-    // come down within 20 s of the ebb: to its lair, or hungry, after the rafts
+  } else if (!alarm && st.home[i] >= 0 && st.home[i] !== at && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.RETREAT || beh0 === B.DOWN)) {
+    // from the ebb: back down the route to its lair (interfaces 2.3)
     beh = B.DOWN;
-    if (beh0 !== B.DOWN) {
-      nav.anchorPx(at, body, pxBuf);
-      st.target[i] = st.hunger[i] >= 0.4 ? wadeNode(env, eco, nav, i, pxBuf[0], pxBuf[1] + 2, true) : st.home[i];
-      if (st.target[i] < 0) st.target[i] = st.home[i];
-    }
-    goal = st.target[i];
+    st.target[i] = st.home[i];
+    goal = st.home[i];
   } else {
     // frame here: a catch when Floats come within reach of the pool
     nav.anchorPx(at, body, pxBuf);
@@ -977,7 +1257,7 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
       if (Math.abs(pxBuf[0] - lx) > LINTEL.ABS_REACH || Math.abs(pxBuf[1] - ly) > LINTEL.REACH) continue;
       if (c > most) { most = c; prey = id; }
     }
-    if (prey >= 0 && st.hunger[i] >= 0.4 && rnd(st.rng, i) < dt / LINTEL.CATCH_S) {
+    if (prey >= 0 && st.hunger[i] > LINTEL.HUNGRY && rnd(st.rng, i) < dt / LINTEL.CATCH_S) {
       nav.anchorPx(prey, BODY.LINE, pxBuf);
       eco.addCount(room, prey, SPECIES.FLOAT, -1);
       env.events.emit({ kind: 'death', id: -1, species: SPECIES.FLOAT, wx: pxBuf[0], wy: pxBuf[1], by: i });
@@ -986,9 +1266,9 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     // abstract records keep the "no prey seen" clock in vx (they do not move between nodes by it)
     st.vx[i] = prey >= 0 ? 0 : st.vx[i] + dt;
     if (beh0 === B.WADE && st.target[i] >= 0 && st.target[i] !== at) { beh = B.WADE; goal = st.target[i]; }
-    else if (st.vx[i] >= LINTEL.NO_PREY_S) {
+    else if (st.vx[i] >= (st.hunger[i] > LINTEL.HUNGRY ? LINTEL.NO_PREY_HUNGRY_S : LINTEL.NO_PREY_S)) {
       nav.anchorPx(at, body, pxBuf);
-      goal = wadeNode(env, eco, nav, i, pxBuf[0], pxBuf[1] + 2, st.hunger[i] >= 0.4);
+      goal = wadeNode(env, eco, nav, i, pxBuf[0], pxBuf[1] + 2, st.hunger[i] > LINTEL.HUNGRY);
       if (goal >= 0) { beh = B.WADE; st.target[i] = goal; }
       st.vx[i] = 0;
     }
@@ -996,8 +1276,16 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
   st.behaviour[i] = beh;
   if (beh !== B.WADE && beh !== B.DOWN) st.target[i] = -1;
   if (goal < 0 || goal === at) { if (beh === B.WADE || beh === B.DOWN) { st.behaviour[i] = B.FRAME; st.target[i] = -1; } return; }
-  const next = nav.nextHop(at, goal, body, step);
-  if (next < 0) { if (beh === B.WADE || beh === B.DOWN) { st.behaviour[i] = B.FRAME; st.target[i] = -1; } return; }
+  const next = beh === B.DOWN ? hopToward(nav, at, goal) : nav.nextHop(at, goal, body, step);
+  if (next < 0) {
+    // on the ebb a route home that is still under water is waited for; one that never opens is not
+    const wait = beh === B.DOWN && nav.cost(at, goal, body, 0) < Infinity;
+    if (!wait && (beh === B.WADE || beh === B.DOWN)) { st.behaviour[i] = B.FRAME; st.target[i] = -1; }
+    return;
+  }
+  // one Lintel body per room (R13): the visible room shows another, so it waits at the link
+  const nr = nav.nodes[next].room;
+  if (nr !== room && nr === env.view.room && eco.shows(nr, SPECIES.LINTEL, i)) return;
   st.timer[i] = Math.max(dt, nav.cost(at, next, body, step));
   st.node[i] = next;
 }

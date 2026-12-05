@@ -149,6 +149,12 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
         const i = y * W + x;
         if (solid[i] && layer < LAYER.SOLID) return;
         const o = i * 4;
+        // Round 2 (AD4): a far hall now stands behind machines and near piers. Its pixels take no
+        // light (factor 0); a nearer surface painted over one takes light again (a painter that
+        // wants another factor sets it after this, as every painter does).
+        if (layer !== LAYER.FAR && (geom[o + 3] & GEOM.LAYER_MASK) === LAYER.FAR && (mark[o + 3] & MARK.FAR_STEP)) {
+          light[o + 2] = 100; light[o + 3] = 255;
+        }
         albedo[o] = (rgb >> 16) & 255; albedo[o + 1] = (rgb >> 8) & 255; albedo[o + 2] = rgb & 255;
         albedo[o + 3] = height < 0 ? 0 : height > 255 ? 255 : height | 0;
         let f = flags & (GEOM.FLAT | GEOM.OVER | GEOM.COPPER);

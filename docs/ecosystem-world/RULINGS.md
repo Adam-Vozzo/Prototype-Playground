@@ -247,8 +247,8 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   `CREATURES.md` 0.2, 4.1 and moment 2 are corrected to match; the 8 px bunch is dropped.
 - **The Lintel has a tide now.** With no Shutter yet, Retreat and Roost must work on
   their own. At the knock a Lintel leaves its pool and walks its route to the roost in r30 (r11,
-  r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs go into
-  r01 and r21 as well; one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
+  r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs are in
+  r11, r21 and r31 (see "Rulings made during round 2" below); one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
   high tide. **A room never shows two Lintels at once**: the second waits at the link. This is also
   the look rule (one colossal thing per room). It means one real body per room: the unwatched
   world may count any number in a room, so all of them can be at the roost in r30 at high slack
@@ -346,6 +346,34 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   and the one command that regenerates each round's set.
 - **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
   is listed when the loop ends or when the owner asks, whichever is first.
+
+**Rulings made during round 2** (from the builders' reports).
+
+- **Lairs are in the tidal row only: r11, r21 and r31.** This replaces "lairs go into r01 and r21".
+  No wader can enter r01 (its links are 6 tiles tall and a Lintel needs 14), so r01 is the room
+  where grazers are safe from it. The drowned row has no lair: a Lintel there has no route to the
+  roost. Bottom-row rooms are hunted only by what lives in them.
+- **A lair is where the food is.** A lair's pool is one the room's Floats use at low slack, and a
+  wader can reach it from the room's other pools. r11's lair moves or its pools are joined. The
+  route from each lair to the roost has ground a wader can stand on at every tide step until the
+  Lintel has passed.
+- **The Lintel's economy.** It is a patient, heavy animal: one catch feeds it for two tides, and it
+  starves only after six tides without one. It hunts from its return on the ebb until the knock
+  and strikes no more often than once in 8 s. With that and prey in its lair pool, a Lintel that
+  dies in 20 tides is a fault to find, not a number to restock.
+- **The Float's economy.** Floats cross between rows with the tide (`nav.carry`), breed where a
+  raft has food, and are not restocked into a room that cannot feed them. Births make up for
+  deaths over 20 tides; the director's releases are for a room emptied by a hunter, never the
+  species' main supply.
+- **Food light does not grow in step with food.** A colony's light rises more slowly than its
+  pixel count, so a room can carry 0.5 % of emitters or more without a green wash and without
+  breaking the limit above L* 70. This is a picture change and is made in the art pass after
+  integration, not by a cost task.
+- **Round 2 ends with a polish pass before the critics.** After integration the lead looks at the
+  captures, then two small builder tracks run: an art pass (the wash, the volute as a solid shape,
+  the still-water mirror, the low-tide mid band lost in r22, r31 and r32) and a motion pass (what
+  `MOTION.md` asks for and no builder built: the Lintel step's anticipation and un-twinned knees,
+  the player's area limits on the turn and uncurl). Then the captures are made again.
 
 ## R14. The twelve principles of animation are the motion standard (owner's guidance)
 

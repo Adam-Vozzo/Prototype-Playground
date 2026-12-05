@@ -617,7 +617,10 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
       if (m.kind === 'seam' && !n4.some((c) => c === T.MASONRY || c === T.PIPE) && backPlane(room, m.tx, m.ty) !== 'brick') e('rule 5', `${markStr(m)} touches no # or % and its back plane is not brick (R2)`);
       if (m.kind === 'rivet' && !n4.some((c) => c === T.IRON) && !machines.some((p) => inBox(p, m.tx, m.ty))) e('rule 5', `${markStr(m)} touches no I and lies in no machine's box (R2)`);
       if (m.kind === 'string') {
-        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1) && !inBox(p, m.tx, m.ty));
+        // round 2 (AD5): a painted machine's lower edge lies inside its box (r11's leaf ends at row 23 of
+        // a box to row 30), so a string under the machine's body inside the box hangs from it too;
+        // the bake's lip beads find the painted edge
+        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1));
         const bed = room.biome === 'drowned' && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1));
         if (!hangs && !bed) e('rule 5', `${markStr(m)} has no solid or machine edge directly above (nor, in the drowned row, a bed below)`);
       }
@@ -642,7 +645,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     for (const m of room.marks) {
       if (solidA(t[idx(m.tx, m.ty)]) && m.kind !== 'home-float') e('rule 7', `${markStr(m)} is on a solid tile`);
       switch (m.kind) {
-        case 'start': case 'home-stud': case 'home-lintel': case 'rest':
+        case 'start': case 'home-stud': case 'home-lintel': case 'roost-lintel': case 'rest':
           if (!floorBelow(m)) e('rule 7', `${markStr(m)} does not stand on solid or =`);
           break;
         case 'home-turnkey':
@@ -781,6 +784,10 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         case 'home-lintel':
           ok = floorBelow(m) && steps.some((w) => depthAt(w, x, y) <= 45);
           why = 'a Lintel needs a floor dry or under at most 45 px of water';
+          break;
+        case 'roost-lintel':   // round 2 (R13): the roost stands out the flood, so it must be dry at every step
+          ok = floorBelow(m) && steps.every((w) => depthAt(w, x, y) === 0);
+          why = 'the Lintels\' roost needs a floor that stays dry at every tide step';
           break;
         case 'home-shutter':
           ok = steps.some((w) => depthAt(w, x, y) >= 20);

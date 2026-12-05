@@ -2,6 +2,17 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the lead, after the first eight builders reported
+
+- `MOTION.md`: apply the builders' requests that name it (the player's turn row as built; the
+  Lintel's comb slide is 20 px, not 46) and fill each animal's "Built" column from the code as it
+  stands. Change nothing else in it.
+- `CREATURES.md` 2.4: the Lintel's hunt and its unwatched catch share one rate (a hunger gate and
+  the watched catch interval, as `species/lintel.ts` has them); its economy and its lairs are in
+  `RULINGS.md` R13, "Rulings made during round 2".
+- `WORLD.md`: all seven machines are painted; far bays, gratings, growth points and the louvre's
+  bars are in the room files' headers and `world/FORMAT.md`.
+
 ## From the architect, added after this brief was cut
 
 Fold `world/FORMAT.md`'s "Round 2 additions" into `WORLD.md` 4.5, and bring `ENGINE.md` 2.1 (its

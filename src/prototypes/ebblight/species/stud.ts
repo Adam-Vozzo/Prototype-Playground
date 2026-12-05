@@ -21,16 +21,30 @@
 // every hop narrows the slot for 2 ticks; (3) two Studs meeting at the edge of one disc both
 // clamp, then turn away.
 //
+// Round 2 (R12, AD6): a slot is open only while its Stud grazes, and at most STUD.OPEN_MAX are
+// open in view at once (a hungry Stud waits, shut, for a turn); a resting Stud is shut, one more
+// bolt. No Stud stands 4-adjacent to another: its disc, its climb goal and the place it sits are
+// two tiles (10 px) or more from every other Stud, and one that finds itself closer makes room.
+// Life at rest (CM3, R14, MOTION 3.3): while grazing, the bite (slot to NARROW for 3 ticks every
+// 120 to 240, seeded) drops a 1 px crumb 3 px over 6 ticks; a hop (personal period 18 to 22
+// ticks) jolts the leading rim pixel for 2 ticks; a clamp from an open slot flares WIDE first.
+// No light ever slides inside the slot (R14: that would be a pupil).
+// Senses (EB7, R13): shade (a body passing in front of a light within 14 px, or the light at its
+// pixel dropping) and vibration (every sound since its last sense, kit/senses listen); what the
+// species table says it fears reaches it only through those, never as a bare distance.
+//
 // Off-screen (counted, abstractCount): a count and a mean reserve per node, with the same bite
 // values, the knock's climb above the crust, the wet band, light-fall lures, budding, the
 // over-the-clamp rule (the oldest stop eating) and starvation.
 import {
-  BODY, COLS, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, REL, ROWS, SENSE_EVERY, SPECIES,
-  SPECIES_COUNT, TILE, W, WHO,
+  BODY, COLS, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, ROWS, SENSE_EVERY, SPECIES,
+  SPECIES_COUNT, TILE, TRACK, W, WHO,
   type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
-import { rnd } from '../core/rng';
-import { decay, logistic, pick, relation, relIntensity, relType, urgency2 } from '../kit/brain';
+import { hashU32, rnd } from '../core/rng';
+import { decay, logistic, pick, urgency2 } from '../kit/brain';
+import { nextAt, personal } from '../kit/motion';
+import { listen, makeEar, type Ear } from '../kit/senses';
 
 /** The Stud's numbers (CREATURES.md 2.2, 4.2, 4.3). */
 export const BITE = {
@@ -43,6 +57,12 @@ export const STUD = {
   DISC_S: 40, DISC_R0: 6, DISC_R1: 9, FOOD_PX: 60, LURE_PX: 80, LIGHT_PX: 30, VIB_PX: 20, SHADE_PX: 14,
   MOVE_B: 0.2, START_HUNGER: 0.35, STOP_HUNGER: 0.1, REST_S: 600, SLEEP_S: 90, BUD_S: 120, BUD_GROW_S: 270,
   SEAM_REACH: 14, RIVET_REACH: 16, CLAMP_DRAIN: 0.5,
+  OPEN_MAX: 4,         // R12: open slots in view at once
+  APART: 2 * TILE,     // R12: px (Chebyshev) between any two Studs: never 4-adjacent
+  EYES_PX: 20,         // two open slots on one row never closer than this (no pair of eyes)
+  NODE_MAX: 2,         // EB4: Studs a climb sends to one node
+  BITE0: 120, BITE1: 240,   // ticks between bites while grazing (MOTION 3.3)
+  BUD_K: 0.88,         // budding stops at this share of the map's ceiling (EB4)
 } as const;
 
 const B = { GRAZE: 0, CREEP: 1, LIGHT: 2, CLAMP: 3, SHELTER: 4, CLIMB: 5, SIT: 6, FALLEN: 7 } as const;
@@ -70,10 +90,19 @@ interface StudSim {
   hopped: number;         // ticks since the last hop (the slot narrows for 2)
   sideStep: number;        // hop counter: the diagonal pair of feet in side view
   side: boolean;           // walking along a floor: side pose
+  hopPeriod: number;       // ticks: its own hop period, 18 to 22 (MOTION 3.3)
+  hopDx: number; hopDy: number;   // the last hop's direction (the rim jolt's side)
+  ear: Ear;
+  felt: number;            // what it felt this sense, for the trace: a creature, -1
   scores: Float32Array;
 }
 
-interface StudRig { slot: number; slotV: number }
+interface StudRig {
+  slot: number; slotV: number;
+  biteAt: number;          // sim tick of the next bite while grazing
+  biteT: number;           // sim tick the last bite started, -1e9 none
+  wasOpen: boolean; flareT: number;   // a clamp from an open slot flares WIDE first
+}
 
 const roomOf = (wx: number, wy: number): number => {
   const c = Math.floor(wx / W), r = Math.floor(wy / H);
@@ -110,6 +139,48 @@ function strandedWet(env: SimEnv): boolean {
 
 const pxBuf = new Float32Array(2);
 
+/** Is (px, py) two tiles or more (Chebyshev) from every other real Stud and from every other Stud's
+ *  goal point, and, for an open slot, EYES_PX from every open slot on its row? (R12) */
+function roomFor(env: SimEnv, i: number, px: number, py: number, open: boolean): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+    const dx = Math.abs(st.x[j] - px), dy = Math.abs(st.y[j] - py);
+    if (dx < STUD.APART && dy < STUD.APART) return false;
+    const sj = st.sim[j] as StudSim | null;
+    if (sj && (sj.goal >= 0 || sj.site >= 0) && Math.abs(sj.gx - px) < STUD.APART && Math.abs(sj.gy - py) < STUD.APART) return false;
+    if (open && st.behaviour[j] === B.GRAZE && dy <= 3 && dx < STUD.EYES_PX) return false;
+  }
+  return true;
+}
+
+/** Real Studs in view with an open slot (grazing and dry), other than i. */
+function openCount(env: SimEnv, i: number): number {
+  const st = env.store;
+  let n = 0;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD || st.behaviour[j] !== B.GRAZE) continue;
+    const sj = st.sim[j] as StudSim | null;
+    if (sj && !sj.wet) n++;
+  }
+  return n;
+}
+
+// a ring of offsets, nearest first: where a crowded Stud looks for room (px)
+const ROOM_RING = [10, 0, -10, 0, 0, 10, 0, -10, 10, 10, -10, 10, 10, -10, -10, -10, 15, 0, -15, 0, 0, 15, 0, -15, 15, 5, -15, 5, 15, -5, -15, -5, 20, 0, -20, 0, 0, 20, 0, -20];
+
+/** A free point near (x, y) two tiles from every other Stud, written to pxBuf; false for none. */
+function freeNear(env: SimEnv, i: number, x: number, y: number): boolean {
+  for (let k = 0; k < ROOM_RING.length; k += 2) {
+    const px = x + ROOM_RING[k], py = y + ROOM_RING[k + 1];
+    if (!passable(env, px, py)) continue;
+    if (!roomFor(env, i, px, py, false)) continue;
+    pxBuf[0] = px; pxBuf[1] = py;
+    return true;
+  }
+  return false;
+}
+
 /** Site index -> its nav node, for one room. */
 function siteNode(nav: Nav, room: number, site: number): number {
   const ids = nav.table.byRoom[room];
@@ -126,6 +197,8 @@ function stepsTo(env: SimEnv, room: number, node: number, wx: number, wy: number
   return f[ty * COLS + tx];
 }
 
+const NX = [1, -1, 0, 0], NY = [0, 0, 1, -1];
+
 /** One hop: 1 px toward the goal point, following the nav field when the goal is a node. */
 function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
   const st = env.store;
@@ -139,9 +212,8 @@ function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
     const here = cx >= 0 && cy >= 0 && cx < COLS && cy < ROWS ? f[cy * COLS + cx] : -1;
     if (here > 0) {
       // the neighbouring tile one step nearer, in a fixed order
-      const nx = [1, -1, 0, 0], ny = [0, 0, 1, -1];
       for (let k = 0; k < 4; k++) {
-        const ax = cx + nx[k], ay = cy + ny[k];
+        const ax = cx + NX[k], ay = cy + NY[k];
         if (ax < 0 || ay < 0 || ax >= COLS || ay >= ROWS) continue;
         if (f[ay * COLS + ax] === here - 1) { tx = (ox + ax) * TILE + 2; ty = (oy + ay) * TILE + 2; break; }
       }
@@ -160,30 +232,35 @@ function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
     st.x[i] = x + mx; st.y[i] = y + my;
     st.vx[i] = mx * 3; st.vy[i] = my * 3;
     if (mx !== 0) st.facing[i] = mx > 0 ? 1 : -1;
-    s.hopped = 0; s.sideStep++;
+    s.hopped = 0; s.sideStep++; s.hopDx = mx; s.hopDy = my;
     return true;
   }
   return false;
 }
 
-/** A disc centre on the site's colony: within reach of the anchor, on dry back plane. */
-function pickDisc(env: SimEnv, i: number, s: StudSim, room: number, site: number): void {
+/** A disc centre on the site's colony: within reach of the anchor, on dry back plane, with room
+ *  round it (R12); false when the colony has no such point now. */
+function pickDisc(env: SimEnv, i: number, s: StudSim, room: number, site: number): boolean {
   const st = env.store;
   const def = env.eco.sites(room)[site];
   const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
   const ax = ox + def.tx * TILE + 2, ay = oy + def.ty * TILE + 2;
   const reach = (def.kind === 'rivet' ? STUD.RIVET_REACH : STUD.SEAM_REACH) - 3;
   let bx = ax, by = ay, bd = Infinity;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 10; k++) {
     const a = rnd(st.rng, i) * Math.PI * 2, r = rnd(st.rng, i) * reach;
     const px = Math.round(ax + Math.cos(a) * r), py = Math.round(ay + Math.sin(a) * r);
     if (!passable(env, px, py)) continue;
+    // R12: two tiles from every other Stud, and no pair of open slots on one row
+    if (!roomFor(env, i, px, py, true)) continue;
     // the disc's edge: near where it stands now
     const d = Math.abs(px - st.x[i]) + Math.abs(py - st.y[i]);
     if (d < bd) { bd = d; bx = px; by = py; }
   }
+  if (bd === Infinity) return false;
   s.site = site; s.gx = bx; s.gy = by; s.discT = 0;
   s.discR = STUD.DISC_R0 + Math.floor(rnd(st.rng, i) * (STUD.DISC_R1 - STUD.DISC_R0 + 1));
+  return true;
 }
 
 /** The best site to graze, scored b over the Studs on it, + 0.25 for the wet band, - distance. */
@@ -224,7 +301,8 @@ function sense(i: number, env: SimEnv): void {
   if (room < 0) return;
   const rdef = env.world.def.rooms[room];
   const hunger = st.hunger[i];
-  // ---- senses ----
+  s.felt = -1;
+  // ---- senses (EB7): shade and vibration; nothing reaches it as a bare distance ----
   const light = env.light.at(x, y, i);
   const ref = Math.max(s.l1, s.l2);
   // shade: a 30 % drop in 0.15 s; the absolute floor keeps a neighbour's gut lamp going out from
@@ -235,24 +313,21 @@ function sense(i: number, env: SimEnv): void {
   const low = Math.min(s.l1, s.l2);
   if (still && low > 0.02 && light > low * 1.45 && light - low > 0.25) st.fear[i] += 0.5;  // a sudden brightening
   s.l2 = s.l1; s.l1 = light;
-  // something passing in front of a light near it (alive detail 1)
+  // something passing in front of a light near it (alive detail 1): the player or any other animal
+  // that is not a grazer, whatever the table says of it (a feared one reaches it this way)
   if (light > 0.12) {
     for (let j = 0; j < st.high; j++) {
       if (j === i || !st.alive[j] || !st.real[j] || st.species[j] === SPECIES.STUD || st.species[j] === SPECIES.FLOAT) continue;
       const dx = st.x[j] - x, dy = st.y[j] - y;
       if (dx * dx + dy * dy > STUD.SHADE_PX * STUD.SHADE_PX) continue;
       const moving = j === 0 ? !env.player.still : st.vx[j] * st.vx[j] + st.vy[j] * st.vy[j] > 4;
-      if (moving) { st.fear[i] += 0.8; break; }
+      if (moving) { st.fear[i] += 0.8; s.felt = j; break; }
     }
   }
-  // fear of what the table says it fears (a Turnkey, F8)
-  for (let j = 1; j < st.high; j++) {
-    if (!st.alive[j] || !st.real[j] || j === i) continue;
-    const rel = relation(env.species, SPECIES.STUD, st.species[j]);
-    if (relType(rel) !== REL.FEARS && relType(rel) !== REL.UNEASY) continue;
-    const dx = st.x[j] - x, dy = st.y[j] - y, d2 = dx * dx + dy * dy;
-    if (d2 < 30 * 30) st.fear[i] += relIntensity(rel) * 0.6;
-  }
+  // vibration through the wall: every sound since the last sense (listen, from update)
+  const heard = s.ear.loud, hx = s.ear.x, hy = s.ear.y;
+  if (heard > 0) st.fear[i] += 0.6 * Math.min(1, heard * 2);
+  s.ear.loud = 0;
   // a standoff (alive detail 3): another Stud on the same disc within 4 px
   if (s.meetT <= 0 && s.site >= 0) {
     for (let j = 1; j < st.high; j++) {
@@ -262,16 +337,8 @@ function sense(i: number, env: SimEnv): void {
       const dx = st.x[j] - x, dy = st.y[j] - y;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) continue;
       const t = 1.2 + rnd(st.rng, i) * 0.6;
-      for (const k of [i, j]) {
-        const sk = st.sim[k] as StudSim;
-        sk.clampT = Math.max(sk.clampT, t); sk.meetT = 8;
-        const ox = k === i ? st.x[j] : x, oy = k === i ? st.y[j] : y;
-        sk.awayX = st.x[k] + Math.sign(st.x[k] - ox || (k === i ? -1 : 1)) * 8;
-        sk.awayY = st.y[k] + Math.sign(st.y[k] - oy) * 3;
-        sk.awayT = 6;
-        sk.site = -1;
-        st.behaviour[k] = B.CLAMP; st.hold[k] = Math.round(t * 60);
-      }
+      standoff(env, i, j, t);
+      standoff(env, j, i, t);
       break;
     }
   }
@@ -280,9 +347,10 @@ function sense(i: number, env: SimEnv): void {
   s.wet = wet;
   const alarm = alarmOf(env);
   const crust = rdef && rdef.biome === 'tidal' && typeof rdef.tideHigh === 'number' ? rdef.tideHigh : -1;
-  const bottom = Math.floor(room / MAP_COLS) === 2;
   const ty = Math.floor((y - Math.floor(room / MAP_COLS) * H) / TILE);
-  const below = alarm && ((crust >= 0 && ty >= crust) || bottom);
+  // the knock (R6): above the crust in a tidal room. In the bottom row the whole room floods: it
+  // clamps where the water finds it (R2), as the counts do (EB4)
+  const below = alarm && crust >= 0 && ty >= crust;
   // ---- scores ----
   const sc = s.scores;
   sc.fill(NaN);
@@ -294,19 +362,21 @@ function sense(i: number, env: SimEnv): void {
   const hungry = eating ? hunger > STUD.STOP_HUNGER : hunger > STUD.START_HUNGER;
   sc[B.SIT] = 0.2;
   const noEat = eco.total(env, SPECIES.STUD) > eco.clampMax(SPECIES.STUD) && (st.seed[i] & 3) === 0;
+  // R12: at most OPEN_MAX slots open in view; a Stud that would open one more waits, shut
+  const mayOpen = eating || openCount(env, i) < STUD.OPEN_MAX;
   // graze where it is, or creep to the best site
   let target = -1;
   if (hungry && !noEat) {
     const cur = s.site;
     const curB = cur >= 0 ? eco.biomass[room * MAX_SITES + cur] : 0;
-    const okCur = cur >= 0 && curB >= STUD.MOVE_B && !eco.siteWet(room, cur) && !(below && crust >= 0 && env.eco.sites(room)[cur].ty >= crust);
+    const okCur = cur >= 0 && curB >= STUD.MOVE_B && !eco.siteWet(room, cur) && !(below && env.eco.sites(room)[cur].ty >= crust);
     if (okCur) {
       const atDisc = Math.abs(s.gx - x) + Math.abs(s.gy - y) <= 1;
       const wetBand = eco.uncovered(room, cur) < 30 ? 0.25 : 0;
-      sc[atDisc ? B.GRAZE : B.CREEP] = 0.3 + urgency2(hunger) * curB + wetBand;
+      if (!atDisc || mayOpen) sc[atDisc ? B.GRAZE : B.CREEP] = 0.3 + urgency2(hunger) * curB + wetBand;
       target = cur;
     } else {
-      const b = bestSite(env, eco, nav, i, room, below && crust >= 0 ? crust : -1, tmp2);
+      const b = bestSite(env, eco, nav, i, room, below ? crust : -1, tmp2);
       if (b >= 0) {
         const d = tmp2[0];
         sc[B.CREEP] = 0.3 + hunger * Math.max(0.1, 1 - d / STUD.FOOD_PX);
@@ -343,8 +413,9 @@ function sense(i: number, env: SimEnv): void {
   let wadeX = x, wadeY = y;
   if (wadeOut) {
     let bd = Infinity;
-    for (const id of nav.table.byRoom[room]) {
-      const a = nav.anchor(id, BODY.CRAWLER);
+    const ids = nav.table.byRoom[room];
+    for (let k = 0; k < ids.length; k++) {
+      const id = ids[k], a = nav.anchor(id, BODY.CRAWLER);
       if (a < 0 || nav.depthAt(room, a, nav.step) >= 0) continue;
       nav.anchorPx(id, BODY.CRAWLER, pxBuf);
       const d = Math.abs(pxBuf[0] - x) + Math.abs(pxBuf[1] - y);
@@ -356,6 +427,19 @@ function sense(i: number, env: SimEnv): void {
   if (st.rest[i] > 0.8 || (st.behaviour[i] === B.SHELTER && st.rest[i] > 0.1)) sc[B.SHELTER] = 0.6;
   // climb out at the knock (R6): score 1, over grazing and rest, not over a clamp
   if (below && !wet) sc[B.CLIMB] = 1;
+  // R12: too close to another Stud and both at rest: the one of higher index makes room
+  let crowd = false;
+  if (!wet && s.awayT <= 0 && st.behaviour[i] !== B.CLIMB && st.behaviour[i] !== B.FALLEN) {
+    for (let j = 1; j < st.high && !crowd; j++) {
+      if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+      if (Math.abs(st.x[j] - x) >= STUD.APART || Math.abs(st.y[j] - y) >= STUD.APART) continue;
+      const sj = st.sim[j] as StudSim | null;
+      const jMoving = st.behaviour[j] === B.CREEP || st.behaviour[j] === B.CLIMB || st.behaviour[j] === B.LIGHT;
+      if (j < i || jMoving || (sj && sj.wet)) crowd = true;
+    }
+    if (crowd && freeNear(env, i, x, y)) { s.awayX = pxBuf[0]; s.awayY = pxBuf[1]; s.awayT = 6; }
+  }
+  if (s.awayT > 0 && !wet && (Math.abs(s.awayX - x) + Math.abs(s.awayY - y) > 0)) sc[B.CREEP] = Math.max(sc[B.CREEP] >= 0 ? sc[B.CREEP] : 0, 0.9);
   const prev = st.behaviour[i];
   const beh = pick(sc, NB, prev, 0.1, st.hold[i]);
   if (beh !== prev) { st.behaviour[i] = beh; st.hold[i] = HOLD; }
@@ -365,7 +449,7 @@ function sense(i: number, env: SimEnv): void {
   if (beh === B.GRAZE || beh === B.CREEP) {
     if (target === -3) { s.goal = -1; s.gx = wadeX; s.gy = wadeY; s.site = -1; }
     else if (target === -2) { s.goal = -1; s.gx = fallX; s.gy = fallY; s.site = -1; }
-    else if (target >= 0 && target !== s.site) { pickDisc(env, i, s, room, target); s.goal = siteNode(nav, room, target); }
+    else if (target >= 0 && target !== s.site) { if (pickDisc(env, i, s, room, target)) s.goal = siteNode(nav, room, target); }
     else if (target >= 0 && s.goal < 0) s.goal = siteNode(nav, room, target);
     if (s.awayT > 0 && !s.wade) { s.gx = s.awayX; s.gy = s.awayY; s.goal = -1; }
   } else if (beh === B.LIGHT) {
@@ -374,7 +458,9 @@ function sense(i: number, env: SimEnv): void {
     if (prev !== B.SHELTER) {
       // the nearest den on the back plane within 120 px, else sleep where it is (a deep joint)
       let best = -1, bd = 24;
-      for (const id of nav.table.byRoom[room]) {
+      const ids = nav.table.byRoom[room];
+      for (let k = 0; k < ids.length; k++) {
+        const id = ids[k];
         if (nav.nodes[id].kind !== 'den') continue;
         const d = stepsTo(env, room, id, x, y);
         if (d >= 0 && d < bd) { bd = d; best = id; }
@@ -383,33 +469,19 @@ function sense(i: number, env: SimEnv): void {
       if (best >= 0) { nav.anchorPx(best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y; }
     }
   } else if (beh === B.CLIMB) {
-    if (prev !== B.CLIMB || s.goal < 0) {
-      // the nearest dry node above the crust; in the bottom row the highest node it can reach
-      let best = -1, bd = Infinity, by = Infinity;
-      for (const id of nav.table.byRoom[room]) {
-        const a = nav.anchor(id, BODY.CRAWLER);
-        if (a < 0) continue;
-        const ry = Math.floor(a / COLS);
-        const d = stepsTo(env, room, id, x, y);
-        if (d < 0) continue;
-        if (crust >= 0) { if (ry < crust && d < bd) { bd = d; best = id; } }
-        else if (ry < by || (ry === by && d < bd)) { by = ry; bd = d; best = id; }
-      }
-      s.goal = best; s.site = -1;
-      if (best >= 0) { nav.anchorPx(best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y - 5; }
-    }
+    if (prev !== B.CLIMB || s.goal < 0) climbGoal(env, i, s, room, crust, x, y);
   } else if (beh === B.SIT) {
     s.goal = -1; s.gx = x; s.gy = y;
   }
   // bud: reserve over 0.9 on a site over 0.6, the room under its cap, the map under the clamp
   if (beh === B.GRAZE && st.reserve[i] > 0.9 && s.site >= 0 && st.timer[i] <= 0) {
     const b = eco.biomass[room * MAX_SITES + s.site];
-    if (b > 0.6 && !eco.noBreed(SPECIES.STUD) && rnd(st.rng, i) < SENSE_DT / STUD.BUD_S) {
-      const [, cap] = eco.roomRange(room, SPECIES.STUD);
+    if (b > 0.6 && !eco.noBreed(SPECIES.STUD) && rnd(st.rng, i) < (SENSE_DT / STUD.BUD_S) * budRoom(env, eco)) {
+      const cap = eco.roomRange(room, SPECIES.STUD)[1];
       if (eco.roomTotal(env, room, SPECIES.STUD) < cap && eco.total(env, SPECIES.STUD) < eco.clampMax(SPECIES.STUD)) {
-        const bx = passable(env, x + 4, y) ? x + 4 : x - 4;
-        if (passable(env, bx, y)) {
-          const j = st.spawn(SPECIES.STUD, bx, y, (st.seed[i] * 2654435761 + env.tick) >>> 0);
+        // a bud is set down two tiles off, with room round it (R12)
+        if (freeNear(env, i, x, y)) {
+          const j = st.spawn(SPECIES.STUD, pxBuf[0], pxBuf[1], (st.seed[i] * 2654435761 + env.tick) >>> 0);
           if (j >= 0) {
             st.real[j] = 1;
             st.reserve[j] = 0.5; st.hunger[j] = 0.5; st.timer[j] = STUD.BUD_GROW_S;
@@ -421,6 +493,53 @@ function sense(i: number, env: SimEnv): void {
       }
     }
   }
+  // ---- the sense overlay (EB6) ----
+  if (env.trace.on) {
+    env.trace.note(i, env.tick);
+    env.trace.felt[i] = s.felt;
+    env.trace.heard[i] = heard; env.trace.heardX[i] = hx; env.trace.heardY[i] = hy;
+  }
+}
+
+/** Alive detail 3: Stud k clamps for t seconds and turns away from Stud o. */
+function standoff(env: SimEnv, k: number, o: number, t: number): void {
+  const st = env.store, sk = st.sim[k] as StudSim | null;
+  if (!sk) return;
+  sk.clampT = Math.max(sk.clampT, t); sk.meetT = 8;
+  sk.awayX = st.x[k] + Math.sign(st.x[k] - st.x[o] || (k < o ? -1 : 1)) * STUD.APART;
+  sk.awayY = st.y[k] + Math.sign(st.y[k] - st.y[o]) * 3;
+  sk.awayT = 6;
+  sk.site = -1;
+  st.behaviour[k] = B.CLAMP; st.hold[k] = Math.round(t * 60);
+}
+
+/** The knock (R6, EB4): the nearest dry node above the crust it can reach, a node with a site
+ *  first, at most NODE_MAX Studs to a node; the goal point is a free spot two tiles from the rest. */
+function climbGoal(env: SimEnv, i: number, s: StudSim, room: number, crust: number, x: number, y: number): void {
+  const st = env.store, nav = env.nav, ids = nav.table.byRoom[room];
+  let best = -1, bd = Infinity;
+  for (let k = 0; k < ids.length; k++) {
+    const id = ids[k], a = nav.anchor(id, BODY.CRAWLER);
+    if (a < 0 || Math.floor(a / COLS) >= crust || nav.depthAt(room, a, nav.step) >= 0) continue;
+    const d = stepsTo(env, room, id, x, y);
+    if (d < 0) continue;
+    let taken = 0;
+    for (let j = 1; j < st.high; j++) {
+      if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+      const sj = st.sim[j] as StudSim | null;
+      if (sj && sj.goal === id && st.behaviour[j] === B.CLIMB) taken++;
+    }
+    if (taken >= STUD.NODE_MAX) continue;
+    const cost = d + (nav.table.site[id] >= 0 ? 0 : 6) + taken * 4;
+    if (cost < bd) { bd = cost; best = id; }
+  }
+  s.goal = best; s.site = -1;
+  if (best >= 0) {
+    nav.anchorPx(best, BODY.CRAWLER, pxBuf);
+    const ax = Math.round(pxBuf[0]), ay = Math.round(pxBuf[1]);
+    if (roomFor(env, i, ax, ay, false) || !freeNear(env, i, ax, ay)) { s.gx = ax; s.gy = ay; }
+    else { s.gx = pxBuf[0]; s.gy = pxBuf[1]; }
+  } else { s.gx = x; s.gy = y - 5; }
 }
 
 function update(i: number, env: SimEnv): void {
@@ -435,15 +554,17 @@ function update(i: number, env: SimEnv): void {
   const x = st.x[i], y = st.y[i];
   st.vx[i] = 0; st.vy[i] = 0;
   // vibration through the wall within 20 px; a pry on itself (events of this tick)
+  // (every other sound reaches it through the ear: listen() keeps the loudest until its sense)
   const ev = env.events.now;
   for (let k = 0; k < ev.length; k++) {
     const e = ev[k];
-    if (e.kind !== 'sound' || e.by === i || e.loud <= 0) continue;
+    if (e.kind !== 'sound' || e.by === i || e.loud <= 0 || e.tag !== 'pry') continue;
     const dx = e.wx - x, dy = e.wy - y, d2 = dx * dx + dy * dy;
     if (d2 > STUD.VIB_PX * STUD.VIB_PX) continue;
-    st.fear[i] += e.tag === 'pry' ? 1.5 : 0.6;
-    if (e.tag === 'pry' && d2 <= 8 * 8) s.pryT = 0;
+    st.fear[i] += 1.5;
+    if (d2 <= 8 * 8) s.pryT = 0;
   }
+  listen(env, i, STUD.VIB_PX, s.ear);
   // a pry that stopped before it ended: knocked off, a rag-doll fall, righted in 1 s
   if (s.pryT >= 0) {
     s.pryT += DT;
@@ -493,7 +614,7 @@ function update(i: number, env: SimEnv): void {
         env.events.emit({ kind: 'bite', room, site: s.site, wx: x - ox, wy: y - oy, r: s.discR });
       }
       s.discT += DT;
-      if (s.discT >= STUD.DISC_S) pickDisc(env, i, s, room, s.site);   // to the disc's edge
+      if (s.discT >= STUD.DISC_S && !pickDisc(env, i, s, room, s.site)) s.discT = 0;   // to the disc's edge
     }
   } else if (beh === B.CREEP || beh === B.LIGHT || beh === B.SHELTER || beh === B.CLIMB) {
     // a light-fall it reached feeds it at the light-fall's b
@@ -501,13 +622,14 @@ function update(i: number, env: SimEnv): void {
       const v = env.eco.fallFood(room, x, y, 12);
       if (v > 0) st.reserve[i] += BITE.RESTORE * v * DT;
     }
-    if (--s.hop <= 0) { s.hop = STUD.HOP_TICKS; hopToward(env, i, s); }
+    if (--s.hop <= 0) { s.hop = s.hopPeriod; hopToward(env, i, s); }
   }
   // side view: walking along a floor
   s.side = (beh === B.CREEP || beh === B.CLIMB || beh === B.SHELTER || beh === B.LIGHT) && env.world.solidAt(st.x[i], st.y[i] + 3, WHO.SMALL);
   st.reserve[i] = clamp01(st.reserve[i]);
   st.hunger[i] = 1 - st.reserve[i];
-  st.glow[i] = beh === B.GRAZE || beh === B.CREEP || beh === B.SIT || beh === B.LIGHT || beh === B.CLIMB ? 0.3 + 0.7 * st.reserve[i] : 0;
+  // R12: its light shows only through an open slot, and the slot opens only while it grazes
+  st.glow[i] = beh === B.GRAZE && !s.wet ? 0.3 + 0.7 * st.reserve[i] : 0;
   // starvation: 120 s at zero reserve
   if (st.reserve[i] <= 0) {
     s.starve += DT;
@@ -518,8 +640,9 @@ function update(i: number, env: SimEnv): void {
 /* ---------- drawing ---------- */
 
 // eblib.STUD_OPEN / STUD_SHUT / STUD_SIDE: r rim (K3 lit edge), l leg (K0 shaded edge), # flesh
-// (K1), e organ (E3), E core (E4). The slot is a spring 0..2 px wide: 2 is the painted slot, 1 the
-// core alone, 0 shut.
+// (K1), e organ (E3), E core (E4). The slot is a spring 0..2.5: 2.25 and over WIDE (the clamp's
+// flare), 1.5 OPEN (the painted slot), 0.5 NARROW (the core alone), under 0.5 shut. Every stamp has
+// the same 21 px outline (iron never changes shape).
 const T_FLESH = 1, T_RIM = 2, T_LEG = 3, T_ORGAN = 4, T_CORE = 5, T_SLIT = 6;
 const RAMP = new Uint8Array(7 * 4);
 const setTone = (t: number, pal: number, mode: number, bloom: number) => {
@@ -541,6 +664,7 @@ const grid = (rows: readonly string[]): Uint8Array => {
 const OPEN = grid(['.rrr.', 'r###l', '#eEe#', 'l###l', '.lll.']);
 const NARROW = grid(['.rrr.', 'r###l', '##E##', 'l###l', '.lll.']);
 const SHUT = grid(['.rrr.', 'r###l', '#####', 'l###l', '.lll.']);
+const WIDE = grid(['.rrr.', 'r###l', 'eeEee', 'l###l', '.lll.']);   // MOTION 3.3: the clamp's flare
 const SIDE_A = grid(['.rrr..', 'r####.', '#eE###', 'l....l']);
 const SIDE_B = grid(['.rrr..', 'r####.', '#eE###', '.l..l.']);
 const SIDE_SHUT = grid(['.rrr..', 'r####.', '######', 'l....l']);
@@ -566,29 +690,43 @@ export function lampRank(env: DrawEnv, i: number): number {
 function animate(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
+  const tick = env.sim.tick;
   let r = st.rig[i] as StudRig | null;
-  if (!r) { r = { slot: 2, slotV: 0 }; st.rig[i] = r; }
+  if (!r) {
+    r = { slot: 0, slotV: 0, biteAt: nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1), biteT: -1e9, wasOpen: false, flareT: 0 };
+    st.rig[i] = r;
+  }
   const beh = st.behaviour[i];
-  const open = beh !== B.CLAMP && beh !== B.FALLEN && beh !== B.SHELTER && !s.wet;
-  // slot: spring f 6 Hz, z 0.8, toward 2 open or 0 shut; a hop narrows it for 2 ticks
+  // R12: the slot is open only while it grazes (and is dry); at rest it is shut, one more bolt
+  const open = beh === B.GRAZE && !s.wet;
+  // a clamp from an open slot flares WIDE for 3 ticks first (MOTION 3.3: anticipation the other way)
+  if (beh === B.CLAMP && r.wasOpen) { r.flareT = 3; r.wasOpen = false; }
+  if (open) r.wasOpen = true; else if (beh !== B.CLAMP) r.wasOpen = false;
+  // the bite (CM3, R14): OPEN to NARROW for 3 ticks every 120 to 240 ticks while grazing
+  if (open && tick >= r.biteAt) { r.biteT = tick; r.biteAt = nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1); }
+  else if (!open && r.biteAt < tick) r.biteAt = nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1);
   let goal = open ? 2 : 0;
-  if (open && s.hopped < 2) goal = 0.6;
-  if (env.reducedMotion) { r.slot = goal; r.slotV = 0; return; }
+  if (open && tick - r.biteT < 3) goal = 0.9;
+  if (r.flareT > 0) { r.flareT--; goal = 2.5; }
+  if (env.reducedMotion) { r.slot = goal > 2 ? 2 : goal; r.slotV = 0; return; }
+  // slot: spring f 6 Hz, z 0.8 (the joint eases; the stamps change whole)
   const w = 2 * Math.PI * 6, z = 0.8;
   r.slotV += (w * w * (goal - r.slot) - 2 * z * w * r.slotV) * DT;
   r.slot += r.slotV * DT;
-  if (s.hopped < 2 && open) r.slot = Math.min(r.slot, 1);
+  if (goal > 2) r.slot = goal;
+  if (open && tick - r.biteT < 3) r.slot = Math.min(r.slot, 1.4);
 }
 
 function draw(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   const r = st.rig[i] as StudRig | null;
-  const slot = r ? r.slot : 2;
+  const slot = r ? r.slot : 0;
   const beh = st.behaviour[i];
   const x = Math.round(st.x[i]), y = Math.round(st.y[i]);
   const flip = st.facing[i] < 0;
   const asleep = beh === B.SHELTER && Math.abs(s.gx - st.x[i]) + Math.abs(s.gy - st.y[i]) <= 1;
+  const tick = env.sim.tick;
   if (st.timer[i] > STUD.BUD_GROW_S * 0.5) {
     env.layer.blit(slot > 1 && !s.wet ? BUD_OPEN : BUD_SHUT, 3, 3, x - 1, y - 1, flip, RAMP);
   } else if (s.side || asleep) {
@@ -596,16 +734,26 @@ function draw(i: number, env: DrawEnv): void {
     // the ground point is the floor under it: the pattern's bottom row sits on it
     env.layer.blit(g, 6, 4, x - 2, y - 1, flip, RAMP);
   } else {
-    const g = slot >= 1.5 && !s.wet ? OPEN : slot >= 0.5 && !s.wet ? NARROW : SHUT;
+    const g = s.wet ? SHUT : slot >= 2.25 ? WIDE : slot >= 1.5 ? OPEN : slot >= 0.5 ? NARROW : SHUT;
     env.layer.blit(g, 5, 5, x - 2, y - 2, false, RAMP);
+    // the hop's jolt (MOTION 3.3): the leading rim pixel drops K3 to K1 for 2 ticks
+    if (s.hopped < 2 && !env.reducedMotion) env.layer.put(x + s.hopDx, y - 2 + (s.hopDy > 0 ? 4 : 0), P.K1, DYN.INK);
+  }
+  // the bite's crumb (CM3): 1 px of the growth's own tone leaves the lower edge and falls 3 px over 6 ticks
+  if (r && beh === B.GRAZE && !env.reducedMotion) {
+    const ct = tick - r.biteT;
+    if (ct >= 0 && ct < 6) env.layer.put(x + ((st.seed[i] & 1) ? 1 : -1), y + 3 + (ct >> 1), P.E2, DYN.INK);
+  }
+  if (env.motion.on && env.motion.id === i) {
+    env.motion.put(TRACK.CENTRE, x, y);
+    env.motion.put(TRACK.ACT0, x - 1, y);
+    env.motion.put(TRACK.ACT1, x + 1 + Math.round(slot * 10) / 100, y);
   }
   // the gut lamp r 7, only while grazing, nearest the player first
-  if (beh === B.GRAZE && st.glow[i] > 0.05 && lampRank(env, i) < MAX_SMALL_LAMPS) {
+  if (beh === B.GRAZE && st.glow[i] > 0.05 && slot >= 0.5 && lampRank(env, i) < MAX_SMALL_LAMPS) {
     env.lamps.addSmall(x + 0.5, y + 0.5, 7, 0.5 * st.glow[i]);
   }
 }
-
-const NUDGE = [5, 0, -5, 0, 0, 5, 0, -5, 5, 5, -5, -5, 5, -5, -5, 5, 10, 0, -10, 0, 0, 10, 0, -10];
 
 function enter(i: number, env: SimEnv): void {
   const st = env.store;
@@ -614,25 +762,20 @@ function enter(i: number, env: SimEnv): void {
     const n = env.nav.nearest(x, y, BODY.CRAWLER);
     if (n >= 0) { env.nav.anchorPx(n, BODY.CRAWLER, pxBuf); x = Math.round(pxBuf[0]); y = Math.round(pxBuf[1]); }
   }
-  // several Studs realised from one node: each takes a free pixel near the anchor
-  const taken = (px: number, py: number) => {
-    for (let j = 1; j < st.high; j++) {
-      if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
-      if (Math.abs(st.x[j] - px) < 5 && Math.abs(st.y[j] - py) < 5) return true;
-    }
-    return false;
-  };
-  if (taken(x, y)) {
-    for (let k = 0; k < NUDGE.length; k += 2) {
-      const nx = x + NUDGE[k], ny = y + NUDGE[k + 1];
-      if (passable(env, nx, ny, true) && !taken(nx, ny)) { x = nx; y = ny; break; }
+  // several Studs realised near one node: each takes a free place two tiles from the rest (R12)
+  if (!roomFor(env, i, x, y, false)) {
+    for (let k = 0; k < ROOM_RING.length; k += 2) {
+      const nx = x + ROOM_RING[k], ny = y + ROOM_RING[k + 1];
+      if (passable(env, nx, ny, true) && roomFor(env, i, nx, ny, false)) { x = nx; y = ny; break; }
     }
   }
   st.x[i] = x; st.y[i] = y; st.vx[i] = 0; st.vy[i] = 0;
+  const period = Math.round(personal(st.seed[i], 0, STUD.HOP_TICKS, 0.1));
   const sim: StudSim = {
-    goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % STUD.HOP_TICKS), site: -1, discT: 0, discR: STUD.DISC_R0,
+    goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % period), site: -1, discT: 0, discR: STUD.DISC_R0,
     clampT: 0, l1: 0, l2: 0, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
-    starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, sideStep: 0, side: false, scores: new Float32Array(NB),
+    starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, sideStep: 0, side: false,
+    hopPeriod: period, hopDx: 0, hopDy: 0, ear: makeEar(), felt: -1, scores: new Float32Array(NB),
   };
   st.sim[i] = sim;
   st.rig[i] = null;
@@ -658,24 +801,42 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
 
 /* ---------- the count rules (off-screen, per node) ---------- */
 
-const scoreBuf = new Float32Array(256);
-const nbRooms: number[] = [];
+const NODE_MAX = 256;
+const scoreBuf = new Float32Array(NODE_MAX);
+const nbRooms = new Int16Array(8);
+let nbN = 0;
 
-function exitRooms(nav: Nav, room: number): number[] {
-  nbRooms.length = 0;
-  for (const id of nav.table.byRoom[room]) {
-    const l = nav.nodes[id].link;
+/** The rooms an exit of `room` leads to, into nbRooms[0..nbN). */
+function exitRooms(nav: Nav, room: number): void {
+  nbN = 0;
+  const ids = nav.table.byRoom[room];
+  for (let k = 0; k < ids.length; k++) {
+    const l = nav.nodes[ids[k]].link;
     if (l < 0) continue;
     const r = nav.nodes[l].room;
-    if (!nbRooms.includes(r)) nbRooms.push(r);
+    let seen = false;
+    for (let q = 0; q < nbN; q++) if (nbRooms[q] === r) seen = true;
+    if (!seen && nbN < nbRooms.length) nbRooms[nbN++] = r;
   }
-  return nbRooms;
+}
+
+/** Budding slows as the map fills (EB4: the total settles under the ceiling, 95 to 125): 1 when
+ *  empty, 0 at STUD.BUD_K of the clamp's ceiling. Bodies and counts alike. */
+function budRoom(env: SimEnv, eco: Ecology): number {
+  return clamp01(1 - eco.total(env, SPECIES.STUD) / (STUD.BUD_K * eco.clampMax(SPECIES.STUD)));
 }
 
 /** A room already holds its CREATURES.md 4.1 maximum of Studs: migration must not add to it. */
 function full(env: SimEnv, eco: Ecology, room: number): boolean {
-  const [, cap] = eco.roomRange(room, SPECIES.STUD);
-  return eco.roomTotal(env, room, SPECIES.STUD) >= cap;
+  return eco.roomTotal(env, room, SPECIES.STUD) >= eco.roomRange(room, SPECIES.STUD)[1];
+}
+
+/** A grazing site node of the room (not a string). */
+function isFood(eco: Ecology, nav: Nav, room: number, id: number): boolean {
+  const s = nav.table.site[id];
+  if (s < 0) return false;
+  const sites = eco.sites(room);
+  return s < sites.length && sites[s].kind !== 'string';
 }
 
 function abstractCount(room: number, env: SimEnv, dt: number): void {
@@ -683,28 +844,25 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   const sp = SPECIES.STUD, body = BODY.CRAWLER, step = nav.step;
   const ids = nav.table.byRoom[room];
   if (!ids.length) return;
+  const nk = ids.length < NODE_MAX ? ids.length : NODE_MAX;
   const rdef = env.world.def.rooms[room];
   const crust = rdef && rdef.biome === 'tidal' && typeof rdef.tideHigh === 'number' ? rdef.tideHigh : -1;
-  const bottom = Math.floor(room / MAP_COLS) === 2;
-  const climb = alarmOf(env) && (crust >= 0 || bottom);
+  // the knock (R6, EB4): tidal rooms only; in the bottom row the water finds them and they clamp (R2)
+  const climb = alarmOf(env) && crust >= 0;
   const wadeOut = strandedWet(env);
   const rng = env.rng.world;
   const over = eco.total(env, sp) > eco.clampMax(sp);
-  const isFood = (id: number) => {
-    const s = nav.table.site[id];
-    return s >= 0 && eco.sites(room)[s]?.kind !== 'string';
-  };
   // score of each node as a place to graze
-  for (let k = 0; k < ids.length; k++) {
+  for (let k = 0; k < nk; k++) {
     const id = ids[k], s = nav.table.site[id], a = nav.anchor(id, body);
     scoreBuf[k] = -Infinity;
-    if (!isFood(id) || a < 0 || nav.depthAt(room, a, step) >= 0) continue;
+    if (!isFood(eco, nav, room, id) || a < 0 || nav.depthAt(room, a, step) >= 0) continue;
     const b = eco.biomass[room * MAX_SITES + s];
     if (b < STUD.MOVE_B) continue;
-    if (climb && crust >= 0 && Math.floor(a / COLS) >= crust) continue;
+    if (climb && Math.floor(a / COLS) >= crust) continue;
     scoreBuf[k] = b / (1 + eco.counts[id * SPECIES_COUNT + sp]) + (eco.uncovered(room, s) < 30 ? 0.25 : 0);
   }
-  for (let k = 0; k < ids.length; k++) {
+  for (let k = 0; k < nk; k++) {
     const id = ids[k], ci = id * SPECIES_COUNT + sp;
     let n = eco.counts[ci];
     if (n <= 0) continue;
@@ -718,14 +876,14 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         // in this room, or through an exit to a room where the exit's far side is dry
         const ax = a % COLS, ay = Math.floor(a / COLS);
         let dest = -1, bd = Infinity;
-        for (let m = 0; m < ids.length; m++) {
+        for (let m = 0; m < nk; m++) {
           const t = nav.anchor(ids[m], body);
           if (t < 0 || nav.depthAt(room, t, step) >= 0) continue;
           const d = Math.abs((t % COLS) - ax) + Math.abs(Math.floor(t / COLS) - ay);
           if (d < bd) { bd = d; dest = ids[m]; }
         }
         if (dest < 0) {
-          for (let m = 0; m < ids.length; m++) {
+          for (let m = 0; m < nk; m++) {
             const nd = nav.nodes[ids[m]], l = nd.link;
             if (nd.kind !== 'exit' || l < 0) continue;
             const t = nav.anchor(l, body), lr = nav.nodes[l].room;
@@ -749,22 +907,24 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
     } else {
       R -= dt / STUD.HUNGER_S;
       const row = a >= 0 ? Math.floor(a / COLS) : 0;
-      const below = climb && (crust >= 0 ? row >= crust : true);
+      const below = climb && row >= crust;
       let dest = -1, destCost = Infinity;
       const lt = nav.local(id, body, step);
       if (below) {
-        // the knock: creep above the crust (in the bottom row, up toward the highest node)
-        let bestRow = crust >= 0 ? crust : row;
-        for (let m = 0; m < ids.length; m++) {
+        // the knock (EB4, R13): the nearest dry node above the crust in its own range, a node with a
+        // grazing site first, one or two to a node (never all to one tile)
+        for (let m = 0; m < nk; m++) {
           const t = nav.anchor(ids[m], body);
-          if (t < 0 || lt[m] === Infinity || nav.depthAt(room, t, step) >= 0) continue;
-          const ry = Math.floor(t / COLS);
-          if (ry < bestRow || (ry === bestRow && dest >= 0 && lt[m] < destCost)) { bestRow = ry; dest = ids[m]; destCost = lt[m]; }
+          if (t < 0 || lt[m] === Infinity || nav.depthAt(room, t, step) >= 0 || Math.floor(t / COLS) >= crust) continue;
+          const held = eco.counts[ids[m] * SPECIES_COUNT + sp];
+          if (held >= STUD.NODE_MAX) continue;
+          const c = lt[m] + (isFood(eco, nav, room, ids[m]) ? 0 : 5) + held * 3;
+          if (c < destCost) { destCost = c; dest = ids[m]; }
         }
       } else {
         const s = nav.table.site[id];
         const b = s >= 0 ? eco.biomass[room * MAX_SITES + s] : 0;
-        const food = isFood(id) && b >= STUD.MOVE_B && !eco.siteWet(room, s);
+        const food = isFood(eco, nav, room, id) && b >= STUD.MOVE_B && !eco.siteWet(room, s);
         nav.anchorPx(id, body, pxBuf);
         const fall = eco.fallFood(room, pxBuf[0], pxBuf[1], STUD.LURE_PX);
         // the share of its time a Stud at this node grazes: what keeps its reserve up
@@ -776,31 +936,35 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         } else if (fall > 0) {
           R += g * BITE.RESTORE * fall * dt;
         }
-        // a better site within reach
+        // a better site within reach, never onto a node that holds NODE_MAX already
         const here = food ? b / n : fall > 0 ? fall : -1;
-        let best = here + 0.05;
-        for (let m = 0; m < ids.length; m++) {
+        let best = here + 0.05 - (n > STUD.NODE_MAX ? 1 : 0);
+        for (let m = 0; m < nk; m++) {
           if (ids[m] === id || scoreBuf[m] === -Infinity || lt[m] === Infinity) continue;
+          if (eco.counts[ids[m] * SPECIES_COUNT + sp] >= STUD.NODE_MAX) continue;
           const sc = scoreBuf[m] - lt[m] / 200;
           if (sc > best) { best = sc; dest = ids[m]; destCost = lt[m]; }
         }
         if (dest < 0 && !food && fall <= 0 && !climb) {
           // nothing here: the nearest fed site through an exit
-          for (const nb of exitRooms(nav, room)) {
+          exitRooms(nav, room);
+          for (let q = 0; q < nbN; q++) {
+            const nb = nbRooms[q];
             if (full(env, eco, nb)) continue;                    // never into a room at its cap (CREATURES.md 4.1)
-            for (const c of nav.table.byRoom[nb]) {
-              const sc = nav.table.site[c];
-              if (sc < 0 || eco.sites(nb)[sc]?.kind === 'string') continue;
-              if (eco.biomass[nb * MAX_SITES + sc] < 0.4) continue;
+            const nids = nav.table.byRoom[nb];
+            for (let m = 0; m < nids.length; m++) {
+              const c = nids[m];
+              if (!isFood(eco, nav, nb, c)) continue;
+              if (eco.biomass[nb * MAX_SITES + nav.table.site[c]] < 0.4) continue;
+              if (eco.counts[c * SPECIES_COUNT + sp] >= STUD.NODE_MAX) continue;
               const cost = nav.cost(id, c, body, step);
               if (cost < destCost) { destCost = cost; dest = c; }
             }
           }
         }
         // bud
-        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && rng.chance((dt * n) / STUD.BUD_S)) {
-          const [, cap] = eco.roomRange(room, sp);
-          if (eco.roomTotal(env, room, sp) < cap && eco.total(env, sp) < eco.clampMax(sp)) {
+        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && rng.chance(((dt * n) / STUD.BUD_S) * budRoom(env, eco))) {
+          if (eco.roomTotal(env, room, sp) < eco.roomRange(room, sp)[1] && eco.total(env, sp) < eco.clampMax(sp)) {
             eco.counts[ci] = n + 1;
             R = (R * n + 0.5) / (n + 1) - 0.1;
             n += 1;
@@ -823,9 +987,12 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       eco.reserves[ci] = 0;
       if (rng.chance(Math.min(1, (dt * n) / STUD.STARVE_S))) {
         nav.anchorPx(id, body, pxBuf);
+        // EB8: a hashed offset inside the node's reach, never all on the anchor
+        const h = hashU32(id, env.tick, 0x57d0);
+        const fx = pxBuf[0] + ((h & 0xff) / 255 * 2 - 1) * 12, fy = pxBuf[1] + (((h >>> 8) & 0xff) / 255 * 2 - 1) * 8;
         eco.addCount(room, id, sp, -1);
-        env.events.emit({ kind: 'death', id: -1, species: sp, wx: pxBuf[0], wy: pxBuf[1], by: -1 });
-        eco.lightFall(pxBuf[0], pxBuf[1], 8);
+        env.events.emit({ kind: 'death', id: -1, species: sp, wx: fx, wy: fy, by: -1 });
+        eco.lightFall(fx, fy, 8);
         continue;
       }
     }

@@ -187,6 +187,7 @@ function rivetAt(ctx: TerrainCtx, x: number, y: number): boolean {
 function rivetColony(g: Grow, top: number, salt: number): void {
   const ctx = g.ctx, seed = 55, R = RIVET_REACH + 2;
   const bite = biteOf(ctx, g.cx, g.cy, salt);
+  const lit: { x: number; y: number; w: number; h: number }[] = [];
   for (let y = Math.max(0, Math.floor(g.cy - R)); y <= Math.min(H - 1, g.cy + R); y++) {
     for (let x = Math.max(0, Math.floor(g.cx - R)); x <= Math.min(W - 1, g.cx + R); x++) {
       if (!rivetAt(ctx, x, y) || rivetAt(ctx, x - 1, y) || rivetAt(ctx, x, y - 1)) continue;
@@ -206,6 +207,7 @@ function rivetColony(g: Grow, top: number, salt: number): void {
       const hot = big || hash2(wx, wy, seed + 6) < 0.5;
       for (const [hx, hy] of head) put(g, hx, hy, spent ? P.E1 : P.E2);
       if (hot && !spent) put(g, x, y, P.E3);
+      if (!spent) lit.push({ x, y, w: head.reduce((a, h) => Math.max(a, h[0] - x + 1), 1), h: head.reduce((a, h) => Math.max(a, h[1] - y + 1), 1) });
       if (big) {
         for (const [hx, hy] of head) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const bx = hx + dx, by = hy + dy;
@@ -214,6 +216,31 @@ function rivetColony(g: Grow, top: number, salt: number): void {
           put(g, bx, by, P.E1);
         }
       }
+    }
+  }
+  seamBeads(g, lit, bite);
+}
+
+/** Round 2 (AD5): dim beads fill the seam between two lit heads of one rivet row (ref-2's dotted
+ *  rows on the volute): E1 on every second pixel of the gap, on the plate the heads sit on, where
+ *  the heads are 14 px apart or less (one bare head between). The beads keep the colony's own thresholds (they go first as
+ *  it is grazed, being farther from the heart than nothing: put() takes the distance). */
+function seamBeads(g: Grow, lit: readonly { x: number; y: number; w: number; h: number }[], bite: { x: number; y: number; r: number } | null): void {
+  const ctx = g.ctx;
+  const bead = (x: number, y: number): void => {
+    if (x < 0 || y < 0 || x >= W || y >= H || rivetAt(ctx, x, y) || inBite(bite, x, y)) return;
+    if (ctx.solid[y * W + x] || layerAt(ctx, x, y) !== LAYER.MACHINE) return;
+    if (((ctx.ox + x + ctx.oy + y) & 1) !== 0) return;
+    if (ctx.bake.mark[(y * W + x) * 4 + 1] !== 0) return;
+    put(g, x, y, P.E1);
+  };
+  for (const a of lit) for (const b of lit) {
+    if (b === a) continue;
+    const yc = a.y + (a.h >> 1), xc = a.x + (a.w >> 1);
+    if (Math.abs(b.y - a.y) <= 1 && b.x > a.x + a.w && b.x - (a.x + a.w) <= 14) {
+      for (let x = a.x + a.w; x < b.x; x++) bead(x, yc);
+    } else if (Math.abs(b.x - a.x) <= 1 && b.y > a.y + a.h && b.y - (a.y + a.h) <= 14) {
+      for (let y = a.y + a.h; y < b.y; y++) bead(xc, y);
     }
   }
 }
@@ -228,7 +255,13 @@ function lipBeads(g: Grow, tx: number, ty: number): void {
   if (ctx.upper) return;
   const above = ty > 0 && ctx.solid[(ty * 5 - 1) * W + tx * 5 + 2] === 1;
   const machineAbove = ty > 0 && layerAt(ctx, tx * 5 + 2, ty * 5 - 1) === LAYER.MACHINE;
-  const y = above || machineAbove || ty === 0 ? ty * 5 : ty * 5 + 4;
+  // round 2 (AD5): a string under a painted machine's lower edge a pixel or two above its tile (r11's
+  // leaf ends at y 118 over a row-24 anchor) has its beads on that lip
+  let lip = -1;
+  for (let k = 2; k <= 3 && !above && !machineAbove; k++) {
+    if (ty * 5 - k >= 0 && layerAt(ctx, tx * 5 + 2, ty * 5 - k) === LAYER.MACHINE) { lip = ty * 5 - k + 1; break; }
+  }
+  const y = lip >= 0 ? lip : above || machineAbove || ty === 0 ? ty * 5 : ty * 5 + 4;
   for (let x = tx * 5 - 1; x <= tx * 5 + 5; x++) {
     if (x < 0 || x >= W) continue;
     const wx = ctx.ox + x;

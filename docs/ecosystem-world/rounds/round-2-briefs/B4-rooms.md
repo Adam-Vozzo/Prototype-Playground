@@ -2,6 +2,26 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the lead, after the first eight builders reported (this wins over the fixes below)
+
+Read `RULINGS.md` R13's "Rulings made during round 2". For you it means:
+
+- **Lairs: r11, r21 and r31 only.** No lair in r01 (do not raise its links: r01 stays the room a
+  Lintel cannot enter) and none in the drowned row (remove the `l` marks in r02 and r12 if no route
+  to the roost exists from them).
+- **r11's lair must be where the Floats are.** Today its pool (nav nodes 128 and 129) cannot be
+  reached by a wader from the west pool where Floats gather, so a watched Lintel rarely has prey.
+  Move the lair mark or join the pools, and give the route to the roost ground a wader can stand
+  on at each tide step until it has passed (at high tide r11 has only 4 such tiles).
+- r30's roost mark `r` is already in (27,28). r11 row 11 and r21 row 11 are now open air under a
+  grating on row 10 (B3): check nav and the walk tests there.
+- B3 left r31's solid east tower alone and three low-tide mid bands fell (r22 23.1 to 18.4, r31
+  23.4 to 18.5, r32 23.0 to 20.0) when far bays replaced lit brick. Where your room changes can
+  win them back without breaking a border tile, do; the art pass after integration takes the rest.
+- A drowned room names the reference whose light it takes in its header (lane P asked:
+  `light/lightbake.ts` has a `// CONTRACT:` table that lists r12 as ref-2 until then). Add the
+  header key to the room files and the parser; lane P reads it.
+
 ## From the architect, added after this brief was cut
 
 `r30.room`'s header still says the parser refuses `prop valve`. It accepts it now, so den D3's valve

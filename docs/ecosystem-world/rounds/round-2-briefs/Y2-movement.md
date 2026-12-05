@@ -2,6 +2,22 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## From the lead, after the first eight builders reported
+
+Y1 built the spine rig, and until `player/player.ts` passes it the draw environment it runs in a
+fallback mode (swimming guessed from the box, no feet colliding with the world, no tracked points
+for the principles sheets, no buffered crouch, the rim still decided per pixel). **Wiring that is
+your first job** (Y1's request is in your prompt). For this task you also own `player/rig.ts`,
+for three things Y1 reported and did not finish, all against `MOTION.md` 3.1:
+
+- drawn area goes over the limit on the turn and the uncurl (77 px against 74.75) and sits on it
+  at the jump's squash (55): bring every pose inside 15 % of the rest pose's 65 px;
+- the turn: Y1 took out the late tail because a per-point flip broke the area rule; the tail tip
+  must still arrive after the head (follow-through), by a route that keeps the area;
+- the rig writes its tracked points (`env.motion.put`) so the capture tool can measure it.
+
+The physics trace must stay identical with the rig on and off.
+
 ## WD6 (World design, fix 6, small): Fix the ladder snag and the 10 px leap
 
 **Why.** Both break designed routes with ordinary input: the r02 to r01 escape of the first three minutes stalls under the ledge and again under the soffit, and a missed jump in the Low Beds strands the player until the flood.

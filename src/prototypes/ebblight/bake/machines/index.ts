@@ -5,12 +5,16 @@
 // Round 1: sluice-gate (r11, ref-1), flywheel (r20, ref-3), gate-valve (r00 and the den valves,
 // ref-4), valve-disc (r02; its room file names it `fallen-valve-disc`), volute (r12, ref-2).
 // crosshead (r21) was added at integration so ref-4's compare room has no stand-in.
-// Every other machine kind bakes as the terrain baker's riveted stand-in until round 2.
+// Round 2 (WD1): bar-screen, pump-heart, weir-gate, header-tank, drum-screen, penstock-gates.
+// A machine kind with no painter still bakes as the terrain baker's riveted stand-in.
 import type { PropPainter } from '../../contracts';
 import { paint as barScreen } from './bar-screen';
 import { paint as crosshead } from './crosshead';
+import { paint as drumScreen } from './drum-screen';
 import { paint as flywheel } from './flywheel';
 import { paint as gateValve } from './gate-valve';
+import { paint as headerTank } from './header-tank';
+import { paint as penstockGates } from './penstock-gates';
 import { paint as pumpHeart } from './pump-heart';
 import { paint as sluiceGate } from './sluice-gate';
 import { paint as valveDisc } from './valve-disc';
@@ -33,6 +37,9 @@ export const MACHINES: readonly MachineEntry[] = [
   { kind: 'bar-screen', paint: barScreen },         // r32 (round 2, WD1)
   { kind: 'pump-heart', paint: pumpHeart },         // r22 (round 2, WD1)
   { kind: 'weir-gate', paint: weirGate },           // r31 (round 2, WD1)
+  { kind: 'header-tank', paint: headerTank },       // r10 (round 2, WD1)
+  { kind: 'drum-screen', paint: drumScreen },       // r30 (round 2, WD1)
+  { kind: 'penstock-gates', paint: penstockGates }, // r01 (round 2, WD1)
 ];
 
 // A den chamber's valve stack is a `valve` prop, not the room's machine (WORLD.md 4.1, R1:

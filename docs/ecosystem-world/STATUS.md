@@ -165,15 +165,26 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 `rounds/round-2-briefs/`, and the architect writes the seams between builders to
 `rounds/round-2-interfaces.md`.
 
-**Progress** (updated at each check): the architect's pass is done (behaviour unchanged: same soak
-hash, 48 of 48 stills byte-identical). P1 (look) and B1 (machines) are done: flooded bays show lit
-water, the organ's light stops at the line with a wet halo, the drowned row has ref-6's ambient;
-bar-screen, pump-heart, weir-gate and crosshead are painted, so three stand-ins remain (header-tank
-r10, drum-screen r30, penstock-gates r01). Known gaps carried to later builders: the static mirror
-in r10's tank; r12 at high tide lost its deep-row middle band (9.7 %, was 12.2 %) when the pillar
-the critic flagged went; r21's value table still fails until B4 fixes its slit and ledge; emitter
-share is still under 0.5 % in most drowned rooms until B3 puts food on the machines. Y1 (player
-rig) and E1 (ecology) are running.
+**Progress** (updated at each check): done so far, in order: the architect's pass (behaviour
+unchanged); P1 the look; B1 and B2 machines (all seven stand-ins are painted and four off-model
+machines redrawn); Y1 the player's spine rig (distinct silhouettes in a run went from 3 to 46,
+physics trace identical); E1 ecology (bodies spread over their places, wader routes exist, the soak
+under R13's rules); S1 the Lintel (the strike lands: 6 of 9, was 0 of 9; records roost in r30 at
+high slack in about 30 of 38 cases, was 0); B3 far halls and food (rubric: mid band passes in 17
+of 24 stills, was 12; emitters in 14, was 5). S2 (Float and Stud) is running.
+
+Open after these eight, with where each goes:
+- The soak still fails R13's release cap: Floats 19 to 32 and Lintels 9 to 10 releases in 20
+  tides. S2 (Floats carried by the tide), B4 (a lair where the food is), then the integrator, under
+  R13's "Rulings made during round 2".
+- Three low-tide mid bands fell when far bays replaced lit brick (r22, r31, r32); the volute's
+  wash is a green slab; emitters are still under 0.5 % in six stills; the mirror in r10's tank.
+  All four go to the art pass after integration.
+- The Lintel step's anticipation and un-twinned knees, and the player's area limits on the turn
+  and uncurl, are not built: Y2 takes the player's; the motion pass after integration the rest.
+
+**After integration** (R13): the lead looks at the captures; a polish workflow runs an art pass and
+a motion pass (Opus); the captures are made again; then the critics.
 
 **Done beside it**: the motion standard (R14). `research/animation-principles.md`, `MOTION.md`
 (reviewed and accepted, with the lead's rulings on its open points) and `kit/motion.ts` (47 checks

@@ -5,6 +5,8 @@
 # open bars with the outfall's far hall between them. Four more `+` on its bolt rows, (45,18) and
 # (61,27) on the side posts, (48,21) on the upper tie, (57,17) under the head girder, so the screen
 # carries the food light the stand-in plate did (the deep-flood value row holds).
+# - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (53,21), (54,29)
+#   on its rims and bolt circles (placed by the rivet heads each one reaches).
 id r32
 name Outfall
 biome drowned
@@ -21,6 +23,11 @@ prop machine L2 44 8 18 26 kind=bar-screen
 # lit=1: the far end is pale grate haze (R10); the bake reads lit=, not haze=. It casts nothing.
 prop farhall L0 44 8 18 26 kind=outfall vp=52,31 steps=0.62,0.38,0.23,0.14 haze=1 lit=1
 prop arch L1 44 8 18 26 kind=outfall-arch
+# Round 2 (AD4, RULINGS R12): the west under the bell, to the stairwell, opens on a dark colonnade
+# (it was blank
+# brick), rows 20-32; the spillway's light keeps its brick, and the bed's seam colonies at row 33
+# keep their brick.
+prop farhall L0 0 20 28 13 kind=colonnade vp=14,26 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=20
 prop gauge L1 26 8 1 25
 prop pocket 11,5 line=10
 grid
@@ -45,7 +52,7 @@ grid
 ...........................................H.+................##
 ............................========.......H..................##
 ...........................................H..................##
-...........................................H....+.............##
+...........................................H....+....+........##
 ....................................=======H..................##
 ...........................................H..................##
 ...........................................H..................##
@@ -53,7 +60,7 @@ grid
 ...........................................H........+.........##
 ...........................................H.................+##
 ....................................=======H..................##
-...........................................H..................##
+...........................................H..........+.......##
 ...........................................H..+...............##
 ..............f.............========.......H......f.......+...##
 ...........................................H..................##

@@ -406,7 +406,7 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
       }
       case 'prop': {
         const p = parseProp(rest, err);
-        if (p) room.props.push(p);
+        if (p) room.props.push(...splitBars(p, err));
         break;
       }
       default:
@@ -483,6 +483,30 @@ function parseProp(ws: readonly string[], err: (m: string) => void, maxX = COLS,
   if (kind === 'machine' && !args.kind) err('prop machine needs kind=<painter>');
   if (kind === 'door' && !args.id) err('prop door needs id=<door id>');
   return { kind, layer: Number(lm[1]), x, y, w, h, args };
+}
+
+/** Round 2 (WD1, r10's louvre): `bars=N` on a `grille` is N slots across its box, with masonry
+ *  between them, so the roof throws N separate bars of light and not one wedge. The parser writes it
+ *  as N grille props, slot i at x + round(i * w / N), round(w / N * open) tiles wide (`open=`, default 0.72;
+ *  1 at least, and a tile of masonry between),
+ *  each with `bar=i/N` and every other argument of the original. The light bake, the slot the baker
+ *  opens and the painter all see N ordinary grilles. Without `bars=` (or bars=1) nothing changes. */
+export function splitBars(p: PropDef, err: (m: string) => void): PropDef[] {
+  if (p.kind !== 'grille' || p.args.bars === undefined) return [p];
+  const n = Number(p.args.bars);
+  if (!INT.test(p.args.bars) || n < 1) { err('prop grille: bars=<N> needs a whole number 1 or more'); return [p]; }
+  if (n === 1) return [p];
+  const open = p.args.open !== undefined ? Number(p.args.open) : 0.72;
+  if (!(open > 0 && open < 1)) { err('prop grille: open=<fraction> must lie between 0 and 1'); return [p]; }
+  const pitch = p.w / n, sw = Math.max(1, Math.min(Math.ceil(pitch) - 1, Math.round(pitch * open)));
+  if (pitch < 2) { err(`prop grille: bars=${n} needs a box ${2 * n} tiles wide or more (it is ${p.w})`); return [p]; }
+  const out: PropDef[] = [];
+  for (let i = 0; i < n; i++) {
+    const args: Record<string, string> = { ...p.args, bar: `${i}/${n}` };
+    delete args.bars; delete args.open;
+    out.push({ kind: p.kind, layer: p.layer, x: p.x + Math.round(i * pitch), y: p.y, w: sw, h: p.h, args });
+  }
+  return out;
 }
 
 /* ---------- the world ---------- */
