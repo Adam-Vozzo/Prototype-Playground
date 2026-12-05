@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the Float and the Stud.** The Float's dome and gut are flesh: a dart stretches it 1 px and the stop squashes it, area kept within 15 %; it dips before a dart (anticipation, 3 ticks or more); pads and outriggers follow late and re-step on arcs; guts dim one after another at the knock (overlapping action, staged as a wave). The Stud is a bolt: no squash; its slot narrowing is its anticipation before a hop, the hop eases and lands with a 1 px settle, neighbours never hop in step. Fill `MOTION.md`'s table for both (or put it in your report).
+
 ## AD6 (Art direction, fix 6, small): Space out Studs and Floats and shut idle slots
 
 **Why.** Two pale slots 5 px apart on a black mass are a pair of eyes, and the rubric forbids them: 27 pairs in 16 of 24 stills, a heap of 12 in r31-high. A raft of Floats at 8 px pitch is a black bar with a row of lamps. A shut Stud is meant to be 'one more bolt', but 109 slots are open across the 24 stills.

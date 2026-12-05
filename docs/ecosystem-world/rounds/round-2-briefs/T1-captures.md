@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the capture tool.** The motion critic needs a *principles sheet* for every animal and action (`MOTION.md` lists the actions; without it use: player run, turn, jump and land, climb, swim, idle; Float dart and its answer to the knock; Stud hop and clamp; Lintel step, tell with strike, lift). Stage each with that one animal in view, one frame per tick, and write to `principles/<animal>-<action>.*` in the capture set: (a) an onion skin, the dynamic layer of the consecutive ticks laid over the still room with older ticks dimmer, at 4x (arcs, staging); (b) a spacing chart, per-tick displacement of the body's centre, its leading edge and its trailing edge, as a small PNG and as JSON (anticipation shows as a move the other way first; slow in and out as a rise and fall; follow-through as the trailing edge arriving late and passing rest); (c) a volume chart, the body's drawn area and bounding box per tick (squash and stretch, area within 15 %); (d) a timing table, ticks of anticipation, action, overshoot and settle. Measure from the dynamic layer's pixels or from the debug API's positions, whichever is exact. Add the step to `capture.mjs all`.
+
 ## AD8 (Art direction, fix 8, medium): Clean the water surface and repair the measuring
 
 **Why.** r10's header tank is static: 2154 of its 4800 px are S1-S3 mirror streaks across all 30 rows (bible: 18-22 rows of dashes, bright things only). r01-high has a stippled field at x 232-252, y 54-62. The measuring tool reports failures that are not in the picture, and the capture set cannot judge three things.

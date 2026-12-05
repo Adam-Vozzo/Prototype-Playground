@@ -33,6 +33,7 @@ tracked here.
 | `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | locked: ref-1 gallery, ref-2 cistern at flood, ref-3 pump hall, ref-4 den, ref-5 creature sheet, ref-6 r02 at low tide, ref-7 tide strip |
 | `WORLD.md` | 12-room map, 19 links, tide clock, every room, the room file format | done; all twelve rooms have room files in `src/prototypes/ebblight/world/rooms/` |
 | `CREATURES.md` | Food chain, six species, the player, populations, stability rules | done |
+| `MOTION.md` | The twelve principles per animal: key poses, tick counts, what is measured, the critic's table | being written (round 2); `research/animation-principles.md` is its digest |
 | `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
 | `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
 | `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
@@ -73,6 +74,14 @@ line each what they show. Good material:
 
 Composite sheets made for updates live in `updates/` (close-ups are cut from frames at 1x and
 enlarged with nearest-neighbour scaling). Never send the same image twice unless it changed.
+
+## Motion standard (owner's standing instruction)
+
+Creature animation is designed with, and assessed against, Disney's twelve principles of animation.
+`RULINGS.md` R14 fixes how each principle is read in this game; `MOTION.md` gives the detail per
+animal; shared helpers are in `kit/motion.ts`; the motion critic scores every principle for every
+animal (`CRITICS.md` 2.9) from the capture tool's principles sheets. Every round that touches an
+animal, the player or a moving piece of hardware works to this.
 
 ## The round loop
 

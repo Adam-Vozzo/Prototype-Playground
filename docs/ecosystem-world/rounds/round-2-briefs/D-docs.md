@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the documents.** `CREATURES.md` points to `MOTION.md` for every animal's motion rather than repeating it, and nothing in `CREATURES.md` or `ENGINE.md` may contradict R14 (for example a rigid part described as stretching, or an attack with no anticipation). `MOTION.md` itself is not yours to rewrite; correct it only where the code as built differs and the code is right.
+
 ## RR4 (Repo rules and interface, fix 4, small): Bring STATUS.md, ROUNDS.md and the design documents in line with what was built
 
 **Why.** Check 7 fails. STATUS.md is the file every round reads first and it marks eight finished items open, miscounts the stand-in machines and contradicts itself on ref-6.

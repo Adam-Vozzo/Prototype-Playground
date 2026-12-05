@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the kit.** You own `kit/**`, which now includes `kit/motion.ts` if it exists when you start: review it against R14, keep its API, and fix what is wrong. In `kit/gait.ts` a swinging foot must travel on an arc (2 px lift or more mid-swing, R14.7) and ease out of and into its plants (R14.6); check that `kit/spring.ts`'s follower presets give the anticipation and overshoot R14 asks for, and that nothing in the kit forces two limbs into mirror-image poses on the same tick (R14.11).
+
 ## EB7 (Ecosystem behaviour, fix 7, small): Hearing drops five sounds in six; two 'senses' are plain distance
 
 **Why.** A Lintel hears only sounds emitted on its own sense tick: a single 0.6 splash at 30 px is ignored, the same splash sent on six ticks running is heard and answered correctly. The player's one splash will turn a Lintel one time in six, so 'on a splash it freezes mid-step' is luck. The Float's shadow startle has no light in it (it fires in total darkness), and the Stud's fear of what the table lists is a 30 px radius through walls, which will make round 2's Turnkey impossible to read as shade or vibration.

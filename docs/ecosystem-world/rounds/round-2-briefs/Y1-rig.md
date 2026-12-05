@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the player's rig.** Every one of the twelve applies. Squash and stretch on take-off and landing with area kept within 15 %; anticipation and settle as poses over unchanged physics (R14's second house rule: the player's hands come first); follow-through in the tail, gill plumes and sac (2 to 6 ticks late, 1 px past rest); eased spine; feet and tail tip on arcs; secondary action (sac breath, plume flick); no twins in the legs; exaggeration that reads at 1x in greyscale; three words for its appeal. Design each action as named key poses with tick counts and let the rig simulate between them. Fill `MOTION.md`'s table for the player (or, if the file is not there, put the same table in your report): each principle, what you built, the numbers, and the sheet that shows it.
+
 ## CM1 (Creature motion, fix 1, large): Build the player's spine rig; the player is a rigid stamp
 
 **Why.** The animal on screen all the time has no late parts and no weight: 3 silhouettes in 188 ticks, one stamp for a whole jump, a sliding stamp for swimming. Fails check 4 and drags 2 and 3.

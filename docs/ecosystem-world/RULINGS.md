@@ -344,3 +344,71 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   and the one command that regenerates each round's set.
 - **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
   is listed when the loop ends or when the owner asks, whichever is first.
+
+## R14. The twelve principles of animation are the motion standard (owner's guidance)
+
+The owner's guidance: creature animation is designed with, and judged against, Disney's twelve
+principles of animation (Thomas and Johnston, *The Illusion of Life*, 1981). They apply to every
+animal, to the player and to every moving piece of hardware. `MOTION.md` holds the detail for each
+animal; this ruling fixes how each principle is read in this game: 320 x 180, 60 ticks a second,
+bodies drawn by code from rigs, one pixel the smallest thing a viewer can see.
+
+Two house rules sit over all twelve.
+
+- **Flesh deforms, iron does not.** Soft bodies (the player, a Float's dome and gut, sacs, plumes)
+  squash and stretch. Plates, combs, bolts and beams never change shape (R11). Hardware shows the
+  same principles at its joints: knees flex, a beam sinks on its stilts, a slot narrows, a spring
+  settles. Flesh moves on arcs and eases; iron slides straight on its guides and stops with a jolt.
+  That contrast is the game's language and must be kept.
+- **The player's hands come first.** No principle may delay control. The player's physics stays as
+  it is (jump apex 14.08 px in 27 ticks, run 56 px/s in 6 ticks). On the player, anticipation,
+  stretch and settle are poses laid over that physics: the take-off stretch starts on the tick of
+  the press, and the crouch is shown on landing and while a jump is buffered. An animal's attack is
+  the opposite case: its anticipation is the player's warning and must be long enough to read.
+
+The twelve, with what each means here and how it is measured.
+
+1. **Squash and stretch.** A soft body changes length by 1 px or more (15 % or more of that
+   dimension) on take-off, landing, a dart and a recoil, and keeps its drawn area within 15 %.
+   A rigid part's area never changes.
+2. **Anticipation.** Every action that changes an animal's state starts with a move the other way:
+   3 ticks or more for a small animal, 12 or more for a big one, up to 30 for an attack (R12). On a
+   spacing chart the displacement goes negative before it goes positive.
+3. **Staging.** One idea at a time, and it reads. The acting part is the strongest moving contrast
+   in its part of the frame (a dark shape on lit water, or a light of its owner's hue); the rest of
+   that body goes quiet during a tell; a tell shows in light or water first (art bible section 9).
+4. **Straight ahead and pose to pose.** Both. Each action is designed as named key poses with tick
+   counts (contact, down, passing, up for a walk; anticipation, action, overshoot, settle for a
+   single move), and what lies between is simulated (springs, chains, two-bone legs), seeded so no
+   two cycles match to the pixel. The key poses can be found in a contact sheet and match the model
+   sheet.
+5. **Follow-through and overlapping action.** Loose parts (tail, plumes, strings, a comb's sway,
+   outriggers) start 2 to 6 ticks after the body, pass their rest position by 1 px or more, and
+   settle. The parts of one body stop on different ticks.
+6. **Slow in and slow out.** Bodies ease: the distance covered per tick rises and falls across a
+   move. Driven hardware (a comb on its guides, a door on a rack) may run at a steady rate but
+   starts and stops with a jolt and a settle.
+7. **Arcs.** Feet, heads, tail tips and thrown bodies travel on arcs: a swinging foot lifts 2 px
+   or more mid-swing; a dart bobs. Only hardware on guides travels in a straight line.
+8. **Secondary action.** Each main action carries at least one smaller motion that supports it
+   (rings where feet break the line, drips after the comb lifts, the sac's breath on a walk). It is
+   never brighter or larger than the main action.
+9. **Timing.** Weight is tick counts. `MOTION.md` gives each action's ticks; bigger is slower;
+   alarm shortens holds but never the anticipation of an attack. Measured within 15 % of the table.
+10. **Exaggeration.** Every pose change that matters is 1 px or more at 1x and reads in greyscale.
+    Go further than physics would: a 2 px landing squash on a 6 px body is right.
+11. **Solid drawing.** The same volume and the model sheet's silhouette in every pose; weight over
+    the feet that carry it; no twins (two limbs of one body never hold mirror-image poses on the
+    same tick, and neighbours of one species never move in step); no stray single pixels on turning
+    parts.
+12. **Appeal.** An animal can be described in three words from its sheets alone, and they are the
+    words `MOTION.md` gives it. Appeal comes from behaviour and the hardware rhyme, never from a
+    face.
+
+**Building.** Shared helpers live in `kit/motion.ts` (eases, the squash-and-stretch pair that keeps
+area, anticipation and settle envelopes, a swing arc). Every rig uses them rather than its own
+copies. A builder fills `MOTION.md`'s table for its own animal before it reports.
+
+**Judging.** `CRITICS.md` 2.9. The capture tool makes a principles sheet per animal per action: an
+onion skin of consecutive ticks (arcs, staging), a spacing chart (anticipation, slow in and out,
+follow-through, settle), a volume chart (squash and stretch) and a timing table.

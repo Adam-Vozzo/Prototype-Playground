@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the Lintel.** It is iron: nothing squashes. The principles show at its joints and in its timing. Anticipation is the tell (beam rises 2 px, pits flash twice, up to 30 ticks); the strike is a steady drop on guides that ends in a jolt and a settle (slow in and slow out belong to the beam on its knees, not to the comb); follow-through is the comb's small sway after the stop, the drips and the rings; the swinging stilt travels on an arc with a 2 px lift or more and lands after the beam stops; the two stilts never mirror each other; weight is in tick counts (about 88 ticks a step, half-second holds). Three words for its appeal (patient, heavy, sudden is the intent). Fill `MOTION.md`'s table for the Lintel (or put it in your report).
+
 ## CM2 (Creature motion, fix 2, small): Fix the Lintel's hit test: the strike never lands in r11
 
 **Why.** 0 catches in 5 strikes with Floats directly under the leaf (official wade and strike-eat-lift sheets, 3 of mine). The round has no pin-and-eat capture, and it explains part of the Lintel starvation in the soak.

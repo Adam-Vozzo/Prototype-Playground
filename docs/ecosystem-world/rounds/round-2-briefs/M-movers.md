@@ -2,6 +2,19 @@
 
 Cut from `../round-1-critics.md` for this task. Each fix is quoted in full from the critic who wrote it; a fix may span several lanes, so **do the part that falls in the files you own** and leave the rest to its owner. Where a fix and `RULINGS.md` R12 or R13 disagree, the ruling wins. Line numbers are from round 1's code and may have moved.
 
+## Owner's guidance, added after this brief was cut: the twelve principles of animation
+
+The owner has ruled that creature animation is designed with, and assessed against, Disney's
+twelve principles of animation. **Read `RULINGS.md` R14 in full before you start**; it sits beside
+R12 and R13 and wins over this brief. `MOTION.md` (per-animal key poses, tick counts and the
+critic's table) and `kit/motion.ts` (shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes, a swing arc) are being written while the first builders work:
+if they exist when you start, follow them and use the helpers rather than your own copies; if not,
+work from R14, keep your own helpers small and local, say so in your report, and check again
+before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
+
+**What it means for the movers.** Doors and flaps are driven hardware (R14.6 and the first house rule): they run at a steady rate on their guides, start and stop with a jolt and a 1 px settle, show an anticipation the player can read before they shut (a shudder, a drip, a change in the water), and carry a secondary action (specks, rings, a string leaning).
+
 ## WD4 (World design, fix 4, large): Gate the three timed routes: the clack, the flap and the ebb current
 
 **Why.** Three of the map's tide-gated routes are open at all times or never open, so the clock changes less of the map than WORLD.md 2.3 promises and the game's long goal (push the flap open) does not exist.
