@@ -5,7 +5,8 @@ Six critics judge every round. Each one looks only at captures made by
 say so. Each returns: every check as pass or fail with the evidence (file, coordinates, numbers),
 a score, the three most important fixes, and anything that got worse since the last round.
 
-Critics run on Fable (see `STATUS.md`). They are strict: a 7 is good, a 9 is rare.
+The art direction and creature motion critics run on Fable; the other four run on Opus and the
+lead reads their verdicts (see `STATUS.md`). All six are strict: a 7 is good, a 9 is rare.
 
 ## The scale (all six)
 

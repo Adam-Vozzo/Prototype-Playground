@@ -42,19 +42,26 @@ tracked here.
 | `updates/` | Images sent to the owner as visual updates | ongoing; at most 3 MB a round from round 2 (R13) |
 | `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | round 1 |
 
-## How agents are run (owner's standing instruction: use discretion per role)
+## How agents are run (owner's standing instruction: use discretion per role, save the limit)
 
-- **Fable decides and judges; Opus builds.** The owner's instruction is to use discretion per role.
-  - *Fable* (omit `model`, so the agent inherits the session model): the orchestrator, every critic
-    and judge, the lead art director's accept or reject calls, the engine architect, the
-    completeness critic. These steer everything downstream and produce few tokens.
+- **Opus builds and measures; Fable leads and judges by eye.** The 5-hour limit is the scarce
+  thing, and Fable use counts against it more heavily than Opus.
   - *Opus* (`model: 'opus'` on `agent()`, `model: "opus"` on the Agent tool): researchers, painters,
-    design drafters and every builder and fixer. This is where most tokens go, and a locked spec
-    plus a strict critic carries the work.
+    design drafters, every builder, fixer and integrator, document sweeps, reviews of design
+    documents against a written checklist, and the four critics that judge by measurement and
+    checklist: **ecosystem, world design, performance, repo rules and interface**.
+  - *Fable* (omit `model`, so the agent inherits the session model): the orchestrator (the lead:
+    plans, rulings, accept or reject), and the two critics that judge by eye against the
+    references: **art direction and creature motion**. An architect's pass runs on Fable only when
+    a round changes contracts across most lanes (round 2 did); otherwise Opus.
+  - The lead reads every Opus critic's verdict. If one passes a check its own evidence contradicts,
+    or scores far from its neighbours without cause, that critic is run again on Fable.
   - Escalate one builder to Fable only when critics show Opus cannot reach the reference on that
-    item after two rounds. The render pipeline escalates after one failed compare (`RULINGS.md` R10).
-  - Background: `https://flaviocopes.com/fable-orchestrator/`. Fable use counts roughly double
-    against the 5-hour limit, which stopped round 0 twice.
+    item after two rounds.
+  - Measured so far: round 1's six Fable critics cost about 0.8 M output tokens and 140 M cached
+    reads; the lead's own loop about 0.4 M output and 155 M cached reads over the session. Check-ins
+    are therefore every 60 minutes while builders run, not every 30.
+  - Background: `https://flaviocopes.com/fable-orchestrator/`.
 - The container has 4 cores, so only two agents run at once. Keep each agent's task small enough that
   an interruption loses little: agents write their main file early and refine it.
 - When a workflow stops on a usage limit or a container restart, resume it from its journal
@@ -118,12 +125,14 @@ Everything asked for in round 1 is applied (the list is in this file's history a
 
 | Request | From | State |
 | --- | --- | --- |
-| `Nav` and `Ecology` widened so species stop importing eco and bake internals (anchor positions, room range, string length, the bite, wader routes, lairs, the roost) | repo and ecosystem critics, R13 | round 2, the architect's pass (first step) |
-| Pipeline tells the game about a lost or restored context; the game stops the sim and calls `Shell.fail` | repo critic | round 2, architect's pass, then lanes P and G |
-| The player's body turns upright in a two-tile shaft; the validator uses the engine's body | world critic, R13 | round 2, architect's pass, then lanes Y and B |
-| Movers: door states the sim steps and a current the player and Floats feel (`world/movers.ts`) | world critic | round 2, architect's pass, then lane M |
-| Bench numbers: per-frame CPU series, heap growth, cut cost, background time (`Game.stats`) | performance critic | round 2, architect's pass, then lanes G and T |
-| A sprouted colony needs its own light group and a re-solve | ecosystem critic, R13 | round 2, lanes E and P |
+| `Nav` and `Ecology` widened so species stop importing eco and bake internals (anchor positions, room range, string length, the bite, wader routes, lairs, the roost) | repo and ecosystem critics, R13 | contract applied in the architect's pass with thin versions in `eco/`; the nine imports and the `__ebLintel` global are gone and `lint-sim.mjs` checks owners. Lane E writes the rules, lane S calls them (`rounds/round-2-interfaces.md` 1 to 3) |
+| Pipeline tells the game about a lost or restored context; the game stops the sim and calls `Shell.fail` | repo critic | contract applied (`Pipeline.onContext`, `Shell.interrupt`, `FAIL`, `Game.fault`); lanes P, U and G build it (interfaces 8) |
+| The player's body turns upright in a two-tile shaft; the validator uses the engine's body | world critic, R13 | constants applied (`PLAYER_BODY`, `PLAYER_MOVE`), read by `player/player.ts` and `world/validate.ts`; lanes Y and B (interfaces 6) |
+| Movers: door states the sim steps and a current the player and Floats feel (`world/movers.ts`) | world critic | contract applied (`Movers`, the `'push'` event, `WorldGrid.doorAt` and `doors`, `TideState.knocked`, `timed=clack`); lane M (interfaces 7) |
+| Bench numbers: per-frame CPU series, heap growth, cut cost, background time (`Game.stats`) | performance critic | fields applied (`Stats`, `BenchResult`, `Game.resetStats`, `Pipeline.warm` and `uploadBytes`, `Sim.skipLeft`), all still empty; lanes G, P, E and T (interfaces 11) |
+| A sprouted colony needs its own light group and a re-solve | ecosystem critic, R13 | contract applied (`SPROUT`, `Baker.sprout`, `Bakery`, `Ecology.sproutsLit`); lanes E, B and P (interfaces 10). The `// CONTRACT:` note in `eco/growth.ts` stays until lane E moves sprouts to their own groups |
+| `VIEW_BAKE` in `core/sim.ts` is `false`, so the architect's pass moved no hash. With it on, Node and the browser gave the same 12 hashes through r00, r11 and r21 (they split inside 300 ticks with it off) | performance critic, R13 | open: lane E turns it on as the first edit of its first task (interfaces 9) |
+| r30's file header still says the parser refuses `prop valve`; it has accepted it since round 1's integration, so D3's valve stack can go back in | rooms | round 2, lane B (B4) |
 | The grille painter ignores `bars=6` (r10's louvre throws one wedge of light, not six bars) | rooms | round 2, lane B |
 | `Sim.load` restores `SaveState` (saving) | R4 | waits: after the fix round |
 | `ui/audio.ts` is still a stub | R10 | waits: after the fix round |
