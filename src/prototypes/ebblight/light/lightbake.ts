@@ -523,41 +523,6 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
   yield 1;
 }
 
-/** light.r for rows y0 to y1 - 1 (the ambient generator's per-pixel work, kept out of the generator). */
-function ambientRows(room: RoomDef, bake: RoomBake, y0: number, y1: number, line: number | null, halls: ReturnType<typeof hallCentres>,
-  upper: boolean, code: number): void {
-  const L = bake.light, geom = bake.geom;
-  for (let y = y0; y < y1; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      let v = ambientPictureAt(room, x, y, line, halls);
-      if ((geom[i * 4 + 3] >> GEOM.REGION_SHIFT) === REGION.DEN) v = AMB.denAir;
-      else if (upper && (geom[i * 4 + 3] & GEOM.LAYER_MASK) !== LAYER.MACHINE) {
-        // ref3: the wall right round the machine is occluded by it (dilate(machine, 2) & ~machine)
-        let near = false;
-        for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2 && !near; dx++) {
-          if (Math.abs(dx) + Math.abs(dy) > 2) continue;
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < W && yy < H && (geom[(yy * W + xx) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) near = true;
-        }
-        if (near) v *= AMB.machineRing;
-      }
-      L[i * 4] = Math.min(255, Math.round(v * code));
-    }
-  }
-}
-
-/** light.g's shaft field for rows y0 to y1 - 1 (kept out of the generator, as ambientRows). */
-function shaftRows(mine: ShaftSource[], occ: Uint8Array, shaft: Float32Array, ox: number, oy: number, y0: number, y1: number): void {
-  for (let y = y0; y < y1; y++) {
-    for (let x = 0; x < W; x++) {
-      let v = 0;
-      for (let k = 0; k < mine.length; k++) { const f = shaftAt(mine[k], occ, ox + x, oy + y); if (f > v) v = f; }
-      shaft[y * W + x] = v;
-    }
-  }
-}
-
 /* ---------- the baker ---------- */
 
 export function createLightBaker(world: WorldGrid): LightBaker {
@@ -576,15 +541,28 @@ export function createLightBaker(world: WorldGrid): LightBaker {
 
   /* light.r */
   function* ambient(room: RoomDef, bake: RoomBake): Generator<number, void, void> {
+    const L = bake.light, geom = bake.geom;
     const line = lineRow(room), halls = hallCentres(room);
     const upper = room.biome === 'upper';
     const code = ambientCode(room);
-    // round 2 (I2, PF3): the per-pixel work is a plain function of 8 rows. A generator keeps the
-    // locals it carries round a loop in a heap context, so V8 boxed every double per pixel (about
-    // 35 KB of garbage a frame while a room solved in the background).
-    for (let y = 0; y < H; y += 8) {
-      ambientRows(room, bake, y, Math.min(H, y + 8), line, halls, upper, code);
-      yield (Math.min(H, y + 8) - 1) / H;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        let v = ambientPictureAt(room, x, y, line, halls);
+        if ((geom[i * 4 + 3] >> GEOM.REGION_SHIFT) === REGION.DEN) v = AMB.denAir;
+        else if (upper && (geom[i * 4 + 3] & GEOM.LAYER_MASK) !== LAYER.MACHINE) {
+          // ref3: the wall right round the machine is occluded by it (dilate(machine, 2) & ~machine)
+          let near = false;
+          for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2 && !near; dx++) {
+            if (Math.abs(dx) + Math.abs(dy) > 2) continue;
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < W && yy < H && (geom[(yy * W + xx) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) near = true;
+          }
+          if (near) v *= AMB.machineRing;
+        }
+        L[i * 4] = Math.min(255, Math.round(v * code));
+      }
+      if ((y & 7) === 7) yield y / H;
     }
   }
 
@@ -595,9 +573,13 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     const mine = sourcesFor(sources, ox, oy);
     shaft.fill(0);
     if (mine.length) {
-      for (let y = 0; y < H; y += 4) {
-        shaftRows(mine, occ, shaft, ox, oy, y, Math.min(H, y + 4));   // a plain function: see ambient
-        yield (Math.min(H, y + 4) - 1) / H;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          let v = 0;
+          for (const s of mine) { const f = shaftAt(s, occ, ox + x, oy + y); if (f > v) v = f; }
+          shaft[y * W + x] = v;
+        }
+        if ((y & 3) === 3) yield y / H;
       }
     }
     bandShaft(shaft, bake.geom, bake.light);

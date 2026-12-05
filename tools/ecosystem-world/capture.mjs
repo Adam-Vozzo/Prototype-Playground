@@ -224,7 +224,10 @@ async function cmdMaps(s, o = {}) {
   const tides = (o.tides ?? list('tides', ['low', 'high'])).map(tideArg);
   for (const tide of tides) {
     const parts = [];
-    await s.page.evaluate((o) => { const eb = window.__eb; eb.seed(o.seed); eb.freeze(true); eb.view('final'); eb.tide(o.tide); eb.godmode(true); }, { seed, tide: tideValue(tide) });
+    // round 2 (I2): from the seed to cycle 1 at this tide, as the room stills (setupNatural): a reseed
+    // at a pinned tide has no stock yet, and its animals would stand where the first slack put them
+    const tv = tideValue(tide);
+    await natural(s, { t: typeof tv === 'number' ? tv : SC.tides?.[tv] ?? (tv === 'high' ? 157 : 20), pin: true });
     for (let r = 0; r < 12; r++) {
       const room = ROOM_IDS[r];
       const url = await s.page.evaluate((o) => {

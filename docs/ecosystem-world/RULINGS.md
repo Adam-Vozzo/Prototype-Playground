@@ -473,3 +473,29 @@ follow-through, settle), a volume chart (squash and stretch) and a timing table.
 - **Anticipation is designed, not left to a spring.** A move's wind-up comes from the move
   envelope in `kit/motion.ts`. The `FOLLOW.WIND` preset does not wind up in practice (measured
   0 px) and is removed or corrected by the kit's owner.
+
+## R15. Every light stops at the line (the lead's look at round 2's captures)
+
+Round 2's flood and high-tide stills are dominated by green blobs: a machine's food light washes
+the water, the piers and the far halls round it, a quarter of a room at a time, and r12 at flood
+is darker and muddier than ref-2 and than round 1. The measured rubric passes most of these
+stills, so this is a ruling for the eye.
+
+- **The two rules apply to every owner's light, not only the organ's.** Above the line, light lands
+  on things (the dry rule): pools on brick, iron and copper, as now. Below the line no light lands
+  on anything (the wet rule): there is no pool and no wash under water, for food, organ, carmine
+  or ash.
+- **Under the line a light is seen as itself.** An emitter shows as its own pixels in its owner's
+  ramp plus a halo of lit water one pixel wide. A colony tints only the solid it grows on, within
+  3 px of its emitters. Machines, piers and bodies under water are flat shapes in their wet ramps
+  that block lit water; that is how ref-2 paints the volute: crisp rivet lights on a dark casing.
+- **A pool is cut at the line exactly as the organ's is** (R12): a colony above the line lights
+  what is above the line and the line itself; a colony the tide has covered has lost its pool.
+  Watching the pools go out as the water climbs is the tide made visible.
+- **Far is far for every light.** No far hall, far pier or far machine takes any owner's light.
+- **Lit water is what a flood is made of.** At flood and at high tide the picture's middle values
+  come from the water's own bands between dark piers and from the far bays behind them, as ref-2
+  and ref-7 paint them, never from a wash. r12 at t 84 beside ref-2 is the test: the same bright
+  top band under the line, the same pier silhouettes, the far colonnade read as light between
+  them.
+- The emitter floor (0.5 % of pixels) is met with emitters, which this rule leaves alone.
