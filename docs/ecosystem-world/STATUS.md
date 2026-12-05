@@ -135,6 +135,13 @@ cited below as critic and number: AD art, CM motion, EB ecosystem, WD world, PF 
 repo) under the rulings R12 and R13. Every builder reads those two rulings and its critics'
 sections before touching code.
 
+**Running now**: workflow `ebblight-round2-fix-wave`, run `wf_5a2253cc-5aa` (steps 1 to 4 below; the
+critics are a separate workflow afterwards). Builders run in fixed pairs so a stopped run resumes
+cleanly: P1 with B1, Y1 with E1, S1 with B2, S2 with B3, B4 with E2, Y2 with P2, U with T1, G with
+M, T2 with D, then the two integration passes. Each builder's brief is in
+`rounds/round-2-briefs/`, and the architect writes the seams between builders to
+`rounds/round-2-interfaces.md`.
+
 Workflow steps, two agents at a time:
 
 1. **Architect's pass** (one agent, Fable). Widens `contracts.ts` for the round (the open rows
