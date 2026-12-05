@@ -49,7 +49,7 @@ import {
 } from '../contracts';
 import {
   KNOCK_V, MAX_SPILLS, SPLASH_LOG, S_EVERY, SURGE_V,
-  computeS, createMarks, createSurface, createWaterFx, packCols, wetStep, WET, type WaterFx, type WaterWithFx,
+  computeS, createMarks, createSurface, createWaterFx, packCols, WET, type WaterFx, type WaterWithFx,
 } from './surface';
 
 /* ---------- numbers ---------- */
@@ -68,6 +68,7 @@ export const FLOW = { K: 0.6, MAX_FACTOR: 12 } as const;
 export const SPLASH = { K: 0.03, MAX_DV: 3, NEAR_PX: 12 } as const;
 
 const N = WORLD_COLS * WORLD_ROWS;
+const SURF_COLW = W / SURF_COLS;           // px per spring column (water/surface.ts COLW)
 /** PF2: the fill job's tile arithmetic (WORLD_COLS is 256). */
 const COL_SHIFT = 8, COL_MASK = WORLD_COLS - 1;
 if (1 << COL_SHIFT !== WORLD_COLS) throw new Error('water/tide.ts: WORLD_COLS is no longer 256; change COL_SHIFT');
@@ -810,6 +811,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
   let modelVersion = world.version;
   const fxLog: WaterFx = createWaterFx();
   const surface = createSurface(), marks = createMarks();
+  const surfH = surface.h;
   const tmpS = new Float32Array(SURF_COLS);
   const bodyLevel = new Float64Array(MAX_WORLD_BODIES + 1);   // world px, per world body, this tick
   const levelPx = new Float64Array(ROOM_COUNT);               // per room: Lw, or the lagging level
@@ -888,6 +890,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
   const rowsTmp = new Int32Array(Math.max(1, nLag));
   const candLag = new Int32Array(Math.max(1, nLag));
   const candEta = new Float64Array(4), candKey = new Float64Array(4);
+  const candStay = new Uint8Array(Math.max(1, nLag));
 
   const packKey = (lrow: number, lags: Int32Array): number => {
     let k = lrow + 1;
@@ -970,7 +973,6 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     }
     apply(f);
     curKey = key; stats.lastKey = key;
-    recheck = true;
   }
 
   /** The rows now, as a key. */
@@ -984,13 +986,11 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
    *  tick. The level's next row is known from the tide's phase; a lagging room's from its last
    *  move (or with the level while it is locked to it). The nearest missing candidate is the
    *  job; its slice grows as its crossing nears. */
-  let jobDue = 0, recheck = false;
-  function ahead(): void {
+  function ahead(ticks: number): void {
     if (!predict) return;
     const t = clock.tide;
     if (t.pinned) return;
-    if (!model.job || recheck) {
-      recheck = false;
+    {
       const L = Lw(), lrow = Math.floor(L / TILE);
       const sL = t.rate > 0 ? -1 : t.rate < 0 ? 1 : t.phase === PHASE.HIGH_SLACK ? 1 : -1;   // rate is the rise: the level (px) falls as it rises
       const vL = Math.abs(t.rate) * DT;
@@ -1007,20 +1007,29 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
         const eta = v !== 0 ? (s > 0 ? (r + 1) * TILE - lv : lv - r * TILE) / Math.abs(v) : 1e8;
         if (eta < etaK) { etaK = eta; kNext = k; sK = s; kStill = v === 0; }
       }
-      // a locked room unlocks when the level crosses one of its links' floors
+      // a locked room unlocks on the crossing when, just past the edge, no side link has water
+      // over its floor (updateLag's rule); it then keeps its row for that tick
       const edge = sL > 0 ? (lrow + 1) * TILE : lrow * TILE;
-      let unlock = false;
       for (let k = 0; k < nLag; k++) {
+        candStay[k] = 0;
         if (!lagLocked[k]) continue;
-        for (let j = lagLinkStart[k]; j < lagLinkStart[k + 1]; j++) if (linkE[j] && Math.abs(linkFloor[j] - edge) <= TILE) unlock = true;
+        let over = false;
+        for (let j = lagLinkStart[k]; j < lagLinkStart[k + 1]; j++) {
+          if (!linkE[j]) continue;
+          const o = linkOther[j];
+          if (o >= 0 && model.lagRoom[o] >= 0) { if (lagLevel[model.lagRoom[o]] < linkFloor[j]) over = true; }
+          else if (sL > 0 ? edge < linkFloor[j] : edge <= linkFloor[j]) over = true;
+        }
+        if (!over) candStay[k] = 1;
       }
       // the candidates, as a sequence: the nearer crossing, then both (the one after it). 0 the
-      // level moves (a locked room with it); 1 the level moves and a locked room unlocks (stays);
+      // level moves (a locked room with it, unless it unlocks); 1 unused;
       // 2 the next lagging room moves alone; 3 both. When the two crossings are close the farther
-      // one alone is made as well, in case they come the other way round.
-      const levelFirst = etaL <= etaK, close = Math.abs(etaL - etaK) < AHEAD_CLOSE;
+      // one alone is made as well, in case they come the other way round (a lagging room's speed
+      // is a guess from its last tick, so 'close' is within half the nearer time).
+      const levelFirst = etaL <= etaK, close = Math.abs(etaL - etaK) < Math.max(AHEAD_CLOSE, 0.5 * Math.min(etaL, etaK));
       candEta[0] = levelFirst || close ? etaL : -1;
-      candEta[1] = unlock ? etaL + 0.5 : -1;
+      candEta[1] = -1;                           // (kept for the numbering: the unlock is in candidate 0)
       candEta[2] = kNext >= 0 && (!levelFirst || close || kStill) ? Math.min(etaK, etaL + 1) : -1;
       candEta[3] = kNext >= 0 ? Math.max(etaL, etaK) + 0.5 : -1;
       for (let c = 0; c < 4; c++) {
@@ -1028,34 +1037,37 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
         const useL = c !== 2, follow = c === 0 || c === 3, useK = c >= 2;
         for (let k = 0; k < nLag; k++) {
           const r = Math.floor(lagLevel[k] / TILE);
-          candLag[k] = lagLocked[k] && follow ? r + sL : k === kNext && useK ? r + sK : r;
+          candLag[k] = lagLocked[k] && follow && !candStay[k] ? r + sL : k === kNext && useK ? r + sK : r;
         }
         candKey[c] = packKey(useL ? lrow + sL : lrow, candLag);
       }
-      // a job still wanted goes on (its crossing may be nearer now); any other is dropped
+      // the ones already made drop out; a job still wanted goes on, any other is dropped
+      for (let c = 0; c < 4; c++) if (candKey[c] >= 0 && (candKey[c] === curKey || find(candKey[c]))) candKey[c] = -1;
       if (model.job) {
         let keepIt = false;
-        for (let c = 0; c < 4; c++) if (candKey[c] >= 0 && candKey[c] === model.jobKey) { keepIt = true; jobDue = t.tick + Math.min(1e6, Math.floor(candEta[c])); }
+        for (let c = 0; c < 4; c++) if (candKey[c] >= 0 && candKey[c] === model.jobKey) keepIt = true;
         if (!keepIt) model.abort();
       }
-      while (!model.job) {
+      if (!model.job) {
         let c = -1;
         for (let i = 0; i < 4; i++) if (candKey[i] >= 0 && (c < 0 || candEta[i] < candEta[c])) c = i;
-        if (c < 0) break;
-        const key = candKey[c];
-        candKey[c] = -1;
-        if (key === curKey || find(key)) continue;
-        startJob(key, freeSlot());
-        jobDue = t.tick + Math.min(1e6, Math.floor(candEta[c]));
+        if (c < 0) return;
+        startJob(candKey[c], freeSlot());
       }
-      if (!model.job) return;
+      // the slice: everything still missing, by the nearest crossing it serves (at least AHEAD_UNITS)
+      let others = 0, minEta = 1e9;
+      for (let c = 0; c < 4; c++) {
+        if (candKey[c] < 0) continue;
+        if (candEta[c] < minEta) minEta = candEta[c];
+        if (candKey[c] !== model.jobKey) others++;
+      }
+      const per = model.lastUnits || 400000;
+      const left = Math.max(0, per - model.jobUnits) + others * per;
+      const budget = Math.max(AHEAD_UNITS, Math.ceil(left / Math.max(1, Math.floor(minEta) - AHEAD_MARGIN))) * ticks;
+      const u0 = model.jobUnits;
+      const done = model.run(budget);
+      stats.aheadUnits += (done ? model.lastUnits : model.jobUnits) - u0;
     }
-    // the slice: at least AHEAD_UNITS, more as the crossing nears
-    const left = Math.max(0, (model.lastUnits || 400000) - model.jobUnits);
-    const budget = Math.max(AHEAD_UNITS, Math.ceil(left / Math.max(1, jobDue - t.tick - AHEAD_MARGIN)));
-    const u0 = model.jobUnits;
-    const done = model.run(budget);
-    stats.aheadUnits += (done ? model.lastUnits : model.jobUnits) - u0;
   }
 
   function bodyLevelOf(id: number): number {
@@ -1141,9 +1153,17 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
       }
       if (base !== base) { rw.lineY[x] = LINE_NONE; st.mark[x] = NaN; rw.wet[x] = 0; continue; }
       if (base === -Infinity) { rw.lineY[x] = LINE_ABOVE; st.mark[x] = -Infinity; rw.wet[x] = 0; continue; }
-      const y = Math.floor(base + (isView ? surface.at(x) : 0) + 0.5);
+      // PF6: surface.at and wetStep written out here (a double returned from a call is boxed)
+      const y = Math.floor(base + (isView ? surfH[(x / SURF_COLW) | 0] : 0) + 0.5);
       rw.lineY[x] = y < 0 ? LINE_ABOVE : y > H - 1 ? H - 1 : y;
-      const m = wetStep(st.mark[x], base, dt);
+      const mk = st.mark[x];
+      let m: number;
+      if (mk !== mk || base <= mk) m = base;
+      else {
+        m = mk + WET.DRY_PX_S * dt;
+        if (m < base - WET.MAX) m = base - WET.MAX;
+        if (m > base) m = base;
+      }
       st.mark[x] = m;
       const w = Math.round(base - m);
       rw.wet[x] = w > WET.MAX ? WET.MAX : w < 0 ? 0 : w;
@@ -1206,7 +1226,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     findSpills();
     surfaceStep(view);
     force = false;
-    ahead();
+    ahead(1);
   }
 
   function stepCoarse(ticks: number): void {
@@ -1214,6 +1234,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     fxLog.spillCount = 0;
     linesStale = true;
     force = false;
+    // no fill is made ahead here: a coarse call's crossings come too fast to guess (each costs one fill)
   }
 
   /* ---------- point queries (world px) ---------- */

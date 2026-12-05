@@ -4,13 +4,13 @@
 // With &capture=1 the loop starts frozen (core/game.ts), so a script owns every tick; the HUD is
 // left out of captures. With &bench=N the HUD runs the bench in the busiest room (phones, R8).
 import {
-  COLS, MAP_COLS, ROOM_COUNT, ROWS, SPECIES, TILE, WHO,
+  COLS, H, MAP_COLS, MAX_SITES, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TILE, W, WHO,
   type CreatureInfo, type DebugView, type EbDebug, type Game, type Input, type LightSwitches, type RoomId,
   type SheetOpts, type SpeciesId, type SpeciesName, type Tier,
 } from '../contracts';
 import {
-  bench, captureMeta, flicker, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay,
-  type BenchFull, type FlickerFull,
+  bench, captureMeta, flicker, maskPNG, principles, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay, waterMask,
+  type BenchFull, type FlickerFull, type PrinciplesOpts, type PrinciplesResult, type SheetExtra,
 } from './capture';
 import { createHud } from './hud';
 import { createOverlay, type OverlayOpts } from './overlay';
@@ -29,8 +29,8 @@ export interface EbDebugExtra extends EbDebug {
   bench(frames: number, state?: string): Promise<BenchFull>;
   /** The final picture with the overlay marks over it. */
   snapshotOverlay(scale?: number): string;
-  /** Seconds into the cycle, phase and level right now. */
-  tideState(): { t: number; phase: number; level: number; cycle: number; pinned: boolean };
+  /** Seconds into the cycle, phase and level right now; knocked: this cycle's first thud has landed. */
+  tideState(): { t: number; phase: number; level: number; cycle: number; pinned: boolean; knocked: boolean };
   /** The seed the present world was built from. */
   seedOf(): number;
   /** The player beyond CreatureInfo: rest, death and the wake den (RULINGS R4). */
@@ -42,6 +42,37 @@ export interface EbDebugExtra extends EbDebug {
   /** Eat once at the player's mouth now, as one held Eat bite would: what Ecology.bite reports
    *  (a site index, -2 a light-fall, -1 nothing). The 'bite' event is stamped after the next tick. */
   biteAt(wx: number, wy: number, r?: number): number;
+  /** Round 2 (AD8): the visible room's water as the tide model holds it, and the capture mask. */
+  water(): { room: RoomId; body: number[]; level: number[]; lineY: number[]; wetPixels: number; mask: string };
+  /** Round 2 (WD7): a room's tiles as the player collides with them ('#' solid, '.' open, row-major), and the links. */
+  tiles(room: RoomId): { room: RoomId; cols: number; rows: number; solid: string; links: object[] };
+  /** Round 2: the visible room's line row per column (LINE_NONE 32767, LINE_ABOVE -32768). */
+  lineY(): number[];
+  /** Round 2 (EB6): what every real animal in the visible room last sensed (SimEnv.trace; the
+   *  overlay's `senses` switches the trace on) and what it is doing. */
+  senses(): SenseInfo[];
+  /** Round 2 (EB6): the unwatched world: per room, real bodies, records and counts by species,
+   *  and every nav node with its counts and records. */
+  census(): CensusRoom[];
+  /** Round 2 (CM8, R14): the principles sheet of one creature (MOTION.md 7). `script` holds input
+   *  segments by tick: [{ at, input, ticks }]. */
+  principles(o: PrinciplesOpts & { script?: { at: number; input: Partial<Input>; ticks: number }[] }): PrinciplesResult;
+  /** Round 2: the sheet with a minimum crop (SheetExtra). */
+  sheet(o: SheetOpts & SheetExtra): string;
+  /** Round 2: this tick's events (env.events.now) as plain objects. */
+  events(): { kind: string; [k: string]: unknown }[];
+  /** Round 2 (EB6): the growth sites of a room (tiles), for staging the player beside food. */
+  sites(room: RoomId): { index: number; kind: string; tx: number; ty: number; biomass: number }[];
+}
+export interface SenseInfo {
+  id: number; species: SpeciesName; wx: number; wy: number; behaviour: number; target: number;
+  tick: number; range: number; axisX: number; axisY: number; coneCos: number;
+  seen: number; seenA: number; heard: number; heardX: number; heardY: number; felt: number;
+  hunger: number; fear: number; rest: number;
+}
+export interface CensusRoom {
+  room: RoomId; real: Record<string, number>; records: Record<string, number>; counts: Record<string, number>;
+  nodes: { id: number; kind: string; tx: number; ty: number; counts: Record<string, number>; records: number[] }[];
 }
 
 function urlParams(): URLSearchParams {
@@ -222,7 +253,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
     // capture and checks
     snapshot(scale = 1) { return snapshot(game, scale); },
     snapshotOverlay(scale = 1) { overlay.draw(); return snapshotWithOverlay(game, game.shell.overlay, scale); },
-    sheet(o: SheetOpts) { return sheet(game, o, stepN); },
+    sheet(o: SheetOpts & SheetExtra) { return sheet(game, o, stepN); },
     flicker(frames: number, live: boolean) { return flicker(game, frames, live, stepN); },
     bench(frames: number, state?: string) { return bench(game, frames, state); },
     fault(kind) { game.fault(kind); },
@@ -231,7 +262,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
     meta() { return captureMeta(game, seed); },
     tideState() {
       const t = game.sim.env.clock.tide;
-      return { t: t.t, phase: t.phase, level: t.level, cycle: t.cycle, pinned: t.pinned };
+      return { t: t.t, phase: t.phase, level: t.level, cycle: t.cycle, pinned: t.pinned, knocked: t.knocked };
     },
     seedOf() { return seed; },
     playerState() {
@@ -250,6 +281,68 @@ export function install(game: Game, mountSignal: AbortSignal): void {
       return out;
     },
     biteAt(wx, wy, r = 2) { return game.sim.env.eco.bite(wx, wy, r); },
+    water() {
+      const env = game.sim.env, rw = env.water.room(env.view.room);
+      const m = new Uint8Array(W * H);
+      waterMask(game, m);
+      let wet = 0;
+      for (let i = 0; i < m.length; i++) wet += m[i];
+      return { room: roomIdOf(env.view.room), body: Array.from(rw.body), level: Array.from(rw.level), lineY: Array.from(rw.lineY), wetPixels: wet, mask: maskPNG(m) };
+    },
+    senses() {
+      const env = game.sim.env, st = env.store, tr = env.trace, out: SenseInfo[] = [];
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i] || !st.real[i] || roomAt(st.x[i], st.y[i]) !== env.view.room) continue;
+        out.push({
+          id: i, species: NAMES[st.species[i]] ?? 'float', wx: st.x[i], wy: st.y[i], behaviour: st.behaviour[i], target: st.target[i],
+          tick: tr.tick[i], range: tr.range[i], axisX: tr.axisX[i], axisY: tr.axisY[i], coneCos: tr.coneCos[i],
+          seen: tr.seen[i], seenA: tr.seenA[i], heard: tr.heard[i], heardX: tr.heardX[i], heardY: tr.heardY[i], felt: tr.felt[i],
+          hunger: st.hunger[i], fear: st.fear[i], rest: st.rest[i],
+        });
+      }
+      return out;
+    },
+    census() {
+      const env = game.sim.env, st = env.store, nav = env.nav, eco = env.eco;
+      const rooms: CensusRoom[] = [];
+      for (let r = 0; r < ROOM_COUNT; r++) rooms.push({ room: roomIdOf(r), real: {}, records: {}, counts: {}, nodes: [] });
+      const byNode = new Map<number, number[]>();
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i]) continue;
+        const name = NAMES[st.species[i]] ?? 'float';
+        const room = rooms[roomAt(st.x[i], st.y[i])];
+        if (st.real[i]) room.real[name] = (room.real[name] ?? 0) + 1;
+        else { room.records[name] = (room.records[name] ?? 0) + 1; const l = byNode.get(st.node[i]) ?? []; l.push(i); byNode.set(st.node[i], l); }
+      }
+      for (const n of nav.nodes) {
+        const counts: Record<string, number> = {};
+        for (let sp = 1; sp < SPECIES_COUNT; sp++) {
+          const c = eco.counts[n.id * SPECIES_COUNT + sp] || 0;
+          if (c > 0) { counts[NAMES[sp]] = +c.toFixed(2); rooms[n.room].counts[NAMES[sp]] = +((rooms[n.room].counts[NAMES[sp]] ?? 0) + c).toFixed(2); }
+        }
+        const base = n.room;
+        const tx = n.tx - (base % MAP_COLS) * COLS, ty = n.ty - Math.floor(base / MAP_COLS) * ROWS;
+        rooms[n.room].nodes.push({ id: n.id, kind: n.kind, tx, ty, counts, records: byNode.get(n.id) ?? [] });
+      }
+      return rooms;
+    },
+    principles(o) {
+      const script = o.script ?? [];
+      return principles(game, o, stepN, (t) => { for (const s of script) if (s.at === t) game.shell.input.script(s.input, Math.max(0, s.ticks | 0)); });
+    },
+    events() { return game.sim.env.events.now.map((e) => ({ ...e })) as { kind: string; [k: string]: unknown }[]; },
+    sites(room) {
+      const r = roomIndex(room), eco = game.sim.env.eco;
+      return eco.sites(r).map((s) => ({ index: s.index, kind: s.kind, tx: s.tx, ty: s.ty, biomass: eco.biomass[r * MAX_SITES + s.index] }));
+    },
+    lineY() { const env = game.sim.env; return Array.from(env.water.room(env.view.room).lineY); },
+    tiles(room) {
+      const r = roomIndex(room), w = game.sim.env.world;
+      const gx0 = (r % MAP_COLS) * COLS, gy0 = Math.floor(r / MAP_COLS) * ROWS;
+      let solid = '';
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) solid += w.solid(gx0 + x, gy0 + y, WHO.PLAYER) ? '#' : '.';
+      return { room, cols: COLS, rows: ROWS, solid, links: game.sim.env.world.def.links.map((l) => ({ ...l })) };
+    },
   };
   window.__eb = api;
 }

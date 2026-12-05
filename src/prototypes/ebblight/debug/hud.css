@@ -1,7 +1,7 @@
 /* Debug HUD (ENGINE.md 6.1, assignment 12). Never on the canvas, never over Pause: Pause sits at
    the top of the right gutter (landscape) or at the right end of the hint row (portrait), so the
-   HUD takes the top-left corner of the game's own box (the left gutter's top is empty: the keys
-   and the move pad sit at its bottom). */
+   HUD takes the top-left corner of the game's own box. RR5: debug/hud.ts sizes the panel to the
+   box and off Pause; the panel scrolls inside itself (results first) and never scrolls the page. */
 .eb-hud {
   position: absolute;
   top: calc(8px + env(safe-area-inset-top));
@@ -12,7 +12,8 @@
   align-items: flex-start;
   gap: 8px;
   max-width: min(360px, calc(100vw - 16px));
-  font: 13px/1.35 system-ui, sans-serif;
+  max-height: calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  font: 14px/1.35 system-ui, sans-serif;
   color: #ccd3b8;
   pointer-events: none;
 }
@@ -24,7 +25,7 @@
   min-height: 40px;
   min-width: 40px;
   padding: 0 12px;
-  border: 1px solid #3d5254;
+  border: 1px solid #5e736c;
   border-radius: 8px;
   background: #0a1016;
   color: #ccd3b8;
@@ -33,7 +34,7 @@
   transition: background-color var(--dur-1, 100ms) var(--ease-out, ease-out), transform var(--dur-1, 100ms) var(--ease-out, ease-out);
 }
 @media (hover: hover) {
-  .eb-hud-btn:hover:not(:disabled) { background: #1b2a33; border-color: #5e736c; }
+  .eb-hud-btn:hover:not(:disabled) { background: #1b2a33; border-color: #8fa08f; }
 }
 .eb-hud-btn:active:not(:disabled) { background: #04060a; transform: scale(0.96); }
 .eb-hud-btn:focus-visible { outline: 2px solid var(--focus, #8cdbe4); outline-offset: 2px; }
@@ -51,10 +52,14 @@
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   transition: opacity var(--dur-2, 160ms) var(--ease-out, ease-out), transform var(--dur-2, 160ms) var(--ease-out, ease-out);
 }
 .eb-hud-panel[hidden] { display: none; }
-.eb-hud-graph { width: 240px; height: 48px; image-rendering: pixelated; background: #0a1016; border-radius: 6px; }
+.eb-hud-graph { flex: none; width: 240px; max-width: 100%; height: 48px; image-rendering: pixelated; background: #0a1016; border-radius: 6px; }
 .eb-hud-stats {
   margin: 0;
   display: grid;
@@ -64,11 +69,12 @@
 }
 .eb-hud-stats dt { color: #8fa08f; }
 .eb-hud-stats dd { margin: 0; }
-.eb-hud-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.eb-hud-row { flex: none; display: flex; gap: 8px; flex-wrap: wrap; }
+.eb-hud-stats, .eb-hud-status { flex: none; }
 .eb-hud-status { margin: 0; color: #8fa08f; min-height: 1.35em; }
 .eb-hud-table {
+  flex: none;
   margin: 0;
-  max-height: 40vh;
   max-width: 100%;
   box-sizing: border-box;
   overflow: auto;

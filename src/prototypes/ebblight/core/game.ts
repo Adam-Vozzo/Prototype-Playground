@@ -1,36 +1,51 @@
 // The browser composition root (ENGINE.md 1, 3.2, 3.4, 4.4): sim, bakers, pipeline and shell;
 // the view, the bake queue, the room cut, the tier governor and stats. Browser only.
 //
+// Boot (PF8, RR1). createGame makes the sim and returns; everything else runs in `ready`, behind
+// the status line: the pipeline is made after the first status line has painted, the start room
+// and its neighbours are baked in slices of 40 ms or less (the page stays responsive), then the
+// shaders are finished and warmed (`Pipeline.warm`), the first real frame is drawn and forced
+// with a read, and only then is the status line cleared and the loop started. Anything thrown on
+// the way is a message on the shell's panel, never a frozen status line.
+//
 // Bake queue. The bakes themselves are the sim's (`Sim.bakery`, core/bakery.ts: the same CPU code
 // in Node and in the browser); this file only decides when their steps run and uploads the result.
-// Every room is baked (terrain, then light solve) once, in background slices of
-// 1.8 ms or whatever is left under 12 ms of frame work, nearest first: the rooms through the
-// visible room's exits (the one beyond the exit nearest the player first), then the rest by map
-// distance. The start room and its neighbours are baked behind the boot status line.
+// Once play has started (RULINGS R13) background work takes at most 4 ms of a frame: at most one
+// texture job (a hold, or a patch of a held room whose bake changed), then generator steps of the
+// bakery, started only while the time left covers the running estimate of a step. Order: the
+// visible room, the rooms through its exits (the one beyond the exit nearest the player first),
+// then the rest by map distance. Finished rooms still take steps when the ecology seeds a colony
+// there (core/bakery.ts); a held room changed that way is patched.
 // Texture sets. The pipeline keeps five; the game holds the visible room and its neighbours.
-// At most one hold per frame in the background. The game mirrors the pipeline's eviction rule:
-// holding a sixth room evicts the set held or shown least recently, never the visible one.
-// After a cut the game re-shows the wanted rooms (no upload) so they are the most recent and
-// only rooms no longer wanted are evicted.
+// The game mirrors the pipeline's eviction rule: holding a sixth room evicts the set held or
+// shown least recently, never the visible one. After a cut the game re-shows the wanted rooms
+// (no upload) so they are the most recent and only rooms no longer wanted are evicted.
 // The cut. Sim step 7 moves the view; right after that tick the game finishes the room's bake
 // if it is not ready (the frame waits; the sim cannot tell), shows it, has the sim attach its
-// light maps (`Sim.attachView`) and settles the cosmetic step 20 times.
+// light maps (`Sim.attachView`: R13, the sim never ticks a room whose bake is not attached) and
+// settles the cosmetic step 20 times. Nothing is uploaded on the cut frame or the two after it
+// (R13), unless the room was never held (a debug jump, or a cut faster than the background):
+// then the cut waits and uploads, and `Stats.cut` says so.
 // Rest. While the player is curled the loop runs exactly REST_TICKS ticks a frame (RULINGS R4).
-// Death. The sim holds 2 s on the body, skips to the next low slack and wakes the player at its
-// wake den by itself (core/sim.ts step 9); the view change it makes is cut here like any other.
+// Death (PF7). The sim spreads the skip to the next low slack over the 2 s hold (`Sim.skipLeft`);
+// the loop runs one tick a frame while it lasts and the picture and the cosmetic step hold on
+// the body. The view change at the wake is cut here like any other.
 // Bites. A 'bite' event on a site has the baker stamp the grazed disc into that room's `mark`
-// layer; the next render patches the visible room's changed layers to the GPU.
+// layer; the visible room is patched by the next render, any other held room by a background slice.
+// Failure (RR1, rounds/round-2-interfaces.md 8). A lost GPU context stops the loop and shows the
+// shell's recoverable panel; a restore within 5 s gives play back, otherwise the panel is final.
+// A bake step or solve that throws stops the loop and fails with FAIL.BAKE, once.
 // Restart (Shell.onRestart) resets with the same seed; Pause is the shell's (the sim never reads
 // Input.pause).
 import {
-  DIRTY, FX_EVERY, MAP_COLS, MAX_DRAWN, MAX_LIGHT_GROUPS, MAX_SITES, ROOM_COUNT, TILE, TILE_ID, W, H, COLS, ROWS, WHO,
-  type DebugView, type DrawEnv, type FrameInputs, type Game, type Input,
-  type LightSwitches, type Pipeline, type RoomBake, type Series, type Shell, type Stats, type Tier, type WorldSource,
+  DIRTY, FAIL, FX_EVERY, MAP_COLS, MAX_DRAWN, MAX_LIGHT_GROUPS, MAX_SITES, ROOM_COUNT, TILE, TILE_ID, W, H, COLS, ROWS, WHO,
+  type ContextState, type DebugView, type DrawEnv, type FrameInputs, type Game, type Input,
+  type LightSwitches, type RoomBake, type Series, type Shell, type Stats, type Tier, type WorldSource,
 } from '../contracts';
 import { createParticles } from '../fx/particles';
 import { createStrings } from '../fx/strings';
 import { createDynLayer, createLampList, createMotionTrace } from '../gfx/dynlayer';
-import { createPipeline } from '../gfx/pipeline';
+import { createPipeline, type PipelineExt } from '../gfx/pipeline';
 import { startLoop, type Loop } from './loop';
 import { createSim, roomIdOf, type WorldSim } from './sim';
 
@@ -45,31 +60,70 @@ export interface GameOpts {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const MAX_SETS = 5;
-const SLICE_MS = 1.8, FRAME_WORK_MS = 12;
+const BG_MS = 4;                         // R13: background work per frame once play has started
+const STEP_EST_MS = 1;                   // first guess of a bake step's cost, before one is measured
+const BOOT_SLICE_MS = 40;                // boot bakes run in slices under the 50 ms long-task line
+const CUT_QUIET = 3;                     // R13: no uploads on the cut frame and the two after it
+const LOST_WAIT_MS = 5000;               // interfaces 8: no 'restored' within 5 s is final
+const LONG_TASK_WINDOW_MS = 5000;        // Stats.boot.longestTaskMs: tasks in the first 5 s of play
 const GOV_FRAMES = 120, GOV_LIMIT_MS = 18.5;
 const SETTLE_STEPS = 20;
 const REST_TICKS = 6;                    // ticks a frame while curled (RULINGS R4)
+const SERIES_N = 1200;                   // Stats.frames: the last 1,200 frames
 
-const NULL_PIPELINE: Pipeline = {
+const NULL_PIPELINE: PipelineExt = {
   tier: 'C', setTier() {}, hold() {}, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
-  onContext: null, warm: () => Promise.resolve(), uploadBytes: 0,
+  onContext: null, warm: () => Promise.resolve(), uploadBytes: 0, roomUploadBytes: 0, isHeld: () => false,
 };
 
-/** Round 2 (PF3): the new Stats fields are named in contracts and still empty here. The game
- *  core builder fills them (rounds/round-2-interfaces.md section 11). */
 const NO_SERIES: Series = { n: 0, median: 0, p95: 0, p99: 0, max: 0, over3x: 0 };
 
+/** A bake step or light solve threw (RR1): FAIL.BAKE, not FAIL.BOOT. */
+class BakeError extends Error {
+  readonly inner: unknown;
+  constructor(inner: unknown) {
+    super(inner instanceof Error ? inner.message : String(inner));
+    this.name = 'BakeError';
+    this.inner = inner;
+  }
+}
+
+/** A ring of the last SERIES_N per-frame figures and its summary. */
+function createRing() {
+  const buf = new Float64Array(SERIES_N);
+  let n = 0, pos = 0;
+  return {
+    push(v: number) { buf[pos] = v; pos = (pos + 1) % SERIES_N; if (n < SERIES_N) n++; },
+    clear() { n = 0; pos = 0; },
+    series(): Series {
+      if (n === 0) return { ...NO_SERIES };
+      const s = buf.slice(0, n).sort();
+      const q = (p: number) => s[Math.min(n - 1, Math.floor(n * p))];
+      const median = q(0.5);
+      let over = 0;
+      for (let i = 0; i < n; i++) if (s[i] > 3 * median) over++;
+      return { n, median, p95: q(0.95), p99: q(0.99), max: s[n - 1], over3x: over };
+    },
+  };
+}
+
+/** Yield to the browser without the 4 ms clamp or the hidden-tab throttle of setTimeout. */
+const yieldTask = () => new Promise<void>((res) => {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => { ch.port1.close(); res(); };
+  ch.port2.postMessage(0);
+});
+
 export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game {
+  const mountAt = performance.now();
   let sim: WorldSim = createSim(src, opts.seed);
 
-  let pipeline: Pipeline = NULL_PIPELINE;
-  let failed = false;
-  try {
-    pipeline = createPipeline(shell.canvas, opts.tier ?? 'A');
-  } catch (err) {
-    failed = true;
-    shell.fail(err instanceof Error ? err.message : String(err));
-  }
+  // PF8: the pipeline is made in `ready`, after the first status line has painted
+  let pipeline: PipelineExt = NULL_PIPELINE;
+  let failed = false;                    // no pipeline could be made: the shell shows why
+  let stopped = false;                   // RR1: the game failed for good (shell.fail was called)
+  let pictureLost = false;               // RR1: the GPU context is gone for now
+  let lostTimer: ReturnType<typeof setTimeout> | undefined;
 
   const layer = createDynLayer();
   const lamps = createLampList();
@@ -106,17 +160,27 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   // The bakes are the sim's own (Sim.bakery): a reset makes a new sim and so a new bakery.
   const bakeOf = (r: number): RoomBake | null => sim.bakery.bakeOf(r);
 
-  /** Round 2 (RR1), debug: `Game.fault('bake')` makes the next bake step throw, as a painter with
-   *  a bug would. Nothing catches it yet (round 1's behaviour); the game core builder does. */
+  /** RR1, debug: `Game.fault('bake')` makes the next bake step throw, as a painter with a bug would. */
   let faultBake = false;
   let loseExt: WEBGL_lose_context | null = null;   // kept from before the loss: a lost context hands out no extensions
 
-  /** Advance room r's bake by one generator step; true when nothing is left to do for it. */
+  /** Running estimate of one bake step (ms): a decaying maximum, so the 4 ms budget is kept. */
+  let stepEst = STEP_EST_MS;
+  /** Advance room r's bake by one generator step; true when nothing is left to do for it.
+   *  A throw comes out as a BakeError. */
   const stepJob = (r: number): boolean => {
-    if (faultBake) { faultBake = false; throw new Error('debug fault: the bake was told to fail'); }
-    const was = sim.bakery.bakeOf(r) !== null;
-    const done = sim.bakery.step(r);
-    if (!was && sim.bakery.bakeOf(r) !== null) bgStats.bakedAt[r] = performance.now();
+    const t0 = performance.now();
+    let done: boolean;
+    try {
+      if (faultBake) { faultBake = false; throw new Error('debug fault: the bake was told to fail'); }
+      done = sim.bakery.step(r);
+    } catch (err) {
+      throw err instanceof BakeError ? err : new BakeError(err);
+    }
+    if (!done) {
+      const d = performance.now() - t0;
+      stepEst = Math.max(d, stepEst * 0.9, 0.05);
+    }
     return done;
   };
   const ensure = (r: number) => { while (!stepJob(r)) { /* the cut waits for the bake */ } };
@@ -136,11 +200,11 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     }
     touch(r);
     heldBake[r] = b;
-    const t0 = performance.now();
     pipeline.hold(b);
-    ms.upload += performance.now() - t0;
   };
+  /** The room has a texture set holding its present bake (its layers may still want a patch). */
   const isHeld = (r: number) => heldBake[r] !== null && heldBake[r] === bakeOf(r);
+  const PATCH_BITS = DIRTY.ALBEDO | DIRTY.GEOM | DIRTY.LIGHT | DIRTY.MARK | DIRTY.FOOD;
 
   /** Rooms in bake priority order from the view: visible, neighbours by the player's distance
    *  to their exit, then the rest by map distance. */
@@ -165,8 +229,36 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   /* ---------- stats ---------- */
   const ms = { tick: 0, animate: 0, draw: 0, upload: 0, render: 0, background: 0 };
   const msAvg = { tick: 0, animate: 0, draw: 0, upload: 0, render: 0, background: 0 };
-  const bgStats = { bakedAt: new Float64Array(ROOM_COUNT) };
   let fps = 0, fpsFrames = 0, fpsT = performance.now();
+  let particlePx = 0;                            // pixels the particles drew in the last frame (1 or 2 each)
+  // PF3: per-frame series, heap, the last cut, boot and the last death skip
+  const ringCpu = createRing(), ringBg = createRing(), ringUp = createRing();
+  const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+  const heap = { last: -1, grown: 0, frames: 0, drops: 0, values: new Set<number>() };
+  let frameCpu = 0;                              // the loop frame in progress: ticks + draw + upload + render, ms
+  let upAt = 0, roomUpAt = 0;                    // the pipeline's byte counters at the end of the last frame
+  let inLoop = false;                            // a loop frame is running (cuts made in it are timed with it)
+  let quiet = 0;                                 // frames left in which nothing may be uploaded (R13)
+  let lastCut: Mutable<NonNullable<Stats['cut']>> | null = null;
+  let cutRec: { stage: 0 | 1 | 2 | 3; up0: number; base: number } | null = null;
+  const boot = { totalMs: 0, compileMs: 0, warmMs: 0, longestTaskMs: 0 };
+  let playAt = -1;
+  let skipRec: { ticks: number; frames: number; maxFrameMs: number } | null = null;
+  let skipFrame = false;                         // this loop frame ran a share of the death skip
+  const snapBytes = () => { upAt = pipeline.uploadBytes; roomUpAt = pipeline.roomUploadBytes; };
+
+  // Stats.boot.longestTaskMs (PF8): the longest task in the first 5 s of play, where the browser reports them
+  let longObs: PerformanceObserver | null = null;
+  try {
+    longObs = new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (playAt < 0 || e.startTime < playAt - 1) continue;
+        if (e.startTime > playAt + LONG_TASK_WINDOW_MS) { longObs?.disconnect(); longObs = null; return; }
+        boot.longestTaskMs = Math.max(boot.longestTaskMs, e.duration);
+      }
+    });
+    longObs.observe({ type: 'longtask', buffered: true });
+  } catch { longObs = null; }
 
   /* ---------- the tier governor (ENGINE.md 3.4) ---------- */
   const intervals = new Float32Array(GOV_FRAMES);
@@ -186,6 +278,58 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     else halfRate = true;                 // below C: 30 pictures a second, 60 Hz simulation
   };
 
+  /* ---------- failure (RR1) ---------- */
+  let loop: Loop | null = null;
+  /** Final: stop everything and show the shell's panel with Reload. Once. */
+  const halt = (message: string) => {
+    if (stopped) return;
+    stopped = true;
+    loop?.stop();
+    if (lostTimer !== undefined) { clearTimeout(lostTimer); lostTimer = undefined; }
+    shell.fail(message);
+  };
+  const fatal = (err: unknown) => {
+    if (err instanceof BakeError) {
+      console.error('[ebblight] a room could not be baked', err.inner);
+      halt(FAIL.BAKE);
+    } else {
+      console.error('[ebblight] the game stopped', err);
+      // CONTRACT: contracts.ts FAIL has no text for a throw in play that is not a bake; FAIL.BOOT
+      // is used until the lead adds one (e.g. FAIL.CRASH).
+      halt(FAIL.BOOT);
+    }
+  };
+  const onContext = (state: ContextState, detail?: string) => {
+    if (stopped || disposed) return;
+    if (state === 'lost') {
+      pictureLost = true;
+      if (loop) loop.halted = true;               // no ticks, no frames: the player cannot drown unseen
+      shell.interrupt(FAIL.LOST);
+      if (lostTimer !== undefined) clearTimeout(lostTimer);
+      lostTimer = setTimeout(() => { lostTimer = undefined; if (pictureLost) halt(FAIL.RESTORE); }, LOST_WAIT_MS);
+      return;
+    }
+    if (state === 'failed') {
+      console.error('[ebblight] the picture could not be restored', detail ?? '');
+      halt(FAIL.RESTORE);
+      return;
+    }
+    // 'restored': the pipeline refilled every held set from the CPU bakes; show and draw once
+    if (lostTimer !== undefined) { clearTimeout(lostTimer); lostTimer = undefined; }
+    pictureLost = false;
+    try {
+      if (shown >= 0) pipeline.show(roomIdOf(shown));
+      if (bootDone) render();
+    } catch (err) {
+      console.error('[ebblight] the picture could not be restored', err);
+      halt(FAIL.RESTORE);
+      return;
+    }
+    snapBytes();
+    shell.interrupt(null);
+    if (loop) loop.halted = false;
+  };
+
   /* ---------- tick, cosmetic step, cut, draw ---------- */
   const cosmetic = () => {
     sim.population.animate(drawEnv);
@@ -195,9 +339,13 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   };
 
   const cut = (r: number) => {
+    if (stopped) return;
     const t0 = performance.now();
-    ensure(r);
-    if (!isHeld(r)) holdRoom(r);
+    const room0 = pipeline.roomUploadBytes;
+    const from = shown;
+    try { ensure(r); } catch (err) { fatal(err); return; }
+    const waitMs = performance.now() - t0;
+    if (!isHeld(r)) holdRoom(r);                   // never held ahead: the cut uploads it (Stats.cut says so)
     pipeline.show(roomIdOf(r));
     shown = r;
     touch(r);
@@ -205,38 +353,53 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     for (const n of neighbours[r]) if (isHeld(n)) { pipeline.show(roomIdOf(n)); touch(n); }
     pipeline.show(roomIdOf(r));
     touch(r);
-    sim.attachView();                              // r is the visible room: its bake goes to the light field (PF1)
+    try { sim.attachView(); } catch (err) { fatal(new BakeError(err)); return; }   // PF1: r's bake goes to the light field
     strings.enterRoom(drawEnv);
     particles.enterRoom(drawEnv);
     for (let i = 0; i < SETTLE_STEPS; i++) cosmetic();
     priority();
-    ms.background += performance.now() - t0;
+    quiet = CUT_QUIET;
+    const cpuMs = performance.now() - t0;
+    ms.background += cpuMs;
+    lastCut = {
+      tick: sim.env.tick, from: roomIdOf(from >= 0 ? from : r), to: roomIdOf(r),
+      cpuMs, waitMs, uploadBytes: 0, uploadsNext2: 0,
+    };
+    if (inLoop) cutRec = { stage: 0, up0: roomUpAt, base: 0 };
+    else {
+      // a debug cut: its own time and bytes now, the two loop frames after it later
+      lastCut.uploadBytes = pipeline.roomUploadBytes - room0;
+      cutRec = { stage: 1, up0: room0, base: pipeline.roomUploadBytes };
+    }
   };
 
-  /** Events of the tick before the one that just ran (the bus is double-buffered). */
+  /** Events of the tick before the one that just ran (the bus is double-buffered). A bite marks
+   *  the bake; the visible room is patched by render(), any other held room by idle(). */
   const handleEvents = () => {
     const now = sim.env.events.now;
     for (let k = 0; k < now.length; k++) {
       const e = now[k];
       if (e.kind !== 'bite' || e.site < 0) continue;
-      const b = bakeOf(e.room);
-      if (!b) continue;
+      if (!bakeOf(e.room)) continue;
       const ox = (e.room % MAP_COLS) * W, oy = Math.floor(e.room / MAP_COLS) * H;
       sim.bakery.stampBite(e.room, e.wx - ox, e.wy - oy, e.r);
-      // a held room that is not visible gets its patch now; the visible one in render()
-      if (e.room !== sim.env.view.room && isHeld(e.room) && b.dirty & (DIRTY.MARK | DIRTY.FOOD)) pipeline.patch(b);
     }
   };
 
   const tickOnce = () => {
+    if (stopped || pictureLost) return;
     const t0 = performance.now();
     shell.input.read(input);
+    const skipping = sim.skipLeft > 0;
     sim.tick(input);
     handleEvents();
     const t1 = performance.now();
+    const left = sim.skipLeft;
+    if (left > 0 && !skipping) skipRec = { ticks: left, frames: 0, maxFrameMs: 0 };   // PF7: a skip starts
+    if (left > 0 || skipping) skipFrame = true;
     if (sim.env.view.room !== shown) cut(sim.env.view.room);
     const t2 = performance.now();
-    cosmetic();
+    if (left === 0) cosmetic();                    // PF7: the cosmetic step holds on the body
     ms.tick += t1 - t0;
     ms.animate += performance.now() - t2;
     ticksSinceRender++;
@@ -257,7 +420,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   bindSites();
 
   const render = (fxStep?: number) => {
-    if (failed) return;
+    if (failed || stopped || pictureLost) return;
     const t0 = performance.now();
     const env = sim.env, r = env.view.room;
     layer.clear(env.view.ox, env.view.oy);
@@ -268,10 +431,13 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     env.eco.drawFalls(drawEnv);                   // light-falls: E1 / E2 on the spot, a gut lamp
     for (const m of env.world.movers) if (m.room === r) m.draw(drawEnv);
     sim.player.draw(drawEnv);
+    const px0 = layer.count;
     particles.draw(drawEnv);
+    particlePx = layer.count - px0;
     const t1 = performance.now();
     const b = bakeOf(r);
-    if (b && b.dirty & (DIRTY.MARK | DIRTY.FOOD)) pipeline.patch(b);
+    // R13: the visible room's changed layers go up, but not on the cut frame or the two after it
+    if (b && quiet === 0 && isHeld(r) && b.dirty & PATCH_BITS) pipeline.patch(b);
     env.eco.groupGain(r, groupGain);
     frameIn.water = env.water.room(r);
     frameIn.view = env.view;
@@ -284,30 +450,94 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     shell.setGlow(env.player.glow);
     const t3 = performance.now();
     ms.draw += t1 - t0;
-    ms.upload += t2 - t1;
+    ms.upload += t2 - t1;                         // the patch of the visible room
+    // CONTRACT: PF3 wants ms.upload to hold pipeline.frame()'s own upload (the dynamic layer and
+    // cols) as well; the pipeline does not time it apart, so it stays in ms.render.
     ms.render += t3 - t2;
     ticksSinceRender = 0;
   };
 
-  /** Background work after a frame: one hold, then bake slices until the budget is spent. */
-  const idle = (frameStart: number) => {
-    if (!bootDone) return;
+  /** Background work after a frame (R13): within BG_MS, at most one texture job (outside the
+   *  quiet frames after a cut), then bake steps while the time left covers a step. */
+  const background = () => {
     const t0 = performance.now();
-    const budget = Math.max(SLICE_MS, FRAME_WORK_MS - (t0 - frameStart));
-    for (let i = 0; i < ROOM_COUNT; i++) {
-      const r = order[i];
-      if (wanted(r) && bakeOf(r) && !isHeld(r)) { holdRoom(r); break; }
+    if (quiet === 0) {
+      let did = false;
+      for (let i = 0; i < ROOM_COUNT && !did; i++) {
+        const r = order[i];
+        if (wanted(r) && bakeOf(r) && !isHeld(r)) { holdRoom(r); did = true; }
+      }
+      for (let i = 0; i < lru.length && !did; i++) {
+        const r = lru[i], b = bakeOf(r);
+        if (r !== shown && b && isHeld(r) && b.dirty & PATCH_BITS) { pipeline.patch(b); did = true; }
+      }
     }
-    for (let i = 0; i < ROOM_COUNT && performance.now() - t0 < budget; i++) {
+    let steps = 0;
+    outer: for (let i = 0; i < ROOM_COUNT; i++) {
       const r = order[i];
-      while (performance.now() - t0 < budget && !stepJob(r)) { /* one generator step at a time */ }
+      for (;;) {
+        const el = performance.now() - t0;
+        // a step starts only if the estimate fits; one step a frame may start on a fresh budget
+        // whatever the estimate says, so a heavy job still advances
+        if (el >= BG_MS || (el + stepEst > BG_MS && (steps > 0 || el > 0.5))) break outer;
+        if (stepJob(r)) break;
+        steps++;
+      }
     }
-    ms.background += performance.now() - t0;
+    if (steps === 0) stepEst = Math.max(STEP_EST_MS * 0.25, stepEst * 0.8);
+    return performance.now() - t0;
   };
 
-  const frame = (_ticks: number, now: number) => {
-    if (halfRate && ticksSinceRender < 2) return;
-    render();
+  /** End of a loop frame: background work, then this frame's figures. */
+  const idle = (frameStart: number, ticks: number) => {
+    let bg = 0;
+    if (bootDone && !stopped && !pictureLost) {
+      try { bg = background(); } catch (err) { fatal(err); }
+      ms.background += bg;
+    }
+    if (stopped) return;
+    if (ticks > 0) {
+      ringCpu.push(frameCpu);
+      ringBg.push(bg);
+      ringUp.push(pipeline.uploadBytes - upAt);
+      if (mem) {
+        const v = mem.usedJSHeapSize;
+        if (heap.last >= 0) {
+          if (v >= heap.last) heap.grown += v - heap.last; else heap.drops++;
+          heap.frames++;
+        }
+        heap.last = v;
+        if (heap.values.size < 64) heap.values.add(v);
+      }
+      if (skipFrame && skipRec) {
+        skipRec.frames++;
+        skipRec.maxFrameMs = Math.max(skipRec.maxFrameMs, frameCpu);
+      }
+    }
+    skipFrame = false;
+    if (cutRec && lastCut) {
+      const now = pipeline.roomUploadBytes;
+      if (cutRec.stage === 0) {
+        lastCut.cpuMs = frameCpu;                 // the whole cut frame, not only the cut
+        lastCut.uploadBytes = now - cutRec.up0;
+        cutRec.stage = 1;
+        cutRec.base = now;
+      } else {
+        lastCut.uploadsNext2 = now - cutRec.base;
+        if (++cutRec.stage > 2) cutRec = null;
+      }
+    }
+    if (quiet > 0) quiet--;
+    void frameStart;
+    snapBytes();
+    inLoop = false;
+  };
+
+  const frame = (_ticks: number, now: number, start: number) => {
+    if (stopped || pictureLost) return;
+    const hold = sim.skipLeft > 0;               // PF7: the picture holds on the body
+    if (!hold && !(halfRate && ticksSinceRender < 2)) render();
+    frameCpu = performance.now() - start;
     governor(now);
     fpsFrames++;
     if (now - fpsT >= 1000) {
@@ -319,43 +549,93 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   };
 
   /* ---------- boot ---------- */
-  let loop: Loop | null = null;
   let frozen = opts.capture, timeScale = 1, disposed = false, bootDone = false;
   const breathe = () => new Promise<void>((res) => {
     const t = setTimeout(res, 50);
     requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); res(); }, 0));
   });
 
-  const bootRooms = async () => {
+  /** Bake a room to the end in slices, yielding between them (the status line is up). */
+  const bootBake = async (r: number): Promise<boolean> => {
+    let t = performance.now();
+    while (!stepJob(r)) {
+      if (performance.now() - t > BOOT_SLICE_MS) {
+        await yieldTask();
+        if (disposed || stopped) return false;
+        t = performance.now();
+      }
+    }
+    return true;
+  };
+
+  const bootRooms = async (): Promise<boolean> => {
     const v = sim.env.view.room;
     priority();
     shell.status('Baking the first room…');
     await breathe();
-    if (disposed) return;
-    ensure(v);
+    if (disposed) return false;
+    if (!(await bootBake(v))) return false;
     const near = neighbours[v];
     for (let i = 0; i < near.length; i++) {
       shell.status(`Baking the rooms next door (${i + 1} of ${near.length})…`);
       await breathe();
-      if (disposed) return;
-      ensure(near[i]);
+      if (disposed) return false;
+      if (!(await bootBake(near[i]))) return false;
     }
     holdRoom(v);
     for (const n of near) holdRoom(n);
     cut(v);
+    return !stopped;
   };
 
   const ready = (async () => {
-    if (failed) return;
-    shell.status('Reading the world…');
-    await bootRooms();
-    if (disposed) return;
-    render();
-    bootDone = true;
-    shell.status(null);
-    loop = startLoop({ tick: tickOnce, frame, idle, burst: () => (sim.env.player.curled ? REST_TICKS : 0) }, opts.signal);
-    loop.frozen = frozen;
-    loop.timeScale = timeScale;
+    try {
+      shell.status('Reading the world…');
+      await breathe();
+      if (disposed) return;
+      try {
+        pipeline = createPipeline(shell.canvas, opts.tier ?? 'A', opts.signal);
+      } catch (err) {
+        failed = true;                           // the no-WebGL2 panel: the pipeline's own words
+        shell.fail(err instanceof Error ? err.message : String(err));
+        return;
+      }
+      pipeline.onContext = onContext;
+      if (!(await bootRooms()) || disposed) return;
+      shell.status('Lighting the first frame…');
+      await breathe();
+      if (disposed || stopped) return;
+      const tc = performance.now();
+      await pipeline.warm();                     // a rejection is FAIL.BOOT (below)
+      if (disposed || stopped) return;
+      const tw = performance.now();
+      boot.compileMs = tw - tc;
+      render();
+      if (!pictureLost) {
+        const px = new Uint8Array(W * H * 4);
+        pipeline.read(px);                       // forces the first real frame behind the status line
+      }
+      boot.warmMs = performance.now() - tw;
+      bootDone = true;
+      snapBytes();
+      shell.status(null);
+      playAt = performance.now();
+      boot.totalMs = playAt - mountAt;
+      loop = startLoop({
+        tick: () => { inLoop = true; tickOnce(); },
+        frame,
+        idle,
+        burst: () => (sim.env.player.curled ? REST_TICKS : sim.skipLeft > 0 ? 1 : 0),
+        error: fatal,
+      }, opts.signal);
+      loop.frozen = frozen;
+      loop.timeScale = timeScale;
+      loop.halted = pictureLost;
+    } catch (err) {
+      if (disposed) return;
+      if (err instanceof BakeError) fatal(err);
+      else { console.error('[ebblight] the game could not start', err); halt(FAIL.BOOT); }
+    }
   })();
 
   shell.onPause = (on) => { if (loop) loop.paused = on; shell.setPaused(on); };
@@ -386,7 +666,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     motion,
     ready,
     get frozen() { return frozen; },
-    set frozen(on: boolean) { frozen = on; if (loop) loop.frozen = on; },
+    set frozen(on: boolean) { frozen = on; if (loop) loop.frozen = on; snapBytes(); },
     get timeScale() { return timeScale; },
     set timeScale(k: number) { timeScale = k; if (loop) loop.timeScale = k; },
     debugView: 'final' as DebugView,
@@ -399,9 +679,10 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     autoTier: opts.tier === undefined,
     get godmode() { return sim.godmode; },
     set godmode(on: boolean) { sim.godmode = on; },
-    stepTicks(n: number) { for (let i = 0; i < n; i++) tickOnce(); },
+    stepTicks(n: number) { for (let i = 0; i < n && !stopped && !pictureLost; i++) tickOnce(); },
     render,
     reset(seed: number) {
+      if (stopped) return;
       const god = sim.godmode;
       sim = createSim(src, seed);
       sim.godmode = god;
@@ -409,9 +690,8 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       buildTopology();
       bindSites();
       shown = -1;
-      const v = sim.env.view.room;
-      ensure(v);
-      cut(v);
+      skipRec = null;
+      cut(sim.env.view.room);
       render();
     },
     showRoom(index: number, tx?: number, ty?: number) {
@@ -441,19 +721,27 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         gpu: pipeline.passTimes(),
         counts: {
           real, drawn: Math.min(real, MAX_DRAWN), abstract, smallLamps: lamps.smallCount, dynPixels: layer.count,
-          particles: 0, passes: pipeline.tier === 'C' ? 2 : 4,
+          particles: particlePx, passes: pipeline.tier === 'C' ? 2 : 4,
         },
         tide: { t: t.t, phase: t.phase, level: t.level },
-        // round 2 (PF3, PF5, PF7, PF8): named in contracts, measured by the game core builder
-        frames: { cpu: NO_SERIES, background: NO_SERIES, uploadBytes: NO_SERIES },
-        heap: null, cut: null, skip: null,
-        boot: { totalMs: 0, compileMs: 0, warmMs: 0, longestTaskMs: 0 },
+        frames: { cpu: ringCpu.series(), background: ringBg.series(), uploadBytes: ringUp.series() },
+        heap: mem && heap.frames > 0
+          ? { bytesPerFrame: heap.grown / heap.frames, gcDrops: heap.drops, exact: heap.values.size > 8 }
+          : null,
+        cut: lastCut ? { ...lastCut } : null,
+        boot: { ...boot },
+        skip: skipRec ? { ...skipRec } : null,
       };
     },
-    resetStats() { /* round 2 (PF3): the game core builder starts a new window here */ },
+    resetStats() {
+      ringCpu.clear(); ringBg.clear(); ringUp.clear();
+      heap.last = -1; heap.grown = 0; heap.frames = 0; heap.drops = 0; heap.values.clear();
+      skipRec = null;
+      snapBytes();
+    },
     fault(kind) {
-      // Round 2 (RR1), debug only (contracts `Fault`). 'bake': the next bake step throws, in the
-      // next frame's background slice or in a cut, whichever comes first.
+      // RR1, debug only (contracts `Fault`). 'bake': the next bake step throws, in the next
+      // frame's background slice or in a cut, whichever comes first.
       if (kind === 'bake') { faultBake = true; return; }
       loseExt ??= shell.canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
       if (kind === 'lose') loseExt?.loseContext(); else loseExt?.restoreContext();
@@ -461,6 +749,8 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     dispose() {
       disposed = true;
       loop?.stop();
+      if (lostTimer !== undefined) clearTimeout(lostTimer);
+      longObs?.disconnect();
       pipeline.dispose();
       delete window.__eb;
     },

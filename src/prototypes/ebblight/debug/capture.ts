@@ -5,7 +5,7 @@
 // nothing needs preserveDrawingBuffer. PNGs are made with a 2D canvas (toDataURL), scaled by
 // nearest neighbour. Buffers are made once per call, never per frame of the game.
 import {
-  GEOM, H, LAYER, LINE_ABOVE, LINE_NONE, MAP_COLS, SPECIES, TILE, W, FX_EVERY,
+  COLS, GEOM, H, LAYER, LINE_ABOVE, LINE_NONE, MAP_COLS, ROWS, SPECIES, TILE, W, WHO, FX_EVERY,
   type BenchResult, type CaptureMeta, type FlickerResult, type Game, type RoomId, type SheetOpts,
 } from '../contracts';
 
@@ -66,16 +66,83 @@ export function dynMask(game: Game, scratch: Uint8Array, out: Uint8Array): void 
   }
 }
 
-/** Under water (1) or not, from the visible room's line rows. One surface per column (ENGINE.md 0.7). */
+/** Under water (1) or not, per pixel, from the tide model's water tiles (round 2, AD8: round 1
+ *  marked whole columns from the line down, so den interiors, grate shafts and dry rooms under a
+ *  tank read as water and the rubric failed pixels that are not under any water).
+ *  A pixel is wet when its tile belongs to a water body (RoomWater.body) and it lies below that
+ *  body's surface: the drawn line row (lineY, ripples included) in a column whose top body it is,
+ *  else the body's level. A solid tile that touches a wet water tile (its face against the water:
+ *  the bed, a pier, a ledge's underside) is wet too, so a pale face under the line still fails.
+ *  It counts only in columns that have a line, below that line: a wall beside the water, whose
+ *  columns have no line over them, is drawn dry and is not measured as water. The line row itself
+ *  is not wet (eblib: water = Y > line), as in the reference painters.
+ *  `above` > 0 also marks that many px over every surface pixel (the flicker check's water zone). */
 export function waterMask(game: Game, out: Uint8Array, above = 0): void {
   const env = game.sim.env;
-  const line = env.water.room(env.view.room).lineY;
+  const rw = env.water.room(env.view.room);
+  const line = rw.lineY, body = rw.body, level = rw.level;
+  const world = env.world;
+  const gx0 = (env.view.room % MAP_COLS) * COLS, gy0 = Math.floor(env.view.room / MAP_COLS) * ROWS;
   out.fill(0);
-  for (let x = 0; x < W; x++) {
-    const ly = line[x];
-    if (ly === LINE_NONE) continue;
-    const y0 = ly === LINE_ABOVE ? 0 : Math.max(0, ly - above);
-    for (let y = y0; y < H; y++) out[y * W + x] = 1;
+  // the top body of each tile column: the one the drawn line belongs to
+  const topBody = new Uint8Array(COLS);
+  for (let tx = 0; tx < COLS; tx++) for (let ty = 0; ty < ROWS; ty++) { const b = body[ty * COLS + tx]; if (b) { topBody[tx] = b; break; } }
+  // surface row of a body in a pixel column: the first wet pixel row
+  const surfaceRow = (b: number, x: number): number => {
+    const tx = (x / TILE) | 0;
+    if (topBody[tx] === b) {
+      const ly = line[x];
+      if (ly === LINE_ABOVE) return 0;
+      if (ly !== LINE_NONE) return ly + 1;
+    }
+    const lv = level[b - 1];
+    return lv < 0 ? 0 : Math.floor(lv + 0.5) + 1;
+  };
+  const tileWet = new Uint8Array(COLS * ROWS);           // 1: some pixel of this water tile is wet; 2: all of it
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    const b = body[ty * COLS + tx];
+    if (!b) continue;
+    let any = 0, all = 1;
+    for (let x = tx * TILE; x < tx * TILE + TILE; x++) {
+      const y0 = Math.max(ty * TILE, surfaceRow(b, x));
+      for (let y = y0; y < ty * TILE + TILE; y++) out[y * W + x] = 1;
+      if (y0 < ty * TILE + TILE) any = 1;
+      if (y0 > ty * TILE) all = 0;
+    }
+    tileWet[ty * COLS + tx] = any ? (all ? 2 : 1) : 0;
+  }
+  // solid faces against wet water tiles
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    if (body[ty * COLS + tx] || !world.solid(gx0 + tx, gy0 + ty, WHO.PLAYER)) continue;
+    const nb = (x: number, y: number) => x >= 0 && y >= 0 && x < COLS && y < ROWS && tileWet[y * COLS + x] > 0;
+    const up = ty > 0 && tileWet[(ty - 1) * COLS + tx] === 2;
+    const down = ty + 1 < ROWS && tileWet[(ty + 1) * COLS + tx] === 2;
+    const left = nb(tx - 1, ty), right = nb(tx + 1, ty);
+    const sideRow = (t: number, x: number) => surfaceRow(body[ty * COLS + t], x);
+    for (let x = tx * TILE; x < tx * TILE + TILE; x++) {
+      // a bed (water above) or a soffit (water below): the whole tile; beside the water: the 2 px
+      // of the face that meets it, from that water's surface down
+      let y0 = H;
+      if (up || down) y0 = ty * TILE;
+      else {
+        const k = x - tx * TILE;
+        if (left && k < 2) y0 = Math.min(y0, sideRow(tx - 1, tx * TILE - 1));
+        if (right && k >= TILE - 2) y0 = Math.min(y0, sideRow(tx + 1, tx * TILE + TILE));
+        y0 = Math.max(y0, ty * TILE);
+      }
+      // only where the column has a line: a wall beside the water is drawn dry (no line over it)
+      const ly = line[x];
+      if (ly === LINE_NONE) continue;
+      if (ly !== LINE_ABOVE) y0 = Math.max(y0, ly + 1);
+      for (let y = y0; y < ty * TILE + TILE; y++) out[y * W + x] = 1;
+    }
+  }
+  if (above > 0) {
+    const src = out.slice();
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+      if (!src[y * W + x] || (y > 0 && src[(y - 1) * W + x])) continue;
+      for (let k = 1; k <= above + 1 && y - k >= 0; k++) out[(y - k) * W + x] = 1;
+    }
   }
 }
 
@@ -186,7 +253,10 @@ export function snapshotWithOverlay(game: Game, overlay: HTMLCanvasElement, scal
 
 /** N consecutive frames of one creature, `every` ticks apart, stepping the sim itself, cropped to
  *  the union of its boxes over the run. Frames where it is in another room are left dark. */
-export function sheet(game: Game, o: SheetOpts, step: (n: number) => void): string {
+export interface SheetExtra {
+  min?: number;                  // round 2 (CM8): the crop is at least this many px each way, round the creature
+}
+export function sheet(game: Game, o: SheetOpts & SheetExtra, step: (n: number) => void): string {
   const frames = Math.max(1, o.frames | 0), every = Math.max(1, o.every | 0), cols = Math.max(1, o.cols | 0);
   const scale = Math.max(1, o.scale | 0), pad = Math.max(0, o.pad | 0);
   const shots: Uint8Array[] = [];
@@ -210,6 +280,9 @@ export function sheet(game: Game, o: SheetOpts, step: (n: number) => void): stri
     x1 = Math.max(x1, Math.ceil(x + rad)); y1 = Math.max(y1, Math.ceil(y + rad));
   }
   if (x1 <= x0) { x0 = 0; y0 = 0; x1 = W; y1 = H; }     // never seen: whole frames
+  const min = Math.min(W, Math.max(0, (o.min ?? 0) | 0));
+  if (x1 - x0 < min) { const c = (x0 + x1) >> 1; x0 = c - (min >> 1); x1 = x0 + min; if (x0 < 0) { x1 -= x0; x0 = 0; } if (x1 > W) { x0 -= x1 - W; x1 = W; } }
+  if (y1 - y0 < Math.min(H, min)) { const m = Math.min(H, min), c = (y0 + y1) >> 1; y0 = c - (m >> 1); y1 = y0 + m; if (y0 < 0) { y1 -= y0; y0 = 0; } if (y1 > H) { y0 -= y1 - H; y1 = H; } }
   x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
   const bw = x1 - x0, bh = y1 - y0;
   const rows = Math.ceil(frames / cols);
@@ -380,3 +453,324 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
 
 /** Tile under a world pixel, for the overlay and the API. */
 export const tileOf = (w: number) => Math.floor(w / TILE);
+
+/* ---------- round 2 (CM8, R14, MOTION.md 7): the principles sheet ---------- */
+
+export interface PrinciplesOpts {
+  id: number;                     // the creature (0 = the player)
+  ticks: number;                  // one frame per tick
+  axis?: 'x' | 'y' | 'auto';      // the action's axis (default auto: the centre's larger net move)
+  pad?: number;                   // px round the union of the body's boxes (default 6)
+}
+export interface PrinciplesTick {
+  tick: number;
+  centre: [number, number];       // room px: TRACK.CENTRE, else the body pixels' centroid
+  points: { kind: number; x: number; y: number }[];   // the rig's tracked points, room px, in the order written
+  area: number;                   // drawn px: flesh + iron where the rig counts them, else body pixels
+  flesh: number; iron: number;    // -1 = the rig did not count them
+  bodyPx: number;                 // dynamic-layer pixels in the creature's box
+  box: [number, number, number, number];   // x0, y0, x1, y1 (inclusive) of the body pixels
+  lead: number; trail: number;    // the body's leading and trailing edge along the axis (room px, signed axis)
+  changed: number; changedAct: number;     // body-box pixels whose colour changed since the tick before; inside the acting part
+}
+export interface PrinciplesResult {
+  id: number; room: RoomId; axis: 'x' | 'y'; sign: number; ticks: PrinciplesTick[];
+  onion: string; onionGrey: string; spacing: string; volume: string;
+  paths: { kind: number; order: number; chord: number; lift: number }[];   // per tracked point: path length vs chord, the largest distance from the chord
+  timing: { part: string; start: number; stop: number; peak: number; peakAt: number; anticipation: number; anticipationPx: number; overshootPx: number; passesRest: boolean; startDelay: number }[];
+  twins: { pair: string; longestRun: number; minRestDiff: number } | null;
+}
+
+const KIND_NAME = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'];
+const PATH_COLOURS = ['#ffffff', '#ffb44a', '#ff7ab0', '#66dc78', '#8cdbe4', '#ff3f6c', '#ccd3b8', '#ffe08a', '#ffe08a'];
+
+/** L* of an sRGB byte triple, for the greyscale onion skin. */
+function lstar(r: number, g: number, b: number): number {
+  const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+}
+
+/** Runs `ticks` ticks one at a time with the rig's MotionTrace on for creature `id`, and measures
+ *  each frame: the tracked points, the drawn area (flesh and iron where the rig counts them), the
+ *  body's box, its leading and trailing edges along the action's axis, and the pixels that changed.
+ *  Draws the onion skin (4x colour and 1x greyscale, tracked paths with their chords), the spacing
+ *  chart and the volume chart, and fills an automatic timing table and twin log.
+ *  `before(t)` runs before tick t is stepped (scripted input). */
+export function principles(game: Game, o: PrinciplesOpts, step: (n: number) => void, before?: (t: number) => void): PrinciplesResult {
+  const env = game.sim.env;
+  const n = Math.max(2, o.ticks | 0), id = o.id;
+  const rad = Math.ceil(radiusOf(game, id) * 1.5);          // a body can reach past its bounding radius (a Lintel's stilts)
+  const frames: Uint8Array[] = [], masks: Uint8Array[] = [];
+  const raw: { pts: { kind: number; x: number; y: number }[]; flesh: number; iron: number; pos: [number, number]; tick: number }[] = [];
+  const scratch = new Uint8Array(N * 4);
+  const mo = game.motion;
+  for (let t = 0; t < n; t++) {
+    before?.(t);
+    if (t > 0) step(1);
+    mo.on = true; mo.id = id;
+    const buf = new Uint8Array(N * 4);
+    grab(game, buf);                                   // render clears the trace, then the rig writes it
+    const pts: { kind: number; x: number; y: number }[] = [];
+    for (let k = 0; k < mo.n; k++) pts.push({ kind: mo.kind[k], x: mo.x[k] - env.view.ox, y: mo.y[k] - env.view.oy });
+    const flesh = mo.flesh, iron = mo.iron;
+    const dm = new Uint8Array(N);
+    dynMask(game, scratch, dm);
+    mo.on = false; mo.id = -1;
+    const [wx, wy] = posOf(game, id);
+    frames.push(buf); masks.push(dm);
+    raw.push({ pts, flesh, iron, pos: [wx - env.view.ox, wy - env.view.oy], tick: env.tick });
+  }
+  game.render();
+  // body pixels: dynamic pixels within the creature's box (its bounding radius round its position)
+  const ticks: PrinciplesTick[] = [];
+  let ux0 = W, uy0 = H, ux1 = -1, uy1 = -1;
+  const bodyOf = (t: number): Uint8Array => {
+    const m = new Uint8Array(N), [px, py] = raw[t].pos;
+    const x0 = Math.max(0, Math.floor(px - rad)), x1 = Math.min(W - 1, Math.ceil(px + rad));
+    const y0 = Math.max(0, Math.floor(py - rad)), y1 = Math.min(H - 1, Math.ceil(py + rad));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (masks[t][y * W + x]) m[y * W + x] = 1;
+    return m;
+  };
+  const bodies = raw.map((_, t) => bodyOf(t));
+  for (let t = 0; t < n; t++) {
+    const b = bodies[t];
+    let cnt = 0, sx = 0, sy = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b[y * W + x]) {
+      cnt++; sx += x; sy += y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (cnt) { ux0 = Math.min(ux0, x0); uy0 = Math.min(uy0, y0); ux1 = Math.max(ux1, x1); uy1 = Math.max(uy1, y1); }
+    const c = raw[t].pts.find((p) => p.kind === 0);
+    const centre: [number, number] = c ? [c.x, c.y] : cnt ? [sx / cnt, sy / cnt] : raw[t].pos;
+    const r = raw[t];
+    ticks.push({
+      tick: r.tick, centre, points: r.pts, flesh: r.flesh, iron: r.iron, bodyPx: cnt,
+      area: r.flesh >= 0 || r.iron >= 0 ? Math.max(0, r.flesh) + Math.max(0, r.iron) : cnt,
+      box: cnt ? [x0, y0, x1, y1] : [NaN, NaN, NaN, NaN], lead: NaN, trail: NaN, changed: 0, changedAct: 0,
+    });
+  }
+  // the axis and its sign
+  const dx = ticks[n - 1].centre[0] - ticks[0].centre[0], dy = ticks[n - 1].centre[1] - ticks[0].centre[1];
+  let axis: 'x' | 'y' = o.axis === 'x' || o.axis === 'y' ? o.axis : Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+  if (o.axis === 'auto' || !o.axis) {
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {     // no net move: the axis of the widest swing of any point
+      let rx = 0, ry = 0;
+      for (const t of ticks) for (const p of t.points) { rx = Math.max(rx, Math.abs(p.x - (ticks[0].points.find((q) => q.kind === p.kind)?.x ?? p.x))); ry = Math.max(ry, Math.abs(p.y - (ticks[0].points.find((q) => q.kind === p.kind)?.y ?? p.y))); }
+      axis = ry > rx ? 'y' : 'x';
+    }
+  }
+  const net = axis === 'x' ? dx : dy;
+  const sign = net < 0 ? -1 : 1;
+  const A = (x: number, y: number) => (axis === 'x' ? x : y) * sign;
+  // edges and changed pixels
+  for (let t = 0; t < n; t++) {
+    const b = bodies[t];
+    let lo = Infinity, hi = -Infinity;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b[y * W + x]) { const a = A(x, y); if (a < lo) lo = a; if (a > hi) hi = a; }
+    ticks[t].lead = hi; ticks[t].trail = lo;
+    if (t > 0) {
+      const a = frames[t - 1], c = frames[t];
+      const act0 = ticks[t].points.find((p) => p.kind === 7), act1 = ticks[t].points.find((p) => p.kind === 8);
+      let ch = 0, chA = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!b[i] && !bodies[t - 1][i]) continue;
+        const k = i * 4;
+        if (a[k] === c[k] && a[k + 1] === c[k + 1] && a[k + 2] === c[k + 2]) continue;
+        ch++;
+        if (act0 && act1 && x >= Math.min(act0.x, act1.x) - 1 && x <= Math.max(act0.x, act1.x) + 1 && y >= Math.min(act0.y, act1.y) - 1 && y <= Math.max(act0.y, act1.y) + 1) chA++;
+      }
+      ticks[t].changed = ch; ticks[t].changedAct = chA;
+    }
+  }
+  // the crop
+  const pad = o.pad ?? 6;
+  if (ux1 < 0) { ux0 = 0; uy0 = 0; ux1 = W - 1; uy1 = H - 1; }
+  const cx0 = Math.max(0, ux0 - pad), cy0 = Math.max(0, uy0 - pad), cx1 = Math.min(W - 1, ux1 + pad), cy1 = Math.min(H - 1, uy1 + pad);
+  const bw = cx1 - cx0 + 1, bh = cy1 - cy0 + 1;
+  // onion skin: the last frame dimmed, then each tick's body pixels, older ones dimmer
+  const onion = new Uint8ClampedArray(bw * bh * 4);
+  const last = frames[n - 1];
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+    const s = ((cy0 + y) * W + cx0 + x) * 4, d = (y * bw + x) * 4;
+    onion[d] = last[s] * 0.35; onion[d + 1] = last[s + 1] * 0.35; onion[d + 2] = last[s + 2] * 0.35; onion[d + 3] = 255;
+  }
+  for (let t = 0; t < n; t++) {
+    const a = n > 1 ? 0.2 + 0.8 * (t / (n - 1)) : 1, f = frames[t], b = bodies[t];
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const i = (cy0 + y) * W + cx0 + x;
+      if (!b[i]) continue;
+      const s = i * 4, d = (y * bw + x) * 4;
+      for (let c = 0; c < 3; c++) onion[d + c] = onion[d + c] * (1 - a) + f[s + c] * a;
+    }
+  }
+  const grey = new Uint8ClampedArray(onion.length);
+  for (let i = 0; i < onion.length; i += 4) { const v = Math.round(lstar(onion[i], onion[i + 1], onion[i + 2]) * 2.55); grey[i] = grey[i + 1] = grey[i + 2] = v; grey[i + 3] = 255; }
+  // tracked paths: per (kind, order of that kind)
+  const series = new Map<string, { kind: number; order: number; xy: [number, number][] }>();
+  for (let t = 0; t < n; t++) {
+    const seen = new Map<number, number>();
+    for (const p of ticks[t].points) {
+      const k = seen.get(p.kind) ?? 0; seen.set(p.kind, k + 1);
+      const key = `${p.kind}.${k}`;
+      if (!series.has(key)) series.set(key, { kind: p.kind, order: k, xy: Array.from({ length: n }, () => [NaN, NaN] as [number, number]) });
+      series.get(key)!.xy[t] = [p.x, p.y];
+    }
+  }
+  const S = 4;
+  const oc = document.createElement('canvas');
+  oc.width = bw * S; oc.height = bh * S;
+  const og = oc.getContext('2d')!;
+  og.imageSmoothingEnabled = false;
+  const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh;
+  tmp.getContext('2d')!.putImageData(new ImageData(onion, bw, bh), 0, 0);
+  og.drawImage(tmp, 0, 0, bw * S, bh * S);
+  const paths: PrinciplesResult['paths'] = [];
+  for (const s of series.values()) {
+    const pts = s.xy.filter((p) => !Number.isNaN(p[0]));
+    if (pts.length < 2) continue;
+    og.strokeStyle = PATH_COLOURS[s.kind] ?? '#ffffff'; og.lineWidth = 1; og.globalAlpha = 0.9;
+    og.beginPath();
+    pts.forEach((p, k) => { const X = (p[0] - cx0 + 0.5) * S, Y = (p[1] - cy0 + 0.5) * S; if (k) og.lineTo(X, Y); else og.moveTo(X, Y); });
+    og.stroke();
+    const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+    og.globalAlpha = 0.4; og.setLineDash([2, 2]);
+    og.beginPath(); og.moveTo((ax - cx0 + 0.5) * S, (ay - cy0 + 0.5) * S); og.lineTo((bx - cx0 + 0.5) * S, (by - cy0 + 0.5) * S); og.stroke();
+    og.setLineDash([]); og.globalAlpha = 1;
+    const len = Math.hypot(bx - ax, by - ay);
+    let lift = 0;
+    for (const [x, y] of pts) lift = Math.max(lift, len > 1e-6 ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / len : Math.hypot(x - ax, y - ay));
+    paths.push({ kind: s.kind, order: s.order, chord: +len.toFixed(2), lift: +lift.toFixed(2) });
+  }
+  const gc = document.createElement('canvas'); gc.width = bw; gc.height = bh;
+  gc.getContext('2d')!.putImageData(new ImageData(grey, bw, bh), 0, 0);
+  // the timing table: per part, displacement along the axis from tick 0
+  const parts: { name: string; v: number[] }[] = [];
+  parts.push({ name: 'centre', v: ticks.map((t) => A(t.centre[0], t.centre[1])) });
+  parts.push({ name: 'lead edge', v: ticks.map((t) => t.lead) });
+  parts.push({ name: 'trail edge', v: ticks.map((t) => t.trail) });
+  for (const s of series.values()) if (s.kind !== 0) parts.push({ name: `${KIND_NAME[s.kind] ?? s.kind}${s.order ? ' ' + (s.order + 1) : ''}`, v: s.xy.map(([x, y]) => A(x, y)) });
+  const timing: PrinciplesResult['timing'] = [];
+  let bodyStart = -1;
+  for (const p of parts) {
+    const v0 = p.v.find((x) => Number.isFinite(x)) ?? 0;
+    const d = p.v.map((x) => (Number.isFinite(x) ? x - v0 : 0));
+    const r = d.map((x) => Math.round(x));
+    let start = -1, stop = -1;
+    for (let t = 1; t < n; t++) if (r[t] !== r[t - 1]) { if (start < 0) start = t; stop = t; }
+    const end = d[n - 1];
+    let peak = 0, peakAt = 0;
+    for (let t = 0; t < n; t++) if (Math.abs(d[t]) > Math.abs(peak)) { peak = d[t]; peakAt = t; }
+    const dir = Math.sign(end) || Math.sign(peak) || 1;
+    let ant = 0, antPx = 0;
+    for (let t = Math.max(0, start); t >= 0 && t < n; t++) { if (d[t] * dir < -0.5) { ant++; antPx = Math.max(antPx, -d[t] * dir); } else if (d[t] * dir > 0.5) break; }
+    let over = 0;
+    for (let t = 0; t < n; t++) over = Math.max(over, (d[t] - end) * dir);
+    const passes = d.some((x, t) => t > peakAt && x * dir < -0.5);
+    if (p.name === 'centre') bodyStart = start;
+    timing.push({ part: p.name, start, stop, peak: +peak.toFixed(2), peakAt, anticipation: ant, anticipationPx: +antPx.toFixed(2), overshootPx: +over.toFixed(2), passesRest: passes, startDelay: start >= 0 && bodyStart >= 0 ? start - bodyStart : NaN });
+  }
+  // twins: the first two feet
+  let twins: PrinciplesResult['twins'] = null;
+  const feet = [...series.values()].filter((s) => s.kind === 3).slice(0, 2);
+  if (feet.length === 2) {
+    let run = 0, best = 0, minDiff = Infinity;
+    for (let t = 1; t < n; t++) {
+      const [a0, a1] = [feet[0].xy[t - 1], feet[0].xy[t]], [b0, b1] = [feet[1].xy[t - 1], feet[1].xy[t]];
+      const da = [a1[0] - a0[0], a1[1] - a0[1]], db = [b1[0] - b0[0], b1[1] - b0[1]];
+      const moving = Math.hypot(da[0], da[1]) > 0.25 || Math.hypot(db[0], db[1]) > 0.25;
+      const same = moving && Math.abs(da[0] - db[0]) <= 0.5 && Math.abs(da[1] - db[1]) <= 0.5;
+      run = same ? run + 1 : 0; best = Math.max(best, run);
+      if (!moving) minDiff = Math.min(minDiff, Math.abs(a1[1] - b1[1]) + Math.abs(Math.abs(a1[0] - ticks[t].centre[0]) - Math.abs(b1[0] - ticks[t].centre[0])));
+    }
+    twins = { pair: 'foot 1 / foot 2', longestRun: best, minRestDiff: Number.isFinite(minDiff) ? +minDiff.toFixed(2) : -1 };
+  }
+  return {
+    id, room: roomIdOf(env.view.room), axis, sign, ticks, paths, timing, twins,
+    onion: oc.toDataURL('image/png'), onionGrey: gc.toDataURL('image/png'),
+    spacing: spacingChart(parts, n, axis, sign), volume: volumeChart(ticks),
+  };
+}
+
+const CHART_COLOURS = ['#ffffff', '#ffb44a', '#8cdbe4', '#66dc78', '#ff7ab0', '#ccd3b8', '#ffe08a', '#ff3f6c', '#b9f79a', '#30808c'];
+
+function chartFrame(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#04060a'; g.fillRect(0, 0, w, h);
+  g.font = '10px monospace'; g.textBaseline = 'top';
+  return [c, g];
+}
+
+function plot(g: CanvasRenderingContext2D, v: number[], x0: number, y0: number, w: number, h: number, lo: number, hi: number, colour: string, width = 1): void {
+  const n = v.length, k = hi > lo ? h / (hi - lo) : 1;
+  g.strokeStyle = colour; g.lineWidth = width;
+  g.beginPath();
+  let on = false;
+  for (let t = 0; t < n; t++) {
+    if (!Number.isFinite(v[t])) { on = false; continue; }
+    const X = x0 + (n > 1 ? (t / (n - 1)) * w : 0), Y = y0 + h - (v[t] - lo) * k;
+    if (on) g.lineTo(X, Y); else g.moveTo(X, Y);
+    on = true;
+  }
+  g.stroke();
+}
+
+/** Displacement along the axis from tick 0 (top) and per-tick spacing (bottom), per part. */
+function spacingChart(parts: { name: string; v: number[] }[], n: number, axis: string, sign: number): string {
+  const w = Math.max(480, n * 4 + 140), h = 360, L = 40, R = 110, pw = w - L - R;
+  const [c, g] = chartFrame(w, h);
+  const disp = parts.map((p) => { const v0 = p.v.find((x) => Number.isFinite(x)) ?? 0; return p.v.map((x) => x - v0); });
+  const sp = parts.map((p) => p.v.map((x, t) => (t ? x - p.v[t - 1] : 0)));
+  const range = (vs: number[][]) => { let lo = 0, hi = 0; for (const v of vs) for (const x of v) if (Number.isFinite(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } if (hi - lo < 2) { hi += 1; lo -= 1; } return [lo, hi]; };
+  const [d0, d1] = range(disp), [s0, s1] = range(sp);
+  const panels: [number, number, number, number, number[][], string][] = [[14, 180, d0, d1, disp, `displacement along ${sign < 0 ? '-' : '+'}${axis} (px)`], [214, 130, s0, s1, sp, 'spacing per tick (px)']];
+  for (const [y0, ph, lo, hi, vs, title] of panels) {
+    g.strokeStyle = '#3d5254'; g.lineWidth = 1; g.strokeRect(L + 0.5, y0 + 0.5, pw, ph);
+    const zy = y0 + ph - (0 - lo) * (ph / (hi - lo));
+    g.beginPath(); g.moveTo(L, zy + 0.5); g.lineTo(L + pw, zy + 0.5); g.stroke();
+    for (let t = 0; t < n; t += 10) { const X = L + (t / Math.max(1, n - 1)) * pw; g.fillStyle = '#3d5254'; g.fillRect(Math.round(X), y0 + ph, 1, 3); }
+    g.fillStyle = '#ccd3b8'; g.fillText(title, L, y0 - 12); g.fillText(hi.toFixed(1), 2, y0); g.fillText(lo.toFixed(1), 2, y0 + ph - 10);
+    vs.forEach((v, k) => plot(g, v, L, y0, pw, ph, lo, hi, CHART_COLOURS[k % CHART_COLOURS.length], k === 0 ? 2 : 1));
+  }
+  parts.forEach((p, k) => { g.fillStyle = CHART_COLOURS[k % CHART_COLOURS.length]; g.fillText(p.name, L + pw + 8, 14 + k * 12); });
+  g.fillStyle = '#ccd3b8'; g.fillText(`ticks 0-${n - 1}, a mark every 10`, L, h - 12);
+  return c.toDataURL('image/png');
+}
+
+/** Drawn area (flesh, iron, all; the 15 % band round the first tick's), box w and h, changed pixels. */
+function volumeChart(ticks: PrinciplesTick[]): string {
+  const n = ticks.length, w = Math.max(480, n * 4 + 140), h = 360, L = 40, R = 110, pw = w - L - R;
+  const [c, g] = chartFrame(w, h);
+  const area = ticks.map((t) => t.area), flesh = ticks.map((t) => (t.flesh >= 0 ? t.flesh : NaN)), iron = ticks.map((t) => (t.iron >= 0 ? t.iron : NaN));
+  const bw = ticks.map((t) => t.box[2] - t.box[0] + 1), bh = ticks.map((t) => t.box[3] - t.box[1] + 1);
+  const ch = ticks.map((t) => t.changed), chA = ticks.map((t) => t.changedAct);
+  const a0 = area.find((x) => x > 0) ?? 1;
+  const hiA = Math.max(...area.filter(Number.isFinite), a0 * 1.2, 1);
+  // area panel
+  g.strokeStyle = '#3d5254'; g.strokeRect(L + 0.5, 14.5, pw, 150);
+  const yOf = (v: number) => 14 + 150 - (v / hiA) * 150;
+  g.fillStyle = 'rgba(102,220,120,0.15)'; g.fillRect(L, yOf(a0 * 1.15), pw, yOf(a0 * 0.85) - yOf(a0 * 1.15));
+  plot(g, area, L, 14, pw, 150, 0, hiA, '#ffffff', 2);
+  plot(g, flesh, L, 14, pw, 150, 0, hiA, '#ffb44a');
+  plot(g, iron, L, 14, pw, 150, 0, hiA, '#8cdbe4');
+  g.fillStyle = '#ccd3b8'; g.fillText('drawn area px (band: tick 0 +/- 15 %)', L, 2); g.fillText(String(Math.round(hiA)), 2, 14);
+  // box panel
+  const hiB = Math.max(...bw.filter(Number.isFinite), ...bh.filter(Number.isFinite), 4);
+  g.strokeStyle = '#3d5254'; g.strokeRect(L + 0.5, 190.5, pw, 70);
+  plot(g, bw, L, 190, pw, 70, 0, hiB, '#66dc78'); plot(g, bh, L, 190, pw, 70, 0, hiB, '#ff7ab0');
+  g.fillStyle = '#ccd3b8'; g.fillText('box w (green) h (pink) px', L, 178); g.fillText(String(hiB), 2, 190);
+  // changed pixels
+  const hiC = Math.max(4, ...ch);
+  g.strokeStyle = '#3d5254'; g.strokeRect(L + 0.5, 284.5, pw, 60);
+  for (let t = 0; t < n; t++) {
+    const X = L + (t / Math.max(1, n - 1)) * pw;
+    g.fillStyle = '#3d5254'; g.fillRect(Math.round(X), 284 + 60 - Math.round((ch[t] / hiC) * 60), 2, Math.round((ch[t] / hiC) * 60));
+    g.fillStyle = '#ffe08a'; g.fillRect(Math.round(X), 284 + 60 - Math.round((chA[t] / hiC) * 60), 2, Math.round((chA[t] / hiC) * 60));
+  }
+  g.fillStyle = '#ccd3b8'; g.fillText('changed px per tick (yellow: inside the acting part)', L, 272); g.fillText(String(hiC), 2, 284);
+  [['all', '#ffffff'], ['flesh', '#ffb44a'], ['iron', '#8cdbe4']].forEach(([t, col], k) => { g.fillStyle = col; g.fillText(t, L + pw + 8, 14 + k * 12); });
+  return c.toDataURL('image/png');
+}

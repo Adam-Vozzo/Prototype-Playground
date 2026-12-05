@@ -178,6 +178,17 @@ frame (worst 16 ms, was up to 880). Y2: ladder snags and leaps fixed, S1 can be 
 upright body, the rig gets the draw environment, physics unchanged. The lead then ruled r11's lair
 back under the arch (R13); the movers builder does it first.
 
+At 21:30 UTC P2 (cost), U (interface) and T1 (captures) are also done; G (game core) and M
+(movers) are running; T2, D and the two integration passes remain. P2: stills byte-identical;
+sim ticks over 1 ms in a cycle fell from 172 to 21 and water is no longer the cause of slow ticks
+(138 to 3); light-bake steps 1.3 ms at most when warm. U: the picture on small phones (568 x 320:
+320 x 180, was 160 x 90; 667 x 375: 480 x 270, was 320 x 180), the glow gauge, failure panels, no
+target under 40 px at 12 sizes. T1: `capture.mjs all` runs in 5 minutes with ember stills, overlays,
+knock and enter-and-return captures, a real-input walk (82 of 86 legs; the 4 failures are the flap,
+which the movers builder opens) and principles sheets; the water mask no longer causes false
+rubric failures; the measured rubric passes on 46 of 80 stills (the 80 include mid-flood and ember
+stills round 1 did not have).
+
 Where the numbers stand after the second passes:
 - **Soak, 20 tides, seeds 1 to 3: passes R13.** Floats: none released, 39 to 44 born against 40 to
   47 dead, 36 to 39 alive at tide 20 (target 30 to 50). Studs: none released, 0 to 2 starved.

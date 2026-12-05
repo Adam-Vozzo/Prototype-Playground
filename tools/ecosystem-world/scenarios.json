@@ -1,10 +1,11 @@
 {
- "_about": "The fixed list of shots for tools/ecosystem-world/capture.mjs (ENGINE.md 6.2). Owner: debug and capture (assignment 12); edited by integration (assignment 15 part 2) for the round-1 captures. Tides are cycle seconds (low 20, high 157, flood 84 as ref-2). Tiles are room tiles for the player (RULINGS R1: the compares are for look only, so a tile that is solid in the room grid falls back to a safe tile). kind is measure.py's value-table row. Sheets: see cmdSheet in capture.mjs for name, tile, spawn, fresh, order (the Lintel's debug order), aim and pre.",
+ "_about": "The fixed list of shots for tools/ecosystem-world/capture.mjs (ENGINE.md 6.2). Owner: debug and capture (assignment 12); edited by integration (assignment 15 part 2) for the round-1 captures. Tides are cycle seconds (low 20, high 157, flood 84 as ref-2). Tiles are room tiles for the player (RULINGS R1: the compares are for look only, so a tile that is solid in the room grid falls back to a safe tile). kind is measure.py's value-table row. Sheets: see cmdSheet in capture.mjs for name, tile, spawn, fresh, order (the Lintel's debug order), aim and pre. Round 2 (T1 captures): tides may be named from \"tides\" (mid 90 = mid flood); stillTides and extraStills; per-tide player tiles (\"tiles\"); ember; compares may start natural (the world from its seed, no spawn) and carry c2max; strip.heightsByRoom; timelapses (from the seed, no spawn); senses and abstract (overlays); knock; enter; walk (dens and secrets; links are built from the world); principles (R14); sheets may use natural, pick (east, west, wall, near), behaviour, waitFor, beside, orderRel, min, release.",
  "seed": 1,
  "settleTicks": 120,
  "tides": {
   "low": 20,
   "flood": 84,
+  "mid": 90,
   "high": 157
  },
  "rooms": [
@@ -90,7 +91,22 @@
     56,
     6
    ],
-   "glow": 1.0
+   "glow": 1.0,
+   "tiles": {
+    "low": [
+     30,
+     8
+    ],
+    "mid": [
+     56,
+     6
+    ],
+    "high": [
+     56,
+     6
+    ]
+   },
+   "_note": "low tide: on the gantry (row 9), reachable down the well; the vault tile (56,6) is reachable only in a flood (WD7)"
   },
   "r22": {
    "tile": [
@@ -125,7 +141,11 @@
    ],
    "glow": 1.0,
    "kind": "low",
-   "note": "ref-1 is r11 at low tide, glow 1 (R1)"
+   "note": "ref-1 is r11 at low tide, glow 1 (R1). Round 2 (AD8): staged from the seed with no spawn, so the gallery's own Lintel stands where the sim put it",
+   "natural": {
+    "t": 20,
+    "wait": 60
+   }
   },
   {
    "ref": "ref-2-cistern-hightide",
@@ -137,7 +157,8 @@
    ],
    "glow": 0.55,
    "kind": "flood",
-   "note": "ref-2 is r12 at flood (t 84), glow 0.55, the player in the east bay's air (R1)"
+   "note": "ref-2 is r12 at flood (t 84), glow 0.55, the player in the east bay's air (R1)",
+   "c2max": 48
   },
   {
    "ref": "ref-3-pumphall",
@@ -161,7 +182,8 @@
    ],
    "glow": 1.0,
    "kind": "den",
-   "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1)"
+   "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1)",
+   "c2max": 48
   },
   {
    "ref": "ref-6-beds-lowtide",
@@ -185,7 +207,23 @@
    78,
    157
   ],
-  "note": "Five tide heights from low to full flood, as ref-7: r02's line at y 155, 138, 113 and 68, then full flood (the crown pocket). The same five cycle seconds are used for r11."
+  "note": "Five tide heights from low to full flood, as ref-7: r02's line at y 155, 138, 113 and 68, then full flood (the crown pocket). The same five cycle seconds are used for r11. Round 2 (AD8): r11 has its own five, measured from its line (row 140 at t 20, 128 at t 104, about 103 at t 110, 79 at t 118, 50 at t 157).",
+  "heightsByRoom": {
+   "r02": [
+    20,
+    58.5,
+    67,
+    78,
+    157
+   ],
+   "r11": [
+    20,
+    104,
+    110,
+    118,
+    157
+   ]
+  }
  },
  "timelapse": {
   "rooms": [
@@ -276,6 +314,47 @@
      "moveY": -1
     }
    }
+  ],
+  "sneak": [
+   {
+    "ticks": 48,
+    "input": {
+     "moveX": 1,
+     "sneak": true
+    }
+   }
+  ],
+  "curl": [
+   {
+    "ticks": 150,
+    "input": {
+     "moveY": 1
+    }
+   }
+  ],
+  "eat": [
+   {
+    "ticks": 100,
+    "input": {
+     "moveX": 1,
+     "eat": true
+    }
+   }
+  ],
+  "climb-masonry": [
+   {
+    "ticks": 6,
+    "input": {
+     "moveX": -1
+    }
+   },
+   {
+    "ticks": 100,
+    "input": {
+     "moveX": -1,
+     "moveY": -1
+    }
+   }
   ]
  },
  "sheets": [
@@ -340,26 +419,39 @@
    "every": 4,
    "cols": 8,
    "scale": 4,
-   "spawn": [
-    30,
-    27
-   ],
-   "name": "sheet-float-raft"
+   "name": "sheet-float-raft",
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "pick": "east",
+   "min": 48,
+   "note": "the east pool against the far hall (CM8), no spawn"
   },
   {
    "species": "stud",
-   "room": "r11",
+   "room": "r31",
    "tide": "low",
    "script": "idle",
-   "frames": 24,
-   "every": 4,
+   "frames": 25,
+   "every": 12,
    "cols": 8,
    "scale": 4,
-   "spawn": [
-    20,
-    14
+   "name": "sheet-stud-graze",
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "min": 32,
+   "note": "a grazing Stud in r31 (5 s, 32 px crop at least; CM8), no spawn",
+   "tile": [
+    24,
+    26
    ],
-   "name": "sheet-stud-graze"
+   "waitFor": {
+    "behaviour": 0,
+    "max": 3600
+   }
   },
   {
    "species": "lintel",
@@ -367,16 +459,18 @@
    "tide": "low",
    "script": "idle",
    "frames": 24,
-   "every": 6,
+   "every": 8,
    "cols": 8,
    "scale": 4,
    "name": "sheet-lintel-wade",
-   "spawn": [
-    55,
-    30
-   ],
-   "fresh": true,
-   "pre": 30
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "orderRel": {
+    "goalDX": 90
+   },
+   "note": "the gallery's own Lintel walked into the east pool (no spawn)"
   },
   {
    "species": "lintel",
@@ -404,7 +498,7 @@
    "tide": "low",
    "script": "idle",
    "frames": 48,
-   "every": 6,
+   "every": 12,
    "cols": 8,
    "scale": 4,
    "name": "sheet-lintel-steps-r31",
@@ -420,7 +514,7 @@
    "order": {
     "goalX": 1092
    },
-   "pre": 10
+   "pre": 200
   },
   {
    "species": "lintel",
@@ -452,15 +546,167 @@
    "cols": 8,
    "scale": 4,
    "name": "sheet-lintel-strike",
-   "fresh": true,
-   "spawn": [
-    50,
-    30
-   ],
-   "aim": "float"
+   "aim": "float",
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "note": "the gallery's own Lintel (no spawn) walked under a real Float, then ordered to strike"
   },
   {
    "species": "lintel",
+   "room": "r11",
+   "tide": "low",
+   "script": "idle",
+   "frames": 28,
+   "every": 8,
+   "cols": 8,
+   "scale": 4,
+   "name": "sheet-lintel-strike-eat-lift",
+   "aim": "float",
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "note": "the gallery's own Lintel (no spawn) walked under a real Float, then ordered to strike"
+  },
+  {
+   "species": "player",
+   "room": "r20",
+   "tide": "low",
+   "script": "idle",
+   "frames": 48,
+   "every": 10,
+   "cols": 8,
+   "scale": 4,
+   "name": "sheet-player-idle-8s",
+   "note": "8 s still: breath, plume flick, blink, the curl after 5 s (R12, R14)"
+  },
+  {
+   "species": "player",
+   "room": "r11",
+   "tide": "low",
+   "script": "sneak",
+   "frames": 24,
+   "every": 2,
+   "cols": 8,
+   "scale": 4,
+   "name": "sheet-player-sneak"
+  },
+  {
+   "species": "player",
+   "room": "r00",
+   "tide": "low",
+   "script": "curl",
+   "frames": 24,
+   "every": 6,
+   "cols": 8,
+   "scale": 4,
+   "tile": [
+    16,
+    22
+   ],
+   "name": "sheet-player-curl"
+  },
+  {
+   "species": "player",
+   "room": "r21",
+   "tide": "low",
+   "script": "walk",
+   "frames": 24,
+   "every": 3,
+   "cols": 8,
+   "scale": 4,
+   "tile": [
+    8,
+    9
+   ],
+   "name": "sheet-player-fall-and-land",
+   "note": "off the gantry end, a fall of about 35 px, and the landing"
+  },
+  {
+   "species": "player",
+   "room": "r00",
+   "tide": "low",
+   "script": "climb-masonry",
+   "frames": 24,
+   "every": 4,
+   "cols": 8,
+   "scale": 4,
+   "tile": [
+    11,
+    22
+   ],
+   "name": "sheet-player-climb-masonry",
+   "note": "up the den wall at x 10, no rungs"
+  },
+  {
+   "species": "player",
+   "room": "r11",
+   "tide": "low",
+   "script": "eat",
+   "frames": 24,
+   "every": 4,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "beside": {
+    "species": "stud",
+    "pick": "west",
+    "dx": -2,
+    "dy": 0
+   },
+   "name": "sheet-player-eat-pry",
+   "note": "the player beside a Stud, Eat held (the pry, MOTION 3.1 eat-pry)"
+  },
+  {
+   "species": "float",
+   "room": "r11",
+   "tide": "low",
+   "script": "idle",
+   "frames": 24,
+   "every": 4,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "pick": "wall",
+   "min": 40,
+   "name": "sheet-float-wall",
+   "note": "the Float nearest a wall (CM8, R12: no pad inside a solid)"
+  },
+  {
+   "species": "float",
+   "room": "r11",
+   "tide": "low",
+   "script": "idle",
+   "frames": 24,
+   "every": 3,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "pick": "east",
+   "min": 48,
+   "beside": {
+    "species": "float",
+    "pick": "east",
+    "dx": -6,
+    "dy": -3
+   },
+   "glow": 1,
+   "name": "sheet-float-startle",
+   "note": "the lit player drops in 6 tiles from it"
+  },
+  {
+   "species": "float",
    "room": "r11",
    "tide": "low",
    "script": "idle",
@@ -468,13 +714,157 @@
    "every": 6,
    "cols": 8,
    "scale": 4,
-   "name": "sheet-lintel-strike-eat-lift",
-   "fresh": true,
-   "spawn": [
-    50,
-    30
-   ],
-   "aim": "float"
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "waitFor": {
+    "behaviour": 5,
+    "max": 7200
+   },
+   "min": 40,
+   "name": "sheet-float-doze"
+  },
+  {
+   "species": "float",
+   "room": "r11",
+   "tide": "low",
+   "script": "idle",
+   "frames": 24,
+   "every": 3,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "waitFor": {
+    "behaviour": 4,
+    "max": 7200
+   },
+   "min": 40,
+   "name": "sheet-float-sink",
+   "note": "a sinking Float (fear), if one sinks within 2 min"
+  },
+  {
+   "species": "stud",
+   "room": "r31",
+   "tide": "low",
+   "script": "idle",
+   "frames": 24,
+   "every": 4,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "waitFor": {
+    "behaviour": 1,
+    "max": 3600
+   },
+   "min": 32,
+   "name": "sheet-stud-hop",
+   "note": "a creeping Stud (hops)",
+   "tile": [
+    24,
+    26
+   ]
+  },
+  {
+   "species": "stud",
+   "room": "r11",
+   "tide": "low",
+   "script": "walk",
+   "frames": 24,
+   "every": 2,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "beside": {
+    "species": "stud",
+    "pick": "west",
+    "dx": -5,
+    "dy": 0
+   },
+   "glow": 1,
+   "min": 32,
+   "name": "sheet-stud-clamp",
+   "note": "the lit player walks past it"
+  },
+  {
+   "species": "lintel",
+   "room": "r11",
+   "tide": "low",
+   "script": "idle",
+   "frames": 24,
+   "every": 2,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 20,
+    "pin": true
+   },
+   "waitFor": {
+    "behaviour": 2,
+    "max": 5400
+   },
+   "name": "sheet-lintel-strike-unprompted",
+   "note": "the gallery's own Lintel striking on its own: no spawn, no order (CM8)"
+  },
+  {
+   "species": "lintel",
+   "room": "r30",
+   "tide": "high",
+   "script": "idle",
+   "frames": 24,
+   "every": 10,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 150,
+    "pin": true
+   },
+   "name": "sheet-lintel-roost",
+   "note": "r30 at high slack: the roosting Lintel (R13)"
+  },
+  {
+   "species": "lintel",
+   "room": "r30",
+   "tide": "high",
+   "script": "idle",
+   "frames": 24,
+   "every": 10,
+   "cols": 8,
+   "scale": 4,
+   "natural": {
+    "t": 150,
+    "pin": true
+   },
+   "waitFor": {
+    "behaviour": 8,
+    "max": 3600
+   },
+   "name": "sheet-lintel-sleep"
+  },
+  {
+   "species": "lintel",
+   "room": "r30",
+   "tide": "high",
+   "script": "idle",
+   "frames": 36,
+   "every": 20,
+   "cols": 9,
+   "scale": 4,
+   "natural": {
+    "t": 178,
+    "pin": false
+   },
+   "name": "sheet-lintel-come-down",
+   "note": "from the end of high slack into the ebb, clock free"
   }
  ],
  "determinism": {
@@ -523,5 +913,881 @@
   "room": "r11",
   "frames": 600,
   "tier": "A"
- }
+ },
+ "stillTides": [
+  "low",
+  "mid",
+  "high"
+ ],
+ "extraStills": [
+  {
+   "room": "r31",
+   "tide": 195,
+   "why": "the ebb spill (WORLD.md 2.3: no swim up from r32 at t 180-214)"
+  },
+  {
+   "room": "r22",
+   "tide": 30,
+   "why": "before the knock: the clack open, S3 reachable"
+  },
+  {
+   "room": "r22",
+   "tide": 40,
+   "why": "after the knock: the clack shut"
+  },
+  {
+   "room": "r21",
+   "tide": 70,
+   "why": "r21 early in the flood"
+  },
+  {
+   "room": "r21",
+   "tide": 110,
+   "why": "r21 late in the flood, the line over the ledge"
+  }
+ ],
+ "ember": {
+  "glow": 0.05,
+  "note": "an ember (CREATURES 3.4: g 0.05): the frame is lit by the room's emitters; under water at high tide where the room has water"
+ },
+ "timelapses": [
+  {
+   "room": "r11",
+   "from": 0,
+   "frames": 12
+  },
+  {
+   "room": "r02",
+   "from": 0,
+   "frames": 12
+  },
+  {
+   "name": "timelapse-r30-from-knock",
+   "room": "r30",
+   "from": 30,
+   "frames": 12,
+   "every": 900,
+   "note": "the roost: Lintels arrive through the flood"
+  },
+  {
+   "name": "timelapse-r31-from-knock",
+   "room": "r31",
+   "from": 30,
+   "frames": 12,
+   "every": 900,
+   "note": "the stair to the roost"
+  }
+ ],
+ "senses": [
+  {
+   "room": "r11",
+   "t": 20,
+   "tile": [
+    11,
+    19
+   ],
+   "ticks": 600
+  },
+  {
+   "room": "r31",
+   "t": 20,
+   "tile": [
+    24,
+    26
+   ],
+   "ticks": 600
+  }
+ ],
+ "abstract": {
+  "rooms": [
+   "r11",
+   "r31",
+   "r01"
+  ],
+  "t": 20
+ },
+ "knock": [
+  {
+   "room": "r11",
+   "from": 25,
+   "to": 110,
+   "every": 300,
+   "shots": 8,
+   "unwatched": "r21"
+  },
+  {
+   "room": "r31",
+   "from": 25,
+   "to": 110,
+   "every": 300,
+   "shots": 8,
+   "unwatched": "r01"
+  }
+ ],
+ "enter": [
+  {
+   "room": "r11",
+   "t": 20,
+   "tile": [
+    11,
+    19
+   ],
+   "away": "r21",
+   "awayTicks": 3600,
+   "watch": 180
+  }
+ ],
+ "walk": {
+  "tides": [
+   "low",
+   "high"
+  ],
+  "note": "The 19 links are crossed both ways from the world data (capture.mjs linkLegs); these are the dens and secrets. arrive: room, box [x0,y0,x1,y1] in that room's tiles, from+away (leave a point), near [tx,ty,room]+within. The flap (flap22, r21|r22) is one-way by design: shut until pushed from below (WORLD.md, interfaces 7), so its legs fail until it has been opened.",
+  "legs": [
+   {
+    "name": "D1 leave (r00): through the bore",
+    "kind": "den",
+    "room": "r00",
+    "tile": [
+     16,
+     22
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": 1
+      },
+      360
+     ]
+    ],
+    "arrive": {
+     "room": "r00",
+     "box": [
+      31,
+      0,
+      63,
+      35
+     ]
+    }
+   },
+   {
+    "name": "D1 enter (r00): back through the bore",
+    "kind": "den",
+    "room": "r00",
+    "tile": [
+     30,
+     22
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": -1
+      },
+      360
+     ]
+    ],
+    "arrive": {
+     "room": "r00",
+     "box": [
+      10,
+      13,
+      27,
+      22
+     ]
+    }
+   },
+   {
+    "name": "D2 enter (r21): from the gantry end, a running jump or a wall grab",
+    "kind": "den",
+    "room": "r21",
+    "tile": [
+     6,
+     9
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": 1
+      },
+      8
+     ],
+     [
+      {
+       "moveX": 1,
+       "jump": true,
+       "jumpPressed": true
+      },
+      30
+     ],
+     [
+      {
+       "moveX": 1
+      },
+      120
+     ]
+    ],
+    "arrive": {
+     "room": "r21",
+     "box": [
+      15,
+      2,
+      26,
+      9
+     ]
+    },
+    "plans": [
+     [
+      [
+       {
+        "moveX": 1
+       },
+       8
+      ],
+      [
+       {
+        "moveX": 1,
+        "jump": true,
+        "jumpPressed": true
+       },
+       30
+      ],
+      [
+       {
+        "moveX": 1
+       },
+       120
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       14
+      ],
+      [
+       {
+        "moveX": 1,
+        "jump": true,
+        "jumpPressed": true
+       },
+       30
+      ],
+      [
+       {
+        "moveX": 1
+       },
+       120
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       80
+      ],
+      [
+       {
+        "moveX": 1,
+        "moveY": -1
+       },
+       60
+      ],
+      [
+       {
+        "moveX": 1
+       },
+       120
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       24
+      ],
+      [
+       {
+        "moveX": 1,
+        "moveY": -1
+       },
+       30
+      ],
+      [
+       {
+        "moveX": 1
+       },
+       120
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       30
+      ],
+      [
+       {
+        "moveY": -1
+       },
+       20
+      ],
+      [
+       {
+        "moveX": 1
+       },
+       120
+      ]
+     ]
+    ]
+   },
+   {
+    "name": "D2 leave (r21): left, then a jump to the left",
+    "kind": "den",
+    "room": "r21",
+    "tile": [
+     17,
+     9
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": -1
+      },
+      40
+     ],
+     [
+      {
+       "moveX": -1,
+       "jump": true,
+       "jumpPressed": true
+      },
+      40
+     ],
+     [
+      {
+       "moveX": -1
+      },
+      120
+     ]
+    ],
+    "arrive": {
+     "room": "r21",
+     "box": [
+      0,
+      0,
+      12,
+      35
+     ]
+    }
+   },
+   {
+    "name": "D2 leave at high tide (r21)",
+    "kind": "den",
+    "room": "r21",
+    "tile": [
+     17,
+     9
+    ],
+    "tide": "high",
+    "acts": [
+     [
+      {
+       "moveX": -1
+      },
+      40
+     ],
+     [
+      {
+       "moveX": -1,
+       "jump": true,
+       "jumpPressed": true
+      },
+      40
+     ],
+     [
+      {
+       "moveX": -1
+      },
+      120
+     ]
+    ],
+    "arrive": {
+     "room": "r21",
+     "box": [
+      0,
+      0,
+      12,
+      35
+     ]
+    }
+   },
+   {
+    "name": "D3 leave (r30): through the bore",
+    "kind": "den",
+    "room": "r30",
+    "tile": [
+     54,
+     8
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": -1
+      },
+      300
+     ]
+    ],
+    "arrive": {
+     "room": "r30",
+     "box": [
+      0,
+      0,
+      48,
+      35
+     ]
+    }
+   },
+   {
+    "name": "D3 enter (r30): from the chain top, through the bore",
+    "kind": "den",
+    "room": "r30",
+    "tile": [
+     47,
+     8
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": 1
+      },
+      300
+     ]
+    ],
+    "arrive": {
+     "room": "r30",
+     "box": [
+      52,
+      2,
+      63,
+      8
+     ]
+    }
+   },
+   {
+    "name": "S1 enter (r32, high): swim up the throat into the air bell",
+    "kind": "secret",
+    "room": "r32",
+    "tile": [
+     8,
+     15
+    ],
+    "tide": "high",
+    "acts": [
+     [
+      {
+       "moveY": -1
+      },
+      300
+     ],
+     [
+      {
+       "moveX": 1,
+       "moveY": -1
+      },
+      120
+     ],
+     [
+      {
+       "moveX": -1,
+       "moveY": -1
+      },
+      120
+     ],
+     [
+      {
+       "moveY": -1,
+       "jump": true,
+       "jumpPressed": true
+      },
+      40
+     ],
+     [
+      {
+       "moveY": -1
+      },
+      120
+     ]
+    ],
+    "arrive": {
+     "room": "r32",
+     "box": [
+      4,
+      2,
+      18,
+      9
+     ]
+    }
+   },
+   {
+    "name": "S2 enter (r10 -> r20): east through the live pipe to the gauge loft",
+    "kind": "secret",
+    "room": "r10",
+    "tile": [
+     53,
+     15
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveX": 1
+      },
+      420
+     ]
+    ],
+    "arrive": {
+     "room": "r20",
+     "box": [
+      0,
+      0,
+      63,
+      16
+     ]
+    }
+   },
+   {
+    "name": "S3 enter (r22, low, before the knock): west through the clack into the valve chest",
+    "kind": "secret",
+    "room": "r22",
+    "tile": [
+     56,
+     12
+    ],
+    "tide": 30,
+    "acts": [
+     [
+      {
+       "moveX": -1
+      },
+      200
+     ]
+    ],
+    "arrive": {
+     "room": "r22",
+     "box": [
+      47,
+      8,
+      51,
+      13
+     ]
+    }
+   }
+  ]
+ },
+ "principles": [
+  {
+   "animal": "player",
+   "action": "run",
+   "room": "r11",
+   "tide": "low",
+   "tile": [
+    11,
+    19
+   ],
+   "ticks": 60,
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "moveX": 1
+     },
+     "ticks": 54
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "run-stop",
+   "room": "r11",
+   "tide": "low",
+   "tile": [
+    8,
+    19
+   ],
+   "pre": [
+    {
+     "ticks": 30,
+     "input": {
+      "moveX": 1
+     }
+    }
+   ],
+   "ticks": 40,
+   "script": [
+    {
+     "at": 0,
+     "input": {
+      "moveX": 1
+     },
+     "ticks": 6
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "turn",
+   "room": "r11",
+   "tide": "low",
+   "tile": [
+    11,
+    19
+   ],
+   "pre": [
+    {
+     "ticks": 20,
+     "input": {
+      "moveX": 1
+     }
+    }
+   ],
+   "ticks": 42,
+   "script": [
+    {
+     "at": 0,
+     "input": {
+      "moveX": 1
+     },
+     "ticks": 6
+    },
+    {
+     "at": 6,
+     "input": {
+      "moveX": -1
+     },
+     "ticks": 36
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "jump",
+   "room": "r11",
+   "tide": "low",
+   "tile": [
+    11,
+    19
+   ],
+   "ticks": 50,
+   "axis": "y",
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "jump": true,
+      "jumpPressed": true
+     },
+     "ticks": 20
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "climb",
+   "room": "r10",
+   "tide": "low",
+   "tile": [
+    13,
+    22
+   ],
+   "ticks": 42,
+   "axis": "y",
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "moveY": -1
+     },
+     "ticks": 36
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "swim",
+   "room": "r11",
+   "tide": "high",
+   "tile": [
+    30,
+    18
+   ],
+   "ticks": 84,
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "moveX": 1
+     },
+     "ticks": 78
+    }
+   ]
+  },
+  {
+   "animal": "player",
+   "action": "idle",
+   "room": "r20",
+   "tide": "low",
+   "tile": [
+    53,
+    25
+   ],
+   "ticks": 360,
+   "note": "R12 alive details and the blink; the curl starts after 300 ticks still"
+  },
+  {
+   "animal": "player",
+   "action": "rest-curl",
+   "room": "r00",
+   "tide": "low",
+   "tile": [
+    16,
+    22
+   ],
+   "ticks": 100,
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "moveY": 1
+     },
+     "ticks": 94
+    }
+   ]
+  },
+  {
+   "animal": "float",
+   "action": "dart",
+   "species": "float",
+   "room": "r11",
+   "natural": {
+    "t": 20
+   },
+   "pick": "east",
+   "ticks": 150,
+   "note": "it darts on its own (holds 30-90 ticks); no order"
+  },
+  {
+   "animal": "float",
+   "action": "knock-wave",
+   "species": "float",
+   "room": "r11",
+   "natural": {
+    "t": 33,
+    "pin": false
+   },
+   "pick": "east",
+   "ticks": 200,
+   "note": "the clock free through the knock (35 s into low slack)"
+  },
+  {
+   "animal": "stud",
+   "action": "hop",
+   "species": "stud",
+   "room": "r31",
+   "natural": {
+    "t": 20
+   },
+   "waitFor": {
+    "behaviour": 1,
+    "max": 3600
+   },
+   "ticks": 70,
+   "tile": [
+    24,
+    26
+   ]
+  },
+  {
+   "animal": "stud",
+   "action": "clamp",
+   "species": "stud",
+   "room": "r11",
+   "natural": {
+    "t": 20
+   },
+   "beside": {
+    "species": "stud",
+    "pick": "west",
+    "dx": -5,
+    "dy": 0
+   },
+   "glow": 1,
+   "ticks": 60,
+   "script": [
+    {
+     "at": 6,
+     "input": {
+      "moveX": 1
+     },
+     "ticks": 54
+    }
+   ],
+   "note": "the lit player walks past it"
+  },
+  {
+   "animal": "lintel",
+   "action": "step",
+   "species": "lintel",
+   "room": "r11",
+   "natural": {
+    "t": 20
+   },
+   "orderRel": {
+    "goalDX": 60
+   },
+   "ticks": 130
+  },
+  {
+   "animal": "lintel",
+   "action": "tell-strike",
+   "species": "lintel",
+   "room": "r11",
+   "natural": {
+    "t": 20
+   },
+   "order": {
+    "strike": true
+   },
+   "ticks": 60
+  },
+  {
+   "animal": "lintel",
+   "action": "lift",
+   "species": "lintel",
+   "room": "r11",
+   "natural": {
+    "t": 20
+   },
+   "order": {
+    "strike": true
+   },
+   "pre": [
+    {
+     "ticks": 150,
+     "input": {}
+    }
+   ],
+   "ticks": 80,
+   "axis": "y"
+  }
+ ]
 }

@@ -111,6 +111,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
   const bioBuf = new Float32Array(MAX_SITES);
   const smallBuf = new Float32Array(MAX_SMALL_LAMPS * 4);
   const readBuf = new Uint8Array(W * H * 4);
+  const u1 = new Float32Array(1), u3 = new Float32Array(3), u4 = new Float32Array(4);
   let wtileRoom = -1, wtileVersion = -1;
 
   /* ---------- textures of one set ---------- */
@@ -385,7 +386,8 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     gl.uniform1i(c.u('u_sw'), swBits);
     const ash = set?.bake.grateIsAsh ?? false;
     const gc = ash ? LIGHT.ASH : LIGHT.STONE;
-    gl.uniform3f(c.u('u_grateCol'), gc[0], gc[1], gc[2]);
+    u3[0] = gc[0]; u3[1] = gc[1]; u3[2] = gc[2];   // PF6: vectors through made-once arrays, no boxed floats
+    gl.uniform3fv(c.u('u_grateCol'), u3);
     const so = set?.bake.shaftShadow ?? [-3, 3];
     gl.uniform2i(c.u('u_shadowOff'), so[0] | 0, so[1] | 0);
     const L = f.lamps;
@@ -394,11 +396,15 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     const hx = L.heroX - ox, hy = L.heroY - oy;
     const heroWet = L.heroOn && underWater(f.water, hx, hy);
     const glow = Math.max(0, Math.min(1, (L.heroRadius - 16) / 40));
-    gl.uniform4f(c.u('u_hero'), hx, hy, Math.max(1, L.heroRadius), L.heroOn && !heroWet ? L.heroGain : 0);
-    gl.uniform4f(c.u('u_halo'), hx, hy, HALO_R0 + HALO_RG * glow, heroWet && L.heroGain > 0 ? 1 : 0);
+    u4[0] = hx; u4[1] = hy; u4[2] = Math.max(1, L.heroRadius); u4[3] = L.heroOn && !heroWet ? L.heroGain : 0;
+    gl.uniform4fv(c.u('u_hero'), u4);
+    u4[0] = hx; u4[1] = hy; u4[2] = HALO_R0 + HALO_RG * glow; u4[3] = heroWet && L.heroGain > 0 ? 1 : 0;
+    gl.uniform4fv(c.u('u_halo'), u4);
     const drowned = set ? ambientCodeOfId(set.room) !== AMB_CODE : false;
-    gl.uniform1f(c.u('u_ambDec'), drowned ? 1 / DROWNED_CODE : 1 / AMB_CODE);
-    gl.uniform1f(c.u('u_ambUnder'), drowned ? AMB_UNDER_DROWNED : 1);
+    u1[0] = drowned ? 1 / DROWNED_CODE : 1 / AMB_CODE;
+    gl.uniform1fv(c.u('u_ambDec'), u1);
+    u1[0] = drowned ? AMB_UNDER_DROWNED : 1;
+    gl.uniform1fv(c.u('u_ambUnder'), u1);
     const nSmall = Math.min(L.smallCount, tn === 2 ? 6 : MAX_SMALL_LAMPS);
     for (let i = 0; i < nSmall; i++) {
       smallBuf[i * 4] = L.small[i * 4] - ox; smallBuf[i * 4 + 1] = L.small[i * 4 + 1] - oy;
