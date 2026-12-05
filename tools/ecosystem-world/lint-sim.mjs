@@ -41,8 +41,7 @@ const NODE_FILES = [
   'light/lightbake.ts', 'light/lightfield.ts',
   'gfx/dynlayer.ts',
   'water/tide.ts', 'water/surface.ts',
-  'kit/body.ts', 'kit/chain.ts', 'kit/ik.ts', 'kit/gait.ts', 'kit/spring.ts', 'kit/raster.ts',
-  'kit/senses.ts', 'kit/brain.ts',
+  'kit/*.ts',                             // the whole kit, kit/motion.ts (R14) included when it lands
   'species/*.ts',
   'eco/registry.ts', 'eco/population.ts', 'eco/abstract.ts', 'eco/growth.ts', 'eco/director.ts', 'eco/nav.ts',
   'player/player.ts', 'player/rig.ts',

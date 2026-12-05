@@ -13,7 +13,11 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
-**What it means for the kit.** You own `kit/**`, which now includes `kit/motion.ts` if it exists when you start: review it against R14, keep its API, and fix what is wrong. In `kit/gait.ts` a swinging foot must travel on an arc (2 px lift or more mid-swing, R14.7) and ease out of and into its plants (R14.6); check that `kit/spring.ts`'s follower presets give the anticipation and overshoot R14 asks for, and that nothing in the kit forces two limbs into mirror-image poses on the same tick (R14.11).
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
+**What it means for the kit.** You own `kit/**`, which now includes `kit/motion.ts` if it exists when you start: review it against R14, keep its API, and fix what is wrong. In `kit/gait.ts` a swinging foot must travel on an arc (2 px lift or more mid-swing, R14.7) and ease out of and into its plants (R14.6); the `FOLLOW.WIND` preset in `kit/motion.ts` gives 0 px of wind-up: remove it (and any use of it) or correct it, and keep `nextAt` capped as `MOTION.md` section 6 now says; check that `kit/spring.ts`'s follower presets give the anticipation and overshoot R14 asks for, and that nothing in the kit forces two limbs into mirror-image poses on the same tick (R14.11).
 
 ## EB7 (Ecosystem behaviour, fix 7, small): Hearing drops five sounds in six; two 'senses' are plain distance
 

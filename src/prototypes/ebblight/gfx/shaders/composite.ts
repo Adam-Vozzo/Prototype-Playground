@@ -7,7 +7,7 @@
 // Ports: eblib lamp, organ_lamp, small_lamp, relief, wobble, bands, desat, own, light_families,
 // air_field, rim_gather, section_cut's rim, caustics, water_body, wet_rule, row_wobble, tide_line,
 // wet_band; ref1_gallery.py stages 5 to 8.
-import { DYN, GEOM, LAYER, MARK } from '../../contracts';
+import { DYN, GEOM, LAYER, MARK, REGION } from '../../contracts';
 import { GRADE } from '../palette';
 import { common } from './common';
 
@@ -43,7 +43,10 @@ uniform int u_view;              // debug view (pipeline.ts VIEWS)
 uniform int u_sw;                // light switches, bits: ambient grate food organ guts bloom caustics mirror snap
 uniform vec3 u_grateCol;
 uniform ivec2 u_shadowOff;
-uniform vec4 u_hero;             // room px x, y, radius, gain (gain 0 = off)
+uniform vec4 u_hero;             // room px x, y, radius, gain (gain 0 = off, and 0 while the organ is under water)
+uniform vec4 u_halo;             // round 2 (R12): the submerged organ's halo: room px x, y, radius, on
+uniform float u_ambDec;          // light.r byte -> ambient: 1 / the room's code (AD3: the drowned row is coded apart)
+uniform float u_ambUnder;        // the ambient under the line: x 0.35 in the drowned row (ref-2, ref-6), else 1
 uniform vec4 u_small[12];        // room px x, y, radius, gain
 uniform int u_smallN;
 uniform vec4 u_gain[3];          // group gains 0..11
@@ -136,17 +139,26 @@ vec3 own3(vec3 cg, vec3 cf, vec3 ca, vec3 floorC, float thr, out int owner) {
 }
 
 /** The lights at an air point for a neutral surface (eblib.air_field): solid rims and water. */
-vec3 airLight(vec2 pc, float thr, out int owner) {
+vec3 airLight(vec2 pc, float thr, bool hero, out int owner) {
   ivec2 q = clampP(ivec2(floor(pc)));
   float gr = sw(SW_GRATE) ? grateAt(q) * ${f(C.GRATE_GAIN)} : 0.0;
   float fr = sw(SW_FOOD) ? wobbled(foodRaw(pc), vec2(q + u_origin), ${C.POOL_SEED}u, ${f(C.POOL_WOBBLE)}) : 0.0;
   float fb = max(cut5(fr, POOL_CUTS, POOL_VALS), gutsAt(pc, false));
-  float hr = wobbled(heroRaw(pc), vec2(q + u_origin), ${C.HERO_SEED}u, ${f(C.HERO_WOBBLE)});
+  float hr = hero ? wobbled(heroRaw(pc), vec2(q + u_origin), ${C.HERO_SEED}u, ${f(C.HERO_WOBBLE)}) : 0.0;
   float hb = cut5(hr, HERO_CUTS, HERO_VALS) * u_hero.w;
   return own3(u_grateCol * gr, L_FOOD * fb, L_AMBER * hb, vec3(0.0), thr, owner);
 }
 
 int lutOf(int region, int owner, bool wet) { return wet ? 12 + owner : region * 4 + owner; }
+/** Round 2 (AD2, R12 "what amber shows"; interfaces section 13): the organ's sub-palette by the
+ *  material under it. Limescale (MARK.SCALE) takes S and wins over iron; iron (MARK.IRON) K with
+ *  B1-B2; copper (GEOM.COPPER) V; anything else is brick or ashlar, the B ramp. */
+int amberLut(int region, int mflags, int gflags) {
+  if ((mflags & ${MARK.SCALE}) != 0) return LUT_AMBER_SCALE;
+  if ((mflags & ${MARK.IRON}) != 0) return LUT_AMBER_IRON;
+  if ((gflags & ${GEOM.COPPER}) != 0) return LUT_AMBER_COPPER;
+  return region * 4 + 3;
+}
 
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -159,13 +171,20 @@ void main() {
   vec4 cw = texelFetch(u_cols, ivec2(p.x, 0), 0) * 255.0;
   int lineRaw = int(cw.r + 0.5);
   bool hasLine = lineRaw != 255;
-  int line0 = lineRaw == 254 ? -1000 : lineRaw;
+  // round 2 (AD1): the column's depth origin, the level of its body (pipeline.ts, cols row 1 g b a):
+  // a column under a soffit is painted from its pool's real level, never as 1000 px of flood
+  vec4 c1 = texelFetch(u_cols, ivec2(p.x, 1), 0) * 255.0;
+  bool hasOrg = c1.a > 127.5;
+  int org = int(c1.g + 0.5) * 256 + int(c1.b + 0.5) - 2048;
+  int line0 = lineRaw == 254 ? (hasOrg ? org : -1000) : lineRaw;
   int lr = int(cw.b + 0.5);
   int lift = lr & 3;
   bool ring = ((lr >> 2) & 1) == 1;
   float wetH = cw.a;
-  float colH = texelFetch(u_cols, ivec2(p.x, 1), 0).r * 255.0;   // the pool's water height (pipeline.ts)
+  float colH = c1.r;                                               // the pool's water height (pipeline.ts)
   int lineY = line0 - lift;
+  // the wet rule counts depth from the body's level where that stands above the line it shows
+  int depth0 = hasOrg && lineRaw != 254 && org < line0 ? org - lift : lineY;
   float depth = float(p.y - line0);
   float tank = wetTank(colH);
   float S = wetSurface(cw.g / 180.0, tank);       // tank_surface: the line, the caustics and the water use it
@@ -209,7 +228,9 @@ void main() {
   bool farStepped = (mflags & ${MARK.FAR_STEP}) != 0;
 
   /* ---------- the four families at this pixel (uniform flow: derivatives first) ---------- */
-  float amb = sw(SW_AMB) ? lt.r * 255.0 / 196.0 : 0.0;
+  float amb = sw(SW_AMB) ? lt.r * 255.0 * u_ambDec : 0.0;
+  bool underAmb = hasLine && p.y > line0 && (waterTile(p) || (solid0 && waterTile(p + ivec2(round(n0 * 3.0)))));
+  if (underAmb) amb *= u_ambUnder;
   float kAll = lt.b * 255.0 / 100.0;
   float kOrg = lt.a;
   float grate = sw(SW_GRATE) ? lt.g : 0.0;
@@ -223,7 +244,7 @@ void main() {
   float heroBand = cut5(bandQ(hW, thrB, 0.03, length(vec2(dFdx(hW), dFdy(hW))), 2.0), HERO_CUTS, HERO_VALS);
   // the water's light and its gradient, for every pixel (only water pixels use it)
   float grateOn = grateAt(p) > 0.0 && sw(SW_GRATE) ? 1.0 : 0.0;
-  float dd = max(float(p.y - lineY), 0.0);       // wet_water counts depth from the lifted line
+  float dd = max(float(p.y - depth0), 0.0);      // wet_water counts depth from the lifted line (or the body's level)
   float wl = wetLight(dd, S, grateOn, tank);
   float foodAll = max(foodBand, guts);
   float wf = wetFood(dd, foodAll, tank);
@@ -279,7 +300,10 @@ void main() {
   }
   float gI = grate * ${f(C.GRATE_GAIN)} * kAll * relG * (shadowed && !solid ? ${f(C.SHADOW_K)} : 1.0);
   float fI = foodAll * kAll * relF;
-  float aI = heroBand * u_hero.w * kAll * kOrg * relA * castK;
+  // R12, R13: the organ lights nothing under the line (the wet rule draws what is there) and never a
+  // far hall or a far pier, wet or dry
+  bool farPix = layer == ${LAYER.FAR} || farStepped;
+  float aI = under || farPix ? 0.0 : heroBand * u_hero.w * kAll * kOrg * relA * castK;
   vec3 cg = capLum(desat(albL, L_SAT[1]) * u_grateCol * gI, L_CAP[1]);
   vec3 cf = capLum(desat(albL, L_SAT[2]) * L_FOOD * fI, L_CAP[2]);
   vec3 ca = capLum(desat(albL, L_SAT[3]) * L_AMBER * aI, L_CAP[3]);
@@ -314,7 +338,10 @@ void main() {
     // the outer two rings of a solid, lit from the air beside them (eblib.rim_gather, section_cut)
     float dpt = clamp(-sd, 0.0, 1.0);
     int ao;
-    vec3 air = airLight(pc + nrm * (dpt + ${f(C.RIM_REACH)}), thrB, ao);
+    vec2 ap = pc + nrm * (dpt + ${f(C.RIM_REACH)});
+    ivec2 api = ivec2(floor(ap));
+    bool apWet = waterTile(api) && (lineRaw == 254 || api.y > line0);
+    vec3 air = airLight(ap, thrB, !apWet, ao);
     vec3 rim = air * (dpt < 0.5 ? ${f(C.RIM_LEVELS[0])} : ${f(C.RIM_LEVELS[1])}) * vec3(${C.RIM_COLOUR.map(f).join(', ')});
     if (nrm.y < -0.5) rim *= ${f(C.RIM_TOP)};
     rim = capLum(rim, ${f(C.RIM_CAP)});
@@ -327,10 +354,22 @@ void main() {
     vec3 behind = farStepped && exIdx >= 0 ? PAL[exIdx] : lit;
     if (solid && sd <= -1.0) { exact = K0; col = PAL[K0]; }
     else col = wetRule(behind, kind, int(mk.g + 0.5), tank, dd, colH, wl, gWl, wf, gWf, thrR, band);
+    // the owner of a wet pixel: the brightest family, no Bayer border (AD8: a border of two wet
+    // sub-palettes stipples the water) and never the organ (R12: it lights no surface down here)
     int wo;
-    airLight(pc, thrB, wo);
+    airLight(pc, 1.0, false, wo);
     owner = wo;
     mirrorOK = !solid;
+    // R12: the submerged organ lights the water round the animal, the wet rule's top two bands,
+    // unshadowed: the flat dark body is seen because it blocks lit water
+    if (u_halo.w > 0.0 && !solid) {
+      float hq = 1.0 - length(pc - u_halo.xy) / u_halo.z;
+      if (hq > 0.0) {
+        float hd = hq + (thrR - 0.5) * 0.16;
+        int hb = hd >= 0.45 ? 4 : hd >= 0.0 ? 3 : 0;
+        if (hb > band) { band = hb; exact = 30 + hb; col = PAL[exact]; mirrorOK = false; }
+      }
+    }
   } else {
     col = lit;
   }
@@ -382,7 +421,10 @@ void main() {
             | (bloom > 0.0 ? MF_EMIT : 0);
   // emitters (O, E, T, C) never streak in the mirror
   if (exact >= 0 && ((exact >= 19 && exact <= 20) || (exact >= 26 && exact <= 29) || exact >= 35)) flags |= MF_EMIT;
-  int lut = lutOf(region, owner, wetPix || (under && dynPix));
+  bool wetLut = wetPix || (under && dynPix);
+  int lut = lutOf(region, owner, wetLut);
+  if (!wetLut && owner == 3) lut = amberLut(region, mflags, gflags);
+  if (wetLut && owner == 1 && region == ${REGION.ASH}) lut = LUT_WET_ASH_GRATE;
 
   /* ---------- debug views (pipeline.ts VIEWS order) ---------- */
   if (u_view >= 2) {
@@ -402,7 +444,7 @@ void main() {
       v = exact >= 0 ? vec3(0.0) : oc[owner];
       if (wetPix) v *= vec3(0.5, 0.7, 1.0);
     }
-    else if (u_view == 7) v = vec3(amb / 1.3);
+    else if (u_view == 7) v = vec3(amb / 1.75);
     else if (u_view == 8) v = vec3(grate) * (shadowed ? 0.5 : 1.0);
     else if (u_view == 9) v = vec3(0.1, 1.0, 0.45) * foodAll + vec3(0.0, 0.0, 0.15) * fRaw;
     else if (u_view == 10) v = vec3(1.0, 0.56, 0.22) * heroBand / 1.7;

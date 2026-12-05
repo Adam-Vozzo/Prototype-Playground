@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the capture tool.** The motion critic needs a *principles sheet* for every animal and action (`MOTION.md` lists the actions; without it use: player run, turn, jump and land, climb, swim, idle; Float dart and its answer to the knock; Stud hop and clamp; Lintel step, tell with strike, lift). Stage each with that one animal in view, one frame per tick, and write to `principles/<animal>-<action>.*` in the capture set: (a) an onion skin, the dynamic layer of the consecutive ticks laid over the still room with older ticks dimmer, at 4x (arcs, staging); (b) a spacing chart, per-tick displacement of the body's centre, its leading edge and its trailing edge, as a small PNG and as JSON (anticipation shows as a move the other way first; slow in and out as a rise and fall; follow-through as the trailing edge arriving late and passing rest); (c) a volume chart, the body's drawn area and bounding box per tick (squash and stretch, area within 15 %); (d) a timing table, ticks of anticipation, action, overshoot and settle. Measure from the dynamic layer's pixels or from the debug API's positions, whichever is exact. Add the step to `capture.mjs all`.
 
 ## AD8 (Art direction, fix 8, medium): Clean the water surface and repair the measuring

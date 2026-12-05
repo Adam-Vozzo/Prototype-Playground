@@ -10,8 +10,9 @@
 // row, then the column's water height under the line, computed here from the bake), and the
 // water tile map (R8 64 x 36) when its version changes.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, H, LAYER, LIGHT, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS, W, GEOM,
-  type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type Tier,
+  COLS, DIRTY, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
+  TILE, W, GEOM,
+  type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type RoomWater, type Tier,
 } from '../contracts';
 import { CAUSTIC_SIZE, causticTile } from './caustics';
 import { createGl, fmt, type Gl, type Prog, type Target } from './gl';
@@ -20,6 +21,26 @@ import { compositeFS } from './shaders/composite';
 import { gradeFS } from './shaders/grade';
 
 const MAX_SETS = 5;
+// light.r's code (light/lightbake.ts AMB_CODE, DROWNED_CODE, ambientCodeOfId; AD3): x 196, and in
+// the drowned row (map row 2) x 255 / 1.75. CONTRACT: the lint keeps gfx/ from importing light/;
+// these two numbers belong in contracts.ts section 4 beside the light.r comment. Copied until then.
+const AMB_CODE = 196, DROWNED_CODE = 255 / 1.75;
+const AMB_UNDER_DROWNED = 0.35;   // ref2_cistern.py and ref6_beds.py: amb_map x where(under, 0.35, 1.0)
+const ambientCodeOfId = (id: string): number => (id.charAt(2) === '2' ? DROWNED_CODE : AMB_CODE);
+const HALO_R0 = 6, HALO_RG = 10;
+// An organ this close under its line is swimming at the surface and still lights the air above it,
+// as ref7_tidestrip.py's swimmers (player 2 px under the line, the pool lit over it)
+const SURFACE_PX = 4;   // R12: the submerged organ's halo, radius 6 + 10 x glow px
+
+/** Is room pixel (x, y) under water: a wet tile under its column's line (or under a column whose
+ *  line is above the frame). */
+function underWater(w: RoomWater, x: number, y: number): boolean {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  if (xi < 0 || yi < 0 || xi >= W || yi >= H) return false;
+  if (!w.body[((yi / TILE) | 0) * COLS + ((xi / TILE) | 0)]) return false;
+  const ly = w.lineY[xi];
+  return ly === LINE_ABOVE || (ly !== LINE_NONE && yi > ly + SURFACE_PX);
+}
 
 /** Debug views in the order the shaders number them. */
 export const VIEWS: readonly DebugView[] = [
@@ -66,6 +87,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
   const foodBuf = new Uint8Array(FOOD_W * FOOD_H * 4);
   const colsBuf = new Uint8Array(W * 2 * 4);
   const colH = new Uint8Array(W);              // per-column water height before it is pooled
+  const colOrg = new Int32Array(W);            // per-column depth origin (room px), NO_ORIGIN none
+  const NO_ORIGIN = -99999;
+  const ORIGIN_SLACK = 2;                      // px: a body this close to its line is a free surface (the line's own ripple)
   const POOL_LINE_STEP = 3;                    // px: neighbouring columns whose lines differ by more are two pools
   const gainBuf = new Float32Array(12);
   const bioBuf = new Float32Array(MAX_SITES);
@@ -202,6 +226,29 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       }
       colH[x] = h > 255 ? 255 : h;
     }
+    // Round 2 (AD1): each column's DEPTH ORIGIN, the level of the body its water belongs to (room
+    // px, -2048..2047, in row 1's g and b; a = 255 when there is one). A column capped by a solid
+    // (a soffit, a deck at the crust) is painted from its pool's real level by the wet rule, not
+    // from 1000 px overhead; where the body stands above the line it shows (a pocket under a
+    // deep flood: ref-7 panel 5), the water under that line is as deep as the body is.
+    const body = f.water.body, lvl = f.water.level;
+    for (let x = 0; x < W; x++) {
+      const line = cw[x * 4], tc = (x / TILE) | 0;
+      let org = NO_ORIGIN;
+      if (line !== 255) {
+        const ty0 = line === 254 ? 0 : Math.max(0, Math.floor(line / TILE));
+        for (let ty = ty0; ty < ROWS; ty++) {
+          const b = body[ty * COLS + tc];
+          if (!b) continue;
+          const l = lvl[b - 1];
+          if (l !== l) break;
+          if (line === 254) org = Math.round(Math.min(l, ty * TILE));
+          else org = l < line - ORIGIN_SLACK ? Math.round(l) : line;
+          break;
+        }
+      }
+      colOrg[x] = org;
+    }
     for (let x0 = 0; x0 < W;) {
       const l0 = cw[x0 * 4];
       let x1 = x0 + 1;
@@ -212,7 +259,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       for (let x = x0; x < x1; x++) hp = Math.max(hp, colH[x]);
       for (let x = x0; x < x1; x++) {
         const o = (W + x) * 4;
-        colsBuf[o] = l0 === 255 ? 0 : hp; colsBuf[o + 1] = 0; colsBuf[o + 2] = 0; colsBuf[o + 3] = 255;
+        const org = colOrg[x];
+        const code = org === NO_ORIGIN ? 0 : Math.max(0, Math.min(4095, org + 2048));
+        colsBuf[o] = l0 === 255 ? 0 : hp; colsBuf[o + 1] = code >> 8; colsBuf[o + 2] = code & 255; colsBuf[o + 3] = org === NO_ORIGIN ? 0 : 255;
       }
       x0 = x1;
     }
@@ -295,7 +344,16 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     const so = set?.bake.shaftShadow ?? [-3, 3];
     gl.uniform2i(c.u('u_shadowOff'), so[0] | 0, so[1] | 0);
     const L = f.lamps;
-    gl.uniform4f(c.u('u_hero'), L.heroX - ox, L.heroY - oy, Math.max(1, L.heroRadius), L.heroOn ? L.heroGain : 0);
+    // Round 2 (AD2, R12): the organ's light stops at the line. Under water it lights no surface,
+    // only a halo of lit water round the animal (radius 6 + 10 x glow; glow from 16 + 40 x glow)
+    const hx = L.heroX - ox, hy = L.heroY - oy;
+    const heroWet = L.heroOn && underWater(f.water, hx, hy);
+    const glow = Math.max(0, Math.min(1, (L.heroRadius - 16) / 40));
+    gl.uniform4f(c.u('u_hero'), hx, hy, Math.max(1, L.heroRadius), L.heroOn && !heroWet ? L.heroGain : 0);
+    gl.uniform4f(c.u('u_halo'), hx, hy, HALO_R0 + HALO_RG * glow, heroWet && L.heroGain > 0 ? 1 : 0);
+    const drowned = set ? ambientCodeOfId(set.room) !== AMB_CODE : false;
+    gl.uniform1f(c.u('u_ambDec'), drowned ? 1 / DROWNED_CODE : 1 / AMB_CODE);
+    gl.uniform1f(c.u('u_ambUnder'), drowned ? AMB_UNDER_DROWNED : 1);
     const nSmall = Math.min(L.smallCount, tn === 2 ? 6 : MAX_SMALL_LAMPS);
     for (let i = 0; i < nSmall; i++) {
       smallBuf[i * 4] = L.small[i * 4] - ox; smallBuf[i * 4 + 1] = L.small[i * 4 + 1] - oy;

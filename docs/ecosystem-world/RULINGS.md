@@ -361,7 +361,8 @@ Two house rules sit over all twelve.
   settles. Flesh moves on arcs and eases; iron slides straight on its guides and stops with a jolt.
   That contrast is the game's language and must be kept.
 - **The player's hands come first.** No principle may delay control. The player's physics stays as
-  it is (jump apex 14.08 px in 27 ticks, run 56 px/s in 6 ticks). On the player, anticipation,
+  it is in `player/player.ts` (jump apex 14.08 px, landing on tick 28; run 56 px/s after 0.12 s).
+  The test is that the physics trace is the same with the rig on and off. On the player, anticipation,
   stretch and settle are poses laid over that physics: the take-off stretch starts on the tick of
   the press, and the crouch is shown on landing and while a jump is buffered. An animal's attack is
   the opposite case: its anticipation is the player's warning and must be long enough to read.
@@ -402,8 +403,9 @@ The twelve, with what each means here and how it is measured.
     same tick, and neighbours of one species never move in step); no stray single pixels on turning
     parts.
 12. **Appeal.** An animal can be described in three words from its sheets alone, and they are the
-    words `MOTION.md` gives it. Appeal comes from behaviour and the hardware rhyme, never from a
-    face.
+    words `MOTION.md` gives it. Appeal comes from behaviour and the hardware rhyme. No animal gains
+    a face: hardware animals have no eyes, no pupils and no light that moves to look at something.
+    The player keeps the one eye pixel its model sheet gives it, and blinks it.
 
 **Building.** Shared helpers live in `kit/motion.ts` (eases, the squash-and-stretch pair that keeps
 area, anticipation and settle envelopes, a swing arc). Every rig uses them rather than its own
@@ -412,3 +414,27 @@ copies. A builder fills `MOTION.md`'s table for its own animal before it reports
 **Judging.** `CRITICS.md` 2.9. The capture tool makes a principles sheet per animal per action: an
 onion skin of consecutive ticks (arcs, staging), a spacing chart (anticipation, slow in and out,
 follow-through, settle), a volume chart (squash and stretch) and a timing table.
+
+**Rulings on `MOTION.md`'s open points** (after the animation director's review).
+
+- `MOTION.md` is accepted as the home of every motion number. Where it changes a number in
+  `CREATURES.md` or in the code (its section 8 lists them: the Float's 17-tick dart and 6-tick pad
+  step, the Lintel's 28-tick tell with the hit test on tick 34 and a steady comb lift, the Stud's
+  personal hop period of 18 to 22 ticks, and the rest), `MOTION.md` wins and `CREATURES.md` is
+  corrected to point to it.
+- **An attack's tell lasts 18 to 30 ticks**, light or water first. **Settle** is 4 to 30 ticks.
+  **Timing tolerance** is 15 % of the designed phase or 1 tick, whichever is larger. On any
+  dimension under 10 px, a 1 px change meets the 15 % rule.
+- **The Stud is iron.** Its squash is scored at the slot and its arc on the fall. A light sliding
+  inside its slot is a pupil and is not built (this replaces part of the motion critic's fix 3);
+  the slot's bite and a falling crumb are its life at rest.
+- **The player blinks.** One eye pixel, shut for 3 to 4 ticks every 4 to 7 seconds, seeded, never
+  starting on the same tick as another alive detail. It is a fourth alive detail beside R12's
+  three, as the motion critic asked.
+- **The player's feet**: the foot point lifts 2 px mid-swing; the drawn stub shows at most 1 px of
+  daylight under the belly.
+- **A comb's sway** is the whole rigid comb running 1 px past its stop along its guides and back.
+  It never rotates and no tine moves alone (R11).
+- **Anticipation is designed, not left to a spring.** A move's wind-up comes from the move
+  envelope in `kit/motion.ts`. The `FOLLOW.WIND` preset does not wind up in practice (measured
+  0 px) and is removed or corrected by the kit's owner.

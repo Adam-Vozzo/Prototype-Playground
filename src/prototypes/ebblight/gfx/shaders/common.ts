@@ -4,7 +4,7 @@
 // contracts.ts, and THE WET RULE: eblib.wet_water() ported as one table (WET) and one rule
 // (wetRule, with its terms wetTank, wetSurface, wetLight, wetFood, wetSteps).
 import { FOOD_H, FOOD_W, H, LIGHT, PAL, W } from '../../contracts';
-import { PAL_COUNT, PAL_LINEAR, PAL_OKLAB, partnerBits, subPaletteBits } from '../palette';
+import { LUT_TOTAL, LUT_X, PAL_COUNT, PAL_LINEAR, PAL_OKLAB, partnerBits, subPaletteBits } from '../palette';
 
 const f = (v: number): string => {
   const s = Number.isInteger(v) ? v.toFixed(1) : String(v);
@@ -56,7 +56,8 @@ const vec3 PALS[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${PAL.map((c) => `vec3(${f((c >> 16) / 255)}, ${f(((c >> 8) & 255) / 255)}, ${f((c & 255) / 255)})`).join(',\n  ')});
 const vec3 PLAB[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${vec3s(PAL_OKLAB, PAL_COUNT)});
-const uvec2 SUBP[16] = uvec2[16](${uvec2s(sub, 16)});
+const uvec2 SUBP[${LUT_TOTAL}] = uvec2[${LUT_TOTAL}](${uvec2s(sub, LUT_TOTAL)});
+const int LUT_AMBER_IRON = ${LUT_X.AMBER_IRON}, LUT_AMBER_COPPER = ${LUT_X.AMBER_COPPER}, LUT_AMBER_SCALE = ${LUT_X.AMBER_SCALE}, LUT_WET_ASH_GRATE = ${LUT_X.WET_ASH_GRATE};
 const uvec2 PART[${PAL_COUNT}] = uvec2[${PAL_COUNT}](${uvec2s(part, PAL_COUNT)});
 const int K0 = 0, K1 = 1, K2 = 2, K3 = 3, S1 = 4, W1 = 30, W2 = 31, W5 = 34, T1 = 35, T2 = 36;
 

@@ -56,6 +56,29 @@ const AMB = {
   denAir: 0.55, denRoom: 0.70, machineRing: 0.42, max: 1.3,
 } as const;
 
+/** Round 2 (AD3): the drowned row's ambient is ref6_beds.py's amb_map, not ref-1's:
+ *  clip(1.5 + 0.95 exp(-((y - line) / 34)^2), 0, 1.75) (no hall term in the painter). It is
+ *  brighter than light.r's old code (x 196, 1.3 at most) can hold, so a drowned room's light.r is
+ *  coded x DROWNED_CODE (1.75 at 255): `ambientCode(room)` gives a room's code, and the composite
+ *  and the light field decode with it. The sim's notion of ambient is unchanged (see lightfield). */
+export const AMB_DROWNED = { base: 1.5, line: 0.95, lineSig: 34, max: 1.75 } as const;
+export const AMB_CODE = 196;
+export const DROWNED_CODE = 255 / AMB_DROWNED.max;
+/** The light.r code of a room: ambient x code = byte. */
+export const ambientCode = (room: RoomDef): number => (room.biome === 'drowned' ? DROWNED_CODE : AMB_CODE);
+/** The same from a room id: the drowned row is map row 2 (WORLD.md 1). For the pipeline, which
+ *  sees a bake and not its room record. */
+export const ambientCodeOfId = (id: string): number => (id.charAt(2) === '2' ? DROWNED_CODE : AMB_CODE);
+
+/** The ambient the PICTURE takes at a room pixel: ambientAt, except in the drowned row (AD3). */
+export function ambientPictureAt(room: RoomDef, x: number, y: number, line: number | null, halls: readonly number[]): number {
+  if (room.biome !== 'drowned') return ambientAt(room, x, y, line, halls);
+  const a = AMB_DROWNED;
+  let v = a.base;
+  if (line !== null) { const u = (y - line) / a.lineSig; v += a.line * Math.exp(-u * u); }
+  return v > a.max ? a.max : v;
+}
+
 /* ---------- the room's light geometry, from world data only ---------- */
 
 /** A light source: a `grille`, or a `slit` with `light=`. World px. */
@@ -221,6 +244,11 @@ export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, o
   const seed = 1 + 2 * g;
   if (kind === 'bleed') return { reach: 40, n: 24, gain: 0.6, soften: 3, seed, kind: 'bleed' };
   if (stringsOnly) return { reach: 10, n: 12, gain: 0.8, soften: 1, seed, kind: 'strings' };
+  // a colony seeded in play (R13): a small seam colony on whatever it grew on, lit as a wall seam
+  // whatever its emitters stand on (one tile: a machine-sized area light would be far too wide)
+  if (kind === 'sprout') {
+    return { reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: 24, gain: room.biome === 'upper' ? 2.0 : 1.15, soften: 2.5, seed, kind: 'sprout' };
+  }
   if (onMachine * 2 >= total) {
     return { reach: Math.max(24, Math.min(72, Math.round(0.8 * span))), n: 56, gain: 0.8, soften: 7, seed, kind: 'machine' };
   }
@@ -477,10 +505,11 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     const L = bake.light, geom = bake.geom;
     const line = lineRow(room), halls = hallCentres(room);
     const upper = room.biome === 'upper';
+    const code = ambientCode(room);
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
-        let v = ambientAt(room, x, y, line, halls);
+        let v = ambientPictureAt(room, x, y, line, halls);
         if ((geom[i * 4 + 3] >> GEOM.REGION_SHIFT) === REGION.DEN) v = AMB.denAir;
         else if (upper && (geom[i * 4 + 3] & GEOM.LAYER_MASK) !== LAYER.MACHINE) {
           // ref3: the wall right round the machine is occluded by it (dilate(machine, 2) & ~machine)
@@ -492,7 +521,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
           }
           if (near) v *= AMB.machineRing;
         }
-        L[i * 4] = Math.min(255, Math.round(v * 196));
+        L[i * 4] = Math.min(255, Math.round(v * code));
       }
       if ((y & 7) === 7) yield y / H;
     }
@@ -529,7 +558,10 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     const em = emittersOf(room, bake, g);
     if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
     const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
-    yield* poolMap(bake.geom, bake.poolMask, g < 8 ? 1 << g : 0, em.xs, em.ys, pp, room.col * W, room.row * H, map, scratch);
+    // a sprout (round 2, R13 seam i: groups 7-11) is not one of the room's pools: no pool-mask bit
+    // keeps it in a bay (groups 8-11 have none in the 8-bit mask anyway)
+    const bit = grp.kind === 'sprout' || g >= 8 ? 0 : 1 << g;
+    yield* poolMap(bake.geom, bake.poolMask, bit, em.xs, em.ys, pp, room.col * W, room.row * H, map, scratch);
     grp.solved = true;
   }
 

@@ -29,7 +29,7 @@ import {
 } from '../contracts';
 import { createParticles } from '../fx/particles';
 import { createStrings } from '../fx/strings';
-import { createDynLayer, createLampList } from '../gfx/dynlayer';
+import { createDynLayer, createLampList, createMotionTrace } from '../gfx/dynlayer';
 import { createPipeline } from '../gfx/pipeline';
 import { startLoop, type Loop } from './loop';
 import { createSim, roomIdOf, type WorldSim } from './sim';
@@ -73,9 +73,10 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
 
   const layer = createDynLayer();
   const lamps = createLampList();
+  const motion = createMotionTrace();           // round 2 (R14): rig points for the principles sheets; off in play
   const strings = createStrings();
   const particles = createParticles();
-  const drawEnv: Mutable<DrawEnv> = { sim: sim.env, layer, lamps, reducedMotion: opts.reducedMotion };
+  const drawEnv: Mutable<DrawEnv> = { sim: sim.env, layer, lamps, reducedMotion: opts.reducedMotion, motion };
   const input: Input = {
     moveX: 0, moveY: 0, sneak: false, jump: false, jumpPressed: false, eat: false, eatPressed: false,
     glowUp: false, glowUpPressed: false, glowDown: false, glowDownPressed: false, pause: false,
@@ -261,6 +262,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     const env = sim.env, r = env.view.room;
     layer.clear(env.view.ox, env.view.oy);
     lamps.clear();
+    motion.clear();
     strings.draw(drawEnv);
     sim.population.draw(drawEnv);
     env.eco.drawFalls(drawEnv);                   // light-falls: E1 / E2 on the spot, a gut lamp
@@ -381,6 +383,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     get sim() { return sim; },
     get pipeline() { return pipeline; },
     shell,
+    motion,
     ready,
     get frozen() { return frozen; },
     set frozen(on: boolean) { frozen = on; if (loop) loop.frozen = on; },

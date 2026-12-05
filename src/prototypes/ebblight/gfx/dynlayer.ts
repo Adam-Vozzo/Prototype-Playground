@@ -6,7 +6,7 @@
 // never replaces a pixel already written this frame (a translucent web stays behind a body).
 // At most MAX_DYN_PIXELS distinct pixels per frame; past the cap new pixels are dropped (the
 // drawing order puts the farthest small animals last). Node-safe: no DOM, no WebGL.
-import { DYN, H, MAX_DYN_PIXELS, MAX_SMALL_LAMPS, W, type DynLayer, type LampList, type Pal } from '../contracts';
+import { DYN, H, MAX_DYN_PIXELS, MAX_SMALL_LAMPS, MAX_TRACK, W, type DynLayer, type LampList, type MotionTrace, type Pal } from '../contracts';
 
 export function createDynLayer(): DynLayer {
   const px = new Uint8Array(W * H * 4);
@@ -61,6 +61,23 @@ export function createDynLayer(): DynLayer {
     },
   };
   return layer;
+}
+
+/** The rig points of one creature for the principles sheets (contracts `MotionTrace`, R14). Off in
+ *  play; a rig writes only while `on` and only for creature `id`. */
+export function createMotionTrace(): MotionTrace {
+  const m: MotionTrace = {
+    on: false, id: -1, n: 0,
+    kind: new Uint8Array(MAX_TRACK), x: new Float32Array(MAX_TRACK), y: new Float32Array(MAX_TRACK),
+    flesh: -1, iron: -1,
+    clear() { m.n = 0; m.flesh = -1; m.iron = -1; },
+    put(kind, wx, wy) {
+      if (m.n >= MAX_TRACK) return;
+      m.kind[m.n] = kind; m.x[m.n] = wx; m.y[m.n] = wy;
+      m.n++;
+    },
+  };
+  return m;
 }
 
 export function createLampList(): LampList {

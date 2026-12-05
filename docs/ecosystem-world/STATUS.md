@@ -33,7 +33,7 @@ tracked here.
 | `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | locked: ref-1 gallery, ref-2 cistern at flood, ref-3 pump hall, ref-4 den, ref-5 creature sheet, ref-6 r02 at low tide, ref-7 tide strip |
 | `WORLD.md` | 12-room map, 19 links, tide clock, every room, the room file format | done; all twelve rooms have room files in `src/prototypes/ebblight/world/rooms/` |
 | `CREATURES.md` | Food chain, six species, the player, populations, stability rules | done |
-| `MOTION.md` | The twelve principles per animal: key poses, tick counts, what is measured, the critic's table | being written (round 2); `research/animation-principles.md` is its digest |
+| `MOTION.md` | The twelve principles per animal: key poses, tick counts, what is measured, the critic's table | written and reviewed (round 2); `research/animation-principles.md` is its digest; helpers in `kit/motion.ts` |
 | `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
 | `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
 | `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
@@ -165,10 +165,9 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 `rounds/round-2-briefs/`, and the architect writes the seams between builders to
 `rounds/round-2-interfaces.md`.
 
-**Also running**: workflow `ebblight-motion-principles`, run `wf_2c116aa5-de3`, for the owner's
-motion guidance (R14): a research digest (`research/animation-principles.md`), `MOTION.md`, a lead
-animation director's review of it, then `kit/motion.ts`. The briefs of builders Y1, S1, S2, E2, T1,
-M and D already carry R14.
+**Done beside it**: the motion standard (R14). `research/animation-principles.md`, `MOTION.md`
+(reviewed and accepted, with the lead's rulings on its open points) and `kit/motion.ts` (47 checks
+pass) are in the tree. The briefs of builders Y1, S1, S2, E2, T1, M and D carry R14.
 
 Workflow steps, two agents at a time:
 
@@ -202,6 +201,9 @@ Rules for builders sharing the tree: touch only your lane's files; check with `n
 and fix only errors in your own files; build into `scratchpad/dist-<lane>`, never `dist/`; never
 overwrite `preview.log`; no git commands; save evidence under `captures/round-2/` and copy at most
 two images per task to `updates/round-2/`.
+
+**Not built, with reasons**: the Stud's sliding core from the motion critic's fix 3 (a light moving
+in a slot is a pupil, R14).
 
 **Waiting, with reasons**: saving and sound (after the fix round); Turnkey and Shutter (when motion
 and ecosystem both reach 6, R13); drawing between ticks (after a phone run); the Stud's sense cost

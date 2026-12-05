@@ -7,6 +7,7 @@
 // crosshead (r21) was added at integration so ref-4's compare room has no stand-in.
 // Every other machine kind bakes as the terrain baker's riveted stand-in until round 2.
 import type { PropPainter } from '../../contracts';
+import { paint as barScreen } from './bar-screen';
 import { paint as crosshead } from './crosshead';
 import { paint as flywheel } from './flywheel';
 import { paint as gateValve } from './gate-valve';
@@ -27,6 +28,7 @@ export const MACHINES: readonly MachineEntry[] = [
   { kind: 'fallen-valve-disc', paint: valveDisc },   // r02.room's name for it (WORLD.md 5.2)
   { kind: 'volute', paint: volute },
   { kind: 'crosshead', paint: crosshead },          // r21, ref-4's compare room (integration, 15 part 2)
+  { kind: 'bar-screen', paint: barScreen },         // r32 (round 2, WD1)
 ];
 
 // A den chamber's valve stack is a `valve` prop, not the room's machine (WORLD.md 4.1, R1:

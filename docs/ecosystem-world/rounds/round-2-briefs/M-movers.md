@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the movers.** Doors and flaps are driven hardware (R14.6 and the first house rule): they run at a steady rate on their guides, start and stop with a jolt and a 1 px settle, show an anticipation the player can read before they shut (a shudder, a drip, a change in the water), and carry a secondary action (specks, rings, a string leaning).
 
 ## WD4 (World design, fix 4, large): Gate the three timed routes: the clack, the flap and the ebb current

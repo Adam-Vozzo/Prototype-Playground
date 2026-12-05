@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the player's rig.** Every one of the twelve applies. Squash and stretch on take-off and landing with area kept within 15 %; anticipation and settle as poses over unchanged physics (R14's second house rule: the player's hands come first); follow-through in the tail, gill plumes and sac (2 to 6 ticks late, 1 px past rest); eased spine; feet and tail tip on arcs; secondary action (sac breath, plume flick); no twins in the legs; exaggeration that reads at 1x in greyscale; three words for its appeal. Design each action as named key poses with tick counts and let the rig simulate between them. Fill `MOTION.md`'s table for the player (or, if the file is not there, put the same table in your report): each principle, what you built, the numbers, and the sheet that shows it.
 
 ## CM1 (Creature motion, fix 1, large): Build the player's spine rig; the player is a rigid stamp

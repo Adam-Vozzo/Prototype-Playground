@@ -53,7 +53,8 @@ the model sheet `refs/ref-5-creatures`, `CREATURES.md`, `MOTION.md`.
    principles scored 0 (absent or wrong), 1 (present) or 2 (strong), or marked as not applying
    where `MOTION.md` says so, each with its evidence from the principles sheets. The check passes
    when no row scores 0. A motion score of 8 or more needs at least half the rows at 2. The table
-   is printed in full in the verdict.
+   is printed in full in the verdict. Thresholds and what each score means: `MOTION.md` sections 1
+   and 2.
 
 ## 3. Ecosystem behaviour
 

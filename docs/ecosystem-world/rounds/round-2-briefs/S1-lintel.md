@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the Lintel.** It is iron: nothing squashes. The principles show at its joints and in its timing. Anticipation is the tell (beam rises 2 px, pits flash twice, up to 30 ticks); the strike is a steady drop on guides that ends in a jolt and a settle (slow in and slow out belong to the beam on its knees, not to the comb); follow-through is the comb's small sway after the stop, the drips and the rings; the swinging stilt travels on an arc with a 2 px lift or more and lands after the beam stops; the two stilts never mirror each other; weight is in tick counts (about 88 ticks a step, half-second holds). Three words for its appeal (patient, heavy, sudden is the intent). Fill `MOTION.md`'s table for the Lintel (or put it in your report).
 
 ## CM2 (Creature motion, fix 2, small): Fix the Lintel's hit test: the strike never lands in r11

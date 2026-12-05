@@ -72,20 +72,37 @@ function expand(spec: string): number[] {
 
 /** The 16 sub-palettes (ENGINE.md 4.1; membership from art bible section 2 and eblib.LUT_*).
  *  Rows: region dry, ash, den, then below the line; columns: owner NONE, GRATE, FOOD, AMBER. */
+//  Round 2 (AD2, R12 "what amber shows"): under the organ's light brick and ashlar take the B ramp
+//  and nothing else, as ref6_beds.py's lut_amber ('K0', 'K1' + B); iron, copper and limescale have
+//  sub-palettes of their own (LUT_X below), chosen per pixel by the composite from the bake's
+//  material bits.
 export const SUB_SPECS: readonly (readonly [string, string, string, string])[] = [
-  ['K S1 V1', 'K S', 'K V', 'K0 K1 B V S2-S5'],                  // dry
-  ['K A1 V1', 'K A', 'K V', 'K0 K1 B V A2-A5'],                  // ash
+  ['K S1 V1', 'K S', 'K V', 'K0 K1 B'],                          // dry
+  ['K A1 V1', 'K A', 'K V', 'K0 K1 B'],                          // ash
   ['K S1-S2 V1-V3', 'K A', 'K V1-V3', 'K0 K1 B'],                // den
   ['K W', 'K W S1-S3', 'K W V1-V4', 'K W B1-B3'],                 // below the line
 ];
 
-/** Member lists of the 16 sub-palettes, by lutId. */
+/** Sub-palettes past contracts' 16 (gfx/palette.ts's own; interfaces section 13): the organ's
+ *  ramp per material (R12), and the upper works' water in grate light, which ref3_pumphall.py
+ *  grades without S (LUT_WET_V: "the lower rows' stone is not in this room"). */
+export const LUT_X = { AMBER_IRON: 16, AMBER_COPPER: 17, AMBER_SCALE: 18, WET_ASH_GRATE: 19 } as const;
+export const LUT_TOTAL = 20;
+const X_SPECS: Readonly<Record<number, string>> = {
+  [LUT_X.AMBER_IRON]: 'K B1-B2',          // iron: K, with B1 or B2 at most (dark and warm)
+  [LUT_X.AMBER_COPPER]: 'K0 K1 V',        // copper takes V
+  [LUT_X.AMBER_SCALE]: 'K0 K1 S',         // limescale takes S
+  [LUT_X.WET_ASH_GRATE]: 'K W',           // ref-3 under the line in the shaft: no stone
+};
+
+/** Member lists of the sub-palettes, by lutId (0-15) and LUT_X (16 on). */
 export const SUB_PALETTES: readonly (readonly number[])[] = (() => {
-  const out: number[][] = new Array(LUT_COUNT);
+  const out: number[][] = new Array(LUT_TOTAL);
   for (let region = 0; region < 3; region++) for (let owner = 0; owner < 4; owner++) {
     out[lutId(region, owner, false)] = expand(SUB_SPECS[region][owner]);
   }
   for (let owner = 0; owner < 4; owner++) out[lutId(0, owner, true)] = expand(SUB_SPECS[3][owner]);
+  for (let i = LUT_COUNT; i < LUT_TOTAL; i++) out[i] = expand(X_SPECS[i]);
   return out;
 })();
 
@@ -103,7 +120,7 @@ export function mayPair(a: number, b: number): boolean {
 /** Bit sets for the shader: member bits per sub-palette and partner bits per colour, as
  *  (low 32, high 32) pairs. */
 export function subPaletteBits(): Uint32Array {
-  const out = new Uint32Array(LUT_COUNT * 2);
+  const out = new Uint32Array(LUT_TOTAL * 2);
   SUB_PALETTES.forEach((m, i) => { for (const c of m) out[i * 2 + (c >> 5)] |= 1 << (c & 31); });
   return out;
 }

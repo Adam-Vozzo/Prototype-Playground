@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the Float and the Stud.** The Float's dome and gut are flesh: a dart stretches it 1 px and the stop squashes it, area kept within 15 %; it dips before a dart (anticipation, 3 ticks or more); pads and outriggers follow late and re-step on arcs; guts dim one after another at the knock (overlapping action, staged as a wave). The Stud is a bolt: no squash; its slot narrowing is its anticipation before a hop, the hop eases and lands with a 1 px settle, neighbours never hop in step. Fill `MOTION.md`'s table for both (or put it in your report).
 
 ## AD6 (Art direction, fix 6, small): Space out Studs and Floats and shut idle slots

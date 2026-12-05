@@ -13,6 +13,10 @@ if they exist when you start, follow them and use the helpers rather than your o
 work from R14, keep your own helpers small and local, say so in your report, and check again
 before you finish. `CRITICS.md` 2.9 is how the motion critic will score it.
 
+**Update: `MOTION.md` and `kit/motion.ts` now exist** (written, reviewed by the animation
+director, ruled on by the lead; the helpers pass 47 checks). They are the source for every motion
+number: where the summary below and `MOTION.md` differ, `MOTION.md` wins. Use the helpers.
+
 **What it means for the documents.** `CREATURES.md` points to `MOTION.md` for every animal's motion rather than repeating it, and nothing in `CREATURES.md` or `ENGINE.md` may contradict R14 (for example a rigid part described as stretching, or an attack with no anticipation). `MOTION.md` itself is not yours to rewrite; correct it only where the code as built differs and the code is right.
 
 ## RR4 (Repo rules and interface, fix 4, small): Bring STATUS.md, ROUNDS.md and the design documents in line with what was built

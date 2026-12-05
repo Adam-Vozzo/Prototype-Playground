@@ -11,10 +11,9 @@ own file, work round it and report it. Lanes are `STATUS.md`'s.
 - **Imports.** Across owners a file imports only `contracts.ts`, `core/rng.ts`, `core/shapes.ts` and `kit/*` (machine painters
   also `bake/materials.ts`). Type-only imports count. `index.ts`, `core/sim.ts`, `core/game.ts` and `core/bakery.ts` wire
   factories together and are exempt. `node tools/ecosystem-world/lint-sim.mjs` now fails on any other import, on a file with
-  no owner, and on `globalThis` or `window` in a Node-marked file. A new sim file outside `species/` and `bake/machines/` is
-  not Node-checked until the lead lists it: report it.
-- **Species** reach the world only through `SimEnv`. What they imported from `eco/` and `bake/` is on `Nav` and `Ecology` now
-  (`contracts.ts` section 11).
+  no owner, and on `globalThis` or `window` in a Node-marked file. A new sim file outside `species/`, `kit/` and
+  `bake/machines/` is not Node-checked until the lead lists it: report it.
+- **Species** reach the world only through `SimEnv`: what they imported from `eco/` and `bake/` is on `Nav` and `Ecology`.
 - **Debug orders.** `__eb.order(id, { goalX?, strike?, hold? } | null)` calls `Sim.order`, which sets
   `CreatureStore.order[id]` (`CreatureOrder`). A species reads `env.store.order[i]` in `sense()` and nowhere else. It is null
   in play, not hashed, cleared by `spawn`. Lane T uses `__eb.order` in every script: `window.__ebLintel` is gone.
@@ -237,9 +236,14 @@ them and `world/validate.ts` derives `WALK` from them (2, 2, 4 and 10 tiles, as 
   `store.y`, `store.node` and `store.home`, then calls the species' `enter(i, env)`. `enter` (lane S) builds the body where it
   is put; it may snap a few px to legal ground, never to the node's anchor. Studs go on dry back-plane tiles two tiles apart
   or more, Floats along their pool's line, a Lintel at its node. A count that arrives while the room is on screen becomes a
-  body only at the exit it came through, or at the next cut.
+  body at the exit it came through, or at the next cut.
 - **The knock for the unwatched (EB4, R13)** is `species/stud.ts` `abstractCount` (S2): the nearest dry node of a Stud's own
   range, one or two to a node, through `nav.local`, `nav.depthAt`, `nav.legalTile`, `nav.table.site`. Lane E keeps no copy.
-- **`env.clock.tide.knocked`** (new) is false from the start of low slack to the first thud and true for the rest of the
-  cycle, pinned clock included. Use it instead of counting `'knock'` events.
+- **`env.clock.tide.knocked`** (new): false from low slack's start to the first thud, then true; right while pinned.
+- **Motion (R14).** `kit/motion.ts` (the motion workflow's; the lint Node-checks it) holds the shared eases, squash pair,
+  envelopes and arcs: lanes Y, S and M use it and keep no copies. A rig's tracked points (`MOTION.md` 7) go through
+  `env.motion: MotionTrace` on `DrawEnv`: `on`, `id`, `n`, `kind`, `x`, `y`, `flesh`, `iron`, `clear()`, `put(kind, wx, wy)`;
+  kinds in `TRACK`, `MAX_TRACK` points. A rig writes in `draw()`, the player as id 0: `if (env.motion.on && env.motion.id ===
+  i) env.motion.put(TRACK.CENTRE, x, y)`. `core/game.ts` clears it before each frame's draw; lane T (T1) sets `game.motion.on`
+  and `id`, renders and reads.
 - **For lane B (B4).** r30's header says the parser refuses `prop valve`; it accepts it, so D3's valve stack can go back.

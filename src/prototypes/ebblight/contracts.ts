@@ -550,6 +550,26 @@ export interface SenseTrace {
   note(i: number, tick: number): void;          // start creature i's record for this sense: clears its slots, stamps the tick
 }
 
+// Round 2 (R14; MOTION.md section 7): the points one rig tracks, for the capture tool's principles sheets.
+// Debug data, like SenseTrace: the rig of creature `id` writes its points in draw(), only while `on`;
+// debug/* reads them after the frame; nothing in the sim ever reads them. Made by gfx/dynlayer.ts
+// (createMotionTrace); core/game.ts clears it before each frame's draw.
+export const TRACK = { CENTRE: 0, HEAD: 1, TAIL: 2, FOOT: 3, KNEE: 4, HEM: 5, PART: 6, ACT0: 7, ACT1: 8 } as const;
+//  CENTRE: the body's centre.  FOOT (a foot or a pad), KNEE: one point each, in the rig's own fixed order.
+//  HEM: the middle of a comb's hem.  PART: the tip of any other loose part (a gill, an outrigger), in rig order.
+//  ACT0, ACT1: two opposite corners of the acting part's box (the snout, the slot, the comb).
+export const MAX_TRACK = 24;
+export interface MotionTrace {
+  on: boolean;                                  // false in play: rigs write nothing
+  id: number;                                   // the creature whose rig writes (0 = the player); -1 none
+  n: number;                                    // points written since clear()
+  kind: Uint8Array;                             // MAX_TRACK: TRACK ids, in the order written
+  x: Float32Array; y: Float32Array;             // MAX_TRACK each: world px
+  flesh: number; iron: number;                  // px drawn this frame for the body's soft and rigid parts; -1 = the rig did not count them
+  clear(): void;                                // n = 0, flesh = iron = -1
+  put(kind: number, wx: number, wy: number): void;   // dropped when full
+}
+
 export interface SimEnv {
   readonly tick: number;
   readonly world: WorldGrid;
@@ -571,6 +591,7 @@ export interface DrawEnv {
   readonly layer: DynLayer;
   readonly lamps: LampList;
   readonly reducedMotion: boolean;
+  readonly motion: MotionTrace;                 // round 2 (R14): debug only (see MotionTrace)
 }
 
 export interface SpeciesDef {
@@ -833,6 +854,7 @@ export interface Game {                         // browser only: core/game.ts
   readonly sim: Sim;
   readonly pipeline: Pipeline;
   readonly shell: Shell;
+  readonly motion: MotionTrace;                 // round 2 (R14): the same object as DrawEnv.motion, for debug/*
   readonly ready: Promise<void>;
   frozen: boolean;
   timeScale: number;
