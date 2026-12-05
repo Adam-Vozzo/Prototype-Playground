@@ -1,0 +1,544 @@
+// The light bake (ENGINE.md 4.1, first three rows; assignment 5): for one room it writes
+//   light.r  the baked ambient: a cool scalar map, 0.50 plus a bump at the low line and one toward
+//            each open hall, clipped to 1.3 (eblib.py 9 as ref1_gallery.py stage 5a uses it)
+//   light.g  the grate shaft: parallel rays from every `grille` and lit `slit` prop of the world,
+//            leaning by `lean`, marched on the world tile grid (so a shaft that leaves by a south
+//            exit lights the room below), dimming down the wall, cut to 0.45 / 0.72 / 1.0 with a
+//            gradient-limited Bayer edge; the machine shadows the wall behind it with one offset
+//            read (eblib.shift by (-3, 5), x 0.45; ref3_pumphall.py stage 5b)
+//   food     one 160 x 90 map per light group: a port of eblib.pool(). Up to 56 emitter pixels of
+//            the group picked by hash; per map texel the sum of (1 - (d/r)^2)^2 x visibility,
+//            visibility sphere-traced on the room's distance field (geom.b, 16 steps at most);
+//            averaged, times the group's gain, blurred, zero inside solids, times poolMask.
+//            The map holds the light at full biomass; the composite multiplies by the group gain
+//            (0.25 + 0.75 x biomass) and does the wobble and the five POOL_CUTS bands.
+// Bleed groups (slots 3-6) take the open border pixels of their side's exits as emitters, and
+// their `weights` (the share of each neighbour pool A-C that reaches the opening, ENGINE.md 4.5)
+// come from the world data alone, so no room's bake depends on another's.
+// light.b and light.a (the light factors) belong to the terrain bake and are never touched here.
+// Node-safe: no DOM, no clock, erasable syntax only. The generators yield after every row band
+// and every sampled emitter, well under 2 ms of work each.
+import {
+  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, LIGHT, MARK, MAP_COLS, P, REGION, ROWS, TILE, TILE_ID,
+  W, WORLD_COLS, WORLD_ROWS,
+  type LightBaker, type LightGroup, type PropDef, type RoomBake, type RoomDef, type Side, type WorldGrid,
+} from '../contracts';
+import { hash2 } from '../core/rng';
+
+/* ---------- shared numbers (eblib.py section 9 and the reference scripts) ---------- */
+
+/** eblib._B4: the 4 x 4 ordered dither, (b + 0.5) / 16. Room sizes are multiples of 4, so room
+ *  and world coordinates give the same pattern. */
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const bayer = (x: number, y: number): number => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+
+/** The flat level of `f` (cuts ascending; vals the level at or above each cut). */
+export function band(f: number, cuts: readonly number[], vals: readonly number[]): number {
+  let out = 0;
+  for (let i = 0; i < cuts.length; i++) if (f >= cuts[i]) out = vals[i];
+  return out;
+}
+
+/** Shaft: soft edge of the slot (px), and the fall down the wall per light kind:
+ *  clip(a - dy / b, 0, 1). Stone: ref1_gallery.py (0.92, 230); ash: ref3_pumphall.py (0.95, 260). */
+export const SHAFT_SOFT = 2.5;
+const FALL = { stone: [0.92, 230], ash: [0.95, 260] } as const;
+const SHAFT_EDGE = 0.05;                     // bands(edge=0.05) in both scripts
+const SHADOW_OFF = [-3, 5] as const;         // eblib.shift(machine, -3, 5)
+const SHADOW_K = 0.45;                       // shaft x 0.45 in the machine's shadow
+
+/** Ambient (ENGINE.md 4.1 row 1). Tidal and drowned rooms: ref1_gallery.py 5a, ref2_cistern.py 5a.
+ *  Upper works: ref3_pumphall.py 5a (a brighter hall under open grates; the wall right round the
+ *  machine x 0.42). Dens: ref4_den.py (0.55 in the den region, 0.70 elsewhere in a den room). */
+const AMB = {
+  low: { base: 0.50, line: 0.55, lineSig: 30, hall: 0.30, hallSig: 46 },
+  upper: { base: 0.92, line: 0.30, lineSig: 30, hall: 0.22, hallSig: 70 },
+  denAir: 0.55, denRoom: 0.70, machineRing: 0.42, max: 1.3,
+} as const;
+
+/* ---------- the room's light geometry, from world data only ---------- */
+
+/** A light source: a `grille`, or a `slit` with `light=`. World px. */
+export interface ShaftSource {
+  x0: number; x1: number;      // slot, x0 <= xs < x1 at the top row
+  ytop: number;
+  slope: number;               // px sideways per px down (`lean`)
+  ash: boolean;
+}
+
+/** Every light source in the world (any room can light another through an exit). */
+export function shaftSources(world: WorldGrid): ShaftSource[] {
+  const out: ShaftSource[] = [];
+  for (const r of world.def.rooms) {
+    for (const p of r.props) {
+      if (p.kind !== 'grille' && !(p.kind === 'slit' && p.args.light)) continue;
+      const ox = r.col * W, oy = r.row * H;
+      const lean = Number(p.args.lean ?? 0);
+      const light = p.args.light ?? (r.row === 0 || r.lut === 'ash' ? 'ash' : 'stone');
+      out.push({
+        x0: ox + p.x * TILE, x1: ox + (p.x + p.w) * TILE, ytop: oy + p.y * TILE,
+        slope: Number.isFinite(lean) ? lean : 0, ash: light === 'ash',
+      });
+    }
+  }
+  return out;
+}
+
+const isLightProp = (p: PropDef): boolean => p.kind === 'grille' || (p.kind === 'slit' && !!p.args.light);
+
+/** World tile occluders for light: masonry, iron, live pipe and closed doors stop it; a light
+ *  prop's own rectangle (the slot the baker opens over a grille, a slit through a roof) passes it,
+ *  and so does the rest of the roof straight below it, down to the first open tile of each of its
+ *  columns (2 tiles at most) (WORLD.md 4.1: a grille is "a light source over solid tiles"; r11's grille covers rows
+ *  0-3 of a roof that is 5 tiles thick, so without this its shaft never reaches the room). */
+export function lightOccluders(world: WorldGrid, out?: Uint8Array): Uint8Array {
+  const occ = out ?? new Uint8Array(WORLD_COLS * WORLD_ROWS);
+  const t = world.tiles;
+  for (let i = 0; i < occ.length; i++) {
+    const k = t[i];
+    occ[i] = k === TILE_ID.MASONRY || k === TILE_ID.IRON || k === TILE_ID.PIPE || k === TILE_ID.DOOR ? 1 : 0;
+  }
+  for (const r of world.def.rooms) {
+    const otx = r.col * COLS, oty = r.row * ROWS;
+    for (const p of r.props) {
+      if (!isLightProp(p)) continue;
+      for (let x = p.x; x < p.x + p.w; x++) {
+        if (x < 0 || x >= COLS) continue;
+        for (let y = Math.max(0, p.y); y < p.y + p.h && y < ROWS; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
+        // r11's grille now covers its roof (h=5); this keeps a slot one or two rows short open too.
+        for (let y = p.y + p.h; y >= 0 && y < ROWS && y < p.y + p.h + 2 && occ[(oty + y) * WORLD_COLS + otx + x]; y++) occ[(oty + y) * WORLD_COLS + otx + x] = 0;
+      }
+    }
+  }
+  return occ;
+}
+
+/** Occluder at a world pixel (outside the map: solid). */
+export function occAt(occ: Uint8Array, wx: number, wy: number): number {
+  const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+  if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return 1;
+  return occ[ty * WORLD_COLS + tx];
+}
+
+/** Tile line of sight between two world points: no occluding tile on the segment, the end
+ *  tiles themselves excluded. Sampled every 2 px (solids are 2 tiles thick, 10 px). */
+export function lineOfSight(occ: Uint8Array, ax: number, ay: number, bx: number, by: number): boolean {
+  const dx = bx - ax, dy = by - ay;
+  const L = Math.sqrt(dx * dx + dy * dy);
+  const n = Math.floor(L / 2);
+  const atx = Math.floor(ax / TILE), aty = Math.floor(ay / TILE), btx = Math.floor(bx / TILE), bty = Math.floor(by / TILE);
+  for (let k = 1; k < n; k++) {
+    const t = k / n, x = ax + dx * t, y = ay + dy * t;
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    if ((tx === atx && ty === aty) || (tx === btx && ty === bty)) continue;
+    if (occAt(occ, x, y)) return false;
+  }
+  return true;
+}
+
+/** eblib.shaft for one source at one world pixel, before banding and with the fall applied:
+ *  0..1, 1 in the core. The ray is marched one row at a time up to the slot's top row. */
+export function shaftAt(s: ShaftSource, occ: Uint8Array, wx: number, wy: number): number {
+  const dy = wy - s.ytop;
+  if (dy < 0) return 0;
+  const xs = wx - dy * s.slope;
+  const edge = Math.min(xs - s.x0, s.x1 - xs);
+  if (edge <= 0) return 0;
+  const fall = s.ash ? FALL.ash : FALL.stone;
+  const k = fall[0] - dy / fall[1];
+  if (k <= 0) return 0;
+  for (let t = 1; t < dy; t++) {
+    if (occAt(occ, Math.round(wx - t * s.slope), wy - t)) return 0;
+  }
+  return Math.min(1, edge / SHAFT_SOFT) * Math.min(1, k);
+}
+
+/** Sources whose slanted strip can reach a room's pixels. */
+function sourcesFor(all: readonly ShaftSource[], ox: number, oy: number): ShaftSource[] {
+  return all.filter((s) => {
+    if (s.ytop > oy + H) return false;
+    const d0 = Math.max(0, oy - s.ytop), d1 = oy + H - s.ytop;
+    const a = Math.min(s.x0 + d0 * s.slope, s.x0 + d1 * s.slope), b = Math.max(s.x1 + d0 * s.slope, s.x1 + d1 * s.slope);
+    return b >= ox && a <= ox + W;
+  });
+}
+
+/** The low line row in room px (for the ambient bump), or null: the tide's low line, else the
+ *  top row of standing water. */
+function lineRow(room: RoomDef): number | null {
+  if (room.tideLow !== null) return room.tideLow * TILE;
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    if (room.tiles[ty * COLS + tx] === TILE_ID.STANDING) return ty * TILE;
+  }
+  return null;
+}
+
+/** Centres (room px) of the room's open halls: its `farhall` props. */
+function hallCentres(room: RoomDef): number[] {
+  return room.props.filter((p) => p.kind === 'farhall').map((p) => (p.x + p.w / 2) * TILE);
+}
+
+/** The ambient scalar of a room at a room pixel (den region and machine ring aside). */
+export function ambientAt(room: RoomDef, x: number, y: number, line: number | null, halls: readonly number[]): number {
+  if (room.biome === 'den') return AMB.denRoom;
+  const a = room.biome === 'upper' ? AMB.upper : AMB.low;
+  let v = a.base;
+  if (line !== null) { const u = (y - line) / a.lineSig; v += a.line * Math.exp(-u * u); }
+  for (const hx of halls) { const u = (x - hx) / a.hallSig; v += a.hall * Math.exp(-u * u); }
+  return v > AMB.max ? AMB.max : v;
+}
+
+export { lineRow as ambientLine, hallCentres as ambientHalls };
+
+/* ---------- food groups ---------- */
+
+/** How a group is solved (eblib.pool arguments). */
+export interface PoolParams { reach: number; n: number; gain: number; soften: number; seed: number; kind: string }
+
+/** The pool arguments of the reference scripts, chosen from what the group's emitters stand on:
+ *  - a colony on a machine (most emitters on L2): the recessed-gate pool, a wide soft area light
+ *    (ref1 g_gate: reach 72, 56 samples, gain 0.74, soften 7; ref2 g_mach: 46, 56, 0.90, 6):
+ *    reach 0.8 x the colony's extent, 24 to 72;
+ *  - only bead-strings: ref4's den pool (reach 9, 12 samples, gain 0.8, soften 1);
+ *  - a seam colony on the wall: ref1 g_left (reach 20, 24 samples, gain 1.15) and ref2's seam
+ *    groups (12 to 15): reach 12 + 0.2 x extent, at most 22; 40 samples for a big colony; the
+ *    upper works' leaks are brighter (ref3: gain 1.9 and 2.3);
+ *  - a bleed group (light through an exit): reach 40, 24 samples, gain 0.6, soften 3. */
+export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, onMachine: number, total: number,
+  span: number, stringsOnly: boolean): PoolParams {
+  const seed = 1 + 2 * g;
+  if (kind === 'bleed') return { reach: 40, n: 24, gain: 0.6, soften: 3, seed, kind: 'bleed' };
+  if (stringsOnly) return { reach: 10, n: 12, gain: 0.8, soften: 1, seed, kind: 'strings' };
+  if (onMachine * 2 >= total) {
+    return { reach: Math.max(24, Math.min(72, Math.round(0.8 * span))), n: 56, gain: 0.8, soften: 7, seed, kind: 'machine' };
+  }
+  const upper = room.biome === 'upper';
+  return {
+    reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: total > 300 ? 40 : 24,
+    gain: upper ? 2.0 : 1.15, soften: 2.5, seed, kind: 'wall',
+  };
+}
+
+const E_FIRST = P.E1, E_LAST = P.E4;
+const SPHERE_STEPS = 16;
+
+/** The length of the bead-string a `!` anchor hangs (bake/flora.ts stringLength: R2, 20 to 45 px
+ *  by hash2(anchor wx, anchor wy, 73)). Repeated here: cross-owner imports of bake/* are not
+ *  allowed (ENGINE.md 1). */
+function stringLen(wx: number, wy: number): number {
+  return 20 + Math.floor(hash2(wx, wy, 73) * 26);
+}
+
+interface Emitters { xs: number[]; ys: number[]; onMachine: number; span: number; stringsOnly: boolean }
+
+const isAir = (geom: Uint8Array, x: number, y: number): boolean => geom[(y * W + x) * 4 + 2] > 128;
+
+/** The emitter pixels of light group g (room px). */
+function emittersOf(room: RoomDef, bake: RoomBake, g: number): Emitters {
+  const xs: number[] = [], ys: number[] = [];
+  const grp = bake.groups[g];
+  const geom = bake.geom;
+  let stringsOnly = false;
+  if (grp.kind === 'bleed') {
+    if (grp.from >= 0 && grp.side) {
+      for (const e of room.exits) {
+        if (e.side !== grp.side) continue;
+        for (let k = e.from * TILE; k < (e.to + 1) * TILE; k++) {
+          const x = e.side === 'W' ? 0 : e.side === 'E' ? W - 1 : k;
+          const y = e.side === 'N' ? 0 : e.side === 'S' ? H - 1 : k;
+          if (x >= 0 && y >= 0 && x < W && y < H && isAir(geom, x, y)) { xs.push(x); ys.push(y); }
+        }
+      }
+    }
+  } else {
+    const want = new Uint8Array(256);
+    let any = false, nonString = false;
+    for (const s of bake.sites) if (s.group === g) { want[s.index + 1] = 1; any = true; if (s.kind !== 'string') nonString = true; }
+    stringsOnly = any && !nonString;
+    if (any) {
+      const m = bake.mark;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const o = (y * W + x) * 4;
+        if (!want[m[o + 1]] || (m[o + 3] & MARK.FAR_STEP)) continue;
+        const pal = m[o] - 1;
+        if (pal >= E_FIRST && pal <= E_LAST) { xs.push(x); ys.push(y); }
+      }
+      // bead-strings are drawn by fx/strings.ts, not baked: their beads (every 4 px) and hot
+      // tip hang straight down from the anchor at the bake
+      const ox = room.col * W, oy = room.row * H;
+      for (const s of bake.sites) {
+        if (s.group !== g || s.kind !== 'string') continue;
+        const ax = s.tx * TILE + 2, ay = s.ty * TILE;
+        const len = stringLen(ox + ax, oy + ay);
+        for (let d = 4; d <= len; d += 4) {
+          const y = Math.min(ay + d, ay + len);
+          if (y >= H || !isAir(geom, ax, y)) break;
+          xs.push(ax); ys.push(y);
+        }
+      }
+    }
+  }
+  let onMachine = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let i = 0; i < xs.length; i++) {
+    if ((geom[(ys[i] * W + xs[i]) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) onMachine++;
+    if (xs[i] < x0) x0 = xs[i]; if (xs[i] > x1) x1 = xs[i];
+    if (ys[i] < y0) y0 = ys[i]; if (ys[i] > y1) y1 = ys[i];
+  }
+  return { xs, ys, onMachine, span: xs.length ? Math.max(x1 - x0, y1 - y0) : 0, stringsOnly };
+}
+
+/** Separable Gaussian on a FOOD_W x FOOD_H field, edge-clamped (eblib.blur). */
+function blurField(a: Float32Array, tmp: Float32Array, sigma: number): void {
+  if (sigma <= 0) return;
+  const R = Math.floor(3 * sigma) + 1;
+  const k = new Float32Array(2 * R + 1);
+  let s = 0;
+  for (let i = -R; i <= R; i++) { k[i + R] = Math.exp(-0.5 * (i / sigma) * (i / sigma)); s += k[i + R]; }
+  for (let i = 0; i < k.length; i++) k[i] /= s;
+  for (let y = 0; y < FOOD_H; y++) for (let x = 0; x < FOOD_W; x++) {
+    let v = 0;
+    for (let i = -R; i <= R; i++) { const xx = x + i < 0 ? 0 : x + i >= FOOD_W ? FOOD_W - 1 : x + i; v += k[i + R] * a[y * FOOD_W + xx]; }
+    tmp[y * FOOD_W + x] = v;
+  }
+  for (let y = 0; y < FOOD_H; y++) for (let x = 0; x < FOOD_W; x++) {
+    let v = 0;
+    for (let i = -R; i <= R; i++) { const yy = y + i < 0 ? 0 : y + i >= FOOD_H ? FOOD_H - 1 : y + i; v += k[i + R] * tmp[yy * FOOD_W + x]; }
+    a[y * FOOD_W + x] = v;
+  }
+}
+
+/** Weights of a bleed group (ENGINE.md 4.5): for each neighbour pool A-C, (1 - (d/80)^2)^2 of the
+ *  distance in px from the pool's centre to the middle of the opening (the nearest opening on that
+ *  side), zero where the tile line of sight is blocked. */
+export function bleedWeights(world: WorldGrid, occ: Uint8Array, room: RoomDef, side: Side, from: number): [number, number, number] {
+  const w: [number, number, number] = [0, 0, 0];
+  const nb = world.def.rooms[from];
+  if (!nb) return w;
+  const ox = room.col * W, oy = room.row * H;
+  const mids: [number, number][] = [];
+  for (const e of room.exits) {
+    if (e.side !== side) continue;
+    const m = ((e.from + e.to + 1) / 2) * TILE;
+    mids.push(side === 'W' ? [ox, oy + m] : side === 'E' ? [ox + W, oy + m] : side === 'N' ? [ox + m, oy] : [ox + m, oy + H]);
+  }
+  for (let p = 0; p < 3 && p < nb.pools.length; p++) {
+    const px = nb.col * W + nb.pools[p].tx * TILE + 2.5, py = nb.row * H + nb.pools[p].ty * TILE + 2.5;
+    let best = 0;
+    for (const [mx, my] of mids) {
+      const d = Math.hypot(mx - px, my - py) / 80;
+      if (d >= 1) continue;
+      // the opening's middle sits on the shared edge: test the line to a point just inside the neighbour
+      const ix = mx + (side === 'W' ? -1 : side === 'E' ? 1 : 0), iy = my + (side === 'N' ? -1 : side === 'S' ? 1 : 0);
+      if (!lineOfSight(occ, px, py, ix, iy)) continue;
+      const q = (1 - d * d) * (1 - d * d);
+      if (q > best) best = q;
+    }
+    w[p] = best;
+  }
+  return w;
+}
+
+/* ---------- the two solvers as pure functions (the tools call them on the painters' masks) ---------- */
+
+/** eblib.bands(sh_fall, SHAFT_CUTS, SHAFT_VALS, edge=0.05) into light.g: the ordered dither is
+ *  limited by the local gradient (np.gradient), so a shallow field still ends in a crisp edge. Then
+ *  the machine's offset shadow: x 0.45 on a non-machine pixel that the L2 mask shifted by (-3, 5)
+ *  covers. `field` is W x H, 0..1, before banding. */
+export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Array): void {
+  const layerAt = (x: number, y: number) => geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, f = field[i];
+    if (f <= 0 && (x === 0 || field[i - 1] <= 0) && (x === W - 1 || field[i + 1] <= 0)
+      && (y === 0 || field[i - W] <= 0) && (y === H - 1 || field[i + W] <= 0)) { light[i * 4 + 1] = 0; continue; }
+    const gx = x === 0 ? field[i + 1] - f : x === W - 1 ? f - field[i - 1] : (field[i + 1] - field[i - 1]) / 2;
+    const gy = y === 0 ? field[i + W] - f : y === H - 1 ? f - field[i - W] : (field[i + W] - field[i - W]) / 2;
+    const e = Math.min(SHAFT_EDGE, Math.hypot(gx, gy));
+    let v = band(f + (bayer(x, y) - 0.5) * e * 2, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS);
+    if (v > 0 && layerAt(x, y) !== LAYER.MACHINE) {
+      const sx = x - SHADOW_OFF[0], sy = y - SHADOW_OFF[1];
+      if (sx >= 0 && sy >= 0 && sx < W && sy < H && layerAt(sx, sy) === LAYER.MACHINE) v *= SHADOW_K;
+    }
+    light[i * 4 + 1] = Math.round(v * 255);
+  }
+}
+
+export interface PoolScratch { field: Float32Array; tmp: Float32Array; texAir: Uint8Array }
+export const poolScratch = (): PoolScratch => ({
+  field: new Float32Array(FOOD_W * FOOD_H), tmp: new Float32Array(FOOD_W * FOOD_H), texAir: new Uint8Array(FOOD_W * FOOD_H),
+});
+
+/** eblib.pool(emit, r, occ, n, seed, gain, soften, raw=True) at half resolution, into one food map
+ *  (0..255 = 0..1). Emitters are room px; geom.b is the distance field; `bit` the poolMask bit (0:
+ *  unmasked). Yields after every 4 sampled emitters. */
+export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs: readonly number[], ys: readonly number[],
+  pp: PoolParams, ox: number, oy: number, map: Uint8Array, sc: PoolScratch): Generator<number, void, void> {
+  const { field, tmp, texAir } = sc;
+  // texels whose 2 x 2 pixels are mostly air (eblib.pool: x (1 - blur(occ, 0.8) > 0.5))
+  for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
+    let a = 0;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) if (isAir(geom, 2 * i + dx, 2 * j + dy)) a++;
+    texAir[j * FOOD_W + i] = a >= 2 ? 1 : 0;
+  }
+  // order = argsort(hash01(xs, ys, seed + 77)); pick = order[::max(1, len // n)][:n]
+  const N = xs.length;
+  const order = new Array<number>(N);
+  const hv = new Float64Array(N);
+  for (let k = 0; k < N; k++) { order[k] = k; hv[k] = hash2(ox + xs[k], oy + ys[k], pp.seed + 77); }
+  order.sort((a, b) => hv[a] - hv[b] || a - b);
+  const stride = Math.max(1, Math.floor(N / pp.n));
+  const pick: number[] = [];
+  for (let k = 0; k < N && pick.length < pp.n; k += stride) pick.push(order[k]);
+
+  const sdAt = (x: number, y: number): number => {
+    const xi = x < 0 ? 0 : x >= W ? W - 1 : x | 0, yi = y < 0 ? 0 : y >= H ? H - 1 : y | 0;
+    return geom[(yi * W + xi) * 4 + 2] - 128;
+  };
+  field.fill(0);
+  const r = pp.reach, r2 = r * r;
+  for (let pi = 0; pi < pick.length; pi++) {
+    const ex = xs[pick[pi]] + 0.5, ey = ys[pick[pi]] + 0.5;
+    const i0 = Math.max(0, Math.floor((ex - r) / 2)), i1 = Math.min(FOOD_W - 1, Math.ceil((ex + r) / 2));
+    const j0 = Math.max(0, Math.floor((ey - r) / 2)), j1 = Math.min(FOOD_H - 1, Math.ceil((ey + r) / 2));
+    for (let j = j0; j <= j1; j++) {
+      const py = 2 * j + 1, ddy = ey - py;
+      for (let i = i0; i <= i1; i++) {
+        const t = j * FOOD_W + i;
+        if (!texAir[t]) continue;
+        const px = 2 * i + 1, ddx = ex - px;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 >= r2) continue;
+        // visibility: sphere-trace from the texel toward the emitter on the distance field
+        const Ld = Math.sqrt(d2);
+        let vis = 1;
+        if (Ld > 1.5) {
+          const ux = ddx / Ld, uy = ddy / Ld;
+          let s = 0;
+          for (let k = 0; k < SPHERE_STEPS; k++) {
+            const rem = Ld - s;
+            if (rem <= 1.5) break;
+            const sd = sdAt(px + ux * s, py + uy * s);
+            if (sd <= 0) { vis = 0; break; }
+            if (sd - 0.5 >= rem) break;
+            s += sd - 0.5 > 1 ? sd - 0.5 : 1;
+          }
+        }
+        if (vis === 0) continue;
+        const q = 1 - d2 / r2;
+        field[t] += q * q;
+      }
+    }
+    if ((pi & 3) === 3) yield pi / pick.length;
+  }
+  const k = pp.gain / Math.max(1, pick.length);
+  for (let t = 0; t < field.length; t++) field[t] *= k;
+  blurField(field, tmp, pp.soften / 2);       // soften is in px; the map is half resolution
+  for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
+    const t = j * FOOD_W + i;
+    let v = texAir[t] ? field[t] : 0;
+    if (v > 0 && bit) {
+      const p0 = 2 * j * W + 2 * i;
+      if (!((poolMask[p0] | poolMask[p0 + 1] | poolMask[p0 + W] | poolMask[p0 + W + 1]) & bit)) v = 0;
+    }
+    map[t] = v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
+  }
+  yield 1;
+}
+
+/* ---------- the baker ---------- */
+
+export function createLightBaker(world: WorldGrid): LightBaker {
+  const occ = new Uint8Array(WORLD_COLS * WORLD_ROWS);
+  let occVersion = -1;
+  let sources: ShaftSource[] = [];
+  const scratch = poolScratch();
+  const shaft = new Float32Array(W * H);
+
+  function prepare(): void {
+    if (occVersion === world.version) return;
+    lightOccluders(world, occ);
+    sources = shaftSources(world);
+    occVersion = world.version;
+  }
+
+  /* light.r */
+  function* ambient(room: RoomDef, bake: RoomBake): Generator<number, void, void> {
+    const L = bake.light, geom = bake.geom;
+    const line = lineRow(room), halls = hallCentres(room);
+    const upper = room.biome === 'upper';
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        let v = ambientAt(room, x, y, line, halls);
+        if ((geom[i * 4 + 3] >> GEOM.REGION_SHIFT) === REGION.DEN) v = AMB.denAir;
+        else if (upper && (geom[i * 4 + 3] & GEOM.LAYER_MASK) !== LAYER.MACHINE) {
+          // ref3: the wall right round the machine is occluded by it (dilate(machine, 2) & ~machine)
+          let near = false;
+          for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2 && !near; dx++) {
+            if (Math.abs(dx) + Math.abs(dy) > 2) continue;
+            const xx = x + dx, yy = y + dy;
+            if (xx >= 0 && yy >= 0 && xx < W && yy < H && (geom[(yy * W + xx) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) near = true;
+          }
+          if (near) v *= AMB.machineRing;
+        }
+        L[i * 4] = Math.min(255, Math.round(v * 196));
+      }
+      if ((y & 7) === 7) yield y / H;
+    }
+  }
+
+  /* light.g */
+  function* shafts(room: RoomDef, bake: RoomBake): Generator<number, void, void> {
+    prepare();
+    const ox = room.col * W, oy = room.row * H;
+    const mine = sourcesFor(sources, ox, oy);
+    shaft.fill(0);
+    if (mine.length) {
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          let v = 0;
+          for (const s of mine) { const f = shaftAt(s, occ, ox + x, oy + y); if (f > v) v = f; }
+          shaft[y * W + x] = v;
+        }
+        if ((y & 3) === 3) yield y / H;
+      }
+    }
+    bandShaft(shaft, bake.geom, bake.light);
+    yield 1;
+  }
+
+  /* one food map */
+  function* group(room: RoomDef, bake: RoomBake, g: number): Generator<number, void, void> {
+    prepare();
+    const grp = bake.groups[g];
+    const map = bake.food.subarray(g * FOOD_W * FOOD_H, (g + 1) * FOOD_W * FOOD_H);
+    if (grp.kind === 'bleed') {
+      grp.weights = grp.from >= 0 && grp.side ? bleedWeights(world, occ, room, grp.side, grp.from) : [0, 0, 0];
+    }
+    const em = emittersOf(room, bake, g);
+    if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
+    const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
+    yield* poolMap(bake.geom, bake.poolMask, g < 8 ? 1 << g : 0, em.xs, em.ys, pp, room.col * W, room.row * H, map, scratch);
+    grp.solved = true;
+  }
+
+  return {
+    *solve(room: RoomDef, bake: RoomBake) {
+      for (const p of ambient(room, bake)) yield 0.05 * p;
+      for (const p of shafts(room, bake)) yield 0.05 + 0.15 * p;
+      const n = bake.groups.length;
+      for (let g = 0; g < n; g++) {
+        for (const p of group(room, bake, g)) yield 0.2 + (0.8 * (g + p)) / n;
+      }
+      bake.dirty |= DIRTY.LIGHT | DIRTY.FOOD;
+      yield 1;
+    },
+    *resolve(room: RoomDef, bake: RoomBake, g: number) {
+      if (g < 0 || g >= bake.groups.length) return;
+      for (const p of group(room, bake, g)) yield p;
+      bake.dirty |= DIRTY.FOOD;
+    },
+  };
+}
+
+/** World px origin of a room index (for tools). */
+export const roomOrigin = (index: number): [number, number] => [(index % MAP_COLS) * W, Math.floor(index / MAP_COLS) * H];

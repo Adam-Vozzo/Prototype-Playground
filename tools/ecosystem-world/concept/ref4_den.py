@@ -204,7 +204,7 @@ air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
 # the tank, by ref-2's recipe: the far halls beyond the arch hold their own light under the
 # line (a baked scalar, dying over 40 px of depth, held under the W5 cut); S(x) adds a skin
 # and is shadowed by the Shutter
-S = surface_row(YS, [(food_c, -4, 0.5)], floor=0.2) + 0.30
+S = tank_surface(surface_row(YS, [(food_c, -4, 0.5)], floor=0.2), BED - YS)     # + 0.30 at tau 1
 S = np.clip(S * (1 - 0.7 * column_shadow(sh['mass'], YS)), 0, 1.4)
 
 # =========================================================================
@@ -230,23 +230,14 @@ for s in studs:
 # =========================================================================
 # 8. WATER
 # =========================================================================
-depth = np.clip(Y - (YS - lift)[None, :], 0, None)
-S2 = np.tile(S[None, :], (H, 1))
-tank = np.minimum(1.5 * np.exp(-depth / 40.0), 0.70) + 0.10 * np.exp(-depth / 6.0) + S2 * 0.42 * np.exp(-depth / 10.0)
-wcol, wband = water_ramp(np.maximum(tank, 0.09) * under)
-# everything behind the water is a flat step of the band behind it: the nearest far hall two
-# steps down, the next two one step down, the back wall three (ink with faint courses)
-fw = np.where(is_far, np.select([far_step == 0, far_step <= 2], [2, 1], 0), 3)
-lev = np.clip(wband - fw, 0, 4).astype(int)
-W_LIN = np.array([lin(c) for c in ('W1', 'W2', 'W3', 'W4', 'W5')])
-wcol = W_LIN[lev]
-f_b = bands(food_c, (0.10, 0.28, 0.55), (1, 2, 3), thr=RIPPLE, edge=0.05, px=3.0).astype(int)
-V_LIN = np.array([lin(c) for c in ('V1', 'V2', 'V3')])
-for lv in (1, 2, 3):
-    wcol = np.where(((f_b >= lv) & (lev < lv + 1))[..., None], V_LIN[lv - 1], wcol)
-murk = np.where(is_far, 1.0, 0.42)
-img = wet_rule(img, under, wcol, YS, solid, sdepth, actors=sbody | (fl['body'] & under), murk=murk, mirror_depth=0)
-img = np.where((solid & under & (sdepth >= 2))[..., None], solid_col, img)
+# eblib.wet_water at full strength (a 42 px column: tau 1): the far halls' baked light dying
+# over 40 px, held under the W5 cut, plus the skin S(x) leaves; everything behind the water a
+# flat step of the band in front of it: the nearest far hall two steps down, the next two
+# one, the back wall three (ink with faint courses)
+steps, murk_s, murk_t = wet_layers(is_far, None, far_step)
+img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, lift=lift, steps=steps, murk=(murk_s, murk_t),
+                    food01=food_c, extent=under, actors=sbody | (fl['body'] & under), mirror_depth=0, hatch=solid_col)
+lev = wi['lev']
 
 rings_w = ripple_rings([t[0] for t in bs['tips'] if t[1] <= YS + 2], YS, 3) | ripple_rings([FLOAT_X - 8, FLOAT_X + 8], YS, 2)
 specks = (hash01(XI, YI, 302) > 0.992) & under & (lev >= 2) & ~(solid | sbody) & (Y > YS + 3)

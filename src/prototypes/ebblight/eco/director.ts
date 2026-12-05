@@ -1,0 +1,313 @@
+// The director: population clamps, restocking, the pressure valve, the opening stock, and the
+// tide's log lines (CREATURES.md 4.1 and 4.2; RULINGS R6, R9).
+// Owner: ecosystem (assignment 10). Node-safe, erasable syntax.
+//
+// Clamps (4.2 item 4) are map totals for twelve rooms: Floats 20-60, Studs 60-140, Turnkeys 2-4,
+// Lintels 2-4, Shutters 2, Caisson 1. While some rooms are still solid placeholders, every clamp
+// and opening stock is scaled by the share of the species' room capacity (the table of 4.1, at
+// low tide) that the gridded rooms hold, a hunter keeping at least one; with all twelve rooms the
+// share is 1 and the clamps are the table's. A species is stocked only when it has a lair (a home
+// mark) in a gridded room and it is in play: a round-1 species (Float, Stud, Lintel, RULINGS R7)
+// or one with a registered def.
+//
+// Under the minimum, the lair releases one at the next slack water; a dead hunter is replaced
+// from its lair two tides after it died. Over the maximum nothing breeds (`noBreed`).
+// Pressure valve (4.2 item 6): when the player has eaten more than 30 % of a room's grazers in
+// one tide, `pressure(room)` is 0.2 for the rest of that tide.
+import {
+  BODY, COLS, MAP_COLS, PHASE, ROOM_COUNT, SPECIES, SPECIES_COUNT, TILE,
+  type SimEnv, type SpeciesId, type WorldDef,
+} from '../contracts';
+import { hashU32 } from '../core/rng';
+import type { EcoEcology } from './growth';
+import { isEcoNav, type EcoNav, type NodeTable } from './nav';
+
+export const CLAMP: readonly (readonly [number, number, number])[] = [
+  // [min, max, opening stock] for the whole map, by SpeciesId
+  [0, 0, 0],       // player
+  [20, 60, 40],    // Float
+  [60, 140, 100],  // Stud
+  [2, 4, 3],       // Turnkey
+  [2, 4, 3],       // Lintel
+  [2, 2, 2],       // Shutter
+  [1, 1, 1],       // Caisson
+];
+export const ROUND1: readonly number[] = [SPECIES.FLOAT, SPECIES.STUD, SPECIES.LINTEL];
+export const COUNTED = (sp: number) => sp === SPECIES.FLOAT || sp === SPECIES.STUD;
+export const BODY_OF: readonly number[] = [BODY.AMPHIBIAN, BODY.LINE, BODY.CRAWLER, BODY.ROLLER, BODY.WADER, BODY.SWIMMER, BODY.GIANT];
+
+/** Per-room grazer ranges of CREATURES.md 4.1 (the larger of the low and high tide figures). */
+export function roomRange(def: WorldDef, room: number, species: number): readonly [number, number] {
+  const r = def.rooms[room];
+  if (!r) return [0, 0];
+  const row = Math.floor(room / MAP_COLS);
+  if (species === SPECIES.STUD) return r.biome === 'den' ? [0, 2] : row === 0 ? [6, 10] : row === 1 ? [6, 12] : [8, 14];
+  if (species === SPECIES.FLOAT) return r.biome === 'den' ? [0, 0] : row === 0 ? [0, 3] : row === 1 ? [3, 10] : [2, 6];
+  // hunters and the giant: where they live at low tide (the r30 roost at high tide is a visit)
+  if (species === SPECIES.TURNKEY) return r.biome === 'den' ? [0, 0] : [0, 1];
+  if (species === SPECIES.LINTEL) return row === 1 ? [1, 1] : row === 2 ? [0, 1] : [0, 0];
+  if (species === SPECIES.SHUTTER) return r.id === 'r12' || r.id === 'r22' ? [1, 1] : [0, 0];
+  if (species === SPECIES.CAISSON) return row === 2 ? [0, 1] : [0, 0];
+  return [0, 0];
+}
+
+export interface Director {
+  readonly clampMin: Int16Array;              // by SpeciesId, as scaled for the gridded rooms
+  readonly clampMax: Int16Array;
+  readonly stock: Int16Array;
+  readonly share: Float32Array;               // by SpeciesId: share of the map's capacity in gridded rooms
+  readonly inPlay: Uint8Array;                // by SpeciesId
+  readonly noBreed: Uint8Array;
+  readonly lairs: readonly (readonly number[])[];   // home nodes by SpeciesId
+  seeded: boolean;
+  total(env: SimEnv, eco: EcoEcology, species: number): number;
+  roomTotal(env: SimEnv, eco: EcoEcology, room: number, species: number): number;
+  pressure(room: number): number;
+  tick(env: SimEnv, eco: EcoEcology): void;
+}
+
+export function createDirector(def: WorldDef, table: NodeTable): Director {
+  const clampMin = new Int16Array(SPECIES_COUNT), clampMax = new Int16Array(SPECIES_COUNT), stock = new Int16Array(SPECIES_COUNT);
+  const share = new Float32Array(SPECIES_COUNT).fill(1);
+  const inPlay = new Uint8Array(SPECIES_COUNT), noBreed = new Uint8Array(SPECIES_COUNT);
+  const lairs: number[][] = [];
+  for (let s = 0; s < SPECIES_COUNT; s++) lairs.push([]);
+  for (const n of table.nodes) { const h = table.home[n.id]; if (h > 0) lairs[h].push(n.id); }
+  for (let sp = 1; sp < SPECIES_COUNT; sp++) {
+    let all = 0, have = 0;
+    for (let r = 0; r < ROOM_COUNT; r++) {
+      const [lo, hi] = roomRange(def, r, sp), mid = (lo + hi) / 2;
+      all += mid;
+      if (table.gridded[r]) have += mid;
+    }
+    share[sp] = all > 0 ? have / all : 0;
+  }
+  for (let s = 1; s < SPECIES_COUNT; s++) {
+    const [lo, hi, st] = CLAMP[s];
+    const k = share[s];
+    clampMin[s] = Math.floor(lo * k); clampMax[s] = Math.ceil(hi * k); stock[s] = Math.round(st * k);
+    // a hunter or the giant with any ground at all keeps at least one
+    if (!COUNTED(s) && k > 0) { clampMin[s] = Math.max(1, clampMin[s]); clampMax[s] = Math.max(1, clampMax[s]); stock[s] = Math.max(clampMin[s], Math.min(clampMax[s], stock[s])); }
+  }
+
+  const deathCycle: number[][] = [];          // hunters: the cycle each death happened in, waiting for a replacement
+  for (let s = 0; s < SPECIES_COUNT; s++) deathCycle.push([]);
+  let lastPhase = -1, lastCycle = -1, beats = 0;
+  const eaten = new Float32Array(ROOM_COUNT), base = new Float32Array(ROOM_COUNT), bonus = new Float32Array(ROOM_COUNT);
+  const roomName = (r: number) => def.rooms[r]?.id ?? `room${r}`;
+  const roomOfXY = (wx: number, wy: number) => Math.floor(wy / (TILE * 36)) * MAP_COLS + Math.floor(wx / (TILE * COLS));
+
+  const recordCount = (env: SimEnv, species: number, room: number) => {
+    const st = env.store;
+    let n = 0;
+    for (let i = 1; i < st.high; i++) {
+      if (!st.alive[i] || st.species[i] !== species) continue;
+      if (room >= 0 && roomOfXY(st.x[i], st.y[i]) !== room) continue;
+      n++;
+    }
+    return n;
+  };
+  const total = (env: SimEnv, eco: EcoEcology, species: number) => {
+    let n = recordCount(env, species, -1);
+    if (COUNTED(species)) for (let id = 0; id < table.nodes.length; id++) n += eco.counts[id * SPECIES_COUNT + species];
+    return n;
+  };
+  const roomTotal = (env: SimEnv, eco: EcoEcology, room: number, species: number) => {
+    let n = recordCount(env, species, room);
+    if (COUNTED(species)) for (const id of table.byRoom[room]) n += eco.counts[id * SPECIES_COUNT + species];
+    return n;
+  };
+
+  const px = new Float32Array(2);
+  const nodePx = (nav: EcoNav, node: number, body: number) => {
+    const n = table.nodes[node], t = nav.anchor(node, body as never);
+    const ox = (n.room % MAP_COLS) * COLS, oy = Math.floor(n.room / MAP_COLS) * 36;
+    px[0] = (t >= 0 ? ox + (t % COLS) : n.tx) * TILE + 2.5;
+    px[1] = (t >= 0 ? oy + Math.floor(t / COLS) : n.ty) * TILE + 2.5;
+  };
+
+  /** Nodes where a counted species may sit in a room, for stocking. */
+  const grazerNodes = (nav: EcoNav, eco: EcoEcology, room: number, species: number): number[] => {
+    const out: number[] = [];
+    const body = BODY_OF[species];
+    const ox = (room % MAP_COLS) * COLS * TILE;
+    for (const id of table.byRoom[room]) {
+      const n = table.nodes[id];
+      if (nav.anchor(id, body as never) < 0) continue;
+      // a raft needs a bead-string within its 60 px reach along the line (CREATURES.md 2.1)
+      const nx = n.tx * TILE + 2.5;
+      const hasString = eco.sites(room).some((s) => s.kind === 'string' && Math.abs(ox + s.tx * TILE + 2.5 - nx) <= 60);
+      // a Stud's node must be dry at the low-tide step (a node drowned at every tide is no home)
+      if (species === SPECIES.STUD && nav.depthAt(room, nav.anchor(id, body as never), 0) >= 0) continue;
+      if (species === SPECIES.STUD && (n.kind === 'site' || (n.kind === 'home' && table.home[id] === SPECIES.STUD))) out.push(id);
+      if (species === SPECIES.FLOAT && hasString && (n.kind === 'water' || (n.kind === 'home' && table.home[id] === SPECIES.FLOAT))) out.push(id);
+    }
+    return out;
+  };
+
+  const release = (env: SimEnv, eco: EcoEcology, nav: EcoNav, species: number, why: string): boolean => {
+    const rng = env.rng.world;
+    if (COUNTED(species)) {
+      // the lair room with the most room under its cap; the home node there, else a feeding node
+      let bestRoom = -1, room = -1, bestScore = -Infinity;
+      for (let r = 0; r < ROOM_COUNT; r++) {
+        if (!table.gridded[r] || r === env.view.room) continue;
+        const nodes = grazerNodes(nav, eco, r, species);
+        if (!nodes.length) continue;
+        const [, hi] = roomRange(def, r, species);
+        // room under its cap, and for Floats a room whose rafts are feeding now
+        const fed = species === SPECIES.FLOAT && eco.meanReserve(r, species) > 0.4 ? 10 : 0;
+        const score = fed + hi - roomTotal(env, eco, r, species) + rng.next() * 0.01;
+        if (score > bestScore) { bestScore = score; bestRoom = r; }
+      }
+      room = bestRoom;
+      if (room < 0) return false;
+      const nodes = grazerNodes(nav, eco, room, species);
+      const node = nodes[rng.int(nodes.length)];
+      eco.addCount(room, node, species as SpeciesId, 1);
+      const i = node * SPECIES_COUNT + species;
+      eco.reserves[i] = eco.counts[i] === 1 ? 0.6 : eco.reserves[i];
+      eco.log.push(env.tick, `release ${speciesName(species)} at ${roomName(room)} node ${node} (${why})`);
+      return true;
+    }
+    const lair = lairs[species];
+    if (!lair.length) return false;
+    // the lair with the most prey and the fewest of its kind in its room (a Lintel's prey here
+    // is the Floats, the only prey in play in round 1)
+    let node = -1, fewest = Infinity;
+    for (const id of lair) {
+      const r = table.nodes[id].room;
+      if (r === env.view.room) continue;                         // never in view (4.2 item 2)
+      const prey = species === SPECIES.LINTEL ? roomTotal(env, eco, r, SPECIES.FLOAT) : 0;
+      const c = 2 * recordCount(env, species, r) - prey + rng.next() * 0.01;
+      if (c < fewest) { fewest = c; node = id; }
+    }
+    if (node < 0) return false;
+    nodePx(nav, node, BODY_OF[species]);
+    const seed = hashU32(env.rng.seed, env.tick, (species << 16) ^ node);
+    const i = env.store.spawn(species as SpeciesId, px[0], px[1], seed);
+    if (i < 0) return false;
+    env.store.home[i] = node;
+    env.store.node[i] = node;
+    env.store.timer[i] = 0;
+    env.store.hunger[i] = 0.3;
+    env.store.reserve[i] = 1;
+    eco.log.push(env.tick, `release ${speciesName(species)} #${i} at ${roomName(table.nodes[node].room)} node ${node} (${why})`);
+    return true;
+  };
+
+  const seedWorld = (env: SimEnv, eco: EcoEcology, nav: EcoNav) => {
+    const rng = env.rng.world;
+    for (let s = 1; s < SPECIES_COUNT; s++) {
+      inPlay[s] = (ROUND1.includes(s) || env.species.defs[s] !== undefined) && lairs[s].length > 0 ? 1 : 0;
+      if (COUNTED(s) && inPlay[s]) {
+        // a lair is any home of the species; the census may also sit on feeding nodes
+        let ok = false;
+        for (let r = 0; r < ROOM_COUNT; r++) if (grazerNodes(nav, eco, r, s).length) ok = true;
+        if (!ok) inPlay[s] = 0;
+      }
+    }
+    for (const sp of [SPECIES.STUD, SPECIES.FLOAT]) {
+      if (!inPlay[sp]) continue;
+      // share the opening stock over rooms by their 4.1 range, then over their nodes
+      const want: number[] = [];
+      let sum = 0;
+      for (let r = 0; r < ROOM_COUNT; r++) {
+        const ok = table.gridded[r] && grazerNodes(nav, eco, r, sp).length > 0;
+        const [lo, hi] = roomRange(def, r, sp);
+        want.push(ok ? (lo + hi) / 2 : 0);
+        sum += want[r];
+      }
+      let left = stock[sp];
+      for (let r = 0; r < ROOM_COUNT && sum > 0; r++) {
+        const nodes = grazerNodes(nav, eco, r, sp);
+        if (!nodes.length) continue;
+        let n = Math.min(Math.round((stock[sp] * want[r]) / sum), left);
+        left -= n;
+        for (let k = 0; n > 0; k++, n--) {
+          const node = nodes[(k + rng.int(nodes.length)) % nodes.length];
+          const i = node * SPECIES_COUNT + sp;
+          eco.counts[i] += 1;
+          eco.reserves[i] = 0.6 + 0.2 * rng.next();
+        }
+      }
+    }
+    for (let s = 1; s < SPECIES_COUNT; s++) {
+      if (!inPlay[s] || COUNTED(s)) continue;
+      for (let k = 0; k < stock[s]; k++) release(env, eco, nav, s, 'opening stock');
+    }
+    for (let s = 1; s < SPECIES_COUNT; s++) if (inPlay[s]) {
+      eco.log.push(env.tick, `stock ${speciesName(s)} ${total(env, eco, s)} (clamp ${clampMin[s]}-${clampMax[s]}${share[s] < 1 ? `, share ${share[s].toFixed(2)} of the map` : ''})`);
+    }
+  };
+
+  const d: Director = {
+    clampMin, clampMax, stock, share, inPlay, noBreed, lairs,
+    seeded: false,
+    total, roomTotal,
+    pressure: (room) => (room >= 0 && room < ROOM_COUNT ? bonus[room] : 0),
+    tick(env, eco) {
+      const nav = isEcoNav(env.nav) ? env.nav : null;
+      if (!nav) return;
+      const tide = env.clock.tide;
+      if (!d.seeded) {
+        d.seeded = true;
+        seedWorld(env, eco, nav);
+        lastPhase = tide.phase; lastCycle = tide.cycle;
+        for (let r = 0; r < ROOM_COUNT; r++) base[r] = roomTotal(env, eco, r, SPECIES.STUD) + roomTotal(env, eco, r, SPECIES.FLOAT);
+      }
+      // the tide's own events, for the log (R9)
+      for (const e of env.events.now) {
+        if (e.kind === 'knock') eco.log.push(env.tick, 'knock');
+        else if (e.kind === 'death') {
+          const r = roomOfXY(e.wx, e.wy);
+          eco.log.push(env.tick, `death ${speciesName(e.species)}${e.id >= 0 ? ` #${e.id}` : ''} in ${roomName(r)} by ${e.by < 0 ? 'starvation' : e.by === 0 ? 'the player' : `#${e.by}`}`);
+          if (e.by === 0 && (e.species === SPECIES.STUD || e.species === SPECIES.FLOAT) && r >= 0 && r < ROOM_COUNT) {
+            eaten[r]++;
+            if (base[r] > 0 && eaten[r] / base[r] > 0.3 && bonus[r] === 0) { bonus[r] = 0.2; eco.log.push(env.tick, `pressure valve ${roomName(r)}: hunters +0.2 to investigate`); }
+          }
+          if (!COUNTED(e.species) && e.species !== SPECIES.PLAYER) deathCycle[e.species].push(tide.cycle);
+        }
+      }
+      if (tide.beat) beats++;
+      if (tide.phase === lastPhase) return;
+      // a phase change
+      const was = lastPhase;
+      lastPhase = tide.phase;
+      if (tide.phase === PHASE.FLOOD) eco.log.push(env.tick, `flood, cycle ${tide.cycle}`);
+      if (tide.phase === PHASE.EBB) eco.log.push(env.tick, `ebb, ${beats} beats this tide`);
+      if (tide.cycle !== lastCycle) {
+        lastCycle = tide.cycle;
+        beats = 0;
+        for (let r = 0; r < ROOM_COUNT; r++) {
+          eaten[r] = 0; bonus[r] = 0;
+          base[r] = roomTotal(env, eco, r, SPECIES.STUD) + roomTotal(env, eco, r, SPECIES.FLOAT);
+        }
+      }
+      if (tide.phase !== PHASE.LOW_SLACK && tide.phase !== PHASE.HIGH_SLACK) return;
+      void was;
+      eco.log.push(env.tick, tide.phase === PHASE.LOW_SLACK ? 'low slack' : 'high slack');
+      for (let s = 1; s < SPECIES_COUNT; s++) {
+        if (!inPlay[s]) continue;
+        const n = total(env, eco, s);
+        noBreed[s] = n >= clampMax[s] ? 1 : 0;
+        if (n < clampMin[s]) {
+          // the lairs release what the clamp is short of, one at a time
+          for (let k = n; k < clampMin[s]; k++) if (!release(env, eco, nav, s, `under the clamp: ${k} < ${clampMin[s]}`)) break;
+          continue;
+        }
+        // a dead hunter comes back from its lair after two tides
+        const dc = deathCycle[s];
+        if (dc.length && tide.cycle - dc[0] >= 2) {
+          dc.shift();
+          if (n < stock[s]) release(env, eco, nav, s, 'replacement after two tides');
+        }
+      }
+    },
+  };
+  return d;
+}
+
+export function speciesName(s: number): string {
+  return ['player', 'float', 'stud', 'turnkey', 'lintel', 'shutter', 'caisson'][s] ?? `species${s}`;
+}

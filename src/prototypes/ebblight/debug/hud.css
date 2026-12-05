@@ -1,0 +1,85 @@
+/* Debug HUD (ENGINE.md 6.1, assignment 12). Never on the canvas, never over Pause: Pause sits at
+   the top of the right gutter (landscape) or at the right end of the hint row (portrait), so the
+   HUD takes the top-left corner of the game's own box (the left gutter's top is empty: the keys
+   and the move pad sit at its bottom). */
+.eb-hud {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(8px + env(safe-area-inset-left));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 16px));
+  font: 13px/1.35 system-ui, sans-serif;
+  color: #ccd3b8;
+  pointer-events: none;
+}
+.eb-hud > * { pointer-events: auto; }
+.eb-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 12px;
+  border: 1px solid #3d5254;
+  border-radius: 8px;
+  background: #0a1016;
+  color: #ccd3b8;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-1, 100ms) var(--ease-out, ease-out), transform var(--dur-1, 100ms) var(--ease-out, ease-out);
+}
+@media (hover: hover) {
+  .eb-hud-btn:hover:not(:disabled) { background: #1b2a33; border-color: #5e736c; }
+}
+.eb-hud-btn:active:not(:disabled) { background: #04060a; transform: scale(0.96); }
+.eb-hud-btn:focus-visible { outline: 2px solid var(--focus, #8cdbe4); outline-offset: 2px; }
+.eb-hud-btn[aria-expanded='true'], .eb-hud-btn[aria-pressed='true'] { border-color: #8cdbe4; background: #103547; }
+.eb-hud-btn:disabled { opacity: 0.45; cursor: default; }
+.eb-hud-btn.is-busy { cursor: progress; opacity: 1; }
+.eb-hud-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #3d5254;
+  border-radius: 12px;
+  background: rgba(4, 6, 10, 0.92);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  transition: opacity var(--dur-2, 160ms) var(--ease-out, ease-out), transform var(--dur-2, 160ms) var(--ease-out, ease-out);
+}
+.eb-hud-panel[hidden] { display: none; }
+.eb-hud-graph { width: 240px; height: 48px; image-rendering: pixelated; background: #0a1016; border-radius: 6px; }
+.eb-hud-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.eb-hud-stats dt { color: #8fa08f; }
+.eb-hud-stats dd { margin: 0; }
+.eb-hud-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.eb-hud-status { margin: 0; color: #8fa08f; min-height: 1.35em; }
+.eb-hud-table {
+  margin: 0;
+  max-height: 40vh;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: 6px;
+  background: #0a1016;
+  font: 12px/1.4 ui-monospace, monospace;
+  white-space: pre;
+}
+.eb-hud-table[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .eb-hud-btn, .eb-hud-panel { transition: none; }
+}

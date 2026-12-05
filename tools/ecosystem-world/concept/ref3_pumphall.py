@@ -465,11 +465,13 @@ for s in studs:
 # 8. WATER: the wet rule, in the wheel pit only
 # =========================================================================
 under = (Y > YS) & (X >= PIT0) & (X < LEDGE0)
-wcol, wband = water_body(S, YS, sh_on, food_I)
 img = np.where((machine & under)[..., None], lin('K1'), img)       # under the line the wheel is a thing that blocks lit water
-murk = np.where(is_far, 1.0, np.where(machine, 0.45, 0.72))
+steps, murk_s, murk_t = wet_layers(is_far, machine)
+murk_s = np.where(machine, 0.45, murk_s)            # the wheel stands in the pit, in front of the water's back: less murk
 dry = img
-img = wet_rule(dry, under, wcol, YS, solid, sdepth, actors=actor, murk=murk, mirror_depth=0)
+img, wi = wet_water(dry, under, YS, BED - YS, S, solid, sdepth, steps=steps, murk=(murk_s, murk_t), shaft01=sh_on,
+                    food01=food_I, actors=actor, mirror_depth=0)        # a 17 px pit: the sheet (tau 0)
+wband = wi['band']
 mir, mw = mirror_rows(np.where(is_far[..., None], 0, dry), YS, depth=16, squash=2.0)     # a shallow pit: 16 rows; only bright near things streak
 mw = mw * ~(solid | actor) * (lum(mir) > 0.11)
 img = np.where(((mw > 0.25) & under)[..., None], mir * 0.62, img)

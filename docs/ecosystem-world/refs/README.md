@@ -1,9 +1,11 @@
 # Ebblight reference frames
 
-Four frames, one per biome, painted by code at 320 x 180. They are locked: every engine capture is
-judged beside the frame of its own biome, by the rubric in `../ART_BIBLE.md` section 13. The `@4x`
-files are nearest-neighbour enlargements for looking at; measurements are taken on the 1x files. The
-longer note beside each image (`ref-N-*.md`) lists every measured position.
+Five room frames, painted by code at 320 x 180: one per biome, and a second for the drowned row at
+low tide (ref-6). They are locked: every engine capture is judged beside the frame of its own biome
+and tide, by the rubric in `../ART_BIBLE.md` section 13. A sixth picture, the tide strip (ref-7),
+locks how the water changes between those tides. The `@4x` files are nearest-neighbour enlargements
+for looking at; measurements are taken on the 1x files. The longer note beside each image
+(`ref-N-*.md`) lists every measured position.
 
 | Frame | Biome and tide | Script | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -11,18 +13,26 @@ longer note beside each image (`ref-N-*.md`) lists every measured position.
 | `ref-2-cistern-hightide` | drowned cistern, flood | `ref2_cistern.py` | 34 | 66.2% | 28.9% | 1.4% | 0.80% |
 | `ref-3-pumphall` | dry upper works | `ref3_pumphall.py` | 32 | 57.7% | 23.5% | 2.8% | 0.59% |
 | `ref-4-den` | den, tidal gallery at high tide outside | `ref4_den.py` | 28 | 88.3% | 7.7% | 0.8% | 0.11% |
+| `ref-6-beds-lowtide` | drowned row, low tide | `ref6_beds.py` | 29 | 63.7% | 25.0% | 1.4% | 0.53% |
 
 `palette.png` is the 39-colour palette, one ramp per row. `ref-5-creatures` is the creature model
 sheet: it belongs to `../CREATURES.md`, is painted by `ref5_creatures.py` with the same library, and
-is not one of the four room frames.
+is not one of the room frames. `ref-7-tide-strip` is five panels of ref-6's room, painted by
+`ref7_tidestrip.py`; its numbers are in its own section below.
 
-## What all four share
+Everything below a water line, in every frame, is painted by one function, `eblib.wet_water()`
+(`../ART_BIBLE.md` section 6). Ref-1, ref-3 and ref-6 show it as a sheet, ref-2 and ref-4 as a tank,
+ref-7 on the way from one to the other.
+
+## What all the room frames share
 
 A capture that misses any of these is off-model whatever its biome.
 
 - Play-plane solids are a section: K0 with a K2 hatch every 8 px, a cut line (S1; A2 in the upper
   works) that takes the colour of the light beside it, dashed K3 hidden lines for pipes that run on
-  inside the masonry. Unlit wall keeps its courses in K2/K3 with K1 joints.
+  inside the masonry. Unlit wall keeps its courses in K2/K3 with K1 joints. Solids keep their hatch
+  under water (ref-1 and ref-3 were locked with a plain K0 bed strip under theirs; that strip is
+  accepted as painted and a hatched one in a capture is not a fault).
 - One organ lamp, radius `16 + 40 x glow`, four bands and a hot core, cut by the solids round it.
   Brick colour (B) exists only where that lamp owns the pixel. Food light is verdigris only. Grate
   light is stone below, ash in the upper works.
@@ -35,7 +45,7 @@ A capture that misses any of these is off-model whatever its biome.
 
 ![ref-1](ref-1-gallery-lowtide@4x.png)
 
-Locks the dry rule and every tidal room at low tide; it is the standard the other three were held
+Locks the dry rule and every tidal room at low tide; it is the standard the other frames were held
 to. Tall dark air over a 25 px sheet of water: the line at y 140, the limescale crust at high water
 (y 50) crossing wall, machine and far halls, with the stain, mineral rings and a tick-only gauge
 between them. Three lights that each own their pixels: the player's amber at full glow (radius 56,
@@ -99,6 +109,67 @@ tank lit by ref-2's recipe, and the Shutter's head levelled under the line 14 px
 flat K1 against lit water. Animals: the player at rest (lying, 20 x 5, sac 3 x 2), a stud asleep
 under the lip, a float on the line. Warm, small and still inside; cold, open and moving outside.
 
+## ref-6-beds-lowtide
+
+![ref-6](ref-6-beds-lowtide@4x.png)
+
+Locks the drowned row at low tide (r02 Low Beds, R3), and how a room with no grate stays a
+building: bare feeding beds under dark air, lit by food alone, never a dark cave. The architecture
+carries the frame before any light does. Every solid is a section: the 35 px soffit, the west wall
+and its ledge, four beds and the floor, with hidden lines for a culvert, the rising main, a drain
+and the suction main. Bed B is iron, and iron in section is cross-hatched. The back wall keeps its
+K2/K3 courses with every light off; because the whole room is stained, its baked ambient is higher
+than a gallery's (0.20 to 0.23, against ref-1's 0.07 to 0.17). Two ashlar piers stand under a
+dressed lintel course, a tick-only gauge board hangs on the east pier, the crown pocket's vault
+ring is cut into the soffit, and the east bay opens on a two-tier arcade in three flat dark steps
+(K1, K2, K3, the nearest darkest): unlit far halls are an opening, never a blank wall. No crust:
+the room lies below high water, stained throughout, with mineral rings and a 10 px wet band still
+drying above a 15 px sheet (line y 155, `wet_water` at tau 0). The machine is a sluice-valve disc
+115 px across, fallen and half-buried behind beds B and C. It is a plain plate, never a wheel: a
+cast rim with its bolt circle, a bronze seat ring, a stiffening ring, a boss and a sheared stem
+nut, in flat iron steps. The rivet-buttons on its lower half light it from below and its crown
+falls to unlit iron; no food-lit highlight passes V5. There are three food pools (the disc's
+field, seam-glow up the piers' arrises and the wall over a channel, bead-strings lying along the
+beds and draping to the water) and the Floats' guts. The one warm thing is the player's full-glow
+amber on true brick and ashlar, cut flat by the bed and the line. Animals: the player on bed A,
+Studs in the dark discs they grazed on the disc and shut on its crown and on the east pier, a
+Float in each of the three channels between the beds.
+
+## ref-7-tide-strip
+
+![ref-7](ref-7-tide-strip@4x.png)
+
+Locks how the one wet rule moves as the line moves: ref-6's room at five heights, low tide to full
+flood, five 320 x 180 panels with 4 px ink gutters. All five are painted by ref-6's `render()`, and
+panel 1 is ref-6 pixel for pixel. It is not a room frame: round captures show the engine's r02 at
+the same five lines and are compared with it panel by panel.
+
+| Panel | Line | Column | tau | What it shows | Value row | Below L* 12 | L* 18-50 | Above 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | y 155 | 15 px | 0 | the sheet (ref-6) | low | 63.7% | 25.0% | 1.4% |
+| 2 | y 138 | 32 px | 0.45 | the tank half in | low | 62.8% | 26.8% | 1.2% |
+| 3 | y 113 | 57 px | 1 | a tank to the ledge | flood | 60.8% | 30.8% | 1.6% |
+| 4 | y 68 | 102 px | 1 | the ledge under water | flood | 65.9% | 28.8% | 1.3% |
+| 5 | in r01, 165 px over the soffit | 300 px | 1 | deep flood | deep | 77.3% | 20.2% | 1.2% |
+
+What to look for is that no panel has a look the others lack. At every height the water is flat
+bands with ripple-dashed edges. In panel 2 the tank light has reached W3 in the east bay and the
+layers behind the water have taken their steps from the bed up to about mid-column, as level
+edges; nothing is stippled. In panels 3 and 4 the far arcade stands in lit water as stepped
+silhouettes, the back wall is ink with faint courses, and food light no longer dies with depth, so
+the pools are wider than in air. In panel 5 depth is counted from r01's line far overhead: the
+tank light is gone, the far arcade has sunk into W1 with only its far end at W2, the room is dark
+water lit by its food from below, and only the crown pocket keeps 25 px of air and a line. That
+panel is judged on the value table's deep-flood row, not on ref-2's.
+
+Read right to left the strip is the ebb. The wet band stands 16 px above the falling line in
+panels 2 to 4, has half dried to 10 px at low slack, and is absent at flood. The line goes from
+W5 with T1 over food and guts to T1 over the lit tank. Bead-strings lie along the beds in air,
+trail flat under a shallow surface and stand up in deep water. Studs clamp shut where the water
+reaches them and Floats ride the line. The player's lamp is cut at the line; under water the
+player is a flat K1 silhouette with the sac lit. Every panel passes the measured rubric on its
+own row.
+
 ## How to regenerate
 
 Needs Python 3 with numpy and Pillow, nothing else. No image is read; every pixel comes from the
@@ -110,6 +181,8 @@ python3 ref1_gallery.py      # writes refs/ref-1-gallery-lowtide.png and @4x.png
 python3 ref2_cistern.py
 python3 ref3_pumphall.py
 python3 ref4_den.py
+python3 ref6_beds.py
+python3 ref7_tidestrip.py    # five panels of ref6_beds.render(); prints the rubric for each
 python3 eblib.py             # palette.png, palette@4x.png, and prints each ramp with its L*
 ```
 
@@ -121,9 +194,11 @@ python3 eblib.py             # palette.png, palette@4x.png, and prints each ramp
 - `--lights-off --crops DIR` writes the frame with food and lamps zeroed, in colour and in grey,
   into `DIR` (rubric check 6) and leaves `refs/` alone. `--crops DIR` on a normal run adds 6x to 8x
   close-ups in `DIR`.
-- `eblib.py` is shared. After any change to it, repaint all four frames and the creature sheet
-  (`python3 ref5_creatures.py`), look at each, and update the numbers here, in the per-frame notes
-  and in `../ART_BIBLE.md` section 12. Ref-1 should come out byte-identical unless the change was
-  meant to reach it.
+- `eblib.py` is shared. After any change to it, repaint every frame, the tide strip and the
+  creature sheet (`python3 ref5_creatures.py`), look at each, and update the numbers here, in the
+  per-frame notes and in `../ART_BIBLE.md` section 12. Ref-1 to ref-5 should come out
+  byte-identical unless the change was meant to reach them: they did when the wet rule became one
+  function, and again when its layer steps were changed.
+- `ref7_tidestrip.py` imports `ref6_beds.py`: a change to ref-6's room repaints both.
 - Never edit a PNG by hand. To change a frame, change its script; to change a rule, change
   `../ART_BIBLE.md` first.

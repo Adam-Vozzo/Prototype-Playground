@@ -56,8 +56,9 @@ log), the abstract-world overlay capture, `CREATURES.md` sections 1, 4 and 5.
    feed, move, flee and die: the event log shows it.
 2. **Food chain visible.** Grazing darkens growth; grazed growth regrows; a hunter's catch
    removes a grazer; a death leaves a light-fall.
-3. **Stable.** Over 20 tides every species stays inside its clamps and every room's biomass stays
-   above 30 % (R6). Two runs with the same seed give the same hash.
+3. **Stable.** Over 20 tides every species is inside its clamps at each slack and every room's
+   biomass stays above 30 % (R6); the director releases at most 8 animals of any species (R13).
+   Two runs with the same seed give the same hash.
 4. **The tide moves everyone.** The time-lapse shows each species in a different place and state
    at low, flood, high and ebb, and the knock moves animals before the water does (R6).
 5. **Senses are honest.** An animal reacts to what its senses allow and to nothing else: the
@@ -92,14 +93,17 @@ Evidence: `capture.mjs bench` and `flicker` output, the HUD capture, build outpu
 numbers are from SwiftShader and are comparisons between rounds, not phone numbers; a phone
 number counts only when the owner has run the bench link.
 
-1. **Build.** `npm run build` passes; the main `index-*.js` grew by no more than `meta.ts`; the
-   Ebblight chunk loads only on its route; the debug code is its own chunk.
+1. **Build.** `npm run build` passes; the main `index-*.js` holds no Ebblight code beyond its meta
+   record and its lazy route entry (R13); the Ebblight chunk loads only on its route; the debug
+   code is its own chunk.
 2. **Frame budget.** Bench CPU time per frame (sim, drawing, upload) is inside `ENGINE.md` 3.3's
-   desktop figures; no single frame over three times the median.
+   desktop figures in each of the bench's three states (R13); no single frame over three times
+   the median.
 3. **No per-frame allocation** in the sim or the frame (bench heap trace flat).
 4. **Steady light.** `flicker` on static light is zero over 60 frames; with time frozen two
    frames are identical.
-5. **Deterministic.** Same seed and inputs give the same state hash in Node and in the browser.
+5. **Deterministic.** Same seed and inputs give the same state hash in Node and in the browser,
+   on a script that walks through at least three rooms with animals (R13).
 6. **Room change.** The cut uploads nothing and takes no longer than a normal frame; background
    baking never stalls a frame for more than 4 ms on this machine.
 7. **No regression.** Nothing above is worse than last round by more than 10 % without a stated

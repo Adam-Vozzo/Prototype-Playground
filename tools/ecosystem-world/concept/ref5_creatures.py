@@ -452,31 +452,30 @@ under1 = P1 & (Y > YS1)
 under3 = P3 & (Y > YS3)
 under4 = P4 & (Y > YS4 - 0)
 lid4 = P4 & (Y <= YS4)
-murk1 = np.where(is_far, 1.0, 0.72)
 
-# P1: the gallery sheet
-wc1, wb1 = water_body(S1, YS1, sh1_on, f1)
+# every water here is eblib.wet_water: two sheets (tau 0) and a flood (tau 1)
+# P1: the gallery sheet, a 24 px column
 act1 = ltA['body'] | ltB['body'] | flA['body'] | flB['body']
-img = wet_rule(img, under1, wc1, YS1, solid, sdepth, actors=act1, murk=murk1, mirror_depth=14)
+steps1, murk_s, murk_t = wet_layers(is_far, machine, far_step)    # the bible's layer data, for the two sheets
+img, wi1 = wet_water(img, under1, YS1, BED1 - YS1, S1, solid, sdepth, murk=(murk_s, murk_t), shaft01=sh1_on, food01=f1,
+                     actors=act1, mirror_depth=14)
+wb1 = wi1['band']
 # P3: a 2 px sheet over the bared bed
-wc3, wb3 = water_body(S3, YS3, sh3_on, f3)
-img = wet_rule(img, under3, wc3, YS3, solid, sdepth, actors=csS['body'] | csS['thin'], murk=0.72, mirror_depth=2)
-# P4: a lit tank under a dark lid (ref-2): the far halls' baked light dies with depth,
-# everything behind the water a flat step of its band
-wl4 = water_light(S4, YS4) + tank * (Y > YS4)
-wc4, wb4 = water_ramp(wl4)
+img, wi3 = wet_water(img, under3, YS3, BED3 - YS3, S3, solid, sdepth, murk=(murk_s, murk_t), shaft01=sh3_on, food01=f3,
+                     actors=csS['body'] | csS['thin'], mirror_depth=2)
+wb3 = wi3['band']
+# P4: a lit tank under a dark lid (ref-2), a 70 px column: the far halls' baked light, here
+# this panel's own (brighter behind the two far bays), dies with depth; everything behind
+# the water a flat step of its band. The sheet keeps its own layer data, painted before the
+# rule was one function: the back wall unstepped at murk 0.72, the near piers 2 steps, the
+# two nearest far halls 2 (the bible's tank: wall 3 at murk 0.42, nearest hall 2, then 1)
 fw = np.where(open4 & (far_step >= 0) & (far_step < 4), np.where(far_step <= 1, 2, 1), 0)
 fw = np.where(NEAR_PIERS & P4, 2, fw)                        # the near piers: ink with faint courses
-lev = np.clip(wb4 - fw, 0, 4).astype(int)
-W_LIN = np.array([lin(c) for c in ('W1', 'W2', 'W3', 'W4', 'W5')])
-wc4 = W_LIN[lev]
-f_b = bands(f4, (0.10, 0.28, 0.55), (1, 2, 3), thr=RIPPLE, edge=0.05, px=3.0).astype(int)
-V_LIN = np.array([lin(c) for c in ('V1', 'V2', 'V3')])
-for lv in (1, 2, 3):
-    wc4 = np.where(((f_b >= lv) & (lev < lv + 1))[..., None], V_LIN[lv - 1], wc4)
 act4 = shA['body'] | shB['body'] | csW['body'] | plS['body']
 under4 = under4 & (Y > (YS4 - lift4)[None, :])
-img = wet_rule(img, under4, wc4, YS4, solid, sdepth, actors=act4, murk=np.where(is_far, 1.0, 0.72), mirror_depth=0)
+img, wi4 = wet_water(img, under4, YS4, BED4 - YS4, S4, solid, sdepth, steps=fw, murk=np.where(is_far, 1.0, 0.72),
+                     food01=f4, hold=tank * (Y > YS4), actors=act4, mirror_depth=0)
+wb4, lev = wi4['band'], wi4['lev']
 img = np.where((solid & (under1 | under3 | under4) & (sdepth >= 2))[..., None], solid_col, img)
 # translucent parts under the line: 0.35 of the water behind
 for th in (csW['thin'] & under4,):

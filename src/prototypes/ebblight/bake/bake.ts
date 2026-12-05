@@ -1,0 +1,249 @@
+// The terrain baker (ENGINE.md 1, 2.1 section 4, 4.1; assignment 3): `Baker` and `PaintCtx`.
+// For one room it writes albedo, geom, mark, the light factors (light.b, light.a), the pool
+// masks, the sites and the light groups; light.r, light.g and the food maps are the light
+// baker's. Stages follow the reference painters (eblib.py header, ref1_gallery.py):
+//    1  geometry   the drawn solid mask on a margin of the world grid (grille slots opened),
+//                  depth into wall, signed distance, normals, region (dry, ash, den)
+//    2  G-buffer   brick over the back wall; openings and their ashlar; far halls in flat steps;
+//                  L1 props; the machine (a registered painter, or the stand-in); the tide chart
+//    3  section    every solid pixel as cut ink, hatch, hidden lines and cut lines
+//    4  flora      growth points to colonies on the substrate; sites and thresholds
+//    5  fixtures   rungs, chains, grates, the bore; foreground last
+// A room's bake is a pure function of the world data and the door states: no bake reads another
+// room's bake, and every phase comes from world px. The generator yields after each stage and each
+// prop, about every 2 ms here. Node-safe: no DOM, no clock, erasable syntax only.
+import {
+  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, MAX_LIGHT_GROUPS, PAL, REGION, ROWS, TILE, TILE_ID, W,
+  type Baker, type LightGroup, type Pal, type PropDef, type PropPainter, type RoomBake, type RoomDef, type Side,
+  type WorldGrid,
+} from '../contracts';
+import { hash2, vnoise } from '../core/rng';
+import { growFlora, stampBite } from './flora';
+import { SUB, paintBrick, type TerrainCtx } from './materials';
+import { GENERIC, markLips, openingOf, paintFixtures, paintOpening, paintOpenings, propBox, standInMachine } from './props';
+import { EH, EW, MARGIN, depthIn, paintSection, pipeTileLines, signedDistance, solidKinds, writeGeom } from './section';
+import { paintTideChart } from './tidechart';
+import type { Opening } from './farhalls';
+
+/** A RoomBake with the per-pixel substrate R2 asks for (feature in bits 0-1, material class in
+ *  bits 2-3: see materials.ts SUB).
+ *  CONTRACT: RoomBake has no `substrate`; requested as `substrate: Uint8Array` (W * H) so Studs,
+ *  flora growth in play and the validator's `+` / `*` checks can read the back plane. */
+export interface TerrainBake extends RoomBake { substrate: Uint8Array }
+
+/** A blank RoomBake with every layer allocated. */
+export function emptyBake(room: RoomDef): RoomBake {
+  const groups: LightGroup[] = [];
+  for (let g = 0; g < MAX_LIGHT_GROUPS; g++) groups.push({ kind: 'pool', side: null, from: -1, weights: [0, 0, 0], solved: false });
+  return {
+    room: room.id,
+    albedo: new Uint8Array(W * H * 4), geom: new Uint8Array(W * H * 4),
+    light: new Uint8Array(W * H * 4), mark: new Uint8Array(W * H * 4),
+    food: new Uint8Array(MAX_LIGHT_GROUPS * FOOD_W * FOOD_H),
+    poolMask: new Uint8Array(W * H),
+    groups, sites: [], grateIsAsh: false, shaftShadow: [-3, 3], dirty: 0,
+  };
+}
+
+const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
+
+/** Light groups: slots 0-2 the room's pools A-C, 3-6 bleed through the N, E, S, W edges (where the
+ *  room has an exit there; weights are the light baker's), 7-11 sprouts seeded in play. */
+function makeGroups(world: WorldGrid, room: RoomDef): LightGroup[] {
+  const g: LightGroup[] = [];
+  for (let i = 0; i < 3; i++) g.push({ kind: 'pool', side: null, from: -1, weights: [0, 0, 0], solved: false });
+  for (const side of SIDES) {
+    const has = room.exits.some((e) => e.side === side);
+    const dc = side === 'E' ? 1 : side === 'W' ? -1 : 0, dr = side === 'S' ? 1 : side === 'N' ? -1 : 0;
+    const col = room.col + dc, row = room.row + dr;
+    const nb = has && col >= 0 && row >= 0 && col < 4 && row < 3 ? world.def.rooms.find((r) => r.col === col && r.row === row) : undefined;
+    g.push({ kind: 'bleed', side, from: nb ? nb.index : -1, weights: [0, 0, 0], solved: false });
+  }
+  while (g.length < MAX_LIGHT_GROUPS) g.push({ kind: 'sprout', side: null, from: -1, weights: [0, 0, 0], solved: false });
+  return g;
+}
+
+/** R5(f): the den region is the flood fill from the room's `d` tile, bounded by solids and the
+ *  bore's `O` block, with the rims of the solids round it (3 px). Returns a W * H mask or null. */
+function denRegion(room: RoomDef, solidPx: Uint8Array): Uint8Array | null {
+  const rest = room.marks.find((m) => m.kind === 'rest');
+  if (!rest) return null;
+  const open = (t: number) => t !== TILE_ID.MASONRY && t !== TILE_ID.IRON && t !== TILE_ID.PIPE && t !== TILE_ID.DOOR && t !== TILE_ID.BORE;
+  const seen = new Uint8Array(COLS * ROWS);
+  const stack = [rest.ty * COLS + rest.tx];
+  seen[stack[0]] = 1;
+  while (stack.length) {
+    const k = stack.pop()!;
+    const tx = k % COLS, ty = (k - tx) / COLS;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = tx + dx, ny = ty + dy;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      const n = ny * COLS + nx;
+      if (seen[n] || !open(room.tiles[n])) continue;
+      seen[n] = 1; stack.push(n);
+    }
+  }
+  const m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (seen[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)]) m[y * W + x] = 1;
+  const out = m.slice();
+  let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+  for (let y = Math.max(0, by0 - 3); y <= Math.min(H - 1, by1 + 3); y++) for (let x = Math.max(0, bx0 - 3); x <= Math.min(W - 1, bx1 + 3); x++) {
+    if (m[y * W + x] || !solidPx[y * W + x]) continue;
+    let near = false;
+    for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3 && !near; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < W && yy < H && m[yy * W + xx]) near = true;
+    }
+    if (near) out[y * W + x] = 1;
+  }
+  return out;
+}
+
+export function createBaker(world: WorldGrid, seed: number): Baker {
+  void seed;   // the look is the references': every hash salt is eblib's own constant
+  const painters = new Map<string, PropPainter>(Object.entries(GENERIC));
+  // scratch reused by every bake (a bake runs to completion before the next starts its stage 1)
+  const kinds = new Uint8Array(EW * EH);
+  const scratch = new Int32Array(EW * EH);
+  const sd = new Float32Array(EW * EH);
+
+  function* bakeRoom(room: RoomDef): Generator<number, RoomBake, void> {
+    const b = emptyBake(room) as TerrainBake;
+    b.substrate = new Uint8Array(W * H);
+    b.groups = makeGroups(world, room);
+    const ox = room.col * W, oy = room.row * H;
+    const upper = room.row === 0;
+    const solid = new Uint8Array(W * H);
+    const depth = new Int8Array(W * H);
+    const hidden = new Uint8Array(W * H);
+    const opening = new Uint8Array(W * H);
+    const claimed = new Uint8Array(W * H);
+    let base = true;
+
+    /* 1. geometry */
+    const slots = room.props.filter((p) => p.kind === 'grille').map((p) => propBox(p));
+    solidKinds(world, room, slots, kinds);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) solid[y * W + x] = kinds[(y + MARGIN) * EW + x + MARGIN] ? 1 : 0;
+    depthIn(kinds, depth, scratch);
+    yield 0.05;
+    for (const _ of signedDistance(kinds, sd)) yield 0.1;
+    for (const _ of writeGeom(kinds, sd, b.geom)) yield 0.15;
+    yield 0.2;
+
+    const den = room.lut === 'den' ? denRegion(room, solid) : null;
+    const regionOf = room.lut === 'ash' ? REGION.ASH : room.lut === 'dry' ? REGION.DRY
+      : den ? (upper ? REGION.ASH : REGION.DRY) : REGION.DEN;
+    const albedo = b.albedo, geom = b.geom, mark = b.mark, light = b.light;
+    for (let i = 0; i < W * H; i++) {
+      const reg = den && den[i] ? REGION.DEN : regionOf;
+      geom[i * 4 + 3] = (reg << GEOM.REGION_SHIFT) | (solid[i] ? LAYER.SOLID : LAYER.WALL);
+      light[i * 4 + 2] = 100; light[i * 4 + 3] = 255;
+      b.poolMask[i] = 0xff;
+    }
+
+    const ctx: TerrainCtx = {
+      room, ox, oy, bake: b, solid, substrate: b.substrate, depth, hidden, opening, claimed, upper,
+      surface(x, y, rgb, height, layer, flags = 0) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        x |= 0; y |= 0;
+        const i = y * W + x;
+        if (solid[i] && layer < LAYER.SOLID) return;
+        const o = i * 4;
+        albedo[o] = (rgb >> 16) & 255; albedo[o + 1] = (rgb >> 8) & 255; albedo[o + 2] = rgb & 255;
+        albedo[o + 3] = height < 0 ? 0 : height > 255 ? 255 : height | 0;
+        let f = flags & (GEOM.FLAT | GEOM.OVER | GEOM.COPPER);
+        if (layer === LAYER.FAR || layer === LAYER.MACHINE) f |= GEOM.FLAT;
+        geom[o + 3] = (geom[o + 3] & 0xc0) | (layer & GEOM.LAYER_MASK) | f;
+        mark[o] = 0; mark[o + 1] = 0; mark[o + 2] = 0; mark[o + 3] = 0;
+        const mat = b.substrate[i] & SUB.MAT_MASK;
+        if (layer === LAYER.MACHINE && mat !== SUB.MAT_IRON && mat !== SUB.MAT_COPPER) b.substrate[i] = SUB.MAT_IRON;
+        else if (layer === LAYER.FAR) b.substrate[i] = 0;
+        if (!base) claimed[i] = 1;
+      },
+      exact(x, y, pal: Pal, flags = 0) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const o = ((y | 0) * W + (x | 0)) * 4;
+        mark[o] = pal + 1; mark[o + 1] = 0; mark[o + 2] = 0; mark[o + 3] = flags & 255;
+        const c = PAL[pal];
+        albedo[o] = c >> 16; albedo[o + 1] = (c >> 8) & 255; albedo[o + 2] = c & 255;
+        if (!base) claimed[(y | 0) * W + (x | 0)] = 1;
+      },
+      factor(x, y, all, organ) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const o = ((y | 0) * W + (x | 0)) * 4;
+        light[o + 2] = Math.max(0, Math.min(255, Math.round(all * 100)));
+        light[o + 3] = Math.max(0, Math.min(255, Math.round(organ * 255)));
+      },
+      maskPool(x, y, bits) {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        b.poolMask[(y | 0) * W + (x | 0)] = bits & 255;
+      },
+      hash: (wx, wy, salt) => hash2(wx, wy, salt),
+      noise: (wx, wy, salt) => vnoise(wx, wy, salt),
+    };
+
+    /* 2. G-buffer: the back wall, openings, far halls */
+    paintBrick(ctx, 0, 0, W - 1, H / 2 - 1);
+    yield 0.25;
+    paintBrick(ctx, 0, H / 2, W - 1, H - 1);
+    base = false;
+    yield 0.3;
+    const openings: Opening[] = [];
+    for (const p of room.props) {
+      const op = openingOf(p);
+      if (!op) continue;
+      openings.push(op);
+      paintOpening(ctx, op, p.layer <= LAYER.MACHINE ? LAYER.WALL : p.layer);
+    }
+    paintOpenings(ctx, room, openings, upper || room.lut === 'ash');
+    yield 0.4;
+
+    // props by layer, file order inside a layer: L1 fittings, then the machine and L2 props
+    const call = (p: PropDef) => {
+      const painter = p.kind === 'machine' ? painters.get(`machine:${p.args.kind ?? ''}`) ?? standInMachine : painters.get(p.kind);
+      if (painter) painter(ctx, p);
+    };
+    for (const layer of [LAYER.WALL, LAYER.MACHINE]) {
+      for (const p of room.props) {
+        if (p.layer !== layer || p.kind === 'arch' || p.kind === 'bay' || p.kind === 'farhall') continue;
+        call(p);
+        yield 0.4 + 0.2 * (layer === LAYER.MACHINE ? 1 : 0.5);
+      }
+    }
+    for (const p of room.props) if (p.layer !== LAYER.WALL && p.layer !== LAYER.MACHINE && p.layer !== LAYER.FRONT && p.kind !== 'farhall') call(p);
+    paintTideChart(ctx, room);
+    yield 0.65;
+
+    /* 3. section */
+    pipeTileLines(ctx, room);
+    paintSection(ctx, kinds);
+    yield 0.75;
+
+    /* 4. flora */
+    markLips(ctx);
+    b.sites = growFlora(ctx, room);
+    yield 0.9;
+
+    /* 5. fixtures, then the foreground over everything */
+    paintFixtures(ctx, room);
+    for (const p of room.props) if (p.layer === LAYER.FRONT) call(p);
+
+    // GEOM.COPPER (R2) follows the substrate: every pixel a painter marked copper says so in geom,
+    // whether or not it passed the flag to surface() (integration, assignment 15)
+    for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_COPPER) b.geom[i * 4 + 3] |= GEOM.COPPER;
+
+    const grilles = room.props.filter((p) => p.kind === 'grille');
+    b.grateIsAsh = grilles.some((p) => p.args.light === 'ash')
+      || (!grilles.some((p) => p.args.light === 'stone') && (room.lut === 'ash' || upper));
+    b.dirty = DIRTY.ALBEDO | DIRTY.GEOM | DIRTY.LIGHT | DIRTY.MARK;
+    yield 1;
+    return b;
+  }
+
+  return {
+    register(kind, painter) { painters.set(kind, painter); },
+    bake: bakeRoom,
+    stampBite(bake, x, y, r) { stampBite(bake, x, y, r); },
+  };
+}
