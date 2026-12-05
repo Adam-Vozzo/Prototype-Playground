@@ -151,6 +151,11 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 `rounds/round-2-briefs/`, and the architect writes the seams between builders to
 `rounds/round-2-interfaces.md`.
 
+**Also running**: workflow `ebblight-motion-principles`, run `wf_2c116aa5-de3`, for the owner's
+motion guidance (R14): a research digest (`research/animation-principles.md`), `MOTION.md`, a lead
+animation director's review of it, then `kit/motion.ts`. The briefs of builders Y1, S1, S2, E2, T1,
+M and D already carry R14.
+
 Workflow steps, two agents at a time:
 
 1. **Architect's pass** (one agent, Fable). Widens `contracts.ts` for the round (the open rows
