@@ -267,7 +267,21 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
           }
           if (id < 0) continue;
         }
-        make(e, eco, s, id, memoX[k], memoY[k], memoSeed[k], memoRes[k]);
+        let mx = memoX[k], my = memoY[k];
+        // R13, R12: a remembered Float comes back where it was only if that place is still on its
+        // pool's line and RAFT.SPACING from every other Float; the tide may have moved the line or
+        // the count rules put two on one spot while the view was away. Else it takes its pool's
+        // next free place along the line (a stranded Float on a dry ledge keeps its place).
+        if (s === SPECIES.FLOAT && nav.lineSpan(id, nav.step, span)) {
+          const ly = Math.floor(room / MAP_COLS) * H + span[0] * TILE;
+          let bad = Math.abs(my - ly) > TILE + 2 && my > ly;
+          for (let j = 1; j < store.high && !bad; j++) {
+            if (!store.alive[j] || !store.real[j] || store.species[j] !== SPECIES.FLOAT) continue;
+            if (Math.abs(store.x[j] - mx) < RAFT.SPACING && Math.abs(store.y[j] - my) <= 3 * TILE) bad = true;
+          }
+          if (bad && floatPlace(nav, room, id, memoSeed[k])) { mx = px[0]; my = px[1]; }
+        }
+        make(e, eco, s, id, mx, my, memoSeed[k], memoRes[k]);
       }
     }
     memoN[room] = 0; memoTick[room] = -1e9;

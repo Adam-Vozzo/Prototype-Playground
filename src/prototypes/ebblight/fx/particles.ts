@@ -131,6 +131,11 @@ export function createParticles(): Fx {
   }
 
   return {
+    get live() {                                 // Stats.counts.particles: particles alive now
+      let n = 0;
+      for (let i = 0; i < MAX_PARTICLES; i++) if (kind[i] !== KIND.NONE) n++;
+      return n;
+    },
     enterRoom(env) {
       for (let i = 0; i < MAX_PARTICLES; i++) kind[i] = KIND.NONE;
       drips = 0; motes = 0;

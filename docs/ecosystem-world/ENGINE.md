@@ -5,13 +5,15 @@ passes, room changes, determinism, the tools and the round-1 work split. Visual 
 `ART_BIBLE.md`; rooms and the tide from `WORLD.md`; animals from `CREATURES.md`; measurements from
 `research/techniques.md` (cited as T §x). The painters in `tools/ecosystem-world/concept/` are the
 executable spec of the look: where this file and a painter disagree about a pixel, the painter wins.
-Where this file and `RULINGS.md` disagree, the rulings win; they are cited as R1 to R11. Species
+Where this file and `RULINGS.md` disagree, the rulings win; they are cited as R1 to R14. Species
 names are capitalised when they mean the animal (Float, Stud, Turnkey, Lintel, Shutter, Caisson).
 
-**`contracts.ts` is the truth where it differs from section 2.1.** Section 2 is the round-0 text and
-is not edited between waves; the foundation (assignment 1) applied two accepted changes in the
-file: `SaveState` gained `clockOffset`, `worldRng`, `wakeDen` and `secrets`, and `InputSource`
-gained `pad()`. Contract requests made by the rulings are listed in 9.2, to be filed in `STATUS.md`.
+**`contracts.ts` is the truth.** Since round 2 section 2.1 points to the file instead of copying
+it, and 2.4 lists every change made to it. Contract requests are filed in `STATUS.md`; those made by
+the rulings in round 0 are listed in 9.2. Round 2 brought this file in line with what is built and
+with R12 and R13: the background budget (3.2f), the bench state (3.3), the failure states (3.5),
+the import rule and its lint (1), one light in Node and in the browser (5.1), and the round's
+debug and capture calls (6.1).
 
 Evidence labels: **[V]** measured for this file (4-core Xeon VM, Node 22.23.5, Playwright Chromium
 on SwiftShader); **[T]** measured in `techniques.md`; **[E]** estimate. Phone CPU numbers are desktop
@@ -59,7 +61,7 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 
 | File | Owner | Node | One responsibility | Exports other modules use |
 | --- | --- | --- | --- | --- |
-| `meta.ts` | F | | Library card. Imports only the `PrototypeMeta` type. `hidden: true` until the lead lists it | default |
+| `meta.ts` | F | | Library card. Imports only the `PrototypeMeta` type. `hidden: true` until the lead lists it (R13: when the loop ends or the owner asks); listing it means setting the flag false, adding its row to `README.md`'s table and its line to the prototypes tree | default |
 | `index.ts` | F | | `mount`: styles, shell, world sources, game, optional debug chunk, cleanup | `mount` |
 | `style.css` | U | | Every class prefixed `eb-` | |
 | `contracts.ts` | F | . | Section 2, plus the accepted changes (the file is the truth) | everything |
@@ -70,11 +72,11 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `core/sim.ts` | F | . | Builds `SimEnv`; owns the tick order (3.1), the state hash, save and load | `createSim(src, seed)` |
 | `core/bakery.ts` | F | . | Round 2: `Bakery`, every room's CPU bake for one world (terrain, light solve, sprouts), the same code in Node and in the browser. The third composition root: it wires the terrain baker, the machine painters and the light baker | `createBakery(world, seed, sites)` |
 | `core/game.ts` | F | | Browser composition root: sim, bakers, pipeline, shell; view, bake queue, room cut, tier governor; the save in `localStorage` under `ebblight:` (round 2) | `createGame(shell, src, opts)` |
-| `core/loop.ts` | F | | rAF accumulator, pause on a hidden tab, freeze and step hooks | `startLoop` |
+| `core/loop.ts` | F | | rAF accumulator, pause on a hidden tab, freeze and step hooks; round 2: `halted` stops ticks, frames and idle work while the picture is gone | `startLoop(hooks, signal)` |
 | `world/roomfile.ts` | W | . | Parse `.room` files and `world.map` | `parseWorld(src)` |
 | `world/validate.ts` | W | . | Validator rules (WORLD.md 4.3 and 4.5 below) | `validate(def)` |
 | `world/grid.ts` | W | . | `WorldGrid`: tiles, doors, `sd()` | `createGrid(def)` |
-| `world/movers.ts` | W | . | `Movers`: crosshead, flap, clack, flywheel spokes and the door rules (round 2; an empty list in round 1) | `createMovers(world)` |
+| `world/movers.ts` | W | . | `Movers`: the door rules and every door drawn per frame (r22's clack and flap), and the r31 / r32 ebb spill as non-solid movers that carry what is in them (round 2, WD4). The crosshead's lift and the flywheel's spokes are still to come | `createMovers(world)` |
 | `world/world.map`, `world/rooms/rCR.room` | W | | The data: 12 room files and the world block | read as raw text |
 | `bake/bake.ts` | T | . | `Baker`: step list, `PaintCtx`, solid mask, distance field, normals | `createBaker(world, seed)` |
 | `bake/materials.ts` | T | . | Brick, ashlar, iron plate, rivets, copper pipe, limescale: albedo and height | 2.2 |
@@ -83,15 +85,15 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `bake/farhalls.ts` | T | . | L0 arcades in flat steps, with their step numbers | |
 | `bake/flora.ts` | T | . | Growth points to colonies on the substrate; site ids, thresholds, bloom class; bites | `stampBite` through `Baker` |
 | `bake/props.ts` | T | . | Generic props: arch, bay, pier, grille bars, gauge, pipe, rod, chain, fg, flange, door, slit, and a plain stand-in machine | |
-| `bake/machines/<kind>.ts` | M | . | One painter per machine (12 in the end) | `paint: PropPainter` |
+| `bake/machines/<kind>.ts` | M | . | One painter per machine (12 in the end; all seven of round 1's stand-ins painted in round 2). A painter may be a generator, run one step at a time; `draw.ts` holds the strokes the round-2 painters share | `paint: PropPainter` |
 | `bake/machines/index.ts` | M | . | The list of machine painters | `MACHINES` |
 | `light/lightbake.ts` | L | . | Ambient map, grate shafts, food-map solver, bleed groups | `createLightBaker(world)` |
 | `light/lightfield.ts` | L | . | `LightField`: what the senses read | `createLightField(...)` |
 | `gfx/gl.ts` | R | | Program, texture, target, uniform cache, dispose (from `pixel-room/gfx.ts`) | |
-| `gfx/pipeline.ts` | R | | `Pipeline`: texture sets, the four passes, views, tiers, context loss | `createPipeline(canvas, tier)` |
+| `gfx/pipeline.ts` | R | | `Pipeline`: texture sets, the four passes, views, tiers, context loss and restore, shader warm-up | `createPipeline(canvas, tier, signal?)` |
 | `gfx/shaders/{common,composite,bloom,grade}.ts` | R | | GLSL sources as strings | |
 | `gfx/palette.ts` | R | | Linear palette, the 16 sub-palettes, lookup atlas builder, mirror table | |
-| `gfx/dynlayer.ts` | R | . | `DynLayer` and `LampList` | `createDynLayer`, `createLampList` |
+| `gfx/dynlayer.ts` | R | . | `DynLayer`, `LampList` and (round 2) `MotionTrace` | `createDynLayer`, `createLampList`, `createMotionTrace` |
 | `gfx/caustics.ts` | R | | The 64 x 64 filament tile, made in code at boot | |
 | `water/tide.ts` | H | . | Levels, sills, pockets, the lagging room, per-room bodies, wet band, currents | `createWater(...)`, `fillWorld(...)` |
 | `water/surface.ts` | H | . | Surface springs, splashes, rings, lift, `S(x)`, column packing | |
@@ -104,6 +106,7 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `kit/raster.ts` | K | . | Tone grid: capsule, 1 px line, polygon, stamp, broken rim | 2.2 |
 | `kit/senses.ts` | K | . | Sight, sound, pressure, awareness, ghosts | 2.2 |
 | `kit/brain.ts` | K | . | Needs, utility pick with inertia, relationship lookups | 2.2 |
+| `kit/motion.ts` | K | . | Round 2 (R14; written by the motion workflow, owner K for the lint): eases, the area-keeping squash pair, move envelopes, swing arcs, follow presets (`MOTION.md` 6) | 2.2 |
 | `fx/strings.ts` | K | | Bead-strings: ropes that hang or float, shortened by grazing | `createStrings(): Fx` |
 | `species/<name>.ts` | S | . | One file per species: `float`, `stud`, `turnkey`, `lintel`, `shutter`, `caisson` | `def: SpeciesDef` |
 | `species/index.ts` | S | . | The list of species | `SPECIES_DEFS` |
@@ -115,11 +118,11 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `eco/nav.ts` | E | . | Nodes, tile classes, distance fields, jump links, tide-step costs | `createNav(world, water)` |
 | `player/input.ts` | P | | `InputSource`: keyboard, pad state, scripted input | `createInput(signal)` |
 | `player/player.ts` | P | . | The player's body, moves, glow, reserve, eating, dying | `createPlayer()` |
-| `player/rig.ts` | P | . | The player's rig and drawing | |
-| `ui/shell.ts` | U | | `Shell`: stage, canvas fit, boot status, failure, pause menu, settings | `createShell(root, signal)` |
+| `player/rig.ts` | P | . | The player's rig and drawing (round 2: the spine rig, `MOTION.md` 3.1) | `createRig()` |
+| `ui/shell.ts` | U | | `Shell`: stage, canvas fit, boot status, failure and interrupt panel, pause menu, settings | `createShell(root, signal, input)` |
 | `ui/touchpad.ts` | U | | Move pad and buttons; writes pad state for `input.ts` | |
-| `ui/audio.ts` | U | | Round 2: beat, knock, drips and splashes from `events`, through `src/lib/audio.ts`; a haptic tick on the beat | |
-| `debug/api.ts` | D | | `window.__eb` | `install(game)` |
+| `ui/audio.ts` | U | | Beat, knock, drips and splashes from `events`, through `src/lib/audio.ts`; a haptic tick on the beat. Still the foundation's stub at the end of round 2 (the only one left) | |
+| `debug/api.ts` | D | | `window.__eb` (6.1) | `install(game, signal)` |
 | `debug/overlay.ts` | D | | 2D marks over the canvas: nav, senses, ids, abstract world, light, water | |
 | `debug/hud.ts` | D | | Frame-time graph and counters | |
 | `debug/capture.ts` | D | | In-page snapshot, contact sheet, flicker and bench | |
@@ -131,7 +134,7 @@ Dev tools, in `tools/ecosystem-world/` (plain Node `.mjs` and Python, never bund
 | `lib/ts-loader.mjs` | W | Loader hook: extension-less imports resolve to `.ts`, `?raw` becomes a string module |
 | `validate-rooms.mjs` | W | Runs `validate()` on the real room files; prints the report of WORLD.md 5.5 |
 | `soak.mjs` | E | Headless sim for N tides: populations, biomass, hashes |
-| `lint-sim.mjs` | F | Fails on `Math.random`, `Date`, `performance.now`, DOM globals, `globalThis`, `enum` or `namespace` in a Node-marked file, and (round 2) on any import across owners that the rule below does not allow, type-only imports included |
+| `lint-sim.mjs` | F | Two checks. Node marks: a Node-marked file may not use `Math.random`, `Date`, `performance`, DOM globals, timers, `globalThis` or `window` in any form (R13: no debug globals in the sim), `import.meta`, `?raw` imports, non-erasable TypeScript, or relative imports of files that are not Node-marked. Owners (round 2, R13): on every `.ts` file of the game, any import across owners that the rule below does not allow, type-only imports included, fails, and so does a file with no owner in its `OWNERS` list |
 | `capture.mjs`, `lib/browser.mjs` | D | Playwright capture commands (6.2) |
 | `measure.py` | D | The art bible's measured rubric on a capture, through `eblib.rubric()` |
 | `scenarios.json` | D | The fixed list of shots: room, tide, seed, player tile and glow, scripted input |
@@ -139,765 +142,77 @@ Dev tools, in `tools/ecosystem-world/` (plain Node `.mjs` and Python, never bund
 
 Rules for every file:
 
-- Across owners a file imports only `contracts.ts`, `core/rng.ts`, `core/shapes.ts`, `kit/*` and,
-  for machine painters, the `bake/materials.ts` helpers of 2.2. Factories are wired together in
-  `core/sim.ts`, `core/game.ts` and (round 2) `core/bakery.ts`, and nowhere else. `lint-sim.mjs`
-  checks this rule on every file; a type another owner needs belongs in `contracts.ts`.
+- **The import rule** (R13: it stands, and the lint checks owners). Across owners a file imports
+  only `contracts.ts`, `core/rng.ts`, `core/shapes.ts`, `kit/*` and, for machine painters, the
+  `bake/materials.ts` helpers of 2.2. Type-only imports count: a type another owner needs belongs
+  in `contracts.ts`. Factories are wired together in `index.ts`, `core/sim.ts`, `core/game.ts` and
+  (round 2) `core/bakery.ts`, the composition roots, which are exempt, and nowhere else. Species
+  reach the world only through `SimEnv` (`Nav`, `Ecology`); `debug/*` imports nothing from `eco/`,
+  `species/` or `core/` and reaches the sim through `Game`. `lint-sim.mjs` checks this rule on every
+  file and fails a file that has no owner; a new sim file outside `species/`, `kit/` and
+  `bake/machines/` is not Node-checked until the lead lists it.
 - `index.ts` reads `world/world.map` and `world/rooms/*.room` as raw text (`?raw`, through
   `import.meta.glob`) and hands them to `createGame` as a `WorldSource`. Tools read the same files
   with `fs`. No other file knows where the data lives.
 - Only `debug/api.ts` adds anything to `window`. Nothing in a Node-marked file touches `window`,
-  `document`, `performance` or WebGL. The list of Node-marked files lives once, in `lint-sim.mjs`,
-  copied from the table above.
+  `globalThis`, `document`, `performance` or WebGL (R13). Debug orders reach animals only through
+  typed calls (`__eb.order` -> `Sim.order` -> `CreatureStore.order`, read in `sense()`). The list of
+  Node-marked files lives once, in `lint-sim.mjs`, copied from the table above.
 - No allocation per tick or per frame: buffers are made once and reused (T §1.4 item 8).
 - The foundation leaves a stub in every file it does not own, first line
   `// STUB(foundation): replace this file`. The owner replaces the whole file.
-  `grep -r "STUB(foundation)" src/prototypes/ebblight` lists what is still fake.
+  `grep -r "STUB(foundation)" src/prototypes/ebblight` lists what is still fake (at the end of
+  round 2: `ui/audio.ts` only).
 - Repo rules (`CLAUDE.md`): `meta.ts` stays import-free apart from the type; CSS comes in through
   `?inline` and `useStyles(css, signal)`; icons are Lucide through `src/lib/icon.ts`; every listener
   takes `signal`; `mount` returns `game.dispose`, which stops the loop, frees every GL object and
   deletes `window.__eb`. `debug/*` is loaded with `import()` only when the route has `?debug=1` or
-  in a dev build, so it is its own chunk. After `npm run build` the main `index-*.js` must not have
-  grown by more than the size of `meta.ts`.
+  in a dev build, so it is its own chunk. After `npm run build` the main `index-*.js` holds no
+  Ebblight code beyond its meta record and its lazy route entry (R13; `CRITICS.md` 5.1).
 
 ## 2. Contracts
 
 ### 2.1 `contracts.ts`
 
-The exact text. It was type-checked with this repo's compiler and flags plus `--erasableSyntaxOnly`,
-and loaded by Node 22 [V].
+**`src/prototypes/ebblight/contracts.ts` is the contract; read it there.** Round 0 printed the
+whole file here; it has changed every round since, and a copy in a document can only fall behind,
+so from round 2 this section points to it instead (the round-0 text is in git history, `git show
+17e7792:docs/ecosystem-world/ENGINE.md`). The file holds constants, types and one-line packing
+helpers only: no imports, no state, no calls. It is type-checked with the repo's compiler and
+`--erasableSyntaxOnly` and loaded by Node 22. Its sections:
 
-```ts
-// Ebblight contracts: every constant and type shared between modules.
-// Constants, types and one-line packing helpers only. No imports, no state, no calls. (`Shell`
-// names two DOM types; Node erases them.)
-// Owner: foundation. Nobody else edits this file; ask for a change under "Contract requests"
-// in docs/ecosystem-world/STATUS.md.
-// Syntax rule for this file and for every sim module: erasable TypeScript only (no enum, no
-// namespace, no constructor parameter properties), so Node can run the sim with no build step.
+| § | Section | What it holds |
+| --- | --- | --- |
+| 1 | Fixed numbers | `W`, `H`, `TILE`, `COLS`, `ROWS`, the map grid, `DT`, `MAX_TICKS_PER_FRAME`, `SENSE_EVERY`, caps; round 2: `PLAYER_BODY`, `PLAYER_MOVE` (the player's boxes and moves, shared with the validator's walk test), `RAFT` (the Float's raft numbers), `SPROUT` |
+| 2 | Palette | the art bible's ramps as indices (`P`) |
+| 3 | Tiles, rooms, world | `TILE_ID`, `WHO`, `RoomDef`, `PropDef`, `MarkDef` (round 2: `roost-lintel`), `WorldDef` (round 2: `spans`, `SpanDef`), `Mover`, `Movers`, `WorldGrid` (round 2: `doorAt`, `doors`) |
+| 4 | The baked G-buffer | `RoomBake`, its four layers and bit fields (`GEOM`, `MARK`; round 2: `MARK.IRON`, `MARK.SCALE`, the kept `substrate`), `Baker`, `PaintCtx`, `PropPainter`, `Bakery` (round 2) |
+| 5 | The dynamic layer | `DYN` draw modes, `DynLayer` |
+| 6 | Lamps | `LampList` |
+| 7 | Clock, tide and water | `TideState` (round 2: `knocked`), `Clock`, `Water`, `RoomWater` |
+| 8 | Random numbers | `Rng`, the three streams |
+| 9 | Input and events | `Input`, `InputSource`, `SimEvent` (round 2: `push`) |
+| 10 | Creatures | `SPECIES`, `BODY`, `CreatureStore` (round 2: `order`), `CreatureOrder`, `SenseTrace`, `MotionTrace` and `TRACK`, `SimEnv`, `DrawEnv`, `SpeciesDef` |
+| 11 | Food, nodes, light | `Ecology` and `Nav` (round 2: widened with what species need, R13: counts, `moveCount`, `stringLength`, `roomRange`, `shows`, `raftAt`, `table`, `anchor`, `local`, `nextHop`, `lairs`, `roosts`, `poolWidth`, `poolCap`, `floatCap`, `carry`), `NavNode`, `NavTable`, `LightField` (round 2: `attached`) |
+| 12 | Rendering | `FrameInputs`, `Pipeline` (round 2: `onContext`, `warm`, `uploadBytes`), `ContextState`, `Fault`, `FAIL` |
+| 13 | Sim, player, shell, game | `Sim` (round 2: `bakery`, `attachView`, `order`, `skipLeft`), `PlayerView`, `SaveState`, `Shell` (round 2: `interrupt`), `Game` (round 2: `motion`, `resetStats`, `fault`) |
+| 14 | Debug API | `Stats` (round 2: `frames`, `heap`, `cut`, `boot`, `skip`), `BenchResult`, `EbDebug` (round 2: `order`, `fault`, `bench(frames, state)`) |
 
-/* ---------- 1. Fixed numbers ---------- */
-
-export const W = 320;                       // internal pixels: one room is one screen
-export const H = 180;
-export const TILE = 5;                      // px per tile
-export const COLS = 64;                     // tiles per room
-export const ROWS = 36;
-export const MAP_COLS = 4;                  // rooms
-export const MAP_ROWS = 3;
-export const ROOM_COUNT = 12;               // room index = row * MAP_COLS + col
-export const WORLD_COLS = 256;              // tiles: COLS * MAP_COLS
-export const WORLD_ROWS = 108;              // tiles: ROWS * MAP_ROWS
-export const WORLD_W = 1280;                // px
-export const WORLD_H = 540;
-
-export const TICK_HZ = 60;                  // the one fixed simulation rate
-export const DT = 1 / 60;                   // seconds per tick
-export const MAX_TICKS_PER_FRAME = 5;       // beyond this the game slows down instead of spiralling
-export const SENSE_EVERY = 6;               // ticks: senses and decisions, 10 Hz per creature, staggered by index
-export const ABSTRACT_EVERY = 12;           // ticks: each room's coarse step, 5 Hz, room = tick % 12
-export const FX_EVERY = 6;                  // ticks: caustics, row slip and specks step at 10 Hz
-
-export const MAX_CREATURES = 256;           // records in the whole world, real and abstract
-export const MAX_DRAWN = 40;                // creatures drawn in the visible room
-export const MAX_SMALL_LAMPS = 12;          // unshadowed gut lamps per frame
-export const MAX_DYN_PIXELS = 8000;         // pixels written to the dynamic layer per frame
-export const MAX_PARTICLES = 256;
-export const MAX_LIGHT_GROUPS = 12;         // food-light maps per room: 3 textures of 4 channels
-export const MAX_SITES = 64;                // feeding sites per room
-export const MAX_BODIES = 8;                // separate water bodies per room
-export const FOOD_W = 160;                  // food-light map size
-export const FOOD_H = 90;
-export const SURF_COLS = 160;               // water surface columns, 2 px each
-
-/* ---------- 2. Palette (ART_BIBLE.md section 2; tools/ecosystem-world/concept/eblib.py PAL) ---------- */
-
-export const PAL = [
-  0x04060a, 0x0a1016, 0x121c24, 0x1b2a33,              //  0- 3  K0-K3 ink
-  0x283a42, 0x3d5254, 0x5e736c, 0x8fa08f, 0xccd3b8,    //  4- 8  S1-S5 stone
-  0x2c2229, 0x47353b, 0x6d5257, 0x9d7d7a, 0xd3b9a7,    //  9-13  A1-A5 ash
-  0x2a1311, 0x4f1f19, 0x7f3323, 0xb0532c, 0xdc8a45,    // 14-18  B1-B5 brick
-  0xffb44a, 0xffecb0,                                  // 19-20  O1-O2 organ
-  0x0b1f1b, 0x11352c, 0x1a5442, 0x2c8160, 0x5fbf8a,    // 21-25  V1-V5 patina
-  0x2f9c56, 0x66dc78, 0xb9f79a, 0xf3ffd8,              // 26-29  E1-E4 ebblight
-  0x06111a, 0x0a2030, 0x103547, 0x1a5566, 0x30808c,    // 30-34  W1-W5 water
-  0x8cdbe4, 0xe0fbff,                                  // 35-36  T1-T2 tide
-  0x6e1230, 0xff3f6c,                                  // 37-38  C1-C2 carmine
-] as const;
-
-export const P = {
-  K0: 0, K1: 1, K2: 2, K3: 3,
-  S1: 4, S2: 5, S3: 6, S4: 7, S5: 8,
-  A1: 9, A2: 10, A3: 11, A4: 12, A5: 13,
-  B1: 14, B2: 15, B3: 16, B4: 17, B5: 18,
-  O1: 19, O2: 20,
-  V1: 21, V2: 22, V3: 23, V4: 24, V5: 25,
-  E1: 26, E2: 27, E3: 28, E4: 29,
-  W1: 30, W2: 31, W3: 32, W4: 33, W5: 34,
-  T1: 35, T2: 36,
-  C1: 37, C2: 38,
-} as const;
-export type Pal = (typeof P)[keyof typeof P];
-
-// The grade snaps to one sub-palette per pixel, chosen by region, by the light that owns the
-// pixel and by the tide line. Emitters (E, O, T, C) are in no sub-palette: they are exact writes.
-export const REGION = { DRY: 0, ASH: 1, DEN: 2 } as const;              // a room's `lut` header; per pixel in geom.a
-export const OWNER = { NONE: 0, GRATE: 1, FOOD: 2, AMBER: 3 } as const; // NONE = ambient only
-export const LUT_COUNT = 16;                                             // 0-11 above the line, 12-15 below it
-export const lutId = (region: number, owner: number, wet: boolean): number => (wet ? 12 + owner : region * 4 + owner);
-
-/* ---------- 3. Tiles, rooms, world (WORLD.md section 4) ---------- */
-
-export const TILE_ID = {
-  AIR: 0,        // .  and every marker character
-  MASONRY: 1,    // #
-  IRON: 2,       // I
-  DOOR: 3,       // X  solid until its door opens
-  PIPE: 4,       // %  solid to animals, open to the player
-  GRATE: 5,      // =  one-way platform
-  RUNG: 6,       // H  climbable
-  CHAIN: 7,      // |  climbable
-  STANDING: 8,   // ~  standing water (upper and den rooms)
-  BORE: 9,       // O  den mouth: open to the player only
-} as const;
-export type TileId = (typeof TILE_ID)[keyof typeof TILE_ID];
-
-export const WHO = { ANIMAL: 0, PLAYER: 1 } as const;
-export type Who = (typeof WHO)[keyof typeof WHO];
-
-export type RoomId = `r${0 | 1 | 2 | 3}${0 | 1 | 2}`;
-export type Side = 'N' | 'E' | 'S' | 'W';
-export type Biome = 'upper' | 'den' | 'tidal' | 'drowned';
-export type RoomRole = 'hub' | 'feeding' | 'gauntlet' | 'den' | 'secret' | 'vista';
-export type RegionName = 'dry' | 'ash' | 'den';
-export type MarkKind =
-  | 'seam' | 'rivet' | 'string'                 // growth points  * + !
-  | 'rest' | 'start'                            // d p
-  | 'home-stud' | 'home-float' | 'home-lintel' | 'home-shutter' | 'home-turnkey' | 'home-caisson';   // s f l h t c
-
-export interface ExitDef { side: Side; from: number; to: number; lintel: boolean; secret: boolean; door: string | null }
-export interface LinkDef {
-  a: RoomId; b: RoomId; side: 'E' | 'S';        // b lies east or south of a
-  from: number; to: number;                     // inclusive rows (E) or columns (S)
-  lintel: boolean; secret: boolean;
-  door: string | null; opensFrom: Side | null;
-}
-export interface PoolDef { name: string; tx: number; ty: number }
-export interface PropDef {
-  kind: string;                                 // machine, arch, bay, pier, farhall, grille, gauge, pipe, rod, chain, fg, flange, door, slit, drain, pocket
-  layer: number;                                // 0-5, the art bible's L0-L5
-  x: number; y: number; w: number; h: number;   // tiles, in the room
-  args: Readonly<Record<string, string>>;
-}
-export interface MarkDef { kind: MarkKind; tx: number; ty: number }
-export interface RoomDef {
-  id: RoomId; index: number; col: number; row: number; name: string;
-  biome: Biome; role: RoomRole; lut: RegionName;
-  tideLow: number | null;                       // line row at low tide; null = no tide
-  tideHigh: number | 'above' | null;
-  lag: number;                                  // seconds
-  exits: readonly ExitDef[]; pools: readonly PoolDef[]; props: readonly PropDef[]; marks: readonly MarkDef[];
-  tiles: Uint8Array;                            // COLS * ROWS TileId, row-major
-}
-export interface TideParams {
-  period: number; lowSlack: number; flood: number; highSlack: number; ebb: number;   // seconds
-  low: number; high: number;                    // Lw in world tiles: 103 and 46
-  slackJitter: number;                          // seconds, drawn per cycle from the world seed
-  knockAt: number;                              // seconds into low slack
-}
-export interface WorldDef {
-  rooms: readonly RoomDef[];                    // by room index
-  links: readonly LinkDef[];
-  tide: TideParams;
-  dens: readonly { id: string; room: RoomId; tx: number; ty: number }[];
-  secrets: readonly { id: string; room: RoomId; kind: string }[];
-  source: { room: RoomId; side: Side };         // where the river enters: r32 E
-  start: { room: RoomId; tx: number; ty: number; cycleT: number };   // the `p` mark; the game opens at cycle second 200
-}
-export interface WorldSource { map: string; rooms: Readonly<Record<string, string>> }   // raw file texts by room id
-
-// A machine part that moves with the Heart (crosshead, flap, clack, flywheel spokes), or a body an
-// animal leaves to stand on. Round 2; the list is empty in round 1.
-export interface Mover {
-  readonly id: string;
-  readonly room: number;
-  x: number; y: number; w: number; h: number;   // world px box
-  vx: number; vy: number;                       // px/s, so riders are carried
-  solid: boolean;                               // false: drawn only
-  update(clock: Clock): void;                   // position from the tick and the beat, nothing else
-  draw(env: DrawEnv): void;
-}
-
-// One tile grid for the whole map. All simulation runs in world pixels: wx 0..1279, wy 0..539.
-export interface WorldGrid {
-  readonly def: WorldDef;
-  readonly tiles: Uint8Array;                   // WORLD_COLS * WORLD_ROWS, index = ty * WORLD_COLS + tx
-  readonly movers: Mover[];
-  version: number;                              // +1 whenever a door changes collision
-  tile(tx: number, ty: number): TileId;         // outside the map: MASONRY
-  solid(tx: number, ty: number, who: Who): boolean;
-  solidAt(wx: number, wy: number, who: Who): boolean;
-  sd(wx: number, wy: number, who: Who): number; // signed distance to the nearest solid tile edge, px; exact within 15, clamped beyond
-  doorOpen(id: string): boolean;
-  setDoor(id: string, open: boolean): void;
-}
-
-/* ---------- 4. The baked G-buffer: four RGBA8 layers of W x H per room, top row first ---------- */
-
-export const LAYER = { FAR: 0, WALL: 1, MACHINE: 2, SOLID: 3, FRONT: 5 } as const;   // L4 is water and is never baked
-//  albedo  rgb = surface colour (sRGB)                      a = height for lamp relief (0 flat .. 255 proud)
-//  geom    r,g = unit vector to open air (128 = 0)          b = 128 + signed distance to the play-plane solid edge
-//                                                               (air positive, inside a solid negative, px, clamped)
-//          a   = layer | flags, see GEOM
-//  light   r   = baked ambient x 196 (0..1.3)               g = baked grate shaft, already cut to 3 flat steps
-//          b   = light factor for every family x 100        a = extra factor for the organ lamp x 255
-//  mark    r   = exact palette index + 1 (0 = lit normally) g = feeding site + 1, or the far-hall step if FAR_STEP
-//          b   = emitter threshold: the exact colour shows while site biomass x 255 >= b
-//          a   = flags, see MARK
-export const GEOM = { LAYER_MASK: 0x07, FLAT: 0x08, OVER: 0x10, REGION_SHIFT: 6 } as const;
-//  FLAT: no dither on this pixel (far halls, machine).  OVER: drawn in front of animals (foreground, gratings).
-export const MARK = { BLOOM_MASK: 0x03, FLOOR: 0x04, KEEP_WET: 0x08, FAR_STEP: 0x10 } as const;
-//  BLOOM: 0 none, 1 half (E1, E2), 2 full (E3).  FLOOR: the exact colour is a minimum; brighter light shows instead.
-//  KEEP_WET: keeps its exact colour under the line (hatch, hidden lines, flora).
-
-export interface SiteDef {
-  index: number;                                // 0..MAX_SITES-1 within its room
-  kind: 'seam' | 'rivet' | 'string';
-  tx: number; ty: number;                       // room tiles
-  group: number;                                // light group it feeds: 0..2
-  pixels: number;                               // emitter pixels at full biomass
-}
-export interface LightGroup {
-  kind: 'pool' | 'bleed' | 'sprout';            // a room's own pool; light through an exit; a colony seeded in play
-  side: Side | null;                            // bleed only: which edge it enters by
-  from: number;                                 // bleed only: the neighbour's room index, else -1
-  weights: readonly [number, number, number];   // bleed only: share of the neighbour's pools A-C that reaches the edge
-  solved: boolean;
-}
-export const DIRTY = { ALBEDO: 1, GEOM: 2, LIGHT: 4, MARK: 8, FOOD: 16 } as const;
-export interface RoomBake {
-  room: RoomId;
-  albedo: Uint8Array; geom: Uint8Array; light: Uint8Array; mark: Uint8Array;   // W * H * 4 each
-  food: Uint8Array;                             // MAX_LIGHT_GROUPS maps of FOOD_W * FOOD_H bytes, group-major
-  poolMask: Uint8Array;                         // W * H: bit g set = pool g may light this pixel (a recessed machine keeps its light in its bay)
-  groups: LightGroup[];                         // slots 0-2 pools A-C, 3-6 bleed N E S W, 7-11 sprouts
-  sites: SiteDef[];
-  grateIsAsh: boolean;
-  shaftShadow: readonly [number, number];       // px offset of an animal's shadow in grate light
-  dirty: number;                                // DIRTY bits: layers changed since the pipeline last uploaded them
-}
-
-// What a prop painter gets. Painters draw in room pixels but take every noise, course and
-// hatch phase from world pixels (ox + x, oy + y), so walls meet across room edges.
-export interface PaintCtx {
-  readonly room: RoomDef;
-  readonly ox: number; readonly oy: number;     // world px of the room's top-left corner
-  readonly bake: RoomBake;
-  readonly solid: Uint8Array;                   // W * H: 1 = play-plane solid pixel
-  readonly substrate: Uint8Array;               // W * H: where flora may grow. 0 none, 1 mortar joint, 2 rivet head, 3 lip or soffit edge
-  surface(x: number, y: number, rgb: number, height: number, layer: number, flags?: number): void;
-  exact(x: number, y: number, pal: Pal, flags?: number): void;
-  factor(x: number, y: number, all: number, organ: number): void;   // light.b and light.a
-  maskPool(x: number, y: number, bits: number): void;
-  hash(wx: number, wy: number, salt: number): number;      // 0..1, the same lattice hash as eblib.hash01
-  noise(wx: number, wy: number, salt: number): number;     // value noise 0..1
-}
-export type PropPainter = (ctx: PaintCtx, prop: PropDef) => void;
-export interface Baker {
-  register(kind: string, painter: PropPainter): void;      // 'machine:sluice-gate', 'arch', 'pier', ...
-  bake(room: RoomDef): Generator<number, RoomBake, void>;  // albedo, geom, mark, sites; yields progress 0..1 every 2 ms or so
-  stampBite(bake: RoomBake, x: number, y: number, r: number): void;   // a grazed disc: raises thresholds, sets DIRTY.MARK
-}
-export interface LightBaker {
-  solve(room: RoomDef, bake: RoomBake): Generator<number, void, void>;   // light.r, light.g and every food map; sets DIRTY bits
-  resolve(room: RoomDef, bake: RoomBake, group: number): Generator<number, void, void>;   // one group again (a sprout)
-}
-
-/* ---------- 5. The dynamic pixel layer: everything that moves, redrawn every frame ---------- */
-
-// One RGBA8 buffer of W x H:  r = palette index + 1 (0 = empty)   g = mode | flags   b = parameter   a = bloom 0..255
-export const DYN = {
-  INK: 0,            // the exact palette colour
-  THIN: 1,           // translucent part: 0.35 of what is behind, 0.65 ink
-  RIM_LIT: 2,        // the colour shows only where grate light reaches the pixel 2 px toward `param` (16 directions); else K1
-  RIM_DARK: 3,       // the colour shows only where the backdrop is darker than L* 24; else the colour in `param` (index + 1)
-  GATE_LIT: 4,       // motes: the colour shows only inside grate or amber light
-  MODE_MASK: 0x07,
-  KEEP_WET: 0x08,    // keeps its colour under the line (organs, pits, slits); every other pixel there turns K1
-  NO_SHADOW: 0x10,   // casts no shadow in grate light and does not break the tide line (threads, tines)
-  OVER: 0x20,        // drawn over foreground statics (debug marks only)
-} as const;
-
-export interface DynLayer {
-  readonly px: Uint8Array;                      // W * H * 4
-  count: number;                                // pixels written since clear()
-  clear(ox: number, oy: number): void;          // also sets the world px of the visible room's top-left corner
-  put(wx: number, wy: number, pal: Pal, mode?: number, param?: number): void;   // world px; clipped to the room.
-  // Later writes win, except THIN, which never replaces a pixel already written this frame.
-  glow(wx: number, wy: number, pal: Pal, bloom: number): void;                  // exact colour that feeds bloom and keeps under the line
-  line(wx0: number, wy0: number, wx1: number, wy1: number, pal: Pal, mode?: number): void;   // 1 px, no L corners
-  blit(tones: Uint8Array, tw: number, th: number, wx: number, wy: number, flip: boolean, ramp: Uint8Array): void;
-  // blit: `tones` is a tw x th grid of tone ids (0 = empty); ramp[tone * 4 ..] = palette index + 1, mode | flags, param, bloom
-}
-
-/* ---------- 6. Lamps: the only moving lights ---------- */
-
-export interface LampList {
-  heroOn: boolean;                              // the player's organ: amber family, shadowed, four bands and a hot core
-  heroX: number; heroY: number;                 // world px
-  heroRadius: number;                           // 16 + 40 * glow
-  heroGain: number;
-  small: Float32Array;                          // MAX_SMALL_LAMPS * 4: wx, wy, radius (7-10), gain. Food family, unshadowed, two bands
-  smallCount: number;
-  clear(): void;
-  addSmall(wx: number, wy: number, radius: number, gain: number): boolean;   // false when the cap is reached
-}
-
-// The lighting numbers of eblib.py section 9. The shaders and the light field both read this table,
-// so what an animal sees and what is drawn are cut at the same values. Colours are linear RGB.
-export const LIGHT = {
-  AMBIENT: [0.0715, 0.1014, 0.1235],            // (0.55, 0.78, 0.95) x 0.13
-  STONE: [0.80, 0.93, 0.86],                    // grate light of the tidal and drowned rows
-  ASH: [1.00, 0.80, 0.74],                      // grate light of the upper works
-  FOOD: [0.275, 1.25, 0.625],                   // (0.22, 1.00, 0.50) x 1.25
-  AMBER: [1.00, 0.56, 0.22],
-  SAT: [0.25, 0.20, 0.0, 1.0],                  // by OWNER: how much of a surface's saturation each light keeps
-  CAP: [1.0, 0.80, 0.36, 0.62],                 // by OWNER: lit luminance cap that keeps a family on its ramp
-  POOL_CUTS: [0.05, 0.12, 0.26, 0.48, 0.76], POOL_VALS: [0.05, 0.13, 0.30, 0.58, 1.0],   // food light, 5 bands
-  HERO_CUTS: [0.035, 0.16, 0.40, 0.72, 0.90], HERO_VALS: [0.07, 0.20, 0.48, 1.0, 1.7],   // organ: 4 bands and a core
-  GUT_CUTS: [0.10, 0.45], GUT_VALS: [0.4, 1.0],                                          // small lamps, 2 bands
-  SHAFT_CUTS: [0.12, 0.46, 0.74], SHAFT_VALS: [0.45, 0.72, 1.0],                         // grate shaft, 3 steps
-  HERO_GAIN: 3.0,
-  OWN_CLOSE: 0.8,                               // two families this close in luminance share a one-step dither border
-  WOBBLE_PX: 9,                                 // period of the noise that keeps pools from being circles
-} as const;
-
-/* ---------- 7. World clock, tide and water ---------- */
-
-export const PHASE = { LOW_SLACK: 0, FLOOD: 1, HIGH_SLACK: 2, EBB: 3 } as const;
-export type Phase = (typeof PHASE)[keyof typeof PHASE];
-
-export interface TideState {
-  tick: number;                                 // ticks since the world began: the only time the sim knows
-  cycle: number;                                // index of the current tide cycle
-  t: number;                                    // seconds into this cycle
-  period: number;                               // this cycle's length (slacks vary with the seed)
-  phase: Phase;
-  u: number;                                    // 0..1 through the phase
-  level: number;                                // Lw in world px (tiles * 5); smaller is higher water
-  rate: number;                                 // px/s, positive while the water rises
-  beat: boolean;                                // true on the tick a beat of the Heart lands
-  knock: boolean;                               // true on each of the two thuds of the priming knock
-  beatInterval: number;                         // seconds between beats now; 0 when the Heart is silent
-  step6: number;                                // tide level quantised to 6 steps, for the abstract layer
-  pinned: boolean;
-}
-export interface Clock {
-  readonly tide: TideState;
-  step(): void;                                 // advance one tick
-  pin(cycleT: number | null): void;             // debug: hold the cycle at this second, or release
-  levelAt(cycleT: number): number;              // Lw in world px for a second of the nominal 270 s cycle
-}
-
-export const LINE_NONE = 32767;                 // no water surface in this column
-export const LINE_ABOVE = -32768;               // the surface is above the frame: the column is under water from the top
-
-export interface RoomWater {
-  readonly room: number;
-  readonly body: Uint8Array;                    // COLS * ROWS: 0 = dry, 1..MAX_BODIES = water body
-  readonly level: Float32Array;                 // per body: surface y in room px, fractional; below 0 = above the frame
-  readonly lineY: Int16Array;                   // W: row of the line in each column, ripples and lift included
-  readonly S: Float32Array;                     // SURF_COLS: light reaching the line, 0..1.4
-  readonly lift: Uint8Array;                    // W: 0..3 px
-  readonly ring: Uint8Array;                    // W: 1 where a ring or a dash sits on the line
-  readonly wet: Uint8Array;                     // W: height of the wet band above a falling line, 0..16 px
-  readonly cols: Uint8Array;                    // W * 4, packed for upload: line row (255 none, 254 above), S * 180, lift | ring << 2, wet
-  version: number;                              // +1 when `body` changes
-}
-export interface Water {
-  room(index: number): RoomWater;
-  depth(wx: number, wy: number): number;        // px under the surface; negative above it; -Infinity where no water is
-  surfaceY(wx: number, wy: number): number;     // world y of the surface over this point; NaN if none
-  flow(wx: number, wy: number, out: Float32Array): void;   // current, px/s
-  splash(wx: number, wy: number, vy: number, width: number): void;
-  ringAt(wx: number, wy: number): void;
-  liftOver(wx0: number, wx1: number, wy: number, px: number): void;   // a large body under the line raises it
-  shade(wx0: number, wx1: number, wy: number, k: number): void;       // a body under the line dims S(x) over its columns
-  step(visibleRoom: number): void;              // once per tick
-  refill(): void;                               // after a door or clack changes
-}
-
-/* ---------- 8. Random numbers ---------- */
-
-export interface Rng {
-  state: number;                                // uint32; save and restore by copying it
-  u32(): number;
-  next(): number;                               // 0 <= x < 1
-  range(lo: number, hi: number): number;
-  int(n: number): number;                       // 0..n-1
-  chance(p: number): boolean;
-  fork(salt: number): Rng;                      // an independent stream
-}
-export interface RngStreams {
-  readonly seed: number;
-  readonly world: Rng;                          // tide jitter, restocking, abstract encounters
-  readonly cosmetic: Rng;                       // rigs and particles: may be skipped or reordered without changing the sim
-  // each creature has its own stream in CreatureStore.rng
-}
-
-/* ---------- 9. Input and events ---------- */
-
-export interface Input {
-  moveX: number; moveY: number;                 // -1..1; |move| under 0.5 on the touch pad is a sneak
-  sneak: boolean;
-  jump: boolean; jumpPressed: boolean;          // *Pressed is true for exactly one tick
-  eat: boolean; eatPressed: boolean;
-  glowUp: boolean; glowUpPressed: boolean;
-  glowDown: boolean; glowDownPressed: boolean;
-  pause: boolean;
-}
-
-export type SoundTag = 'step' | 'land' | 'pry' | 'splash' | 'burst' | 'strike' | 'drip';
-export type SimEvent =
-  | { kind: 'sound'; wx: number; wy: number; loud: number; tag: SoundTag; by: number }
-  | { kind: 'ripple'; wx: number; wy: number }
-  | { kind: 'beat' }
-  | { kind: 'knock' }
-  | { kind: 'death'; id: number; species: number; wx: number; wy: number; by: number }
-  | { kind: 'bite'; room: number; site: number; wx: number; wy: number; r: number }
-  | { kind: 'door'; id: string; open: boolean }
-  | { kind: 'room'; from: number; to: number };
-export interface EventBus {
-  readonly now: readonly SimEvent[];            // events of the tick that has just run, in emit order
-  emit(e: SimEvent): void;
-  flip(): void;                                 // start a new tick
-}
-
-/* ---------- 10. Creatures ---------- */
-
-export const SPECIES = { PLAYER: 0, FLOAT: 1, STUD: 2, TURNKEY: 3, LINTEL: 4, SHUTTER: 5, CAISSON: 6 } as const;
-export type SpeciesId = (typeof SPECIES)[keyof typeof SPECIES];
-export type SpeciesName = 'player' | 'float' | 'stud' | 'turnkey' | 'lintel' | 'shutter' | 'caisson';
-export const SPECIES_COUNT = 7;
-export const GROWTH = 7;                        // growth as a target column of the relationship table
-
-export const REL = { IGNORES: 0, EATS: 1, FEARS: 2, UNEASY: 3, COMPETES: 4, LURED: 5 } as const;
-export const BODY = { LINE: 0, CRAWLER: 1, ROLLER: 2, WADER: 3, SWIMMER: 4, GIANT: 5, AMPHIBIAN: 6 } as const;
-export type BodyType = (typeof BODY)[keyof typeof BODY];
-
-// Struct of arrays, capacity MAX_CREATURES. Index 0 is always the player. Iterate 0..high-1 in index order.
-export interface CreatureStore {
-  high: number;
-  alive: Uint8Array;
-  real: Uint8Array;                             // 1 = full body in or beside the visible room; 0 = abstract record
-  species: Uint8Array;
-  seed: Uint32Array;                            // looks and temperament
-  rng: Uint32Array;                             // this creature's own stream state
-  x: Float32Array; y: Float32Array;             // root chunk, world px
-  vx: Float32Array; vy: Float32Array;           // px/s
-  facing: Int8Array;                            // -1 or 1
-  behaviour: Uint8Array;                        // the species' own behaviour id
-  hold: Uint16Array;                            // ticks left before the behaviour may change
-  hunger: Float32Array; fear: Float32Array; rest: Float32Array; reserve: Float32Array;   // 0..1
-  glow: Float32Array;                           // own emission 0..1: what others see
-  target: Int16Array;                           // creature index, or -1
-  home: Int16Array;                             // nav node
-  node: Int16Array;                             // nav node while abstract
-  timer: Float32Array;                          // seconds until an abstract creature reaches `node`
-  sim: (unknown | null)[];                      // private sim state while real (chunks, ghosts): owned by the species
-  rig: (unknown | null)[];                      // cosmetic state while real: never read by any update()
-  spawn(species: SpeciesId, wx: number, wy: number, seed: number): number;   // -1 when full
-  kill(i: number, by: number): void;            // emits 'death'; by = -1 for starvation
-}
-
-export interface PlayerView {
-  readonly id: 0;
-  wx: number; wy: number;                       // head chunk
-  glow: number; reserve: number;
-  alive: boolean; inWater: boolean; sneaking: boolean; still: boolean; sheltered: boolean;
-}
-export interface ViewState { room: number; ox: number; oy: number }   // the visible room and its world px origin
-
-export interface SimEnv {
-  readonly tick: number;
-  readonly world: WorldGrid;
-  readonly clock: Clock;
-  readonly water: Water;
-  readonly light: LightField;
-  readonly store: CreatureStore;
-  readonly species: SpeciesRegistry;
-  readonly eco: Ecology;
-  readonly nav: Nav;
-  readonly events: EventBus;
-  readonly rng: RngStreams;
-  readonly player: PlayerView;
-  readonly view: ViewState;
-}
-export interface DrawEnv {
-  readonly sim: SimEnv;
-  readonly layer: DynLayer;
-  readonly lamps: LampList;
-  readonly reducedMotion: boolean;
-}
-
-export interface SpeciesDef {
-  readonly id: SpeciesId;
-  readonly name: SpeciesName;
-  readonly body: BodyType;
-  readonly radius: number;                      // bounding radius, px: decides real or abstract, and draw clipping
-  readonly drawOrder: number;                   // back to front
-  readonly counted: boolean;                    // true: off-screen it is a count per node (Float, Stud), not a record
-  enter(i: number, env: SimEnv): void;          // abstract -> real: place the body, fill store.sim[i]
-  sense(i: number, env: SimEnv): void;          // real, every SENSE_EVERY ticks: senses, memory, pick a behaviour
-  update(i: number, env: SimEnv): void;         // real, every tick: steer, move chunks, collide, eat, strike
-  animate(i: number, env: DrawEnv): void;       // real, every tick: cosmetic rig only, cosmetic stream only
-  draw(i: number, env: DrawEnv): void;          // real, once per rendered frame: write pixels, lamps, line lift, shade
-  abstractStep(i: number, env: SimEnv, dt: number): void;       // abstract record: needs, travel between nodes, encounters
-  abstractCount?(room: number, env: SimEnv, dt: number): void;  // counted species: update that room's census
-  leave(i: number, env: SimEnv): void;          // real -> abstract: snap to a node, set the timer, clear sim[i] and rig[i]
-}
-export interface SpeciesRegistry {
-  readonly defs: readonly (SpeciesDef | undefined)[];   // by SpeciesId
-  readonly relType: Uint8Array;                 // SPECIES_COUNT x (SPECIES_COUNT + 1): [observer * 8 + target] -> REL
-  readonly relK: Uint8Array;                    // same shape: intensity 0..255 (CREATURES.md's 0..9 x 28)
-  register(def: SpeciesDef): void;
-}
-
-/* ---------- 11. Food, nodes and light the simulation can read ---------- */
-
-export interface Ecology {
-  readonly biomass: Float32Array;               // ROOM_COUNT * MAX_SITES, 0..1
-  sites(room: number): readonly SiteDef[];
-  graze(room: number, site: number, amount: number): number;           // returns what was taken
-  bite(wx: number, wy: number, r: number): number;                     // a positional bite in the visible room
-  groupGain(room: number, out: Float32Array): void;                    // 0.25 + 0.75 * biomass, per light group
-  count(room: number, node: number, species: SpeciesId): number;       // counted species off-screen
-  addCount(room: number, node: number, species: SpeciesId, d: number): void;
-  meanReserve(room: number, species: SpeciesId): number;
-  lightFall(wx: number, wy: number, pixels: number): void;             // a body that died uneaten
-  step(env: SimEnv): void;                      // regrowth, light-falls, population clamps
-}
-
-export interface NavNode {
-  id: number;
-  room: number;
-  kind: 'exit' | 'den' | 'site' | 'home' | 'water';
-  tx: number; ty: number;                       // world tiles
-  link: number;                                 // exit nodes: the node on the other side; else -1
-}
-export interface Nav {
-  readonly nodes: readonly NavNode[];
-  field(room: number, body: BodyType, goal: number): Int16Array;       // COLS * ROWS: steps to the goal node, -1 unreachable. Cached
-  cost(a: number, b: number, body: BodyType, step6: number): number;   // seconds between two nodes at a tide step; Infinity if illegal
-  legal(wx: number, wy: number, body: BodyType): boolean;              // may this body type be here at the present water level
-  nearest(wx: number, wy: number, body: BodyType): number;             // node id, or -1
-  invalidate(room: number): void;               // water crossed a tile row there, or a door moved
-}
-
-// The CPU copy of the light on screen. In the visible room it reads the same baked bytes the GPU
-// samples, plus the lamps; in every other room it is a coarse estimate from pool biomass.
-export interface LightField {
-  at(wx: number, wy: number): number;           // all light on that point: ambient + grate + food x gain + lamps
-  food(wx: number, wy: number): number;
-  grate(wx: number, wy: number): number;
-  line(wx: number, wy: number): number;         // S(x) of the surface over this point; 0 if none
-  attach(room: number, bake: RoomBake | null): void;   // the visible room's maps; every other room uses the coarse estimate
-}
-
-/* ---------- 12. Rendering ---------- */
-
-export type DebugView =
-  | 'final' | 'presnap' | 'albedo' | 'height' | 'geom' | 'layers' | 'owner'
-  | 'ambient' | 'grate' | 'food' | 'amber' | 'water' | 'emitters' | 'dyn' | 'exact' | 'lut';
-export interface LightSwitches {
-  ambient: boolean; grate: boolean; food: boolean; organ: boolean; guts: boolean;
-  bloom: boolean; caustics: boolean; mirror: boolean; snap: boolean;
-}
-export type Tier = 'A' | 'B' | 'C';
-
-export interface FrameInputs {
-  dyn: DynLayer;
-  lamps: LampList;
-  water: RoomWater;
-  view: ViewState;
-  groupGain: Float32Array;                      // MAX_LIGHT_GROUPS
-  siteBiomass: Float32Array;                    // MAX_SITES, the visible room's slice
-  fxStep: number;                               // floor(tick / FX_EVERY); frozen under reduced motion
-  debugView: DebugView;
-  lights: LightSwitches;
-}
-export interface Pipeline {
-  readonly tier: Tier;
-  setTier(t: Tier): void;
-  hold(bake: RoomBake): void;                   // upload a room's static textures into a spare set, ahead of the cut
-  show(room: RoomId): void;                     // make a held room the visible one: no upload
-  patch(bake: RoomBake): void;                  // upload `mark` or `food` again after a bite or a new solve
-  frame(f: FrameInputs): void;                  // the four passes
-  read(out: Uint8Array): void;                  // debug only: the final W x H RGBA, top row first
-  passTimes(): Readonly<Record<string, number>> | null;   // ms per pass when timing is on
-  dispose(): void;
-}
-
-/* ---------- 13. The simulation, the player, the shell and the game ---------- */
-
-export interface SaveState {
-  version: 1; seed: number; tick: number;
-  doors: Record<string, boolean>;
-  player: { wx: number; wy: number; glow: number; reserve: number };
-  biomass: number[];
-  creatures: number[];                          // packed records
-  census: number[];
-}
-export interface Population {
-  readonly store: CreatureStore;
-  stepReal(env: SimEnv): void;                  // sense (staggered) and update every real creature, then resolve bites, strikes, deaths
-  stepAbstract(room: number, env: SimEnv): void;   // that room's records and counts; dt = ABSTRACT_EVERY ticks
-  retarget(env: SimEnv): void;                  // the view moved or a body crossed the margin: call enter() and leave()
-  animate(env: DrawEnv): void;
-  draw(env: DrawEnv): void;                     // back to front, up to MAX_DRAWN and MAX_DYN_PIXELS
-}
-export interface Sim {
-  readonly env: SimEnv;
-  readonly player: Player;
-  readonly population: Population;
-  tick(input: Input): void;                     // exactly one fixed step
-  hash(): string;                               // FNV-1a over every sim array: equal hashes mean equal worlds
-  save(): SaveState;
-  load(s: SaveState): void;
-}
-
-export interface Player {
-  readonly view: PlayerView;
-  place(wx: number, wy: number): void;
-  update(input: Input, env: SimEnv): void;      // two half-steps of 1/120 s
-  animate(env: DrawEnv): void;
-  draw(env: DrawEnv): void;
-}
-export interface Fx {                           // bead-strings, particles: cosmetic, never read by the sim
-  enterRoom(env: DrawEnv): void;
-  animate(env: DrawEnv): void;                  // every tick
-  draw(env: DrawEnv): void;                     // once per rendered frame
-}
-export interface InputSource {
-  read(out: Input): void;                       // fill `out` for one tick and clear the edges it handed over
-  script(state: Partial<Input>, ticks: number): void;   // debug: hold this input for n ticks
-}
-export interface Shell {                        // the DOM around the canvas: ui/shell.ts
-  readonly canvas: HTMLCanvasElement;           // W x H, scaled by CSS in whole device pixels
-  readonly overlay: HTMLCanvasElement;          // debug marks, stacked on the canvas, hidden in normal play
-  readonly input: InputSource;
-  status(text: string | null): void;            // one narrated line while booting; null hides it
-  fail(message: string): void;                  // no WebGL2, lost context
-  setPaused(on: boolean): void;
-  setGlow(g: number): void;                     // fill level of the glow rocker
-  onPause: ((on: boolean) => void) | null;
-  onSetting: ((key: 'tier' | 'reducedMotion', value: string) => void) | null;
-}
-export interface Game {                         // browser only: core/game.ts
-  readonly sim: Sim;
-  readonly pipeline: Pipeline;
-  readonly shell: Shell;
-  readonly ready: Promise<void>;
-  frozen: boolean;
-  timeScale: number;
-  debugView: DebugView;
-  lights: LightSwitches;
-  reducedMotion: boolean;
-  autoTier: boolean;
-  stepTicks(n: number): void;
-  render(): void;
-  reset(seed: number): void;
-  showRoom(index: number, tx?: number, ty?: number): void;
-  bakeOf(room: number): RoomBake | null;
-  stats(): Stats;
-  dispose(): void;
-}
-
-/* ---------- 14. Debug API: window.__eb, present only with ?debug=1 or in a dev build ---------- */
-
-export interface CreatureInfo {
-  id: number; species: SpeciesName; room: RoomId; real: boolean;
-  wx: number; wy: number; behaviour: string;
-  hunger: number; fear: number; rest: number; reserve: number; glow: number;
-}
-export interface Stats {
-  tick: number; room: RoomId; tier: Tier; fps: number;
-  ms: { tick: number; animate: number; draw: number; upload: number; render: number; background: number };
-  gpu: Readonly<Record<string, number>> | null;
-  counts: { real: number; drawn: number; abstract: number; smallLamps: number; dynPixels: number; particles: number; passes: number };
-  tide: { t: number; phase: Phase; level: number };
-}
-export interface CaptureMeta {
-  room: RoomId; biome: Biome; seed: number; tick: number; tideT: number; hash: string;
-  lineY: number[];                              // W entries, for the rubric's line checks
-  waterMask: string;                            // PNG data URL, white = pixel under water
-  bodyMask: string;                             // PNG data URL, white = animal, solid or foreground pixel that may break the line
-  carmineMax: number;                           // C2 budget of this frame: the sum over hunters on screen, 16 each, 48 for a Shutter
-}
-export interface SheetOpts { id: number; frames: number; every: number; cols: number; scale: number; pad: number }
-export interface FlickerResult {
-  frames: number;
-  staticPixels: number;                         // pixels outside the water zone and away from every animal
-  changedStatic: number[];                      // per frame: static pixels whose colour changed since the frame before
-  worstPercent: number;                         // max over frames of changedStatic / staticPixels * 100
-  heatmap: string;                              // PNG data URL: changes per pixel over the run
-}
-export interface BenchResult {
-  frames: number; room: RoomId; tier: Tier; renderer: string;
-  frameMs: { median: number; p95: number; max: number };
-  cpuMs: { tick: number; animate: number; draw: number; upload: number; render: number };
-  gpuMs: Readonly<Record<string, number>> | null;
-  counts: Stats['counts'];
-}
-export interface EbDebug {
-  readonly ready: Promise<void>;                // the start room is baked and one frame is drawn
-  // time
-  freeze(on?: boolean): void;                   // the frame loop stops ticking; step() and render() still work
-  step(ticks?: number): void;                   // run exactly n ticks now, synchronously, without rendering
-  render(): void;                               // draw the present state now
-  tick(): number;
-  seed(seed: number): void;                     // rebuild the world from a seed
-  tide(at: 'low' | 'high' | number | null): void;   // pin the cycle (a number is seconds into it), or release
-  timeScale(k: number): void;
-  // space
-  rooms(): { id: RoomId; name: string; baked: boolean; solved: boolean }[];
-  go(room: RoomId, tx?: number, ty?: number): void;     // show that room; the player goes to the tile or to a safe one
-  door(id: string, open: boolean): void;
-  // creatures
-  spawn(species: SpeciesName, tx: number, ty: number): number;   // in the visible room; returns the creature id
-  kill(id: number): void;
-  list(room?: RoomId): CreatureInfo[];
-  follow(id: number | null): void;              // the view follows this creature from room to room
-  // player
-  input(state: Partial<Input>, ticks: number): void;    // scripted input held for n ticks
-  glow(v: number): void;
-  godmode(on: boolean): void;
-  // views
-  view(name: DebugView): void;
-  lights(o: Partial<LightSwitches>): void;      // lights({ food: false, organ: false, guts: false }) is rubric check 6
-  overlay(o: { nav?: boolean; senses?: boolean; ids?: boolean; abstract?: boolean; light?: boolean; water?: boolean }): void;
-  tier(t: Tier | 'auto'): void;
-  reducedMotion(on: boolean): void;
-  // capture and checks
-  snapshot(scale?: number): string;             // PNG data URL of the final image, nearest-neighbour x scale
-  sheet(o: SheetOpts): string;                  // steps the sim itself; PNG data URL of a contact sheet cropped to one creature
-  flicker(frames: number, live: boolean): FlickerResult;
-  bench(frames: number): Promise<BenchResult>;
-  hash(): string;
-  stats(): Stats;
-  meta(): CaptureMeta;
-}
-
-declare global {
-  interface Window { __eb?: EbDebug }
-}
-```
+Every member added in round 2 is marked "round 2" in the file, and `rounds/round-2-interfaces.md`
+says, seam by seam, who implements it and who calls it. Section 2.4 lists the changes.
 
 ### 2.2 Shared helpers: shapes, materials, the kit
 
 Helpers that cross an owner boundary but are not in `contracts.ts`. They are frozen the same way:
 the foundation's stubs export exactly these signatures, the owner fills them in, the users code
-against them. All are allocation-free; arrays are passed in.
+against them. All are allocation-free; arrays are passed in. The listing below is round 0's; the
+files are the truth where they have grown since. Round 2 added **`kit/motion.ts`** (R14, the motion
+workflow's file; `MOTION.md` 6): the shared eases, the area-keeping squash-and-stretch pair,
+anticipation and settle envelopes (`Move`, `makeMove`, `moveAt`), a swing arc and the follow
+presets. Every rig uses them rather than its own copies; the lint Node-checks every kit file, so it
+holds no clock, DOM or random reads and only erasable TypeScript. `kit/senses.ts` gained `makeEar`
+and `listen` (hearing loses nothing, R13), `kit/gait.ts` `padLanding`, and the machine painters
+share strokes in `bake/machines/draw.ts` (machines' own).
 
 ```ts
 // core/rng.ts
@@ -1028,9 +343,48 @@ export function reset(s: Follower, y: number): void;                       // re
 blocked casts locally with a `// CONTRACT:` comment and files the request; the integration pass
 removes every such comment.
 
-### 2.4 Contract changes in round 1
+### 2.4 Contract changes
 
-`contracts.ts` is the truth; these are every change made to it in round 1, in order.
+`contracts.ts` is the truth. Round 2's changes come first, then round 1's.
+
+**Round 2** (the architect's pass, R12 and R13; seam by seam in `rounds/round-2-interfaces.md`,
+whose section numbers are given here):
+
+| Change | Seam | Notes |
+| --- | --- | --- |
+| `PLAYER_BODY`, `PLAYER_MOVE` | 6, WD2 | the player's boxes (upright 6 x 14 in a passage 10 px wide or less) and moves; `player/player.ts` moves with them and `world/validate.ts` derives its walk test from them; neither writes one of the numbers as a literal |
+| `RAFT`, `SPROUT` | 3, 10 | the Float's raft numbers (spacing 26, 30 px of line a Float, raft of 3 within 120 px, knock wave 0.3 s); a colony seeded in play takes light group 7 to 11, at most 5 a room |
+| `MarkDef` kind `roost-lintel`, `NavNode` kind `roost`, `NavTable.roost`, `Nav.lairs`, `Nav.roosts` | 2, EB1 | the Lintel's tide |
+| `Nav.poolWidth`, `poolCap`, `floatCap`, `carry`; `Ecology.raftAt`, `moveCount` | 3, EB2 | one raft rule for bodies and counts |
+| `Ecology.shows` | 2, EB1 | a room never shows two Lintels |
+| `Ecology` and `Nav` widened (`counts`, `reserves`, `log`, `fallFood`, `fallCount`, `drawFalls`, `uncovered`, `siteWet`, `stringLength`, `roomBiomass`, `sproutBiomass`, `sproutsLit`, `roomRange`, `total`, `roomTotal`, `clampMin`, `clampMax`, `noBreed`; `table`, `step`, `anchor`, `anchorPx`, `depthAt`, `legalTile`, `local`, `nextHop`, `highestNode`) | 1, RR3 | what species used to reach into `eco/` for; species reach the world only through `SimEnv` |
+| `CreatureOrder`, `CreatureStore.order`, `Sim.order`, `EbDebug.order` | 1, RR3 | debug orders through typed calls; no debug globals in the sim (R13) |
+| `SenseTrace` (`SimEnv.trace`), `MotionTrace` and `TRACK` (`DrawEnv.motion`, `Game.motion`) | 12, 13 | debug data for the sense overlay and the principles sheets (R14); the sim never reads them |
+| `SpanDef`, `WorldDef.spans` | 5, WD3 | a seam is drawn once |
+| `PropDef` arguments `fall=`, `head=flat`, `bars=`, `timed=` | 4, 5, 7 | the room-file syntax is `WORLD.md` 4.5.8 |
+| `WorldGrid.doorAt`, `WorldGrid.doors`; `SimEvent` `push`; `TideState.knocked`; `Movers` stepped by the sim | 7, WD4 | the timed routes |
+| `Bakery`, `Sim.bakery`, `Sim.attachView`, `LightField.attached` | 9, PF1 | one light for the sim, in Node and in the browser (3.3, 5.1) |
+| `Baker.sprout`, `LightBaker.resolve`, `RoomBake.substrate` | 10, EB8 | a sprouted colony |
+| `MARK.IRON`, `MARK.SCALE` | 13, AD2 | what amber shows |
+| `Pipeline.onContext`, `ContextState`, `Shell.interrupt`, `FAIL`, `Fault`, `Game.fault`, `EbDebug.fault` | 8, RR1 | lost context and failed bake (3.5) |
+| `Pipeline.warm`, `Pipeline.uploadBytes`; `Stats.frames`, `heap`, `cut`, `boot`, `skip`; `Game.resetStats`; `Sim.skipLeft`; `EbDebug.bench(frames, state)`, `BenchResult.state` | 11, PF3, PF5, PF7, PF8 | the bench numbers, shader warm-up and the death skip (3.3, 5.3) |
+
+Wired in round 2 outside the contract, as builders reported (each also has a `// CONTRACT:` note
+in its file until the lead files it): `createPipeline(canvas, tier, signal?)` takes the mount
+signal, and `gfx/pipeline.ts`'s `PipelineExt` adds `roomUploadBytes` (bytes sent by `hold` and
+`patch` only) and `isHeld(room, bake)`; `light.r` is coded x 196, except in the drowned row, where
+it is x 255 / 1.75 (`gfx/pipeline.ts` keeps its own copy of both, since `gfx` may not import
+`light`); sub-palettes 16 to 19 exist in `gfx/palette.ts` (amber on iron, copper and limescale, and
+the wet ash grate), so the meta texture's id runs to 19 while `LUT_COUNT` says 16; the pipeline's
+`cols` texture row 1 carries each column's depth origin (the body's level + 2048, 16 bits, in g and
+b, a = 255 when present); `RoomDef.light` (`ref-1`, `ref-2`, `ref-6`) is set by the parser and read
+by `light/lightbake.ts` by name; a `PropPainter` may be a generator function, which `bake/bake.ts`
+runs one step at a time; `world/movers.ts`'s `MoversExt.spill` is the r31 down-current, and a
+mover that is not solid but has `vx`/`vy` carries what is in its box; `WorldWater.stepCoarse(ticks)`
+exists for the death skip and `water.step(-1)` is safe; `core/game.ts` uses `FAIL.BOOT` for a throw
+in play that is not a bake until a `FAIL.CRASH` text exists.
+
+**Round 1**, every change, in order:
 
 | Change | Asked by | Notes |
 | --- | --- | --- |
@@ -1066,12 +420,15 @@ one gut lamp r 8 at 0.4, fading with the 90 s).
 ### 3.1 One tick (60 Hz, fixed)
 
 `Sim.tick(input)` runs these in this order and nothing else. Arrays are walked in index order.
+First of all (round 2, R13) it calls `Sim.attachView()`: the visible room's bake is finished if it
+is not, attached to the light field and pinned, so a room is never ticked before its bake is
+attached (`VIEW_BAKE` in `core/sim.ts`, true since round 2; 5.1 rule 4).
 
 | # | Step | Reads | Writes |
 | --- | --- | --- | --- |
 | 0 | `events.flip()` | | last tick's events become `events.now` |
 | 1 | `clock.step()` | tick, world stream | `TideState`: level, phase, beat, knock |
-| 2 | movers | clock | mover boxes and velocities |
+| 2 | `movers.step(env)` | clock, events | mover boxes and velocities; then the door rules (round 2: r22's clack and flap, `WORLD.md` 2.3); a door that moved raises `world.version` and the sim calls `water.refill()` |
 | 3 | `water.step(view.room)` | clock, world, light field | levels; when a level crosses a tile row: bodies of every room, then `nav.invalidate(room)`. In the visible room: springs, rings, lift decay, wet band, `S(x)` |
 | 4 | room slot `r = tick % 12` | biomass, census, records in room r | `eco.step`: regrowth and light-falls for room r; if r is not visible, `population.stepAbstract(r)` with `dt` = 12 ticks |
 | 5 | `player.update(input)` | input, world, water, movers, eco | the player's chunks, glow, reserve; two half-steps of 1/120 s |
@@ -1090,9 +447,9 @@ The light field needs no step: it reads the player's glow, creature glows and th
 | a | Count due ticks (0 to 5; exactly 6 per frame while the player is curled in a den, R4 and 5.3). None due: skip the frame (120 Hz screens draw every second refresh) | time | |
 | b | Run them: 3.1, then the cosmetic step, per tick | input | sim state, rigs |
 | c | Draw | rigs, sim | `layer.clear`, `lamps.clear`; then strings, creatures back to front (stop at 40 creatures or 8,000 pixels, farthest from the player dropped first), movers, the player, particles, debug marks |
-| d | Pack and upload | `RoomWater`, layer, dirty bits | `cols` 320 x 1 (1.3 KB) and the dynamic layer (230 KB) every frame; the water tile map 64 x 36 when `version` changed; `mark` or `food` when dirty |
+| d | Pack and upload | `RoomWater`, layer, dirty bits | `cols` 320 x 1 (1.3 KB; round 2: a second row carries each column's depth origin, the body's level + 2048 in 16 bits, for the pipeline's own use) and the dynamic layer (230 KB) every frame; the water tile map 64 x 36 when `version` changed; `mark` or `food` when dirty |
 | e | Four GPU passes | below | the canvas |
-| f | Background slice, only while rooms are still unbaked: 1.8 ms, or whatever is left under 12 ms of frame work | bake queue | one slice of the nearest unfinished room: terrain bake, then light solve, then `pipeline.hold` one texture per frame |
+| f | Background work, once play has started: at most **4 ms** of the frame (R13; `CRITICS.md` wins over round 0's 1.8 ms) | bake queue | at most one texture job (a `hold`, or a `patch` of a held room whose bake changed), then generator steps of `Sim.bakery` (terrain bake, light solve, sprouts), each started only while the time left covers the running estimate of a step; no single step may run over 2 ms; nothing is uploaded on the frame of a cut or the two after it |
 
 The passes. All targets are 320 x 180; "set" is the visible room's static texture set.
 
@@ -1110,7 +467,17 @@ seven `texSubImage2D` calls (1.1 MB), spread one per frame in the background.
 Boot, behind the shell's narrated status line: compile the four programs, build the lookup atlas
 and the caustic tile, parse and validate the world, bake and light-solve the start room and the
 rooms through its exits, draw one frame, resolve `ready`: about 1.5 s on a phone [E]. `mount` itself
-returns at once.
+returns at once. As built (round 2, PF8): the pipeline is made after the first status line has
+painted; boot bakes run in slices of 40 ms or less (under the 50 ms long-task line, so the page
+stays responsive); then `Pipeline.warm()` finishes and links the programs (polled with
+`KHR_parallel_shader_compile` where present) and forces one warm-up frame, behind the status line
+"Lighting the first frame…"; the first real frame is drawn and forced with a read, and only then is
+the status line cleared and the loop started. Before play starts the bake may take the whole frame
+(R13). `Stats.boot` records `totalMs`, `compileMs`, `warmMs` and `longestTaskMs`, the longest task
+in the first 5 s of play where the browser reports them.
+
+The loop draws only when a tick is due and does not interpolate between ticks; on a 90 Hz phone
+that shows as uneven motion. R13 leaves it as it is until the owner's phone run decides.
 
 ### 3.3 Budgets on a mid-range phone
 
@@ -1129,11 +496,20 @@ One tick per frame. Desktop numbers are T §9 [T] and the solve times of 4.1 [V]
 | **CPU per frame** | **0.55 ms** | **2.2 ms** |
 | GPU, four passes | not comparable | 4.0 ms |
 | **Work per frame, steady** | | **6.2 ms of 16.6** |
-| Background slice, until all twelve rooms are baked | | 1.8 ms or more |
+| Background work once play has started (bakes, holds, patches) | 4 ms at most (R13) | |
 
-Pass: 60 fps for five minutes in the busiest room (r11 at mid-flood with a Lintel, a raft and the
-Shutter) with work at or under 8 ms, so thermal throttling has room (T §7.7). The HUD and
-`__eb.bench` report against these lines from the first build.
+Pass: 60 fps for five minutes in the busiest room with work at or under 8 ms, so thermal throttling
+has room (T §7.7). The HUD and `__eb.bench` report against these lines from the first build.
+
+**The bench state** (R13). Until the Shutter exists, the state this budget is judged in is r11 at
+mid-flood with one Lintel striking and the grazers at their caps. The bench also runs at low slack
+and at ebb, and records per state: the per-frame CPU series (median, p95, p99, max, and frames over
+three times the median: `Stats.frames.cpu`), background time per frame (`Stats.frames.background`),
+upload bytes per frame, heap growth per frame (`Stats.heap`, where `performance.memory` exists),
+the cost of one cut (`Stats.cut`: its CPU and wait time, and the bytes uploaded on the cut and the
+two frames after it, both 0 by R13), boot (`Stats.boot`) and the last death skip (`Stats.skip`).
+`__eb.bench(frames, state)` returns them as `BenchResult` with the state's name; `Game.resetStats()`
+starts a new window. No single frame may be over three times the median (`CRITICS.md` 5.2).
 
 Hard caps, enforced in code and reported by `__eb.stats()`: 256 creature records, 40 drawn, 12
 small lamps, 8,000 dynamic pixels, 256 particles, 12 light groups and 64 sites per room, 5 ticks per
@@ -1162,6 +538,24 @@ every tier. Tiers only remove secondary effects.
   shell's failure state with a plain sentence.
 - `prefers-reduced-motion` freezes `fxStep` and motes (art bible section 9) in every tier. Tide and
   animals continue.
+
+### 3.5 Failure states (R13, RR1)
+
+A lost context or a failed bake stops the sim and says so, with a next step, like the no-WebGL2
+panel. The texts are `FAIL` in `contracts.ts`; nobody writes its own. Wiring: `core/game.ts` sets
+`Pipeline.onContext` right after `createPipeline`; the shell (`ui/shell.ts`) shows the panel.
+
+| What happens | The game | The player sees |
+| --- | --- | --- |
+| No WebGL2 | `Shell.fail` before anything is built | the failure panel: a plain title, the cause, a next step and Reload (with a busy state) |
+| The context is lost (`onContext('lost')`) | stops ticking and drawing (`Loop.halted`: no ticks, frames or idle work, so the player cannot drown unseen), `Shell.interrupt(FAIL.LOST)`, starts a 5 s wait | "The picture was lost. Restoring it…" with Reload; the controls are disabled and the pause menu stays shut |
+| It comes back within 5 s (`'restored'`) | every texture set is rebuilt from the CPU bakes, one frame is drawn, `Shell.interrupt(null)`, play carries on (the shell reopens the pause menu if the game was paused) | the game, as it was |
+| It does not, or the restore throws (`'failed'`) | stops the loop, `Shell.fail(FAIL.RESTORE)` | "The picture was lost and could not be restored. Reload to carry on." |
+| A bake step or light solve throws, at boot, in a cut or in a background slice | `console.error`, stops the loop, `Shell.fail(FAIL.BAKE)` once | "A room could not be built. Reload to try again." |
+| Anything else throws before the first frame (a shader that will not compile: `warm()` rejects) | `Shell.fail(FAIL.BOOT)` | "The game could not start. Reload to try again." (also used, until a text for it exists, for a throw in play that is not a bake) |
+
+`Shell.fail` is final; after it `interrupt` does nothing. `__eb.fault('lose' | 'restore' | 'bake')`
+(`Game.fault`) makes each state on demand for the capture tool's stills.
 
 ## 4. Light, water and room changes
 
@@ -1195,13 +589,26 @@ The cascade chain of `pixel-room` stays the documented fallback for the same map
 
 Every cut, value, colour, saturation and cap in this table is in `LIGHT` in `contracts.ts`.
 
+**R12 and R13 on this table** (round 2). *The organ's light stops at the line:* above water it
+lights surfaces above the line and the line itself, never anything below it; under water it lights
+no surface at all, only a small unshadowed halo of lit water round the animal (the wet rule's top
+two bands, radius `6 + 10 x glow` px), so the flat dark body is seen because it blocks lit water.
+*Under the line the wet rule wins:* a swimming player is flat K1 with its sac lit. *What amber
+shows:* brick and ashlar take the B ramp; iron (`MARK.IRON`) takes K with B1 or B2 at most; copper
+(`GEOM.COPPER`) takes V; limescale (`MARK.SCALE`, which wins over iron) takes S; nothing else leaves
+the B ramp. *Far halls and piers never take the organ's light, wet or dry* (R13). The ambient byte
+`light.r` is coded x 196, except in a drowned room, where it is x 255 / 1.75; a drowned room takes
+the ambient of the reference its header names (`light ref-2` or `ref-6`).
+
 **Hue ownership** (art bible pillar 3), in the composite, after the four families are known: each
 family colours `desat(albedo, s) x colour x I` and is capped at its luminance. The brightest by
 luminance owns the pixel. Where the second is within a ratio of 0.8 a one-step Bayer threshold
 picks between them. Where the ambient floor is brighter than the winner the owner is `NONE`, with
 a hard edge. The owner goes to `meta` and picks the sub-palette: `lutId(region, owner, wet)`.
 
-**The 16 sub-palettes** (`gfx/palette.ts`; membership from art bible section 2 and `eblib.LUT_*`):
+**The 16 sub-palettes** (`gfx/palette.ts`; membership from art bible section 2 and `eblib.LUT_*`;
+round 2 added four more of the palette's own, ids 16 to 19: amber on iron, on copper and on
+limescale, and the wet ash grate, so the meta texture's id runs to 19):
 
 | Region | `NONE` | `GRATE` | `FOOD` | `AMBER` |
 | --- | --- | --- | --- | --- |
@@ -1247,7 +654,7 @@ A rim therefore takes the owner of the air beside it, which is the art bible's "
 | `caustics`, `filaments`, `water_light`, `water_ramp`, `water_body`, `wet_rule`, `row_wobble`, `tide_line`, `wet_band` | composite shader (4.2) |
 | `mirror_rows`, `halo`, `tonemap`, `quantise`, `grade` | grade shader, `gfx/palette.ts` |
 | `player`, `stud`, `floater`, `lintel`, `shutter`, `ink_actor`, `put_*` | `species/*`, `player/rig.ts`, through `kit/raster.ts` and the `DYN` modes |
-| the Turnkey and Caisson painters of `ref5_creatures.py` (they move into `eblib.py` in round 2, R7) | `species/turnkey.ts` (round 2), `species/caisson.ts` (round 3) |
+| the Turnkey and Caisson painters of `ref5_creatures.py` (they move into `eblib.py` when those species are built, R7 as changed by R13) | `species/turnkey.ts` and `species/shutter.ts` (the first round after the motion and ecosystem critics both score 6 or more, R13), `species/caisson.ts` (a round after them) |
 | the one wet rule (R3; written in `eblib.py` by assignment R) | composite shader, 4.2 item 4 |
 | `rubric`, `report` | `tools/ecosystem-world/measure.py` calls them unchanged |
 
@@ -1318,7 +725,9 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
    another row.
 4. **Bodies.** The result is written per room as `RoomWater.body` and one level per body, when a
    level crosses a tile row (about every 1 to 2 s at mid-tide; one fill of 27,648 tiles is under
-   0.2 ms [E]) or a door moves. `~` tiles are bodies with a fixed level.
+   0.2 ms [E]) or a door moves. `~` tiles are bodies with a fixed level. R13: a level crossing a
+   tile row may cost no more than an ordinary tick, so the fill and its projection are to be cached
+   per row or spread over ticks.
 5. **Lag.** A room lags only when every one of its links is 6 tiles or narrower: r01, half-life
    10 s. Its level follows `Lw` through its own inlet. While a link between it and a neighbour is
    wet on the neighbour's side and dry on its own, the neighbour spills into it (9 below); once both
@@ -1328,8 +737,12 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
 6. **Surface.** In the visible room 160 spring columns (tension 0.025, damping 0.025, spread 0.1,
    T §5.2), part of the sim: Floats ride them. Each beat adds a 1 px surge. Elsewhere the surface is
    flat.
-7. **Currents.** A flow field at tile resolution, through the openings, scaled by `rate`; the ebb
-   spill down the r31 stairwell (t 180 to 214) is this field made one-way.
+7. **Currents.** A flow field at tile resolution, through the openings, scaled by `rate`
+   (`water.flow(wx, wy, out)`, px/s). As built (round 2, WD4) the ebb spill down the r31 stairwell
+   (about t 180 to 214) is a pair of non-solid movers in `world/movers.ts` that carry what is in
+   them (the column, up to 60 px/s down, and the draw over the weir); the swimming player is carried
+   by `water.flow` plus any such mover it is in, so the stairwell is one-way while it runs; animals
+   feel `water.flow` through `kit/body.ts`, and Floats only lean with the spill.
 8. **One surface per column.** In any room at any tide a pixel column holds at most one surface.
    The validator fills the world at 12 levels and fails a room that breaks this.
 9. **Spill.** Where a link's two sides stand at different levels, `fx/particles.ts` draws a falling
@@ -1344,8 +757,11 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
 3. **Why it costs nothing.** `core/game.ts` keeps a bake queue. The start room and the rooms
    through its exits are baked, light-solved and uploaded behind the boot status line. The rest
    follow in background slices, nearest first, the room beyond the exit the player is closest to
-   ahead of the others. A room is 0.2 to 0.4 s of CPU on a phone [E]: 2 to 4 s of wall time at
-   1.8 ms a frame, less when the frame has room; all twelve are done inside the first minute. The
+   ahead of the others. A room is 0.2 to 0.4 s of CPU on a phone [E]: under 2 s of wall time at
+   the 4 ms a frame of background work R13 allows (3.2 f); all twelve are done inside the first
+   minute. Nothing is uploaded on the frame of a cut or the two after it (R13): the cut only shows
+   a held set, unless the room was never held (a debug jump), when it waits and uploads and
+   `Stats.cut` says so. The
    pipeline keeps five texture sets (the view and up to four neighbours, 5.5 MB); `show` swaps
    which one is bound. CPU bakes of all twelve rooms stay in memory (13 MB).
 4. **If the next room is not ready** (a debug jump, or a very fast player): the cut waits inside the
@@ -1355,9 +771,11 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
    node or along its route by elapsed time, never in open view of the player's exit (T §4.5).
    Before the first frame the cosmetic step runs 20 times so tails and legs are settled, and the
    surface springs start flat at the level.
-6. **Doors.** When a door opens, the grid's `version` rises; the water refills, nav drops that
-   room's fields, and the room is baked again in slices while the door's mover swings; the new bake
-   replaces the old on the tick the swing ends.
+6. **Doors.** When a door opens or shuts, the grid's `version` rises; the water refills and nav
+   drops that room's fields. As built (round 2) the room is not baked again: every bake is made on
+   `world.bakeView`, the grid with every door open and frozen (`core/sim.ts`), so a bake is a pure
+   function of the world data and the seed, and `world/movers.ts` draws every door per frame, shut
+   or open, swinging or still (a shut door is drawn as the bake drew iron).
 
 ### 4.5 What keeps neighbouring rooms continuous
 
@@ -1368,7 +786,10 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
 - **Architecture that crosses an edge** (WORLD.md 1.6): the prop is declared in both rooms and its
   painter draws in world coordinates, clipped to the room. Validator rule: a prop with `to=` or
   `from=` a side has a partner of the same kind in that neighbour, meeting it on the same rows or
-  columns.
+  columns. **A seam is drawn once** (R13, round 2): a prop whose halves could differ is a `span` in
+  `world.map`, written once in world tiles; the parser copies it into every room it touches, and
+  its painter works out its shape from the whole box and takes every phase, course and centre line
+  from world pixels (`WORLD.md` 4.5.8). The east arch of r11 and r21 and its far hall are spans.
 - **Tide marks:** the crust and stain are world heights, so they run through.
 - **Water:** 4.3.
 - **Food light:** bleed groups. The open border pixels of each side with an exit are an emitter
@@ -1376,9 +797,14 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
   for each neighbour pool, `(1 - (d/80)^2)^2` of the distance in px from the pool's centre to the
   middle of the opening, zero where the tile line of sight is blocked. A grazed-out neighbour stops
   leaking light through the arch.
-- **Grate light:** shafts are marched on the world grid and cross edges.
+- **Grate light:** shafts are marched on the world grid and cross edges, but only through open
+  exits. No light prop sits on an exit tile (R13): the room above owns the opening, and `fall=`
+  says how far down its shaft goes (`light/lightbake.ts` `shaftSources(world)`: one source per
+  light prop on the map, with the room that owns it). A shaft is drawn in the light kind of the
+  room it is seen in (`RoomBake.grateIsAsh` stays one flag per room).
 - **No bake depends on another room's bake.** A room's terrain bake and light solve are a pure
-  function of the world data, the seed and the door states, so rooms can be baked in any order.
+  function of the world data and the seed (every door open, 4.4 item 6), so rooms can be baked in
+  any order.
 - **Animals:** bodies live in world pixels and may straddle an edge (the Shutter is 200 px long);
   they are drawn clipped. A hunter that loses the player through an exit follows after its travel
   time.
@@ -1389,7 +815,9 @@ Validator rules the engine adds to WORLD.md 4.3: (E1) one surface per column at 
 (E2) the line rows the water model gives at `Lw` low and high equal the room's `tide` header; (E3)
 cross-edge props have partners; (E4) every `machine` prop names a registered painter; (E5) at most
 12 light groups and 64 sites per room; (E6) every home mark is on a tile legal for that body type
-at some tide step.
+at some tide step, and (round 2) the Lintels' roost on a floor dry at every tide step. Round 2 also
+made rule 8 fail a light prop on an exit tile (R13), and rule 9's walk test take its body sizes
+and moves from `PLAYER_BODY` and `PLAYER_MOVE` (`WORLD.md` 4.5.8).
 
 ### 4.6 The back plane (R2)
 
@@ -1400,7 +828,8 @@ for flora and Studs.
   iron, copper. It is already in the bake's layers: `geom.a`'s layer is `FAR` (none), `WALL` (brick)
   or `MACHINE`, where machine painters write iron or copper wherever they draw plate or pipe
   through the `bake/materials.ts` helpers (2.2). The layer alone does not tell iron from copper;
-  9.2 item 6 asks for one free `GEOM` bit for that, and until it lands `MACHINE` counts as iron. This class is the rule for flora and Studs; the
+  `GEOM.COPPER` (round 1, 9.2 item 6) marks copper, and since round 2 `MARK.IRON` and `MARK.SCALE`
+mark iron and limescale for the organ's ramp (R12, "what amber shows"). This class is the rule for flora and Studs; the
   flora `substrate` byte of `PaintCtx` (joint, rivet head, lip) says where on that surface beads sit.
 - **Growth points.** `*` grows on brick, `+` on iron (a machine's plates included), `!` hangs from a
   solid or a machine edge; the validator's tile-level form is `WORLD.md` 4.3 rule 5. One `*` grows a
@@ -1426,7 +855,15 @@ for flora and Studs.
    the hash check in 6.2 catches the rest.
 4. Background work cannot change the sim: the light field uses baked maps only for the visible
    room, which is always complete before it is shown (4.4 item 4), and a coarse estimate from pool
-   biomass everywhere else.
+   biomass everywhere else. **Animals sense the light the screen shows, in Node as well** (R13,
+   round 2): the bake is pure CPU code, so `Sim.bakery` (`core/bakery.ts`) holds every room's bake
+   in Node and in the browser alike, and `Sim.attachView()` bakes, attaches and pins the visible
+   room before any tick (`Sim.tick` and `Sim.skipTo` call it first; `core/game.ts` calls it in every
+   cut). The Node tools (soak, events, determinism, the critics' probes) therefore read the same
+   light as the browser, and the browser never ticks a room whose bake is not attached: a cut waits
+   for it. Coarse light is for unwatched rooms only. `eco.sproutsLit` is called only by
+   `attachView`, so a seeded colony starts to count on the same tick in Node and in the browser.
+   The determinism capture walks through at least three rooms with animals.
 5. `Sim.hash()` is FNV-1a over the tick, tide state, doors, water levels and springs, every store
    array up to `high`, biomass, census, the world stream and every creature stream. The cosmetic
    stream is left out: it never changes the sim (rule 3), and only the browser advances it (Node
@@ -1453,11 +890,18 @@ Room `tick % 12` gets its step every 12 ticks with `dt` = 0.2 s; growth uses the
 twelve rooms, the visible one included. The cadence does not depend on which room is visible, only
 whether that room's creature step is skipped. Cost for 240 creatures in one pass: 11 microseconds [T].
 
-Becoming real: counts become individuals at their nodes, seeded by `hash(world seed, room, node, k)`,
-with reserves spread round the mean; grazing Studs stamp the disc they sit in. Becoming abstract:
-individuals are counted back to their nearest node and their mean reserve stored; a record snaps to
-its nearest node and stores the distance as its timer. A third hunter bound for a room that already
-has two real ones waits at the exit node (CREATURES.md 4.1).
+Becoming real: counts become individuals seeded by `hash(world seed, room, node, k)`, with reserves
+spread round the mean, spread over their species' own places, never stacked on one node (R13;
+`eco/population.ts` decides where, then calls the species' `enter()`, which may snap a few px to
+legal ground but never to the node's anchor): Studs on dry back-plane tiles two tiles apart or more,
+Floats along their pool's line `RAFT.SPACING` apart and at most `poolCap` of them, a Lintel at its
+node. A count that arrives while the room is on screen becomes a body at the exit it came through,
+or at the next cut. Grazing Studs stamp the disc they sit in. Becoming abstract: individuals are
+counted back to their nearest node and their mean reserve stored; a record snaps to its nearest
+node and stores the distance as its timer. A third hunter bound for a room that already has two
+real ones waits at the exit node (CREATURES.md 4.1); a Lintel bound for a room that already shows
+one waits at the link (R13: a room never shows two Lintels; `eco.shows`). A record in the visible
+room that is not shown is still stepped with `abstractStep`.
 
 The abstract world is visible from day one: `__eb.overlay({ abstract: true })` draws nodes, counts,
 routes and stocks; `soak.mjs` prints them per tide.
@@ -1488,6 +932,16 @@ The run is `WORLD.md` 1.7. What the engine does:
   reserve 0.35 and the view on the den's room, which `core/game.ts` cuts to like any other room
   change. Because it is in the sim, Node tools (`soak.mjs`) die and wake the same way. The one
   light-fall comes from `CreatureStore.kill(0, by)`, which emits the `death` event.
+- **As built (round 2, PF7; R13 "death does not freeze the picture").** The skip runs coarse
+  (unwatched rules for every room) and is spread over the 2 s hold: on the death tick the sim sets
+  its target to the next low slack, and while the player is dead each `tick()` runs a share of the
+  remaining world ticks coarsely (no player, no real bodies, events of the gap dropped), so
+  `Sim.skipLeft` is 0 when the hold ends and `revive()` wakes the player. `core/game.ts` holds the
+  picture while `skipLeft` is above 0 and fills `Stats.skip` (`ticks`, `frames`, `maxFrameMs`); no
+  frame of it may be over budget. `Sim.skipTo(tick)` still runs a whole skip at once, for tools.
+  The water's coarse forms are `water.step(-1)` (no visible room) and `WorldWater.stepCoarse(ticks)`.
+  The soak's idle player cannot die (R13): it rests curled in a den in god mode, so 20 tides are 20
+  real tides and none of them runs through `skipTo`.
 - **Saving** (round 2, `core/game.ts`, `localStorage` under `ebblight:`). Saved when the player curls
   up in a den and when the tab is hidden: `SaveState` holds the wake den, reserve, glow, the clock
   (`tick`, `clockOffset`), the doors (the flap), `secrets` (one bit per secret found), and the
@@ -1498,8 +952,10 @@ The run is `WORLD.md` 1.7. What the engine does:
 
 ### 6.1 `window.__eb`
 
-Present with `#/ebblight?debug=1` or in a dev build; the interface is `EbDebug` in 2.1. With
-`&capture=1` the loop starts frozen, so a script owns every tick.
+Present with `#/ebblight?debug=1` or in a dev build; the interface is `EbDebug` in `contracts.ts`
+section 14, installed by `debug/api.ts` `install(game, signal)`, which follows mount's signal. With
+`&capture=1` the loop starts frozen, so a script owns every tick; with `&bench=N` the HUD runs the
+bench in the busiest room.
 
 | Need | Call |
 | --- | --- |
@@ -1517,8 +973,34 @@ Present with `#/ebblight?debug=1` or in a dev build; the interface is `EbDebug` 
 | Picture | `snapshot(4)`: `render()` then the canvas, in one task; nearest-neighbour x 4 |
 | Motion sheet | `sheet({ id, frames: 24, every: 2, cols: 8, scale: 4, pad: 8 })`: steps the sim itself, crops to the union of the creature's boxes |
 | Flicker | `flicker(60, false)` and `flicker(60, true)` |
-| Timing | `await bench(600)` |
-| State | `hash()`, `stats()`, `meta()` |
+| Timing | `await bench(600, 'mid-flood')` (round 2: the state's name is copied into the result; 3.3) |
+| State | `hash()`, `stats()`, `meta()`, `tick()`, `rooms()` (id, name, baked, solved) |
+| Time scale | `timeScale(k)` |
+| Debug order (round 2, RR3) | `order(id, { goalX?, strike?, hold? })`, `order(id, null)`: through `Sim.order` to `CreatureStore.order`, read in `sense()`; null in play, not hashed |
+| Failure stills (round 2, RR1) | `fault('lose')`, `fault('restore')`, `fault('bake')` (3.5) |
+
+`debug/api.ts` also offers calls beyond `EbDebug` (its `EbDebugExtra`; debug tooling only, used
+by the capture script and the critics' probes):
+
+| Call | What it returns or does |
+| --- | --- |
+| `snapshotOverlay(scale)` | the final picture with the overlay marks over it |
+| `tideState()` | seconds into the cycle, phase, level, cycle, pinned, knocked |
+| `seedOf()` | the seed the present world was built from |
+| `playerState()` | alive, curled, wake den, reserve, glow, room, dead ticks, god mode |
+| `fallCount(room?)` | light-falls still leaking in a room |
+| `ecoLog()` | the ecosystem's log lines (deaths, light-falls, sprouts, moves), drained |
+| `biteAt(wx, wy, r?)` | eats once at that point, as a held Eat bite would; what `Ecology.bite` reports |
+| `flicker(...)`, `bench(...)` | the contract's results with extra detail (`FlickerFull`, `BenchFull`) |
+| `water()` (round 2) | the visible room's water as the tide model holds it, and the capture's water mask |
+| `tiles(room)` (round 2) | a room's tiles as the player collides with them, and its links |
+| `lineY()` (round 2) | the visible room's line row per column |
+| `senses()` (round 2, EB6) | what every real animal in view last sensed (`SimEnv.trace`) and what it is doing |
+| `census()` (round 2, EB6) | the unwatched world per room: real bodies, records and counts by species, and every nav node |
+| `principles(o)` (round 2, R14) | one creature's principles sheet (`MOTION.md` 7), with an optional input script |
+| `sheet(o)` (round 2) | the sheet with a minimum crop |
+| `events()` (round 2) | this tick's events as plain objects |
+| `sites(room)` (round 2) | a room's growth sites (tiles, kind, biomass) |
 
 Overlays are drawn on the second canvas, never in the game's shaders. `snapshot` works without
 `preserveDrawingBuffer` because it reads in the task that drew [T].
@@ -1557,6 +1039,9 @@ Headless tools, no browser:
 - `node tools/ecosystem-world/lint-sim.mjs`.
 
 ## 7. Round 1 work split
+
+This is the record of round 1's assignments. Round 2's lanes are in `STATUS.md` and its seams in
+`rounds/round-2-interfaces.md`; where a line below and those differ, they win.
 
 Round 1 ends when: the four gridded rooms (r11, r02, r20, r00) run through the whole pipeline at
 low and high tide and are captured beside the references (for look only, R1); the player walks,
@@ -1706,6 +1191,15 @@ carries the look, so it goes to Fable after **one** failed compare, not two.
     cover the frame. In portrait the picture sits full width at the top with the pad below it and
     one dismissible line: "Turn your phone sideways for a bigger picture." K and S colours only;
     Lucide icons; safe areas; `touch-action: none` on the pad only.
+    **As built after round 2 (R13, "R8 is an outcome")**, replacing the 132 px rule above: compact
+    88 px gutters with one column of controls apply under 700 px wide, and also wherever they give
+    a bigger whole-scale picture (844 x 390 with a notch, tablets); every target stays 40 px or more
+    and Pause grows to 48 px on coarse pointers; fine pointers put Pause under the picture when the
+    gutters are too narrow for it. The "turn the phone" line shows only when turning would give a
+    bigger picture. On desktop the key list sits in the gutter only when it fits beside the largest
+    whole scale, else in the pause menu's Controls (the `ebblight:ui` key stores whether Controls is
+    open). The glow read-out is a gauge strip along the rocker's inner edge, neither face filled.
+    Escape closes the innermost thing first. Lost context and failed bake: 3.5.
     Depends on: contracts 9, 13. Check: DESIGN.md section 11, at 390 x 844 and 844 x 390.
 
 12. **Debug API and capture tools.**
@@ -1872,7 +1366,7 @@ documents they name; the rest are still open.
 ### 9.2 Contract requests made by the rulings (for `STATUS.md`)
 
 Section 2 is not edited here; these are requests to the foundation owner, applied between waves
-(2.3).
+(2.3). All six were applied in round 1 (2.4).
 
 1. **Bore and Studs** (R5d; needed by 10 and 13): 9.1 item 6.
 2. **Room weights** (R5e; needed by 2 and 10): `RoomDef` gains

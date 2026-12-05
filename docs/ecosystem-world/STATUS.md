@@ -189,6 +189,26 @@ which the movers builder opens) and principles sheets; the water mask no longer 
 rubric failures; the measured rubric passes on 46 of 80 stills (the 80 include mid-flood and ember
 stills round 1 did not have).
 
+At 22:30 UTC **all eighteen builders are done** and the first integration pass (the whole game) is
+running; the captures pass follows. G: Node and browser hashes equal in five rooms, shaders warm
+behind the status line (no long task in the first 5 s of play), background work at a 4 ms budget
+(single frames still reach 5 to 9 ms), lost context and failed bake stop the sim and show a panel.
+M: the clack shuts 40 ticks after the knock, the flap opens to a push from below, the ebb spill
+runs from about 5 s into the ebb until the pool is back at the crest; r11's lair is back under the
+arch. T2: the bench in three states with per-frame series, heap, cut and background numbers;
+determinism through three rooms; phone steps at real pixel ratios; failure stills. D: `WORLD.md`,
+`CREATURES.md` and `ENGINE.md` agree with R12 to R14 and the code (60 stale statements, now none).
+
+For the integrator and the polish pass, from these last reports:
+- `player/rig.ts` drawSpine allocates about 49 KB a render; the bench shows 110 to 148 KB of heap
+  growth a frame (round 1: 23 KB). A regression to fix before the critics.
+- Under the arch r11's Lintel catches less (seeds 1/2/3: 1, 2 and 0 in six tides) and starved once.
+- Single bake steps still take 2 to 17 ms cold; background frames reach 5 to 9 ms.
+- The crosshead's moving rod is not built. The clack's open and shut states are hard to tell
+  apart; the ebb current's streaks read as rain in a still.
+- `rounds/round-2-interfaces.md` section 2 and `world/FORMAT.md` still describe lairs as first
+  planned (r01, r02, r12; r11 at 27,32); the rule is R13's and the room files'.
+
 Where the numbers stand after the second passes:
 - **Soak, 20 tides, seeds 1 to 3: passes R13.** Floats: none released, 39 to 44 born against 40 to
   47 dead, 36 to 39 alive at tide 20 (target 30 to 50). Studs: none released, 0 to 2 starved.

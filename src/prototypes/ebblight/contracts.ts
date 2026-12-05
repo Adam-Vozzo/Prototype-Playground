@@ -104,7 +104,9 @@ export type Pal = (typeof P)[keyof typeof P];
 // pixel and by the tide line. Emitters (E, O, T, C) are in no sub-palette: they are exact writes.
 export const REGION = { DRY: 0, ASH: 1, DEN: 2 } as const;              // a room's `lut` header; per pixel in geom.a
 export const OWNER = { NONE: 0, GRATE: 1, FOOD: 2, AMBER: 3 } as const; // NONE = ambient only
-export const LUT_COUNT = 16;                                             // 0-11 above the line, 12-15 below it
+export const LUT_COUNT = 16;                                             // 0-11 above the line, 12-15 below it (lutId's range)
+// Round 2 (AD5): gfx/palette.ts adds sub-palettes 16-19 after these (LUT_X: amber iron, amber copper, amber
+// limescale, wet ash grate), chosen per pixel by the composite; the meta texture's r channel carries ids 0-19.
 export const lutId = (region: number, owner: number, wet: boolean): number => (wet ? 12 + owner : region * 4 + owner);
 
 /* ---------- 3. Tiles, rooms, world (WORLD.md section 4) ---------- */
@@ -163,6 +165,7 @@ export interface RoomDef {
   lag: number;                                  // seconds
   exits: readonly ExitDef[]; pools: readonly PoolDef[]; props: readonly PropDef[]; marks: readonly MarkDef[];
   weights?: Readonly<Partial<Record<SpeciesName, 'attract' | 'avoid' | 'forbid'>>>;   // RULINGS R5e; absent = neutral
+  light?: 'ref-1' | 'ref-2' | 'ref-6';          // round 2 (AD3): the `light` header, the reference a drowned room's ambient follows
   tiles: Uint8Array;                            // COLS * ROWS TileId, row-major
 }
 // Round 2 (WD3, R13 "a seam is drawn once"): a prop that crosses a room edge, written once in world.map
@@ -195,18 +198,21 @@ export interface Mover {
   readonly room: number;
   x: number; y: number; w: number; h: number;   // world px box
   vx: number; vy: number;                       // px/s, so riders are carried
-  solid: boolean;                               // false: drawn only
+  solid: boolean;                               // false: not collided; with vx or vy it carries what is in its box (a current), else drawn only
   update(clock: Clock): void;                   // position from the tick and the beat, nothing else
   draw(env: DrawEnv): void;
 }
 
 // Round 2 (WD4): the timed and pushed doors and every Mover, stepped by the sim (tick step 2, before the
 // water). `step` is the only place a door changes in play: it calls WorldGrid.setDoor and emits
-// { kind: 'door' }. A door prop with `timed=clack` follows the clock: open while TideState.knocked is
-// false (from the start of low slack to the knock), shut for the rest of the cycle. A door prop with
-// `opens-from=<side>` opens for good on a 'push' event that names it from that side (world/movers.ts).
+// { kind: 'door' }. A door prop with `timed=clack` follows the clock: open from the start of low slack
+// until CLACK.DROP_T (40) ticks after TideState.knocked turns true (MOTION.md 4's anticipation), shut for the
+// rest of the cycle. A door prop with `opens-from=<side>` opens for good after FLAP.STRAIN_T (24) ticks of
+// unbroken 'push' events naming it from that side (world/movers.ts; player.ts emits 'push' on every tick it
+// presses into a shut door tile that touches its box).
 export interface Movers {
   readonly list: readonly Mover[];              // the same objects as WorldGrid.movers
+  readonly spill: number;                       // round 2: the ebb's spill current now, 0..1 (r31's stair and r32)
   step(env: SimEnv): void;                      // every Mover.update(clock), then the door rules
 }
 
@@ -233,7 +239,8 @@ export const LAYER = { FAR: 0, WALL: 1, MACHINE: 2, SOLID: 3, FRONT: 5 } as cons
 //  geom    r,g = unit vector to open air (128 = 0)          b = 128 + signed distance to the play-plane solid edge
 //                                                               (air positive, inside a solid negative, px, clamped)
 //          a   = layer | flags, see GEOM
-//  light   r   = baked ambient x 196 (0..1.3)               g = baked grate shaft, already cut to 3 flat steps
+//  light   r   = baked ambient x AMB_CODE (0..1.3); in the drowned row x DROWNED_CODE (0..1.75)
+//                                                           g = baked grate shaft, already cut to 3 flat steps
 //          b   = light factor for every family x 100        a = extra factor for the organ lamp x 255
 //  mark    r   = exact palette index + 1 (0 = lit normally) g = feeding site + 1, or the far-hall step if FAR_STEP
 //          b   = emitter threshold: the exact colour shows while site biomass x 255 >= b
@@ -291,7 +298,12 @@ export interface PaintCtx {
   hash(wx: number, wy: number, salt: number): number;      // 0..1, the same lattice hash as eblib.hash01
   noise(wx: number, wy: number, salt: number): number;     // value noise 0..1
 }
-export type PropPainter = (ctx: PaintCtx, prop: PropDef) => void;
+// Round 2: light.r's two codes (AD3). gfx/ and light/ both read them from here.
+export const AMB_CODE = 196;
+export const DROWNED_CODE = 255 / 1.75;
+// Round 2: a painter may be a generator function; bake/bake.ts runs it one step at a time (each yield
+// is one step of at most 2 ms, R13). A plain painter runs whole in one step.
+export type PropPainter = (ctx: PaintCtx, prop: PropDef) => void | Iterator<unknown>;
 export interface Baker {
   register(kind: string, painter: PropPainter): void;      // 'machine:sluice-gate', 'arch', 'pier', ...
   bake(room: RoomDef): Generator<number, RoomBake, void>;  // albedo, geom, mark, sites; yields progress 0..1 every 2 ms or so
@@ -419,6 +431,7 @@ export interface RoomWater {
   readonly ring: Uint8Array;                    // W: 1 where a ring or a dash sits on the line
   readonly wet: Uint8Array;                     // W: height of the wet band above a falling line, 0..16 px
   readonly cols: Uint8Array;                    // W * 4, packed for upload: line row (255 none, 254 above), S * 180, lift | ring << 2, wet
+                                                // (round 2: gfx/pipeline.ts adds a second texture row of its own, each column's depth origin)
   version: number;                              // +1 when `body` changes
 }
 export interface Water {
@@ -760,6 +773,9 @@ export interface Pipeline {
   // Rejects with the compile or link error. core/game.ts awaits it behind the status line.
   warm(): Promise<void>;
   readonly uploadBytes: number;                 // PF3, PF5: running total of texture bytes sent to the GPU (hold, patch and frame)
+  readonly roomUploadBytes: number;             // PF5: the part of uploadBytes sent by hold and patch only (a room's own textures)
+  readonly uploadMs: number;                    // PF3: CPU ms frame() spent on its own uploads (dynamic layer, cols) in the last frame
+  isHeld(room: RoomId, bake: RoomBake): boolean;   // PF5: this bake is on the GPU now (held since its last change)
 }
 export type ContextState = 'lost' | 'restored' | 'failed';
 // Round 2 (RR1): debug only, for the failure stills. 'lose': the GPU context is lost now (WEBGL_lose_context); 'restore':
@@ -773,6 +789,7 @@ export const FAIL = {
   RESTORE: 'The picture was lost and could not be restored. Reload to carry on.',      // fail: 'failed', or no 'restored' within 5 s
   BAKE: 'A room could not be built. Reload to try again.',                             // fail: a bake or a light solve threw
   BOOT: 'The game could not start. Reload to try again.',                              // fail: anything else thrown before the first frame
+  CRASH: 'Something went wrong. Reload to carry on.',                                  // fail: a throw in play that is not a bake
 } as const;
 
 /* ---------- 13. The simulation, the player, the shell and the game ---------- */
@@ -831,6 +848,7 @@ export interface Fx {                           // bead-strings, particles: cosm
   enterRoom(env: DrawEnv): void;
   animate(env: DrawEnv): void;                  // every tick
   draw(env: DrawEnv): void;                     // once per rendered frame
+  readonly live?: number;                       // round 2: how many it has alive (fx/particles.ts; Stats.counts.particles)
 }
 export interface InputSource {
   read(out: Input): void;                       // fill `out` for one tick and clear the edges it handed over
@@ -965,6 +983,9 @@ export interface EbDebug {
   flicker(frames: number, live: boolean): FlickerResult;
   bench(frames: number, state?: string): Promise<BenchResult>;   // round 2: `state` is copied into BenchResult.state ('' when absent)
   fault(kind: Fault): void;                     // round 2 (RR1): Game.fault
+  caps(room: RoomId): { float: number; stud: number; lintel: number };   // round 2 (PF3): a room's caps as the sim keeps them
+  resetStats(): void;                           // round 2 (PF3): Game.resetStats, the bench's start
+  attached(): number;                           // round 2 (PF1): the room index whose bake the sim's light reads (-1 none)
   hash(): string;
   stats(): Stats;
   meta(): CaptureMeta;

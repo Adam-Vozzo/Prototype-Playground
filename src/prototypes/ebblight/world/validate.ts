@@ -72,6 +72,10 @@ export const WALK = {
   // The swim leap: from the top wet row the feet clear the line by LEAP px, and a rim is landed on
   // only when the feet pass above it (level is a miss, WD6), so it climbs 1 + floor((LEAP - e) / TILE)
   // rows of the coarse body: 2 for LEAP 10 (a rim one tile above the line), 3 for LEAP 12.
+  // player.ts also mounts a rim up to LEDGE (2 px) above the feet, which the coarse rows cannot see
+  // (it depends on where the line sits inside its tile). The test keeps the stricter count on
+  // purpose: where the two differ, the validator only ever misses a route the engine has, never
+  // claims one it lacks, so a room it passes cannot soft-lock on a swim leap.
   LEAP: 1 + tiles(PLAYER_MOVE.LEAP - 1e-3),
   REACH: 1,        // tiles: a growth point is in reach within this of the player's path
   THREAD: 8,        // tiles of bead-string that count for reach
@@ -374,6 +378,10 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
       if (swim && !gr && !climb) jump(x, y, 0, false, WALK.LEAP, WALK.SWIM_W);
       else jump(x, y, 0, false);
     } else if (!FALL_CHECK || wide(x, y - WALK.TALL + 1, y + 1, WALK.FALL_W)) {
+      push(x, y + 1, c);
+    } else if (wetAt(x, y + 1) && wide(x, y - WALK.TALL + 1, y + 1, WALK.SWIM_W)) {
+      // the engine lets a body over a flooded passage SHAFT_W wide or less go Down into it upright
+      // (player.ts; how S1 is left): a dry passage that narrow stays shut to a falling body
       push(x, y + 1, c);
     }
     if (wall(x, y)) {

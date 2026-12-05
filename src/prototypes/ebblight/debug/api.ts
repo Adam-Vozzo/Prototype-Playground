@@ -63,6 +63,7 @@ export interface EbDebugExtra extends EbDebug {
   events(): { kind: string; [k: string]: unknown }[];
   /** Round 2 (EB6): the growth sites of a room (tiles), for staging the player beside food. */
   sites(room: RoomId): { index: number; kind: string; tx: number; ty: number; biomass: number }[];
+  // caps(), resetStats() and attached() are in contracts.ts EbDebug since round 2's integration.
 }
 export interface SenseInfo {
   id: number; species: SpeciesName; wx: number; wy: number; behaviour: number; target: number;
@@ -335,6 +336,12 @@ export function install(game: Game, mountSignal: AbortSignal): void {
       const r = roomIndex(room), eco = game.sim.env.eco;
       return eco.sites(r).map((s) => ({ index: s.index, kind: s.kind, tx: s.tx, ty: s.ty, biomass: eco.biomass[r * MAX_SITES + s.index] }));
     },
+    caps(room) {
+      const r = roomIndex(room), env = game.sim.env;
+      return { float: env.nav.floatCap(r, env.nav.step), stud: env.eco.roomRange(r, SPECIES.STUD)[1], lintel: 1 };
+    },
+    resetStats() { game.resetStats(); },
+    attached() { return game.sim.env.light.attached; },
     lineY() { const env = game.sim.env; return Array.from(env.water.room(env.view.room).lineY); },
     tiles(room) {
       const r = roomIndex(room), w = game.sim.env.world;

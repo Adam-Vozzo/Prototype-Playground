@@ -35,11 +35,10 @@
 //   - Climbing: drawn over foreground statics (DYN.OVER), so rungs never cut the body (CM1).
 //   - Under the line the composite turns every pixel but the sac (KEEP_WET) to K1 (R12).
 //
-// CONTRACT: player/player.ts (lane Y2) should pass the draw env and two pose facts:
-//   animate(env) { rig.animate(pose, env.reducedMotion, env); }  draw(env) { rig.draw(pose, env.layer, env.lamps, env); }
-//   and fill pose.swim (mode === 'swim') and pose.buffer (ticks of a buffered jump, 0 when none).
-// Until it does, the rig works from the pose alone: swimming is inferred from the box, the snout
-// looks up instead of toward a sound, the rim stays per pixel, and no tracked points are written.
+// Wiring (player/player.ts): animate(env) { rig.animate(pose, env.reducedMotion, env) },
+//   draw(env) { rig.draw(pose, env.layer, env.lamps, env) }, with pose.swim (mode === 'swim') and pose.buffer
+//   (ticks of a buffered jump, 0 when none). Without an env (a test) the rig works from the pose alone: swimming
+//   is inferred from the box, the snout looks up, the rim stays per pixel, and no tracked points are written.
 import { DT, DYN, LIGHT, P, TILE, TRACK, WHO, type DrawEnv, type DynLayer, type LampList } from '../contracts';
 import { hash2 } from '../core/rng';
 import { push, rope, ropeCollide } from '../kit/chain';
@@ -859,46 +858,10 @@ export function createRig(): PlayerRig {
       line1(SCRATCH, hx, hy, hx + lx, hy + ly, T_FLESH);
     }
 
-    // the body: each pixel samples the sheet at its nearest segment
+    // the body: each pixel samples the sheet at its nearest segment (a module function, so V8
+    // optimises its loop and boxes no double: round 2's 49 KB a frame came from here, CRITICS 5.3)
     const T = SCRATCH, w = T.w, h = T.h, data = T.data;
-    for (let j = 0; j < h; j++) {
-      const py = gy0 + j + 0.5;
-      for (let i = 0; i < w; i++) {
-        const px = gx0 + i + 0.5;
-        let best = 1e9, bs = 0, bperp = 0;
-        for (let k = 0; k < N - 1; k++) {
-          const ax = dp[k * 2], ay = dp[k * 2 + 1], dx = dp[k * 2 + 2] - ax, dy = dp[k * 2 + 3] - ay;
-          const l2 = dx * dx + dy * dy;
-          if (l2 < 1e-4) continue;
-          let t = ((px - ax) * dx + (py - ay) * dy) / l2;
-          const tlo = k === 0 ? -0.4 : 0, thi = k === N - 2 ? 1.9 : 1;
-          t = t < tlo ? tlo : t > thi ? thi : t;
-          const qx = ax + dx * t, qy = ay + dy * t;
-          const ex = px - qx, ey = py - qy, d2 = ex * ex + ey * ey;
-          if (d2 < best - 1e-6) {
-            best = d2;
-            const l = Math.sqrt(l2);
-            // the belly normal: perpendicular to the segment, on the support's side
-            let nx = dy / l, ny = -dx / l;
-            if (nx * gx + ny * gy < 0) { nx = -nx; ny = -ny; }
-            if (l < 0.8) { nx = gx; ny = gy; }
-            bperp = (px - ax) * nx + (py - ay) * ny;
-            bs = (k + t) * SEG;
-          }
-        }
-        if (best > 36) continue;
-        const c = Math.floor(SNOUT_C - bs);
-        if (c < 0 || c >= SW) continue;
-        // squash and stretch about the feet: the front most, the body a little, the tail not at all
-        const sArc = bs;
-        const ky = sArc <= 7.5 ? kyFront : sArc <= 12.5 ? mix(kyFront, kyBody, (sArc - 7.5) / 5) : sArc <= 15 ? mix(kyBody, 1, (sArc - 12.5) / 2.5) : 1;
-        const ys = REF_ROW + bperp;
-        const r = Math.floor(hS - (hS - ys) / ky);
-        if (r < 0 || r >= hS) continue;
-        const tone = SHEET[r * SW + c];
-        if (tone) data[j * w + i] = tone;
-      }
-    }
+    sampleSpine(dp, gx0, gy0, w, h, data, hS, kyFront, kyBody, gx, gy);
 
     // the eye: one B4 pixel where the sheet has it, on the bent head; shut in a blink (R14)
     if (eyeOpen) {
@@ -936,6 +899,49 @@ export function createRig(): PlayerRig {
   };
 
   return rig;
+}
+
+/** Fill `data` (w x h at gx0, gy0) with the sheet sampled along the drawn spine `sp`: each pixel
+ *  takes the sheet row at its distance across the nearest segment, squashed about the feet (the
+ *  front by kF, the body by kB, the tail not at all). */
+const ACC = new Float64Array(3);   // best d2, arc length, distance across: kept out of loop variables
+function sampleSpine(sp: Float32Array, gx0: number, gy0: number, w: number, h: number, data: Uint8Array,
+  hS: number, kF: number, kB: number, gx: number, gy: number): void {
+  for (let j = 0; j < h; j++) {
+    const py = gy0 + j + 0.5;
+    for (let i = 0; i < w; i++) {
+      const px = gx0 + i + 0.5;
+      // (the running best lives in ACC, not in `let`s: V8's mid tier boxes a double carried round a
+      // loop, and this loop runs some 3,000 times a frame)
+      ACC[0] = 1e9; ACC[1] = 0; ACC[2] = 0;
+      for (let k = 0; k < N - 1; k++) {
+        const ax = sp[k * 2], ay = sp[k * 2 + 1], dx = sp[k * 2 + 2] - ax, dy = sp[k * 2 + 3] - ay;
+        const l2 = dx * dx + dy * dy;
+        if (l2 < 1e-4) continue;
+        const t = Math.min(k === N - 2 ? 1.9 : 1, Math.max(k === 0 ? -0.4 : 0, ((px - ax) * dx + (py - ay) * dy) / l2));
+        const ex = px - (ax + dx * t), ey = py - (ay + dy * t), d2 = ex * ex + ey * ey;
+        if (d2 < ACC[0] - 1e-6) {
+          ACC[0] = d2;
+          const l = Math.sqrt(l2);
+          // the belly normal: perpendicular to the segment, on the support's side
+          const nx = dy / l, ny = -dx / l, sg = nx * gx + ny * gy < 0 ? -1 : 1;
+          ACC[2] = l < 0.8 ? (px - ax) * gx + (py - ay) * gy : (px - ax) * (nx * sg) + (py - ay) * (ny * sg);
+          ACC[1] = (k + t) * SEG;
+        }
+      }
+      if (ACC[0] > 36) continue;
+      const bs = ACC[1], bperp = ACC[2];
+      const c = Math.floor(SNOUT_C - bs);
+      if (c < 0 || c >= SW) continue;
+      // squash and stretch about the feet: the front most, the body a little, the tail not at all
+      const ky = bs <= 7.5 ? kF : bs <= 12.5 ? kF + (kB - kF) * ((bs - 7.5) / 5) : bs <= 15 ? kB + (1 - kB) * ((bs - 12.5) / 2.5) : 1;
+      const ys = REF_ROW + bperp;
+      const r = Math.floor(hS - (hS - ys) / ky);
+      if (r < 0 || r >= hS) continue;
+      const tone = SHEET[r * SW + c];
+      if (tone) data[j * w + i] = tone;
+    }
+  }
 }
 
 /** The turn: a move of 9 ticks with a 6 % overshoot and a 10-tick settle (MOTION 3.1 turn). */

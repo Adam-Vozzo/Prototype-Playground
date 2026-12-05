@@ -19,7 +19,7 @@
 // Node-safe: no DOM, no clock, erasable syntax only. The generators yield after every row band
 // and every sampled emitter, well under 2 ms of work each.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, LIGHT, MARK, MAP_COLS, P, REGION, ROWS, TILE, TILE_ID,
+  AMB_CODE, COLS, DIRTY, DROWNED_CODE, FOOD_H, FOOD_W, GEOM, H, LAYER, LIGHT, MARK, MAP_COLS, P, REGION, ROWS, TILE, TILE_ID,
   W, WORLD_COLS, WORLD_ROWS,
   type LightBaker, type LightGroup, type PropDef, type RoomBake, type RoomDef, type Side, type WorldGrid,
 } from '../contracts';
@@ -66,19 +66,17 @@ const AMB = {
 export const AMB_DROWNED = { base: 1.5, line: 0.95, lineSig: 34, max: 1.75 } as const;
 export const AMB_REF2 = { base: 0.50, line: 0.55, lineSig: 26, max: 1.3 } as const;
 /** Rooms of the drowned row painted by other numbers than ref-6's. The room file's `light` header
- *  (`light ref-2`, `light ref-6`; world/roomfile.ts sets `light` on the RoomDef) decides; this list
- *  is the fallback for a room without one. CONTRACT: contracts.ts RoomDef could carry
- *  `light?: 'ref-1' | 'ref-2' | 'ref-6'`; it is read here by name until then. */
+ *  (`light ref-2`, `light ref-6`; RoomDef.light) decides; this list is the fallback for a room
+ *  without one (a test room built in code). */
 const DROWNED_STYLE: Readonly<Record<string, 'ref2' | 'ref1'>> = { r12: 'ref2' };
 const HEADER_STYLE: Readonly<Record<string, 'ref6' | 'ref2' | 'ref1'>> = { 'ref-6': 'ref6', 'ref-2': 'ref2', 'ref-1': 'ref1' };
 export type DrownedStyle = 'ref6' | 'ref2' | 'ref1' | null;
 export const drownedStyle = (room: RoomDef): DrownedStyle => {
   if (room.biome !== 'drowned') return null;
-  const header = (room as RoomDef & { light?: string }).light;
+  const header = room.light;
   return (header !== undefined ? HEADER_STYLE[header] : undefined) ?? DROWNED_STYLE[room.id] ?? 'ref6';
 };
-export const AMB_CODE = 196;
-export const DROWNED_CODE = 255 / AMB_DROWNED.max;
+export { AMB_CODE, DROWNED_CODE };   // contracts.ts section 4 (DROWNED_CODE = 255 / AMB_DROWNED.max)
 /** The light.r code of a room: ambient x code = byte. */
 export const ambientCode = (room: RoomDef): number => (room.biome === 'drowned' ? DROWNED_CODE : AMB_CODE);
 /** What the sim takes of a room's decoded ambient: round 1's sense (ref-1's base 0.50) is kept,

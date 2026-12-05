@@ -6,8 +6,10 @@
 // nearest neighbour. Buffers are made once per call, never per frame of the game.
 import {
   COLS, GEOM, H, LAYER, LINE_ABOVE, LINE_NONE, MAP_COLS, ROWS, SPECIES, TILE, W, WHO, FX_EVERY,
-  type BenchResult, type CaptureMeta, type FlickerResult, type Game, type RoomId, type SheetOpts,
+  type BenchResult, type CaptureMeta, type FlickerResult, type Game, type RoomId, type Series, type SheetOpts,
 } from '../contracts';
+
+const SPECIES_NAMES = ['player', 'float', 'stud', 'turnkey', 'lintel', 'shutter', 'caisson'];
 
 export const roomIdOf = (index: number): RoomId => `r${index % MAP_COLS}${Math.floor(index / MAP_COLS)}` as RoomId;
 export const roomIndexOf = (id: RoomId): number => Number(id[2]) * MAP_COLS + Number(id[1]);
@@ -392,6 +394,22 @@ export function rendererName(canvas: HTMLCanvasElement): string {
 export interface BenchFull extends BenchResult {
   syncMs: { median: number; p95: number };      // render + a 1 x 1 read (the GPU finishes the frame), less render alone
   seconds: number;
+  /** Round 2 (PF3): the rAF intervals as a series (p99 and frames over 3 x the median as well). */
+  intervals: Series;
+  /** Round 2 (PF3): real animals in the visible room by species when the bench ended. */
+  inView: Record<string, number>;
+}
+
+/** A Series (contracts) of a list of figures. */
+export function seriesOf(a: readonly number[]): Series {
+  const n = a.length;
+  if (!n) return { n: 0, median: 0, p95: 0, p99: 0, max: 0, over3x: 0 };
+  const s = a.slice().sort((x, y) => x - y);
+  const q = (p: number) => s[Math.min(n - 1, Math.floor(n * p))];
+  const med = s[n >> 1];
+  let over = 0;
+  for (const v of s) if (v > 3 * med) over++;
+  return { n, median: med, p95: q(0.95), p99: q(0.99), max: s[n - 1], over3x: over };
 }
 
 /** An unfrozen run of `frames` frames through the real loop: frame intervals from
@@ -438,6 +456,15 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
   const st = game.stats();
   const mean = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   const timed = game.pipeline.passTimes();
+  const inView: Record<string, number> = {};
+  {
+    const env = game.sim.env, sto = env.store;
+    for (let i = 1; i < sto.high; i++) {
+      if (!sto.alive[i] || !sto.real[i] || roomAt(sto.x[i], sto.y[i]) !== env.view.room) continue;
+      const k = SPECIES_NAMES[sto.species[i]] ?? `s${sto.species[i]}`;
+      inView[k] = (inView[k] ?? 0) + 1;
+    }
+  }
   return {
     frames: n, room: st.room, tier: st.tier, renderer: rendererName(game.shell.canvas),
     frameMs: { median: median(intervals), p95: pct(intervals, 0.95), max: intervals.length ? Math.max(...intervals) : 0 },
@@ -447,7 +474,7 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
     // round 2 (PF3, R13): copied as they stand; Game.stats() measures them (the game core builder)
     state, tide: st.tide, series: st.frames, heap: st.heap, cut: st.cut, boot: st.boot, skip: st.skip,
     syncMs: { median: median(sync), p95: pct(sync, 0.95) },
-    seconds,
+    seconds, intervals: seriesOf(intervals), inView,
   };
 }
 

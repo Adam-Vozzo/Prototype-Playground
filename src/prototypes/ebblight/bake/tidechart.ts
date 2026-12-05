@@ -57,7 +57,7 @@ export function* paintTideChart(ctx: PaintCtx, room: RoomDef): Generator<number,
     ? [ctx.oy + 20, ctx.oy + 28]
     : [0.27, 0.52, 0.76].map((f) => ctx.oy + Math.round(tr.crust! + (tr.low - tr.crust!) * f));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (x === 0 && y > 0 && y % 45 === 0) yield 0.62;
+    if (x === 0 && y > 0 && y % 30 === 0) yield 0.62;   // six steps (R13: 2 ms a step)
     const i = y * W + x;
     if (ctx.solid[i]) continue;
     const layer = layerAt(ctx, x, y);

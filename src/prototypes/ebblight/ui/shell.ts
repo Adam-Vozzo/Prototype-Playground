@@ -529,6 +529,9 @@ function failCopy(message: string): [IconNode, string, string] {
   if (message === FAIL.BAKE) {
     return [TriangleAlert, 'The world could not be built', 'Reloading starts the world again from its first tide. If this keeps happening, try another browser.'];
   }
+  if (message === FAIL.CRASH) {
+    return [TriangleAlert, 'Something went wrong', 'The game stopped to keep the world from going wrong. Reloading starts it again; if this keeps happening, try another browser.'];
+  }
   if (message === FAIL.BOOT) {
     return [TriangleAlert, 'Something went wrong while starting', 'Reloading usually gets past this. If it doesn’t, try another browser.'];
   }

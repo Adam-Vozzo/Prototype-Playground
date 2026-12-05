@@ -479,10 +479,8 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     if (h > 0) lairList[h].push(n.id);
     if (ro > 0) roostList[ro].push(n.id);
   }
-  // Until r30's `r` mark lands (lane B, interfaces 2) the Lintels' roost is r30's node a wader can
-  // stand on that stays dry at every tide step and lies nearest the S exit (the top of r31's stair),
-  // so EB1's route can be walked and tested today. A real mark replaces it.
-  // CONTRACT: world/rooms/r30.room needs its `r` mark at the drum frames (lane B, B4).
+  // r30's `r` mark (27,28) is the Lintels' roost. A world with no mark (a test room set) falls back
+  // to r30's node a wader can stand on that stays dry at every tide step and lies nearest the S exit.
   if (!roostList[SPECIES.LINTEL].length) {
     const r30 = def.rooms.findIndex((r) => r && r.id === 'r30');
     const ids = r30 >= 0 ? table.byRoom[r30] : [];
@@ -508,9 +506,8 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
   // to the roost at low water. A lair mark in the drowned row is not a lair: no route leaves it at
   // the knock. A tidal-row room a wader can reach the roost from but whose file has no `l` yet
   // takes, as its lair, its pool node with a route to the roost that lies nearest the room's Float
-  // homes ("a lair is where the food is"), so the director has one lair per room today. A real
-  // mark replaces it.
-  // CONTRACT: world/rooms r21 and r31 need their `l` marks and r02, r12 lose theirs (lane B, B4).
+  // homes ("a lair is where the food is"). The room files mark r11 (57,32), r21 (22,32) and
+  // r31 (12,32), so today this fallback is used only by test room sets.
   {
     const L = SPECIES.LINTEL, roost = roostList[L][0] ?? -1;
     const routed = (id: number) => roost >= 0 && anchors[id * BODIES + BODY.WADER] >= 0

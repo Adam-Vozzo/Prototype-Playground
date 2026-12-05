@@ -8,12 +8,23 @@
 //   maps        [--tides low,high]                         map-low.png, map-high.png (1280 x 540)
 //   sheet       --room r11 --species lintel [--frames 24 --every 2 --cols 8 --scale 4] [--script wade] [--tide low]
 //   flicker     --room r11 [--tide low] [--frames 60]
-//   bench       [--room r11] [--frames 600] [--tier A]
+//   bench       [--room r11] [--frames 600] [--tier A] [--states low,flood,ebb]
+//               R13's three states (r11 at low slack; mid-flood with one Lintel striking and the
+//               grazers at their caps; the ebb), each with the per-frame CPU series (median, p95,
+//               p99, max, frames over 3x the median), heap growth a frame and GC drops (precise
+//               memory info), background ms a frame, upload bytes; one scripted cut r11 (58,9) east
+//               into r21 (CPU and bytes on the cut frame and the two after); boot; the death skip
 //   compare     --room r11 --tide low --ref ref-1-gallery-lowtide   (or: compare --all)
 //   timelapse   --room r02 [--heights 20,65,74,82,157] [--frames 12]   the tide strip and one cycle
 //   rubric      DIR                                         measure.py on every final still in DIR
-//   determinism [--ticks 3600]                              two fresh pages and a Node run, same seed and script
-//   phone                                                    390 x 844 and 844 x 390, the target audit
+//   determinism                                              two fresh pages and a Node run (the view's bake attached
+//                                                            as in the browser): r00, r11, r21, r01, hashes at checkpoints
+//   phone                                                    six sizes at real pixel ratios, in play, menu open and
+//                                                            Controls open: stills, picture size, the target audit
+//   failures                                                 stills of no WebGL2, a lost context (and back), no restore
+//                                                            within 5 s, a failed bake
+//   rounds                                                   this set's numbers beside round 1's, flags >10 % worse
+//   numbers     [--only bench,determinism,phone,failures]    the four above, then rounds (round 2's PF1, PF3, RR1, RR6)
 //   events      [--tides 4] [--seed 1]                      the sim in Node: an event log for the critics (R9)
 //   Round 2:
 //   embers      [--rooms ...]                               every room at low and high, the player at an ember (glow 0.05)
@@ -382,36 +393,281 @@ async function cmdSheet(s, o = {}) {
   return name;
 }
 
-function benchTable(b) {
-  const f = (n) => n.toFixed(2).padStart(7);
-  return [
-    `bench: ${b.frames} frames in ${b.room}, tier ${b.tier}, ${b.seconds.toFixed(1)} s`,
-    `renderer   ${b.renderer}`,
-    `frame ms   median ${f(b.frameMs.median)}  p95 ${f(b.frameMs.p95)}  max ${f(b.frameMs.max)}`,
-    `cpu ms     tick ${f(b.cpuMs.tick)}  animate ${f(b.cpuMs.animate)}  draw ${f(b.cpuMs.draw)}  upload ${f(b.cpuMs.upload)}  render ${f(b.cpuMs.render)}`,
-    `gpu ms     ${b.gpuMs ? Object.entries(b.gpuMs).map(([k, v]) => `${k} ${v.toFixed(2)}`).join('  ') : 'no timer query'}`,
-    `gpu sync   median ${f(b.syncMs.median)}  p95 ${f(b.syncMs.p95)}  (1 x 1 read after a frame)`,
-    `counts     ${Object.entries(b.counts).map(([k, v]) => `${k} ${v}`).join('  ')}`,
-    'Headless SwiftShader numbers rank passes and catch regressions; they are not phone numbers.',
-  ].join('\n');
+/* ---------- round 2 (PF3, R13): the bench in three states, one cut, boot and the death skip ---------- */
+
+/** Injected before the page's scripts (bench only): counts the bytes handed to texImage2D and
+ *  texSubImage2D and the CPU of every requestAnimationFrame callback, per animation frame, so the
+ *  cut frame and the two after it can be read independently of Game.stats(). */
+const GL_COUNTER = () => {
+  const P = WebGL2RenderingContext.prototype;
+  const g = (window.__glc = { bytes: 0, calls: 0 });
+  const size = (a) => {
+    for (let i = a.length - 1; i >= 0; i--) { const d = a[i]; if (d && typeof d === 'object' && typeof d.byteLength === 'number') return d.byteLength; }
+    return 0;
+  };
+  const oTI = P.texImage2D; P.texImage2D = function (...a) { g.calls++; g.bytes += size(a); return oTI.apply(this, a); };
+  const oTS = P.texSubImage2D; P.texSubImage2D = function (...a) { g.calls++; g.bytes += size(a); return oTS.apply(this, a); };
+  const MAXF = 1 << 15;
+  const F = (window.__glf = { n: 0, now: new Float64Array(MAXF), cpu: new Float64Array(MAXF), bytes: new Float64Array(MAXF), calls: new Int32Array(MAXF), room: new Array(MAXF) });
+  const raf = window.requestAnimationFrame.bind(window);
+  let cur = -1, idx = -1, b0 = 0, c0 = 0;
+  window.requestAnimationFrame = (cb) => raf((now) => {
+    if (now !== cur) { cur = now; idx = F.n < MAXF ? F.n++ : MAXF - 1; F.now[idx] = now; F.cpu[idx] = 0; b0 = g.bytes; c0 = g.calls; }
+    const t = performance.now();
+    try { cb(now); } finally {
+      F.cpu[idx] += performance.now() - t; F.bytes[idx] = g.bytes - b0; F.calls[idx] = g.calls - c0;
+      if (window.__glcRoom && window.__eb) F.room[idx] = window.__eb.playerState().room;   // the cut runs only: no allocation in the states' heap figures
+    }
+  });
+};
+
+const fmtMs = (v) => (v ?? 0).toFixed(3);
+const fmtSeries = (x, unit = 'ms', k = 3) => x && x.n ? `n ${x.n}  median ${x.median.toFixed(k)}  p95 ${x.p95.toFixed(k)}  p99 ${x.p99.toFixed(k)}  max ${x.max.toFixed(k)} ${unit}  over 3x median ${x.over3x}` : 'no frames';
+const seriesJs = (a) => {
+  const n = a.length;
+  if (!n) return { n: 0, median: 0, p95: 0, p99: 0, max: 0, over3x: 0 };
+  const s = a.slice().sort((x, y) => x - y), q = (p) => s[Math.min(n - 1, Math.floor(n * p))], med = s[n >> 1];
+  return { n, median: med, p95: q(0.95), p99: q(0.99), max: s[n - 1], over3x: s.filter((v) => v > 3 * med).length };
+};
+const sumObj = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+
+/** Stage one bench state (scenarios.json bench.states): a natural start at cycle second `t` of
+ *  cycle 1 (the sim's own animals, no spawn), the view cut to the room, the tide left running.
+ *  `fill`: top the grazers up to the room's caps (__eb.caps) and add one Lintel at `lintel`,
+ *  which is ordered to strike every `strikeEvery` ticks (R13: never more than once in 8 s). */
+async function stageBench(s, st, room) {
+  await natural(s, { room, t: st.t, tile: st.tile ?? playerFor(room, 'low').tile, pin: false, settle: 2 });
+  return s.page.evaluate((o) => {
+    const eb = window.__eb;
+    eb.godmode(true);
+    const real = (sp) => eb.list(o.room).filter((c) => c.real && c.species === sp);
+    const added = { float: 0, stud: 0, lintel: 0 };
+    let lintel = -1;
+    if (o.fill) {
+      const caps = eb.caps(o.room);
+      for (const sp of ['float', 'stud']) {
+        for (let k = 1; real(sp).length < caps[sp] && k < 40; k++) {
+          const have = real(sp);
+          if (!have.length) break;
+          const c = have[k % have.length];
+          const dx = (sp === 'float' ? 6 : 3) * (k % 2 ? 1 : -1) * (1 + (k >> 2));
+          try { if (eb.spawn(sp, Math.max(2, Math.min(61, Math.round((c.wx % 320) / 5) + dx)), Math.round((c.wy % 180) / 5)) >= 0) added[sp]++; } catch { /* the species refused the tile */ }
+          eb.step(1);
+        }
+      }
+      if (o.lintel) {
+        const have = real('lintel');
+        lintel = have.length ? have[0].id : eb.spawn('lintel', o.lintel[0], o.lintel[1]);
+        if (!have.length && lintel >= 0) added.lintel++;
+        eb.step(20);
+      }
+    }
+    const n = {};
+    for (const c of eb.list(o.room)) if (c.real && c.species !== 'player') n[c.species] = (n[c.species] ?? 0) + 1;
+    return { caps: eb.caps(o.room), added, inView: n, lintel, tide: eb.tideState(), tick: eb.tick() };
+  }, { room, fill: !!st.fill, lintel: st.lintel ?? null });
 }
 
-async function cmdBench(s, o = {}) {
-  const room = o.room ?? opt('room', SC.bench.room);
-  const frames = o.frames ?? num('frames', SC.bench.frames);
-  const tier = o.tier ?? opt('tier', SC.bench.tier);
-  await setup(s, { room, tide: 'low' });
-  await s.page.evaluate((t) => { window.__eb.tide(null); window.__eb.tier(t); }, tier);
-  const b = await s.page.evaluate((n) => window.__eb.bench(n), frames);
-  await s.page.evaluate(() => window.__eb.tier('auto'));
-  writeJson(join(outDir, 'bench.json'), b);
-  const t = benchTable(b);
+/** One state through the real loop (__eb.bench), with the GL counter's frames for it. While it
+ *  runs a Lintel staged by `fill` is ordered to strike every `strikeEvery` ticks and the Floats it
+ *  eats are put back, so the grazers stay at their caps. */
+async function benchOne(s, st, staged, frames, tier) {
+  return s.page.evaluate(async (o) => {
+    const eb = window.__eb, F = window.__glf;
+    eb.tier(o.tier);
+    const f0 = F ? F.n : 0;
+    let strikes = 0, topped = 0, lastT = -1e9, strikeTicks = [];
+    const timer = o.lintel >= 0 ? setInterval(() => {
+      const t = eb.tick();
+      if (t - lastT < o.every) return;
+      lastT = t;
+      const L = eb.list().find((c) => c.id === o.lintel);
+      if (!L) return;
+      eb.order(o.lintel, { strike: true });
+      strikes++;
+      strikeTicks.push(t);
+      const caps = eb.caps(o.room), fl = eb.list(o.room).filter((c) => c.real && c.species === 'float');
+      for (let k = 0; fl.length && fl.length + k < caps.float && k < 3; k++) {
+        try { if (eb.spawn('float', Math.max(2, Math.min(61, Math.round((fl[k % fl.length].wx % 320) / 5) + 6 * (k + 1))), Math.round((fl[0].wy % 180) / 5)) >= 0) topped++; } catch { /* refused */ }
+      }
+    }, 100) : 0;
+    const b = await eb.bench(o.frames, o.name);
+    if (timer) clearInterval(timer);
+    if (o.lintel >= 0) eb.order(o.lintel, null);
+    eb.tier('auto');
+    const gl = [];
+    if (F) for (let i = f0; i < F.n; i++) gl.push([F.cpu[i], F.bytes[i], F.calls[i]]);
+    const struck = [];
+    return { b, gl, orders: strikes, strikeTicks, topped };
+  }, { frames, tier, name: st.name, lintel: staged.lintel, every: st.strikeEvery ?? 540, room: staged.room ?? 'r11' });
+}
+
+/** The scripted cut (PF3): the player at r11 (58, 9) in the live loop, every room baked and the
+ *  neighbours held, walks east into r21. Stats.cut, and the GL counter's frames from the cut frame
+ *  on: CPU and bytes on the cut frame and the two after it (R13: no room upload on any of them). */
+async function benchCut(s, c) {
+  return s.page.evaluate(async (c) => {
+    const eb = window.__eb, F = window.__glf;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    eb.freeze(false); eb.tide(null);
+    window.__glcRoom = true;
+    const runs = [];
+    for (let k = 0; k < c.runs; k++) {
+      eb.godmode(true);
+      eb.go(c.from, c.tile[0], c.tile[1]);
+      const t0 = performance.now();
+      while (!eb.rooms().every((r) => r.baked) && performance.now() - t0 < 20000) await sleep(100);
+      await sleep(c.waitMs);
+      eb.resetStats();
+      const f0 = F.n;
+      eb.input(c.input, c.ticks);
+      const t1 = performance.now();
+      while (eb.playerState().room !== c.to && performance.now() - t1 < 15000) await sleep(20);
+      await sleep(600);
+      const st = eb.stats();
+      // the cut frame: the first frame drawn with the player's room = to
+      let cf = -1;
+      for (let i = f0; i < F.n; i++) if (F.room[i] === c.to) { cf = i; break; }
+      const around = [];
+      for (let i = Math.max(f0, cf - 3); cf >= 0 && i < Math.min(F.n, cf + 6); i++) around.push({ rel: i - cf, cpuMs: +F.cpu[i].toFixed(3), glBytes: F.bytes[i], glCalls: F.calls[i] });
+      const base = [];
+      for (let i = f0; i < Math.max(f0, cf - 3); i++) base.push(F.cpu[i]);
+      runs.push({ arrived: eb.playerState().room === c.to, cut: st.cut, around, steadyCpuMedian: base.length ? base.slice().sort((a, b) => a - b)[base.length >> 1] : null, series: st.frames });
+      eb.input({}, 0);
+    }
+    eb.freeze(true);
+    window.__glcRoom = false;
+    return runs;
+  }, c);
+}
+
+/** Boot (PF8) from a fresh page in play (no capture): Stats.boot after the first 5 s of play,
+ *  which is the window longestTaskMs covers. */
+async function benchBoot(browser) {
+  const s = await openPage(browser, dist, `#/ebblight?debug=1&seed=${seed}`);
+  await s.page.waitForFunction(() => !!window.__eb, null, { timeout: 60000 });
+  await s.page.evaluate(() => window.__eb.ready);
+  await s.page.waitForTimeout(5500);
+  const r = await s.page.evaluate(() => ({ boot: window.__eb.stats().boot, baked: window.__eb.rooms().filter((x) => x.baked).length }));
+  assertClean(s, 'bench boot');
+  await s.context.close();
+  return r;
+}
+
+/** The death skip (PF7) in the live loop: god mode off, the player killed, Stats.skip when the hold ends. */
+async function benchSkip(s) {
+  return s.page.evaluate(async () => {
+    const eb = window.__eb, F = window.__glf;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    eb.freeze(false); eb.tide(null);
+    eb.go('r11', 11, 19);
+    await sleep(500);
+    eb.resetStats();
+    eb.godmode(false);
+    const f0 = F.n, tick0 = eb.tick(), cyc0 = eb.tideState();
+    eb.kill(0);
+    const t0 = performance.now();
+    await sleep(200);
+    while ((!eb.playerState().alive || eb.playerState().deadTicks > 0) && performance.now() - t0 < 15000) await sleep(50);
+    await sleep(300);
+    const st = eb.stats();
+    let worst = 0;
+    for (let i = f0; i < F.n; i++) worst = Math.max(worst, F.cpu[i]);
+    eb.godmode(true);
+    eb.freeze(true);
+    return { skip: st.skip, worstRafMs: worst, ticks: eb.tick() - tick0, from: cyc0, to: eb.tideState(), heldMs: performance.now() - t0 };
+  });
+}
+
+function benchText(r) {
+  const L = [];
+  L.push(`bench (PF3, R13): ${r.room}, ${r.frames} frames a state, tier ${r.tier}, seed ${r.seed}`);
+  L.push(`renderer   ${r.renderer}`);
+  L.push('Headless SwiftShader on a desktop CPU: every figure here compares rounds; none is a phone number.');
+  L.push('Frame intervals and GPU sync are SwiftShader GPU time; CPU, heap, upload bytes and background are the');
+  L.push("game's own work on this machine's CPU (a phone's will be slower: run #/ebblight?debug=1&bench=600 there).");
+  for (const x of r.states) {
+    const b = x.bench;
+    L.push('');
+    L.push(`== ${x.name}: ${x.why}`);
+    L.push(`   staged     natural start, cycle 1 t ${x.staged.tide.t.toFixed(1)} (${PHASES[x.staged.tide.phase]}); in view ${JSON.stringify(x.staged.inView)}; caps ${JSON.stringify(x.staged.caps)}; added ${JSON.stringify(x.staged.added)}`);
+    L.push(`   ended      t ${b.tide.t.toFixed(1)} (${PHASES[b.tide.phase]}); in view ${JSON.stringify(b.inView)}; counts ${Object.entries(b.counts).map(([k, v]) => `${k} ${v}`).join('  ')}`);
+    if (x.orders) L.push(`   Lintel     ordered to strike ${x.orders} times (every ${x.strikeEvery} ticks), ${x.topped} Floats put back`);
+    L.push(`   cpu/frame  ${fmtSeries(b.series.cpu)}   (Stats.frames.cpu: ticks, cosmetic, draw, upload, render)`);
+    L.push(`   raf cpu    ${fmtSeries(x.raf.cpu)}   (every rAF callback, GL counter)`);
+    L.push(`   background ${fmtSeries(b.series.background)}`);
+    L.push(`   upload     ${fmtSeries(b.series.uploadBytes, 'B', 0)}   (Stats.frames.uploadBytes)`);
+    L.push(`   gl bytes   ${fmtSeries(x.raf.bytes, 'B', 0)}   (texImage2D + texSubImage2D sources, GL counter)`);
+    L.push(`   heap       ${b.heap ? `${Math.round(b.heap.bytesPerFrame)} B a frame, ${b.heap.gcDrops} GC drops in ${b.seconds.toFixed(1)} s (${b.heap.exact ? 'precise memory info' : 'quantised: not exact'})` : 'no performance.memory'}`);
+    L.push(`   means      tick ${fmtMs(b.cpuMs.tick)}  animate ${fmtMs(b.cpuMs.animate)}  draw ${fmtMs(b.cpuMs.draw)}  upload ${fmtMs(b.cpuMs.upload)}  render ${fmtMs(b.cpuMs.render)}  sum ${fmtMs(sumObj(b.cpuMs))} ms`);
+    L.push(`   intervals  ${fmtSeries(b.intervals, 'ms', 1)}   (SwiftShader)`);
+    L.push(`   gpu sync   median ${b.syncMs.median.toFixed(1)}  p95 ${b.syncMs.p95.toFixed(1)} ms   (SwiftShader)`);
+  }
+  if (!r.cut) return L.join('\n');
+  L.push('');
+  L.push(`== cut: ${r.cut.from} (${r.cut.tile}) walking east into ${r.cut.to}, live loop, ${r.cut.runs.length} runs`);
+  for (const [k, c] of r.cut.runs.entries()) {
+    const cf = c.around.filter((a) => a.rel >= 0 && a.rel <= 2);
+    L.push(`   run ${k + 1} ${c.arrived ? '' : '(did not arrive) '}Stats.cut ${c.cut ? `tick ${c.cut.tick} ${c.cut.from}->${c.cut.to}  cut frame ${c.cut.cpuMs.toFixed(2)} ms  waited ${c.cut.waitMs.toFixed(2)} ms  room uploads: cut frame ${c.cut.uploadBytes} B, next two ${c.cut.uploadsNext2} B` : 'none'}`);
+    L.push(`         GL counter: ${cf.map((a) => `${a.rel === 0 ? 'cut' : `+${a.rel}`} ${a.cpuMs.toFixed(2)} ms ${a.glBytes} B ${a.glCalls} calls`).join(' | ')}; steady median ${c.steadyCpuMedian?.toFixed(2) ?? '-'} ms (the dynamic layer and cols are ${'~233 KB'} every frame)`);
+  }
+  L.push('');
+  L.push(`== boot (fresh page in play): total ${r.boot.boot.totalMs.toFixed(0)} ms, shader compile ${r.boot.boot.compileMs.toFixed(0)} ms, warm-up ${r.boot.boot.warmMs.toFixed(0)} ms, longest task in the first 5 s of play ${r.boot.boot.longestTaskMs.toFixed(0)} ms; ${r.boot.baked} of 12 rooms baked 5.5 s after ready`);
+  const sk = r.skip;
+  L.push(`== death skip: ${sk.skip ? `${sk.skip.ticks} world ticks over ${sk.skip.frames} frames, worst frame ${sk.skip.maxFrameMs.toFixed(2)} ms (Stats.skip)` : 'Stats.skip is null'}; worst rAF callback during the hold ${sk.worstRafMs.toFixed(2)} ms; cycle ${sk.from.cycle} t ${sk.from.t.toFixed(0)} -> cycle ${sk.to.cycle} t ${sk.to.t.toFixed(0)}`);
+  return L.join('\n');
+}
+
+async function cmdBench(o = {}) {
+  const B = SC.bench;
+  const room = o.room ?? opt('room', B.room);
+  const frames = o.frames ?? num('frames', B.frames);
+  const tier = o.tier ?? opt('tier', B.tier);
+  const only = list('states', null);
+  // its own page: precise memory info is a launch flag, the GL counter an init script
+  const own = o.browser ?? await launch({ preciseMemory: true });
+  const out = { room, frames, tier, seed, states: [] };
+  try {
+    out.boot = await benchBoot(own);
+    log(`  boot: total ${out.boot.boot.totalMs.toFixed(0)} ms, longest task ${out.boot.boot.longestTaskMs.toFixed(0)} ms`);
+    // --no-glcounter: no GL counter (a control for the counter's own cost; the cut's frames are then not read)
+    const s = await openGame(own, dist, { seed, init: flag('no-glcounter') ? null : GL_COUNTER });
+    for (const st of B.states) {
+      if (only && !only.includes(st.name)) continue;
+      const staged = { ...(await stageBench(s, st, room)), room };
+      const r = await benchOne(s, st, staged, frames, tier);
+      const raf = { cpu: seriesJs(r.gl.map((g) => g[0])), bytes: seriesJs(r.gl.map((g) => g[1])) };
+      out.renderer = r.b.renderer;
+      out.states.push({ name: st.name, why: st.why, staged, bench: r.b, raf, orders: r.orders, strikeTicks: r.strikeTicks, strikeEvery: st.strikeEvery ?? 540, topped: r.topped });
+      assertClean(s, `bench ${st.name}`);
+      log(`  ${st.name}: cpu median ${r.b.series.cpu.median.toFixed(3)} p95 ${r.b.series.cpu.p95.toFixed(3)} max ${r.b.series.cpu.max.toFixed(3)} ms, over 3x ${r.b.series.cpu.over3x}; heap ${r.b.heap ? Math.round(r.b.heap.bytesPerFrame) : '-'} B/frame; in view ${JSON.stringify(r.b.inView)}`);
+    }
+    if (!flag('no-glcounter')) {
+      const c = B.cut;
+      const runs = await benchCut(s, { from: c.from, to: c.to, tile: c.tile, input: c.input, ticks: c.ticks, waitMs: c.waitMs ?? 1000, runs: c.runs ?? 3 });
+      out.cut = { from: c.from, to: c.to, tile: c.tile.join(', '), runs };
+      for (const [k, x] of runs.entries()) log(`  cut ${k + 1}: ${x.cut ? `${x.cut.cpuMs.toFixed(2)} ms, room uploads ${x.cut.uploadBytes} B + ${x.cut.uploadsNext2} B` : 'no cut'}`);
+      assertClean(s, 'bench cut');
+      out.skip = await benchSkip(s);
+      assertClean(s, 'bench skip');
+      log(`  death skip: ${JSON.stringify(out.skip.skip)}`);
+    }
+    await s.context.close();
+  } finally {
+    if (!o.browser) await own.close();
+  }
+  writeJson(join(outDir, 'bench.json'), out);
+  const t = benchText(out);
   writeText(join(outDir, 'bench.txt'), t);
   log(t.split('\n').map((l) => `  ${l}`).join('\n'));
-  assertClean(s, 'bench');
-  // Headless numbers rank passes and catch regressions; the budget verdicts are the critics' (CRITICS.md 5).
-  check('bench', true, `median ${b.frameMs.median.toFixed(1)} ms, p95 ${b.frameMs.p95.toFixed(1)} ms, max ${b.frameMs.max.toFixed(1)} ms (recorded)`);
-  return b;
+  // Verdicts are the critics' (CRITICS.md 5); these checks say what was measured and what R13 asks.
+  for (const x of out.states) check(`bench ${x.name} recorded`, x.bench.series.cpu.n > 0, `cpu median ${x.bench.series.cpu.median.toFixed(3)} ms, max ${x.bench.series.cpu.max.toFixed(3)}, ${x.bench.series.cpu.over3x} over 3x`);
+  if (!out.cut) return out;
+  const cutOk = out.cut.runs.every((x) => x.cut && x.cut.uploadBytes === 0 && x.cut.uploadsNext2 === 0);
+  check('bench cut uploads nothing (R13)', cutOk, out.cut.runs.map((x) => x.cut ? `${x.cut.uploadBytes}+${x.cut.uploadsNext2} B` : 'no cut').join(', '));
+  const bgMax = Math.max(0, ...out.states.map((x) => x.bench.series.background.max));
+  check('bench background <= 4 ms a frame (R13)', bgMax <= 4.0 + 1e-9, `max ${bgMax.toFixed(2)} ms`);
+  return out;
 }
 
 /** measure.py --refcheck: every reference painted again in a temporary copy and measured both ways. */
@@ -431,15 +687,6 @@ function cmdRubric(dir) {
   return check('rubric', r.ok, last);
 }
 
-/* ---------- determinism: two fresh pages and a Node run ---------- */
-
-function schedule(det) {
-  const segs = [];
-  let t = 0;
-  for (const s of det.script) { segs.push({ at: t, ...s }); t += s.ticks; }
-  return segs;
-}
-
 async function nodeSim() {
   await import(pathToFileURL(join(HERE, 'lib', 'ts-loader.mjs')).href);
   const { createSim } = await import(pathToFileURL(join(GAME, 'core', 'sim.ts')).href);
@@ -450,83 +697,419 @@ async function nodeSim() {
 }
 const ZERO_INPUT = () => ({ moveX: 0, moveY: 0, sneak: false, jump: false, jumpPressed: false, eat: false, eatPressed: false, glowUp: false, glowUpPressed: false, glowDown: false, glowDownPressed: false, pause: false });
 
-async function cmdDeterminism(browser, o = {}) {
-  const det = { ...SC.determinism, ticks: o.ticks ?? num('ticks', SC.determinism.ticks) };
-  const segs = schedule(det);
-  const runPage = async () => {
-    const s = await openGame(browser, dist, { seed });
-    const r = await s.page.evaluate((o) => {
-      const eb = window.__eb;
-      eb.seed(o.seed);
-      eb.freeze(true);
-      const hashes = [eb.hash()];
-      let si = 0;
-      for (let t = 0; t < o.ticks; t++) {
-        if (si < o.segs.length && o.segs[si].at === t) { eb.input(o.segs[si].input, o.segs[si].ticks); si++; }
-        eb.step(1);
-        if ((t + 1) % o.every === 0) hashes.push(eb.hash());
+/* ---------- determinism (PF1, R13): two fresh pages and a Node run, through three rooms with animals ---------- */
+
+/** The script (scenarios.json determinism.script) as steps: { ticks, input } holds input for that
+ *  many ticks (a segment of plain ticks has input {}); { go: [room, tx, ty] } cuts the view there
+ *  as __eb.go does (Game.showRoom); { untilCycle, untilT } idles to that cycle second. A hash is
+ *  taken every `every` ticks and after every go, so a split is found to within `every` ticks. */
+const BTN_EDGE = { jump: 'jumpPressed', eat: 'eatPressed', glowUp: 'glowUpPressed', glowDown: 'glowDownPressed' };
+/** player/input.ts read() for scripted input only (no keys, no pad): the fields it names, edges
+ *  on the first tick of a segment for *Pressed, and an up-to-down change of a held button. */
+function nodeInput() {
+  const prev = { jump: false, eat: false, glowUp: false, glowDown: false };
+  let held = null, left = 0, fresh = false;
+  return {
+    script(state, ticks) { held = ticks > 0 ? { ...state } : null; left = ticks; fresh = true; },
+    read(out) {
+      Object.assign(out, ZERO_INPUT());
+      let edges = null;
+      if (held && left > 0) {
+        if (held.moveX !== undefined) out.moveX = Math.max(-1, Math.min(1, held.moveX));
+        if (held.moveY !== undefined) out.moveY = Math.max(-1, Math.min(1, held.moveY));
+        if (held.sneak !== undefined) out.sneak = held.sneak;
+        for (const b of Object.keys(BTN_EDGE)) if (held[b] !== undefined) out[b] = !!held[b];
+        if (fresh) { edges = {}; for (const [b, e] of Object.entries(BTN_EDGE)) if (held[e]) edges[b] = true; }
+        fresh = false;
+        if (--left === 0) held = null;
       }
-      return { hashes, png: eb.snapshot(1) };
-    }, { seed, ticks: det.ticks, every: det.every, segs });
-    assertClean(s, 'determinism run');
-    await s.context.close();
-    return r;
+      for (const [b, e] of Object.entries(BTN_EDGE)) { out[e] = (out[b] && !prev[b]) || !!edges?.[b]; prev[b] = out[b]; }
+    },
   };
-  const a = await runPage();
-  const b = await runPage();
-  // Node: the same seed and script through core/sim.ts
-  let nodeHashes = null, nodeErr = null;
-  try {
-    const { createSim, src } = await nodeSim();
-    const sim = createSim(src, seed);
-    nodeHashes = [sim.hash()];
-    const input = ZERO_INPUT();
-    let si = 0, held = null, left = 0;
-    for (let t = 0; t < det.ticks; t++) {
-      if (si < segs.length && segs[si].at === t) { held = segs[si].input; left = segs[si].ticks; si++; }
-      Object.assign(input, ZERO_INPUT());
-      if (held && left > 0) { Object.assign(input, held); if (--left === 0) held = null; }
-      sim.tick(input);
-      if ((t + 1) % det.every === 0) nodeHashes.push(sim.hash());
-    }
-  } catch (e) { nodeErr = e.message; }
-  writeJson(join(outDir, 'determinism.json'), { seed, ticks: det.ticks, every: det.every, pageA: a.hashes, pageB: b.hashes, node: nodeHashes, nodeError: nodeErr, pngEqual: a.png === b.png });
-  writeDataUrl(join(outDir, 'determinism-final.png'), a.png);
-  const same = a.hashes.length === b.hashes.length && a.hashes.every((h, i) => h === b.hashes[i]);
-  log(`  page A ${a.hashes.join(' ')}`);
-  log(`  page B ${b.hashes.join(' ')}`);
-  log(`  node   ${nodeHashes ? nodeHashes.join(' ') : `failed: ${nodeErr}`}`);
-  check('determinism hashes', same, `${a.hashes.length} hashes over ${det.ticks} ticks`);
-  check('determinism final png', a.png === b.png, a.png === b.png ? 'identical bytes' : 'bytes differ');
-  const nodeSame = !!nodeHashes && nodeHashes.length === a.hashes.length && nodeHashes.every((h, i) => h === a.hashes[i]);
-  check('determinism node = browser', nodeSame, nodeSame ? 'same hashes' : nodeErr ? nodeErr : `first difference at sample ${nodeHashes.findIndex((h, i) => h !== a.hashes[i])}`);
 }
 
-/* ---------- phone ---------- */
+/** Node's half: the same seed and steps through core/sim.ts, the go steps as Game.showRoom does
+ *  them (holdView(null), setView, place, retarget); the sim attaches the visible room's bake itself
+ *  before every tick (VIEW_BAKE, R13), as the browser's cut does. */
+async function detNode(det) {
+  const { createSim, src } = await nodeSim();
+  const simMod = await import(pathToFileURL(join(GAME, 'core', 'sim.ts')).href);
+  const sim = createSim(src, seed);
+  sim.godmode = true;
+  const inp = nodeInput(), input = ZERO_INPUT();
+  const marks = [{ at: 0, why: 'start', room: ROOM_IDS[sim.env.view.room], hash: sim.hash(), attached: sim.env.light.attached }];
+  const t0 = Date.now();
+  const tickOne = () => { inp.read(input); sim.tick(input); };
+  const tideBefore = (c, t) => { const x = sim.env.clock.tide; return x.cycle < c || (x.cycle === c && x.t < t); };
+  let n = 0;
+  for (const st of det.script) {
+    if (st.go) {
+      const [room, tx, ty] = st.go, idx = ROOM_IDS.indexOf(room);
+      sim.holdView(null); sim.setView(idx);
+      sim.player.place((idx % MAP_COLS) * W + tx * 5 + 2.5, Math.floor(idx / MAP_COLS) * H + ty * 5 + 2.5);
+      sim.population.retarget(sim.env);
+      marks.push({ at: n, why: `go ${room} (${tx}, ${ty})`, room, hash: sim.hash(), attached: sim.env.light.attached });
+      continue;
+    }
+    if (st.untilCycle !== undefined) {
+      while (tideBefore(st.untilCycle, st.untilT)) { tickOne(); n++; if (n % det.every === 0) marks.push({ at: n, room: ROOM_IDS[sim.env.view.room], hash: sim.hash(), attached: sim.env.light.attached, real: realIn(sim) }); }
+      continue;
+    }
+    inp.script(st.input ?? {}, st.ticks);
+    for (let k = 0; k < st.ticks; k++) { tickOne(); n++; if (n % det.every === 0) marks.push({ at: n, room: ROOM_IDS[sim.env.view.room], hash: sim.hash(), attached: sim.env.light.attached, real: realIn(sim) }); }
+  }
+  return { marks, ticks: n, seconds: (Date.now() - t0) / 1000, viewBake: simMod.VIEW_BAKE };
+}
+function realIn(sim) {
+  const st = sim.env.store, v = sim.env.view.room, out = {};
+  const NAMES = ['player', 'float', 'stud', 'turnkey', 'lintel', 'shutter', 'caisson'];
+  for (let i = 1; i < st.high; i++) {
+    if (!st.alive[i] || !st.real[i]) continue;
+    const r = Math.max(0, Math.min(2, Math.floor(st.y[i] / H))) * MAP_COLS + Math.max(0, Math.min(3, Math.floor(st.x[i] / W)));
+    if (r === v) out[NAMES[st.species[i]]] = (out[NAMES[st.species[i]]] ?? 0) + 1;
+  }
+  return out;
+}
 
+/** The browser's half, in one fresh page: the same steps through __eb. */
+async function detPage(browser, det) {
+  const s = await openGame(browser, dist, { seed });
+  const r = await s.page.evaluate((o) => {
+    const eb = window.__eb;
+    eb.seed(o.seed); eb.freeze(true); eb.input({}, 0); eb.godmode(true);
+    const real = () => { const n = {}; const room = eb.playerState().room; for (const c of eb.list(room)) if (c.real && c.species !== 'player') n[c.species] = (n[c.species] ?? 0) + 1; return n; };
+    const room = () => eb.playerState().room;
+    const marks = [{ at: 0, why: 'start', room: room(), hash: eb.hash(), attached: eb.attached() }];
+    let n = 0;
+    const tickOne = () => { eb.step(1); n++; if (n % o.every === 0) marks.push({ at: n, room: room(), hash: eb.hash(), attached: eb.attached(), real: real() }); };
+    const before = (c, t) => { const x = eb.tideState(); return x.cycle < c || (x.cycle === c && x.t < t); };
+    for (const st of o.script) {
+      if (st.go) { eb.go(st.go[0], st.go[1], st.go[2]); marks.push({ at: n, why: `go ${st.go[0]} (${st.go[1]}, ${st.go[2]})`, room: room(), hash: eb.hash(), attached: eb.attached() }); continue; }
+      if (st.untilCycle !== undefined) { while (before(st.untilCycle, st.untilT)) tickOne(); continue; }
+      eb.input(st.input ?? {}, st.ticks);
+      for (let k = 0; k < st.ticks; k++) tickOne();
+    }
+    eb.render();
+    return { marks, ticks: n, png: eb.snapshot(1) };
+  }, { seed, every: det.every, script: det.script });
+  assertClean(s, 'determinism run');
+  await s.context.close();
+  return r;
+}
+
+const ROOM_INDEX = (id) => ROOM_IDS.indexOf(id);
+
+async function cmdDeterminism(browser, o = {}) {
+  const det = { ...SC.determinism };
+  const t0 = Date.now();
+  const a = await detPage(browser, det);
+  const b = await detPage(browser, det);
+  let node = null, nodeErr = null;
+  try { node = await detNode(det); } catch (e) { nodeErr = e.stack || e.message; }
+  const same = (x, y) => x && y && x.length === y.length && x.every((m, i) => m.hash === y[i].hash && m.at === y[i].at);
+  const firstDiff = (x, y) => { if (!x || !y) return -1; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i].hash !== y[i].hash || x[i].at !== y[i].at) return i; return x.length === y.length ? -1 : Math.min(x.length, y.length); };
+  const rooms = [...new Set(a.marks.filter((m) => m.real && sumObj(m.real) > 0).map((m) => m.room))];
+  // checked after ticks only: Node attaches at the start of the next tick, the page in the cut itself
+  const attachedOk = (ms) => ms.filter((m) => !m.why).every((m) => m.attached === ROOM_INDEX(m.room));
+  const rows = a.marks.map((m, i) => ({ at: m.at, why: m.why ?? '', room: m.room, animals: m.real ?? null, pageA: m.hash, pageB: b.marks[i]?.hash ?? null, node: node?.marks[i]?.hash ?? null, attachedPage: m.attached, attachedNode: node?.marks[i]?.attached ?? null }));
+  writeJson(join(outDir, 'determinism.json'), { seed, every: det.every, ticks: a.ticks, script: det.script, viewBake: node?.viewBake ?? null, roomsWithAnimals: rooms, pngEqual: a.png === b.png, nodeError: nodeErr, nodeSeconds: node?.seconds ?? null, marks: rows });
+  writeDataUrl(join(outDir, 'determinism-final.png'), a.png);
+  const dAB = firstDiff(a.marks, b.marks), dAN = firstDiff(a.marks, node?.marks);
+  const lines = [`determinism (PF1, R13): seed ${seed}, ${a.ticks} ticks, a hash every ${det.every} ticks and after every cut; VIEW_BAKE ${node?.viewBake}`,
+    `rooms with animals in view: ${rooms.join(', ')}`,
+    'tick     room  animals in view                       page A    page B    node      attached (page / node)'];
+  let lastRoom = '';
+  for (const r of rows) {
+    if (!(r.why || r.room !== lastRoom || r.at % (det.every * 10) === 0 || r.pageA !== r.node || r.pageA !== r.pageB)) continue;
+    lastRoom = r.room;
+    lines.push(`${String(r.at).padStart(6)}   ${r.room}  ${(r.animals ? JSON.stringify(r.animals) : r.why).padEnd(36).slice(0, 36)}  ${r.pageA}  ${r.pageB}  ${r.node ?? '-'.padEnd(8)}  ${r.attachedPage} / ${r.attachedNode}${r.pageA !== r.node ? '  <- node differs' : ''}${r.pageA !== r.pageB ? '  <- page B differs' : ''}`);
+  }
+  lines.push(`page A = page B: ${dAB < 0 ? `all ${rows.length} hashes` : `first difference at tick ${rows[dAB]?.at}`}; final PNGs ${a.png === b.png ? 'identical' : 'differ'}`);
+  lines.push(`node = browser: ${nodeErr ? `node failed: ${nodeErr.split('\n')[0]}` : dAN < 0 ? `all ${rows.length} hashes` : `first difference at tick ${rows[dAN]?.at} (${rows[dAN]?.room})`}; node ran ${node?.ticks ?? 0} ticks in ${node?.seconds?.toFixed(1) ?? '-'} s`);
+  lines.push(`the attached bake is the visible room's at every checkpoint: page ${attachedOk(a.marks) ? 'yes' : 'NO'}, node ${node && attachedOk(node.marks) ? 'yes' : 'NO'}`);
+  writeText(join(outDir, 'determinism.txt'), lines.join('\n'));
+  log(lines.map((l) => `  ${l}`).join('\n'));
+  log(`  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  check('determinism page A = page B', dAB < 0, `${rows.length} hashes over ${a.ticks} ticks`);
+  check('determinism final png', a.png === b.png, a.png === b.png ? 'identical bytes' : 'bytes differ');
+  check('determinism node = browser', !nodeErr && dAN < 0, nodeErr ? nodeErr.split('\n')[0] : dAN < 0 ? `same ${rows.length} hashes` : `first difference at tick ${rows[dAN]?.at} in ${rows[dAN]?.room}`);
+  check('determinism walks three rooms with animals (R13)', rooms.length >= 3, rooms.join(', '));
+  check('determinism: the visible room\'s bake is attached (Node and page)', attachedOk(a.marks) && !!node && attachedOk(node.marks), '');
+}
+
+/* ---------- phone and failure states (RR6, RR1, R13; CRITICS 6.2, 6.3, 6.5) ---------- */
+
+/** In the page: every visible target (a hidden switch input measured by its label), the picture's
+ *  size and scale, the gutters, the hint line and whether anything overlaps the picture. Targets in
+ *  the open pause menu are the only live ones while it is open. */
+const LAYOUT_AUDIT = () => {
+  const vis = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent !== null);
+  // a control inside an inert part (the shut Controls disclosure) cannot be reached and is not a target
+  const els = [...document.querySelectorAll('button, a[href], input, select, [role=button], [role=switch], .eb-pad')].filter((e) => vis(e) && !e.closest('[inert]'));
+  const dlg = document.querySelector('dialog.eb-menu');
+  const modal = !!dlg?.open;
+  const rows = els.map((e) => {
+    const hiddenInput = e.tagName === 'INPUT' && getComputedStyle(e).opacity === '0';
+    const box = hiddenInput ? e.closest('label') ?? e : e;
+    const r = box.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom, inDialog: !!e.closest('dialog'), disabled: !!e.disabled,
+      what: `${e.tagName.toLowerCase()}${hiddenInput ? '(label)' : ''} "${(e.getAttribute('aria-label') || box.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"` };
+  }).filter((t) => (modal ? t.inDialog : !t.inDialog));
+  const vw = innerWidth, vh = innerHeight;
+  const f = document.querySelector('.eb-frame')?.getBoundingClientRect();
+  const c = document.querySelector('canvas.eb-canvas')?.getBoundingClientRect();
+  const over = f && !modal ? rows.filter((t) => !t.what.startsWith('a ') && t.x < f.right - 0.5 && t.r > f.left + 0.5 && t.y < f.bottom - 0.5 && t.b > f.top + 0.5).map((t) => t.what) : [];
+  const hint = document.querySelector('.eb-hint');
+  const rd = (v) => Math.round(v * 10) / 10;
+  // the open menu scrolls when it is taller than the screen: targets past its fold are reached by scrolling it
+  const scroller = modal ? [dlg, ...dlg.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) : null;
+  return {
+    vw, vh, dpr: devicePixelRatio, menuOpen: modal, menuScrolls: !!scroller,
+    controlsOpen: document.querySelector('.eb-disclose')?.getAttribute('aria-expanded') === 'true',
+    picture: c ? { w: rd(c.width), h: rd(c.height), x: rd(c.left), y: rd(c.top), cssPerGamePx: +(c.width / 320).toFixed(3), devPxPerGamePx: +(c.width / 320 * devicePixelRatio).toFixed(3), share: +((c.width * c.height) / (vw * vh)).toFixed(3) } : null,
+    gutters: f ? { left: Math.round(f.left), right: Math.round(vw - f.right) } : null,
+    hint: hint && vis(hint) ? hint.textContent.trim() : null,
+    keysInGutter: !!document.querySelector('.eb-keys') && vis(document.querySelector('.eb-keys')),
+    hScroll: document.scrollingElement.scrollWidth > vw + 1, vScroll: document.scrollingElement.scrollHeight > vh + 1,
+    targets: rows.map((t) => ({ w: Math.round(t.w), h: Math.round(t.h), x: Math.round(t.x), y: Math.round(t.y), what: t.what, disabled: t.disabled })),
+    small: rows.filter((t) => t.w < 39.5 || t.h < 39.5).map((t) => `${Math.round(t.w)}x${Math.round(t.h)} ${t.what}`),
+    tiny: rows.filter((t) => t.w < 23.5 || t.h < 23.5).map((t) => `${Math.round(t.w)}x${Math.round(t.h)} ${t.what}`),
+    clipped: rows.filter((t) => t.x < -0.5 || t.y < -0.5 || t.r > vw + 0.5 || t.b > vh + 0.5).map((t) => t.what),
+    overPicture: over,
+  };
+};
+
+async function waitPlay(page) {
+  await page.waitForSelector('canvas.eb-canvas', { timeout: 60000 });
+  await page.waitForFunction(() => { const b = document.querySelector('.eb-pause'); return (b && !b.disabled) || document.querySelector('.eb-fail:not([hidden])'); }, null, { timeout: 90000 }).catch(() => {});
+  await page.waitForTimeout(600);
+}
+
+/** The phone step (RR6, R13): each size at its real device pixel ratio, in play, with the pause
+ *  menu open and with Controls open; a still and the target audit of each. A fresh context per
+ *  size, so localStorage (ebblight:ui keeps controlsOpen) starts empty. */
 async function cmdPhone(browser) {
-  const audit = () => [...document.querySelectorAll('button, a[href], input, select, [role=button], [role=switch]')]
-    .filter((e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent !== null))
-    .map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), what: `${e.tagName.toLowerCase()}${e.className ? '.' + String(e.className).split(' ').join('.') : ''} "${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40)}"` }; })
-    .filter((t) => t.w < 40 || t.h < 40);
   const out = {};
-  for (const [w, h] of [[390, 844], [844, 390]]) {
-    const s = await openPage(browser, dist, `#/ebblight?seed=${seed}`, { viewport: { width: w, height: h }, mobile: true, dpr: 2 });
-    await s.page.waitForSelector('canvas.eb-canvas', { timeout: 60000 });
-    await s.page.waitForFunction(() => { const st = document.querySelector('.eb-status'); return !st || st.hidden || st.classList.contains('is-error'); }, null, { timeout: 60000 }).catch(() => {});
+  const dir = join(outDir, 'phone');
+  const lines = ['phone (RR6, R13; CRITICS 6.2-6.3): picture size and the target audit at real device pixel ratios. Picture = the canvas in CSS px; dev px/game px = whole device pixels per game pixel.'];
+  for (const p of SC.phone.sizes) {
+    const name = `${p.w}x${p.h}@${p.dpr}`;
+    const s = await openPage(browser, dist, `#/ebblight?seed=${seed}`, { viewport: { width: p.w, height: p.h }, mobile: p.mobile, dpr: p.dpr });
+    await s.page.evaluate(() => { try { localStorage.clear(); } catch { /* none */ } });
+    await waitPlay(s.page);
+    const states = {};
+    const shot = async (state) => {
+      const a = await s.page.evaluate(LAYOUT_AUDIT);
+      const file = join(dir, `phone-${p.w}x${p.h}-${state}.png`);
+      mkdirSync(dir, { recursive: true });
+      await s.page.screenshot({ path: file });
+      states[state] = { ...a, still: rel(file) };
+    };
+    await shot('play');
+    await s.page.evaluate(() => document.querySelector('.eb-pause')?.click());
     await s.page.waitForTimeout(500);
-    const file = join(outDir, `phone-${w}x${h}.png`);
-    await s.page.screenshot({ path: file, fullPage: true });
-    const small = await s.page.evaluate(audit);
-    out[`${w}x${h}`] = small;
-    const tiny = small.filter((t) => t.w < 24 || t.h < 24);
-    log(`  phone-${w}x${h}.png  ${small.length} targets under 40 px, ${tiny.length} under 24 px`);
-    for (const t of small) log(`    ${t.w} x ${t.h}  ${t.what}`);
-    assertClean(s, `phone ${w}x${h}`);
-    check(`phone ${w}x${h} targets`, tiny.length === 0, `${small.length} under 40 px, ${tiny.length} under 24 px`);
+    await shot('menu');
+    const open = await s.page.evaluate(() => document.querySelector('.eb-disclose')?.getAttribute('aria-expanded') === 'true');
+    if (!open) await s.page.evaluate(() => document.querySelector('.eb-disclose')?.click());
+    await s.page.waitForTimeout(500);
+    await shot('controls');
+    assertClean(s, `phone ${name}`);
     await s.context.close();
+    out[name] = states;
+    const pl = states.play.picture;
+    lines.push('');
+    lines.push(`${name}${p.mobile ? ' (touch)' : ''}: picture ${pl ? `${pl.w} x ${pl.h} css px, ${pl.devPxPerGamePx} dev px/game px, ${(pl.share * 100).toFixed(0)} % of the screen` : 'none'}; gutters ${JSON.stringify(states.play.gutters)}; hint ${states.play.hint ? `"${states.play.hint}"` : 'none'}`);
+    for (const st of ['play', 'menu', 'controls']) {
+      const a = states[st];
+      lines.push(`  ${st.padEnd(8)} ${a.targets.length} targets, ${a.small.length} under 40 px, ${a.tiny.length} under 24 px, ${a.clipped.length} off screen${a.clipped.length && a.menuScrolls ? ' (below the fold of the menu, which scrolls)' : ''}, ${a.overPicture.length} over the picture${a.small.length ? `: ${a.small.join('; ')}` : ''}${a.hScroll ? '; scrolls sideways' : ''}`);
+    }
+    const allSmall = ['play', 'menu', 'controls'].flatMap((k) => states[k].small);
+    check(`phone ${name} targets >= 40 px`, allSmall.length === 0, `${allSmall.length} under 40 px in play, menu and Controls`);
+    const lost = ['play', 'menu', 'controls'].filter((k) => states[k].clipped.length && !states[k].menuScrolls);
+    check(`phone ${name} every target on screen or in a scrolling menu`, lost.length === 0, lost.map((k) => `${k}: ${states[k].clipped.join(', ')}`).join('; '));
+    check(`phone ${name} nothing over the picture`, states.play.overPicture.length === 0, states.play.overPicture.join(', '));
+    if (p.minPicture && pl) check(`phone ${name} picture >= ${p.minPicture.join(' x ')} (R13)`, pl.w >= p.minPicture[0] - 0.5 && pl.h >= p.minPicture[1] - 0.5, `${pl.w} x ${pl.h}`);
+    if (pl) check(`phone ${name} whole device px per game px`, Math.abs(pl.devPxPerGamePx - Math.round(pl.devPxPerGamePx)) < 0.01, String(pl.devPxPerGamePx));
+  }
+  // the hint is true only where turning gives a bigger picture (R13): pair portrait and landscape sizes
+  for (const [a, b] of SC.phone.turns ?? []) {
+    const pa = out[a]?.play, pb = out[b]?.play;
+    if (!pa || !pb) continue;
+    const bigger = pb.picture && pa.picture && pb.picture.w > pa.picture.w;
+    lines.push(`turning ${a} -> ${b}: picture ${pa.picture?.w} -> ${pb.picture?.w} css px wide; hint in ${a}: ${pa.hint ? 'shown' : 'not shown'}`);
+    check(`phone hint ${a} is true (R13)`, !!pa.hint === !!bigger, `${pa.hint ? 'shown' : 'not shown'}, landscape ${bigger ? 'bigger' : 'not bigger'}`);
   }
   writeJson(join(outDir, 'phone.json'), out);
+  writeText(join(outDir, 'phone.txt'), lines.join('\n'));
+  log(lines.map((l) => `  ${l}`).join('\n'));
+}
+
+/** The failure stills (RR1, R13; CRITICS 6.5): no WebGL2, a lost context (and the picture back),
+ *  a context not restored within 5 s, a bake that throws. Each: a still, the panel's text, whether
+ *  the sim stopped (ticks over 1.5 s) and whether the controls are disabled. */
+async function cmdFailures(browser) {
+  const dir = join(outDir, 'failures');
+  mkdirSync(dir, { recursive: true });
+  const out = {};
+  const PANEL = () => {
+    const f = document.querySelector('.eb-fail');
+    const shown = !!f && !f.hidden && (f.checkVisibility ? f.checkVisibility() : true);
+    const text = shown ? [...f.querySelectorAll('.eb-fail-title, .eb-fail-msg, .eb-fail-hint')].map((e) => e.textContent.trim()).filter(Boolean) : [];
+    const reload = shown ? [...f.querySelectorAll('button')].map((b) => b.textContent.trim()) : [];
+    const live = [...document.querySelectorAll('.eb-pause, .eb-side button, .eb-pad')].filter((e) => !e.disabled && !e.closest('[inert]') && (e.checkVisibility ? e.checkVisibility() : true)).length;
+    const wrap = document.querySelector('.eb');
+    return { shown, text, buttons: reload, liveControls: live, cls: wrap ? String(wrap.className) : '' };
+  };
+  const ticksOver = (page, ms) => page.evaluate(async (ms) => { if (!window.__eb) return null; const a = window.__eb.tick(); await new Promise((r) => setTimeout(r, ms)); return window.__eb.tick() - a; }, ms);
+  for (const v of SC.failures.viewports) {
+    const tag = `${v.w}x${v.h}`;
+    const ctx = { viewport: { width: v.w, height: v.h }, mobile: v.mobile, dpr: v.dpr };
+    const shot = async (page, name) => { const f = join(dir, `fail-${tag}-${name}.png`); await page.screenshot({ path: f }); return rel(f); };
+    // 1. no WebGL2
+    {
+      const s = await openPage(browser, dist, `#/ebblight?seed=${seed}`, { ...ctx, init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a); }; } });
+      await s.page.waitForSelector('.eb-fail:not([hidden])', { timeout: 30000 }).catch(() => {});
+      await s.page.waitForTimeout(400);
+      out[`${tag} no-webgl2`] = { ...(await s.page.evaluate(PANEL)), still: await shot(s.page, 'no-webgl2'), errors: s.errors.splice(0) };
+      await s.context.close();
+    }
+    // 2-4. a live game with the debug API (no capture: the loop runs)
+    const live = async () => {
+      const s = await openPage(browser, dist, `#/ebblight?debug=1&seed=${seed}&capture=1`, ctx);
+      await s.page.waitForFunction(() => !!window.__eb, null, { timeout: 60000 });
+      await s.page.evaluate(() => window.__eb.ready);
+      await s.page.evaluate(() => { const eb = window.__eb; eb.freeze(false); eb.godmode(true); });
+      await waitPlay(s.page);
+      return s;
+    };
+    {
+      const s = await live();
+      const before = await ticksOver(s.page, 1000);
+      await s.page.evaluate(() => window.__eb.fault('lose'));
+      await s.page.waitForTimeout(400);
+      const lost = { ...(await s.page.evaluate(PANEL)), ticksIn1500ms: await ticksOver(s.page, 1500), ticksIn1000msBefore: before, still: await shot(s.page, 'lost') };
+      await s.page.evaluate(() => window.__eb.fault('restore'));
+      await s.page.waitForTimeout(1500);
+      const back = { ...(await s.page.evaluate(PANEL)), ticksIn1500ms: await ticksOver(s.page, 1500), still: await shot(s.page, 'restored') };
+      lost.errors = s.errors.splice(0);
+      out[`${tag} lost`] = lost; out[`${tag} restored`] = back;
+      await s.context.close();
+    }
+    {
+      const s = await live();
+      await s.page.evaluate(() => window.__eb.fault('lose'));
+      await s.page.waitForTimeout(5800);
+      out[`${tag} not-restored`] = { ...(await s.page.evaluate(PANEL)), ticksIn1500ms: await ticksOver(s.page, 1500), still: await shot(s.page, 'not-restored'), errors: s.errors.splice(0) };
+      await s.context.close();
+    }
+    {
+      const s = await live();
+      await s.page.evaluate(() => { const eb = window.__eb; eb.fault('bake'); try { eb.go('r21'); } catch { /* the cut throws: the shell fails */ } });
+      await s.page.waitForTimeout(600);
+      out[`${tag} bake`] = { ...(await s.page.evaluate(PANEL)), ticksIn1500ms: await ticksOver(s.page, 1500), still: await shot(s.page, 'bake'), errors: s.errors.splice(0) };
+      await s.context.close();
+    }
+  }
+  const lines = ['failure states (RR1, R13; CRITICS 6.5): the panel, its next step, the sim stopped, the controls disabled'];
+  for (const [k, r] of Object.entries(out)) {
+    lines.push(`${k.padEnd(24)} panel ${r.shown ? 'shown' : 'hidden'}${r.text.length ? `: ${r.text.join(' / ')}` : ''}${r.buttons.length ? ` [${r.buttons.join(', ')}]` : ''}; live controls ${r.liveControls}${r.ticksIn1500ms !== undefined && r.ticksIn1500ms !== null ? `; sim ticks in 1.5 s ${r.ticksIn1500ms}` : ''}${r.errors?.length ? `; logged ${r.errors.length} error(s): ${r.errors[0].slice(0, 90)}` : ''}`);
+  }
+  writeJson(join(outDir, 'failures.json'), out);
+  writeText(join(outDir, 'failures.txt'), lines.join('\n'));
+  log(lines.map((l) => `  ${l}`).join('\n'));
+  for (const [k, r] of Object.entries(out)) {
+    if (k.endsWith('restored') && !k.endsWith('not-restored')) { check(`failure ${k}: play back`, !r.shown && r.ticksIn1500ms > 0, `panel ${r.shown ? 'shown' : 'hidden'}, ${r.ticksIn1500ms} ticks in 1.5 s`); continue; }
+    const stopped = r.ticksIn1500ms === undefined || r.ticksIn1500ms === null || r.ticksIn1500ms === 0;
+    check(`failure ${k}: a message with a next step, the sim stopped`, r.shown && r.text.length >= 1 && r.buttons.some((b) => /reload/i.test(b)) && stopped, `${r.text.join(' / ').slice(0, 80)}; ticks ${r.ticksIn1500ms ?? '-'}; live controls ${r.liveControls}`);
+  }
+}
+
+/* ---------- round against round (CRITICS 5.7): this set's numbers beside round 1's ---------- */
+
+/** Chunk sizes of the capture build (bytes): the main index, the game chunk, the debug chunk. */
+function chunkSizes() {
+  const a = join(dist, 'assets');
+  if (!existsSync(a)) return null;
+  const files = readdirSync(a).filter((f) => f.endsWith('.js'));
+  const size = (re) => { const f = files.find((x) => re.test(x)); return f ? readFileSync(join(a, f)).length : null; };
+  return { main: size(/^index-.*\.js$/), game: size(/^ebblight-.*\.js$/), debug: size(/^api-.*\.js$/) };
+}
+
+/** One page: every figure that has a round-1 value, side by side, flagged when this round is
+ *  worse by more than 10 % (CRITICS 5.7). Round 1's figures come from captures/round-1/ where the
+ *  file exists, else from scenarios.json "round1" (the critics' measurements, rounds/round-1-critics.md). */
+function cmdRounds(o = {}) {
+  const R1 = SC.round1;
+  const r1dir = join(ROOT, 'docs', 'ecosystem-world', 'captures', 'round-1');
+  const rd = (f) => { const p = join(outDir, f); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; };
+  const bench = rd('bench.json'), det = rd('determinism.json'), phone = rd('phone.json'), fail = rd('failures.json');
+  const r1bench = existsSync(join(r1dir, 'bench.json')) ? JSON.parse(readFileSync(join(r1dir, 'bench.json'), 'utf8')) : null;
+  const rows = [];
+  // lower: a smaller figure is better; swift: SwiftShader (comparison only); r1src: where round 1's figure is from
+  const add = (name, r1, r2, { unit = '', lower = true, swift = false, r1src = 'critic', note = '' } = {}) => rows.push({ name, r1, r2, unit, lower, swift, r1src, note });
+  const st = (n) => bench?.states.find((x) => x.name === n);
+  const low = st('low'), flood = st('flood'), ebb = st('ebb');
+  const fb = r1bench ? 'captures/round-1/bench.json' : 'critic';
+  if (bench) {
+    add('frame interval median (low slack)', r1bench?.frameMs.median ?? R1.frameMs.median, low?.bench.intervals.median, { unit: 'ms', swift: true, r1src: fb });
+    add('frame interval max (low slack)', r1bench?.frameMs.max ?? R1.frameMs.max, low?.bench.intervals.max, { unit: 'ms', swift: true, r1src: fb });
+    add('GPU sync median (low slack)', r1bench?.syncMs?.median ?? R1.syncMs, low?.bench.syncMs.median, { unit: 'ms', swift: true, r1src: fb });
+    const means = (b) => b ? sumObj(b.cpuMs) : null;
+    add('CPU a frame, sum of 1 s means (low slack)', r1bench ? sumObj(r1bench.cpuMs) : R1.cpuMeanSum, means(low?.bench), { unit: 'ms', r1src: fb, note: `round 1 had ${R1.realInView} animals in view, this round ${sumObj(low?.bench.inView)}` });
+    add('CPU a frame, sum of 1 s means (mid-flood)', R1.cpuMeanSumTwoLintels, means(flood?.bench), { unit: 'ms', note: 'round 1: two Lintels in view (no Shutter); this round: one Lintel striking, grazers at caps' });
+    add('CPU a frame, median (r11, per frame)', R1.cpuFrame.median, low?.bench.series.cpu.median, { unit: 'ms' });
+    add('CPU a frame, max (r11, per frame; worst state)', R1.cpuFrame.max, Math.max(...bench.states.map((x) => x.bench.series.cpu.max)), { unit: 'ms' });
+    add('frames over 3x the median (share; worst state)', R1.cpuFrame.over3x / R1.cpuFrame.n, Math.max(...bench.states.map((x) => x.bench.series.cpu.over3x / Math.max(1, x.bench.series.cpu.n))), { unit: '', note: `round 1: ${R1.cpuFrame.over3x} of ${R1.cpuFrame.n}` });
+    const heapW = Math.max(...bench.states.map((x) => x.bench.heap?.bytesPerFrame ?? 0));
+    add('heap growth a frame (worst state)', R1.heap.bytesPerFrame, heapW, { unit: 'B' });
+    const gcs = Math.max(...bench.states.map((x) => (x.bench.heap?.gcDrops ?? 0) / Math.max(0.1, x.bench.seconds)));
+    add('GC drops a second (worst state)', R1.heap.gcDrops / R1.heap.seconds, gcs, { unit: '/s' });
+    const cuts = bench.cut.runs.filter((x) => x.cut);
+    const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+    add('cut frame CPU (median of runs)', R1.cut.cpuMs, med(cuts.map((x) => x.cut.cpuMs)), { unit: 'ms' });
+    add('room bytes uploaded on the cut frame', R1.cut.roomBytes, med(cuts.map((x) => x.cut.uploadBytes)), { unit: 'B', note: 'round 1: a neighbour set held in the cut frame' });
+    add('room bytes uploaded on the two frames after', R1.cut.roomBytesNext2, med(cuts.map((x) => x.cut.uploadsNext2)), { unit: 'B' });
+    add('all texture bytes on the cut frame (GL counter)', R1.cut.glBytes, med(cuts.map((x) => x.around.find((a) => a.rel === 0)?.glBytes ?? 0)), { unit: 'B' });
+    add('background work, worst frame', R1.background.maxMs, Math.max(...bench.states.map((x) => x.bench.series.background.max)), { unit: 'ms', note: 'round 1: frames while rooms baked after ready' });
+    add('death skip, worst frame', R1.skipFrameMs, bench.skip?.skip?.maxFrameMs ?? null, { unit: 'ms' });
+    add('longest task, first 5 s of play', R1.longestTaskMs, bench.boot?.boot.longestTaskMs ?? null, { unit: 'ms', swift: true, note: 'SwiftShader shader first use' });
+  }
+  if (det) {
+    add('rooms with animals where Node = browser', R1.determinism.roomsAgreeing, det.marks.every((m) => m.pageA === m.node) ? det.roomsWithAnimals.length : 0, { lower: false });
+  }
+  if (phone) {
+    for (const [k, v] of Object.entries(R1.phonePicture)) if (phone[k]) add(`picture width ${k}`, v, phone[k].play.picture?.w ?? null, { unit: 'css px', lower: false });
+    const small = Object.values(phone).reduce((n, x) => n + ['play', 'menu', 'controls'].reduce((m, s) => m + x[s].small.length, 0), 0);
+    add('targets under 40 px (every size and state)', R1.targetsUnder40, small, { r1src: 'critic (13 viewports)' });
+  }
+  if (fail) {
+    const shown = Object.entries(fail).filter(([k, r]) => !/restored$/.test(k) || /not-restored$/.test(k)).filter(([, r]) => r.shown).map(([k]) => k.split(' ')[1]);
+    add('failure states with a message (of 4 kinds)', R1.failuresWithMessage, new Set(shown).size, { lower: false, note: 'no WebGL2, lost, not restored, bake' });
+  }
+  const ch = chunkSizes();
+  if (ch) {
+    add('main index chunk', R1.chunks.main, ch.main, { unit: 'B' });
+    add('game chunk', R1.chunks.game, ch.game, { unit: 'B', note: 'round 2 code: rig, movers, machines, kit, ecology' });
+    add('debug chunk', R1.chunks.debug, ch.debug, { unit: 'B', note: 'loads only with ?debug=1' });
+  }
+  for (const r of rows) {
+    if (r.r1 === null || r.r1 === undefined || r.r2 === null || r.r2 === undefined) { r.verdict = 'n/a'; continue; }
+    const d = r.r1 === 0 ? (r.r2 === r.r1 ? 0 : r.r2 > r.r1 ? Infinity : -Infinity) : (r.r2 - r.r1) / Math.abs(r.r1);
+    r.change = d;
+    const worse = r.lower ? d > 0.10 : d < -0.10;
+    r.verdict = worse ? 'WORSE >10 %' : (r.lower ? d < -0.10 : d > 0.10) ? 'better' : 'same';
+  }
+  const f = (v, u) => v === null || v === undefined ? '-' : u === 'B' ? Math.round(v).toLocaleString('en-GB') : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3);
+  const lines = [`round 2 against round 1 (CRITICS 5.7): ${rel(outDir)}`, 'S = SwiftShader on this machine: compares rounds, means nothing for a phone. Round 1 figures from captures/round-1/ where a file exists, else the critics\' measurements (rounds/round-1-critics.md).', '',
+    `${'figure'.padEnd(48)} ${'round 1'.padStart(12)} ${'round 2'.padStart(12)}  change   verdict`];
+  for (const r of rows) lines.push(`${(r.name + (r.swift ? ' (S)' : '') + (r.unit ? `, ${r.unit}` : '')).padEnd(48).slice(0, 48)} ${f(r.r1, r.unit).padStart(12)} ${f(r.r2, r.unit).padStart(12)}  ${r.change === undefined ? '   -  ' : Number.isFinite(r.change) ? `${(r.change * 100).toFixed(0).padStart(5)} %` : (r.change > 0 ? '  +inf' : '  -inf')}   ${r.verdict}${r.note ? `   (${r.note})` : ''}`);
+  const worse = rows.filter((r) => r.verdict === 'WORSE >10 %');
+  lines.push('', worse.length ? `${worse.length} figure(s) more than 10 % worse: ${worse.map((r) => r.name).join('; ')}` : 'nothing more than 10 % worse');
+  writeJson(join(outDir, 'rounds.json'), { rows });
+  writeText(join(outDir, 'rounds.txt'), lines.join('\n'));
+  log(lines.map((l) => `  ${l}`).join('\n'));
+  check('round 2 against round 1', true, worse.length ? `${worse.length} worse by more than 10 %: ${worse.map((r) => r.name).join('; ')}` : 'nothing more than 10 % worse');
+  return rows;
 }
 
 /* ---------- the event log (Node; R9) ---------- */
@@ -1127,9 +1710,13 @@ async function cmdWalk(s, o = {}) {
     }
     const door = info.links.find((L) => k.startsWith(`${L.a} -> ${L.b}`) || k.startsWith(`${L.b} -> ${L.a}`))?.door ?? null;
     const row = { leg: k, kind: 'link', ok: !!res?.ok, tries, inputs: used?.acts ?? [], start: used ? { room: used.room, tile: used.tile } : null, ticks: res?.ticks ?? 0, end: res?.end ?? null, door, note: res ? '' : 'no start tile in the link range' };
+    // a one-way door shut from this side (scenarios.json walk.oneWay, e.g. flap22 from r21): its
+    // failing legs are the design, not a fault (M-movers); they are listed, not failed
+    const oneWay = (wk.oneWay ?? []).find((w) => w.door === door && k.startsWith(w.shut));
+    if (oneWay && !row.ok) { row.ok = true; row.byDesign = true; row.note = oneWay.why; }
     if (res && !res.ok && res.shot) { writeDataUrl(join(outDir, 'walk', `fail-${k.replace(/[^\w]+/g, '-')}.png`), res.shot); }
     results.push(row);
-    log(`  ${row.ok ? 'pass' : 'FAIL'}  ${k}  ${row.ok ? `${row.ticks} ticks, ${JSON.stringify(row.inputs)}` : `ended ${row.end ? `${row.end.room} (${row.end.tx}, ${row.end.ty})` : '-'} after ${tries} tries${door ? ` (door ${door})` : ''}`}`);
+    log(`  ${row.byDesign ? 'shut' : row.ok ? 'pass' : 'FAIL'}  ${k}  ${row.byDesign ? `by design: ${row.note}` : row.ok ? `${row.ticks} ticks, ${JSON.stringify(row.inputs)}` : `ended ${row.end ? `${row.end.room} (${row.end.tx}, ${row.end.ty})` : '-'} after ${tries} tries${door ? ` (door ${door})` : ''}`}`);
     assertClean(s, `walk ${k}`);
   }
   // dens and secrets: scripted legs from scenarios.json
@@ -1150,7 +1737,7 @@ async function cmdWalk(s, o = {}) {
   }
   const pass = results.filter((r) => r.ok).length;
   writeJson(join(outDir, 'walk.json'), { seed, note: 'real input: the debug API holds buttons (Game.shell.input.script) and the sim runs the player; god mode; tide pinned per leg. A link leg starts just inside the link on its own side.', seconds: (Date.now() - t0) / 1000, pass, fail: results.length - pass, legs: results });
-  writeText(join(outDir, 'walk.txt'), [`walk: ${pass} of ${results.length} legs arrive`, ...results.map((r) => `  ${r.ok ? 'pass' : 'FAIL'}  ${r.leg}${r.ok ? `  ${r.ticks} ticks` : `  ended ${r.end ? `${r.end.room} (${r.end.tx}, ${r.end.ty})` : '-'}${r.door ? `  door ${r.door}` : ''}${r.note ? `  ${r.note}` : ''}`}`)].join('\n'));
+  writeText(join(outDir, 'walk.txt'), [`walk: ${pass} of ${results.length} legs arrive`, ...results.map((r) => `  ${r.byDesign ? 'shut' : r.ok ? 'pass' : 'FAIL'}  ${r.leg}${r.byDesign ? `  by design: ${r.note}` : r.ok ? `  ${r.ticks} ticks` : `  ended ${r.end ? `${r.end.room} (${r.end.tx}, ${r.end.ty})` : '-'}${r.door ? `  door ${r.door}` : ''}${r.note ? `  ${r.note}` : ''}`}`)].join('\n'));
   check('walk', pass === results.length, `${pass} of ${results.length} legs arrive`);
   await s.page.evaluate(() => { window.__eb.input({}, 0); window.__eb.tide(null); });
 }
@@ -1337,16 +1924,18 @@ async function runAll() {
       for (const sp of await speciesPresent(ss)) if (!done.has(sp)) await cmdSheet(ss, { species: sp, room: 'r11', script: 'idle' });
     });
     await guard('principles sheets', (ss) => cmdPrinciples(ss));
-    await guard('bench', (ss) => cmdBench(ss));
+    await step('bench', async () => cmdBench());
     await step('rubric', async () => cmdRubric(outDir));
     await step('measure.py against eblib', async () => cmdRefcheck());
     await step('determinism', async () => cmdDeterminism(browser));
     await step('phone', async () => cmdPhone(browser));
+    await step('failure states', async () => cmdFailures(browser));
   } finally {
     await browser.close();
   }
   await step('soak log', async () => cmdSoak());
   await step('event log', async () => cmdEvents({ tides: num('tides', 4) }));
+  await step('round against round', async () => cmdRounds());
 
   const ran = steps.every((x) => x.ran);
   const allOk = checks.every((c) => c.ok);
@@ -1372,12 +1961,32 @@ async function main() {
     case 'maps': await withGame((s) => cmdMaps(s)); break;
     case 'sheet': await withGame((s) => cmdSheet(s, { spawn: opt('spawn', null)?.split(',').map(Number) })); break;
     case 'flicker': await withGame((s) => cmdFlicker(s)); break;
-    case 'bench': await withGame((s) => cmdBench(s)); break;
+    case 'bench': if (!flag('no-build')) buildDist(dist, log); await cmdBench(); break;
     case 'compare': await withGame((s) => cmdCompare(s)); break;
     case 'timelapse': await withGame((s) => cmdTimelapse(s)); break;
     case 'rubric': { const d = argv[1] && !argv[1].startsWith('--') ? resolve(argv[1]) : outDir; cmdRubric(d); break; }
     case 'determinism': await withGame((_s, browser) => cmdDeterminism(browser)); break;
     case 'phone': await withGame((_s, browser) => cmdPhone(browser)); break;
+    case 'failures': await withGame((_s, browser) => cmdFailures(browser)); break;
+    case 'rounds': cmdRounds(); break;
+    case 'numbers': {
+      // round 2 (PF1, PF3, RR1, RR6): the bench, determinism, phone, failure stills, then round against round
+      if (!flag('no-build')) buildDist(dist, log);
+      const only = list('only', null), want = (k) => !only || only.includes(k);
+      if (want('bench')) { log('\n== bench'); try { await cmdBench(); } catch (e) { check('bench', false, e.message.split('\n')[0]); } }
+      const browser = await launch();
+      try {
+        for (const [k, fn] of [['determinism', cmdDeterminism], ['phone', cmdPhone], ['failures', cmdFailures]]) {
+          if (!want(k)) continue;
+          log(`\n== ${k}`);
+          try { await fn(browser); } catch (e) { check(k, false, e.message.split('\n')[0]); }
+        }
+      } finally { await browser.close(); }
+      log('\n== round against round');
+      cmdRounds();
+      writeText(join(outDir, 'numbers.txt'), checks.map((c) => `${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? `  ${c.detail}` : ''}`).join('\n'));
+      break;
+    }
     case 'events': await cmdEvents(); break;
     case 'embers': await withGame((s) => cmdEmbers(s)); break;
     case 'overlays': await withGame((s) => cmdOverlays(s)); break;
@@ -1390,7 +1999,7 @@ async function main() {
     case 'all': { const ok = await runAll(); process.exit(ok ? 0 : 1); }
     // eslint-disable-next-line no-fallthrough
     default:
-      console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n").slice(1, 39).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+      console.log((({ l }) => l.slice(1, l.findIndex((x, i) => i > 0 && !x.startsWith('//'))))({ l: readFileSync(fileURLToPath(import.meta.url), 'utf8').split("\n") }).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
       process.exit(cmd ? 2 : 0);
   }
   const failed = checks.filter((c) => !c.ok);

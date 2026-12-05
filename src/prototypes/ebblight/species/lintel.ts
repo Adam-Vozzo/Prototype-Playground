@@ -71,7 +71,7 @@ import {
 import { hash2, rnd } from '../core/rng';
 import { bond, type Chunk } from '../kit/body';
 import { pick } from '../kit/brain';
-import { ground, makeFoot, stepFeet, type Foot } from '../kit/gait';
+import { ground, makeFoot, padLanding, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
 import { SCRATCH, capsule, clearTones, dot, line1, poly, rim } from '../kit/raster';
 import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear, type Ghosts } from '../kit/senses';
@@ -643,6 +643,9 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
       && Math.abs(py - s.feet[1 - k].y) <= LINTEL.PAD_SPREAD
       && depthAt(env, tx, py - 1) <= Math.max(LINTEL.DEEP, depthAt(env, f.x, f.y - 1))
       && !env.world.solidAt(tx, py - 3, WHO.ANIMAL);
+    // a square-up the kit would land back on its own pad (a riser at r31's top landing) is no step:
+    // refused, so it plays no 'step' sound and waits (E2's note; kit/gait padLanding)
+    if (ok && square >= 0 && Math.abs(padLanding(env.world, tx, py, WHO.ANIMAL) - f.x) < 2) return false;
     if (ok) {
       // the beam must fit over both pads at the new place
       const bx1 = s.bx + d * c;

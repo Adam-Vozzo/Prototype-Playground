@@ -526,12 +526,9 @@ export function splitBars(p: PropDef, err: (m: string) => void): PropDef[] {
  *  tidal row's. */
 export const ROOM_LIGHTS = ['ref-1', 'ref-2', 'ref-6'] as const;
 export type RoomLight = (typeof ROOM_LIGHTS)[number];
-// CONTRACT: RoomDef wants `light?: 'ref-1' | 'ref-2' | 'ref-6'` (lane P reads it in
-// light/lightbake.ts drownedStyle, which today keeps its own table). Until then the parser sets
-// the field on the RoomDef object and this reads it.
-/** The `light` header of a room, or null when it has none. */
+/** The `light` header of a room (RoomDef.light), or null when it has none. */
 export function roomLight(room: RoomDef): RoomLight | null {
-  return (room as RoomDef & { light?: RoomLight }).light ?? null;
+  return room.light ?? null;
 }
 
 /* ---------- the world ---------- */

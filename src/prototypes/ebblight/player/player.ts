@@ -26,9 +26,16 @@
 //     or less, the body turns upright, UPRIGHT_W wide and up to UPRIGHT_H tall, and turns back as
 //     soon as no row it spans is that narrow. A leap leaves such a shaft upright. Climbing already
 //     uses the CLIMB_W box, which is narrower than UPRIGHT_W. The rig is shown it as pose 'climb'.
+// Round 2 (WD4, the movers builder; interfaces section 7):
+//   - Currents: a swimmer's stroke (vx, vy) is relative to the water; the water carries it at
+//     water.flow x FLOW_FEEL plus the velocity of any non-solid mover it is in (the r31 / r32 ebb
+//     spill, world/movers.ts), so the spill stairwell is one-way while the ebb runs.
+//   - Doors: pressing into a shut door tile flush against the box emits { kind: 'push', id, from }
+//     (from = the side of the door the player is on); world/movers.ts opens r22's flap after an
+//     unbroken push of 24 ticks. A door that shuts on the box puts the body out (unstick).
 import {
   BITE, COLS, DT, MAP_COLS, MAX_SITES, PLAYER_BODY, PLAYER_MOVE, ROWS, SPECIES, TILE, TILE_ID, WHO,
-  type Input, type Player, type PlayerView, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
+  type Input, type Player, type PlayerView, type Side, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
 } from '../contracts';
 import { createRig, type BodyPose, type PoseName } from './rig';
 
@@ -47,6 +54,7 @@ const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUO
 const SWIM_DRAG = 8;                                  // 1/s: how fast the body takes the swim speed
 const LEDGE = 2;                                      // px: a swim leap mounts a rim this far above its feet (WD6)
 const CENTRE_V = 30;                                  // px/s: a climbing box slides onto the rung's centre (WD6)
+const FLOW_FEEL = 0.5;                                // WD4: share of water.flow a swimmer feels (the field runs to 30 px/s in the bottom row)
 /* ---------- glow and reserve: CREATURES.md 3.2 ---------- */
 const GLOW_MIN = 0.05, GLOW_UP = 1.2, GLOW_DOWN = 2.0, EMBER_T = 0.15;
 const DOUBLE_TAP = 18;                                // ticks: 0.3 s
@@ -342,6 +350,48 @@ export function createPlayer(): PlayerSim {
     if (vx > AIR) vx = AIR; else if (vx < -AIR) vx = -AIR;
   };
 
+  /* ---------- round 2 (WD4): currents and doors ---------- */
+  /** The current at a point, px/s, into `cur`: the tide's flow field (water.flow) at FLOW_FEEL,
+   *  plus every mover that carries what is in it (not solid, with a velocity: the r31 spill). */
+  const cur = new Float32Array(2);
+  const current = (env: SimEnv, x: number, y: number) => {
+    env.water.flow(x, y, cur);
+    cur[0] *= FLOW_FEEL; cur[1] *= FLOW_FEEL;
+    const ms = W.movers;
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i];
+      if (m.solid || (m.vx === 0 && m.vy === 0)) continue;
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) { cur[0] += m.vx; cur[1] += m.vy; }
+    }
+  };
+  /** The box overlaps a shut door's tile (only a door that shut on it can do that). */
+  const inDoor = (): boolean => {
+    for (let ty = Math.floor(by / TILE); ty <= Math.floor((by + bh - EPS) / TILE); ty++) {
+      for (let tx = Math.floor(bx / TILE); tx <= Math.floor((bx + bw - EPS) / TILE); tx++) if (W.tile(tx, ty) === TILE_ID.DOOR) return true;
+    }
+    return false;
+  };
+  /** A 'push' (interfaces 7) on a tick the player presses into a shut door tile flush against the
+   *  box: Up into a door above (from 'S'), Down into one below ('N'), Right ('W'), Left ('E'). */
+  const pressDoors = (input: Input, env: SimEnv) => {
+    if (mode === 'dead' || mode === 'curl' || stun_s > 0) return;
+    const mx = input.moveX, my = input.moveY;
+    const tryEdge = (x0: number, y0: number, x1: number, y1: number, from: Side): boolean => {
+      for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - EPS) / TILE); ty++) {
+        for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - EPS) / TILE); tx++) {
+          if (W.tile(tx, ty) !== TILE_ID.DOOR) continue;
+          const id = W.doorAt(tx, ty);
+          if (id && !W.doorOpen(id)) { env.events.emit({ kind: 'push', id, from }); return true; }
+        }
+      }
+      return false;
+    };
+    if (my < -0.5 && tryEdge(bx, by - 0.5, bx + bw, by, 'S')) return;
+    if (my > 0.5 && tryEdge(bx, by + bh, bx + bw, by + bh + 0.5, 'N')) return;
+    if (mx > 0.5 && tryEdge(bx + bw, by, bx + bw + 0.5, by + bh, 'W')) return;
+    if (mx < -0.5) tryEdge(bx - 0.5, by, bx, by + bh, 'E');
+  };
+
   /* ---------- the half step ---------- */
   const half = (input: Input, env: SimEnv, dt: number, first: boolean) => {
     const starving = view.reserve <= 0;
@@ -425,8 +475,10 @@ export function createPlayer(): PlayerSim {
           // round 1's coast out of the line and back, which is how it reaches a rung from the water.)
           if (shape === 'upright' && atSurface && my < 0 && dMid < 2.5 && vy < 0) vy = Math.max(vy, -Math.max(0, dMid + 0.5) * 2 * SWIM_DRAG);
         }
-        moveX(vx * dt);
-        const r = moveY(vy * dt, false);
+        // WD4: the water carries the swimmer: vx, vy are its own stroke, relative to the water
+        current(env, bx + bw / 2, by + bh / 2);
+        moveX((vx + cur[0]) * dt);
+        const r = moveY((vy + cur[1]) * dt, false);
         if (r) {
           vy = 0;
           // R13: stopped by a passage too narrow for the level body while swimming into it: upright
@@ -705,9 +757,12 @@ export function createPlayer(): PlayerSim {
       } else restHold = 0;
     } else if (mode !== 'curl') restHold = 0;
 
+    // WD4: a door shut on the body (the clack at its drop) puts it out to the nearest open spot
+    if (mode !== 'dead' && inDoor()) unstick();
     const x0 = bx, y0 = by;
     half(input, env, DT / 2, true);
     half(input, env, DT / 2, false);
+    pressDoors(input, env);
     // riders: a solid mover under the feet carries the body
     if (mode === 'ground') {
       const feet = by + bh;

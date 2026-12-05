@@ -10,7 +10,7 @@
 // row, then the column's water height under the line, computed here from the bake), and the
 // water tile map (R8 64 x 36) when its version changes.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
+  AMB_CODE, COLS, DIRTY, DROWNED_CODE, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
   TILE, W, GEOM,
   type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type RoomWater, type Tier,
 } from '../contracts';
@@ -21,10 +21,8 @@ import { compositeFS } from './shaders/composite';
 import { gradeFS } from './shaders/grade';
 
 const MAX_SETS = 5;
-// light.r's code (light/lightbake.ts AMB_CODE, DROWNED_CODE, ambientCodeOfId; AD3): x 196, and in
-// the drowned row (map row 2) x 255 / 1.75. CONTRACT: the lint keeps gfx/ from importing light/;
-// these two numbers belong in contracts.ts section 4 beside the light.r comment. Copied until then.
-const AMB_CODE = 196, DROWNED_CODE = 255 / 1.75;
+// light.r's code (contracts.ts AMB_CODE, DROWNED_CODE; AD3): x 196, and in the drowned row (map row 2)
+// x 255 / 1.75. light/lightbake.ts ambientCode(room) is the same rule by biome.
 const AMB_UNDER_DROWNED = 0.35;   // ref2_cistern.py and ref6_beds.py: amb_map x where(under, 0.35, 1.0)
 const ambientCodeOfId = (id: string): number => (id.charAt(2) === '2' ? DROWNED_CODE : AMB_CODE);
 const HALO_R0 = 6, HALO_RG = 10;
@@ -57,15 +55,9 @@ interface SetTex {
 /** A held room. `slot` is its texture set in the pool (PF5: five sets made once and refilled). */
 interface TexSet { room: RoomId; bake: RoomBake; slot: number; used: number }
 
-/** What the pipeline offers beyond the contract (PF5, PF8; lane G may read it, see the
- *  CONTRACT note at `roomUploadBytes`). */
-export interface PipelineExt extends Pipeline {
-  /** PF5: bytes sent by `hold` and `patch` only (the room's own textures), a running total.
-   *  `uploadBytes` also counts what every `frame` sends (the dynamic layer, cols, the tile map). */
-  readonly roomUploadBytes: number;
-  /** PF5: is this room's bake on the GPU now (a hold since its last change)? */
-  isHeld(room: RoomId, bake: RoomBake): boolean;
-}
+/** The pipeline as created here. roomUploadBytes, uploadMs and isHeld moved into contracts.ts
+ *  Pipeline at round 2's integration; the name stays for core/game.ts. */
+export type PipelineExt = Pipeline;
 
 interface GpuState {
   g: Gl;
@@ -154,6 +146,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
   // Bytes sent by the GL helpers of earlier contexts (a restore makes a new helper).
   let bytesBefore = 0;
   let gNow: Gl | null = null;
+  let uploadMs = 0;                                  // PF3: frame()'s own upload in the last frame
 
   const init = () => {
     if (gNow) bytesBefore += gNow.uploadBytes;
@@ -534,10 +527,8 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
       return warming;
     },
     get uploadBytes() { return bytesBefore + (gNow ? gNow.uploadBytes : 0); },   // PF3, PF5: hold, patch and frame
-    // CONTRACT: lane G's `Stats.cut.uploadBytes` wants the room uploads alone (a frame always sends
-    // the dynamic layer and cols); `roomUploadBytes` (PipelineExt) is that figure. contracts.ts
-    // Pipeline could carry it.
-    get roomUploadBytes() { return roomBytes; },
+    get roomUploadBytes() { return roomBytes; },   // hold and patch only (Stats.cut.uploadBytes)
+    get uploadMs() { return uploadMs; },
     isHeld(room, bake) {
       const s = setOf(room);
       return s !== null && s.bake === bake && (bake.dirty & ALL) === 0;
@@ -582,7 +573,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
       lastFrame = f;
       if (lost || !st) return;
       if (!finishPrograms()) return;
+      const u0 = performance.now();
       uploadFrame(f);
+      uploadMs = performance.now() - u0;
       draw(f);
     },
     read(out) {

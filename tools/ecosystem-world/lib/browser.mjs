@@ -47,14 +47,19 @@ export function buildDist(outDir = DEFAULT_DIST, log = console.log) {
   return outDir;
 }
 
-export async function launch() {
+/** Chromium with the SwiftShader flags. Round 2 (PF3): `preciseMemory` adds
+ *  --enable-precise-memory-info, so performance.memory moves by the byte and the bench's heap
+ *  figures (Stats.heap) are exact rather than quantised; `args` adds more flags. */
+export async function launch({ preciseMemory = false, args = [] } = {}) {
   const { chromium } = loadPlaywright();
-  return chromium.launch({ args: SWIFTSHADER_ARGS });
+  return chromium.launch({ args: [...SWIFTSHADER_ARGS, ...(preciseMemory ? ['--enable-precise-memory-info'] : []), ...args] });
 }
 
 /** A fresh page on `hash` (e.g. '#/ebblight?debug=1&capture=1'), served from `dist`.
  *  Returns { page, context, errors }; errors collects console errors, page errors and shader logs. */
-export async function openPage(browser, dist, hash, { viewport = { width: 1280, height: 800 }, mobile = false, dpr = 1 } = {}) {
+/** Round 2: `init` is a function (or source) run in the page before any of its scripts
+ *  (page.addInitScript): the GL counter of the bench, the no-WebGL2 stub of the failure stills. */
+export async function openPage(browser, dist, hash, { viewport = { width: 1280, height: 800 }, mobile = false, dpr = 1, init = null } = {}) {
   if (!existsSync(join(dist, 'index.html'))) throw new Error(`capture: no build in ${dist} (run without --no-build)`);
   const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dpr });
   const errors = [];
@@ -67,6 +72,7 @@ export async function openPage(browser, dist, hash, { viewport = { width: 1280, 
     return route.fulfill({ status: 200, body: readFileSync(file), headers: { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' } });
   });
   const page = await context.newPage();
+  if (init) await page.addInitScript(init);
   page.on('console', (m) => {
     const t = m.type(), text = m.text();
     if (t === 'error') errors.push(`console error: ${text}`);
@@ -79,9 +85,9 @@ export async function openPage(browser, dist, hash, { viewport = { width: 1280, 
 }
 
 /** Open the game with the debug API, wait for boot and fail on a failure state. */
-export async function openGame(browser, dist, { seed = 1, capture = true, extra = '', viewport } = {}) {
+export async function openGame(browser, dist, { seed = 1, capture = true, extra = '', viewport, init = null } = {}) {
   const hash = `#/ebblight?debug=1${capture ? '&capture=1' : ''}&seed=${seed}${extra}`;
-  const s = await openPage(browser, dist, hash, { viewport });
+  const s = await openPage(browser, dist, hash, { viewport, init });
   const { page, errors } = s;
   await page.waitForFunction(() => !!window.__eb || !!document.querySelector('.eb-status.is-error'), null, { timeout: 60000 });
   const failed = await page.evaluate(() => document.querySelector('.eb-status.is-error')?.textContent ?? null);

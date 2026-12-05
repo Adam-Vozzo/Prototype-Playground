@@ -103,7 +103,9 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
   water = createWater(world, clock, light);
   const nav = createNav(world, water);
   const player = createPlayer();
-  const bakery = createBakery(world, rng.seed, (room) => eco.sites(room));
+  // WD4: the bake paints every door open (world/grid.ts bakeView); world/movers.ts draws each door
+  // shut or open every frame, so a room's picture does not depend on when it was baked.
+  const bakery = createBakery(world.bakeView, rng.seed, (room) => eco.sites(room));
 
   const doorIds: string[] = [];
   for (const l of def.links) if (l.door && !doorIds.includes(l.door)) doorIds.push(l.door);
@@ -147,7 +149,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
   let skipTarget = -1;
 
   /** Steps 1 to 3 of the tick: clock (and its events), movers, water and the nav fields it drops. */
-  const stepWorld = () => {
+  const stepWorld = (waterView: number) => {
     clock.step();
     env.tick = clock.tide.tick;
     if (clock.tide.beat) events.emit({ kind: 'beat' });
@@ -156,7 +158,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
     prevPhase = clock.tide.phase;
     movers.step(env);
     if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
-    w.step(view.room);
+    w.step(waterView);                             // -1 in the death skip: no surface springs (PF7)
     for (let r = 0; r < ROOM_COUNT; r++) {
       const v = w.room(r).version;
       if (v !== waterVersions[r]) { waterVersions[r] = v; nav.invalidate(r); }
@@ -175,7 +177,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
    *  that read them; nothing is left on it when the skip ends (see dropEvents). */
   const skipTick = () => {
     events.flip();
-    stepWorld();
+    stepWorld(-1);                                 // every body is a record: no room's surface is seen
     eco.step(env);
     population.stepAbstract(env.tick % ABSTRACT_EVERY, env);
   };
@@ -269,7 +271,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       events.flip();
       // 1. clock ('beat', 'knock', 'ebb'); 2. movers; 3. water: a room whose bodies changed (a
       // level crossed a tile row, a door moved) drops its nav fields
-      stepWorld();
+      stepWorld(view.room);
       // 4. room slot: growth for room r; the coarse step if r is not visible
       const r = env.tick % ABSTRACT_EVERY;
       eco.step(env);

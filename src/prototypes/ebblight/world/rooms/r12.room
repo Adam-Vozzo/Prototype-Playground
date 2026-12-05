@@ -10,8 +10,8 @@
 #   rise from the bed by the Floats' line at (46,31) and (58,31), their tips through the low line.
 #   They also lift the low still's food pixels 0.36 % -> 0.47 % and its mid band 17.2 % -> 20.6 %.
 # - round 2 (WD5, R13): the stone slit over the well (`slit 37 0 6 1`) sat on the N exit's tiles.
-#   r11 owns the opening now (a grille in its roof over the well, `fall=335`): the shaft comes down
-#   r11's gallery and well and on to this room's low line.
+#   r11 owns the opening now: a grille laid over its well-mouth grating (`grille 37 27 5 1 fall=200`
+#   in r11.room), whose shaft falls down the well and on to this room's low line.
 id r12
 name Volute Cistern
 biome drowned

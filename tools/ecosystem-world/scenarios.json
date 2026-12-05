@@ -868,12 +868,19 @@
   }
  ],
  "determinism": {
-  "ticks": 3600,
-  "every": 600,
+  "_note": "PF1, R13: two fresh pages and a Node run on the same seed and steps; Node attaches the visible room's bake before every tick (core/sim.ts VIEW_BAKE) as the browser's cut does. go = __eb.go (Game.showRoom); untilCycle/untilT idles to that cycle second; ticks+input holds input. A hash every `every` ticks and after every go.",
+  "every": 60,
   "script": [
    {
-    "ticks": 300,
+    "ticks": 240,
     "input": {}
+   },
+   {
+    "go": [
+     "r00",
+     16,
+     22
+    ]
    },
    {
     "ticks": 120,
@@ -882,18 +889,11 @@
     }
    },
    {
-    "ticks": 2,
-    "input": {
-     "jump": true,
-     "jumpPressed": true
-    }
-   },
-   {
-    "ticks": 60,
-    "input": {
-     "moveX": 1,
-     "jump": true
-    }
+    "go": [
+     "r10",
+     40,
+     24
+    ]
    },
    {
     "ticks": 240,
@@ -902,17 +902,111 @@
     }
    },
    {
+    "untilCycle": 1,
+    "untilT": 20
+   },
+   {
+    "go": [
+     "r11",
+     11,
+     19
+    ]
+   },
+   {
+    "ticks": 1800,
+    "input": {}
+   },
+   {
+    "go": [
+     "r11",
+     58,
+     9
+    ]
+   },
+   {
+    "ticks": 30,
+    "input": {}
+   },
+   {
+    "ticks": 240,
+    "input": {
+     "moveX": 1
+    }
+   },
+   {
+    "ticks": 600,
+    "input": {}
+   },
+   {
+    "ticks": 60,
+    "input": {
+     "moveX": -1,
+     "jump": true,
+     "jumpPressed": true
+    }
+   },
+   {
+    "go": [
+     "r01",
+     50,
+     18
+    ]
+   },
+   {
+    "ticks": 600,
+    "input": {}
+   },
+   {
     "ticks": 120,
     "input": {
-     "glowUp": true
+     "glowUp": true,
+     "glowUpPressed": true
     }
    }
   ]
  },
  "bench": {
+  "_note": "PF3, R13: the three bench states in r11 (natural start in cycle 1: the sim's own animals; tide running). fill tops the grazers up to __eb.caps and adds one Lintel at `lintel` (tiles), ordered to strike every strikeEvery ticks. The cut: the live loop, the player at `tile` holding `input` until it is in `to`.",
   "room": "r11",
   "frames": 600,
-  "tier": "A"
+  "tier": "A",
+  "states": [
+   {
+    "name": "low",
+    "t": 20,
+    "why": "r11 at low slack, its own animals (the Lintel hunting at its lair)"
+   },
+   {
+    "name": "flood",
+    "t": 84,
+    "fill": true,
+    "lintel": [
+     55,
+     30
+    ],
+    "strikeEvery": 540,
+    "why": "r11 at mid-flood (R13's budget state until the Shutter exists): one Lintel striking every 9 s, the grazers at their caps"
+   },
+   {
+    "name": "ebb",
+    "t": 215,
+    "why": "r11 on the ebb, its own animals"
+   }
+  ],
+  "cut": {
+   "from": "r11",
+   "to": "r21",
+   "tile": [
+    58,
+    9
+   ],
+   "input": {
+    "moveX": 1
+   },
+   "ticks": 240,
+   "waitMs": 1000,
+   "runs": 3
+  }
  },
  "stillTides": [
   "low",
@@ -1492,6 +1586,13 @@
      ]
     }
    }
+  ],
+  "oneWay": [
+   {
+    "door": "flap22",
+    "shut": "r21 -> r22",
+    "why": "flap22 opens only from below (WORLD.md, interfaces 7: FLAP.STRAIN_T 24 ticks of push from r22); from r21 it is shut by design"
+   }
   ]
  },
  "principles": [
@@ -1789,5 +1890,132 @@
    "ticks": 80,
    "axis": "y"
   }
- ]
+ ],
+ "phone": {
+  "_note": "RR6, R13: real device pixel ratios; minPicture is R13's floor for that size (css px). turns: [portrait, landscape] pairs for the hint check.",
+  "sizes": [
+   {
+    "w": 390,
+    "h": 844,
+    "dpr": 3,
+    "mobile": true
+   },
+   {
+    "w": 844,
+    "h": 390,
+    "dpr": 3,
+    "mobile": true
+   },
+   {
+    "w": 667,
+    "h": 375,
+    "dpr": 2,
+    "mobile": true,
+    "minPicture": [
+     480,
+     270
+    ]
+   },
+   {
+    "w": 568,
+    "h": 320,
+    "dpr": 2,
+    "mobile": true,
+    "minPicture": [
+     320,
+     180
+    ]
+   },
+   {
+    "w": 320,
+    "h": 568,
+    "dpr": 2,
+    "mobile": true
+   },
+   {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1,
+    "mobile": false
+   }
+  ],
+  "turns": [
+   [
+    "390x844@3",
+    "844x390@3"
+   ],
+   [
+    "320x568@2",
+    "568x320@2"
+   ]
+  ]
+ },
+ "failures": {
+  "_note": "RR1: the failure stills at a phone and a desktop size",
+  "viewports": [
+   {
+    "w": 844,
+    "h": 390,
+    "dpr": 3,
+    "mobile": true
+   },
+   {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1,
+    "mobile": false
+   }
+  ]
+ },
+ "round1": {
+  "_note": "Round 1's figures for capture.mjs rounds, where captures/round-1/ holds no file for them: the performance and repo critics' measurements in rounds/round-1-critics.md (SwiftShader, this machine).",
+  "frameMs": {
+   "median": 16.7,
+   "p95": 33.4,
+   "max": 50.0
+  },
+  "syncMs": 22.9,
+  "cpuMeanSum": 0.333,
+  "cpuMeanSumTwoLintels": 0.5,
+  "realInView": 19,
+  "cpuFrame": {
+   "median": 0.6,
+   "max": 5.8,
+   "over3x": 9,
+   "n": 475
+  },
+  "heap": {
+   "bytesPerFrame": 22695,
+   "gcDrops": 13,
+   "seconds": 11.2
+  },
+  "cut": {
+   "cpuMs": 2.0,
+   "roomBytes": 1152000,
+   "roomBytesNext2": 1152000,
+   "glBytes": 1387264
+  },
+  "background": {
+   "maxMs": 23.1
+  },
+  "skipFrameMs": 647,
+  "longestTaskMs": 1200,
+  "determinism": {
+   "roomsAgreeing": 0
+  },
+  "phonePicture": {
+   "568x320@2": 160,
+   "667x375@2": 320,
+   "844x390@3": 533,
+   "390x844@3": 320,
+   "320x568@2": 320
+  },
+  "targetsUnder40": 0,
+  "failuresWithMessage": 1,
+  "chunks": {
+   "main": 10303,
+   "game": 351905,
+   "debug": 21564
+  }
+ }
 }

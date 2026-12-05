@@ -65,37 +65,59 @@ function makeGroups(world: WorldGrid, room: RoomDef): LightGroup[] {
 
 /** R5(f): the den region is the flood fill from the room's `d` tile, bounded by solids and the
  *  bore's `O` block, with the rims of the solids round it (3 px). Returns a W * H mask or null. */
-function denRegion(room: RoomDef, solidPx: Uint8Array): Uint8Array | null {
+// Plain functions for the per-pixel passes: a loop inside the bake's generator body runs some ten
+// times slower in V8 than the same loop in an ordinary function (integration, R13's 2 ms a step).
+function copySolid(kinds: Uint8Array, solid: Uint8Array): void {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) solid[y * W + x] = kinds[(y + MARGIN) * EW + x + MARGIN] ? 1 : 0;
+}
+function initLayers(geom: Uint8Array, light: Uint8Array, poolMask: Uint8Array, solid: Uint8Array, den: Uint8Array | null, regionOf: number): void {
+  for (let i = 0; i < W * H; i++) {
+    const reg = den && den[i] ? REGION.DEN : regionOf;
+    geom[i * 4 + 3] = (reg << GEOM.REGION_SHIFT) | (solid[i] ? LAYER.SOLID : LAYER.WALL);
+    light[i * 4 + 2] = 100; light[i * 4 + 3] = 255;
+    poolMask[i] = 0xff;
+  }
+}
+function flagMaterials(substrate: Uint8Array, geom: Uint8Array, mark: Uint8Array): void {
+  for (let i = 0; i < W * H; i++) if ((substrate[i] & SUB.MAT_MASK) === SUB.MAT_COPPER) geom[i * 4 + 3] |= GEOM.COPPER;
+  for (let i = 0; i < W * H; i++) if ((substrate[i] & SUB.MAT_MASK) === SUB.MAT_IRON && mark[i * 4] === 0) mark[i * 4 + 3] |= MARK.IRON;
+}
+export function denRegion(room: RoomDef, solidPx: Uint8Array): Uint8Array | null {
   const rest = room.marks.find((m) => m.kind === 'rest');
   if (!rest) return null;
-  const open = (t: number) => t !== TILE_ID.MASONRY && t !== TILE_ID.IRON && t !== TILE_ID.PIPE && t !== TILE_ID.DOOR && t !== TILE_ID.BORE;
+  // in tiles: the flood from the rest spot (a plain stack, no per-step arrays)
+  const tiles = room.tiles;
   const seen = new Uint8Array(COLS * ROWS);
-  const stack = [rest.ty * COLS + rest.tx];
+  const stack: number[] = [rest.ty * COLS + rest.tx];
   seen[stack[0]] = 1;
+  const visit = (nx: number, ny: number) => {
+    if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return;
+    const n = ny * COLS + nx, t = tiles[n];
+    if (seen[n] || t === TILE_ID.MASONRY || t === TILE_ID.IRON || t === TILE_ID.PIPE || t === TILE_ID.DOOR || t === TILE_ID.BORE) return;
+    seen[n] = 1; stack.push(n);
+  };
+  let tx0 = COLS, ty0 = ROWS, tx1 = -1, ty1 = -1;
   while (stack.length) {
     const k = stack.pop()!;
     const tx = k % COLS, ty = (k - tx) / COLS;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = tx + dx, ny = ty + dy;
-      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
-      const n = ny * COLS + nx;
-      if (seen[n] || !open(room.tiles[n])) continue;
-      seen[n] = 1; stack.push(n);
-    }
+    if (tx < tx0) tx0 = tx; if (tx > tx1) tx1 = tx; if (ty < ty0) ty0 = ty; if (ty > ty1) ty1 = ty;
+    visit(tx + 1, ty); visit(tx - 1, ty); visit(tx, ty + 1); visit(tx, ty - 1);
   }
-  const m = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (seen[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)]) m[y * W + x] = 1;
-  const out = m.slice();
-  let bx0 = W, by0 = H, bx1 = -1, by1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
-  for (let y = Math.max(0, by0 - 3); y <= Math.min(H - 1, by1 + 3); y++) for (let x = Math.max(0, bx0 - 3); x <= Math.min(W - 1, bx1 + 3); x++) {
-    if (m[y * W + x] || !solidPx[y * W + x]) continue;
-    let near = false;
-    for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3 && !near; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx >= 0 && yy >= 0 && xx < W && yy < H && m[yy * W + xx]) near = true;
+  // in px: the region's tiles, and every solid pixel within 3 px of them (a 7 x 7 square, clipped
+  // to the frame). Integration (R13, 2 ms a step): tested against the region's tiles (at most 3 x 3
+  // of them per pixel), the same set as round 1's per-pixel square, in a fraction of the time.
+  const out = new Uint8Array(W * H);
+  const y0 = Math.max(0, ty0 * TILE - 3), y1 = Math.min(H - 1, (ty1 + 1) * TILE + 2);
+  const x0 = Math.max(0, tx0 * TILE - 3), x1 = Math.min(W - 1, (tx1 + 1) * TILE + 2);
+  for (let y = y0; y <= y1; y++) {
+    const ty = Math.floor(y / TILE), ta = Math.floor(Math.max(0, y - 3) / TILE), tb = Math.floor(Math.min(H - 1, y + 3) / TILE);
+    for (let x = x0; x <= x1; x++) {
+      const i = y * W + x, tx = Math.floor(x / TILE);
+      if (seen[ty * COLS + tx]) { out[i] = 1; continue; }
+      if (!solidPx[i]) continue;
+      const xa = Math.floor(Math.max(0, x - 3) / TILE), xb = Math.floor(Math.min(W - 1, x + 3) / TILE);
+      for (let yy = ta; yy <= tb && !out[i]; yy++) for (let xx = xa; xx <= xb; xx++) if (seen[yy * COLS + xx]) { out[i] = 1; break; }
     }
-    if (near) out[y * W + x] = 1;
   }
   return out;
 }
@@ -111,6 +133,7 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
   function* bakeRoom(room: RoomDef): Generator<number, RoomBake, void> {
     const b: TerrainBake = emptyBake(room);
     b.groups = makeGroups(world, room);
+    yield 0.01;   // integration (R13, 2 ms a step): the groups apart from the solid kinds
     const ox = room.col * W, oy = room.row * H;
     const upper = room.row === 0;
     const solid = new Uint8Array(W * H);
@@ -123,7 +146,7 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     /* 1. geometry */
     const slots = room.props.filter((p) => p.kind === 'grille').map((p) => propBox(p));
     solidKinds(world, room, slots, kinds);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) solid[y * W + x] = kinds[(y + MARGIN) * EW + x + MARGIN] ? 1 : 0;
+    copySolid(kinds, solid);
     yield 0.02;   // round 2 (PF4): no single step past 2 ms
     depthIn(kinds, depth, scratch);
     yield 0.05;
@@ -132,15 +155,11 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     yield 0.2;
 
     const den = room.lut === 'den' ? denRegion(room, solid) : null;
+    yield 0.202;   // integration (R13): the den's region apart from the per-pixel layer pass
     const regionOf = room.lut === 'ash' ? REGION.ASH : room.lut === 'dry' ? REGION.DRY
       : den ? (upper ? REGION.ASH : REGION.DRY) : REGION.DEN;
     const albedo = b.albedo, geom = b.geom, mark = b.mark, light = b.light;
-    for (let i = 0; i < W * H; i++) {
-      const reg = den && den[i] ? REGION.DEN : regionOf;
-      geom[i * 4 + 3] = (reg << GEOM.REGION_SHIFT) | (solid[i] ? LAYER.SOLID : LAYER.WALL);
-      light[i * 4 + 2] = 100; light[i * 4 + 3] = 255;
-      b.poolMask[i] = 0xff;
-    }
+    initLayers(geom, light, b.poolMask, solid, den, regionOf);
 
     const ctx: TerrainCtx = {
       room, ox, oy, bake: b, solid, substrate: b.substrate, depth, hidden, opening, claimed, upper,
@@ -250,11 +269,10 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
 
     // GEOM.COPPER (R2) follows the substrate: every pixel a painter marked copper says so in geom,
     // whether or not it passed the flag to surface() (integration, assignment 15)
-    for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_COPPER) b.geom[i * 4 + 3] |= GEOM.COPPER;
+    flagMaterials(b.substrate, b.geom, b.mark);
     // MARK.IRON (round 2, R12 "what amber shows") follows the substrate the same way, on every
     // surface that is lit normally (an exact pixel keeps its own flags). Nothing reads it yet: the
     // picture builder's organ ramp does (rounds/round-2-interfaces.md section 13).
-    for (let i = 0; i < W * H; i++) if ((b.substrate[i] & SUB.MAT_MASK) === SUB.MAT_IRON && b.mark[i * 4] === 0) b.mark[i * 4 + 3] |= MARK.IRON;
 
     const grilles = room.props.filter((p) => p.kind === 'grille');
     b.grateIsAsh = grilles.some((p) => p.args.light === 'ash')

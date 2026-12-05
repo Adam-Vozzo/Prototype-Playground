@@ -38,6 +38,10 @@
 // slops 1 px behind; two outriggers of 3 + 3 px by two-bone IK to pads on the line, which step on
 // a 2 px arc in 6 ticks (alternating) and ring the line where they plant. CM5: a pad's home folds
 // in toward the hull where a wall is near, and no leg or pad pixel is ever drawn inside a solid.
+//
+// Round 2 (WD4, the movers builder): the rig leans the dome with the current along the line
+// (water.flow plus any mover that carries what is in it, world/movers.ts), so a current reads on
+// the raft. Cosmetic only: the sim body is not moved by it (a drift sent rafts down r31's spill).
 import {
   BODY, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, RAFT, REL, ROOM_COUNT, SENSE_EVERY, SPECIES, SPECIES_COUNT,
   TILE, TRACK, W, WHO,
@@ -51,6 +55,9 @@ import { SCRATCH, clearTones, dot, line1, stamp } from '../kit/raster';
 import { listen, makeEar, type Ear } from '../kit/senses';
 import { follower, reset, track, type Follower } from '../kit/spring';
 import { lampRank } from './stud';
+
+/** WD4: px/s of current along the line that leans the dome its full 1 px (cosmetic). */
+const LEAN_FLOW = 20;
 
 /** The Float's numbers (CREATURES.md 2.1, 4.2, 4.3). */
 export const BITE = {
@@ -491,6 +498,20 @@ function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, 
 }
 
 /** Hull clearance: the hull (x +- 3) and a pad's fold need 4 px of open line on the leading side. */
+/** WD4 (cosmetic): the current along the line at (x, y), px/s: water.flow just under the line plus
+ *  every mover that carries what is in it (not solid, vx set: the water drawn toward r31's spill). */
+const flowScratch = new Float32Array(2);
+function currentX(env: SimEnv, x: number, y: number): number {
+  env.water.flow(x, y + 2, flowScratch);
+  let v = flowScratch[0];
+  const ms = env.world.movers;
+  for (let k = 0; k < ms.length; k++) {
+    const m = ms[k];
+    if (m.solid || m.vx === 0) continue;
+    if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) v += m.vx;
+  }
+  return v;
+}
 function hullClear(env: SimEnv, nx: number, nl: number, dir: number): boolean {
   const hx = Math.floor(nx + dir * 4) | 0, ly = Math.floor(nl) | 0;
   return !env.world.solidAt(hx, ly + 1, WHO.ANIMAL) && !env.world.solidAt(hx, ly - 3, WHO.ANIMAL);
@@ -652,7 +673,8 @@ function animate(i: number, env: DrawEnv): void {
   } else {
     track(r.bob, y + (sunk ? 2 : 0));
     track(r.keel, Math.max(-1, Math.min(1, -r.ax * 0.8)));
-    track(r.lean, Math.max(-1, Math.min(1, -vx / 60)));
+    // WD4: a current leans it too (the dome lags the keel the water pushes): 1 px at 20 px/s
+    track(r.lean, Math.max(-1, Math.min(1, -vx / 60 - currentX(env.sim, x, y) / LEAN_FLOW)));
     // alive detail 2: the dome tilts 1 px after every dart
     if (s.dartEnd === 0) { r.tilt = s.lastDir; r.tiltT = 14; }
     if (s.leanT > 0 && s.leanT < 0.4) { r.tilt = s.leanDir; r.tiltT = Math.max(r.tiltT, 2); }
@@ -764,7 +786,8 @@ function draw(i: number, env: DrawEnv): void {
     else if (pose === 2) stamp(t, SQUASH, west ? x - 2 : x - 3, ys - 6, west, map);
     for (let row = pose === 0 ? 0 : 5; row < HULL.length; row++) {
       // the dome above the window's bottom row tilts; the keel's tip swings
-      const dx = row <= 2 ? tilt : row >= 7 ? keel : 0;
+      // WD4: between darts, with no tilt, the dome leans with the current (lean is 0 in still water)
+      const dx = row <= 2 ? (tilt !== 0 ? tilt : s.dartT < 0 ? lean : 0) : row >= 7 ? keel : 0;
       if (sunk && row < 1) continue;                          // sunk: the hull rides low, its crown awash
       stamp(t, HULL[row], x - 3 + dx, top + row, false, map);
     }
@@ -847,8 +870,7 @@ function enter(i: number, env: SimEnv): void {
     scanPool(env, sim, x, y);
     // R12: put down within RAFT.SPACING of another Float (several counts realised at one node), it
     // takes the nearest free place along its own pool's line; with none free it stays where it is put
-    // CONTRACT: eco/population.ts should spread them itself (r01 seed 3 put 7 within 6 px, 28 px under
-    // the line, on its return at the ebb)
+    // (eco/population.ts spreads realised and remembered Floats itself; this is the fallback)
     if (crowded(env, i, x, y)) {
       for (let d = 2; d <= W; d += 2) {
         let found = false;

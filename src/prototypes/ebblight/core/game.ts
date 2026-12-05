@@ -73,7 +73,7 @@ const SERIES_N = 1200;                   // Stats.frames: the last 1,200 frames
 
 const NULL_PIPELINE: PipelineExt = {
   tier: 'C', setTier() {}, hold() {}, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
-  onContext: null, warm: () => Promise.resolve(), uploadBytes: 0, roomUploadBytes: 0, isHeld: () => false,
+  onContext: null, warm: () => Promise.resolve(), uploadBytes: 0, roomUploadBytes: 0, uploadMs: 0, isHeld: () => false,
 };
 
 const NO_SERIES: Series = { n: 0, median: 0, p95: 0, p99: 0, max: 0, over3x: 0 };
@@ -233,7 +233,9 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   let particlePx = 0;                            // pixels the particles drew in the last frame (1 or 2 each)
   // PF3: per-frame series, heap, the last cut, boot and the last death skip
   const ringCpu = createRing(), ringBg = createRing(), ringUp = createRing();
-  const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
+  // performance.memory is a snapshot taken when it is read (Chrome): read it again every frame
+  const perfMem = performance as unknown as { memory?: { usedJSHeapSize: number } };
+  const hasMem = perfMem.memory !== undefined;
   const heap = { last: -1, grown: 0, frames: 0, drops: 0, values: new Set<number>() };
   let frameCpu = 0;                              // the loop frame in progress: ticks + draw + upload + render, ms
   let upAt = 0, roomUpAt = 0;                    // the pipeline's byte counters at the end of the last frame
@@ -294,9 +296,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       halt(FAIL.BAKE);
     } else {
       console.error('[ebblight] the game stopped', err);
-      // CONTRACT: contracts.ts FAIL has no text for a throw in play that is not a bake; FAIL.BOOT
-      // is used until the lead adds one (e.g. FAIL.CRASH).
-      halt(FAIL.BOOT);
+      halt(playAt >= 0 ? FAIL.CRASH : FAIL.BOOT);   // a throw in play is not a boot failure
     }
   };
   const onContext = (state: ContextState, detail?: string) => {
@@ -450,10 +450,9 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     shell.setGlow(env.player.glow);
     const t3 = performance.now();
     ms.draw += t1 - t0;
-    ms.upload += t2 - t1;                         // the patch of the visible room
-    // CONTRACT: PF3 wants ms.upload to hold pipeline.frame()'s own upload (the dynamic layer and
-    // cols) as well; the pipeline does not time it apart, so it stays in ms.render.
-    ms.render += t3 - t2;
+    const up = pipeline.uploadMs;                 // frame()'s own upload (the dynamic layer, cols)
+    ms.upload += t2 - t1 + up;                    // the patch of the visible room, and frame()'s upload
+    ms.render += t3 - t2 - up;
     ticksSinceRender = 0;
   };
 
@@ -500,8 +499,8 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       ringCpu.push(frameCpu);
       ringBg.push(bg);
       ringUp.push(pipeline.uploadBytes - upAt);
-      if (mem) {
-        const v = mem.usedJSHeapSize;
+      if (hasMem) {
+        const v = perfMem.memory!.usedJSHeapSize;
         if (heap.last >= 0) {
           if (v >= heap.last) heap.grown += v - heap.last; else heap.drops++;
           heap.frames++;
@@ -721,11 +720,11 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         gpu: pipeline.passTimes(),
         counts: {
           real, drawn: Math.min(real, MAX_DRAWN), abstract, smallLamps: lamps.smallCount, dynPixels: layer.count,
-          particles: particlePx, passes: pipeline.tier === 'C' ? 2 : 4,
+          particles: particles.live ?? particlePx, passes: pipeline.tier === 'C' ? 2 : 4,
         },
         tide: { t: t.t, phase: t.phase, level: t.level },
         frames: { cpu: ringCpu.series(), background: ringBg.series(), uploadBytes: ringUp.series() },
-        heap: mem && heap.frames > 0
+        heap: hasMem && heap.frames > 0
           ? { bytesPerFrame: heap.grown / heap.frames, gcDrops: heap.drops, exact: heap.values.size > 8 }
           : null,
         cut: lastCut ? { ...lastCut } : null,

@@ -770,15 +770,19 @@ function draw(i: number, env: DrawEnv): void {
   const flip = st.facing[i] < 0;
   const asleep = beh === B.SHELTER && Math.abs(s.gx - st.x[i]) + Math.abs(s.gy - st.y[i]) <= 1;
   const tick = env.sim.tick;
+  let drawn: Uint8Array;
   if (st.timer[i] > STUD.BUD_GROW_S * 0.5) {
-    env.layer.blit(slot > 1 && !s.wet ? BUD_OPEN : BUD_SHUT, 3, 3, x - 1, y - 1, flip, RAMP);
+    drawn = slot > 1 && !s.wet ? BUD_OPEN : BUD_SHUT;
+    env.layer.blit(drawn, 3, 3, x - 1, y - 1, flip, RAMP);
   } else if (s.side || asleep) {
     const g = asleep ? SLEEP : slot < 0.5 || s.wet ? SIDE_SHUT : (s.sideStep & 1) ? SIDE_B : SIDE_A;
     // the ground point is the floor under it: the pattern's bottom row sits on it
     env.layer.blit(g, 6, 4, x - 2, y - 1, flip, RAMP);
+    drawn = g;
   } else {
     const g = s.wet ? SHUT : slot >= 2.25 ? WIDE : slot >= 1.5 ? OPEN : slot >= 0.5 ? NARROW : SHUT;
     env.layer.blit(g, 5, 5, x - 2, y - 2, false, RAMP);
+    drawn = g;
     // the hop's jolt (MOTION 3.3): the leading rim pixel drops K3 to K1 for 2 ticks
     if (s.hopped < 2 && !env.reducedMotion) env.layer.put(x + s.hopDx, y - 2 + (s.hopDy > 0 ? 4 : 0), P.K1, DYN.INK);
   }
@@ -791,6 +795,10 @@ function draw(i: number, env: DrawEnv): void {
     env.motion.put(TRACK.CENTRE, x, y);
     env.motion.put(TRACK.ACT0, x - 1, y);
     env.motion.put(TRACK.ACT1, x + 1 + Math.round(slot * 10) / 100, y);
+    // R14: the Stud is iron; its own pixels only, so a neighbour in the sheet's box is not counted
+    let iron = 0;
+    for (let k = 0; k < drawn.length; k++) if (drawn[k] !== 0) iron++;
+    env.motion.flesh = 0; env.motion.iron = iron;
   }
   // the gut lamp r 7, only while grazing, nearest the player first
   if (beh === B.GRAZE && st.glow[i] > 0.05 && slot >= 0.5 && lampRank(env, i) < MAX_SMALL_LAMPS) {
