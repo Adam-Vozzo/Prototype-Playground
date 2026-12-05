@@ -9,6 +9,8 @@
 id r12
 name Volute Cistern
 biome drowned
+# the reference whose light this drowned room takes (lane P's request; light/lightbake.ts drownedStyle)
+light ref-2
 role feeding
 lut dry
 tide 31 above

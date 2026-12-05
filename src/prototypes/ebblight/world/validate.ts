@@ -58,7 +58,18 @@ export const WALK = {
   RISE: tiles((PLAYER_MOVE.JUMP_V * PLAYER_MOVE.JUMP_V) / (2 * PLAYER_MOVE.GRAV)),   // tiles a jump climbs: apex 14.1 px (2)
   GAP: tiles(((2 * PLAYER_MOVE.JUMP_V) / PLAYER_MOVE.GRAV) * PLAYER_MOVE.AIR),       // tiles of gap a jump clears: span 23.3 px (4; it lands GAP + 1 across)
   CLIMB: tiles(PLAYER_MOVE.CLIMB_UP * PLAYER_MOVE.GRIP_S),                           // tiles of climb on legal masonry per grip, R5(b): 54 px (10)
-  REACH: 1,         // tiles: a growth point is in reach within this of the player's path
+  // Round 2 (WD2, R13 seam e): the widths of the bodies that move up and down, in tiles. A passage
+  // n tiles wide holds a body w px wide when n * TILE >= w (the engine's boxes touch walls exactly).
+  // Swimming in a passage SHAFT_W wide or less the body turns upright (UPRIGHT_W), so a two-tile
+  // water shaft passes and a one-tile one does not; wider water takes the level body (RUN_W).
+  SWIM_W: PLAYER_BODY.UPRIGHT_W <= PLAYER_BODY.SHAFT_W ? Math.ceil(PLAYER_BODY.UPRIGHT_W / TILE) : Math.ceil(PLAYER_BODY.RUN_W / TILE),   // 2
+  CLIMB_W: Math.ceil(PLAYER_BODY.CLIMB_W / TILE),                                     // 1: on a rung, a chain or a wall
+  FALL_W: Math.ceil(PLAYER_BODY.RUN_W / TILE),                                        // 3: falling and jumping are the level body
+  // The swim leap: from the top wet row the feet clear the line by LEAP px, and a rim is landed on
+  // only when the feet pass above it (level is a miss, WD6), so it climbs 1 + floor((LEAP - e) / TILE)
+  // rows of the coarse body: 2 for LEAP 10 (a rim one tile above the line), 3 for LEAP 12.
+  LEAP: 1 + tiles(PLAYER_MOVE.LEAP - 1e-3),
+  REACH: 1,        // tiles: a growth point is in reach within this of the player's path
   THREAD: 8,        // tiles of bead-string that count for reach
   POOL_REACH: 16,   // tiles: every growth point lies this close to a pool (rule 5)
 } as const;
@@ -263,6 +274,10 @@ export function climbable(room: RoomDef, x: number, y: number): boolean {
  *  tall; walks, falls, jumps 2 up and lands up to 5 across (a 4-tile gap), climbs rungs and chains,
  *  swims and breaches 2, drops through grates, climbs 10 tiles of legal masonry per grip and wall
  *  jumps from it (the rise counts against the grip). */
+/** Round 2: falls and jumps take the level body's width (WALK.FALL_W). Off until the rooms and the
+ *  engine agree on it; see the note on WALK. */
+let BODY_FALL = true;
+export function setWalkFallWidth(on: boolean): void { BODY_FALL = on; }
 export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [number, number][]): WalkResult {
   const t = room.tiles;
   const C1 = WALK.CLIMB + 1;
@@ -278,6 +293,22 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     return false;
   };
   const fits = (x: number, y: number) => inRoom(x, y) && open(x, y) && open(x, y - 1);
+  /** Round 2 (WD2, R13): a body w tiles wide stands somewhere over column x with rows y0..y1 clear:
+   *  the test a move up or down must pass, so a passage narrower than the body is shut to it. */
+  const wide = (x: number, y0: number, y1: number, w: number): boolean => {
+    for (let x0 = x - w + 1; x0 <= x; x0++) {
+      let ok = true;
+      for (let xx = x0; xx < x0 + w && ok; xx++) for (let yy = y0; yy <= y1 && ok; yy++) ok = open(xx, yy);
+      if (ok) return true;
+    }
+    return false;
+  };
+  /** May the body move from row y to row y + dy (dy = +-1) over column x, swimming or climbing? */
+  const shaft = (x: number, y: number, dy: number, swim: boolean, climb: boolean): boolean => {
+    const y0 = Math.min(y, y + dy) - WALK.TALL + 1, y1 = Math.max(y, y + dy);
+    return (swim && wide(x, y0, y1, WALK.SWIM_W)) || (climb && wide(x, y0, y1, WALK.CLIMB_W));
+  };
+  const FALL_CHECK = BODY_FALL;
   const wetAt = (x: number, y: number) => inRoom(x, y) && wet[idx(x, y)] === 1;
   const rung = (x: number, y: number) => inRoom(x, y) && (t[idx(x, y)] === T.RUNG || t[idx(x, y)] === T.CHAIN);
   const ground = (x: number, y: number) => {
@@ -298,9 +329,11 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     seen[s] = 1;
     q.push(s);
   };
-  const jump = (x: number, y: number, c: number, fromWall: boolean) => {
+  // `bodyW`: the take-off's width. A leap out of water leaves upright (a swimmer in a two-tile shaft
+  // breaches in its upright box: S1's throat), a jump from a floor or a rung is the level body.
+  const jump = (x: number, y: number, c: number, fromWall: boolean, rise: number = WALK.RISE, bodyW: number = WALK.FALL_W) => {
     let k = 0;
-    while (k < WALK.RISE && fits(x, y - k - 1)) {
+    while (k < rise && fits(x, y - k - 1) && (!FALL_CHECK || fromWall || wide(x, y - k - WALK.TALL, y - k, bodyW))) {
       k++;
       push(x, y - k, fromWall ? c + k : c);
     }
@@ -327,10 +360,15 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     if (sup) {
       push(x - 1, y, 0);
       push(x + 1, y, 0);
-      if (climb || swim) { push(x, y - 1, 0); push(x, y + 1, 0); }
+      if (climb || swim) {
+        if (shaft(x, y, -1, swim, climb)) push(x, y - 1, 0);
+        if (shaft(x, y, 1, swim, climb)) push(x, y + 1, 0);
+      }
       if (gr && y + 1 < ROWS && t[idx(x, y + 1)] === T.GRATE) push(x, y + 1, 0);
-      jump(x, y, 0, false);
-    } else {
+      // the swim leap (only from water with no floor or rung) rises by LEAP, every other take-off by RISE
+      if (swim && !gr && !climb) jump(x, y, 0, false, WALK.LEAP, WALK.SWIM_W);
+      else jump(x, y, 0, false);
+    } else if (!FALL_CHECK || wide(x, y - WALK.TALL + 1, y + 1, WALK.FALL_W)) {
       push(x, y + 1, c);
     }
     if (wall(x, y)) {

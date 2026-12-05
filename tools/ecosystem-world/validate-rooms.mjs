@@ -4,6 +4,8 @@
 //   node tools/ecosystem-world/validate-rooms.mjs [--strict] [--quiet]
 //     --strict  a machine prop with no registered painter is an error (E4), not a warning
 //     --quiet   print only the last line and the errors
+//     --rooms DIR  read the room files from DIR instead of world/rooms (to check a draft set)
+//     --fall-width  falls and jumps take the level body's width too (WALK.FALL_W), a stricter walk test
 // Exit code 0 when there are no errors, 1 otherwise. Owner: world data (assignment 2).
 //
 // It reads world/world.map and world/rooms/*.room with fs, and injects what validate.ts may not
@@ -27,10 +29,12 @@ const isStub = (file) => existsSync(file) && readFileSync(file, 'utf8').startsWi
 const mod = (rel) => import(pathToFileURL(join(GAME, rel)).href);
 
 const { parseWorldReport } = await mod('world/roomfile.ts');
-const { validate } = await mod('world/validate.ts');
+const { validate, setWalkFallWidth } = await mod('world/validate.ts');
+if (args.includes('--fall-width')) setWalkFallWidth(true);
 
 const rooms = {};
-const roomDir = join(GAME, 'world', 'rooms');
+const roomsAt = args.indexOf('--rooms');
+const roomDir = roomsAt >= 0 && args[roomsAt + 1] ? args[roomsAt + 1] : join(GAME, 'world', 'rooms');
 if (existsSync(roomDir)) for (const f of readdirSync(roomDir).sort()) if (f.endsWith('.room')) rooms[f.slice(0, -5)] = readFileSync(join(roomDir, f), 'utf8');
 const parsed = parseWorldReport({ map: readFileSync(join(GAME, 'world', 'world.map'), 'utf8'), rooms });
 

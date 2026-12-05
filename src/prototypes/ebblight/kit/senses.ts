@@ -92,7 +92,11 @@ function acrossSurface(env: SimEnv, ax: number, ay: number, bx: number, by: numb
   return (da > 0) !== (db > 0);
 }
 
-export function hear(env: SimEnv, i: number, range: number, out: Float32Array): number {
+/** The loudest sound of this tick's list that reaches i (see the header), without its error:
+ *  writes the loudness heard to heardBuf[0] and the sound's true position and distance to
+ *  heardBuf[1..3]. Draws no random number. */
+const heardBuf = new Float64Array(4);
+function loudest(env: SimEnv, i: number, range: number): number {
   const s = env.store, ev = env.events.now;
   const hx = s.x[i], hy = s.y[i];
   let best = 0, bx = 0, by = 0, bd = 0;
@@ -106,10 +110,16 @@ export function hear(env: SimEnv, i: number, range: number, out: Float32Array): 
     if (acrossSurface(env, hx, hy, e.wx, e.wy)) loud *= 0.25;
     if (loud > best) { best = loud; bx = e.wx; by = e.wy; bd = d; }
   }
+  heardBuf[0] = best; heardBuf[1] = bx; heardBuf[2] = by; heardBuf[3] = bd;
+  return best;
+}
+
+export function hear(env: SimEnv, i: number, range: number, out: Float32Array): number {
+  const best = loudest(env, i, range);
   if (best > 0) {
-    const err = bd * 0.12;
-    out[0] = bx + (rnd(s.rng, i) * 2 - 1) * err;
-    out[1] = by + (rnd(s.rng, i) * 2 - 1) * err;
+    const err = heardBuf[3] * 0.12, bx = heardBuf[1], by = heardBuf[2];
+    out[0] = bx + (rnd(env.store.rng, i) * 2 - 1) * err;
+    out[1] = by + (rnd(env.store.rng, i) * 2 - 1) * err;
   }
   return best;
 }
@@ -117,12 +127,19 @@ export function hear(env: SimEnv, i: number, range: number, out: Float32Array): 
 /** What a creature has heard since its last sense (round 2): the loudest sound and where. */
 export interface Ear { loud: number; x: number; y: number }
 export function makeEar(): Ear { return { loud: 0, x: 0, y: 0 }; }
-const earOut = new Float32Array(2);
 /** Every tick, from update(): hear this tick's sounds and keep the loudest since the ear was last
- *  emptied (the species' sense() reads it, then sets `ear.loud = 0`). */
+ *  emptied (the species' sense() reads it, then sets `ear.loud = 0`). Every sound in range reaches
+ *  every listener in range on the tick after it is made, whatever the two indices (the bus is
+ *  double-buffered), so nothing is lost between senses (R13). The position error is drawn from
+ *  i's stream only when a sound replaces what the ear holds: two numbers per sound kept, not per
+ *  tick a sound is heard, so a run of footsteps does not drain the stream. */
 export function listen(env: SimEnv, i: number, range: number, ear: Ear): void {
-  const l = hear(env, i, range, earOut);
-  if (l > ear.loud) { ear.loud = l; ear.x = earOut[0]; ear.y = earOut[1]; }
+  const l = loudest(env, i, range);
+  if (!(l > ear.loud)) return;
+  const err = heardBuf[3] * 0.12, bx = heardBuf[1], by = heardBuf[2];
+  ear.loud = l;
+  ear.x = bx + (rnd(env.store.rng, i) * 2 - 1) * err;
+  ear.y = by + (rnd(env.store.rng, i) * 2 - 1) * err;
 }
 
 export function pressure(env: SimEnv, i: number, radius: number): number {

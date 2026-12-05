@@ -66,6 +66,7 @@ export const FLOAT = {
   HUSH_AFTER_S: 10,    // the guts stay dark this long into the flood, then relight
   SEEK_R: 0.5,         // under this reserve, with no tip on its line, a raft follows the water to food
   SEEK_S: 10,          // a count leaves for food at about one Float per SEEK_S seconds
+  ROTATE_R: 0.7,       // a full pool takes a hungry newcomer only while its raft's mean reserve is over this
   FULL: 0.15,          // a Float at a tip grazes until its hunger is under this (a raft fills up to breed)
 } as const;
 
@@ -199,10 +200,22 @@ function scanPool(env: SimEnv, s: FloatSim, xf: number, lyf: number): void {
   s.edge = edge;
 }
 
+/** Another Float body on the line at (cx, l) within RAFT.SPACING (R12: a slide never ends on one). */
+function crowded(env: SimEnv, i: number, cx: number, l: number): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+    if (Math.abs(st.x[j] - cx) < RAFT.SPACING && Math.abs(st.y[j] - l) <= 6) return true;
+  }
+  return false;
+}
+
 /** The nearest column within 64 px whose water has an open line over it, reached through water
- *  (no solid at the Float's height between); NaN for none. */
-function openLineNear(env: SimEnv, x: number, y: number): number {
+ *  (no solid at the Float's height between), and no other Float within RAFT.SPACING of it there;
+ *  the nearest crowded one when every column is; NaN for none. */
+function openLineNear(env: SimEnv, i: number, x: number, y: number): number {
   const xi = Math.round(x) | 0, yi = Math.round(y) | 0;
+  let fallback = NaN;
   const wedged = env.world.solidAt(xi, yi + 2, WHO.ANIMAL);   // inside masonry: any way out will do
   for (let dx = 2; dx <= 64; dx += 2) {
     for (let side = -1; side <= 1; side += 2) {
@@ -211,10 +224,12 @@ function openLineNear(env: SimEnv, x: number, y: number): number {
       if (!(l === l) || env.world.solidAt(cx, l - 2, WHO.ANIMAL) || env.world.solidAt(cx, l + 1, WHO.ANIMAL)) continue;
       let clear = true;
       for (let q = 2; q < dx && clear && !wedged; q += 2) if (env.world.solidAt(xi + side * q, yi + 2, WHO.ANIMAL)) clear = false;
-      if (clear) return cx;
+      if (!clear) continue;
+      if (!crowded(env, i, cx, l)) return cx;
+      if (fallback !== fallback) fallback = cx;
     }
   }
-  return NaN;
+  return fallback;
 }
 
 /** The deepest water of its pool: the column of s.span0..span1 with the most water under the line
@@ -561,7 +576,7 @@ function update(i: number, env: SimEnv): void {
   else if (env.water.depth(x, y) >= 0 || env.world.solidAt(x, y - 2, WHO.ANIMAL)) {
     // under water with no line over its column (a pocket under a soffit as the flood closes it),
     // or wedged: it is buoyant, so it slides along to the nearest open line and bobs up there
-    if (env.tick >= s.slideT) { s.slideT = env.tick + 30; s.slideX = openLineNear(env, x, y); }
+    if (env.tick >= s.slideT) { s.slideT = env.tick + 30; s.slideX = openLineNear(env, i, x, y); }
     if (s.slideX === s.slideX) {
       const d = s.slideX - x;
       if (Math.abs(d) <= 1) {
@@ -800,7 +815,11 @@ function enter(i: number, env: SimEnv): void {
   const st = env.store;
   let x = st.x[i], y = st.y[i];
   let l = lineAt(env, x, y - 6);
-  if (!(l === l) || env.world.solidAt(x, l + 1, WHO.ANIMAL)) {
+  // put down dry on a ledge (a stranded count becoming a body): it stays stranded where it was put
+  // until the water comes back over it (E1), never moved to a line nearby
+  const onLedge = !(l === l) && !env.world.solidAt(x, y, WHO.ANIMAL) && !(env.water.depth(x, y) >= 0)
+    && (env.world.solidAt(x, y + 2, WHO.ANIMAL) || env.world.solidAt(x, y + 4, WHO.ANIMAL));
+  if (!onLedge && (!(l === l) || env.world.solidAt(x, l + 1, WHO.ANIMAL))) {
     // put down off its line (an exit's anchor, a pool that moved): the nearest open line within 24 px
     let bd = Infinity, bx = x, bl = NaN;
     for (let dy = -24; dy <= 24; dy += 4) for (let dx = -24; dx <= 24; dx += 2) {
@@ -824,7 +843,25 @@ function enter(i: number, env: SimEnv): void {
     knockCycle: env.clock.tide.knocked ? env.clock.tide.cycle : -1, waveTick: 0, deepX: x,
     glowNow: 0.3 + 0.7 * st.reserve[i], slideX: NaN, slideT: 0, scores: new Float32Array(NB),
   };
-  if (l === l) scanPool(env, sim, x, y);
+  if (l === l) {
+    scanPool(env, sim, x, y);
+    // R12: put down within RAFT.SPACING of another Float (several counts realised at one node), it
+    // takes the nearest free place along its own pool's line; with none free it stays where it is put
+    // CONTRACT: eco/population.ts should spread them itself (r01 seed 3 put 7 within 6 px, 28 px under
+    // the line, on its return at the ebb)
+    if (crowded(env, i, x, y)) {
+      for (let d = 2; d <= W; d += 2) {
+        let found = false;
+        for (let side = -1; side <= 1 && !found; side += 2) {
+          const cx = x + side * d;
+          if (cx < sim.span0 + 4 || cx > sim.span1 - 4 || crowded(env, i, cx, y)) continue;
+          x = cx; found = true;
+        }
+        if (found) { st.x[i] = x; sim.dartX0 = x; sim.threatX = x; scanPool(env, sim, x, y); break; }
+        if (x - d < sim.span0 && x + d > sim.span1) break;
+      }
+    }
+  }
   for (let k = 0; k < 3; k++) { const v = env.light.line(x + (k - 1) * 12, y); sim.s0[k] = v; sim.s1[k] = v; }
   st.sim[i] = sim;
   st.rig[i] = null;
@@ -848,12 +885,19 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
 /* ---------- the count rules (off-screen, per water node) ---------- */
 
 const NODE_MAX = 256;
+/** rng.chance(p) without boxing p (PF6): a whole-number draw (a Smi crosses a call unboxed) against
+ *  p in 1/65536ths; one draw, as before. */
+const chance = (rng: { int(n: number): number }, p: number): boolean => rng.int(65536) < p * 65536;
 const pxBuf = new Float32Array(2);
 const lineBuf = new Float32Array(NODE_MAX);
 const xBuf = new Float32Array(NODE_MAX);
 const widthBuf = new Float32Array(NODE_MAX);
 const poolOf = new Int16Array(NODE_MAX);         // k -> the first k of its pool, -1 none
 const foodN = new Int16Array(NODE_MAX);
+const occBuf = new Float32Array(NODE_MAX);      // a pool root's Floats (counts, and bodies on screen)
+const poolFood = new Uint8Array(NODE_MAX);
+const resBuf = new Float32Array(NODE_MAX);      // a pool root: the sum of its counts' reserves
+const tried = new Uint8Array(NODE_MAX);         // the surplus step: a node already offered to the tide      // a pool root: a tip reaches one of its nodes
 const foodList = new Int16Array(NODE_MAX * 8);
 /** Per sim: the tide cycle each node's raft last spawned in (one spawning per raft per high slack). */
 const spawnedBy = new WeakMap<object, Int32Array>();
@@ -964,13 +1008,27 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       foodList[k * 8 + foodN[k]++] = s.index;
     }
   }
-  // the room's fed pools with room in them, for hungry rafts next door
+  // each pool's occupancy (counts, and bodies in the room on screen) and whether a tip reaches it
+  for (let k = 0; k < nk; k++) { occBuf[k] = 0; poolFood[k] = 0; resBuf[k] = 0; }
+  for (let k = 0; k < nk; k++) {
+    const p = poolOf[k];
+    if (p < 0) continue;
+    if (p === k && visible) occBuf[k] += bodiesOn(env, k);
+    const ck = ids[k] * SPECIES_COUNT + sp;
+    occBuf[p] += eco.counts[ck];
+    resBuf[p] += eco.counts[ck] * eco.reserves[ck];
+    if (foodN[k] > 0) poolFood[p] = 1;
+  }
+  // the room's fed pools with room in them, for hungry rafts next door: counted per pool, not per
+  // node (E1: per node, a full pool still called r11 fed, and r11 and r12 traded Floats every 8 ticks)
   const fed = fedRooms(eco);
   let nFed = 0;
   for (let k = 0; k < nk; k++) {
-    if (foodN[k] <= 0) continue;
-    const c = eco.counts[ids[k] * SPECIES_COUNT + sp];
-    if (c < nav.poolCap(ids[k], step)) nFed++;
+    if (poolOf[k] !== k || !poolFood[k]) continue;
+    // a pool with room feeds one more; a full one only while its raft is well fed (one of them will
+    // ride on and the newcomer takes its place: a slow rotation, not a trade every count step)
+    const cap = nav.poolCap(ids[k], step);
+    if (occBuf[k] + 1 <= cap || (occBuf[k] <= cap && resBuf[k] > FLOAT.ROTATE_R * occBuf[k])) nFed++;
   }
   fed[room] = nFed;
   // the scent of food through the map's links: FED_SCENT in a fed room, one less per room away
@@ -988,13 +1046,20 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   for (let k = 0; k < nk; k++) {
     if (poolOf[k] !== k) continue;
     const cap = nav.poolCap(ids[k], step);
-    let occ = visible ? bodiesOn(env, k) : 0;
-    for (let m = k; m < nk; m++) if (poolOf[m] === k) occ += eco.counts[ids[m] * SPECIES_COUNT + sp];
-    let surplus = Math.floor(occ - cap);
-    for (let m = nk - 1; m >= k && surplus > 0; m--) {
-      if (poolOf[m] !== k) continue;
+    let surplus = Math.floor(occBuf[k] - cap);
+    // the best fed leave first (a full raft rotates: the hungry that came for its food stay, the fed
+    // ride on), one node at a time, each node once
+    for (let m = k; m < nk; m++) if (poolOf[m] === k) tried[m] = 0;
+    while (surplus > 0) {
+      let m = -1, br = -1;
+      for (let q = k; q < nk; q++) {
+        if (poolOf[q] !== k || tried[q]) continue;
+        const cq = ids[q] * SPECIES_COUNT + sp;
+        if (eco.counts[cq] >= 1 && eco.reserves[cq] > br) { br = eco.reserves[cq]; m = q; }
+      }
+      if (m < 0) break;
+      tried[m] = 1;
       const id = ids[m], c = eco.counts[id * SPECIES_COUNT + sp];
-      if (c < 1) continue;
       const dest = nav.carry(id, step);
       if (dest < 0) continue;
       const rb = nav.nodes[dest].room;
@@ -1003,6 +1068,8 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       const kk = Math.min(Math.floor(c), surplus);
       eco.moveCount(id, dest, sp, kk);
       surplus -= kk;
+      occBuf[k] -= kk;
+      if (rb === room) for (let q = 0; q < nk; q++) if (ids[q] === dest && poolOf[q] >= 0) occBuf[poolOf[q]] += kk;
       if (rb !== room) for (let q = 0; q < kk; q++) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (the tide)`);
     }
   }
@@ -1017,6 +1084,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
     let dest = -1;
     if (surface !== surface) {
       // its water drained, or the line is above the frame: the tide takes it where there is room
+      // (with carry -1 they stay under round 1's stranded rule, as a body does: E1, interfaces 3)
       dest = nav.carry(id, step);
       if (dest < 0) {
         // no pool with room: the nearest node on open line in the room, else through an exit
@@ -1068,7 +1136,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           const d = Math.abs(xBuf[m] - hx) + eco.counts[ids[m] * SPECIES_COUNT + sp] * 4;
           if (d < bd) { bd = d; dest = ids[m]; }
         }
-        if (dest >= 0 && rng.chance(Math.min(1, (dt * n * 5) / Math.max(5, bd)))) {
+        if (dest >= 0 && chance(rng, Math.min(1, (dt * n * 5) / Math.max(5, bd)))) {
           eco.reserves[ci] = clamp01(R);
           eco.moveCount(id, dest, sp, 1);
           n = eco.counts[ci];
@@ -1078,7 +1146,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           // a hungry raft with no tip on its line rides the water through a wet link toward a room
           // whose pools have food and room (EB2: carried by the tide, watched or not)
           const out = seekLink(nav, room, ids, nk, scent);
-          if (out >= 0 && rng.chance(Math.min(1, (dt * n) / FLOAT.SEEK_S))) {
+          if (out >= 0 && chance(rng, Math.min(1, (dt * n) / FLOAT.SEEK_S))) {
             eco.reserves[ci] = clamp01(R);
             eco.moveCount(id, out, sp, 1);
             const rb = nav.nodes[out].room;
@@ -1110,7 +1178,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
     if (R <= 0) {
       R = 0;
       eco.reserves[ci] = 0;
-      if (rng.chance(Math.min(1, (dt * n) / FLOAT.STARVE_S))) {
+      if (chance(rng, Math.min(1, (dt * n) / FLOAT.STARVE_S))) {
         nav.anchorPx(id, BODY.LINE, pxBuf);
         fallPoint(env, id, widthBuf[k] > 0 ? Math.min(20, widthBuf[k] / 2) : 6, 0xf10a7);
         eco.addCount(room, id, sp, -1);

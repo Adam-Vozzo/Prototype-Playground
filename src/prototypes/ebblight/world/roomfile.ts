@@ -598,6 +598,11 @@ export function parseWorldReport(src: WorldSource): WorldParse {
       const args: Record<string, string> = { ...p.args, span: sp.id };
       const vp = parsePoint(p.args.vp);
       if (vp) args.vp = `${vp[0] - ox},${vp[1] - oy}`;
+      // Round 2 (WD3): a row argument (an arch's `springing`, a colonnade's `lintel`) is a world row
+      // in a span too, so a span may cross a N-S edge and keep one springing line.
+      for (const k of ['springing', 'lintel']) {
+        if (p.args[k] !== undefined && INT.test(p.args[k])) args[k] = String(Number(p.args[k]) - r.row * ROWS);
+      }
       // Round 2 (B4): a pipe's `leak=x,y` joint is a world tile in a span too. Only the room that
       // holds it keeps it (fx/particles.ts drips from it, the pipe painter draws its flange).
       const leak = parsePoint(p.args.leak);

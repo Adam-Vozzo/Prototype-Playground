@@ -84,7 +84,9 @@ export const LINTEL = {
   TELL_T: 28, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
   RISE: 2, RISE_AT: 6, RISE_T: 10, FLASH1: 6, FLASH2: 18, FLASH_T: 6,
   HANG: 30, SLIDE: 20, HEM: 3, REACH: 70,            // REACH = SINK + HANG + SLIDE: the teeth under the standing soffit, struck
-  HUNGER_S: 480, STARVE_S: 180, NO_PREY_S: 40, NO_PREY_HUNGRY_S: 8, HUNGRY: 0.25, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
+  // R13's economy: hunger runs 0 -> 1 in 1440 s (5.3 tides), so one catch (hunger to 0) feeds it two
+  // tides (HUNGRY 0.375 is 540 s away) and it starves only after six tides without one (1440 + 180 s)
+  HUNGER_S: 1440, STARVE_S: 180, NO_PREY_S: 40, NO_PREY_HUNGRY_S: 8, HUNGRY: 0.375, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
   D0: 90, CONE_COS: 0.766, SEE_PX: 150, LEAK: 0.15, BACKLIT: 3,
   ARRIVE: 6, CATCH_S: 10, ABS_REACH: 60,       // CATCH_S: the watched rate (R13): one catch per 10 s of hungry time with prey within reach
 } as const;

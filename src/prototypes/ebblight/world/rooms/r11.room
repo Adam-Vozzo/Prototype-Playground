@@ -9,6 +9,8 @@
 #   (26,15)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
 #   (17,12) and (40,12) were on the gantry's girder, which is open grating now: they move to the leaf.
+#   Second pass: `+` (26,12) and (32,12) on the leaf's headbeam bolt row under the grating, so the
+#   flood still carries its 0.5 % of food pixels (0.45 % before).
 #   Two seam colonies `*` (15,14), (16,18) on the west passage's brick, west of the gate's far bay.
 id r11
 name Gate Gallery
@@ -25,8 +27,8 @@ pool A 27 18
 pool B 44 22
 pool C 21 28
 prop machine L2 20 3 20 28 kind=sluice-gate
-prop arch L1 47 5 16 28 springing=14
-prop farhall L0 47 5 16 28 vp=56,28 steps=0.62,0.38,0.23,0.14
+# Round 2 (WD3): the east arch and its far hall are one span across the r11|r21 seam in world.map
+# (`span arch-e11`, `span hall-e11`), r11 x 47 to r21 x 8, so the two halves are one arch.
 prop grille L1 52 0 7 5 light=stone steps=3
 # Round 2 (AD4, RULINGS R12): a dark bay behind the gate, under the gantry, so the leaf is a
 # silhouette in
@@ -49,7 +51,7 @@ grid
 ##########...|................s.................................
 ##########...|==============================.H================II
 ##########...|...............................H................II
-##########...|.......+.......................H..................
+##########...|.......+....+.....+............H..................
 ##########...|...............................H..................
 .............|.*.............................H..................
 .............|............+..................H..................

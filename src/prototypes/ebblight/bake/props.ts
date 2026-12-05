@@ -9,8 +9,7 @@ import {
   COLS, GEOM, H, LAYER, MARK, P, PAL, ROWS, TILE, TILE_ID, W,
   type Pal, type PropDef, type PropPainter, type RoomDef,
 } from '../contracts';
-import { inArch } from '../core/shapes';
-import { paintFarHalls, farSpec, type Opening } from './farhalls';
+import { inHead, paintFarHalls, farSpec, type Opening } from './farhalls';
 import {
   COL, SUB, flange, hByte, hiddenLine, ironAt, layerAt, linRgb, paintAshlar, paintCopper,
   rivetRow, type Lin, type TerrainCtx,
@@ -45,7 +44,17 @@ export function openingOf(p: PropDef): Opening | null {
     const cx = (x0 + x1 + 1) / 2;
     const half = (x1 - x0 + 1) / 2 - 5;
     let spring = p.args.springing !== undefined ? px(Number(p.args.springing)) : y0 + 5 + half;
-    if (!Number.isFinite(spring) || spring < y0 + 5 + half) spring = y0 + 5 + half;
+    if (!Number.isFinite(spring)) spring = y0 + 5 + half;
+    // Round 2 (WD3): the gallery arcade springs at row 14 with its crowns at row 5 whatever the
+    // span, so an arch with `head=flat` has an elliptic head from its springing to the box's top
+    // less the 5 px ring: flatter than round for a wide arch (r11|r21), taller for a narrow one
+    // (r01). Without it (and for a rise under 10 px) the head is round, as in round 1: the
+    // springing drops until it fits.
+    if (p.args.head === 'flat') {
+      const rise = spring - (y0 + 5);
+      if (rise >= 10) return { kind: 'arch', x0, y0, x1, y1, cx, half, spring, base: y1 + 2, rise };
+    }
+    if (spring < y0 + 5 + half) spring = y0 + 5 + half;
     return { kind: 'arch', x0, y0, x1, y1, cx, half, spring, base: y1 + 2 };
   }
   if (p.kind === 'bay') {
@@ -57,7 +66,7 @@ export function openingOf(p: PropDef): Opening | null {
 }
 
 export function inOpening(op: Opening, x: number, y: number): boolean {
-  if (op.kind === 'arch') return inArch(x, y, op.cx, op.half, op.spring, op.base);
+  if (op.kind === 'arch') return inHead(x, y, op.cx, op.half, op.spring, op.base, op.rise);
   return Math.abs(x + 0.5 - op.cx) < op.half && y >= op.spring && y < op.base;
 }
 
@@ -68,7 +77,7 @@ export function paintOpening(ctx: TerrainCtx, op: Opening, layer: number): void 
     if (inOpening(op, x, y)) { ctx.opening[y * W + x] = 1; ctx.substrate[y * W + x] = 0; }
   }
   const surround = op.kind === 'arch'
-    ? (x: number, y: number) => inArch(x, y, op.cx, op.half + 5, op.spring, op.base) && !inOpening(op, x, y)
+    ? (x: number, y: number) => inHead(x, y, op.cx, op.half + 5, op.spring, op.base, op.rise === undefined ? undefined : op.rise + 5) && !inOpening(op, x, y)
     : (x: number, y: number) => !inOpening(op, x, y);
   paintAshlar(ctx, op.x0, op.y0, op.x1, op.y1, layer, surround);
 }

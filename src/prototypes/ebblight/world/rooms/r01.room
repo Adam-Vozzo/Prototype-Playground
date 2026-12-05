@@ -4,6 +4,9 @@
 # Changes from WORLD.md 3:
 # - a far hall behind an arch of the gallery arcade (springing y 14, crowns y 5, WORLD.md 1.6 item 4)
 #   east of the gates (x 52-61, rows 2-19), over the walkway, so the room has far halls (CRITICS 4.6).
+# - round 2 (WD3): that arch is on the arcade now: its box starts at row 5 and `head=flat` gives it
+#   the arcade's crown (row 5, under its 5 px ring) and springing (row 14) on its 10-tile span; it
+#   was a round head with its crown at row 9.4.
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (34,23), (27,24), (21,19)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
 id r01
@@ -23,8 +26,8 @@ pool C 42 24
 prop machine L2 10 4 41 27 kind=penstock-gates
 prop grille L1 46 0 6 2 light=stone steps=3
 prop gauge L1 8 10 1 19
-prop arch L1 52 2 10 18 springing=14
-prop farhall L0 52 2 10 18 vp=57,19 steps=0.62,0.38,0.23,0.14
+prop arch L1 52 5 10 15 springing=14 head=flat
+prop farhall L0 52 5 10 15 vp=57,19 steps=0.62,0.38,0.23,0.14
 # Round 2 (AD4, RULINGS R12): a dark colonnade behind the penstock gates, below the headbeam, so the
 # gates
 # stand dark in lit water at flood. It stops above row 28, where the west seams grow.

@@ -318,6 +318,12 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
         if (ex < 0) continue;
         nav.anchorPx(ex, body, px);
         const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
+        // a Float comes in on the line, not at the exit's anchor: up a flooded shaft that line can
+        // stand far inside the frame, and a body seen first there is a pop (CM7). It waits.
+        if (s === SPECIES.FLOAT) {
+          if (!nav.lineSpan(ex, step, span)) continue;
+          px[1] = oy + span[0] * TILE;
+        }
         const lx = px[0] - ox, ly = px[1] - oy;
         if (Math.min(lx, W - lx, ly, H - ly) > ARRIVE_PX) continue;
         let free = true;

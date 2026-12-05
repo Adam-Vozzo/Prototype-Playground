@@ -90,6 +90,16 @@ export const PLAYER_CURL_IN = [
   'tttt#####oo###tg..',
   '.........##.......',
 ] as const;
+/** Round 2: the curl's second key pose (MOTION 3.1 rest-curl, t10-18: the body rounded, the tail
+ *  halfway round under it; it wraps last). */
+export const PLAYER_CURL_MID = [
+  '......rrrrr.....',
+  '....rr#####rr...',
+  '...r#########rg.',
+  '.tr####oo#####gg',
+  'tt#####oo###ttg.',
+  '..ttttt.........',
+] as const;
 
 /** What player.ts publishes every tick for the rig. World px; the box is the collision box. */
 export type PoseName = 'stand' | 'low' | 'rest' | 'curl' | 'climb';
@@ -187,13 +197,16 @@ const SHEET = new Uint8Array(SW * STAND_H);      // this frame's copy: blink and
 function curlGrid(rows: readonly string[], sac: Sac): { w: number; h: number; t: Uint8Array } {
   const g = grid(rows);
   if (sac >= 2) return g;
-  const sx = rows === PLAYER_CURL ? 5 : 9;
+  const sx = rows[3].indexOf('o');
   for (const [x, y] of [[sx, 3], [sx + 1, 3], [sx, 4], [sx + 1, 4]]) g.t[y * g.w + x] = T_FLESH;
   if (sac === 1) g.t[4 * g.w + sx] = T_O1;
   return g;
 }
 const CURL_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL, s as Sac));
 const CURL_IN_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_IN, s as Sac));
+const CURL_MID_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_MID, s as Sac));
+/** The curl's key poses by tick: tucked (head first) to CURL_MID_AT, tail half round to CURL_AT. */
+const CURL_MID_AT = 10, CURL_AT = 18;
 
 /* ---------- the spine ---------- */
 
@@ -428,7 +441,7 @@ export function createRig(): PlayerRig {
       // take-off: stretch t0-5 (front 1 px thinner, segments +0.5 px, snout 2 px up), back by t10
       if (tTake <= 10 && b.air) {
         const u = tTake < 5 ? 1 : 1 - smooth(span(tTake, 5, 5));
-        kyFront = mix(1, 5 / 6, u); stretchFront = 0.5 * u; pitchPx = 2 * u;
+        kyFront = mix(1, 5 / 6, u); stretchFront = TAKE_LEN * u; pitchPx = 2 * u;
       } else if (b.air && vy > 90) {
         kyFront = 5 / 6; stretchFront = 0.5;                         // falling fast: stretched, snout level
       }
@@ -603,13 +616,13 @@ export function createRig(): PlayerRig {
       let flesh = 0;
       if (!have) start(b);
       if (b.pose === 'curl') {
-        // curl: the tucked stamp for 12 ticks, then the curl (head first, tail wraps last)
-        const cg = tCurl < 12 ? CURL_IN_GRIDS[size] : CURL_GRIDS[size];
+        // curl: tucked (head first), then the tail half round, then the curl (the tail wraps last)
+        const cg = tCurl < CURL_MID_AT ? CURL_IN_GRIDS[size] : tCurl < CURL_AT ? CURL_MID_GRIDS[size] : CURL_GRIDS[size];
         tones = SCRATCH.data;
         clearTones(SCRATCH, cg.w, cg.h, 0, 0);
         const flip = b.facing < 0;
         for (let y = 0; y < cg.h; y++) for (let x = 0; x < cg.w; x++) SCRATCH.data[y * cg.w + (flip ? cg.w - 1 - x : x)] = cg.t[y * cg.w + x];
-        if (tCurl >= 12 && b.alive && ((tick + breath0) % (BREATH_T * 2)) < BREATH_T && size >= 1) {
+        if (tCurl >= CURL_AT && b.alive && ((tick + breath0) % (BREATH_T * 2)) < BREATH_T && size >= 1) {
           // a slow breath in sleep: the ember sac one pixel larger, half of a 6 s cycle
           const bx0 = size === 1 ? 6 : 7, sx = flip ? cg.w - 1 - bx0 : bx0;
           if (SCRATCH.data[4 * cg.w + sx] === T_FLESH) SCRATCH.data[4 * cg.w + sx] = T_O1;
@@ -726,7 +739,8 @@ export function createRig(): PlayerRig {
       if (!support) {
         // air and water: the feet ride with the body, tucked 1 px back (and up in water)
         const back = climbing ? 0 : -facing;
-        footX[f] = hx + back * (isSwim ? 1.5 : 1); footY[f] = hy - (isSwim ? 1 : 0.5);
+        // (in the air the stubs stay on the sheet's row 5, tucked back: the drawn area holds)
+        footX[f] = hx + back * (isSwim ? 1.5 : 1); footY[f] = hy - (isSwim ? 1 : 0);
         swingU[f] = -1;
         continue;
       }
@@ -801,6 +815,20 @@ export function createRig(): PlayerRig {
       }
       dp[i * 2] = x; dp[i * 2 + 1] = y;
     }
+    if (tTurn <= 40 && b.pose !== 'climb' && turnU[4] >= 0.5) {
+      // the late tail (MOTION 3.1 turn, follow-through): the body has flipped; the tail swings
+      // round behind it TAIL_LATE ticks later, drawn foreshortened toward the hip (pointing at the
+      // viewer) and growing out to its length, 1 px past, then back, the tip on a 1 px arc. A
+      // shorter tail only drops pixels, so the drawn area stays inside the rule.
+      const tu = moveAt(TAIL_TURN, tTurn - TAIL_LATE);
+      const sh = isSwim ? TAIL_SHORT_WET : TAIL_SHORT;     // swimming, the legs trail inside the body: less to lose
+      const f = tu < 0.5 ? sh : sh + (1 - sh) * (2 * tu - 1);
+      const ax = dp[8], ay = dp[9];
+      for (let i = 5; i < N; i++) {
+        dp[i * 2] = ax + (dp[i * 2] - ax) * f;
+        dp[i * 2 + 1] = ay + (dp[i * 2 + 1] - ay) * f - liftAt(1, Math.min(1, f)) * ((i - 4) / 3);
+      }
+    }
     // snap: the snout's pixel decides the whole body's sub-pixel offset (techniques 2.8 item 41)
     const sx = Math.floor(dp[0]) + 0.5 - dp[0];
     const syRaw = b.pose === 'climb' ? 0 : Math.round(dp[1]) - dp[1];
@@ -823,7 +851,12 @@ export function createRig(): PlayerRig {
       const s = SNOUT_C - HIP_C[f];
       const j = Math.min(N - 2, Math.floor(s / SEG)), u = s / SEG - j;
       const hx = mix(dp[j * 2], dp[j * 2 + 2], u) + gx * 0.5, hy = mix(dp[j * 2 + 1], dp[j * 2 + 3], u) + gy * 0.5;
-      line1(SCRATCH, hx, hy, footX[f] + sxc * 0, footY[f], T_FLESH);
+      // a stub is at most LEG_MAX px from hip to foot point (1 px of daylight at most, R14): a foot left
+      // behind by a cut, an uncurl or a turn never draws a long leg (it caught up on its next step)
+      let lx = footX[f] - hx, ly = footY[f] - hy;
+      const ll = Math.sqrt(lx * lx + ly * ly);
+      if (ll > LEG_MAX) { lx *= LEG_MAX / ll; ly *= LEG_MAX / ll; }
+      line1(SCRATCH, hx, hy, hx + lx, hy + ly, T_FLESH);
     }
 
     // the body: each pixel samples the sheet at its nearest segment
@@ -914,3 +947,13 @@ const TURN_LATE = [0, 0, 0, 0, 0, 0, 0, 0];
 /** The light at the body (all lights, its own lamp included) below which the rim shows B3: about
  *  L* 24 on the mid-grey wall the composite's RIM_DARK compares against. */
 const RIM_LIGHT = 0.6;
+/** The longest drawn leg stub, hip to foot point, px. */
+const LEG_MAX = 1.5;
+/** Take-off stretch per front segment, px: MOTION 3.1 says 0.5 (front 7.5 to 9 px); the pitched
+ *  spine samples a row thinner on the diagonal, so 0.6 keeps the drawn area inside 15 % (R14 1). */
+const TAKE_LEN = 0.6;
+/** The tail's own turn: it starts TAIL_LATE ticks after the body, drawn at TAIL_SHORT of its
+ *  length until it comes round, then out to full length and 16 % of the move past (the tip about
+ *  1 px past its rest place). Shorter than 0.55 drops the drawn area under 56 px (R14 1). */
+const TAIL_TURN = makeMove(0, 9, 1, 10, 0, 0.16, EASE.SMOOTH);
+const TAIL_LATE = 3, TAIL_SHORT = 0.55, TAIL_SHORT_WET = 0.75;

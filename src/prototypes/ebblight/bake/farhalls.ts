@@ -24,6 +24,20 @@ export interface Opening {
   kind: 'arch' | 'bay';
   x0: number; y0: number; x1: number; y1: number;   // box, inclusive
   cx: number; half: number; spring: number; base: number;   // the round head (arch), or the bay's width and top
+  /** Round 2 (WD3): an arch whose `springing=` lies higher than a round head allows has a flat
+   *  (elliptic) head: semi-axes `half` across and `rise` up from the springing. Absent: round. */
+  rise?: number;
+}
+
+/** Inside an arch's opening (room px): the jambs below the springing, the head above it, round or
+ *  elliptic (`rise`). `inArch` with no rise. */
+export function inHead(x: number, y: number, cx: number, half: number, spring: number, base: number, rise?: number): boolean {
+  if (rise === undefined) return inArch(x, y, cx, half, spring, base);
+  const dx = x - cx;
+  if (Math.abs(dx) < half && y >= spring && y < base) return true;
+  if (y >= spring + 1) return false;
+  const u = dx / half, v = (y - spring) / rise;
+  return u * u + v * v < 1;
 }
 
 export const FAR_SCALES = [0.62, 0.38, 0.23, 0.14] as const;
@@ -55,6 +69,7 @@ export interface FarSpec {
   ash: boolean;                           // the upper works' ramp
   colonnade: boolean;                     // piers under a flat lintel (drowned row) instead of arches
   cx: number; half: number; spring: number; base: number; pitch: number;   // the far arcade, room px
+  rise?: number;                          // an elliptic head (WD3), scaled with the far half
   lintel: number;                         // colonnade: the far lintel's soffit, room px (v above it is wall)
   crust: number | null;                   // the high-water row, room px
 }
@@ -66,7 +81,7 @@ function wallAt(s: FarSpec, u: number, v: number): boolean {
   // piers under a flat lintel, standing on the hall's floor (R12: to the floor in air, and seen
   // through every water band)
   if (s.colonnade) return (Math.abs(u - cx) > s.half && v < s.base + 4) || v < s.lintel || (v >= s.base && v < s.base + 4);
-  return !inArch(u, v, cx, s.half, s.spring, s.base);
+  return !inHead(u, v, cx, s.half, s.spring, s.base, s.rise);
 }
 
 /** Build the far spec of a `farhall` prop (or of an opening that has none) from its arguments
@@ -93,6 +108,7 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
     haze: prop?.args.haze === '1' || prop?.args.haze === 'true',
     ash, colonnade,
     cx: op.cx, half, spring: op.spring, base: op.base, pitch,
+    rise: op.rise !== undefined && !colonnade ? op.rise * (half / Math.max(1, op.half)) : undefined,
     lintel: prop?.args.lintel !== undefined && Number.isFinite(lintelArg) ? lintelArg * 5 : op.y0,
     crust: tr && tr.crust !== null ? tr.crust : null,
   };

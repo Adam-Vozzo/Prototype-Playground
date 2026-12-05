@@ -37,6 +37,7 @@ const N = COLS * ROWS;
 const BODIES = 7;
 const DRY = -1;                       // snapshot value of a dry tile
 const BIG = 32000;
+const NONE: readonly number[] = [];   // PF6: the empty answer, made once
 const STRIDE = 6;                     // tiles a wader steps across (RULINGS R5c; species/lintel.ts span 36-40 px)
 
 /** Abstract travel speeds, px/s (CREATURES.md section 2). */
@@ -502,6 +503,41 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     }
     if (best >= 0) roostList[SPECIES.LINTEL].push(best);
   }
+  // Lairs (RULINGS R13, "Rulings made during round 2"): a Lintel's lairs are in the tidal row only
+  // (r01, r11, r21, r31; r01 has none, as no wader can enter it), one per room, each with a route
+  // to the roost at low water. A lair mark in the drowned row is not a lair: no route leaves it at
+  // the knock. A tidal-row room a wader can reach the roost from but whose file has no `l` yet
+  // takes, as its lair, its pool node with a route to the roost that lies nearest the room's Float
+  // homes ("a lair is where the food is"), so the director has one lair per room today. A real
+  // mark replaces it.
+  // CONTRACT: world/rooms r21 and r31 need their `l` marks and r02, r12 lose theirs (lane B, B4).
+  {
+    const L = SPECIES.LINTEL, roost = roostList[L][0] ?? -1;
+    const routed = (id: number) => roost >= 0 && anchors[id * BODIES + BODY.WADER] >= 0
+      && (routeDist[route(id, BODY.WADER, 0)] as Float32Array)[roost] < Infinity;
+    const marked = lairList[L];
+    const keep: number[] = [];
+    for (let r = MAP_COLS; r < 2 * MAP_COLS; r++) {
+      if (!table.gridded[r]) continue;
+      const ids = table.byRoom[r];
+      let lair = -1;
+      for (let k = 0; k < marked.length && lair < 0; k++) if (nodes[marked[k]].room === r) lair = marked[k];
+      if (lair < 0) {
+        let fx = 0, fy = 0, fn = 0;
+        for (let k = 0; k < ids.length; k++) if (table.home[ids[k]] === SPECIES.FLOAT) { fx += nodes[ids[k]].tx; fy += nodes[ids[k]].ty; fn++; }
+        let bd = Infinity;
+        for (let k = 0; k < ids.length; k++) {
+          const id = ids[k];
+          if (nodes[id].kind !== 'water' || !routed(id)) continue;
+          const d = fn ? Math.abs(nodes[id].tx - fx / fn) + Math.abs(nodes[id].ty - fy / fn) : 0;
+          if (d < bd) { bd = d; lair = id; }
+        }
+      }
+      if (lair >= 0) keep.push(lair);
+    }
+    keep.sort((a, b) => a - b);
+    lairList[L] = keep;
+  }
   /** The wet run at the surface row through a node's LINE anchor: run = [row, x0, x1] (room
    *  tiles). False when the anchor is dry or the line is above the frame. */
   const run = new Int16Array(3);
@@ -570,13 +606,13 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     },
     anchor: (node, body) => anchors[node * BODIES + body],
     anchorPx: (node, body, out) => anchorPx(nav, node, body, out),
-    lairs: (species) => lairList[species] ?? [],
-    roosts: (species) => roostList[species] ?? [],
+    lairs: (species) => lairList[species] ?? NONE,
+    roosts: (species) => roostList[species] ?? NONE,
     poolWidth: (node, step6) => poolWidth(node, clampStep(step6)),
     poolCap: (node, step6) => poolCap(node, clampStep(step6)),
     floatCap(room, step6) {
       // each distinct run of open line counts once, however many nodes float on it
-      const s = clampStep(step6), ids = table.byRoom[room] ?? [];
+      const s = clampStep(step6), ids = table.byRoom[room] ?? NONE;
       let cap = 0;
       for (let k = 0; k < ids.length; k++) {
         if (!isPool(ids[k]) || !lineRun(ids[k], s)) continue;
@@ -641,8 +677,9 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     },
     highestNode(room, body, step6) {
       let best = -1, by = Infinity;
-      for (const id of table.byRoom[room]) {
-        const t = anchors[id * BODIES + body];
+      const ids = table.byRoom[room];
+      for (let k = 0; k < ids.length; k++) {
+        const id = ids[k], t = anchors[id * BODIES + body];
         if (t < 0 || !legalTile(room, t, body, clampStep(step6))) continue;
         const y = Math.floor(t / COLS);
         if (y < by) { by = y; best = id; }
@@ -661,8 +698,9 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
       if (col < 0 || row < 0 || col >= MAP_COLS || row >= 3) return -1;
       const r = row * MAP_COLS + col;
       let best = -1, bd = Infinity;
-      for (const id of table.byRoom[r]) {
-        const t = anchors[id * BODIES + body];
+      const ids = table.byRoom[r];
+      for (let k = 0; k < ids.length; k++) {
+        const id = ids[k], t = anchors[id * BODIES + body];
         if (t < 0) continue;
         const ax = (roomOx(r) + (t % COLS)) * TILE + 2.5, ay = (roomOy(r) + Math.floor(t / COLS)) * TILE + 2.5;
         const d = (ax - wx) * (ax - wx) + (ay - wy) * (ay - wy);

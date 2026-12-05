@@ -7,9 +7,13 @@
 # carries the food light the stand-in plate did (the deep-flood value row holds).
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (53,21), (54,29)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
+#   Second pass: `+` (44,22) on the bar-screen's frame (flood food pixels 0.44 % -> 0.51 %; a second
+#   at (48,27) pushed the low still past 1.2 % over L* 70).
 id r32
 name Outfall
 biome drowned
+# the reference whose light this drowned room takes (lane P's request; light/lightbake.ts drownedStyle)
+light ref-6
 role vista
 lut dry
 tide 31 above
@@ -53,7 +57,7 @@ grid
 ............................========.......H..................##
 ...........................................H..................##
 ...........................................H....+....+........##
-....................................=======H..................##
+....................................=======H+.................##
 ...........................................H..................##
 ...........................................H..................##
 ............................========.......H..................##

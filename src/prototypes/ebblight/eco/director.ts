@@ -16,7 +16,9 @@
 // home (one Lintel per lair), never in view or in a room that already shows one; lairs are spread
 // before prey is weighed, a lair with no route to the roost comes last, and the release count is
 // mixed into the seed. A release the clamp does not force (the opening stock beyond the floor, a
-// replacement) needs LAIR_PREY Floats in the lair's room. Floats are stocked in rafts on fed lines
+// replacement) needs LAIR_PREY Floats in the lair's room. A hunter's lairs are `nav.lairs` (the
+// Lintel's: one per tidal-row room, R13). Floats are stocked in rafts on fed lines (a string's tip
+// reaches the line at some step of the tide, so none are put in the dry-hung tanks of the top row)
 // and never past a room's pools' capacity; a released Float goes to the room with the most
 // bead-string a raft can graze over the whole tide per Float already there, away from hunters,
 // onto the raft already feeding. The director's releases are counted (R13 caps them at 8 a
@@ -137,6 +139,32 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     px[1] = (t >= 0 ? oy + Math.floor(t / COLS) : n.ty) * TILE + 2.5;
   };
 
+  /** The bead-string biomass a raft on node `id` can graze over a tide: each string within 60 px
+   *  of the node's LINE anchor, weighted by the share of the six tide steps at which the node is
+   *  wet and the string's tip reaches the line over the string (the rule of `tideFood`). */
+  const nodeFood = (nav: EcoNav, eco: EcoEcology, r: number, id: number, ox: number): number => {
+    const a = nav.anchor(id, BODY.LINE);
+    if (a < 0) return 0;
+    const nx = table.nodes[id].tx * TILE + 2.5;
+    let food = 0;
+    for (const st of eco.sites(r)) {
+      if (st.kind !== 'string' || Math.abs(ox + st.tx * TILE + 2.5 - nx) > 60) continue;
+      const b = Math.max(0.2, eco.biomass[r * MAX_SITES + st.index]);
+      const len = Math.max(4, eco.stringLength(r, st.index) * (0.2 + 0.8 * b));
+      let steps = 0;
+      for (let s6 = 0; s6 < 6; s6++) {
+        if (nav.depthAt(r, a, s6) < 0) continue;
+        const d = nav.depthAt(r, st.ty * COLS + st.tx, s6);
+        if (d >= 0) { if (d <= TILE + 10) steps++; continue; }
+        for (let y = st.ty + 1; y < 36 && (y - st.ty) * TILE <= len + TILE; y++) {
+          if (nav.depthAt(r, y * COLS + st.tx, s6) >= 0) { steps++; break; }
+        }
+      }
+      food += (b * steps) / 6;
+    }
+    return food;
+  };
+
   /** Nodes where a counted species may sit in a room, for stocking. */
   const grazerNodes = (nav: EcoNav, eco: EcoEcology, room: number, species: number): number[] => {
     const out: number[] = [];
@@ -145,9 +173,10 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     for (const id of table.byRoom[room]) {
       const n = table.nodes[id];
       if (nav.anchor(id, body as never) < 0) continue;
-      // a raft needs a bead-string within its 60 px reach along the line (CREATURES.md 2.1)
-      const nx = n.tx * TILE + 2.5;
-      const hasString = eco.sites(room).some((s) => s.kind === 'string' && Math.abs(ox + s.tx * TILE + 2.5 - nx) <= 60);
+      // a raft needs a bead-string within its 60 px reach along the line whose tip reaches that
+      // line at some step of the tide (CREATURES.md 2.1; R13: no Float is stocked where nothing
+      // feeds it, as in the tanks of r10, r20 and r30, whose strings hang clear of the water)
+      const hasString = species === SPECIES.FLOAT && nodeFood(nav, eco, room, id, ox) > 0;
       // a Stud's node must be dry at the low-tide step (a node drowned at every tide is no home)
       if (species === SPECIES.STUD && nav.depthAt(room, nav.anchor(id, body as never), 0) >= 0) continue;
       if (species === SPECIES.STUD && (n.kind === 'site' || (n.kind === 'home' && table.home[id] === SPECIES.STUD))) out.push(id);
@@ -276,6 +305,12 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
 
   const seedWorld = (env: SimEnv, eco: EcoEcology, nav: EcoNav) => {
     const rng = env.rng.world;
+    // a hunter's lairs are nav's (R13: the Lintel's are in the tidal row, one per room)
+    for (let s = 1; s < SPECIES_COUNT; s++) {
+      if (COUNTED(s)) continue;
+      const nl = nav.lairs(s as SpeciesId);
+      if (nl.length) { lairs[s].length = 0; for (const id of nl) lairs[s].push(id); }
+    }
     for (let s = 1; s < SPECIES_COUNT; s++) {
       inPlay[s] = (ROUND1.includes(s) || env.species.defs[s] !== undefined) && lairs[s].length > 0 ? 1 : 0;
       if (COUNTED(s) && inPlay[s]) {

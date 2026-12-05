@@ -165,27 +165,40 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 `rounds/round-2-briefs/`, and the architect writes the seams between builders to
 `rounds/round-2-interfaces.md`.
 
-**Progress** (updated at each check): done so far, in order: the architect's pass (behaviour
-unchanged); P1 the look; B1 and B2 machines (all seven stand-ins are painted and four off-model
-machines redrawn); Y1 the player's spine rig (distinct silhouettes in a run went from 3 to 46,
-physics trace identical); E1 ecology (bodies spread over their places, wader routes exist, the soak
-under R13's rules); S1 the Lintel (the strike lands: 6 of 9, was 0 of 9; records roost in r30 at
-high slack in about 30 of 38 cases, was 0); B3 far halls and food (rubric: mid band passes in 17
-of 24 stills, was 12; emitters in 14, was 5); S2 Float and Stud (the 20-tide soak passes on seeds
-1 to 3 under R13: no Float released and 32 to 42 born, 3 to 5 Lintels released; resting Studs are
-shut and spaced; pads and outriggers never inside a solid). The usage limit then stopped B4 and E2
-mid-edit; the workflow was resumed at 18:45 UTC and they continue.
+**Progress** (updated at each check, 19:40 UTC): the architect and eight builders are done (P1 look,
+B1 and B2 machines, Y1 player rig, E1 ecology, S1 Lintel, S2 Float and Stud, B3 far halls and food).
+Six of them (Y1, E1, B2, S1, B3, S2) ran a second time after the 18:45 resume, because of a fault in
+the script (below); the second passes were useful but cost about six agent runs of the usage window.
+B4 (rooms) and E2 (kit and sim) are running.
 
-Open after these eight, with where each goes:
-- The soak passes R13's release cap since S2. Still open in the ecology: the Float census sits at
-  23 to 32 (target 30 to 50) until more food reaches the line in r21, r31 and r12 (B4); a watched
-  Lintel in r11 rarely has prey in reach until its lair is where the Floats are (B4); the opening
-  stock puts Floats in tanks where no food reaches (integrator).
-- Three low-tide mid bands fell when far bays replaced lit brick (r22, r31, r32); the volute's
-  wash is a green slab; emitters are still under 0.5 % in six stills; the mirror in r10's tank.
-  All four go to the art pass after integration.
-- The Lintel step's anticipation and un-twinned knees, and the player's area limits on the turn
-  and uncurl, are not built: Y2 takes the player's; the motion pass after integration the rest.
+Where the numbers stand after the second passes:
+- **Soak, 20 tides, seeds 1 to 3: passes R13.** Floats: none released, 39 to 44 born against 40 to
+  47 dead, 36 to 39 alive at tide 20 (target 30 to 50). Studs: none released, 0 to 2 starved.
+  Lintels: 1 to 2 released; both live Lintels are at the roost in r30 at 17 to 18 of 20 high
+  slacks; one catch feeds a Lintel for two tides (R13) and Floats eaten fell from 33-39 to 10-11.
+- **Rubric, 24 stills:** emitters pass in 19 (round 1: 5), mid band in 18 (was 12); the ref-1 and
+  ref-6 compare sheets pass every measured check.
+- **Player rig:** drawn area inside 15 % in every action; 43 to 120 distinct shapes per action
+  where round 1 drew 1 to 6; physics trace identical.
+
+Open, with where each goes:
+- Lairs in r21 and r31 have no Floats in reach, so their Lintels starve at tides 12 to 17; bead
+  tips must reach the line in r21, r31, r12, r22 and r32; r11's west basin must join its lair
+  pool. All B4.
+- The rig's rim fix, feet, tracked points and buffered crouch are built but switched off until
+  `player/player.ts` passes the draw environment: Y2.
+- Emitters under 0.5 % in five stills (r12, r30, r31 low); three low-tide mid bands (r22, r31,
+  r32); the volute's wash; the mirror in r10's tank; a string by a machine stretches and dims the
+  machine's pool of light (`light/lightbake.ts`): the art pass after integration.
+- Not built from `MOTION.md`: the Lintel step's anticipation and un-twinned knees; the Stud's hop
+  untwin, clamp overshoot and unclamp peek: the motion pass after integration.
+- Allocation in `species/float.ts` and `stud.ts` is still about 4 KB a tick (PF6): integrator.
+
+**Do not resume run `wf_5a2253cc-5aa` again.** Each builder's prompt lists earlier builders'
+requests in the order they happened to finish, so a resumed run does not match its journal and
+re-runs finished builders. When this run stops (limit or end), write a continuation script that
+carries the finished builders' requests and "not done" lists as fixed text, lists requests in the
+plan's order, and calls only the builders that have not finished.
 
 **After integration** (R13): the lead looks at the captures; a polish workflow runs an art pass and
 a motion pass (Opus); the captures are made again; then the critics.

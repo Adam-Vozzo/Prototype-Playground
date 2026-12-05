@@ -9,6 +9,9 @@
 #   on the leaf's riveted face.
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (21,21), (11,28), (25,21)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
+#   Second pass (R13 'a lair is where the food is'): one string `!` (13,23) from the gate's boom over
+#   the middle pool, where the Floats by the lair graze its tip at low water. A second string here
+#   widened the gate's food light into a wash (the value table's mid band failed), so one only.
 id r31
 name Spillway
 biome tidal
@@ -55,7 +58,7 @@ grid
 ..................+........................H####################
 .....................+...+.................H####################
 ....................................=======H####################
-...........................................H####################
+.............!.............................H####################
 ........................+..................H####################
 ............................========.......H####################
 ..............+............................H####################

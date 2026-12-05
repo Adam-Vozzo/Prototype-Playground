@@ -116,15 +116,11 @@ export function stepFeet(feet: Foot[], groups: Uint8Array, reach: number, vx: nu
     const bx = f.fromX + (f.toX - f.fromX) * s, by = f.fromY + (f.toY - f.fromY) * s;
     // lift away from the surface at the target: up for a floor, out for a wall
     let nx = 0, ny = -1;
-    if (snap === 0) {
-      const gx = world.sd(f.toX + 0.5, f.toY, who) - world.sd(f.toX - 0.5, f.toY, who);
-      const gy = world.sd(f.toX, f.toY + 0.5, who) - world.sd(f.toX, f.toY - 0.5, who);
-      const gl = Math.sqrt(gx * gx + gy * gy);
-      if (gl > 1e-6) { nx = gx / gl; ny = gy / gl; }
-    }
-    // a step up or down lifts clear of the higher end
-    const rise = snap === 1 ? Math.max(0, f.fromY - f.toY, f.toY - f.fromY) * 0.5 : 0;
-    const arc = Math.sin(Math.PI * s) * (lift + rise);
+    const gx = world.sd(f.toX + 0.5, f.toY, who) - world.sd(f.toX - 0.5, f.toY, who);
+    const gy = world.sd(f.toX, f.toY + 0.5, who) - world.sd(f.toX, f.toY - 0.5, who);
+    const gl = Math.sqrt(gx * gx + gy * gy);
+    if (gl > 1e-6) { nx = gx / gl; ny = gy / gl; }
+    const arc = Math.sin(Math.PI * s) * lift;
     f.x = bx + nx * arc; f.y = by + ny * arc;
     if (s >= 1) { f.x = f.toX; f.y = f.toY; f.planted = true; f.t = 0; }
   }
@@ -185,6 +181,26 @@ function padCeil(world: WorldGrid, x: number, sy: number, pad: number, who: Who)
   return m - 1;
 }
 
+/** The highest y a pad centred on x may take at about height y without its top row (y - 1) in a
+ *  solid tile above it: the bottom of the lowest solid tile over its columns within 2 tiles of y,
+ *  plus 1. -Infinity when there is none. Gratings do not count (one-way from below). */
+function padRoof(world: WorldGrid, x: number, y: number, pad: number, who: Who): number {
+  const px = Math.floor(x), ty0 = Math.floor((y - 1) / TILE);
+  const t0 = Math.floor((px - pad) / TILE), t1 = Math.floor((px + pad) / TILE);
+  let m = -Infinity;
+  for (let tx = t0; tx <= t1; tx++) {
+    for (let ty = ty0 + 1; ty >= ty0 - 2; ty--) {
+      if (!world.solid(tx, ty, who)) continue;
+      // a solid the pad stands in at its bottom row is a floor, not a roof
+      if ((ty + 1) * TILE > y) continue;
+      const b = (ty + 1) * TILE + 1;
+      if (b > m) m = b;
+      break;
+    }
+  }
+  return m;
+}
+
 /** True when the 2 x (2 pad + 1) pad at (x, y) has no pixel in a floor tile. */
 function padFree(world: WorldGrid, x: number, y: number, pad: number, who: Who): boolean {
   const px = Math.floor(x), py = Math.floor(y);
@@ -194,33 +210,53 @@ function padFree(world: WorldGrid, x: number, y: number, pad: number, who: Who):
   return true;
 }
 
+/** Where a pad `pad` px either side of x lands on the floor whose top is y + 1: x itself when
+ *  the pad is clear of every solid tile and grating there, else the nearest x within 2 * pad px
+ *  that is, on the same floor (the floor under its middle unchanged); x when there is none.
+ *  Species may use it when they plan a step (stepFeet applies it to every snap-1 landing). */
+export function padLanding(world: WorldGrid, x: number, y: number, who: Who, pad = PAD): number {
+  if (padFree(world, x, y, pad, who)) return x;
+  const ft = Math.floor(y) + 1;                    // the floor's top under the pad
+  const tc = Math.floor(x / TILE);
+  for (let k = 1; k <= 4 * pad; k++) {
+    const dx = (k & 1 ? 1 : -1) * ((k + 1) >> 1);
+    const nx = x + dx;
+    if (Math.floor(nx / TILE) !== tc && floorTop(world, Math.floor(nx / TILE), ft - 1, who) !== ft) continue;
+    if (padFree(world, nx, y, pad, who)) return nx;
+  }
+  return x;
+}
+
 /** One tick of a snap-1 swing at s = t / ticks (see the header). */
 function swingPad(f: Foot, s: number, ticks: number, lift: number, pad: number, world: WorldGrid, who: Who): void {
   if (f.t === 1) {
     // a new swing: the landing x clear of a riser, the search row, progress 0
     f.p = 0;
-    if (!padFree(world, f.toX, f.toY, pad, who)) {
-      const ft = Math.floor(f.toY) + 1;                    // the floor's top under the pad
-      const tc = Math.floor(f.toX / TILE);
-      for (let k = 1; k <= 2 * pad; k++) {
-        const dx = (k & 1 ? 1 : -1) * ((k + 1) >> 1);
-        const nx = f.toX + dx;
-        if (Math.floor(nx / TILE) !== tc && floorTop(world, Math.floor(nx / TILE), ft - 1, who) !== ft) continue;
-        if (padFree(world, nx, f.toY, pad, who)) { f.toX = nx; break; }
-      }
-    }
+    f.toX = padLanding(world, f.toX, f.toY, who, pad);
     f.sy = Math.min(f.fromY, f.toY) - lift - 2;
+    // a step that the landing rule has turned into no step at all (a square-up toward a riser
+    // the pad cannot stand against) stays planted: no lift, no swing in place
+    if (Math.abs(f.toX - f.fromX) < 1 && Math.abs(f.toY - f.fromY) < 1) {
+      f.x = f.fromX; f.y = f.fromY; f.p = 1; f.planted = true; f.t = 0; return;
+    }
   }
   if (s >= 1) { f.x = f.toX; f.y = f.toY; f.p = 1; f.planted = true; f.t = 0; return; }
   const dx = f.toX - f.fromX, dy = f.toY - f.fromY, D = Math.abs(dx);
   // height: up steps rise in the first 60 % of the swing, down steps sink in the last 60 %; the
-  // sine lift (lift plus half the height) peaks mid-swing as before
+  // sine lift of `lift` px peaks mid-swing over that (R14.7: a foot travels on an arc). The rise
+  // itself takes the pad over the riser, so the arc adds no more than `lift`: a pad never climbs
+  // above the landing it is going to by more than that (round 1 added half the height again,
+  // which lifted it into the flight above on r31's stair).
   const v = dy < -0.5 ? smoothU(s / 0.6) : dy > 0.5 ? smoothU((s - 0.4) / 0.6) : s;
-  let y = f.fromY + dy * v - Math.sin(Math.PI * s) * (lift + Math.abs(dy) * 0.5);
+  let y = f.fromY + dy * v - Math.sin(Math.PI * s) * lift;
   // guard 1: never below the floor under the pad where it is now
   const here = f.fromX + dx * f.p;
   const c0 = padCeil(world, here, f.sy, pad, who);
   if (y > c0) y = c0;
+  // guard 3: never up into a solid tile over the pad (a grating is one-way: a pad may rise
+  // through one from below, as every body does)
+  const r0 = padRoof(world, here, y, pad, who);
+  if (y < r0) y = r0 < c0 ? r0 : c0;
   // guard 2: x eases toward its mark, 1 px at a time while the ground ahead is clear of the pad,
   // and at most 2.5x the mean speed (so a held pad catches up smoothly)
   let p = f.p;
