@@ -160,10 +160,21 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     wtileRoom = -1; wtileVersion = -1;
   };
 
-  const onLost = (e: Event) => { e.preventDefault(); lost = true; st?.g.forget(); st = null; for (const s of sets) s.tex = null; };
+  // Round 2 (RR1): the game hears about the context through `Pipeline.onContext` (contracts). With
+  // nobody listening (null) this is round 1's behaviour: a silent restore from the CPU bakes.
+  const onLost = (e: Event) => {
+    e.preventDefault(); lost = true; st?.g.forget(); st = null; for (const s of sets) s.tex = null;
+    pipe.onContext?.('lost');
+  };
   const onRestored = () => {
     lost = false;
-    try { init(); } catch (err) { console.error('[ebblight] restoring the GPU failed', err); lost = true; }
+    let failed: string | null = null;
+    try { init(); } catch (err) {
+      console.error('[ebblight] restoring the GPU failed', err);
+      lost = true;
+      failed = err instanceof Error ? err.message : String(err);
+    }
+    if (failed === null) pipe.onContext?.('restored'); else pipe.onContext?.('failed', failed);
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
@@ -345,7 +356,11 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
     collect();
   };
 
-  return {
+  const pipe: Pipeline = {
+    // Round 2 stubs (lane P fills them in: rounds/round-2-interfaces.md sections 8 and 11).
+    onContext: null,                               // RR1: set by core/game.ts
+    warm: () => Promise.resolve(),                 // PF8: programs are still compiled synchronously in init()
+    get uploadBytes() { return 0; },               // PF3, PF5: not counted yet
     get tier() { return current; },
     setTier(t) { current = floatTargets ? t : 'C'; },
     hold(bake) {
@@ -411,4 +426,5 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier): Pipeline 
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
+  return pipe;
 }

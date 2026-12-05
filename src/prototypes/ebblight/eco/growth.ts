@@ -15,26 +15,22 @@
 // `counts[node * 7 + species]`, `reserves[...]`. eco/abstract.ts moves them; eco/director.ts
 // stocks and clamps them.
 import {
-  ABSTRACT_EVERY, BITE, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, ROOM_COUNT, ROWS, SPECIES_COUNT, TILE, W, WHO,
-  type DrawEnv, type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
+  ABSTRACT_EVERY, BITE, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, RAFT, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, SPROUT, TILE, W, WHO,
+  type EcoLog, type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
 } from '../contracts';
-import { hashU32 } from '../core/rng';
-import { createDirector, type Director } from './director';
+import { hash2, hashU32 } from '../core/rng';
+import { createDirector, roomRange, type Director } from './director';
 import { buildNodes, isEcoNav, type NodeTable } from './nav';
 
 export const SLOT_DT = ABSTRACT_EVERY * DT;          // 0.2 s
 export const REGROW = { LOGISTIC: 0.004, FLOOR: 0.0002, WET: 1.5 } as const;
 export const LIGHT_FALL = { SECONDS: 90, SPROUT_B: 0.15, MAX: 32 } as const;
-const SEAM_REACH = 14, RIVET_REACH = 16, STRING_MAX = 45;
+const SEAM_REACH = 14, RIVET_REACH = 16, STRING_MIN = 20, STRING_MAX = 45;   // R2; the string rule is bake/flora.ts stringLength
 const PLAYER_BITE = 0.01;                             // CREATURES.md 1.3: the player 0.01 per bite
 const FALL_BITES = 6;                                 // CREATURES.md 3.4: a light-fall gives 6 bites
 const FALL_REACH = 6;                                 // px around a light-fall's point that a bite reaches
 
-/** A short log of what the ecosystem did, for soak.mjs and the critics (R9). */
-export interface EcoLog {
-  push(tick: number, text: string): void;
-  drain(out: string[]): void;                          // moves every entry into out
-}
+/** A short log of what the ecosystem did, for soak.mjs and the critics (R9): contracts `EcoLog`. */
 function createLog(cap: number): EcoLog {
   const buf: string[] = [];
   return {
@@ -43,30 +39,16 @@ function createLog(cap: number): EcoLog {
   };
 }
 
+/** What the ecosystem's own modules and the soak use beyond the contract. Everything species
+ *  need is on `Ecology` itself since round 2 (RULINGS R13): species never import this file.
+ *  Notes on contract members implemented here: `drawFalls` draws up to 24 px of E1 / E2 on the
+ *  spot where the body lay, fading with the time left, and one gut lamp r 8 at gain 0.4
+ *  (CREATURES.md 1.3). */
 export interface EcoEcology extends Ecology {
   readonly table: NodeTable;
-  readonly counts: Float32Array;                      // [node * SPECIES_COUNT + species]
-  readonly reserves: Float32Array;
-  readonly log: EcoLog;
   readonly director: Director;
   /** Set a node's count and mean reserve outright. */
   setCount(node: number, species: SpeciesId, n: number, reserve: number): void;
-  /** Move k individuals (and their share of reserve) between nodes. */
-  moveCount(from: number, to: number, species: SpeciesId, k: number): void;
-  /** Light a still-leaking light-fall gives within `reach` px: 0..1 (its remaining time). */
-  fallFood(room: number, wx: number, wy: number, reach: number): number;
-  /** Draw the visible room's light-falls (CREATURES.md 1.3): up to 24 px of E1 / E2 on the spot
-   *  where the body lay, fading with the time left, and one gut lamp r 8 at gain 0.4. Cosmetic:
-   *  reads the falls, writes only the dynamic layer and the lamp list. */
-  drawFalls(de: DrawEnv): void;
-  /** Light-falls still leaking in a room (debug and tools). */
-  fallCount(room: number): number;
-  /** Seconds since the site came out of the water (the tender wet band), Infinity if not lately. */
-  uncovered(room: number, site: number): number;
-  /** Mean biomass of a room's sites, or NaN when it has none. */
-  roomBiomass(room: number): number;
-  /** Tiles under the site at the present tide step: true when it is under water. */
-  siteWet(room: number, site: number): boolean;
 }
 
 export function createEcology(world: WorldGrid): EcoEcology {
@@ -198,6 +180,7 @@ export function createEcology(world: WorldGrid): EcoEcology {
   };
 
   const navOf = (env: SimEnv) => (isEcoNav(env.nav) ? env.nav : null);
+  const raftPx = new Float32Array(2);
 
   const eco: EcoEcology = {
     biomass, table, counts, reserves, log, director,
@@ -357,6 +340,55 @@ export function createEcology(world: WorldGrid): EcoEcology {
       return s / list.length;
     },
     siteWet(room, site) { return wasWet[room * MAX_SITES + site] === 1; },
+    /* ---- round 2 (RR3): what species used to import from eco/ and bake/ ---- */
+    stringLength(room, site) {
+      const s = sites[room]?.[site];
+      if (!s || s.kind !== 'string') return 0;
+      // the anchor bake/flora.ts and fx/strings.ts hash: the mark's tile, x + 2 px
+      const ax = (room % MAP_COLS) * W + s.tx * TILE + 2, ay = Math.floor(room / MAP_COLS) * H + s.ty * TILE;
+      return STRING_MIN + Math.floor(hash2(ax, ay, 73) * (STRING_MAX - STRING_MIN + 1));
+    },
+    sproutBiomass(room) {
+      const list = sites[room];
+      let n = 0, s = 0;
+      if (list) for (const st of list) if (st.group >= SPROUT.FIRST_GROUP) { n++; s += biomass[room * MAX_SITES + st.index]; }
+      return n > 0 ? s / n : NaN;
+    },
+    roomRange: (room, species) => roomRange(def, room, species),
+    total: (env, species) => director.total(env, eco, species),
+    roomTotal: (env, room, species) => director.roomTotal(env, eco, room, species),
+    clampMin: (species) => director.clampMin[species],
+    clampMax: (species) => director.clampMax[species],
+    noBreed: (species) => director.noBreed[species] === 1,
+    /* ---- round 2 (EB1, EB2): thin first versions; the rules are lane E's ---- */
+    shows(room, species, except) {
+      if (!lastEnv) return false;
+      const st = lastEnv.store;
+      for (let i = 1; i < st.high; i++) {
+        if (i === except || !st.alive[i] || !st.real[i] || st.species[i] !== species) continue;
+        if (roomOf(st.x[i], st.y[i]) === room) return true;
+      }
+      return false;
+    },
+    raftAt(env, wx, wy) {
+      const room = roomOf(wx, wy);
+      if (room < 0) return 0;
+      const line = env.water.surfaceY(wx, wy);
+      if (line !== line) return 0;
+      const st = env.store, nav = env.nav;
+      let n = 0;
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i] || !st.real[i] || st.species[i] !== SPECIES.FLOAT) continue;
+        if (Math.abs(st.x[i] - wx) <= RAFT.REACH && Math.abs(env.water.surfaceY(st.x[i], st.y[i]) - line) <= 2) n++;
+      }
+      for (const id of table.byRoom[room]) {
+        const c = counts[id * SPECIES_COUNT + SPECIES.FLOAT];
+        if (c <= 0) continue;
+        nav.anchorPx(id, 0, raftPx);                              // BODY.LINE
+        if (Math.abs(raftPx[0] - wx) <= RAFT.REACH && Math.abs(env.water.surfaceY(raftPx[0], raftPx[1]) - line) <= 2) n += c;
+      }
+      return n;
+    },
     step(env) {
       lastEnv = env;
       const nav = navOf(env);

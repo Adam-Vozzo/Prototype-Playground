@@ -28,8 +28,8 @@
 // the tide reaches that step for the first time. Everything is a pure function of the sim's
 // history, so it is deterministic.
 import {
-  BODY, COLS, MAP_COLS, ROOM_COUNT, ROWS, TILE, TILE_ID,
-  type BodyType, type Nav, type NavNode, type RoomDef, type Side, type Water, type WorldDef, type WorldGrid,
+  BODY, COLS, MAP_COLS, RAFT, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TILE, TILE_ID,
+  type BodyType, type Nav, type NavNode, type NavTable, type RoomDef, type Side, type Water, type WorldDef, type WorldGrid,
 } from '../contracts';
 
 export const STEPS = 6;
@@ -54,13 +54,11 @@ const HOME_SPECIES: Readonly<Record<string, number>> = {
   'home-float': 1, 'home-stud': 2, 'home-turnkey': 3, 'home-lintel': 4, 'home-shutter': 5, 'home-caisson': 6,
 };
 
-export interface NodeTable {
+/** The contract's NavTable (byRoom, site, home, roost, gridded, back) with the node list. */
+const ROOST_SPECIES: Readonly<Record<string, number>> = { 'roost-lintel': 4 };
+
+export interface NodeTable extends NavTable {
   readonly nodes: readonly NavNode[];
-  readonly byRoom: readonly (readonly number[])[];     // node ids of each room
-  readonly site: Int16Array;                           // node id -> site index in its room, or -1
-  readonly home: Int8Array;                            // node id -> SpeciesId of a home mark, or -1
-  readonly gridded: Uint8Array;                        // ROOM_COUNT: 1 = the room has a real grid
-  readonly back: readonly Uint8Array[];                // per room, COLS * ROWS: 0 none, 1 brick, 2 iron, 3 copper
 }
 
 const tables = new WeakMap<WorldDef, NodeTable>();
@@ -86,7 +84,7 @@ export function buildNodes(def: WorldDef): NodeTable {
   const cached = tables.get(def);
   if (cached) return cached;
   const nodes: NavNode[] = [];
-  const site: number[] = [], home: number[] = [];
+  const site: number[] = [], home: number[] = [], roost: number[] = [];
   const byRoom: number[][] = [];
   const gridded = new Uint8Array(ROOM_COUNT);
   const back: Uint8Array[] = [];
@@ -102,10 +100,10 @@ export function buildNodes(def: WorldDef): NodeTable {
     if (!open) continue;
     gridded[r] = 1;
     const ox = roomOx(r), oy = roomOy(r);
-    const add = (kind: NavNode['kind'], tx: number, ty: number, s: number, h: number): number => {
+    const add = (kind: NavNode['kind'], tx: number, ty: number, s: number, h: number, ro = -1): number => {
       const id = nodes.length;
       nodes.push({ id, room: r, kind, tx: ox + tx, ty: oy + ty, link: -1 });
-      site.push(s); home.push(h); ids.push(id);
+      site.push(s); home.push(h); roost.push(ro); ids.push(id);
       return id;
     };
     for (const e of room.exits) {
@@ -125,6 +123,12 @@ export function buildNodes(def: WorldDef): NodeTable {
       const sp = HOME_SPECIES[m.kind];
       if (sp !== undefined) add('home', m.tx, m.ty, -1, sp);
     }
+    // Round 2 (R13): roost marks come last, so adding one never renumbers a room's other nodes.
+    // A roost is not a lair: `home` stays -1 for it, so nothing is stocked or released there.
+    for (const m of room.marks) {
+      const sp = ROOST_SPECIES[m.kind];
+      if (sp !== undefined) add('roost', m.tx, m.ty, -1, -1, sp);
+    }
   }
   // links: the exit node of the neighbour on the opposite side whose range overlaps
   const opposite: Readonly<Record<Side, Side>> = { N: 'S', S: 'N', E: 'W', W: 'E' };
@@ -140,24 +144,16 @@ export function buildNodes(def: WorldDef): NodeTable {
       break;
     }
   }
-  const t: NodeTable = { nodes, byRoom, site: Int16Array.from(site), home: Int8Array.from(home), gridded, back };
+  const t: NodeTable = { nodes, byRoom, site: Int16Array.from(site), home: Int8Array.from(home), roost: Int8Array.from(roost), gridded, back };
   tables.set(def, t);
   return t;
 }
 
-/** What the ecosystem's own modules use beyond the contract. */
+/** What the ecosystem's own modules use beyond the contract. Everything species need is on `Nav`
+ *  itself since round 2 (RULINGS R13): species never import this file. */
 export interface EcoNav extends Nav {
   readonly table: NodeTable;
-  readonly step: number;                                   // the tide step of the present snapshot
   sync(step6: number): void;                               // the ecology calls it every tick
-  anchor(node: number, body: BodyType): number;            // room tile index where that body stands for the node, or -1
-  depthAt(room: number, tile: number, step6: number): number;   // px of water at the tile's bottom, -1 dry
-  legalTile(room: number, tile: number, body: BodyType, step6: number): boolean;
-  /** Room-local seconds from node a to every node of its room at a step (Infinity unreachable). */
-  local(a: number, body: BodyType, step6: number): Float32Array;
-  /** Next node on the cheapest route from a toward b, or -1 (a === b gives b). */
-  nextHop(a: number, b: number, body: BodyType, step6: number): number;
-  highestNode(room: number, body: BodyType, step6: number): number;
 }
 
 export function createNav(world: WorldGrid, water: Water): EcoNav {
@@ -399,6 +395,37 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
   const clampStep = (s: number) => (s < 0 ? 0 : s >= STEPS ? STEPS - 1 : s | 0);
   const present = () => (cur < 0 ? 0 : cur);
 
+  /* ---------- round 2: lairs, roosts and pools (RULINGS R12, R13). Thin first versions: the
+     rules are lane E's (rounds/round-2-interfaces.md sections 2 and 3) ---------- */
+  const lairList: number[][] = [], roostList: number[][] = [];
+  for (let sp = 0; sp < SPECIES_COUNT; sp++) { lairList.push([]); roostList.push([]); }
+  for (const n of nodes) {
+    const h = table.home[n.id], ro = table.roost[n.id];
+    if (h > 0) lairList[h].push(n.id);
+    if (ro > 0) roostList[ro].push(n.id);
+  }
+  /** The wet run at the surface row through a node's LINE anchor: run = [row, x0, x1] (room
+   *  tiles). False when the anchor is dry or the line is above the frame. */
+  const run = new Int16Array(3);
+  const lineRun = (node: number, s: number): boolean => {
+    const a = anchors[node * BODIES + BODY.LINE];
+    if (a < 0) return false;
+    const d = snap[nodes[node].room * STEPS + s];
+    if (d[a] < 0) return false;
+    const x = a % COLS;
+    let y = (a - x) / COLS;
+    while (y > 0 && d[(y - 1) * COLS + x] >= 0) y--;
+    if (y === 0 && d[x] > TILE) return false;
+    let x0 = x, x1 = x;
+    while (x0 > 0 && d[y * COLS + x0 - 1] >= 0) x0--;
+    while (x1 < COLS - 1 && d[y * COLS + x1 + 1] >= 0) x1++;
+    run[0] = y; run[1] = x0; run[2] = x1;
+    return true;
+  };
+  const poolWidth = (node: number, s: number): number => (node >= 0 && node < NN && lineRun(node, s) ? (run[2] - run[1] + 1) * TILE : 0);
+  const poolCap = (node: number, s: number): number => Math.floor(poolWidth(node, s) / RAFT.POOL_PX);
+  const isPool = (id: number) => nodes[id].kind === 'water' || (nodes[id].kind === 'home' && table.home[id] === SPECIES.FLOAT);
+
   const nav: EcoNav = {
     nodes, table,
     get step() { return present(); },
@@ -416,6 +443,43 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
       for (let r = 0; r < ROOM_COUNT; r++) { takeSnapshot(r, s); dropRoom(r, s); }
     },
     anchor: (node, body) => anchors[node * BODIES + body],
+    anchorPx: (node, body, out) => anchorPx(nav, node, body, out),
+    lairs: (species) => lairList[species] ?? [],
+    roosts: (species) => roostList[species] ?? [],
+    poolWidth: (node, step6) => poolWidth(node, clampStep(step6)),
+    poolCap: (node, step6) => poolCap(node, clampStep(step6)),
+    floatCap(room, step6) {
+      // each distinct run of open line counts once, however many nodes float on it
+      const s = clampStep(step6), ids = table.byRoom[room] ?? [];
+      let cap = 0;
+      for (let k = 0; k < ids.length; k++) {
+        if (!isPool(ids[k]) || !lineRun(ids[k], s)) continue;
+        const key = run[0] * COLS + run[1], w = (run[2] - run[1] + 1) * TILE;
+        let seen = false;
+        for (let j = 0; j < k && !seen; j++) seen = isPool(ids[j]) && lineRun(ids[j], s) && run[0] * COLS + run[1] === key;
+        if (!seen) cap += Math.floor(w / RAFT.POOL_PX);
+      }
+      return cap;
+    },
+    carry(node, step6) {
+      if (node < 0 || node >= NN) return -1;
+      const s = clampStep(step6), r = nodes[node].room;
+      let best = -1, bd = Infinity;
+      const consider = (id: number) => {
+        if (id === node || !isPool(id) || poolCap(id, s) <= 0) return;
+        const d = Math.abs(nodes[id].tx - nodes[node].tx) + Math.abs(nodes[id].ty - nodes[node].ty);
+        if (d < bd) { bd = d; best = id; }
+      };
+      for (const id of table.byRoom[r]) consider(id);
+      for (const e of table.byRoom[r]) {
+        const l = nodes[e].link;
+        if (nodes[e].kind !== 'exit' || l < 0) continue;
+        const a = anchors[e * BODIES + BODY.LINE], b = anchors[l * BODIES + BODY.LINE];
+        if (a < 0 || b < 0 || depthAt(r, a, s) < 0 || depthAt(nodes[l].room, b, s) < 0) continue;   // a water link is wet on both sides
+        for (const id of table.byRoom[nodes[l].room]) consider(id);
+      }
+      return best;
+    },
     depthAt: (r, i, s) => depthAt(r, i, clampStep(s)),
     legalTile: (r, i, body, s) => legalTile(r, i, body, clampStep(s)),
     local: (a, body, s) => local(a, body, clampStep(s)),
@@ -482,8 +546,9 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
   return nav;
 }
 
-/** World px of a node's anchor for a body (the node's own tile when it has none). */
-export function anchorPx(nav: EcoNav, node: number, body: BodyType, out: Float32Array): void {
+/** World px of a node's anchor for a body (the node's own tile when it has none). Also
+ *  `Nav.anchorPx`, which is what species call. */
+export function anchorPx(nav: Nav, node: number, body: BodyType, out: Float32Array): void {
   const n = nav.nodes[node];
   const t = nav.anchor(node, body);
   const ox = roomOx(n.room), oy = roomOy(n.room);

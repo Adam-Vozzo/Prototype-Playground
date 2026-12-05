@@ -24,7 +24,7 @@
 //   A header of `above` holds when no open air in the room reaches an exit (air pockets under
 //   the ceiling, r22's bell, are no line).
 import {
-  COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
+  COLS, MAP_COLS, MAP_ROWS, PLAYER_BODY, PLAYER_MOVE, ROOM_COUNT, ROWS, TILE, TILE_ID,
   type ExitDef, type MarkDef, type MarkKind, type PropDef, type RoomDef, type Side, type WorldDef,
 } from '../contracts';
 import { isPlaceholder, MARK_CHAR, parsePoint, roomIndexOf } from './roomfile';
@@ -49,11 +49,15 @@ export interface ValidationReport {
 
 /* ---------- the walk test's numbers (WORLD.md 0 and 4.3 rule 9, RULINGS R5(b)) ---------- */
 
+// Round 2 (R13): the walk test's numbers come from the engine's own body and moves (contracts
+// PLAYER_BODY, PLAYER_MOVE), so the validator and player/player.ts cannot disagree. Today they
+// give the same four tile counts round 1 had written out: 2, 2, 4 and 10.
+const tiles = (px: number) => Math.floor(px / TILE + 1e-9);
 export const WALK = {
-  TALL: 2,          // tiles: the coarse player's height
-  RISE: 2,          // tiles a jump climbs
-  GAP: 4,           // tiles of gap a jump clears (it lands GAP + 1 across)
-  CLIMB: 10,        // tiles of climb on legal masonry per grip (R5(b): grip 3 s at 18 px/s)
+  TALL: Math.ceil(PLAYER_BODY.RUN_H / TILE),                                         // tiles: the coarse player's height (2)
+  RISE: tiles((PLAYER_MOVE.JUMP_V * PLAYER_MOVE.JUMP_V) / (2 * PLAYER_MOVE.GRAV)),   // tiles a jump climbs: apex 14.1 px (2)
+  GAP: tiles(((2 * PLAYER_MOVE.JUMP_V) / PLAYER_MOVE.GRAV) * PLAYER_MOVE.AIR),       // tiles of gap a jump clears: span 23.3 px (4; it lands GAP + 1 across)
+  CLIMB: tiles(PLAYER_MOVE.CLIMB_UP * PLAYER_MOVE.GRIP_S),                           // tiles of climb on legal masonry per grip, R5(b): 54 px (10)
   REACH: 1,         // tiles: a growth point is in reach within this of the player's path
   THREAD: 8,        // tiles of bead-string that count for reach
   POOL_REACH: 16,   // tiles: every growth point lies this close to a pool (rule 5)

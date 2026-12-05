@@ -3,12 +3,14 @@
 // Node-safe: no DOM, no WebGL, no import.meta, no clock reads, erasable syntax only.
 import {
   ABSTRACT_EVERY, COLS, H, MAP_COLS, MAP_ROWS, MAX_BODIES, PHASE, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, TICK_HZ, TILE, W,
-  type Input, type RoomId, type SaveState, type Sim, type SimEnv, type SpeciesId, type ViewState, type Water, type WorldSource,
+  type CreatureOrder, type Input, type RoomBake, type RoomId, type SaveState, type Sim, type SimEnv, type SpeciesId, type ViewState, type Water,
+  type WorldSource,
 } from '../contracts';
 import { createEcology } from '../eco/growth';
 import { createNav } from '../eco/nav';
 import { createPopulation } from '../eco/population';
 import { createRegistry } from '../eco/registry';
+import { createSenseTrace } from '../kit/senses';
 import { createLightField } from '../light/lightfield';
 import { createPlayer, denWorldPoint, type PlayerSim } from '../player/player';
 import { SPECIES_DEFS } from '../species/index';
@@ -16,6 +18,7 @@ import { createWater } from '../water/tide';
 import { createGrid } from '../world/grid';
 import { createMovers } from '../world/movers';
 import { parseWorld } from '../world/roomfile';
+import { createBakery } from './bakery';
 import { createClock, type WorldClock } from './clock';
 import { createEvents } from './events';
 import { makeStreams } from './rng';
@@ -29,10 +32,17 @@ export const CUT_PX = 2;
 export const DEATH_HOLD = 2 * TICK_HZ;
 export const WAKE_RESERVE = 0.35;
 
+/** Round 2 (PF1, RULINGS R13): with this on, tick() and skipTo() first make sure the visible
+ *  room's bake is attached to the light field (`attachView`), so the senses read the baked light
+ *  in Node exactly as in the browser. It is off after the architect's pass so that round 1's Node
+ *  hashes still hold; lane E turns it on as the first edit of its first task (every soak hash
+ *  moves on that edit: record it before and after). In the browser core/game.ts already calls
+ *  `attachView` in every cut, so nothing changes there. */
+export const VIEW_BAKE = false;
+
 /** What core/game.ts and the tools need beyond the contract. */
 export interface WorldSim extends Sim {
   readonly clock: WorldClock;
-  readonly seed: number;
   /** Move the view to a room now (debug jump, load). Emits nothing; game.ts does the cut. */
   setView(room: number): void;
   /** Debug: keep the view on this room whatever the player does (step 7 is skipped while held);
@@ -47,8 +57,6 @@ export interface WorldSim extends Sim {
    *  player's alive flag goes false: skipTo(nextLowSlack()), wake at the wake den with reserve
    *  0.35, view on the den's room. Exposed for tools; returns the tick it woke at. */
   revive(): number;
-  /** Ticks since the player died; 0 while it is alive. */
-  readonly deadTicks: number;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -79,7 +87,7 @@ function fnvStr(h: number, s: string): number {
 export function createSim(src: WorldSource, seed: number): WorldSim {
   const def = parseWorld(src);
   const world = createGrid(def);
-  for (const m of createMovers(def)) world.movers.push(m);
+  const movers = createMovers(world);
   const rng = makeStreams(seed);
   const clock = createClock(def.tide, def.start.cycleT, rng.seed);
   const events = createEvents();
@@ -93,6 +101,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
   water = createWater(world, clock, light);
   const nav = createNav(world, water);
   const player = createPlayer();
+  const bakery = createBakery(world, rng.seed, (room) => eco.sites(room));
 
   const doorIds: string[] = [];
   for (const l of def.links) if (l.door && !doorIds.includes(l.door)) doorIds.push(l.door);
@@ -111,6 +120,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
 
   const env: Mutable<SimEnv> = {
     tick: 0, world, clock, water, light, store, species, eco, nav, events, rng, player: player.view, view,
+    trace: createSenseTrace(),
   };
 
   const waterVersions = new Int32Array(ROOM_COUNT);
@@ -140,7 +150,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
     if (clock.tide.knock) events.emit({ kind: 'knock' });
     if (clock.tide.phase === PHASE.EBB && prevPhase !== PHASE.EBB) events.emit({ kind: 'ebb' });   // RULINGS R6
     prevPhase = clock.tide.phase;
-    for (let i = 0; i < world.movers.length; i++) world.movers[i].update(clock);
+    movers.step(env);
     if (world.version !== doorVersion) { doorVersion = world.version; w.refill(); }
     w.step(view.room);
     for (let r = 0; r < ROOM_COUNT; r++) {
@@ -170,8 +180,21 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
     return env.tick;
   };
 
+  /** Contracts `Sim.attachView` (PF1): the visible room's bake, attached and pinned. */
+  const attachView = (): RoomBake => {
+    const room = view.room;
+    const bake = bakery.ensure(room);
+    if (light.attached !== room) { light.attach(room, bake); bakery.pin(room); }
+    return bake;
+  };
+
   const sim: WorldSim = {
-    env, player, population, clock, seed: rng.seed,
+    env, player, population, clock, seed: rng.seed, bakery, movers,
+    attachView,
+    get skipLeft() { return 0; },                  // PF7 (lane E): the skip is still done in one tick (revive)
+    order(id: number, order: CreatureOrder | null) {
+      if (id > 0 && id < store.high && store.alive[id]) store.order[id] = order;
+    },
     setView,
     holdView(room: number | null) {
       viewHeld = room !== null;
@@ -187,6 +210,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
     nextLowSlack,
     revive,
     tick(input: Input) {
+      if (VIEW_BAKE) attachView();                 // R13: a room is never ticked before its bake is attached
       // 0. last tick's events become events.now
       events.flip();
       // 1. clock ('beat', 'knock', 'ebb'); 2. movers; 3. water: a room whose bodies changed (a
@@ -298,6 +322,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
       // included, with no player and no real bodies, one tick at a time so beats, knocks and
       // tide jitter stay the world stream's. Events of the gap are dropped, not replayed: the
       // bus is flipped every tick and emptied at the end.
+      if (VIEW_BAKE) attachView();
       population.abstractAll(env);
       while (env.tick < tick) {
         events.flip();

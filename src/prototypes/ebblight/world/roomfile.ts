@@ -9,7 +9,7 @@
 import {
   COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
   type Biome, type ExitDef, type LinkDef, type MarkDef, type MarkKind, type PoolDef, type PropDef,
-  type RegionName, type RoomDef, type RoomId, type RoomRole, type Side, type SpeciesName, type TideParams, type TileId,
+  type RegionName, type RoomDef, type RoomId, type RoomRole, type Side, type SpanDef, type SpeciesName, type TideParams, type TileId,
   type WorldDef, type WorldSource,
 } from '../contracts';
 
@@ -27,10 +27,12 @@ export const CHAR_MARK: Readonly<Record<string, MarkKind>> = {
   '*': 'seam', '+': 'rivet', '!': 'string',
   'd': 'rest', 'p': 'start',
   's': 'home-stud', 'f': 'home-float', 'l': 'home-lintel', 'h': 'home-shutter', 't': 'home-turnkey', 'c': 'home-caisson',
+  'r': 'roost-lintel',                // round 2 (R13): the Lintels' roost; `l` is a lair (one Lintel each)
 };
 export const MARK_CHAR: Readonly<Record<MarkKind, string>> = {
   'seam': '*', 'rivet': '+', 'string': '!', 'rest': 'd', 'start': 'p',
   'home-stud': 's', 'home-float': 'f', 'home-lintel': 'l', 'home-shutter': 'h', 'home-turnkey': 't', 'home-caisson': 'c',
+  'roost-lintel': 'r',
 };
 
 const BIOMES: readonly Biome[] = ['upper', 'den', 'tidal', 'drowned'];
@@ -141,6 +143,7 @@ interface MapParse {
   dens: WorldDef['dens'][number][];
   secrets: WorldDef['secrets'][number][];
   source: WorldDef['source'] | null;
+  spans: SpanDef[];
 }
 
 function parseTideRow(s: string, allowAbove: boolean): number | 'above' | null | undefined {
@@ -155,7 +158,7 @@ function parseMap(text: string, errors: string[]): MapParse {
   const out: MapParse = {
     rooms: new Map(), links: [],
     tide: { period: 270, lowSlack: 45, flood: 90, highSlack: 45, ebb: 90, low: 103, high: 46, slackJitter: 10, knockAt: 35 },
-    start: 200, dens: [], secrets: [], source: null,
+    start: 200, dens: [], secrets: [], source: null, spans: [],
   };
   let sawGrid = false, sawTide = false;
   const lines = text.split(/\r?\n/);
@@ -257,6 +260,17 @@ function parseMap(text: string, errors: string[]): MapParse {
         if (rest.length !== 2 || !isRoomId(rest[0]) || !SIDES.includes(rest[1] as Side)) { err('source needs: room side'); break; }
         if (out.source) err('source given twice');
         out.source = { room: rest[0] as RoomId, side: rest[1] as Side };
+        break;
+      }
+      case 'span': {
+        // Round 2 (R13, "a seam is drawn once"): `span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]`,
+        // a prop in WORLD tiles that crosses a room edge. `parseWorldReport` copies it into every room it touches.
+        const [id, ...more] = rest;
+        if (!id || more.length < 6) { err('span needs: id kind layer wx wy w h [key=value ...]'); break; }
+        if (out.spans.some((sp) => sp.id === id)) { err(`span ${id} given twice`); break; }
+        if (more[0] === 'drain' || more[0] === 'pocket' || more[0] === 'door') { err(`span: a ${more[0]} belongs to one room`); break; }
+        const p = parseProp(more, err, MAP_COLS * COLS, MAP_ROWS * ROWS);
+        if (p) out.spans.push({ id, prop: p });
         break;
       }
       default:
@@ -433,7 +447,7 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
 
 /** `prop <kind> <layer> <x> <y> <w> <h> [key=value ...]`, or the two water props of R5(e):
  *  `prop drain <x1>,<y1> <x2>,<y2> [key=value ...]` and `prop pocket <x>,<y> line=<row> [key=value ...]`. */
-function parseProp(ws: readonly string[], err: (m: string) => void): PropDef | null {
+function parseProp(ws: readonly string[], err: (m: string) => void, maxX = COLS, maxY = ROWS): PropDef | null {
   const kind = ws[0];
   if (!kind) { err('prop needs a kind'); return null; }
   if (!PROP_KINDS.includes(kind) || kind === 'weights') err(`prop: unknown kind "${kind}"`);
@@ -463,6 +477,7 @@ function parseProp(ws: readonly string[], err: (m: string) => void): PropDef | n
   if (!nums.every((n) => n !== undefined && INT.test(n))) { err(`prop ${kind}: needs x y w h in tiles`); return null; }
   const [x, y, w, h] = nums.map(Number);
   if (w <= 0 || h <= 0) err(`prop ${kind}: w and h must be positive`);
+  if (maxX !== COLS && (x < 0 || y < 0 || x + w > maxX || y + h > maxY)) err(`span ${kind}: its box leaves the map`);
   keyValues(ws.slice(6), args, flags, err);
   if (flags.length) err(`prop ${kind}: unexpected "${flags.join(' ')}"`);
   if (kind === 'machine' && !args.kind) err('prop machine needs kind=<painter>');
@@ -522,10 +537,27 @@ export function parseWorldReport(src: WorldSource): WorldParse {
   if (starts.length === 0 && gridded.length > 0) errors.push('world: no player start (p) in any room');
   const s0 = starts[0] ?? { room: gridded[0] ?? ('r00' as RoomId), tx: COLS >> 1, ty: ROWS >> 1 };
 
+  // Round 2 (R13): each span becomes a prop of every gridded room its box touches, in that room's
+  // tiles (x or y may be negative, x + w may pass COLS: painters clip), marked `span=<id>`. A `vp=`
+  // argument (a far hall's vanishing point) is a world tile too and moves with it.
+  for (const sp of map.spans) {
+    const p = sp.prop;
+    for (const r of rooms) {
+      if (isPlaceholder(r)) continue;
+      const ox = r.col * COLS, oy = r.row * ROWS;
+      if (p.x + p.w <= ox || p.x >= ox + COLS || p.y + p.h <= oy || p.y >= oy + ROWS) continue;
+      const args: Record<string, string> = { ...p.args, span: sp.id };
+      const vp = parsePoint(p.args.vp);
+      if (vp) args.vp = `${vp[0] - ox},${vp[1] - oy}`;
+      (r.props as PropDef[]).push({ kind: p.kind, layer: p.layer, x: p.x - ox, y: p.y - oy, w: p.w, h: p.h, args });
+    }
+  }
+
   const def: WorldDef = {
     rooms, links: map.links, tide: map.tide, dens: map.dens, secrets: map.secrets,
     source: map.source ?? { room: 'r32', side: 'E' },
     start: { room: s0.room, tx: s0.tx, ty: s0.ty, cycleT: map.start },
+    spans: map.spans,
   };
   return { def, errors, warnings, gridded, grids };
 }

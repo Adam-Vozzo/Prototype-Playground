@@ -361,6 +361,9 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
       wrap.classList.remove('is-paused');
       syncEnabled();
     },
+    // Round 2 (RR1) stub: the recoverable "picture lost" state is lane U's. Until it lands a lost
+    // context shows nothing, as in round 1 (contracts `Shell.interrupt`, `FAIL.LOST`).
+    interrupt(message) { void message; },
     setPaused(on) {
       if (failed) on = false;
       paused = on;

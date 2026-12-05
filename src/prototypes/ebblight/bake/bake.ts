@@ -25,11 +25,10 @@ import { EH, EW, MARGIN, depthIn, paintSection, pipeTileLines, signedDistance, s
 import { paintTideChart } from './tidechart';
 import type { Opening } from './farhalls';
 
-/** A RoomBake with the per-pixel substrate R2 asks for (feature in bits 0-1, material class in
- *  bits 2-3: see materials.ts SUB).
- *  CONTRACT: RoomBake has no `substrate`; requested as `substrate: Uint8Array` (W * H) so Studs,
- *  flora growth in play and the validator's `+` / `*` checks can read the back plane. */
-export interface TerrainBake extends RoomBake { substrate: Uint8Array }
+/** A RoomBake keeps the per-pixel substrate R2 asks for (feature in bits 0-1, material class in
+ *  bits 2-3: see materials.ts SUB) since round 2: `RoomBake.substrate` in contracts, so growth
+ *  seeded in play (`Baker.sprout`) can read the back plane after the bake. */
+export type TerrainBake = RoomBake;
 
 /** A blank RoomBake with every layer allocated. */
 export function emptyBake(room: RoomDef): RoomBake {
@@ -41,6 +40,7 @@ export function emptyBake(room: RoomDef): RoomBake {
     light: new Uint8Array(W * H * 4), mark: new Uint8Array(W * H * 4),
     food: new Uint8Array(MAX_LIGHT_GROUPS * FOOD_W * FOOD_H),
     poolMask: new Uint8Array(W * H),
+    substrate: new Uint8Array(W * H),
     groups, sites: [], grateIsAsh: false, shaftShadow: [-3, 3], dirty: 0,
   };
 }
@@ -109,8 +109,7 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
   const sd = new Float32Array(EW * EH);
 
   function* bakeRoom(room: RoomDef): Generator<number, RoomBake, void> {
-    const b = emptyBake(room) as TerrainBake;
-    b.substrate = new Uint8Array(W * H);
+    const b: TerrainBake = emptyBake(room);
     b.groups = makeGroups(world, room);
     const ox = room.col * W, oy = room.row * H;
     const upper = room.row === 0;
@@ -245,5 +244,8 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     register(kind, painter) { painters.set(kind, painter); },
     bake: bakeRoom,
     stampBite(bake, x, y, r) { stampBite(bake, x, y, r); },
+    // Round 2 (EB8, R13) stub: a colony seeded in play is not painted yet. Lane B (bake/flora.ts)
+    // paints it on bake.substrate; see contracts `Baker.sprout` and round-2-interfaces.md section 10.
+    sprout(room, bake, site) { void room; void bake; void site; return false; },
   };
 }

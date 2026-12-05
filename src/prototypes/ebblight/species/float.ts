@@ -29,17 +29,13 @@
 import {
   BODY, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, REL, SENSE_EVERY, SPECIES, SPECIES_COUNT,
   TILE, W, WHO,
-  type DrawEnv, type SimEnv, type SpeciesDef,
+  type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
 import { rnd } from '../core/rng';
 import { decay, logistic, pick, relation, relIntensity, relType, urgency2 } from '../kit/brain';
 import { twoBone } from '../kit/ik';
 import { SCRATCH, clearTones, dot, line1, stamp } from '../kit/raster';
 import { follower, reset, track, type Follower } from '../kit/spring';
-import { stringLength } from '../bake/flora';
-import { isEcoEcology, type EcoEcology } from '../eco/growth';
-import { anchorPx, isEcoNav, type EcoNav } from '../eco/nav';
-import { roomRange } from '../eco/director';
 import { alarmOf, lampRank } from './stud';
 
 /** The Float's numbers (CREATURES.md 2.1, 4.2, 4.3). */
@@ -118,7 +114,7 @@ function slackish(env: SimEnv): boolean {
 
 /** The nearest bead-string tip at the line within reach: its site, tip x in tipX[0]. */
 const tipX = new Float32Array(1);
-function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: number): number {
+function tipNear(eco: Ecology, room: number, x: number, line: number, reach: number): number {
   const sites = eco.sites(room);
   const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
   let best = -1, bd = reach + 0.5;
@@ -128,7 +124,7 @@ function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: 
     const b = eco.biomass[room * MAX_SITES + s.index];
     if (b < FLOAT.MOVE_B) continue;
     const ax = ox + s.tx * TILE + 2, ay = oy + s.ty * TILE;
-    const len = Math.max(4, stringLength(ax, ay) * (0.2 + 0.8 * b));
+    const len = Math.max(4, eco.stringLength(room, s.index) * (0.2 + 0.8 * b));
     if (Math.abs(line - ay) > len) continue;                // the tip does not reach the line
     const d = Math.abs(ax + 0.5 - x);
     if (d < bd) { bd = d; best = s.index; tipX[0] = ax + 0.5; }
@@ -139,8 +135,7 @@ function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: 
 function sense(i: number, env: SimEnv): void {
   const st = env.store, s = simOf(env, i);
   if (!s) return;
-  const eco = isEcoEcology(env.eco) ? env.eco : null;
-  if (!eco) return;
+  const eco = env.eco;
   const x = st.x[i], y = st.y[i], room = roomOf(x, y);
   if (room < 0) return;
   const hunger = st.hunger[i];
@@ -190,7 +185,7 @@ function sense(i: number, env: SimEnv): void {
   const coh = nc > 0 ? Math.max(-1, Math.min(1, cx / nc / 30)) : 0;
   const ali = nAlign > 0 ? align / nAlign : 0;
   // ---- food: a bead tip at the line within 30 px ----
-  const noEat = eco.director.total(env, eco, SPECIES.FLOAT) > eco.director.clampMax[SPECIES.FLOAT] && (st.seed[i] & 3) === 0;
+  const noEat = eco.total(env, SPECIES.FLOAT) > eco.clampMax(SPECIES.FLOAT) && (st.seed[i] & 3) === 0;
   const prevFood = s.food;
   s.food = wet && !noEat ? tipNear(eco, room, x, line, FLOAT.FOOD_PX) : -1;
   s.foodX = s.food >= 0 ? tipX[0] : -1;
@@ -245,10 +240,10 @@ function sense(i: number, env: SimEnv): void {
   // ---- spawn: high slack, reserve over 0.8, a raft of 4 or more, once per raft ----
   const tide = env.clock.tide;
   if (tide.phase === PHASE.HIGH_SLACK && st.reserve[i] > 0.8 && raft >= 4 && s.spawnCycle !== tide.cycle
-    && st.timer[i] <= 0 && !eco.director.noBreed[SPECIES.FLOAT]) {
-    const [, cap] = roomRange(env.world.def, room, SPECIES.FLOAT);
-    const inRoom = eco.director.roomTotal(env, eco, room, SPECIES.FLOAT), all = eco.director.total(env, eco, SPECIES.FLOAT);
-    const k = Math.min(1 + (rnd(st.rng, i) < 0.5 ? 1 : 0), cap - inRoom, eco.director.clampMax[SPECIES.FLOAT] - all);
+    && st.timer[i] <= 0 && !eco.noBreed(SPECIES.FLOAT)) {
+    const [, cap] = eco.roomRange(room, SPECIES.FLOAT);
+    const inRoom = eco.roomTotal(env, room, SPECIES.FLOAT), all = eco.total(env, SPECIES.FLOAT);
+    const k = Math.min(1 + (rnd(st.rng, i) < 0.5 ? 1 : 0), cap - inRoom, eco.clampMax(SPECIES.FLOAT) - all);
     for (let j = 1; j < st.high; j++) {
       if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
       if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > FLOAT.RAFT_PX) continue;
@@ -348,7 +343,7 @@ function update(i: number, env: SimEnv): void {
   if (line === line) st.y[i] = line;
   else if (!env.world.solidAt(x, y + 4, WHO.ANIMAL)) { st.y[i] = y + 1; st.vy[i] = 60; }
   // graze: one bead every 3 s with the tip within 3 px
-  if (beh === B.GRAZE && s.food >= 0 && Math.abs(s.foodX - x) <= FLOAT.GRAZE_DX + 1 && isEcoEcology(env.eco)) {
+  if (beh === B.GRAZE && s.food >= 0 && Math.abs(s.foodX - x) <= FLOAT.GRAZE_DX + 1) {
     s.beadT -= DT;
     if (s.beadT <= 0) {
       s.beadT = BITE.BEAD_S;
@@ -356,7 +351,7 @@ function update(i: number, env: SimEnv): void {
       const took = env.eco.graze(room, s.food, BITE.BEAD_B);
       if (took > 0) { st.reserve[i] += BITE.BEAD * (took / BITE.BEAD_B); s.bright = 3; }
     }
-  } else if (isEcoEcology(env.eco) && beh !== B.STARTLE && beh !== B.SINK) {
+  } else if (beh !== B.STARTLE && beh !== B.SINK) {
     // a light-fall on the line feeds it as grazing at its own b
     const room = roomOf(x, st.y[i]);
     const v = room >= 0 ? env.eco.fallFood(room, x, st.y[i], 10) : 0;
@@ -564,39 +559,38 @@ const foodList = new Int16Array(256 * 8);
 /** Per sim: the tide cycle each node's raft last spawned in (one spawning per raft per high slack). */
 const spawnedBy = new WeakMap<object, Int32Array>();
 
-function nodeLine(env: SimEnv, nav: EcoNav, id: number): number {
+function nodeLine(env: SimEnv, nav: Nav, id: number): number {
   const a = nav.anchor(id, BODY.LINE);
   const r = nav.nodes[id].room;
   if (a < 0 || nav.depthAt(r, a, nav.step) < 0) return NaN;
-  anchorPx(nav, id, BODY.LINE, pxBuf);
+  nav.anchorPx(id, BODY.LINE, pxBuf);
   const s = env.water.surfaceY(pxBuf[0], pxBuf[1]);
   return s === s && s >= Math.floor(r / MAP_COLS) * H ? s : NaN;
 }
 
-function isFloatNode(eco: EcoEcology, nav: EcoNav, id: number): boolean {
+function isFloatNode(nav: Nav, id: number): boolean {
   const n = nav.nodes[id];
   if (nav.anchor(id, BODY.LINE) < 0) return false;
-  return n.kind === 'water' || n.kind === 'exit' || (n.kind === 'home' && eco.table.home[id] === SPECIES.FLOAT);
+  return n.kind === 'water' || n.kind === 'exit' || (n.kind === 'home' && nav.table.home[id] === SPECIES.FLOAT);
 }
 
 function abstractCount(room: number, env: SimEnv, dt: number): void {
-  if (!isEcoEcology(env.eco) || !isEcoNav(env.nav)) return;
   const eco = env.eco, nav = env.nav, sp = SPECIES.FLOAT;
-  const ids = eco.table.byRoom[room];
+  const ids = nav.table.byRoom[room];
   if (!ids.length) return;
   let spawned = spawnedBy.get(eco);
   if (!spawned || spawned.length !== nav.nodes.length) { spawned = new Int32Array(nav.nodes.length).fill(-1); spawnedBy.set(eco, spawned); }
-  const rng = env.rng.world, tide = env.clock.tide, dir = eco.director;
+  const rng = env.rng.world, tide = env.clock.tide;
   const bunch = tide.phase === PHASE.LOW_SLACK && alarmOf(env);   // from the knock to the first beat (R6)
-  const over = dir.total(env, eco, sp) > dir.clampMax[sp];
+  const over = eco.total(env, sp) > eco.clampMax(sp);
   const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
   // the line at each node, and the tips each reaches within 60 px (a raft spans 60 px)
   for (let k = 0; k < ids.length && k < 256; k++) {
     const id = ids[k];
-    lineBuf[k] = isFloatNode(eco, nav, id) ? nodeLine(env, nav, id) : NaN;
+    lineBuf[k] = isFloatNode(nav, id) ? nodeLine(env, nav, id) : NaN;
     foodN[k] = 0;
     if (lineBuf[k] !== lineBuf[k]) continue;
-    anchorPx(nav, id, BODY.LINE, pxBuf);
+    nav.anchorPx(id, BODY.LINE, pxBuf);
     const nx = pxBuf[0];
     for (const s of eco.sites(room)) {
       if (s.kind !== 'string' || foodN[k] >= 8) continue;
@@ -606,7 +600,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       if (Math.abs(ax - nx) > FLOAT.RAFT_PX) continue;
       const line = env.water.surfaceY(ax, ay);
       if (line !== line || Math.abs(line - lineBuf[k]) > 10) continue;
-      const len = Math.max(4, stringLength(ax, ay) * (0.2 + 0.8 * b));
+      const len = Math.max(4, eco.stringLength(room, s.index) * (0.2 + 0.8 * b));
       if (Math.abs(line - ay) > len) continue;
       foodList[k * 8 + foodN[k]++] = s.index;
     }
@@ -617,7 +611,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
     if (n <= 0) continue;
     let R = eco.reserves[ci] - dt / FLOAT.HUNGER_S;
     const surface = lineBuf[k];
-    anchorPx(nav, id, BODY.LINE, pxBuf);
+    nav.anchorPx(id, BODY.LINE, pxBuf);
     const hx = pxBuf[0], hy = pxBuf[1];
     let dest = -1;
     if (surface !== surface) {
@@ -625,7 +619,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       let bd = Infinity;
       for (let m = 0; m < ids.length && m < 256; m++) {
         if (lineBuf[m] !== lineBuf[m]) continue;
-        anchorPx(nav, ids[m], BODY.LINE, pxBuf);
+        nav.anchorPx(ids[m], BODY.LINE, pxBuf);
         const d = Math.abs(pxBuf[0] - hx) + Math.abs(pxBuf[1] - hy);
         if (d < bd) { bd = d; dest = ids[m]; }
       }
@@ -655,7 +649,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         if (ids[m] === id || lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
         const c = eco.counts[ids[m] * SPECIES_COUNT + sp];
         if (c < most) continue;
-        anchorPx(nav, ids[m], BODY.LINE, pxBuf);
+        nav.anchorPx(ids[m], BODY.LINE, pxBuf);
         if (Math.abs(pxBuf[0] - hx) > FLOAT.RAFT_PX) continue;
         most = c; big = ids[m];
       }
@@ -687,7 +681,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         let bd = Infinity;
         for (let m = 0; m < ids.length && m < 256; m++) {
           if (foodN[m] <= 0 || ids[m] === id || Math.abs(lineBuf[m] - surface) > 10) continue;
-          anchorPx(nav, ids[m], BODY.LINE, pxBuf);
+          nav.anchorPx(ids[m], BODY.LINE, pxBuf);
           const d = Math.abs(pxBuf[0] - hx) + eco.counts[ids[m] * SPECIES_COUNT + sp] * 4;
           if (d < bd) { bd = d; dest = ids[m]; }
         }
@@ -700,22 +694,22 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         }
       }
       // spawn at high slack: a raft of 4 or more over 0.8, once per raft per cycle
-      if (tide.phase === PHASE.HIGH_SLACK && R > 0.8 && spawned[id] !== tide.cycle && !dir.noBreed[sp]) {
+      if (tide.phase === PHASE.HIGH_SLACK && R > 0.8 && spawned[id] !== tide.cycle && !eco.noBreed(sp)) {
         let raft = 0;
         for (let m = 0; m < ids.length && m < 256; m++) {
           if (lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
-          anchorPx(nav, ids[m], BODY.LINE, pxBuf);
+          nav.anchorPx(ids[m], BODY.LINE, pxBuf);
           if (Math.abs(pxBuf[0] - hx) <= FLOAT.RAFT_PX) raft += eco.counts[ids[m] * SPECIES_COUNT + sp];
         }
         if (raft >= 4) {
           for (let m = 0; m < ids.length && m < 256; m++) {
             if (lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
-            anchorPx(nav, ids[m], BODY.LINE, pxBuf);
+            nav.anchorPx(ids[m], BODY.LINE, pxBuf);
             if (Math.abs(pxBuf[0] - hx) <= FLOAT.RAFT_PX) spawned[ids[m]] = tide.cycle;
           }
           spawned[id] = tide.cycle;
-          const [, cap] = roomRange(env.world.def, room, sp);
-          const k2 = Math.min(1 + rng.int(2), cap - dir.roomTotal(env, eco, room, sp), dir.clampMax[sp] - dir.total(env, eco, sp));
+          const [, cap] = eco.roomRange(room, sp);
+          const k2 = Math.min(1 + rng.int(2), cap - eco.roomTotal(env, room, sp), eco.clampMax(sp) - eco.total(env, sp));
           if (k2 > 0) {
             eco.counts[ci] = n + k2;
             R = (R * n + 0.3 * k2) / (n + k2);
@@ -729,7 +723,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       R = 0;
       eco.reserves[ci] = 0;
       if (rng.chance(Math.min(1, (dt * n) / FLOAT.STARVE_S))) {
-        anchorPx(nav, id, BODY.LINE, pxBuf);
+        nav.anchorPx(id, BODY.LINE, pxBuf);
         eco.addCount(room, id, sp, -1);
         env.events.emit({ kind: 'death', id: -1, species: sp, wx: pxBuf[0], wy: pxBuf[1], by: -1 });
         eco.lightFall(pxBuf[0], pxBuf[1], 12);

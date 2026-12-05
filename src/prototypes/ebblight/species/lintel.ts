@@ -42,12 +42,12 @@
 // a second, then plants its next foot toward the sound. Standing in water, its stilts ring the
 // line every 2 to 4 s.
 //
-// Debug only: the capture scripts may set globalThis.__ebLintel = { id?, goalX?, strike?, hold? }
-// to order a walk to a world x, a strike or a hold. It is read here, never written, and is absent
-// in play. // CONTRACT: EbDebug has no way to order a creature's behaviour; this stands in for one.
+// Debug only: a capture script may order a walk to a world x, a strike or a hold through
+// `__eb.order(id, { goalX?, strike?, hold? })` (EbDebug -> Sim.order -> CreatureStore.order[id]).
+// The order is read in sense(), never written here, and is null in play.
 import {
   BODY, COLS, DT, DYN, H, MAP_COLS, P, PHASE, SENSE_EVERY, SPECIES, SPECIES_COUNT, TILE, W, WHO,
-  type DrawEnv, type SimEnv, type SpeciesDef,
+  type CreatureOrder, type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
 import { hash2, rnd } from '../core/rng';
 import { bond, type Chunk } from '../kit/body';
@@ -56,8 +56,6 @@ import { ground, makeFoot, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
 import { SCRATCH, capsule, clearTones, dot, line1, poly, rim } from '../kit/raster';
 import { aware, driftGhosts, ghostOf, hear, los, makeGhosts, type Ghosts } from '../kit/senses';
-import { isEcoEcology, type EcoEcology } from '../eco/growth';
-import { anchorPx, isEcoNav, type EcoNav } from '../eco/nav';
 import { alarmOf } from './stud';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
@@ -135,14 +133,8 @@ const roomOf = (wx: number, wy: number): number => {
 };
 const simOf = (env: SimEnv, i: number): LintelSim | null => (env.store.sim[i] as LintelSim | null) ?? null;
 
-interface Order { id?: number; goalX?: number; strike?: boolean; hold?: boolean }
 /** The debug order (capture scripts only); see the header. */
-function orderFor(i: number): Order | null {
-  const o = (globalThis as { __ebLintel?: Order }).__ebLintel;
-  if (!o || typeof o !== 'object') return null;
-  if (typeof o.id === 'number' && o.id !== i) return null;
-  return o;
-}
+const orderFor = (env: SimEnv, i: number): CreatureOrder | null => env.store.order[i] ?? null;
 
 const pxBuf = new Float32Array(2);
 const groups = new Uint8Array(2);                // both stilts in one group: one at a time
@@ -305,7 +297,7 @@ function sense(i: number, env: SimEnv): void {
   if (s.noPrey >= LINTEL.NO_PREY_S && !alarm) sc[B.WADE] = 0.6;
   if (beh0 === B.WADE && (s.goal >= 0 || s.wantX === s.wantX)) sc[B.WADE] = 0.6;
   // the debug order
-  const ord = orderFor(i);
+  const ord = orderFor(env, i);
   if (ord) {
     sc.fill(NaN);
     const running = (beh0 === B.STRIKE || beh0 === B.EAT) && (s.strikeT >= 0 || s.liftT >= 0);
@@ -326,7 +318,7 @@ function sense(i: number, env: SimEnv): void {
   }
   // ---- goals ----
   s.stalk = beh === B.STALK;
-  const nav = isEcoNav(env.nav) ? env.nav : null, eco = isEcoEcology(env.eco) ? env.eco : null;
+  const nav = env.nav, eco = env.eco;
   const groundY = (s.feet[0].y + s.feet[1].y) * 0.5;
   if (ord && typeof ord.goalX === 'number' && !ord.strike) { s.wantX = ord.goalX; s.goal = -1; }
   else if (beh === B.FRAME || beh === B.SLEEP || beh === B.STRIKE || beh === B.EAT) {
@@ -337,16 +329,16 @@ function sense(i: number, env: SimEnv): void {
     const q = ghostOf(s.ghosts, best);
     if (q >= 0) s.wantX = s.ghosts.x[q] + s.ghosts.vx[q] * 1.5;
     s.goal = -1;
-  } else if (beh === B.RETREAT && !(nav && eco && nav.highestNode(room, BODY.WADER, nav.step) >= 0)) {
+  } else if (beh === B.RETREAT && !(nav.highestNode(room, BODY.WADER, nav.step) >= 0)) {
     // toward shallower water, upward: test both sides
     const dl = env.water.depth(x - 30, groundY - 1), dr = env.water.depth(x + 30, groundY - 1);
     const gl = padY(env, x - 30, groundY, 20), gr = padY(env, x + 30, groundY, 20);
     const sl = gl === gl ? (dl > 0 ? dl : 0) : 999, sr = gr === gr ? (dr > 0 ? dr : 0) : 999;
     s.wantX = x + (sl < sr ? -40 : 40); s.goal = -1;
-  } else if (nav && eco) {
+  } else {
     if (s.goal < 0 || (beh === B.WADE && s.wantX !== s.wantX)) {
       let g = -1;
-      if (beh === B.ROOST) g = roostNode(eco, nav, x, groundY);
+      if (beh === B.ROOST) g = roostNode(nav, x, groundY);
       else if (beh === B.DOWN) g = st.home[i] >= 0 ? st.home[i] : wadeNode(env, eco, nav, i, x, groundY, true);
       else if (beh === B.WADE) g = wadeNode(env, eco, nav, i, x, groundY, hunger > 0.4, s.badGoal);
       else if (beh === B.RETREAT) g = nav.highestNode(room, BODY.WADER, nav.step);   // upward, to the room's highest ground it may stand on
@@ -357,7 +349,7 @@ function sense(i: number, env: SimEnv): void {
       const here = nav.nearest(x, groundY - 2, BODY.WADER);
       const next = here >= 0 ? (here === s.goal ? s.goal : nav.nextHop(here, s.goal, BODY.WADER, nav.step)) : -1;
       const tgt = next >= 0 && nav.nodes[next].room === room ? next : s.goal;
-      anchorPx(nav, tgt, BODY.WADER, pxBuf);
+      nav.anchorPx(tgt, BODY.WADER, pxBuf);
       const n = nav.nodes[tgt];
       // an exit: walk on through it, past the edge
       s.wantX = n.kind === 'exit' && (n.tx % COLS === 0 || n.tx % COLS === COLS - 1) ? pxBuf[0] + (n.tx % COLS === 0 ? -40 : 40) : pxBuf[0];
@@ -383,13 +375,13 @@ function sense(i: number, env: SimEnv): void {
 }
 
 /** The roost node: r30's Lintel home, else its den, else the highest wader node of the room it is in. */
-function roostNode(eco: EcoEcology, nav: EcoNav, x: number, y: number): number {
+function roostNode(nav: Nav, x: number, y: number): number {
   const here = nav.nearest(x, y - 2, BODY.WADER);
-  if (eco.table.gridded[R30]) {
+  if (nav.table.gridded[R30]) {
     let any = -1;
-    for (const id of eco.table.byRoom[R30]) {
+    for (const id of nav.table.byRoom[R30]) {
       if (nav.anchor(id, BODY.WADER) < 0) continue;
-      if (eco.table.home[id] === SPECIES.LINTEL) { any = id; break; }
+      if (nav.table.home[id] === SPECIES.LINTEL) { any = id; break; }
       if (any < 0 || nav.nodes[id].kind === 'den') any = id;
     }
     if (any >= 0 && here >= 0 && nav.cost(here, any, BODY.WADER, nav.step) < Infinity) return any;
@@ -402,19 +394,19 @@ function roostNode(eco: EcoEcology, nav: EcoNav, x: number, y: number): number {
  *  hungry, else one by its own stream. -1 if none. */
 const cand: number[] = [];
 const nb: number[] = [];
-function wadeNode(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, x: number, y: number, hungry: boolean, skip = -1): number {
+function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: number, hungry: boolean, skip = -1): number {
   const at = nav.nearest(x, y - 2, BODY.WADER);
   if (at < 0) return -1;
   const room = nav.nodes[at].room, step = nav.step;
   cand.length = 0; nb.length = 0;
   nb.push(room);
-  for (const id of eco.table.byRoom[room]) { const l = nav.nodes[id].link; if (l >= 0 && !nb.includes(nav.nodes[l].room)) nb.push(nav.nodes[l].room); }
-  for (const r of nb) for (const id of eco.table.byRoom[r]) {
+  for (const id of nav.table.byRoom[room]) { const l = nav.nodes[id].link; if (l >= 0 && !nb.includes(nav.nodes[l].room)) nb.push(nav.nodes[l].room); }
+  for (const r of nb) for (const id of nav.table.byRoom[r]) {
     const n = nav.nodes[id];
-    if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && eco.table.home[id] === SPECIES.LINTEL))) continue;
+    if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && nav.table.home[id] === SPECIES.LINTEL))) continue;
     const a = nav.anchor(id, BODY.WADER);
     if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
-    anchorPx(nav, id, BODY.WADER, pxBuf);
+    nav.anchorPx(id, BODY.WADER, pxBuf);
     if (Math.abs(pxBuf[0] - x) < 20 && n.room === room) continue;
     cand.push(id);
   }
@@ -423,13 +415,13 @@ function wadeNode(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, x: numbe
     let pickId = -1, most = 0;
     for (const c of cand) {
       const cr = nav.nodes[c].room;
-      anchorPx(nav, c, BODY.WADER, pxBuf);
+      nav.anchorPx(c, BODY.WADER, pxBuf);
       const cx = pxBuf[0];
       let f = 0;
-      for (const id of eco.table.byRoom[cr]) {
+      for (const id of nav.table.byRoom[cr]) {
         const fc = eco.counts[id * SPECIES_COUNT + SPECIES.FLOAT];
         if (fc <= 0) continue;
-        anchorPx(nav, id, BODY.LINE, pxBuf);
+        nav.anchorPx(id, BODY.LINE, pxBuf);
         if (Math.abs(pxBuf[0] - cx) <= LINTEL.ABS_REACH) f += fc;
       }
       // the visible room's Floats are individuals, not counts
@@ -918,7 +910,6 @@ function leave(i: number, env: SimEnv): void {
  *  wades on; water over 45 px sends it to shallower ground; at a pool node with Floats within
  *  60 px, one catch per 60 s when hungry. Starves 180 s at full hunger. */
 function abstractStep(i: number, env: SimEnv, dt: number): void {
-  if (!isEcoEcology(env.eco) || !isEcoNav(env.nav)) return;
   const st = env.store, eco = env.eco, nav = env.nav, body = BODY.WADER, step = nav.step;
   if (st.node[i] < 0) st.node[i] = nav.nearest(st.x[i], st.y[i], body);
   if (st.node[i] < 0) return;
@@ -940,7 +931,7 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     st.timer[i] -= dt;
     if (st.timer[i] > 0) return;
     const from = roomOf(st.x[i], st.y[i]);
-    anchorPx(nav, st.node[i], body, pxBuf);
+    nav.anchorPx(st.node[i], body, pxBuf);
     st.x[i] = pxBuf[0]; st.y[i] = pxBuf[1];
     const to = nav.nodes[st.node[i]].room;
     if (from !== to && from >= 0) eco.log.push(env.tick, `migrate lintel #${i} ${env.world.def.rooms[from]?.id} -> ${env.world.def.rooms[to]?.id}`);
@@ -952,7 +943,7 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
   let beh: number = B.FRAME, goal = -1;
   if (depth > LINTEL.DEEP || (a >= 0 && !nav.legalTile(room, a, body, step))) {
     beh = B.RETREAT;
-    const lt = nav.local(at, body, step), ids = eco.table.byRoom[room];
+    const lt = nav.local(at, body, step), ids = nav.table.byRoom[room];
     let bd = Infinity;
     for (let m = 0; m < ids.length; m++) {
       const tt = nav.anchor(ids[m], body);
@@ -961,33 +952,33 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
       if (c < bd) { bd = c; goal = ids[m]; }
     }
   } else if (alarm) {
-    anchorPx(nav, at, body, pxBuf);
-    const roost = roostNode(eco, nav, pxBuf[0], pxBuf[1] + 2);
+    nav.anchorPx(at, body, pxBuf);
+    const roost = roostNode(nav, pxBuf[0], pxBuf[1] + 2);
     if (roost === at || roost < 0) beh = tide.phase === PHASE.HIGH_SLACK && (st.rest[i] > 0.7 || beh0 === B.SLEEP) ? B.SLEEP : B.ROOST;
     else { beh = B.ROOST; goal = roost; }
   } else if (tide.phase === PHASE.EBB && (beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.RETREAT || (beh0 === B.DOWN && st.target[i] >= 0 && st.target[i] !== at))) {
     // come down within 20 s of the ebb: to its lair, or hungry, after the rafts
     beh = B.DOWN;
     if (beh0 !== B.DOWN) {
-      anchorPx(nav, at, body, pxBuf);
+      nav.anchorPx(at, body, pxBuf);
       st.target[i] = st.hunger[i] >= 0.4 ? wadeNode(env, eco, nav, i, pxBuf[0], pxBuf[1] + 2, true) : st.home[i];
       if (st.target[i] < 0) st.target[i] = st.home[i];
     }
     goal = st.target[i];
   } else {
     // frame here: a catch when Floats come within reach of the pool
-    anchorPx(nav, at, body, pxBuf);
+    nav.anchorPx(at, body, pxBuf);
     const lx = pxBuf[0], ly = pxBuf[1];
     let prey = -1, most = 0;
-    for (const id of eco.table.byRoom[room]) {
+    for (const id of nav.table.byRoom[room]) {
       const c = eco.counts[id * SPECIES_COUNT + SPECIES.FLOAT];
       if (c <= 0) continue;
-      anchorPx(nav, id, BODY.LINE, pxBuf);
+      nav.anchorPx(id, BODY.LINE, pxBuf);
       if (Math.abs(pxBuf[0] - lx) > LINTEL.ABS_REACH || Math.abs(pxBuf[1] - ly) > LINTEL.REACH) continue;
       if (c > most) { most = c; prey = id; }
     }
     if (prey >= 0 && st.hunger[i] >= 0.4 && rnd(st.rng, i) < dt / LINTEL.CATCH_S) {
-      anchorPx(nav, prey, BODY.LINE, pxBuf);
+      nav.anchorPx(prey, BODY.LINE, pxBuf);
       eco.addCount(room, prey, SPECIES.FLOAT, -1);
       env.events.emit({ kind: 'death', id: -1, species: SPECIES.FLOAT, wx: pxBuf[0], wy: pxBuf[1], by: i });
       st.hunger[i] = Math.max(0, st.hunger[i] - CATCH.FLOAT);
@@ -996,7 +987,7 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     st.vx[i] = prey >= 0 ? 0 : st.vx[i] + dt;
     if (beh0 === B.WADE && st.target[i] >= 0 && st.target[i] !== at) { beh = B.WADE; goal = st.target[i]; }
     else if (st.vx[i] >= LINTEL.NO_PREY_S) {
-      anchorPx(nav, at, body, pxBuf);
+      nav.anchorPx(at, body, pxBuf);
       goal = wadeNode(env, eco, nav, i, pxBuf[0], pxBuf[1] + 2, st.hunger[i] >= 0.4);
       if (goal >= 0) { beh = B.WADE; st.target[i] = goal; }
       st.vx[i] = 0;

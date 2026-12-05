@@ -64,6 +64,18 @@ export interface ShaftSource {
   ytop: number;
   slope: number;               // px sideways per px down (`lean`)
   ash: boolean;
+  fallA: number; fallB: number;   // strength down the wall: clip(fallA - dy / fallB, 0, 1)
+  room: number;                // the room that owns the prop (its shaft may light the rooms below through an exit)
+}
+
+/** Round 2 (WD5, R13): the fall of one light prop. Without `fall=` it is the reference painters'
+ *  pair for its light kind. With `fall=<px>` the darkest of the three steps ends that many px
+ *  below the prop's top row (the strength reaches SHAFT_CUTS[0] there), however far that is: the
+ *  room above owns the grille and its shaft is carried through the exit to the line below. */
+export function fallOf(p: PropDef, ash: boolean): [number, number] {
+  const [a, b] = ash ? FALL.ash : FALL.stone;
+  const px = Number(p.args.fall);
+  return p.args.fall !== undefined && Number.isFinite(px) && px > 0 ? [a, px / (a - LIGHT.SHAFT_CUTS[0])] : [a, b];
 }
 
 /** Every light source in the world (any room can light another through an exit). */
@@ -75,9 +87,10 @@ export function shaftSources(world: WorldGrid): ShaftSource[] {
       const ox = r.col * W, oy = r.row * H;
       const lean = Number(p.args.lean ?? 0);
       const light = p.args.light ?? (r.row === 0 || r.lut === 'ash' ? 'ash' : 'stone');
+      const [fallA, fallB] = fallOf(p, light === 'ash');
       out.push({
         x0: ox + p.x * TILE, x1: ox + (p.x + p.w) * TILE, ytop: oy + p.y * TILE,
-        slope: Number.isFinite(lean) ? lean : 0, ash: light === 'ash',
+        slope: Number.isFinite(lean) ? lean : 0, ash: light === 'ash', fallA, fallB, room: r.index,
       });
     }
   }
@@ -144,8 +157,7 @@ export function shaftAt(s: ShaftSource, occ: Uint8Array, wx: number, wy: number)
   const xs = wx - dy * s.slope;
   const edge = Math.min(xs - s.x0, s.x1 - xs);
   if (edge <= 0) return 0;
-  const fall = s.ash ? FALL.ash : FALL.stone;
-  const k = fall[0] - dy / fall[1];
+  const k = s.fallA - dy / s.fallB;
   if (k <= 0) return 0;
   for (let t = 1; t < dy; t++) {
     if (occAt(occ, Math.round(wx - t * s.slope), wy - t)) return 0;

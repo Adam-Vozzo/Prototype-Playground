@@ -52,6 +52,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
     glow: new Float32Array(N), target: new Int16Array(N).fill(-1), home: new Int16Array(N).fill(-1),
     node: new Int16Array(N).fill(-1), timer: new Float32Array(N),
     sim: new Array(N).fill(null), rig: new Array(N).fill(null),
+    order: new Array(N).fill(null),                       // debug orders (Sim.order): null in play
     spawn(species: SpeciesId, wx: number, wy: number, seed: number): number {
       if (species === SPECIES.PLAYER) return -1;
       let i = -1;
@@ -63,7 +64,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
       store.facing[i] = (seed & 1) ? 1 : -1; store.behaviour[i] = 0; store.hold[i] = 0;
       store.hunger[i] = 0.3; store.fear[i] = 0; store.rest[i] = 0; store.reserve[i] = 0.6; store.glow[i] = 0;
       store.target[i] = -1; store.home[i] = -1; store.node[i] = -1; store.timer[i] = 0;
-      store.sim[i] = null; store.rig[i] = null;
+      store.sim[i] = null; store.rig[i] = null; store.order[i] = null;
       return i;
     },
     kill(i: number, by: number) {

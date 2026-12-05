@@ -27,13 +27,10 @@
 import {
   BODY, COLS, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, REL, ROWS, SENSE_EVERY, SPECIES,
   SPECIES_COUNT, TILE, W, WHO,
-  type DrawEnv, type SimEnv, type SpeciesDef,
+  type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
 import { rnd } from '../core/rng';
 import { decay, logistic, pick, relation, relIntensity, relType, urgency2 } from '../kit/brain';
-import { isEcoEcology, type EcoEcology } from '../eco/growth';
-import { anchorPx, isEcoNav, type EcoNav } from '../eco/nav';
-import { roomRange } from '../eco/director';
 
 /** The Stud's numbers (CREATURES.md 2.2, 4.2, 4.3). */
 export const BITE = {
@@ -114,7 +111,7 @@ function strandedWet(env: SimEnv): boolean {
 const pxBuf = new Float32Array(2);
 
 /** Site index -> its nav node, for one room. */
-function siteNode(nav: EcoNav, room: number, site: number): number {
+function siteNode(nav: Nav, room: number, site: number): number {
   const ids = nav.table.byRoom[room];
   for (let k = 0; k < ids.length; k++) if (nav.table.site[ids[k]] === site) return ids[k];
   return -1;
@@ -190,7 +187,7 @@ function pickDisc(env: SimEnv, i: number, s: StudSim, room: number, site: number
 }
 
 /** The best site to graze, scored b over the Studs on it, + 0.25 for the wet band, - distance. */
-function bestSite(env: SimEnv, eco: EcoEcology, nav: EcoNav, i: number, room: number, below: number, out: Float32Array): number {
+function bestSite(env: SimEnv, eco: Ecology, nav: Nav, i: number, room: number, below: number, out: Float32Array): number {
   const st = env.store, sites = eco.sites(room);
   let best = -1, bs = -Infinity;
   for (let k = 0; k < sites.length; k++) {
@@ -222,8 +219,7 @@ const tmp2 = new Float32Array(2);
 function sense(i: number, env: SimEnv): void {
   const st = env.store, s = simOf(env, i);
   if (!s) return;
-  const eco = isEcoEcology(env.eco) ? env.eco : null, nav = isEcoNav(env.nav) ? env.nav : null;
-  if (!eco || !nav) return;
+  const eco = env.eco, nav = env.nav;
   const x = st.x[i], y = st.y[i], room = roomOf(x, y);
   if (room < 0) return;
   const rdef = env.world.def.rooms[room];
@@ -297,7 +293,7 @@ function sense(i: number, env: SimEnv): void {
   const eating = st.behaviour[i] === B.GRAZE;
   const hungry = eating ? hunger > STUD.STOP_HUNGER : hunger > STUD.START_HUNGER;
   sc[B.SIT] = 0.2;
-  const noEat = eco.director.total(env, eco, SPECIES.STUD) > eco.director.clampMax[SPECIES.STUD] && (st.seed[i] & 3) === 0;
+  const noEat = eco.total(env, SPECIES.STUD) > eco.clampMax(SPECIES.STUD) && (st.seed[i] & 3) === 0;
   // graze where it is, or creep to the best site
   let target = -1;
   if (hungry && !noEat) {
@@ -350,7 +346,7 @@ function sense(i: number, env: SimEnv): void {
     for (const id of nav.table.byRoom[room]) {
       const a = nav.anchor(id, BODY.CRAWLER);
       if (a < 0 || nav.depthAt(room, a, nav.step) >= 0) continue;
-      anchorPx(nav, id, BODY.CRAWLER, pxBuf);
+      nav.anchorPx(id, BODY.CRAWLER, pxBuf);
       const d = Math.abs(pxBuf[0] - x) + Math.abs(pxBuf[1] - y);
       if (d < bd) { bd = d; wadeX = Math.round(pxBuf[0]); wadeY = Math.round(pxBuf[1]); }
     }
@@ -384,7 +380,7 @@ function sense(i: number, env: SimEnv): void {
         if (d >= 0 && d < bd) { bd = d; best = id; }
       }
       s.goal = best; s.site = -1;
-      if (best >= 0) { anchorPx(nav, best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y; }
+      if (best >= 0) { nav.anchorPx(best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y; }
     }
   } else if (beh === B.CLIMB) {
     if (prev !== B.CLIMB || s.goal < 0) {
@@ -400,7 +396,7 @@ function sense(i: number, env: SimEnv): void {
         else if (ry < by || (ry === by && d < bd)) { by = ry; bd = d; best = id; }
       }
       s.goal = best; s.site = -1;
-      if (best >= 0) { anchorPx(nav, best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y - 5; }
+      if (best >= 0) { nav.anchorPx(best, BODY.CRAWLER, pxBuf); s.gx = pxBuf[0]; s.gy = pxBuf[1]; } else { s.gx = x; s.gy = y - 5; }
     }
   } else if (beh === B.SIT) {
     s.goal = -1; s.gx = x; s.gy = y;
@@ -408,9 +404,9 @@ function sense(i: number, env: SimEnv): void {
   // bud: reserve over 0.9 on a site over 0.6, the room under its cap, the map under the clamp
   if (beh === B.GRAZE && st.reserve[i] > 0.9 && s.site >= 0 && st.timer[i] <= 0) {
     const b = eco.biomass[room * MAX_SITES + s.site];
-    if (b > 0.6 && !eco.director.noBreed[SPECIES.STUD] && rnd(st.rng, i) < SENSE_DT / STUD.BUD_S) {
-      const [, cap] = roomRange(env.world.def, room, SPECIES.STUD);
-      if (eco.director.roomTotal(env, eco, room, SPECIES.STUD) < cap && eco.director.total(env, eco, SPECIES.STUD) < eco.director.clampMax[SPECIES.STUD]) {
+    if (b > 0.6 && !eco.noBreed(SPECIES.STUD) && rnd(st.rng, i) < SENSE_DT / STUD.BUD_S) {
+      const [, cap] = eco.roomRange(room, SPECIES.STUD);
+      if (eco.roomTotal(env, room, SPECIES.STUD) < cap && eco.total(env, SPECIES.STUD) < eco.clampMax(SPECIES.STUD)) {
         const bx = passable(env, x + 4, y) ? x + 4 : x - 4;
         if (passable(env, bx, y)) {
           const j = st.spawn(SPECIES.STUD, bx, y, (st.seed[i] * 2654435761 + env.tick) >>> 0);
@@ -472,9 +468,9 @@ function update(i: number, env: SimEnv): void {
       s.rightT -= DT;
       if (s.rightT <= 0) {
         st.y[i] = Math.round(st.y[i]);
-        if (!passable(env, st.x[i], st.y[i]) && isEcoNav(env.nav)) {
+        if (!passable(env, st.x[i], st.y[i])) {
           const n = env.nav.nearest(st.x[i], st.y[i], BODY.CRAWLER);
-          if (n >= 0) { anchorPx(env.nav, n, BODY.CRAWLER, pxBuf); st.x[i] = Math.round(pxBuf[0]); st.y[i] = Math.round(pxBuf[1]); }
+          if (n >= 0) { env.nav.anchorPx(n, BODY.CRAWLER, pxBuf); st.x[i] = Math.round(pxBuf[0]); st.y[i] = Math.round(pxBuf[1]); }
         }
         st.behaviour[i] = B.SIT; st.hold[i] = 0;
       }
@@ -486,7 +482,7 @@ function update(i: number, env: SimEnv): void {
       if (s.clampT <= 0) st.fear[i] = Math.min(st.fear[i], 0.2);
     }
   } else if (beh === B.GRAZE) {
-    if (isEcoEcology(env.eco) && s.site >= 0 && room >= 0) {
+    if (s.site >= 0 && room >= 0) {
       const eco = env.eco;
       const b = eco.biomass[room * MAX_SITES + s.site];
       const want = BITE.GRAZE * DT;
@@ -501,7 +497,7 @@ function update(i: number, env: SimEnv): void {
     }
   } else if (beh === B.CREEP || beh === B.LIGHT || beh === B.SHELTER || beh === B.CLIMB) {
     // a light-fall it reached feeds it at the light-fall's b
-    if (beh === B.CREEP && s.site < 0 && isEcoEcology(env.eco) && room >= 0) {
+    if (beh === B.CREEP && s.site < 0 && room >= 0) {
       const v = env.eco.fallFood(room, x, y, 12);
       if (v > 0) st.reserve[i] += BITE.RESTORE * v * DT;
     }
@@ -614,9 +610,9 @@ const NUDGE = [5, 0, -5, 0, 0, 5, 0, -5, 5, 5, -5, -5, 5, -5, -5, 5, 10, 0, -10,
 function enter(i: number, env: SimEnv): void {
   const st = env.store;
   let x = Math.round(st.x[i]), y = Math.round(st.y[i]);
-  if (!env.nav.legal(x, y, BODY.CRAWLER) && isEcoNav(env.nav)) {
+  if (!env.nav.legal(x, y, BODY.CRAWLER)) {
     const n = env.nav.nearest(x, y, BODY.CRAWLER);
-    if (n >= 0) { anchorPx(env.nav, n, BODY.CRAWLER, pxBuf); x = Math.round(pxBuf[0]); y = Math.round(pxBuf[1]); }
+    if (n >= 0) { env.nav.anchorPx(n, BODY.CRAWLER, pxBuf); x = Math.round(pxBuf[0]); y = Math.round(pxBuf[1]); }
   }
   // several Studs realised from one node: each takes a free pixel near the anchor
   const taken = (px: number, py: number) => {
@@ -665,9 +661,9 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
 const scoreBuf = new Float32Array(256);
 const nbRooms: number[] = [];
 
-function exitRooms(eco: EcoEcology, nav: EcoNav, room: number): number[] {
+function exitRooms(nav: Nav, room: number): number[] {
   nbRooms.length = 0;
-  for (const id of eco.table.byRoom[room]) {
+  for (const id of nav.table.byRoom[room]) {
     const l = nav.nodes[id].link;
     if (l < 0) continue;
     const r = nav.nodes[l].room;
@@ -677,16 +673,15 @@ function exitRooms(eco: EcoEcology, nav: EcoNav, room: number): number[] {
 }
 
 /** A room already holds its CREATURES.md 4.1 maximum of Studs: migration must not add to it. */
-function full(env: SimEnv, eco: EcoEcology, room: number): boolean {
-  const [, cap] = roomRange(env.world.def, room, SPECIES.STUD);
-  return eco.director.roomTotal(env, eco, room, SPECIES.STUD) >= cap;
+function full(env: SimEnv, eco: Ecology, room: number): boolean {
+  const [, cap] = eco.roomRange(room, SPECIES.STUD);
+  return eco.roomTotal(env, room, SPECIES.STUD) >= cap;
 }
 
 function abstractCount(room: number, env: SimEnv, dt: number): void {
-  if (!isEcoEcology(env.eco) || !isEcoNav(env.nav)) return;
   const eco = env.eco, nav = env.nav;
   const sp = SPECIES.STUD, body = BODY.CRAWLER, step = nav.step;
-  const ids = eco.table.byRoom[room];
+  const ids = nav.table.byRoom[room];
   if (!ids.length) return;
   const rdef = env.world.def.rooms[room];
   const crust = rdef && rdef.biome === 'tidal' && typeof rdef.tideHigh === 'number' ? rdef.tideHigh : -1;
@@ -694,15 +689,14 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   const climb = alarmOf(env) && (crust >= 0 || bottom);
   const wadeOut = strandedWet(env);
   const rng = env.rng.world;
-  const dir = eco.director;
-  const over = dir.total(env, eco, sp) > dir.clampMax[sp];
+  const over = eco.total(env, sp) > eco.clampMax(sp);
   const isFood = (id: number) => {
-    const s = eco.table.site[id];
+    const s = nav.table.site[id];
     return s >= 0 && eco.sites(room)[s]?.kind !== 'string';
   };
   // score of each node as a place to graze
   for (let k = 0; k < ids.length; k++) {
-    const id = ids[k], s = eco.table.site[id], a = nav.anchor(id, body);
+    const id = ids[k], s = nav.table.site[id], a = nav.anchor(id, body);
     scoreBuf[k] = -Infinity;
     if (!isFood(id) || a < 0 || nav.depthAt(room, a, step) >= 0) continue;
     const b = eco.biomass[room * MAX_SITES + s];
@@ -768,10 +762,10 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           if (ry < bestRow || (ry === bestRow && dest >= 0 && lt[m] < destCost)) { bestRow = ry; dest = ids[m]; destCost = lt[m]; }
         }
       } else {
-        const s = eco.table.site[id];
+        const s = nav.table.site[id];
         const b = s >= 0 ? eco.biomass[room * MAX_SITES + s] : 0;
         const food = isFood(id) && b >= STUD.MOVE_B && !eco.siteWet(room, s);
-        anchorPx(nav, id, body, pxBuf);
+        nav.anchorPx(id, body, pxBuf);
         const fall = eco.fallFood(room, pxBuf[0], pxBuf[1], STUD.LURE_PX);
         // the share of its time a Stud at this node grazes: what keeps its reserve up
         const g = over && (k & 1) === 0 ? 0 : clamp01((1 - R) / 0.3);
@@ -792,10 +786,10 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         }
         if (dest < 0 && !food && fall <= 0 && !climb) {
           // nothing here: the nearest fed site through an exit
-          for (const nb of exitRooms(eco, nav, room)) {
+          for (const nb of exitRooms(nav, room)) {
             if (full(env, eco, nb)) continue;                    // never into a room at its cap (CREATURES.md 4.1)
-            for (const c of eco.table.byRoom[nb]) {
-              const sc = eco.table.site[c];
+            for (const c of nav.table.byRoom[nb]) {
+              const sc = nav.table.site[c];
               if (sc < 0 || eco.sites(nb)[sc]?.kind === 'string') continue;
               if (eco.biomass[nb * MAX_SITES + sc] < 0.4) continue;
               const cost = nav.cost(id, c, body, step);
@@ -804,9 +798,9 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           }
         }
         // bud
-        if (food && R > 0.9 && b > 0.6 && !dir.noBreed[sp] && rng.chance((dt * n) / STUD.BUD_S)) {
-          const [, cap] = roomRange(env.world.def, room, sp);
-          if (dir.roomTotal(env, eco, room, sp) < cap && dir.total(env, eco, sp) < dir.clampMax[sp]) {
+        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && rng.chance((dt * n) / STUD.BUD_S)) {
+          const [, cap] = eco.roomRange(room, sp);
+          if (eco.roomTotal(env, room, sp) < cap && eco.total(env, sp) < eco.clampMax(sp)) {
             eco.counts[ci] = n + 1;
             R = (R * n + 0.5) / (n + 1) - 0.1;
             n += 1;
@@ -828,7 +822,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       R = 0;
       eco.reserves[ci] = 0;
       if (rng.chance(Math.min(1, (dt * n) / STUD.STARVE_S))) {
-        anchorPx(nav, id, body, pxBuf);
+        nav.anchorPx(id, body, pxBuf);
         eco.addCount(room, id, sp, -1);
         env.events.emit({ kind: 'death', id: -1, species: sp, wx: pxBuf[0], wy: pxBuf[1], by: -1 });
         eco.lightFall(pxBuf[0], pxBuf[1], 8);

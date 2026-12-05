@@ -25,9 +25,12 @@
 //                            ghost is replaced when all slots are full. Returns the awareness.
 //   driftGhosts(g, slow)     unseen ghosts keep moving at `slow` (0.7) of their last velocity and
 //                            lose confidence (techniques.md 3.5 item 22); call at the sense rate.
+//   createSenseTrace()       round 2 (EB6): the debug record of what each animal's last sense()
+//                            found (contracts `SenseTrace`, `SimEnv.trace`). Off in play; the sim
+//                            never reads it. A species writes its slots only while `trace.on`.
 //   makeGhosts(slots)        1 to 4 slots (CREATURES.md 0.1: 1 Float, Stud, Caisson; 2 Lintel,
 //                            Shutter; 3 Turnkey). Ghosts.a is the awareness, used as confidence.
-import { DT, SENSE_EVERY, TILE, type SimEnv, type Who, type WorldGrid } from '../contracts';
+import { DT, MAX_CREATURES, SENSE_EVERY, TILE, type SenseTrace, type SimEnv, type Who, type WorldGrid } from '../contracts';
 import { rnd } from '../core/rng';
 
 const SENSE_DT = SENSE_EVERY * DT;
@@ -164,4 +167,25 @@ export function driftGhosts(g: Ghosts, slow: number): void {
 export function ghostOf(g: Ghosts, target: number): number {
   for (let q = 0; q < g.n; q++) if (g.id[q] === target) return q;
   return -1;
+}
+
+/** The sense overlay's data (contracts `SenseTrace`): one slot per creature index, off in play.
+ *  core/sim.ts makes one per sim as `env.trace`. Nothing in the sim may read it. */
+export function createSenseTrace(): SenseTrace {
+  const N = MAX_CREATURES;
+  const t: SenseTrace = {
+    on: false,
+    tick: new Int32Array(N).fill(-1),
+    range: new Float32Array(N), axisX: new Float32Array(N), axisY: new Float32Array(N), coneCos: new Float32Array(N).fill(-1),
+    seen: new Int16Array(N).fill(-1), seenA: new Float32Array(N),
+    heard: new Float32Array(N), heardX: new Float32Array(N), heardY: new Float32Array(N),
+    felt: new Int16Array(N).fill(-1),
+    note(i, tick) {
+      if (!t.on || i < 0 || i >= N) return;
+      t.tick[i] = tick;
+      t.range[i] = 0; t.axisX[i] = 0; t.axisY[i] = 0; t.coneCos[i] = -1;
+      t.seen[i] = -1; t.seenA[i] = 0; t.heard[i] = 0; t.heardX[i] = 0; t.heardY[i] = 0; t.felt[i] = -1;
+    },
+  };
+  return t;
 }

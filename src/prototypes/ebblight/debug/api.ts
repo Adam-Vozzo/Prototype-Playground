@@ -62,7 +62,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
   if (mountSignal.aborted) ctl.abort();
   else mountSignal.addEventListener('abort', () => ctl.abort(), { once: true });
 
-  let seed = (game.sim as unknown as { seed?: number }).seed ?? urlSeed;
+  let seed = game.sim.seed ?? urlSeed;
   let followId: number | null = null;
   const overlay = createOverlay(game);
 
@@ -196,6 +196,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
       }
       return out;
     },
+    order(id, order) { game.sim.order(id, order); },
     follow(id) {
       followId = id;
       if (id === null || id === 0) game.setView(-1);   // back to the player
@@ -234,20 +235,17 @@ export function install(game: Game, mountSignal: AbortSignal): void {
     seedOf() { return seed; },
     playerState() {
       const env = game.sim.env, p = env.player;
-      const ws = game.sim as unknown as { deadTicks?: number };
       return {
         alive: p.alive, curled: p.curled, wakeDen: p.wakeDen, reserve: p.reserve, glow: p.glow,
-        room: roomIdOf(env.view.room), deadTicks: ws.deadTicks ?? 0, god: game.godmode,
+        room: roomIdOf(env.view.room), deadTicks: game.sim.deadTicks, god: game.godmode,
       };
     },
     fallCount(room) {
-      const eco = game.sim.env.eco as unknown as { fallCount?: (r: number) => number };
-      return eco.fallCount ? eco.fallCount(room === undefined ? game.sim.env.view.room : roomIndex(room)) : 0;
+      return game.sim.env.eco.fallCount(room === undefined ? game.sim.env.view.room : roomIndex(room));
     },
     ecoLog() {
-      const eco = game.sim.env.eco as unknown as { log?: { drain(out: string[]): void } };
       const out: string[] = [];
-      eco.log?.drain(out);
+      game.sim.env.eco.log.drain(out);
       return out;
     },
     biteAt(wx, wy, r = 2) { return game.sim.env.eco.bite(wx, wy, r); },

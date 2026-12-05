@@ -14,7 +14,7 @@
 // Two half-steps of 1/120 s per tick, positions integrated exactly under constant gravity, so the
 // jump's apex is 121^2 / (2 x 520) = 14.1 px and its span at 50 px/s is 23.3 px.
 import {
-  BITE, COLS, DT, MAP_COLS, MAX_SITES, ROWS, SPECIES, TILE, TILE_ID, WHO,
+  BITE, COLS, DT, MAP_COLS, MAX_SITES, PLAYER_BODY, PLAYER_MOVE, ROWS, SPECIES, TILE, TILE_ID, WHO,
   type Input, type Player, type PlayerView, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
 } from '../contracts';
 import { createRig, type BodyPose, type PoseName } from './rig';
@@ -22,13 +22,15 @@ import { createRig, type BodyPose, type PoseName } from './rig';
 /* ---------- tuning: CREATURES.md 3.3 ---------- */
 const RUN = 56, RUN_ACC = RUN / 0.12, RUN_DEC = RUN / 0.08;
 const SNEAK = 20, CRAWL = 12, STARVE_RUN = 0.75;
-const GRAV = 520, JUMP_V = 121, AIR = 50, AIR_CTRL = 0.6, MIN_JUMP = 6;
+// Round 2 (R13): the numbers world/validate.ts must agree with live in contracts (PLAYER_MOVE,
+// PLAYER_BODY): change them there, never here.
+const GRAV: number = PLAYER_MOVE.GRAV, JUMP_V: number = PLAYER_MOVE.JUMP_V, AIR: number = PLAYER_MOVE.AIR, AIR_CTRL = 0.6, MIN_JUMP = 6;
 const COYOTE = 6, BUFFER = 6;                         // ticks
 const TERMINAL = 200;
 const LOUD_FALL = 10, STUN_FALL = 60, STUN_FALL_2 = 120, STUN_T = 1, STUN_T_2 = 2.5;
-const CLIMB_UP = 18, CLIMB_DOWN = 24, CLIMB_SIDE = 14, GRIP = 3, SLIDE = 6;
+const CLIMB_UP: number = PLAYER_MOVE.CLIMB_UP, CLIMB_DOWN = 24, CLIMB_SIDE = 14, GRIP: number = PLAYER_MOVE.GRIP_S, SLIDE = 6;
 const WALL_JUMP_UP = 10, WALL_JUMP_OUT = 16;
-const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUOY = 4, LEAP = 10;
+const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUOY = 4, LEAP: number = PLAYER_MOVE.LEAP;
 const SWIM_DRAG = 8;                                  // 1/s: how fast the body takes the swim speed
 /* ---------- glow and reserve: CREATURES.md 3.2 ---------- */
 const GLOW_MIN = 0.05, GLOW_UP = 1.2, GLOW_DOWN = 2.0, EMBER_T = 0.15;
@@ -46,7 +48,8 @@ const SWOLLEN_B = 0.9;                                // a rivet colony this ful
 const REST_HOLD = 60, LIE_AFTER = 15;                 // ticks: curl after 1 s, lie down after 0.25 s
 
 /* ---------- the body ---------- */
-const BW = 14, STAND_H = 6, LOW_H = 5, CLIMB_W = 5, CLIMB_H = 14, HEAD_OFF = 4.5;
+const BW: number = PLAYER_BODY.RUN_W, STAND_H: number = PLAYER_BODY.RUN_H, LOW_H: number = PLAYER_BODY.LOW_H;
+const CLIMB_W: number = PLAYER_BODY.CLIMB_W, CLIMB_H: number = PLAYER_BODY.CLIMB_H, HEAD_OFF: number = PLAYER_BODY.HEAD_OFF;
 const EPS = 1e-4;
 
 type Mode = 'ground' | 'air' | 'wall' | 'ladder' | 'swim' | 'curl' | 'dead';

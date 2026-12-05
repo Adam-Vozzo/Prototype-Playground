@@ -292,8 +292,8 @@ async function preroll(s, script) {
  *  name    the file name (default sheet-SPECIES-SCRIPT)
  *  tile    the player's tile for this sheet (default the room's in "player")
  *  spawn   [tx, ty] where to spawn the creature if none is in the room; fresh: true always spawns
- *  order   the Lintel's debug order ({ goalX, strike, hold }), set as globalThis.__ebLintel for
- *          this creature while the sheet runs (species/lintel.ts reads it; absent in play)
+ *  order   the Lintel's debug order ({ goalX, strike, hold }), given with __eb.order(id, order) for
+ *          this creature while the sheet runs (contracts CreatureOrder; null in play)
  *  aim     'float': first walk the Lintel (held) under a real Float of the room, then order the strike
  *  pre     ticks to run after spawning and ordering, before the sheet starts */
 async function cmdSheet(s, o = {}) {
@@ -307,7 +307,6 @@ async function cmdSheet(s, o = {}) {
   if (species !== 'player') {
     id = await s.page.evaluate((o) => {
       const eb = window.__eb;
-      window.__ebLintel = undefined;
       const found = o.fresh ? null : eb.list(o.room).find((c) => c.species === o.species && c.real);
       if (found) return found.id;
       try { return eb.spawn(o.species, o.spawn[0], o.spawn[1]); } catch { return -1; }
@@ -327,23 +326,23 @@ async function cmdSheet(s, o = {}) {
       if (!fl.length || !me) return { ok: false, why: 'no real Float in the room' };
       fl.sort((a, b) => Math.abs(a.wx - me.wx) - Math.abs(b.wx - me.wx));
       const f = fl[0];
-      window.__ebLintel = { id: o.id, goalX: f.wx };
+      eb.order(o.id, { goalX: f.wx });
       let under = -1;
       for (let k = 0; k < 1800; k++) {
         eb.step(1);
         const a = L().find((c) => c.id === o.id), b = L().find((c) => c.id === f.id);
         if (!a || !b) break;
-        window.__ebLintel = { id: o.id, goalX: b.wx };
+        eb.order(o.id, { goalX: b.wx });
         if (Math.abs(a.wx - b.wx) < 6) { under = k; break; }
       }
-      window.__ebLintel = { id: o.id, strike: true };
+      eb.order(o.id, { strike: true });
       let started = -1;
       for (let k = 0; k < 60; k++) { if (L().find((c) => c.id === o.id)?.behaviour === 'b2') { started = k; break; } eb.step(1); }
       return { ok: started >= 0, under, started, float: f.id };
     }, { room, id });
     log(`  ${name}: aim at Float #${r.float ?? '-'}: under its span after ${r.under} ticks, strike ${r.ok ? `began after ${r.started}` : `did not begin (${r.why ?? 'not under the span'})`}`);
   } else if (o.order) {
-    await s.page.evaluate((o) => { window.__ebLintel = { ...o.order, id: o.id }; }, { order: o.order, id });
+    await s.page.evaluate((o) => { window.__eb.order(o.id, o.order); }, { order: o.order, id });
   }
   if (o.pre) await s.page.evaluate((n) => window.__eb.step(n), o.pre);
   const last = await preroll(s, script);
@@ -352,7 +351,7 @@ async function cmdSheet(s, o = {}) {
     eb.input(o.last.input, o.frames * o.every + 1);
     const u = eb.sheet({ id: o.id, frames: o.frames, every: o.every, cols: o.cols, scale: o.scale, pad: 8 });
     eb.input({}, 0);
-    window.__ebLintel = undefined;
+    if (o.id > 0) eb.order(o.id, null);
     return u;
   }, { id, frames, every, cols, scale, last });
   writeDataUrl(join(outDir, `${name}.png`), url);

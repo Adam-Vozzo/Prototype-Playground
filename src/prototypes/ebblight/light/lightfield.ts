@@ -214,6 +214,7 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
       const s = 0.2 + 0.95 * (grateOf(wx, sy - 2, roomAt(wx, sy - 2)) > 0 ? 1 : 0) + 0.9 * foodAt(wx, sy - 4, -1) + 0.7 * organOf(wx, sy - 3);
       return s > 1.4 ? 1.4 : s;
     },
+    get attached() { return bake ? room : -1; },   // round 2 (PF1)
     attach(r, b) {
       room = r;
       bake = b;

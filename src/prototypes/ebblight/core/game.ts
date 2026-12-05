@@ -1,7 +1,9 @@
 // The browser composition root (ENGINE.md 1, 3.2, 3.4, 4.4): sim, bakers, pipeline and shell;
 // the view, the bake queue, the room cut, the tier governor and stats. Browser only.
 //
-// Bake queue. Every room is baked (terrain, then light solve) once, in background slices of
+// Bake queue. The bakes themselves are the sim's (`Sim.bakery`, core/bakery.ts: the same CPU code
+// in Node and in the browser); this file only decides when their steps run and uploads the result.
+// Every room is baked (terrain, then light solve) once, in background slices of
 // 1.8 ms or whatever is left under 12 ms of frame work, nearest first: the rooms through the
 // visible room's exits (the one beyond the exit nearest the player first), then the rest by map
 // distance. The start room and its neighbours are baked behind the boot status line.
@@ -11,8 +13,8 @@
 // After a cut the game re-shows the wanted rooms (no upload) so they are the most recent and
 // only rooms no longer wanted are evicted.
 // The cut. Sim step 7 moves the view; right after that tick the game finishes the room's bake
-// if it is not ready (the frame waits; the sim cannot tell), shows it, attaches its light maps
-// and settles the cosmetic step 20 times.
+// if it is not ready (the frame waits; the sim cannot tell), shows it, has the sim attach its
+// light maps (`Sim.attachView`) and settles the cosmetic step 20 times.
 // Rest. While the player is curled the loop runs exactly REST_TICKS ticks a frame (RULINGS R4).
 // Death. The sim holds 2 s on the body, skips to the next low slack and wakes the player at its
 // wake den by itself (core/sim.ts step 9); the view change it makes is cut here like any other.
@@ -22,17 +24,13 @@
 // Input.pause).
 import {
   DIRTY, FX_EVERY, MAP_COLS, MAX_DRAWN, MAX_LIGHT_GROUPS, MAX_SITES, ROOM_COUNT, TILE, TILE_ID, W, H, COLS, ROWS, WHO,
-  type Baker, type DebugView, type DrawEnv, type FrameInputs, type Game, type Input, type LightBaker,
-  type LightSwitches, type Pipeline, type RoomBake, type Shell, type Stats, type Tier, type WorldSource,
+  type DebugView, type DrawEnv, type FrameInputs, type Game, type Input,
+  type LightSwitches, type Pipeline, type RoomBake, type Series, type Shell, type Stats, type Tier, type WorldSource,
 } from '../contracts';
-import { createBaker } from '../bake/bake';
-import { MACHINES, PROP_PAINTERS } from '../bake/machines/index';
 import { createParticles } from '../fx/particles';
 import { createStrings } from '../fx/strings';
 import { createDynLayer, createLampList } from '../gfx/dynlayer';
 import { createPipeline } from '../gfx/pipeline';
-import { isEcoEcology } from '../eco/growth';
-import { createLightBaker } from '../light/lightbake';
 import { startLoop, type Loop } from './loop';
 import { createSim, roomIdOf, type WorldSim } from './sim';
 
@@ -54,20 +52,15 @@ const REST_TICKS = 6;                    // ticks a frame while curled (RULINGS 
 
 const NULL_PIPELINE: Pipeline = {
   tier: 'C', setTier() {}, hold() {}, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
+  onContext: null, warm: () => Promise.resolve(), uploadBytes: 0,
 };
 
-interface Job { stage: 0 | 1 | 2 | 3; gen: Generator<number, unknown, void> | null; bake: RoomBake | null }
+/** Round 2 (PF3): the new Stats fields are named in contracts and still empty here. The game
+ *  core builder fills them (rounds/round-2-interfaces.md section 11). */
+const NO_SERIES: Series = { n: 0, median: 0, p95: 0, p99: 0, max: 0, over3x: 0 };
 
 export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game {
   let sim: WorldSim = createSim(src, opts.seed);
-  let baker: Baker, lightBaker: LightBaker;
-  const makeBakers = () => {
-    baker = createBaker(sim.env.world, sim.seed);
-    for (const m of MACHINES) baker.register(`machine:${m.kind}`, m.paint);
-    for (const m of PROP_PAINTERS) baker.register(m.kind, m.paint);   // den valves: `prop valve ...`
-    lightBaker = createLightBaker(sim.env.world);
-  };
-  makeBakers();
 
   let pipeline: Pipeline = NULL_PIPELINE;
   let failed = false;
@@ -109,29 +102,15 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   };
   buildTopology();
 
-  let jobs: Job[] = [];
-  const resetJobs = () => { jobs = Array.from({ length: ROOM_COUNT }, () => ({ stage: 0, gen: null, bake: null })); };
-  resetJobs();
-  const bakeOf = (r: number): RoomBake | null => (jobs[r].stage === 3 ? jobs[r].bake : null);
+  // The bakes are the sim's own (Sim.bakery): a reset makes a new sim and so a new bakery.
+  const bakeOf = (r: number): RoomBake | null => sim.bakery.bakeOf(r);
 
-  /** Advance room r's bake by one generator step; true when it is finished. */
+  /** Advance room r's bake by one generator step; true when nothing is left to do for it. */
   const stepJob = (r: number): boolean => {
-    const j = jobs[r];
-    const def = sim.env.world.def.rooms[r];
-    if (j.stage === 3) return true;
-    if (j.stage === 0) { j.gen = baker.bake(def); j.stage = 1; }
-    const res = j.gen!.next();
-    if (!res.done) return false;
-    if (j.stage === 1) {
-      j.bake = res.value as RoomBake;
-      j.gen = lightBaker.solve(def, j.bake);
-      j.stage = 2;
-      return false;
-    }
-    j.stage = 3;
-    j.gen = null;
-    bgStats.bakedAt[r] = performance.now();
-    return true;
+    const was = sim.bakery.bakeOf(r) !== null;
+    const done = sim.bakery.step(r);
+    if (!was && sim.bakery.bakeOf(r) !== null) bgStats.bakedAt[r] = performance.now();
+    return done;
   };
   const ensure = (r: number) => { while (!stepJob(r)) { /* the cut waits for the bake */ } };
 
@@ -219,7 +198,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     for (const n of neighbours[r]) if (isHeld(n)) { pipeline.show(roomIdOf(n)); touch(n); }
     pipeline.show(roomIdOf(r));
     touch(r);
-    sim.env.light.attach(r, bakeOf(r));
+    sim.attachView();                              // r is the visible room: its bake goes to the light field (PF1)
     strings.enterRoom(drawEnv);
     particles.enterRoom(drawEnv);
     for (let i = 0; i < SETTLE_STEPS; i++) cosmetic();
@@ -236,7 +215,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       const b = bakeOf(e.room);
       if (!b) continue;
       const ox = (e.room % MAP_COLS) * W, oy = Math.floor(e.room / MAP_COLS) * H;
-      baker.stampBite(b, e.wx - ox, e.wy - oy, e.r);
+      sim.bakery.stampBite(e.room, e.wx - ox, e.wy - oy, e.r);
       // a held room that is not visible gets its patch now; the visible one in render()
       if (e.room !== sim.env.view.room && isHeld(e.room) && b.dirty & (DIRTY.MARK | DIRTY.FOOD)) pipeline.patch(b);
     }
@@ -278,7 +257,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     lamps.clear();
     strings.draw(drawEnv);
     sim.population.draw(drawEnv);
-    if (isEcoEcology(env.eco)) env.eco.drawFalls(drawEnv);   // light-falls: E1 / E2 on the spot, a gut lamp
+    env.eco.drawFalls(drawEnv);                   // light-falls: E1 / E2 on the spot, a gut lamp
     for (const m of env.world.movers) if (m.room === r) m.draw(drawEnv);
     sim.player.draw(drawEnv);
     particles.draw(drawEnv);
@@ -313,7 +292,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     }
     for (let i = 0; i < ROOM_COUNT && performance.now() - t0 < budget; i++) {
       const r = order[i];
-      while (jobs[r].stage !== 3 && performance.now() - t0 < budget) stepJob(r);
+      while (performance.now() - t0 < budget && !stepJob(r)) { /* one generator step at a time */ }
     }
     ms.background += performance.now() - t0;
   };
@@ -418,9 +397,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
       sim = createSim(src, seed);
       sim.godmode = god;
       drawEnv.sim = sim.env;
-      makeBakers();
       buildTopology();
-      resetJobs();
       bindSites();
       shown = -1;
       const v = sim.env.view.room;
@@ -458,8 +435,13 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
           particles: 0, passes: pipeline.tier === 'C' ? 2 : 4,
         },
         tide: { t: t.t, phase: t.phase, level: t.level },
+        // round 2 (PF3, PF5, PF7, PF8): named in contracts, measured by the game core builder
+        frames: { cpu: NO_SERIES, background: NO_SERIES, uploadBytes: NO_SERIES },
+        heap: null, cut: null, skip: null,
+        boot: { totalMs: 0, compileMs: 0, warmMs: 0, longestTaskMs: 0 },
       };
     },
+    resetStats() { /* round 2 (PF3): the game core builder starts a new window here */ },
     dispose() {
       disposed = true;
       loop?.stop();

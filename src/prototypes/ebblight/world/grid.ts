@@ -101,6 +101,13 @@ export function createGrid(def: WorldDef): WorldGrid {
       for (const i of doorTiles[d]) tiles[i] = t;
       g.version++;
     },
+    doorAt(tx, ty) {
+      // round 2 (WD4): which door owns this tile, open or shut (a handful of doors: a scan is fine)
+      if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return null;
+      const i = ty * WORLD_COLS + tx;
+      for (let d = 0; d < doorIds.length; d++) if (doorTiles[d].includes(i)) return doorIds[d];
+      return null;
+    },
   };
   return g;
 }

@@ -15,9 +15,8 @@ import { fbm, hash2 } from '../core/rng';
 // grow): 0 none, 1 mortar joint, 2 rivet head, 3 lip or soffit edge. Bits 2-3 are the material
 // class R2 asks for: 0 none (an opening or far hall), 1 brick (any masonry: brick, ashlar),
 // 2 iron, 3 copper. Write both with `setSub`, read them with `subFeature` / `subMaterial`.
-// CONTRACT: contracts.ts section 4 describes PaintCtx.substrate as the feature only; R2's
-// material class is packed into bits 2-3 of the same byte. Requested: document the packing in
-// the contract and add `substrate` to RoomBake so Studs and the validator can read it.
+// The packing is in the contract since round 2 (`RoomBake.substrate`, which is this same array:
+// the bake keeps it, so growth seeded in play can read the back plane).
 export const SUB = {
   NONE: 0, JOINT: 1, RIVET: 2, LIP: 3, FEATURE_MASK: 0x03,
   MAT_NONE: 0x00, MAT_BRICK: 0x04, MAT_IRON: 0x08, MAT_COPPER: 0x0c, MAT_MASK: 0x0c,
