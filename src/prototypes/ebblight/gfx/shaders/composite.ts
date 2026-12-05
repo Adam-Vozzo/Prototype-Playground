@@ -229,8 +229,7 @@ void main() {
 
   /* ---------- the four families at this pixel (uniform flow: derivatives first) ---------- */
   float amb = sw(SW_AMB) ? lt.r * 255.0 * u_ambDec : 0.0;
-  bool underAmb = hasLine && p.y > line0 && (waterTile(p) || (solid0 && waterTile(p + ivec2(round(n0 * 3.0)))));
-  if (underAmb) amb *= u_ambUnder;
+  if (under) amb *= u_ambUnder;
   float kAll = lt.b * 255.0 / 100.0;
   float kOrg = lt.a;
   float grate = sw(SW_GRATE) ? lt.g : 0.0;
@@ -333,7 +332,9 @@ void main() {
     col = PAL[exIdx];
     int bc = mflags & ${MARK.BLOOM_MASK};
     bloom = bc == 2 ? ${f(GRADE.EMIT_E3)} : bc == 1 ? (exIdx == 26 ? ${f(GRADE.EMIT_E1)} : ${f(GRADE.EMIT_E2)}) : 0.0;
-    if (floorEx && lum(lit) > lum(col)) { exact = -1; col = lit; }
+    // a light family brighter than the exact colour shows instead; the ambient floor never does
+    // (AD3: the drowned row's brighter floor must not put out the dim flora)
+    if (floorEx && owner != 0 && lum(lit) > lum(col)) { exact = -1; col = lit; }
   } else if (solid && !under) {
     // the outer two rings of a solid, lit from the air beside them (eblib.rim_gather, section_cut)
     float dpt = clamp(-sd, 0.0, 1.0);
@@ -362,7 +363,7 @@ void main() {
     mirrorOK = !solid;
     // R12: the submerged organ lights the water round the animal, the wet rule's top two bands,
     // unshadowed: the flat dark body is seen because it blocks lit water
-    if (u_halo.w > 0.0 && !solid) {
+    if (u_halo.w > 0.0 && sw(SW_ORGAN) && !solid) {
       float hq = 1.0 - length(pc - u_halo.xy) / u_halo.z;
       if (hq > 0.0) {
         float hd = hq + (thrR - 0.5) * 0.16;

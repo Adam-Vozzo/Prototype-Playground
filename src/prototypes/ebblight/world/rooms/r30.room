@@ -7,9 +7,8 @@
 # - two of the drum's five rivet points move down its frame: (28,25) and (34,26) stand in for
 #   WORLD.md's (17,10) and (31,22), in reach from the floor and the top landing (rule 9: at least
 #   half the growth in the player's reach); the upper spokes and the spray-pipe strings are grazed.
-# - CONTRACT: the den's valve stack `prop valve L2 58 3 3 6 kind=gate-valve` (WORLD.md 4.1) is
-#   left out: world/roomfile.ts PROP_KINDS has no `valve`, so the parser refuses it (as in r21).
-#   Add it there, then restore this line.
+# - round 2: the den's valve stack `prop valve L2 58 3 3 6 kind=gate-valve` (WORLD.md 4.1) is back:
+#   the parser accepts `valve` (round 1 left it out believing it did not).
 id r30
 name Screen House
 biome upper
@@ -27,6 +26,7 @@ prop grille L1 20 0 6 2 light=ash steps=3
 prop arch L1 2 2 12 9 kind=screen-bay
 prop farhall L0 2 2 12 9 vp=8,9 steps=0.62,0.38,0.23
 prop flange L1 49 6 4 4 kind=bore-flange
+prop valve L2 58 3 3 6 kind=gate-valve
 grid
 ################################################################
 ################################################################

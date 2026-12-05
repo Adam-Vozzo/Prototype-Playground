@@ -17,15 +17,11 @@ import {
   type CreatureStore, type Ecology, type LightField, type RoomBake, type RoomDef, type Water, type WorldGrid,
 } from '../contracts';
 import {
-  AMB_CODE, AMB_DROWNED, DROWNED_CODE, ambientAt, ambientHalls, ambientLine, band, lightOccluders, lineOfSight, shaftAt, shaftSources, type ShaftSource,
+  AMB_CODE, DROWNED_CODE, simAmbientK, ambientAt, ambientHalls, ambientLine, band, lightOccluders, lineOfSight, shaftAt, shaftSources, type ShaftSource,
 } from './lightbake';
 
 /** Scale of the ambient scalar map (art bible section 4: "a cool scalar map, about 0.13"). */
 const AMBIENT_K = 0.13;
-/** Round 2 (AD3): a drowned room's light.r holds ref-6's picture ambient (1.5 to 1.75, coded
- *  x DROWNED_CODE). The animals keep round 1's sense of it (ref-1's base 0.50, the coarse
- *  estimate's): the byte is decoded and scaled back by 0.50 / 1.5, so the change is the picture's. */
-const DROWNED_SIM_K = 0.5 / AMB_DROWNED.base;
 /** Gut lamp radius by species (CREATURES.md: Float r 8, Stud r 7, Caisson r 10). Hunters cast nothing. */
 const GUT_R: Readonly<Record<number, number>> = { [SPECIES.FLOAT]: 8, [SPECIES.STUD]: 7, [SPECIES.CAISSON]: 10 };
 /** Coarse pool: peak and reach of one pool centre's light off-screen (POOL_VALS[3], a wall pool's
@@ -110,9 +106,11 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
   function ambientOf(wx: number, wy: number, r: number): number {
     if (r < 0) return 0;
     if (visible(r)) {
-      const drowned = world.def.rooms[r]?.biome === 'drowned';
+      // round 2 (AD3): the drowned row's light.r is coded apart and holds the picture's ambient;
+      // the animals keep round 1's sense of it (lightbake simAmbientK)
+      const def = world.def.rooms[r];
       const v = bake!.light[pix(wx, wy) * 4];
-      return (drowned ? (v / DROWNED_CODE) * DROWNED_SIM_K : v / AMB_CODE) * AMBIENT_K;
+      return (def.biome === 'drowned' ? (v / DROWNED_CODE) * simAmbientK(def) : v / AMB_CODE) * AMBIENT_K;
     }
     const c = coarseOf(r);
     return c ? c.amb[tileOf(wx, wy, r)] * AMBIENT_K : 0;

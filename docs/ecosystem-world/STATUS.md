@@ -165,6 +165,16 @@ M, T2 with D, then the two integration passes. Each builder's brief is in
 `rounds/round-2-briefs/`, and the architect writes the seams between builders to
 `rounds/round-2-interfaces.md`.
 
+**Progress** (updated at each check): the architect's pass is done (behaviour unchanged: same soak
+hash, 48 of 48 stills byte-identical). P1 (look) and B1 (machines) are done: flooded bays show lit
+water, the organ's light stops at the line with a wet halo, the drowned row has ref-6's ambient;
+bar-screen, pump-heart, weir-gate and crosshead are painted, so three stand-ins remain (header-tank
+r10, drum-screen r30, penstock-gates r01). Known gaps carried to later builders: the static mirror
+in r10's tank; r12 at high tide lost its deep-row middle band (9.7 %, was 12.2 %) when the pillar
+the critic flagged went; r21's value table still fails until B4 fixes its slit and ledge; emitter
+share is still under 0.5 % in most drowned rooms until B3 puts food on the machines. Y1 (player
+rig) and E1 (ecology) are running.
+
 **Done beside it**: the motion standard (R14). `research/animation-principles.md`, `MOTION.md`
 (reviewed and accepted, with the lead's rulings on its open points) and `kit/motion.ts` (47 checks
 pass) are in the tree. The briefs of builders Y1, S1, S2, E2, T1, M and D carry R14.

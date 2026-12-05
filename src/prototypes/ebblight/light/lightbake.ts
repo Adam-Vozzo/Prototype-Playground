@@ -57,23 +57,33 @@ const AMB = {
 } as const;
 
 /** Round 2 (AD3): the drowned row's ambient is ref6_beds.py's amb_map, not ref-1's:
- *  clip(1.5 + 0.95 exp(-((y - line) / 34)^2), 0, 1.75) (no hall term in the painter). It is
- *  brighter than light.r's old code (x 196, 1.3 at most) can hold, so a drowned room's light.r is
- *  coded x DROWNED_CODE (1.75 at 255): `ambientCode(room)` gives a room's code, and the composite
- *  and the light field decode with it. The sim's notion of ambient is unchanged (see lightfield). */
-export const AMB_DROWNED = { base: 1.1, line: 0.95, lineSig: 34, max: 1.75 } as const;
+ *  clip(1.5 + 0.95 exp(-((y - line) / 34)^2), 0, 1.75) (no hall term in the painter), and x 0.35
+ *  under the line (the composite does that part). r12 is ref-2's own room (RULINGS R1) and takes
+ *  ref2_cistern.py's: clip(0.50 + 0.55 exp(-((y - line) / 26)^2), 0, 1.3), x 0.35 under the line.
+ *  ref-6's ambient comes with ref-6's stronger pools (poolParams), or the floor would own the
+ *  food light's fringes. The drowned row's light.r is coded x DROWNED_CODE (1.75 at 255):
+ *  `ambientCode(room)` gives a room's code; the composite and the light field decode with it. */
+export const AMB_DROWNED = { base: 1.5, line: 0.95, lineSig: 34, max: 1.75 } as const;
+export const AMB_REF2 = { base: 0.50, line: 0.55, lineSig: 26, max: 1.3 } as const;
+/** Rooms of the drowned row painted by other numbers than ref-6's. CONTRACT: this wants a room
+ *  header (`light ref-2`) in lane B's room files; until then it is this list. r12 is ref-2's room. */
+const DROWNED_STYLE: Readonly<Record<string, 'ref2' | 'ref1'>> = { r12: 'ref2' };
+export type DrownedStyle = 'ref6' | 'ref2' | 'ref1' | null;
+export const drownedStyle = (room: RoomDef): DrownedStyle =>
+  room.biome !== 'drowned' ? null : DROWNED_STYLE[room.id] ?? 'ref6';
 export const AMB_CODE = 196;
 export const DROWNED_CODE = 255 / AMB_DROWNED.max;
 /** The light.r code of a room: ambient x code = byte. */
 export const ambientCode = (room: RoomDef): number => (room.biome === 'drowned' ? DROWNED_CODE : AMB_CODE);
-/** The same from a room id: the drowned row is map row 2 (WORLD.md 1). For the pipeline, which
- *  sees a bake and not its room record. */
-export const ambientCodeOfId = (id: string): number => (id.charAt(2) === '2' ? DROWNED_CODE : AMB_CODE);
+/** What the sim takes of a room's decoded ambient: round 1's sense (ref-1's base 0.50) is kept,
+ *  so ref-6's brighter floor is the picture's change, not the animals'. */
+export const simAmbientK = (room: RoomDef): number => (drownedStyle(room) === 'ref6' ? 0.5 / AMB_DROWNED.base : 1);
 
 /** The ambient the PICTURE takes at a room pixel: ambientAt, except in the drowned row (AD3). */
 export function ambientPictureAt(room: RoomDef, x: number, y: number, line: number | null, halls: readonly number[]): number {
-  if (room.biome !== 'drowned') return ambientAt(room, x, y, line, halls);
-  const a = AMB_DROWNED;
+  const style = drownedStyle(room);
+  if (style === null || style === 'ref1') return ambientAt(room, x, y, line, halls);
+  const a = style === 'ref6' ? AMB_DROWNED : AMB_REF2;
   let v = a.base;
   if (line !== null) { const u = (y - line) / a.lineSig; v += a.line * Math.exp(-u * u); }
   return v > a.max ? a.max : v;
@@ -239,6 +249,11 @@ export interface PoolParams { reach: number; n: number; gain: number; soften: nu
  *    groups (12 to 15): reach 12 + 0.2 x extent, at most 22; 40 samples for a big colony; the
  *    upper works' leaks are brighter (ref3: gain 1.9 and 2.3);
  *  - a bleed group (light through an exit): reach 40, 24 samples, gain 0.6, soften 3. */
+/** The drowned row's pools beside ref-6's ambient. ref6_beds.py's g_disc is 2.3 and its wall pools
+ *  1.6 for its own albedo; at those gains the engine's machine plates in r22 and r32 go past V5 (more
+ *  than 1.2 % over L* 70), so the gains are cut back until no still loses a check (measured). */
+const REF6_GAIN = { machine: 1.2, wall: 1.5 } as const;
+
 export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, onMachine: number, total: number,
   span: number, stringsOnly: boolean): PoolParams {
   const seed = 1 + 2 * g;
@@ -249,13 +264,15 @@ export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, o
   if (kind === 'sprout') {
     return { reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: 24, gain: room.biome === 'upper' ? 2.0 : 1.15, soften: 2.5, seed, kind: 'sprout' };
   }
+  // ref-6's pools (AD3: they come with its ambient): g_disc gain 2.3, the wall pools 1.6
+  const ref6 = drownedStyle(room) === 'ref6';
   if (onMachine * 2 >= total) {
-    return { reach: Math.max(24, Math.min(72, Math.round(0.8 * span))), n: 56, gain: 0.8, soften: 7, seed, kind: 'machine' };
+    return { reach: Math.max(24, Math.min(72, Math.round(0.8 * span))), n: 56, gain: ref6 ? REF6_GAIN.machine : 0.8, soften: 7, seed, kind: 'machine' };
   }
   const upper = room.biome === 'upper';
   return {
     reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: total > 300 ? 40 : 24,
-    gain: upper ? 2.0 : 1.15, soften: 2.5, seed, kind: 'wall',
+    gain: upper ? 2.0 : ref6 ? REF6_GAIN.wall : 1.15, soften: 2.5, seed, kind: 'wall',
   };
 }
 

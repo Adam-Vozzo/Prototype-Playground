@@ -15,6 +15,7 @@ import { paint as pumpHeart } from './pump-heart';
 import { paint as sluiceGate } from './sluice-gate';
 import { paint as valveDisc } from './valve-disc';
 import { paint as volute } from './volute';
+import { paint as weirGate } from './weir-gate';
 
 export interface MachineEntry {
   readonly kind: string;          // the `kind=` of a room's `machine` prop, e.g. 'sluice-gate'
@@ -31,6 +32,7 @@ export const MACHINES: readonly MachineEntry[] = [
   { kind: 'crosshead', paint: crosshead },          // r21, ref-4's compare room (integration, 15 part 2)
   { kind: 'bar-screen', paint: barScreen },         // r32 (round 2, WD1)
   { kind: 'pump-heart', paint: pumpHeart },         // r22 (round 2, WD1)
+  { kind: 'weir-gate', paint: weirGate },           // r31 (round 2, WD1)
 ];
 
 // A den chamber's valve stack is a `valve` prop, not the room's machine (WORLD.md 4.1, R1:

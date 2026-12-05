@@ -38,7 +38,7 @@ export const WAKE_RESERVE = 0.35;
  *  hashes still hold; lane E turns it on as the first edit of its first task (every soak hash
  *  moves on that edit: record it before and after). In the browser core/game.ts already calls
  *  `attachView` in every cut, so nothing changes there. */
-export const VIEW_BAKE = false;
+export const VIEW_BAKE = true;
 
 /** What core/game.ts and the tools need beyond the contract. */
 export interface WorldSim extends Sim {

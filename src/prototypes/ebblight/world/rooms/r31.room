@@ -5,6 +5,8 @@
 # - a far hall behind an arch over the pool (x 4-25, rows 2-11), above the weir gate's counterweight,
 #   so the room has far halls (CRITICS 4.6): the middle pool's arcade receding west, unlit
 #   (lit=0) so the stone column down the stairwell stays the one dominant light.
+# - round 2 (WD1): the weir gate is painted (bake/machines/weir-gate.ts); one more `+`, (23,18),
+#   on the leaf's riveted face.
 id r31
 name Spillway
 biome tidal
@@ -41,7 +43,7 @@ grid
 ............+..............................H####################
 ....................................=======H####################
 ...........................................H####################
-...........................................H####################
+.......................+...................H####################
 ............................========.......H####################
 ..................+........................H####################
 ...........................................H####################
