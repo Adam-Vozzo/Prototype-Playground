@@ -219,3 +219,128 @@ From the art and motion critics' notes on round 1. Builders: these change what y
 - **The player's spine rig is round 2's first motion task.** The animal on screen all the time may
   not be a rigid stamp: a spine chain with a late tail, a take-off stretch and a landing squash,
   legs that plant.
+
+## R13. Rulings on the round-1 critics' questions, part two
+
+From the ecosystem, world, performance and repo critics' notes on round 1
+(`rounds/round-1-critics.md`). Builders: these change what you build.
+
+**Scope**
+
+- **Round 2 is a fix round.** No new species, no new rooms. R7 changes: the Turnkey and the Shutter
+  come in the first round after the motion and ecosystem critics both score 6 or more, the Caisson
+  a round after them. Three animals that live are worth more than six that are counted.
+- **A critic's fix list is the plan.** Every fix in `rounds/round-N-critics.md` is either built in
+  the next round or listed in `STATUS.md` with the reason it waits.
+
+**Ecosystem**
+
+- **Clamps, and a limit on topping up.** "Inside its clamps" means at each slack, after that
+  slack's restock. A species the director refills is not stable: over 20 tides the director may
+  release at most 8 animals of any one species. More than that fails `CRITICS.md` 3.3, whatever the
+  counts say. The soak prints releases, births and deaths per species.
+- **One Float rule, watched or not.** A raft is three or more Floats within 120 px on one line.
+  Spawning needs a raft. On the knock the raft does not bunch: the guts go dark one after another
+  along the raft (a wave of lights going out, about 0.3 s apart) and the Floats drift toward the
+  deepest water in their pool. A room holds at most the sum of its pools' capacities (pool width /
+  30, R12); the rest ride the tide through water links into the next room, off-screen as well.
+  `CREATURES.md` 0.2, 4.1 and moment 2 are corrected to match; the 8 px bunch is dropped.
+- **The Lintel has a tide now.** With no Shutter yet, Retreat and Roost must work on
+  their own. At the knock a Lintel leaves its pool and walks its route to the roost in r30 (r11,
+  r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs go into
+  r01 and r21 as well; one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
+  high tide. **A room never shows two Lintels at once**: the second waits at the link. This is also
+  the look rule (one colossal thing per room).
+- **The strike in view is the reference.** Fix the hit test first, measure catches per low slack
+  with the room watched, then set the unwatched rate to the same figure. A Lintel does not strike
+  more often than once in 8 s.
+- **Unwatched animals obey the same places.** Counts that become bodies are spread over their
+  species' own places (Studs on dry anchors apart from each other, Floats on a line at raft
+  spacing, a Lintel at its lair), never stacked on one node. A count that arrives while the room is
+  on screen comes in through an exit or waits for the next cut. The knock sends unwatched Studs to
+  the nearest dry anchor in their own range, not to one tile.
+- **Hearing loses nothing.** Every sound in range in a tick reaches every listener in range. A
+  sense that is really a distance test is named a distance test in `CREATURES.md`, or is made a
+  sense.
+- **A sprout is one per tile and counts for nothing until it shines.** A sprouted colony gets its
+  light group and a re-solve before it adds to the biomass figure R6 is judged on.
+- **The soak's idle player cannot die.** It rests curled in a den in god mode, so 20 tides are 20
+  real tides and none of it runs through `skipTo`.
+
+**World**
+
+- **The player turns upright in a narrow shaft.** In a vertical passage two tiles wide the swimming
+  and climbing body is 6 px wide and up to 14 px tall. S1 keeps its 10 px throat, which is also
+  what keeps large bodies out. The validator's walk test uses the engine's own body sizes and
+  moves: the two must not be able to disagree.
+- **Light needs an opening you can see.** No slit sits on an exit tile. Where a room's dominant
+  light comes down through an exit from the room above, the room above owns the grille and the
+  bake carries the shaft through the exit (fall length is an argument of the prop). r31's
+  spillway light arrives in r32 this way.
+- **r21's dominant light is the line.** The ledge under the slit is notched so the shaft reaches
+  the water.
+- **Every den can be walked out of.** D2's bore floor is lowered to the den floor, as in D1 and D3.
+- **Every r02 channel has a way out** (rungs or a broken bed edge). Falling in costs time, not the
+  whole low-water window.
+- **The timed routes are round 2's.** The clack, the flap and the ebb current are built in round 2
+  (`world/movers.ts`); the crosshead's moving rod follows when its machine is painted.
+- **Stand-ins.** Six machines bake as plain plates (header-tank r10, drum-screen r30,
+  penstock-gates r01, weir-gate r31, pump-heart r22, bar-screen r32) and the crosshead (r21) has
+  only a plain drawing. All seven are round 2's, r32 and r22 first.
+- **A seam is drawn once.** Anything that crosses a room edge (an arch, a pipe, the suction main)
+  is painted from one description that both rooms read, so the two halves cannot differ.
+- **Organ light on far halls.** Under water the organ lights only its halo (R12). A far hall or
+  pier never takes the organ's light, wet or dry: far is far.
+
+**Performance**
+
+- **Animals sense the light the screen shows, in Node as well.** The sim reads the baked light of
+  the visible room. The bake is pure CPU code, so the Node tools (soak, events, determinism, the
+  critics' probes) bake and attach the visible room exactly as the browser does, and the browser
+  never ticks a room whose bake is not attached: a cut waits for it. Coarse light is for unwatched
+  rooms only. The determinism capture must walk through at least three rooms with animals.
+- **Background work: 4 ms.** `CRITICS.md` wins over `ENGINE.md` 3.2f. Once play has started, baking
+  and holding textures take at most 4 ms of a frame on this machine, no single bake step runs
+  longer than 2 ms, and nothing is uploaded on the frame of a cut or the two after it. Before play
+  starts (the status line is up) the bake may take the whole frame.
+- **The tick does not rebuild the world's water.** A level crossing a tile row costs no more than
+  an ordinary tick; the fill and its projection are cached per row or spread.
+- **Death does not freeze the picture.** The skip to the next low slack runs coarse (unwatched
+  rules for every room) and is spread over the 2 s hold; no frame of it is over budget.
+- **The bench state.** Until the Shutter exists, the state `ENGINE.md` 3.3's budget is judged in
+  is r11 at mid-flood with one Lintel striking and the grazers at their caps. The bench also runs
+  at low slack and at ebb and records, per state: the per-frame CPU series (median, p95, max),
+  heap growth per frame, the cost of one cut, and background time per frame.
+- **Main chunk.** `CRITICS.md` 5.1 means: the main chunk holds no Ebblight code beyond its meta
+  record and its lazy route entry.
+- **No debug globals in the sim.** Nothing in a Node-marked file reads `globalThis` or `window`.
+  Debug orders reach animals through typed calls on the debug API. `lint-sim.mjs` checks it.
+- **Drawing between ticks.** The loop draws only when a tick is due and does not interpolate. On a
+  90 Hz phone that will show as uneven motion. Not round 2's work; it is decided after the owner's
+  phone run.
+
+**Interface and repo**
+
+- **R8 is an outcome: the picture is as big as the phone allows.** In landscape under 700 px wide
+  the gutters and pad go compact (88 px gutters, one column of controls, every target still 40 px
+  or more). Measured at real device pixel ratios: a 667 x 375 phone at 2x shows the picture at 480
+  x 270 or more, a 568 x 320 phone at 2x at 320 x 180 or more. The "turn the phone" line shows only
+  when turning would give a bigger picture. Whole device pixels per game pixel stays the rule, so
+  portrait at 320 of 390 px is accepted.
+- **On desktop the picture comes first.** The key list sits in the gutter only when it fits beside
+  the largest whole scale; otherwise it lives in the pause menu's Controls.
+- **The glow read-out is a gauge, not a filled button.** A level strip along the rocker's inner
+  edge, at 3:1 contrast or better, with neither button face filled. This satisfies `CREATURES.md`
+  3.4.
+- **Escape closes the innermost thing first.** With focus inside the open Controls disclosure,
+  Escape collapses it; the next Escape resumes the game (`DESIGN.md` section 4, no exception).
+- **A lost context or a failed bake stops the sim and says so**, with a next step, like the
+  no-WebGL2 panel.
+- **Species talk to the world through `contracts.ts`.** `Nav` and `Ecology` are widened with what
+  species need (anchor positions, room range, string length, the bite). `ENGINE.md`'s import rule
+  stands, and `lint-sim.mjs` checks owners as well as Node marks.
+- **Images in git.** From round 2 a round adds at most 3 MB under `updates/round-N/` (the images
+  sent to the owner, nothing else). Capture sets stay out of git; `ROUNDS.md` records the commit
+  and the one command that regenerates each round's set.
+- **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
+  is listed when the loop ends or when the owner asks, whichever is first.
