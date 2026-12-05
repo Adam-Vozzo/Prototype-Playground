@@ -61,7 +61,7 @@ const AMB = {
  *  brighter than light.r's old code (x 196, 1.3 at most) can hold, so a drowned room's light.r is
  *  coded x DROWNED_CODE (1.75 at 255): `ambientCode(room)` gives a room's code, and the composite
  *  and the light field decode with it. The sim's notion of ambient is unchanged (see lightfield). */
-export const AMB_DROWNED = { base: 1.5, line: 0.95, lineSig: 34, max: 1.75 } as const;
+export const AMB_DROWNED = { base: 1.1, line: 0.95, lineSig: 34, max: 1.75 } as const;
 export const AMB_CODE = 196;
 export const DROWNED_CODE = 255 / AMB_DROWNED.max;
 /** The light.r code of a room: ambient x code = byte. */

@@ -11,6 +11,7 @@ import { paint as barScreen } from './bar-screen';
 import { paint as crosshead } from './crosshead';
 import { paint as flywheel } from './flywheel';
 import { paint as gateValve } from './gate-valve';
+import { paint as pumpHeart } from './pump-heart';
 import { paint as sluiceGate } from './sluice-gate';
 import { paint as valveDisc } from './valve-disc';
 import { paint as volute } from './volute';
@@ -29,6 +30,7 @@ export const MACHINES: readonly MachineEntry[] = [
   { kind: 'volute', paint: volute },
   { kind: 'crosshead', paint: crosshead },          // r21, ref-4's compare room (integration, 15 part 2)
   { kind: 'bar-screen', paint: barScreen },         // r32 (round 2, WD1)
+  { kind: 'pump-heart', paint: pumpHeart },         // r22 (round 2, WD1)
 ];
 
 // A den chamber's valve stack is a `valve` prop, not the room's machine (WORLD.md 4.1, R1:
