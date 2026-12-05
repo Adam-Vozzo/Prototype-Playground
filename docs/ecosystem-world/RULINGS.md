@@ -166,3 +166,56 @@ judged.
 - **Bead-strings in dry rooms.** At most three per upper-works room, only below a leak, always
   beaded with a hot tip. Never leafy, never a curtain.
 - The art bible's section 11 "never" lists apply to motion and behaviour as well as to pictures.
+
+## R12. Rulings on the round-1 critics' questions
+
+From the art and motion critics' notes on round 1. Builders: these change what you build.
+
+**Look**
+
+- **Far halls are look, and the critic may fail them.** Every tidal and drowned room shows open far
+  bays (layer L0, painted as arcades in flat steps) across at least half its width, one of them
+  behind its machine. Without them a flood is black water with dots, and "the gate is a silhouette
+  in lit water" cannot happen. Room files change to make room for them.
+- **The organ's light stops at the line.** Above water the organ lights surfaces above the line and
+  the line itself, never anything below it. Under water the organ lights no surface at all: it lights
+  the water round the animal, a small unshadowed halo of lit water (the wet rule's top two bands,
+  radius `6 + 10 x glow` px), so the flat dark body is seen because it blocks lit water. This is how
+  refs 2, 6 and 7 paint it, and it is how the player is found in a deep flood.
+- **Under the line the wet rule wins.** A swimming player is flat K1 with its sac lit; "warm ink,
+  never black" is the rule above the line.
+- **What amber shows.** Under the organ's light: brick and ashlar take the B ramp; iron takes K
+  with B1 or B2 at most (dark and warm); copper takes V; limescale takes S. Nothing else may leave
+  the B ramp. Pale grey iron or stone in the player's pool is a fault.
+- **Gantries at the crust are open gratings.** A solid deck on the crust row hides the line at high
+  slack. Decks at that height are drawn and collide as one-way grates (`=`), so the line reads
+  through them. r11 and r21 change.
+- **Measuring dens.** r00 is measured as an upper-works room; the den value row applies to the den
+  region only, in any room.
+- **Bead-strings in dry rooms need their leak drawn.** r30 gets the spray pipe above its three
+  strings, or loses the strings.
+- **Open Stud slots are rationed.** A slot is open only while its Stud is grazing, and at most four
+  are open in view at once. A resting Stud is shut: one more bolt. No Stud rests 4-adjacent to
+  another (two tiles apart at least), so two slots never read as a pair of eyes.
+
+**Motion**
+
+- **Lintel speed.** About 12 px/s, which is what one stilt at a time with half-second holds gives.
+  `CREATURES.md`'s 18 to 22 px/s and the navigation speed for waders are corrected to match.
+- **Float spacing.** Floats in a raft keep 26 px or more between centres; a pool shows at most
+  `pool width / 30` of them at once and the rest stay counted off-screen. The doze ring with pads
+  touching is dropped. A pad or outrigger is never drawn inside a solid.
+- **The strike's tell is in the body and the water as well as the pits.** Keep the pits flashing
+  twice. Add: a ring at each stilt on the first flash and the second, the beam rising 2 px through
+  the tell and holding, and the plate's hem shadow darkening the line under it. The tell may last up
+  to 30 ticks.
+- **The leaf is a rigid comb of fixed size.** Its tines never change length. At rest it hangs about
+  30 px below the soffit, as ref-1 paints it; the strike is the beam sinking plus the whole comb
+  sliding down its guides. The web between the tines is filled all the way down (translucent, 0.35
+  of what is behind), so a still reads as one plate, not as bars on a thread.
+- **The player gets three alive details** (written into `CREATURES.md` 3): the gill plumes flick
+  1 px every 2 to 4 s; the sac swells and settles 1 px on a 3 s breath at rest; after 5 s idle the
+  tail tip curls and the snout turns toward the last sound or the nearest change of light.
+- **The player's spine rig is round 2's first motion task.** The animal on screen all the time may
+  not be a rigid stamp: a spine chain with a late tail, a take-off stretch and a landing squash,
+  legs that plant.
