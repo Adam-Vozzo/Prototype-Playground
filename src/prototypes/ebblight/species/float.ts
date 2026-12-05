@@ -109,12 +109,13 @@ interface FloatSim {
   push: number;                    // a neighbour's blocked dart asks it to make room: -1, 0, 1
   ear: Ear;
   // its pool (EB2, CM5): the open line it floats on, world px, scanned at each sense
-  span0: number; span1: number; spanY: number;
+  span0: number; span1: number; spanY: number; spanTick: number;
   edge: number;                    // -1 / 1: the line runs on past the room's west / east edge (a water link); 0 none; 2 both
   carried: number;                 // over its pool's capacity: -1 / 1 the way out, 0 not
   // the knock (R13): its gut goes dark at waveTick, then it drifts toward deepX
   knockCycle: number; waveTick: number; deepX: number;
   glowNow: number;                 // the gut's drawn level, faded per tick
+  slideX: number; slideT: number;  // trapped under water with no line over it: where it slides to, next search
   scores: Float32Array;
 }
 
@@ -165,7 +166,12 @@ function hushTime(env: SimEnv): boolean {
 
 /** The open line through (x, ly) in x's room: s.span0..s.span1 (world px), and whether the water
  *  runs on past the room's edge. Wall: a solid pixel just under the line. */
-function scanPool(env: SimEnv, s: FloatSim, x: number, ly: number): void {
+function scanPool(env: SimEnv, s: FloatSim, xf: number, lyf: number): void {
+  // integers in, so the world's calls take small integers (PF6); a pool changes only with the tide,
+  // so a scan is kept while the Float stays inside it on the same line, for up to a second
+  const x = Math.round(xf) | 0, ly = Math.round(lyf) | 0;
+  if (ly === s.spanY && x >= s.span0 && x <= s.span1 && env.tick - s.spanTick < 60) return;
+  s.spanTick = env.tick;
   const room = roomOf(x, ly);
   const ox = room >= 0 ? (room % MAP_COLS) * W : 0;
   const lo = ox, hi = ox + W - 1;
@@ -191,6 +197,24 @@ function scanPool(env: SimEnv, s: FloatSim, x: number, ly: number): void {
   if (a - lo < SPAN_STEP + 1) { const l = water.surfaceY(lo - 2, ly + 2); if (l === l && Math.abs(l - ly) <= 4 && !world.solidAt(lo - 2, ly + 1, WHO.ANIMAL)) edge = -1; }
   if (hi - b < SPAN_STEP + 1) { const l = water.surfaceY(hi + 2, ly + 2); if (l === l && Math.abs(l - ly) <= 4 && !world.solidAt(hi + 2, ly + 1, WHO.ANIMAL)) edge = edge === -1 ? 2 : 1; }
   s.edge = edge;
+}
+
+/** The nearest column within 64 px whose water has an open line over it, reached through water
+ *  (no solid at the Float's height between); NaN for none. */
+function openLineNear(env: SimEnv, x: number, y: number): number {
+  const xi = Math.round(x) | 0, yi = Math.round(y) | 0;
+  const wedged = env.world.solidAt(xi, yi + 2, WHO.ANIMAL);   // inside masonry: any way out will do
+  for (let dx = 2; dx <= 64; dx += 2) {
+    for (let side = -1; side <= 1; side += 2) {
+      const cx = xi + side * dx;
+      const l = env.water.surfaceY(cx, yi + 2);
+      if (!(l === l) || env.world.solidAt(cx, l - 2, WHO.ANIMAL) || env.world.solidAt(cx, l + 1, WHO.ANIMAL)) continue;
+      let clear = true;
+      for (let q = 2; q < dx && clear && !wedged; q += 2) if (env.world.solidAt(xi + side * q, yi + 2, WHO.ANIMAL)) clear = false;
+      if (clear) return cx;
+    }
+  }
+  return NaN;
 }
 
 /** The deepest water of its pool: the column of s.span0..span1 with the most water under the line
@@ -289,7 +313,8 @@ function sense(i: number, env: SimEnv): void {
     if (ad > FLOAT.NEIGH_PX) continue;
     const sj = st.sim[j] as FloatSim | null;
     if (sj && sj.lastDir !== 0) { align += sj.lastDir; nAlign++; }
-    if (ad < FLOAT.SEP_SOFT) sep -= (dx > 0 ? 1 : dx < 0 ? -1 : (i < j ? 1 : -1)) * ((FLOAT.SEP_SOFT - ad) / FLOAT.SEP_SOFT) * (ad < RAFT.SPACING ? 2 : 1);
+    // under RAFT.SPACING the push wins over food and the raft (2.5): it never stays that close
+    if (ad < FLOAT.SEP_SOFT) sep -= (dx > 0 ? 1 : dx < 0 ? -1 : (i < j ? 1 : -1)) * (ad < RAFT.SPACING ? 2.5 : (FLOAT.SEP_SOFT - ad) / FLOAT.SEP_SOFT);
   }
   // cohesion: back toward the raft when it has drifted off (sociable), never into it
   const meanDx = nc > 0 ? cx / nc : 0;
@@ -452,7 +477,8 @@ function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, 
 
 /** Hull clearance: the hull (x +- 3) and a pad's fold need 4 px of open line on the leading side. */
 function hullClear(env: SimEnv, nx: number, nl: number, dir: number): boolean {
-  return !env.world.solidAt(nx + dir * 4, nl + 1, WHO.ANIMAL) && !env.world.solidAt(nx + dir * 4, nl - 3, WHO.ANIMAL);
+  const hx = Math.floor(nx + dir * 4) | 0, ly = Math.floor(nl) | 0;
+  return !env.world.solidAt(hx, ly + 1, WHO.ANIMAL) && !env.world.solidAt(hx, ly - 3, WHO.ANIMAL);
 }
 
 function update(i: number, env: SimEnv): void {
@@ -532,7 +558,18 @@ function update(i: number, env: SimEnv): void {
   // ride the line; with no water under it, settle onto whatever it was floating over
   const line = lineAt(env, x, y);
   if (line === line) st.y[i] = line;
-  else if (!env.world.solidAt(x, y + 4, WHO.ANIMAL)) { st.y[i] = y + 1; st.vy[i] = 60; }
+  else if (env.water.depth(x, y) >= 0 || env.world.solidAt(x, y - 2, WHO.ANIMAL)) {
+    // under water with no line over its column (a pocket under a soffit as the flood closes it),
+    // or wedged: it is buoyant, so it slides along to the nearest open line and bobs up there
+    if (env.tick >= s.slideT) { s.slideT = env.tick + 30; s.slideX = openLineNear(env, x, y); }
+    if (s.slideX === s.slideX) {
+      const d = s.slideX - x;
+      if (Math.abs(d) <= 1) {
+        const l2 = env.water.surfaceY(s.slideX, y + 2);
+        if (l2 === l2) { st.x[i] = s.slideX; st.y[i] = l2; s.slideX = NaN; }
+      } else { st.x[i] = x + (d > 0 ? 1 : -1); st.vx[i] = d > 0 ? 60 : -60; }
+    }
+  } else if (!env.world.solidAt(x, y + 4, WHO.ANIMAL)) { st.y[i] = y + 1; st.vy[i] = 60; }
   // graze: one bead every 3 s with the tip within 3 px
   if (beh === B.GRAZE && s.food >= 0 && Math.abs(s.foodX - x) <= FLOAT.GRAZE_DX + 1) {
     s.beadT -= DT;
@@ -568,6 +605,8 @@ function update(i: number, env: SimEnv): void {
 
 const PAD_OUT = 8;                  // pad home: hip (x +- 3) + 5 px out
 const PAD_TICKS = 6;                // a pad step (MOTION 3.2): 6 ticks on a 2 px arc
+const LIFT = new Int8Array(PAD_TICKS + 1);   // the arc's lift by tick, whole px (liftAt, once)
+for (let k = 0; k <= PAD_TICKS; k++) LIFT[k] = Math.round(liftAt(2, k / PAD_TICKS));
 
 /** The pad's home on side k (0 west, 1 east), folded in so the pad stays 1 px clear of a wall. */
 function padHome(s: FloatSim, x: number, k: number): number {
@@ -719,17 +758,19 @@ function draw(i: number, env: DrawEnv): void {
       dot(t, x + core + tilt, ys - 4, beh === B.DOZE || glow < 0.4 ? T_DIMCORE : T_CORE);
     }
     // outriggers: 3 + 3 px by two-bone IK from the hips to the pads on the line; folded when sunk
+    // (whole-pixel arguments throughout: line1 snaps to pixel centres anyway, and small integers
+    // cross the calls unboxed, PF6)
     for (let k = 0; k < 2; k++) {
       const side = k === 0 ? -1 : 1;
-      const hx = x + side * 3 + 0.5, hy = ys - 2.5;
-      if (sunk) { line1(t, hx, hy + 1, x + side * 5 + 0.5, ys + 0.5, T_LEG); continue; }
-      const px = r ? Math.floor(r.pad[k]) : x + side * PAD_OUT;
-      const u = r && r.t[k] >= 0 ? r.t[k] / PAD_TICKS : 0;
-      const lift = Math.round(liftAt(2, u));
-      const fy = ys - 1 - lift;
-      twoBone(hx, hy, px + 0.5, fy + 0.5, 3, 3, k === 0 ? 1 : -1, knee);
-      line1(t, hx, hy, knee[0], knee[1], T_LEG);
-      line1(t, knee[0], knee[1], knee[2], knee[3], T_LEG);
+      const hx = (x + side * 3) | 0, hy = (ys - 3) | 0;
+      if (sunk) { line1(t, hx, hy + 1, (x + side * 5) | 0, ys | 0, T_LEG); continue; }
+      const px = r ? Math.floor(r.pad[k]) | 0 : (x + side * PAD_OUT) | 0;
+      const lift = r && r.t[k] >= 0 ? LIFT[r.t[k]] : 0;
+      const fy = (ys - 1 - lift) | 0;
+      twoBone(hx, hy, px, fy, 3, 3, k === 0 ? 1 : -1, knee);
+      const kx = Math.floor(knee[0]) | 0, ky = Math.floor(knee[1]) | 0;
+      line1(t, hx, hy, kx, ky, T_LEG);
+      line1(t, kx, ky, px, fy, T_LEG);
       // the pad: 3 x 1 on the surface
       for (let q = -1; q <= 1; q++) dot(t, px + q, fy, T_LEG);
     }
@@ -743,7 +784,7 @@ function draw(i: number, env: DrawEnv): void {
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
   // rings where the pads planted (T2 marks on the line, cosmetic)
   if (r && r.rings > 0) {
-    for (let k = 0; k < r.rings; k++) env.sim.water.ringAt(r.ring[k], ys);
+    for (let k = 0; k < r.rings; k++) env.sim.water.ringAt(Math.floor(r.ring[k]) | 0, ys | 0);
     r.rings = 0;
   }
   if (env.motion.on && env.motion.id === i) {
@@ -757,9 +798,19 @@ function draw(i: number, env: DrawEnv): void {
 
 function enter(i: number, env: SimEnv): void {
   const st = env.store;
-  const x = st.x[i];
-  let y = st.y[i];
-  const l = lineAt(env, x, y - 6);
+  let x = st.x[i], y = st.y[i];
+  let l = lineAt(env, x, y - 6);
+  if (!(l === l) || env.world.solidAt(x, l + 1, WHO.ANIMAL)) {
+    // put down off its line (an exit's anchor, a pool that moved): the nearest open line within 24 px
+    let bd = Infinity, bx = x, bl = NaN;
+    for (let dy = -24; dy <= 24; dy += 4) for (let dx = -24; dx <= 24; dx += 2) {
+      const q = env.water.surfaceY(x + dx, y + dy);
+      if (!(q === q) || env.world.solidAt(x + dx, q + 1, WHO.ANIMAL) || env.world.solidAt(x + dx, q - 2, WHO.ANIMAL)) continue;
+      const d = Math.abs(dx) + Math.abs(q - y);
+      if (d < bd) { bd = d; bx = x + dx; bl = q; }
+    }
+    if (bl === bl) { x = bx; l = bl; st.x[i] = x; }
+  }
   if (l === l) y = l;
   st.y[i] = y; st.vx[i] = 0; st.vy[i] = 0;
   const hb = FLOAT.HOLD0 + ((st.seed[i] >>> 8) / 16777216) * (FLOAT.HOLD1 - FLOAT.HOLD0);
@@ -769,9 +820,9 @@ function enter(i: number, env: SimEnv): void {
     s0: new Float32Array(3), s1: new Float32Array(3), beadT: BITE.BEAD_S, food: -1, foodX: -1,
     leanT: 0, leanDir: 0, starve: 0, bright: 0, ppx: env.player.wx, ppy: env.player.wy, desire: 0,
     threatX: x, felt: -1, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, push: 0,
-    ear: makeEar(), span0: x - PAD_OUT - 1, span1: x + PAD_OUT + 1, spanY: y, edge: 0, carried: 0,
+    ear: makeEar(), span0: x - PAD_OUT - 1, span1: x + PAD_OUT + 1, spanY: -1, spanTick: -1e9, edge: 0, carried: 0,
     knockCycle: env.clock.tide.knocked ? env.clock.tide.cycle : -1, waveTick: 0, deepX: x,
-    glowNow: 0.3 + 0.7 * st.reserve[i], scores: new Float32Array(NB),
+    glowNow: 0.3 + 0.7 * st.reserve[i], slideX: NaN, slideT: 0, scores: new Float32Array(NB),
   };
   if (l === l) scanPool(env, sim, x, y);
   for (let k = 0; k < 3; k++) { const v = env.light.line(x + (k - 1) * 12, y); sim.s0[k] = v; sim.s1[k] = v; }

@@ -297,7 +297,8 @@ function sense(i: number, env: SimEnv): void {
   const st = env.store, s = simOf(env, i);
   if (!s) return;
   const eco = env.eco, nav = env.nav;
-  const x = st.x[i], y = st.y[i], room = roomOf(x, y);
+  // a Stud stands on whole pixels: small integers pass to the world's calls unboxed (PF6)
+  const x = Math.round(st.x[i]) | 0, y = Math.round(st.y[i]) | 0, room = roomOf(x, y);
   if (room < 0) return;
   const rdef = env.world.def.rooms[room];
   const hunger = st.hunger[i];
@@ -851,7 +852,8 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   const climb = alarmOf(env) && crust >= 0;
   const wadeOut = strandedWet(env);
   const rng = env.rng.world;
-  const over = eco.total(env, sp) > eco.clampMax(sp);
+  const total = eco.total(env, sp), over = total > eco.clampMax(sp);
+  const budK = clamp01(1 - total / (STUD.BUD_K * eco.clampMax(sp)));
   // score of each node as a place to graze
   for (let k = 0; k < nk; k++) {
     const id = ids[k], s = nav.table.site[id], a = nav.anchor(id, body);
@@ -926,7 +928,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         const b = s >= 0 ? eco.biomass[room * MAX_SITES + s] : 0;
         const food = isFood(eco, nav, room, id) && b >= STUD.MOVE_B && !eco.siteWet(room, s);
         nav.anchorPx(id, body, pxBuf);
-        const fall = eco.fallFood(room, pxBuf[0], pxBuf[1], STUD.LURE_PX);
+        const fall = eco.fallFood(room, pxBuf[0] | 0, pxBuf[1] | 0, STUD.LURE_PX);
         // the share of its time a Stud at this node grazes: what keeps its reserve up
         const g = over && (k & 1) === 0 ? 0 : clamp01((1 - R) / 0.3);
         if (food) {
@@ -963,7 +965,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           }
         }
         // bud
-        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && rng.chance(((dt * n) / STUD.BUD_S) * budRoom(env, eco))) {
+        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && rng.chance(((dt * n) / STUD.BUD_S) * budK)) {
           if (eco.roomTotal(env, room, sp) < eco.roomRange(room, sp)[1] && eco.total(env, sp) < eco.clampMax(sp)) {
             eco.counts[ci] = n + 1;
             R = (R * n + 0.5) / (n + 1) - 0.1;

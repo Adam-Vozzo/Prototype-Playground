@@ -308,6 +308,7 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
     exits: [] as ExitDef[], pools: [] as PoolDef[], props: [] as PropDef[], marks: [] as MarkDef[],
     weights: undefined as Partial<Record<SpeciesName, Weight>> | undefined,
     tiles: new Uint8Array(COLS * ROWS).fill(TILE_ID.MASONRY),
+    light: undefined as RoomLight | undefined,   // round 2: the `light` header (a drowned room); see roomLight()
   };
   const seen = new Set<string>();
   const once = (k: string, err: (m: string) => void) => { if (seen.has(k)) err(`"${k}" given twice`); seen.add(k); };
@@ -402,6 +403,15 @@ export function parseRoom(id: RoomId, text: string, errors: string[], warnings: 
           if (WEIGHT_SPECIES.includes(k) && WEIGHT_VALUES.includes(v)) wts[k as SpeciesName] = v as Weight;
         }
         room.weights = wts;
+        break;
+      }
+      case 'light': {
+        // Round 2 (AD3, lane P's request): the reference whose light a drowned room takes,
+        // `light ref-2` (r12) or `light ref-6` (the rest of the drowned row). See roomLight().
+        once(key, err);
+        if (rest.length !== 1 || !ROOM_LIGHTS.includes(rest[0] as RoomLight)) err(`light needs one of: ${ROOM_LIGHTS.join(', ')}`);
+        else if (room.biome !== 'drowned' && seen.has('biome')) err('light: only a drowned room names the reference it takes its light from');
+        else room.light = rest[0] as RoomLight;
         break;
       }
       case 'prop': {
@@ -509,6 +519,21 @@ export function splitBars(p: PropDef, err: (m: string) => void): PropDef[] {
   return out;
 }
 
+/* ---------- a drowned room's light (round 2) ---------- */
+
+/** The references a drowned room may take its ambient light from (light/lightbake.ts
+ *  `drownedStyle`): ref-6 is the drowned row's own, ref-2 is r12's (RULINGS R1), ref-1 the
+ *  tidal row's. */
+export const ROOM_LIGHTS = ['ref-1', 'ref-2', 'ref-6'] as const;
+export type RoomLight = (typeof ROOM_LIGHTS)[number];
+// CONTRACT: RoomDef wants `light?: 'ref-1' | 'ref-2' | 'ref-6'` (lane P reads it in
+// light/lightbake.ts drownedStyle, which today keeps its own table). Until then the parser sets
+// the field on the RoomDef object and this reads it.
+/** The `light` header of a room, or null when it has none. */
+export function roomLight(room: RoomDef): RoomLight | null {
+  return (room as RoomDef & { light?: RoomLight }).light ?? null;
+}
+
 /* ---------- the world ---------- */
 
 function placeholderRoom(m: MapRoom | undefined, index: number): RoomDef {
@@ -573,6 +598,14 @@ export function parseWorldReport(src: WorldSource): WorldParse {
       const args: Record<string, string> = { ...p.args, span: sp.id };
       const vp = parsePoint(p.args.vp);
       if (vp) args.vp = `${vp[0] - ox},${vp[1] - oy}`;
+      // Round 2 (B4): a pipe's `leak=x,y` joint is a world tile in a span too. Only the room that
+      // holds it keeps it (fx/particles.ts drips from it, the pipe painter draws its flange).
+      const leak = parsePoint(p.args.leak);
+      if (leak) {
+        const lx = leak[0] - ox, ly = leak[1] - oy;
+        if (lx >= 0 && ly >= 0 && lx < COLS && ly < ROWS) args.leak = `${lx},${ly}`;
+        else delete args.leak;
+      }
       (r.props as PropDef[]).push({ kind: p.kind, layer: p.layer, x: p.x - ox, y: p.y - oy, w: p.w, h: p.h, args });
     }
   }

@@ -287,7 +287,7 @@ export const FOLLOW = {
   SAC:   [2, 0.6, 1.2],    // CREATURES 3.1: swells past, then settles
   KEEL:  [1.5, 0.3, 0],    // CREATURES 2.1: a pendulum
   BOB:   [2.5, 0.35, 0],   // CREATURES 2.1: the Float's hull following the line
-  WIND:  [4, 0.6, -0.4],   // starts the wrong way first: free anticipation for loose parts, never a tell
+  // (WIND, [4, 0.6, -0.4], was removed in round 2: it measured 0 px of wind-up; wind-ups come from moveAt, R14)
 } as const;
 
 /** follower(p[0], p[1], p[2], y0). Once, at creation. */
