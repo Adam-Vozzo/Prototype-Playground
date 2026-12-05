@@ -30,6 +30,10 @@ prop machine L2 20 3 20 28 kind=sluice-gate
 # Round 2 (WD3): the east arch and its far hall are one span across the r11|r21 seam in world.map
 # (`span arch-e11`, `span hall-e11`), r11 x 47 to r21 x 8, so the two halves are one arch.
 prop grille L1 52 0 7 5 light=stone steps=3
+# Round 2 (WD5, R13): r12's well light. r12's slit sat on its N exit; r11 owns the opening, a grille
+# in its roof over the roof well (east of the gate's box), whose shaft falls down the gallery and
+# the well to r12's low line, 335 px below this row (180 + 155).
+prop grille L1 39 0 5 4 light=stone steps=3 fall=335
 # Round 2 (AD4, RULINGS R12): a dark bay behind the gate, under the gantry, so the leaf is a
 # silhouette in
 # lit water at flood. It stops above row 27, where the kerb seams grow on brick.

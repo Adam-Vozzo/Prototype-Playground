@@ -12,6 +12,10 @@
 #   Second pass (R13 'a lair is where the food is'): one string `!` (13,23) from the gate's boom over
 #   the middle pool, where the Floats by the lair graze its tip at low water. A second string here
 #   widened the gate's food light into a wash (the value table's mid band failed), so one only.
+# - round 2 (WD5, R13 "light needs an opening you can see"): the stone slit `slit 30 0 14 1` sat on
+#   the N exit's tiles, so the light began at the room edge. r30 owns the opening now: a grille in
+#   its roof over the stairwell (`grille 30 0 14 2 ... fall=515`), whose shaft comes down through the
+#   screen house and this stairwell to r32's line. The room's light is unchanged in kind (stone).
 id r31
 name Spillway
 biome tidal
@@ -25,7 +29,6 @@ exit S 28-43 lintel
 pool A 16 20
 pool B 20 30
 prop machine L2 8 12 20 19 kind=weir-gate
-prop slit L1 30 0 14 1 light=stone steps=3
 prop gauge L1 20 10 1 18
 prop arch L1 4 2 22 10 springing=10
 prop farhall L0 4 2 22 10 vp=15,10 steps=0.62,0.38,0.23,0.14 lit=0

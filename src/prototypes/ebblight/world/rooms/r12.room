@@ -6,6 +6,9 @@
 # - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (12,26), (5,19), (15,17),
 #   (12,15), (19,16)
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
+# - round 2 (WD5, R13): the stone slit over the well (`slit 37 0 6 1`) sat on the N exit's tiles.
+#   r11 owns the opening now (a grille in its roof over the well, `fall=335`): the shaft comes down
+#   r11's gallery and well and on to this room's low line.
 id r12
 name Volute Cistern
 biome drowned
@@ -32,7 +35,6 @@ prop farhall L0 8 7 56 27 kind=colonnade vp=40,20 steps=0.62,0.38,0.23,0.14 lit=
 prop pier L2 24 7 5 27
 prop pier L2 52 7 5 27
 prop arch L1 46 2 16 5 kind=vault-crown
-prop slit L1 37 0 6 1 light=stone steps=3
 prop gauge L1 56 7 1 27
 prop pipe L1 2 0 2 10 hidden=1 kind=rising-main to=N
 prop pipe L1 38 31 26 2 kind=suction-main to=E

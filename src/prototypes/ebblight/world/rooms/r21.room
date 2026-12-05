@@ -32,7 +32,6 @@ pool B 14 30
 pool C 50 30
 prop machine L2 24 0 18 36 kind=crosshead
 prop rod L2 30 0 2 36 kind=pump-rod from=N to=S
-prop slit L1 10 0 3 1 light=stone steps=3
 # Round 2 (WD3): the arch over the west edge is the east half of r11's arch, one span in world.map
 # (`span arch-e11`, `span hall-e11`); its far hall and vanishing point are r11's.
 # Round 2 (AD4, RULINGS R12): the east hall behind the crosshead opens on a dark colonnade below the
