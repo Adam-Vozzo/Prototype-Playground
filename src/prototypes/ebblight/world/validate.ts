@@ -721,6 +721,16 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         if (a && b && a[0] === b[0] && a[1] === b[1]) e('rule 8', 'drain joins a tile to itself');
       }
       if (p.kind === 'pocket' && (!inRoom(p.x, p.y) || !waterOpen(tileAt(p.x, p.y)))) e('rule 8', `pocket point ${p.x},${p.y} is not an open tile`);
+      // Round 2 (WD5, R13 "light needs an opening you can see"): no grille and no lit slit sits on an
+      // exit tile. Light that comes down through an exit is the room above's grille, with fall=.
+      if (p.kind === 'grille' || (p.kind === 'slit' && p.args.light)) {
+        const on: string[] = [];
+        for (let y = Math.max(0, p.y); y < Math.min(ROWS, p.y + p.h); y++) for (let x = Math.max(0, p.x); x < Math.min(COLS, p.x + p.w); x++) {
+          if (room.exits.some((ex) => onExit(ex, x, y))) on.push(`(${x},${y})`);
+        }
+        if (on.length) e('rule 8', `${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} covers exit tiles ${on.slice(0, 4).join(' ')}${on.length > 4 ? ' ...' : ''}: the room above owns the opening (fall=)`);
+        if (p.args.fall !== undefined && !(Number(p.args.fall) > 0)) e('rule 8', `${p.kind} at ${p.x} ${p.y}: fall=${p.args.fall} is not a length in px`);
+      }
     }
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (t[idx(x, y)] !== T.DOOR) continue;

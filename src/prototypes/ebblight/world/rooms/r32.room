@@ -1,6 +1,7 @@
 # r32 Outfall, vista and secret S1 (WORLD.md section 3). Syntax: world/FORMAT.md. Assignment 14.
 # No side light (RULINGS R10): the outfall arch is a far hall ending in pale grate haze; the
-# room's water light comes down the spillway from r31's slit. The river enters here (source r32 E).
+# room's water light comes down the spillway (round 2, R13: from r30's grille over the stairwell,
+# `fall=515`, which ends on this room's low line). The river enters here (source r32 E).
 # Changes from WORLD.md 3 (round 2, WD1): the bar screen is painted (bake/machines/bar-screen.ts),
 # open bars with the outfall's far hall between them. Four more `+` on its bolt rows, (45,18) and
 # (61,27) on the side posts, (48,21) on the upper tie, (57,17) under the head girder, so the screen

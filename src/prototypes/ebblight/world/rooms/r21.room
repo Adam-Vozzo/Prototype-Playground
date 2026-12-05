@@ -1,6 +1,7 @@
 # r21 Rod Shaft, gauntlet and den D2 (WORLD.md section 3). Syntax: world/FORMAT.md. Assignment 14.
-# ref-4 is den D2 at high tide (RULINGS R1). Lit by its own stone slit at the top of the rod drop
-# (R10): the light falls down the drop onto the line.
+# ref-4 is den D2 at high tide (RULINGS R1). Lit by stone light down the rod drop (R10): the light
+# falls down the drop onto the line. Since round 2 (R13) the opening is r20's, a grating in the gauge
+# loft's floor over r20's drop (`fall=240`): the slit that sat on this room's N exit tiles is gone.
 # Changes from WORLD.md 3:
 # - den D2's rest spot is (16,9), as world.map has it (WORLD.md 3 says (16,8)); so the chamber is
 #   rows 2-9 with its floor top at y 10, and the bore (13-14, 6-7) sits 2 rows above that floor.
