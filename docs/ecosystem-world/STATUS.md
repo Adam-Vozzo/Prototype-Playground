@@ -172,6 +172,9 @@ Everything asked for in round 1 is applied (the list is in this file's history a
    a strike that is seen, the Stud); then A2 rooms, food and machines with T3 capture gaps; then
    Eco1 Float circulation with X1 the crosshead's rod; then I3, integration and the capture set
    made again.
+   *At 04:45 UTC:* the usage limit stopped F1 and Eco1 about 25 minutes in (their partial work is
+   committed); the run was resumed from its journal (task `wanps8brb`) and they continue.
+
    *At 01:40 UTC on 6 December:* A1, Mo1, A2 and T3 are done. The run was stopped at that pair
    boundary and resumed (task `wc2f35yyg`, same run id) with two builders added; the four finished
    ones replay from the journal. Now: **F1 the flood look** (on Fable) with **Eco1**; then **X1**
