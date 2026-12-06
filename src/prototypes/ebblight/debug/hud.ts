@@ -1,7 +1,9 @@
 // Debug HUD (ENGINE.md 6.1): frame-time graph and counters, and the phone bench of 6.2
 // (`#/ebblight?debug=1&bench=600`: it runs the bench in the busiest room and shows the table with
-// a labelled Copy button). Owner: debug and capture (assignment 12). Browser only. A DOM panel
-// beside the picture, never drawn on the canvas (art bible section 10).
+// a labelled Copy button). Owner: debug and capture (assignment 12); round 2 RR5 is lane U's.
+// Browser only. A DOM panel beside the picture, never drawn on the canvas (art bible section 10).
+// On a phone (RR5) the panel is sized to the screen and scrolls inside itself; Run bench and Copy
+// come first, then the result; it never reaches Pause (it ends left of it or above it).
 import { Activity, Check, Copy, Gauge } from 'lucide';
 import { h, useStyles } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
@@ -39,16 +41,45 @@ export function createHud(game: Game, signal: AbortSignal, runBench: (frames: nu
   const table = h('pre', { class: 'eb-hud-table', hidden: true, tabindex: 0, 'aria-label': 'Bench results' });
   const benchBtn = h('button', { class: 'eb-hud-btn', type: 'button' }, icon(Gauge), 'Run bench');
   const copyBtn = h('button', { class: 'eb-hud-btn', type: 'button', disabled: true }, icon(Copy), 'Copy');
-  const panel = h('div', { class: 'eb-hud-panel', id: 'eb-hud-panel', hidden: true },
-    graph, stats, h('div', { class: 'eb-hud-row' }, benchBtn, copyBtn), status, table);
+  const panel = h('div', { class: 'eb-hud-panel', id: 'eb-hud-panel', hidden: true, role: 'region', 'aria-label': 'Debug HUD' },
+    h('div', { class: 'eb-hud-row' }, benchBtn, copyBtn), status, table, graph, stats);
   const toggle = h('button', { class: 'eb-hud-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'eb-hud-panel' },
     icon(Activity), 'Debug HUD');
   const root = h('div', { class: 'eb-hud' }, toggle, panel);
-  (game.shell.canvas.closest('.eb') ?? document.body).append(root);
+  const host = game.shell.canvas.closest<HTMLElement>('.eb') ?? document.body;
+  host.append(root);
 
-  const open = (on: boolean) => { panel.hidden = !on; toggle.setAttribute('aria-expanded', String(on)); };
+  // RR5: keep the panel inside the game's box and off Pause. Pause to the right (landscape): the
+  // panel ends left of it. Pause below (portrait): the panel ends above it. The panel scrolls.
+  const fitPanel = () => {
+    const box = host.getBoundingClientRect();
+    const pause = host.querySelector<HTMLElement>('.eb-pause');
+    const p0 = pause?.checkVisibility() ? pause.getBoundingClientRect() : null;
+    // Pause at the top of the left gutter (compact landscape on a short screen): start under it.
+    root.style.top = p0 && p0.left - box.left < 120 && p0.top - box.top < 120 ? `${Math.round(p0.bottom - box.top + 8)}px` : '';
+    const r = root.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    const pb = p0;
+    let maxW = box.right - r.left - 8, maxH = box.bottom - pr.top - 8;
+    if (pb && pb.top < r.top + 120 && pb.left - r.left - 8 >= 240) maxW = Math.min(maxW, pb.left - r.left - 8);
+    else if (pb && pb.top > pr.top) maxH = Math.min(maxH, pb.top - pr.top - 8);
+    root.style.maxWidth = `${Math.max(160, Math.min(360, maxW))}px`;
+    panel.style.maxHeight = `${Math.max(120, maxH)}px`;
+  };
+  const ro = new ResizeObserver(fitPanel);
+  ro.observe(host);
+  addEventListener('resize', fitPanel, { signal });
+
+  const open = (on: boolean) => {
+    panel.hidden = !on;
+    toggle.setAttribute('aria-expanded', String(on));
+    fitPanel();
+  };
   toggle.addEventListener('click', () => open(panel.hidden !== false), { signal });
-  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { open(false); toggle.focus(); } }, { signal });
+  // Escape closes the HUD first and goes no further (RR8: the innermost thing first).
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); e.preventDefault(); open(false); toggle.focus(); }
+  }, { signal });
 
   let result = '';
   status.textContent = 'Run the bench to fill the table; Copy works once it has run.';
@@ -61,6 +92,7 @@ export function createHud(game: Game, signal: AbortSignal, runBench: (frames: nu
       table.textContent = result;
       table.hidden = false;
       copyBtn.disabled = false;
+      fitPanel();
       status.textContent = `Bench done in ${b.room}: median frame ${b.frameMs.median.toFixed(1)} ms.`;
     } catch (err) {
       status.textContent = `The bench failed: ${err instanceof Error ? err.message : String(err)}. Try Run bench again.`;
@@ -121,7 +153,7 @@ export function createHud(game: Game, signal: AbortSignal, runBench: (frames: nu
     void game.ready.then(() => { if (!signal.aborted) void doBench(autoBench); });
   }
 
-  const dispose = () => { cancelAnimationFrame(raf); root.remove(); };
+  const dispose = () => { cancelAnimationFrame(raf); ro.disconnect(); root.remove(); };
   signal.addEventListener('abort', dispose, { once: true });
   return { dispose };
 }

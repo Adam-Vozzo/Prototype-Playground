@@ -36,6 +36,12 @@ export function createParticles(): Fx {
   const moteBox: { x0: number; x1: number; y0: number; y1: number; lean: number }[] = [];
   let room = -1, ox = 0, oy = 0;
   let seenSplash = 0, sheetTick = 0;
+  // Round 2 polish (A2): the ebb current down a stairwell (the r31 / r32 spill, world/movers.ts).
+  // Each landing's lip (world px): water runs along the landing to its open end, falls off it and
+  // piles on the landing below. lipX/lipY: the lip pixel on the landing's top; lipDir: which way the
+  // water runs along the landing (+1 east); lipEnd: where the fall lands; lipFrom: the landing's far end.
+  const lipX: number[] = [], lipY: number[] = [], lipDir: number[] = [], lipEnd: number[] = [], lipFrom: number[] = [];
+  let spillMover: { vy: number } | null = null;
   let drips = 0, motes = 0;
 
   const free = (): number => {
@@ -46,6 +52,56 @@ export function createParticles(): Fx {
     if (kind[i] === KIND.DRIP) drips--;
     else if (kind[i] === KIND.MOTE) motes--;
     kind[i] = KIND.NONE;
+  };
+
+  /** The ebb current (round 2 polish, A2: water running down a shaft, not rain). While the spill
+   *  runs, dashes run along each landing to its lip, fall off the lip as a thin sheet and pile on
+   *  the landing below in a small heap of broken water. Only in water (the spill column is under
+   *  the line), only on the stair: nothing in the open column away from the lips. W ramp only. */
+  const drawEbb = (env: DrawEnv): void => {
+    const m = spillMover;
+    if (!m || !lipX.length) return;
+    const v = m.vy;
+    if (!(v > 3)) return;
+    const L = env.layer, water = env.sim.water;
+    const t = env.reducedMotion ? 0 : env.sim.tick * DT;
+    const f = DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW;
+    const wet = (x: number, y: number) => water.depth(x + 0.5, y + 0.5) > 3;   // clear of the line (rubric 2)
+    const k = Math.min(1, v / 40);                         // how hard it runs: 0..1
+    for (let i = 0; i < lipX.length; i++) {
+      const lx = lipX[i], ly = lipY[i], dir = lipDir[i];
+      // along the landing's top, toward the lip: dashes of W4 with a W5 head (1 px over the ledge)
+      const run = Math.abs(lx - lipFrom[i]);
+      for (let d = 0; d <= run; d++) {
+        const x = lx - dir * d, y = ly - 1;
+        if (!wet(x, y)) continue;
+        const ph = (d + t * v * 0.6) / 5;
+        const u = ph - Math.floor(ph);
+        if (u < 0.45 * k) L.put(x, y, u < 0.12 ? P.W5 : P.W4, f);
+      }
+      // off the lip: a 1-2 px sheet hugging the lip's face, dashes falling at the current's speed
+      const y1 = lipEnd[i];
+      for (let y = ly; y < y1; y++) {
+        if (!wet(lx, y)) continue;
+        const ph = (y - t * v) / 6;
+        const u = ph - Math.floor(ph);
+        L.put(lx, y, u < 0.2 ? P.W5 : P.W4, f);
+        if (k > 0.5 && u < 0.5) L.put(lx + dir, y, P.W3, f);
+      }
+      // the pile on the landing below: broken water 2 px high, 3 to 5 px wide, churning
+      const py = y1 - 1;
+      if (!wet(lx, py)) continue;
+      const w = 2 + Math.round(2 * k);
+      for (let dx = -w; dx <= w; dx++) {
+        const x = lx + dx;
+        const hgt = dx === 0 ? 2 : Math.abs(dx) <= 1 ? 2 : 1;
+        for (let dy = 0; dy < hgt; dy++) {
+          if (!wet(x, py - dy)) continue;
+          const c = hash2(x, Math.floor(t * 10) + dy * 7, 0x6b);
+          if (c < 0.25 + 0.5 * k) L.put(x, py - dy, c < 0.2 ? P.W5 : P.W4, f);
+        }
+      }
+    }
   };
 
   const fxOf = (env: DrawEnv): WaterFx | null => (env.sim.water as Partial<WaterWithFx>).fx ?? null;
@@ -60,6 +116,44 @@ export function createParticles(): Fx {
     const t = env.sim.world.tile(Math.floor(wx / TILE), Math.floor(wy / TILE));
     return t === TILE_ID.MASONRY || t === TILE_ID.IRON || t === TILE_ID.DOOR || t === TILE_ID.PIPE;
   };
+
+  /** The landings of the spill column in this room (round 2 polish, A2). A landing is a run of
+   *  grate or masonry tiles across the column; its lip is the end with open water beyond it. */
+  function scanSpill(env: DrawEnv): void {
+    lipX.length = 0; lipY.length = 0; lipDir.length = 0; lipEnd.length = 0; lipFrom.length = 0;
+    spillMover = null;
+    const world = env.sim.world;
+    let box: { x: number; y: number; w: number; h: number; vy: number } | null = null;
+    for (const m of world.movers) {
+      if (m.room !== room || m.solid || !m.id.startsWith('spill') || m.id.endsWith('-draw')) continue;
+      box = m; break;
+    }
+    if (!box) return;
+    spillMover = box;
+    const tx0 = Math.floor(box.x / TILE), tx1 = Math.floor((box.x + box.w - 1) / TILE);
+    const ty0 = Math.floor(box.y / TILE), ty1 = Math.floor((box.y + box.h - 1) / TILE);
+    const t = (tx: number, ty: number) => world.tile(tx, ty);
+    const ledge = (tx: number, ty: number) => t(tx, ty) === TILE_ID.GRATE;
+    const stops = (tx: number, ty: number) => { const k = t(tx, ty); return k !== TILE_ID.AIR && k !== TILE_ID.RUNG && k !== TILE_ID.CHAIN; };
+    for (let ty = ty0; ty <= ty1; ty++) {
+      let tx = tx0;
+      while (tx <= tx1) {
+        if (!ledge(tx, ty)) { tx++; continue; }
+        let e = tx;
+        while (e + 1 <= tx1 && ledge(e + 1, ty)) e++;
+        // the open end: the side whose next tile is not a ledge or a wall
+        const eastOpen = e + 1 <= tx1 && !stops(e + 1, ty), westOpen = tx - 1 >= tx0 && !stops(tx - 1, ty);
+        if (eastOpen !== westOpen) {
+          const dir = eastOpen ? 1 : -1;
+          const lx = eastOpen ? (e + 1) * TILE : tx * TILE - 1;
+          let fy = ty + 1;
+          while (fy <= ty1 + 1 && !stops(Math.floor(lx / TILE), fy)) fy++;
+          lipX.push(lx); lipY.push(ty * TILE); lipDir.push(dir); lipEnd.push(fy * TILE); lipFrom.push(eastOpen ? tx * TILE : (e + 1) * TILE - 1);
+        }
+        tx = e + 1;
+      }
+    }
+  }
 
   function scanRoom(env: DrawEnv, def: RoomDef): void {
     srcCount = 0; leakX.length = 0; leakY.length = 0; leakT.length = 0; moteBox.length = 0;
@@ -131,12 +225,18 @@ export function createParticles(): Fx {
   }
 
   return {
+    get live() {                                 // Stats.counts.particles: particles alive now
+      let n = 0;
+      for (let i = 0; i < MAX_PARTICLES; i++) if (kind[i] !== KIND.NONE) n++;
+      return n;
+    },
     enterRoom(env) {
       for (let i = 0; i < MAX_PARTICLES; i++) kind[i] = KIND.NONE;
       drips = 0; motes = 0;
       room = env.sim.view.room; ox = env.sim.view.ox; oy = env.sim.view.oy;
       const def = env.sim.world.def.rooms[room];
       if (def) scanRoom(env, def);
+      scanSpill(env);
       const fx = fxOf(env);
       seenSplash = fx ? fx.splashCount : 0;
       const rng = env.sim.rng.cosmetic;
@@ -231,6 +331,7 @@ export function createParticles(): Fx {
           if (age[i] >= DRIP.HANG_S) L.put(x, y - 1, P.S5, FLAGS);
         } else L.put(x, y, col[i] as Pal, FLAGS);
       }
+      drawEbb(env);
       // the spill sheet: W4, with T1 dashes falling through it at SHEET.SPEED
       const fx = fxOf(env);
       if (!fx) return;

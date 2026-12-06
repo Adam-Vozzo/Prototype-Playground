@@ -1,6 +1,6 @@
 // Pass 4, the grade (ENGINE.md 3.2 pass 4, 4.1 "Grade", 4.2 items 9 and 10; eblib.py section
 // 13): exact pixels straight from the palette; every other pixel takes the mirror fetch under
-// the line, the emitters' halo (sigma 1 taken here at 0.30, plus bloomB at 0.16, both zero on
+// the line (brighter things only: round 2's polish), the emitters' halo (sigma 1 taken here at 0.30, plus bloomB at 0.16, both zero on
 // bloom blockers), the luminance tonemap, and the snap to its sub-palette: the nearest colour in
 // OKLab, with eblib.quantise()'s dither partner, share and dead zone (Bayer in air, the ripple
 // matrix in water, no dither on flat pixels). Specks last. Debug views pass straight through.
@@ -88,7 +88,12 @@ void main() {
         vec4 sm = texelFetch(u_meta, src, 0) * 255.0;
         int sf = int(sm.b + 0.5);
         vec3 sc = hdrDec(texelFetch(u_hdr, src, 0)).rgb;
-        if ((sf & (MF_WET | MF_EMIT)) == 0 && lum(sc) > ${GRADE.MIRROR_MIN.toFixed(2)}) c = sc * ${GRADE.MIRROR_K.toFixed(2)};
+        // "only bright things streak" (art bible 6): a dash shows where the mirrored thing is
+        // brighter than the water it lies on. In a sheet that is every lit surface, as the
+        // painter has it; in a lit tank (r10's header tank, a flood) the dim half of a lit wall
+        // (joints, shadows) no longer speckles the bright bands with dark dashes (round 1's AD8).
+        vec3 mc = sc * ${GRADE.MIRROR_K.toFixed(2)};
+        if ((sf & (MF_WET | MF_EMIT)) == 0 && lum(sc) > ${GRADE.MIRROR_MIN.toFixed(2)} && lum(mc) > lum(c)) c = mc;
       }
     }
   }

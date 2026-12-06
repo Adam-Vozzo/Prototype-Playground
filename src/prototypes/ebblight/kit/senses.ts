@@ -15,6 +15,11 @@
 //                            Writes the heard position to out[0], out[1] with an error that grows
 //                            with distance (drawn from i's own stream); returns the loudness heard,
 //                            0 for none. A creature never hears its own sounds.
+//   makeEar(), listen(env, i, range, ear)   round 2 (R13 "hearing loses nothing"): call listen from
+//                            update(), every tick; the ear keeps the loudest sound that reached i
+//                            since it was last emptied. sense() reads ear.loud, ear.x, ear.y and
+//                            sets ear.loud = 0. hear() alone, called at the sense rate, misses
+//                            five sounds in six.
 //   pressure(env, i, radius) the nearest real creature moving faster than 12 px/s in water within
 //                            radius of i (the Float's and the Shutter's sense); its index or -1.
 //   aware(g, target, stimulus, leak, wx, wy)   graded awareness per remembered target, at the
@@ -25,9 +30,12 @@
 //                            ghost is replaced when all slots are full. Returns the awareness.
 //   driftGhosts(g, slow)     unseen ghosts keep moving at `slow` (0.7) of their last velocity and
 //                            lose confidence (techniques.md 3.5 item 22); call at the sense rate.
+//   createSenseTrace()       round 2 (EB6): the debug record of what each animal's last sense()
+//                            found (contracts `SenseTrace`, `SimEnv.trace`). Off in play; the sim
+//                            never reads it. A species writes its slots only while `trace.on`.
 //   makeGhosts(slots)        1 to 4 slots (CREATURES.md 0.1: 1 Float, Stud, Caisson; 2 Lintel,
 //                            Shutter; 3 Turnkey). Ghosts.a is the awareness, used as confidence.
-import { DT, SENSE_EVERY, TILE, type SimEnv, type Who, type WorldGrid } from '../contracts';
+import { DT, MAX_CREATURES, SENSE_EVERY, TILE, type SenseTrace, type SimEnv, type Who, type WorldGrid } from '../contracts';
 import { rnd } from '../core/rng';
 
 const SENSE_DT = SENSE_EVERY * DT;
@@ -84,7 +92,11 @@ function acrossSurface(env: SimEnv, ax: number, ay: number, bx: number, by: numb
   return (da > 0) !== (db > 0);
 }
 
-export function hear(env: SimEnv, i: number, range: number, out: Float32Array): number {
+/** The loudest sound of this tick's list that reaches i (see the header), without its error:
+ *  writes the loudness heard to heardBuf[0] and the sound's true position and distance to
+ *  heardBuf[1..3]. Draws no random number. */
+const heardBuf = new Float64Array(4);
+function loudest(env: SimEnv, i: number, range: number): number {
   const s = env.store, ev = env.events.now;
   const hx = s.x[i], hy = s.y[i];
   let best = 0, bx = 0, by = 0, bd = 0;
@@ -98,12 +110,36 @@ export function hear(env: SimEnv, i: number, range: number, out: Float32Array): 
     if (acrossSurface(env, hx, hy, e.wx, e.wy)) loud *= 0.25;
     if (loud > best) { best = loud; bx = e.wx; by = e.wy; bd = d; }
   }
+  heardBuf[0] = best; heardBuf[1] = bx; heardBuf[2] = by; heardBuf[3] = bd;
+  return best;
+}
+
+export function hear(env: SimEnv, i: number, range: number, out: Float32Array): number {
+  const best = loudest(env, i, range);
   if (best > 0) {
-    const err = bd * 0.12;
-    out[0] = bx + (rnd(s.rng, i) * 2 - 1) * err;
-    out[1] = by + (rnd(s.rng, i) * 2 - 1) * err;
+    const err = heardBuf[3] * 0.12, bx = heardBuf[1], by = heardBuf[2];
+    out[0] = bx + (rnd(env.store.rng, i) * 2 - 1) * err;
+    out[1] = by + (rnd(env.store.rng, i) * 2 - 1) * err;
   }
   return best;
+}
+
+/** What a creature has heard since its last sense (round 2): the loudest sound and where. */
+export interface Ear { loud: number; x: number; y: number }
+export function makeEar(): Ear { return { loud: 0, x: 0, y: 0 }; }
+/** Every tick, from update(): hear this tick's sounds and keep the loudest since the ear was last
+ *  emptied (the species' sense() reads it, then sets `ear.loud = 0`). Every sound in range reaches
+ *  every listener in range on the tick after it is made, whatever the two indices (the bus is
+ *  double-buffered), so nothing is lost between senses (R13). The position error is drawn from
+ *  i's stream only when a sound replaces what the ear holds: two numbers per sound kept, not per
+ *  tick a sound is heard, so a run of footsteps does not drain the stream. */
+export function listen(env: SimEnv, i: number, range: number, ear: Ear): void {
+  const l = loudest(env, i, range);
+  if (!(l > ear.loud)) return;
+  const err = heardBuf[3] * 0.12, bx = heardBuf[1], by = heardBuf[2];
+  ear.loud = l;
+  ear.x = bx + (rnd(env.store.rng, i) * 2 - 1) * err;
+  ear.y = by + (rnd(env.store.rng, i) * 2 - 1) * err;
 }
 
 export function pressure(env: SimEnv, i: number, radius: number): number {
@@ -164,4 +200,25 @@ export function driftGhosts(g: Ghosts, slow: number): void {
 export function ghostOf(g: Ghosts, target: number): number {
   for (let q = 0; q < g.n; q++) if (g.id[q] === target) return q;
   return -1;
+}
+
+/** The sense overlay's data (contracts `SenseTrace`): one slot per creature index, off in play.
+ *  core/sim.ts makes one per sim as `env.trace`. Nothing in the sim may read it. */
+export function createSenseTrace(): SenseTrace {
+  const N = MAX_CREATURES;
+  const t: SenseTrace = {
+    on: false,
+    tick: new Int32Array(N).fill(-1),
+    range: new Float32Array(N), axisX: new Float32Array(N), axisY: new Float32Array(N), coneCos: new Float32Array(N).fill(-1),
+    seen: new Int16Array(N).fill(-1), seenA: new Float32Array(N),
+    heard: new Float32Array(N), heardX: new Float32Array(N), heardY: new Float32Array(N),
+    felt: new Int16Array(N).fill(-1),
+    note(i, tick) {
+      if (!t.on || i < 0 || i >= N) return;
+      t.tick[i] = tick;
+      t.range[i] = 0; t.axisX[i] = 0; t.axisY[i] = 0; t.coneCos[i] = -1;
+      t.seen[i] = -1; t.seenA[i] = 0; t.heard[i] = 0; t.heardX[i] = 0; t.heardY[i] = 0; t.felt[i] = -1;
+    },
+  };
+  return t;
 }

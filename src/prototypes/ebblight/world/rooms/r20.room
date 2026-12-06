@@ -1,4 +1,11 @@
 # r20 Pump Hall, the upper hub (WORLD.md 5.3). Syntax: world/FORMAT.md.
+# - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (34,6), (45,6), (46,27)
+#   on its rims and bolt circles (placed by the rivet heads each one reaches).
+# - round 2 (WD5, R13): a stone grating in the gauge loft's floor over the drop (x 10-12, rows
+#   16-17) lights the drop and r21 below: r21's slit sat on the exit tiles, so its light began at
+#   the room edge with no opening.
+# - round 2 polish (A2): one `+` (41,16) on the flywheel's east frame by the ladder, where a Stud
+#   grazes it: the stills stood at 0.50 % of emitters, on the floor; now 0.54 %.
 id r20
 name Pump Hall
 biome upper
@@ -23,6 +30,10 @@ prop pipe L1 0 4 23 2 kind=copper-overflow from=W leak=22,4
 prop pipe L1 52 30 12 1 hidden=1 kind=pit-overflow
 prop fg L5 0 3 12 18 kind=hoist-chain
 prop slit L1 17 12 5 1 kind=view-slit
+# Round 2 (WD5, R13): r21's stone light. r21's slit sat on its N exit; r20 owns the opening: a grating
+# in the gauge loft's floor (rows 16-17) over the drop, whose shaft falls down the drop and r21's
+# rod drop to r21's low line, 240 px below this row (100 + 140).
+prop grille L1 10 16 3 2 light=stone steps=3 fall=240
 prop gauge L1 8 11 8 5 kind=master-gauge
 grid
 ################################################################
@@ -31,7 +42,7 @@ grid
 ######################......................................####
 ######################*.....................................####
 ######################......................................####
-######################*.....................................####
+######################*...........+..........+..............####
 ######################......................................####
 ######################......................................####
 ######################*.....................................####
@@ -41,7 +52,7 @@ grid
 ######...........#####..........................................
 %%%%%%..........*#####*.........................................
 %%%%%%.*.........#####..........................................
-######################*..........................H...+..s.......
+######################*..................+.......H...+..s.......
 ######################...........................HIIIIIIIIIIIIII
 ...............!...!.!...........................HIIIIIIIIIIIIII
 .................................................H..+..+..+...##
@@ -52,7 +63,7 @@ grid
 .................................................H..............
 ......s.................H........................H..............
 ##########.|.###########H........................H..............
-##########.|.###########H........................H..............
+##########.|.###########H.....................+..H..............
 ##########.|.###########H........................H..............
 ##########.|.###########H........................H..############
 ##########.|.###########~~~~~~~~~~~~f~~~~~~~~~~~~~~~############

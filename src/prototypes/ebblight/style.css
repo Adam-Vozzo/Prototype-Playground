@@ -2,7 +2,9 @@
    eb-. K and S ramps only:
      K0 #04060a  K1 #0a1016  K2 #121c24  K3 #1b2a33
      S1 #283a42  S2 #3d5254  S3 #5e736c  S4 #8fa08f  S5 #ccd3b8
-   Positions of the frame and the gutters are set by ui/shell.ts (whole-pixel fit, R8). */
+   Positions of the frame and the gutters are set by ui/shell.ts (whole-pixel fit, R8, R13).
+   Control borders are S3 (3.4-4.0:1 on K0-K2, DESIGN.md section 9; RR7); UI text is 14 px or more
+   (section 10; RR8). */
 .eb {
   --eb-k0: #04060a; --eb-k1: #0a1016; --eb-k2: #121c24; --eb-k3: #1b2a33;
   --eb-s1: #283a42; --eb-s2: #3d5254; --eb-s3: #5e736c; --eb-s4: #8fa08f; --eb-s5: #ccd3b8;
@@ -46,8 +48,9 @@
   image-rendering: crisp-edges;
 }
 .eb-overlay { pointer-events: none; }
-.eb.is-failed .eb-canvas { visibility: hidden; }
-.eb.is-failed .eb-move, .eb.is-failed .eb-buttons, .eb.is-failed .eb-hint { visibility: hidden; }
+.eb.is-failed .eb-canvas, .eb.is-interrupted .eb-canvas { visibility: hidden; }
+.eb.is-failed .eb-move, .eb.is-failed .eb-buttons, .eb.is-failed .eb-hint,
+.eb.is-interrupted .eb-move, .eb.is-interrupted .eb-buttons, .eb.is-interrupted .eb-hint { visibility: hidden; }
 
 .eb-status {
   position: absolute;
@@ -89,23 +92,37 @@
 .eb-fail {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  display: flex;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--eb-k0);
+}
+.eb-fail-card {
+  margin: auto;                                  /* centred, and still scrollable when taller */
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 8px;
+  max-width: min(440px, 100%);
   padding: 16px;
   box-sizing: border-box;
   text-align: center;
   background: var(--eb-k1);
   border: 1px solid var(--eb-s1);
-  overflow: auto;
+  border-radius: 12px;
+  animation: eb-fade var(--dur-2) var(--ease-out);
 }
 .eb-fail[hidden] { display: none; }
 .eb-fail p { margin: 0; max-width: 46ch; }
+.eb-fail-icon { display: inline-flex; color: var(--eb-s4); }
 .eb-fail-title { font-weight: 650; font-size: 16px; }
-.eb-fail-msg { color: var(--eb-s4); font: 13px/1.4 ui-monospace, monospace; word-break: break-word; }
-.eb-fail-hint { color: var(--eb-s4); }
+.eb-fail-msg { display: inline-flex; align-items: center; gap: 8px; color: var(--eb-s5); font-size: 14px; word-break: break-word; }
+.eb-fail-msg .eb-status-dot[hidden] { display: none; }
+.eb-fail-hint { color: var(--eb-s4); font-size: 14px; }
+.eb-fail .eb-btn { margin-top: 4px; }
 
 /* ---------- buttons ---------- */
 .eb-btn {
@@ -120,17 +137,17 @@
   font: inherit;
   color: var(--eb-s5);
   background: var(--eb-k2);
-  border: 1px solid var(--eb-s2);
+  border: 1px solid var(--eb-s3);
   border-radius: 8px;
   cursor: pointer;
   transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
     transform var(--dur-1) var(--ease-out);
 }
 @media (hover: hover) {
-  .eb-btn:hover:not(:disabled) { background: var(--eb-k3); border-color: var(--eb-s3); }
+  .eb-btn:hover:not(:disabled) { background: var(--eb-k3); border-color: var(--eb-s4); }
 }
 .eb-btn:active:not(:disabled),
-.eb-btn.is-held { background: var(--eb-k0); border-color: var(--eb-s4); transform: scale(0.96); }
+.eb-btn.is-held { background: var(--eb-k0); border-color: var(--eb-s5); transform: scale(0.96); }
 .eb-btn:disabled { opacity: 0.45; cursor: default; }
 .eb-btn.is-busy:disabled { opacity: 1; cursor: progress; }
 .eb-btn-primary { background: var(--eb-s2); border-color: var(--eb-s3); font-weight: 650; }
@@ -157,6 +174,15 @@
 .eb.is-landscape .eb-side { padding-bottom: 12px; }
 .eb.is-portrait .eb-side { padding: 8px 12px 16px; justify-content: flex-end; }
 .eb.is-portrait .eb-side-l:has(.eb-keys) { justify-content: flex-start; }
+/* Compact landscape (R13): 88 px gutters, one column of 76 px wide controls (targets 40 px or
+   more), 8 px from the screen edge (DESIGN.md section 2) and 4 px from the picture. */
+.eb.is-compact .eb-side { padding: 4px 4px 8px 8px; align-items: center; }
+.eb.is-compact .eb-side-r { padding: 4px 8px 8px 4px; }
+.eb.is-compact .eb-side-l { justify-content: space-between; }
+.eb.is-compact .eb-side-l > .eb-move { margin-top: auto; }
+.eb.is-compact .eb-pause { width: 76px; padding: 0 6px; gap: 4px; }
+/* Fine pointers with a narrow gutter (R13): Pause in a row under the picture. */
+.eb.is-pause-below .eb-side-r { flex-direction: row; align-items: center; justify-content: flex-end; padding: 8px 0 0; }
 .eb-hint-row {
   position: absolute;
   box-sizing: border-box;
@@ -180,7 +206,7 @@
   border: 1px solid var(--eb-s1);
   border-radius: 8px;
   color: var(--eb-s4);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.3;
   animation: eb-fade var(--dur-2) var(--ease-out);
 }
@@ -190,8 +216,8 @@
 @keyframes eb-fade { from { opacity: 0; } }
 
 /* ---------- the key list (fine pointers) ---------- */
-.eb-keys { color: var(--eb-s4); font-size: 12px; line-height: 1.3; width: 100%; }
-.eb-keys-title { margin: 0 0 6px; font-size: 12px; font-weight: 650; color: var(--eb-s5); text-transform: none; }
+.eb-keys { color: var(--eb-s4); font-size: 14px; line-height: 1.3; width: 100%; }
+.eb-keys-title { margin: 0 0 6px; font-size: 14px; font-weight: 650; color: var(--eb-s5); text-transform: none; }
 .eb-keys-list { margin: 0; display: grid; gap: 6px; }
 .eb-keys-list > div { display: grid; gap: 1px; }
 .eb-keys-list dt { color: var(--eb-s4); }
@@ -211,28 +237,27 @@
   flex: none;
   border-radius: 50%;
   background: var(--eb-k1);
-  border: 1px solid var(--eb-s2);
+  border: 1px solid var(--eb-s3);
   box-sizing: border-box;
   touch-action: none;
   transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
 }
-.eb-pad.is-held { border-color: var(--eb-s4); background: var(--eb-k2); }
+.eb-pad.is-held { border-color: var(--eb-s5); background: var(--eb-k2); }
 /* The deflection ring at half travel: inside it is sneak (CREATURES.md 3.3). */
 .eb-pad-ring {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 60px;
-  height: 60px;
-  margin: -30px 0 0 -30px;
+  left: 25%;
+  top: 25%;
+  width: 50%;
+  height: 50%;
   border-radius: 50%;
-  border: 1px dashed var(--eb-s2);
+  border: 1px dashed var(--eb-s3);
   box-sizing: border-box;
   pointer-events: none;
   transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
 }
 .eb-pad.is-sneak .eb-pad-ring { border: 2px solid var(--eb-s4); background: var(--eb-k3); }
-.eb-pad.is-run .eb-pad-ring { border-color: var(--eb-s3); }
+.eb-pad.is-run .eb-pad-ring { border-color: var(--eb-s4); }
 .eb-pad-knob {
   position: absolute;
   left: 50%;
@@ -250,13 +275,15 @@
 /* Direct manipulation: the knob follows the thumb with no lag; it eases home on release. */
 .eb-pad.is-held .eb-pad-knob { transition: background-color var(--dur-1) var(--ease-out); background: var(--eb-s3); }
 .eb-pad-label {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--eb-s4);
   min-width: 6ch;
   text-align: center;
 }
 .eb-move.is-off, .eb-buttons.is-off { opacity: 0.45; }
 .eb-move.is-off .eb-pad { pointer-events: none; }
+.eb.is-compact .eb-pad { width: 76px; height: 76px; }
+.eb.is-compact .eb-pad-knob { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
 
 /* ---------- the action buttons: an arc for the right thumb ----------
    [Brighten]
@@ -271,7 +298,7 @@
 }
 .eb-pad-btn {
   padding: 0 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
   touch-action: none;
   border-radius: 10px;
@@ -285,37 +312,57 @@
   position: relative;
   width: 88px;
   display: grid;
-  border: 1px solid var(--eb-s2);
+  border: 1px solid var(--eb-s3);
   border-radius: 10px;
   background: var(--eb-k1);
   overflow: hidden;
 }
-/* The glow fill: the only glow read outside the sac (CREATURES.md 3.4). */
-.eb-rocker-fill {
+/* The glow gauge (CREATURES.md 3.4, R13): a level strip along the rocker's inner edge, the side
+   that faces the picture. S4 level on an S1 track, 4.4:1; 7:1 on the K1 face. Neither button face
+   is filled, so neither reads as selected. */
+.eb-rocker-gauge {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--eb-s1);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.eb-rocker-level {
   position: absolute;
   inset: 0;
-  background: var(--eb-s1);
+  background: var(--eb-s4);
   transform: scaleY(0.5);
   transform-origin: 50% 100%;
-  pointer-events: none;
   transition: transform var(--dur-1) linear;
 }
 .eb-rocker .eb-pad-btn {
   position: relative;
   width: 100%;
   height: 48px;
+  padding-left: 12px;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-.eb-rocker .eb-pad-btn + .eb-pad-btn { border-top: 1px solid var(--eb-s2); }
+.eb-rocker .eb-pad-btn + .eb-pad-btn { border-top: 1px solid var(--eb-s3); }
 @media (hover: hover) {
-  .eb-rocker .eb-pad-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--eb-k3) 70%, transparent); }
+  .eb-rocker .eb-pad-btn:hover:not(:disabled) { background: var(--eb-k3); }
 }
 .eb-rocker .eb-pad-btn:active:not(:disabled),
-.eb-rocker .eb-pad-btn.is-held { background: color-mix(in srgb, var(--eb-k0) 70%, transparent); transform: scale(0.96); }
+.eb-rocker .eb-pad-btn.is-held { background: var(--eb-k0); transform: scale(0.96); }
 .eb-rocker .eb-pad-btn:focus-visible { outline-offset: -3px; }
 .eb-rocker .eb-pad-btn:disabled { opacity: 1; }
+/* Compact: one column, every target 40 px or more (R13). */
+.eb.is-compact .eb-buttons { grid-template-columns: 76px; grid-template-rows: auto; justify-items: center; }
+.eb.is-compact .eb-rocker { grid-column: 1; grid-row: 1; justify-self: center; width: 76px; }
+.eb.is-compact .eb-rocker .eb-pad-btn { height: 40px; }
+.eb.is-compact .eb-btn-eat { grid-column: 1; grid-row: 2; width: 72px; height: 40px; margin: 0; border-radius: 20px; }
+.eb.is-compact .eb-btn-jump { grid-column: 1; grid-row: 3; width: 76px; height: 52px; border-radius: 26px; }
 @media (pointer: coarse) {
   .eb-pause { min-height: var(--tap-lg, 48px); }
 }
@@ -326,7 +373,7 @@
   border: 0;
   background: transparent;
   color: var(--eb-s5);
-  max-width: min(360px, calc(100vw - 24px));
+  max-width: min(400px, calc(100vw - 24px));
   width: 100%;
   max-height: calc(100dvh - 24px);
   overflow: visible;
@@ -346,13 +393,13 @@
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--eb-k1);
-  border: 1px solid var(--eb-s2);
+  border: 1px solid var(--eb-s3);
   border-radius: 12px;
   font: 500 14px/1.4 system-ui, sans-serif;
 }
 .eb-menu-title { margin: 0; font-size: 18px; font-weight: 650; }
 .eb-menu-text { margin: 0 0 4px; color: var(--eb-s4); font-size: 14px; }
-.eb-menu-note { margin: 0; color: var(--eb-s4); font-size: 13px; }
+.eb-menu-note { margin: 0; color: var(--eb-s4); font-size: 14px; }
 .eb-menu-note:empty { display: none; }
 .eb-menu-wide { width: 100%; justify-content: flex-start; min-height: var(--tap-lg, 48px); }
 
@@ -368,14 +415,16 @@
 .eb-disclosure.is-open .eb-disclosure-body { grid-template-rows: 1fr; }
 .eb-disclosure-inner { overflow: hidden; min-height: 0; display: grid; gap: 10px; }
 .eb-disclosure.is-open .eb-disclosure-inner { padding: 10px 2px 4px; }
-.eb-disclosure-inner .eb-keys-list { grid-template-columns: 1fr; font-size: 13px; }
+.eb-disclosure-inner .eb-keys-list { grid-template-columns: 1fr; font-size: 14px; }
 .eb-disclosure-inner .eb-keys-list > div { grid-template-columns: 1fr auto; gap: 8px; }
 .eb-disclosure-inner .eb-keys-list dd { text-align: right; }
 
 /* segmented control (radio group) */
-.eb-seg { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; }
+.eb-seg { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; container-type: inline-size; }
 .eb-seg legend { padding: 0; margin-bottom: 6px; font-weight: 650; }
-.eb-seg-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; border: 1px solid var(--eb-s2); border-radius: 10px; background: var(--eb-k0); }
+.eb-seg-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px; border: 1px solid var(--eb-s3); border-radius: 10px; background: var(--eb-k0); }
+/* RR2: four options with the check on the selected one need about 350 px; narrower, two rows. */
+@container (max-width: 349px) { .eb-seg-row { grid-template-columns: repeat(2, 1fr); } }
 .eb-seg-opt {
   position: relative;
   display: inline-flex;
@@ -387,15 +436,17 @@
   border-radius: 7px;
   border: 1px solid transparent;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
+  white-space: nowrap;
   transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
 }
 .eb-seg-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-.eb-seg-check { display: none; }
+/* RR2: svg.icon is display: block in the host's shell.css; these must outrank it (0,2,1). */
+.eb-seg-opt svg.eb-seg-check { display: none; flex: none; }
 @media (hover: hover) { .eb-seg-opt:hover { background: var(--eb-k3); } }
 .eb-seg-opt:active { transform: scale(0.96); }
 .eb-seg-opt:has(:checked) { background: var(--eb-s2); border-color: var(--eb-s4); font-weight: 650; }
-.eb-seg-opt:has(:checked) .eb-seg-check { display: block; }
+.eb-seg-opt:has(:checked) svg.eb-seg-check { display: block; }
 .eb-seg-opt:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* switch (role="switch" checkbox inside its label) */
@@ -439,8 +490,8 @@
 .eb-switch-input:focus-visible + .eb-switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .eb-status, .eb-hint { animation: none; }
+  .eb-status, .eb-hint, .eb-fail-card { animation: none; }
   .eb-status-dot { animation: none; opacity: 1; }
 }
-.eb.is-reduced .eb-status, .eb.is-reduced .eb-hint { animation: none; }
+.eb.is-reduced .eb-status, .eb.is-reduced .eb-hint, .eb.is-reduced .eb-fail-card { animation: none; }
 .eb.is-reduced .eb-status-dot { animation: none; opacity: 1; }

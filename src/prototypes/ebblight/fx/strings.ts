@@ -205,7 +205,8 @@ export function createStrings(): StringsFx {
         // the thread
         for (let i = 1; i < n; i++) {
           const a = (i - 1) * 4, b = i * 4;
-          layer.line(p[a], p[a + 1], p[b], p[b + 1], P.V3, THREAD);
+          // PF6: whole px at the call (the layer floors them anyway), so no float is boxed
+          layer.line(Math.floor(p[a]), Math.floor(p[a + 1]), Math.floor(p[b]), Math.floor(p[b + 1]), P.V3, THREAD);
         }
         // a bead every 4 px along it (the phase by hash, never on the anchor or beside the tip)
         let next = 2 + seed[k], s = 0;
@@ -215,13 +216,13 @@ export function createStrings(): StringsFx {
           const l = Math.sqrt(dx * dx + dy * dy);
           while (next <= s + l && next < len[k] - 2) {
             const u = l > 1e-6 ? (next - s) / l : 0;
-            layer.glow(p[a] + dx * u, p[a + 1] + dy * u, P.E2, BLOOM_E2);
+            layer.glow(Math.floor(p[a] + dx * u), Math.floor(p[a + 1] + dy * u), P.E2, BLOOM_E2);
             next += BEAD_PITCH;
           }
           s += l;
         }
         // the hot tip
-        layer.glow(p[(n - 1) * 4], p[(n - 1) * 4 + 1], P.E3, BLOOM_E3);
+        layer.glow(Math.floor(p[(n - 1) * 4]), Math.floor(p[(n - 1) * 4 + 1]), P.E3, BLOOM_E3);
       }
     },
   };

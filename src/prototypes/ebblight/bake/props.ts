@@ -9,8 +9,7 @@ import {
   COLS, GEOM, H, LAYER, MARK, P, PAL, ROWS, TILE, TILE_ID, W,
   type Pal, type PropDef, type PropPainter, type RoomDef,
 } from '../contracts';
-import { inArch } from '../core/shapes';
-import { paintFarHalls, farSpec, type Opening } from './farhalls';
+import { inHead, paintFarHalls, farSpec, type Opening } from './farhalls';
 import {
   COL, SUB, flange, hByte, hiddenLine, ironAt, layerAt, linRgb, paintAshlar, paintCopper,
   rivetRow, type Lin, type TerrainCtx,
@@ -45,7 +44,17 @@ export function openingOf(p: PropDef): Opening | null {
     const cx = (x0 + x1 + 1) / 2;
     const half = (x1 - x0 + 1) / 2 - 5;
     let spring = p.args.springing !== undefined ? px(Number(p.args.springing)) : y0 + 5 + half;
-    if (!Number.isFinite(spring) || spring < y0 + 5 + half) spring = y0 + 5 + half;
+    if (!Number.isFinite(spring)) spring = y0 + 5 + half;
+    // Round 2 (WD3): the gallery arcade springs at row 14 with its crowns at row 5 whatever the
+    // span, so an arch with `head=flat` has an elliptic head from its springing to the box's top
+    // less the 5 px ring: flatter than round for a wide arch (r11|r21), taller for a narrow one
+    // (r01). Without it (and for a rise under 10 px) the head is round, as in round 1: the
+    // springing drops until it fits.
+    if (p.args.head === 'flat') {
+      const rise = spring - (y0 + 5);
+      if (rise >= 10) return { kind: 'arch', x0, y0, x1, y1, cx, half, spring, base: y1 + 2, rise };
+    }
+    if (spring < y0 + 5 + half) spring = y0 + 5 + half;
     return { kind: 'arch', x0, y0, x1, y1, cx, half, spring, base: y1 + 2 };
   }
   if (p.kind === 'bay') {
@@ -57,7 +66,7 @@ export function openingOf(p: PropDef): Opening | null {
 }
 
 export function inOpening(op: Opening, x: number, y: number): boolean {
-  if (op.kind === 'arch') return inArch(x, y, op.cx, op.half, op.spring, op.base);
+  if (op.kind === 'arch') return inHead(x, y, op.cx, op.half, op.spring, op.base, op.rise);
   return Math.abs(x + 0.5 - op.cx) < op.half && y >= op.spring && y < op.base;
 }
 
@@ -68,7 +77,7 @@ export function paintOpening(ctx: TerrainCtx, op: Opening, layer: number): void 
     if (inOpening(op, x, y)) { ctx.opening[y * W + x] = 1; ctx.substrate[y * W + x] = 0; }
   }
   const surround = op.kind === 'arch'
-    ? (x: number, y: number) => inArch(x, y, op.cx, op.half + 5, op.spring, op.base) && !inOpening(op, x, y)
+    ? (x: number, y: number) => inHead(x, y, op.cx, op.half + 5, op.spring, op.base, op.rise === undefined ? undefined : op.rise + 5) && !inOpening(op, x, y)
     : (x: number, y: number) => !inOpening(op, x, y);
   paintAshlar(ctx, op.x0, op.y0, op.x1, op.y1, layer, surround);
 }
@@ -146,6 +155,9 @@ const grille: PropPainter = (ctxIn, p) => {
   const [x0, y0, x1, y1] = propBox(p);
   const yc = Math.round(y0 + (y1 + 1 - y0) * 0.45);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    // round 2 (WD5): a grille laid over a row of `=` (r11's well mouth) is that grating: the
+    // fixture painter draws it, so the grille paints no bars of its own there
+    if (x >= 0 && y >= 0 && x < W && y < H && ctx.room.tiles[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] === TILE_ID.GRATE) continue;
     if ((x - x0) % 7 < 2 || y === yc) ink(ctx, x, y, P.K0, LAYER.FRONT, MARK.KEEP_WET, GEOM.OVER);
   }
   if (ctx.upper) rustRuns(ctx, 11 + p.x, y1 + 10, 30, x0 - 22, x1 + 1);
@@ -302,17 +314,35 @@ const flangeProp: PropPainter = (ctxIn, p) => {
 
 const nothing: PropPainter = () => { /* light, water or collision only */ };
 
+/** Round 2 polish (A2): a timed door in a wall (r22's clack, `timed=clack`). The bake draws every
+ *  door open (world/movers.ts draws the shut plate over it), so what the bake paints in the door's
+ *  box is what an OPEN clack shows: the passage behind it, a K0 throat with a K1 rim and an S1 sill
+ *  on its floor, unlit. Shut, the mover's iron plate covers it; open, the hole reads as a hole at
+ *  1x, so the two states differ in value and not only by a 1 px plate edge. */
+const door: PropPainter = (ctx, p) => {
+  if (p.args.timed !== 'clack') return;
+  const [x0, y0, x1, y1] = propBox(p);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (x < 0 || y < 0 || x >= W || y >= H || ctx.solid[y * W + x]) continue;
+    const rim = x === x0 || y === y0;
+    const sill = y === y1;
+    const pal = sill ? P.S1 : rim ? P.K1 : P.K0;
+    ctx.exact(x, y, pal);
+    ctx.factor(x, y, 0, 0);
+  }
+};
+
 /** The generic painters, by prop kind. `arch`, `bay` and `farhall` are staged by the baker itself
  *  (openings first, then far halls), so their entries here do nothing. */
 export const GENERIC: Readonly<Record<string, PropPainter>> = {
   arch: nothing, bay: nothing, farhall: nothing,
   pier, grille, gauge, pipe, rod, fg, chain: fg, flange: flangeProp,
-  door: nothing, slit: nothing, drain: nothing, pocket: nothing,
+  door, slit: nothing, drain: nothing, pocket: nothing,
 };
 
 /** Far halls for every opening: each `farhall` prop paints the openings in its box; an opening
  *  no farhall covers gets the default arcade (four steps toward a point on its low line). */
-export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly Opening[], ash: boolean): void {
+export function* paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly Opening[], ash: boolean): Generator<number, void, void> {
   const lit = room.props.some((p) => p.kind === 'grille' || p.kind === 'slit');
   const halls = room.props.filter((p) => p.kind === 'farhall');
   for (const op of openings) {
@@ -323,6 +353,7 @@ export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly
     }
     const spec = farSpec(ctx, op, prop, lit, ash);
     paintFarHalls(ctx, spec, (x, y) => x >= op.x0 && x <= op.x1 && y >= op.y0 && y <= op.y1 && inOpening(op, x, y));
+    yield 0.37;   // round 2 (PF4): one far hall a step
   }
   // a farhall with no arch or bay under it looks through its whole box (a colonnade bay)
   for (const f of halls) {
@@ -335,6 +366,7 @@ export function paintOpenings(ctx: TerrainCtx, room: RoomDef, openings: readonly
     }
     const spec = farSpec(ctx, op, f, lit, ash);
     paintFarHalls(ctx, spec, (x, y) => x >= fx0 && x <= fx1 && y >= fy0 && y <= fy1);
+    yield 0.38;
   }
 }
 

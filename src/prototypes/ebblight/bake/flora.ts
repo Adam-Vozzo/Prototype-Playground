@@ -187,6 +187,7 @@ function rivetAt(ctx: TerrainCtx, x: number, y: number): boolean {
 function rivetColony(g: Grow, top: number, salt: number): void {
   const ctx = g.ctx, seed = 55, R = RIVET_REACH + 2;
   const bite = biteOf(ctx, g.cx, g.cy, salt);
+  const lit: { x: number; y: number; w: number; h: number }[] = [];
   for (let y = Math.max(0, Math.floor(g.cy - R)); y <= Math.min(H - 1, g.cy + R); y++) {
     for (let x = Math.max(0, Math.floor(g.cx - R)); x <= Math.min(W - 1, g.cx + R); x++) {
       if (!rivetAt(ctx, x, y) || rivetAt(ctx, x - 1, y) || rivetAt(ctx, x, y - 1)) continue;
@@ -206,6 +207,7 @@ function rivetColony(g: Grow, top: number, salt: number): void {
       const hot = big || hash2(wx, wy, seed + 6) < 0.5;
       for (const [hx, hy] of head) put(g, hx, hy, spent ? P.E1 : P.E2);
       if (hot && !spent) put(g, x, y, P.E3);
+      if (!spent) lit.push({ x, y, w: head.reduce((a, h) => Math.max(a, h[0] - x + 1), 1), h: head.reduce((a, h) => Math.max(a, h[1] - y + 1), 1) });
       if (big) {
         for (const [hx, hy] of head) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const bx = hx + dx, by = hy + dy;
@@ -214,6 +216,31 @@ function rivetColony(g: Grow, top: number, salt: number): void {
           put(g, bx, by, P.E1);
         }
       }
+    }
+  }
+  seamBeads(g, lit, bite);
+}
+
+/** Round 2 (AD5): dim beads fill the seam between two lit heads of one rivet row (ref-2's dotted
+ *  rows on the volute): E1 on every second pixel of the gap, on the plate the heads sit on, where
+ *  the heads are 14 px apart or less (one bare head between). The beads keep the colony's own thresholds (they go first as
+ *  it is grazed, being farther from the heart than nothing: put() takes the distance). */
+function seamBeads(g: Grow, lit: readonly { x: number; y: number; w: number; h: number }[], bite: { x: number; y: number; r: number } | null): void {
+  const ctx = g.ctx;
+  const bead = (x: number, y: number): void => {
+    if (x < 0 || y < 0 || x >= W || y >= H || rivetAt(ctx, x, y) || inBite(bite, x, y)) return;
+    if (ctx.solid[y * W + x] || layerAt(ctx, x, y) !== LAYER.MACHINE) return;
+    if (((ctx.ox + x + ctx.oy + y) & 1) !== 0) return;
+    if (ctx.bake.mark[(y * W + x) * 4 + 1] !== 0) return;
+    put(g, x, y, P.E1);
+  };
+  for (const a of lit) for (const b of lit) {
+    if (b === a) continue;
+    const yc = a.y + (a.h >> 1), xc = a.x + (a.w >> 1);
+    if (Math.abs(b.y - a.y) <= 1 && b.x > a.x + a.w && b.x - (a.x + a.w) <= 14) {
+      for (let x = a.x + a.w; x < b.x; x++) bead(x, yc);
+    } else if (Math.abs(b.x - a.x) <= 1 && b.y > a.y + a.h && b.y - (a.y + a.h) <= 14) {
+      for (let y = a.y + a.h; y < b.y; y++) bead(xc, y);
     }
   }
 }
@@ -228,7 +255,13 @@ function lipBeads(g: Grow, tx: number, ty: number): void {
   if (ctx.upper) return;
   const above = ty > 0 && ctx.solid[(ty * 5 - 1) * W + tx * 5 + 2] === 1;
   const machineAbove = ty > 0 && layerAt(ctx, tx * 5 + 2, ty * 5 - 1) === LAYER.MACHINE;
-  const y = above || machineAbove || ty === 0 ? ty * 5 : ty * 5 + 4;
+  // round 2 (AD5): a string under a painted machine's lower edge a pixel or two above its tile (r11's
+  // leaf ends at y 118 over a row-24 anchor) has its beads on that lip
+  let lip = -1;
+  for (let k = 2; k <= 3 && !above && !machineAbove; k++) {
+    if (ty * 5 - k >= 0 && layerAt(ctx, tx * 5 + 2, ty * 5 - k) === LAYER.MACHINE) { lip = ty * 5 - k + 1; break; }
+  }
+  const y = lip >= 0 ? lip : above || machineAbove || ty === 0 ? ty * 5 : ty * 5 + 4;
   for (let x = tx * 5 - 1; x <= tx * 5 + 5; x++) {
     if (x < 0 || x >= W) continue;
     const wx = ctx.ox + x;
@@ -246,7 +279,9 @@ function siteKind(m: MarkDef): SiteDef['kind'] | null {
 }
 
 /** Grow every growth point of the room into its colony; returns the sites (at most MAX_SITES). */
-export function growFlora(ctx: TerrainCtx, room: RoomDef): SiteDef[] {
+/** A generator since round 2 (PF4): it yields after every 8 sites, so no bake step runs past 2 ms;
+ *  its return value is the site list. */
+export function* growFlora(ctx: TerrainCtx, room: RoomDef): Generator<number, SiteDef[], void> {
   const tr = tideRows(room);
   // In tidal rooms nothing grows above the crust (art bible 8): 4 px below it.
   const top = tr && tr.crust !== null ? tr.crust + 4 : -1;
@@ -275,6 +310,7 @@ export function growFlora(ctx: TerrainCtx, room: RoomDef): SiteDef[] {
       g.count += Math.floor(len / 4) + 1;          // the beads and hot tip fx/strings.ts draws
     }
     sites.push({ index, kind, tx: m.tx, ty: m.ty, group, pixels: g.count });
+    if (sites.length % 8 === 0) yield 0.85;
   }
   return sites;
 }
@@ -294,4 +330,58 @@ export function stampBite(bake: RoomBake, x: number, y: number, r: number): void
     }
   }
   if (hit) bake.dirty |= 8;    // DIRTY.MARK
+}
+
+/* ---------- a colony seeded in play (round 2 polish, A2: RULINGS R13, contracts Baker.sprout) ---------- */
+
+/** How far a sprout's first colony reaches (px from the tile's centre): one small colony, smaller
+ *  than any baked one, so a light-fall reads as a beginning and not as a new pool of food. */
+export const SPROUT_REACH = { seam: 7, rivet: 8 } as const;
+
+/** Paint a colony seeded in play on a finished bake: exact E pixels in `mark` with the site's
+ *  index and the usual biomass thresholds, on the substrate the bake kept (brick joints for a seam,
+ *  rivet heads for a rivet). Nothing above the crust (+4 px), on a far step, in a solid or on
+ *  another site's pixels. Returns the pixels painted (0: nothing could grow there). */
+export function growSprout(room: RoomDef, bake: RoomBake, site: SiteDef): number {
+  const ox = room.col * W, oy = room.row * H;
+  const solid = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) solid[i] = (bake.geom[i * 4 + 3] & 0x07) === LAYER.SOLID ? 1 : 0;
+  // only what put(), the seam and rivet helpers read: mark, substrate, solid, geom (layerAt), origin
+  const ctx = { room, ox, oy, bake, solid, substrate: bake.substrate, upper: room.row === 0 } as unknown as TerrainCtx;
+  const tr = tideRows(room);
+  const top = tr && tr.crust !== null ? tr.crust + 4 : -1;
+  const cx = site.tx * 5 + 2, cy = site.ty * 5 + 2;
+  const g: Grow = { ctx, site: site.index, cx, cy, reach: SPROUT_REACH.seam, count: 0 };
+  if (site.kind === 'rivet') {
+    // the heads within reach, nearest first; two at most, the nearest hot, the next spent or dim
+    g.reach = SPROUT_REACH.rivet;
+    const heads: { x: number; y: number; d: number }[] = [];
+    const R = SPROUT_REACH.rivet;
+    for (let y = Math.max(0, cy - R); y <= Math.min(H - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
+      if (!rivetAt(ctx, x, y) || rivetAt(ctx, x - 1, y) || rivetAt(ctx, x, y - 1) || y <= top) continue;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= R && bake.mark[(y * W + x) * 4 + 1] === 0) heads.push({ x, y, d });   // a head no colony holds yet
+    }
+    heads.sort((a, b) => a.d - b.d);
+    for (let k = 0; k < heads.length && k < 2; k++) {
+      const { x, y } = heads[k];
+      for (let yy = y; yy < y + 4 && rivetAt(ctx, x, yy); yy++) for (let xx = x; xx < x + 4 && rivetAt(ctx, xx, yy); xx++) put(g, xx, yy, k === 0 ? P.E2 : P.E1);
+      if (k === 0) put(g, x, y, P.E3);
+    }
+  } else {
+    // a small seam blob: the joints round the tile, densest at the heart, no bite (it is new)
+    const rx = 7, ry = 5;
+    const zone = (x: number, y: number): boolean => {
+      if (!seamGround(ctx, x, y, top)) return false;
+      if (Math.hypot(x - cx, y - cy) > SPROUT_REACH.seam) return false;
+      const u = (x - cx) / rx, v = (y - cy) / ry;
+      return fbm((ox + x) / 7.0, (oy + y) / 6.0, 64) + 0.7 * (1 - (u * u + v * v)) > 0.92;
+    };
+    for (let y = cy - SPROUT_REACH.seam; y <= cy + SPROUT_REACH.seam; y++) for (let x = cx - SPROUT_REACH.seam; x <= cx + SPROUT_REACH.seam; x++) {
+      if (!zone(x, y)) continue;
+      const u = (x - cx) / rx, v = (y - cy) / ry;
+      seamPixel(g, x, y, Math.min(1, Math.max(0.35, 1.3 - (u * u + v * v))), 0.3, zone, null);
+    }
+  }
+  return g.count;
 }

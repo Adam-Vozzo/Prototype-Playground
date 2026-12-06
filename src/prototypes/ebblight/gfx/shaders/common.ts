@@ -2,9 +2,9 @@
 // eblib's lattice hash and value noise in world pixels, the Bayer and ripple matrices, band
 // cutting, colour (luminance, OKLab, tonemap, the palette as constant arrays), the LIGHT table of
 // contracts.ts, and THE WET RULE: eblib.wet_water() ported as one table (WET) and one rule
-// (wetRule, with its terms wetTank, wetSurface, wetLight, wetFood, wetSteps).
+// (wetRule, with its terms wetTank, wetSurface, wetLight, wetSteps).
 import { FOOD_H, FOOD_W, H, LIGHT, PAL, W } from '../../contracts';
-import { PAL_COUNT, PAL_LINEAR, PAL_OKLAB, partnerBits, subPaletteBits } from '../palette';
+import { LUT_TOTAL, LUT_X, PAL_COUNT, PAL_LINEAR, PAL_OKLAB, partnerBits, subPaletteBits } from '../palette';
 
 const f = (v: number): string => {
   const s = Number.isInteger(v) ? v.toFixed(1) : String(v);
@@ -20,7 +20,18 @@ const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
  *  ART_BIBLE.md section 6. One rule continuous in the depth `d` under the line and in the height
  *  `h` of the water column: tau = smoothstep(h, SHEET_H, TANK_H) takes it from ref-1's sheet to
  *  ref-2's tank. Every term moves band edges; the layer steps come up from the bed as level edges
- *  (tank_steps), never dithered across a layer. This table and wetRule() below are the only port. */
+ *  (tank_steps), never dithered across a layer. This table and wetRule() below are the only port.
+ *
+ *  Round 2 polish (RULINGS R15, "every light stops at the line"). Two things differ from the
+ *  painter, both by ruling:
+ *  - No pool reaches under the line, so the painter's `food01` (a banded pool turning the water
+ *    V1-V3) is gone. Food under water is a level 0..3 the composite finds from the emitters
+ *    themselves: 3 beside an emitter (the 1 px halo of lit water), 2 and 1 on the solid a colony
+ *    grows on, 2 and 3 px out. It still shows only where it is at least as bright as the band.
+ *  - The tank's own light (`hold`, the far halls' baked scalar; "a room may bake its own") counts
+ *    its depth from the pool's lid when the body's level stands above it (`dT`, from the pipeline's
+ *    tank origin), so a room flooded past its soffit keeps ref-2's bands under the lid instead of
+ *    sinking to W2. What the line itself gives (skin, S(x)) still dies with the real depth `d`. */
 export const WET = {
   SHEET_H: 25, TANK_H: 40,                          // tank_weight: smoothstep of the column height, px
   SKIN: 0.10, SKIN_D: 6,                            // water_light: base x e^(-d/6)
@@ -30,12 +41,20 @@ export const WET = {
   SURFACE: 0.30,                                    // tank_surface: S + 0.30 tau, wherever S is used
   CUTS: [0.07, 0.22, 0.45, 0.75],                   // water_ramp: W1 | W2 W3 W4 W5
   EDGE: 0.05, EDGE_PX: 3,                           // ripple-dithered band edges, 3 rows at most
-  FOOD_D: 16, FOOD_CUTS: [0.10, 0.28, 0.55],        // food x lerp(e^(-d/16), 1, tau) turns bands V1-V3
+  // (the painter's food01 term, food x lerp(e^(-d/16), 1, tau) cut at 0.10, 0.28, 0.55, is gone: R15)
   MURK_WALL: [0.72, 0.42], MURK_MACHINE: [0.80, 0.30],   // [sheet, tank] (MURK_SHEET, MURK_TANK); far halls 1.0
   TINT: [0.5, 0.85, 0.9],                           // what shows of a lit surface behind the water
   STEP_WALL: 3, STEP_MACHINE: 4, STEP_FAR_NEAR: 2, STEP_FAR: 1,   // TANK_STEPS: far step 0 -> 2, 1-2 -> 1, 3+ -> 0
   STEP_DITHER_ROWS: 3,                              // tank_steps: RIPPLE x min(1, 3 k / h) breaks each step edge
   RING: 0.45, BED: 0.85,                            // solids: ring 0 max(water x 0.45, K1); bed top max(water x 0.85, W2)
+  // R15 "a machine under water keeps its drawing" (wetDraw): the machine's wet ramp is K1 V1 V2, as
+  // ref-2 paints the volute (its casing: V1 36 %, V2 22 %, K1 14 % of the pixels). The step is read
+  // from what the bake holds: the albedo's linear luminance and the height (eblib units).
+  DRAW_IRON_CUT: 0.058,                             // iron darker than 0.46 x the plate colour: a groove, a split line, a shaded belly edge (K1)
+  DRAW_IRON_UP: 0.14, DRAW_UP_H: 1.9,               // iron this bright and this proud: a rib, a rim, a flange, a bolt head (V2); else plate (V1)
+  DRAW_COPPER: [0.256, 0.153],                      // a pipe's base luminance: [tidal COL.COPPER, the drowned row's darker run] (props.ts pipe)
+  DRAW_COPPER_CUT: 0.75, DRAW_COPPER_UP: 1.25,      // x the base: the shaded belly (K1) and the lit top fifth (V2); between them V1
+  DRAW_FLANGE_H: 2.4,                               // a copper flange stands this proud (materials.flange: 2.6): V2
 } as const;
 
 /** The constants and helpers every program starts with. */
@@ -56,7 +75,8 @@ const vec3 PALS[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${PAL.map((c) => `vec3(${f((c >> 16) / 255)}, ${f(((c >> 8) & 255) / 255)}, ${f((c & 255) / 255)})`).join(',\n  ')});
 const vec3 PLAB[${PAL_COUNT}] = vec3[${PAL_COUNT}](
   ${vec3s(PAL_OKLAB, PAL_COUNT)});
-const uvec2 SUBP[16] = uvec2[16](${uvec2s(sub, 16)});
+const uvec2 SUBP[${LUT_TOTAL}] = uvec2[${LUT_TOTAL}](${uvec2s(sub, LUT_TOTAL)});
+const int LUT_AMBER_IRON = ${LUT_X.AMBER_IRON}, LUT_AMBER_COPPER = ${LUT_X.AMBER_COPPER}, LUT_AMBER_SCALE = ${LUT_X.AMBER_SCALE}, LUT_WET_ASH_GRATE = ${LUT_X.WET_ASH_GRATE};
 const uvec2 PART[${PAL_COUNT}] = uvec2[${PAL_COUNT}](${uvec2s(part, PAL_COUNT)});
 const int K0 = 0, K1 = 1, K2 = 2, K3 = 3, S1 = 4, W1 = 30, W2 = 31, W5 = 34, T1 = 35, T2 = 36;
 
@@ -140,8 +160,6 @@ const float WET_TANK = ${f(WET.TANK)}, WET_TANK_D = ${f(WET.TANK_D)}, WET_TANK_C
 const float WET_SURFACE = ${f(WET.SURFACE)};
 const float WET_CUTS[4] = ${arr(WET.CUTS)};
 const float WET_EDGE = ${f(WET.EDGE)}, WET_EDGE_PX = ${f(WET.EDGE_PX)};
-const float WET_FOOD_D = ${f(WET.FOOD_D)};
-const float WET_FOOD_CUTS[3] = ${arr(WET.FOOD_CUTS)};
 const vec2 WET_MURK_WALL = vec2(${f(WET.MURK_WALL[0])}, ${f(WET.MURK_WALL[1])});
 const vec2 WET_MURK_MACHINE = vec2(${f(WET.MURK_MACHINE[0])}, ${f(WET.MURK_MACHINE[1])});
 const vec3 WET_TINT = ${v3(WET.TINT)};
@@ -155,14 +173,15 @@ const int WK_WALL = 0, WK_MACHINE = 1, WK_FAR = 2, WK_RING = 3, WK_BED = 4;
 float wetTank(float colH) { return smoothstep(WET_SHEET_H, WET_TANK_H, colH); }
 /** S(x) of a tank (eblib.tank_surface): the lit tank lights its own line. */
 float wetSurface(float S, float tank) { return S + WET_SURFACE * tank; }
-/** The water's own light at depth d under the line (eblib.water_light + tau x tank_hold, floored). */
-float wetLight(float d, float S, float grateOn, float tank) {
-  float wl = WET_SKIN * exp(-d / WET_SKIN_D) + S * WET_LINE * exp(-d / WET_LINE_D) + grateOn * WET_SHAFT * exp(-d / WET_SHAFT_D);
-  wl += tank * min(WET_TANK * exp(-d / WET_TANK_D), WET_TANK_CAP);
+/** The water's own light (eblib.water_light + tau x tank_hold, floored). \`d\` is the depth under
+ *  the line (or under the body's level where no line shows): the skin and S(x) die with it. \`dT\`
+ *  is the depth the tank's light and the shaft count: \`d\`, or the depth under the pool's lid when
+ *  the level stands above it (R15: lit water is what a flood is made of). */
+float wetLight(float d, float dT, float S, float grateOn, float tank) {
+  float wl = WET_SKIN * exp(-d / WET_SKIN_D) + S * WET_LINE * exp(-d / WET_LINE_D) + grateOn * WET_SHAFT * exp(-dT / WET_SHAFT_D);
+  wl += tank * min(WET_TANK * exp(-dT / WET_TANK_D), WET_TANK_CAP);
   return max(wl, tank * WET_TANK_FLOOR);
 }
-/** The food light reaching depth d: dies over 16 px in a sheet, not at all in a tank. */
-float wetFood(float d, float food, float tank) { return food * mix(exp(-d / WET_FOOD_D), 1.0, tank); }
 /** eblib.tank_steps: bands a layer has dropped. floor(k x clamp(2 tau - 1 + d / h, 0, 1)), its
  *  edge broken by the ripple matrix over 3 rows at most: level edges climbing from the bed. */
 float wetSteps(float k, float tank, float d, float colH, float thr) {
@@ -170,33 +189,47 @@ float wetSteps(float k, float tank, float d, float colH, float thr) {
   float t = clamp(2.0 * tank - 1.0 + clamp(d / h, 0.0, 1.0), 0.0, 1.0);
   return floor(k * t + thr * min(1.0, WET_STEP_DITHER_ROWS * k / h));
 }
-/** THE WET RULE for one pixel under the line (eblib.wet_water). \`behind\` is the lit surface behind
- *  the water (linear), \`kind\` one of WK_*, \`farStep\` the far-hall step (mark.g), \`tank\` tau, \`d\`
- *  the depth under the (lifted) line, \`colH\` the column height, \`wl\` and \`wf\` the water and food
- *  light (wetLight, wetFood) with their gradients, \`thr\` the ripple threshold. Returns the colour
- *  and the band it shows (0..4): the band in front for a solid's edge, \`lev\` (the band after
- *  the layer's step) for a layer, which is what the specks key on. Inner solids (section ink,
- *  hatch: MARK.KEEP_WET) keep their exact pixels, as wet_water(hatch=...). */
-vec3 wetRule(vec3 behind, int kind, int farStep, float tank, float d, float colH, float wl, float gWl, float wf, float gWf, float thr, out int band) {
+/** R15, "a machine under water keeps its drawing": the step of the machine's wet ramp a pixel of
+ *  iron or copper is drawn in once the tank has made it ink. 0: K1 (a groove, a cut line, a pipe's
+ *  belly), 1: V1 (plate), 2: V2 (a rib, a rim, a flange, a bolt head). -1: not a machine's metal
+ *  (masonry and piers stay ink with faint courses, as the rule above paints them). \`la\` is the
+ *  albedo's linear luminance, \`h\` its height in eblib units; no light enters. */
+int wetDraw(float la, float h, bool iron, bool copper, bool drowned) {
+  if (copper) {
+    float rel = la / (drowned ? ${f(WET.DRAW_COPPER[1])} : ${f(WET.DRAW_COPPER[0])});
+    return h >= ${f(WET.DRAW_FLANGE_H)} || rel >= ${f(WET.DRAW_COPPER_UP)} ? 2 : rel < ${f(WET.DRAW_COPPER_CUT)} ? 0 : 1;
+  }
+  if (!iron) return -1;
+  return la < ${f(WET.DRAW_IRON_CUT)} ? 0 : (la >= ${f(WET.DRAW_IRON_UP)} && h >= ${f(WET.DRAW_UP_H)}) ? 2 : 1;
+}
+/** THE WET RULE for one pixel under the line (eblib.wet_water). \`behind\` is the surface behind
+ *  the water (linear; since R15 it carries the ambient floor only), \`kind\` one of WK_*, \`farStep\`
+ *  the far-hall step (mark.g), \`tank\` tau, \`d\` the depth under the (lifted) line, \`colH\` the
+ *  column height, \`wl\` the water light (wetLight) with its gradient, \`fb\` the food level 0..3
+ *  (R15: from the emitters beside the pixel, never from a pool), \`thr\` the ripple threshold.
+ *  Returns the colour, the band it shows (0..4): the band in front for a solid's edge, \`lev\` (the
+ *  band after the layer's step) for a layer, which is what the specks key on; and \`fed\`: the V
+ *  level 1..3 the pixel shows flat (the caller writes it as an exact colour), 0 for none. Inner
+ *  solids (section ink, hatch: MARK.KEEP_WET) keep their exact pixels, as wet_water(hatch=...). */
+vec3 wetRule(vec3 behind, int kind, int farStep, float tank, float d, float colH, float wl, float gWl, int fb, float thr, out int band, out int fed) {
   float q = bandQ(clamp(wl, 0.0, 1.0), thr, WET_EDGE, gWl, WET_EDGE_PX);
   int b = 0;
   for (int i = 0; i < 4; i++) if (q >= WET_CUTS[i]) b = i + 1;
-  float qf = bandQ(wf, thr, WET_EDGE, gWf, WET_EDGE_PX);
-  int fb = 0;
-  for (int i = 0; i < 3; i++) if (qf >= WET_FOOD_CUTS[i]) fb = i + 1;
   // solids stand in the band in front (no step), turned V1-V3 where food light is as bright
   vec3 water = PAL[30 + b];
-  if (fb > 0 && b < fb + 1) water = PAL[20 + fb];
   band = b;
-  if (kind == WK_RING) return max(water * WET_RING, PAL[K1]);
-  if (kind == WK_BED) return max(water * WET_BED, PAL[W2]);
+  fed = 0;
+  if (kind == WK_RING || kind == WK_BED) {
+    if (fb > 0 && b < fb + 1) { fed = fb; return PAL[20 + fb]; }
+    return kind == WK_RING ? max(water * WET_RING, PAL[K1]) : max(water * WET_BED, PAL[W2]);
+  }
   // a layer behind the water: the band stepped down by its steps, brought up from the bed
   float k = kind == WK_MACHINE ? WET_STEP_MACHINE : kind == WK_WALL ? WET_STEP_WALL
           : farStep == 0 ? WET_STEP_FAR_NEAR : farStep <= 2 ? WET_STEP_FAR : 0.0;
   int lev = clamp(b - int(wetSteps(k, tank, d, colH, thr)), 0, 4);
   band = lev;
+  if (fb > 0 && lev < fb + 1) { fed = fb; return PAL[20 + fb]; }
   vec3 layered = PAL[30 + lev];
-  if (fb > 0 && lev < fb + 1) layered = PAL[20 + fb];
   float murk = kind == WK_FAR ? 1.0 : kind == WK_MACHINE ? mix(WET_MURK_MACHINE.x, WET_MURK_MACHINE.y, tank)
              : mix(WET_MURK_WALL.x, WET_MURK_WALL.y, tank);
   return behind * (1.0 - murk) * WET_TINT + layered * murk;

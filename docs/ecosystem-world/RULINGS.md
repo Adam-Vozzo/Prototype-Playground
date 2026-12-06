@@ -247,10 +247,12 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   `CREATURES.md` 0.2, 4.1 and moment 2 are corrected to match; the 8 px bunch is dropped.
 - **The Lintel has a tide now.** With no Shutter yet, Retreat and Roost must work on
   their own. At the knock a Lintel leaves its pool and walks its route to the roost in r30 (r11,
-  r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs go into
-  r01 and r21 as well; one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
+  r21, r31's stair, r30), stands there through the flood, and walks back on the ebb. Lairs are in
+  r11, r21 and r31 (see "Rulings made during round 2" below); one Lintel per lair; r30 gets a roost mark and shows the roosting animal at
   high tide. **A room never shows two Lintels at once**: the second waits at the link. This is also
-  the look rule (one colossal thing per room).
+  the look rule (one colossal thing per room). It means one real body per room: the unwatched
+  world may count any number in a room, so all of them can be at the roost in r30 at high slack
+  while one is drawn and the next waits at the link.
 - **The strike in view is the reference.** Fix the hit test first, measure catches per low slack
   with the room watched, then set the unwatched rate to the same figure. A Lintel does not strike
   more often than once in 8 s.
@@ -344,3 +346,310 @@ From the ecosystem, world, performance and repo critics' notes on round 1
   and the one command that regenerates each round's set.
 - **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
   is listed when the loop ends or when the owner asks, whichever is first.
+
+**Rulings made during round 2** (from the builders' reports).
+
+- **Lairs are in the tidal row only: r11, r21 and r31.** This replaces "lairs go into r01 and r21".
+  No wader can enter r01 (its links are 6 tiles tall and a Lintel needs 14), so r01 is the room
+  where grazers are safe from it. The drowned row has no lair: a Lintel there has no route to the
+  roost. Bottom-row rooms are hunted only by what lives in them.
+- **A lair is where the food is.** A lair's pool is one the room's Floats use at low slack, and a
+  wader can reach it from the room's other pools. r11's lair moves or its pools are joined. The
+  route from each lair to the roost has ground a wader can stand on at every tide step until the
+  Lintel has passed.
+- **In r11 the Lintel's place is the arch.** ref-1 is the rule here (R1): the lair mark sits in
+  the east pool under the arch, where the animal stands as one more doorway against the far hall.
+  That picture is the art critic's first "do not break". The basins stay joined for a wader, so
+  the Lintel can reach the gate's strings to hunt, and a colony at the line on the arch's pier
+  gives Floats a reason to drift under it. A lair in front of the gate's plate loses the picture.
+- **The Lintel's economy.** It is a patient, heavy animal: one catch feeds it for two tides, and it
+  starves only after six tides without one. It hunts from its return on the ebb until the knock
+  and strikes no more often than once in 8 s. With that and prey in its lair pool, a Lintel that
+  dies in 20 tides is a fault to find, not a number to restock.
+- **The Float's economy.** Floats cross between rows with the tide (`nav.carry`), breed where a
+  raft has food, and are not restocked into a room that cannot feed them. Births make up for
+  deaths over 20 tides; the director's releases are for a room emptied by a hunter, never the
+  species' main supply.
+- **Food light does not grow in step with food.** A colony's light rises more slowly than its
+  pixel count, so a room can carry 0.5 % of emitters or more without a green wash and without
+  breaking the limit above L* 70. This is a picture change and is made in the art pass after
+  integration, not by a cost task.
+- **Round 2 ends with a polish pass before the critics.** After integration the lead looks at the
+  captures, then two small builder tracks run: an art pass (the wash, the volute as a solid shape,
+  the still-water mirror, the low-tide mid band lost in r22, r31 and r32) and a motion pass (what
+  `MOTION.md` asks for and no builder built: the Lintel step's anticipation and un-twinned knees,
+  the player's area limits on the turn and uncurl). Then the captures are made again.
+
+## R14. The twelve principles of animation are the motion standard (owner's guidance)
+
+The owner's guidance: creature animation is designed with, and judged against, Disney's twelve
+principles of animation (Thomas and Johnston, *The Illusion of Life*, 1981). They apply to every
+animal, to the player and to every moving piece of hardware. `MOTION.md` holds the detail for each
+animal; this ruling fixes how each principle is read in this game: 320 x 180, 60 ticks a second,
+bodies drawn by code from rigs, one pixel the smallest thing a viewer can see.
+
+Two house rules sit over all twelve.
+
+- **Flesh deforms, iron does not.** Soft bodies (the player, a Float's dome and gut, sacs, plumes)
+  squash and stretch. Plates, combs, bolts and beams never change shape (R11). Hardware shows the
+  same principles at its joints: knees flex, a beam sinks on its stilts, a slot narrows, a spring
+  settles. Flesh moves on arcs and eases; iron slides straight on its guides and stops with a jolt.
+  That contrast is the game's language and must be kept.
+- **The player's hands come first.** No principle may delay control. The player's physics stays as
+  it is in `player/player.ts` (jump apex 14.08 px, landing on tick 28; run 56 px/s after 0.12 s).
+  The test is that the physics trace is the same with the rig on and off. On the player, anticipation,
+  stretch and settle are poses laid over that physics: the take-off stretch starts on the tick of
+  the press, and the crouch is shown on landing and while a jump is buffered. An animal's attack is
+  the opposite case: its anticipation is the player's warning and must be long enough to read.
+
+The twelve, with what each means here and how it is measured.
+
+1. **Squash and stretch.** A soft body changes length by 1 px or more (15 % or more of that
+   dimension) on take-off, landing, a dart and a recoil, and keeps its drawn area within 15 %.
+   A rigid part's area never changes.
+2. **Anticipation.** Every action that changes an animal's state starts with a move the other way:
+   3 ticks or more for a small animal, 12 or more for a big one, up to 30 for an attack (R12). On a
+   spacing chart the displacement goes negative before it goes positive.
+3. **Staging.** One idea at a time, and it reads. The acting part is the strongest moving contrast
+   in its part of the frame (a dark shape on lit water, or a light of its owner's hue); the rest of
+   that body goes quiet during a tell; a tell shows in light or water first (art bible section 9).
+4. **Straight ahead and pose to pose.** Both. Each action is designed as named key poses with tick
+   counts (contact, down, passing, up for a walk; anticipation, action, overshoot, settle for a
+   single move), and what lies between is simulated (springs, chains, two-bone legs), seeded so no
+   two cycles match to the pixel. The key poses can be found in a contact sheet and match the model
+   sheet.
+5. **Follow-through and overlapping action.** Loose parts (tail, plumes, strings, a comb's sway,
+   outriggers) start 2 to 6 ticks after the body, pass their rest position by 1 px or more, and
+   settle. The parts of one body stop on different ticks.
+6. **Slow in and slow out.** Bodies ease: the distance covered per tick rises and falls across a
+   move. Driven hardware (a comb on its guides, a door on a rack) may run at a steady rate but
+   starts and stops with a jolt and a settle.
+7. **Arcs.** Feet, heads, tail tips and thrown bodies travel on arcs: a swinging foot lifts 2 px
+   or more mid-swing; a dart bobs. Only hardware on guides travels in a straight line.
+8. **Secondary action.** Each main action carries at least one smaller motion that supports it
+   (rings where feet break the line, drips after the comb lifts, the sac's breath on a walk). It is
+   never brighter or larger than the main action.
+9. **Timing.** Weight is tick counts. `MOTION.md` gives each action's ticks; bigger is slower;
+   alarm shortens holds but never the anticipation of an attack. Measured within 15 % of the table.
+10. **Exaggeration.** Every pose change that matters is 1 px or more at 1x and reads in greyscale.
+    Go further than physics would: a 2 px landing squash on a 6 px body is right.
+11. **Solid drawing.** The same volume and the model sheet's silhouette in every pose; weight over
+    the feet that carry it; no twins (two limbs of one body never hold mirror-image poses on the
+    same tick, and neighbours of one species never move in step); no stray single pixels on turning
+    parts.
+12. **Appeal.** An animal can be described in three words from its sheets alone, and they are the
+    words `MOTION.md` gives it. Appeal comes from behaviour and the hardware rhyme. No animal gains
+    a face: hardware animals have no eyes, no pupils and no light that moves to look at something.
+    The player keeps the one eye pixel its model sheet gives it, and blinks it.
+
+**Building.** Shared helpers live in `kit/motion.ts` (eases, the squash-and-stretch pair that keeps
+area, anticipation and settle envelopes, a swing arc). Every rig uses them rather than its own
+copies. A builder fills `MOTION.md`'s table for its own animal before it reports.
+
+**Judging.** `CRITICS.md` 2.9. The capture tool makes a principles sheet per animal per action: an
+onion skin of consecutive ticks (arcs, staging), a spacing chart (anticipation, slow in and out,
+follow-through, settle), a volume chart (squash and stretch) and a timing table.
+
+**Rulings on `MOTION.md`'s open points** (after the animation director's review).
+
+- `MOTION.md` is accepted as the home of every motion number. Where it changes a number in
+  `CREATURES.md` or in the code (its section 8 lists them: the Float's 17-tick dart and 6-tick pad
+  step, the Lintel's 28-tick tell with the hit test on tick 34 and a steady comb lift, the Stud's
+  personal hop period of 18 to 22 ticks, and the rest), `MOTION.md` wins and `CREATURES.md` is
+  corrected to point to it.
+- **An attack's tell lasts 18 to 30 ticks**, light or water first. **Settle** is 4 to 30 ticks.
+  **Timing tolerance** is 15 % of the designed phase or 1 tick, whichever is larger. On any
+  dimension under 10 px, a 1 px change meets the 15 % rule.
+- **The Stud is iron.** Its squash is scored at the slot and its arc on the fall. A light sliding
+  inside its slot is a pupil and is not built (this replaces part of the motion critic's fix 3);
+  the slot's bite and a falling crumb are its life at rest.
+- **The player blinks.** One eye pixel, shut for 3 to 4 ticks every 4 to 7 seconds, seeded, never
+  starting on the same tick as another alive detail. It is a fourth alive detail beside R12's
+  three, as the motion critic asked.
+- **The player's feet**: the foot point lifts 2 px mid-swing; the drawn stub shows at most 1 px of
+  daylight under the belly.
+- **A comb's sway** is the whole rigid comb running 1 px past its stop along its guides and back.
+  It never rotates and no tine moves alone (R11).
+- **Anticipation is designed, not left to a spring.** A move's wind-up comes from the move
+  envelope in `kit/motion.ts`. The `FOLLOW.WIND` preset does not wind up in practice (measured
+  0 px) and is removed or corrected by the kit's owner.
+
+## R15. Every light stops at the line (the lead's look at round 2's captures)
+
+Round 2's flood and high-tide stills are dominated by green blobs: a machine's food light washes
+the water, the piers and the far halls round it, a quarter of a room at a time, and r12 at flood
+is darker and muddier than ref-2 and than round 1. The measured rubric passes most of these
+stills, so this is a ruling for the eye.
+
+- **The two rules apply to every owner's light, not only the organ's.** Above the line, light lands
+  on things (the dry rule): pools on brick, iron and copper, as now. Below the line no light lands
+  on anything (the wet rule): there is no pool and no wash under water, for food, organ, carmine
+  or ash.
+- **Under the line a light is seen as itself.** An emitter shows as its own pixels in its owner's
+  ramp plus a halo of lit water one pixel wide. A colony tints only the solid it grows on, within
+  3 px of its emitters. Machines, piers and bodies under water are flat shapes in their wet ramps
+  that block lit water; that is how ref-2 paints the volute: crisp rivet lights on a dark casing.
+- **A pool is cut at the line exactly as the organ's is** (R12): a colony above the line lights
+  what is above the line and the line itself; a colony the tide has covered has lost its pool.
+  Watching the pools go out as the water climbs is the tide made visible.
+- **Far is far for every light.** No far hall, far pier or far machine takes any owner's light.
+- **Lit water is what a flood is made of.** At flood and at high tide the picture's middle values
+  come from the water's own bands between dark piers and from the far bays behind them, as ref-2
+  and ref-7 paint them, never from a wash. r12 at t 84 beside ref-2 is the test: the same bright
+  top band under the line, the same pier silhouettes, the far colonnade read as light between
+  them.
+- The emitter floor (0.5 % of pixels) is met with emitters, which this rule leaves alone.
+
+**After the light builder's pass** (the lead's look at its stills; these complete R15).
+
+- R15 stands. The green blobs are gone and a flooded room is lit water between dark shapes. Eleven
+  stills lost the rubric's middle-band check when the wash went, because the wash had been their
+  middle band. They get it back from water, not from a wash.
+- **A machine under water keeps its drawing.** Flat ink is for bodies. A machine or pier under the
+  line is drawn in the two or three darkest steps of its own wet ramp, with its ribs, rims, bolt
+  circles and cut lines kept, as ref-2 paints the volute. It must be nameable at 1x in a flood.
+- **A flood's middle values come from far water.** In ref-2 most of the width behind the water is
+  open far cistern, and near walls are only the piers. A tidal or drowned room whose flood still
+  fails the middle band opens more far bay behind its water (R12 asked for half the width; a room
+  that still fails needs more), with the far vanishing point on the flood line so the bright top
+  band is in view, as the light builder's experiment on r12 showed.
+- **A compare is staged as its reference is.** ref-2 has the line 2 px over the lid, Floats on the
+  line and their strings below; the r12 compare is taken at that moment of the tide.
+- **Prey read the tell too.** A strike can miss. Floats under a Lintel answer its tell: they dart
+  away on the second flash, and those still within 10 px of the comb's middle when it lands are
+  caught. The Lintel strikes when it is hungry and prey is under its span, so with misses a watched
+  Lintel strikes about once a low slack and catches about half the time. One catch still feeds it
+  for two tides (R13).
+- **A shut Stud has no slot to narrow.** `MOTION.md` 3.3's hop anticipation does not apply while
+  R12 keeps a creeping Stud shut; its hop is scored on its ease, its jolt and its untwin.
+- **A string may rise from any pool's bed** (this widens R2). A bed-anchored bead-string is legal
+  in a tidal pool as well as in the drowned row, and since each string is its own small light
+  group the validator's reach-to-a-pool rule does not bind it. This is how r22's Float lines and
+  the tidal lairs are fed.
+
+**After the flood builder's pass** (the lead's look at its stills, and its questions).
+
+- The flood look is accepted: r12 at flood has ref-2's composition, flooded machines keep their
+  drawing, and the eleven stills pass their middle band again from far water.
+- **A still is measured on the row of the reference it shows.** A room flooded past its soffit
+  whose tank is lit from its lid (R15) shows ref-2's picture and is measured on ref-2's row at
+  every tide from t 84 on. The deep row is for a still with no line and no lit band in frame
+  (ref-7's last panel). A t 84 still of a tidal room whose line has not yet risen is a low-tide
+  picture and is measured as one. The den row is measured on the den region only (R12).
+- **A far hall may end in dim stone light where the room has an opening to the sky** (a roof
+  well, a grille, a shaft arriving from above): r12, r32 and the tidal rooms. A drowned room with
+  no opening (r02, r22) keeps its far halls in K, as ref-6 paints r02.
+- **A string may rise from a machine's top edge under the line** (this widens R2 again), as ref-2's
+  rise from the volute's crown to the Floats. It is not built in round 2: it changes food late in
+  a round whose Float numbers have just been tuned. Round 3 builds it, with a larger volute.
+
+**Measuring, corrected after the recapture.** Two of the lead's own measuring rules were wrong and
+are replaced.
+
+- **The den row is ref-4's whole-frame row**: a small lit chamber in a mass of section masonry.
+  r00 is that picture and is measured on the den row over the whole frame (this replaces R12's
+  "r00 is measured as an upper-works room"). A den inside a larger room (D2 in r21, D3 in r30) is
+  not measured on the value table at all: its room is measured on its own row, and the den is
+  judged by eye beside ref-4 and by who owns its pixels (inside the amber pool only K0, K1, B and
+  the bore's V; nothing cool).
+- **A drowned room is measured on the row of the reference its room file names.** `light ref-2`
+  (r12, far water in stone light) is ref-2's row once it is flooded past its soffit. `light ref-6`
+  (r02, r22, r32, far halls in K) is the deep row once its line is above the frame, however its
+  tank is lit. This replaces "a room whose tank is lit from its lid is on ref-2's row".
+- Round 2's set measured this way: 62 of 80 stills pass every check and 20 checks fail (middle
+  band 9, emitters 5, above L* 50 4, below L* 12 2). Round 1: none of 39, and 70.
+
+## R16. Rulings on the round-2 critics' questions
+
+From the six verdicts on round 2 (`rounds/round-2-critics.md`: art 4, motion 4, ecosystem 4,
+world 6, performance 4, repo 6). Round 3 is a second fix round: no new species (R13's gate is
+motion and ecosystem at 6 or more; both are at 4).
+
+**Look**
+
+- **The references are repainted under R15, first thing in round 3.** ref-2, ref-4 and ref-7 still
+  paint food pools under water, and the value table's flood row was derived from them, so the
+  engine fails a row by obeying a ruling. `eblib` learns R15 (no light lands under the line; a
+  flooded machine keeps its drawing; far water carries the middle values), ref-2, ref-6 and ref-7
+  are painted again, the value table is derived again from the repainted frames, and the lead art
+  director accepts or rejects each before any builder works to it.
+- **ref-4 is compared with r00.** r00 is the den room and is ref-4's picture; D2 and D3, dens
+  inside larger rooms, are judged by eye. D2 at full glow may not be a lit box: its chamber grows
+  toward ref-4's (the pool needs a wall to fall off on) or the den valve's recess takes the pool.
+  The den valve is drawn to ref-4's proportions (wider at the bonnet), on the amber owner's ramp
+  inside the pool.
+- **The line is drawn over a grating's rail.** At high slack the T1 line overdraws the crust-row
+  rail, and the measure does not count a grate column as a body.
+- **One owner per pixel where two lights meet.** Where amber and food are level the border is a
+  line, never a field of speckle wider than 9 px, as in the references.
+- **The player is always findable.** Its rim is decided by what is behind it, not by its own lamp.
+  Under water the halo is never smaller than 12 px, so at ember the body still lies on lit water.
+  No capture stages the player inside another animal.
+- **Floats raft, they do not string.** Capacity stays at pool width / 30, but in view Floats stand
+  in rafts of two to four at 26 px with 60 px or more of open line between rafts; a pool shows at
+  most two rafts. An even row of lit guts across the frame is a fault.
+- **Food reads as eaten.** At low slack about a third of a room's Studs are grazing (R12's limit of
+  four open slots stands), a grazed disc reads at 1x in every tidal room at some point of each
+  tide, and strings over a Float line are eaten short. Three lit rivet heads in a row at the rivet
+  pitch never happen (art bible section 8): growth is beaded seams, not columns of lamps.
+- **Food light in air is pools, not fields.** r20 was the nearest room to its reference in round 1
+  and is now too green (the V family at 16.7 % of the frame against ref-3's 8.2 %). No upper-works
+  room may carry more V than its reference by half again.
+- **A gauge is a quadrant with one pointer**, no full dial and no second hand: nothing in the frame
+  may read as a clock.
+
+**Motion**
+
+- **A sat Stud breathes.** Every 3 to 8 s (seeded, never in step with a neighbour) a shut Stud's
+  slot cracks to a dark slit for 4 to 6 ticks and shuts. It is dark, it is one slot, and no two
+  within 12 px crack together, so it is not an eye. That is its life sign (`CRITICS.md` 2.6).
+- **The comb is rigid with the beam.** When the beam tilts the comb tilts with it, drawn by
+  shifting whole columns, never by rotating pixels, so no wedge opens at the soffit. `MOTION.md`
+  3.4 takes the build's numbers: the comb slides 20 px on its guides in 6 ticks while the beam
+  sinks 22 px, and the hem stops dead on its tick (no creep after it; the settle is the 1 px jolt).
+- **Spacing is scored on screen.** A move too short to show an ease on whole pixels (fewer than
+  four distinct steps) is scored on its simulated spacing instead.
+- **The player's diagonal pairs plant two ticks apart**, so the twin log does not count them.
+- **Only the official capture set counts from round 3.** A sheet that fails to show an action that
+  exists is a failed capture; the critic may still make its own to find out why. The motion critic
+  writes its three words for each animal before opening `MOTION.md` section 3.
+
+**Ecosystem**
+
+- **Capacity is the world's, watched or not.** The unwatched step obeys pool capacity, so a cut
+  shows the census and nothing is counted unseen in the room on screen.
+- **At the knock a Stud climbs to a perch.** A perch is any brick back-plane tile two tiles or more
+  above the crust; no food is needed there. Navigation offers perches in every tidal room, and
+  round 1's nine of eleven climbing before the water is the mark to beat.
+- **Grazing must show.** The floor on biomass (30 %) stays, and each tidal room has a site under
+  0.6 at some point of each tide. Growth that never dips is not the base of a food chain.
+- **Three lairs, three Lintels.** The third lair fills once r21 holds a raft at low slack. A Lintel
+  starts down when the ebb starts and is at its lair by the start of low slack; with R15's misses
+  a watched Lintel strikes about once a low slack.
+
+**World**
+
+- **S1 opens when the engine says** (t 87 to 230); `WORLD.md` is corrected. A document that
+  contradicts the engine fails the check it belongs to, so the integrator sweeps `WORLD.md` and
+  `STATUS.md`'s tables at the end of every pass.
+- **Readable from the room means readable in a still.** The ebb spill, the clack and the flap each
+  have a form a still shows.
+- **r30's dominant light is the ash shaft**, as in every upper-works room; `WORLD.md` is corrected.
+- **The walk proves routes as well as links**: six legs from one exit to another across a room, and
+  every timed-route still and leg runs on the released clock, not a pinned tide.
+
+**Performance**
+
+- **A slow frame is one over 3 times the median or 2 ms, whichever is larger** (the bench's timer
+  steps in 0.1 ms). The same line is the limit for the frame of a cut. The death skip's budget is
+  4 ms a frame, like background work.
+- **Each species has a draw budget** (`ENGINE.md` 3.3): 30 microseconds a Lintel, 5 a grazer, 10
+  the player. The Lintel is over it now and comes down before any new animal is built.
+- **Heap per frame has a target of 1 KB** and round 1's 22.7 KB as the line not to cross in the
+  meantime. The game chunk (514 kB, was 352) is recorded each round.
+
+**Interface and process**
+
+- The no-WebGL2 panel and the failed-restore panel get their own next-step lines. The menu shows a
+  scroll cue in short landscape. Portrait keeps the pad low for thumbs.
+- Sound and the beat's haptic wait until the fix rounds end.

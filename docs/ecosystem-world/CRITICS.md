@@ -5,7 +5,8 @@ Six critics judge every round. Each one looks only at captures made by
 say so. Each returns: every check as pass or fail with the evidence (file, coordinates, numbers),
 a score, the three most important fixes, and anything that got worse since the last round.
 
-Critics run on Fable (see `STATUS.md`). They are strict: a 7 is good, a 9 is rare.
+The art direction and creature motion critics run on Fable; the other four run on Opus and the
+lead reads their verdicts (see `STATUS.md`). All six are strict: a 7 is good, a 9 is rare.
 
 ## The scale (all six)
 
@@ -30,7 +31,8 @@ Layout differences are not faults (R1). Also check `RULINGS.md` R11 in every sti
 ## 2. Creature motion
 
 Evidence: motion contact sheets (12 or more consecutive frames per animal per behaviour), the
-model sheet `refs/ref-5-creatures`, `CREATURES.md`.
+principles sheets (onion skin, spacing chart, volume chart and timing table per animal per action),
+the model sheet `refs/ref-5-creatures`, `CREATURES.md`, `MOTION.md`.
 
 1. **Silhouette.** Each animal on screen reads at 1x as its species and its hardware in every
    frame of its sheet, in greyscale.
@@ -46,6 +48,13 @@ model sheet `refs/ref-5-creatures`, `CREATURES.md`.
 7. **No glitches.** No pops, no one-frame teleports, no limbs through solids, no jitter between
    two poses.
 8. **Originality in motion.** `RULINGS.md` R11.
+9. **The twelve principles** (`RULINGS.md` R14, the owner's guidance). For each animal in the
+   round, the player included, the critic fills `MOTION.md`'s table: every one of Disney's twelve
+   principles scored 0 (absent or wrong), 1 (present) or 2 (strong), or marked as not applying
+   where `MOTION.md` says so, each with its evidence from the principles sheets. The check passes
+   when no row scores 0. A motion score of 8 or more needs at least half the rows at 2. The table
+   is printed in full in the verdict. Thresholds and what each score means: `MOTION.md` sections 1
+   and 2.
 
 ## 3. Ecosystem behaviour
 

@@ -101,13 +101,15 @@ const toSolid = new Float64Array(EW * EH), toAir = new Float64Array(EW * EH);
 
 /** Squared distance from every extended pixel to the nearest pixel of the given state
  *  (solid when `solid` is true, else air). */
-function edt2(kinds: Uint8Array, solid: boolean, out: Float64Array): void {
+// Round 2 (PF4): a generator that yields between its column and row passes (no bake step past 2 ms).
+function* edt2(kinds: Uint8Array, solid: boolean, out: Float64Array): Generator<void, void, void> {
   for (let i = 0; i < EW * EH; i++) out[i] = (kinds[i] !== 0) === solid ? 0 : INF;
   for (let x = 0; x < EW; x++) {
     for (let y = 0; y < EH; y++) eF[y] = out[y * EW + x];
     edt1(eF, EH, eD, eV, eZ);
     for (let y = 0; y < EH; y++) out[y * EW + x] = eD[y];
   }
+  yield;
   for (let y = 0; y < EH; y++) {
     for (let x = 0; x < EW; x++) eF[x] = out[y * EW + x];
     edt1(eF, EW, eD, eV, eZ);
@@ -118,9 +120,9 @@ function edt2(kinds: Uint8Array, solid: boolean, out: Float64Array): void {
 /** Signed distance to the play-plane solid edge in px for the extended buffer: air positive,
  *  inside a solid negative, measured between pixel centres less half a pixel. */
 export function* signedDistance(kinds: Uint8Array, out: Float32Array): Generator<void, void, void> {
-  edt2(kinds, true, toSolid);
+  yield* edt2(kinds, true, toSolid);
   yield;
-  edt2(kinds, false, toAir);
+  yield* edt2(kinds, false, toAir);
   yield;
   for (let i = 0; i < EW * EH; i++) {
     out[i] = kinds[i] ? -(Math.sqrt(toAir[i]) - 0.5) : Math.sqrt(toSolid[i]) - 0.5;

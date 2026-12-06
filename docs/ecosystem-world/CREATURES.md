@@ -5,8 +5,16 @@ Visual rules come from `ART_BIBLE.md` (palette names such as K1, E3, C2 are its 
 is `refs/ref-5-creatures@4x.png`, painted by `tools/ecosystem-world/concept/ref5_creatures.py`; the
 locked silhouettes are in `eblib.py` section 12. The Turnkey and the Caisson are accepted into the
 art bible as painted on ref-5 (`RULINGS.md` R7); their painters are in the ref-5 script and move into
-`eblib.py` in round 2. Where this file and `RULINGS.md` disagree, the rulings win; they are cited
-below as R1 to R11.
+`eblib.py` when those species are built (R13). Where this file and `RULINGS.md` disagree, the rulings win; they are cited
+below as R1 to R14.
+
+**Motion lives in `MOTION.md`** (R14). Every animal's key poses, tick counts and the twelve
+principles' table are there, and where a motion number here and `MOTION.md` differ, `MOTION.md`
+wins. This file keeps behaviour, senses, needs, numbers of the ecosystem and what each animal is;
+for how it moves it points to `MOTION.md` 3.1 (player), 3.2 (Float), 3.3 (Stud), 3.4 (Lintel) and
+5 (the animals to come). Flesh deforms, iron does not (R14): soft bodies squash and stretch; plates,
+combs, bolts and beams never change shape. Round 2 brought this file in line with what is built
+(`species/*.ts`, `player/*.ts`) and with R12 and R13.
 
 Units: 1x pixels at 320x180 (a tile is 5 px), seconds, and ticks at 60 Hz. "px/s" is screen pixels per
 second. All numbers are first tuning values: the builders change them only by measured play, and log it
@@ -25,8 +33,10 @@ in `ROUNDS.md`.
    and saving see, and a cosmetic rig drawn only in the visible room, which never writes back.
 5. **Senses decide how you hide.** Each hunter has a different sense, so each needs a different answer:
    the Turnkey sees light, the Lintel sees silhouettes against light, the Shutter feels movement in water.
-6. **Commit and hold.** Every strike has a wind-up the player can read: pits brighten for 6 ticks and
-   flash twice (2 x 4 ticks), then the strike. Hunters hold at least 0.4 s between commits.
+6. **Commit and hold.** Every strike has a wind-up the player can read, in light or water first: an
+   attack's tell lasts 18 to 30 ticks (R12, R14; the Lintel's is 28, `MOTION.md` 3.4), and alarm
+   never shortens it. A hunter does not strike again soon: the Lintel never within 8 s of its last
+   strike (R13).
 7. **Each species follows a water band.** Tide legality per body type (section 4.2 item 5) is what
    moves the food chain on the clock: no scripted spawns, no triggers.
 8. **Death feeds light.** A body that dies uneaten becomes a *light-fall* (section 1.3): its stored light
@@ -50,7 +60,18 @@ the target's last speed.
 
 Sounds are events `{x, y, loudness}`: footstep 0.1, sneak 0, landing from over 10 px 0.4, a Stud pried
 0.3, a splash 0.6, the player's swim burst 0.5, a strike 0.8. Through a wall x 0.5, across the surface
-x 0.25.
+x 0.25. **Hearing loses nothing** (R13): every sound in range in a tick reaches every listener in
+range. Each species keeps an ear (`kit/senses.ts` `makeEar`, `listen` called from `update()` every
+tick, which keeps the loudest sound since the last sense); `sense()` reads it and clears it, so a
+splash is heard whatever tick it lands on.
+
+**Senses and distance tests** (R13). A sense goes through light, line of sight, sound or the water,
+and a dark, still or hidden target can beat it. Where an animal reacts to something only because it
+is near, that is a **distance test**, and it is named so here: the Float's pressure from a hunter's
+stilts (moving in the water within 24 px) and from the player moving in the water under it (within
+10 px under it), and the Lintel's fear of the Shutter (a Shutter in water over 45 px within 80 px of
+the beam; the Shutter is not in play yet). Everything else in section 2 is a sense. The Stud has no
+distance test: what it fears reaches it only through shade and vibration.
 
 ### 0.2 The tide warns through animals (R6)
 
@@ -60,7 +81,7 @@ species answers them, so a player who watches the animals is warned before the l
 
 | Event | Float | Stud | Turnkey | Lintel | Shutter | Caisson |
 | --- | --- | --- | --- | --- | --- | --- |
-| Priming knock | rafts bunch: cohesion x 3 for 20 s, gaps close to 8 px | stops grazing; below the crust, creeps up above it (in the bottom row, where the crust is over the ceiling, up toward the nearest shaft and clamps where the water finds it) | rolls for high ground: dry tiles above the high line | turns toward its roost (r30) and starts walking | stays coiled | stops grazing and stands |
+| Priming knock | the raft hushes: the guts go dark one after another along it, 0.3 s apart (`RAFT.WAVE_S`, a wave of lights going out), and the Floats drift toward the deepest water of their pool; they relight 10 s into the flood (R13; the round-1 bunch is dropped) | stops grazing; below the crust, creeps up above it (in the bottom row, where the crust is over the ceiling, up toward the nearest shaft and clamps where the water finds it) | rolls for high ground: dry tiles above the high line | leaves its pool and walks its route to the r30 roost (r11, r21, r31's stair, r30; R13) | stays coiled | stops grazing and stands |
 | First beat | (rides the rising line) | (clamps when the line passes) | (keeps climbing) | (keeps walking; one that lingers in water over 45 px is the Shutter's) | uncoils and starts to Rise | walks |
 | Turn to ebb | follows the falling line | comes back down with it to graze the wet band | comes back down within 20 s | comes back down within 20 s | returns toward its sump as the band allows | settles when the line passes its crown |
 
@@ -118,7 +139,7 @@ cancels E, the target's glow and the light on it scale everything (unseen = not 
 | **Caisson** | E9 | I | I | I | I | I | U2 | - |
 | **Player** | E4 | E6 | E7 | - | F8 | F9 | F9 | I (shelter) |
 | **Turnkey** | I | E5 (stranded only) | E8 | E7 | U4 (rival, spaced 60 px) | F7 | F9 | U3 |
-| **Lintel** | I | E8 | I | E8 | E3 | U5 (spaced one arch) | F8 | U4 |
+| **Lintel** | I | E8 | I | E8 | E3 | U5 (one per room: a second waits at the link, R13) | F8 | U4 |
 | **Shutter** | I | E7 | I | E9 | E5 (drowned) | E6 (in water over 45 px) | U6 (rival) | F3 (yields) |
 
 Competition pairs that shape behaviour: Float and the player compete for bead tips; Stud and the
@@ -150,17 +171,20 @@ ecosystem each colony is a **feeding site** with a biomass `b` 0..1:
 
 Six animals, all in the art bible's section 8 (the Turnkey and the Caisson accepted by R7). Four are
 drawn by `eblib.py` (Float, Stud, Lintel, Shutter); the Turnkey and the Caisson are drawn by
-`ref5_creatures.py` until their painters move into `eblib.py` in round 2. Sizes are measured on the
-model sheet. The last column is the build round in which each species arrives (R7).
+`ref5_creatures.py` until their painters move into `eblib.py`, when those species are built (R13). Sizes are measured on the
+model sheet. The last column is the build round in which each species arrives (R7 as changed by
+R13: round 2 is a fix round with no new species; the Turnkey and the Shutter come in the first round
+after the motion and ecosystem critics both score 6 or more, "N" below, and the Caisson a round
+after them).
 
 | Species | Role | Hardware | Size (px) | Rows | Organ | Round |
 | --- | --- | --- | --- | --- | --- | --- |
 | Float | tiny flocking grazer of the line | cistern ball float | 19 x 10 (hull 7 x 6) | all, on the line | E3/E4 gut window | 1 |
 | Stud | wall-crawling grazer of the back plane | slotted bolt head | 5 x 5 (side 6 x 4) | all | E3/E4 slot | 1 |
-| Turnkey | mid-size hunter | five-spoke hand-wheel / impeller | 16 x 17 | top and middle; bottom at low tide | 5 C2 pits on the spoke tips | 2 |
+| Turnkey | mid-size hunter | five-spoke hand-wheel / impeller | 16 x 17 | top and middle; bottom at low tide | 5 C2 pits on the spoke tips | N |
 | Lintel | tall wading stalker | sluice gate in its frame | 49 x 98 (span 36-40) | dry floor, stairs, water up to 45 px | 5 C2 pits on the soffit | 1 |
-| Shutter | deep ambush predator riding the tide | roller shutter | 15 x 150-200 | bottom (two sumps); middle at high tide | C2 slits on the outside of bends | 2 |
-| Caisson | huge slow neutral giant | diving bell / caisson | 66 x 42 (settled 73 x 35) | bottom only | 4 portholes, E2-E4 | 3 |
+| Shutter | deep ambush predator riding the tide | roller shutter | 15 x 150-200 | bottom (two sumps); middle at high tide | C2 slits on the outside of bends | N |
+| Caisson | huge slow neutral giant | diving bell / caisson | 66 x 42 (settled 73 x 35) | bottom only | 4 portholes, E2-E4 | N + 1 |
 
 Originality check, done against `research/rain-world.md` section 10 and the art bible section 11: none
 is a reptile, a rodent on a rope, a fly swarm, a centipede, a jet fish, a long-legged running bird, a
@@ -192,28 +216,41 @@ line, and two 1 px outrigger legs to pads that rest on the surface 9 px either s
   0 to 1 px at the tip.
 - Gut core: offset `lean` -1..1 px with velocity, so the light sloshes.
 
-**Movement controller.**
+**Movement controller.** How each move looks, tick by tick, is `MOTION.md` 3.2 (the dart is 17
+ticks, the pad step 6, the knock wave 18 ticks from one gut to the next).
 - Bob: hull height follows the line through a follower f 2.5 Hz, z 0.35, r 0 (lags waves by about 3
   ticks).
-- Dart: 6 px in 4 ticks (peak 90 px/s), then hold 0.5 to 1.5 s (seeded per individual). Mean cruising
-  speed 5 px/s. Flee: 3 darts 0.25 s apart.
-- Pads skate: a pad steps when it is over 4 px from its home (hip + 5 px out), alternating, 4 ticks per
-  step; each plant writes a T2 ripple ring.
-- Flocking along the line (1D boids, `techniques.md` 3.6), 6 nearest neighbours within 40 px:
-  separation 10 px (hard 8), alignment of dart direction 0.5, cohesion to raft centre within 60 px 0.3,
-  food (bead tips within 30 px) 0.8 x hunger, light gradient 0.6 x hunger, flee 2.0. Rafts of 3 to 9.
-- It cannot leave the line, dive or climb. It drifts across room edges with the water.
+- Dart: up to 6 px as one move (anticipation, action, overshoot, settle; `MOTION.md` 3.2), then hold
+  0.5 to 1.5 s (seeded per individual). Mean cruising speed 5 px/s. Flee: 3 darts 0.25 s apart.
+- Pads skate: a pad steps when it is over 4 px from its home (hip + 5 px out), alternating, on a 2 px
+  arc in 6 ticks; each plant writes a T2 ripple ring. A pad or outrigger is never drawn inside a
+  solid: near a wall the pad's home folds in toward the hull (R12).
+- Flocking along the line (1D boids, `techniques.md` 3.6), neighbours within 40 px: separation (R12:
+  centres 26 px apart or more, `RAFT.SPACING`; a dart never ends closer), alignment of dart direction
+  0.5, cohesion toward the raft within 120 px, food (bead tips within 30 px) 0.8 x hunger, light
+  gradient 0.6 x hunger, flee 2.0.
+- **A raft** (R13) is three or more Floats within 120 px on one line (`RAFT.MIN`, `RAFT.REACH`;
+  `eco.raftAt`, bodies and counts alike). **A pool shows at most `floor(pool width / 30)` Floats**
+  (`RAFT.POOL_PX`, R12); a room holds at most the sum of its pools' capacities. A Float over its
+  pool's capacity rides the tide out through a water link at the pool's end (behaviour "carried");
+  the rest of a room's Floats stay counted off screen. One rule, watched or not.
+- It cannot leave the line, dive or climb. It drifts across room edges with the water. A current
+  (`water.flow`, the ebb spill) leans the dome but does not move the body (a drift sent rafts down
+  r31's spill to r32, where they starved).
 
 **Senses.**
-- Shadow: reads `S(x)` at its column and 12 px either side; a drop over 35% within 0.2 s is a startle.
-- Line vibration: ripple events within 24 px (legs breaking the line, drips, splashes).
+- Shade: a moving body above it startles it only where there is light to block (the light on the
+  line at its column drops, or the static light there is lit); in the dark it feels nothing.
+- Line vibration: ripple events within 24 px (legs breaking the line, drips, splashes), felt every
+  tick, and sounds through its ear (0.1: nothing is lost between senses).
 - Light: phototaxis toward emitters within 40 px (food and the player's glow alike); it cannot tell
   them apart.
-- Pressure from below: anything moving over 12 px/s within 10 px under it.
+- Pressure: the player moving in the water within 10 px under it, and a hunter's stilts moving in
+  the water within 24 px. Both are **distance tests** (0.1), not senses.
 - No sight cone, no hearing in air.
 
-**Needs.** Hunger (full to empty in 300 s), fear (half-life 4 s), rest (at slack water), spawn
-(reserve over 0.8 at high slack).
+**Needs.** Hunger (full to empty in 810 s, `FLOAT.HUNGER_S` as tuned by the soak), fear (half-life
+4 s), rest (at slack water), spawn (reserve over 0.8 at high slack, in a raft).
 
 **Behaviours (utility; current behaviour +0.1, minimum hold 0.5 s).**
 
@@ -224,13 +261,17 @@ line, and two 1 px outrigger legs to pads that rest on the surface 9 px either s
 | Seek light | 0.6 x hunger x light gradient | on: an emitter within 40 px brighter than its site; this is how the player lures it |
 | Startle | logistic(fear, 0.4) | on: shadow, vibration, pressure; 3 darts away, gut shut 2 s |
 | Sink | fear > 0.6 and no free water to dart into | floods its hull: rides 2 px low, gut shut, outriggers folded, until fear < 0.2 |
-| Doze | slack water +-15 s and fear < 0.1 | the raft closes into a ring with pads touching, guts dim to E2 |
-| Bunch | priming knock, until the first beat (R6) | cohesion x 3, separation 8 px: rafts close up and ride together |
-| Spawn | high slack, reserve > 0.8, raft of 4 or more | releases 1 or 2 seedlings that drift for one tide, then grow |
+| Doze | slack water +-15 s and fear < 0.1 | guts dim to E2, cohesion up, still at raft spacing (R12: the ring with pads touching is dropped) |
+| Hush | priming knock (R6, R13) | the guts go dark one after another along the raft, 0.3 s apart, and each Float drifts toward the deepest water of its pool; they relight 10 s into the flood. Replaces round 1's bunch |
+| Stranded | its water drained away | stays where it is until water returns (easy prey) |
+| Carried | over its pool's capacity | rides out through a water link at the pool's end |
+| Spawn | high slack, reserve > 0.8, in a raft (`eco.raftAt` 3 or more, R13) | releases 1 or 2 seedlings that drift for one tide, then grow; once per raft per cycle |
 
 **Tide.** Always on the line, so the tide carries it. Low tide: concentrated in the middle row's sheets
 and the bottom row's 15 px sheet and sill pools; closed pools strand rafts (easy prey for the Turnkey,
-Lintel and player). At the knock rafts bunch (section 0.2).
+Lintel and player). At the knock the rafts hush and drift deep (section 0.2). Where the tide takes a
+raft that cannot stay is `nav.carry`: the nearest node on open line with room for it, in this room
+or through a link wet on both sides.
 High tide: lifted into the middle row, grazing curtains that now reach the line there, over the
 Shutter's back.
 
@@ -241,16 +282,19 @@ bite. E2 when dozing. K1 (shut) when startled or sunk. Never flashes.
 Turnkey (stranded at pool edges), player (from below). Starves after 60 s at zero reserve: it rolls on
 its side, gut dark, and becomes a light-fall.
 
-**Off-screen.** A count and a mean reserve per water node per room. Rafts drift node to node with the
-tide level; feeding draws the bead-string stock at the node; predation is one roll per tick weighted by
-the hunters present.
+**Off-screen.** A count and a mean reserve per water node per room, under the same raft rule as
+bodies (R13): a node holding more than its pool's capacity (`nav.poolCap`) sends the surplus to
+`nav.carry` with `eco.moveCount`; a node whose pool is dry sends all of them; with nowhere to go
+they stay, stranded. Feeding draws the bead-string stock at the node; predation is a roll weighted
+by the hunters present. When counts become bodies at a cut, at most `poolCap` bodies are made per
+pool, `RAFT.SPACING` apart along its line; the rest stay counted.
 
 **Three alive details.**
 1. The outriggers take a step whenever the line ripples, leaving pairs of T2 rings: a raft is always
    faintly busy.
 2. After every dart the keel swings and the dome tilts 1 px; the gut light slops a pixel behind.
-3. When a bead tip drops to the line nearby, the whole raft leans toward it at once (alignment) before
-   anyone darts.
+3. When a bead tip drops to the line nearby, the whole raft leans toward it, one after another 1 to 3
+   ticks apart (it reads as "at once", and no two start on one tick), before anyone darts.
 
 ---
 
@@ -269,15 +313,27 @@ it may sleep in a den. Under water it clamps shut where it is.
 **Rig.** Sim body 1 chunk r 2, mass 0.1. Shell stamped (3 poses: open, shut, side). Four 1 px leg
 stubs, visible only in side view (two drawn). Slot: a spring 0..2 px wide (follower f 6 Hz, z 0.8).
 
-**Movement controller.** Creeps over the back plane at any angle, wet or dry, in whole-pixel hops: 1 px
-every 0.33 s (3 px/s); under water it is clamped (R2). Diagonal-pair gait in side view. Clamp: shell
+**Movement controller.** How each move looks is `MOTION.md` 3.3 (the Stud is iron: its squash is at
+the slot, its arc on the fall; R14). Creeps over the back plane at any angle, wet or dry, in
+whole-pixel hops: 1 px every 0.33 s, about 3 px/s (as built each Stud keeps a personal hop period of
+18 to 22 ticks); under water it is clamped (R2). Diagonal-pair gait in side view. Clamp: shell
 flush, slot shut, held 2 to 10 s. Knocked off (a failed pry): falls as a rag doll and rights itself in
 1 s on the nearest back-plane tile. It cannot cross a gap in the back plane; it walks round.
 
-**Senses.** Shade: light at its pixel drops over 30% within 0.15 s, clamp. Vibration through the same
-solid within 20 px (footsteps, a Turnkey's tips), clamp. Light: creeps up a light gradient within 30 px
-if the light changes slowly (under 10% per second); a sudden brightening is a shade event in reverse
-and also clamps it.
+**Senses.** Shade: a body passing in front of a light within 14 px, or the light at its pixel
+dropping over 30% within 0.15 s: clamp. Vibration: every sound since its last sense (its ear, 0.1)
+within 20 px (footsteps, a Turnkey's tips): clamp. Light: creeps up a light gradient within 30 px if
+the light changes slowly (under 10% per second); a sudden brightening is a shade event in reverse
+and also clamps it. What the species table says it fears reaches it only through these, never as a
+bare distance (R13).
+
+**Slots** (R12). A slot is open only while its Stud is grazing, and at most four are open in view at
+once (a hungry Stud waits, shut, for its turn); a resting or sitting Stud is shut, one more bolt.
+No Stud stands 4-adjacent to another: its disc, its climb goal and the place it sits are two tiles
+(10 px) or more from every other Stud, and one that finds itself closer makes room. Two open slots
+on one row are never closer than 20 px, so two slots never read as a pair of eyes. No light ever
+slides inside the slot (R14: that would be a pupil); its life at rest is the bite (the slot narrows
+for 3 ticks every 120 to 240) and a 1 px crumb falling from it (`MOTION.md` 3.3).
 
 **Needs.** Hunger (empties in 360 s), fear, rest (sleeps in side pose in dens, through the bore, and in
 deep joints when the room's food light is under 0.1), bud (reserve over 0.9).
@@ -286,13 +342,15 @@ deep joints when the room's food light is under 0.1), bud (reserve over 0.9).
 
 | Behaviour | Score | Switches on / off |
 | --- | --- | --- |
-| Graze | hunger^2 x site b | sits in growth, eats a disc r 6-9 over about 40 s, moves to the disc's edge |
+| Graze | hunger^2 x site b | sits in growth, eats a disc r 6-9 over about 40 s, moves to the disc's edge; the only behaviour with an open slot (R12) |
 | Creep to food | hunger x (1 - d / 60) | nearest site along the surface within 60 px |
 | Wet band | +0.25 to graze | growth uncovered by a falling line is tender: Studs follow the line down a wall |
 | Light-creep | 0.4 x hunger x gradient | slow lure toward a steady glow (the player can farm it) |
 | Clamp | logistic(fear, 0.3) | shade, vibration, sudden light; held 2-10 s |
 | Shelter | rest > 0.8 | to the nearest den (through its bore) or deep joint, side pose, slot a dark slit |
 | Climb out | priming knock, below the crust (R6) | stops grazing and creeps up above the crust; comes back down in the ebb |
+| Sit | fed | rests where it is, shut |
+| Fallen | a failed pry | falls as a rag doll and rights itself on the nearest back-plane tile |
 | Bud | reserve > 0.9, b > 0.6, room under cap | leaves a 3 x 3 bud beside it that grows to 5 x 5 in one tide |
 
 **Tide.** Amphibious. At the priming knock a Stud below the crust stops grazing and creeps up above it
@@ -305,12 +363,16 @@ It follows the falling line down to graze the wet band. Below the line it is a K
 **Death and eaters.** Turnkey (pries one every 20 s when hunting), player (pry 1.2 s). Starved: the shell
 stays on the wall as a dead bolt and leaks a small light-fall (8 px).
 
-**Off-screen.** A count per wall feeding site, with budding and grazing applied to that site's stock.
+**Off-screen.** A count and a mean reserve per node, with the same bite values, the wet band,
+light-fall lures, budding, the over-the-clamp rule and starvation. At the knock an unwatched count
+goes to the nearest dry node of its own range, one or two to a node (R13), not to one tile. When
+counts become bodies they are spread over dry back-plane tiles two tiles apart or more.
 
 **Three alive details.**
 1. A wave of slots blinking shut along a wall as something passes in front of a light: the player
    sees a hunter's path in the Studs before it sees the hunter.
-2. Every 1 px hop narrows the slot for 2 ticks, so a creeping Stud flickers in time with its steps.
+2. Every 1 px hop jolts the leading rim pixel for 2 ticks, so a creeping Stud flickers in time with
+   its steps (its slot is shut while it creeps, R12).
 3. Two Studs meeting at the edge of one disc both clamp, then turn away: a tiny standoff.
 
 ---
@@ -414,24 +476,35 @@ pinned, not carried.
 - Legs: two-bone IK, thigh 44 px (2.8 to 2.0 px thick), shin 46 px (1.8 to 1.3 px), nearly straight
   standing (knees 4 to 5 px out, hips 86 px over the feet). Knees never splay wide: a wide crouch reads
   as a spider.
-- Leaf: one rigid plate, the teeth, web and hem of `eblib.lintel()` stamped as one piece. It has a
-  single parameter, `drop` 0..1, that slides the whole plate down its guides: its lower edge hangs
-  `12 + 34 * drop` px under the soffit. No ropes and no per-tooth motion; when the beam tilts, the
-  plate tilts with it.
+- Leaf (R12, R14): a rigid comb of fixed size, six tines of fixed length (30 px plus a fixed
+  per-tine offset) whose web is filled all the way down to the hem (translucent, 0.35 of what is
+  behind), so a still reads as one plate, not bars on a thread. It is drawn as one stamp in whole
+  pixels and moved only by whole-pixel translation: no tine ever changes length or moves alone. At
+  rest it hangs about 30 px below the soffit, as ref-1 paints it. The stilts are its guides: the
+  strike slides the whole comb straight down them 20 px (`LINTEL.SLIDE`) while the beam sinks, and
+  the lift slides it back up. Its sway is the whole comb running 1 px past its stop along its guides
+  and back; it never rotates. No ropes and no per-tooth motion.
 - Pits: fixed points along the soffit.
 
-**Movement controller.**
-- Wade: one stilt at a time. Lift 3 px, swing 22 px over 0.45 s, plant, hold 0.5 s; then the hip over the
-  planted foot carries the beam forward (it tilts 2 to 4 degrees). Mean 18 to 22 px/s.
+**Movement controller.** The key poses and tick counts of the walk, the strike and the lift are
+`MOTION.md` 3.4; the summary here is what `species/lintel.ts` does.
+- Wade: one stilt at a time, one step a second: the hip over the planted foot carries the beam
+  forward 12 px (it tilts about 3 degrees), the trailing stilt swings on an arc (lift 3 px) and
+  lands 12 px ahead of its hip after the beam has stopped, then a hold of 0.5 s with both pads
+  planted. **Mean speed about 12 px/s** (R12), and the navigation's wader speed is the same.
 - Duck: knees bend to pass arches; minimum height 70 px.
-- Stalk: half speed, 0.8 s holds, leaf furled (drop 0). It places itself so the prey's predicted path
-  passes between its feet.
-- Strike: it first places itself with the prey under its span (Stalk); then the pits brighten 6 ticks
-  and flash twice, and the gate drops: the beam sinks up to 20 px (knees out to 8-10 px) while the
-  leaf drops as one plate (drop 0 to 1 in 6 ticks, 46 px). Reach: 66 px under the standing soffit,
-  which is the line and the water just under it when it stands in 15 to 45 px of water; standing on
-  a dry floor its teeth stop about 10 px above its feet, over a player's back. Prey under the teeth
-  is pinned where it is and eaten there over 2 s; then the leaf lifts as a whole. Recovery 1.5 s.
+- Stalk: half speed (6 px/s), 0.8 s holds, comb at rest. It places itself so the prey's predicted
+  path passes between its feet.
+- Strike: it first places itself with the prey under its span (Stalk); then the tell, 28 ticks,
+  light and water first (R12, R14): the pits brighten one after another, flash twice with a ring at
+  each stilt on each flash, the beam rises 2 px and holds, and the plate's hem shadow darkens the
+  line under it. Then the drop: the comb slides 20 px down its guides at a steady rate and stops
+  dead, while the beam sinks on its knees. The hit test runs on tick 34, when the slide is complete,
+  against the full reach: 70 px under the standing soffit (sink 20 + hang 30 + slide 20), which is
+  the line and the water just under it when it stands in 15 to 45 px of water; standing on a dry
+  floor its teeth stop above its feet, over a player's back. Prey under the teeth is pinned where it
+  is and eaten there over 2 s; then the lift (a 12-tick dip, then a steady rise) and 1.5 s of
+  recovery. **It never begins a strike within 8 s of its last** (R13): commit and hold.
 - Ground and stairs (R5c): its ground is dry floor, stairs and water up to 45 px deep; it never
   swims. It steps up or down at most 3 tiles (15 px) at a time, needs 20 rows of headroom standing
   and 14 ducking, and is 11 tiles wide. Iron gratings (`=`) never block its body: they are drawn in
@@ -439,14 +512,20 @@ pinned, not carried.
   spillway stair: it climbs the stairwell on the alternating landings, 3 rows a step, one stilt at a
   time. It wades through the two sumps by their 2-row steps (`WORLD.md` section 3).
 
-**Senses.** Sight from the soffit pits, looking down: cone +-40 degrees from vertical, `d0` 90 px. It
-sees silhouettes: add a backlight term `contrast(target, light behind it)`, strong over lit water and pale
-far halls, so a dark animal crossing a bright opening is seen even at zero glow. Glow and moving terms
-on. Hearing: splashes within 100 px: it stops mid-step, holds, and turns its whole frame toward the
-sound by its next step, never the leaf alone. It never looks up or sideways past 40 degrees.
+**Senses.** Sight from the soffit pits, looking down: cone +-40 degrees from vertical, `d0` 90 px,
+tile line of sight. It sees silhouettes: add a backlight term `contrast(target, light behind it)`,
+strong over lit water and pale far halls, so a dark animal crossing a bright opening is seen even at
+zero glow. Glow and moving terms on. Hearing (its ear, 0.1): splashes within 100 px: it stops
+mid-step, holds, and turns its whole frame toward the sound by its next step, never the leaf alone.
+It never looks up or sideways past 40 degrees. Its fear of the Shutter is a **distance test** (a
+Shutter in water over 45 px within 80 px of the beam), not a sense.
 
-**Needs.** Hunger (empties in 480 s), fear (the Shutter, deep water), rest (sleeps standing, at high
-slack, at its roost among the drum frames in r30), tide.
+**Needs.** Hunger (empties in 1,440 s, about 5.3 tides; hungry over 0.375), fear (the Shutter, deep
+water), rest (sleeps standing, at high slack, at the roost in r30), tide. **Its economy** (R13): it
+is a patient, heavy animal: one catch sets its hunger to 0 and feeds it for two tides (hunger takes
+540 s to pass 0.375 again), and it starves only after six tides without one (1,440 s to empty, then
+180 s at full hunger). It hunts from its return on the ebb until the knock. A Lintel that dies in
+20 tides with prey in its lair pool is a fault to find, not a number to restock.
 
 **Behaviours.**
 
@@ -454,34 +533,45 @@ slack, at its roost among the drum frames in r30), tide.
 | --- | --- | --- |
 | Frame | 0.45 | default: stands in 15-45 px of water in an arch or over a channel, leaf furled, pits C1 |
 | Stalk | awareness 0.7-1.0 x hunger | repositions so the target passes between its feet |
-| Strike | target under the span, awareness >= 1 | the strike above; at least 0.4 s since the last commit |
+| Strike | target under the span, awareness >= 1, hungry | the strike above; never within 8 s of its last strike (R13), 1.5 s of recovery after a lift |
 | Eat | after a catch | 2 s pinned under the leaf, the catch's light going out; then the leaf lifts |
-| Wade on | no prey seen for 40 s | to the next shallow pool on its route, over dry floor and stairs if need be |
-| Roost | priming knock, until high slack (R6) | turns toward the r30 roost and walks there by the spillway stair |
-| Come down | the turn to ebb (R6) | leaves the roost within 20 s, following the falling water down |
-| Retreat | depth at its feet > 45 px, or the Shutter sensed in water over 45 px deep | walks to shallower ground, upward; overrides everything but Eat |
+| Wade on | no prey seen for 40 s (8 s when hungry) | to the next shallow pool on its route, after the rafts when hungry, else back to its lair |
+| Roost | from the priming knock until the ebb (R6, R13) | leaves its pool and walks its route to the r30 roost (`nav.roosts`), r11, r21, r31's stair, r30; where the roost cannot be reached, round 1's retreat to the highest ground of its room |
+| Come down | the turn to ebb (R6) | leaves the roost within 20 s and walks back to its lair (`store.home`) |
+| Retreat | depth at its feet > 45 px, or the Shutter within 80 px in water over 45 px deep | walks to shallower ground, upward; overrides everything but Eat |
 | Sleep | high slack, rest > 0.7 | at the roost, standing; pits dark |
 
-**Tide.** Its ground is dry floor and stairs, and water up to 45 px deep (R5c); it never swims. It
-wades in water 6 to 45 px deep and prefers 15 to 45, where it frames and hunts (R5a): its leaf
-cannot reach a dry floor, so on dry ground the player can pass under it. Low tide: the bottom row's
-15 px sheets and bared beds, the sumps' edges and the middle row's pools. At the priming knock it
-turns toward its roost (the drum screen in r30) and walks there up the spillway stair; it sleeps
-there through high slack; at the turn to ebb it comes back down within 20 s, following the falling
-water (section 0.2). The knock therefore drives a visible procession of Lintels up the stair; one
-that lingers in water over 45 px deep is the Shutter's.
+**Tide** (R13: the Lintel has a tide). Its ground is dry floor and stairs, iron gratings, and water
+up to 45 px deep (R5c); it never swims. It wades in water 6 to 45 px deep and prefers 15 to 45,
+where it frames and hunts (R5a): its leaf cannot reach a dry floor, so on dry ground the player can
+pass under it. **Lairs:** one Lintel per lair, and the lairs are in the tidal row only, each in a
+pool the room's Floats use at low slack: r11 (57,32), under the east arch, where it stands as one
+more doorway against the far hall (ref-1); r21 (22,32); r31 (12,32). None in r01 (no wader enters
+it) or the drowned row (no route to the roost): bottom-row rooms are hunted only by what lives in
+them. Low tide: its lair's pool and the pools a wader can reach from it (r11's basins are joined for
+it). At the priming knock it leaves its pool and walks its route to the roost in r30 (r11, r21,
+r31's stair, r30), stands there through the flood, asleep at high slack, and at the turn to ebb
+walks back to its lair within 20 s (section 0.2). The knock therefore drives a visible procession up
+the stair; one that lingers in water over 45 px deep is the Shutter's. **A room never shows two
+Lintels at once** (R13; the look's rule of one colossal thing per room): one body per room is real
+and drawn; the unwatched world may hold any number in a room, so all three can stand at the roost
+at high slack while one is drawn, and a record bound for the room on screen waits at the link.
 
 **Glow.** 5 C2 pits with C1 under each (10 px). Standing: C1 only. Awareness over 0.7: C2. Wind-up:
 brighten and flash twice. Asleep: dark. No light cast.
 
 **Death and eaters.** The Shutter, when the Lintel stands in water over 45 px deep: it takes a leg and
 pulls the whole frame under. In 45 px or less the Shutter leaves it alone, so a Lintel may pick its
-way past a Shutter coiled in its sump. Starved (3 min at full hunger): it folds into the water; the beam lies across
+way past a Shutter coiled in its sump. Starved (180 s at full hunger, after six tides without a catch): it folds into the water; the beam lies across
 the pool for one tide (a bridge the player can use) and leaks a large light-fall (24 px).
 
-**Off-screen.** Individual on nodes of its ground (dry floor, stairs, water up to 45 px); each tide
-level change re-plans its route. At a pool
-node with Floats: one catch per 60 s of abstract time.
+**Off-screen.** A record on the nodes of its ground (dry floor, stairs, gratings, water up to 45 px),
+travelling node to node by `nav.nextHop` at 12 px/s; each tide step re-plans its route, and bodies
+and records use the same goal (roost from the knock to the ebb, else its lair). The hunt and the
+unwatched catch share one rate (R13): at a pool node with Floats within 60 px, while hungry, one
+catch per 10 s of hungry time (`LINTEL.CATCH_S`, the rate measured on watched Lintels, 9.5 s a
+catch). A record never steps into the room on screen while a Lintel is shown there: it waits at the
+link.
 
 **Three alive details.**
 1. When the beam settles onto a planted leg, the whole leaf jolts 1 px with it, and a tooth touching
@@ -659,6 +749,29 @@ lizard with a coloured head.
 - Gill plumes: 2 ropes of 3 points, 1 px, follower f 3 Hz, z 0.3. The translucent part (0.35) in water.
 - Sac: a spring-radius part; its size follows glow through a follower f 2 Hz, z 0.6, r 1.2 (it swells a
   little past the target, then settles).
+- As built (round 2, `player/rig.ts`, R12 "the player's spine rig"): the locked bit patterns of the
+  model sheet are the texture, bent along the spine, so a straight spine draws them pixel for pixel.
+  A take-off stretch starts on the tick of the press and a landing squash follows touchdown, both
+  keeping the drawn area (`kit/motion.ts`); the feet are planted in world space and step on 2 px
+  arcs; a turn foreshortens head first, tail last. Every pose, tick count and principle is
+  `MOTION.md` 3.1. The rig never writes anything the sim reads: the physics trace is the same with
+  the rig on and off (R14, "the player's hands come first").
+
+**Collision bodies** (`PLAYER_BODY` in `contracts.ts`, R13). Standing, running, jumping and
+swimming level the box is 14 x 6 px; low (sneak, crawl, rest, curl) 14 x 5; climbing a wall, a rung
+or a chain 5 x 14. **Upright in a narrow shaft:** swimming with Up or Down held in a vertical
+passage two tiles (10 px, `SHAFT_W`) wide or less, the body turns upright, 6 px wide and up to
+14 px tall (`UPRIGHT_W`, `UPRIGHT_H`), and turns back as soon as no row it spans is that narrow; a
+leap leaves such a shaft upright. So S1's 10 px throat passes the player and keeps large bodies
+out, and a one-tile (5 px) water passage does not pass it. The rig draws the upright body as pose
+`climb`. Falling and jumping use the 14 px box, so a dry two-tile hole is shut to a falling body.
+The room validator's walk test takes the same constants (`WORLD.md` 4.5.8).
+
+**Alive at rest** (R12, R14). Four details, seeded, none starting on the same tick as another, and
+dropped under reduced motion: (1) the gill plumes flick 1 px every 2 to 4 s; (2) the sac swells and
+settles 1 px on a 3 s breath; (3) after 5 s idle the tail tip curls up and the snout turns toward
+the last sound or the nearest change of light; (4) the one eye pixel blinks, shut for 3 to 4 ticks
+every 4 to 7 s. The player keeps its one eye pixel and gains no other face (R14).
 
 ### 3.2 Glow and stored light
 
@@ -690,7 +803,7 @@ Light is food, literally: the player stores what it eats as **reserve** `R` 0..1
 | Fall | terminal 200 px/s; over 60 px: stunned 1 s and loud (0.4); over 120 px: stunned 2.5 s. Soft body: falls never kill |
 | Climb | dry masonry above the crust line only (brick, ashlar, rough stone; R5b): never iron, copper, limescale or any masonry below the crust, where the stain is slick. Upper-works rooms have no crust, so all their masonry is climbable; in the bottom row nothing is. Up 18 px/s, down 24 px/s, sideways 14 px/s; grip 3 s, then slides 6 px/s; wall jump 10 px up, 16 px out. Rungs and chains work everywhere |
 | Crawl | 1-tile (5 px) slots and the dens' 10 px bores, lying pose, 12 px/s. No hunter fits |
-| Swim | surface 26 px/s, under water 32 px/s; burst (jump in water) 60 px/s for 0.25 s, cooldown 0.6 s, a pressure pulse the Shutter feels at double range; idle buoyancy rises 4 px/s; leap out of the surface 10 px. Gills: no breath limit |
+| Swim | surface 26 px/s, under water 32 px/s; burst (jump in water) 60 px/s for 0.25 s, cooldown 0.6 s, a pressure pulse the Shutter feels at double range; idle buoyancy rises 4 px/s; leap out of the surface: the feet clear the line by 10 px (`PLAYER_MOVE.LEAP`) and the leap mounts a rim whose top is level with the feet (within 2 px, the line's ripple). In a shaft two tiles wide or less the body turns upright (3.1). A current carries the swimmer: `water.flow` plus any non-solid mover it is in (the ebb spill down r31's stairwell, which makes it one-way). Gills: no breath limit |
 | Eat | hold Eat with food within 3 px of the snout: 0.5 s for growth (one bite, a 2 px grazed nick); pry a Stud 1.2 s (it clamps; loudness 0.3); catch a Float from below within a 0.3 s window after touching its keel |
 | Brighten | hold Brighten: g rises 1.2 per s (to the cap) |
 | Dim | hold Dim: g falls 2.0 per s; double-tap: snap to ember in 0.15 s |
@@ -719,19 +832,29 @@ Glow stays where it was set when no glow key is held.
 targets 40 px or more, `--tap-lg` on coarse pointers, 8 px gaps, safe-area insets,
 `touch-action: none` on the pad only, visible text labels). Layout (R8):
 - **Landscape** is the orientation the game is tuned for. The move pad sits left of the picture and
-  the buttons right of it, both outside it. If a side gutter is narrower than 132 px, the picture
-  drops one whole-pixel scale step to make room; in landscape the controls never cover the frame.
+  the buttons right of it, both outside it; in landscape the controls never cover the frame. R8 is
+  an outcome (R13): the picture is as big as the phone allows. Under 700 px wide the gutters and pad
+  go compact (88 px gutters, one column of controls, every target still 40 px or more), and compact
+  gutters are also used wherever they give a bigger whole-scale picture; a 667 x 375 phone at 2x
+  shows 480 x 270 or more, a 568 x 320 one at 2x 320 x 180 or more. Whole device pixels per game
+  pixel stays the rule.
 - **Portrait:** the picture full width at the top, the pad and buttons below it, and one dismissible
-  line: "Turn your phone sideways for a bigger picture."
+  line, "Turn your phone sideways for a bigger picture.", shown only when turning would give a
+  bigger picture (R13).
 - Left thumb: an analog move pad, 120 px across. Under half deflection is sneak; the pad shows its
   deflection ring so the player can feel the threshold. Holding it down for 1 s in a den rests.
 - Right thumb: labelled buttons in an arc, 56 px: **Jump** (largest, lowest), **Eat**, and a glow
   rocker of two stacked 48 px buttons labelled **Brighten** and **Dim** (double tap for flash and
   ember). Labels are verbs (R8).
-- Every button has pressed, focus and held states (DESIGN.md section 5); Brighten and Dim show the
-  current glow as a fill level inside the rocker, the only glow read outside the sac.
-- Pause sits top right, 40 px, labelled. Buttons in the pause menu that start work (Restart) show
-  the busy state (`setBusy`).
+- Every button has pressed, focus and held states (DESIGN.md section 5). The glow read-out is a
+  gauge, not a filled button (R13): a level strip along the rocker's inner edge, at 3:1 contrast or
+  better, with neither button face filled; it is the only glow read outside the sac.
+- Pause sits top right, 40 px (48 px on coarse pointers), labelled; on fine pointers it goes under
+  the picture when the gutters are too narrow for it. Buttons in the pause menu that start work
+  (Restart) show the busy state (`setBusy`). On desktop the key list sits in the gutter only when it
+  fits beside the largest whole scale; otherwise it is in the pause menu's Controls (R13). Escape
+  closes the innermost thing first: inside the open Controls it collapses them, the next Escape
+  resumes the game.
 
 ### 3.5 How the player eats, hides and dies
 
@@ -758,13 +881,15 @@ targets 40 px or more, `--tap-lg` on coarse pointers, 8 px gaps, safe-area inset
 
 | Room type | Floats | Studs | Turnkey | Lintel | Shutter | Caisson |
 | --- | --- | --- | --- | --- | --- | --- |
-| Top row, dry upper works | 0-3 (header tanks) | 6-10 | 0-1 (0-2 at high tide) | 0 (up to 3 at high tide, all at the r30 roost) | 0 | 0 |
-| Middle row, tidal galleries | 3-8 low / 4-10 high | 6-12 | 0-1 low / 1 high | 1 low / 0 high | 0 low / 0-1 high | 0 |
-| Bottom row, drowned cisterns | 2-6 (pools) low / 0-3 high | 8-14 | 0-1 low / 0 high | 0-1 low / 0 high | 1 in r12 and r22 (its sump) | 0-1 |
+| Top row, dry upper works | 0-3 (header tanks) | 6-10 | 0-1 (0-2 at high tide) | 0 (at high tide up to 3 counted at the r30 roost, 1 drawn) | 0 | 0 |
+| Middle row, tidal galleries | 3-8 low / 4-10 high, never more than the room's pools hold (`floor(width / 30)` each) | 6-12 | 0-1 low / 1 high | 1 low (r11, r21, r31: one per lair; none in r01) / 0 high | 0 low / 0-1 high | 0 |
+| Bottom row, drowned cisterns | 2-6 (pools) low / 0-3 high, within the pools' capacity | 8-14 | 0-1 low / 0 high | 0 (no lair in the drowned row, R13) | 1 in r12 and r22 (its sump) | 0-1 |
 | Den (inside a room) | 0 | 0-2 asleep (through the bore, R5d) | 0 | 0 | 0 | 0 |
 
 Map totals at the start of a run: 40 Floats, 100 Studs, 3 Turnkeys, 3 Lintels, 2 Shutters, 1 Caisson.
 Never more than 2 hunters (Turnkey, Lintel, Shutter) real in one room; a third waits at the exit node.
+Never two Lintels in one room on screen (R13): the second waits at the link. Floats over a room's
+pool capacity ride the tide on through water links (R13), off screen as well.
 
 ### 4.2 Rules that keep it stable
 
@@ -776,22 +901,33 @@ Restock and clamp by rule (`rain-world.md` 8.6 item 26); do not hope a food web 
    seedlings at high slack (raft of 4 or more, reserve over 0.8); a seedling drifts for one tide and
    is full grown by the end of the next (two tides in all, as in 2.1).
    Hunters and the Caisson never breed in play: each has a home lair, and a dead hunter is replaced
-   from its lair after 2 tides, never in view.
+   from its lair after 2 tides, never in view; the director stocks and releases a Lintel only at a
+   lair no living Lintel has as home, spreads over the lairs before it weighs prey, and mixes the
+   count into the seed, so no two are twins. **Floats** (R13): spawning needs a raft (three or more
+   within 120 px on one line) with food; births make up for deaths over 20 tides, and the director
+   never restocks Floats into a room that cannot feed them or past its pools' capacity: its
+   releases are for a room emptied by a hunter, never the species' main supply.
 3. **Starvation.** Grazers: 60 s (Float), 120 s (Stud) at zero reserve. Turnkey 90 s, Lintel 180 s at full
-   hunger. Every starved body is a light-fall: starvation turns into new food.
-4. **Clamps.** Floats 20 to 60, Studs 60 to 140, Turnkeys 2 to 4, Lintels 2 to 4, Shutters 2, Caisson 1.
-   Under the minimum, the species' lair releases one at the next slack water; over the maximum, nothing
-   breeds and the oldest grazers stop eating.
+   hunger (which it reaches 1,440 s after its last catch: six tides without one, R13). Every
+   starved body is a light-fall: starvation turns into new food.
+4. **Clamps.** Floats 20 to 60, Studs 60 to 140, Turnkeys 2 to 4, Lintels 2 to 4, Shutters 2, Caisson 1
+   (map totals; `eco/director.ts` scales them to the rooms that have grids; the Lintel has three
+   lairs, so at most three). Under the minimum, the species' lair releases one at the next slack
+   water; over the maximum, nothing breeds and the oldest grazers stop eating. "Inside its clamps"
+   is judged at each slack, after that slack's restock (R13). **A limit on topping up** (R13): over
+   20 tides the director may release at most 8 animals of any one species; a species it must refill
+   more often is not stable, whatever its counts say. The soak prints releases, births and deaths
+   per species.
 5. **Migration with the tide.** Each species has a legal water band. When the tide level crosses a
    step (quantised to 6 levels per cycle for off-screen rooms), each animal re-plans to the nearest
    legal node:
 
 | Species | Legal | Moves |
 | --- | --- | --- |
-| Float | on the line | carried; stranded in closed pools at low tide |
+| Float | on the line, at most `floor(pool width / 30)` to a pool | carried (`nav.carry`: over capacity or dry, to the nearest open line with room, through wet links); stranded in closed pools at low tide |
 | Stud | back-plane tiles of brick or iron (R2); clamped under water | climbs above the crust at the knock; follows the falling line down |
 | Turnkey | dry, water under 4 px | up at the knock, down within 20 s of the ebb |
-| Lintel | dry floor and stairs, or water up to 45 px at its feet (wades 6-45, frames and hunts in 15-45; never swims) | to the r30 roost at the knock, down within 20 s of the ebb |
+| Lintel | dry floor, stairs and gratings, or water up to 45 px at its feet (wades 6-45, frames and hunts in 15-45; never swims) | from its lair to the r30 roost at the knock by r11, r21 and r31's stair; back to its lair within 20 s of the ebb (R13) |
 | Shutter | water at least 20 px deep; at low tide only its sump (R5a) | up into the middle row from the first beat, back to its sump at ebb |
 | Caisson | bottom row, any depth | settles at low tide, walks at high |
 
@@ -806,17 +942,18 @@ Restock and clamp by rule (`rain-world.md` 8.6 item 26); do not hope a food web 
 Each species has a number for what one bite or one catch restores. Hunger runs 0 (fed) to 1
 (empty); a bite lowers it. The grazers' numbers are set by assignment 13 (`ENGINE.md` section 7)
 from the soak run and written here; the first values below are where the soak starts. The hunters'
-numbers are set in round 2, the Caisson's in round 3.
+numbers are set in round 2 (the Lintel's; the Turnkey's and the Shutter's when they come), the
+Caisson's when it comes (R13).
 
 | Eater | Food | Restores (first value) | Set by |
 | --- | --- | --- | --- |
-| Stud | grazing a site | hunger -0.010 per second of grazing, times the site's `b` | assignment 13 |
+| Stud | grazing a site | hunger -0.015 per second of grazing, times the site's `b` (first value 0.010; set by the soak, three seeds, 20 tides) | assignment 13 |
 | Float | one bead nibbled (one per 3 s while grazing) | hunger -0.04 | assignment 13 |
 | Float, Stud | a light-fall | as grazing, at the light-fall's `b` | assignment 13 |
-| Caisson | grazing a bed | hunger -0.02 per second, times `b` | round 3 |
-| Lintel | a Float, the player, a Turnkey | round 2 (until then a catch sets hunger to 0) | round 2 |
-| Turnkey | a Stud, a stranded Float, the player | round 2 | round 2 |
-| Shutter | a Float, the player, a Lintel, a drowned Turnkey | round 2 | round 2 |
+| Caisson | grazing a bed | hunger -0.02 per second, times `b` | when it comes (R13) |
+| Lintel | a Float, the player, a Turnkey | a catch sets hunger to 0 (`CATCH` in `species/lintel.ts`); with hunger emptying in 1,440 s one catch feeds it two tides (R13) | round 2 |
+| Turnkey | a Stud, a stranded Float, the player | when it comes (R13) | when it comes |
+| Shutter | a Float, the player, a Lintel, a drowned Turnkey | when it comes (R13) | when it comes |
 | Player | everything | the reserve values of 3.2 | (set) |
 
 With the first values a Stud eats about 30% of its time and a Float about 25%, so 100 Studs and 40
@@ -829,12 +966,14 @@ Each happens without the player causing it, in rooms built to make it likely, ne
 
 1. **The curtain eaten short.** At low tide a raft of Floats sits under a bead curtain; as the line
    falls, the curtain's eaten ends hang higher over each Float.
-2. **The doorway drops.** A raft drifts between a Lintel's feet; its pits brighten one by one, flash
-   twice, the beam sinks and the leaf drops as one plate; one gut light goes out and the rest scatter
-   in 6 px darts.
-3. **The procession.** At the priming knock, before any water moves, two Lintels walk out of a gallery
-   one stilt at a time and up the spillway stair; minutes later carmine slits come up the flooded
-   galleries under the water.
+2. **The doorway drops.** A raft drifts between a Lintel's feet; its pits brighten one by one and
+   flash twice, rings spread from its stilts and its hem's shadow darkens the line; the beam sinks
+   and the comb slides down its guides as one plate; one gut light goes out and the rest scatter in
+   darts, keeping their spacing.
+3. **The procession.** At the priming knock, before any water moves, a Lintel walks out of its pool
+   one stilt at a time, through the rod shaft and up the spillway stair to the roost, and in the
+   next room another is already on its way (one Lintel to a room, R13); minutes later carmine slits
+   come up the flooded galleries under the water.
 4. **The wave of slots.** On a dim wall, Studs blink shut in sequence along a line: something is
    passing in front of the light. Then a five-spoke "hand-wheel" a few tiles away turns.
 5. **The prying.** A Turnkey prowls one spoke at a time to an open Stud, holds, and the Stud's green
@@ -845,8 +984,8 @@ Each happens without the player causing it, in rooms built to make it likely, ne
    from across the wall; next outing, a small new colony grows there.
 8. **The lit ship.** At high tide, scattered portholes cross a black drowned cistern at 4 px/s; a
    Shutter's slits turn aside around it; the Studs on the wall behind it clamp shut as it passes.
-9. **Slack water.** At the top of the tide the Floats close into rings and doze, guts dimmed; then each
-   ring releases one or two seedlings that drift off on the turning water.
+9. **Slack water.** At the top of the tide the rafts doze, guts dimmed, still at their spacing; then
+   each raft releases one or two seedlings that drift off on the turning water.
 10. **Stranded.** At low tide a closed pool in the bottom row holds a raft that cannot leave; a Turnkey
     rolls down to its edge, clamps, and reaches one spoke over the water.
 

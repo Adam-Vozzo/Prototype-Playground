@@ -12,10 +12,21 @@
 //
 // Under the minimum, the lair releases one at the next slack water; a dead hunter is replaced
 // from its lair two tides after it died. Over the maximum nothing breeds (`noBreed`).
+// Round 2 (RULINGS R13, EB1, EB2): a hunter goes only to a lair no living animal of its kind calls
+// home (one Lintel per lair), never in view or in a room that already shows one; lairs are spread
+// before prey is weighed, a lair with no route to the roost comes last, and the release count is
+// mixed into the seed. A release the clamp does not force (the opening stock beyond the floor, a
+// replacement) needs LAIR_PREY Floats in the lair's room. A hunter's lairs are `nav.lairs` (the
+// Lintel's: one per tidal-row room, R13). Floats are stocked in rafts on fed lines (a string's tip
+// reaches the line at some step of the tide, so none are put in the dry-hung tanks of the top row)
+// and never past a room's pools' capacity; a released Float goes to the room with the most
+// bead-string a raft can graze over the whole tide per Float already there, away from hunters,
+// onto the raft already feeding. The director's releases are counted (R13 caps them at 8 a
+// species in 20 tides; soak.mjs checks).
 // Pressure valve (4.2 item 6): when the player has eaten more than 30 % of a room's grazers in
 // one tide, `pressure(room)` is 0.2 for the rest of that tide.
 import {
-  BODY, COLS, MAP_COLS, PHASE, ROOM_COUNT, SPECIES, SPECIES_COUNT, TILE,
+  BODY, COLS, MAP_COLS, MAX_SITES, PHASE, ROOM_COUNT, SPECIES, SPECIES_COUNT, TILE,
   type SimEnv, type SpeciesId, type WorldDef,
 } from '../contracts';
 import { hashU32 } from '../core/rng';
@@ -32,6 +43,8 @@ export const CLAMP: readonly (readonly [number, number, number])[] = [
   [2, 2, 2],       // Shutter
   [1, 1, 1],       // Caisson
 ];
+/** Floats a lair's room must hold for a hunter released there by choice (not by the clamp). */
+export const LAIR_PREY = 3;
 export const ROUND1: readonly number[] = [SPECIES.FLOAT, SPECIES.STUD, SPECIES.LINTEL];
 export const COUNTED = (sp: number) => sp === SPECIES.FLOAT || sp === SPECIES.STUD;
 export const BODY_OF: readonly number[] = [BODY.AMPHIBIAN, BODY.LINE, BODY.CRAWLER, BODY.ROLLER, BODY.WADER, BODY.SWIMMER, BODY.GIANT];
@@ -126,6 +139,32 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     px[1] = (t >= 0 ? oy + Math.floor(t / COLS) : n.ty) * TILE + 2.5;
   };
 
+  /** The bead-string biomass a raft on node `id` can graze over a tide: each string within 60 px
+   *  of the node's LINE anchor, weighted by the share of the six tide steps at which the node is
+   *  wet and the string's tip reaches the line over the string (the rule of `tideFood`). */
+  const nodeFood = (nav: EcoNav, eco: EcoEcology, r: number, id: number, ox: number): number => {
+    const a = nav.anchor(id, BODY.LINE);
+    if (a < 0) return 0;
+    const nx = table.nodes[id].tx * TILE + 2.5;
+    let food = 0;
+    for (const st of eco.sites(r)) {
+      if (st.kind !== 'string' || Math.abs(ox + st.tx * TILE + 2.5 - nx) > 60) continue;
+      const b = Math.max(0.2, eco.biomass[r * MAX_SITES + st.index]);
+      const len = Math.max(4, eco.stringLength(r, st.index) * (0.2 + 0.8 * b));
+      let steps = 0;
+      for (let s6 = 0; s6 < 6; s6++) {
+        if (nav.depthAt(r, a, s6) < 0) continue;
+        const d = nav.depthAt(r, st.ty * COLS + st.tx, s6);
+        if (d >= 0) { if (d <= TILE + 10) steps++; continue; }
+        for (let y = st.ty + 1; y < 36 && (y - st.ty) * TILE <= len + TILE; y++) {
+          if (nav.depthAt(r, y * COLS + st.tx, s6) >= 0) { steps++; break; }
+        }
+      }
+      food += (b * steps) / 6;
+    }
+    return food;
+  };
+
   /** Nodes where a counted species may sit in a room, for stocking. */
   const grazerNodes = (nav: EcoNav, eco: EcoEcology, room: number, species: number): number[] => {
     const out: number[] = [];
@@ -134,9 +173,10 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     for (const id of table.byRoom[room]) {
       const n = table.nodes[id];
       if (nav.anchor(id, body as never) < 0) continue;
-      // a raft needs a bead-string within its 60 px reach along the line (CREATURES.md 2.1)
-      const nx = n.tx * TILE + 2.5;
-      const hasString = eco.sites(room).some((s) => s.kind === 'string' && Math.abs(ox + s.tx * TILE + 2.5 - nx) <= 60);
+      // a raft needs a bead-string within its 60 px reach along the line whose tip reaches that
+      // line at some step of the tide (CREATURES.md 2.1; R13: no Float is stocked where nothing
+      // feeds it, as in the tanks of r10, r20 and r30, whose strings hang clear of the water)
+      const hasString = species === SPECIES.FLOAT && nodeFood(nav, eco, room, id, ox) > 0;
       // a Stud's node must be dry at the low-tide step (a node drowned at every tide is no home)
       if (species === SPECIES.STUD && nav.depthAt(room, nav.anchor(id, body as never), 0) >= 0) continue;
       if (species === SPECIES.STUD && (n.kind === 'site' || (n.kind === 'home' && table.home[id] === SPECIES.STUD))) out.push(id);
@@ -145,46 +185,113 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     return out;
   };
 
-  const release = (env: SimEnv, eco: EcoEcology, nav: EcoNav, species: number, why: string): boolean => {
+  /** Room a counted species may still take: its 4.1 range, and for Floats the sum of its pools'
+   *  capacities at the present tide step (R13: a room holds at most that many). */
+  const roomRoom = (env: SimEnv, eco: EcoEcology, nav: EcoNav, r: number, species: number): number => {
+    const [, hi] = roomRange(def, r, species);
+    const cap = species === SPECIES.FLOAT ? Math.min(hi, nav.floatCap(r, nav.step)) : hi;
+    return cap - roomTotal(env, eco, r, species);
+  };
+  /** The bead-string biomass a raft can graze in a room over a whole tide: each string (b 0.2 or
+   *  more) weighted by the share of the six tide steps at which its tip reaches the line (the
+   *  line no more than 10 px over its anchor and no lower than its tip). The bottom row's strings
+   *  reach the line only at low water, a tank's at every step. */
+  const tideFood = (nav: EcoNav, eco: EcoEcology, r: number): number => {
+    let food = 0;
+    for (const st of eco.sites(r)) {
+      if (st.kind !== 'string') continue;
+      const b = eco.biomass[r * MAX_SITES + st.index];
+      if (b < 0.2) continue;
+      const len = Math.max(4, eco.stringLength(r, st.index) * (0.2 + 0.8 * b));
+      let steps = 0;
+      for (let s6 = 0; s6 < 6; s6++) {
+        const d = nav.depthAt(r, st.ty * COLS + st.tx, s6);
+        if (d >= 0) { if (d <= TILE + 10) steps++; continue; }
+        for (let y = st.ty + 1; y < 36 && (y - st.ty) * TILE <= len + TILE; y++) {
+          if (nav.depthAt(r, y * COLS + st.tx, s6) >= 0) { steps++; break; }
+        }
+      }
+      food += (b * steps) / 6;
+    }
+    return food;
+  };
+  /** Hunters in a room: living records and bodies (a lair is never filled twice, R13). */
+  const huntersIn = (env: SimEnv, room: number): number => {
+    let n = 0;
+    for (let s = 1; s < SPECIES_COUNT; s++) if (!COUNTED(s) && s !== SPECIES.CAISSON) n += recordCount(env, s, room);
+    return n;
+  };
+  /** A lair no living animal of the species has as its home (one Lintel per lair, R13). */
+  const lairFree = (env: SimEnv, species: number, node: number): boolean => {
+    const st = env.store;
+    for (let i = 1; i < st.high; i++) if (st.alive[i] && st.species[i] === species && st.home[i] === node) return false;
+    return true;
+  };
+  const released = new Int32Array(SPECIES_COUNT);
+
+  const release = (env: SimEnv, eco: EcoEcology, nav: EcoNav, species: number, why: string, forced = true): boolean => {
     const rng = env.rng.world;
     if (COUNTED(species)) {
-      // the lair room with the most room under its cap; the home node there, else a feeding node
-      let bestRoom = -1, room = -1, bestScore = -Infinity;
+      // A room with room under its range (and for Floats under its pools' capacity), not the
+      // visible one; Floats go where rafts are feeding and no hunter stands, onto the node that
+      // already holds the most of them on a fed line, so the newcomer joins a raft that can spawn.
+      let room = -1, bestScore = -Infinity;
       for (let r = 0; r < ROOM_COUNT; r++) {
         if (!table.gridded[r] || r === env.view.room) continue;
+        const left = roomRoom(env, eco, nav, r, species);
+        if (left <= 0) continue;
         const nodes = grazerNodes(nav, eco, r, species);
         if (!nodes.length) continue;
-        const [, hi] = roomRange(def, r, species);
-        // room under its cap, and for Floats a room whose rafts are feeding now
-        const fed = species === SPECIES.FLOAT && eco.meanReserve(r, species) > 0.4 ? 10 : 0;
-        const score = fed + hi - roomTotal(env, eco, r, species) + rng.next() * 0.01;
-        if (score > bestScore) { bestScore = score; bestRoom = r; }
+        let score = left + rng.next() * 0.01;
+        if (species === SPECIES.FLOAT) {
+          // the most standing bead-string biomass per Float already there, away from hunters
+          const food = tideFood(nav, eco, r);
+          // ... where the Floats already there are fed (a room whose rafts starve through its
+          // tide, as the bottom row's do at high water, is a trap whatever it holds now)
+          const n = roomTotal(env, eco, r, species), fed = n > 0 ? eco.meanReserve(r, species) : 0.5;
+          score = food > 0 ? (10 * food * fed) / (1 + n) - 4 * huntersIn(env, r) + rng.next() * 0.01 : -50 + 0.1 * left;
+        }
+        if (score > bestScore) { bestScore = score; room = r; }
       }
-      room = bestRoom;
       if (room < 0) return false;
       const nodes = grazerNodes(nav, eco, room, species);
-      const node = nodes[rng.int(nodes.length)];
+      let node = nodes[rng.int(nodes.length)];
+      if (species === SPECIES.FLOAT) {
+        let most = 0;
+        for (const id of nodes) { const c = eco.counts[id * SPECIES_COUNT + species]; if (c > most && c < Math.max(1, nav.poolCap(id, nav.step))) { most = c; node = id; } }
+      }
       eco.addCount(room, node, species as SpeciesId, 1);
       const i = node * SPECIES_COUNT + species;
       eco.reserves[i] = eco.counts[i] === 1 ? 0.6 : eco.reserves[i];
+      released[species]++;
       eco.log.push(env.tick, `release ${speciesName(species)} at ${roomName(room)} node ${node} (${why})`);
       return true;
     }
     const lair = lairs[species];
     if (!lair.length) return false;
-    // the lair with the most prey and the fewest of its kind in its room (a Lintel's prey here
-    // is the Floats, the only prey in play in round 1)
+    // One animal per lair (R13): only a lair no living animal of the species calls home, never in
+    // view or in a room that already shows one. The lairs are spread before prey is weighed: a
+    // room with fewer hunters first, then a lair with a route to the roost, then the most prey
+    // (for a Lintel the Floats, the only prey in play), then the world stream.
+    const roost = species === SPECIES.LINTEL ? nav.roosts(SPECIES.LINTEL)[0] ?? -1 : -1;
     let node = -1, fewest = Infinity;
     for (const id of lair) {
       const r = table.nodes[id].room;
-      if (r === env.view.room) continue;                         // never in view (4.2 item 2)
+      if (r === env.view.room || !lairFree(env, species, id)) continue;   // never in view (4.2 item 2)
+      if (eco.shows(r, species as SpeciesId, -1)) continue;
+      const routed = roost < 0 || nav.cost(id, roost, BODY_OF[species] as never, 0) < Infinity;
       const prey = species === SPECIES.LINTEL ? roomTotal(env, eco, r, SPECIES.FLOAT) : 0;
-      const c = 2 * recordCount(env, species, r) - prey + rng.next() * 0.01;
+      // a release the clamp does not force (the opening stock beyond the floor, a replacement)
+      // goes only to a lair with prey to live on: a hunter set down where nothing feeds it starves
+      // and is released again, which is the director topping up, not an ecosystem (R13)
+      if (!forced && species === SPECIES.LINTEL && prey < LAIR_PREY) continue;
+      const c = 1000 * recordCount(env, species, r) + (routed ? 0 : 100) - Math.min(99, prey) + rng.next() * 0.01;
       if (c < fewest) { fewest = c; node = id; }
     }
     if (node < 0) return false;
     nodePx(nav, node, BODY_OF[species]);
-    const seed = hashU32(env.rng.seed, env.tick, (species << 16) ^ node);
+    released[species]++;
+    const seed = hashU32(env.rng.seed, env.tick ^ (released[species] << 20), (species << 16) ^ node);
     const i = env.store.spawn(species as SpeciesId, px[0], px[1], seed);
     if (i < 0) return false;
     env.store.home[i] = node;
@@ -198,6 +305,12 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
 
   const seedWorld = (env: SimEnv, eco: EcoEcology, nav: EcoNav) => {
     const rng = env.rng.world;
+    // a hunter's lairs are nav's (R13: the Lintel's are in the tidal row, one per room)
+    for (let s = 1; s < SPECIES_COUNT; s++) {
+      if (COUNTED(s)) continue;
+      const nl = nav.lairs(s as SpeciesId);
+      if (nl.length) { lairs[s].length = 0; for (const id of nl) lairs[s].push(id); }
+    }
     for (let s = 1; s < SPECIES_COUNT; s++) {
       inPlay[s] = (ROUND1.includes(s) || env.species.defs[s] !== undefined) && lairs[s].length > 0 ? 1 : 0;
       if (COUNTED(s) && inPlay[s]) {
@@ -219,22 +332,52 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
         sum += want[r];
       }
       let left = stock[sp];
+      const place = (n: number, nodes: readonly number[]) => {
+        if (sp === SPECIES.STUD) {
+          for (let k = 0; n > 0; k++, n--) {
+            const node = nodes[(k + rng.int(nodes.length)) % nodes.length];
+            const i = node * SPECIES_COUNT + sp;
+            eco.counts[i] += 1;
+            eco.reserves[i] = 0.6 + 0.2 * rng.next();
+          }
+          return;
+        }
+        // Floats in rafts (R13: three or more within 120 px on one line spawn): fill a fed node up
+        // to its pool's capacity (three at least) before the next
+        let at = rng.int(nodes.length);
+        for (let guard = 0; n > 0 && guard < 4 * nodes.length + 64; guard++) {
+          const node = nodes[at], i = node * SPECIES_COUNT + sp;
+          if (eco.counts[i] >= Math.max(3, nav.poolCap(node, nav.step))) { at = (at + 1) % nodes.length; continue; }
+          eco.counts[i] += 1;
+          eco.reserves[i] = 0.6 + 0.2 * rng.next();
+          n--;
+        }
+      };
       for (let r = 0; r < ROOM_COUNT && sum > 0; r++) {
         const nodes = grazerNodes(nav, eco, r, sp);
         if (!nodes.length) continue;
         let n = Math.min(Math.round((stock[sp] * want[r]) / sum), left);
+        if (sp === SPECIES.FLOAT) n = Math.min(n, Math.max(0, nav.floatCap(r, nav.step)));   // R13: its pools' capacity
         left -= n;
-        for (let k = 0; n > 0; k++, n--) {
-          const node = nodes[(k + rng.int(nodes.length)) % nodes.length];
-          const i = node * SPECIES_COUNT + sp;
-          eco.counts[i] += 1;
-          eco.reserves[i] = 0.6 + 0.2 * rng.next();
+        place(n, nodes);
+      }
+      // what a full room could not take goes to the rooms with room left, most room first
+      for (let guard = 0; left > 0 && guard < ROOM_COUNT; guard++) {
+        let best = -1, most = 0;
+        for (let r = 0; r < ROOM_COUNT; r++) {
+          if (!table.gridded[r] || !grazerNodes(nav, eco, r, sp).length) continue;
+          const room = roomRoom(env, eco, nav, r, sp);
+          if (room > most) { most = room; best = r; }
         }
+        if (best < 0) break;
+        const n = Math.min(left, most);
+        left -= n;
+        place(n, grazerNodes(nav, eco, best, sp));
       }
     }
     for (let s = 1; s < SPECIES_COUNT; s++) {
       if (!inPlay[s] || COUNTED(s)) continue;
-      for (let k = 0; k < stock[s]; k++) release(env, eco, nav, s, 'opening stock');
+      for (let k = 0; k < stock[s]; k++) release(env, eco, nav, s, 'opening stock', k < clampMin[s]);
     }
     for (let s = 1; s < SPECIES_COUNT; s++) if (inPlay[s]) {
       eco.log.push(env.tick, `stock ${speciesName(s)} ${total(env, eco, s)} (clamp ${clampMin[s]}-${clampMax[s]}${share[s] < 1 ? `, share ${share[s].toFixed(2)} of the map` : ''})`);
@@ -300,7 +443,7 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
         const dc = deathCycle[s];
         if (dc.length && tide.cycle - dc[0] >= 2) {
           dc.shift();
-          if (n < stock[s]) release(env, eco, nav, s, 'replacement after two tides');
+          if (n < stock[s]) release(env, eco, nav, s, 'replacement after two tides', false);
         }
       }
     },

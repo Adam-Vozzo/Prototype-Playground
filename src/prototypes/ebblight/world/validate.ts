@@ -12,10 +12,16 @@
 // rooms' `tide` headers (the round-0 reference validator's method): the real water model is
 // assignment 7's and is checked against the headers by E2.
 //
+// Round 2 (WD2, WD5): the walk test's moves up and down need a passage as wide as the body that
+// makes them (WALK.SWIM_W, CLIMB_W, FALL_W, from contracts PLAYER_BODY), and the swim leap's
+// height is PLAYER_MOVE.LEAP's; rule 8 fails a light prop on an exit tile.
+//
 // Integration (assignment 15) changes:
 // - Rule 5 follows RULINGS R2: `*` on any open tile whose back plane is brick (a pier's or bay's
 //   box is brick); `+` touching iron or inside a machine's box; `!` with a solid or a machine's
 //   bottom edge directly above, or, in the drowned row only, anchored to the bed directly below.
+//   Round 2 polish (RULINGS R15): a bed-anchored `!` is legal in a tidal pool as well (its tile
+//   under the low line), and no bed-anchored string is bound by the 16-tile reach to a pool mark.
 // - Rule 8: a door prop no link names is legal (a door inside a room, r22's clack); it is noted.
 // - Rule 9, the lead's ruling: each den is reachable from at least one exit at each tide, and from
 //   every (non-secret, non-door) exit at some tide.
@@ -24,7 +30,7 @@
 //   A header of `above` holds when no open air in the room reaches an exit (air pockets under
 //   the ceiling, r22's bell, are no line).
 import {
-  COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
+  COLS, MAP_COLS, MAP_ROWS, PLAYER_BODY, PLAYER_MOVE, ROOM_COUNT, ROWS, TILE, TILE_ID,
   type ExitDef, type MarkDef, type MarkKind, type PropDef, type RoomDef, type Side, type WorldDef,
 } from '../contracts';
 import { isPlaceholder, MARK_CHAR, parsePoint, roomIndexOf } from './roomfile';
@@ -49,12 +55,31 @@ export interface ValidationReport {
 
 /* ---------- the walk test's numbers (WORLD.md 0 and 4.3 rule 9, RULINGS R5(b)) ---------- */
 
+// Round 2 (R13): the walk test's numbers come from the engine's own body and moves (contracts
+// PLAYER_BODY, PLAYER_MOVE), so the validator and player/player.ts cannot disagree. Today they
+// give the same four tile counts round 1 had written out: 2, 2, 4 and 10.
+const tiles = (px: number) => Math.floor(px / TILE + 1e-9);
 export const WALK = {
-  TALL: 2,          // tiles: the coarse player's height
-  RISE: 2,          // tiles a jump climbs
-  GAP: 4,           // tiles of gap a jump clears (it lands GAP + 1 across)
-  CLIMB: 10,        // tiles of climb on legal masonry per grip (R5(b): grip 3 s at 18 px/s)
-  REACH: 1,         // tiles: a growth point is in reach within this of the player's path
+  TALL: Math.ceil(PLAYER_BODY.RUN_H / TILE),                                         // tiles: the coarse player's height (2)
+  RISE: tiles((PLAYER_MOVE.JUMP_V * PLAYER_MOVE.JUMP_V) / (2 * PLAYER_MOVE.GRAV)),   // tiles a jump climbs: apex 14.1 px (2)
+  GAP: tiles(((2 * PLAYER_MOVE.JUMP_V) / PLAYER_MOVE.GRAV) * PLAYER_MOVE.AIR),       // tiles of gap a jump clears: span 23.3 px (4; it lands GAP + 1 across)
+  CLIMB: tiles(PLAYER_MOVE.CLIMB_UP * PLAYER_MOVE.GRIP_S),                           // tiles of climb on legal masonry per grip, R5(b): 54 px (10)
+  // Round 2 (WD2, R13 seam e): the widths of the bodies that move up and down, in tiles. A passage
+  // n tiles wide holds a body w px wide when n * TILE >= w (the engine's boxes touch walls exactly).
+  // Swimming in a passage SHAFT_W wide or less the body turns upright (UPRIGHT_W), so a two-tile
+  // water shaft passes and a one-tile one does not; wider water takes the level body (RUN_W).
+  SWIM_W: PLAYER_BODY.UPRIGHT_W <= PLAYER_BODY.SHAFT_W ? Math.ceil(PLAYER_BODY.UPRIGHT_W / TILE) : Math.ceil(PLAYER_BODY.RUN_W / TILE),   // 2
+  CLIMB_W: Math.ceil(PLAYER_BODY.CLIMB_W / TILE),                                     // 1: on a rung, a chain or a wall
+  FALL_W: Math.ceil(PLAYER_BODY.RUN_W / TILE),                                        // 3: falling and jumping are the level body
+  // The swim leap: from the top wet row the feet clear the line by LEAP px, and a rim is landed on
+  // only when the feet pass above it (level is a miss, WD6), so it climbs 1 + floor((LEAP - e) / TILE)
+  // rows of the coarse body: 2 for LEAP 10 (a rim one tile above the line), 3 for LEAP 12.
+  // player.ts also mounts a rim up to LEDGE (2 px) above the feet, which the coarse rows cannot see
+  // (it depends on where the line sits inside its tile). The test keeps the stricter count on
+  // purpose: where the two differ, the validator only ever misses a route the engine has, never
+  // claims one it lacks, so a room it passes cannot soft-lock on a swim leap.
+  LEAP: 1 + tiles(PLAYER_MOVE.LEAP - 1e-3),
+  REACH: 1,        // tiles: a growth point is in reach within this of the player's path
   THREAD: 8,        // tiles of bead-string that count for reach
   POOL_REACH: 16,   // tiles: every growth point lies this close to a pool (rule 5)
 } as const;
@@ -259,6 +284,11 @@ export function climbable(room: RoomDef, x: number, y: number): boolean {
  *  tall; walks, falls, jumps 2 up and lands up to 5 across (a 4-tile gap), climbs rungs and chains,
  *  swims and breaches 2, drops through grates, climbs 10 tiles of legal masonry per grip and wall
  *  jumps from it (the rise counts against the grip). */
+/** Round 2 (WD2): falls and jumps take the level body's width (WALK.FALL_W), as player/player.ts
+ *  does (a 14 px body does not drop through a 10 px hole). On; tools may turn it off to compare
+ *  with round 1's one-tile walker (validate-rooms.mjs has no switch for that). */
+let BODY_FALL = true;
+export function setWalkFallWidth(on: boolean): void { BODY_FALL = on; }
 export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [number, number][]): WalkResult {
   const t = room.tiles;
   const C1 = WALK.CLIMB + 1;
@@ -274,6 +304,22 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     return false;
   };
   const fits = (x: number, y: number) => inRoom(x, y) && open(x, y) && open(x, y - 1);
+  /** Round 2 (WD2, R13): a body w tiles wide stands somewhere over column x with rows y0..y1 clear:
+   *  the test a move up or down must pass, so a passage narrower than the body is shut to it. */
+  const wide = (x: number, y0: number, y1: number, w: number): boolean => {
+    for (let x0 = x - w + 1; x0 <= x; x0++) {
+      let ok = true;
+      for (let xx = x0; xx < x0 + w && ok; xx++) for (let yy = y0; yy <= y1 && ok; yy++) ok = open(xx, yy);
+      if (ok) return true;
+    }
+    return false;
+  };
+  /** May the body move from row y to row y + dy (dy = +-1) over column x, swimming or climbing? */
+  const shaft = (x: number, y: number, dy: number, swim: boolean, climb: boolean): boolean => {
+    const y0 = Math.min(y, y + dy) - WALK.TALL + 1, y1 = Math.max(y, y + dy);
+    return (swim && wide(x, y0, y1, WALK.SWIM_W)) || (climb && wide(x, y0, y1, WALK.CLIMB_W));
+  };
+  const FALL_CHECK = BODY_FALL;
   const wetAt = (x: number, y: number) => inRoom(x, y) && wet[idx(x, y)] === 1;
   const rung = (x: number, y: number) => inRoom(x, y) && (t[idx(x, y)] === T.RUNG || t[idx(x, y)] === T.CHAIN);
   const ground = (x: number, y: number) => {
@@ -294,9 +340,11 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     seen[s] = 1;
     q.push(s);
   };
-  const jump = (x: number, y: number, c: number, fromWall: boolean) => {
+  // `bodyW`: the take-off's width. A leap out of water leaves upright (a swimmer in a two-tile shaft
+  // breaches in its upright box: S1's throat), a jump from a floor or a rung is the level body.
+  const jump = (x: number, y: number, c: number, fromWall: boolean, rise: number = WALK.RISE, bodyW: number = WALK.FALL_W) => {
     let k = 0;
-    while (k < WALK.RISE && fits(x, y - k - 1)) {
+    while (k < rise && fits(x, y - k - 1) && (!FALL_CHECK || fromWall || wide(x, y - k - WALK.TALL, y - k, bodyW))) {
       k++;
       push(x, y - k, fromWall ? c + k : c);
     }
@@ -323,10 +371,19 @@ export function walkRoom(room: RoomDef, wet: Uint8Array, starts: readonly [numbe
     if (sup) {
       push(x - 1, y, 0);
       push(x + 1, y, 0);
-      if (climb || swim) { push(x, y - 1, 0); push(x, y + 1, 0); }
+      if (climb || swim) {
+        if (shaft(x, y, -1, swim, climb)) push(x, y - 1, 0);
+        if (shaft(x, y, 1, swim, climb)) push(x, y + 1, 0);
+      }
       if (gr && y + 1 < ROWS && t[idx(x, y + 1)] === T.GRATE) push(x, y + 1, 0);
-      jump(x, y, 0, false);
-    } else {
+      // the swim leap (only from water with no floor or rung) rises by LEAP, every other take-off by RISE
+      if (swim && !gr && !climb) jump(x, y, 0, false, WALK.LEAP, WALK.SWIM_W);
+      else jump(x, y, 0, false);
+    } else if (!FALL_CHECK || wide(x, y - WALK.TALL + 1, y + 1, WALK.FALL_W)) {
+      push(x, y + 1, c);
+    } else if (wetAt(x, y + 1) && wide(x, y - WALK.TALL + 1, y + 1, WALK.SWIM_W)) {
+      // the engine lets a body over a flooded passage SHAFT_W wide or less go Down into it upright
+      // (player.ts; how S1 is left): a dry passage that narrow stays shut to a falling body
       push(x, y + 1, c);
     }
     if (wall(x, y)) {
@@ -610,15 +667,26 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const machines = room.props.filter((p) => p.kind === 'machine');
     for (const m of analysis.growth) {
       const n4 = [tileAt(m.tx - 1, m.ty), tileAt(m.tx + 1, m.ty), tileAt(m.tx, m.ty - 1), tileAt(m.tx, m.ty + 1)];
+      let bedString = false;
       if (m.kind === 'seam' && !n4.some((c) => c === T.MASONRY || c === T.PIPE) && backPlane(room, m.tx, m.ty) !== 'brick') e('rule 5', `${markStr(m)} touches no # or % and its back plane is not brick (R2)`);
       if (m.kind === 'rivet' && !n4.some((c) => c === T.IRON) && !machines.some((p) => inBox(p, m.tx, m.ty))) e('rule 5', `${markStr(m)} touches no I and lies in no machine's box (R2)`);
       if (m.kind === 'string') {
-        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1) && !inBox(p, m.tx, m.ty));
-        const bed = room.biome === 'drowned' && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1));
-        if (!hangs && !bed) e('rule 5', `${markStr(m)} has no solid or machine edge directly above (nor, in the drowned row, a bed below)`);
+        // round 2 (AD5): a painted machine's lower edge lies inside its box (r11's leaf ends at row 23 of
+        // a box to row 30), so a string under the machine's body inside the box hangs from it too;
+        // the bake's lip beads find the painted edge
+        const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1));
+        // Round 2 polish (RULINGS R15, "a string may rise from any pool's bed"; this widens R2): a
+        // string anchored to the bed directly below it is legal in the drowned row, where it lies
+        // along the bed at low tide, and in a tidal pool, where its tile is under the low line.
+        bedString = !hangs && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1))
+          && (room.biome === 'drowned' || (room.biome === 'tidal' && low.water.wet[idx(m.tx, m.ty)] === 1));
+        if (!hangs && !bedString) e('rule 5', `${markStr(m)} has no solid or machine edge directly above, nor a bed below it in a pool (a drowned room's bed, or a tidal pool's under its low line: R15)`);
       }
       if (room.biome === 'tidal' && typeof room.tideHigh === 'number' && m.ty < room.tideHigh) e('rule 5', `${markStr(m)} lies above the high line (row ${room.tideHigh})`);
-      const near = room.pools.some((p) => Math.hypot(p.tx - m.tx, p.ty - m.ty) <= WALK.POOL_REACH);
+      // R15: a bed-anchored string is its own small light group (light/lightbake.ts: a string no
+      // longer enters a pool's extent), so the reach-to-a-pool rule does not bind it. This is how
+      // r22's Float lines are fed, 23 tiles from the nearest pool mark.
+      const near = bedString || room.pools.some((p) => Math.hypot(p.tx - m.tx, p.ty - m.ty) <= WALK.POOL_REACH);
       if (!near) e('rule 5', `${markStr(m)} is more than ${WALK.POOL_REACH} tiles from every pool`);
     }
     if (room.pools.length > 3) e('rule 5', `${room.pools.length} pools, at most 3`);
@@ -638,7 +706,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     for (const m of room.marks) {
       if (solidA(t[idx(m.tx, m.ty)]) && m.kind !== 'home-float') e('rule 7', `${markStr(m)} is on a solid tile`);
       switch (m.kind) {
-        case 'start': case 'home-stud': case 'home-lintel': case 'rest':
+        case 'start': case 'home-stud': case 'home-lintel': case 'roost-lintel': case 'rest':
           if (!floorBelow(m)) e('rule 7', `${markStr(m)} does not stand on solid or =`);
           break;
         case 'home-turnkey':
@@ -661,7 +729,8 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const doorIds = new Set<string>();
     if (machines.length > 1) e('rule 8', `${machines.length} machine props; a room has one`);
     for (const p of room.props) {
-      if (p.x < 0 || p.y < 0 || p.x + p.w > COLS || p.y + p.h > ROWS) e('rule 8', `prop ${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} leaves the room`);
+      // a room's copy of a span (round 2, world.map `span`) crosses the room edge by design: the parser checked its box against the map
+      if (!p.args.span && (p.x < 0 || p.y < 0 || p.x + p.w > COLS || p.y + p.h > ROWS)) e('rule 8', `prop ${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} leaves the room`);
       if (p.kind === 'door') {
         doorIds.add(p.args.id);
         for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) {
@@ -675,6 +744,16 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         if (a && b && a[0] === b[0] && a[1] === b[1]) e('rule 8', 'drain joins a tile to itself');
       }
       if (p.kind === 'pocket' && (!inRoom(p.x, p.y) || !waterOpen(tileAt(p.x, p.y)))) e('rule 8', `pocket point ${p.x},${p.y} is not an open tile`);
+      // Round 2 (WD5, R13 "light needs an opening you can see"): no grille and no lit slit sits on an
+      // exit tile. Light that comes down through an exit is the room above's grille, with fall=.
+      if (p.kind === 'grille' || (p.kind === 'slit' && p.args.light)) {
+        const on: string[] = [];
+        for (let y = Math.max(0, p.y); y < Math.min(ROWS, p.y + p.h); y++) for (let x = Math.max(0, p.x); x < Math.min(COLS, p.x + p.w); x++) {
+          if (room.exits.some((ex) => onExit(ex, x, y))) on.push(`(${x},${y})`);
+        }
+        if (on.length) e('rule 8', `${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} covers exit tiles ${on.slice(0, 4).join(' ')}${on.length > 4 ? ' ...' : ''}: the room above owns the opening (fall=)`);
+        if (p.args.fall !== undefined && !(Number(p.args.fall) > 0)) e('rule 8', `${p.kind} at ${p.x} ${p.y}: fall=${p.args.fall} is not a length in px`);
+      }
     }
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (t[idx(x, y)] !== T.DOOR) continue;
@@ -776,6 +855,10 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         case 'home-lintel':
           ok = floorBelow(m) && steps.some((w) => depthAt(w, x, y) <= 45);
           why = 'a Lintel needs a floor dry or under at most 45 px of water';
+          break;
+        case 'roost-lintel':   // round 2 (R13): the roost stands out the flood, so it must be dry at every step
+          ok = floorBelow(m) && steps.every((w) => depthAt(w, x, y) === 0);
+          why = 'the Lintels\' roost needs a floor that stays dry at every tide step';
           break;
         case 'home-shutter':
           ok = steps.some((w) => depthAt(w, x, y) >= 20);

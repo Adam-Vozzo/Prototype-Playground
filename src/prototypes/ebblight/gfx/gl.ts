@@ -18,10 +18,26 @@ export interface Target {
 
 export interface TexFormat { internal: number; format: number; type: number }
 
+/** PF8: a program whose compile and link were started but not waited for. */
+export interface PendingProg {
+  readonly name: string;
+  /** True once the driver has finished (KHR_parallel_shader_compile), or when it cannot say. */
+  ready(): boolean;
+  /** Check the link (this waits for the driver if it is not done) and give the program; throws
+   *  with the log, as `program` does. */
+  finish(): Prog;
+}
+
 export interface Gl {
   readonly gl: WebGL2RenderingContext;
   /** Compile and link a fragment shader with the full-screen triangle; throws with the log. */
   program(name: string, fs: string): Prog;
+  /** PF8: start the compile and link and return at once; `finish()` later. */
+  programAsync(name: string, fs: string): PendingProg;
+  /** PF8: KHR_parallel_shader_compile is there (`ready()` can poll without blocking). */
+  readonly parallel: boolean;
+  /** PF5: texture bytes sent by `texture` (with data) and `upload`, a running total. */
+  readonly uploadBytes: number;
   /** A 2D texture, nearest or linear, edge-clamped, with optional initial data. */
   texture(w: number, h: number, f: TexFormat, data: ArrayBufferView | null, linear?: boolean): WebGLTexture;
   upload(t: WebGLTexture, w: number, h: number, f: TexFormat, data: ArrayBufferView, y?: number): void;
@@ -58,27 +74,85 @@ function numbered(src: string): string {
 export function createGl(gl: WebGL2RenderingContext): Gl {
   const made = new Set<WebGLTexture | WebGLFramebuffer | WebGLProgram | WebGLVertexArrayObject | WebGLQuery>();
   let vs: WebGLShader | null = null;
+  let vsChecked = false;
 
-  const shader = (type: number, src: string, name: string): WebGLShader => {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
+  const checkShader = (s: WebGLShader, src: string, name: string): void => {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) {
       const log = gl.getShaderInfoLog(s) ?? '';
       console.error(`[ebblight] ${name} shader:\n${log}\n${numbered(src)}`);
       throw new Error(`The ${name} shader did not compile: ${log.split('\n')[0]}`);
     }
+  };
+  const startShader = (type: number, src: string): WebGLShader => {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
     return s;
   };
+  const shader = (type: number, src: string, name: string): WebGLShader => {
+    const s = startShader(type, src);
+    checkShader(s, src, name);
+    return s;
+  };
+  const parallelExt = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+  let sent = 0;
+  const bytesOf = (w: number, h: number, f: TexFormat): number =>
+    w * h * (f.format === gl.RED ? 1 : 4) * (f.type === gl.HALF_FLOAT ? 2 : f.type === gl.FLOAT ? 4 : 1);
 
   const vao = gl.createVertexArray()!;
   made.add(vao);
+  const progOf = (p: WebGLProgram): Prog => {
+    const cache = new Map<string, WebGLUniformLocation | null>();
+    return {
+      p,
+      u(n) {
+        let l = cache.get(n);
+        if (l === undefined) { l = gl.getUniformLocation(p, n); cache.set(n, l); }
+        return l;
+      },
+    };
+  };
 
   const helper: Gl = {
     gl,
     vao,
+    parallel: parallelExt !== null,
+    get uploadBytes() { return sent; },
+    programAsync(name, fs) {
+      // the vertex shader is shared: started once, checked with the first program that finishes
+      let vsrc: WebGLShader | null = vs;
+      if (!vsrc) { vsrc = startShader(gl.VERTEX_SHADER, VS); vs = vsrc; vsChecked = false; }
+      const f = startShader(gl.FRAGMENT_SHADER, fs);
+      const p = gl.createProgram()!;
+      gl.attachShader(p, vsrc);
+      gl.attachShader(p, f);
+      gl.linkProgram(p);
+      made.add(p);
+      let done: Prog | null = null;
+      return {
+        name,
+        ready() {
+          if (done || !parallelExt || gl.isContextLost()) return true;
+          return !!gl.getProgramParameter(p, parallelExt.COMPLETION_STATUS_KHR);
+        },
+        finish() {
+          if (done) return done;
+          if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+            if (!vsChecked && vs) checkShader(vs, VS, 'vertex');
+            checkShader(f, fs, name);
+            const log = gl.getProgramInfoLog(p) ?? '';
+            console.error(`[ebblight] ${name} program link:\n${log}`);
+            throw new Error(`The ${name} program did not link: ${log.split('\n')[0]}`);
+          }
+          vsChecked = true;
+          gl.deleteShader(f);
+          done = progOf(p);
+          return done;
+        },
+      };
+    },
     program(name, fs) {
-      if (!vs) vs = shader(gl.VERTEX_SHADER, VS, 'vertex');
+      if (!vs) { vs = shader(gl.VERTEX_SHADER, VS, 'vertex'); vsChecked = true; }
       const f = shader(gl.FRAGMENT_SHADER, fs, name);
       const p = gl.createProgram()!;
       gl.attachShader(p, vs);
@@ -91,15 +165,7 @@ export function createGl(gl: WebGL2RenderingContext): Gl {
       }
       gl.deleteShader(f);
       made.add(p);
-      const cache = new Map<string, WebGLUniformLocation | null>();
-      return {
-        p,
-        u(n) {
-          let l = cache.get(n);
-          if (l === undefined) { l = gl.getUniformLocation(p, n); cache.set(n, l); }
-          return l;
-        },
-      };
+      return progOf(p);
     },
     texture(w, h, f, data, linear = false) {
       const t = gl.createTexture()!;
@@ -110,12 +176,14 @@ export function createGl(gl: WebGL2RenderingContext): Gl {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, f.internal, w, h, 0, f.format, f.type, data);
+      if (data) sent += bytesOf(w, h, f);
       made.add(t);
       return t;
     },
     upload(t, w, h, f, data, y = 0) {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, h, f.format, f.type, data);
+      sent += bytesOf(w, h, f);
     },
     target(w, h, formats, linear = false) {
       const fb = gl.createFramebuffer()!;

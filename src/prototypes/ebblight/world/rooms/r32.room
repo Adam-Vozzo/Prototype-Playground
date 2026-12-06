@@ -1,9 +1,27 @@
 # r32 Outfall, vista and secret S1 (WORLD.md section 3). Syntax: world/FORMAT.md. Assignment 14.
 # No side light (RULINGS R10): the outfall arch is a far hall ending in pale grate haze; the
-# room's water light comes down the spillway from r31's slit. The river enters here (source r32 E).
+# room's water light comes down the spillway (round 2, R13: from r30's grille over the stairwell,
+# `fall=515`, which ends on this room's low line). The river enters here (source r32 E).
+# Changes from WORLD.md 3 (round 2, WD1): the bar screen is painted (bake/machines/bar-screen.ts),
+# open bars with the outfall's far hall between them. Four more `+` on its bolt rows, (45,18) and
+# (61,27) on the side posts, (48,21) on the upper tie, (57,17) under the head girder, so the screen
+# carries the food light the stand-in plate did (the deep-flood value row holds).
+# - round 2 (AD5): growth on the machine, where a grazer eats it: `+` at (53,21), (54,29)
+#   on its rims and bolt circles (placed by the rivet heads each one reaches).
+#   Second pass: `+` (44,22) on the bar-screen's frame (flood food pixels 0.44 % -> 0.51 %; a second
+#   at (48,27) pushed the low still past 1.2 % over L* 70).
+# - round 2 polish (A2, "Floats starve in r32"): a string `!` (19,33) by the west Floats (14,31),
+#   rising from the bed through the low line, and a seam `*` (32,32) on the bed under the low line
+#   (emitters at high 0.49 % -> 0.53 %). Strings by the east Floats (51,33), (55,33) were tried: r32
+#   then fed more Floats than its pools hold, and the soak logged 82,000 tide migrations in 20 tides
+#   (the overflow riding r22 <-> r12 and back), so they are out. The far
+#   colonnade was tried higher (rows 13-32, under the lid as A1 asked): the low still's dark band
+#   fell under 55 %, so it stays at rows 20-32.
 id r32
 name Outfall
 biome drowned
+# the reference whose light this drowned room takes (lane P's request; light/lightbake.ts drownedStyle)
+light ref-6
 role vista
 lut dry
 tide 31 above
@@ -17,6 +35,14 @@ prop machine L2 44 8 18 26 kind=bar-screen
 # lit=1: the far end is pale grate haze (R10); the bake reads lit=, not haze=. It casts nothing.
 prop farhall L0 44 8 18 26 kind=outfall vp=52,31 steps=0.62,0.38,0.23,0.14 haze=1 lit=1
 prop arch L1 44 8 18 26 kind=outfall-arch
+# Round 2 (AD4, RULINGS R12): the west under the bell, to the stairwell, opens on a dark colonnade
+# (it was blank
+# brick), rows 20-32; the spillway's light keeps its brick, and the bed's seam colonies at row 33
+# keep their brick.
+# Round 2 polish (F1, R15; A1: "r32's arcade is at the bed"): the colonnade runs from the west
+# hall's soffit (row 13, was 20) with its vanishing point on it (was row 26), `foot=38.4` (127 px
+# under), the arcaded end wall as third step and the floor drawn in air in front of two steps.
+prop farhall L0 0 13 28 20 kind=colonnade vp=14,13 steps=0.62,0.38,0.23 end=arcade lit=0 pitch=32 gap=27 lintel=13 foot=38.4 floor=2
 prop gauge L1 26 8 1 25
 prop pocket 11,5 line=10
 grid
@@ -37,23 +63,23 @@ grid
 ...........................................H..................##
 ...........................................H..................##
 ....................................=======H..................##
-...........................................H..................##
-...........................................H..................##
+...........................................H.............+....##
+...........................................H.+................##
 ............................========.......H..................##
 ...........................................H..................##
-...........................................H..................##
-....................................=======H..................##
+...........................................H....+....+........##
+....................................=======H+.................##
 ...........................................H..................##
 ...........................................H..................##
 ............................========.......H..................##
 ...........................................H........+.........##
-...........................................H..................##
+...........................................H.................+##
 ....................................=======H..................##
-...........................................H..................##
+...........................................H..........+.......##
 ...........................................H..+...............##
 ..............f.............========.......H......f.......+...##
-...........................................H..................##
-##..................c...*.s......*.......*.H......s...........##
+................................*..........H..................##
+##.................!c...*.s......*.......*.H......s...........##
 ################################################################
 ################################################################
 end

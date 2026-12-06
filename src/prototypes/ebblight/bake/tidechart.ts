@@ -5,7 +5,7 @@
 // stain are world heights: every room of a row draws them at the same height, far halls included
 // (farhalls.ts calls crustAt with its own coordinates). The wet band is not baked: it follows the
 // falling line in the composite (ENGINE.md 4.2 item 8). Node-safe, erasable syntax only.
-import { H, LAYER, W, type PaintCtx, type RoomDef } from '../contracts';
+import { H, LAYER, MARK, W, type PaintCtx, type RoomDef } from '../contracts';
 import { hash2, vnoise } from '../core/rng';
 import { COL, HEIGHT_UNIT, LIN8, SUB, hByte, layerAt, linRgb, subMaterial, MATERIAL } from './materials';
 
@@ -47,7 +47,8 @@ const c3 = [0, 0, 0];
 
 /** Stain, mineral rings and crust over the wall (L1 masonry and fittings except copper) and the
  *  machine (L2). Call after the machine painters, before flora. */
-export function paintTideChart(ctx: PaintCtx, room: RoomDef): void {
+/** A generator since round 2 (PF4): it yields every 45 rows, so no bake step runs past 2 ms. */
+export function* paintTideChart(ctx: PaintCtx, room: RoomDef): Generator<number, void, void> {
   const tr = tideRows(room);
   if (!tr) return;
   const alb = ctx.bake.albedo;
@@ -56,6 +57,7 @@ export function paintTideChart(ctx: PaintCtx, room: RoomDef): void {
     ? [ctx.oy + 20, ctx.oy + 28]
     : [0.27, 0.52, 0.76].map((f) => ctx.oy + Math.round(tr.crust! + (tr.low - tr.crust!) * f));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x === 0 && y > 0 && y % 30 === 0) yield 0.62;   // six steps (R13: 2 ms a step)
     const i = y * W + x;
     if (ctx.solid[i]) continue;
     const layer = layerAt(ctx, x, y);
@@ -87,6 +89,7 @@ export function paintTideChart(ctx: PaintCtx, room: RoomDef): void {
       const rgb = linRgb(COL.CRUST.r, COL.CRUST.g, COL.CRUST.b);
       alb[o] = rgb >> 16; alb[o + 1] = (rgb >> 8) & 255; alb[o + 2] = rgb & 255; alb[o + 3] = hByte(2.5);
       ctx.substrate[i] = (ctx.substrate[i] & SUB.MAT_MASK);                  // limescale: no joint, nothing grows
+      if (ctx.bake.mark[o] === 0) ctx.bake.mark[o + 3] |= MARK.SCALE;        // round 2 (R12): the organ's ramp may show it in S; nothing reads it yet
     }
   }
 }

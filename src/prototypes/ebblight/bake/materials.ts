@@ -6,7 +6,7 @@
 // Also the colour and substrate helpers every bake file shares. Machine painters (assignment 4)
 // may import anything exported here (ENGINE.md 1, "Rules for every file").
 // Node-safe: no DOM, erasable syntax only. Allocation-free per pixel.
-import { H, LAYER, P, PAL, W, type PaintCtx, type Pal } from '../contracts';
+import { H, LAYER, MARK, P, PAL, W, type PaintCtx, type Pal } from '../contracts';
 import { fbm, hash2 } from '../core/rng';
 
 /* ---------- substrate: what the back plane is made of, per pixel (RULINGS R2) ---------- */
@@ -15,9 +15,8 @@ import { fbm, hash2 } from '../core/rng';
 // grow): 0 none, 1 mortar joint, 2 rivet head, 3 lip or soffit edge. Bits 2-3 are the material
 // class R2 asks for: 0 none (an opening or far hall), 1 brick (any masonry: brick, ashlar),
 // 2 iron, 3 copper. Write both with `setSub`, read them with `subFeature` / `subMaterial`.
-// CONTRACT: contracts.ts section 4 describes PaintCtx.substrate as the feature only; R2's
-// material class is packed into bits 2-3 of the same byte. Requested: document the packing in
-// the contract and add `substrate` to RoomBake so Studs and the validator can read it.
+// The packing is in the contract since round 2 (`RoomBake.substrate`, which is this same array:
+// the bake keeps it, so growth seeded in play can read the back plane).
 export const SUB = {
   NONE: 0, JOINT: 1, RIVET: 2, LIP: 3, FEATURE_MASK: 0x03,
   MAT_NONE: 0x00, MAT_BRICK: 0x04, MAT_IRON: 0x08, MAT_COPPER: 0x0c, MAT_MASK: 0x0c,
@@ -246,10 +245,12 @@ export function flange(ctx: PaintCtx, x0: number, y0: number, x1: number, y1: nu
 
 /* ---------- limescale ---------- */
 
-/** Limescale on a pixel (the crust): pale, proud. */
+/** Limescale on a pixel (the crust): pale, proud. Round 2 (R12 "what amber shows"): the pixel is
+ *  flagged MARK.SCALE, so the organ's ramp may show it in S. Nothing reads the flag yet. */
 export function limescale(ctx: PaintCtx, x: number, y: number): void {
   const l = layerAt(ctx, x, y);
   ctx.surface(x, y, linRgb(COL.CRUST.r, COL.CRUST.g, COL.CRUST.b), hByte(2.5), l, ctx.bake.geom[(y * W + x) * 4 + 3] & 0x18);
+  if (x >= 0 && y >= 0 && x < W && y < H && !ctx.solid[y * W + x]) ctx.bake.mark[(y * W + x) * 4 + 3] |= MARK.SCALE;
 }
 
 /* ---------- hidden lines (eblib.dashes) ---------- */

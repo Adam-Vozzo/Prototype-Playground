@@ -39,6 +39,14 @@ link r01 S r02 4-6
 link r11 S r12 37-42
 link r21 S r22 36-39 door=flap22 opens-from=S
 link r31 S r32 28-43 lintel
+# Round 2 (WD3, RULINGS R13 "a seam is drawn once"): props that cross a room edge, in WORLD tiles
+# (x 0-255, y 0-107); every row or point argument is a world tile too. Each room it touches paints
+# its clipped part from this one description (world/FORMAT.md "span").
+# The gallery arcade's east arch straddles r11|r21 (WORLD.md 1.6 item 4): r11 x 47 to r21 x 8,
+# springing world row 50 (room row 14), crown at room row 5, with one far hall and one vanishing
+# point on the middle pool's low line (world row 64, room row 28) under the crown.
+span arch-e11 arch L1 111 41 26 28 springing=50 head=flat
+span hall-e11 farhall L0 111 41 26 28 vp=124,64 steps=0.62,0.38,0.23,0.14 lit=1
 den D1 r00 15 22
 den D2 r21 16 9
 den D3 r30 54 8

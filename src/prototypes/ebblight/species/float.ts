@@ -1,46 +1,64 @@
-// Float: the tiny flocking grazer of the tide line (CREATURES.md 2.1, 4.2, 4.3; RULINGS R6).
-// Owner: species (assignment 13). Node-safe, erasable syntax, no allocation per tick.
+// Float: the tiny flocking grazer of the tide line (CREATURES.md 2.1, 4.2, 4.3; RULINGS R6, R12, R13;
+// MOTION.md 3.2). Owner: species (assignment 13; round 2: S2). Node-safe, erasable syntax, no
+// allocation per tick or per draw.
 //
-// Sim body: one chunk r 3, buoyant: its y is the line at its x (Water.surfaceY), and x is all
-// it steers. It moves in darts (6 px in 4 ticks, peak 90 px/s) with a hold of 0.5 to 1.5 s
-// between them (seeded per individual), steered by 1D boids along the line: separation 10 px
-// (hard 8), alignment of dart direction 0.5, cohesion to the raft centre within 60 px 0.3, bead
-// tips within 30 px 0.8 x hunger, light gradient 0.6 x hunger, flee 2.0. It cannot leave the line.
+// Sim body: one chunk r 3, buoyant: its y is the line at its x (Water.surfaceY), and x is all it
+// steers. It moves in darts (MOTION 3.2: one `Move` of 2 to 6 px, ant 3, act 6, over 2, settle 6
+// ticks) with a seeded hold of 0.5 to 1.5 s between them, steered by 1D boids along the line:
+// separation (R12: RAFT.SPACING, 26 px between centres, never closed by a dart), alignment of dart
+// direction 0.5, cohesion toward the raft within RAFT.REACH, bead tips within 30 px 0.8 x hunger,
+// light gradient 0.6 x hunger, flee 2.0. It cannot leave the line.
+//
+// One rule, watched or not (R13, EB2). A raft is RAFT.MIN or more Floats within RAFT.REACH px on one
+// line (eco.raftAt, bodies and counts alike); spawning needs one. A pool shows at most
+// floor(width / RAFT.POOL_PX) Floats (R12): a body over its pool's capacity drifts out through a
+// water link at the pool's end when there is one (the tide carries it), and a count over capacity
+// goes to nav.carry. On the knock the guts go dark one after another along the raft, RAFT.WAVE_S
+// apart, and each Float drifts toward the deepest water of its pool; the round-1 8 px bunch is gone.
 //
 // Behaviours (store.behaviour): 0 raft, 1 graze, 2 seek light, 3 startle, 4 sink, 5 doze,
-// 6 bunch (the priming knock, R6), 7 stranded (its water drained away). Spawning at high slack
-// is an instant act of the sense step. Needs: hunger = 1 - reserve, emptied in 300 s; fear,
-// half-life 4 s. A seedling's growth is store.timer (seconds left), two tides in all.
+// 6 hush (the knock: gut dark, drifting deep), 7 stranded (its water drained away), 8 carried (over
+// its pool's capacity, riding out through a link). Spawning at high slack is an act of the sense
+// step. Needs: hunger = 1 - reserve, emptied in HUNGER_S; fear, half-life 4 s. A seedling's growth
+// is store.timer (seconds left), two tides in all.
+//
+// Senses (EB7, R13). Shade: a moving body above it startles it only where there is still light to
+// block (the light on the line at its column drops, or the static light there is lit); in the dark
+// it feels nothing. Pressure: a body moving under it in water, or a hunter's stilts within 24 px.
+// Vibration: ripples on its line (felt every tick) and sounds through kit/senses listen() every
+// tick (nothing is lost between senses). Each sense writes env.trace (felt, heard) while it is on.
 //
 // What a bite restores (CREATURES.md 4.3, R6): one bead nibbled every 3 s while grazing takes
-// 0.009 b from the string (0.003 b/s, 1.3) and gives back 0.04 of hunger; a light-fall on the
-// line feeds it as grazing at the light-fall's b. Values confirmed by the soak run (BITE below).
+// 0.009 b from the string and gives back 0.04 of hunger; a light-fall on the line feeds it as
+// grazing at the light-fall's b.
 //
-// Rig (cosmetic): the hull and keel are eblib.floater's stamped pattern; the hull bobs on the
-// line through a follower (f 2.5 Hz, z 0.35); the keel is a pendulum spring (f 1.5 Hz, z 0.3)
-// against acceleration; the gut core leans -1..1 px with velocity; two outriggers of 3 + 3 px
-// by two-bone IK to pads planted on the line, which skate (a pad over 4 px from its home steps,
-// alternating, 4 ticks a step) and ring the line where they plant.
+// Rig (cosmetic): the hull and keel are eblib.floater's stamped pattern, with MOTION 3.2's stretch
+// stamp in a dart's action and its squash stamp at the overshoot; the hull dips into the line in a
+// dart's anticipation and bobs 1 px above it mid-dart; the keel is a pendulum spring; the gut core
+// slops 1 px behind; two outriggers of 3 + 3 px by two-bone IK to pads on the line, which step on
+// a 2 px arc in 6 ticks (alternating) and ring the line where they plant. CM5: a pad's home folds
+// in toward the hull where a wall is near, and no leg or pad pixel is ever drawn inside a solid.
 //
-// The three alive details (2.1): (1) a pad re-plants whenever the line ripples under it, leaving
-// pairs of T2 rings; (2) after every dart the keel swings and the dome tilts 1 px, and the gut
-// light slops a pixel behind; (3) when a bead tip reaches the line nearby the whole raft leans
-// toward it at once (alignment) before anyone darts.
+// Round 2 (WD4, the movers builder): the rig leans the dome with the current along the line
+// (water.flow plus any mover that carries what is in it, world/movers.ts), so a current reads on
+// the raft. Cosmetic only: the sim body is not moved by it (a drift sent rafts down r31's spill).
 import {
-  BODY, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, REL, SENSE_EVERY, SPECIES, SPECIES_COUNT,
-  TILE, W, WHO,
-  type DrawEnv, type SimEnv, type SpeciesDef,
+  BODY, DT, DYN, H, MAP_COLS, MAX_SITES, MAX_SMALL_LAMPS, P, PHASE, RAFT, REL, ROOM_COUNT, SENSE_EVERY, SPECIES, SPECIES_COUNT,
+  TILE, TRACK, W, WHO,
+  type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
-import { rnd } from '../core/rng';
+import { hashU32, rnd } from '../core/rng';
 import { decay, logistic, pick, relation, relIntensity, relType, urgency2 } from '../kit/brain';
 import { twoBone } from '../kit/ik';
+import { EASE, liftAt, makeMove, moveAt, movePhase, moveTicks, type Move } from '../kit/motion';
 import { SCRATCH, clearTones, dot, line1, stamp } from '../kit/raster';
+import { listen, makeEar, type Ear } from '../kit/senses';
 import { follower, reset, track, type Follower } from '../kit/spring';
-import { stringLength } from '../bake/flora';
-import { isEcoEcology, type EcoEcology } from '../eco/growth';
-import { anchorPx, isEcoNav, type EcoNav } from '../eco/nav';
-import { roomRange } from '../eco/director';
-import { alarmOf, lampRank } from './stud';
+import { tellOver } from './lintel';
+import { lampRank } from './stud';
+
+/** WD4: px/s of current along the line that leans the dome its full 1 px (cosmetic). */
+const LEAN_FLOW = 20;
 
 /** The Float's numbers (CREATURES.md 2.1, 4.2, 4.3). */
 export const BITE = {
@@ -49,22 +67,42 @@ export const BITE = {
   BEAD_B: 0.009,       // b one bead takes from its string (0.003 b/s, 1.3)
 } as const;
 export const FLOAT = {
-  HUNGER_S: 300, STARVE_S: 60, FEAR_HALF_TICKS: 240, DART_TICKS: 4, DART_PX: 6, HOLD0: 0.5, HOLD1: 1.5,
-  SEP: 10, SEP_HARD: 8, NEIGH_PX: 40, RAFT_PX: 60, FOOD_PX: 30, LIGHT_PX: 40, VIB_PX: 24,
+  HUNGER_S: 810, STARVE_S: 60, FEAR_HALF_TICKS: 240, DART_PX: 6, HOLD0: 0.5, HOLD1: 1.5,
+  SEP_SOFT: 34,        // separation pushes inside this; a dart never ends closer than RAFT.SPACING (R12)
+  NEIGH_PX: 40, FOOD_PX: 30, LIGHT_PX: 40, VIB_PX: 24,
   TIP_MAX: 45, MOVE_B: 0.2, SEED_S: 540, GRAZE_DX: 3,
+  HUSH_AFTER_S: 10,    // the guts stay dark this long into the flood, then relight
+  SEEK_R: 0.5,         // under this reserve, with no tip on its line, a raft follows the water to food
+  SEEK_S: 10,          // a count leaves for food at about one Float per SEEK_S seconds
+  ROTATE_R: 0.7,       // a full pool takes a hungry newcomer only while its raft's mean reserve is over this
+  FULL: 0.15,          // a Float at a tip grazes until its hunger is under this (a raft fills up to breed)
+  TWINS: 1 / 3,        // a spawning raft releases 2 seedlings this often, else 1 (polish: with the drowned row no
+                       // longer a sink few starve, and at 1 in 2 the census climbed 39 -> 47 in 20 tides)
+  LIFT_S: 4,           // the flood lifts a drowned room's count at about one Float per LIFT_S seconds a node
 } as const;
 
-const B = { RAFT: 0, GRAZE: 1, LIGHT: 2, STARTLE: 3, SINK: 4, DOZE: 5, BUNCH: 6, STRANDED: 7 } as const;
-const NB = 8;
+const B = { RAFT: 0, GRAZE: 1, LIGHT: 2, STARTLE: 3, SINK: 4, DOZE: 5, HUSH: 6, STRANDED: 7, CARRIED: 8 } as const;
+const NB = 9;
 const HOLD = 30;
 const SENSE_DT = SENSE_EVERY * DT;
+const WAVE_TICKS = Math.round(RAFT.WAVE_S / DT);    // 18: one gut after the next (MOTION 3.2 knock-wave)
+const FADE_TICKS = 6;                               // a gut goes E3 to K1 over 6 ticks
+const SPAN_STEP = 3;                                // px: the pool scan's stride
+
+// MOTION 3.2: a dart of len px is one Move (ant 3, act 6, over 2, settle 6; 1 px back, 1 px past);
+// a flee dart is ant 3, act 6, over 2, settle 4 (15 ticks, back to back).
+const DART: Move[] = [];
+for (let len = 0; len <= FLOAT.DART_PX; len++) DART.push(makeMove(3, 6, 2, 6, len > 0 ? 1 / len : 0, len > 0 ? 1 / len : 0, EASE.SMOOTH));
+const FLEE = makeMove(3, 6, 2, 4, 1 / FLOAT.DART_PX, 1 / FLOAT.DART_PX, EASE.SMOOTH);
 
 interface FloatSim {
-  dartT: number; dartV: number;    // ticks left in a dart, px per tick
+  dartT: number;                   // ticks into the present dart, -1 none
+  dartX0: number; dartLen: number; // where it started, signed length (px)
+  dartFlee: boolean;
   holdT: number;                   // seconds to the next dart
   holdBase: number;                // this individual's hold, 0.5..1.5 s
   lastDir: number;                 // -1, 0, 1: the last dart's direction (alignment)
-  flee: number; fleeDir: number; fleeGap: number;
+  flee: number; fleeDir: number;
   shutT: number;                   // seconds the gut stays shut
   blocked: boolean;                // the last dart hit the end of its water
   s0: Float32Array; s1: Float32Array;   // S(x) at x - 12, x, x + 12, one and two senses ago
@@ -76,16 +114,27 @@ interface FloatSim {
   ppx: number; ppy: number;        // the player one sense ago
   desire: number;
   threatX: number;
+  felt: number;                    // the creature whose shade or pressure it felt this sense, -1
   wander: number;
   spawnCycle: number;
   dartEnd: number;                 // ticks since the last dart ended (for the rig)
   push: number;                    // a neighbour's blocked dart asks it to make room: -1, 0, 1
+  ear: Ear;
+  // its pool (EB2, CM5): the open line it floats on, world px, scanned at each sense
+  span0: number; span1: number; spanY: number; spanTick: number;
+  edge: number;                    // -1 / 1: the line runs on past the room's west / east edge (a water link); 0 none; 2 both
+  carried: number;                 // over its pool's capacity: -1 / 1 the way out, 0 not
+  // the knock (R13): its gut goes dark at waveTick, then it drifts toward deepX
+  knockCycle: number; waveTick: number; deepX: number;
+  glowNow: number;                 // the gut's drawn level, faded per tick
+  slideX: number; slideT: number;  // trapped under water with no line over it: where it slides to, next search
+  tellJ: number; tellT: number;    // R15: the Lintel whose tell it last answered, and the tick
   scores: Float32Array;
 }
 
 interface FloatRig {
   bob: Follower; keel: Follower; lean: Follower;
-  vx: number; ax: number;
+  vx: number; ax: number; px: number;
   pad: Float32Array;               // x of the two pads
   from: Float32Array; to: Float32Array; t: Int8Array;   // a pad's step: from, to, tick (-1 planted)
   line: Float32Array;              // the line under each pad last tick
@@ -102,10 +151,14 @@ const roomOf = (wx: number, wy: number): number => {
   return c < 0 || r < 0 || c >= MAP_COLS || r >= 3 ? -1 : r * MAP_COLS + c;
 };
 
-/** The line at x near y, or NaN when there is no water there. */
+/** The line at x near y, or NaN when there is no water there. It looks just under y and just over
+ *  it, so a Float sitting on a ledge finds the water that comes back over it (EB2: stranded ends
+ *  when the water returns at its column). */
 function lineAt(env: SimEnv, x: number, y: number): number {
   const s = env.water.surfaceY(x, y + 2);
-  return s === s ? s : NaN;
+  if (s === s) return s;
+  const u = env.water.surfaceY(x, y - 2);
+  return u === u && u >= y - 6 ? u : NaN;
 }
 
 /** Slack water +- 15 s (CREATURES.md 2.1: Doze). */
@@ -116,9 +169,97 @@ function slackish(env: SimEnv): boolean {
   return t.u * dur < 15 || (1 - t.u) * dur < 15;
 }
 
+/** From the knock to HUSH_AFTER_S into the flood: the guts stay dark (R13). */
+function hushTime(env: SimEnv): boolean {
+  const t = env.clock.tide;
+  if (!t.knocked) return false;
+  if (t.phase === PHASE.LOW_SLACK) return true;
+  return t.phase === PHASE.FLOOD && t.u * env.world.def.tide.flood < FLOAT.HUSH_AFTER_S;
+}
+
+/** The open line through (x, ly) in x's room: s.span0..s.span1 (world px), and whether the water
+ *  runs on past the room's edge. Wall: a solid pixel just under the line. */
+function scanPool(env: SimEnv, s: FloatSim, xf: number, lyf: number): void {
+  // integers in, so the world's calls take small integers (PF6); a pool changes only with the tide,
+  // so a scan is kept while the Float stays inside it on the same line, for up to a second
+  const x = Math.round(xf) | 0, ly = Math.round(lyf) | 0;
+  if (ly === s.spanY && x >= s.span0 && x <= s.span1 && env.tick - s.spanTick < 60) return;
+  s.spanTick = env.tick;
+  const room = roomOf(x, ly);
+  const ox = room >= 0 ? (room % MAP_COLS) * W : 0;
+  const lo = ox, hi = ox + W - 1;
+  const world = env.world, water = env.water;
+  let a = x, b = x;
+  for (let q = x - SPAN_STEP; q >= lo; q -= SPAN_STEP) {
+    if (world.solidAt(q, ly + 1, WHO.ANIMAL)) break;
+    const l = water.surfaceY(q, ly + 2);
+    if (!(l === l) || Math.abs(l - ly) > 3) break;
+    a = q;
+  }
+  for (let q = x + SPAN_STEP; q <= hi; q += SPAN_STEP) {
+    if (world.solidAt(q, ly + 1, WHO.ANIMAL)) break;
+    const l = water.surfaceY(q, ly + 2);
+    if (!(l === l) || Math.abs(l - ly) > 3) break;
+    b = q;
+  }
+  // refine each end to the pixel (at most SPAN_STEP - 1 more)
+  for (let q = 1; q < SPAN_STEP && a - 1 >= lo && !world.solidAt(a - 1, ly + 1, WHO.ANIMAL); q++) a--;
+  for (let q = 1; q < SPAN_STEP && b + 1 <= hi && !world.solidAt(b + 1, ly + 1, WHO.ANIMAL); q++) b++;
+  s.span0 = a; s.span1 = b; s.spanY = ly;
+  let edge = 0;
+  if (a - lo < SPAN_STEP + 1) { const l = water.surfaceY(lo - 2, ly + 2); if (l === l && Math.abs(l - ly) <= 4 && !world.solidAt(lo - 2, ly + 1, WHO.ANIMAL)) edge = -1; }
+  if (hi - b < SPAN_STEP + 1) { const l = water.surfaceY(hi + 2, ly + 2); if (l === l && Math.abs(l - ly) <= 4 && !world.solidAt(hi + 2, ly + 1, WHO.ANIMAL)) edge = edge === -1 ? 2 : 1; }
+  s.edge = edge;
+}
+
+/** Another Float body on the line at (cx, l) within RAFT.SPACING (R12: a slide never ends on one). */
+function crowded(env: SimEnv, i: number, cx: number, l: number): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+    if (Math.abs(st.x[j] - cx) < RAFT.SPACING && Math.abs(st.y[j] - l) <= 6) return true;
+  }
+  return false;
+}
+
+/** The nearest column within 64 px whose water has an open line over it, reached through water
+ *  (no solid at the Float's height between), and no other Float within RAFT.SPACING of it there;
+ *  the nearest crowded one when every column is; NaN for none. */
+function openLineNear(env: SimEnv, i: number, x: number, y: number): number {
+  const xi = Math.round(x) | 0, yi = Math.round(y) | 0;
+  let fallback = NaN;
+  const wedged = env.world.solidAt(xi, yi + 2, WHO.ANIMAL);   // inside masonry: any way out will do
+  for (let dx = 2; dx <= 64; dx += 2) {
+    for (let side = -1; side <= 1; side += 2) {
+      const cx = xi + side * dx;
+      const l = env.water.surfaceY(cx, yi + 2);
+      if (!(l === l) || env.world.solidAt(cx, l - 2, WHO.ANIMAL) || env.world.solidAt(cx, l + 1, WHO.ANIMAL)) continue;
+      let clear = true;
+      for (let q = 2; q < dx && clear && !wedged; q += 2) if (env.world.solidAt(xi + side * q, yi + 2, WHO.ANIMAL)) clear = false;
+      if (!clear) continue;
+      if (!crowded(env, i, cx, l)) return cx;
+      if (fallback !== fallback) fallback = cx;
+    }
+  }
+  return fallback;
+}
+
+/** The deepest water of its pool: the column of s.span0..span1 with the most water under the line
+ *  (scanned to the first solid pixel); ties go to the nearest to x. */
+function deepestX(env: SimEnv, s: FloatSim, x: number): number {
+  const ly = s.spanY, world = env.world;
+  let best = x, bd = -1;
+  for (let cx = s.span0 + 4; cx <= s.span1 - 4; cx += 4) {
+    let d = 0;
+    while (d < H && !world.solidAt(cx, ly + 1 + d, WHO.ANIMAL)) d += 2;
+    if (d > bd || (d === bd && Math.abs(cx - x) < Math.abs(best - x))) { bd = d; best = cx; }
+  }
+  return best;
+}
+
 /** The nearest bead-string tip at the line within reach: its site, tip x in tipX[0]. */
 const tipX = new Float32Array(1);
-function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: number): number {
+function tipNear(eco: Ecology, room: number, x: number, line: number, reach: number): number {
   const sites = eco.sites(room);
   const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
   let best = -1, bd = reach + 0.5;
@@ -128,7 +269,7 @@ function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: 
     const b = eco.biomass[room * MAX_SITES + s.index];
     if (b < FLOAT.MOVE_B) continue;
     const ax = ox + s.tx * TILE + 2, ay = oy + s.ty * TILE;
-    const len = Math.max(4, stringLength(ax, ay) * (0.2 + 0.8 * b));
+    const len = Math.max(4, eco.stringLength(room, s.index) * (0.2 + 0.8 * b));
     if (Math.abs(line - ay) > len) continue;                // the tip does not reach the line
     const d = Math.abs(ax + 0.5 - x);
     if (d < bd) { bd = d; best = s.index; tipX[0] = ax + 0.5; }
@@ -136,29 +277,39 @@ function tipNear(eco: EcoEcology, room: number, x: number, line: number, reach: 
   return best;
 }
 
+/** Real Floats on its pool's line (x in the span, y within 3 px of the line). */
+function onPool(env: SimEnv, s: FloatSim, j: number): boolean {
+  const st = env.store;
+  return st.x[j] >= s.span0 - 3 && st.x[j] <= s.span1 + 3 && Math.abs(st.y[j] - s.spanY) <= 3;
+}
+
 function sense(i: number, env: SimEnv): void {
   const st = env.store, s = simOf(env, i);
   if (!s) return;
-  const eco = isEcoEcology(env.eco) ? env.eco : null;
-  if (!eco) return;
+  const eco = env.eco;
   const x = st.x[i], y = st.y[i], room = roomOf(x, y);
   if (room < 0) return;
   const hunger = st.hunger[i];
   const line = lineAt(env, x, y);
   const wet = line === line;
-  // ---- shadow: S(x) at x - 12, x, x + 12 is tracked for the rig; the startle is a body moving
-  // over it (S itself carries the raft's own gut lamps, so its drops are not shadows: a raft
-  // would startle itself every time a neighbour's gut shut) ----
+  if (wet) scanPool(env, s, x, line);
+  s.felt = -1;
+  // ---- shade (EB7): S(x) at x - 12, x, x + 12 is tracked; a body moving over it startles it only
+  // where there is light to block: the line's light at its column dropped since the last sense, or
+  // the static light there is lit. S carries the raft's own gut lamps, so a drop alone is no
+  // shadow: it must come with a body overhead. In the dark nothing is felt. ----
   for (let k = 0; k < 3; k++) { s.s1[k] = s.s0[k]; s.s0[k] = env.light.line(x + (k - 1) * 12, y); }
-  // something moving over it (a shadow), or under it (pressure, F6 for the player moving under)
+  const lit = env.light.grate(x, y - 3) + env.light.food(x, y - 3) > 0.04 || s.s0[1] < s.s1[1] - 0.04;
   const p = env.player;
   const pvx = (p.wx - s.ppx) / SENSE_DT, pvy = (p.wy - s.ppy) / SENSE_DT;
   const pmoving = pvx * pvx + pvy * pvy > 12 * 12;
   s.ppx = p.wx; s.ppy = p.wy;
   if (p.alive && pmoving) {
     const dx = p.wx - x, dy = p.wy - y;
-    if (Math.abs(dx) < 10 && dy > 0 && dy < 12 && p.inWater) { st.fear[i] += 0.75; s.threatX = p.wx; }
-    else if (Math.abs(dx) < 8 && dy < -4 && dy > -40 && !p.inWater) { st.fear[i] += 0.5; s.threatX = p.wx; }
+    // pressure: the player moving under it in the water (felt in the dark as well)
+    if (Math.abs(dx) < 10 && dy > 0 && dy < 12 && p.inWater) { st.fear[i] += 0.75; s.threatX = p.wx; s.felt = 0; }
+    // shade: the player moving over it, where there is light to block
+    else if (lit && Math.abs(dx) < 8 && dy < -4 && dy > -40 && !p.inWater) { st.fear[i] += 0.5; s.threatX = p.wx; s.felt = 0; }
   }
   for (let j = 1; j < st.high; j++) {
     if (j === i || !st.alive[j] || !st.real[j]) continue;
@@ -166,126 +317,214 @@ function sense(i: number, env: SimEnv): void {
     if (sp === SPECIES.FLOAT || sp === SPECIES.STUD) continue;
     const rel = relation(env.species, SPECIES.FLOAT, sp);
     if (relType(rel) !== REL.FEARS) continue;
+    // pressure: a hunter's stilts moving in the water within 24 px
     const dx = st.x[j] - x, dy = st.y[j] - y;
     const v2 = st.vx[j] * st.vx[j] + st.vy[j] * st.vy[j];
-    if (Math.abs(dx) < 24 && Math.abs(dy) < 60 && v2 > 16) { st.fear[i] += relIntensity(rel) * 0.5; s.threatX = st.x[j]; }
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 60 && v2 > 16) { st.fear[i] += relIntensity(rel) * 0.5; s.threatX = st.x[j]; s.felt = j; }
   }
+  // vibration: every sound since the last sense (kit/senses listen, from update)
+  const heard = s.ear.loud, hx = s.ear.x, hy = s.ear.y;
+  if (heard > 0) { st.fear[i] += heard; s.threatX = hx; }
+  s.ear.loud = 0;
   // ---- the raft: Floats on the same line ----
-  let sep = 0, align = 0, nAlign = 0, cx = 0, nc = 0, raft = 1;
-  const bunchOn = alarmOf(env) && env.clock.tide.phase === PHASE.LOW_SLACK;
-  const dozeOn = slackish(env) && st.fear[i] < 0.1;
-  const SEP = bunchOn ? 8 : st.behaviour[i] === B.DOZE ? 9 : FLOAT.SEP;
+  let sep = 0, align = 0, nAlign = 0, cx = 0, nc = 0, near = Infinity;
+  let mine = 0, rank = 0;
   for (let j = 1; j < st.high; j++) {
     if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+    if (wet && onPool(env, s, j)) { mine++; if (j < i) rank++; }
     const dx = st.x[j] - x;
-    if (Math.abs(st.y[j] - y) > 6 || Math.abs(dx) > FLOAT.RAFT_PX) continue;
-    raft++;
+    if (Math.abs(st.y[j] - y) > 6 || Math.abs(dx) > RAFT.REACH) continue;
     cx += dx; nc++;
-    if (Math.abs(dx) > FLOAT.NEIGH_PX) continue;
+    const ad = Math.abs(dx);
+    if (ad < near) near = ad;
+    if (ad > FLOAT.NEIGH_PX) continue;
     const sj = st.sim[j] as FloatSim | null;
     if (sj && sj.lastDir !== 0) { align += sj.lastDir; nAlign++; }
-    const ad = Math.abs(dx);
-    if (ad < SEP) sep -= (dx > 0 ? 1 : dx < 0 ? -1 : (i < j ? 1 : -1)) * ((SEP - ad) / SEP) * (ad < FLOAT.SEP_HARD ? 2 : 1);
+    // under RAFT.SPACING the push wins over food and the raft (2.5): it never stays that close
+    if (ad < FLOAT.SEP_SOFT) sep -= (dx > 0 ? 1 : dx < 0 ? -1 : (i < j ? 1 : -1)) * (ad < RAFT.SPACING ? 2.5 : (FLOAT.SEP_SOFT - ad) / FLOAT.SEP_SOFT);
   }
-  const coh = nc > 0 ? Math.max(-1, Math.min(1, cx / nc / 30)) : 0;
+  // cohesion: back toward the raft when it has drifted off (sociable), never into it
+  const meanDx = nc > 0 ? cx / nc : 0;
+  const coh = nc > 0 && near > RAFT.SPACING + 8 ? Math.max(-1, Math.min(1, meanDx / 30)) : 0;
   const ali = nAlign > 0 ? align / nAlign : 0;
+  // ---- its pool's capacity (R12): the Floats of lowest index stay; one over rides out ----
+  // (and a hungry one with no tip on its line follows the water to a room with food: EB2, the
+  // same rule as the counts' seekLink)
+  const cap = wet ? Math.floor((s.span1 - s.span0 + 1) / RAFT.POOL_PX) : 0;
+  const surplus = wet && rank >= Math.max(1, cap) && s.edge !== 0;
+  let seek = 0;
+  if (wet && s.edge !== 0 && st.reserve[i] < FLOAT.SEEK_R
+    && tipNear(eco, room, (s.span0 + s.span1) * 0.5, line, (s.span1 - s.span0) * 0.5 + FLOAT.FOOD_PX) < 0) {
+    const scent = scentOf(eco), ox = (room % MAP_COLS) * W;
+    const rw = roomOf(ox - 2, line), re = roomOf(ox + W + 1, line);
+    const west = s.edge !== 1 && rw >= 0 && scent[rw] > scent[room], east = s.edge !== -1 && re >= 0 && scent[re] > scent[room];
+    seek = west && east ? (x - s.span0 < s.span1 - x ? -1 : 1) : west ? -1 : east ? 1 : 0;
+  }
+  if (s.carried === 0) {
+    if (surplus) s.carried = s.edge === 2 ? (x - s.span0 < s.span1 - x ? -1 : 1) : s.edge;
+    else if (seek !== 0) s.carried = seek;
+  } else if (wet && room === env.view.room && !surplus && seek === 0) s.carried = 0;
   // ---- food: a bead tip at the line within 30 px ----
-  const noEat = eco.director.total(env, eco, SPECIES.FLOAT) > eco.director.clampMax[SPECIES.FLOAT] && (st.seed[i] & 3) === 0;
+  const noEat = eco.total(env, SPECIES.FLOAT) > eco.clampMax(SPECIES.FLOAT) && (st.seed[i] & 3) === 0;
   const prevFood = s.food;
   s.food = wet && !noEat ? tipNear(eco, room, x, line, FLOAT.FOOD_PX) : -1;
   s.foodX = s.food >= 0 ? tipX[0] : -1;
   if (s.food >= 0 && prevFood < 0) {
-    // alive detail 3: the raft leans toward it at once, before anyone darts
+    // alive detail 3: the raft leans toward it, in order of distance, 1 to 3 ticks apart (MOTION 3.2)
     const dir = s.foodX > x ? 1 : -1;
     for (let j = 1; j < st.high; j++) {
       if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
       if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > FLOAT.NEIGH_PX) continue;
       const sj = st.sim[j] as FloatSim | null;
       if (!sj || sj.leanT > 0) continue;
-      sj.leanT = 0.4; sj.leanDir = s.foodX > st.x[j] ? 1 : -1; sj.holdT = Math.max(sj.holdT, 0.4);
+      const delay = (Math.abs(st.x[j] - s.foodX) / 10 + (st.seed[j] & 1)) * DT;
+      sj.leanT = 0.4 + delay; sj.leanDir = s.foodX > st.x[j] ? 1 : -1; sj.holdT = Math.max(sj.holdT, 0.4 + delay);
     }
     s.leanDir = dir;
   }
   // ---- light: phototaxis within 40 px (food and the player's glow alike) ----
   const gl = env.light.at(x + 20, y - 4, i) - env.light.at(x - 20, y - 4, i);
   const grad = Math.min(1, Math.abs(gl) * 4);
+  // ---- the knock (R13): from its wave tick it hushes and drifts toward the deepest water ----
+  const tide = env.clock.tide;
+  const hush = wet && hushTime(env) && s.knockCycle === tide.cycle && env.tick >= s.waveTick;
   // ---- scores ----
   const sc = s.scores;
   sc.fill(NaN);
   sc[B.RAFT] = 0.3;
-  if (s.food >= 0) sc[B.GRAZE] = urgency2(hunger) * 1.0 + 0.05;
+  if (s.food >= 0) sc[B.GRAZE] = hunger < FLOAT.FULL * 0.5 ? urgency2(hunger) + 0.05 : 0.35 + urgency2(hunger);
   if (grad > 0.05) sc[B.LIGHT] = 0.6 * hunger * grad;
   sc[B.STARTLE] = logistic(st.fear[i], 0.4);
   if (sc[B.STARTLE] < 0.05) sc[B.STARTLE] = NaN;
-  if ((st.fear[i] > 0.6 && s.blocked) || (st.behaviour[i] === B.SINK && st.fear[i] >= 0.2)) sc[B.SINK] = 1.5;
-  if (dozeOn && hunger < 0.6) sc[B.DOZE] = 0.35;
-  if (bunchOn) sc[B.BUNCH] = 0.95;
+  // sink (2.1): fear over 0.6 and no free water to dart into: the last dart hit the end of its water,
+  // or the open line away from the threat is shorter than a dart (polish: only a blocked dart counted)
+  const away = s.threatX > x ? x - s.span0 : s.span1 - x;
+  if ((st.fear[i] > 0.6 && (s.blocked || (wet && away < FLOAT.DART_PX + 2))) || (st.behaviour[i] === B.SINK && st.fear[i] >= 0.2)) sc[B.SINK] = 1.5;
+  // doze (2.1): slack water, calm and fed. 0.5 - hunger / 2 beats the raft's 0.3 (+0.1 held) while
+  // hunger is under 0.2 (polish: at a flat 0.35 it never won against a raft already drifting)
+  if (slackish(env) && st.fear[i] < 0.1 && hunger < 0.6) sc[B.DOZE] = 0.5 - 0.5 * hunger;
+  if (hush) sc[B.HUSH] = 0.95;
+  if (s.carried !== 0) sc[B.CARRIED] = 1.2;
   if (!wet) sc[B.STRANDED] = 3;
   const prev = st.behaviour[i];
   const beh = pick(sc, NB, prev, 0.1, st.hold[i]);
   if (beh !== prev) {
     st.behaviour[i] = beh; st.hold[i] = HOLD;
     if (beh === B.STARTLE) {
-      s.flee = 3; s.fleeGap = 0; s.shutT = 2;
+      s.flee = 3; s.shutT = 2;
       s.fleeDir = s.threatX > x ? -1 : s.threatX < x ? 1 : (rnd(st.rng, i) < 0.5 ? -1 : 1);
     }
   }
   // ---- the desire along the line ----
   if (rnd(st.rng, i) < 0.03) s.wander = rnd(st.rng, i) < 0.5 ? -0.25 : 0.25;
   const h = hunger;
-  let kc = 0.3, kf = 0.8 * h, kl = 0.6 * h, kw = 1;
-  if (beh === B.BUNCH) { kc = 0.9; kw = 0; }
+  let kc = 0.3, kf = 0.8 * h, kl = 0.6 * h, kw = 1, kd = 0;
+  if (beh === B.HUSH) { kc = 0; kw = 0; kf = 0; kl = 0; kd = 0.8; }
+  else if (beh === B.CARRIED) { kc = 0; kw = 0; kf = 0; kl = 0; }
   else if (beh === B.DOZE) { kc = 0.6; kw = 0; kf = 0; kl = 0; }
   else if (beh === B.GRAZE) { kw = 0; kl = 0; kf = 1.2; }
   else if (beh === B.LIGHT) { kw = 0.3; kl = 0.9; }
   let food = 0;
   if (s.food >= 0) { const d = s.foodX - x; food = Math.abs(d) <= FLOAT.GRAZE_DX ? 0 : Math.max(-1, Math.min(1, d / 6)); }
-  s.desire = sep + 0.5 * ali + kc * coh + kf * food + kl * (gl > 0 ? grad : -grad) + kw * s.wander + 0.6 * s.push;
+  const deep = kd > 0 && Math.abs(s.deepX - x) > 3 ? Math.max(-1, Math.min(1, (s.deepX - x) / 12)) : 0;
+  s.desire = sep + 0.5 * ali + kc * coh + kf * food + kl * (gl > 0 ? grad : -grad) + kw * s.wander + 0.6 * s.push + kd * deep
+    + (beh === B.CARRIED ? 2 * s.carried : 0);
   s.push = 0;
-  // ---- spawn: high slack, reserve over 0.8, a raft of 4 or more, once per raft ----
-  const tide = env.clock.tide;
-  if (tide.phase === PHASE.HIGH_SLACK && st.reserve[i] > 0.8 && raft >= 4 && s.spawnCycle !== tide.cycle
-    && st.timer[i] <= 0 && !eco.director.noBreed[SPECIES.FLOAT]) {
-    const [, cap] = roomRange(env.world.def, room, SPECIES.FLOAT);
-    const inRoom = eco.director.roomTotal(env, eco, room, SPECIES.FLOAT), all = eco.director.total(env, eco, SPECIES.FLOAT);
-    const k = Math.min(1 + (rnd(st.rng, i) < 0.5 ? 1 : 0), cap - inRoom, eco.director.clampMax[SPECIES.FLOAT] - all);
+  // ---- spawn (R13): high slack, reserve over 0.8, in a raft (eco.raftAt), once per raft per cycle ----
+  if (tide.phase === PHASE.HIGH_SLACK && wet && st.reserve[i] > 0.8 && s.spawnCycle !== tide.cycle
+    && st.timer[i] <= 0 && !eco.noBreed(SPECIES.FLOAT) && eco.raftAt(env, x, line) >= RAFT.MIN) {
+    const roomCap = Math.min(eco.roomRange(room, SPECIES.FLOAT)[1], env.nav.floatCap(room, env.nav.step));
+    const inRoom = eco.roomTotal(env, room, SPECIES.FLOAT), all = eco.total(env, SPECIES.FLOAT);
+    const k = Math.min(1 + (rnd(st.rng, i) < FLOAT.TWINS ? 1 : 0), roomCap - inRoom, eco.clampMax(SPECIES.FLOAT) - all);
     for (let j = 1; j < st.high; j++) {
       if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
-      if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > FLOAT.RAFT_PX) continue;
+      if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > RAFT.REACH) continue;
       const sj = st.sim[j] as FloatSim | null;
       if (sj) sj.spawnCycle = tide.cycle;
     }
     s.spawnCycle = tide.cycle;
+    let born = 0;
     for (let n = 0; n < k; n++) {
-      const sx = x + (n === 0 ? -3 : 3);
-      if (!(lineAt(env, sx, y) === lineAt(env, sx, y))) continue;
-      const j = st.spawn(SPECIES.FLOAT, sx, y, (st.seed[i] * 2246822519 + env.tick * 31 + n) >>> 0);
-      if (j < 0) break;
-      st.real[j] = 1;
-      st.reserve[j] = 0.3; st.hunger[j] = 0.7; st.timer[j] = FLOAT.SEED_S;
-      def.enter(j, env);
+      // a body where its pool shows one more at raft spacing; else it is born counted, on its node
+      const sx = mine + 1 + born < cap ? freeSpot(env, s, x) : NaN;
+      if (sx === sx) {
+        const j = st.spawn(SPECIES.FLOAT, sx, line, (st.seed[i] * 2246822519 + env.tick * 31 + n) >>> 0);
+        if (j < 0) break;
+        st.real[j] = 1;
+        st.reserve[j] = 0.3; st.hunger[j] = 0.7; st.timer[j] = FLOAT.SEED_S;
+        def.enter(j, env);
+      } else {
+        const node = env.nav.nearest(x, line, BODY.LINE);
+        if (node < 0 || env.nav.nodes[node].room !== room) break;
+        const ci = node * SPECIES_COUNT + SPECIES.FLOAT, c = eco.counts[ci];
+        eco.addCount(room, node, SPECIES.FLOAT, 1);
+        eco.reserves[ci] = (eco.reserves[ci] * c + 0.3) / (c + 1);
+      }
+      born++;
       st.reserve[i] = Math.max(0, st.reserve[i] - 0.2);
     }
-    if (k > 0) eco.log.push(env.tick, `spawn ${k} float seedling${k > 1 ? 's' : ''} in ${env.world.def.rooms[room]?.id} (real)`);
+    if (born > 0) eco.log.push(env.tick, `spawn ${born} float seedling${born > 1 ? 's' : ''} in ${env.world.def.rooms[room]?.id} (real)`);
+  }
+  // ---- the sense overlay (EB6) ----
+  if (env.trace.on) {
+    env.trace.note(i, env.tick);
+    env.trace.felt[i] = s.felt;
+    env.trace.heard[i] = heard; env.trace.heardX[i] = hx; env.trace.heardY[i] = hy;
   }
 }
 
-/** A dart ending at tx keeps the hard spacing: no Float on the line lands (or sits) within 8 px
- *  of tx unless it is already that close (a dart never closes a gap below 8 px). */
-function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, push = 0): boolean {
+/** A free x on its pool's line, RAFT.SPACING from every Float body, nearest x; NaN for none. */
+function freeSpot(env: SimEnv, s: FloatSim, x: number): number {
+  const st = env.store;
+  for (let k = 1; k < 24; k++) {
+    const cx = x + ((k + 1) >> 1) * 4 * (k & 1 ? 1 : -1);
+    if (cx < s.span0 + 4 || cx > s.span1 - 4) continue;
+    let free = true;
+    for (let j = 1; j < st.high && free; j++) {
+      if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+      if (Math.abs(st.x[j] - cx) < RAFT.SPACING && Math.abs(st.y[j] - s.spanY) <= 6) free = false;
+    }
+    if (free) return cx;
+  }
+  return NaN;
+}
+
+/** A dart ending at tx keeps the raft spacing (R12): no Float on the line ends up (or sits) within
+ *  RAFT.SPACING of tx unless it is already that close (a dart never closes a gap below it). */
+function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, push: number): boolean {
   const st = env.store;
   for (let j = 1; j < st.high; j++) {
     if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
     if (Math.abs(st.y[j] - y) > 6) continue;
     const sj = st.sim[j] as FloatSim | null;
-    const xj = st.x[j] + (sj && sj.dartT > 0 ? sj.dartV * sj.dartT : 0);
+    const xj = sj && sj.dartT >= 0 ? sj.dartX0 + sj.dartLen : st.x[j];
     const after = Math.abs(xj - tx);
-    if (after < FLOAT.SEP_HARD && after < Math.abs(xj - x)) {
+    if (after < RAFT.SPACING && after < Math.abs(xj - x)) {
       if (push !== 0 && sj) { sj.push = push; sj.holdT = Math.min(sj.holdT, 0.15); }
       return false;
     }
   }
   return true;
+}
+
+/** Hull clearance: the hull (x +- 3) and a pad's fold need 4 px of open line on the leading side. */
+/** WD4 (cosmetic): the current along the line at (x, y), px/s: water.flow just under the line plus
+ *  every mover that carries what is in it (not solid, vx set: the water drawn toward r31's spill). */
+const flowScratch = new Float32Array(2);
+function currentX(env: SimEnv, x: number, y: number): number {
+  env.water.flow(x, y + 2, flowScratch);
+  let v = flowScratch[0];
+  const ms = env.world.movers;
+  for (let k = 0; k < ms.length; k++) {
+    const m = ms[k];
+    if (m.solid || m.vx === 0) continue;
+    if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) v += m.vx;
+  }
+  return v;
+}
+function hullClear(env: SimEnv, nx: number, nl: number, dir: number): boolean {
+  const hx = Math.floor(nx + dir * 4) | 0, ly = Math.floor(nl) | 0;
+  return !env.world.solidAt(hx, ly + 1, WHO.ANIMAL) && !env.world.solidAt(hx, ly - 3, WHO.ANIMAL);
 }
 
 function update(i: number, env: SimEnv): void {
@@ -300,55 +539,104 @@ function update(i: number, env: SimEnv): void {
   s.dartEnd++;
   let x = st.x[i];
   const y = st.y[i];
-  // line vibration: ripples, splashes, drips within 24 px (events of this tick)
+  const tide = env.clock.tide;
+  // the knock (R13): on its first tick every Float takes its place in the wave along its raft
+  if (tide.knocked && s.knockCycle !== tide.cycle && tide.phase === PHASE.LOW_SLACK) {
+    s.knockCycle = tide.cycle;
+    let rank = 0;
+    for (let j = 1; j < st.high; j++) {
+      if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+      if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > RAFT.REACH) continue;
+      if (st.x[j] < x || (st.x[j] === x && j < i)) rank++;
+    }
+    s.waveTick = env.tick + 1 + rank * WAVE_TICKS;
+    s.deepX = s.span1 > s.span0 ? deepestX(env, s, x) : x;
+  }
+  // line vibration: ripples within 24 px (felt every tick); sounds through the ear
   const ev = env.events.now;
   for (let k = 0; k < ev.length; k++) {
     const e = ev[k];
-    if (e.kind === 'ripple') {
-      if (Math.abs(e.wx - x) < FLOAT.VIB_PX && Math.abs(e.wy - y) < 12) { st.fear[i] += 0.35; s.threatX = e.wx; }
-    } else if (e.kind === 'sound' && (e.tag === 'splash' || e.tag === 'burst' || e.tag === 'drip' || e.tag === 'strike' || e.tag === 'land')) {
-      if (Math.abs(e.wx - x) < FLOAT.VIB_PX && Math.abs(e.wy - y) < 16) { st.fear[i] += e.loud; s.threatX = e.wx; }
+    if (e.kind === 'ripple' && Math.abs(e.wx - x) < FLOAT.VIB_PX && Math.abs(e.wy - y) < 12) { st.fear[i] += 0.35; s.threatX = e.wx; }
+  }
+  listen(env, i, FLOAT.VIB_PX, s.ear);
+  // R15, prey read the tell: on a Lintel's second flash every Float under its span darts away from
+  // the comb's middle at once (3 flee darts); one with no free water that way sinks where it is
+  for (let j = 1; j < st.high; j++) {
+    if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.LINTEL || Math.abs(st.x[j] - x) > 40) continue;
+    if (j === s.tellJ && env.tick - s.tellT < 60) continue;
+    const mid = tellOver(env, j, x, y);
+    if (!(mid === mid)) continue;
+    s.tellJ = j; s.tellT = env.tick;
+    st.fear[i] = Math.max(st.fear[i], 1); s.threatX = mid;
+    s.fleeDir = mid > x ? -1 : mid < x ? 1 : (rnd(st.rng, i) < 0.5 ? -1 : 1);
+    const room = (s.fleeDir < 0 ? x - s.span0 : s.span1 - x) - FLOAT.DART_PX;
+    if (room < 2 || !landingClear(env, i, x, y, x + s.fleeDir * (FLOAT.DART_PX + 1), 0)) {
+      st.behaviour[i] = B.SINK; st.hold[i] = HOLD; s.flee = 0;
+    } else {
+      st.behaviour[i] = B.STARTLE; st.hold[i] = HOLD; s.flee = 3; s.shutT = 2;
+      if (!s.dartFlee) s.dartT = -1;                      // the flight cuts a drift dart short
     }
+    break;
   }
   // needs
   const beh = st.behaviour[i];
   st.reserve[i] -= DT / FLOAT.HUNGER_S;
-  // darts: a flee is 3 darts 0.25 s apart; otherwise the desire, after the hold
-  if (s.dartT <= 0) {
+  // darts: a flee is 3 darts back to back; otherwise the desire, after the hold
+  if (s.dartT < 0) {
     if (beh === B.STARTLE && s.flee > 0) {
-      if (--s.fleeGap <= 0) { s.dartT = FLOAT.DART_TICKS; s.dartV = s.fleeDir * FLOAT.DART_PX / FLOAT.DART_TICKS; s.flee--; s.fleeGap = 15; }
+      s.dartT = 0; s.dartX0 = x; s.dartLen = s.fleeDir * FLOAT.DART_PX; s.dartFlee = true; s.flee--;
     } else if (beh !== B.SINK && beh !== B.STRANDED) {
       s.holdT -= DT;
       const need = beh === B.DOZE ? 0.45 : 0.15;
       if (s.holdT <= 0 && s.leanT <= 0 && Math.abs(s.desire) > need) {
         const dir = s.desire > 0 ? 1 : -1;
-        // the longest dart, 6 px down to 2, that lands clear of the raft
+        // the longest dart, 6 px down to 2, whose overshoot (len + 1) lands clear of the raft
         let len: number = FLOAT.DART_PX;
-        while (len >= 2 && !landingClear(env, i, x, y, x + dir * len, len === 2 ? dir : 0)) len--;
+        while (len >= 2 && !landingClear(env, i, x, y, x + dir * (len + 1), len === 2 ? dir : 0)) len--;
         if (len >= 2) {
-          s.dartT = FLOAT.DART_TICKS; s.dartV = dir * len / FLOAT.DART_TICKS;
+          s.dartT = 0; s.dartX0 = x; s.dartLen = dir * len; s.dartFlee = false;
           s.holdT = s.holdBase * (0.8 + 0.4 * rnd(st.rng, i));
         } else s.holdT = 0.1;
       }
     }
   }
   st.vx[i] = 0; st.vy[i] = 0;
-  if (s.dartT > 0) {
-    const nx = x + s.dartV;
+  if (s.dartT >= 0) {
+    const len = Math.abs(s.dartLen), dir = s.dartLen > 0 ? 1 : -1;
+    const m = s.dartFlee ? FLEE : DART[len];
+    s.dartT++;
+    const nx = s.dartX0 + s.dartLen * moveAt(m, s.dartT);
     const nl = lineAt(env, nx, y);
-    if (nl === nl && Math.abs(nl - y) <= 4 && !env.world.solidAt(nx + (s.dartV > 0 ? 3 : -3), nl + 1, WHO.ANIMAL)) {
-      x = nx; st.x[i] = x; st.vx[i] = s.dartV * 60; s.blocked = false;
-      s.lastDir = s.dartV > 0 ? 1 : -1;
-      st.facing[i] = s.dartV > 0 ? 1 : -1;
-    } else { s.blocked = true; s.dartT = 1; if (beh === B.STARTLE) s.fleeDir = -s.fleeDir; }
-    if (--s.dartT <= 0) s.dartEnd = 0;
+    const step = nx - x;
+    const ahead = step === 0 ? true : hullClear(env, nx, nl === nl ? nl : y, step > 0 ? 1 : -1);
+    if (nl === nl && Math.abs(nl - y) <= 4 && ahead) {
+      st.vx[i] = step * 60; x = nx; st.x[i] = x; s.blocked = false;
+      s.lastDir = dir;
+      st.facing[i] = dir;
+    } else {
+      // blocked mid-way: it stops where it is (MOTION 3.2)
+      s.blocked = true; s.dartT = -1; s.dartEnd = 0;
+      if (beh === B.STARTLE) s.fleeDir = -s.fleeDir;
+    }
+    if (s.dartT >= moveTicks(m)) { s.dartT = -1; s.dartEnd = 0; }
   }
   // ride the line; with no water under it, settle onto whatever it was floating over
   const line = lineAt(env, x, y);
   if (line === line) st.y[i] = line;
-  else if (!env.world.solidAt(x, y + 4, WHO.ANIMAL)) { st.y[i] = y + 1; st.vy[i] = 60; }
+  else if (env.water.depth(x, y) >= 0 || env.world.solidAt(x, y - 2, WHO.ANIMAL)) {
+    // under water with no line over its column (a pocket under a soffit as the flood closes it),
+    // or wedged: it is buoyant, so it slides along to the nearest open line and bobs up there
+    if (env.tick >= s.slideT) { s.slideT = env.tick + 30; s.slideX = openLineNear(env, i, x, y); }
+    if (s.slideX === s.slideX) {
+      const d = s.slideX - x;
+      if (Math.abs(d) <= 1) {
+        const l2 = env.water.surfaceY(s.slideX, y + 2);
+        if (l2 === l2) { st.x[i] = s.slideX; st.y[i] = l2; s.slideX = NaN; }
+      } else { st.x[i] = x + (d > 0 ? 1 : -1); st.vx[i] = d > 0 ? 60 : -60; }
+    }
+  } else if (!env.world.solidAt(x, y + 4, WHO.ANIMAL)) { st.y[i] = y + 1; st.vy[i] = 60; }
   // graze: one bead every 3 s with the tip within 3 px
-  if (beh === B.GRAZE && s.food >= 0 && Math.abs(s.foodX - x) <= FLOAT.GRAZE_DX + 1 && isEcoEcology(env.eco)) {
+  if (beh === B.GRAZE && s.food >= 0 && Math.abs(s.foodX - x) <= FLOAT.GRAZE_DX + 1) {
     s.beadT -= DT;
     if (s.beadT <= 0) {
       s.beadT = BITE.BEAD_S;
@@ -356,7 +644,7 @@ function update(i: number, env: SimEnv): void {
       const took = env.eco.graze(room, s.food, BITE.BEAD_B);
       if (took > 0) { st.reserve[i] += BITE.BEAD * (took / BITE.BEAD_B); s.bright = 3; }
     }
-  } else if (isEcoEcology(env.eco) && beh !== B.STARTLE && beh !== B.SINK) {
+  } else if (beh !== B.STARTLE && beh !== B.SINK) {
     // a light-fall on the line feeds it as grazing at its own b
     const room = roomOf(x, st.y[i]);
     const v = room >= 0 ? env.eco.fallFood(room, x, st.y[i], 10) : 0;
@@ -364,8 +652,13 @@ function update(i: number, env: SimEnv): void {
   }
   st.reserve[i] = clamp01(st.reserve[i]);
   st.hunger[i] = 1 - st.reserve[i];
-  const shut = s.shutT > 0 || beh === B.SINK || beh === B.STARTLE || beh === B.STRANDED;
-  st.glow[i] = shut ? 0 : (beh === B.DOZE ? 0.5 : 1) * Math.min(1, 0.3 + 0.7 * st.reserve[i] + (s.bright > 0 ? 0.3 : 0));
+  const dark = (s.knockCycle === tide.cycle && hushTime(env) && env.tick >= s.waveTick) || beh === B.HUSH;
+  const shut = s.shutT > 0 || beh === B.SINK || beh === B.STARTLE || beh === B.STRANDED || dark;
+  const want = shut ? 0 : (beh === B.DOZE ? 0.5 : 1) * Math.min(1, 0.3 + 0.7 * st.reserve[i] + (s.bright > 0 ? 0.3 : 0));
+  // the gut fades over FADE_TICKS (the knock's wave and relighting); a startle shuts it at once
+  if (want < s.glowNow && !dark) s.glowNow = want;
+  else s.glowNow += Math.max(-1 / FADE_TICKS, Math.min(1 / FADE_TICKS, want - s.glowNow));
+  st.glow[i] = s.glowNow < 0.02 ? 0 : s.glowNow;
   // starvation: 60 s at zero reserve
   if (st.reserve[i] <= 0) {
     s.starve += DT;
@@ -376,6 +669,15 @@ function update(i: number, env: SimEnv): void {
 /* ---------- the rig ---------- */
 
 const PAD_OUT = 8;                  // pad home: hip (x +- 3) + 5 px out
+const PAD_TICKS = 6;                // a pad step (MOTION 3.2): 6 ticks on a 2 px arc
+const LIFT = new Int8Array(PAD_TICKS + 1);   // the arc's lift by tick, whole px (liftAt, once)
+for (let k = 0; k <= PAD_TICKS; k++) LIFT[k] = Math.round(liftAt(2, k / PAD_TICKS));
+
+/** The pad's home on side k (0 west, 1 east), folded in so the pad stays 1 px clear of a wall. */
+function padHome(s: FloatSim, x: number, k: number): number {
+  if (k === 0) return Math.max(x - PAD_OUT, Math.min(x - 4, s.span0 + 1));
+  return Math.min(x + PAD_OUT, Math.max(x + 4, s.span1 - 1));
+}
 
 function animate(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
@@ -385,67 +687,86 @@ function animate(i: number, env: DrawEnv): void {
   if (!r) {
     r = {
       bob: follower(2.5, 0.35, 0, y), keel: follower(1.5, 0.3, 0, 0), lean: follower(3, 0.5, 0, 0),
-      vx: 0, ax: 0, pad: Float32Array.of(x - PAD_OUT, x + PAD_OUT), from: new Float32Array(2), to: new Float32Array(2),
+      vx: 0, ax: 0, px: x, pad: Float32Array.of(padHome(s, x, 0), padHome(s, x, 1)), from: new Float32Array(2), to: new Float32Array(2),
       t: Int8Array.of(-1, -1), line: Float32Array.of(y, y), next: 0, tilt: 0, tiltT: 0, ring: new Float32Array(4), rings: 0,
     };
     st.rig[i] = r;
   }
   const beh = st.behaviour[i];
   const sunk = beh === B.SINK;
-  const vx = st.vx[i];
+  const vx = (x - r.px) * 60;
+  r.px = x;
   r.ax = (vx - r.vx) / 60; r.vx = vx;
   if (env.reducedMotion) {
     reset(r.bob, y + (sunk ? 2 : 0)); reset(r.keel, 0); reset(r.lean, 0); r.tilt = 0;
   } else {
     track(r.bob, y + (sunk ? 2 : 0));
+    // the keel swings opposite the dart (MOTION 3.2, FOLLOW.KEEL's pendulum): kicked as the action
+    // starts, so it moves on t5, passes rest by 1 px and is still by about t35 (Mo2: the
+    // acceleration alone never moved it a whole pixel)
+    if (s.dartT >= 0) {
+      const m = s.dartFlee ? FLEE : DART[Math.abs(s.dartLen)];
+      if (m && s.dartT === m.ant + 1) r.keel.yd = -(s.dartLen > 0 ? 1 : -1) * KEEL_KICK;
+    }
     track(r.keel, Math.max(-1, Math.min(1, -r.ax * 0.8)));
-    track(r.lean, Math.max(-1, Math.min(1, -vx / 60)));
+    // WD4: a current leans it too (the dome lags the keel the water pushes): 1 px at 20 px/s
+    track(r.lean, Math.max(-1, Math.min(1, -vx / 60 - currentX(env.sim, x, y) / LEAN_FLOW)));
     // alive detail 2: the dome tilts 1 px after every dart
     if (s.dartEnd === 0) { r.tilt = s.lastDir; r.tiltT = 14; }
-    if (s.leanT > 0) { r.tilt = s.leanDir; r.tiltT = Math.max(r.tiltT, 2); }
+    if (s.leanT > 0 && s.leanT < 0.4) { r.tilt = s.leanDir; r.tiltT = Math.max(r.tiltT, 2); }
     if (r.tiltT > 0 && --r.tiltT === 0) r.tilt = 0;
   }
-  // pads skate on the line: a pad over 4 px from its home steps, alternating, 4 ticks a step
+  // pads skate on the line: a pad over 4 px from its home steps, alternating, 6 ticks a step
   for (let k = 0; k < 2; k++) {
-    const home = x + (k === 0 ? -PAD_OUT : PAD_OUT);
+    const home = padHome(s, x, k);
     const ln = env.sim.water.surfaceY(r.pad[k], y + 2);
     const lineNow = ln === ln ? ln : y;
-    if (r.t[k] >= 0) {
-      r.t[k]++;
-      const u = r.t[k] / 4;
-      r.pad[k] = r.from[k] + (r.to[k] - r.from[k]) * Math.min(1, u);
-      if (r.t[k] >= 4) { r.t[k] = -1; if (r.rings < 2 && !sunk) r.ring[r.rings++] = r.pad[k]; }
-    } else {
+    const stepping = r.t[k] >= 0;
+    if (!stepping) {
       const other = r.t[1 - k] >= 0;
       const far = Math.abs(r.pad[k] - home) > 4;
       // alive detail 1: the line rippling under a planted pad makes it re-plant
       const rippled = Math.abs(lineNow - r.line[k]) >= 0.75 && !env.reducedMotion;
-      if (!other && (far || rippled) && (r.next === k || !far || Math.abs(r.pad[1 - k] - (x + (k === 0 ? PAD_OUT : -PAD_OUT))) <= 4)) {
+      if (!other && (far || rippled) && (r.next === k || !far || Math.abs(r.pad[1 - k] - padHome(s, x, 1 - k)) <= 4)) {
         r.from[k] = r.pad[k];
-        r.to[k] = far ? home + Math.sign(vx) * 1 : r.pad[k] + (r.pad[k] < home ? 1 : -1);
+        r.to[k] = far ? home + (vx > 0 ? 1 : vx < 0 ? -1 : 0) : r.pad[k] + (r.pad[k] < home ? 1 : -1);
         r.t[k] = 0; r.next = 1 - k;
       }
     }
+    // the step moves from the tick it is decided on (Mo2: it showed 2 ticks after, at t8 of a dart
+    // against MOTION 3.2's t6)
+    if (r.t[k] >= 0) {
+      r.t[k]++;
+      const u = r.t[k] / PAD_TICKS;
+      r.pad[k] = r.from[k] + (r.to[k] - r.from[k]) * (u < 1 ? u * u * (3 - 2 * u) : 1);
+      if (r.t[k] >= PAD_TICKS) { r.t[k] = -1; if (r.rings < 2 && !sunk) r.ring[r.rings++] = r.pad[k]; }
+    }
+    // never past its fold (a wall is near): the pad is pulled in at once
+    if (k === 0 && r.pad[k] < s.span0 + 1) r.pad[k] = Math.min(home, s.span0 + 1);
+    if (k === 1 && r.pad[k] > s.span1 - 1) r.pad[k] = Math.max(home, s.span1 - 1);
     r.line[k] = lineNow;
     if (sunk || env.reducedMotion) { r.pad[k] = home; r.t[k] = -1; }
   }
 }
 
 // eblib.floater, columns dx -3..3 and rows dy -5..4 from (x, ys): r V3 rim, o E3 window (the core
-// replaces one at the lean), # K1 hull and keel.
-const HULL = [
-  '..rrr..',
-  '.rooor.',
-  '.#ooo#.',
-  '#######',
-  '#######',
-  '#######',
-  '.#####.',
-  '..###..',
-  '...#...',
-  '...#...',
+// replaces one at the lean), # K1 hull and keel. Rows 0-4 are the dome (27 px), 5-9 the hull and keel.
+const HULL: readonly (readonly string[])[] = [
+  ['..rrr..'],
+  ['.rooor.'],
+  ['.#ooo#.'],
+  ['#######'],
+  ['#######'],
+  ['#######'],
+  ['.#####.'],
+  ['..###..'],
+  ['...#...'],
+  ['...#...'],
 ];
-const HULL_ROWS: readonly (readonly string[])[] = HULL.map((r) => [r]);
+// MOTION 3.2: the dome's stretch (8 x 4, 26 px) in a dart's action and squash (6 x 6, 28 px) at its
+// overshoot, drawn facing the dart (columns from x - 3, mirrored for a dart west).
+const STRETCH: readonly string[] = ['..rrrr..', '.roooor.', '##ooo###', '########'];
+const SQUASH: readonly string[] = ['..rr..', '.rrrr.', '.roor.', '#ooo##', '######', '######'];
 const SEED_HULL = ['rrr', '#o#'];
 const T_BODY = 1, T_RIM = 2, T_ORGAN = 3, T_CORE = 4, T_LEG = 5, T_DIM = 6, T_DIMCORE = 7;
 const RAMP = new Uint8Array(8 * 4);
@@ -464,57 +785,128 @@ const MAP_DIM: Readonly<Record<string, number>> = { '#': T_BODY, r: T_RIM, o: T_
 const MAP_SHUT: Readonly<Record<string, number>> = { '#': T_BODY, r: T_RIM, o: T_BODY };
 const knee = new Float32Array(4);
 
+/** The keel's kick at a dart's action, px/s (with FOLLOW.KEEL and the dart's own push: it moves on
+ *  t4-5, swings 1 px, passes rest by 1 px and is still by about t35). */
+const KEEL_KICK = 20;
+
+/** Where a dart draws the hull (whole px), from its start and its tick (draw sees dartT 1..16 for
+ *  a 17-tick dart: t = dartT - 1). */
+function dartPixel(s: FloatSim): number {
+  const len = Math.abs(s.dartLen), dir = s.dartLen > 0 ? 1 : -1;
+  const m = s.dartFlee ? FLEE : DART[len];
+  const x0 = Math.floor(s.dartX0);
+  if (!m) return x0;
+  const t = s.dartT - 1;
+  let px: number;
+  if (t <= m.ant) px = m.ant > 0 ? -1 : 0;
+  else if (t < m.ant + m.act) px = Math.round(len * moveAt(m, t));
+  else if (t < moveTicks(m)) px = len + (m.overAmt > 0 ? 1 : 0);
+  else px = len;
+  return x0 + dir * px;
+}
+
 function draw(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   const r = st.rig[i] as FloatRig | null;
   const beh = st.behaviour[i];
-  const x = Math.floor(st.x[i]);
-  const ys = Math.round(r ? r.bob.y : st.y[i]);
+  let x = Math.floor(st.x[i]);
+  let ys = Math.round(r ? r.bob.y : st.y[i]);
+  // the dart drawn on its key pixels (MOTION 3.2; Mo2): 1 px back t0-3, the action rounded from
+  // the Move, +len+1 held from the overshoot (t9) to the settle's end, +len on t17 when the dart
+  // ends and the body is drawn where the sim has it again (len is whole, so the two meet). Floor of
+  // the sim's place showed the back step 2 ticks, reached +7 on t7 and settled on t13.
+  if (s.dartT >= 0 && !env.reducedMotion) x = dartPixel(s);
   const sunk = beh === B.SINK;
   const glow = st.glow[i];
+  const tick = env.sim.tick;
+  // the dart's key poses (MOTION 3.2): dip in the anticipation, bob up mid-action, stamps
+  let pose = 0;                                   // 0 rest, 1 stretch, 2 squash
+  if (s.dartT >= 0 && !env.reducedMotion) {
+    const m = s.dartFlee ? FLEE : DART[Math.abs(s.dartLen)];
+    const ph = movePhase(m, s.dartT);
+    if (ph === 0) ys += 1;
+    else if (ph === 1) {
+      const a = s.dartT - m.ant;
+      if (a >= 2 && a <= 4) ys -= 1;
+      if (a >= 1 && a <= 4) pose = 1;
+    } else if (ph === 2) pose = 2;
+  }
+  // the knock's wave: the hull dips 1 px for 6 ticks on its own dark tick
+  if (s.knockCycle === env.sim.clock.tide.cycle && tick >= s.waveTick && tick < s.waveTick + FADE_TICKS) ys += 1;
   const t = SCRATCH;
-  clearTones(t, 23, 12, x - 11, ys - 6);
+  const gx = x - 11, gy = ys - 7;
+  clearTones(t, 23, 14, gx, gy);
   if (st.timer[i] > FLOAT.SEED_S * 0.5) {
     // a seedling: the dome only, 3 x 2
     stamp(t, SEED_HULL, x - 1, ys - 2, false, glow > 0 ? MAP_OPEN : MAP_SHUT);
   } else {
-    const map = glow <= 0 ? MAP_SHUT : beh === B.DOZE ? MAP_DIM : MAP_OPEN;
+    const map = glow <= 0 ? MAP_SHUT : beh === B.DOZE || glow < 0.4 ? MAP_DIM : MAP_OPEN;
     const tilt = r ? r.tilt : 0;
     const keel = r ? Math.round(r.keel.y) : 0;
     const lean = r ? Math.round(r.lean.y) : 0;
     const top = ys - 5;
-    for (let row = 0; row < HULL.length; row++) {
+    const west = s.dartLen < 0;
+    if (pose === 1) stamp(t, STRETCH, west ? x - 4 : x - 3, ys - 4, west, map);
+    else if (pose === 2) stamp(t, SQUASH, west ? x - 2 : x - 3, ys - 6, west, map);
+    for (let row = pose === 0 ? 0 : 5; row < HULL.length; row++) {
       // the dome above the window's bottom row tilts; the keel's tip swings
-      const dx = row <= 2 ? tilt : row >= 7 ? keel : 0;
+      // WD4: between darts, with no tilt, the dome leans with the current (lean is 0 in still water)
+      const dx = row <= 2 ? (tilt !== 0 ? tilt : s.dartT < 0 ? lean : 0) : row >= 7 ? keel : 0;
       if (sunk && row < 1) continue;                          // sunk: the hull rides low, its crown awash
-      stamp(t, HULL_ROWS[row], x - 3 + dx, top + row, false, map);
+      stamp(t, HULL[row], x - 3 + dx, top + row, false, map);
     }
-    if (glow > 0) {
+    if (glow > 0 && pose === 0) {
       const core = Math.max(-1, Math.min(1, lean));
-      dot(t, x + core + tilt, ys - 4, beh === B.DOZE ? T_DIMCORE : T_CORE);
+      dot(t, x + core + tilt, ys - 4, beh === B.DOZE || glow < 0.4 ? T_DIMCORE : T_CORE);
     }
     // outriggers: 3 + 3 px by two-bone IK from the hips to the pads on the line; folded when sunk
+    // (whole-pixel arguments throughout: line1 snaps to pixel centres anyway, and small integers
+    // cross the calls unboxed, PF6)
     for (let k = 0; k < 2; k++) {
       const side = k === 0 ? -1 : 1;
-      const hx = x + side * 3 + 0.5, hy = ys - 2.5;
-      if (sunk) { line1(t, hx, hy + 1, x + side * 5 + 0.5, ys + 0.5, T_LEG); continue; }
-      const px = r ? r.pad[k] : x + side * PAD_OUT;
-      const lift = r && r.t[k] >= 0 ? 1 : 0;
-      const fy = ys - 0.5 - lift;
-      twoBone(hx, hy, px + 0.5, fy, 3, 3, k === 0 ? 1 : -1, knee);
-      line1(t, hx, hy, knee[0], knee[1], T_LEG);
-      line1(t, knee[0], knee[1], knee[2], knee[3], T_LEG);
+      const hx = (x + side * 3) | 0, hy = (ys - 3) | 0;
+      if (sunk) { line1(t, hx, hy + 1, (x + side * 5) | 0, ys | 0, T_LEG); continue; }
+      const px = r ? Math.floor(r.pad[k]) | 0 : (x + side * PAD_OUT) | 0;
+      const lift = r && r.t[k] >= 0 ? LIFT[r.t[k]] : 0;
+      const fy = (ys - 1 - lift) | 0;
+      twoBone(hx, hy, px, fy, 3, 3, k === 0 ? 1 : -1, knee);
+      const kx = Math.floor(knee[0]) | 0, ky = Math.floor(knee[1]) | 0;
+      line1(t, hx, hy, kx, ky, T_LEG);
+      line1(t, kx, ky, px, fy, T_LEG);
       // the pad: 3 x 1 on the surface
-      const pxi = Math.floor(px);
-      for (let q = -1; q <= 1; q++) dot(t, pxi + q, ys - 1 - lift, T_BODY);
+      for (let q = -1; q <= 1; q++) dot(t, px + q, fy, T_LEG);
+    }
+    // CM5: no leg or pad pixel inside a solid
+    const world = env.sim.world, data = t.data;
+    for (let jy = 0; jy < t.h; jy++) for (let jx = 0; jx < t.w; jx++) {
+      const q = jy * t.w + jx;
+      if (data[q] === T_LEG && world.solidAt(t.ox + jx, t.oy + jy, WHO.ANIMAL)) data[q] = 0;
     }
   }
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
+  if (env.motion.on && env.motion.id === i) {
+    // R14 1 (Mo2): the drawn area is the dome's flesh (above the line) and the hull and keel (below
+    // it); the outriggers are 1 px lines whose pixel count follows their IK, not a body's area. The
+    // sheet's own count took every dynamic pixel joined to the Float (a neighbour, a ring): 93.5 %
+    let flesh = 0, iron = 0;
+    const data = t.data;
+    for (let jy = 0; jy < t.h; jy++) for (let jx = 0; jx < t.w; jx++) {
+      const v = data[jy * t.w + jx];
+      if (v === 0 || v === T_LEG) continue;
+      if (t.oy + jy < ys) flesh++; else iron++;
+    }
+    env.motion.flesh = flesh; env.motion.iron = iron;
+  }
   // rings where the pads planted (T2 marks on the line, cosmetic)
   if (r && r.rings > 0) {
-    for (let k = 0; k < r.rings; k++) env.sim.water.ringAt(r.ring[k], ys);
+    for (let k = 0; k < r.rings; k++) env.sim.water.ringAt(Math.floor(r.ring[k]) | 0, ys | 0);
     r.rings = 0;
+  }
+  if (env.motion.on && env.motion.id === i) {
+    env.motion.put(TRACK.CENTRE, x, ys - 2);
+    if (r) { env.motion.put(TRACK.FOOT, r.pad[0], ys - 1); env.motion.put(TRACK.FOOT, r.pad[1], ys - 1); }
+    env.motion.put(TRACK.PART, x + (r ? Math.round(r.keel.y) : 0), ys + 4);
   }
   // the gut lamp r 8, gain 0.3 + 0.7 reserve; nearest the player first
   if (glow > 0.05 && lampRank(env, i) < MAX_SMALL_LAMPS) env.lamps.addSmall(x + 0.5, ys - 3, 8, 0.5 * glow);
@@ -522,19 +914,54 @@ function draw(i: number, env: DrawEnv): void {
 
 function enter(i: number, env: SimEnv): void {
   const st = env.store;
-  const x = st.x[i];
-  let y = st.y[i];
-  const l = lineAt(env, x, y - 6);
+  let x = st.x[i], y = st.y[i];
+  let l = lineAt(env, x, y - 6);
+  // put down dry on a ledge (a stranded count becoming a body): it stays stranded where it was put
+  // until the water comes back over it (E1), never moved to a line nearby
+  const onLedge = !(l === l) && !env.world.solidAt(x, y, WHO.ANIMAL) && !(env.water.depth(x, y) >= 0)
+    && (env.world.solidAt(x, y + 2, WHO.ANIMAL) || env.world.solidAt(x, y + 4, WHO.ANIMAL));
+  if (!onLedge && (!(l === l) || env.world.solidAt(x, l + 1, WHO.ANIMAL))) {
+    // put down off its line (an exit's anchor, a pool that moved): the nearest open line within 24 px
+    let bd = Infinity, bx = x, bl = NaN;
+    for (let dy = -24; dy <= 24; dy += 4) for (let dx = -24; dx <= 24; dx += 2) {
+      const q = env.water.surfaceY(x + dx, y + dy);
+      if (!(q === q) || env.world.solidAt(x + dx, q + 1, WHO.ANIMAL) || env.world.solidAt(x + dx, q - 2, WHO.ANIMAL)) continue;
+      const d = Math.abs(dx) + Math.abs(q - y);
+      if (d < bd) { bd = d; bx = x + dx; bl = q; }
+    }
+    if (bl === bl) { x = bx; l = bl; st.x[i] = x; }
+  }
   if (l === l) y = l;
   st.y[i] = y; st.vx[i] = 0; st.vy[i] = 0;
   const hb = FLOAT.HOLD0 + ((st.seed[i] >>> 8) / 16777216) * (FLOAT.HOLD1 - FLOAT.HOLD0);
   const sim: FloatSim = {
-    dartT: 0, dartV: 0, holdT: hb * ((st.seed[i] & 255) / 255), holdBase: hb, lastDir: 0,
-    flee: 0, fleeDir: 1, fleeGap: 0, shutT: 0, blocked: false,
+    dartT: -1, dartX0: x, dartLen: 0, dartFlee: false, holdT: hb * ((st.seed[i] & 255) / 255), holdBase: hb, lastDir: 0,
+    flee: 0, fleeDir: 1, shutT: 0, blocked: false,
     s0: new Float32Array(3), s1: new Float32Array(3), beadT: BITE.BEAD_S, food: -1, foodX: -1,
     leanT: 0, leanDir: 0, starve: 0, bright: 0, ppx: env.player.wx, ppy: env.player.wy, desire: 0,
-    threatX: x, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, push: 0, scores: new Float32Array(NB),
+    threatX: x, felt: -1, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, push: 0,
+    ear: makeEar(), span0: x - PAD_OUT - 1, span1: x + PAD_OUT + 1, spanY: -1, spanTick: -1e9, edge: 0, carried: 0,
+    knockCycle: env.clock.tide.knocked ? env.clock.tide.cycle : -1, waveTick: 0, deepX: x,
+    glowNow: 0.3 + 0.7 * st.reserve[i], slideX: NaN, slideT: 0, tellJ: -1, tellT: -1e9, scores: new Float32Array(NB),
   };
+  if (l === l) {
+    scanPool(env, sim, x, y);
+    // R12: put down within RAFT.SPACING of another Float (several counts realised at one node), it
+    // takes the nearest free place along its own pool's line; with none free it stays where it is put
+    // (eco/population.ts spreads realised and remembered Floats itself; this is the fallback)
+    if (crowded(env, i, x, y)) {
+      for (let d = 2; d <= W; d += 2) {
+        let found = false;
+        for (let side = -1; side <= 1 && !found; side += 2) {
+          const cx = x + side * d;
+          if (cx < sim.span0 + 4 || cx > sim.span1 - 4 || crowded(env, i, cx, y)) continue;
+          x = cx; found = true;
+        }
+        if (found) { st.x[i] = x; sim.dartX0 = x; sim.threatX = x; scanPool(env, sim, x, y); break; }
+        if (x - d < sim.span0 && x + d > sim.span1) break;
+      }
+    }
+  }
   for (let k = 0; k < 3; k++) { const v = env.light.line(x + (k - 1) * 12, y); sim.s0[k] = v; sim.s1[k] = v; }
   st.sim[i] = sim;
   st.rig[i] = null;
@@ -557,85 +984,353 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
 
 /* ---------- the count rules (off-screen, per water node) ---------- */
 
+const NODE_MAX = 256;
+/** rng.chance(p) without boxing p (PF6): a whole-number draw (a Smi crosses a call unboxed) against
+ *  p in 1/65536ths; one draw, as before. */
+const chance = (rng: { int(n: number): number }, p: number): boolean => rng.int(65536) < p * 65536;
 const pxBuf = new Float32Array(2);
-const lineBuf = new Float32Array(256);
-const foodN = new Int16Array(256);
-const foodList = new Int16Array(256 * 8);
+const lineBuf = new Float32Array(NODE_MAX);
+const xBuf = new Float32Array(NODE_MAX);
+const widthBuf = new Float32Array(NODE_MAX);
+const poolOf = new Int16Array(NODE_MAX);         // k -> the first k of its pool, -1 none
+const foodN = new Int16Array(NODE_MAX);
+const occBuf = new Float32Array(NODE_MAX);      // a pool root's Floats (counts, and bodies on screen)
+const poolFood = new Uint8Array(NODE_MAX);
+const resBuf = new Float32Array(NODE_MAX);      // a pool root: the sum of its counts' reserves
+const tried = new Uint8Array(NODE_MAX);         // the surplus step: a node already offered to the tide      // a pool root: a tip reaches one of its nodes
+const foodList = new Int16Array(NODE_MAX * 8);
 /** Per sim: the tide cycle each node's raft last spawned in (one spawning per raft per high slack). */
 const spawnedBy = new WeakMap<object, Int32Array>();
+/** Per sim: each room's pools with a bead tip at the line and room for more, as its last count step
+ *  found them (bodies read it too: one rule). */
+const fedBy = new WeakMap<object, Int16Array>();
+function fedRooms(eco: Ecology): Int16Array {
+  let f = fedBy.get(eco);
+  if (!f) { f = new Int16Array(ROOM_COUNT * 2); fedBy.set(eco, f); }
+  return f;
+}
+/** The scent of food per room (FED_SCENT where pools have food and room, one less per link away). */
+function scentOf(eco: Ecology): Int16Array {
+  return fedRooms(eco).subarray(ROOM_COUNT);
+}
+const FED_SCENT = 1;        // 1: a hungry raft seeks only a fed room next door (a longer scent drew every raft to the two
+                            // fed rooms, where the Lintel waits: births fell 43 -> 11 and releases rose 7 -> 25)
 
-function nodeLine(env: SimEnv, nav: EcoNav, id: number): number {
+function nodeLine(env: SimEnv, nav: Nav, id: number): number {
   const a = nav.anchor(id, BODY.LINE);
   const r = nav.nodes[id].room;
   if (a < 0 || nav.depthAt(r, a, nav.step) < 0) return NaN;
-  anchorPx(nav, id, BODY.LINE, pxBuf);
+  nav.anchorPx(id, BODY.LINE, pxBuf);
   const s = env.water.surfaceY(pxBuf[0], pxBuf[1]);
   return s === s && s >= Math.floor(r / MAP_COLS) * H ? s : NaN;
 }
 
-function isFloatNode(eco: EcoEcology, nav: EcoNav, id: number): boolean {
+function isFloatNode(nav: Nav, id: number): boolean {
   const n = nav.nodes[id];
   if (nav.anchor(id, BODY.LINE) < 0) return false;
-  return n.kind === 'water' || n.kind === 'exit' || (n.kind === 'home' && eco.table.home[id] === SPECIES.FLOAT);
+  return n.kind === 'water' || n.kind === 'exit' || (n.kind === 'home' && nav.table.home[id] === SPECIES.FLOAT);
+}
+
+/** Float bodies on the line of node k's pool (the visible room only has bodies). */
+function bodiesOn(env: SimEnv, k: number): number {
+  const st = env.store, w = widthBuf[k], lx = xBuf[k], ly = lineBuf[k];
+  let n = 0;
+  for (let j = 1; j < st.high; j++) {
+    if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+    if (Math.abs(st.x[j] - lx) <= w && Math.abs(st.y[j] - ly) <= 3) n++;
+  }
+  return n;
+}
+
+/** A death's light-fall: a hashed offset inside the node's reach, never all on the anchor (EB8). */
+function fallPoint(env: SimEnv, id: number, reach: number, salt: number): void {
+  const h = hashU32(id, env.tick, salt);
+  pxBuf[0] += ((h & 0xffff) / 65535 * 2 - 1) * reach;
+  pxBuf[1] += (((h >>> 16) & 0xff) / 255 * 2 - 1) * 2;
+}
+
+/** Per sim: the tide phase (cycle * 4 + phase) in which a raft last landed on each node by being
+ *  carried. A carried raft stays where it lands until the tide's next phase (polish: rafts over a
+ *  room's capacity shuttled between rooms on every count step). */
+const landedBy = new WeakMap<object, Int32Array>();
+function landedOf(eco: Ecology, n: number): Int32Array {
+  let l = landedBy.get(eco);
+  if (!l || l.length !== n) { l = new Int32Array(n).fill(-1); landedBy.set(eco, l); }
+  return l;
+}
+const phaseKey = (env: SimEnv) => env.clock.tide.cycle * 4 + env.clock.tide.phase;
+
+/** Counted Floats on the pool of node `id` in room `rb` (nodes on the same line, the same width,
+ *  within that width of it), bodies included when rb is on screen. */
+function poolLoad(env: SimEnv, nav: Nav, rb: number, id: number, line: number, w: number): number {
+  nav.anchorPx(id, BODY.LINE, pxBuf);
+  const x = pxBuf[0], step = nav.step;
+  let n = 0;
+  for (const m of nav.table.byRoom[rb]) {
+    const c = env.eco.counts[m * SPECIES_COUNT + SPECIES.FLOAT];
+    if (c <= 0 || nav.poolWidth(m, step) !== w) continue;
+    const lm = nodeLine(env, nav, m);
+    nav.anchorPx(m, BODY.LINE, pxBuf);
+    if (lm === lm && Math.abs(lm - line) <= 2 && Math.abs(pxBuf[0] - x) <= w) n += c;
+  }
+  if (rb === env.view.room) {
+    const st = env.store;
+    for (let j = 1; j < st.high; j++) {
+      if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+      if (Math.abs(st.x[j] - x) <= w && Math.abs(st.y[j] - line) <= 3) n++;
+    }
+  }
+  return n;
+}
+
+/** The flood lifts the drowned row (CREATURES.md 2.1 "Tide": at high tide the rafts are lifted into
+ *  the middle row; polish: the rafts the ebb and the low slack carried down and along the drowned
+ *  row ride back up through the same water links). From room `room` (row 2): the node of a pool with
+ *  room in the tidal room over a link wet on both sides, nearest that link; -1 none. */
+function liftDest(env: SimEnv, nav: Nav, room: number, ids: readonly number[], nk: number): number {
+  const step = nav.step;
+  let best = -1, bd = Infinity;
+  for (let m = 0; m < nk; m++) {
+    const e = ids[m], nd = nav.nodes[e], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (Math.floor(rb / MAP_COLS) !== Math.floor(room / MAP_COLS) - 1) continue;      // up a row only
+    const a = nav.anchor(e, BODY.LINE), b = nav.anchor(l, BODY.LINE);
+    if (a < 0 || b < 0 || nav.depthAt(room, a, step) < 0 || nav.depthAt(rb, b, step) < 0) continue;
+    if (env.eco.roomTotal(env, rb, SPECIES.FLOAT) >= env.eco.roomRange(rb, SPECIES.FLOAT)[1]) continue;   // 4.1: 10 at most
+    const lx = nav.nodes[l].tx, ly = nav.nodes[l].ty;
+    for (const c of nav.table.byRoom[rb]) {
+      if (!isFloatNode(nav, c) || nav.nodes[c].kind === 'exit') continue;
+      const line = nodeLine(env, nav, c);
+      if (line !== line) continue;
+      const w = nav.poolWidth(c, step), cap = Math.floor(w / RAFT.POOL_PX);
+      if (cap <= 0) continue;
+      const d = Math.abs(nav.nodes[c].tx - lx) + Math.abs(nav.nodes[c].ty - ly);
+      if (d >= bd || poolLoad(env, nav, rb, c, line, w) >= cap) continue;
+      bd = d; best = c;
+    }
+  }
+  return best;
+}
+
+/** A drowned room with no lift of its own (r22): the node of a pool with room in a drowned room next
+ *  door, over a link wet on both sides, that has a link up to the tidal row; -1 none. */
+function hasLift(nav: Nav, room: number): boolean {
+  const row = Math.floor(room / MAP_COLS);
+  for (const c of nav.table.byRoom[room]) {
+    const lc = nav.nodes[c].link;
+    if (nav.nodes[c].kind === 'exit' && lc >= 0 && Math.floor(nav.nodes[lc].room / MAP_COLS) === row - 1 && nav.anchor(c, BODY.LINE) >= 0) return true;
+  }
+  return false;
+}
+function alongDest(env: SimEnv, nav: Nav, room: number, ids: readonly number[], nk: number): number {
+  const step = nav.step, row = Math.floor(room / MAP_COLS);
+  if (hasLift(nav, room)) return -1;                 // it waits for its own link to open
+  for (let m = 0; m < nk; m++) {
+    const e = ids[m], nd = nav.nodes[e], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (rb === room || Math.floor(rb / MAP_COLS) !== row) continue;
+    const a = nav.anchor(e, BODY.LINE), b = nav.anchor(l, BODY.LINE);
+    if (a < 0 || b < 0 || nav.depthAt(room, a, step) < 0 || nav.depthAt(rb, b, step) < 0) continue;
+    if (!hasLift(nav, rb)) continue;
+    // the pool nearest the link on that side, with room
+    let best = -1, bd = Infinity;
+    for (const c of nav.table.byRoom[rb]) {
+      if (!isFloatNode(nav, c) || nav.nodes[c].kind === 'exit') continue;
+      const line = nodeLine(env, nav, c);
+      if (line !== line) continue;
+      const w = nav.poolWidth(c, step), cap = Math.floor(w / RAFT.POOL_PX);
+      const d = Math.abs(nav.nodes[c].tx - nav.nodes[l].tx) + Math.abs(nav.nodes[c].ty - nav.nodes[l].ty);
+      if (cap <= 0 || d >= bd || poolLoad(env, nav, rb, c, line, w) >= cap) continue;
+      bd = d; best = c;
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
+/** The far node of a link out of `room` that is wet on both sides and leads to a room with fed
+ *  pools (the lowest such node id first); -1 none. */
+function seekLink(nav: Nav, room: number, ids: readonly number[], nk: number, scent: Int16Array): number {
+  const step = nav.step;
+  let best = -1, bs = scent[room];
+  for (let m = 0; m < nk; m++) {
+    const e = ids[m], nd = nav.nodes[e], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (rb === room || scent[rb] <= bs) continue;
+    const a = nav.anchor(e, BODY.LINE), b = nav.anchor(l, BODY.LINE);
+    if (a < 0 || b < 0 || nav.depthAt(room, a, step) < 0 || nav.depthAt(rb, b, step) < 0) continue;
+    best = l; bs = scent[rb];
+  }
+  return best;
 }
 
 function abstractCount(room: number, env: SimEnv, dt: number): void {
-  if (!isEcoEcology(env.eco) || !isEcoNav(env.nav)) return;
-  const eco = env.eco, nav = env.nav, sp = SPECIES.FLOAT;
-  const ids = eco.table.byRoom[room];
+  const eco = env.eco, nav = env.nav, sp = SPECIES.FLOAT, step = nav.step;
+  const ids = nav.table.byRoom[room];
   if (!ids.length) return;
   let spawned = spawnedBy.get(eco);
   if (!spawned || spawned.length !== nav.nodes.length) { spawned = new Int32Array(nav.nodes.length).fill(-1); spawnedBy.set(eco, spawned); }
-  const rng = env.rng.world, tide = env.clock.tide, dir = eco.director;
-  const bunch = tide.phase === PHASE.LOW_SLACK && alarmOf(env);   // from the knock to the first beat (R6)
-  const over = dir.total(env, eco, sp) > dir.clampMax[sp];
+  const rng = env.rng.world, tide = env.clock.tide;
+  const over = eco.total(env, sp) > eco.clampMax(sp);
+  const visible = room === env.view.room;
   const ox = (room % MAP_COLS) * W, oy = Math.floor(room / MAP_COLS) * H;
-  // the line at each node, and the tips each reaches within 60 px (a raft spans 60 px)
-  for (let k = 0; k < ids.length && k < 256; k++) {
+  const sites = eco.sites(room);
+  const nk = ids.length < NODE_MAX ? ids.length : NODE_MAX;
+  // the line at each node, its pool, and the tips each reaches within a raft's reach
+  for (let k = 0; k < nk; k++) {
     const id = ids[k];
-    lineBuf[k] = isFloatNode(eco, nav, id) ? nodeLine(env, nav, id) : NaN;
-    foodN[k] = 0;
+    lineBuf[k] = isFloatNode(nav, id) ? nodeLine(env, nav, id) : NaN;
+    foodN[k] = 0; poolOf[k] = -1; widthBuf[k] = 0;
     if (lineBuf[k] !== lineBuf[k]) continue;
-    anchorPx(nav, id, BODY.LINE, pxBuf);
+    nav.anchorPx(id, BODY.LINE, pxBuf);
     const nx = pxBuf[0];
-    for (const s of eco.sites(room)) {
+    xBuf[k] = nx;
+    widthBuf[k] = nav.poolWidth(id, step);
+    // one pool: the same line, the same width, within the width of each other
+    for (let m = 0; m < k && poolOf[k] < 0; m++) {
+      if (poolOf[m] !== m) continue;
+      if (Math.abs(lineBuf[m] - lineBuf[k]) <= 2 && widthBuf[m] === widthBuf[k] && Math.abs(xBuf[m] - nx) <= widthBuf[k]) poolOf[k] = m;
+    }
+    if (poolOf[k] < 0) poolOf[k] = k;
+    for (let q = 0; q < sites.length; q++) {
+      const s = sites[q];
       if (s.kind !== 'string' || foodN[k] >= 8) continue;
       const b = eco.biomass[room * MAX_SITES + s.index];
       if (b < FLOAT.MOVE_B) continue;
       const ax = ox + s.tx * TILE + 2, ay = oy + s.ty * TILE;
-      if (Math.abs(ax - nx) > FLOAT.RAFT_PX) continue;
+      if (Math.abs(ax - nx) > RAFT.REACH / 2) continue;
       const line = env.water.surfaceY(ax, ay);
       if (line !== line || Math.abs(line - lineBuf[k]) > 10) continue;
-      const len = Math.max(4, stringLength(ax, ay) * (0.2 + 0.8 * b));
+      const len = Math.max(4, eco.stringLength(room, s.index) * (0.2 + 0.8 * b));
       if (Math.abs(line - ay) > len) continue;
       foodList[k * 8 + foodN[k]++] = s.index;
     }
   }
-  for (let k = 0; k < ids.length && k < 256; k++) {
+  // each pool's occupancy (counts, and bodies in the room on screen) and whether a tip reaches it
+  for (let k = 0; k < nk; k++) { occBuf[k] = 0; poolFood[k] = 0; resBuf[k] = 0; }
+  for (let k = 0; k < nk; k++) {
+    const p = poolOf[k];
+    if (p < 0) continue;
+    if (p === k && visible) occBuf[k] += bodiesOn(env, k);
+    const ck = ids[k] * SPECIES_COUNT + sp;
+    occBuf[p] += eco.counts[ck];
+    resBuf[p] += eco.counts[ck] * eco.reserves[ck];
+    if (foodN[k] > 0) poolFood[p] = 1;
+  }
+  // the room's fed pools with room in them, for hungry rafts next door: counted per pool, not per
+  // node (E1: per node, a full pool still called r11 fed, and r11 and r12 traded Floats every 8 ticks)
+  const fed = fedRooms(eco);
+  let nFed = 0;
+  for (let k = 0; k < nk; k++) {
+    if (poolOf[k] !== k || !poolFood[k]) continue;
+    // a pool with room feeds one more; a full one only while its raft is well fed (one of them will
+    // ride on and the newcomer takes its place: a slow rotation, not a trade every count step)
+    const cap = nav.poolCap(ids[k], step);
+    if (occBuf[k] + 1 <= cap || (occBuf[k] <= cap && resBuf[k] > FLOAT.ROTATE_R * occBuf[k])) nFed++;
+  }
+  fed[room] = nFed;
+  // the scent of food through the map's links: FED_SCENT in a fed room, one less per room away
+  // (relaxed a little at every count step, so it follows the tide)
+  const scent = scentOf(eco);
+  let up = 0;
+  for (let m = 0; m < nk; m++) {
+    const nd = nav.nodes[ids[m]], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (rb !== room && scent[rb] > up) up = scent[rb];
+  }
+  scent[room] = nFed > 0 ? FED_SCENT : up > 0 ? up - 1 : 0;
+  // ---- R12, R13: a pool holds poolCap; the surplus rides the tide (nav.carry) ----
+  // A raft carried in this phase of the tide stays where it landed until the next phase (polish:
+  // without it the surplus of a full room shuttled between two rooms on every count step).
+  const landed = landedOf(eco, nav.nodes.length), key = phaseKey(env);
+  for (let k = 0; k < nk; k++) {
+    if (poolOf[k] !== k) continue;
+    const cap = nav.poolCap(ids[k], step);
+    let surplus = Math.floor(occBuf[k] - cap);
+    // the best fed leave first (a full raft rotates: the hungry that came for its food stay, the fed
+    // ride on), one node at a time, each node once
+    let fresh = false;
+    for (let m = k; m < nk; m++) if (poolOf[m] === k) { tried[m] = 0; if (landed[ids[m]] === key) fresh = true; }
+    // a pool the tide filled in this phase keeps what it holds until the next (no trade of residents
+    // for newcomers on every count step)
+    while (surplus > 0 && !fresh) {
+      let m = -1, br = -1;
+      for (let q = k; q < nk; q++) {
+        if (poolOf[q] !== k || tried[q]) continue;
+        const cq = ids[q] * SPECIES_COUNT + sp;
+        if (eco.counts[cq] >= 1 && eco.reserves[cq] > br) { br = eco.reserves[cq]; m = q; }
+      }
+      if (m < 0) break;
+      tried[m] = 1;
+      const id = ids[m], c = eco.counts[id * SPECIES_COUNT + sp];
+      const dest = nav.carry(id, step);
+      if (dest < 0) continue;
+      const rb = nav.nodes[dest].room;
+      // never into the pool of a room on screen that its bodies already fill
+      if (rb === env.view.room && rb !== room && nav.poolCap(dest, step) <= eco.counts[dest * SPECIES_COUNT + sp] + 1) continue;
+      const kk = Math.min(Math.floor(c), surplus);
+      eco.moveCount(id, dest, sp, kk);
+      landed[dest] = key;
+      surplus -= kk;
+      occBuf[k] -= kk;
+      if (rb === room) for (let q = 0; q < nk; q++) if (ids[q] === dest && poolOf[q] >= 0) occBuf[poolOf[q]] += kk;
+      if (rb !== room) for (let q = 0; q < kk; q++) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (the tide)`);
+    }
+  }
+  // ---- the flood lifts the drowned row (polish): from the flood to the end of high slack the
+  // rafts of a drowned room ride up through a water link wet on both sides into the tidal room over
+  // it, while its pools have room; a drowned room with no such link sends them along the row to one
+  // that has. On the ebb the shrinking tidal pools carry them down again (the surplus rule above):
+  // the same links both ways, so the drowned row is not a sink. ----
+  if (Math.floor(room / MAP_COLS) === 2 && (tide.phase === PHASE.FLOOD || tide.phase === PHASE.HIGH_SLACK)) {
+    let up = liftDest(env, nav, room, ids, nk);
+    const along = up < 0 && tide.phase === PHASE.FLOOD ? alongDest(env, nav, room, ids, nk) : -1;
+    for (let k = 0; k < nk && (up >= 0 || along >= 0); k++) {
+      const id = ids[k], ci = id * SPECIES_COUNT + sp;
+      const n = eco.counts[ci];
+      if (n < 1 || !chance(rng, Math.min(1, (dt * n) / FLOAT.LIFT_S))) continue;
+      const dest = up >= 0 ? up : along;
+      eco.moveCount(id, dest, sp, 1);
+      landed[dest] = key;
+      eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[nav.nodes[dest].room]?.id} (the tide)`);
+      if (up >= 0) up = liftDest(env, nav, room, ids, nk);
+    }
+  }
+  for (let k = 0; k < nk; k++) {
     const id = ids[k], ci = id * SPECIES_COUNT + sp;
     let n = eco.counts[ci];
     if (n <= 0) continue;
     let R = eco.reserves[ci] - dt / FLOAT.HUNGER_S;
     const surface = lineBuf[k];
-    anchorPx(nav, id, BODY.LINE, pxBuf);
+    nav.anchorPx(id, BODY.LINE, pxBuf);
     const hx = pxBuf[0], hy = pxBuf[1];
     let dest = -1;
     if (surface !== surface) {
-      // its water drained, or the line is above the frame: ride the line to the nearest node on it
-      let bd = Infinity;
-      for (let m = 0; m < ids.length && m < 256; m++) {
-        if (lineBuf[m] !== lineBuf[m]) continue;
-        anchorPx(nav, ids[m], BODY.LINE, pxBuf);
-        const d = Math.abs(pxBuf[0] - hx) + Math.abs(pxBuf[1] - hy);
-        if (d < bd) { bd = d; dest = ids[m]; }
-      }
-      if (dest < 0) {
-        // through an exit where the water joins
-        for (let m = 0; m < ids.length && dest < 0; m++) {
+      // its water drained, or the line is above the frame: the tide takes it where there is room
+      // (with carry -1 they stay under round 1's stranded rule, as a body does: E1, interfaces 3)
+      dest = nav.carry(id, step);
+      const a = nav.anchor(id, BODY.LINE);
+      const drained = a < 0 || nav.depthAt(room, a, step) < 0;
+      if (dest < 0 && !drained) {
+        // its line is above the frame and no pool has room: it is buoyant, so it rises to the
+        // nearest node on open line in the room, else through an exit (a drained pool's raft stays
+        // where it is, stranded: CREATURES.md 2.1 "with nowhere to go they stay, stranded")
+        let bd = Infinity;
+        for (let m = 0; m < nk; m++) {
+          if (lineBuf[m] !== lineBuf[m]) continue;
+          nav.anchorPx(ids[m], BODY.LINE, pxBuf);
+          const d = Math.abs(pxBuf[0] - hx) + Math.abs(pxBuf[1] - hy);
+          if (d < bd) { bd = d; dest = ids[m]; }
+        }
+        for (let m = 0; m < nk && dest < 0; m++) {
           const l = nav.nodes[ids[m]].link;
           if (l < 0 || nav.nodes[ids[m]].kind !== 'exit') continue;
           const a = nav.anchor(ids[m], BODY.LINE);
-          if (a < 0 || nav.depthAt(room, a, nav.step) < 0) continue;
+          if (a < 0 || nav.depthAt(room, a, step) < 0) continue;
           const nl = nodeLine(env, nav, l);
           if (nl === nl) dest = l;
         }
@@ -643,33 +1338,16 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       if (dest >= 0) {
         eco.reserves[ci] = clamp01(R);
         eco.moveCount(id, dest, sp, n);
+        landed[dest] = key;
         const rb = nav.nodes[dest].room;
-        if (rb !== room) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id}`);
+        if (rb !== room) for (let q = 0; q < n; q++) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (the tide)`);
         continue;
       }
       // stranded with nowhere to go: sunk, not feeding
-    } else if (bunch) {
-      // the priming knock: rafts close up into the biggest raft on the same line within 60 px
-      let big = -1, most = n;
-      for (let m = 0; m < ids.length && m < 256; m++) {
-        if (ids[m] === id || lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
-        const c = eco.counts[ids[m] * SPECIES_COUNT + sp];
-        if (c < most) continue;
-        anchorPx(nav, ids[m], BODY.LINE, pxBuf);
-        if (Math.abs(pxBuf[0] - hx) > FLOAT.RAFT_PX) continue;
-        most = c; big = ids[m];
-      }
-      if (big >= 0) {
-        eco.reserves[ci] = clamp01(R);
-        eco.moveCount(id, big, sp, 1);
-        n = eco.counts[ci];
-        if (n <= 0) continue;
-        R = eco.reserves[ci];
-      }
     } else {
       const nf = foodN[k];
       // the share of its time a raft grazes: what keeps the reserve up; over the clamp, half stop
-      const g = over && (k & 1) === 0 ? 0 : clamp01((1 - R) / 0.4);
+      const g = over && (k & 1) === 0 ? 0 : clamp01((1 - R) / FLOAT.FULL);
       if (nf > 0) {
         const want = n * g * (BITE.BEAD_B / BITE.BEAD_S) * dt;
         let sum = 0, took = 0;
@@ -681,55 +1359,60 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         R += (want > 0 ? took / want : 0) * g * (BITE.BEAD / BITE.BEAD_S) * dt;
       } else {
         // a light-fall on its line feeds it at its own b
-        const fall = eco.fallFood(room, hx, surface, FLOAT.RAFT_PX);
+        const fall = eco.fallFood(room, hx, surface, RAFT.REACH / 2);
         if (fall > 0) R += g * (BITE.BEAD / BITE.BEAD_S) * fall * dt;
-        // drift toward a node on the same line that has food
+        // drift toward a node of the same pool that has food
         let bd = Infinity;
-        for (let m = 0; m < ids.length && m < 256; m++) {
-          if (foodN[m] <= 0 || ids[m] === id || Math.abs(lineBuf[m] - surface) > 10) continue;
-          anchorPx(nav, ids[m], BODY.LINE, pxBuf);
-          const d = Math.abs(pxBuf[0] - hx) + eco.counts[ids[m] * SPECIES_COUNT + sp] * 4;
+        for (let m = 0; m < nk; m++) {
+          if (foodN[m] <= 0 || ids[m] === id || poolOf[m] !== poolOf[k]) continue;
+          const d = Math.abs(xBuf[m] - hx) + eco.counts[ids[m] * SPECIES_COUNT + sp] * 4;
           if (d < bd) { bd = d; dest = ids[m]; }
         }
-        if (dest >= 0 && rng.chance(Math.min(1, (dt * n * 5) / Math.max(5, bd)))) {
+        if (dest >= 0 && chance(rng, Math.min(1, (dt * n * 5) / Math.max(5, bd)))) {
           eco.reserves[ci] = clamp01(R);
           eco.moveCount(id, dest, sp, 1);
           n = eco.counts[ci];
           if (n <= 0) continue;
           R = eco.reserves[ci];
+        } else if (dest < 0 && R < FLOAT.SEEK_R) {
+          // a hungry raft with no tip on its line rides the water through a wet link toward a room
+          // whose pools have food and room (EB2: carried by the tide, watched or not)
+          const out = seekLink(nav, room, ids, nk, scent);
+          if (out >= 0 && chance(rng, Math.min(1, (dt * n) / FLOAT.SEEK_S))) {
+            eco.reserves[ci] = clamp01(R);
+            eco.moveCount(id, out, sp, 1);
+            const rb = nav.nodes[out].room;
+            eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (to food)`);
+            n = eco.counts[ci];
+            if (n <= 0) continue;
+            R = eco.reserves[ci];
+          }
         }
       }
-      // spawn at high slack: a raft of 4 or more over 0.8, once per raft per cycle
-      if (tide.phase === PHASE.HIGH_SLACK && R > 0.8 && spawned[id] !== tide.cycle && !dir.noBreed[sp]) {
-        let raft = 0;
-        for (let m = 0; m < ids.length && m < 256; m++) {
+      // spawn at high slack (R13): in a raft (eco.raftAt), over 0.8, once per raft per cycle
+      if (tide.phase === PHASE.HIGH_SLACK && R > 0.8 && spawned[id] !== tide.cycle && !eco.noBreed(sp)
+        && eco.raftAt(env, hx, surface) >= RAFT.MIN) {
+        for (let m = 0; m < nk; m++) {
           if (lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
-          anchorPx(nav, ids[m], BODY.LINE, pxBuf);
-          if (Math.abs(pxBuf[0] - hx) <= FLOAT.RAFT_PX) raft += eco.counts[ids[m] * SPECIES_COUNT + sp];
+          if (Math.abs(xBuf[m] - hx) <= RAFT.REACH) spawned[ids[m]] = tide.cycle;
         }
-        if (raft >= 4) {
-          for (let m = 0; m < ids.length && m < 256; m++) {
-            if (lineBuf[m] !== lineBuf[m] || Math.abs(lineBuf[m] - surface) > 10) continue;
-            anchorPx(nav, ids[m], BODY.LINE, pxBuf);
-            if (Math.abs(pxBuf[0] - hx) <= FLOAT.RAFT_PX) spawned[ids[m]] = tide.cycle;
-          }
-          spawned[id] = tide.cycle;
-          const [, cap] = roomRange(env.world.def, room, sp);
-          const k2 = Math.min(1 + rng.int(2), cap - dir.roomTotal(env, eco, room, sp), dir.clampMax[sp] - dir.total(env, eco, sp));
-          if (k2 > 0) {
-            eco.counts[ci] = n + k2;
-            R = (R * n + 0.3 * k2) / (n + k2);
-            n += k2;
-            eco.log.push(env.tick, `spawn ${k2} float seedling${k2 > 1 ? 's' : ''} in ${env.world.def.rooms[room]?.id} node ${id}`);
-          }
+        spawned[id] = tide.cycle;
+        const cap = Math.min(eco.roomRange(room, sp)[1], nav.floatCap(room, step));
+        const k2 = Math.min(1 + (chance(rng, FLOAT.TWINS) ? 1 : 0), cap - eco.roomTotal(env, room, sp), eco.clampMax(sp) - eco.total(env, sp));
+        if (k2 > 0) {
+          eco.counts[ci] = n + k2;
+          R = (R * n + 0.3 * k2) / (n + k2);
+          n += k2;
+          eco.log.push(env.tick, `spawn ${k2} float seedling${k2 > 1 ? 's' : ''} in ${env.world.def.rooms[room]?.id} node ${id}`);
         }
       }
     }
     if (R <= 0) {
       R = 0;
       eco.reserves[ci] = 0;
-      if (rng.chance(Math.min(1, (dt * n) / FLOAT.STARVE_S))) {
-        anchorPx(nav, id, BODY.LINE, pxBuf);
+      if (chance(rng, Math.min(1, (dt * n) / FLOAT.STARVE_S))) {
+        nav.anchorPx(id, BODY.LINE, pxBuf);
+        fallPoint(env, id, widthBuf[k] > 0 ? Math.min(20, widthBuf[k] / 2) : 6, 0xf10a7);
         eco.addCount(room, id, sp, -1);
         env.events.emit({ kind: 'death', id: -1, species: sp, wx: pxBuf[0], wy: pxBuf[1], by: -1 });
         eco.lightFall(pxBuf[0], pxBuf[1], 12);

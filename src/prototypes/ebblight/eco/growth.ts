@@ -6,7 +6,13 @@
 // most MAX_SITES: the same order and the same pool group (the nearest of pools A-C) as
 // bake/flora.ts, so `biomass[room * 64 + site]` means the same colony to the bake, the pipeline
 // and the sim. `pixels` is an estimate until the bake has run (the bake's own list is the truth
-// for drawing). A light-fall that fades on brick or iron sprouts a new site at b = 0.15.
+// for drawing). A light-fall that fades on brick or iron sprouts a new site at b = 0.15 (EB8,
+// RULINGS R13): one colony per tile (a fall on a tile that has one feeds it), at most SPROUT.MAX a
+// room, the k-th in its own light group SPROUT.FIRST_GROUP + k. A sprout counts in roomBiomass
+// (the figure R6 is judged on) only after sproutsLit(room); sproutBiomass reports sprouts apart.
+// Round 2 (EB6): at each low slack the log gets one line per room for the tide just ended: the
+// biomass grazed, the census moves, the hunters' catches, and for tidal rooms the Studs below the
+// crust at the knock, the flood and high slack.
 //
 // Regrowth (1.3): b += (0.004 b (1 - b) + 0.0002) dt, x 1.5 under water, 0 above the crust of a
 // tidal room. It runs in the room's slot (tick % 12) with dt = 0.2 s, for all twelve rooms.
@@ -15,26 +21,22 @@
 // `counts[node * 7 + species]`, `reserves[...]`. eco/abstract.ts moves them; eco/director.ts
 // stocks and clamps them.
 import {
-  ABSTRACT_EVERY, BITE, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, ROOM_COUNT, ROWS, SPECIES_COUNT, TILE, W, WHO,
-  type DrawEnv, type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
+  ABSTRACT_EVERY, BITE, BODY, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, RAFT, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, SPROUT, TILE, W, WHO,
+  type EcoLog, type Ecology, type RoomBake, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
 } from '../contracts';
-import { hashU32 } from '../core/rng';
-import { createDirector, type Director } from './director';
+import { hash2, hashU32 } from '../core/rng';
+import { createDirector, roomRange, type Director } from './director';
 import { buildNodes, isEcoNav, type NodeTable } from './nav';
 
 export const SLOT_DT = ABSTRACT_EVERY * DT;          // 0.2 s
 export const REGROW = { LOGISTIC: 0.004, FLOOR: 0.0002, WET: 1.5 } as const;
 export const LIGHT_FALL = { SECONDS: 90, SPROUT_B: 0.15, MAX: 32 } as const;
-const SEAM_REACH = 14, RIVET_REACH = 16, STRING_MAX = 45;
+const SEAM_REACH = 14, RIVET_REACH = 16, STRING_MIN = 20, STRING_MAX = 45;   // R2; the string rule is bake/flora.ts stringLength
 const PLAYER_BITE = 0.01;                             // CREATURES.md 1.3: the player 0.01 per bite
 const FALL_BITES = 6;                                 // CREATURES.md 3.4: a light-fall gives 6 bites
 const FALL_REACH = 6;                                 // px around a light-fall's point that a bite reaches
 
-/** A short log of what the ecosystem did, for soak.mjs and the critics (R9). */
-export interface EcoLog {
-  push(tick: number, text: string): void;
-  drain(out: string[]): void;                          // moves every entry into out
-}
+/** A short log of what the ecosystem did, for soak.mjs and the critics (R9): contracts `EcoLog`. */
 function createLog(cap: number): EcoLog {
   const buf: string[] = [];
   return {
@@ -43,30 +45,16 @@ function createLog(cap: number): EcoLog {
   };
 }
 
+/** What the ecosystem's own modules and the soak use beyond the contract. Everything species
+ *  need is on `Ecology` itself since round 2 (RULINGS R13): species never import this file.
+ *  Notes on contract members implemented here: `drawFalls` draws up to 24 px of E1 / E2 on the
+ *  spot where the body lay, fading with the time left, and one gut lamp r 8 at gain 0.4
+ *  (CREATURES.md 1.3). */
 export interface EcoEcology extends Ecology {
   readonly table: NodeTable;
-  readonly counts: Float32Array;                      // [node * SPECIES_COUNT + species]
-  readonly reserves: Float32Array;
-  readonly log: EcoLog;
   readonly director: Director;
   /** Set a node's count and mean reserve outright. */
   setCount(node: number, species: SpeciesId, n: number, reserve: number): void;
-  /** Move k individuals (and their share of reserve) between nodes. */
-  moveCount(from: number, to: number, species: SpeciesId, k: number): void;
-  /** Light a still-leaking light-fall gives within `reach` px: 0..1 (its remaining time). */
-  fallFood(room: number, wx: number, wy: number, reach: number): number;
-  /** Draw the visible room's light-falls (CREATURES.md 1.3): up to 24 px of E1 / E2 on the spot
-   *  where the body lay, fading with the time left, and one gut lamp r 8 at gain 0.4. Cosmetic:
-   *  reads the falls, writes only the dynamic layer and the lamp list. */
-  drawFalls(de: DrawEnv): void;
-  /** Light-falls still leaking in a room (debug and tools). */
-  fallCount(room: number): number;
-  /** Seconds since the site came out of the water (the tender wet band), Infinity if not lately. */
-  uncovered(room: number, site: number): number;
-  /** Mean biomass of a room's sites, or NaN when it has none. */
-  roomBiomass(room: number): number;
-  /** Tiles under the site at the present tide step: true when it is under water. */
-  siteWet(room: number, site: number): boolean;
 }
 
 export function createEcology(world: WorldGrid): EcoEcology {
@@ -173,31 +161,101 @@ export function createEcology(world: WorldGrid): EcoEcology {
   };
   let lastEnv: SimEnv | null = null;
 
+  // EB8 (R13, interfaces 10): one colony per tile; at most SPROUT.MAX a room, the k-th in group
+  // SPROUT.FIRST_GROUP + k, appended after the room file's sites; it counts in roomBiomass only
+  // once sproutsLit(room) has run since it was seeded (its light group painted and solved).
+  const sprouts = new Int8Array(ROOM_COUNT);
+  const lit = new Uint8Array(ROOM_COUNT * MAX_SITES);          // 1: a file site, or a sprout the bake has shown
+  for (let r = 0; r < ROOM_COUNT; r++) for (const st of sites[r]) lit[r * MAX_SITES + st.index] = 1;
   const sprout = (k: number) => {
     const r = froom[k];
     froom[k] = -1;
     const room = def.rooms[r];
-    if (!room || sites[r].length >= MAX_SITES) return;
+    if (!room) return;
     const lx = Math.floor((fx[k] - (r % MAP_COLS) * W) / TILE), ly = Math.floor((fy[k] - Math.floor(r / MAP_COLS) * H) / TILE);
     if (lx < 0 || ly < 0 || lx >= COLS || ly >= ROWS) return;
     if (crust[r] >= 0 && ly <= crust[r]) return;                    // nothing grows above the crust
     const back = table.back[r][ly * COLS + lx];
     if (back !== 1 && back !== 2) return;                           // a joint (brick) or a rivet (iron) only
-    let group = 0, best = Infinity;
-    for (let p = 0; p < room.pools.length && p < 3; p++) {
-      const d = Math.hypot(room.pools[p].tx - lx, room.pools[p].ty - ly);
-      if (d < best) { best = d; group = p; }
+    // a colony already on this tile, or a sprout within reach when the room has all it may: the
+    // light-fall feeds it instead of seeding another
+    let near = -1, nd = Infinity;
+    for (const st of sites[r]) {
+      const d = Math.abs(st.tx - lx) + Math.abs(st.ty - ly);
+      if (d === 0 || (sprouts[r] >= SPROUT.MAX && st.group >= SPROUT.FIRST_GROUP && d <= 3)) { if (d < nd) { nd = d; near = st.index; } }
     }
+    if (near >= 0) {
+      const i = r * MAX_SITES + near;
+      biomass[i] = Math.min(1, biomass[i] + LIGHT_FALL.SPROUT_B);
+      touch(r);
+      if (lastEnv) log.push(lastEnv.tick, `light-fall feeds ${room.id} site ${near} at ${lx},${ly}`);
+      return;
+    }
+    if (sprouts[r] >= SPROUT.MAX || sites[r].length >= MAX_SITES) return;
     const index = sites[r].length;
-    // CONTRACT: a sprouted colony should get its own light group (slots 7-11) and a bake of its
-    // pixels; until game.ts resolves sprouts it feeds the nearest pool's map (ENGINE.md 9.1 item 7).
+    const group = SPROUT.FIRST_GROUP + sprouts[r]++;
     sites[r].push({ index, kind: back === 2 ? 'rivet' : 'seam', tx: lx, ty: ly, group, pixels: 8 });
     biomass[r * MAX_SITES + index] = LIGHT_FALL.SPROUT_B;
+    lit[r * MAX_SITES + index] = 0;
     touch(r);
-    if (lastEnv) log.push(lastEnv.tick, `sprout ${room.id} site ${index} at ${lx},${ly}`);
+    if (lastEnv) log.push(lastEnv.tick, `sprout ${room.id} site ${index} group ${group} at ${lx},${ly}`);
   };
 
+  let bound = false;
+  /* ---------- the per-tide record (EB6): what each room did, logged at each low slack ---------- */
+  const tideGrazed = new Float32Array(ROOM_COUNT), tideMoves = new Int32Array(ROOM_COUNT), tideCatch = new Int16Array(ROOM_COUNT);
+  const belowAt = new Int16Array(ROOM_COUNT * 3).fill(-1);   // Studs below the crust at the knock, the flood, high slack
+  let statPhase = -1, statCycle = -1;
+  const studsBelow = (env: SimEnv, slot: number) => {
+    for (let r = 0; r < ROOM_COUNT; r++) {
+      const c = crust[r];
+      if (c < 0) continue;
+      let n = 0;
+      const ids = table.byRoom[r];
+      for (let q = 0; q < ids.length; q++) {
+        const v = counts[ids[q] * SPECIES_COUNT + SPECIES.STUD];
+        if (v <= 0) continue;
+        const a = env.nav.anchor(ids[q], BODY.CRAWLER);
+        if (a >= 0 && Math.floor(a / COLS) >= c) n += v;
+      }
+      const st = env.store, oy = Math.floor(r / MAP_COLS) * H, ox = (r % MAP_COLS) * W;
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i] || !st.real[i] || st.species[i] !== SPECIES.STUD) continue;
+        if (st.x[i] < ox || st.x[i] >= ox + W || st.y[i] < oy || st.y[i] >= oy + H) continue;
+        if (Math.floor((st.y[i] - oy) / TILE) >= c) n++;
+      }
+      belowAt[r * 3 + slot] = n;
+    }
+  };
+  const tideStats = (env: SimEnv) => {
+    const st = env.store;
+    for (const e of env.events.now) {
+      if (e.kind === 'knock') studsBelow(env, 0);
+      else if (e.kind === 'death' && e.by > 0 && e.by < st.high && st.species[e.by] !== SPECIES.PLAYER) {
+        const r = roomOf(e.wx, e.wy);
+        if (r >= 0) tideCatch[r]++;
+      }
+    }
+    const t = env.clock.tide;
+    if (t.phase === statPhase) return;
+    statPhase = t.phase;
+    if (t.phase === 1) studsBelow(env, 1);                                    // PHASE.FLOOD
+    else if (t.phase === 2) studsBelow(env, 2);                               // PHASE.HIGH_SLACK
+    else if (t.phase === 0 && t.cycle !== statCycle) {                        // PHASE.LOW_SLACK: the tide is over
+      if (statCycle >= 0) {
+        for (let r = 0; r < ROOM_COUNT; r++) {
+          if (!table.gridded[r]) continue;
+          const b = (k: number) => (belowAt[r * 3 + k] < 0 ? '-' : String(belowAt[r * 3 + k]));
+          log.push(env.tick, `tide ${statCycle} ${def.rooms[r]?.id}: grazed ${tideGrazed[r].toFixed(3)} b, node moves ${tideMoves[r]}, catches ${tideCatch[r]}` +
+            (crust[r] >= 0 ? `, studs below the crust at knock/flood/high ${b(0)}/${b(1)}/${b(2)}` : ''));
+        }
+      }
+      statCycle = t.cycle;
+      tideGrazed.fill(0); tideMoves.fill(0); tideCatch.fill(0); belowAt.fill(-1);
+    }
+  };
   const navOf = (env: SimEnv) => (isEcoNav(env.nav) ? env.nav : null);
+  const raftPx = new Float32Array(2);
 
   const eco: EcoEcology = {
     biomass, table, counts, reserves, log, director,
@@ -207,6 +265,7 @@ export function createEcology(world: WorldGrid): EcoEcology {
       const i = room * MAX_SITES + site;
       const take = Math.min(biomass[i], amount);
       biomass[i] -= take;
+      tideGrazed[room] += take;
       if (take > 0) touch(room);
       return take;
     },
@@ -234,7 +293,7 @@ export function createEcology(world: WorldGrid): EcoEcology {
         if (s.kind === 'string') {
           const dx = Math.abs(wx - ax), dy = wy - ay;
           d = dx <= r + 1 && Math.abs(dy) <= STRING_MAX + r ? dx : Infinity;
-        } else d = Math.hypot(wx - ax, wy - ay) - (s.kind === 'seam' ? SEAM_REACH : RIVET_REACH);
+        } else d = Math.sqrt((wx - ax) * (wx - ax) + (wy - ay) * (wy - ay)) - (s.kind === 'seam' ? SEAM_REACH : RIVET_REACH);
         if (d <= r && d < bd) { bd = d; best = s.index; }
       }
       if (best < 0) return BITE.NONE;
@@ -250,6 +309,12 @@ export function createEcology(world: WorldGrid): EcoEcology {
       refreshPools(room);
       for (let g = 0; g < n; g++) out[g] = 1;
       for (let g = 0; g < 3 && g < n; g++) out[g] = poolGain[room * 3 + g];
+      // a sprouted colony is its own group: 0.25 + 0.75 x its biomass (interfaces 10)
+      const list = sites[room];
+      for (let q = 0; q < list.length; q++) {
+        const g = list[q].group;
+        if (g >= SPROUT.FIRST_GROUP && g < n) out[g] = 0.25 + 0.75 * biomass[room * MAX_SITES + list[q].index];
+      }
       for (let s = 0; s < 4 && 3 + s < n; s++) {
         const from = bleedFrom[room * 4 + s];
         if (from < 0) { out[3 + s] = 0; continue; }
@@ -277,7 +342,8 @@ export function createEcology(world: WorldGrid): EcoEcology {
       reserves[i] = counts[i] > 0 ? Math.max(0, Math.min(1, reserve)) : 0;
     },
     moveCount(from, to, species, k) {
-      if (from === to) return;
+      if (from === to || from < 0 || to < 0 || from >= NN || to >= NN) return;
+      tideMoves[table.nodes[from].room]++;
       const a = from * SPECIES_COUNT + species, b = to * SPECIES_COUNT + species;
       const m = Math.min(k, counts[a]);
       if (m <= 0) return;
@@ -302,6 +368,20 @@ export function createEcology(world: WorldGrid): EcoEcology {
         let lo = Infinity;
         for (let j = 0; j < LIGHT_FALL.MAX; j++) if (ft[j] < lo) { lo = ft[j]; k = j; }
         sprout(k);
+      }
+      // EB8: deaths counted on one node land on its anchor; a fall on a spot another still leaks
+      // on moves along the floor or line by a hashed 4 to 10 px, inside the room
+      for (let tries = 0; tries < 4; tries++) {
+        let clash = false;
+        for (let j = 0; j < LIGHT_FALL.MAX && !clash; j++) {
+          if (j === k || froom[j] !== room || ft[j] <= 0) continue;
+          if (Math.abs(fx[j] - wx) < 4 && Math.abs(fy[j] - wy) < 4) clash = true;
+        }
+        if (!clash) break;
+        const h = hashU32(Math.round(wx), Math.round(wy), tries + (lastEnv ? lastEnv.tick : 0));
+        const ox = (room % MAP_COLS) * W;
+        const nx = wx + ((h & 1) ? 1 : -1) * (4 + ((h >>> 1) % 7));
+        wx = nx < ox + 2 ? ox + 2 : nx > ox + W - 3 ? ox + W - 3 : nx;
       }
       fx[k] = wx; fy[k] = wy; fpix[k] = Math.min(24, pixels); ft[k] = LIGHT_FALL.SECONDS; froom[k] = room;
       if (lastEnv) log.push(lastEnv.tick, `light-fall ${def.rooms[room]?.id ?? room} at ${Math.round(wx)},${Math.round(wy)} ${Math.round(fpix[k])} px`);
@@ -350,18 +430,86 @@ export function createEcology(world: WorldGrid): EcoEcology {
       return t >= 0 && t < 60 ? t : Infinity;
     },
     roomBiomass(room) {
+      // the room file's sites and the sprouts the bake has shown (R13: a sprout counts for nothing
+      // until it shines)
       const list = sites[room];
-      if (!list || list.length === 0) return NaN;
-      let s = 0;
-      for (const st of list) s += biomass[room * MAX_SITES + st.index];
-      return s / list.length;
+      if (!list) return NaN;
+      let s = 0, n = 0;
+      for (let q = 0; q < list.length; q++) {
+        const i = room * MAX_SITES + list[q].index;
+        if (!lit[i]) continue;
+        s += biomass[i]; n++;
+      }
+      return n > 0 ? s / n : NaN;
     },
     siteWet(room, site) { return wasWet[room * MAX_SITES + site] === 1; },
+    /* ---- round 2 (RR3): what species used to import from eco/ and bake/ ---- */
+    stringLength(room, site) {
+      const s = sites[room]?.[site];
+      if (!s || s.kind !== 'string') return 0;
+      // the anchor bake/flora.ts and fx/strings.ts hash: the mark's tile, x + 2 px
+      const ax = (room % MAP_COLS) * W + s.tx * TILE + 2, ay = Math.floor(room / MAP_COLS) * H + s.ty * TILE;
+      return STRING_MIN + Math.floor(hash2(ax, ay, 73) * (STRING_MAX - STRING_MIN + 1));
+    },
+    sproutBiomass(room) {
+      const list = sites[room];
+      let n = 0, s = 0;
+      if (list) for (const st of list) if (st.group >= SPROUT.FIRST_GROUP) { n++; s += biomass[room * MAX_SITES + st.index]; }
+      return n > 0 ? s / n : NaN;
+    },
+    sproutsLit(room: number, bake?: RoomBake) {
+      // R13 ("a sprout counts for nothing until it shines"; polish, A1's request): with the room's
+      // bake given, a sprout is lit only when its light group is painted and solved there
+      // (light/lightbake.ts solves a sprout group only when its map holds light); a file site always
+      // counts. core/sim.ts attachView() passes the bake; without it every sprout seeded so far is
+      // taken as shown.
+      if (room < 0 || room >= ROOM_COUNT) return;
+      for (const st of sites[room]) {
+        const solved = !bake || st.group < SPROUT.FIRST_GROUP || bake.groups[st.group]?.solved === true;
+        if (solved) lit[room * MAX_SITES + st.index] = 1;
+      }
+    },
+    roomRange: (room, species) => roomRange(def, room, species),
+    total: (env, species) => director.total(env, eco, species),
+    roomTotal: (env, room, species) => director.roomTotal(env, eco, room, species),
+    clampMin: (species) => director.clampMin[species],
+    clampMax: (species) => director.clampMax[species],
+    noBreed: (species) => director.noBreed[species] === 1,
+    /* ---- round 2 (EB1, EB2): thin first versions; the rules are lane E's ---- */
+    shows(room, species, except) {
+      if (!lastEnv) return false;
+      const st = lastEnv.store;
+      for (let i = 1; i < st.high; i++) {
+        if (i === except || !st.alive[i] || !st.real[i] || st.species[i] !== species) continue;
+        if (roomOf(st.x[i], st.y[i]) === room) return true;
+      }
+      return false;
+    },
+    raftAt(env, wx, wy) {
+      const room = roomOf(wx, wy);
+      if (room < 0) return 0;
+      const line = env.water.surfaceY(wx, wy);
+      if (line !== line) return 0;
+      const st = env.store, nav = env.nav;
+      let n = 0;
+      for (let i = 1; i < st.high; i++) {
+        if (!st.alive[i] || !st.real[i] || st.species[i] !== SPECIES.FLOAT) continue;
+        if (Math.abs(st.x[i] - wx) <= RAFT.REACH && Math.abs(env.water.surfaceY(st.x[i], st.y[i]) - line) <= 2) n++;
+      }
+      for (const id of table.byRoom[room]) {
+        const c = counts[id * SPECIES_COUNT + SPECIES.FLOAT];
+        if (c <= 0) continue;
+        nav.anchorPx(id, 0, raftPx);                              // BODY.LINE
+        if (Math.abs(raftPx[0] - wx) <= RAFT.REACH && Math.abs(env.water.surfaceY(raftPx[0], raftPx[1]) - line) <= 2) n += c;
+      }
+      return n;
+    },
     step(env) {
       lastEnv = env;
       const nav = navOf(env);
-      if (nav) nav.sync(env.clock.tide.step6);
+      if (nav) { if (!bound) { bound = true; nav.bindCensus(counts); } nav.sync(env.clock.tide.step6); }
       director.tick(env, eco);
+      tideStats(env);
       const r = env.tick % ABSTRACT_EVERY;
       if (r >= ROOM_COUNT) return;
       // regrowth for room r

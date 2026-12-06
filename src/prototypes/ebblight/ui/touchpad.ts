@@ -1,8 +1,8 @@
 // The on-screen touch pad (ENGINE.md section 7 assignment 11; CREATURES.md 3.4; RULINGS R8).
-// Left thumb: an analog move pad 120 px across, with a deflection ring at half travel (under it
-// is sneak). Right thumb: labelled verb buttons in an arc, Jump (largest, lowest), Eat, and the
-// glow rocker of two stacked buttons, Brighten and Dim, whose background is the glow's fill
-// level. The pad's state goes to player/input.ts through `InputSource.pad()`; read() merges it
+// Left thumb: an analog move pad 120 px across (80 px in the compact layout, R13), with a
+// deflection ring at half travel (under it is sneak). Right thumb: labelled verb buttons, Jump
+// (largest, lowest), Eat, and the glow rocker of two stacked buttons, Brighten and Dim, with the
+// glow's level as a gauge strip along the rocker's inner edge (R13: neither face is filled). The pad's state goes to player/input.ts through `InputSource.pad()`; read() merges it
 // with the keys. Only ui/shell.ts imports this file.
 //
 // Pointer handling: each control captures its own pointer, so two thumbs work at once. A
@@ -17,8 +17,8 @@ const EDGE: Readonly<Record<Btn, 'jumpPressed' | 'eatPressed' | 'glowUpPressed' 
   jump: 'jumpPressed', eat: 'eatPressed', glowUp: 'glowUpPressed', glowDown: 'glowDownPressed',
 };
 
-/** Pad travel in CSS px (half of the 120 px pad), the dead zone and the sneak ring, as fractions of it. */
-const TRAVEL = 60;
+/** The dead zone and the sneak ring, as fractions of the pad's travel (half its width, read on
+ *  each press, so the compact 80 px pad works the same as the 120 px one). */
 const DEAD = 0.1;
 const SNEAK = 0.5;
 
@@ -50,6 +50,7 @@ export function createTouchpad(input: InputSource, signal: AbortSignal): Touchpa
   const move = h('div', { class: 'eb-move is-off' }, pad, padLabel);
 
   let padPointer = -1;
+  let travel = 60;
   const setMove = (x: number, y: number) => {
     const d = Math.hypot(x, y);
     const out = d > 1 ? 1 / d : 1;
@@ -58,7 +59,7 @@ export function createTouchpad(input: InputSource, signal: AbortSignal): Touchpa
     if (defl < DEAD) mx = my = 0;
     state.moveX = mx;
     state.moveY = my;
-    knob.style.transform = `translate(${(x * out * TRAVEL).toFixed(1)}px, ${(y * out * TRAVEL).toFixed(1)}px)`;
+    knob.style.transform = `translate(${(x * out * travel).toFixed(1)}px, ${(y * out * travel).toFixed(1)}px)`;
     const sneaking = defl >= DEAD && defl < SNEAK;
     pad.classList.toggle('is-sneak', sneaking);
     pad.classList.toggle('is-run', defl >= SNEAK);
@@ -67,7 +68,8 @@ export function createTouchpad(input: InputSource, signal: AbortSignal): Touchpa
   };
   const padAt = (e: PointerEvent) => {
     const r = pad.getBoundingClientRect();
-    setMove((e.clientX - (r.left + r.width / 2)) / TRAVEL, (e.clientY - (r.top + r.height / 2)) / TRAVEL);
+    travel = r.width > 0 ? r.width / 2 : 60;
+    setMove((e.clientX - (r.left + r.width / 2)) / travel, (e.clientY - (r.top + r.height / 2)) / travel);
   };
   const padUp = (e: PointerEvent) => {
     if (e.pointerId !== padPointer) return;
@@ -122,9 +124,11 @@ export function createTouchpad(input: InputSource, signal: AbortSignal): Touchpa
     return el;
   };
 
-  const fill = h('span', { class: 'eb-rocker-fill', 'aria-hidden': 'true' });
+  // The glow read-out (CREATURES.md 3.4, R13): a level strip in its track, not a button face.
+  const fill = h('span', { class: 'eb-rocker-level' });
+  const gauge = h('span', { class: 'eb-rocker-gauge', 'aria-hidden': 'true' }, fill);
   const rocker = h('div', { class: 'eb-rocker', role: 'group', 'aria-label': 'Glow' },
-    fill,
+    gauge,
     button('glowUp', 'Brighten', 'eb-btn-brighten', 'C K'),
     button('glowDown', 'Dim', 'eb-btn-dim', 'V L'),
   );
@@ -162,6 +166,7 @@ export function createTouchpad(input: InputSource, signal: AbortSignal): Touchpa
       lastFill = v;
       fill.style.transform = `scaleY(${v / 100})`;
       rocker.dataset.glow = String(v);
+      rocker.setAttribute('aria-label', `Glow, ${v} percent`);
     },
     setEnabled(on) {
       if (on === enabled) return;

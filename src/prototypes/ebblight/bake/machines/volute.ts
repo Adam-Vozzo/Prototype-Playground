@@ -13,7 +13,8 @@ import { COL, SUB, hByte, hiddenLine, linRgb, setSub } from '../materials';
 const IRON = COL.IRON;                 // eblib '#59656b'
 const ALL = 1.5, ORGAN = 0.8;
 
-export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
+export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
+  let rowTick = 0;   // round 2 (PF4): yield every 8 rows of a pixel loop, so no bake step runs past 2 ms
   const x0 = p.x * TILE, y0 = p.y * TILE, x1 = (p.x + p.w) * TILE - 1, y1 = (p.y + p.h) * TILE - 1;
   const s = (x1 - x0 + 1) / 102;
   const R1 = 51 * s, R0 = 34 * s;
@@ -27,7 +28,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const SAD0 = MCY + Math.round(39 * s);
   const RCOV = 22 * s, RRING = 19.5 * s, RBOLT = 15.5 * s;
 
-  const inBox = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  const inBox = (x: number, y: number) => x >= x0 && x <= x1 + 60 && y >= y0 && y <= y1;
   const rv = (x: number, y: number) => {
     const ang = Math.atan2(-(y - MCY), MCX - x);
     const turn = ((((ang - A0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
@@ -49,8 +50,13 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const flTop = (x: number, y: number) => R(x, y, NOZ0 - 2, flTopY, NOZ1 + 2, flTopY + 3);
   const flMid = (x: number, y: number) => R(x, y, NOZ0 - 2, flMidY, NOZ1 + 2, flMidY + 3);
   const saddles = (x: number, y: number) => R(x, y, MCX - Math.round(28 * s), SAD0, MCX + Math.round(30 * s), BED);
-  const main = (x: number, y: number) => R(x, y, MCX + Math.round(20 * s), MAIN0, x1 + 1, MAIN1);
-  const flMain = (x: number, y: number) => R(x, y, x1 - 4, MAIN0 - 3, x1 + 1, BED);
+  // round 2 (AD7): the suction main runs on east past the box to the next pier or solid, where it
+  // ends in a flange and goes on behind the pier
+  let MEND = x1 + 1;
+  const pierAt = (x: number) => ctx.room.props.some((q) => q.kind === 'pier' && x >= q.x * TILE && x < (q.x + q.w) * TILE);
+  while (MEND < W - 1 && MEND < x1 + 60 && !pierAt(MEND) && !ctx.solid[((MAIN0 + MAIN1) >> 1) * W + MEND]) MEND++;
+  const main = (x: number, y: number) => R(x, y, MCX + Math.round(20 * s), MAIN0, MEND, MAIN1);
+  const flMain = (x: number, y: number) => R(x, y, MEND - 4, MAIN0 - 3, MEND, MAIN1 + 3);
   const machine = (x: number, y: number) => casing(x, y) || nozzle(x, y) || riser(x, y) || flNoz(x, y) || flTop(x, y)
     || flMid(x, y) || saddles(x, y) || main(x, y) || flMain(x, y);
   const body = (x: number, y: number) => casing(x, y) || nozzle(x, y);
@@ -62,7 +68,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     ctx.factor(x, y, ALL, ORGAN);
   };
 
-  for (let y = Math.max(0, Math.min(y0, RTOP)); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1); x++) {
+  for (let y = Math.max(0, Math.min(y0, RTOP)); y <= Math.min(H - 1, y1); y++) { if ((++rowTick & 7) === 0) yield; for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 60); x++) {
     if (!machine(x, y)) continue;
     if (!inBox(x, y) && !flNoz(x, y) && !flTop(x, y) && !flMid(x, y) && !riser(x, y)) continue;
     const cas = casing(x, y), dm = dmOf(x, y), r = rv(x, y);
@@ -80,9 +86,17 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     const mn = main(x, y) && !cas;
     const raised = edgeRing || coverRing || hub || rib || flNoz(x, y) || flMid(x, y) || flTop(x, y) || flMain(x, y)
       || (nozzle(x, y) && (x === NOZ0 || x === NOZ1 - 1)) || (mn && y < MAIN0 + 3);
-    let k = 0.85;
-    if (cover) k = 1.15;
-    if (raised) k = 2.2;
+    // round 2 (AD7): a solid casting, not an outline. The scroll steps from a lit crown to a dark
+    // belly (flat steps by height), its edge flange is lit over the crown and shaded under, the
+    // outermost pixel of the lower half is a dark silhouette line, the cover stands proud of the
+    // scroll behind a sunk groove, and the neck (nozzle) is a lit-east, shaded-west column
+    const up = y < MCY - 0.35 * r, low = y > MCY + 0.35 * r;
+    let k = cas ? (up ? 1.25 : low ? 0.62 : 0.92) : 0.85;
+    if (nozzle(x, y) && !cas) k = x >= NOZ1 - 4 ? 1.35 : x < NOZ0 + 3 ? 0.6 : 1.0;
+    if (cover) k = 1.45;
+    if (raised) k = edgeRing ? (y < MCY || x < MCX - 0.5 * r ? 2.4 : 1.45) : 2.2;
+    if (cas && dm >= RCOV && dm < RCOV + 1.2) k = 0.35;                     // the groove round the cover
+    if (cas && dm >= r - 1 && y > MCY) k = 0.4;                             // the belly's silhouette
     if (split || shaftEnd) k = 0.4;
     if (riser(x, y)) k = x >= NOZ1 - 5 ? 1.5 : x < NOZ0 + 4 ? 0.6 : 1.0;   // lit east flank, shaded west
     if (saddles(x, y)) k = 1.0;
@@ -91,7 +105,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     if (split) h -= 0.8;
     if (cover && !coverRing) h += 0.5;
     put(x, y, k, h, SUB.NONE);
-  }
+  } }
 
   /* rivet heads (2 x 2, even world lattice): the edge flange at 6 px along the scroll, the cover's
    * bolt circle of 12, both sides of the split line, up the nozzle, the nozzle flange, the seam
@@ -110,7 +124,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   for (let xv = MCX - Math.round(48 * s); xv < MCX + Math.round(44 * s); xv += 6) pts.push(xv, MCY - 4, xv, MCY + 2);
   for (let yv = MCY - Math.round(36 * s); yv < MCY - 2; yv += 6) pts.push(NOZ1 - 4, yv);
   for (let xv = NOZ0 - 2; xv < NOZ1 + 2; xv += 6) pts.push(xv, NOZT - 2);
-  for (let xv = MCX + Math.round(48 * s); xv < x1 - 4; xv += 6) pts.push(xv, MAIN0 + 6);
+  for (let xv = MCX + Math.round(48 * s); xv < MEND - 6; xv += 6) pts.push(xv, MAIN0 + 6);
   const nearFlMain = (x: number, y: number) => {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) <= 2 && flMain(x + dx, y + dy)) return true;
     return false;

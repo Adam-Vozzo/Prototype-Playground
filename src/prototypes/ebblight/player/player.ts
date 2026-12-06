@@ -13,23 +13,48 @@
 //   from its middle, moving over (at 60 px/s) when the animal turns; on a wall, the top.
 // Two half-steps of 1/120 s per tick, positions integrated exactly under constant gravity, so the
 // jump's apex is 121^2 / (2 x 520) = 14.1 px and its span at 50 px/s is 23.3 px.
+//
+// Round 2 (Y2, world critic's WD6 and WD2, RULINGS R13, round-2-interfaces section 6):
+//   - Ladders: with no side input the climbing box snaps to the rung's centre (at CENTRE_V, then
+//     exactly), and a climb blocked off-centre by the masonry beside the rung is centred and goes
+//     on. Round 1's `(rungX - cx) * 6` never reached the centre, so a box a hair west of the rung
+//     stuck under every ledge whose west tile was solid (r02 x 12 and x 4, r30 x 8, r10 x 50).
+//   - The swim leap: the feet clear the line by PLAYER_MOVE.LEAP, and the leap mounts a rim whose
+//     top is level with the feet (within LEDGE px, the line's own ripple): round 1 landed it or not
+//     by the ripple and the float error of the apex sample, so a 2-tile rim was a coin toss.
+//   - The upright body (R13): swimming with Up or Down held and stopped by a passage SHAFT_W px wide
+//     or less, the body turns upright, UPRIGHT_W wide and up to UPRIGHT_H tall, and turns back as
+//     soon as no row it spans is that narrow. A leap leaves such a shaft upright. Climbing already
+//     uses the CLIMB_W box, which is narrower than UPRIGHT_W. The rig is shown it as pose 'climb'.
+// Round 2 (WD4, the movers builder; interfaces section 7):
+//   - Currents: a swimmer's stroke (vx, vy) is relative to the water; the water carries it at
+//     water.flow x FLOW_FEEL plus the velocity of any non-solid mover it is in (the r31 / r32 ebb
+//     spill, world/movers.ts), so the spill stairwell is one-way while the ebb runs.
+//   - Doors: pressing into a shut door tile flush against the box emits { kind: 'push', id, from }
+//     (from = the side of the door the player is on); world/movers.ts opens r22's flap after an
+//     unbroken push of 24 ticks. A door that shuts on the box puts the body out (unstick).
 import {
-  BITE, COLS, DT, MAP_COLS, MAX_SITES, ROWS, SPECIES, TILE, TILE_ID, WHO,
-  type Input, type Player, type PlayerView, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
+  BITE, COLS, DT, MAP_COLS, MAX_SITES, PLAYER_BODY, PLAYER_MOVE, ROWS, SPECIES, TILE, TILE_ID, WHO,
+  type Input, type Player, type PlayerView, type Side, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
 } from '../contracts';
 import { createRig, type BodyPose, type PoseName } from './rig';
 
 /* ---------- tuning: CREATURES.md 3.3 ---------- */
 const RUN = 56, RUN_ACC = RUN / 0.12, RUN_DEC = RUN / 0.08;
 const SNEAK = 20, CRAWL = 12, STARVE_RUN = 0.75;
-const GRAV = 520, JUMP_V = 121, AIR = 50, AIR_CTRL = 0.6, MIN_JUMP = 6;
+// Round 2 (R13): the numbers world/validate.ts must agree with live in contracts (PLAYER_MOVE,
+// PLAYER_BODY): change them there, never here.
+const GRAV: number = PLAYER_MOVE.GRAV, JUMP_V: number = PLAYER_MOVE.JUMP_V, AIR: number = PLAYER_MOVE.AIR, AIR_CTRL = 0.6, MIN_JUMP = 6;
 const COYOTE = 6, BUFFER = 6;                         // ticks
 const TERMINAL = 200;
 const LOUD_FALL = 10, STUN_FALL = 60, STUN_FALL_2 = 120, STUN_T = 1, STUN_T_2 = 2.5;
-const CLIMB_UP = 18, CLIMB_DOWN = 24, CLIMB_SIDE = 14, GRIP = 3, SLIDE = 6;
+const CLIMB_UP: number = PLAYER_MOVE.CLIMB_UP, CLIMB_DOWN = 24, CLIMB_SIDE = 14, GRIP: number = PLAYER_MOVE.GRIP_S, SLIDE = 6;
 const WALL_JUMP_UP = 10, WALL_JUMP_OUT = 16;
-const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUOY = 4, LEAP = 10;
+const SWIM_SURF = 26, SWIM = 32, BURST = 60, BURST_T = 0.25, BURST_CD = 0.6, BUOY = 4, LEAP: number = PLAYER_MOVE.LEAP;
 const SWIM_DRAG = 8;                                  // 1/s: how fast the body takes the swim speed
+const LEDGE = 2;                                      // px: a swim leap mounts a rim this far above its feet (WD6)
+const CENTRE_V = 30;                                  // px/s: a climbing box slides onto the rung's centre (WD6)
+const FLOW_FEEL = 0.5;                                // WD4: share of water.flow a swimmer feels (the field runs to 30 px/s in the bottom row)
 /* ---------- glow and reserve: CREATURES.md 3.2 ---------- */
 const GLOW_MIN = 0.05, GLOW_UP = 1.2, GLOW_DOWN = 2.0, EMBER_T = 0.15;
 const DOUBLE_TAP = 18;                                // ticks: 0.3 s
@@ -46,11 +71,14 @@ const SWOLLEN_B = 0.9;                                // a rivet colony this ful
 const REST_HOLD = 60, LIE_AFTER = 15;                 // ticks: curl after 1 s, lie down after 0.25 s
 
 /* ---------- the body ---------- */
-const BW = 14, STAND_H = 6, LOW_H = 5, CLIMB_W = 5, CLIMB_H = 14, HEAD_OFF = 4.5;
+const BW: number = PLAYER_BODY.RUN_W, STAND_H: number = PLAYER_BODY.RUN_H, LOW_H: number = PLAYER_BODY.LOW_H;
+const CLIMB_W: number = PLAYER_BODY.CLIMB_W, CLIMB_H: number = PLAYER_BODY.CLIMB_H, HEAD_OFF: number = PLAYER_BODY.HEAD_OFF;
+const UPRIGHT_W: number = PLAYER_BODY.UPRIGHT_W, UPRIGHT_H: number = PLAYER_BODY.UPRIGHT_H, SHAFT_W: number = PLAYER_BODY.SHAFT_W;
 const EPS = 1e-4;
 
 type Mode = 'ground' | 'air' | 'wall' | 'ladder' | 'swim' | 'curl' | 'dead';
-type Shape = 'stand' | 'low' | 'climb';
+/** 'upright': the swimming body in a narrow vertical passage (R13), UPRIGHT_W x up to UPRIGHT_H. */
+type Shape = 'stand' | 'low' | 'climb' | 'upright';
 
 /** What sim.ts and the tools can read beyond the contract. */
 export interface PlayerSim extends Player {
@@ -91,7 +119,7 @@ export function createPlayer(): PlayerSim {
   let side: 1 | -1 = 1;                               // wall or rung side while climbing
   // timers (ticks unless named _s)
   let coyote = 0, buffer = 0, dropTicks = 0;
-  let jumpY = 0, jumpCut = false, jumpRising = false;
+  let jumpY = 0, jumpCut = false, jumpRising = false, leapAir = false;
   let peakY = 0;                                      // highest feet y since leaving the ground
   let stun_s = 0, grip_s = 0, wallLock_s = 0;
   let burst_s = 0, burstCd_s = 0, ring_s = 0;
@@ -154,11 +182,65 @@ export function createPlayer(): PlayerSim {
   const setBox = (x0: number, y0: number, w: number, h: number, s: Shape) => { bx = x0; by = y0; bw = w; bh = h; shape = s; };
   /** Change shape keeping the feet and the middle; try small sideways nudges. */
   const reshape = (s: Shape, anchorX?: number): boolean => {
-    const w = s === 'climb' ? CLIMB_W : BW, h = s === 'stand' ? STAND_H : s === 'low' ? LOW_H : CLIMB_H;
+    const w = s === 'climb' ? CLIMB_W : s === 'upright' ? UPRIGHT_W : BW;
+    const h = s === 'stand' ? STAND_H : s === 'low' ? LOW_H : s === 'upright' ? UPRIGHT_H : CLIMB_H;
     const cx = anchorX ?? bx + bw / 2, feet = by + bh;
     for (const d of [0, -2, 2, -4, 4, -6, 6]) {
       const x0 = cx - w / 2 + d;
       if (freeBox(x0, feet - h, w, h)) { setBox(x0, feet - h, w, h, s); return true; }
+    }
+    return false;
+  };
+
+  /* ---------- the upright body (R13, interfaces 6) ---------- */
+  /** The open span of tile row `ty` through tile column `tx`, in tiles: [first, last], or null
+   *  when that tile is solid. Looks at most SHAFT_W / TILE + 2 tiles to each side. */
+  const spanAt = (tx: number, ty: number): [number, number] | null => {
+    if (solidPx(tx, ty)) return null;
+    const reach = Math.ceil(SHAFT_W / TILE) + 2;
+    let a = tx, b = tx;
+    while (a > tx - reach && !solidPx(a - 1, ty)) a--;
+    while (b < tx + reach && !solidPx(b + 1, ty)) b++;
+    return [a, b];
+  };
+  const narrowSpan = (s: [number, number] | null) => s !== null && (s[1] - s[0] + 1) * TILE <= SHAFT_W;
+  /** Some tile row the box spans is a passage SHAFT_W wide or less at the box's middle. */
+  const inShaft = (): boolean => {
+    const tx = Math.floor((bx + bw / 2) / TILE);
+    for (let ty = Math.floor(by / TILE); ty <= Math.floor((by + bh - EPS) / TILE); ty++) if (narrowSpan(spanAt(tx, ty))) return true;
+    return false;
+  };
+  /** Stopped going `dir` (-1 up, 1 down) by a passage SHAFT_W wide or less that the box overlaps:
+   *  turn upright under (or over) it, the far end of the box at the passage. */
+  const toUpright = (dir: number): boolean => {
+    const ty = Math.floor((dir < 0 ? by - 0.5 : by + bh + 0.5) / TILE);
+    const cx = bx + bw / 2;
+    let best: [number, number] | null = null, bestD = Infinity;
+    for (let tx = Math.floor(bx / TILE); tx <= Math.floor((bx + bw - EPS) / TILE); tx++) {
+      const s = spanAt(tx, ty);
+      if (!s || !narrowSpan(s) || (s[1] - s[0] + 1) * TILE < UPRIGHT_W) continue;
+      const d = Math.abs((s[0] + s[1] + 1) * TILE / 2 - cx);
+      if (d < bestD) { best = s; bestD = d; }
+      tx = s[1];
+    }
+    if (!best) return false;
+    const x0 = (best[0] + best[1] + 1) * TILE / 2 - UPRIGHT_W / 2;
+    for (let h = UPRIGHT_H; h >= STAND_H; h -= 2) {
+      const y0 = dir < 0 ? by + bh - h : by;
+      if (freeBox(x0, y0, UPRIGHT_W, h)) { setBox(x0, y0, UPRIGHT_W, h, 'upright'); return true; }
+    }
+    return false;
+  };
+  /** Back to the level body once no row of the box is a narrow passage: keep the feet, the top or
+   *  the middle, whichever fits first (with reshape's sideways nudges). */
+  const fromUpright = (): boolean => {
+    if (inShaft()) return false;
+    const feet = by + bh, top = by, mid = by + bh / 2, cx = bx + bw / 2;
+    for (const y0 of [feet - STAND_H, top, mid - STAND_H / 2]) {
+      for (const d of [0, -2, 2, -4, 4, -6, 6]) {
+        const x0 = cx - BW / 2 + d;
+        if (freeBox(x0, y0, BW, STAND_H)) { setBox(x0, y0, BW, STAND_H, 'stand'); return true; }
+      }
     }
     return false;
   };
@@ -256,7 +338,7 @@ export function createPlayer(): PlayerSim {
   const land = (env: SimEnv) => {
     const fall = by + bh - peakY;
     mode = 'ground';
-    jumpRising = false;
+    jumpRising = false; leapAir = false;
     grip_s = 0;
     if (fall > LOUD_FALL) sound(env, 'land', 0.4);
     if (fall > STUN_FALL_2) stun_s = STUN_T_2;
@@ -266,6 +348,48 @@ export function createPlayer(): PlayerSim {
     vy = -v; jumpY = by + bh; jumpCut = false; jumpRising = true;
     toAir(); buffer = 0;
     if (vx > AIR) vx = AIR; else if (vx < -AIR) vx = -AIR;
+  };
+
+  /* ---------- round 2 (WD4): currents and doors ---------- */
+  /** The current at a point, px/s, into `cur`: the tide's flow field (water.flow) at FLOW_FEEL,
+   *  plus every mover that carries what is in it (not solid, with a velocity: the r31 spill). */
+  const cur = new Float32Array(2);
+  const current = (env: SimEnv, x: number, y: number) => {
+    env.water.flow(x, y, cur);
+    cur[0] *= FLOW_FEEL; cur[1] *= FLOW_FEEL;
+    const ms = W.movers;
+    for (let i = 0; i < ms.length; i++) {
+      const m = ms[i];
+      if (m.solid || (m.vx === 0 && m.vy === 0)) continue;
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) { cur[0] += m.vx; cur[1] += m.vy; }
+    }
+  };
+  /** The box overlaps a shut door's tile (only a door that shut on it can do that). */
+  const inDoor = (): boolean => {
+    for (let ty = Math.floor(by / TILE); ty <= Math.floor((by + bh - EPS) / TILE); ty++) {
+      for (let tx = Math.floor(bx / TILE); tx <= Math.floor((bx + bw - EPS) / TILE); tx++) if (W.tile(tx, ty) === TILE_ID.DOOR) return true;
+    }
+    return false;
+  };
+  /** A 'push' (interfaces 7) on a tick the player presses into a shut door tile flush against the
+   *  box: Up into a door above (from 'S'), Down into one below ('N'), Right ('W'), Left ('E'). */
+  const pressDoors = (input: Input, env: SimEnv) => {
+    if (mode === 'dead' || mode === 'curl' || stun_s > 0) return;
+    const mx = input.moveX, my = input.moveY;
+    const tryEdge = (x0: number, y0: number, x1: number, y1: number, from: Side): boolean => {
+      for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - EPS) / TILE); ty++) {
+        for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - EPS) / TILE); tx++) {
+          if (W.tile(tx, ty) !== TILE_ID.DOOR) continue;
+          const id = W.doorAt(tx, ty);
+          if (id && !W.doorOpen(id)) { env.events.emit({ kind: 'push', id, from }); return true; }
+        }
+      }
+      return false;
+    };
+    if (my < -0.5 && tryEdge(bx, by - 0.5, bx + bw, by, 'S')) return;
+    if (my > 0.5 && tryEdge(bx, by + bh, bx + bw, by + bh + 0.5, 'N')) return;
+    if (mx > 0.5 && tryEdge(bx + bw, by, bx + bw + 0.5, by + bh, 'W')) return;
+    if (mx < -0.5) tryEdge(bx - 0.5, by, bx, by + bh, 'E');
   };
 
   /* ---------- the half step ---------- */
@@ -288,17 +412,38 @@ export function createPlayer(): PlayerSim {
     const dMid = depthMid(env);
     if (mode !== 'swim' && dMid > 1 && !(mode === 'air' && vy < 0)) {
       if (Math.abs(vy) > 40) { env.water.splash(bx + bw / 2, by + bh / 2, vy, bw); sound(env, 'splash', 0.6); }
-      mode = 'swim'; grip_s = 0; jumpRising = false;
-      if (shape === 'climb') reshape('stand') || reshape('low');
+      mode = 'swim'; grip_s = 0; jumpRising = false; leapAir = false;
+      // a climbing box in a shaft too narrow for the level body swims upright (R13)
+      if (shape === 'climb') reshape('stand') || reshape('low') || reshape('upright');
     }
 
+    if (mode !== 'air') leapAir = false;           // only the flight of a swim leap mounts a level rim
     switch (mode) {
       case 'swim': {
-        if (dMid < -1) {                              // out of the water
+        // out of the water: the middle 1 px above the line; an upright body (R13) once only its
+        // lowest 2 px are wet, so the slosh of a narrow column does not throw it out and back
+        if (dMid < -1 - (bh - STAND_H) / 2) {
           if (grounded()) land(env); else toAir();
           break;
         }
         const atSurface = dMid < 4;
+        // WD6: Up at the line under a rung or chain takes hold of it, if the climbing body would
+        // stand with its middle out of the water (round 1 reached a rung only by coasting out of
+        // the line, so a swimmer resting under r22's x 59 ladder never did)
+        if (atSurface && my < -0.5 && !stunned && Math.abs(mx) < 0.5) {
+          const feet = by + bh, cx = bx + bw / 2;
+          let rx = NaN;
+          for (let tx = Math.floor(bx / TILE); tx <= Math.floor((bx + bw - EPS) / TILE); tx++) {
+            const px = tx * TILE + TILE / 2;
+            if ((isClimbTile(W.tile(tx, Math.floor((by - 1) / TILE))) || isClimbTile(W.tile(tx, Math.floor((by + bh / 2) / TILE)))) &&
+              (Number.isNaN(rx) || Math.abs(px - cx) < Math.abs(rx - cx))) rx = px;
+          }
+          if (!Number.isNaN(rx) && env.water.depth(rx, feet - CLIMB_H / 2) <= 1 && freeBox(rx - CLIMB_W / 2, feet - CLIMB_H, CLIMB_W, CLIMB_H)) {
+            setBox(rx - CLIMB_W / 2, feet - CLIMB_H, CLIMB_W, CLIMB_H, 'climb');
+            mode = 'ladder'; vx = 0; vy = 0; side = facing;
+            break;
+          }
+        }
         const speed = (atSurface ? SWIM_SURF : SWIM) * (starving ? STARVE_RUN : 1);
         if (mx > 0.3) facing = 1; else if (mx < -0.3) facing = -1;
         if (wantJump && first) {
@@ -306,7 +451,7 @@ export function createPlayer(): PlayerSim {
             const sY = env.water.surfaceY(bx + bw / 2, by + bh / 2);
             const under = Number.isFinite(sY) ? Math.max(0, by + bh - sY) : bh;
             startJump(Math.sqrt(2 * GRAV * (under + LEAP)));
-            vx = mx * AIR;
+            vx = mx * AIR; leapAir = true;
             sound(env, 'splash', 0.6);
             env.water.splash(bx + bw / 2, by + bh / 2, vy, bw);
             break;
@@ -326,11 +471,29 @@ export function createPlayer(): PlayerSim {
           const k = Math.min(1, SWIM_DRAG * dt);
           vx += (mx * speed - vx) * k;
           vy += (ty - vy) * k;
+          // Y2: an upright body holding Up stops half a px above the line. (The level body keeps
+          // round 1's coast out of the line and back, which is how it reaches a rung from the water.)
+          if (shape === 'upright' && atSurface && my < 0 && dMid < 2.5 && vy < 0) vy = Math.max(vy, -Math.max(0, dMid + 0.5) * 2 * SWIM_DRAG);
         }
-        moveX(vx * dt);
-        const r = moveY(vy * dt, false);
-        if (r) vy = 0;
-        if (shape !== 'stand' && !input.sneak) reshape('stand');
+        // WD4: the water carries the swimmer: vx, vy are its own stroke, relative to the water
+        current(env, bx + bw / 2, by + bh / 2);
+        moveX((vx + cur[0]) * dt);
+        const r = moveY((vy + cur[1]) * dt, false);
+        if (r) {
+          vy = 0;
+          // R13: stopped by a passage too narrow for the level body while swimming into it: upright
+          if (r * my > 0.3 && shape !== 'upright' && shape !== 'climb' && !toUpright(r) && Math.abs(mx) < 0.3) {
+            // Y2: an opening up to a tile to one side of the box (r01's three-tile shaft at x 4 under a
+            // level body a few px west of it): slide over to it, at the swim speed
+            for (let d = 0.5; d <= TILE; d += 0.5) {
+              const s = freeBox(bx - d, by + r, bw, bh) && freeBox(bx - d, by, bw, bh) ? -1
+                : freeBox(bx + d, by + r, bw, bh) && freeBox(bx + d, by, bw, bh) ? 1 : 0;
+              if (s) { moveX(s * Math.min(d, speed * dt)); break; }
+            }
+          }
+        }
+        if (shape === 'upright' || shape === 'climb') fromUpright();
+        else if (shape !== 'stand' && !input.sneak) reshape('stand');
         break;
       }
 
@@ -341,11 +504,22 @@ export function createPlayer(): PlayerSim {
           if (reshape('stand') || reshape('low')) { startJump(JUMP_V * 0.8); vx = mx * AIR; }
           break;
         }
-        const target = Math.abs(mx) > 0.5 ? Math.sign(mx) * CLIMB_SIDE : (rungX - cx) * 6;
-        vx = target;
         vy = my < -0.3 ? -CLIMB_UP : my > 0.3 ? CLIMB_DOWN : 0;
-        if (Math.abs(mx) > 0.5) facing = mx > 0 ? 1 : -1;
-        moveX(vx * dt);
+        const centreX = rungX - bw / 2;                 // the box's left edge on the rung's centre
+        if (Math.abs(mx) > 0.5) {
+          vx = Math.sign(mx) * CLIMB_SIDE;
+          facing = mx > 0 ? 1 : -1;
+          moveX(vx * dt);
+        } else {
+          // WD6: slide onto the rung's centre and then sit on it exactly
+          const off = centreX - bx;
+          vx = Math.sign(off) * CENTRE_V;
+          if (Math.abs(off) <= CENTRE_V * dt && freeBox(centreX, by, bw, bh)) bx = centreX;
+          else moveX(vx * dt);
+        }
+        // WD6: a climb stopped off-centre by the masonry beside the rung is centred and goes on
+        if (vy !== 0 && bx !== centreX && blocked(bx, by + vy * dt, bx + bw, by + bh + vy * dt) &&
+          freeBox(centreX, by, bw, bh) && freeBox(centreX, by + vy * dt, bw, bh)) bx = centreX;
         const ncx = bx + bw / 2;
         const onRung = (y: number) => isClimbTile(tileAt(ncx, y));
         if (!onRung(by + 1) && !onRung(by + bh / 2) && !onRung(by + bh - 0.01) && !onRung(by + bh + 0.5)) {   // stepped off the side
@@ -444,12 +618,31 @@ export function createPlayer(): PlayerSim {
             dropTicks = 8; buffer = 0; toAir();
           } else startJump(JUMP_V);
         }
+        // R13: Down on the rim of a flooded passage SHAFT_W wide or less: turn upright and swim down
+        // into it (how the S1 bell is left). A dry hole that narrow stays shut, as the walk test says.
+        if (ground && mode === 'ground' && my > 0.5 && !stunned && shape !== 'upright' && Math.abs(mx) < 0.3) {
+          const x0 = bx, y0 = by, w0 = bw, h0 = bh, s0 = shape;
+          if (toUpright(1)) {
+            if (env.water.depth(bx + bw / 2, by + bh - 1) > 0) { toAir(); vx = 0; }
+            else setBox(x0, y0, w0, h0, s0);
+          }
+        }
         // jump release: vertical speed x 0.5, once, after at least 6 px of rise
         if (mode === 'air' && jumpRising && !jumpCut && !input.jump && vy < 0 && jumpY - (by + bh) >= MIN_JUMP) {
           vy *= 0.5; jumpCut = true;
         }
         // x
-        const touched = moveX(vx * dt);
+        let touched = moveX(vx * dt);
+        // WD6: a swim leap pushed into a rim whose top is level with the feet (within LEDGE) mounts it
+        if (touched && leapAir && touched === Math.sign(mx)) {
+          const feet = by + bh, top = Math.floor(feet / TILE) * TILE;
+          const short = feet - (vy < 0 ? vy * vy / (2 * GRAV) : 0) - top;   // how far the apex will miss the top by
+          if (short > 0 && short <= LEDGE && freeBox(bx, top - bh, bw, bh) && freeBox(bx + touched, top - bh, bw, bh)) {
+            by = top - bh;
+            if (vy > 0) vy = 0;
+            touched = moveX(vx * dt);
+          }
+        }
         if (touched) {
           // Into a wall: a low slot ahead? Duck into it.
           if (ground && shape === 'stand' && touched === Math.sign(mx) &&
@@ -564,9 +757,12 @@ export function createPlayer(): PlayerSim {
       } else restHold = 0;
     } else if (mode !== 'curl') restHold = 0;
 
+    // WD4: a door shut on the body (the clack at its drop) puts it out to the nearest open spot
+    if (mode !== 'dead' && inDoor()) unstick();
     const x0 = bx, y0 = by;
     half(input, env, DT / 2, true);
     half(input, env, DT / 2, false);
+    pressDoors(input, env);
     // riders: a solid mover under the feet carries the body
     if (mode === 'ground') {
       const feet = by + bh;
@@ -721,7 +917,7 @@ export function createPlayer(): PlayerSim {
     // head chunk: the front of the box, turning over at 60 px/s; on a wall or rung, the top
     const target = facing * HEAD_OFF;
     headOff = headOff < target ? Math.min(target, headOff + 60 * DT) : Math.max(target, headOff - 60 * DT);
-    if (shape === 'climb') { view.wx = bx + bw / 2; view.wy = by + 2.5; }
+    if (shape === 'climb' || shape === 'upright') { view.wx = bx + bw / 2; view.wy = by + 2.5; }
     else { view.wx = bx + bw / 2 + headOff; view.wy = by + bh / 2; }
     const dMid = depthMid(env);
     view.inWater = dMid > 0 || env.water.depth(bx + bw / 2, by + bh - 1) > 0;
@@ -733,10 +929,12 @@ export function createPlayer(): PlayerSim {
     let p: PoseName = 'stand';
     if (mode === 'curl') p = 'curl';
     else if (mode === 'dead') p = 'rest';
-    else if (shape === 'climb') p = 'climb';
+    else if (shape === 'climb' || shape === 'upright') p = 'climb';   // the rig lays a level body into any other box
     else if (shape === 'low' || restHold >= LIE_AFTER) p = 'rest';
     pose.pose = p;
-    pose.facing = facing; pose.side = side;
+    pose.facing = facing; pose.side = shape === 'upright' ? facing : side;
+    pose.swim = mode === 'swim';
+    pose.buffer = buffer > 0 ? BUFFER - buffer + 1 : 0;
     pose.x0 = bx; pose.y0 = by; pose.w = bw; pose.h = bh;
     pose.speed = mode === 'wall' || mode === 'ladder' ? Math.abs(vy) : Math.abs(vx);
     pose.air = mode === 'air';
@@ -744,7 +942,7 @@ export function createPlayer(): PlayerSim {
   };
 
   const resetMotion = () => {
-    vx = 0; vy = 0; coyote = 0; buffer = 0; dropTicks = 0; jumpRising = false; jumpCut = false;
+    vx = 0; vy = 0; coyote = 0; buffer = 0; dropTicks = 0; jumpRising = false; jumpCut = false; leapAir = false;
     stun_s = 0; grip_s = 0; wallLock_s = 0; burst_s = 0; burstCd_s = 0; restHold = 0;
     flash_s = 0; ember_s = 0; eat_s = 0; prey = -1; floatId = -1;
   };
@@ -783,8 +981,10 @@ export function createPlayer(): PlayerSim {
       pose.pose = 'curl'; pose.alive = true; pose.deadFor = 0;
     },
     update,
-    animate(env) { rig.animate(pose, env.reducedMotion); },
-    draw(env) { rig.draw(pose, env.layer, env.lamps); },
+    // Y1's request: the draw env turns on the per-animal rim, looking toward sounds, rope
+    // collision, the MotionTrace points and the buffered crouch. Cosmetic: nothing here is read back.
+    animate(env) { rig.animate(pose, env.reducedMotion, env); },
+    draw(env) { rig.draw(pose, env.layer, env.lamps, env); },
   };
   return player;
 }

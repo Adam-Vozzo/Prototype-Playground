@@ -1,22 +1,38 @@
 // `WorldGrid`: one tile grid for the whole map (ENGINE.md 2.1 contract 3), doors, `sd()`.
-// Owner: world data (assignment 2). Node-safe: no DOM, no import.meta, erasable syntax only.
+// Owner: world data (assignment 2); round 2 (WD4): the movers builder. Node-safe: no DOM, no
+// import.meta, erasable syntax only.
 //
 // Doors. Each `prop door ... id=<id>` covers `X` tiles. While the door is closed they are DOOR
-// (solid to everyone); when it opens they become AIR in `tiles` itself, so every reader of the
-// grid (water fill, nav, bake) sees the opening, and `version` rises. Closing puts DOOR back.
+// (solid to everyone); when it opens they become open tiles in `tiles` itself, so every reader of
+// the grid (water fill, nav, light field) sees the opening, and `version` rises. Closing puts DOOR
+// back. An open door tile is AIR, or RUNG where it carries on a ladder: the first tile that is not
+// this door's, above it and below it in its column, are both rungs or chains (WD4: r22's flap at x
+// 39 joins r21's rungs, rows 28-35, to r22's, rows 2-27, so Up does not stop under the open flap).
 // A door named by a link but with no prop yet (its room has no file) has a state and no tiles.
 // Who. PIPE is open to the player only; BORE to the player and Studs (WHO.SMALL); the creature
 // kit's collide() passes `who` straight through, so a Stud body clears a bore and stops at a pipe.
+//
+// Round 2 (WD4): `GridExt.bakeView` is the same map with every door open, frozen. The bakery
+// paints from it (core/sim.ts), so a room's bake no longer depends on when it was baked: a door is
+// drawn by world/movers.ts every frame, shut or open, over a bake that shows the opening. Without it
+// a door that moved after its room was baked kept its old picture until the next bake.
 import {
   COLS, MAP_COLS, ROWS, TILE, TILE_ID, WHO, WORLD_COLS, WORLD_ROWS,
   type Mover, type TileId, type Who, type WorldDef, type WorldGrid,
 } from '../contracts';
 
+/** What the sim and the movers need beyond the contract. */
+export interface GridExt extends WorldGrid {
+  /** The map with every door open (its tiles as `setDoor(id, true)` leaves them), for the bake
+   *  only: frozen (`setDoor` does nothing), `version` 0, `doorOpen` true for every door. */
+  readonly bakeView: WorldGrid;
+}
+
 /** Distances from `sd` are exact up to this many px and clamped to it beyond (sign kept). */
 export const SD_MAX = 15;
 const SD_REACH = Math.ceil(SD_MAX / TILE) + 1;   // tiles searched around the point
 
-export function createGrid(def: WorldDef): WorldGrid {
+export function createGrid(def: WorldDef): GridExt {
   const tiles = new Uint8Array(WORLD_COLS * WORLD_ROWS).fill(TILE_ID.MASONRY);
   for (const r of def.rooms) {
     const ox = (r.index % MAP_COLS) * COLS, oy = Math.floor(r.index / MAP_COLS) * ROWS;
@@ -46,10 +62,49 @@ export function createGrid(def: WorldDef): WorldGrid {
       if (p.args.state === 'open') doorState[d] = true;
     }
   }
-  for (let d = 0; d < doorIds.length; d++) if (doorState[d]) for (const i of doorTiles[d]) tiles[i] = TILE_ID.AIR;
+  // What each door tile becomes when its door is open (WD4): a rung where it carries on a ladder.
+  const climb = (t: number) => t === TILE_ID.RUNG || t === TILE_ID.CHAIN;
+  const doorOpenTile: number[][] = doorTiles.map((list) => list.map((i) => {
+    const tx = i % WORLD_COLS;
+    let up = i - WORLD_COLS, dn = i + WORLD_COLS;
+    while (up >= 0 && list.includes(up)) up -= WORLD_COLS;
+    while (dn < tiles.length && list.includes(dn)) dn += WORLD_COLS;
+    const above = up >= 0 ? tiles[up] : TILE_ID.MASONRY, below = dn < tiles.length ? tiles[dn] : TILE_ID.MASONRY;
+    return tx >= 0 && climb(above) && climb(below) ? TILE_ID.RUNG : TILE_ID.AIR;
+  }));
+  const paint = (into: Uint8Array, d: number, open: boolean) => {
+    const list = doorTiles[d], to = doorOpenTile[d];
+    for (let k = 0; k < list.length; k++) into[list[k]] = open ? to[k] : TILE_ID.DOOR;
+  };
+  for (let d = 0; d < doorIds.length; d++) if (doorState[d]) paint(tiles, d, true);
 
-  const movers: Mover[] = [];
+  const g: GridExt = {
+    ...assemble(def, tiles, [], doorIds, doorTiles, (d) => doorState[d]),
+    version: 0,
+    setDoor(id, open) {
+      const d = doorIndex(id);
+      if (doorState[d] === open) return;
+      doorState[d] = open;
+      paint(tiles, d, open);
+      g.version++;
+    },
+    get bakeView(): WorldGrid {
+      if (!bakeView) {
+        const t = tiles.slice();
+        for (let d = 0; d < doorIds.length; d++) paint(t, d, true);
+        bakeView = { ...assemble(def, t, [], doorIds, doorTiles, () => true), version: 0, setDoor() { /* frozen */ } };
+      }
+      return bakeView;
+    },
+  };
+  let bakeView: WorldGrid | null = null;
+  return g;
+}
 
+/** The read side of a grid over `tiles` (shared by the live grid and its bake view). */
+function assemble(
+  def: WorldDef, tiles: Uint8Array, movers: Mover[], doorIds: string[], doorTiles: number[][], isOpen: (d: number) => boolean,
+): Omit<WorldGrid, 'version' | 'setDoor'> {
   const tile = (tx: number, ty: number): TileId => {
     if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return TILE_ID.MASONRY;
     return tiles[ty * WORLD_COLS + tx] as TileId;
@@ -62,9 +117,9 @@ export function createGrid(def: WorldDef): WorldGrid {
       default: return false;
     }
   };
-
-  const g: WorldGrid = {
-    def, tiles, movers, version: 0,
+  return {
+    def, tiles, movers,
+    doors: doorIds,                               // round 2: link doors first, then doors only a prop names (the clack)
     tile,
     solid,
     solidAt: (wx, wy, who) => solid(Math.floor(wx / TILE), Math.floor(wy / TILE), who),
@@ -91,16 +146,14 @@ export function createGrid(def: WorldDef): WorldGrid {
     },
     doorOpen(id) {
       const d = doorIds.indexOf(id);
-      return d >= 0 && doorState[d];
+      return d >= 0 && isOpen(d);
     },
-    setDoor(id, open) {
-      const d = doorIndex(id);
-      if (doorState[d] === open) return;
-      doorState[d] = open;
-      const t = open ? TILE_ID.AIR : TILE_ID.DOOR;
-      for (const i of doorTiles[d]) tiles[i] = t;
-      g.version++;
+    doorAt(tx, ty) {
+      // round 2 (WD4): which door owns this tile, open or shut (a handful of doors: a scan is fine)
+      if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return null;
+      const i = ty * WORLD_COLS + tx;
+      for (let d = 0; d < doorIds.length; d++) if (doorTiles[d].includes(i)) return doorIds[d];
+      return null;
     },
   };
-  return g;
 }

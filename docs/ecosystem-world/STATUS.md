@@ -33,6 +33,7 @@ tracked here.
 | `refs/` | Locked reference frames, painted by code (`tools/ecosystem-world/concept/`) | locked: ref-1 gallery, ref-2 cistern at flood, ref-3 pump hall, ref-4 den, ref-5 creature sheet, ref-6 r02 at low tide, ref-7 tide strip |
 | `WORLD.md` | 12-room map, 19 links, tide clock, every room, the room file format | done; all twelve rooms have room files in `src/prototypes/ebblight/world/rooms/` |
 | `CREATURES.md` | Food chain, six species, the player, populations, stability rules | done |
+| `MOTION.md` | The twelve principles per animal: key poses, tick counts, what is measured, the critic's table | written and reviewed (round 2); `research/animation-principles.md` is its digest; helpers in `kit/motion.ts` |
 | `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
 | `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
 | `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
@@ -41,24 +42,40 @@ tracked here.
 | `updates/` | Images sent to the owner as visual updates | ongoing; at most 3 MB a round from round 2 (R13) |
 | `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | round 1 |
 
-## How agents are run (owner's standing instruction: use discretion per role)
+## How agents are run (owner's standing instruction: use discretion per role, save the limit)
 
-- **Fable decides and judges; Opus builds.** The owner's instruction is to use discretion per role.
-  - *Fable* (omit `model`, so the agent inherits the session model): the orchestrator, every critic
-    and judge, the lead art director's accept or reject calls, the engine architect, the
-    completeness critic. These steer everything downstream and produce few tokens.
+- **Opus builds and measures; Fable leads and judges by eye.** The 5-hour limit is the scarce
+  thing, and Fable use counts against it more heavily than Opus.
   - *Opus* (`model: 'opus'` on `agent()`, `model: "opus"` on the Agent tool): researchers, painters,
-    design drafters and every builder and fixer. This is where most tokens go, and a locked spec
-    plus a strict critic carries the work.
+    design drafters, every builder, fixer and integrator, document sweeps, reviews of design
+    documents against a written checklist, and the four critics that judge by measurement and
+    checklist: **ecosystem, world design, performance, repo rules and interface**.
+  - *Fable* (omit `model`, so the agent inherits the session model): the orchestrator (the lead:
+    plans, rulings, accept or reject), and the two critics that judge by eye against the
+    references: **art direction and creature motion**. An architect's pass runs on Fable only when
+    a round changes contracts across most lanes (round 2 did); otherwise Opus.
+  - The lead reads every Opus critic's verdict. If one passes a check its own evidence contradicts,
+    or scores far from its neighbours without cause, that critic is run again on Fable.
   - Escalate one builder to Fable only when critics show Opus cannot reach the reference on that
-    item after two rounds. The render pipeline escalates after one failed compare (`RULINGS.md` R10).
-  - Background: `https://flaviocopes.com/fable-orchestrator/`. Fable use counts roughly double
-    against the 5-hour limit, which stopped round 0 twice.
+    item after two rounds.
+  - Measured so far: round 1's six Fable critics cost about 0.8 M output tokens and 140 M cached
+    reads; the lead's own loop about 0.4 M output and 155 M cached reads over the session. Check-ins
+    are therefore every 60 minutes while builders run, not every 30.
+  - Background: `https://flaviocopes.com/fable-orchestrator/`.
 - The container has 4 cores, so only two agents run at once. Keep each agent's task small enough that
   an interruption loses little: agents write their main file early and refine it.
 - When a workflow stops on a usage limit or a container restart, resume it from its journal
   (`resumeFromRunId`) or start a follow-up script for the unfinished steps. Never redo finished work.
 - Commit and push work in progress at every check.
+- **A workflow's prompts must not depend on which agent finished first.** Round 2's main script
+  listed earlier builders' requests in finish order; a resumed run then did not match its journal
+  and re-ran six finished builders. List such things in the plan's order, and run agents in fixed
+  pairs.
+- **Launch and resume workflows only from a loop tick, or from a turn where the owner asked for that
+  work.** The workflow harness shows every agent the user message of the turn that launched the run
+  and tells it that message wins over the script's task. A workflow resumed in a turn where the
+  owner had asked a question (which models run which roles) had three agents answer the question
+  and do no work.
 
 ## Visual updates (owner's standing instruction)
 
@@ -73,6 +90,14 @@ line each what they show. Good material:
 
 Composite sheets made for updates live in `updates/` (close-ups are cut from frames at 1x and
 enlarged with nearest-neighbour scaling). Never send the same image twice unless it changed.
+
+## Motion standard (owner's standing instruction)
+
+Creature animation is designed with, and assessed against, Disney's twelve principles of animation.
+`RULINGS.md` R14 fixes how each principle is read in this game; `MOTION.md` gives the detail per
+animal; shared helpers are in `kit/motion.ts`; the motion critic scores every principle for every
+animal (`CRITICS.md` 2.9) from the capture tool's principles sheets. Every round that touches an
+animal, the player or a moving piece of hardware works to this.
 
 ## The round loop
 
@@ -95,29 +120,30 @@ listed when the loop ends or when the owner asks (`RULINGS.md` R13). Listing nee
 removed, a README entry, and the `DESIGN.md` section 11 checklist passed by the repo critic.
 
 Phone numbers: none yet. The owner's bench link is
-`https://adam-vozzo.github.io/Prototype-Playground/#/ebblight?debug=1&bench=600` (R8). In round 1
-the HUD panel does not fit a phone in landscape; round 2 lane U fixes that.
+`https://adam-vozzo.github.io/Prototype-Playground/#/ebblight?debug=1&bench=600` (R8). Since round 2
+the debug panel fits a phone in landscape and scrolls. The repo critic's one outstanding request to
+the owner is to run it on a real phone; the numbers go here when it has been run.
 
 ## Contract requests
 
 `contracts.ts` is the truth where it differs from `ENGINE.md` 2.1. It changes only between waves:
 a builder who needs a change leaves a `// CONTRACT:` comment in its own file and reports it; the
-lead lists it here and applies it before the next wave.
+lead lists it here and applies it before the next wave. **The integrator sweeps this table at the
+end of every pass** (R16): it went stale twice when only a docs builder kept it.
 
-Everything asked for in round 1 is applied (the list is in this file's history and in
-`contracts.ts`'s comments). Open now:
+Everything asked for in rounds 1 and 2 is applied and built: the widened `Nav` and `Ecology`, the
+context callbacks and failure panels, the shared player bodies, the movers (clack, flap, spill,
+crosshead), the bench's `Stats`, sprout painting and its light group, `VIEW_BAKE` on (Node and two
+browser pages agree through five rooms), r30's valve stack, the louvre's bars. No `// CONTRACT:`
+comment is left in the tree. Open now:
 
 | Request | From | State |
 | --- | --- | --- |
-| `Nav` and `Ecology` widened so species stop importing eco and bake internals (anchor positions, room range, string length, the bite, wader routes, lairs, the roost) | repo and ecosystem critics, R13 | round 2, the architect's pass (first step) |
-| Pipeline tells the game about a lost or restored context; the game stops the sim and calls `Shell.fail` | repo critic | round 2, architect's pass, then lanes P and G |
-| The player's body turns upright in a two-tile shaft; the validator uses the engine's body | world critic, R13 | round 2, architect's pass, then lanes Y and B |
-| Movers: door states the sim steps and a current the player and Floats feel (`world/movers.ts`) | world critic | round 2, architect's pass, then lane M |
-| Bench numbers: per-frame CPU series, heap growth, cut cost, background time (`Game.stats`) | performance critic | round 2, architect's pass, then lanes G and T |
-| A sprouted colony needs its own light group and a re-solve | ecosystem critic, R13 | round 2, lanes E and P |
-| The grille painter ignores `bars=6` (r10's louvre throws one wedge of light, not six bars) | rooms | round 2, lane B |
-| `Sim.load` restores `SaveState` (saving) | R4 | waits: after the fix round |
-| `ui/audio.ts` is still a stub | R10 | waits: after the fix round |
+| A rider is carried down by the crosshead (`player/player.ts` carry on a sinking deck; the player's box in `PlayerView`) | world critic, X1 | round 3 |
+| A bead-string may stand on a machine's top edge (`fx/strings.ts`, validator rule 5) | R15 | round 3 |
+| The debug API reads string tips; the twin log compares mirrored poses; `BodyPose` gets a release tick | capture and motion builders | round 3 |
+| `Sim.load` restores `SaveState` (saving) | R4 | waits: after the fix rounds |
+| `ui/audio.ts` is still a stub | R10 | waits: after the fix rounds (R16) |
 | Drawing between ticks on 90 and 120 Hz screens | performance critic, R13 | waits for the owner's phone run |
 
 ## Round log
@@ -125,51 +151,65 @@ Everything asked for in round 1 is applied (the list is in this file's history a
 | Round | State | Summary |
 | --- | --- | --- |
 | 0 | done | Research; three art-direction pitches judged (C "Wet light" won); art bible and five reference frames locked; world, creature and engine design; completeness check; the lead's rulings and critic rubrics. |
-| 1 | done | The whole engine, three animals, twelve rooms, the tools. Critics: art 3, motion 3, ecosystem 3, world 3, performance 3, repo 3. See `ROUNDS.md` and `rounds/round-1-critics.md`. |
-| 2 | in progress | A fix round: the critics' 48 fixes, no new species (R13). |
+| 1 | done | The whole engine, three animals, twelve rooms, the tools. Critics: art 3, motion 3, ecosystem 3, world 3, performance 3, repo 3. |
+| 2 | done | A fix round: the critics' 48 fixes, the twelve principles of animation as the motion standard (R14), every light stops at the line (R15), a polish pass. Critics: art 4, motion 4, ecosystem 4, world 6, performance 4, repo 6. See `ROUNDS.md` and `rounds/round-2-critics.md`. |
+| 3 | next | A second fix round from `rounds/round-2-critics.md` under R16. |
 
 ## Next round
 
-**Round 2: fix what the six critics flagged.** The plan is `rounds/round-1-critics.md` (48 fixes,
-cited below as critic and number: AD art, CM motion, EB ecosystem, WD world, PF performance, RR
-repo) under the rulings R12 and R13. Every builder reads those two rulings and its critics'
-sections before touching code.
+**Round 3: a second fix round.** The plan is the six verdicts in `rounds/round-2-critics.md` (45
+fixes) under R16. No new species: motion and ecosystem are at 4 and R13's gate is 6. Every builder
+reads R14, R15 and R16 and its critics' sections first.
 
-Workflow steps, two agents at a time:
+Order of work (each step its own workflow, launched from a loop tick; builders on Opus in fixed
+pairs on disjoint files; the lead and the two eye critics on Fable):
 
-1. **Architect's pass** (one agent, Fable). Widens `contracts.ts` for the round (the open rows
-   above), with thin implementations so the tree builds; removes the nine cross-owner imports and
-   the `__ebLintel` global; gives `lint-sim.mjs` an owner check and a `globalThis` check (RR3).
-2. **Lanes** (Opus). A lane owns its files outright; tasks inside a lane run one after another.
+1. **References first** (R16): `eblib` learns R15; ref-2, ref-6 and ref-7 are painted again; the
+   value table is derived again; the lead art director (Fable) accepts or rejects each frame.
+   Nothing else in the look starts before this.
+2. **Builders**, grouped by the checks that failed:
+   - *Art (6 failed checks: line, value, palette, player, food, light).* The line over gratings;
+     one owner per pixel where amber meets food; the player's rim and the 12 px wet halo; den
+     valves on the amber ramp, D2's chamber, the den sub-palette; beaded seams, no lamp columns,
+     grazed discs, eaten strings; food light in air as pools (r20 back to ref-3); the value
+     table's last gaps (r22 low, r02's rising strip, r00, r11 mid, the ember stills); far halls in
+     r10, r21 east and r31's east third; Floats in rafts.
+   - *Motion (3 failed: silhouette, glitches, the twelve principles).* The Stud readable on dark
+     growth, its fall on an arc, its breath when sat; the player's gill ringing, floor-row pixels
+     and eye drop-outs, its feeding and burst poses, diagonal pairs two ticks apart; the Float's
+     outline on unlit walls, its sink and its pads; the Lintel's comb tilting with the beam, its
+     stops and timing misses; the `MOTION.md` tables filled.
+   - *Ecosystem (2 failed: the tide moves everyone, off-screen is believable).* Perches above the
+     crust so tidal Studs climb at the knock; the unwatched step obeying pool capacity; grazing
+     that shows (a site under 0.6 each tide); the third Lintel; a Lintel home by low slack and
+     striking about once a low slack; r32's Stud starvation; logs that tell the truth.
+   - *World (1 failed: the tide changes the map).* `WORLD.md` corrected (S1's window, the
+     crosshead, r30's light); a rider carried down by the crosshead; the ebb spill readable in a
+     still; r20's flywheel turning with the beat; the volute's discharge joined to the rising
+     main; route legs and released-clock stills in the walk.
+   - *Performance (4 failed: frame budget, allocation, the cut, regression).* The Lintel's draw
+     (its new `clipLegs` is most of the polish pass's 18 to 26 % rise); the R15 tank-origin pass
+     cached; heap toward 1 KB a frame; a cut that costs no more than a frame; the remaining long
+     ticks and bake steps; a bench that labels its staging and uses R16's slow-frame line.
+   - *Repo (1 failed: docs match).* This file's tables (done at the close of round 2); the
+     no-WebGL2 panel's own next-step line; notched-inset phone captures; a scroll cue in the menu.
+3. **Integration**, with the integrator sweeping `WORLD.md` and this file's tables; then
+   `capture.mjs all --name round-3`, only the official set counting (R16).
+4. **The lead's look at the captures** and, if needed, a short polish pass.
+5. **Critics**: art direction and creature motion on Fable, the other four on Opus.
 
-| Lane | Files it owns | Tasks, in order |
-| --- | --- | --- |
-| P picture | `gfx/**`, `light/**`, `water/**`, `fx/**`, `bake/materials.ts` | P1 look: AD1 flooded columns under a soffit, AD2 organ ramp and the cut at the line and the wet halo, AD3 drowned ambient, AD8 mirror and surface, WD5 shafts through exits (bake side). P2 cost: PF2 water refill, PF4 light-bake steps, PF5 texture reuse, PF6 allocation here, PF8 shader compile, PF1 light field, lost-context callbacks |
-| B bake and rooms | `bake/**` except `materials.ts`, `world/rooms/**`, `world/world.map`, `world/roomfile.ts`, `world/validate.ts`, `tools/ecosystem-world/validate-rooms.mjs` | B1 machines: bar-screen, pump-heart, weir-gate, crosshead. B2 machines: header-tank, drum-screen, penstock-gates, and the four off-model ones redrawn (AD7, WD1). B3 far halls as arcades behind machines, food on machines, thinner wash, gratings at the crust (AD4, AD5, R12). B4 room logic: the arch drawn once, S1, slits off exits, lairs and the roost, r02 ways out, D2's bore, r21's notch, r30's leak pipe, room jobs, the validator on the engine's body, bake steps under 2 ms (WD2, WD3, WD5, WD8, PF4, R13) |
-| S species | `species/**` | S1 Lintel: the hit test, the tell, the rigid comb, rims, the route and roost behaviour, strike rate (CM2, CM4, CM6, EB1, EB3). S2 Float and Stud: spacing, slots, rafts and the knock, outriggers, life at rest, allocation (AD6, CM3, CM5, EB2, EB4, EB7, EB8, PF6) |
-| E ecology and sim | `eco/**`, `kit/**`, `core/sim.ts`, `core/clock.ts`, `core/events.ts`, `tools/ecosystem-world/soak.mjs` | E1 ecology: wader routes, lairs, one Lintel per lair, Floats carried by the tide, the unwatched knock, bodies spread over their places and arriving through exits, sprouts, the release cap in the soak (EB1, EB2, EB4, EB5, EB8, CM7). E2 kit and sim: hearing, the step-corner clip, the coarse death skip (EB7, CM7, PF7) |
-| Y player | `player/**` | Y1 the spine rig, life at rest, flat ink under the line (CM1, CM3, CM7, R12). Y2 movement: the ladder snag, the 10 px leap, upright in a narrow shaft (WD6, WD2) |
-| U interface | `ui/**`, `style.css`, `index.ts`, `debug/hud.ts`, `debug/hud.css` | Failure panels, the Quality control, the HUD on a phone, small phones, the glow gauge, focus order, reduced motion, Escape (RR1, RR2, RR5, RR6, RR7, RR8) |
-| T tools | `tools/ecosystem-world/**` except `soak.mjs`, `validate-rooms.mjs`, `lint-sim.mjs`, `concept/`; `debug/capture.ts`, `debug/overlay.ts`, `debug/api.ts` | T1 captures: the water mask, motion gaps, sense and unwatched-world overlays, a real-input walk, tide stills, ember stills, a Lintel in the ref-1 compare (AD8, CM8, EB6, WD7). T2 numbers: the bench (three states, per-frame series, heap, cut, background), determinism through three rooms with the bake attached in Node, phone steps at real pixel ratios, failure-state stills (PF1, PF3, RR1, RR6) |
+**Where round 2 ended** (the integrator's numbers, confirmed by the critics): the capture set runs
+131 checks with 1 failing (the measured rubric: 62 of 80 stills pass every check, 20 checks fail;
+round 1 had none of 39 and 70). The soak passes on three seeds with no director releases; the walk
+arrives on 88 of 88 legs; two browser pages and Node agree through five rooms; frozen flicker is 0.
+CPU means are 0.65, 0.76 and 0.45 ms at low, flood and ebb (budget 0.55); heap 29.8 KB a frame at
+low slack; the game chunk is 514 kB.
 
-3. **Second wave** (Opus), after the lanes: **G game core** (`core/game.ts`, `core/loop.ts`: bake
-   attached before a room ticks, the 4 ms background budget, nothing uploaded round a cut, shaders
-   warmed behind the status line, lost context and failed bake stop the sim; PF1, PF3, PF4, PF5,
-   PF8, RR1) and **M movers** (`world/movers.ts`, `world/grid.ts`, with leave to touch
-   `player/player.ts` and `core/sim.ts`: the clack, the flap, the ebb current; WD4).
-4. **Integration** (Opus): build, lint, validator, walk every room with real input, the soak on
-   seeds 1 to 3 under R13's release cap, `capture.mjs all --name round-2`; compare with round 1's
-   numbers and revert anything that got worse without a reason.
-5. **Docs** (Opus): `WORLD.md`, `CREATURES.md`, `ENGINE.md` brought in line with R12 and R13 (RR4).
-6. **Critics** (six, Fable, `CRITICS.md`), then `ROUNDS.md`, this file, a visual update, merge.
+**Not built, with reasons**: the Stud's sliding core from the motion critic's fix 3 (a light moving
+in a slot is a pupil, R14).
 
-Rules for builders sharing the tree: touch only your lane's files; check with `npx tsc --noEmit`
-and fix only errors in your own files; build into `scratchpad/dist-<lane>`, never `dist/`; never
-overwrite `preview.log`; no git commands; save evidence under `captures/round-2/` and copy at most
-two images per task to `updates/round-2/`.
-
-**Waiting, with reasons**: saving and sound (after the fix round); Turnkey and Shutter (when motion
-and ecosystem both reach 6, R13); drawing between ticks (after a phone run); the Stud's sense cost
+**Waiting, with reasons**: saving and sound (after the fix rounds, R16); Turnkey and Shutter (when
+motion and ecosystem both reach 6, R13; both are at 4); drawing between ticks (after a phone run); the Stud's sense cost
 (inside budget; watch it).
 
 **Usage limit.** The 5-hour limit covers Opus agents as well as Fable. One window fits roughly
