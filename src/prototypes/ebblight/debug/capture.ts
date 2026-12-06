@@ -218,10 +218,15 @@ export function captureMeta(game: Game, seed: number): CaptureMeta {
   const scratch = new Uint8Array(N * 4), dyn = new Uint8Array(N);
   dynMask(game, scratch, dyn);
   for (let i = 0; i < N; i++) if (dyn[i]) body[i] = 1;
+  // the den region (R12, R15: "the den row is measured on the den region only"), for a room with a
+  // rest mark: the bake's own flood from it, over the bake's solid pixels
+  const den = game.sim.bakery.denMask(r);
+  const denMask = den ? maskPNG(den) : undefined;
   game.render();
   return {
     room: roomIdOf(r), biome: def.biome, seed, tick: env.tick, tideT: env.clock.tide.t, hash: game.sim.hash(),
     lineY, waterMask: maskPNG(water), bodyMask: maskPNG(body), carmineMax: carmineBudget(game),
+    ...(denMask ? { denMask } : {}),
   };
 }
 

@@ -675,10 +675,8 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     }
     for (let t = 0; t < map.length && !lit; t++) if (map[t]) lit = true;
     // A sprout's group is solved when it shines (R13: "a sprout counts for nothing until it
-    // shines"): painted emitters and light in its map. An unpainted sprout slot stays unsolved.
-    // CONTRACT: core/sim.ts attachView() calls eco.sproutsLit(room) for every sprout of the room;
-    // it should pass only the sites whose bake.groups[site.group].solved is true (the ecology
-    // builder's seam: Ecology.sproutsLit takes a room, not a site list).
+    // shines"): painted emitters and light in its map. An unpainted sprout slot stays unsolved, and
+    // core/sim.ts attachView() hands this bake to eco.sproutsLit, which counts only solved groups.
     grp.solved = grp.kind === 'sprout' ? lit : true;
   }
 

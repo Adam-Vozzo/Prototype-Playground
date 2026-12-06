@@ -14,8 +14,8 @@
 // The pinned room is the one attached to the light field. Its bake is never changed by a sprout
 // while it is pinned: what the senses read may change only at a cut, which happens on the same
 // tick in Node and in the browser. A bite is different: it changes `mark` only, which no sense reads.
-import { ROOM_COUNT, SPROUT, type Bakery, type RoomBake, type SiteDef, type WorldGrid } from '../contracts';
-import { createBaker } from '../bake/bake';
+import { GEOM, LAYER, ROOM_COUNT, SPROUT, type Bakery, type RoomBake, type SiteDef, type WorldGrid } from '../contracts';
+import { createBaker, denRegion } from '../bake/bake';
 import { MACHINES, PROP_PAINTERS } from '../bake/machines/index';
 import { createLightBaker } from '../light/lightbake';
 
@@ -89,5 +89,12 @@ export function createBakery(world: WorldGrid, seed: number, sites: (room: numbe
       if (j && j.stage === 3 && j.bake) baker.stampBite(j.bake, x, y, r);
     },
     pin(room) { pinned = room; },
+    denMask(room) {
+      const j = jobs[room], def = world.def.rooms[room];
+      if (!j || j.stage !== 3 || !j.bake || !def.marks.some((m) => m.kind === 'rest')) return null;
+      const geom = j.bake.geom, n = geom.length >> 2, solid = new Uint8Array(n);
+      for (let i = 0; i < n; i++) if ((geom[i * 4 + 3] & GEOM.LAYER_MASK) === LAYER.SOLID) solid[i] = 1;
+      return denRegion(def, solid);
+    },
   };
 }

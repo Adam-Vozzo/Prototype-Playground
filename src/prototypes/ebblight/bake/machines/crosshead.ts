@@ -77,6 +77,11 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
     put(SR0 + i, y, i === 0 ? 2.4 : i === 4 ? 0.6 : 1.2, 2.6);
   }
   for (const ty of TIES) { head(ctx, SL0 + 1, ty + 1, rivet); head(ctx, SR0 + 2, ty + 1, rivet); }
+  // a fixing bolt on each slide bar between the two lowest girders, clear of the shoes at rest: the
+  // moving shoes carried the head a rivet-button colony of the frame grew on (site (34,23)); this
+  // keeps that colony on static iron (round-2 polish, X1)
+  const FIX = Math.min(y1 - 2 * TILE, 26 * TILE) - 16;
+  head(ctx, SL0 + 1, FIX, rivet); head(ctx, SR0 + 2, FIX, rivet);
   /* 5. the rod: polished, a highlight one px in from its west edge; through masonry, hidden lines */
   for (let y = y0; y <= y1; y++) for (let x = RD0; x <= RD1; x++) {
     put(x, y, x === RD0 + 1 ? 2.6 : x === RD0 || x === RD1 ? 0.6 : 1.2, 2.8);

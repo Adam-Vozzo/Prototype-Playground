@@ -461,10 +461,8 @@ export function createEcology(world: WorldGrid): EcoEcology {
       // R13 ("a sprout counts for nothing until it shines"; polish, A1's request): with the room's
       // bake given, a sprout is lit only when its light group is painted and solved there
       // (light/lightbake.ts solves a sprout group only when its map holds light); a file site always
-      // counts. Without the bake (core/sim.ts today) every sprout seeded so far is taken as shown.
-      // CONTRACT: core/sim.ts attachView() should call eco.sproutsLit(room, bake) (the optional second
-      // argument; contracts.ts Ecology.sproutsLit could name it), so the biomass figure follows the
-      // painter and the light resolve.
+      // counts. core/sim.ts attachView() passes the bake; without it every sprout seeded so far is
+      // taken as shown.
       if (room < 0 || room >= ROOM_COUNT) return;
       for (const st of sites[room]) {
         const solved = !bake || st.group < SPROUT.FIRST_GROUP || bake.groups[st.group]?.solved === true;

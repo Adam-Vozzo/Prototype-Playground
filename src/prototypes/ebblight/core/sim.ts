@@ -227,7 +227,7 @@ export function createSim(src: WorldSource, seed: number): WorldSim {
     if (light.attached !== room) {
       light.attach(room, bake);
       bakery.pin(room);
-      eco.sproutsLit(room);                        // EB8: every colony seeded there so far is in this bake
+      eco.sproutsLit(room, bake);                  // EB8 / R13: a colony seeded there counts once its group is solved in this bake
     }
     return bake;
   };

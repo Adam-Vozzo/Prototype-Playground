@@ -328,6 +328,7 @@ export interface Bakery {
   bakeOf(room: number): RoomBake | null;        // the finished bake, or null while its job is not done
   stampBite(room: number, x: number, y: number, r: number): void;   // Baker.stampBite on a finished bake (room px); nothing before that
   pin(room: number): void;                      // the room attached to the light field (-1 none): step() leaves its bake alone, so the sim's light never changes mid-view
+  denMask(room: number): Uint8Array | null;     // polish (R15, for the capture tool): W x H, 1 = the den region of a room with a rest mark (bake/bake.ts denRegion over the bake's solids); null without one or before the bake
 }
 
 /* ---------- 5. The dynamic pixel layer: everything that moves, redrawn every frame ---------- */
@@ -662,7 +663,7 @@ export interface Ecology {
   stringLength(room: number, site: number): number;   // full length, px, of a 'string' site's bead-string (20 to 45 by hash, R2); 0 for other kinds
   roomBiomass(room: number): number;            // mean biomass of the room's sites, the figure R6 is judged on; NaN with no sites
   sproutBiomass(room: number): number;          // the same for colonies seeded in play (group >= SPROUT.FIRST_GROUP), reported apart; NaN with none
-  sproutsLit(room: number): void;               // EB8: every colony seeded in this room so far is now painted and solved in the bake the light field reads. Only
+  sproutsLit(room: number, bake?: RoomBake): void;   // EB8: the colonies seeded in this room whose light group is solved in `bake` (all of them without it) now shine. Only
                                                 // Sim.attachView calls it (at a cut, the same tick in Node and in the browser); from then on they count in roomBiomass
   roomRange(room: number, species: SpeciesId): readonly [number, number];   // CREATURES.md 4.1: [fewest, most] a room holds
   total(env: SimEnv, species: SpeciesId): number;                // the whole map: records and counts
@@ -927,6 +928,7 @@ export interface CaptureMeta {
   waterMask: string;                            // PNG data URL, white = pixel under water
   bodyMask: string;                             // PNG data URL, white = animal, solid or foreground pixel that may break the line
   carmineMax: number;                           // C2 budget of this frame: the sum over hunters on screen, 16 each, 48 for a Shutter
+  denMask?: string;                             // round 2 polish (R15): PNG data URL of the den region (bake/bake.ts denRegion), rooms with a rest mark only
 }
 export interface SheetOpts { id: number; frames: number; every: number; cols: number; scale: number; pad: number }
 export interface FlickerResult {

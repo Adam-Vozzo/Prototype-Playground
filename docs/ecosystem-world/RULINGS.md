@@ -542,3 +542,19 @@ stills, so this is a ruling for the eye.
 - **A string may rise from a machine's top edge under the line** (this widens R2 again), as ref-2's
   rise from the volute's crown to the Floats. It is not built in round 2: it changes food late in
   a round whose Float numbers have just been tuned. Round 3 builds it, with a larger volute.
+
+**Measuring, corrected after the recapture.** Two of the lead's own measuring rules were wrong and
+are replaced.
+
+- **The den row is ref-4's whole-frame row**: a small lit chamber in a mass of section masonry.
+  r00 is that picture and is measured on the den row over the whole frame (this replaces R12's
+  "r00 is measured as an upper-works room"). A den inside a larger room (D2 in r21, D3 in r30) is
+  not measured on the value table at all: its room is measured on its own row, and the den is
+  judged by eye beside ref-4 and by who owns its pixels (inside the amber pool only K0, K1, B and
+  the bore's V; nothing cool).
+- **A drowned room is measured on the row of the reference its room file names.** `light ref-2`
+  (r12, far water in stone light) is ref-2's row once it is flooded past its soffit. `light ref-6`
+  (r02, r22, r32, far halls in K) is the deep row once its line is above the frame, however its
+  tank is lit. This replaces "a room whose tank is lit from its lid is on ref-2's row".
+- Round 2's set measured this way: 62 of 80 stills pass every check and 20 checks fail (middle
+  band 9, emitters 5, above L* 50 4, below L* 12 2). Round 1: none of 39, and 70.

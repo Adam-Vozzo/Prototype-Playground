@@ -13,7 +13,11 @@ table row (low, flood, deep, upper, den: eblib.VALUE_TABLE, art bible section 3)
 Deep flood (bible section 3's row, ref-7 panel 5): a bottom-row room at full flood, its line in
 the room above, is measured on the 'deep' row, not on ref-2's lit tank. capture.mjs writes such a
 still as 'flood'; measure() reads a bottom-row ('drowned') still as 'deep' when the line is
-above the frame over at least DEEP_SHARE of the columns that have water (only crown pockets keep a line in the frame). An
+above the frame over at least DEEP_SHARE of the columns that have water (only crown pockets keep a line in the frame)
+and no lit band shows (R15: a tank lit from its lid is ref-2's picture and stays on the flood row). A
+tidal still on the flood row whose line has not yet risen into the frame is measured as 'low' (R15).
+A 'den' still whose meta has a denMask has its value and emitter checks measured on the den region
+only (R12, R15); the other checks are the frame's. An
 explicit 'deep' in the json or on --kind is taken as given. Stills whose json has a `view` other than "final" (lights-off,
 debug views) are listed but not measured. Pixels are named by exact palette match; any other
 colour is "??" and fails "palette only".
@@ -49,6 +53,7 @@ import eblib  # noqa: E402
 
 LINE_NONE, LINE_ABOVE = 32767, -32768
 DEEP_SHARE = 0.5           # share of the water columns whose line is above the frame: deep flood
+LIT_BAND = 0.01            # share of the frame in W4/W5 that makes a lit tank (R15: ref-2's row, not deep)
 W, H = eblib.W, eblib.H
 _PAL = {tuple(int(c * 255 + 0.5) for c in eblib.hexc(v)): k for k, v in eblib.PAL.items()}
 
@@ -74,23 +79,81 @@ def mask_of(data_url):
     return a > 127
 
 
-def kind_of(kind, meta):
-    """The value row for a still: 'flood' becomes 'deep' when the line has left the frame
-    (bible section 3's deep-flood row)."""
-    if kind != 'flood' or meta is None or meta.get('biome') != 'drowned':     # the bottom row only
+def kind_of(kind, meta, names=None, tide=None):
+    """The value row for a still (RULINGS R15, "a still is measured on the row of the reference it
+    shows"; R12 "measuring dens"):
+    - a still of a den room (r00) is measured as an upper-works room; the den row applies to the
+      den region only (den_region, for a still of kind 'den' such as the ref-4 compare);
+    - a tidal still put on the flood row whose line has not yet risen (the sea's level is under
+      every pool line in the frame) is a low-tide picture: 'low';
+    - a bottom-row ('drowned') still with its line above the frame over DEEP_SHARE of the water
+      columns is 'deep' (ref-7's last panel) only when no lit band shows either: a room whose
+      tank is lit from its lid (W4/W5 under the lid, LIT_BAND of the frame or more) shows ref-2's
+      picture: 'tank', measured on the flood row with the crown pockets' line as on the deep row."""
+    # R15, corrected: the den row is ref-4's whole-frame row (a small lit chamber in a mass of
+    # section masonry). A den room (r00) is that picture and is measured on it, whole frame.
+    if kind != 'flood' or meta is None:
         return kind
     line = np.asarray(meta['lineY'], dtype=np.int64)
+    if meta.get('biome') == 'tidal' and tide is not None and 'level' in tide:
+        oy = int(str(meta.get('room', 'r00'))[2]) * H
+        lv = float(tide['level']) - oy
+        vis = (line >= 0) & (line < H)
+        risen = lv < 0 or bool(vis.any() and (np.abs(line[vis] - lv) <= 1.5).any())
+        return kind if risen else 'low'
+    if meta.get('biome') != 'drowned':     # the bottom row only
+        return kind
     wet = line != LINE_NONE
     if wet.any() and (line[wet] == LINE_ABOVE).mean() >= DEEP_SHARE:
-        return 'deep'
+        lit = 0.0 if names is None else float(np.isin(names, ('W4', 'W5')).mean())
+        # R15, refined: a drowned room is measured on the row of the reference its room file names.
+        # `light ref-6` (far halls in K: r02, r22, r32) is the deep row however its tank is lit;
+        # `light ref-2` (r12: far water in stone light) is ref-2's row.
+        ref = room_light(str(meta.get('room', '')))
+        if ref == 'ref-6':
+            return 'deep'
+        return 'deep' if lit < LIT_BAND else 'tank'
     return kind
 
 
-def measure(rgb, kind, title, meta=None, c2_max=None):
+VALUE_CHECKS = ('value: below L*12', 'value: L*18-50', 'value: above L*50', 'value: above L*70', 'emitters')
+
+
+def den_region(srgb, names, lines, region):
+    """R12 / R15: the den row is measured on the den region only. The value and emitter lines of
+    eblib.rubric are measured again over the region's pixels; every other check stays the frame's."""
+    L = eblib.lstar(srgb)[region]
+    n = max(1, int(region.sum()))
+    (d0, d1), (m0, m1), hi = eblib.VALUE_TABLE['den']
+    dark, mid, high = (L < 12).mean() * 100, ((L >= 18) & (L <= 50)).mean() * 100, (L > 50).mean() * 100
+    v70 = (L > 70).mean() * 100
+    fam = np.vectorize(lambda x: x[:1])(names[region])
+    emit = np.isin(fam, ('E', 'O', 'T')).mean() * 100
+    redo = {
+        'value: below L*12': (d0 <= dark <= d1, '%.1f%% (want %d-%d)' % (dark, d0, d1)),
+        'value: L*18-50': (m0 <= mid <= m1, '%.1f%% (want %d-%d)' % (mid, m0, m1)),
+        'value: above L*50': (high <= hi, '%.2f%% (max %.0f)' % (high, hi)),
+        'value: above L*70': (v70 < 1.2, '%.2f%% (under 1.2)' % v70),
+        'emitters': (emit <= 1.5, '%.2f%% (max 1.5)' % emit),
+    }
+    out, ok = [], True
+    for ln in lines:
+        name = ln[8:36].strip() if ln[:7].strip() in ('PASS', 'FAIL') else None
+        if name in redo:
+            good, detail = redo[name]
+            ln = '   %-4s %-28s %s [den region, %d px]' % ('PASS' if good else 'FAIL', name, detail, n)
+        if ln[:7].strip() == 'FAIL':
+            ok = False
+        out.append(ln)
+    out[-1] = '   %s' % ('ALL MEASURED CHECKS PASS' if ok else 'SOME CHECKS FAIL')
+    return ok, out
+
+
+def measure(rgb, kind, title, meta=None, c2_max=None, tide=None):
     """Run eblib.rubric; returns (ok, printed lines)."""
-    kind = kind_of(kind, meta)
     srgb = rgb.astype(np.float64) / 255.0
     names = names_of(rgb)
+    kind = kind_of(kind, meta, names, tide)
     kw = {} if c2_max is None else {'c2_max': int(c2_max)}
     if meta is not None:
         line = np.asarray(meta['lineY'], dtype=np.int64)
@@ -100,8 +163,10 @@ def measure(rgb, kind, title, meta=None, c2_max=None):
         above_cols = line == LINE_ABOVE
         bodies = bodies | (above_cols[None, :] & np.ones((H, 1), bool))
         kw['c2_max'] = int(meta.get('carmineMax', 16))
-        if kind == 'deep':
-            return measure_deep(rgb, srgb, names, title, line, vis, bodies, kw['c2_max'])
+        if kind in ('deep', 'tank'):
+            # 'tank': the line overhead but the tank lit from its lid (R15): ref-2's value row, and
+            # the crown pockets' line measured as on the deep row (no single line crosses the frame)
+            return measure_deep(rgb, srgb, names, title, line, vis, bodies, kw['c2_max'], 'deep' if kind == 'deep' else 'flood')
         if vis.any():
             ys = int(np.median(line[vis]))
             lift = np.where(vis, ys - line, 0)
@@ -109,17 +174,36 @@ def measure(rgb, kind, title, meta=None, c2_max=None):
     buf = io.StringIO()
     with redirect_stdout(buf):
         ok = eblib.rubric(srgb, names, kind, title=title, **kw)
-    return bool(ok), buf.getvalue().rstrip('\n').split('\n')
+    lines = buf.getvalue().rstrip('\n').split('\n')
+    if kind == 'den' and meta is not None and meta.get('denMask') and meta.get('biome') != 'den' and os.environ.get('EB_DEN_REGION') == '1':
+        region = mask_of(meta['denMask'])
+        if region.any():
+            ok, lines = den_region(srgb, names, lines, region)
+    return bool(ok), lines
 
 
-def measure_deep(rgb, srgb, names, title, line, vis, bodies, c2_max):
+def room_light(room):
+    """The reference a room file names for its light (`light ref-2`, `light ref-6`), or None."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'prototypes', 'ebblight', 'world', 'rooms', room + '.room')
+    try:
+        with open(path) as f:
+            for ln in f:
+                ln = ln.strip()
+                if ln.startswith('light '):
+                    return ln.split()[1]
+    except OSError:
+        pass
+    return None
+
+
+def measure_deep(rgb, srgb, names, title, line, vis, bodies, c2_max, row='deep'):
     """Deep flood as ref7_tidestrip.py measures its panel 5: the frame checks on the 'deep' row
     without masks (the water above the pocket lines is under a line overhead, not over one), then
     the crown pockets' line: every pocket column W5/T1/T2 or a body on its row, at least 30 L* over
     the row beneath where nothing stands in it, and no T off the line."""
     buf = io.StringIO()
     with redirect_stdout(buf):
-        ok = eblib.rubric(srgb, names, 'deep', title=title, c2_max=c2_max)
+        ok = eblib.rubric(srgb, names, row, title=title + ('' if row == 'deep' else ', the tank lit from its lid'), c2_max=c2_max)
     lines = buf.getvalue().rstrip('\n').split('\n')
     xs = np.nonzero(vis)[0]
     if len(xs):
@@ -245,7 +329,7 @@ def main(argv):
         path = argv[argv.index('--still') + 1]
         with open(path[:-4] + '.json') as fh:
             info = json.load(fh)
-        ok, lines = measure(load_rgb(path), info.get('kind', 'low'), os.path.basename(path)[:-4], info['meta'])
+        ok, lines = measure(load_rgb(path), info.get('kind', 'low'), os.path.basename(path)[:-4], info['meta'], tide=info.get('tide'))
         print('\n'.join(lines))
         return 0 if ok else 1
     args = [a for a in argv if not a.startswith('--')]
@@ -271,10 +355,10 @@ def main(argv):
         if info.get('view', 'final') != 'final':
             print('rubric: %s (%s view: not measured)' % (base, info.get('view')))
             continue
-        ok, lines = measure(load_rgb(png), info.get('kind', 'low'), base, info['meta'])
+        ok, lines = measure(load_rgb(png), info.get('kind', 'low'), base, info['meta'], tide=info.get('tide'))
         print('\n'.join(lines))
         all_ok &= ok
-        results.append({'still': base, 'kind': info.get('kind'), 'ok': ok,
+        results.append({'still': base, 'kind': lines[0].rsplit(' (', 1)[-1].rstrip(')') if lines else info.get('kind'), 'ok': ok,
                         'checks': [ln.strip() for ln in lines[1:-1]]})
     if out_json:
         with open(out_json, 'w') as fh:

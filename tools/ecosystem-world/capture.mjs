@@ -37,6 +37,7 @@
 //   moments     [--rooms r11,r31] [--tides 3]                CRITICS 3.7: CREATURES 5's ten moments watched unprompted from the seed
 //   sheets      [--only sheet-a,sheet-b]                     the motion contact sheets of scenarios.json
 //   refcheck                                                 measure.py against eblib on every reference
+//   crosshead                                               r21's crosshead, one stroke frame by frame, and a 2x sheet
 //   all         [--name round-2] [--strict]                  everything above, and the soak log if soak.mjs exists
 //
 // Common options
@@ -104,7 +105,7 @@ function playerFor(room, tide) {
   return { ...p, tile: byTide ?? p.tile };
 }
 function kindFor(room, tide, biome) {
-  if (biome === 'den') return 'den';
+  if (biome === 'den') return 'den';     // R15, corrected: a den room is ref-4's picture, measured whole frame on the den row
   if (biome === 'upper') return 'upper';
   const t = tideValue(tide);
   if (t === 'low' || (typeof t === 'number' && (t < 45 || t >= 262))) return 'low';
@@ -1191,6 +1192,9 @@ function cmdRounds(o = {}) {
     { name: 'round 1', F: roundFigures(join(capDir, 'round-1'), { r1: true }) },
     { name: 'round 2', F: isR2 ? roundFigures(outDir, { cur: true }) : roundFigures(r2dir) },
   ];
+  // polish pass (I3): round 2's set made before the polish pass, kept in round-2/I2-captures/pre-polish/
+  const pre = join(r2dir, 'I2-captures', 'pre-polish');
+  if (isR2 && existsSync(join(pre, 'bench.json'))) cols.splice(1, 0, { name: 'pre-polish', F: roundFigures(pre) });
   if (!isR2) cols.push({ name: 'this set', F: roundFigures(outDir, { cur: true }) });
   // check, key, label, unit, lower (smaller is better), limit (CRITICS 5 / ENGINE 3.3 line), swift, note
   const SPEC = [
@@ -1957,7 +1961,8 @@ const BESIDE_TILE = (solid, tx, ty, dx, dy) => {
  *  there); beside.after places the player beside the creature after the wait (a grazing Stud found
  *  first, then the lit player walks past it), and beside.same uses that creature. */
 async function stage(s, e, replayAt = -1, exclude = []) {
-  if (e.natural) await natural(s, { room: e.room, t: e.natural.t ?? 20, tile: e.tile, pin: e.natural.pin !== false, glow: e.glow });
+  // natural.seed / natural.cycle (polish, I3): a scene that happens on another seed or a later cycle
+  if (e.natural) await natural(s, { seed: e.natural.seed, cycle: e.natural.cycle, room: e.room, t: e.natural.t ?? 20, tile: e.tile, pin: e.natural.pin !== false, glow: e.glow });
   else await setup(s, { room: e.room, tide: e.tide ?? 'low', tile: e.tile, glow: e.glow });
   if (e.release) await s.page.evaluate((t) => { window.__eb.tide(t); window.__eb.tide(null); }, e.release);
   let id = 0;
@@ -2540,6 +2545,61 @@ async function withGame(fn) {
   }
 }
 
+/** Polish (I3, X1's request): the r21 crosshead, one stroke frame by frame (seed 1, the tide pinned at
+ *  t 52 with the line just under the deck; frames from the tick before a beat to the settle). The
+ *  frames go to crosshead/ and a 2x contact sheet of the machine (x 112-207, y 30-177) to
+ *  sheet-crosshead-stroke.png. The check: the deck's crop changes over the stroke and is back at rest
+ *  by the end. */
+async function cmdCrosshead(s) {
+  const dir = join(outDir, 'crosshead');
+  mkdirSync(dir, { recursive: true });
+  const ticks = [-1, 0, 2, 4, 7, 10, 13, 20, 28, 36, 44, 52, 59, 60, 61, 66, 74, 82, 90, 98, 104, 107, 108, 109, 110, 111];
+  const r = await s.page.evaluate((ticks) => {
+    const eb = window.__eb;
+    eb.seed(1); eb.freeze(true); eb.view('final'); eb.input({}, 0); eb.godmode(true);
+    eb.go('r21', 16, 9); eb.tide(52); eb.step(30);
+    const toBeat = () => { let k = 0; while (k++ < 2000) { eb.step(1); if (eb.events().some((e) => e.kind === 'beat')) return true; } return false; };
+    if (!toBeat() || !toBeat()) return { ok: false, frames: [] };
+    const b0 = eb.tick() - 1, frames = [];
+    for (const n of ticks) {
+      while (eb.tick() < b0 + n + 1) eb.step(1);
+      eb.render();
+      frames.push({ n, tick: eb.tick(), url: eb.snapshot(1) });
+    }
+    return { ok: true, frames };
+  }, ticks);
+  assertClean(s, 'crosshead stroke');
+  if (!r.ok) return check('crosshead stroke', false, 'no beat within 2000 ticks');
+  const files = [];
+  for (const f of r.frames) { const fp = join(dir, `stroke-${String(f.n + 1).padStart(3, '0')}.png`); writeDataUrl(fp, f.url); files.push([fp, `s ${f.n}`]); }
+  const py = `
+import sys, json, hashlib
+from PIL import Image, ImageDraw
+files = json.loads(sys.argv[1]); out = sys.argv[2]
+X0, Y0, X1, Y1, S, COLS = 112, 30, 208, 178, 2, 13
+cw, ch = (X1 - X0) * S, (Y1 - Y0) * S
+rows = (len(files) + COLS - 1) // COLS
+sheet = Image.new('RGB', (COLS * (cw + 4), 14 + rows * (ch + 16)), (12, 12, 16))
+d = ImageDraw.Draw(sheet)
+d.text((4, 2), 'r21 crosshead, one stroke (seed 1, tide pinned at t 52); s = ticks since the beat. Crop x 112-207, y 30-177, 2x.', fill=(220, 220, 220))
+crops = []
+for i, (f, label) in enumerate(files):
+    im = Image.open(f).convert('RGB').crop((X0, Y0, X1, Y1))
+    crops.append(hashlib.md5(im.tobytes()).hexdigest())
+    x, y = (i % COLS) * (cw + 4), 14 + (i // COLS) * (ch + 16)
+    d.text((x + 2, y), label, fill=(220, 220, 220))
+    sheet.paste(im.resize((cw, ch), Image.NEAREST), (x, y + 12))
+sheet = sheet.convert('P', palette=Image.ADAPTIVE, colors=255)
+sheet.save(out, optimize=True)
+print(len(set(crops)), crops[0] == crops[-1] or crops[1] == crops[-1])
+`;
+  const res = spawnSync('python3', ['-I', '-c', py, JSON.stringify(files), join(outDir, 'sheet-crosshead-stroke.png')], { encoding: 'utf8' });
+  if (res.status !== 0) return check('crosshead stroke', false, (res.stderr || '').trim().split('\n').pop());
+  const [distinct] = res.stdout.trim().split(' ');
+  log(`  sheet-crosshead-stroke.png: ${r.frames.length} frames, ${distinct} distinct crops`);
+  return check('crosshead stroke', Number(distinct) >= 10, `${r.frames.length} frames from the beat, ${distinct} distinct crops of the machine`);
+}
+
 async function runAll() {
   const steps = [];
   const step = async (name, fn) => {
@@ -2588,6 +2648,7 @@ async function runAll() {
       for (const sp of await speciesPresent(ss)) if (!done.has(sp)) await cmdSheet(ss, { species: sp, room: 'r11', script: 'idle' });
     });
     await guard('principles sheets', (ss) => cmdPrinciples(ss));
+    await guard('crosshead stroke (r21)', (ss) => cmdCrosshead(ss));
     await guard('moments (three tides in r11 and r31, unprompted)', (ss) => cmdMoments(ss));
     await step('bench', async () => cmdBench());
     await step('rubric', async () => cmdRubric(outDir));
@@ -2660,6 +2721,7 @@ async function main() {
     case 'walk': await withGame((s) => cmdWalk(s)); break;
     case 'principles': await withGame((s) => cmdPrinciples(s)); break;
     case 'moments': await withGame((s) => cmdMoments(s)); break;
+    case 'crosshead': await withGame((s) => cmdCrosshead(s)); break;
     case 'refcheck': cmdRefcheck(); break;
     case 'sheets': await withGame(async (s) => { const only = list('only', null); for (const sh of SC.sheets) if (!only || only.includes(sh.name)) { try { await cmdSheet(s, sh); } catch (e) { check(`sheet ${sh.name}`, false, e.message.split('\n')[0]); } } }); break;
     case 'all': { const ok = await runAll(); process.exit(ok ? 0 : 1); }

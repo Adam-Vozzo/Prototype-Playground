@@ -189,7 +189,7 @@
     9
    ],
    "glow": 1,
-   "kind": "den",
+   "kind": "flood",
    "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
    "c2max": 48,
    "natural": {
@@ -750,7 +750,7 @@
    },
    "min": 40,
    "name": "sheet-float-doze",
-   "note": "a dozing Float: r11 from cycle 1 t 0, clock free (a doze can only start when the Float is not already rafting: the brain keeps the present behaviour by 0.1, raft 0.3 against doze 0.35)"
+   "note": "a dozing Float: r11 from cycle 1 t 0, clock free (polish, Eco1: Floats in r11 now doze within a few ticks of a calm hold)"
   },
   {
    "species": "float",
@@ -850,15 +850,20 @@
    "cols": 8,
    "scale": 4,
    "natural": {
-    "t": 20,
-    "pin": true
+    "t": 0,
+    "cycle": 3,
+    "pin": false
    },
    "waitFor": {
     "behaviour": 2,
     "max": 5400
    },
    "name": "sheet-lintel-strike-unprompted",
-   "note": "the gallery's own Lintel striking on its own: no spawn, no order (CM8)"
+   "note": "the gallery's own Lintel striking on its own: no spawn, no order (CM8). Polish (I3): from cycle 3 t 0 with the clock free. Under R13 and R15 the Lintel hunts only when hungry (one catch feeds it two tides), so on seed 1 the watched r11 Lintel does not strike at cycle 1's low slack; it strikes about 9 s into cycle 3",
+   "tile": [
+    11,
+    19
+   ]
   },
   {
    "species": "lintel",
@@ -2017,14 +2022,14 @@
       "to": 30
      },
      {
-      "name": "tail tip passes the old side 3 ticks late (t12)",
+      "name": "tail tip full length on the new side (t12)",
       "d": 12,
       "phase": 3,
       "expr": "tail.x-pos.x",
       "event": "cross",
       "from": 0,
       "to": 30,
-      "value": 0,
+      "value": 15,
       "op": ">="
      },
      {
@@ -2244,8 +2249,8 @@
    "note": "R12 alive details and the blink; the curl starts after 300 ticks still",
    "design": {
     "anchor": {
-     "at": -120,
-     "why": "the player has stood still since the setup's 120-tick settle, before the sheet"
+     "at": -105,
+     "why": "the landing tick: the rig's still count starts when the player lands, about 15 ticks into the setup's 120-tick settle (polish, Mo2)"
     },
     "rest": 120,
     "keys": [
@@ -2347,8 +2352,8 @@
     "rest": -1,
     "keys": [
      {
-      "name": "anticipation: hull 1 px back (t0-3)",
-      "d": 2,
+      "name": "anticipation: hull 1 px back (t0; the anchor is the first moved pixel)",
+      "d": 0,
       "phase": 3,
       "expr": "centre.a",
       "event": "min",
@@ -2392,13 +2397,13 @@
       "to": 20
      },
      {
-      "name": "keel at rest (about t35)",
+      "name": "keel at rest (about t35, before the next dart)",
       "d": 35,
       "phase": 30,
       "expr": "part.a-centre.a",
       "event": "stop",
       "from": 0,
-      "to": 60
+      "to": 45
      },
      {
       "name": "trailing pad steps (about t6)",
@@ -2523,19 +2528,9 @@
       "to": 69,
       "gap": 4,
       "min": 1
-     },
-     {
-      "name": "slot NARROW (0.5-1.5) on t-2 before the hop",
-      "d": -2,
-      "phase": 1,
-      "expr": "slot",
-      "event": "value",
-      "range": [
-       0.5,
-       1.5
-      ]
      }
-    ]
+    ],
+    "note": "R15: a shut Stud has no slot to narrow; the hop is scored on its ease, its jolt and its untwin"
    },
    "note": "a creeping Stud that creeps for 70 ticks or more (no spawn, no order)"
   },
@@ -2915,12 +2910,11 @@
    "note": "the procession under r21's low roof (no spawn, no order)",
    "design": {
     "anchor": {
-     "expr": "centre.y",
-     "event": "firstStep",
-     "value": 1,
+     "expr": "pos.y",
+     "event": "start",
      "from": 0,
      "minus": 12,
-     "why": "the beam first sinks 1 px in a tick (duck action t12, after 12 ticks of anticipation)"
+     "why": "the beam starts down (duck action t12, after 12 ticks of anticipation; polish, Mo2: firstStep of 1 px was fragile)"
     },
     "rest": -1,
     "keys": [
@@ -2939,8 +2933,8 @@
       "phase": 30,
       "expr": "centre.y",
       "event": "max",
-      "from": 0,
-      "to": 150
+      "from": 12,
+      "to": 54
      }
     ],
     "note": "knees and pads are not keyed: the Lintel walks while it ducks, so its knees move on every step"

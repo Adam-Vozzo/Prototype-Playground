@@ -164,6 +164,9 @@ interface LintelRig {
   settle: number; jolt: number; shift: number; shiftT: number; ringT: number; countT: number; shown: number; lastLand: number; ringLand: boolean; ringIdle: boolean;
   lastStrikeT: number; lastLiftT: number; ringTell: boolean;   // the tell's rings (t6, t18), seen across frames
   drips: Float32Array; dripN: number;                          // after the lift: x, y, vy per drip
+  // Mo2 (MOTION 3.4 duck): the drawn anticipation, the hips 1 px up before the beam ducks under a
+  // roof it is walking toward. duckT: ticks into it (-1 none); duckOut: ticks into its release
+  duckT: number; duckOut: number; prevBx: number; prevHipH: number; duckUp: number;
 }
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -593,6 +596,9 @@ function startStrike(s: LintelSim, prey: number): void {
 /** The beam's offset in the tell: 0 until RISE_AT, then up RISE px on straightening knees over
  *  RISE_T ticks (smooth), held. Negative is up. */
 const tellRise = (t: number): number => -LINTEL.RISE * smooth((t - LINTEL.RISE_AT) / LINTEL.RISE_T);
+/** The tell's rise as drawn (Mo2): the same 2 px over the same ticks, eased out (1 - (1 - u)^3), so
+ *  its first whole pixel shows on t7, not t9. Cosmetic: the sim keeps tellRise. */
+const tellRiseDrawn = (t: number): number => { const u = clamp01((t - LINTEL.RISE_AT) / LINTEL.RISE_T); return -LINTEL.RISE * (1 - (1 - u) ** 3); };
 /** The beam's offset in the drop, d ticks after the tell: from +RISE up to SINK down (smooth). */
 const dropSink = (d: number): number => -LINTEL.RISE + (LINTEL.SINK + LINTEL.RISE) * smooth(d / LINTEL.SINK_T);
 
@@ -941,12 +947,15 @@ function animate(i: number, env: DrawEnv): void {
   let r = st.rig[i] as LintelRig | null;
   if (!r) {
     r = { settle: 0, jolt: 0, shift: 0, shiftT: 120, ringT: 90, countT: 0, shown: 0, lastLand: 999, ringLand: false, ringIdle: false,
-      lastStrikeT: -1, lastLiftT: -1, ringTell: false, drips: new Float32Array(DRIPS * 3), dripN: 0 };
+      lastStrikeT: -1, lastLiftT: -1, ringTell: false, drips: new Float32Array(DRIPS * 3), dripN: 0,
+      duckT: -1, duckOut: -1, prevBx: s.bx, prevHipH: s.hipH, duckUp: 0 };
     st.rig[i] = r;
   }
   const cos = env.sim.rng.cosmetic;
   // alive detail 1: on a landing the beam settles 1 px onto the planted leg, the comb jolts 1 px
-  if (s.landT < r.lastLand) { r.settle = 12; r.jolt = 2; r.ringLand = true; }
+  // (MOTION 3.4 step, Mo2: the comb jolts on the contact tick and the next, t42-43, back t44; the
+  // beam drops onto the planted leg a tick after contact, t43, and is back by t54)
+  if (s.landT < r.lastLand) { r.settle = 13; r.jolt = 3; r.ringLand = true; }
   r.lastLand = s.landT;
   if (r.settle > 0) r.settle--;
   if (r.jolt > 0) r.jolt--;
@@ -974,7 +983,37 @@ function animate(i: number, env: DrawEnv): void {
   else if (r.countT > 0) r.countT--;
   else if (r.shown > 0) { r.shown--; r.countT = 12; }
   if (--r.ringT <= 0) { r.ringIdle = true; r.ringT = 120 + Math.floor(cos.next() * 120); }
+  duckAnticipation(env, s, r);
 }
+
+/** The duck's anticipation (MOTION 3.4: 12 ticks, hips rise 1 px), drawn: the sim ducks when the
+ *  roof comes over the beam's span, so the rig looks DUCK_LOOK px ahead (what a walking beam covers
+ *  in 12 ticks), and when the roof there is lower than the beam, the hips rise 1 px (peak on t6)
+ *  and come back down by t12, as the sim's duck begins. Cosmetic: the sim reads none of it. */
+function duckAnticipation(env: DrawEnv, s: LintelSim, r: LintelRig): void {
+  const v = s.bx - r.prevBx, sinking = s.hipH < r.prevHipH - 0.01;
+  r.prevBx = s.bx; r.prevHipH = s.hipH;
+  const busy = s.strikeT >= 0 || s.liftT >= 0 || env.reducedMotion;
+  if (r.duckT < 0 && !busy && Math.abs(v) > 0.05 && !sinking) {
+    const now = beamRoom(env.sim, s.bx, s.span, s.feet[0].y, s.feet[1].y);
+    const then = beamRoom(env.sim, s.bx + Math.sign(v) * DUCK_LOOK, s.span, s.feet[0].y, s.feet[1].y);
+    // (room for the 1 px: no roof within reach here, the cap HIP_H, or a roof 1 px clear)
+    if ((now >= LINTEL.HIP_H || now >= s.hipH + 1) && then > 0 && then < s.hipH - 0.5 && r.duckOut < 0) r.duckT = 0;
+  }
+  if (r.duckT >= 0) {
+    r.duckT++;
+    if (r.duckT > DUCK_ANT + 1 || busy) { r.duckT = -1; r.duckOut = 1; }
+  }
+  // one anticipation a roof: no new one until the beam has stood clear of a roof again
+  if (r.duckOut > 0 && !sinking && s.hipH >= LINTEL.HIP_H - 0.5 && r.duckT < 0) r.duckOut = -1;
+  // up over 7 ticks, down over 6: the look ahead sees the roof a tick before the anticipation's t0,
+  // so the peak falls on t6 and the last of it on the duck's first tick
+  const h = DUCK_ANT / 2 + 1;
+  r.duckUp = r.duckT >= 0 ? (r.duckT <= h ? smooth(r.duckT / h) : 1 - smooth((r.duckT - h) / (DUCK_ANT / 2))) : 0;
+}
+/** px the duck's anticipation looks ahead: 12 ticks of a walking beam (about 0.55 px a tick). */
+const DUCK_LOOK = 7;
+const DUCK_ANT = 12;
 
 const knee = new Float32Array(4);
 const kOutQ = new Float32Array(2);
@@ -1066,9 +1105,19 @@ function draw(i: number, env: DrawEnv): void {
   // the beam: hips with the rig's settle and idle weight shift
   let lx = s.hipL.x, ly = s.hipL.y, rx = s.hipR.x, ry = s.hipR.y;
   if (r && !rm) {
-    if (r.settle > 0 && s.landK >= 0) { const v = r.settle > 6 ? 1 : 0.5; if (s.landK === 0) ly += v; else ry += v; }
+    if (r.settle > 0 && r.settle <= 11 && s.landK >= 0) { const v = r.settle > 6 ? 1 : 0.5; if (s.landK === 0) ly += v; else ry += v; }
     if (r.shift < 0) ly += 1; else if (r.shift > 0) ry += 1;
   }
+  // the tell's rise drawn on MOTION 3.4's keys (Mo2): the gate leaves its rest on t6 and is risen
+  // 2 px by t16. The sim's smooth rise first showed a whole pixel on t9; drawn, it eases out (fast
+  // from the knees' first push, slow into the hold), the right hip a tick behind the left. A pose:
+  // it stays under reduced motion
+  if (s.strikeT >= 0 && s.strikeT <= LINTEL.TELL_T) {
+    ly += tellRiseDrawn(s.strikeT) - tellRise(s.strikeT);
+    ry += tellRiseDrawn(s.strikeT - 1) - tellRise(s.strikeT - 1);
+  }
+  // the duck's anticipation: hips 1 px up (duckAnticipation)
+  if (r && r.duckUp > 0) { ly -= r.duckUp; ry -= r.duckUp; }
   // the step's anticipation (MOTION 3.4, t0-12): the beam drawn 1 px back against the carry and
   // 1 px lower over the leg that will carry it, then carried from there (-1 to +c over t12-36). A
   // pose, not a cosmetic, so it stays under reduced motion (MOTION 2.14)

@@ -28,8 +28,9 @@
 //    with them and with water.flow, a cosmetic lean only: a drift moved rafts over the column, and
 //    the falling line then carried them down to r32, where Floats starve. The current starts when
 //    the ebb starts and stops when the pool is back at the crest (about t 180 to 214, WORLD.md 2.3);
-//    swimming up the column is impossible while it runs. Silt specks stream in the column (they
-//    ride water.flow and the spill), so the current, and the flood's upward one, read in a still.
+//    swimming up the column is impossible while it runs. It is drawn by fx/particles.ts on the
+//    stair's lips and landings (round-2 polish: the silt specks this file streamed down the open
+//    column read as rain, A2's request).
 //
 // Every door is drawn here, every frame, shut or open: the bake paints every door open
 // (GridExt.bakeView), so the picture follows the door whenever its room was baked. A shut door
@@ -171,10 +172,11 @@ function drawShut(env: DrawEnv, world: WorldGrid, d: DoorRec, dy: number): void 
 
 /** A rigid iron plate `len` x `thick` px about a hinge (u = (cos a, sin a) along it, n across, on
  *  the `nSign` side), rasterised into a mask and inked as the bake inks iron: S1 on faces open
- *  above, K3 on the sides, K2 underneath, K0 with the iron hatch inside. Its shape never changes. */
+ *  above (or `lit`), K3 on the sides, K2 underneath, K0 with the iron hatch inside. Its shape never
+ *  changes. */
 const PLATE_R = 32;
 const plateMask = new Uint8Array((2 * PLATE_R) * (2 * PLATE_R));
-function drawPlate(env: DrawEnv, hx: number, hy: number, a: number, len: number, thick: number, nSign: number): void {
+function drawPlate(env: DrawEnv, hx: number, hy: number, a: number, len: number, thick: number, nSign: number, lit: Pal | -1 = -1): void {
   const ux = Math.cos(a), uy = Math.sin(a);
   const nx = -uy * nSign, ny = ux * nSign;
   const bx = Math.floor(hx) - PLATE_R, by = Math.floor(hy) - PLATE_R, S = 2 * PLATE_R;
@@ -186,12 +188,13 @@ function drawPlate(env: DrawEnv, hx: number, hy: number, a: number, len: number,
   }
   const at = (x: number, y: number) => x >= 0 && y >= 0 && x < S && y < S && plateMask[y * S + x] === 1;
   const layer = env.layer;
-  const cut: Pal = env.sim.view.room >= 0 && Math.floor(env.sim.view.room / MAP_COLS) === 0 ? P.A2 : P.S1;
+  const cut: Pal = lit >= 0 ? lit as Pal : env.sim.view.room >= 0 && Math.floor(env.sim.view.room / MAP_COLS) === 0 ? P.A2 : P.S1;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     if (!at(x, y)) continue;
     const up = !at(x, y - 1), dn = !at(x, y + 1), side = !at(x - 1, y) || !at(x + 1, y);
     const wx = bx + x, wy = by + y;
     if (up || dn || side) layer.put(wx, wy, up ? cut : side ? P.K3 : P.K2, DYN.INK, 0);
+    else if (lit >= 0 && !at(x, y - 2)) layer.put(wx, wy, P.S1, DYN.INK, 0);    // a lit face is 2 px deep
     else layer.put(wx, wy, (wx + wy) % 4 === 0 ? P.K2 : P.K0, DYN.INK | DYN.KEEP_WET, 0);
   }
 }
@@ -278,7 +281,9 @@ export function createMovers(world: WorldGrid): MoversExt {
       let a = 0;
       if (sinceLift >= 0 && sinceLift < CLACK.LIFT_T) a = SHUT * (1 - sinceLift / CLACK.LIFT_T);
       else if (sinceLift >= CLACK.LIFT_T && sinceLift < CLACK.LIFT_T + 2) a = -1 / len;
-      drawPlate(env, hx, hy, a, len, thick, -1);
+      // round-2 polish (A2's request): the raised plate's top face is lit (S2), so open reads at 1x
+      // as a bright bar over a dark hole and shut as a dark panel in its wall
+      drawPlate(env, hx, hy, a, len, thick, -1, P.S2);
       return;
     }
     // shut: slammed on DROP_T, 1 px rebound, then flush in its wall as the bake drew iron
@@ -362,51 +367,14 @@ export function createMovers(world: WorldGrid): MoversExt {
     for (const m of spillMovers) list.push(m);
   }
 
-  /** A current box: carries what is in it at (kx, ky) x the spill speed (set in update). Its draw
-   *  is the silt in the column: specks that ride the water's whole current (water.flow and the spill). */
+  /** A current box: carries what is in it at (kx, ky) x the spill speed (set in update). It draws
+   *  nothing: round-2 polish (A2's request), the specks it streamed down the open column read as
+   *  rain; fx/particles.ts draws the current on the stair's lips and landings instead. */
   function makeSpill(id: string, room: number, x: number, y: number, w: number, h: number, kx: number, ky: number): Mover {
-    const N = ky ? 26 : 0;
-    const sx = new Float32Array(N), sy = new Float32Array(N), sn = new Uint32Array(N);
-    for (let k = 0; k < N; k++) { sx[k] = x + hash2(k, 1, 71) * w; sy[k] = y + hash2(k, 2, 71) * h; sn[k] = k; }
-    let last = -1;
-    const flow = new Float32Array(2);
     const m: Mover = {
       id, room, x, y, w, h, vx: 0, vy: 0, solid: false,
       update(_clock: Clock) { m.vx = kx * spill; m.vy = ky * spill; },
-      draw(env: DrawEnv) {
-        if (!N) return;
-        const water = env.sim.water, tick = env.sim.tick;
-        const steps = last < 0 || env.reducedMotion ? 0 : Math.max(0, Math.min(6, tick - last));
-        last = tick;
-        for (let k = 0; k < N; k++) {
-          let px = sx[k], py = sy[k];
-          water.flow(px, py, flow);
-          const v = flow[1] + m.vy;
-          if (steps) {
-            py += v * steps * DT;
-            px += flow[0] * steps * DT;
-            const dry = !(water.depth(px, py) > 1) || world.solidAt(px, py, WHO.ANIMAL);
-            if (py < y || py >= y + h || px < x || px >= x + w || dry) {
-              // a new speck where the water comes from: the top of the wet column when it runs down
-              sn[k] += N;
-              px = x + 1 + hash2(sn[k], 3, 73) * (w - 2);
-              if (v >= 0) {
-                const s = water.surfaceY(px, y + 1);
-                py = (s === s ? Math.max(y, s) : y) + 1 + hash2(sn[k], 4, 73) * 6;
-              } else py = y + h - 1 - hash2(sn[k], 4, 73) * 6;
-            }
-            sx[k] = px; sy[k] = py;
-          }
-          const speed = Math.abs(v);
-          if (speed < 3 || !(water.depth(px, py) > 1) || world.solidAt(px, py, WHO.ANIMAL)) continue;
-          // a streak along the current: longer as it runs faster; the head leads
-          const len = Math.max(1, Math.min(5, Math.round(speed / 14)));
-          const dir = v > 0 ? -1 : 1;
-          const ix = Math.floor(px), iy = Math.floor(py);
-          env.layer.put(ix, iy, P.W5, DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW, 0);
-          for (let j = 1; j < len; j++) env.layer.put(ix, iy + dir * j, j < 2 ? P.W4 : P.W3, DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW, 0);
-        }
-      },
+      draw(_env: DrawEnv) { /* fx/particles.ts */ },
     };
     return m;
   }
@@ -501,7 +469,7 @@ export function createMovers(world: WorldGrid): MoversExt {
 // stood at the end of the last one (`top`), and its velocity is this tick's move: the rider's feet
 // are on `top`, the carry takes them to `top + move`, and the deck is drawn there. On the way down
 // player.ts cannot carry a body faster than 0.5 px a tick: the deck drops away under it, as a crank
-// lets go of a load, and it falls the 0 to 3 px back onto it (CONTRACT: see the request below).
+// lets go of a load, and it falls the 0 to 3 px back onto it (see the note below).
 //
 // It never shuts on anyone (MOTION.md 4: no part may close on the player without warning; here it
 // never closes at all). Each tick, before the box is moved, the player's box (from the head chunk
@@ -513,11 +481,11 @@ export function createMovers(world: WorldGrid): MoversExt {
 // deck goes back to its feet and waits there. Animals are pushed out by kit/body.ts as for any
 // solid mover.
 //
-// CONTRACT (player/player.ts, contracts.ts PlayerView; owner: player): (1) carry a rider on a solid
-// mover before the half steps, with a tolerance of |vy| DT + 0.5 px, and let a body on a sinking
-// mover follow it down (today a sinking deck drops away from a rider faster than 0.5 px a tick);
-// (2) publish the collision box in PlayerView (x0, y0, w, h), so a mover does not have to infer it
-// from the head chunk.
+// Round 3 (the integrator's answer to X1's request, polish pass): player.ts is to carry a rider on a
+// solid mover before its half steps, with a tolerance of |vy| DT + 0.5 px, so a body follows a sinking
+// deck down, and PlayerView is to publish the collision box (x0, y0, w, h) so this does not infer it
+// from the head chunk. Both wait for round 3: changing the carry changes the player's physics on every
+// mover and the walk's routes, which a polish pass does not re-tune; the rider here is never trapped.
 interface CrossheadRec {
   readonly mover: Mover;
   readonly info: { top: number; target: number; since: number; held: number };
@@ -574,37 +542,51 @@ function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | n
     // the player's box, as near as PlayerView gives it (level bodies; see the CONTRACT above)
     const pv = env.player;
     const dx = pv.wx - prevWx;
-    if (!(Math.abs(dx) < 20)) { head = 0; facing = 1; }
+    if (!(Math.abs(dx) < 20)) head = facing * PLAYER_BODY.HEAD_OFF;   // placed (player.ts placeBox keeps its facing)
     else if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1;
     const want = facing * PLAYER_BODY.HEAD_OFF;
     head = head < want ? Math.min(want, head + 1) : Math.max(want, head - 1);
     prevWx = pv.wx;
-    const bh = pv.sneaking || pv.curled || !pv.alive ? PLAYER_BODY.LOW_H : PLAYER_BODY.RUN_H;
-    const py0 = pv.wy - bh / 2, py1 = pv.wy + bh / 2;
+    // Its height: 5 px (low) when PlayerView says so (sneaking, curled, dead) or when its feet as a
+    // low body stand on a tile edge or on the deck (a crawl under a ceiling is low and not
+    // 'sneaking'); 6 px (stand) when its feet as a standing body do; else either (a body in the
+    // air or the water that could not stand up: player.ts keeps it low), and each test below takes
+    // the side of that doubt that keeps the deck off it.
+    const lowFeet = pv.wy + PLAYER_BODY.LOW_H / 2, runFeet = pv.wy + PLAYER_BODY.RUN_H / 2;
     const cx = pv.wx - head, half = PLAYER_BODY.RUN_W / 2;
+    const swims = env.water.depth(cx, pv.wy) > 1;                 // player.ts swims a body whose middle is 1 px under
+    const on = (y: number) => !swims && (Math.abs(y - Math.round(y / TILE) * TILE) < 0.01 || Math.abs(y - (top + move)) < 0.01);
+    const low = pv.sneaking || pv.curled || !pv.alive || on(lowFeet);
+    const run = !low && on(runFeet);
+    const hMin = low ? PLAYER_BODY.LOW_H : run ? PLAYER_BODY.RUN_H : PLAYER_BODY.LOW_H;
+    const hMax = low ? PLAYER_BODY.LOW_H : PLAYER_BODY.RUN_H;
+    const topHi = pv.wy - hMax / 2, topLo = pv.wy - hMin / 2;     // its top: highest and lowest it can be
+    const botHi = pv.wy + hMin / 2, botLo = pv.wy + hMax / 2;     // its feet, the same
     const xo = cx - half < X1 && cx + half > X0;                                  // over the deck, as estimated
     const reachW = half + PLAYER_BODY.HEAD_OFF;
     const xc = pv.wx - reachW < X1 && pv.wx + reachW > X0;                        // over it, whichever way it faces
 
     // 1. the move of the last tick, checked against where the body ended up
     let at = top + move;
-    if (move < 0 && py1 > at + 0.05 && py0 < at + H) {
+    if (move < 0 && botLo > at + 1e-3 && topHi < at + H) {
       // the deck rose into the body: a rider stopped by a ceiling, or a body that came down onto it
-      if (xo || (xc && underCeiling(world, pv.wx - reachW, pv.wx + reachW, py0))) at = Math.min(top, py1);
-    } else if (move > 0 && xo && py0 >= top + H - 0.05 && py0 < at + H) {
-      at = Math.max(top, py0 - H);                                                // it sank onto a body below
+      if (xo || (xc && underCeiling(world, pv.wx - reachW, pv.wx + reachW, topHi))) at = Math.min(top, botLo);
+    } else if (move > 0 && xo && topLo >= top + H - 1e-3 && topHi < at + H) {
+      at = Math.max(top, topHi - H);                                              // it sank onto a body below
     }
+    // the last resort: a body inside the box it would meet (it moved in, or was put there) is let
+    // out on the side its middle is on
+    if (xo && botHi > at + 1e-3 && topLo < at + H - 1e-3) at = pv.wy > at + H / 2 ? topHi - H : botLo;
     top = at;
 
     // 2. this tick's move: toward the crank, at VMAX at most, stopping at a body in its path
     const target = targetAt(tick);
     let m = Math.max(-CROSS.VMAX, Math.min(CROSS.VMAX, target - top));
-    // a body above it that it would not carry (not on it, or swimming: player.ts carries a body on
-    // its feet only), and a body below it
-    const swims = env.water.depth(cx, pv.wy) > 1;
-    const onIt = Math.abs(py1 - top) <= 0.05 && !swims;
-    if (xo && m < 0 && !onIt && py1 <= top + 0.05 && py1 > top + m) m = Math.min(0, py1 - top);
-    if (xo && m > 0 && py0 >= top + H - 0.05 && py0 < top + H + m) m = Math.max(0, py0 - top - H);      // a body below
+    // a body above it that it would not carry (not standing on it, or swimming: player.ts carries
+    // a body on its feet only), and a body below it
+    const onIt = !swims && (low || run) && Math.abs(botLo - top) <= 0.01;
+    if (xo && m < 0 && !onIt && botHi <= top + 1e-3 && botLo > top + m) m = Math.min(0, botLo - top);
+    if (xo && m > 0 && topLo >= top + H - 1e-3 && topHi < top + H + m) m = Math.max(0, topHi - top - H);   // a body below
     move = m;
     mover.y = top; mover.vy = move / DT;
     info.top = top + move; info.target = target; info.since = sinceBeat(tick);

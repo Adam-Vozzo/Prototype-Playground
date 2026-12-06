@@ -263,7 +263,7 @@ export interface PlayerRig {
 }
 
 const SEED = 0x51a7;                               // the player's own seed for its alive details
-const IDLE_LOOK = 300, LOOK_T = 12, CURL_TAIL_AT = 314, CURL_TAIL_T = 30;
+const IDLE_LOOK = 300, CURL_TAIL_AT = 314, CURL_TAIL_T = 30;
 const BREATH_T = 180;
 
 export function createRig(): PlayerRig {
@@ -316,7 +316,7 @@ export function createRig(): PlayerRig {
   // is held on the body's line and the tip is drawn at its key offset: px behind the rest line
   // (along the body, away from the snout) and px up; points 5-6 take 1/3 and 2/3 of it. Between
   // keyed windows the rope simulates as before (R14 4: pose to pose, simulated between).
-  let tailKeyed = false, tkBack = 0, tkUp = 0;
+  let tailKeyed = false, tkBack = 0, tkUp = 0, tkWhip = false;   // whip: the bend is at the tip (the stroke)
   // the body's sub-pixel snap of the last draw (the tracked points are the rig's own, before it)
   let snapX = 0, snapY = 0;
   // run-stop: hips 1 px lower t1-5 (drawn on the spine points, after their springs)
@@ -467,7 +467,9 @@ export function createRig(): PlayerRig {
       if (tStart <= 14 && ground) {
         if (tStart <= 2) { hipBack = 1; headDip = 1; }
         if (tStart <= 6) stretchFront = Math.max(stretchFront, 0.33);
-        if (tStart >= 6 && tStart <= 8) headAhead = 1;
+        // the overshoot peaks on t6 and eases back (whole pixel t6-8); not inside a turn, whose run
+        // restarts as the body comes round (Mo2: it held the head 1 px out t11-13 of the turn)
+        if (tStart >= 6 && tStart <= 8 && tTurn > 24) headAhead = 1 - 0.15 * (tStart - 6);
       }
       // run-stop: hips 1 px lower and front 1 px longer t0-5, head 1 px past t5-7 and at rest on t8,
       // the tail's keys below. The rig sees the stop one tick late (physics still moves a whole
@@ -475,8 +477,9 @@ export function createRig(): PlayerRig {
       // keys are laid one tick earlier on tStop (Mo2: head at rest measured t10 against t8)
       stopDip = 0;
       if (tStop <= 20 && ground) {
-        if (tStop <= 4) { stopDip = 1; stretchFront = Math.max(stretchFront, 0.33); }
-        if (tStop >= 4 && tStop <= 6) headAhead = 1;
+        // (a turn's slowdown keeps the push-off's length but not the stop's dip and overshoot)
+        if (tStop <= 4) { stopDip = tTurn > 24 ? 1 : 0; stretchFront = Math.max(stretchFront, 0.33); }
+        if (tStop >= 4 && tStop <= 6 && tTurn > 24) headAhead = 1;
       }
       // the run cycle: hips dip 1 px once a stride (stride ticks 1-2)
       if (ground && speed >= 4) {
@@ -507,9 +510,11 @@ export function createRig(): PlayerRig {
         if (nextBlink === nextFlick) nextBlink++;
       } else blinkT++;
       breathOn = alive && still >= 30 && ((tick + breath0) % BREATH_T) < BREATH_T / 2;
-      lookOn = alive && still >= IDLE_LOOK ? smooth(span(still, IDLE_LOOK, LOOK_T)) : 0;
-      tailCurl = alive && still >= CURL_TAIL_AT ? smooth(span(still, CURL_TAIL_AT, CURL_TAIL_T)) : 0;
       if (still === IDLE_LOOK) pickLook(b);
+      // the look is 1 px: it is drawn whole from t300 (a 1 px move over 12 ticks shows as one step
+      // on its middle tick, t306: Mo2), and holds
+      lookOn = alive && still >= IDLE_LOOK ? 1 : 0;
+      tailCurl = alive && still >= CURL_TAIL_AT ? smooth(span(still, CURL_TAIL_AT, CURL_TAIL_T)) : 0;
       tailKeys(b, ground, reducedMotion);
 
       /* ---- the spine ---- */
@@ -595,7 +600,8 @@ export function createRig(): PlayerRig {
         // a keyed window: the tip lies on its rest target (the body's line, no spring lag), the
         // rope between it and the hip, still (it simulates again from there when the window ends);
         // the key offset is drawn in drawSpine
-        const tx = tgt[14], ty = tgt[15];
+        // (on the ground the front's stretch does not push the tip back: the hip-to-tip run gives it)
+        const tx = tgt[14] + (ground ? facing * 3 * stretchFront : 0), ty = tgt[15];
         for (let k = 1; k < 4; k++) {
           const o = k * 4, x = mix(pts[8], tx, k / 3), y = mix(pts[9], ty, k / 3);
           tail[o] = x; tail[o + 1] = y; tail[o + 2] = x; tail[o + 3] = y;
@@ -714,15 +720,17 @@ export function createRig(): PlayerRig {
   /** The tail tip's keyed poses this tick (MOTION 3.1; Mo2): sets tailKeyed, tkBack, tkUp. The
    *  latest event's keys win (a stop replaces a start's trail, a take-off replaces both). */
   const tailKeys = (b: BodyPose, ground: boolean, rm: boolean) => {
-    tailKeyed = false; tkBack = 0; tkUp = 0;
-    if (rm || !b.alive || b.pose === 'climb' || b.pose === 'curl') return;
+    tailKeyed = false; tkBack = 0; tkUp = 0; tkWhip = false;
+    if (rm || !b.alive || b.pose === 'climb' || b.pose === 'curl' || tTurn <= 30) return;   // a turn draws its own tail
     if (b.air && tTake <= 8) {
       // take-off: the tail hangs, lowest (2 px under the body line) on t3, level on t8
       const t = tTake;
       tailKeyed = true; tkUp = -(t < 1 ? 0 : t < 3 ? 1 : t < 5 ? 2 : t < 8 ? 1 : 0);
-    } else if (isSwim && tStroke <= 8) {
-      // the stroke: the tip sweeps an arc 3 px down and back up, lowest on t4
-      tailKeyed = true; tkUp = -3 * Math.sin((tStroke / 8) * Math.PI);
+    } else if (isSwim) {
+      // the stroke: the tip sweeps an arc 3 px down and back up, lowest on t4 (pulled in along the
+      // body so the tail keeps its length); the glide: trailing straight (MOTION 3.1 swim)
+      tailKeyed = true; tkWhip = true; tkUp = tStroke <= 8 ? -3 * Math.sin((tStroke / 8) * Math.PI) : 0;
+      tkBack = -(TAIL_LEN - Math.sqrt(TAIL_LEN * TAIL_LEN - tkUp * tkUp));
     } else if (ground && tStop <= 19 && tStop < tStart) {
       // run-stop (tStop 0 is t1): the tip swings forward 1 px, 2 px and 1 px up at t5, settles t20
       const t = tStop + 1;
@@ -899,7 +907,10 @@ export function createRig(): PlayerRig {
     // the tail tip's key offset (tailKeys) and the run-stop's dip of the hips, drawn over the
     // simulated spine (ground, air and water only: the keys are not laid on a climb)
     if (tailKeyed) {
-      for (let k = 1; k < 4; k++) { dp[(4 + k) * 2] += -facing * tkBack * (k / 3); dp[(4 + k) * 2 + 1] -= tkUp * (k / 3); }
+      for (let k = 1; k < 4; k++) {
+        const w = tkWhip ? WHIP[k] : k / 3;
+        dp[(4 + k) * 2] += -facing * tkBack * w; dp[(4 + k) * 2 + 1] -= tkUp * w;
+      }
     }
     if (stopDip > 0 && b.pose !== 'climb') for (let i = 2; i <= 6; i++) dp[i * 2 + 1] += stopDip * (i === 2 ? 0.5 : 1);
     // snap: the snout's pixel decides the whole body's sub-pixel offset (techniques 2.8 item 41)
@@ -1028,6 +1039,11 @@ const TURN_LATE = [0, 0, 0, 0, 0, 0, 0, 0];
 /** The light at the body (all lights, its own lamp included) below which the rim shows B3: about
  *  L* 24 on the mid-grey wall the composite's RIM_DARK compares against. */
 const RIM_LIGHT = 0.6;
+/** The stroke's sweep by tail point (5, 6, 7): the thin end bends, the thick root stays on the
+ *  body's line, so the sweep moves fewer pixels (the swim's drawn area stays inside 15 %). */
+const WHIP = [0, 0, 0.35, 1];
+/** The tail from the hip (spine point 4) to the tip's drawn pixel, px: 3 segments and 1.5. */
+const TAIL_LEN = 3 * SEG + 1.5;
 /** The longest drawn leg stub, hip to foot point, px. */
 const LEG_MAX = 1.5;
 /** Take-off stretch per front segment, px: MOTION 3.1 says 0.5 (front 7.5 to 9 px); the pitched
@@ -1036,5 +1052,5 @@ const TAKE_LEN = 0.6;
 /** The tail's own turn: it starts TAIL_LATE ticks after the body, drawn at TAIL_SHORT of its
  *  length until it comes round, then out to full length and 16 % of the move past (the tip about
  *  1 px past its rest place). Shorter than 0.55 drops the drawn area under 56 px (R14 1). */
-const TAIL_TURN = makeMove(0, 9, 1, 10, 0, 0.16, EASE.SMOOTH);
+const TAIL_TURN = makeMove(0, 9, 6, 10, 0, 0.12, EASE.SMOOTH);   // Mo2: past rest t12-18, at rest t24 (was over 1: rest t19)
 const TAIL_LATE = 3, TAIL_SHORT = 0.55, TAIL_SHORT_WET = 0.75;

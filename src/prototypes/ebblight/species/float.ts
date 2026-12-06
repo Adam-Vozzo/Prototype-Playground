@@ -701,6 +701,13 @@ function animate(i: number, env: DrawEnv): void {
     reset(r.bob, y + (sunk ? 2 : 0)); reset(r.keel, 0); reset(r.lean, 0); r.tilt = 0;
   } else {
     track(r.bob, y + (sunk ? 2 : 0));
+    // the keel swings opposite the dart (MOTION 3.2, FOLLOW.KEEL's pendulum): kicked as the action
+    // starts, so it moves on t5, passes rest by 1 px and is still by about t35 (Mo2: the
+    // acceleration alone never moved it a whole pixel)
+    if (s.dartT >= 0) {
+      const m = s.dartFlee ? FLEE : DART[Math.abs(s.dartLen)];
+      if (m && s.dartT === m.ant + 1) r.keel.yd = -(s.dartLen > 0 ? 1 : -1) * KEEL_KICK;
+    }
     track(r.keel, Math.max(-1, Math.min(1, -r.ax * 0.8)));
     // WD4: a current leans it too (the dome lags the keel the water pushes): 1 px at 20 px/s
     track(r.lean, Math.max(-1, Math.min(1, -vx / 60 - currentX(env.sim, x, y) / LEAN_FLOW)));
@@ -714,12 +721,8 @@ function animate(i: number, env: DrawEnv): void {
     const home = padHome(s, x, k);
     const ln = env.sim.water.surfaceY(r.pad[k], y + 2);
     const lineNow = ln === ln ? ln : y;
-    if (r.t[k] >= 0) {
-      r.t[k]++;
-      const u = r.t[k] / PAD_TICKS;
-      r.pad[k] = r.from[k] + (r.to[k] - r.from[k]) * (u < 1 ? u * u * (3 - 2 * u) : 1);
-      if (r.t[k] >= PAD_TICKS) { r.t[k] = -1; if (r.rings < 2 && !sunk) r.ring[r.rings++] = r.pad[k]; }
-    } else {
+    const stepping = r.t[k] >= 0;
+    if (!stepping) {
       const other = r.t[1 - k] >= 0;
       const far = Math.abs(r.pad[k] - home) > 4;
       // alive detail 1: the line rippling under a planted pad makes it re-plant
@@ -729,6 +732,14 @@ function animate(i: number, env: DrawEnv): void {
         r.to[k] = far ? home + (vx > 0 ? 1 : vx < 0 ? -1 : 0) : r.pad[k] + (r.pad[k] < home ? 1 : -1);
         r.t[k] = 0; r.next = 1 - k;
       }
+    }
+    // the step moves from the tick it is decided on (Mo2: it showed 2 ticks after, at t8 of a dart
+    // against MOTION 3.2's t6)
+    if (r.t[k] >= 0) {
+      r.t[k]++;
+      const u = r.t[k] / PAD_TICKS;
+      r.pad[k] = r.from[k] + (r.to[k] - r.from[k]) * (u < 1 ? u * u * (3 - 2 * u) : 1);
+      if (r.t[k] >= PAD_TICKS) { r.t[k] = -1; if (r.rings < 2 && !sunk) r.ring[r.rings++] = r.pad[k]; }
     }
     // never past its fold (a wall is near): the pad is pulled in at once
     if (k === 0 && r.pad[k] < s.span0 + 1) r.pad[k] = Math.min(home, s.span0 + 1);
@@ -774,13 +785,38 @@ const MAP_DIM: Readonly<Record<string, number>> = { '#': T_BODY, r: T_RIM, o: T_
 const MAP_SHUT: Readonly<Record<string, number>> = { '#': T_BODY, r: T_RIM, o: T_BODY };
 const knee = new Float32Array(4);
 
+/** The keel's kick at a dart's action, px/s (with FOLLOW.KEEL and the dart's own push: it moves on
+ *  t4-5, swings 1 px, passes rest by 1 px and is still by about t35). */
+const KEEL_KICK = 20;
+
+/** Where a dart draws the hull (whole px), from its start and its tick (draw sees dartT 1..16 for
+ *  a 17-tick dart: t = dartT - 1). */
+function dartPixel(s: FloatSim): number {
+  const len = Math.abs(s.dartLen), dir = s.dartLen > 0 ? 1 : -1;
+  const m = s.dartFlee ? FLEE : DART[len];
+  const x0 = Math.floor(s.dartX0);
+  if (!m) return x0;
+  const t = s.dartT - 1;
+  let px: number;
+  if (t <= m.ant) px = m.ant > 0 ? -1 : 0;
+  else if (t < m.ant + m.act) px = Math.round(len * moveAt(m, t));
+  else if (t < moveTicks(m)) px = len + (m.overAmt > 0 ? 1 : 0);
+  else px = len;
+  return x0 + dir * px;
+}
+
 function draw(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   const r = st.rig[i] as FloatRig | null;
   const beh = st.behaviour[i];
-  const x = Math.floor(st.x[i]);
+  let x = Math.floor(st.x[i]);
   let ys = Math.round(r ? r.bob.y : st.y[i]);
+  // the dart drawn on its key pixels (MOTION 3.2; Mo2): 1 px back t0-3, the action rounded from
+  // the Move, +len+1 held from the overshoot (t9) to the settle's end, +len on t17 when the dart
+  // ends and the body is drawn where the sim has it again (len is whole, so the two meet). Floor of
+  // the sim's place showed the back step 2 ticks, reached +7 on t7 and settled on t13.
+  if (s.dartT >= 0 && !env.reducedMotion) x = dartPixel(s);
   const sunk = beh === B.SINK;
   const glow = st.glow[i];
   const tick = env.sim.tick;
@@ -849,6 +885,19 @@ function draw(i: number, env: DrawEnv): void {
     }
   }
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
+  if (env.motion.on && env.motion.id === i) {
+    // R14 1 (Mo2): the drawn area is the dome's flesh (above the line) and the hull and keel (below
+    // it); the outriggers are 1 px lines whose pixel count follows their IK, not a body's area. The
+    // sheet's own count took every dynamic pixel joined to the Float (a neighbour, a ring): 93.5 %
+    let flesh = 0, iron = 0;
+    const data = t.data;
+    for (let jy = 0; jy < t.h; jy++) for (let jx = 0; jx < t.w; jx++) {
+      const v = data[jy * t.w + jx];
+      if (v === 0 || v === T_LEG) continue;
+      if (t.oy + jy < ys) flesh++; else iron++;
+    }
+    env.motion.flesh = flesh; env.motion.iron = iron;
+  }
   // rings where the pads planted (T2 marks on the line, cosmetic)
   if (r && r.rings > 0) {
     for (let k = 0; k < r.rings; k++) env.sim.water.ringAt(Math.floor(r.ring[k]) | 0, ys | 0);
