@@ -20,6 +20,15 @@ The integrator found:
 - Sprouts count toward biomass as lit though none is painted. A1 and A2 have now built the
   painter and the light resolve: make `sproutsLit` and the biomass figure follow them (R13).
 
+**Added by the lead after the motion builder's report** (`RULINGS.md` R15, "Prey read the tell
+too"). For this one item you also own `species/lintel.ts`. A watched Lintel catches on nearly
+every strike (17 of 20), so under R13's economy it strikes about once in two tides and the strike
+is almost never seen. Make Floats under a Lintel answer its tell: they dart away on the second
+flash, and those still within 10 px of the comb's middle when it lands are caught. The Lintel
+strikes when it is hungry and prey is under its span. Aim: in r11 held in view, about one strike a
+low slack and about half of them catches; the unwatched catch rate set to the watched one as R13
+asks; the soak still passing.
+
 Deliver a Float that circulates: carried down on the ebb and back up on the flood through the
 same water links, so no room is a sink; a census of 30 to 50; births within 10 % of deaths; no
 room where more than a third of the map's Float starvations happen. No Lintel starves in 20 tides

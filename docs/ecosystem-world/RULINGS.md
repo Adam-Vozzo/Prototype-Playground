@@ -499,3 +499,26 @@ stills, so this is a ruling for the eye.
   top band under the line, the same pier silhouettes, the far colonnade read as light between
   them.
 - The emitter floor (0.5 % of pixels) is met with emitters, which this rule leaves alone.
+
+**After the light builder's pass** (the lead's look at its stills; these complete R15).
+
+- R15 stands. The green blobs are gone and a flooded room is lit water between dark shapes. Eleven
+  stills lost the rubric's middle-band check when the wash went, because the wash had been their
+  middle band. They get it back from water, not from a wash.
+- **A machine under water keeps its drawing.** Flat ink is for bodies. A machine or pier under the
+  line is drawn in the two or three darkest steps of its own wet ramp, with its ribs, rims, bolt
+  circles and cut lines kept, as ref-2 paints the volute. It must be nameable at 1x in a flood.
+- **A flood's middle values come from far water.** In ref-2 most of the width behind the water is
+  open far cistern, and near walls are only the piers. A tidal or drowned room whose flood still
+  fails the middle band opens more far bay behind its water (R12 asked for half the width; a room
+  that still fails needs more), with the far vanishing point on the flood line so the bright top
+  band is in view, as the light builder's experiment on r12 showed.
+- **A compare is staged as its reference is.** ref-2 has the line 2 px over the lid, Floats on the
+  line and their strings below; the r12 compare is taken at that moment of the tide.
+- **Prey read the tell too.** A strike can miss. Floats under a Lintel answer its tell: they dart
+  away on the second flash, and those still within 10 px of the comb's middle when it lands are
+  caught. The Lintel strikes when it is hungry and prey is under its span, so with misses a watched
+  Lintel strikes about once a low slack and catches about half the time. One catch still feeds it
+  for two tides (R13).
+- **A shut Stud has no slot to narrow.** `MOTION.md` 3.3's hop anticipation does not apply while
+  R12 keeps a creeping Stud shut; its hop is scored on its ease, its jolt and its untwin.
