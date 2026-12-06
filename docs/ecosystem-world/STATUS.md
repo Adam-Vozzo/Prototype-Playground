@@ -173,6 +173,9 @@ Everything asked for in round 1 is applied (the list is in this file's history a
    06:30 UTC on 6 December. Fixed pairs: art (Fable) with ecosystem (Opus); motion (Fable) with
    world (Opus); performance with repo (both Opus). The verdicts go to
    `rounds/round-2-critics.md`.
+   *At 09:45 UTC:* three verdicts are in: **art direction 4, ecosystem 4, world design 6** (round
+   1: 3, 3, 3). The usage limit stopped the motion, performance and repo critics; the run was
+   resumed (task `wa2hlozh5`) and the three finished verdicts replay from its journal.
 4. **Then**: the lead reads the verdicts and rules; `ROUNDS.md` gets round 2's entry; this file
    gets round 3's plan; a visual update; the pull request; merge on green. A critic on Opus whose
    verdict contradicts its own evidence is run again on Fable ("How agents are run").
