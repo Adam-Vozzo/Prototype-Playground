@@ -433,7 +433,15 @@ void main() {
       int fb = sw(SW_FOOD) ? floraNear(p, solid ? -1 : farStepped ? ${LAYER.FAR} : layer) : 0;
       int fed;
       col = wetRule(behind, kind, int(mk.g + 0.5), tank, dd, colH, wl, gWl, fb, thrR, band, fed);
-      if (fed > 0) { exact = 20 + fed; col = PAL[exact]; }
+      // R15, "a machine under water keeps its drawing": where the tank has taken a machine's last
+      // step (band 0: it would be ink) its iron and copper are drawn flat in the darkest steps of
+      // the machine's wet ramp, K1 V1 V2 (wetDraw: cut lines and grooves, plate, ribs rims and bolt
+      // heads), from the albedo and height the bake already holds. No light is read: ref-2's volute
+      // with its pools taken away. The steps climb from the bed with the tank, as every layer's do.
+      int mz = solid || farStepped || exIdx >= 0 || band != 0 ? -1
+             : wetDraw(lum(s2l(alb.rgb)), h0, (mflags & ${MARK.IRON}) != 0, (gflags & ${GEOM.COPPER}) != 0, u_ambUnder < 1.0);
+      if (mz >= 0) { int v = max(mz, fed); exact = v == 0 ? K1 : 20 + v; col = PAL[exact]; }
+      else if (fed > 0) { exact = 20 + fed; col = PAL[exact]; }
     }
     // the sub-palette of a wet pixel: the water's own (K W). Where the shaft stands in the water the
     // grate's wet palette, so the mirror of its lit stone may be S (AD8: never a Bayer border of two

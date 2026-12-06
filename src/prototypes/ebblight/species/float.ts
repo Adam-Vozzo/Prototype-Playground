@@ -75,6 +75,7 @@ export const FLOAT = {
   SEEK_S: 10,          // a count leaves for food at about one Float per SEEK_S seconds
   ROTATE_R: 0.7,       // a full pool takes a hungry newcomer only while its raft's mean reserve is over this
   FULL: 0.15,          // a Float at a tip grazes until its hunger is under this (a raft fills up to breed)
+  LIFT_S: 4,           // the flood lifts a drowned room's count at about one Float per LIFT_S seconds a node
 } as const;
 
 const B = { RAFT: 0, GRAZE: 1, LIGHT: 2, STARTLE: 3, SINK: 4, DOZE: 5, HUSH: 6, STRANDED: 7, CARRIED: 8 } as const;
@@ -971,6 +972,107 @@ function fallPoint(env: SimEnv, id: number, reach: number, salt: number): void {
   pxBuf[1] += (((h >>> 16) & 0xff) / 255 * 2 - 1) * 2;
 }
 
+/** Per sim: the tide phase (cycle * 4 + phase) in which a raft last landed on each node by being
+ *  carried. A carried raft stays where it lands until the tide's next phase (polish: rafts over a
+ *  room's capacity shuttled between rooms on every count step). */
+const landedBy = new WeakMap<object, Int32Array>();
+function landedOf(eco: Ecology, n: number): Int32Array {
+  let l = landedBy.get(eco);
+  if (!l || l.length !== n) { l = new Int32Array(n).fill(-1); landedBy.set(eco, l); }
+  return l;
+}
+const phaseKey = (env: SimEnv) => env.clock.tide.cycle * 4 + env.clock.tide.phase;
+
+/** Counted Floats on the pool of node `id` in room `rb` (nodes on the same line, the same width,
+ *  within that width of it), bodies included when rb is on screen. */
+function poolLoad(env: SimEnv, nav: Nav, rb: number, id: number, line: number, w: number): number {
+  nav.anchorPx(id, BODY.LINE, pxBuf);
+  const x = pxBuf[0], step = nav.step;
+  let n = 0;
+  for (const m of nav.table.byRoom[rb]) {
+    const c = env.eco.counts[m * SPECIES_COUNT + SPECIES.FLOAT];
+    if (c <= 0 || nav.poolWidth(m, step) !== w) continue;
+    const lm = nodeLine(env, nav, m);
+    nav.anchorPx(m, BODY.LINE, pxBuf);
+    if (lm === lm && Math.abs(lm - line) <= 2 && Math.abs(pxBuf[0] - x) <= w) n += c;
+  }
+  if (rb === env.view.room) {
+    const st = env.store;
+    for (let j = 1; j < st.high; j++) {
+      if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
+      if (Math.abs(st.x[j] - x) <= w && Math.abs(st.y[j] - line) <= 3) n++;
+    }
+  }
+  return n;
+}
+
+/** The flood lifts the drowned row (CREATURES.md 2.1 "Tide": at high tide the rafts are lifted into
+ *  the middle row; polish: the rafts the ebb and the low slack carried down and along the drowned
+ *  row ride back up through the same water links). From room `room` (row 2): the node of a pool with
+ *  room in the tidal room over a link wet on both sides, nearest that link; -1 none. */
+function liftDest(env: SimEnv, nav: Nav, room: number, ids: readonly number[], nk: number): number {
+  const step = nav.step;
+  let best = -1, bd = Infinity;
+  for (let m = 0; m < nk; m++) {
+    const e = ids[m], nd = nav.nodes[e], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (Math.floor(rb / MAP_COLS) !== Math.floor(room / MAP_COLS) - 1) continue;      // up a row only
+    const a = nav.anchor(e, BODY.LINE), b = nav.anchor(l, BODY.LINE);
+    if (a < 0 || b < 0 || nav.depthAt(room, a, step) < 0 || nav.depthAt(rb, b, step) < 0) continue;
+    if (env.eco.roomTotal(env, rb, SPECIES.FLOAT) >= env.eco.roomRange(rb, SPECIES.FLOAT)[1]) continue;   // 4.1: 10 at most
+    const lx = nav.nodes[l].tx, ly = nav.nodes[l].ty;
+    for (const c of nav.table.byRoom[rb]) {
+      if (!isFloatNode(nav, c) || nav.nodes[c].kind === 'exit') continue;
+      const line = nodeLine(env, nav, c);
+      if (line !== line) continue;
+      const w = nav.poolWidth(c, step), cap = Math.floor(w / RAFT.POOL_PX);
+      if (cap <= 0) continue;
+      const d = Math.abs(nav.nodes[c].tx - lx) + Math.abs(nav.nodes[c].ty - ly);
+      if (d >= bd || poolLoad(env, nav, rb, c, line, w) >= cap) continue;
+      bd = d; best = c;
+    }
+  }
+  return best;
+}
+
+/** A drowned room with no lift of its own (r22): the node of a pool with room in a drowned room next
+ *  door, over a link wet on both sides, that has a link up to the tidal row; -1 none. */
+function hasLift(nav: Nav, room: number): boolean {
+  const row = Math.floor(room / MAP_COLS);
+  for (const c of nav.table.byRoom[room]) {
+    const lc = nav.nodes[c].link;
+    if (nav.nodes[c].kind === 'exit' && lc >= 0 && Math.floor(nav.nodes[lc].room / MAP_COLS) === row - 1 && nav.anchor(c, BODY.LINE) >= 0) return true;
+  }
+  return false;
+}
+function alongDest(env: SimEnv, nav: Nav, room: number, ids: readonly number[], nk: number): number {
+  const step = nav.step, row = Math.floor(room / MAP_COLS);
+  if (hasLift(nav, room)) return -1;                 // it waits for its own link to open
+  for (let m = 0; m < nk; m++) {
+    const e = ids[m], nd = nav.nodes[e], l = nd.link;
+    if (nd.kind !== 'exit' || l < 0) continue;
+    const rb = nav.nodes[l].room;
+    if (rb === room || Math.floor(rb / MAP_COLS) !== row) continue;
+    const a = nav.anchor(e, BODY.LINE), b = nav.anchor(l, BODY.LINE);
+    if (a < 0 || b < 0 || nav.depthAt(room, a, step) < 0 || nav.depthAt(rb, b, step) < 0) continue;
+    if (!hasLift(nav, rb)) continue;
+    // the pool nearest the link on that side, with room
+    let best = -1, bd = Infinity;
+    for (const c of nav.table.byRoom[rb]) {
+      if (!isFloatNode(nav, c) || nav.nodes[c].kind === 'exit') continue;
+      const line = nodeLine(env, nav, c);
+      if (line !== line) continue;
+      const w = nav.poolWidth(c, step), cap = Math.floor(w / RAFT.POOL_PX);
+      const d = Math.abs(nav.nodes[c].tx - nav.nodes[l].tx) + Math.abs(nav.nodes[c].ty - nav.nodes[l].ty);
+      if (cap <= 0 || d >= bd || poolLoad(env, nav, rb, c, line, w) >= cap) continue;
+      bd = d; best = c;
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
 /** The far node of a link out of `room` that is wet on both sides and leads to a room with fed
  *  pools (the lowest such node id first); -1 none. */
 function seekLink(nav: Nav, room: number, ids: readonly number[], nk: number, scent: Int16Array): number {
@@ -1065,14 +1167,20 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
   }
   scent[room] = nFed > 0 ? FED_SCENT : up > 0 ? up - 1 : 0;
   // ---- R12, R13: a pool holds poolCap; the surplus rides the tide (nav.carry) ----
+  // A raft carried in this phase of the tide stays where it landed until the next phase (polish:
+  // without it the surplus of a full room shuttled between two rooms on every count step).
+  const landed = landedOf(eco, nav.nodes.length), key = phaseKey(env);
   for (let k = 0; k < nk; k++) {
     if (poolOf[k] !== k) continue;
     const cap = nav.poolCap(ids[k], step);
     let surplus = Math.floor(occBuf[k] - cap);
     // the best fed leave first (a full raft rotates: the hungry that came for its food stay, the fed
     // ride on), one node at a time, each node once
-    for (let m = k; m < nk; m++) if (poolOf[m] === k) tried[m] = 0;
-    while (surplus > 0) {
+    let fresh = false;
+    for (let m = k; m < nk; m++) if (poolOf[m] === k) { tried[m] = 0; if (landed[ids[m]] === key) fresh = true; }
+    // a pool the tide filled in this phase keeps what it holds until the next (no trade of residents
+    // for newcomers on every count step)
+    while (surplus > 0 && !fresh) {
       let m = -1, br = -1;
       for (let q = k; q < nk; q++) {
         if (poolOf[q] !== k || tried[q]) continue;
@@ -1089,10 +1197,30 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       if (rb === env.view.room && rb !== room && nav.poolCap(dest, step) <= eco.counts[dest * SPECIES_COUNT + sp] + 1) continue;
       const kk = Math.min(Math.floor(c), surplus);
       eco.moveCount(id, dest, sp, kk);
+      landed[dest] = key;
       surplus -= kk;
       occBuf[k] -= kk;
       if (rb === room) for (let q = 0; q < nk; q++) if (ids[q] === dest && poolOf[q] >= 0) occBuf[poolOf[q]] += kk;
       if (rb !== room) for (let q = 0; q < kk; q++) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (the tide)`);
+    }
+  }
+  // ---- the flood lifts the drowned row (polish): from the flood to the end of high slack the
+  // rafts of a drowned room ride up through a water link wet on both sides into the tidal room over
+  // it, while its pools have room; a drowned room with no such link sends them along the row to one
+  // that has. On the ebb the shrinking tidal pools carry them down again (the surplus rule above):
+  // the same links both ways, so the drowned row is not a sink. ----
+  if (Math.floor(room / MAP_COLS) === 2 && (tide.phase === PHASE.FLOOD || tide.phase === PHASE.HIGH_SLACK)) {
+    let up = liftDest(env, nav, room, ids, nk);
+    const along = up < 0 && tide.phase === PHASE.FLOOD ? alongDest(env, nav, room, ids, nk) : -1;
+    for (let k = 0; k < nk && (up >= 0 || along >= 0); k++) {
+      const id = ids[k], ci = id * SPECIES_COUNT + sp;
+      const n = eco.counts[ci];
+      if (n < 1 || !chance(rng, Math.min(1, (dt * n) / FLOAT.LIFT_S))) continue;
+      const dest = up >= 0 ? up : along;
+      eco.moveCount(id, dest, sp, 1);
+      landed[dest] = key;
+      eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[nav.nodes[dest].room]?.id} (the tide)`);
+      if (up >= 0) up = liftDest(env, nav, room, ids, nk);
     }
   }
   for (let k = 0; k < nk; k++) {
@@ -1108,8 +1236,12 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       // its water drained, or the line is above the frame: the tide takes it where there is room
       // (with carry -1 they stay under round 1's stranded rule, as a body does: E1, interfaces 3)
       dest = nav.carry(id, step);
-      if (dest < 0) {
-        // no pool with room: the nearest node on open line in the room, else through an exit
+      const a = nav.anchor(id, BODY.LINE);
+      const drained = a < 0 || nav.depthAt(room, a, step) < 0;
+      if (dest < 0 && !drained) {
+        // its line is above the frame and no pool has room: it is buoyant, so it rises to the
+        // nearest node on open line in the room, else through an exit (a drained pool's raft stays
+        // where it is, stranded: CREATURES.md 2.1 "with nowhere to go they stay, stranded")
         let bd = Infinity;
         for (let m = 0; m < nk; m++) {
           if (lineBuf[m] !== lineBuf[m]) continue;
@@ -1129,6 +1261,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       if (dest >= 0) {
         eco.reserves[ci] = clamp01(R);
         eco.moveCount(id, dest, sp, n);
+        landed[dest] = key;
         const rb = nav.nodes[dest].room;
         if (rb !== room) for (let q = 0; q < n; q++) eco.log.push(env.tick, `migrate float ${env.world.def.rooms[room]?.id} -> ${env.world.def.rooms[rb]?.id} (the tide)`);
         continue;

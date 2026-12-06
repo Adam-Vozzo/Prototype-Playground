@@ -47,6 +47,14 @@ export const WET = {
   STEP_WALL: 3, STEP_MACHINE: 4, STEP_FAR_NEAR: 2, STEP_FAR: 1,   // TANK_STEPS: far step 0 -> 2, 1-2 -> 1, 3+ -> 0
   STEP_DITHER_ROWS: 3,                              // tank_steps: RIPPLE x min(1, 3 k / h) breaks each step edge
   RING: 0.45, BED: 0.85,                            // solids: ring 0 max(water x 0.45, K1); bed top max(water x 0.85, W2)
+  // R15 "a machine under water keeps its drawing" (wetDraw): the machine's wet ramp is K1 V1 V2, as
+  // ref-2 paints the volute (its casing: V1 36 %, V2 22 %, K1 14 % of the pixels). The step is read
+  // from what the bake holds: the albedo's linear luminance and the height (eblib units).
+  DRAW_IRON_CUT: 0.058,                             // iron darker than 0.46 x the plate colour: a groove, a split line, a shaded belly edge (K1)
+  DRAW_IRON_UP: 0.14, DRAW_UP_H: 1.9,               // iron this bright and this proud: a rib, a rim, a flange, a bolt head (V2); else plate (V1)
+  DRAW_COPPER: [0.256, 0.153],                      // a pipe's base luminance: [tidal COL.COPPER, the drowned row's darker run] (props.ts pipe)
+  DRAW_COPPER_CUT: 0.75, DRAW_COPPER_UP: 1.25,      // x the base: the shaded belly (K1) and the lit top fifth (V2); between them V1
+  DRAW_FLANGE_H: 2.4,                               // a copper flange stands this proud (materials.flange: 2.6): V2
 } as const;
 
 /** The constants and helpers every program starts with. */
@@ -180,6 +188,19 @@ float wetSteps(float k, float tank, float d, float colH, float thr) {
   float h = max(colH, 1.0);
   float t = clamp(2.0 * tank - 1.0 + clamp(d / h, 0.0, 1.0), 0.0, 1.0);
   return floor(k * t + thr * min(1.0, WET_STEP_DITHER_ROWS * k / h));
+}
+/** R15, "a machine under water keeps its drawing": the step of the machine's wet ramp a pixel of
+ *  iron or copper is drawn in once the tank has made it ink. 0: K1 (a groove, a cut line, a pipe's
+ *  belly), 1: V1 (plate), 2: V2 (a rib, a rim, a flange, a bolt head). -1: not a machine's metal
+ *  (masonry and piers stay ink with faint courses, as the rule above paints them). \`la\` is the
+ *  albedo's linear luminance, \`h\` its height in eblib units; no light enters. */
+int wetDraw(float la, float h, bool iron, bool copper, bool drowned) {
+  if (copper) {
+    float rel = la / (drowned ? ${f(WET.DRAW_COPPER[1])} : ${f(WET.DRAW_COPPER[0])});
+    return h >= ${f(WET.DRAW_FLANGE_H)} || rel >= ${f(WET.DRAW_COPPER_UP)} ? 2 : rel < ${f(WET.DRAW_COPPER_CUT)} ? 0 : 1;
+  }
+  if (!iron) return -1;
+  return la < ${f(WET.DRAW_IRON_CUT)} ? 0 : (la >= ${f(WET.DRAW_IRON_UP)} && h >= ${f(WET.DRAW_UP_H)}) ? 2 : 1;
 }
 /** THE WET RULE for one pixel under the line (eblib.wet_water). \`behind\` is the surface behind
  *  the water (linear; since R15 it carries the ambient floor only), \`kind\` one of WK_*, \`farStep\`

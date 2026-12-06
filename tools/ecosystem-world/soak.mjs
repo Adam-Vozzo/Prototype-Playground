@@ -65,10 +65,10 @@ function classify(text, def) {
   if ((m = /^release (\w+)/.exec(text))) return text.includes('(opening stock)') ? null : ['release', spOf(m[1]), 1];
   if ((m = /^bud (\w+)/.exec(text))) return ['birth', spOf(m[1]), 1];
   if ((m = /^spawn (\d+) (\w+)/.exec(text))) return ['birth', spOf(m[2]), Number(m[1])];
-  if ((m = /^death (\w+).* by (\S+)/.exec(text))) return ['death', spOf(m[1]), 1, m[2]];
+  if ((m = /^death (\w+)(?: #\d+)?(?: in (r\d\d))?.* by (\S+)/.exec(text))) return ['death', spOf(m[1]), 1, m[3], m[2] ?? '?'];
   if ((m = /^migrate (\w+)(?: #\d+)? (r\d\d) -> (r\d\d)/.exec(text))) {
     const row = (id) => Number(id[2]);
-    return [row(m[2]) !== row(m[3]) ? 'cross' : 'move', spOf(m[1]), 1];
+    return [row(m[2]) !== row(m[3]) ? 'cross' : 'move', spOf(m[1]), 1, text.includes('(the tide)') ? 'tide' : text.includes('(to food)') ? 'food' : 'walk', `${m[2]}>${m[3]}`];
   }
   void def;
   return null;
@@ -87,6 +87,9 @@ function run(record) {
   const tally = () => ({ release: new Array(7).fill(0), birth: new Array(7).fill(0), death: new Array(7).fill(0), starve: new Array(7).fill(0), eaten: new Array(7).fill(0), cross: new Array(7).fill(0), move: new Array(7).fill(0) });
   let cur = tally();
   const all = tally();
+  // per species: deaths by room and cause, and moves by link in each direction (the tide's apart)
+  const byRoom = {}, byLink = {};
+  const bump = (o, s, k, n) => { const t = (o[s] ??= {}); t[k] = (t[k] ?? 0) + n; };
   const totals = () => {
     const out = {};
     for (const s of species) out[speciesName(s)] = dir.total(env, eco, s);
@@ -139,12 +142,13 @@ function run(record) {
       log.push({ tick, text });
       const c = classify(text, def);
       if (!c || c[1] < 0) continue;
-      const [kind, s, n, by] = c;
+      const [kind, s, n, by, where] = c;
       cur[kind][s] += n; all[kind][s] += n;
       if (kind === 'death') {
-        const k = by === 'starvation' ? 'starve' : by === 'the' ? 'eaten' : 'eaten';
+        const k = by === 'starvation' ? 'starve' : 'eaten';
         cur[k][s] += n; all[k][s] += n;
-      }
+        bump(byRoom, s, `${where} ${k}`, n);
+      } else if (kind === 'cross' || kind === 'move') bump(byLink, s, `${where} ${by}`, n);
     }
   };
 
@@ -216,7 +220,7 @@ function run(record) {
   }
   if (curledAt < 0) fails.push('the idle player never curled in den D1');
   const final = sim.hash();
-  return { sim, dir, species, sample, tides, log, fails, minSeen, maxSeen, bioMin, sproutMin, hashes, final, ticks: env.tick, below, slackChecks, all, curledAt };
+  return { sim, dir, species, sample, tides, log, fails, minSeen, maxSeen, bioMin, sproutMin, hashes, final, ticks: env.tick, below, slackChecks, all, curledAt, byRoom, byLink };
 }
 
 const t0 = process.hrtime.bigint();
@@ -257,6 +261,27 @@ for (const s of a.species) {
   p(`  ${speciesName(s).padEnd(8)}  ${String(A.release[s]).padStart(8)}  ${String(A.birth[s]).padStart(4)}  ${String(A.death[s]).padStart(4)} (${A.starve[s]}, ${A.eaten[s]})${String(A.cross[s]).padStart(14)}`);
 }
 p();
+p('Deaths by room (starved / eaten), and moves by link in each direction (tide = carried by the tide, food = a hungry raft riding the water to food, walk = its own legs):');
+for (const s of a.species) {
+  const rooms = {};
+  for (const [k, n] of Object.entries(a.byRoom[s] ?? {})) { const [id, why] = k.split(' '); (rooms[id] ??= { starve: 0, eaten: 0 })[why] += n; }
+  const ids = Object.keys(rooms).sort();
+  const starvedAll = ids.reduce((t, id) => t + rooms[id].starve, 0);
+  const worst = ids.reduce((w, id) => (rooms[id].starve > (rooms[w]?.starve ?? -1) ? id : w), '');
+  p(`  ${speciesName(s)} deaths: ${ids.map((id) => `${id} ${rooms[id].starve}/${rooms[id].eaten}`).join(', ') || 'none'}${starvedAll ? `  (most starvations: ${worst}, ${(100 * rooms[worst].starve / starvedAll).toFixed(0)} % of ${starvedAll})` : ''}`);
+  const links = {};
+  for (const [k, n] of Object.entries(a.byLink[s] ?? {})) {
+    const [ab, how] = k.split(' ');
+    const [x, y] = ab.split('>');
+    const key = `${x < y ? x : y}-${x < y ? y : x} ${how}`;
+    const l = (links[key] ??= { fwd: 0, back: 0, a: x < y ? x : y, b: x < y ? y : x });
+    if (x < y) l.fwd += n; else l.back += n;
+  }
+  const keys = Object.keys(links).sort();
+  if (keys.length) p(`  ${speciesName(s)} moves: ${keys.map((k) => { const l = links[k]; return `${l.a}>${l.b} ${l.fwd} / ${l.b}>${l.a} ${l.back} (${k.split(' ')[1]})`; }).join('; ')}`);
+}
+
+p();
 p('Range over the run (sampled every second):');
 for (const s of a.species) {
   const n = speciesName(s);
@@ -295,7 +320,7 @@ if (JSON_OUT) {
   writeFileSync(JSON_OUT, JSON.stringify({
     seed: SEED, tides: TIDES, species: a.species.map(speciesName),
     clamps: Object.fromEntries(a.species.map((s) => [speciesName(s), [a.dir.clampMin[s], a.dir.clampMax[s]]])),
-    samples: a.sample, tideRows: a.tides.map(({ census, ...r }) => r), phases: PHASES, totals: a.all,
+    samples: a.sample, tideRows: a.tides.map(({ census, ...r }) => r), phases: PHASES, totals: a.all, deathsByRoom: a.byRoom, movesByLink: a.byLink,
   }));
 }
 process.exit(ok ? 0 : 1);
