@@ -109,7 +109,11 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
   const bodyCnt = new Uint8Array(MAX_ROOM_BODIES + 1);
   const bodyTops = new Int16Array((MAX_ROOM_BODIES + 1) * COLS);
   const bodyTank = new Float64Array(MAX_ROOM_BODIES + 1).fill(NaN);   // per body: the tank origin (room px), NaN none (slot 0: no body)
-  const TANK_SHARE = 0.25;                     // the lid is the soffit a quarter of the body's columns reach (a well shaft is not the room)
+  // the lid is the soffit three tenths of the body's columns reach (a well shaft is not the room).
+  // Round 2 polish (F1): it was a quarter, and r32's stair shaft is 16 of its 62 wet columns (25.8 %),
+  // so the whole Outfall counted its tank from the top of the frame and stood in W2 under its own
+  // soffits (rows 8 and 13). No other room has a shaft between a quarter and three tenths.
+  const TANK_SHARE = 0.30;
   const TANK_MIN = 1;                          // px: a level this close under its lid is the line's own business
   const gainBuf = new Float32Array(12);
   const bioBuf = new Float32Array(MAX_SITES);

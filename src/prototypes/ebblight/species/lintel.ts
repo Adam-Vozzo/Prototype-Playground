@@ -22,7 +22,9 @@
 // pad never trails its hip by more than 12 px (the weight rule; kit holdBack is the backstop).
 // Mean speed 12 px/s walking, 6 px/s stalking. Feet plant on floors and gratings (snap 1), step up
 // or down at most 15 px, never into water over 45 px. Low ceilings make it duck (hip height 86 down
-// to 70); lower than that it does not pass.
+// to DUCK_H 59); on a stair under a low roof it stoops to STOOP_H 50 for those steps (polish: r21's
+// kerb under the ledge); lower than that it does not pass. The beam's room is measured as placeBody
+// levels it between the two pads (beamRoom).
 //
 // The comb (R11, R12; round 2 polish) is one rigid toothed plate of fixed size, nearly stilt to
 // stilt: six tines on a head rail, the web between them filled all the way down to one straight K1
@@ -82,17 +84,24 @@ import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
 export const LINTEL = {
-  HIP_H: 86, DUCK_H: 59, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2, KNEE_LOAD: 1.25,
+  HIP_H: 86, DUCK_H: 59, STOOP_H: 50, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2, KNEE_LOAD: 1.25,
   CARRY: 12, CARRY_STALK: 6, STEP_ANT: 12, CARRY_T: 24, SWING_AT: 15, SWING_T: 27, HOLD_T: 18, HOLD_STALK: 36,
   LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12, GAP_REACH: 20, CLIMB_MAX: 30, PAD_SPREAD: 36,
   TELL_T: 28, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
   RISE: 2, RISE_AT: 6, RISE_T: 10, FLASH1: 6, FLASH2: 18, FLASH_T: 6,
   HANG: 30, SLIDE: 20, HEM: 3, REACH: 70,            // REACH = SINK + HANG + SLIDE: the teeth under the standing soffit, struck
   // R13's economy: hunger runs 0 -> 1 in 1440 s (5.3 tides), so one catch (hunger to 0) feeds it two
-  // tides (HUNGRY 0.375 is 540 s away) and it starves only after six tides without one (1440 + 180 s)
-  HUNGER_S: 1440, STARVE_S: 180, NO_PREY_S: 40, NO_PREY_HUNGRY_S: 8, HUNGRY: 0.375, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
+  // tides (HUNGRY 0.3 is 432 s away: it skips the next low slack and hunts at the one after; R15
+  // polish: at 0.375 the second low slack came a few seconds too soon) and it starves only after six
+  // tides without one (1440 + 180 s)
+  HUNGER_S: 1440, STARVE_S: 180, NO_PREY_S: 40, NO_PREY_HUNGRY_S: 8, HUNGRY: 0.3, REST_S: 400, SLEEP_S: 120, HEAR_PX: 100,
   D0: 90, CONE_COS: 0.766, SEE_PX: 150, LEAK: 0.15, BACKLIT: 3,
-  ARRIVE: 6, CATCH_S: 10, ABS_REACH: 60,       // CATCH_S: the watched rate (R13): one catch per 10 s of hungry time with prey within reach
+  CAUGHT_PX: 10,                              // R15: prey within this of the comb's middle when it lands is caught
+  AIM_PX: 10,                                 // R15: it commits with its prey this near the comb's middle
+  // CATCH_S: the watched rate (R13, R15): with the tell answered, r11 held in view gave 19 catches
+  // in 486 s of hungry hunting time with a Float within ABS_REACH of the beam (seeds 1-3, 20 tides,
+  // polish-Eco1 watch2.mjs): one catch per 25 s. Round 2's 10 s was the rate before prey darted.
+  ARRIVE: 6, CATCH_S: 25, ABS_REACH: 60,
 } as const;
 /** What a catch restores: hunger taken off (CREATURES.md 4.3 and the plain rules of eco/abstract.ts: a catch sets hunger to 0; round 2 tunes hunters). */
 export const CATCH = { FLOAT: 1, PLAYER: 1, TURNKEY: 1 } as const;
@@ -199,6 +208,30 @@ function headroom(env: SimEnv, x0: number, x1: number, pad: number): number {
     }
   }
   return hBest >= LINTEL.DUCK_H ? Math.min(LINTEL.HIP_H, hBest) : 0;
+}
+
+/** Polish (the procession's stall on r21's kerb, under the ledge): the highest hip height (<= HIP_H)
+ *  the beam has room for at bx with its pads at padL and padR, the beam's height at each x taken as
+ *  placeBody levels it (LEVEL of the pads' difference, from hip to hip), not from the higher pad
+ *  for the whole span; 0 when even stooping (STOOP_H) it does not fit. A Lintel climbing a stair
+ *  whose foot stands under a low roof stoops below DUCK_H for those steps. */
+function beamRoom(env: SimEnv, bx: number, span: number, padL: number, padR: number): number {
+  const mean = (padL + padR) * 0.5;
+  const gL = mean + (padL - mean) * LINTEL.LEVEL, gR = mean + (padR - mean) * LINTEL.LEVEL;
+  const x0 = bx - span * 0.5 - 4, x1 = bx + span * 0.5 + 4;
+  let hBest: number = LINTEL.HIP_H;
+  for (let x = x0; x <= x1 + 0.01; x += 4) {
+    const u = clamp01((x - (bx - span * 0.5)) / span);
+    const pad = gL + (gR - gL) * u;
+    const ty0 = Math.floor((pad - 30) / TILE), ty1 = Math.floor((pad - LINTEL.HIP_H - 12) / TILE);
+    for (let ty = ty0; ty >= ty1; ty--) {
+      if (!env.world.solid(Math.floor(x / TILE), ty, WHO.ANIMAL)) continue;
+      const h = pad + 1 - (ty + 1) * TILE - 11;
+      if (h < hBest) hBest = h;
+      break;
+    }
+  }
+  return hBest >= LINTEL.STOOP_H ? Math.min(LINTEL.HIP_H, hBest) : 0;
 }
 
 /** Foot k's hip x for a beam at bx. */
@@ -336,7 +369,9 @@ function sense(i: number, env: SimEnv): void {
   if (!alarm && best >= 0 && bestA >= 0.7 && hunger > LINTEL.HUNGRY) {
     sc[B.STALK] = Math.min(1.4, bestA) * hunger + 0.2;
     const px = best === 0 ? p.wx : st.x[best], py = best === 0 ? p.wy : st.y[best];
-    if (bestA >= 1 && canCommit(s) && underSpan(s, px, py) && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
+    // R15: it strikes when it is hungry and the prey it is watching is under its span, near the
+    // comb's middle (the stalk walks the span over it)
+    if (canCommit(s) && underSpan(s, px, py) && Math.abs(px - s.bx) <= LINTEL.AIM_PX && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
   }
   // nothing seen for a while: it wades on, after the rafts when hungry (sooner, as the low-water
   // window is short), else along its own stream
@@ -534,6 +569,17 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
 
 /* ---------- the strike ---------- */
 
+/** R15, prey read the tell: while Lintel j's tell is in its second flash or later and its comb has
+ *  not landed, the comb's middle x when (x, y) is under its span (the comb's reach); NaN otherwise.
+ *  The Floats read it (species/float.ts): the flash is light on the line over them. */
+export function tellOver(env: SimEnv, j: number, x: number, y: number): number {
+  const st = env.store;
+  if (j <= 0 || j >= st.high || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.LINTEL) return NaN;
+  const s = simOf(env, j);
+  if (!s || s.strikeT < LINTEL.FLASH2 || s.strikeT >= LINTEL.TELL_T + LINTEL.DROP_T) return NaN;
+  return underSpan(s, x, y) ? s.bx : NaN;
+}
+
 /** Both pads planted and the beam where they hold it: standing, or a step still in its
  *  anticipation (t0-12: the beam not yet carried, the swing not begun), which the strike cancels. */
 const canCommit = (s: LintelSim): boolean => s.stepK < 0 || (s.stepT < LINTEL.STEP_ANT && s.feet[0].planted && s.feet[1].planted);
@@ -577,8 +623,10 @@ function strikeTick(i: number, env: SimEnv, s: LintelSim): boolean {
         let px: number, py: number;
         if (j === 0) { if (!env.player.alive || env.player.curled) continue; px = env.player.wx; py = env.player.wy; }
         else { if (!st.real[j] || !isPrey(st.species[j])) continue; px = st.x[j]; py = st.y[j]; }
-        if (px < s.hipL.x + 2 || px > s.hipR.x - 2 || py < soffit + 6 || py > teeth + 3) continue;
-        if (hit < 0 || j === s.prey) hit = j;
+        // R15 (prey read the tell): only what is still within CAUGHT_PX of the comb's middle when it
+        // lands is caught; the rest of the span had the second flash's 16 ticks to dart clear
+        if (Math.abs(px - s.bx) > LINTEL.CAUGHT_PX || py < soffit + 6 || py > teeth + 3) continue;
+        if (hit < 0 || j === s.prey || Math.abs(px - s.bx) < Math.abs((hit === 0 ? env.player.wx : st.x[hit]) - s.bx)) hit = j;
       }
       if (hit >= 0) {
         s.caught = hit; s.caughtSp = hit === 0 ? SPECIES.PLAYER : st.species[hit];
@@ -626,8 +674,10 @@ function strikeTick(i: number, env: SimEnv, s: LintelSim): boolean {
 
 /* ---------- the walk ---------- */
 
-/** Plan a step in direction d (or a square-up with d = 0 toward foot k's hip). False if refused. */
-function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean {
+/** Plan a step in direction d (or a square-up with d = 0 toward foot k's hip). False if refused.
+ *  forceK: the foot to swing (polish: when the foot most behind cannot go forward, the other one
+ *  goes; without it a frame under r21's ledge re-planned the same stilt in place for ever). */
+function planStep(env: SimEnv, s: LintelSim, d: number, square: number, forceK = -1): boolean {
   const f0 = s.feet[0], f1 = s.feet[1];
   let k: number, c: number, tx: number;
   if (square >= 0) {
@@ -636,7 +686,7 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
   } else {
     // the foot most behind its hip in the walking direction swings
     const o0 = d * (f0.x - hipX(s, 0, s.bx)), o1 = d * (f1.x - hipX(s, 1, s.bx));
-    k = o0 < o1 - 0.5 ? 0 : o1 < o0 - 0.5 ? 1 : (d > 0 ? (f0.x < f1.x ? 0 : 1) : (f0.x > f1.x ? 0 : 1));
+    k = forceK >= 0 ? forceK : o0 < o1 - 0.5 ? 0 : o1 < o0 - 0.5 ? 1 : (d > 0 ? (f0.x < f1.x ? 0 : 1) : (f0.x > f1.x ? 0 : 1));
     const other = k === 0 ? o1 : o0;
     const cmax = s.stalk ? LINTEL.CARRY_STALK : LINTEL.CARRY;
     c = Math.max(0, Math.min(cmax, other + LINTEL.REACH_BACK - cmax));
@@ -659,8 +709,10 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
       // the beam must fit over both pads at the new place
       const bx1 = s.bx + d * c;
       const other = s.feet[1 - k];
-      const hh = headroom(env, bx1 - s.span * 0.5 - 4, bx1 + s.span * 0.5 + 4, Math.min(py, other.y));
-      if (hh > 0) {
+      const hh = beamRoom(env, bx1, s.span, k === 0 ? py : other.y, k === 0 ? other.y : py);
+      // no step: no carry, and the kit would land the pad back where it stands (a riser)
+      const still = c === 0 && Math.abs(padLanding(env.world, tx, py, WHO.ANIMAL) - f.x) < 1;
+      if (hh > 0 && !still) {
         s.stepK = k; s.stepT = 0; s.stepC = c; s.stepD = d; s.bx0 = s.bx; s.toX = tx; s.toY = py;
         return true;
       }
@@ -689,11 +741,13 @@ function planStep(env: SimEnv, s: LintelSim, d: number, square: number): boolean
       const py = padY(env, gx, f.y, LINTEL.STEP_MAX + 6);
       if (!(py === py) || Math.abs(py - f.y) > LINTEL.STEP_MAX || depthAt(env, gx, py - 1) > Math.max(LINTEL.DEEP, depthAt(env, f.x, f.y - 1))
         || env.world.solidAt(gx, py - 3, WHO.ANIMAL) || Math.abs(py - oth.y) > LINTEL.PAD_SPREAD) continue;
-      if (headroom(env, bx1 - s.span * 0.5 - 4, bx1 + s.span * 0.5 + 4, Math.min(py, oth.y)) <= 0) continue;
+      if (beamRoom(env, bx1, s.span, k === 0 ? py : oth.y, k === 0 ? oth.y : py) <= 0) continue;
+      if (cc === 0 && Math.abs(padLanding(env.world, gx, py, WHO.ANIMAL) - f.x) < 1) continue;
       s.stepK = k; s.stepT = 0; s.stepC = cc; s.stepD = d; s.bx0 = s.bx; s.toX = gx; s.toY = py;
       return true;
     }
   }
+  if (square < 0 && forceK < 0) return planStep(env, s, d, -1, 1 - k);
   return false;
 }
 
@@ -727,7 +781,7 @@ function planClimb(env: SimEnv, s: LintelSim, dir: number): boolean {
       if (depthAt(env, gx, py - 1) > LINTEL.DEEP) continue;
       const oth = s.feet[1 - k];
       if (Math.abs(py - oth.y) > LINTEL.PAD_SPREAD) continue;              // the two pads within one flight
-      if (headroom(env, s.bx - s.span * 0.5 - 4, s.bx + s.span * 0.5 + 4, Math.min(py, oth.y)) <= 0) continue;
+      if (beamRoom(env, s.bx, s.span, k === 0 ? py : oth.y, k === 0 ? oth.y : py) <= 0) continue;
       s.stepK = k; s.stepT = 0; s.stepC = 0; s.stepD = gx >= f.x ? 1 : -1; s.bx0 = s.bx; s.toX = gx; s.toY = py;
       return true;
     }
@@ -841,10 +895,12 @@ function update(i: number, env: SimEnv): void {
     if (beh !== B.SLEEP) walkTick(env, s, i);
   }
   // duck: hip height eases toward what the roof allows over the beam
-  const top = Math.min(s.feet[0].y, s.feet[1].y);
-  const room = headroom(env, s.hipL.x - 4, s.hipR.x + 4, top);
+  const room = beamRoom(env, s.bx, s.span, s.feet[0].y, s.feet[1].y);
   const goalH = room > 0 ? room : LINTEL.DUCK_H;
-  s.hipH += (goalH - s.hipH) * 0.08;
+  // MOTION 3.4's duck: about 30 ticks from 86 to 59 (a quarter of the gap a tick, at most 1 px), so
+  // it eases in and out; round 2's 0.08 of the gap a tick took some 50 ticks to settle (T3's note)
+  const dh = (goalH - s.hipH) * 0.25;
+  s.hipH += dh > 1 ? 1 : dh < -1 ? -1 : dh;
   placeBody(env, s, i);
   st.glow[i] = 0;                                         // carmine never casts light; nothing glows
 }

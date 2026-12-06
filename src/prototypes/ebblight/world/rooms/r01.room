@@ -31,7 +31,7 @@ prop farhall L0 52 5 10 15 vp=57,19 steps=0.62,0.38,0.23,0.14
 # Round 2 (AD4, RULINGS R12): a dark colonnade behind the penstock gates, below the headbeam, so the
 # gates
 # stand dark in lit water at flood. It stops above row 28, where the west seams grow.
-prop farhall L0 2 13 50 15 kind=colonnade vp=26,22 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=19 lintel=13
+prop farhall L0 2 13 50 15 kind=colonnade vp=26,10 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=20 lintel=13 floor=1 haze=dim
 grid
 ########################################..H#####################
 ########################################..H#####################

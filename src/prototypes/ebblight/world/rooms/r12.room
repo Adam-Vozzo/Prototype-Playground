@@ -42,7 +42,7 @@ prop machine L2 4 9 19 19 kind=volute
 # and east of the pier at x 52-56 as well, so at flood the volute and the near piers stand dark in
 # lit water (ref-2). The far piers stand 5 tiles wide every 32 under a lintel at row 9, as
 # ref-2's (25 px every 160).
-prop farhall L0 0 7 64 22 kind=colonnade vp=40,13 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=9
+prop farhall L0 0 7 61 22 kind=colonnade vp=40,7.6 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=8.25 floor=1
 prop pier L2 24 7 5 27
 prop pier L2 52 7 5 27
 prop arch L1 46 2 16 5 kind=vault-crown

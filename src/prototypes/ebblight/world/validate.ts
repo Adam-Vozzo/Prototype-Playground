@@ -20,6 +20,8 @@
 // - Rule 5 follows RULINGS R2: `*` on any open tile whose back plane is brick (a pier's or bay's
 //   box is brick); `+` touching iron or inside a machine's box; `!` with a solid or a machine's
 //   bottom edge directly above, or, in the drowned row only, anchored to the bed directly below.
+//   Round 2 polish (RULINGS R15): a bed-anchored `!` is legal in a tidal pool as well (its tile
+//   under the low line), and no bed-anchored string is bound by the 16-tile reach to a pool mark.
 // - Rule 8: a door prop no link names is legal (a door inside a room, r22's clack); it is noted.
 // - Rule 9, the lead's ruling: each den is reachable from at least one exit at each tide, and from
 //   every (non-secret, non-door) exit at some tide.
@@ -665,6 +667,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const machines = room.props.filter((p) => p.kind === 'machine');
     for (const m of analysis.growth) {
       const n4 = [tileAt(m.tx - 1, m.ty), tileAt(m.tx + 1, m.ty), tileAt(m.tx, m.ty - 1), tileAt(m.tx, m.ty + 1)];
+      let bedString = false;
       if (m.kind === 'seam' && !n4.some((c) => c === T.MASONRY || c === T.PIPE) && backPlane(room, m.tx, m.ty) !== 'brick') e('rule 5', `${markStr(m)} touches no # or % and its back plane is not brick (R2)`);
       if (m.kind === 'rivet' && !n4.some((c) => c === T.IRON) && !machines.some((p) => inBox(p, m.tx, m.ty))) e('rule 5', `${markStr(m)} touches no I and lies in no machine's box (R2)`);
       if (m.kind === 'string') {
@@ -672,11 +675,18 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         // a box to row 30), so a string under the machine's body inside the box hangs from it too;
         // the bake's lip beads find the painted edge
         const hangs = solidAbove(m.tx, m.ty) || machines.some((p) => inBox(p, m.tx, m.ty - 1));
-        const bed = room.biome === 'drowned' && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1));
-        if (!hangs && !bed) e('rule 5', `${markStr(m)} has no solid or machine edge directly above (nor, in the drowned row, a bed below)`);
+        // Round 2 polish (RULINGS R15, "a string may rise from any pool's bed"; this widens R2): a
+        // string anchored to the bed directly below it is legal in the drowned row, where it lies
+        // along the bed at low tide, and in a tidal pool, where its tile is under the low line.
+        bedString = !hangs && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1))
+          && (room.biome === 'drowned' || (room.biome === 'tidal' && low.water.wet[idx(m.tx, m.ty)] === 1));
+        if (!hangs && !bedString) e('rule 5', `${markStr(m)} has no solid or machine edge directly above, nor a bed below it in a pool (a drowned room's bed, or a tidal pool's under its low line: R15)`);
       }
       if (room.biome === 'tidal' && typeof room.tideHigh === 'number' && m.ty < room.tideHigh) e('rule 5', `${markStr(m)} lies above the high line (row ${room.tideHigh})`);
-      const near = room.pools.some((p) => Math.hypot(p.tx - m.tx, p.ty - m.ty) <= WALK.POOL_REACH);
+      // R15: a bed-anchored string is its own small light group (light/lightbake.ts: a string no
+      // longer enters a pool's extent), so the reach-to-a-pool rule does not bind it. This is how
+      // r22's Float lines are fed, 23 tiles from the nearest pool mark.
+      const near = bedString || room.pools.some((p) => Math.hypot(p.tx - m.tx, p.ty - m.ty) <= WALK.POOL_REACH);
       if (!near) e('rule 5', `${markStr(m)} is more than ${WALK.POOL_REACH} tiles from every pool`);
     }
     if (room.pools.length > 3) e('rule 5', `${room.pools.length} pools, at most 3`);

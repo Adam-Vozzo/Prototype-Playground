@@ -40,7 +40,7 @@ prop arch L1 4 2 9 5 kind=vault-crown
 # body and
 # the pit (it had no far hall); a band, not the whole wall, so the brick above keeps its food light.
 # At flood the pump stands dark in lit water. The pit's rims and the chest keep their brick.
-prop farhall L0 0 10 38 18 kind=colonnade vp=19,20 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=10
+prop farhall L0 0 10 38 18 kind=colonnade vp=19,8 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=10 floor=1
 prop gauge L1 48 15 1 16
 # West of the pit the bed drains through the pump body to the east bed (RULINGS R5e): without this
 # the pit's rims (top y 28) would hold the whole bottom row west of the Heart at row 28 at low tide.
@@ -86,7 +86,7 @@ grid
 ................######...................######............H....
 ........f.......######...................######.........f..H....
 ..............##########...............##########..........H....
-##............##########....!..h..!....##########..........H..##
+##........!...##########....!..h..!....##########.....!....H..##
 ################################################################
 ################################################################
 end

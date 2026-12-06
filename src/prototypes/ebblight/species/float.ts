@@ -54,6 +54,7 @@ import { EASE, liftAt, makeMove, moveAt, movePhase, moveTicks, type Move } from 
 import { SCRATCH, clearTones, dot, line1, stamp } from '../kit/raster';
 import { listen, makeEar, type Ear } from '../kit/senses';
 import { follower, reset, track, type Follower } from '../kit/spring';
+import { tellOver } from './lintel';
 import { lampRank } from './stud';
 
 /** WD4: px/s of current along the line that leans the dome its full 1 px (cosmetic). */
@@ -75,6 +76,8 @@ export const FLOAT = {
   SEEK_S: 10,          // a count leaves for food at about one Float per SEEK_S seconds
   ROTATE_R: 0.7,       // a full pool takes a hungry newcomer only while its raft's mean reserve is over this
   FULL: 0.15,          // a Float at a tip grazes until its hunger is under this (a raft fills up to breed)
+  TWINS: 1 / 3,        // a spawning raft releases 2 seedlings this often, else 1 (polish: with the drowned row no
+                       // longer a sink few starve, and at 1 in 2 the census climbed 39 -> 47 in 20 tides)
   LIFT_S: 4,           // the flood lifts a drowned room's count at about one Float per LIFT_S seconds a node
 } as const;
 
@@ -125,6 +128,7 @@ interface FloatSim {
   knockCycle: number; waveTick: number; deepX: number;
   glowNow: number;                 // the gut's drawn level, faded per tick
   slideX: number; slideT: number;  // trapped under water with no line over it: where it slides to, next search
+  tellJ: number; tellT: number;    // R15: the Lintel whose tell it last answered, and the tick
   scores: Float32Array;
 }
 
@@ -392,8 +396,13 @@ function sense(i: number, env: SimEnv): void {
   if (grad > 0.05) sc[B.LIGHT] = 0.6 * hunger * grad;
   sc[B.STARTLE] = logistic(st.fear[i], 0.4);
   if (sc[B.STARTLE] < 0.05) sc[B.STARTLE] = NaN;
-  if ((st.fear[i] > 0.6 && s.blocked) || (st.behaviour[i] === B.SINK && st.fear[i] >= 0.2)) sc[B.SINK] = 1.5;
-  if (slackish(env) && st.fear[i] < 0.1 && hunger < 0.6) sc[B.DOZE] = 0.35;
+  // sink (2.1): fear over 0.6 and no free water to dart into: the last dart hit the end of its water,
+  // or the open line away from the threat is shorter than a dart (polish: only a blocked dart counted)
+  const away = s.threatX > x ? x - s.span0 : s.span1 - x;
+  if ((st.fear[i] > 0.6 && (s.blocked || (wet && away < FLOAT.DART_PX + 2))) || (st.behaviour[i] === B.SINK && st.fear[i] >= 0.2)) sc[B.SINK] = 1.5;
+  // doze (2.1): slack water, calm and fed. 0.5 - hunger / 2 beats the raft's 0.3 (+0.1 held) while
+  // hunger is under 0.2 (polish: at a flat 0.35 it never won against a raft already drifting)
+  if (slackish(env) && st.fear[i] < 0.1 && hunger < 0.6) sc[B.DOZE] = 0.5 - 0.5 * hunger;
   if (hush) sc[B.HUSH] = 0.95;
   if (s.carried !== 0) sc[B.CARRIED] = 1.2;
   if (!wet) sc[B.STRANDED] = 3;
@@ -426,7 +435,7 @@ function sense(i: number, env: SimEnv): void {
     && st.timer[i] <= 0 && !eco.noBreed(SPECIES.FLOAT) && eco.raftAt(env, x, line) >= RAFT.MIN) {
     const roomCap = Math.min(eco.roomRange(room, SPECIES.FLOAT)[1], env.nav.floatCap(room, env.nav.step));
     const inRoom = eco.roomTotal(env, room, SPECIES.FLOAT), all = eco.total(env, SPECIES.FLOAT);
-    const k = Math.min(1 + (rnd(st.rng, i) < 0.5 ? 1 : 0), roomCap - inRoom, eco.clampMax(SPECIES.FLOAT) - all);
+    const k = Math.min(1 + (rnd(st.rng, i) < FLOAT.TWINS ? 1 : 0), roomCap - inRoom, eco.clampMax(SPECIES.FLOAT) - all);
     for (let j = 1; j < st.high; j++) {
       if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
       if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > RAFT.REACH) continue;
@@ -550,6 +559,25 @@ function update(i: number, env: SimEnv): void {
     if (e.kind === 'ripple' && Math.abs(e.wx - x) < FLOAT.VIB_PX && Math.abs(e.wy - y) < 12) { st.fear[i] += 0.35; s.threatX = e.wx; }
   }
   listen(env, i, FLOAT.VIB_PX, s.ear);
+  // R15, prey read the tell: on a Lintel's second flash every Float under its span darts away from
+  // the comb's middle at once (3 flee darts); one with no free water that way sinks where it is
+  for (let j = 1; j < st.high; j++) {
+    if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.LINTEL || Math.abs(st.x[j] - x) > 40) continue;
+    if (j === s.tellJ && env.tick - s.tellT < 60) continue;
+    const mid = tellOver(env, j, x, y);
+    if (!(mid === mid)) continue;
+    s.tellJ = j; s.tellT = env.tick;
+    st.fear[i] = Math.max(st.fear[i], 1); s.threatX = mid;
+    s.fleeDir = mid > x ? -1 : mid < x ? 1 : (rnd(st.rng, i) < 0.5 ? -1 : 1);
+    const room = (s.fleeDir < 0 ? x - s.span0 : s.span1 - x) - FLOAT.DART_PX;
+    if (room < 2 || !landingClear(env, i, x, y, x + s.fleeDir * (FLOAT.DART_PX + 1), 0)) {
+      st.behaviour[i] = B.SINK; st.hold[i] = HOLD; s.flee = 0;
+    } else {
+      st.behaviour[i] = B.STARTLE; st.hold[i] = HOLD; s.flee = 3; s.shutT = 2;
+      if (!s.dartFlee) s.dartT = -1;                      // the flight cuts a drift dart short
+    }
+    break;
+  }
   // needs
   const beh = st.behaviour[i];
   st.reserve[i] -= DT / FLOAT.HUNGER_S;
@@ -865,7 +893,7 @@ function enter(i: number, env: SimEnv): void {
     threatX: x, felt: -1, wander: (st.seed[i] & 2) ? 0.25 : -0.25, spawnCycle: -1, dartEnd: 99, push: 0,
     ear: makeEar(), span0: x - PAD_OUT - 1, span1: x + PAD_OUT + 1, spanY: -1, spanTick: -1e9, edge: 0, carried: 0,
     knockCycle: env.clock.tide.knocked ? env.clock.tide.cycle : -1, waveTick: 0, deepX: x,
-    glowNow: 0.3 + 0.7 * st.reserve[i], slideX: NaN, slideT: 0, scores: new Float32Array(NB),
+    glowNow: 0.3 + 0.7 * st.reserve[i], slideX: NaN, slideT: 0, tellJ: -1, tellT: -1e9, scores: new Float32Array(NB),
   };
   if (l === l) {
     scanPool(env, sim, x, y);
@@ -1321,7 +1349,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         }
         spawned[id] = tide.cycle;
         const cap = Math.min(eco.roomRange(room, sp)[1], nav.floatCap(room, step));
-        const k2 = Math.min(1 + rng.int(2), cap - eco.roomTotal(env, room, sp), eco.clampMax(sp) - eco.total(env, sp));
+        const k2 = Math.min(1 + (chance(rng, FLOAT.TWINS) ? 1 : 0), cap - eco.roomTotal(env, room, sp), eco.clampMax(sp) - eco.total(env, sp));
         if (k2 > 0) {
           eco.counts[ci] = n + k2;
           R = (R * n + 0.3 * k2) / (n + k2);

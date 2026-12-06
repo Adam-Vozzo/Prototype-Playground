@@ -51,7 +51,7 @@ prop rod L2 30 0 2 36 kind=pump-rod from=N to=S
 # Round 2 (AD4, RULINGS R12): the east hall behind the crosshead opens on a dark colonnade below the
 # gantry
 # (it was blank wall), lit=0 so the slit's column stays the dominant light.
-prop farhall L0 21 12 41 16 kind=colonnade vp=40,22 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=19 lintel=12
+prop farhall L0 21 12 41 16 kind=colonnade vp=40,10 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=20 lintel=12 floor=1 haze=dim
 prop gauge L1 34 10 1 17
 prop valve L2 22 3 3 6 kind=gate-valve
 prop flange L1 11 7 4 4 kind=bore-flange

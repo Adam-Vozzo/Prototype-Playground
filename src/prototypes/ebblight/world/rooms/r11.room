@@ -54,7 +54,7 @@ prop grille L1 37 27 5 1 light=stone steps=3 fall=200
 # Round 2 (AD4, RULINGS R12): a dark bay behind the gate, under the gantry, so the leaf is a
 # silhouette in
 # lit water at flood. It stops above row 27, where the kerb seams grow on brick.
-prop farhall L0 17 12 27 15 kind=colonnade vp=30,22 steps=0.62,0.38,0.23,0.14 lit=0 pitch=20 gap=16 lintel=12
+prop farhall L0 17 12 27 15 kind=colonnade vp=30,10 steps=0.62,0.38,0.23,0.14 lit=0 pitch=20 gap=16 lintel=12 floor=1
 prop gauge L1 23 10 1 23
 prop pipe L1 2 20 2 16 hidden=1 kind=rising-main to=S
 prop fg L5 0 22 5 14 kind=fallen-chain

@@ -39,7 +39,7 @@ prop arch L1 44 8 18 26 kind=outfall-arch
 # (it was blank
 # brick), rows 20-32; the spillway's light keeps its brick, and the bed's seam colonies at row 33
 # keep their brick.
-prop farhall L0 0 20 28 13 kind=colonnade vp=14,26 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=20
+prop farhall L0 0 13 28 20 kind=colonnade vp=14,13 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=13 floor=2
 prop gauge L1 26 8 1 25
 prop pocket 11,5 line=10
 grid
