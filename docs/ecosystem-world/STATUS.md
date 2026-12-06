@@ -170,7 +170,7 @@ measured on it give round 3's baseline: 65 of 80 pass every check, 17 checks fai
 questions end R16.
 
 **Running now**: step 2, workflow `ebblight-round3b-builders` (launched about 12:00 UTC on 6
-December; the run id is in this file's next commit). Briefs in `rounds/round-3-briefs/`. Fixed
+December, run `wf_da8fc71f-c4f`, task `wrt208wu2`). Briefs in `rounds/round-3-briefs/`. Fixed
 pairs: L1 light (Fable) with E3 ecology and the Stud; Mo3 the Lintel and the Float with W3 rooms,
 food and machines; Y3 the player with X3 moving hardware; P3 cost with T4 captures and measures;
 U3 interface and documents with R5 the creature sheet; then I4, integration and
