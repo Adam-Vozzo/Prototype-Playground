@@ -106,3 +106,107 @@ frame but the game; no touch target is under 40 px in 13 viewports.
 
 **Carried into round 2** (a fix round, no new species): every fix in
 `rounds/round-1-critics.md`, grouped in `STATUS.md`. Nothing has run on a phone yet.
+
+## Round 2: the fix round
+
+**Plan**: the six critics' 48 fixes from round 1, under rulings R12 and R13. No new species.
+
+**Built**
+
+- An architect's pass widened the contracts for the round and wrote the seams between builders
+  (`rounds/round-2-interfaces.md`); behaviour did not change (same soak hash, 48 of 48 stills
+  byte-identical).
+- Eighteen builders in fixed pairs on disjoint files:
+  - the look (flooded bays under a soffit, the organ's light cut at the line, ref-6's ambient);
+  - all seven stand-in machines painted and four redrawn;
+  - far halls behind machines and food on them;
+  - room logic (one arch across the r11|r21 seam, light unbroken from r30 to r32, lairs in the
+    tidal row, secret S1 enterable, the validator on the engine's own body);
+  - the player's spine rig and its movement fixes;
+  - the Lintel (a strike that lands, a route and a roost);
+  - the Float and the Stud (rafts, the knock wave, shut and spaced Studs);
+  - the ecology (bodies spread over their places, carriage with the tide, the soak under R13);
+  - hearing, the gait's step corner and a death skip that no longer freezes;
+  - cost (water refill, texture reuse, shader warm-up);
+  - the interface (small phones, the glow gauge, failure panels);
+  - the capture tool (overlays, a real-input walk, ember stills, the bench, determinism through
+    five rooms);
+  - the game core (one light for the sim in Node and the browser, a 4 ms background budget);
+  - the three tide-timed routes;
+  - the design documents.
+- **The motion standard** (the owner's guidance, R14): Disney's twelve principles, a research
+  digest, `MOTION.md` (key poses, tick counts and a table per animal), `kit/motion.ts`, and
+  principles sheets with designed ticks beside measured ticks.
+- **A polish pass** of eight builders after the lead looked at the first capture set:
+  - R15, every light stops at the line;
+  - the flood look (flooded machines keep their drawing, far halls composed for the flood line);
+  - the Lintel's comb as one plate and its step's anticipation;
+  - food on the lines;
+  - Float circulation;
+  - the crosshead's rod;
+  - animation timing;
+  - integration and a fresh capture set.
+
+**Numbers at the end** (round 1 beside round 2)
+
+| Measure | Round 1 | Round 2 |
+| --- | --- | --- |
+| Capture checks | 41 pass, 1 fail | 131 pass, 1 fail |
+| Stills passing every measured check | 0 of 39 | 62 of 80 |
+| Failed rubric checks | 70 | 20 |
+| Soak, director releases in 20 tides (Float / Lintel) | 27 to 43 / 7 to 13 (measured under R13's rules) | 0 / 0 |
+| Real-input walk | 14 link directions by hand | 88 of 88 legs |
+| Node against browser | equal only in the start den | equal through five rooms, 153 hashes |
+| Background worst frame | 23.1 ms | 3.3 ms |
+| Death skip worst frame | 647 ms | 5.3 ms |
+| Bytes uploaded round a cut | 1.15 MB | 0 |
+| CPU, sum of 1 s means at low slack | 0.33 ms | 0.65 ms |
+| Heap growth a frame | 22.7 KB | 29.8 KB |
+| Game chunk | 352 kB | 514 kB |
+
+**The critics** (full text in `rounds/round-2-critics.md`; art direction and creature motion on
+Fable, the other four on Opus)
+
+| Critic | Round 1 | Round 2 | Failed checks | The worst of it |
+| --- | --- | --- | --- | --- |
+| Art direction | 3 | 4 | 6 of 13 | The line hidden by gratings at high slack; speckled borders where amber meets food; the player's rim lost on dark backdrops; lamp columns instead of beaded seams; den valves off the amber ramp; 18 stills still miss a value check |
+| Creature motion | 3 | 4 | 3 of 9 | The Stud unreadable on dark growth and its fall with no arc (the one row at 0 in the twelve principles); three 1 px glitches on the player; sheets that do not show their action |
+| Ecosystem behaviour | 3 | 4 | 2 of 7 | Tidal Studs no longer climb at the knock (2 of 10; round 1 had 9 of 11); unwatched Floats exceed pool capacity, so a cut does not show the census; grazing pressure has nearly gone |
+| World design | 3 | 6 | 1 of 7 | S1's window and the crosshead differ from `WORLD.md`; the ebb spill does not read in a still |
+| Performance | 3 | 4 | 4 of 7 | Frame cost up 18 to 26 % in the polish pass (the Lintel's new leg clipping); heap 29.8 KB a frame; a cut costs two to three frames; 17 figures more than 10 % worse than before the polish |
+| Repo rules and interface | 3 | 6 | 1 of 7 | `STATUS.md`'s contract table marked finished work as open |
+
+**What got worse, by the critics' own lists**: the player's rim; r20 beside ref-3 (too much green:
+the V family at 16.7 % of the frame against the reference's 8.2 %); ownership speckle between
+amber and food; Studs answering the knock; visible grazing; frame cost, heap and the cut; the
+comb no longer tilting with the beam.
+
+**What the checks caught that green tools did not**
+
+- The measured rubric passed flooded stills that were green blobs; the lead's eye and then R15
+  changed the rule, and the rubric's own rows then turned out to be derived from references that
+  break R15. The references are repainted first in round 3 (R16).
+- Two of the lead's own measuring rules were wrong (r00 on the wrong row, drowned rooms with dark
+  far halls on ref-2's row) and were corrected after the recapture.
+- "16 of 16 animals react to the knock" hid that seven Studs only flicked to a climb state without
+  moving: the ecosystem critic's own probe found it.
+
+**Rulings made**: R14 (the twelve principles), R15 (every light stops at the line, and its
+follow-ups), additions to R13 during the round, R16 (the critics' questions).
+
+**How it ran**
+
+- Three workflows (the main fix wave, the polish pass, the critics) and one small one (the motion
+  standard). Opus built, integrated and ran four critics; Fable led, ran the architect's pass, the
+  two light builders that judged by eye, and the art and motion critics.
+- The 5-hour usage limit stopped work six times; every stop was resumed from a journal. One resume
+  re-ran six finished builders because the script listed earlier builders' requests in finish
+  order; later scripts list them in plan order and that did not recur. One workflow was launched
+  in a turn where the owner had asked a question, and three agents answered the question instead
+  of working; workflows are now launched only from a loop tick or a turn that asks for the work.
+- Captures: `node tools/ecosystem-world/capture.mjs all --name round-2` at the round's merge commit
+  regenerates the set the critics judged (not kept in git).
+
+**Carried into round 3** (a second fix round, no new species): the 45 fixes in
+`rounds/round-2-critics.md` under R16, the references repainted first. Still nothing has run on a
+phone.
