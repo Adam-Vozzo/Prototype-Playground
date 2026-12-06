@@ -165,45 +165,36 @@ Everything asked for in round 1 is applied (the list is in this file's history a
    on disjoint files (briefs in `rounds/round-2-briefs/`), the motion standard beside it
    (`MOTION.md`, `kit/motion.ts`), two integration passes and a capture set
    (`captures/round-2/`, indexed in `updates/round-2/README.md`).
-2. **Running: the polish pass**, workflow `ebblight-round2-polish`, run `wf_8f6341f9-ae5`, launched
-   23:55 UTC on 5 December. Briefs in `rounds/round-2-polish/`. Fixed pairs, so it can be resumed:
-   A1 light (R15: every light stops at the line; r12 at flood against ref-2; on Fable, since an
-   Opus builder's compare failed, R10) with Mo1 motion (the Lintel's comb as one plate, its step,
-   a strike that is seen, the Stud); then A2 rooms, food and machines with T3 capture gaps; then
-   Eco1 Float circulation with X1 the crosshead's rod; then I3, integration and the capture set
-   made again.
-   *At 05:40 UTC:* F1 and Eco1 are done; X1 (crosshead) and Mo2 (timing) are running; I3 follows.
-   - F1: flooded machines keep their drawing in the dark steps of their wet ramp; far halls in
-     seven rooms are composed for the flood line with arcaded end walls. Stills passing every
-     check 31 to 55 of 70; failed checks 45 to 19; the eleven lost middle bands all pass. r12 at
-     flood has ref-2's composition; it lacks the strings under the Floats and a larger volute
-     (round 3, R15).
-   - Eco1: Floats circulate (lifted on the flood, carried down on the ebb, no room a sink);
-     starvations 67 to 1 in 60 tides; census 35 to 44; the room-to-room shuttle is gone (154,000
-     migrations to 0 to 5); no Lintel starves in 20 tides on three seeds or 60 on one; Floats
-     doze and sink; the Lintel no longer sticks in r21; a strike can miss (5 strikes, 3 catches on
-     seed 1 in 20 watched tides).
+2. **Done: the polish pass** (run `wf_8f6341f9-ae5`; briefs in `rounds/round-2-polish/`): A1 light
+   (R15: every light stops at the line), Mo1 motion, A2 rooms and food, T3 capture gaps, F1 the
+   flood look, Eco1 Float circulation, X1 the crosshead's rod, Mo2 designed ticks against measured
+   ticks, I3 integration and the capture set made again.
+3. **Running: the six critics**, workflow `ebblight-round2-critics`, run `wf_53655f29-655`, launched
+   06:30 UTC on 6 December. Fixed pairs: art (Fable) with ecosystem (Opus); motion (Fable) with
+   world (Opus); performance with repo (both Opus). The verdicts go to
+   `rounds/round-2-critics.md`.
+4. **Then**: the lead reads the verdicts and rules; `ROUNDS.md` gets round 2's entry; this file
+   gets round 3's plan; a visual update; the pull request; merge on green. A critic on Opus whose
+   verdict contradicts its own evidence is run again on Fable ("How agents are run").
 
-   *At 04:45 UTC:* the usage limit stopped F1 and Eco1 about 25 minutes in (their partial work is
-   committed); the run was resumed from its journal (task `wanps8brb`) and they continue.
+**Where round 2 stands for the critics** (the integrator's numbers after the polish pass):
 
-   *At 01:40 UTC on 6 December:* A1, Mo1, A2 and T3 are done. The run was stopped at that pair
-   boundary and resumed (task `wc2f35yyg`, same run id) with two builders added; the four finished
-   ones replay from the journal. Now: **F1 the flood look** (on Fable) with **Eco1**; then **X1**
-   the crosshead with **Mo2**, designed ticks against measured ticks; then I3.
-   - A1: R15 is built (no light lands on anything under the line) and the depth origin is fixed.
-     The blobs are gone; eleven stills lost the middle-band check and machines under water are
-     flat ink. The lead's rulings on that end R15; F1 does them.
-   - Mo1: the Lintel's comb is one plate at rest, its step has an anticipation, its knees are not
-     twins (794 of 1094 standing ticks to 10 of 926). The strike is still rarely seen: Eco1 takes
-     it (R15, "Prey read the tell too").
-   - A2: emitters pass in 72 of 75 measured stills (was 53); stills passing every check 24 to 33
-     of 82; food on the lines in r21, r31, r32 and r12; Floats at tide 20: 34 to 43. Not r22.
-   - T3: principles sheets with designed against measured ticks, key-pose stills, staging and twin
-     logs; a capture of the ten moments; `capture.mjs all` 130 checks pass, 1 fails (the rubric).
-3. **Next: the six critics**, as their own workflow launched from a loop tick: art direction and
-   creature motion on Fable, the other four on Opus (`CRITICS.md`). Then `ROUNDS.md`, this file, a
-   visual update, the pull request, merge on green.
+- Capture set: 131 checks pass, 1 fails (the measured rubric). Rubric, measured by R15's corrected
+  rules: 62 of 80 stills pass every check, 20 checks fail (middle band 9, emitters 5, above L* 50
+  4, below L* 12 2). Round 1: none of 39 stills, 70 failed checks. Compares ref-1, ref-2, ref-3 and
+  ref-6 pass every measured check.
+- Soak, 20 tides, seeds 1 to 3: passes with no director releases for any species and no Lintel
+  deaths; Floats stay at 35 to 43; births against deaths 21/18, 24/20, 20/20.
+- Walk 88 of 88 legs; two browser pages and Node agree through five rooms; frozen flicker 0.
+- Bench against the set before the polish pass: CPU means up 18 to 26 % (0.65 / 0.76 / 0.45 ms at
+  low, flood and ebb), GC drops about doubled, the cut frame 2.7 ms against 1.6; cause not found.
+  Against round 1: background worst frame 23.1 to 3.3 ms, death skip 647 to 5.3 ms, bytes round a
+  cut 1.15 MB to 0, heap 22.7 to 29.8 KB a frame at low slack.
+- Known and left for round 3: strings rising from the volute's crown and a larger volute (R15);
+  r22 at low tide and r02's rising-tide strip short of middle values; five ember stills on the
+  emitter floor; the Lintel's comb at rest still reading as bars; watched strikes about one in
+  two tides; a rider not carried down by the crosshead; r20's flywheel not turning; the den row
+  measured in the reference's proportion.
 
 **Where round 2 stood before the polish pass** (the integrators' numbers):
 
