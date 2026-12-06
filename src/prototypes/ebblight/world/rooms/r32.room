@@ -39,7 +39,10 @@ prop arch L1 44 8 18 26 kind=outfall-arch
 # (it was blank
 # brick), rows 20-32; the spillway's light keeps its brick, and the bed's seam colonies at row 33
 # keep their brick.
-prop farhall L0 0 13 28 20 kind=colonnade vp=14,13 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=13 floor=2
+# Round 2 polish (F1, R15; A1: "r32's arcade is at the bed"): the colonnade runs from the west
+# hall's soffit (row 13, was 20) with its vanishing point on it (was row 26), `foot=38.4` (127 px
+# under), the arcaded end wall as third step and the floor drawn in air in front of two steps.
+prop farhall L0 0 13 28 20 kind=colonnade vp=14,13 steps=0.62,0.38,0.23 end=arcade lit=0 pitch=32 gap=27 lintel=13 foot=38.4 floor=2
 prop gauge L1 26 8 1 25
 prop pocket 11,5 line=10
 grid

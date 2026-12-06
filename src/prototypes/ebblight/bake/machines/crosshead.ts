@@ -8,16 +8,17 @@
 //   - two slide bars either side of the crosshead's path, bolted to every girder;
 //   - the rod (x 30-31), polished, from r20's crank to the Heart's gland, running on through the
 //     ceiling and the bed as hidden lines so it arrives in r20 and r22 at the same place;
-//   - the crosshead at the bottom of its stroke (rows 26-27, 6 x 2 tiles: the round-2 mover's
-//     platform), drawn in section: cut ink and hatch, an S1 cut line on its deck, the gudgeon pin's
-//     boss lit in its middle, slipper shoes on the slide bars. Its bolts are Stud heads: the Studs
-//     that ride it sit among them.
+//   - not the crosshead itself: since the round-2 polish (X1) the platform, its slipper shoes, the
+//     gudgeon pin's boss and the marks on the rod that ride with it are a Mover, drawn every frame
+//     and stepped by the sim on the Heart's beat (world/movers.ts `makeCrosshead`, WORLD.md 2.3).
+//     The bake paints the frame it runs in: the slide bars, the girders behind its path and the rod
+//     whole, so nothing of the moving part is left on the back plane when it has moved.
 // Den D2's chamber (x 15-26, rows 2-9) is the den's own region (R5f): nothing here is drawn in it
 // (WD fix 8). The prop box is x 24-41, full height (90 x 180 px); positions are fractions of an
 // 18-tile box so a resized prop keeps its proportions. Node-safe, erasable syntax only.
 import { COLS, H, ROWS, TILE, TILE_ID, W, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
 import { hiddenLine } from '../materials';
-import { cut, denTiles, head, headRow, iron, type Mask } from './draw';
+import { denTiles, head, headRow, iron, type Mask } from './draw';
 
 export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const x0 = p.x * TILE, x1 = (p.x + p.w) * TILE - 1;
@@ -26,10 +27,9 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   const tx = (t: number) => x0 + Math.round((t * bw) / 18);
   const GL0 = tx(0), GL1 = tx(2) - 1, GR0 = tx(16), GR1 = tx(18) - 1;       // guide columns, inclusive
   const RD0 = tx(6), RD1 = tx(8) - 1;                                     // the rod
-  const CH0 = tx(4), CH1 = tx(10) - 1;                                    // the crosshead
+  const CH0 = tx(4), CH1 = tx(10) - 1;                                    // the crosshead's path (world/movers.ts)
   const SL0 = CH0 - 5, SR0 = CH1 + 1;                                     // slide bars [S, S+4]
   const TIES = [12, 16, 20, 24].map((r) => r * TILE).filter((y) => y >= y0 && y + 5 <= y1);
-  const CHY0 = Math.min(y1 - 2 * TILE, 26 * TILE) - 2, CHY1 = CHY0 + 2 * TILE + 3;
   let BED = y1 + 1;                                                       // the bed under the columns
   for (let y = TIES.length ? TIES[TIES.length - 1] : y0; y <= y1; y++) if (ctx.solid[y * W + GL0 + 4]) { BED = y; break; }
 
@@ -79,22 +79,7 @@ export const paint: PropPainter = (ctx: PaintCtx, p: PropDef) => {
   for (const ty of TIES) { head(ctx, SL0 + 1, ty + 1, rivet); head(ctx, SR0 + 2, ty + 1, rivet); }
   /* 5. the rod: polished, a highlight one px in from its west edge; through masonry, hidden lines */
   for (let y = y0; y <= y1; y++) for (let x = RD0; x <= RD1; x++) {
-    if (y >= CHY0 && y <= CHY1) continue;
     put(x, y, x === RD0 + 1 ? 2.6 : x === RD0 || x === RD1 ? 0.6 : 1.2, 2.8);
   }
   hiddenLine(ctx, RD0, y0, RD0, y1); hiddenLine(ctx, RD1, y0, RD1, y1);
-  /* 6. the crosshead in section, its shoes on the slide bars, the gudgeon pin's boss */
-  const body: Mask = (x, y) => x >= CH0 && x <= CH1 && y >= CHY0 && y <= CHY1 && free(x, y)
-    && Math.hypot(x + 0.5 - (RD0 + RD1 + 1) / 2, y + 0.5 - (CHY0 + CHY1 + 1) / 2) >= 5;
-  for (const sx of [SL0, SR0]) for (let y = CHY0 - 2; y <= CHY1 + 2; y++) for (let i = 0; i < 5; i++) {
-    put(sx + i, y, y === CHY0 - 2 ? 2.2 : y === CHY1 + 2 ? 0.5 : 1.5, 2.8);
-  }
-  for (const sx of [SL0 + 1, SR0 + 2]) { head(ctx, sx, CHY0 + 1, rivet); head(ctx, sx, CHY1 - 3, rivet); }
-  cut(ctx, CH0, CHY0, CH1, CHY1, body);
-  const pcx = (RD0 + RD1 + 1) / 2, pcy = (CHY0 + CHY1 + 1) / 2;
-  for (let y = Math.floor(pcy - 5); y <= pcy + 5; y++) for (let x = Math.floor(pcx - 5); x <= pcx + 5; x++) {
-    const d = Math.hypot(x + 0.5 - pcx, y + 0.5 - pcy);
-    if (d >= 5) continue;
-    put(x, y, d < 1.6 ? 0.4 : d >= 3.6 ? 2.4 : 1.4, 3.0);
-  }
 };

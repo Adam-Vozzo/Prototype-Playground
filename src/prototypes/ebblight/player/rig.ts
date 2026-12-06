@@ -89,7 +89,7 @@ export const PLAYER_CURL_IN = [
   'tttt#####oo###tg..',
   '.........##.......',
 ] as const;
-/** Round 2: the curl's second key pose (MOTION 3.1 rest-curl, t10-18: the body rounded, the tail
+/** Round 2: the curl's second key pose (MOTION 3.1 rest-curl, t12-20: the body rounded, the tail
  *  halfway round under it; it wraps last). */
 export const PLAYER_CURL_MID = [
   '......rrrrr.....',
@@ -205,7 +205,7 @@ const CURL_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL, s as Sac));
 const CURL_IN_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_IN, s as Sac));
 const CURL_MID_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_MID, s as Sac));
 /** The curl's key poses by tick: tucked (head first) to CURL_MID_AT, tail half round to CURL_AT. */
-const CURL_MID_AT = 10, CURL_AT = 18;
+const CURL_MID_AT = 12, CURL_AT = 20;      // MOTION 3.1: head first (stops t12), the tail wraps last (t20)
 
 /* ---------- the spine ---------- */
 
@@ -311,6 +311,16 @@ export function createRig(): PlayerRig {
   let kyFront = 1, kyBody = 1, stretchFront = 0, pitchPx = 0, headDip = 0, hipDip = 0, hipBack = 0;
   let headAhead = 0, lookOn = 0, tailCurl = 0, breathOn = false, gillSweep = 0;
   let sheetH = STAND_H, gx = 0, gy = 1;          // the support direction (belly side): floor or wall
+  // Round 2 polish (Mo2, MOTION 3.1 key ticks): the tail tip's keyed poses. While an action names
+  // the tail's keys (run-start trail, run-stop swing, take-off hang, swim stroke, idle curl) the rope
+  // is held on the body's line and the tip is drawn at its key offset: px behind the rest line
+  // (along the body, away from the snout) and px up; points 5-6 take 1/3 and 2/3 of it. Between
+  // keyed windows the rope simulates as before (R14 4: pose to pose, simulated between).
+  let tailKeyed = false, tkBack = 0, tkUp = 0;
+  // the body's sub-pixel snap of the last draw (the tracked points are the rig's own, before it)
+  let snapX = 0, snapY = 0;
+  // run-stop: hips 1 px lower t1-5 (drawn on the spine points, after their springs)
+  let stopDip = 0;
   const turnU = new Float32Array(N).fill(1);
   let isSwim = false;
 
@@ -430,7 +440,7 @@ export function createRig(): PlayerRig {
       const speed = b.speed;
       if (ground && speed >= 4 && prevSpeed < 4) tStart = 0;
       if (ground && prevSpeed > 30 && speed < prevSpeed - 4 && tStop > 30) tStop = 0;
-      if (isSwim && speed > 4 && tStroke > (speed > 45 ? 30 : 36)) tStroke = 0;
+      if (isSwim && speed > 4 && tStroke >= (speed > 45 ? 30 : 36)) tStroke = 0;     // 36 ticks a stroke (was 37)
       prevSpeed = speed;
       still = ground && speed < 1 && Math.abs(vy) < 1 ? still + 1 : 0;
 
@@ -459,11 +469,14 @@ export function createRig(): PlayerRig {
         if (tStart <= 6) stretchFront = Math.max(stretchFront, 0.33);
         if (tStart >= 6 && tStart <= 8) headAhead = 1;
       }
-      // run-stop: hips 1 px lower and front 1 px longer t0-5, head 1 px past t5-8, tail swings on
+      // run-stop: hips 1 px lower and front 1 px longer t0-5, head 1 px past t5-7 and at rest on t8,
+      // the tail's keys below. The rig sees the stop one tick late (physics still moves a whole
+      // stride's tick on the release tick, so the speed first drops on t1): tStop 0 is t1, and the
+      // keys are laid one tick earlier on tStop (Mo2: head at rest measured t10 against t8)
+      stopDip = 0;
       if (tStop <= 20 && ground) {
-        if (tStop <= 5) { hipDip = 1; stretchFront = Math.max(stretchFront, 0.33); }
-        if (tStop >= 5 && tStop <= 8) headAhead = 1;
-        if (tStop === 5) for (let k = 1; k < 4; k++) push(tail, k, facing * 300 * k, -300 * k, 0);
+        if (tStop <= 4) { stopDip = 1; stretchFront = Math.max(stretchFront, 0.33); }
+        if (tStop >= 4 && tStop <= 6) headAhead = 1;
       }
       // the run cycle: hips dip 1 px once a stride (stride ticks 1-2)
       if (ground && speed >= 4) {
@@ -497,6 +510,7 @@ export function createRig(): PlayerRig {
       lookOn = alive && still >= IDLE_LOOK ? smooth(span(still, IDLE_LOOK, LOOK_T)) : 0;
       tailCurl = alive && still >= CURL_TAIL_AT ? smooth(span(still, CURL_TAIL_AT, CURL_TAIL_T)) : 0;
       if (still === IDLE_LOOK) pickLook(b);
+      tailKeys(b, ground, reducedMotion);
 
       /* ---- the spine ---- */
       if (b.pose === 'curl') { wasAir = b.air; wasPose = b.pose; return; }
@@ -577,6 +591,17 @@ export function createRig(): PlayerRig {
         const o = k * 4, dx = pts[(4 + k) * 2] - tail[o], dy = pts[(4 + k) * 2 + 1] - tail[o + 1];
         tail[o] += dx; tail[o + 1] += dy; tail[o + 2] += dx; tail[o + 3] += dy;
       }
+      if (tailKeyed) {
+        // a keyed window: the tip lies on its rest target (the body's line, no spring lag), the
+        // rope between it and the hip, still (it simulates again from there when the window ends);
+        // the key offset is drawn in drawSpine
+        const tx = tgt[14], ty = tgt[15];
+        for (let k = 1; k < 4; k++) {
+          const o = k * 4, x = mix(pts[8], tx, k / 3), y = mix(pts[9], ty, k / 3);
+          tail[o] = x; tail[o + 1] = y; tail[o + 2] = x; tail[o + 3] = y;
+          pts[(4 + k) * 2] = x; pts[(4 + k) * 2 + 1] = y;
+        }
+      }
 
       /* ---- the turn: drawn foreshortening; the tail is flung up as the body flips and lands late ---- */
       if (tTurn === 4 && !reducedMotion) for (let k = 1; k < 4; k++) push(tail, k, -bx * 300 * k, -700 * k, 0);
@@ -592,11 +617,16 @@ export function createRig(): PlayerRig {
         if (reducedMotion) { reset(gill[k * 2], tx); reset(gill[k * 2 + 1], ty); }
         gillOff[k * 2] = track(gill[k * 2], tx) - rx;
         gillOff[k * 2 + 1] = track(gill[k * 2 + 1], ty) - ry;
+        const rawX = gillOff[k * 2], rawY = gillOff[k * 2 + 1];
         // a 1 px plume never trails more than 2 px from its place (a fall would stretch it)
         gillOff[k * 2] = Math.max(-1.5, Math.min(1.5, gillOff[k * 2]));
         // never raised like an ear (R11): a plume lifts only on its flick, and never trails up a fall
         const upMax = gy !== 0 ? 0.4 + up : 1;
         gillOff[k * 2 + 1] = Math.max(-upMax, Math.min(1, gillOff[k * 2 + 1]));
+        // the spring holds what it shows (Mo2): a clamped plume keeps no hidden swing that
+        // carries it on for 30 ticks after the body has stopped (run-stop gills t31 against t14)
+        if (gillOff[k * 2] !== rawX) { gill[k * 2].y = rx + gillOff[k * 2]; gill[k * 2].yd = 0; }
+        if (gillOff[k * 2 + 1] !== rawY) { gill[k * 2 + 1].y = ry + gillOff[k * 2 + 1]; gill[k * 2 + 1].yd = 0; }
       }
 
       /* ---- feet ---- */
@@ -651,16 +681,27 @@ export function createRig(): PlayerRig {
       // tracked points for the principles sheets (MOTION.md 7): the player is id 0
       if (env && env.motion.on && env.motion.id === 0) {
         const m = env.motion;
-        if (b.pose === 'curl') { m.put(TRACK.CENTRE, b.x0 + b.w / 2, b.y0 + b.h / 2); }
-        else {
-          m.put(TRACK.CENTRE, (dp[6] + dp[8]) / 2, (dp[7] + dp[9]) / 2);
-          m.put(TRACK.HEAD, dp[0], dp[1]);
-          m.put(TRACK.TAIL, dp[14], dp[15]);
+        if (b.pose === 'curl') {
+          // the curl's own extent (Mo2): head and tail pixels of the stamp, so the sheet's body box
+          // is the whole curl (with the centre alone it was clipped to 13 px)
+          const fr = b.facing > 0;
+          m.put(TRACK.CENTRE, b.x0 + b.w / 2, b.y0 + b.h / 2);
+          m.put(TRACK.HEAD, fr ? ox + tw - 0.5 : ox + 0.5, oy + 2.5);
+          m.put(TRACK.TAIL, fr ? ox + 0.5 : ox + tw - 0.5, oy + th - 1.5);
+        } else {
+          // the rig's own points, before the whole body's sub-pixel snap (Mo2): a part's offset
+          // from the body is then exact, not the snap's 0-1 px sawtooth against the sim's position
+          const qx = snapX, qy = snapY;
+          m.put(TRACK.CENTRE, (dp[6] + dp[8]) / 2 - qx, (dp[7] + dp[9]) / 2 - qy);
+          m.put(TRACK.HEAD, dp[0] - qx, dp[1] - qy);
+          // the tail tip: its drawn pixel, 1.5 px on from the last spine point (sheet column 0)
+          const tx = dp[14] - dp[12], ty = dp[15] - dp[13], tl = Math.sqrt(tx * tx + ty * ty) || 1;
+          m.put(TRACK.TAIL, dp[14] + (tx / tl) * 1.5 - qx, dp[15] + (ty / tl) * 1.5 - qy);
           for (let f = 0; f < 4; f++) m.put(TRACK.FOOT, footX[f], footY[f]);
-          m.put(TRACK.PART, gillTipX[0], gillTipY[0]);
-          m.put(TRACK.PART, gillTipX[1], gillTipY[1]);
-          m.put(TRACK.ACT0, dp[0] - 3, dp[1] - 3);
-          m.put(TRACK.ACT1, dp[0] + 3, dp[1] + 3);
+          m.put(TRACK.PART, gillTipX[0] - qx, gillTipY[0] - qy);
+          m.put(TRACK.PART, gillTipX[1] - qx, gillTipY[1] - qy);
+          m.put(TRACK.ACT0, dp[0] - 3 - qx, dp[1] - 3 - qy);
+          m.put(TRACK.ACT1, dp[0] + 3 - qx, dp[1] + 3 - qy);
         }
         m.flesh = flesh; m.iron = 0;
       }
@@ -669,6 +710,33 @@ export function createRig(): PlayerRig {
 
   /* ---------- helpers that need the rig's state ---------- */
 
+
+  /** The tail tip's keyed poses this tick (MOTION 3.1; Mo2): sets tailKeyed, tkBack, tkUp. The
+   *  latest event's keys win (a stop replaces a start's trail, a take-off replaces both). */
+  const tailKeys = (b: BodyPose, ground: boolean, rm: boolean) => {
+    tailKeyed = false; tkBack = 0; tkUp = 0;
+    if (rm || !b.alive || b.pose === 'climb' || b.pose === 'curl') return;
+    if (b.air && tTake <= 8) {
+      // take-off: the tail hangs, lowest (2 px under the body line) on t3, level on t8
+      const t = tTake;
+      tailKeyed = true; tkUp = -(t < 1 ? 0 : t < 3 ? 1 : t < 5 ? 2 : t < 8 ? 1 : 0);
+    } else if (isSwim && tStroke <= 8) {
+      // the stroke: the tip sweeps an arc 3 px down and back up, lowest on t4
+      tailKeyed = true; tkUp = -3 * Math.sin((tStroke / 8) * Math.PI);
+    } else if (ground && tStop <= 19 && tStop < tStart) {
+      // run-stop (tStop 0 is t1): the tip swings forward 1 px, 2 px and 1 px up at t5, settles t20
+      const t = tStop + 1;
+      tailKeyed = true; tkBack = -(t < 5 ? 1 : t < 13 ? 2 : t < 20 ? 1 : 0); tkUp = t >= 5 && t < 13 ? 1 : 0;
+    } else if (ground && tStart <= 20) {
+      // run-start: the tip holds its place to t2, trails from t3, 2 px behind its rest line t8-12,
+      // settles t20
+      const t = tStart;
+      tailKeyed = true; tkBack = t < 3 ? 0 : t < 8 ? 1 : t < 13 ? 2 : t < 20 ? 1 : 0;
+    } else if (tailCurl > 0) {
+      // idle: the tip curls up toward the body, 1 px at t329 and 2 px at t344 (t314-344)
+      tailKeyed = true; tkUp = still >= CURL_TAIL_AT + CURL_TAIL_T ? 2 : still >= CURL_TAIL_AT + CURL_TAIL_T / 2 ? 1 : 0; tkBack = -tkUp / 2;
+    }
+  };
 
   /** The tail coiled under the body (leaving the curl: it unwinds on its springs in ~8 ticks). */
   const coilTail = (b: BodyPose) => {
@@ -828,12 +896,19 @@ export function createRig(): PlayerRig {
         dp[i * 2 + 1] = ay + (dp[i * 2 + 1] - ay) * f - liftAt(1, Math.min(1, f)) * ((i - 4) / 3);
       }
     }
+    // the tail tip's key offset (tailKeys) and the run-stop's dip of the hips, drawn over the
+    // simulated spine (ground, air and water only: the keys are not laid on a climb)
+    if (tailKeyed) {
+      for (let k = 1; k < 4; k++) { dp[(4 + k) * 2] += -facing * tkBack * (k / 3); dp[(4 + k) * 2 + 1] -= tkUp * (k / 3); }
+    }
+    if (stopDip > 0 && b.pose !== 'climb') for (let i = 2; i <= 6; i++) dp[i * 2 + 1] += stopDip * (i === 2 ? 0.5 : 1);
     // snap: the snout's pixel decides the whole body's sub-pixel offset (techniques 2.8 item 41)
     const sx = Math.floor(dp[0]) + 0.5 - dp[0];
     const syRaw = b.pose === 'climb' ? 0 : Math.round(dp[1]) - dp[1];
     const sxc = b.pose === 'climb' ? Math.round(dp[0]) - dp[0] : sx;
     const syc = b.pose === 'climb' ? Math.floor(dp[1]) + 0.5 - dp[1] : syRaw;
     for (let i = 0; i < N; i++) { dp[i * 2] += sxc; dp[i * 2 + 1] += syc; }
+    snapX = sxc; snapY = syc;
 
     // the box round it
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;

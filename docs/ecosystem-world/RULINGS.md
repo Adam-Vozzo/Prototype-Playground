@@ -526,3 +526,19 @@ stills, so this is a ruling for the eye.
   in a tidal pool as well as in the drowned row, and since each string is its own small light
   group the validator's reach-to-a-pool rule does not bind it. This is how r22's Float lines and
   the tidal lairs are fed.
+
+**After the flood builder's pass** (the lead's look at its stills, and its questions).
+
+- The flood look is accepted: r12 at flood has ref-2's composition, flooded machines keep their
+  drawing, and the eleven stills pass their middle band again from far water.
+- **A still is measured on the row of the reference it shows.** A room flooded past its soffit
+  whose tank is lit from its lid (R15) shows ref-2's picture and is measured on ref-2's row at
+  every tide from t 84 on. The deep row is for a still with no line and no lit band in frame
+  (ref-7's last panel). A t 84 still of a tidal room whose line has not yet risen is a low-tide
+  picture and is measured as one. The den row is measured on the den region only (R12).
+- **A far hall may end in dim stone light where the room has an opening to the sky** (a roof
+  well, a grille, a shaft arriving from above): r12, r32 and the tidal rooms. A drowned room with
+  no opening (r02, r22) keeps its far halls in K, as ref-6 paints r02.
+- **A string may rise from a machine's top edge under the line** (this widens R2 again), as ref-2's
+  rise from the volute's crown to the Floats. It is not built in round 2: it changes food late in
+  a round whose Float numbers have just been tuned. Round 3 builds it, with a larger volute.

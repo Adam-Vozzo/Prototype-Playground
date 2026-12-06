@@ -36,8 +36,8 @@
 // is drawn as the bake drew iron (K0 with the iron hatch, rivets, cut lines), so a shut door looks
 // as it did in round 1.
 import {
-  COLS, DT, DYN, MAP_COLS, P, ROWS, TILE, TILE_ID, WHO,
-  type Clock, type DrawEnv, type Mover, type Movers, type Pal, type PropDef, type SimEnv, type Side, type WorldGrid,
+  COLS, DT, DYN, MAP_COLS, P, PLAYER_BODY, ROWS, TICK_HZ, TILE, TILE_ID, WHO,
+  type Clock, type DrawEnv, type Mover, type Movers, type Pal, type PropDef, type RoomDef, type SimEnv, type Side, type WorldGrid,
 } from '../contracts';
 import { hash2 } from '../core/rng';
 import { easeIn, easeOut } from '../kit/motion';
@@ -58,10 +58,63 @@ export const SPILL = {
   HEAD_FULL: 2,                // px of water over the crest at which it runs at full
 } as const;
 
+/** The r21 crosshead (round 2 polish, X1; WORLD.md 2.3 and r21, MOTION.md 4). Ticks and room px. */
+export const CROSS = {
+  ROOM: 'r21',
+  STROKE: 60,        // px of lift: deck top y 26 rows (rest) to y 14 rows, 12 rows
+  ANT: 12,           // ticks of anticipation from the beat before the crank drives it
+  TURN: 96,          // ticks of one crank turn at most (MOTION.md 4 flywheel: min(beat interval - 12, 96))
+  EASE: 0.15,        // share of the turn over which the heavy wheel's angular speed eases in, and out
+  SETTLE: 3,         // ticks of the 1 px jolt past each end and back
+  VMAX: 2.5,         // px a tick the deck may move at most (it catches up with the crank after a hold)
+  DECK_H: 10,        // the platform's height: 2 tiles
+  COLLAR: 30,        // a coupling on the rod this far above the deck, and the gland nut 18 px below it
+} as const;
+
+/** Share of one crank turn done `u` (0..1) into it: angular speed eases in over the first
+ *  CROSS.EASE of the turn and out over the last, steady between (a heavy wheel, MOTION.md 4). */
+export function crankTurn(u: number): number {
+  const e = CROSS.EASE, v = 1 / (1 - e);
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  if (u < e) return (v * u * u) / (2 * e);
+  if (u > 1 - e) { const r = 1 - u; return 1 - (v * r * r) / (2 * e); }
+  return v * (u - e / 2);
+}
+
+/** The crosshead's deck offset from rest, px (negative is up), `s` ticks after a beat whose
+ *  interval is `iv` ticks (0: no beat seen). Pure: the drawing and the sim read the same curve.
+ *  Ticks 0-11, the anticipation: the crank takes up the load, the deck sags 1 px and back twice
+ *  (the beat's sound lands on tick 0). Then one turn of the crank, y = 30 (1 - cos a) (MOTION.md
+ *  4): slow at both dead centres by geometry; at the top the gudgeon pin's slack knocks it 1 px
+ *  past for 2 ticks; at the bottom it stops 1 px down past and comes back on the third tick. */
+export function crossOffset(s: number, iv: number): number {
+  if (iv <= 0 || s < 0) return 0;
+  if (s < CROSS.ANT) return (s % 6) < 3 ? 1 : 0;
+  const turn = crossTurnTicks(iv);
+  const k = s - CROSS.ANT;
+  if (k < turn) {
+    const f = crankTurn(k / turn);
+    const lift = (CROSS.STROKE / 2) * (1 - Math.cos(2 * Math.PI * f));
+    // the top knock: the two ticks from the one on which the crank passes top dead centre (f = 1/2)
+    const top = f >= 0.5 && crankTurn((k - 2) / turn) < 0.5 ? 1 : 0;
+    return -lift - top;
+  }
+  if (k < turn + CROSS.SETTLE - 1) return 1;
+  return 0;
+}
+/** Ticks of the crank's turn for a beat interval of `iv` ticks. */
+export function crossTurnTicks(iv: number): number {
+  return Math.max(48, Math.min(CROSS.TURN, iv - CROSS.ANT - CROSS.SETTLE));
+}
+
 /** What the sim reads besides the contract. */
 export interface MoversExt extends Movers {
   /** Down-current in the r31 / r32 stairwell now, px/s (0 when the spill is not running). */
   readonly spill: number;
+  /** The r21 crosshead (X1): its deck's top in world px now, the crank's target, and the ticks
+   *  since the beat that drives it (debug and the capture tool; the sim reads the Mover). */
+  readonly crosshead: { readonly top: number; readonly target: number; readonly since: number; readonly held: number } | null;
 }
 
 interface DoorRec {
@@ -371,14 +424,20 @@ export function createMovers(world: WorldGrid): MoversExt {
     return SPILL.MAX * k;
   };
 
+  /* ---- the r21 crosshead (X1) ---- */
+  const cross = makeCrosshead(world, def.rooms.find((q) => q.id === CROSS.ROOM) ?? null);
+  if (cross) list.push(cross.mover);
+
   let first = true, prevKnocked = false;
   const sim: MoversExt = {
     list,
     get spill() { return spill; },
+    get crosshead() { return cross ? cross.info : null; },
     step(env: SimEnv): void {
       const tick = env.tick, tide = env.clock.tide;
       spill = spillNow(env);
       for (let i = 0; i < list.length; i++) list[i].update(env.clock);
+      if (cross) cross.step(env);
       // the clock's edges: the knock (knocked turns true) and the start of low slack (false again)
       const kn = tide.knocked;
       for (const d of doors) {
@@ -422,4 +481,215 @@ export function createMovers(world: WorldGrid): MoversExt {
     },
   };
   return sim;
+}
+
+/* ---------- the r21 crosshead (round 2 polish, X1) ---------- */
+//
+// WORLD.md 2.3 and r21, MOTION.md 4, RULINGS R13 ("the crosshead's moving rod follows when its
+// machine is painted") and R14 (iron slides straight on its guides and stops with a jolt).
+//
+// The platform, 6 x 2 tiles (x 28-33), strokes from its rest (deck top y 26 rows) up 12 rows to y
+// 14 and back, once per beat of the Heart (t 45-180), on the crank's curve (`crossOffset`). Between
+// beats, in the ebb and at low slack it rests at the bottom. It is a solid Mover: the player and
+// the animals stand on it and are carried up; near the top its deck passes y 17, level with the
+// ledge's east end (x 27), so a player who rides it steps west onto the ledge (WORLD.md r21, the
+// tide-gated route).
+//
+// How a rider is carried. The sim steps the movers before the player, and player.ts carries a body
+// whose feet are within 0.5 px of a solid mover's top by that mover's vy, after its own move. The
+// crank lifts the deck up to 2.4 px a tick, so the box the player meets in a tick is where the deck
+// stood at the end of the last one (`top`), and its velocity is this tick's move: the rider's feet
+// are on `top`, the carry takes them to `top + move`, and the deck is drawn there. On the way down
+// player.ts cannot carry a body faster than 0.5 px a tick: the deck drops away under it, as a crank
+// lets go of a load, and it falls the 0 to 3 px back onto it (CONTRACT: see the request below).
+//
+// It never shuts on anyone (MOTION.md 4: no part may close on the player without warning; here it
+// never closes at all). Each tick, before the box is moved, the player's box (from the head chunk
+// and the pose flags in PlayerView; the head's offset from the box is followed as player.ts turns
+// it) is tested against the deck's path: rising into a body that is not riding it, or sinking onto
+// one below it, the deck stops at the body's edge and waits (the crank slips) and catches up with
+// the crank at VMAX once it is clear. A rider whose carry is stopped by a ceiling (the ledge's
+// underside, the den mass) is caught on the next tick, from its feet not following the deck: the
+// deck goes back to its feet and waits there. Animals are pushed out by kit/body.ts as for any
+// solid mover.
+//
+// CONTRACT (player/player.ts, contracts.ts PlayerView; owner: player): (1) carry a rider on a solid
+// mover before the half steps, with a tolerance of |vy| DT + 0.5 px, and let a body on a sinking
+// mover follow it down (today a sinking deck drops away from a rider faster than 0.5 px a tick);
+// (2) publish the collision box in PlayerView (x0, y0, w, h), so a mover does not have to infer it
+// from the head chunk.
+interface CrossheadRec {
+  readonly mover: Mover;
+  readonly info: { top: number; target: number; since: number; held: number };
+  step(env: SimEnv): void;
+}
+
+function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | null {
+  if (!room) return null;
+  const p = room.props.find((q) => q.kind === 'machine' && q.args.kind === 'crosshead');
+  if (!p) return null;
+  const ox = (room.index % MAP_COLS) * COLS * TILE, oy = Math.floor(room.index / MAP_COLS) * ROWS * TILE;
+  // the same fractions of the 18-tile box as bake/machines/crosshead.ts
+  const bx0 = p.x * TILE, bw = p.w * TILE;
+  const tx = (t: number) => bx0 + Math.round((t * bw) / 18);
+  const X0 = ox + tx(4), X1 = ox + tx(10);                      // the platform, [X0, X1)
+  const RD0 = ox + tx(6), RD1 = ox + tx(8) - 1;                 // the rod
+  const RC = (RD0 + RD1 + 1) / 2;
+  const SL0 = X0 - 5, SR0 = X1;                                 // the slide bars [S, S + 4]
+  const REST = oy + Math.min((p.y + p.h) * TILE - 2 * TILE, 26 * TILE);
+  const H = CROSS.DECK_H;
+  const cutCol: Pal = Math.floor(room.index / MAP_COLS) === 0 ? P.A2 : P.S1;
+
+  // state: the deck's top as the bodies meet it this tick, and this tick's move
+  let top = REST, move = 0;
+  let beatTick = LONG_AGO, beatIv = 0, lastTick = -1;
+  // the player's head chunk offset from its box, followed as player.ts turns it (publish())
+  let prevWx = NaN, facing = 1, head = 0;
+  const info = { top: REST, target: REST, since: -1, held: 0 };
+
+  const mover: Mover = {
+    id: 'crosshead21', room: room.index, x: X0, y: REST, w: X1 - X0, h: H, vx: 0, vy: 0, solid: true,
+    update(_clock: Clock) { /* moved in step(), which also reads the player */ },
+    draw(env: DrawEnv) { drawCross(env); },
+  };
+
+  /** Ticks since the beat that drives the stroke now, or -1. */
+  const sinceBeat = (tick: number) => (beatIv > 0 && beatTick > LONG_AGO ? tick - beatTick : -1);
+  const targetAt = (tick: number) => REST + crossOffset(sinceBeat(tick), beatIv);
+
+  const step = (env: SimEnv) => {
+    const tick = env.tick, tide = env.clock.tide;
+    // the beat that drives it; after a load or a jump of the clock, the last beat from the beat phase
+    if (lastTick < 0 || tick !== lastTick + 1) {
+      const ph = (env.clock as { beatPhase?: number }).beatPhase;
+      if (tide.beatInterval > 0 && typeof ph === 'number') {
+        beatIv = Math.round(tide.beatInterval * TICK_HZ);
+        beatTick = tick - Math.round(ph * tide.beatInterval * TICK_HZ);
+      } else { beatIv = 0; beatTick = LONG_AGO; }
+      top = targetAt(tick); move = 0;
+    }
+    if (tide.beat) { beatTick = tick; beatIv = Math.round(tide.beatInterval * TICK_HZ); }
+    lastTick = tick;
+
+    // the player's box, as near as PlayerView gives it (level bodies; see the CONTRACT above)
+    const pv = env.player;
+    const dx = pv.wx - prevWx;
+    if (!(Math.abs(dx) < 20)) { head = 0; facing = 1; }
+    else if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1;
+    const want = facing * PLAYER_BODY.HEAD_OFF;
+    head = head < want ? Math.min(want, head + 1) : Math.max(want, head - 1);
+    prevWx = pv.wx;
+    const bh = pv.sneaking || pv.curled || !pv.alive ? PLAYER_BODY.LOW_H : PLAYER_BODY.RUN_H;
+    const py0 = pv.wy - bh / 2, py1 = pv.wy + bh / 2;
+    const cx = pv.wx - head, half = PLAYER_BODY.RUN_W / 2;
+    const xo = cx - half < X1 && cx + half > X0;                                  // over the deck, as estimated
+    const reachW = half + PLAYER_BODY.HEAD_OFF;
+    const xc = pv.wx - reachW < X1 && pv.wx + reachW > X0;                        // over it, whichever way it faces
+
+    // 1. the move of the last tick, checked against where the body ended up
+    let at = top + move;
+    if (move < 0 && py1 > at + 0.05 && py0 < at + H) {
+      // the deck rose into the body: a rider stopped by a ceiling, or a body that came down onto it
+      if (xo || (xc && underCeiling(world, pv.wx - reachW, pv.wx + reachW, py0))) at = Math.min(top, py1);
+    } else if (move > 0 && xo && py0 >= top + H - 0.05 && py0 < at + H) {
+      at = Math.max(top, py0 - H);                                                // it sank onto a body below
+    }
+    top = at;
+
+    // 2. this tick's move: toward the crank, at VMAX at most, stopping at a body in its path
+    const target = targetAt(tick);
+    let m = Math.max(-CROSS.VMAX, Math.min(CROSS.VMAX, target - top));
+    // a body above it that it would not carry (not on it, or swimming: player.ts carries a body on
+    // its feet only), and a body below it
+    const swims = env.water.depth(cx, pv.wy) > 1;
+    const onIt = Math.abs(py1 - top) <= 0.05 && !swims;
+    if (xo && m < 0 && !onIt && py1 <= top + 0.05 && py1 > top + m) m = Math.min(0, py1 - top);
+    if (xo && m > 0 && py0 >= top + H - 0.05 && py0 < top + H + m) m = Math.max(0, py0 - top - H);      // a body below
+    move = m;
+    mover.y = top; mover.vy = move / DT;
+    info.top = top + move; info.target = target; info.since = sinceBeat(tick);
+    info.held = Math.abs(top + move - target) > 0.5 ? info.held + 1 : 0;
+  };
+
+  /* drawing: the platform in section (as bake/machines/draw.ts cut() drew it), its slipper shoes
+     on the slide bars, the gudgeon pin's boss, two marks on the rod that ride with it, and the
+     secondary action: grit shaken off the shoes as it takes the load and off its corners at the
+     bottom jolt, and water running off its underside as it comes up out of the pool */
+  const drawCross = (env: DrawEnv) => {
+    const layer = env.layer;
+    const yT = Math.round(info.top);
+    // the rod's marks: a coupling above the platform, the gland nut under it
+    for (const [ya, rows] of [[yT - CROSS.COLLAR, 2], [yT + H + 5, 3]] as const) {
+      for (let r = 0; r < rows; r++) for (let x = RD0 - 1; x <= RD1 + 1; x++) {
+        const y = ya + r;
+        if (world.solidAt(x, y, WHO.PLAYER)) continue;
+        layer.put(x, y, r === 0 ? cutCol : x === RD0 - 1 || x === RD1 + 1 ? P.K2 : r === rows - 1 ? P.K1 : P.K3, DYN.INK, 0);
+      }
+    }
+    // slipper shoes on the slide bars, 2 px proud of the platform at each end
+    for (const sx of [SL0, SR0]) {
+      for (let y = yT - 2; y <= yT + H + 1; y++) for (let i = 0; i < 5; i++) {
+        const x = sx + i;
+        const edge = y === yT - 2 ? cutCol : y === yT + H + 1 ? P.K1 : (i === 0 && sx === SL0) || (i === 4 && sx === SR0) ? P.K2 : P.K3;
+        layer.put(x, y, edge, DYN.INK, 0);
+      }
+      for (const by of [yT, yT + H - 3]) for (let j = 0; j < 4; j++) layer.put(sx + 1 + (j & 1), by + (j >> 1), j === 0 ? P.S2 : P.K1, DYN.INK, 0);
+    }
+    // the platform in section: K0 with the iron hatch, the cut line on top, K3 sides, K2 under
+    const cyc = yT + H / 2;
+    for (let y = yT; y < yT + H; y++) for (let x = X0; x < X1; x++) {
+      const d = Math.hypot(x + 0.5 - RC, y + 0.5 - cyc);
+      let col: Pal;
+      if (d < 5) col = d >= 3.6 ? (y + 0.5 < cyc ? cutCol : P.K3) : d < 1.6 ? P.K1 : P.K2;   // the gudgeon pin's boss
+      else if (y === yT) col = cutCol;
+      else if (x === X0 || x === X1 - 1) col = P.K3;
+      else if (y === yT + H - 1) col = P.K2;
+      else col = (x + y) % 4 === 0 ? P.K2 : P.K0;
+      layer.put(x, y, col, DYN.INK | DYN.KEEP_WET, 0);
+    }
+    // the secondary action (cosmetic: hashed from the beat, no state)
+    const s = info.since;
+    if (s < 0 || env.reducedMotion) return;
+    const t0 = beatTick, turn = crossTurnTicks(beatIv);
+    const water = env.sim.water;
+    const landOn = (x: number, y: number): number => {
+      const sy = water.surfaceY(x, y);
+      let fy = y;
+      while (fy < oy + ROWS * TILE && !world.solidAt(x, fy, WHO.ANIMAL)) fy++;
+      return sy === sy && sy > y && sy < fy ? sy : fy - 1;
+    };
+    // grit off the shoes as the crank takes the load (ticks 1 and 7 of the anticipation)
+    if (s < CROSS.ANT + 40) for (let k = 0; k < 4; k++) {
+      const x = (k & 1 ? SR0 + 1 : SL0 + 1) + Math.floor(hash2(t0, k, 61) * 3);
+      const y0 = REST + H + 2;
+      speck(env, x, y0, landOn(x, y0), t0 + 1 + (k >> 1) * 6, 36, k === 2 ? P.S2 : P.K3);
+    }
+    // grit off its corners at the bottom jolt
+    const tj = t0 + CROSS.ANT + turn;
+    if (env.sim.tick >= tj && env.sim.tick < tj + 40) for (let k = 0; k < 2; k++) {
+      const x = k ? X1 - 2 : X0 + 1, y0 = REST + H + 1;
+      speck(env, x, y0, landOn(x, y0), tj + k, 36, P.K3);
+    }
+    // water off its underside, if the pool stood over its rest bottom when the beat came
+    const tt = t0 + CROSS.ANT + Math.round(turn / 2);
+    if (env.sim.tick >= tt - 20 && env.sim.tick < tt + 40 && water.depth(X0 + 3, REST + H - 2) > 0) {
+      for (let k = 0; k < 5; k++) {
+        const rel = tt - 18 + Math.floor(hash2(t0, k, 67) * 30);
+        const x = X0 + 2 + Math.floor(hash2(t0, k, 71) * (X1 - X0 - 4));
+        const y0 = REST + crossOffset(rel - t0, beatIv) + H + 1;
+        if (water.depth(x, y0) > 0) continue;
+        speck(env, x, y0, landOn(x, y0), rel, 40, k % 2 ? P.W4 : P.T1);
+      }
+    }
+  };
+
+  return { mover, info, step };
+}
+
+/** A tile row of solid (to the player) directly over a body whose top is `top`, on a tile edge. */
+function underCeiling(world: WorldGrid, x0: number, x1: number, top: number): boolean {
+  const ty = Math.round(top / TILE);
+  if (Math.abs(top - ty * TILE) > 0.05) return false;
+  for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 1e-4) / TILE); tx++) if (world.solid(tx, ty - 1, WHO.PLAYER)) return true;
+  return false;
 }

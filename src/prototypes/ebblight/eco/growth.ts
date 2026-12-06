@@ -22,7 +22,7 @@
 // stocks and clamps them.
 import {
   ABSTRACT_EVERY, BITE, BODY, COLS, DT, H, MAP_COLS, MAX_LIGHT_GROUPS, MAX_SITES, P, RAFT, ROOM_COUNT, ROWS, SPECIES, SPECIES_COUNT, SPROUT, TILE, W, WHO,
-  type EcoLog, type Ecology, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
+  type EcoLog, type Ecology, type RoomBake, type SiteDef, type SimEnv, type SpeciesId, type WorldGrid,
 } from '../contracts';
 import { hash2, hashU32 } from '../core/rng';
 import { createDirector, roomRange, type Director } from './director';
@@ -457,9 +457,19 @@ export function createEcology(world: WorldGrid): EcoEcology {
       if (list) for (const st of list) if (st.group >= SPROUT.FIRST_GROUP) { n++; s += biomass[room * MAX_SITES + st.index]; }
       return n > 0 ? s / n : NaN;
     },
-    sproutsLit(room) {
+    sproutsLit(room: number, bake?: RoomBake) {
+      // R13 ("a sprout counts for nothing until it shines"; polish, A1's request): with the room's
+      // bake given, a sprout is lit only when its light group is painted and solved there
+      // (light/lightbake.ts solves a sprout group only when its map holds light); a file site always
+      // counts. Without the bake (core/sim.ts today) every sprout seeded so far is taken as shown.
+      // CONTRACT: core/sim.ts attachView() should call eco.sproutsLit(room, bake) (the optional second
+      // argument; contracts.ts Ecology.sproutsLit could name it), so the biomass figure follows the
+      // painter and the light resolve.
       if (room < 0 || room >= ROOM_COUNT) return;
-      for (const st of sites[room]) lit[room * MAX_SITES + st.index] = 1;
+      for (const st of sites[room]) {
+        const solved = !bake || st.group < SPROUT.FIRST_GROUP || bake.groups[st.group]?.solved === true;
+        if (solved) lit[room * MAX_SITES + st.index] = 1;
+      }
     },
     roomRange: (room, species) => roomRange(def, room, species),
     total: (env, species) => director.total(env, eco, species),

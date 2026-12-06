@@ -40,8 +40,15 @@ prop arch L1 4 2 9 5 kind=vault-crown
 # body and
 # the pit (it had no far hall); a band, not the whole wall, so the brick above keeps its food light.
 # At flood the pump stands dark in lit water. The pit's rims and the chest keep their brick.
-prop farhall L0 0 10 38 18 kind=colonnade vp=19,8 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=10 floor=1
+# Round 2 polish (F1, R15): the same cistern as r12's, composed the same way: vanishing point on
+# the lid (row 9), `foot=34.4` (127 px under it: the far feet on the band edges), the arcaded end
+# wall as third step, the floor drawn in air. No stone light reaches this room: the hall stays K.
+prop farhall L0 0 10 38 18 kind=colonnade vp=19,9 steps=0.62,0.38,0.23 end=arcade lit=0 pitch=32 gap=27 lintel=10 foot=34.4 floor=1
 prop gauge L1 48 15 1 16
+# Round 2 polish (F1, R15 "a string may rise from any pool's bed"): two bed strings `!` (10,33) and
+# (54,33) by the Float lines at (8,31) and (56,31), each its own light group (validator rule 5 no
+# longer asks a bed string to stand within 16 tiles of a pool mark). No more than these two: the
+# ecology builder is tuning Float numbers.
 # West of the pit the bed drains through the pump body to the east bed (RULINGS R5e): without this
 # the pit's rims (top y 28) would hold the whole bottom row west of the Heart at row 28 at low tide.
 prop drain 10,32 56,32

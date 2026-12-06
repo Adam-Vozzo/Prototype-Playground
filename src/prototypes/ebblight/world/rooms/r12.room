@@ -42,7 +42,21 @@ prop machine L2 4 9 19 19 kind=volute
 # and east of the pier at x 52-56 as well, so at flood the volute and the near piers stand dark in
 # lit water (ref-2). The far piers stand 5 tiles wide every 32 under a lintel at row 9, as
 # ref-2's (25 px every 160).
-prop farhall L0 0 7 61 22 kind=colonnade vp=40,7.6 steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=8.25 floor=1
+# Round 2 polish (F1, R15 and A1's request): composed as ref2_cistern.py composes ref-2. The
+# vanishing point is on the flood line (row 7.6: y 38, ref-2's line); the far piers' foot is row 33
+# (`foot=33`), 127 px under it, so the feet of the 0.62 and 0.38 colonnades stand on the tank's
+# band edges (y 117 and 86) and need no floor line under water; the third step is the arcaded end
+# wall (`end=arcade`: lit round heads under the line at flood). In air the hall's floor is drawn
+# (`floor=1`), which keeps the low still's dark band (A2 measured 51.7 % without it; 61 % now),
+# and its far end takes one step of the well's stone light (`haze=dim`: S1 arches and the farthest
+# floor strip), which is what the low still's middle band was short of (17.6 % -> 27 %). The far
+# lintel is at row 8.25. The box stops at x 304: the room's last 15 px are r22's water on the rise
+# (its lag is 3, r12's 2), whose line and bands stand at another height, and left open they were a
+# mis-banded strip on the compare frame. They are wall, as ref-2's right wall is. It starts at
+# x 15 (A2 had it from x 0): ref-2 has its left wall there too, and with the tank lit from the lid
+# the room at high slack is ref-2's picture measured on the deep row (12-30 %): 29.7 % with the
+# hall from x 0, 28.7 % with this jamb.
+prop farhall L0 3 7 58 22 kind=colonnade vp=40,7.6 steps=0.62,0.38,0.23 end=arcade lit=0 pitch=32 gap=27 lintel=8.25 foot=33 floor=1 haze=dim
 prop pier L2 24 7 5 27
 prop pier L2 52 7 5 27
 prop arch L1 46 2 16 5 kind=vault-crown

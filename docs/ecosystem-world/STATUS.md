@@ -172,6 +172,18 @@ Everything asked for in round 1 is applied (the list is in this file's history a
    a strike that is seen, the Stud); then A2 rooms, food and machines with T3 capture gaps; then
    Eco1 Float circulation with X1 the crosshead's rod; then I3, integration and the capture set
    made again.
+   *At 05:40 UTC:* F1 and Eco1 are done; X1 (crosshead) and Mo2 (timing) are running; I3 follows.
+   - F1: flooded machines keep their drawing in the dark steps of their wet ramp; far halls in
+     seven rooms are composed for the flood line with arcaded end walls. Stills passing every
+     check 31 to 55 of 70; failed checks 45 to 19; the eleven lost middle bands all pass. r12 at
+     flood has ref-2's composition; it lacks the strings under the Floats and a larger volute
+     (round 3, R15).
+   - Eco1: Floats circulate (lifted on the flood, carried down on the ebb, no room a sink);
+     starvations 67 to 1 in 60 tides; census 35 to 44; the room-to-room shuttle is gone (154,000
+     migrations to 0 to 5); no Lintel starves in 20 tides on three seeds or 60 on one; Floats
+     doze and sink; the Lintel no longer sticks in r21; a strike can miss (5 strikes, 3 catches on
+     seed 1 in 20 watched tides).
+
    *At 04:45 UTC:* the usage limit stopped F1 and Eco1 about 25 minutes in (their partial work is
    committed); the run was resumed from its journal (task `wanps8brb`) and they continue.
 

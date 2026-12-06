@@ -31,7 +31,12 @@ prop farhall L0 52 5 10 15 vp=57,19 steps=0.62,0.38,0.23,0.14
 # Round 2 (AD4, RULINGS R12): a dark colonnade behind the penstock gates, below the headbeam, so the
 # gates
 # stand dark in lit water at flood. It stops above row 28, where the west seams grow.
-prop farhall L0 2 13 50 15 kind=colonnade vp=26,10 steps=0.62,0.38,0.23,0.14 lit=0 pitch=24 gap=20 lintel=13 floor=1 haze=dim
+# Round 2 polish (F1, RULINGS R15 "a flood's middle values come from far water"): the vanishing
+# point is on the high line (row 10, was 22), so at high slack the bright band under the line is
+# in view between the gates; `floor=1` draws the hall's floor above the line, `haze=dim` its far
+# end one step of stone light, and `end=arcade` makes the second step the hall's arcaded end wall
+# (lit round heads at flood, a dim arcade at low water). gap 19 -> 20.
+prop farhall L0 2 13 50 15 kind=colonnade vp=26,10 steps=0.62,0.38 end=arcade lit=0 pitch=24 gap=20 lintel=13 floor=1 haze=dim
 grid
 ########################################..H#####################
 ########################################..H#####################
