@@ -1090,81 +1090,190 @@ function chunkSizes() {
   return { main: size(/^index-.*\.js$/), game: size(/^ebblight-.*\.js$/), debug: size(/^api-.*\.js$/) };
 }
 
-/** One page: every figure that has a round-1 value, side by side, flagged when this round is
- *  worse by more than 10 % (CRITICS 5.7). Round 1's figures come from captures/round-1/ where the
- *  file exists, else from scenarios.json "round1" (the critics' measurements, rounds/round-1-critics.md). */
-function cmdRounds(o = {}) {
+/** Every figure a set holds for CRITICS 5's checks, from its JSON files (bench, flicker,
+ *  determinism, phone, failures). `cur`: the set being made, whose chunk sizes come from the build
+ *  folder; an older set's come from its own rounds.json. Round 1 (`r1`) falls back to scenarios.json
+ *  "round1" (the critics' measurements) where captures/round-1/ holds no file. */
+function roundFigures(dir, { cur = false, r1 = false } = {}) {
+  const rd = (f) => { const p = join(dir, f); try { return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; } catch { return null; } };
   const R1 = SC.round1;
-  const r1dir = join(ROOT, 'docs', 'ecosystem-world', 'captures', 'round-1');
-  const rd = (f) => { const p = join(outDir, f); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; };
-  const bench = rd('bench.json'), det = rd('determinism.json'), phone = rd('phone.json'), fail = rd('failures.json');
-  const r1bench = existsSync(join(r1dir, 'bench.json')) ? JSON.parse(readFileSync(join(r1dir, 'bench.json'), 'utf8')) : null;
-  const rows = [];
-  // lower: a smaller figure is better; swift: SwiftShader (comparison only); r1src: where round 1's figure is from
-  const add = (name, r1, r2, { unit = '', lower = true, swift = false, r1src = 'critic', note = '' } = {}) => rows.push({ name, r1, r2, unit, lower, swift, r1src, note });
-  const st = (n) => bench?.states.find((x) => x.name === n);
-  const low = st('low'), flood = st('flood'), ebb = st('ebb');
-  const fb = r1bench ? 'captures/round-1/bench.json' : 'critic';
-  if (bench) {
-    add('frame interval median (low slack)', r1bench?.frameMs.median ?? R1.frameMs.median, low?.bench.intervals.median, { unit: 'ms', swift: true, r1src: fb });
-    add('frame interval max (low slack)', r1bench?.frameMs.max ?? R1.frameMs.max, low?.bench.intervals.max, { unit: 'ms', swift: true, r1src: fb });
-    add('GPU sync median (low slack)', r1bench?.syncMs?.median ?? R1.syncMs, low?.bench.syncMs.median, { unit: 'ms', swift: true, r1src: fb });
-    const means = (b) => b ? sumObj(b.cpuMs) : null;
-    add('CPU a frame, sum of 1 s means (low slack)', r1bench ? sumObj(r1bench.cpuMs) : R1.cpuMeanSum, means(low?.bench), { unit: 'ms', r1src: fb, note: `round 1 had ${R1.realInView} animals in view, this round ${sumObj(low?.bench.inView)}` });
-    add('CPU a frame, sum of 1 s means (mid-flood)', R1.cpuMeanSumTwoLintels, means(flood?.bench), { unit: 'ms', note: 'round 1: two Lintels in view (no Shutter); this round: one Lintel striking, grazers at caps' });
-    add('CPU a frame, median (r11, per frame)', R1.cpuFrame.median, low?.bench.series.cpu.median, { unit: 'ms' });
-    const steady = bench.states.filter((x) => !x.rebake);
-    add('CPU a frame, max (r11, per frame; worst state)', R1.cpuFrame.max, Math.max(...steady.map((x) => x.bench.series.cpu.max)), { unit: 'ms' });
-    add('frames over 3x the median (share; worst state)', R1.cpuFrame.over3x / R1.cpuFrame.n, Math.max(...steady.map((x) => x.bench.series.cpu.over3x / Math.max(1, x.bench.series.cpu.n))), { unit: '', note: `round 1: ${R1.cpuFrame.over3x} of ${R1.cpuFrame.n}` });
-    const heapW = Math.max(...steady.map((x) => x.bench.heap?.bytesPerFrame ?? 0));
-    add('heap growth a frame (worst state)', R1.heap.bytesPerFrame, heapW, { unit: 'B' });
-    const gcs = Math.max(...steady.map((x) => (x.bench.heap?.gcDrops ?? 0) / Math.max(0.1, x.bench.seconds)));
-    add('GC drops a second (worst state)', R1.heap.gcDrops / R1.heap.seconds, gcs, { unit: '/s' });
-    const cuts = bench.cut.runs.filter((x) => x.cut);
-    const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
-    add('cut frame CPU (median of runs)', R1.cut.cpuMs, med(cuts.map((x) => x.cut.cpuMs)), { unit: 'ms' });
-    add('room bytes uploaded on the cut frame', R1.cut.roomBytes, med(cuts.map((x) => x.cut.uploadBytes)), { unit: 'B', note: 'round 1: a neighbour set held in the cut frame' });
-    add('room bytes uploaded on the two frames after', R1.cut.roomBytesNext2, med(cuts.map((x) => x.cut.uploadsNext2)), { unit: 'B' });
-    add('all texture bytes on the cut frame (GL counter)', R1.cut.glBytes, med(cuts.map((x) => x.around.find((a) => a.rel === 0)?.glBytes ?? 0)), { unit: 'B' });
-    add('background work, worst frame', R1.background.maxMs, Math.max(...bench.states.map((x) => x.bench.series.background.max)), { unit: 'ms', note: 'round 1: frames while rooms baked after ready' });
-    add('death skip, worst frame', R1.skipFrameMs, bench.skip?.skip?.maxFrameMs ?? null, { unit: 'ms' });
-    add('longest task, first 5 s of play', R1.longestTaskMs, bench.boot?.boot.longestTaskMs ?? null, { unit: 'ms', swift: true, note: 'SwiftShader shader first use' });
+  const F = {};
+  const bench = rd('bench.json');
+  const med = (a) => { const s = a.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+  if (bench?.states) {
+    const st = (n) => bench.states.find((x) => x.name === n);
+    for (const n of ['low', 'flood', 'ebb']) {
+      const b = st(n)?.bench;
+      if (!b) continue;
+      const c = b.series.cpu;
+      F[`cpu.median.${n}`] = c.median; F[`cpu.p95.${n}`] = c.p95; F[`cpu.max.${n}`] = c.max;
+      F[`cpu.over3x.${n}`] = c.over3x / Math.max(1, c.n); F[`cpu.over3xN.${n}`] = c.over3x;
+      F[`cpu.means.${n}`] = sumObj(b.cpuMs);
+      if (b.heap) { F[`heap.${n}`] = b.heap.bytesPerFrame; F[`gc.${n}`] = (b.heap.gcDrops ?? 0) / Math.max(0.1, b.seconds); }
+      F[`bg.max.${n}`] = b.series.background.max;
+    }
+    const rb = bench.states.find((x) => x.rebake)?.bench;
+    if (rb) { F['bg.max.rebake'] = rb.series.background.max; F['bg.p95.rebake'] = rb.series.background.p95; if (rb.heap) F['heap.rebake'] = rb.heap.bytesPerFrame; }
+    F['frame.median'] = st('low')?.bench.intervals?.median ?? null;
+    F['frame.max'] = st('low')?.bench.intervals?.max ?? null;
+    F['sync.median'] = st('low')?.bench.syncMs?.median ?? null;
+    const cuts = (bench.cut?.runs ?? []).filter((x) => x.cut);
+    if (cuts.length) {
+      F['cut.cpu'] = med(cuts.map((x) => x.cut.cpuMs));
+      F['cut.ratio'] = med(cuts.map((x) => x.cut.cpuMs / Math.max(0.1, x.steadyCpuMedian ?? 0.5)));
+      F['cut.bytes'] = med(cuts.map((x) => x.cut.uploadBytes)); F['cut.next2'] = med(cuts.map((x) => x.cut.uploadsNext2));
+      F['cut.gl'] = med(cuts.map((x) => x.around?.find((a) => a.rel === 0)?.glBytes ?? null));
+    }
+    F['skip'] = bench.skip?.skip?.maxFrameMs ?? null;
+    F['boot'] = bench.boot?.boot?.longestTaskMs ?? null;
+  } else if (bench) {
+    // round 1's bench.json: one-second means only
+    F['frame.median'] = bench.frameMs?.median; F['frame.max'] = bench.frameMs?.max; F['sync.median'] = bench.syncMs?.median ?? bench.gpuMs?.frameSync;
+    F['cpu.means.low'] = sumObj(bench.cpuMs);
   }
-  if (det) {
-    add('rooms with animals where Node = browser', R1.determinism.roomsAgreeing, det.marks.every((m) => m.pageA === m.node) ? det.roomsWithAnimals.length : 0, { lower: false });
+  if (r1) {
+    const d = (k, v) => { if (F[k] === undefined || F[k] === null) F[k] = v; };
+    d('cpu.median.low', R1.cpuFrame.median); d('cpu.max.low', R1.cpuFrame.max); d('cpu.over3x.low', R1.cpuFrame.over3x / R1.cpuFrame.n); d('cpu.over3xN.low', R1.cpuFrame.over3x);
+    d('cpu.means.flood', R1.cpuMeanSumTwoLintels);
+    d('heap.low', R1.heap.bytesPerFrame); d('gc.low', R1.heap.gcDrops / R1.heap.seconds);
+    d('cut.cpu', R1.cut.cpuMs); d('cut.bytes', R1.cut.roomBytes); d('cut.next2', R1.cut.roomBytesNext2); d('cut.gl', R1.cut.glBytes);
+    d('bg.max.low', R1.background.maxMs); d('skip', R1.skipFrameMs); d('boot', R1.longestTaskMs);
+    d('det.rooms', R1.determinism.roomsAgreeing);
+    d('chunk.main', R1.chunks.main); d('chunk.game', R1.chunks.game); d('chunk.debug', R1.chunks.debug);
+    d('targets', R1.targetsUnder40); d('failures', R1.failuresWithMessage);
+    for (const [k, v] of Object.entries(R1.phonePicture)) d(`phone.${k}`, v);
   }
+  // flicker: the worst room, frozen (run 1) and live (run 2)
+  const fl = { 1: [], 2: [] };
+  try { for (const f of readdirSync(dir)) { const m = /^flicker-(r\d\d)-run([12])\.json$/.exec(f); if (m) { const j = rd(f); if (j) fl[m[2]].push(j.worstPercent); } } } catch { /* no folder */ }
+  if (fl[1].length) { F['flicker.frozen'] = Math.max(...fl[1]); F['flicker.rooms'] = fl[1].length; }
+  if (fl[2].length) F['flicker.live'] = Math.max(...fl[2]);
+  const det = rd('determinism.json');
+  if (det?.marks) {
+    F['det.rooms'] = det.marks.every((m) => m.pageA === m.node && m.pageA === m.pageB) ? (det.roomsWithAnimals ?? []).length : 0;
+    F['det.hashes'] = det.marks.length;
+    F['det.png'] = det.pngEqual ? 1 : 0;
+  } else if (det?.pageA) {
+    F['det.hashes'] = det.pageA.length; F['det.png'] = det.pngEqual ? 1 : 0;
+    F['det.rooms'] = 0;   // round 1's script never left the den (the critic's finding)
+  }
+  const phone = rd('phone.json');
   if (phone) {
-    for (const [k, v] of Object.entries(R1.phonePicture)) if (phone[k]) add(`picture width ${k}`, v, phone[k].play.picture?.w ?? null, { unit: 'css px', lower: false });
-    const small = Object.values(phone).reduce((n, x) => n + ['play', 'menu', 'controls'].reduce((m, s) => m + x[s].small.length, 0), 0);
-    add('targets under 40 px (every size and state)', R1.targetsUnder40, small, { r1src: 'critic (13 viewports)' });
+    for (const k of Object.keys(R1.phonePicture)) if (phone[k]) F[`phone.${k}`] = phone[k].play.picture?.w ?? null;
+    F['targets'] = Object.values(phone).reduce((n, x) => n + ['play', 'menu', 'controls'].reduce((m, s) => m + (x[s]?.small?.length ?? 0), 0), 0);
   }
-  if (fail) {
-    const shown = Object.entries(fail).filter(([k, r]) => !/restored$/.test(k) || /not-restored$/.test(k)).filter(([, r]) => r.shown).map(([k]) => k.split(' ')[1]);
-    add('failure states with a message (of 4 kinds)', R1.failuresWithMessage, new Set(shown).size, { lower: false, note: 'no WebGL2, lost, not restored, bake' });
+  const fail = rd('failures.json');
+  if (fail) F['failures'] = new Set(Object.entries(fail).filter(([k]) => !/restored$/.test(k) || /not-restored$/.test(k)).filter(([, r]) => r.shown).map(([k]) => k.split(' ')[1])).size;
+  if (cur) {
+    const ch = chunkSizes();
+    if (ch) { F['chunk.main'] = ch.main; F['chunk.game'] = ch.game; F['chunk.debug'] = ch.debug; }
+  } else {
+    const rr = rd('rounds.json');
+    const byName = (n) => rr?.rows?.find((r) => r.name === n);
+    // a set's own rounds.json: its newest column (r3 when it had one, else r2)
+    const v = (n) => { const r = byName(n); return r ? (r.cur ?? r.r2) : undefined; };
+    for (const [k, n] of [['chunk.main', 'main index chunk'], ['chunk.game', 'game chunk'], ['chunk.debug', 'debug chunk']]) if (v(n) !== undefined && F[k] === undefined) F[k] = v(n);
   }
-  const ch = chunkSizes();
-  if (ch) {
-    add('main index chunk', R1.chunks.main, ch.main, { unit: 'B' });
-    add('game chunk', R1.chunks.game, ch.game, { unit: 'B', note: 'round 2 code: rig, movers, machines, kit, ecology' });
-    add('debug chunk', R1.chunks.debug, ch.debug, { unit: 'B', note: 'loads only with ?debug=1' });
+  return F;
+}
+
+/** CRITICS 5, check by check: every figure for round 1, round 2 and (when this set is not round 2
+ *  itself) this set, each against the round before it, flagged when more than 10 % worse
+ *  (CRITICS 5.7). Round 1's figures come from captures/round-1/ where the file exists, else from
+ *  scenarios.json "round1" (the critics' measurements, rounds/round-1-critics.md). */
+function cmdRounds(o = {}) {
+  const capDir = join(ROOT, 'docs', 'ecosystem-world', 'captures');
+  const r2dir = join(capDir, 'round-2');
+  const isR2 = resolve(outDir) === resolve(r2dir);
+  const cols = [
+    { name: 'round 1', F: roundFigures(join(capDir, 'round-1'), { r1: true }) },
+    { name: 'round 2', F: isR2 ? roundFigures(outDir, { cur: true }) : roundFigures(r2dir) },
+  ];
+  if (!isR2) cols.push({ name: 'this set', F: roundFigures(outDir, { cur: true }) });
+  // check, key, label, unit, lower (smaller is better), limit (CRITICS 5 / ENGINE 3.3 line), swift, note
+  const SPEC = [
+    ['5.1 Build', [
+      ['chunk.main', 'main index chunk', 'B', true, null, false, 'no Ebblight code beyond its meta record and lazy route entry'],
+      ['chunk.game', 'game chunk (loads on #/ebblight only)', 'B', true],
+      ['chunk.debug', 'debug chunk (loads with ?debug=1 only)', 'B', true],
+    ]],
+    ['5.2 Frame budget (ENGINE 3.3: CPU 0.55 ms a frame; no frame over 3x the median)', [
+      ...['low', 'flood', 'ebb'].flatMap((n) => [
+        [`cpu.means.${n}`, `CPU a frame, sum of 1 s means (${n})`, 'ms', true, 0.55],
+        [`cpu.median.${n}`, `CPU a frame, median (${n})`, 'ms', true, 0.55],
+        [`cpu.p95.${n}`, `CPU a frame, p95 (${n})`, 'ms', true],
+        [`cpu.max.${n}`, `CPU a frame, max (${n})`, 'ms', true],
+        [`cpu.over3xN.${n}`, `frames over 3x the median (${n}, of 600)`, '', true, 0],
+      ]),
+      ['frame.median', 'frame interval median (low)', 'ms', true, null, true],
+      ['frame.max', 'frame interval max (low)', 'ms', true, null, true],
+      ['sync.median', 'GPU sync median (low)', 'ms', true, null, true],
+    ]],
+    ['5.3 No per-frame allocation (heap trace flat)', [
+      ...['low', 'flood', 'ebb'].flatMap((n) => [[`heap.${n}`, `heap growth a frame (${n})`, 'B', true, 0], [`gc.${n}`, `GC drops a second (${n})`, '/s', true, 0]]),
+      ['heap.rebake', 'heap growth a frame while all rooms rebake', 'B', true, 0],
+    ]],
+    ['5.4 Steady light (flicker on static light 0 % frozen; live under 0.05 %)', [
+      ['flicker.frozen', 'flicker, time frozen, worst room', '%', true, 0],
+      ['flicker.live', 'flicker, live, worst room', '%', true, 0.05],
+      ['det.png', 'two frozen frames identical (1 = yes)', '', false, 1],
+    ]],
+    ['5.5 Deterministic (Node = browser, three rooms or more with animals)', [
+      ['det.rooms', 'rooms with animals where Node = browser', '', false, 3],
+      ['det.hashes', 'hashes compared', '', false],
+    ]],
+    ['5.6 Room change (the cut uploads nothing, no longer than a normal frame; background 4 ms at most)', [
+      ['cut.cpu', 'cut frame CPU (median of runs)', 'ms', true],
+      ['cut.ratio', 'cut frame CPU against the steady median', 'x', true, 3],
+      ['cut.bytes', 'room bytes uploaded on the cut frame', 'B', true, 0],
+      ['cut.next2', 'room bytes uploaded on the two frames after', 'B', true, 0],
+      ['cut.gl', 'all texture bytes on the cut frame (GL counter)', 'B', true],
+      ...['low', 'flood', 'ebb'].map((n) => [`bg.max.${n}`, `background work, worst frame (${n})`, 'ms', true, 4]),
+      ['bg.max.rebake', 'background work, worst frame while all rooms rebake', 'ms', true, 4],
+    ]],
+    ['other figures (not CRITICS 5 checks; kept round to round)', [
+      ['skip', 'death skip, worst frame', 'ms', true],
+      ['boot', 'longest task, first 5 s of play', 'ms', true, null, true],
+      ...Object.keys(SC.round1.phonePicture).map((k) => [`phone.${k}`, `picture width ${k}`, 'css px', false]),
+      ['targets', 'targets under 40 px (every size and state)', '', true, 0],
+      ['failures', 'failure states with a message (of 4 kinds)', '', false, 4],
+    ]],
+  ];
+  const cmp = (a, b, lower) => {
+    if (a === null || a === undefined || b === null || b === undefined || !Number.isFinite(a) || !Number.isFinite(b)) return { d: undefined, v: 'n/a' };
+    const d = a === 0 ? (b === a ? 0 : b > a ? Infinity : -Infinity) : (b - a) / Math.abs(a);
+    // a change of under one unit of a figure's own resolution in a near-zero figure is noise, not a regression
+    const worse = lower ? d > 0.10 : d < -0.10;
+    return { d, v: worse ? 'WORSE >10 %' : (lower ? d < -0.10 : d > 0.10) ? 'better' : 'same' };
+  };
+  const f = (v, u) => v === null || v === undefined || !Number.isFinite(v) ? '-' : u === 'B' ? Math.round(v).toLocaleString('en-GB') : u === '%' ? v.toFixed(4) : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3);
+  const pct = (d) => d === undefined ? '    - ' : Number.isFinite(d) ? `${(d * 100).toFixed(0).padStart(5)} %` : (d > 0 ? '  +inf' : '  -inf');
+  const rows = [];
+  const last = cols.length - 1;
+  const lines = [
+    `round against round, CRITICS 5 check by check: ${rel(outDir)}`,
+    `columns: ${cols.map((c) => c.name).join(', ')}. "change" is the newest column against the one before it; "vs r1" against round 1. Limit: the CRITICS 5 / ENGINE 3.3 line where one exists.`,
+    '(S) = SwiftShader on this machine: compares rounds, means nothing for a phone. Round 1 figures from captures/round-1/ where a file exists, else the critics\' measurements (rounds/round-1-critics.md).',
+  ];
+  for (const [check, specs] of SPEC) {
+    lines.push('', check, `${'  figure'.padEnd(52)} ${cols.map((c) => c.name.padStart(11)).join(' ')}  ${'limit'.padStart(8)}  change   verdict      vs r1`);
+    for (const [key, label, unit, lower, limit, swift, note] of specs) {
+      const vals = cols.map((c) => c.F[key]);
+      if (vals.every((v) => v === undefined || v === null)) continue;
+      const c1 = cmp(vals[last - 1], vals[last], lower), c0 = last > 1 ? cmp(vals[0], vals[last], lower) : null;
+      const overLimit = limit !== null && limit !== undefined && Number.isFinite(vals[last]) ? (lower ? vals[last] > limit : vals[last] < limit) : false;
+      rows.push({ check, key, name: label, unit, lower, limit: limit ?? null, values: Object.fromEntries(cols.map((c, k) => [c.name, vals[k] ?? null])), r1: vals[0] ?? null, r2: vals[1] ?? null, cur: last > 1 ? vals[last] ?? null : undefined, change: c1.d, verdict: c1.v, vsRound1: c0?.v, overLimit });
+      lines.push(`  ${(label + (swift ? ' (S)' : '') + (unit && unit !== '%' && unit !== 'x' ? `, ${unit}` : unit === '%' ? ', %' : unit === 'x' ? ', x' : '')).padEnd(50).slice(0, 50)} ${vals.map((v) => f(v, unit).padStart(11)).join(' ')}  ${(limit === null || limit === undefined ? '' : f(limit, unit)).padStart(8)}  ${pct(c1.d)}   ${c1.v.padEnd(11)}${c0 ? ` ${c0.v}` : ''}${overLimit ? '   OVER THE LIMIT' : ''}${note ? `   (${note})` : ''}`);
+    }
   }
-  for (const r of rows) {
-    if (r.r1 === null || r.r1 === undefined || r.r2 === null || r.r2 === undefined) { r.verdict = 'n/a'; continue; }
-    const d = r.r1 === 0 ? (r.r2 === r.r1 ? 0 : r.r2 > r.r1 ? Infinity : -Infinity) : (r.r2 - r.r1) / Math.abs(r.r1);
-    r.change = d;
-    const worse = r.lower ? d > 0.10 : d < -0.10;
-    r.verdict = worse ? 'WORSE >10 %' : (r.lower ? d < -0.10 : d > 0.10) ? 'better' : 'same';
-  }
-  const f = (v, u) => v === null || v === undefined ? '-' : u === 'B' ? Math.round(v).toLocaleString('en-GB') : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toFixed(3);
-  const lines = [`round 2 against round 1 (CRITICS 5.7): ${rel(outDir)}`, 'S = SwiftShader on this machine: compares rounds, means nothing for a phone. Round 1 figures from captures/round-1/ where a file exists, else the critics\' measurements (rounds/round-1-critics.md).', '',
-    `${'figure'.padEnd(48)} ${'round 1'.padStart(12)} ${'round 2'.padStart(12)}  change   verdict`];
-  for (const r of rows) lines.push(`${(r.name + (r.swift ? ' (S)' : '') + (r.unit ? `, ${r.unit}` : '')).padEnd(48).slice(0, 48)} ${f(r.r1, r.unit).padStart(12)} ${f(r.r2, r.unit).padStart(12)}  ${r.change === undefined ? '   -  ' : Number.isFinite(r.change) ? `${(r.change * 100).toFixed(0).padStart(5)} %` : (r.change > 0 ? '  +inf' : '  -inf')}   ${r.verdict}${r.note ? `   (${r.note})` : ''}`);
   const worse = rows.filter((r) => r.verdict === 'WORSE >10 %');
-  lines.push('', worse.length ? `${worse.length} figure(s) more than 10 % worse: ${worse.map((r) => r.name).join('; ')}` : 'nothing more than 10 % worse');
-  writeJson(join(outDir, 'rounds.json'), { rows });
+  const over = rows.filter((r) => r.overLimit);
+  lines.push('', '5.7 No regression', worse.length ? `  ${worse.length} figure(s) more than 10 % worse than ${cols[last - 1].name}: ${worse.map((r) => r.name).join('; ')}` : `  nothing more than 10 % worse than ${cols[last - 1].name}`);
+  lines.push(over.length ? `  ${over.length} figure(s) over their limit: ${over.map((r) => r.name).join('; ')}` : '  every figure inside its limit');
+  writeJson(join(outDir, 'rounds.json'), { columns: cols.map((c) => c.name), rows });
   writeText(join(outDir, 'rounds.txt'), lines.join('\n'));
   log(lines.map((l) => `  ${l}`).join('\n'));
-  check('round 2 against round 1', true, worse.length ? `${worse.length} worse by more than 10 %: ${worse.map((r) => r.name).join('; ')}` : 'nothing more than 10 % worse');
+  check(`${cols[last].name} against ${cols[last - 1].name}`, true, worse.length ? `${worse.length} worse by more than 10 %: ${worse.map((r) => r.name).join('; ')}` : 'nothing more than 10 % worse');
   return rows;
 }
 

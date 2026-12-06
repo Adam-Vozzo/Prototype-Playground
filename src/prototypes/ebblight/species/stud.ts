@@ -27,8 +27,10 @@
 // two tiles (10 px) or more from every other Stud, and one that finds itself closer makes room.
 // Life at rest (CM3, R14, MOTION 3.3): while grazing, the bite (slot to NARROW for 3 ticks every
 // 120 to 240, seeded) drops a 1 px crumb 3 px over 6 ticks; a hop (personal period 18 to 22
-// ticks) jolts the leading rim pixel for 2 ticks; a clamp from an open slot flares WIDE first.
-// No light ever slides inside the slot (R14: that would be a pupil).
+// ticks) jolts the leading rim pixel for 2 ticks, and a hop on the same tick as a neighbour's within
+// 40 px puts the next one a tick later (the untwin); a clamp from an open slot runs its keys (flare
+// WIDE t0-2, NARROW t3, SHUT t4, a 1 px K0 slit t5-6 as its overshoot, flush t7); an unclamp to an
+// open slot peeks NARROW for 12 ticks first. No light ever slides inside the slot (R14: a pupil).
 // Senses (EB7, R13): shade (a body passing in front of a light within 14 px, or the light at its
 // pixel dropping) and vibration (every sound since its last sense, kit/senses listen); what the
 // species table says it fears reaches it only through those, never as a bare distance.
@@ -62,6 +64,8 @@ export const STUD = {
   EYES_PX: 20,         // two open slots on one row never closer than this (no pair of eyes)
   NODE_MAX: 2,         // EB4: Studs a climb sends to one node
   BITE0: 120, BITE1: 240,   // ticks between bites while grazing (MOTION 3.3)
+  TWIN_PX: 40,         // R14 11: neighbours this close never hop on the same tick twice running
+  PEEK: 12,            // MOTION 3.3: ticks an unclamping slot holds NARROW before it opens
   BUD_K: 0.88,         // budding stops at this share of the map's ceiling (EB4)
   STUCK_S: 12,         // s: a creep or climb with no headway this long gives its goal up
 } as const;
@@ -89,6 +93,7 @@ interface StudSim {
   wet: boolean;
   wade: boolean;           // creeping out of water the tide never uncovers (strandedWet)
   hopped: number;         // ticks since the last hop (the slot narrows for 2)
+  hopTick: number;         // the sim tick of its last hop (the untwin test), -1 none
   sideStep: number;        // hop counter: the diagonal pair of feet in side view
   side: boolean;           // walking along a floor: side pose
   hopPeriod: number;       // ticks: its own hop period, 18 to 22 (MOTION 3.3)
@@ -106,7 +111,9 @@ interface StudRig {
   slot: number; slotV: number;
   biteAt: number;          // sim tick of the next bite while grazing
   biteT: number;           // sim tick the last bite started, -1e9 none
-  wasOpen: boolean; flareT: number;   // a clamp from an open slot flares WIDE first
+  wasOpen: boolean;        // the slot was open on the last tick (a clamp from it runs the clamp's keys)
+  clampK: number;          // ticks into a clamp's keys (MOTION 3.3: flare t0-2, NARROW t3, SHUT t4, slit t5-6), -1 none
+  wasClamp: boolean; peekT: number;   // an unclamp to an open slot peeks NARROW for STUD.PEEK ticks first
 }
 
 const roomOf = (wx: number, wy: number): number => {
@@ -220,6 +227,20 @@ function closing(env: SimEnv, i: number, x: number, y: number, nx: number, ny: n
   return false;
 }
 
+/** Another real Stud within R14's 40 px hopped on this very tick (earlier in the store's order)
+ *  and hops next in `next` ticks, as this one would. */
+function hoppedWith(env: SimEnv, i: number, x: number, y: number, next: number): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+    const sj = st.sim[j] as StudSim | null;
+    if (!sj || sj.hopTick !== env.tick || sj.hop !== next) continue;
+    const dx = st.x[j] - x, dy = st.y[j] - y;
+    if (dx * dx + dy * dy <= STUD.TWIN_PX * STUD.TWIN_PX) return true;
+  }
+  return false;
+}
+
 /** One hop: 1 px toward the goal point, following the nav field when the goal is a node. */
 function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
   const st = env.store;
@@ -261,7 +282,7 @@ function hopToward(env: SimEnv, i: number, s: StudSim): boolean {
     st.x[i] = x + mx; st.y[i] = y + my;
     st.vx[i] = mx * 3; st.vy[i] = my * 3;
     if (mx !== 0) st.facing[i] = mx > 0 ? 1 : -1;
-    s.hopped = 0; s.sideStep++; s.hopDx = mx; s.hopDy = my;
+    s.hopped = 0; s.hopTick = env.tick; s.sideStep++; s.hopDx = mx; s.hopDy = my;
     return true;
   }
   return false;
@@ -658,7 +679,13 @@ function update(i: number, env: SimEnv): void {
       const v = env.eco.fallFood(room, x, y, 12);
       if (v > 0) st.reserve[i] += BITE.RESTORE * v * DT;
     }
-    if (--s.hop <= 0) { s.hop = s.hopPeriod; hopToward(env, i, s); }
+    if (--s.hop <= 0) {
+      s.hop = s.hopPeriod;
+      // MOTION 3.3 untwin: a hop on the same tick as a neighbour's within 40 px whose next hop
+      // would fall on the same tick again puts its own next hop 1 tick later, so two Studs never
+      // hop together twice running (R14 11; a plain +1 would lock a period of 18 onto one of 19)
+      if (hopToward(env, i, s)) for (let k = 0; k < 3 && hoppedWith(env, i, st.x[i], st.y[i], s.hop); k++) s.hop++;
+    }
     // headway: the nearest it has come to this goal point; none for STUCK_S and it gives the goal up
     const d = Math.abs(s.gx - st.x[i]) + Math.abs(s.gy - st.y[i]);
     if (s.gx !== s.bestGx || s.gy !== s.bestGy || d < s.bestD) { s.bestD = d; s.bestT = 0; s.bestGx = s.gx; s.bestGy = s.gy; }
@@ -708,6 +735,7 @@ const OPEN = grid(['.rrr.', 'r###l', '#eEe#', 'l###l', '.lll.']);
 const NARROW = grid(['.rrr.', 'r###l', '##E##', 'l###l', '.lll.']);
 const SHUT = grid(['.rrr.', 'r###l', '#####', 'l###l', '.lll.']);
 const WIDE = grid(['.rrr.', 'r###l', 'eeEee', 'l###l', '.lll.']);   // MOTION 3.3: the clamp's flare
+const SLIT = grid(['.rrr.', 'r###l', '#sss#', 'l###l', '.lll.']);   // MOTION 3.3: the clamp's overshoot, a K0 slit
 const SIDE_A = grid(['.rrr..', 'r####.', '#eE###', 'l....l']);
 const SIDE_B = grid(['.rrr..', 'r####.', '#eE###', '.l..l.']);
 const SIDE_SHUT = grid(['.rrr..', 'r####.', '######', 'l....l']);
@@ -736,27 +764,36 @@ function animate(i: number, env: DrawEnv): void {
   const tick = env.sim.tick;
   let r = st.rig[i] as StudRig | null;
   if (!r) {
-    r = { slot: 0, slotV: 0, biteAt: nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1), biteT: -1e9, wasOpen: false, flareT: 0 };
+    r = { slot: 0, slotV: 0, biteAt: nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1), biteT: -1e9, wasOpen: false, clampK: -1, wasClamp: false, peekT: 0 };
     st.rig[i] = r;
   }
   const beh = st.behaviour[i];
   // R12: the slot is open only while it grazes (and is dry); at rest it is shut, one more bolt
   const open = beh === B.GRAZE && !s.wet;
-  // a clamp from an open slot flares WIDE for 3 ticks first (MOTION 3.3: anticipation the other way)
-  if (beh === B.CLAMP && r.wasOpen) { r.flareT = 3; r.wasOpen = false; }
+  // a clamp from an open slot runs its keys (MOTION 3.3): t0-2 the flare WIDE (anticipation the
+  // other way), t3 NARROW, t4 SHUT, t5-6 the overshoot (a 1 px K0 slit where the slot was), t7 flush
+  if (beh === B.CLAMP && r.wasOpen) { r.clampK = 0; r.wasOpen = false; }
+  else if (r.clampK >= 0 && (beh !== B.CLAMP || ++r.clampK >= 7)) r.clampK = -1;
   if (open) r.wasOpen = true; else if (beh !== B.CLAMP) r.wasOpen = false;
+  // the unclamp to an open slot: SHUT to NARROW, held STUD.PEEK ticks (a peek), then OPEN
+  if (r.wasClamp && beh !== B.CLAMP && open) r.peekT = STUD.PEEK;
+  r.wasClamp = beh === B.CLAMP;
   // the bite (CM3, R14): OPEN to NARROW for 3 ticks every 120 to 240 ticks while grazing
   if (open && tick >= r.biteAt) { r.biteT = tick; r.biteAt = nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1); }
   else if (!open && r.biteAt < tick) r.biteAt = nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1);
   let goal = open ? 2 : 0;
   if (open && tick - r.biteT < 3) goal = 0.9;
-  if (r.flareT > 0) { r.flareT--; goal = 2.5; }
+  if (r.clampK >= 0) goal = r.clampK < 3 ? 2.5 : r.clampK === 3 ? 1 : 0;
+  const peek = r.peekT > 0 && open;
+  if (r.peekT > 0) r.peekT--;
+  if (peek) goal = 1;
   if (env.reducedMotion) { r.slot = goal > 2 ? 2 : goal; r.slotV = 0; return; }
   // slot: spring f 6 Hz, z 0.8 (the joint eases; the stamps change whole)
   const w = 2 * Math.PI * 6, z = 0.8;
   r.slotV += (w * w * (goal - r.slot) - 2 * z * w * r.slotV) * DT;
   r.slot += r.slotV * DT;
-  if (goal > 2) r.slot = goal;
+  // iron keys change whole stamps on their ticks: the clamp's and the peek's are set, not sprung
+  if (r.clampK >= 0 || peek) { r.slot = goal; r.slotV = 0; }
   if (open && tick - r.biteT < 3) r.slot = Math.min(r.slot, 1.4);
 }
 
@@ -780,7 +817,8 @@ function draw(i: number, env: DrawEnv): void {
     env.layer.blit(g, 6, 4, x - 2, y - 1, flip, RAMP);
     drawn = g;
   } else {
-    const g = s.wet ? SHUT : slot >= 2.25 ? WIDE : slot >= 1.5 ? OPEN : slot >= 0.5 ? NARROW : SHUT;
+    const slit = r !== null && r.clampK >= 5 && !env.reducedMotion;
+    const g = slit ? SLIT : s.wet ? SHUT : slot >= 2.25 ? WIDE : slot >= 1.5 ? OPEN : slot >= 0.5 ? NARROW : SHUT;
     env.layer.blit(g, 5, 5, x - 2, y - 2, false, RAMP);
     drawn = g;
     // the hop's jolt (MOTION 3.3): the leading rim pixel drops K3 to K1 for 2 ticks
@@ -825,7 +863,7 @@ function enter(i: number, env: SimEnv): void {
   const sim: StudSim = {
     goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % period), site: -1, discT: 0, discR: STUD.DISC_R0,
     clampT: 0, l1: 0, l2: 0, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
-    starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, sideStep: 0, side: false,
+    starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, hopTick: -1, sideStep: 0, side: false,
     hopPeriod: period, hopDx: 0, hopDy: 0, ear: makeEar(), felt: -1, hush: false, climbNone: -1,
     bestD: 0, bestT: 0, bestGx: x, bestGy: y, scores: new Float32Array(NB),
   };

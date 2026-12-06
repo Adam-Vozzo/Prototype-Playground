@@ -8,6 +8,11 @@
 //   Lamps everywhere: the player's organ (r = 16 + 40 x glow, HERO_CUTS, tile line of sight) and
 //   the gut lamps of real grazers (GUT_CUTS, r 7 to 10, tile line of sight), taken into the food
 //   family with max as the composite does.
+//   Round 2 polish (RULINGS R15, "every light stops at the line"): the food family is cut at the
+//   line here as on the screen. A point more than WET_PX under its line takes no pool and no gut
+//   lamp (a body riding the line, its middle a pixel or two under it, still reads the light over
+//   the line, as the pipeline lets an organ at the surface light the air). The organ's own cut
+//   (R12) is the pipeline's; its light here is as round 2 left it.
 // Units: every family is its banded intensity (what the composite cuts to before colour), and
 // `at` is ambient x 0.13 (the art bible's scalar near 0.13, so unlit air reads about 0.07, under
 // the senses' 0.1 darkness cut) + grate + food + amber. Node-safe: no DOM, no clock.
@@ -27,6 +32,8 @@ const GUT_R: Readonly<Record<number, number>> = { [SPECIES.FLOAT]: 8, [SPECIES.S
 /** Coarse pool: peak and reach of one pool centre's light off-screen (POOL_VALS[3], a wall pool's
  *  reach plus its colony). */
 const COARSE_PEAK = 0.58, COARSE_REACH = 48;
+/** R15: how far under its line a point still reads the light above it (gfx/pipeline.ts SURFACE_PX). */
+const WET_PX = 4;
 
 interface Coarse { version: number; amb: Float32Array; grate: Float32Array; pools: Float64Array; poolN: number }
 
@@ -191,6 +198,9 @@ export function createLightField(world: WorldGrid, store: CreatureStore, eco: Ec
   }
 
   const foodAt = (wx: number, wy: number, except: number): number => {
+    // R15: no pool and no gut lamp lands under the line (watched or not: the water is one model)
+    const w = water();
+    if (w !== null && w.depth(wx, wy) > WET_PX) return 0;
     const r = roomAt(wx, wy);
     return Math.max(poolOf(wx, wy, r), gutsOf(wx, wy, except));
   };

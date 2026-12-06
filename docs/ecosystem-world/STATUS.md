@@ -172,6 +172,17 @@ Everything asked for in round 1 is applied (the list is in this file's history a
    a strike that is seen, the Stud); then A2 rooms, food and machines with T3 capture gaps; then
    Eco1 Float circulation with X1 the crosshead's rod; then I3, integration and the capture set
    made again.
+   *At 00:50 UTC on 6 December:* A1 and Mo1 are done; A2 and T3 are running. A1 built R15 (no
+   light lands on anything under the line) and fixed the depth origin; the blobs are gone, but
+   eleven stills lost the rubric's middle-band check and machines under water are flat ink. The
+   lead's rulings on that are at the end of R15, and a seventh builder, **F1 the flood look**
+   (`rounds/round-2-polish/F1-flood.md`, on Fable), is to run with Eco1 as soon as A2 and T3
+   finish; X1 then runs alone. The script file is already edited for this. A background watcher
+   (`b4zinkiho`) reports when A2 and T3 have finished: at that moment stop the run (`wf1rie3n8`)
+   and resume it from its script with `resumeFromRunId: wf_8f6341f9-ae5`; the four finished
+   builders replay from the journal. Mo1: the Lintel's comb is one plate at rest, the step has its
+   anticipation, knees are no longer twins (794 of 1094 standing ticks to 10 of 926); the strike
+   is still rarely seen, which Eco1 now takes (R15, "Prey read the tell too").
 3. **Next: the six critics**, as their own workflow launched from a loop tick: art direction and
    creature motion on Fable, the other four on Opus (`CRITICS.md`). Then `ROUNDS.md`, this file, a
    visual update, the pull request, merge on green.

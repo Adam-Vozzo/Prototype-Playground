@@ -12,6 +12,15 @@
 //            averaged, times the group's gain, blurred, zero inside solids, times poolMask.
 //            The map holds the light at full biomass; the composite multiplies by the group gain
 //            (0.25 + 0.75 x biomass) and does the wobble and the five POOL_CUTS bands.
+//            Round 2 polish (RULINGS R13, "food light does not grow in step with food"): a group
+//            is solved in PARTS and the map is their maximum, never their sum: the BODY (the
+//            baked flora of its seam and rivet sites, one pool as before) and each BEAD-STRING by
+//            itself, a seam colony on a thread. A part's gain and reach rise with the square
+//            root of its pixel count up to a full colony (STRENGTH) and not at all beyond it, and
+//            no part enters another's extent or samples: a string hung by a machine neither
+//            stretches the machine's pool nor dims it.
+//            The map is the light ABOVE the line: the composite and the light field cut every
+//            pool at the line (RULINGS R15).
 // Bleed groups (slots 3-6) take the open border pixels of their side's exits as emitters, and
 // their `weights` (the share of each neighbour pool A-C that reaches the opening, ENGINE.md 4.5)
 // come from the world data alone, so no room's bake depends on another's.
@@ -258,25 +267,40 @@ export interface PoolParams { reach: number; n: number; gain: number; soften: nu
  *  than 1.2 % over L* 70), so the gains are cut back until no still loses a check (measured). */
 const REF6_GAIN = { machine: 1.2, wall: 1.5 } as const;
 
-export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, onMachine: number, total: number,
-  span: number, stringsOnly: boolean): PoolParams {
+/** Round 2 polish (RULINGS R13): "a colony's light rises more slowly than its pixel count". A
+ *  part's strength is sqrt(pixels / FULL), 1 from FULL pixels on: its gain is the painters' gain
+ *  x strength, and its reach runs from MIN_REACH to the painters' reach with it. So a few lit
+ *  pixels make a faint small pool, a colony the reference's, and every pixel after that adds
+ *  nothing: a room can carry 0.5 % of emitters without a wash and without more V5. FULL is set
+ *  at the smallest colonies round 2's rooms were tuned with (r02's east rivets, 10 px on the
+ *  machine; a bead-string, 8 to 12), so their pools are as they were. */
+export const STRENGTH = { FULL_WALL: 8, FULL_MACHINE: 12, MIN_REACH: 8 } as const;
+export const strengthOf = (pixels: number, full: number): number => (pixels >= full ? 1 : Math.sqrt(Math.max(0, pixels) / full));
+
+/** The pool arguments of one PART of a group. `part`: 'machine' (the body, most of the group's
+ *  emitters on the machine layer: the wide soft area light), 'wall' (the body otherwise: a seam
+ *  pool) or 'string' (one bead-string: a seam colony on a thread, by the wall's numbers). `total`
+ *  is the part's emitter pixels and `span` its extent. */
+export type PoolPart = 'machine' | 'wall' | 'string';
+export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, part: PoolPart, total: number, span: number): PoolParams {
   const seed = 1 + 2 * g;
   if (kind === 'bleed') return { reach: 40, n: 24, gain: 0.6, soften: 3, seed, kind: 'bleed' };
-  if (stringsOnly) return { reach: 10, n: 12, gain: 0.8, soften: 1, seed, kind: 'strings' };
-  // a colony seeded in play (R13): a small seam colony on whatever it grew on, lit as a wall seam
-  // whatever its emitters stand on (one tile: a machine-sized area light would be far too wide)
-  if (kind === 'sprout') {
-    return { reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: 24, gain: room.biome === 'upper' ? 2.0 : 1.15, soften: 2.5, seed, kind: 'sprout' };
-  }
+  const grow = (reach: number, k: number): number => Math.round(Math.min(reach, STRENGTH.MIN_REACH) + Math.max(0, reach - STRENGTH.MIN_REACH) * k);
   // ref-6's pools (AD3: they come with its ambient): g_disc gain 2.3, the wall pools 1.6
   const ref6 = drownedStyle(room) === 'ref6';
-  if (onMachine * 2 >= total) {
-    return { reach: Math.max(24, Math.min(72, Math.round(0.8 * span))), n: 56, gain: ref6 ? REF6_GAIN.machine : 0.8, soften: 7, seed, kind: 'machine' };
-  }
   const upper = room.biome === 'upper';
+  // a colony on the machine (a sprout is never one: it is one tile, and a machine-sized area
+  // light would be far too wide for it)
+  if (part === 'machine' && kind !== 'sprout') {
+    const k = strengthOf(total, STRENGTH.FULL_MACHINE);
+    return { reach: grow(Math.max(24, Math.min(72, Math.round(0.8 * span))), k), n: 56, gain: (ref6 ? REF6_GAIN.machine : 0.8) * k, soften: 7, seed, kind: 'machine' };
+  }
+  // a seam colony on the wall, a bead-string, and a colony seeded in play (R13: lit as a wall
+  // seam whatever it grew on)
+  const k = strengthOf(total, STRENGTH.FULL_WALL);
   return {
-    reach: Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), n: total > 300 ? 40 : 24,
-    gain: upper ? 2.0 : ref6 ? REF6_GAIN.wall : 1.15, soften: 2.5, seed, kind: 'wall',
+    reach: grow(Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), k), n: total > 300 ? 40 : 24,
+    gain: (upper ? 2.0 : ref6 ? REF6_GAIN.wall : 1.15) * k, soften: 2.5, seed, kind: part === 'string' ? 'strings' : kind === 'sprout' ? 'sprout' : 'wall',
   };
 }
 
@@ -293,16 +317,30 @@ function stringLen(wx: number, wy: number): number {
   return 20 + Math.floor(hash2(wx, wy, 73) * 26);
 }
 
-interface Emitters { xs: number[]; ys: number[]; onMachine: number; span: number; stringsOnly: boolean }
+/** The emitter pixels of one light group (room px), in parts, flat x, y pairs. `body`: a bleed
+ *  group's open border pixels, else the baked flora of the group's seam and rivet sites.
+ *  `strings`: one list per bead-string site, its baked pixels and its beads as they hang at the
+ *  bake. `onMachine`, `offMachine`: how many of the group's emitters stand on the machine layer
+ *  and how many do not, beads included (the vote that makes the body a machine's pool or a
+ *  wall's is the one round 2's rooms were tuned with). */
+interface Emitters { body: number[]; strings: number[][]; nStrings: number; onMachine: number; offMachine: number; want: Uint8Array }
+/** One for a baker, filled again for every group (no arrays are made per group). */
+const newEmitters = (): Emitters => ({ body: [], strings: [], nStrings: 0, onMachine: 0, offMachine: 0, want: new Uint8Array(256) });
 
 const isAir = (geom: Uint8Array, x: number, y: number): boolean => geom[(y * W + x) * 4 + 2] > 128;
 
-/** The emitter pixels of light group g (room px). */
-function emittersOf(room: RoomDef, bake: RoomBake, g: number): Emitters {
-  const xs: number[] = [], ys: number[] = [];
+/** The emitter pixels of light group g (room px). Round 2 polish (R13): a bead-string is kept
+ *  apart from the body, so it never enters the body's extent or samples. */
+function emittersOf(room: RoomDef, bake: RoomBake, g: number, em: Emitters): Emitters {
+  const body = em.body, strings = em.strings;
+  body.length = 0;
+  let nStrings = 0;
   const grp = bake.groups[g];
   const geom = bake.geom;
-  let stringsOnly = false;
+  let onMachine = 0, offMachine = 0;
+  const count = (x: number, y: number): void => {
+    if ((geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) onMachine++; else offMachine++;
+  };
   if (grp.kind === 'bleed') {
     if (grp.from >= 0 && grp.side) {
       for (const e of room.exits) {
@@ -310,45 +348,64 @@ function emittersOf(room: RoomDef, bake: RoomBake, g: number): Emitters {
         for (let k = e.from * TILE; k < (e.to + 1) * TILE; k++) {
           const x = e.side === 'W' ? 0 : e.side === 'E' ? W - 1 : k;
           const y = e.side === 'N' ? 0 : e.side === 'S' ? H - 1 : k;
-          if (x >= 0 && y >= 0 && x < W && y < H && isAir(geom, x, y)) { xs.push(x); ys.push(y); }
+          if (x >= 0 && y >= 0 && x < W && y < H && isAir(geom, x, y)) body.push(x, y);
         }
       }
     }
   } else {
-    const want = new Uint8Array(256);
-    let any = false, nonString = false;
-    for (const s of bake.sites) if (s.group === g) { want[s.index + 1] = 1; any = true; if (s.kind !== 'string') nonString = true; }
-    stringsOnly = any && !nonString;
+    // want[site + 1]: 1 a seam or rivet site, 2 + k the k-th string site of the group
+    const want = em.want;
+    want.fill(0);
+    let any = false;
+    for (const s of bake.sites) {
+      if (s.group !== g) continue;
+      any = true;
+      if (s.kind === 'string') {
+        want[s.index + 1] = 2 + nStrings;
+        if (nStrings === strings.length) strings.push([]);
+        strings[nStrings++].length = 0;
+      } else want[s.index + 1] = 1;
+    }
     if (any) {
       const m = bake.mark;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4;
-        if (!want[m[o + 1]] || (m[o + 3] & MARK.FAR_STEP)) continue;
+        const w = want[m[o + 1]];
+        if (!w || (m[o + 3] & MARK.FAR_STEP)) continue;
         const pal = m[o] - 1;
-        if (pal >= E_FIRST && pal <= E_LAST) { xs.push(x); ys.push(y); }
+        if (pal < E_FIRST || pal > E_LAST) continue;
+        count(x, y);
+        if (w > 1) strings[w - 2].push(x, y); else body.push(x, y);
       }
       // bead-strings are drawn by fx/strings.ts, not baked: their beads (every 4 px) and hot
       // tip hang straight down from the anchor at the bake
       const ox = room.col * W, oy = room.row * H;
       for (const s of bake.sites) {
         if (s.group !== g || s.kind !== 'string') continue;
+        const list = strings[want[s.index + 1] - 2];
         const ax = s.tx * TILE + 2, ay = s.ty * TILE;
         const len = stringLen(ox + ax, oy + ay);
         for (let d = 4; d <= len; d += 4) {
           const y = Math.min(ay + d, ay + len);
           if (y >= H || !isAir(geom, ax, y)) break;
-          xs.push(ax); ys.push(y);
+          list.push(ax, y);
+          count(ax, y);
         }
       }
     }
   }
-  let onMachine = 0, x0 = W, x1 = -1, y0 = H, y1 = -1;
-  for (let i = 0; i < xs.length; i++) {
-    if ((geom[(ys[i] * W + xs[i]) * 4 + 3] & GEOM.LAYER_MASK) === LAYER.MACHINE) onMachine++;
-    if (xs[i] < x0) x0 = xs[i]; if (xs[i] > x1) x1 = xs[i];
-    if (ys[i] < y0) y0 = ys[i]; if (ys[i] > y1) y1 = ys[i];
+  em.nStrings = nStrings; em.onMachine = onMachine; em.offMachine = offMachine;
+  return em;
+}
+
+/** The larger side of a part's bounding box (flat x, y pairs). */
+function spanOf(list: readonly number[]): number {
+  let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let i = 0; i < list.length; i += 2) {
+    if (list[i] < x0) x0 = list[i]; if (list[i] > x1) x1 = list[i];
+    if (list[i + 1] < y0) y0 = list[i + 1]; if (list[i + 1] > y1) y1 = list[i + 1];
   }
-  return { xs, ys, onMachine, span: xs.length ? Math.max(x1 - x0, y1 - y0) : 0, stringsOnly };
+  return list.length ? Math.max(x1 - x0, y1 - y0) : 0;
 }
 
 /** Separable Gaussian on a FOOD_W x FOOD_H field, edge-clamped (eblib.blur). PF4: a generator
@@ -531,6 +588,9 @@ export function createLightBaker(world: WorldGrid): LightBaker {
   let sources: ShaftSource[] = [];
   const scratch = poolScratch();
   const shaft = new Float32Array(W * H);
+  const part = new Uint8Array(FOOD_W * FOOD_H);          // one part's map before it joins its group's
+  const partX: number[] = [], partY: number[] = [];
+  const emit = newEmitters();
 
   function prepare(): void {
     if (occVersion === world.version) return;
@@ -594,15 +654,32 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     if (grp.kind === 'bleed') {
       grp.weights = grp.from >= 0 && grp.side ? bleedWeights(world, occ, room, grp.side, grp.from) : [0, 0, 0];
     }
-    const em = emittersOf(room, bake, g);
-    if (em.xs.length === 0) { map.fill(0); grp.solved = true; return; }
-    yield 0;
-    const pp = poolParams(grp.kind, room, g, em.onMachine, em.xs.length, em.span, em.stringsOnly);
+    const em = emittersOf(room, bake, g, emit);
+    let lit = false;
     // a sprout (round 2, R13 seam i: groups 7-11) is not one of the room's pools: no pool-mask bit
     // keeps it in a bay (groups 8-11 have none in the 8-bit mask anyway)
     const bit = grp.kind === 'sprout' || g >= 8 ? 0 : 1 << g;
-    yield* poolMap(bake.geom, bake.poolMask, bit, em.xs, em.ys, pp, room.col * W, room.row * H, map, scratch);
-    grp.solved = true;
+    const ox = room.col * W, oy = room.row * H;
+    // R13: every part by itself, the brightest of them at each texel: the body, then each string
+    map.fill(0);
+    const bodyPart: PoolPart = em.onMachine >= em.offMachine ? 'machine' : 'wall';
+    for (let k = 0; k <= em.nStrings; k++) {
+      const list = k === 0 ? em.body : em.strings[k - 1];
+      if (list.length === 0) continue;
+      partX.length = 0; partY.length = 0;
+      for (let i = 0; i < list.length; i += 2) { partX.push(list[i]); partY.push(list[i + 1]); }
+      const pp = poolParams(grp.kind, room, g, k === 0 ? bodyPart : 'string', partX.length, spanOf(list));
+      yield 0;
+      yield* poolMap(bake.geom, bake.poolMask, bit, partX, partY, pp, ox, oy, part, scratch);
+      for (let t = 0; t < map.length; t++) if (part[t] > map[t]) map[t] = part[t];
+    }
+    for (let t = 0; t < map.length && !lit; t++) if (map[t]) lit = true;
+    // A sprout's group is solved when it shines (R13: "a sprout counts for nothing until it
+    // shines"): painted emitters and light in its map. An unpainted sprout slot stays unsolved.
+    // CONTRACT: core/sim.ts attachView() calls eco.sproutsLit(room) for every sprout of the room;
+    // it should pass only the sites whose bake.groups[site.group].solved is true (the ecology
+    // builder's seam: Ecology.sproutsLit takes a room, not a site list).
+    grp.solved = grp.kind === 'sprout' ? lit : true;
   }
 
   return {

@@ -7,23 +7,27 @@
 // the frame (half way from the hips to the feet), so the frame's bounding radius of 52 covers it.
 // The feet are sim state: they bear the weight, and the body moves only as they allow.
 //
-// The walk (one stilt at a time; the body dragged, the legs late). A step is one second:
-//   ticks 0-24  the beam is carried forward c px (smoothstep): the hip over the planted foot
+// The walk (one stilt at a time; the body dragged, the legs late; MOTION.md 3.4). A step is one second:
+//   ticks 0-12  anticipation: the beam is drawn 1 px back and 1 px lower over the leg that will
+//               carry it (the rig's draw offset; s.bx holds, the pads stay planted);
+//   ticks 12-36 the beam is carried forward c px (smoothstep): the hip over the planted foot
 //               carries it, and that side rises while the other sinks (a 3 degree tilt);
-//   ticks 3-30  the trailing stilt swings (kit stepFeet: lift 3 px, plus half of any step up or
-//               down), landing 12 px ahead of its hip; it lands after the beam has stopped;
-//   then a hold of 0.5 s (0.8 s stalking) with both pads planted. The beam settles 1 px onto the
-//               planted leg and the leaf jolts 1 px with it (the rig).
+//   ticks 15-42 the trailing stilt swings (kit stepFeet: lift 3 px, plus half of any step up or
+//               down), landing 12 px ahead of its hip; it lands 6 ticks after the beam has stopped;
+//   then a hold of 18 ticks (36 stalking) with both pads planted, so both pads stand from t42 to
+//               t15 of the next step. The beam settles 1 px onto the planted leg and the leaf jolts
+//               1 px with it (the rig). At every hold the loaded leg's knee is 1 px straighter than
+//               the other's, so the two stilts are never mirror images (the rig).
 // c is 12 px (6 stalking), but never more than the planted foot's lead over its hip, so a planted
 // pad never trails its hip by more than 12 px (the weight rule; kit holdBack is the backstop).
 // Mean speed 12 px/s walking, 6 px/s stalking. Feet plant on floors and gratings (snap 1), step up
 // or down at most 15 px, never into water over 45 px. Low ceilings make it duck (hip height 86 down
 // to 70); lower than that it does not pass.
 //
-// The comb (R11, R12; round 2) is one rigid toothed plate of fixed size: six tines of fixed length
-// (30 px, plus a fixed per-tine offset in px), the web between them filled all the way down to the
-// hem (THIN, 0.35 of what is behind), the teeth 3 px below the scalloped hem and a head rail along
-// its top. At rest it hangs 30 px below the soffit, as ref-1 paints it. It is drawn as one stamp in
+// The comb (R11, R12; round 2 polish) is one rigid toothed plate of fixed size, nearly stilt to
+// stilt: six tines on a head rail, the web between them filled all the way down to one straight K1
+// hem with a 2 px sag to the middle (THIN, 0.35 of what is behind), a 3 px tooth under each tine
+// (one a px longer, by seed) and a 1 px tooth half way between, in every pose. At rest it hangs 30 px below the soffit, as ref-1 paints it. It is drawn as one stamp in
 // whole pixels, moved only by whole-pixel translation, so no tooth ever moves or grows on its own.
 // The stilts are its guides: the strike slides the whole comb straight down them (SLIDE px, steady)
 // while the beam sinks on its knees, and the lift slides it back up.
@@ -68,18 +72,18 @@ import {
   BODY, COLS, DT, DYN, H, MAP_COLS, P, PHASE, ROWS, SENSE_EVERY, SPECIES, SPECIES_COUNT, TILE, TILE_ID, TRACK, W, WHO,
   type CreatureOrder, type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
-import { hash2, rnd } from '../core/rng';
+import { rnd } from '../core/rng';
 import { bond, type Chunk } from '../kit/body';
 import { pick } from '../kit/brain';
 import { ground, makeFoot, padLanding, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
-import { SCRATCH, capsule, clearTones, dot, line1, poly, rim } from '../kit/raster';
+import { SCRATCH, capsule, clearTones, dot, line1, poly, rim, type Tones } from '../kit/raster';
 import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear, type Ghosts } from '../kit/senses';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
 export const LINTEL = {
-  HIP_H: 86, DUCK_H: 59, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2,
-  CARRY: 12, CARRY_STALK: 6, CARRY_T: 24, SWING_AT: 3, SWING_T: 27, HOLD_T: 30, HOLD_STALK: 48,
+  HIP_H: 86, DUCK_H: 59, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2, KNEE_LOAD: 1.25,
+  CARRY: 12, CARRY_STALK: 6, STEP_ANT: 12, CARRY_T: 24, SWING_AT: 15, SWING_T: 27, HOLD_T: 18, HOLD_STALK: 36,
   LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12, GAP_REACH: 20, CLIMB_MAX: 30, PAD_SPREAD: 36,
   TELL_T: 28, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
   RISE: 2, RISE_AT: 6, RISE_T: 10, FLASH1: 6, FLASH2: 18, FLASH_T: 6,
@@ -332,7 +336,7 @@ function sense(i: number, env: SimEnv): void {
   if (!alarm && best >= 0 && bestA >= 0.7 && hunger > LINTEL.HUNGRY) {
     sc[B.STALK] = Math.min(1.4, bestA) * hunger + 0.2;
     const px = best === 0 ? p.wx : st.x[best], py = best === 0 ? p.wy : st.y[best];
-    if (bestA >= 1 && s.stepK < 0 && underSpan(s, px, py) && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
+    if (bestA >= 1 && canCommit(s) && underSpan(s, px, py) && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
   }
   // nothing seen for a while: it wades on, after the rafts when hungry (sooner, as the low-water
   // window is short), else along its own stream
@@ -346,7 +350,7 @@ function sense(i: number, env: SimEnv): void {
     const running = (beh0 === B.STRIKE || beh0 === B.EAT) && (s.strikeT >= 0 || s.liftT >= 0);
     if (running) sc[beh0] = 9;                         // an order never cuts a strike short
     else if (ord.strike) {
-      if (s.stepK < 0 && s.recover >= LINTEL.RECOVER_S && s.sinceCommit >= LINTEL.GAP_S) sc[B.STRIKE] = 9;
+      if (canCommit(s) && s.recover >= LINTEL.RECOVER_S && s.sinceCommit >= LINTEL.GAP_S) sc[B.STRIKE] = 9;
       else sc[B.FRAME] = 9;
     }
     else if (typeof ord.goalX === 'number') sc[B.WADE] = 9;
@@ -530,7 +534,12 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
 
 /* ---------- the strike ---------- */
 
+/** Both pads planted and the beam where they hold it: standing, or a step still in its
+ *  anticipation (t0-12: the beam not yet carried, the swing not begun), which the strike cancels. */
+const canCommit = (s: LintelSim): boolean => s.stepK < 0 || (s.stepT < LINTEL.STEP_ANT && s.feet[0].planted && s.feet[1].planted);
+
 function startStrike(s: LintelSim, prey: number): void {
+  if (s.stepK >= 0) { s.bx = s.bx0; s.stepK = -1; s.holdT = 0; }
   s.strikeT = 0; s.liftT = -1; s.eatT = 0; s.caught = -1; s.prey = prey;
   s.sinceCommit = 0;
 }
@@ -731,7 +740,8 @@ function walkTick(env: SimEnv, s: LintelSim, i: number): void {
   if (s.freeze > 0) { s.freeze--; return; }               // frozen mid-step: everything holds
   if (s.stepK >= 0) {
     s.stepT++;
-    const u = s.stepT / LINTEL.CARRY_T;
+    // t0-12 the anticipation (a draw offset, the rig's: s.bx holds), t12-36 the carry
+    const u = (s.stepT - LINTEL.STEP_ANT) / LINTEL.CARRY_T;
     s.bx = s.bx0 + s.stepD * s.stepC * smooth(u);
     if (s.stepT === LINTEL.SWING_AT) {
       const f = s.feet[s.stepK];
@@ -771,7 +781,7 @@ function walkTick(env: SimEnv, s: LintelSim, i: number): void {
     const d = env.water.depth(f.x, f.y - 1);
     env.events.emit({ kind: 'sound', wx: f.x, wy: f.y, loud: d > 0 ? 0.15 : 0.1, tag: 'step', by: i });
   }
-  if (s.stepK >= 0 && s.stepT >= Math.max(LINTEL.CARRY_T, LINTEL.SWING_AT + 1) && s.feet[s.stepK].planted) {
+  if (s.stepK >= 0 && s.stepT >= Math.max(LINTEL.STEP_ANT + LINTEL.CARRY_T, LINTEL.SWING_AT + 1) && s.feet[s.stepK].planted) {
     s.bx = s.bx0 + s.stepD * s.stepC;
     s.stepK = -1; s.holdT = 0;
   }
@@ -782,7 +792,7 @@ const gyBuf = new Float32Array(2);
 function placeBody(env: SimEnv, s: LintelSim, i: number): void {
   const st = env.store;
   let u = 0, k = -1;
-  if (s.stepK >= 0) { u = Math.sin(Math.PI * clamp01(s.stepT / LINTEL.CARRY_T)); k = s.stepK; }
+  if (s.stepK >= 0) { u = Math.sin(Math.PI * clamp01((s.stepT - LINTEL.STEP_ANT) / LINTEL.CARRY_T)); k = s.stepK; }
   const tiltA = s.stepC > 0 ? 1.2 : 0.4;
   // a swinging leg's pad height runs from one floor to the other over the swing; the beam keeps
   // only LEVEL of the difference between the two pads (stairs tilt it a little, the knees take the rest)
@@ -911,6 +921,40 @@ function animate(i: number, env: DrawEnv): void {
 }
 
 const knee = new Float32Array(4);
+const kOutQ = new Float32Array(2);
+/** Clears the legs' pixels (stilts, knee bosses, pads) that stand inside a solid tile, and a
+ *  swinging pad's pixels inside a grating tile (the pad passes behind it). */
+function clipLegs(t: Tones, wg: DrawEnv['sim']['world'], s: LintelSim): void {
+  const d = t.data, w = t.w, h = t.h;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const tone = d[j * w + i];
+    if (tone !== T_LEGL && tone !== T_LEGR && tone !== T_KNEE && tone !== T_MASS) continue;
+    const x = i + t.ox, y = j + t.oy;
+    let pad = -1;
+    for (let q = 0; q < 2; q++) { const f = s.feet[q]; if (Math.abs(x - Math.floor(f.x)) <= 3 && y >= Math.floor(f.y) - 1 && y <= Math.floor(f.y)) pad = q; }
+    if (tone === T_MASS && pad < 0) continue;                  // the beam is not clipped
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    if (wg.solid(tx, ty, WHO.ANIMAL)) { d[j * w + i] = 0; continue; }
+    if (wg.tile(tx, ty) !== TILE_ID.GRATE) continue;
+    for (let q = 0; q < 2; q++) {
+      const f = s.feet[q];
+      if (!f.planted && Math.abs(x - f.x) <= 4 && y >= f.y - 4 && y <= f.y + 1) { d[j * w + i] = 0; break; }
+    }
+  }
+}
+/** Whether the knee in `knee` (its boss, r 2.7, and the thigh from the hip) touches a solid tile. */
+function kneeInWall(wg: DrawEnv['sim']['world'], hx: number, hy: number): boolean {
+  const kx = knee[0], ky = knee[1];
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    if (wg.solidAt(kx + Math.cos(a) * 2.7, ky + Math.sin(a) * 2.7, WHO.ANIMAL)) return true;
+  }
+  for (let u = 0.5; u < 1; u += 0.25) {
+    const x = hx + (kx - hx) * u, y = hy + (ky - hy) * u, r = 2.8 - 0.8 * u;
+    if (wg.solidAt(x - r, y, WHO.ANIMAL) || wg.solidAt(x + r, y, WHO.ANIMAL)) return true;
+  }
+  return false;
+}
 const kneeXY = new Float32Array(4);
 const polyBuf = new Float32Array(32);
 const PITS = 5, TINES = 6;
@@ -926,16 +970,19 @@ function leg(hx: number, hy: number, fx: number, fy: number, k: number, side: 1 
   twoBone(hx, hy, fx, fy, a, b, side, knee);
 }
 
-/** The comb's fixed shape for one animal: tine q's x offset from the middle of the span and its
- *  length, px. Both depend only on the span and the seed, so the plate never changes (R12). */
-function combShape(span: number, seed: number, q: number, out: Float32Array): void {
-  const tt = 0.14 + 0.72 * q / (TINES - 1);
+/** The comb's plate (R12, MOTION 3.4): T0 the outer tines' place along the span, SAG the hem's fall to the middle. */
+const COMB = { T0: 0.07, SAG: 2 } as const;
+/** The comb's fixed shape for one animal: tine q's x offset from the middle of the span, and the
+ *  hem's row under it (px below the head rail's row + 1). Both depend only on the span,
+ *  so the plate never changes (R12). The plate runs nearly stilt to stilt (ref-1), its hem one
+ *  straight edge with a fixed 2 px sag to the middle: a rigid plate, not strands. */
+function combShape(span: number, q: number, out: Float32Array): void {
+  const tt = COMB.T0 + (1 - 2 * COMB.T0) * q / (TINES - 1);
   out[0] = Math.round((tt - 0.5) * span);
-  // ref-1's ragged teeth, as fixed offsets: longest in the middle, a hashed px or two each
-  const f = (0.82 + 0.18 * Math.sin(tt * Math.PI)) * (0.86 + 0.28 * hash2(q, 7, 5 + (seed & 7)));
-  const off = Math.max(-6, Math.min(3, Math.round(LINTEL.HANG * (f - 1))));
-  out[1] = LINTEL.HANG + off;
+  out[1] = LINTEL.HANG - LINTEL.HEM - COMB.SAG + Math.round(COMB.SAG * Math.sin(tt * Math.PI));
 }
+/** The tooth under tine q: HEM px, one of them (fixed by the seed) a px longer, as ref-1's hem has. */
+const toothOf = (seed: number, q: number): number => LINTEL.HEM + (q === 1 + (seed % (TINES - 2)) ? 1 : 0);
 const shapeBuf = new Float32Array(2);
 
 /** Whole px the comb sits below its rest place on its guides, this frame (the slide, and the
@@ -966,6 +1013,17 @@ function draw(i: number, env: DrawEnv): void {
     if (r.settle > 0 && s.landK >= 0) { const v = r.settle > 6 ? 1 : 0.5; if (s.landK === 0) ly += v; else ry += v; }
     if (r.shift < 0) ly += 1; else if (r.shift > 0) ry += 1;
   }
+  // the step's anticipation (MOTION 3.4, t0-12): the beam drawn 1 px back against the carry and
+  // 1 px lower over the leg that will carry it, then carried from there (-1 to +c over t12-36). A
+  // pose, not a cosmetic, so it stays under reduced motion (MOTION 2.14)
+  if (s.stepK >= 0) {
+    const a = s.stepT <= LINTEL.STEP_ANT ? smooth(s.stepT / LINTEL.STEP_ANT) : 1 - smooth((s.stepT - LINTEL.STEP_ANT) / LINTEL.CARRY_T);
+    lx -= s.stepD * a; rx -= s.stepD * a;
+    if (s.stepK === 0) ry += a; else ly += a;
+  }
+  // the loaded leg (MOTION 3.4, solid drawing): the one carrying the beam in a step, the one the
+  // idle weight shift is over, else the one that landed last; its knee is 1 px straighter
+  const loaded = s.stepK >= 0 ? 1 - s.stepK : r && r.shift !== 0 && !rm ? (r.shift < 0 ? 0 : 1) : s.landK >= 0 ? s.landK : (st.seed[i] & 1);
   const span = Math.sqrt((rx - lx) * (rx - lx) + (ry - ly) * (ry - ly));
   const ux = (rx - lx) / span, uy = (ry - ly) / span;
   const nx = uy, ny = -ux;                                       // up, out of the hump
@@ -976,44 +1034,59 @@ function draw(i: number, env: DrawEnv): void {
   const cx0 = Math.round((lx + rx) * 0.5), cy0 = Math.round((ly + ry) * 0.5) + combSlide(s, r, rm);
   const rail = cy0 - 1;
   for (let q = 0; q < TINES; q++) {
-    combShape(s.span, seed, q, shapeBuf);
-    tineX[q] = cx0 + shapeBuf[0]; tipY[q] = cy0 + shapeBuf[1]; hemY[q] = tipY[q] - LINTEL.HEM;
+    combShape(s.span, q, shapeBuf);
+    tineX[q] = cx0 + shapeBuf[0]; hemY[q] = cy0 + shapeBuf[1]; tipY[q] = hemY[q] + toothOf(seed, q);
   }
+  // the plate, column by column: the web (THIN, 0.35 of what is behind) from the rail all the way
+  // down to one straight K1 hem, and a 1 px tooth under the hem half way between tines, so the edge
+  // is toothed but rigid (R12: a still reads as one plate, not as bars on a thread)
   for (let q = 0; q < TINES - 1; q++) {
-    const ax = tineX[q], bx = tineX[q + 1], ha = hemY[q], hb = hemY[q + 1];
-    const mx = Math.round((ax + bx) * 0.5), my = Math.round((ha + hb) * 0.5) - 2;   // the hem scallops up between teeth
-    polyBuf[0] = ax; polyBuf[1] = rail; polyBuf[2] = bx; polyBuf[3] = rail; polyBuf[4] = bx; polyBuf[5] = hb;
-    polyBuf[6] = mx; polyBuf[7] = my; polyBuf[8] = ax; polyBuf[9] = ha;
-    poly(t, polyBuf, 5, T_WEB);
-    line1(t, ax, ha, mx, my, T_TINE);
-    line1(t, mx, my, bx, hb, T_TINE);
+    const ax = tineX[q], bx = tineX[q + 1];
+    for (let x = ax; x < bx; x++) {
+      const hy = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (x - ax) / (bx - ax));
+      for (let y = rail + 1; y < hy; y++) dot(t, x, y, T_WEB);
+      dot(t, x, hy, T_TINE);
+    }
+    const mx = Math.round((ax + bx) * 0.5);
+    const my = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (mx - ax) / (bx - ax));
+    dot(t, mx, my + 1, T_TINE);
   }
   line1(t, tineX[0], rail, tineX[TINES - 1], rail, T_TINE);        // the head rail: the plate's top edge
   for (let q = 0; q < TINES; q++) {
     const x = tineX[q];
     line1(t, x, rail, x, tipY[q], T_TINE);
-    line1(t, x + 1, rail, x + 1, rail + Math.round((tipY[q] - rail) * 0.45), T_TINE);
+    line1(t, x + 1, rail, x + 1, rail + Math.round((hemY[q] - rail) * 0.7), T_TINE);   // 2 px wide, tapering
   }
   // the legs: thick at the hip, a knee boss, thin below, a 7 x 2 pad. The knees straighten as the
   // beam rises in the tell and bow out as it sinks
   const sinkMid = (s.sink + s.sinkR) * 0.5;
   const kneeOut = Math.max(2.5, LINTEL.KNEE + (LINTEL.KNEE_SINK - LINTEL.KNEE) * (sinkMid / LINTEL.SINK));
+  // each knee's bow: the stance's, more on a leg shorter than standing (the higher pad on a stair),
+  // more on a swinging leg; measured from the sim's hip, so the rig's 1 px poses (settle, weight
+  // shift, anticipation) do not undo the loaded leg's straighter knee. (Capped: a wide crouch reads
+  // as a spider; past the cap the stilts telescope instead.)
+  for (let q = 0; q < 2; q++) {
+    const f = s.feet[q], sh = q === 0 ? s.hipL : s.hipR;
+    const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
+    const dl = Math.sqrt((fx - sh.x) * (fx - sh.x) + (fy - 1 - sh.y) * (fy - 1 - sh.y));
+    kOutQ[q] = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - sinkMid - dl) * 0.8
+      + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
+  }
+  // MOTION 3.4: the loaded leg's knee at least KNEE_LOAD straighter than the other's, so the two
+  // stilts are never mirror images
+  kOutQ[loaded] = Math.max(0, Math.min(kOutQ[loaded], kOutQ[1 - loaded] - LINTEL.KNEE_LOAD));
+  const wg = env.sim.world;
   for (let q = 0; q < 2; q++) {
     const f = s.feet[q];
     const hx = q === 0 ? lx : rx, hy = q === 0 ? ly : ry;
     const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
-    // a leg shorter than standing (the higher pad on a stair) bends its knee out further
-    const dl = Math.sqrt((fx - hx) * (fx - hx) + (fy - 1 - hy) * (fy - 1 - hy));
-    // (capped: a wide crouch reads as a spider; past the cap the stilts telescope instead)
-    const kOut = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - sinkMid - dl) * 0.8
-      + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
-    leg(hx, hy, fx, fy - 1, kOut, q === 0 ? 1 : -1);
-    // CM7: a knee boss never stands inside a wall (r31's stair, x 220): the knee bows less, down to
-    // a straight stilt, until the boss (r 1.4) is clear of solid tiles
-    const wg = env.sim.world;
-    for (let kk = kOut - 1; kk >= 0 && (wg.solidAt(knee[0] - 1.4, knee[1], WHO.ANIMAL) || wg.solidAt(knee[0] + 1.4, knee[1], WHO.ANIMAL)); kk -= 1) {
-      leg(hx, hy, fx, fy - 1, kk, q === 0 ? 1 : -1);
-    }
+    const side = q === 0 ? 1 : -1;
+    const kOut = kOutQ[q];
+    leg(hx, hy, fx, fy - 1, kOut, side);
+    // CM7: a knee never stands inside a wall (r31's stair, x 220): the knee bows less, down to a
+    // straight stilt, until its boss and thigh are clear of solid tiles; if even a straight stilt
+    // touches the wall, the knee bows the other way, under the beam
+    for (let kk = kOut - 1; kk >= -LINTEL.KNEE && kneeInWall(wg, hx, hy); kk -= 1) leg(hx, hy, fx, fy - 1, Math.abs(kk), kk >= 0 ? side : side === 1 ? -1 : 1);
     const kx = knee[0], ky = knee[1];
     kneeXY[q * 2] = kx; kneeXY[q * 2 + 1] = ky;
     const tl = q === 0 ? T_LEGL : T_LEGR;
@@ -1023,6 +1096,10 @@ function draw(i: number, env: DrawEnv): void {
     const pxl = Math.floor(f.x), pyl = Math.floor(f.y);
     for (let yy = pyl - 1; yy <= pyl; yy++) for (let xx = pxl - 3; xx <= pxl + 3; xx++) dot(t, xx, yy, T_MASS);
   }
+  // CM7, R12: no stilt, knee or pad pixel inside a solid tile (a shin passing a stair's corner, a
+  // thigh at the edge of r31's shaft), and a swinging pad rising through a grating it is about to
+  // stand on stays behind the grating until it is over it
+  clipLegs(t, env.sim.world, s);
   // the beam: straight soffit, humped back, a boss at each hip, notched every seventh of the span
   let n = 0;
   for (let q = 0; q <= 10; q++) {

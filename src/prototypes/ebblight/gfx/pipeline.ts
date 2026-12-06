@@ -6,11 +6,12 @@
 //
 // Per set: albedo, geom, light, mark (RGBA8 320 x 180), food as 3 RGBA8 textures of 160 x 90
 // (linear; channel c of texture k is group 4k + c), and the pool mask (R8 320 x 180).
-// Per frame: the dynamic layer (RGBA8 320 x 180), `cols` (RGBA8 320 x 2: water/tide.ts's packed
-// row, then the column's water height under the line, computed here from the bake), and the
-// water tile map (R8 64 x 36) when its version changes.
+// Per frame: the dynamic layer (RGBA8 320 x 180), `cols` (RGBA8 320 x 3: water/tide.ts's packed
+// row; the column's water height under the line and its depth origin; the tank origin of round
+// 2's polish, R15), all computed here from the bake and the water, and the water tile map (R8
+// 64 x 36) when its version changes.
 import {
-  AMB_CODE, COLS, DIRTY, DROWNED_CODE, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
+  AMB_CODE, COLS, DIRTY, DROWNED_CODE, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_BODIES, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
   TILE, W, GEOM,
   type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type RoomWater, type Tier,
 } from '../contracts';
@@ -93,12 +94,23 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
 
   // scratch, made once
   const foodBuf = new Uint8Array(FOOD_W * FOOD_H * 4);
-  const colsBuf = new Uint8Array(W * 2 * 4);
+  const COLS_ROWS = 3;
+  const colsBuf = new Uint8Array(W * COLS_ROWS * 4);
   const colH = new Uint8Array(W);              // per-column water height before it is pooled
   const colOrg = new Int32Array(W);            // per-column depth origin (room px), NO_ORIGIN none
   const NO_ORIGIN = -99999;
   const ORIGIN_SLACK = 2;                      // px: a body this close to its line is a free surface (the line's own ripple)
   const POOL_LINE_STEP = 3;                    // px: neighbouring columns whose lines differ by more are two pools
+  // R15 (round 2's polish): the tank origin. Per tile column the body most of its water belongs
+  // to and that body's first wet row; per body the lid its tank light counts from.
+  const MAX_ROOM_BODIES = MAX_BODIES;          // RoomWater.level holds this many
+  const colBody = new Uint8Array(COLS);        // tile column -> its main body (local id), 0 none
+  const colTop = new Int16Array(COLS);         // tile column -> first water y of that body (room px)
+  const bodyCnt = new Uint8Array(MAX_ROOM_BODIES + 1);
+  const bodyTops = new Int16Array((MAX_ROOM_BODIES + 1) * COLS);
+  const bodyTank = new Float64Array(MAX_ROOM_BODIES + 1).fill(NaN);   // per body: the tank origin (room px), NaN none (slot 0: no body)
+  const TANK_SHARE = 0.25;                     // the lid is the soffit a quarter of the body's columns reach (a well shaft is not the room)
+  const TANK_MIN = 1;                          // px: a level this close under its lid is the line's own business
   const gainBuf = new Float32Array(12);
   const bioBuf = new Float32Array(MAX_SITES);
   const smallBuf = new Float32Array(MAX_SMALL_LAMPS * 4);
@@ -183,7 +195,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
       bloomFull: pair(W, H),
       bloomHalf: pair(W >> 1, H >> 1),
       dyn: g.texture(W, H, f.RGBA8, null),
-      cols: g.texture(W, 2, f.RGBA8, null),
+      cols: g.texture(W, COLS_ROWS, f.RGBA8, null),
       wtile: g.texture(COLS, ROWS, f.R8, null),
       caus,
       hdrCode,
@@ -268,22 +280,76 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     // from 1000 px overhead; where the body stands above the line it shows (a pocket under a
     // deep flood: ref-7 panel 5), the water under that line is as deep as the body is.
     const body = f.water.body, lvl = f.water.level;
+    // the body most of a tile column's water belongs to, and its first wet row (R15: a two-tile
+    // pocket at the top of a column must not paint the whole column as its own shallow pool)
+    for (let tc = 0; tc < COLS; tc++) {
+      bodyCnt.fill(0);
+      let best = 0;
+      for (let ty = 0; ty < ROWS; ty++) {
+        const b = body[ty * COLS + tc];
+        if (b && b <= MAX_ROOM_BODIES && ++bodyCnt[b] > bodyCnt[best]) best = b;
+      }
+      colBody[tc] = best;
+      let top = 0;
+      if (best) while (top < ROWS && body[top * COLS + tc] !== best) top++;
+      colTop[tc] = top * TILE;
+    }
     for (let x = 0; x < W; x++) {
       const line = cw[x * 4], tc = (x / TILE) | 0;
       let org = NO_ORIGIN;
-      if (line !== 255) {
-        const ty0 = line === 254 ? 0 : Math.max(0, Math.floor(line / TILE));
-        for (let ty = ty0; ty < ROWS; ty++) {
+      if (line === 254) {
+        // no line in the frame: the level of the column's main body, or its first wet row if that is higher
+        const b = colBody[tc];
+        const l = b ? lvl[b - 1] : NaN;
+        if (l === l) org = Math.round(Math.min(l, colTop[tc]));
+      } else if (line !== 255) {
+        for (let ty = Math.max(0, Math.floor(line / TILE)); ty < ROWS; ty++) {
           const b = body[ty * COLS + tc];
           if (!b) continue;
           const l = lvl[b - 1];
           if (l !== l) break;
-          if (line === 254) org = Math.round(Math.min(l, ty * TILE));
-          else org = l < line - ORIGIN_SLACK ? Math.round(l) : line;
+          org = l < line - ORIGIN_SLACK ? Math.round(l) : line;
           break;
         }
       }
       colOrg[x] = org;
+    }
+    // CONTRACT (world/rooms/r12.room, the rooms builder): with this origin r12 at flood has ref-2's
+    // bands, but its far colonnade is composed for a line at y 100 (`vp=40,20`), so the far lid
+    // walls stand in front of the top band (two steps down, y 35 to 66). ART_BIBLE 5 puts the
+    // vanishing point "on the line of the tide that room is composed for (the flood line in
+    // ref-2)": `vp=40,7.6` gives the far piers from the line to their feet and the bright band
+    // between them (tried in a scratch tree: captures/round-2/A1-light/r12-vp-experiment.png).
+    // R15: THE TANK ORIGIN, one value per body. The tank's light (the far halls' own, the wet
+    // rule's `hold`) counts its depth from the body's level while a line shows; once the level
+    // stands above the pool's lid it counts from the lid, so a room flooded past its soffit keeps
+    // ref-2's bands under the lid at every later height of the tide ("lit water is what a flood
+    // is made of") instead of sinking to W2 with the real depth. The lid of a body is the first
+    // water y that TANK_SHARE of its columns reach: a column with its line in the frame reaches
+    // the level itself (so while a quarter of the pool shows a line the origin IS the level, and
+    // nothing changes), a capped column its soffit. One value per body, so no seam is drawn at a
+    // well shaft or a step in the roof.
+    bodyCnt.fill(0);
+    for (let tc = 0; tc < COLS; tc++) {
+      const b = colBody[tc];
+      if (!b) continue;
+      const l = lvl[b - 1];
+      if (l !== l) continue;
+      const line = cw[(tc * TILE + 2) * 4];
+      // a line in the frame at the body's own level: the level. A pocket's line under a higher
+      // body (the level stands above the line it shows), or no line: the first water there is
+      const top = line < 254 ? (l < line - ORIGIN_SLACK ? line : Math.round(l)) : Math.max(colTop[tc], Math.round(l));
+      // insertion into the body's sorted list (64 values at most)
+      const base = b * COLS;
+      let k = bodyCnt[b]++;
+      while (k > 0 && bodyTops[base + k - 1] > top) { bodyTops[base + k] = bodyTops[base + k - 1]; k--; }
+      bodyTops[base + k] = top;
+    }
+    for (let b = 1; b <= MAX_ROOM_BODIES; b++) {
+      const n = bodyCnt[b];
+      if (!n) { bodyTank[b] = NaN; continue; }
+      const lid = bodyTops[b * COLS + Math.min(n - 1, Math.floor(n * TANK_SHARE))];
+      bodyTank[b] = lid - lvl[b - 1] >= TANK_MIN ? lid : NaN;
     }
     for (let x0 = 0; x0 < W;) {
       const l0 = cw[x0 * 4];
@@ -298,10 +364,15 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
         const org = colOrg[x];
         const code = org === NO_ORIGIN ? 0 : Math.max(0, Math.min(4095, org + 2048));
         colsBuf[o] = l0 === 255 ? 0 : hp; colsBuf[o + 1] = code >> 8; colsBuf[o + 2] = code & 255; colsBuf[o + 3] = org === NO_ORIGIN ? 0 : 255;
+        // row 2: the tank origin of the column's main body (r, g: room px + 2048; a = 255 when it has one)
+        const o2 = (2 * W + x) * 4;
+        const tk = l0 === 255 ? NaN : bodyTank[colBody[(x / TILE) | 0]];
+        const tcode = tk === tk ? Math.max(0, Math.min(4095, Math.round(tk) + 2048)) : 0;
+        colsBuf[o2] = tcode >> 8; colsBuf[o2 + 1] = tcode & 255; colsBuf[o2 + 2] = 0; colsBuf[o2 + 3] = tk === tk ? 255 : 0;
       }
       x0 = x1;
     }
-    s.g.upload(s.cols, W, 2, fm.RGBA8, colsBuf);
+    s.g.upload(s.cols, W, COLS_ROWS, fm.RGBA8, colsBuf);
     if (f.water.room !== wtileRoom || f.water.version !== wtileVersion) {
       s.g.upload(s.wtile, COLS, ROWS, fm.R8, f.water.body);
       wtileRoom = f.water.room; wtileVersion = f.water.version;

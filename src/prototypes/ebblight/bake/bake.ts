@@ -13,12 +13,12 @@
 // room's bake, and every phase comes from world px. The generator yields after each stage and each
 // prop, about every 2 ms here. Node-safe: no DOM, no clock, erasable syntax only.
 import {
-  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, MARK, MAX_LIGHT_GROUPS, PAL, REGION, ROWS, TILE, TILE_ID, W,
+  COLS, DIRTY, FOOD_H, FOOD_W, GEOM, H, LAYER, MARK, MAX_LIGHT_GROUPS, MAX_SITES, PAL, REGION, ROWS, SPROUT, TILE, TILE_ID, W,
   type Baker, type LightGroup, type Pal, type PropDef, type PropPainter, type RoomBake, type RoomDef, type Side,
   type WorldGrid,
 } from '../contracts';
 import { hash2, vnoise } from '../core/rng';
-import { growFlora, stampBite } from './flora';
+import { growFlora, growSprout, stampBite } from './flora';
 import { SUB, paintBrick, type TerrainCtx } from './materials';
 import { GENERIC, markLips, openingOf, paintFixtures, paintOpening, paintOpenings, propBox, standInMachine } from './props';
 import { EH, EW, MARGIN, depthIn, paintSection, pipeTileLines, signedDistance, solidKinds, writeGeom } from './section';
@@ -286,8 +286,19 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     register(kind, painter) { painters.set(kind, painter); },
     bake: bakeRoom,
     stampBite(bake, x, y, r) { stampBite(bake, x, y, r); },
-    // Round 2 (EB8, R13) stub: a colony seeded in play is not painted yet. Lane B (bake/flora.ts)
-    // paints it on bake.substrate; see contracts `Baker.sprout` and round-2-interfaces.md section 10.
-    sprout(room, bake, site) { void room; void bake; void site; return false; },
+    // Round 2 polish (A2; EB8, R13): a colony seeded in play is painted on the substrate the bake
+    // kept (bake/flora.ts growSprout), appended to the bake's sites, and its group made an unsolved
+    // 'sprout' group for LightBaker.resolve. False when nothing can grow there (no joint or rivet
+    // head in reach, above the crust) or the site is already in the bake.
+    sprout(room, bake, site) {
+      if (site.group < SPROUT.FIRST_GROUP || site.group >= bake.groups.length) return false;
+      if (bake.sites.some((s) => s.index === site.index) || bake.sites.length >= MAX_SITES) return false;
+      const pixels = growSprout(room, bake, site);
+      if (pixels <= 0) return false;
+      bake.sites.push({ index: site.index, kind: site.kind, tx: site.tx, ty: site.ty, group: site.group, pixels });
+      bake.groups[site.group] = { kind: 'sprout', side: null, from: -1, weights: [0, 0, 0], solved: false };
+      bake.dirty |= DIRTY.MARK;
+      return true;
+    },
   };
 }

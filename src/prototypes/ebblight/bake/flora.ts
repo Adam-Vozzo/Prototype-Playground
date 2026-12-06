@@ -331,3 +331,57 @@ export function stampBite(bake: RoomBake, x: number, y: number, r: number): void
   }
   if (hit) bake.dirty |= 8;    // DIRTY.MARK
 }
+
+/* ---------- a colony seeded in play (round 2 polish, A2: RULINGS R13, contracts Baker.sprout) ---------- */
+
+/** How far a sprout's first colony reaches (px from the tile's centre): one small colony, smaller
+ *  than any baked one, so a light-fall reads as a beginning and not as a new pool of food. */
+export const SPROUT_REACH = { seam: 7, rivet: 8 } as const;
+
+/** Paint a colony seeded in play on a finished bake: exact E pixels in `mark` with the site's
+ *  index and the usual biomass thresholds, on the substrate the bake kept (brick joints for a seam,
+ *  rivet heads for a rivet). Nothing above the crust (+4 px), on a far step, in a solid or on
+ *  another site's pixels. Returns the pixels painted (0: nothing could grow there). */
+export function growSprout(room: RoomDef, bake: RoomBake, site: SiteDef): number {
+  const ox = room.col * W, oy = room.row * H;
+  const solid = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) solid[i] = (bake.geom[i * 4 + 3] & 0x07) === LAYER.SOLID ? 1 : 0;
+  // only what put(), the seam and rivet helpers read: mark, substrate, solid, geom (layerAt), origin
+  const ctx = { room, ox, oy, bake, solid, substrate: bake.substrate, upper: room.row === 0 } as unknown as TerrainCtx;
+  const tr = tideRows(room);
+  const top = tr && tr.crust !== null ? tr.crust + 4 : -1;
+  const cx = site.tx * 5 + 2, cy = site.ty * 5 + 2;
+  const g: Grow = { ctx, site: site.index, cx, cy, reach: SPROUT_REACH.seam, count: 0 };
+  if (site.kind === 'rivet') {
+    // the heads within reach, nearest first; two at most, the nearest hot, the next spent or dim
+    g.reach = SPROUT_REACH.rivet;
+    const heads: { x: number; y: number; d: number }[] = [];
+    const R = SPROUT_REACH.rivet;
+    for (let y = Math.max(0, cy - R); y <= Math.min(H - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
+      if (!rivetAt(ctx, x, y) || rivetAt(ctx, x - 1, y) || rivetAt(ctx, x, y - 1) || y <= top) continue;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d <= R && bake.mark[(y * W + x) * 4 + 1] === 0) heads.push({ x, y, d });   // a head no colony holds yet
+    }
+    heads.sort((a, b) => a.d - b.d);
+    for (let k = 0; k < heads.length && k < 2; k++) {
+      const { x, y } = heads[k];
+      for (let yy = y; yy < y + 4 && rivetAt(ctx, x, yy); yy++) for (let xx = x; xx < x + 4 && rivetAt(ctx, xx, yy); xx++) put(g, xx, yy, k === 0 ? P.E2 : P.E1);
+      if (k === 0) put(g, x, y, P.E3);
+    }
+  } else {
+    // a small seam blob: the joints round the tile, densest at the heart, no bite (it is new)
+    const rx = 7, ry = 5;
+    const zone = (x: number, y: number): boolean => {
+      if (!seamGround(ctx, x, y, top)) return false;
+      if (Math.hypot(x - cx, y - cy) > SPROUT_REACH.seam) return false;
+      const u = (x - cx) / rx, v = (y - cy) / ry;
+      return fbm((ox + x) / 7.0, (oy + y) / 6.0, 64) + 0.7 * (1 - (u * u + v * v)) > 0.92;
+    };
+    for (let y = cy - SPROUT_REACH.seam; y <= cy + SPROUT_REACH.seam; y++) for (let x = cx - SPROUT_REACH.seam; x <= cx + SPROUT_REACH.seam; x++) {
+      if (!zone(x, y)) continue;
+      const u = (x - cx) / rx, v = (y - cy) / ry;
+      seamPixel(g, x, y, Math.min(1, Math.max(0.35, 1.3 - (u * u + v * v))), 0.3, zone, null);
+    }
+  }
+  return g.count;
+}

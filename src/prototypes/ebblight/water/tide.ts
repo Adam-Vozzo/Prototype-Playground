@@ -1115,6 +1115,22 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     fxLog.spillCount++;
   }
 
+  /** Where the sheet over an east link's floor falls: from the shared edge (world px) walk into
+   *  the room on side `dir` (+1 east, -1 west) along the floor's tile row to the first open tile;
+   *  the middle column of a 3 px sheet that stands flush against that lip. NaN: the floor runs on
+   *  across the whole room (no sheet). */
+  function spillX(edge: number, floorPx: number, dir: number): number {
+    const ty = Math.floor(floorPx / TILE);
+    if (ty < 0 || ty >= WORLD_ROWS) return NaN;
+    const tx0 = Math.floor(edge / TILE) + (dir > 0 ? 0 : -1);
+    for (let k = 0; k < COLS; k++) {
+      const tx = tx0 + dir * k;
+      if (tx < 0 || tx >= WORLD_COLS) return NaN;
+      if (model.open[ty * WORLD_COLS + tx]) return dir > 0 ? tx * TILE + 1 : (tx + 1) * TILE - 2;
+    }
+    return NaN;
+  }
+
   /** Falling sheets at a lagging room's links (4.3 item 9). */
   function findSpills(): void {
     fxLog.spillCount = 0;
@@ -1127,8 +1143,12 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
         if (linkE[j]) {
           const floorPx = linkFloor[j];
           const edge = linkEdge[j];
-          if (la < floorPx && lb > floorPx + 1) addSpill(edge, floorPx, lb, 3);
-          else if (lb < floorPx && la > floorPx + 1) addSpill(edge - 1, floorPx, la, 3);
+          // Round 2 polish: the sheet falls where the link's floor ends inside the room that takes
+          // the water, one pixel off that lip, and never over masonry. (It used to stand on the
+          // room edge, 3 px wide round the last column: a column of lit water down the wall under
+          // the exit, one pixel of it in the neighbour: r11 x 0, y 100-140 at mid flood.)
+          if (la < floorPx && lb > floorPx + 1) { const x = spillX(edge, floorPx, 1); if (x === x) addSpill(x, floorPx, lb, 3); }
+          else if (lb < floorPx && la > floorPx + 1) { const x = spillX(edge, floorPx, -1); if (x === x) addSpill(x, floorPx, la, 3); }
         } else {
           const edgeY = linkEdge[j];
           if (la < edgeY && lb > edgeY + 1) addSpill(linkCx[j], edgeY, lb, linkW[j]);
