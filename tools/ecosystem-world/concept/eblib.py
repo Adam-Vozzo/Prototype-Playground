@@ -21,8 +21,9 @@ Sections
                    light_families, air_field, rim_gather, top_rim
   10  water        surface_row, column_shadow, filaments, caustics, water_light, water_ramp,
                    water_body, wet_rule, the wet rule (tank_weight, tank_hold, tank_surface,
-                   tank_steps, wet_layers, wet_water), mirror_rows, row_wobble, ripple_rings,
-                   tide_line
+                   tank_steps, wet_layers, wet_water), every light stops at the line (R15:
+                   dry_light, air_share, dry_pool, layer_map, wet_food, wet_draw, put_wet),
+                   mirror_rows, row_wobble, ripple_rings, tide_line
   11  flora        blob, seam_glow, rivet_buttons, bead_strings, flora_emission, put_flora
   12  creatures    player, stud, floater, lintel, shutter, ink_actor, paint_stud,
                    actor_emission, put_player, put_grazers, put_hunter
@@ -42,7 +43,9 @@ The recipe (every frame follows it in this order; see ref1_gallery.py)
                    light_families composes them (hue ownership); air_field for the solids
    6  far halls    far_halls into every opening that the machine does not cover
    7  solids       section_cut; grate bars; ink_actor for hunters; paint_stud
-   8  water        wet_water (the one wet rule, sheet to tank; the mirror is inside it),
+   8  water        wet_water (the one wet rule, sheet to tank; the mirror is inside it), with
+                   R15: light terms and pools cut at the line (dry_light, dry_pool), food_lev
+                   from wet_food, draw from wet_draw, lid where the room floods past its soffit;
                    motes and specks
    9  grade        flora_emission + actor_emission -> halo; tonemap; grade with one LUT per
                    region and `flat` for far halls, machine and water; then the exact-colour
@@ -736,12 +739,17 @@ def gut_lamps(actors, r=8.0, gain=0.5):
     return f
 
 
-def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40, raw=False, soften=2.5):
+def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40, raw=False, soften=2.5, weight=None):
     """Baked food light for one emitter group: the area light of its emitting pixels,
     blocked by play-plane solids, in five flat bands. Stands for the per-group irradiance
     map the engine solves once per room (cascades at load, never per frame). `r` is the
     reach of one emitting pixel; `gain` scales with how much of the patch is still uneaten;
-    `soften` blurs the sampled field before banding so the few samples leave no cusps."""
+    `soften` blurs the sampled field before banding so the few samples leave no cusps.
+    `weight`: a map giving each emitting pixel its colony's gain (R15: the share of that colony
+    still in air). The samples are picked from the whole patch as before and each adds its
+    weight, so the field is the engine's sum of gain x map over the patch's colonies: the maps
+    are the ones baked at load and only the gains move with the tide. Use dry_pool(), which
+    works the weights out and cuts the pool at the line."""
     ys, xs = np.nonzero(emit_mask)
     if len(xs) == 0:
         return np.zeros((H, W))
@@ -749,7 +757,10 @@ def pool(emit_mask, r, occ, n=12, seed=0, gain=1.0, wob=0.04, thr=None, steps=40
     pick = order[:: max(1, len(order) // n)][:n]
     f = np.zeros((H, W))
     for i in pick:
-        f += falloff(xs[i] + 0.5, ys[i] + 0.5, r) * visibility(occ, xs[i] + 0.5, ys[i] + 0.5, steps)
+        k = 1.0 if weight is None else float(weight[ys[i], xs[i]])
+        if k <= 0:
+            continue
+        f += k * falloff(xs[i] + 0.5, ys[i] + 0.5, r) * visibility(occ, xs[i] + 0.5, ys[i] + 0.5, steps)
     f = f / len(pick) * gain
     if soften:
         f = blur(f, soften) * (1 - blur(occ, 0.8) > 0.5)      # an area light has no hard cusps
@@ -1049,8 +1060,9 @@ def wet_rule(img, under, wcol, ys, solid, sdepth, actors=None, murk=0.72, mirror
 #              floor(steps * clamp(2 tau - 1 + d/h, 0, 1)) (tank_steps), so each step is a
 #              level edge that starts at the bed and climbs to the line as the column grows
 #      murk    lerp(murk_sheet, murk_tank, tau) (MURK_SHEET, MURK_TANK by layer)
-#      food    the food light entering the water dies over 16 px in a sheet and not at all
-#              in a tank (it grows down there): food * lerp(exp(-d/16), 1, tau)
+#      food    (before R15) the food light entering the water died over 16 px in a sheet and
+#              not at all in a tank: food * lerp(exp(-d/16), 1, tau). R15 removed it: no light
+#              lands under the line, and food there is wet_food's halo and tint (block below)
 #      line    S(x) + 0.30 tau (tank_surface): the lit tank lights its own line
 #    Solids in the water take the band where they stand (no step), keep their section hatch
 #    (`hatch`) and take the water's light on their edges; animals are flat K1; mirror dashes
@@ -1118,9 +1130,138 @@ def wet_layers(far=None, machine=None, far_step=None, wall_steps=None):
     return steps, ms, mt
 
 
+# -- EVERY LIGHT STOPS AT THE LINE (RULINGS R15 and its three follow-ups). The engine's
+#    composite (gfx/shaders/composite.ts floraNear, common.ts wetDraw) does exactly this; these
+#    helpers are its painter side, and every frame with a line uses them.
+#      dry      above the line light lands on things (pools on brick, iron, copper). Below it
+#               no light lands on anything, for any owner (food, organ, carmine, ash): no pool
+#               and no wash under water. dry_light() zeros a light term under the line, and the
+#               lit scene handed to wet_water() carries the ambient floor only there.
+#      pools    a pool is cut at the line exactly as the organ's is (R12): dry_pool() lights
+#               what is above the line, and a colony the tide has covered has lost its pool.
+#               A colony's map is baked once and keeps its shape; the tide only moves its
+#               gain, the share of its emitters still in air (air_share), so a pool dims and
+#               goes out as the water climbs. The line itself takes the light of the air just
+#               above it through S(x), as before.
+#      emitters under the line a light is seen as itself: the emitter's own pixels in its
+#               owner's ramp, plus a halo of lit water 1 px wide (wet_food level 3, V3), and
+#               no bloom on wet pixels (halo(under=...)).
+#      colony   a colony tints only the solid it grows on, within 3 px of its emitters: levels
+#               2 (V2, 2 px out) and 1 (V1, 3 px out) on the emitter's own layer, wall or
+#               machine; never a far layer, never a play-plane solid. Each level shows only
+#               where it is at least as bright as the water's band there.
+#      machine  a machine (or a copper pipe) under the line keeps its drawing: where the tank
+#               has taken its last step it is drawn flat in the darkest steps of its wet ramp,
+#               K1 V1 V2: cut lines, grooves and a shaded belly K1, plate V1, ribs, rims,
+#               flanges and bolt heads V2 (wet_draw, from the albedo and height the bake
+#               holds; no light is read). Flat ink is for bodies. Piers and masonry keep the
+#               wall's rule: ink with faint courses through the murk (three steps down).
+#      far      far is far for every light: no far hall takes any owner's light, above or
+#               below the line (wet_food gives a far layer level 3 only where an emitter
+#               touches it, the lit water round the emitter, never a tint).
+#      flood    lit water is what a flood is made of: its middle values are the water's own
+#               bands between dark piers and the far bays behind them, never a wash. A room
+#               flooded past its soffit keeps those bands: the tank's own light counts its
+#               depth from the lid once the line stands above it (wet_water(lid=)), while the
+#               line's skin and S(x) die with the real depth.
+#      mirror   the mirror is not light landing: it stays, in the hue of what it mirrors
+#               (amber's dashes B1-B3, food's V, a grate's S; unlit masonry on the water's
+#               own ramp). A painter that turns S to V under the line does it for food only.
+R15_RING1 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)]
+R15_RING2 = [(-2, 0), (2, 0), (0, -2), (0, 2), (-2, -1), (2, -1), (-2, 1), (2, 1), (-1, -2), (1, -2), (-1, 2), (1, 2)]
+R15_RING3 = [(-2, -2), (2, -2), (-2, 2), (2, 2), (-3, 0), (3, 0), (0, -3), (0, 3)]
+LAY_WALL, LAY_MACHINE, LAY_FAR, LAY_SOLID = 0, 1, 2, 3
+WET_DRAW_IRON_CUT = 0.058             # albedo luminance under this: a groove, a split line, a belly edge (K1)
+WET_DRAW_IRON_UP, WET_DRAW_UP_H = 0.14, 1.9    # this bright and this proud: rib, rim, flange, bolt (V2)
+WET_DRAW_COPPER_CUT, WET_DRAW_COPPER_UP, WET_DRAW_FLANGE_H = 0.75, 1.25, 2.4
+
+
+def dry_light(I, under):
+    """R15: a light term (any owner) with nothing landing under the line."""
+    return I * ~under
+
+
+def air_share(emit_mask, under, groups=None):
+    """R15: the gain the tide leaves each colony of a pool, as a map over its emitting pixels:
+    the share of the colony's pixels still in air (1 dry, 0 covered). `groups` lists the
+    colonies' masks (a growth point's seam, a machine's rivet field, a string); emitters in none
+    of them make one more colony together. The engine holds one gain per emitter group and
+    multiplies it by the same share (the group's dry pixel count over its count, off the CPU
+    copy of the line): nothing is baked again."""
+    k = np.zeros((H, W))
+    rest = emit_mask.copy()
+    for g in ([] if groups is None else groups):
+        g = g & emit_mask
+        if g.any():
+            k = np.where(g, float((g & ~under).sum()) / float(g.sum()), k)
+        rest &= ~g
+    if rest.any():
+        k = np.where(rest, float((rest & ~under).sum()) / float(rest.sum()), k)
+    return k
+
+
+def dry_pool(emit_mask, r, occ, under, groups=None, **kw):
+    """R15: pool() for colonies the tide may cover. A pool is cut at the line as the organ's is,
+    and "a colony the tide has covered has lost its pool": each colony's map keeps its baked
+    shape and takes the share of its emitters still in air as a gain (air_share), so the pools
+    dim and go out as the water climbs and never change shape. Same keywords as pool()."""
+    return pool(emit_mask, r, occ, weight=air_share(emit_mask, under, groups), **kw) * ~under
+
+
+def _nb(m, offs):
+    out = empty()
+    for dx, dy in offs:
+        out |= shift(m, dx, dy, False)
+    return out
+
+
+def layer_map(solid, far=None, machine=None):
+    """The layer of every pixel for wet_food: LAY_SOLID, LAY_FAR, LAY_MACHINE, else LAY_WALL."""
+    far = empty() if far is None else far
+    machine = empty() if machine is None else machine
+    return np.select([solid, far, machine], [LAY_SOLID, LAY_FAR, LAY_MACHINE], LAY_WALL)
+
+
+def wet_food(flora, under, layer, beads=None):
+    """R15: the food level 0..3 of every wet pixel, from the emitters themselves (the engine's
+    floraNear). `flora`: the emitting pixels of colonies (seam beads and buds, buttons and their
+    blooms: E pixels on the back plane); `beads`: drawn emitters that are not a colony (beads on
+    a thread, a gut window): they give the halo only. `layer`: layer_map().
+      3  an emitter touches the pixel (Chebyshev 1), whatever it stands on: the halo of lit water
+      2  a colony pixel on the same layer 2 px away (wall or machine only)
+      1  ... 3 px away
+    Pass the result to wet_water(food_lev=...)."""
+    beads = empty() if beads is None else beads
+    near = flora | beads
+    lev = np.where(_nb(near, R15_RING1), 3, 0)
+    for lay in (LAY_WALL, LAY_MACHINE):
+        own_l = layer == lay
+        em = flora & own_l
+        lev = np.where((lev == 0) & own_l & _nb(em, R15_RING2), 2, lev)
+        lev = np.where((lev == 0) & own_l & _nb(em, R15_RING3), 1, lev)
+    return np.where(under, lev, 0).astype(int)
+
+
+def wet_draw(alb, hmap, iron, copper=None, copper_base=None):
+    """R15, "a machine under water keeps its drawing": the step of the machine's wet ramp each
+    pixel of iron (or copper) is drawn in once the tank has made it ink: 0 K1 (a groove, a cut
+    line, a pipe's belly), 1 V1 (plate), 2 V2 (rib, rim, flange, bolt head); -1 elsewhere. Read
+    from the albedo's luminance and the height map, never from light (the engine's wetDraw).
+    `copper_base`: the luminance of the pipe's base colour (its belly is under 0.75 of it, its
+    lit top over 1.25). Pass the result to wet_water(draw=...)."""
+    la = lum(alb)
+    d = np.full((H, W), -1, int)
+    d = np.where(iron, np.where(la < WET_DRAW_IRON_CUT, 0, np.where((la >= WET_DRAW_IRON_UP) & (hmap >= WET_DRAW_UP_H), 2, 1)), d)
+    if copper is not None:
+        rel = la / float(copper_base)
+        d = np.where(copper, np.where((hmap >= WET_DRAW_FLANGE_H) | (rel >= WET_DRAW_COPPER_UP), 2,
+                                      np.where(rel < WET_DRAW_COPPER_CUT, 0, 1)), d)
+    return d
+
+
 def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, murk=None, shaft01=None, food01=None,
         step01=None, hold=None, extent=None, opaque=None, actors=None, mirror_depth=18, mirror_mask=None,
-        hatch=None, tint=(0.5, 0.85, 0.9)):
+        hatch=None, tint=(0.5, 0.85, 0.9), food_lev=None, draw=None, lid=None):
     """THE WET RULE: everything below the line, from a sheet over a lit floor to a lit tank
     under a dark lid (see the block above for the rule; R3, art bible section 6).
     img       the lit scene before water (linear); under: the water pixels
@@ -1130,7 +1271,19 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
     steps     per-pixel bands a layer drops at full tank (wet_layers; tank_steps brings them in); default the wall's 3
     murk      (murk_sheet, murk_tank) maps or scalars, or one map for every tau
     shaft01   grate light reaching into the water (dies over 40 px)
-    food01    the banded food intensity; it turns the water V1-V3 where it is brighter
+    food01    before R15 only (ref-3's pit and ref-5's sheet, locked before the ruling): the banded
+              food intensity, turning the water V1-V3 where it is brighter. A wash: never with a
+              frame painted under R15, which passes food_lev instead
+    food_lev  R15: wet_food()'s level 0..3 per pixel (the 1 px halo of lit water, a colony's
+              tint on its own solid within 3 px); V1-V3 wherever it is at least as bright as the
+              band the pixel shows. The scene `img` must carry the ambient only under the line
+    draw      R15: wet_draw()'s machine drawing; where a machine's layer has fallen to band 0
+              (ink) it is drawn K1 / V1 / V2 instead, and a food level over it wins
+    lid       R15, "lit water is what a flood is made of": the row of the pool's lid (its soffit;
+              a scalar or one row per column). Where the line stands above it the tank's own
+              light (`hold`) and the shaft count their depth from the lid, so a room flooded past
+              its soffit keeps ref-2's bands under the lid instead of sinking to W2. What the
+              line itself gives (the skin, S(x)) and the layers' steps still count from the line
     step01    one extra flat band where it passes 0.20 (a roof well's wedge in a tank)
     hold      the room's own baked tank light (default tank_hold(depth)), times tau
     extent    where the water's light field exists (default: everything below the line)
@@ -1145,9 +1298,17 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
     lift = np.zeros(W, int) if lift is None else np.asarray(lift).astype(int)
     ysc = ys - lift
     depth = np.clip(Y - ysc[None, :], 0, None)
-    wl = water_light(S, ysc[None, :], shaft01)
+    if lid is None:
+        depth_t = depth
+        wl = water_light(S, ysc[None, :], shaft01)
+    else:                                  # the tank's light and the shaft count from the lid where the line is above it
+        lid_row = np.zeros(W) + np.asarray(lid, dtype=np.float64)
+        depth_t = np.clip(Y - np.maximum(ysc, lid_row)[None, :], 0, None)
+        wl = water_light(S, ysc[None, :], None)
+        if shaft01 is not None:
+            wl = wl + shaft01 * 0.25 * np.exp(-depth_t / 40.0) * (Y > ysc[None, :])
     if np.any(tau > 0):
-        wl = wl + tau * (tank_hold(depth) if hold is None else hold)
+        wl = wl + tau * (tank_hold(depth_t) if hold is None else hold)
         wl = np.maximum(wl, TANK_FLOOR * tau)
     if extent is not None:
         wl = wl * extent
@@ -1160,7 +1321,17 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
         k = np.where(opaque, 0, k)
     lev = np.clip(band - k, 0, 4).astype(int)
     col = W_RAMP[lev]
-    if food01 is not None:
+    if food_lev is not None:
+        fb = np.asarray(food_lev).astype(int)
+        fed = np.where((fb > 0) & (lev < fb + 1), fb, 0)
+        fed_s = np.where((fb > 0) & (band < fb + 1), fb, 0)          # solids stand in the band in front
+        if draw is not None:                                            # the flooded machine keeps its drawing
+            dz = np.where((draw >= 0) & (lev == 0) & ~solid, draw, -1)
+            fed = np.where(dz >= 0, np.maximum(dz, fed), fed)
+            col = np.where((dz == 0)[..., None] & (fed == 0)[..., None], lin('K1'), col)
+        col = np.where((fed > 0)[..., None], V_RAMP[np.maximum(fed - 1, 0)], col)
+        scol = np.where((fed_s > 0)[..., None], V_RAMP[np.maximum(fed_s - 1, 0)], W_RAMP[band])
+    elif food01 is not None:
         fd = np.exp(-depth / 16.0)
         if np.any(tau > 0):
             fd = (1 - tau) * fd + tau * 1.0
@@ -1187,7 +1358,28 @@ def wet_water(img, under, ys, column, S, solid, sdepth, lift=None, steps=None, m
                    mirror_depth=mirror_depth, tint=tint, mirror_mask=mirror_mask)
     if hatch is not None:
         out = np.where((solid & under & (sdepth >= 2))[..., None], hatch, out)
-    return out, {'tau': tau, 'light': wl, 'band': band, 'lev': lev, 'col': col, 'depth': depth}
+    exact = np.full((H, W), '', dtype='<U2')
+    if food_lev is not None:
+        # R15: the halo, the colony tint and the machine's drawing are flat exact steps (the engine
+        # writes them as exact colours: no murk, no mirror, no tonemap). put_wet() writes them
+        # after the grade
+        act = empty() if actors is None else actors
+        ring = solid & (sdepth == 0)
+        for lv, nm in ((1, 'V1'), (2, 'V2'), (3, 'V3')):
+            exact = np.where(~solid & (fed == lv), nm, exact)
+            exact = np.where(ring & (fed_s == lv), nm, exact)
+        if draw is not None:
+            exact = np.where(~solid & (dz == 0) & (fed == 0), 'K1', exact)
+        exact = np.where(under & ~act, exact, '')
+    return out, {'tau': tau, 'light': wl, 'band': band, 'lev': lev, 'col': col, 'depth': depth, 'exact': exact}
+
+
+def put_wet(out, names, info, keep=None):
+    """R15: write wet_water's exact steps after the grade (the 1 px halo of lit water, a colony's
+    tint on its own solid, a flooded machine's drawing). `keep` masks out what stands in front."""
+    keep = np.ones((H, W), bool) if keep is None else keep
+    for nm in ('K1', 'V1', 'V2', 'V3'):
+        put(out, names, (info['exact'] == nm) & keep, nm)
 
 
 def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
@@ -1714,12 +1906,16 @@ def tonemap(c, exposure=1.0):
     return np.clip(c * k[..., None], 0, 1)
 
 
-def halo(emis, blockers=None, near=(1.0, 0.30), far=(3.0, 0.16)):
+def halo(emis, blockers=None, near=(1.0, 0.30), far=(3.0, 0.16), under=None):
     """Bloom from emitters only: a tight 1 px glow plus a faint 3 px one, both at full
-    resolution, cut by anything in front (`blockers`). Add the result before the tonemap."""
+    resolution, cut by anything in front (`blockers`). Add the result before the tonemap.
+    `under`: the water (R15): no bloom lands on a wet pixel; an emitter's glow there is the
+    1 px halo of lit water wet_food() gives it."""
     h = blur(emis, near[0]) * near[1] + blur(emis, far[0]) * far[1]
     if blockers is not None:
         h = np.where(blockers[..., None], 0, h)
+    if under is not None:
+        h = np.where(under[..., None], 0, h)
     return h
 
 
@@ -1831,9 +2027,24 @@ def report(img_srgb, names, title=''):
 
 
 VALUE_TABLE = {            # art bible section 3: (% below L* 12, % in L* 18-50, max % above L* 50)
+    # Round 3 (R15, R16 "Look"): derived again from the frames repainted under R15 (no pool and no
+    # wash under the line; the flood's middle values are far water). Frames, as dark / mid / above 50:
+    #   low     ref-1 60.3 / 32.6 / 2.77, ref-6 (= ref-7 panel 1) 66.6 / 24.0 / 1.35, panel 2 65.9 / 25.2 / 1.06
+    #   flood   ref-2 66.0 / 29.1 / 1.36
+    #   flood6  ref-7 panel 3 70.4 / 20.6 / 1.59, panel 4 75.2 / 20.5 / 1.33
+    #   deep    ref-7 panel 5 83.4 / 14.2 / 1.16
+    # 'low', 'upper' and 'den' are the rows they were. 'flood' is ref-2's alone and keeps its
+    # middle band; its dark floor follows the frame (15.8 under it, as before). 'flood6' is new:
+    # a drowned room whose far halls stand in K (`light ref-6`: r02, r22, r32), flooded, with its
+    # line in the frame. It has dark air over its line and no stone light, so it cannot reach
+    # ref-2's middle band without a wash; its row takes the old flood row's margins round panels 3
+    # and 4 (15.8 under the darkest, 3.8 under and 9.2 over the middle band). 'deep' follows panel
+    # 5: 12.3 under its dark share, the old row's ratio under its middle band (0.59) and the old
+    # row's 9.8 over it
     'low': ((55, 70), (22, 35), 4.0),
-    'flood': ((45, 100), (25, 40), 3.0),
-    'deep': ((65, 100), (12, 30), 3.0),     # the bottom row with the line overhead: no lit tank, food-lit water only
+    'flood': ((50, 100), (25, 40), 3.0),    # the lit tank in stone light, the line in the frame (ref-2; tidal rooms at high tide)
+    'flood6': ((55, 100), (17, 30), 3.0),   # a drowned room with far halls in K, flooded, the line in the frame (ref-7 panels 3, 4)
+    'deep': ((71, 100), (8, 24), 3.0),      # the bottom row with the line overhead: the tank lit from its lid, no wash (ref-7 panel 5)
     'upper': ((50, 65), (22, 35), 5.0),
     'den': ((75, 100), (0, 15), 1.0),
 }
@@ -1852,8 +2063,9 @@ def _max_run(m, axis):
 
 def rubric(img_srgb, names, kind='low', ys=None, water=None, bodies=None, title='', c2_max=16, lift=None):
     """Print PASS/FAIL for every rule of the art bible that can be measured on a still, and
-    return True if all pass. `kind`: 'low', 'flood', 'deep', 'upper' or 'den' (the value table
-    row; 'deep' is a bottom-row room at full flood, its line in the room above).
+    return True if all pass. `kind`: 'low', 'flood', 'flood6', 'deep', 'upper' or 'den' (the
+    value table row; 'flood6' is a flooded drowned room whose far halls are in K, with its line
+    in the frame; 'deep' is a bottom-row room at full flood, its line in the room above).
     `ys`: the tide-line row (None for a room without one); `water`: mask of pixels below the
     line; `bodies`: animals and solids standing in the line (they may break it); `lift`: the
     same int row given to tide_line where the line rises over a large body; `c2_max`: 16,

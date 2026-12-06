@@ -15,6 +15,9 @@
 //               memory info), background ms a frame, upload bytes; one scripted cut r11 (58,9) east
 //               into r21 (CPU and bytes on the cut frame and the two after); boot; the death skip
 //   compare     --room r11 --tide low --ref ref-1-gallery-lowtide   (or: compare --all)
+//               pairs (scenarios.json compares): ref-1 r11 low, ref-2 r12 at flood, ref-3 r20, ref-4 r00
+//               (the den room, whole frame on the den row: RULINGS R15, R16; D2 and D3 are by eye),
+//               ref-6 r02 low
 //   timelapse   --room r02 [--heights 20,65,74,82,157] [--frames 12]   the tide strip and one cycle
 //   rubric      DIR                                         measure.py on every final still in DIR
 //   determinism                                              two fresh pages and a Node run (the view's bake attached

@@ -565,7 +565,7 @@ panel. The texts are `FAIL` in `contracts.ts`; nobody writes its own. Wiring: `c
 | --- | --- | --- | --- |
 | **Ambient**, a cool scalar map near 0.13 | `light/lightbake.ts`, at bake: 0.50 plus a bump near the low line and one toward open halls, clipped to 1.3 | `light.r` | composite: the floor under every family, saturation 0.25, hard edge |
 | **Grate shaft**, parallel rays, 3 flat steps | `lightbake.ts`, at bake: rays from each `grille` or `slit` prop, leaning by its `lean`, stopped by play-plane solids, dimming down the wall, cut to 0.45, 0.72, 1.0 with a Bayer edge. Rays are marched on the world tile grid, so a shaft that leaves through a south exit lights the room below too. The machine and proud pipes (L2) shadow the wall behind them at bake, also with one offset read: shaft x 0.45 on a wall pixel that the L2 mask shifted by (-3, 5) px covers (`ref3_pumphall.py` stage 5b; an animal's offset there is (-3, 3), `ref1_gallery.py`) | `light.g` | composite: grate family (stone, or ash where `grateIsAsh`), saturation 0.2, cap 0.80. An animal's shadow is one read of the dynamic layer at `shaftShadow`: x 0.5 |
-| **Food light**, solved once per emitter group, 5 bands | `lightbake.ts`, at bake, per group: up to 56 emitter pixels of the group's sites picked by hash; for each map texel the sum of `(1 - (d/r)^2)^2 x visibility`, visibility sphere-traced on the room's distance field (16 steps at most); blurred 1 to 3 texels; times `poolMask` | `food`, 12 one-byte maps of 160 x 90, uploaded as 3 RGBA8 textures | composite: `sum(gain[g] x map[g])`, 9 px noise wobble, cut by `POOL_CUTS`; small lamps are taken in with `max`. Food family, saturation 0, cap 0.36. `gain = 0.25 + 0.75 x biomass` |
+| **Food light**, solved once per emitter group, 5 bands | `lightbake.ts`, at bake, per group: up to 56 emitter pixels of the group's sites picked by hash; for each map texel the sum of `(1 - (d/r)^2)^2 x visibility`, visibility sphere-traced on the room's distance field (16 steps at most); blurred 1 to 3 texels; times `poolMask` | `food`, 12 one-byte maps of 160 x 90, uploaded as 3 RGBA8 textures | composite: `sum(gain[g] x map[g])`, 9 px noise wobble, cut by `POOL_CUTS`; small lamps are taken in with `max`. Food family, saturation 0, cap 0.36. `gain = 0.25 + 0.75 x biomass`. Cut at the line (R15): nothing of it lands under water, and a group's gain is also multiplied by the share of its emitters still in air, so a pool keeps its baked shape and dims and goes out as the water climbs (`eblib.air_share`, `dry_pool`; the engine cuts at the line, the share is round 3's to build) |
 | **Organ lamp**, analytic | composite, per pixel | uniforms | `r = 16 + 40 x glow`; `(1 - (d/r)^2)^2`; shadow by marching `geom.b` toward the lamp, 14 fetches at most; wobble; `HERO_CUTS` (four bands and a core); x 3; relief from two reads of `albedo.a` 1 and 3 px toward the lamp; x `light.a` (iron 0.8, the den valve 0.3). Amber family, saturation 1, cap 0.62 |
 | **Gut lamps**, 12 at most | composite, per pixel | uniforms | radius 7 to 10 px, two bands, no shadow; part of the food family |
 | **Water light `S(x)`** | `water/surface.ts`, per tick on the CPU: 0.2 + shaft at 2 rows above the line x 0.95 + food at 4 rows x 0.9 + organ at 3 rows x 0.7, capped at 1.4, less `shade()` from bodies under the line | `cols.g` | line colour, caustics, in-scatter; and the animals, through `LightField.line` |
@@ -599,6 +599,15 @@ shows:* brick and ashlar take the B ramp; iron (`MARK.IRON`) takes K with B1 or 
 the B ramp. *Far halls and piers never take the organ's light, wet or dry* (R13). The ambient byte
 `light.r` is coded x 196, except in a drowned room, where it is x 255 / 1.75; a drowned room takes
 the ambient of the reference its header names (`light ref-2` or `ref-6`).
+
+**R15 on this table** (round 2's polish; the references were repainted to it in round 3). *Every
+light stops at the line*, for every owner: under water no pool, gut lamp, shaft wash or lamp lands
+on any surface, and the surface behind the water carries the ambient floor alone. *Under the line a
+light is seen as itself*: an emitter is its own pixels plus a halo of lit water 1 px wide, and a
+colony tints only the solid it grows on within 3 px (4.2 item 3). *Far is far*: no far hall takes
+any owner's light, wet or dry. Bloom does not spread onto wet pixels. `eblib.py`'s block "every
+light stops at the line" (`dry_light`, `air_share`, `dry_pool`, `wet_food`, `wet_draw`) is the
+painter side of the same rule.
 
 **Hue ownership** (art bible pillar 3), in the composite, after the four families are known: each
 family colours `desat(albedo, s) x colour x I` and is capped at its luminance. The brightest by
@@ -677,7 +686,11 @@ lift, ring, wet band height), the 64 x 36 water tile map, `fxStep`.
    from the row and `fxStep`. Solids and dynamic pixels are never moved.
 3. **Body.** `wl = 0.10 e^(-d/6) + 0.42 S e^(-d/10) + 0.25 grate e^(-d/40)`, d = depth under the
    line in px; cut to W1..W5 at 0.07, 0.22, 0.45, 0.75 with the ripple matrix, edges 3 rows at most.
-   Food light turns bands V1..V3: `food x e^(-d/16)` cut at 0.10, 0.28, 0.55.
+   No pool reaches under the line (R15; round 1's `food x e^(-d/16)` is gone). Food under water is
+   a level found from the emitters themselves (`floraNear`, `eblib.wet_food`): 3 (V3) on any pixel
+   an emitter touches, static or drawn, the halo of lit water; 2 (V2) and 1 (V1) at 2 and 3 px, on
+   the layer the colony grows on only (wall or machine, never a far layer or a play-plane solid).
+   A level shows only where it is at least as bright as the band, and is an exact write.
 4. **Behind the water: one wet rule** (R3). Wall, machine and far halls follow a single function of
    the depth below the line and the height of the water column, continuous in both, written in
    `eblib.py` by assignment R and ported here unchanged. At ref-1's depth it gives the sheet (the
@@ -688,6 +701,13 @@ lift, ring, wet band height), the 64 x 36 water tile map, `fxStep`.
    passes from one to the other as the line rises with no jump. Until assignment R lands, the
    pipeline uses those two round-0 forms as its stand-in, the sheet in middle-row rooms and the
    tank in bottom-row rooms, and is checked against the tide strip and ref-6 once they exist.
+   R15: the tank's own light and the shaft count their depth from the pool's lid once the level
+   stands above it (the tank origin, `pipeline.ts`; `eblib.wet_water(lid=)`), so a room flooded
+   past its soffit keeps ref-2's bands under the lid; the skin and `S(x)` still die with the real
+   depth. A machine whose layer the tank has made ink keeps its drawing (`wetDraw`,
+   `eblib.wet_draw`): K1 for grooves, cut lines and a shaded belly, V1 for plate, V2 for ribs,
+   rims, flanges and bolt heads, read from albedo and height, never from light. Piers and masonry
+   stay ink with faint courses.
 5. **Solids and animals.** Solid interior K0; ring 0 `max(water x 0.45, K1)`; bed top
    `max(water x 0.85, W2)`. Dynamic pixels K1 unless `KEEP_WET`.
 6. **Caustics.** Within 20 px above and below the line: the 64 px tile read twice at two scales
@@ -706,7 +726,8 @@ lift, ring, wet band height), the 64 x 36 water tile map, `fxStep`.
     0.008, positions stepping with `fxStep`: W5.
 11. **Full flood in the bottom row.** Line row `LINE_ABOVE` everywhere except under a crown pocket,
     where the pocket's own line shows. `S(x)` for a column with no line in the frame comes from the
-    room above, through `LightField.line`.
+    room above, through `LightField.line`. The tank's light counts from the lid (item 4), so the far
+    bays keep their bands under a dark lid and the machine stands dark against them (ref-7 panel 5).
 
 ### 4.3 Where the water is (`water/tide.ts`)
 

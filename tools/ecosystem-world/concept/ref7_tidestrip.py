@@ -15,9 +15,18 @@ grows. Each panel is 320 x 180; they stand side by side with 4 px ink gutters.
   4      y 68   102 px  1     ebb: the ledge under; the player swims for the shaft
   5      flood  beyond  1     full flood: the room is water to the soffit, the shaft to the
                               brim; only the crown pocket keeps air and a line. No band
-                              (a line that has stopped rising leaves none). Depth counts from
-                              r01's line, 165 px over the soffit, so the tank light is gone
-                              and the room is judged on the value table's 'deep' row
+                              (a line that has stopped rising leaves none). The line is r01's,
+                              165 px over the soffit: its skin and S(x) are gone, and the
+                              tank's own light counts from the lid (R15), so the far bays keep
+                              their bands under a dark lid. Judged on the value table's
+                              'deep' row
+
+Every light stops at the line (RULINGS R15): render() cuts every pool at the line and gives each
+colony the share of its emitters still in air as a gain (eblib.dry_pool), so the pools dim and go
+out as the water climbs. Under the line there is no pool and no wash: the middle values of panels
+3 to 5 are the tank's own bands in the far bays between the dark piers and behind the disc, which
+is drawn in K1 V1 V2. Panels 3 and 4 are judged on the 'flood6' row (a drowned room whose far
+halls are in K, flooded, with its line in the frame); ref-2 keeps the 'flood' row.
 
 Read right to left it is the ebb: the wet band exists only above a falling line. The
 bead-strings lie along the beds in air, trail under a shallow surface and stand up off
@@ -40,10 +49,10 @@ NAME = 'ref-7-tide-strip'
 GUTTER = 4
 
 PANELS = [
-    dict(ys=room.YS_LOW, falling=True, band_h=10, player_at=(78, 144, 'stand'), kind='low'),
-    dict(ys=138, falling=True, band_h=16, player_at=(76, 140, 'swim'), kind='low'),
-    dict(ys=113, falling=True, band_h=16, player_at=(42, 79, 'stand'), kind='flood'),
-    dict(ys=68, falling=True, band_h=16, player_at=(48, 70, 'swim'), kind='flood'),
+    dict(ys=room.YS_LOW, falling=True, band_h=10, player_at=(56, 144, 'stand'), kind='low'),
+    dict(ys=138, falling=True, band_h=16, player_at=(54, 140, 'swim'), kind='low'),
+    dict(ys=113, falling=True, band_h=16, player_at=(42, 79, 'stand'), kind='flood6'),
+    dict(ys=68, falling=True, band_h=16, player_at=(48, 70, 'swim'), kind='flood6'),
     dict(ys=room.YS_FLOOD, falling=False, band_h=0, player_at=(196, 37, 'swim'), kind='deep'),
 ]
 

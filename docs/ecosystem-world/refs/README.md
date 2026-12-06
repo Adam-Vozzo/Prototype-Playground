@@ -9,20 +9,47 @@ for looking at; measurements are taken on the 1x files. The longer note beside e
 
 | Frame | Biome and tide | Script | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ref-1-gallery-lowtide` | tidal gallery, low tide | `ref1_gallery.py` | 34 | 60.2% | 32.6% | 2.8% | 0.69% |
-| `ref-2-cistern-hightide` | drowned cistern, flood | `ref2_cistern.py` | 34 | 66.2% | 28.9% | 1.4% | 0.80% |
+| `ref-1-gallery-lowtide` | tidal gallery, low tide | `ref1_gallery.py` | 34 | 60.3% | 32.6% | 2.8% | 0.69% |
+| `ref-2-cistern-hightide` | drowned cistern, flood | `ref2_cistern.py` | 34 | 66.0% | 29.1% | 1.4% | 0.80% |
 | `ref-3-pumphall` | dry upper works | `ref3_pumphall.py` | 32 | 57.7% | 23.5% | 2.8% | 0.59% |
-| `ref-4-den` | den, tidal gallery at high tide outside | `ref4_den.py` | 28 | 88.3% | 7.7% | 0.8% | 0.11% |
-| `ref-6-beds-lowtide` | drowned row, low tide | `ref6_beds.py` | 29 | 63.7% | 25.0% | 1.4% | 0.53% |
+| `ref-4-den` | den, tidal gallery at high tide outside | `ref4_den.py` | 28 | 88.2% | 7.7% | 0.8% | 0.11% |
+| `ref-6-beds-lowtide` | drowned row, low tide | `ref6_beds.py` | 28 | 66.6% | 24.0% | 1.4% | 0.51% |
 
 `palette.png` is the 39-colour palette, one ramp per row. `ref-5-creatures` is the creature model
 sheet: it belongs to `../CREATURES.md`, is painted by `ref5_creatures.py` with the same library, and
 is not one of the room frames. `ref-7-tide-strip` is five panels of ref-6's room, painted by
-`ref7_tidestrip.py`; its numbers are in its own section below.
+`ref7_tidestrip.py`; its numbers are in its own section below. The creature sheet's flood strip
+still paints a dim pool round two bead-strings under the water, from before R15; that panel's water
+is its own setting and not the rule (`../ART_BIBLE.md` section 6).
+
+The engine room each frame is compared with (RULINGS R1, R16; `tools/ecosystem-world/scenarios.json`
+`compares`): ref-1 r11 at low tide, ref-2 r12 at flood, ref-3 r20, ref-4 r00 (the den room, measured
+whole frame on the den row; dens inside larger rooms, D2 and D3, are judged by eye), ref-6 r02 at
+low tide. Ref-7's panels are compared with r02's tide strip.
 
 Everything below a water line, in every frame, is painted by one function, `eblib.wet_water()`
 (`../ART_BIBLE.md` section 6). Ref-1, ref-3 and ref-6 show it as a sheet, ref-2 and ref-4 as a tank,
-ref-7 on the way from one to the other.
+ref-7 on the way from one to the other. And in every frame every light stops at the line (RULINGS
+R15; ref-1, ref-2, ref-4, ref-6 and ref-7 were repainted to it in round 3): above the line light
+lands as pools, cut at the line; below it nothing is lit, an emitter is its own pixels plus a 1 px
+halo of lit water, a colony tints only its own solid within 3 px, a flooded machine keeps its
+drawing in K1, V1 and V2, and no far layer takes any light (`eblib.py`, the block beside
+`wet_water`). Four things follow from the ruling and are painted the same way everywhere:
+
+- **A pool dims with its colony's share in air.** Each colony's pool keeps the shape it was baked
+  with and takes the share of its emitters still above the line as a gain (`eblib.air_share`,
+  `dry_pool`). It never changes shape with the tide, so the engine needs no second bake: one gain
+  per emitter group. A covered colony has no pool.
+- **A flood's middle values are far water.** Under the line the back wall and the near piers are
+  ink with faint courses; the far bays hold the tank's bands. A room flooded past its soffit keeps
+  them: the tank's own light counts its depth from the lid (`wet_water(lid=)`), as the engine's
+  does, while the line's skin dies with the real depth.
+- **The mirror stays, in the hue of what it mirrors.** It is a reflection, not light landing: the
+  amber's dashes are B1 to B3, food's are V, a grate's are S, and unlit masonry mirrors on the
+  water's own ramp. No dash turns verdigris unless food lit what it mirrors.
+- **The value table has a row for each picture** (`eblib.VALUE_TABLE`): ref-2's lit tank keeps the
+  flood row; a drowned room whose far halls are in K, flooded with its line in the frame, is
+  measured on `flood6` (ref-7 panels 3 and 4); its full flood on `deep` (panel 5).
 
 ## What all the room frames share
 
@@ -65,12 +92,13 @@ Locks the wet rule and every flooded room: a lit tank under a dark lid. The line
 lit water, W5 over the Shutter's back, lifted 3 px into T2 dashes over its head. Below it the water
 is flat W bands with ripple-dashed edges (a W5 skin, W4 to y 86, W3 to y 115, W2 below), and
 everything behind the water is a step of that band: far colonnades two and one steps down, near
-piers and the machine ink unless food lights them. The roof well is the room's only light from
+piers ink with faint courses. The roof well is the room's only light from
 outside: three stone steps on the lid wall and one flat wedge in the water. The machine is a volute
-pump 92 px across with its rising and suction mains, lit by rivet-buttons and beaded seams thick
-near the bed; submerged food makes three verdigris pools and nothing but emitters passes L* 50
-under the line. Bead-strings float upward. The Shutter is 198 px long and 15 thick, flat K1, its
-plate gaps notching the outside of each bend with 43 carmine pixels in them. The player stands on
+pump 92 px across with its rising and suction mains, drawn under the water in the darkest steps of
+its wet ramp (V1 plate; V2 rims, ribs, flanges and bolt heads; K1 cut lines), with crisp
+rivet-buttons and beaded seams thick near the bed; each emitter has a 1 px halo of lit water and no
+pool (R15), and nothing but emitters passes L* 50 under the line. Bead-strings float upward. The
+Shutter is 198 px long and 15 thick, flat K1, its plate gaps notching the outside of each bend with 43 carmine pixels in them. The player stands on
 the walkway in a pool cut flat by the lid above and the slab below (glow 0.55, radius 38). No
 crust, no wet band, no foreground.
 
@@ -106,7 +134,8 @@ on its far side, its yoke and hand-wheel K3 on K2 above the pool. The mouth is t
 bore drawn in section (V2 flanges 6 x 24 px, V1 inside), the one surface that holds verdigris with
 no light on it. Outside is a tidal gallery at high tide: the line 13 px under the bore's sill, the
 tank lit by ref-2's recipe, and the Shutter's head levelled under the line 14 px from the mouth,
-flat K1 against lit water. Animals: the player at rest (lying, 20 x 5, sac 3 x 2), a stud asleep
+flat K1 against lit water; two bead-strings float up off the bed, each bead with a 1 px halo of
+lit water and no pool (R15). Animals: the player at rest (lying, 20 x 5, sac 3 x 2), a stud asleep
 under the lip, a float on the line. Warm, small and still inside; cold, open and moving outside.
 
 ## ref-6-beds-lowtide
@@ -120,9 +149,12 @@ and its ledge, four beds and the floor, with hidden lines for a culvert, the ris
 and the suction main. Bed B is iron, and iron in section is cross-hatched. The back wall keeps its
 K2/K3 courses with every light off; because the whole room is stained, its baked ambient is higher
 than a gallery's (0.20 to 0.23, against ref-1's 0.07 to 0.17). Two ashlar piers stand under a
-dressed lintel course, a tick-only gauge board hangs on the east pier, the crown pocket's vault
-ring is cut into the soffit, and the east bay opens on a two-tier arcade in three flat dark steps
-(K1, K2, K3, the nearest darkest): unlit far halls are an opening, never a blank wall. No crust:
+dressed lintel course, a tick-only gauge board hangs on the east pier, and the crown pocket's vault
+ring is cut into the soffit. Between the piers and in the east bay the wall is open on a two-tier
+arcade in three flat dark steps (K1, K2, K3, the nearest darkest): unlit far halls are an opening,
+never a blank wall. The far bays cross 203 of the frame's 320 px and one stands behind the disc
+(R12), over a brick sill 35 px high (from y 135) where the beds' colonies grow. They were opened
+in round 3: under R15 they are what this room's flood is made of (ref-7). No crust:
 the room lies below high water, stained throughout, with mineral rings and a 10 px wet band still
 drying above a 15 px sheet (line y 155, `wet_water` at tau 0). The machine is a sluice-valve disc
 115 px across, fallen and half-buried behind beds B and C. It is a plain plate, never a wheel: a
@@ -130,10 +162,13 @@ cast rim with its bolt circle, a bronze seat ring, a stiffening ring, a boss and
 nut, in flat iron steps. The rivet-buttons on its lower half light it from below and its crown
 falls to unlit iron; no food-lit highlight passes V5. There are three food pools (the disc's
 field, seam-glow up the piers' arrises and the wall over a channel, bead-strings lying along the
-beds and draping to the water) and the Floats' guts. The one warm thing is the player's full-glow
-amber on true brick and ashlar, cut flat by the bed and the line. Animals: the player on bed A,
-Studs in the dark discs they grazed on the disc and shut on its crown and on the east pier, a
-Float in each of the three channels between the beds.
+beds and draping to the water) and the Floats' guts, every one cut at the line: the sheet takes
+none, and a colony the sheet has part covered lights with the share of it still in air (R15). No
+far bay takes any of it. The one warm thing is the player's full-glow amber on true brick and
+ashlar: the player stands on bed A west of the pier, where its light has a wall to land on, and
+the pool is cut by the pier's east arris, the bed and the line and runs on along the sill.
+Animals: the player on bed A, Studs in the dark discs they grazed on the disc and shut on its
+crown and on the east pier, a Float in each of the three channels between the beds.
 
 ## ref-7-tide-strip
 
@@ -146,29 +181,35 @@ the same five lines and are compared with it panel by panel.
 
 | Panel | Line | Column | tau | What it shows | Value row | Below L* 12 | L* 18-50 | Above 50 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | y 155 | 15 px | 0 | the sheet (ref-6) | low | 63.7% | 25.0% | 1.4% |
-| 2 | y 138 | 32 px | 0.45 | the tank half in | low | 62.8% | 26.8% | 1.2% |
-| 3 | y 113 | 57 px | 1 | a tank to the ledge | flood | 60.8% | 30.8% | 1.6% |
-| 4 | y 68 | 102 px | 1 | the ledge under water | flood | 65.9% | 28.8% | 1.3% |
-| 5 | in r01, 165 px over the soffit | 300 px | 1 | deep flood | deep | 77.3% | 20.2% | 1.2% |
+| 1 | y 155 | 15 px | 0 | the sheet (ref-6) | low | 66.6% | 24.0% | 1.4% |
+| 2 | y 138 | 32 px | 0.45 | the tank half in | low | 65.9% | 25.2% | 1.1% |
+| 3 | y 113 | 57 px | 1 | a tank to the ledge | flood6 | 70.4% | 20.6% | 1.6% |
+| 4 | y 68 | 102 px | 1 | the ledge under water | flood6 | 75.2% | 20.5% | 1.3% |
+| 5 | in r01, 165 px over the soffit | 300 px | 1 | deep flood | deep | 83.4% | 14.2% | 1.2% |
 
 What to look for is that no panel has a look the others lack. At every height the water is flat
 bands with ripple-dashed edges. In panel 2 the tank light has reached W3 in the east bay and the
 layers behind the water have taken their steps from the bed up to about mid-column, as level
 edges; nothing is stippled. In panels 3 and 4 the far arcade stands in lit water as stepped
-silhouettes, the back wall is ink with faint courses, and food light no longer dies with depth, so
-the pools are wider than in air. In panel 5 depth is counted from r01's line far overhead: the
-tank light is gone, the far arcade has sunk into W1 with only its far end at W2, the room is dark
-water lit by its food from below, and only the crown pocket keeps 25 px of air and a line. That
-panel is judged on the value table's deep-flood row, not on ref-2's.
+silhouettes between the dark piers and behind the disc, the sill and the west wall are ink with
+faint courses, and the disc is drawn in K1, V1 and V2 with its rivet-buttons crisp on it: a dark
+plate against lit water. Their middle values are that far water and nothing else, which is why
+they have a row of their own (`flood6`): with dark air over the line and far halls in K, a
+drowned room cannot reach ref-2's middle band without a wash. The pools go out as the water
+climbs (R15): the disc's field lights its face above the line in panels 1 and 2, leaves a dim rim
+round its two tongues in panel 3 and is gone from panel 4, and each pool only dims, it never
+changes shape. In panel 5 the line is r01's, far overhead: its skin is gone, and the tank's own light counts from the lid,
+so the far bays keep their bands (W4 under the soffit to y 83, W3 to y 112, W2 below) behind a
+dark disc, and only the crown pocket keeps 25 px of air and a line. That panel is judged on the
+value table's deep-flood row, not on ref-2's.
 
 Read right to left the strip is the ebb. The wet band stands 16 px above the falling line in
 panels 2 to 4, has half dried to 10 px at low slack, and is absent at flood. The line goes from
-W5 with T1 over food and guts to T1 over the lit tank. Bead-strings lie along the beds in air,
-trail flat under a shallow surface and stand up in deep water. Studs clamp shut where the water
-reaches them and Floats ride the line. The player's lamp is cut at the line; under water the
-player is a flat K1 silhouette with the sac lit. Every panel passes the measured rubric on its
-own row.
+W5 with T1 over the pools and guts in air to T1 over the lit tank. Bead-strings lie along the beds
+in air, trail flat under a shallow surface and stand up in deep water. Studs clamp shut where the water
+reaches them and Floats ride the line. The player's lamp is cut at the line and its mirror under
+the line is brick-coloured dashes; under water the player is a flat K1 silhouette with the sac
+lit. Every panel passes the measured rubric on its own row.
 
 ## How to regenerate
 

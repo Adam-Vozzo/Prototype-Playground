@@ -10,9 +10,11 @@ line, where four fifths of this frame are:
   - the roof well's beam: one flat step on the band behind it, a wedge that narrows as it
     dies over the same 40 px; a big body shadows it per column
   - layers under water are flat steps of the water band in front of them (wet_water's
-    steps): far colonnades two and one step down, the near piers and the machine ink unless
-    food lights them; solids, animals and the mirror as in every frame
-  - submerged food turns the water round it V1-V3 with no depth term (it is already in)
+    steps): far colonnades two and one step down, the near piers ink with faint courses;
+    solids, animals and the mirror as in every frame
+  - every light stops at the line (RULINGS R15): the submerged colonies make no pool; each
+    emitter is its own pixels plus a 1 px halo of lit water, a colony tints its own solid
+    within 3 px (wet_food), and the volute keeps its drawing in K1 V1 V2 (wet_draw)
   - the line lifts over the Shutter and S(x) dims above it; rows behind the water slip
 
 Run: python3 ref2_cistern.py [--crops DIR] [--lights-off]
@@ -320,10 +322,13 @@ beam = shaft(WELL0 - 6, WELL1 + 6, 0, SLOPE, occ, soft=28.5)       # the same sh
 # 5c. baked food light, one pool per emitter group; guts are small lamps of the same family
 em_mach = (button | bloom | rib_seam) & (X < 108)
 em_main = (button | bloom | rib_seam) & (X >= 108)
-g_mach = pool(em_mach, 46, occ, n=56, seed=1, gain=0.90, wob=0.006, soften=6.0) * dilate(bay_a | casing | nozzle, 3)
-g_main = pool(em_main, 15, occ, n=40, seed=13, gain=1.5, wob=0.012)
-g_mid = pool(sg_mid['seam'] | sg_mid['bud'], 13, occ, n=28, seed=3, gain=1.0, wob=0.012)
-g_right = pool(sg_right['seam'] | sg_right['bud'], 12, occ, n=24, seed=5, gain=0.7, wob=0.012)
+# R15: every light stops at the line. A colony the flood has covered has lost its pool (its pixels
+# under the line light nothing), and a pool is cut at the line: the machine's, the main's and the
+# piers' colonies are all under water, so only the lintel's lights anything
+g_mach = dry_pool(em_mach, 46, occ, under, n=56, seed=1, gain=0.90, wob=0.006, soften=6.0) * dilate(bay_a | casing | nozzle, 3)
+g_main = dry_pool(em_main, 15, occ, under, n=40, seed=13, gain=1.5, wob=0.012)
+g_mid = dry_pool(sg_mid['seam'] | sg_mid['bud'], 13, occ, under, n=28, seed=3, gain=1.0, wob=0.012)
+g_right = dry_pool(sg_right['seam'] | sg_right['bud'], 12, occ, under, n=24, seed=5, gain=0.7, wob=0.012)
 g_lid = pool(lid_seam | lid_bud | fl_seam, 14, occ, n=16, seed=11, gain=1.1, wob=0.012) * (Y <= YS)
 food_I = np.maximum.reduce([g_mach, g_main, g_mid, g_right, g_lid, gut_lamps(floats) * (Y <= YS)])
 
@@ -359,6 +364,7 @@ scene, owner = light_families(alb, [
 ], ambient=amb_map * k_layer)
 scene = scene * (1 + 1.3 * caus_I)[..., None]            # water light: a gain on the light that is already there
 air_light = air_field([(sh_b * 1.1, STONE), (food_I * (Y <= YS), FOOD), (amber_I * 3.0, AMBER)])
+air_light = air_light * ~under[..., None]                 # R15: where the air point is water nothing lands
 
 # =========================================================================
 # 6. FAR HALLS and 7. SOLIDS
@@ -382,13 +388,24 @@ steps = np.where(is_far, far_k, steps)
 actor_uw = sbody | (keels & under)
 swell = np.convolve((lift > 0).astype(float), np.ones(25), 'same') > 0
 free = np.tile((open_line & ~swell)[None, :], (H, 1))      # the mirror breaks over the swell; none under the walkway
+# R15: under the line food is the emitters themselves (a 1 px halo of lit water; a colony's tint
+# on its own solid within 3 px), and the flooded volute keeps its drawing in K1 V1 V2: a drawn
+# snail with crisp rivet lights, never a pool. The drawing slips with the rows behind the water
+fl_uw = (button | bloom | rib_seam | seam | seam_hi | bud) & under & ~sbody
+f_lev = wet_food(fl_uw, under, layer_map(solid, slip_rows(is_far), slip_rows(machine)),
+                 beads=(bead | bead_hot | np.any([s['organ'] | s['core'] for s in studs], axis=0)) & under & ~sbody)
+m_draw = slip_rows(wet_draw(alb, hmap, machine))
 img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, lift=lift, steps=steps, murk=(murk_s, murk_t),
-                    food01=food_I * 0.7, step01=beam_t, extent=under, opaque=Y < LID, actors=actor_uw,
+                    food_lev=f_lev, draw=m_draw, step01=beam_t, extent=under, opaque=Y < LID, actors=actor_uw,
                     mirror_mask=free, hatch=solid_col)
 wlev = wi['lev']
 keep = solid | actor_uw
 moved = slip_rows(img)
-img = np.where((keep | shift(keep, 1, 0) | shift(keep, -1, 0) | ~under)[..., None], img, moved)
+# R15: the halo, the tint and the drawing were made from masks that have slipped already; they are
+# written as exact steps after the grade and must not slip a second time here (a halo two wide)
+exact_px = wi['exact'] != ''
+keep_px = keep | shift(keep, 1, 0) | shift(keep, -1, 0) | ~under | exact_px | slip_rows(exact_px)
+img = np.where(keep_px[..., None], img, moved)
 
 tips_at_line = [t[0] for t in bs['tips'] if t[1] <= YS + 3]
 pads = [f_x + dx for f_x in FLOAT_X for dx in (-8, 8)]
@@ -409,7 +426,7 @@ front = solid | sbody
 emis = flora_emission(np.zeros((H, W, 3)), dim=dim_m & ~front, mid=mid_m & ~front, hot=hot_m & ~front)
 emis = actor_emission(emis, grazers, pl)
 emis = np.where(sbody[..., None], 0, emis)
-img = img + halo(emis, (solid & (sdepth >= 1)) | sbody | pl['body'])
+img = img + halo(emis, (solid & (sdepth >= 1)) | sbody | pl['body'], under=under)
 
 img = tonemap(img, 1.0)
 # LUT_DRY split by light owner, as in ref-3 and ref-4: only pixels the player's light owns (and
@@ -431,13 +448,14 @@ for a, b in (('K0', 'W1'), ('K1', 'W1'), ('K2', 'W1'), ('K3', 'W2')):
     put(out, names, (names == a) & under & is_far & ~solid & (Y >= LID), b)
 
 # exact-colour pixels, written after the grade
+put_wet(out, names, wi, keep=~front)
 vis = ~front
 put_flora(out, names, thread=thread & under, dim=dim_m | (button & old_btn), keep=vis,
           mid=(mid_m & ~old_btn), hot=hot_m & ~old_btn)
 line = tide_line(out, names, YS, WATER_COLS, S, bodies=solid | hulls, rings=rings_w, lift=lift)
 put(out, names, motes, 'S3')
 put(out, names, drips, 'S5')
-put(out, names, specks, 'W5')
+put(out, names, specks & ~np.char.startswith(names, 'E'), 'W5')    # a speck never puts out a bead (its halo would ring nothing)
 put(out, names, sbody, 'K1')                                                    # below the line an animal is flat K1
 put(out, names, stud_m, 'K1')
 put_grazers(out, names, floats)

@@ -185,8 +185,10 @@ heavy = (v_body | v_fl | v_bon).astype(np.float64)       # the castings throw it
 cast = (sample(heavy, X + (PLX - X) / _d * 3.0, Y + (PLY - Y) / _d * 3.0) > 0.5) & ~machine & den_air
 amber_I = amber_I * np.where(cast, 0.3, 1.0)
 gut_I = np.zeros((H, W))                               # a sleeping stud's gut is a slit: it lights nothing
-food_c = np.maximum(pool(bs['bead'] | bs['hot'], 9, occ, n=12, seed=4, gain=0.8, wob=0.01, soften=1.0) * (Y > YS),
-                     gut_lamps([fl], r=8.0, gain=0.5)) * cistern
+# R15: the strings stand under the line, so they light nothing: under water a light is seen as
+# itself (the beads and a 1 px halo of lit water, wet_food below). The float's gut lights the air
+# over the line and stops at it
+food_c = dry_light(gut_lamps([fl], r=8.0, gain=0.5), under) * cistern
 if LIGHTS_OFF:
     amber_I, gut_I, food_c = amber_I * 0, gut_I * 0, food_c * 0
 food_I = np.maximum(gut_I, food_c)
@@ -204,7 +206,7 @@ air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
 # the tank, by ref-2's recipe: the far halls beyond the arch hold their own light under the
 # line (a baked scalar, dying over 40 px of depth, held under the W5 cut); S(x) adds a skin
 # and is shadowed by the Shutter
-S = tank_surface(surface_row(YS, [(food_c, -4, 0.5)], floor=0.2), BED - YS)     # + 0.30 at tau 1
+S = tank_surface(surface_row(YS, [(food_c, -4, 0.5)], floor=0.2), BED - YS)     # + 0.30 at tau 1 (R15: no pool under the line feeds it)
 S = np.clip(S * (1 - 0.7 * column_shadow(sh['mass'], YS)), 0, 1.4)
 
 # =========================================================================
@@ -235,8 +237,10 @@ for s in studs:
 # flat step of the band in front of it: the nearest far hall two steps down, the next two
 # one, the back wall three (ink with faint courses)
 steps, murk_s, murk_t = wet_layers(is_far, None, far_step)
+# R15: the beads are seen as themselves, each with a 1 px halo of lit water; nothing else is lit
+f_lev = wet_food(empty(), under, layer_map(solid, is_far), beads=(bs['bead'] | bs['hot']) & under & ~sbody)
 img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, lift=lift, steps=steps, murk=(murk_s, murk_t),
-                    food01=food_c, extent=under, actors=sbody | (fl['body'] & under), mirror_depth=0, hatch=solid_col)
+                    food_lev=f_lev, extent=under, actors=sbody | (fl['body'] & under), mirror_depth=0, hatch=solid_col)
 lev = wi['lev']
 
 rings_w = ripple_rings([t[0] for t in bs['tips'] if t[1] <= YS + 2], YS, 3) | ripple_rings([FLOAT_X - 8, FLOAT_X + 8], YS, 2)
@@ -249,7 +253,7 @@ emis = flora_emission(np.zeros((H, W, 3)), mid=bs['bead'] & ~sbody, hot=bs['hot'
 emis = np.where((st_valve['organ'] | st_valve['core'])[..., None], lin('E3') * 0.6, emis)
 emis = actor_emission(emis, [fl])
 emis = np.where((pl['organ'] | pl['core'])[..., None], lin('O1') * 1.5, emis)
-img = img + halo(emis, (solid & (sdepth >= 1)) | pl['body'] | sbody | is_far)
+img = img + halo(emis, (solid & (sdepth >= 1)) | pl['body'] | sbody | is_far, under=under)
 
 img = tonemap(img, 1.0)
 # LUT_DEN split by light owner, so a hue never leaves its light: amber-lit pixels (and the
@@ -269,6 +273,7 @@ flat_m = is_far | machine | under
 out, names = grade(img, lut_id, [LUT_DEN_N, LUT_WET, LUT_DRY, LUT_DEN_B, LUT_DEN_CU], under=under, flat=flat_m)
 
 vis = under & ~sbody
+put_wet(out, names, wi, keep=~sbody)
 put_flora(out, names, thread=bs['thread'] & vis, mid=bs['bead'] & vis, hot=bs['hot'] & vis)
 line = tide_line(out, names, YS, WATER_COLS, S, bodies=solid | fl['hull'], rings=rings_w, lift=lift)
 put(out, names, specks, 'W5')

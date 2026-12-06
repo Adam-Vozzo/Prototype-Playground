@@ -72,9 +72,10 @@ an animal is drawn is.
 
 | Frame | Below L* 12 | L* 18-50 | Above L* 50 |
 | --- | --- | --- | --- |
-| Low tide (ref-1: 60%, 33%, 2.8%; ref-6: 64%, 25%, 1.4%) | 55-70% | 22-35% | ≤4% |
-| Flood, the line in the frame (ref-2: 66%, 29%, 1.4%) | ≥45% | 25-40%, lit water | ≤3% |
-| Deep flood, a bottom-row room with the line in the room above (ref-7 panel 5: 77%, 20%, 1.2%) | ≥65% | 12-30%, food-lit water | ≤3% |
+| Low tide (ref-1: 60%, 33%, 2.8%; ref-6: 67%, 24%, 1.4%; ref-7 panel 2: 66%, 25%, 1.1%) | 55-70% | 22-35% | ≤4% |
+| Flood, the lit tank in stone light, the line in the frame (ref-2: 66%, 29%, 1.4%): r12, and the tidal rooms at high tide | ≥50% | 25-40%, lit water | ≤3% |
+| Drowned flood, far halls in K, the line in the frame (ref-7 panels 3 and 4: 70%, 21%, 1.6%; 75%, 20.5%, 1.3%): r02, r22, r32 | ≥55% | 17-30%, lit water and far bays | ≤3% |
+| Deep flood, a bottom-row room with the line in the room above (ref-7 panel 5: 83%, 14%, 1.2%) | ≥71% | 8-24%, the tank lit from its lid | ≤3% |
 | Upper works (ref-3: 58%, 23.5%, 2.8%) | 50-65% | 22-35% | ≤5% |
 | Den (ref-4: 88%, 7.7%, 0.8%) | ≥75% | ≤15% | ≤1% |
 
@@ -84,8 +85,12 @@ an animal is drawn is.
 - Four darks, told apart by edges. Solid: K0, K2 hatch, cut line. Foreground: flat K0, no line,
   touching a frame edge. Animal: K1, broken rim, organ. Opening: far steps or K3.
 - Cut line: walkable edges are S1 (A2 in the upper works) with no light; sides K3, soffits K2.
-- Below the line only emitters pass L* 50. Lit surfaces are V3/V4 within 40 px of food, V2 beyond, and
-  never run 40 px without a band edge, pier or silhouette.
+- Below the line only emitters pass L* 50, and nothing there is lit by a pool (section 6): a flood's
+  middle values are the water's own bands between dark piers and the far bays behind them, never a
+  wash. A drowned room with its far halls in K has dark air over its line, so its middle band sits
+  lower than ref-2's (the drowned-flood row). Above the line, food-lit surfaces are V3/V4 within
+  40 px of food, V2 beyond. Neither lit water nor a lit surface runs 40 px without a band edge, pier
+  or silhouette.
 
 ## 4. Lighting recipe
 
@@ -95,7 +100,7 @@ an animal is drawn is.
 | **Global illumination**, solved once | Food light | Solved once per room at load, on the CPU: the engine's port of `eblib.pool()`, the function these frames were painted with (`ENGINE.md` 4.1), once per emitter group (12 at most), into 160x90 maps. The composite sums `gain x map` in 5 bands; gain follows the uneaten share. 3 pools per room. A group on a recessed machine carries a mask and lights only its bay. Never per frame, never from moving emitters |
 | **Analytic lamps** | Player's organ, grazer guts | Organ: `r = 16 + 40 x glow` px, distance-field march (14 fetches), 4 bands plus a hot core, 9 px noise wobble, relief from two depth reads, never fully out. Guts: 12 at most, r 7-10 px, 2 bands, unshadowed. Predators cast nothing |
 | **CPU row** | Water light | `S(x)`, 160x1 per frame: light reaching the line per column, less the shadow of bodies under it. Drives line colour, caustics, in-scatter |
-| **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground; E1 and E2 feed it at about half strength, so a field of beads is not a field of haloed lamps. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
+| **Post** | Bloom, grade | Bloom at full resolution (sigma 1 px at 0.30, 3 px at 0.16), emitters only, cut by foreground, never on a wet pixel (section 6); E1 and E2 feed it at about half strength, so a field of beads is not a field of haloed lamps. Grade: tonemap, LUT snap split at the line, mirror fetch, exact-colour writes |
 
 - Surfaces keep saturation 1 under amber, 0.2 under grate light, 0 under food light.
 - The organ lamp is the same in every room, dens included: only `glow` changes it.
@@ -149,7 +154,10 @@ an animal is drawn is.
     light far halls hold in a tank, a baked scalar `min(1.5 x exp(-d / 40), 0.70)`, the whole never
     under `0.09 x tau`. Cut to the W ramp in flat bands. At tau 1 that gives W4 for 48 px under the
     line, then W3, then W2, with a W5 skin a few rows deep from `S(x)`. A roof well adds one flat
-    band where its beam falls. Absorption uses depth, not path length.
+    band where its beam falls. Absorption uses depth, not path length. Once the line stands above
+    the pool's lid (its soffit), the tank's light and the shaft count their depth from the lid
+    (`lid=`), so a room flooded past its soffit keeps those bands under the lid; the skin and `S(x)`
+    still die with the real depth.
   - *Layers.* In a tank everything behind the water is the band in front of it stepped down: the
     nearest far hall 2, the next two 1 (the fourth and the haze beyond are the tank itself), the
     back wall and near piers 3 (ink with faint courses), the machine 4. Far piers stand open at
@@ -158,12 +166,23 @@ an animal is drawn is.
     is a level edge that starts at the bed and climbs to the line as the column grows.
   - *Murk.* What stands behind shows through at `1 - murk`, and murk runs with tau from the
     sheet's value to the tank's: back wall 0.72 to 0.42, machine 0.80 to 0.30, far halls 1.
-  - *Food.* Food light entering the water turns it V1-V3 wherever it is at least as bright as the
-    water's band. It dies over 16 px of depth in a sheet and not at all in a tank, where it grows:
-    `food x lerp(exp(-d / 16), 1, tau)`.
+  - *No light lands under the line* (RULINGS R15). For every owner (food, organ, carmine, ash) there
+    is no pool and no wash under water: the surface behind the water carries the ambient floor
+    only, and no bloom lands on a wet pixel. A pool is cut at the line, and its colony's gain is the
+    share of its emitters still in air, so a pool keeps its baked shape and dims and goes out as the
+    water climbs (`dry_pool`). Food under water is the emitters themselves (`wet_food`): an emitter's
+    own pixels in its ramp plus a halo of lit water 1 px wide (V3), and a colony's tint on the solid
+    it grows on, V2 at 2 px and V1 at 3 px, on its own layer only. Each shows only where it is at
+    least as bright as the water's band there. Far is far: no far hall takes any owner's light, wet
+    or dry. (Round 1's `food x lerp(exp(-d / 16), 1, tau)` is gone.)
   - *The line's own light.* The lit tank lights its line: `S(x) + 0.30 x tau` wherever `S` is used.
   - *Solids and animals.* Solids stand in the band in front of them (no step), keep their section
     hatch and take the water's light on their edges; animals are flat K1.
+  - *A flooded machine keeps its drawing.* Where the tank has made a machine or a copper pipe ink,
+    it is drawn flat in the darkest steps of its wet ramp (`wet_draw`): grooves, cut lines and a
+    shaded belly K1, plate V1, ribs, rims, flanges and bolt heads V2, read from albedo and height,
+    never from light. It must be nameable at 1x, as ref-2's volute is. Piers and masonry keep the
+    wall's rule: ink with faint courses.
   - *Flat at every height.* Every term above moves band edges as the line moves. None may flip a
     whole layer at once, and none may fill an area with dither: at any tau the water is flat bands
     whose edges the ripple matrix breaks into dashes 3 rows deep at most. A step count dithered
@@ -174,9 +193,12 @@ an animal is drawn is.
     heights of one room (section 12). Three things in the frames are their own settings and not
     the rule; a capture that follows the rule there is not at fault. The wheel in ref-3's pit
     stands in the water, not behind it, at murk 0.45. The flood panel of the creature sheet has
-    its own tank light and layer steps. The thin bed strips under ref-1's and ref-3's water were
-    locked without their hatch.
-- **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak.
+    its own tank light and layer steps, and still lights the water round two bead-strings with a
+    dim pool painted before light stopped at the line. The thin bed strips under ref-1's and
+    ref-3's water were locked without their hatch.
+- **Mirror.** 18-22 rows of dashes, compressed 2x; only bright things streak. The mirror is not light
+  landing: it stays under the line, each dash in the hue of what it mirrors (amber's B1-B3, food's
+  V, a grate's S; unlit masonry on the water's own ramp), and nothing lies deeper than its rows.
 - **Caustics.** Dashes of 8 px or less: a gain on whatever light owns the pixel, within 20 px of the
   line. Never emitters, never a room's main light. A 64 px tile read twice (min), gated by 160 px
   noise.
@@ -187,10 +209,10 @@ an animal is drawn is.
 - **Wet band.** 16 px above a falling line: albedo x0.7, ragged top, drying at 0.5 px/s. A rising
   line has none.
 - **Bottom row at full flood.** The line leaves the frame; air trapped under crowns keeps 24 px of it
-  or more, and `S(x)` comes from the room above. The wet rule goes on counting depth from that
-  line, so the tank light dies away as it climbs: once it is 80 px over the soffit the open water
-  is W2 at most, and the room is lit by its food from below (ref-7 panel 5; section 3's deep-flood
-  row).
+  or more, and `S(x)` comes from the room above. The skin and `S(x)` count depth from that line and
+  are gone from the room; the tank's own light counts from the lid, so the far bays keep their bands
+  under a dark lid (W4 to y 83 and W3 to y 112 in ref-7 panel 5) and the piers and the machine stand
+  dark in front of them (section 3's deep-flood row).
 
 ## 7. Biomes
 
@@ -345,18 +367,19 @@ measured check of `rubric()` on its own value row, and each room script renders 
 `--lights-off`.
 
 Which room each frame is compared with (R1): ref-1 is r11 at low tide; ref-2 is r12 at flood; ref-3
-is r20; ref-4 is den D2 in r21 at high tide; ref-6 is r02 at low tide. The compare is for look only.
+is r20; ref-4 is r00, the den room, at high tide; ref-6 is r02 at low tide. The compare is for look
+only. Dens inside larger rooms (D2 in r21, D3 in r30) are judged by eye beside ref-4.
 Ref-7 is r02 with its line at y 155, 138, 113 and 68 and at full flood: round captures show the
 engine at the same five lines and are compared with it panel by panel (R3).
 
 | Frame | Biome | Colours | Below L* 12 | L* 18-50 | Above 50 | Emitters | C2 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ref-1-gallery-lowtide` | tidal, low tide: the dry rule | 34 | 60.2% | 32.6% | 2.8% | 0.69% | 5 |
-| `ref-2-cistern-hightide` | drowned, flood: the wet rule as a tank | 34 | 66.2% | 28.9% | 1.4% | 0.80% | 43 |
+| `ref-1-gallery-lowtide` | tidal, low tide: the dry rule | 34 | 60.3% | 32.6% | 2.8% | 0.69% | 5 |
+| `ref-2-cistern-hightide` | drowned, flood: the wet rule as a tank | 34 | 66.0% | 29.1% | 1.4% | 0.80% | 43 |
 | `ref-3-pumphall` | dry upper works | 32 | 57.7% | 23.5% | 2.8% | 0.59% | 0 |
-| `ref-4-den` | den, with a tidal gallery at high tide outside | 28 | 88.3% | 7.7% | 0.8% | 0.11% | 21 |
-| `ref-6-beds-lowtide` | drowned, low tide: food light alone, the wet rule as a sheet | 29 | 63.7% | 25.0% | 1.4% | 0.53% | 0 |
-| `ref-7-tide-strip`, panels 1 to 5 | drowned, low tide to deep flood: the wet rule in between | 25-30 | 60.8-77.3% | 20.2-30.8% | 1.2-1.6% | 0.53-0.95% | 0 |
+| `ref-4-den` | den, with a tidal gallery at high tide outside | 28 | 88.2% | 7.7% | 0.8% | 0.11% | 21 |
+| `ref-6-beds-lowtide` | drowned, low tide: food light alone, the wet rule as a sheet | 28 | 66.6% | 24.0% | 1.4% | 0.51% | 0 |
+| `ref-7-tide-strip`, panels 1 to 5 | drowned, low tide to deep flood: the wet rule in between | 27-29 | 65.9-83.4% | 14.2-25.2% | 1.1-1.6% | 0.51-0.95% | 0 |
 
 Ref-1 is the standard the others were held to and has not changed since it was locked. Changed in
 the set review: ref-4 repainted (the standard organ lamp at full glow instead of a capped one; the
@@ -383,6 +406,15 @@ rule was unified and after the lead's review of it. What that review changed:
 - **A value row for deep flood** (section 3), so that a bottom-row room with its line in the room
   above is measured as what it is, not as ref-2's lit tank. Ref-7's panel 5 passes it.
 
+Round 3 (RULINGS R16, "Look"). Ref-1, ref-2, ref-4, ref-6 and ref-7 were
+repainted so that no light lands under the line (section 6); ref-3 and ref-5 were already right and
+are unchanged. Nothing above the line changed except in ref-6 and ref-7, whose room opened its bays
+between the piers on the east bay's dark arcade (far bays across 203 of 320 px) so that its flood has
+far water to show; the player moved 22 px west so the amber still lands on brick. Ref-2's volute is
+drawn in K1, V1 and V2; ref-7's last three panels are bands of far water with the piers and the disc
+dark in front. The value table (section 3) was derived again from these frames, with a new row for
+a drowned room at flood.
+
 What ref-6 adds to the look, beyond section 7: iron in section is cross-hatched (the second
 diagonal at the same 8 px pitch), so an iron-faced solid can be told from masonry with every light
 off; a stained room bakes a higher ambient (0.20 to 0.23) so that its wall keeps its K2/K3
@@ -400,8 +432,15 @@ look only (R1): where walls, ladders and exits stand is `WORLD.md`'s business, n
 
 1. **Line.** One unbroken 1 px line in every room with water, 30 L* over the pixel beneath in every
    column. T on no other row; within 20 px of the line no other thin run that bright exceeds 12 px.
-2. **Two rules.** No W above the line; no S4, S5, A, B4 or B5 below; animals below are flat K1.
-3. **Value.** Section 3's table and emitter share are met (a den has no lower emitter limit).
+2. **Two rules.** No W above the line; no S4, S5, A, B4 or B5 below; animals below are flat K1. No
+   pool or wash below the line: V there is an emitter, its 1 px halo and its colony's tint within
+   3 px; a flooded machine keeps its drawing in K1, V1 and V2 (section 6).
+3. **Value.** Section 3's table and emitter share are met (a den has no lower emitter limit), on the
+   row of the reference the still shows: low tide, and a tidal room whose line has not yet risen, on
+   the low row; r12 and the tidal rooms at flood on ref-2's flood row; r02, r22 and r32 flooded on
+   the drowned-flood row while the line is in the frame and on the deep row once it is above it;
+   the upper works on theirs; r00 on the den row, whole frame. A den inside a larger room (D2, D3)
+   is judged by eye beside ref-4 and by who owns its pixels, not on the table.
 4. **Palette.** Only the 39 colours, 36 at most on screen; O, E, T and C only where section 2 allows;
    pool borders 2 px at most.
 5. **Player.** Found within one second at 1x at any glow and tide: body 25 L* from its backdrop, or
@@ -414,7 +453,7 @@ look only (R1): where walls, ladders and exits stand is `WORLD.md`'s business, n
 9. **Creatures.** Each reads at 1x in greyscale as a silhouette and as its hardware; contact points
    show; no paired eyes.
 10. **Light.** Every lit pixel has an owner and sits on that owner's ramp (no B outside the
-    player's pool, no K2 or K3 inside it); pools are cut by solids; amber shows true materials;
+    player's pool, no K2 or K3 inside it); pools are cut by solids and by the line; amber shows true materials;
     static light does not crawl over 60 frames.
 11. **Motion.** A still world; water at 10 Hz; no tile repeat; hunters hold 0.4 s between commits and
     warn before striking.

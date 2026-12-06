@@ -24,3 +24,10 @@ the lintel (a ribbed beam on two stilts with a toothed, webbed leaf and five car
 in the arch as one more doorway, black against the pale hall, with one broken S4 rim). Measured: 34
 colours; 60% of pixels below L* 12, 33% in L* 18-50, 2.8% above 50, 0.8% above 70; emitters 0.7%;
 5 carmine pixels; foreground under 1%.
+
+**Round 3 (RULINGS R15).** Every light stops at the line. No emitter stands in this sheet, so no
+food shows in it: the faint food wash round 2's frame laid in the water under the gate and the
+quay (and the grate, food and amber light that showed through the murk on the wall behind the
+water) is gone, and the water is its own bands plus the mirror dashes of what is lit above. 351
+pixels under the line changed, and 4 on the quay's face at x 88, y 141-144 (solid, outside the
+water mask, but under the line); none above it.

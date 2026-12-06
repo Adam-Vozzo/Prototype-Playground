@@ -11,8 +11,12 @@ growths, so everything that says "waterworks, drawn in section" is pushed to the
     wall, the suction main under the floor)
   - the back plane is built: brick courses that keep their K2/K3 faces in the dark, two
     ashlar colonnade piers under a dressed lintel course, a tick-only gauge board on the
-    east pier, the vault crown of the air pocket in the soffit, the east bay open on a
-    two-tier arcade running on to r12 in three flat dark steps (K1, K2, K3)
+    east pier, the vault crown of the air pocket in the soffit. Between the piers and in the
+    east bay the wall is open on a two-tier arcade running on to r12 in three flat dark
+    steps (K1, K2, K3): far bays across 203 of the 320 px, one of them behind the disc
+    (RULINGS R12), over a brick sill 35 px high that the beds' colonies grow on. They take no
+    light above the line (a drowned room with no opening keeps its far halls in K) and hold
+    the tank's light below it: they are what a flood of this room is made of (R15)
   - the whole room lies below high water: stained throughout, mineral rings at old
     stillstands, no crust, and a wet band above the line that is still drying (the ebb has
     just stopped)
@@ -25,6 +29,15 @@ growths, so everything that says "waterworks, drawn in section" is pushed to the
     brick and ashlar is the one warm thing
   - the water is eblib.wet_water at tau 0 (a 15 px column): the same function that paints
     ref-1's sheet and ref-2's tank, and ref-7's strip of this room at five heights
+  - every light stops at the line (RULINGS R15): a pool is cut at it and each colony's pool
+    takes the share of its emitters still in air as a gain, so the pools dim and go out as
+    the water climbs (dry_pool); under it emitters are their pixels plus a 1 px halo
+    (wet_food) and the drowned disc keeps its drawing (wet_draw); the mirror keeps the hue of
+    what it mirrors (the amber's dashes are brick, never verdigris)
+  - flooded past the soffit, the tank's own light counts its depth from the lid
+    (wet_water(lid=)), so the far bays keep their bands under a dark lid at full flood
+  - the player stands where its light has a wall to land on: on bed A west of the pier, so
+    the pier's east arris cuts the pool and the sill carries it on under the open bay
 
 The room painter is render(); ref7_tidestrip.py imports it.
 
@@ -47,6 +60,7 @@ YS_WORLD = -130 # ...and everywhere else the line is r01's, at high water (middl
 BED = 170       # floor, row 34
 CEIL = 35       # soffit, rows 0-6
 GLOW = 1.0
+MIRROR_DEPTH = 14
 
 # =========================================================================
 # 1. GEOMETRY (fixed; the water is the only thing that moves)
@@ -75,6 +89,9 @@ piers = pier1 | pier2
 lintel_st = rect(0, CEIL, W, 42)                       # the dressed course under the soffit
 OPEN0 = 262
 bay = rect(OPEN0, 42, W, BED)                          # east bay: the colonnade runs on into r12
+SILL = 135                                             # the sill wall under the middle bays: brick for the beds' colonies
+back = rect(PIER1[1], 42, PIER2[0], SILL)              # the bays between the piers, open on the same arcade (R12, R15)
+opening = bay | back
 crown_ring = ring(190, CEIL, 21, 26) & rect(*POCKET)   # the vault crown's ring, springing from the soffit line
 pocket_back = rect(*POCKET)
 
@@ -99,8 +116,8 @@ ears = (np.abs(du) > 0.96) & (np.abs(du) < 1.10) & (np.abs(dv) < 0.30)
 machine = (disc_m | nut | stem | ears) & ~solid
 mach_all = disc_m | nut | stem | ears
 
-is_far = bay & ~machine
-wallish = ~bay & ~solid                                # L1 brick and the L2 piers
+is_far = opening & ~machine
+wallish = ~opening & ~solid                            # L1 brick and the L2 piers
 VX, VY = 288, YS_LOW                                   # far halls baked for the low line
 
 
@@ -192,6 +209,9 @@ bite_m = np.any([disc(*b) for b in BITES], axis=0)
 rb = rivet_buttons(rivet, dens, 55, bite_m)
 button, bloom, hot = rb['button'], rb['bloom'] & machine, rb['hot']
 old_btn = button & (hash01(XI // 2 * 2 + 1, YI // 2 * 2 + 1, 59) < 0.36) & ~dilate(bloom)
+# the disc's field is three colonies, as it grew: the buried lower edge and the two tongues that
+# climb from it (each takes its own share of the tide: eblib.air_share)
+DISC_GROUPS = [(X < 150) & (Y < 126), (X > 190) & (Y < 126)]
 seat_seam = seat & ((XI + YI) % 2 == 0) & (dens > 0.55) & (hash01(XI // 3, YI // 3, 64) < 0.5) & ~dilate(
     button | bloom, 1) & ~bite_m & ~solid
 
@@ -302,7 +322,7 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
         a = np.where(wb[..., None], alb * 0.68, alb)
 
     # actors
-    px, py, pose = player_at if player_at is not None else (78, BED_TOP('A') - 1, 'stand')
+    px, py, pose = player_at if player_at is not None else (56, BED_TOP('A') - 1, 'stand')
     pl = player(px, py, flip=False, pose='stand' if glow > 0.2 else 'dim')
     PLX, PLY = pl['lamp']
     fl = [floater(x, ys) for x in floats_x]
@@ -320,10 +340,15 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
     # light
     amb_map = np.clip(1.5 + 0.95 * np.exp(-((Y - ys) / 34.0) ** 2), 0, 1.75) * np.where(under, 0.35, 1.0)
     em_disc = button | bloom | seat_seam
-    g_disc = pool(em_disc, 62, occ, n=64, seed=1, gain=2.3, wob=0.006, soften=7.0)
-    g_west = pool(west_food | (bs['bead'] & (X < 120)), 40, occ, n=32, seed=3, gain=1.6, wob=0.012, soften=4.0)
-    g_east = pool(east_food | (bs['bead'] & (X > 200)), 42, occ, n=32, seed=5, gain=1.6, wob=0.012, soften=4.0)
-    food_I = np.maximum.reduce([g_disc, g_west, g_east, gut_lamps(fl)])
+    # R15: every light stops at the line. A pool lights what is above the line and the line itself,
+    # and a colony the tide has covered has lost its pool: each colony's map keeps its baked shape
+    # and takes the share of its emitters still in air as its gain (eblib.air_share), so the pools
+    # dim and go out as the water climbs (ref-7 is the tide made visible)
+    cols_g = [g['seam'] | g['bud'] for g in sg]
+    g_disc = dry_pool(em_disc, 62, occ, under, groups=DISC_GROUPS, n=64, seed=1, gain=2.3, wob=0.006, soften=7.0)
+    g_west = dry_pool(west_food | (bs['bead'] & (X < 120)), 40, occ, under, groups=cols_g, n=32, seed=3, gain=1.6, wob=0.012, soften=4.0)
+    g_east = dry_pool(east_food | (bs['bead'] & (X > 200)), 42, occ, under, groups=cols_g, n=32, seed=5, gain=1.6, wob=0.012, soften=4.0)
+    food_I = np.maximum.reduce([g_disc, g_west, g_east, dry_light(gut_lamps(fl), under)])
     amber_I = organ_lamp(PLX, PLY, glow, occ) * ~under          # the line cuts the lamp, as in ref-2: a lit room over dark water
     if lights_off:
         food_I, amber_I = food_I * 0, amber_I * 0
@@ -341,10 +366,10 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
         (amber_I * 3.0 * k_layer * k_amber * rel_amber, AMBER, SAT['amber'], FAMILY_CAP['amber']),
     ], ambient=amb_map * k_layer)
     scene = scene * (1 + 1.3 * caus_I)[..., None]
-    air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)])
+    air_light = air_field([(food_I, FOOD), (amber_I * 3.0, AMBER)]) * ~under[..., None]    # R15: water takes none
 
     # three dark steps, nearest darkest: the bay is an opening, never a wall, and the arcade is seen twice
-    far_col, far_step = far_halls(bay, colonnade, VX, VY, ramp_dark=('K1', 'K2', 'K3', 'K3'), void='K3')
+    far_col, far_step = far_halls(opening, colonnade, VX, VY, ramp_dark=('K1', 'K2', 'K3', 'K3'), void='K3')
     scene = np.where(is_far[..., None], far_col, scene)
 
     # solids: the section
@@ -374,9 +399,15 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
         if u:
             actors |= s['body']
     free = np.tile(cols[None, :], (H, 1))
+    # R15: under the line food is the emitters themselves (a 1 px halo of lit water, a colony's tint
+    # on its own solid within 3 px), and the drowned disc keeps its drawing in K1 V1 V2 wherever the
+    # water has taken its last step: rim, seat ring, stiffening ring, boss and bolt circles
+    fl_uw = (button | bloom | seat_seam | seam | seam_hi | bud) & under
+    f_lev = wet_food(fl_uw, under, layer_map(solid, is_far, machine), beads=(bs['bead'] | bs['hot']) & under)
+    m_draw = np.where(seat & machine, 2, wet_draw(alb, hmap, machine))       # the bronze seat ring stands as a rim
     img, wi = wet_water(img, under, ys, column, S, solid, sdepth, steps=steps, murk=(murk_s, murk_t),
-                        food01=food_I, actors=actors, mirror_depth=0 if flood else 14, mirror_mask=free,
-                        hatch=solid_col, lift=lift)
+                        food_lev=f_lev, draw=m_draw, actors=actors, mirror_depth=0 if flood else MIRROR_DEPTH, mirror_mask=free,
+                        hatch=solid_col, lift=lift, lid=CEIL)
     tips_line = [t[0] for t in bs['tips'] if abs(t[1] - ys) <= 2]
     rings_w = ripple_rings(tips_line, ys, 2)
     for f in fl:
@@ -390,7 +421,7 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
     hot_m = bud | hot | bs['hot']
     emis = flora_emission(np.zeros((H, W, 3)), dim=dim_m, mid=mid_m, hot=hot_m)
     emis = actor_emission(emis, fl + [s for s, u in zip(studs, stud_under) if not u], pl)
-    img = img + halo(emis, (solid & (sdepth >= 1)) | pl['body'])
+    img = img + halo(emis, (solid & (sdepth >= 1)) | pl['body'], under=under)
     img = tonemap(img, 1.0)
     amber_px = (owner == 1) & ~solid & ~under
     own_b = amber_px | (solid & dilate(amber_px, 3))
@@ -399,8 +430,20 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
     lut_id = np.select([under, amber_px, own_b], [1, 3, 0], 2)
     flat_m = machine | under | is_far
     out, names = grade(img, lut_id, [LUT_DRY, LUT_WET, lut_dry_n, lut_amber], under=under, flat=flat_m)
+    # the mirror keeps the hue of the light it mirrors (a hue never leaves its light): the snap hands
+    # pale dashes to S, and this room has no grate. The amber's go back to brick (art bible 2: B below
+    # the line only where the player's light reaches), food's to verdigris, and the dashes of unlit
+    # masonry to the water's own ramp. Before R15 the wash hid that all three were turned green
+    wet_s = under & ~solid
+    if MIRROR_DEPTH and not flood:
+        of_amber = mirror_rows(((owner == 1) & ~under).astype(np.float64), ys, depth=MIRROR_DEPTH, squash=2.0)[0] > 0.5
+        of_food = mirror_rows(((owner == 0) & ~under).astype(np.float64), ys, depth=MIRROR_DEPTH, squash=2.0)[0] > 0.5
+        for a_, b_ in (('S1', 'B2'), ('S2', 'B3'), ('S3', 'B3')):
+            put(out, names, (names == a_) & wet_s & of_amber, b_)
+        for a_, b_ in (('S1', 'W3'), ('S2', 'W4'), ('S3', 'W4')):
+            put(out, names, (names == a_) & wet_s & ~of_food, b_)
     for a_, b_ in (('S1', 'V2'), ('S2', 'V3'), ('S3', 'V3')):
-        put(out, names, (names == a_) & under & ~solid, b_)          # under water food is never stone
+        put(out, names, (names == a_) & wet_s, b_)                   # under water food is never stone
     for a_, b_ in (('S3', 'V4'), ('S4', 'V5'), ('S5', 'V5')):
         put(out, names, (names == a_) & (owner == 0) & ~under & ~solid, b_)    # a food-lit highlight stops at V5 (bloom
                                                                                 # and caustics had pushed 30 px to S4)
@@ -408,12 +451,13 @@ def render(ys, falling=True, band_h=10, glow=GLOW, player_at=None, floats_x=(110
         put(out, names, (names == a_) & under & is_far & ~solid & ~actors, b_)     # open water is never ink
 
     # exact-colour pixels
+    put_wet(out, names, wi, keep=~(pl['body'] | keels))
     put_flora(out, names, thread=bs['thread'], dim=dim_m | (button & old_btn), mid=mid_m & ~old_btn,
               hot=hot_m & ~old_btn, keep=~(pl['body'] | keels))
     pl_all = pl['body'] | pl['organ'] | pl['core']
     line = tide_line(out, names, ys, cols, S, bodies=solid | hulls | pl_all,
                      rings=rings_w)
-    put(out, names, specks, 'W5')
+    put(out, names, specks & ~np.char.startswith(names, 'E'), 'W5')    # a speck never puts out a bead
     for s, u in zip(studs, stud_under):
         if u:
             put(out, names, s['body'], 'K1')

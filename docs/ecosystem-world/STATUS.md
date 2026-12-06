@@ -161,12 +161,20 @@ comment is left in the tree. Open now:
 fixes) under R16. No new species: motion and ecosystem are at 4 and R13's gate is 6. Every builder
 reads R14, R15 and R16 and its critics' sections first.
 
-**Running now** (launched 10:50 UTC on 6 December): step 1, workflow `ebblight-round3a-references`,
-run `wf_d2da0cb6-5f4`: an Opus painter repaints the references under R15 and proposes a new value
-table, the lead art director (Fable) accepts or corrects them, then an Opus agent brings the art
-bible in line and measures round 2's stills on the new table as round 3's baseline
-(`updates/round-3/README.md`). Round 2 is merged
-([Adam-Vozzo/Prototype-Playground#22](https://github.com/Adam-Vozzo/Prototype-Playground/pull/22)).
+**Step 1 is done** (run `wf_d2da0cb6-5f4`): the references are repainted under R15 and accepted by
+the lead art director (ref-1, ref-2, ref-4, ref-6, ref-7; ref-6 and three panels of ref-7 were
+rejected as painted and corrected), the value table is derived again (`ART_BIBLE.md` section 3: a
+new `flood6` row for drowned rooms with dark far halls, a deeper `deep` row), and round 2's stills
+measured on it give round 3's baseline: 65 of 80 pass every check, 17 checks fail
+(`updates/round-3/README.md` lists every failing still). The lead's rulings on the director's
+questions end R16.
+
+**Running now**: step 2, workflow `ebblight-round3b-builders` (launched about 12:00 UTC on 6
+December; the run id is in this file's next commit). Briefs in `rounds/round-3-briefs/`. Fixed
+pairs: L1 light (Fable) with E3 ecology and the Stud; Mo3 the Lintel and the Float with W3 rooms,
+food and machines; Y3 the player with X3 moving hardware; P3 cost with T4 captures and measures;
+U3 interface and documents with R5 the creature sheet; then I4, integration and
+`capture.mjs all --name round-3`.
 
 Order of work (each step its own workflow, launched from a loop tick; builders on Opus in fixed
 pairs on disjoint files; the lead and the two eye critics on Fable):

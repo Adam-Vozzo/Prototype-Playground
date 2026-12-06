@@ -182,15 +182,15 @@
   },
   {
    "ref": "ref-4-den",
-   "room": "r21",
+   "room": "r00",
    "tide": "high",
    "tile": [
-    17,
-    9
+    16,
+    22
    ],
    "glow": 1,
-   "kind": "flood",
-   "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "kind": "den",
+   "note": "ref-4 is r00, the den room, at high tide, the player on its scenario tile at full glow (R1). Round 3 (RULINGS R16 'ref-4 is compared with r00', R15 'the den row is ref-4's whole-frame row'): measured whole frame on the den row. D2 in r21 and D3 in r30 are dens inside larger rooms, judged by eye beside ref-4 and by who owns their pixels, and are no longer a measured compare. Staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
    "c2max": 48,
    "natural": {
     "t": 157,

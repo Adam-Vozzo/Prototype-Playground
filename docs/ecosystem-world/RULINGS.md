@@ -19,7 +19,8 @@ case, "float", "lintel", "stud" and "hand-wheel" mean real hardware.
   chamber; a den's sill sits 2 tiles above the room's crust row. Chamber sizes stay as `WORLD.md`
   gives them.
 - Scenarios for the compares: ref-1 is r11 at low tide; ref-2 is r12 at flood; ref-3 is r20;
-  ref-4 is den D2 in r21 at high tide; ref-6 (R3) is r02 at low tide.
+  ref-4 is the den room r00 (R16: D2 and D3, dens inside larger rooms, are judged by eye); ref-6
+  (R3) is r02 at low tide.
 
 ## R2. The back plane: where growth lives and Studs walk
 
@@ -653,3 +654,28 @@ motion and ecosystem at 6 or more; both are at 4).
 - The no-WebGL2 panel and the failed-restore panel get their own next-step lines. The menu shows a
   scroll cue in short landscape. Portrait keeps the pad low for thumbs.
 - Sound and the beat's haptic wait until the fix rounds end.
+
+**After the references were repainted** (round 3, step 1; the lead art director's verdict and its
+questions).
+
+- **The repainted frames and the new value table are accepted**: ref-1, ref-2, ref-4, ref-6 and
+  ref-7 as the art director left them, with the rows low 55-70 / 22-35 / 4, flood (ref-2) 50 or
+  more / 25-40 / 3, flood6 (a `light ref-6` room, flooded, its line in frame) 55 or more / 17-30 /
+  3, deep 71 or more / 8-24 / 3, upper 50-65 / 22-35 / 5, den 75 or more / 15 or less / 1.
+  ref-6's change above its line (far bays opened between the piers, the player 22 px west) is
+  confirmed: R12 asked for those bays and r02's room file has had them since round 2.
+- **A pool dims as its colony drowns.** A colony's pool keeps its baked shape and its strength
+  follows the share of its emitters still in air; a colony wholly under water lights nothing above
+  the line. The references do this now and the engine follows (one gain per emitter group).
+- **The mirror keeps the colour of what it reflects.** In the mirror rows under a line, dashes are
+  brick under the amber, verdigris under food and the water's own ramp under unlit masonry, as the
+  art bible's sections 2 and 6 say and the references paint. This is reflection on the surface,
+  not light landing under water: R12's "nothing below the line" excepts it, and a critic counts
+  it so. The engine's mirror, which snaps to K and W, changes.
+- **A halo is drawn on open water only.** The solid a colony grows on takes the dark tint (V1, V2)
+  and never the halo's V3, so a seam colony under water is beads on a dark joint, not a bright
+  tablet. A bead-string's halo is two steps under its beads, so it reads as beads on a thread and
+  not as a tube. `eblib.wet_food` and the engine's `floraNear` change together.
+- **The submerged player gets a painted target.** ref-5's flood strip is repainted under R15 with
+  the player under water at ember and at full glow in its halo (never under 12 px, R16).
+- Reference PNGs are saved as palette images, like the rest of the tree.
