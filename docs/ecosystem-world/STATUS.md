@@ -161,6 +161,13 @@ comment is left in the tree. Open now:
 fixes) under R16. No new species: motion and ecosystem are at 4 and R13's gate is 6. Every builder
 reads R14, R15 and R16 and its critics' sections first.
 
+**Running now** (launched 10:50 UTC on 6 December): step 1, workflow `ebblight-round3a-references`,
+run `wf_d2da0cb6-5f4`: an Opus painter repaints the references under R15 and proposes a new value
+table, the lead art director (Fable) accepts or corrects them, then an Opus agent brings the art
+bible in line and measures round 2's stills on the new table as round 3's baseline
+(`updates/round-3/README.md`). Round 2 is merged
+([Adam-Vozzo/Prototype-Playground#22](https://github.com/Adam-Vozzo/Prototype-Playground/pull/22)).
+
 Order of work (each step its own workflow, launched from a loop tick; builders on Opus in fixed
 pairs on disjoint files; the lead and the two eye critics on Fable):
 
