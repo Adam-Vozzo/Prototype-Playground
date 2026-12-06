@@ -522,3 +522,7 @@ stills, so this is a ruling for the eye.
   for two tides (R13).
 - **A shut Stud has no slot to narrow.** `MOTION.md` 3.3's hop anticipation does not apply while
   R12 keeps a creeping Stud shut; its hop is scored on its ease, its jolt and its untwin.
+- **A string may rise from any pool's bed** (this widens R2). A bed-anchored bead-string is legal
+  in a tidal pool as well as in the drowned row, and since each string is its own small light
+  group the validator's reach-to-a-pool rule does not bind it. This is how r22's Float lines and
+  the tidal lairs are fed.

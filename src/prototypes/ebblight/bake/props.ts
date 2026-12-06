@@ -314,12 +314,30 @@ const flangeProp: PropPainter = (ctxIn, p) => {
 
 const nothing: PropPainter = () => { /* light, water or collision only */ };
 
+/** Round 2 polish (A2): a timed door in a wall (r22's clack, `timed=clack`). The bake draws every
+ *  door open (world/movers.ts draws the shut plate over it), so what the bake paints in the door's
+ *  box is what an OPEN clack shows: the passage behind it, a K0 throat with a K1 rim and an S1 sill
+ *  on its floor, unlit. Shut, the mover's iron plate covers it; open, the hole reads as a hole at
+ *  1x, so the two states differ in value and not only by a 1 px plate edge. */
+const door: PropPainter = (ctx, p) => {
+  if (p.args.timed !== 'clack') return;
+  const [x0, y0, x1, y1] = propBox(p);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (x < 0 || y < 0 || x >= W || y >= H || ctx.solid[y * W + x]) continue;
+    const rim = x === x0 || y === y0;
+    const sill = y === y1;
+    const pal = sill ? P.S1 : rim ? P.K1 : P.K0;
+    ctx.exact(x, y, pal);
+    ctx.factor(x, y, 0, 0);
+  }
+};
+
 /** The generic painters, by prop kind. `arch`, `bay` and `farhall` are staged by the baker itself
  *  (openings first, then far halls), so their entries here do nothing. */
 export const GENERIC: Readonly<Record<string, PropPainter>> = {
   arch: nothing, bay: nothing, farhall: nothing,
   pier, grille, gauge, pipe, rod, fg, chain: fg, flange: flangeProp,
-  door: nothing, slit: nothing, drain: nothing, pocket: nothing,
+  door, slit: nothing, drain: nothing, pocket: nothing,
 };
 
 /** Far halls for every opening: each `farhall` prop paints the openings in its box; an opening

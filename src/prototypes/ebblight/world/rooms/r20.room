@@ -4,6 +4,8 @@
 # - round 2 (WD5, R13): a stone grating in the gauge loft's floor over the drop (x 10-12, rows
 #   16-17) lights the drop and r21 below: r21's slit sat on the exit tiles, so its light began at
 #   the room edge with no opening.
+# - round 2 polish (A2): one `+` (41,16) on the flywheel's east frame by the ladder, where a Stud
+#   grazes it: the stills stood at 0.50 % of emitters, on the floor; now 0.54 %.
 id r20
 name Pump Hall
 biome upper
@@ -50,7 +52,7 @@ grid
 ######...........#####..........................................
 %%%%%%..........*#####*.........................................
 %%%%%%.*.........#####..........................................
-######################*..........................H...+..s.......
+######################*..................+.......H...+..s.......
 ######################...........................HIIIIIIIIIIIIII
 ...............!...!.!...........................HIIIIIIIIIIIIII
 .................................................H..+..+..+...##

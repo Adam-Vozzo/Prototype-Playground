@@ -9,8 +9,8 @@ import {
   type SheetOpts, type SpeciesId, type SpeciesName, type Tier,
 } from '../contracts';
 import {
-  bench, captureMeta, flicker, maskPNG, principles, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay, waterMask,
-  type BenchFull, type FlickerFull, type PrinciplesOpts, type PrinciplesResult, type SheetExtra,
+  bench, captureMeta, flicker, maskPNG, principles, principlesPoses, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay, waterMask,
+  type BenchFull, type FlickerFull, type PoseStill, type PrinciplesOpts, type PrinciplesResult, type SheetExtra,
 } from './capture';
 import { createHud } from './hud';
 import { createOverlay, type OverlayOpts } from './overlay';
@@ -57,6 +57,8 @@ export interface EbDebugExtra extends EbDebug {
   /** Round 2 (CM8, R14): the principles sheet of one creature (MOTION.md 7). `script` holds input
    *  segments by tick: [{ at, input, ticks }]. */
   principles(o: PrinciplesOpts & { script?: { at: number; input: Partial<Input>; ticks: number }[] }): PrinciplesResult;
+  /** Round 2 polish (MOTION.md 7.5): 1x greyscale key-pose stills of the last principles sheet. */
+  principlesPoses(o: { ticks: number[]; labels?: string[]; rest: number; clear?: boolean }): { rest: PoseStill; poses: PoseStill[] } | null;
   /** Round 2: the sheet with a minimum crop (SheetExtra). */
   sheet(o: SheetOpts & SheetExtra): string;
   /** Round 2: this tick's events (env.events.now) as plain objects. */
@@ -331,6 +333,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
       const script = o.script ?? [];
       return principles(game, o, stepN, (t) => { for (const s of script) if (s.at === t) game.shell.input.script(s.input, Math.max(0, s.ticks | 0)); });
     },
+    principlesPoses(o) { return principlesPoses(o); },
     events() { return game.sim.env.events.now.map((e) => ({ ...e })) as { kind: string; [k: string]: unknown }[]; },
     sites(room) {
       const r = roomIndex(room), eco = game.sim.env.eco;

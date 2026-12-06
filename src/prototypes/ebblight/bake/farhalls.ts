@@ -68,6 +68,9 @@ export interface FarSpec {
   haze: boolean;                          // the far end is pale haze whatever `lit` says
   ash: boolean;                           // the upper works' ramp
   colonnade: boolean;                     // piers under a flat lintel (drowned row) instead of arches
+  /** Round 2 polish (A2, R12 "arcades in flat steps"): `kind=arcade`, round-headed arches whose
+   *  crowns stand at the `lintel=` row, on piers to the hall's floor (ref-6's east end). */
+  arcade?: boolean;
   cx: number; half: number; spring: number; base: number; pitch: number;   // the far arcade, room px
   rise?: number;                          // an elliptic head (WD3), scaled with the far half
   lintel: number;                         // colonnade: the far lintel's soffit, room px (v above it is wall)
@@ -81,6 +84,8 @@ function wallAt(s: FarSpec, u: number, v: number): boolean {
   // piers under a flat lintel, standing on the hall's floor (R12: to the floor in air, and seen
   // through every water band)
   if (s.colonnade) return (Math.abs(u - cx) > s.half && v < s.base + 4) || v < s.lintel || (v >= s.base && v < s.base + 4);
+  // round heads under the lintel row, open under the floor line as the colonnade is (ref-6)
+  if (s.arcade) return v >= s.base + 4 ? false : v >= s.base ? true : !inArch(u, v, cx, s.half, s.lintel + s.half, s.base);
   return !inHead(u, v, cx, s.half, s.spring, s.base, s.rise);
 }
 
@@ -95,18 +100,19 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
     if (Number.isFinite(a) && Number.isFinite(b)) { vx = a * 5; vy = b * 5; }
   }
   const colonnade = (prop?.args.kind ?? '') === 'colonnade';
+  const arcade = (prop?.args.kind ?? '') === 'arcade';
   // The hall behind is wider than our opening (ref-1: our half 31, the long hall's 40, 124 apart).
   const gap = Number(prop?.args.gap);
-  const half = colonnade ? (gap > 0 ? gap * 2.5 : Math.max(20, op.half * 1.6)) : op.half * 1.3;
+  const half = colonnade || arcade ? (gap > 0 ? gap * 2.5 : Math.max(20, op.half * 1.6)) : op.half * 1.3;
   const lintelArg = Number(prop?.args.lintel);
-  const pitch = Number(prop?.args.pitch) > 0 ? Number(prop!.args.pitch) * 5 : colonnade ? half * 2 + 25 : op.half * 4;
+  const pitch = Number(prop?.args.pitch) > 0 ? Number(prop!.args.pitch) * 5 : colonnade || arcade ? half * 2 + 25 : op.half * 4;
   const litArg = prop?.args.lit;
   return {
     vx, vy,
     scales: parseList(prop?.args.steps, FAR_SCALES),
     lit: litArg === undefined ? lit : litArg === '1' || litArg === 'true',
     haze: prop?.args.haze === '1' || prop?.args.haze === 'true',
-    ash, colonnade,
+    ash, colonnade, arcade,
     cx: op.cx, half, spring: op.spring, base: op.base, pitch,
     rise: op.rise !== undefined && !colonnade ? op.rise * (half / Math.max(1, op.half)) : undefined,
     lintel: prop?.args.lintel !== undefined && Number.isFinite(lintelArg) ? lintelArg * 5 : op.y0,

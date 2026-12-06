@@ -3,7 +3,8 @@
 You own `src/prototypes/ebblight/light/**`, `gfx/**`, `water/**`, `bake/**` except
 `bake/machines/crosshead.ts`, `world/rooms/**` (far bays, vanishing points, props and growth
 points only: move no tile that a body can touch and no border tile), `world/roomfile.ts`,
-`world/FORMAT.md`, and `tools/ecosystem-world/scenarios.json` (the staging of the compares only).
+`world/FORMAT.md`, `world/validate.ts` (rule 5 only), and `tools/ecosystem-world/scenarios.json`
+(the staging of the compares only).
 
 Read `RULINGS.md` R15 in full, including "After the light builder's pass", R12 "Look", R1 and R3,
 `ART_BIBLE.md`'s two rules and section 13. Read the light builder's notes and numbers in
@@ -35,7 +36,14 @@ Deliver:
 4. **The r12 compare is staged as ref-2 is** (the line 2 px over the lid, Floats on the line,
    strings below) and hangs beside it: the same bright band, the same pier silhouettes, light
    between far piers, a volute that is a snail.
-5. Emitters at 0.5 % or more in r12 if the rooms builder has not got there.
+5. The rooms builder got emitters to 0.5 % in r12, r30, r31 and r32, and set r12's far vanishing
+   point at row 13 (at 7.6 r12's low-tide dark band fell to 51.7 %, under its floor of 55): both
+   tides must pass. It could not feed r22 or open r32's far colonnade higher without losing a
+   low-tide check, and its volute "is a dark silhouette, not yet ref-2's snail". R15 now lets a
+   bead-string rise from any pool's bed as its own light group: change the validator's rule 5 to
+   say so, and put one or two such strings by r22's Float lines (8,31) and (56,31). Keep it to
+   that: the ecology builder is tuning Float numbers beside you, and two extra strings in r32
+   made Floats shuttle between rooms 82,000 times in a soak.
 
 Checks: before and after stills of all 12 rooms at low, t 84 and high, ember stills, the five
 compares; `measure.py` pass and fail counts per check before and after; frozen flicker 0 in r11,

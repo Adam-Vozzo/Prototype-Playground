@@ -28,70 +28,70 @@
     16,
     22
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r10": {
    "tile": [
     40,
     24
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r20": {
    "tile": [
     53,
     25
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r30": {
    "tile": [
     24,
     27
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r01": {
    "tile": [
     50,
     18
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r11": {
    "tile": [
     11,
     19
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r21": {
    "tile": [
     17,
     9
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r31": {
    "tile": [
     24,
     26
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r02": {
    "tile": [
     15,
     28
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r12": {
    "tile": [
     56,
     6
    ],
-   "glow": 1.0,
+   "glow": 1,
    "tiles": {
     "low": [
      30,
@@ -113,14 +113,14 @@
     50,
     32
    ],
-   "glow": 1.0
+   "glow": 1
   },
   "r32": {
    "tile": [
     20,
     32
    ],
-   "glow": 1.0
+   "glow": 1
   }
  },
  "kinds": {
@@ -139,7 +139,7 @@
     11,
     19
    ],
-   "glow": 1.0,
+   "glow": 1,
    "kind": "low",
    "note": "ref-1 is r11 at low tide, glow 1 (R1). Round 2 (AD8): staged from the seed with no spawn, so the gallery's own Lintel stands where the sim put it",
    "natural": {
@@ -150,17 +150,17 @@
   {
    "ref": "ref-2-cistern-hightide",
    "room": "r12",
-   "tide": 84,
+   "tide": 80.5,
    "tile": [
     56,
     6
    ],
    "glow": 0.55,
    "kind": "flood",
-   "note": "ref-2 is r12 at flood (t 84), glow 0.55, the player in the east bay's air (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "note": "ref-2 is r12 at flood, glow 0.55, the player in the east bay's air (R1). Round 2 polish (A1-light): cycle 1, t 80.5, where the level stands at r12 y 37.2, 2 px over its lid at y 35 as on ref-2 (cycle 1's t 84 put it at y 20.65, 14 px over the lid, so no line crossed the room). Staged from the seed with no spawn",
    "c2max": 48,
    "natural": {
-    "t": 84,
+    "t": 80.5,
     "wait": 60
    }
   },
@@ -172,7 +172,7 @@
     53,
     25
    ],
-   "glow": 1.0,
+   "glow": 1,
    "kind": "upper",
    "note": "ref-3 is r20, glow 1 (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
    "natural": {
@@ -188,7 +188,7 @@
     17,
     9
    ],
-   "glow": 1.0,
+   "glow": 1,
    "kind": "den",
    "note": "ref-4 is den D2 in r21 at high tide, the player in the chamber (R1). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
    "c2max": 48,
@@ -205,7 +205,7 @@
     15,
     28
    ],
-   "glow": 1.0,
+   "glow": 1,
    "kind": "low",
    "note": "ref-6 is r02 at low tide (R1, R3). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
    "natural": {
@@ -369,6 +369,16 @@
     "input": {
      "moveX": -1,
      "moveY": -1
+    }
+   }
+  ],
+  "jump-past": [
+   {
+    "ticks": 48,
+    "input": {
+     "moveX": 1,
+     "jump": true,
+     "jumpPressed": true
     }
    }
   ]
@@ -731,19 +741,20 @@
    "cols": 8,
    "scale": 4,
    "natural": {
-    "t": 20,
-    "pin": true
+    "t": 0,
+    "pin": false
    },
    "waitFor": {
     "behaviour": 5,
-    "max": 7200
+    "max": 9000
    },
    "min": 40,
-   "name": "sheet-float-doze"
+   "name": "sheet-float-doze",
+   "note": "a dozing Float: r11 from cycle 1 t 0, clock free (a doze can only start when the Float is not already rafting: the brain keeps the present behaviour by 0.1, raft 0.3 against doze 0.35)"
   },
   {
    "species": "float",
-   "room": "r11",
+   "room": "r31",
    "tide": "low",
    "script": "idle",
    "frames": 24,
@@ -751,16 +762,16 @@
    "cols": 8,
    "scale": 4,
    "natural": {
-    "t": 20,
-    "pin": true
+    "t": 0,
+    "pin": false
    },
    "waitFor": {
     "behaviour": 4,
-    "max": 7200
+    "max": 9000
    },
    "min": 40,
    "name": "sheet-float-sink",
-   "note": "a sinking Float (fear), if one sinks within 2 min"
+   "note": "a sinking Float (fear over 0.6 while blocked): r31 from cycle 1 t 0, clock free; none sinks in r11"
   },
   {
    "species": "stud",
@@ -777,11 +788,12 @@
    },
    "waitFor": {
     "behaviour": 1,
-    "max": 3600
+    "max": 5400,
+    "lasting": 70
    },
    "min": 32,
    "name": "sheet-stud-hop",
-   "note": "a creeping Stud (hops)",
+   "note": "a creeping Stud that creeps for 70 ticks or more (no spawn, no order)",
    "tile": [
     24,
     26
@@ -789,9 +801,9 @@
   },
   {
    "species": "stud",
-   "room": "r11",
+   "room": "r31",
    "tide": "low",
-   "script": "walk",
+   "script": "jump-past",
    "frames": 24,
    "every": 2,
    "cols": 8,
@@ -804,12 +816,29 @@
     "species": "stud",
     "pick": "west",
     "dx": -5,
-    "dy": 0
+    "dy": 0,
+    "after": true,
+    "same": true
    },
    "glow": 1,
    "min": 32,
    "name": "sheet-stud-clamp",
-   "note": "the lit player walks past it"
+   "note": "a grazing Stud in r31 (30 ticks of grazing at least, with an open tile 5 to the west), then the lit player is put there and jumps past it: the landing's thud and its shadow (Mo1: the flare, the slit and the peek show only from an open slot); a trial run checks it clamps (else the next grazing Stud), then the world is replayed from the seed for the sheet",
+   "pick": "west",
+   "waitFor": {
+    "behaviour": 0,
+    "max": 5400,
+    "lasting": 30
+   },
+   "expect": {
+    "behaviour": 3,
+    "within": 54,
+    "input": {
+     "moveX": 1,
+     "jump": true,
+     "jumpPressed": true
+    }
+   }
   },
   {
    "species": "lintel",
@@ -881,6 +910,26 @@
    },
    "name": "sheet-lintel-come-down",
    "note": "from the end of high slack into the ebb, clock free"
+  },
+  {
+   "species": "lintel",
+   "room": "r21",
+   "tide": "low",
+   "script": "idle",
+   "frames": 30,
+   "every": 6,
+   "cols": 10,
+   "scale": 3,
+   "natural": {
+    "t": 34,
+    "pin": false
+   },
+   "waitFor": {
+    "behaviour": 5,
+    "max": 900
+   },
+   "name": "sheet-lintel-duck",
+   "note": "the procession at the knock: the Lintel walks under r21's low roof (row 33: 60 px of clearance over the beam, DUCK_H 59) and ducks; no spawn, no order"
   }
  ],
  "determinism": {
@@ -1607,6 +1656,90 @@
       13
      ]
     }
+   },
+   {
+    "name": "flap22 from below (r22): climb the rungs, push the flap open, climb through into r21",
+    "kind": "flap",
+    "room": "r22",
+    "tile": [
+     39,
+     8
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveY": -1
+      },
+      900
+     ]
+    ],
+    "arrive": {
+     "room": "r21"
+    },
+    "door": [
+     "flap22",
+     false
+    ]
+   },
+   {
+    "name": "flap22 open: back down through it from r21 into r22",
+    "kind": "flap",
+    "room": "r21",
+    "tile": [
+     39,
+     31
+    ],
+    "tide": "low",
+    "acts": [
+     [
+      {
+       "moveY": 1
+      },
+      600
+     ]
+    ],
+    "arrive": {
+     "room": "r22"
+    },
+    "plans": [
+     [
+      [
+       {
+        "moveY": 1
+       },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       6
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": -1
+       },
+       6
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       600
+      ]
+     ]
+    ]
    }
   ],
   "oneWay": [
@@ -1636,7 +1769,87 @@
      },
      "ticks": 54
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the input tick (MOTION 3.1 run-start t0)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "body (physics) starts: 0 ticks of input delay",
+      "d": 0,
+      "phase": 1,
+      "expr": "pos.a",
+      "event": "start",
+      "from": -2,
+      "to": 10
+     },
+     {
+      "name": "anticipation: head 1 px down (t0-2)",
+      "d": 0,
+      "phase": 3,
+      "expr": "head.y-pos.y",
+      "event": "start",
+      "from": -2,
+      "to": 6
+     },
+     {
+      "name": "tail tip starts to trail (t3)",
+      "d": 3,
+      "phase": 3,
+      "expr": "tail.a-pos.a",
+      "event": "start",
+      "from": 0,
+      "to": 12
+     },
+     {
+      "name": "overshoot: head 1 px ahead of its run offset (t6)",
+      "d": 6,
+      "phase": 8,
+      "expr": "head.a-pos.a",
+      "event": "max",
+      "from": 0,
+      "to": 14
+     },
+     {
+      "name": "full speed (t7-8; RUN_ACC)",
+      "d": 8,
+      "phase": 8,
+      "expr": "pos.a",
+      "event": "plateau",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "tail tip 2 px behind its rest line (t8)",
+      "d": 8,
+      "phase": 5,
+      "expr": "tail.a-pos.a",
+      "event": "min",
+      "from": 0,
+      "to": 14
+     },
+     {
+      "name": "stride: 8 ticks (run cycle)",
+      "d": 8,
+      "phase": 8,
+      "expr": [
+       "foot1.y",
+       "foot2.y",
+       "foot3.y",
+       "foot4.y"
+      ],
+      "event": "period",
+      "from": 14,
+      "to": 54,
+      "gap": 2,
+      "min": 1,
+      "dir": -1
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1664,7 +1877,74 @@
      },
      "ticks": 6
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the release tick (run-stop t0)"
+    },
+    "rest": 33,
+    "keys": [
+     {
+      "name": "body (physics) stops (t5)",
+      "d": 5,
+      "phase": 5,
+      "expr": "pos.a",
+      "event": "stop",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "squash into the stop: spine 1 px lower (t0-5)",
+      "d": 0,
+      "phase": 5,
+      "expr": "centre.y-pos.y",
+      "event": "start",
+      "from": -1,
+      "to": 8
+     },
+     {
+      "name": "overshoot: head 1 px past its rest offset (t5)",
+      "d": 5,
+      "phase": 5,
+      "expr": "head.a-pos.a",
+      "event": "max",
+      "from": 0,
+      "to": 12
+     },
+     {
+      "name": "head at rest (t8)",
+      "d": 8,
+      "phase": 3,
+      "expr": "head.a-pos.a",
+      "event": "stop",
+      "from": 0,
+      "to": 33
+     },
+     {
+      "name": "gills at rest (t14)",
+      "d": 14,
+      "phase": 6,
+      "expr": [
+       "part1.a-pos.a",
+       "part2.a-pos.a"
+      ],
+      "event": "stop",
+      "from": 0,
+      "to": 33,
+      "pick": "last"
+     },
+     {
+      "name": "tail at rest (t20)",
+      "d": 20,
+      "phase": 6,
+      "expr": "tail.a-pos.a",
+      "event": "stop",
+      "from": 0,
+      "to": 33
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1699,7 +1979,65 @@
      },
      "ticks": 36
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the reversed input tick"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "anticipation: snout dips 1 px (t0-2)",
+      "d": 1,
+      "phase": 2,
+      "expr": "head.y-pos.y",
+      "event": "max",
+      "from": 0,
+      "to": 4
+     },
+     {
+      "name": "head crosses the body (t4-5, mid of 9)",
+      "d": 4,
+      "phase": 9,
+      "expr": "head.x-pos.x",
+      "event": "cross",
+      "from": 0,
+      "to": 20,
+      "value": 0,
+      "op": "<="
+     },
+     {
+      "name": "head on its new side (t9)",
+      "d": 9,
+      "phase": 9,
+      "expr": "head.x-pos.x",
+      "event": "stop",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "tail tip passes the old side 3 ticks late (t12)",
+      "d": 12,
+      "phase": 3,
+      "expr": "tail.x-pos.x",
+      "event": "cross",
+      "from": 0,
+      "to": 30,
+      "value": 0,
+      "op": ">="
+     },
+     {
+      "name": "tail tip at rest (t24)",
+      "d": 24,
+      "phase": 12,
+      "expr": "tail.x-pos.x",
+      "event": "stop",
+      "from": 0,
+      "to": 36
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1721,7 +2059,71 @@
      },
      "ticks": 20
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the press tick (take-off t0)"
+    },
+    "rest": -1,
+    "axis": "y",
+    "keys": [
+     {
+      "name": "take-off on the press tick (t0)",
+      "d": 0,
+      "phase": 1,
+      "expr": "pos.y",
+      "event": "start",
+      "from": -2,
+      "to": 6
+     },
+     {
+      "name": "stretch: drawn box tallest (t0-5)",
+      "d": 0,
+      "phase": 5,
+      "expr": "box.h",
+      "event": "max",
+      "from": 0,
+      "to": 8
+     },
+     {
+      "name": "tail tip lowest, 2 px under the body line (t3)",
+      "d": 3,
+      "phase": 3,
+      "expr": "tail.y-pos.y",
+      "event": "max",
+      "from": 0,
+      "to": 8
+     },
+     {
+      "name": "apex 14.08 px (t14)",
+      "d": 14,
+      "phase": 14,
+      "expr": "pos.y",
+      "event": "min",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "landing L0 (t28 on flat)",
+      "d": 28,
+      "phase": 14,
+      "expr": "pos.y",
+      "event": "stop",
+      "from": 0,
+      "to": 40
+     },
+     {
+      "name": "landing squash: drawn box lowest (L0)",
+      "d": 28,
+      "phase": 2,
+      "expr": "box.h",
+      "event": "min",
+      "from": 20,
+      "to": 40
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1742,7 +2144,42 @@
      },
      "ticks": 36
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the input tick"
+    },
+    "rest": -1,
+    "axis": "y",
+    "keys": [
+     {
+      "name": "climb starts (t0)",
+      "d": 0,
+      "phase": 1,
+      "expr": "pos.y",
+      "event": "start",
+      "from": -2,
+      "to": 8
+     },
+     {
+      "name": "stride: 12 ticks",
+      "d": 12,
+      "phase": 12,
+      "expr": [
+       "foot1.x-pos.x",
+       "foot2.x-pos.x",
+       "foot3.x-pos.x",
+       "foot4.x-pos.x"
+      ],
+      "event": "period",
+      "from": 0,
+      "to": 36,
+      "gap": 3,
+      "min": 1
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1762,7 +2199,37 @@
      },
      "ticks": 78
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the input tick"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "stroke: tail tip lowest, 3 px down (t0-8)",
+      "d": 4,
+      "phase": 8,
+      "expr": "tail.y-pos.y",
+      "event": "max",
+      "from": 0,
+      "to": 12
+     },
+     {
+      "name": "stroke period: 36 ticks (42 at the surface)",
+      "d": 36,
+      "phase": 36,
+      "expr": "tail.y-pos.y",
+      "event": "period",
+      "from": 0,
+      "to": 78,
+      "gap": 6,
+      "min": 1,
+      "dir": 1
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1774,7 +2241,34 @@
     25
    ],
    "ticks": 360,
-   "note": "R12 alive details and the blink; the curl starts after 300 ticks still"
+   "note": "R12 alive details and the blink; the curl starts after 300 ticks still",
+   "design": {
+    "anchor": {
+     "at": -120,
+     "why": "the player has stood still since the setup's 120-tick settle, before the sheet"
+    },
+    "rest": 120,
+    "keys": [
+     {
+      "name": "snout turns 1 px toward the light (t300-312)",
+      "d": 300,
+      "phase": 12,
+      "expr": "head.x-pos.x",
+      "event": "start",
+      "from": 160,
+      "to": 479
+     },
+     {
+      "name": "tail tip curled up 2 px (t314-344)",
+      "d": 344,
+      "phase": 30,
+      "expr": "tail.y-pos.y",
+      "event": "stop",
+      "from": 160,
+      "to": 479
+     }
+    ]
+   }
   },
   {
    "animal": "player",
@@ -1794,7 +2288,43 @@
      },
      "ticks": 94
     }
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "at": 6,
+     "why": "the tick Down is first held"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "lie: body 1 px lower (from hold tick 15)",
+      "d": 15,
+      "phase": 12,
+      "expr": "centre.y",
+      "event": "start",
+      "from": 0,
+      "to": 40
+     },
+     {
+      "name": "curl starts (hold tick 60)",
+      "d": 60,
+      "phase": 20,
+      "expr": "box.w",
+      "event": "start",
+      "from": 40,
+      "to": 93
+     },
+     {
+      "name": "tail wraps last: curl still (t20 of the curl = hold tick 80)",
+      "d": 80,
+      "phase": 20,
+      "expr": "box.w",
+      "event": "stop",
+      "from": 40,
+      "to": 93
+     }
+    ]
+   }
   },
   {
    "animal": "float",
@@ -1806,7 +2336,96 @@
    },
    "pick": "east",
    "ticks": 150,
-   "note": "it darts on its own (holds 30-90 ticks); no order"
+   "note": "it darts on its own (holds 30-90 ticks); no order",
+   "design": {
+    "anchor": {
+     "expr": "centre.a",
+     "event": "start",
+     "from": 0,
+     "why": "the first tick the hull moves (dart t0: the dip back)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "anticipation: hull 1 px back (t0-3)",
+      "d": 2,
+      "phase": 3,
+      "expr": "centre.a",
+      "event": "min",
+      "from": 0,
+      "to": 5
+     },
+     {
+      "name": "action: peak spacing (t5-6)",
+      "d": 5,
+      "phase": 6,
+      "expr": "centre.a",
+      "event": "spacingPeak",
+      "from": 0,
+      "to": 12
+     },
+     {
+      "name": "overshoot +7 px (t9-11)",
+      "d": 9,
+      "phase": 2,
+      "expr": "centre.a",
+      "event": "max",
+      "from": 0,
+      "to": 17
+     },
+     {
+      "name": "settled at +6 (t17)",
+      "d": 17,
+      "phase": 6,
+      "expr": "centre.a",
+      "event": "stop",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "keel starts (t5)",
+      "d": 5,
+      "phase": 3,
+      "expr": "part.a-centre.a",
+      "event": "start",
+      "from": 0,
+      "to": 20
+     },
+     {
+      "name": "keel at rest (about t35)",
+      "d": 35,
+      "phase": 30,
+      "expr": "part.a-centre.a",
+      "event": "stop",
+      "from": 0,
+      "to": 60
+     },
+     {
+      "name": "trailing pad steps (about t6)",
+      "d": 6,
+      "phase": 6,
+      "expr": [
+       "foot1.a",
+       "foot2.a"
+      ],
+      "event": "start",
+      "from": 0,
+      "to": 20,
+      "pick": "first"
+     },
+     {
+      "name": "hold before the next dart: 30-90 ticks",
+      "d": 60,
+      "phase": 60,
+      "expr": "centre.a",
+      "event": "period",
+      "from": 0,
+      "to": 149,
+      "gap": 20,
+      "min": 1
+     }
+    ]
+   }
   },
   {
    "animal": "float",
@@ -1814,12 +2433,49 @@
    "species": "float",
    "room": "r11",
    "natural": {
-    "t": 33,
+    "t": 30,
     "pin": false
    },
    "pick": "east",
    "ticks": 200,
-   "note": "the clock free through the knock (35 s into low slack)"
+   "note": "the clock free through the knock (cycle 1: the knock lands near t 31.3; round 2 started at t 33, after it)",
+   "design": {
+    "anchor": {
+     "simEvent": "knock",
+     "expr": "changed",
+     "event": "first",
+     "value": 8,
+     "why": "its own dark tick: the first tick after the knock its gut changes (8 px or more)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "hull dips 1 px on its dark tick",
+      "d": 0,
+      "phase": 6,
+      "expr": "centre.y",
+      "event": "start",
+      "from": -1,
+      "to": 12
+     },
+     {
+      "name": "hull back up after 6 ticks",
+      "d": 6,
+      "phase": 6,
+      "expr": "centre.y",
+      "event": "stop",
+      "from": 0,
+      "to": 30
+     },
+     {
+      "name": "the next Float of the raft goes dark 18 ticks later",
+      "d": 18,
+      "phase": 18,
+      "expr": null,
+      "event": "pairGap"
+     }
+    ]
+   }
   },
   {
    "animal": "stud",
@@ -1831,19 +2487,63 @@
    },
    "waitFor": {
     "behaviour": 1,
-    "max": 3600
+    "max": 5400,
+    "lasting": 70
    },
    "ticks": 70,
    "tile": [
     24,
     26
-   ]
+   ],
+   "design": {
+    "anchor": {
+     "expr": "centre.a",
+     "event": "start",
+     "from": 0,
+     "why": "the first hop tick (iron: 1 px in one tick)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "rim jolt t1-2 (changed pixels)",
+      "d": 1,
+      "phase": 2,
+      "expr": "changed",
+      "event": "first",
+      "from": 1,
+      "to": 4
+     },
+     {
+      "name": "hop period 18-22 ticks",
+      "d": 20,
+      "phase": 20,
+      "expr": "centre.a",
+      "event": "period",
+      "from": -1,
+      "to": 69,
+      "gap": 4,
+      "min": 1
+     },
+     {
+      "name": "slot NARROW (0.5-1.5) on t-2 before the hop",
+      "d": -2,
+      "phase": 1,
+      "expr": "slot",
+      "event": "value",
+      "range": [
+       0.5,
+       1.5
+      ]
+     }
+    ]
+   },
+   "note": "a creeping Stud that creeps for 70 ticks or more (no spawn, no order)"
   },
   {
    "animal": "stud",
    "action": "clamp",
    "species": "stud",
-   "room": "r11",
+   "room": "r31",
    "natural": {
     "t": 20
    },
@@ -1851,20 +2551,103 @@
     "species": "stud",
     "pick": "west",
     "dx": -5,
-    "dy": 0
+    "dy": 0,
+    "after": true,
+    "same": true
    },
    "glow": 1,
    "ticks": 60,
    "script": [
     {
-     "at": 6,
+     "at": 0,
      "input": {
-      "moveX": 1
+      "moveX": 1,
+      "jump": true,
+      "jumpPressed": true
      },
-     "ticks": 54
+     "ticks": 60
     }
    ],
-   "note": "the lit player walks past it"
+   "note": "a grazing Stud in r31 (30 ticks of grazing at least, with an open tile 5 to the west), then the lit player is put there and jumps past it: the landing's thud and its shadow (Mo1: the flare, the slit and the peek show only from an open slot); a trial run checks it clamps (else the next grazing Stud), then the world is replayed from the seed for the sheet",
+   "design": {
+    "anchor": {
+     "expr": "slot",
+     "event": "cross",
+     "value": 2.45,
+     "op": ">=",
+     "from": 0,
+     "why": "the flare to WIDE (clamp t0)"
+    },
+    "rest": -2,
+    "keys": [
+     {
+      "name": "flare: WIDE t0-2",
+      "d": 0,
+      "phase": 3,
+      "expr": "slot",
+      "event": "cross",
+      "from": -1,
+      "to": 4,
+      "value": 2.25,
+      "op": ">="
+     },
+     {
+      "name": "WIDE to NARROW (t3)",
+      "d": 3,
+      "phase": 3,
+      "expr": "slot",
+      "event": "cross",
+      "from": 0,
+      "to": 10,
+      "value": 1.5,
+      "op": "<"
+     },
+     {
+      "name": "SHUT (t4)",
+      "d": 4,
+      "phase": 1,
+      "expr": "slot",
+      "event": "cross",
+      "from": 0,
+      "to": 10,
+      "value": 0.5,
+      "op": "<"
+     },
+     {
+      "name": "overshoot: 1 px dark slit (t5-6)",
+      "d": 5,
+      "phase": 2,
+      "expr": "changed",
+      "event": "first",
+      "from": 5,
+      "to": 9
+     },
+     {
+      "name": "settle: SHUT, flush (t7)",
+      "d": 7,
+      "phase": 2,
+      "expr": "changed",
+      "event": "last",
+      "from": 5,
+      "to": 14
+     }
+    ]
+   },
+   "pick": "west",
+   "waitFor": {
+    "behaviour": 0,
+    "max": 5400,
+    "lasting": 30
+   },
+   "expect": {
+    "behaviour": 3,
+    "within": 54,
+    "input": {
+     "moveX": 1,
+     "jump": true,
+     "jumpPressed": true
+    }
+   }
   },
   {
    "animal": "lintel",
@@ -1877,7 +2660,99 @@
    "orderRel": {
     "goalDX": 60
    },
-   "ticks": 130
+   "ticks": 130,
+   "design": {
+    "anchor": {
+     "expr": "pos.a",
+     "event": "start",
+     "from": 0,
+     "minus": 12,
+     "why": "the carry (the sim moves the beam) starts on t12, after 12 ticks of anticipation"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "anticipation: beam drawn 1 px back (t0)",
+      "d": 0,
+      "phase": 12,
+      "expr": "act0.a",
+      "event": "start",
+      "from": -6,
+      "to": 12
+     },
+     {
+      "name": "trailing stilt lifts (t15)",
+      "d": 15,
+      "phase": 27,
+      "expr": [
+       "foot1.a",
+       "foot2.a"
+      ],
+      "event": "start",
+      "from": 0,
+      "to": 60,
+      "pick": "first"
+     },
+     {
+      "name": "passing: beam over the midpoint, +6 px (t24)",
+      "d": 24,
+      "phase": 24,
+      "expr": "pos.a",
+      "event": "cross",
+      "from": 0,
+      "to": 60,
+      "value": 6,
+      "op": ">=",
+      "rel": true
+     },
+     {
+      "name": "carry ends at +12 (t36)",
+      "d": 36,
+      "phase": 24,
+      "expr": "pos.a",
+      "event": "stop",
+      "from": 0,
+      "to": 60
+     },
+     {
+      "name": "contact: the pad plants (t42)",
+      "d": 42,
+      "phase": 27,
+      "expr": [
+       "foot1.a",
+       "foot2.a"
+      ],
+      "event": "stop",
+      "from": 0,
+      "to": 58,
+      "pick": "first"
+     },
+     {
+      "name": "beam drops 1 px on the planted leg (t43)",
+      "d": 43,
+      "phase": 11,
+      "expr": "act0.y",
+      "event": "max",
+      "from": 36,
+      "to": 56
+     },
+     {
+      "name": "step cycle: 60 ticks (pad lifts of either stilt)",
+      "d": 60,
+      "phase": 60,
+      "expr": [
+       "foot1.a",
+       "foot2.a"
+      ],
+      "event": "period",
+      "from": -80,
+      "to": 129,
+      "gap": 10,
+      "min": 1,
+      "union": true
+     }
+    ]
+   }
   },
   {
    "animal": "lintel",
@@ -1890,7 +2765,66 @@
    "order": {
     "strike": true
    },
-   "ticks": 60
+   "ticks": 60,
+   "design": {
+    "anchor": {
+     "expr": "act1.y",
+     "event": "firstStep",
+     "value": 3,
+     "from": 0,
+     "minus": 28,
+     "why": "the drop starts on t28 (the comb at 7.7 px a tick)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "light first: the pits change (t0)",
+      "d": 0,
+      "phase": 6,
+      "expr": "changed",
+      "event": "first",
+      "from": -6,
+      "to": 10
+     },
+     {
+      "name": "the gate starts to rise (t6)",
+      "d": 6,
+      "phase": 10,
+      "expr": "centre.y",
+      "event": "start",
+      "from": 0,
+      "to": 20
+     },
+     {
+      "name": "risen 2 px and held (t16)",
+      "d": 16,
+      "phase": 10,
+      "expr": "centre.y",
+      "event": "min",
+      "from": 0,
+      "to": 27
+     },
+     {
+      "name": "the comb stops dead (t34)",
+      "d": 34,
+      "phase": 6,
+      "expr": "act1.y",
+      "event": "lastStep",
+      "from": 26,
+      "to": 40,
+      "value": 3
+     },
+     {
+      "name": "the beam sunk 22 px (t37)",
+      "d": 37,
+      "phase": 9,
+      "expr": "centre.y",
+      "event": "max",
+      "from": 26,
+      "to": 50
+     }
+    ]
+   }
   },
   {
    "animal": "lintel",
@@ -1910,7 +2844,107 @@
     }
    ],
    "ticks": 80,
-   "axis": "y"
+   "axis": "y",
+   "design": {
+    "anchor": {
+     "expr": "act1.y",
+     "event": "firstStep",
+     "value": -1,
+     "from": 0,
+     "minus": 12,
+     "why": "the comb starts up on t12 (after a 12-tick dip)"
+    },
+    "rest": -1,
+    "axis": "y",
+    "keys": [
+     {
+      "name": "anticipation: the beam dips 1 px more (t0-12)",
+      "d": 12,
+      "phase": 12,
+      "expr": "centre.y",
+      "event": "max",
+      "from": 0,
+      "to": 14
+     },
+     {
+      "name": "the comb rises at a steady 1.5 px a tick to t42",
+      "d": 42,
+      "phase": 30,
+      "expr": "act1.y",
+      "event": "lastStep",
+      "from": 12,
+      "to": 79,
+      "value": -1
+     },
+     {
+      "name": "stop: the comb 1 px past up (t42)",
+      "d": 42,
+      "phase": 2,
+      "expr": "act1.y",
+      "event": "min",
+      "from": 30,
+      "to": 70
+     },
+     {
+      "name": "the beam risen (t42)",
+      "d": 42,
+      "phase": 30,
+      "expr": "centre.y",
+      "event": "stop",
+      "from": 12,
+      "to": 79
+     }
+    ]
+   }
+  },
+  {
+   "animal": "lintel",
+   "action": "duck",
+   "species": "lintel",
+   "room": "r21",
+   "natural": {
+    "t": 34,
+    "pin": false
+   },
+   "waitFor": {
+    "behaviour": 5,
+    "max": 900
+   },
+   "ticks": 300,
+   "axis": "x",
+   "note": "the procession under r21's low roof (no spawn, no order)",
+   "design": {
+    "anchor": {
+     "expr": "centre.y",
+     "event": "firstStep",
+     "value": 1,
+     "from": 0,
+     "minus": 12,
+     "why": "the beam first sinks 1 px in a tick (duck action t12, after 12 ticks of anticipation)"
+    },
+    "rest": -1,
+    "keys": [
+     {
+      "name": "anticipation: hips rise 1 px (t0-12)",
+      "d": 6,
+      "phase": 12,
+      "expr": "centre.y",
+      "event": "min",
+      "from": 0,
+      "to": 12
+     },
+     {
+      "name": "hips at their lowest, down to the clearance (t42)",
+      "d": 42,
+      "phase": 30,
+      "expr": "centre.y",
+      "event": "max",
+      "from": 0,
+      "to": 150
+     }
+    ],
+    "note": "knees and pads are not keyed: the Lintel walks while it ducks, so its knees move on every step"
+   }
   }
  ],
  "phone": {
@@ -1994,7 +3028,7 @@
   "frameMs": {
    "median": 16.7,
    "p95": 33.4,
-   "max": 50.0
+   "max": 50
   },
   "syncMs": 22.9,
   "cpuMeanSum": 0.333,
@@ -2012,7 +3046,7 @@
    "seconds": 11.2
   },
   "cut": {
-   "cpuMs": 2.0,
+   "cpuMs": 2,
    "roomBytes": 1152000,
    "roomBytesNext2": 1152000,
    "glBytes": 1387264
@@ -2039,5 +3073,41 @@
    "game": 351905,
    "debug": 21564
   }
+ },
+ "modelSheet": {
+  "_note": "MOTION.md 7.5: each animal's body box on refs/ref-5-creatures.png (1x px, x0 y0 x1 y1), from the body masks of tools/ecosystem-world/concept/ref5_creatures.py (pl, stOpen, flA, ltA); the rest pose passes when its box is within 10 % of this one in width and in height.",
+  "player": [
+   114,
+   74,
+   133,
+   79
+  ],
+  "stud": [
+   120,
+   47,
+   124,
+   51
+  ],
+  "float": [
+   20,
+   141,
+   38,
+   150
+  ],
+  "lintel": [
+   5,
+   73,
+   53,
+   170
+  ]
+ },
+ "moments": {
+  "_note": "Round 2 polish (CRITICS 3.7): capture.mjs moments watches each room for `tides` whole tides from the seed (the view in the den the game opens in until the first low slack places the stock, cycle 1 t 0, then cut to the room), no spawn, no order; the player on the room's scenario tile at an ember (glow), so its light lures nothing",
+  "rooms": [
+   "r11",
+   "r31"
+  ],
+  "tides": 3,
+  "glow": 0.05
  }
 }

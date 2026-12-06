@@ -21,6 +21,7 @@ into 4.5; until then this section is the format. Who uses each item is in
 | a drowned room's light | header `light ref-2` or `light ref-6` **(round 2, lane P's request)** | The reference whose ambient light a drowned room takes (`roomLight()` in `world/roomfile.ts`; `light/lightbake.ts` reads it). r12 `ref-2`; r02, r22, r32 `ref-6`. Only a drowned room may name one |
 | louvre bars | `bars=<N>` and optional `open=<fraction>` (default 0.72) on a `grille` **(new, B2)** | The parser writes the grille as N grilles across its box, slot i at `x + round(i * w / N)`, `round(w / N * open)` tiles wide with at least a tile of masonry between, each with `bar=i/N`. So the roof throws N separate bars of light (r10's louvre: six) and not one wedge; the light bake, the slot the baker opens and the painter see N ordinary grilles |
 | colonnade far hall | `farhall` with `kind=colonnade`, optional `gap=<tiles>`, `lintel=<row>` **(round 2, B3)** | Square far piers under a flat lintel, standing on a floor line, redrawn at each step toward `vp` (RULINGS R12, AD4): piers run from the lintel to the floor in air and through every water band; under the floor line the hall is open (water at flood). `gap` is the clear width between far piers (default 1.6 x the box's half-width), `pitch` the pier spacing, `lintel` the far lintel's soffit (default the box's top row). A farhall over no arch or bay opens the back wall only where nothing nearer stands; a nearer surface painted over it takes light again |
+| arcade far hall | `farhall` with `kind=arcade`, optional `gap=<tiles>`, `pitch=<tiles>`, `lintel=<row>` **(round 2 polish, A2)** | Round-headed far arches on piers (ref-6's east end; RULINGS R12 "arcades in flat steps"): the crown of each far arch stands at the `lintel` row, its half-width is `gap` x 2.5 px, piers every `pitch`; the arcade stands on a floor line like the colonnade's and is open under it (water at flood). r02's far hall |
 | string under a machine | `!` inside a machine's box, under its body **(round 2, B3)** | Validator rule 5 accepts a string whose tile above lies in a machine's box (a painted lower edge lies inside its box: r11's leaf ends at row 23 of a box to row 30); the bake puts the lip beads on the painted edge up to 3 px above the tile |
 | timed door | `timed=clack` on a `door` prop **(new)** | The clock moves this door: open from the start of low slack until the priming knock (`TideState.knocked` false), shut for the rest of the cycle. r22's clack |
 | pushed door | `opens-from=<side>` on a `door` prop (unchanged syntax) | Shut until the player pushes it from that side, then open for good. r22's flap |
@@ -35,3 +36,13 @@ move up or down needs a passage as wide as the body that makes it: swimming `cei
 (2 tiles: a two-tile water shaft passes, a one-tile one does not), climbing a rung, chain or wall
 `ceil(CLIMB_W / 5)` (1), falling and jumping `ceil(RUN_W / 5)` (3). A leap out of water climbs
 `1 + floor((LEAP - e) / 5)` rows (2 for LEAP 10: a rim one tile above the line, not two).
+
+## Round 2 polish (A2)
+
+- `Baker.sprout` paints a colony seeded in play (bake/flora.ts `growSprout`): a seam on the brick
+  joints within 7 px of the site's tile, or the one or two free rivet heads within 8 px, E1-E3
+  exact pixels with the usual biomass thresholds, never above the crust (+4 px), on a far step or on
+  another colony's pixels. It appends the site to the bake and makes its group an unsolved
+  `'sprout'` group for `LightBaker.resolve`. False when nothing can grow there.
+- A `door` with `timed=clack` paints its box as an open passage (K0 throat, K1 rim, S1 sill), which
+  the mover's shut plate covers: open and shut differ in value at 1x.

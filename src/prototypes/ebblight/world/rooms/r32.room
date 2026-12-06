@@ -10,6 +10,13 @@
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
 #   Second pass: `+` (44,22) on the bar-screen's frame (flood food pixels 0.44 % -> 0.51 %; a second
 #   at (48,27) pushed the low still past 1.2 % over L* 70).
+# - round 2 polish (A2, "Floats starve in r32"): a string `!` (19,33) by the west Floats (14,31),
+#   rising from the bed through the low line, and a seam `*` (32,32) on the bed under the low line
+#   (emitters at high 0.49 % -> 0.53 %). Strings by the east Floats (51,33), (55,33) were tried: r32
+#   then fed more Floats than its pools hold, and the soak logged 82,000 tide migrations in 20 tides
+#   (the overflow riding r22 <-> r12 and back), so they are out. The far
+#   colonnade was tried higher (rows 13-32, under the lid as A1 asked): the low still's dark band
+#   fell under 55 %, so it stays at rows 20-32.
 id r32
 name Outfall
 biome drowned
@@ -68,8 +75,8 @@ grid
 ...........................................H..........+.......##
 ...........................................H..+...............##
 ..............f.............========.......H......f.......+...##
-...........................................H..................##
-##...........!......c...*.s......*.......*.H......s!..........##
+................................*..........H..................##
+##.................!c...*.s......*.......*.H......s...........##
 ################################################################
 ################################################################
 end

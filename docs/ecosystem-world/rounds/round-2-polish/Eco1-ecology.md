@@ -29,6 +29,15 @@ strikes when it is hungry and prey is under its span. Aim: in r11 held in view, 
 low slack and about half of them catches; the unwatched catch rate set to the watched one as R13
 asks; the soak still passing.
 
+**Two more findings, from the rooms and tools builders.** (1) Floats over a room's pool capacity
+shuttle between rooms on every tide step: with two more strings in r32 a soak logged 82,000
+migrations in 20 tides and the census hit its ceiling of 60. A Float that has just been carried
+stays where it lands until the tide's next phase. (2) In the procession at the knock a Lintel
+walks into r21 and stands stuck at about x 135, y 149 from t 46 to the end of high slack (the
+moments capture shows it; S1 saw the same stall on r21's mound). You own `species/lintel.ts` for
+this as well: find whether it is the route (`eco/nav.ts`) or the walk, and fix it, so every live
+Lintel is at the roost at every high slack.
+
 Deliver a Float that circulates: carried down on the ebb and back up on the flood through the
 same water links, so no room is a sink; a census of 30 to 50; births within 10 % of deaths; no
 room where more than a third of the map's Float starvations happen. No Lintel starves in 20 tides

@@ -4,6 +4,9 @@
 #   on its rims and bolt circles (placed by the rivet heads each one reaches).
 #   Second pass: `+` (32,14) on the disc's upper rim and (39,25) on its east flank, so the low-tide
 #   still carries its 0.5 % of food pixels (0.44 % before).
+# - round 2 polish (A2, R12 "far halls are arcades in flat steps"): the far hall is `kind=arcade`
+#   (round-headed arches on piers, crowns at row 4, four steps), not the flat colonnade bays, so
+#   ref-6's receding arcade shows behind the disc at low water and as lit arches at flood.
 id r02
 name Low Beds
 biome drowned
@@ -28,7 +31,7 @@ prop pier L2 46 6 5 28
 # the disc, so at
 # flood the disc and the piers stand dark in lit water. It stops above row 27, where the beds' seam
 # colonies grow on brick.
-prop farhall L0 17 6 46 21 kind=colonnade vp=40,20 steps=0.62,0.38,0.23 lit=0 pitch=32 gap=27 lintel=8
+prop farhall L0 17 6 46 21 kind=arcade vp=40,20 steps=0.62,0.38,0.23,0.14 lit=0 pitch=11 gap=9 lintel=4
 prop arch L1 30 2 16 5 kind=vault-crown
 prop gauge L1 58 6 1 28
 grid

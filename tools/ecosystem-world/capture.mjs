@@ -33,6 +33,8 @@
 //   enter       [--room r11]                                 check 6: entering a room, leaving and returning (no spawn)
 //   walk                                                     real input across every link both ways at low and high, dens, secrets
 //   principles  [--only player-run,...]                      R14 principles sheets: onion skin, spacing, volume, timing (MOTION.md 7)
+//               round 2 polish: designed against measured ticks, key-pose stills beside ref-5, contrast per part, every pair
+//   moments     [--rooms r11,r31] [--tides 3]                CRITICS 3.7: CREATURES 5's ten moments watched unprompted from the seed
 //   sheets      [--only sheet-a,sheet-b]                     the motion contact sheets of scenarios.json
 //   refcheck                                                 measure.py against eblib on every reference
 //   all         [--name round-2] [--strict]                  everything above, and the soak log if soak.mjs exists
@@ -1935,33 +1937,58 @@ async function pickCreature(s, o) {
   }, o);
 }
 
+/** In the page: the open tile (the player fits: it and the one above open) nearest (tx + dx, ty + dy)
+ *  on the dx side of tx, or null. `solid` is __eb.tiles(room).solid. */
+const BESIDE_TILE = (solid, tx, ty, dx, dy) => {
+  const free = (x, y) => x >= 1 && y >= 1 && x < 63 && y < 35 && solid[y * 64 + x] === '.' && solid[(y - 1) * 64 + x] === '.';
+  if (free(tx + dx, ty + dy)) return [tx + dx, ty + dy];
+  let best = null, bd = Infinity;
+  for (let ey = -4; ey <= 4; ey++) for (let ex = -3; ex <= 3; ex++) {
+    const x = tx + dx + ex, y = ty + dy + ey, d = Math.abs(ex) + Math.abs(ey) * 1.5;
+    if (free(x, y) && Math.sign(x - tx) === Math.sign(dx || 1) && d < bd) { bd = d; best = [x, y]; }
+  }
+  return best;
+};
+
 /** Stage a scene from a scenarios.json entry: natural start or a pinned setup; the creature found
- *  (never spawned unless the entry says spawn); preroll input; wait for a behaviour. Returns the id. */
-async function stage(s, e) {
+ *  (never spawned unless the entry says spawn); preroll input; wait for a behaviour. Returns the id.
+ *  Round 2 polish: waitFor.lasting N takes the first creature whose run of that behaviour lasts N
+ *  ticks or more (the world is replayed from its seed to the run's first tick, so the sheet starts
+ *  there); beside.after places the player beside the creature after the wait (a grazing Stud found
+ *  first, then the lit player walks past it), and beside.same uses that creature. */
+async function stage(s, e, replayAt = -1, exclude = []) {
   if (e.natural) await natural(s, { room: e.room, t: e.natural.t ?? 20, tile: e.tile, pin: e.natural.pin !== false, glow: e.glow });
   else await setup(s, { room: e.room, tide: e.tide ?? 'low', tile: e.tile, glow: e.glow });
   if (e.release) await s.page.evaluate((t) => { window.__eb.tide(t); window.__eb.tide(null); }, e.release);
   let id = 0;
-  if (e.species && e.species !== 'player') {
+  if (e.species && e.species !== 'player' && (!e.waitFor || e.waitFor.same)) {
     id = await pickCreature(s, { room: e.room, species: e.species, pick: e.pick, behaviour: e.behaviour, spawn: e.spawn });
     if (id < 0) return { id: -1, why: `no ${e.species}${e.behaviour !== undefined ? ` doing ${behaviourName(e.species, e.behaviour)}` : ''} in ${e.room}` };
   }
-  if (e.beside) {
+  const beside = async (target) => {
     // the player placed beside a creature of the room (e.g. a Stud to pry, a Float to startle): dx, dy tiles
     const b = e.beside;
     const ok = await s.page.evaluate((o) => {
       const eb = window.__eb;
-      let cs = eb.list(o.room).filter((c) => c.species === o.species && c.real);
+      let cs = eb.list(o.room).filter((c) => c.species === o.species && c.real && (o.target < 0 || c.id === o.target));
       if (o.pick === 'east') cs.sort((a, b) => b.wx - a.wx); else if (o.pick === 'west') cs.sort((a, b) => a.wx - b.wx);
       if (!cs.length) return null;
       const c = cs[0];
-      eb.go(o.room, Math.round((c.wx % 320) / 5) + o.dx, Math.round((c.wy % 180) / 5) + o.dy);
+      // the tile asked for, else the nearest open one round it on the same side (go() puts the
+      // player on a safe tile elsewhere when the one asked for is solid)
+      const besideTile = new Function(`return (${o.fn})`)();
+      const best = besideTile(eb.tiles(o.room).solid, Math.round((c.wx % 320) / 5), Math.round((c.wy % 180) / 5), o.dx, o.dy) ?? [Math.round((c.wx % 320) / 5) + o.dx, Math.round((c.wy % 180) / 5) + o.dy];
+      eb.go(o.room, best[0], best[1]);
       eb.glow(o.glow);
       eb.step(2);
       return c.id;
-    }, { room: e.room, species: b.species, pick: b.pick, dx: b.dx ?? -3, dy: b.dy ?? 0, glow: e.glow ?? 1 });
-    if (ok === null) return { id: -1, why: `no ${b.species} in ${e.room} to stand beside` };
-    if (e.species === b.species) id = ok;
+    }, { room: e.room, species: b.species, pick: b.pick, dx: b.dx ?? -3, dy: b.dy ?? 0, glow: e.glow ?? 1, target: target ?? -1, fn: BESIDE_TILE.toString() });
+    return ok;
+  };
+  if (e.beside && !e.beside.after) {
+    const ok = await beside();
+    if (ok === null) return { id: -1, why: `no ${e.beside.species} in ${e.room} to stand beside` };
+    if (e.species === e.beside.species) id = ok;
   }
   if (e.orderRel) {
     const g = await s.page.evaluate((o) => { const c = window.__eb.list().find((x) => x.id === o.id); return c ? c.wx + o.dx : null; }, { id, dx: e.orderRel.goalDX });
@@ -1972,20 +1999,447 @@ async function stage(s, e) {
     for (const seg of Array.isArray(e.pre) ? e.pre : [{ ticks: e.pre, input: {} }]) await s.page.evaluate((g) => { window.__eb.input(g.input ?? {}, g.ticks); window.__eb.step(g.ticks); }, seg);
   }
   if (e.waitFor) {
-    // the first of its species in the room to do it (or the one picked, with waitFor.same)
-    const w = await s.page.evaluate((o) => {
+    if (replayAt >= 0) {
+      // the replay: the same world from its seed, stepped to the tick the chosen run began
+      await s.page.evaluate((n) => window.__eb.step(n), replayAt);
+      id = e.waitFor.lastingId;
+    } else {
+      // the first of its species in the room to do it (or the one picked, with waitFor.same); with
+      // lasting, the first whose run of it lasts that long
+      const w = await s.page.evaluate((o) => {
+        const eb = window.__eb;
+        const runs = new Map();
+        for (let t = 0; t < o.max; t++) {
+          const cs = eb.list(o.room).filter((x) => x.species === o.species && x.real && (!o.same || x.id === o.id));
+          if (!o.lasting) {
+            const c = cs.find((x) => x.behaviour === `b${o.b}`);
+            if (c) return { id: c.id, t };
+          } else {
+            const besideTile = o.fn ? new Function(`return (${o.fn})`)() : null, solid = o.fn ? eb.tiles(o.room).solid : null;
+            for (const c of cs) {
+              if (o.exclude.includes(c.id)) continue;
+              if (besideTile && !besideTile(solid, Math.round((c.wx % 320) / 5), Math.round((c.wy % 180) / 5), o.bdx, o.bdy)) continue;
+              if (c.behaviour === `b${o.b}`) { if (!runs.has(c.id)) runs.set(c.id, t); if (t - runs.get(c.id) + 1 >= o.lasting) return { id: c.id, t: runs.get(c.id) }; }
+              else runs.delete(c.id);
+            }
+          }
+          eb.step(1);
+        }
+        return null;
+      }, { room: e.room, species: e.species, b: e.waitFor.behaviour, max: e.waitFor.max ?? 3600, same: !!e.waitFor.same, id, lasting: e.waitFor.lasting ?? 0, fn: e.beside?.after ? BESIDE_TILE.toString() : null, bdx: e.beside?.dx ?? -3, bdy: e.beside?.dy ?? 0, exclude });
+      if (!w) return { id: -1, why: `no ${e.species} in ${e.room} did ${behaviourName(e.species, e.waitFor.behaviour)}${e.waitFor.lasting ? ` for ${e.waitFor.lasting} ticks running` : ''} within ${e.waitFor.max ?? 3600} ticks` };
+      if (e.waitFor.lasting) return stage(s, { ...e, waitFor: { ...e.waitFor, lastingId: w.id } }, w.t, exclude);
+      id = w.id;
+    }
+  }
+  if (e.beside?.after) {
+    const ok = await beside(e.beside.same ? id : -1);
+    if (ok === null) return { id: -1, why: `no ${e.beside.species} in ${e.room} to stand beside after the wait` };
+    if (e.species === e.beside.species && !e.beside.same) id = ok;
+  }
+  if (e.expect && !e.expectChecked) {
+    // a trial (round 2 polish): does this creature do the expected behaviour under the sheet's
+    // input within `within` ticks? If not, the next candidate (at most 8); the world is replayed
+    // from its seed for the one kept, so the sheet starts from the same state as the trial
+    const did = await s.page.evaluate((o) => {
       const eb = window.__eb;
-      for (let t = 0; t < o.max; t++) {
-        const c = eb.list(o.room).find((x) => x.species === o.species && x.real && x.behaviour === `b${o.b}` && (!o.same || x.id === o.id));
-        if (c) return { id: c.id, t };
-        eb.step(1);
-      }
-      return null;
-    }, { room: e.room, species: e.species, b: e.waitFor.behaviour, max: e.waitFor.max ?? 3600, same: !!e.waitFor.same, id });
-    if (!w) return { id: -1, why: `no ${e.species} in ${e.room} did ${behaviourName(e.species, e.waitFor.behaviour)} within ${e.waitFor.max ?? 3600} ticks` };
-    id = w.id;
+      eb.input(o.input, o.within);
+      for (let t = 0; t < o.within; t++) { eb.step(1); if (eb.list().find((c) => c.id === o.id)?.behaviour === `b${o.b}`) { eb.input({}, 0); return true; } }
+      eb.input({}, 0);
+      return false;
+    }, { id, input: e.expect.input ?? {}, within: e.expect.within ?? 60, b: e.expect.behaviour });
+    if (did) return stage(s, { ...e, expectChecked: true, waitFor: e.waitFor ? { ...e.waitFor, lastingId: undefined } : e.waitFor }, -1, exclude);
+    if (exclude.length >= 7) return { id: -1, why: `no candidate did ${behaviourName(e.species, e.expect.behaviour)} under the sheet's input (tried ${[...exclude, id].map((x) => `#${x}`).join(', ')})` };
+    log(`  #${id} did not ${behaviourName(e.species, e.expect.behaviour)} in the trial; the next candidate`);
+    return stage(s, { ...e, waitFor: e.waitFor ? { ...e.waitFor, lastingId: undefined } : e.waitFor }, -1, [...exclude, id]);
   }
   return { id };
+}
+
+/* ---------- round 2 polish (CRITICS 3.7): the ten moments, watched unprompted ---------- */
+
+/** CREATURES.md 5's ten moments, by number: what the watcher looks for (with the species built
+ *  now: Float, Stud, Lintel; the Turnkey, the Shutter and the Caisson are not in the game). */
+const MOMENTS = {
+  1: 'The curtain eaten short: at low water two or more Floats sit under a bead-string\'s tip (within 9 px across, below its anchor: CREATURES 2.1\'s nibble) for 5 s',
+  2: 'The doorway drops: a Lintel takes a Float (a death by a Lintel); the rest of the raft darts away (startle) within 1 s',
+  3: 'The procession: at the priming knock, before the water moves, a Lintel walks (5 px or more before the level has risen 1 px), then leaves its room',
+  4: 'The wave of slots: three or more Studs clamp within 1 s, in order along the wall, each 2 ticks or more after the one before (the hand-wheel half needs the Turnkey)',
+  5: 'The prying: needs the Turnkey (not in the game)',
+  6: 'Too long in the shallows: needs the Shutter (not in the game)',
+  7: 'The light-fall: a Float starves (its light leaks); then Studs converge on the fall (2 more within 30 px in 20 s), then a colony sprouts in the room',
+  8: 'The lit ship: needs the Caisson (not in the game)',
+  9: 'Slack water: at high slack two or more Floats doze at once; then seedlings are released',
+  10: 'Stranded: at low water a Float is stranded in a closed pool (the Turnkey\'s reach needs the Turnkey)',
+};
+const MOMENTS_MISSING = { 5: 'turnkey', 6: 'shutter', 8: 'caisson' };
+
+/** The page side of the watch: steps `n` ticks one at a time, looking for the moments in the
+ *  visible room, and snaps the frame of the first sighting of each part. State lives in
+ *  window.__mom between calls. */
+const WATCH = (o) => {
+  const eb = window.__eb;
+  const M = (window.__mom ??= { hits: [], seen: {}, knock: null, clampStarts: [], prevB: {}, under: 0, falls: [], level0: null, startT: eb.tick(), frames: 0 });
+  const room = o.room, ox = Number(room[1]) * 320, oy = Number(room[2]) * 180;
+  const strings = eb.sites(room).filter((x) => x.kind === 'string').map((x) => ({ x: ox + x.tx * 5 + 2.5, y: oy + x.ty * 5 }));
+  const hit = (m, part, detail, snap = true) => {
+    const key = `${m}${part}`;
+    const t = eb.tideState();
+    const h = { moment: m, part, tick: eb.tick(), cycle: t.cycle, t: +t.t.toFixed(1), phase: t.phase, detail };
+    M.hits.push(h);
+    if (!M.seen[key] && snap && M.frames < 40) { eb.render(); h.frame = eb.snapshot(1); M.frames++; }
+    M.seen[key] = (M.seen[key] ?? 0) + 1;
+  };
+  for (let k = 0; k < o.n; k++) {
+    eb.step(1);
+    const tick = eb.tick(), tide = eb.tideState();
+    const cs = eb.list(room).filter((c) => c.real && c.species !== 'player');
+    const floats = cs.filter((c) => c.species === 'float'), studs = cs.filter((c) => c.species === 'stud'), lintels = cs.filter((c) => c.species === 'lintel');
+    const evs = eb.events();
+    for (const e of evs) {
+      if (e.kind === 'death' && e.species === 1 && e.wx >= ox && e.wx < ox + 320 && e.wy >= oy && e.wy < oy + 180) {
+        const by = e.by > 0 ? eb.list().find((c) => c.id === e.by) : null;
+        if (by && by.species === 'lintel' && !M.pendingStrike) { M.pendingStrike = { tick, wx: e.wx, wy: e.wy, by: e.by, raft: floats.map((f) => f.id) }; if (!M.seen['2'] && M.frames < 40) { eb.render(); M.pendingStrike.frame = eb.snapshot(1); M.frames++; } }
+        if (e.by < 0) M.falls.push({ tick, wx: e.wx, wy: e.wy, studs0: studs.filter((s) => Math.hypot(s.wx - e.wx, s.wy - e.wy) <= 30).length, converged: false });
+        if (e.by < 0) hit(7, 'a', `a Float starved at (${Math.round(e.wx - ox)}, ${Math.round(e.wy - oy)}): its light-fall`);
+      }
+      if (e.kind === 'knock') { M.knock = { tick, level: tide.level, lintels: lintels.map((l) => ({ id: l.id, wx: l.wx, wy: l.wy })), walked: false }; }
+    }
+    // 2: the strike, then the raft scatters
+    if (M.pendingStrike && tick - M.pendingStrike.tick <= 60) {
+      const fled = floats.filter((f) => f.behaviour === 'b3').length;
+      if (fled >= 1 || tick - M.pendingStrike.tick === 60) {
+        const fr = M.pendingStrike.frame;
+        hit(2, '', `Lintel #${M.pendingStrike.by} took a Float at (${Math.round(M.pendingStrike.wx - ox)}, ${Math.round(M.pendingStrike.wy - oy)}) on tick ${M.pendingStrike.tick} (the frame); ${fled} of the raft darting (startle) ${tick - M.pendingStrike.tick} ticks later`, !fr);
+        if (fr) { M.hits[M.hits.length - 1].frame = fr; M.hits[M.hits.length - 1].tick = M.pendingStrike.tick; }
+        M.pendingStrike = null;
+      }
+    } else M.pendingStrike = null;
+    // 3: the procession
+    if (M.knock && !M.knock.walked && tick - M.knock.tick <= 600) {
+      for (const l0 of M.knock.lintels) {
+        const l = lintels.find((x) => x.id === l0.id) ?? eb.list().find((x) => x.id === l0.id);
+        if (!l) continue;
+        const moved = Math.hypot(l.wx - l0.wx, l.wy - l0.wy);
+        const risen = M.knock.level - tide.level;     // the level is a world y: it rises as it falls in number
+        if (moved >= 5) {
+          M.knock.walked = true;
+          hit(3, 'a', `Lintel #${l.id} walked ${moved.toFixed(0)} px ${tick - M.knock.tick} ticks after the knock, the level ${risen < 1 ? 'not yet risen 1 px' : `already up ${risen.toFixed(1)} px`}${risen < 1 ? '' : ' (late)'}`, true);
+          M.procession = { id: l.id, from: room, risenAtWalk: risen };
+          if (risen >= 1) M.hits[M.hits.length - 1].late = true;
+          break;
+        }
+      }
+    }
+    if (M.procession && !M.procession.left) {
+      const l = eb.list().find((x) => x.id === M.procession.id);
+      if (l && l.room !== room) { M.procession.left = true; hit(3, 'b', `Lintel #${l.id} left ${room} for ${l.room}`, false); }
+    }
+    // 4: a wave of slots: clamp starts
+    for (const s of studs) {
+      const was = M.prevB[s.id];
+      if (s.behaviour === 'b3' && was !== undefined && was !== 'b3') M.clampStarts.push({ id: s.id, tick, x: s.wx, y: s.wy });
+      M.prevB[s.id] = s.behaviour;
+    }
+    for (const f of floats) M.prevB[f.id] = f.behaviour;
+    M.clampStarts = M.clampStarts.filter((c) => tick - c.tick <= 60);
+    if (M.clampStarts.length >= 3 && (M.lastWave ?? -1e9) < tick - 120) {
+      const w = M.clampStarts.slice().sort((a, b) => a.tick - b.tick);
+      const apart = w.every((c, i) => i === 0 || c.tick - w[i - 1].tick >= 2);
+      const dx = w.map((c, i) => (i ? Math.sign(c.x - w[i - 1].x) : 0)).filter((d) => d !== 0);
+      const ordered = dx.length >= 2 && dx.every((d) => d === dx[0]);
+      if (apart && ordered) { M.lastWave = tick; hit(4, '', `${w.length} Studs clamped in order along x over ${w[w.length - 1].tick - w[0].tick} ticks (${w.map((c) => `#${c.id} t+${c.tick - w[0].tick}`).join(', ')})`); }
+    }
+    // 1: the curtain eaten short (low slack or ebb)
+    if ((tide.phase === 0 || tide.phase === 3) && strings.length) {
+      const under = floats.filter((f) => strings.some((st) => Math.abs(f.wx - st.x) <= 9 && f.wy > st.y));
+      M.under = under.length >= 2 ? M.under + 1 : 0;
+      if (M.under === 300) hit(1, '', `${under.length} Floats under the bead-strings' tips for 5 s (${under.map((f) => `#${f.id}`).join(', ')}), phase ${tide.phase === 0 ? 'low slack' : 'ebb'}`);
+    } else M.under = 0;
+    // 7: Studs converge on a fall
+    for (const f of M.falls) {
+      if (f.converged || tick - f.tick > 1200) continue;
+      const n = studs.filter((s) => Math.hypot(s.wx - f.wx, s.wy - f.wy) <= 30).length;
+      if (n - f.studs0 >= 2) { f.converged = true; hit(7, 'b', `${n} Studs within 30 px of the light-fall at (${Math.round(f.wx - ox)}, ${Math.round(f.wy - oy)}) ${tick - f.tick} ticks after it (${f.studs0} at the death)`); }
+    }
+    // 9: slack water
+    if (tide.phase === 2) {
+      const dozing = floats.filter((f) => f.behaviour === 'b5').length;
+      if (dozing >= 2 && !(M.dozeCycle === tide.cycle)) { M.dozeCycle = tide.cycle; hit(9, 'a', `${dozing} Floats dozing at high slack`); }
+    }
+    // 10: stranded
+    if (tide.phase === 0 || tide.phase === 3) {
+      const str = floats.filter((f) => f.behaviour === 'b7');
+      if (str.length && !(M.strandCycle === tide.cycle)) { M.strandCycle = tide.cycle; hit(10, '', `${str.length} Float${str.length > 1 ? 's' : ''} stranded (${str.map((f) => `#${f.id} at (${Math.round(f.wx - ox)}, ${Math.round(f.wy - oy)})`).join(', ')}), ${tide.phase === 0 ? 'low slack' : 'ebb'}`); }
+    }
+    // the eco log: sprouts (7c) and seedlings (9b) in this room
+    if (tick % 30 === 0) {
+      for (const line of eb.ecoLog()) {
+        if (new RegExp(`^\\d+ sprout ${room}\\b`).test(line) && M.falls.length) hit(7, 'c', line.replace(/^\d+ /, ''));
+        if (new RegExp(`^\\d+ spawn \\d+ float seedlings? in ${room}\\b`).test(line) && (tide.phase === 2 || tide.phase === 3)) hit(9, 'b', line.replace(/^\d+ /, ''));
+      }
+    }
+  }
+  const out = M.hits.splice(0);
+  return { hits: out, tick: eb.tick(), tide: eb.tideState() };
+};
+
+async function cmdMoments(s, o = {}) {
+  const cfg = SC.moments ?? { rooms: ['r11', 'r31'], tides: 3, glow: 0.05 };
+  const rooms = o.rooms ?? list('rooms', cfg.rooms);
+  const tides = o.tides ?? num('tides', cfg.tides ?? 3);
+  const dir = join(outDir, 'moments');
+  const all = [];
+  for (const room of rooms) {
+    const t0 = Date.now();
+    // from the seed: the view stays in the den the game opens in until the first low slack places
+    // the stock (cycle 1, t 0), then cuts to the room; the clock runs free; no spawn, no order
+    await natural(s, { room, t: 0, cycle: 1, tile: playerFor(room, 'low').tile, pin: false, glow: cfg.glow ?? 0.05 });
+    await s.page.evaluate((g) => { window.__mom = undefined; window.__eb.ecoLog(); window.__eb.glow(g); }, cfg.glow ?? 0.05);
+    const start = await s.page.evaluate(() => ({ tick: window.__eb.tick(), tide: window.__eb.tideState() }));
+    const endCycle = start.tide.cycle + tides;
+    const hits = [];
+    let now = start;
+    while (now.tide.cycle < endCycle) {
+      const r = await s.page.evaluate(`(${WATCH.toString()})(${JSON.stringify({ room, n: 1800 })})`);
+      // keep the clock's glow at the ember (the sim moves it back toward the reserve's level)
+      await s.page.evaluate((g) => window.__eb.glow(g), cfg.glow ?? 0.05);
+      hits.push(...r.hits.map((h) => ({ ...h, room })));
+      now = r;
+    }
+    for (const h of hits) if (h.frame) { const f = `moments-${room}-m${h.moment}${h.part}-t${h.tick}`; await savePair(s.page, dir, f, h.frame); h.file = `moments/${f}.png`; delete h.frame; }
+    all.push(...hits);
+    log(`  moments ${room}: ${tides} tides from cycle ${start.tide.cycle} t ${start.tide.t.toFixed(1)} (tick ${start.tick} to ${now.tick}), ${hits.length} sightings, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    assertClean(s, `moments ${room}`);
+  }
+  // the table: per moment, per room, the first sighting of each part
+  const L = [`CREATURES.md 5's ten moments, watched unprompted (CRITICS 3.7): ${rooms.join(' and ')}, ${tides} whole tides each from the seed (cycle 1 t 0 on; the view in the den until the first low slack placed the stock), no spawn, no order, the player at an ember (glow ${cfg.glow ?? 0.05}) on its scenario tile, god mode.`, ''];
+  let seen = 0, seenFull = 0;
+  for (let m = 1; m <= 10; m++) {
+    const hs = all.filter((h) => h.moment === m);
+    const parts = [...new Set(hs.map((h) => h.part))].sort();
+    const status = MOMENTS_MISSING[m] ? `cannot happen: the ${MOMENTS_MISSING[m]} is not in the game` : hs.length ? 'SEEN' : 'not seen';
+    if (hs.length) seen++;
+    if (hs.length && (m !== 3 || (parts.includes('a') && parts.includes('b') && !hs.find((h) => h.part === 'a')?.late)) && (m !== 7 || parts.length >= 3) && (m !== 9 || parts.length >= 2)) seenFull++;
+    L.push(`${String(m).padStart(2)}. ${MOMENTS[m]}`, `    ${status}${hs.length ? `: ${hs.length} sighting(s); parts ${parts.join(', ') || '-'}` : ''}`);
+    const first = new Map();
+    for (const h of hs) { const k = `${h.room}${h.part}`; if (!first.has(k)) first.set(k, h); }
+    for (const h of first.values()) L.push(`      ${h.room} tick ${h.tick} (cycle ${h.cycle} t ${h.t}${h.part ? `, part ${h.part}` : ''}): ${h.detail}${h.file ? `  [${h.file}]` : ''}`);
+  }
+  L.push('', `${seen} of the 10 moments seen at least in part (${seenFull} with every part the watcher can see); CRITICS 3.7 asks for three. 5, 6 and 8 need species not in the game.`);
+  writeText(join(outDir, 'moments.txt'), L.join('\n'));
+  writeJson(join(outDir, 'moments.json'), { rooms, tides, glow: cfg.glow ?? 0.05, moments: MOMENTS, sightings: all });
+  log(L.map((l) => `  ${l}`).join('\n'));
+  check('moments (CRITICS 3.7: three or more, unprompted)', seen >= 3, `${seen} of 10 seen in ${rooms.join(', ')} over ${tides} tides each`);
+}
+
+/* ---------- round 2 polish (MOTION.md 7.4 and 7.5): designed against measured ticks ---------- */
+
+const TRACK_NAMES = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'];
+/** One value a tick from a principles result: "foot2.y", "head.a-centre.a" (a: along the sheet's
+ *  axis, signed), "slot" (the Stud's slot spring, from ACT1: x + 1 + slot / 10), "area", "box.w",
+ *  "box.h", "changed", "changedAct". NaN where the rig wrote no such point. */
+function seriesOf(r, expr, axis, sign) {
+  const one = (term) => {
+    if (term === 'area') return r.ticks.map((t) => t.area);
+    if (term === 'changed') return r.ticks.map((t) => t.changed);
+    if (term === 'changedAct') return r.ticks.map((t) => t.changedAct);
+    if (term === 'box.w') return r.ticks.map((t) => t.box[2] - t.box[0] + 1);
+    if (term === 'box.h') return r.ticks.map((t) => t.box[3] - t.box[1] + 1);
+    if (term === 'slot') return r.ticks.map((t) => { const a0 = t.points.find((p) => p.kind === 7), a1 = t.points.find((p) => p.kind === 8); return a0 && a1 ? +((a1.x - a0.x - 2) * 10).toFixed(2) : NaN; });
+    if (/^pos\.[xya]$/.test(term)) { const c = term[4]; return r.ticks.map((t) => (c === 'x' ? t.pos[0] : c === 'y' ? t.pos[1] : (axis === 'x' ? t.pos[0] : t.pos[1]) * sign)); }
+    const m = /^(act0|act1|[a-z]+?)(\d*)\.([xya])$/.exec(term);
+    if (!m) throw new Error(`design: no series ${term}`);
+    const kind = TRACK_NAMES.indexOf(m[1]), order = m[2] ? Number(m[2]) - 1 : 0, c = m[3];
+    if (kind < 0) throw new Error(`design: no tracked part ${m[1]}`);
+    return r.ticks.map((t) => {
+      const p = t.points.filter((q) => q.kind === kind)[order];
+      if (!p) return NaN;
+      return c === 'x' ? p.x : c === 'y' ? p.y : (axis === 'x' ? p.x : p.y) * sign;
+    });
+  };
+  const parts = expr.split(/(?<=[a-z0-9])-(?=[a-z])/);
+  const a = one(parts[0]);
+  if (parts.length === 1) return a;
+  const b = one(parts[1]);
+  return a.map((v, t) => v - b[t]);
+}
+
+/** The tick of one event in v over [lo, hi] (absolute ticks); null when it does not happen. */
+function eventTick(v, ev, lo, hi, o = {}) {
+  const n = v.length;
+  lo = Math.max(0, lo); hi = Math.min(n - 1, hi);
+  if (hi < lo) return null;
+  // the value before the window (tick -1 of MOTION.md 7's measures), else its first
+  let base = lo > 0 && Number.isFinite(v[lo - 1]) ? v[lo - 1] : NaN;
+  for (let t = lo; t <= hi && !Number.isFinite(base); t++) base = v[t];
+  if (!Number.isFinite(base)) return null;
+  const ok = (t) => Number.isFinite(v[t]);
+  // drawn points move in whole pixels (MOTION.md 7: rounded positions); the sim's own position
+  // (pos.*) is measured exactly: a change of more than 0.01 px
+  const differ = o.exact ? (a, b) => Math.abs(a - b) > 0.01 : (a, b) => Math.round(a) !== Math.round(b);
+  switch (ev) {
+    case 'start': for (let t = lo; t <= hi; t++) if (ok(t) && differ(v[t], base)) return t; return null;
+    case 'stop': { let s = null; for (let t = lo + 1; t <= hi; t++) if (ok(t) && ok(t - 1) && differ(v[t], v[t - 1])) s = t; return s; }
+    case 'min': case 'max': { let b = null; for (let t = lo; t <= hi; t++) if (ok(t) && (b === null || (ev === 'min' ? v[t] < v[b] - 1e-6 : v[t] > v[b] + 1e-6))) b = t; return b !== null && Math.abs(v[b] - base) > 0.25 ? b : null; }
+    case 'spacingPeak': { let b = null, bv = 0; for (let t = lo + 1; t <= hi; t++) if (ok(t) && ok(t - 1) && Math.abs(v[t] - v[t - 1]) > bv + 1e-6) { bv = Math.abs(v[t] - v[t - 1]); b = t; } return b; }
+    case 'plateau': { // the first tick the spacing reaches 95 % of the window's last 8 ticks' mean (full speed)
+      const sp = (t) => (ok(t) && ok(t - 1) ? v[t] - v[t - 1] : NaN);
+      let sum = 0, c = 0; for (let t = Math.max(lo + 1, hi - 7); t <= hi; t++) if (Number.isFinite(sp(t))) { sum += sp(t); c++; }
+      const top = c ? sum / c : 0;
+      if (Math.abs(top) < 0.05) return null;
+      for (let t = lo + 1; t <= hi; t++) if (Number.isFinite(sp(t)) && sp(t) * Math.sign(top) >= 0.95 * Math.abs(top)) return t;
+      return null;
+    }
+    case 'cross': { const op = o.op ?? '>=', z = o.rel ? base : 0; for (let t = lo; t <= hi; t++) if (ok(t) && (op === '>=' ? v[t] - z >= o.value : op === '>' ? v[t] - z > o.value : op === '<' ? v[t] - z < o.value : v[t] - z <= o.value)) return t; return null; }
+    case 'firstStep': for (let t = lo + 1; t <= hi; t++) if (ok(t) && ok(t - 1) && (o.value >= 0 ? v[t] - v[t - 1] >= o.value : v[t] - v[t - 1] <= o.value)) return t; return null;
+    case 'lastStep': { let s = null; for (let t = lo + 1; t <= hi; t++) if (ok(t) && ok(t - 1) && (o.value >= 0 ? v[t] - v[t - 1] >= o.value : v[t] - v[t - 1] <= o.value)) s = t; return s; }
+    case 'first': for (let t = lo; t <= hi; t++) if (ok(t) && v[t] > (o.value ?? 0)) return t; return null;
+    case 'last': { let s = null; for (let t = lo; t <= hi; t++) if (ok(t) && v[t] > (o.value ?? 0)) s = t; return s; }
+    default: throw new Error(`design: no event ${ev}`);
+  }
+}
+
+/** Starts of the bursts of motion in v over [lo, hi]: a rounded change after `gap` ticks without one. */
+function burstStarts(v, lo, hi, gap, dir = 0) {
+  const out = [];
+  let last = -1e9;
+  for (let t = Math.max(1, lo); t <= Math.min(v.length - 1, hi); t++) {
+    if (!Number.isFinite(v[t]) || !Number.isFinite(v[t - 1]) || Math.round(v[t]) === Math.round(v[t - 1])) continue;
+    if (dir && Math.sign(Math.round(v[t]) - Math.round(v[t - 1])) !== dir) continue;
+    if (t - last > gap) out.push(t);
+    last = t;
+  }
+  return out;
+}
+
+/** MOTION.md 7.3's staging row from a principles result: per part, the largest and mean contrast
+ *  (L* against the backdrop), the ticks its tracked point moved a whole pixel, and the changed
+ *  pixels (body: all of the body's; act: inside the acting part's box). */
+function contrastRows(r) {
+  return r.contrast.map((part, k) => {
+    const v = (r.contrastTicks[k] ?? []).filter((x) => Number.isFinite(x));
+    let moving = -1;
+    if (part !== 'body' && part !== 'act') {
+      const m = /^([a-z0-9]+?)(?: (\d+))?$/.exec(part), kind = TRACK_NAMES.indexOf(m[1]), ord = m[2] ? Number(m[2]) - 1 : 0;
+      const xy = r.ticks.map((t) => t.points.filter((p) => p.kind === kind)[ord] ?? null);
+      moving = 0;
+      for (let t = 1; t < xy.length; t++) if (xy[t] && xy[t - 1] && (Math.round(xy[t].x) !== Math.round(xy[t - 1].x) || Math.round(xy[t].y) !== Math.round(xy[t - 1].y))) moving++;
+    }
+    const changedPx = part === 'act' ? r.ticks.reduce((n, t) => n + t.changedAct, 0) : part === 'body' ? r.ticks.reduce((n, t) => n + t.changed, 0) : -1;
+    return { part, max: v.length ? Math.max(...v) : -1, mean: v.length ? +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : -1, moving, changedPx };
+  });
+}
+
+/** MOTION.md 7.4: each designed key of a sheet (scenarios.json principles[].design) found in the
+ *  measured ticks. Tick 0 of the action (the anchor) is a fixed sheet tick or an event; a key's
+ *  measured tick is its event's tick minus the anchor. A key passes when its error is within
+ *  max(1, 0.15 x the designed phase length) ticks. Periods and values are measured the same way. */
+function designRows(r, design) {
+  const ax = r.axis, sg = r.sign;
+  let anchor = null, anchorWhy = design.anchor.why ?? '';
+  if (design.anchor.at !== undefined) anchor = design.anchor.at;
+  else {
+    const a = design.anchor;
+    let t = null;
+    if (a.simEvent) {
+      // a sim event (e.g. the knock), then optionally the first tick of an event after it
+      const k = r.ticks.findIndex((x, i) => i >= (a.from ?? 0) && (x.events ?? []).includes(a.simEvent));
+      t = k < 0 ? null : k;
+      if (t !== null && a.expr) t = eventTick(seriesOf(r, a.expr, ax, sg), a.event, t + (a.after ?? 0), a.to ?? r.ticks.length - 1, { ...a, exact: a.exact ?? /^pos\.[xya]$/.test(a.expr) });
+    } else t = eventTick(seriesOf(r, a.expr, ax, sg), a.event, a.from ?? 0, a.to ?? r.ticks.length - 1, { ...a, exact: a.exact ?? /^pos\.[xya]$/.test(a.expr) });
+    anchor = t === null ? null : t - (a.minus ?? 0);
+  }
+  const rows = [];
+  for (const k of design.keys) {
+    const tol = Math.max(1, 0.15 * k.phase);
+    const row = { key: k.name, designed: k.d, phase: k.phase, tolerance: +tol.toFixed(2), measured: null, error: null, share: null, pass: false, how: '' };
+    if (k.event === 'pairGap') {
+      const gaps = (r.pairs ?? []).filter((p) => p.kind === 'neighbour' && p.firstA >= 0 && p.firstB >= 0).map((p) => Math.abs(p.firstB - p.firstA));
+      row.how = 'first move of each neighbour within 40 px against this one\'s';
+      if (gaps.length) { row.measured = Math.min(...gaps); row.all = gaps; }
+    } else if (anchor === null) {
+      row.how = 'the anchor (tick 0) was not found';
+    } else if (k.event === 'value') {
+      const v = seriesOf(r, k.expr, ax, sg), t = anchor + k.d;
+      row.how = `${k.expr} on t${k.d}, wanted ${k.range[0]}-${k.range[1]}`;
+      if (t >= 0 && t < v.length && Number.isFinite(v[t])) { row.value = v[t]; row.measured = k.d; row.pass = v[t] >= k.range[0] && v[t] <= k.range[1]; row.error = 0; }
+      rows.push(row); continue;
+    } else if (k.event === 'period') {
+      const exprs = Array.isArray(k.expr) ? k.expr : [k.expr];
+      const starts = [...new Set(exprs.flatMap((e) => burstStarts(seriesOf(r, e, ax, sg), anchor + (k.from ?? 0), anchor + (k.to ?? r.ticks.length), k.gap ?? 4, k.dir ?? 0)))].sort((a, b) => a - b);
+      const per = exprs.length > 1 && !k.union ? (() => { const byE = exprs.map((e) => burstStarts(seriesOf(r, e, ax, sg), anchor + (k.from ?? 0), anchor + (k.to ?? r.ticks.length), k.gap ?? 4, k.dir ?? 0)); const ds = byE.flatMap((s) => s.slice(1).map((x, i) => x - s[i])); return ds; })() : starts.slice(1).map((x, i) => x - starts[i]);
+      row.how = `${exprs.join(', ')}: ticks between starts of motion (${per.length ? per.join(', ') : 'fewer than two'})`;
+      if (per.length >= (k.min ?? 1)) { const s = per.slice().sort((a, b) => a - b); row.measured = s[s.length >> 1]; row.all = per; }
+    } else {
+      const exprs = Array.isArray(k.expr) ? k.expr : [k.expr];
+      const ts = exprs.map((e) => eventTick(seriesOf(r, e, ax, sg), k.event, anchor + (k.from ?? 0), anchor + (k.to ?? r.ticks.length), { ...k, exact: k.exact ?? /^pos\.[xya]$/.test(e) })).filter((t) => t !== null);
+      row.how = `${k.event} of ${exprs.join(' / ')}${k.value !== undefined ? ` (${k.op ?? ''}${k.value})` : ''}`;
+      if (ts.length) row.measured = (k.pick === 'last' ? Math.max(...ts) : Math.min(...ts)) - anchor;
+    }
+    if (row.measured !== null) {
+      row.error = row.measured - k.d;
+      row.share = k.phase ? +(Math.abs(row.error) / k.phase).toFixed(2) : null;
+      row.pass = Math.abs(row.error) <= tol;
+    }
+    rows.push(row);
+  }
+  return { anchor, anchorWhy, rows };
+}
+
+/** The key-pose row (MOTION.md 7.5): the model sheet's crop of the animal at 1x, the rest pose and
+ *  each key pose at its designed tick, 1x greyscale, all scaled by k, each labelled with its tick
+ *  and its silhouette's difference from rest in px. */
+async function keyPoseRow(s, name, animal, poses, refBox) {
+  const ref = refBox ? fileDataUrl(join(REFS, 'ref-5-creatures.png')) : null;
+  return s.page.evaluate(async ({ name, animal, poses, ref, refBox }) => {
+    const load = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; };
+    const imgs = await Promise.all(poses.map((p) => load(p.url)));
+    const refImg = ref ? await load(ref) : null;
+    const cw = imgs[0].width, ch = imgs[0].height;
+    const rw = refBox ? refBox[2] - refBox[0] + 1 + 8 : 0, rh = refBox ? refBox[3] - refBox[1] + 1 + 8 : 0;
+    const k = Math.max(2, Math.min(4, Math.floor(240 / Math.max(ch, rh, 1))));
+    const cell = Math.max(Math.max(cw, rw) * k, 132) + 10, labelH = 52;
+    const cells = poses.length + (refImg ? 1 : 0);
+    const c = document.createElement('canvas');
+    c.width = Math.max(480, cells * cell + 10); c.height = Math.max(ch, rh) * k + labelH + 24;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = '#04060a'; g.fillRect(0, 0, c.width, c.height);
+    g.font = '10px monospace'; g.textBaseline = 'top'; g.fillStyle = '#ccd3b8';
+    g.fillText(`${name}: key poses at their designed ticks: 1x greyscale stills shown x${k}; outline = silhouette px differing from rest (MOTION.md 7.5)`, 6, 4);
+    let x = 6;
+    const y0 = 18;
+    if (refImg) {
+      // the model sheet's crop, greyscale like the poses (L* per pixel)
+      const t = document.createElement('canvas'); t.width = rw; t.height = rh;
+      const tg = t.getContext('2d');
+      tg.drawImage(refImg, -(refBox[0] - 4), -(refBox[1] - 4));
+      const d = tg.getImageData(0, 0, rw, rh);
+      const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      for (let i = 0; i < d.data.length; i += 4) {
+        const yy = 0.2126 * lin(d.data[i]) + 0.7152 * lin(d.data[i + 1]) + 0.0722 * lin(d.data[i + 2]);
+        const L = yy > 0.008856 ? 116 * Math.cbrt(yy) - 16 : 903.3 * yy;
+        d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.round(L * 2.55);
+      }
+      tg.putImageData(d, 0, 0);
+      g.drawImage(t, x, y0, rw * k, rh * k);
+      g.strokeStyle = '#66dc78'; g.strokeRect(x + 4 * k - 0.5, y0 + 4 * k - 0.5, (refBox[2] - refBox[0] + 1) * k + 1, (refBox[3] - refBox[1] + 1) * k + 1);
+      g.fillStyle = '#66dc78';
+      g.fillText('ref-5 model sheet', x, y0 + rh * k + 4);
+      g.fillText(`box ${refBox[2] - refBox[0] + 1} x ${refBox[3] - refBox[1] + 1}`, x, y0 + rh * k + 16);
+      x += cell;
+    }
+    poses.forEach((p, i) => {
+      g.drawImage(imgs[i], x, y0, cw * k, ch * k);
+      g.fillStyle = i === 0 ? '#ffb44a' : '#ccd3b8';
+      const w = Math.floor((cell - 10) / 6);
+      const lines = [p.label.slice(0, w), p.label.slice(w, 2 * w), `t${p.rel} (sheet ${p.tick})`, i === 0 ? `box ${p.box[2] - p.box[0] + 1} x ${p.box[3] - p.box[1] + 1}` : `outline ${p.outlineDiff} px`].filter(Boolean);
+      lines.forEach((l, j) => g.fillText(l, x, y0 + ch * k + 4 + j * 11));
+      x += cell;
+    });
+    return c.toDataURL('image/png');
+  }, { name, animal, poses, ref, refBox });
 }
 
 async function cmdPrinciples(s, o = {}) {
@@ -2007,18 +2461,62 @@ async function cmdPrinciples(s, o = {}) {
     const areas = r.ticks.map((t) => t.area).filter((a) => a > 0);
     const a0 = areas[0] ?? 0;
     const areaDev = a0 ? Math.max(...areas.map((a) => Math.abs(a - a0) / a0)) : 0;
+    // round 2 polish (MOTION.md 7.4, 7.5): designed against measured, and the key-pose row
+    const design = e.design ? designRows(r, e.design) : null;
+    let poseInfo = null;
+    if (design && design.anchor !== null) {
+      const keyed = e.design.keys.map((k, i) => ({ k, row: design.rows[i] })).filter(({ k }) => k.event !== 'period' && k.event !== 'pairGap' && k.event !== 'value');
+      const restT = design.anchor + (e.design.rest ?? -1);
+      const ticks = keyed.map(({ k }) => design.anchor + k.d);
+      const got = await s.page.evaluate((o) => window.__eb.principlesPoses(o), { ticks, labels: keyed.map(({ k }) => k.name), rest: restT });
+      if (got) {
+        const refBox = SC.modelSheet?.[e.animal] ?? null;
+        const poses = [{ ...got.rest, rel: e.design.rest ?? -1, label: 'rest' }, ...got.poses.map((p, i) => ({ ...p, rel: keyed[i].k.d }))];
+        writeDataUrl(join(dir, `${name}-keys.png`), await keyPoseRow(s, name, e.animal, poses, refBox));
+        const rb = got.rest.box, rw = rb[2] - rb[0] + 1, rh = rb[3] - rb[1] + 1;
+        const mw = refBox ? refBox[2] - refBox[0] + 1 : null, mh = refBox ? refBox[3] - refBox[1] + 1 : null;
+        poseInfo = {
+          rest: { tick: got.rest.tick, box: [rw, rh], modelSheet: refBox ? [mw, mh] : null, withinTenPercent: refBox ? Math.abs(rw - mw) <= 0.1 * mw && Math.abs(rh - mh) <= 0.1 * mh : null },
+          poses: got.poses.map((p, i) => ({ key: keyed[i].k.name, designed: keyed[i].k.d, sheetTick: p.tick, outlineDiff: p.outlineDiff, area: p.area })),
+        };
+      }
+    }
+    await s.page.evaluate(() => window.__eb.principlesPoses({ ticks: [], rest: 0, clear: true }));
+    const f1 = (v) => (v === null || v === undefined ? '-' : String(v));
     const timingText = [
       `${name}: ${r.ticks.length} ticks of #${r.id} in ${r.room}, axis ${r.sign < 0 ? '-' : '+'}${r.axis}${e.note ? `; ${e.note}` : ''}`,
       `drawn area ${Math.min(...areas)}-${Math.max(...areas)} px, largest change from tick 0 ${(areaDev * 100).toFixed(1)} % (R14: within 15 % for flesh; iron never changes)`,
+      '',
+      'TIMING TABLE (MOTION.md 7.4): each key of MOTION.md section 3, designed against measured',
+      design ? `tick 0 of the action = sheet tick ${f1(design.anchor)} (${design.anchorWhy})` : 'no designed keys for this sheet',
+      ...(design ? [
+        `${'key'.padEnd(58)} designed  measured  error  share  tolerance  verdict   how`,
+        ...design.rows.map((x) => `${x.key.padEnd(58).slice(0, 58)} ${String(x.designed).padStart(8)}  ${f1(x.measured).padStart(8)}  ${x.error === null ? '    -' : String(x.error).padStart(5)}  ${x.share === null ? '    -' : x.share.toFixed(2).padStart(5)}  ${String(x.tolerance).padStart(9)}  ${x.measured === null ? 'NOT SEEN' : x.pass ? 'pass    ' : 'FAIL    '}  ${x.how}${x.value !== undefined ? ` = ${x.value}` : ''}${x.all ? ` [${x.all.join(', ')}]` : ''}`),
+        `${design.rows.filter((x) => x.pass).length} of ${design.rows.length} keys on their ticks (tolerance max(1, 0.15 x the phase))`,
+      ] : []),
+      '',
+      'KEY POSES (MOTION.md 7.5): principles/' + `${name}-keys.png`,
+      ...(poseInfo ? [
+        `rest (sheet tick ${poseInfo.rest.tick}): box ${poseInfo.rest.box.join(' x ')} px${poseInfo.rest.modelSheet ? `; ref-5 model sheet ${poseInfo.rest.modelSheet.join(' x ')} px: ${poseInfo.rest.withinTenPercent ? 'within' : 'NOT within'} 10 % in width and height` : ''}`,
+        ...poseInfo.poses.map((p) => `  t${String(p.designed).padEnd(4)} (sheet ${String(p.sheetTick).padStart(3)})  silhouette differs from rest by ${String(p.outlineDiff).padStart(3)} px  ${p.key}`),
+      ] : ['  not made (no designed keys, or tick 0 not found)']),
+      '',
+      'STAGING (MOTION.md 7.3): contrast, L* against the backdrop, of the body pixels within 2 px of each part',
+      `${'part'.padEnd(10)} ${'max'.padStart(6)} ${'mean'.padStart(6)}  ticks moved  changed px`,
+      ...contrastRows(r).map((c) => `${c.part.padEnd(10)} ${c.max < 0 ? '     -' : c.max.toFixed(1).padStart(6)} ${c.mean < 0 ? '     -' : c.mean.toFixed(1).padStart(6)}  ${String(c.moving < 0 ? '-' : c.moving).padStart(11)}  ${c.changedPx < 0 ? '-' : c.changedPx}`),
+      `backdrop L* ${Math.min(...r.ticks.map((t) => t.backL).filter(Number.isFinite)).toFixed(1)}-${Math.max(...r.ticks.map((t) => t.backL).filter(Number.isFinite)).toFixed(1)}; "act" is the acting part's box (ACT0-ACT1), "body" all of it`,
+      '',
+      'AUTOMATIC SEGMENTATION (MOTION.md 7 measures, from the tracked points)',
       'part          start  stop  peak px @tick  anticipation (ticks, px)  overshoot px  passes rest  start delay',
       ...r.timing.map((t) => `${t.part.padEnd(13)} ${String(t.start).padStart(5)} ${String(t.stop).padStart(5)} ${String(t.peak).padStart(8)} @${String(t.peakAt).padEnd(4)} ${String(t.anticipation).padStart(6)}, ${String(t.anticipationPx).padEnd(14)} ${String(t.overshootPx).padStart(8)}      ${t.passesRest ? 'yes' : 'no '}        ${Number.isFinite(t.startDelay) ? t.startDelay : '-'}`),
       `paths (chord px, largest distance from the chord px): ${r.paths.map((p) => `${['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'][p.kind]}${p.order ? p.order + 1 : ''} ${p.chord}/${p.lift}`).join(', ')}`,
-      r.twins ? `twins: ${r.twins.pair}: longest run of matching steps ${r.twins.longestRun} ticks; smallest difference at rest ${r.twins.minRestDiff} px` : 'twins: fewer than two feet tracked',
-      'Automatic segmentation from the tracked points (MOTION.md 7 measures); the designed ticks are in MOTION.md section 3.',
+      '',
+      'TWIN LOG (MOTION.md 7.6): every limb pair (moves against the body: each point less the sim position), and every neighbour of the species within 40 px (whole moves)',
+      ...(r.pairs.length ? r.pairs.map((p) => `  ${p.pair.padEnd(52)} longest run of matching steps ${String(p.longestRun).padStart(3)} ticks; moves started on one tick ${p.sameStarts}${p.kind === 'limb' ? `; smallest difference standing ${p.minRestDiff < 0 ? '- (never both still)' : `${p.minRestDiff} px`}` : `; first moves t${p.firstA} / t${p.firstB}`}`) : ['  no pair: fewer than two points of one kind and no neighbour within 40 px']),
     ];
     writeText(join(dir, `${name}-timing.txt`), timingText.join('\n'));
-    writeJson(join(dir, `${name}.json`), { name, staging: e, ...data });
-    log(`  principles/${name}: ${r.ticks.length} ticks, ${r.paths.length} tracked paths, area change ${(areaDev * 100).toFixed(1)} %`);
+    writeJson(join(dir, `${name}.json`), { name, staging: e, design, poses: poseInfo, contrastTable: contrastRows(r), ...data });
+    log(`  principles/${name}: ${r.ticks.length} ticks, ${r.paths.length} tracked paths, area change ${(areaDev * 100).toFixed(1)} %${design ? `; keys on their ticks ${design.rows.filter((x) => x.pass).length}/${design.rows.length}` : ''}${poseInfo ? `; rest ${poseInfo.rest.box.join('x')} vs ref-5 ${poseInfo.rest.modelSheet?.join('x') ?? '-'}` : ''}`);
     assertClean(s, `principles ${name}`);
     check(`principles ${name}`, r.ticks.length >= 12 && r.paths.length > 0, `${r.ticks.length} ticks, ${r.paths.length} tracked points`);
   }
@@ -2090,6 +2588,7 @@ async function runAll() {
       for (const sp of await speciesPresent(ss)) if (!done.has(sp)) await cmdSheet(ss, { species: sp, room: 'r11', script: 'idle' });
     });
     await guard('principles sheets', (ss) => cmdPrinciples(ss));
+    await guard('moments (three tides in r11 and r31, unprompted)', (ss) => cmdMoments(ss));
     await step('bench', async () => cmdBench());
     await step('rubric', async () => cmdRubric(outDir));
     await step('measure.py against eblib', async () => cmdRefcheck());
@@ -2160,6 +2659,7 @@ async function main() {
     case 'enter': await withGame(async (s) => { for (const e of SC.enter) if (!opt('room', null) || e.room === opt('room')) await cmdEnterReturn(s, e); }); break;
     case 'walk': await withGame((s) => cmdWalk(s)); break;
     case 'principles': await withGame((s) => cmdPrinciples(s)); break;
+    case 'moments': await withGame((s) => cmdMoments(s)); break;
     case 'refcheck': cmdRefcheck(); break;
     case 'sheets': await withGame(async (s) => { const only = list('only', null); for (const sh of SC.sheets) if (!only || only.includes(sh.name)) { try { await cmdSheet(s, sh); } catch (e) { check(`sheet ${sh.name}`, false, e.message.split('\n')[0]); } } }); break;
     case 'all': { const ok = await runAll(); process.exit(ok ? 0 : 1); }
