@@ -10,7 +10,7 @@ export interface SavedItem {
   at: number;
 }
 
-export type Tab = 'library' | 'builder' | 'saved';
+export type Tab = 'library' | 'builder' | 'garden' | 'saved';
 
 export interface BuilderState {
   parts: Parts;
@@ -61,7 +61,7 @@ export function createStore(slug: string) {
 
     loadTab(): Tab {
       const t = read<unknown>('tab', 'library');
-      return t === 'builder' || t === 'saved' ? t : 'library';
+      return t === 'builder' || t === 'garden' || t === 'saved' ? t : 'library';
     },
     saveTab: (t: Tab) => write('tab', t),
 
@@ -73,6 +73,9 @@ export function createStore(slug: string) {
       };
     },
     saveBuilder: (b: BuilderState) => write('builder', b),
+
+    loadGarden: <T>() => read<T | null>('garden', null),
+    saveGarden: (g: unknown) => write('garden', g),
   };
 }
 
