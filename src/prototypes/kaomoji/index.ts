@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Search,
   Shuffle,
+  Sprout,
   Trash2,
   Undo2,
   WandSparkles,
@@ -20,6 +21,7 @@ import { setBusy } from '../../lib/feedback';
 import { hapticTick } from '../../lib/haptics';
 import { icon, setIcon, type IconNode } from '../../lib/icon';
 import type { MountFn } from '../../types';
+import type { Garden, GardenSave } from './garden';
 import { parseLibrary } from './data';
 import { compose, optionLabel, PART_LIST, randomParts, sanitizeParts, type PartKey, type Parts } from './parts';
 import { createStore, newId, type SavedItem, type Tab } from './store';
@@ -134,7 +136,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     }
   }
 
-  type Origin = 'library' | 'builder' | 'saved';
+  type Origin = 'library' | 'builder' | 'garden' | 'saved';
   async function copy(text: string, el: HTMLButtonElement, origin: Origin) {
     setBusy(el, true);
     const ok = await writeClipboard(text);
@@ -690,6 +692,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     toast('Saved', { kao: text, actions: tab === 'saved' ? [] : [{ label: 'View', icon: Bookmark, run: () => switchTab('saved') }] });
   }
   function afterSavedChange() {
+    garden?.refreshResidents();
     renderSaved();
     refreshSavedMarks();
     updateBuilderButtons();
@@ -748,12 +751,56 @@ export const mount: MountFn = (root, { slug, signal }) => {
     ),
   );
 
+  // ───────────────────────── Garden ─────────────────────────
+  // Its code is a separate chunk, fetched the first time you open the tab.
+  const gardenHost = h('div', { class: 'km-g-host' });
+  const gardenStatus = h('div', { class: 'km-g-status', role: 'status' });
+  const gardenView = h(
+    'section',
+    { class: 'km-view km-garden', id: 'km-panel-garden', role: 'tabpanel', 'aria-labelledby': 'km-tab-garden' },
+    gardenHost,
+    gardenStatus,
+  );
+  let garden: Garden | null = null;
+  let gardenLoading: Promise<Garden | null> | null = null;
+  function loadGarden(): Promise<Garden | null> {
+    gardenLoading ??= (async () => {
+      gardenStatus.hidden = false;
+      gardenStatus.replaceChildren(h('span', { class: 'spinner' }), 'Planting the garden…');
+      try {
+        const { createGarden } = await import('./garden');
+        if (signal.aborted) return null;
+        garden = createGarden(gardenHost, {
+          signal,
+          load: () => store.loadGarden<GardenSave>(),
+          save: (g) => store.saveGarden(g),
+          getAvatar: () => currentText(),
+          getSaved: () => saved.map((s) => s.text),
+          copy: (text, el) => void copy(text, el, 'garden'),
+        });
+        gardenStatus.hidden = true;
+        return garden;
+      } catch (err) {
+        console.error(err);
+        gardenLoading = null;
+        gardenStatus.replaceChildren(
+          icon(CircleAlert, 24, 'km-empty-icon'),
+          h('p', { class: 'km-empty-text' }, 'The garden didn’t load. Check your connection and try again.'),
+          h('button', { class: 'km-btn', type: 'button', onclick: () => void loadGarden().then((g) => g?.setActive(tab === 'garden', true)) }, icon(RotateCcw), 'Retry'),
+        );
+        return null;
+      }
+    })();
+    return gardenLoading;
+  }
+
   // ───────────────────────── Tabs ─────────────────────────
-  const views: Record<Tab, HTMLElement> = { library: libraryView, builder: builderView, saved: savedView };
+  const views: Record<Tab, HTMLElement> = { library: libraryView, builder: builderView, garden: gardenView, saved: savedView };
   const scrollMemory: Partial<Record<Tab, number>> = {};
   const tabDefs: [Tab, string, IconNode][] = [
     ['library', 'Library', LibraryBig],
     ['builder', 'Builder', WandSparkles],
+    ['garden', 'Garden', Sprout],
     ['saved', 'Saved', Bookmark],
   ];
   const tabButtons = tabDefs.map(([id, label, ic]) =>
@@ -773,10 +820,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
     ),
   );
   const tabBar = h('nav', { class: 'km-tabs', role: 'tablist', 'aria-label': 'Kaomoji' }, ...tabButtons);
-  const scrollerOf = (t: Tab) => views[t].querySelector<HTMLElement>('.km-scroll')!;
+  const scrollerOf = (t: Tab) => views[t].querySelector<HTMLElement>('.km-scroll');
 
-  function switchTab(next: Tab, focusTab = false) {
-    if (next !== tab) scrollMemory[tab] = scrollerOf(tab).scrollTop;
+  /** focusTab: keyboard on the tab bar keeps focus there. focusContent: a tap moves focus into the garden so its keys work. */
+  function switchTab(next: Tab, focusTab = false, focusContent = false) {
+    if (next !== tab) scrollMemory[tab] = scrollerOf(tab)?.scrollTop ?? 0;
     tab = next;
     store.saveTab(tab);
     for (const [id, view] of Object.entries(views) as [Tab, HTMLElement][]) view.hidden = id !== tab;
@@ -786,7 +834,10 @@ export const mount: MountFn = (root, { slug, signal }) => {
       b.tabIndex = sel ? 0 : -1;
       if (sel && focusTab) b.focus();
     }
-    scrollerOf(tab).scrollTop = scrollMemory[tab] ?? 0;
+    const sc = scrollerOf(tab);
+    if (sc) sc.scrollTop = scrollMemory[tab] ?? 0;
+    if (tab === 'garden') void loadGarden().then((g) => tab === 'garden' && g?.setActive(true, focusContent));
+    else garden?.setActive(false);
     if (tab === 'library') {
       fitTiles();
       updateSpy();
@@ -794,7 +845,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   }
   on(tabBar, 'click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('.km-tab');
-    if (b) switchTab(b.dataset.tab as Tab);
+    if (b) switchTab(b.dataset.tab as Tab, false, true);
   });
   on(tabBar, 'keydown', (e) => {
     const i = tabDefs.findIndex(([id]) => id === tab);
@@ -818,7 +869,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     h(
       'div',
       { class: 'km' },
-      h('div', { class: 'km-views' }, libraryView, builderView, savedView, toastBox),
+      h('div', { class: 'km-views' }, libraryView, builderView, gardenView, savedView, toastBox),
       tabBar,
     ),
   );
@@ -832,5 +883,6 @@ export const mount: MountFn = (root, { slug, signal }) => {
     for (const t of timers) clearTimeout(t);
     cancelAnimationFrame(spyRaf);
     ro.disconnect();
+    garden?.setActive(false);
   };
 };
