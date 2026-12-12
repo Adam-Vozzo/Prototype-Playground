@@ -209,6 +209,51 @@ export const mount: MountFn = (root, { signal }) => {
   let motionPrimed = false;
   let announced = false;
 
+  // Browsers disagree on which of rotationRate's alpha / beta / gamma is which axis
+  // (and the spec has changed its mind), so don't assume: a turning phone sees gravity
+  // swing by -ω × g, and only the right assignment of axes predicts that swing. Score
+  // every assignment against the accelerometer and use the one that fits. Until one
+  // has been picked the gyro is ignored.
+  const GYRO_MAPS: [number, number, number, number][] = [];
+  for (const p of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    GYRO_MAPS.push([p[0], p[1], p[2], 1], [p[0], p[1], p[2], -1]);
+  }
+  const gyroError = GYRO_MAPS.map(() => 0);
+  const prevGravity = new THREE.Vector3();
+  let gyroEvidence = 0; // radians turned while scoring
+  let gyroMap = 0;
+  let gyroKnown = false;
+  let gyroTime = 0;
+  const learnGyroAxes = (raw: number[], dt: number) => {
+    const speed = Math.hypot(raw[0], raw[1], raw[2]);
+    if (speed < 0.25 || prevGravity.lengthSq() < 1) return; // too still to tell anything
+    const keep = Math.exp(-dt / 15); // forget slowly, so a bad early guess can be corrected
+    const gx = prevGravity.x;
+    const gy = prevGravity.y;
+    const gz = prevGravity.z;
+    const dx = (gravity.x - gx) / dt;
+    const dy = (gravity.y - gy) / dt;
+    const dz = (gravity.z - gz) / dt;
+    let best = 0;
+    for (let i = 0; i < GYRO_MAPS.length; i++) {
+      const m = GYRO_MAPS[i];
+      const wx = raw[m[0]] * m[3];
+      const wy = raw[m[1]] * m[3];
+      const wz = raw[m[2]] * m[3];
+      // residual of  dg/dt = -(ω × g)
+      const ex = dx + (wy * gz - wz * gy);
+      const ey = dy + (wz * gx - wx * gz);
+      const ez = dz + (wx * gy - wy * gx);
+      gyroError[i] = gyroError[i] * keep + (ex * ex + ey * ey + ez * ez) * dt;
+      if (gyroError[i] < gyroError[best]) best = i;
+    }
+    gyroEvidence = gyroEvidence * keep + speed * dt;
+    if (gyroEvidence > 0.5) {
+      gyroMap = best;
+      gyroKnown = true;
+    }
+  };
+
   const toScreenFrame = (v: THREE.Vector3) => {
     const t = screenAngle() * DEG;
     if (!t) return v;
@@ -233,10 +278,21 @@ export const mount: MountFn = (root, { signal }) => {
       // The spec (and Android) report gravity as the reaction to it; iOS reports it directly.
       const sign = IOS ? 1 : -1;
       gravity.set(sign * (g.x - lx), sign * (g.y - ly), sign * (g.z - lz));
+      const r = e.rotationRate;
+      if (r && r.alpha != null) {
+        const now = performance.now();
+        const dt = (now - gyroTime) / 1000;
+        gyroTime = now;
+        const raw = [r.alpha * DEG, (r.beta ?? 0) * DEG, (r.gamma ?? 0) * DEG];
+        if (dt > 0.002 && dt < 0.1) learnGyroAxes(raw, dt);
+        prevGravity.copy(gravity);
+        const m = GYRO_MAPS[gyroMap];
+        if (gyroKnown) rate.set(raw[m[0]] * m[3], raw[m[1]] * m[3], raw[m[2]] * m[3]);
+        else rate.set(0, 0, 0);
+        toScreenFrame(rate);
+      }
       toScreenFrame(linear);
       toScreenFrame(gravity);
-      const r = e.rotationRate;
-      if (r && r.alpha != null) toScreenFrame(rate.set(r.alpha * DEG, (r.beta ?? 0) * DEG, (r.gamma ?? 0) * DEG));
       haveMotion = true;
     },
     { signal },
