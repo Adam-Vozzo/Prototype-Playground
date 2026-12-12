@@ -1,0 +1,90 @@
+/* Soft Cube – classes prefixed sc- ; injected on mount, removed on unmount.
+   The scene is the whole experience, so the chrome is one hint and (on iOS) one button. */
+
+.sc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #d9d4cc; /* the room's wall colour, so nothing flashes before the first frame */
+}
+.sc-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* a drag surface: the page must not scroll under it */
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sc.is-grabbing .sc-canvas { cursor: grabbing; }
+
+.sc-dock {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none; /* drags pass through to the room; the button opts back in */
+}
+
+.sc-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #4b4540;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  box-shadow: 0 1px 12px rgba(80, 60, 40, 0.08);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.sc-hint-icon { display: inline-flex; flex: none; opacity: 0.75; }
+/* Once you've moved the cube the hint has done its job (exits are faster than entrances). */
+.sc.has-interacted .sc-hint {
+  opacity: 0;
+  transform: translateY(4px);
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-in);
+}
+
+.sc-btn {
+  pointer-events: auto;
+  min-height: var(--tap-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: #2f2a26;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(60, 40, 25, 0.22);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+.sc-btn[hidden] { display: none; }
+@media (hover: hover) { .sc-btn:hover { background: #45403b; } }
+.sc-btn:active { background: #1d1a17; transform: scale(0.96); }
+.sc-btn:focus-visible { outline: 2px solid #2f2a26; outline-offset: 3px; }
+.sc-btn.is-busy { cursor: progress; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-hint, .sc-btn { transition: none; }
+}
