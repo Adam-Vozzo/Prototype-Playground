@@ -88,3 +88,41 @@
 @media (prefers-reduced-motion: reduce) {
   .sc-hint, .sc-btn { transition: none; }
 }
+
+/* Material picker: a radio group of chips, one visible label each. */
+.sc-skins {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap-tap);
+  max-width: 100%;
+}
+.sc-skins[hidden] { display: none; }
+.sc-chip {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4b4540;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  box-shadow: 0 1px 12px rgba(80, 60, 40, 0.08);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+@media (hover: hover) { .sc-chip:hover { background: rgba(255, 255, 255, 0.8); } }
+.sc-chip:active { transform: scale(0.96); }
+.sc-chip:focus-visible { outline: 2px solid #2f2a26; outline-offset: 2px; }
+/* Selected: dark fill plus heavier weight, so it is not colour alone. */
+.sc-chip[aria-checked='true'] { color: #fff; background: #2f2a26; border-color: #2f2a26; }
+@media (pointer: coarse) { .sc-chip { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .sc-chip { transition: none; } }

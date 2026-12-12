@@ -1,19 +1,18 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Hand, Smartphone, Vibrate } from 'lucide';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
 import { icon, type IconNode } from '../../lib/icon';
 import { keepAwake, requestMotion, screenAngle, waitForMotion } from '../../lib/sensors';
 import type { MountFn } from '../../types';
-import { SoftBody } from './physics';
+import { DEFAULT_FEEL, SoftBody } from './physics';
 import { createRoom } from './room';
+import type { Skin, SkinDef } from './skins/types';
 import css from './style.css?inline';
 
 // ---- look ----
 const CUBE_SIZE = 0.74; // room units; the room's short side is 2
 const CUBE_RADIUS = CUBE_SIZE * 0.2;
-const CUBE_COLOR = 0xe9765a;
 const EYE_DISTANCE = 2.75; // from the open front of the room
 const ROOM_DEPTH = 2;
 
@@ -27,37 +26,15 @@ const PARALLAX = 0.55; // how far the view swings when you turn the phone
 const PARALLAX_MEMORY = 1.6; // s
 
 const DEG = Math.PI / 180;
+const NO_GLOW = new THREE.Vector3();
 
-/** A fine, tileable grain for the cube's soft-touch surface. */
-function grainTexture(): THREE.DataTexture {
-  const n = 256;
-  const data = new Uint8Array(n * n * 4);
-  const noise = new Float32Array(n * n);
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < noise.length; i++) noise[i] = rnd();
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      // Blur a little so the grain reads as a surface, not as pixels.
-      let v = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) v += noise[((y + dy + n) % n) * n + ((x + dx + n) % n)];
-      }
-      const g = Math.round((v / 9) * 255);
-      data.set([g, g, g, 255], (y * n + x) * 4);
-    }
-  }
-  const tex = new THREE.DataTexture(data, n, n);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1.5, 1.5);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
-}
+// Every file in skins/ that default-exports a SkinDef shows up in the picker.
+const SKINS = Object.values(import.meta.glob<{ default?: SkinDef }>('./skins/*.ts', { eager: true }))
+  .map((m) => m.default)
+  .filter((d): d is SkinDef => !!d && typeof d.create === 'function')
+  .sort((a, b) => a.order - b.order);
 
-export const mount: MountFn = (root, { signal }) => {
+export const mount: MountFn = (root, { slug, signal }) => {
   useStyles(css, signal);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -78,7 +55,8 @@ export const mount: MountFn = (root, { signal }) => {
     icon(Vibrate, 20),
     h('span', {}, 'Enable motion'),
   );
-  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn));
+  const picker = h('div', { class: 'sc-skins', role: 'radiogroup', 'aria-label': 'Cube material' });
+  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn, picker));
   root.append(wrap);
 
   let interacted = false; // the hint steps aside once the cube has been moved
@@ -96,40 +74,24 @@ export const mount: MountFn = (root, { signal }) => {
   const camera = new THREE.PerspectiveCamera();
   camera.matrixAutoUpdate = true;
 
-  const cubeColor = new THREE.Color(CUBE_COLOR);
+  const cubeColor = new THREE.Color();
   const room = createRoom(cubeColor, CUBE_SIZE / 2);
   scene.add(room.mesh);
-
-  const grain = grainTexture();
-  const cubeGeo = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 10, CUBE_RADIUS);
-  const cubeMat = new THREE.MeshPhysicalMaterial({
-    color: cubeColor,
-    roughness: 0.68,
-    metalness: 0,
-    sheen: 1,
-    sheenRoughness: 0.45,
-    sheenColor: new THREE.Color(0xffc9b0),
-    bumpMap: grain,
-    bumpScale: 1.0,
-    envMapIntensity: 1,
-  });
-  const cube = new THREE.Mesh(cubeGeo, cubeMat);
-  cube.matrixAutoUpdate = false;
-  scene.add(cube);
+  const bakeScene = new THREE.Scene();
 
   // The cube is lit by the room itself: bake the room (without the cube) into an
   // environment map whenever the room changes shape.
   const pmrem = new THREE.PMREMGenerator(renderer);
   let envTarget: THREE.WebGLRenderTarget | null = null;
   const bakeEnvironment = () => {
-    cube.visible = false;
-    scene.environment = null;
+    // Only the bare room goes into the bake: no cube, no skin extras.
+    bakeScene.add(room.mesh);
     room.uniforms.uBoxOn.value = 0;
     room.uniforms.uPost.value = 0;
-    const next = pmrem.fromScene(scene, 0, 0.05, 40);
+    const next = pmrem.fromScene(bakeScene, 0, 0.05, 40);
     room.uniforms.uBoxOn.value = 1;
     room.uniforms.uPost.value = 1;
-    cube.visible = true;
+    scene.add(room.mesh);
     envTarget?.dispose();
     envTarget = next;
     scene.environment = next.texture;
@@ -189,6 +151,56 @@ export const mount: MountFn = (root, { signal }) => {
   body.quat.setFromEuler(new THREE.Euler(0.1, -0.5, 0));
   const push = new THREE.Vector3();
   const home = new THREE.Vector3();
+
+  // ---------- skins ----------
+  const storeKey = `${slug}:skin`;
+  let skin: Skin | null = null;
+  let skinId = '';
+  const chips = new Map<string, HTMLButtonElement>();
+  const setSkin = (id: string) => {
+    const def = SKINS.find((d) => d.id === id) ?? SKINS[0];
+    if (!def || def.id === skinId) return;
+    if (skin) {
+      scene.remove(skin.object);
+      skin.dispose();
+    }
+    Object.assign(body.feel, DEFAULT_FEEL);
+    skin = def.create({
+      scene,
+      renderer,
+      size: CUBE_SIZE,
+      radius: CUBE_RADIUS,
+      half,
+      feel: body.feel,
+      reducedMotion: reducedMotion.matches,
+    });
+    skinId = def.id;
+    skin.object.matrixAutoUpdate = false;
+    scene.add(skin.object);
+    for (const [cid, chip] of chips) chip.setAttribute('aria-checked', String(cid === def.id));
+    try {
+      localStorage.setItem(storeKey, def.id);
+    } catch {
+      /* private mode */
+    }
+  };
+  for (const def of SKINS) {
+    const chip = h('button', { class: 'sc-chip', type: 'button', role: 'radio', 'aria-checked': 'false' }, def.label);
+    chip.addEventListener('click', () => setSkin(def.id), { signal });
+    chips.set(def.id, chip);
+    picker.append(chip);
+  }
+  picker.hidden = SKINS.length < 2;
+  // Deep link: #/soft-cube?skin=lava
+  const wanted = new URLSearchParams(location.hash.split('?')[1] ?? '').get('skin');
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(storeKey);
+  } catch {
+    /* private mode */
+  }
+  setSkin(wanted ?? stored ?? SKINS[0]?.id ?? '');
+
   const restBase = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.46, 0.62, 0.0, 'XYZ'));
   const restPose = new THREE.Quaternion();
   const turn = new THREE.Quaternion();
@@ -452,14 +464,20 @@ export const mount: MountFn = (root, { signal }) => {
 
     body.update(dt, { push, grab: grabbing ? grab : null, room: half, home, restPose });
 
-    cube.matrix.copy(body.matrix);
-    cube.matrixWorldNeedsUpdate = true;
+    eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
+    updateCamera();
+    if (skin) {
+      skin.object.matrix.copy(body.matrix);
+      skin.object.matrixWorldNeedsUpdate = true;
+      skin.update({ dt, time, body, eye: camera.position });
+      cubeColor.copy(skin.color);
+      (room.uniforms.uGlow.value as THREE.Vector3).copy(skin.glow ?? NO_GLOW);
+      room.uniforms.uShadowK.value = skin.shadow ?? 1;
+    }
     boxInv.copy(body.matrix).invert();
     (room.uniforms.uBoxPos.value as THREE.Vector3).copy(body.pos);
     room.uniforms.uTime.value = time;
 
-    eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
-    updateCamera();
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(frame);
@@ -480,10 +498,8 @@ export const mount: MountFn = (root, { signal }) => {
     ro.disconnect();
     envTarget?.dispose();
     pmrem.dispose();
+    skin?.dispose();
     room.dispose();
-    cubeGeo.dispose();
-    cubeMat.dispose();
-    grain.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     wrap.remove();

@@ -38,6 +38,8 @@ uniform vec3 uBoxPos;    // cube centre
 uniform float uBoxReach; // radius of a sphere that always contains it
 uniform float uBoxOn;    // 0 while baking the environment map
 uniform vec3 uCubeCol;
+uniform vec3 uGlow;       // light the cube itself gives off
+uniform float uShadowK;  // how opaque the cube's shadow is
 uniform float uPost;     // vignette + grain (0 while baking)
 uniform vec2 uRes;
 uniform float uTime;
@@ -131,7 +133,7 @@ void main() {
         vSum += w * ((t < -1e8 || t > 1.0) ? 1.0 : 0.0);
       }
     }
-    shadow = vSum / max(wSum, 1e-6);
+    shadow = mix(1.0, vSum / max(wSum, 1e-6), uShadowK);
   }
 
   // ---- soft corners: walls shade each other where they meet ----
@@ -149,9 +151,12 @@ void main() {
   // ---- the cube: contact occlusion and colour bleed ----
   // (A hard-cornered stand-in for the rounded cube can dip into a wall; treat that as fully covered.)
   bool inside = all(lessThan(abs(pB), rad));
-  float occ = uBoxOn * (inside ? 1.0 : clamp(boxOcclusion(pB, nB, rad), 0.0, 1.0));
+  float occ = uBoxOn * uShadowK * (inside ? 1.0 : clamp(boxOcclusion(pB, nB, rad), 0.0, 1.0));
   vec3 fill = (uAmbient + uBounce * bounce) * corner;
-  vec3 irr = uLightL * E * shadow + fill * (1.0 - occ * 0.85);
+  vec3 toCube = uBoxPos - P;
+  float dc = dot(toCube, toCube);
+  vec3 glow = uBoxOn * uGlow * max(dot(N, toCube * inversesqrt(dc + 1e-4)), 0.0) / (dc + 0.12);
+  vec3 irr = uLightL * E * shadow + fill * (1.0 - occ * 0.85) + glow;
   vec3 col = uAlbedo * irr + uAlbedo * uCubeCol * occ * (fill * 0.9 + uLightL * E * 0.35);
 
   // ---- floor: a faint, blurred reflection of the cube ----
@@ -164,7 +169,7 @@ void main() {
     if (t > 0.0) {
       float fres = 0.035 + 0.4 * pow(1.0 - max(dot(-V, N), 0.0), 3.0);
       float shade = 0.55 + 0.45 * hn.y;
-      col = mix(col, uCubeCol * shade * (uAmbient * 2.2 + 0.25), fres * exp(-t * 0.9));
+      col = mix(col, uCubeCol * shade * (uAmbient * 2.2 + 0.25) + uGlow * 0.6, fres * exp(-t * 0.9));
     }
   }
 
@@ -214,6 +219,8 @@ export function createRoom(cubeColor: THREE.Color, cubeHalf: number): Room {
     uBoxReach: { value: cubeHalf * 1.732 * 1.45 },
     uBoxOn: { value: 1 },
     uCubeCol: { value: cubeColor },
+    uGlow: { value: new THREE.Vector3() },
+    uShadowK: { value: 1 },
     uPost: { value: 1 },
     uRes: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 },
