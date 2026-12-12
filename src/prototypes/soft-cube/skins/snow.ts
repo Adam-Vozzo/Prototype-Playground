@@ -17,7 +17,7 @@ const shade = /* glsl */`
 export default {
   id:'snow',label:'Snow',order:100,
   create(ctx){
-    Object.assign(ctx.feel,{mass:.68,restitution:.16,sink:.21,jellyFreq:19,jellyDamp:.82,
+    Object.assign(ctx.feel,{mass:.68,restitution:.16,sink:.14,jellyFreq:19,jellyDamp:.82,
       wallFriction:.28,squash:.47,stretch:.021,posDamp:.49});
     return garden(ctx,'SNOW',shade,0xc6dff4);
   },

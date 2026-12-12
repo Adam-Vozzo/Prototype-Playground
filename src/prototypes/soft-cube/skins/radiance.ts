@@ -8,8 +8,7 @@ interface LightField {
   feel: Partial<Feel>;
   surface: string;
   field: string;
-  echo: string;
-  lifetime: number;
+  deform?: string;
   sustain?: boolean;
 }
 
@@ -29,8 +28,8 @@ float spot(float d, float k) {return 1./(1.+d*d*k);}
 `;
 
 // The object-space ray sees a different cross-section as the body tumbles.
-// Echoes live on the struck plane while waves stay attached to the material.
-export function radiance({scene, feel, size, radius, half, shake, quality}: SkinContext, cfg: LightField): Skin {
+// Waves travel in material space, following the struck corner through a tumble.
+export function radiance({feel, size, radius, half, shake, quality}: SkinContext, cfg: LightField): Skin {
   Object.assign(feel, cfg.feel);
   const color = new THREE.Color(cfg.tint), glow = new THREE.Vector3();
   const base = new THREE.Vector3(...cfg.emission);
@@ -57,6 +56,7 @@ export function radiance({scene, feel, size, radius, half, shake, quality}: Skin
         float displacement=0.;
         ${cfg.surface}
         vec3 p=position+normal*displacement;
+        ${cfg.deform ?? ''}
         vWorld=clamp((modelMatrix*vec4(p,1.)).xyz, -extent+.002,extent-.002);
         gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
       }
@@ -94,31 +94,6 @@ export function radiance({scene, feel, size, radius, half, shake, quality}: Skin
     `,
   });
   const object = new THREE.Mesh(geometry, material);
-  const plane = new THREE.PlaneGeometry(2,2);
-  const z = new THREE.Vector3(0,0,1);
-  const echoes = Array.from({length: 3}, () => {
-    const uniforms={t:u.t, life:{value:1}, burst:{value:0}, hue:{value:color}};
-    const mat = new THREE.ShaderMaterial({
-      uniforms, transparent:true, depthWrite:false,
-      vertexShader: 'varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: noise + /* glsl */ `
-        varying vec2 p; uniform float life, t, burst; uniform vec3 hue;
-        void main(){
-          float d=length(p), a=atan(p.y,p.x+.00001), energy=0.;
-          ${cfg.echo}
-          float fade=(1.-smoothstep(.72,1.,d))*(1.-smoothstep(.22,1.,life));
-          gl_FragColor=vec4(mix(hue,vec3(1.),.42*smoothstep(.5,1.,energy)),clamp(energy,0.,1.)*fade*burst);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }
-      `,
-    });
-    const mesh = new THREE.Mesh(plane,mat);
-    mesh.visible=false;
-    scene.add(mesh);
-    return {mesh,uniforms};
-  });
-  let slot=0;
   const inv = new THREE.Matrix4();
   // Transport a single continuous frame around the viewing sphere. Switching
   // the reference axis per fragment cuts the image in two near the poles.
@@ -133,28 +108,17 @@ export function radiance({scene, feel, size, radius, half, shake, quality}: Skin
       u.side.value.applyQuaternion(transport.setFromUnitVectors(gaze,nextGaze)).normalize();
       gaze.copy(nextGaze);
       u.age.value+=dt;
-      u.power.value*=Math.exp(-dt*2.9);
-      for (const e of echoes) {
-        e.uniforms.life.value+=dt/cfg.lifetime;
-        if (e.uniforms.life.value>=1 || reducedMotion) e.mesh.visible=false;
-      }
+      u.power.value*=Math.exp(-dt*2.05);
       for (const h of body.hits) {
         if (h.speed<0.65) continue;
-        const strength=Math.min(1,h.speed/4);
+        const strength=Math.min(1,h.speed/3);
         if (strength>u.power.value*0.65) {
           u.power.value=strength*(reducedMotion ? 0.25 : 1);
           u.age.value=0;
           u.localHit.value.copy(h.localPoint).divideScalar(size*0.5);
         }
         if (reducedMotion) continue;
-        const {mesh,uniforms}=echoes[slot++ % echoes.length];
-        mesh.visible=true;
-        mesh.position.copy(h.point).addScaledVector(h.normal,.003);
-        mesh.quaternion.setFromUnitVectors(z,h.normal);
-        mesh.scale.setScalar(.4+.59*strength);
-        uniforms.life.value=0;
-        uniforms.burst.value=Math.sqrt(strength);
-        shake(strength*.13);
+        shake(strength*.55);
       }
       if(cfg.sustain && !reducedMotion) {
         const held=body.contactList.find(c=>!c.front && c.touching && c.duration>.12);
@@ -165,10 +129,6 @@ export function radiance({scene, feel, size, radius, half, shake, quality}: Skin
       }
       glow.copy(base).multiplyScalar(1+u.power.value*1.65);
     },
-    resize() {for (const e of echoes) e.mesh.visible=false;},
-    dispose() {
-      for (const e of echoes) {scene.remove(e.mesh); e.mesh.material.dispose();}
-      plane.dispose(); geometry.dispose(); material.dispose();
-    },
+    dispose() { geometry.dispose(); material.dispose(); },
   };
 }

@@ -10,7 +10,10 @@ const shade = /* glsl */`
   col=mix(root,tip,growth*growth)*(light*1.49+.21);
   col+=vec3(.6,.89,.14)*pow(rim,3.)*(.09+.49*fine);
   col*=.68+.72*grain;
-  col=mix(col,root,.57*vPress);
+  // Torn moss exposes the darker fibrous root bed until shoots regrow.
+  float torn=smoothstep(.21,.43,vPress+.18*(grain-.5));
+  vec3 soil=mix(vec3(.022,.009,.002),vec3(.21,.089,.018),grain*tuft);
+  col=mix(col,soil,torn);
   col+=vec3(.74,1.,.21)*smoothstep(.78,.96,grain)*smoothstep(.5,.8,fine);
 `;
 export default {

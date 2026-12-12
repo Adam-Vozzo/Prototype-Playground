@@ -1,3 +1,4 @@
+import { ejecta } from './ejecta';
 import * as THREE from 'three';
 import { denseRoundedBox } from './soft';
 import type { SkinDef } from './types';
@@ -79,7 +80,9 @@ void main(){
 
 export default {
   id: 'kintsugi', label: 'Kintsugi', order: 150,
-  create({ size, radius, feel, shake }) {
+  create(ctx) {
+    const { size, radius, feel, shake } = ctx;
+    const debris = ejecta(ctx, "GOLD");
     Object.assign(feel, { mass: 1.35, restitution: .36, maxStrain: .013, wallFriction: .31, posDamp: .47 });
     const geometry = denseRoundedBox(size, radius, 18);
     const seams = Array.from({length: 5}, () => new THREE.Vector4(0,0,0,-1));
@@ -97,7 +100,10 @@ export default {
     const radial = new THREE.Vector3();
     return {
       object: new THREE.Mesh(geometry,material), color: new THREE.Color(0x284979), glow,
-      update({body, dt,reducedMotion}) {
+      resize: debris.reset,
+      update(frame) {
+        debris.update(frame);
+        const {body,dt,reducedMotion} = frame;
         cooldown -= dt;
         for (const seam of seams) if (seam.w >= 0) seam.w = Math.min(2,seam.w+dt);
         glow.multiplyScalar(Math.exp(-5*dt));
@@ -117,7 +123,7 @@ export default {
           slot = (slot+1)%seams.length;
         }
       },
-      dispose() { geometry.dispose(); material.dispose(); },
+      dispose() { debris.dispose(); geometry.dispose(); material.dispose(); },
     };
   },
 } satisfies SkinDef;

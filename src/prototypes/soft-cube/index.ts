@@ -112,9 +112,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   // The cube is lit by the room itself: bake the room (without the cube) into an
   // environment map whenever the room changes shape.
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  let pmrem = new THREE.PMREMGenerator(renderer);
+  let lost = false;
   let envTarget: THREE.WebGLRenderTarget | null = null;
   const bakeEnvironment = () => {
+    if (lost) return;
     // Only the bare room goes into the bake: no cube, no skin extras.
     bakeScene.add(room.mesh);
     room.uniforms.uBoxOn.value = 0;
@@ -162,6 +164,12 @@ export const mount: MountFn = (root, { slug, signal }) => {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   };
 
+  // Keep two independent contacts so a ricochet can light the next wall
+  // while the previous breach is still closing.
+  const strikes = room.uniforms.uStrikes.value as THREE.Vector4[];
+  const ages = room.uniforms.uAges.value as THREE.Vector2;
+  const environments: Record<string, number> = { galaxy: 1, plasma: 2, aurora: 3 };
+  const resetStrikes = () => ages.set(10, 10);
   let skin: Skin | null = null;
   let bakeTimer = 0;
   let baked = false;
@@ -180,10 +188,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
     if (!reshaped) return;
     const aspect = w / hgt;
     half.set(aspect >= 1 ? aspect : 1, aspect >= 1 ? 1 : 1 / aspect, ROOM_DEPTH / 2);
-    const reach = CUBE_SIZE * 0.2; // a pull can press the cube right into a wall (the body stops it)
+    const reach = CUBE_SIZE * 0.05; // a pull can press the cube right into a wall (the body stops it)
     bounds.set(half.x - reach, half.y - reach, half.z - reach);
     room.resize(half);
     updateCamera();
+    resetStrikes();
     body.resetContacts();
     skin?.resize?.(half);
     clearTimeout(bakeTimer);
@@ -222,6 +231,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const setSkin = (id: string) => {
     const def = SKINS.find((d) => d.id === id) ?? SKINS[0];
     if (!def || def.id === skinId) return;
+    if (lost) { skinId = def.id; return; }
     // Build the new skin first; the old one stays until that has worked.
     const oldFeel = { ...body.feel };
     const extras = new THREE.Group();
@@ -260,6 +270,9 @@ export const mount: MountFn = (root, { slug, signal }) => {
     scene.add(extras);
     skin = next;
     skinId = def.id;
+    room.uniforms.uSnow.value = skinId === 'snow' ? 1 : 0;
+    room.uniforms.uEnvironment.value = environments[skinId] ?? 0;
+    resetStrikes();
     menu.value = skinId;
     chips.get(skinId)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
     // The new material starts undeformed and unstuck; where it is and how it moves carry over.
@@ -658,6 +671,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    if (lost) return;
     judgeQuality(now, now - last);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -717,6 +731,23 @@ export const mount: MountFn = (root, { slug, signal }) => {
     stepInput.grab = grabbing ? grab : null;
     body.update(dt, stepInput);
     feedback(skinId, body.hits, time, calm);
+    ages.addScalar(dt);
+    if (calm) resetStrikes();
+    else if (room.uniforms.uEnvironment.value) {
+      const cosmic = skinId === 'galaxy';
+      const threshold = cosmic ? .62 : .42;
+      if (ages.x >= (cosmic ? .26 : .3)) {
+        const hit = body.hits.reduce<(typeof body.hits)[number] | undefined>(
+          (best, h) => h.speed >= threshold && (!best || h.speed > best.speed) ? h : best, undefined);
+        if (hit) {
+          strikes[1].copy(strikes[0]);
+          ages.y = ages.x;
+          const power = cosmic ? Math.min(1.12,.57+.124*hit.speed) : Math.min(1,.38+.16*hit.speed);
+          strikes[0].set(hit.point.x,hit.point.y,hit.point.z,power);
+          ages.x = 0;
+        }
+      }
+    }
 
     eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
     if (calm) kick.set(0, 0);
@@ -742,6 +773,34 @@ export const mount: MountFn = (root, { slug, signal }) => {
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(frame);
+
+  // Release old-context disposal handlers before Three allocates new GPU
+  // objects. Keep the pose and selected material, discard transient debris.
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    endGrab();
+    clearTimeout(bakeTimer);
+    scene.environment = null;
+    envTarget?.dispose();
+    envTarget = null;
+    pmrem.dispose();
+    room.dispose();
+    skin?.object.removeFromParent();
+    skin?.dispose();
+    skin = null;
+    effects?.removeFromParent();
+    body.resetMaterial();
+  }, { signal });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    pmrem = new THREE.PMREMGenerator(renderer);
+    const selected = skinId;
+    skinId = '';
+    setSkin(selected);
+    resetStrikes();
+    bakeEnvironment();
+    last = performance.now();
+  }, { signal });
 
   // Coming back from a hidden tab shouldn't replay a jolt from stale sensor data.
   document.addEventListener(

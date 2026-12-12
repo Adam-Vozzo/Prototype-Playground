@@ -1,14 +1,19 @@
+import { storm } from './storm';
 import { radiance } from './radiance';
 import type { SkinDef } from './types';
 
 export default {
   id:'aurora', label:'Aurora', order:140,
   create(ctx) {
-    return radiance(ctx, {
-      tint:0x17ccb6, emission:[.02,.49,.33], lifetime:1.09,
+    return storm(ctx,radiance(ctx, {
+      tint:0x17ccb6, emission:[.02,.49,.33],
       feel:{mass:.58, restitution:.34, posDamp:.55, jellyFreq:9, jellyDamp:.3, stretch:.095, squash:1.7,sink:.12},
       surface:`
-        displacement=.04*ripple+.022*sin(4.*vPos.x+2.*vPos.z+t*1.3)*cos(3.5*vPos.y-t);
+        displacement=.12*ripple+.022*sin(4.*vPos.x+2.*vPos.z+t*1.3)*cos(3.5*vPos.y-t);
+      `,
+      deform:`
+        float twist=.46*power*sin(vPos.y*5.+age*8.)+.37*ripple;
+        p.xz=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xz;
       `,
       field:`
         col=mix(vec3(.006,.008,.068),vec3(.006,.11,.15),.5+.5*p.y);
@@ -31,12 +36,6 @@ export default {
         col+=vec3(.21,1.1,.75)*(wave+power*spot(dist,8.));
         col+=vec3(.02,.3,.18)*rim;
       `,
-      echo:`
-        float r=d+.08*sin(a*4.+t*3.);
-        float angle=a*5.+d*9.-life*6.;
-        energy=spot(r-.13-.65*life,52.)*(.5+grain(p*12.));
-        energy+=.65*spot(sin(angle),22.)*spot(d-.52*life,16.);
-      `,
-    });
+    }),false);
   },
 } satisfies SkinDef;

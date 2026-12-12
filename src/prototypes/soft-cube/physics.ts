@@ -150,8 +150,8 @@ export interface Contact {
   stretchTime: number;
 }
 
-const GRAB_FREQ = 7.5; // pull toward a pressed pointer
-const GRAB_DAMP = 0.75;
+const GRAB_FREQ = 11.5; // pull toward a pressed pointer
+const GRAB_DAMP = 0.68;
 const ADHESION_FREQ = 15;
 const ADHESION_DAMP = 0.8;
 const MAX_SPEED = 9;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { snowSurface, powderWake } from './snowSurface';
 import { denseRoundedBox } from './soft';
 import type { SkinContext, Skin } from './types';
 
@@ -23,20 +24,31 @@ float noise3(vec3 p){
 `;
 
 const vertexShader = shared + /* glsl */`
+#ifdef SNOW
+ attribute float wear;
+#endif
 void main(){
  vP=position;
  vPress=0.;
+ #ifdef MOSS
+   const float falloff=10.;
+ #else
+   const float falloff=22.;
+ #endif
  for(int i=0;i<4;i++){
    vec3 q=position-uDents[i].xyz;
-   vPress+=uDents[i].w*exp(-dot(q,q)*22.);
+   vPress+=uDents[i].w*exp(-dot(q,q)*falloff);
  }
  vPress=min(vPress,1.);
  float lift=-vPress*.048;
  #ifdef MOSS
+   lift-=.12*vPress;
    lift+=(noise3(position*9.)-.5)*.065+hash3(floor(position*173. + .5))*.029;
  #elif defined(SNOW)
-   lift+=(noise3(position*8.)-.5)*.032+(hash3(floor(position*173. + .5))-.5)*.012;
+   vPress=max(vPress,min(1.,wear*2.6));
+   lift=(noise3(position*8.)-.5)*.032+(hash3(floor(position*173. + .5))-.5)*.012;
  #else
+   lift-=.08*vPress;
    lift+=.012*sin(position.x*9.+uClock)*sin(position.y*8.+position.z*4.+uClock*.7);
  #endif
  vec3 world=(modelMatrix*vec4(position+lift*normal,1.)).xyz;
@@ -54,7 +66,7 @@ void main(){
  vec3 V=normalize(cameraPosition-vW), L=normalize(vec3(-.36,1.,.38));
  vec3 N=normalize(vN);
  vec3 face=cross(dFdx(vW),dFdy(vW));
- if(dot(face,face)>1.e-16) N=normalize(mix(N,normalize(face),.34));
+ if(dot(face,face)>1.e-16) N=normalize(mix(N,normalize(face),.34+.45*vPress));
  float rim=1.-clamp(dot(V,N),0.,1.);
  float light=clamp(.47+.53*dot(L,N),0.,1.);
  float grain=noise3(vP*83.);
@@ -79,14 +91,51 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
     }`,
   });
   const object = new THREE.Mesh(denseRoundedBox(ctx.size,ctx.radius,honey ? 32 : ctx.quality === 0 ? 30 : 46), material);
-  const bits = Array.from({length:honey ? 32 : 128}, () => ({
-    p:new THREE.Vector3(), v:new THREE.Vector3(), life:0, size:0, spin:0, grounded:false,
+  const wake = snow ? powderWake(ctx.scene) : null;
+  const crust = snow ? snowSurface(object.geometry) : null;
+  const bits = Array.from({length:honey ? 64 : snow ? 620 : 224}, () => ({
+    p:new THREE.Vector3(), v:new THREE.Vector3(), life:0, size:0, spin:0, grounded:false, base:0, age:0, bounce:0,
+    tether:false, source:new THREE.Vector3(),
   }));
-  const geo = honey ? new THREE.SphereGeometry(1,12,8) : new THREE.IcosahedronGeometry(1,0);
-  const mat = new THREE.MeshStandardMaterial({
-    color: honey ? 0xf88a0a : snow ? 0xb1d3f6 : 0x759e3d, roughness:honey ? .13 : .85,
+  const geo = honey ? new THREE.SphereGeometry(1,12,8) : new THREE.IcosahedronGeometry(1,snow && ctx.quality>0 ? 1 : 0);
+  if(snow) {
+    // Uneven, softly lit clumps rather than identical planar facets.
+    const attr=geo.attributes.position;
+    for(let i=0;i<attr.count;i++) {
+      const x=attr.getX(i), y=attr.getY(i), z=attr.getZ(i);
+      const d=1+.16*Math.sin(x*7+z)*Math.cos(y*6-z*3);
+      attr.setXYZ(i,x*d,y*d,z*d);
+      geo.attributes.normal.setXYZ(i,x,y,z);
+    }
+  }
+  // Use the same absorption, rim and panel highlight on the falling syrup as on its source.
+  const mat = honey ? new THREE.ShaderMaterial({
+    vertexShader:`
+      varying vec3 n, world;
+      void main(){
+        mat4 m=modelMatrix*instanceMatrix;
+        n=normalize(transpose(inverse(mat3(m)))*normal);
+        world=(m*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 n, world;
+      void main(){
+        vec3 N=normalize(n), V=normalize(cameraPosition-world);
+        float edge=1.-clamp(dot(N,V),0.,1.);
+        vec3 R=reflect(-V,N);
+        vec3 col=mix(vec3(.61,.079,.002),vec3(1.,.48,.028),edge+.12*N.y);
+        col+=vec3(1.,.76,.24)*pow(edge,3.)*.55;
+        col+=vec3(1.6,1.38,.88)*smoothstep(.88,.99,R.y);
+        col+=vec3(.51,.24,.03)*pow(max(0.,-R.y),6.);
+        gl_FragColor=vec4(col,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }) : new THREE.MeshStandardMaterial({
+    color: snow ? 0xaccbe6 : 0x659032, roughness:honey ? .13 : .85,
   });
-  const motes = new THREE.InstancedMesh(geo,mat,bits.length+(honey ? 100 : 0));
+  const motes = new THREE.InstancedMesh(geo,mat,bits.length+(honey ? bits.length*5 : 0));
   motes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   motes.count=0;
   motes.frustumCulled=false;
@@ -116,87 +165,212 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
   const stamp=new THREE.Object3D(), room=ctx.half;
   const tangent = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
   const tintScale = new THREE.Color();
-  let next=0, slot=0;
+  let next=0, slot=0, shed=0, shedCredit=0;
+  const shedPoint=new THREE.Vector3(), point=new THREE.Vector3(), normal=new THREE.Vector3();
+  const lastPress = new Map<string,number>();
+  // Height samples are rebuilt each frame from deposited grains. The pile
+  // settles as the lower layers melt, and has no stale references after resize.
+  const pile = new Float32Array(32*32);
+  function spawn(size:number, life:number) {
+    const b=bits[next++%bits.length];
+    b.size=size; b.life=life;
+    b.tether=false; b.grounded=false; b.spin=Math.random()*6.28;
+    b.age=b.bounce=b.base=0;
+    return b;
+  }
   const cooldown=new Map<string,number>();
   function clear(){
     for(const b of bits) b.life=0;
     motes.count=shadows.count=0;
-    cooldown.clear();
+    wake?.flush(1);
+    cooldown.clear(); lastPress.clear(); shed=shedCredit=0;
   }
   return {
     object, color:new THREE.Color(tint), shadow:honey ? .58 : .96, caustic:honey ? .48 : 0,
     resize:clear,
+    fixedUpdate({body}) { if(crust) body.shapeSupport=crust.support; },
     update({body,dt,time,quality,reducedMotion}){
       if(!reducedMotion) clock.value+=dt;
-      for(const d of dents) d.w*=Math.exp(-dt*(snow ? .29 : honey ? 3.4 : 1.15));
+      for(const d of dents) d.w*=Math.exp(-dt*(snow ? .29 : honey ? 2.1 : .38));
+      crust?.recover(dt);
       for(const h of body.hits){
-        if(h.speed<.65 || time<(cooldown.get(h.surface)??0))continue;
-        cooldown.set(h.surface,time+.14);
-        const strength=Math.min(1,.22+h.speed*.15);
+        if(h.speed<.48 || time<(cooldown.get(h.surface)??0))continue;
+        cooldown.set(h.surface,time+.19);
+        const strength=Math.min(1,.36+h.speed*.205)*(reducedMotion ? .55 : 1);
+        if(!reducedMotion) ctx.shake(strength*(snow ? .47 : .19));
+        const removed=crust?.crush(h.localPoint,strength,false);
+        if(removed) {
+          shedPoint.copy(h.localPoint).multiplyScalar(1-.23*strength);
+          shed=.9*Math.sqrt(removed);
+        }
+        lastPress.set(h.surface,time+.16);
         dents[slot++%4].set(h.localPoint.x,h.localPoint.y,h.localPoint.z,strength);
-        const n=Math.ceil((honey ? 6 : snow ? 46 : 20)*strength*(reducedMotion ? .25 : .6+.2*quality));
+        const budget = snow ? 196*Math.sqrt(removed ?? 0)*(quality===0 ? .66 : 1) : honey ? 7 : 67;
+        const n=Math.ceil(budget*strength*(reducedMotion ? .24 : .60+.2*quality));
         for(let i=0;i<n;i++){
-          const b=bits[next++%bits.length];
-          b.size=(.28+.88*Math.random())*(snow ? .031 : honey ? .042 : .04);
-          b.p.copy(h.point).addScaledVector(h.normal,b.size);
+          const r=snow ? (i%17===0 ? .045+.041*Math.random() : .008+.025*Math.random()**2) :
+            (.32+.9*Math.random())*(honey ? .06 : .055);
+          const b=spawn(r,(snow ? 5 : honey ? 5.5 : 3)+Math.random());
+          if(removed && crust) body.localToWorld(crust.sample(point),b.p);
+          else b.p.copy(h.point).addScaledVector(h.normal,b.size);
           b.v.randomDirection().multiplyScalar(strength*(.4+Math.random())*(honey ? .6 : 1.7));
           if(honey) {
             b.v.addScaledVector(h.normal,Math.abs(b.v.dot(h.normal))+.17);
+            b.v.y+=Math.random()*1.55*strength;
+            b.v.z+=Math.sin(i*2.4)*strength*1.52;
+            if(i%2===0) {
+              b.tether=true;
+              b.source.copy(h.localPoint);
+              b.v.y-=1.45;
+            }
           } else {
             // A compacting impact ejects a skirt of powder and torn tufts
             // along the wall. A normal-directed burst hides inside the cube.
             b.v.addScaledVector(h.normal,-b.v.dot(h.normal)).normalize();
-            b.v.multiplyScalar((.8+Math.random()*1.9)*strength);
-            b.v.addScaledVector(h.normal,.12+Math.random()*.47);
+            b.v.multiplyScalar((1.5+Math.random()*3.3)*strength);
+            if(snow && r>.048) b.v.multiplyScalar(.64);
+            if(snow && h.normal.y>.5) b.v.y+=Math.random()*2.1*strength;
+            b.v.addScaledVector(h.normal,.23+Math.random()*1.35);
           }
           b.v.addScaledVector(h.tangent,.17);
-          b.life=(snow ? 5 : honey ? 3.5 : 3)+Math.random();
-          b.grounded=false;
-          b.spin=Math.random()*6;
+
+        }
+      }
+      // A held press keeps grinding material. A freshly fractured patch
+      // also sheds from the rotating body for a short time after rebound.
+      if (!reducedMotion) {
+        for(const c of body.contactList) {
+          if(c.front || !c.touching || c.duration<.12 || time<(lastPress.get(c.surface)??0)) continue;
+          lastPress.set(c.surface,time+(honey ? .19 : .11));
+          const ground = crust?.crush(c.localPoint,.64,true) ?? 1;
+          if(!ground) continue;
+          if(crust) { shedPoint.copy(c.localPoint); shed=Math.min(.42,Math.sqrt(ground)); }
+          for(let i=0;i<(snow ? Math.min(9,Math.ceil(ground*104)) : honey ? 1 : 3);i++){
+            const b=spawn(honey ? .045 : .011+.033*Math.random(),4);
+            if(crust) body.localToWorld(crust.sample(point),b.p);
+            else b.p.copy(c.point).addScaledVector(c.normal,b.size);
+            if(honey){b.tether=true;b.source.copy(c.localPoint);}
+            b.v.randomDirection().multiplyScalar(honey ? .07 : .92);
+            b.v.addScaledVector(c.normal,Math.abs(b.v.dot(c.normal)));
+          }
+        }
+        if(shed>0) {
+          shed=Math.max(0,shed-dt);
+          shedCredit+=dt*shed*(62+quality*22);
+          while(shedCredit>=1) {
+            shedCredit--;
+            const b=spawn(.009+.027*Math.random(),4);
+            body.localToWorld(shedPoint,b.p);
+            normal.subVectors(b.p,body.pos).normalize();
+            b.v.randomDirection().multiplyScalar(.68).addScaledVector(normal,1.24).addScaledVector(body.vel,.28);
+          }
         }
       }
       // At separation a portion of the thinning neck falls from its lowest
       // point and takes the outgoing motion of the cube with it.
       if(honey && !reducedMotion) for(const c of body.contactList){
         if(!c.released || c.front || c.stretch<.09)continue;
-        const b=bits[next++%bits.length];
-        b.size=.046;
+        const b=spawn(.071,4);
         b.p.lerpVectors(c.anchor,c.attachPoint,.5);
         b.p.y-=.086*c.stretch;
         b.v.copy(body.vel).multiplyScalar(.32).addScaledVector(c.normal,.08);
-        b.life=3.8;
-        b.grounded=false;
-        b.spin=Math.random()*6;
+
       }
       let count=0, shadowCount=0;
+      pile.fill(0);
       for(const b of bits){
         if(b.life<=0)continue;
-        b.life-=dt;
+        b.life-=dt; b.age+=dt;
         if(b.life<=0)continue;
         if(!b.grounded){
+          if(b.tether) b.v.multiplyScalar(Math.exp(-dt*.88));
           if(kind==='MOSS') b.v.x+=dt*1.8*Math.sin(time*8+b.spin);
-          b.v.y-=dt*(honey ? 6 : snow ? 3.8 : 2.5);
-          b.v.multiplyScalar(Math.exp(-dt*(honey ? .4 : 1.35)));
+          const powder=snow && b.size<.034;
+          b.v.y-=dt*(honey ? 6 : snow ? (powder ? 3.3 : 7.2) : 2.5);
+          b.v.multiplyScalar(Math.exp(-dt*(honey ? .4 : powder ? 2.2 : 1.15)));
           b.p.addScaledVector(b.v,dt);
+          if(!honey) {
+            if(Math.abs(b.p.x)>room.x-b.size && b.p.x*b.v.x>0) b.v.x*=-.34;
+            if(Math.abs(b.p.z)>room.z-b.size && b.p.z*b.v.z>0) b.v.z*=-.34;
+          }
           b.p.x=THREE.MathUtils.clamp(b.p.x,-room.x+b.size,room.x-b.size);
           b.p.z=THREE.MathUtils.clamp(b.p.z,-room.z+b.size,room.z-b.size);
           b.p.y=Math.min(room.y-b.size,b.p.y);
-          b.grounded=b.p.y<=-room.y+b.size;
+          if(b.p.y<=-room.y+b.size && b.v.y<0){
+            b.p.y=-room.y+b.size;
+            if(snow && b.size>.048 && b.bounce===0 && b.v.y<-.86){
+              b.bounce++;
+              b.v.multiplyScalar(.38);
+              b.v.y*=-.65;
+            }else {
+              b.grounded=true; b.age=0;
+              if(honey) {
+                // Coalesce by volume with the nearest overlapping puddle.
+                for(const pool of bits){
+                  if(pool===b || !pool.grounded || pool.life<=0 || pool.size>.14)continue;
+                  if(pool.p.distanceToSquared(b.p)>(1.92*(b.size+pool.size))**2) continue;
+                  const total=pool.size**3+b.size**3;
+                  pool.p.lerp(b.p,b.size**3/total);
+                  pool.size=Math.cbrt(total);
+                  pool.life=Math.max(pool.life,b.life);
+                  pool.age=Math.min(.23,pool.age);
+                  b.life=0;
+                  break;
+                }
+                if(b.life<=0)continue;
+              }
+            }
+          }
         }
         const r=b.size*THREE.MathUtils.smoothstep(b.life,0,.85);
+        if(b.tether){
+          // Thin the neck into a filament. Pinch it off before the droplet lands.
+          body.localToWorld(b.source,point);
+          tangent.subVectors(b.p,point);
+          const length=tangent.length();
+          if(b.grounded || b.age>.83 || length>1.24) b.tether=false;
+          else if(length>.05){
+            const pinch=(1-THREE.MathUtils.smoothstep(length,.32,1.28))*(1-THREE.MathUtils.smoothstep(b.age,.48,.88));
+            stamp.quaternion.setFromUnitVectors(up,tangent.normalize());
+            for(let k=0;k<5;k++){
+              const t=(k+.5)/5;
+              stamp.position.lerpVectors(point,b.p,t);
+              const width=(r*.44+.006+.06*(2*t-1)**4)*pinch;
+              stamp.scale.set(width,length*.22,width);
+              stamp.updateMatrix();
+              motes.setMatrixAt(count++,stamp.matrix);
+            }
+          }
+        }
         stamp.position.copy(b.p);
         if(b.grounded){
-          const height=r*(honey ? .27 : snow ? .64 : .18);
+          const spread=honey ? 1+1.32*THREE.MathUtils.smoothstep(b.age,0,.58) : 1;
+          const height=r*(honey ? .85/(spread*spread) : snow ? .77 : .18);
+          const cell=Math.floor(15.99*(1+b.p.x/room.x))+32*Math.floor(15.99*(1+b.p.z/room.z));
+          if(snow) {
+            b.base=Math.min(.16,pile[cell]);
+            pile[cell]+=height*.8;
+          }
           stamp.rotation.set(0,b.spin,0);
-          stamp.position.y=-room.y+height;
-          stamp.scale.set(r*1.48,height,r);
+          stamp.position.y=-room.y+height+b.base;
+          stamp.scale.set(r*(honey ? spread*1.16 : 1.29),height,r*spread);
         }else{
           stamp.rotation.set(kind==='MOSS' ? b.life*5 : 0,b.spin,honey ? 0 : b.life*4);
-          stamp.scale.set(r,honey ? 1.55*r : snow ? r : .25*r,kind==='MOSS' ? r*1.55 : r);
+          stamp.scale.set(r,honey ? (1.02+.11*Math.abs(b.v.y))*r : snow ? r : .25*r,kind==='MOSS' ? r*1.55 : r);
+        }
+        if(snow) {
+          stamp.scale.x*=1+.29*Math.cos(b.spin*3);
+          stamp.scale.z*=1+.24*Math.sin(b.spin);
+          if(!reducedMotion && !b.grounded && b.size<.034 && b.spin<(quality===0 ? 1.05 : 2.09))
+            wake?.add(b.p,b.age,b.spin);
         }
         stamp.updateMatrix();
+        if(snow) {
+          tintScale.setScalar(.64+.49*Math.sin(b.spin)**2);
+          motes.setColorAt(count,tintScale);
+        }
         if(kind==='MOSS') {
-          tintScale.setRGB(.45+.55*Math.sin(b.spin)**2,.5+.5*Math.sin(b.spin)**2,.64);
+          tintScale.setRGB(.19+.77*Math.sin(b.spin)**2,.22+.67*Math.sin(b.spin)**2,.46);
           motes.setColorAt(count,tintScale);
         }
         motes.setMatrixAt(count++,stamp.matrix);
@@ -209,31 +383,15 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
           shadows.setMatrixAt(shadowCount++,stamp.matrix);
         }
       }
+      wake?.flush(ctx.renderer.domElement.height);
       shadows.count=shadowCount;
       shadows.instanceMatrix.needsUpdate=true;
-      // A tapering catenary neck pulls from the original adhesive patch.
-      if(honey) for(const c of body.contactList){
-        if(!c.attached||c.front||c.stretch<.02)continue;
-        for(let i=0;i<20;i++){
-          const t=i/19, arch=t*(1-t)*4;
-          stamp.position.lerpVectors(c.anchor,c.attachPoint,t);
-          stamp.position.y=Math.max(-room.y+.003,stamp.position.y-.086*c.stretch*arch);
-          // Align overlapping ellipsoids with the sagging centreline. Even
-          // elongated strands stay connected when the cube moves quickly.
-          tangent.subVectors(c.attachPoint,c.anchor);
-          tangent.y-=.344*c.stretch*(1-2*t);
-          const r=.053-.035*c.stretchRatio+.082*(1-arch);
-          stamp.scale.set(r,Math.max(r,tangent.length()*.12),r);
-          stamp.quaternion.setFromUnitVectors(up,tangent.normalize());
-          stamp.updateMatrix();
-          motes.setMatrixAt(count++,stamp.matrix);
-        }
-      }
       motes.count=count;
       motes.instanceMatrix.needsUpdate=true;
       if(motes.instanceColor) motes.instanceColor.needsUpdate=true;
     },
     dispose(){
+      wake?.dispose();
       ctx.scene.remove(motes,shadows);
       shadows.dispose(); shadowGeo.dispose(); shadowMat.dispose();
       motes.dispose();

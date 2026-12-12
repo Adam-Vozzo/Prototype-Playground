@@ -1,13 +1,22 @@
+import { supernova } from './supernova';
 import { radiance } from './radiance';
 import type { SkinDef } from './types';
 
 export default {
   id:'galaxy', label:'Galaxy', order:130,
   create(ctx) {
-    return radiance(ctx,{
-      tint:0x5449ac, emission:[.15,.095,.4], lifetime:1.38,
-      feel:{mass:1.6,restitution:.26,stretch:.013,squash:.18,rotDamp:.19,wallFriction:.92},
-      surface:`displacement=.012*ripple;`,
+    const core = radiance(ctx,{
+      tint:0x5449ac, emission:[.15,.095,.4],
+      feel:{mass:1.19,restitution:.54,stretch:.032,squash:.45,rotDamp:.19,wallFriction:.92},
+      surface:`displacement=.122*ripple-.16*power*exp(-d*d*2.);`,
+      deform:`
+        // Tidal torsion: one end is drawn toward the breach, the far end lags.
+        vec3 axis=normalize(localHit+vec3(.0001));
+        float angle=power*sin(age*10.)*(1.7*dot(axis,vPos)+.6);
+        p=p*cos(angle)+cross(axis,p)*sin(angle)+axis*dot(axis,p)*(1.-cos(angle));
+        p*=1.-.27*power;
+        p+=localHit*.19*power*exp(-d*d*.5);
+      `,
       field:`
         vec3 q=p-ray*dot(ray,p);
         // The spiral follows the impact with a short, decaying tidal offset.
@@ -31,18 +40,18 @@ export default {
           float b=1.-smoothstep(.012,.065+.52*fwidth(st.x),d);
           col+=mix(vec3(.42,.61,1.),vec3(1.,.69,.35),h)*b*step(.81,h)*(1.+disk*5.);
         }
+        // The spiral is pulled out through a torn shell. A violet-hot rim
+        // follows the opening as it expands, then closes over returning stars.
+        float surge=smoothstep(.17,.68,power);
+        float rough=grain(p.xy*7.+p.z*3.)+.45*grain(p.yz*18.+p.x*9.);
+        float tear=dist+.35*(rough-.7)-surge*(1.04+.38*sin(age*6.));
+        if(surge>.01 && tear<0.) discard;
+        col+=surge*vec3(3.4,.65,1.4)*spot(tear,235.);
+        col+=surge*vec3(.26,.16,1.7)*spot(tear-.21,145.);
+        col+=power*vec3(.52,.035,.81)*spot(r-.24-age*1.65,190.);
         col+=wave*vec3(.25,.51,1.)+vec3(1.6,.74,.36)*power*spot(dist,12.);
       `,
-      echo:`
-        // Continuation of the two tidal arms, with flecks trailing in orbit.
-        vec2 q=turn(2.*life)*p;
-        float radius=.14+.71*sqrt(life);
-        float phase=a+life*3.8+3.4*log(.09+d);
-        float arm=spot(sin(phase),9.);
-        float taper=1.-smoothstep(radius*.68,radius,d);
-        energy=taper*(.12+arm*(.3+grain(q*25.)));
-        energy+=.77*spot(d,75.)+.9*spot(d-radius*.8,300.)*smoothstep(.59,.89,grain(q*19.));
-      `,
     });
+    return supernova(ctx,core);
   },
 } satisfies SkinDef;

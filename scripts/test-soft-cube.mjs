@@ -1,7 +1,8 @@
 // Run with Node 22.7+ using node --experimental-transform-types scripts/test-soft-cube.mjs
 import assert from 'node:assert/strict';
-import { Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Quaternion, Vector3 } from 'three';
 import { SoftBody } from '../src/prototypes/soft-cube/physics.ts';
+import { snowSurface } from '../src/prototypes/soft-cube/skins/snowSurface.ts';
 
 function replay(hz) {
   const body = new SoftBody(0.27, 0.18);
@@ -71,3 +72,21 @@ body.resetMaterial();
 assert.equal(body.shapeSupport, null);
 assert.ok(!body.contactList.some(c => c.attached || c.touching));
 console.log('Asymmetric collision and material reset passed');
+
+// Crush one corner and check both collision support and the actual mesh.
+const block = new BoxGeometry(.9, .9, .9, 24, 24, 24);
+const crust = snowSurface(block);
+const before = block.attributes.position.array.slice();
+const diagonal = new Vector3(1, 1, 1).normalize();
+const corner = new Vector3();
+crust.support(diagonal, corner);
+const reach = diagonal.dot(corner);
+assert.ok(crust.crush(corner, 1, false));
+crust.support(diagonal, corner);
+assert.ok(diagonal.dot(corner) < reach - .1, 'snow must lose collision volume');
+crust.support(diagonal.clone().negate(), corner);
+assert.ok(Math.abs(diagonal.dot(corner) + reach) < 1e-6, 'opposite corner must stay intact');
+for (let i = 0; i < 450; i++) crust.recover(1 / 60);
+assert.deepEqual(block.attributes.position.array, before);
+block.dispose();
+console.log('Snow fracture, contact volume and regrowth passed');
