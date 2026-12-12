@@ -6,12 +6,12 @@ import { icon, type IconNode } from '../../lib/icon';
 import { keepAwake, requestMotion, screenAngle, waitForMotion } from '../../lib/sensors';
 import type { MountFn } from '../../types';
 import { DEFAULT_FEEL, SoftBody } from './physics';
-import { createRoom } from './room';
-import type { Skin, SkinDef } from './skins/types';
+import { createRoom, type Room } from './room';
+import type { Quality, Skin, SkinDef, SkinFrame, SkinStep } from './skins/types';
 import css from './style.css?inline';
 
 // ---- look ----
-const CUBE_SIZE = 0.74; // room units; the room's short side is 2
+const CUBE_SIZE = 0.9; // room units; the room's short side is 2
 const CUBE_RADIUS = CUBE_SIZE * 0.2;
 const EYE_DISTANCE = 2.75; // from the open front of the room
 const ROOM_DEPTH = 2;
@@ -24,6 +24,18 @@ const TILT_MEMORY = 0.55; // s; a held tilt stops pushing after about this long
 const SPIN_GAIN = 0.85; // how much of the phone's rotation the cube is left behind by
 const PARALLAX = 0.55; // how far the view swings when you turn the phone
 const PARALLAX_MEMORY = 1.6; // s
+const SENSOR_STALE = 120; // ms without a motion event before its last sample stops counting
+const FLING_WINDOW = 100; // ms of pointer travel that decide the throw on release
+const FLING_MAX = 8; // room units / s
+const SHAKE_REACH = 0.05; // room units the eye moves for shake(1)
+const SHAKE_DECAY = 0.05; // s time constant: gone in ~150 ms
+
+// ---- quality tiers: 0 low, 1 standard, 2 high ----
+const DPR_CAP = [1.25, 1.5, 2] as const;
+const QUALITY_WINDOW = 1500; // ms of frames averaged before judging
+const SLOW_FRAME = 22; // ms average: step down
+const FAST_FRAME = 12; // ms average: clearly room to spare
+const STEADY_FRAME = 17.6; // ms average: holding 60 Hz without drops
 
 const DEG = Math.PI / 180;
 const NO_GLOW = new THREE.Vector3();
@@ -40,7 +52,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   // ---------- renderer ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Deep link: #/soft-cube?skin=lava&quality=2 (quality pins the tier and turns adapting off)
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const pinned = /^[012]$/.test(params.get('quality') ?? '');
+  let quality: Quality = pinned ? (Number(params.get('quality')) as Quality) : matchMedia('(pointer: fine)').matches ? 2 : 1;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP[quality]));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -102,37 +118,57 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const bounds = new THREE.Vector3();
   const eye = new THREE.Vector2(); // off-axis eye offset, room units
   const eyeGoal = new THREE.Vector2();
+  const kick = new THREE.Vector2(); // camera knock from skin.shake(), decays to nothing
+  const shake = (amount: number) => {
+    if (reducedMotion.matches || !(amount > 0)) return;
+    const a = Math.min(1, amount) * SHAKE_REACH;
+    if (a <= kick.length()) return;
+    const t = Math.random() * Math.PI * 2;
+    kick.set(Math.cos(t) * a * 0.6, Math.sin(t) * a);
+  };
 
   // The open front of the room is pinned to the edges of the screen; moving the
   // eye skews the frustum, so the room behaves like a box behind the glass.
   const updateCamera = () => {
     const near = 0.1;
     const s = near / EYE_DISTANCE;
-    camera.position.set(eye.x, eye.y, half.z + EYE_DISTANCE);
+    const ex = eye.x + kick.x;
+    const ey = eye.y + kick.y;
+    camera.position.set(ex, ey, half.z + EYE_DISTANCE);
     camera.projectionMatrix.makePerspective(
-      (-half.x - eye.x) * s,
-      (half.x - eye.x) * s,
-      (half.y - eye.y) * s,
-      (-half.y - eye.y) * s,
+      (-half.x - ex) * s,
+      (half.x - ex) * s,
+      (half.y - ey) * s,
+      (-half.y - ey) * s,
       near,
       60,
     );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   };
 
+  let skin: Skin | null = null;
   let bakeTimer = 0;
   let baked = false;
-  const resize = () => {
+  let lastW = 0;
+  let lastH = 0;
+  // Runs for a new container size (the room changes shape) or, forced, a new pixel ratio.
+  const resize = (force = false) => {
     const w = Math.max(1, wrap.clientWidth);
     const hgt = Math.max(1, wrap.clientHeight);
+    const reshaped = w !== lastW || hgt !== lastH;
+    if (!reshaped && !force) return; // e.g. the ResizeObserver's first delivery
+    lastW = w;
+    lastH = hgt;
     renderer.setSize(w, hgt, false);
+    renderer.getDrawingBufferSize(room.uniforms.uRes.value as THREE.Vector2);
+    if (!reshaped) return;
     const aspect = w / hgt;
     half.set(aspect >= 1 ? aspect : 1, aspect >= 1 ? 1 : 1 / aspect, ROOM_DEPTH / 2);
     const reach = CUBE_SIZE * 0.2; // a pull can press the cube right into a wall (the body stops it)
     bounds.set(half.x - reach, half.y - reach, half.z - reach);
     room.resize(half);
-    renderer.getDrawingBufferSize(room.uniforms.uRes.value as THREE.Vector2);
     updateCamera();
+    skin?.resize?.(half);
     clearTimeout(bakeTimer);
     if (baked) bakeTimer = window.setTimeout(bakeEnvironment, 120);
     else {
@@ -140,9 +176,20 @@ export const mount: MountFn = (root, { slug, signal }) => {
       baked = true;
     }
   };
-  const ro = new ResizeObserver(resize);
+  const ro = new ResizeObserver(() => resize());
   ro.observe(wrap);
   resize();
+
+  // room.ts may or may not offer quality tiers yet.
+  const tieredRoom = room as Room & { setQuality?: (level: Quality) => void };
+  const setQuality = (next: Quality) => {
+    if (next === quality) return;
+    quality = next;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP[quality]));
+    resize(true);
+    tieredRoom.setQuality?.(quality);
+  };
+  tieredRoom.setQuality?.(quality);
 
   // ---------- body ----------
   const body = new SoftBody(CUBE_SIZE / 2 - CUBE_RADIUS, CUBE_RADIUS);
@@ -154,30 +201,51 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   // ---------- skins ----------
   const storeKey = `${slug}:skin`;
-  let skin: Skin | null = null;
   let skinId = '';
+  let settleUntil = 0; // frame times are not judged while shaders compile
   const chips = new Map<string, HTMLButtonElement>();
   const setSkin = (id: string) => {
     const def = SKINS.find((d) => d.id === id) ?? SKINS[0];
     if (!def || def.id === skinId) return;
+    // Build the new skin first; the old one stays until that has worked.
+    const oldFeel = { ...body.feel };
+    const before = scene.children.slice();
+    Object.assign(body.feel, DEFAULT_FEEL);
+    let next: Skin;
+    try {
+      next = def.create({
+        scene,
+        renderer,
+        size: CUBE_SIZE,
+        radius: CUBE_RADIUS,
+        half,
+        feel: body.feel,
+        reducedMotion: reducedMotion.matches,
+        quality,
+        shake,
+      });
+    } catch (err) {
+      console.error(`Soft Cube: the "${def.id}" skin failed to start`, err);
+      Object.assign(body.feel, oldFeel);
+      // Take back whatever it managed to add to the scene before it failed.
+      for (const child of scene.children.slice()) if (!before.includes(child)) scene.remove(child);
+      return;
+    }
     if (skin) {
       scene.remove(skin.object);
       skin.dispose();
     }
-    Object.assign(body.feel, DEFAULT_FEEL);
-    skin = def.create({
-      scene,
-      renderer,
-      size: CUBE_SIZE,
-      radius: CUBE_RADIUS,
-      half,
-      feel: body.feel,
-      reducedMotion: reducedMotion.matches,
-    });
+    skin = next;
     skinId = def.id;
+    // The new material starts undeformed and unstuck; where it is and how it moves carry over.
+    body.resetMaterial();
+    settleUntil = performance.now() + 1000;
     skin.object.matrixAutoUpdate = false;
     scene.add(skin.object);
-    for (const [cid, chip] of chips) chip.setAttribute('aria-checked', String(cid === def.id));
+    for (const [cid, chip] of chips) {
+      chip.setAttribute('aria-checked', String(cid === def.id));
+      chip.tabIndex = cid === def.id ? 0 : -1; // roving tabindex: the group is one tab stop
+    }
     try {
       localStorage.setItem(storeKey, def.id);
     } catch {
@@ -191,8 +259,25 @@ export const mount: MountFn = (root, { slug, signal }) => {
     picker.append(chip);
   }
   picker.hidden = SKINS.length < 2;
-  // Deep link: #/soft-cube?skin=lava
-  const wanted = new URLSearchParams(location.hash.split('?')[1] ?? '').get('skin');
+  // Radio group keys: arrows move the selection (and focus) and wrap, Home / End jump.
+  picker.addEventListener(
+    'keydown',
+    (e) => {
+      const at = SKINS.findIndex((d) => chips.get(d.id) === document.activeElement);
+      if (at < 0) return;
+      let to = at;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (at + 1) % SKINS.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (at + SKINS.length - 1) % SKINS.length;
+      else if (e.key === 'Home') to = 0;
+      else if (e.key === 'End') to = SKINS.length - 1;
+      else return;
+      e.preventDefault();
+      setSkin(SKINS[to].id);
+      chips.get(skinId)?.focus();
+    },
+    { signal },
+  );
+  const wanted = params.get('skin');
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(storeKey);
@@ -218,6 +303,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const lastRate = new THREE.Vector3();
   const lean = new THREE.Vector2(); // leaky integral of the rotation, for parallax
   let haveMotion = false;
+  let motionTime = 0; // when the last sensor sample arrived
   let motionPrimed = false;
   let announced = false;
 
@@ -306,6 +392,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
       toScreenFrame(linear);
       toScreenFrame(gravity);
       haveMotion = true;
+      motionTime = performance.now();
     },
     { signal },
   );
@@ -352,6 +439,19 @@ export const mount: MountFn = (root, { slug, signal }) => {
   let grabbing = false;
   let grabId = -1;
   const lastPointer = new THREE.Vector2();
+  const rawPointer = new THREE.Vector2(); // where the pointer is in the room, before clamping
+  // The pointer's recent path (ms, x, y), so a release can throw with its real velocity.
+  const TRAIL = 12;
+  const trail = new Float64Array(TRAIL * 3);
+  let trailAt = 0;
+  let trailLen = 0;
+  const trailPush = (t: number) => {
+    trail[trailAt * 3] = t;
+    trail[trailAt * 3 + 1] = rawPointer.x;
+    trail[trailAt * 3 + 2] = rawPointer.y;
+    trailAt = (trailAt + 1) % TRAIL;
+    trailLen = Math.min(TRAIL, trailLen + 1);
+  };
   const markInteracted = () => {
     if (interacted) return;
     interacted = true;
@@ -362,14 +462,14 @@ export const mount: MountFn = (root, { slug, signal }) => {
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
     const ny = 1 - ((e.clientY - r.top) / r.height) * 2;
     // Ray from the eye through that point on the open front, down to the cube's depth plane.
-    const ex = camera.position.x;
-    const ey = camera.position.y;
-    const ez = camera.position.z;
+    const ex = eye.x;
+    const ey = eye.y;
+    const ez = half.z + EYE_DISTANCE;
     const t = ez / (ez - half.z);
     out.set(ex + (nx * half.x - ex) * t, ey + (ny * half.y - ey) * t, 0);
+    rawPointer.set(out.x, out.y);
     out.x = Math.max(-bounds.x, Math.min(bounds.x, out.x));
     out.y = Math.max(-bounds.y, Math.min(bounds.y, out.y));
-    return [nx, ny] as const;
   };
   canvas.addEventListener(
     'pointerdown',
@@ -380,6 +480,8 @@ export const mount: MountFn = (root, { slug, signal }) => {
       canvas.setPointerCapture(e.pointerId);
       pointerToRoom(e, grab);
       lastPointer.set(grab.x, grab.y);
+      trailLen = 0;
+      trailPush(e.timeStamp);
       wrap.classList.add('is-grabbing');
       markInteracted();
     },
@@ -390,11 +492,13 @@ export const mount: MountFn = (root, { slug, signal }) => {
     (e) => {
       if (grabbing && e.pointerId === grabId) {
         pointerToRoom(e, grab);
+        trailPush(e.timeStamp);
         // Dragging across the cube rolls it, like brushing a ball with your hand.
+        const roll = 2.2 / Math.max(0.05, body.feel.mass);
         const dx = grab.x - lastPointer.x;
         const dy = grab.y - lastPointer.y;
-        body.spin.x -= dy * 2.2;
-        body.spin.y += dx * 2.2;
+        body.spin.x -= dy * roll;
+        body.spin.y += dx * roll;
         lastPointer.set(grab.x, grab.y);
       } else if (e.pointerType === 'mouse' && !haveMotion && !reducedMotion.matches) {
         const r = canvas.getBoundingClientRect();
@@ -403,14 +507,54 @@ export const mount: MountFn = (root, { slug, signal }) => {
     },
     { signal },
   );
-  const release = (e: PointerEvent) => {
-    if (e.pointerId !== grabId) return;
+  // Throw: give the body the pointer's velocity over its last 60-100 ms, so a fast short
+  // flick counts even though the grab spring had no time to wind the body up.
+  const fling = (now: number) => {
+    let oldest = -1;
+    for (let n = 1; n <= trailLen; n++) {
+      const i = (trailAt - n + TRAIL) % TRAIL;
+      if (now - trail[i * 3] > FLING_WINDOW) break;
+      oldest = i;
+    }
+    if (oldest < 0) return;
+    const span = (now - trail[oldest * 3]) / 1000;
+    if (span < 0.012) return; // not enough path to measure (or the pointer had stopped)
+    let vx = (rawPointer.x - trail[oldest * 3 + 1]) / span;
+    let vy = (rawPointer.y - trail[oldest * 3 + 2]) / span;
+    const sp = Math.hypot(vx, vy);
+    if (sp < 0.6) return;
+    const lim = Math.min(sp, FLING_MAX) / sp;
+    vx *= lim;
+    vy *= lim;
+    // Only ever add to the throw; a heavy or unresponsive material takes up less of it.
+    if (body.vel.x * vx + body.vel.y * vy >= vx * vx + vy * vy) return;
+    const k = Math.min(1, Math.max(0, body.feel.grabResponse) / Math.max(0.05, body.feel.mass));
+    body.vel.x += (vx - body.vel.x) * k;
+    body.vel.y += (vy - body.vel.y) * k;
+  };
+  // The one way a grab ends: pointer up (a throw), or anything that takes the pointer away.
+  const endGrab = (throwAt = -1) => {
+    if (!grabbing) return;
+    const id = grabId;
     grabbing = false;
     grabId = -1;
     wrap.classList.remove('is-grabbing');
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    if (throwAt >= 0) fling(throwAt);
   };
-  canvas.addEventListener('pointerup', release, { signal });
-  canvas.addEventListener('pointercancel', release, { signal });
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.pointerId !== grabId) return;
+      pointerToRoom(e, grab);
+      endGrab(e.timeStamp);
+    },
+    { signal },
+  );
+  const dropPointer = (e: PointerEvent) => e.pointerId === grabId && endGrab();
+  canvas.addEventListener('pointercancel', dropPointer, { signal });
+  canvas.addEventListener('lostpointercapture', dropPointer, { signal });
+  addEventListener('blur', () => endGrab(), { signal });
   canvas.addEventListener('pointerleave', () => !haveMotion && eyeGoal.set(0, 0), { signal });
 
   // ---------- loop ----------
@@ -419,8 +563,63 @@ export const mount: MountFn = (root, { slug, signal }) => {
   let last = performance.now();
   let time = 0;
 
+  // One simulation clock: the body and the skin both advance by this frame's dt.
+  const skinStep: SkinStep = { dt: 0, body };
+  const stepInput = {
+    push,
+    grab: null as THREE.Vector3 | null,
+    room: half,
+    home,
+    restPose,
+    beforeStep: (h: number) => {
+      if (!skin?.fixedUpdate) return;
+      skinStep.dt = h;
+      skin.fixedUpdate(skinStep);
+    },
+  };
+  const skinFrame: SkinFrame = { dt: 0, time: 0, body, eye: camera.position, reducedMotion: false, quality };
+
+  // Adaptive quality: average the frame time over a window; step down when it is slow, and
+  // back up only after a good long steady spell, waiting twice as long after every fall.
+  let qSum = 0;
+  let qCount = 0;
+  let qGood = 0;
+  let qChanged = 0;
+  let qUpAfter = 0;
+  let qUpDelay = 10000;
+  const judgeQuality = (now: number, ms: number) => {
+    if (pinned || ms > 250 || document.hidden || now < settleUntil) {
+      qSum = qCount = 0;
+      return;
+    }
+    qSum += ms;
+    qCount++;
+    if (qSum < QUALITY_WINDOW) return;
+    const avg = qSum / qCount;
+    qSum = qCount = 0;
+    if (avg > SLOW_FRAME) {
+      qGood = 0;
+      if (quality > 0 && now - qChanged > 3000) {
+        setQuality((quality - 1) as Quality);
+        qChanged = now;
+        qUpAfter = now + qUpDelay;
+        qUpDelay = Math.min(qUpDelay * 2, 120000);
+      }
+    } else if (quality < 2 && now > qUpAfter) {
+      // A 60 Hz screen never shows less than 16.7 ms, so a long run of unbroken frames counts too.
+      qGood = avg < FAST_FRAME ? qGood + 2 : avg < STEADY_FRAME ? qGood + 1 : 0;
+      if (qGood >= 6) {
+        qGood = 0;
+        setQuality((quality + 1) as Quality);
+        qChanged = now;
+        qUpAfter = now + 6000;
+      }
+    }
+  };
+
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    judgeQuality(now, now - last);
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
     time += dt;
@@ -428,6 +627,15 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
     // ---- what the phone is doing ----
     push.set(0, 0, 0);
+    // A sensor that has gone quiet must not keep pushing with its last sample.
+    if (haveMotion && now - motionTime > SENSOR_STALE) {
+      const fade = Math.exp(-dt / 0.04);
+      linear.multiplyScalar(fade);
+      gravityBase.lerp(gravity, 1 - fade);
+      rate.set(0, 0, 0);
+      lastRate.set(0, 0, 0);
+      motionPrimed = false; // fresh data starts from a clean baseline
+    }
     if (haveMotion) {
       if (!announced) {
         announced = true;
@@ -443,7 +651,8 @@ export const mount: MountFn = (root, { slug, signal }) => {
       push.copy(gravity).sub(gravityBase).multiplyScalar(TILT_GAIN).addScaledVector(linear, -SHAKE_GAIN);
       push.z *= DEPTH_GAIN;
       // The cube floats free, so the room turns around it: it lags the phone's rotation.
-      body.spin.addScaledVector(rate, -SPIN_GAIN).addScaledVector(lastRate, SPIN_GAIN);
+      const spinGain = SPIN_GAIN / Math.max(0.05, body.feel.mass);
+      body.spin.addScaledVector(rate, -spinGain).addScaledVector(lastRate, spinGain);
       lastRate.copy(rate);
       // Turning the phone moves your eye relative to the room.
       const leak = Math.exp(-dt / PARALLAX_MEMORY);
@@ -462,17 +671,25 @@ export const mount: MountFn = (root, { slug, signal }) => {
     home.set(0, calm ? 0 : Math.sin(time * 0.85) * 0.035, 0);
     restPose.copy(restBase).premultiply(turn.setFromAxisAngle(UP, turnAngle));
 
-    body.update(dt, { push, grab: grabbing ? grab : null, room: half, home, restPose });
+    stepInput.grab = grabbing ? grab : null;
+    body.update(dt, stepInput);
 
     eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
+    if (calm) kick.set(0, 0);
+    else kick.multiplyScalar(Math.exp(-dt / SHAKE_DECAY));
     updateCamera();
     if (skin) {
       skin.object.matrix.copy(body.matrix);
       skin.object.matrixWorldNeedsUpdate = true;
-      skin.update({ dt, time, body, eye: camera.position });
+      skinFrame.dt = dt;
+      skinFrame.time = time;
+      skinFrame.reducedMotion = calm;
+      skinFrame.quality = quality;
+      skin.update(skinFrame);
       cubeColor.copy(skin.color);
       (room.uniforms.uGlow.value as THREE.Vector3).copy(skin.glow ?? NO_GLOW);
       room.uniforms.uShadowK.value = skin.shadow ?? 1;
+      if (room.uniforms.uCaustic) room.uniforms.uCaustic.value = skin.caustic ?? 0;
     }
     boxInv.copy(body.matrix).invert();
     (room.uniforms.uBoxPos.value as THREE.Vector3).copy(body.pos);
@@ -488,6 +705,10 @@ export const mount: MountFn = (root, { slug, signal }) => {
     () => {
       last = performance.now();
       motionPrimed = false;
+      linear.set(0, 0, 0);
+      rate.set(0, 0, 0);
+      lastRate.set(0, 0, 0);
+      endGrab();
     },
     { signal },
   );
