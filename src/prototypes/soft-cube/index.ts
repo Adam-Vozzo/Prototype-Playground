@@ -128,7 +128,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     renderer.setSize(w, hgt, false);
     const aspect = w / hgt;
     half.set(aspect >= 1 ? aspect : 1, aspect >= 1 ? 1 : 1 / aspect, ROOM_DEPTH / 2);
-    const reach = CUBE_SIZE * 0.5; // a pulled cube can at most lie flat against a wall
+    const reach = CUBE_SIZE * 0.2; // a pull can press the cube right into a wall (the body stops it)
     bounds.set(half.x - reach, half.y - reach, half.z - reach);
     room.resize(half);
     renderer.getDrawingBufferSize(room.uniforms.uRes.value as THREE.Vector2);

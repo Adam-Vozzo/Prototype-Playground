@@ -169,7 +169,7 @@ void main() {
     if (t > 0.0) {
       float fres = 0.035 + 0.4 * pow(1.0 - max(dot(-V, N), 0.0), 3.0);
       float shade = 0.55 + 0.45 * hn.y;
-      col = mix(col, uCubeCol * shade * (uAmbient * 2.2 + 0.25) + uGlow * 0.6, fres * exp(-t * 0.9));
+      col = mix(col, uCubeCol * shade * (uAmbient * 2.2 + 0.25) + uGlow * 0.12, fres * exp(-t * 0.9));
     }
   }
 
