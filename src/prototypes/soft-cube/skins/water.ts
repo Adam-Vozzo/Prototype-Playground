@@ -1,19 +1,26 @@
 /**
  * Water: a cube of clear water held together like a blob.
  *
- * The body is opaque to the renderer but shades itself as glass-clear water: it refracts
- * the view ray through the cube and shades the (analytic) room behind it, tints by depth,
- * adds a fresnel reflection of the room and its ceiling panel, and marches a few steps
- * through a whirlpool that spins up with the body. It sinks into walls (the vertex shader
- * flattens it against them), throws droplets that arc under gravity, and leaves ripple
- * rings and wet spots that dry out.
+ * The body is opaque to the renderer but shades itself as deep, clear water: it refracts the
+ * view ray through the cube and shades the (analytic) room behind it, absorbs red with depth,
+ * reflects the room, and intersects the ray with a tapered whirlpool funnel whose mouth is a
+ * real dimple in the top face (the vertex shader pulls the surface down around the vortex axis
+ * and tilts it with the slosh). Hard hits throw a crown, a thin sheet that tears into drops,
+ * and leave the wall wet: slightly darker and glossy, drying from the edge in.
  */
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { denseRoundedBox } from './soft';
+import { SURFACES } from './types';
 import type { SkinDef } from './types';
 
-const MAX_DROPS = 320;
+const MAX_DROPS = 160;
+const DROP_CAP = [48, 96, 160];
+const ROOT_STEPS = [3, 4, 6]; // per half of the ray: 6 / 8 / 12 samples of the funnel
+const BUBBLES = 6;
 const MAX_DECALS = 48;
+const CROWNS = 4;
+const CROWN_SEG = 32;
+const CROWN_ROWS = 6;
 const GRAVITY = 7.5;
 
 // A slow, rolling scalar field over the cube: the surface wobble and its ripple normals.
@@ -23,6 +30,23 @@ float wave(vec3 p, float t) {
   w += sin(p.y * 4.3 - t * 1.3 + sin(p.z * 3.7 + t * 0.9) * 1.2);
   w += sin(p.z * 4.7 + t * 1.5 + sin(p.x * 2.9 - t * 1.2) * 1.2);
   return w / 3.0;
+}
+`;
+
+// The whirlpool's free surface: how far the face that looks along the vortex axis is pushed
+// along that axis (in half-cube units). A wide bowl, a steep throat, and the slosh tilt.
+const surfGlsl = /* glsl */ `
+uniform vec3 uAxis;
+uniform vec3 uOff;
+uniform vec3 uTilt;
+uniform float uDip;
+float surfH(vec3 x) {
+  vec3 d = x - uOff;
+  vec3 rv = d - uAxis * dot(d, uAxis);
+  float r2 = dot(rv, rv);
+  float bowl = 1.0 - smoothstep(0.0, 0.74, sqrt(r2));
+  float dip = uDip * (0.45 * bowl * bowl + 0.55 * exp(-r2 / 0.04));
+  return dot(rv, uTilt) * (1.0 - smoothstep(0.7, 1.1, sqrt(r2))) - dip;
 }
 `;
 
@@ -36,13 +60,19 @@ uniform float uWaveT;
 uniform float uSlosh;
 varying vec3 vWorld;
 varying vec3 vLocal;
+varying vec3 vRest;
 varying vec3 vNl;
 ${waveGlsl}
+${surfGlsl}
 void main() {
   vec3 p = position;
-  float amp = uSize * (0.006 + 0.05 * uSlosh);
+  float amp = uSize * (0.015 + 0.047 * uSlosh);
   p += normal * wave(position / uSize, uWaveT) * amp;
+  // The vortex pulls the top face down into a dimple.
+  float face = smoothstep(0.5, 0.92, dot(normal, uAxis));
+  p += uAxis * surfH(position / (uSize * 0.5)) * uSize * 0.5 * face;
   vLocal = p;
+  vRest = position;
   vNl = normal;
   vec4 w = modelMatrix * vec4(p, 1.0);
 
@@ -60,9 +90,7 @@ void main() {
   w.xz += rel.xz * sp.y;
   w.xy += rel.xy * sp.z;
   float gap = 0.004;
-  w.x = clamp(w.x, -uHalf.x + gap, uHalf.x - gap);
-  w.y = clamp(w.y, -uHalf.y + gap, uHalf.y - gap);
-  w.z = max(w.z, -uHalf.z + gap);
+  w.xyz = clamp(w.xyz, -uHalf + gap, uHalf - gap);
 
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -76,16 +104,21 @@ uniform mat4 uInvModel;
 uniform float uSize;
 uniform float uWaveT;
 uniform float uSlosh;
-uniform vec3 uAxis;
 uniform vec3 uB1;
 uniform vec3 uB2;
 uniform float uPhase;
 uniform float uSwirl;
+uniform float uMouth;
 uniform vec3 uCentre;
+uniform vec4 uBub[BUBS];
 varying vec3 vWorld;
 varying vec3 vLocal;
+varying vec3 vRest;
 varying vec3 vNl;
 ${waveGlsl}
+${surfGlsl}
+
+const vec3 ABSORB = vec3(1.35, 0.38, 0.12);
 
 // The room, shaded the way room.ts does but with one light sample: good enough to be
 // seen bent through water. o must be inside the room.
@@ -112,27 +145,46 @@ vec3 roomColor(vec3 o, vec3 d) {
   // Seen through water the floor is a shade darker, with a dark band where it meets the
   // walls, so the bent horizon reads.
   float fy = P.y + uHalf.y;
-  if (N.y > 0.5) col *= vec3(0.66, 0.70, 0.76);
+  if (N.y > 0.5) col *= vec3(0.60, 0.66, 0.74);
   else col *= 1.0 - 0.38 * exp(-fy / 0.07);
   if (N.y < -0.5) {
     vec2 q = abs(P.xz) - uPanel;
     float sd = max(q.x, q.y);
-    col = mix(col, vec3(8.0, 7.8, 7.4), 1.0 - smoothstep(-0.04, 0.04, sd));
+    col = mix(col, vec3(3.2, 3.15, 3.0), 1.0 - smoothstep(-0.04, 0.04, sd));
   }
   return col;
 }
-
-float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
 float field(vec3 p) {
   return wave(p, uWaveT) + 0.22 * wave(p * 3.1 + 7.3, uWaveT * 1.6);
 }
 
+// Radius of the air core at height hg along the axis (half-cube units): a narrow throat
+// that flares into the mouth at the surface and closes just above the bottom.
+float coreR(float hg) {
+  float up = clamp((hg + 0.8) / 1.8, 0.0, 1.0);
+  return (0.08 + (uMouth - 0.08) * up * up * up) * smoothstep(-0.95, -0.7, hg);
+}
+float funnel(vec3 x) {
+  float hg = dot(x, uAxis);
+  return length(x - uAxis * hg) - coreR(hg);
+}
+// Two spiral foam arms, thick in places and thin in others.
+float arms(float ang, float r, float hg) {
+  // Radius grows with height on the funnel. Wind both terms the same way so
+  // the foam wraps around the throat instead of running straight down it.
+  float tw = 2.0 * ang - uPhase - 4.0 * log(r + 0.05) - 7.0 * (hg - 1.0);
+  float c = 0.5 + 0.5 * cos(tw);
+  float k = mix(2.0, 7.0, 0.5 + 0.5 * sin(ang - uPhase * 0.35 + 6.0 * r));
+  return pow(max(c, 0.0), k) * (0.8 + 0.2 * sin(9.0 * ang + 14.0 * r + uPhase * 0.5));
+}
+
 void main() {
   vec3 V = normalize(vWorld - cameraPosition);
   mat3 inv3 = mat3(uInvModel);
+  float h = uSize * 0.5;
 
-  // ---- surface normal: the smooth cube plus moving ripples ----
+  // ---- surface normal: the smooth cube, the vortex dimple and moving ripples ----
   vec3 nl = normalize(vNl);
   vec3 pw = vLocal / uSize;
   float e = 0.02;
@@ -140,21 +192,28 @@ void main() {
   vec3 g = vec3(field(pw + vec3(e, 0.0, 0.0)), field(pw + vec3(0.0, e, 0.0)), field(pw + vec3(0.0, 0.0, e))) - f0;
   g /= e;
   g -= nl * dot(g, nl);
-  vec3 nlr = normalize(nl - g * (0.026 + 0.10 * uSlosh));
+  vec3 xr = vRest / h;
+  float face = smoothstep(0.5, 0.92, dot(nl, uAxis));
+  float e2 = 0.03;
+  float s0 = surfH(xr);
+  vec3 gs = (vec3(surfH(xr + vec3(e2, 0.0, 0.0)), surfH(xr + vec3(0.0, e2, 0.0)), surfH(xr + vec3(0.0, 0.0, e2))) - s0) / e2;
+  gs -= uAxis * dot(gs, uAxis);
+  vec3 nlr = normalize(nl - g * (0.04 + 0.12 * uSlosh) - gs * face);
   vec3 N = normalize(nlr * inv3);
   if (dot(N, V) > -0.02) N = normalize(N - V * (dot(N, V) + 0.02));
   float NV = clamp(-dot(N, V), 0.0, 1.0);
-  float F = 0.035 + 0.965 * pow(1.0 - NV, 5.0);
+  float om = 1.0 - NV;
+  float om2 = om * om;
+  float F = 0.03 + 0.62 * om2 * om2 * om;
 
   vec3 roomMax = uHalf * 0.998;
   vec3 po = clamp(vWorld, -roomMax, roomMax);
 
   // ---- reflection ----
-  vec3 refl = roomColor(po, reflect(V, N));
+  vec3 refl = roomColor(po, reflect(V, N)) * vec3(0.80, 0.90, 1.0);
 
   // ---- refraction through the body ----
   vec3 T = refract(V, N, 1.0 / 1.33);
-  float h = uSize * 0.5;
   vec3 pl = clamp(vLocal, vec3(-h * 0.999), vec3(h * 0.999));
   vec3 dl = inv3 * T;
   dl += (1.0 - step(1e-5, abs(dl))) * 1e-5;
@@ -169,81 +228,125 @@ void main() {
   T2 = mix(T2, T, tir);
   vec3 pe = clamp(vWorld + T * tExit, -roomMax, roomMax);
   vec3 behind = roomColor(pe, normalize(T2));
+  // Looking out through the underside you mostly see the dark inside of the water again.
+  float bottom = smoothstep(0.0, 1.0, -Ne.y);
+  behind = mix(behind, vec3(0.02, 0.13, 0.30), bottom * 0.8);
 
   float thick = tExit / uSize;
-  vec3 trans = exp(-vec3(0.8, 0.20, 0.06) * thick);
+  vec3 trans = exp(-ABSORB * thick);
   // Caustic shimmer on what is seen through it.
   float ca = 1.0 - abs(wave(ple / uSize * 2.6 + 3.1, uWaveT * 1.3));
-  behind *= 1.0 + 0.22 * pow(ca, 6.0);
-  vec3 scatter = vec3(0.04, 0.36, 0.62) * (1.0 - exp(-thick * 1.1)) * 0.12;
+  float ca2 = ca * ca;
+  behind *= 1.0 + 0.12 * ca2 * ca2 * ca2;
+  vec3 scatter = vec3(0.02, 0.22, 0.46) * (1.0 - exp(-thick * 1.3)) * 0.16;
   vec3 col = behind * trans + scatter;
 
-  // ---- the whirlpool: a funnel with an air core, a dark shell line and spiral arms ----
-  float accShell = 0.0;
-  float accFoam = 0.0;
-  float accCore = 0.0;
-  const int STEPS = 14;
-  float dtS = tExit / float(STEPS);
-  for (int i = 0; i < STEPS; i++) {
-    vec3 x = (pl + dl * (dtS * (float(i) + 0.5))) / h;
-    float hg = dot(x, uAxis);
-    vec3 rv = x - uAxis * hg;
-    float r = length(rv);
-    float ang = atan(dot(rv, uB2), dot(rv, uB1));
-    float up = clamp(hg * 0.5 + 0.5, 0.0, 1.0);
-    float rc = mix(0.03, 0.50, pow(up, 2.2));
-    float wdt = mix(0.03, 0.055, up);
-    float sh = (r - rc) / wdt;
-    float shell = exp(-sh * sh);
-    float tw = 2.0 * ang + 12.0 * hg - uPhase + 3.0 / (r + 0.25);
-    float streak = pow(0.5 + 0.5 * cos(tw), 3.0);
-    float fade = smoothstep(0.98, 0.7, abs(hg)) * smoothstep(1.0, 0.8, r);
-    float arms = pow(0.5 + 0.5 * cos(3.0 * ang - uPhase * 0.7 + 11.0 * r + 2.5 * hg), 6.0)
-      * exp(-pow((r - 0.62) / 0.28, 2.0)) * smoothstep(0.0, 0.8, hg);
-    accShell += shell * fade * (0.5 + 0.5 * streak);
-    accFoam += (shell * streak * streak * 0.7 + arms * 0.7) * fade;
-    accCore += smoothstep(rc * 0.55, rc * 0.3, r) * fade * smoothstep(-0.7, 0.1, hg);
+  // ---- the whirlpool: the ray against a tapered funnel of air ----
+  vec3 x0 = pl / h - uOff;
+  vec3 dx = dl / h;
+  float da = dot(dx, uAxis);
+  vec3 xp = x0 - uAxis * dot(x0, uAxis);
+  vec3 dp = dx - uAxis * da;
+  float tc = clamp(-dot(xp, dp) / max(dot(dp, dp), 1e-5), 0.0, tExit); // nearest the axis
+  // Walk to the point nearest the axis (so the thin throat is never stepped over), then on
+  // to the far side, looking for the first crossing of the funnel wall; then close in on it.
+  float ta = 0.0;
+  float tb = 0.0;
+  float fa = funnel(x0);
+  float fb = fa;
+  float found = 0.0;
+  float tPrev = 0.0;
+  float fPrev = fa;
+  for (int i = 1; i <= STEPS; i++) {
+    float t = tc * float(i) / float(STEPS);
+    float f = funnel(x0 + dx * t);
+    if (found < 0.5 && f * fPrev < 0.0) { ta = tPrev; tb = t; fa = fPrev; fb = f; found = 1.0; }
+    tPrev = t;
+    fPrev = f;
   }
-  float stepLen = dtS / uSize;
-  float deep = 1.0 - exp(-accShell * stepLen * 20.0 * uSwirl);
-  float foam = 1.0 - exp(-accFoam * stepLen * 24.0 * uSwirl);
-  float core = 1.0 - exp(-accCore * stepLen * 9.0 * uSwirl);
-  col = mix(col, vec3(0.9, 0.98, 1.0), core * 0.6);
-  col = mix(col, vec3(0.0, 0.25, 0.6), deep * 0.8);
-  col += vec3(0.85, 0.97, 1.0) * foam * 0.8;
+  float fc = fPrev;
+  for (int i = 1; i <= STEPS; i++) {
+    float t = mix(tc, tExit, float(i) / float(STEPS));
+    float f = funnel(x0 + dx * t);
+    if (found < 0.5 && f * fPrev < 0.0) { ta = tPrev; tb = t; fa = fPrev; fb = f; found = 1.0; }
+    tPrev = t;
+    fPrev = f;
+  }
+  float tHit = tExit;
+  if (found > 0.5) {
+    for (int i = 0; i < 4; i++) {
+      float tm = 0.5 * (ta + tb);
+      float fm = funnel(x0 + dx * tm);
+      if (fm * fa < 0.0) { tb = tm; fb = fm; } else { ta = tm; fa = fm; }
+    }
+    tHit = ta + (tb - ta) * fa / (fa - fb + sign(fa) * 1e-6);
+    vec3 xh = x0 + dx * tHit;
+    float hg = dot(xh, uAxis);
+    vec3 rv = xh - uAxis * hg;
+    float r = max(length(rv), 1e-4);
+    float slope = (coreR(hg + 0.03) - coreR(hg - 0.03)) / 0.06;
+    vec3 nf = normalize(rv / r - uAxis * slope);
+    // Trace the room through the curved air interface. At grazing angles the
+    // ray reflects back into the water. Tint both paths by the water traversed.
+    vec3 nW = normalize(nf * inv3);
+    bool inWater = funnel(x0) > 0.0;
+    vec3 facing = faceforward(nW, T, nW);
+    vec3 through = refract(T, facing, inWater ? 1.33 : 1.0 / 1.33);
+    vec3 bounce = reflect(T, facing);
+    float cosi = clamp(-dot(T, facing), 0.0, 1.0);
+    float fresnel = 0.02 + 0.98 * pow(1.0 - cosi, 5.0);
+    vec3 ray = dot(through, through) < 1e-5 ? bounce : through;
+    vec3 origin = clamp(vWorld + T * tHit, -roomMax, roomMax);
+    float airPath = min(tExit - tHit, 2.0 * r * h * cosi);
+    vec3 att = exp(-ABSORB * max(0.0, tExit - airPath) / uSize);
+    vec3 core = roomColor(origin, ray) * att + scatter;
+    core = mix(core, refl * att, fresnel);
+    // Foam only catches the light in narrow patches. Let the unbroken water
+    // show through near the outline so a grazing ray does not produce a seam.
+    float ang = atan(dot(rv, uB2), dot(rv, uB1));
+    float arm = arms(ang, r, hg) * smoothstep(-0.8, -0.3, hg);
+    core = mix(core, vec3(0.87, 0.97, 1.0), arm * 0.55);
+    float coverage = smoothstep(0.0, 0.40, cosi) * smoothstep(0.0, 0.08, (tExit - tHit) / uSize);
+    col = mix(col, core, 0.60 * coverage * clamp(uSwirl, 0.0, 1.0));
+  }
+  // A continuous shadow on either side of the interface.
+  col *= 1.0 - 0.21 * exp(-abs(fc) * 7.0) * vec3(1.0, 0.75, 0.5);
 
-  // Micro-bubbles caught in the swirl, orbiting the axis.
+  // A few fat bubbles caught in the swirl (placed on the CPU).
   float bub = 0.0;
   float dd2 = dot(dl, dl);
-  for (int i = 0; i < 30; i++) {
-    float fi = float(i);
-    float h1 = hash1(fi + 1.0);
-    float h2 = hash1(fi + 31.7);
-    float h3 = hash1(fi + 77.3);
-    float hb = mix(-0.7, 0.8, fract(h1 + uWaveT * 0.03 * (0.5 + h2)));
-    float rcb = mix(0.03, 0.50, pow(hb * 0.5 + 0.5, 2.2));
-    float rb = min(rcb + 0.04 + 0.30 * h2 * h2, 0.8);
-    float ab = h3 * 6.2832 + uPhase * (0.25 + 0.22 / (rb + 0.15));
-    vec3 c = (uAxis * hb + (uB1 * cos(ab) + uB2 * sin(ab)) * rb) * h;
-    float tb = clamp(dot(c - pl, dl) / dd2, 0.0, tExit);
-    float db = length(pl + dl * tb - c);
-    float rad = h * (0.018 + 0.03 * h1 * h3);
-    float inb = 1.0 - smoothstep(rad * 0.75, rad, db);
-    bub += inb * (0.25 + 0.75 * smoothstep(rad * 0.35, rad * 0.9, db)) * smoothstep(-0.7, -0.5, hb) * smoothstep(0.8, 0.65, hb);
+  for (int i = 0; i < BUBS; i++) {
+    vec3 c = uBub[i].xyz;
+    float rad = uBub[i].w;
+    float tq = clamp(dot(c - pl, dl) / dd2, 0.0, tHit);
+    float db = length(pl + dl * tq - c);
+    // A bubble has zero radius at birth and at the surface.
+    if (rad < 0.005 * uSize) continue;
+    float inb = 1.0 - smoothstep(rad * 0.8, rad, db);
+    bub += inb * (0.2 + 0.8 * smoothstep(rad * 0.4, rad * 0.95, db));
   }
-  col += vec3(0.9, 0.98, 1.0) * min(bub, 1.0) * 0.5 * min(uSwirl, 1.2);
+  col += vec3(0.85, 0.96, 1.0) * min(bub, 1.0) * 0.45;
 
   // ---- put it together ----
   float lift = clamp((vWorld.y - uCentre.y) / uSize + 0.5, 0.0, 1.0);
-  col *= mix(vec3(0.88, 0.93, 0.97), vec3(1.08, 1.06, 1.04), smoothstep(0.0, 1.0, lift));
-  float rim = pow(1.0 - NV, 4.0);
-  col *= mix(vec3(0.93, 1.0, 1.0), vec3(0.10, 0.45, 0.80), rim); // depth colour gathers at the edges
+  col *= mix(vec3(0.62, 0.78, 0.90), vec3(1.0), smoothstep(0.0, 0.75, lift)); // darker toward the bottom
+  // The dimple reads as depth: bluer and darker toward the throat, with the foam arms on top.
+  float dipN = clamp(-s0 / max(uDip, 1e-3), 0.0, 1.0) * face;
+  col *= mix(vec3(1.0), vec3(0.42, 0.68, 0.90), dipN * 0.8);
+  col *= mix(vec3(1.0), vec3(0.06, 0.36, 0.70), om2 * om2); // depth colour gathers at the edges
   col = mix(col, refl, F);
-  col += vec3(0.60, 0.88, 1.0) * pow(1.0 - NV, 4.0) * 0.22;
+  vec3 xs = xr - uOff;
+  vec3 rs3 = xs - uAxis * dot(xs, uAxis);
+  float rs = length(rs3);
+  float armS = arms(atan(dot(rs3, uB2), dot(rs3, uB1)), rs, 1.0) * face
+    * smoothstep(0.06, 0.2, rs) * (1.0 - smoothstep(0.5, 0.92, rs));
+  col = mix(col, vec3(0.92, 0.98, 1.0), clamp(armS * 1.3, 0.0, 1.0) * 0.8 * clamp(uSwirl, 0.0, 1.0));
   // A glint from the panel that stays alive on the ripples.
   vec3 Lk = normalize(vec3(0.0, uHalf.y, 0.0) - vWorld);
-  float sp = pow(max(dot(reflect(V, N), Lk), 0.0), 60.0);
-  col += vec3(1.0, 0.98, 0.94) * (sp * 0.9 + pow(max(dot(reflect(V, N), Lk), 0.0), 10.0) * 0.14);
+  float sd = max(dot(reflect(V, N), Lk), 0.0);
+  float sd2 = sd * sd;
+  float sd8 = sd2 * sd2 * sd2 * sd2;
+  col += vec3(1.0, 0.98, 0.94) * (pow(sd8, 8.0) * 0.8 + sd8 * 0.05);
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -269,22 +372,78 @@ void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
   float NV = clamp(dot(N, V), 0.0, 1.0);
-  float F = pow(1.0 - NV, 3.0);
-  // A clear lens: near-white inside (the room upside down: light at the bottom), blue at the rim.
-  vec3 col = vec3(0.94, 0.98, 1.0) * mix(0.80, 1.06, smoothstep(0.7, -0.7, N.y));
-  col = mix(col, vec3(0.22, 0.55, 0.88), F * 0.8);
-  col *= mix(vec3(0.62, 0.80, 0.94), vec3(1.0), smoothstep(0.95, 0.35, N.y)); // the dark room-top band a lens shows
+  float om = 1.0 - NV;
+  float F = om * om;
+  // A clear lens: the room upside down inside it (light at the bottom), deep blue at the rim.
+  vec3 col = vec3(0.90, 0.96, 1.0) * mix(0.70, 1.05, 1.0 - smoothstep(-0.7, 0.7, N.y));
+  col = mix(col, vec3(0.08, 0.36, 0.72), F * 0.9);
+  col *= mix(vec3(0.50, 0.70, 0.90), vec3(1.0), 1.0 - smoothstep(0.35, 0.95, N.y));
   vec3 H = normalize(V + normalize(vec3(0.15, 1.0, 0.35)));
-  float sp = pow(max(dot(N, H), 0.0), 140.0);
+  float sd = max(dot(N, H), 0.0);
+  float s4 = sd * sd * sd * sd;
+  float sp = pow(s4, 35.0);
   col += vec3(1.0) * sp * 1.4;
-  gl_FragColor = vec4(col, clamp(0.72 + 0.2 * F + sp, 0.0, 1.0));
+  gl_FragColor = vec4(col, clamp(0.5 + 0.45 * F + sp, 0.0, 1.0));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
+// The crown: a ring of thin sheet that rises out of the contact, leans outward, and tears.
+const crownVertex = /* glsl */ `
+uniform float uAge;
+uniform float uSeed;
+uniform float uN;
+uniform float uR;
+uniform float uH;
+varying float vV;
+varying float vA;
+varying float vF;
+void main() {
+  float a = position.x;
+  float v = position.y;
+  float gr = min(uAge / 0.08, 1.0);
+  float grow = 1.0 - (1.0 - gr) * (1.0 - gr);
+  float late = max(uAge - 0.08, 0.0);
+  float c = 0.5 + 0.5 * sin(a * uN + uSeed * 6.2832);
+  float uneven = 0.6 + 0.4 * sin(a * 3.0 + uSeed * 17.0);
+  float fing = c * (0.4 + 0.6 * c) * uneven;
+  float H = uH * (0.22 + 0.78 * fing) * (0.25 + 0.75 * grow) * (1.0 + 1.6 * late);
+  float R = uR * (0.6 + 0.4 * grow + 1.5 * late);
+  float lean = 0.4 + 2.2 * late + 0.5 * v;
+  vec3 p = vec3(cos(a), sin(a), 0.0) * (R + v * H * lean) + vec3(0.0, 0.0, v * H + 0.004);
+  vV = v;
+  vA = a;
+  vF = fing;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}
+`;
+
+const crownFragment = /* glsl */ `
+uniform float uAge;
+uniform float uSeed;
+uniform float uN;
+varying float vV;
+varying float vA;
+varying float vF;
+void main() {
+  float br = smoothstep(0.105, 0.30, uAge);
+  float n = 0.5 + 0.5 * sin(vA * uN * 2.0 + uSeed * 31.0) * sin(vV * 7.0 + vA * 5.0 + uSeed * 9.0);
+  // The sheet tears between the fingers and from the top down.
+  float keep = n * 0.55 + vF * 0.55 + (1.0 - vV) * 0.3;
+  if (keep < br * 1.4) discard;
+  float tip = smoothstep(0.73, 0.98, vV);
+  vec3 col = mix(vec3(0.035, 0.28, 0.59), vec3(0.84, 0.98, 1.0), clamp(tip * 0.68 + 0.2 * n * vV, 0.0, 1.0));
+  col *= mix(0.8, 1.0, smoothstep(0.0, 0.25, vV));
+  float a = mix(0.72, 0.94, tip) * (1.0 - smoothstep(0.2, 0.3, uAge));
+  gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
 const decalVertex = /* glsl */ `
-attribute vec4 aData; // age 0..1, kind, seed, strength
+attribute vec4 aData; // age 0..1, unused, seed, strength
 varying vec2 vUv;
 varying vec4 vData;
 void main() {
@@ -295,6 +454,7 @@ void main() {
 }
 `;
 
+// Wet wall: no outline. The film darkens the surface a little and carries a soft gloss.
 const decalFragment = /* glsl */ `
 varying vec2 vUv;
 varying vec4 vData;
@@ -303,39 +463,20 @@ void main() {
   if (age >= 1.0) discard;
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
-  float up = p.y / max(r, 1e-3);
-  vec3 col;
-  float a;
-  if (vData.y < 0.5) {
-    // A ripple running out across the wall: two rings, lit from above.
-    float e = 1.0 - pow(1.0 - age, 3.0);
-    float R1 = mix(0.14, 0.9, e);
-    float w = mix(0.035, 0.075, age);
-    float ring1 = exp(-pow((r - R1) / w, 2.0));
-    float ring2 = exp(-pow((r - R1 * 0.62) / w, 2.0)) * 0.55;
-    float rings = ring1 + ring2;
-    float fade = pow(1.0 - age, 1.5);
-    float hl = clamp(0.5 + 0.5 * up * sign(r - R1 * 0.81), 0.0, 1.0);
-    col = mix(vec3(0.22, 0.52, 0.80), vec3(1.0), hl * 0.75);
-    float film = (1.0 - smoothstep(R1 * 0.6, R1, r)) * 0.10;
-    col = mix(vec3(0.50, 0.72, 0.86), col, clamp(rings, 0.0, 1.0));
-    a = (rings * 0.85 + film * 1.6) * fade * 2.0;
-  } else {
-    // A wet spot: a faint soft-edged film with one glint, drying from the edge in.
-    float ang = atan(p.y, p.x);
-    float s = vData.z;
-    float edge = 0.70 + 0.07 * sin(ang * 3.0 + s * 40.0) + 0.04 * sin(ang * 5.0 + s * 91.0);
-    edge *= mix(0.55, 1.0, smoothstep(0.0, 0.05, age)) * mix(1.0, 0.7, smoothstep(0.4, 1.0, age));
-    float sd = r - edge;
-    float body = 1.0 - smoothstep(-0.16, 0.06, sd);
-    float rimr = exp(-pow((sd + 0.12) / 0.10, 2.0)) * body;
-    float fade = smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(0.5, 1.0, age));
-    vec2 gp = p - vec2(-0.18, 0.22) * edge;
-    float glint = exp(-dot(gp, gp) / 0.012) * body;
-    col = mix(vec3(0.52, 0.72, 0.86), vec3(1.0), clamp(glint + rimr * 0.3, 0.0, 1.0));
-    float lr = exp(-pow((r - mix(0.2, 0.9, age * 10.0)) / 0.05, 2.0)) * (1.0 - smoothstep(0.0, 0.1, age));
-    a = (body * 0.18 + rimr * 0.15 + glint * 0.45) * fade + lr * 0.25;
-  }
+  float ang = atan(p.y, p.x);
+  float s = vData.z;
+  float edge = 0.72 + 0.06 * sin(ang * 3.0 + s * 40.0) + 0.04 * sin(ang * 5.0 + s * 91.0) + 0.03 * sin(ang * 9.0 + s * 23.0);
+  edge *= mix(0.6, 1.0, smoothstep(0.0, 0.04, age)) * mix(1.0, 0.6, smoothstep(0.35, 1.0, age));
+  float sd = r - edge;
+  float body = 1.0 - smoothstep(-0.14, 0.04, sd);
+  float fade = smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(0.45, 1.0, age));
+  // Gloss: a broad soft sheen across the upper part of the film and one small glint.
+  vec2 gp = p - vec2(-0.16, 0.20) * edge;
+  float glint = exp(-dot(gp, gp) / 0.010);
+  float sheen = exp(-(p.y - 0.25) * (p.y - 0.25) / 0.05) * (0.5 + 0.5 * sin(p.x * 7.0 + s * 50.0));
+  float gloss = clamp(glint * 0.8 + sheen * 0.22, 0.0, 1.0) * body;
+  vec3 col = mix(vec3(0.36, 0.41, 0.47), vec3(1.0), gloss);
+  float a = (body * 0.17 + gloss * 0.4) * fade;
   gl_FragColor = vec4(col, clamp(a * vData.w, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -346,22 +487,25 @@ export default {
   id: 'water',
   label: 'Water',
   order: 1,
-  create({ scene, size, radius, half, feel, reducedMotion }) {
-    // A wobblier, bouncier body that sinks into walls before it springs back.
-    feel.restitution = 0.5;
+  create({ scene, size, radius, half, feel, quality: quality0, shake }) {
+    // A wobbly body, light to throw, that sinks into walls before it springs back.
+    feel.restitution = 0.35;
     feel.jellyFreq = 11;
     feel.jellyDamp = 0.13;
     feel.squash = 1.35;
     feel.stretch = 0.085;
     feel.maxStrain = 0.55;
-    feel.sink = 0.25;
+    feel.sink = 0.15;
     feel.wallFriction = 0.35;
+    feel.mass = 0.85;
+    feel.grabResponse = 1.1;
 
-    const color = new THREE.Color(0.42, 0.78, 0.96);
-    const inner = size / 2 - radius;
+    const color = new THREE.Color(0.24, 0.62, 0.92);
 
     // ---------- the body ----------
-    const geometry = new RoundedBoxGeometry(size, size, size, 14, radius);
+    // The vortex needs vertices across the face, including its centre.
+    const geometry = denseRoundedBox(size, radius, quality0 === 0 ? 30 : 40);
+    const bubbles = Array.from({ length: BUBBLES }, () => new THREE.Vector4(0, 0, 0, 0));
     const uniforms = {
       uHalf: { value: new THREE.Vector3().copy(half) },
       uPanel: { value: new THREE.Vector2(0.6, 0.56) },
@@ -375,10 +519,21 @@ export default {
       uAxis: { value: new THREE.Vector3(0, 1, 0) },
       uB1: { value: new THREE.Vector3(1, 0, 0) },
       uB2: { value: new THREE.Vector3(0, 0, 1) },
+      uOff: { value: new THREE.Vector3() },
+      uTilt: { value: new THREE.Vector3() },
+      uDip: { value: 0.2 },
+      uMouth: { value: 0.65 },
       uPhase: { value: 0 },
       uSwirl: { value: 0.8 },
+      uBub: { value: bubbles },
     };
-    const material = new THREE.ShaderMaterial({ uniforms, vertexShader: bodyVertex, fragmentShader: bodyFragment });
+    let tier: number = quality0;
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      defines: { STEPS: ROOT_STEPS[tier], BUBS: BUBBLES },
+      vertexShader: bodyVertex,
+      fragmentShader: bodyFragment,
+    });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false; // the vertex shader moves it
 
@@ -397,7 +552,47 @@ export default {
     const dAge = new Float32Array(MAX_DROPS);
     let dropCount = 0;
 
-    // ---------- ripples and wet spots ----------
+    // ---------- the splash crowns ----------
+    const crownGeo = new THREE.BufferGeometry();
+    {
+      const pos = new Float32Array((CROWN_SEG + 1) * CROWN_ROWS * 3);
+      const idx: number[] = [];
+      for (let j = 0; j < CROWN_ROWS; j++) {
+        for (let i = 0; i <= CROWN_SEG; i++) {
+          const o = (j * (CROWN_SEG + 1) + i) * 3;
+          pos[o] = (i / CROWN_SEG) * Math.PI * 2;
+          pos[o + 1] = j / (CROWN_ROWS - 1);
+        }
+      }
+      for (let j = 0; j < CROWN_ROWS - 1; j++) {
+        for (let i = 0; i < CROWN_SEG; i++) {
+          const a = j * (CROWN_SEG + 1) + i;
+          const c = a + CROWN_SEG + 1;
+          idx.push(a, a + 1, c, a + 1, c + 1, c);
+        }
+      }
+      crownGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      crownGeo.setIndex(idx);
+    }
+    const crowns = Array.from({ length: CROWNS }, () => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uAge: { value: 1 }, uSeed: { value: 0 }, uN: { value: 10 }, uR: { value: 0.4 }, uH: { value: 0.2 } },
+        vertexShader: crownVertex,
+        fragmentShader: crownFragment,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const m = new THREE.Mesh(crownGeo, mat);
+      m.frustumCulled = false;
+      m.visible = false;
+      m.renderOrder = 3;
+      scene.add(m);
+      return { mesh: m, mat, age: 1, shed: true, speed: 0, normal: new THREE.Vector3(), tangent: new THREE.Vector3() };
+    });
+    let crownNext = 0;
+
+    // ---------- wet patches ----------
     const decalGeo = new THREE.PlaneGeometry(1, 1);
     const decalData = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DECALS * 4), 4);
     decalData.setUsage(THREE.DynamicDrawUsage);
@@ -414,8 +609,8 @@ export default {
     const decals = new THREE.InstancedMesh(decalGeo, decalMat, MAX_DECALS);
     decals.frustumCulled = false;
     decals.renderOrder = 2;
-    const decalAge = new Float32Array(MAX_DECALS);
-    const decalLife = new Float32Array(MAX_DECALS);
+    const decalAge = new Float32Array(MAX_DECALS).fill(1);
+    const decalLife = new Float32Array(MAX_DECALS).fill(1);
     const decalSurf = new Int8Array(MAX_DECALS).fill(-1);
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < MAX_DECALS; i++) {
@@ -426,7 +621,7 @@ export default {
     let decalNext = 0;
     let decalsAlive = 0;
 
-    // ---------- scratch ----------
+    // ---------- scratch and state ----------
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const qInv = new THREE.Quaternion();
@@ -436,36 +631,38 @@ export default {
     const scl = new THREE.Vector3();
     const UP = new THREE.Vector3(0, 1, 0);
     const FWD = new THREE.Vector3(0, 0, 1);
+    const ZERO = new THREE.Vector3();
     const axisW = new THREE.Vector3(0, 1, 0);
-    const rotM = new THREE.Matrix4();
-    const hitN = new THREE.Vector3();
-    const hitP = new THREE.Vector3();
-    const near = new Uint8Array(6);
-    const cool = new Float32Array(6);
-    const peak = new Float32Array(6);
+    const prevVel = new THREE.Vector3();
+    const tilt = new THREE.Vector3(); // the slosh: slope of the free surface, world x/z
+    const tiltVel = new THREE.Vector3();
+    const cool = new Float32Array(6); // one per surface, in SURFACES order
     let swirl = 0.8;
     let sinkEnv = 0;
     let swirlDir = 1;
     let slosh = 0;
+    let precess = 0;
+    let bubT = 0;
+    // Accumulate at each bubble's angular velocity. Scaling a wrapped phase by
+    // a fractional rate would teleport bubbles each time the vortex wraps.
+    const bubbleAngles = new Float64Array(BUBBLES);
+    let dropCap = DROP_CAP[tier];
 
-    const addDecal = (point: THREE.Vector3, normal: THREE.Vector3, diameter: number, kind: number, life: number, strength: number) => {
+    const addDecal = (point: THREE.Vector3, normal: THREE.Vector3, diameter: number, life: number, strength: number) => {
+      if (point.z > half.z - 0.01) return; // nothing to wet at or beyond the open front
       const surf = normal.x > 0.5 ? 0 : normal.x < -0.5 ? 1 : normal.y > 0.5 ? 2 : normal.y < -0.5 ? 3 : 4;
-      if (kind > 0.5) {
-        // Keep it to a few puddles per surface, none of them huge.
-        let live = 0;
-        for (let j = 0; j < MAX_DECALS; j++) if (decalSurf[j] === surf && decalAge[j] < 1) live++;
-        if (live >= 10) return;
-        diameter = Math.min(diameter, size * 1.3);
-      }
+      // Keep it to a few patches per surface, none of them huge.
+      let live = 0;
+      for (let j = 0; j < MAX_DECALS; j++) if (decalSurf[j] === surf && decalAge[j] < 1) live++;
+      if (live >= 10) return;
+      diameter = Math.min(diameter, size * 1.3);
       const i = decalNext;
       decalNext = (decalNext + 1) % MAX_DECALS;
-      decalSurf[i] = kind > 0.5 ? surf : -1;
+      decalSurf[i] = surf;
       q.setFromUnitVectors(FWD, normal);
-      if (kind > 0.5) {
-        // Spin wet spots about the wall normal so no two look alike.
-        qInv.setFromAxisAngle(FWD, Math.random() * Math.PI * 2);
-        q.multiply(qInv);
-      }
+      // Spin them about the wall normal so no two look alike.
+      qInv.setFromAxisAngle(FWD, Math.random() * Math.PI * 2);
+      q.multiply(qInv);
       v3.copy(point).addScaledVector(normal, 0.003);
       scl.set(diameter, diameter, 1);
       m4.compose(v3, q, scl);
@@ -473,13 +670,13 @@ export default {
       decals.instanceMatrix.needsUpdate = true;
       decalAge[i] = 0;
       decalLife[i] = life;
-      decalData.setXYZW(i, 0, kind, Math.random(), strength);
+      decalData.setXYZW(i, 0, 1, Math.random(), strength);
       decalData.needsUpdate = true;
       decalsAlive = MAX_DECALS; // rescan
     };
 
     const addDrop = (px: number, py: number, pz: number, vx: number, vy: number, vz: number, r: number) => {
-      if (dropCount >= MAX_DROPS) return;
+      if (dropCount >= dropCap) return;
       const i = dropCount++;
       dPos[i * 3] = px; dPos[i * 3 + 1] = py; dPos[i * 3 + 2] = pz;
       dVel[i * 3] = vx; dVel[i * 3 + 1] = vy; dVel[i * 3 + 2] = vz;
@@ -496,71 +693,108 @@ export default {
       dAge[i] = dAge[j];
     };
 
-    const splash = (normal: THREE.Vector3, point: THREE.Vector3, speed: number, velocity: THREE.Vector3) => {
+    /** A contact on a real wall (never the open front). `tangent` is the slide along it. */
+    const splash = (normal: THREE.Vector3, point: THREE.Vector3, speed: number, tangent: THREE.Vector3) => {
       const s = Math.min(speed, 7);
-      // The wall rings out and stays wet where the body pressed in.
-      const ringD = size * Math.min(2.6, 1.5 + 0.28 * s);
-      const solid = normal.z > -0.5; // the open front has no wall to wet
-      if (solid && s > 0.35) addDecal(point, normal, ringD, 0, 1.1 + 0.08 * s, Math.min(1, 0.6 + 0.2 * s));
-      if (solid && s > 0.8) addDecal(point, normal, size * (0.75 + 0.07 * s), 1, 3.2 + 0.3 * s, Math.min(0.8, 0.25 + 0.1 * s));
-
-      // A crown of droplets thrown out along the wall and back into the room.
-      v1.set(normal.y, normal.z, normal.x); // any tangent: the normals are axis-aligned
-      v2.crossVectors(normal, v1);
-      const vn = velocity.dot(normal);
-      const tx = velocity.x - normal.x * vn;
-      const ty = velocity.y - normal.y * vn;
-      const tz = velocity.z - normal.z * vn;
-      const count = Math.min(90, Math.floor(14 + s * 26));
-      const floorHit = normal.y > 0.5 ? 1 : 0;
-      for (let n = 0; n < count; n++) {
-        const a = Math.random() * Math.PI * 2;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        const dx = v1.x * ca + v2.x * sa;
-        const dy = v1.y * ca + v2.y * sa;
-        const dz = v1.z * ca + v2.z * sa;
-        const off = size * (0.36 + 0.2 * Math.random());
-        const out = (1.0 + 0.85 * s) * (0.3 + 0.7 * Math.random());
-        const back = (0.7 + 0.65 * s) * (0.2 + 0.8 * Math.random() * Math.random()) * (1 + 1.2 * floorHit);
-        const big = Math.random();
-        const r = size * (0.03 + 0.075 * big * big) * Math.min(1, 0.7 + 0.1 * s) * 0.72;
-        addDrop(
-          point.x + dx * off + normal.x * 0.04,
-          point.y + dy * off + normal.y * 0.04,
-          point.z + dz * off + normal.z * 0.04,
-          dx * out + normal.x * back + tx * 0.3,
-          dy * out + normal.y * back + ty * 0.3 + 0.6 * s * Math.abs(normal.x + normal.z),
-          dz * out + normal.z * back + tz * 0.3,
-          r,
-        );
-      }
-      // The crown: an even ring of drops leaving the surface at a shallow angle.
-      if (s > 1) {
-        const crown = 20;
-        const a0 = Math.random() * Math.PI * 2;
-        for (let n = 0; n < crown; n++) {
-          const a = a0 + ((n + 0.6 * (Math.random() - 0.5)) / crown) * Math.PI * 2;
+      if (s > 0.8) addDecal(point, normal, size * (0.7 + 0.07 * s), 3.2 + 0.3 * s, Math.min(1, 0.45 + 0.12 * s));
+      if (s > 1.2) {
+        // A hard hit: the water leaves as a sheet. It sheds its drops when it tears (updateCrowns).
+        const c = crowns[crownNext];
+        crownNext = (crownNext + 1) % CROWNS;
+        c.age = 0;
+        c.shed = false;
+        c.speed = s;
+        c.normal.copy(normal);
+        c.tangent.copy(tangent);
+        c.mesh.position.copy(point);
+        c.mesh.quaternion.setFromUnitVectors(FWD, normal);
+        c.mesh.visible = true;
+        const u = c.mat.uniforms;
+        u.uAge.value = 0;
+        u.uSeed.value = Math.random();
+        u.uN.value = 8 + Math.floor(Math.random() * 4); // 8-11 fingers, 3-4 segments each
+        u.uR.value = size * (0.46 + 0.03 * s);
+        u.uH.value = size * Math.min(0.55, 0.18 + 0.065 * s);
+        if (s > 2.5) shake(Math.min(0.6, (s - 2.5) * 0.14));
+      } else {
+        // A gentle touch: a few small beads roll off the contact.
+        v1.set(normal.y, normal.z, normal.x);
+        v2.crossVectors(normal, v1);
+        const n = 3 + Math.floor(s * 4);
+        for (let k = 0; k < n; k++) {
+          const a = Math.random() * Math.PI * 2;
           const ca = Math.cos(a);
           const sa = Math.sin(a);
-          const dx = v1.x * ca + v2.x * sa;
-          const dy = v1.y * ca + v2.y * sa;
-          const dz = v1.z * ca + v2.z * sa;
-          const el = (20 + 15 * Math.random()) * (Math.PI / 180);
-          const sp = (1.3 + 0.7 * s) * (0.85 + 0.3 * Math.random());
-          const co = Math.cos(el) * sp;
-          const si = Math.sin(el) * sp;
-          const off = size * 0.56;
+          const off = size * 0.4;
+          const out = 0.4 + 0.6 * s * Math.random();
           addDrop(
-            point.x + dx * off + normal.x * 0.04,
-            point.y + dy * off + normal.y * 0.04,
-            point.z + dz * off + normal.z * 0.04,
-            dx * co + normal.x * si + tx * 0.3,
-            dy * co + normal.y * si + ty * 0.3 + 0.3 * s * Math.abs(normal.x + normal.z),
-            dz * co + normal.z * si + tz * 0.3,
-            size * (0.03 + 0.022 * Math.random()),
+            point.x + (v1.x * ca + v2.x * sa) * off + normal.x * 0.03,
+            point.y + (v1.y * ca + v2.y * sa) * off + normal.y * 0.03,
+            point.z + (v1.z * ca + v2.z * sa) * off + normal.z * 0.03,
+            (v1.x * ca + v2.x * sa) * out + normal.x * 0.4 * s,
+            (v1.y * ca + v2.y * sa) * out + normal.y * 0.4 * s,
+            (v1.z * ca + v2.z * sa) * out + normal.z * 0.4 * s,
+            size * (0.014 + 0.018 * Math.random()),
           );
         }
+      }
+    };
+
+    const updateCrowns = (dt: number) => {
+      for (const c of crowns) {
+        if (!c.mesh.visible) continue;
+        c.age += dt;
+        const u = c.mat.uniforms;
+        u.uAge.value = c.age;
+        if (!c.shed && c.age >= 0.09) {
+          // The sheet tears: each tall finger pinches off a large drop, the rest goes to mist.
+          c.shed = true;
+          const s = c.speed;
+          const N = u.uN.value as number;
+          const seed = u.uSeed.value as number;
+          const R = (u.uR.value as number) * 1.02;
+          const H = u.uH.value as number;
+          const n = c.normal;
+          const pt = c.mesh.position;
+          const lift = 0.5 * s * Math.abs(n.x + n.z); // off a wall they are thrown up a little, then fall
+          for (let k = 0; k < N; k++) {
+            const a = (Math.PI / 2 - seed * Math.PI * 2 + Math.PI * 2 * k) / N;
+            const uneven = 0.6 + 0.4 * Math.sin(a * 3 + seed * 17);
+            if (uneven < 0.35) continue;
+            v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
+            const hgt = H * uneven;
+            const out = (0.7 + 0.42 * s) * (0.8 + 0.4 * Math.random());
+            const up = (0.6 + 0.4 * s) * uneven;
+            const big = uneven * uneven * (0.5 + 0.5 * Math.random());
+            addDrop(
+              pt.x + v1.x * (R + hgt * 0.5) + n.x * hgt,
+              pt.y + v1.y * (R + hgt * 0.5) + n.y * hgt,
+              pt.z + v1.z * (R + hgt * 0.5) + n.z * hgt,
+              v1.x * out + n.x * up + c.tangent.x * 0.3,
+              v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
+              v1.z * out + n.z * up + c.tangent.z * 0.3,
+              size * (0.02 + 0.04 * big),
+            );
+          }
+          const mist = [8, 13, 18][tier];
+          for (let k = 0; k < mist; k++) {
+            const a = Math.random() * Math.PI * 2;
+            v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
+            const hgt = H * Math.random();
+            const out = (0.9 + 0.6 * s) * (0.4 + 0.9 * Math.random());
+            const up = (0.5 + 0.55 * s) * Math.random();
+            addDrop(
+              pt.x + v1.x * (R + hgt * 0.5) + n.x * hgt,
+              pt.y + v1.y * (R + hgt * 0.5) + n.y * hgt,
+              pt.z + v1.z * (R + hgt * 0.5) + n.z * hgt,
+              v1.x * out + n.x * up + c.tangent.x * 0.3,
+              v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
+              v1.z * out + n.z * up + c.tangent.z * 0.3,
+              size * (0.009 + 0.014 * Math.random() * Math.random()),
+            );
+          }
+        }
+        if (c.age > 0.31) c.mesh.visible = false;
       }
     };
 
@@ -572,12 +806,17 @@ export default {
         const o = i * 3;
         dAge[i] += dt;
         dVel[o + 1] -= GRAVITY * dt;
-        const drag = 1 - 0.4 * dt;
+        const drag = Math.exp(-0.4 * dt);
         dVel[o] *= drag; dVel[o + 1] *= drag; dVel[o + 2] *= drag;
         let x = dPos[o] + dVel[o] * dt;
         let y = dPos[o + 1] + dVel[o + 1] * dt;
         let z = dPos[o + 2] + dVel[o + 2] * dt;
         const r = dRad[i];
+        // The open front holds drops in like it holds the cube: nothing lands beyond it.
+        if (z > hz - r) {
+          z = hz - r;
+          if (dVel[o + 2] > 0) dVel[o + 2] *= -0.25;
+        }
         let landed = false;
         if (y < -hy + r * 0.5) {
           y = -hy;
@@ -596,13 +835,13 @@ export default {
           v2.set(0, 0, 1);
           landed = true;
         }
-        if (landed || dAge[i] > 4 || z > hz + 1.5) {
-          // There is no floor (or wall) outside the open front to wet.
-          if (landed && z <= hz) {
+        if (landed || dAge[i] > 4) {
+          // Mist is too fine to leave a mark.
+          if (landed && r > size * 0.018) {
             v1.set(x, y, z);
             const floor = v2.y > 0.5;
             const d = Math.min(size * 0.5, r * (floor ? 5 + 3 * Math.random() : 4 + 2 * Math.random()));
-            addDecal(v1, v2, d, 1, floor ? 5 + 3 * Math.random() : 3 + 2 * Math.random(), 0.9);
+            addDecal(v1, v2, d, floor ? 5 + 3 * Math.random() : 3 + 2 * Math.random(), 0.9);
           }
           killDrop(i);
           continue;
@@ -616,9 +855,8 @@ export default {
         const sp = v1.length();
         if (sp > 1e-4) q.setFromUnitVectors(UP, v1.multiplyScalar(1 / sp));
         else q.identity();
-        const grow = Math.min(1, dAge[i] * 14 + 0.35);
-        const r = dRad[i] * grow;
-        const st = 1 + Math.min(1.6, sp * 0.15);
+        const r = dRad[i];
+        const st = 1 + Math.min(1.8, sp * 0.18);
         scl.set(r / Math.sqrt(st), r * st, r / Math.sqrt(st));
         v2.set(dPos[o], dPos[o + 1], dPos[o + 2]);
         m4.compose(v2, q, scl);
@@ -641,85 +879,95 @@ export default {
       decalData.needsUpdate = true;
       decalsAlive = alive;
     };
-    decalAge.fill(1);
-    decalLife.fill(1);
-    decalsAlive = 0;
+
+    const clearEffects = () => {
+      cool.fill(0);
+      dropCount = 0;
+      drops.count = 0;
+      for (const c of crowns) {
+        c.mesh.visible = false;
+        c.shed = true;
+      }
+      const arr = decalData.array as Float32Array;
+      for (let i = 0; i < MAX_DECALS; i++) {
+        decalAge[i] = 1;
+        decalSurf[i] = -1;
+        arr[i * 4] = 1;
+      }
+      decalData.needsUpdate = true;
+      decalsAlive = 0;
+    };
 
     return {
       object: mesh,
       color,
-      shadow: 0.45,
-      update({ dt, body }) {
-        const step = Math.min(dt, 0.05);
+      shadow: 0.6,
+      caustic: 0.8,
+      fixedUpdate({ dt, body }) {
+        // The faster it is going, the deeper it blobs into whatever it meets. Done per
+        // substep so the sink the collision sees does not depend on the display rate.
+        sinkEnv = Math.max(Math.min(1, body.vel.length() / 3), sinkEnv * Math.exp(-dt * 3));
+        feel.sink = Math.min(0.5, 0.15 + 0.33 * sinkEnv);
+      },
+      update({ dt, body, reducedMotion, quality }) {
         const u = uniforms;
+        if (quality !== tier) {
+          tier = quality;
+          dropCap = DROP_CAP[tier];
+          dropCount = Math.min(dropCount, dropCap);
+          material.defines.STEPS = ROOT_STEPS[tier];
+          material.needsUpdate = true;
+        }
         u.uHalf.value.copy(half);
         u.uPanel.value.set(Math.min(0.95, Math.max(0.58, half.x * 0.5)), 0.56);
         u.uCentre.value.copy(body.pos);
         u.uInvModel.value.copy(body.matrix).invert();
 
-        // How far the body has pressed into each wall (same reach as the physics).
-        const e = rotM.makeRotationFromQuaternion(body.quat).elements;
-        const rx = (Math.abs(e[0]) + Math.abs(e[4]) + Math.abs(e[8])) * inner + radius;
-        const ry = (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9])) * inner + radius;
-        const rz = (Math.abs(e[2]) + Math.abs(e[6]) + Math.abs(e[10])) * inner + radius;
-        u.uPenPos.value.set(
-          Math.max(0, body.pos.x + rx - half.x),
-          Math.max(0, body.pos.y + ry - half.y),
-          0,
-        );
-        u.uPenNeg.value.set(
-          Math.max(0, -body.pos.x + rx - half.x),
-          Math.max(0, -body.pos.y + ry - half.y),
-          Math.max(0, -body.pos.z + rz - half.z),
-        );
+        // How far the body pokes through each wall: the body's own figure, deformation included.
+        const pen = body.penetration;
+        u.uPenPos.value.set(Math.max(0, pen.x), Math.max(0, pen.y), Math.max(0, pen.z));
+        u.uPenNeg.value.set(Math.max(0, -pen.x), Math.max(0, -pen.y), Math.max(0, -pen.z));
 
-        // Impacts: slosh, splash, ripple.
-        // A dragged cube is eased against the wall and may never "hit" in the physics, so
-        // first contact is watched for here too; a short cooldown per wall keeps it to one splash.
-        for (let i = 0; i < 5; i++) {
-          const a = i < 2 ? 'x' : i < 4 ? 'y' : 'z';
-          const side = i === 4 ? -1 : i % 2 === 0 ? 1 : -1;
-          const reach = i < 2 ? rx : i < 4 ? ry : rz;
-          const gapTo = half[a] - (body.pos[a] * side + reach);
-          const into = body.vel[a] * side;
-          peak[i] = Math.max(into, peak[i] * Math.exp(-step * 5));
-          cool[i] -= step;
-          if (gapTo < 0.02) {
-            if (!near[i] && cool[i] <= 0) {
-              const sp = Math.max(into, 0.75 * peak[i]);
-              if (sp > 0.3) {
-                v1.set(0, 0, 0);
-                v1[a] = -side;
-                v2.copy(body.pos);
-                v2[a] = side * half[a];
-                hitN.copy(v1);
-                hitP.copy(v2);
-                splash(hitN, hitP, sp, body.vel);
-                slosh = Math.min(1, slosh + sp * 0.22);
-                cool[i] = 0.4;
-              }
-            }
-            near[i] = 1;
-          } else if (gapTo > 0.07) near[i] = 0;
-        }
+        // Impacts. Bounces arrive as hits; a cube eased against a wall by a drag only ever
+        // "begins" a contact. One splash per surface per cooldown, never at the open front.
+        for (let i = 0; i < 6; i++) cool[i] -= dt;
         for (const hit of body.hits) {
           slosh = Math.min(1, slosh + hit.speed * 0.22);
-          const n = hit.normal;
-          const i = n.x < -0.5 ? 0 : n.x > 0.5 ? 1 : n.y < -0.5 ? 2 : n.y > 0.5 ? 3 : n.z > 0.5 ? 4 : 5;
+          const i = SURFACES.indexOf(hit.surface);
           if (cool[i] > 0) continue;
-          cool[i] = 0.4;
-          splash(n, hit.point, hit.speed, hit.velocity);
+          cool[i] = 0.35;
+          splash(hit.normal, hit.point, hit.speed, hit.tangent);
         }
-        slosh *= Math.exp(-step * 2.0);
+        for (let i = 0; i < 6; i++) {
+          const c = body.contactList[i];
+          if (c.front || !c.began || cool[i] > 0 || c.speed < 0.3) continue;
+          cool[i] = 0.35;
+          slosh = Math.min(1, slosh + c.speed * 0.22);
+          splash(c.normal, c.point, c.speed, ZERO);
+        }
+        slosh *= Math.exp(-dt * 1.1); // still rolling two seconds after a throw
         const calm = reducedMotion ? 0.3 : 1;
         u.uSlosh.value = slosh;
-        u.uWaveT.value += step * calm * (1 + 2.2 * slosh);
+        u.uWaveT.value += dt * calm * (1 + 2.2 * slosh);
 
-        // The whirlpool: stands upright at rest, leans toward the spin axis and winds up
-        // with spin and speed, then unwinds slowly.
+        // The free surface tips away from every shove and rocks back: a lightly damped spring.
+        if (dt > 1e-5) {
+          const gain = 0.4 * calm;
+          const ax = THREE.MathUtils.clamp((body.vel.x - prevVel.x) * gain, -0.6, 0.6);
+          const az = THREE.MathUtils.clamp((body.vel.z - prevVel.z) * gain, -0.6, 0.6);
+          tiltVel.x += -ax + (-64 * tilt.x - 2.1 * tiltVel.x) * dt;
+          tiltVel.z += -az + (-64 * tilt.z - 2.1 * tiltVel.z) * dt;
+          tilt.x = THREE.MathUtils.clamp(tilt.x + tiltVel.x * dt, -0.22, 0.22);
+          tilt.z = THREE.MathUtils.clamp(tilt.z + tiltVel.z * dt, -0.22, 0.22);
+        }
+        prevVel.copy(body.vel);
+
+        // The whirlpool: nearly upright at rest, its axis slowly precessing a few degrees off
+        // vertical; it leans toward the spin axis and winds up with spin and speed.
         const spin = body.spin.length();
         const speed = body.vel.length();
-        v1.copy(UP);
+        precess += dt * (reducedMotion ? 0.25 : 0.9);
+        v1.set(0.13 * Math.cos(precess), 1, 0.13 * Math.sin(precess)); // about 7 degrees
         if (spin > 0.6) {
           v2.copy(body.spin).multiplyScalar(1 / spin);
           const along = v2.dot(axisW);
@@ -728,33 +976,75 @@ export default {
           v1.addScaledVector(v2, Math.min(1.6, spin / 3.5));
         }
         v1.normalize();
-        axisW.lerp(v1, Math.min(1, step * 3.5)).normalize();
-        // The faster it is going, the deeper it blobs into whatever it meets.
-        sinkEnv = Math.max(Math.min(1, speed / 3), sinkEnv * Math.exp(-step * 3));
-        feel.sink = Math.min(0.5, 0.15 + 0.33 * sinkEnv);
+        axisW.lerp(v1, 1 - Math.exp(-dt * 3.5)).normalize();
         const target = Math.min(1.5, 0.8 + spin / 6 + speed / 6);
-        swirl += (target - swirl) * Math.min(1, step * (target > swirl ? 6 : 0.9));
+        swirl += (target - swirl) * (1 - Math.exp(-dt * (target > swirl ? 6 : 0.9)));
         u.uSwirl.value = swirl;
-        u.uPhase.value = (u.uPhase.value + step * swirlDir * (reducedMotion ? 0.5 : 1.3 + 9 * swirl * swirl - 2.2)) % (Math.PI * 200);
+        u.uDip.value = Math.min(0.30, 0.14 + 0.11 * swirl); // 0.114 cube widths at rest, 0.15 wound up
+        u.uMouth.value = Math.min(0.7, 0.57 + 0.09 * swirl);
+        const rate = reducedMotion ? 0.5 : Math.max(0.8, 9 * swirl * swirl - 0.9);
+        u.uPhase.value = (u.uPhase.value + dt * swirlDir * rate) % (Math.PI * 200);
         qInv.copy(body.quat).invert();
         v2.crossVectors(axisW, FWD).normalize();
         v3.crossVectors(v2, axisW).normalize();
-        u.uAxis.value.copy(axisW).applyQuaternion(qInv);
-        u.uB1.value.copy(v2).applyQuaternion(qInv);
-        u.uB2.value.copy(v3).applyQuaternion(qInv);
+        const aL = u.uAxis.value.copy(axisW).applyQuaternion(qInv);
+        const b1 = u.uB1.value.copy(v2).applyQuaternion(qInv);
+        const b2 = u.uB2.value.copy(v3).applyQuaternion(qInv);
+        // Off-centre, and wandering with the precession.
+        const oc = 0.07 * Math.cos(precess + 1.6);
+        const os = 0.07 * Math.sin(precess + 1.6);
+        u.uOff.value.set(b1.x * oc + b2.x * os, b1.y * oc + b2.y * os, b1.z * oc + b2.z * os);
+        u.uTilt.value.copy(tilt).applyQuaternion(qInv);
 
-        updateDrops(step);
-        updateDecals(step);
+        // Six fat bubbles riding the swirl just outside the air core.
+        bubT += dt * calm;
+        const hs = size * 0.5;
+        const ph = u.uPhase.value;
+        for (let i = 0; i < BUBBLES; i++) {
+          const h1 = (i * 0.618 + 0.13) % 1;
+          const h2 = (i * 0.377 + 0.41) % 1;
+          const hb = -0.6 + 1.25 * ((h1 + bubT * 0.035 * (0.5 + h2)) % 1);
+          const up = Math.min(1, Math.max(0, (hb + 0.8) / 1.8));
+          const rb = Math.min(0.82, 0.08 + (u.uMouth.value - 0.08) * up * up * up + 0.07 + 0.2 * h2);
+          bubbleAngles[i] = (bubbleAngles[i] + dt * swirlDir * rate * (0.25 + 0.2 / (rb + 0.15))) % (2 * Math.PI);
+          const ab = h2 * 6.2832 + bubbleAngles[i];
+          const ca = Math.cos(ab) * rb;
+          const sa = Math.sin(ab) * rb;
+          const o = u.uOff.value;
+          const ends = Math.min(1, (hb + 0.6) * 6, (0.65 - hb) * 6); // swell in, pop at the top
+          bubbles[i].set(
+            (o.x + aL.x * hb + b1.x * ca + b2.x * sa) * hs,
+            (o.y + aL.y * hb + b1.y * ca + b2.y * sa) * hs,
+            (o.z + aL.z * hb + b1.z * ca + b2.z * sa) * hs,
+            hs * (0.035 + 0.03 * h1) * Math.max(0, ends),
+          );
+        }
+
+        // Light through the water: the room draws the caustic, livelier while it sloshes.
+        this.caustic = Math.min(1, 0.8 + 0.2 * slosh + (reducedMotion ? 0 : 0.05 * Math.sin(ph * 0.5)));
+
+        updateCrowns(dt);
+        updateDrops(dt);
+        updateDecals(dt);
+      },
+      resize() {
+        // Puddles, drops and crowns were placed against the old walls: let them go.
+        clearEffects();
       },
       dispose() {
         scene.remove(drops);
         scene.remove(decals);
+        for (const c of crowns) {
+          scene.remove(c.mesh);
+          c.mat.dispose();
+        }
         drops.dispose();
         decals.dispose();
         geometry.dispose();
         material.dispose();
         dropGeo.dispose();
         dropMat.dispose();
+        crownGeo.dispose();
         decalGeo.dispose();
         decalMat.dispose();
       },

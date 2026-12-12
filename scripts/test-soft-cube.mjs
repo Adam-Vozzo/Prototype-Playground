@@ -1,0 +1,73 @@
+// Run with Node 22.7+ using node --experimental-transform-types scripts/test-soft-cube.mjs
+import assert from 'node:assert/strict';
+import { Quaternion, Vector3 } from 'three';
+import { SoftBody } from '../src/prototypes/soft-cube/physics.ts';
+
+function replay(hz) {
+  const body = new SoftBody(0.27, 0.18);
+  const input = {
+    room: new Vector3(1, 1.9, 1), home: new Vector3(), push: new Vector3(),
+    restPose: new Quaternion(), grab: null,
+  };
+  const log = [];
+  body.quat.setFromAxisAngle(new Vector3(0, 0, 1), 0.5);
+  body.vel.set(4, 0, 0);
+  for (let i = 0; i < 9 * hz; i++) {
+    if (i === hz) input.grab = new Vector3(-1, 0, 0);
+    if (i === 2 * hz) input.grab.y = -1.9;
+    if (i === 3 * hz) {
+      input.grab = null;
+      body.vel.set(4, 0, 6);
+    }
+    if (i === 4 * hz) {
+      input.room.set(1.9, 1, 1);
+      body.resetContacts();
+    }
+    body.update(1 / hz, input);
+    for (const hit of body.hits) {
+      assert.notEqual(hit.surface, 'z+');
+      const axis = hit.surface[0];
+      assert.equal(Math.abs(hit.point[axis]), input.room[axis]);
+      log.push([hit.surface, ...hit.point.toArray(), hit.speed]);
+    }
+    for (const axis of ['x', 'y', 'z']) {
+      const normal = new Vector3();
+      normal[axis] = 1;
+      const world = new Vector3(), local = new Vector3();
+      const reach = body.support(normal, world, local);
+      assert.ok(world.distanceTo(local.applyMatrix4(body.matrix)) < 1e-8);
+      assert.ok(Math.abs(body.pos[axis]) + reach <= input.room[axis] + 1e-8);
+    }
+  }
+  assert.equal(log[0][0], 'x+');
+  assert.ok(Math.abs(log[0][2]) > 0.01, 'corner contact should be off-centre');
+  assert.ok(log.some(([id]) => id === 'y-'));
+  assert.ok(body.pos.length() < 0.1);
+  return log;
+}
+const baseline = replay(120);
+for (const hz of [30, 60]) assert.deepEqual(replay(hz), baseline);
+console.log('Matching wall contacts at 30, 60 and 120 Hz');
+
+// One corner has broken away. The right plane must allow the body to
+// travel farther, while the undamaged left side still reaches its wall.
+const body = new SoftBody(0.27, 0.18);
+const input = {
+  room: new Vector3(1, 1.9, 1), home: new Vector3(), push: new Vector3(),
+  restPose: new Quaternion(), grab: null,
+};
+body.shapeSupport = (direction, out) => out.set(
+  direction.x > 0 ? 0.30 : -0.45, 0.45 * Math.sign(direction.y), 0.45 * Math.sign(direction.z),
+);
+body.pos.x = 0.65;
+body.update(1 / 120, input);
+assert.ok(body.pos.x > 0.64);
+assert.ok(!body.contacts['x+'].touching);
+body.pos.x = -0.69;
+body.update(1 / 120, input);
+assert.ok(body.pos.x >= -0.55);
+assert.ok(body.contacts['x-'].touching);
+body.resetMaterial();
+assert.equal(body.shapeSupport, null);
+assert.ok(!body.contactList.some(c => c.attached || c.touching));
+console.log('Asymmetric collision and material reset passed');
