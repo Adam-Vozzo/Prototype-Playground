@@ -6,21 +6,54 @@
  */
 import { Matrix4, Quaternion, Vector3 } from 'three';
 
-// ---- tuning ----
-const POS_FREQ = 2.3; // rad/s: how eagerly it returns to the middle
-const POS_DAMP = 0.3; // damping ratio (< 1 overshoots, which reads as floating)
-const ROT_FREQ = 2.0;
-const ROT_DAMP = 0.32;
+/** How the body feels. A skin may change any of these; they reset when the skin changes. */
+export interface Feel {
+  posFreq: number; // rad/s: how eagerly it returns to the middle
+  posDamp: number; // damping ratio (< 1 overshoots, which reads as floating)
+  rotFreq: number;
+  rotDamp: number;
+  restitution: number; // 0 = thuds into walls, 1 = perfectly bouncy
+  jellyFreq: number; // rad/s wobble of the soft body
+  jellyDamp: number;
+  stretch: number; // strain per unit of speed, along the direction of travel
+  squash: number; // strain velocity per unit of impact speed
+  maxStrain: number;
+  /** 0..0.6: how far (as a fraction of its reach) the body may sink INTO a wall before it
+   * bounces. A skin that uses this must flatten its own vertices against the wall. */
+  sink: number;
+  wallFriction: number; // how much sliding along a wall turns into roll
+}
+export const DEFAULT_FEEL: Readonly<Feel> = {
+  posFreq: 2.3,
+  posDamp: 0.3,
+  rotFreq: 2.0,
+  rotDamp: 0.32,
+  restitution: 0.5,
+  jellyFreq: 15,
+  jellyDamp: 0.22,
+  stretch: 0.05,
+  squash: 0.9,
+  maxStrain: 0.4,
+  sink: 0,
+  wallFriction: 0.7,
+};
+
+/** One wall contact, reported for the frame it happened in. */
+export interface Hit {
+  /** Unit normal of the wall, pointing back into the room. */
+  normal: Vector3;
+  /** Where on the wall the cube landed. */
+  point: Vector3;
+  /** Speed into the wall, room units / s (a gentle touch is ~0.3, a hard slam 4+). */
+  speed: number;
+  /** The cube's velocity just before the hit. */
+  velocity: Vector3;
+}
+
 const GRAB_FREQ = 7.5; // pull toward a pressed pointer
 const GRAB_DAMP = 0.75;
-const RESTITUTION = 0.5;
 const MAX_SPEED = 9;
 const MAX_SPIN = 14;
-const JELLY_FREQ = 15; // rad/s wobble of the soft body
-const JELLY_DAMP = 0.22;
-const STRETCH = 0.05; // strain per unit of speed, along the direction of travel
-const SQUASH = 0.9; // strain velocity per unit of impact speed
-const MAX_STRAIN = 0.4;
 const WALL_GAP = 0.015; // the cube never quite touches a wall
 const STEP = 1 / 120;
 
@@ -69,8 +102,10 @@ export class SoftBody {
   readonly spin = new Vector3(); // angular velocity, world frame, rad/s
   /** World matrix without the cube's size: translate · deform · rotate. */
   readonly matrix = new Matrix4();
-  /** Speed of the last wall hit this step (0 if none), for callers that want to react. */
-  impact = 0;
+  /** Wall contacts during the last update(). */
+  readonly hits: Hit[] = [];
+  /** Tunable feel; see Feel. */
+  readonly feel: Feel = { ...DEFAULT_FEEL };
 
   private strain: Sym = [0, 0, 0, 0, 0, 0];
   private strainVel: Sym = [0, 0, 0, 0, 0, 0];
@@ -87,7 +122,7 @@ export class SoftBody {
   constructor(private readonly inner: number, private readonly radius: number) {}
 
   update(dt: number, input: StepInput): void {
-    this.impact = 0;
+    this.hits.length = 0;
     this.acc += Math.min(dt, 0.1);
     this.pickTarget(input.restPose);
     while (this.acc >= STEP) {
@@ -114,8 +149,9 @@ export class SoftBody {
     const { pos, vel, spin, quat, tv } = this;
 
     // ---- position: spring home, plus whatever is pushing ----
-    const k = POS_FREQ * POS_FREQ;
-    const c = 2 * POS_DAMP * POS_FREQ;
+    const f = this.feel;
+    const k = f.posFreq * f.posFreq;
+    const c = 2 * f.posDamp * f.posFreq;
     let ax = k * (input.home.x - pos.x) - c * vel.x + input.push.x;
     let ay = k * (input.home.y - pos.y) - c * vel.y + input.push.y;
     let az = k * (input.home.z - pos.z) - c * vel.z + input.push.z;
@@ -145,20 +181,26 @@ export class SoftBody {
     const axes = ['x', 'y', 'z'] as const;
     for (let i = 0; i < 3; i++) {
       const a = axes[i];
-      const limit = Math.max(0, input.room[a] - reach[a] - WALL_GAP);
+      const limit = Math.max(0, input.room[a] - reach[a] * (1 - f.sink) - WALL_GAP);
       const p = pos[a];
       if (Math.abs(p) <= limit) continue;
       const side = Math.sign(p);
       pos[a] = side * limit;
       const into = vel[a] * side;
       if (into <= 0) continue;
-      vel[a] = -vel[a] * RESTITUTION;
-      this.strainVel[i] -= into * SQUASH;
-      this.impact = Math.max(this.impact, into);
+      if (into > 0.12) {
+        const normal = new Vector3();
+        normal[a] = -side;
+        const point = pos.clone();
+        point[a] = side * input.room[a];
+        this.hits.push({ normal, point, speed: into, velocity: vel.clone() });
+      }
+      vel[a] = -vel[a] * f.restitution;
+      this.strainVel[i] -= into * f.squash;
       // Friction against the wall turns sliding into a little roll.
       tv.set(0, 0, 0);
       tv[a] = side;
-      tv.cross(vel).multiplyScalar(-0.7 * Math.min(1, into));
+      tv.cross(vel).multiplyScalar(-f.wallFriction * Math.min(1, into));
       spin.add(tv);
     }
 
@@ -167,8 +209,8 @@ export class SoftBody {
     if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
     const s = Math.sqrt(Math.max(0, 1 - q.w * q.w));
     const ang = s < 1e-5 ? 2 : (2 * Math.acos(Math.min(1, q.w))) / s;
-    const rk = ROT_FREQ * ROT_FREQ;
-    const rc = 2 * ROT_DAMP * ROT_FREQ;
+    const rk = f.rotFreq * f.rotFreq;
+    const rc = 2 * f.rotDamp * f.rotFreq;
     spin.x += (rk * q.x * ang - rc * spin.x) * h;
     spin.y += (rk * q.y * ang - rc * spin.y) * h;
     spin.z += (rk * q.z * ang - rc * spin.z) * h;
@@ -183,13 +225,13 @@ export class SoftBody {
 
     // ---- jelly: strain chases a stretch along the direction of travel ----
     const speed = vel.length();
-    const amt = speed > 1e-4 ? (STRETCH * Math.min(speed, 5)) / (speed * speed) : 0;
+    const amt = speed > 1e-4 ? (f.stretch * Math.min(speed, 5)) / (speed * speed) : 0;
     const goal: Sym = [
       vel.x * vel.x * amt, vel.y * vel.y * amt, vel.z * vel.z * amt,
       vel.x * vel.y * amt, vel.x * vel.z * amt, vel.y * vel.z * amt,
     ];
-    const jk = JELLY_FREQ * JELLY_FREQ;
-    const jc = 2 * JELLY_DAMP * JELLY_FREQ;
+    const jk = f.jellyFreq * f.jellyFreq;
+    const jc = 2 * f.jellyDamp * f.jellyFreq;
     for (let i = 0; i < 6; i++) {
       this.strainVel[i] += (jk * (goal[i] - this.strain[i]) - jc * this.strainVel[i]) * h;
       this.strain[i] += this.strainVel[i] * h;
@@ -204,8 +246,9 @@ export class SoftBody {
     yy -= tr;
     zz -= tr;
     const norm = Math.sqrt(xx * xx + yy * yy + zz * zz + 2 * (xy * xy + xz * xz + yz * yz));
-    if (norm > MAX_STRAIN) {
-      const f = MAX_STRAIN / norm;
+    const maxStrain = this.feel.maxStrain;
+    if (norm > maxStrain) {
+      const f = maxStrain / norm;
       xx *= f; yy *= f; zz *= f; xy *= f; xz *= f; yz *= f;
     }
     const d00 = 1 + xx + 0.5 * (xx * xx + xy * xy + xz * xz);
