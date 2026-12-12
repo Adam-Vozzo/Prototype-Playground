@@ -210,9 +210,18 @@ void main() {
   }
 
   // ---- the cube: contact occlusion and colour bleed ----
-  // (A hard-cornered stand-in for the rounded cube can dip into a wall; treat that as fully covered.)
-  bool inside = all(lessThan(abs(pB), rad));
-  float occ = uBoxOn * uShadowK * (inside ? 1.0 : clamp(boxOcclusion(pB, nB, rad), 0.0, 1.0));
+  // The cube is rounded: only the rounded volume counts as covered, and the sliver between it
+  // and the sharp corner fades out instead of printing a hard chip beside the silhouette.
+  float edge = max(max(abs(pB.x) - rad.x, abs(pB.y) - rad.y), abs(pB.z) - rad.z);
+  float rr = 0.4 * min(rad.x, min(rad.y, rad.z));
+  float dRound = length(max(abs(pB) - (rad - rr), 0.0)) - rr;
+  float occIn = 1.0 - 0.55 * smoothstep(0.0, 0.35 * rr, dRound);
+  // Bridge the sharp box boundary, where the solid angle is singular.
+  float coverage = occIn;
+  if (edge > 0.001) {
+    coverage = mix(occIn, clamp(boxOcclusion(pB, nB, rad), 0.0, 1.0), smoothstep(0.001, rr, edge));
+  }
+  float occ = uBoxOn * uShadowK * coverage;
   vec3 fill = (uAmbient + uBounce * bounce) * corner;
   vec3 toCube = uBoxPos - P;
   float dc = dot(toCube, toCube);
@@ -229,8 +238,12 @@ void main() {
   // ---- caustics: light gathered by the cube, thrown along the panel's rays ----
   if (uBoxOn > 0.5 && uCaustic > 0.001 && tcRaw > 0.0) {
     vec3 perp = toC - toL * tcRaw; // from this point's light ray to the cube's centre
-    float R = length(uBoxRad) * 1.15 + 0.45 * length(uLightH) * tc;
+    // At mid-height the ray separation is only half the floor distance.
+    // Bound the footprint in receiver space so it follows lateral throws.
+    float R = length(uBoxRad) * (0.78 + 0.32 * tc);
+    vec3 lateral = toC - N * dot(toC, N);
     float m = 1.0 - smoothstep(0.2 * R, R, length(perp));
+    m *= 1.0 - smoothstep(0.30 * R, 1.15 * R, length(lateral));
     m *= smoothstep(0.0, 0.1, tcRaw) * (1.0 - smoothstep(0.85, 1.0, tcRaw));
     m *= min(1.0, 2.5 * max(dot(N, toL * inversesqrt(dot(toL, toL) + 1e-6)), 0.0)) / (1.0 + 0.1 * dc);
     if (m > 0.002) {

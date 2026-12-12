@@ -43,7 +43,7 @@ export type Quality = 0 | 1 | 2;
 
 export interface SkinContext {
   /** Add extras here (particles, debris, wall splats) and remove them in dispose(). */
-  scene: THREE.Scene;
+  scene: THREE.Group;
   renderer: THREE.WebGLRenderer;
   /** Cube edge length and corner radius, room units. */
   size: number;

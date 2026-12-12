@@ -102,7 +102,7 @@
 .sc-chip {
   min-height: var(--tap);
   min-width: var(--tap);
-  padding: 0 16px;
+  padding: 0 clamp(7px, calc(10vw - 26px), 16px);
   font: inherit;
   font-size: 14px;
   font-weight: 600;

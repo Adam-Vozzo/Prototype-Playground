@@ -89,7 +89,7 @@ export interface Hit {
   point: Vector3;
   /** Speed into the wall, room units / s (a gentle touch is ~0.3, a hard slam 4+). */
   speed: number;
-  /** The cube's velocity just before the hit. */
+  /** Velocity of the striking point, including angular motion, just before the hit. */
   velocity: Vector3;
   /** The same contact in the cube's object space (the space of Skin.object's geometry, full
    * size, before deform · rotate), so an effect can stay on the struck material as it turns. */
@@ -98,7 +98,7 @@ export interface Hit {
   surface: SurfaceId;
   /** The part of `velocity` that slides along the wall. */
   tangent: Vector3;
-  /** Normal impulse of the bounce: mass · (1 + restitution) · speed. */
+  /** Normal impulse of the bounce, including the effective mass at the striking point. */
   impulse: number;
 }
 
@@ -235,6 +235,8 @@ function makeContact(index: number): Contact {
 }
 
 export class SoftBody {
+  /** Initial pointer contact in object space, or null for a pull from empty space. */
+  grabLocal: Vector3 | null = null;
   readonly pos = new Vector3();
   readonly vel = new Vector3();
   readonly quat = new Quaternion();
@@ -248,6 +250,13 @@ export class SoftBody {
   /** How far the deformed, turned body reaches along each room axis from its centre.
    * Matches `matrix` after update(). */
   readonly reach = new Vector3();
+  /** Optional asymmetric material geometry. Write the local vertex furthest along direction. */
+  shapeSupport: ((direction: Vector3, local: Vector3) => void) | null = null;
+  private readonly direction = new Vector3();
+  private readonly supportLocal = new Vector3();
+  private readonly extents = new Float64Array(6);
+  private readonly offset = new Vector3();
+  private readonly pointVelocity = new Vector3();
   /** How far the body pokes through the walls, signed per axis like its position
    * (+x = through the right wall, -y = through the floor), 0 where it does not. Includes the front. */
   readonly penetration = new Vector3();
@@ -274,6 +283,7 @@ export class SoftBody {
   private readonly rotM = new Matrix4();
   /** deform · rotate, row-major 3x3. */
   private readonly lin = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  private readonly reattachDelay = new Float64Array(6);
   private readonly pressed = [false, false, false, false, false, false];
   private readonly approach = [0, 0, 0, 0, 0, 0];
   private readonly hitPool: Hit[] = [];
@@ -294,9 +304,9 @@ export class SoftBody {
       c.released = false;
     }
     this.acc += Math.min(dt, 0.1);
-    this.pickTarget(input.restPose);
     while (this.acc >= STEP) {
       this.acc -= STEP;
+      this.pickTarget(input.restPose);
       input.beforeStep?.(STEP);
       this.step(STEP, input);
       this.steps++;
@@ -307,10 +317,20 @@ export class SoftBody {
   /** Forget everything that belongs to the material (strain, contacts, adhesion, hits) but keep
    * position, orientation and velocity. The host calls this when the skin changes. */
   resetMaterial(): void {
+    this.acc = 0;
+    this.grabLocal = null;
+    this.shapeSupport = null;
     this.strain.fill(0);
     this.strainVel.fill(0);
     this.hits.length = 0;
     this.hitCount = 0;
+    this.resetContacts();
+  }
+
+  /** A resize invalidates wall-space anchors, even when strain is unchanged. */
+  resetContacts(): void {
+    this.pressed.fill(false);
+    this.reattachDelay.fill(0);
     this.attachment = null;
     for (const c of this.contactList) {
       c.touching = c.began = c.ended = c.attached = c.released = false;
@@ -330,6 +350,13 @@ export class SoftBody {
     const lx = L[0] * dir.x + L[3] * dir.y + L[6] * dir.z;
     const ly = L[1] * dir.x + L[4] * dir.y + L[7] * dir.z;
     const lz = L[2] * dir.x + L[5] * dir.y + L[8] * dir.z;
+    if (this.shapeSupport) {
+      const vertex = local ?? this.supportLocal;
+      this.shapeSupport(this.direction.set(lx, ly, lz), vertex);
+      const extent = this.direction.dot(vertex);
+      this.localToWorld(vertex, world);
+      return extent;
+    }
     const n = Math.hypot(lx, ly, lz) || 1;
     const ux = lx / n;
     const uy = ly / n;
@@ -403,18 +430,28 @@ export class SoftBody {
       L[3 + c] = d01 * r0 + d11 * r1 + d12 * r2;
       L[6 + c] = d02 * r0 + d12 * r1 + d22 * r2;
     }
+    if (this.shapeSupport) {
+      // Cache all six actual support vertices. Fractures can shorten just one side.
+      for (let i = 0; i < 6; i++) {
+        const ct = this.contactList[i];
+        this.extents[i] = this.support(this.tv.copy(ct.normal).negate(), this.offset, ct.localPoint);
+      }
+      for (let i = 0; i < 3; i++) this.reach[AXES[i]] = Math.max(this.extents[2 * i], this.extents[2 * i + 1]);
+      return;
+    }
     const { inner, radius } = this;
     this.reach.set(
       inner * (Math.abs(L[0]) + Math.abs(L[1]) + Math.abs(L[2])) + radius * Math.hypot(L[0], L[1], L[2]),
       inner * (Math.abs(L[3]) + Math.abs(L[4]) + Math.abs(L[5])) + radius * Math.hypot(L[3], L[4], L[5]),
       inner * (Math.abs(L[6]) + Math.abs(L[7]) + Math.abs(L[8])) + radius * Math.hypot(L[6], L[7], L[8]),
     );
+    for (let i = 0; i < 3; i++) this.extents[2 * i] = this.extents[2 * i + 1] = this.reach[AXES[i]];
   }
 
   /** Support point toward one wall: `point` on the wall's plane (kept inside the room), `local` on the cube. */
   private wallSupport(c: Contact, room: Vector3, point: Vector3, local: Vector3): void {
-    this.tv.copy(c.normal).negate();
-    this.support(this.tv, point, local);
+    if (this.shapeSupport) this.localToWorld(local.copy(c.localPoint), point);
+    else this.support(this.tv.copy(c.normal).negate(), point, local);
     point.x = Math.max(-room.x, Math.min(room.x, point.x));
     point.y = Math.max(-room.y, Math.min(room.y, point.y));
     point.z = Math.max(-room.z, Math.min(room.z, point.z));
@@ -467,10 +504,13 @@ export class SoftBody {
       const ac = 2 * ADHESION_DAMP * ADHESION_FREQ * Math.sqrt(f.adhesion);
       for (let i = 0; i < 6; i++) {
         const ct = this.contactList[i];
-        if (!ct.attached || this.pressed[i]) continue;
-        ax += ak * (ct.anchor.x - ct.attachPoint.x) - ac * vel.x;
-        ay += ak * (ct.anchor.y - ct.attachPoint.y) - ac * vel.y;
-        az += ak * (ct.anchor.z - ct.attachPoint.z) - ac * vel.z;
+        if (!ct.attached) continue;
+        tv.subVectors(ct.anchor, ct.attachPoint).multiplyScalar(ak).addScaledVector(vel, -ac);
+        // While pressed, resist sliding but don't push the material out of the wall.
+        if (this.pressed[i]) tv[AXES[ct.axis]] = 0;
+        ax += tv.x;
+        ay += tv.y;
+        az += tv.z;
       }
     }
     vel.x += ax * h;
@@ -480,98 +520,8 @@ export class SoftBody {
     if (sp > MAX_SPEED) vel.multiplyScalar(MAX_SPEED / sp);
     pos.addScaledVector(vel, h);
 
-    // ---- walls: a soft bounce that squashes the cube and scrubs off some spin ----
-    // How far the cube reaches along each room axis depends on how it is turned AND deformed.
-    this.updateLinear();
-    const reach = this.reach;
-    for (let i = 0; i < 3; i++) {
-      const a = AXES[i];
-      this.pressed[i * 2] = this.pressed[i * 2 + 1] = false;
-      this.approach[i * 2] = vel[a];
-      this.approach[i * 2 + 1] = -vel[a];
-      const limit = Math.max(0, input.room[a] - reach[a] * (1 - f.sink) - WALL_GAP);
-      const p = pos[a];
-      if (Math.abs(p) <= limit) continue;
-      const side = p < 0 ? -1 : 1;
-      const ci = i * 2 + (side < 0 ? 1 : 0);
-      pos[a] = side * limit;
-      this.pressed[ci] = true;
-      const into = vel[a] * side;
-      if (into <= 0) continue;
-      const ct = this.contactList[ci];
-      if (into > 0.12 && !ct.front) {
-        const hit = this.nextHit();
-        hit.normal.copy(ct.normal);
-        this.wallSupport(ct, input.room, hit.point, hit.localPoint);
-        hit.speed = into;
-        hit.velocity.copy(vel);
-        hit.surface = ct.surface;
-        hit.tangent.copy(vel);
-        hit.tangent[a] = 0;
-        hit.impulse = Math.max(0.05, f.mass) * (1 + f.restitution) * into;
-      }
-      vel[a] = -vel[a] * f.restitution;
-      this.strainVel[i] -= into * f.squash;
-      // Friction against the wall turns sliding into a little roll.
-      tv.set(0, 0, 0);
-      tv[a] = side;
-      tv.cross(vel).multiplyScalar(-f.wallFriction * Math.min(1, into));
-      spin.add(tv);
-    }
-
-    // ---- contacts: touching / pressed / glued, per surface ----
-    let most: Contact | null = null;
-    for (let i = 0; i < 6; i++) {
-      const ct = this.contactList[i];
-      const a = AXES[ct.axis];
-      const gap = input.room[a] - (pos[a] * ct.side + reach[a]);
-      ct.gap = gap;
-      ct.depth = Math.max(0, -gap);
-      const touching = this.pressed[i] || gap < (ct.touching ? TOUCH_OFF : TOUCH_ON);
-      const approach = Math.max(0, this.approach[i]);
-      if (touching) {
-        if (!ct.touching) {
-          ct.touching = true;
-          ct.began = true;
-          ct.duration = 0;
-          ct.speed = approach;
-        } else {
-          ct.duration += h;
-          if (ct.duration < 0.08 && approach > ct.speed) ct.speed = approach;
-        }
-        this.wallSupport(ct, input.room, ct.point, ct.localPoint);
-      } else if (ct.touching) {
-        ct.touching = false;
-        ct.ended = true;
-        ct.duration = 0;
-      }
-
-      if (f.adhesion > 0 && !ct.front) {
-        if (this.pressed[i]) {
-          // Pressed in: (re)glue the spot that is deepest in the wall.
-          ct.attached = true;
-          ct.anchor.copy(ct.point);
-          ct.attachLocal.copy(ct.localPoint);
-          ct.attachPoint.copy(ct.point);
-          ct.stretch = ct.stretchRatio = ct.stretchTime = 0;
-        } else if (ct.attached) {
-          this.localToWorld(ct.attachLocal, ct.attachPoint);
-          ct.stretch = ct.attachPoint.distanceTo(ct.anchor);
-          ct.stretchTime += h;
-          const most1 = Math.max(1e-3, f.adhesionStretch * this.size);
-          ct.stretchRatio = Math.min(1, ct.stretch / most1);
-          if (ct.stretch > most1 || ct.stretchTime > f.adhesionDwell) {
-            ct.attached = false;
-            ct.released = true;
-          } else if (!most || ct.stretch > most.stretch) most = ct;
-        }
-      } else if (ct.attached) {
-        ct.attached = false;
-        ct.released = true;
-      }
-    }
-    this.attachment = most;
-
+    // Advance the full pose before collision detection so the rendered reach and
+    // contact points match even during fast rotation. Impact impulses feed the next tick.
     // ---- rotation: torsional spring to the nearest resting pose ----
     const q = this.tq.copy(quat).invert().premultiply(this.target); // target · quat⁻¹
     if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
@@ -603,19 +553,131 @@ export class SoftBody {
       this.strainVel[i] += (jk * (goal * amt - this.strain[i]) - jc * this.strainVel[i]) * h;
       this.strain[i] += this.strainVel[i] * h;
     }
+
+    // ---- walls: a soft bounce that squashes the cube and scrubs off some spin ----
+    // How far the cube reaches along each room axis depends on how it is turned AND deformed.
+    this.updateLinear();
+    // Approximate the inertia of each material with that of a uniform cube.
+    const invI = 6 * invMass / (this.size * this.size);
+    for (let i = 0; i < 3; i++) {
+      const a = AXES[i];
+      this.pressed[i * 2] = this.pressed[i * 2 + 1] = false;
+      this.approach[i * 2] = vel[a];
+      this.approach[i * 2 + 1] = -vel[a];
+      const side = pos[a] < 0 ? -1 : 1;
+      const ci = i * 2 + (side < 0 ? 1 : 0);
+      const limit = Math.max(0, input.room[a] - this.extents[ci] * (1 - f.sink) - WALL_GAP);
+      if (Math.abs(pos[a]) <= limit) continue;
+      pos[a] = side * limit;
+      this.pressed[ci] = true;
+      const ct = this.contactList[ci];
+      this.wallSupport(ct, input.room, ct.point, ct.localPoint);
+      const r = this.localToWorld(ct.localPoint, this.offset).sub(pos);
+      const v = this.pointVelocity.crossVectors(spin, r).add(vel);
+      const into = this.approach[ci] = v[a] * side;
+      if (into <= 0) continue;
+      const torque = tv.crossVectors(r, ct.normal);
+      const impulse = (1 + f.restitution) * into / (invMass + invI * torque.lengthSq());
+      if (into > 0.12 && !ct.front) {
+        const hit = this.nextHit();
+        hit.normal.copy(ct.normal);
+        hit.point.copy(ct.point);
+        hit.localPoint.copy(ct.localPoint);
+        hit.speed = into;
+        hit.velocity.copy(v);
+        hit.surface = ct.surface;
+        hit.tangent.copy(v);
+        hit.tangent[a] = 0;
+        hit.impulse = impulse;
+      }
+      vel.addScaledVector(ct.normal, impulse * invMass);
+      spin.addScaledVector(torque, impulse * invI);
+      this.strainVel[i] -= into * f.squash;
+      // Damp sliding with a bounded tangential impulse at the same point.
+      v.crossVectors(spin, r).add(vel);
+      v[a] = 0;
+      const slide = v.length();
+      if (slide > 1e-6) {
+        v.multiplyScalar(-1 / slide);
+        torque.crossVectors(r, v);
+        const friction = Math.min(impulse * f.wallFriction, slide / (invMass + invI * torque.lengthSq()));
+        vel.addScaledVector(v, friction * invMass);
+        spin.addScaledVector(torque, friction * invI);
+      }
+    }
+
+    // ---- contacts: touching / pressed / glued, per surface ----
+    let most: Contact | null = null;
+    for (let i = 0; i < 6; i++) {
+      const ct = this.contactList[i];
+      const a = AXES[ct.axis];
+      const gap = input.room[a] - (pos[a] * ct.side + this.extents[i]);
+      ct.gap = gap;
+      ct.depth = Math.max(0, -gap);
+      const touching = this.pressed[i] || gap < (ct.touching ? TOUCH_OFF : TOUCH_ON);
+      const approach = Math.max(0, this.approach[i]);
+      if (touching) {
+        if (!ct.touching) {
+          ct.touching = true;
+          ct.began = true;
+          ct.duration = 0;
+          ct.speed = approach;
+        } else {
+          ct.duration += h;
+          if (ct.duration < 0.08 && approach > ct.speed) ct.speed = approach;
+        }
+        this.wallSupport(ct, input.room, ct.point, ct.localPoint);
+      } else if (ct.touching) {
+        ct.touching = false;
+        ct.ended = true;
+        ct.duration = 0;
+      }
+
+      if (f.adhesion > 0 && !ct.front) {
+        this.reattachDelay[i] = Math.max(0, this.reattachDelay[i] - h);
+        if (this.pressed[i] && !ct.attached && this.reattachDelay[i] === 0) {
+          // Bind once. Keep both ends of the glue patch as the body slides or turns.
+          ct.attached = true;
+          ct.anchor.copy(ct.point);
+          ct.attachLocal.copy(ct.localPoint);
+          ct.attachPoint.copy(ct.point);
+          ct.stretch = ct.stretchRatio = ct.stretchTime = 0;
+        } else if (ct.attached) {
+          this.localToWorld(ct.attachLocal, ct.attachPoint);
+          const pressed = this.pressed[i];
+          if (pressed) {
+            // A compressed neck lies on the wall. Let its anchor creep slowly under shear.
+            ct.attachPoint[a] = ct.anchor[a];
+            tv.subVectors(ct.attachPoint, ct.anchor).clampLength(0, 0.16 * this.size * h);
+            ct.anchor.add(tv);
+          }
+          ct.stretch = ct.attachPoint.distanceTo(ct.anchor);
+          ct.stretchTime = pressed ? 0 : ct.stretchTime + h;
+          const most1 = Math.max(1e-3, f.adhesionStretch * this.size);
+          ct.stretchRatio = Math.min(1, ct.stretch / most1);
+          if (ct.stretch > most1 || (pressed && ct.stretch > 0.5 * this.size) || ct.stretchTime > f.adhesionDwell) {
+            ct.attached = false;
+            ct.released = true;
+            this.reattachDelay[i] = 0.05; // keep the break visible across multiple substeps
+          } else if (!most || ct.stretch > most.stretch) most = ct;
+        }
+      } else if (ct.attached) {
+        ct.attached = false;
+        ct.released = true;
+      }
+    }
+    this.attachment = most;
   }
 
   private compose(room: Vector3): void {
-    this.updateLinear();
+    if (!this.steps) this.updateLinear();
     const L = this.lin;
-    const { pos, reach } = this;
+    const { pos } = this;
     this.matrix.set(L[0], L[1], L[2], pos.x, L[3], L[4], L[5], pos.y, L[6], L[7], L[8], pos.z, 0, 0, 0, 1);
-    this.penetration.set(
-      Math.max(0, Math.abs(pos.x) + reach.x - room.x) * Math.sign(pos.x),
-      Math.max(0, Math.abs(pos.y) + reach.y - room.y) * Math.sign(pos.y),
-      Math.max(0, Math.abs(pos.z) + reach.z - room.z) * Math.sign(pos.z),
-    );
-    // Glued spots follow the pose that will be drawn.
-    for (const c of this.contactList) if (c.attached) this.localToWorld(c.attachLocal, c.attachPoint);
+    for (let i = 0; i < 3; i++) {
+      const axis = AXES[i];
+      const extent = this.extents[2 * i + (pos[axis] < 0 ? 1 : 0)];
+      this.penetration[axis] = Math.max(0, Math.abs(pos[axis]) + extent - room[axis]) * Math.sign(pos[axis]);
+    }
   }
 }

@@ -1,0 +1,47 @@
+import type { Hit } from './physics';
+
+// Start/end pitch, decay in seconds, vibration in milliseconds.
+const profiles: Record<string, [number, number, number, number]> = {
+  soft: [145, 68, 0.11, 7],
+  water: [420, 940, 0.085, 5],
+  slime: [230, 57, 0.19, 10],
+  lava: [96, 40, 0.26, 14],
+  rock: [185, 43, 0.075, 20],
+};
+
+export function impactFeedback(params: URLSearchParams, root: HTMLElement, signal: AbortSignal) {
+  const sound = params.get('sound') === '1';
+  const haptics = params.get('haptics') === '1';
+  let audio: AudioContext | undefined;
+  let last = -Infinity;
+  if (sound && window.AudioContext) {
+    root.addEventListener('pointerdown', () => {
+      audio ??= new AudioContext();
+      if (audio.state === 'suspended') void audio.resume().catch(() => {});
+    }, { signal });
+    signal.addEventListener('abort', () => void audio?.close(), { once: true });
+  }
+  return (skin: string, hits: Hit[], time: number, calm: boolean) => {
+    if (!hits.length || time - last < 0.1 || (!audio && !haptics)) return;
+    let speed = 0;
+    for (const hit of hits) speed = Math.max(speed, hit.speed);
+    if (speed < 1.2) return;
+    last = time;
+    const strength = Math.min(1, speed / 6);
+    const [start, end, decay, pulse] = profiles[skin] ?? profiles.soft;
+    if (haptics && !calm && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Math.round(pulse * strength));
+    if (audio?.state !== 'running') return;
+    const t = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = skin === 'rock' || skin === 'lava' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(start, t);
+    osc.frequency.exponentialRampToValueAtTime(end, t + decay * 0.7);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.09 * strength, t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + decay);
+  };
+}

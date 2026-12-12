@@ -6,7 +6,8 @@ import { icon, type IconNode } from '../../lib/icon';
 import { keepAwake, requestMotion, screenAngle, waitForMotion } from '../../lib/sensors';
 import type { MountFn } from '../../types';
 import { DEFAULT_FEEL, SoftBody } from './physics';
-import { createRoom, type Room } from './room';
+import { impactFeedback } from './feedback';
+import { createRoom } from './room';
 import type { Quality, Skin, SkinDef, SkinFrame, SkinStep } from './skins/types';
 import css from './style.css?inline';
 
@@ -54,6 +55,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Deep link: #/soft-cube?skin=lava&quality=2 (quality pins the tier and turns adapting off)
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const feedback = impactFeedback(params, root, signal);
   const pinned = /^[012]$/.test(params.get('quality') ?? '');
   let quality: Quality = pinned ? (Number(params.get('quality')) as Quality) : matchMedia('(pointer: fine)').matches ? 2 : 1;
   renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP[quality]));
@@ -92,6 +94,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   const cubeColor = new THREE.Color();
   const room = createRoom(cubeColor, CUBE_SIZE / 2);
+  room.prepare(renderer);
   scene.add(room.mesh);
   const bakeScene = new THREE.Scene();
 
@@ -114,6 +117,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   };
 
   // ---------- room & camera ----------
+  const body = new SoftBody(CUBE_SIZE / 2 - CUBE_RADIUS, CUBE_RADIUS);
   const half = new THREE.Vector3(1, 1, ROOM_DEPTH / 2);
   const bounds = new THREE.Vector3();
   const eye = new THREE.Vector2(); // off-axis eye offset, room units
@@ -168,6 +172,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     bounds.set(half.x - reach, half.y - reach, half.z - reach);
     room.resize(half);
     updateCamera();
+    body.resetContacts();
     skin?.resize?.(half);
     clearTimeout(bakeTimer);
     if (baked) bakeTimer = window.setTimeout(bakeEnvironment, 120);
@@ -180,19 +185,16 @@ export const mount: MountFn = (root, { slug, signal }) => {
   ro.observe(wrap);
   resize();
 
-  // room.ts may or may not offer quality tiers yet.
-  const tieredRoom = room as Room & { setQuality?: (level: Quality) => void };
   const setQuality = (next: Quality) => {
     if (next === quality) return;
     quality = next;
     renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP[quality]));
     resize(true);
-    tieredRoom.setQuality?.(quality);
+    room.setQuality(quality);
   };
-  tieredRoom.setQuality?.(quality);
+  room.setQuality(quality);
 
   // ---------- body ----------
-  const body = new SoftBody(CUBE_SIZE / 2 - CUBE_RADIUS, CUBE_RADIUS);
   // Arrive: rise into place with a slow turn.
   body.pos.set(0, -0.32, -0.1);
   body.quat.setFromEuler(new THREE.Euler(0.1, -0.5, 0));
@@ -202,6 +204,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   // ---------- skins ----------
   const storeKey = `${slug}:skin`;
   let skinId = '';
+  let effects: THREE.Group | undefined;
   let settleUntil = 0; // frame times are not judged while shaders compile
   const chips = new Map<string, HTMLButtonElement>();
   const setSkin = (id: string) => {
@@ -209,12 +212,12 @@ export const mount: MountFn = (root, { slug, signal }) => {
     if (!def || def.id === skinId) return;
     // Build the new skin first; the old one stays until that has worked.
     const oldFeel = { ...body.feel };
-    const before = scene.children.slice();
+    const extras = new THREE.Group();
     Object.assign(body.feel, DEFAULT_FEEL);
     let next: Skin;
     try {
       next = def.create({
-        scene,
+        scene: extras,
         renderer,
         size: CUBE_SIZE,
         radius: CUBE_RADIUS,
@@ -227,14 +230,22 @@ export const mount: MountFn = (root, { slug, signal }) => {
     } catch (err) {
       console.error(`Soft Cube: the "${def.id}" skin failed to start`, err);
       Object.assign(body.feel, oldFeel);
-      // Take back whatever it managed to add to the scene before it failed.
-      for (const child of scene.children.slice()) if (!before.includes(child)) scene.remove(child);
+      // The failed material never enters the scene. Release its staged resources.
+      extras.traverse((item) => {
+        if (!(item instanceof THREE.Mesh || item instanceof THREE.Points)) return;
+        if (item instanceof THREE.InstancedMesh) item.dispose();
+        item.geometry.dispose();
+        for (const mat of [item.material].flat()) mat.dispose();
+      });
       return;
     }
     if (skin) {
       scene.remove(skin.object);
       skin.dispose();
     }
+    effects?.removeFromParent();
+    effects = extras;
+    scene.add(extras);
     skin = next;
     skinId = def.id;
     // The new material starts undeformed and unstuck; where it is and how it moves carry over.
@@ -388,7 +399,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
         if (gyroKnown) rate.set(raw[m[0]] * m[3], raw[m[1]] * m[3], raw[m[2]] * m[3]);
         else rate.set(0, 0, 0);
         toScreenFrame(rate);
-      }
+      } else rate.set(0, 0, 0);
       toScreenFrame(linear);
       toScreenFrame(gravity);
       haveMotion = true;
@@ -479,6 +490,15 @@ export const mount: MountFn = (root, { slug, signal }) => {
       grabId = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
       pointerToRoom(e, grab);
+      // Cast once against the visible mesh so a held dent follows the same piece of foam.
+      if (skinId === 'soft' && skin) {
+        const r = canvas.getBoundingClientRect();
+        const pointer = new THREE.Vector2(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height);
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(pointer, camera);
+        const hit = ray.intersectObject(skin.object, false)[0];
+        body.grabLocal = hit ? skin.object.worldToLocal(hit.point) : null;
+      }
       lastPointer.set(grab.x, grab.y);
       trailLen = 0;
       trailPush(e.timeStamp);
@@ -537,6 +557,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     if (!grabbing) return;
     const id = grabId;
     grabbing = false;
+    body.grabLocal = null;
     grabId = -1;
     wrap.classList.remove('is-grabbing');
     if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
@@ -631,12 +652,16 @@ export const mount: MountFn = (root, { slug, signal }) => {
     if (haveMotion && now - motionTime > SENSOR_STALE) {
       const fade = Math.exp(-dt / 0.04);
       linear.multiplyScalar(fade);
+      push.copy(linear).multiplyScalar(-SHAKE_GAIN);
+      push.z *= DEPTH_GAIN;
+      eyeGoal.multiplyScalar(fade);
+      lean.multiplyScalar(fade);
       gravityBase.lerp(gravity, 1 - fade);
       rate.set(0, 0, 0);
       lastRate.set(0, 0, 0);
       motionPrimed = false; // fresh data starts from a clean baseline
     }
-    if (haveMotion) {
+    if (haveMotion && now - motionTime <= SENSOR_STALE) {
       if (!announced) {
         announced = true;
         sensorsReady(true);
@@ -673,6 +698,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
     stepInput.grab = grabbing ? grab : null;
     body.update(dt, stepInput);
+    feedback(skinId, body.hits, time, calm);
 
     eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
     if (calm) kick.set(0, 0);
@@ -705,6 +731,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
     () => {
       last = performance.now();
       motionPrimed = false;
+      motionTime = -Infinity;
       linear.set(0, 0, 0);
       rate.set(0, 0, 0);
       lastRate.set(0, 0, 0);
