@@ -7,6 +7,16 @@ const profiles: Record<string, [number, number, number, number]> = {
   slime: [230, 57, 0.19, 10],
   lava: [96, 40, 0.26, 14],
   rock: [185, 43, 0.075, 20],
+  mercury: [240, 105, .18, 12],
+  prism: [1140, 890, .32, 9],
+  opal: [730, 515, .22, 7],
+  honey: [155, 45, .24, 11],
+  snow: [95, 55, .09, 6],
+  moss: [137, 86, .16, 5],
+  plasma: [630, 85, .16, 14],
+  galaxy: [84, 185, .38, 8],
+  aurora: [345, 590, .31, 6],
+  kintsugi: [1260, 1100, .21, 12],
 };
 
 export function impactFeedback(params: URLSearchParams, root: HTMLElement, signal: AbortSignal) {
