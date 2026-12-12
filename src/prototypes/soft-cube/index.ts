@@ -1,0 +1,435 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Hand, Smartphone, Vibrate } from 'lucide';
+import { h, useStyles } from '../../lib/dom';
+import { setBusy } from '../../lib/feedback';
+import { icon, type IconNode } from '../../lib/icon';
+import { keepAwake, requestMotion, screenAngle, waitForMotion } from '../../lib/sensors';
+import type { MountFn } from '../../types';
+import { SoftBody } from './physics';
+import { createRoom } from './room';
+import css from './style.css?inline';
+
+// ---- look ----
+const CUBE_SIZE = 0.74; // room units; the room's short side is 2
+const CUBE_RADIUS = CUBE_SIZE * 0.2;
+const CUBE_COLOR = 0xe9765a;
+const EYE_DISTANCE = 2.75; // from the open front of the room
+const ROOM_DEPTH = 2;
+
+// ---- feel ----
+const TILT_GAIN = 0.95; // room units/s² per m/s² of change in gravity's direction
+const SHAKE_GAIN = 0.75; // … per m/s² of the phone's own acceleration
+const DEPTH_GAIN = 0.6; // pushes toward / away from you are scaled down (the room is shallow)
+const TILT_MEMORY = 0.55; // s; a held tilt stops pushing after about this long
+const SPIN_GAIN = 0.85; // how much of the phone's rotation the cube is left behind by
+const PARALLAX = 0.55; // how far the view swings when you turn the phone
+const PARALLAX_MEMORY = 1.6; // s
+
+const DEG = Math.PI / 180;
+
+/** A fine, tileable grain for the cube's soft-touch surface. */
+function grainTexture(): THREE.DataTexture {
+  const n = 256;
+  const data = new Uint8Array(n * n * 4);
+  const noise = new Float32Array(n * n);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < noise.length; i++) noise[i] = rnd();
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      // Blur a little so the grain reads as a surface, not as pixels.
+      let v = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) v += noise[((y + dy + n) % n) * n + ((x + dx + n) % n)];
+      }
+      const g = Math.round((v / 9) * 255);
+      data.set([g, g, g, 255], (y * n + x) * 4);
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.5, 1.5);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const mount: MountFn = (root, { signal }) => {
+  useStyles(css, signal);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- renderer ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.domElement.className = 'sc-canvas';
+
+  const hintIcon = h('span', { class: 'sc-hint-icon' });
+  const hintText = h('span', {});
+  const hint = h('p', { class: 'sc-hint', role: 'status' }, hintIcon, hintText);
+  const motionBtn = h(
+    'button',
+    { class: 'sc-btn', type: 'button', hidden: true },
+    icon(Vibrate, 20),
+    h('span', {}, 'Enable motion'),
+  );
+  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn));
+  root.append(wrap);
+
+  let interacted = false; // the hint steps aside once the cube has been moved
+  let stirred = 0;
+  const setHint = (node: IconNode, text: string) => {
+    hintIcon.replaceChildren(icon(node, 16));
+    hintText.textContent = text;
+    interacted = false;
+    stirred = 0;
+    wrap.classList.remove('has-interacted');
+  };
+
+  // ---------- scene ----------
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  camera.matrixAutoUpdate = true;
+
+  const cubeColor = new THREE.Color(CUBE_COLOR);
+  const room = createRoom(cubeColor, CUBE_SIZE / 2);
+  scene.add(room.mesh);
+
+  const grain = grainTexture();
+  const cubeGeo = new RoundedBoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE, 10, CUBE_RADIUS);
+  const cubeMat = new THREE.MeshPhysicalMaterial({
+    color: cubeColor,
+    roughness: 0.68,
+    metalness: 0,
+    sheen: 1,
+    sheenRoughness: 0.45,
+    sheenColor: new THREE.Color(0xffc9b0),
+    bumpMap: grain,
+    bumpScale: 1.0,
+    envMapIntensity: 1,
+  });
+  const cube = new THREE.Mesh(cubeGeo, cubeMat);
+  cube.matrixAutoUpdate = false;
+  scene.add(cube);
+
+  // The cube is lit by the room itself: bake the room (without the cube) into an
+  // environment map whenever the room changes shape.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  let envTarget: THREE.WebGLRenderTarget | null = null;
+  const bakeEnvironment = () => {
+    cube.visible = false;
+    scene.environment = null;
+    room.uniforms.uBoxOn.value = 0;
+    room.uniforms.uPost.value = 0;
+    const next = pmrem.fromScene(scene, 0, 0.05, 40);
+    room.uniforms.uBoxOn.value = 1;
+    room.uniforms.uPost.value = 1;
+    cube.visible = true;
+    envTarget?.dispose();
+    envTarget = next;
+    scene.environment = next.texture;
+  };
+
+  // ---------- room & camera ----------
+  const half = new THREE.Vector3(1, 1, ROOM_DEPTH / 2);
+  const bounds = new THREE.Vector3();
+  const eye = new THREE.Vector2(); // off-axis eye offset, room units
+  const eyeGoal = new THREE.Vector2();
+
+  // The open front of the room is pinned to the edges of the screen; moving the
+  // eye skews the frustum, so the room behaves like a box behind the glass.
+  const updateCamera = () => {
+    const near = 0.1;
+    const s = near / EYE_DISTANCE;
+    camera.position.set(eye.x, eye.y, half.z + EYE_DISTANCE);
+    camera.projectionMatrix.makePerspective(
+      (-half.x - eye.x) * s,
+      (half.x - eye.x) * s,
+      (half.y - eye.y) * s,
+      (-half.y - eye.y) * s,
+      near,
+      60,
+    );
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  };
+
+  let bakeTimer = 0;
+  let baked = false;
+  const resize = () => {
+    const w = Math.max(1, wrap.clientWidth);
+    const hgt = Math.max(1, wrap.clientHeight);
+    renderer.setSize(w, hgt, false);
+    const aspect = w / hgt;
+    half.set(aspect >= 1 ? aspect : 1, aspect >= 1 ? 1 : 1 / aspect, ROOM_DEPTH / 2);
+    const reach = CUBE_SIZE * 0.5; // a pulled cube can at most lie flat against a wall
+    bounds.set(half.x - reach, half.y - reach, half.z - reach);
+    room.resize(half);
+    renderer.getDrawingBufferSize(room.uniforms.uRes.value as THREE.Vector2);
+    updateCamera();
+    clearTimeout(bakeTimer);
+    if (baked) bakeTimer = window.setTimeout(bakeEnvironment, 120);
+    else {
+      bakeEnvironment();
+      baked = true;
+    }
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(wrap);
+  resize();
+
+  // ---------- body ----------
+  const body = new SoftBody(CUBE_SIZE / 2 - CUBE_RADIUS, CUBE_RADIUS);
+  // Arrive: rise into place with a slow turn.
+  body.pos.set(0, -0.32, -0.1);
+  body.quat.setFromEuler(new THREE.Euler(0.1, -0.5, 0));
+  const push = new THREE.Vector3();
+  const home = new THREE.Vector3();
+  const restBase = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.46, 0.62, 0.0, 'XYZ'));
+  const restPose = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
+  const UP = new THREE.Vector3(0, 1, 0);
+  let turnAngle = 0;
+
+  // ---------- motion sensors ----------
+  // Free-body acceleration in the screen's frame (x right, y up, z toward you).
+  // iOS reports gravity with the opposite sign to the spec (and Android).
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const gravity = new THREE.Vector3(); // gravity's direction in the device frame, m/s²
+  const gravityBase = new THREE.Vector3(); // slow follower: what "level" currently means
+  const linear = new THREE.Vector3(); // the phone's own acceleration
+  const rate = new THREE.Vector3(); // rotation rate, rad/s
+  const lastRate = new THREE.Vector3();
+  const lean = new THREE.Vector2(); // leaky integral of the rotation, for parallax
+  let haveMotion = false;
+  let motionPrimed = false;
+  let announced = false;
+
+  const toScreenFrame = (v: THREE.Vector3) => {
+    const t = screenAngle() * DEG;
+    if (!t) return v;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const x = v.x * c - v.y * s;
+    v.y = v.x * s + v.y * c;
+    v.x = x;
+    return v;
+  };
+
+  addEventListener(
+    'devicemotion',
+    (e) => {
+      const g = e.accelerationIncludingGravity;
+      if (!g || g.x == null || g.y == null || g.z == null) return;
+      const a = e.acceleration;
+      const lx = a?.x ?? 0;
+      const ly = a?.y ?? 0;
+      const lz = a?.z ?? 0;
+      linear.set(lx, ly, lz);
+      // The spec (and Android) report gravity as the reaction to it; iOS reports it directly.
+      const sign = IOS ? 1 : -1;
+      gravity.set(sign * (g.x - lx), sign * (g.y - ly), sign * (g.z - lz));
+      toScreenFrame(linear);
+      toScreenFrame(gravity);
+      const r = e.rotationRate;
+      if (r && r.alpha != null) toScreenFrame(rate.set(r.alpha * DEG, (r.beta ?? 0) * DEG, (r.gamma ?? 0) * DEG));
+      haveMotion = true;
+    },
+    { signal },
+  );
+
+  const sensorsReady = (live: boolean, denied = false) => {
+    motionBtn.hidden = true;
+    if (live) {
+      setHint(Smartphone, 'Tilt or shake your phone');
+      void keepAwake(signal);
+    } else if (denied) {
+      setHint(Hand, 'Motion access was blocked. Drag to pull the cube, or reload to try again');
+    } else {
+      setHint(Hand, 'Drag to pull the cube');
+    }
+  };
+
+  // Android streams motion data straight away. iOS (and some other browsers) only
+  // hand it out after a tap, so offer a button if nothing arrives on a touch device.
+  const canAsk =
+    typeof DeviceMotionEvent !== 'undefined' &&
+    typeof (DeviceMotionEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
+  setHint(Hand, 'Drag to pull the cube');
+  void waitForMotion(signal, 1200).then((live) => {
+    if (signal.aborted || live) return; // the render loop announces live sensors
+    if (canAsk && matchMedia('(pointer: coarse)').matches) motionBtn.hidden = false;
+  });
+  motionBtn.addEventListener(
+    'click',
+    async () => {
+      setBusy(motionBtn, true);
+      const perm = await requestMotion(); // must be the first await inside the tap
+      if (signal.aborted) return;
+      const live = perm === 'granted' && (await waitForMotion(signal));
+      if (signal.aborted) return;
+      setBusy(motionBtn, false);
+      if (!live) sensorsReady(false, perm === 'denied');
+    },
+    { signal },
+  );
+
+  // ---------- pointer: press and drag to pull the cube ----------
+  const canvas = renderer.domElement;
+  const grab = new THREE.Vector3();
+  let grabbing = false;
+  let grabId = -1;
+  const lastPointer = new THREE.Vector2();
+  const markInteracted = () => {
+    if (interacted) return;
+    interacted = true;
+    wrap.classList.add('has-interacted');
+  };
+  const pointerToRoom = (e: PointerEvent, out: THREE.Vector3) => {
+    const r = canvas.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = 1 - ((e.clientY - r.top) / r.height) * 2;
+    // Ray from the eye through that point on the open front, down to the cube's depth plane.
+    const ex = camera.position.x;
+    const ey = camera.position.y;
+    const ez = camera.position.z;
+    const t = ez / (ez - half.z);
+    out.set(ex + (nx * half.x - ex) * t, ey + (ny * half.y - ey) * t, 0);
+    out.x = Math.max(-bounds.x, Math.min(bounds.x, out.x));
+    out.y = Math.max(-bounds.y, Math.min(bounds.y, out.y));
+    return [nx, ny] as const;
+  };
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (grabbing) return;
+      grabbing = true;
+      grabId = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+      pointerToRoom(e, grab);
+      lastPointer.set(grab.x, grab.y);
+      wrap.classList.add('is-grabbing');
+      markInteracted();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'pointermove',
+    (e) => {
+      if (grabbing && e.pointerId === grabId) {
+        pointerToRoom(e, grab);
+        // Dragging across the cube rolls it, like brushing a ball with your hand.
+        const dx = grab.x - lastPointer.x;
+        const dy = grab.y - lastPointer.y;
+        body.spin.x -= dy * 2.2;
+        body.spin.y += dx * 2.2;
+        lastPointer.set(grab.x, grab.y);
+      } else if (e.pointerType === 'mouse' && !haveMotion && !reducedMotion.matches) {
+        const r = canvas.getBoundingClientRect();
+        eyeGoal.set(((e.clientX - r.left) / r.width - 0.5) * 0.7, (0.5 - (e.clientY - r.top) / r.height) * 0.5);
+      }
+    },
+    { signal },
+  );
+  const release = (e: PointerEvent) => {
+    if (e.pointerId !== grabId) return;
+    grabbing = false;
+    grabId = -1;
+    wrap.classList.remove('is-grabbing');
+  };
+  canvas.addEventListener('pointerup', release, { signal });
+  canvas.addEventListener('pointercancel', release, { signal });
+  canvas.addEventListener('pointerleave', () => !haveMotion && eyeGoal.set(0, 0), { signal });
+
+  // ---------- loop ----------
+  const boxInv = room.uniforms.uBoxInv.value as THREE.Matrix4;
+  let raf = 0;
+  let last = performance.now();
+  let time = 0;
+
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    time += dt;
+    const calm = reducedMotion.matches;
+
+    // ---- what the phone is doing ----
+    push.set(0, 0, 0);
+    if (haveMotion) {
+      if (!announced) {
+        announced = true;
+        sensorsReady(true);
+      }
+      if (!motionPrimed) {
+        motionPrimed = true;
+        gravityBase.copy(gravity);
+        lastRate.copy(rate);
+      }
+      // Only a change in tilt pushes; the baseline follows, so a held tilt lets go.
+      gravityBase.lerp(gravity, 1 - Math.exp(-dt / TILT_MEMORY));
+      push.copy(gravity).sub(gravityBase).multiplyScalar(TILT_GAIN).addScaledVector(linear, -SHAKE_GAIN);
+      push.z *= DEPTH_GAIN;
+      // The cube floats free, so the room turns around it: it lags the phone's rotation.
+      body.spin.addScaledVector(rate, -SPIN_GAIN).addScaledVector(lastRate, SPIN_GAIN);
+      lastRate.copy(rate);
+      // Turning the phone moves your eye relative to the room.
+      const leak = Math.exp(-dt / PARALLAX_MEMORY);
+      lean.x = Math.max(-0.5, Math.min(0.5, (lean.x + rate.x * dt) * leak));
+      lean.y = Math.max(-0.5, Math.min(0.5, (lean.y + rate.y * dt) * leak));
+      if (calm) eyeGoal.set(0, 0);
+      else eyeGoal.set(-Math.sin(lean.y) * EYE_DISTANCE * PARALLAX, Math.sin(lean.x) * EYE_DISTANCE * PARALLAX);
+      if (!interacted) {
+        stirred += push.length() * dt;
+        if (stirred > 2.5) markInteracted();
+      }
+    }
+
+    // ---- where it rests: the middle, breathing a little ----
+    if (!calm) turnAngle += dt * 0.11;
+    home.set(0, calm ? 0 : Math.sin(time * 0.85) * 0.035, 0);
+    restPose.copy(restBase).premultiply(turn.setFromAxisAngle(UP, turnAngle));
+
+    body.update(dt, { push, grab: grabbing ? grab : null, room: half, home, restPose });
+
+    cube.matrix.copy(body.matrix);
+    cube.matrixWorldNeedsUpdate = true;
+    boxInv.copy(body.matrix).invert();
+    (room.uniforms.uBoxPos.value as THREE.Vector3).copy(body.pos);
+    room.uniforms.uTime.value = time;
+
+    eye.lerp(eyeGoal, 1 - Math.exp(-dt / 0.12));
+    updateCamera();
+    renderer.render(scene, camera);
+  };
+  raf = requestAnimationFrame(frame);
+
+  // Coming back from a hidden tab shouldn't replay a jolt from stale sensor data.
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      last = performance.now();
+      motionPrimed = false;
+    },
+    { signal },
+  );
+
+  return () => {
+    cancelAnimationFrame(raf);
+    clearTimeout(bakeTimer);
+    ro.disconnect();
+    envTarget?.dispose();
+    pmrem.dispose();
+    room.dispose();
+    cubeGeo.dispose();
+    cubeMat.dispose();
+    grain.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    wrap.remove();
+  };
+};
