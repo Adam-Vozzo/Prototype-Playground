@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Hand, Smartphone, Vibrate } from 'lucide';
+import { ChevronDown, Hand, Smartphone, Vibrate } from 'lucide';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
 import { icon, type IconNode } from '../../lib/icon';
@@ -74,8 +74,20 @@ export const mount: MountFn = (root, { slug, signal }) => {
     h('span', {}, 'Enable motion'),
   );
   const picker = h('div', { class: 'sc-skins', role: 'radiogroup', 'aria-label': 'Cube material' });
-  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn, picker));
+  const menu = h('select', { 'aria-label': 'All materials' },
+    ...SKINS.map(({ id, label }) => h('option', { value: id }, label)));
+  const rail = h('div', { class: 'sc-rail' }, picker, h('label', { class: 'sc-all' }, 'All', icon(ChevronDown, 15), menu));
+  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn, rail));
   root.append(wrap);
+
+  const updateRail = () => {
+    picker.classList.toggle('sc-before', picker.scrollLeft > 2);
+    picker.classList.toggle('sc-after', picker.scrollWidth - picker.clientWidth - picker.scrollLeft > 2);
+  };
+  picker.addEventListener('scroll', updateRail, { signal, passive: true });
+  const railObserver = new ResizeObserver(updateRail);
+  railObserver.observe(picker);
+  signal.addEventListener('abort', () => railObserver.disconnect(), { once: true });
 
   let interacted = false; // the hint steps aside once the cube has been moved
   let stirred = 0;
@@ -248,6 +260,8 @@ export const mount: MountFn = (root, { slug, signal }) => {
     scene.add(extras);
     skin = next;
     skinId = def.id;
+    menu.value = skinId;
+    chips.get(skinId)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
     // The new material starts undeformed and unstuck; where it is and how it moves carry over.
     body.resetMaterial();
     settleUntil = performance.now() + 1000;
@@ -269,7 +283,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
     chips.set(def.id, chip);
     picker.append(chip);
   }
-  picker.hidden = SKINS.length < 2;
+  rail.hidden = SKINS.length < 2;
+  menu.addEventListener('change', () => {
+    setSkin(menu.value);
+    menu.value = skinId;
+  }, { signal });
   // Radio group keys: arrows move the selection (and focus) and wrap, Home / End jump.
   picker.addEventListener(
     'keydown',
