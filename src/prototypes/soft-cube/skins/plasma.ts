@@ -1,14 +1,21 @@
+import { storm } from './storm';
 import { radiance } from './radiance';
 import type { SkinDef } from './types';
 
 export default {
   id:'plasma', label:'Plasma', order:120,
   create(ctx) {
-    return radiance(ctx, {
-      tint:0x9443ec, emission:[.43,.06,.9], lifetime:.69, sustain:true,
+    return storm(ctx,radiance(ctx, {
+      tint:0x9443ec, emission:[.43,.06,.9], sustain:true,
       feel:{mass:.72, restitution:.84, jellyFreq:24, stretch:.045, squash:1.35, posFreq:3.2},
-      surface:`displacement=.032*ripple+.004*sin(17.*vPos.y+t*5.)*cos(14.*vPos.x);`,
+      surface:`displacement=.145*ripple+.098*power*sin(vPos.y*23.+vPos.z*14.+t*13.)*exp(-1.2*d)+.004*sin(17.*vPos.y+t*5.)*cos(14.*vPos.x);`,
       // Project branching discharges in the plane perpendicular to each viewing ray.
+      deform:`
+        // Pull the charged vertex into a short-lived electrode.
+        p+=localHit*power*.17*exp(-1.4*d*d);
+        float twist=.34*power*sin(vPos.y*4.+age*8.)+.29*ripple;
+        p.xz=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xz;
+      `,
       field:`
         vec3 q=p-ray*dot(p,ray);
         vec2 xy=vec2(dot(q,U),dot(q,W));
@@ -41,13 +48,8 @@ export default {
         col+=vec3(1.5,.31,3.5)*arc+vec3(.8,1.2,1.6)*arc*arc;
         col+=vec3(2.8,1.5,3.4)*spot(r,145.)+vec3(1.6,.24,2.6)*(wave+power*spot(dist,14.));
         col+=rim*vec3(.29,.08,.48);
+        col+=vec3(1.8,.88,2.1)*power*spot(dist,8.);
       `,
-      echo:`
-        // Break radial symmetry with independent forks on each side.
-        float v=sin(a*4.+4.*grain(p*9.+t*2.)+2.*grain(p*24.));
-        v+=.51*sin(a*7.+d*2.);
-        energy=(spot(v,24.)+.21*spot(v,3.))*(1.-smoothstep(.12+life,.3+life,d))+.42*spot(d,10.);
-      `,
-    });
+    }),true);
   },
 } satisfies SkinDef;

@@ -46,10 +46,14 @@ uniform float uBoxReach; // radius of a sphere that always contains it
 uniform float uBoxOn;    // 0 while baking the environment map
 uniform vec3 uCubeCol;
 uniform vec3 uGlow;       // light the cube itself gives off
+uniform float uSnow;
 uniform float uShadowK;  // how opaque the cube's shadow is
 uniform float uPost;     // vignette + grain (0 while baking)
 uniform vec2 uRes;
 uniform float uTime;
+uniform vec4 uStrikes[2]; // contact position and strength
+uniform vec2 uAges;
+uniform float uEnvironment;
 uniform float uCaustic;  // light focused through the cube onto nearby surfaces (water)
 #ifdef USE_ATLAS
 uniform sampler2D uAtlas; // r: panel irradiance, g: corner darkening, b: floor bounce
@@ -146,7 +150,7 @@ void main() {
   vec3 axB = (uBoxInv * vec4(uLightH.x, 0.0, 0.0, 0.0)).xyz;
   vec3 azB = (uBoxInv * vec4(0.0, 0.0, uLightH.y, 0.0)).xyz;
   vec2 jit = vec2(ign(gl_FragCoord.xy), ign(gl_FragCoord.xy * vec2(-1.0, 1.0) + vec2(4096.37, 71.37)));
-  vec3 rad = uBoxRad * 0.95; // the cube's corners are round, so its shadow is a touch smaller
+  vec3 rad = uBoxRad * mix(.95,.78,uSnow); // the cube's corners are round, so its shadow is a touch smaller
   vec3 hn;
 
   // ---- static light: panel irradiance, soft corners, one bounce off the floor ----
@@ -221,6 +225,13 @@ void main() {
   if (edge > 0.001) {
     coverage = mix(occIn, clamp(boxOcclusion(pB, nB, rad), 0.0, 1.0), smoothstep(0.001, rr, edge));
   }
+  // A crumbling silhouette can retreat well inside the old box. Blend to
+  // diffuse contact shading instead of projecting intact corners into holes.
+  if (uSnow > .5 && uBoxOn > .5) {
+    float falloff = smoothstep(.28,.86,length(pB));
+    coverage = mix(.72,coverage*.48,falloff);
+    shadow = mix(.44,shadow,falloff);
+  }
   float occ = uBoxOn * uShadowK * coverage;
   vec3 fill = (uAmbient + uBounce * bounce) * corner;
   vec3 toCube = uBoxPos - P;
@@ -264,7 +275,7 @@ void main() {
     vec3 R = reflect(V, N);
     vec3 roff = vec3(jit.x - 0.5, 0.0, jit.y - 0.5) * 0.12;
     vec3 rdB = (uBoxInv * vec4(R + roff, 0.0)).xyz;
-    float t = boxHit(pB, rdB, uBoxRad * 0.97, hn);
+    float t = boxHit(pB, rdB, uBoxRad * mix(.97,.69,uSnow), hn);
     if (t > 0.0) {
       float fres = 0.035 + 0.4 * pow(clamp(1.0 - dot(-V, N), 0.0, 1.0), 3.0);
       float shade = 0.55 + 0.45 * hn.y;
@@ -285,6 +296,68 @@ void main() {
     float face = 1.0 - smoothstep(-0.5, 0.0, sd);
     vec3 shown = mix(uLightL * 1.6, lamp * (1.2 + 0.5 * face), uPost);
     col = mix(col, shown, 1.0 - smoothstep(-aa, aa, sd));
+  }
+
+  // Roll the light change around the room according to distance from the
+  // contact. In Galaxy the shell opens onto a distant sky, viewed through
+  // the moving camera, while the fracture edges stay fixed in room space.
+  if (uPost > .5 && min(uAges.x,uAges.y)<2.65) {
+    float dusk=0., light=0., lip=0., breach=0., wash=0.;
+    for (int i=0;i<2;i++) {
+      float age=uAges[i];
+      if(age>=2.65) continue;
+      float d=length(P-uStrikes[i].xyz);
+      float power=uStrikes[i].w;
+      if (uEnvironment < 1.5) {
+        // The outer ring of the flying pieces is the same regular dodecagon
+        // as this opening. Both use the wall's local XY and the same scale.
+        vec3 delta=P-uStrikes[i].xyz;
+        if(abs(dot(N,delta))<.001 && d<.71) {
+          vec2 q=abs(N.x)>.5 ? vec2(-N.x*delta.z,delta.y) :
+            abs(N.y)>.5 ? vec2(delta.x,-N.y*delta.z) : delta.xy;
+          float sector=3.14159265/6.;
+          float angle=mod(atan(q.y,q.x+.00001)-1.26*sector,sector)-.5*sector;
+          float rad=d*cos(angle)/power;
+          float travel=age-.28*d/power;
+          float aperture=(1.-smoothstep(.59,.61,rad))*smoothstep(0.,.065,travel)
+            *(1.-smoothstep(1.37,1.63,travel));
+          breach=max(breach,aperture);
+          lip=max(lip,aperture*exp(-abs(rad-.59)*54.));
+        }
+        // The shock travels out and then recedes toward the hole.
+        float delay=age-.225*d;
+        float openK=smoothstep(-.09,.13,delay)*(1.-smoothstep(1.1,2.58,age+.19*d));
+        dusk=max(dusk,openK*min(1.,power));
+      } else {
+        float delay=age-.095*d;
+        float pulse=power*smoothstep(-.05,.1,delay)*(1.-smoothstep(.25,1.18,delay));
+        light=max(light,pulse*(.36+.64/(1.+d*d)));
+        wash+=pulse*(.61/(.38+4.*d*d)+.095/(.19+dc));
+      }
+    }
+    if (uEnvironment < 1.5) {
+      vec2 sky=normalize(P-cameraPosition).xy*105.;
+      vec2 id=floor(sky);
+      vec2 pt=fract(sky)-.15-.7*vec2(hash12(id+7.),hash12(id+14.));
+      float fog=vnoise(sky*.062+uTime*.08);
+      vec3 beyond=vec3(.003,.004,.023)+vec3(.052,.016,.145)*fog*fog*fog;
+      beyond+=smoothstep(.88,1.,hash12(id))*vec3(1.6,1.25,2.)*exp(-dot(pt,pt)*85.);
+      // Darken before opening; avoid grey shards hanging over a bright sky
+      // during recovery. The triangular cracks require no neighbour search.
+      vec2 tile=(P.xy+P.z*vec2(.72,.87))*1.48;
+      tile+=.045*sin(tile.yx*4.7);
+      vec3 lattice=abs(fract(vec3(tile,tile.x+tile.y))-.5);
+      float edge=.5-max(max(lattice.x,lattice.y),lattice.z);
+      float gap=edge-.52*dusk*dusk;
+      float reveal=(1.-smoothstep(-.022,.022,gap))*smoothstep(.23,.76,dusk);
+      col*=mix(vec3(1.),vec3(.009,.004,.026),smoothstep(.0,.62,dusk));
+      col=mix(col,beyond,max(reveal,breach));
+      col+=vec3(.54,.12,1.2)*(.65*lip+dusk*exp(-abs(gap)*47.)*.29);
+    } else {
+      vec3 hue=uEnvironment<2.5 ? vec3(.49,.08,1.) : mix(vec3(.01,.91,.66),vec3(.49,.1,.91),.5+.5*sin(P.y*5.+P.z*3.-uTime*6.));
+      col*=mix(vec3(1.),vec3(.046,.025,.092),sqrt(light));
+      col+=hue*wash;
+    }
   }
 
   vec2 uv = gl_FragCoord.xy / uRes;
@@ -342,10 +415,14 @@ export function createRoom(cubeColor: THREE.Color, cubeHalf: number): Room {
     uBoxOn: { value: 1 },
     uCubeCol: { value: cubeColor },
     uGlow: { value: new THREE.Vector3() },
+    uSnow: { value: 0 },
     uShadowK: { value: 1 },
     uPost: { value: 1 },
     uRes: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 },
+    uStrikes: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+    uAges: { value: new THREE.Vector2(10, 10) },
+    uEnvironment: { value: 0 },
     uCaustic: { value: 0 },
     uAtlas: { value: atlas },
   };
