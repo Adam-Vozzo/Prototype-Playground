@@ -1,8 +1,9 @@
 // Run with Node 22.7+ using node --experimental-transform-types scripts/test-soft-cube.mjs
 import assert from 'node:assert/strict';
-import { BoxGeometry, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Group, Quaternion, Vector3 } from 'three';
 import { SoftBody } from '../src/prototypes/soft-cube/physics.ts';
 import { snowSurface } from '../src/prototypes/soft-cube/skins/snowSurface.ts';
+import { waterSpray } from '../src/prototypes/soft-cube/skins/waterSpray.ts';
 
 function replay(hz) {
   const body = new SoftBody(0.27, 0.18);
@@ -90,3 +91,36 @@ for (let i = 0; i < 450; i++) crust.recover(1 / 60);
 assert.deepEqual(block.attributes.position.array, before);
 block.dispose();
 console.log('Snow fracture, contact volume and regrowth passed');
+
+// Hard throws can overlap. The pool must stay bounded, drain completely
+// and cancel even delayed jets when the room changes shape.
+{
+  const scene = new Group();
+  const half = new Vector3(1.5, 1, 1);
+  const spray = waterSpray(scene, half);
+  const { geometry } = scene.children[0];
+  const heads = geometry.getAttribute('aHead');
+  const throwWater = tier => spray.burst(new Vector3(-1.5, .95, 0), new Vector3(1, 0, 0), new Vector3(), 6, tier);
+  for (const tier of [0, 1, 2]) {
+    throwWater(tier);
+    spray.update(.1);
+    spray.update(.1);
+    assert.ok(geometry.instanceCount > 250);
+    assert.ok(geometry.instanceCount <= heads.count);
+    for (let i = 0; i < geometry.instanceCount; i++) {
+      assert.ok(Math.abs(heads.getX(i)) <= half.x);
+      assert.ok(Math.abs(heads.getY(i)) <= half.y);
+      assert.ok(Math.abs(heads.getZ(i)) <= half.z);
+      assert.ok(heads.getW(i) > 0);
+    }
+  }
+  for (let i = 0; i < 20; i++) spray.update(.1);
+  assert.equal(geometry.instanceCount, 0);
+  throwWater(2);
+  spray.clear();
+  spray.update(.1);
+  assert.equal(geometry.instanceCount, 0);
+  spray.dispose();
+  assert.equal(scene.children.length, 0);
+  console.log('Water spray bounds, expiry and cleanup passed');
+}

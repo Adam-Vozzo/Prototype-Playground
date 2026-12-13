@@ -1,7 +1,7 @@
 /**
  * Slime: a glossy, translucent toy-slime cube. It is one sticky mass: it sags, splats flat into
  * walls and HOLDS ON (the body's adhesion), drawn as a broad neck of the cube's own mesh pulled
- * to the wall, which thins and sheds side strands as it stretches and snaps back on release.
+ * to the wall, which thins into a scalloped web as it stretches and snaps back on release.
  * Deposits on the walls merge, sag and drip; every piece shares one absorption / gloss model.
  *
  * Translucency is faked (no transmission pass): the fragment shader traces the view ray
@@ -9,13 +9,12 @@
  * layers of suspended bubbles along the way.
  */
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { denseRoundedBox } from './soft';
 import { STEP } from './types';
-import type { Contact, SkinDef } from './types';
+import type { SkinDef } from './types';
 
 const MAX_FLECKS = 160;
 const MAX_DECALS = 8;
-const MAX_STRANDS = 12;
 const GRAVITY = 7;
 const WALL_OFFSET = 0.004;
 /** Live decals and fleck share per quality tier. */
@@ -24,7 +23,7 @@ const FLECK_SHARE = [0.45, 0.7, 1];
 const SINK_DECAY = Math.exp(-STEP * 3);
 
 /** Shared look: absorption tint, wrap light, fake studio reflections, wet highlights.
- * The cube, its neck, strands, flecks, wall deposits and puddles all go through this. */
+ * The cube, its neck, flecks, wall deposits and puddles all go through this. */
 const SHADE = /* glsl */ `
 float gGloss = 1.0;
 // Thin slime is a light yellow-green, a thick slab goes deep bottle green.
@@ -67,10 +66,7 @@ uniform float uTime;
 uniform float uCalm;
 uniform float uImpact;
 uniform float uVol;
-uniform vec3 uNeckLocal;
-uniform vec3 uNeckTip;
 uniform vec3 uNeckAnchor;
-uniform vec3 uNeckN;
 uniform float uNeckAmt;
 uniform float uNeckK;
 varying vec3 vWorld;
@@ -98,33 +94,6 @@ void main() {
   r.y *= 0.975;
   wp = uCenter + r;
 
-  // The neck: the body's adhesion holds a patch of the cube to the wall. Everything near
-  // that patch is drawn out toward the anchor; the further it is stretched, the narrower
-  // the pulled region and the tighter its waist.
-  float neck = 0.0;
-  if (uNeckAmt != 0.0) {
-    float d = length(position - uNeckLocal) / uSize;
-    float w = 1.0 - smoothstep(0.0, 0.8, d);
-    // Only material that can see the wall is drawn toward it: the far side stays put.
-    w *= smoothstep(-0.75, 0.0, dot(n, -uNeckN));
-    float pad = clamp(pow(w, 1.0 + 2.5 * uNeckK) * 1.08, 0.0, 1.0);
-    vec3 off = wp - uNeckTip;
-    off -= uNeckN * dot(off, uNeckN);
-    vec3 target = uNeckAnchor + off * mix(0.8, 0.45, uNeckK);
-    float s = pad * uNeckAmt;
-    vec3 np = mix(wp, target, s);
-    vec3 axisPt = mix(uNeckTip, uNeckAnchor, s);
-    vec3 rel = np - axisPt;
-    rel -= uNeckN * dot(rel, uNeckN);
-    float st = clamp(length(uNeckAnchor - uNeckTip) / (0.35 * uSize), 0.0, 1.0);
-    float waist = 4.0 * pad * (1.0 - pad);
-    np -= rel * waist * clamp(uNeckAmt, 0.0, 1.0) * st * (0.2 + 0.45 * uNeckK);
-    wp = np;
-    neck = clamp(s, 0.0, 1.0) * st;
-    vec3 nr = normalize(normalize(rel + vec3(1e-5)) - uNeckN * 0.35);
-    n = normalize(mix(n, nr, min(1.0, neck * 1.5)));
-  }
-
   // Bulge sideways where the body is pressed into a wall (volume has to go somewhere).
   float deform = 0.0;
   float mush = 1.7 + 2.5 * uImpact;
@@ -145,6 +114,33 @@ void main() {
     float f = (1.0 - smoothstep(0.0, uSize * 0.75, wallDist)) * abs(uPen.z) / uSize;
     wp.xy += (wp.xy - uCenter.xy) * f * mush;
     deform += f;
+  }
+
+  // Draw a broad web from the same mesh as the body. Using the current
+  // direction to the anchor keeps the web on the near side as the cube rolls.
+  float neck=0.;
+  if (uNeckAmt!=0.) {
+    vec3 delta=uNeckAnchor-uCenter;
+    float len=max(.001,length(delta));
+    vec3 axis=delta/len;
+    vec3 rel=wp-uCenter;
+    vec3 radial=rel-axis*dot(rel,axis);
+    vec3 unit=normalize(radial+.0001*axis);
+    // Three scallops stretch at different rates around the same waist.
+    vec3 lobes=unit*(unit*unit-.5);
+    float lobe=dot(lobes,vec3(1.2,-1.4,1.));
+    float spread=.99-.15*uNeckK+.09*lobe;
+    float d=length(normalize(rel)-axis);
+    float f=1.-smoothstep(.16,spread,d);
+    float pull=uNeckAmt*smoothstep(.35,.67,len);
+    float waist=4.*f*(1.-f);
+    float pinch=(.48+.27*uNeckK-.13*lobe)*waist;
+    wp+=axis*(len-dot(rel,axis))*f*pull;
+    wp-=radial*(pinch+.09*f)*pull;
+    wp+=cross(axis,radial)*.36*pull*waist;
+    wp.y-=waist*pull*min(.16,.10*len);
+    neck=clamp(f*pull,0.,1.);
+    n=normalize(mix(n,unit,max(0.,pull)*smoothstep(.0,.44,f)*(1.-smoothstep(.85,1.,f))));
   }
 
   // Flatten against the room (and against the glass at the open front).
@@ -185,7 +181,7 @@ void main() {
   // Where the mesh was splatted, the true surface normal comes from the geometry.
   vec3 Ng = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(Ng, V) < 0.0) Ng = -Ng;
-  N = normalize(mix(N, Ng, vFlat * (1.0 - vNeck)));
+  N = normalize(mix(N, Ng, max(vFlat, .42*vNeck)));
   // Wet, slightly uneven surface.
   vec3 q = vLocal / uSize;
   float t = uTime * (0.3 + 0.7 * uCalm);
@@ -250,7 +246,7 @@ void main() {
   }
   base *= bubDark;
 
-  gGloss = (1.0 - 0.65 * vFlat * (1.0 - vNeck)) * (1.0 - 0.7 * vNeck);
+  gGloss = (1.0 - 0.65 * max(vFlat, .42*vNeck)) * (1.0 - 0.7 * vNeck);
   vec3 col = slimeLit(base + bub * 0.5 * (0.35 + base), N, V);
   // Soft ground contact: a touch deeper underneath.
   col *= 0.86 + 0.14 * smoothstep(-0.6, 0.3, N.y);
@@ -278,55 +274,6 @@ void main() {
   float flatness = 1.0 - smoothstep(0.2, 0.65, length(mm[2].xyz) / max(length(mm[0].xyz), 1e-6));
   vThick = 1.0 + flatness;
   gl_Position = projectionMatrix * viewMatrix * w;
-}
-`;
-
-/**
- * A strand of goo between a point on the cube (aA) and a point on the wall (aB). The geometry
- * is two separate half tubes that meet at the break (t = aQ.x): each has its own last ring, so
- * once it snaps no triangle spans the gap and each half shrinks back to its own anchor.
- */
-const STRAND_VERT = /* glsl */ `
-attribute float aSide; // 0 = the half on the cube, 1 = the half on the wall
-attribute vec3 aA;
-attribute vec3 aB;
-attribute vec4 aP; // end radius, mid radius, retract 0..1, alive
-attribute vec3 aQ; // where it breaks (0..1 along it), how far the break has necked 0..1, trumpet at the cube end 0..1
-uniform float uSize;
-varying vec3 vWorld;
-varying vec3 vNormal;
-varying float vThick;
-void main() {
-  float s = position.y; // 0 at this half's anchor, 1 at the break
-  float ret = aP.z;
-  float tb = aQ.x;
-  float s2 = s * (1.0 - ret);
-  float t = aSide < 0.5 ? s2 * tb : 1.0 - s2 * (1.0 - tb);
-  vec3 ax = aB - aA;
-  float len = max(length(ax), 1e-4);
-  vec3 d = ax / len;
-  vec3 up = abs(d.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 u = normalize(cross(d, up));
-  vec3 v = cross(u, d);
-  // A trumpet where it meets a surface, thinnest where it is about to part.
-  float ends = min(t, 1.0 - t);
-  float flare = exp(-ends * 13.0);
-  float x = (t - tb) / 0.14;
-  flare *= t < 0.5 ? aQ.z : 1.0;
-  float rad = aP.y * (1.0 - 0.7 * aQ.y * exp(-x * x)) + (aP.x - aP.y) * flare;
-  if (ret > 0.0) {
-    // Snapped: a closed, rounded tip with the slack gathering into a bead behind it.
-    float tip = 1.0 - s;
-    float b = (tip - 0.16) / 0.12;
-    rad = (rad * (1.0 + ret * 0.8) + aP.y * 1.1 * ret * exp(-b * b)) * sqrt(clamp(tip * 5.0, 0.0, 1.0));
-  }
-  vec3 c = mix(aA, aB, t) - vec3(0.0, 1.0, 0.0) * 0.1 * len * (1.0 - abs(d.y)) * 4.0 * t * (1.0 - t) * (1.0 - ret);
-  vec3 w = c + (u * position.x + v * position.z) * rad;
-  vWorld = w;
-  // On the trumpets the surface turns to face along the strand.
-  vNormal = normalize(u * normal.x + v * normal.z + d * (t < 0.5 ? 1.4 : -1.4) * flare);
-  vThick = clamp(rad / (0.07 * uSize), 0.12, 1.0);
-  gl_Position = aP.w > 0.5 ? projectionMatrix * viewMatrix * vec4(w, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
 
@@ -509,40 +456,6 @@ void main() {
 }
 `;
 
-/** Two half tubes (see STRAND_VERT): unit circle in xz, y runs 0 (anchor) to 1 (the break). */
-function strandGeometry(): THREE.BufferGeometry {
-  const SEG = 12;
-  const RINGS = 9;
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const side: number[] = [];
-  const idx: number[] = [];
-  for (let h = 0; h < 2; h++) {
-    const base = pos.length / 3;
-    for (let j = 0; j <= RINGS; j++) {
-      for (let k = 0; k <= SEG; k++) {
-        const a = (k / SEG) * Math.PI * 2;
-        pos.push(Math.cos(a), j / RINGS, Math.sin(a));
-        nor.push(Math.cos(a), 0, Math.sin(a));
-        side.push(h);
-      }
-    }
-    for (let j = 0; j < RINGS; j++) {
-      for (let k = 0; k < SEG; k++) {
-        const a = base + j * (SEG + 1) + k;
-        const b = a + SEG + 1;
-        idx.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1));
-  g.setIndex(idx);
-  return g;
-}
-
 export default {
   id: 'slime',
   label: 'Slime',
@@ -572,7 +485,7 @@ export default {
     const round = Math.min(size * 0.3, Math.max(radius, size * 0.2));
 
     // ---- the cube ----
-    const geometry = new RoundedBoxGeometry(size, size, size, 20, round);
+    const geometry = denseRoundedBox(size, round, startQuality === 0 ? 40 : 56);
     const cubeUniforms = {
       uHalf: { value: half },
       uCenter: { value: new THREE.Vector3() },
@@ -584,10 +497,7 @@ export default {
       uLocalEye: { value: new THREE.Vector3(0, 0, 5) },
       uImpact: { value: 0 },
       uVol: { value: 1 },
-      uNeckLocal: { value: new THREE.Vector3() },
-      uNeckTip: { value: new THREE.Vector3() },
       uNeckAnchor: { value: new THREE.Vector3() },
-      uNeckN: { value: new THREE.Vector3(1, 0, 0) },
       uNeckAmt: { value: 0 },
       uNeckK: { value: 0 },
     };
@@ -614,48 +524,6 @@ export default {
     const FS = 14;
     const fl = new Float32Array(MAX_FLECKS * FS);
     let fleckCursor = 0;
-
-    // ---- strands of goo between the cube and the wall it is leaving ----
-    const strandGeo = strandGeometry();
-    const strandA = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STRANDS * 3), 3);
-    const strandB = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STRANDS * 3), 3);
-    const strandP = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STRANDS * 4), 4);
-    const strandQ = new THREE.InstancedBufferAttribute(new Float32Array(MAX_STRANDS * 3), 3);
-    strandA.setUsage(THREE.DynamicDrawUsage);
-    strandP.setUsage(THREE.DynamicDrawUsage);
-    strandQ.setUsage(THREE.DynamicDrawUsage);
-    strandGeo.setAttribute('aA', strandA);
-    strandGeo.setAttribute('aB', strandB);
-    strandGeo.setAttribute('aP', strandP);
-    strandGeo.setAttribute('aQ', strandQ);
-    const strandMat = new THREE.ShaderMaterial({
-      uniforms: { uEye: cubeUniforms.uEye, uSize: cubeUniforms.uSize },
-      vertexShader: STRAND_VERT,
-      fragmentShader: FLECK_FRAG,
-      side: THREE.DoubleSide,
-    });
-    const strands = new THREE.InstancedMesh(strandGeo, strandMat, MAX_STRANDS);
-    strands.frustumCulled = false;
-    scene.add(strands);
-    // Per strand: state (0 dead, 1 held, 2 snapped), the surface it is stuck to, the glued spot
-    // on the cube (object space), how far along the neck it roots, its rest radius, where it
-    // breaks, the stretch at which it peels off the neck, how long it outlives the neck.
-    const sState = new Uint8Array(MAX_STRANDS);
-    const sSurf = new Uint8Array(MAX_STRANDS);
-    const sLocal = Array.from({ length: MAX_STRANDS }, () => new THREE.Vector3());
-    const sAnchor = Array.from({ length: MAX_STRANDS }, () => new THREE.Vector3());
-    const sFrac = new Float32Array(MAX_STRANDS);
-    const sR = new Float32Array(MAX_STRANDS);
-    const sBreak = new Float32Array(MAX_STRANDS);
-    const sPeel = new Float32Array(MAX_STRANDS);
-    const sFade = new Float32Array(MAX_STRANDS);
-    const sDelay = new Float32Array(MAX_STRANDS);
-    const sAge = new Float32Array(MAX_STRANDS);
-    const sT = new Float32Array(MAX_STRANDS);
-    const sDur = new Float32Array(MAX_STRANDS);
-    let strandCursor = 0;
-    /** Per surface: this attachment already has its strands. */
-    const stranded = [false, false, false, false, false, false];
 
     // ---- wall and floor deposits ----
     const decalGeo = new THREE.PlaneGeometry(1, 1);
@@ -694,7 +562,6 @@ export default {
     const quat = new THREE.Quaternion();
     const v1 = new THREE.Vector3();
     const v2 = new THREE.Vector3();
-    const v3 = new THREE.Vector3();
     const t1 = new THREE.Vector3();
     const t2 = new THREE.Vector3();
     const scl = new THREE.Vector3();
@@ -706,6 +573,7 @@ export default {
     let lost = 0;
     let neckAmt = 0;
     let neckVel = 0;
+    let peelTime = 0;
     let seed = 1234567;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     const cooldown = [0, 0, 0, 0, 0, 0];
@@ -724,7 +592,7 @@ export default {
       fl[o + 10] = 0;
       fl[o + 11] = 2.6 + rnd() * 2.2;
       fl[o + 12] = 1;
-      fl[o + 13] = 0.05 + rnd() * 0.12;
+      fl[o + 13] = 0.25 + rnd() * 0.54;
     };
 
     const burst = (point: THREE.Vector3, normal: THREE.Vector3, slide: THREE.Vector3, speed: number, count: number) => {
@@ -735,8 +603,8 @@ export default {
         const sa = Math.sin(a);
         const off = size * (0.2 + rnd() * 0.28);
         v1.copy(point).addScaledVector(t1, ca * off).addScaledVector(t2, sa * off).addScaledVector(normal, 0.03);
-        const out = speed * (0.2 + rnd() * 0.4);
-        const side = speed * (0.35 + rnd() * 0.6);
+        const out = Math.min(5,speed) * (.09 + rnd() * .23);
+        const side = Math.min(5,speed) * (.22 + rnd() * .42);
         spawnFleck(
           v1,
           normal.x * out + (t1.x * ca + t2.x * sa) * side + slide.x * 0.3,
@@ -791,58 +659,11 @@ export default {
       decalMore.needsUpdate = true;
     };
 
-    const addStrand = (
-      surface: number, local: THREE.Vector3, wall: THREE.Vector3,
-      r: number, frac: number, peel: number, delay: number, dur: number, snapped: boolean,
-    ) => {
-      const i = strandCursor;
-      strandCursor = (strandCursor + 1) % MAX_STRANDS;
-      sState[i] = snapped ? 2 : 1;
-      sSurf[i] = surface;
-      sLocal[i].copy(local);
-      sAnchor[i].copy(wall);
-      strandB.setXYZ(i, wall.x, wall.y, wall.z);
-      strandB.needsUpdate = true;
-      sFrac[i] = frac;
-      sR[i] = r;
-      sBreak[i] = 0.4 + rnd() * 0.22;
-      sPeel[i] = peel;
-      sFade[i] = snapped ? 1 : 0;
-      sDelay[i] = delay;
-      sAge[i] = 0;
-      sT[i] = 0;
-      sDur[i] = dur;
-    };
-
-    /** The neck starts to split: one or two medium strands and a couple of hairs root in it
-     * and fan out to the deposit around the anchor. (The neck itself is the primary.) */
-    const spawnStrands = (c: Contact, surface: number) => {
-      tangents(c.normal);
-      const thin = quality === 0;
-      const total = thin ? 2 : 4;
-      const a0 = rnd() * Math.PI * 2;
-      for (let k = 0; k < total; k++) {
-        const hair = thin ? k === 1 : k >= 2;
-        const a = a0 + (k / total) * Math.PI * 2 + (rnd() - 0.5) * 0.9;
-        const off = size * (hair ? 0.16 + rnd() * 0.16 : 0.1 + rnd() * 0.1);
-        v1.copy(c.anchor).addScaledVector(t1, Math.cos(a) * off).addScaledVector(t2, Math.sin(a) * off);
-        v1.x = Math.min(half.x, Math.max(-half.x, v1.x));
-        v1.y = Math.min(half.y, Math.max(-half.y, v1.y));
-        v1.z = Math.min(half.z, Math.max(-half.z, v1.z));
-        v1.addScaledVector(c.normal, -0.008);
-        if (hair) {
-          addStrand(surface, c.attachLocal, v1, size * (0.007 + rnd() * 0.007), 0.22 + rnd() * 0.2, 0.14 + rnd() * 0.12, 0.12 + rnd() * 0.3, 0.2, false);
-        } else {
-          addStrand(surface, c.attachLocal, v1, size * (0.028 + rnd() * 0.02), 0.1 + rnd() * 0.14, 0.05 + rnd() * 0.08, 0.02 + rnd() * 0.1, 0.27, false);
-        }
-      }
-    };
-
     const onHit = (surface: number, point: THREE.Vector3, normal: THREE.Vector3, slide: THREE.Vector3, speed: number) => {
       impact = Math.max(impact, Math.min(1, speed / 2.5));
       if (speed > 0.45) deposit(surface, point, normal, speed);
       if (speed > 0.5) {
-        burst(point, normal, slide, speed, Math.round(Math.min(40, 6 + speed * 10) * FLECK_SHARE[quality]));
+        burst(point, normal, slide, speed, Math.round(Math.min(10, 2 + speed * 2) * FLECK_SHARE[quality]));
       }
       if (speed > 2) {
         // What it left behind is missing from the cube for a few seconds.
@@ -919,17 +740,21 @@ export default {
 
         // ---- the neck: the cube's own mesh, held to the wall by the body's adhesion ----
         const att = body.attachment;
-        if (att && att.stretch > 1e-4) {
-          u.uNeckLocal.value.copy(att.attachLocal);
+        if (att) {
+          // A thin elastic web can linger after it stops pulling the body.
+          peelTime = calmNow ? 0 : .29;
           u.uNeckAnchor.value.copy(att.anchor);
-          u.uNeckN.value.copy(att.normal);
           u.uNeckK.value = att.stretchRatio;
           neckAmt += (1 - neckAmt) * Math.min(1, dt * 30);
           neckVel = 0;
+        } else if (peelTime > 0 && !calmNow && body.pos.distanceTo(u.uNeckAnchor.value)<size*1.85) {
+          peelTime -= dt;
+          u.uNeckK.value = Math.min(1,u.uNeckK.value + 2*dt);
         } else if (neckAmt !== 0 || neckVel !== 0) {
+          peelTime = 0;
           // Let go: it snaps back into the body, overshooting once into a dimple.
-          const w = calmNow ? 22 : 34;
-          const z = calmNow ? 1 : 0.42;
+          const w = calmNow ? 22 : 16;
+          const z = calmNow ? 1 : 0.49;
           const n = Math.max(1, Math.ceil(dt / 0.004));
           const h = dt / n;
           for (let k = 0; k < n; k++) {
@@ -940,82 +765,13 @@ export default {
           if (Math.abs(neckAmt) < 0.003 && Math.abs(neckVel) < 0.08) neckAmt = neckVel = 0;
         }
         u.uNeckAmt.value = neckAmt;
-        if (neckAmt !== 0) body.localToWorld(u.uNeckLocal.value, u.uNeckTip.value);
 
-        // ---- strands: peel off the neck as it stretches, outlive it briefly, snap, retract ----
-        for (let si = 0; si < 6; si++) {
-          const c = list[si];
-          if (c.front) continue;
-          if (c.released && c.stretch > size * 0.22) {
-            // The neck parts: what stays on the wall draws back as the primary strand's far half.
-            addStrand(si, c.attachLocal, c.anchor, size * (0.08 + rnd() * 0.03), 0, 0, 0, 0.3, true);
-            v1.copy(c.attachPoint).lerp(c.anchor, 0.5);
-            spawnFleck(v1, (rnd() - 0.5) * 0.4, rnd() * 0.3, (rnd() - 0.5) * 0.4, size * (0.035 + rnd() * 0.02));
-          }
-          if (c.attached && c.stretch > size * 0.06) {
-            if (!stranded[si]) {
-              stranded[si] = true;
-              spawnStrands(c, si);
-            }
-          } else if (!c.attached || c.stretch < size * 0.02) {
-            stranded[si] = false;
-          }
+        // A little gel stays at the adhesive foot when the sheet recoils.
+        if (!calmNow) for (const c of list) {
+          if (!c.released || c.front || c.stretch < size*.22) continue;
+          v1.copy(c.anchor).addScaledVector(c.normal,.04);
+          spawnFleck(v1,body.vel.x*.16,body.vel.y*.16,body.vel.z*.16,size*.052);
         }
-        let anyStrand = false;
-        for (let i = 0; i < MAX_STRANDS; i++) {
-          if (sState[i] === 0) continue;
-          anyStrand = true;
-          const c = list[sSurf[i]];
-          body.localToWorld(sLocal[i], v1);
-          v2.copy(sAnchor[i]);
-          sAge[i] += dt;
-          if (sState[i] === 1) {
-            if (c.attached) {
-              if (c.stretch < size * 0.02) {
-                // Pressed back in: the strand is swallowed again.
-                sState[i] = 0;
-              } else {
-                v1.lerp(c.anchor, sFrac[i]);
-                const f = THREE.MathUtils.smoothstep(c.stretchRatio, sPeel[i], sPeel[i] + 0.12);
-                if (f > sFade[i]) sFade[i] = f;
-              }
-            } else {
-              sDelay[i] -= dt;
-            }
-            const len = v1.distanceTo(v2);
-            if (sState[i] === 1 && ((!c.attached && sDelay[i] <= 0) || len > size * 2 || sAge[i] > 2.8)) {
-              if (sFade[i] < 0.05) {
-                sState[i] = 0;
-              } else {
-                sState[i] = 2;
-                if (sR[i] > size * 0.02) {
-                  v3.copy(v1).lerp(v2, sBreak[i]);
-                  spawnFleck(v3, (rnd() - 0.5) * 0.4, rnd() * 0.25, (rnd() - 0.5) * 0.4, sR[i] * 0.8);
-                }
-              }
-            }
-          } else {
-            sT[i] += dt / sDur[i];
-            if (sT[i] >= 1) sState[i] = 0;
-          }
-          strandA.setXYZ(i, v1.x, v1.y, v1.z);
-          const len = v1.distanceTo(v2);
-          // Roughly constant volume: the longer it is drawn, the thinner it gets.
-          const L0 = size * 0.35;
-          const mid = sR[i] * sFade[i] * Math.sqrt(L0 / Math.max(len, L0));
-          const alive = sState[i] !== 0 && sFade[i] > 0.02 && len > size * 0.03;
-          // The trumpet where it meets a surface: wider than the strand, but never a dinner plate.
-          const end = Math.min(mid * 1.7 + sR[i] * 0.25 * sFade[i], size * 0.13);
-          strandP.setXYZW(i, end, mid, Math.min(sT[i], 1), alive ? 1 : 0);
-          // Side strands root inside the neck (no trumpet there); the primary meets the cube's skin.
-          strandQ.setXYZ(i, sBreak[i], Math.min(1, len / (size * 1.2)), sFrac[i] === 0 ? 1 : 0.15);
-        }
-        if (anyStrand) {
-          strandA.needsUpdate = true;
-          strandP.needsUpdate = true;
-          strandQ.needsUpdate = true;
-        }
-        strands.visible = anyStrand;
 
         // ---- deposits age, swell toward their merged size, and shed the odd drop ----
         const info = decalInfo.array as Float32Array;
@@ -1129,11 +885,11 @@ export default {
               fl[o + 1] = Math.max(-half.y + r * 2.7, fl[o + 1] - slide);
             }
             const shrink = 1 - THREE.MathUtils.smoothstep(k, 0.45, 1);
-            const spread = 1 + 0.8 * (1 - Math.exp(-age * 16));
+            const spread = 1 + 0.48 * (1 - Math.exp(-age * 16));
             v2.set(fl[o + 6], ny, fl[o + 8]);
             quat.setFromUnitVectors(Z, v2);
             const w = r * spread * shrink;
-            scl.set(w, w * (onWall ? 1.35 : 1), r * 0.35 * shrink + 1e-5);
+            scl.set(w, w * (onWall ? 1.7 : 1), r * 0.35 * shrink + 1e-5);
             v1.set(fl[o], fl[o + 1], fl[o + 2]).addScaledVector(v2, r * 0.08 * shrink + 0.002);
             mat4.compose(v1, quat, scl);
           }
@@ -1169,24 +925,14 @@ export default {
           fl[o + 1] = fl[o + 7] !== 0 ? -fl[o + 7] * room.y : Math.min(room.y - m, Math.max(-room.y + m, fl[o + 1]));
           fl[o + 2] = fl[o + 8] !== 0 ? -fl[o + 8] * room.z : Math.max(-room.z + m, fl[o + 2]);
         }
-        // Strands span the room between a wall and the cube: their wall end is no longer true.
+        // The stored anchor belonged to the old wall.
         cooldown.fill(0);
-        neckAmt = neckVel = 0;
-        sState.fill(0);
-        stranded.fill(false);
-        const sp = strandP.array as Float32Array;
-        for (let i = 0; i < MAX_STRANDS; i++) sp[i * 4 + 3] = 0;
-        strandP.needsUpdate = true;
-        strands.visible = false;
+        peelTime = neckAmt = neckVel = 0;
       },
 
       dispose() {
         scene.remove(flecks);
         scene.remove(decals);
-        scene.remove(strands);
-        strands.dispose();
-        strandGeo.dispose();
-        strandMat.dispose();
         flecks.dispose();
         decals.dispose();
         geometry.dispose();
