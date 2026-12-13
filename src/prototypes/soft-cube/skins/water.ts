@@ -6,22 +6,19 @@
  * reflects the room, and intersects the ray with a tapered whirlpool funnel whose mouth is a
  * real dimple in the view-facing surface (the vertex shader pulls the surface down around the vortex axis
  * and tilts it with the slosh). Hard hits throw a crown, a thin sheet that tears into drops,
- * and leave the wall wet: slightly darker and glossy, drying from the edge in.
+ * with fine spray running down the walls and across the floor.
  */
 import * as THREE from 'three';
 import { denseRoundedBox } from './soft';
 import { SURFACES } from './types';
 import type { SkinDef } from './types';
+import { waterSpray } from './waterSpray';
 
-const MAX_DROPS = 160;
-const DROP_CAP = [48, 96, 160];
 const ROOT_STEPS = [3, 4, 6]; // per half of the ray: 6 / 8 / 12 samples of the funnel
 const BUBBLES = 6;
-const MAX_DECALS = 48;
 const CROWNS = 4;
 const CROWN_SEG = 112;
 const CROWN_ROWS = 24;
-const GRAVITY = 7.5;
 
 // A slow, rolling scalar field over the cube: the surface wobble and its ripple normals.
 const waveGlsl = /* glsl */ `
@@ -65,6 +62,7 @@ uniform vec3 uCentre;
 uniform vec3 uPenPos;
 uniform vec3 uPenNeg;
 uniform vec4 uSurge;
+uniform float uLoss;
 uniform float uSize;
 uniform float uWaveT;
 uniform float uSlosh;
@@ -106,6 +104,11 @@ void main() {
   float nearWall = 1.-smoothstep(-.46,.33,dot(offset,axis));
   vec3 radial = offset-axis*dot(offset,axis);
   w.xyz += uSurge.w*nearWall*(.37*radial+.65*cross(axis,radial)-.08*axis);
+  // Collapse into an uneven core while sheets leave the impact face.
+  float loss=uLoss*(.85+.15*nearWall);
+  float fold=wave(position*3.,uWaveT*1.7);
+  w.xyz=mix(w.xyz,uCentre,loss*(.61+.13*fold));
+  w.xyz+=normalize(mat3(modelMatrix)*normal)*loss*.027*sin(5.*fold+uWaveT);
   float gap = 0.004;
   w.xyz = clamp(w.xyz, -uHalf + gap, uHalf - gap);
 
@@ -374,41 +377,6 @@ void main() {
 }
 `;
 
-const dropVertex = /* glsl */ `
-varying vec3 vN;
-varying vec3 vW;
-void main() {
-  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
-  vW = w.xyz;
-  vN = normalize(mat3(instanceMatrix) * normal);
-  gl_Position = projectionMatrix * viewMatrix * w;
-}
-`;
-
-const dropFragment = /* glsl */ `
-varying vec3 vN;
-varying vec3 vW;
-void main() {
-  vec3 N = normalize(vN);
-  vec3 V = normalize(cameraPosition - vW);
-  float NV = clamp(dot(N, V), 0.0, 1.0);
-  float om = 1.0 - NV;
-  float F = om * om;
-  // A clear lens: the room upside down inside it (light at the bottom), deep blue at the rim.
-  vec3 col = vec3(0.90, 0.96, 1.0) * mix(0.70, 1.05, 1.0 - smoothstep(-0.7, 0.7, N.y));
-  col = mix(col, vec3(0.08, 0.36, 0.72), F * 0.9);
-  col *= mix(vec3(0.50, 0.70, 0.90), vec3(1.0), 1.0 - smoothstep(0.35, 0.95, N.y));
-  vec3 H = normalize(V + normalize(vec3(0.15, 1.0, 0.35)));
-  float sd = max(dot(N, H), 0.0);
-  float s4 = sd * sd * sd * sd;
-  float sp = pow(s4, 35.0);
-  col += vec3(1.0) * sp * 1.4;
-  gl_FragColor = vec4(col, clamp(0.5 + 0.45 * F + sp, 0.0, 1.0));
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`;
-
 // A filled radial sheet. The centre follows the retreating cube briefly,
 // then drains against the wall while the free edge curls back into the room.
 const crownVertex = /* glsl */ `
@@ -462,49 +430,13 @@ void main() {
   col=mix(col,roomColor(vWorld,R)*vec3(.76,.93,1.),.09+.67*pow(grazing,4.));
   float lip=smoothstep(.92,1.,vRadius);
   col+=vec3(.67,.91,1.)*(.34*lip+.7*pow(max(0.,R.y),24.));
-  float alpha=(.86+.12*lip)*(1.-smoothstep(.34,.88,uAge));
+  // The film breaks up along travelling folds, first at the rim.
+  vec3 uvw=vWorld*13.+sin(vWorld.zxy*17.+uAge*6.)+.45*sin(vWorld.yzx*31.);
+  float foam=sin(uvw.x+uvw.y+uAge*9.)+sin(uvw.z-uvw.y+2.*sin(uvw.x));
+  float tear=smoothstep(.09,.58,uAge);
+  float coverage=1.-smoothstep(.72,1.39,vRadius*.5+tear*(1.19+.24*foam));
+  float alpha=(.86+.12*lip)*coverage*(1.-smoothstep(.21,.65,uAge));
   gl_FragColor=vec4(col,alpha);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`;
-
-const decalVertex = /* glsl */ `
-attribute vec4 aData; // age 0..1, unused, seed, strength
-varying vec2 vUv;
-varying vec4 vData;
-void main() {
-  vUv = uv;
-  vData = aData;
-  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
-  if (aData.x >= 1.0) gl_Position = vec4(2.0); // dead: no fragments at all
-}
-`;
-
-// Wet wall: no outline. The film darkens the surface a little and carries a soft gloss.
-const decalFragment = /* glsl */ `
-varying vec2 vUv;
-varying vec4 vData;
-void main() {
-  float age = vData.x;
-  if (age >= 1.0) discard;
-  vec2 p = vUv * 2.0 - 1.0;
-  float r = length(p);
-  float ang = atan(p.y, p.x);
-  float s = vData.z;
-  float edge = 0.72 + 0.06 * sin(ang * 3.0 + s * 40.0) + 0.04 * sin(ang * 5.0 + s * 91.0) + 0.03 * sin(ang * 9.0 + s * 23.0);
-  edge *= mix(0.6, 1.0, smoothstep(0.0, 0.04, age)) * mix(1.0, 0.6, smoothstep(0.35, 1.0, age));
-  float sd = r - edge;
-  float body = 1.0 - smoothstep(-0.14, 0.04, sd);
-  float fade = smoothstep(0.0, 0.02, age) * (1.0 - smoothstep(0.45, 1.0, age));
-  // Gloss: a broad soft sheen across the upper part of the film and one small glint.
-  vec2 gp = p - vec2(-0.16, 0.20) * edge;
-  float glint = exp(-dot(gp, gp) / 0.010);
-  float sheen = exp(-(p.y - 0.25) * (p.y - 0.25) / 0.05) * (0.5 + 0.5 * sin(p.x * 7.0 + s * 50.0));
-  float gloss = clamp(glint * 0.8 + sheen * 0.22, 0.0, 1.0) * body;
-  vec3 col = mix(vec3(0.36, 0.41, 0.47), vec3(1.0), gloss);
-  float a = (body * 0.17 + gloss * 0.4) * fade;
-  gl_FragColor = vec4(col, clamp(a * vData.w, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -539,6 +471,7 @@ export default {
       uCentre: { value: new THREE.Vector3() },
       uPenPos: { value: new THREE.Vector3() },
       uPenNeg: { value: new THREE.Vector3() },
+      uLoss: { value: 0 },
       uSurge: { value: new THREE.Vector4(0,0,0,0) },
       uInvModel: { value: new THREE.Matrix4() },
       uSize: { value: size },
@@ -565,20 +498,7 @@ export default {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false; // the vertex shader moves it
 
-    // ---------- droplets ----------
-    const dropGeo = new THREE.IcosahedronGeometry(1, 1);
-    const dropMat = new THREE.ShaderMaterial({ vertexShader: dropVertex, fragmentShader: dropFragment, transparent: true });
-    const drops = new THREE.InstancedMesh(dropGeo, dropMat, MAX_DROPS);
-    drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    drops.frustumCulled = false;
-    drops.count = 0;
-    drops.renderOrder = 3;
-    scene.add(drops);
-    const dPos = new Float32Array(MAX_DROPS * 3);
-    const dVel = new Float32Array(MAX_DROPS * 3);
-    const dRad = new Float32Array(MAX_DROPS);
-    const dAge = new Float32Array(MAX_DROPS);
-    let dropCount = 0;
+    const spray = waterSpray(scene,half);
 
     // ---------- the splash crowns ----------
     const crownGeo = new THREE.BufferGeometry();
@@ -616,47 +536,14 @@ export default {
       m.visible = false;
       m.renderOrder = 3;
       scene.add(m);
-      return { mesh: m, mat, age: 1, shed: true, speed: 0, normal: new THREE.Vector3(), tangent: new THREE.Vector3() };
+      return { mesh: m, mat, age: 1 };
     });
     let crownNext = 0;
 
-    // ---------- wet patches ----------
-    const decalGeo = new THREE.PlaneGeometry(1, 1);
-    const decalData = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DECALS * 4), 4);
-    decalData.setUsage(THREE.DynamicDrawUsage);
-    decalGeo.setAttribute('aData', decalData);
-    const decalMat = new THREE.ShaderMaterial({
-      vertexShader: decalVertex,
-      fragmentShader: decalFragment,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const decals = new THREE.InstancedMesh(decalGeo, decalMat, MAX_DECALS);
-    decals.frustumCulled = false;
-    decals.renderOrder = 2;
-    const decalAge = new Float32Array(MAX_DECALS).fill(1);
-    const decalLife = new Float32Array(MAX_DECALS).fill(1);
-    const decalSurf = new Int8Array(MAX_DECALS).fill(-1);
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let i = 0; i < MAX_DECALS; i++) {
-      decals.setMatrixAt(i, zero);
-      decalData.setXYZW(i, 1, 0, 0, 0);
-    }
-    scene.add(decals);
-    let decalNext = 0;
-    let decalsAlive = 0;
-
-    // ---------- scratch and state ----------
-    const m4 = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
     const qInv = new THREE.Quaternion();
     const v1 = new THREE.Vector3();
     const v2 = new THREE.Vector3();
     const v3 = new THREE.Vector3();
-    const scl = new THREE.Vector3();
     const UP = new THREE.Vector3(0, 1, 0);
     const FWD = new THREE.Vector3(0, 0, 1);
     const ZERO = new THREE.Vector3();
@@ -674,69 +561,18 @@ export default {
     // Accumulate at each bubble's angular velocity. Scaling a wrapped phase by
     // a fractional rate would teleport bubbles each time the vortex wraps.
     const bubbleAngles = new Float64Array(BUBBLES);
-    let dropCap = DROP_CAP[tier];
-
-    const addDecal = (point: THREE.Vector3, normal: THREE.Vector3, diameter: number, life: number, strength: number) => {
-      if (point.z > half.z - 0.01) return; // nothing to wet at or beyond the open front
-      const surf = normal.x > 0.5 ? 0 : normal.x < -0.5 ? 1 : normal.y > 0.5 ? 2 : normal.y < -0.5 ? 3 : 4;
-      // Keep it to a few patches per surface, none of them huge.
-      let live = 0;
-      for (let j = 0; j < MAX_DECALS; j++) if (decalSurf[j] === surf && decalAge[j] < 1) live++;
-      if (live >= 10) return;
-      diameter = Math.min(diameter, size * 1.3);
-      const i = decalNext;
-      decalNext = (decalNext + 1) % MAX_DECALS;
-      decalSurf[i] = surf;
-      q.setFromUnitVectors(FWD, normal);
-      // Spin them about the wall normal so no two look alike.
-      qInv.setFromAxisAngle(FWD, Math.random() * Math.PI * 2);
-      q.multiply(qInv);
-      v3.copy(point).addScaledVector(normal, 0.003);
-      scl.set(diameter, diameter, 1);
-      m4.compose(v3, q, scl);
-      decals.setMatrixAt(i, m4);
-      decals.instanceMatrix.needsUpdate = true;
-      decalAge[i] = 0;
-      decalLife[i] = life;
-      decalData.setXYZW(i, 0, 1, Math.random(), strength);
-      decalData.needsUpdate = true;
-      decalsAlive = MAX_DECALS; // rescan
-    };
-
-    const addDrop = (px: number, py: number, pz: number, vx: number, vy: number, vz: number, r: number) => {
-      if (dropCount >= dropCap) return;
-      const i = dropCount++;
-      dPos[i * 3] = px; dPos[i * 3 + 1] = py; dPos[i * 3 + 2] = pz;
-      dVel[i * 3] = vx; dVel[i * 3 + 1] = vy; dVel[i * 3 + 2] = vz;
-      dRad[i] = r;
-      dAge[i] = 0;
-    };
-
-    const killDrop = (i: number) => {
-      const j = --dropCount;
-      if (i === j) return;
-      dPos[i * 3] = dPos[j * 3]; dPos[i * 3 + 1] = dPos[j * 3 + 1]; dPos[i * 3 + 2] = dPos[j * 3 + 2];
-      dVel[i * 3] = dVel[j * 3]; dVel[i * 3 + 1] = dVel[j * 3 + 1]; dVel[i * 3 + 2] = dVel[j * 3 + 2];
-      dRad[i] = dRad[j];
-      dAge[i] = dAge[j];
-    };
-
     /** A contact on a real wall (never the open front). `tangent` is the slide along it. */
     const splash = (normal: THREE.Vector3, point: THREE.Vector3, speed: number, tangent: THREE.Vector3) => {
       const s = Math.min(speed, 7);
-      if (s > 0.8) addDecal(point, normal, size * (0.7 + 0.07 * s), 3.2 + 0.3 * s, Math.min(1, 0.45 + 0.12 * s));
+      spray.burst(point,normal,tangent,s,tier);
       if (s > 1.2) {
-        // A hard hit: the water leaves as a sheet. It sheds its drops when it tears (updateCrowns).
+        // A hard hit: the sheet unfurls alongside the particle jets.
         const c = crowns[crownNext];
         crownNext = (crownNext + 1) % CROWNS;
         surgeAge = 0;
         surgePower = Math.min(1,s/4);
         uniforms.uSurge.value.set(normal.x,normal.y,normal.z,0);
         c.age = 0;
-        c.shed = false;
-        c.speed = s;
-        c.normal.copy(normal);
-        c.tangent.copy(tangent);
         c.mesh.position.copy(point);
         c.mesh.quaternion.setFromUnitVectors(FWD, normal);
         c.mesh.visible = true;
@@ -747,27 +583,6 @@ export default {
         u.uR.value = size * (.54 + .036 * s);
         u.uH.value = size * Math.min(0.55, 0.18 + 0.065 * s);
         if (s > 2.5) shake(Math.min(0.6, (s - 2.5) * 0.14));
-      } else {
-        // A gentle touch: a few small beads roll off the contact.
-        v1.set(normal.y, normal.z, normal.x);
-        v2.crossVectors(normal, v1);
-        const n = 3 + Math.floor(s * 4);
-        for (let k = 0; k < n; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const ca = Math.cos(a);
-          const sa = Math.sin(a);
-          const off = size * 0.4;
-          const out = 0.4 + 0.6 * s * Math.random();
-          addDrop(
-            point.x + (v1.x * ca + v2.x * sa) * off + normal.x * 0.03,
-            point.y + (v1.y * ca + v2.y * sa) * off + normal.y * 0.03,
-            point.z + (v1.z * ca + v2.z * sa) * off + normal.z * 0.03,
-            (v1.x * ca + v2.x * sa) * out + normal.x * 0.4 * s,
-            (v1.y * ca + v2.y * sa) * out + normal.y * 0.4 * s,
-            (v1.z * ca + v2.z * sa) * out + normal.z * 0.4 * s,
-            size * (0.014 + 0.018 * Math.random()),
-          );
-        }
       }
     };
 
@@ -777,160 +592,15 @@ export default {
         c.age += dt;
         const u = c.mat.uniforms;
         u.uAge.value = c.age;
-        if (!c.shed && c.age >= 0.105) {
-          // The sheet tears: each tall finger pinches off a large drop, the rest goes to mist.
-          c.shed = true;
-          const s = c.speed;
-          const N = u.uN.value as number;
-          const seed = u.uSeed.value as number;
-          const R = u.uR.value as number;
-          const H = u.uH.value as number;
-          const n = c.normal;
-          const pt = c.mesh.position;
-          const lift = 0.5 * s * Math.abs(n.x + n.z); // off a wall they are thrown up a little, then fall
-          for (let k = 0; k < N; k++) {
-            const a = (Math.PI / 2 - seed * Math.PI * 2 + Math.PI * 2 * k) / N;
-            const uneven = 0.6 + 0.4 * Math.sin(a * 3 + seed * 17);
-            if (uneven < 0.35) continue;
-            v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
-            // Sample the same lobed edge as the sheet at full extension.
-            const hgt = .025 + H * (.19 + .89*uneven);
-            const reach = R*(1+.09*Math.sin(a*5+seed*23)+.08*Math.sin(3*a+seed))
-              + H*(.58*uneven+.17);
-            const out = (0.7 + 0.42 * s) * (0.8 + 0.4 * Math.random());
-            const up = (0.6 + 0.4 * s) * uneven;
-            const big = uneven * uneven * (0.5 + 0.5 * Math.random());
-            addDrop(
-              pt.x + v1.x * reach + n.x * hgt,
-              pt.y + v1.y * reach + n.y * hgt,
-              pt.z + v1.z * reach + n.z * hgt,
-              v1.x * out + n.x * up + c.tangent.x * 0.3,
-              v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
-              v1.z * out + n.z * up + c.tangent.z * 0.3,
-              size * (0.02 + 0.04 * big),
-            );
-          }
-          const mist = [14, 24, 36][tier];
-          for (let k = 0; k < mist; k++) {
-            const a = Math.random() * Math.PI * 2;
-            v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
-            const hgt = H * Math.random();
-            const out = (0.9 + 0.6 * s) * (0.4 + 0.9 * Math.random());
-            const up = (0.5 + 0.55 * s) * Math.random();
-            addDrop(
-              pt.x + v1.x * (R + hgt * 0.5) + n.x * hgt,
-              pt.y + v1.y * (R + hgt * 0.5) + n.y * hgt,
-              pt.z + v1.z * (R + hgt * 0.5) + n.z * hgt,
-              v1.x * out + n.x * up + c.tangent.x * 0.3,
-              v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
-              v1.z * out + n.z * up + c.tangent.z * 0.3,
-              size * (.009 + .026 * Math.random() * Math.random()),
-            );
-          }
-        }
-        if (c.age > 0.88) c.mesh.visible = false;
+        if (c.age > .65) c.mesh.visible = false;
       }
-    };
-
-    const updateDrops = (dt: number) => {
-      const hx = half.x;
-      const hy = half.y;
-      const hz = half.z;
-      for (let i = dropCount - 1; i >= 0; i--) {
-        const o = i * 3;
-        dAge[i] += dt;
-        dVel[o + 1] -= GRAVITY * dt;
-        const drag = Math.exp(-0.4 * dt);
-        dVel[o] *= drag; dVel[o + 1] *= drag; dVel[o + 2] *= drag;
-        let x = dPos[o] + dVel[o] * dt;
-        let y = dPos[o + 1] + dVel[o + 1] * dt;
-        let z = dPos[o + 2] + dVel[o + 2] * dt;
-        const r = dRad[i];
-        // The open front holds drops in like it holds the cube: nothing lands beyond it.
-        if (z > hz - r) {
-          z = hz - r;
-          if (dVel[o + 2] > 0) dVel[o + 2] *= -0.25;
-        }
-        let landed = false;
-        if (y < -hy + r * 0.5) {
-          y = -hy;
-          v2.set(0, 1, 0);
-          landed = true;
-        } else if (y > hy) {
-          y = hy;
-          v2.set(0, -1, 0);
-          landed = true;
-        } else if (Math.abs(x) > hx) {
-          v2.set(-Math.sign(x), 0, 0);
-          x = Math.sign(x) * hx;
-          landed = true;
-        } else if (z < -hz) {
-          z = -hz;
-          v2.set(0, 0, 1);
-          landed = true;
-        }
-        if (landed || dAge[i] > 4) {
-          // Mist is too fine to leave a mark.
-          if (landed && r > size * 0.018) {
-            v1.set(x, y, z);
-            const floor = v2.y > 0.5;
-            const d = Math.min(size * 0.5, r * (floor ? 5 + 3 * Math.random() : 4 + 2 * Math.random()));
-            addDecal(v1, v2, d, floor ? 5 + 3 * Math.random() : 3 + 2 * Math.random(), 0.9);
-          }
-          killDrop(i);
-          continue;
-        }
-        dPos[o] = x; dPos[o + 1] = y; dPos[o + 2] = z;
-      }
-      // Stretched along their flight, like real drops in the air.
-      for (let i = 0; i < dropCount; i++) {
-        const o = i * 3;
-        v1.set(dVel[o], dVel[o + 1], dVel[o + 2]);
-        const sp = v1.length();
-        if (sp > 1e-4) q.setFromUnitVectors(UP, v1.multiplyScalar(1 / sp));
-        else q.identity();
-        const r = dRad[i];
-        const st = 1 + Math.min(1.8, sp * 0.18);
-        scl.set(r / Math.sqrt(st), r * st, r / Math.sqrt(st));
-        v2.set(dPos[o], dPos[o + 1], dPos[o + 2]);
-        m4.compose(v2, q, scl);
-        drops.setMatrixAt(i, m4);
-      }
-      drops.count = dropCount;
-      if (dropCount > 0) drops.instanceMatrix.needsUpdate = true;
-    };
-
-    const updateDecals = (dt: number) => {
-      if (decalsAlive === 0) return;
-      let alive = 0;
-      const arr = decalData.array as Float32Array;
-      for (let i = 0; i < MAX_DECALS; i++) {
-        if (decalAge[i] >= 1) continue;
-        decalAge[i] = Math.min(1, decalAge[i] + dt / decalLife[i]);
-        arr[i * 4] = decalAge[i];
-        if (decalAge[i] < 1) alive++;
-      }
-      decalData.needsUpdate = true;
-      decalsAlive = alive;
     };
 
     const clearEffects = () => {
       cool.fill(0);
       surgeAge = 1;
-      dropCount = 0;
-      drops.count = 0;
-      for (const c of crowns) {
-        c.mesh.visible = false;
-        c.shed = true;
-      }
-      const arr = decalData.array as Float32Array;
-      for (let i = 0; i < MAX_DECALS; i++) {
-        decalAge[i] = 1;
-        decalSurf[i] = -1;
-        arr[i * 4] = 1;
-      }
-      decalData.needsUpdate = true;
-      decalsAlive = 0;
+      spray.clear();
+      for (const c of crowns) c.mesh.visible = false;
     };
 
     return {
@@ -948,8 +618,6 @@ export default {
         const u = uniforms;
         if (quality !== tier) {
           tier = quality;
-          dropCap = DROP_CAP[tier];
-          dropCount = Math.min(dropCount, dropCap);
           material.defines.STEPS = ROOT_STEPS[tier];
           material.needsUpdate = true;
         }
@@ -983,6 +651,9 @@ export default {
         surgeAge += dt;
         u.uSurge.value.w = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,0,.085)
           * (1-THREE.MathUtils.smoothstep(surgeAge,.085,.38));
+        u.uLoss.value = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,.015,.15)
+          * (1-THREE.MathUtils.smoothstep(surgeAge,.24,.98));
+        this.shadow = .6*(1-.8*u.uLoss.value);
         slosh *= Math.exp(-dt * 1.1); // still rolling two seconds after a throw
         const calm = reducedMotion ? 0.3 : 1;
         u.uSlosh.value = slosh;
@@ -1060,30 +731,24 @@ export default {
         // Light through the water: the room draws the caustic, livelier while it sloshes.
         this.caustic = Math.min(1, 0.8 + 0.2 * slosh + (reducedMotion ? 0 : 0.05 * Math.sin(ph * 0.5)));
 
-        updateCrowns(dt);
-        updateDrops(dt);
-        updateDecals(dt);
+        if (reducedMotion) clearEffects();
+        else {
+          updateCrowns(dt);
+          spray.update(dt);
+        }
       },
       resize() {
-        // Puddles, drops and crowns were placed against the old walls: let them go.
         clearEffects();
       },
       dispose() {
-        scene.remove(drops);
-        scene.remove(decals);
+        spray.dispose();
         for (const c of crowns) {
           scene.remove(c.mesh);
           c.mat.dispose();
         }
-        drops.dispose();
-        decals.dispose();
         geometry.dispose();
         material.dispose();
-        dropGeo.dispose();
-        dropMat.dispose();
         crownGeo.dispose();
-        decalGeo.dispose();
-        decalMat.dispose();
       },
     };
   },
