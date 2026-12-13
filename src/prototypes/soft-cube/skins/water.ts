@@ -1,7 +1,7 @@
 /**
  * Water: a cube of clear water held together like a blob.
  *
- * The body is opaque to the renderer but shades itself as deep, clear water: it refracts the
+ * The body traces the room analytically through the water. It refracts the
  * view ray through the cube and shades the (analytic) room behind it, absorbs red with depth,
  * reflects the room, and intersects the ray with a tapered whirlpool funnel whose mouth is a
  * real dimple in the view-facing surface (the vertex shader pulls the surface down around the vortex axis
@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import { denseRoundedBox } from './soft';
 import { SURFACES } from './types';
 import type { SkinDef } from './types';
+import { waterBreakup } from './waterBreakup';
+import { surfWave, surfFoam } from './waterSurf';
 import { waterSpray } from './waterSpray';
 
 const ROOT_STEPS = [3, 4, 6]; // per half of the ray: 6 / 8 / 12 samples of the funnel
@@ -40,19 +42,15 @@ uniform float uPhase;
 uniform vec3 uOff;
 uniform vec3 uTilt;
 uniform float uDip;
+${surfWave}
 float surfH(vec3 x) {
   vec3 d = x - uOff;
   vec3 rv = d - uAxis * dot(d, uAxis);
   float r2 = dot(rv, rv);
   float bowl = 1.0 - smoothstep(0.0, 0.74, sqrt(r2));
   float dip = uDip * (0.45 * bowl * bowl + 0.55 * exp(-r2 / 0.04));
-  // Spiral ridges bend both the reflected panel and the transmitted room.
-  float r = sqrt(r2);
-  float a = atan(dot(rv,uB2),dot(rv,uB1)+1e-6);
-  float crest = 3.0*a - 7.0*log(r+.09) - uPhase;
-  float ripple = sin(crest + .42*sin(2.*a+r*6.)) + .23*sin(2.*crest-a);
-  float swell = smoothstep(.05,.28,r)*(1.-smoothstep(.55,1.,r));
-  return .067*uDip*ripple*swell + dot(rv, uTilt) * (1.0 - smoothstep(0.7, 1.1, sqrt(r2))) - dip;
+  return swellHeight(rv,sqrt(r2),uSlosh)
+    + dot(rv,uTilt)*(1.-smoothstep(.7,1.1,sqrt(r2))) - dip;
 }
 `;
 
@@ -74,7 +72,7 @@ ${waveGlsl}
 ${surfGlsl}
 void main() {
   vec3 p = position;
-  float amp = uSize * (0.015 + 0.047 * uSlosh);
+  float amp = uSize * (0.024 + 0.071 * uSlosh);
   p += normal * wave(position / uSize, uWaveT) * amp;
   // The vortex pulls the view-facing surface down into a dimple.
   float face = smoothstep(0.02, 0.50, dot(normal, uAxis));
@@ -104,11 +102,10 @@ void main() {
   float nearWall = 1.-smoothstep(-.46,.33,dot(offset,axis));
   vec3 radial = offset-axis*dot(offset,axis);
   w.xyz += uSurge.w*nearWall*(.37*radial+.65*cross(axis,radial)-.08*axis);
-  // Collapse into an uneven core while sheets leave the impact face.
-  float loss=uLoss*(.85+.15*nearWall);
-  float fold=wave(position*3.,uWaveT*1.7);
-  w.xyz=mix(w.xyz,uCentre,loss*(.61+.13*fold));
-  w.xyz+=normalize(mat3(modelMatrix)*normal)*loss*.027*sin(5.*fold+uWaveT);
+  // Draw narrow folds out along the wall before the film parts.
+  float fold=wave(position*2.7,uWaveT*.84);
+  w.xyz+=uLoss*(radial*(.29*fold-.07)-axis*dot(offset,axis)*.30);
+  w.xyz+=normalize(mat3(modelMatrix)*normal)*uLoss*.067*sin(4.*fold+uWaveT);
   float gap = 0.004;
   w.xyz = clamp(w.xyz, -uHalf + gap, uHalf - gap);
 
@@ -162,7 +159,8 @@ uniform mat4 uInvModel;
 uniform float uSize;
 uniform float uWaveT;
 uniform float uSlosh;
-
+uniform float uLoss;
+uniform vec4 uSurge;
 uniform float uSwirl;
 uniform float uMouth;
 uniform vec3 uCentre;
@@ -174,7 +172,7 @@ varying vec3 vNl;
 ${waveGlsl}
 ${surfGlsl}
 
-const vec3 ABSORB = vec3(1.35, 0.38, 0.12);
+const vec3 ABSORB = vec3(.37, .115, .067);
 
 ${roomGlsl}
 
@@ -196,16 +194,32 @@ float funnel(vec3 x) {
 float arms(float ang, float r, float hg) {
   // Radius grows with height on the funnel. Wind both terms the same way so
   // the foam wraps around the throat instead of running straight down it.
-  float tw = 3.0 * ang - uPhase - 7.0 * log(r + 0.09) + .42*sin(2.*ang+r*6.) - 7.0 * (hg - 1.0);
+  float tw = surfPhase(ang,r) - .41 - 7.*(hg-1.);
   float c = 0.5 + 0.5 * cos(tw);
   float k = mix(2.0, 7.0, 0.5 + 0.5 * sin(ang - uPhase * 0.35 + 6.0 * r));
   return pow(max(c, 0.0), k) * (0.8 + 0.2 * sin(9.0 * ang + 14.0 * r + uPhase * 0.5));
 }
 
+${surfFoam}
 void main() {
   vec3 V = normalize(vWorld - cameraPosition);
   mat3 inv3 = mat3(uInvModel);
   float h = uSize * 0.5;
+
+  // Propagate tears from the contact side through the body. Evaluate
+  // in material space so the holes travel with the water as it turns.
+  float lace=0., film=1.;
+  if (uLoss>.001) {
+    vec3 q=vRest/uSize;
+    float travel=dot(vWorld-uCentre,uSurge.xyz)/uSize;
+    vec3 flow=q*9.+1.25*sin(q.yzx*6.+uWaveT*.72);
+    float breakup=dot(sin(flow+sin(flow.zxy*1.87)),vec3(.29,.19,.16));
+    breakup+=.09*sin(dot(flow,vec3(2.,-3.,1.))+uWaveT);
+    float tip=smoothstep(.42,.72,length(q));
+    film=.90+breakup-uLoss*(1.02-.43*travel+tip*(.10+.09*sin(flow.x*5.+flow.y*3.)));
+    float froth=.65+.35*wave(q*11.,uWaveT);
+    lace=(1.-smoothstep(.0,.23,film))*uLoss*froth;
+  }
 
   // ---- surface normal: the smooth cube, the vortex dimple and moving ripples ----
   vec3 nl = normalize(vNl);
@@ -217,12 +231,15 @@ void main() {
   g -= nl * dot(g, nl);
   vec3 xr = vRest / h;
   float face = smoothstep(0.02, 0.50, dot(nl, uAxis));
-  float e2 = 0.03;
+  // The surface varies only across the vortex plane. Two tangent
+  // samples give both slopes without a third expensive wave evaluation.
+  float e2 = .014;
   float s0 = surfH(xr);
-  vec3 gs = (vec3(surfH(xr + vec3(e2, 0.0, 0.0)), surfH(xr + vec3(0.0, e2, 0.0)), surfH(xr + vec3(0.0, 0.0, e2))) - s0) / e2;
-  gs -= uAxis * dot(gs, uAxis);
+  vec3 gs = (uB1*(surfH(xr+e2*uB1)-s0)+uB2*(surfH(xr+e2*uB2)-s0))/e2;
   vec3 nlr = normalize(nl - g * (0.04 + 0.12 * uSlosh) - gs * face);
   vec3 N = normalize(nlr * inv3);
+  vec3 sheet=cross(dFdx(vWorld),dFdy(vWorld));
+  if(dot(sheet,sheet)>1.e-16) N=normalize(mix(N,normalize(sheet),.52*uLoss));
   if (dot(N, V) > -0.02) N = normalize(N - V * (dot(N, V) + 0.02));
   float NV = clamp(-dot(N, V), 0.0, 1.0);
   float om = 1.0 - NV;
@@ -233,7 +250,7 @@ void main() {
   vec3 po = clamp(vWorld, -roomMax, roomMax);
 
   // ---- reflection ----
-  vec3 refl = roomColor(po, reflect(V, N)) * vec3(0.80, 0.90, 1.0);
+  vec3 refl = roomColor(po, reflect(V, N)) * vec3(.95,.98,1.);
 
   // ---- refraction through the body ----
   vec3 T = refract(V, N, 1.0 / 1.33);
@@ -247,21 +264,25 @@ void main() {
   vec3 nle = normalize(sign(ple) * pow(abs(ple / h), vec3(5.0)) + dl * 1e-3 - g * 0.03);
   vec3 Ne = normalize(nle * inv3);
   vec3 T2 = refract(T, -Ne, 1.33);
-  float tir = step(dot(T2, T2), 1e-6);
-  T2 = mix(T2, T, tir);
+  // A rippled exit surface contains facets on both sides of the
+  // critical angle. Broaden that transition to avoid a solid bright band.
+  float cosine=clamp(dot(T,Ne),0.,1.);
+  float tir=1.-smoothstep(.59,.76,cosine);
+  vec3 grazingRay=T-Ne*cosine;
+  T2=mix(T2,grazingRay,1.-smoothstep(.66,.75,cosine));
+  T2=mix(T2,reflect(T,Ne),tir);
   vec3 pe = clamp(vWorld + T * tExit, -roomMax, roomMax);
   vec3 behind = roomColor(pe, normalize(T2));
-  // Looking out through the underside you mostly see the dark inside of the water again.
-  float bottom = smoothstep(0.0, 1.0, -Ne.y);
-  behind = mix(behind, vec3(0.02, 0.13, 0.30), bottom * 0.8);
-
-  float thick = tExit / uSize;
+  // Light reflected internally travels farther. Thin sheets at the
+  // breaking edge transmit almost the full colour of the room.
+  float thick = (tExit / uSize + .46*tir)*(1.-.74*uLoss);
+  behind /= 1.+tir*(.3+.51*behind);
   vec3 trans = exp(-ABSORB * thick);
   // Caustic shimmer on what is seen through it.
   float ca = 1.0 - abs(wave(ple / uSize * 2.6 + 3.1, uWaveT * 1.3));
   float ca2 = ca * ca;
   behind *= 1.0 + 0.12 * ca2 * ca2 * ca2;
-  vec3 scatter = vec3(0.02, 0.22, 0.46) * (1.0 - exp(-thick * 1.3)) * 0.16;
+  vec3 scatter = vec3(.055,.12,.14) * (1.0 - exp(-thick * 1.3)) * 0.16;
   vec3 col = behind * trans + scatter;
 
   // ---- the whirlpool: the ray against a tapered funnel of air ----
@@ -352,18 +373,19 @@ void main() {
 
   // ---- put it together ----
   float lift = clamp((vWorld.y - uCentre.y) / uSize + 0.5, 0.0, 1.0);
-  col *= mix(vec3(0.62, 0.78, 0.90), vec3(1.0), smoothstep(0.0, 0.75, lift)); // darker toward the bottom
+  col *= mix(vec3(.79,.85,.89), vec3(1.0), smoothstep(0.0, 0.75, lift)); // darker toward the bottom
   // The dimple reads as depth: bluer and darker toward the throat, with the foam arms on top.
   float dipN = clamp(-s0 / max(uDip, 1e-3), 0.0, 1.0) * face;
-  col *= mix(vec3(1.0), vec3(0.08, 0.31, 0.60), dipN);
-  col *= mix(vec3(1.0), vec3(0.06, 0.36, 0.70), om2 * om2); // depth colour gathers at the edges
+  col *= mix(vec3(1.0), vec3(.18,.32,.38), dipN);
+  col *= mix(vec3(1.0), vec3(.22,.36,.42), om2 * om2); // depth colour gathers at the edges
   col = mix(col, refl, F);
   vec3 xs = xr - uOff;
   vec3 rs3 = xs - uAxis * dot(xs, uAxis);
   float rs = length(rs3);
-  float armS = arms(atan(dot(rs3, uB2), dot(rs3, uB1)), rs, 1.0) * face
-    * smoothstep(0.06, 0.2, rs) * (1.0 - smoothstep(0.5, 0.92, rs));
-  col = mix(col, vec3(0.92, 0.98, 1.0), clamp(armS, 0.0, 1.0) * 0.48 * clamp(uSwirl, 0.0, 1.0));
+  col = whitewater(col,rs3,rs,face,uSlosh);
+  if (film<0.) discard;
+  col=mix(col,vec3(1.55,1.66,1.72),lace);
+  col=mix(col,vec3(.89,.96,.99),.32*uLoss*om);
   // A glint from the panel that stays alive on the ripples.
   vec3 Lk = normalize(vec3(0.0, uHalf.y, 0.0) - vWorld);
   float sd = max(dot(reflect(V, N), Lk), 0.0);
@@ -371,7 +393,10 @@ void main() {
   float sd8 = sd2 * sd2 * sd2 * sd2;
   col += vec3(1.0, 0.98, 0.94) * (pow(sd8, 8.0) * 0.8 + sd8 * 0.05);
 
-  gl_FragColor = vec4(col, 1.0);
+  // Feather the thinning film before it tears. When intact, the analytical
+  // refraction supplies the view through the full depth of the water.
+  float opacity=1.-uLoss*(.13+.51*(1.-smoothstep(.0,.32,film)));
+  gl_FragColor = vec4(col,opacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -392,11 +417,11 @@ void main() {
   float twist = (.18+uAge*2.)*(1.-v*v);
   float c = .5+.5*sin(a*uN+uSeed*6.2832);
   float uneven = .6+.4*sin(a*3.+uSeed*17.);
-  float finger = c*c*uneven;
+  float finger = c*(.52+.48*c)*uneven;
   float radius = uR*(.32+.68*grow+.14*drain);
   float edge = smoothstep(.36,1.,v);
   float r = v*radius*(1.+edge*(.09*sin(a*5.+uSeed*23.)+.08*sin(3.*a+uSeed)));
-  r += uH*curl*(.58*finger+.17)*edge*edge;
+  r += uH*curl*(.47*finger+.17)*edge*edge;
   float h = .025 + .046*(1.-v*v) + curl*uH*pow(v,5.)*(.19+.89*finger);
   h += .022*v*(1.-drain)*sin(3.*a+twist*4.+v*8.-uAge*12.);
   vec3 p = vec3(r*cos(a+twist),r*sin(a+twist),max(.006,h));
@@ -426,16 +451,21 @@ void main() {
   float grazing=1.-clamp(-dot(N,V),0.,1.);
   vec3 R=reflect(V,N);
   vec3 transmitted=roomColor(vWorld,refract(V,N,1./1.33));
-  vec3 col=transmitted*vec3(.16,.58,.8)+vec3(.012,.1,.18);
-  col=mix(col,roomColor(vWorld,R)*vec3(.76,.93,1.),.09+.67*pow(grazing,4.));
+  vec3 col=transmitted*vec3(.78,.9,.94);
+  col=mix(col,roomColor(vWorld,R)*vec3(.94,.98,1.),.09+.67*pow(grazing,4.));
+  col/=1.+.52*col;
   float lip=smoothstep(.92,1.,vRadius);
   col+=vec3(.67,.91,1.)*(.34*lip+.7*pow(max(0.,R.y),24.));
   // The film breaks up along travelling folds, first at the rim.
   vec3 uvw=vWorld*13.+sin(vWorld.zxy*17.+uAge*6.)+.45*sin(vWorld.yzx*31.);
   float foam=sin(uvw.x+uvw.y+uAge*9.)+sin(uvw.z-uvw.y+2.*sin(uvw.x));
-  float tear=smoothstep(.09,.58,uAge);
+  float tear=smoothstep(.075,.55,uAge)+lip*.18*smoothstep(.07,.15,uAge);
   float coverage=1.-smoothstep(.72,1.39,vRadius*.5+tear*(1.19+.24*foam));
-  float alpha=(.86+.12*lip)*coverage*(1.-smoothstep(.21,.65,uAge));
+  // The paper-thin film is clear except for aerated edges and the
+  // little white crests left behind as each tongue separates.
+  float froth=(lip*.7+4.*coverage*(1.-coverage))*(.8+.2*sin(foam*12.));
+  col=mix(col,vec3(1.7,1.78,1.8),clamp(froth,0.,1.));
+  float alpha=(.49+.36*min(1.,froth)+.13*grazing)*coverage*(1.-smoothstep(.21,.65,uAge));
   gl_FragColor=vec4(col,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -459,7 +489,7 @@ export default {
     feel.mass = 0.85;
     feel.grabResponse = 1.1;
 
-    const color = new THREE.Color(0.24, 0.62, 0.92);
+    const color = new THREE.Color(.55, .68, .74);
 
     // ---------- the body ----------
     // The vortex needs vertices across the face, including its centre.
@@ -494,11 +524,14 @@ export default {
       defines: { STEPS: ROOT_STEPS[tier], BUBS: BUBBLES },
       vertexShader: bodyVertex,
       fragmentShader: bodyFragment,
+      transparent: true,
     });
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = 1;
     mesh.frustumCulled = false; // the vertex shader moves it
 
     const spray = waterSpray(scene,half);
+    const breakup = waterBreakup(scene,half,size,roomGlsl);
 
     // ---------- the splash crowns ----------
     const crownGeo = new THREE.BufferGeometry();
@@ -565,12 +598,13 @@ export default {
     const splash = (normal: THREE.Vector3, point: THREE.Vector3, speed: number, tangent: THREE.Vector3) => {
       const s = Math.min(speed, 7);
       spray.burst(point,normal,tangent,s,tier);
+      breakup.burst(point,normal,tangent,s);
       if (s > 1.2) {
         // A hard hit: the sheet unfurls alongside the particle jets.
         const c = crowns[crownNext];
         crownNext = (crownNext + 1) % CROWNS;
         surgeAge = 0;
-        surgePower = Math.min(1,s/4);
+        surgePower = THREE.MathUtils.smoothstep(s,1.2,4.2);
         uniforms.uSurge.value.set(normal.x,normal.y,normal.z,0);
         c.age = 0;
         c.mesh.position.copy(point);
@@ -600,6 +634,7 @@ export default {
       cool.fill(0);
       surgeAge = 1;
       spray.clear();
+      breakup.clear();
       for (const c of crowns) c.mesh.visible = false;
     };
 
@@ -651,12 +686,12 @@ export default {
         surgeAge += dt;
         u.uSurge.value.w = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,0,.085)
           * (1-THREE.MathUtils.smoothstep(surgeAge,.085,.38));
-        u.uLoss.value = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,.015,.15)
-          * (1-THREE.MathUtils.smoothstep(surgeAge,.24,.98));
+        u.uLoss.value = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,.025,.16)
+          * (1-THREE.MathUtils.smoothstep(surgeAge,.26,.81));
         this.shadow = .6*(1-.8*u.uLoss.value);
         slosh *= Math.exp(-dt * 1.1); // still rolling two seconds after a throw
         const calm = reducedMotion ? 0.3 : 1;
-        u.uSlosh.value = slosh;
+        u.uSlosh.value = calm*slosh;
         u.uWaveT.value += dt * calm * (1 + 2.2 * slosh);
 
         // The free surface tips away from every shove and rocks back: a lightly damped spring.
@@ -690,7 +725,7 @@ export default {
         u.uSwirl.value = swirl;
         u.uDip.value = Math.min(.55, .29 + .18 * swirl);
         u.uMouth.value = Math.min(0.7, 0.57 + 0.09 * swirl);
-        const rate = reducedMotion ? 0.5 : 3.5 * swirl;
+        const rate = reducedMotion ? 0.5 : 4.3 * swirl + 2.4*slosh;
         u.uPhase.value = (u.uPhase.value + dt * rate) % (Math.PI * 200);
         qInv.copy(body.quat).invert();
         v2.crossVectors(UP, axisW).normalize();
@@ -699,8 +734,8 @@ export default {
         const b1 = u.uB1.value.copy(v2).applyQuaternion(qInv);
         const b2 = u.uB2.value.copy(v3).applyQuaternion(qInv);
         // Off-centre, and wandering with the precession.
-        const oc = 0.025 * Math.cos(precess + 1.6);
-        const os = 0.025 * Math.sin(precess + 1.6);
+        const oc = (.032+.14*slosh*calm) * Math.cos(precess + 1.6);
+        const os = (.032+.14*slosh*calm) * Math.sin(precess + 1.6);
         u.uOff.value.set(b1.x * oc + b2.x * os, b1.y * oc + b2.y * os, b1.z * oc + b2.z * os);
         u.uTilt.value.copy(tilt).applyQuaternion(qInv);
 
@@ -735,6 +770,7 @@ export default {
         else {
           updateCrowns(dt);
           spray.update(dt);
+          breakup.update(dt,body.pos);
         }
       },
       resize() {
@@ -742,6 +778,7 @@ export default {
       },
       dispose() {
         spray.dispose();
+        breakup.dispose();
         for (const c of crowns) {
           scene.remove(c.mesh);
           c.mat.dispose();

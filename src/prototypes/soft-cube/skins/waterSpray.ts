@@ -1,24 +1,30 @@
 import * as THREE from 'three';
 
-// A single batch of tapered streaks. Each stream has a denser leading edge
-// and a tail of finer aerated water that loses speed faster.
+// One batch for the ballistic spray and the slower foam caught in its wake.
+// Seed and age travel with each parcel so its glints and folds survive pool compaction.
 const capacity = 1600;
 const budget = [350, 680, 1050];
 const vertexShader = /* glsl */ `
 attribute vec4 aHead;
 attribute vec4 aVelocity;
+attribute vec2 aPhase;
 varying vec2 vUv;
-varying float vAlpha, vMist;
+varying float vAlpha, vMist, vPhase;
 void main(){
   vec3 p=(viewMatrix*vec4(aHead.xyz,1.)).xyz;
   vec2 flow=(mat3(viewMatrix)*aVelocity.xyz).xy;
   float speed=length(flow);
   vec2 dir=speed>.001 ? flow/speed : vec2(0.,1.);
   float tail=1.-uv.y;
-  vMist=1.-smoothstep(.002,.004,aHead.w);
-  float len=aHead.w*2.6+min(.145,speed*(.006+.87*aHead.w));
-  float width=mix(aHead.w,.033,vMist);
-  p.xy+=dir*(aHead.w-len*tail)+vec2(-dir.y,dir.x)*position.x*width;
+  vMist=1.-smoothstep(.0022,.0048,aHead.w);
+  vPhase=aPhase.x+5.*aPhase.y;
+  float curl=sin(vPhase);
+  float len=aHead.w*2.2+min(.085,speed*(.0025+.46*aHead.w))*(.85+.33*curl);
+  float loft=smoothstep(0.,.32,aPhase.y);
+  float cloud=.028+.018*curl+.025*loft;
+  len=mix(len,cloud*2.+.015*speed,vMist);
+  float width=mix(aHead.w,cloud,vMist);
+  p.xy+=dir*len*(.31-tail)+vec2(-dir.y,dir.x)*position.x*width;
   vUv=uv;
   vAlpha=aVelocity.w;
   gl_Position=projectionMatrix*vec4(p,1.);
@@ -26,18 +32,23 @@ void main(){
 `;
 const fragmentShader = /* glsl */ `
 varying vec2 vUv;
-varying float vAlpha, vMist;
+varying float vAlpha, vMist, vPhase;
 void main(){
   float t=vUv.y;
   float x=vUv.x*2.-1.;
-  float width=sqrt(max(0.,4.*t*(1.-t)))*(.2+.95*t);
-  float mask=1.-smoothstep(.42*width,width+.01,abs(x));
-  float glint=exp(-28.*(x+.24)*(x+.24))*smoothstep(.42,.9,t);
-  vec3 c=mix(vec3(.028,.28,.55),vec3(.65,1.,1.16),t*t);
-  c+=vec3(1.5)*glint;
-  float haze=exp(-4.*x*x-14.*(t-.5)*(t-.5));
-  c=mix(c,vec3(.64,.91,1.),vMist);
-  gl_FragColor=vec4(c,vAlpha*mix(mask*(.3+.7*t),.24*haze,vMist));
+  float bend=sin(vPhase+4.*t);
+  x+=bend*.27*(1.-t);
+  float width=sqrt(max(0.,4.*t*(1.-t)))*(.36+.71*t);
+  float mask=1.-smoothstep(.40*width,width+.01,abs(x));
+  // A shaded underside keeps individual flashes legible against the white room.
+  float glint=exp(-24.*(x+.20)*(x+.20))*smoothstep(.43,.87,t);
+  vec3 c=mix(vec3(.26,.31,.32),vec3(1.5,1.58,1.61),smoothstep(.3,.85,t));
+  c+=vec3(1.75)*glint;
+  float froth=sin(11.*x+vPhase+2.*bend)*sin(17.*t-2.*vPhase+3.*x);
+  float haze=max(0.,1.-x*x-4.*(t-.5)*(t-.5));
+  float foam=haze*haze*(.23+.12*froth+.06*bend);
+  c=mix(c,vec3(1.64,1.70,1.73),vMist);
+  gl_FragColor=vec4(c,vAlpha*mix(mask*(.44+.52*t),foam,vMist));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -50,6 +61,8 @@ export function waterSpray(scene: THREE.Group, half: THREE.Vector3) {
   geo.setIndex([0,2,1,2,3,1]);
   const buffer = () => new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(THREE.DynamicDrawUsage);
   const heads=buffer(), velocities=buffer();
+  const phases=new THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aPhase',phases);
   geo.setAttribute('aHead',heads);
   geo.setAttribute('aVelocity',velocities);
   geo.instanceCount=0;
@@ -59,7 +72,7 @@ export function waterSpray(scene: THREE.Group, half: THREE.Vector3) {
   mesh.renderOrder=4;
   scene.add(mesh);
   const pool=Array.from({length:capacity},()=>({
-    p:new THREE.Vector3(), v:new THREE.Vector3(), age:0, life:0, radius:0, drag:0, wet:false
+    p:new THREE.Vector3(), v:new THREE.Vector3(), age:0, life:0, radius:0, drag:0, seed:0, wet:false
   }));
   let cursor=0, active=false;
   const radial=new THREE.Vector3(), tangent=new THREE.Vector3();
@@ -72,29 +85,33 @@ export function waterSpray(scene: THREE.Group, half: THREE.Vector3) {
       const count=Math.ceil(budget[tier]*power/jets);
       const rotation=rand()*Math.PI*2;
       for(let j=0;j<jets;j++){
-        const angle=rotation+6.283*j/jets;
+        const angle=rotation+6.283*(j+rand()*.6)/jets;
+        // A rolling crest sweeps around the impact patch. Its heavier front
+        // shoots into the room while the back curls around the wall normal.
+        const crest=.5+.5*Math.sin(3*angle+rotation);
         radial.set(n.y,n.z,n.x);
         tangent.crossVectors(n,radial);
         radial.multiplyScalar(Math.cos(angle)).addScaledVector(tangent,Math.sin(angle));
         tangent.crossVectors(n,radial);
         const reach=.18+rand()*.32;
         const across=(.65+rand()*3.2)*power;
-        const kick=(.7+rand()*6.4)*power;
-        const lag=rand()*.095;
+        const kick=(.65+rand()*4.1+crest*2.55)*power;
+        const lag=.05*(1-crest)+.025*rand();
         for(let k=0;k<count;k++){
           const b=pool[cursor];
           cursor=(cursor+1)%capacity;
           const f=k/count, jitter=.04+.39*f;
-          b.age=-lag-.085*f;
+          b.seed=rand()*Math.PI*2;
+          b.age=-lag-.105*f;
           b.life=.58+rand()*.86;
-          b.radius=(.0025+.014*(1-f)**3)*(.6+rand()*.8);
+          b.radius=(.0024+.012*(1-f)**2.7)*(.60+rand()*.83);
           b.drag=.36+f*f*2.4;
           b.wet=false;
           b.p.copy(point).addScaledVector(n,.045+rand()*.21)
             .addScaledVector(radial,reach+rand()*.12).addScaledVector(tangent,jitter*(rand()-.5));
           b.v.copy(n).multiplyScalar(kick*(1.12-.32*f)+jitter*rand())
             .addScaledVector(radial,across*(1.16-.45*f)+jitter*rand())
-            .addScaledVector(tangent,.64*power+jitter*5*(rand()-.5)).addScaledVector(slide,.14);
+            .addScaledVector(tangent,power*(.5+crest*1.4-2.7*f)+jitter*4*(rand()-.5)).addScaledVector(slide,.14);
           b.v.y+=power*(1-Math.abs(n.y))*(.4+rand()*1.6);
         }
       }
@@ -116,7 +133,9 @@ export function waterSpray(scene: THREE.Group, half: THREE.Vector3) {
           v.x+=drift*3.8*Math.sin(p.z*6.+p.y*3.-b.age*7.);
           v.z+=drift*3.8*Math.cos(p.x*5.-p.y*4.+b.age*6.);
         }
-        v.y-=h*7.5;
+        // Fine spray hangs in the air and rolls with the passing crest.
+        const mist=1-THREE.MathUtils.smoothstep(b.radius,.0022,.0048);
+        v.y-=h*(7.5-(b.wet ? 0 : mist*4.6));
         v.multiplyScalar(Math.exp(-h*b.drag));
         p.addScaledVector(v,h);
         // Redirect momentum along the struck surface, letting the wash
@@ -140,14 +159,15 @@ export function waterSpray(scene: THREE.Group, half: THREE.Vector3) {
           v[axis]=rebound;
           b.drag=2.15;
         }
-        const fade=1-THREE.MathUtils.smoothstep(b.age/b.life,.42,1);
+        const fade=1-THREE.MathUtils.smoothstep(b.age/b.life,.30,1);
         const strength=b.wet ? .62*Math.min(1,v.length()*1.7) : 1;
         heads.setXYZW(count,p.x,p.y,p.z,b.radius*(b.wet?1.48:1));
         velocities.setXYZW(count,v.x,v.y,v.z,fade*strength);
+        phases.setXY(count,b.seed,b.age);
         count++;
       }
       geo.instanceCount=count;
-      if(count)heads.needsUpdate=velocities.needsUpdate=true;
+      if(count)heads.needsUpdate=velocities.needsUpdate=phases.needsUpdate=true;
     },
     clear(){
       if(!active)return;
