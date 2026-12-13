@@ -291,7 +291,7 @@ void main() {
   vNo = normal;
   // Relief: plates stand at different heights, cracks and pools are recessed.
   Crust c = crustAt(position / uSize, hitHeat(position));
-  vec3 displaced = position + normal * (uSize * 0.024 * (c.height - 1.0));
+  vec3 displaced = position + normal * (uSize * (0.079 * (c.height - 0.57) - .052*c.pool));
   vWorld = toWorld(displaced);
   // The normal of the deformed surface: push two tangents through the same mapping. For the
   // linear part this is exactly the inverse-transpose; it also follows the bulge and the clamp.

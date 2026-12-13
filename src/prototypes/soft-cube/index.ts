@@ -8,7 +8,6 @@ import type { MountFn } from '../../types';
 import { DEFAULT_FEEL, SoftBody } from './physics';
 import { drawer } from './drawer';
 import { motionAngle, rotateSample } from './motion';
-import { collection } from './collection';
 import { impactFeedback } from './feedback';
 import { createRoom } from './room';
 import type { Quality, Skin, SkinDef, SkinFrame, SkinStep } from './skins/types';
@@ -17,6 +16,12 @@ import css from './style.css?inline';
 // ---- look ----
 const CUBE_SIZE = 0.9; // room units; the room's short side is 2
 const CUBE_RADIUS = CUBE_SIZE * 0.2;
+// Use the same bevel for the surface and the body's support function.
+// Rock supplies its own convex support. Soft fluids deform beyond this rest hull.
+const CORNERS: Record<string, number> = {
+  timber: .036, prism: .125, opal: .24, kintsugi: .087, mercury: .31,
+  lava: .115, moss: .13, snow: .145, honey: .22, plasma: .255, galaxy: .21,
+};
 const EYE_DISTANCE = 2.75; // from the open front of the room
 const ROOM_DEPTH = 2;
 
@@ -48,7 +53,6 @@ const NO_GLOW = new THREE.Vector3();
 const SKINS = Object.values(import.meta.glob<{ default?: SkinDef }>('./skins/*.ts', { eager: true }))
   .map((m) => m.default)
   .filter((d): d is SkinDef => !!d && typeof d.create === 'function')
-  .concat(collection)
   .sort((a, b) => a.order - b.order);
 
 export const mount: MountFn = (root, { slug, signal }) => {
@@ -162,7 +166,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   // while the previous breach is still closing.
   const strikes = room.uniforms.uStrikes.value as THREE.Vector4[];
   const ages = room.uniforms.uAges.value as THREE.Vector2;
-  const environments: Record<string, number> = { galaxy: 1, plasma: 2, aurora: 3, water: 4 };
+  const environments: Record<string, number> = { galaxy: 1, plasma: 2, aurora: 3, water: 4, prism: 5 };
   const resetStrikes = () => ages.set(10, 10);
   let skin: Skin | null = null;
   let bakeTimer = 0;
@@ -229,18 +233,20 @@ export const mount: MountFn = (root, { slug, signal }) => {
     const oldFeel = { ...body.feel };
     const extras = new THREE.Group();
     Object.assign(body.feel, DEFAULT_FEEL);
+    const radius = CORNERS[def.id] ?? CUBE_RADIUS;
     let next: Skin;
     try {
       next = def.create({
         scene: extras,
         renderer,
         size: CUBE_SIZE,
-        radius: CUBE_RADIUS,
+        radius,
         half,
         feel: body.feel,
         reducedMotion: reducedMotion.matches,
         quality,
         shake,
+        cue: (event, x, strength) => feedback.cue(event, x / half.x, strength, reducedMotion.matches),
       });
     } catch (err) {
       console.error(`Soft Cube: the "${def.id}" skin failed to start`, err);
@@ -261,14 +267,15 @@ export const mount: MountFn = (root, { slug, signal }) => {
     effects?.removeFromParent();
     effects = extras;
     scene.add(extras);
+    feedback.stop();
     skin = next;
     skinId = def.id;
     room.uniforms.uSnow.value = skinId === 'snow' ? 1 : 0;
-    room.uniforms.uEnvironment.value = def.environment ?? environments[skinId] ?? 0;
+    room.uniforms.uEnvironment.value = environments[skinId] ?? 0;
     resetStrikes();
     library.select(skinId);
     // The new material starts undeformed and unstuck; where it is and how it moves carry over.
-    body.resetMaterial();
+    body.resetMaterial(radius);
     settleUntil = performance.now() + 1000;
     skin.object.matrixAutoUpdate = false;
     scene.add(skin.object);
@@ -496,13 +503,13 @@ export const mount: MountFn = (root, { slug, signal }) => {
       grabId = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
       pointerToRoom(e, grab);
-      // Cast once against the visible mesh so a held dent follows the same piece of foam.
-      if (skinId === 'soft' && skin) {
+      // Cast once against the visible mesh so a held dent follows the grabbed surface.
+      if ((skinId === 'soft' || skinId === 'timber') && skin) {
         const r = canvas.getBoundingClientRect();
         const pointer = new THREE.Vector2(2 * (e.clientX - r.left) / r.width - 1, 1 - 2 * (e.clientY - r.top) / r.height);
         const ray = new THREE.Raycaster();
         ray.setFromCamera(pointer, camera);
-        const hit = ray.intersectObject(skin.object, false)[0];
+        const hit = ray.intersectObject(skin.object, true)[0];
         body.grabLocal = hit ? skin.object.worldToLocal(hit.point) : null;
       }
       lastPointer.set(grab.x, grab.y);
@@ -707,7 +714,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
     stepInput.grab = grabbing ? grab : null;
     body.update(dt, stepInput);
-    feedback(skinId, body.hits, time, calm);
+    feedback.impact(skinId, body.hits, time, calm, half.x);
     ages.addScalar(dt);
     if (calm) resetStrikes();
     else if (room.uniforms.uEnvironment.value) {

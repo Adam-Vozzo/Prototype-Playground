@@ -1,4 +1,5 @@
 import { ejecta } from './ejecta';
+import { sculpt } from './sculpt';
 import * as THREE from 'three';
 import { denseRoundedBox } from './soft';
 import type { SkinDef } from './types';
@@ -7,9 +8,23 @@ import type { SkinDef } from './types';
 // The dark split fills with a moving bead of gold, then cools to a polished seam.
 const vert = /* glsl */ `
 varying vec3 vP, vN, vW;
+uniform vec4 seams[5];
+uniform vec3 axes[5];
+uniform float strength[5];
 void main(){
   vP = position;
-  vW = (modelMatrix * vec4(position, 1.)).xyz;
+  vec3 p=position;
+  // Each broken side slips along its fracture, then settles as gold arrives.
+  for(int i=0;i<5;i++){
+    float age=seams[i].w;
+    if(age<0. || age>1.2) continue;
+    vec3 delta=position-seams[i].xyz;
+    float r=length(delta);
+    float split=dot(delta,axes[i]);
+    float openK=strength[i]*smoothstep(0.,.09,age*4.-r)*(1.-smoothstep(.0,.25,age-.09-r/1.4));
+    p+=normal*clamp(split*32.,-1.,1.)*.048*openK*exp(-r*r*4.);
+  }
+  vW = (modelMatrix * vec4(p, 1.)).xyz;
   vN = normalize(transpose(inverse(mat3(modelMatrix))) * normal);
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
 }`;
@@ -84,7 +99,16 @@ export default {
     const { size, radius, feel, shake } = ctx;
     const debris = ejecta(ctx, "GOLD");
     Object.assign(feel, { mass: 1.35, restitution: .36, maxStrain: .013, wallFriction: .31, posDamp: .47 });
-    const geometry = denseRoundedBox(size, radius, 18);
+    const geometry = denseRoundedBox(size, radius, 40);
+    // Hand-thrown lip, slightly off centre, one old flake missing.
+    sculpt(geometry, p => {
+      const lip = Math.exp(-450*(p.y-.34)**2);
+      const flake = Math.max(0,1-8*Math.abs(p.x-.24)-7*(.45-p.y)-5*(.45-p.z));
+      const width = .98+.042*lip+.019*Math.sin(11*p.y+3*p.z);
+      p.x = p.x*width+.025*p.y;
+      p.z = p.z*width-.055*flake;
+      p.y += .012*Math.sin(8*p.x+4*p.z)-.068*flake;
+    });
     const seams = Array.from({length: 5}, () => new THREE.Vector4(0,0,0,-1));
     const axes = seams.map(() => new THREE.Vector3());
     const strength = new Float32Array(5);

@@ -7,7 +7,7 @@ const shader = /* glsl */ `
 vec3 fire(vec3 p,vec3 eye,float energy) {
   // Thin, disordered microcrystals embedded in the cloudy matrix. A
   // domain diffracts a narrow band that moves as the viewer changes angle.
-  vec3 q = p*vec3(23.,29.,18.) + .92*sin(p.zxy*23. + 1.7*sin(p.yzx*13.));
+  vec3 q = p*vec3(8.,14.,6.) + .92*sin(p.zxy*23. + 1.7*sin(p.yzx*13.));
   q += .31*sin(p.yzx*52.+q.zxy);
   vec3 cell = floor(q);
   vec3 h = fract(cell*vec3(.1031,.103,.0973));
@@ -25,16 +25,25 @@ vec3 fire(vec3 p,vec3 eye,float energy) {
 vec3 shade(vec3 N,vec3 V) {
   vec3 D = normalize(localP-cameraLocal);
   float facing = clamp(dot(N,V),0.,1.);
-  float energy = 0.;
+  float energy = 0., chip=0.;
   for(int i=0;i<3;i++) {
     float r = length(localP-strikes[i].xyz);
-    energy += strengths[i]*exp(-10.*sq(r-1.18*strikes[i].w));
+    vec3 d=localP-strikes[i].xyz;
+    float seam=dot(d,vec3(.72,-.53,.31))+.023*sin(26.*d.y+16.*d.z);
+    float pressure=strengths[i]*exp(-1.75*r*r);
+    float offshoot=abs(seam-.39*d.z+.31*d.y-.04);
+    float fault=min(abs(seam),offshoot*1.35);
+    float travel=smoothstep(.0,.12,strikes[i].w*4.-r);
+    chip+=pressure*travel*(1.-smoothstep(.004,.028,fault));
+    energy+=pressure*exp(-8.*fault)*(.5+sin(strikes[i].w*6.+r*4.));
   }
   vec3 under = vec3(.12,.15,.21);
   if (opticalTier>0) under = fire(localP+D*.145,D,energy);
   vec3 nearLayer = fire(localP+D*.035,-D,energy);
   vec3 milk = mix(vec3(.135,.16,.32),vec3(.98,.9,.81),smoothstep(-.72,1.,N.y));
-  vec3 col = milk*(.32+.39*facing)+(.44*under+.82*nearLayer)*(.87+2.2*energy);
+  vec3 col = milk*(.43+.4*facing)+(.32*under+.55*nearLayer)*(.68+2.2*max(0.,energy));
+  col=mix(col,vec3(.98,.91,.77),smoothstep(.035,.21,chip));
+  col=mix(col,vec3(.076,.043,.055),smoothstep(.19,.31,chip));
   col += vec3(.05,.12,.17)*(1.-facing);
   vec3 R = reflect(-V,N);
   return col + studio(R)*(.17+.58*pow(1.-facing,3.))+

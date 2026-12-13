@@ -35,8 +35,9 @@ vec3 shade(vec3 N,vec3 V) {
   vec3 light = studio(reflect(-V,normalize(mix(face,N,.24))));
   vec3 col = rgb*vec3(.68,1.02,1.49)+vec3(.035,.012,.11);
   for(int i=0;i<3;i++) {
-    float r = length(localP-strikes[i].xyz)-2.0*strikes[i].w;
-    col += strengths[i]*exp(-64.*sq(r))*(.88+.84*cos(32.*r+vec3(0.,2.,4.)));
+    vec3 d=localP-strikes[i].xyz;
+    vec3 bands=abs(dot(d,vec3(.6,-.74,.31))+.07*sin(7.*strikes[i].w)+vec3(-.04,0.,.04));
+    col += strengths[i]*exp(-40.*bands)*2.1;
   }
   return col+light*(.22+.68*pow(1.-clamp(dot(face,V),0.,1.),3.));
 }`;

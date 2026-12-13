@@ -8,6 +8,7 @@ const axes = ['x', 'y', 'z'] as const;
 // recoalesces, flakes flutter, shards ricochet, and gold returns to its seam.
 export function ejecta(ctx: SkinContext, finish: Finish) {
   const liquid = finish === 'MERCURY', gem = finish === 'PRISM', foil = finish === 'GOLD';
+  const opal = finish === 'OPAL';
   const count = liquid ? 72 : 144;
   const geo = liquid ? new THREE.SphereGeometry(1, 14, 10)
     : gem ? new THREE.OctahedronGeometry(1) : new THREE.IcosahedronGeometry(1);
@@ -56,10 +57,10 @@ export function ejecta(ctx: SkinContext, finish: Finish) {
           b.p.copy(hit.point).addScaledVector(hit.normal,b.radius);
           b.v.randomDirection();
           b.v.addScaledVector(hit.normal,-b.v.dot(hit.normal)).normalize()
-            .multiplyScalar((.85+Math.random()*2.6)*(foil ? .55+.6*power : power))
+            .multiplyScalar((.85+Math.random()*2.6)*(opal ? .72+.79*power : foil ? .55+.6*power : power))
             .addScaledVector(hit.normal,(.34+Math.random()*1.8)*power)
             .addScaledVector(hit.tangent,.22);
-          b.color.setHSL(gem ? .54+.28*Math.random() : Math.random(),.83,.55+.26*Math.random());
+          b.color.setHSL(gem ? .54+.28*Math.random() : Math.random(),opal ? .38 : .83,(opal ? .72 : .55)+.23*Math.random());
         }
       }
       let active = 0;

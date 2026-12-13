@@ -12,7 +12,8 @@ export default {
         displacement=.12*ripple+.022*sin(4.*vPos.x+2.*vPos.z+t*1.3)*cos(3.5*vPos.y-t);
       `,
       deform:`
-        float twist=.46*power*sin(vPos.y*5.+age*8.)+.37*ripple;
+        p.y+=.074*sin(5.*vPos.x+2.*vPos.z+t)*(.6+.4*vPos.y);
+        float twist=.22*sin(3.*vPos.y+t*.73)+.46*power*sin(vPos.y*5.+age*8.)+.37*ripple;
         p.xz=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xz;
       `,
       field:`

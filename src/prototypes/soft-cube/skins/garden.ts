@@ -47,10 +47,10 @@ void main(){
  float lift=-vPress*.048;
  #ifdef MOSS
    lift-=.12*vPress;
-   lift+=(noise3(position*9.)-.5)*.065+hash3(floor(position*173. + .5))*.029;
+   lift+=(noise3(position*9.)-.5)*.11+hash3(floor(position*173. + .5))*.044;
  #elif defined(SNOW)
    vPress=max(vPress,min(1.,wear*2.6));
-   lift=(noise3(position*8.)-.5)*.032+(hash3(floor(position*173. + .5))-.5)*.012;
+   lift=(noise3(position*8.)-.5)*.062+(hash3(floor(position*173. + .5))-.5)*.023;
  #else
    lift-=.08*vPress;
    lift+=.012*sin(position.x*9.+uClock)*sin(position.y*8.+position.z*4.+uClock*.7);
@@ -58,7 +58,13 @@ void main(){
  vec3 world=(modelMatrix*vec4(position+lift*normal,1.)).xyz;
  vN=normalize(transpose(mat3(viewMatrix))*normalMatrix*normal);
  #ifdef HONEY
-   world.y-=.032*(1.-abs(vN.y));
+   vec3 pend=world-modelMatrix[3].xyz;
+   float bottom=smoothstep(.08,.4,-pend.y);
+   float bead=exp(-51.*dot(pend.xz-vec2(.23,.18),pend.xz-vec2(.23,.18)));
+   float weight=.105+.042*sin(uClock*1.42);
+   world.xz+=pend.xz*(bottom*.10-.048);
+   world.y-=.036*(1.-abs(vN.y))+bottom*bead*weight;
+   vN=normalize(vN+vec3(pend.x-.23,0.,pend.z-.18)*bottom*bead*weight*92.);
    // Draw the neck out of the existing surface. Map a cone of directions
    // onto a sagging taper, keeping its shoulder and reflections continuous.
    vec3 centre=modelMatrix[3].xyz;
@@ -121,7 +127,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
   const bits = Array.from({length:honey ? 64 : snow ? 620 : 224}, () => ({
     p:new THREE.Vector3(), v:new THREE.Vector3(), life:0, size:0, spin:0, grounded:false, base:0, age:0, bounce:0,
   }));
-  const geo = honey ? new THREE.SphereGeometry(1,20,14) : new THREE.IcosahedronGeometry(1,snow && ctx.quality>0 ? 1 : 0);
+  const geo = honey ? new THREE.SphereGeometry(1,20,14) : new THREE.IcosahedronGeometry(1,ctx.quality>0 ? 1 : 0);
   if(snow) {
     // Uneven, softly lit clumps rather than identical planar facets.
     const attr=geo.attributes.position;
@@ -131,6 +137,20 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
       attr.setXYZ(i,x*d,y*d,z*d);
       geo.attributes.normal.setXYZ(i,x,y,z);
     }
+  }
+  if(kind==='MOSS') {
+    // A torn clump carries dark soil underneath and a fringe of shoots.
+    const attr=geo.attributes.position;
+    const tones=new Float32Array(attr.count*3);
+    const tone=new THREE.Color();
+    for(let i=0;i<attr.count;i++) {
+      const x=attr.getX(i), y=attr.getY(i), z=attr.getZ(i);
+      const tuft=.5+.5*Math.sin(x*17+3*y)*Math.cos(z*19-y);
+      const d=.77+.43*tuft;
+      attr.setXYZ(i,x*d,y*d+Math.max(0,y)*tuft*.66,z*d);
+      tone.setHex(y<-.2 ? 0x533c24 : tuft>.6 ? 0xb6ce4c : 0x538428).toArray(tones,i*3);
+    }
+    geo.setAttribute('color',new THREE.BufferAttribute(tones,3));
   }
   // Use the same absorption, rim and panel highlight on the falling syrup as on its source.
   const mat = honey ? new THREE.ShaderMaterial({
@@ -157,7 +177,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
         #include <colorspace_fragment>
       }`,
   }) : new THREE.MeshStandardMaterial({
-    color: snow ? 0xaccbe6 : 0x659032, roughness:honey ? .13 : .85,
+    color: snow ? 0xaccbe6 : 0xffffff, vertexColors:!snow, roughness:.91,
   });
   const motes = new THREE.InstancedMesh(geo,mat,bits.length);
   motes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -261,6 +281,11 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
             // along the wall. A normal-directed burst hides inside the cube.
             b.v.addScaledVector(h.normal,-b.v.dot(h.normal)).normalize();
             b.v.multiplyScalar((1.5+Math.random()*3.3)*strength);
+            if(!snow) {
+              // Cohesive moss clumps slide along the wall before curling away.
+              b.v.multiplyScalar(1.32);
+              b.v.y+=strength*.94;
+            }
             if(snow && r>.048) b.v.multiplyScalar(.64);
             if(snow && h.normal.y>.5) b.v.y+=Math.random()*2.1*strength;
             b.v.addScaledVector(h.normal,.23+Math.random()*1.35);
@@ -356,7 +381,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
         stamp.position.copy(b.p);
         if(b.grounded){
           const spread=honey ? 1+.87*THREE.MathUtils.smoothstep(b.age,0,.58) : 1;
-          const height=r*(honey ? .85/(spread*spread) : snow ? .77 : .18);
+          const height=r*(honey ? .85/(spread*spread) : snow ? .77 : .51);
           const cell=Math.floor(15.99*(1+b.p.x/room.x))+32*Math.floor(15.99*(1+b.p.z/room.z));
           if(snow) {
             b.base=Math.min(.16,pile[cell]);
@@ -367,7 +392,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
           stamp.scale.set(r*(honey ? spread*1.16 : 1.29),height,r*spread);
         }else{
           stamp.rotation.set(kind==='MOSS' ? b.life*5 : 0,b.spin,honey ? 0 : b.life*4);
-          stamp.scale.set(r,honey ? (1.02+.11*Math.abs(b.v.y))*r : snow ? r : .25*r,kind==='MOSS' ? r*1.55 : r);
+          stamp.scale.set(r,honey ? (1.02+.11*Math.abs(b.v.y))*r : snow ? r : (.55+.33*Math.sin(b.spin)**2)*r,kind==='MOSS' ? r*1.17 : r);
         }
         if(snow) {
           stamp.scale.x*=1+.29*Math.cos(b.spin*3);
