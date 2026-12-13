@@ -41,7 +41,11 @@ export { STEP, SURFACES } from '../physics';
 /** 0 low (DPR ≤ 1.25), 1 standard (≤ 1.5), 2 high (≤ 2). Scale particle counts and shader work by it. */
 export type Quality = 0 | 1 | 2;
 
+export type MaterialCue = 'stoneFall' | 'gravel' | 'tear' | 'woodFall' | 'peel' | 'drip';
+
 export interface SkinContext {
+  /** Secondary sound at the actual separation or collision, in world coordinates. */
+  cue?(event: MaterialCue, x: number, strength: number): void;
   /** Add extras here (particles, debris, wall splats) and remove them in dispose(). */
   scene: THREE.Group;
   renderer: THREE.WebGLRenderer;
@@ -110,9 +114,6 @@ export interface Skin {
 }
 
 export interface SkinDef {
-  category?: string;
-  swatch?: string;
-  environment?: number;
   id: string;
   /** Short label for the picker, e.g. "Lava". */
   label: string;

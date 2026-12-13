@@ -4,7 +4,7 @@ import { icon } from '../../lib/icon';
 import type { SkinDef } from './skins/types';
 
 const swatches: Record<string,string> = {
-  soft:'#e2b799', water:'#6fbbcd', slime:'#83da28', lava:'#ec5022', rock:'#696361',
+  timber:'#87532d', soft:'#e2b799', water:'#6fbbcd', slime:'#83da28', lava:'#ec5022', rock:'#696361',
   mercury:'#929aa9', prism:'#998cf7', opal:'#a1e9ce', honey:'#ff9b0b', snow:'#d0e3ff',
   moss:'#638d30', plasma:'#c65aff', galaxy:'#383780', aurora:'#19cdb3', kintsugi:'#b49048',
 };
@@ -20,7 +20,7 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   const options={
     axes:read('axes','auto'),
     sensitivity:Number(read('sensitivity','1')),
-    sound:(params.get('sound')??read('sound','0'))==='1',
+    sound:(params.get('sound')??read('sound','1'))==='1',
     haptics:(params.get('haptics')??read('haptics','0'))==='1',
     shake:read('shake','1')==='1',
   };
@@ -50,7 +50,10 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
     title.textContent=settings.hidden?'Materials':'Options';
     count.hidden=!settings.hidden;
     controls.replaceChildren(icon(settings.hidden?SlidersHorizontal:Layers,16),settings.hidden?'Options':'Materials');
-    if(settings.hidden)reveal();
+    if(settings.hidden) {
+      reveal();
+      buttons.get(selected)?.focus({preventScroll:true});
+    } else axes.focus({preventScroll:true});
   };
   const panel=h('aside',{id:'sc-drawer',class:'sc-drawer','aria-label':'Materials and options'},head,picker,settings,controls);
   const toggle=h('button',{type:'button',class:'sc-toggle','aria-controls':panel.id,'aria-expanded':'false'},icon(Layers,18),'Materials');
@@ -67,7 +70,8 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
     panel.inert=!show;
     panel.classList.toggle('is-open',show);
     toggle.setAttribute('aria-expanded',String(show));
-    toggle.replaceChildren(icon(show?X:Layers,18),show?'Close':'Materials');
+    toggle.setAttribute('aria-label',show?'Close drawer':'Materials');
+    toggle.replaceChildren(icon(show?X:Layers,18),...(show?[]:['Materials']));
     if(show) reveal();
     else if(panel.contains(document.activeElement))toggle.focus();
   }
@@ -79,16 +83,9 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   document.addEventListener('keydown',e=>{
     if(!panel.inert && e.key==='Escape'){open(false);toggle.focus();}
   },{signal});
-  let group='';
   for(const def of skins){
-    const category=def.category??'Originals';
-    if(group!==category){
-      group=category;
-      picker.append(h('div',{class:'sc-group','aria-hidden':'true'},group));
-    }
-    const swatch=h('span',{class:'sc-swatch','aria-hidden':'true'});
-    if(def.swatch)swatch.style.background=def.swatch;
-    else swatch.style.backgroundColor=swatches[def.id]??'#aaa';
+    const swatch=h('span',{class:'sc-swatch sc-swatch-'+def.id,'aria-hidden':'true'});
+    swatch.style.backgroundColor=swatches[def.id]??'#aaa';
     const chip=h('button',{type:'button',class:'sc-chip',role:'radio','aria-checked':'false'},swatch,def.label,icon(Check,17));
     chip.onclick=()=>choose(def.id);
     buttons.set(def.id,chip);

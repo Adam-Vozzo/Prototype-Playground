@@ -8,7 +8,7 @@ export default {
     return storm(ctx,radiance(ctx, {
       tint:0x9443ec, emission:[.43,.06,.9], sustain:true,
       feel:{mass:.72, restitution:.84, jellyFreq:24, stretch:.045, squash:1.35, posFreq:3.2},
-      surface:`displacement=.145*ripple+.098*power*sin(vPos.y*23.+vPos.z*14.+t*13.)*exp(-1.2*d)+.004*sin(17.*vPos.y+t*5.)*cos(14.*vPos.x);`,
+      surface:`displacement=.065*pow(abs(sin(8.*vPos.y+t*2.3)*cos(7.*vPos.z+5.*vPos.x-t)),5.)+.098*power*sin(vPos.y*23.+vPos.z*14.+t*13.)*exp(-1.2*d)+.004*sin(17.*vPos.y+t*5.)*cos(14.*vPos.x);`,
       // Project branching discharges in the plane perpendicular to each viewing ray.
       deform:`
         // Pull the charged vertex into a short-lived electrode.

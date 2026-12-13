@@ -10,6 +10,7 @@
  *    turns and pops back with a small wobble, faster than the body's jelly spring (three slots plus a held fingertip dent).
  * Normals are rebuilt from finite differences of the same deformation, so the light shows it.
  */
+import { sculpt } from './sculpt';
 import * as THREE from 'three';
 import type { SkinDef } from './types';
 
@@ -200,7 +201,17 @@ export default {
     const color = new THREE.Color(0xe9765a);
     const grain = grainTexture();
     grain.repeat.setScalar(size / GRAIN_TILE);
-    const geometry = denseRoundedBox(size, radius, quality === 0 ? 28 : 40);
+    const geometry = denseRoundedBox(size, radius, quality === 0 ? 32 : 48);
+    // Two plump halves tucked into a narrow welt, with a few gathers.
+    sculpt(geometry, p => {
+      const hem = p.y - .015*Math.sin(6*p.z+4*p.x);
+      const tuck = Math.exp(-hem*hem*510);
+      const fold = Math.cos(34*p.x+27*p.z+5*p.y);
+      const width = 1 + .047*Math.sin(8*Math.abs(hem)) - tuck*(.058+.013*fold);
+      p.x *= width;
+      p.z *= width;
+      p.y *= 1.05 - .28*(p.x*p.x+p.z*p.z);
+    });
     const material = new THREE.MeshPhysicalMaterial({
       color,
       roughness: 0.7,

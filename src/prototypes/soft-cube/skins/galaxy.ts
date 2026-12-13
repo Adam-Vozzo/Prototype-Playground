@@ -11,8 +11,11 @@ export default {
       surface:`displacement=.122*ripple-.16*power*exp(-d*d*2.);`,
       deform:`
         // Tidal torsion: one end is drawn toward the breach, the far end lags.
-        vec3 axis=normalize(localHit+vec3(.0001));
-        float angle=power*sin(age*10.)*(1.7*dot(axis,vPos)+.6);
+        vec3 axis=normalize(mix(vec3(0.,1.,0.),localHit,power)+vec3(.0001));
+        float orbit=length(vPos.xz);
+        float angle=.42*vPos.y+.42*(orbit-.82)+.14*sin(2.7*vPos.y+t);
+        p.xz*=1.+.13*cos(2.*atan(vPos.z,vPos.x+.0001)+t*.62)*smoothstep(.76,1.26,orbit);
+        angle+=power*sin(age*10.)*(1.7*dot(axis,vPos)+.6);
         p=p*cos(angle)+cross(axis,p)*sin(angle)+axis*dot(axis,p)*(1.-cos(angle));
         p*=1.-.27*power;
         p+=localHit*.19*power*exp(-d*d*.5);

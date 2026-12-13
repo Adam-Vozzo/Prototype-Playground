@@ -66,6 +66,8 @@ uniform float uTime;
 uniform float uCalm;
 uniform float uImpact;
 uniform float uVol;
+uniform vec4 uDrips[3]; // world root and draw length
+uniform vec2 uLag;
 uniform vec3 uNeckAnchor;
 uniform float uNeckAmt;
 uniform float uNeckK;
@@ -74,6 +76,7 @@ varying vec3 vNormal;
 varying vec3 vLocal;
 varying float vFlat;
 varying float vNeck;
+varying float vDrawn;
 
 void main() {
   vLocal = position;
@@ -86,13 +89,43 @@ void main() {
   vec3 q = position / uSize;
   float t = uTime;
   float wob = sin(q.x * 7.0 + t * 1.7) * sin(q.y * 6.0 - t * 1.3) + sin(q.z * 8.0 + t * 1.1) * sin(q.x * 5.0 - t * 0.9);
-  wp += n * wob * 0.01 * uSize * uCalm;
+  // The skin crawls down unevenly. More gel accumulates along the lower lip.
+  vec3 unwarped = wp;
+  wp += n * wob * (0.016 + 0.018 * uImpact) * uSize * uCalm;
 
   // Sag: heavier at the bottom.
   vec3 r = wp - uCenter;
-  r.xz *= 1.0 + 0.11 * (-r.y / uSize);
+  r.xz *= 1.0 + 0.18 * (-r.y / uSize);
+  float skirt = smoothstep(.06, .42, -r.y / uSize);
+  r.y -= skirt * uSize * (.025 + .034 * sin(10.0*q.x + 6.0*q.z + t*.7*uCalm));
   r.y *= 0.975;
   wp = uCenter + r;
+
+  // Real folds in the underside, with a broad shoulder, a narrowing waist
+  // and a heavy bulb. The same vertices return to the body after pinch-off.
+  float drawn = 0.;
+  for (int i=0; i<3; ++i) {
+    vec3 d = (unwarped-uDrips[i].xyz)/uSize;
+    float k = uDrips[i].w / uSize;
+    float span = .16 + .018*float(i);
+    float a = length(d) / span;
+    if (a >= .95) continue;
+    float stem = 1.-smoothstep(.04,.95,a);
+    float bulb = 1.-smoothstep(.12,.36,a);
+    float height = k*(.75*stem + .25*bulb);
+    float pinch = smoothstep(.07,.26,k)*stem*(.86-.74*bulb);
+    wp.xz -= d.xz*uSize*pinch;
+    wp.xz += uLag*height;
+    wp.y -= uSize * height;
+    // Differentiate the draw profile for continuous highlights across
+    // the bent lip. A flat underside normal would leave the tip unlit.
+    float x = clamp((a-.04)/.91,0.,1.);
+    float y = clamp((a-.12)/.24,0.,1.);
+    float slope = 6.*k/span*(.75*x*(1.-x)/.91+.25*y*(1.-y)/.24);
+    vec3 outward = d / max(length(d),.0001);
+    n = normalize(n + abs(n.y)*slope*(outward-n*dot(n,outward)));
+    drawn = max(drawn,smoothstep(.0,.045,height));
+  }
 
   // Bulge sideways where the body is pressed into a wall (volume has to go somewhere).
   float deform = 0.0;
@@ -151,6 +184,7 @@ void main() {
 
   vFlat = clamp(deform * 2.5, 0.0, 1.0);
   vNeck = neck;
+  vDrawn = drawn;
   vWorld = wp;
   vNormal = n;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
@@ -169,6 +203,7 @@ varying vec3 vNormal;
 varying vec3 vLocal;
 varying float vFlat;
 varying float vNeck;
+varying float vDrawn;
 ${SHADE}
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -203,10 +238,10 @@ void main() {
   // Splatted goo has left the box the ray is traced through: keep it juicy.
   thick = mix(thick, max(thick, 0.75), vFlat);
   // The neck is a thin stretch of the same stuff: it lets more light through.
-  thick = mix(thick, 0.32, vNeck);
+  thick = mix(thick, 0.32, max(vNeck,vDrawn));
   // The heart of the block is the deepest, darkest part, but only gently so.
   float core = length(ro + rd * tExit * 0.5) / uSize;
-  vec3 base = slimeBody(0.08 + thick + 0.35 * (1.0 - smoothstep(0.05, 0.55, core)) * (1.0 - vFlat) * (1.0 - vNeck));
+  vec3 base = slimeBody(0.08 + thick + 0.35 * (1.0 - smoothstep(0.05, 0.55, core)) * (1.0 - vFlat) * (1.0 - max(vNeck,vDrawn)));
   // Lit from the ceiling panel: light soaks in from the top and thins out on the way down.
   base *= 0.86 + 0.3 * clamp((vWorld.y - uCenter.y) / uSize + 0.5, 0.0, 1.0);
 
@@ -460,7 +495,7 @@ export default {
   id: 'slime',
   label: 'Slime',
   order: 2,
-  create({ scene, size, radius, half, feel, reducedMotion, quality: startQuality, shake }) {
+  create({ scene, size, radius, half, feel, reducedMotion, quality: startQuality, shake, cue }) {
     feel.restitution = 0.08;
     feel.squash = 1.5;
     feel.maxStrain = 0.6;
@@ -497,6 +532,8 @@ export default {
       uLocalEye: { value: new THREE.Vector3(0, 0, 5) },
       uImpact: { value: 0 },
       uVol: { value: 1 },
+      uDrips: { value: Array.from({ length: 3 }, () => new THREE.Vector4()) },
+      uLag: { value: new THREE.Vector2() },
       uNeckAnchor: { value: new THREE.Vector3() },
       uNeckAmt: { value: 0 },
       uNeckK: { value: 0 },
@@ -659,6 +696,53 @@ export default {
       decalMore.needsUpdate = true;
     };
 
+    // Trace three downward rays into the actual rounded block in its own
+    // coordinate system. Roots can migrate around a corner as the body rolls.
+    const drops = [
+      { x: -.56, z: .24, phase: .69, period: 3.7, length: .32 },
+      { x: .64, z: .18, phase: .13, period: 2.6, length: .21 },
+      { x: .02, z: .59, phase: .41, period: 4.6, length: .26 },
+    ];
+    const inverseLinear = new THREE.Matrix3();
+    const updateDrips = (dt: number, vel: THREE.Vector3, calm: boolean) => {
+      const u = cubeUniforms;
+      inverseLinear.setFromMatrix4(inv);
+      const lag = u.uLag.value;
+      const blend = 1 - Math.exp(-dt*7);
+      lag.x += (THREE.MathUtils.clamp(-vel.x*.24,-.7,.7)-lag.x)*blend;
+      lag.y += (THREE.MathUtils.clamp(-vel.z*.24,-.7,.7)-lag.y)*blend;
+      const inner = size*.5-round;
+      const free = 1 - THREE.MathUtils.smoothstep(vel.length(), .35, 2.3);
+      for (let i=0; i<drops.length; i++) {
+        const d = drops[i];
+        v1.set(d.x, -1, d.z);
+        v2.copy(v1).applyMatrix3(inverseLinear);
+        let lo = 0, hi = size / v2.length();
+        for (let k=0; k<10; ++k) {
+          const l = (lo + hi)*.5;
+          const x = Math.max(0, Math.abs(v2.x)*l-inner);
+          const y = Math.max(0, Math.abs(v2.y)*l-inner);
+          const z = Math.max(0, Math.abs(v2.z)*l-inner);
+          if (x*x+y*y+z*z > round*round) hi=l;
+          else lo=l;
+        }
+        v1.multiplyScalar(lo*u.uVol.value).add(u.uCenter.value);
+        const root = u.uDrips.value[i];
+        const old = d.phase;
+        if (!calm) d.phase = (d.phase + dt*(1+impact*1.8)/d.period)%1;
+        const grow = calm ? .54 : THREE.MathUtils.smoothstep(d.phase,0,.92);
+        const recoil = THREE.MathUtils.smoothstep(d.phase,.92,1);
+        const draw = size*d.length*(.25+.75*grow*(1-recoil))*(.32+.68*free);
+        root.set(v1.x, v1.y, v1.z, draw);
+        if (old < .92 && d.phase >= .92 && free > .85 && neckAmt < .12 && v1.y-draw > -half.y+.06) {
+          v1.x += (v1.x-u.uCenter.value.x)*.08 + lag.x*draw/size;
+          v1.z += (v1.z-u.uCenter.value.z)*.08 + lag.y*draw/size;
+          v1.y -= draw;
+          spawnFleck(v1, vel.x*.6, -.34, vel.z*.6, size*.042);
+        }
+      }
+    };
+
     const onHit = (surface: number, point: THREE.Vector3, normal: THREE.Vector3, slide: THREE.Vector3, speed: number) => {
       impact = Math.max(impact, Math.min(1, speed / 2.5));
       if (speed > 0.45) deposit(surface, point, normal, speed);
@@ -765,10 +849,12 @@ export default {
           if (Math.abs(neckAmt) < 0.003 && Math.abs(neckVel) < 0.08) neckAmt = neckVel = 0;
         }
         u.uNeckAmt.value = neckAmt;
+        updateDrips(dt, body.vel, calmNow);
 
         // A little gel stays at the adhesive foot when the sheet recoils.
         if (!calmNow) for (const c of list) {
           if (!c.released || c.front || c.stretch < size*.22) continue;
+          cue?.('peel',c.anchor.x, Math.min(1,c.stretch/size+.24));
           v1.copy(c.anchor).addScaledVector(c.normal,.04);
           spawnFleck(v1,body.vel.x*.16,body.vel.y*.16,body.vel.z*.16,size*.052);
         }
@@ -832,6 +918,7 @@ export default {
             }
             if (fl[o + 1] < -half.y) {
               fl[o + 1] = -half.y;
+              if(!calmNow && fl[o+4]<-1.2) cue?.('drip',fl[o],Math.min(.44,-fl[o+4]*r*2));
               landFleck(o, 0, 1, 0);
             } else if (fl[o + 1] > half.y) {
               fl[o + 1] = half.y - r;

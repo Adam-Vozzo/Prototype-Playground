@@ -1,4 +1,5 @@
 import { ejecta } from './ejecta';
+import { sculpt } from './sculpt';
 import * as THREE from 'three';
 import { denseRoundedBox } from './soft';
 import type { SkinContext, Skin } from './types';
@@ -38,6 +39,34 @@ export function opticalSkin(ctx: SkinContext, kind: 'MERCURY' | 'PRISM' | 'OPAL'
   const mercury = kind === 'MERCURY';
   const prism = kind === 'PRISM';
   const geometry = denseRoundedBox(size, radius, mercury ? [30,44,56][quality] : prism ? 8 : 24);
+  if (prism) {
+    // Clip each corner on a separate cleavage plane, leaving a deep pavilion.
+    sculpt(geometry, p => {
+      const span = Math.abs(p.x)+Math.abs(p.z)+Math.abs(p.y)*1.22;
+      p.multiplyScalar(Math.min(1, (p.y>0 ? 1.13 : 1.02)/span));
+      p.y -= .052*p.x;
+    });
+  } else if (!mercury) {
+    // A polished, asymmetric cabochon with an undercut at its waist.
+    sculpt(geometry, p => {
+      const band = Math.exp(-90*(p.y+.13+.24*p.x)**2);
+      p.x *= 1-.085*band+.075*p.y;
+      p.z *= 1-.06*band+.038*Math.sin(8*p.x+3*p.y);
+      p.y *= 1.05-.44*(p.x*p.x+p.z*p.z);
+    });
+  }
+  // The cut pavilion has much shorter diagonals than the starting box.
+  const vertices = geometry.attributes.position.array;
+  function support(direction: THREE.Vector3, out: THREE.Vector3) {
+    let max = -Infinity;
+    for (let i=0; i<vertices.length; i+=3) {
+      const d = direction.x*vertices[i]+direction.y*vertices[i+1]+direction.z*vertices[i+2];
+      if (d>max) {
+        max = d;
+        out.set(vertices[i],vertices[i+1],vertices[i+2]);
+      }
+    }
+  }
   const strikes = Array.from({length:3}, () => new THREE.Vector4(0,0,0,8));
   const strengths = new THREE.Vector3();
   const uniforms = {
@@ -53,8 +82,8 @@ export function opticalSkin(ctx: SkinContext, kind: 'MERCURY' | 'PRISM' | 'OPAL'
       vec3 n = normal;
       #ifdef MERCURY
         vec3 w = p*7. + vec3(.6,-.85,1.1)*clockT;
-        float h = .014*dot(sin(w),cos(w.yzx));
-        vec3 slope = .098*(cos(w)*cos(w.yzx)-sin(w)*sin(w.zxy));
+        float h = .024*dot(sin(w),cos(w.yzx));
+        vec3 slope = .168*(cos(w)*cos(w.yzx)-sin(w)*sin(w.zxy));
         for(int i=0;i<3;i++){
           vec3 delta = p-strikes[i].xyz;
           float r = max(length(delta),.001);
@@ -70,12 +99,13 @@ export function opticalSkin(ctx: SkinContext, kind: 'MERCURY' | 'PRISM' | 'OPAL'
         for(int i=0;i<3;i++) {
           vec3 delta=p-strikes[i].xyz;
           float radius=length(delta);
-          float front=radius-strikes[i].w*1.65;
-          float burst=strengths[i]*exp(-front*front*32.);
           #ifdef PRISM
-            p-=normal*burst*.082;
+            // One planar chip at the strike, never bend the crystal like jelly.
+            vec3 axis=normalize(strikes[i].xyz+vec3(.0001));
+            p-=axis*strengths[i]*max(0.,.14+dot(delta,axis));
           #else
-            p+=normal*burst*(.045*sin(20.*front)-.022);
+            float shell=abs(dot(delta,vec3(.72,-.53,.31))+.023*sin(26.*delta.y+16.*delta.z));
+            p-=normal*(.038+.061*exp(-shell*38.))*strengths[i]*exp(-radius*radius*16.);
           #endif
         }
       #endif
@@ -109,6 +139,7 @@ export function opticalSkin(ctx: SkinContext, kind: 'MERCURY' | 'PRISM' | 'OPAL'
   return {
     object, glow, color: new THREE.Color(color), shadow: mercury ? 1 : prism ? .51 : .76,
     caustic: prism ? .65 : 0,
+    fixedUpdate: prism ? ({body}) => { body.shapeSupport = support; } : undefined,
     update(frame){
       debris.update(frame);
       const {body, dt, eye, reducedMotion, quality} = frame;

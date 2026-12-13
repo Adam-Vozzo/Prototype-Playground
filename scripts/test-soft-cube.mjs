@@ -176,3 +176,43 @@ for (const [reported, legacy, landscape, down, right, expected] of [
 }
 console.log('Portrait, landscape, pre-rotated and stale orientation samples passed');
 assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-up preserves calibration');
+
+// Material changes alter the support radius without changing face-to-face size.
+{
+  const rigid = new SoftBody(.27,.18);
+  const out = new Vector3();
+  for (const radius of [.036,.31,.18]) {
+    rigid.resetMaterial(radius);
+    rigid.update(0,input);
+    assert.ok(Math.abs(rigid.support(diagonal,out)-((.45-radius)*Math.sqrt(3)+radius))<1e-6);
+    assert.ok(Math.abs(rigid.support(new Vector3(1,0,0),out)-.45)<1e-6);
+  }
+}
+
+// Pull a timber fibre loose in midair, without a wall hit. Check that
+// geometry actually leaves the body and the fall sound follows the tear.
+{
+  const {default: timber} = await import('../src/prototypes/soft-cube/skins/timber.ts');
+  const scene = new Group(), cues = [];
+  const log = new SoftBody(.414,.036);
+  const skin = timber.create({scene, half:input.room, size:.9, feel:log.feel,
+    shake(){}, cue(event){cues.push(event);} });
+  const frame = {body:log,dt:1/60,quality:0,reducedMotion:false};
+  const p = skin.object.geometry.attributes.position;
+  const initial = p.array.slice();
+  log.update(0,input);
+  log.grabLocal = new Vector3(.26,.39,.43);
+  log.vel.set(2.8,0,0);
+  skin.update(frame);
+  assert.deepEqual(cues,['tear']);
+  log.grabLocal = null;
+  log.vel.set(0,0,0);
+  for (let i=0;i<90;i++) skin.update(frame);
+  assert.ok(cues.includes('woodFall'));
+  assert.ok(p.array.some((v,i)=>i%3===1 && v < -.6),'the fibre itself must fall');
+  for (let i=0;i<360;i++) skin.update(frame);
+  assert.deepEqual(p.array,initial,'timber should recover its shape at rest');
+  skin.dispose();
+  assert.equal(scene.children.length,0);
+  console.log('Material support, timber pull, landing, recovery and cleanup passed');
+}

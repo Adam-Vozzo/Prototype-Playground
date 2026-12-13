@@ -327,36 +327,17 @@ void main() {
     col = mix(col, shown, 1.0 - smoothstep(-aa, aa, sd));
   }
 
-  // Project each material's wake across adjoining room surfaces.
-  if(uEnvironment>=5. && uPost>.5 && min(uAges.x,uAges.y)<1.65){
-    for(int i=0;i<2;i++){
-      float t=uAges[i];
-      if(t>=1.65) continue;
-      vec3 q=P-uStrikes[i].xyz;
-      float r=length(q);
-      float strength=uStrikes[i].w*(1.-smoothstep(.17,1.65,t));
-      float front=smoothstep(-.06,.08,t-r*.24);
-      vec2 plane=vec2(q.x+.68*q.z,q.y-.57*q.z);
-      float textureK=vnoise(plane*5.+t);
-      float pulse=0.;
-      if(uEnvironment==5.){
-        // A broken dust front follows the mineral fragments.
-        pulse=exp(-4.*abs(r+.2*textureK-t*2.2))*textureK;
-        col*=1.-.42*pulse*strength;
-      }else if(uEnvironment==6.){
-        float petal=cos(7.*atan(plane.y,plane.x+.0001)+r*4.-t*2.);
-        pulse=front*exp(-r)*(.48+.42*petal)*textureK;
-      }else if(uEnvironment==7.){
-        float band=sin(12.*r-23.*t+textureK);
-        pulse=front*exp(-r*.65)*(.3+1.6*pow(.5+.5*band,9.));
-        col*=1.-.64*front*strength;
-      }else if(uEnvironment==8.){
-        float tiles=hash12(floor(plane*9.));
-        pulse=front*tiles*smoothstep(.65,.97,tiles)*exp(-r);
-      }else{
-        pulse=front*pow(.5+.5*sin(r*20.-t*14.+textureK*5.),5.)*exp(-.7*r);
-      }
-      col+=uCubeCol*strength*pulse;
+  // Dispersion fans from the strike across the two adjoining surfaces.
+  // Use world distances for continuity as a beam folds over a room corner.
+  if(uEnvironment==5. && uPost>.5 && uAges.x<1.38) {
+    vec3 q=P-uStrikes[0].xyz;
+    float r=length(q), t=uAges.x;
+    float energy=uStrikes[0].w*exp(-1.9*t-.45*r)*smoothstep(0.,.07,t-r*.075);
+    for(int j=0;j<3;j++){
+      float a=.28+float(j)*1.01+.18*exp(-4.*t);
+      float lane=dot(q,vec3(cos(a),sin(a),cos(2.*a)))/(.19+r);
+      vec3 spectral=abs(vec3(-.064,0.,.064)+lane);
+      col+=energy*2.3*exp(-spectral*spectral*670.);
     }
   }
 

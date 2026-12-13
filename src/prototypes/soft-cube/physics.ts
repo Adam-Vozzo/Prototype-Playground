@@ -290,7 +290,7 @@ export class SoftBody {
   private hitCount = 0;
 
   /** @param inner half size of the cube's flat core  @param radius its corner radius */
-  constructor(private readonly inner: number, private readonly radius: number) {
+  constructor(private inner: number, private radius: number) {
     this.size = 2 * (inner + radius);
   }
 
@@ -316,7 +316,9 @@ export class SoftBody {
 
   /** Forget everything that belongs to the material (strain, contacts, adhesion, hits) but keep
    * position, orientation and velocity. The host calls this when the skin changes. */
-  resetMaterial(): void {
+  resetMaterial(radius = this.radius): void {
+    this.radius = radius;
+    this.inner = this.size / 2 - radius;
     this.acc = 0;
     this.grabLocal = null;
     this.shapeSupport = null;

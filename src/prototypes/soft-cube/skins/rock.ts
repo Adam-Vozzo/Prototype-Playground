@@ -17,8 +17,8 @@ const FLOOR_DECALS = 3;
 const MAX_DECALS = 8;
 const GRAVITY = 11;
 const SURFACE_GAP = 0.004;
-const REGEN_IDLE = 9; // seconds without a real impact before pieces start to grow back
-const REGEN_CROWD = 9; // … or once this many pieces are off the cube
+const REGEN_IDLE = 24; // seconds without a real impact before pieces start to grow back
+const REGEN_CROWD = 13; // … or once this many pieces are off the cube
 
 // Chip states.
 const DEAD = 0;
@@ -313,7 +313,7 @@ function fracture(size: number): { core: Poly; pieces: PieceShape[]; ridges: Pla
   };
   for (let i = 0; i < 8; i++) {
     const sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, sz = i & 4 ? 1 : -1;
-    take(sx + j(0.3), sy + j(0.3), sz + j(0.3), size * (0.15 + rnd() * 0.07), true);
+    take(sx + j(0.3), sy + j(0.3), sz + j(0.3), size * (0.17 + rnd() * 0.085), true);
   }
   for (let axis = 0; axis < 3; axis++) {
     for (let sa = -1; sa <= 1; sa += 2) {
@@ -425,6 +425,8 @@ varying vec4 vRidge2;
 
 const ROCK_FRAG_PARS = /* glsl */ `
 uniform float uInv;
+uniform vec4 uSplit[4];
+uniform vec4 uStress[4];
 varying vec3 vRock;
 varying vec2 vInfo;
 varying vec4 vRidge1;
@@ -485,16 +487,35 @@ const ROCK_FRAG_BODY = /* glsl */ `
   float wear = 1.0 - smoothstep(0.002, 0.022, ridge + (fine - 0.5) * 0.02);
   wcol = mix(wcol, wcol * 1.8 + 0.012, wear * 0.7);
   wcol *= 1.0 - 0.72 * pit;
-  wcol = mix(wcol, vec3(0.26, 0.13, 0.05), incl * 0.7);
+  wcol = mix(wcol, vec3(0.26, 0.13, 0.05), incl * 0.23);
 
   // Fresh fracture: pale, gritty, glinting.
-  vec3 fcol = vec3(0.125, 0.128, 0.138) * (0.72 + 0.56 * fine) * (0.78 + 0.44 * grain);
-  fcol *= 1.0 - 0.4 * pit;
+  vec3 fcol = vec3(0.195, 0.188, 0.18) * (0.72 + 0.56 * fine) * (0.78 + 0.44 * grain);
+  // Pale, subparallel cleavage steps exposed inside the cut.
+  float strata = dot(q,vec3(5.,18.,-3.)) + 2.*big + .43*fine;
+  float stepEdge = smoothstep(.44,.50,abs(fract(strata)-.5));
+  fcol *= (1.0 - .4 * pit) * (1. - .36 * stepEdge);
   fcol += smoothstep(0.84, 0.92, rNoise(q * 110.0 + 1.0)) * 0.1;
   fcol = mix(fcol, vec3(0.30, 0.16, 0.06), incl * 0.6);
 
+  // Fissures trace the actual cutting planes of stressed caps. Their length
+  // grows from the blow across the outside until the two surfaces separate.
+  float fissure = 0.;
+  float lip = 0.;
+  for (int i=0; i<4; ++i) {
+    vec4 stress = uStress[i];
+    if (stress.w <= 0.) continue;
+    float d = dot(uSplit[i].xyz, q) + uSplit[i].w;
+    d += .025*(fine-.5) + .005*(grain-.5);
+    float reach = stress.w * .29 + .17;
+    float width = .002 + stress.w*.005;
+    float mask = 1.-smoothstep(.6*reach, reach, length(q-stress.xyz));
+    fissure = max(fissure, mask*(1.-smoothstep(.0, width, abs(d))));
+    lip = max(lip, mask*(1.-smoothstep(.0, width, abs(d-width))));
+  }
+  wcol = wcol*(1.-fissure*.93) + lip*.057;
   // Relief from the same fields, so the pits and grain take the light.
-  float hgt = (0.22 * fine + grain * mix(0.16, 0.5, fresh) - pit * 0.8) * 0.0035;
+  float hgt = (0.22 * fine + grain * mix(0.16, 0.5, fresh) - pit * 0.8 - fissure) * 0.0035;
   vec3 sx = dFdx(-vViewPosition);
   vec3 sy = dFdy(-vViewPosition);
   vec3 r1 = cross(sy, normal);
@@ -510,6 +531,9 @@ const ROCK_FRAG_BODY = /* glsl */ `
 
 interface Piece {
   mesh: THREE.Mesh;
+  volume: number;
+  splitPlane: THREE.Vector4;
+  stress: THREE.Vector4;
   geo: THREE.BufferGeometry;
   /** Hull vertices and face normals, centred on the centre of mass. */
   verts: Float32Array;
@@ -570,7 +594,11 @@ export default {
     // ---------------------------------------------------------------- the rock
     const shape = fracture(size);
     const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
+    const splitPlanes = Array.from({ length: 4 }, () => new THREE.Vector4());
+    const stressPoints = Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0));
     material.onBeforeCompile = (shader) => {
+      shader.uniforms.uSplit = { value: splitPlanes };
+      shader.uniforms.uStress = { value: stressPoints };
       shader.uniforms.uInv = { value: 1 / size };
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\n${ROCK_VERT_PARS}`)
@@ -606,7 +634,11 @@ export default {
         }
       }
       maxVerts = Math.max(maxVerts, verts.length / 3);
+      const cap = s.poly[s.poly.length - 1];
       pieces.push({
+        volume: s.vol,
+        splitPlane: new THREE.Vector4(...cap.n, -dot3(cap.n, cap.pts[0])/size),
+        stress: new THREE.Vector4(0, 0, 0, 0),
         mesh,
         geo,
         verts: new Float32Array(verts),
@@ -630,6 +662,29 @@ export default {
         restY: 0,
       });
     }
+    const initialVolume = pieces.reduce((v, pc) => v + pc.volume, measure(shape.core).vol);
+    let remainingMass = feel.mass;
+    const updateFractures = () => {
+      let detachedVolume = 0;
+      for (const stress of stressPoints) stress.w = 0;
+      for (const pc of pieces) {
+        if (pc.state !== P_ATTACHED) {
+          detachedVolume += pc.volume * (pc.state === P_GROWING ? 1 - pc.mesh.scale.x ** 3 : 1);
+          continue;
+        }
+        if (!pc.stress.w) continue;
+        let weakest = 0;
+        for (let i=1; i<stressPoints.length; ++i) {
+          if (stressPoints[i].w < stressPoints[weakest].w) weakest = i;
+        }
+        if (pc.stress.w > stressPoints[weakest].w) {
+          stressPoints[weakest].copy(pc.stress);
+          splitPlanes[weakest].copy(pc.splitPlane);
+        }
+      }
+      // Lost volume changes the response to the next tilt and drag.
+      remainingMass = 2.5 * (1 - detachedVolume / initialVolume);
+    };
     const wv = new Float32Array(Math.max(1, maxVerts) * 3); // a piece's vertices, turned into the room
     let piecesOff = 0;
     let sinceHit = 0;
@@ -845,6 +900,7 @@ export default {
     const detach = (pc: Piece, body: SoftBody, hit: Hit) => {
       const n = hit.normal;
       pc.state = P_FLYING;
+      pc.stress.w = 0;
       hullDirty = true;
       pc.pos.copy(pc.c).applyQuaternion(body.quat).add(body.pos);
       pc.quat.copy(body.quat);
@@ -879,10 +935,10 @@ export default {
     const triangle = new THREE.Triangle();
     const nearestPiece = (lp: THREE.Vector3, tier: number): Piece | null => {
       let best: Piece | null = null;
-      const radius = size * (tier === 4 ? 0.29 : tier === 3 ? 0.19 : 0.14);
+      const radius = size * (tier === 4 ? .44 : tier === 3 ? .32 : .24);
       let bestScore = Infinity;
       for (const pc of pieces) {
-        if (pc.state !== P_ATTACHED || (tier === 2 && pc.big)) continue;
+        if (pc.state !== P_ATTACHED) continue;
         if (pc.c.distanceToSquared(lp) > (pc.rad + radius) ** 2) continue;
         const positions = pc.geo.getAttribute('aRock');
         let dist2 = Infinity;
@@ -895,7 +951,7 @@ export default {
           if (dist2 < 1e-12) break;
         }
         if (dist2 > radius * radius) continue;
-        const score = Math.sqrt(dist2) + (tier >= 3 && !pc.big ? size * 0.06 : 0);
+        const score = Math.sqrt(dist2) + (tier >= 3 && !pc.big ? size * .09 : 0) - pc.stress.w * size * .06;
         if (score < bestScore) { bestScore = score; best = pc; }
       }
       return best;
@@ -914,7 +970,7 @@ export default {
       // 0 thud · 1 dust and a couple of chips · 2 a small fracture · 3 a real piece · 4 several.
       // Damage follows the speed into the wall. The steps sit lower than they would for a light
       // cube: at mass 2.5 a quick drag lands at about 1.5-2.5 and only a real fling passes 4.
-      const tier = speed < 0.7 ? 0 : speed < 1.6 ? 1 : speed < 2.4 ? 2 : speed < 4.4 ? 3 : 4;
+      const tier = speed < 0.7 ? 0 : speed < 1.25 ? 1 : speed < 2 ? 2 : speed < 3.8 ? 3 : 4;
       const power = Math.min(1, speed / 4.4);
       if (tier > 0) sinceHit = 0;
       // Two tangents of the (axis-aligned) wall.
@@ -922,18 +978,19 @@ export default {
       const t2x = n.y * t1z - n.z * t1y, t2y = n.z * t1x - n.x * t1z, t2z = n.x * t1y - n.y * t1x;
       const slide = hit.tangent;
 
-      // Dust: a ring that spreads along the wall and is gone in well under a second.
+      // Powder shears off in two uneven fans along the sliding direction.
       {
         const count = [2, 5, 8, 12, 18][tier];
-        const start = rnd() * Math.PI * 2;
+        const start = Math.atan2(slide.x*t2x+slide.y*t2y+slide.z*t2z,
+          slide.x*t1x+slide.y*t1y+slide.z*t1z) + rnd()*.6;
         const strong = tier === 4 ? 1.5 : 1;
         for (let k = 0; k < count; k++) {
           const i = dustCursor;
           dustCursor = (dustCursor + 1) % MAX_DUST;
-          const a = start + ((k + rnd() * 0.7) / count) * Math.PI * 2;
+          const a = start + (k % 3 === 0 ? Math.PI : 0) + (rnd()-.5)*2.1;
           const ca = Math.cos(a), sa = Math.sin(a);
           const dx = t1x * ca + t2x * sa, dy = t1y * ca + t2y * sa, dz = t1z * ca + t2z * sa;
-          const off = size * (0.08 + 0.14 * rnd());
+          const off = size * (.03 + .17 * rnd());
           const out = (0.3 + speed * 0.32) * (0.7 + rnd() * 0.6) * strong;
           const away = (0.05 + rnd() * 0.12) * strong;
           dPos[i * 3] = p.x + n.x * 0.05 + dx * off;
@@ -963,7 +1020,7 @@ export default {
         const a = rnd() * Math.PI * 2;
         const ca = Math.cos(a), sa = Math.sin(a);
         const off = size * (0.03 + 0.14 * rnd());
-        const out = (0.4 + speed * 0.4) * (0.35 + rnd() * 0.9);
+        const out = (0.4 + speed * 0.4) * (k<3 ? 1.78 : 0.35 + rnd() * 0.9);
         const away = 0.3 + speed * (0.15 + rnd() * 0.35);
         const dx = t1x * ca + t2x * sa, dy = t1y * ca + t2y * sa, dz = t1z * ca + t2z * sa;
         spawnChip(
@@ -988,6 +1045,19 @@ export default {
           detach(pc, frame.body, hit);
           bigOff = bigOff || pc.big;
         }
+      }
+
+      // Lighter knocks pre-crack the nearest joint. A heavy blow propagates
+      // pressure into a surviving neighbour, priming it for the next impact.
+      const joint = nearestPiece(hit.localPoint, tier);
+      if (joint) {
+        const strength = joint.stress.w + Math.min(.76, speed * .33);
+        const p = hit.localPoint;
+        joint.stress.set(p.x/size, p.y/size, p.z/size, strength);
+        if (strength >= 1 && tier < 3) {
+          detach(joint, frame.body, hit);
+          bigOff ||= joint.big;
+        } else joint.stress.w = Math.min(.99, strength);
       }
 
       // The room feels a substantial hit, and a little more when a big piece lets go.
@@ -1081,6 +1151,7 @@ export default {
           spin.x += pc.invI * cx * jn; spin.y += pc.invI * cy * jn; spin.z += pc.invI * cz * jn;
           if (floor && !pc.landed) {
             pc.landed = true;
+            if (vn < -.6) ctx.cue?.('stoneFall',pc.pos.x,Math.min(1,-vn*(pc.big ? .22 : .13)));
             if (pc.big && vn < -1.5) ctx.shake(0.1);
           }
           // Friction at the same corner.
@@ -1250,6 +1321,7 @@ export default {
           if (y < floor + seat) {
             y = floor + seat;
             if (vy < -0.7) {
+              if (vy < -1.35) ctx.cue?.('gravel',x,Math.min(.68,-vy*.12));
               vy = -vy * 0.3;
               vx *= 0.72; vz *= 0.72;
             } else {
@@ -1344,7 +1416,7 @@ export default {
           continue;
         }
         any = true;
-        dVel[i3] *= drag; dVel[i3 + 1] *= drag; dVel[i3 + 2] *= drag;
+        dVel[i3] *= drag; dVel[i3 + 1] = dVel[i3 + 1] * drag - dt*.68; dVel[i3 + 2] *= drag;
         dPos[i3] += dVel[i3] * dt; dPos[i3 + 1] += dVel[i3 + 1] * dt; dPos[i3 + 2] += dVel[i3 + 2] * dt;
         const g = 1 - Math.min(1, dAge[i] / 0.6);
         dParam[i3] = dScale[i] * (0.08 + 0.2 * (1 - g * g));
@@ -1361,6 +1433,7 @@ export default {
       color,
       fixedUpdate({ body }) {
         body.shapeSupport = shapeSupport;
+        feel.mass = remainingMass;
       },
       update(frame) {
         const dt = frame.dt;
@@ -1372,6 +1445,7 @@ export default {
         regenerate();
         if (debrisLive) updateDebris(dt, body);
         if (dustLive) updateDust(dt);
+        updateFractures();
         for (let i = 0; i < MAX_DECALS; i++) {
           if (decalLife[i] <= 0) continue;
           decalLife[i] -= dt;

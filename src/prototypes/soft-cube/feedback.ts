@@ -1,58 +1,246 @@
+import type { MaterialCue } from './skins/types';
 import type { Hit } from './physics';
 
-// Start/end pitch, decay in seconds, vibration in milliseconds.
-const profiles: Record<string, [number, number, number, number]> = {
-  soft: [145, 68, 0.11, 7],
-  water: [420, 940, 0.085, 5],
-  slime: [230, 57, 0.19, 10],
-  lava: [96, 40, 0.26, 14],
-  rock: [185, 43, 0.075, 20],
-  mercury: [240, 105, .18, 12],
-  prism: [1140, 890, .32, 9],
-  opal: [730, 515, .22, 7],
-  honey: [155, 45, .24, 11],
-  snow: [95, 55, .09, 6],
-  moss: [137, 86, .16, 5],
-  plasma: [630, 85, .16, 14],
-  galaxy: [84, 185, .38, 8],
-  aurora: [345, 590, .31, 6],
-  kintsugi: [1260, 1100, .21, 12],
+// Render one short mono clip per collision. Even a cascade of 25 fragments
+// costs one source and one panner, with no timers or per-grain audio nodes.
+const RATE = 24000;
+const TAU = Math.PI * 2;
+const random = Math.random;
+const pulse: Record<string, number[]> = {
+  soft: [7], water: [5], slime: [12, 42, 5], lava: [19, 28, 7],
+  rock: [26, 19, 9], timber: [17, 23, 6, 18, 5], mercury: [11, 30, 4],
+  prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
+  plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
 };
+
+function synth(out: Float32Array, skin: string, force: number, slide: number) {
+  const pitch = .94 + random() * .12;
+  // Damped resonances, with optional pitch bend for bubbles and elastic recoil.
+  // Times are seconds. The last few samples are below -60 dB.
+  function ring(at: number, hz: number, duration: number, level: number, end = hz, attack = .001) {
+    const n = Math.floor(duration * RATE);
+    const decay = Math.exp(-7 / n);
+    const step = TAU * pitch / RATE;
+    let omega = hz * step, phase = 0;
+    const bend = (end - hz) * step / n;
+    for (let i = 0, j = Math.floor(at * RATE); i < n && j < out.length; i++, j++) {
+      out[j] += Math.sin(phase) * level * Math.min(1, i / (attack * RATE));
+      phase += omega;
+      omega += bend;
+      level *= decay;
+    }
+  }
+  // Bandpass-filtered noise. Normalize the filter energy so that a muffled
+  // low-frequency thud carries as much weight as a bright fracture.
+  function grit(at: number, hz: number, duration: number, level: number, attack = .001, q = .72) {
+    const w = TAU * hz / RATE, alpha = Math.sin(w) / (2 * q);
+    const b = alpha / (1 + alpha), a1 = 2 * Math.cos(w) / (1 + alpha), a2 = 2 * b - 1;
+    const n = Math.floor(duration * RATE);
+    const decay = Math.exp(-6 / n);
+    level *= Math.sqrt(3 / b);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0, j = Math.floor(at * RATE); i < n && j < out.length; i++, j++) {
+      const x = random() * 2 - 1;
+      const y = b * (x - x2) + a1 * y1 + a2 * y2;
+      out[j] += y * level * Math.min(1, i / (attack * RATE));
+      level *= decay;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+    }
+  }
+  switch (skin) {
+    case 'rock': {
+      // Body blow, brittle edge failure, then grit dragging across masonry.
+      grit(0, 145, .24, .21);
+      ring(0, 98, .27, .46, 69);
+      ring(0, 237, .099, .27);
+      grit(.003, 1700, .048, .19 * force, .0003);
+      grit(.012, 780, .17 + .24 * slide, .044 + .08 * slide, .012);
+      break;
+    }
+    case 'stoneFall':
+      grit(0, 430, .115, .18);
+      ring(0, 262, .152, .21);
+      ring(.007, 617, .085, .12);
+      break;
+    case 'gravel': {
+      for (let i = 0; i < 2; i++) {
+        const hz = 680 + random() ** 2 * 2950;
+        const at = random() ** 2 * .043;
+        const amp = .065 + random() * .092;
+        for (let k = 0; k < 3; k++) {
+          const t = at + k * (.082 - .013 * k) * (1800 / (hz + 850));
+          grit(t, hz, .041, amp * .48 ** k, .0003);
+          ring(t, hz * .63, .055, amp * .5 ** k);
+        }
+      }
+      break;
+    }
+    case 'timber':
+      // Muffled plank modes underneath a staggered train of ripping fibres.
+      ring(0, 161, .143, .42);
+      ring(0, 417, .092, .25);
+      grit(0, 372, .139, .159);
+      grit(.019, 245, .39, .09, .034);
+      break;
+    case 'tear':
+      grit(0, 950, .186, .093);
+      for (let i = 0; i < 14 * force; i++) {
+        const t = .009 + random() ** 2 * (.09 + .13 * slide);
+        const hz = 440 + random() * 810;
+        grit(t, hz * 3, .039, .106, .0002);
+        ring(t, hz, .066, .14, hz * .58);
+      }
+      break;
+    case 'woodFall':
+      grit(0, 690, .102, .106);
+      ring(.005, 485, .068, .143, 720);
+      break;
+    case 'peel':
+      grit(0, 1030, .122, .116);
+      ring(.012, 110, .081, .27, 485);
+      ring(.074, 263, .132, .21, 92);
+      break;
+    case 'drip':
+      ring(0, 282, .074, .23, 813);
+      grit(.003, 510, .085, .08);
+      break;
+    case 'water':
+      grit(0, 265, .32, .19);
+      grit(.007, 3400, .57, .082, .048);
+      for (let i = 0; i < 26 * force; i++) {
+        const hz = 432 + random() ** 2 * 2860;
+        ring(.016 + random() ** 2 * .42, hz, .052, .04 + random() * .09, hz * 1.64);
+      }
+      break;
+    case 'slime':
+      grit(0, 460, .15, .167);
+      ring(0, 154, .235, .42, 42);
+      for (let i = 0; i < 6; i++) {
+        const hz = 115 + random() * 160;
+        ring(.04 + random() * .21, hz, .098, .19, hz * 3.8);
+      }
+      break;
+    case 'honey':
+      grit(.003, 267, .262, .11, .014);
+      ring(.004, 117, .35, .39, 50, .012);
+      ring(.157, 185, .254, .24, 68, .018);
+      ring(.325, 246, .121, .149, 497);
+      break;
+    case 'lava':
+      grit(0, 101, .68, .207);
+      grit(.021, 3260, .65, .053, .075);
+      for (let i = 0; i < 17 * force; i++) grit(random() * .5, 1300 + random() * 4000, .024, .135);
+      break;
+    case 'snow':
+      grit(0, 180, .232, .119, .009);
+      grit(.02, 4000, .37, .036, .042);
+      for (let i = 0; i < 23; i++) grit(.004 + random() * .117, 890 + random() * 1750, .027, .04);
+      break;
+    case 'moss':
+      grit(0, 145, .22, .123, .009);
+      for (let i = 0; i < 9; i++) grit(random() * .206, 1800 + random() * 3900, .135, .041, .008);
+      break;
+    case 'mercury':
+      ring(0, 221, .137, .41, 109);
+      for (let i = 0; i < 7; i++) {
+        const hz = 394 + i * i * 48;
+        ring(.016 + i * .03, hz, .137, .2 / (1 + i * .42), hz * 1.6);
+      }
+      break;
+    case 'prism':
+      grit(0, 5420, .062, .088);
+      for (const hz of [1218, 2227, 3640, 5223]) ring(0, hz, .72, 238 / hz);
+      for (let i = 0; i < 8 * force; i++) ring(random() * .29, 3000 + random() * 3100, .114, .058);
+      break;
+    case 'opal':
+      ring(0, 389, .32, .26);
+      for (const hz of [776, 781, 1171]) ring(.012, hz, .61, .154, hz, .032);
+      break;
+    case 'kintsugi':
+      grit(0, 1810, .059, .117);
+      for (const hz of [571, 931, 1490, 2763]) ring(0, hz, .27, 154 / hz);
+      ring(.072, 1877, .41, .082);
+      break;
+    case 'plasma':
+      grit(0, 815, .154, .139);
+      for (let i = 0; i < 12; i++) grit(random() ** 2 * .185, 4670, .013, .142, .00015);
+      ring(.003, 673, .199, .241, 42);
+      break;
+    case 'galaxy':
+      ring(0, 104, .86, .46, 33);
+      grit(.017, 212, .75, .104, .068);
+      for (let i = 0; i < 9; i++) ring(random() * .31, 1350 + random() * 1600, .26, .039, 430, .026);
+      break;
+    case 'aurora':
+      grit(0, 1670, .69, .074, .081);
+      for (const hz of [293, 440, 587, 887]) ring(.009, hz, .88, .168, hz * 1.18, .092);
+      break;
+    default:
+      grit(0, 218, .138, .136, .007);
+      ring(.003, 129, .159, .296, 66, .009);
+  }
+  for (let i = 0; i < out.length; i++) {
+    const x = out[i];
+    out[i] = .67 * force * x / (1 + Math.abs(x));
+  }
+}
 
 export function impactFeedback(options: { sound: boolean; haptics: boolean }, root: HTMLElement, signal: AbortSignal) {
   let audio: AudioContext | undefined;
   let last = -Infinity;
+  const playing = new Set<AudioBufferSourceNode>();
+  const stop = () => {
+    for (const voice of playing) voice.stop();
+    playing.clear();
+  };
   if (window.AudioContext) {
     const unlock = () => {
-      if (!options.sound) return;
-      audio ??= new AudioContext();
-      if (audio.state === 'suspended') void audio.resume().catch(() => {});
+      if (!options.sound) return stop();
+      try {
+        audio ??= new AudioContext();
+        if (audio.state !== 'running') void audio.resume().catch(() => {});
+      } catch { /* Audio unavailable, keep the gesture usable. */ }
     };
-    root.addEventListener('pointerdown', unlock, { signal });
-    root.addEventListener('change', unlock, { signal });
-    signal.addEventListener('abort', () => void audio?.close(), { once: true });
+    for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, unlock, { signal });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
+    signal.addEventListener('abort', () => { stop(); void audio?.close(); }, { once: true });
   }
-  return (skin: string, hits: Hit[], time: number, calm: boolean) => {
-    if (!hits.length || time - last < 0.1 || (!audio && !options.haptics)) return;
-    let speed = 0;
-    for (const hit of hits) speed = Math.max(speed, hit.speed);
-    if (speed < 1.2) return;
+  function impact(skin: string, hits: Hit[], time: number, calm: boolean, halfWidth: number) {
+    if (!hits.length || time - last < .089 || (!audio && !options.haptics)) return;
+    const hit = hits.reduce((a, b) => a.speed > b.speed ? a : b);
+    if (hit.speed < .68) return;
     last = time;
-    const strength = Math.min(1, speed / 6);
-    const [start, end, decay, pulse] = profiles[skin] ?? profiles.soft;
-    if (options.haptics && !calm && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Math.round(pulse * strength));
-    if (!options.sound || audio?.state !== 'running') return;
-    const t = audio.currentTime;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = skin === 'rock' || skin === 'lava' ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(start, t);
-    osc.frequency.exponentialRampToValueAtTime(end, t + decay * 0.7);
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(0.09 * strength, t + 0.004);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + decay);
-  };
+    const force = Math.min(1, hit.speed / 5.4);
+    if (options.haptics && !calm && navigator.userActivation?.hasBeenActive && force > .23) {
+      const pattern = pulse[skin] ?? pulse.soft;
+      navigator.vibrate?.(pattern.map((v, i) => i % 2 ? v : Math.max(7, Math.round(v * force))));
+    }
+    play(skin,hit.point.x / halfWidth,force,Math.min(1,hit.tangent.length()/4),.9);
+  }
+  const recent = new Map<MaterialCue,number>();
+  function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
+    const now = performance.now();
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' ? 58 : 100)) return;
+    recent.set(event,now);
+    if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
+      navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);
+    }
+    play(event,pan,force,0,.31);
+  }
+  function play(skin:string,x:number,force:number,slide:number,duration:number) {
+    if (!options.sound || audio?.state !== 'running' || document.hidden || playing.size>=18) return;
+    const buffer = audio.createBuffer(1, Math.ceil(duration * RATE), RATE);
+    synth(buffer.getChannelData(0), skin, force, slide);
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    if (audio.createStereoPanner) {
+      const pan = audio.createStereoPanner();
+      pan.pan.value = .62 * Math.min(1,Math.max(-1,x));
+      source.connect(pan).connect(audio.destination);
+    } else source.connect(audio.destination);
+    source.onended = () => playing.delete(source);
+    playing.add(source);
+    source.start();
+  }
+  return { impact, cue, stop };
 }

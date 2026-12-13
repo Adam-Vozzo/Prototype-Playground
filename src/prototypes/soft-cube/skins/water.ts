@@ -72,7 +72,7 @@ ${waveGlsl}
 ${surfGlsl}
 void main() {
   vec3 p = position;
-  float amp = uSize * (0.024 + 0.071 * uSlosh);
+  float amp = uSize * (0.054 + 0.066 * uSlosh);
   p += normal * wave(position / uSize, uWaveT) * amp;
   // The vortex pulls the view-facing surface down into a dimple.
   float face = smoothstep(0.02, 0.50, dot(normal, uAxis));
