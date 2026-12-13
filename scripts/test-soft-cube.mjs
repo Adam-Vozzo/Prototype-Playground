@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Quaternion, Vector3 } from 'three';
 import { SoftBody } from '../src/prototypes/soft-cube/physics.ts';
+import { motionAngle, rotateSample } from '../src/prototypes/soft-cube/motion.ts';
 import { snowSurface } from '../src/prototypes/soft-cube/skins/snowSurface.ts';
 import { waterSpray } from '../src/prototypes/soft-cube/skins/waterSpray.ts';
 import { waterBreakup } from '../src/prototypes/soft-cube/skins/waterBreakup.ts';
@@ -152,3 +153,26 @@ console.log('Snow fracture, contact volume and regrowth passed');
   assert.equal(scene.children.length, 0);
   console.log('Water breakup threshold, reuse and cleanup passed');
 }
+
+// A rightward roll and an upward pitch must remain on their respective
+// screen axes even when a browser pre-rotates samples or reports stale metadata.
+for (const [reported, legacy, landscape, down, right, expected] of [
+  [0, 0, false, [0,-9], [1,0], 0],
+  [90, 90, true, [-9,0], [0,-1], 90],
+  [270, -90, true, [9,0], [0,1], 270],
+  [180, 180, false, [0,9], [-1,0], 180],
+  [0, -90, true, [0,0], [0,1], 270],
+  [90, 90, true, [0,-9], [1,0], 0],
+  [0, undefined, true, [-9,0], [0,-1], 90],
+]) {
+  const angle = motionAngle(reported, legacy, landscape, ...down);
+  assert.equal(angle, expected);
+  const lateral = {x:right[0], y:right[1]};
+  const vertical = {x:-right[1], y:right[0]};
+  rotateSample(lateral, angle);
+  rotateSample(vertical, angle);
+  assert.ok(lateral.x === 1 && lateral.y === 0);
+  assert.ok(vertical.x === 0 && vertical.y === 1);
+}
+console.log('Portrait, landscape, pre-rotated and stale orientation samples passed');
+assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-up preserves calibration');
