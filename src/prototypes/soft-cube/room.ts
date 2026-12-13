@@ -143,6 +143,32 @@ void main() {
   vec3 P = vWorld;
   vec3 N = normalize(vN);
 
+  // Warp the lighting, panel and moving shadow together under the surge.
+  float surge=0.;
+  if (uEnvironment>3.5 && uPost>.5) {
+    for(int i=0;i<2;i++){
+      float t=uAges[i];
+      if(t>1.25) continue;
+      vec3 d=vWorld-uStrikes[i].xyz;
+      float r=length(d);
+      float force=uStrikes[i].w*smoothstep(0.,.10,t)*(1.-smoothstep(.12,1.25,t));
+      force*=1.-smoothstep(.25,1.45,r);
+      float a=force*(1.7+.25*sin(15.*r-13.*t));
+      vec3 q=d-N*dot(N,d);
+      vec3 curled=q*cos(a)+cross(N,q)*sin(a);
+      // Fade the displacement at shared edges. Use room coordinates
+      // for the moving caustic so neighbouring faces agree at each seam.
+      vec3 margin=uHalf-abs(vWorld)+abs(N);
+      P+=(curled-q)*smoothstep(.0,.32,min(margin.x,min(margin.y,margin.z)));
+      float flow=dot(d,vec3(3.,4.,5.))*cos(a)+dot(d,vec3(5.,-3.,2.))*sin(a);
+      float eddy=dot(d,vec3(-6.,3.,5.))*cos(a)+dot(d,vec3(2.,5.,-3.))*sin(a);
+      float caustic=sin(flow*1.7+sin(eddy*2.-5.*t)+r*11.-9.*t);
+      caustic+=sin(eddy*2.6+cos(flow*1.7+r*8.)-6.*t);
+      surge+=force*pow(.5+.25*caustic,4.);
+    }
+    P=clamp(P,-uHalf,uHalf);
+  }
+
   // ---- the panel: smooth irradiance from fixed samples, shadow from jittered ones ----
   vec3 pB = (uBoxInv * vec4(P, 1.0)).xyz;
   vec3 nB = normalize((uBoxInv * vec4(N, 0.0)).xyz);
@@ -301,7 +327,8 @@ void main() {
   // Roll the light change around the room according to distance from the
   // contact. In Galaxy the shell opens onto a distant sky, viewed through
   // the moving camera, while the fracture edges stay fixed in room space.
-  if (uPost > .5 && min(uAges.x,uAges.y)<2.65) {
+  col+=vec3(.20,.58,.77)*surge;
+  if (uEnvironment < 3.5 && uPost > .5 && min(uAges.x,uAges.y)<2.65) {
     float dusk=0., light=0., lip=0., breach=0., wash=0.;
     for (int i=0;i<2;i++) {
       float age=uAges[i];

@@ -7,6 +7,10 @@ const shared = /* glsl */`
 uniform vec4 uDents[4];
 uniform float uClock;
 uniform vec3 uRoom;
+#ifdef HONEY
+ uniform vec4 uAnchor;
+ varying float vPull;
+#endif
 varying vec3 vP, vN, vW;
 varying float vPress;
 float hash3(vec3 p){
@@ -55,6 +59,25 @@ void main(){
  vN=normalize(transpose(mat3(viewMatrix))*normalMatrix*normal);
  #ifdef HONEY
    world.y-=.032*(1.-abs(vN.y));
+   // Draw the neck out of the existing surface. Map a cone of directions
+   // onto a sagging taper, keeping its shoulder and reflections continuous.
+   vec3 centre=modelMatrix[3].xyz;
+   vec3 delta=uAnchor.xyz-centre;
+   float len=max(.001,length(delta));
+   vec3 axis=delta/len;
+   vec3 rel=world-centre;
+   float along=dot(rel,axis);
+   vec3 radial=rel-axis*along;
+   float angle=length(normalize(rel)-axis);
+   float t=1.-smoothstep(.085,.76,angle);
+   float pull=uAnchor.w*smoothstep(.34,.72,len);
+   vPull=t*pull;
+   float sag=4.*t*(1.-t);
+   world+=axis*(len-along)*vPull;
+   world-=radial*pull*(.66*sag+.25*t);
+   world.y-=pull*sag*min(.19,.13*len);
+   // The surface normal turns outwards along the stretched neck.
+   vN=normalize(mix(vN,normalize(radial+.001*axis),pull*smoothstep(.0,.35,t)*(1.-smoothstep(.87,1.,t))));
  #endif
  vW=clamp(world,-uRoom+.002,uRoom-.002);
  gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
@@ -80,24 +103,25 @@ type Kind = 'MOSS' | 'SNOW' | 'HONEY';
 export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number): Skin {
   const snow = kind === 'SNOW', honey = kind === 'HONEY';
   const dents = Array.from({length:4}, () => new THREE.Vector4(0,0,0,0));
+  const anchor = new THREE.Vector4(0,0,0,0);
+  let releaseAge=1;
   const clock = { value:0 };
   const material = new THREE.ShaderMaterial({
     defines: { [kind]: 1 },
-    uniforms: { uClock:clock, uRoom:{ value:ctx.half }, uDents:{ value:dents } },
+    uniforms: { uAnchor:{value:anchor}, uClock:clock, uRoom:{ value:ctx.half }, uDents:{ value:dents } },
     vertexShader, fragmentShader: fragment + shade + `
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
   });
-  const object = new THREE.Mesh(denseRoundedBox(ctx.size,ctx.radius,honey ? 32 : ctx.quality === 0 ? 30 : 46), material);
+  const object = new THREE.Mesh(denseRoundedBox(ctx.size,ctx.radius,honey ? 56 : ctx.quality === 0 ? 30 : 46), material);
   const wake = snow ? powderWake(ctx.scene) : null;
   const crust = snow ? snowSurface(object.geometry) : null;
   const bits = Array.from({length:honey ? 64 : snow ? 620 : 224}, () => ({
     p:new THREE.Vector3(), v:new THREE.Vector3(), life:0, size:0, spin:0, grounded:false, base:0, age:0, bounce:0,
-    tether:false, source:new THREE.Vector3(),
   }));
-  const geo = honey ? new THREE.SphereGeometry(1,12,8) : new THREE.IcosahedronGeometry(1,snow && ctx.quality>0 ? 1 : 0);
+  const geo = honey ? new THREE.SphereGeometry(1,20,14) : new THREE.IcosahedronGeometry(1,snow && ctx.quality>0 ? 1 : 0);
   if(snow) {
     // Uneven, softly lit clumps rather than identical planar facets.
     const attr=geo.attributes.position;
@@ -124,7 +148,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
         vec3 N=normalize(n), V=normalize(cameraPosition-world);
         float edge=1.-clamp(dot(N,V),0.,1.);
         vec3 R=reflect(-V,N);
-        vec3 col=mix(vec3(.61,.079,.002),vec3(1.,.48,.028),edge+.12*N.y);
+        vec3 col=mix(vec3(.8,.18,.004),vec3(1.,.52,.06),edge+.12*N.y);
         col+=vec3(1.,.76,.24)*pow(edge,3.)*.55;
         col+=vec3(1.6,1.38,.88)*smoothstep(.88,.99,R.y);
         col+=vec3(.51,.24,.03)*pow(max(0.,-R.y),6.);
@@ -135,7 +159,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
   }) : new THREE.MeshStandardMaterial({
     color: snow ? 0xaccbe6 : 0x659032, roughness:honey ? .13 : .85,
   });
-  const motes = new THREE.InstancedMesh(geo,mat,bits.length+(honey ? bits.length*5 : 0));
+  const motes = new THREE.InstancedMesh(geo,mat,bits.length);
   motes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   motes.count=0;
   motes.frustumCulled=false;
@@ -163,7 +187,6 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
   shadows.frustumCulled=false;
   ctx.scene.add(motes,shadows);
   const stamp=new THREE.Object3D(), room=ctx.half;
-  const tangent = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
   const tintScale = new THREE.Color();
   let next=0, slot=0, shed=0, shedCredit=0;
   const shedPoint=new THREE.Vector3(), point=new THREE.Vector3(), normal=new THREE.Vector3();
@@ -174,7 +197,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
   function spawn(size:number, life:number) {
     const b=bits[next++%bits.length];
     b.size=size; b.life=life;
-    b.tether=false; b.grounded=false; b.spin=Math.random()*6.28;
+    b.grounded=false; b.spin=Math.random()*6.28;
     b.age=b.bounce=b.base=0;
     return b;
   }
@@ -183,6 +206,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
     for(const b of bits) b.life=0;
     motes.count=shadows.count=0;
     wake?.flush(1);
+    anchor.w=0; releaseAge=1;
     cooldown.clear(); lastPress.clear(); shed=shedCredit=0;
   }
   return {
@@ -191,6 +215,17 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
     fixedUpdate({body}) { if(crust) body.shapeSupport=crust.support; },
     update({body,dt,time,quality,reducedMotion}){
       if(!reducedMotion) clock.value+=dt;
+      if(honey) {
+        const c=body.contactList.find(c=>c.attached&&!c.front);
+        if(reducedMotion) {anchor.w=0;releaseAge=1;}
+        else if(c){
+          releaseAge=0;
+          anchor.set(c.anchor.x,c.anchor.y,c.anchor.z,1);
+        } else {
+          releaseAge+=dt;
+          anchor.w=1-THREE.MathUtils.smoothstep(releaseAge,.16,.65);
+        }
+      }
       for(const d of dents) d.w*=Math.exp(-dt*(snow ? .29 : honey ? 2.1 : .38));
       crust?.recover(dt);
       for(const h of body.hits){
@@ -205,7 +240,7 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
         }
         lastPress.set(h.surface,time+.16);
         dents[slot++%4].set(h.localPoint.x,h.localPoint.y,h.localPoint.z,strength);
-        const budget = snow ? 196*Math.sqrt(removed ?? 0)*(quality===0 ? .66 : 1) : honey ? 7 : 67;
+        const budget = snow ? 196*Math.sqrt(removed ?? 0)*(quality===0 ? .66 : 1) : honey ? 4 : 67;
         const n=Math.ceil(budget*strength*(reducedMotion ? .24 : .60+.2*quality));
         for(let i=0;i<n;i++){
           const r=snow ? (i%17===0 ? .045+.041*Math.random() : .008+.025*Math.random()**2) :
@@ -219,8 +254,6 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
             b.v.y+=Math.random()*1.55*strength;
             b.v.z+=Math.sin(i*2.4)*strength*1.52;
             if(i%2===0) {
-              b.tether=true;
-              b.source.copy(h.localPoint);
               b.v.y-=1.45;
             }
           } else {
@@ -249,7 +282,6 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
             const b=spawn(honey ? .045 : .011+.033*Math.random(),4);
             if(crust) body.localToWorld(crust.sample(point),b.p);
             else b.p.copy(c.point).addScaledVector(c.normal,b.size);
-            if(honey){b.tether=true;b.source.copy(c.localPoint);}
             b.v.randomDirection().multiplyScalar(honey ? .07 : .92);
             b.v.addScaledVector(c.normal,Math.abs(b.v.dot(c.normal)));
           }
@@ -266,13 +298,12 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
           }
         }
       }
-      // At separation a portion of the thinning neck falls from its lowest
-      // point and takes the outgoing motion of the cube with it.
+      // At separation a portion of the thinning neck falls from the wall
+      // end and takes the outgoing motion of the cube with it.
       if(honey && !reducedMotion) for(const c of body.contactList){
         if(!c.released || c.front || c.stretch<.09)continue;
         const b=spawn(.071,4);
-        b.p.lerpVectors(c.anchor,c.attachPoint,.5);
-        b.p.y-=.086*c.stretch;
+        b.p.copy(c.anchor).addScaledVector(c.normal,b.size);
         b.v.copy(body.vel).multiplyScalar(.32).addScaledVector(c.normal,.08);
 
       }
@@ -283,7 +314,6 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
         b.life-=dt; b.age+=dt;
         if(b.life<=0)continue;
         if(!b.grounded){
-          if(b.tether) b.v.multiplyScalar(Math.exp(-dt*.88));
           if(kind==='MOSS') b.v.x+=dt*1.8*Math.sin(time*8+b.spin);
           const powder=snow && b.size<.034;
           b.v.y-=dt*(honey ? 6 : snow ? (powder ? 3.3 : 7.2) : 2.5);
@@ -323,28 +353,9 @@ export function garden(ctx: SkinContext, kind: Kind, shade: string, tint: number
           }
         }
         const r=b.size*THREE.MathUtils.smoothstep(b.life,0,.85);
-        if(b.tether){
-          // Thin the neck into a filament. Pinch it off before the droplet lands.
-          body.localToWorld(b.source,point);
-          tangent.subVectors(b.p,point);
-          const length=tangent.length();
-          if(b.grounded || b.age>.83 || length>1.24) b.tether=false;
-          else if(length>.05){
-            const pinch=(1-THREE.MathUtils.smoothstep(length,.32,1.28))*(1-THREE.MathUtils.smoothstep(b.age,.48,.88));
-            stamp.quaternion.setFromUnitVectors(up,tangent.normalize());
-            for(let k=0;k<5;k++){
-              const t=(k+.5)/5;
-              stamp.position.lerpVectors(point,b.p,t);
-              const width=(r*.44+.006+.06*(2*t-1)**4)*pinch;
-              stamp.scale.set(width,length*.22,width);
-              stamp.updateMatrix();
-              motes.setMatrixAt(count++,stamp.matrix);
-            }
-          }
-        }
         stamp.position.copy(b.p);
         if(b.grounded){
-          const spread=honey ? 1+1.32*THREE.MathUtils.smoothstep(b.age,0,.58) : 1;
+          const spread=honey ? 1+.87*THREE.MathUtils.smoothstep(b.age,0,.58) : 1;
           const height=r*(honey ? .85/(spread*spread) : snow ? .77 : .18);
           const cell=Math.floor(15.99*(1+b.p.x/room.x))+32*Math.floor(15.99*(1+b.p.z/room.z));
           if(snow) {

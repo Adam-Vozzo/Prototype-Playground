@@ -4,7 +4,7 @@
  * The body is opaque to the renderer but shades itself as deep, clear water: it refracts the
  * view ray through the cube and shades the (analytic) room behind it, absorbs red with depth,
  * reflects the room, and intersects the ray with a tapered whirlpool funnel whose mouth is a
- * real dimple in the top face (the vertex shader pulls the surface down around the vortex axis
+ * real dimple in the view-facing surface (the vertex shader pulls the surface down around the vortex axis
  * and tilts it with the slosh). Hard hits throw a crown, a thin sheet that tears into drops,
  * and leave the wall wet: slightly darker and glossy, drying from the edge in.
  */
@@ -19,8 +19,8 @@ const ROOT_STEPS = [3, 4, 6]; // per half of the ray: 6 / 8 / 12 samples of the 
 const BUBBLES = 6;
 const MAX_DECALS = 48;
 const CROWNS = 4;
-const CROWN_SEG = 32;
-const CROWN_ROWS = 6;
+const CROWN_SEG = 112;
+const CROWN_ROWS = 24;
 const GRAVITY = 7.5;
 
 // A slow, rolling scalar field over the cube: the surface wobble and its ripple normals.
@@ -37,6 +37,9 @@ float wave(vec3 p, float t) {
 // along that axis (in half-cube units). A wide bowl, a steep throat, and the slosh tilt.
 const surfGlsl = /* glsl */ `
 uniform vec3 uAxis;
+uniform vec3 uB1;
+uniform vec3 uB2;
+uniform float uPhase;
 uniform vec3 uOff;
 uniform vec3 uTilt;
 uniform float uDip;
@@ -46,7 +49,13 @@ float surfH(vec3 x) {
   float r2 = dot(rv, rv);
   float bowl = 1.0 - smoothstep(0.0, 0.74, sqrt(r2));
   float dip = uDip * (0.45 * bowl * bowl + 0.55 * exp(-r2 / 0.04));
-  return dot(rv, uTilt) * (1.0 - smoothstep(0.7, 1.1, sqrt(r2))) - dip;
+  // Spiral ridges bend both the reflected panel and the transmitted room.
+  float r = sqrt(r2);
+  float a = atan(dot(rv,uB2),dot(rv,uB1)+1e-6);
+  float crest = 3.0*a - 7.0*log(r+.09) - uPhase;
+  float ripple = sin(crest + .42*sin(2.*a+r*6.)) + .23*sin(2.*crest-a);
+  float swell = smoothstep(.05,.28,r)*(1.-smoothstep(.55,1.,r));
+  return .067*uDip*ripple*swell + dot(rv, uTilt) * (1.0 - smoothstep(0.7, 1.1, sqrt(r2))) - dip;
 }
 `;
 
@@ -55,6 +64,7 @@ uniform vec3 uHalf;
 uniform vec3 uCentre;
 uniform vec3 uPenPos;
 uniform vec3 uPenNeg;
+uniform vec4 uSurge;
 uniform float uSize;
 uniform float uWaveT;
 uniform float uSlosh;
@@ -68,8 +78,8 @@ void main() {
   vec3 p = position;
   float amp = uSize * (0.015 + 0.047 * uSlosh);
   p += normal * wave(position / uSize, uWaveT) * amp;
-  // The vortex pulls the top face down into a dimple.
-  float face = smoothstep(0.5, 0.92, dot(normal, uAxis));
+  // The vortex pulls the view-facing surface down into a dimple.
+  float face = smoothstep(0.02, 0.50, dot(normal, uAxis));
   p += uAxis * surfH(position / (uSize * 0.5)) * uSize * 0.5 * face;
   vLocal = p;
   vRest = position;
@@ -89,6 +99,13 @@ void main() {
   w.yz += rel.yz * sp.x;
   w.xz += rel.xz * sp.y;
   w.xy += rel.xy * sp.z;
+  // Turn and flare the leading shoulder into the rolling sheet. Keep
+  // the far side heavy so it looks like a wave running through the body.
+  vec3 axis = uSurge.xyz;
+  vec3 offset = w.xyz-uCentre;
+  float nearWall = 1.-smoothstep(-.46,.33,dot(offset,axis));
+  vec3 radial = offset-axis*dot(offset,axis);
+  w.xyz += uSurge.w*nearWall*(.37*radial+.65*cross(axis,radial)-.08*axis);
   float gap = 0.004;
   w.xyz = clamp(w.xyz, -uHalf + gap, uHalf - gap);
 
@@ -97,29 +114,7 @@ void main() {
 }
 `;
 
-const bodyFragment = /* glsl */ `
-uniform vec3 uHalf;
-uniform vec2 uPanel;
-uniform mat4 uInvModel;
-uniform float uSize;
-uniform float uWaveT;
-uniform float uSlosh;
-uniform vec3 uB1;
-uniform vec3 uB2;
-uniform float uPhase;
-uniform float uSwirl;
-uniform float uMouth;
-uniform vec3 uCentre;
-uniform vec4 uBub[BUBS];
-varying vec3 vWorld;
-varying vec3 vLocal;
-varying vec3 vRest;
-varying vec3 vNl;
-${waveGlsl}
-${surfGlsl}
-
-const vec3 ABSORB = vec3(1.35, 0.38, 0.12);
-
+const roomGlsl = /* glsl */ `
 // The room, shaded the way room.ts does but with one light sample: good enough to be
 // seen bent through water. o must be inside the room.
 vec3 roomColor(vec3 o, vec3 d) {
@@ -155,6 +150,31 @@ vec3 roomColor(vec3 o, vec3 d) {
   return col;
 }
 
+`;
+
+const bodyFragment = /* glsl */ `
+uniform vec3 uHalf;
+uniform vec2 uPanel;
+uniform mat4 uInvModel;
+uniform float uSize;
+uniform float uWaveT;
+uniform float uSlosh;
+
+uniform float uSwirl;
+uniform float uMouth;
+uniform vec3 uCentre;
+uniform vec4 uBub[BUBS];
+varying vec3 vWorld;
+varying vec3 vLocal;
+varying vec3 vRest;
+varying vec3 vNl;
+${waveGlsl}
+${surfGlsl}
+
+const vec3 ABSORB = vec3(1.35, 0.38, 0.12);
+
+${roomGlsl}
+
 float field(vec3 p) {
   return wave(p, uWaveT) + 0.22 * wave(p * 3.1 + 7.3, uWaveT * 1.6);
 }
@@ -169,11 +189,11 @@ float funnel(vec3 x) {
   float hg = dot(x, uAxis);
   return length(x - uAxis * hg) - coreR(hg);
 }
-// Two spiral foam arms, thick in places and thin in others.
+// Three spiral foam arms, thick in places and thin in others.
 float arms(float ang, float r, float hg) {
   // Radius grows with height on the funnel. Wind both terms the same way so
   // the foam wraps around the throat instead of running straight down it.
-  float tw = 2.0 * ang - uPhase - 4.0 * log(r + 0.05) - 7.0 * (hg - 1.0);
+  float tw = 3.0 * ang - uPhase - 7.0 * log(r + 0.09) + .42*sin(2.*ang+r*6.) - 7.0 * (hg - 1.0);
   float c = 0.5 + 0.5 * cos(tw);
   float k = mix(2.0, 7.0, 0.5 + 0.5 * sin(ang - uPhase * 0.35 + 6.0 * r));
   return pow(max(c, 0.0), k) * (0.8 + 0.2 * sin(9.0 * ang + 14.0 * r + uPhase * 0.5));
@@ -193,7 +213,7 @@ void main() {
   g /= e;
   g -= nl * dot(g, nl);
   vec3 xr = vRest / h;
-  float face = smoothstep(0.5, 0.92, dot(nl, uAxis));
+  float face = smoothstep(0.02, 0.50, dot(nl, uAxis));
   float e2 = 0.03;
   float s0 = surfH(xr);
   vec3 gs = (vec3(surfH(xr + vec3(e2, 0.0, 0.0)), surfH(xr + vec3(0.0, e2, 0.0)), surfH(xr + vec3(0.0, 0.0, e2))) - s0) / e2;
@@ -332,7 +352,7 @@ void main() {
   col *= mix(vec3(0.62, 0.78, 0.90), vec3(1.0), smoothstep(0.0, 0.75, lift)); // darker toward the bottom
   // The dimple reads as depth: bluer and darker toward the throat, with the foam arms on top.
   float dipN = clamp(-s0 / max(uDip, 1e-3), 0.0, 1.0) * face;
-  col *= mix(vec3(1.0), vec3(0.42, 0.68, 0.90), dipN * 0.8);
+  col *= mix(vec3(1.0), vec3(0.08, 0.31, 0.60), dipN);
   col *= mix(vec3(1.0), vec3(0.06, 0.36, 0.70), om2 * om2); // depth colour gathers at the edges
   col = mix(col, refl, F);
   vec3 xs = xr - uOff;
@@ -340,7 +360,7 @@ void main() {
   float rs = length(rs3);
   float armS = arms(atan(dot(rs3, uB2), dot(rs3, uB1)), rs, 1.0) * face
     * smoothstep(0.06, 0.2, rs) * (1.0 - smoothstep(0.5, 0.92, rs));
-  col = mix(col, vec3(0.92, 0.98, 1.0), clamp(armS * 1.3, 0.0, 1.0) * 0.8 * clamp(uSwirl, 0.0, 1.0));
+  col = mix(col, vec3(0.92, 0.98, 1.0), clamp(armS, 0.0, 1.0) * 0.48 * clamp(uSwirl, 0.0, 1.0));
   // A glint from the panel that stays alive on the ripples.
   vec3 Lk = normalize(vec3(0.0, uHalf.y, 0.0) - vWorld);
   float sd = max(dot(reflect(V, N), Lk), 0.0);
@@ -389,54 +409,61 @@ void main() {
 }
 `;
 
-// The crown: a ring of thin sheet that rises out of the contact, leans outward, and tears.
+// A filled radial sheet. The centre follows the retreating cube briefly,
+// then drains against the wall while the free edge curls back into the room.
 const crownVertex = /* glsl */ `
-uniform float uAge;
-uniform float uSeed;
-uniform float uN;
-uniform float uR;
-uniform float uH;
-varying float vV;
-varying float vA;
-varying float vF;
+uniform float uAge, uSeed, uN, uR, uH;
+uniform vec3 uHalf, uCentre;
+varying vec3 vWorld;
+varying float vRadius;
 void main() {
-  float a = position.x;
-  float v = position.y;
-  float gr = min(uAge / 0.08, 1.0);
-  float grow = 1.0 - (1.0 - gr) * (1.0 - gr);
-  float late = max(uAge - 0.08, 0.0);
-  float c = 0.5 + 0.5 * sin(a * uN + uSeed * 6.2832);
-  float uneven = 0.6 + 0.4 * sin(a * 3.0 + uSeed * 17.0);
-  float fing = c * (0.4 + 0.6 * c) * uneven;
-  float H = uH * (0.22 + 0.78 * fing) * (0.25 + 0.75 * grow) * (1.0 + 1.6 * late);
-  float R = uR * (0.6 + 0.4 * grow + 1.5 * late);
-  float lean = 0.4 + 2.2 * late + 0.5 * v;
-  vec3 p = vec3(cos(a), sin(a), 0.0) * (R + v * H * lean) + vec3(0.0, 0.0, v * H + 0.004);
-  vV = v;
-  vA = a;
-  vF = fing;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  float a = position.x, v = position.y;
+  float grow = 1. - pow(1.-min(uAge/.105,1.),2.);
+  float drain = smoothstep(.16,.72,uAge);
+  float curl = grow*(1.-smoothstep(.14,.53,uAge));
+  float twist = (.18+uAge*2.)*(1.-v*v);
+  float c = .5+.5*sin(a*uN+uSeed*6.2832);
+  float uneven = .6+.4*sin(a*3.+uSeed*17.);
+  float finger = c*c*uneven;
+  float radius = uR*(.32+.68*grow+.14*drain);
+  float edge = smoothstep(.36,1.,v);
+  float r = v*radius*(1.+edge*(.09*sin(a*5.+uSeed*23.)+.08*sin(3.*a+uSeed)));
+  r += uH*curl*(.58*finger+.17)*edge*edge;
+  float h = .025 + .046*(1.-v*v) + curl*uH*pow(v,5.)*(.19+.89*finger);
+  h += .022*v*(1.-drain)*sin(3.*a+twist*4.+v*8.-uAge*12.);
+  vec3 p = vec3(r*cos(a+twist),r*sin(a+twist),max(.006,h));
+  vec3 delta = uCentre-modelMatrix[3].xyz;
+  float join = (1.-smoothstep(.0,.67,v))*(1.-smoothstep(.16,.44,uAge));
+  vec3 w = (modelMatrix*vec4(p,1.)).xyz + delta*join*min(.86,.77/max(.01,length(delta)));
+  w.y -= drain*.32*(1.-.45*v);
+  vWorld = clamp(w,-uHalf+.003,uHalf-.003);
+  vRadius = v;
+  gl_Position = projectionMatrix*viewMatrix*vec4(vWorld,1.);
 }
 `;
 
 const crownFragment = /* glsl */ `
 uniform float uAge;
-uniform float uSeed;
-uniform float uN;
-varying float vV;
-varying float vA;
-varying float vF;
+uniform vec3 uHalf;
+uniform vec2 uPanel;
+varying vec3 vWorld;
+varying float vRadius;
+${roomGlsl}
 void main() {
-  float br = smoothstep(0.105, 0.30, uAge);
-  float n = 0.5 + 0.5 * sin(vA * uN * 2.0 + uSeed * 31.0) * sin(vV * 7.0 + vA * 5.0 + uSeed * 9.0);
-  // The sheet tears between the fingers and from the top down.
-  float keep = n * 0.55 + vF * 0.55 + (1.0 - vV) * 0.3;
-  if (keep < br * 1.4) discard;
-  float tip = smoothstep(0.73, 0.98, vV);
-  vec3 col = mix(vec3(0.035, 0.28, 0.59), vec3(0.84, 0.98, 1.0), clamp(tip * 0.68 + 0.2 * n * vV, 0.0, 1.0));
-  col *= mix(0.8, 1.0, smoothstep(0.0, 0.25, vV));
-  float a = mix(0.72, 0.94, tip) * (1.0 - smoothstep(0.2, 0.3, uAge));
-  gl_FragColor = vec4(col, a);
+  vec3 V=normalize(vWorld-cameraPosition);
+  vec3 N=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+  // Fine moving folds keep the draining film reflective between crests.
+  N=normalize(N+.085*sin(vWorld.yzx*17.+sin(vWorld.zxy*14.)-uAge*10.));
+  N=faceforward(N,V,N);
+  float grazing=1.-clamp(-dot(N,V),0.,1.);
+  vec3 R=reflect(V,N);
+  vec3 transmitted=roomColor(vWorld,refract(V,N,1./1.33));
+  vec3 col=transmitted*vec3(.16,.58,.8)+vec3(.012,.1,.18);
+  col=mix(col,roomColor(vWorld,R)*vec3(.76,.93,1.),.09+.67*pow(grazing,4.));
+  float lip=smoothstep(.92,1.,vRadius);
+  col+=vec3(.67,.91,1.)*(.34*lip+.7*pow(max(0.,R.y),24.));
+  float alpha=(.86+.12*lip)*(1.-smoothstep(.34,.88,uAge));
+  gl_FragColor=vec4(col,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -512,6 +539,7 @@ export default {
       uCentre: { value: new THREE.Vector3() },
       uPenPos: { value: new THREE.Vector3() },
       uPenNeg: { value: new THREE.Vector3() },
+      uSurge: { value: new THREE.Vector4(0,0,0,0) },
       uInvModel: { value: new THREE.Matrix4() },
       uSize: { value: size },
       uWaveT: { value: 0 },
@@ -576,7 +604,7 @@ export default {
     }
     const crowns = Array.from({ length: CROWNS }, () => {
       const mat = new THREE.ShaderMaterial({
-        uniforms: { uAge: { value: 1 }, uSeed: { value: 0 }, uN: { value: 10 }, uR: { value: 0.4 }, uH: { value: 0.2 } },
+        uniforms: { uHalf: uniforms.uHalf, uPanel: uniforms.uPanel, uCentre: uniforms.uCentre, uAge: { value: 1 }, uSeed: { value: 0 }, uN: { value: 10 }, uR: { value: 0.4 }, uH: { value: 0.2 } },
         vertexShader: crownVertex,
         fragmentShader: crownFragment,
         transparent: true,
@@ -632,14 +660,14 @@ export default {
     const UP = new THREE.Vector3(0, 1, 0);
     const FWD = new THREE.Vector3(0, 0, 1);
     const ZERO = new THREE.Vector3();
-    const axisW = new THREE.Vector3(0, 1, 0);
+    const axisW = new THREE.Vector3(0, 0, 1);
     const prevVel = new THREE.Vector3();
-    const tilt = new THREE.Vector3(); // the slosh: slope of the free surface, world x/z
+    const tilt = new THREE.Vector3(); // the slosh: slope of the free surface, world x/y
     const tiltVel = new THREE.Vector3();
     const cool = new Float32Array(6); // one per surface, in SURFACES order
     let swirl = 0.8;
     let sinkEnv = 0;
-    let swirlDir = 1;
+    let surgeAge = 1, surgePower = 0;
     let slosh = 0;
     let precess = 0;
     let bubT = 0;
@@ -701,6 +729,9 @@ export default {
         // A hard hit: the water leaves as a sheet. It sheds its drops when it tears (updateCrowns).
         const c = crowns[crownNext];
         crownNext = (crownNext + 1) % CROWNS;
+        surgeAge = 0;
+        surgePower = Math.min(1,s/4);
+        uniforms.uSurge.value.set(normal.x,normal.y,normal.z,0);
         c.age = 0;
         c.shed = false;
         c.speed = s;
@@ -712,8 +743,8 @@ export default {
         const u = c.mat.uniforms;
         u.uAge.value = 0;
         u.uSeed.value = Math.random();
-        u.uN.value = 8 + Math.floor(Math.random() * 4); // 8-11 fingers, 3-4 segments each
-        u.uR.value = size * (0.46 + 0.03 * s);
+        u.uN.value = 8 + Math.floor(Math.random() * 4); // 8-11 fingers
+        u.uR.value = size * (.54 + .036 * s);
         u.uH.value = size * Math.min(0.55, 0.18 + 0.065 * s);
         if (s > 2.5) shake(Math.min(0.6, (s - 2.5) * 0.14));
       } else {
@@ -746,13 +777,13 @@ export default {
         c.age += dt;
         const u = c.mat.uniforms;
         u.uAge.value = c.age;
-        if (!c.shed && c.age >= 0.09) {
+        if (!c.shed && c.age >= 0.105) {
           // The sheet tears: each tall finger pinches off a large drop, the rest goes to mist.
           c.shed = true;
           const s = c.speed;
           const N = u.uN.value as number;
           const seed = u.uSeed.value as number;
-          const R = (u.uR.value as number) * 1.02;
+          const R = u.uR.value as number;
           const H = u.uH.value as number;
           const n = c.normal;
           const pt = c.mesh.position;
@@ -762,21 +793,24 @@ export default {
             const uneven = 0.6 + 0.4 * Math.sin(a * 3 + seed * 17);
             if (uneven < 0.35) continue;
             v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
-            const hgt = H * uneven;
+            // Sample the same lobed edge as the sheet at full extension.
+            const hgt = .025 + H * (.19 + .89*uneven);
+            const reach = R*(1+.09*Math.sin(a*5+seed*23)+.08*Math.sin(3*a+seed))
+              + H*(.58*uneven+.17);
             const out = (0.7 + 0.42 * s) * (0.8 + 0.4 * Math.random());
             const up = (0.6 + 0.4 * s) * uneven;
             const big = uneven * uneven * (0.5 + 0.5 * Math.random());
             addDrop(
-              pt.x + v1.x * (R + hgt * 0.5) + n.x * hgt,
-              pt.y + v1.y * (R + hgt * 0.5) + n.y * hgt,
-              pt.z + v1.z * (R + hgt * 0.5) + n.z * hgt,
+              pt.x + v1.x * reach + n.x * hgt,
+              pt.y + v1.y * reach + n.y * hgt,
+              pt.z + v1.z * reach + n.z * hgt,
               v1.x * out + n.x * up + c.tangent.x * 0.3,
               v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
               v1.z * out + n.z * up + c.tangent.z * 0.3,
               size * (0.02 + 0.04 * big),
             );
           }
-          const mist = [8, 13, 18][tier];
+          const mist = [14, 24, 36][tier];
           for (let k = 0; k < mist; k++) {
             const a = Math.random() * Math.PI * 2;
             v1.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(c.mesh.quaternion);
@@ -790,11 +824,11 @@ export default {
               v1.x * out + n.x * up + c.tangent.x * 0.3,
               v1.y * out + n.y * up + c.tangent.y * 0.3 + lift,
               v1.z * out + n.z * up + c.tangent.z * 0.3,
-              size * (0.009 + 0.014 * Math.random() * Math.random()),
+              size * (.009 + .026 * Math.random() * Math.random()),
             );
           }
         }
-        if (c.age > 0.31) c.mesh.visible = false;
+        if (c.age > 0.88) c.mesh.visible = false;
       }
     };
 
@@ -882,6 +916,7 @@ export default {
 
     const clearEffects = () => {
       cool.fill(0);
+      surgeAge = 1;
       dropCount = 0;
       drops.count = 0;
       for (const c of crowns) {
@@ -909,7 +944,7 @@ export default {
         sinkEnv = Math.max(Math.min(1, body.vel.length() / 3), sinkEnv * Math.exp(-dt * 3));
         feel.sink = Math.min(0.5, 0.15 + 0.33 * sinkEnv);
       },
-      update({ dt, body, reducedMotion, quality }) {
+      update({ dt, body, eye, reducedMotion, quality }) {
         const u = uniforms;
         if (quality !== tier) {
           tier = quality;
@@ -934,17 +969,20 @@ export default {
         for (const hit of body.hits) {
           slosh = Math.min(1, slosh + hit.speed * 0.22);
           const i = SURFACES.indexOf(hit.surface);
-          if (cool[i] > 0) continue;
+          if (cool[i] > 0 || reducedMotion) continue;
           cool[i] = 0.35;
           splash(hit.normal, hit.point, hit.speed, hit.tangent);
         }
         for (let i = 0; i < 6; i++) {
           const c = body.contactList[i];
-          if (c.front || !c.began || cool[i] > 0 || c.speed < 0.3) continue;
+          if (reducedMotion || c.front || !c.began || cool[i] > 0 || c.speed < 0.3) continue;
           cool[i] = 0.35;
           slosh = Math.min(1, slosh + c.speed * 0.22);
           splash(c.normal, c.point, c.speed, ZERO);
         }
+        surgeAge += dt;
+        u.uSurge.value.w = reducedMotion ? 0 : surgePower * THREE.MathUtils.smoothstep(surgeAge,0,.085)
+          * (1-THREE.MathUtils.smoothstep(surgeAge,.085,.38));
         slosh *= Math.exp(-dt * 1.1); // still rolling two seconds after a throw
         const calm = reducedMotion ? 0.3 : 1;
         u.uSlosh.value = slosh;
@@ -954,64 +992,63 @@ export default {
         if (dt > 1e-5) {
           const gain = 0.4 * calm;
           const ax = THREE.MathUtils.clamp((body.vel.x - prevVel.x) * gain, -0.6, 0.6);
-          const az = THREE.MathUtils.clamp((body.vel.z - prevVel.z) * gain, -0.6, 0.6);
+          const ay = THREE.MathUtils.clamp((body.vel.y - prevVel.y) * gain, -0.6, 0.6);
           tiltVel.x += -ax + (-64 * tilt.x - 2.1 * tiltVel.x) * dt;
-          tiltVel.z += -az + (-64 * tilt.z - 2.1 * tiltVel.z) * dt;
+          tiltVel.y += -ay + (-64 * tilt.y - 2.1 * tiltVel.y) * dt;
           tilt.x = THREE.MathUtils.clamp(tilt.x + tiltVel.x * dt, -0.22, 0.22);
-          tilt.z = THREE.MathUtils.clamp(tilt.z + tiltVel.z * dt, -0.22, 0.22);
+          tilt.y = THREE.MathUtils.clamp(tilt.y + tiltVel.y * dt, -0.22, 0.22);
         }
         prevVel.copy(body.vel);
 
-        // The whirlpool: nearly upright at rest, its axis slowly precessing a few degrees off
-        // vertical; it leans toward the spin axis and winds up with spin and speed.
+        // Keep the mouth visible across cube rotations. Spin tips it briefly,
+        // while the tangent basis stays stable even when looking straight in.
         const spin = body.spin.length();
         const speed = body.vel.length();
         precess += dt * (reducedMotion ? 0.25 : 0.9);
-        v1.set(0.13 * Math.cos(precess), 1, 0.13 * Math.sin(precess)); // about 7 degrees
+        v1.subVectors(eye,body.pos).normalize();
         if (spin > 0.6) {
           v2.copy(body.spin).multiplyScalar(1 / spin);
           const along = v2.dot(axisW);
           if (along < 0) v2.negate();
-          if (Math.abs(along) > 0.3) swirlDir = along < 0 ? -1 : 1;
-          v1.addScaledVector(v2, Math.min(1.6, spin / 3.5));
+          v1.addScaledVector(v2, Math.min(.32, spin / 12));
         }
         v1.normalize();
         axisW.lerp(v1, 1 - Math.exp(-dt * 3.5)).normalize();
         const target = Math.min(1.5, 0.8 + spin / 6 + speed / 6);
         swirl += (target - swirl) * (1 - Math.exp(-dt * (target > swirl ? 6 : 0.9)));
         u.uSwirl.value = swirl;
-        u.uDip.value = Math.min(0.30, 0.14 + 0.11 * swirl); // 0.114 cube widths at rest, 0.15 wound up
+        u.uDip.value = Math.min(.55, .29 + .18 * swirl);
         u.uMouth.value = Math.min(0.7, 0.57 + 0.09 * swirl);
-        const rate = reducedMotion ? 0.5 : Math.max(0.8, 9 * swirl * swirl - 0.9);
-        u.uPhase.value = (u.uPhase.value + dt * swirlDir * rate) % (Math.PI * 200);
+        const rate = reducedMotion ? 0.5 : 3.5 * swirl;
+        u.uPhase.value = (u.uPhase.value + dt * rate) % (Math.PI * 200);
         qInv.copy(body.quat).invert();
-        v2.crossVectors(axisW, FWD).normalize();
-        v3.crossVectors(v2, axisW).normalize();
+        v2.crossVectors(UP, axisW).normalize();
+        v3.crossVectors(axisW, v2).normalize();
         const aL = u.uAxis.value.copy(axisW).applyQuaternion(qInv);
         const b1 = u.uB1.value.copy(v2).applyQuaternion(qInv);
         const b2 = u.uB2.value.copy(v3).applyQuaternion(qInv);
         // Off-centre, and wandering with the precession.
-        const oc = 0.07 * Math.cos(precess + 1.6);
-        const os = 0.07 * Math.sin(precess + 1.6);
+        const oc = 0.025 * Math.cos(precess + 1.6);
+        const os = 0.025 * Math.sin(precess + 1.6);
         u.uOff.value.set(b1.x * oc + b2.x * os, b1.y * oc + b2.y * os, b1.z * oc + b2.z * os);
         u.uTilt.value.copy(tilt).applyQuaternion(qInv);
 
         // Six fat bubbles riding the swirl just outside the air core.
-        bubT += dt * calm;
+        bubT += dt * calm * swirl;
         const hs = size * 0.5;
         const ph = u.uPhase.value;
         for (let i = 0; i < BUBBLES; i++) {
           const h1 = (i * 0.618 + 0.13) % 1;
           const h2 = (i * 0.377 + 0.41) % 1;
-          const hb = -0.6 + 1.25 * ((h1 + bubT * 0.035 * (0.5 + h2)) % 1);
-          const up = Math.min(1, Math.max(0, (hb + 0.8) / 1.8));
-          const rb = Math.min(0.82, 0.08 + (u.uMouth.value - 0.08) * up * up * up + 0.07 + 0.2 * h2);
-          bubbleAngles[i] = (bubbleAngles[i] + dt * swirlDir * rate * (0.25 + 0.2 / (rb + 0.15))) % (2 * Math.PI);
+          const progress = (h1 + bubT * (.24 + .12*h2)) % 1;
+          const hb = .62 - 1.18 * progress * progress;
+          const rb = .12 + (.64 + .18*h2) * (1-progress);
+          bubbleAngles[i] = (bubbleAngles[i] + dt * rate * (0.25 + 0.2 / (rb + 0.15))) % (2 * Math.PI);
           const ab = h2 * 6.2832 + bubbleAngles[i];
           const ca = Math.cos(ab) * rb;
           const sa = Math.sin(ab) * rb;
           const o = u.uOff.value;
-          const ends = Math.min(1, (hb + 0.6) * 6, (0.65 - hb) * 6); // swell in, pop at the top
+          const ends = Math.min(1, (hb + 0.6) * 6, (0.65 - hb) * 6); // fade into the throat
           bubbles[i].set(
             (o.x + aL.x * hb + b1.x * ca + b2.x * sa) * hs,
             (o.y + aL.y * hb + b1.y * ca + b2.y * sa) * hs,

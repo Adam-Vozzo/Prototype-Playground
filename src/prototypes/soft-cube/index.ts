@@ -168,7 +168,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   // while the previous breach is still closing.
   const strikes = room.uniforms.uStrikes.value as THREE.Vector4[];
   const ages = room.uniforms.uAges.value as THREE.Vector2;
-  const environments: Record<string, number> = { galaxy: 1, plasma: 2, aurora: 3 };
+  const environments: Record<string, number> = { galaxy: 1, plasma: 2, aurora: 3, water: 4 };
   const resetStrikes = () => ages.set(10, 10);
   let skin: Skin | null = null;
   let bakeTimer = 0;
