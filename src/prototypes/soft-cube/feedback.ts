@@ -19,28 +19,29 @@ const profiles: Record<string, [number, number, number, number]> = {
   kintsugi: [1260, 1100, .21, 12],
 };
 
-export function impactFeedback(params: URLSearchParams, root: HTMLElement, signal: AbortSignal) {
-  const sound = params.get('sound') === '1';
-  const haptics = params.get('haptics') === '1';
+export function impactFeedback(options: { sound: boolean; haptics: boolean }, root: HTMLElement, signal: AbortSignal) {
   let audio: AudioContext | undefined;
   let last = -Infinity;
-  if (sound && window.AudioContext) {
-    root.addEventListener('pointerdown', () => {
+  if (window.AudioContext) {
+    const unlock = () => {
+      if (!options.sound) return;
       audio ??= new AudioContext();
       if (audio.state === 'suspended') void audio.resume().catch(() => {});
-    }, { signal });
+    };
+    root.addEventListener('pointerdown', unlock, { signal });
+    root.addEventListener('change', unlock, { signal });
     signal.addEventListener('abort', () => void audio?.close(), { once: true });
   }
   return (skin: string, hits: Hit[], time: number, calm: boolean) => {
-    if (!hits.length || time - last < 0.1 || (!audio && !haptics)) return;
+    if (!hits.length || time - last < 0.1 || (!audio && !options.haptics)) return;
     let speed = 0;
     for (const hit of hits) speed = Math.max(speed, hit.speed);
     if (speed < 1.2) return;
     last = time;
     const strength = Math.min(1, speed / 6);
     const [start, end, decay, pulse] = profiles[skin] ?? profiles.soft;
-    if (haptics && !calm && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Math.round(pulse * strength));
-    if (audio?.state !== 'running') return;
+    if (options.haptics && !calm && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Math.round(pulse * strength));
+    if (!options.sound || audio?.state !== 'running') return;
     const t = audio.currentTime;
     const osc = audio.createOscillator();
     const gain = audio.createGain();

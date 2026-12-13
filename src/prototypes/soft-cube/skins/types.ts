@@ -110,6 +110,9 @@ export interface Skin {
 }
 
 export interface SkinDef {
+  category?: string;
+  swatch?: string;
+  environment?: number;
   id: string;
   /** Short label for the picker, e.g. "Lava". */
   label: string;

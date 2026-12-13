@@ -1,11 +1,14 @@
 import * as THREE from 'three';
-import { ChevronDown, Hand, Smartphone, Vibrate } from 'lucide';
+import { Hand, Smartphone, Vibrate } from 'lucide';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
 import { icon, type IconNode } from '../../lib/icon';
 import { keepAwake, requestMotion, screenAngle, waitForMotion } from '../../lib/sensors';
 import type { MountFn } from '../../types';
 import { DEFAULT_FEEL, SoftBody } from './physics';
+import { drawer } from './drawer';
+import { motionAngle, rotateSample } from './motion';
+import { collection } from './collection';
 import { impactFeedback } from './feedback';
 import { createRoom } from './room';
 import type { Quality, Skin, SkinDef, SkinFrame, SkinStep } from './skins/types';
@@ -45,6 +48,7 @@ const NO_GLOW = new THREE.Vector3();
 const SKINS = Object.values(import.meta.glob<{ default?: SkinDef }>('./skins/*.ts', { eager: true }))
   .map((m) => m.default)
   .filter((d): d is SkinDef => !!d && typeof d.create === 'function')
+  .concat(collection)
   .sort((a, b) => a.order - b.order);
 
 export const mount: MountFn = (root, { slug, signal }) => {
@@ -55,7 +59,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // Deep link: #/soft-cube?skin=lava&quality=2 (quality pins the tier and turns adapting off)
   const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
-  const feedback = impactFeedback(params, root, signal);
+
   const pinned = /^[012]$/.test(params.get('quality') ?? '');
   let quality: Quality = pinned ? (Number(params.get('quality')) as Quality) : matchMedia('(pointer: fine)').matches ? 2 : 1;
   renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP[quality]));
@@ -73,21 +77,11 @@ export const mount: MountFn = (root, { slug, signal }) => {
     icon(Vibrate, 20),
     h('span', {}, 'Enable motion'),
   );
-  const picker = h('div', { class: 'sc-skins', role: 'radiogroup', 'aria-label': 'Cube material' });
-  const menu = h('select', { 'aria-label': 'All materials' },
-    ...SKINS.map(({ id, label }) => h('option', { value: id }, label)));
-  const rail = h('div', { class: 'sc-rail' }, picker, h('label', { class: 'sc-all' }, 'All', icon(ChevronDown, 15), menu));
-  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn, rail));
+  const library = drawer(SKINS, params, signal, id => setSkin(id));
+  const { options } = library;
+  const feedback = impactFeedback(options, root, signal);
+  const wrap = h('div', { class: 'sc' }, renderer.domElement, h('div', { class: 'sc-dock' }, hint, motionBtn), library.toggle, library.panel);
   root.append(wrap);
-
-  const updateRail = () => {
-    picker.classList.toggle('sc-before', picker.scrollLeft > 2);
-    picker.classList.toggle('sc-after', picker.scrollWidth - picker.clientWidth - picker.scrollLeft > 2);
-  };
-  picker.addEventListener('scroll', updateRail, { signal, passive: true });
-  const railObserver = new ResizeObserver(updateRail);
-  railObserver.observe(picker);
-  signal.addEventListener('abort', () => railObserver.disconnect(), { once: true });
 
   let interacted = false; // the hint steps aside once the cube has been moved
   let stirred = 0;
@@ -138,7 +132,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
   const eyeGoal = new THREE.Vector2();
   const kick = new THREE.Vector2(); // camera knock from skin.shake(), decays to nothing
   const shake = (amount: number) => {
-    if (reducedMotion.matches || !(amount > 0)) return;
+    if (!options.shake || reducedMotion.matches || !(amount > 0)) return;
     const a = Math.min(1, amount) * SHAKE_REACH;
     if (a <= kick.length()) return;
     const t = Math.random() * Math.PI * 2;
@@ -227,7 +221,6 @@ export const mount: MountFn = (root, { slug, signal }) => {
   let skinId = '';
   let effects: THREE.Group | undefined;
   let settleUntil = 0; // frame times are not judged while shaders compile
-  const chips = new Map<string, HTMLButtonElement>();
   const setSkin = (id: string) => {
     const def = SKINS.find((d) => d.id === id) ?? SKINS[0];
     if (!def || def.id === skinId) return;
@@ -271,54 +264,20 @@ export const mount: MountFn = (root, { slug, signal }) => {
     skin = next;
     skinId = def.id;
     room.uniforms.uSnow.value = skinId === 'snow' ? 1 : 0;
-    room.uniforms.uEnvironment.value = environments[skinId] ?? 0;
+    room.uniforms.uEnvironment.value = def.environment ?? environments[skinId] ?? 0;
     resetStrikes();
-    menu.value = skinId;
-    chips.get(skinId)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+    library.select(skinId);
     // The new material starts undeformed and unstuck; where it is and how it moves carry over.
     body.resetMaterial();
     settleUntil = performance.now() + 1000;
     skin.object.matrixAutoUpdate = false;
     scene.add(skin.object);
-    for (const [cid, chip] of chips) {
-      chip.setAttribute('aria-checked', String(cid === def.id));
-      chip.tabIndex = cid === def.id ? 0 : -1; // roving tabindex: the group is one tab stop
-    }
     try {
       localStorage.setItem(storeKey, def.id);
     } catch {
       /* private mode */
     }
   };
-  for (const def of SKINS) {
-    const chip = h('button', { class: 'sc-chip', type: 'button', role: 'radio', 'aria-checked': 'false' }, def.label);
-    chip.addEventListener('click', () => setSkin(def.id), { signal });
-    chips.set(def.id, chip);
-    picker.append(chip);
-  }
-  rail.hidden = SKINS.length < 2;
-  menu.addEventListener('change', () => {
-    setSkin(menu.value);
-    menu.value = skinId;
-  }, { signal });
-  // Radio group keys: arrows move the selection (and focus) and wrap, Home / End jump.
-  picker.addEventListener(
-    'keydown',
-    (e) => {
-      const at = SKINS.findIndex((d) => chips.get(d.id) === document.activeElement);
-      if (at < 0) return;
-      let to = at;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (at + 1) % SKINS.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (at + SKINS.length - 1) % SKINS.length;
-      else if (e.key === 'Home') to = 0;
-      else if (e.key === 'End') to = SKINS.length - 1;
-      else return;
-      e.preventDefault();
-      setSkin(SKINS[to].id);
-      chips.get(skinId)?.focus();
-    },
-    { signal },
-  );
   const wanted = params.get('skin');
   let stored: string | null = null;
   try {
@@ -394,16 +353,12 @@ export const mount: MountFn = (root, { slug, signal }) => {
     }
   };
 
-  const toScreenFrame = (v: THREE.Vector3) => {
-    const t = screenAngle() * DEG;
-    if (!t) return v;
-    const c = Math.cos(t);
-    const s = Math.sin(t);
-    const x = v.x * c - v.y * s;
-    v.y = v.x * s + v.y * c;
-    v.x = x;
-    return v;
-  };
+  let angle = 0;
+  let basis = '';
+  let checkUntil = 0;
+  const resetBasis = () => { basis = ''; };
+  window.addEventListener('orientationchange', resetBasis, { signal });
+  screen.orientation?.addEventListener('change', resetBasis, { signal });
 
   addEventListener(
     'devicemotion',
@@ -418,9 +373,29 @@ export const mount: MountFn = (root, { slug, signal }) => {
       // The spec (and Android) report gravity as the reaction to it; iOS reports it directly.
       const sign = IOS ? 1 : -1;
       gravity.set(sign * (g.x - lx), sign * (g.y - ly), sign * (g.z - lz));
+      const reported = screenAngle();
+      const legacy = window.orientation;
+      const landscape = innerWidth > innerHeight;
+      const nextBasis = [reported, legacy, landscape, options.axes].join('/');
+      const now = performance.now();
+      const changed = basis !== nextBasis || now - motionTime > 1000;
+      // Safari can deliver an old sample immediately after rotating.
+      // Recheck once after the screen and sensor streams have settled.
+      if (changed || (checkUntil && now >= checkUntil)) {
+        checkUntil = changed ? now + 300 : 0;
+        const previous = angle;
+        angle = options.axes === 'auto'
+          ? motionAngle(reported, legacy, landscape, gravity.x, gravity.y, changed ? undefined : previous)
+          : Number(options.axes);
+        basis = nextBasis;
+        if (changed || previous !== angle) {
+          motionPrimed = false;
+          lean.set(0, 0);
+          gyroTime = 0;
+        }
+      }
       const r = e.rotationRate;
       if (r && r.alpha != null) {
-        const now = performance.now();
         const dt = (now - gyroTime) / 1000;
         gyroTime = now;
         const raw = [r.alpha * DEG, (r.beta ?? 0) * DEG, (r.gamma ?? 0) * DEG];
@@ -429,12 +404,12 @@ export const mount: MountFn = (root, { slug, signal }) => {
         const m = GYRO_MAPS[gyroMap];
         if (gyroKnown) rate.set(raw[m[0]] * m[3], raw[m[1]] * m[3], raw[m[2]] * m[3]);
         else rate.set(0, 0, 0);
-        toScreenFrame(rate);
+        rotateSample(rate, angle);
       } else rate.set(0, 0, 0);
-      toScreenFrame(linear);
-      toScreenFrame(gravity);
+      rotateSample(linear, angle);
+      rotateSample(gravity, angle);
       haveMotion = true;
-      motionTime = performance.now();
+      motionTime = now;
     },
     { signal },
   );
@@ -685,6 +660,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
       const fade = Math.exp(-dt / 0.04);
       linear.multiplyScalar(fade);
       push.copy(linear).multiplyScalar(-SHAKE_GAIN);
+      push.multiplyScalar(options.sensitivity);
       push.z *= DEPTH_GAIN;
       eyeGoal.multiplyScalar(fade);
       lean.multiplyScalar(fade);
@@ -706,6 +682,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
       // Only a change in tilt pushes; the baseline follows, so a held tilt lets go.
       gravityBase.lerp(gravity, 1 - Math.exp(-dt / TILT_MEMORY));
       push.copy(gravity).sub(gravityBase).multiplyScalar(TILT_GAIN).addScaledVector(linear, -SHAKE_GAIN);
+      push.multiplyScalar(options.sensitivity);
       push.z *= DEPTH_GAIN;
       // The cube floats free, so the room turns around it: it lags the phone's rotation.
       const spinGain = SPIN_GAIN / Math.max(0.05, body.feel.mass);
