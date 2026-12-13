@@ -4,6 +4,7 @@ import { BoxGeometry, Group, Quaternion, Vector3 } from 'three';
 import { SoftBody } from '../src/prototypes/soft-cube/physics.ts';
 import { snowSurface } from '../src/prototypes/soft-cube/skins/snowSurface.ts';
 import { waterSpray } from '../src/prototypes/soft-cube/skins/waterSpray.ts';
+import { waterBreakup } from '../src/prototypes/soft-cube/skins/waterBreakup.ts';
 
 function replay(hz) {
   const body = new SoftBody(0.27, 0.18);
@@ -123,4 +124,31 @@ console.log('Snow fracture, contact volume and regrowth passed');
   spray.dispose();
   assert.equal(scene.children.length, 0);
   console.log('Water spray bounds, expiry and cleanup passed');
+}
+
+// Wall films must be reserved for hard hits and finish returning even if
+// another impact interrupts them. Resize cancels the whole effect.
+{
+  const scene = new Group();
+  const films = waterBreakup(scene, new Vector3(1.5, 1, 1), .9, '');
+  const centre = new Vector3();
+  const hit = speed => films.burst(new Vector3(-1.5, 0, 0), new Vector3(1, 0, 0), new Vector3(), speed);
+  const visible = () => scene.children.filter(mesh => mesh.visible).length;
+  hit(.7);
+  assert.equal(visible(), 0);
+  for (let i = 0; i < 6; i++) {
+    hit(5);
+    films.update(.08, centre);
+  }
+  assert.equal(visible(), 2);
+  assert.equal(scene.children.length, 2);
+  for (let i = 0; i < 12; i++) films.update(.1, centre);
+  assert.equal(visible(), 0);
+  hit(4);
+  assert.equal(visible(), 1);
+  films.clear();
+  assert.equal(visible(), 0);
+  films.dispose();
+  assert.equal(scene.children.length, 0);
+  console.log('Water breakup threshold, reuse and cleanup passed');
 }

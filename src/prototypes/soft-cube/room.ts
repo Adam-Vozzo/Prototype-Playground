@@ -144,7 +144,7 @@ void main() {
   vec3 N = normalize(vN);
 
   // Warp the lighting, panel and moving shadow together under the surge.
-  float surge=0.;
+  float surge=0., sprayShadow=0.;
   if (uEnvironment>3.5 && uPost>.5) {
     for(int i=0;i<2;i++){
       float t=uAges[i];
@@ -152,6 +152,9 @@ void main() {
       vec3 d=vWorld-uStrikes[i].xyz;
       float r=length(d);
       float force=uStrikes[i].w*smoothstep(0.,.10,t)*(1.-smoothstep(.12,1.25,t));
+      // The spray briefly scatters the panel light away from the wall.
+      // Keep the luminous edges legible even against the bright back wall.
+      sprayShadow=max(sprayShadow,force*(1.-smoothstep(.52,2.5,r))*(1.-smoothstep(.28,.83,t)));
       force*=1.-smoothstep(.25,1.45,r);
       float a=force*(1.7+.25*sin(15.*r-13.*t));
       vec3 q=d-N*dot(N,d);
@@ -327,7 +330,8 @@ void main() {
   // Roll the light change around the room according to distance from the
   // contact. In Galaxy the shell opens onto a distant sky, viewed through
   // the moving camera, while the fracture edges stay fixed in room space.
-  col+=vec3(.20,.58,.77)*surge;
+  col*=1.-vec3(.34,.30,.27)*sprayShadow;
+  col+=vec3(.42,.5,.55)*surge;
   if (uEnvironment < 3.5 && uPost > .5 && min(uAges.x,uAges.y)<2.65) {
     float dusk=0., light=0., lip=0., breach=0., wash=0.;
     for (int i=0;i<2;i++) {
