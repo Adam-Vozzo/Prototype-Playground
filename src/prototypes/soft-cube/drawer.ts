@@ -45,19 +45,22 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   const title=h('strong',{},'Materials');
   const count=h('span',{},String(skins.length));
   const head=h('div',{class:'sc-header'},title,count);
-  const controls=h('button',{type:'button',class:'sc-options'},icon(SlidersHorizontal,16),'Options');
+  const controls=h('button',{type:'button',class:'sc-options','aria-label':'Options',title:'Options'},icon(SlidersHorizontal,20));
   controls.onclick=()=>{
     settings.hidden=!settings.hidden;
     picker.hidden=!settings.hidden;
     title.textContent=settings.hidden?'Materials':'Options';
     count.hidden=!settings.hidden;
-    controls.replaceChildren(icon(settings.hidden?SlidersHorizontal:Layers,16),settings.hidden?'Options':'Materials');
+    const next=settings.hidden?'Options':'Materials';
+    controls.replaceChildren(icon(settings.hidden?SlidersHorizontal:Layers,20));
+    controls.setAttribute('aria-label',next);
+    controls.title=next;
     if(settings.hidden) {
       reveal();
       buttons.get(selected)?.focus({preventScroll:true});
     }
   };
-  const panel=h('aside',{id:'sc-drawer',class:'sc-drawer','aria-label':'Materials and options'},head,picker,settings,controls);
+  const panel=h('aside',{id:'sc-drawer',class:'sc-drawer','aria-label':'Materials and options'},head,picker,settings,h('div',{class:'sc-foot'},controls));
   const toggle=h('button',{type:'button',class:'sc-toggle','aria-controls':panel.id,'aria-expanded':'false'},icon(Layers,18),'Materials');
   let selected='', shown=false;
   // Closed, the button names the material in the room; open, it is the drawer's close button.
