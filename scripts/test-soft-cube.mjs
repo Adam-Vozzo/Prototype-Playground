@@ -294,3 +294,312 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.equal(grips, releases);
   console.log(`Octopus took hold ${grips} times and let go every time`);
 }
+
+// The beehive's colony: walkers ride the hive, a knock throws them into the air, nothing leaves
+// the room, and left alone they all but a few foragers come home.
+{
+  const { beeSim, CRAWL, hiveRadius } = await import('../src/prototypes/soft-cube/skins/beeSim.ts');
+  const { Matrix4 } = await import('three');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const N = 150, sim = beeSim(N, random);
+  const half = new Vector3(1, 1.9, 1), matrix = new Matrix4(), vel = new Vector3();
+  const airborne = () => { let n = 0; for (let i = 0; i < N; i++) if (sim.mode[i] !== CRAWL) n++; return n; };
+  assert.ok(hiveRadius(0) > 0.3 && hiveRadius(0.46) === 0, 'the hive has a body and a crown');
+  sim.settle(matrix);
+  for (let i = 0; i < 120 * 4; i++) sim.step(1 / 120, matrix, vel, half, false);
+  const foraging = airborne();
+  assert.ok(foraging > 3 && foraging < N * 0.3, `a calm hive keeps a few foragers out (${foraging})`);
+  sim.disturb(1, vel.set(3, 0, 0), matrix);
+  const thrown = airborne();
+  assert.ok(thrown > N * 0.8, 'a hard knock throws the colony into the air');
+  for (let i = 0; i < 120 * 40; i++) {
+    const t = i / 120;
+    matrix.makeTranslation(t < 5 ? 0.6 * Math.sin(t * 3) : 0, t < 5 ? 1.2 * Math.sin(t * 2) : 0, 0);
+    sim.step(1 / 120, matrix, vel.set(0, 0, 0), half, false);
+    if (i % 30) continue;
+    for (let n = 0; n < N * 3; n++) {
+      assert.ok(Number.isFinite(sim.p[n]), 'bees stay finite');
+      assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'bees stay in the room');
+    }
+  }
+  assert.ok(sim.state.anger < 0.01, 'anger drains away');
+  assert.ok(airborne() < N * 0.3, `left alone they come home (${airborne()} still out)`);
+  console.log(`Beehive threw ${thrown} bees into the air and ${thrown - airborne()} came home`);
+}
+
+// The dust bunny: its own flight is all drag, and the fluff it sheds must stay finite and in the
+// room, settle on the floor, and come back to it when it passes over.
+{
+  const { dustSim, WISP, MOTE, LANDED, DEAD } = await import('../src/prototypes/soft-cube/skins/dustSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = dustSim(160, random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(0, 1.2, 0), vel = new Vector3(), spin = new Vector3();
+  const check = () => {
+    for (let i = 0; i < sim.count; i++) {
+      if (sim.mode[i] === DEAD) continue;
+      for (let a = 0; a < 3; a++) {
+        const x = sim.p[i * 3 + a];
+        assert.ok(Number.isFinite(x) && Number.isFinite(sim.v[i * 3 + a]), 'fluff stays finite');
+        assert.ok(Math.abs(x) <= half.getComponent(a) + 1e-4, 'fluff stays in the room');
+      }
+    }
+  };
+
+  // Thrown as hard as the host allows, air stops it within a short distance and it wafts on.
+  vel.set(8, 0, 0);
+  let flown = 0, peakSpin = 0;
+  for (let i = 0; i < 120 * 3; i++) {
+    sim.air(vel, spin, 1 / 120, i / 120, 0, true);
+    flown += vel.x / 120;
+    peakSpin = Math.max(peakSpin, spin.length());
+    if (i === 30) assert.ok(vel.length() < 1.5, 'a hard throw is spent in a quarter of a second');
+  }
+  assert.ok(flown > 0.5 && flown < 2, `a hard throw carries a short way (${flown.toFixed(2)})`);
+  assert.ok(vel.x > 0 && vel.length() < 0.5, 'then it only drifts, the way it was going');
+  assert.ok(peakSpin > 0.2 && peakSpin < 4, 'it tumbles lazily');
+  assert.ok(sim.wake.x > 0, 'the air it dragged along is still moving');
+  // Left alone it sinks, slowly, and never runs away.
+  vel.set(0, 0, 0);
+  sim.wake.set(0, 0, 0);
+  for (let i = 0; i < 120 * 10; i++) sim.air(vel, spin, 1 / 120, i / 120, 0.3, false);
+  assert.ok(vel.y < 0 && vel.y > -0.4, 'it falls as if through syrup');
+  assert.ok([vel.x, vel.y, vel.z, spin.x, spin.y, spin.z].every(Number.isFinite));
+  vel.set(0, 0, 0);
+  sim.wake.set(0, 0, 0);
+
+  // A knock near the ceiling: wisps and motes come off, and the bunny is the lighter for it.
+  for (let i = 0; i < 14; i++) sim.shed(pos.x, pos.y, pos.z, random() - 0.5, random() - 0.5, random() - 0.5, WISP, true);
+  for (let i = 0; i < 40; i++) sim.shed(pos.x, pos.y, pos.z, random() - 0.5, random() - 0.5, random() - 0.5, MOTE, true);
+  const shedMass = sim.state.mass;
+  assert.ok(shedMass < 1, 'shedding shrinks it');
+  pos.set(0.6, 1.5, -0.6); // it drifts off; the fluff is left to fall
+  for (let i = 0; i < 60 * 45; i++) {
+    sim.step(1 / 60, pos, 0.29, i / 60, half, false);
+    check();
+    if (i === 60 * 4) assert.ok(sim.state.airborne > 5, 'wisps hang in the air for seconds');
+  }
+  assert.equal(sim.state.airborne, 0, 'every wisp settles in the end');
+  assert.equal(sim.state.landed, 14, 'and lies on the floor as a tuft');
+  assert.equal(sim.state.motes, 0, 'motes die out');
+  for (let i = 0; i < sim.count; i++) if (sim.mode[i] === LANDED) assert.ok(sim.p[i * 3 + 1] < -half.y + 0.05, 'tufts lie on the floor');
+  assert.equal(sim.state.gathered, 0, 'nothing is gathered from across the room');
+
+  // Swept slowly back and forth along the floor, it picks them up again and grows.
+  sim.scatter(half, 6);
+  for (let i = 0; i < 60 * 40; i++) {
+    const t = i / 60;
+    pos.set(0.7 * Math.sin(t * 0.9), -half.y + 0.25, 0.7 * Math.sin(t * 0.37 + 1));
+    sim.wake.set(0.63 * Math.cos(t * 0.9), 0, 0.26 * Math.cos(t * 0.37 + 1));
+    sim.step(1 / 60, pos, 0.29, 45 + t, half, false);
+    check();
+  }
+  assert.ok(sim.state.gathered >= 12, `the bunny gathers fallen fluff back up (${sim.state.gathered} of 20)`);
+  assert.ok(sim.state.mass > shedMass + 0.05 && sim.state.mass <= 1.5, 'and grows');
+  console.log(`Dust bunny flew ${flown.toFixed(2)} on a hard throw, shed 14 tufts and gathered ${sim.state.gathered} back`);
+}
+
+// The bag of marbles: glass spheres in a net on a thrown body. They must stay finite and in the
+// room, not sink into each other, spill when the drawstring bursts and all hop back in again.
+{
+  const { marbleSim, BAG, HOP, CLOSED, CLACK, BOUNCE } = await import('../src/prototypes/soft-cube/skins/marbleSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = marbleSim(40, random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), vel = new Vector3(), last = new Vector3(), goal = new Vector3(), spin = new Vector3(0, 1, 0);
+  const normal = new Vector3(-1, 0, 0);
+  sim.reset(pos, half);
+  assert.equal(sim.info.inBag, 40, 'they start in the bag');
+  const R = sim.info.radius;
+  let clacks = 0, bounces = 0, spilled = 0, pulled = 0, deepest = 0;
+  const check = (label) => {
+    for (let i = 0; i < sim.count; i++) {
+      for (let a = 0; a < 3; a++) {
+        const p = sim.x[i * 3 + a];
+        assert.ok(Number.isFinite(p) && Number.isFinite(sim.v[i * 3 + a]) && Number.isFinite(sim.w[i * 3 + a]), `${label}: marbles stay finite`);
+        assert.ok(Math.abs(p) <= half.getComponent(a) - sim.r[i] + 1e-4, `${label}: marbles stay in the room`);
+      }
+      const q = Math.hypot(sim.q[i * 4], sim.q[i * 4 + 1], sim.q[i * 4 + 2], sim.q[i * 4 + 3]);
+      assert.ok(Math.abs(q - 1) < 1e-3, 'orientations stay unit');
+      if (sim.state[i] === BAG) {
+        const d = Math.hypot(sim.x[i * 3] - pos.x, sim.x[i * 3 + 1] - pos.y, sim.x[i * 3 + 2] - pos.z);
+        assert.ok(d <= R - sim.r[i] + 0.075, `${label}: the net holds what is in it`);
+      }
+    }
+    for (let n = 0; n < sim.rope.length; n++) assert.ok(Number.isFinite(sim.rope[n]) && Math.abs(sim.rope[n]) <= half.getComponent(n % 3), 'the drawstring stays in the room');
+  };
+  const overlap = () => {
+    let worst = 0;
+    for (let a = 0; a < sim.count; a++) for (let b = a + 1; b < sim.count; b++) {
+      if (sim.state[a] === HOP || sim.state[b] === HOP) continue; // in flight to the mouth, steered past the rest
+      const d = Math.hypot(sim.x[a * 3] - sim.x[b * 3], sim.x[a * 3 + 1] - sim.x[b * 3 + 1], sim.x[a * 3 + 2] - sim.x[b * 3 + 2]);
+      worst = Math.max(worst, (sim.r[a] + sim.r[b] - d) / Math.min(sim.r[a], sim.r[b]));
+    }
+    return worst;
+  };
+  assert.ok(overlap() < 0.12, 'a settled pile does not interpenetrate');
+  const bottom = sim.centroid.y;
+  assert.ok(bottom < -0.02, 'the pile sags to the bottom of the bag');
+  for (let i = 0; i < 120 * 22; i++) {
+    const t = i / 120;
+    last.copy(pos);
+    // Hard throws around a tall room, kept shut; then one slam that bursts it; then left alone.
+    if (t < 6) goal.set(0.7 * Math.sin(t * 3.1), 1.5 * Math.sin(t * 2.3), 0.6 * Math.sin(t * 2.7));
+    else if (t < 6.5) goal.set(0.78, 0, 0);
+    else goal.set(0, 0, 0);
+    pos.add(vel.subVectors(goal, pos).clampLength(0, 9 / 120)); // the body never outruns 9 units / s
+    vel.subVectors(pos, last).multiplyScalar(120);
+    if (i === 120 * 6 + 30) spilled = sim.burst(1, normal);
+    sim.step(1 / 120, pos, vel, spin, half);
+    pulled += sim.pull.length();
+    assert.ok(Number.isFinite(sim.pull.x + sim.pull.y + sim.pull.z), 'the pull on the body stays finite');
+    for (let e = 0; e < sim.info.eventCount; e++) {
+      const ev = sim.events[e];
+      if (ev.kind === CLACK) clacks++;
+      if (ev.kind === BOUNCE) { bounces++; assert.equal(ev.front, ev.axis === 2 && ev.side > 0, 'front bounces are marked'); }
+    }
+    sim.info.eventCount = 0;
+    check(t < 6 ? 'thrown' : 'spilled');
+    if (i % 30 === 0) deepest = Math.max(deepest, overlap());
+    if (t < 6) assert.equal(sim.info.inBag, 40, 'swinging alone never spills it');
+  }
+  assert.ok(deepest < 0.5, `marbles do not sink into each other (worst ${deepest.toFixed(2)} of a radius)`);
+  assert.ok(pulled > 1, 'sloshing marbles drag the body about');
+  assert.ok(spilled > 25, 'a hard hit spills most of the bag');
+  assert.ok(bounces > 20 && clacks > 20, 'spilled marbles bounce and clack');
+  assert.equal(sim.info.inBag, 40, 'left alone, every marble is back in the bag');
+  assert.equal(sim.info.phase, CLOSED, 'and the drawstring is shut');
+  assert.ok(sim.info.open < 0.05);
+  console.log(`Bag of marbles spilled ${spilled}, bounced ${bounces} times, clacked ${clacks} times and gathered them all back`);
+}
+
+// The CRT stack: two sets riding a console. They must stay finite and inside the room, come off
+// the stack under hard hits, clunk about on their cables, and all be put back when left alone.
+{
+  const { crtSim, SETS, SET_HALF, SEATED, LOOSE, ROPES, ROPE_NODES } = await import('../src/prototypes/soft-cube/skins/crtSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = crtSim(random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), quat = new Quaternion(), spin = new Quaternion();
+  const corner = new Vector3(), normal = new Vector3(), tangent = new Vector3();
+  sim.reset(pos, quat);
+  const count = { clunk: 0, knock: 0, loose: 0, seat: 0 };
+  const check = () => {
+    for (let e = 0; e < sim.state.eventCount; e++) count[sim.events[e].kind]++;
+    sim.state.eventCount = 0;
+    sim.pull.set(0, 0, 0);
+    for (let i = 1; i < SETS; i++) {
+      const s = sim.sets[i], h = SET_HALF[i];
+      for (let k = 0; k < 8; k++) {
+        corner.set(k & 1 ? h.x : -h.x, k & 2 ? h.y : -h.y, k & 4 ? h.z : -h.z).applyQuaternion(s.q).add(s.p);
+        for (let a = 0; a < 3; a++) {
+          assert.ok(Number.isFinite(corner.getComponent(a)), 'sets stay finite');
+          assert.ok(Math.abs(corner.getComponent(a)) <= half.getComponent(a) + 1e-3, 'sets stay in the room');
+        }
+      }
+      assert.ok(Math.abs(s.q.length() - 1) < 1e-3, 'orientations stay unit');
+    }
+    for (let n = 0; n < ROPES * ROPE_NODES * 3; n++) assert.ok(Number.isFinite(sim.rope[n]), 'cables stay finite');
+  };
+  // Rocked gently: the stack shears but holds.
+  let slipped = 0;
+  for (let i = 0; i < 120 * 4; i++) {
+    const t = i / 120;
+    pos.set(0.12 * Math.sin(t * 4.1), 0.08 * Math.sin(t * 3.1), 0);
+    quat.setFromAxisAngle(normal.set(0, 0, 1), 0.1 * Math.sin(t * 3.3));
+    sim.step(1 / 120, pos, quat, half);
+    slipped = Math.max(slipped, sim.sets[1].slip, sim.sets[2].slip);
+    check();
+  }
+  assert.ok(slipped > 0.004, 'rocking shears the stack');
+  assert.equal(count.loose, 0, 'gentle rocking leaves the stack whole');
+  assert.ok(sim.sets.every((s) => s.state === SEATED));
+  // Slammed about, with the body's wall hits reported: sets come off and swing on their cables.
+  let apart = 0;
+  for (let i = 0; i < 120 * 20; i++) {
+    const t = i / 120;
+    pos.set(0.4 * Math.sin(t * 2.1), 1.1 * Math.sin(t * 1.3), 0.3 * Math.cos(t * 1.7));
+    quat.multiply(spin.setFromAxisAngle(normal.set(0.2, 1, 0.3).normalize(), 0.01)).normalize();
+    if (i % 600 === 60) sim.knock(normal.set(i % 1200 < 600 ? -1 : 1, 0, 0), 3.4 + (i % 1200 < 600 ? 0 : 1.4), tangent.set(0, 1.5, 0.5));
+    sim.step(1 / 120, pos, quat, half);
+    if (sim.sets[2].state === LOOSE) apart++;
+    check();
+  }
+  assert.ok(count.loose >= 3, 'hard hits knock sets off the stack');
+  assert.ok(apart > 120, 'a set that is off stays off for a while');
+  assert.ok(count.clunk + count.knock > 3, 'loose sets bang into the room and each other');
+  // Left alone.
+  quat.identity();
+  for (let i = 0; i < 120 * 9; i++) { sim.step(1 / 120, pos.set(0, 0, 0), quat, half); check(); }
+  for (let i = 1; i < SETS; i++) {
+    assert.equal(sim.sets[i].state, SEATED, 'every set is put back');
+    assert.ok(sim.sets[i].p.distanceTo(sim.sets[i].tp) < 0.06, 'and sits where it belongs');
+  }
+  assert.ok(count.seat >= 2);
+  console.log(`CRT stack came apart ${count.loose} times, ${count.clunk} clunks, ${count.knock} knocks, ${count.seat} re-seats`);
+}
+
+// The meat: a floppy slab hung from a rigid bone, on a real body that is flung at the walls.
+// It must stay finite and in the room, slap and stick and always peel off again, make nothing
+// happen on the front glass, and come to rest hanging dead still (draped, not jittering).
+{
+  const { meatSim, meatSupport, NX, NY } = await import('../src/prototypes/soft-cube/skins/meatSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = meatSim(1, random);
+  const half = new Vector3(1, 1.9, 1), grab = new Vector3();
+  const body = new SoftBody(0.27, 0.18);
+  Object.assign(body.feel, { mass: 2.2, posFreq: 1.7, posDamp: 0.8, rotFreq: 1.5, rotDamp: 0.75, restitution: 0.02,
+    wallFriction: 0.9, stretch: 0, squash: 0.04, maxStrain: 0.03 });
+  const support = meatSupport(1);
+  const room = { push: new Vector3(), grab: null, room: half, home: new Vector3(), restPose: new Quaternion(),
+    beforeStep(h) {
+      body.shapeSupport = support;
+      sim.step(h, body.pos, body.quat, half);
+      sim.applyPull(body.vel, body.spin);
+    } };
+  sim.reset(body.pos, body.quat);
+  let slaps = 0, peels = 0, stuckMost = 0;
+  const frame = (check) => {
+    body.update(1 / 60, room);
+    for (let e = 0; e < sim.state.eventCount; e++) {
+      if (sim.events[e].kind === 'slap') slaps++; else peels++;
+      assert.ok(sim.events[e].normal.z >= 0, 'nothing happens on the front glass');
+    }
+    sim.state.eventCount = 0;
+    stuckMost = Math.max(stuckMost, sim.state.stuck);
+    if (!check) return;
+    for (let n = 0; n < NX * NY * 3; n++) {
+      assert.ok(Number.isFinite(sim.p[n]), 'flesh stays finite');
+      if (n >= NX * 3) assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'flesh stays in the room');
+    }
+    assert.ok(Number.isFinite(body.pos.lengthSq() + body.spin.lengthSq()), 'the body stays finite');
+  };
+  const corners = [[3, 0.4, -0.5], [-3, -1, 0.5], [0.5, -5, 0], [-0.6, 5, -1], [2, 3, -3], [-3, -4, 2]];
+  for (let i = 0; i < 60 * 12; i++) {
+    const t = i / 60, k = Math.floor(t / 1.3);
+    room.grab = t % 1.3 < 0.4 ? grab.set(...corners[k % corners.length]) : null;
+    frame(true);
+  }
+  room.grab = null;
+  assert.ok(slaps > 6, 'thrown meat slaps the walls');
+  assert.ok(stuckMost > 0 && peels > 3, 'it sticks where it lands and peels off again');
+  for (let i = 0; i < 60 * 9; i++) frame(true);
+  const speed = () => {
+    let most = 0;
+    for (let n = NX * 3; n < NX * NY * 3; n++) most = Math.max(most, Math.abs(sim.p[n] - sim.q[n]) * 120);
+    return most;
+  };
+  assert.equal(sim.state.stuck, 0, 'left in the middle of the room, nothing stays stuck');
+  assert.ok(speed() < 0.02 && body.vel.length() < 0.03, 'it comes to rest');
+  // Held out flat it does not stay flat: it droops from the bone.
+  room.restPose.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+  body.quat.copy(room.restPose);
+  for (let i = 0; i < 60 * 8; i++) frame(true);
+  let droop = 0;
+  for (let i = 0; i < NX; i++) droop += (sim.goal[((NY - 1) * NX + i) * 3 + 1] - sim.p[((NY - 1) * NX + i) * 3 + 1]) / NX;
+  assert.ok(droop > 0.08, 'the slab droops under its own weight');
+  assert.ok(speed() < 0.02, 'and lies still, draped');
+  console.log(`Meat slapped ${slaps} times, peeled ${peels} times, droops ${droop.toFixed(2)} and came to rest`);
+}
