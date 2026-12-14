@@ -24,8 +24,8 @@ const WALL_EPS = 0.0015;
 // deliberately quicker, so the surface reads as a second, finer layer of softness.
 const PATCH_FREQ = 24;
 const PATCH_DAMP = 0.5;
-const DENT_FREQ = 36;
-const DENT_DAMP = 0.6;
+const DENT_FREQ = 30;
+const DENT_DAMP = 0.3;
 /** One texture tile covers this many room units, so the grain has a physical size. */
 const GRAIN_TILE = 0.45;
 
@@ -121,12 +121,20 @@ uniform float uDentInvR2;
 uniform float uBulge;
 uniform float uBulgeLen;
 uniform float uSoftOn;
+uniform float uDentVel[${DENTS}];  // how fast each dent is moving: what it pushes aside rings round it
+varying vec3 vSoftRest;
+varying float vSoftSqueeze;
+float softSqueeze;
 
 vec3 softDeform(vec3 p) {
   vec3 q = p;
   for (int i = 0; i < ${DENTS}; i++) {
     vec3 r = p - uDent[i].xyz;
-    q += uDentDir[i] * (uDent[i].w * exp(-dot(r, r) * uDentInvR2));
+    float fall = exp(-dot(r, r) * uDentInvR2);
+    // The dimple itself, and the roll of material it shoves outward round its rim as it moves.
+    float rim = exp(-dot(r, r) * uDentInvR2 * .22) - fall;
+    q += uDentDir[i] * (uDent[i].w * fall - (uDent[i].w * .32 + uDentVel[i] * .011) * rim);
+    softSqueeze += max(0., uDent[i].w) * fall * 9.;
   }
   // Squeezed against a wall, the material just behind the contact spreads sideways.
   vec3 b = q;
@@ -149,6 +157,7 @@ vec3 softDeform(vec3 p) {
       float k = clamp(d * 0.2, 1e-4, 0.006);
       float s = dot(u, q) - uPatch[i].w;
       if (s > -k) q += u * (-k * exp(-(s + k) / k) - s);
+      softSqueeze += smoothstep(-.09, .0, s) * min(1., d * 14.);
     }
   }
   return q;
@@ -158,19 +167,25 @@ vec3 softDeform(vec3 p) {
 const VERTEX_NORMAL = /* glsl */ `
 vec3 objectNormal = vec3( normal );
 vec3 softPos = vec3( position );
+softSqueeze = 0.;
+vSoftRest = position;
 if (uSoftOn > 0.5) {
   vec3 sn = normalize(objectNormal);
   vec3 st = normalize(cross(sn, abs(sn.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
   vec3 sb = cross(sn, st);
   const float e = 0.012;
+  softSqueeze = 0.;
   softPos = softDeform(position);
+  float squeezed = softSqueeze;
   // Only the CHANGE in displacement tilts the normal, so the resting shape keeps its exact normals.
   vec3 d0 = softPos - position;
   vec3 d1 = softDeform(position + st * e) - (position + st * e);
   vec3 d2 = softDeform(position + sb * e) - (position + sb * e);
   vec3 fd = cross(st * e + (d1 - d0), sb * e + (d2 - d0));
   if (dot(fd, fd) > 1e-12) objectNormal = normalize(fd);
+  softSqueeze = squeezed;
 }
+vSoftSqueeze = clamp(softSqueeze, 0., 1.);
 `;
 
 interface Patch {
@@ -202,25 +217,29 @@ export default {
     const grain = grainTexture();
     grain.repeat.setScalar(size / GRAIN_TILE);
     const geometry = denseRoundedBox(size, radius, quality === 0 ? 32 : 48);
-    // Two plump halves tucked into a narrow welt, with a few gathers.
+    // A cast block of soft foam: every face plumps out like a cushion and draws in toward its
+    // edges, no two faces quite alike, and it has slumped a little the way it was left to set.
+    const h = size / 2;
     sculpt(geometry, p => {
-      const hem = p.y - .015*Math.sin(6*p.z+4*p.x);
-      const tuck = Math.exp(-hem*hem*510);
-      const fold = Math.cos(34*p.x+27*p.z+5*p.y);
-      const width = 1 + .047*Math.sin(8*Math.abs(hem)) - tuck*(.058+.013*fold);
-      p.x *= width;
-      p.z *= width;
-      p.y *= 1.05 - .28*(p.x*p.x+p.z*p.z);
+      const ax = Math.abs(p.x) / h, ay = Math.abs(p.y) / h, az = Math.abs(p.z) / h;
+      const hi = Math.max(ax, ay, az), lo = Math.min(ax, ay, az), mid = ax + ay + az - hi - lo;
+      // 0 at the middle of a face, 1 along an edge.
+      const edge = mid * mid;
+      const lumps = .011*Math.sin(5.1*p.x+1.7*p.y+.6) + .009*Math.sin(4.3*p.z-2.9*p.x+2.1) + .008*Math.sin(6.2*p.y+3.4*p.z);
+      p.multiplyScalar(1 + .03*(1-edge) - .028*edge*edge + lumps*(1-.5*edge));
+      const slump = .022*(p.y/h);
+      p.x *= 1 - slump; p.z *= 1 - slump;
+      p.x += .012*p.y*p.y/h;
     });
     const material = new THREE.MeshPhysicalMaterial({
       color,
-      roughness: 0.7,
+      roughness: 0.62,
       metalness: 0,
       sheen: 1,
-      sheenRoughness: 0.45,
-      sheenColor: new THREE.Color(0xffc9b0),
+      sheenRoughness: 0.4,
+      sheenColor: new THREE.Color(0xffd2bd),
       bumpMap: grain,
-      bumpScale: 0.6,
+      bumpScale: 0.45,
     });
 
     const inner = size / 2 - radius;
@@ -234,6 +253,7 @@ export default {
       uBulge: { value: 2.55 / size },
       uBulgeLen: { value: 0.16 * size },
       uSoftOn: { value: 0 },
+      uDentVel: { value: new Float32Array(DENTS) },
     };
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
@@ -241,8 +261,25 @@ export default {
         .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
         .replace('#include <beginnormal_vertex>', VERTEX_NORMAL)
         .replace('#include <begin_vertex>', 'vec3 transformed = softPos;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'varying vec3 vSoftRest;\nvarying float vSoftSqueeze;\nvoid main() {')
+        .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+          // Foam is not one flat colour: denser and deeper in the middle of a face, paler and
+          // drier along the worn edges, and it blanches wherever it is being pressed.
+          vec3 sa = abs(vSoftRest) / ${(size / 2).toFixed(4)};
+          float sHi = max(sa.x, max(sa.y, sa.z)), sLo = min(sa.x, min(sa.y, sa.z));
+          float sEdge = smoothstep(.55, 1., sa.x + sa.y + sa.z - sHi - sLo);
+          diffuseColor.rgb *= mix(vec3(.93, .9, .9), vec3(1.07, 1.05, 1.02), sEdge);
+          // The line the two halves of the mould left round its middle.
+          float seam = abs(vSoftRest.y - .012 * sin(vSoftRest.x * 7. + vSoftRest.z * 5.) - .01);
+          diffuseColor.rgb *= 1. - .16 * (1. - smoothstep(.002, .0065, seam));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .78, .68), vSoftSqueeze * .5);`)
+        .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+          // Light gets a little way into foam and comes back out warm, most where it is thin.
+          float softRim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .55, .4) * softRim * .3;`);
     };
-    material.customProgramCacheKey = () => 'soft-cube-soft-local-2';
+    material.customProgramCacheKey = () => 'soft-cube-soft-local-3';
 
     const patches: Patch[] = Array.from({ length: PATCHES }, (_, i) => ({
       u: new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0),
@@ -317,7 +354,7 @@ export default {
           const impulse = hit.impulse;
           if (impulse < 0.5) continue;
           const t = Math.min(1, Math.max(0, (impulse - 0.5) / 5));
-          const depth = size * (0.04 + 0.05 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 1.5);
+          const depth = size * (0.05 + 0.075 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 1.5);
           let slot = 0;
           for (let i = 1; i < DENTS - 1; i++) {
             if (Math.abs(dents[i].a) + Math.abs(dents[i].v) * 0.02 < Math.abs(dents[slot].a) + Math.abs(dents[slot].v) * 0.02) slot = i;
@@ -337,7 +374,7 @@ export default {
         }
         for (let i = 0; i < DENTS; i++) {
           const dent = dents[i];
-          const target = finger && i === DENTS - 1 ? 0.065 * size : 0;
+          const target = finger && i === DENTS - 1 ? 0.085 * size : 0;
           if (!target && dent.a === 0 && dent.v === 0) continue;
           spring.value = dent.a - target;
           spring.vel = dent.v;
@@ -346,6 +383,7 @@ export default {
           dent.v = spring.vel;
           if (Math.abs(dent.a) < 1e-5 && Math.abs(dent.v) < 1e-3) dent.a = dent.v = 0;
           uniforms.uDent.value[i].w = dent.a;
+          uniforms.uDentVel.value[i] = dent.v;
           if (dent.a !== 0) active = true;
         }
         uniforms.uSoftOn.value = active ? 1 : 0;

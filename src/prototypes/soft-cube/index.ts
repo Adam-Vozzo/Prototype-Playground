@@ -26,11 +26,11 @@ const EYE_DISTANCE = 2.75; // from the open front of the room
 const ROOM_DEPTH = 2;
 
 // ---- feel ----
-const TILT_GAIN = 0.95; // room units/s² per m/s² of change in gravity's direction
-const SHAKE_GAIN = 0.75; // … per m/s² of the phone's own acceleration
+const TILT_GAIN = 1.7; // room units/s² per m/s² of change in gravity's direction
+const SHAKE_GAIN = 1.3; // … per m/s² of the phone's own acceleration
 const DEPTH_GAIN = 0.6; // pushes toward / away from you are scaled down (the room is shallow)
 const TILT_MEMORY = 0.55; // s; a held tilt stops pushing after about this long
-const SPIN_GAIN = 0.85; // how much of the phone's rotation the cube is left behind by
+const SPIN_GAIN = 1.45; // how much of the phone's rotation the cube is left behind by
 const PARALLAX = 0.55; // how far the view swings when you turn the phone
 const PARALLAX_MEMORY = 1.6; // s
 const SENSOR_STALE = 120; // ms without a motion event before its last sample stops counting
