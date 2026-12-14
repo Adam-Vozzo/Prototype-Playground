@@ -14,6 +14,7 @@ const pulse: Record<string, number[]> = {
   ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8], beehive: [13, 26, 4, 18, 4, 18, 4, 18, 4],
   dustbunny: [4],
   marbles: [16, 14, 6, 12, 5, 16, 4, 22, 3],
+  crt: [30, 16, 10, 34, 6],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -187,6 +188,53 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       for (let i = 0; i < 7; i++) grit(.03 + random() * .22, 2600 + random() * 2200, .006, .035, .0006);
       break;
     }
+    case 'crt': {
+      // A hollow cabinet full of glass and springs: wood-and-plastic knock, the chassis rattles,
+      // and the tube and its shadow mask sing for a moment after.
+      grit(0, 170, .2, .2, .002);
+      ring(0, 88, .26, .44, 61, .002);
+      ring(0, 233, .12, .26, 205);
+      ring(.002, 398, .07, .16);
+      grit(.004, 950, .05, .1 * force, .0006);
+      for (let i = 0; i < 3; i++) grit(.035 + i * .037 * (.8 + random() * .5), 520 + random() * 500, .03, .07 * .6 ** i, .0006);
+      const hz = 1180 + random() * 260;
+      ring(.006, hz, .55, .05 + .05 * force, hz * .994, .004);
+      ring(.006, hz * 2.71, .3, .028 * force, hz * 2.7, .003);
+      ring(.02, 312, .5, .05, 296, .02);
+      break;
+    }
+    case 'crtClunk': {
+      // One set against another, or against the wall: a box knock with a thin plastic slap on top.
+      const hz = 150 + random() * 70;
+      grit(0, 330, .07, .15, .001);
+      ring(0, hz, .13, .36, hz * .8, .002);
+      ring(.001, hz * 2.9, .05, .12);
+      grit(.002, 1900, .022, .06, .0004);
+      ring(.01, 1420 + random() * 500, .2, .03, 1400, .004);
+      break;
+    }
+    case 'crtZap': {
+      // The degauss coil: a mains thump that sags as the thermistor heats, under a burst of static.
+      ring(0, 100, .28, .4, 92, .004);
+      ring(0, 200, .22, .14, 186, .004);
+      ring(0, 50, .26, .3, 48, .006);
+      grit(0, 5200, .1, .09, .001, .5);
+      grit(.01, 2600, .22, .05, .01, .4);
+      for (let i = 0; i < 9; i++) grit(random() * .2, 3000 + random() * 5000, .006, .12 * random(), .0002);
+      break;
+    }
+    case 'glassCrack': {
+      // A dry tick, then the crack running: a few fast clicks climbing in pitch.
+      grit(0, 6400, .018, .2, .0002);
+      ring(0, 3900 + random() * 900, .05, .1);
+      for (let i = 0; i < 6 * force + 2; i++) {
+        const t = .012 + random() ** 1.6 * .2, hz = 3200 + random() * 5200;
+        grit(t, hz, .008, .13 * (1 - t * 3), .0002);
+        ring(t, hz * .62, .035, .05);
+      }
+      ring(.03, 2480, .22, .03, 2440, .004);
+      break;
+    }
     case 'stoneFall':
       grit(0, 430, .115, .18);
       ring(0, 262, .152, .21);
@@ -350,7 +398,7 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
   const recent = new Map<MaterialCue,number>();
   function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
     const now = performance.now();
-    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' || event==='clack' || event==='marbleBounce' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100) && event!=='buzz') return;
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' || event==='clack' || event==='marbleBounce' || event==='crtClunk' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100) && event!=='buzz') return;
     recent.set(event,now);
     if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);
