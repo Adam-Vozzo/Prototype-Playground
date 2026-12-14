@@ -4,9 +4,10 @@ import { icon } from '../../lib/icon';
 import type { SkinDef } from './skins/types';
 
 const swatches: Record<string,string> = {
-  timber:'#87532d', soft:'#e2b799', water:'#6fbbcd', slime:'#83da28', lava:'#ec5022', rock:'#696361',
+  timber:'#87532d', soft:'#e9765a', water:'#6fbbcd', slime:'#83da28', lava:'#ec5022', rock:'#696361',
   mercury:'#929aa9', prism:'#998cf7', opal:'#a1e9ce', honey:'#ff9b0b', snow:'#d0e3ff',
   moss:'#638d30', plasma:'#c65aff', galaxy:'#383780', aurora:'#19cdb3', kintsugi:'#b49048',
+  ratking:'#5b4a3f', octopus:'#b4483a', beehive:'#c8973f', crt:'#6f5136', marbles:'#3f8fd6', meat:'#a3262b', dustbunny:'#9b9aa0',
 };
 
 export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSignal, choose:(id:string)=>void) {
@@ -29,7 +30,7 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
     ...['Auto','Natural','+90°','180°','−90°'].map((label,i)=>h('option',{value:['auto','0','90','180','270'][i]},label)));
   axes.value=options.axes;
   axes.onchange=()=>{options.axes=axes.value;save('axes',axes.value);};
-  const gain=h('input',{id:'sc-sensitivity',type:'range',min:.25,max:2.5,step:.05,value:options.sensitivity,'aria-label':'Sensitivity'});
+  const gain=h('input',{id:'sc-sensitivity',type:'range',min:.25,max:4,step:.05,value:options.sensitivity,'aria-label':'Sensitivity'});
   const amount=h('output',{},options.sensitivity+'×');
   gain.oninput=()=>{options.sensitivity=gain.valueAsNumber; amount.value=gain.value+'×';save('sensitivity',gain.value);};
   settings.append(h('label',{},'Tilt axes',axes),h('label',{for:'sc-sensitivity'},'Sensitivity',amount),gain);
@@ -57,7 +58,16 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   };
   const panel=h('aside',{id:'sc-drawer',class:'sc-drawer','aria-label':'Materials and options'},head,picker,settings,controls);
   const toggle=h('button',{type:'button',class:'sc-toggle','aria-controls':panel.id,'aria-expanded':'false'},icon(Layers,18),'Materials');
-  let selected='';
+  let selected='', shown=false;
+  // Closed, the button names the material in the room; open, it is the drawer's close button.
+  function label(){
+    const def=skins.find(d=>d.id===selected);
+    const name=def?.label??'Materials';
+    const dot=h('span',{class:'sc-swatch sc-swatch-'+selected,'aria-hidden':'true'});
+    dot.style.backgroundColor=swatches[selected]??'#aaa';
+    toggle.setAttribute('aria-label',shown?'Close drawer':'Material: '+name+'. Change material');
+    toggle.replaceChildren(...(shown?[icon(X,18)]:[def?dot:icon(Layers,18),h('span',{class:'sc-toggle-name'},name),icon(Layers,16)]));
+  }
   const buttons=new Map<string,HTMLButtonElement>();
   function reveal(){
     const item=buttons.get(selected);
@@ -70,8 +80,8 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
     panel.inert=!show;
     panel.classList.toggle('is-open',show);
     toggle.setAttribute('aria-expanded',String(show));
-    toggle.setAttribute('aria-label',show?'Close drawer':'Materials');
-    toggle.replaceChildren(icon(show?X:Layers,18),...(show?[]:['Materials']));
+    shown=show;
+    label();
     if(show) reveal();
     else if(panel.contains(document.activeElement))toggle.focus();
   }
@@ -102,6 +112,7 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   };
   return {toggle,panel,options,select(id:string){
     selected=id;
+    label();
     for(const [key,b] of buttons){
       b.setAttribute('aria-checked',String(id===key));
       b.tabIndex=id===key?0:-1;

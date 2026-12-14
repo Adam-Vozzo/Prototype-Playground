@@ -385,6 +385,13 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       grit(0, 1670, .69, .074, .081);
       for (const hz of [293, 440, 587, 887]) ring(.009, hz, .88, .168, hz * 1.18, .092);
       break;
+    case 'soft':
+      // Dense foam: a round, padded thump, the air squeezed out of it, and a rubbery spring back.
+      grit(0, 190, .16, .15, .008);
+      ring(.002, 118, .19, .34, 62, .01);
+      grit(.012, 900, .11, .035 * force, .02);
+      ring(.07, 150, .16, .13 * force, 235, .03);
+      break;
     default:
       grit(0, 218, .138, .136, .007);
       ring(.003, 129, .159, .296, 66, .009);
