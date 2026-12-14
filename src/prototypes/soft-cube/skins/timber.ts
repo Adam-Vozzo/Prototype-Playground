@@ -42,14 +42,30 @@ const wood = /* glsl */ `
     float value=.14+.37*streak+.24*pore+.4*heart-.24*latewood-.4*bulge;
     vec3 base=mix(vec3(.035,.011,.006),vec3(.53,.245,.086),clamp(value,0.,1.));
     // Bleached torn fibres and the darker tannin-soaked, glossy exterior.
-    float fresh=1.-smoothstep(.405,.438,max(max(abs(p.y),abs(p.z)),abs(p.x)));
+    float girth=length(p.yz);
+    float turn=atan(p.z,p.y);
+    float barkMask=smoothstep(.338,.352,girth);
+    float endMask=smoothstep(.478,.497,abs(p.x))*(1.-barkMask);
+    float fresh=(1.-barkMask)*(1.-endMask);
     base=mix(base,base*1.42+vec3(.22,.14,.067),fresh*.74);
+    // Sawn ends: weathered grey-brown, with the rings standing out and
+    // drying checks running from the heart.
+    float check=smoothstep(.93,.985,noise(vec2(atan(q.y,q.x)*7.,radius*3.)))*smoothstep(.03,.2,radius);
+    vec3 sawn=mix(vec3(.45,.33,.2),vec3(.16,.09,.045),latewood*.8)*(.72+.4*heart);
+    sawn=mix(sawn,vec3(.045,.025,.015),check);
+    base=mix(base,sawn,endMask);
+    // Bark: dark furrows between corky plates, a green film where it stays wet.
+    float plate=.5+.5*sin(turn*17.+2.3*sin(p.x/1.12*8.+turn*3.)+1.4*sin(p.x/1.12*23.));
+    float cork=noise(vec2(p.x*60.,turn*40.))*.6+noise(vec2(p.x*14.,turn*9.))*.4;
+    vec3 barkCol=mix(vec3(.028,.018,.012),vec3(.2,.135,.085),plate*plate*(.45+.55*cork));
+    barkCol=mix(barkCol,vec3(.1,.13,.045),smoothstep(.55,.85,noise(vec2(p.x*5.,turn*3.)))*.55);
+    base=mix(base,barkCol,barkMask);
     base*=.75+.25*smoothstep(.0,.11,streak);
     vec3 L=normalize(vec3(-.45,1.,.44));
     float diffuse=.39+.25*N.y+.5*max(dot(L,N),0.);
     vec3 R=reflect(-V,N);
     float shine=smoothstep(.57,.99,R.y+.15*(streak-.5));
-    float wet=(1.-fresh)*(.36+.64*heart);
+    float wet=(1.-fresh)*(.36+.64*heart)*(1.-.55*barkMask);
     float edge=pow(1.-clamp(dot(V,N),0.,1.),4.);
     vec3 c=base*diffuse+wet*(.17*shine+.25*edge+.36*pow(max(dot(N,normalize(L+V)),0.),45.));
     gl_FragColor=vec4(c,1.);
@@ -61,6 +77,7 @@ const wood = /* glsl */ `
 const V = THREE.Vector3;
 const axes = ['x','y','z'] as const;
 const count = 10;
+const ROUND = .8, LONG = 1.12; // log radius and length, as fractions of the cube
 const clamp = THREE.MathUtils.clamp;
 
 function makeBlock(size: number) {
@@ -93,8 +110,20 @@ function makeBlock(size: number) {
       }
       y+=.009*Math.sin(7*x+5*z)+.006*grain(x,y);
       z+=.009*Math.cos(6*x+4*y)+.005*grain(z,y);
-      positions.push(x,y,z);
-      bounds.expandByPoint(point.set(x,y,z));
+      // Round the squared block into a log: the outer cells become wedges of
+      // sapwood under bark, and the two ends stay flat to show the rings.
+      const ny = clamp(y/h,-1,1), nz = clamp(z/h,-1,1);
+      y *= ROUND*Math.sqrt(1-nz*nz/2);
+      z *= ROUND*Math.sqrt(1-ny*ny/2);
+      const r = Math.hypot(y,z), turn = Math.atan2(z,y);
+      // Furrowed bark plates. A function of angle and length only, so
+      // neighbouring fibres still meet along every rip.
+      const plate = .5+.5*Math.sin(turn*17+2.3*Math.sin(x*8+turn*3)+1.4*Math.sin(x*23));
+      const bark = THREE.MathUtils.smoothstep(r/(h*ROUND),.87,.98)*(plate*plate-.35)*.026;
+      if (r>1e-5) { y*=1+bark/r; z*=1+bark/r; }
+      const lx = x*LONG;
+      positions.push(lx,y,z);
+      bounds.expandByPoint(point.set(lx,y,z));
     }
     for (const i of geo.index!.array) indices.push(start+i);
     geo.dispose();
