@@ -41,7 +41,7 @@ export { STEP, SURFACES } from '../physics';
 /** 0 low (DPR ≤ 1.25), 1 standard (≤ 1.5), 2 high (≤ 2). Scale particle counts and shader work by it. */
 export type Quality = 0 | 1 | 2;
 
-export type MaterialCue = 'stoneFall' | 'gravel' | 'tear' | 'woodFall' | 'peel' | 'drip' | 'squeak' | 'ratThump';
+export type MaterialCue = 'stoneFall' | 'gravel' | 'tear' | 'woodFall' | 'peel' | 'drip' | 'squeak' | 'ratThump' | 'sucker' | 'wetSlap' | 'ink';
 
 export interface SkinContext {
   /** Secondary sound at the actual separation or collision, in world coordinates. */

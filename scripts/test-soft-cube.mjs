@@ -259,3 +259,38 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.ok(sim.alive.every((a) => a > 0.95), 'left alone, they all come round');
   console.log(`Rat king held together through ${struck} wall strikes`);
 }
+
+// The octopus: eight muscled arms on a thrown body. They must stay finite and in the room,
+// take hold of walls, pull on the body while they hold, and always let go again.
+{
+  const { octoSim, ARMS, JOINTS } = await import('../src/prototypes/soft-cube/skins/octoSim.ts');
+  let seed = 11;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = octoSim(0.74, random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), quat = new Quaternion();
+  sim.reset(pos, quat);
+  let grips = 0, releases = 0, pulled = 0;
+  for (let i = 0; i < 120 * 14; i++) {
+    const t = i / 120;
+    if (t < 8) pos.set(0.72 * Math.sin(t * 2.1), 1.55 * Math.sin(t * 1.3), 0.5 * Math.cos(t * 1.7));
+    else pos.set(0, 0, 0);
+    sim.step(1 / 120, pos, quat, t, half, false);
+    for (let e = 0; e < sim.state.eventCount; e++) {
+      if (sim.events[e].kind === 'grip') grips++;
+      if (sim.events[e].kind === 'release') releases++;
+      assert.ok(sim.events[e].normal.z >= 0, 'nothing happens on the front glass');
+    }
+    sim.state.eventCount = 0;
+    pulled += sim.pull.length();
+    sim.pull.set(0, 0, 0);
+    for (let n = 0; n < ARMS * JOINTS * 3; n++) {
+      assert.ok(Number.isFinite(sim.p[n]), 'arm positions stay finite');
+      if (n >= 0 && (n / 3 | 0) % JOINTS) assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'arms stay in the room');
+    }
+  }
+  assert.ok(grips > 5, 'arms take hold of the walls');
+  assert.ok(pulled > 0, 'a held arm pulls on the body');
+  assert.equal(sim.state.gripping, 0, 'left in the middle of the room, every arm lets go');
+  assert.equal(grips, releases);
+  console.log(`Octopus took hold ${grips} times and let go every time`);
+}
