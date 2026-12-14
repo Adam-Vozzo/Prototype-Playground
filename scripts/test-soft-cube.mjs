@@ -294,3 +294,69 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.equal(grips, releases);
   console.log(`Octopus took hold ${grips} times and let go every time`);
 }
+
+// The CRT stack: two sets riding a console. They must stay finite and inside the room, come off
+// the stack under hard hits, clunk about on their cables, and all be put back when left alone.
+{
+  const { crtSim, SETS, SET_HALF, SEATED, LOOSE, ROPES, ROPE_NODES } = await import('../src/prototypes/soft-cube/skins/crtSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = crtSim(random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), quat = new Quaternion(), spin = new Quaternion();
+  const corner = new Vector3(), normal = new Vector3(), tangent = new Vector3();
+  sim.reset(pos, quat);
+  const count = { clunk: 0, knock: 0, loose: 0, seat: 0 };
+  const check = () => {
+    for (let e = 0; e < sim.state.eventCount; e++) count[sim.events[e].kind]++;
+    sim.state.eventCount = 0;
+    sim.pull.set(0, 0, 0);
+    for (let i = 1; i < SETS; i++) {
+      const s = sim.sets[i], h = SET_HALF[i];
+      for (let k = 0; k < 8; k++) {
+        corner.set(k & 1 ? h.x : -h.x, k & 2 ? h.y : -h.y, k & 4 ? h.z : -h.z).applyQuaternion(s.q).add(s.p);
+        for (let a = 0; a < 3; a++) {
+          assert.ok(Number.isFinite(corner.getComponent(a)), 'sets stay finite');
+          assert.ok(Math.abs(corner.getComponent(a)) <= half.getComponent(a) + 1e-3, 'sets stay in the room');
+        }
+      }
+      assert.ok(Math.abs(s.q.length() - 1) < 1e-3, 'orientations stay unit');
+    }
+    for (let n = 0; n < ROPES * ROPE_NODES * 3; n++) assert.ok(Number.isFinite(sim.rope[n]), 'cables stay finite');
+  };
+  // Rocked gently: the stack shears but holds.
+  let slipped = 0;
+  for (let i = 0; i < 120 * 4; i++) {
+    const t = i / 120;
+    pos.set(0.12 * Math.sin(t * 4.1), 0.08 * Math.sin(t * 3.1), 0);
+    quat.setFromAxisAngle(normal.set(0, 0, 1), 0.1 * Math.sin(t * 3.3));
+    sim.step(1 / 120, pos, quat, half);
+    slipped = Math.max(slipped, sim.sets[1].slip, sim.sets[2].slip);
+    check();
+  }
+  assert.ok(slipped > 0.004, 'rocking shears the stack');
+  assert.equal(count.loose, 0, 'gentle rocking leaves the stack whole');
+  assert.ok(sim.sets.every((s) => s.state === SEATED));
+  // Slammed about, with the body's wall hits reported: sets come off and swing on their cables.
+  let apart = 0;
+  for (let i = 0; i < 120 * 20; i++) {
+    const t = i / 120;
+    pos.set(0.4 * Math.sin(t * 2.1), 1.1 * Math.sin(t * 1.3), 0.3 * Math.cos(t * 1.7));
+    quat.multiply(spin.setFromAxisAngle(normal.set(0.2, 1, 0.3).normalize(), 0.01)).normalize();
+    if (i % 600 === 60) sim.knock(normal.set(i % 1200 < 600 ? -1 : 1, 0, 0), 3.4 + (i % 1200 < 600 ? 0 : 1.4), tangent.set(0, 1.5, 0.5));
+    sim.step(1 / 120, pos, quat, half);
+    if (sim.sets[2].state === LOOSE) apart++;
+    check();
+  }
+  assert.ok(count.loose >= 3, 'hard hits knock sets off the stack');
+  assert.ok(apart > 120, 'a set that is off stays off for a while');
+  assert.ok(count.clunk + count.knock > 3, 'loose sets bang into the room and each other');
+  // Left alone.
+  quat.identity();
+  for (let i = 0; i < 120 * 9; i++) { sim.step(1 / 120, pos.set(0, 0, 0), quat, half); check(); }
+  for (let i = 1; i < SETS; i++) {
+    assert.equal(sim.sets[i].state, SEATED, 'every set is put back');
+    assert.ok(sim.sets[i].p.distanceTo(sim.sets[i].tp) < 0.06, 'and sits where it belongs');
+  }
+  assert.ok(count.seat >= 2);
+  console.log(`CRT stack came apart ${count.loose} times, ${count.clunk} clunks, ${count.knock} knocks, ${count.seat} re-seats`);
+}
