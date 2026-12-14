@@ -12,6 +12,7 @@ const pulse: Record<string, number[]> = {
   prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
   ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8],
+  dustbunny: [4],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -102,6 +103,20 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
     case 'ink':
       grit(0, 320, .5, .12, .05);
       for (let i = 0; i < 9; i++) { const hz = 180 + random() * 500; ring(random() * .3, hz, .06, .09, hz * 2.1); }
+      break;
+    case 'dustbunny':
+      // Nothing lands: a soft breath of displaced air with no note in it, and dry lint settling.
+      grit(0, 430, .3, .085, .04, .45);
+      grit(.01, 1150, .2, .034, .035, .4);
+      grit(.03, 5600, .14, .007 + .01 * slide, .03);
+      break;
+    case 'puff':
+      grit(0, 520, .15, .05, .028, .45);
+      grit(.006, 1700, .1, .016, .02, .4);
+      break;
+    case 'rustle':
+      // Dry fibres dragged over paint: a few faint, bright scuffs.
+      for (let i = 0; i < 5; i++) grit(random() * .17, 3800 + random() * 4200, .04 + random() * .06, .011 + random() * .009, .012, .9);
       break;
     case 'stoneFall':
       grit(0, 430, .115, .18);

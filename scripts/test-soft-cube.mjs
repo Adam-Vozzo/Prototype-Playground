@@ -294,3 +294,75 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.equal(grips, releases);
   console.log(`Octopus took hold ${grips} times and let go every time`);
 }
+
+// The dust bunny: its own flight is all drag, and the fluff it sheds must stay finite and in the
+// room, settle on the floor, and come back to it when it passes over.
+{
+  const { dustSim, WISP, MOTE, LANDED, DEAD } = await import('../src/prototypes/soft-cube/skins/dustSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = dustSim(160, random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(0, 1.2, 0), vel = new Vector3(), spin = new Vector3();
+  const check = () => {
+    for (let i = 0; i < sim.count; i++) {
+      if (sim.mode[i] === DEAD) continue;
+      for (let a = 0; a < 3; a++) {
+        const x = sim.p[i * 3 + a];
+        assert.ok(Number.isFinite(x) && Number.isFinite(sim.v[i * 3 + a]), 'fluff stays finite');
+        assert.ok(Math.abs(x) <= half.getComponent(a) + 1e-4, 'fluff stays in the room');
+      }
+    }
+  };
+
+  // Thrown as hard as the host allows, air stops it within a short distance and it wafts on.
+  vel.set(8, 0, 0);
+  let flown = 0, peakSpin = 0;
+  for (let i = 0; i < 120 * 3; i++) {
+    sim.air(vel, spin, 1 / 120, i / 120, 0, true);
+    flown += vel.x / 120;
+    peakSpin = Math.max(peakSpin, spin.length());
+    if (i === 30) assert.ok(vel.length() < 1.5, 'a hard throw is spent in a quarter of a second');
+  }
+  assert.ok(flown > 0.5 && flown < 2, `a hard throw carries a short way (${flown.toFixed(2)})`);
+  assert.ok(vel.x > 0 && vel.length() < 0.5, 'then it only drifts, the way it was going');
+  assert.ok(peakSpin > 0.2 && peakSpin < 4, 'it tumbles lazily');
+  assert.ok(sim.wake.x > 0, 'the air it dragged along is still moving');
+  // Left alone it sinks, slowly, and never runs away.
+  vel.set(0, 0, 0);
+  sim.wake.set(0, 0, 0);
+  for (let i = 0; i < 120 * 10; i++) sim.air(vel, spin, 1 / 120, i / 120, 0.3, false);
+  assert.ok(vel.y < 0 && vel.y > -0.4, 'it falls as if through syrup');
+  assert.ok([vel.x, vel.y, vel.z, spin.x, spin.y, spin.z].every(Number.isFinite));
+  vel.set(0, 0, 0);
+  sim.wake.set(0, 0, 0);
+
+  // A knock near the ceiling: wisps and motes come off, and the bunny is the lighter for it.
+  for (let i = 0; i < 14; i++) sim.shed(pos.x, pos.y, pos.z, random() - 0.5, random() - 0.5, random() - 0.5, WISP, true);
+  for (let i = 0; i < 40; i++) sim.shed(pos.x, pos.y, pos.z, random() - 0.5, random() - 0.5, random() - 0.5, MOTE, true);
+  const shedMass = sim.state.mass;
+  assert.ok(shedMass < 1, 'shedding shrinks it');
+  pos.set(0.6, 1.5, -0.6); // it drifts off; the fluff is left to fall
+  for (let i = 0; i < 60 * 45; i++) {
+    sim.step(1 / 60, pos, 0.29, i / 60, half, false);
+    check();
+    if (i === 60 * 4) assert.ok(sim.state.airborne > 5, 'wisps hang in the air for seconds');
+  }
+  assert.equal(sim.state.airborne, 0, 'every wisp settles in the end');
+  assert.equal(sim.state.landed, 14, 'and lies on the floor as a tuft');
+  assert.equal(sim.state.motes, 0, 'motes die out');
+  for (let i = 0; i < sim.count; i++) if (sim.mode[i] === LANDED) assert.ok(sim.p[i * 3 + 1] < -half.y + 0.05, 'tufts lie on the floor');
+  assert.equal(sim.state.gathered, 0, 'nothing is gathered from across the room');
+
+  // Swept slowly back and forth along the floor, it picks them up again and grows.
+  sim.scatter(half, 6);
+  for (let i = 0; i < 60 * 40; i++) {
+    const t = i / 60;
+    pos.set(0.7 * Math.sin(t * 0.9), -half.y + 0.25, 0.7 * Math.sin(t * 0.37 + 1));
+    sim.wake.set(0.63 * Math.cos(t * 0.9), 0, 0.26 * Math.cos(t * 0.37 + 1));
+    sim.step(1 / 60, pos, 0.29, 45 + t, half, false);
+    check();
+  }
+  assert.ok(sim.state.gathered >= 12, `the bunny gathers fallen fluff back up (${sim.state.gathered} of 20)`);
+  assert.ok(sim.state.mass > shedMass + 0.05 && sim.state.mass <= 1.5, 'and grows');
+  console.log(`Dust bunny flew ${flown.toFixed(2)} on a hard throw, shed 14 tufts and gathered ${sim.state.gathered} back`);
+}
