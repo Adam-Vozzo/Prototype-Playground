@@ -11,7 +11,7 @@ const pulse: Record<string, number[]> = {
   rock: [26, 19, 9], timber: [17, 23, 6, 18, 5], mercury: [11, 30, 4],
   prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
-  ratking: [18, 24, 9, 30, 6],
+  ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -80,6 +80,28 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
     case 'squeak':
       squeal(0, .22);
       if (random() < .6) squeal(.085 + random() * .05, .17);
+      break;
+    case 'octopus':
+      // A bag of wet muscle: a flat slap with no ring to it, then water settling.
+      grit(0, 190, .16, .2, .003);
+      ring(0, 96, .17, .36, 58, .004);
+      grit(.01, 1400, .09, .05 * force, .004);
+      for (let i = 0; i < 5; i++) { const hz = 240 + random() * 420; ring(.05 + random() * .2, hz, .05, .07, hz * 1.7); }
+      break;
+    case 'wetSlap':
+      grit(0, 420, .06, .13, .002);
+      ring(0, 170, .07, .22, 110, .003);
+      break;
+    case 'sucker': {
+      // A cup letting go: the pitch jumps as the seal breaks.
+      const hz = 260 + random() * 240;
+      ring(0, hz, .045, .34, hz * 3.4, .002);
+      grit(.002, 2100, .02, .06, .0005);
+      break;
+    }
+    case 'ink':
+      grit(0, 320, .5, .12, .05);
+      for (let i = 0; i < 9; i++) { const hz = 180 + random() * 500; ring(random() * .3, hz, .06, .09, hz * 2.1); }
       break;
     case 'stoneFall':
       grit(0, 430, .115, .18);
@@ -244,7 +266,7 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
   const recent = new Map<MaterialCue,number>();
   function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
     const now = performance.now();
-    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' ? 70 : 100)) return;
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100)) return;
     recent.set(event,now);
     if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);
