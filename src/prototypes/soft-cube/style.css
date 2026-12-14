@@ -138,7 +138,8 @@
 .sc-chip svg {margin-left:auto;opacity:0;}
 .sc-swatch {width:24px;height:24px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001,inset 0 -4px 6px #0002;
   background-image:radial-gradient(ellipse at 31% 21%,#fffc,transparent 42%),linear-gradient(135deg,#fff3,transparent 50%,#0002);}
-.sc-options {justify-content:center;border-radius:0;border-top:1px solid #38281919;min-height:52px;padding-right:64px;flex:none;}
+.sc-foot {flex:none;display:flex;align-items:center;min-height:52px;padding:0 8px;border-top:1px solid #38281919;}
+.sc-options {justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;}
 .sc-settings {padding:8px 16px; font-size:14px; overflow-x:hidden;}
 .sc-settings > * {min-width:0; max-width:100%; box-sizing:border-box;}
 .sc-settings label {min-height:46px;cursor:pointer;}
@@ -187,3 +188,69 @@
 .sc-swatch-galaxy {background-image:radial-gradient(ellipse at 40% 48%,#fff5bf,#b04790 24%,#3943a0 45%,#101438 75%);}
 .sc-swatch-lava {background-image:repeating-linear-gradient(60deg,#421410 0 5px,#fe6218 7px,#ffb132 8px,#201b16 9px);}
 .sc-swatch-moss {background-image:repeating-radial-gradient(circle at 10px 10px,#afcd50aa 0 1px,#36542288 2px 3px);}
+.sc-swatch-water {
+  border-radius:50% 50% 46% 46%;
+  background-image:radial-gradient(ellipse at 32% 24%,#fffd,transparent 34%),radial-gradient(ellipse 14px 5px at 50% 82%,#2f86a880,transparent 70%),linear-gradient(#a9e2ee,#4ea5c2);
+}
+.sc-swatch-mercury {
+  border-radius:50%;
+  background-image:radial-gradient(ellipse at 30% 24%,#fff 0 9%,transparent 30%),linear-gradient(160deg,#e8edf3 8%,#7d8696 46%,#2e3440 60%,#b9c1cc 92%);
+}
+.sc-swatch-honey {
+  border-radius:42% 42% 30% 50%; height:19px; margin-bottom:5px;
+  box-shadow:5px 9px 0 -6px #f09100,-4px 11px 0 -7.5px #f09100,inset 0 -4px 6px #a8520066;
+  background-image:radial-gradient(ellipse at 30% 22%,#fff9,transparent 40%),linear-gradient(#ffc23d,#ee8a00);
+}
+.sc-swatch-snow {
+  border-radius:38% 46% 30% 34%;
+  background-image:radial-gradient(circle at 70% 76%,#9db9e055,transparent 50%),radial-gradient(circle at 30% 24%,#fff,#e6effc 60%);
+}
+.sc-swatch-plasma {
+  border-radius:50%; box-shadow:0 0 6px #c65affaa,inset 0 0 0 1px #fff3;
+  background-image:radial-gradient(circle at 46% 44%,#fff 0 8%,#f6a8ff 22%,#a733f0 52%,#3a0f6e 90%);
+}
+.sc-swatch-aurora {background-image:linear-gradient(170deg,#0c1f3f 8%,#17d1a4 38%,#7cf2c9 50%,#7a5cf0 70%,#0c1f3f 96%);}
+.sc-swatch-kintsugi {
+  background-image:linear-gradient(118deg,transparent 43%,#d4a93a 45% 51%,transparent 53%),
+    linear-gradient(38deg,transparent 58%,#d4a93a 60% 65%,transparent 67%),
+    linear-gradient(170deg,transparent 22%,#d4a93a 24% 28%,transparent 30%),linear-gradient(#2f3a45,#1d252d);
+}
+.sc-swatch-ratking {
+  border-radius:50%; box-shadow:none;
+  background-image:radial-gradient(circle,#e3a9a4 0 2.5px,#a86f6c 3px 4px,transparent 4.5px),
+    repeating-conic-gradient(from 8deg,#3a2e27 0 20deg,#7a6557 22deg 34deg,#3a2e27 36deg);
+}
+.sc-swatch-octopus {
+  border-radius:50% 50% 34% 34%; height:18px; margin-bottom:6px;
+  box-shadow:-7px 9px 0 -7.5px #a53c30,-2.5px 10px 0 -7.5px #a53c30,2.5px 10px 0 -7.5px #a53c30,7px 9px 0 -7.5px #a53c30,inset 0 -4px 5px #5e161066;
+  background-image:radial-gradient(circle at 34% 62%,#1a1208 0 1.5px,#f1c64a 2px 3px,transparent 3.5px),
+    radial-gradient(circle at 68% 62%,#1a1208 0 1.5px,#f1c64a 2px 3px,transparent 3.5px),radial-gradient(ellipse at 34% 20%,#ffffff70,transparent 40%);
+}
+.sc-swatch-beehive {
+  border-radius:50% 50% 16% 16% / 62% 62% 14% 14%;
+  background-image:radial-gradient(ellipse 4px 3px at 50% 84%,#1c1005 0 70%,transparent 75%),
+    repeating-linear-gradient(#e0b254 0 3px,#8a6120 3.6px 4.8px);
+}
+.sc-swatch-crt {
+  border-radius:4px;
+  background-image:radial-gradient(circle at 85% 30%,#d8c9a8 0 1.5px,transparent 2px),radial-gradient(circle at 85% 58%,#d8c9a8 0 1.5px,transparent 2px),
+    linear-gradient(90deg,transparent 12%,#fff 12% 20%,#f4e23a 20% 28%,#3fd7d0 28% 36%,#45c94c 36% 44%,#d54fc7 44% 52%,#e2423c 52% 60%,#3a55d8 60% 68%,transparent 68%);
+  background-size:auto,auto,100% 58%; background-position:0 0,0 0,0 46%; background-repeat:no-repeat;
+}
+.sc-swatch-marbles {
+  border-radius:50%;
+  background-image:radial-gradient(circle at 30% 24%,#fff 0 8%,#fff0 26%),radial-gradient(circle at 50% 50%,transparent 48%,#0b2c5a66 70%),
+    conic-gradient(from 30deg,#2e86de,#f4fbff 14%,#e23b4a 27%,#2e86de 44%,#f7d23a 58%,#f4fbff 70%,#2e86de 86%);
+}
+.sc-swatch-meat {
+  border-radius:46% 54% 48% 38% / 44% 46% 54% 52%;
+  box-shadow:inset 0 0 0 2.5px #f3e2cd,inset 0 0 0 3.5px #d9b99a;
+  background-image:radial-gradient(circle at 30% 32%,#f6ecdc 0 2px,#cdb596 2.6px 3.2px,transparent 3.6px),
+    linear-gradient(125deg,transparent 54%,#f1c9c2 55% 58%,transparent 59%),linear-gradient(70deg,transparent 62%,#f1c9c2 63% 65%,transparent 66%),
+    radial-gradient(circle,#c9393f,#8f1d24);
+}
+.sc-swatch-dustbunny {
+  border-radius:50%; box-shadow:none; background-color:transparent !important;
+  background-image:radial-gradient(circle at 60% 40%,#c03a3a 0 1px,transparent 1.5px),radial-gradient(circle,#77767c 0 28%,#9a999fcc 46%,transparent 68%),
+    repeating-conic-gradient(from 5deg,#6f6e7499 0 4deg,transparent 5deg 17deg);
+}
