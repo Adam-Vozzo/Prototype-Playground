@@ -41,7 +41,7 @@ export { STEP, SURFACES } from '../physics';
 /** 0 low (DPR ≤ 1.25), 1 standard (≤ 1.5), 2 high (≤ 2). Scale particle counts and shader work by it. */
 export type Quality = 0 | 1 | 2;
 
-export type MaterialCue = 'stoneFall' | 'gravel' | 'tear' | 'woodFall' | 'peel' | 'drip';
+export type MaterialCue = 'stoneFall' | 'gravel' | 'tear' | 'woodFall' | 'peel' | 'drip' | 'squeak' | 'ratThump';
 
 export interface SkinContext {
   /** Secondary sound at the actual separation or collision, in world coordinates. */
@@ -99,6 +99,9 @@ export interface Skin {
   glow?: THREE.Vector3;
   /** 0..1: how solid its shadow is (water lets light through). Default 1. */
   shadow?: number;
+  /** Scales the box the room uses for the cube's shadow and contact shading. Default 1
+   * (a full-size cube); smaller for a body that does not fill it. */
+  shadowSize?: number;
   /** 0..1: strength of the moving caustic the room draws under the cube. Default 0. May change. */
   caustic?: number;
   /** Called once per physics substep, BEFORE the body integrates. Put anything that changes
