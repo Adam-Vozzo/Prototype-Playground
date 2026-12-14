@@ -12,6 +12,7 @@ const pulse: Record<string, number[]> = {
   prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
   ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8],
+  meat: [30, 26, 11],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -102,6 +103,37 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
     case 'ink':
       grit(0, 320, .5, .12, .05);
       for (let i = 0; i < 9; i++) { const hz = 180 + random() * 500; ring(random() * .3, hz, .06, .09, hz * 2.1); }
+      break;
+    case 'meat':
+      // A dead weight of wet flesh: a fat low slap with no ring in it, then a little squish.
+      grit(0, 105, .2, .27, .004);
+      ring(0, 68, .15, .44, 38, .005);
+      grit(.003, 640, .055, .05 + .11 * force, .002, .6);
+      grit(.05, 310, .2, .06, .035);
+      for (let i = 0; i < 3; i++) { const hz = 170 + random() * 240; ring(.07 + random() * .15, hz, .035, .05, hz * 1.5); }
+      break;
+    case 'meatSlap':
+      // A flap of it landing: lighter and flatter, all surface.
+      grit(0, 540, .05, .15, .0015, .6);
+      grit(0, 1700, .022, .05 * force, .0008);
+      ring(0, 128, .06, .2, 84, .003);
+      break;
+    case 'squelch': {
+      // Peeling away: a wet suck that opens up, bubbles letting go, the last of it popping free.
+      grit(0, 360, .16, .1, .05, 1.4);
+      grit(.05, 680, .14, .085, .04, 1.4);
+      grit(.11, 1250, .1, .06, .03, 1.2);
+      for (let i = 0; i < 3; i++) { const hz = 260 + random() * 320; ring(.1 + random() * .09, hz, .03, .1, hz * 2.2, .002); }
+      ring(.205, 210, .05, .2, 540, .002);
+      break;
+    }
+    case 'boneKnock':
+      // Bare bone on plaster: a hard dull knock with a short hollow note under it.
+      grit(0, 2300, .012, .13, .0003);
+      ring(0, 930, .04, .2);
+      ring(0, 395 + random() * 40, .1, .34, 372);
+      ring(.001, 1180, .045, .1);
+      grit(0, 240, .06, .1, .002);
       break;
     case 'stoneFall':
       grit(0, 430, .115, .18);
