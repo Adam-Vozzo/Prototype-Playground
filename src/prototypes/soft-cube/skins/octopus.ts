@@ -12,7 +12,9 @@ import type { SkinDef } from './types';
 import modelUrl from './octopus.glb?url';
 
 const SCALE = 0.74; // one arm length, room units
-const HULL = 0.25;
+const HEAD_R = 0.2; // the head, and the mantle behind it, are what the body collides with
+const MANTLE_R = 0.15;
+const MANTLE_SOFT = 0.19; // drawn radius of the mantle: it squashes between the two
 const MANTLE = new THREE.Vector3(0, 0.27, 0.13); // the mantle bone, model space
 const INK = 260;
 const MARKS = 48;
@@ -24,7 +26,7 @@ export default {
   create({ feel, half, scene, shake, cue, renderer }) {
     Object.assign(feel, {
       mass: 1.5, grabResponse: 1.15, posFreq: 1.9, posDamp: 0.62, rotFreq: 1.3, rotDamp: 0.6,
-      restitution: 0.06, wallFriction: 1.2, jellyFreq: 9, jellyDamp: 0.4, stretch: 0.03,
+      restitution: 0.06, wallFriction: 0.15, jellyFreq: 9, jellyDamp: 0.4, stretch: 0.03,
       squash: 0.5, maxStrain: 0.22,
     });
     const random = Math.random;
@@ -151,9 +153,15 @@ export default {
     const mantlePos = new V(), mantleVel = new V(), mantleGoal = new V();
     const bufferSize = new THREE.Vector2();
     let mantleSet = false, camo = 0, flush = 0, pressed = 0, inkCool = 0;
+    // Two spheres: the head, and the mantle slung above and behind it (body space, so flipped).
+    const mantleLocal = MANTLE.clone().multiplyScalar(SCALE).applyQuaternion(flip);
     const support = (direction: THREE.Vector3, local: THREE.Vector3) => {
-      local.copy(direction).multiplyScalar(HULL / (direction.length() || 1));
+      const n = 1 / (direction.length() || 1);
+      const viaMantle = mantleLocal.dot(direction) * n + MANTLE_R;
+      if (viaMantle > HEAD_R) local.copy(direction).multiplyScalar(MANTLE_R * n).add(mantleLocal);
+      else local.copy(direction).multiplyScalar(HEAD_R * n);
     };
+    const squashM = new THREE.Matrix4(), ZERO = new V();
 
     function squirt(at: THREE.Vector3, away: THREE.Vector3, amount: number) {
       for (let i = Math.ceil(INK * 0.6 * amount); i > 0; i--) {
@@ -250,11 +258,23 @@ export default {
         if (!mantleSet) { mantlePos.copy(mantleGoal); mantleSet = true; }
         const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps;
         for (let s = 0; s < steps; s++) {
-          mantleVel.addScaledVector(tmp.subVectors(mantleGoal, mantlePos), 150 * h).multiplyScalar(Math.exp(-h * 9));
+          mantleVel.addScaledVector(tmp.subVectors(mantleGoal, mantlePos), 260 * h).multiplyScalar(Math.exp(-h * 13));
           mantlePos.addScaledVector(mantleVel, h);
         }
+        // It may lag and lean, never stretch: keep it at its own distance from the head.
         tmp.subVectors(mantlePos, body.pos);
-        if (tmp.length() > SCALE * 0.6) mantlePos.copy(body.pos).addScaledVector(tmp.normalize(), SCALE * 0.6);
+        const reach = MANTLE.length() * SCALE;
+        mantlePos.copy(body.pos).addScaledVector(tmp.normalize(), reach);
+        // Against a wall it flattens and spreads instead of passing through.
+        sv.set(1, 1, 1);
+        for (const ax of ['x', 'y', 'z'] as const) {
+          const lim = half[ax] - MANTLE_SOFT * 0.5;
+          if (Math.abs(mantlePos[ax]) > lim) { mantlePos[ax] = Math.sign(mantlePos[ax]) * lim; mantleVel[ax] = 0; }
+          const gap = (half[ax] - Math.abs(mantlePos[ax])) / MANTLE_SOFT;
+          if (gap < 1) sv[ax] = Math.max(0.5, gap);
+        }
+        const spread = 1 / Math.sqrt(sv.x * sv.y * sv.z);
+        squashM.makeScale(sv.x === 1 ? spread : sv.x, sv.y === 1 ? spread : sv.y, sv.z === 1 ? spread : sv.z);
         tan.copy(MANTLE).normalize().applyQuaternion(facing);
         prevT.subVectors(mantlePos, body.pos).normalize();
         qj.setFromUnitVectors(tan, prevT).multiply(facing);
@@ -263,7 +283,8 @@ export default {
         for (let i = 0; i < bones.length; i++) {
           const k = kinds[i], bone = bones[i];
           if (k.arm === -2) {
-            bone.matrixWorld.compose(mantlePos, qj, sv.set(SCALE * breath, SCALE * (2 - breath), SCALE * breath));
+            bone.matrixWorld.compose(ZERO, qj, sv.set(SCALE * breath, SCALE * (2 - breath), SCALE * breath))
+              .premultiply(squashM).setPosition(mantlePos);
           }
         }
         for (let a = 0; a < ARMS; a++) {

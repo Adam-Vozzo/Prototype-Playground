@@ -40,6 +40,9 @@ export function octoSim(scale: number, random: () => number = Math.random) {
   const gripAge = new Float32Array(N), gripLife = new Float32Array(N);
   const cool = new Float32Array(ARMS), slapCool = new Float32Array(ARMS), phase = new Float32Array(ARMS);
   const holds = new Uint8Array(ARMS);
+  /** Which way each joint's suckers face, world space. */
+  const under = new Float32Array(N * 3);
+  const turn = new Quaternion(), was = new Vector3();
   const dir: Vector3[] = [], base: Vector3[] = [];
   const radius = new Float32Array(JOINTS);
   const seg = scale / (JOINTS - 1);
@@ -69,10 +72,10 @@ export function octoSim(scale: number, random: () => number = Math.random) {
   /** How much joint j of arm a wants to curl (toward its suckers) and sway, radians. */
   function bend(a: number, j: number, time: number, calm: boolean, out: { curl: number; yaw: number }) {
     const f = j / (JOINTS - 1), ph = phase[a];
-    const wave = calm ? 0.08 : 0.3;
+    const wave = calm ? 0.06 : 0.22;
     let curl = (j === 0 ? 0.55 : 0.1) + wave * Math.sin(time * 1.1 + ph - j * 0.6)
       + 0.85 * Math.pow(f, 2.2) * (0.6 + 0.4 * Math.sin(time * 0.7 + ph * 2));
-    curl *= 1 - 0.75 * state.alarm; // startled, it throws its arms wide
+    curl *= 1 - 0.45 * state.alarm; // startled, it throws its arms wide
     out.curl = curl;
     out.yaw = (calm ? 0.05 : 0.22) * Math.sin(time * 0.9 + ph * 3 + j * 0.5);
   }
@@ -112,12 +115,28 @@ export function octoSim(scale: number, random: () => number = Math.random) {
       for (let j = 1; j < JOINTS; j++) {
         const n = a * JOINTS + j, i = n * 3;
         if (grip[n]) { gripAge[n] += dt; continue; }
-        // Water-heavy: arms sink slowly and lose their swing fast.
-        const nx = p[i] + (p[i] - q[i]) * 0.982;
-        const ny = p[i + 1] + (p[i + 1] - q[i + 1]) * 0.982 - 1.8 * dt2;
-        const nz = p[i + 2] + (p[i + 2] - q[i + 2]) * 0.982;
+        // Boneless: an arm keeps its swing and hangs under its own weight.
+        const nx = p[i] + (p[i] - q[i]) * 0.991;
+        const ny = p[i + 1] + (p[i + 1] - q[i + 1]) * 0.991 - 2.7 * dt2;
+        const nz = p[i + 2] + (p[i + 2] - q[i + 2]) * 0.991;
         q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
         p[i] = nx; p[i + 1] = ny; p[i + 2] = nz;
+      }
+    }
+    // Carry the body's "down" along each arm as it actually lies, to know where its suckers face.
+    for (let a = 0; a < ARMS; a++) {
+      was.copy(dir[a]).applyQuaternion(quat);
+      u.copy(DOWN).applyQuaternion(quat);
+      for (let j = 0; j < JOINTS; j++) {
+        const i0 = (a * JOINTS + Math.max(0, j - 1)) * 3, i1 = (a * JOINTS + Math.min(JOINTS - 1, j + 1)) * 3;
+        t.set(p[i1] - p[i0], p[i1 + 1] - p[i0 + 1], p[i1 + 2] - p[i0 + 2]);
+        if (t.lengthSq() > 1e-12) {
+          t.normalize();
+          u.applyQuaternion(turn.setFromUnitVectors(was, t));
+          was.copy(t);
+        }
+        const i = (a * JOINTS + j) * 3;
+        under[i] = u.x; under[i + 1] = u.y; under[i + 2] = u.z;
       }
     }
     for (let it = 0; it < ITERATIONS; it++) {
@@ -147,10 +166,21 @@ export function octoSim(scale: number, random: () => number = Math.random) {
           s.crossVectors(t, u);
           t.multiplyScalar(Math.cos(b.yaw)).addScaledVector(s, Math.sin(b.yaw)).normalize();
           if (!grip[n + 1]) {
-            const stiff = 0.09 * (1 - 0.55 * (j / (JOINTS - 1)));
+            const stiff = 0.011 * (1 - 0.6 * (j / (JOINTS - 1)));
             p[k] += (p[i] + t.x * seg - p[k]) * stiff;
             p[k + 1] += (p[i + 1] + t.y * seg - p[k + 1]) * stiff;
             p[k + 2] += (p[i + 2] + t.z * seg - p[k + 2]) * stiff;
+          }
+        }
+        // No sharp folds: flesh has thickness.
+        for (let j = 0; j < JOINTS - 2; j++) {
+          const n = a * JOINTS + j, i = n * 3, k = i + 6;
+          if (grip[n + 2]) continue;
+          const dx = p[k] - p[i], dy = p[k + 1] - p[i + 1], dz = p[k + 2] - p[i + 2];
+          const d = Math.hypot(dx, dy, dz), min = seg * 1.45;
+          if (d < min && d > 1e-6) {
+            const c = ((min - d) / d) * 0.5;
+            p[k] += dx * c; p[k + 1] += dy * c; p[k + 2] += dz * c;
           }
         }
         // Keep the arms out of the head.
@@ -183,10 +213,13 @@ export function octoSim(scale: number, random: () => number = Math.random) {
               if (!front) emit('slap', a, i, ax, side, speed, half);
             }
             if (out > 0) q[i + ax] = side * lim; // no bounce: flesh
+            // Slick skin slides along a wall; only the sucker side drags and takes hold.
+            const suckers = under[i + ax] * side;
             const o1 = (ax + 1) % 3, o2 = (ax + 2) % 3;
-            q[i + o1] += (p[i + o1] - q[i + o1]) * 0.25;
-            q[i + o2] += (p[i + o2] - q[i + o2]) * 0.25;
-            if (!front && j >= 3 && cool[a] <= 0 && holds[a] < 2 && random() < 0.35) {
+            const drag = suckers > 0.2 ? 0.3 : 0.01;
+            q[i + o1] += (p[i + o1] - q[i + o1]) * drag;
+            q[i + o2] += (p[i + o2] - q[i + o2]) * drag;
+            if (!front && suckers > 0.35 && j >= 2 && cool[a] <= 0 && holds[a] < 3 && random() < 0.5) {
               grip[n] = 1;
               holds[a]++;
               state.gripping++;
@@ -204,14 +237,16 @@ export function octoSim(scale: number, random: () => number = Math.random) {
     for (let a = 0; a < ARMS; a++) {
       if (!holds[a]) continue;
       const root = a * JOINTS * 3;
-      for (let j = 3; j < JOINTS; j++) {
+      for (let j = 1; j < JOINTS; j++) {
         const n = a * JOINTS + j, i = n * 3;
         if (!grip[n]) continue;
         const dx = pin[i] - p[root], dy = pin[i + 1] - p[root + 1], dz = pin[i + 2] - p[root + 2];
         const d = Math.hypot(dx, dy, dz);
         const over = d - j * seg * 1.05;
         if (over > 0) pull.addScaledVector(v.set(dx, dy, dz), (Math.min(over, 0.2) * 85 * dt) / d);
-        if (over > scale * 0.3 || gripAge[n] > gripLife[n]) {
+        // Suckers hold a tug, not a throw: flesh gives a quarter of its length, then they pop.
+        const give = Math.min(scale * 0.3, j * seg * 0.25 + 0.02);
+        if (over > give || gripAge[n] > gripLife[n]) {
           grip[n] = 0;
           holds[a]--;
           state.gripping--;
@@ -223,7 +258,7 @@ export function octoSim(scale: number, random: () => number = Math.random) {
             if (gap < best) { best = gap; ax = k; side = pin[i + k] > 0 ? 1 : -1; }
           }
           q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
-          emit('release', a, i, ax, side, Math.max(0, over) / (scale * 0.3), half);
+          emit('release', a, i, ax, side, Math.max(0, over) / give, half);
         }
       }
     }
