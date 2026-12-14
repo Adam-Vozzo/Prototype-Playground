@@ -326,6 +326,8 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.ok(sim.state.anger < 0.01, 'anger drains away');
   assert.ok(airborne() < N * 0.3, `left alone they come home (${airborne()} still out)`);
   console.log(`Beehive threw ${thrown} bees into the air and ${thrown - airborne()} came home`);
+}
+
 // The dust bunny: its own flight is all drag, and the fluff it sheds must stay finite and in the
 // room, settle on the floor, and come back to it when it passes over.
 {
