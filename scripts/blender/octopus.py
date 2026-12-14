@@ -89,19 +89,25 @@ def add_tube(bm, path, radii, flat=0.82, seg=28):
     bm.faces.new(rings[0][::-1])
     bm.faces.new(rings[-1])
 
-def add_torus(bm, c, R, r, seg=16, tube=8):
+def add_torus(bm, c, R, r, seg=16, tube=8, axis=None):
+    n = (axis or Vector((0, 0, 1))).normalized()
+    e1 = n.orthogonal().normalized(); e2 = n.cross(e1)
     rings = []
     for i in range(seg):
         a = i / seg * math.tau
-        o = Vector((math.cos(a), math.sin(a), 0))
+        o = e1 * math.cos(a) + e2 * math.sin(a)
         ring = []
         for j in range(tube):
             b = j / tube * math.tau
-            ring.append(bm.verts.new(c + o * (R + r * math.cos(b)) + Vector((0, 0, r * math.sin(b)))))
+            ring.append(bm.verts.new(c + o * (R + r * math.cos(b)) + n * (r * math.sin(b))))
         rings.append(ring)
     for i in range(seg):
         for j in range(tube):
             bm.faces.new((rings[i][j], rings[(i + 1) % seg][j], rings[(i + 1) % seg][(j + 1) % tube], rings[i][(j + 1) % tube]))
+
+def eye_axis(e):
+    return Vector((math.copysign(0.86, e.x), 0.5, 0.1)).normalized()
+MOUTH = Vector((0, 0, -0.148))
 
 def stage_high():
     reset()
@@ -113,8 +119,16 @@ def stage_high():
     add_sphere(bm, MANTLE_C, 0.235, 0.25, 0.33, rot=Euler((math.radians(-28), 0, 0)))
     add_sphere(bm, Vector((0, -0.06, 0.13)), 0.19, 0.2, 0.18)
     for e in EYES:
-        add_sphere(bm, e, 0.062, 0.062, 0.062, seg=24)
-        add_sphere(bm, e + Vector((0, -0.01, 0.035)), 0.07, 0.07, 0.04, seg=24)   # brow ridge
+        ax = eye_axis(e)
+        # A raised turret, a heavy lid all the way round, and the eyeball sitting proud inside it.
+        add_sphere(bm, e - ax * 0.02, 0.068, 0.068, 0.068, seg=24)
+        add_torus(bm, e + ax * 0.026, 0.041, 0.019, seg=28, tube=10, axis=ax)
+        add_sphere(bm, e + ax * 0.014, 0.041, 0.041, 0.041, seg=28)
+        add_sphere(bm, e + Vector((0, -0.012, 0.05)), 0.06, 0.06, 0.028, seg=24)   # brow horn
+    # The mouth, in the middle of the arms: a fleshy lip and a parrot's beak.
+    add_torus(bm, Vector((0, 0, -0.136)), 0.05, 0.024, seg=28, tube=10)
+    add_sphere(bm, MOUTH + Vector((0, 0.009, 0.0)), 0.023, 0.02, 0.04, seg=20)
+    add_sphere(bm, MOUTH + Vector((0, -0.011, 0.008)), 0.02, 0.018, 0.032, seg=20)
     for a in range(ARMS):
         d, b = arm_dir(a), arm_base(a)
         n = 60
@@ -195,7 +209,8 @@ def paint_and_detail(obj):
     wrinkle = np.abs(fbm(co * np.array([14, 14, 30]), 21.0, 3) - 0.5)
     disp = top * (bumps * 0.006 + warts * 0.009 - wrinkle * 0.008)
     eye_d = np.minimum(*[np.linalg.norm(co - np.array(e), axis=1) for e in EYES])
-    disp *= sstep(0.05, 0.085, eye_d)
+    disp *= sstep(0.06, 0.1, eye_d)
+    disp *= sstep(0.05, 0.1, np.linalg.norm(co - np.array(MOUTH), axis=1))
     co2 = co + nor * disp[:, None]
     me.vertices.foreach_set('co', co2.reshape(-1)); me.update()
 
@@ -217,23 +232,34 @@ def paint_and_detail(obj):
     col = col + (cup - col) * sstep(1.25, 0.95, suck)[:, None]
     col = col + (rim - col) * (sstep(1.25, 1.05, suck) * sstep(0.8, 1.0, suck) * 0.6)[:, None]
     col = col * (1 - 0.55 * sstep(0.45, 0.1, suck))[:, None]
-    # Eyes: a gold iris with a flat black slit.
+    # Eyes: a gold iris with a flat black slit, on the eyeball only (the lid stays skin).
+    ball = np.zeros(n)
     for e in EYES:
-        ev = co - np.array(e)
-        out = ev / np.maximum(np.linalg.norm(ev, axis=1), 1e-6)[:, None]
-        axis = np.array([np.sign(e.x) * 0.86, 0.5, 0.1]); axis /= np.linalg.norm(axis)
-        facing = out @ axis
-        near = sstep(0.075, 0.062, np.linalg.norm(ev, axis=1))
-        iris = sstep(0.55, 0.72, facing) * near
-        slit = sstep(0.2, 0.12, np.abs(out[:, 2] - 0.05)) * sstep(0.74, 0.8, facing) * near
-        col = col + (np.array([0.86, 0.62, 0.2]) * (0.8 + 0.4 * fine[:, None]) - col) * iris[:, None]
-        col = col * (1 - 0.97 * slit)[:, None]
+        ax = np.array(eye_axis(e))
+        ev = co - (np.array(e) + ax * 0.014)
+        dist = np.linalg.norm(ev, axis=1)
+        out = ev / np.maximum(dist, 1e-6)[:, None]
+        facing = out @ ax
+        on = sstep(0.05, 0.044, dist) * sstep(0.62, 0.72, facing)
+        slit = sstep(0.24, 0.15, np.abs(out[:, 2] - 0.03)) * sstep(0.74, 0.8, facing) * on
+        col = col + (np.array([0.9, 0.62, 0.16]) * (0.75 + 0.5 * fine[:, None]) - col) * on[:, None]
+        col = col * (1 - 0.3 * sstep(0.86, 0.7, facing) * on)[:, None]   # shadow under the lid
+        col = col * (1 - 0.98 * slit)[:, None]
+        ball = np.maximum(ball, on)
+    # Mouth: a darker lip and a black horn beak.
+    md = np.linalg.norm(co - np.array(MOUTH), axis=1)
+    lip = sstep(0.095, 0.06, md)
+    col = col + (np.array([0.5, 0.2, 0.2]) - col) * (lip * 0.7)[:, None]
+    beak = sstep(0.043, 0.036, md) * sstep(-0.128, -0.14, co[:, 2])
+    col = col + (np.array([0.035, 0.022, 0.018]) - col) * beak[:, None]
     col = np.clip(col, 0, 1)
     rgba = np.concatenate([col, np.ones((n, 1))], axis=1)
     attr = me.color_attributes.new('albedo', 'FLOAT_COLOR', 'POINT')
     attr.data.foreach_set('color', rgba.reshape(-1))
     # Wet, but the suckers and the eyes are wetter.
-    rough = 0.42 - 0.2 * sstep(1.3, 0.9, suck) - 0.3 * sstep(0.075, 0.062, eye_d) + 0.12 * (fine - 0.5)
+    rough = 0.42 - 0.2 * sstep(1.3, 0.9, suck) + 0.12 * (fine - 0.5)
+    rough = rough * (1 - ball) + 0.06 * ball
+    rough = rough * (1 - beak) + 0.2 * beak
     ra = me.color_attributes.new('rough', 'FLOAT_COLOR', 'POINT')
     ra.data.foreach_set('color', np.repeat(np.clip(rough, 0.05, 1)[:, None], 4, axis=1).reshape(-1))
 
@@ -375,7 +401,8 @@ def stage_rig():
         # Arms take over from the head a short way out from the web.
         w_arm = float(sstep(0.0, 0.14, np.array([s]))[0]) if co[i, 2] < 0.06 else 0.0
         # Only flesh that is actually on the arm: the mantle hangs over the rear arms.
-        w_arm *= float(sstep(2.8, 1.7, np.array([best[i] / arm_radius(s)]))[0])
+        w_arm *= float(sstep(1.9, 1.35, np.array([best[i] / arm_radius(s)]))[0])
+        w_arm *= float(sstep(0.075, 0.02, np.array([co[i, 2]]))[0])
         w_body = 1 - w_arm
         if w_body > 1e-4:
             m = float(sstep(0.1, 0.3, np.array([co[i, 2] - co[i, 1] * 0.4]))[0])
