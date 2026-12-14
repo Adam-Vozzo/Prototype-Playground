@@ -13,6 +13,7 @@ const pulse: Record<string, number[]> = {
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
   ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8], beehive: [13, 26, 4, 18, 4, 18, 4, 18, 4],
   dustbunny: [4],
+  marbles: [16, 14, 6, 12, 5, 16, 4, 22, 3],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -145,6 +146,47 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       // Dry fibres dragged over paint: a few faint, bright scuffs.
       for (let i = 0; i < 5; i++) grit(random() * .17, 3800 + random() * 4200, .04 + random() * .06, .011 + random() * .009, .012, .9);
       break;
+    case 'marbles': {
+      // A beanbag of glass: one dull, heavy thud, and every marble in it knocking on its neighbours.
+      grit(0, 105, .2, .2, .004);
+      ring(0, 70, .2, .42, 44, .004);
+      grit(.004, 420, .06, .08, .002);
+      const spread = .06 + .3 * force;
+      for (let i = 0; i < 9 + 30 * force; i++) {
+        const t = .004 + random() ** 1.7 * spread;
+        const hz = 2500 + random() * 3000, level = (.05 + random() * .1) * (1 - .6 * t / spread);
+        ring(t, hz, .016, level, hz, .0003);
+        ring(t, hz * 1.21, .012, level * .7, hz * 1.21, .0003);
+        grit(t, 6400, .004, level * .5, .0002);
+      }
+      break;
+    }
+    case 'clack': {
+      // Glass on glass: two close, high partials and no body at all.
+      const hz = 3000 + random() * 1900;
+      ring(0, hz, .024, .34, hz, .0003);
+      ring(0, hz * 1.19, .018, .24, hz * 1.19, .0003);
+      ring(0, hz * 2.6, .008, .08, hz * 2.6, .0002);
+      grit(0, 7000, .004, .11, .0002);
+      break;
+    }
+    case 'marbleBounce': {
+      // The click of the glass, then the floor answering under it. A big marble (a harder hit) sits lower.
+      const hz = 3900 - 1500 * force + random() * 600;
+      ring(0, hz, .02, .3, hz, .0003);
+      ring(0, hz * 1.23, .014, .18, hz * 1.23, .0003);
+      grit(0, 5200, .005, .09, .0002);
+      ring(.001, 330 - 110 * force, .05, .3, 190 - 60 * force, .001);
+      grit(.001, 520, .035, .07, .001);
+      break;
+    }
+    case 'marbleRoll': {
+      // Glass rolling on a hard floor: a soft rumble with the grain of the surface ticking through it.
+      grit(0, 240, .3, .1, .09, 1.1);
+      grit(.02, 760, .28, .05, .08, 1.4);
+      for (let i = 0; i < 7; i++) grit(.03 + random() * .22, 2600 + random() * 2200, .006, .035, .0006);
+      break;
+    }
     case 'stoneFall':
       grit(0, 430, .115, .18);
       ring(0, 262, .152, .21);
@@ -308,7 +350,7 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
   const recent = new Map<MaterialCue,number>();
   function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
     const now = performance.now();
-    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100) && event!=='buzz') return;
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' || event==='clack' || event==='marbleBounce' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100) && event!=='buzz') return;
     recent.set(event,now);
     if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);

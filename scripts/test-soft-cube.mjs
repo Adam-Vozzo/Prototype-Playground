@@ -399,3 +399,77 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.ok(sim.state.mass > shedMass + 0.05 && sim.state.mass <= 1.5, 'and grows');
   console.log(`Dust bunny flew ${flown.toFixed(2)} on a hard throw, shed 14 tufts and gathered ${sim.state.gathered} back`);
 }
+
+// The bag of marbles: glass spheres in a net on a thrown body. They must stay finite and in the
+// room, not sink into each other, spill when the drawstring bursts and all hop back in again.
+{
+  const { marbleSim, BAG, HOP, CLOSED, CLACK, BOUNCE } = await import('../src/prototypes/soft-cube/skins/marbleSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = marbleSim(40, random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), vel = new Vector3(), last = new Vector3(), goal = new Vector3(), spin = new Vector3(0, 1, 0);
+  const normal = new Vector3(-1, 0, 0);
+  sim.reset(pos, half);
+  assert.equal(sim.info.inBag, 40, 'they start in the bag');
+  const R = sim.info.radius;
+  let clacks = 0, bounces = 0, spilled = 0, pulled = 0, deepest = 0;
+  const check = (label) => {
+    for (let i = 0; i < sim.count; i++) {
+      for (let a = 0; a < 3; a++) {
+        const p = sim.x[i * 3 + a];
+        assert.ok(Number.isFinite(p) && Number.isFinite(sim.v[i * 3 + a]) && Number.isFinite(sim.w[i * 3 + a]), `${label}: marbles stay finite`);
+        assert.ok(Math.abs(p) <= half.getComponent(a) - sim.r[i] + 1e-4, `${label}: marbles stay in the room`);
+      }
+      const q = Math.hypot(sim.q[i * 4], sim.q[i * 4 + 1], sim.q[i * 4 + 2], sim.q[i * 4 + 3]);
+      assert.ok(Math.abs(q - 1) < 1e-3, 'orientations stay unit');
+      if (sim.state[i] === BAG) {
+        const d = Math.hypot(sim.x[i * 3] - pos.x, sim.x[i * 3 + 1] - pos.y, sim.x[i * 3 + 2] - pos.z);
+        assert.ok(d <= R - sim.r[i] + 0.075, `${label}: the net holds what is in it`);
+      }
+    }
+    for (let n = 0; n < sim.rope.length; n++) assert.ok(Number.isFinite(sim.rope[n]) && Math.abs(sim.rope[n]) <= half.getComponent(n % 3), 'the drawstring stays in the room');
+  };
+  const overlap = () => {
+    let worst = 0;
+    for (let a = 0; a < sim.count; a++) for (let b = a + 1; b < sim.count; b++) {
+      if (sim.state[a] === HOP || sim.state[b] === HOP) continue; // in flight to the mouth, steered past the rest
+      const d = Math.hypot(sim.x[a * 3] - sim.x[b * 3], sim.x[a * 3 + 1] - sim.x[b * 3 + 1], sim.x[a * 3 + 2] - sim.x[b * 3 + 2]);
+      worst = Math.max(worst, (sim.r[a] + sim.r[b] - d) / Math.min(sim.r[a], sim.r[b]));
+    }
+    return worst;
+  };
+  assert.ok(overlap() < 0.12, 'a settled pile does not interpenetrate');
+  const bottom = sim.centroid.y;
+  assert.ok(bottom < -0.02, 'the pile sags to the bottom of the bag');
+  for (let i = 0; i < 120 * 22; i++) {
+    const t = i / 120;
+    last.copy(pos);
+    // Hard throws around a tall room, kept shut; then one slam that bursts it; then left alone.
+    if (t < 6) goal.set(0.7 * Math.sin(t * 3.1), 1.5 * Math.sin(t * 2.3), 0.6 * Math.sin(t * 2.7));
+    else if (t < 6.5) goal.set(0.78, 0, 0);
+    else goal.set(0, 0, 0);
+    pos.add(vel.subVectors(goal, pos).clampLength(0, 9 / 120)); // the body never outruns 9 units / s
+    vel.subVectors(pos, last).multiplyScalar(120);
+    if (i === 120 * 6 + 30) spilled = sim.burst(1, normal);
+    sim.step(1 / 120, pos, vel, spin, half);
+    pulled += sim.pull.length();
+    assert.ok(Number.isFinite(sim.pull.x + sim.pull.y + sim.pull.z), 'the pull on the body stays finite');
+    for (let e = 0; e < sim.info.eventCount; e++) {
+      const ev = sim.events[e];
+      if (ev.kind === CLACK) clacks++;
+      if (ev.kind === BOUNCE) { bounces++; assert.equal(ev.front, ev.axis === 2 && ev.side > 0, 'front bounces are marked'); }
+    }
+    sim.info.eventCount = 0;
+    check(t < 6 ? 'thrown' : 'spilled');
+    if (i % 30 === 0) deepest = Math.max(deepest, overlap());
+    if (t < 6) assert.equal(sim.info.inBag, 40, 'swinging alone never spills it');
+  }
+  assert.ok(deepest < 0.5, `marbles do not sink into each other (worst ${deepest.toFixed(2)} of a radius)`);
+  assert.ok(pulled > 1, 'sloshing marbles drag the body about');
+  assert.ok(spilled > 25, 'a hard hit spills most of the bag');
+  assert.ok(bounces > 20 && clacks > 20, 'spilled marbles bounce and clack');
+  assert.equal(sim.info.inBag, 40, 'left alone, every marble is back in the bag');
+  assert.equal(sim.info.phase, CLOSED, 'and the drawstring is shut');
+  assert.ok(sim.info.open < 0.05);
+  console.log(`Bag of marbles spilled ${spilled}, bounced ${bounces} times, clacked ${clacks} times and gathered them all back`);
+}
