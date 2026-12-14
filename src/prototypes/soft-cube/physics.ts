@@ -197,6 +197,8 @@ export interface StepInput {
   room: Vector3;
   /** Where it rests (the middle, plus a little bob). */
   home: Vector3;
+  /** Room units / s². When set, the body falls this way instead of being drawn back to `home`. */
+  gravity?: Vector3 | null;
   /** The pose it rests in. */
   restPose: Quaternion;
   /** Called at the start of every substep, before anything is integrated. */
@@ -486,11 +488,14 @@ export class SoftBody {
     // ---- position: spring home, plus whatever is pushing ----
     const f = this.feel;
     const invMass = 1 / Math.max(0.05, f.mass);
-    const k = f.posFreq * f.posFreq;
-    const c = 2 * f.posDamp * f.posFreq;
+    // Under gravity nothing draws it home: it falls, with only a little air to slow it.
+    const g = input.gravity;
+    const k = g ? 0 : f.posFreq * f.posFreq;
+    const c = 2 * f.posDamp * f.posFreq * (g ? 0.12 : 1);
     let ax = k * (input.home.x - pos.x) - c * vel.x + input.push.x * invMass;
     let ay = k * (input.home.y - pos.y) - c * vel.y + input.push.y * invMass;
     let az = k * (input.home.z - pos.z) - c * vel.z + input.push.z * invMass;
+    if (g) { ax += g.x; ay += g.y; az += g.z; }
     if (input.grab) {
       // A heavier or less responsive body gets a weaker spring with the same damping ratio.
       const s = Math.max(0, f.grabResponse) * invMass;

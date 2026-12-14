@@ -418,7 +418,8 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
         if (audio.state !== 'running') void audio.resume().catch(() => {});
       } catch { /* Audio unavailable, keep the gesture usable. */ }
     };
-    for (const type of ['pointerdown', 'click', 'change']) root.addEventListener(type, unlock, { signal });
+    // iOS only unlocks audio on the end of a touch, so a drag on the room has to count too.
+    for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'change']) root.addEventListener(type, unlock, { signal });
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
     signal.addEventListener('abort', () => { stop(); void audio?.close(); }, { once: true });
   }

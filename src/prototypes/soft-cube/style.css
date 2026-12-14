@@ -113,9 +113,9 @@
 .sc-toggle-name {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .sc-toggle > svg:last-child {opacity:.55; flex:none;}
 .sc-toggle .sc-swatch {flex:none;}
-/* Open, it is the drawer's close button, up in its header. */
+/* Open, it is the drawer's close button, in the same corner, beside Options. */
 .sc-toggle[aria-expanded=true] {
-  top:calc(10px + env(safe-area-inset-top)); bottom:auto;
+  bottom:calc(env(safe-area-inset-bottom) + 4px);
   width:44px; padding:0; justify-content:center; box-shadow:none; border:none;
 }
 .sc-toggle[aria-expanded=true] > svg:last-child {opacity:1;}
@@ -130,7 +130,7 @@
 }
 .sc-drawer.is-open {transform:translateX(0);box-shadow:-8px 0 40px #281f181f;}
 .sc-header, .sc-settings label {display:flex;align-items:center;justify-content:space-between;}
-.sc-header {min-height:64px;justify-content:flex-start;gap:10px;padding:0 60px 0 18px; border-bottom:1px solid #38281915;}
+.sc-header {min-height:64px;justify-content:flex-start;gap:10px;padding:0 18px; border-bottom:1px solid #38281915;}
 .sc-header span {font-size:12px; color:#695e54; background:#5539190e; border-radius:14px; padding:2px 8px;}
 .sc-skins,.sc-settings {position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px 8px;}
 .sc-chip,.sc-options {border:none;color:inherit;background:transparent;width:100%;padding:0 11px;border-radius:13px;}
@@ -138,11 +138,12 @@
 .sc-chip svg {margin-left:auto;opacity:0;}
 .sc-swatch {width:24px;height:24px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001,inset 0 -4px 6px #0002;
   background-image:radial-gradient(ellipse at 31% 21%,#fffc,transparent 42%),linear-gradient(135deg,#fff3,transparent 50%,#0002);}
-.sc-options {justify-content:center;border-radius:0;border-top:1px solid #38281919;min-height:48px;}
-.sc-settings {padding:8px 16px; font-size:14px;}
+.sc-options {justify-content:center;border-radius:0;border-top:1px solid #38281919;min-height:52px;padding-right:64px;flex:none;}
+.sc-settings {padding:8px 16px; font-size:14px; overflow-x:hidden;}
+.sc-settings > * {min-width:0; max-width:100%; box-sizing:border-box;}
 .sc-settings label {min-height:46px;cursor:pointer;}
 .sc-settings select,.sc-settings input {min-height:40px;accent-color:#37302c;cursor:pointer;}
-.sc-settings input[type=range] {width:100%;display:block;}
+.sc-settings input[type=range] {width:100%;display:block;margin-inline:0;}
 .sc-settings input[type=checkbox] {width:21px;margin:0;}
 .sc-settings select {font-size:16px;border:1px solid #39230c24;background:#fff9;color:inherit;border-radius:10px;padding:0 6px;}
 @media (hover:hover) {
