@@ -294,3 +294,36 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.equal(grips, releases);
   console.log(`Octopus took hold ${grips} times and let go every time`);
 }
+
+// The beehive's colony: walkers ride the hive, a knock throws them into the air, nothing leaves
+// the room, and left alone they all but a few foragers come home.
+{
+  const { beeSim, CRAWL, hiveRadius } = await import('../src/prototypes/soft-cube/skins/beeSim.ts');
+  const { Matrix4 } = await import('three');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const N = 150, sim = beeSim(N, random);
+  const half = new Vector3(1, 1.9, 1), matrix = new Matrix4(), vel = new Vector3();
+  const airborne = () => { let n = 0; for (let i = 0; i < N; i++) if (sim.mode[i] !== CRAWL) n++; return n; };
+  assert.ok(hiveRadius(0) > 0.3 && hiveRadius(0.46) === 0, 'the hive has a body and a crown');
+  sim.settle(matrix);
+  for (let i = 0; i < 120 * 4; i++) sim.step(1 / 120, matrix, vel, half, false);
+  const foraging = airborne();
+  assert.ok(foraging > 3 && foraging < N * 0.3, `a calm hive keeps a few foragers out (${foraging})`);
+  sim.disturb(1, vel.set(3, 0, 0), matrix);
+  const thrown = airborne();
+  assert.ok(thrown > N * 0.8, 'a hard knock throws the colony into the air');
+  for (let i = 0; i < 120 * 40; i++) {
+    const t = i / 120;
+    matrix.makeTranslation(t < 5 ? 0.6 * Math.sin(t * 3) : 0, t < 5 ? 1.2 * Math.sin(t * 2) : 0, 0);
+    sim.step(1 / 120, matrix, vel.set(0, 0, 0), half, false);
+    if (i % 30) continue;
+    for (let n = 0; n < N * 3; n++) {
+      assert.ok(Number.isFinite(sim.p[n]), 'bees stay finite');
+      assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'bees stay in the room');
+    }
+  }
+  assert.ok(sim.state.anger < 0.01, 'anger drains away');
+  assert.ok(airborne() < N * 0.3, `left alone they come home (${airborne()} still out)`);
+  console.log(`Beehive threw ${thrown} bees into the air and ${thrown - airborne()} came home`);
+}

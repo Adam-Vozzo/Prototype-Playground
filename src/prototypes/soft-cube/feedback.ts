@@ -11,7 +11,7 @@ const pulse: Record<string, number[]> = {
   rock: [26, 19, 9], timber: [17, 23, 6, 18, 5], mercury: [11, 30, 4],
   prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
-  ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8],
+  ratking: [18, 24, 9, 30, 6], octopus: [22, 40, 8], beehive: [13, 26, 4, 18, 4, 18, 4, 18, 4],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -55,7 +55,34 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
     ring(at + long * .55, hz * 1.3, long, level * .8, hz * .72, .004);
     ring(at, hz * 2.02, long * 1.3, level * .3, hz * 2.4, .006);
   }
+  // Wings: a reedy tone with a slow waver, swelling in and out so overlapping clips make a drone.
+  function buzz(at: number, hz: number, duration: number, level: number) {
+    const n = Math.floor(duration * RATE), step = TAU / RATE;
+    const waver = 5 + random() * 6, depth = .02 + random() * .03, start = random() * TAU;
+    let phase = random() * TAU;
+    for (let i = 0, j = Math.floor(at * RATE); i < n && j < out.length; i++, j++) {
+      const t = i / RATE, swell = Math.sin(Math.PI * i / n);
+      phase += hz * (1 + depth * Math.sin(TAU * waver * t + start)) * step;
+      out[j] += level * swell * swell * (Math.sin(phase) + .55 * Math.sin(2 * phase + 1) + .4 * Math.sin(3 * phase) + .22 * Math.sin(4 * phase + 2) + .12 * Math.sin(6 * phase));
+    }
+  }
   switch (skin) {
+    case 'beehive':
+      // A hollow basket of straw and wax, and then the whole colony taking it personally.
+      grit(0, 210, .17, .2, .004);
+      ring(0, 124, .15, .34, 84, .004);
+      for (let i = 0; i < 5; i++) grit(.004 + random() * .06, 1100 + random() * 1900, .03, .07 * force, .0005);
+      for (let i = 0; i < 4 + 6 * force; i++) buzz(.02 + random() * .25, (215 + 110 * force) * (.86 + random() * .3), .35 + random() * .28, .05 + .05 * random());
+      break;
+    case 'buzz':
+      // force says how angry: calm bees drone near 200 Hz, furious ones whine well above it.
+      for (let i = 0; i < 3; i++) buzz(0, (188 + 120 * force) * (.9 + random() * .22), .31, .2);
+      break;
+    case 'waxCrack':
+      grit(0, 1900, .05, .16, .0005);
+      grit(.012, 820, .09, .11, .002);
+      ring(0, 410, .05, .14, 290);
+      break;
     case 'rock': {
       // Body blow, brittle edge failure, then grit dragging across masonry.
       grit(0, 145, .24, .21);
@@ -266,7 +293,7 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
   const recent = new Map<MaterialCue,number>();
   function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
     const now = performance.now();
-    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100)) return;
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' || event==='sucker' ? 70 : 100) && event!=='buzz') return;
     recent.set(event,now);
     if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);
