@@ -539,3 +539,67 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.ok(count.seat >= 2);
   console.log(`CRT stack came apart ${count.loose} times, ${count.clunk} clunks, ${count.knock} knocks, ${count.seat} re-seats`);
 }
+
+// The meat: a floppy slab hung from a rigid bone, on a real body that is flung at the walls.
+// It must stay finite and in the room, slap and stick and always peel off again, make nothing
+// happen on the front glass, and come to rest hanging dead still (draped, not jittering).
+{
+  const { meatSim, meatSupport, NX, NY } = await import('../src/prototypes/soft-cube/skins/meatSim.ts');
+  let seed = 23;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = meatSim(1, random);
+  const half = new Vector3(1, 1.9, 1), grab = new Vector3();
+  const body = new SoftBody(0.27, 0.18);
+  Object.assign(body.feel, { mass: 2.2, posFreq: 1.7, posDamp: 0.8, rotFreq: 1.5, rotDamp: 0.75, restitution: 0.02,
+    wallFriction: 0.9, stretch: 0, squash: 0.04, maxStrain: 0.03 });
+  const support = meatSupport(1);
+  const room = { push: new Vector3(), grab: null, room: half, home: new Vector3(), restPose: new Quaternion(),
+    beforeStep(h) {
+      body.shapeSupport = support;
+      sim.step(h, body.pos, body.quat, half);
+      sim.applyPull(body.vel, body.spin);
+    } };
+  sim.reset(body.pos, body.quat);
+  let slaps = 0, peels = 0, stuckMost = 0;
+  const frame = (check) => {
+    body.update(1 / 60, room);
+    for (let e = 0; e < sim.state.eventCount; e++) {
+      if (sim.events[e].kind === 'slap') slaps++; else peels++;
+      assert.ok(sim.events[e].normal.z >= 0, 'nothing happens on the front glass');
+    }
+    sim.state.eventCount = 0;
+    stuckMost = Math.max(stuckMost, sim.state.stuck);
+    if (!check) return;
+    for (let n = 0; n < NX * NY * 3; n++) {
+      assert.ok(Number.isFinite(sim.p[n]), 'flesh stays finite');
+      if (n >= NX * 3) assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'flesh stays in the room');
+    }
+    assert.ok(Number.isFinite(body.pos.lengthSq() + body.spin.lengthSq()), 'the body stays finite');
+  };
+  const corners = [[3, 0.4, -0.5], [-3, -1, 0.5], [0.5, -5, 0], [-0.6, 5, -1], [2, 3, -3], [-3, -4, 2]];
+  for (let i = 0; i < 60 * 12; i++) {
+    const t = i / 60, k = Math.floor(t / 1.3);
+    room.grab = t % 1.3 < 0.4 ? grab.set(...corners[k % corners.length]) : null;
+    frame(true);
+  }
+  room.grab = null;
+  assert.ok(slaps > 6, 'thrown meat slaps the walls');
+  assert.ok(stuckMost > 0 && peels > 3, 'it sticks where it lands and peels off again');
+  for (let i = 0; i < 60 * 9; i++) frame(true);
+  const speed = () => {
+    let most = 0;
+    for (let n = NX * 3; n < NX * NY * 3; n++) most = Math.max(most, Math.abs(sim.p[n] - sim.q[n]) * 120);
+    return most;
+  };
+  assert.equal(sim.state.stuck, 0, 'left in the middle of the room, nothing stays stuck');
+  assert.ok(speed() < 0.02 && body.vel.length() < 0.03, 'it comes to rest');
+  // Held out flat it does not stay flat: it droops from the bone.
+  room.restPose.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+  body.quat.copy(room.restPose);
+  for (let i = 0; i < 60 * 8; i++) frame(true);
+  let droop = 0;
+  for (let i = 0; i < NX; i++) droop += (sim.goal[((NY - 1) * NX + i) * 3 + 1] - sim.p[((NY - 1) * NX + i) * 3 + 1]) / NX;
+  assert.ok(droop > 0.08, 'the slab droops under its own weight');
+  assert.ok(speed() < 0.02, 'and lies still, draped');
+  console.log(`Meat slapped ${slaps} times, peeled ${peels} times, droops ${droop.toFixed(2)} and came to rest`);
+}

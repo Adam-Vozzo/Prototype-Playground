@@ -15,6 +15,7 @@ const pulse: Record<string, number[]> = {
   dustbunny: [4],
   marbles: [16, 14, 6, 12, 5, 16, 4, 22, 3],
   crt: [30, 16, 10, 34, 6],
+  meat: [30, 26, 11],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -235,6 +236,37 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       ring(.03, 2480, .22, .03, 2440, .004);
       break;
     }
+    case 'meat':
+      // A dead weight of wet flesh: a fat low slap with no ring in it, then a little squish.
+      grit(0, 105, .2, .27, .004);
+      ring(0, 68, .15, .44, 38, .005);
+      grit(.003, 640, .055, .05 + .11 * force, .002, .6);
+      grit(.05, 310, .2, .06, .035);
+      for (let i = 0; i < 3; i++) { const hz = 170 + random() * 240; ring(.07 + random() * .15, hz, .035, .05, hz * 1.5); }
+      break;
+    case 'meatSlap':
+      // A flap of it landing: lighter and flatter, all surface.
+      grit(0, 540, .05, .15, .0015, .6);
+      grit(0, 1700, .022, .05 * force, .0008);
+      ring(0, 128, .06, .2, 84, .003);
+      break;
+    case 'squelch': {
+      // Peeling away: a wet suck that opens up, bubbles letting go, the last of it popping free.
+      grit(0, 360, .16, .1, .05, 1.4);
+      grit(.05, 680, .14, .085, .04, 1.4);
+      grit(.11, 1250, .1, .06, .03, 1.2);
+      for (let i = 0; i < 3; i++) { const hz = 260 + random() * 320; ring(.1 + random() * .09, hz, .03, .1, hz * 2.2, .002); }
+      ring(.205, 210, .05, .2, 540, .002);
+      break;
+    }
+    case 'boneKnock':
+      // Bare bone on plaster: a hard dull knock with a short hollow note under it.
+      grit(0, 2300, .012, .13, .0003);
+      ring(0, 930, .04, .2);
+      ring(0, 395 + random() * 40, .1, .34, 372);
+      ring(.001, 1180, .045, .1);
+      grit(0, 240, .06, .1, .002);
+      break;
     case 'stoneFall':
       grit(0, 430, .115, .18);
       ring(0, 262, .152, .21);
