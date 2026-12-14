@@ -11,6 +11,7 @@ const pulse: Record<string, number[]> = {
   rock: [26, 19, 9], timber: [17, 23, 6, 18, 5], mercury: [11, 30, 4],
   prism: [8, 14, 3], opal: [8], honey: [14], snow: [6, 15, 3], moss: [5],
   plasma: [8, 14, 7, 16, 4], galaxy: [21], aurora: [4], kintsugi: [12, 28, 5],
+  ratking: [18, 24, 9, 30, 6],
 };
 
 function synth(out: Float32Array, skin: string, force: number, slide: number) {
@@ -47,6 +48,13 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       x2 = x1; x1 = x; y2 = y1; y1 = y;
     }
   }
+  // One rat's voice: a thin whistle that jumps up and falls away, with a rasp of overtone.
+  function squeal(at: number, level: number) {
+    const hz = 2500 + random() * 2100, long = .05 + random() * .07;
+    ring(at, hz, long, level, hz * (1.25 + random() * .3), .006);
+    ring(at + long * .55, hz * 1.3, long, level * .8, hz * .72, .004);
+    ring(at, hz * 2.02, long * 1.3, level * .3, hz * 2.4, .006);
+  }
   switch (skin) {
     case 'rock': {
       // Body blow, brittle edge failure, then grit dragging across masonry.
@@ -57,6 +65,22 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       grit(.012, 780, .17 + .24 * slide, .044 + .08 * slide, .012);
       break;
     }
+    case 'ratking': {
+      // A sack of wet bodies against plaster, then every one of them objecting at once.
+      grit(0, 120, .22, .2, .004);
+      ring(0, 82, .21, .44, 48, .004);
+      grit(.006, 520, .07, .09 * force, .002);
+      for (let i = 0; i < 3 + 5 * force; i++) squeal(.02 + random() * .3, .1 + random() * .12);
+      break;
+    }
+    case 'ratThump':
+      grit(0, 260, .07, .12, .002);
+      ring(0, 142, .1, .34, 78, .003);
+      break;
+    case 'squeak':
+      squeal(0, .22);
+      if (random() < .6) squeal(.085 + random() * .05, .17);
+      break;
     case 'stoneFall':
       grit(0, 430, .115, .18);
       ring(0, 262, .152, .21);
@@ -220,7 +244,7 @@ export function impactFeedback(options: { sound: boolean; haptics: boolean }, ro
   const recent = new Map<MaterialCue,number>();
   function cue(event: MaterialCue, pan: number, force: number, calm: boolean) {
     const now = performance.now();
-    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' ? 58 : 100)) return;
+    if (now - (recent.get(event) ?? -Infinity) < (event==='gravel' || event==='ratThump' ? 58 : event==='squeak' ? 70 : 100)) return;
     recent.set(event,now);
     if (!calm && options.haptics && (event==='tear' || event==='peel') && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate?.(event==='tear' ? [11,18,9] : 10);

@@ -216,3 +216,46 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.equal(scene.children.length,0);
   console.log('Material support, timber pull, landing, recovery and cleanup passed');
 }
+
+// The rat king: ten rag dolls on a knot that is thrown around a room. Nothing may leave the
+// room, go non-finite or come off its tail, at any frame rate the host steps it at.
+{
+  const { ratSim, RATS, NODES, HIP, RAT_TAIL_LENGTH, KNOT } = await import('../src/prototypes/soft-cube/skins/ratSim.ts');
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sim = ratSim(random);
+  const half = new Vector3(1, 1.9, 1), pos = new Vector3(), quat = new Quaternion(), spin = new Quaternion();
+  sim.reset(pos, quat);
+  let struck = 0, tugged = 0;
+  for (let i = 0; i < 120 * 8; i++) {
+    const t = i / 120;
+    // Slammed side to side and floor to ceiling, spinning.
+    pos.set(0.62 * Math.sin(t * 5.1), 1.5 * Math.sin(t * 3.3), 0.6 * Math.cos(t * 4.2));
+    quat.multiply(spin.setFromAxisAngle(new Vector3(0.3, 1, 0.2).normalize(), 0.05)).normalize();
+    sim.step(1 / 120, pos, quat, t, half, false);
+    struck += sim.state.eventCount;
+    sim.state.eventCount = 0;
+    tugged += sim.pull.length();
+    sim.pull.set(0, 0, 0);
+    for (let r = 0; r < RATS; r++) {
+      for (let k = 0; k < NODES; k++) {
+        for (let a = 0; a < 3; a++) {
+          const x = sim.p[(r * NODES + k) * 3 + a];
+          assert.ok(Number.isFinite(x), 'rat positions stay finite');
+          if (k) assert.ok(Math.abs(x) <= half.getComponent(a) + 1e-4, 'rats stay in the room');
+        }
+      }
+      const h = (r * NODES + HIP) * 3;
+      const d = Math.hypot(sim.p[h] - sim.anchor[r * 3], sim.p[h + 1] - sim.anchor[r * 3 + 1], sim.p[h + 2] - sim.anchor[r * 3 + 2]);
+      assert.ok(d < RAT_TAIL_LENGTH * sim.scale[r] * 1.25 + KNOT, 'no rat comes off its tail');
+      const u = Math.hypot(sim.up[r * 3], sim.up[r * 3 + 1], sim.up[r * 3 + 2]);
+      assert.ok(Math.abs(u - 1) < 1e-3, 'each rat keeps a unit up vector');
+    }
+  }
+  assert.ok(struck > 10, 'thrown rats strike the walls');
+  assert.ok(tugged > 0, 'taut tails pull on the knot');
+  assert.ok(sim.alive.some((a) => a < 0.5), 'a beating leaves rats stunned');
+  for (let i = 0; i < 120 * 6; i++) sim.step(1 / 120, pos.set(0, 0, 0), quat, 8 + i / 120, half, false);
+  assert.ok(sim.alive.every((a) => a > 0.95), 'left alone, they all come round');
+  console.log(`Rat king held together through ${struck} wall strikes`);
+}
