@@ -26,6 +26,7 @@ const EYE_DISTANCE = 2.75; // from the open front of the room
 const ROOM_DEPTH = 2;
 
 // ---- feel ----
+const GRAVITY = 7; // room units/s² when the Gravity option is on
 const TILT_GAIN = 1.7; // room units/s² per m/s² of change in gravity's direction
 const SHAKE_GAIN = 1.3; // … per m/s² of the phone's own acceleration
 const DEPTH_GAIN = 0.6; // pushes toward / away from you are scaled down (the room is shallow)
@@ -599,8 +600,10 @@ export const mount: MountFn = (root, { slug, signal }) => {
 
   // One simulation clock: the body and the skin both advance by this frame's dt.
   const skinStep: SkinStep = { dt: 0, body };
+  const fall = new THREE.Vector3();
   const stepInput = {
     push,
+    gravity: null as THREE.Vector3 | null,
     grab: null as THREE.Vector3 | null,
     room: half,
     home,
@@ -712,6 +715,13 @@ export const mount: MountFn = (root, { slug, signal }) => {
     home.set(0, calm ? 0 : Math.sin(time * 0.85) * 0.035, 0);
     restPose.copy(restBase).premultiply(turn.setFromAxisAngle(UP, turnAngle));
 
+    // Optional gravity: down the screen, or whichever way the phone says is down.
+    if (options.gravity) {
+      const live = haveMotion && now - motionTime <= SENSOR_STALE && gravity.lengthSq() > 1;
+      if (live) fall.copy(gravity).multiplyScalar(GRAVITY / 9.81).setZ(fall.z * DEPTH_GAIN);
+      else fall.set(0, -GRAVITY, 0);
+      stepInput.gravity = fall;
+    } else stepInput.gravity = null;
     stepInput.grab = grabbing ? grab : null;
     body.update(dt, stepInput);
     feedback.impact(skinId, body.hits, time, calm, half.x);

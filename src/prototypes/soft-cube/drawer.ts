@@ -20,10 +20,11 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   };
   const options={
     axes:read('axes','auto'),
-    sensitivity:Number(read('sensitivity','1')),
+    sensitivity:Number(read('sensitivity','2.5')),
     sound:(params.get('sound')??read('sound','1'))==='1',
     haptics:(params.get('haptics')??read('haptics','0'))==='1',
     shake:read('shake','1')==='1',
+    gravity:read('gravity','0')==='1',
   };
   const settings=h('div',{class:'sc-settings',hidden:true});
   const axes=h('select',{'aria-label':'Tilt axes'},
@@ -34,7 +35,7 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
   const amount=h('output',{},options.sensitivity+'×');
   gain.oninput=()=>{options.sensitivity=gain.valueAsNumber; amount.value=gain.value+'×';save('sensitivity',gain.value);};
   settings.append(h('label',{},'Tilt axes',axes),h('label',{for:'sc-sensitivity'},'Sensitivity',amount),gain);
-  for(const [name,label] of [['shake','Camera shake'],['sound','Impact sound'],['haptics','Vibration']] as const){
+  for(const [name,label] of [['gravity','Gravity'],['shake','Camera shake'],['sound','Impact sound'],['haptics','Vibration']] as const){
     if(name==='haptics'&&!navigator.vibrate)continue;
     const input=h('input',{type:'checkbox',checked:options[name]});
     input.onchange=()=>{options[name]=input.checked;save(name,input.checked?'1':'0');};
@@ -54,7 +55,7 @@ export function drawer(skins:SkinDef[], params:URLSearchParams, signal:AbortSign
     if(settings.hidden) {
       reveal();
       buttons.get(selected)?.focus({preventScroll:true});
-    } else axes.focus({preventScroll:true});
+    }
   };
   const panel=h('aside',{id:'sc-drawer',class:'sc-drawer','aria-label':'Materials and options'},head,picker,settings,controls);
   const toggle=h('button',{type:'button',class:'sc-toggle','aria-controls':panel.id,'aria-expanded':'false'},icon(Layers,18),'Materials');
