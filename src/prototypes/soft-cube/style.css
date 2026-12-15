@@ -1,0 +1,257 @@
+/* Soft Cube – classes prefixed sc- ; injected on mount, removed on unmount.
+   The scene is the whole experience, so the chrome is one hint and (on iOS) one button. */
+
+.sc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #d9d4cc; /* the room's wall colour, so nothing flashes before the first frame */
+}
+.sc-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* a drag surface: the page must not scroll under it */
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sc.is-grabbing .sc-canvas { cursor: grabbing; }
+
+.sc-dock {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  /* Sits above the material button in the bottom-right corner. */
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none; /* drags pass through to the room; the button opts back in */
+}
+
+.sc-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #4b4540;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  box-shadow: 0 1px 12px rgba(80, 60, 40, 0.08);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.sc-hint-icon { display: inline-flex; flex: none; opacity: 0.75; }
+/* Once you've moved the cube the hint has done its job (exits are faster than entrances). */
+.sc.has-interacted .sc-hint {
+  opacity: 0;
+  transform: translateY(4px);
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-in);
+}
+
+.sc-btn {
+  pointer-events: auto;
+  min-height: var(--tap-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: #2f2a26;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(60, 40, 25, 0.22);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+.sc-btn[hidden] { display: none; }
+@media (hover: hover) { .sc-btn:hover { background: #45403b; } }
+.sc-btn:active { background: #1d1a17; transform: scale(0.96); }
+.sc-btn:focus-visible { outline: 2px solid #2f2a26; outline-offset: 3px; }
+.sc-btn.is-busy { cursor: progress; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-hint, .sc-btn { transition: none; }
+}
+
+.sc-toggle, .sc-drawer {
+  position:absolute;
+  right:max(12px,env(safe-area-inset-right));
+  background:rgba(255,253,250,.89);
+  backdrop-filter:blur(24px) saturate(1.3);
+  -webkit-backdrop-filter:blur(24px) saturate(1.3);
+  color:#312e2a;
+  border:1px solid #ffffffcf;
+  box-shadow:0 8px 32px #25191224,0 1px 3px #25191212;
+}
+.sc-toggle, .sc-chip, .sc-options {
+  display:flex; align-items:center; gap:10px;
+  font:inherit; font-size:14px; font-weight:600;
+  min-height:44px; cursor:pointer; touch-action:manipulation;
+  transition:transform var(--dur-1) var(--ease-out),background-color var(--dur-1) var(--ease-out);
+}
+.sc-toggle {
+  z-index:1; bottom:max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  padding:0 14px 0 10px; border-radius:24px; max-width:min(240px, calc(100% - 24px));
+}
+.sc-toggle-name {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sc-toggle > svg:last-child {opacity:.55; flex:none;}
+.sc-toggle .sc-swatch {flex:none;}
+/* Open, it is the drawer's close button, in the same corner, beside Options. */
+.sc-toggle[aria-expanded=true] {
+  bottom:calc(env(safe-area-inset-bottom) + 8px);
+  width:44px; padding:0; justify-content:center; box-shadow:none; border:none;
+}
+.sc-toggle[aria-expanded=true] > svg:last-child {opacity:1;}
+.sc-drawer {
+  inset:0 0 0 auto; color-scheme:light;
+  width:min(312px,calc(100% - 40px));
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+  border:0; border-left:1px solid #fff9;
+  display:flex; flex-direction:column; overflow:hidden;
+  transform:translateX(100%); box-shadow:none;
+  transition:transform var(--dur-3) var(--ease-out),box-shadow var(--dur-3) var(--ease-out);
+}
+.sc-drawer.is-open {transform:translateX(0);box-shadow:-8px 0 40px #281f181f;}
+.sc-header, .sc-settings label {display:flex;align-items:center;justify-content:space-between;}
+.sc-header {min-height:68px;justify-content:flex-start;gap:10px;padding:0 22px; border-bottom:1px solid #38281915;}
+.sc-header span {font-size:12px; color:#695e54; background:#5539190e; border-radius:14px; padding:2px 8px;}
+.sc-skins,.sc-settings {position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 12px;}
+.sc-chip,.sc-options {border:none;color:inherit;background:transparent;width:100%;padding:0 12px;border-radius:14px;}
+.sc-chip {margin:3px 0;min-height:50px;gap:14px;text-align:left;touch-action:pan-y pinch-zoom;}
+.sc-chip svg {flex:none;}
+.sc-chip svg {margin-left:auto;opacity:0;}
+.sc-swatch {flex:none;width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001,inset 0 -4px 6px #0002;
+  background-image:radial-gradient(ellipse at 31% 21%,#fffc,transparent 42%),linear-gradient(135deg,#fff3,transparent 50%,#0002);}
+.sc-foot {flex:none;display:flex;align-items:center;min-height:60px;padding:0 12px;border-top:1px solid #38281919;}
+.sc-options {justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;}
+.sc-settings {padding:12px 22px; font-size:14px; overflow-x:hidden;}
+.sc-settings > * {min-width:0; max-width:100%; box-sizing:border-box;}
+.sc-settings label {min-height:52px;gap:12px;cursor:pointer;}
+.sc-settings select,.sc-settings input {min-height:40px;accent-color:#37302c;cursor:pointer;}
+.sc-settings input[type=range] {width:100%;display:block;margin-inline:0;}
+.sc-settings input[type=checkbox] {width:21px;margin:0;}
+.sc-settings select {font-size:16px;border:1px solid #39230c24;background:#fff9;color:inherit;border-radius:10px;padding:0 6px;}
+@media (hover:hover) {
+  .sc-toggle:hover {background:white;}
+  .sc-chip:hover,.sc-options:hover,.sc-settings label:hover {background:#3728180c;}
+}
+.sc-chip[aria-checked=true], .sc-toggle[aria-expanded=true] {background:#302d29;color:white;}
+.sc-chip[aria-checked=true] svg {opacity:1;}
+.sc :is(.sc-chip,.sc-toggle,.sc-options):active {transform:scale(.96);}
+.sc :is(button,input,select):focus-visible {outline:2px solid #4786dc;outline-offset:-3px;}
+.sc button:disabled {opacity:.55;cursor:default;}
+@media (prefers-reduced-motion: reduce) {
+  .sc-drawer,.sc-toggle,.sc-chip,.sc-options {transition:none;}
+}
+
+.sc:has(.sc-drawer.is-open) .sc-dock {visibility:hidden;}
+@media (max-width:480px) {
+  .sc-drawer {width:min(300px,82vw);}
+  .sc-settings {padding-inline:18px;}
+  .sc-settings select {max-width:120px;}
+}
+@media (max-height:410px) {
+  .sc-header {min-height:64px;}
+  .sc-options {min-height:42px;}
+}
+
+.sc-swatch-timber {
+  border-radius:3px;
+  background-image:repeating-radial-gradient(ellipse 19px 5px at 13px 9px,#331c0966 0 1px,#f9bf7866 2px 3px);
+}
+.sc-swatch-rock {
+  border-radius:0; clip-path:polygon(16% 4%,82% 0,100% 46%,84% 93%,21% 100%,0 68%);
+  background-image:linear-gradient(145deg,#fff3 37%,transparent 38%),linear-gradient(55deg,#242426 41%,#605d59 42%);
+}
+.sc-swatch-slime {
+  border-radius:40% 30% 26% 54%; height:20px; margin-bottom:4px;
+  box-shadow:6px 9px 0 -6px #76c123,-3px 12px 0 -7px #76c123,inset 0 -4px 5px #42650240;
+}
+.sc-swatch-opal,.sc-swatch-prism {background-image:linear-gradient(133deg,#6e71e0,#72f2dc,#ffe8ac,#d581cf,#8188e6);}
+.sc-swatch-prism {clip-path:polygon(24% 0,76% 0,100% 28%,50% 100%,0 28%);}
+.sc-swatch-galaxy {background-image:radial-gradient(ellipse at 40% 48%,#fff5bf,#b04790 24%,#3943a0 45%,#101438 75%);}
+.sc-swatch-lava {background-image:repeating-linear-gradient(60deg,#421410 0 5px,#fe6218 7px,#ffb132 8px,#201b16 9px);}
+.sc-swatch-moss {background-image:repeating-radial-gradient(circle at 10px 10px,#afcd50aa 0 1px,#36542288 2px 3px);}
+.sc-swatch-water {
+  border-radius:50% 50% 46% 46%;
+  background-image:radial-gradient(ellipse at 32% 24%,#fffd,transparent 34%),radial-gradient(ellipse 14px 5px at 50% 82%,#2f86a880,transparent 70%),linear-gradient(#a9e2ee,#4ea5c2);
+}
+.sc-swatch-mercury {
+  border-radius:50%;
+  background-image:radial-gradient(ellipse at 30% 24%,#fff 0 9%,transparent 30%),linear-gradient(160deg,#e8edf3 8%,#7d8696 46%,#2e3440 60%,#b9c1cc 92%);
+}
+.sc-swatch-honey {
+  border-radius:42% 42% 30% 50%; height:19px; margin-bottom:5px;
+  box-shadow:5px 9px 0 -6px #f09100,-4px 11px 0 -7.5px #f09100,inset 0 -4px 6px #a8520066;
+  background-image:radial-gradient(ellipse at 30% 22%,#fff9,transparent 40%),linear-gradient(#ffc23d,#ee8a00);
+}
+.sc-swatch-snow {
+  border-radius:38% 46% 30% 34%;
+  background-image:radial-gradient(circle at 70% 76%,#9db9e055,transparent 50%),radial-gradient(circle at 30% 24%,#fff,#e6effc 60%);
+}
+.sc-swatch-plasma {
+  border-radius:50%; box-shadow:0 0 6px #c65affaa,inset 0 0 0 1px #fff3;
+  background-image:radial-gradient(circle at 46% 44%,#fff 0 8%,#f6a8ff 22%,#a733f0 52%,#3a0f6e 90%);
+}
+.sc-swatch-aurora {background-image:linear-gradient(170deg,#0c1f3f 8%,#17d1a4 38%,#7cf2c9 50%,#7a5cf0 70%,#0c1f3f 96%);}
+.sc-swatch-kintsugi {
+  background-image:linear-gradient(118deg,transparent 43%,#d4a93a 45% 51%,transparent 53%),
+    linear-gradient(38deg,transparent 58%,#d4a93a 60% 65%,transparent 67%),
+    linear-gradient(170deg,transparent 22%,#d4a93a 24% 28%,transparent 30%),linear-gradient(#2f3a45,#1d252d);
+}
+.sc-swatch-ratking {
+  border-radius:50%; box-shadow:none;
+  background-image:radial-gradient(circle,#e3a9a4 0 2.5px,#a86f6c 3px 4px,transparent 4.5px),
+    repeating-conic-gradient(from 8deg,#3a2e27 0 20deg,#7a6557 22deg 34deg,#3a2e27 36deg);
+}
+.sc-swatch-octopus {
+  border-radius:50% 50% 34% 34%; height:18px; margin-bottom:6px;
+  box-shadow:-7px 9px 0 -7.5px #a53c30,-2.5px 10px 0 -7.5px #a53c30,2.5px 10px 0 -7.5px #a53c30,7px 9px 0 -7.5px #a53c30,inset 0 -4px 5px #5e161066;
+  background-image:radial-gradient(circle at 34% 62%,#1a1208 0 1.5px,#f1c64a 2px 3px,transparent 3.5px),
+    radial-gradient(circle at 68% 62%,#1a1208 0 1.5px,#f1c64a 2px 3px,transparent 3.5px),radial-gradient(ellipse at 34% 20%,#ffffff70,transparent 40%);
+}
+.sc-swatch-beehive {
+  border-radius:50% 50% 16% 16% / 62% 62% 14% 14%;
+  background-image:radial-gradient(ellipse 4px 3px at 50% 84%,#1c1005 0 70%,transparent 75%),
+    repeating-linear-gradient(#e0b254 0 3px,#8a6120 3.6px 4.8px);
+}
+.sc-swatch-crt {
+  border-radius:4px;
+  background-image:radial-gradient(circle at 85% 30%,#d8c9a8 0 1.5px,transparent 2px),radial-gradient(circle at 85% 58%,#d8c9a8 0 1.5px,transparent 2px),
+    linear-gradient(90deg,transparent 12%,#fff 12% 20%,#f4e23a 20% 28%,#3fd7d0 28% 36%,#45c94c 36% 44%,#d54fc7 44% 52%,#e2423c 52% 60%,#3a55d8 60% 68%,transparent 68%);
+  background-size:auto,auto,100% 58%; background-position:0 0,0 0,0 46%; background-repeat:no-repeat;
+}
+.sc-swatch-marbles {
+  border-radius:50%;
+  background-image:radial-gradient(circle at 30% 24%,#fff 0 8%,#fff0 26%),radial-gradient(circle at 50% 50%,transparent 48%,#0b2c5a66 70%),
+    conic-gradient(from 30deg,#2e86de,#f4fbff 14%,#e23b4a 27%,#2e86de 44%,#f7d23a 58%,#f4fbff 70%,#2e86de 86%);
+}
+.sc-swatch-meat {
+  border-radius:46% 54% 48% 38% / 44% 46% 54% 52%;
+  box-shadow:inset 0 0 0 2.5px #f3e2cd,inset 0 0 0 3.5px #d9b99a;
+  background-image:radial-gradient(circle at 30% 32%,#f6ecdc 0 2px,#cdb596 2.6px 3.2px,transparent 3.6px),
+    linear-gradient(125deg,transparent 54%,#f1c9c2 55% 58%,transparent 59%),linear-gradient(70deg,transparent 62%,#f1c9c2 63% 65%,transparent 66%),
+    radial-gradient(circle,#c9393f,#8f1d24);
+}
+.sc-swatch-dustbunny {
+  border-radius:50%; box-shadow:none; background-color:transparent !important;
+  background-image:radial-gradient(circle at 60% 40%,#c03a3a 0 1px,transparent 1.5px),radial-gradient(circle,#77767c 0 28%,#9a999fcc 46%,transparent 68%),
+    repeating-conic-gradient(from 5deg,#6f6e7499 0 4deg,transparent 5deg 17deg);
+}
