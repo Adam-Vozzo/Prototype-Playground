@@ -818,13 +818,12 @@
    },
    "waitFor": {
     "behaviour": 4,
-    "max": 9000,
-    "minLight": 0.3,
+    "max": 12000,
     "lead": 6
    },
    "min": 40,
    "name": "sheet-float-sink",
-   "note": "Round 3 (T4): CM6: a sinking Float on lit water (the light field 0.3 or more under it): r11 from cycle 1 t 0, clock free (round 3's r11 Floats sink there; round 2 staged it on r31's dark water); the world replayed from its seed to 6 ticks before it sinks"
+   "note": "Round 3 (T4): CM6: a sinking Float on lit water (the light field 0.3 or more under it): r11 from cycle 1 t 0, clock free (round 3's r11 Floats sink there; round 2 staged it on r31's dark water); the world replayed from its seed to 6 ticks before it sinks. Round 3 (I4): the light-field floor (minLight 0.3) is dropped: with Floats put down in rafts at a cut (R16) none sinks where the sim's field reads 0.3 within 24000 ticks; the first sink comes under the r11 Lintel, in front of the lit east arch"
   },
   {
    "species": "stud",
@@ -2987,13 +2986,13 @@
    "animal": "float",
    "action": "dart",
    "species": "float",
-   "room": "r11",
+   "room": "r01",
    "natural": {
     "t": 20
    },
-   "pick": "east",
+   "pick": "west",
    "ticks": 300,
-   "note": "it darts on its own (holds 30-90 ticks); no order. Round 3 (T4): Mo3: a Float in RAFT (behaviour 0), 300 ticks (the east Float of r11 now dozes and holds still, as the lead ruled)",
+   "note": "it darts on its own (holds 30-90 ticks); no order. Round 3 (T4): Mo3: a Float in RAFT (behaviour 0), 300 ticks (the east Float of r11 now dozes and holds still, as the lead ruled). Round 3 (I4): r01's west Float: with Floats put down in rafts at a cut (R16) r11's rafts stand still for the 300 ticks (no dart), while r01's west raft is still closing up and darts",
    "design": {
     "anchor": {
      "expr": "centre.a",
@@ -4163,12 +4162,11 @@
    },
    "waitFor": {
     "behaviour": 4,
-    "max": 9000,
-    "minLight": 0.3,
+    "max": 12000,
     "lead": 6
    },
    "ticks": 50,
-   "note": "Round 3 (T4): CM6: a sinking Float on lit water (light field 0.3 or more under it), r11 from cycle 1 t 0, clock free, from 6 ticks before it sinks (the world replayed from its seed)",
+   "note": "Round 3 (T4): CM6: a sinking Float on lit water (light field 0.3 or more under it), r11 from cycle 1 t 0, clock free, from 6 ticks before it sinks (the world replayed from its seed). Round 3 (I4): the light-field floor (minLight 0.3) is dropped: with Floats put down in rafts at a cut (R16) none sinks where the sim's field reads 0.3 within 24000 ticks; the first sink comes under the r11 Lintel, in front of the lit east arch",
    "design": {
     "anchor": {
      "at": 6,

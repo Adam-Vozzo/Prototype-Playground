@@ -1710,19 +1710,21 @@ async function cmdOverlays(s, o = {}) {
     // in four cases: lit and moving with the room's Floats present; dark and still, present; lit and
     // moving with the Floats taken out of the room (debug staging); dark and still under water
     const wt = await wetTile(s, c.tile);
-    const honest = await s.page.evaluate((c) => {
-      const eb = window.__eb;
-      const L = eb.list(c.room).find((x) => x.species === 'lintel' && x.real);
-      if (!L) return null;
-      const res = {};
-      // (round 3 integration: the lit-and-moving case with the Floats away runs last, so the dark
-      // cases do not start from the memory its strike left, which decays over many seconds)
-      const cases = [['lit, moving, Floats present', 1, true, false, null], ['dark, still, Floats present', 0.05, false, false, null],
-        ['dark, still, Floats away', 0.05, false, true, null], ['dark, still, under water', 0.05, false, true, c.wet], ['lit, moving, Floats away', 1, true, true, null]];
-      for (const [label, glow, move, away, wet] of cases) {
+    // (round 3 integration: each case from its own natural start, so no case inherits the memory a
+    // strike in an earlier one left in the Lintel, which decays over many seconds)
+    const CASES = [['lit, moving, Floats present', 1, true, false, false], ['dark, still, Floats present', 0.05, false, false, false],
+      ['dark, still, Floats away', 0.05, false, true, false], ['dark, still, under water', 0.05, false, true, true], ['lit, moving, Floats away', 1, true, true, false]];
+    let honest = null;
+    for (const [label, glow, move, away, wetCase] of CASES) {
+      await natural(s, { room: c.room, t: c.t, tile: c.tile, pin: true, glow });
+      await s.page.evaluate(() => { window.__eb.overlay({ senses: true }); window.__eb.step(12); });
+      const one = await s.page.evaluate(([c, label, glow, move, away, wet]) => {
+        const eb = window.__eb;
+        const L = eb.list(c.room).find((x) => x.species === 'lintel' && x.real);
+        if (!L) return null;
         if (away) for (const f of eb.list(c.room).filter((x) => x.species === 'float' && x.real)) eb.kill(f.id);
         const l = eb.list().find((x) => x.id === L.id);
-        if (!l) { res[label] = { rows: [], gone: true }; continue; }
+        if (!l) return { lintel: L.id, res: { rows: [], gone: true } };
         const ox = Math.floor(l.wx / 320) * 320, oy = Math.floor(l.wy / 180) * 180;
         // a tile under the beam, in its downward cone, 30 px below its centre (or the wet tile)
         if (wet) eb.go(c.room, wet[0], wet[1]);
@@ -1741,10 +1743,12 @@ async function cmdOverlays(s, o = {}) {
         eb.input({}, 0);
         eb.render();
         const p = eb.playerState();
-        res[label] = { rows, maxPlayerA: Math.max(0, ...rows.map((r) => r.playerA)), struckAt: struck, playerAlive: p.alive, floatsInView: eb.list(c.room).filter((x) => x.species === 'float' && x.real).length, shot: eb.snapshotOverlay(4) };
-      }
-      return { lintel: L.id, ...res };
-    }, { ...c, wet: wt });
+        return { lintel: L.id, res: { rows, maxPlayerA: Math.max(0, ...rows.map((r) => r.playerA)), struckAt: struck, playerAlive: p.alive, floatsInView: eb.list(c.room).filter((x) => x.species === 'float' && x.real).length, shot: eb.snapshotOverlay(4) } };
+      }, [c, label, glow, move, away, wetCase ? wt : null]);
+      if (!one) continue;
+      honest ??= { lintel: one.lintel };
+      honest[label] = one.res;
+    }
     await s.page.evaluate(() => window.__eb.overlay({ senses: false }));
     const summary = senseSummary(rows);
     writeJson(join(outDir, `${name}.json`), { room: c.room, ticks: c.ticks, behaviourNames: BEHAVIOUR, summary, honesty: honest, senses: rows });

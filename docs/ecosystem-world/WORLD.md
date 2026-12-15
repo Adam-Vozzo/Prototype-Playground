@@ -219,8 +219,9 @@ Each of these is drawn in both rooms at the same coordinates on the shared edge.
    straddles the r11/r21 edge, r11 x 47 to r21 x 8 (26 tiles), crown at the seam. Since round 2 it
    is one prop, `span arch-e11` in `world.map` (world tiles 111 41 26 28, `head=flat`, springing
    world row 50), with one far hall behind it, `span hall-e11`, and one vanishing point (world
-   124,64, on the middle pool's low line under the crown; round 3, R16: its steps are 0.62, 0.38,
-   0.21 and 0.12, so its lit far end is smaller and r11 at mid tide is under the limit above L* 50): each room paints its clipped half, so
+   124,64, on the middle pool's low line under the crown; round 3, R16: its steps are 0.64, 0.38,
+   0.22 and 0.12 (were 0.62, 0.38, 0.23, 0.14), so its lit far end is smaller and r11 at mid tide is
+   under the limit above L* 50 while its high-tide stills keep their middle band): each room paints its clipped half, so
    there is no pier at the seam and the two halves cannot differ (R13). r01's arch is on the same
    arcade (`head=flat`: crown row 5, springing row 14, on its 10-tile span). The high-water gantry
    runs through the arch on the crust row, r11 x 14-43 and 46-61 (the ladder at x 45 between) and

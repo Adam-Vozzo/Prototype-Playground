@@ -39,7 +39,6 @@ const MEMO_S = 30;                                  // seconds a room remembers 
 const MEMO_MAX = 64;                                // places remembered per room
 const RAFT_GAP = 60;                                // px of open line between rafts put down at a cut (R16)
 const RAFT_MOST = 4;                               // a raft put down at a cut holds two to four Floats (R16)
-const RAFT_JOIN = 4;                               // px past RAFT.SPACING that still joins one raft
 /** R16: an abstract Lintel record on its way to a goal outside `room` (a wade or the walk home:
  *  its target; the walk to the roost: the roost). species/lintel.ts's behaviour ids: WADE 4,
  *  ROOST 5, DOWN 6. */
@@ -223,6 +222,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
    *  as near the node's anchor as the line allows; false when the pool shows all it may (R12). */
   /** The real Floats on a line (x0..x1 at ly), sorted by x, in raftXs[0..n). */
   const raftXs = new Float64Array(64);
+  let ecoRef: EcoEcology | null = null;   // the ecology of the realise() under way (floatPlace's counts)
   const lineFloats = (x0: number, x1: number, ly: number): number => {
     let n = 0;
     for (let j = 1; j < store.high && n < raftXs.length; j++) {
@@ -234,47 +234,48 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
     }
     return n;
   };
-  /** R16's raft layout: join a raft of fewer than RAFT_MOST (three first, then four) at its end,
-   *  else start a second raft RAFT_GAP from every Float. px holds the place on success. */
-  const raftPlace = (x0: number, x1: number, ly: number, cx: number): boolean => {
+  /** R16's raft layout for a pool that will show `total` Floats: species/float.ts's own partition
+   *  (ceil(total / RAFT_MOST) rafts, sizes as even as can be, the larger first along the line) at
+   *  RAFT.SPACING inside a raft and RAFT_GAP between rafts (less where the pool is too short: the gap
+   *  shrinks before the spacing), centred on the pool. The free slot nearest cx; px holds it. */
+  const raftPlace = (x0: number, x1: number, ly: number, cx: number, total: number): boolean => {
     const n = lineFloats(x0, x1, ly);
-    // every Float more than RAFT.SPACING from every other on the line, and nearer than RAFT_GAP
-    // only to the raft it joins (lo..hi)
-    const fits = (x: number, lo: number, hi: number): boolean => {
-      if (x < x0 || x > x1) return false;
-      for (let k = 0; k < n; k++) {
-        const d = Math.abs(raftXs[k] - x);
-        if (d < RAFT.SPACING) return false;
-        if ((k < lo || k > hi) && d < RAFT_GAP) return false;
-      }
-      return true;
-    };
-    let rafts = 0;
-    for (let most = 3; most <= RAFT_MOST; most++) {
-      let best = NaN, bd = Infinity;
-      rafts = 0;
-      for (let a = 0; a < n;) {
-        let b = a;
-        while (b + 1 < n && raftXs[b + 1] - raftXs[b] < RAFT.SPACING + RAFT_JOIN) b++;
-        rafts++;
-        if (b - a + 1 < most) {
-          for (let side = 0; side < 2; side++) {
-            const x = side ? raftXs[b] + RAFT.SPACING : raftXs[a] - RAFT.SPACING;
-            if (fits(x, a, b) && Math.abs(x - cx) < bd) { bd = Math.abs(x - cx); best = x; }
-          }
-        }
-        a = b + 1;
-      }
-      if (best === best) { px[0] = best; px[1] = ly + TILE; return true; }
-      if (most === 3 && rafts < 2) {
-        // a new raft: the free place nearest the anchor, RAFT_GAP from every Float on the line
-        for (let k = 0; k < 2 * (x1 - x0) + 2; k++) {
-          const x = cx + ((k + 1) >> 1) * (k & 1 ? 1 : -1);
-          if (fits(x, 0, -1)) { px[0] = x; px[1] = ly + TILE; return true; }
+    if (total < 1) return false;
+    const r = Math.ceil(total / RAFT_MOST), base = Math.floor(total / r), extra = total - base * r;
+    const inner = (total - r) * RAFT.SPACING;
+    const gap = r > 1 ? Math.max(RAFT.SPACING, Math.min(RAFT_GAP, (x1 - x0 - inner) / (r - 1))) : 0;
+    const width = inner + (r - 1) * gap;
+    let sx = (x0 + x1 - width) * 0.5;
+    if (sx < x0) sx = x0;
+    let best = NaN, bd = Infinity, x = sx;
+    for (let k = 0, q = 0; q < r; q++) {
+      const size = q < extra ? base + 1 : base;
+      for (let m = 0; m < size; m++, k++) {
+        if (m > 0) x += RAFT.SPACING;
+        if (x >= x0 - 0.5 && x <= x1 + 0.5) {
+          let free = true;
+          for (let j = 0; j < n && free; j++) if (Math.abs(raftXs[j] - x) < RAFT.SPACING - 1) free = false;
+          if (free && Math.abs(x - cx) < bd) { bd = Math.abs(x - cx); best = x; }
         }
       }
+      x += gap;
     }
-    return false;
+    if (!(best === best)) return false;
+    px[0] = best; px[1] = ly + TILE;
+    return true;
+  };
+
+  /** Floats still counted on the nodes of `room` whose line is this one (row, first and last tile). */
+  const span2 = new Int16Array(3);
+  const countedOnLine = (nav: EcoNav, room: number, row: number, t0: number, t1: number): number => {
+    const ids = nav.table.byRoom[room];
+    let c = 0;
+    for (let q = 0; q < ids.length; q++) {
+      const k = nav.table.byRoom[room][q], ci = k * SPECIES_COUNT + SPECIES.FLOAT;
+      if (ecoRef === null || ecoRef.counts[ci] < 1 || !nav.lineSpan(k, nav.step, span2)) continue;
+      if (span2[0] === row && span2[1] === t0 && span2[2] === t1) c += Math.floor(ecoRef.counts[ci]);
+    }
+    return c;
   };
 
   const floatPlace = (nav: EcoNav, room: number, id: number, seed: number): boolean => {
@@ -295,7 +296,8 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
     // four at RAFT.SPACING with RAFT_GAP px or more of open line between rafts and at most two
     // rafts a pool, so a still taken just after a cut shows rafts, not an even row. A full pool
     // shrinks the gap before the spacing (R16): the even spacing below is the last resort.
-    if (raftPlace(x0, x1, ly, cx)) return true;
+    const total = Math.min(cap, onLine + countedOnLine(nav, room, span[0], span[1], span[2]));
+    if (raftPlace(x0, x1, ly, cx, total)) return true;
     // try the anchor, then outward along the line at RAFT.SPACING, alternating sides
     for (let k = 0; k < 64; k++) {
       const off = ((k + 1) >> 1) * RAFT.SPACING * (k & 1 ? 1 : -1);
@@ -320,6 +322,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
    *  the room spread over its species' places. What finds no place stays counted. */
   const realise = (e: SimEnv, eco: EcoEcology, nav: EcoNav, room: number) => {
     const salt = hashU32(e.rng.seed, e.tick, 0x4ea1);
+    ecoRef = eco;
     if (e.tick - memoTick[room] <= MEMO_S / DT) {
       for (let m = 0; m < memoN[room]; m++) {
         const k = room * MEMO_MAX + m, s = memoSp[k];
