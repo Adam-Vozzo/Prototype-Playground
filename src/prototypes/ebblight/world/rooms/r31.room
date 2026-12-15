@@ -27,6 +27,9 @@
 #   weir gate's lower edge (y 139), at the low line by the lair's Floats; seams `*` at the line on
 #   the stair's foot (30,29) and on the lair pool's bed (16,31), (18,31), (5,32), and on the
 #   stairwell's brick (28,12), (32,20): emitters 0.36 % -> 0.50 % (low), 0.40 -> 0.51 % (flood).
+# - round 3 (W3-rooms, AD6: ember-r31-low on the emitter floor): no food is added; the dead seam
+#   `*` (19,32) (0 E px) moves to (30,32) under the stair's grating, where it grows (+27 baked E
+#   px): ember-r31-low 0.50 % -> 0.55 %.
 id r31
 name Spillway
 biome tidal
@@ -96,7 +99,7 @@ grid
 ......................######..*............H####################
 .....................*######...............H####################
 ................*.*.########========.......H####################
-.....*.*..s.l......*########...............H####################
+.....*.*..s.l.......########..*............H####################
 ############################...............H####################
 ############################........=======H####################
 ############################...............H####################

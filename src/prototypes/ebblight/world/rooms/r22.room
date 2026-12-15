@@ -49,6 +49,10 @@ prop gauge L1 48 15 1 16
 # does"): an ashlar pier stands in the west far hall, so the hall reads as two bays between piers,
 # as ref-6 and r02 paint theirs; the pier's lit ashlar carries the middle band the K hall cannot.
 prop pier L2 6 9 6 25
+# Round 3 (W3-rooms, AD6: ember-r22-low stood at 20.2 % middle): its twin in the east wall, between
+# the gauge and the ladder, standing on the Float line's kerb: ember low 20.2 % -> 23.3 %, the
+# low still 23.5 % -> 24.9 %; the deep stills (mid, high) do not change (the pier is under water).
+prop pier L2 50 15 6 19
 # Round 2 polish (F1, R15 "a string may rise from any pool's bed"): two bed strings `!` (10,33) and
 # (54,33) by the Float lines at (8,31) and (56,31), each its own light group (validator rule 5 no
 # longer asks a bed string to stand within 16 tiles of a pool mark). No more than these two: the

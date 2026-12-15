@@ -110,7 +110,11 @@ export const LINTEL = {
   // CATCH_S: the watched rate (R13, R15): with the tell answered, r11 held in view gave 19 catches
   // in 486 s of hungry hunting time with a Float within ABS_REACH of the beam (seeds 1-3, 20 tides,
   // polish-Eco1 watch2.mjs): one catch per 25 s. Round 2's 10 s was the rate before prey darted.
-  ARRIVE: 6, CATCH_S: 25, ABS_REACH: 60,
+  // Round 3 (EB3): with the lair hunted and a fleeing Float free to close on a raft-mate (R15's
+  // misses), r11 held in view gave 11 catches in 968 s of that time (seeds 1-3, 12 tides each):
+  // one per 88 s, and with the rafts closed up 12 in 1143 s (95 s); watched it catches 0.39 a tide
+  // and strikes 0.75; unwatched at 88 s the r11 Lintel catches 0.28 a tide (at 25 s: 0.53)
+  ARRIVE: 6, CATCH_S: 88, ABS_REACH: 60,
 } as const;
 /** What a catch restores: hunger taken off (CREATURES.md 4.3 and the plain rules of eco/abstract.ts: a catch sets hunger to 0; round 2 tunes hunters). */
 export const CATCH = { FLOAT: 1, PLAYER: 1, TURNKEY: 1 } as const;
@@ -382,8 +386,10 @@ function sense(i: number, env: SimEnv): void {
     if (tide.phase === PHASE.HIGH_SLACK && s.atRoost && (st.rest[i] > 0.7 || beh0 === B.SLEEP)) sc[B.SLEEP] = 1.2;
     else sc[B.ROOST] = 1;
   } else if ((beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN || beh0 === B.RETREAT) && st.home[i] >= 0
-    && env.nav.nearest(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2, BODY.WADER) !== st.home[i]) {
-    sc[B.DOWN] = 1;                                     // back down the route to its lair
+    && (env.nav.nearest(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2, BODY.WADER) !== st.home[i] || !atLair(env, s, st.home[i]))) {
+    // back down the route to its lair; round 3 (EB3): all the way to the lair mark (round 2 stopped
+    // where the lair became the nearest node, up to 25 px short, and waded off to the next room)
+    sc[B.DOWN] = 1;
   }
   // it hunts only off the tide's route: from the ebb's end at its lair to the knock
   if (s.skipT > 0) s.skipT -= SENSE_DT;
@@ -498,7 +504,8 @@ function sense(i: number, env: SimEnv): void {
       const arrived = tgt === s.goal && Math.abs(pxBuf[0] - x) < LINTEL.ARRIVE + 4;
       if (arrived) {
         if (beh === B.ROOST) s.atRoost = true;
-        if (beh === B.DOWN) st.target[i] = -1;
+        // home (round 3, EB3): it looks over its lair pool afresh before it wades anywhere
+        if (beh === B.DOWN) { st.target[i] = -1; s.noPrey = 0; }
         if (beh === B.DOWN || beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
         // retreating up out of the flood counts as roosting there: it comes down at the ebb
         if (beh === B.RETREAT) { st.behaviour[i] = alarm ? B.ROOST : B.FRAME; st.hold[i] = HOLD; s.atRoost = alarm; }
@@ -529,6 +536,22 @@ function sense(i: number, env: SimEnv): void {
 /** Round 3 (EB3): seconds it stands over prey its comb cannot reach before giving it up, and how
  *  long it then leaves that prey alone. */
 const OUT_REACH_S = 2, SKIP_S = 20;
+
+/** Round 3 (EB3): whether room r holds the lair of a living Lintel other than i. */
+function otherLair(env: SimEnv, i: number, r: number): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || st.species[j] !== SPECIES.LINTEL || st.home[j] < 0) continue;
+    if (env.nav.nodes[st.home[j]].room === r) return true;
+  }
+  return false;
+}
+
+/** Round 3 (EB3): its beam within ARRIVE + 4 px of its lair's mark, in the lair's room. */
+function atLair(env: SimEnv, s: LintelSim, home: number): boolean {
+  env.nav.anchorPx(home, BODY.WADER, pxBuf);
+  return Math.abs(pxBuf[0] - s.bx) < LINTEL.ARRIVE + 4 && roomOf(s.bx, (s.feet[0].y + s.feet[1].y) * 0.5 - 2) === env.nav.nodes[home].room;
+}
 
 /** The next node from `a` toward `b` for a wader: nextHop at this tide step; when the whole route
  *  is shut now (the water still over a lower stretch), the next hop of the route as it opens at a
@@ -566,14 +589,18 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
   cand.length = 0; nb.length = 0;
   nb.push(room);
   for (const id of nav.table.byRoom[room]) { const l = nav.nodes[id].link; if (l >= 0 && !nb.includes(nav.nodes[l].room)) nb.push(nav.nodes[l].room); }
-  for (const r of nb) for (const id of nav.table.byRoom[r]) {
-    const n = nav.nodes[id];
-    if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && nav.table.home[id] === SPECIES.LINTEL))) continue;
-    const a = nav.anchor(id, BODY.WADER);
-    if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
-    nav.anchorPx(id, BODY.WADER, pxBuf);
-    if (Math.abs(pxBuf[0] - x) < 20 && n.room === room) continue;
-    cand.push(id);
+  for (const r of nb) {
+    // round 3 (EB3, R13 one Lintel per lair): another Lintel's lair room is its hunting ground, not this one's
+    if (r !== room && otherLair(env, i, r)) continue;
+    for (const id of nav.table.byRoom[r]) {
+      const n = nav.nodes[id];
+      if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && nav.table.home[id] === SPECIES.LINTEL))) continue;
+      const a = nav.anchor(id, BODY.WADER);
+      if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
+      nav.anchorPx(id, BODY.WADER, pxBuf);
+      if (Math.abs(pxBuf[0] - x) < 20 && n.room === room) continue;
+      cand.push(id);
+    }
   }
   if (!cand.length) return -1;
   if (hungry) {
@@ -595,6 +622,11 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
         if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
         if (roomOf(st.x[j], st.y[j]) === cr && Math.abs(st.x[j] - cx) <= LINTEL.ABS_REACH) f++;
       }
+      // round 3 (EB3, R13 "a lair is where the food is"): Floats in its own lair's room count
+      // double, so a hungry Lintel hunts its lair pool and does not wade off into the next room
+      // for one more Float there (round 2: the r11 Lintel caught most of its prey in r21)
+      const lair = st.home[i];
+      if (lair >= 0 && nav.nodes[lair].room === cr) f *= 2;
       if (f > most) { most = f; pickId = c; }
     }
     if (pickId >= 0) return pickId;
@@ -1516,6 +1548,10 @@ function draw(i: number, env: DrawEnv): void {
     }
     if (!live) r.dripN = 0;
   }
+  // CONTRACT: (gfx/dynlayer.ts, round 3 PF1) blit is now about half of this draw (some 35 us of
+  // 75-100 in Node for about 1,900 written pixels and a 7,000-cell box): a fast path (the write
+  // inlined, the ramp's entry read once per tone run, rows skipped from their first and last set
+  // cell) would bring the Lintel near R16's 30 us; it is not this file's to change
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
   // the plate's hem shadow on the line under it, from the tell's first flash until the comb is up
   const padMid = (s.feet[0].y + s.feet[1].y) * 0.5 - 1;

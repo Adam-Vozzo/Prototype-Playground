@@ -92,6 +92,10 @@ export interface FarSpec {
   lit: boolean;                           // grate light reaches the far halls
   haze: boolean;                          // the far end is pale haze whatever `lit` says
   dim?: boolean;                          // `haze=dim` on a dark hall: the far end is the lit ramp's first step
+  /** Round 3 (WD7): `haze=lit` on a dark hall, the dim far end one step brighter (S2 beyond the end
+   *  wall, S1 down the floor from the second step on): the far end takes the dim stone light of a
+   *  shaft that reaches it (R15) and the piers stand dark against it. */
+  farLit?: boolean;
   ash: boolean;                           // the upper works' ramp
   colonnade: boolean;                     // piers under a flat lintel (drowned row) instead of arches
   /** Round 2 polish (A2, R12 "arcades in flat steps"): `kind=arcade`, round-headed arches whose
@@ -178,7 +182,8 @@ export function farSpec(ctx: TerrainCtx, op: Opening, prop: PropDef | null, lit:
     scales: parseList(prop?.args.steps, FAR_SCALES),
     lit: litArg === undefined ? lit : litArg === '1' || litArg === 'true',
     haze: prop?.args.haze === '1' || prop?.args.haze === 'true',
-    dim: prop?.args.haze === 'dim',
+    dim: prop?.args.haze === 'dim' || prop?.args.haze === 'lit',
+    farLit: prop?.args.haze === 'lit',
     ash, colonnade, arcade,
     floor: (colonnade || arcade) && Number(prop?.args.floor) > 0 ? Math.floor(Number(prop!.args.floor)) : 0,
     endArcade: colonnade && prop?.args.end === 'arcade',
@@ -196,13 +201,18 @@ export function paintFarHalls(ctxIn: TerrainCtx, s: FarSpec, inBox: (x: number, 
   const ctx = asTerrain(ctxIn)!;
   const ramp = s.lit ? (s.ash ? LIT_ASH : LIT_STONE) : DARK;
   const dimEnd: Pal = s.ash ? P.A1 : P.S1;
-  const beyond: Pal = s.lit || s.haze ? (s.ash ? P.A5 : P.S5) : s.dim ? dimEnd : P.K3;
+  // `haze=lit` (round 3, WD7 "a lit far end"): one step up the lit ramp from the dim floor, so the
+  // end wall's arches read as light beyond, not as more floor
+  const beyond: Pal = s.lit || s.haze ? (s.ash ? P.A5 : P.S5) : s.dim ? (s.farLit ? brighter(dimEnd) : dimEnd) : P.K3;
   const n = s.scales.length;
   // the step of open water behind every far wall: the composite steps a far pixel down by its
   // step number (0: two bands, 1-2: one, 3 and over: none, the tank itself), so with fewer than
   // three steps "beyond the last" must still be 3
   const open = Math.max(n, 3);
-  const dimFrom = Math.max(1, n - 1);              // `haze=dim`: the floor strip in front of the last step
+  // `haze=dim`: the floor strip in front of the last step; `haze=lit` (round 3) takes the dim
+  // light down its floor from the second step on, so its middle piers stand dark on a lit floor,
+  // and its nearest strip is K3, not K2: the floor brightens from the front to the lit far end
+  const dimFrom = s.farLit && n > 2 ? 1 : Math.max(1, n - 1);
   const alb = ctx.bake.albedo, geom = ctx.bake.geom, mark = ctx.bake.mark, light = ctx.bake.light;
   let count = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -215,6 +225,9 @@ export function paintFarHalls(ctxIn: TerrainCtx, s: FarSpec, inBox: (x: number, 
       if (hit) {
         step = k;
         col = ramp[Math.min(k, ramp.length - 1)];
+        // `haze=lit`: the arcaded end wall itself stands in the shaft's dim light (S1), its arches
+        // one step brighter, so the hall's piers are dark against a lit far end
+        if (s.farLit && s.endArcade && k === n - 1 && n > 2) col = dimEnd;
         if (s.crust !== null && crustAt(u, v, s.crust)) col = brighter(col);
         // A hall composed by its foot (`openFeet`) draws its floor lines in air only. Under
         // water its far piers stand open at the foot, the floor between them is water: the
@@ -232,7 +245,7 @@ export function paintFarHalls(ctxIn: TerrainCtx, s: FarSpec, inBox: (x: number, 
       // at flood (step n, as before: nothing farther stands there)
       if (s.floor > 0 && v >= s.base + 4 && s.vy < s.base) {
         col = s.lit ? darker(ramp[Math.min(k, ramp.length - 1)])
-          : k < s.floor ? DARK_FLOOR : s.dim && k >= dimFrom ? dimEnd : DARK_FLOOR_FAR;
+          : s.dim && k >= dimFrom ? dimEnd : k < s.floor && !s.farLit ? DARK_FLOOR : DARK_FLOOR_FAR;
         break;
       }
     }

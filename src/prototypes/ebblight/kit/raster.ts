@@ -87,10 +87,23 @@ export function capsule(t: Tones, ax: number, ay: number, bx: number, by: number
   const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
   const inv = l2 > 1e-9 ? 1 / l2 : 0;
   const data = t.data, w = t.w;
+  const ady = dy < 0 ? -dy : dy;
   for (let j = j0; j <= j1; j++) {
     const qy = j + 0.5 - ay;
     let inRow = false;                                  // a capsule is convex: one span a row
-    for (let i = i0; i <= i1; i++) {
+    // round 3 (PF1): only the columns this row can touch: the stretch of the axis within rm of the
+    // row, widened by rm (the same pixel test; a tall thin stilt no longer scans its whole box)
+    let r0 = i0, r1 = i1;
+    if (ady > 1e-6) {
+      let h0 = (qy - rm) / dy, h1 = (qy + rm) / dy;
+      if (h0 > h1) { const tmp = h0; h0 = h1; h1 = tmp; }
+      h0 = h0 < 0 ? 0 : h0 > 1 ? 1 : h0; h1 = h1 < 0 ? 0 : h1 > 1 ? 1 : h1;
+      const xa = ax + dx * h0, xb = ax + dx * h1;
+      const lo = Math.floor((xa < xb ? xa : xb) - rm) - 1, hi = Math.ceil((xa < xb ? xb : xa) + rm) + 1;
+      if (lo > r0) r0 = lo;
+      if (hi < r1) r1 = hi;
+    }
+    for (let i = r0; i <= r1; i++) {
       const qx = i + 0.5 - ax;
       let h = (qx * dx + qy * dy) * inv;
       h = h < 0 ? 0 : h > 1 ? 1 : h;

@@ -368,7 +368,9 @@ function sense(i: number, env: SimEnv): void {
     const dx = x - st.x[j];
     if (Math.abs(dx) < STUD_CLEAR && Math.abs(st.y[j] - y) < 10) { overStud = dx >= 0 ? 1 : -1; break; }
   }
-  s.cramped = near < RAFT.SPACING || overStud !== 0;
+  // (and, round 3, AD8: out of its raft's place, so a dozing pool still gathers into rafts: in round
+  // 3's first pass dozing Floats held wherever the tide left them, four or five groups a pool)
+  s.cramped = near < RAFT.SPACING || overStud !== 0 || Math.abs(coh) >= 0.3 || gap !== 0;
   // ---- its pool's capacity (R12): the Floats of lowest index stay; one over rides out ----
   // (and a hungry one with no tip on its line follows the water to a room with food: EB2, the
   // same rule as the counts' seekLink)
@@ -500,6 +502,8 @@ function sense(i: number, env: SimEnv): void {
 const RAFT_GAP = 60, RAFT_MAX = 4;
 /** Over this fear a Float darts only away from the threat (round 3, CM4). */
 const FEAR_BACK = 0.2;
+/** Round 3 (EB3): the closest a flight from a Lintel's tell may land to another Float (hull to hull). */
+const FLEE_GAP = 12;
 /** px either side of a Stud's x that a resting Float's hull keeps clear of (its dome is 7 wide). */
 const STUD_CLEAR = 7;
 const poolX = new Float32Array(64), poolJ = new Int16Array(64);
@@ -535,11 +539,21 @@ function raftSlot(env: SimEnv, s: FloatSim, i: number, x: number): { coh: number
     const d = Math.abs(poolX[k] - x);
     if (raftOf(k, base, extra) === mine) {
       // its own raft: close up to RAFT.SPACING + 4 (the separation keeps it from closer)
-      if (d > RAFT.SPACING + 6) raftOut.coh += side * Math.min(1, (d - RAFT.SPACING - 4) / 20);
-    } else if (d < RAFT_GAP) {
-      // the next raft: give way until RAFT_GAP of open line lies between
-      raftOut.gap -= side * Math.min(1, 0.5 + (RAFT_GAP - d) / RAFT_GAP);
+      // (round 3: over 10 px, was 20, so a raft-mate 35 px off closes up and is not left between rafts)
+      if (d > RAFT.SPACING + 6) raftOut.coh += side * Math.min(1, (d - RAFT.SPACING - 4) / 10);
     }
+  }
+  // the open line to the next raft on each side: every Float of the raft gives way until RAFT_GAP
+  // lies between, so a raft moves as one (round 3, AD8: only the edge Float felt it, and it could not
+  // dart into its raft-mates, so rafts stood 35 to 59 px apart, neither one raft nor two)
+  let f = me, l = me;
+  while (f > 0 && raftOf(f - 1, base, extra) === mine) f--;
+  while (l < n - 1 && raftOf(l + 1, base, extra) === mine) l++;
+  for (let side = -1; side <= 1; side += 2) {
+    const k = side < 0 ? f - 1 : l + 1;
+    if (k < 0 || k >= n) continue;
+    const d = Math.abs(poolX[k] - poolX[side < 0 ? f : l]);
+    if (d < RAFT_GAP) raftOut.gap -= side * Math.min(1, 0.5 + (RAFT_GAP - d) / RAFT_GAP);
   }
   if (raftOut.coh > 1) raftOut.coh = 1; else if (raftOut.coh < -1) raftOut.coh = -1;
   return raftOut;
@@ -563,7 +577,7 @@ function freeSpot(env: SimEnv, s: FloatSim, x: number): number {
 
 /** A dart ending at tx keeps the raft spacing (R12): no Float on the line ends up (or sits) within
  *  RAFT.SPACING of tx unless it is already that close (a dart never closes a gap below it). */
-function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, push: number): boolean {
+function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, push: number, gap: number = RAFT.SPACING): boolean {
   const st = env.store;
   for (let j = 1; j < st.high; j++) {
     if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
@@ -571,7 +585,7 @@ function landingClear(env: SimEnv, i: number, x: number, y: number, tx: number, 
     const sj = st.sim[j] as FloatSim | null;
     const xj = sj && sj.dartT >= 0 ? sj.dartX0 + sj.dartLen : st.x[j];
     const after = Math.abs(xj - tx);
-    if (after < RAFT.SPACING && after < Math.abs(xj - x)) {
+    if (after < gap && after < Math.abs(xj - x)) {
       if (push !== 0 && sj) { sj.push = push; sj.holdT = Math.min(sj.holdT, 0.15); }
       return false;
     }
@@ -618,7 +632,9 @@ function update(i: number, env: SimEnv): void {
     let rank = 0;
     for (let j = 1; j < st.high; j++) {
       if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
-      if (Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > RAFT.REACH) continue;
+      // round 3 (CM4): its place along the whole pool's line, not within RAFT.REACH of itself (two
+      // Floats 27 px apart each counted two to the west and went dark on the same tick)
+      if (s.span1 > s.span0 ? !onPool(env, s, j) : Math.abs(st.y[j] - y) > 6 || Math.abs(st.x[j] - x) > RAFT.REACH) continue;
       if (st.x[j] < x || (st.x[j] === x && j < i)) rank++;
     }
     s.waveTick = env.tick + 1 + rank * WAVE_TICKS;
@@ -642,7 +658,9 @@ function update(i: number, env: SimEnv): void {
     st.fear[i] = Math.max(st.fear[i], 1); s.threatX = mid;
     s.fleeDir = mid > x ? -1 : mid < x ? 1 : (rnd(st.rng, i) < 0.5 ? -1 : 1);
     const room = (s.fleeDir < 0 ? x - s.span0 : s.span1 - x) - FLOAT.DART_PX;
-    if (room < 2 || !landingClear(env, i, x, y, x + s.fleeDir * (FLOAT.DART_PX + 1), 0)) {
+    // round 3 (EB3, R15's misses): running from a falling comb it may close on a raft-mate to
+    // FLEE_GAP (hull clear of hull), not RAFT.SPACING; the raft spaces itself again after
+    if (room < 2 || !landingClear(env, i, x, y, x + s.fleeDir * (FLOAT.DART_PX + 1), 0, FLEE_GAP)) {
       st.behaviour[i] = B.SINK; st.hold[i] = HOLD; s.flee = 0;
     } else {
       st.behaviour[i] = B.STARTLE; st.hold[i] = HOLD; s.flee = 3; s.shutT = 2;
@@ -659,8 +677,12 @@ function update(i: number, env: SimEnv): void {
       s.dartT = 0; s.dartX0 = x; s.dartLen = s.fleeDir * FLOAT.DART_PX; s.dartFlee = true; s.flee--;
     } else if (beh !== B.SINK && beh !== B.STRANDED) {
       s.holdT -= DT;
-      const need = beh === B.DOZE ? 0.45 : 0.15;
-      // round 3 (CM4): a dozing Float does not dart (only to make room, or off a Stud), and on the
+      const need = beh === B.DOZE && !s.cramped ? 0.45 : 0.15;
+      // CONTRACT: (tools/ecosystem-world/scenarios.json, principles float-dart) the sheet picks the
+      // east Float of r11 at t 20, which now dozes and so holds still (the lead's ruling); it should
+      // pick a Float in RAFT ("behaviour": 0) or wait for a dart, over 300 ticks or more
+      // round 3 (CM4): a dozing Float does not dart (only to make room, off a Stud, or back to its
+      // raft's place: `cramped`), and on the
       // knock each holds still until its own dark tick, its dip and a seeded hold after it
       // (MOTION 3.2 knock-wave: round 2's drift darts began on the dark tick and hid the dip)
       const still = (beh === B.DOZE && !s.cramped)
@@ -696,7 +718,9 @@ function update(i: number, env: SimEnv): void {
     } else {
       // blocked mid-way: it stops where it is (MOTION 3.2)
       s.blocked = true; s.dartT = -1; s.dartEnd = 0;
-      if (beh === B.STARTLE) s.fleeDir = -s.fleeDir;
+      // round 3 (CM4): a flight turns back only when that is not toward what it flees; else it
+      // stops there (round 2 turned and darted back under a falling comb)
+      if (beh === B.STARTLE) { if ((s.threatX - x) * -s.fleeDir > 0 && st.fear[i] > FEAR_BACK) s.flee = 0; else s.fleeDir = -s.fleeDir; }
     }
     if (s.dartT >= moveTicks(m)) { s.dartT = -1; s.dartEnd = 0; }
   }

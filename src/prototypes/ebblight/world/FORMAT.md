@@ -71,9 +71,14 @@ pool mark, because a string is its own light group. r22's Float lines have one e
 | --- | --- | --- |
 | a string on a machine's crown | `!` on an open tile with a `machine` prop's box directly below it | Validator rule 5 (RULINGS R15 "a string may rise from a machine's top edge under the line"): legal where a bed string is (the drowned row, or a tidal pool under its low line), and like a bed string it is its own light group, not bound by the 16-tile reach. The bake puts its lip beads on the machine's painted top edge (up to 5 px under the tile); `fx/strings.ts` floats it up under water and slumps it to two beads on the crown in air. r12's volute has three: (10,15), (13,14), (17,15) |
 | a culvert in the section | `pipe L1 x y w h hidden=1 kind=culvert` | An engineer's hidden drawing of a vaulted conduit inside a solid mass: its walls, round crown and invert in dashes, a lining 3 px inside, the springing line and a three-step stilling sill (`bake/props.ts` culvert). Marks masonry pixels only. r31's east tower |
+| a lit far end | `farhall ... kind=colonnade end=arcade haze=lit` | Round 3 (WD7): `haze=dim` one step brighter for a dark hall that a shaft reaches (R15 "a far hall may end in dim stone light"): with three steps or more the arcaded end wall is the lit ramp's first step (S1, A1 upper), its arches the second (S2, A2), and the floor is S1 from the second step on, so the K piers stand dark against a lit far end. r21's east hall |
 | the master gauge | `gauge ... kind=master-gauge` (or a gauge wider than 2 tiles) | Since round 3 (R16 "a gauge is a quadrant with one pointer") a quarter fan opening upward from a pivot at the box's foot, ruler ticks on its arc and one pointer; no full dial. r20 |
 
 The rising main and the volute (WD8): where a room has a vertical hidden `pipe ... kind=rising-main`,
 the volute's discharge climbs into the lid and its two hidden lines taper into the main's at the
 main's foot, so the two are one pipe. r12's main is `pipe L1 2 0 2 4` (rows 0-3); the taper runs
 from the riser's top (y 32) to the main's foot (y 20).
+
+Den regions (round 3, the light builder's request): `bake/bake.ts` flags the flood from every rest
+mark `d` as `REGION.DEN`, not only in a room whose `lut` is `den`, so D2 (r21) and D3 (r30) take the
+den's ambient and the composite's den rules (no A, amber's ramp for cool inks) as D1 (r00) does.

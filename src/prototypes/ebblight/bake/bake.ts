@@ -154,7 +154,10 @@ export function createBaker(world: WorldGrid, seed: number): Baker {
     for (const _ of writeGeom(kinds, sd, b.geom)) yield 0.15;
     yield 0.2;
 
-    const den = room.lut === 'den' ? denRegion(room, solid) : null;
+    // Round 3 (R16, the light builder's request): every room with a rest mark flags its den as
+    // REGION.DEN (D2 in r21, D3 in r30 as well as r00's D1), so the composite's "no A in a den",
+    // its amber ramp for cool inks and the den's own ambient reach every den, not only r00's.
+    const den = denRegion(room, solid);
     yield 0.202;   // integration (R13): the den's region apart from the per-pixel layer pass
     const regionOf = room.lut === 'ash' ? REGION.ASH : room.lut === 'dry' ? REGION.DRY
       : den ? (upper ? REGION.ASH : REGION.DRY) : REGION.DEN;
