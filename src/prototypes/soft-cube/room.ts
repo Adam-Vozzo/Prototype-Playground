@@ -180,6 +180,20 @@ void main() {
   vec3 azB = (uBoxInv * vec4(0.0, 0.0, uLightH.y, 0.0)).xyz;
   vec2 jit = vec2(ign(gl_FragCoord.xy), ign(gl_FragCoord.xy * vec2(-1.0, 1.0) + vec2(4096.37, 71.37)));
   vec3 rad = uBoxRad * mix(.95,.78,uSnow); // the cube's corners are round, so its shadow is a touch smaller
+  // Soft materials sink into the walls, but this box does not deform: where it pokes through a
+  // wall its cross-section would print as a hard-edged square beside the squashed material.
+  // Shade each wall as if it stood at the box's deepest point, so the box only ever touches it.
+  {
+    vec3 nP = normalize(transpose(inverse(mat3(uBoxInv))) * N); // the wall's true normal in cube space
+    float toWall = dot(nP, pB);
+    float poke = dot(abs(nP), uBoxRad * 0.99) - abs(toWall);
+    // A little further still: the squashed material is rounder than the box, and a box held just
+    // off the wall casts a soft-edged shadow where one standing on it prints its square footprint.
+    if (poke > 0.0) {
+      poke += min(2.0 * poke, 0.06);
+      pB += nP * (toWall < 0.0 ? -poke : poke);
+    }
+  }
   vec3 hn;
 
   // ---- static light: panel irradiance, soft corners, one bounce off the floor ----

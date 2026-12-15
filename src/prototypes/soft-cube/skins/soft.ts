@@ -311,9 +311,6 @@ export default {
     return {
       object: new THREE.Mesh(geometry, material),
       color,
-      // The room shades its walls from a plain box. Keep that box just inside the cushion, or the
-      // slice of it below the floor prints a hard-edged square beside the cube while it rests.
-      shadowSize: 0.94,
       fixedUpdate({ dt, body }) {
         const fast = Math.min(1, body.vel.length() / 5);
         sinkEnv = fast > sinkEnv ? fast : sinkEnv + (fast - sinkEnv) * (1 - Math.exp(-dt / 0.25));
