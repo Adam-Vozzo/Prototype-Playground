@@ -19,15 +19,18 @@ const DENTS = 4;
 /** The flattened patch stops this far short of the wall, so it never z-fights with it. Keep it
  * tiny: the room shades its walls from the UNDEFORMED body, and a wider gap lets that analytic
  * cross-section show beside the patch when the wall is seen at a grazing angle. */
-const WALL_EPS = 0.0015;
+const WALL_EPS = 0.003;
 // Local recovery springs (rad/s, damping ratio). The body's jelly is 15 rad/s: these are
 // deliberately quicker, so the surface reads as a second, finer layer of softness.
-const PATCH_FREQ = 13;
-const PATCH_DAMP = 0.42;
-const DENT_FREQ = 17;
-const DENT_DAMP = 0.26;
+const PATCH_FREQ = 16;
+const PATCH_DAMP = 0.62;
+const DENT_FREQ = 18;
+const DENT_DAMP = 0.5;
 /** One texture tile covers this many room units, so the grain has a physical size. */
 const GRAIN_TILE = 0.45;
+/** How far it sinks into a wall, as a fraction of its reach: lying still, and extra at full speed. */
+const SINK_REST = 0.045;
+const SINK_HIT = 0.13;
 
 /** A tileable soft-foam grain: fine pores over a broader, fainter mottling. */
 function grainTexture(): THREE.DataTexture {
@@ -132,8 +135,8 @@ vec3 softDeform(vec3 p) {
     vec3 r = p - uDent[i].xyz;
     float fall = exp(-dot(r, r) * uDentInvR2);
     // The dimple itself, and the roll of material it shoves outward round its rim as it moves.
-    float rim = exp(-dot(r, r) * uDentInvR2 * .22) - fall;
-    q += uDentDir[i] * (uDent[i].w * fall - (uDent[i].w * .32 + uDentVel[i] * .011) * rim);
+    float rim = exp(-dot(r, r) * uDentInvR2 * .4) - fall;
+    q += uDentDir[i] * (uDent[i].w * fall - (uDent[i].w * .14 + uDentVel[i] * .003) * rim);
     softSqueeze += max(0., uDent[i].w) * fall * 9.;
   }
   // Squeezed against a wall, the material just behind the contact spreads sideways.
@@ -146,7 +149,7 @@ vec3 softDeform(vec3 p) {
     // just behind the contact. Keep the falloff smooth at the wall.
     float t = max(-s, 0.0) / uBulgeLen;
     float spread = (0.65 + 0.65 * t + 1.4 * t * t) * exp(-t * (1.0 + 0.34 * t));
-    b += (q - u * along) * (clamp(uBulge * uPress[i], -0.08, 0.5) * spread);
+    b += (q - u * along) * (clamp(uBulge * uPress[i], -0.03, 0.13) * spread);
   }
   q = b;
   // Then nothing may pass the wall: a clamp with a soft shoulder, never beyond the plane.
@@ -226,7 +229,7 @@ export default {
       // 0 at the middle of a face, 1 along an edge.
       const edge = mid * mid;
       const lumps = .011*Math.sin(5.1*p.x+1.7*p.y+.6) + .009*Math.sin(4.3*p.z-2.9*p.x+2.1) + .008*Math.sin(6.2*p.y+3.4*p.z);
-      p.multiplyScalar(1 + .03*(1-edge) - .028*edge*edge + lumps*(1-.5*edge));
+      p.multiplyScalar(1 + .042*(1-edge) - .034*edge*edge + lumps*(1-.5*edge));
       const slump = .022*(p.y/h);
       p.x *= 1 - slump; p.z *= 1 - slump;
       p.x += .012*p.y*p.y/h;
@@ -243,15 +246,15 @@ export default {
     });
 
     const inner = size / 2 - radius;
-    const dentRadius = 0.27 * size;
+    const dentRadius = 0.3 * size;
     const uniforms = {
       uPatch: { value: Array.from({ length: PATCHES }, (_, i) => new THREE.Vector4(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, size)) },
       uPress: { value: new Float32Array(PATCHES) },
       uDent: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) },
       uDentDir: { value: Array.from({ length: DENTS }, () => new THREE.Vector3(0, 1, 0)) },
       uDentInvR2: { value: 1 / (dentRadius * dentRadius) },
-      uBulge: { value: 3.3 / size },
-      uBulgeLen: { value: 0.2 * size },
+      uBulge: { value: 1.3 / size },
+      uBulgeLen: { value: 0.3 * size },
       uSoftOn: { value: 0 },
       uDentVel: { value: new Float32Array(DENTS) },
     };
@@ -279,7 +282,7 @@ export default {
           float softRim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .55, .4) * softRim * .3;`);
     };
-    material.customProgramCacheKey = () => 'soft-cube-soft-local-4';
+    material.customProgramCacheKey = () => 'soft-cube-soft-local-5';
 
     const patches: Patch[] = Array.from({ length: PATCHES }, (_, i) => ({
       u: new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0),
@@ -294,23 +297,27 @@ export default {
 
     // A softer skin than the default: it sinks into what it hits, deeper the faster it lands,
     // and leaves more of the squash to the local contact patch than to the whole body.
-    // Marshmallow-soft: it gives a long way, wobbles low and slow, and barely bounces.
-    feel.sink = 0.3;
-    feel.squash = 1.15;
-    feel.jellyFreq = 9.5;
-    feel.jellyDamp = 0.17;
-    feel.stretch = 0.085;
-    feel.maxStrain = 0.55;
-    feel.restitution = 0.3;
+    // A firm cushion: it gives a little under a hit and fills straight back out, with one soft
+    // wobble. At rest it barely sinks, so lying on the floor it keeps its shape.
+    feel.sink = SINK_REST;
+    feel.squash = 0.92;
+    feel.jellyFreq = 13;
+    feel.jellyDamp = 0.32;
+    feel.stretch = 0.05;
+    feel.maxStrain = 0.36;
+    feel.restitution = 0.36;
     let sinkEnv = 0;
 
     return {
       object: new THREE.Mesh(geometry, material),
       color,
+      // The room shades its walls from a plain box. Keep that box just inside the cushion, or the
+      // slice of it below the floor prints a hard-edged square beside the cube while it rests.
+      shadowSize: 0.94,
       fixedUpdate({ dt, body }) {
         const fast = Math.min(1, body.vel.length() / 5);
         sinkEnv = fast > sinkEnv ? fast : sinkEnv + (fast - sinkEnv) * (1 - Math.exp(-dt / 0.25));
-        feel.sink = 0.3 + 0.14 * sinkEnv;
+        feel.sink = SINK_REST + SINK_HIT * sinkEnv;
       },
       update({ dt, body, reducedMotion }) {
         // Reduced motion: the surface still gives and recovers, but without the wobble.
@@ -358,9 +365,9 @@ export default {
         // ---- impact dents, in the cube's own space ----
         for (const hit of body.hits) {
           const impulse = hit.impulse;
-          if (impulse < 0.5) continue;
-          const t = Math.min(1, Math.max(0, (impulse - 0.5) / 5));
-          const depth = size * (0.075 + 0.11 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 1.5);
+          if (impulse < 0.9) continue;
+          const t = Math.min(1, Math.max(0, (impulse - 0.9) / 5));
+          const depth = size * (0.025 + 0.05 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 2);
           let slot = 0;
           for (let i = 1; i < DENTS - 1; i++) {
             if (Math.abs(dents[i].a) + Math.abs(dents[i].v) * 0.02 < Math.abs(dents[slot].a) + Math.abs(dents[slot].v) * 0.02) slot = i;
@@ -380,7 +387,7 @@ export default {
         }
         for (let i = 0; i < DENTS; i++) {
           const dent = dents[i];
-          const target = finger && i === DENTS - 1 ? 0.15 * size : 0;
+          const target = finger && i === DENTS - 1 ? 0.07 * size : 0;
           if (!target && dent.a === 0 && dent.v === 0) continue;
           spring.value = dent.a - target;
           spring.vel = dent.v;
