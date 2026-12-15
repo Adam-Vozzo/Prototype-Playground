@@ -60,14 +60,18 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
     ring(at, hz * 2.02, long * 1.3, level * .3, hz * 2.4, .006);
   }
   // Wings: a reedy tone with a slow waver, swelling in and out so overlapping clips make a drone.
-  function buzz(at: number, hz: number, duration: number, level: number) {
+  // `edge` 0..1 is how hard they are driving: it brings up the high harmonics (the whine) and a
+  // fast flutter in the loudness, which is what makes an angry swarm sound rough rather than only
+  // louder. The tone is one sine bent by another (cheap: this runs many times a second).
+  function buzz(at: number, hz: number, duration: number, level: number, edge = 0) {
     const n = Math.floor(duration * RATE), step = TAU / RATE;
-    const waver = 5 + random() * 6, depth = .02 + random() * .03, start = random() * TAU;
-    let phase = random() * TAU;
+    const waver = TAU * (5 + random() * 6) / RATE, depth = .02 + random() * .03 + .03 * edge;
+    const rough = TAU * (24 + random() * 22) / RATE, bite = .5 * edge, index = .75 + 1.5 * edge;
+    let phase = random() * TAU, slow = random() * TAU, fast = random() * TAU;
     for (let i = 0, j = Math.floor(at * RATE); i < n && j < out.length; i++, j++) {
-      const t = i / RATE, swell = Math.sin(Math.PI * i / n);
-      phase += hz * (1 + depth * Math.sin(TAU * waver * t + start)) * step;
-      out[j] += level * swell * swell * (Math.sin(phase) + .55 * Math.sin(2 * phase + 1) + .4 * Math.sin(3 * phase) + .22 * Math.sin(4 * phase + 2) + .12 * Math.sin(6 * phase));
+      const swell = Math.sin(Math.PI * i / n);
+      phase += hz * (1 + depth * Math.sin(slow += waver)) * step;
+      out[j] += level * swell * swell * Math.sin(phase + index * Math.sin(phase)) * (1 - bite * (.5 + .5 * Math.sin(fast += rough)));
     }
   }
   switch (skin) {
@@ -75,17 +79,35 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       // A hollow basket of straw and wax, and then the whole colony taking it personally.
       grit(0, 210, .17, .2, .004);
       ring(0, 124, .15, .34, 84, .004);
-      for (let i = 0; i < 5; i++) grit(.004 + random() * .06, 1100 + random() * 1900, .03, .07 * force, .0005);
-      for (let i = 0; i < 4 + 6 * force; i++) buzz(.02 + random() * .25, (215 + 110 * force) * (.86 + random() * .3), .35 + random() * .28, .05 + .05 * random());
+      // Dry straw giving way: a spray of thin snaps, more of them the harder it lands.
+      for (let i = 0; i < 5 + 12 * force; i++) grit(.004 + random() ** 1.5 * (.06 + .1 * force), 1100 + random() * 2600, .012 + random() * .03, (.04 + .06 * random()) * force, .0004);
+      // The roar that goes up inside it, starting low and climbing as they come out.
+      for (let i = 0; i < 4 + 8 * force; i++) {
+        const t = .02 + random() * .3;
+        buzz(t, (200 + 190 * force * (.4 + t * 2)) * (.86 + random() * .3), .32 + random() * .28, .05 + .05 * random(), force * (.4 + t * 2));
+      }
       break;
-    case 'buzz':
-      // force says how angry: calm bees drone near 200 Hz, furious ones whine well above it.
-      for (let i = 0; i < 3; i++) buzz(0, (188 + 120 * force) * (.9 + random() * .22), .31, .2);
+    case 'buzz': {
+      // force says how worked up the colony is. Each clip swells in and out and the next starts
+      // half way through it, so this is a drone, voiced afresh for the mood every time. Calm:
+      // three voices near 150 Hz, soft and round. Furious: seven spread wide round 430 Hz and
+      // beating against each other, bright and fluttering, with a couple an octave up. The clip is
+      // scaled by force again on the way out, so it is also some 25 dB louder at the top.
+      const mood = force * force * (3 - 2 * force);
+      const voices = Math.round(3 + 4 * mood), wide = .08 + .3 * mood;
+      const level = (.3 + .3 * mood) / Math.sqrt(voices);
+      for (let i = 0; i < voices; i++) buzz(0, (150 + 280 * mood) * (1 - wide / 2 + random() * wide), .31, level, mood);
+      // A few that have lost their temper entirely, an octave over the rest.
+      if (mood > .45) for (let i = 0; i < 2; i++) buzz(random() * .08, (300 + 560 * mood) * (.92 + random() * .2), .22, level * (mood - .45) * 1.3, 1);
       break;
+    }
     case 'waxCrack':
-      grit(0, 1900, .05, .16, .0005);
+      // The shell splitting: a dry snap, brittle wax going after it, and the hollow of the basket answering.
+      grit(0, 2300, .035, .17, .0004);
       grit(.012, 820, .09, .11, .002);
       ring(0, 410, .05, .14, 290);
+      for (let i = 0; i < 3 + 7 * force; i++) grit(.01 + random() ** 1.4 * .2, 1500 + random() * 3200, .01 + random() * .02, .1 * (.4 + random() * .6), .0003);
+      ring(.004, 168, .12, .16 * force, 120, .003);
       break;
     case 'rock': {
       // Body blow, brittle edge failure, then grit dragging across masonry.
@@ -215,6 +237,17 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       break;
     }
     case 'crtZap': {
+      if (force < .5) {
+        // Between stations: a burst of hiss. Stronger, and it is something arcing inside a dead set.
+        grit(0, 6200, .16, .05 + .1 * force, .004, .45);
+        grit(0, 2900, .2, .03 + .06 * force, .008, .4);
+        ring(0, 15600, .06, .012);
+        if (force > .22) {
+          for (let i = 0; i < 12; i++) grit(random() ** 2 * .22, 2500 + random() * 6000, .004 + random() * .006, .2 * random(), .0002);
+          ring(0, 120, .1, .12, 100, .001);
+        }
+        break;
+      }
       // The degauss coil: a mains thump that sags as the thermistor heats, under a burst of static.
       ring(0, 100, .28, .4, 92, .004);
       ring(0, 200, .22, .14, 186, .004);
@@ -225,15 +258,36 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       break;
     }
     case 'glassCrack': {
-      // A dry tick, then the crack running: a few fast clicks climbing in pitch.
-      grit(0, 6400, .018, .2, .0002);
-      ring(0, 3900 + random() * 900, .05, .1);
-      for (let i = 0; i < 6 * force + 2; i++) {
-        const t = .012 + random() ** 1.6 * .2, hz = 3200 + random() * 5200;
-        grit(t, hz, .008, .13 * (1 - t * 3), .0002);
-        ring(t, hz * .62, .035, .05);
+      if (force < .5) {
+        // Glass coming down: each piece a tick and a thin ring as it lands and settles. Louder = more of it.
+        const pieces = 2 + Math.floor(force * 14);
+        for (let i = 0; i < pieces; i++) {
+          const t = random() ** 1.5 * .2, hz = 3400 + random() * 6200;
+          grit(t, hz, .007, (.05 + .2 * force) * (1 - t * 2.5), .0002);
+          ring(t, hz * (.5 + random() * .2), .05 + random() * .09, .02 + .07 * force, hz * .5);
+        }
+        ring(.01, 2300 + random() * 900, .24, .012 + .03 * force, 2250, .003);
+        break;
       }
-      ring(.03, 2480, .22, .03, 2440, .004);
+      // A picture tube going: the crack of the vacuum letting go, the whoomp of the air coming
+      // in after it and the cabinet answering, then the faceplate arriving everywhere at once.
+      const big = (force - .5) * 2;
+      grit(0, 1700, .012, .6, .0002, .5);
+      ring(0, 2100, .008, .5);
+      ring(0, 230, .06, .5, 70, .0005);
+      ring(.004, 64, .3, .75 + .2 * big, 38, .006);
+      ring(.004, 97, .22, .3, 55, .008);
+      grit(.004, 140, .24, .36 + .2 * big, .012, .6);
+      grit(.008, 520, .12, .22, .006);
+      grit(.012, 4200, .2, .3 + .14 * big, .004, .35);
+      grit(.012, 8600, .26, .22 + .1 * big, .006, .4);
+      for (let i = 0; i < 26 + 14 * big; i++) {
+        const t = .012 + random() ** 1.4 * .28, hz = 2600 + random() * 7000;
+        grit(t, hz, .006, .26 * (1 - t * 2.4), .0002);
+        ring(t, hz * .58, .03 + random() * .05, .07 * (1 - t * 2));
+      }
+      ring(.02, 1870, .28, .05, 1840, .004);
+      ring(.02, 3120, .26, .035, 3090, .004);
       break;
     }
     case 'meat':

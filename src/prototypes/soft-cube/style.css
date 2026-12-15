@@ -115,13 +115,13 @@
 .sc-toggle .sc-swatch {flex:none;}
 /* Open, it is the drawer's close button, in the same corner, beside Options. */
 .sc-toggle[aria-expanded=true] {
-  bottom:calc(env(safe-area-inset-bottom) + 4px);
+  bottom:calc(env(safe-area-inset-bottom) + 8px);
   width:44px; padding:0; justify-content:center; box-shadow:none; border:none;
 }
 .sc-toggle[aria-expanded=true] > svg:last-child {opacity:1;}
 .sc-drawer {
   inset:0 0 0 auto; color-scheme:light;
-  width:min(268px,calc(100% - 44px));
+  width:min(312px,calc(100% - 40px));
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
   border:0; border-left:1px solid #fff9;
   display:flex; flex-direction:column; overflow:hidden;
@@ -130,19 +130,20 @@
 }
 .sc-drawer.is-open {transform:translateX(0);box-shadow:-8px 0 40px #281f181f;}
 .sc-header, .sc-settings label {display:flex;align-items:center;justify-content:space-between;}
-.sc-header {min-height:64px;justify-content:flex-start;gap:10px;padding:0 18px; border-bottom:1px solid #38281915;}
+.sc-header {min-height:68px;justify-content:flex-start;gap:10px;padding:0 22px; border-bottom:1px solid #38281915;}
 .sc-header span {font-size:12px; color:#695e54; background:#5539190e; border-radius:14px; padding:2px 8px;}
-.sc-skins,.sc-settings {position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px 8px;}
-.sc-chip,.sc-options {border:none;color:inherit;background:transparent;width:100%;padding:0 11px;border-radius:13px;}
-.sc-chip {margin:2px 0;touch-action:pan-y pinch-zoom;}
+.sc-skins,.sc-settings {position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 12px;}
+.sc-chip,.sc-options {border:none;color:inherit;background:transparent;width:100%;padding:0 12px;border-radius:14px;}
+.sc-chip {margin:3px 0;min-height:50px;gap:14px;text-align:left;touch-action:pan-y pinch-zoom;}
+.sc-chip svg {flex:none;}
 .sc-chip svg {margin-left:auto;opacity:0;}
-.sc-swatch {width:24px;height:24px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001,inset 0 -4px 6px #0002;
+.sc-swatch {flex:none;width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001,inset 0 -4px 6px #0002;
   background-image:radial-gradient(ellipse at 31% 21%,#fffc,transparent 42%),linear-gradient(135deg,#fff3,transparent 50%,#0002);}
-.sc-foot {flex:none;display:flex;align-items:center;min-height:52px;padding:0 8px;border-top:1px solid #38281919;}
+.sc-foot {flex:none;display:flex;align-items:center;min-height:60px;padding:0 12px;border-top:1px solid #38281919;}
 .sc-options {justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;}
-.sc-settings {padding:8px 16px; font-size:14px; overflow-x:hidden;}
+.sc-settings {padding:12px 22px; font-size:14px; overflow-x:hidden;}
 .sc-settings > * {min-width:0; max-width:100%; box-sizing:border-box;}
-.sc-settings label {min-height:46px;cursor:pointer;}
+.sc-settings label {min-height:52px;gap:12px;cursor:pointer;}
 .sc-settings select,.sc-settings input {min-height:40px;accent-color:#37302c;cursor:pointer;}
 .sc-settings input[type=range] {width:100%;display:block;margin-inline:0;}
 .sc-settings input[type=checkbox] {width:21px;margin:0;}
@@ -162,9 +163,9 @@
 
 .sc:has(.sc-drawer.is-open) .sc-dock {visibility:hidden;}
 @media (max-width:480px) {
-  .sc-drawer {width:min(214px,69vw);}
-  .sc-settings {padding-inline:12px;}
-  .sc-settings select {max-width:103px;}
+  .sc-drawer {width:min(300px,82vw);}
+  .sc-settings {padding-inline:18px;}
+  .sc-settings select {max-width:120px;}
 }
 @media (max-height:410px) {
   .sc-header {min-height:64px;}
