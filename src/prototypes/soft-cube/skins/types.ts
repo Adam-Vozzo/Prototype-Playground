@@ -107,6 +107,9 @@ export interface Skin {
   /** Scales the box the room uses for the cube's shadow and contact shading. Default 1
    * (a full-size cube); smaller for a body that does not fill it. */
   shadowSize?: number;
+  /** 0 a sharp-cornered box .. 1 nearly a ball: how round a shadow it casts. Left unset, it follows
+   * how far the material sinks into walls, since the ones that give are the ones that blob. */
+  shadowRound?: number;
   /** 0..1: strength of the moving caustic the room draws under the cube. Default 0. May change. */
   caustic?: number;
   /** Called once per physics substep, BEFORE the body integrates. Put anything that changes

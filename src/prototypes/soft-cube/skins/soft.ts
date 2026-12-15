@@ -310,6 +310,7 @@ export default {
 
     return {
       object: new THREE.Mesh(geometry, material),
+      shadowRound: 0.4, // fixed: its sink changes with speed, and the shadow should not change shape with it
       color,
       fixedUpdate({ dt, body }) {
         const fast = Math.min(1, body.vel.length() / 5);
