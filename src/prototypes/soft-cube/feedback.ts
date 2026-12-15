@@ -215,6 +215,17 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       break;
     }
     case 'crtZap': {
+      if (force < .5) {
+        // Between stations: a burst of hiss. Stronger, and it is something arcing inside a dead set.
+        grit(0, 6200, .16, .05 + .1 * force, .004, .45);
+        grit(0, 2900, .2, .03 + .06 * force, .008, .4);
+        ring(0, 15600, .06, .012);
+        if (force > .22) {
+          for (let i = 0; i < 12; i++) grit(random() ** 2 * .22, 2500 + random() * 6000, .004 + random() * .006, .2 * random(), .0002);
+          ring(0, 120, .1, .12, 100, .001);
+        }
+        break;
+      }
       // The degauss coil: a mains thump that sags as the thermistor heats, under a burst of static.
       ring(0, 100, .28, .4, 92, .004);
       ring(0, 200, .22, .14, 186, .004);
@@ -225,15 +236,36 @@ function synth(out: Float32Array, skin: string, force: number, slide: number) {
       break;
     }
     case 'glassCrack': {
-      // A dry tick, then the crack running: a few fast clicks climbing in pitch.
-      grit(0, 6400, .018, .2, .0002);
-      ring(0, 3900 + random() * 900, .05, .1);
-      for (let i = 0; i < 6 * force + 2; i++) {
-        const t = .012 + random() ** 1.6 * .2, hz = 3200 + random() * 5200;
-        grit(t, hz, .008, .13 * (1 - t * 3), .0002);
-        ring(t, hz * .62, .035, .05);
+      if (force < .5) {
+        // Glass coming down: each piece a tick and a thin ring as it lands and settles. Louder = more of it.
+        const pieces = 2 + Math.floor(force * 14);
+        for (let i = 0; i < pieces; i++) {
+          const t = random() ** 1.5 * .2, hz = 3400 + random() * 6200;
+          grit(t, hz, .007, (.05 + .2 * force) * (1 - t * 2.5), .0002);
+          ring(t, hz * (.5 + random() * .2), .05 + random() * .09, .02 + .07 * force, hz * .5);
+        }
+        ring(.01, 2300 + random() * 900, .24, .012 + .03 * force, 2250, .003);
+        break;
       }
-      ring(.03, 2480, .22, .03, 2440, .004);
+      // A picture tube going: the crack of the vacuum letting go, the whoomp of the air coming
+      // in after it and the cabinet answering, then the faceplate arriving everywhere at once.
+      const big = (force - .5) * 2;
+      grit(0, 1700, .012, .6, .0002, .5);
+      ring(0, 2100, .008, .5);
+      ring(0, 230, .06, .5, 70, .0005);
+      ring(.004, 64, .3, .75 + .2 * big, 38, .006);
+      ring(.004, 97, .22, .3, 55, .008);
+      grit(.004, 140, .24, .36 + .2 * big, .012, .6);
+      grit(.008, 520, .12, .22, .006);
+      grit(.012, 4200, .2, .3 + .14 * big, .004, .35);
+      grit(.012, 8600, .26, .22 + .1 * big, .006, .4);
+      for (let i = 0; i < 26 + 14 * big; i++) {
+        const t = .012 + random() ** 1.4 * .28, hz = 2600 + random() * 7000;
+        grit(t, hz, .006, .26 * (1 - t * 2.4), .0002);
+        ring(t, hz * .58, .03 + random() * .05, .07 * (1 - t * 2));
+      }
+      ring(.02, 1870, .28, .05, 1840, .004);
+      ring(.02, 3120, .26, .035, 3090, .004);
       break;
     }
     case 'meat':
