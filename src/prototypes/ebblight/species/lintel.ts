@@ -74,20 +74,29 @@ import {
   BODY, COLS, DT, DYN, H, MAP_COLS, P, PHASE, ROWS, SENSE_EVERY, SPECIES, SPECIES_COUNT, TILE, TILE_ID, TRACK, W, WHO,
   type CreatureOrder, type DrawEnv, type Ecology, type Nav, type SimEnv, type SpeciesDef,
 } from '../contracts';
-import { rnd } from '../core/rng';
+import { hash2, rnd } from '../core/rng';
 import { bond, type Chunk } from '../kit/body';
 import { pick } from '../kit/brain';
 import { ground, makeFoot, padLanding, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
-import { SCRATCH, capsule, clearTones, dot, line1, poly, rim, type Tones } from '../kit/raster';
+import { CAP, SCRATCH, capsuleV, clearTones, dot, poly, rimBox, type Tones } from '../kit/raster';
 import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear, type Ghosts } from '../kit/senses';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
 export const LINTEL = {
   HIP_H: 86, DUCK_H: 59, STOOP_H: 50, KNEE_MAX: 10, SINK: 20, KNEE: 4.5, KNEE_SINK: 9, KNEE_SWING: 2, KNEE_LOAD: 1.25,
-  CARRY: 12, CARRY_STALK: 6, STEP_ANT: 12, CARRY_T: 24, SWING_AT: 15, SWING_T: 27, HOLD_T: 18, HOLD_STALK: 36,
+  CARRY: 12, CARRY_STALK: 6, STEP_ANT: 12, CARRY_T: 24, SWING_AT: 15, SWING_T: 28, HOLD_T: 18, HOLD_STALK: 36,
+  // round 3 (EB3, R16: home by the start of low slack): on its way home down the route it holds 6
+  // ticks between steps, not 18 (R14 9: holds are what a hurry shortens), a 48-tick step: 15 px/s.
+  // The abstract record keeps the same pace (HOME_PACE of the nav's 12 px/s travel time)
+  HOLD_HOME: 6, HOME_PACE: 0.8,
+  // (SWING_T 28, round 3: the kit counts the swing's first tick as 1, so 27 landed the pad on t41
+  // and the beam's drop on t41 against MOTION 3.4's t42 and t43: CM5)
+  // round 3 (CM5, R16): the duck is one 30-tick smooth move (DUCK_T for the full 27 px, a shorter
+  // move in proportion, never under DUCK_MIN); differences under DUCK_EASE px still ease as before
+  DUCK_T: 30, DUCK_MIN: 8, DUCK_EASE: 3,
   LIFT: 3, STEP_MAX: 15, LEVEL: 0.35, DEEP: 45, LEAD: 12, REACH_BACK: 12, GAP_REACH: 20, CLIMB_MAX: 30, PAD_SPREAD: 36,
-  TELL_T: 28, DROP_T: 6, SINK_T: 9, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
+  TELL_T: 28, DROP_T: 6, SINK_T: 6, EAT_S: 2, MISS_HOLD: 12, LIFT_ANT: 12, LIFT_T: 30, RECOVER_S: 1.5, GAP_S: 8,
   RISE: 2, RISE_AT: 6, RISE_T: 10, FLASH1: 6, FLASH2: 18, FLASH_T: 6,
   HANG: 30, SLIDE: 20, HEM: 3, REACH: 70,            // REACH = SINK + HANG + SLIDE: the teeth under the standing soffit, struck
   // R13's economy: hunger runs 0 -> 1 in 1440 s (5.3 tides), so one catch (hunger to 0) feeds it two
@@ -101,7 +110,11 @@ export const LINTEL = {
   // CATCH_S: the watched rate (R13, R15): with the tell answered, r11 held in view gave 19 catches
   // in 486 s of hungry hunting time with a Float within ABS_REACH of the beam (seeds 1-3, 20 tides,
   // polish-Eco1 watch2.mjs): one catch per 25 s. Round 2's 10 s was the rate before prey darted.
-  ARRIVE: 6, CATCH_S: 25, ABS_REACH: 60,
+  // Round 3 (EB3): with the lair hunted and a fleeing Float free to close on a raft-mate (R15's
+  // misses), r11 held in view gave 11 catches in 968 s of that time (seeds 1-3, 12 tides each):
+  // one per 88 s, and with the rafts closed up 12 in 1143 s (95 s); watched it catches 0.39 a tide
+  // and strikes 0.75; unwatched at 88 s the r11 Lintel catches 0.28 a tide (at 25 s: 0.53)
+  ARRIVE: 6, CATCH_S: 88, ABS_REACH: 60,
 } as const;
 /** What a catch restores: hunger taken off (CREATURES.md 4.3 and the plain rules of eco/abstract.ts: a catch sets hunger to 0; round 2 tunes hunters). */
 export const CATCH = { FLOAT: 1, PLAYER: 1, TURNKEY: 1 } as const;
@@ -140,6 +153,9 @@ interface LintelSim {
   climb: number;           // a stair of landings under or over a N or S exit: -1 down, 1 up, 0 none
   wantY: number;           // the pad row of the waypoint it walks to, NaN none
   stalk: boolean;
+  homeward: boolean;       // round 3 (EB3): walking home down the route (shorter holds)
+  // the duck (round 3, CM5): one smooth move of the hips from dkFrom to dkTo over dkDur ticks; dkT -1 none
+  dkFrom: number; dkTo: number; dkT: number; dkDur: number;
   // hunting
   ghosts: Ghosts;
   prey: number;            // creature index, or -1
@@ -157,6 +173,9 @@ interface LintelSim {
   starve: number;
   atRoost: boolean;
   scores: Float32Array;
+  // round 3 (EB3): prey it stood over that its comb could not reach (it stood in the shallows, the
+  // line too far under its soffit): seconds it has stood so, and the prey it gives up for SKIP_S
+  outReach: number; skipPrey: number; skipT: number;
   ear: Ear;                // hearing (R13: every sound in range reaches it; kit/senses listen, from update)
 }
 
@@ -167,6 +186,8 @@ interface LintelRig {
   // Mo2 (MOTION 3.4 duck): the drawn anticipation, the hips 1 px up before the beam ducks under a
   // roof it is walking toward. duckT: ticks into it (-1 none); duckOut: ticks into its release
   duckT: number; duckOut: number; prevBx: number; prevHipH: number; duckUp: number;
+  // round 3: the hips' height over the last DUCK_LEAD + 1 ticks (the duck's trailing knee)
+  hipLag: Float32Array; lagAt: number;
 }
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -297,7 +318,7 @@ function sense(i: number, env: SimEnv): void {
   const pvx = (p.wx - s.ppx) / SENSE_DT, pvy = (p.wy - s.ppy) / SENSE_DT;
   s.ppx = p.wx; s.ppy = p.wy;
   for (let j = 0; j < st.high; j++) {
-    if (j === i || !st.alive[j]) continue;
+    if (j === i || !st.alive[j] || (j === s.skipPrey && s.skipT > 0)) continue;
     let tx: number, ty: number, glow: number, size: number, sp: number;
     if (j === 0) {
       if (!p.alive || p.curled) continue;
@@ -365,13 +386,28 @@ function sense(i: number, env: SimEnv): void {
     if (tide.phase === PHASE.HIGH_SLACK && s.atRoost && (st.rest[i] > 0.7 || beh0 === B.SLEEP)) sc[B.SLEEP] = 1.2;
     else sc[B.ROOST] = 1;
   } else if ((beh0 === B.ROOST || beh0 === B.SLEEP || beh0 === B.DOWN || beh0 === B.RETREAT) && st.home[i] >= 0
-    && env.nav.nearest(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2, BODY.WADER) !== st.home[i]) {
-    sc[B.DOWN] = 1;                                     // back down the route to its lair
+    && (env.nav.nearest(x, (s.feet[0].y + s.feet[1].y) * 0.5 - 2, BODY.WADER) !== st.home[i] || !atLair(env, s, st.home[i]))) {
+    // back down the route to its lair; round 3 (EB3): all the way to the lair mark (round 2 stopped
+    // where the lair became the nearest node, up to 25 px short, and waded off to the next room)
+    sc[B.DOWN] = 1;
   }
   // it hunts only off the tide's route: from the ebb's end at its lair to the knock
+  if (s.skipT > 0) s.skipT -= SENSE_DT;
   if (!alarm && best >= 0 && bestA >= 0.7 && hunger > LINTEL.HUNGRY) {
     sc[B.STALK] = Math.min(1.4, bestA) * hunger + 0.2;
     const px = best === 0 ? p.wx : st.x[best], py = best === 0 ? p.wy : st.y[best];
+    // round 3 (EB3): standing over its prey in the shallows, where the line lies further under its
+    // soffit than the comb reaches, it gives that prey up after OUT_REACH_S and wades on (round 2
+    // stood over a Float it could not reach for 20 s of a low slack)
+    if (beh0 === B.STALK && canCommit(s) && Math.abs(px - s.bx) <= LINTEL.AIM_PX && py > standingSoffit(s) + LINTEL.REACH) {
+      s.outReach += SENSE_DT;
+      if (s.outReach >= OUT_REACH_S) {
+        const q = ghostOf(s.ghosts, best);
+        if (q >= 0) s.ghosts.a[q] = 0;
+        s.skipPrey = best; s.skipT = SKIP_S; s.outReach = 0;
+        s.noPrey = LINTEL.NO_PREY_HUNGRY_S; sc[B.STALK] = NaN;
+      }
+    } else s.outReach = 0;
     // R15: it strikes when it is hungry and the prey it is watching is under its span, near the
     // comb's middle (the stalk walks the span over it)
     if (canCommit(s) && underSpan(s, px, py) && Math.abs(px - s.bx) <= LINTEL.AIM_PX && s.sinceCommit >= LINTEL.GAP_S && s.recover >= LINTEL.RECOVER_S) sc[B.STRIKE] = 2;
@@ -403,6 +439,7 @@ function sense(i: number, env: SimEnv): void {
   }
   // ---- goals ----
   s.stalk = beh === B.STALK;
+  s.homeward = beh === B.DOWN;
   const nav = env.nav, eco = env.eco;
   const groundY = (s.feet[0].y + s.feet[1].y) * 0.5;
   if (ord && typeof ord.goalX === 'number' && !ord.strike) { s.wantX = ord.goalX; s.goal = -1; }
@@ -467,7 +504,8 @@ function sense(i: number, env: SimEnv): void {
       const arrived = tgt === s.goal && Math.abs(pxBuf[0] - x) < LINTEL.ARRIVE + 4;
       if (arrived) {
         if (beh === B.ROOST) s.atRoost = true;
-        if (beh === B.DOWN) st.target[i] = -1;
+        // home (round 3, EB3): it looks over its lair pool afresh before it wades anywhere
+        if (beh === B.DOWN) { st.target[i] = -1; s.noPrey = 0; }
         if (beh === B.DOWN || beh === B.WADE) { st.behaviour[i] = B.FRAME; st.hold[i] = HOLD; }
         // retreating up out of the flood counts as roosting there: it comes down at the ebb
         if (beh === B.RETREAT) { st.behaviour[i] = alarm ? B.ROOST : B.FRAME; st.hold[i] = HOLD; s.atRoost = alarm; }
@@ -493,6 +531,26 @@ function sense(i: number, env: SimEnv): void {
     tr.seen[i] = best; tr.seenA[i] = bestA;
     tr.heard[i] = heard; tr.heardX[i] = heardX; tr.heardY[i] = heardY;
   }
+}
+
+/** Round 3 (EB3): seconds it stands over prey its comb cannot reach before giving it up, and how
+ *  long it then leaves that prey alone. */
+const OUT_REACH_S = 2, SKIP_S = 20;
+
+/** Round 3 (EB3): whether room r holds the lair of a living Lintel other than i. */
+function otherLair(env: SimEnv, i: number, r: number): boolean {
+  const st = env.store;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || st.species[j] !== SPECIES.LINTEL || st.home[j] < 0) continue;
+    if (env.nav.nodes[st.home[j]].room === r) return true;
+  }
+  return false;
+}
+
+/** Round 3 (EB3): its beam within ARRIVE + 4 px of its lair's mark, in the lair's room. */
+function atLair(env: SimEnv, s: LintelSim, home: number): boolean {
+  env.nav.anchorPx(home, BODY.WADER, pxBuf);
+  return Math.abs(pxBuf[0] - s.bx) < LINTEL.ARRIVE + 4 && roomOf(s.bx, (s.feet[0].y + s.feet[1].y) * 0.5 - 2) === env.nav.nodes[home].room;
 }
 
 /** The next node from `a` toward `b` for a wader: nextHop at this tide step; when the whole route
@@ -531,14 +589,18 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
   cand.length = 0; nb.length = 0;
   nb.push(room);
   for (const id of nav.table.byRoom[room]) { const l = nav.nodes[id].link; if (l >= 0 && !nb.includes(nav.nodes[l].room)) nb.push(nav.nodes[l].room); }
-  for (const r of nb) for (const id of nav.table.byRoom[r]) {
-    const n = nav.nodes[id];
-    if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && nav.table.home[id] === SPECIES.LINTEL))) continue;
-    const a = nav.anchor(id, BODY.WADER);
-    if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
-    nav.anchorPx(id, BODY.WADER, pxBuf);
-    if (Math.abs(pxBuf[0] - x) < 20 && n.room === room) continue;
-    cand.push(id);
+  for (const r of nb) {
+    // round 3 (EB3, R13 one Lintel per lair): another Lintel's lair room is its hunting ground, not this one's
+    if (r !== room && otherLair(env, i, r)) continue;
+    for (const id of nav.table.byRoom[r]) {
+      const n = nav.nodes[id];
+      if (id === at || id === skip || (n.kind !== 'water' && !(n.kind === 'home' && nav.table.home[id] === SPECIES.LINTEL))) continue;
+      const a = nav.anchor(id, BODY.WADER);
+      if (a < 0 || !nav.legalTile(n.room, a, BODY.WADER, step) || nav.cost(at, id, BODY.WADER, step) === Infinity) continue;
+      nav.anchorPx(id, BODY.WADER, pxBuf);
+      if (Math.abs(pxBuf[0] - x) < 20 && n.room === room) continue;
+      cand.push(id);
+    }
   }
   if (!cand.length) return -1;
   if (hungry) {
@@ -560,6 +622,11 @@ function wadeNode(env: SimEnv, eco: Ecology, nav: Nav, i: number, x: number, y: 
         if (!st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.FLOAT) continue;
         if (roomOf(st.x[j], st.y[j]) === cr && Math.abs(st.x[j] - cx) <= LINTEL.ABS_REACH) f++;
       }
+      // round 3 (EB3, R13 "a lair is where the food is"): Floats in its own lair's room count
+      // double, so a hungry Lintel hunts its lair pool and does not wade off into the next room
+      // for one more Float there (round 2: the r11 Lintel caught most of its prey in r21)
+      const lair = st.home[i];
+      if (lair >= 0 && nav.nodes[lair].room === cr) f *= 2;
       if (f > most) { most = f; pickId = c; }
     }
     if (pickId >= 0) return pickId;
@@ -599,8 +666,12 @@ const tellRise = (t: number): number => -LINTEL.RISE * smooth((t - LINTEL.RISE_A
 /** The tell's rise as drawn (Mo2): the same 2 px over the same ticks, eased out (1 - (1 - u)^3), so
  *  its first whole pixel shows on t7, not t9. Cosmetic: the sim keeps tellRise. */
 const tellRiseDrawn = (t: number): number => { const u = clamp01((t - LINTEL.RISE_AT) / LINTEL.RISE_T); return -LINTEL.RISE * (1 - (1 - u) ** 3); };
-/** The beam's offset in the drop, d ticks after the tell: from +RISE up to SINK down (smooth). */
-const dropSink = (d: number): number => -LINTEL.RISE + (LINTEL.SINK + LINTEL.RISE) * smooth(d / LINTEL.SINK_T);
+/** The beam's offset in the drop, d ticks after the tell: from +RISE up to SINK down. Round 3 (CM5,
+ *  R16): the beam's sink ends on the comb's stop (t34, SINK_T = DROP_T), so the hem stops dead in
+ *  one tick and nothing creeps after it; the beam falls onto its knees (ease in: slow from the
+ *  hold, fastest as it lands), and the knees take the blow after (the rig: out to 9 px on t37 and
+ *  8 px on t39). Round 2 sank over 9 ticks on a smoothstep: the hem eased in over t35-37. */
+const dropSink = (d: number): number => { const u = clamp01(d / LINTEL.SINK_T); return -LINTEL.RISE + (LINTEL.SINK + LINTEL.RISE) * u * u; };
 
 /** One tick of the strike: tell, drop, pin, eat, lift. Returns true while it runs. Tick t of the
  *  strike is s.strikeT after its increment here: t1..t28 the tell, t29..t34 the drop. */
@@ -615,7 +686,7 @@ function strikeTick(i: number, env: SimEnv, s: LintelSim): boolean {
     } else {
       // the drop: the comb slides at a steady rate (driven iron), the beam sinks on its knees
       s.drop = clamp01(d / LINTEL.DROP_T);
-      s.sink = dropSink(d); s.sinkR = dropSink(d - 1);
+      s.sink = dropSink(d); s.sinkR = s.sink;             // both hips land together (the tell's lag is over)
     }
     if (d === LINTEL.DROP_T) {
       // the comb is down: what is under the teeth is pinned where it is. The test is against the
@@ -809,7 +880,7 @@ function walkTick(env: SimEnv, s: LintelSim, i: number): void {
     }
   } else {
     s.holdT++;
-    const holdNeed = s.stalk ? LINTEL.HOLD_STALK : LINTEL.HOLD_T;
+    const holdNeed = s.stalk ? LINTEL.HOLD_STALK : s.homeward ? LINTEL.HOLD_HOME : LINTEL.HOLD_T;
     if (s.holdT >= holdNeed) {
       const want = s.wantX;
       let d = 0;
@@ -845,6 +916,33 @@ function walkTick(env: SimEnv, s: LintelSim, i: number): void {
     s.bx = s.bx0 + s.stepD * s.stepC;
     s.stepK = -1; s.holdT = 0;
   }
+}
+
+/** MOTION 3.4's duck (round 3, CM5, R16): one smooth move of DUCK_T ticks from 86 to 59 (shorter
+ *  for a smaller change, in proportion), and the same reversed rising back; a new roof lower than
+ *  the move's end starts a new move from where the hips are. Under DUCK_EASE px the hips ease as
+ *  round 2's did (a quarter of the gap a tick, at most 1 px). Round 2 eased every change that way:
+ *  linear at 1 px a tick and then a 40-tick tail, the lowest point on t54 against t42. */
+function duckTick(s: LintelSim, goalH: number): void {
+  if (s.dkT >= 0) {
+    // a roof lower than the move's end (or a rise cut short by one) starts again from here
+    if (goalH < s.dkTo - 0.5 && (s.dkTo < s.dkFrom || goalH < s.hipH - 0.5)) s.dkT = -1;
+    else {
+      s.dkT++;
+      s.hipH = s.dkFrom + (s.dkTo - s.dkFrom) * smooth(s.dkT / s.dkDur);
+      if (s.dkT >= s.dkDur) { s.hipH = s.dkTo; s.dkT = -1; }
+      return;
+    }
+  }
+  const gap = goalH - s.hipH;
+  if (Math.abs(gap) > LINTEL.DUCK_EASE) {
+    s.dkFrom = s.hipH; s.dkTo = goalH; s.dkT = 1;
+    s.dkDur = Math.max(LINTEL.DUCK_MIN, Math.round(LINTEL.DUCK_T * Math.abs(gap) / (LINTEL.HIP_H - LINTEL.DUCK_H)));
+    s.hipH = s.dkFrom + gap * smooth(1 / s.dkDur);
+    return;
+  }
+  const dh = gap * 0.25;
+  s.hipH += dh > 1 ? 1 : dh < -1 ? -1 : dh;
 }
 
 const gyBuf = new Float32Array(2);
@@ -900,13 +998,10 @@ function update(i: number, env: SimEnv): void {
     if (beh === B.STRIKE && s.strikeT < 0 && s.liftT < 0) { st.behaviour[i] = B.FRAME; }
     if (beh !== B.SLEEP) walkTick(env, s, i);
   }
-  // duck: hip height eases toward what the roof allows over the beam
+  // duck: the hips go to what the roof allows over the beam
   const room = beamRoom(env, s.bx, s.span, s.feet[0].y, s.feet[1].y);
   const goalH = room > 0 ? room : LINTEL.DUCK_H;
-  // MOTION 3.4's duck: about 30 ticks from 86 to 59 (a quarter of the gap a tick, at most 1 px), so
-  // it eases in and out; round 2's 0.08 of the gap a tick took some 50 ticks to settle (T3's note)
-  const dh = (goalH - s.hipH) * 0.25;
-  s.hipH += dh > 1 ? 1 : dh < -1 ? -1 : dh;
+  duckTick(s, goalH);
   placeBody(env, s, i);
   st.glow[i] = 0;                                         // carmine never casts light; nothing glows
 }
@@ -948,7 +1043,8 @@ function animate(i: number, env: DrawEnv): void {
   if (!r) {
     r = { settle: 0, jolt: 0, shift: 0, shiftT: 120, ringT: 90, countT: 0, shown: 0, lastLand: 999, ringLand: false, ringIdle: false,
       lastStrikeT: -1, lastLiftT: -1, ringTell: false, drips: new Float32Array(DRIPS * 3), dripN: 0,
-      duckT: -1, duckOut: -1, prevBx: s.bx, prevHipH: s.hipH, duckUp: 0 };
+      duckT: -1, duckOut: -1, prevBx: s.bx, prevHipH: s.hipH, duckUp: 0,
+      hipLag: new Float32Array(DUCK_LEAD + 1).fill(s.hipH), lagAt: 0 };
     st.rig[i] = r;
   }
   const cos = env.sim.rng.cosmetic;
@@ -984,7 +1080,12 @@ function animate(i: number, env: DrawEnv): void {
   else if (r.shown > 0) { r.shown--; r.countT = 12; }
   if (--r.ringT <= 0) { r.ringIdle = true; r.ringT = 120 + Math.floor(cos.next() * 120); }
   duckAnticipation(env, s, r);
+  r.lagAt = (r.lagAt + 1) % (DUCK_LEAD + 1); r.hipLag[r.lagAt] = s.hipH;
 }
+/** The knees' extra bow in a duck: KNEE_MAX at DUCK_H, none standing at HIP_H. */
+const duckOf = (h: number): number => clamp01((LINTEL.HIP_H - h) / (LINTEL.HIP_H - LINTEL.DUCK_H)) * (LINTEL.KNEE_MAX - LINTEL.KNEE);
+/** The duck's leading knee bows DUCK_LEAD ticks before the other (MOTION 3.4). */
+const DUCK_LEAD = 2;
 
 /** The duck's anticipation (MOTION 3.4: 12 ticks, hips rise 1 px), drawn: the sim ducks when the
  *  roof comes over the beam's span, so the rig looks DUCK_LOOK px ahead (what a walking beam covers
@@ -1017,28 +1118,63 @@ const DUCK_ANT = 12;
 
 const knee = new Float32Array(4);
 const kOutQ = new Float32Array(2);
+/** Each leg's box this frame (world px, inclusive): x0, y0, x1, y1 per leg; and whether a solid or
+ *  grating tile lies in it (legHit), so a leg in open water or air costs no clip and no knee search. */
+const legBox = new Int32Array(8);
+const legHit = new Uint8Array(2);
+const legRim = new Int32Array(8);
+/** Round 3 (PF1): the box of leg q, from its hip, knee and pad (a knee bows KNEE_MAX at most, its
+ *  boss 2.7 more; a pad 3 px each side), and whether any solid or grating tile touches it. */
+function legBoxOf(wg: DrawEnv['sim']['world'], q: number, hx: number, hy: number, fx: number, fy: number): void {
+  const x0 = Math.floor(Math.min(hx, fx)) - LINTEL.KNEE_MAX - 5, x1 = Math.ceil(Math.max(hx, fx)) + LINTEL.KNEE_MAX + 5;
+  const y0 = Math.floor(Math.min(hy, fy)) - 4, y1 = Math.floor(Math.max(hy, fy)) + 1;
+  legBox[q * 4] = x0; legBox[q * 4 + 1] = y0; legBox[q * 4 + 2] = x1; legBox[q * 4 + 3] = y1;
+  let hit = 0;
+  for (let ty = Math.floor(y0 / TILE), te = Math.floor(y1 / TILE); ty <= te && !hit; ty++) {
+    for (let tx = Math.floor(x0 / TILE), xe = Math.floor(x1 / TILE); tx <= xe; tx++) {
+      if (wg.solid(tx, ty, WHO.ANIMAL) || wg.tile(tx, ty) === TILE_ID.GRATE) { hit = 1; break; }
+    }
+  }
+  legHit[q] = hit;
+}
 /** Clears the legs' pixels (stilts, knee bosses, pads) that stand inside a solid tile, and a
- *  swinging pad's pixels inside a grating tile (the pad passes behind it). */
+ *  swinging pad's pixels inside a grating tile (the pad passes behind it). Round 3 (PF1): the same
+ *  rule, tested once per 5 px tile over the legs' boxes, and only for a leg whose box touches a
+ *  solid or a grating (the polish pass's version scanned all 12,896 cells and asked the world for
+ *  every leg pixel: 40 us a frame). */
 function clipLegs(t: Tones, wg: DrawEnv['sim']['world'], s: LintelSim): void {
   const d = t.data, w = t.w, h = t.h;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const tone = d[j * w + i];
-    if (tone !== T_LEGL && tone !== T_LEGR && tone !== T_KNEE && tone !== T_MASS) continue;
-    const x = i + t.ox, y = j + t.oy;
-    let pad = -1;
-    for (let q = 0; q < 2; q++) { const f = s.feet[q]; if (Math.abs(x - Math.floor(f.x)) <= 3 && y >= Math.floor(f.y) - 1 && y <= Math.floor(f.y)) pad = q; }
-    if (tone === T_MASS && pad < 0) continue;                  // the beam is not clipped
-    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
-    if (wg.solid(tx, ty, WHO.ANIMAL)) { d[j * w + i] = 0; continue; }
-    if (wg.tile(tx, ty) !== TILE_ID.GRATE) continue;
-    for (let q = 0; q < 2; q++) {
-      const f = s.feet[q];
-      if (!f.planted && Math.abs(x - f.x) <= 4 && y >= f.y - 4 && y <= f.y + 1) { d[j * w + i] = 0; break; }
+  for (let q = 0; q < 2; q++) {
+    if (!legHit[q]) continue;
+    const bx0 = legBox[q * 4], by0 = legBox[q * 4 + 1], bx1 = legBox[q * 4 + 2], by1 = legBox[q * 4 + 3];
+    for (let ty = Math.floor(by0 / TILE), te = Math.floor(by1 / TILE); ty <= te; ty++) {
+      for (let tx = Math.floor(bx0 / TILE), xe = Math.floor(bx1 / TILE); tx <= xe; tx++) {
+        const solid = wg.solid(tx, ty, WHO.ANIMAL);
+        if (!solid && wg.tile(tx, ty) !== TILE_ID.GRATE) continue;
+        const i0 = Math.max(0, tx * TILE - t.ox), i1 = Math.min(w - 1, tx * TILE + TILE - 1 - t.ox);
+        const j0 = Math.max(0, ty * TILE - t.oy), j1 = Math.min(h - 1, ty * TILE + TILE - 1 - t.oy);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const k = j * w + i, tone = d[k];
+          if (tone !== T_LEGL && tone !== T_LEGR && tone !== T_KNEE && tone !== T_MASS) continue;
+          const x = i + t.ox, y = j + t.oy;
+          if (tone === T_MASS) {                                      // the beam is not clipped, a pad is
+            let pad = false;
+            for (let p = 0; p < 2; p++) { const f = s.feet[p]; if (Math.abs(x - Math.floor(f.x)) <= 3 && y >= Math.floor(f.y) - 1 && y <= Math.floor(f.y)) pad = true; }
+            if (!pad) continue;
+          }
+          if (solid) { d[k] = 0; continue; }
+          for (let p = 0; p < 2; p++) {
+            const f = s.feet[p];
+            if (!f.planted && Math.abs(x - f.x) <= 4 && y >= f.y - 4 && y <= f.y + 1) { d[k] = 0; break; }
+          }
+        }
+      }
     }
   }
 }
 /** Whether the knee in `knee` (its boss, r 2.7, and the thigh from the hip) touches a solid tile. */
-function kneeInWall(wg: DrawEnv['sim']['world'], hx: number, hy: number): boolean {
+function kneeInWall(wg: DrawEnv['sim']['world'], q: number): boolean {
+  const hx = HIP[q * 2], hy = HIP[q * 2 + 1];
   const kx = knee[0], ky = knee[1];
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4;
@@ -1051,6 +1187,30 @@ function kneeInWall(wg: DrawEnv['sim']['world'], hx: number, hy: number): boolea
   return false;
 }
 const kneeXY = new Float32Array(4);
+/** The two hips this draw (left x, y, right x, y), read by kneeOf and kneeInWall from here and not
+ *  passed: V8 boxes every double argument of a call it does not inline (PF3, round 3). */
+const HIP = new Float64Array(4);
+/** Round 3 (CM5): the knees take the strike's blow after the beam stops: the free knee reaches
+ *  KNEE_SINK on t37 (9 ticks into the drop), the loaded one 1 px less on t39 (11). */
+const KNEE_A_T = 9, KNEE_B_T = 11;
+/** How far the two drawn knees are from mirror images about the beam's middle cx: the twin log's
+ *  measure (MOTION 7.6), their heights' difference plus their distances' from cx. */
+const mirrorOf = (cx: number): number => Math.abs(kneeXY[1] - kneeXY[3]) + Math.abs(Math.abs(kneeXY[0] - cx) - Math.abs(kneeXY[2] - cx));
+/** Leg q's knee at offset kOut (two-bone IK), moved out of any wall (CM7), into kneeXY; and its box. */
+function kneeOf(wg: DrawEnv['sim']['world'], s: LintelSim, q: number, kOut: number): void {
+  const hx = HIP[q * 2], hy = HIP[q * 2 + 1];
+  const f = s.feet[q];
+  const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
+  const side = q === 0 ? 1 : -1;
+  leg(hx, hy, fx, fy - 1, kOut, side);
+  legBoxOf(wg, q, hx, hy, fx, fy);
+  // CM7: a knee never stands inside a wall (r31's stair, x 220): the knee bows less, down to a
+  // straight stilt, until its boss and thigh are clear of solid tiles; if even a straight stilt
+  // touches the wall, the knee bows the other way, under the beam (PF1: searched only when a
+  // solid or grating tile is in reach of the leg)
+  if (legHit[q]) for (let kk = kOut - 1; kk >= -LINTEL.KNEE && kneeInWall(wg, q); kk -= 1) leg(hx, hy, fx, fy - 1, Math.abs(kk), kk >= 0 ? side : side === 1 ? -1 : 1);
+  kneeXY[q * 2] = knee[0]; kneeXY[q * 2 + 1] = knee[1];
+}
 const polyBuf = new Float32Array(32);
 const PITS = 5, TINES = 6;
 // the comb as drawn this frame, world px (whole pixels): each tine's x, its tip's y, the hem's y
@@ -1065,6 +1225,16 @@ function leg(hx: number, hy: number, fx: number, fy: number, k: number, side: 1 
   twoBone(hx, hy, fx, fy, a, b, side, knee);
 }
 
+/** Round 3 (R16): the comb tilts with the beam by whole columns. combShear(x) is the whole px column
+ *  x of the plate sits below its untilted place: the beam's slope (shearK, set per draw) from its
+ *  middle (shearX), rounded per column. */
+let shearK = 0, shearX = 0;
+// (| 0: a whole number either way, but never -0, so it stays a small integer; PF3, round 3)
+const combShear = (x: number): number => Math.round(shearK * (x + 0.5 - shearX)) | 0;
+/** The web (round 3, CM5): WEB_SOLID rows of solid K1 under the rail (the plate's head), then thin
+ *  K1 strands every second column between the tines, WEB_STRAND to WEB_STRAND + WEB_VARY of the
+ *  depth, over the THIN web: it darkens from the head down and ends in a fringe, as ref-1's does. */
+const WEB_SOLID = 2, WEB_STRAND = 0.3, WEB_VARY = 0.5;
 /** The comb's plate (R12, MOTION 3.4): T0 the outer tines' place along the span, SAG the hem's fall to the middle. */
 const COMB = { T0: 0.07, SAG: 2 } as const;
 /** The comb's fixed shape for one animal: tine q's x offset from the middle of the span, and the
@@ -1101,7 +1271,11 @@ function draw(i: number, env: DrawEnv): void {
   const rm = env.reducedMotion;
   const t = SCRATCH;
   const bxr = Math.round(s.bx);
-  clearTones(t, 104, 124, bxr - 52, Math.round(Math.min(s.hipL.y, s.hipR.y)) - 16);
+  // the grid's frame of reference (its corner hashes the rims' breaks, so they travel with the
+  // animal); round 3 (PF1) clears and scans only the box the frame is drawn in, inside this one
+  // (PF3, round 3: whole numbers held as small integers, `| 0`, wherever they are passed to a call:
+  // V8 boxes a double argument, whole or not, and the Lintel's draw made 18 KB of them a frame)
+  const gox = (bxr - 52) | 0, goy = (Math.round(Math.min(s.hipL.y, s.hipR.y)) - 16) | 0;
   // the beam: hips with the rig's settle and idle weight shift
   let lx = s.hipL.x, ly = s.hipL.y, rx = s.hipR.x, ry = s.hipR.y;
   if (r && !rm) {
@@ -1134,33 +1308,70 @@ function draw(i: number, env: DrawEnv): void {
   const nx = uy, ny = -ux;                                       // up, out of the hump
   const thick = 5, rise = 4;
   // the comb first (the beam is drawn over its head rail): one rigid stamp in whole pixels, hung
-  // straight down its guides from the middle of the soffit, moved only by translation
+  // down its guides from the middle of the soffit, moved by translation. Round 3 (R16, CM5): it is
+  // rigid with the beam, so when the beam tilts (the carry, the tell's lag) the comb tilts with it,
+  // drawn by shifting whole columns (combShear), never by rotating pixels: no wedge opens at the
+  // soffit, and no tine changes length or shape
   const seed = st.seed[i];
   const cx0 = Math.round((lx + rx) * 0.5), cy0 = Math.round((ly + ry) * 0.5) + combSlide(s, r, rm);
   const rail = cy0 - 1;
+  shearK = (ry - ly) / (rx - lx); shearX = (lx + rx) * 0.5;
+  let tipMax = rail;
   for (let q = 0; q < TINES; q++) {
     combShape(s.span, q, shapeBuf);
-    tineX[q] = cx0 + shapeBuf[0]; hemY[q] = cy0 + shapeBuf[1]; tipY[q] = hemY[q] + toothOf(seed, q);
+    tineX[q] = cx0 + shapeBuf[0]; hemY[q] = cy0 + shapeBuf[1]; tipY[q] = hemY[q] + toothOf(seed, q) + combShear(tineX[q]);
+    if (tipY[q] > tipMax) tipMax = tipY[q];
   }
-  // the plate, column by column: the web (THIN, 0.35 of what is behind) from the rail all the way
-  // down to one straight K1 hem, and a 1 px tooth under the hem half way between tines, so the edge
-  // is toothed but rigid (R12: a still reads as one plate, not as bars on a thread)
+  // round 3 (PF1): the box the frame is drawn in this tick, inside the old fixed 104 x 124 grid:
+  // hips (the beam's ends, hump and bosses), pads, knees bowed at most KNEE_MAX, the comb's teeth,
+  // the pinned catch and the falling drips. Clearing, rims and the blit then touch only it
+  {
+    let x0 = Math.min(lx, rx, s.feet[0].x, s.feet[1].x), x1 = Math.max(lx, rx, s.feet[0].x, s.feet[1].x);
+    let y1 = Math.max(s.feet[0].y, s.feet[1].y, tipMax + 1);
+    if (s.caught >= 0 && s.eatT > 0) { x0 = Math.min(x0, s.caughtX); x1 = Math.max(x1, s.caughtX); y1 = Math.max(y1, s.caughtY); }
+    if (r && r.dripN > 0) for (let k = 0; k < r.dripN; k++) { const dy = r.drips[k * 3 + 1]; if (dy === dy) y1 = Math.max(y1, dy + r.drips[k * 3 + 2] + 2); }
+    const bx0 = Math.max(gox, Math.floor(x0) - LINTEL.KNEE_MAX - 6), bx1 = Math.min(gox + 103, Math.ceil(x1) + LINTEL.KNEE_MAX + 6);
+    const by0 = Math.max(goy, Math.floor(Math.min(ly, ry)) - 14), by1 = Math.min(goy + 123, Math.ceil(y1) + 2);
+    clearTones(t, (bx1 - bx0 + 1) | 0, (by1 - by0 + 1) | 0, bx0 | 0, by0 | 0);
+  }
+  // the plate, column by column (each column shifted whole by combShear): the head rail; under it
+  // the web, solid K1 for WEB_SOLID rows (the plate's head), thin fixed strands between the tines,
+  // and THIN (0.35 of what is behind) all the way down to one straight K1 hem, so it darkens from
+  // the head down as ref-1's does (round 3, CM5: with the web all THIN and six 2 px tines the
+  // resting comb read as six bars); a 1 px tooth under the hem half way between
+  // tines, so the edge is toothed but rigid (R12). Written straight into the grid a column at a
+  // time (PF1: a dot() call per web pixel cost 6 us)
+  const td = t.data, tw = t.w, th = t.h;
   for (let q = 0; q < TINES - 1; q++) {
-    const ax = tineX[q], bx = tineX[q + 1];
+    const ax = tineX[q] | 0, bx = tineX[q + 1] | 0;          // whole px (combShape rounds them)
     for (let x = ax; x < bx; x++) {
+      const sh = combShear(x);
       const hy = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (x - ax) / (bx - ax));
-      for (let y = rail + 1; y < hy; y++) dot(t, x, y, T_WEB);
-      dot(t, x, hy, T_TINE);
+      const deep = hy - rail;
+      // a strand: every second column clear of the tines, its length fixed by the seed and its place
+      // on the plate (it never changes, R12), WEB_STRAND of the depth plus up to WEB_VARY more
+      const strand = x > ax + 1 && x < bx - 1 && ((x - ax) & 1) === 0
+        ? Math.round(deep * (WEB_STRAND + WEB_VARY * hash2((x - cx0) | 0, 7, seed & 1023))) : 0;
+      const ii = x - t.ox;
+      if (ii >= 0 && ii < tw) {
+        for (let k = 1; k < deep; k++) {
+          const jj = rail + k + sh - t.oy;
+          if (jj >= 0 && jj < th) td[jj * tw + ii] = k <= WEB_SOLID || k <= strand ? T_TINE : T_WEB;
+        }
+      }
+      dot(t, x, (rail + sh) | 0, T_TINE);                              // the head rail
+      dot(t, x, (hy + sh) | 0, T_TINE);                                // the hem
     }
-    const mx = Math.round((ax + bx) * 0.5);
+    const mx = Math.round((ax + bx) * 0.5) | 0;
     const my = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (mx - ax) / (bx - ax));
-    dot(t, mx, my + 1, T_TINE);
+    dot(t, mx, (my + 1 + combShear(mx)) | 0, T_TINE);
   }
-  line1(t, tineX[0], rail, tineX[TINES - 1], rail, T_TINE);        // the head rail: the plate's top edge
   for (let q = 0; q < TINES; q++) {
-    const x = tineX[q];
-    line1(t, x, rail, x, tipY[q], T_TINE);
-    line1(t, x + 1, rail, x + 1, rail + Math.round((hemY[q] - rail) * 0.7), T_TINE);   // 2 px wide, tapering
+    const x = tineX[q] | 0, sh0 = combShear(x), sh1 = combShear(x + 1);
+    for (let y = rail | 0; y <= tipY[q] - sh0; y++) dot(t, x, y + sh0, T_TINE);
+    // 2 px wide at the head, tapering (round 3: to 0.45 of the depth, was 0.7: thinner bars)
+    const y1 = rail + Math.round((hemY[q] - rail) * 0.45);
+    for (let y = rail | 0; y <= y1; y++) dot(t, x + 1, y + sh1, T_TINE);
   }
   // the legs: thick at the hip, a knee boss, thin below, a 7 x 2 pad. The knees straighten as the
   // beam rises in the tell and bow out as it sinks
@@ -1177,28 +1388,82 @@ function draw(i: number, env: DrawEnv): void {
     kOutQ[q] = Math.min(LINTEL.KNEE_MAX, kneeOut + Math.max(0, s.hipH - sinkMid - dl) * 0.8
       + (f.planted ? 0 : LINTEL.KNEE_SWING * Math.sin(Math.PI * clamp01(f.t / LINTEL.SWING_T))));
   }
-  // MOTION 3.4: the loaded leg's knee at least KNEE_LOAD straighter than the other's, so the two
-  // stilts are never mirror images
-  kOutQ[loaded] = Math.max(0, Math.min(kOutQ[loaded], kOutQ[1 - loaded] - LINTEL.KNEE_LOAD));
+  const dT = s.strikeT - LINTEL.TELL_T;
+  const duckOut = duckOf(s.hipH), duckLag = r ? duckOf(r.hipLag[(r.lagAt + 1) % (DUCK_LEAD + 1)]) : duckOut;
+  if (s.strikeT >= 0 && dT > 0) {
+    // round 3 (CM5, R16): the drop and the pin. The beam has stopped on t34 (its sink ends with the
+    // comb's slide); the knees take the blow after it, the free one out to KNEE_SINK on t37, the
+    // loaded one to 1 px less on t39 (follow-through: beam, knee, knee stop on three ticks)
+    const k28 = LINTEL.KNEE - (LINTEL.KNEE_SINK - LINTEL.KNEE) * (LINTEL.RISE / LINTEL.SINK);   // the tell's risen knee
+    const a = 1 - loaded;
+    kOutQ[a] = Math.min(LINTEL.KNEE_MAX, kOutQ[a] - kneeOut + k28 + (LINTEL.KNEE_SINK - k28) * smooth(dT / KNEE_A_T));
+    kOutQ[loaded] = Math.min(LINTEL.KNEE_MAX, kOutQ[loaded] - kneeOut + k28 + (LINTEL.KNEE_SINK - 1 - k28) * smooth(dT / KNEE_B_T));
+  } else if (s.liftT >= 0) {
+    // the lift: the loaded knee 1 px straighter than the other, as at the end of the pin
+    kOutQ[loaded] = Math.max(0, Math.min(kOutQ[loaded], kOutQ[1 - loaded] - 1));
+  } else if (duckOut > 0) {
+    // the duck (MOTION 3.4): the knees bow out as the hips come down, up to KNEE_MAX at DUCK_H, the
+    // leading knee DUCK_LEAD ticks before the other (the trailing one bows from the hips' height then)
+    const lead = st.facing[i] > 0 ? 1 : 0;
+    kOutQ[lead] = Math.min(LINTEL.KNEE_MAX, kOutQ[lead] + duckOut);
+    kOutQ[1 - lead] = Math.min(LINTEL.KNEE_MAX, kOutQ[1 - lead] + duckLag);
+    kOutQ[loaded] = Math.max(0, Math.min(kOutQ[loaded], kOutQ[1 - loaded] - 1));
+  } else {
+    // MOTION 3.4: the loaded leg's knee at least KNEE_LOAD straighter than the other's, so the two
+    // stilts are never mirror images
+    kOutQ[loaded] = Math.max(0, Math.min(kOutQ[loaded], kOutQ[1 - loaded] - LINTEL.KNEE_LOAD));
+  }
+  // round 3 (CM5): iron knees ratchet. Where the knees flex under load (the drop and pin, the lift,
+  // the duck) each bow moves in whole px, the two half a px out of phase, so they step on different
+  // ticks: round 2's knees moved in step for 23 ticks of the lift and 8 of the duck (R14 11: no twins)
+  if ((s.strikeT >= 0 && dT > 0) || s.liftT >= 0 || duckOut > 0) {
+    kOutQ[0] = Math.round(kOutQ[0]); kOutQ[1] = Math.round(kOutQ[1] + 0.5) - 0.5;
+  }
   const wg = env.sim.world;
+  // the knees first (IK, the knee-in-wall search), then the stilts drawn
+  HIP[0] = lx; HIP[1] = ly; HIP[2] = rx; HIP[3] = ry;
+  for (let q = 0; q < 2; q++) kneeOf(wg, s, q, kOutQ[q]);
+  // round 3 (CM5): at a hold the two drawn knees are never mirror images. The loaded leg's knee is
+  // KNEE_LOAD straighter, but its pad can stand nearer its hip than the other's, so the drawn knees
+  // still mirrored to 0.54 px (the twin log's measure: the knees' heights and their distances from
+  // the beam's middle). Where they are within 1 px of mirrored, the loaded knee straightens more
+  if (s.strikeT < 0 && s.liftT < 0) {
+    const cx = (lx + rx) * 0.5;
+    // (each pass tries the loaded knee straighter and the other knee more bowed by the shortfall,
+    // and keeps whichever leaves the pair further from mirrored: which one works depends on where
+    // the pads stand under the hips)
+    const other = 1 - loaded;
+    for (let pass = 0; pass < 4; pass++) {
+      const mir = mirrorOf(cx);
+      if (mir >= LINTEL.KNEE_LOAD - 0.01) break;
+      const dk = LINTEL.KNEE_LOAD - mir + 0.1;
+      const kl = kOutQ[loaded], ko = kOutQ[other];
+      kneeOf(wg, s, loaded, Math.max(0, kl - dk));
+      const mA = kl - dk >= 0 ? mirrorOf(cx) : -1;
+      kneeOf(wg, s, loaded, Math.max(0, kl));
+      kneeOf(wg, s, other, Math.min(LINTEL.KNEE_MAX, ko + dk));
+      const mB = mirrorOf(cx);
+      if (mA > mB) {
+        kneeOf(wg, s, other, ko);
+        kOutQ[loaded] = kl - dk;
+        kneeOf(wg, s, loaded, kOutQ[loaded]);
+      } else kOutQ[other] = Math.min(LINTEL.KNEE_MAX, ko + dk);
+    }
+  }
   for (let q = 0; q < 2; q++) {
     const f = s.feet[q];
     const hx = q === 0 ? lx : rx, hy = q === 0 ? ly : ry;
     const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
-    const side = q === 0 ? 1 : -1;
-    const kOut = kOutQ[q];
-    leg(hx, hy, fx, fy - 1, kOut, side);
-    // CM7: a knee never stands inside a wall (r31's stair, x 220): the knee bows less, down to a
-    // straight stilt, until its boss and thigh are clear of solid tiles; if even a straight stilt
-    // touches the wall, the knee bows the other way, under the beam
-    for (let kk = kOut - 1; kk >= -LINTEL.KNEE && kneeInWall(wg, hx, hy); kk -= 1) leg(hx, hy, fx, fy - 1, Math.abs(kk), kk >= 0 ? side : side === 1 ? -1 : 1);
-    const kx = knee[0], ky = knee[1];
-    kneeXY[q * 2] = kx; kneeXY[q * 2 + 1] = ky;
+    const kx = kneeXY[q * 2], ky = kneeXY[q * 2 + 1];
+    // the stilt's own box (its capsules 2.8 px at most from hip, knee and foot; the pad 3 px each side)
+    legRim[q * 4] = Math.floor(Math.min(hx, kx, fx)) - 4; legRim[q * 4 + 1] = Math.floor(Math.min(hy, ky)) - 4;
+    legRim[q * 4 + 2] = Math.ceil(Math.max(hx, kx, fx)) + 4; legRim[q * 4 + 3] = Math.floor(fy) + 1;
     const tl = q === 0 ? T_LEGL : T_LEGR;
-    capsule(t, hx, hy, kx, ky, 2.8, 2.0, tl);
-    capsule(t, kx, ky, fx, fy - 1, 1.8, 1.3, tl);
-    capsule(t, kx, ky, kx, ky, 2.7, 2.7, T_KNEE);
-    const pxl = Math.floor(f.x), pyl = Math.floor(f.y);
+    // (PF3: the numbers go through CAP, not as arguments, so none is boxed)
+    CAP[0] = hx; CAP[1] = hy; CAP[2] = kx; CAP[3] = ky; CAP[4] = 2.8; CAP[5] = 2.0; capsuleV(t, tl);
+    CAP[0] = kx; CAP[1] = ky; CAP[2] = fx; CAP[3] = fy - 1; CAP[4] = 1.8; CAP[5] = 1.3; capsuleV(t, tl);
+    CAP[0] = kx; CAP[1] = ky; CAP[2] = kx; CAP[3] = ky; CAP[4] = 2.7; CAP[5] = 2.7; capsuleV(t, T_KNEE);
+    const pxl = Math.floor(f.x) | 0, pyl = Math.floor(f.y) | 0;
     for (let yy = pyl - 1; yy <= pyl; yy++) for (let xx = pxl - 3; xx <= pxl + 3; xx++) dot(t, xx, yy, T_MASS);
   }
   // CM7, R12: no stilt, knee or pad pixel inside a solid tile (a shin passing a stair's corner, a
@@ -1215,22 +1480,33 @@ function draw(i: number, env: DrawEnv): void {
   polyBuf[n++] = lx + ux * span * 1.08 - nx; polyBuf[n++] = ly + uy * span * 1.08 - ny;
   polyBuf[n++] = lx - ux * span * 0.08 - nx; polyBuf[n++] = ly - uy * span * 0.08 - ny;
   poly(t, polyBuf, n / 2, T_MASS);
-  capsule(t, lx, ly, lx, ly, 4.2, 4.2, T_MASS);
-  capsule(t, rx, ry, rx, ry, 4.2, 4.2, T_MASS);
+  CAP[0] = lx; CAP[1] = ly; CAP[2] = lx; CAP[3] = ly; CAP[4] = 4.2; CAP[5] = 4.2; capsuleV(t, T_MASS);
+  CAP[0] = rx; CAP[1] = ry; CAP[2] = rx; CAP[3] = ry; CAP[4] = 4.2; CAP[5] = 4.2; capsuleV(t, T_MASS);
   for (let q = 1; q < 7; q++) {
     const tt = q / 7, h = rise * Math.pow(Math.sin(tt * Math.PI), 0.7) + thick + 0.4;
     const cx = lx + (rx - lx) * tt + nx * h, cy = ly + (ry - ly) * tt + ny * h;
-    capsule(t, cx, cy, cx, cy, 1.25, 1.25, 0);
+    CAP[0] = cx; CAP[1] = cy; CAP[2] = cx; CAP[3] = cy; CAP[4] = 1.25; CAP[5] = 1.25; capsuleV(t, 0);
   }
   // rims: the lit S4 edge where the shaft reaches it, the unlit K3 one where it does not (broken);
   // K3 also down the outer side of each stilt (about 1 px in 3) and on both sides of the knee
   // bosses, so in an unlit room the frame keeps its legs (CM6)
-  rim(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3));
-  rim(t, T_MASS, T_K3, 0, -1, 0, 93);
-  rim(t, T_KNEE, T_K3, -1, 0, 0, 94);
-  rim(t, T_KNEE, T_K3, 1, 0, 0, 95);
-  rim(t, T_LEGL, T_K3, -1, 0, 1.5, 96 + (seed & 3));
-  rim(t, T_LEGR, T_K3, 1, 0, 1.5, 97 + (seed & 3));
+  // (PF1: each over the box its body tone lies in, the breaks hashed from the old grid's corner)
+  {
+    const mx0 = (Math.floor(Math.min(lx, rx)) - 10) | 0, mx1 = (Math.ceil(Math.max(lx, rx)) + 10) | 0;
+    const my0 = (Math.floor(Math.min(ly, ry)) - 14) | 0, my1 = (Math.ceil(Math.max(ly, ry)) + 6) | 0;
+    rimBox(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3), mx0, my0, mx1, my1, gox, goy, T_K3);
+    for (let q = 0; q < 2; q++) {
+      const px = Math.floor(s.feet[q].x) | 0, py = Math.floor(s.feet[q].y) | 0;
+      rimBox(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3), px - 3, py - 1, px + 3, py, gox, goy, T_K3);
+    }
+    for (let q = 0; q < 2; q++) {
+      const kx = Math.floor(kneeXY[q * 2]) | 0, ky = Math.floor(kneeXY[q * 2 + 1]) | 0;
+      rimBox(t, T_KNEE, T_K3, -1, 0, 0, 94, kx - 4, ky - 4, kx + 4, ky + 4, gox, goy);
+      rimBox(t, T_KNEE, T_K3, 1, 0, 0, 95, kx - 4, ky - 4, kx + 4, ky + 4, gox, goy);
+    }
+    rimBox(t, T_LEGL, T_K3, -1, 0, 1.5, 96 + (seed & 3), legRim[0], legRim[1], legRim[2], legRim[3], gox, goy);
+    rimBox(t, T_LEGR, T_K3, 1, 0, 1.5, 97 + (seed & 3), legRim[4], legRim[5], legRim[6], legRim[7], gox, goy);
+  }
   // the pits along the soffit: dark asleep, C1 at rest, C2 aware, the tell, the count
   const asleep = beh === B.SLEEP;
   if (!asleep) {
@@ -1249,7 +1525,7 @@ function draw(i: number, env: DrawEnv): void {
     } else if (r && r.shown > hot) hot = r.shown;
     for (let q = 0; q < PITS; q++) {
       const tt = 0.2 + 0.6 * q / (PITS - 1);
-      const px = Math.round(lx + (rx - lx) * tt), py = Math.round(ly + (ry - ly) * tt);
+      const px = Math.round(lx + (rx - lx) * tt) | 0, py = Math.round(ly + (ry - ly) * tt) | 0;
       // counting lights the pits from the middle outward
       const order = q === 2 ? 0 : q === 1 ? 1 : q === 3 ? 2 : q === 0 ? 3 : 4;
       const lit = order < hot;
@@ -1259,7 +1535,7 @@ function draw(i: number, env: DrawEnv): void {
   }
   // the catch, pinned where it was under the teeth, its light going out
   if (s.caught >= 0 && s.eatT > 0) {
-    const cx = Math.floor(s.caughtX), cy = Math.floor(s.caughtY);
+    const cx = Math.floor(s.caughtX) | 0, cy = Math.floor(s.caughtY) | 0;
     const big = s.caughtSp === SPECIES.PLAYER;
     for (let yy = -1; yy <= 1; yy++) for (let xx = big ? -4 : -3; xx <= (big ? 4 : 3); xx++) if (Math.abs(xx) + Math.abs(yy) < (big ? 5 : 4)) dot(t, cx + xx, cy + yy, T_CATCH);
     if (s.eatT > LINTEL.EAT_S * 0.35 && (s.eatT > LINTEL.EAT_S * 0.7 || ((env.sim.tick >> 2) & 1) === 0)) dot(t, cx, cy - 1, T_CATCHLIT);
@@ -1282,6 +1558,8 @@ function draw(i: number, env: DrawEnv): void {
     }
     if (!live) r.dripN = 0;
   }
+  // (gfx/dynlayer.ts blit has the fast path the Lintel builder asked for: the write inlined, the
+  // ramp's entry read once per tone run, empty words skipped)
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
   // the plate's hem shadow on the line under it, from the tell's first flash until the comb is up
   const padMid = (s.feet[0].y + s.feet[1].y) * 0.5 - 1;
@@ -1311,8 +1589,8 @@ function draw(i: number, env: DrawEnv): void {
     mo.put(TRACK.CENTRE, (lx + rx) * 0.5, (ly + ry) * 0.5);
     for (let q = 0; q < 2; q++) mo.put(TRACK.FOOT, s.feet[q].x, s.feet[q].y);
     for (let q = 0; q < 2; q++) mo.put(TRACK.KNEE, kneeXY[q * 2], kneeXY[q * 2 + 1]);
-    mo.put(TRACK.HEM, cx0, (hemY[2] + hemY[3]) * 0.5);
-    mo.put(TRACK.ACT0, tineX[0], rail);
+    mo.put(TRACK.HEM, cx0, (hemY[2] + hemY[3]) * 0.5 + combShear(cx0));
+    mo.put(TRACK.ACT0, tineX[0], rail + combShear(tineX[0]));
     mo.put(TRACK.ACT1, tineX[TINES - 1] + 1, Math.max(tipY[0], tipY[1], tipY[2], tipY[3], tipY[4], tipY[5]));
     let iron = 0;
     const d = t.data, nn = t.w * t.h;
@@ -1336,8 +1614,10 @@ function enter(i: number, env: SimEnv): void {
     hipR: { x: x + span / 2, y: pad + 1 - LINTEL.HIP_H, px: x + span / 2, py: pad + 1 - LINTEL.HIP_H, r: 4, m: 6 },
     feet: [], span, bx: x, hipH: LINTEL.HIP_H, sink: 0, sinkR: 0, drop: 0,
     stepK: -1, stepT: 0, stepC: 0, stepD: 0, bx0: x, toX: x, toY: pad, holdT: 0, landT: 999, landK: -1, freeze: 0, blocked: -1,
-    wantX: NaN, wantY: NaN, goal: -1, via: -1, climb: 0, badGoal: -1, stalk: false,
+    wantX: NaN, wantY: NaN, goal: -1, via: -1, climb: 0, badGoal: -1, stalk: false, homeward: false,
+    dkFrom: 0, dkTo: 0, dkT: -1, dkDur: 1,
     ghosts: makeGhosts(2), prey: -1, preyA: 0, strikeT: -1, liftT: -1, recover: 9, sinceCommit: LINTEL.GAP_S, eatT: 0,
+    outReach: 0, skipPrey: -1, skipT: 0,
     caught: -1, caughtSp: 0, caughtX: 0, caughtY: 0, noPrey: (st.seed[i] >>> 8) / 16777216 * 20,
     count: 0, soundX: x, soundT: 0, ppx: env.player.wx, ppy: env.player.wy, starve: 0, atRoost: false,
     scores: new Float32Array(NB), ear: makeEar(),
@@ -1378,8 +1658,8 @@ function leave(i: number, env: SimEnv): void {
  *  and nextHop as a body) and sleeps there through high slack; from the ebb it walks back to its
  *  lair; with no prey for 40 s it wades on; water over 45 px sends it to shallower ground; at a pool
  *  node with Floats within reach, one catch per CATCH_S when hungry, the rate measured on watched
- *  Lintels (R13). It never steps into the visible room while a Lintel is shown there: it waits at
- *  the link. Starves 180 s at full hunger. */
+ *  Lintels (R13). It never steps into the visible room to stay while a Lintel is shown there: it
+ *  waits at the link; one only passing through walks on (R16). Starves 180 s at full hunger. */
 function abstractStep(i: number, env: SimEnv, dt: number): void {
   const st = env.store, eco = env.eco, nav = env.nav, body = BODY.WADER, step = nav.step;
   if (st.node[i] < 0) st.node[i] = nav.nearest(st.x[i], st.y[i], body);
@@ -1476,10 +1756,13 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     if (!wait && (beh === B.WADE || beh === B.DOWN)) { st.behaviour[i] = B.FRAME; st.target[i] = -1; }
     return;
   }
-  // one Lintel body per room (R13): the visible room shows another, so it waits at the link
+  // one Lintel standing per room (R13): the visible room shows another, so a Lintel whose goal is
+  // in that room waits at the link. Round 3 (R16): one passing through, its goal beyond, walks on
+  // past the one that lives there (eco/population.ts makes it real while it crosses the room).
   const nr = nav.nodes[next].room;
-  if (nr !== room && nr === env.view.room && eco.shows(nr, SPECIES.LINTEL, i)) return;
-  st.timer[i] = Math.max(dt, nav.cost(at, next, body, step));
+  if (nr !== room && nr === env.view.room && nav.nodes[goal].room === nr && eco.shows(nr, SPECIES.LINTEL, i)) return;
+  // (round 3, EB3: home down the route at the body's homeward pace, HOLD_HOME)
+  st.timer[i] = Math.max(dt, nav.cost(at, next, body, step) * (beh === B.DOWN ? LINTEL.HOME_PACE : 1));
   st.node[i] = next;
 }
 

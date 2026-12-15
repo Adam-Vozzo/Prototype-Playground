@@ -2,7 +2,7 @@
 // Owner: debug and capture (assignment 12). Browser only. Drawn on the shell's second canvas
 // (W x H, stacked on the game canvas), never in the game's shaders. Hidden when every mark is off.
 import { COLS, H, LINE_ABOVE, LINE_NONE, MAP_COLS, MAP_ROWS, ROWS, SPECIES, SPECIES_COUNT, TILE, W, type Game, type SpeciesName } from '../contracts';
-import { roomAt } from './capture';
+import { awarenessOf, roomAt } from './capture';
 
 export interface OverlayOpts { nav: boolean; senses: boolean; ids: boolean; abstract: boolean; light: boolean; water: boolean }
 export const NO_OVERLAY: OverlayOpts = { nav: false, senses: false, ids: false, abstract: false, light: false, water: false };
@@ -10,7 +10,7 @@ export const NO_OVERLAY: OverlayOpts = { nav: false, senses: false, ids: false, 
 const SPECIES_COLOUR: Record<SpeciesName, string> = {
   player: '#ffb44a', float: '#66dc78', stud: '#b9f79a', turnkey: '#ff3f6c', lintel: '#ff3f6c', shutter: '#ff3f6c', caisson: '#8cdbe4',
 };
-const NODE_COLOUR: Record<string, string> = { exit: '#e0fbff', den: '#dc8a45', site: '#66dc78', home: '#ccd3b8', water: '#30808c', roost: '#ff3f6c' };
+const NODE_COLOUR: Record<string, string> = { exit: '#e0fbff', den: '#dc8a45', site: '#66dc78', home: '#ccd3b8', water: '#30808c', roost: '#ff3f6c', perch: '#a8b0c8' };
 /** Sense marks: a fresh sense() (within this many ticks) is drawn bright, an older one dim. */
 const FRESH = 30;
 
@@ -90,6 +90,21 @@ export function createOverlay(game: Game): Overlay {
         g.fillStyle = '#04060a'; g.fillRect(x - 8, y - 14, 15, 3);
         g.fillStyle = g.strokeStyle; g.fillRect(x - 7, y - 13, Math.round(Math.min(1.4, a) * 10), 1);
         g.fillStyle = '#e0fbff'; for (const t of [0.3, 0.7, 1.0]) g.fillRect(x - 7 + Math.round(t * 10), y - 14, 1, 1);
+      }
+      // round 3 (EB6): its awareness of the player from its own memory (the ghost for id 0), drawn
+      // whatever it is most aware of: an amber dotted line to the player and an amber bar over the
+      // strongest-target bar (0..1.4, the same ticks), so a Float in view no longer hides the player
+      const pa = awarenessOf(game, i, 0);
+      if (pa > 0 && env.player.alive) {
+        const px = env.player.wx - ox, py = env.player.wy - oy;
+        g.globalAlpha = 0.8 * k; g.strokeStyle = '#ffb44a';
+        g.setLineDash([2, 2]);
+        g.beginPath(); g.moveTo(x + 0.5, y + 0.5); g.lineTo(px + 0.5, py + 0.5); g.stroke();
+        g.setLineDash([]);
+        g.globalAlpha = k;
+        g.fillStyle = '#04060a'; g.fillRect(x - 8, y - 18, 15, 3);
+        g.fillStyle = '#ffb44a'; g.fillRect(x - 7, y - 17, Math.max(1, Math.round(Math.min(1.4, pa) * 10)), 1);
+        g.fillStyle = '#e0fbff'; for (const t of [0.3, 0.7, 1.0]) g.fillRect(x - 7 + Math.round(t * 10), y - 18, 1, 1);
       }
       if (tr.heard[i] > 0) {                          // the loudest sound since its last sense
         const hx = Math.round(tr.heardX[i] - ox), hy = Math.round(tr.heardY[i] - oy);

@@ -12,9 +12,20 @@
 // 5 climb out (the knock, R6), 6 sit (fed), 7 fallen (a failed pry). Needs: hunger = 1 - reserve,
 // emptied in 360 s; fear (half-life 1.5 s); rest (sleeps about once in ten minutes).
 //
-// What a bite restores (CREATURES.md 4.3, R6): grazing a site draws 0.002 b/s from it and gives
-// back 0.015 x b of hunger per second of grazing (first value 0.010); a light-fall feeds at its own b.
-// The soak (three seeds, 20 tides) set these; CREATURES.md 4.3 should carry them (contract request).
+// What a bite restores (CREATURES.md 4.3, R6): grazing gives back 0.0135 x b of hunger per second
+// (round 2: 0.015; round 3 lowers it so about a third of a room's Studs graze at low slack, R16) and
+// draws grazeRate(b, room) from the site: in the tidal and drowned rows 0.002 b/s from a thin colony
+// up to 0.007 from a full one (round 3, EB4: grazing must show), so a cropped patch darkens to the
+// middle of its range and holds; in the upper works 0.0018 (round 2's draw per tide); a
+// light-fall feeds at its own b. Budding needs 1.2 of grazing biomass per Stud in the room (EB4: food,
+// not only the cap, holds a room's Studs). The soak (three seeds, 60 tides) set these.
+// CREATURES.md 1.3 and 4.3 carry these numbers (round 3, the integrator's sweep).
+//
+// Round 3 (R16): at the knock a Stud below the crust climbs to a perch (eco/nav.ts: brick two tiles
+// or more above the crust), hopping at half its period (R14 9, alarm shortens holds); counts arrive
+// when a body's walk would have. A sat Stud breathes (its slot cracks to a dark slit for 4 to 6
+// ticks every 3 to 8 s). A pried-off Stud is thrown, 20 px/s toward the pull, and lands with a 1 px
+// bounce (MOTION 3.3). Its outline holds on dark growth (rim by backdrop, DYN.RIM_DARK).
 //
 // The three alive details (2.2): (1) a slot blinks shut when something passes in front of a
 // light within 14 px, so a wave of slots closes along a wall ahead of a walking animal; (2)
@@ -50,10 +61,27 @@ import { listen, makeEar, type Ear } from '../kit/senses';
 
 /** The Stud's numbers (CREATURES.md 2.2, 4.2, 4.3). */
 export const BITE = {
-  RESTORE: 0.015,      // hunger per second of grazing, times the site's b (4.3: first value 0.010, raised by
+  RESTORE: 0.0135,      // hunger per second of grazing, times the site's b (4.3: first value 0.010, raised by
                        // assignment 13 from the soak: tidal-room Studs lose the knock-to-ebb window)
-  GRAZE: 0.002,        // b per second a grazing Stud draws (1.3)
+  GRAZE: 0.002,        // b per second a grazing Stud draws from a sparse colony (1.3; round 2's one rate)
+  GRAZE_UPPER: 0.0018, // the upper works' one rate: round 2's draw per tide at round 3's RESTORE (0.002 x 0.0135 / 0.015)
+  GRAZE_RICH: 0.007,   // EB4 (round 3): b per second from a full colony; see grazeRate
+  RICH_B0: 0.4, RICH_B1: 0.85,   // the bite grows from GRAZE to GRAZE_RICH between these b
 } as const;
+
+/** EB4 (round 3): b per second a grazing Stud draws from a colony at b in a room of the tide's rows
+ *  (tidal and drowned: growth the water feeds, regrowing half again as fast under it). A full
+ *  colony is cropped hard and a thin one only nibbled, so a grazed patch darkens fast to the middle
+ *  of its range (a disc reads at 1x) and then holds there instead of being shaved to the floor;
+ *  what the Stud gains per second (RESTORE x b) does not change with it, so the Stud's own economy
+ *  stands. The upper works (row 0) keep round 2's draw per tide: their few colonies are what the
+ *  upper rooms' pools are made of (r10's middle band) and fed round 2's Studs exactly; a larger
+ *  rate there starved r00 and r10. Round 2's single rate left 12 of 214 sites ever under 0.6. */
+export function grazeRate(b: number, room: number): number {
+  if (room < MAP_COLS) return BITE.GRAZE_UPPER;
+  const t = b <= BITE.RICH_B0 ? 0 : b >= BITE.RICH_B1 ? 1 : (b - BITE.RICH_B0) / (BITE.RICH_B1 - BITE.RICH_B0);
+  return BITE.GRAZE + (BITE.GRAZE_RICH - BITE.GRAZE) * t * t * (3 - 2 * t);
+}
 export const STUD = {
   HUNGER_S: 360, STARVE_S: 120, HOP_TICKS: 20, CLAMP_MIN: 2, CLAMP_MAX: 10, FEAR_HALF_TICKS: 90,
   DISC_S: 40, DISC_R0: 6, DISC_R1: 9, FOOD_PX: 60, LURE_PX: 80, LIGHT_PX: 30, VIB_PX: 20, SHADE_PX: 14,
@@ -68,6 +96,14 @@ export const STUD = {
   PEEK: 12,            // MOTION 3.3: ticks an unclamping slot holds NARROW before it opens
   BUD_K: 0.88,         // budding stops at this share of the map's ceiling (EB4)
   STUCK_S: 12,         // s: a creep or climb with no headway this long gives its goal up
+  LEAVE_R: 0.5, LEAVE_B: 0.15,
+  BUD_FOOD: 1.2,       // EB4: grazing biomass per Stud a room needs before one buds there
+  STICK: 0.3, LEAVE_STICK_B: 0.35,   // EB4: the count's hold on its own patch, while the patch is over this b   // EB7: under this reserve, on a site under this b per Stud, it looks next door
+  BREATH0: 180, BREATH1: 480,   // R16: ticks between a sat Stud's breaths (3 to 8 s, seeded)
+  BREATH_T0: 4, BREATH_T1: 6,   // R16: ticks the slot stays cracked
+  BREATH_PX: 12,       // R16: no two Studs this close crack together
+  FALL_VX: 20,         // MOTION 3.3: px/s sideways on a fall, toward the pull
+  ALARM_HOP: 0.5,      // R14 9 (alarm shortens holds): the knock's climb hops at half its own period, 6 px/s
 } as const;
 
 const B = { GRAZE: 0, CREEP: 1, LIGHT: 2, CLAMP: 3, SHELTER: 4, CLIMB: 5, SIT: 6, FALLEN: 7 } as const;
@@ -103,6 +139,8 @@ interface StudSim {
   // a creep that makes no headway for STUCK_S gives its goal up (no Stud starves on one pixel)
   bestD: number; bestT: number; bestGx: number; bestGy: number;
   hush: boolean;           // the knock to the ebb, above the crust: it sits it out shut, at the clamp's drain
+  pullDx: number;          // MOTION 3.3 fall: the side the pry pulled it toward (-1 or 1)
+  bounce: number;          // ticks left of the landing's 1 px bounce
   climbNone: number;       // the tide cycle in which the knock found no dry node above the crust it could reach
   scores: Float32Array;
 }
@@ -114,6 +152,8 @@ interface StudRig {
   wasOpen: boolean;        // the slot was open on the last tick (a clamp from it runs the clamp's keys)
   clampK: number;          // ticks into a clamp's keys (MOTION 3.3: flare t0-2, NARROW t3, SHUT t4, slit t5-6), -1 none
   wasClamp: boolean; peekT: number;   // an unclamp to an open slot peeks NARROW for STUD.PEEK ticks first
+  breathAt: number;        // R16: sim tick of the next breath while sat shut
+  breathEnd: number;       // sim tick the present breath ends (the slot cracks to a dark slit until then)
 }
 
 const roomOf = (wx: number, wy: number): number => {
@@ -131,6 +171,16 @@ export function alarmOf(env: SimEnv): boolean {
   const p = env.world.def.tide, lead = p.lowSlack - p.knockAt;
   const left = t.t / t.u - t.t;
   return left <= lead + 1e-6;
+}
+
+/** Seconds since this cycle's priming knock (R6), from the clock alone; 0 before it. The knock
+ *  leads the flood by lowSlack - knockAt seconds whatever the slack's jitter. */
+export function knockAge(env: SimEnv): number {
+  const t = env.clock.tide, p = env.world.def.tide, lead = p.lowSlack - p.knockAt;
+  if (t.phase === PHASE.LOW_SLACK) return alarmOf(env) ? lead - (t.t / t.u - t.t) : 0;
+  if (t.phase === PHASE.FLOOD) return lead + t.u * p.flood;
+  if (t.phase === PHASE.HIGH_SLACK) return lead + p.flood + t.u * p.highSlack;
+  return 0;
 }
 
 const simOf = (env: SimEnv, i: number): StudSim | null => (env.store.sim[i] as StudSim | null) ?? null;
@@ -531,7 +581,7 @@ function sense(i: number, env: SimEnv): void {
   // bud: reserve over 0.9 on a site over 0.6, the room under its cap, the map under the clamp
   if (beh === B.GRAZE && st.reserve[i] > 0.9 && s.site >= 0 && st.timer[i] <= 0) {
     const b = eco.biomass[room * MAX_SITES + s.site];
-    if (b > 0.6 && !eco.noBreed(SPECIES.STUD) && rnd(st.rng, i) < (SENSE_DT / STUD.BUD_S) * budRoom(env, eco)) {
+    if (b > 0.6 && !eco.noBreed(SPECIES.STUD) && foodPer(env, eco, room) > STUD.BUD_FOOD && rnd(st.rng, i) < (SENSE_DT / STUD.BUD_S) * budRoom(env, eco)) {
       const cap = capOf(eco, room);
       if (eco.roomTotal(env, room, SPECIES.STUD) < cap && eco.total(env, SPECIES.STUD) < eco.clampMax(SPECIES.STUD)) {
         // a bud is set down two tiles off, with room round it (R12)
@@ -568,24 +618,31 @@ function standoff(env: SimEnv, k: number, o: number, t: number): void {
   st.behaviour[k] = B.CLAMP; st.hold[k] = Math.round(t * 60);
 }
 
-/** The knock (R6, EB4): the nearest dry node above the crust it can reach, a node with a site
- *  first, at most NODE_MAX Studs to a node; the goal point is a free spot two tiles from the rest. */
+/** A perch (R16): a 'perch' node, brick two tiles or more above the crust. */
+export const isPerch = (nav: Nav, id: number): boolean => nav.nodes[id].kind === 'perch';
+
+/** The knock (R6, R16, EB1): the nearest dry node two tiles or more above the crust it can reach,
+ *  a perch or a site first (no food is needed there), at most NODE_MAX Studs to a node, counting
+ *  those already sat on it; the goal point is a free spot two tiles from the rest. */
 function climbGoal(env: SimEnv, i: number, s: StudSim, room: number, crust: number, x: number, y: number): void {
   const st = env.store, nav = env.nav, ids = nav.table.byRoom[room];
   let best = -1, bd = Infinity;
   for (let k = 0; k < ids.length; k++) {
     const id = ids[k], a = nav.anchor(id, BODY.CRAWLER);
-    if (a < 0 || Math.floor(a / COLS) >= crust || nav.depthAt(room, a, nav.step) >= 0) continue;
+    if (a < 0 || Math.floor(a / COLS) > crust - 2 || nav.depthAt(room, a, nav.step) >= 0) continue;
     const d = stepsTo(env, room, id, x, y);
     if (d < 0) continue;
+    nav.anchorPx(id, BODY.CRAWLER, pxBuf);
+    const ax = pxBuf[0], ay = pxBuf[1];
     let taken = 0;
     for (let j = 1; j < st.high; j++) {
       if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
       const sj = st.sim[j] as StudSim | null;
       if (sj && sj.goal === id && st.behaviour[j] === B.CLIMB) taken++;
+      else if (Math.abs(st.x[j] - ax) < 2 * STUD.APART && Math.abs(st.y[j] - ay) < 2 * STUD.APART && st.behaviour[j] !== B.CLIMB) taken++;
     }
     if (taken >= STUD.NODE_MAX) continue;
-    const cost = d + (nav.table.site[id] >= 0 ? 0 : 6) + taken * 4;
+    const cost = d + (isPerch(nav, id) || nav.table.site[id] >= 0 ? 0 : 6) + taken * 4;
     if (cost < bd) { bd = cost; best = id; }
   }
   s.goal = best; s.site = -1;
@@ -617,11 +674,13 @@ function update(i: number, env: SimEnv): void {
     const dx = e.wx - x, dy = e.wy - y, d2 = dx * dx + dy * dy;
     if (d2 > STUD.VIB_PX * STUD.VIB_PX) continue;
     st.fear[i] += 1.5;
-    if (d2 <= 8 * 8) s.pryT = 0;
+    // round 3 (the tools builder's finding, R14 11): a neighbour shaken off by the same pry lets
+    // go 3 to 11 ticks after the pried one (seeded), so two Studs never fall in step
+    if (d2 <= 8 * 8) { s.pryT = d2 <= 9 ? 0 : -(3 + ((st.seed[i] >>> 5) % 9)) * DT; s.pullDx = e.wx > x ? 1 : e.wx < x ? -1 : (st.facing[i] < 0 ? -1 : 1); }
   }
   listen(env, i, STUD.VIB_PX, s.ear);
   // a pry that stopped before it ended: knocked off, a rag-doll fall, righted in 1 s
-  if (s.pryT >= 0) {
+  if (s.pryT > -1) {
     s.pryT += DT;
     if (s.pryT > 1.4) { s.pryT = -1; s.fallV = 1; st.behaviour[i] = B.FALLEN; st.hold[i] = HOLD; }
   }
@@ -638,11 +697,18 @@ function update(i: number, env: SimEnv): void {
   const room = roomOf(x, y);
   if (beh === B.FALLEN) {
     if (s.fallV !== 0) {
+      // MOTION 3.3: thrown, not dropped. 400 px/s² down (at most 240 px/s) and FALL_VX sideways
+      // toward the pull, held until it lands, so the path is a parabola off its chord (R14 7); a
+      // wall stops the sideways part only
       s.fallV = Math.min(240, s.fallV + 400 * DT);
+      const nx = x + s.pullDx * STUD.FALL_VX * DT;
+      const sx = env.world.solidAt(nx + s.pullDx * 2, y, WHO.SMALL) ? x : nx;
       const ny = y + s.fallV * DT;
-      if (env.world.solidAt(x, ny + 2, WHO.SMALL) || env.water.depth(x, ny) >= 0) { s.fallV = 0; s.rightT = 1; st.y[i] = Math.floor(ny); }
-      else { st.y[i] = ny; st.vy[i] = s.fallV; }
+      if (env.world.solidAt(sx, ny + 2, WHO.SMALL) || env.water.depth(sx, ny) >= 0) {
+        s.fallV = 0; s.rightT = 1; st.x[i] = Math.round(sx); st.y[i] = Math.floor(ny); s.bounce = 2;   // lands with a 1 px bounce, 2 ticks
+      } else { st.x[i] = sx; st.y[i] = ny; st.vx[i] = sx === x ? 0 : s.pullDx * STUD.FALL_VX; st.vy[i] = s.fallV; }
     } else if (s.rightT > 0) {
+      if (s.bounce > 0) s.bounce--;
       s.rightT -= DT;
       if (s.rightT <= 0) {
         st.y[i] = Math.round(st.y[i]);
@@ -663,7 +729,7 @@ function update(i: number, env: SimEnv): void {
     if (s.site >= 0 && room >= 0) {
       const eco = env.eco;
       const b = eco.biomass[room * MAX_SITES + s.site];
-      const want = BITE.GRAZE * DT;
+      const want = grazeRate(b, room) * DT;
       const took = eco.graze(room, s.site, want);
       st.reserve[i] += (took / want) * BITE.RESTORE * b * DT;
       if (s.discT === 0) {
@@ -680,7 +746,7 @@ function update(i: number, env: SimEnv): void {
       if (v > 0) st.reserve[i] += BITE.RESTORE * v * DT;
     }
     if (--s.hop <= 0) {
-      s.hop = s.hopPeriod;
+      s.hop = beh === B.CLIMB ? Math.ceil(s.hopPeriod * STUD.ALARM_HOP) : s.hopPeriod;
       // MOTION 3.3 untwin: a hop on the same tick as a neighbour's within 40 px whose next hop
       // would fall on the same tick again puts its own next hop 1 tick later, so two Studs never
       // hop together twice running (R14 11; a plain +1 would lock a period of 18 onto one of 19)
@@ -713,14 +779,18 @@ function update(i: number, env: SimEnv): void {
 // (K1), e organ (E3), E core (E4). The slot is a spring 0..2.5: 2.25 and over WIDE (the clamp's
 // flare), 1.5 OPEN (the painted slot), 0.5 NARROW (the core alone), under 0.5 shut. Every stamp has
 // the same 21 px outline (iron never changes shape).
+// Round 3 (CM1, R16 "decided by what is behind it"): the boss's outline holds on dark growth. The
+// rim (r) and the shaded edge (l) are drawn RIM_DARK: where the backdrop under the pixel is darker
+// than L* 24 they take S2 (the lit edge) and S1 (the shaded one), a cool iron ring the eye finds on
+// V1-V2 growth and K walls; anywhere lighter they keep the painted K3 and K0.
 const T_FLESH = 1, T_RIM = 2, T_LEG = 3, T_ORGAN = 4, T_CORE = 5, T_SLIT = 6;
 const RAMP = new Uint8Array(7 * 4);
-const setTone = (t: number, pal: number, mode: number, bloom: number) => {
-  RAMP[t * 4] = pal + 1; RAMP[t * 4 + 1] = mode; RAMP[t * 4 + 2] = 0; RAMP[t * 4 + 3] = bloom;
+const setTone = (t: number, pal: number, mode: number, bloom: number, param = 0) => {
+  RAMP[t * 4] = pal + 1; RAMP[t * 4 + 1] = mode; RAMP[t * 4 + 2] = param; RAMP[t * 4 + 3] = bloom;
 };
 setTone(T_FLESH, P.K1, DYN.INK, 0);
-setTone(T_RIM, P.K3, DYN.INK, 0);
-setTone(T_LEG, P.K0, DYN.INK, 0);
+setTone(T_RIM, P.S2, DYN.RIM_DARK, 0, P.K3 + 1);
+setTone(T_LEG, P.S1, DYN.RIM_DARK, 0, P.K0 + 1);
 setTone(T_ORGAN, P.E3, DYN.INK, 110);
 setTone(T_CORE, P.E4, DYN.INK, 220);
 setTone(T_SLIT, P.K0, DYN.INK, 0);
@@ -758,13 +828,28 @@ export function lampRank(env: DrawEnv, i: number): number {
   return rank;
 }
 
+/** R16: another real Stud within BREATH_PX is cracked now. */
+function breathNear(env: DrawEnv, i: number): boolean {
+  const st = env.sim.store, tick = env.sim.tick;
+  for (let j = 1; j < st.high; j++) {
+    if (j === i || !st.alive[j] || !st.real[j] || st.species[j] !== SPECIES.STUD) continue;
+    const rj = st.rig[j] as StudRig | null;
+    if (!rj || tick >= rj.breathEnd) continue;
+    if (Math.abs(st.x[j] - st.x[i]) <= STUD.BREATH_PX && Math.abs(st.y[j] - st.y[i]) <= STUD.BREATH_PX) return true;
+  }
+  return false;
+}
+
 function animate(i: number, env: DrawEnv): void {
   const st = env.sim.store, s = simOf(env.sim, i);
   if (!s) return;
   const tick = env.sim.tick;
   let r = st.rig[i] as StudRig | null;
   if (!r) {
-    r = { slot: 0, slotV: 0, biteAt: nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1), biteT: -1e9, wasOpen: false, clampK: -1, wasClamp: false, peekT: 0 };
+    r = {
+      slot: 0, slotV: 0, biteAt: nextAt(tick, st.seed[i], 1, STUD.BITE0, STUD.BITE1), biteT: -1e9, wasOpen: false, clampK: -1, wasClamp: false, peekT: 0,
+      breathAt: nextAt(tick, st.seed[i], 7, STUD.BREATH0, STUD.BREATH1), breathEnd: -1,
+    };
     st.rig[i] = r;
   }
   const beh = st.behaviour[i];
@@ -787,6 +872,18 @@ function animate(i: number, env: DrawEnv): void {
   const peek = r.peekT > 0 && open;
   if (r.peekT > 0) r.peekT--;
   if (peek) goal = 1;
+  // R16, a sat Stud breathes: every 3 to 8 s (seeded) a shut, sat, dry Stud's slot cracks to a dark
+  // slit for 4 to 6 ticks. Never with a neighbour within BREATH_PX (it waits 20 to 40 ticks), so two
+  // slits never read as a pair of eyes; nothing else moves, and it is off under reduced motion
+  const sat = beh === B.SIT && !s.wet && !s.side && st.timer[i] <= STUD.BUD_GROW_S * 0.5;
+  if (!sat || env.reducedMotion) { if (r.breathAt <= tick) r.breathAt = nextAt(tick, st.seed[i], 7, STUD.BREATH0, STUD.BREATH1); r.breathEnd = -1; }
+  else if (tick >= r.breathAt && tick >= r.breathEnd) {
+    if (breathNear(env, i)) r.breathAt = tick + 20 + (hashU32(st.seed[i], tick, 0xb4) % 21);
+    else {
+      r.breathEnd = tick + STUD.BREATH_T0 + (hashU32(st.seed[i], tick, 0xb5) % (STUD.BREATH_T1 - STUD.BREATH_T0 + 1));
+      r.breathAt = nextAt(tick, st.seed[i], 7, STUD.BREATH0, STUD.BREATH1);
+    }
+  }
   if (env.reducedMotion) { r.slot = goal > 2 ? 2 : goal; r.slotV = 0; return; }
   // slot: spring f 6 Hz, z 0.8 (the joint eases; the stamps change whole)
   const w = 2 * Math.PI * 6, z = 0.8;
@@ -811,13 +908,18 @@ function draw(i: number, env: DrawEnv): void {
   if (st.timer[i] > STUD.BUD_GROW_S * 0.5) {
     drawn = slot > 1 && !s.wet ? BUD_OPEN : BUD_SHUT;
     env.layer.blit(drawn, 3, 3, x - 1, y - 1, flip, RAMP);
+  } else if (beh === B.FALLEN) {
+    // MOTION 3.3: thrown and lying on its side, SIDE_SHUT (never rotated), the landing's 1 px bounce
+    const g = SIDE_SHUT;
+    env.layer.blit(g, 6, 4, x - 2, y - 1 - (s.bounce > 0 && !env.reducedMotion ? 1 : 0), st.facing[i] < 0, RAMP);
+    drawn = g;
   } else if (s.side || asleep) {
     const g = asleep ? SLEEP : slot < 0.5 || s.wet ? SIDE_SHUT : (s.sideStep & 1) ? SIDE_B : SIDE_A;
     // the ground point is the floor under it: the pattern's bottom row sits on it
     env.layer.blit(g, 6, 4, x - 2, y - 1, flip, RAMP);
     drawn = g;
   } else {
-    const slit = r !== null && r.clampK >= 5 && !env.reducedMotion;
+    const slit = r !== null && ((r.clampK >= 5 && !env.reducedMotion) || (beh === B.SIT && tick < r.breathEnd));
     const g = slit ? SLIT : s.wet ? SHUT : slot >= 2.25 ? WIDE : slot >= 1.5 ? OPEN : slot >= 0.5 ? NARROW : SHUT;
     env.layer.blit(g, 5, 5, x - 2, y - 2, false, RAMP);
     drawn = g;
@@ -864,7 +966,7 @@ function enter(i: number, env: SimEnv): void {
     goal: -1, gx: x, gy: y, hop: 1 + (st.seed[i] % period), site: -1, discT: 0, discR: STUD.DISC_R0,
     clampT: 0, l1: 0, l2: 0, pryT: -1, fallV: 0, rightT: 0, meetT: 0, awayX: x, awayY: y, awayT: 0,
     starve: 0, wet: env.water.depth(x, y) >= 0, wade: false, hopped: 99, hopTick: -1, sideStep: 0, side: false,
-    hopPeriod: period, hopDx: 0, hopDy: 0, ear: makeEar(), felt: -1, hush: false, climbNone: -1,
+    hopPeriod: period, hopDx: 0, hopDy: 0, ear: makeEar(), felt: -1, hush: false, climbNone: -1, pullDx: st.facing[i] < 0 ? -1 : 1, bounce: 0,
     bestD: 0, bestT: 0, bestGx: x, bestGy: y, scores: new Float32Array(NB),
   };
   st.sim[i] = sim;
@@ -917,6 +1019,16 @@ function exitRooms(nav: Nav, room: number): void {
  *  empty, 0 at STUD.BUD_K of the clamp's ceiling. Bodies and counts alike. */
 function budRoom(env: SimEnv, eco: Ecology): number {
   return clamp01(1 - eco.total(env, SPECIES.STUD) / (STUD.BUD_K * eco.clampMax(SPECIES.STUD)));
+}
+
+/** EB4: the room's grazing (seam and rivet biomass, summed) per Stud in it, the bud among them:
+ *  budding needs STUD.BUD_FOOD of it, so a room's Studs are held by its food, not only by its cap
+ *  (r10's eight colonies fed ten Studs at round 2's bite and starved them at a larger one). */
+function foodPer(env: SimEnv, eco: Ecology, room: number): number {
+  const sites = eco.sites(room);
+  let f = 0;
+  for (let k = 0; k < sites.length; k++) if (sites[k].kind !== 'string') f += eco.biomass[room * MAX_SITES + sites[k].index];
+  return f / (eco.roomTotal(env, room, SPECIES.STUD) + 1);
 }
 
 /** Per sim: each room's CREATURES.md 4.1 maximum of Studs, read once (eco.roomRange makes a new
@@ -1015,14 +1127,14 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
       let dest = -1, destCost = Infinity;
       const lt = nav.local(id, body, step);
       if (below) {
-        // the knock (EB4, R13): the nearest dry node above the crust in its own range, a node with a
-        // grazing site first, one or two to a node (never all to one tile)
+        // the knock (EB4, R13, R16): the nearest dry node two tiles or more above the crust in its
+        // own range, a perch or a grazing site first, one or two to a node (never all to one tile)
         for (let m = 0; m < nk; m++) {
           const t = nav.anchor(ids[m], body);
-          if (t < 0 || lt[m] === Infinity || nav.depthAt(room, t, step) >= 0 || Math.floor(t / COLS) >= crust) continue;
+          if (t < 0 || lt[m] === Infinity || nav.depthAt(room, t, step) >= 0 || Math.floor(t / COLS) > crust - 2) continue;
           const held = eco.counts[ids[m] * SPECIES_COUNT + sp];
           if (held >= STUD.NODE_MAX) continue;
-          const c = lt[m] + (isFood(eco, nav, room, ids[m]) ? 0 : 5) + held * 3;
+          const c = lt[m] + (isPerch(nav, ids[m]) || isFood(eco, nav, room, ids[m]) ? 0 : 5) + held * 3;
           if (c < destCost) { destCost = c; dest = ids[m]; }
         }
       } else {
@@ -1037,7 +1149,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         // drain, as a body does (the same rule; r31 has no site above its crust)
         if (climb && !food && fall <= 0) R += (dt / STUD.HUNGER_S) * (1 - STUD.CLAMP_DRAIN);
         if (food) {
-          const want = n * g * BITE.GRAZE * dt;
+          const want = n * g * grazeRate(b, room) * dt;
           const took = eco.graze(room, s, want);
           R += (want > 0 ? took / want : 0) * g * BITE.RESTORE * b * dt;
         } else if (fall > 0) {
@@ -1045,15 +1157,20 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
         }
         // a better site within reach, never onto a node that holds NODE_MAX already
         const here = food ? b / n : fall > 0 ? fall : -1;
-        let best = here + 0.05 - (n > STUD.NODE_MAX ? 1 : 0);
+        // EB4: a count keeps to its patch until it is grazed well down (STICK), as a body keeps to
+        // its disc, so the pressure falls on a few colonies a tide and darkens them, instead of
+        // shaving every site of the room evenly (round 2: 12 of 214 sites ever under 0.6)
+        let best = here + (food && b > STUD.LEAVE_STICK_B ? STUD.STICK : 0.05) - (n > STUD.NODE_MAX ? 1 : 0);
         for (let m = 0; m < nk; m++) {
           if (ids[m] === id || scoreBuf[m] === -Infinity || lt[m] === Infinity) continue;
           if (eco.counts[ids[m] * SPECIES_COUNT + sp] >= STUD.NODE_MAX) continue;
           const sc = scoreBuf[m] - lt[m] / 200;
           if (sc > best) { best = sc; dest = ids[m]; destCost = lt[m]; }
         }
-        if (dest < 0 && !food && fall <= 0 && !climb) {
-          // nothing here: the nearest fed site through an exit
+        // EB7: nothing here, or a grazed-out site shared too many ways while the reserve runs low
+        // (r32's dry sites held four Studs on a site at the 0.20 floor, every other dry node full,
+        // and they starved there): the nearest fed site through an exit
+        if (dest < 0 && !climb && ((!food && fall <= 0) || (food && R < STUD.LEAVE_R && here < STUD.LEAVE_B))) {
           exitRooms(nav, room);
           for (let q = 0; q < nbN; q++) {
             const nb = nbRooms[q];
@@ -1071,7 +1188,7 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           }
         }
         // bud
-        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && chance(rng, ((dt * n) / STUD.BUD_S) * budK)) {
+        if (food && R > 0.9 && b > 0.6 && !eco.noBreed(sp) && foodPer(env, eco, room) > STUD.BUD_FOOD && chance(rng, ((dt * n) / STUD.BUD_S) * budK)) {
           if (eco.roomTotal(env, room, sp) < capOf(eco, room) && eco.total(env, sp) < eco.clampMax(sp)) {
             eco.counts[ci] = n + 1;
             R = (R * n + 0.5) / (n + 1) - 0.1;
@@ -1080,7 +1197,18 @@ function abstractCount(room: number, env: SimEnv, dt: number): void {
           }
         }
       }
-      if (dest >= 0 && chance(rng, Math.min(1, (dt * n) / Math.max(2, destCost)))) {
+      if (below && dest >= 0) {
+        // R16: the climb is the walk a body would make. The count sets off at the knock and arrives
+        // when its travel time has passed (no coin toss, whose long tail left a quarter of a room
+        // below the crust); as many as the perch has room for go together
+        if (knockAge(env) >= destCost * STUD.ALARM_HOP) {
+          eco.reserves[ci] = clamp01(R);
+          eco.moveCount(id, dest, sp, Math.max(1, Math.min(n, STUD.NODE_MAX - eco.counts[dest * SPECIES_COUNT + sp])));
+          n = eco.counts[ci];
+          if (n <= 0) continue;
+          R = eco.reserves[ci];
+        }
+      } else if (dest >= 0 && chance(rng, Math.min(1, (dt * n) / Math.max(2, destCost)))) {
         eco.reserves[ci] = clamp01(R);
         eco.moveCount(id, dest, sp, 1);
         const rb = nav.nodes[dest].room;

@@ -228,6 +228,9 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     return true;
   };
   const released = new Int32Array(SPECIES_COUNT);
+  // R16 (EB5): hunters of the opening stock that found no lair with prey wait; each low slack a
+  // lair whose room holds a raft takes one ("the third lair fills once r21 holds a raft")
+  const waiting = new Int16Array(SPECIES_COUNT);
 
   const release = (env: SimEnv, eco: EcoEcology, nav: EcoNav, species: number, why: string, forced = true): boolean => {
     const rng = env.rng.world;
@@ -377,7 +380,7 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
     }
     for (let s = 1; s < SPECIES_COUNT; s++) {
       if (!inPlay[s] || COUNTED(s)) continue;
-      for (let k = 0; k < stock[s]; k++) release(env, eco, nav, s, 'opening stock', k < clampMin[s]);
+      for (let k = 0; k < stock[s]; k++) if (!release(env, eco, nav, s, 'opening stock', k < clampMin[s])) waiting[s]++;
     }
     for (let s = 1; s < SPECIES_COUNT; s++) if (inPlay[s]) {
       eco.log.push(env.tick, `stock ${speciesName(s)} ${total(env, eco, s)} (clamp ${clampMin[s]}-${clampMax[s]}${share[s] < 1 ? `, share ${share[s].toFixed(2)} of the map` : ''})`);
@@ -439,6 +442,9 @@ export function createDirector(def: WorldDef, table: NodeTable): Director {
           for (let k = n; k < clampMin[s]; k++) if (!release(env, eco, nav, s, `under the clamp: ${k} < ${clampMin[s]}`)) break;
           continue;
         }
+        // the opening stock's waiting hunter takes a lair whose room now holds a raft (LAIR_PREY
+        // Floats), at low slack only, and never in view; it is the opening stock, not a release
+        if (waiting[s] > 0 && tide.phase === PHASE.LOW_SLACK && release(env, eco, nav, s, 'opening stock', false)) waiting[s]--;
         // a dead hunter comes back from its lair after two tides
         const dc = deathCycle[s];
         if (dc.length && tide.cycle - dc[0] >= 2) {

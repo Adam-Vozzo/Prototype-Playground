@@ -268,13 +268,16 @@ rel_amber = relief(hmap, PLX, PLY, 0.8)
 rel_food = relief(hmap, 176, 150, 1.1, lo=0.3, hi=2.3)
 rel_sh = relief(hmap, X - SLOPE * 200, Y - 200, 0.7)
 
+# R15: every light stops at the line. Nothing lands on the wall behind the sheet: what shows
+# through the water is the ambient floor (the water's own light, the shaft's included, is the wet rule's)
+under = (Y > YS) & (X >= WATER_X0)
 scene, owner = light_families(alb, [
-    (sh_wall * 1.2 * k_layer * rel_sh, STONE, SAT['grate'], FAMILY_CAP['grate']),
-    (food_I * k_layer * rel_food, FOOD, SAT['food'], FAMILY_CAP['food']),
-    (amber_I * 3.0 * k_layer * rel_amber, AMBER, SAT['amber'], FAMILY_CAP['amber']),
+    (dry_light(sh_wall * 1.2 * k_layer * rel_sh, under), STONE, SAT['grate'], FAMILY_CAP['grate']),
+    (dry_light(food_I * k_layer * rel_food, under), FOOD, SAT['food'], FAMILY_CAP['food']),
+    (dry_light(amber_I * 3.0 * k_layer * rel_amber, under), AMBER, SAT['amber'], FAMILY_CAP['amber']),
 ], ambient=amb_map * k_layer)
 scene = scene * (1 + 1.3 * caus_I)[..., None]            # water light: a gain on the light that is already there
-air_light = air_field([(sh_b * 1.2, STONE), (food_I, FOOD), (amber_I * 3.0, AMBER)])
+air_light = air_field([(sh_b * 1.2, STONE), (food_I, FOOD), (amber_I * 3.0, AMBER)]) * ~under[..., None]
 
 # =========================================================================
 # 6. FAR HALLS: flat steps. Pale where the long hall has its own grates, ink behind the gate
@@ -303,10 +306,10 @@ for s in studs:
 # =========================================================================
 # 8. WATER: the wet rule, in the sill pool
 # =========================================================================
-under = (Y > YS) & (X >= WATER_X0)
 steps, murk_s, murk_t = wet_layers(is_far, machine, far_step)    # the layers behind the water
 img, wi = wet_water(img, under, YS, BED - YS, S, solid, sdepth, steps=steps, murk=(murk_s, murk_t), shaft01=sh_on,
-                    food01=food_I, actors=actor)             # a 25 px column: the sheet (tau 0)
+                    food_lev=np.zeros((H, W), int), actors=actor)    # a 25 px column: the sheet (tau 0). R15: no
+                                                                     # emitter stands in this water, so no food shows in it
 wband = wi['band']
 
 hulls = np.any([f['hull'] for f in floats], axis=0)
@@ -331,7 +334,7 @@ img = np.where(fg[..., None], lin('K0'), img)            # foreground last
 emis = flora_emission(np.zeros((H, W, 3)), dim=seam | bloom | lip | rib_seam, mid=button | bead, hot=bud | hot | bead_hot)
 emis = actor_emission(emis, grazers, pl)
 emis = np.where(fg[..., None], 0, emis)
-img = img + halo(emis, (solid & (sdepth >= 1)) | fg | lt['body'] | pl['body'])
+img = img + halo(emis, (solid & (sdepth >= 1)) | fg | lt['body'] | pl['body'], under=under)
 
 img = tonemap(img, 1.0)
 lut_id = under.astype(int)

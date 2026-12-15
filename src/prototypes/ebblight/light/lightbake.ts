@@ -21,6 +21,13 @@
 //            stretches the machine's pool nor dims it.
 //            The map is the light ABOVE the line: the composite and the light field cut every
 //            pool at the line (RULINGS R15).
+//            Round 3 (RULINGS R16, "food light in air is pools, not fields"): a solved part is
+//            shaped by the distance to its nearest emitter (POOL_SHAPE: its fourth band only
+//            near a head, its third within 40 px), a part that grows wholly below a tidal room's
+//            crust dies above the crust, and in the upper works a machine's colony is lit as a
+//            seam (compact pools round its heads) instead of the wide area light. A pool also dims
+//            as its colony drowns: that is a gain per group at draw time (light/lightfield.ts,
+//            gfx/airshare.ts), never a new solve. The den room's shaft is capped (DEN_SHAFT_CAP).
 // Bleed groups (slots 3-6) take the open border pixels of their side's exits as emitters, and
 // their `weights` (the share of each neighbour pool A-C that reaches the opening, ENGINE.md 4.5)
 // come from the world data alone, so no room's bake depends on another's.
@@ -55,6 +62,9 @@ const FALL = { stone: [0.92, 230], ash: [0.95, 260] } as const;
 const SHAFT_EDGE = 0.05;                     // bands(edge=0.05) in both scripts
 const SHADOW_OFF = [-3, 5] as const;         // eblib.shift(machine, -3, 5)
 const SHADOW_K = 0.45;                       // shaft x 0.45 in the machine's shadow
+/** Round 3 (AD6, the den row's 1 % above L* 50): the den room's shaft stops under its middle step
+ *  (A3 on ashlar; its top step was A4 and carried r00 to 1.15 %). ref-4 has no shaft at all. */
+const DEN_SHAFT_CAP = 0.55;
 
 /** Ambient (ENGINE.md 4.1 row 1). Tidal and drowned rooms: ref1_gallery.py 5a, ref2_cistern.py 5a.
  *  Upper works: ref3_pumphall.py 5a (a brighter hall under open grates; the wall right round the
@@ -251,7 +261,25 @@ export { lineRow as ambientLine, hallCentres as ambientHalls };
 /* ---------- food groups ---------- */
 
 /** How a group is solved (eblib.pool arguments). */
-export interface PoolParams { reach: number; n: number; gain: number; soften: number; seed: number; kind: string }
+export interface PoolParams {
+  reach: number; n: number; gain: number; soften: number; seed: number; kind: string;
+  /** Round 3 (AD7, pools not fields): shape the solved map by the distance to the part's nearest
+   *  emitter (POOL_SHAPE). Absent: the map is left as solved (a bleed group, the tools). */
+  shape?: boolean;
+  /** Round 3 (AD7, "stop at the crust"): the room px row above which the part's light dies
+   *  (a part that grows wholly below a tidal room's crust), or absent. */
+  topY?: number;
+}
+
+/** Round 3 (RULINGS R16, "food light in air is pools, not fields"; ART_BIBLE 3: "food-lit surfaces
+ *  are V3/V4 within 40 px of food, V2 beyond"). A solved map is cut by the distance to the nearest
+ *  emitter of its part: the fourth pool band and up only within HEAD px of a head, the third only
+ *  within NEAR px, so far from its heads a pool is at its second band at most. Both caps trade a
+ *  band for the next one down, and sit just under the POOL_CUTS they keep a texel below. (Tighter
+ *  pairs were tried for the upper works, 6/16 and 5/9: where heads stand every 10 to 15 px, as in
+ *  r20's gauge loft, every texel is near one, so they changed under 0.1 % of the frame.)
+ *  TOP_FADE: px over which a part dies above `topY`. */
+export const POOL_SHAPE = { HEAD: 10, NEAR: 40, TOP_FADE: 6 } as const;
 
 /** The pool arguments of the reference scripts, chosen from what the group's emitters stand on:
  *  - a colony on a machine (most emitters on L2): the recessed-gate pool, a wide soft area light
@@ -266,6 +294,11 @@ export interface PoolParams { reach: number; n: number; gain: number; soften: nu
  *  1.6 for its own albedo; at those gains the engine's machine plates in r22 and r32 go past V5 (more
  *  than 1.2 % over L* 70), so the gains are cut back until no still loses a check (measured). */
 const REF6_GAIN = { machine: 1.2, wall: 1.5 } as const;
+/** The upper works' leaks (ref3_pumphall.py: gain 1.9 and 2.3 on seam networks 80 px wide). The
+ *  engine's colonies are compact (a site is one tile), so at 2.0 every pool stood at its cap from
+ *  jamb to jamb; round 3 (AD7) brings it down until a pool falls off round its heads. */
+const UPPER_GAIN = 2.0;
+const UPPER_MACHINE_REACH = 28;
 
 /** Round 2 polish (RULINGS R13): "a colony's light rises more slowly than its pixel count". A
  *  part's strength is sqrt(pixels / FULL), 1 from FULL pixels on: its gain is the painters' gain
@@ -291,16 +324,25 @@ export function poolParams(kind: LightGroup['kind'], room: RoomDef, g: number, p
   const upper = room.biome === 'upper';
   // a colony on the machine (a sprout is never one: it is one tile, and a machine-sized area
   // light would be far too wide for it)
-  if (part === 'machine' && kind !== 'sprout') {
+  // Round 3 (AD7): in the upper works a machine's colony is lit as a wall seam, compact pools round
+  // its heads (ref-3's wheel: a glow that hugs the rim colony), not as the wide soft area light
+  // that washed r20's wheel and the pier behind it and r30's drum (V family 16.3 % and 16.9 % of the
+  // frame against ref-3's 8.2 %)
+  if (part === 'machine' && kind !== 'sprout' && !upper) {
     const k = strengthOf(total, STRENGTH.FULL_MACHINE);
-    return { reach: grow(Math.max(24, Math.min(72, Math.round(0.8 * span))), k), n: 56, gain: (ref6 ? REF6_GAIN.machine : 0.8) * k, soften: 7, seed, kind: 'machine' };
+    return { reach: grow(Math.max(24, Math.min(72, Math.round(0.8 * span))), k), n: 56, gain: (ref6 ? REF6_GAIN.machine : 0.8) * k, soften: 7, seed, kind: 'machine', shape: true };
   }
   // a seam colony on the wall, a bead-string, and a colony seeded in play (R13: lit as a wall
   // seam whatever it grew on)
   const k = strengthOf(total, STRENGTH.FULL_WALL);
+  if (part === 'machine' && kind !== 'sprout') {
+    // the upper works' machine colony (round 3): a seam pool with a longer skirt
+    return { reach: grow(UPPER_MACHINE_REACH, k), n: 56, gain: UPPER_GAIN * k, soften: 4, seed, kind: 'machine', shape: true };
+  }
   return {
     reach: grow(Math.max(12, Math.min(22, Math.round(12 + 0.2 * span))), k), n: total > 300 ? 40 : 24,
-    gain: (upper ? 2.0 : ref6 ? REF6_GAIN.wall : 1.15) * k, soften: 2.5, seed, kind: part === 'string' ? 'strings' : kind === 'sprout' ? 'sprout' : 'wall',
+    gain: (upper ? UPPER_GAIN : ref6 ? REF6_GAIN.wall : 1.15) * k, soften: 2.5, seed, kind: part === 'string' ? 'strings' : kind === 'sprout' ? 'sprout' : 'wall',
+    shape: true,
   };
 }
 
@@ -472,8 +514,9 @@ export function bleedWeights(world: WorldGrid, occ: Uint8Array, room: RoomDef, s
 /** eblib.bands(sh_fall, SHAFT_CUTS, SHAFT_VALS, edge=0.05) into light.g: the ordered dither is
  *  limited by the local gradient (np.gradient), so a shallow field still ends in a crisp edge. Then
  *  the machine's offset shadow: x 0.45 on a non-machine pixel that the L2 mask shifted by (-3, 5)
- *  covers. `field` is W x H, 0..1, before banding. */
-export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Array): void {
+ *  covers. `field` is W x H, 0..1, before banding.
+ *  `cap` (round 3): the brightest step the room's shaft may show (the den room's: DEN_SHAFT_CAP). */
+export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Array, cap = 1): void {
   const layerAt = (x: number, y: number) => geom[(y * W + x) * 4 + 3] & GEOM.LAYER_MASK;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, f = field[i];
@@ -482,7 +525,7 @@ export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Arr
     const gx = x === 0 ? field[i + 1] - f : x === W - 1 ? f - field[i - 1] : (field[i + 1] - field[i - 1]) / 2;
     const gy = y === 0 ? field[i + W] - f : y === H - 1 ? f - field[i - W] : (field[i + W] - field[i - W]) / 2;
     const e = Math.min(SHAFT_EDGE, Math.hypot(gx, gy));
-    let v = band(f + (bayer(x, y) - 0.5) * e * 2, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS);
+    let v = Math.min(cap, band(f + (bayer(x, y) - 0.5) * e * 2, LIGHT.SHAFT_CUTS, LIGHT.SHAFT_VALS));
     if (v > 0 && layerAt(x, y) !== LAYER.MACHINE) {
       const sx = x - SHADOW_OFF[0], sy = y - SHADOW_OFF[1];
       if (sx >= 0 && sy >= 0 && sx < W && sy < H && layerAt(sx, sy) === LAYER.MACHINE) v *= SHADOW_K;
@@ -491,10 +534,45 @@ export function bandShaft(field: Float32Array, geom: Uint8Array, light: Uint8Arr
   }
 }
 
-export interface PoolScratch { field: Float32Array; tmp: Float32Array; texAir: Uint8Array }
+export interface PoolScratch { field: Float32Array; tmp: Float32Array; texAir: Uint8Array; dist?: Float32Array }
 export const poolScratch = (): PoolScratch => ({
   field: new Float32Array(FOOD_W * FOOD_H), tmp: new Float32Array(FOOD_W * FOOD_H), texAir: new Uint8Array(FOOD_W * FOOD_H),
+  dist: new Float32Array(FOOD_W * FOOD_H),
 });
+
+/** Round 3 (AD7): the distance in px from every map texel to the nearest emitter of a part, a
+ *  two-pass 3-4 chamfer on the half-resolution grid (within 8 % of the true distance). */
+function emitterDistance(xs: readonly number[], ys: readonly number[], dist: Float32Array): void {
+  const BIG = 1e6;
+  dist.fill(BIG);
+  for (let k = 0; k < xs.length; k++) {
+    const i = xs[k] >> 1, j = ys[k] >> 1;
+    if (i >= 0 && j >= 0 && i < FOOD_W && j < FOOD_H) dist[j * FOOD_W + i] = 0;
+  }
+  const A = 2, B = 2.83;                       // one texel is 2 px: straight and diagonal steps
+  for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
+    const t = j * FOOD_W + i;
+    let d = dist[t];
+    if (i > 0 && dist[t - 1] + A < d) d = dist[t - 1] + A;
+    if (j > 0) {
+      if (dist[t - FOOD_W] + A < d) d = dist[t - FOOD_W] + A;
+      if (i > 0 && dist[t - FOOD_W - 1] + B < d) d = dist[t - FOOD_W - 1] + B;
+      if (i < FOOD_W - 1 && dist[t - FOOD_W + 1] + B < d) d = dist[t - FOOD_W + 1] + B;
+    }
+    dist[t] = d;
+  }
+  for (let j = FOOD_H - 1; j >= 0; j--) for (let i = FOOD_W - 1; i >= 0; i--) {
+    const t = j * FOOD_W + i;
+    let d = dist[t];
+    if (i < FOOD_W - 1 && dist[t + 1] + A < d) d = dist[t + 1] + A;
+    if (j < FOOD_H - 1) {
+      if (dist[t + FOOD_W] + A < d) d = dist[t + FOOD_W] + A;
+      if (i < FOOD_W - 1 && dist[t + FOOD_W + 1] + B < d) d = dist[t + FOOD_W + 1] + B;
+      if (i > 0 && dist[t + FOOD_W - 1] + B < d) d = dist[t + FOOD_W - 1] + B;
+    }
+    dist[t] = d;
+  }
+}
 
 /** eblib.pool(emit, r, occ, n, seed, gain, soften, raw=True) at half resolution, into one food map
  *  (0..255 = 0..1). Emitters are room px; geom.b is the distance field; `bit` the poolMask bit (0:
@@ -568,9 +646,20 @@ export function* poolMap(geom: Uint8Array, poolMask: Uint8Array, bit: number, xs
   const k = pp.gain / Math.max(1, pick.length);
   for (let t = 0; t < field.length; t++) field[t] *= k;
   yield* blurFieldSteps(field, tmp, pp.soften / 2);   // soften is in px; the map is half resolution
+  // round 3 (AD7): pools, not fields
+  const dist = pp.shape ? sc.dist ?? (sc.dist = new Float32Array(FOOD_W * FOOD_H)) : null;
+  if (dist) { emitterDistance(xs, ys, dist); yield 1; }
+  const capHead = LIGHT.POOL_CUTS[3] - 0.012, capNear = LIGHT.POOL_CUTS[2] - 0.012;
+  const topY = pp.topY ?? -1;
   for (let j = 0; j < FOOD_H; j++) for (let i = 0; i < FOOD_W; i++) {
     const t = j * FOOD_W + i;
     let v = texAir[t] ? field[t] : 0;
+    if (v > 0 && dist) {
+      const d = dist[t];
+      if (d > POOL_SHAPE.NEAR) { if (v > capNear) v = capNear; }
+      else if (d > POOL_SHAPE.HEAD && v > capHead) v = capHead;
+      if (topY >= 0) { const up = topY - (2 * j + 1); if (up > 0) v *= up >= POOL_SHAPE.TOP_FADE ? 0 : 1 - up / POOL_SHAPE.TOP_FADE; }
+    }
     if (v > 0 && bit) {
       const p0 = 2 * j * W + 2 * i;
       if (!((poolMask[p0] | poolMask[p0 + 1] | poolMask[p0 + W] | poolMask[p0 + W + 1]) & bit)) v = 0;
@@ -642,7 +731,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
         if ((y & 3) === 3) yield y / H;
       }
     }
-    bandShaft(shaft, bake.geom, bake.light);
+    bandShaft(shaft, bake.geom, bake.light, room.biome === 'den' ? DEN_SHAFT_CAP : 1);
     yield 1;
   }
 
@@ -660,6 +749,7 @@ export function createLightBaker(world: WorldGrid): LightBaker {
     // keeps it in a bay (groups 8-11 have none in the 8-bit mask anyway)
     const bit = grp.kind === 'sprout' || g >= 8 ? 0 : 1 << g;
     const ox = room.col * W, oy = room.row * H;
+    const crustY = room.biome === 'tidal' && typeof room.tideHigh === 'number' ? room.tideHigh * TILE : -1;
     // R13: every part by itself, the brightest of them at each texel: the body, then each string
     map.fill(0);
     const bodyPart: PoolPart = em.onMachine >= em.offMachine ? 'machine' : 'wall';
@@ -669,6 +759,13 @@ export function createLightBaker(world: WorldGrid): LightBaker {
       partX.length = 0; partY.length = 0;
       for (let i = 0; i < list.length; i += 2) { partX.push(list[i]); partY.push(list[i + 1]); }
       const pp = poolParams(grp.kind, room, g, k === 0 ? bodyPart : 'string', partX.length, spanOf(list));
+      // round 3 (AD7, "stop at jambs, lip and crust"): a part that grows wholly below a tidal room's
+      // crust keeps its light below it (r11: the gate's pool no longer climbs over the hand-wheel)
+      if (crustY >= 0 && pp.shape) {
+        let top = H;
+        for (let i = 0; i < partY.length; i++) if (partY[i] < top) top = partY[i];
+        if (top >= crustY) pp.topY = crustY;
+      }
       yield 0;
       yield* poolMap(bake.geom, bake.poolMask, bit, partX, partY, pp, ox, oy, part, scratch);
       for (let t = 0; t < map.length; t++) if (part[t] > map[t]) map[t] = part[t];

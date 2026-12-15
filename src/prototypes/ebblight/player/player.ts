@@ -33,9 +33,16 @@
 //   - Doors: pressing into a shut door tile flush against the box emits { kind: 'push', id, from }
 //     (from = the side of the door the player is on); world/movers.ts opens r22's flap after an
 //     unbroken push of 24 ticks. A door that shuts on the box puts the body out (unstick).
+// Round 3 (Y3; world critic's WD2, motion critic's CM2):
+//   - A rider is carried down as well as up: the solid mover under the feet is left out of the
+//     collision for its own carry (r21's crosshead dropped away from its rider on every downstroke,
+//     which fell 0 to 3 px behind it and could not jump until it landed again).
+//   - The pose publishes what Eat is doing (growth or a Stud, the tick of its cycle, the bites
+//     taken) and the ticks since a swim burst, for the rig's feeding and burst poses. Bookkeeping
+//     only: the physics trace is the same with the rig on and off (R14).
 import {
   BITE, COLS, DT, MAP_COLS, MAX_SITES, PLAYER_BODY, PLAYER_MOVE, ROWS, SPECIES, TILE, TILE_ID, WHO,
-  type Input, type Player, type PlayerView, type Side, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
+  type Input, type Mover, type Player, type PlayerView, type Side, type SimEnv, type SoundTag, type WorldDef, type WorldGrid,
 } from '../contracts';
 import { createRig, type BodyPose, type PoseName } from './rig';
 
@@ -130,6 +137,10 @@ export function createPlayer(): PlayerSim {
   let eat_s = 0, prey = -1, floatTouch = -999, floatId = -1;
   let starve_s = 0, dead_s = 0, skipStoreCheck = true;
   let wakeDen = 0, god = false;
+  // round 3 (CM2): what the rig is shown of eating and the burst (bookkeeping only: nothing here
+  // is read back by the physics, so the trace is the same with the rig on or off)
+  let eatKind = 0, eatClock = 0, bites = 0, bitThisTick = false, bitLastTick = false;
+  let burstStarted = false, burstT = 999;
   // world caches
   let denWorld: WorldGrid | null = null;
   let denOf: Int8Array | null = null;                 // per world tile: den index, -1 none
@@ -139,6 +150,8 @@ export function createPlayer(): PlayerSim {
   let haveWorld = false;
 
   const solidPx = (tx: number, ty: number) => W.solid(tx, ty, WHO.PLAYER);
+  // round 3 (WD2): the mover a rider is being carried down by is not in the way of its own carry
+  let carrier: Mover | null = null;
   const blocked = (x0: number, y0: number, x1: number, y1: number): boolean => {
     const tx0 = Math.floor(x0 / TILE), tx1 = Math.floor((x1 - EPS) / TILE);
     const ty0 = Math.floor(y0 / TILE), ty1 = Math.floor((y1 - EPS) / TILE);
@@ -146,6 +159,7 @@ export function createPlayer(): PlayerSim {
     const ms = W.movers;
     for (let i = 0; i < ms.length; i++) {
       const m = ms[i];
+      if (m === carrier) continue;
       if (m.solid && x0 < m.x + m.w && x1 > m.x && y0 < m.y + m.h && y1 > m.y) return true;
     }
     return false;
@@ -460,7 +474,7 @@ export function createPlayer(): PlayerSim {
             const l = Math.hypot(mx, my);
             const ux = l > 0.1 ? mx / l : facing, uy = l > 0.1 ? my / l : 0;
             vx = ux * BURST; vy = uy * BURST;
-            burst_s = BURST_T; burstCd_s = BURST_CD; buffer = 0;
+            burst_s = BURST_T; burstCd_s = BURST_CD; buffer = 0; burstStarted = true;
             sound(env, 'burst', 0.5);
           }
         }
@@ -763,13 +777,25 @@ export function createPlayer(): PlayerSim {
     half(input, env, DT / 2, true);
     half(input, env, DT / 2, false);
     pressDoors(input, env);
-    // riders: a solid mover under the feet carries the body
+    // riders: a solid mover under the feet carries the body. Round 3 (WD2): on the way down too.
+    // The mover stands this tick where it ended the last (world/movers.ts steps it before the
+    // player) and its vy is this tick's move, so a body carried down would meet the deck's own
+    // box: the carrier is left out of the collision for its carry, and the rider ends the tick
+    // on the deck's new top (round 2's rider fell 0 to 3 px behind r21's crosshead on every
+    // downstroke and could not jump until it landed again)
     if (mode === 'ground') {
       const feet = by + bh;
       for (const m of W.movers) {
-        if (m.solid && Math.abs(m.y - feet) < 0.5 && bx < m.x + m.w && bx + bw > m.x) { moveX(m.vx * DT); moveY(m.vy * DT, true); break; }
+        if (m.solid && Math.abs(m.y - feet) < 0.5 && bx < m.x + m.w && bx + bw > m.x) {
+          carrier = m;
+          moveX(m.vx * DT); moveY(m.vy * DT, true);
+          carrier = null;
+          break;
+        }
       }
     }
+    burstT = burstStarted ? 0 : Math.min(999, burstT + 1);
+    burstStarted = false;
 
     glowAndReserve(input, env);
     eat(input, env);
@@ -839,7 +865,19 @@ export function createPlayer(): PlayerSim {
     } else starve_s = 0;
   };
 
+  /** Eat, then what the rig is shown of it (round 3, CM2): the kind (0 none, 1 growth, 2 a Stud),
+   *  the ticks into its cycle (t0 the first tick, and the tick after each bite of growth) and the
+   *  bites taken since Eat was pressed. */
   const eat = (input: Input, env: SimEnv) => {
+    bitThisTick = false;
+    eatInner(input, env);
+    const kind = mode === 'dead' || mode === 'curl' || stun_s > 0 || !input.eat ? 0 : prey > 0 ? 2 : 1;
+    if (kind !== eatKind) { eatClock = 0; if (kind !== 1) bites = 0; }
+    else if (bitLastTick && kind === 1) { eatClock = 0; bites++; }
+    else eatClock++;
+    eatKind = kind; bitLastTick = bitThisTick;
+  };
+  const eatInner = (input: Input, env: SimEnv) => {
     if (mode === 'dead' || mode === 'curl' || stun_s > 0) { eat_s = 0; prey = -1; return; }
     const st = env.store;
     const sx = mode === 'wall' || mode === 'ladder' ? bx + bw / 2 : facing > 0 ? bx + bw : bx;
@@ -880,7 +918,7 @@ export function createPlayer(): PlayerSim {
     }
     // growth: one bite (a 2 px nick) per 0.5 s held, where a site's growth is within reach
     if (eat_s < EAT_GROWTH_T) return;
-    eat_s = 0;
+    eat_s = 0; bitThisTick = true;
     const room = env.view.room;
     const col = room % MAP_COLS, row = Math.floor(room / MAP_COLS);
     const ox = col * COLS * TILE, oy = row * ROWS * TILE;
@@ -935,6 +973,7 @@ export function createPlayer(): PlayerSim {
     pose.facing = facing; pose.side = shape === 'upright' ? facing : side;
     pose.swim = mode === 'swim';
     pose.buffer = buffer > 0 ? BUFFER - buffer + 1 : 0;
+    pose.eat = eatKind; pose.eatT = eatClock; pose.bites = bites; pose.burst = burstT;
     pose.x0 = bx; pose.y0 = by; pose.w = bw; pose.h = bh;
     pose.speed = mode === 'wall' || mode === 'ladder' ? Math.abs(vy) : Math.abs(vx);
     pose.air = mode === 'air';
@@ -945,6 +984,7 @@ export function createPlayer(): PlayerSim {
     vx = 0; vy = 0; coyote = 0; buffer = 0; dropTicks = 0; jumpRising = false; jumpCut = false; leapAir = false;
     stun_s = 0; grip_s = 0; wallLock_s = 0; burst_s = 0; burstCd_s = 0; restHold = 0;
     flash_s = 0; ember_s = 0; eat_s = 0; prey = -1; floatId = -1;
+    eatKind = 0; eatClock = 0; bites = 0; bitThisTick = false; bitLastTick = false; burstStarted = false; burstT = 999;
   };
   const placeBox = (wx: number, wy: number, s: Shape) => {
     const h = s === 'stand' ? STAND_H : LOW_H;

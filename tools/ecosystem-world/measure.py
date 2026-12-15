@@ -8,7 +8,13 @@ Owner: debug and capture (assignment 12).
 
 A still is NAME.png (320 x 180) with NAME.json beside it, written by capture.mjs: its `meta` is
 the engine's CaptureMeta (lineY per column, waterMask, bodyMask, carmineMax) and `kind` the value
-table row (low, flood, deep, upper, den: eblib.VALUE_TABLE, art bible section 3).
+table row (low, flood, flood6, deep, upper, den: eblib.VALUE_TABLE, art bible section 3).
+
+Round 3: the table was derived again from the references repainted under R15 (no pool and no wash
+under the line). 'flood' is ref-2's row (r12 and the tidal rooms at high tide); 'flood6' is new, a
+drowned room whose room file names `light ref-6` (r02, r22, r32: far halls in K), flooded with its
+line in the frame (ref-7 panels 3 and 4): capture.mjs writes such a still as 'flood' and measure()
+reads it as 'flood6'.
 
 Deep flood (bible section 3's row, ref-7 panel 5): a bottom-row room at full flood, its line in
 the room above, is measured on the 'deep' row, not on ref-2's lit tank. capture.mjs writes such a
@@ -18,7 +24,7 @@ and no lit band shows (R15: a tank lit from its lid is ref-2's picture and stays
 tidal still on the flood row whose line has not yet risen into the frame is measured as 'low' (R15).
 A 'den' still whose meta has a denMask has its value and emitter checks measured on the den region
 only (R12, R15); the other checks are the frame's. An
-explicit 'deep' in the json or on --kind is taken as given. Stills whose json has a `view` other than "final" (lights-off,
+explicit 'deep' or 'flood6' in the json or on --kind is taken as given. Stills whose json has a `view` other than "final" (lights-off,
 debug views) are listed but not measured. Pixels are named by exact palette match; any other
 colour is "??" and fails "palette only".
 
@@ -89,7 +95,9 @@ def kind_of(kind, meta, names=None, tide=None):
     - a bottom-row ('drowned') still with its line above the frame over DEEP_SHARE of the water
       columns is 'deep' (ref-7's last panel) only when no lit band shows either: a room whose
       tank is lit from its lid (W4/W5 under the lid, LIT_BAND of the frame or more) shows ref-2's
-      picture: 'tank', measured on the flood row with the crown pockets' line as on the deep row."""
+      picture: 'tank', measured on the flood row with the crown pockets' line as on the deep row;
+    - any other flooded still of a `light ref-6` room (r02, r22, r32: far halls in K), its line in
+      the frame, is 'flood6' (ref-7 panels 3 and 4); r12 (`light ref-2`) stays on 'flood'."""
     # R15, corrected: the den row is ref-4's whole-frame row (a small lit chamber in a mass of
     # section masonry). A den room (r00) is that picture and is measured on it, whole frame.
     if kind != 'flood' or meta is None:
@@ -113,6 +121,11 @@ def kind_of(kind, meta, names=None, tide=None):
         if ref == 'ref-6':
             return 'deep'
         return 'deep' if lit < LIT_BAND else 'tank'
+    # Round 3 (the value table derived again under R15): a `light ref-6` room flooded with its line
+    # in the frame has dark air over its line and far halls in K, so it is ref-7's panels 3 and 4,
+    # the 'flood6' row; `light ref-2` (r12) stays on ref-2's 'flood' row
+    if room_light(str(meta.get('room', ''))) == 'ref-6':
+        return 'flood6'
     return kind
 
 

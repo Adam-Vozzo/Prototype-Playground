@@ -9,6 +9,16 @@
 // the box. The crank points at the room's `rod` prop of kind `crank-rod` when there is one inside
 // the wheel (r20: the rod down to r21 at x 30-31), else straight up at top dead centre with its
 // rod running on to the box's top (ref-3). Node-safe, erasable syntax only.
+//
+// Round 3 (X3-movers, WD6; RULINGS R16 "the baked wheel no longer draws the part that moves"): the
+// wheel turns one revolution per beat of the Heart, so the parts that turn (the six spokes, the
+// crank web and its big end) are drawn every frame by world/movers.ts (`makeFlywheel`, the same
+// geometry: keep RIM, HUB and SPOKE in step with its `FLY`). This painter keeps what stands still
+// at 1x or carries growth: the rim with its lips, rust and rivet rows, and the hub with its ring,
+// boss and bolt circle. Where the spokes were, the wall and the bays behind show, as they do between
+// the spokes of a turning wheel. The rim's six segment seams are left out with them: a dark seam
+// that stood still under turning spokes would show the rim standing still, and a seam drawn turning
+// would cross the rivet heads that carry the growth; a plain cast rim reads the same at any angle.
 import { H, LAYER, TILE, W, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
 import { fbm } from '../../core/rng';
 import { COL, SUB, hByte, hexLin, hiddenLine, linRgb, setSub, type Lin } from '../materials';
@@ -16,7 +26,7 @@ import { COL, SUB, hByte, hexLin, hiddenLine, linRgb, setSub, type Lin } from '.
 const IRON = COL.IRON_UPPER;           // eblib '#66503f': the upper works' rusted cast iron
 const RUST = hexLin(0x7a3f24);
 const ALL = 1.5, ORGAN = 0.8;
-const RIM = 9, HUB = 11, SPOKE = 2.4, SPOKES = 6;
+const RIM = 9, HUB = 11;   // round 3: the spokes (2.4 px either side of three lines) are world/movers.ts's FLY
 const N_RIV = 56;
 
 function put(ctx: PaintCtx, x: number, y: number, c: Lin, k: number, h: number, feature: number = SUB.NONE): void {
@@ -60,37 +70,33 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
   const rodX0 = Math.round(pinX) - 2, rodX1 = rodX0 + 5, rodY1 = Math.round(pinY) - 3;
   const inRod = (x: number, y: number) => rodUp && x >= rodX0 && x < rodX1 && y >= by0 && y < rodY1;
 
-  const inWheel = (x: number, y: number): number => {   // 0 none, 1 rim, 2 hub, 3 spoke
+  const inWheel = (x: number, y: number): number => {   // 0 none, 1 rim, 2 hub (round 3: no spokes, 3)
     const px = x - cx, py = y - cy, d = Math.hypot(px, py);
     if (d >= R - RIM && d < R) return 1;
     if (d < HUB) return 2;
-    if (!(d < R - RIM / 2)) return 0;
-    for (let k = 0; k < SPOKES / 2; k++) {
-      const a = (2 * Math.PI * k) / SPOKES;
-      if (Math.abs(-px * Math.sin(a) + py * Math.cos(a)) < SPOKE) return 3;
-    }
     return 0;
   };
+  // round 3: the crank turns with the wheel, so only the no-rod case (ref-3's crank at top dead
+  // centre, with its rod up to the crown) still paints it here
+  const crankStill = rodUp;
 
   const ya = Math.max(0, Math.floor(Math.min(cy - R, by0))), yb = Math.min(H - 1, Math.ceil(cy + R));
   const xa = Math.max(0, Math.floor(cx - R)), xb = Math.min(W - 1, Math.ceil(cx + R));
   for (let y = ya; y <= yb; y++) { if ((++rowTick & 7) === 0) yield; for (let x = xa; x <= xb; x++) {
     const part = inWheel(x, y);
-    const crank = inCrank(x, y), big = inBigEnd(x, y), rod = inRod(x, y);
+    const crank = crankStill && inCrank(x, y), big = crankStill && inBigEnd(x, y), rod = inRod(x, y);
     if (!part && !crank && !big && !rod) continue;
     const px = x - cx, py = y - cy, d = Math.hypot(px, py), a = Math.atan2(py, px);
     const rim = part === 1;
     const lip = rim && (d >= R - 1.6 || d < R - RIM + 1.4);
-    const seam = rim && !lip && Math.abs(fmod(a + Math.PI / 6, Math.PI / 3) - Math.PI / 6) * d < 0.6;   // six cast segments
+    const seam = crankStill && rim && !lip && Math.abs(fmod(a + Math.PI / 6, Math.PI / 3) - Math.PI / 6) * d < 0.6;   // six cast segments
     const hubRing = d >= 9.0 && d < 11.0;
     const boss = d < 2.6;
-    // a spoke is a flanged beam: its pixels with a 4-neighbour off the wheel are its raised edges
-    const spokeEdge = part === 3 && (!inWheel(x - 1, y) || !inWheel(x + 1, y) || !inWheel(x, y - 1) || !inWheel(x, y + 1));
     const wx = ctx.ox + x, wy = ctx.oy + y;
     const rusty = fbm(wx / 2.2, wy / 46.0, 44) > 0.66 && fbm(wx / 30.0, wy / 30.0, 46) > 0.45;
     let c: Lin = IRON, k = 0.85;
     if (rusty) { c = RUST; k = 0.75; }
-    const raised = lip || (part && hubRing) || (part && boss) || big || spokeEdge;
+    const raised = lip || (part && hubRing) || (part && boss) || big;
     if (raised) { c = IRON; k = 1.9; }
     if (seam) { c = IRON; k = 0.35; }
     if (rod || (crank && !big)) { c = IRON; k = 1.25; }
@@ -110,7 +116,7 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
         const x = hx + dx, y = hy + dy;
         if (rimOnly && inWheel(x, y) !== 1) continue;
-        if (inCrank(x, y) || inBigEnd(x, y)) continue;
+        if (crankStill && (inCrank(x, y) || inBigEnd(x, y))) continue;
         put(ctx, x, y, IRON, 1.5, 3.2, SUB.RIVET);
       }
     }

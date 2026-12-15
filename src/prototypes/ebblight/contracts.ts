@@ -226,6 +226,9 @@ export interface WorldGrid {
   solid(tx: number, ty: number, who: Who): boolean;
   solidAt(wx: number, wy: number, who: Who): boolean;
   sd(wx: number, wy: number, who: Who): number; // signed distance to the nearest solid tile edge, px; exact within 15, clamped beyond
+  // Round 3 (PF4): out[0] = sd(wx, wy), out[1] = sd(wx + 0.5, wy) - sd(wx - 0.5, wy), out[2] = sd(wx, wy + 0.5) - sd(wx, wy - 0.5),
+  // the same numbers as those five calls, from one read of the tiles around the point (rope and body collisions)
+  sdGrad(wx: number, wy: number, who: Who, out: Float64Array): void;
   doorOpen(id: string): boolean;
   setDoor(id: string, open: boolean): void;
   doorAt(tx: number, ty: number): string | null;   // round 2: the id of the door whose tiles include this world tile (open or shut), else null
@@ -680,7 +683,7 @@ export interface Ecology {
 export interface NavNode {
   id: number;
   room: number;
-  kind: 'exit' | 'den' | 'site' | 'home' | 'water' | 'roost';   // 'home': a lair (a home mark). Round 2: 'roost' (the `r` mark)
+  kind: 'exit' | 'den' | 'site' | 'home' | 'water' | 'roost' | 'perch';   // 'home': a lair (a home mark). Round 2: 'roost' (the `r` mark). Round 3 (R16): 'perch', a Stud's place above the crust at the knock
   tx: number; ty: number;                       // world tiles
   link: number;                                 // exit nodes: the node on the other side; else -1
 }
@@ -692,6 +695,7 @@ export interface NavTable {
   readonly roost: Int8Array;                    // node id -> SpeciesId of a 'roost' node, else -1
   readonly gridded: Uint8Array;                 // ROOM_COUNT: 1 = the room has a real grid
   readonly back: readonly Uint8Array[];         // per room, COLS * ROWS: the back plane of each tile. 0 none, 1 brick, 2 iron, 3 copper (R2)
+  readonly perch: Uint8Array;                   // round 3 (R16): node id -> 1 for a 'perch' node (brick two tiles or more above a tidal room's crust), else 0
 }
 export interface Nav {
   readonly nodes: readonly NavNode[];
@@ -777,6 +781,12 @@ export interface Pipeline {
   readonly roomUploadBytes: number;             // PF5: the part of uploadBytes sent by hold and patch only (a room's own textures)
   readonly uploadMs: number;                    // PF3: CPU ms frame() spent on its own uploads (dynamic layer, cols) in the last frame
   isHeld(room: RoomId, bake: RoomBake): boolean;   // PF5: this bake is on the GPU now (held since its last change)
+  // ---- round 3 ----
+  // PF7 (ENGINE.md 3.2): hold() spread over frames. Each call sends one part of the room's set (albedo, geom, light,
+  // pool mask, mark, the food textures; at most 230 KB) and says whether the set is whole. A part whose layer changed
+  // since it was sent goes again. The set is claimed (and the least recent set not on screen evicted) on the first call,
+  // as hold() does; isHeld() is false until the last part is up. hold() still sends all of it at once (a cut that waits).
+  holdStep(bake: RoomBake): boolean;
 }
 export type ContextState = 'lost' | 'restored' | 'failed';
 // Round 2 (RR1): debug only, for the failure stills. 'lose': the GPU context is lost now (WEBGL_lose_context); 'restore':
@@ -917,7 +927,13 @@ export interface Stats {
     uploadBytes: Series;                        // texture bytes sent in the frame (not ms)
   };
   heap: { bytesPerFrame: number; gcDrops: number; exact: boolean } | null;   // from performance.memory; null where the browser has none. exact: precise memory info is on
-  cut: { tick: number; from: RoomId; to: RoomId; cpuMs: number; waitMs: number; uploadBytes: number; uploadsNext2: number } | null;   // the last room cut: its frame's CPU,
+  cut: { tick: number; from: RoomId; to: RoomId; cpuMs: number; waitMs: number; uploadBytes: number; uploadsNext2: number;
+    // round 3 (PF4): the cut's own work, part by part (ms): the bake it waited for, show and holds, the light field's
+    // attach, the ropes' settle on the cut frame, the particles, the cosmetic settle, the rest; tickMs = the tick that
+    // moved the view; laterMs = the settle left to the quiet frames after it (spread: true for a cut in play)
+    parts?: { waitMs: number; showMs: number; attachMs: number; stringsMs: number; particlesMs: number; settleMs: number;
+      otherMs: number; tickMs: number; laterMs: number; spread: boolean };
+  } | null;   // the last room cut: its frame's CPU,
                                                 // the time it waited for a bake, bytes uploaded on the cut frame and on the two after it (R13: both 0)
   boot: { totalMs: number; compileMs: number; warmMs: number; longestTaskMs: number };   // mount to the first frame; shader compile; the warm-up frame; the longest task
   skip: { ticks: number; frames: number; maxFrameMs: number } | null;   // the last death skip: world ticks skipped, frames it was spread over, the worst frame

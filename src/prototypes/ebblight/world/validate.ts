@@ -680,6 +680,13 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
         // along the bed at low tide, and in a tidal pool, where its tile is under the low line.
         bedString = !hangs && m.ty + 1 < ROWS && isSolidChar(tileAt(m.tx, m.ty + 1))
           && (room.biome === 'drowned' || (room.biome === 'tidal' && low.water.wet[idx(m.tx, m.ty)] === 1));
+        // Round 3 (RULINGS R15 "a string may rise from a machine's top edge under the line", the
+        // volute's crown in ref-2): a `!` on an open tile with a machine's box directly below it
+        // stands on the machine's top edge. Legal where a bed string is (the drowned row, or a
+        // tidal pool under its low line), and like one it is its own light group.
+        if (!hangs && !bedString && m.ty + 1 < ROWS && !isSolidChar(tileAt(m.tx, m.ty + 1))
+          && machines.some((p) => inBox(p, m.tx, m.ty + 1)) && !machines.some((p) => inBox(p, m.tx, m.ty))
+          && (room.biome === 'drowned' || (room.biome === 'tidal' && low.water.wet[idx(m.tx, m.ty)] === 1))) bedString = true;
         if (!hangs && !bedString) e('rule 5', `${markStr(m)} has no solid or machine edge directly above, nor a bed below it in a pool (a drowned room's bed, or a tidal pool's under its low line: R15)`);
       }
       if (room.biome === 'tidal' && typeof room.tideHigh === 'number' && m.ty < room.tideHigh) e('rule 5', `${markStr(m)} lies above the high line (row ${room.tideHigh})`);

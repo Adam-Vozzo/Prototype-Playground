@@ -55,9 +55,21 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
 
     /* the culvert mouth under a raised leaf */
     if (g.leaf1 < g.bed - 8) {
-      for (let y = g.leaf1 + 1; y < g.bed; y++) { if ((++rowTick & 7) === 0) yield; for (let x = L0; x <= L1; x++) {
+      // Round 3 (AD8: "r01-high's open penstock is a flat K1 hole 49 x 49 px"): the mouth is drawn
+      // as the culvert's barrel seen down its length: the frame's reveal, two lining rings stepping
+      // in (lit on their top and west edges, as every iron edge here), the ring joints between them
+      // and the dark barrel at the middle, so under water it keeps its drawing in the dark steps.
+      const mt = g.leaf1 + 1, mb = g.bed - 4;
+      for (let y = mt; y < g.bed; y++) { if ((++rowTick & 7) === 0) yield; for (let x = L0; x <= L1; x++) {
         const sill = y >= g.bed - 3;
-        iron(ctx, x, y, sill ? (y === g.bed - 3 ? 1.6 : 0.9) : y < g.leaf1 + 4 ? 0.12 : 0.3, sill ? 2.0 : 0.1);
+        if (sill) { iron(ctx, x, y, y === g.bed - 3 ? 1.6 : 0.9, 2.0); continue; }
+        const dx = Math.min(x - L0, L1 - x), dy = Math.min(y - mt, mb - y), d = Math.min(dx, dy);
+        const litEdge = (dy === d && y - mt === d) || (dx === d && x - L0 === d);
+        let k = y < mt + 3 ? 0.12 : 0.3;
+        if (d === 3 || d === 8) k = litEdge ? (d === 3 ? 1.0 : 0.75) : 0.45;
+        else if (d > 3 && d < 8) k = 0.55;
+        else if (d > 8) k = (dx > 8 && dy > 8 && ((x - L0) - (y - mt)) % 7 === 0 && dy === d) ? 0.3 : 0.16;
+        iron(ctx, x, y, k, d === 3 || d === 8 ? 1.4 : 0.6);
       } }
     }
     /* guides: channel irons, lit west flange, dark slot, bolted to the wall every 12 px */

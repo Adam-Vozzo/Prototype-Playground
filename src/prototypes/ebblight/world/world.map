@@ -46,7 +46,7 @@ link r31 S r32 28-43 lintel
 # springing world row 50 (room row 14), crown at room row 5, with one far hall and one vanishing
 # point on the middle pool's low line (world row 64, room row 28) under the crown.
 span arch-e11 arch L1 111 41 26 28 springing=50 head=flat
-span hall-e11 farhall L0 111 41 26 28 vp=124,64 steps=0.62,0.38,0.23,0.14 lit=1
+span hall-e11 farhall L0 111 41 26 28 vp=124,64 steps=0.64,0.38,0.22,0.12 lit=1
 den D1 r00 15 22
 den D2 r21 16 9
 den D3 r30 54 8

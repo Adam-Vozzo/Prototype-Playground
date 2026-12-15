@@ -40,9 +40,11 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
 
   // parts, ref-4 numbers about VCX and the floor
   const flRiser = (x: number, y: number) => R(x, y, X(-13), F - th(5), X(14), F);
-  const flBon = (x: number, y: number) => R(x, y, X(-14), Y(110) - th(4), X(15), Y(110));
+  // round 3 (R16, AD4): ref-4's proportions, wider at the bonnet: its flange and dome stand out
+  // past the body by more than the riser flange does
+  const flBon = (x: number, y: number) => R(x, y, X(-16), Y(110) - th(4), X(17), Y(110));
   const bodyP = (x: number, y: number) => R(x, y, X(-9), Y(110), X(10), F - th(5));
-  const domeCy = Y(110) - th(4), domeRx = 10 * s, domeRy = 9 * s;
+  const domeCy = Y(110) - th(4), domeRx = 12.5 * s, domeRy = 9.5 * s;
   const dome = (x: number, y: number) => y < domeCy && ((x - (VCX + 0.5 * s)) / domeRx) ** 2 + ((y - domeCy) / domeRy) ** 2 < 1;
   const glandY1 = Math.min(Y(98), Math.round(domeCy - domeRy) + 1);
   const gland = (x: number, y: number) => R(x, y, X(-3), glandY1 - th(5), X(4), glandY1);
@@ -113,17 +115,21 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
     ctx.exact(x, y, pal, MARK.KEEP_WET);
   };
   const ya = Math.max(0, y0), yb = Math.min(H - 1, y1);
-  const xa = Math.max(0, X(-14) - 1), xb = Math.min(W - 1, X(15) + 1);
+  const xa = Math.max(0, X(-16) - 1), xb = Math.min(W - 1, X(17) + 1);
   for (let y = ya; y <= yb; y++) { if ((++rowTick & 7) === 0) yield; for (let x = xa; x <= xb; x++) {
-    if (wheel(x, y)) { ink(x, y, P.K3, 3.4, 3.0, SUB.NONE); continue; }
-    if (yokeL(x, y) || yokeR(x, y) || bridge(x, y) || spin(x, y)) { ink(x, y, P.K3, 2.8, 2.8, SUB.NONE); continue; }
+    // round 3 (AD4, R15 "nothing cool in the pool"): the den's amber owns these pixels, so the
+    // stack is inked on the amber owner's ramp: K0 and K1 castings, B1 yoke, spindle, wheel and
+    // flanges, B2 for the lit edges (a flange's top, the wheel's rim on the lamp side). No K2 or
+    // K3 is left inside the lamp (round 2: 190 px in D2, 242 in D1; ref-4: 9).
+    if (wheel(x, y)) { ink(x, y, y < wcy - wr * 0.45 ? P.B2 : P.B1, 3.4, 3.0, SUB.NONE); continue; }
+    if (yokeL(x, y) || yokeR(x, y) || bridge(x, y) || spin(x, y)) { ink(x, y, P.B1, 2.8, 2.8, SUB.NONE); continue; }
     if (flRiser(x, y) || flBon(x, y)) {
       const top = !(flRiser(x, y - 1) || flBon(x, y - 1));
-      ink(x, y, top ? P.K3 : P.K2, 1.4, 2.8, SUB.NONE); continue;
+      ink(x, y, top ? P.B2 : P.B1, 1.4, 2.8, SUB.NONE); continue;
     }
     if (bodyP(x, y) || dome(x, y) || gland(x, y)) {
       const west = !castings(x - 1, y);
-      ink(x, y, west ? P.K2 : P.K1, 0.8, 2.1, SUB.NONE);
+      ink(x, y, west ? P.K0 : P.K1, 0.8, 2.1, SUB.NONE);
     }
   } }
   /* its cast shadow: 3 px on the wall on the far side from the den's lamp (the `d` mark), where
@@ -143,7 +149,7 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
       for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
         const bx = hx + dx, by = hy + dy;
         if (!castings(bx, by)) continue;
-        ink(bx, by, P.K3, 2.4, 3.4, SUB.RIVET);
+        ink(bx, by, P.B1, 2.4, 3.4, SUB.RIVET);
       }
     }
   };

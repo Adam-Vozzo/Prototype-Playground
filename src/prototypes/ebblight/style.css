@@ -386,7 +386,6 @@
 .eb-menu-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   padding: 16px;
   max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   box-sizing: border-box;
@@ -397,6 +396,31 @@
   border-radius: 12px;
   font: 500 14px/1.4 system-ui, sans-serif;
 }
+.eb-menu-body { display: flex; flex-direction: column; gap: 8px; }
+/* RR5 (R16): the scroll cue. A zero-height sticky row on the panel's bottom edge; its cue hangs
+   up from it over the last 48 px (the panel's padding included) as a fade to K1 with a labelled
+   chevron, shown only while something is cut off below. Taps pass through it. */
+.eb-menu-more { position: sticky; bottom: 0; height: 0; flex: none; pointer-events: none; }
+.eb-menu-more-cue {
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  bottom: -16px;
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding-bottom: 8px;
+  background: linear-gradient(to bottom, rgb(10 16 22 / 0), var(--eb-k1) 62%);
+  color: var(--eb-s4);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.eb-menu-panel.has-more .eb-menu-more-cue { opacity: 1; }
 .eb-menu-title { margin: 0; font-size: 18px; font-weight: 650; }
 .eb-menu-text { margin: 0 0 4px; color: var(--eb-s4); font-size: 14px; }
 .eb-menu-note { margin: 0; color: var(--eb-s4); font-size: 14px; }
@@ -492,6 +516,7 @@
 @media (prefers-reduced-motion: reduce) {
   .eb-status, .eb-hint, .eb-fail-card { animation: none; }
   .eb-status-dot { animation: none; opacity: 1; }
+  .eb-menu-more-cue { transition: none; }
 }
 .eb.is-reduced .eb-status, .eb.is-reduced .eb-hint, .eb.is-reduced .eb-fail-card { animation: none; }
 .eb.is-reduced .eb-status-dot { animation: none; opacity: 1; }

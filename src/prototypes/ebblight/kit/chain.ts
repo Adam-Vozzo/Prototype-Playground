@@ -70,16 +70,21 @@ export function layRope(pts: Float32Array, n: number, seg: number, dx: number, d
 /** Keep rope points 1..n-1 at least r px out of solid tiles (one sd lookup a point, three more
  *  only for a point that touches). The velocity into the wall is removed and the tangential part
  *  scaled by 1 - friction. Returns how many points touched. */
+const sdOut = new Float64Array(3);
+
 export function ropeCollide(pts: Float32Array, n: number, world: WorldGrid, who: Who, r: number, friction: number): number {
   let touched = 0;
   for (let i = 1; i < n; i++) {
     const o = i * 4;
     const x = pts[o], y = pts[o + 1];
     if (!nearSolid(world, x, y, r, who)) continue;     // the common case: one or two tile reads
-    const d = world.sd(x, y, who);
+    // round 3 (PF4): the distance and its gradient from one read of the tiles (world.sdGrad: the
+    // same numbers as five sd() calls)
+    world.sdGrad(x, y, who, sdOut);
+    const d = sdOut[0];
     if (d >= r) continue;
-    let gx = world.sd(x + 0.5, y, who) - world.sd(x - 0.5, y, who);
-    let gy = world.sd(x, y + 0.5, who) - world.sd(x, y - 0.5, who);
+    let gx = sdOut[1];
+    let gy = sdOut[2];
     const gl = Math.sqrt(gx * gx + gy * gy);
     if (gl < 1e-6) { gx = 0; gy = -1; } else { gx /= gl; gy /= gl; }
     const pen = r - d;

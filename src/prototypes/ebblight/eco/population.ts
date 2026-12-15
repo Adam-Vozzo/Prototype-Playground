@@ -37,6 +37,16 @@ const HUNTER = (s: number) => s === SPECIES.TURNKEY || s === SPECIES.LINTEL || s
 const ENTER_MARGIN = 16, LEAVE_MARGIN = 48;
 const MEMO_S = 30;                                  // seconds a room remembers where its bodies were
 const MEMO_MAX = 64;                                // places remembered per room
+const RAFT_GAP = 60;                                // px of open line between rafts put down at a cut (R16)
+const RAFT_MOST = 4;                               // a raft put down at a cut holds two to four Floats (R16)
+/** R16: an abstract Lintel record on its way to a goal outside `room` (a wade or the walk home:
+ *  its target; the walk to the roost: the roost). species/lintel.ts's behaviour ids: WADE 4,
+ *  ROOST 5, DOWN 6. */
+function lintelPassing(e: SimEnv, i: number, room: number): boolean {
+  const st = e.store, b = st.behaviour[i];
+  const g = b === 4 || b === 6 ? st.target[i] : b === 5 ? e.nav.roosts(SPECIES.LINTEL)[0] ?? -1 : -1;
+  return g >= 0 && e.nav.nodes[g].room !== room;
+}
 const STUD_REACH = 8;                               // tiles from its node a realised Stud may sit
 const ARRIVE_PX = 12;                               // an arrival is first seen this close to an edge
 
@@ -210,6 +220,64 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
 
   /** A Float's place on node `id`'s pool line: RAFT.SPACING from every Float body on that line,
    *  as near the node's anchor as the line allows; false when the pool shows all it may (R12). */
+  /** The real Floats on a line (x0..x1 at ly), sorted by x, in raftXs[0..n). */
+  const raftXs = new Float64Array(64);
+  let ecoRef: EcoEcology | null = null;   // the ecology of the realise() under way (floatPlace's counts)
+  const lineFloats = (x0: number, x1: number, ly: number): number => {
+    let n = 0;
+    for (let j = 1; j < store.high && n < raftXs.length; j++) {
+      if (!store.alive[j] || !store.real[j] || store.species[j] !== SPECIES.FLOAT) continue;
+      if (store.x[j] < x0 - 3 || store.x[j] > x1 + 3 || Math.abs(store.y[j] - ly) > TILE + 2) continue;
+      let k = n++;
+      while (k > 0 && raftXs[k - 1] > store.x[j]) { raftXs[k] = raftXs[k - 1]; k--; }
+      raftXs[k] = store.x[j];
+    }
+    return n;
+  };
+  /** R16's raft layout for a pool that will show `total` Floats: species/float.ts's own partition
+   *  (ceil(total / RAFT_MOST) rafts, sizes as even as can be, the larger first along the line) at
+   *  RAFT.SPACING inside a raft and RAFT_GAP between rafts (less where the pool is too short: the gap
+   *  shrinks before the spacing), centred on the pool. The free slot nearest cx; px holds it. */
+  const raftPlace = (x0: number, x1: number, ly: number, cx: number, total: number): boolean => {
+    const n = lineFloats(x0, x1, ly);
+    if (total < 1) return false;
+    const r = Math.ceil(total / RAFT_MOST), base = Math.floor(total / r), extra = total - base * r;
+    const inner = (total - r) * RAFT.SPACING;
+    const gap = r > 1 ? Math.max(RAFT.SPACING, Math.min(RAFT_GAP, (x1 - x0 - inner) / (r - 1))) : 0;
+    const width = inner + (r - 1) * gap;
+    let sx = (x0 + x1 - width) * 0.5;
+    if (sx < x0) sx = x0;
+    let best = NaN, bd = Infinity, x = sx;
+    for (let k = 0, q = 0; q < r; q++) {
+      const size = q < extra ? base + 1 : base;
+      for (let m = 0; m < size; m++, k++) {
+        if (m > 0) x += RAFT.SPACING;
+        if (x >= x0 - 0.5 && x <= x1 + 0.5) {
+          let free = true;
+          for (let j = 0; j < n && free; j++) if (Math.abs(raftXs[j] - x) < RAFT.SPACING - 1) free = false;
+          if (free && Math.abs(x - cx) < bd) { bd = Math.abs(x - cx); best = x; }
+        }
+      }
+      x += gap;
+    }
+    if (!(best === best)) return false;
+    px[0] = best; px[1] = ly + TILE;
+    return true;
+  };
+
+  /** Floats still counted on the nodes of `room` whose line is this one (row, first and last tile). */
+  const span2 = new Int16Array(3);
+  const countedOnLine = (nav: EcoNav, room: number, row: number, t0: number, t1: number): number => {
+    const ids = nav.table.byRoom[room];
+    let c = 0;
+    for (let q = 0; q < ids.length; q++) {
+      const k = nav.table.byRoom[room][q], ci = k * SPECIES_COUNT + SPECIES.FLOAT;
+      if (ecoRef === null || ecoRef.counts[ci] < 1 || !nav.lineSpan(k, nav.step, span2)) continue;
+      if (span2[0] === row && span2[1] === t0 && span2[2] === t1) c += Math.floor(ecoRef.counts[ci]);
+    }
+    return c;
+  };
+
   const floatPlace = (nav: EcoNav, room: number, id: number, seed: number): boolean => {
     const step = nav.step;
     if (!nav.lineSpan(id, step, span)) return false;
@@ -224,6 +292,12 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
     if (onLine >= cap) return false;
     nav.anchorPx(id, BODY.LINE, px);
     const cx = Math.max(x0, Math.min(x1, px[0])) + ((seed >>> 4) % 7) - 3;
+    // Round 3 (R16, the Lintel and Float builder's request): Floats are put down in rafts, two to
+    // four at RAFT.SPACING with RAFT_GAP px or more of open line between rafts and at most two
+    // rafts a pool, so a still taken just after a cut shows rafts, not an even row. A full pool
+    // shrinks the gap before the spacing (R16): the even spacing below is the last resort.
+    const total = Math.min(cap, onLine + countedOnLine(nav, room, span[0], span[1], span[2]));
+    if (raftPlace(x0, x1, ly, cx, total)) return true;
     // try the anchor, then outward along the line at RAFT.SPACING, alternating sides
     for (let k = 0; k < 64; k++) {
       const off = ((k + 1) >> 1) * RAFT.SPACING * (k & 1 ? 1 : -1);
@@ -248,6 +322,7 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
    *  the room spread over its species' places. What finds no place stays counted. */
   const realise = (e: SimEnv, eco: EcoEcology, nav: EcoNav, room: number) => {
     const salt = hashU32(e.rng.seed, e.tick, 0x4ea1);
+    ecoRef = eco;
     if (e.tick - memoTick[room] <= MEMO_S / DT) {
       for (let m = 0; m < memoN[room]; m++) {
         const k = room * MEMO_MAX + m, s = memoSp[k];
@@ -441,10 +516,13 @@ export function createPopulation(reg: SpeciesRegistry): EcoPopulation {
           else countBack(eco, nav, i);            // an abstract individual of a counted species joins its node's count
         } else if (d <= def.radius + ENTER_MARGIN) {
           if (HUNTER(store.species[i]) && hunters >= 2) continue;
-          // R13: a room never shows two Lintels; the record with the lowest index is the one shown
+          // R13: a room never shows two Lintels standing; the record with the lowest index is the
+          // one shown. Round 3 (R16): a Lintel passing through, its goal in another room, is shown
+          // beside the one that lives there
           const r = roomOf(store.x[i], store.y[i]);
-          if (store.species[i] === SPECIES.LINTEL && eco.shows(r >= 0 ? r : room, SPECIES.LINTEL, i)) continue;
-          if (store.species[i] === SPECIES.LINTEL && r !== room && eco.shows(room, SPECIES.LINTEL, i)) continue;
+          const pass = store.species[i] === SPECIES.LINTEL && lintelPassing(e, i, r >= 0 ? r : room) && lintelPassing(e, i, room);
+          if (!pass && store.species[i] === SPECIES.LINTEL && eco.shows(r >= 0 ? r : room, SPECIES.LINTEL, i)) continue;
+          if (!pass && store.species[i] === SPECIES.LINTEL && r !== room && eco.shows(room, SPECIES.LINTEL, i)) continue;
           store.real[i] = 1;
           def.enter(i, e);
           if (HUNTER(store.species[i])) hunters++;

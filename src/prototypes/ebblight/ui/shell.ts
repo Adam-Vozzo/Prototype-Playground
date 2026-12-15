@@ -191,16 +191,21 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
   const motionRow = h('label', { class: 'eb-switch' }, motionSwitch, h('span', { class: 'eb-switch-track', 'aria-hidden': 'true' }), h('span', {}, 'Reduced motion'));
 
   const menuTitle = h('h2', { class: 'eb-menu-title', id: 'eb-menu-title' }, 'Paused');
-  const menu = h('dialog', { class: 'eb-menu', 'aria-labelledby': 'eb-menu-title' },
-    h('div', { class: 'eb-menu-panel' },
-      menuTitle,
-      h('p', { class: 'eb-menu-text' }, 'The tide waits while you’re here.'),
-      resumeBtn, restartBtn, restartNote,
-      help,
-      quality,
-      motionRow,
-    ),
+  // RR5 (R16): the menu scrolls on short screens (568x320 puts 5 of its 8 targets below the
+  // fold), so while anything is cut off a fade and a "More below" line sit on its bottom edge. The
+  // cue is a picture of the edge, not a control: taps go through it to what it covers.
+  const menuBody = h('div', { class: 'eb-menu-body' },
+    menuTitle,
+    h('p', { class: 'eb-menu-text' }, 'The tide waits while you’re here.'),
+    resumeBtn, restartBtn, restartNote,
+    help,
+    quality,
+    motionRow,
   );
+  const menuMore = h('div', { class: 'eb-menu-more', 'aria-hidden': 'true' },
+    h('span', { class: 'eb-menu-more-cue' }, icon(ChevronDown, 16), h('span', {}, 'More below')));
+  const menuPanel = h('div', { class: 'eb-menu-panel' }, menuBody, menuMore);
+  const menu = h('dialog', { class: 'eb-menu', 'aria-labelledby': 'eb-menu-title' }, menuPanel);
 
   const wrap = h('div', { class: 'eb' }, stage, probe, menu);
   root.append(wrap);
@@ -418,6 +423,16 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
 
   helpBtn.addEventListener('click', () => setControls(!controlsOpen()), { signal });
 
+  // RR5: the scroll cue shows while the panel has more below its bottom edge (2 px of slack).
+  const syncMore = () => {
+    const rest = menuPanel.scrollHeight - menuPanel.scrollTop - menuPanel.clientHeight;
+    menuPanel.classList.toggle('has-more', menu.open && rest > 2);
+  };
+  menuPanel.addEventListener('scroll', syncMore, { passive: true, signal });
+  const moreRo = new ResizeObserver(syncMore);   // the panel (the screen) and its body (Controls)
+  moreRo.observe(menuPanel);
+  moreRo.observe(menuBody);
+
   /* ---------- restart ---------- */
   restartBtn.addEventListener('click', async () => {
     setBusy(restartBtn, true);
@@ -443,6 +458,7 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
 
   signal.addEventListener('abort', () => {
     ro.disconnect();
+    moreRo.disconnect();
     if (menu.open) menu.close();
     wrap.remove();
   }, { once: true });
@@ -502,6 +518,8 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
       if (interrupted) return;                    // the menu stays shut while the picture is gone
       if (on && !menu.open) {
         menu.showModal();
+        menuPanel.scrollTop = 0;
+        syncMore();
         requestAnimationFrame(() => menu.classList.add('is-open'));
         resumeBtn.focus();
       } else if (!on && menu.open) {
@@ -524,7 +542,8 @@ export function createShell(root: HTMLElement, signal: AbortSignal, input: Input
   return shell;
 }
 
-/** The panel's icon, title and next-step line for a final failure (RR1). */
+/** The panel's icon, title and next-step line for a final failure (RR1; RR2 gives the failed
+ *  restore and the missing WebGL2 their own next steps, R16). */
 function failCopy(message: string): [IconNode, string, string] {
   if (message === FAIL.BAKE) {
     return [TriangleAlert, 'The world could not be built', 'Reloading starts the world again from its first tide. If this keeps happening, try another browser.'];
@@ -535,5 +554,11 @@ function failCopy(message: string): [IconNode, string, string] {
   if (message === FAIL.BOOT) {
     return [TriangleAlert, 'Something went wrong while starting', 'Reloading usually gets past this. If it doesn’t, try another browser.'];
   }
-  return [MonitorX, 'The picture can’t be drawn', 'Reloading often brings a lost picture back. If it doesn’t, try another browser.'];
+  if (message === FAIL.RESTORE) {
+    // A lost context that did not come back (RR1): a reload makes a new one, which usually works.
+    return [MonitorX, 'The picture couldn’t be brought back', 'Reloading usually brings it back, and the world starts again from its first tide. If it doesn’t, close other tabs or apps and reload again.'];
+  }
+  // No WebGL2 (the pipeline's own words, RR2, R16): reloading cannot add it, so the next step is
+  // another browser or the hardware acceleration this one has turned off.
+  return [MonitorX, 'The picture can’t be drawn', 'Reloading won’t change this. Try another browser, or turn on hardware acceleration in this browser’s settings and restart the browser.'];
 }

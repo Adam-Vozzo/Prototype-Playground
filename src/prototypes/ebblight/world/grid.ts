@@ -31,6 +31,7 @@ export interface GridExt extends WorldGrid {
 /** Distances from `sd` are exact up to this many px and clamped to it beyond (sign kept). */
 export const SD_MAX = 15;
 const SD_REACH = Math.ceil(SD_MAX / TILE) + 1;   // tiles searched around the point
+const SD_WIN_R = SD_REACH + 1, SD_WIN = 2 * SD_WIN_R + 1;   // sdGrad's window (round 3)
 
 export function createGrid(def: WorldDef): GridExt {
   const tiles = new Uint8Array(WORLD_COLS * WORLD_ROWS).fill(TILE_ID.MASONRY);
@@ -117,6 +118,31 @@ function assemble(
       default: return false;
     }
   };
+  // sdGrad's window: the tiles any of its five points can reach (SD_REACH round each, and one more
+  // for the half px either way), read once per call
+  const sdWin = new Uint8Array(SD_WIN * SD_WIN);
+  /** sd() of (wx, wy) with the tiles read from sdWin (corner tx0, ty0): the same loops and sums. */
+  const sdIn = (tx0: number, ty0: number, wx: number, wy: number): number => {
+    const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
+    const inside = sdWin[(ty - ty0) * SD_WIN + tx - tx0];
+    let best = SD_MAX * SD_MAX;
+    for (let dy = -SD_REACH; dy <= SD_REACH; dy++) {
+      const y0 = (ty + dy) * TILE;
+      const ey = Math.max(y0 - wy, 0, wy - y0 - TILE);
+      const ey2 = ey * ey;
+      if (ey2 >= best) continue;
+      const row = (ty + dy - ty0) * SD_WIN + tx - tx0;
+      for (let dx = -SD_REACH; dx <= SD_REACH; dx++) {
+        if (sdWin[row + dx] === inside) continue;
+        const x0 = (tx + dx) * TILE;
+        const ex = Math.max(x0 - wx, 0, wx - x0 - TILE);
+        const d2 = ex * ex + ey2;
+        if (d2 < best) best = d2;
+      }
+    }
+    const d = Math.sqrt(best);
+    return inside ? -d : d;
+  };
   return {
     def, tiles, movers,
     doors: doorIds,                               // round 2: link doors first, then doors only a prop names (the clack)
@@ -143,6 +169,16 @@ function assemble(
       }
       const d = Math.sqrt(best);
       return inside ? -d : d;
+    },
+    sdGrad(wx, wy, who, out) {
+      // Round 3 (PF4): sd at (wx, wy) and its two central differences (+-0.5 px), as five sd()
+      // calls give them, from one read of the tiles around the point (11 x 11 solid() calls, not
+      // 5 x 81). Each value is the same minimum over the same tiles, so the numbers are identical.
+      const tx0 = Math.floor(wx / TILE) - SD_WIN_R, ty0 = Math.floor(wy / TILE) - SD_WIN_R;
+      for (let j = 0; j < SD_WIN; j++) for (let i = 0; i < SD_WIN; i++) sdWin[j * SD_WIN + i] = solid(tx0 + i, ty0 + j, who) ? 1 : 0;
+      out[0] = sdIn(tx0, ty0, wx, wy);
+      out[1] = sdIn(tx0, ty0, wx + 0.5, wy) - sdIn(tx0, ty0, wx - 0.5, wy);
+      out[2] = sdIn(tx0, ty0, wx, wy + 0.5) - sdIn(tx0, ty0, wx, wy - 0.5);
     },
     doorOpen(id) {
       const d = doorIds.indexOf(id);

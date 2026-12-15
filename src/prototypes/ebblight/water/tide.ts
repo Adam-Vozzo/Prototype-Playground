@@ -948,6 +948,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     }
     serial++;
     cur = f;
+    qStamp++;                                      // surfaceY's column walks are of the old fill
     f.used = ++stamp;
   }
 
@@ -1235,7 +1236,7 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
     const L = Lw();
     for (let r = 0; r < ROOM_COUNT; r++) if (model.lagRoom[r] < 0) levelPx[r] = L;
     updateLag(dt);
-    if (modelVersion !== world.version) { model.rebuild(); modelVersion = world.version; }
+    if (modelVersion !== world.version) { model.rebuild(); modelVersion = world.version; qStamp++; }
     const key = keyNow();
     if (force || key !== curKey || cur.version !== world.version) fillFor(key);
     for (let b = 1; b <= cur.bodyCount; b++) bodyLevel[b] = bodyLevelOf(b);
@@ -1260,23 +1261,38 @@ export function createWater(world: WorldGrid, clock: Clock, light: LightField): 
   /* ---------- point queries (world px) ---------- */
 
   const wetAt = (t: number) => cur.wbody[t] !== 0;
+  /* Round 3 (PF4, PF3): the column walk of surfaceY, remembered per tile. For a start tile, the wet
+   * tile at the top of its run (the same walk: up through a wet run, or down through open dry tiles
+   * to the first wet one), or -1 where the walk ends on a closed tile or the map's floor. It depends
+   * on the fill and the open tiles only, so it holds until the fill or the model changes (qStamp);
+   * a rope settle asked the same columns thousands of times per cut. */
+  const qTop = new Int32Array(WORLD_COLS * WORLD_ROWS);
+  const qAt = new Int32Array(WORLD_COLS * WORLD_ROWS);
+  let qStamp = 1;
+  const walk = (t0: number): number => {
+    let t = t0;
+    if (wetAt(t)) {
+      while (t >= WORLD_COLS && wetAt(t - WORLD_COLS)) t -= WORLD_COLS;
+      return t;
+    }
+    if (!model.open[t]) return -1;
+    while (t < (WORLD_ROWS - 1) * WORLD_COLS) {
+      t += WORLD_COLS;
+      if (wetAt(t)) break;
+      if (!model.open[t]) return -1;
+    }
+    return wetAt(t) ? t : -1;
+  };
   /** World y of the surface over (wx, wy), or NaN. */
   function surfaceY(wx: number, wy: number): number {
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
     if (tx < 0 || ty < 0 || tx >= WORLD_COLS || ty >= WORLD_ROWS) return NaN;
-    let t = ty * WORLD_COLS + tx;
-    let top = ty;
-    if (wetAt(t)) {
-      while (top > 0 && wetAt(t - WORLD_COLS)) { top--; t -= WORLD_COLS; }
-    } else {
-      if (!model.open[t]) return NaN;
-      while (top < WORLD_ROWS - 1) {
-        t += WORLD_COLS; top++;
-        if (wetAt(t)) break;
-        if (!model.open[t]) return NaN;
-      }
-      if (!wetAt(t)) return NaN;
-    }
+    const t0 = ty * WORLD_COLS + tx;
+    let t: number;
+    if (qAt[t0] === qStamp) t = qTop[t0];
+    else { t = walk(t0); qTop[t0] = t; qAt[t0] = qStamp; }
+    if (t < 0) return NaN;
+    const top = (t / WORLD_COLS) | 0;
     const lvl = bodyLevel[cur.wbody[t]];
     const topPx = top * TILE;
     const aboveOpenDry = top > 0 && model.open[t - WORLD_COLS] && !wetAt(t - WORLD_COLS);

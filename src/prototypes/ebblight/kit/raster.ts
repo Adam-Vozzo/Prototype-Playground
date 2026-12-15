@@ -13,7 +13,7 @@
 // round the root, not the parts), then blit with wx = ox, wy = oy. Pixel (x, y) covers
 // [x, x + 1) x [y, y + 1); its centre is (x + 0.5, y + 0.5). Every primitive tests pixel centres.
 //
-//   capsule(t, a, b, ra, rb, tone)  tapered capsule (radius ra at a, rb at b). Under 3 px wide
+//   capsule(t, a, b, ra, rb, tone)  tapered capsule (capsuleV: the same, its numbers in CAP) (radius ra at a, rb at b). Under 3 px wide
 //                                   the ends snap to pixel centres first, so a thin limb does not
 //                                   flicker between 1 and 2 px as it moves (item 35).
 //   line1(t, a, b, tone)            1 px Bresenham taking the diagonal step in one move, so it never
@@ -30,6 +30,8 @@
 //                                   art bible's broken K3 top rim). gap > 0 breaks it: about one
 //                                   cell in `gap` is skipped, chosen by hash of the cell's grid
 //                                   position and `salt`, so the breaks travel with the animal.
+//   rimBox(t, ..., x0, y0, x1, y1, hx, hy, alt)  rim() over one box only, the breaks hashed from (hx, hy)
+//                                   (round 3: a caller that knows where its body cells are).
 //   outline(t, tone)                every empty cell with a filled 4-neighbour takes `tone` (the
 //                                   player's seen-only outline; other animals have none).
 //   steady(prev, x)                 hysteresis rounding for a part near a half pixel: it moves
@@ -76,8 +78,20 @@ export function dot(t: Tones, x: number, y: number, tone: number): void {
 
 const snapC = (v: number): number => Math.floor(v) + 0.5;
 
+/** Round 3 (PF3): capsule()'s six numbers, for a caller that writes them here and calls capsuleV:
+ *  V8 boxes every double argument of a call it does not inline, and capsule is too big to inline
+ *  (a Lintel made some 30 such boxes a frame). The same capsule, to the bit. */
+export const CAP = new Float64Array(6);
+
 export function capsule(t: Tones, ax: number, ay: number, bx: number, by: number, ra: number, rb: number, tone: number): void {
-  ax -= t.ox; ay -= t.oy; bx -= t.ox; by -= t.oy;
+  CAP[0] = ax; CAP[1] = ay; CAP[2] = bx; CAP[3] = by; CAP[4] = ra; CAP[5] = rb;
+  capsuleV(t, tone);
+}
+
+/** capsule() of the numbers in CAP (ax, ay, bx, by, ra, rb). */
+export function capsuleV(t: Tones, tone: number): void {
+  let ax = CAP[0] - t.ox, ay = CAP[1] - t.oy, bx = CAP[2] - t.ox, by = CAP[3] - t.oy;
+  const ra = CAP[4], rb = CAP[5];
   if (ra < 1.5 || rb < 1.5) { ax = snapC(ax); ay = snapC(ay); bx = snapC(bx); by = snapC(by); }
   const rm = Math.max(ra, rb);
   const i0 = Math.max(0, Math.floor(Math.min(ax, bx) - rm)), i1 = Math.min(t.w - 1, Math.ceil(Math.max(ax, bx) + rm));
@@ -85,10 +99,23 @@ export function capsule(t: Tones, ax: number, ay: number, bx: number, by: number
   const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
   const inv = l2 > 1e-9 ? 1 / l2 : 0;
   const data = t.data, w = t.w;
+  const ady = dy < 0 ? -dy : dy;
   for (let j = j0; j <= j1; j++) {
     const qy = j + 0.5 - ay;
     let inRow = false;                                  // a capsule is convex: one span a row
-    for (let i = i0; i <= i1; i++) {
+    // round 3 (PF1): only the columns this row can touch: the stretch of the axis within rm of the
+    // row, widened by rm (the same pixel test; a tall thin stilt no longer scans its whole box)
+    let r0 = i0, r1 = i1;
+    if (ady > 1e-6) {
+      let h0 = (qy - rm) / dy, h1 = (qy + rm) / dy;
+      if (h0 > h1) { const tmp = h0; h0 = h1; h1 = tmp; }
+      h0 = h0 < 0 ? 0 : h0 > 1 ? 1 : h0; h1 = h1 < 0 ? 0 : h1 > 1 ? 1 : h1;
+      const xa = ax + dx * h0, xb = ax + dx * h1;
+      const lo = Math.floor((xa < xb ? xa : xb) - rm) - 1, hi = Math.ceil((xa < xb ? xb : xa) + rm) + 1;
+      if (lo > r0) r0 = lo;
+      if (hi < r1) r1 = hi;
+    }
+    for (let i = r0; i <= r1; i++) {
       const qx = i + 0.5 - ax;
       let h = (qx * dx + qy * dy) * inv;
       h = h < 0 ? 0 : h > 1 ? 1 : h;
@@ -156,18 +183,36 @@ export function stamp(t: Tones, rows: readonly string[], x: number, y: number, f
 }
 
 export function rim(t: Tones, body: number, tone: number, dx: number, dy: number, gap: number, salt: number): void {
+  rimBox(t, body, tone, dx, dy, gap, salt, t.ox, t.oy, t.ox + t.w - 1, t.oy + t.h - 1, t.ox, t.oy);
+}
+
+/** rim() over the box [x0, x1] x [y0, y1] only (the grid's coordinate space, inclusive; clipped to
+ *  the grid), for a caller that knows where its `body` cells are (round 3, PF1: the Lintel's six
+ *  rims each rescanned its whole 104 x 124 grid). The breaks hash the cell's position relative to
+ *  (hx, hy), so a caller that tightens its grid keeps the same breaks by passing its old corner
+ *  (rim() passes the grid's own corner: unchanged). Cells outside the grid count as empty, as in rim.
+ *  alt > 0: a cell the gap skips takes `alt` instead (two rims of one body and side in one pass:
+ *  rimBox(lit, gap, alt = k3) is rim(lit, gap) then rim(k3, 0)). */
+export function rimBox(t: Tones, body: number, tone: number, dx: number, dy: number, gap: number, salt: number,
+  x0: number, y0: number, x1: number, y1: number, hx: number, hy: number, alt = 0): void {
   const l = Math.sqrt(dx * dx + dy * dy);
   if (l < 1e-6) return;
   const ni = Math.round(dx / l), nj = Math.round(dy / l);
   const skip = gap > 0 ? 1 / gap : 0;
   const data = t.data, w = t.w, h = t.h;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    if (data[j * w + i] !== body) continue;
-    const a = i + ni, b = j + nj;
-    const empty = a < 0 || b < 0 || a >= w || b >= h || data[b * w + a] === 0;
-    if (!empty) continue;
-    if (skip > 0 && hash2(i, j, salt) < skip) continue;
-    data[j * w + i] = tone;
+  const i0 = Math.max(0, Math.floor(x0) - t.ox), i1 = Math.min(w - 1, Math.floor(x1) - t.ox);
+  const j0 = Math.max(0, Math.floor(y0) - t.oy), j1 = Math.min(h - 1, Math.floor(y1) - t.oy);
+  const hi = t.ox - Math.floor(hx), hj = t.oy - Math.floor(hy);
+  for (let j = j0; j <= j1; j++) {
+    const row = j * w;
+    for (let i = i0; i <= i1; i++) {
+      if (data[row + i] !== body) continue;
+      const a = i + ni, b = j + nj;
+      const empty = a < 0 || b < 0 || a >= w || b >= h || data[b * w + a] === 0;
+      if (!empty) continue;
+      if (skip > 0 && hash2(i + hi, j + hj, salt) < skip) { if (alt) data[row + i] = alt; continue; }
+      data[row + i] = tone;
+    }
   }
 }
 

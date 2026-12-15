@@ -26,7 +26,12 @@ surface that holds V with no light on it, so a den mouth can be found in the dar
 cold and wet: a tidal gallery at high tide, its line at y 128, 13 px under the bore's sill and 4 px
 under the crust; one arch 60 px wide onto far halls that run away to the left (K steps above the
 line); below the line the tank by ref-2's recipe (a W5 skin, W4 to the bed, far piers two and one
-steps down, the back wall ink with faint courses), a tick-only gauge and two bead-strings. The
+steps down, the back wall ink with faint courses), a tick-only gauge and two bead-strings floating up
+off the drowned bed. Under the line no light lands (RULINGS R15): the strings make no pool, and each
+bead is seen as itself with a halo of lit water 1 px wide (V3); the float's gut lights only the air
+over the line. (Round 2's frame lit the water round the strings with a small V1-V3 pool; round 3
+repainted only that: 181 pixels under the line, and 8 on the floor's cut line at y 171, which is
+under the line too, outside the water mask.) The
 Shutter lies in it with its head levelled 8 px under the line, 14 px from the mouth: flat K1 against
 the lit water, plate gaps notching the outside of each bend, 21 C2 pixels in them and no two side by
 side at the head; the line lifts 3 px over the head and the first bend (x 235 to 265) and breaks
@@ -35,5 +40,5 @@ into T2 dashes, and is W5 over the rest of the back. The animals: the player at 
 mouth), a stud asleep under the lip behind its tail in side view (dark dome, slit gut that lights
 nothing), one shut on the valve's bonnet flange, and a float on the line over the Shutter's back.
 Warm, small and still inside; cold, open and moving outside; the only link is the bore. Measured: 28
-colours; 88.3% of pixels below L* 12, 7.7% in L* 18-50, 0.82% above 50, 0.11% above 70; emitters
+colours; 88.2% of pixels below L* 12, 7.7% in L* 18-50, 0.82% above 50, 0.11% above 70; emitters
 0.11% (E 18 px, O 6, T 39); every measured check of `eblib.rubric(kind='den')` passes.

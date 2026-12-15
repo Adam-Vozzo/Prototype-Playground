@@ -146,9 +146,62 @@ export function buildNodes(def: WorldDef): NodeTable {
       break;
     }
   }
-  const t: NodeTable = { nodes, byRoom, site: Int16Array.from(site), home: Int8Array.from(home), roost: Int8Array.from(roost), gridded, back };
+  // Round 3 (R16, EB1): perches. A tidal room offers its Studs places to climb to at the knock:
+  // brick back-plane tiles two tiles or more above the crust, reachable along the back plane from
+  // below it. They are appended after every room's own nodes, so no other node is renumbered (the
+  // census, the lairs and the saved summary keep their ids), and only a crawler stands on one.
+  const perch: number[] = [];
+  for (let k = 0; k < nodes.length; k++) perch.push(0);
+  for (let r = 0; r < ROOM_COUNT; r++) {
+    const room = def.rooms[r];
+    if (!room || !gridded[r] || room.biome !== 'tidal' || typeof room.tideHigh !== 'number') continue;
+    for (const [tx, ty] of perchTiles(room, back[r], room.tideHigh)) {
+      const id = nodes.length;
+      nodes.push({ id, room: r, kind: 'perch', tx: roomOx(r) + tx, ty: roomOy(r) + ty, link: -1 });
+      site.push(-1); home.push(-1); roost.push(-1); perch.push(1); byRoom[r].push(id);
+    }
+  }
+  const t: NodeTable = { nodes, byRoom, site: Int16Array.from(site), home: Int8Array.from(home), roost: Int8Array.from(roost), gridded, back, perch: Uint8Array.from(perch) };
   tables.set(def, t);
   return t;
+}
+
+/** Perch spacing, tiles (Chebyshev): two Studs share a perch two tiles apart (R12), so perches sit
+ *  four apart and no Stud on one is 4-adjacent to a Stud on the next. */
+export const PERCH_GAP = 4;
+/** At most this many perches in a room (a tidal room holds up to 12 Studs, two to a perch). */
+export const PERCH_MAX = 12;
+
+/** The perches of a tidal room (R16): brick back plane, open to a small body, dry (no standing
+ *  water), two tiles or more above the crust, joined along the back plane to a tile below the
+ *  crust; PERCH_GAP apart, the rows nearest the crust first (the shortest climbs). */
+function perchTiles(room: RoomDef, back: Uint8Array, crust: number): [number, number][] {
+  const T = room.tiles;
+  const crawl = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = T[i];
+    const open = t === TILE_ID.AIR || t === TILE_ID.GRATE || t === TILE_ID.RUNG || t === TILE_ID.CHAIN || t === TILE_ID.STANDING || t === TILE_ID.BORE;
+    crawl[i] = open && (back[i] === 1 || back[i] === 2) ? 1 : 0;
+  }
+  // flood from every crawler tile below the crust
+  const seen = new Uint8Array(N), q: number[] = [];
+  for (let i = crust * COLS; i < N; i++) if (crawl[i]) { seen[i] = 1; q.push(i); }
+  while (q.length) {
+    const i = q.pop() as number, x = i % COLS, y = (i - x) / COLS;
+    const nb = [x > 0 ? i - 1 : -1, x < COLS - 1 ? i + 1 : -1, y > 0 ? i - COLS : -1, y < ROWS - 1 ? i + COLS : -1];
+    for (const j of nb) if (j >= 0 && crawl[j] && !seen[j]) { seen[j] = 1; q.push(j); }
+  }
+  const out: [number, number][] = [];
+  for (let y = crust - 2; y >= 0 && out.length < PERCH_MAX; y--) {
+    for (let x = 0; x < COLS && out.length < PERCH_MAX; x++) {
+      const i = y * COLS + x;
+      if (!seen[i] || back[i] !== 1 || T[i] === TILE_ID.STANDING) continue;
+      let clear = true;
+      for (const [px, py] of out) if (Math.abs(px - x) < PERCH_GAP && Math.abs(py - y) < PERCH_GAP) { clear = false; break; }
+      if (clear) out.push([x, y]);
+    }
+  }
+  return out;
 }
 
 /** What the ecosystem's own modules use beyond the contract. Everything species need is on `Nav`
@@ -216,6 +269,12 @@ export function createNav(world: WorldGrid, water: Water): EcoNav {
     for (const n of nodes) {
       const r = n.room, c = cls[r];
       const lx = n.tx - roomOx(r), ly = n.ty - roomOy(r);
+      // a perch (R16) is a crawler's place only: its own tile, and no anchor for any other body,
+      // so no wader, Float or roller route ever passes through one
+      if (table.perch[n.id]) {
+        if (c[ly * COLS + lx] & 1) anchors[n.id * BODIES + BODY.CRAWLER] = ly * COLS + lx;
+        continue;
+      }
       // crawler: the tile itself or a back-plane tile within 2 tiles (a colony reaches 14 px)
       let best = -1, bd = 99;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {

@@ -11,6 +11,17 @@ import { DYN, H, MAX_DYN_PIXELS, MAX_SMALL_LAMPS, MAX_TRACK, W, type DynLayer, t
 export function createDynLayer(): DynLayer {
   const px = new Uint8Array(W * H * 4);
   let ox = 0, oy = 0;
+  // blit's word views of the tone grids it reads (the creatures' shared scratch grid, the player's
+  // own): made once a grid, kept in a few slots, so no frame makes one
+  const wBufs: (ArrayBufferLike | null)[] = [null, null, null, null];
+  const wViews: (Uint32Array | null)[] = [null, null, null, null];
+  let wNext = 0;
+  const wordsOf = (buf: ArrayBufferLike): Uint32Array => {
+    for (let k = 0; k < 4; k++) if (wBufs[k] === buf) return wViews[k]!;
+    const v = new Uint32Array(buf, 0, buf.byteLength >> 2);
+    wBufs[wNext] = buf; wViews[wNext] = v; wNext = (wNext + 1) & 3;
+    return v;
+  };
   const write = (wx: number, wy: number, idx1: number, g: number, b: number, a: number): void => {
     const x = Math.floor(wx) - ox, y = Math.floor(wy) - oy;
     if (x < 0 || y < 0 || x >= W || y >= H) return;
@@ -50,14 +61,42 @@ export function createDynLayer(): DynLayer {
       }
     },
     blit(tones, tw, th, wx, wy, flip, ramp) {
-      const bx = Math.floor(wx), by = Math.floor(wy);
-      for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
-        const t = tones[ty * tw + tx];
-        if (t === 0) continue;
-        const r = t * 4;
-        if (ramp[r] === 0) continue;
-        write(bx + (flip ? tw - 1 - tx : tx), by + ty, ramp[r], ramp[r + 1], ramp[r + 2], ramp[r + 3]);
+      // Round 3 (PF1, PF3; the Lintel builder's request): write() inlined, the ramp's entry read
+      // once per run of one tone, rows outside the room skipped whole. The same pixels, in the same
+      // order, under the same THIN and MAX_DYN_PIXELS rules as a write() per cell.
+      const bx = (Math.floor(wx) - ox) | 0, by = (Math.floor(wy) - oy) | 0;
+      let count = layer.count, last = -1, i1 = 0, g = 0, pb = 0, pa = 0, thin = false;
+      const w32 = tw * th >= 256 ? wordsOf(tones.buffer) : null;   // tiny grids (a Stud's) go cell by cell
+      const base = tones.byteOffset;
+      for (let ty = 0; ty < th; ty++) {
+        const y = by + ty;
+        if (y < 0 || y >= H) continue;
+        const row = ty * tw, orow = y * W;
+        for (let tx = 0; tx < tw; tx++) {
+          // four empty cells at a time where the grid's bytes line up with a word (a sparse box)
+          const k = base + row + tx;
+          if (w32 !== null && (k & 3) === 0 && tx + 4 <= tw && w32[k >> 2] === 0) { tx += 3; continue; }
+          const t = tones[row + tx];
+          if (t === 0) continue;
+          if (t !== last) {
+            const r = t * 4;
+            last = t; i1 = ramp[r]; g = ramp[r + 1]; pb = ramp[r + 2]; pa = ramp[r + 3];
+            thin = (g & DYN.MODE_MASK) === DYN.THIN;
+          }
+          if (i1 === 0) continue;
+          const x = bx + (flip ? tw - 1 - tx : tx);
+          if (x < 0 || x >= W) continue;
+          const o = (orow + x) * 4;
+          if (px[o] !== 0) {
+            if (thin) continue;
+          } else {
+            if (count >= MAX_DYN_PIXELS) continue;
+            count++;
+          }
+          px[o] = i1; px[o + 1] = g; px[o + 2] = pb; px[o + 3] = pa;
+        }
       }
+      layer.count = count;
     },
   };
   return layer;

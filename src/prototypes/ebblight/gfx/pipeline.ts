@@ -10,15 +10,23 @@
 // row; the column's water height under the line and its depth origin; the tank origin of round
 // 2's polish, R15), all computed here from the bake and the water, and the water tile map (R8
 // 64 x 36) when its version changes.
+//
+// Round 3: rows 1 and 2 of `cols` are kept from frame to frame and computed again only when what
+// they are made from changes (PF2: the room, the bake's geometry, the water's version, a column's
+// line byte or a body's level crossing a half pixel). The group gains take the tide's share
+// (gfx/airshare.ts, R16: a pool dims as its colony drowns). The submerged organ's halo has a
+// floor (HALO_MIN), and each held room's bores are found in its bake for the composite (u_bore:
+// the bore does not leak light).
 import {
   AMB_CODE, COLS, DIRTY, DROWNED_CODE, FOOD_H, FOOD_W, H, LAYER, LIGHT, LINE_ABOVE, LINE_NONE, MAX_BODIES, MAX_LIGHT_GROUPS, MAX_SITES, MAX_SMALL_LAMPS, ROWS,
-  TILE, W, GEOM,
+  MARK, P, TILE, W, GEOM,
   type DebugView, type FrameInputs, type LightSwitches, type Pipeline, type RoomBake, type RoomId, type RoomWater, type Tier,
 } from '../contracts';
+import { createAirShare } from './airshare';
 import { CAUSTIC_SIZE, causticTile } from './caustics';
 import { createGl, fmt, type Gl, type PendingProg, type Prog, type Target } from './gl';
 import { bloomFS } from './shaders/bloom';
-import { compositeFS } from './shaders/composite';
+import { COMPOSITE, compositeFS } from './shaders/composite';
 import { gradeFS } from './shaders/grade';
 
 const MAX_SETS = 5;
@@ -27,6 +35,9 @@ const MAX_SETS = 5;
 const AMB_UNDER_DROWNED = 0.35;   // ref2_cistern.py and ref6_beds.py: amb_map x where(under, 0.35, 1.0)
 const ambientCodeOfId = (id: string): number => (id.charAt(2) === '2' ? DROWNED_CODE : AMB_CODE);
 const HALO_R0 = 6, HALO_RG = 10;
+// Round 3 (RULINGS R16, "the player is always findable"): under water the halo is never smaller
+// than 12 px, so at an ember the 14 px body still lies on lit water
+const HALO_MIN = 12;
 // An organ this close under its line is swimming at the surface and still lights the air above it,
 // as ref7_tidestrip.py's swimmers (player 2 px under the line, the pool lit over it)
 const SURFACE_PX = 4;   // R12: the submerged organ's halo, radius 6 + 10 x glow px
@@ -54,7 +65,45 @@ interface SetTex {
   food: WebGLTexture[]; pool: WebGLTexture;
 }
 /** A held room. `slot` is its texture set in the pool (PF5: five sets made once and refilled). */
-interface TexSet { room: RoomId; bake: RoomBake; slot: number; used: number }
+interface TexSet {
+  room: RoomId; bake: RoomBake; slot: number; used: number; bores: Float32Array; boreN: number;
+  left: number;                        // round 3 (PF7): parts of a spread hold still to send (0: the set is whole)
+}
+
+/** Round 3 (PF7, ENGINE.md 3.2): a hold spread over frames sends one of these parts a frame: albedo,
+ *  geom, light, the pool mask, mark, the three food textures (230 KB at most a frame, as the
+ *  dynamic layer, against 1.15 MB in one frame before). Bit k is part k. */
+const HOLD_PARTS = 6, HOLD_ALL = (1 << HOLD_PARTS) - 1;
+/** The parts a bake's dirty bits ask for. */
+const partsOf = (dirty: number): number => (dirty & DIRTY.ALBEDO ? 1 : 0) | (dirty & DIRTY.GEOM ? 2 : 0)
+  | (dirty & DIRTY.LIGHT ? 4 | 8 : 0) | (dirty & DIRTY.MARK ? 16 : 0) | (dirty & DIRTY.FOOD ? 32 : 0);
+
+const MAX_BORES = 2;
+/** Round 3 (R16, "the bore does not leak light"): the bores of a bake, as blocks in room px
+ *  (x0, y0, x1, y1; x1 and y1 exclusive), into `out`; returns how many (MAX_BORES at most). A bore
+ *  is what bake/props.ts paints for a run of `O` tiles: exact V1 that keeps its colour under the
+ *  line, on copper substrate (materials.ts SUB.MAT_COPPER, 0x0c of 0x0c), between two K2 edges.
+ *  Pixels are gathered into boxes (a pixel within 2 px of a box joins it); a box under 6 x 6 px is
+ *  not a bore. */
+function findBores(bake: RoomBake, out: Float32Array): number {
+  const boxes: number[][] = [];
+  const m = bake.mark, sub = bake.substrate;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 4;
+    if (m[o] !== P.V1 + 1 || !(m[o + 3] & MARK.KEEP_WET) || (sub[y * W + x] & 0x0c) !== 0x0c) continue;
+    let hit: number[] | null = null;
+    for (const b of boxes) if (x >= b[0] - 2 && x <= b[2] + 2 && y >= b[1] - 2 && y <= b[3] + 2) { hit = b; break; }
+    if (hit) { if (x < hit[0]) hit[0] = x; if (x > hit[2]) hit[2] = x; if (y > hit[3]) hit[3] = y; }
+    else boxes.push([x, y, x, y]);
+  }
+  let n = 0;
+  for (const b of boxes) {
+    if (n >= MAX_BORES || b[2] - b[0] < 5 || b[3] - b[1] < 5) continue;
+    out[n * 4] = b[0]; out[n * 4 + 1] = b[1] - 1; out[n * 4 + 2] = b[2] + 1; out[n * 4 + 3] = b[3] + 2;   // with its K2 edges
+    n++;
+  }
+  return n;
+}
 
 /** The pipeline as created here. roomUploadBytes, uploadMs and isHeld moved into contracts.ts
  *  Pipeline at round 2's integration; the name stays for core/game.ts. */
@@ -116,6 +165,15 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
   const TANK_SHARE = 0.30;
   const TANK_MIN = 1;                          // px: a level this close under its lid is the line's own business
   const gainBuf = new Float32Array(12);
+  const boreBuf = new Float32Array(MAX_BORES * 4);
+  // Round 3 (PF2): what rows 1 and 2 of colsBuf were made from. lineKey: each column's line byte;
+  // levelKey: per body floor(2 x level) x 2 + (level not whole), which fixes every round, floor and
+  // threshold the origin pass takes of a level; geomStamp counts uploads of the visible geometry.
+  const lineKey = new Uint8Array(W);
+  const levelKey = new Int32Array(MAX_BODIES);
+  let colsRoom = -2, colsVersion = -2, colsGeom = -2, colsSet: TexSet | null = null, colsValid = false;
+  let geomStamp = 0, markStamp = 0;
+  const air = createAirShare();
   const bioBuf = new Float32Array(MAX_SITES);
   const smallBuf = new Float32Array(MAX_SMALL_LAMPS * 4);
   const readBuf = new Uint8Array(W * H * 4);
@@ -150,10 +208,23 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     const g = st!.g, f = F();
     const b0 = g.uploadBytes;
     if (bits & DIRTY.ALBEDO) g.upload(t.alb, W, H, f.RGBA8, bake.albedo);
-    if (bits & DIRTY.GEOM) g.upload(t.geom, W, H, f.RGBA8, bake.geom);
+    if (bits & DIRTY.GEOM) { g.upload(t.geom, W, H, f.RGBA8, bake.geom); geomStamp++; }
+    if (bits & (DIRTY.MARK | DIRTY.GEOM)) markStamp++;
     if (bits & DIRTY.LIGHT) { g.upload(t.light, W, H, f.RGBA8, bake.light); g.upload(t.pool, W, H, f.R8, bake.poolMask); }
     if (bits & DIRTY.MARK) g.upload(t.mark, W, H, f.RGBA8, bake.mark);
     if (bits & DIRTY.FOOD) for (let k = 0; k < 3; k++) g.upload(t.food[k], FOOD_W, FOOD_H, f.RGBA8, packFood(bake, k));
+    roomBytes += g.uploadBytes - b0;
+  };
+  /** Round 3 (PF7): one part of a spread hold (HOLD_PARTS), the same calls uploadSet makes for it. */
+  const uploadPart = (t: SetTex, bake: RoomBake, k: number) => {
+    const g = st!.g, f = F();
+    const b0 = g.uploadBytes;
+    if (k === 0) g.upload(t.alb, W, H, f.RGBA8, bake.albedo);
+    else if (k === 1) { g.upload(t.geom, W, H, f.RGBA8, bake.geom); geomStamp++; markStamp++; }
+    else if (k === 2) g.upload(t.light, W, H, f.RGBA8, bake.light);
+    else if (k === 3) g.upload(t.pool, W, H, f.R8, bake.poolMask);
+    else if (k === 4) { g.upload(t.mark, W, H, f.RGBA8, bake.mark); markStamp++; }
+    else for (let q = 0; q < 3; q++) g.upload(t.food[q], FOOD_W, FOOD_H, f.RGBA8, packFood(bake, q));
     roomBytes += g.uploadBytes - b0;
   };
   const ALL = DIRTY.ALBEDO | DIRTY.GEOM | DIRTY.LIGHT | DIRTY.MARK | DIRTY.FOOD;
@@ -208,8 +279,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     // PF5: the five texture sets, made once and refilled by hold(); after a restore the rooms
     // held before are refilled from their CPU bakes
     for (let i = 0; i < MAX_SETS; i++) pool[i] = makeSet(g);
-    for (const s of sets) uploadSet(pool[s.slot]!, s.bake, ALL);
+    for (const s of sets) { uploadSet(pool[s.slot]!, s.bake, ALL); s.left = 0; }
     wtileRoom = -1; wtileVersion = -1;
+    colsValid = false;
   };
 
   /** PF8: wait for the programs (blocking if the driver is not done) and set their samplers. */
@@ -257,15 +329,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
   }
 
   /* ---------- per-frame uploads ---------- */
-  const uploadFrame = (f: FrameInputs) => {
-    const s = st!, fm = F();
-    s.g.upload(s.dyn, W, H, fm.RGBA8, f.dyn.px);
-    // cols row 0: the water module's packed row. Row 1: the height of the water column (px),
-    // eblib.wet_water's `column`, from the line to the floor of the pool and ONE value per pool
-    // (a run of columns whose line steps by POOL_LINE_STEP px at most takes its deepest column, as
-    // the painters' BED - ys), so a bed standing in the water draws no seam (ART_BIBLE 6)
-    const cw = f.water.cols;
-    for (let i = 0; i < W * 4; i++) colsBuf[i] = cw[i];   // PF6: no subarray view per frame
+  /** Rows 1 and 2 of colsBuf: the pooled column height, each column's depth origin and its body's
+   *  tank origin (round 2, AD1 and R15). Called only when its inputs changed (round 3, PF2). */
+  const computeOrigins = (f: FrameInputs, cw: Uint8Array) => {
     const geom = visible?.bake.geom;
     for (let x = 0; x < W; x++) {
       const line = cw[x * 4];
@@ -376,6 +442,34 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
       }
       x0 = x1;
     }
+  };
+
+  const uploadFrame = (f: FrameInputs) => {
+    const s = st!, fm = F();
+    s.g.upload(s.dyn, W, H, fm.RGBA8, f.dyn.px);
+    // cols row 0: the water module's packed row. Row 1: the height of the water column (px),
+    // eblib.wet_water's `column`, from the line to the floor of the pool and ONE value per pool
+    // (a run of columns whose line steps by POOL_LINE_STEP px at most takes its deepest column, as
+    // the painters' BED - ys), so a bed standing in the water draws no seam (ART_BIBLE 6)
+    const cw = f.water.cols;
+    for (let i = 0; i < W * 4; i++) colsBuf[i] = cw[i];   // PF6: no subarray view per frame
+    // PF2 (round 3): rows 1 and 2 change only with the room, its geometry, the water's bodies, a
+    // column's line byte or a body's level; otherwise they are reused as they stand in colsBuf
+    const lvlNow = f.water.level;
+    let same = colsValid && colsSet === visible && colsRoom === f.water.room && colsVersion === f.water.version && colsGeom === geomStamp;
+    for (let b = 0; b < MAX_ROOM_BODIES; b++) {
+      const l = lvlNow[b];
+      const k = l === l ? Math.floor(2 * Math.max(-4096, Math.min(4096, l))) * 2 + (Number.isInteger(l) ? 0 : 1) : 0x7fffffff;
+      if (levelKey[b] !== k) { levelKey[b] = k; same = false; }
+    }
+    for (let x = 0; x < W; x++) {
+      const line = cw[x * 4];
+      if (lineKey[x] !== line) { lineKey[x] = line; same = false; }
+    }
+    if (!same) {
+      colsSet = visible; colsRoom = f.water.room; colsVersion = f.water.version; colsGeom = geomStamp; colsValid = true;
+      computeOrigins(f, cw);
+    }
     s.g.upload(s.cols, W, COLS_ROWS, fm.RGBA8, colsBuf);
     if (f.water.room !== wtileRoom || f.water.version !== wtileVersion) {
       s.g.upload(s.wtile, COLS, ROWS, fm.R8, f.water.body);
@@ -456,6 +550,8 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     const gc = ash ? LIGHT.ASH : LIGHT.STONE;
     u3[0] = gc[0]; u3[1] = gc[1]; u3[2] = gc[2];   // PF6: vectors through made-once arrays, no boxed floats
     gl.uniform3fv(c.u('u_grateCol'), u3);
+    u1[0] = ash ? COMPOSITE.GRATE_GAIN_ASH : COMPOSITE.GRATE_GAIN;
+    gl.uniform1fv(c.u('u_grateGain'), u1);
     const so = set?.bake.shaftShadow ?? [-3, 3];
     gl.uniform2i(c.u('u_shadowOff'), so[0] | 0, so[1] | 0);
     const L = f.lamps;
@@ -466,8 +562,13 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     const glow = Math.max(0, Math.min(1, (L.heroRadius - 16) / 40));
     u4[0] = hx; u4[1] = hy; u4[2] = Math.max(1, L.heroRadius); u4[3] = L.heroOn && !heroWet ? L.heroGain : 0;
     gl.uniform4fv(c.u('u_hero'), u4);
-    u4[0] = hx; u4[1] = hy; u4[2] = HALO_R0 + HALO_RG * glow; u4[3] = heroWet && L.heroGain > 0 ? 1 : 0;
+    u4[0] = hx; u4[1] = hy; u4[2] = Math.max(HALO_MIN, HALO_R0 + HALO_RG * glow); u4[3] = heroWet && L.heroGain > 0 ? 1 : 0;
     gl.uniform4fv(c.u('u_halo'), u4);
+    // round 3: the bores of the room (the organ's light does not pass one)
+    boreBuf.fill(0);
+    if (set) boreBuf.set(set.bores);
+    gl.uniform4fv(c.u('u_bore'), boreBuf);
+    gl.uniform1i(c.u('u_boreN'), set ? set.boreN : 0);
     const drowned = set ? ambientCodeOfId(set.room) !== AMB_CODE : false;
     u1[0] = drowned ? 1 / DROWNED_CODE : 1 / AMB_CODE;
     gl.uniform1fv(c.u('u_ambDec'), u1);
@@ -480,7 +581,9 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     }
     gl.uniform4fv(c.u('u_small'), smallBuf);
     gl.uniform1i(c.u('u_smallN'), nSmall);
-    for (let i = 0; i < 12; i++) gainBuf[i] = i < f.groupGain.length ? f.groupGain[i] : 0;   // PF6: no subarray
+    // round 3 (R16): a pool dims as its colony drowns: each group's gain x the share of its emitters in air
+    if (set) air.update(set.bake, markStamp, ox, oy, f.water);
+    for (let i = 0; i < 12; i++) gainBuf[i] = i < f.groupGain.length ? f.groupGain[i] * (set ? air.share[i] : 1) : 0;   // PF6: no subarray
     gl.uniform4fv(c.u('u_gain'), gainBuf);
     for (let i = 0; i < MAX_SITES; i++) bioBuf[i] = i < f.siteBiomass.length ? f.siteBiomass[i] : 0;
     gl.uniform4fv(c.u('u_bio'), bioBuf);
@@ -581,6 +684,26 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     for (let i = 0; i < sets.length; i++) if (sets[i].room === room) return sets[i];
     return null;
   };
+  /** The set a hold of `bake` fills: the room's own, or a free one, or the one used least recently
+   *  that is not on screen (evicted; its textures are reused). */
+  const claim = (bake: RoomBake): TexSet => {
+    let s = setOf(bake.room);
+    if (!s) {
+      let slot = freeSlot();
+      if (slot < 0) {
+        let worst = -1;
+        for (let i = 0; i < sets.length; i++) if (sets[i] !== visible && (worst < 0 || sets[i].used < sets[worst].used)) worst = i;
+        slot = sets[worst].slot;
+        sets.splice(worst, 1);
+      }
+      s = { room: bake.room, bake, slot, used: ++useCount, bores: new Float32Array(MAX_BORES * 4), boreN: 0, left: 0 };
+      sets.push(s);
+    } else {
+      s.bake = bake;
+      s.used = ++useCount;
+    }
+    return s;
+  };
 
   const pipe: PipelineExt = {
     onContext: null,                               // RR1: set by core/game.ts (rounds/round-2-interfaces.md 8)
@@ -606,31 +729,39 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     get uploadMs() { return uploadMs; },
     isHeld(room, bake) {
       const s = setOf(room);
-      return s !== null && s.bake === bake && (bake.dirty & ALL) === 0;
+      return s !== null && s.bake === bake && s.left === 0 && (bake.dirty & ALL) === 0;
     },
     get tier() { return current; },
     setTier(t) { current = floatTargets ? t : 'C'; },
     hold(bake) {
       // PF5: a held room refills a set of the pool with texSubImage2D; nothing is made or freed
-      let s = setOf(bake.room);
-      if (!s) {
-        let slot = freeSlot();
-        if (slot < 0) {
-          // evict the set used least recently that is not on screen; its textures are reused
-          let worst = -1;
-          for (let i = 0; i < sets.length; i++) if (sets[i] !== visible && (worst < 0 || sets[i].used < sets[worst].used)) worst = i;
-          slot = sets[worst].slot;
-          sets.splice(worst, 1);
-        }
-        s = { room: bake.room, bake, slot, used: ++useCount };
-        sets.push(s);
-      } else {
-        s.bake = bake;
-        s.used = ++useCount;
-      }
+      const s = claim(bake);
       const t = pool[s.slot];
       if (!lost && st && t) uploadSet(t, bake, ALL);
+      s.left = 0;
+      s.boreN = findBores(bake, s.bores);
       bake.dirty = 0;
+    },
+    holdStep(bake) {
+      // Round 3 (PF7): the same hold, one part a frame. A part already sent whose layer changed
+      // since (a bite, a solve) is sent again; the set counts as held once every part is up
+      let s = setOf(bake.room);
+      if (s && s.bake === bake && s.left === 0) { s.used = ++useCount; return true; }
+      if (!s || s.bake !== bake) {
+        s = claim(bake);
+        s.left = HOLD_ALL;
+        s.boreN = findBores(bake, s.bores);
+        bake.dirty = 0;
+      } else s.used = ++useCount;
+      s.left |= partsOf(bake.dirty);
+      bake.dirty = 0;
+      const t = pool[s.slot];
+      if (lost || !st || !t) return false;
+      let k = 0;
+      while (!(s.left & (1 << k))) k++;
+      uploadPart(t, bake, k);
+      s.left &= ~(1 << k);
+      return s.left === 0;
     },
     show(room) {
       const s = setOf(room);

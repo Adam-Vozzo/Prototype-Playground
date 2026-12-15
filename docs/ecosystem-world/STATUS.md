@@ -37,10 +37,10 @@ tracked here.
 | `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
 | `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
 | `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
-| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | rounds 0 and 1 |
-| `rounds/round-N-critics.md` | The six critics' full verdicts for round N: checks, evidence, fixes | round 1 |
+| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | rounds 0 to 2 |
+| `rounds/round-N-critics.md` | The six critics' full verdicts for round N: checks, evidence, fixes | rounds 1 and 2 |
 | `updates/` | Images sent to the owner as visual updates | ongoing; at most 3 MB a round from round 2 (R13) |
-| `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | round 1 |
+| `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | rounds 1, 2 and 3 |
 
 ## How agents are run (owner's standing instruction: use discretion per role, save the limit)
 
@@ -139,12 +139,21 @@ comment is left in the tree. Open now:
 
 | Request | From | State |
 | --- | --- | --- |
-| A rider is carried down by the crosshead (`player/player.ts` carry on a sinking deck; the player's box in `PlayerView`) | world critic, X1 | round 3 |
-| A bead-string may stand on a machine's top edge (`fx/strings.ts`, validator rule 5) | R15 | round 3 |
-| The debug API reads string tips; the twin log compares mirrored poses; `BodyPose` gets a release tick | capture and motion builders | round 3 |
+| The debug API reads the drawn string tips (`StringsFx` on `Game`) | capture builders (T3, T4) | open: `__eb.sites()` gives the sim's tip (`Ecology.stringLength` x biomass) |
+| `Stats` carries per-species draw ms and the upload split (PF5) | T4, P3 | open: the bench times the species' draw calls itself in the debug chunk; `Stats.cut.parts` is built |
+| `PlayerView` publishes the player's collision box | X1, X3 | open: `world/movers.ts` still infers it from the head chunk |
+| `LightField` tells a far backdrop (`back(wx, wy)`), so the rim reads r01's far bay as dark | Y3 | open |
+| `BodyPose` gets a release tick | motion builders | open |
 | `Sim.load` restores `SaveState` (saving) | R4 | waits: after the fix rounds |
 | `ui/audio.ts` is still a stub | R10 | waits: after the fix rounds (R16) |
 | Drawing between ticks on 90 and 120 Hz screens | performance critic, R13 | waits for the owner's phone run |
+
+Applied in round 3 (no `// CONTRACT:` comment is left in the tree): the crosshead carries its
+rider down; a bead-string stands on a machine's crown (`fx/strings.ts`); the twin log compares
+mirrored poses and skips diagonal pairs at `PAIR_LAG`; `WorldGrid.sdGrad`, `Pipeline.holdStep`
+and `Stats.cut.parts` (P3); `NavNode.kind` `'perch'` and `NavTable.perch` (E3, the integrator);
+the dynamic layer's fast `blit` (Mo3, P3); a Lintel passing through a watched room (R16, the
+integrator).
 
 ## Round log
 
@@ -153,57 +162,30 @@ comment is left in the tree. Open now:
 | 0 | done | Research; three art-direction pitches judged (C "Wet light" won); art bible and five reference frames locked; world, creature and engine design; completeness check; the lead's rulings and critic rubrics. |
 | 1 | done | The whole engine, three animals, twelve rooms, the tools. Critics: art 3, motion 3, ecosystem 3, world 3, performance 3, repo 3. |
 | 2 | done | A fix round: the critics' 48 fixes, the twelve principles of animation as the motion standard (R14), every light stops at the line (R15), a polish pass. Critics: art 4, motion 4, ecosystem 4, world 6, performance 4, repo 6. See `ROUNDS.md` and `rounds/round-2-critics.md`. |
-| 3 | next | A second fix round from `rounds/round-2-critics.md` under R16. |
+| 3 | done | A second fix round: references repainted under R15, ten builders. Critics: art 4, motion 4, ecosystem 4, world 7, performance 4, repo 6. See `ROUNDS.md` and `rounds/round-3-critics.md`. |
+| 4 | next | A short round aimed at round 3's twelve failed checks, with a regression gate. |
 
 ## Next round
 
-**Round 3: a second fix round.** The plan is the six verdicts in `rounds/round-2-critics.md` (45
-fixes) under R16. No new species: motion and ecosystem are at 4 and R13's gate is 6. Every builder
-reads R14, R15 and R16 and its critics' sections first.
+**Round 4: twelve failed checks, and nothing else.** Round 3's verdicts are in
+`rounds/round-3-critics.md`: art 4 (2 failed checks), motion 4 (3), ecosystem 4 (3), world 7 (0),
+performance 4 (4), repo 6 (1). Four critics have stood at 4 for two rounds because each fix round
+breaks things beside what it fixes. Round 4 is therefore small and gated:
 
-Order of work (each step its own workflow, launched from a loop tick; builders on Opus in fixed
-pairs on disjoint files; the lead and the two eye critics on Fable):
-
-1. **References first** (R16): `eblib` learns R15; ref-2, ref-6 and ref-7 are painted again; the
-   value table is derived again; the lead art director (Fable) accepts or rejects each frame.
-   Nothing else in the look starts before this.
-2. **Builders**, grouped by the checks that failed:
-   - *Art (6 failed checks: line, value, palette, player, food, light).* The line over gratings;
-     one owner per pixel where amber meets food; the player's rim and the 12 px wet halo; den
-     valves on the amber ramp, D2's chamber, the den sub-palette; beaded seams, no lamp columns,
-     grazed discs, eaten strings; food light in air as pools (r20 back to ref-3); the value
-     table's last gaps (r22 low, r02's rising strip, r00, r11 mid, the ember stills); far halls in
-     r10, r21 east and r31's east third; Floats in rafts.
-   - *Motion (3 failed: silhouette, glitches, the twelve principles).* The Stud readable on dark
-     growth, its fall on an arc, its breath when sat; the player's gill ringing, floor-row pixels
-     and eye drop-outs, its feeding and burst poses, diagonal pairs two ticks apart; the Float's
-     outline on unlit walls, its sink and its pads; the Lintel's comb tilting with the beam, its
-     stops and timing misses; the `MOTION.md` tables filled.
-   - *Ecosystem (2 failed: the tide moves everyone, off-screen is believable).* Perches above the
-     crust so tidal Studs climb at the knock; the unwatched step obeying pool capacity; grazing
-     that shows (a site under 0.6 each tide); the third Lintel; a Lintel home by low slack and
-     striking about once a low slack; r32's Stud starvation; logs that tell the truth.
-   - *World (1 failed: the tide changes the map).* `WORLD.md` corrected (S1's window, the
-     crosshead, r30's light); a rider carried down by the crosshead; the ebb spill readable in a
-     still; r20's flywheel turning with the beat; the volute's discharge joined to the rising
-     main; route legs and released-clock stills in the walk.
-   - *Performance (4 failed: frame budget, allocation, the cut, regression).* The Lintel's draw
-     (its new `clipLegs` is most of the polish pass's 18 to 26 % rise); the R15 tank-origin pass
-     cached; heap toward 1 KB a frame; a cut that costs no more than a frame; the remaining long
-     ticks and bake steps; a bench that labels its staging and uses R16's slow-frame line.
-   - *Repo (1 failed: docs match).* This file's tables (done at the close of round 2); the
-     no-WebGL2 panel's own next-step line; notched-inset phone captures; a scroll cue in the menu.
-3. **Integration**, with the integrator sweeping `WORLD.md` and this file's tables; then
-   `capture.mjs all --name round-3`, only the official set counting (R16).
-4. **The lead's look at the captures** and, if needed, a short polish pass.
-5. **Critics**: art direction and creature motion on Fable, the other four on Opus.
-
-**Where round 2 ended** (the integrator's numbers, confirmed by the critics): the capture set runs
-131 checks with 1 failing (the measured rubric: 62 of 80 stills pass every check, 20 checks fail;
-round 1 had none of 39 and 70). The soak passes on three seeds with no director releases; the walk
-arrives on 88 of 88 legs; two browser pages and Node agree through five rooms; frozen flicker is 0.
-CPU means are 0.65, 0.76 and 0.45 ms at low, flood and ebb (budget 0.55); heap 29.8 KB a frame at
-low slack; the game chunk is 514 kB.
+- **One cause at a time.** (a) Grazing shows: a site under 0.6 in each tidal room each tide, a
+  third of Studs grazing at low slack, a grazed disc and an eaten string in the compares (art 8,
+  ecosystem 3.2). (b) The watched Lintel's tide: it leaves at the knock, is never drawn standing
+  in a flood, does not starve at the roost (ecosystem 3.4). (c) A cut obeys capacity everywhere
+  (ecosystem 3.6). (d) Den valves take the owner's ramp: brick tones only inside the amber pool
+  (art 10). (e) Float life at rest in a raft; the Stud's righting teleport; the sink and fall
+  sheets (motion 1, 6, 7). (f) Cost: Lintel and player draw budgets, heap back under 22.7 KB, the
+  death skip at 4 ms, the first cut, the low-slack start tick (performance 5.2, 5.3, 5.6, 5.7).
+  (g) `CREATURES.md` and `ENGINE.md` swept against the build (repo 6.7).
+- **A regression gate.** Round 3's capture checks are the baseline (180 pass). A builder's change
+  is kept only if every check that passed still passes; otherwise it is taken out.
+- **Cost is judged by a same-session A/B** (the performance critic's advice), not by records from
+  different days.
+- Builders on Opus; the two eye critics on Fable.
 
 **Not built, with reasons**: the Stud's sliding core from the motion critic's fix 3 (a light moving
 in a slot is a pupil, R14).

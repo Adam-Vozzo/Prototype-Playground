@@ -58,13 +58,16 @@ export function makeFoot(x: number, y: number): Foot {
 
 /** Snap a point onto the nearest tile face (along the sd gradient). False when no face is
  *  within reach of the signed distance. Writes out[0], out[1]. */
+const sdOut = new Float64Array(3);
+
 export function snapToSurface(world: WorldGrid, x: number, y: number, who: Who, out: Float32Array): boolean {
   for (let it = 0; it < 3; it++) {
     const d = world.sd(x, y, who);
     if (d >= SD_NEAR) { out[0] = x; out[1] = y; return false; }
     if (Math.abs(d) < 0.05) break;
-    let gx = world.sd(x + 0.5, y, who) - world.sd(x - 0.5, y, who);
-    let gy = world.sd(x, y + 0.5, who) - world.sd(x, y - 0.5, who);
+    world.sdGrad(x, y, who, sdOut);              // round 3 (PF4): the five sd() reads in one
+    let gx = sdOut[1];
+    let gy = sdOut[2];
     const gl = Math.sqrt(gx * gx + gy * gy);
     if (gl < 1e-6) break;
     gx /= gl; gy /= gl;
@@ -119,8 +122,9 @@ export function stepFeet(feet: Foot[], groups: Uint8Array, reach: number, vx: nu
     const bx = f.fromX + (f.toX - f.fromX) * s, by = f.fromY + (f.toY - f.fromY) * s;
     // lift away from the surface at the target: up for a floor, out for a wall
     let nx = 0, ny = -1;
-    const gx = world.sd(f.toX + 0.5, f.toY, who) - world.sd(f.toX - 0.5, f.toY, who);
-    const gy = world.sd(f.toX, f.toY + 0.5, who) - world.sd(f.toX, f.toY - 0.5, who);
+    world.sdGrad(f.toX, f.toY, who, sdOut);      // round 3 (PF4): the four sd() reads in one
+    const gx = sdOut[1];
+    const gy = sdOut[2];
     const gl = Math.sqrt(gx * gx + gy * gy);
     if (gl > 1e-6) { nx = gx / gl; ny = gy / gl; }
     const arc = Math.sin(Math.PI * s) * lift;
