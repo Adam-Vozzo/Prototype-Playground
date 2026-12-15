@@ -178,7 +178,18 @@ measured on it give round 3's baseline: 65 of 80 pass every check, 17 checks fai
 (`updates/round-3/README.md` lists every failing still). The lead's rulings on the director's
 questions end R16.
 
-**Running now**: step 2, workflow `ebblight-round3b-builders` (launched about 12:00 UTC on 6
+**Steps 2 and 3 are done** (run `wf_da8fc71f-c4f`): ten builders and the integrator. The round-3
+capture set is in `captures/round-3/` (`updates/round-3/README.md` indexes it): 180 checks pass, 12
+fail; the measured rubric passes on 83 of 83 stills (round 2's stills on the same table: 65 of 80);
+principles keys on their ticks 81 of 95; the walk 88 of 88 plus 6 of 6 routes; the soak passes on
+three seeds with one Lintel released on seed 2. Still over R16's limits: draw budgets (Lintel about
+120 us against 30, player about 50 against 10), heap 33.5 KB a frame, the death skip 13.5 ms.
+
+**Running now: the critics**, workflow `ebblight-round3-critics`, run `wf_c338cec3-e65` (launched
+20:20 UTC on 15 December; script `ebblight-round3-critics.js`). Then: verdicts to
+`rounds/round-3-critics.md`, rulings, `ROUNDS.md`, the pull request, merge.
+
+**Earlier**: step 2, workflow `ebblight-round3b-builders` (launched about 12:00 UTC on 6
 December, run `wf_da8fc71f-c4f`, task `wrt208wu2`). Briefs in `rounds/round-3-briefs/`. Fixed
 pairs: L1 light (Fable) with E3 ecology and the Stud; Mo3 the Lintel and the Float with W3 rooms,
 food and machines; Y3 the player with X3 moving hardware; P3 cost with T4 captures and measures;
