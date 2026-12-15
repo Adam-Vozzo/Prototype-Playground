@@ -23,7 +23,7 @@
 //     about its middle, head first and tail last (the spine itself is mirrored on the turn tick).
 //   - Legs: four 1 px stubs whose feet are planted in world space and re-stepped in diagonal pairs
 //     on arcs (kit/motion swing, lift 2 px; MOTION 3.1 run: 8 ticks a stride, the fore foot of a
-//     pair 1 tick before the hind). A planted foot never moves; the body slides over it.
+//     pair PAIR_LAG = 2 ticks before the hind, R16). A planted foot never moves; the body slides over it.
 //   - Gills: two 3-point plumes whose tips follow the head through FOLLOW.PLUME springs.
 //   - Alive at rest (R12, R14): breath (sac +1 px, 180 ticks), plume flick (1 px every 120-240
 //     ticks), blink (3-4 ticks every 240-420), and after 300 still ticks the snout turns 1 px toward
@@ -34,6 +34,15 @@
 //     Without the env it falls back to the per-pixel DYN.RIM_DARK of round 1.
 //   - Climbing: drawn over foreground statics (DYN.OVER), so rungs never cut the body (CM1).
 //   - Under the line the composite turns every pixel but the sac (KEEP_WET) to K1 (R12).
+//
+// Round 3 (Y3: the art critic's AD2, the motion critic's CM2, CM3, CM8; RULINGS R16):
+//   - The rim is decided by what is behind the back, without the player's own lamp (decideRim).
+//   - Poses built: eat-bite and eat-pry (eatPose), the swim burst's stretch and gill flick, the
+//     sneak's footfalls (a shoulder or hip blade rising over a stepping leg), the curl's eased
+//     in-betweens (CURL_STEPS, three more stamps in the sheet's hand).
+//   - Glitches: the plume tips hold their whole pixel at rest (gillShow); nothing is drawn below
+//     the feet on the floor; the eye takes the nearest flesh pixel when a squash, pitch or turn
+//     moves its sampled place off the flesh. The diagonal pairs plant PAIR_LAG = 2 ticks apart.
 //
 // Wiring (player/player.ts): animate(env) { rig.animate(pose, env.reducedMotion, env) },
 //   draw(env) { rig.draw(pose, env.layer, env.lamps, env) }, with pose.swim (mode === 'swim') and pose.buffer
@@ -117,6 +126,16 @@ export interface BodyPose {
    *  ticks a jump has been buffered for (the crouch shown before a buffered take-off, R14). */
   swim?: boolean;
   buffer?: number;
+  /** Round 3 (CM2), optional: what Eat is doing. 0 none, 1 biting growth, 2 prying a Stud. */
+  eat?: number;
+  /** Ticks into the eat cycle: growth, since Eat was pressed or since the last bite (the sim bites
+   *  on t30, EAT_GROWTH_T); a Stud, since the pry began (PRY_T, 72 ticks). */
+  eatT?: number;
+  /** Bites the sim has taken since Eat was pressed (growth): the first cycle has its anticipation
+   *  on t0-3, a later one starts with the snout coming back off the nick. */
+  bites?: number;
+  /** Round 3 (CM2), optional: ticks since a swim burst was pressed (t0 = the press), 999 none. */
+  burst?: number;
 }
 
 /* ---------- tones and ramps ---------- */
@@ -201,11 +220,46 @@ function curlGrid(rows: readonly string[], sac: Sac): { w: number; h: number; t:
   if (sac === 1) g.t[4 * g.w + sx] = T_O1;
   return g;
 }
+/** Round 3 (CM8): the curl's in-betweens, one column narrower each, in the sheet's hand: the back
+ *  starts to round with the head still up (19), the dome with the tail half round (17), the tail
+ *  wrapping under (15). With the three key poses they make a 20 to 14 px move on whole columns. */
+export const PLAYER_CURL_19 = [
+  '...................',
+  '.......rrrrr.gg....',
+  '....rrr#####rrr#e#.',
+  '.rrrr######oo######',
+  'ttt########oo####g.',
+  '..........##.......',
+] as const;
+export const PLAYER_CURL_17 = [
+  '.......rrrrr.....',
+  '.....rr#####rr...',
+  '....r#########rg.',
+  '.rrr####oo#####gg',
+  'ttt#####oo###tg..',
+  '..ttt...##.......',
+] as const;
+export const PLAYER_CURL_15 = [
+  '.....rrrrr.....',
+  '...rr#####rr...',
+  '..r#########rg.',
+  'tr####oo#####gg',
+  'tt####oo###ttg.',
+  '.ttttttt.......',
+] as const;
 const CURL_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL, s as Sac));
 const CURL_IN_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_IN, s as Sac));
 const CURL_MID_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_MID, s as Sac));
-/** The curl's key poses by tick: tucked (head first) to CURL_MID_AT, tail half round to CURL_AT. */
-const CURL_MID_AT = 12, CURL_AT = 20;      // MOTION 3.1: head first (stops t12), the tail wraps last (t20)
+const CURL_19_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_19, s as Sac));
+const CURL_17_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_17, s as Sac));
+const CURL_15_GRIDS = [0, 1, 2, 3].map((s) => curlGrid(PLAYER_CURL_15, s as Sac));
+/** Round 3 (CM8, R14 6 slow in and slow out): the curl's 20 to 14 px on whole columns, one column
+ *  a step, on the ticks where an eased 20-tick move crosses each column: 1 px at t3, t7, t10, t12,
+ *  t15, t19 (gaps 4, 3, 2, 3, 4: slow in, slow out). Head first (stops t12 on the 16 px pose), the
+ *  body, the tail wraps last (t19). Before t3 the lying spine is drawn. */
+const CURL_STEPS = [3, 7, 10, 12, 15, 19];
+const CURL_SEQ = [CURL_19_GRIDS, CURL_IN_GRIDS, CURL_17_GRIDS, CURL_MID_GRIDS, CURL_15_GRIDS, CURL_GRIDS];
+const CURL_AT = 19;
 
 /* ---------- the spine ---------- */
 
@@ -245,7 +299,9 @@ function followVar(pts: Float32Array, n: number, segs: Float32Array): void {
 // Hip columns on the sheet (the stubs of row 5): hind far, hind near, fore far, fore near.
 const HIP_C = [5.5, 6.5, 11.5, 12.5];
 // Diagonal pairs (MOTION 3.1): pair A = fore far + hind near, pair B = fore near + hind far; the
-// fore foot of a pair plants 1 tick before the hind. Phase offsets in strides (fore 0, hind +1 tick).
+// fore foot of a pair plants PAIR_LAG ticks before the hind (R16: two ticks apart, so the twin log
+// does not count the pair; round 2 had 1). Phase offsets in strides (fore 0, hind +PAIR_LAG ticks).
+const PAIR_LAG = 2;
 const FOOT_PAIR = [1, 0, 0, 1];                 // 0 = A, 1 = B
 const FOOT_FORE = [false, false, true, true];
 
@@ -323,6 +379,16 @@ export function createRig(): PlayerRig {
   let stopDip = 0;
   const turnU = new Float32Array(N).fill(1);
   let isSwim = false;
+  // Round 3 (CM2): eating. eatFwd is the snout's offset along the body this tick (+ forward to
+  // the food, - pulled back); at a release it eases back from where it was over EAT_RELEASE ticks.
+  let eatFwd = 0, eatWas = 0, eatRelT = 999, eatRelFrom = 0, eatLean = 0;
+  // Round 3 (CM3): the plume tips' shown offsets, whole px, moved only past a dead band, so a tip
+  // resting on a pixel boundary never toggles with the spring's last thousandths (the gill pixel
+  // that blinked on a 24-tick period through the whole idle)
+  const gillShow = new Float32Array(4);
+  let wasQuiet = false;
+  // Round 3 (CM8): the sneak's footfalls: a shoulder or hip blade rises 1 px over a stepping leg
+  let sneaking = false;
 
   /** A cut, a placement or the first tick: the body laid down at rest where the pose is. */
   const start = (b: BodyPose) => {
@@ -332,6 +398,7 @@ export function createRig(): PlayerRig {
     lastX = b.x0 + b.w / 2; lastY = b.y0 + b.h / 2;
     tTake = tLand = tTurn = tStart = tStop = tStroke = tCurl = tUncurl = 999;
     still = 0; gaitPh = 0; wetGuess = 0;
+    eatFwd = 0; eatWas = 0; eatRelT = 999; eatRelFrom = 0; eatLean = 0; gillShow.fill(0);
   };
 
   const schedule = (now: number) => {
@@ -493,8 +560,28 @@ export function createRig(): PlayerRig {
       }
       // the swim stroke: 8 ticks of stroke (tail sweeps 3 px down and back, front 1 px longer), then glide
       if (isSwim && tStroke <= 8) stretchFront = Math.max(stretchFront, 0.33);
-      if (isSwim && speed > 45) { kyFront = 5 / 6; kyBody = 5 / 6; stretchFront = 0.66; }
       if (isSwim && tStroke > 8 && speed > 4) gillSweep = 1;
+      // the swim burst (CM2, MOTION 3.1 swim-burst): t0 (the press) to t15 stretched, length +2 px
+      // and depth 6 to 5; t15-27 back to rest (smooth); the gills flat t0-15, then 1 px past their
+      // rest (forward) t18-22. Without the clock (a test) the burst's speed stands for it.
+      const tb = b.burst ?? (isSwim && speed > 45 ? 0 : 999);
+      if (isSwim && tb <= BURST_SETTLE) {
+        const u = tb < BURST_HOLD ? 1 : 1 - smooth(span(tb, BURST_HOLD, BURST_SETTLE - BURST_HOLD));
+        kyFront = Math.min(kyFront, mix(1, 5 / 6, u)); kyBody = Math.min(kyBody, mix(1, 11 / 12, u));
+        stretchFront = Math.max(stretchFront, (2 / 3) * u);
+        gillSweep = tb < BURST_HOLD ? 1.5 : tb >= 18 && tb <= 22 ? -1 : 0;
+      }
+      // eating (CM2, MOTION 3.1 eat-bite and eat-pry): the snout's offset along the body
+      eatPose(b, !b.air && b.pose !== 'curl');
+      if (eatFwd !== 0) {
+        // forward: the front lengthens to the food and thins (area kept, R14 1); back: it bunches
+        stretchFront += eatFwd / 3;
+        if (eatFwd > 0) kyFront = Math.min(kyFront, mix(1, 5 / 6, Math.min(1, eatFwd / 2)));
+        else kyFront = Math.max(kyFront, 1 + 0.12 * Math.min(1, -eatFwd / 2));
+      }
+      if (eatLean > 0) hipBack = Math.max(hipBack, eatLean);
+      // the sneak (CM8): low on the floor and moving; its footfalls are drawn in drawSpine
+      sneaking = ground && (b.pose === 'rest' || b.pose === 'low') && speed >= 4;
 
       /* ---- alive details (R12, R14) ---- */
       const alive = b.alive && b.pose !== 'curl' && !reducedMotion;
@@ -527,6 +614,9 @@ export function createRig(): PlayerRig {
         let up = 0, back = 0;
         if (i <= 3) up += pitchPx * (1 - i / 3);
         if (i === 0) { up -= headDip; back -= headAhead; }
+        // eating: the front stretches (or bunches) by eatFwd and the whole line moves with it, so the
+        // snout reaches eatFwd px and the body from point 3 back stays where it stands
+        back -= eatFwd;
         if (i >= 4 && i <= 6) { up -= hipDip; back += hipBack; }   // the hips: the hind stubs hang from 5-6
         if (i === 0 && lookOn > 0) { back -= lookDX * lookOn; up -= lookDY * lookOn; }
         tgt[i * 2] += ux * up + bx * back; tgt[i * 2 + 1] += uy * up + by * back;
@@ -615,6 +705,7 @@ export function createRig(): PlayerRig {
 
       /* ---- gills: tips trail the head (FOLLOW.PLUME), flick, sweep back in a glide ---- */
       const flick = flickT < 12 ? pulse(flickT, 1, 4, 6, EASE.SMOOTH) : 0;
+      const quiet = still >= GILL_SETTLE;      // the springs have settled: a body at rest on the floor
       for (let k = 0; k < 2; k++) {
         fwdOn(pts, GILL_TIP_C[k], 0.5, sheetH, kyFront, kyBody);
         const rx = out2[0], ry = out2[1];
@@ -633,10 +724,18 @@ export function createRig(): PlayerRig {
         // carries it on for 30 ticks after the body has stopped (run-stop gills t31 against t14)
         if (gillOff[k * 2] !== rawX) { gill[k * 2].y = rx + gillOff[k * 2]; gill[k * 2].yd = 0; }
         if (gillOff[k * 2 + 1] !== rawY) { gill[k * 2 + 1].y = ry + gillOff[k * 2 + 1]; gill[k * 2 + 1].yd = 0; }
+        // what is drawn (CM3): while the body moves, the spring's own place; once it has been still
+        // GILL_SETTLE ticks, whole px moved only past a dead band, so a tip at rest on a pixel
+        // boundary never toggles
+        for (let a = k * 2; a < k * 2 + 2; a++) {
+          if (!quiet) gillShow[a] = gillOff[a];
+          else if (!wasQuiet || reducedMotion || Math.abs(gillOff[a] - gillShow[a]) >= GILL_DEAD) gillShow[a] = Math.round(gillOff[a]);
+        }
       }
 
       /* ---- feet ---- */
       stepFeetOwn(b, ground, speed);
+      wasQuiet = quiet;
 
       wasAir = b.air; wasPose = b.pose;
     },
@@ -650,9 +749,11 @@ export function createRig(): PlayerRig {
       let ox = 0, oy = 0, tw = 0, th = 0, tones: Uint8Array;
       let flesh = 0;
       if (!have) start(b);
-      if (b.pose === 'curl') {
-        // curl: tucked (head first), then the tail half round, then the curl (the tail wraps last)
-        const cg = tCurl < CURL_MID_AT ? CURL_IN_GRIDS[size] : tCurl < CURL_AT ? CURL_MID_GRIDS[size] : CURL_GRIDS[size];
+      let step = -1;
+      if (b.pose === 'curl') for (let k = 0; k < CURL_STEPS.length; k++) if (tCurl >= CURL_STEPS[k]) step = k;
+      if (b.pose === 'curl' && step >= 0) {
+        // curl: the eased in-betweens (CM8): head first, the body, the tail wraps last
+        const cg = CURL_SEQ[step][size];
         tones = SCRATCH.data;
         clearTones(SCRATCH, cg.w, cg.h, 0, 0);
         const flip = b.facing < 0;
@@ -663,7 +764,9 @@ export function createRig(): PlayerRig {
           if (SCRATCH.data[4 * cg.w + sx] === T_FLESH) SCRATCH.data[4 * cg.w + sx] = T_O1;
         }
         tw = cg.w; th = cg.h;
-        ox = Math.round(b.x0 + b.w / 2 - cg.w / 2); oy = Math.round(b.y0 + b.h) - th;
+        // the head end stays where the lying body had it (the box's front); the tail comes in
+        // (round 2 centred each stamp, so the head stepped 2 px out and back as it curled)
+        ox = flip ? Math.round(b.x0) : Math.round(b.x0 + b.w) - cg.w; oy = Math.round(b.y0 + b.h) - th;
         layer.blit(tones, tw, th, ox, oy, false, ramp);
       } else {
         drawSpine(b, size);
@@ -716,6 +819,44 @@ export function createRig(): PlayerRig {
 
   /* ---------- helpers that need the rig's state ---------- */
 
+  /** Eating (CM2; MOTION 3.1 eat-bite and eat-pry): sets eatFwd (px, the snout along the body,
+   *  + toward the food) and eatLean (px the hips lean back on a tug). Poses only: the bite's nick
+   *  and the pry's kill are the sim's, on the sim's ticks (player.ts eat()).
+   *  - Bite, first cycle: t0-2 the head 1 px back (anticipation, from the press tick), t3-6 the
+   *    snout 2 px forward to the growth (smooth), held to t30, the gills flick 1 px on t7.
+   *  - Bite, a later cycle (the sim bit on t30 and starts again): t0-6 back off the nick to rest
+   *    (smooth), t6-8 1 px back, t9-12 forward 2 px, held; the gills flick on t13.
+   *  - Pry, three tugs of 24 ticks: t0-8 the head 2 px back (ease in; the hips lean 1 px back),
+   *    t8-11 snaps forward to 1 px past rest (ease out), t11-24 holds against the shell.
+   *  - Released early: the snout eases back to rest from where it was over EAT_RELEASE ticks. */
+  const eatPose = (b: BodyPose, can: boolean) => {
+    const kind = can && b.alive ? (b.eat ?? 0) : 0;
+    const t = b.eatT ?? 0;
+    eatLean = 0;
+    if (kind === 1) {
+      if ((b.bites ?? 0) === 0) {
+        eatFwd = t < 3 ? -1 : t < 6 ? mix(-1, 2, smooth(span(t, 3, 3))) : 2;
+        if (t === 7) flickNow(b);
+      } else {
+        eatFwd = t < 6 ? mix(2, 0, smooth(span(t, 0, 6))) : t < 9 ? -1 : t < 12 ? mix(-1, 2, smooth(span(t, 9, 3))) : 2;
+        if (t === 13) flickNow(b);
+      }
+    } else if (kind === 2) {
+      const p = t % PRY_TUG, from = t < PRY_TUG ? 0 : 1;
+      if (p < 8) { const u = span(p, 0, 8); eatFwd = mix(from, -2, u * u); eatLean = u > 0.3 ? 1 : 0; }
+      else if (p < 11) { const u = span(p, 8, 3); eatFwd = mix(-2, 1, 1 - (1 - u) * (1 - u)); }
+      else eatFwd = 1;
+    } else {
+      if (eatWas !== 0) { eatRelT = 0; eatRelFrom = eatFwd; }
+      eatFwd = eatRelT < EAT_RELEASE ? mix(eatRelFrom, 0, smooth(span(eatRelT + 1, 0, EAT_RELEASE))) : 0;
+      eatRelT++;
+    }
+    eatWas = kind;
+  };
+  /** A plume flick now (the secondary action of a bite, R14 8): the alive details' flick, once. */
+  const flickNow = (b: BodyPose) => {
+    flickT = -1; flickWhich = b.facing > 0 ? 0 : 1;
+  };
 
   /** The tail tip's keyed poses this tick (MOTION 3.1; Mo2): sets tailKeyed, tkBack, tkUp. The
    *  latest event's keys win (a stop replaces a start's trail, a take-off replaces both). */
@@ -791,11 +932,27 @@ export function createRig(): PlayerRig {
     if (lookDY > 0 && b.pose !== 'climb') { lookDY = 0; lookDX = fwd >= 0 ? 1 : -1; }   // never into the floor
   };
 
-  /** The rim's colour for the whole animal (CM7): B3 where the light at the body is dark, B1 where
-   *  it is lit, with a 20 % hysteresis band so it never flips frame to frame. */
+  /** The rim's colour for the whole animal (CM7): B3 where what is behind it is dark, B1 where it
+   *  is lit, with a 20 % hysteresis band so it never flips frame to frame. Round 3 (AD2, R16 "the
+   *  player is always findable"): decided by what is behind the back row, never by its own lamp.
+   *  Round 2 read the light at the body with the organ's lamp in it, so at any glow the rim was B1
+   *  (0 rim px in all 24 lights-off stills and on every dark backdrop). Now: the mean of the light
+   *  without the player's lamp (LightField.at's `except` 0) on the back row and the row above it,
+   *  from behind the tail to the snout (on a wall: the column outside the back, and the body's). */
   const decideRim = (env: DrawEnv, b: BodyPose): number => {
-    const cx = b.x0 + b.w / 2, cy = b.y0 + b.h / 2;
-    const v = env.sim.light.at(cx, cy);
+    const L = env.sim.light;
+    let v = 0;
+    if (b.pose === 'climb') {
+      const xo = b.side > 0 ? b.x0 - 1 : b.x0 + b.w + 1, xm = b.x0 + b.w / 2;
+      for (let k = 0; k < 4; k++) { const y = b.y0 + 1 + (k * (b.h - 2)) / 3; v += L.at(xo, y, 0) + L.at(xm, y, 0); }
+    } else {
+      const tailX = facing > 0 ? b.x0 - 4 : b.x0 + b.w + 4;
+      for (let k = 0; k < 4; k++) {
+        const x = k === 3 ? tailX : b.x0 + 1 + (k * (b.w - 2)) / 2;
+        v += L.at(x, b.y0 - 1, 0) + L.at(x, b.y0 + 1, 0);
+      }
+    }
+    v /= 8;
     const hi = RIM_LIGHT * 1.2, lo = RIM_LIGHT / 1.2;
     if (rimDark < 0) rimDark = v < RIM_LIGHT ? 1 : 0;
     else if (rimDark === 1 && v > hi) rimDark = 0;
@@ -844,7 +1001,7 @@ export function createRig(): PlayerRig {
       const off = climbing ? Math.abs(footY[f] - hy) : Math.abs(footX[f] - hx);
       let lift = false;
       if (moving) {
-        const ph = (((gaitPh - FOOT_PAIR[f] * 0.5 - (FOOT_FORE[f] ? 0 : 1 / strideT)) % 1) + 1) % 1;
+        const ph = (((gaitPh - FOOT_PAIR[f] * 0.5 - (FOOT_FORE[f] ? 0 : PAIR_LAG / strideT)) % 1) + 1) % 1;
         lift = ph >= 0.5 && ph < 0.5 + 1.5 / strideT && off > 0.6;
       } else if (off > 1.6) {
         // standing: one foot at a time, the one left furthest behind
@@ -865,7 +1022,8 @@ export function createRig(): PlayerRig {
   /** Draw the bent body into SCRATCH: legs, then the sheet sampled along the spine, then gills. */
   const drawSpine = (b: BodyPose, size: Sac) => {
     // the sheet for this frame: family, sac size, breath, blink
-    const low = b.pose === 'rest' || b.pose === 'low';
+    // (the curl's first ticks, before its first in-between, are the lying body: CURL_STEPS)
+    const low = b.pose === 'rest' || b.pose === 'low' || b.pose === 'curl';
     const base = low ? REST_SHEETS[size] : STAND_SHEETS[size];
     const hS = low ? REST_H : STAND_H;
     SHEET.set(base.subarray(0, SW * hS));
@@ -949,25 +1107,56 @@ export function createRig(): PlayerRig {
     const T = SCRATCH, w = T.w, h = T.h, data = T.data;
     sampleSpine(dp, gx0, gy0, w, h, data, hS, kyFront, kyBody, gx, gy);
 
-    // the eye: one B4 pixel where the sheet has it, on the bent head; shut in a blink (R14)
+    // the sneak's footfalls (CM8): over a leg in the middle of its swing the shoulder (fore) or the
+    // hip (hind) blade rises 1 px above the back, so the 16-tick stride shows as a 1 px wave down
+    // the back, shoulder then hip, far side then near side (the low body hides the stubs)
+    if (sneaking) {
+      for (let f = 0; f < 4; f++) {
+        if (!(swingU[f] >= 0.2 && swingU[f] < 0.8)) continue;
+        fwdOn(dp, HIP_C[f], 2, hS, kyFront, kyBody);
+        const i = Math.floor(out2[0]) - gx0;
+        if (i < 0 || i >= w) continue;
+        for (let j = 1; j < h; j++) if (data[j * w + i] !== 0) { if (data[(j - 1) * w + i] === 0) data[(j - 1) * w + i] = T_RIM; break; }
+      }
+    }
+
+    // the eye: one B4 pixel where the sheet has it, on the bent head; shut in a blink (R14). CM3:
+    // a squash, a pitch or the turn's flip can put the sampled place on a rim pixel or off the
+    // body for a tick; the eye then takes the nearest flesh pixel of the head, back along the body
+    // first, so it never drops out outside the blink
     if (eyeOpen) {
       fwdOn(dp, EYE_X + 0.5, EYE_Y + 0.5, hS, kyFront, kyBody);
       const ei = Math.floor(out2[0]) - gx0, ej = Math.floor(out2[1]) - gy0;
-      if (ei >= 0 && ej >= 0 && ei < w && ej < h && data[ej * w + ei] === T_FLESH) data[ej * w + ei] = T_EYE;
+      const climbing = b.pose === 'climb';
+      for (let k = 0; k < EYE_TRY.length; k += 2) {
+        // EYE_TRY is in body terms: along (toward the tail), across (toward the belly)
+        const a = EYE_TRY[k], c = EYE_TRY[k + 1];
+        const x = ei + (climbing ? gx * c : -facing * a), y = ej + (climbing ? a : c);
+        if (x >= 0 && y >= 0 && x < w && y < h && data[y * w + x] === T_FLESH) { data[y * w + x] = T_EYE; break; }
+      }
     }
 
-    // gills: two plumes from the back of the head, tips on their springs
+    // gills: two plumes from the back of the head, tips on their springs (drawn at their shown,
+    // whole-pixel offsets: gillShow)
     for (let k = 0; k < 2; k++) {
       const rootC = k === 0 ? 12.5 : 11.5, tipC = GILL_TIP_C[k], midC = k === 0 ? 10.5 : 11;
       const rootR = 1.5, tipR = 0.5, midR = k === 0 ? 1.5 : 1;
       fwdOn(dp, rootC, rootR, hS, kyFront, kyBody); const rx = out2[0], ry = out2[1];
       fwdOn(dp, midC, midR, hS, kyFront, kyBody); let mx = out2[0], my = out2[1];
       fwdOn(dp, tipC, tipR, hS, kyFront, kyBody); let tx = out2[0], ty = out2[1];
-      tx += gillOff[k * 2]; ty += gillOff[k * 2 + 1];
-      mx += gillOff[k * 2] * 0.5; my += gillOff[k * 2 + 1] * 0.5;
+      tx += gillShow[k * 2]; ty += gillShow[k * 2 + 1];
+      mx += gillShow[k * 2] * 0.5; my += gillShow[k * 2 + 1] * 0.5;
       gillTipX[k] = tx; gillTipY[k] = ty;
       line1(SCRATCH, rx, ry, mx, my, T_RIM);
       line1(SCRATCH, mx, my, tx, ty, T_RIM);
+    }
+
+    // CM3: nothing below the feet. On the floor (standing, lying, the sneak, death) the body, the
+    // sac and the tail stop at the row the feet stand on: a squash, the drop into the low pose
+    // and the tail's slap had put 1 to 4 px into the floor's top row
+    if (!b.air && !isSwim && b.pose !== 'climb') {
+      const floorRow = Math.round(b.y0 + b.h) - gy0;
+      for (let j = Math.max(0, floorRow); j < h; j++) data.fill(0, j * w, j * w + w);
     }
   };
 
@@ -1036,8 +1225,10 @@ const TURN_MOVE = makeMove(0, 9, 1, 10, 0, 0.06, EASE.SMOOTH);
  *  own tick lands on the other side of its neighbours and the sheet cannot be drawn across that,
  *  so the tail's lateness comes from its rope instead (a flick as the body flips, below). */
 const TURN_LATE = [0, 0, 0, 0, 0, 0, 0, 0];
-/** The light at the body (all lights, its own lamp included) below which the rim shows B3: about
- *  L* 24 on the mid-grey wall the composite's RIM_DARK compares against. */
+/** The light behind the back (every light but the player's own lamp: round 3, R16) below which the
+ *  rim shows B3: about L* 24 on the mid-grey wall the composite's RIM_DARK compares against. The
+ *  lamp-free light at the capture set's places runs 0.07 (unlit masonry, far bays) to 0.8 (r30's
+ *  ash shaft): B3 on the first, B1 where a shaft or a pool lights the wall behind the body. */
 const RIM_LIGHT = 0.6;
 /** The stroke's sweep by tail point (5, 6, 7): the thin end bends, the thick root stays on the
  *  body's line, so the sweep moves fewer pixels (the swim's drawn area stays inside 15 %). */
@@ -1054,3 +1245,18 @@ const TAKE_LEN = 0.6;
  *  1 px past its rest place). Shorter than 0.55 drops the drawn area under 56 px (R14 1). */
 const TAIL_TURN = makeMove(0, 9, 6, 10, 0, 0.12, EASE.SMOOTH);   // Mo2: past rest t12-18, at rest t24 (was over 1: rest t19)
 const TAIL_LATE = 3, TAIL_SHORT = 0.55, TAIL_SHORT_WET = 0.75;
+/** Round 3 (CM2): the swim burst's stretch is held to BURST_HOLD (the physics' 15 ticks at 60 px/s)
+ *  and back at rest on BURST_SETTLE; a pry's tug is PRY_TUG ticks (PRY_T 72 = three tugs); a bite
+ *  released early eases back in EAT_RELEASE ticks (MOTION 3.1). */
+const BURST_HOLD = 15, BURST_SETTLE = 27, PRY_TUG = 24, EAT_RELEASE = 6;
+/** Round 3 (CM3): a plume tip's shown offset moves to the spring's whole pixel only once the spring
+ *  is this far from what is shown (px): the dead band that stops a tip resting on a pixel boundary
+ *  from toggling. A 1 px flick (its spring reaches about 1 px) still shows, a tick or so late. */
+const GILL_DEAD = 0.65;
+/** Ticks a body has been still on the floor before its plume tips go to whole pixels (the springs
+ *  have settled by then; a landing or a stop keeps its sub-pixel follow-through). */
+const GILL_SETTLE = 20;
+/** Round 3 (CM3): where the eye goes when its sampled place is not flesh, in order, as (along the
+ *  body toward the tail, across it toward the belly) px: its own place, then a pixel back, down,
+ *  back and down, forward, up, two back. */
+const EYE_TRY = [0, 0, 1, 0, 0, 1, 1, 1, -1, 0, 0, -1, 2, 0, 2, 1];

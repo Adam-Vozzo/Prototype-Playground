@@ -73,7 +73,7 @@ const REST_TICKS = 6;                    // ticks a frame while curled (RULINGS 
 const SERIES_N = 1200;                   // Stats.frames: the last 1,200 frames
 
 const NULL_PIPELINE: PipelineExt = {
-  tier: 'C', setTier() {}, hold() {}, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
+  tier: 'C', setTier() {}, hold() {}, holdStep: () => true, show() {}, patch() {}, frame() {}, read() {}, passTimes: () => null, dispose() {},
   onContext: null, warm: () => Promise.resolve(), uploadBytes: 0, roomUploadBytes: 0, uploadMs: 0, isHeld: () => false,
 };
 
@@ -204,6 +204,21 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     touch(r);
     heldBake[r] = b;
     pipeline.hold(b);
+  };
+  /** Round 3 (PF7, ENGINE.md 3.2): the background's hold, one part of the set a frame. The eviction
+   *  mirror runs on the first part, as the pipeline claims the set then; the room counts as held
+   *  (heldBake) once the last part is up. */
+  const holdRoomStep = (r: number) => {
+    const b = bakeOf(r);
+    if (!b) return;
+    if (!lru.includes(r) && lru.length >= MAX_SETS) {
+      const vi = lru.findIndex((x) => x !== shown);
+      heldBake[lru[vi]] = null;
+      lru.splice(vi, 1);
+    }
+    touch(r);
+    if (pipeline.holdStep(b)) heldBake[r] = b;
+    else if (heldBake[r] !== b) heldBake[r] = null;
   };
   /** The room has a texture set holding its present bake (its layers may still want a patch). */
   const isHeld = (r: number) => heldBake[r] !== null && heldBake[r] === bakeOf(r);
@@ -467,15 +482,15 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     if (quiet === 0) {
       for (let i = 0; i < ROOM_COUNT && !did; i++) {
         const r = order[i];
-        if (wanted(r) && bakeOf(r) && !isHeld(r)) { holdRoom(r); did = true; }
+        if (wanted(r) && bakeOf(r) && !isHeld(r)) { holdRoomStep(r); did = true; }
       }
       for (let i = 0; i < lru.length && !did; i++) {
         const r = lru[i], b = bakeOf(r);
         if (r !== shown && b && isHeld(r) && b.dirty & PATCH_BITS) { pipeline.patch(b); did = true; }
       }
     }
-    // a frame that sent a room's textures bakes nothing more: a hold is 1.4 MB, and with a step after
-    // it the frame went past BG_MS in the bench (integration)
+    // a frame that sent a room's textures bakes nothing more when the upload took over 1 ms (round 3,
+    // PF7: a hold now sends one part, 230 KB at most, a frame; it was 1.4 MB in one frame)
     if (did && performance.now() - t0 > 1) return performance.now() - t0;
     let steps = 0;
     outer: for (let i = 0; i < ROOM_COUNT; i++) {

@@ -8,7 +8,7 @@
 //   maps        [--tides low,high]                         map-low.png, map-high.png (1280 x 540)
 //   sheet       --room r11 --species lintel [--frames 24 --every 2 --cols 8 --scale 4] [--script wade] [--tide low]
 //   flicker     --room r11 [--tide low] [--frames 60]
-//   bench       [--room r11] [--frames 600] [--tier A] [--states low,flood,ebb]
+//   bench       [--room r11] [--frames 600] [--tier A] [--states low,flood,ebb] [--ab DIST]
 //               R13's three states (r11 at low slack; mid-flood with one Lintel striking and the
 //               grazers at their caps; the ebb), each with the per-frame CPU series (median, p95,
 //               p99, max, frames over 3x the median), heap growth a frame and GC drops (precise
@@ -217,11 +217,33 @@ async function cmdStills(s, o = {}) {
   }
   // round 2 (WD7): stills the world critic asked for by time (r31 in the ebb spill, r22 either side of the knock, r21 in the flood)
   if (!o.rooms && !opt('rooms', null)) for (const x of SC.extraStills ?? []) {
-    await setupNatural(s, { room: x.room, tide: x.tide, tile: x.tile }, world);
-    const name = `${x.room}-${tideName(tideArg(x.tide))}`;
-    const r = await still(s, outDir, name, { tide: x.tide, room: x.room, why: x.why });
+    const name = x.name ?? `${x.room}-${tideName(tideArg(x.tide))}`;
+    let staged = '';
+    if (x.released) {
+      // round 3 (R16): every timed-route still runs on the released clock: the world from its seed
+      // to the cycle second with the clock free, the cut, a short settle, and (for a machine on the
+      // Heart's beat) afterBeat ticks after a beat, or beforeBeat ticks before the next one
+      const tv = tideValue(tideArg(x.tide));
+      const p = playerFor(x.room, typeof x.tide === 'string' ? x.tide : 'low');
+      await natural(s, { room: x.room, t: tv, tile: x.tile ?? p.tile, pin: false, glow: p.glow ?? 1, settle: x.settle ?? 10 });
+      const r0 = await s.page.evaluate((o) => {
+        const eb = window.__eb;
+        const toBeat = () => { for (let k = 0; k < 3000; k++) { eb.step(1); if (eb.events().some((e) => e.kind === 'beat')) return eb.tick(); } return -1; };
+        let note = '';
+        if (o.after !== undefined) { const b = toBeat(); if (b >= 0) { eb.step(o.after); note = `${o.after} ticks after the beat on tick ${b}`; } else note = 'no beat within 3000 ticks'; }
+        else if (o.before !== undefined) {
+          const b1 = toBeat(), b2 = b1 >= 0 ? toBeat() : -1;
+          if (b2 >= 0) { const per = b2 - b1; eb.step(Math.max(0, per - o.before)); note = `${o.before} ticks before the beat due on tick ${b2 + per} (beats ${per} ticks apart)`; } else note = 'no two beats within 6000 ticks';
+        }
+        eb.glow(o.glow); eb.render();
+        return note;
+      }, { after: x.afterBeat, before: x.beforeBeat, glow: p.glow ?? 1 });
+      staged = `released clock${r0 ? `; ${r0}` : ''}`;
+      world.key = null;                                   // the pinned world of the room stills is gone
+    } else await setupNatural(s, { room: x.room, tide: x.tide, tile: x.tile }, world);
+    const r = await still(s, outDir, name, { tide: x.tide, room: x.room, why: x.why, ...(staged ? { staged } : {}) });
     n++;
-    log(`  ${name}.png  ${x.why ?? ''}  hash ${r.hash}`);
+    log(`  ${name}.png  ${x.why ?? ''}${staged ? ` (${staged}, t ${r.tide.t.toFixed(1)})` : ''}  hash ${r.hash}`);
   }
   check('stills', true, `${n} pictures in ${rel(outDir)}`);
 }
@@ -372,9 +394,10 @@ async function cmdSheet(s, o = {}) {
   const frames = o.frames ?? num('frames', 24), every = o.every ?? num('every', 2), cols = o.cols ?? num('cols', 8), scale = o.scale ?? num('scale', 4);
   const name = o.name ?? `sheet-${species}-${script}`;
   let id = 0;
-  if (o.natural || o.pick || o.waitFor || o.behaviour !== undefined || o.release) {
+  if (o.natural || o.pick || o.waitFor || o.behaviour !== undefined || o.release || o.stagePre) {
     // round 2 (CM8): a creature the sim put there (natural start, picked by place or behaviour)
-    const st = await stage(s, { ...o, room, species, pre: undefined, order: undefined });
+    // stagePre (round 3): input segments run inside the staging, before its wait (a pry let go)
+    const st = await stage(s, { ...o, room, species, pre: o.stagePre, order: undefined });
     if (st.id < 0) {
       log(`  ${name}: not staged (${st.why})`);
       checks.push({ name: `sheet ${name.replace(/^sheet-/, '')}`, ok: false, detail: st.why });
@@ -477,6 +500,10 @@ const seriesJs = (a) => {
   return { n, median: med, p95: q(0.95), p99: q(0.99), max: s[n - 1], over3x: s.filter((v) => v > 3 * med).length };
 };
 const sumObj = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+/** R16: a slow frame is one over 3 x the median or 2 ms, whichever is larger. */
+const slowLine = (a) => { if (!a.length) return { line: 2, n: 0 }; const s = a.slice().sort((x, y) => x - y), med = s[s.length >> 1], line = Math.max(3 * med, 2); return { line, n: a.filter((v) => v > line).length, max: s[s.length - 1] }; };
+/** R16 (ENGINE.md 3.3): each species' draw budget, microseconds a call. */
+const DRAW_BUDGET_US = { lintel: 30, float: 5, stud: 5, player: 10 };
 
 /** Stage one bench state (scenarios.json bench.states): a natural start at cycle second `t` of
  *  cycle 1 (the sim's own animals, no spawn), the view cut to the room, the tide left running.
@@ -618,7 +645,10 @@ async function benchSkip(s) {
   return s.page.evaluate(async () => {
     const eb = window.__eb, F = window.__glf;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    eb.freeze(false); eb.tide(null);
+    // round 3 (PF5): the death is staged at low slack (cycle second 20), the worst case: the skip
+    // runs to the next low slack, about 16,000 ticks (round 2 died at t 238 and skipped 1,329)
+    eb.tide(20); eb.tide(null);
+    eb.freeze(false);
     eb.go('r11', 11, 19);
     await sleep(500);
     eb.resetStats();
@@ -630,11 +660,11 @@ async function benchSkip(s) {
     while ((!eb.playerState().alive || eb.playerState().deadTicks > 0) && performance.now() - t0 < 15000) await sleep(50);
     await sleep(300);
     const st = eb.stats();
-    let worst = 0;
-    for (let i = f0; i < F.n; i++) worst = Math.max(worst, F.cpu[i]);
+    let worst = 0, over4 = 0, n = 0;
+    for (let i = f0; i < F.n; i++) { worst = Math.max(worst, F.cpu[i]); if (F.cpu[i] > 4) over4++; n++; }
     eb.godmode(true);
     eb.freeze(true);
-    return { skip: st.skip, worstRafMs: worst, ticks: eb.tick() - tick0, from: cyc0, to: eb.tideState(), heldMs: performance.now() - t0 };
+    return { skip: st.skip, worstRafMs: worst, rafFrames: n, rafOver4: over4, ticks: eb.tick() - tick0, from: cyc0, to: eb.tideState(), heldMs: performance.now() - t0 };
   });
 }
 
@@ -656,6 +686,10 @@ function benchText(r) {
     if (x.orders) L.push(`   Lintel     ordered to strike ${x.orders} times (every ${x.strikeEvery} ticks), ${x.topped} Floats put back`);
     L.push(`   cpu/frame  ${fmtSeries(b.series.cpu)}   (Stats.frames.cpu: ticks, cosmetic, draw, upload, render)`);
     L.push(`   raf cpu    ${fmtSeries(x.raf.cpu)}   (every rAF callback, GL counter)`);
+    if (x.slow) L.push(`   slow       ${x.slow.n} of ${x.raf.cpu.n} frames over R16's line of ${x.slow.line.toFixed(2)} ms (3 x the median or 2 ms, whichever is larger); worst ${(x.slow.max ?? 0).toFixed(2)} ms`);
+    if (b.drawCost) L.push(`   draw cost  ${Object.entries(b.drawCost).map(([k, v]) => `${k} ${v.usPerCall.toFixed(1)} us a call (budget ${DRAW_BUDGET_US[k] ?? '-'}${DRAW_BUDGET_US[k] !== undefined ? (v.usPerCall <= DRAW_BUDGET_US[k] ? ', within' : ', OVER') : ''}), ${v.usPerFrame.toFixed(1)} us a frame, max ${v.maxUsPerCall.toFixed(0)} us`).join('; ') || 'nothing drawn'}   (R16: each species' draw call timed in the real loop)`);
+    if (b.timerStepMs !== undefined) L.push(`   timer      performance.now() steps by ${b.timerStepMs} ms on this page (every ms figure above is a sum of such steps; a 1-frame CPU figure is good to that step)`);
+    if (x.stagingCut) L.push(`   staging    the bench's own debug cut into the room before the state (not play, R16 asks it labelled): ${x.stagingCut.from}->${x.stagingCut.to}, waited ${x.stagingCut.waitMs.toFixed(1)} ms, ${x.stagingCut.uploadBytes} B`);
     L.push(`   background ${fmtSeries(b.series.background)}`);
     L.push(`   upload     ${fmtSeries(b.series.uploadBytes, 'B', 0)}   (Stats.frames.uploadBytes)`);
     L.push(`   gl bytes   ${fmtSeries(x.raf.bytes, 'B', 0)}   (texImage2D + texSubImage2D sources, GL counter)`);
@@ -675,7 +709,7 @@ function benchText(r) {
   L.push('');
   L.push(`== boot (fresh page in play): total ${r.boot.boot.totalMs.toFixed(0)} ms, shader compile ${r.boot.boot.compileMs.toFixed(0)} ms, warm-up ${r.boot.boot.warmMs.toFixed(0)} ms, longest task in the first 5 s of play ${r.boot.boot.longestTaskMs.toFixed(0)} ms; ${r.boot.baked} of 12 rooms baked 5.5 s after ready`);
   const sk = r.skip;
-  L.push(`== death skip: ${sk.skip ? `${sk.skip.ticks} world ticks over ${sk.skip.frames} frames, worst frame ${sk.skip.maxFrameMs.toFixed(2)} ms (Stats.skip)` : 'Stats.skip is null'}; worst rAF callback during the hold ${sk.worstRafMs.toFixed(2)} ms; cycle ${sk.from.cycle} t ${sk.from.t.toFixed(0)} -> cycle ${sk.to.cycle} t ${sk.to.t.toFixed(0)}`);
+  L.push(`== death skip (staged at low slack, t ${sk.from.t.toFixed(0)}: the longest skip): ${sk.skip ? `${sk.skip.ticks} world ticks over ${sk.skip.frames} frames, worst frame ${sk.skip.maxFrameMs.toFixed(2)} ms (Stats.skip; R16 budget 4 ms a frame: ${sk.skip.maxFrameMs <= 4 ? 'within' : 'OVER'})` : 'Stats.skip is null'}; worst rAF callback during the hold ${sk.worstRafMs.toFixed(2)} ms, ${sk.rafOver4 ?? '-'} of ${sk.rafFrames ?? '-'} rAF frames over 4 ms; cycle ${sk.from.cycle} t ${sk.from.t.toFixed(0)} -> cycle ${sk.to.cycle} t ${sk.to.t.toFixed(0)}`);
   return L.join('\n');
 }
 
@@ -699,7 +733,9 @@ async function cmdBench(o = {}) {
       const r = await benchOne(s, st, staged, frames, tier);
       const raf = { cpu: seriesJs(r.gl.map((g) => g[0])), bytes: seriesJs(r.gl.map((g) => g[1])) };
       out.renderer = r.b.renderer;
-      out.states.push({ name: st.name, why: st.why, rebake: !!st.rebake, bakeWaitMs: r.bakeWaitMs, staged, bench: r.b, raf, orders: r.orders, strikeTicks: r.strikeTicks, strikeEvery: st.strikeEvery ?? 540, topped: r.topped });
+      // round 3 (PF5, R16): the staging go() is a debug cut, not play: labelled and kept apart
+      const { cut: stagingCut, ...bench } = r.b;
+      out.states.push({ name: st.name, why: st.why, rebake: !!st.rebake, bakeWaitMs: r.bakeWaitMs, staged, bench, stagingCut: stagingCut ? { ...stagingCut, label: 'the bench staging cut (debug go(), not play)' } : null, raf, slow: slowLine(r.gl.map((g) => g[0])), orders: r.orders, strikeTicks: r.strikeTicks, strikeEvery: st.strikeEvery ?? 540, topped: r.topped });
       assertClean(s, `bench ${st.name}`);
       log(`  ${st.name}: cpu median ${r.b.series.cpu.median.toFixed(3)} p95 ${r.b.series.cpu.p95.toFixed(3)} max ${r.b.series.cpu.max.toFixed(3)} ms, over 3x ${r.b.series.cpu.over3x}; heap ${r.b.heap ? Math.round(r.b.heap.bytesPerFrame) : '-'} B/frame; in view ${JSON.stringify(r.b.inView)}`);
     }
@@ -722,13 +758,46 @@ async function cmdBench(o = {}) {
   writeText(join(outDir, 'bench.txt'), t);
   log(t.split('\n').map((l) => `  ${l}`).join('\n'));
   // Verdicts are the critics' (CRITICS.md 5); these checks say what was measured and what R13 asks.
-  for (const x of out.states) check(`bench ${x.name} recorded`, x.bench.series.cpu.n > 0, `cpu median ${x.bench.series.cpu.median.toFixed(3)} ms, max ${x.bench.series.cpu.max.toFixed(3)}, ${x.bench.series.cpu.over3x} over 3x`);
+  for (const x of out.states) check(`bench ${x.name} recorded`, x.bench.series.cpu.n > 0, `cpu median ${x.bench.series.cpu.median.toFixed(3)} ms, max ${x.bench.series.cpu.max.toFixed(3)}, ${x.bench.series.cpu.over3x} over 3x; R16 slow frames ${x.slow.n} over ${x.slow.line.toFixed(2)} ms`);
+  for (const x of out.states) if (x.bench.drawCost) for (const [k, v] of Object.entries(x.bench.drawCost)) if (DRAW_BUDGET_US[k] !== undefined) check(`bench ${x.name} ${k} draw within ${DRAW_BUDGET_US[k]} us a call (R16)`, v.usPerCall <= DRAW_BUDGET_US[k], `${v.usPerCall.toFixed(1)} us over ${v.calls} calls`);
   if (!out.cut) return out;
   const cutOk = out.cut.runs.every((x) => x.cut && x.cut.uploadBytes === 0 && x.cut.uploadsNext2 === 0);
   check('bench cut uploads nothing (R13)', cutOk, out.cut.runs.map((x) => x.cut ? `${x.cut.uploadBytes}+${x.cut.uploadsNext2} B` : 'no cut').join(', '));
   const bgMax = Math.max(0, ...out.states.map((x) => x.bench.series.background.max));
   check('bench background <= 4 ms a frame (R13)', bgMax <= 4.0 + 1e-9, `max ${bgMax.toFixed(2)} ms`);
   return out;
+}
+
+/** Round 3 (PF5): `bench --ab DIST`: the bench's states for two builds in one browser session,
+ *  state by state, A (--dist) then B (DIST) then A again, so a regression is told from the
+ *  machine's drift. No cut, skip or boot. Writes bench-ab.txt and bench-ab.json. */
+async function cmdBenchAB(distB) {
+  const B = SC.bench, room = opt('room', B.room), frames = num('frames', B.frames), tier = opt('tier', B.tier);
+  const only = list('states', null);
+  const own = await launch({ preciseMemory: true });
+  const rows = [];
+  try {
+    const pages = {};
+    for (const [k, d] of [['A', dist], ['B', resolve(distB)]]) pages[k] = await openGame(own, d, { seed, init: GL_COUNTER });
+    for (const st of B.states) {
+      if (only && !only.includes(st.name)) continue;
+      for (const k of ['A', 'B', 'A']) {
+        const s = pages[k];
+        const staged = { ...(await stageBench(s, st, room)), room };
+        const r = await benchOne(s, st, staged, frames, tier);
+        const cpu = r.gl.map((g) => g[0]);
+        rows.push({ state: st.name, build: k, raf: seriesJs(cpu), slow: slowLine(cpu), cpu: r.b.series.cpu, means: r.b.cpuMs, drawCost: r.b.drawCost, heap: r.b.heap, inView: r.b.inView });
+        assertClean(s, `bench ab ${st.name} ${k}`);
+        log(`  ${st.name} ${k}: raf median ${seriesJs(cpu).median.toFixed(3)} ms, slow ${slowLine(cpu).n}`);
+      }
+    }
+  } finally { await own.close(); }
+  const L = [`bench --ab: A = ${rel(dist)}, B = ${rel(resolve(distB))}; ${room}, ${frames} frames a state, tier ${tier}, seed ${seed}; order A, B, A per state (the two A runs show the drift)`];
+  for (const r of rows) L.push(`${r.state.padEnd(7)} ${r.build}  raf ${fmtSeries(r.raf)}  slow ${r.slow.n} (line ${r.slow.line.toFixed(2)})  draw ${fmtMs(r.means.draw)} ms  heap ${r.heap ? Math.round(r.heap.bytesPerFrame) : '-'} B/frame  per species ${Object.entries(r.drawCost ?? {}).map(([k, v]) => `${k} ${v.usPerCall.toFixed(1)}us`).join(' ')}  in view ${JSON.stringify(r.inView)}`);
+  writeText(join(outDir, 'bench-ab.txt'), L.join('\n'));
+  writeJson(join(outDir, 'bench-ab.json'), rows);
+  log(L.map((l) => `  ${l}`).join('\n'));
+  check('bench --ab', rows.length > 0, `${rows.length} runs`);
 }
 
 /** measure.py --refcheck: every reference painted again in a temporary copy and measured both ways. */
@@ -954,14 +1023,38 @@ async function cmdPhone(browser) {
   const dir = join(outDir, 'phone');
   const lines = ['phone (RR6, R13; CRITICS 6.2-6.3): picture size and the target audit at real device pixel ratios. Picture = the canvas in CSS px; dev px/game px = whole device pixels per game pixel.'];
   for (const p of SC.phone.sizes) {
-    const name = `${p.w}x${p.h}@${p.dpr}`;
+    // round 3 (RR4): a notched landscape phone: env(safe-area-inset-*) simulated through the shell's
+    // .eb-inset-probe (the shell reads its padding as the insets), the unsafe bands tinted in the still
+    const ins = p.insets ?? null;          // [top, right, bottom, left] css px
+    const tag = ins ? `-inset${ins.join('-')}` : '';
+    const name = `${p.w}x${p.h}@${p.dpr}${tag}`;
     const s = await openPage(browser, dist, `#/ebblight?seed=${seed}`, { viewport: { width: p.w, height: p.h }, mobile: p.mobile, dpr: p.dpr });
     await s.page.evaluate(() => { try { localStorage.clear(); } catch { /* none */ } });
     await waitPlay(s.page);
+    if (ins) {
+      await s.page.evaluate((ins) => {
+        const st = document.createElement('style');
+        st.textContent = `.eb-inset-probe { padding: ${ins[0]}px ${ins[1]}px ${ins[2]}px ${ins[3]}px !important; }`;
+        document.head.appendChild(st);
+        const band = (css) => { const d = document.createElement('div'); d.className = 'cap-unsafe'; d.style.cssText = `position:fixed;pointer-events:none;z-index:2147483647;background:rgba(255,63,108,0.28);${css}`; document.body.appendChild(d); };
+        if (ins[3]) band(`left:0;top:0;bottom:0;width:${ins[3]}px`);
+        if (ins[1]) band(`right:0;top:0;bottom:0;width:${ins[1]}px`);
+        if (ins[2]) band(`left:0;right:0;bottom:0;height:${ins[2]}px`);
+        if (ins[0]) band(`left:0;right:0;top:0;height:${ins[0]}px`);
+        dispatchEvent(new Event('resize'));
+      }, ins);
+      await s.page.waitForTimeout(400);
+    }
     const states = {};
     const shot = async (state) => {
       const a = await s.page.evaluate(LAYOUT_AUDIT);
-      const file = join(dir, `phone-${p.w}x${p.h}-${state}.png`);
+      if (ins) {
+        // targets and the picture against the unsafe bands
+        const inBand = (t) => t.x < ins[3] - 0.5 || t.x + t.w > p.w - ins[1] + 0.5 || t.y + t.h > p.h - ins[2] + 0.5 || t.y < ins[0] - 0.5;
+        a.inUnsafe = a.targets.filter((t) => !t.disabled && inBand(t)).map((t) => `${t.w}x${t.h} ${t.what}`);
+        a.pictureInUnsafe = a.picture ? inBand(a.picture) : false;
+      }
+      const file = join(dir, `phone-${p.w}x${p.h}${tag}-${state}.png`);
       mkdirSync(dir, { recursive: true });
       await s.page.screenshot({ path: file });
       states[state] = { ...a, still: rel(file) };
@@ -991,6 +1084,11 @@ async function cmdPhone(browser) {
     check(`phone ${name} nothing over the picture`, states.play.overPicture.length === 0, states.play.overPicture.join(', '));
     if (p.minPicture && pl) check(`phone ${name} picture >= ${p.minPicture.join(' x ')} (R13)`, pl.w >= p.minPicture[0] - 0.5 && pl.h >= p.minPicture[1] - 0.5, `${pl.w} x ${pl.h}`);
     if (pl) check(`phone ${name} whole device px per game px`, Math.abs(pl.devPxPerGamePx - Math.round(pl.devPxPerGamePx)) < 0.01, String(pl.devPxPerGamePx));
+    if (ins) {
+      const bad = ['play', 'menu', 'controls'].flatMap((k) => states[k].inUnsafe ?? []);
+      lines.push(`  insets ${ins.join('/')} (top/right/bottom/left): picture ${pl ? `${pl.w} x ${pl.h}` : '-'}${states.play.pictureInUnsafe ? ' REACHES the unsafe bands' : ' inside the safe area'}; ${bad.length} targets in the unsafe bands${bad.length ? `: ${bad.join('; ')}` : ''} (round 1 measured 427 x 240 on a notched 844 x 390)`);
+      check(`phone ${name} picture and targets inside the safe area (RR4)`, !states.play.pictureInUnsafe && bad.length === 0, `picture ${pl?.w} x ${pl?.h}; ${bad.length} targets in the bands`);
+    }
   }
   // the hint is true only where turning gives a bigger picture (R13): pair portrait and landscape sizes
   for (const [a, b] of SC.phone.turns ?? []) {
@@ -1298,11 +1396,26 @@ async function cmdEvents(o = {}) {
   const lines = [], perTide = [];
   const t0 = Date.now();
   const stamp = () => `${String(env.tick).padStart(7)}  c${clock.tide.cycle} t ${clock.tide.t.toFixed(1).padStart(5)}  ${PHASES[clock.tide.phase].padEnd(10)}`;
-  lines.push(`# Ebblight event log: seed ${seed}, ${tides} tides, idle player, the sim in Node (core/sim.ts).`);
-  lines.push('# tick  cycle t  phase  event. Beats are counted per tide; bites are summed per tide and room.');
+  // round 3 (EB8): the header states the run as it is (the rest of the opening cycle, then whole
+  // tides), and each tide's line sums every room's grazing (the rooms' own tide lines from
+  // eco/growth.ts: grazed biomass and the hunters' catches) as well as the player's bites
+  lines.push(`# Ebblight event log: seed ${seed}, idle player, the sim in Node (core/sim.ts): the rest of the opening cycle (the game opens at cycle second ${clock.tide.t.toFixed(0)}), then ${tides} whole tides.`);
+  lines.push('# tick  cycle t  phase  event. Beats are counted per tide; the player\'s bites, every room\'s grazing (Studs and Floats, biomass taken) and the hunters\' catches are summed per tide and room.');
   let phase = clock.tide.phase, cycle = clock.tide.cycle;
   const roomAtRec = new Int16Array(st.alive.length).fill(-1);
-  let acc = { beats: 0, knocks: 0, deaths: 0, bites: {}, migrations: 0, events: {} };
+  let acc = { beats: 0, knocks: 0, deaths: 0, bites: {}, grazed: {}, catches: {}, migrations: 0, events: {} };
+  const ecoBuf = [];
+  const TIDE_LINE = /^tide \d+ (r\d\d): grazed ([\d.]+) b, node moves \d+, catches (\d+)/;
+  const readEco = () => {
+    ecoBuf.length = 0;
+    env.eco.log.drain(ecoBuf);
+    for (const l of ecoBuf) {
+      const m = TIDE_LINE.exec(String(l).replace(/^\d+ /, ''));
+      if (!m) continue;
+      if (Number(m[2]) > 0) acc.grazed[m[1]] = +((acc.grazed[m[1]] ?? 0) + Number(m[2])).toFixed(3);
+      if (Number(m[3]) > 0) acc.catches[m[1]] = (acc.catches[m[1]] ?? 0) + Number(m[3]);
+    }
+  };
   const census = () => {
     const pop = {};
     for (let i = 1; i < st.high; i++) if (st.alive[i]) { const n = NAMES[st.species[i]] ?? `s${st.species[i]}`; pop[n] = (pop[n] ?? 0) + 1; }
@@ -1324,8 +1437,10 @@ async function cmdEvents(o = {}) {
     lines.push(`${stamp()}  tide ${cycle} ends: beats ${acc.beats}, knocks ${acc.knocks}, deaths ${acc.deaths}, migrations ${acc.migrations}`);
     lines.push(`${' '.repeat(7)}  records ${JSON.stringify(c.records)}  counted ${JSON.stringify(c.counted)}`);
     lines.push(`${' '.repeat(7)}  mean biomass ${Object.keys(c.biomass).length ? JSON.stringify(c.biomass) : '(no feeding sites yet: eco/growth.ts is a stub)'}`);
-    if (Object.keys(acc.bites).length) lines.push(`${' '.repeat(7)}  bites by room ${JSON.stringify(acc.bites)}`);
-    acc = { beats: 0, knocks: 0, deaths: 0, bites: {}, migrations: 0, events: {} };
+    lines.push(`${' '.repeat(7)}  bite events by room ${Object.keys(acc.bites).length ? JSON.stringify(acc.bites) : 'none'}`);
+    lines.push(`${' '.repeat(7)}  grazed by room (biomass) ${Object.keys(acc.grazed).length ? JSON.stringify(acc.grazed) : 'none logged'}; total ${sumObj(acc.grazed).toFixed(3)} b`);
+    lines.push(`${' '.repeat(7)}  catches by room ${Object.keys(acc.catches).length ? JSON.stringify(acc.catches) : 'none'}`);
+    acc = { beats: 0, knocks: 0, deaths: 0, bites: {}, grazed: {}, catches: {}, migrations: 0, events: {} };
   };
   const input = ZERO_INPUT();
   let nan = 0;
@@ -1334,6 +1449,7 @@ async function cmdEvents(o = {}) {
   lines.push(`${stamp()}  start: room ${ROOM_IDS[env.view.room]}, ${st.high} records, hash ${sim.hash()}`);
   while (clock.tide.cycle < endCycle) {
     sim.tick(input);
+    readEco();
     for (const e of env.events.now) {
       acc.events[e.kind] = (acc.events[e.kind] ?? 0) + 1;
       if (e.kind === 'beat') { if (acc.beats === 0) lines.push(`${stamp()}  first beat of the Heart`); acc.beats++; }
@@ -1359,7 +1475,7 @@ async function cmdEvents(o = {}) {
   const hash = sim.hash();
   lines.push(`${stamp()}  end: hash ${hash}, ${((Date.now() - t0) / 1000).toFixed(1)} s, NaN positions ${nan}`);
   writeText(join(outDir, 'events.log'), lines.join('\n'));
-  writeJson(join(outDir, 'events.json'), { seed, tides, hash, nan, perTide });
+  writeJson(join(outDir, 'events.json'), { seed, tides, tidesClosed: perTide.length, hash, nan, perTide });
   log(`  events.log  ${lines.length} lines over ${tides} tides (${env.tick} ticks), hash ${hash}`);
   check('event log', nan === 0, `${perTide.length} tides, NaN positions ${nan}`);
 }
@@ -1461,6 +1577,24 @@ async function cmdEmbers(s, o = {}) {
       const wt = await wetTile(s, p);
       if (wt) { await setupNatural(s, { room, tide, glow, tile: wt }, world); where = 'under water'; }
     }
+    // round 3 (R16 "no capture stages the player inside another animal"): when a real animal stands
+    // within 10 px of the player's tile, the nearest tile along the row (4, 8, 12 tiles either way)
+    // with none within 14 px, where the player fits, under water at high tide as before
+    const clash = async () => s.page.evaluate(() => { const eb = window.__eb, p = eb.list().find((c) => c.species === 'player'); return eb.list(eb.playerState().room).some((c) => c.real && c.species !== 'player' && Math.hypot(c.wx - p.wx, c.wy - p.wy) < 10); });
+    if (await clash()) {
+      const at = await s.page.evaluate(() => { const eb = window.__eb, p = eb.list().find((c) => c.species === 'player'); return [Math.round((p.wx % 320) / 5), Math.round((p.wy % 180) / 5)]; });
+      const solid = await s.page.evaluate((r) => window.__eb.tiles(r).solid, room);
+      const fits = (x, y) => x > 1 && x < 62 && y > 1 && y < 35 && solid[y * 64 + x] === '.' && solid[(y - 1) * 64 + x] === '.';
+      let moved = null;
+      for (const dx of [4, -4, 8, -8, 12, -12]) {
+        const t2 = [at[0] + dx, at[1]];
+        if (!fits(t2[0], t2[1])) continue;
+        const free = await s.page.evaluate((o) => { const eb = window.__eb; const wx = Number(o.room[1]) * 320 + o.t[0] * 5 + 2.5, wy = Number(o.room[2]) * 180 + o.t[1] * 5 + 2.5; return !eb.list(o.room).some((c) => c.real && c.species !== 'player' && Math.hypot(c.wx - wx, c.wy - wy) < 14); }, { room, t: t2 });
+        if (free) { moved = t2; break; }
+      }
+      if (moved) { await setupNatural(s, { room, tide, glow, tile: moved }, world); where += `, moved to (${moved}) off an animal`; }
+      else where += ', ON AN ANIMAL (no free tile within 12 along the row)';
+    }
     const name = `ember-${room}-${tide}`;
     const r = await still(s, outDir, name, { tide, room, ember: true, glow, where });
     n++;
@@ -1527,38 +1661,54 @@ async function cmdOverlays(s, o = {}) {
     writeDataUrl(join(outDir, `${name}.png`), shots[shots.length - 1]);
     const sheetUrl = await composePng(s.page, W * 4 * 2 + 8, H * 4 * 2 + 8, shots.map((u, i) => ({ url: u, x: (i % 2) * (W * 4 + 8), y: Math.floor(i / 2) * (H * 4 + 8) })));
     writeDataUrl(join(outDir, `${name}-sheet.png`), sheetUrl);
-    // honesty: the player dark and still in front of the Lintel, then lit and moving
+    // honesty (round 3, EB6): the Lintel's own awareness of the player (its ghost for id 0, not
+    // SimEnv.trace's strongest target, which a Float in view takes), with the Lintel made hungry,
+    // in four cases: lit and moving with the room's Floats present; dark and still, present; lit and
+    // moving with the Floats taken out of the room (debug staging); dark and still under water
+    const wt = await wetTile(s, c.tile);
     const honest = await s.page.evaluate((c) => {
       const eb = window.__eb;
       const L = eb.list(c.room).find((x) => x.species === 'lintel' && x.real);
       if (!L) return null;
       const res = {};
-      for (const [label, glow, move] of [['dark, still', 0.05, false], ['lit, moving', 1, true]]) {
-        const ox = Math.floor(L.wx / 320) * 320, oy = Math.floor(L.wy / 180) * 180;
-        // a tile under the beam, in its downward cone, 30 px below its centre
-        eb.go(c.room, Math.round((L.wx - ox) / 5), Math.min(33, Math.round((L.wy - oy + 30) / 5)));
+      const cases = [['lit, moving, Floats present', 1, true, false, null], ['dark, still, Floats present', 0.05, false, false, null],
+        ['lit, moving, Floats away', 1, true, true, null], ['dark, still, Floats away', 0.05, false, true, null], ['dark, still, under water', 0.05, false, true, c.wet]];
+      for (const [label, glow, move, away, wet] of cases) {
+        if (away) for (const f of eb.list(c.room).filter((x) => x.species === 'float' && x.real)) eb.kill(f.id);
+        const l = eb.list().find((x) => x.id === L.id);
+        if (!l) { res[label] = { rows: [], gone: true }; continue; }
+        const ox = Math.floor(l.wx / 320) * 320, oy = Math.floor(l.wy / 180) * 180;
+        // a tile under the beam, in its downward cone, 30 px below its centre (or the wet tile)
+        if (wet) eb.go(c.room, wet[0], wet[1]);
+        else eb.go(c.room, Math.round((l.wx - ox) / 5), Math.min(33, Math.round((l.wy - oy + 30) / 5)));
         eb.glow(glow);
+        eb.need(L.id, { hunger: 1 });
         const rows = [];
+        let struck = -1;
         for (let t = 0; t < 240; t += 6) {
           if (move) eb.input({ moveX: (t / 60 | 0) % 2 ? 1 : -1 }, 6);
           eb.step(6);
           if (!move) eb.glow(glow);
           const a = eb.senses().find((x) => x.id === L.id);
-          if (a) rows.push({ t, seen: a.seen, seenA: +a.seenA.toFixed(3), did: a.behaviour, heard: +a.heard.toFixed(2) });
+          if (a) { rows.push({ t, playerA: +a.playerA.toFixed(3), strongest: a.seen, strongestA: +a.seenA.toFixed(3), did: a.behaviour, heard: +a.heard.toFixed(2) }); if (a.behaviour === 2 && struck < 0) struck = t; }
         }
-        eb.render();
-        res[label] = { rows, maxPlayerA: Math.max(0, ...rows.filter((r) => r.seen === 0).map((r) => r.seenA)), shot: eb.snapshotOverlay(4) };
         eb.input({}, 0);
+        eb.render();
+        const p = eb.playerState();
+        res[label] = { rows, maxPlayerA: Math.max(0, ...rows.map((r) => r.playerA)), struckAt: struck, playerAlive: p.alive, floatsInView: eb.list(c.room).filter((x) => x.species === 'float' && x.real).length, shot: eb.snapshotOverlay(4) };
       }
       return { lintel: L.id, ...res };
-    }, c);
-    if (honest) for (const k of Object.keys(honest)) if (honest[k]?.shot) { writeDataUrl(join(outDir, `${name}-player-${k.replace(/\W+/g, '-')}.png`), honest[k].shot); delete honest[k].shot; }
+    }, { ...c, wet: wt });
     await s.page.evaluate(() => window.__eb.overlay({ senses: false }));
     const summary = senseSummary(rows);
     writeJson(join(outDir, `${name}.json`), { room: c.room, ticks: c.ticks, behaviourNames: BEHAVIOUR, summary, honesty: honest, senses: rows });
     const lines = [`${name}: every sense() in ${c.room} over ${c.ticks} ticks after a natural start (no spawn), and what each animal did`];
     for (const [k, v] of Object.entries(summary)) lines.push(`  ${k.padEnd(12)} ${String(v.senses).padStart(4)} senses, did ${JSON.stringify(v.did)}, saw the player ${v.seenPlayer}x, max awareness ${v.maxSeenA.toFixed(2)}, heard ${v.heard}x, felt ${v.felt}x`);
-    if (honest) for (const [k, v] of Object.entries(honest)) if (typeof v === 'object') lines.push(`  player ${k} under Lintel #${honest.lintel}: max awareness of the player ${v.maxPlayerA.toFixed(2)}, behaviours ${[...new Set(v.rows.map((r) => behaviourName('lintel', r.did)))].join(', ')}`);
+    if (honest) for (const [k, v] of Object.entries(honest)) if (typeof v === 'object' && v.rows) lines.push(`  player ${k} under hungry Lintel #${honest.lintel}: its awareness of the player (its own memory) max ${(v.maxPlayerA ?? 0).toFixed(2)}${v.struckAt >= 0 ? `, it struck ${v.struckAt} ticks in` : ', no strike'}, ${v.floatsInView ?? '-'} Floats in view; behaviours ${[...new Set(v.rows.map((r) => behaviourName('lintel', r.did)))].join(', ')}`);
+    if (honest) {
+      const lit = honest['lit, moving, Floats away'], dark = honest['dark, still, under water'];
+      check(`sense honesty ${c.room} (EB6, CRITICS 3.5)`, !!lit && !!dark && lit.maxPlayerA > dark.maxPlayerA, `lit and moving ${lit?.maxPlayerA?.toFixed(2) ?? '-'} against dark, still and under water ${dark?.maxPlayerA?.toFixed(2) ?? '-'}`);
+    }
     writeText(join(outDir, `${name}.txt`), lines.join('\n'));
     log(lines.map((l) => `  ${l}`).join('\n'));
     assertClean(s, name);
@@ -1674,18 +1824,29 @@ async function cmdKnock(s, k) {
     const animals = () => eb.list(room).filter((c) => c.species !== 'player');
     const cen = (rm) => { const c = eb.census().find((x) => x.room === rm); return { records: c.records, counts: c.counts, nodes: c.nodes.filter((n) => Object.keys(n.counts).length).map((n) => [n.id, n.kind, n.tx, n.ty, n.counts]) }; };
     let knockTick = -1, riseTick = -1, line0 = null, lineAtKnock = null, upRun = 0, riseCand = -1;
+    // round 3 (R16, E3): bodies above the crust (the room's tidal-row top, RoomDef.tideHigh) at the
+    // knock and on the tick the line enters the tidal row (the level under world y 2 H in the flood),
+    // as eco/growth.ts logs it: the climb has to be done by then
+    const crust = eb.crust(room), oyR = Number(room[2]) * 180;
+    let lineInTick = -1, atKnock = null, atLineIn = null;
+    const crustCount = () => {
+      const by = {};
+      for (const a of animals()) { if (!a.real) continue; const row = Math.floor((a.wy - oyR) / 5); const b = (by[a.species] ??= { above: 0, below: 0, ids: [] }); if (crust >= 0 && row < crust) b.above++; else { b.below++; b.ids.push(a.id); } }
+      return by;
+    };
     const first = new Map(), shots = [], log = [];
     const start = new Map(animals().map((a) => [a.id, a]));
     let unwatchedAtKnock = null, unwatchedAtRise = null, shotNext = -1;
     const endT = k.to ?? 75;
     for (let guard = 0; guard < 60 * 120; guard++) {
       const ts = eb.tideState();
-      if (ts.t >= endT && riseTick >= 0) break;
+      if (ts.t >= endT && riseTick >= 0 && (lineInTick >= 0 || crust < 0)) break;
       eb.step(1);
       const tick = eb.tick(), ts2 = eb.tideState();
       const lr = lineRow();
       if (line0 === null) line0 = lr;
-      if (knockTick < 0 && ts2.knocked) { knockTick = tick; lineAtKnock = lr; unwatchedAtKnock = cen(k.unwatched); shotNext = tick; for (const a of animals()) start.set(a.id, a); }
+      if (knockTick < 0 && ts2.knocked) { knockTick = tick; lineAtKnock = lr; unwatchedAtKnock = cen(k.unwatched); shotNext = tick; for (const a of animals()) start.set(a.id, a); atKnock = crustCount(); }
+      if (knockTick >= 0 && lineInTick < 0 && ts2.phase === 1 && ts2.level < 2 * 180) { lineInTick = tick; atLineIn = crustCount(); shotNext = tick; }
       // the water rises: the line's median row 2 px or more over its row at the knock for 30 ticks running (ripples are 1 px)
       if (knockTick >= 0 && riseTick < 0 && lr !== null && lineAtKnock !== null && lr <= lineAtKnock - 2) { if (++upRun === 1) riseCand = tick; if (upRun >= 30) { riseTick = riseCand; unwatchedAtRise = cen(k.unwatched); shotNext = tick; } }
       else if (riseTick < 0) upRun = 0;
@@ -1705,7 +1866,7 @@ async function cmdKnock(s, k) {
       }
       if (tick % 30 === 0) log.push({ tick, t: +ts2.t.toFixed(2), knocked: ts2.knocked, line: lr, animals: animals().map((a) => [a.id, a.species[0], Math.round(a.wx % 320), Math.round(a.wy % 180), a.behaviour]) });
     }
-    return { knockTick, riseTick, line0, lineAtKnock, first: [...first.entries()].map(([id, f]) => ({ id, ...f })), shots, log, unwatchedAtKnock, unwatchedAtRise, unwatched: k.unwatched };
+    return { knockTick, riseTick, line0, lineAtKnock, first: [...first.entries()].map(([id, f]) => ({ id, ...f })), shots, log, unwatchedAtKnock, unwatchedAtRise, unwatched: k.unwatched, crust, lineInTick, atKnock, atLineIn };
   }, { room: k.room, to: k.to, every: k.every ?? 120, shots: k.shots ?? 8, unwatched: k.unwatched ?? 'r21' });
   const shots = r.shots.slice(0, 12);
   const cols = 4, gap = 4, rows = Math.ceil(shots.length / cols);
@@ -1715,8 +1876,14 @@ async function cmdKnock(s, k) {
   const before = r.first.filter((f) => f.behaviourAt !== null && lead !== null && f.behaviourAt < lead);
   const movedBefore = r.first.filter((f) => f.movedAt !== null && lead !== null && f.movedAt < lead);
   const named = r.first.map((f) => ({ ...f, behaviour0: f.behaviour0 && behaviourName(f.species, f.behaviour0), behaviourTo: f.behaviourTo && behaviourName(f.species, f.behaviourTo) }));
-  writeJson(join(outDir, `${name}.json`), { room: k.room, knockTick: r.knockTick, riseTick: r.riseTick, waterLagTicks: lead, lineAtKnock: r.lineAtKnock, animals: named, unwatched: { room: r.unwatched, atKnock: r.unwatchedAtKnock, atRise: r.unwatchedAtRise }, shots: shots.map(({ url, ...x }) => x), log: r.log });
+  const crustLine = (by) => Object.entries(by ?? {}).map(([sp, v]) => `${sp} ${v.above} of ${v.above + v.below} above`).join(', ') || 'none in view';
+  const studsUp = r.atLineIn?.stud ? r.atLineIn.stud.above : null, studsAll = r.atLineIn?.stud ? r.atLineIn.stud.above + r.atLineIn.stud.below : null;
+  writeJson(join(outDir, `${name}.json`), { room: k.room, knockTick: r.knockTick, riseTick: r.riseTick, waterLagTicks: lead, lineAtKnock: r.lineAtKnock, crust: r.crust, lineInTick: r.lineInTick, crustAtKnock: r.atKnock, crustAtLineIn: r.atLineIn, animals: named, unwatched: { room: r.unwatched, atKnock: r.unwatchedAtKnock, atRise: r.unwatchedAtRise }, shots: shots.map(({ url, ...x }) => x), log: r.log });
   const txt = [
+    `${name} (R16: the knock check counts bodies above the crust before the line rises): crust row ${r.crust} (room tiles); the line enters the tidal row ${r.lineInTick < 0 ? 'not within the run' : `at tick ${r.lineInTick}, ${r.lineInTick - r.knockTick} ticks (${((r.lineInTick - r.knockTick) / 60).toFixed(1)} s) after the knock`}`,
+    `  above the crust at the knock: ${crustLine(r.atKnock)}`,
+    `  above the crust when the line enters the tidal row: ${crustLine(r.atLineIn)}${r.atLineIn?.stud?.ids?.length ? ` (Studs still below: ${r.atLineIn.stud.ids.map((x) => `#${x}`).join(', ')})` : ''}`,
+    '  (round 2\'s measure, kept for comparison: the first change of behaviour and of place after the knock)',
     `${name}: watched from a natural start; knock at tick ${r.knockTick}, the room's line first rises 2 px and stays ${lead === null ? 'not within the run' : `${lead} ticks (${(lead / 60).toFixed(1)} s) later`} (row ${r.lineAtKnock} at the knock)`,
     `  ${before.length} of ${r.first.length} animals in view changed behaviour before the water rose, ${movedBefore.length} moved 2 px or more`,
     ...named.map((f) => `  #${f.id} ${f.species.padEnd(7)} ${f.appeared !== undefined ? `came into view ${f.appeared} ticks after the knock` : `${f.behaviour0} -> ${f.behaviourTo ?? '(no change)'} at ${f.behaviourAt ?? '-'} ticks, moved at ${f.movedAt ?? '-'} ticks`}`),
@@ -1725,7 +1892,7 @@ async function cmdKnock(s, k) {
   writeText(join(outDir, `${name}.txt`), txt.join('\n'));
   log(txt.map((l) => `  ${l}`).join('\n'));
   assertClean(s, name);
-  check(name, r.knockTick >= 0 && r.riseTick >= 0, `knock at ${r.knockTick}, water ${lead ?? '-'} ticks later, ${before.length}/${r.first.length} reacted first`);
+  check(name, r.knockTick >= 0 && (r.lineInTick >= 0 || r.crust < 0), `knock at ${r.knockTick}; ${studsAll === null ? 'no Stud in view when the line entered the tidal row' : `${studsUp} of ${studsAll} Studs above the crust when the line entered the tidal row`} (R16: round 1's 9 of 11 is the mark to beat); ${before.length}/${r.first.length} changed behaviour first`);
 }
 
 /** Check 6 (off-screen is believable): a natural start with the view in r00, the census of the room
@@ -1803,6 +1970,8 @@ const RUN_LEG = async (leg) => {
   };
   eb.input({}, 0);
   if (leg.tide !== undefined) eb.tide(leg.tide);
+  // round 3 (R16): a timed route runs on the released clock: set to its cycle second, then free
+  if (leg.release) eb.tide(null);
   if (leg.door) eb.door(leg.door[0], leg.door[1]);
   eb.go(leg.room, leg.tile[0], leg.tile[1]);
   eb.godmode(true);
@@ -1826,7 +1995,9 @@ const RUN_LEG = async (leg) => {
   eb.input({}, 0);
   const end = where();
   eb.render();
-  return { ok: done >= 0, ticks: done >= 0 ? done : ticks, start, end, path, shot: done >= 0 ? null : eb.snapshot(1) };
+  const t1 = eb.tideState();
+  eb.tide(null);
+  return { ok: done >= 0, ticks: done >= 0 ? done : ticks, start, end, path, endT: +t1.t.toFixed(1), shot: done >= 0 ? null : eb.snapshot(1) };
 };
 
 /** The links' legs: every link both ways, from just inside the link on its own side, at each tide.
@@ -1895,7 +2066,8 @@ async function cmdWalk(s, o = {}) {
     assertClean(s, `walk ${k}`);
   }
   // dens and secrets: scripted legs from scenarios.json
-  for (const leg0 of wk.legs ?? []) {
+  // round 3 (R16): routes, exit to exit across a room, on the released clock
+  for (const leg0 of [...(wk.legs ?? []), ...(wk.routes ?? []).map((r) => ({ kind: 'route', release: true, ...r }))]) {
     // a leg may list several input plans (`plans`); it arrives when one of them does
     let r = null, acts = null, tries = 0;
     for (const a of leg0.plans ?? [leg0.acts]) {
@@ -1904,16 +2076,18 @@ async function cmdWalk(s, o = {}) {
       if (!r || x.ok) { r = x; acts = a; }
       if (x.ok) break;
     }
-    const row = { leg: leg0.name, kind: leg0.kind ?? 'den', ok: r.ok, tries, inputs: acts, start: { room: leg0.room, tile: leg0.tile }, ticks: r.ticks, end: r.end, path: r.path };
+    const row = { leg: leg0.name, kind: leg0.kind ?? 'den', ok: r.ok, tries, inputs: acts, start: { room: leg0.room, tile: leg0.tile }, ticks: r.ticks, end: r.end, path: r.path, released: !!leg0.release, endT: r.endT, door: leg0.door ?? null };
     if (!r.ok && r.shot) writeDataUrl(join(outDir, 'walk', `fail-${leg0.name.replace(/[^\w]+/g, '-')}.png`), r.shot);
     results.push(row);
-    log(`  ${row.ok ? 'pass' : 'FAIL'}  ${leg0.name}  ${r.ticks} ticks, ended ${r.end.room} (${r.end.tx}, ${r.end.ty})`);
+    log(`  ${row.ok ? 'pass' : 'FAIL'}  ${leg0.name}  ${r.ticks} ticks, ended ${r.end.room} (${r.end.tx}, ${r.end.ty})${leg0.release ? `, released clock from t ${leg0.tide} to t ${r.endT}` : ''}`);
     assertClean(s, `walk ${leg0.name}`);
   }
   const pass = results.filter((r) => r.ok).length;
   writeJson(join(outDir, 'walk.json'), { seed, note: 'real input: the debug API holds buttons (Game.shell.input.script) and the sim runs the player; god mode; tide pinned per leg. A link leg starts just inside the link on its own side.', seconds: (Date.now() - t0) / 1000, pass, fail: results.length - pass, legs: results });
-  writeText(join(outDir, 'walk.txt'), [`walk: ${pass} of ${results.length} legs arrive`, ...results.map((r) => `  ${r.byDesign ? 'shut' : r.ok ? 'pass' : 'FAIL'}  ${r.leg}${r.byDesign ? `  by design: ${r.note}` : r.ok ? `  ${r.ticks} ticks` : `  ended ${r.end ? `${r.end.room} (${r.end.tx}, ${r.end.ty})` : '-'}${r.door ? `  door ${r.door}` : ''}${r.note ? `  ${r.note}` : ''}`}`)].join('\n'));
+  const routes = results.filter((r) => r.kind === 'route');
+  writeText(join(outDir, 'walk.txt'), [`walk: ${pass} of ${results.length} legs arrive (${routes.filter((r) => r.ok).length} of ${routes.length} routes across a room, exit to exit, on the released clock)`, ...results.map((r) => `  ${r.byDesign ? 'shut' : r.ok ? 'pass' : 'FAIL'}  ${r.kind === 'route' ? '[route] ' : ''}${r.leg}${r.byDesign ? `  by design: ${r.note}` : r.ok ? `  ${r.ticks} ticks${r.released ? ` (released clock, ended t ${r.endT})` : ''}` : `  ended ${r.end ? `${r.end.room} (${r.end.tx}, ${r.end.ty})` : '-'}${r.door ? `  door ${r.door}` : ''}${r.note ? `  ${r.note}` : ''}`}`)].join('\n'));
   check('walk', pass === results.length, `${pass} of ${results.length} legs arrive`);
+  check('walk routes (R16: six, exit to exit, released clock)', routes.length >= 6 && routes.every((r) => r.ok), `${routes.filter((r) => r.ok).length} of ${routes.length}`);
   await s.page.evaluate(() => { window.__eb.input({}, 0); window.__eb.tide(null); });
 }
 
@@ -1980,6 +2154,7 @@ async function stage(s, e, replayAt = -1, exclude = []) {
       const eb = window.__eb;
       let cs = eb.list(o.room).filter((c) => c.species === o.species && c.real && (o.target < 0 || c.id === o.target));
       if (o.pick === 'east') cs.sort((a, b) => b.wx - a.wx); else if (o.pick === 'west') cs.sort((a, b) => a.wx - b.wx);
+      else if (o.pick === 'near') { const p = eb.list().find((c) => c.species === 'player'); cs.sort((a, b) => Math.hypot(a.wx - p.wx, a.wy - p.wy) - Math.hypot(b.wx - p.wx, b.wy - p.wy)); }   // round 3 (Y3)
       if (!cs.length) return null;
       const c = cs[0];
       // the tile asked for, else the nearest open one round it on the same side (go() puts the
@@ -2017,8 +2192,24 @@ async function stage(s, e, replayAt = -1, exclude = []) {
       const w = await s.page.evaluate((o) => {
         const eb = window.__eb;
         const runs = new Map();
+        // round 3 (CM1): `avoid` px: only a creature that far or more from every real Lintel (no
+        // Lintel in the sheet's crop); `slotDrop`: of those doing the behaviour, the first whose rig's
+        // slot (ACT0-ACT1, the Stud's slot spring) drops by that much below its running top: a bite
+        const slotOf = (id) => { const tr = eb.trace(id).points, a0 = tr.find((p) => p.kind === 7), a1 = tr.find((p) => p.kind === 8); return a0 && a1 ? (a1.x - a0.x - 2) * 10 : NaN; };
+        let watch = -1, top = -Infinity;
         for (let t = 0; t < o.max; t++) {
-          const cs = eb.list(o.room).filter((x) => x.species === o.species && x.real && (!o.same || x.id === o.id));
+          let cs = eb.list(o.room).filter((x) => x.species === o.species && x.real && (!o.same || x.id === o.id));
+          if (o.avoid) { const ls = eb.list(o.room).filter((x) => x.species === 'lintel' && x.real); cs = cs.filter((c) => ls.every((l) => Math.abs(l.wx - c.wx) >= o.avoid || Math.abs(l.wy - c.wy) >= 1.5 * o.avoid)); }
+          if (o.slotDrop) {
+            const c = cs.find((x) => x.id === watch && x.behaviour === `b${o.b}`) ?? (watch = -1, top = -Infinity, cs.find((x) => x.behaviour === `b${o.b}` && !o.exclude.includes(x.id)));
+            if (c) {
+              watch = c.id;
+              const v = slotOf(c.id);
+              if (Number.isFinite(v)) { if (v > top) top = v; else if (top - v >= o.slotDrop) return { id: c.id, t }; }
+            }
+            eb.step(1);
+            continue;
+          }
           if (!o.lasting) {
             const c = cs.find((x) => x.behaviour === `b${o.b}`);
             if (c) return { id: c.id, t };
@@ -2034,9 +2225,10 @@ async function stage(s, e, replayAt = -1, exclude = []) {
           eb.step(1);
         }
         return null;
-      }, { room: e.room, species: e.species, b: e.waitFor.behaviour, max: e.waitFor.max ?? 3600, same: !!e.waitFor.same, id, lasting: e.waitFor.lasting ?? 0, fn: e.beside?.after ? BESIDE_TILE.toString() : null, bdx: e.beside?.dx ?? -3, bdy: e.beside?.dy ?? 0, exclude });
-      if (!w) return { id: -1, why: `no ${e.species} in ${e.room} did ${behaviourName(e.species, e.waitFor.behaviour)}${e.waitFor.lasting ? ` for ${e.waitFor.lasting} ticks running` : ''} within ${e.waitFor.max ?? 3600} ticks` };
-      if (e.waitFor.lasting) return stage(s, { ...e, waitFor: { ...e.waitFor, lastingId: w.id } }, w.t, exclude);
+      }, { room: e.room, species: e.species, b: e.waitFor.behaviour, max: e.waitFor.max ?? 3600, same: !!e.waitFor.same, id, lasting: e.waitFor.lasting ?? 0, fn: e.beside?.after ? BESIDE_TILE.toString() : null, bdx: e.beside?.dx ?? -3, bdy: e.beside?.dy ?? 0, exclude, avoid: e.waitFor.avoid ?? 0, slotDrop: e.waitFor.slotDrop ?? 0 });
+      if (!w) return { id: -1, why: `no ${e.species} in ${e.room} did ${behaviourName(e.species, e.waitFor.behaviour)}${e.waitFor.lasting ? ` for ${e.waitFor.lasting} ticks running` : ''}${e.waitFor.slotDrop ? ' with a bite (slot drop)' : ''}${e.waitFor.avoid ? ` ${e.waitFor.avoid} px or more from a Lintel` : ''} within ${e.waitFor.max ?? 3600} ticks` };
+      // round 3: `lead` ticks before the found tick (a bite, a fall), by replaying the world from its seed
+      if (e.waitFor.lasting || e.waitFor.lead || e.waitFor.slotDrop) return stage(s, { ...e, waitFor: { ...e.waitFor, lastingId: w.id } }, Math.max(0, w.t - (e.waitFor.lead ?? 0)), exclude);
       id = w.id;
     }
   }
@@ -2069,7 +2261,7 @@ async function stage(s, e, replayAt = -1, exclude = []) {
 /** CREATURES.md 5's ten moments, by number: what the watcher looks for (with the species built
  *  now: Float, Stud, Lintel; the Turnkey, the Shutter and the Caisson are not in the game). */
 const MOMENTS = {
-  1: 'The curtain eaten short: at low water two or more Floats sit under a bead-string\'s tip (within 9 px across, below its anchor: CREATURES 2.1\'s nibble) for 5 s',
+  1: 'The curtain eaten short: at low water two or more Floats sit under a bead-string\'s tip (within 9 px across, below its anchor and no more than 7 px under its tip as the sim counts it: CREATURES 2.1\'s nibble) for 5 s',
   2: 'The doorway drops: a Lintel takes a Float (a death by a Lintel); the rest of the raft darts away (startle) within 1 s',
   3: 'The procession: at the priming knock, before the water moves, a Lintel walks (5 px or more before the level has risen 1 px), then leaves its room',
   4: 'The wave of slots: three or more Studs clamp within 1 s, in order along the wall, each 2 ticks or more after the one before (the hand-wheel half needs the Turnkey)',
@@ -2089,7 +2281,8 @@ const WATCH = (o) => {
   const eb = window.__eb;
   const M = (window.__mom ??= { hits: [], seen: {}, knock: null, clampStarts: [], prevB: {}, under: 0, falls: [], level0: null, startT: eb.tick(), frames: 0 });
   const room = o.room, ox = Number(room[1]) * 320, oy = Number(room[2]) * 180;
-  const strings = eb.sites(room).filter((x) => x.kind === 'string').map((x) => ({ x: ox + x.tx * 5 + 2.5, y: oy + x.ty * 5 }));
+  // round 3: the string's tip as the sim counts it (__eb.sites tipY), not its anchor
+  const strings = eb.sites(room).filter((x) => x.kind === 'string').map((x) => ({ x: ox + x.tx * 5 + 2.5, y: oy + x.ty * 5, tip: oy + (x.tipY ?? x.ty * 5 + 20) }));
   const hit = (m, part, detail, snap = true) => {
     const key = `${m}${part}`;
     const t = eb.tideState();
@@ -2160,7 +2353,7 @@ const WATCH = (o) => {
     }
     // 1: the curtain eaten short (low slack or ebb)
     if ((tide.phase === 0 || tide.phase === 3) && strings.length) {
-      const under = floats.filter((f) => strings.some((st) => Math.abs(f.wx - st.x) <= 9 && f.wy > st.y));
+      const under = floats.filter((f) => strings.some((st) => Math.abs(f.wx - st.x) <= 9 && f.wy > st.y && f.wy <= st.tip + 7));
       M.under = under.length >= 2 ? M.under + 1 : 0;
       if (M.under === 300) hit(1, '', `${under.length} Floats under the bead-strings' tips for 5 s (${under.map((f) => `#${f.id}`).join(', ')}), phase ${tide.phase === 0 ? 'low slack' : 'ebb'}`);
     } else M.under = 0;
@@ -2243,7 +2436,7 @@ async function cmdMoments(s, o = {}) {
 
 /* ---------- round 2 polish (MOTION.md 7.4 and 7.5): designed against measured ticks ---------- */
 
-const TRACK_NAMES = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'];
+const TRACK_NAMES = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1', 'pad'];   // pad: round 3 (CM6), the drawn pad under each foot (debug/capture.ts)
 /** One value a tick from a principles result: "foot2.y", "head.a-centre.a" (a: along the sheet's
  *  axis, signed), "slot" (the Stud's slot spring, from ACT1: x + 1 + slot / 10), "area", "box.w",
  *  "box.h", "changed", "changedAct". NaN where the rig wrote no such point. */
@@ -2450,6 +2643,34 @@ async function keyPoseRow(s, name, animal, poses, refBox) {
   }, { name, animal, poses, ref, refBox });
 }
 
+/** Round 3 (R16): MOTION.md 3's appeal words ("**Appeal: a, b, c.**"), which no sheet may print. */
+let APPEAL = null;
+function appealWords() {
+  if (APPEAL) return APPEAL;
+  try {
+    const t = readFileSync(join(ROOT, 'docs', 'ecosystem-world', 'MOTION.md'), 'utf8');
+    APPEAL = [...t.matchAll(/\*\*Appeal: ([^.*]+)\.?\*\*/g)].flatMap((m) => m[1].split(/,\s*/).map((w) => w.trim().toLowerCase())).filter(Boolean);
+  } catch { APPEAL = []; }
+  return APPEAL;
+}
+
+/** Round 3 (CM6, "report iron area per part"): the body's px split by the acting part's box
+ *  (debug/capture.ts PrinciplesTick.parts), named per animal, with each part's range over the sheet. */
+const PART_NAMES = { lintel: ['comb', 'beam', 'stilts and pads'], stud: ['slot box', 'above the slot', 'below the slot'], player: ['snout box', 'above it', 'the rest'], float: ['act box', 'above it', 'the rest'] };
+function partsText(animal, r) {
+  const ts = r.ticks.filter((t) => t.parts);
+  if (!ts.length) return ['AREA BY PART: no acting part tracked (no ACT0-ACT1 box)'];
+  const names = PART_NAMES[animal] ?? ['act box', 'above it', 'the rest'];
+  const L = ['AREA BY PART (round 3, CM6): drawn body px split by the acting part\'s box (ACT0-ACT1), what lies above its top, and the rest; iron should hold each part constant'];
+  for (let k = 0; k < 3; k++) {
+    const v = ts.map((t) => t.parts[k]);
+    const lo = Math.min(...v), hi = Math.max(...v);
+    const changes = v.filter((x, i) => i && x !== v[i - 1]).length;
+    L.push(`  ${names[k].padEnd(18)} ${String(lo).padStart(5)}-${String(hi).padEnd(5)} px  (${hi - lo} px range; changes on ${changes} of ${v.length - 1} ticks)`);
+  }
+  return L;
+}
+
 async function cmdPrinciples(s, o = {}) {
   const list0 = SC.principles ?? [];
   const only = o.only ?? list('only', null);
@@ -2517,13 +2738,20 @@ async function cmdPrinciples(s, o = {}) {
       'AUTOMATIC SEGMENTATION (MOTION.md 7 measures, from the tracked points)',
       'part          start  stop  peak px @tick  anticipation (ticks, px)  overshoot px  passes rest  start delay',
       ...r.timing.map((t) => `${t.part.padEnd(13)} ${String(t.start).padStart(5)} ${String(t.stop).padStart(5)} ${String(t.peak).padStart(8)} @${String(t.peakAt).padEnd(4)} ${String(t.anticipation).padStart(6)}, ${String(t.anticipationPx).padEnd(14)} ${String(t.overshootPx).padStart(8)}      ${t.passesRest ? 'yes' : 'no '}        ${Number.isFinite(t.startDelay) ? t.startDelay : '-'}`),
-      `paths (chord px, largest distance from the chord px): ${r.paths.map((p) => `${['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'][p.kind]}${p.order ? p.order + 1 : ''} ${p.chord}/${p.lift}`).join(', ')}`,
+      `paths (chord px, largest distance from the chord px): ${r.paths.map((p) => `${TRACK_NAMES[p.kind]}${p.order ? p.order + 1 : ''} ${p.chord}/${p.lift}`).join(', ')}`,
       '',
-      'TWIN LOG (MOTION.md 7.6): every limb pair (moves against the body: each point less the sim position), and every neighbour of the species within 40 px (whole moves)',
-      ...(r.pairs.length ? r.pairs.map((p) => `  ${p.pair.padEnd(52)} longest run of matching steps ${String(p.longestRun).padStart(3)} ticks; moves started on one tick ${p.sameStarts}${p.kind === 'limb' ? `; smallest difference standing ${p.minRestDiff < 0 ? '- (never both still)' : `${p.minRestDiff} px`}` : `; first moves t${p.firstA} / t${p.firstB}`}`) : ['  no pair: fewer than two points of one kind and no neighbour within 40 px']),
+      'TWIN LOG (MOTION.md 7.6; round 3, R16): every limb pair (moves against the body: each point less the sim position; a tick with both limbs planted in the room is not a match, and a run whose lifts and plants come 2 ticks or more apart, as the player\'s diagonal pairs at PAIR_LAG, is not a twin), the ticks the pair holds MIRROR images about the body\'s centre line (R14 11, whole drawn px), and every neighbour of the species within 40 px (whole moves)',
+      ...(r.pairs.length ? r.pairs.map((p) => `  ${p.pair.padEnd(52)} longest run of matching steps ${String(p.longestRun).padStart(3)} ticks; moves started on one tick ${p.sameStarts}${p.kind === 'limb' ? `; smallest difference standing ${p.minRestDiff < 0 ? '- (never both still)' : `${p.minRestDiff} px`}; mirror images ${p.mirrorTicks ?? '-'} ticks (longest run ${p.mirrorRun ?? '-'})` : `; first moves t${p.firstA} / t${p.firstB}`}`) : ['  no pair: fewer than two points of one kind and no neighbour within 40 px']),
+      '',
+      ...partsText(e.animal, r),
     ];
+    // R16: the motion critic writes its three words before it reads MOTION.md 3, so no sheet may print them
+    // (redacted here if a note or key name carries one; the check says which)
+    const leak = appealWords().filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(timingText.join('\n')));
+    for (const w of leak) for (let i = 0; i < timingText.length; i++) timingText[i] = timingText[i].replace(new RegExp(`\\b${w}\\b`, 'gi'), '(word withheld, R16)');
+    check(`principles ${name} prints no appeal word (R16)`, true, leak.length ? `withheld: ${leak.length} word(s) in notes or key names` : 'none');
     writeText(join(dir, `${name}-timing.txt`), timingText.join('\n'));
-    writeJson(join(dir, `${name}.json`), { name, staging: e, design, poses: poseInfo, contrastTable: contrastRows(r), ...data });
+    writeJson(join(dir, `${name}.json`), { name, staging: { ...e, note: e.note ? '(see the timing table)' : undefined }, design, poses: poseInfo, contrastTable: contrastRows(r), ...data });
     log(`  principles/${name}: ${r.ticks.length} ticks, ${r.paths.length} tracked paths, area change ${(areaDev * 100).toFixed(1)} %${design ? `; keys on their ticks ${design.rows.filter((x) => x.pass).length}/${design.rows.length}` : ''}${poseInfo ? `; rest ${poseInfo.rest.box.join('x')} vs ref-5 ${poseInfo.rest.modelSheet?.join('x') ?? '-'}` : ''}`);
     assertClean(s, `principles ${name}`);
     check(`principles ${name}`, r.ticks.length >= 12 && r.paths.length > 0, `${r.ticks.length} ticks, ${r.paths.length} tracked points`);
@@ -2690,7 +2918,7 @@ async function main() {
     case 'maps': await withGame((s) => cmdMaps(s)); break;
     case 'sheet': await withGame((s) => cmdSheet(s, { spawn: opt('spawn', null)?.split(',').map(Number) })); break;
     case 'flicker': await withGame((s) => cmdFlicker(s)); break;
-    case 'bench': if (!flag('no-build')) buildDist(dist, log); await cmdBench(); break;
+    case 'bench': if (!flag('no-build')) buildDist(dist, log); if (opt('ab', null)) await cmdBenchAB(opt('ab')); else await cmdBench(); break;
     case 'compare': await withGame((s) => cmdCompare(s)); break;
     case 'timelapse': await withGame((s) => cmdTimelapse(s)); break;
     case 'rubric': { const d = argv[1] && !argv[1].startsWith('--') ? resolve(argv[1]) : outDir; cmdRubric(d); break; }

@@ -3,7 +3,7 @@
 // Owner: world data (assignment 2); round 2: the movers builder (WD4). Node-safe: no DOM, no clock
 // reads, no allocation per tick or per frame, erasable syntax only.
 //
-// The three timed routes of WORLD.md 2.3 (WD4):
+// The three timed routes of WORLD.md 2.3 (WD4), and the hardware that shows the tide (round 3):
 //
 // 1. The clack (`timed=clack`, r22's `clack22`, the valve chest S3). Open from the start of low
 //    slack; at the knock it shudders (1 px up and back twice, ticks 0-12), grit falls from its seat
@@ -28,16 +28,18 @@
 //    with them and with water.flow, a cosmetic lean only: a drift moved rafts over the column, and
 //    the falling line then carried them down to r32, where Floats starve. The current starts when
 //    the ebb starts and stops when the pool is back at the crest (about t 180 to 214, WORLD.md 2.3);
-//    swimming up the column is impossible while it runs. It is drawn by fx/particles.ts on the
-//    stair's lips and landings (round-2 polish: the silt specks this file streamed down the open
-//    column read as rain, A2's request).
+//    swimming up the column is impossible while it runs. Round 3 (WD3): its form is drawn here
+//    (`drawSpill`): a sheet off every landing's lip piling on the landing below, the draw-down at
+//    the weir crest and a churn on r32's bed; fx/particles.ts still draws its thin film on the lips.
+// 4. Round 3 (WD6): the r20 flywheel turns one revolution per beat on the crosshead's crank
+//    (`makeFlywheel`, `flyAngle`), and the r21 crosshead warns before each beat (`drawPreBeat`).
 //
 // Every door is drawn here, every frame, shut or open: the bake paints every door open
 // (GridExt.bakeView), so the picture follows the door whenever its room was baked. A shut door
 // is drawn as the bake drew iron (K0 with the iron hatch, rivets, cut lines), so a shut door looks
 // as it did in round 1.
 import {
-  COLS, DT, DYN, MAP_COLS, P, PLAYER_BODY, ROWS, TICK_HZ, TILE, TILE_ID, WHO,
+  COLS, DT, DYN, LINE_ABOVE, LINE_NONE, MAP_COLS, MAX_DYN_PIXELS, P, PLAYER_BODY, ROWS, TICK_HZ, TILE, TILE_ID, WHO,
   type Clock, type DrawEnv, type Mover, type Movers, type Pal, type PropDef, type RoomDef, type SimEnv, type Side, type WorldGrid,
 } from '../contracts';
 import { hash2 } from '../core/rng';
@@ -70,6 +72,7 @@ export const CROSS = {
   VMAX: 2.5,         // px a tick the deck may move at most (it catches up with the crank after a hold)
   DECK_H: 10,        // the platform's height: 2 tiles
   COLLAR: 30,        // a coupling on the rod this far above the deck, and the gland nut 18 px below it
+  PRE: 14,           // round 3: ticks before a beat in which the frame warns (drawn only; see drawPreBeat)
 } as const;
 
 /** Share of one crank turn done `u` (0..1) into it: angular speed eases in over the first
@@ -367,14 +370,15 @@ export function createMovers(world: WorldGrid): MoversExt {
     for (const m of spillMovers) list.push(m);
   }
 
-  /** A current box: carries what is in it at (kx, ky) x the spill speed (set in update). It draws
-   *  nothing: round-2 polish (A2's request), the specks it streamed down the open column read as
-   *  rain; fx/particles.ts draws the current on the stair's lips and landings instead. */
+  /** A current box: carries what is in it at (kx, ky) x the spill speed (set in update). Round 3
+   *  (WD3, R16 "readable in a still"): the column boxes draw the spill's form (`drawSpill`); the
+   *  draw box over the weir draws nothing of its own. */
   function makeSpill(id: string, room: number, x: number, y: number, w: number, h: number, kx: number, ky: number): Mover {
+    const stair = ky > 0 ? scanStair(world, x, y, w, h) : null;
     const m: Mover = {
       id, room, x, y, w, h, vx: 0, vy: 0, solid: false,
       update(_clock: Clock) { m.vx = kx * spill; m.vy = ky * spill; },
-      draw(_env: DrawEnv) { /* fx/particles.ts */ },
+      draw(env: DrawEnv) { if (stair) drawSpill(env, stair, spill, room === r31 ? crestWX : NaN, room === r32); },
     };
     return m;
   }
@@ -396,6 +400,10 @@ export function createMovers(world: WorldGrid): MoversExt {
   const cross = makeCrosshead(world, def.rooms.find((q) => q.id === CROSS.ROOM) ?? null);
   if (cross) list.push(cross.mover);
 
+  /* ---- the r20 flywheel (round 3, WD6) ---- */
+  const fly = makeFlywheel(world, def.rooms.find((q) => q.id === FLY.ROOM) ?? null);
+  if (fly) list.push(fly.mover);
+
   let first = true, prevKnocked = false;
   const sim: MoversExt = {
     list,
@@ -406,6 +414,7 @@ export function createMovers(world: WorldGrid): MoversExt {
       spill = spillNow(env);
       for (let i = 0; i < list.length; i++) list[i].update(env.clock);
       if (cross) cross.step(env);
+      if (fly) fly.step(env);
       // the clock's edges: the knock (knocked turns true) and the start of low slack (false again)
       const kn = tide.knocked;
       for (const d of doors) {
@@ -481,11 +490,13 @@ export function createMovers(world: WorldGrid): MoversExt {
 // deck goes back to its feet and waits there. Animals are pushed out by kit/body.ts as for any
 // solid mover.
 //
-// Round 3 (the integrator's answer to X1's request, polish pass): player.ts is to carry a rider on a
-// solid mover before its half steps, with a tolerance of |vy| DT + 0.5 px, so a body follows a sinking
-// deck down, and PlayerView is to publish the collision box (x0, y0, w, h) so this does not infer it
-// from the head chunk. Both wait for round 3: changing the carry changes the player's physics on every
-// mover and the walk's routes, which a polish pass does not re-tune; the rider here is never trapped.
+// Round 3 (WD2): the carry down is player.ts's (the player builder: a rider on a solid mover is
+// carried with a tolerance of |vy| DT + 0.5 px, so a body follows the sinking deck). Nothing here
+// changes for it: the box a body meets in a tick is still `top` with this tick's `move` as its vy, a
+// rider carried down ends the tick with its feet on `top + move` (which `on()` reads as standing on
+// the deck), and the deck's sinking path checks only for a body below it, never one on it.
+// CONTRACT (contracts.ts PlayerView, not this owner): PlayerView publishing the collision box
+// (x0, y0, w, h) would let this drop the head-chunk inference above.
 interface CrossheadRec {
   readonly mover: Mover;
   readonly info: { top: number; target: number; since: number; held: number };
@@ -593,6 +604,68 @@ function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | n
     info.held = Math.abs(top + move - target) > 0.5 ? info.held + 1 : 0;
   };
 
+  /** Where a speck falling from (x, y) stops: the line below it, else the first solid. */
+  const landOnIn = (water: SimEnv['water'], x: number, y: number): number => {
+    const sy = water.surfaceY(x, y);
+    let fy = y;
+    while (fy < oy + ROWS * TILE && !world.solidAt(x, fy, WHO.ANIMAL)) fy++;
+    return sy === sy && sy > y && sy < fy ? sy : fy - 1;
+  };
+  /** Ticks until the next beat lands (from the clock's beat phase), or -1 when the Heart is silent. */
+  const preBeat = (env: DrawEnv): number => {
+    const ivS = env.sim.clock.tide.beatInterval;
+    const ph = (env.sim.clock as { beatPhase?: number }).beatPhase;
+    if (!(ivS > 0) || typeof ph !== 'number') return -1;
+    return Math.round((1 - ph) * ivS * TICK_HZ);
+  };
+  /** The tell before the beat: grit off the shoes (released PRE, PRE - 5 and PRE - 10 ticks before
+   *  it, still falling after it) and the ring on the line where the guide frame crosses it. */
+  const drawPreBeat = (env: DrawEnv, pre: number, yT: number) => {
+    const tick = env.sim.tick, water = env.sim.water;
+    // the burst before the coming beat, and the one before the beat that has just landed
+    for (let b = 0; b < 2; b++) {
+      const beatAt = b === 0 ? (pre > 0 ? tick + pre : LONG_AGO) : beatTick;
+      if (beatAt <= LONG_AGO || tick < beatAt - CROSS.PRE || tick > beatAt + 40) continue;
+      for (let k = 0; k < 6; k++) {
+        const sx = (k & 1 ? SR0 : SL0) + 1 + Math.floor(hash2(beatAt, k, 89) * 3);
+        const t0 = beatAt - CROSS.PRE + (k >> 1) * 5;
+        if (water.depth(sx, yT) > 0) {
+          // under water the deck sheds air instead (the shoes are inside the guide columns): beads
+          // of W5 off its top corners, rising to the line
+          const bx = (k & 1 ? X1 - 3 : X0 + 1) + Math.floor(hash2(beatAt, k, 97) * 3);
+          const y0 = yT - 2, age = tick - t0;
+          if (age < 0 || age > 60) continue;
+          const sy = water.surfaceY(bx, y0);
+          const y = y0 - 24 * age * DT;
+          if (!(sy === sy) || y <= sy + 2) continue;
+          env.layer.put(bx + ((age >> 3) & 1), Math.floor(y), P.W5, DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW, 0);
+        } else {
+          const y0 = yT + H + 2;
+          speck(env, sx, y0, landOnIn(water, sx, y0), t0, 40, k < 2 ? P.S2 : P.K3);
+        }
+      }
+    }
+    // the ring on the line: out from the rod, 1 px every 2 ticks, over the last PRE ticks
+    if (!(pre > 0 && pre <= CROSS.PRE)) return;
+    const rw = water.room(room.index);
+    const lx = Math.round(RC) - ox;
+    if (lx < 0 || lx >= COLS * TILE) return;
+    const ly = rw.lineY[lx];
+    if (ly === LINE_NONE || ly === LINE_ABOVE) return;
+    // as the water's own rings are drawn: hot T2 dashes on the line row (T stays on the line, R12)
+    const f = DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW;
+    for (let ring = 0; ring < 2; ring++) {
+      const r = Math.floor((CROSS.PRE - pre) / 2) + 3 - ring * 5;
+      if (r < 2) continue;
+      for (let sg = -1; sg <= 1; sg += 2) {
+        const x = lx + sg * r;
+        if (x < 1 || x >= COLS * TILE - 1 || rw.lineY[x] !== ly || rw.lineY[x - sg] !== ly) continue;
+        env.layer.put(ox + x, oy + ly, P.T2, f, 0);
+        env.layer.put(ox + x - sg, oy + ly, P.T2, f, 0);
+      }
+    }
+  };
+
   /* drawing: the platform in section (as bake/machines/draw.ts cut() drew it), its slipper shoes
      on the slide bars, the gudgeon pin's boss, two marks on the rod that ride with it, and the
      secondary action: grit shaken off the shoes as it takes the load and off its corners at the
@@ -601,22 +674,36 @@ function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | n
     const layer = env.layer;
     const yT = Math.round(info.top);
     // the rod's marks: a coupling above the platform, the gland nut under it
-    for (const [ya, rows] of [[yT - CROSS.COLLAR, 2], [yT + H + 5, 3]] as const) {
+    for (let mk = 0; mk < 2; mk++) {
+      const ya = mk === 0 ? yT - CROSS.COLLAR : yT + H + 5, rows = mk === 0 ? 2 : 3;
       for (let r = 0; r < rows; r++) for (let x = RD0 - 1; x <= RD1 + 1; x++) {
         const y = ya + r;
         if (world.solidAt(x, y, WHO.PLAYER)) continue;
         layer.put(x, y, r === 0 ? cutCol : x === RD0 - 1 || x === RD1 + 1 ? P.K2 : r === rows - 1 ? P.K1 : P.K3, DYN.INK, 0);
       }
     }
+    // round 3 (the lead: "the crosshead's anticipation is small at 1x: something in the frame warns
+    // before the beat"): the beat is periodic, so the clock says when the next one lands
+    // (`beatPhase`). In the PRE ticks before it the crank takes up the slack: the shoes' gibs
+    // glint, grit sifts off both shoes, and where the line crosses the guide frame the water
+    // shivers first (R14: a tell shows in water or light first), a ring running out along the
+    // line from the rod. All drawn: the deck itself keeps the crank's curve, so a rider is not moved.
+    const pre = preBeat(env);
+    const glint = pre > 0 && pre <= 8 && ((pre >> 1) & 1) === 0;
     // slipper shoes on the slide bars, 2 px proud of the platform at each end
-    for (const sx of [SL0, SR0]) {
+    for (let sh = 0; sh < 2; sh++) {
+      const sx = sh === 0 ? SL0 : SR0;
       for (let y = yT - 2; y <= yT + H + 1; y++) for (let i = 0; i < 5; i++) {
         const x = sx + i;
         const edge = y === yT - 2 ? cutCol : y === yT + H + 1 ? P.K1 : (i === 0 && sx === SL0) || (i === 4 && sx === SR0) ? P.K2 : P.K3;
         layer.put(x, y, edge, DYN.INK, 0);
       }
-      for (const by of [yT, yT + H - 3]) for (let j = 0; j < 4; j++) layer.put(sx + 1 + (j & 1), by + (j >> 1), j === 0 ? P.S2 : P.K1, DYN.INK, 0);
+      for (let g = 0; g < 2; g++) {
+        const by = g === 0 ? yT : yT + H - 3;
+        for (let j = 0; j < 4; j++) layer.put(sx + 1 + (j & 1), by + (j >> 1), j === 0 || (glint && j < 3) ? P.S2 : P.K1, DYN.INK | DYN.KEEP_WET, 0);
+      }
     }
+    if (!env.reducedMotion && beatIv > 0) drawPreBeat(env, pre, yT);
     // the platform in section: K0 with the iron hatch, the cut line on top, K3 sides, K2 under
     const cyc = yT + H / 2;
     for (let y = yT; y < yT + H; y++) for (let x = X0; x < X1; x++) {
@@ -634,23 +721,17 @@ function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | n
     if (s < 0 || env.reducedMotion) return;
     const t0 = beatTick, turn = crossTurnTicks(beatIv);
     const water = env.sim.water;
-    const landOn = (x: number, y: number): number => {
-      const sy = water.surfaceY(x, y);
-      let fy = y;
-      while (fy < oy + ROWS * TILE && !world.solidAt(x, fy, WHO.ANIMAL)) fy++;
-      return sy === sy && sy > y && sy < fy ? sy : fy - 1;
-    };
     // grit off the shoes as the crank takes the load (ticks 1 and 7 of the anticipation)
     if (s < CROSS.ANT + 40) for (let k = 0; k < 4; k++) {
       const x = (k & 1 ? SR0 + 1 : SL0 + 1) + Math.floor(hash2(t0, k, 61) * 3);
       const y0 = REST + H + 2;
-      speck(env, x, y0, landOn(x, y0), t0 + 1 + (k >> 1) * 6, 36, k === 2 ? P.S2 : P.K3);
+      speck(env, x, y0, landOnIn(water, x, y0), t0 + 1 + (k >> 1) * 6, 36, k === 2 ? P.S2 : P.K3);
     }
     // grit off its corners at the bottom jolt
     const tj = t0 + CROSS.ANT + turn;
     if (env.sim.tick >= tj && env.sim.tick < tj + 40) for (let k = 0; k < 2; k++) {
       const x = k ? X1 - 2 : X0 + 1, y0 = REST + H + 1;
-      speck(env, x, y0, landOn(x, y0), tj + k, 36, P.K3);
+      speck(env, x, y0, landOnIn(water, x, y0), tj + k, 36, P.K3);
     }
     // water off its underside, if the pool stood over its rest bottom when the beat came
     const tt = t0 + CROSS.ANT + Math.round(turn / 2);
@@ -660,7 +741,7 @@ function makeCrosshead(world: WorldGrid, room: RoomDef | null): CrossheadRec | n
         const x = X0 + 2 + Math.floor(hash2(t0, k, 71) * (X1 - X0 - 4));
         const y0 = REST + crossOffset(rel - t0, beatIv) + H + 1;
         if (water.depth(x, y0) > 0) continue;
-        speck(env, x, y0, landOn(x, y0), rel, 40, k % 2 ? P.W4 : P.T1);
+        speck(env, x, y0, landOnIn(water, x, y0), rel, 40, k % 2 ? P.W4 : P.T1);
       }
     }
   };
@@ -674,4 +755,456 @@ function underCeiling(world: WorldGrid, x0: number, x1: number, top: number): bo
   if (Math.abs(top - ty * TILE) > 0.05) return false;
   for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 1e-4) / TILE); tx++) if (world.solid(tx, ty - 1, WHO.PLAYER)) return true;
   return false;
+}
+
+/* ---------- the r20 flywheel (round 3, WD6) ---------- */
+//
+// WORLD.md 2.3 and 2.4 item 6, MOTION.md 4 (flywheel), RULINGS R14 and R16 ("r20's flywheel turns
+// with the beat, on the crank the crosshead already uses"). The wheel is the upper works' tide sign:
+// it turns one revolution per beat of the Heart (t 45-180) and stands still in the ebb and at low
+// slack. Driven hardware: the beat's sound lands on tick 0 and the wheel backs 2 px at the rim over
+// 4 ticks while the crank takes up the load (the crosshead's sag, `crossOffset` ticks 0-11); then one
+// turn on `crankTurn` (the crosshead's own curve, so the r21 deck is at the top of its stroke when the
+// crank is half way round), steady between a 15 % ease in and out (a heavy wheel); at the end it runs
+// 1 px past its rest at the rim and comes back (the jolt and the settle, `CROSS.SETTLE`).
+//
+// What turns is drawn here, every frame: the six flanged spokes, the crank web from the hub to the
+// big end and the big end (bake/machines/flywheel.ts no longer paints them). The rim, its rivet rows
+// and the hub stay in the bake: the rim's rivet heads carry the room's growth (`+` sites a Stud grazes),
+// which cannot ride a turning wheel, and at 1x a cast rim reads the same at any angle. The spokes are
+// iron in the art bible's two readings (ref-3): K3 on K2 against the wall, ink against a lit bay or
+// the ash shaft (DYN.RIM_DARK), with an A4 lip on the flange that faces up where the shaft lights it,
+// so the turning spokes chop the shaft (MOTION.md 4's strobe; they cast their shadow in it too). The
+// spokes pass behind the crank rod (r20's `rod kind=crank-rod`), the play-plane solids, the ladder's
+// rails and rungs and any animal already drawn. Cosmetic: no state the sim reads.
+//
+// The wheel's geometry is bake/machines/flywheel.ts's (the prop's cx, cy, r; RIM, HUB, SPOKE): the
+// two files are different owners (lint-sim), so the numbers are kept in step here by hand.
+export const FLY = {
+  ROOM: 'r20',
+  RIM: 9, HUB: 11, SPOKE: 2.4, LINES: 3,   // bake/machines/flywheel.ts: rim 9 px, hub radius 11, spokes 2.4 px either side of three lines
+  CRANK_HALF: 3.5,                         // the crank web is 7 px wide
+  BACK: 2,                                 // px the rim backs at the beat (MOTION.md 4)
+  BACK_T: 4,                               // ticks it takes
+  BLEND: 8,                                // ticks over which the backing is taken up into the turn
+  PAST: 1,                                 // px at the rim past rest at the stop
+  MAX_PX: 4096,                            // pixels of one pose at most (about 2,000 drawn)
+} as const;
+
+/** The wheel's angle from rest in radians (clockwise on screen: the crank pin, west of the hub at
+ *  rest, rises first, as the r21 deck does) `s` ticks after a beat whose interval is `iv` ticks, for
+ *  a wheel of rim radius `R` px. Pure, on the crosshead's clock (`crossOffset`). */
+export function flyAngle(s: number, iv: number, R: number): number {
+  if (iv <= 0 || s < 0) return 0;
+  const back = -FLY.BACK / R;
+  if (s < CROSS.ANT) return back * easeOut(Math.min(1, s / FLY.BACK_T));
+  const turn = crossTurnTicks(iv);
+  const k = s - CROSS.ANT;
+  if (k < turn) return 2 * Math.PI * crankTurn(k / turn) + back * (1 - easeIn(Math.min(1, k / FLY.BLEND)));
+  if (k < turn + CROSS.SETTLE - 1) return FLY.PAST / R;
+  return 0;
+}
+
+interface FlywheelRec {
+  readonly mover: Mover;
+  step(env: SimEnv): void;
+}
+
+function makeFlywheel(world: WorldGrid, room: RoomDef | null): FlywheelRec | null {
+  if (!room) return null;
+  const p = room.props.find((q) => q.kind === 'machine' && q.args.kind === 'flywheel');
+  if (!p) return null;
+  const ox = (room.index % MAP_COLS) * COLS * TILE, oy = Math.floor(room.index / MAP_COLS) * ROWS * TILE;
+  // bake/machines/flywheel.ts: the centre and radius from the prop, else the box
+  const bx0 = p.x * TILE, by0 = p.y * TILE, bx1 = (p.x + p.w) * TILE - 1, by1 = (p.y + p.h) * TILE - 1;
+  const cA = Number(p.args.cx), cB = Number(p.args.cy), rA = Number(p.args.r);
+  const hasC = Number.isFinite(cA) && Number.isFinite(cB) && Number.isFinite(rA);
+  const cx = hasC ? cA * TILE + 2 : (bx0 + bx1 + 1) / 2;
+  const cy = hasC ? cB * TILE + 2 : (by0 + by1 + 1) / 2;
+  const R = hasC ? rA * TILE : Math.min(bx1 - bx0 + 1, by1 - by0 + 1) / 2;
+  const rIn = R - FLY.RIM;                                    // the spokes run from the hub to the rim's inside
+  // the crank: toward the crank rod if the room has one inside the wheel, else top dead centre
+  let pinX = cx, pinY = cy - 28.5;
+  let rod: [number, number, number, number] | null = null;   // the crank rod's box, room px [x0, y0, x1, y1)
+  for (const q of room.props) {
+    if (q.kind !== 'rod' || q.args.kind !== 'crank-rod') continue;
+    const rxc = (q.x * TILE + (q.x + q.w) * TILE - 1) / 2;
+    if (Math.abs(rxc - cx) < R - FLY.RIM) { pinX = rxc; pinY = cy; }
+    rod = [q.x * TILE, q.y * TILE, (q.x + q.w) * TILE, (q.y + q.h) * TILE];
+    break;
+  }
+  const clen = Math.hypot(pinX - cx, pinY - cy) || 1;
+  const a0 = Math.atan2(pinY - cy, pinX - cx);               // the crank's direction at rest
+
+  // Where a turning part may be drawn, room px over the wheel's box: not in a play-plane solid, not
+  // on a fixture the bake draws over the machine (bake/props.ts paintFixtures: rails, rungs, chain
+  // links, grate bars), not on the crank rod, which is in front of the wheel.
+  const mx0 = Math.max(0, Math.floor(cx - R)), my0 = Math.max(0, Math.floor(cy - R));
+  const mx1 = Math.min(COLS * TILE - 1, Math.ceil(cx + R)), my1 = Math.min(ROWS * TILE - 1, Math.ceil(cy + R));
+  const mw = mx1 - mx0 + 1, mh = my1 - my0 + 1;
+  if (mw > 256 || mh > 256) return null;                     // the kept poses store mask x, y in a byte
+  const free = new Uint8Array(mw * mh), taken = new Uint8Array(mw * mh);
+  for (let y = my0; y <= my1; y++) for (let x = mx0; x <= mx1; x++) {
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), lx = x - tx * TILE, ly = y - ty * TILE;
+    const t = world.tile(Math.floor(ox / TILE) + tx, Math.floor(oy / TILE) + ty);
+    let ok = t !== TILE_ID.MASONRY && t !== TILE_ID.IRON && t !== TILE_ID.PIPE && t !== TILE_ID.DOOR;
+    if (t === TILE_ID.RUNG && (lx === 0 || lx === 4 || ly === 1 || ly === 2)) ok = false;
+    if (t === TILE_ID.CHAIN && (lx === 2 || lx === 3)) ok = false;
+    if (t === TILE_ID.GRATE && ly <= 2) ok = false;
+    if (rod && x >= rod[0] && x < rod[2] && y >= rod[1] && y < rod[3]) ok = false;
+    free[(y - my0) * mw + x - mx0] = ok ? 1 : 0;
+  }
+
+  // one pose, rasterised: world px, palette index, mode and param, kept while the angle holds
+  const posX = new Int16Array(FLY.MAX_PX), posY = new Int16Array(FLY.MAX_PX);
+  const pal = new Uint8Array(FLY.MAX_PX), mode = new Uint8Array(FLY.MAX_PX), prm = new Uint8Array(FLY.MAX_PX);
+  let n = 0, poseAngle = NaN;
+  const emit = (x: number, y: number, c: Pal, m: number, q: number) => {
+    if (n >= FLY.MAX_PX) return;
+    posX[n] = ox + x; posY[n] = oy + y; pal[n] = c; mode[n] = m; prm[n] = q; n++;
+  };
+  const DARK = DYN.RIM_DARK;
+  /** Iron on the wall or ink against light (ref-3): `c` where the backdrop is dark, else `lit`. */
+  const iron = (x: number, y: number, c: Pal, lit: Pal) => emit(x, y, c, DARK, lit + 1);
+
+  /** A band of half-width `hw` about the line through the hub at angle `a`, between radii r0 and
+   *  r1 (both sides of the hub when `both`, else only along +a and up to `len`), as flanged iron. */
+  const band = (a: number, hw: number, r0: number, r1: number, both: boolean, len: number, body: Pal) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    // the contact shadow on the wall (ref-3: K1, offset down and to the west as the shaft leans):
+    // one more px on the side whose normal faces that way
+    const shPos = 0.27 * s + 0.96 * c > 0;
+    const lo0 = shPos ? -hw : -hw - 1, hi0 = shPos ? hw + 1 : hw;
+    const r02 = r0 * r0, r12 = r1 * r1;
+    const yA = Math.max(my0, Math.floor(cy - r1 - 1)), yB = Math.min(my1, Math.ceil(cy + r1 + 1));
+    for (let y = yA; y <= yB; y++) {
+      const dy = y - cy;
+      // |across| < hw, across = -dx s + dy c: an interval of dx (all of it when the band is level)
+      let lo: number, hi: number;
+      if (Math.abs(s) < 1e-6) {
+        if (!(dy * c >= lo0 && dy * c < hi0)) continue;
+        lo = -r1 - 1; hi = r1 + 1;
+      } else {
+        const e0 = (dy * c - hi0) / s, e1 = (dy * c - lo0) / s;
+        lo = Math.min(e0, e1); hi = Math.max(e0, e1);
+      }
+      // and inside the outer radius on this row
+      const r2y = r1 * r1 - dy * dy;
+      if (!(r2y > 0)) continue;
+      const xr = Math.sqrt(r2y);
+      const xA = Math.max(mx0, Math.floor(cx + Math.max(lo, -xr))), xB = Math.min(mx1, Math.ceil(cx + Math.min(hi, xr)));
+      const row = (y - my0) * mw - mx0;
+      for (let x = xA; x <= xB; x++) {
+        if (free[row + x] === 0 || taken[row + x] === 1) continue;
+        const dx = x - cx;
+        const across = -dx * s + dy * c;
+        if (!(across >= lo0 && across < hi0)) continue;
+        const d2 = dx * dx + dy * dy;
+        if (!(d2 >= r02 && d2 < r12)) continue;
+        if (!both) { const along = dx * c + dy * s; if (!(along >= 0 && along <= len)) continue; }
+        taken[row + x] = 1;
+        if (across < -hw || across >= hw) { emit(x, y, P.K1, DYN.INK, 0); continue; }   // the contact shadow
+        const edge = across < -hw + 1 || across >= hw - 1;
+        if (!edge) { iron(x, y, (x + y) % 4 === 0 ? P.K1 : body, P.K1); continue; }
+        // the flange facing up takes the shaft (A4 where the backdrop is lit), the other is K3
+        const up = Math.abs(c) > 0.3 && across * c < 0;
+        iron(x, y, P.K3, up ? P.A4 : P.K0);
+      }
+    }
+  };
+  // The spokes repeat every sixth of a turn: their poses are kept per 1/Q of that (0.9 px at the
+  // rim's inside), made the first time the wheel passes through each, so a turning wheel rasterises
+  // only its crank each frame. A pose is mask indices and a code into the (colour, mode, param) list.
+  const Q = 64, SIXTH = Math.PI / FLY.LINES;
+  const poseX: (Uint8Array | null)[] = [], poseY: (Uint8Array | null)[] = [], poseCode: (Uint8Array | null)[] = [];
+  for (let q = 0; q < Q; q++) { poseX.push(null); poseY.push(null); poseCode.push(null); }
+  const codeP: number[] = [], codeM: number[] = [], codeQ: number[] = [];
+  const codeOf = (c: number, m: number, q: number): number => {
+    for (let i = 0; i < codeP.length; i++) if (codeP[i] === c && codeM[i] === m && codeQ[i] === q) return i;
+    codeP.push(c); codeM.push(m); codeQ.push(q);
+    return codeP.length - 1;
+  };
+  let spokeQ = -1;
+  const spokesAt = (q: number) => {
+    if (poseX[q]) return;
+    const n0 = n;
+    taken.fill(0);
+    const th = (q * SIXTH) / Q;
+    for (let k = 0; k < FLY.LINES; k++) band(th + k * SIXTH, FLY.SPOKE, FLY.HUB, rIn, true, 0, P.K2);
+    const m = n - n0, xs = new Uint8Array(m), ys = new Uint8Array(m), code = new Uint8Array(m);
+    for (let i = 0; i < m; i++) {
+      xs[i] = posX[n0 + i] - ox - mx0; ys[i] = posY[n0 + i] - oy - my0;
+      code[i] = codeOf(pal[n0 + i], mode[n0 + i], prm[n0 + i]);
+    }
+    poseX[q] = xs; poseY[q] = ys; poseCode[q] = code;
+    n = n0;
+  };
+  const raster = (th: number) => {
+    n = 0;
+    const tq = ((th % SIXTH) + SIXTH) % SIXTH;
+    spokeQ = Math.round((tq / SIXTH) * Q) % Q;
+    spokesAt(spokeQ);
+    taken.fill(0);
+    // front to back (the first pixel written wins): the big end, the crank web over the hub, the spokes
+    const ac = a0 + th;
+    const uc = Math.cos(ac), us = Math.sin(ac);
+    const px = cx + uc * clen, py = cy + us * clen;
+    for (let y = Math.floor(py - 6); y <= Math.ceil(py + 6); y++) for (let x = Math.floor(px - 6); x <= Math.ceil(px + 6); x++) {
+      if (x < mx0 || y < my0 || x > mx1 || y > my1 || free[(y - my0) * mw + x - mx0] === 0) continue;
+      const ax = x - px, ay = y - py, along = ax * uc + ay * us, across = -ax * us + ay * uc;
+      if (!(along >= -2.5 && along < 2.5 && across >= -4.5 && across < 4.5)) continue;
+      const edge = along < -1.5 || along >= 1.5 || across < -3.5 || across >= 3.5;
+      taken[(y - my0) * mw + x - mx0] = 1;
+      if (Math.abs(ax) < 1 && Math.abs(ay) < 1) emit(x, y, P.A3, DYN.INK, 0);   // the pin's cut face
+      else iron(x, y, edge ? P.K3 : P.K2, edge ? P.K0 : P.K1);
+    }
+    band(ac, FLY.CRANK_HALF, 0, clen + 3, false, clen, P.K3);
+    poseAngle = th;
+  };
+
+  // the beat that drives it (as the crosshead follows it)
+  let beatTick = LONG_AGO, beatIv = 0, lastTick = -1;
+  const sinceBeat = (tick: number) => (beatIv > 0 && beatTick > LONG_AGO ? tick - beatTick : -1);
+
+  const mover: Mover = {
+    id: 'flywheel20', room: room.index, x: ox + mx0, y: oy + my0, w: mw, h: mh, vx: 0, vy: 0, solid: false,
+    update(_clock: Clock) { /* followed in step() */ },
+    draw(env: DrawEnv) {
+      const tick = env.sim.tick;
+      const s = sinceBeat(tick);
+      const th = flyAngle(s, beatIv, R);
+      if (th !== poseAngle) raster(th);
+      // behind anything already drawn (animals and strings are drawn before the movers). Written
+      // straight into the layer's buffer as DynLayer.put writes it (index + 1, mode, param, no
+      // bloom; the count and its cap kept): the put() call was half the wheel's draw.
+      const layer = env.layer, buf = layer.px;
+      const vx = Math.round(env.sim.view.ox), vy = Math.round(env.sim.view.oy);
+      const RW = COLS * TILE, RH = ROWS * TILE;
+      let count = layer.count;
+      for (let i = 0; i < n; i++) {
+        const lx = posX[i] - vx, ly = posY[i] - vy;
+        if (lx < 0 || ly < 0 || lx >= RW || ly >= RH) continue;
+        const o = (ly * RW + lx) * 4;
+        if (buf[o] !== 0) continue;
+        if (count >= MAX_DYN_PIXELS) break;
+        count++;
+        buf[o] = pal[i] + 1; buf[o + 1] = mode[i]; buf[o + 2] = prm[i]; buf[o + 3] = 0;
+      }
+      // the spokes, behind the crank
+      const xs = poseX[spokeQ], ys = poseY[spokeQ], code = poseCode[spokeQ];
+      if (xs && ys && code) {
+        const bx = ox + mx0 - vx, by = oy + my0 - vy;
+        for (let i = 0; i < xs.length; i++) {
+          const lx: number = bx + xs[i], ly: number = by + ys[i];
+          if (lx < 0 || ly < 0 || lx >= RW || ly >= RH) continue;
+          const o = (ly * RW + lx) * 4;
+          if (buf[o] !== 0) continue;
+          if (count >= MAX_DYN_PIXELS) break;
+          count++;
+          const cd = code[i];
+          buf[o] = codeP[cd] + 1; buf[o + 1] = codeM[cd]; buf[o + 2] = codeQ[cd]; buf[o + 3] = 0;
+        }
+      }
+      layer.count = count;
+      // the secondary: grit shaken off the rim's lower flanks into the pit at the stop's jolt
+      if (s < 0 || env.reducedMotion) return;
+      const tj = beatTick + CROSS.ANT + crossTurnTicks(beatIv);
+      if (tick < tj || tick >= tj + 40) return;
+      for (let k = 0; k < 3; k++) {
+        const gx = Math.round(cx + (k === 1 ? 32 : -30 - 6 * k) + hash2(beatTick, k, 83) * 4);   // off the rim's lower flanks
+        const gy = Math.round(cy + Math.sqrt(Math.max(0, R * R - (gx - cx) * (gx - cx)))) + 1;
+        let fy = gy;
+        while (fy < ROWS * TILE - 1 && free[Math.min(mh - 1, Math.max(0, fy - my0)) * mw + Math.min(mw - 1, Math.max(0, gx - mx0))] === 1 && fy - gy < 30) fy++;
+        if (env.sim.water.depth(ox + gx, oy + gy) > -1) continue;      // the rim's foot is in the pit's water
+        const sy = env.sim.water.surfaceY(ox + gx, oy + gy);
+        const land = sy === sy && sy > oy + gy && sy < oy + fy ? Math.floor(sy) - oy - 1 : fy - 1;   // on the line, not in it
+        speck(env, ox + gx, oy + gy, oy + land, tj + k * 3, 30, P.K3);
+      }
+    },
+  };
+
+  const step = (env: SimEnv) => {
+    const tick = env.tick, tide = env.clock.tide;
+    if (lastTick < 0 || tick !== lastTick + 1) {
+      const ph = (env.clock as { beatPhase?: number }).beatPhase;
+      if (tide.beatInterval > 0 && typeof ph === 'number') {
+        beatIv = Math.round(tide.beatInterval * TICK_HZ);
+        beatTick = tick - Math.round(ph * tide.beatInterval * TICK_HZ);
+      } else { beatIv = 0; beatTick = LONG_AGO; }
+    }
+    if (tide.beat) { beatTick = tick; beatIv = Math.round(tide.beatInterval * TICK_HZ); }
+    lastTick = tick;
+  };
+
+  return { mover, step };
+}
+
+/* ---------- the ebb spill's form (round 3, WD3) ---------- */
+//
+// RULINGS R16: "readable from the room means readable in a still"; the lead: "the spill is water
+// running down a shaft (a sheet on the stair's lips, piling at each landing), not streaks in open
+// air". While the spill runs (`spill` > 3 px/s) the column movers draw, under the line only:
+// - on each landing, a skin of water 2 px deep running to its open end (dashes toward the lip);
+// - off each lip, a sheet 2 to 3 px wide down the face of the drop, W4 with W5 dashes falling at the
+//   current's speed and a broken W3 edge, to the landing below;
+// - where it lands, a heap of broken water 3 px high and 7 to 13 px wide, churning;
+// - in r31, at the weir crest, the draw-down: the line dips 1 to 2 px over the crest's east end and
+//   the water under it is pulled into a funnel, its walls and the surface dashes running in;
+// - in r32, at the column's foot, a churn on the bed under the whole column (x 140-219).
+// fx/particles.ts (not this owner) draws its own thinner pour on the same lips; the two agree in
+// colour (the W ramp only) and this one is the one a still reads. W ramp and K1 only: R15's wet rule
+// (no light lands under the line) is kept, since this is the water itself, not light on anything.
+interface StairRec {
+  readonly room: number;
+  readonly x0: number; readonly x1: number; readonly y1: number;     // the column, world px [x0, x1), its bottom y1
+  readonly lipX: number[]; readonly lipY: number[]; readonly lipDir: number[]; readonly lipEnd: number[]; readonly lipFrom: number[];
+}
+
+/** The landings of a stair column (a run of grate tiles across it) and the open end of each. */
+function scanStair(world: WorldGrid, x: number, y: number, w: number, h: number): StairRec {
+  const tx0 = Math.floor(x / TILE), tx1 = Math.floor((x + w - 1) / TILE);
+  const ty0 = Math.floor(y / TILE), ty1 = Math.floor((y + h - 1) / TILE);
+  const room = Math.floor(ty0 / ROWS) * MAP_COLS + Math.floor(tx0 / COLS);
+  const st: StairRec = { room, x0: x, x1: x + w, y1: y + h, lipX: [], lipY: [], lipDir: [], lipEnd: [], lipFrom: [] };
+  const ledge = (tx: number, ty: number) => world.tile(tx, ty) === TILE_ID.GRATE;
+  const isWall = (tx: number, ty: number) => { const k = world.tile(tx, ty); return k === TILE_ID.MASONRY || k === TILE_ID.IRON || k === TILE_ID.GRATE; };
+  for (let ty = ty0; ty <= ty1; ty++) {
+    let tx = tx0;
+    while (tx <= tx1) {
+      if (!ledge(tx, ty)) { tx++; continue; }
+      let e = tx;
+      while (e + 1 <= tx1 && ledge(e + 1, ty)) e++;
+      // the open end: open air beyond it (a ladder's rungs beside the wall are not where it pours)
+      const air = (x: number) => world.tile(x, ty) === TILE_ID.AIR;
+      const eastOpen = e + 1 <= tx1 && air(e + 1), westOpen = tx - 1 >= tx0 && air(tx - 1);
+      if (eastOpen !== westOpen) {
+        const dir = eastOpen ? 1 : -1;
+        const lx = eastOpen ? (e + 1) * TILE : tx * TILE - 1;
+        let fy = ty + 1;
+        while (fy <= ty1 + 1 && !isWall(Math.floor(lx / TILE) + dir, fy) && !isWall(Math.floor(lx / TILE), fy)) fy++;
+        st.lipX.push(lx); st.lipY.push(ty * TILE); st.lipDir.push(dir); st.lipEnd.push(Math.min(fy * TILE, y + h)); st.lipFrom.push(eastOpen ? tx * TILE : (e + 1) * TILE - 1);
+      }
+      tx = e + 1;
+    }
+  }
+  return st;
+}
+
+const SPILL_FX = DYN.INK | DYN.KEEP_WET | DYN.NO_SHADOW;
+let spillWorld: WorldGrid | null = null, spillLayer: DrawEnv['layer'] | null = null, spillSurf = 0;
+/** A W-ramp pixel of the spill where the column's water is 2 px deep or more and not in a wall. */
+function putWet(x: number, y: number, c: Pal): void {
+  if (!(y > spillSurf + 2) || !spillWorld || !spillLayer) return;
+  const tl = spillWorld.tile(Math.floor(x / TILE), Math.floor(y / TILE));
+  if (tl !== TILE_ID.MASONRY && tl !== TILE_ID.IRON) spillLayer.put(x, y, c, SPILL_FX, 0);
+}
+const frac = (u: number) => u - Math.floor(u);
+
+/** The spill's form (see above). `v` the current (px/s); `crestX` the r31 crest's world x (NaN
+ *  elsewhere); `foot` the room where the column meets its bed (r32). */
+function drawSpill(env: DrawEnv, st: StairRec, v: number, crestX: number, foot: boolean): void {
+  if (!(v > 3)) return;
+  const L = env.layer, water = env.sim.water;
+  const t = env.reducedMotion ? 0 : env.sim.tick * DT;
+  const k = Math.min(1, v / 40);                                       // how hard it runs, 0..1
+  // the column is one body: its surface once a frame, then wet is a row test (and not in a wall);
+  // module state rather than closures, so a frame allocates nothing
+  const surf = water.surfaceY((st.x0 + st.x1) / 2, st.y1 - 1);
+  if (!(surf === surf)) return;
+  spillWorld = env.sim.world; spillLayer = L; spillSurf = surf;
+  const put = putWet;
+  const churnT = Math.floor(t * 12);
+  for (let i = 0; i < st.lipX.length; i++) {
+    const lx = st.lipX[i], ly = st.lipY[i], dir = st.lipDir[i], y1 = st.lipEnd[i];
+    // the skin on the landing, running to the lip
+    const run = Math.abs(lx - st.lipFrom[i]);
+    for (let d = 1; d <= run; d++) {
+      const x = lx - dir * d;
+      const u = frac((d + t * v * 0.6) / 5);
+      if (u < 0.7) put(x, ly - 1, P.W5);
+      if (k > 0.4 && u < 0.4 && d < run - 1) put(x, ly - 2, P.W4);
+    }
+    // the sheet off the lip: it leaves the lip with the run's speed and falls clear of the face (fx/
+    // particles.ts draws a thin film on the face itself, after this): a W5 core 2 px wide, 1 px out
+    // from the face at the lip and 2 px out lower down, a W4 skin outside it and broken spray
+    for (let y = ly - 1; y < y1 - 1; y++) {
+      const out = y < ly + 2 ? 1 : 2;
+      const u = frac((y - t * v) / 7), u2 = frac((y - t * v) / 5 + 0.4);
+      put(lx + dir * out, y, P.W5);
+      put(lx + dir * (out + 1), y, u < 0.7 ? P.W5 : P.W4);
+      if (u2 < 0.6) put(lx + dir * (out + 2), y, P.W4);
+      if (k > 0.5 && u2 < 0.15 && y > ly + 2) put(lx + dir * (out + 3), y, P.W3);
+    }
+    // the heap where it lands: broken water up to 4 px high, churning
+    const cx = lx + dir * 3, w = 4 + Math.round(3 * k);
+    for (let dx = -w; dx <= w; dx++) {
+      const a = Math.abs(dx), hgt = a <= 1 ? 4 : a <= 3 ? 3 : a <= w - 2 ? 2 : 1;
+      for (let dy = 0; dy < hgt; dy++) {
+        const c = hash2(cx + dx, churnT + dy * 7, 0x6c);
+        if (c > 0.45 + 0.45 * k) continue;
+        put(cx + dx, y1 - 1 - dy, c < 0.6 ? P.W5 : P.W4);
+      }
+    }
+  }
+  if (crestX === crestX) drawDrawDown(env, st, crestX, t, v, k);
+  if (foot) {
+    // the churn on the bed under the whole column: broken water 2-4 px high, silt in it
+    for (let x = st.x0; x < st.x1; x++) {
+      const hgt = 2 + Math.round(2 * k * (0.5 + 0.5 * Math.sin(x * 0.7 + t * 3)));
+      for (let dy = 0; dy < hgt; dy++) {
+        const y = st.y1 - 1 - dy;
+        const c = hash2(x, churnT + dy * 13, 0x5c);
+        if (c < 0.12 + 0.3 * k) put(x, y, dy === hgt - 1 ? P.W5 : c < 0.2 ? P.W5 : P.W4);
+        else if (c > 0.96) put(x, y - 2, P.K3);                        // silt thrown up
+      }
+    }
+  }
+}
+
+/** The line's row in room column x, or -1 (none, or above the frame). */
+function lineRow(lineY: Int16Array, x: number): number {
+  if (x < 0 || x >= COLS * TILE) return -1;
+  const y = lineY[x];
+  return y === LINE_NONE || y === LINE_ABOVE ? -1 : y;
+}
+
+/** r31's draw-down at the weir crest: the line dips over the crest's east end, a funnel opens
+ *  under it toward the stairwell and the surface dashes run in from both sides. */
+function drawDrawDown(env: DrawEnv, st: StairRec, crestX: number, t: number, v: number, k: number): void {
+  const L = env.layer, water = env.sim.water;
+  const rw = water.room(st.room);
+  const ox = (st.room % MAP_COLS) * COLS * TILE, oy = Math.floor(st.room / MAP_COLS) * ROWS * TILE;
+  // over the crest's east end, between the weir's middle and the stairwell (x 22-27 and 28)
+  const xc = Math.round((crestX + st.x0) / 2) - ox;
+  const ly0 = lineRow(rw.lineY, xc);
+  if (ly0 < 0) return;
+  const deep = k > 0.5 ? 2 : 1;
+  for (let dx = -26; dx <= 26; dx++) {
+    const x = xc + dx, ly = lineRow(rw.lineY, x);
+    if (ly < 0) continue;
+    const a = Math.abs(dx);
+    // the dip, drawn under the line so the line stays on its row (the measure's line, and R12's T
+    // only on the line): the line dims to W5 over the hollow and a dark V hangs from it, 1-3 px
+    const dd = a <= 2 ? deep + 1 : a <= 5 ? deep : a <= 8 ? 1 : 0;
+    if (a <= 3) L.put(ox + x, oy + ly, P.W5, SPILL_FX, 0);
+    for (let r = 1; r <= dd; r++) L.put(ox + x, oy + ly + r, r === dd ? P.W2 : P.W1, SPILL_FX, 0);
+    // the surface dashes running in, on the row under the line (dark on the lit band)
+    if (a >= 4) {
+      const u = frac((a + t * v * 0.5) / 7);
+      if (u < 0.35) L.put(ox + x, oy + ly + 2, P.W2, SPILL_FX, 0);
+    }
+  }
+  // the funnel: two walls narrowing down from the dip, dark (the hollow) with a lit inner edge; on
+  // the band of lit water under the line a dark stroke is what reads
+  for (let r = 1; r <= 7; r++) {
+    const hw = Math.round(8 - r * 1.1);
+    const u = frac((r + t * v * 0.25) / 3);
+    const y = oy + ly0 + deep + 1 + r;
+    for (let sgn = -1; sgn <= 1; sgn += 2) {
+      const x = ox + xc + sgn * hw;
+      if (!(water.depth(x + 0.5, y + 0.5) > 1) || env.sim.world.solidAt(x, y, WHO.ANIMAL)) continue;
+      L.put(x, y, u < 0.5 ? P.W1 : P.W2, SPILL_FX, 0);
+      if (r <= 4) L.put(x - sgn, y, P.W5, SPILL_FX, 0);
+    }
+  }
 }

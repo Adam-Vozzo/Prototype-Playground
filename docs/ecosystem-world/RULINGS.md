@@ -679,3 +679,14 @@ questions).
 - **The submerged player gets a painted target.** ref-5's flood strip is repainted under R15 with
   the player under water at ember and at full glow in its halo (never under 12 px, R16).
 - Reference PNGs are saved as palette images, like the rest of the tree.
+
+**During round 3's builders** (from their reports).
+
+- **Two Lintels may be in view while one is passing.** R13's "a room never shows two Lintels" is
+  about rest: no room holds two Lintels standing. A Lintel on its route walks through a watched
+  room, past the one that lives there, and does not wait at the link. With r31 held in view the
+  old rule kept r11's and r21's Lintels at the r30 link until they starved.
+- **A full pool still rafts.** Where a pool holds more Floats than rafts with 60 px gaps allow, the
+  gap between rafts shrinks before the raft spacing does, and the surplus leaves by the next tide.
+- **r11's east far hall** (the span in `world/world.map`) is dimmed until r11 at mid tide is under
+  the limit above L* 50. The integrator owns the map file.

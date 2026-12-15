@@ -9,7 +9,7 @@ import {
   type SheetOpts, type SpeciesId, type SpeciesName, type Tier,
 } from '../contracts';
 import {
-  bench, captureMeta, flicker, maskPNG, principles, principlesPoses, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay, waterMask,
+  awarenessOf, bench, captureMeta, flicker, maskPNG, principles, principlesPoses, roomAt, roomIdOf, roomIndexOf, sheet, snapshot, snapshotWithOverlay, waterMask,
   type BenchFull, type FlickerFull, type PoseStill, type PrinciplesOpts, type PrinciplesResult, type SheetExtra,
 } from './capture';
 import { createHud } from './hud';
@@ -63,8 +63,19 @@ export interface EbDebugExtra extends EbDebug {
   sheet(o: SheetOpts & SheetExtra): string;
   /** Round 2: this tick's events (env.events.now) as plain objects. */
   events(): { kind: string; [k: string]: unknown }[];
-  /** Round 2 (EB6): the growth sites of a room (tiles), for staging the player beside food. */
-  sites(room: RoomId): { index: number; kind: string; tx: number; ty: number; biomass: number }[];
+  /** Round 2 (EB6): the growth sites of a room (tiles), for staging the player beside food. Round 3:
+   *  a bead-string's tip as the sim counts it (tipY, room px: its anchor's row plus
+   *  Ecology.stringLength x (0.2 + 0.8 b), down from a soffit; the rule eco/director.ts feeds by). */
+  sites(room: RoomId): { index: number; kind: string; tx: number; ty: number; biomass: number; tipY?: number; length?: number }[];
+  /** Round 3 (CM1, EB6): the tidal row's crust (room tile row of RoomDef.tideHigh; growth and the
+   *  knock's climb are judged against it), or -1 for a room without one. */
+  crust(room: RoomId): number;
+  /** Round 3 (EB6): set a creature's needs for a staged test (debug only; the species keeps
+   *  updating them from there): hunger, fear, rest, each 0..1. */
+  need(id: number, o: { hunger?: number; fear?: number; rest?: number }): void;
+  /** Round 3 (CM1): draw the present state once with the rig trace on for creature `id` and return
+   *  what its rig wrote (TRACK kinds, room px; flesh and iron px), for staging on a pose. */
+  trace(id: number): { points: { kind: number; x: number; y: number }[]; flesh: number; iron: number };
   // caps(), resetStats() and attached() are in contracts.ts EbDebug since round 2's integration.
 }
 export interface SenseInfo {
@@ -72,6 +83,9 @@ export interface SenseInfo {
   tick: number; range: number; axisX: number; axisY: number; coneCos: number;
   seen: number; seenA: number; heard: number; heardX: number; heardY: number; felt: number;
   hunger: number; fear: number; rest: number;
+  /** Round 3 (EB6): its awareness of the player from its own memory (capture.ts awarenessOf): the
+   *  ghost slot for id 0; 0 when none remembers the player; -1 for a species without ghosts. */
+  playerA: number;
 }
 export interface CensusRoom {
   room: RoomId; real: Record<string, number>; records: Record<string, number>; counts: Record<string, number>;
@@ -300,7 +314,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
           id: i, species: NAMES[st.species[i]] ?? 'float', wx: st.x[i], wy: st.y[i], behaviour: st.behaviour[i], target: st.target[i],
           tick: tr.tick[i], range: tr.range[i], axisX: tr.axisX[i], axisY: tr.axisY[i], coneCos: tr.coneCos[i],
           seen: tr.seen[i], seenA: tr.seenA[i], heard: tr.heard[i], heardX: tr.heardX[i], heardY: tr.heardY[i], felt: tr.felt[i],
-          hunger: st.hunger[i], fear: st.fear[i], rest: st.rest[i],
+          hunger: st.hunger[i], fear: st.fear[i], rest: st.rest[i], playerA: awarenessOf(game, i, 0),
         });
       }
       return out;
@@ -337,7 +351,34 @@ export function install(game: Game, mountSignal: AbortSignal): void {
     events() { return game.sim.env.events.now.map((e) => ({ ...e })) as { kind: string; [k: string]: unknown }[]; },
     sites(room) {
       const r = roomIndex(room), eco = game.sim.env.eco;
-      return eco.sites(r).map((s) => ({ index: s.index, kind: s.kind, tx: s.tx, ty: s.ty, biomass: eco.biomass[r * MAX_SITES + s.index] }));
+      return eco.sites(r).map((s) => {
+        const b = eco.biomass[r * MAX_SITES + s.index];
+        if (s.kind !== 'string') return { index: s.index, kind: s.kind, tx: s.tx, ty: s.ty, biomass: b };
+        const length = Math.max(4, eco.stringLength(r, s.index) * (0.2 + 0.8 * Math.max(0.2, b)));
+        return { index: s.index, kind: s.kind, tx: s.tx, ty: s.ty, biomass: b, length: +length.toFixed(1), tipY: +(s.ty * TILE + length).toFixed(1) };
+      });
+    },
+    crust(room) {
+      const d = game.sim.env.world.def.rooms[roomIndex(room)] as { biome?: string; tideHigh?: unknown };
+      return d.biome === 'tidal' && typeof d.tideHigh === 'number' ? d.tideHigh : -1;
+    },
+    trace(id) {
+      const mo = game.motion, env = game.sim.env;
+      mo.on = true; mo.id = id;
+      try {
+        game.render();
+        const points: { kind: number; x: number; y: number }[] = [];
+        for (let k = 0; k < mo.n; k++) points.push({ kind: mo.kind[k], x: mo.x[k] - env.view.ox, y: mo.y[k] - env.view.oy });
+        return { points, flesh: mo.flesh, iron: mo.iron };
+      } finally { mo.on = false; mo.id = -1; }
+    },
+    need(id, o) {
+      const st = game.sim.env.store;
+      if (id <= 0 || id >= st.high || !st.alive[id]) return;
+      const c = (v: number) => Math.max(0, Math.min(1, v));
+      if (o.hunger !== undefined) { st.hunger[id] = c(o.hunger); st.reserve[id] = 1 - st.hunger[id]; }
+      if (o.fear !== undefined) st.fear[id] = c(o.fear);
+      if (o.rest !== undefined) st.rest[id] = c(o.rest);
     },
     caps(room) {
       const r = roomIndex(room), env = game.sim.env;

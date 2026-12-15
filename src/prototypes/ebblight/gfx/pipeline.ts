@@ -65,7 +65,18 @@ interface SetTex {
   food: WebGLTexture[]; pool: WebGLTexture;
 }
 /** A held room. `slot` is its texture set in the pool (PF5: five sets made once and refilled). */
-interface TexSet { room: RoomId; bake: RoomBake; slot: number; used: number; bores: Float32Array; boreN: number }
+interface TexSet {
+  room: RoomId; bake: RoomBake; slot: number; used: number; bores: Float32Array; boreN: number;
+  left: number;                        // round 3 (PF7): parts of a spread hold still to send (0: the set is whole)
+}
+
+/** Round 3 (PF7, ENGINE.md 3.2): a hold spread over frames sends one of these parts a frame: albedo,
+ *  geom, light, the pool mask, mark, the three food textures (230 KB at most a frame, as the
+ *  dynamic layer, against 1.15 MB in one frame before). Bit k is part k. */
+const HOLD_PARTS = 6, HOLD_ALL = (1 << HOLD_PARTS) - 1;
+/** The parts a bake's dirty bits ask for. */
+const partsOf = (dirty: number): number => (dirty & DIRTY.ALBEDO ? 1 : 0) | (dirty & DIRTY.GEOM ? 2 : 0)
+  | (dirty & DIRTY.LIGHT ? 4 | 8 : 0) | (dirty & DIRTY.MARK ? 16 : 0) | (dirty & DIRTY.FOOD ? 32 : 0);
 
 const MAX_BORES = 2;
 /** Round 3 (R16, "the bore does not leak light"): the bores of a bake, as blocks in room px
@@ -204,6 +215,18 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     if (bits & DIRTY.FOOD) for (let k = 0; k < 3; k++) g.upload(t.food[k], FOOD_W, FOOD_H, f.RGBA8, packFood(bake, k));
     roomBytes += g.uploadBytes - b0;
   };
+  /** Round 3 (PF7): one part of a spread hold (HOLD_PARTS), the same calls uploadSet makes for it. */
+  const uploadPart = (t: SetTex, bake: RoomBake, k: number) => {
+    const g = st!.g, f = F();
+    const b0 = g.uploadBytes;
+    if (k === 0) g.upload(t.alb, W, H, f.RGBA8, bake.albedo);
+    else if (k === 1) { g.upload(t.geom, W, H, f.RGBA8, bake.geom); geomStamp++; markStamp++; }
+    else if (k === 2) g.upload(t.light, W, H, f.RGBA8, bake.light);
+    else if (k === 3) g.upload(t.pool, W, H, f.R8, bake.poolMask);
+    else if (k === 4) { g.upload(t.mark, W, H, f.RGBA8, bake.mark); markStamp++; }
+    else for (let q = 0; q < 3; q++) g.upload(t.food[q], FOOD_W, FOOD_H, f.RGBA8, packFood(bake, q));
+    roomBytes += g.uploadBytes - b0;
+  };
   const ALL = DIRTY.ALBEDO | DIRTY.GEOM | DIRTY.LIGHT | DIRTY.MARK | DIRTY.FOOD;
 
   /* ---------- boot and restore ---------- */
@@ -256,7 +279,7 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     // PF5: the five texture sets, made once and refilled by hold(); after a restore the rooms
     // held before are refilled from their CPU bakes
     for (let i = 0; i < MAX_SETS; i++) pool[i] = makeSet(g);
-    for (const s of sets) uploadSet(pool[s.slot]!, s.bake, ALL);
+    for (const s of sets) { uploadSet(pool[s.slot]!, s.bake, ALL); s.left = 0; }
     wtileRoom = -1; wtileVersion = -1;
     colsValid = false;
   };
@@ -661,6 +684,26 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     for (let i = 0; i < sets.length; i++) if (sets[i].room === room) return sets[i];
     return null;
   };
+  /** The set a hold of `bake` fills: the room's own, or a free one, or the one used least recently
+   *  that is not on screen (evicted; its textures are reused). */
+  const claim = (bake: RoomBake): TexSet => {
+    let s = setOf(bake.room);
+    if (!s) {
+      let slot = freeSlot();
+      if (slot < 0) {
+        let worst = -1;
+        for (let i = 0; i < sets.length; i++) if (sets[i] !== visible && (worst < 0 || sets[i].used < sets[worst].used)) worst = i;
+        slot = sets[worst].slot;
+        sets.splice(worst, 1);
+      }
+      s = { room: bake.room, bake, slot, used: ++useCount, bores: new Float32Array(MAX_BORES * 4), boreN: 0, left: 0 };
+      sets.push(s);
+    } else {
+      s.bake = bake;
+      s.used = ++useCount;
+    }
+    return s;
+  };
 
   const pipe: PipelineExt = {
     onContext: null,                               // RR1: set by core/game.ts (rounds/round-2-interfaces.md 8)
@@ -686,32 +729,39 @@ export function createPipeline(canvas: HTMLCanvasElement, tier: Tier, signal?: A
     get uploadMs() { return uploadMs; },
     isHeld(room, bake) {
       const s = setOf(room);
-      return s !== null && s.bake === bake && (bake.dirty & ALL) === 0;
+      return s !== null && s.bake === bake && s.left === 0 && (bake.dirty & ALL) === 0;
     },
     get tier() { return current; },
     setTier(t) { current = floatTargets ? t : 'C'; },
     hold(bake) {
       // PF5: a held room refills a set of the pool with texSubImage2D; nothing is made or freed
-      let s = setOf(bake.room);
-      if (!s) {
-        let slot = freeSlot();
-        if (slot < 0) {
-          // evict the set used least recently that is not on screen; its textures are reused
-          let worst = -1;
-          for (let i = 0; i < sets.length; i++) if (sets[i] !== visible && (worst < 0 || sets[i].used < sets[worst].used)) worst = i;
-          slot = sets[worst].slot;
-          sets.splice(worst, 1);
-        }
-        s = { room: bake.room, bake, slot, used: ++useCount, bores: new Float32Array(MAX_BORES * 4), boreN: 0 };
-        sets.push(s);
-      } else {
-        s.bake = bake;
-        s.used = ++useCount;
-      }
+      const s = claim(bake);
       const t = pool[s.slot];
       if (!lost && st && t) uploadSet(t, bake, ALL);
+      s.left = 0;
       s.boreN = findBores(bake, s.bores);
       bake.dirty = 0;
+    },
+    holdStep(bake) {
+      // Round 3 (PF7): the same hold, one part a frame. A part already sent whose layer changed
+      // since (a bite, a solve) is sent again; the set counts as held once every part is up
+      let s = setOf(bake.room);
+      if (s && s.bake === bake && s.left === 0) { s.used = ++useCount; return true; }
+      if (!s || s.bake !== bake) {
+        s = claim(bake);
+        s.left = HOLD_ALL;
+        s.boreN = findBores(bake, s.bores);
+        bake.dirty = 0;
+      } else s.used = ++useCount;
+      s.left |= partsOf(bake.dirty);
+      bake.dirty = 0;
+      const t = pool[s.slot];
+      if (lost || !st || !t) return false;
+      let k = 0;
+      while (!(s.left & (1 << k))) k++;
+      uploadPart(t, bake, k);
+      s.left &= ~(1 << k);
+      return s.left === 0;
     },
     show(room) {
       const s = setOf(room);

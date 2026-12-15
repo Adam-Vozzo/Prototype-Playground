@@ -192,6 +192,18 @@ export function carmineBudget(game: Game): number {
   return sum;
 }
 
+/** Round 3 (EB6): creature i's awareness of `target` (0: the player) as its own memory holds it:
+ *  the ghost slot that remembers the target (kit/senses.ts Ghosts), read from the species' private
+ *  state where it keeps one (the Lintel); 0 when no slot remembers it, -1 when the species keeps no
+ *  ghosts. SimEnv.trace.seenA is only the strongest target, so a Float in view hides the player. */
+export function awarenessOf(game: Game, i: number, target = 0): number {
+  const s = game.sim.env.store.sim[i] as { ghosts?: { id: Int16Array; a: Float32Array; n: number } } | null | undefined;
+  const g = s?.ghosts;
+  if (!g || !g.id || !g.a) return -1;
+  for (let q = 0; q < g.n; q++) if (g.id[q] === target) return g.a[q];
+  return 0;
+}
+
 /* ---------- meta ---------- */
 
 export function captureMeta(game: Game, seed: number): CaptureMeta {
@@ -403,6 +415,61 @@ export interface BenchFull extends BenchResult {
   intervals: Series;
   /** Round 2 (PF3): real animals in the visible room by species when the bench ended. */
   inView: Record<string, number>;
+  /** Round 3 (PF5, R16): each species' own draw call timed in the real loop (the species' draw and
+   *  the player's wrapped for the run only): calls, total and mean microseconds a call and a frame. */
+  drawCost: Record<string, { calls: number; frames: number; usPerCall: number; usPerFrame: number; maxUsPerCall: number }>;
+  /** Round 3 (PF5): the smallest step performance.now() takes on this page, ms (0.1 when coarsened). */
+  timerStepMs: number;
+}
+
+/** Round 3 (PF5): the smallest non-zero step of performance.now() over a short spin, ms. */
+export function timerStep(): number {
+  let best = Infinity, last = performance.now();
+  for (let k = 0; k < 20000 && best > 1e-4; k++) {
+    const t = performance.now();
+    if (t > last) { best = Math.min(best, t - last); last = t; }
+  }
+  return Number.isFinite(best) ? +best.toFixed(4) : 0;
+}
+
+/** Round 3 (PF5, R16 "each species has a draw budget"): wrap every species' draw and the player's
+ *  with a timer until the returned stop() is called. Nothing the sim reads changes: the wrapped
+ *  call is the same function with the same arguments; only the debug chunk keeps the times. */
+export function profileDraws(game: Game): { stop(): void; frames(): void; result(): BenchFull['drawCost'] } {
+  type Drawable = { draw: (...a: never[]) => void };
+  const acc = new Map<string, { calls: number; ms: number; max: number; frameCalls: number; frames: number }>();
+  const restore: (() => void)[] = [];
+  const wrap = (name: string, obj: Drawable) => {
+    const orig = obj.draw;
+    if (typeof orig !== 'function') return;
+    const a = { calls: 0, ms: 0, max: 0, frameCalls: 0, frames: 0 };
+    acc.set(name, a);
+    const timed = function (this: unknown, ...args: never[]) {
+      const t0 = performance.now();
+      try { return (orig as (...x: never[]) => void).apply(this, args); } finally {
+        const d = performance.now() - t0;
+        a.calls++; a.frameCalls++; a.ms += d; if (d > a.max) a.max = d;
+      }
+    };
+    (obj as { draw: unknown }).draw = timed;
+    restore.push(() => { (obj as { draw: unknown }).draw = orig; });
+  };
+  const defs = game.sim.env.species.defs;
+  for (let sp = 1; sp < defs.length; sp++) { const d = defs[sp]; if (d) wrap(d.name, d as unknown as Drawable); }
+  wrap('player', game.sim.player as unknown as Drawable);
+  return {
+    stop() { for (const r of restore) r(); restore.length = 0; },
+    /** Called once a rendered frame: counts the frames in which each species drew. */
+    frames() { for (const a of acc.values()) { if (a.frameCalls > 0) a.frames++; a.frameCalls = 0; } },
+    result() {
+      const out: BenchFull['drawCost'] = {};
+      for (const [k, a] of acc) {
+        if (!a.calls) continue;
+        out[k] = { calls: a.calls, frames: a.frames, usPerCall: +((a.ms / a.calls) * 1000).toFixed(2), usPerFrame: +((a.ms / Math.max(1, a.frames)) * 1000).toFixed(2), maxUsPerCall: +(a.max * 1000).toFixed(1) };
+      }
+      return out;
+    },
+  };
 }
 
 /** A Series (contracts) of a list of figures. */
@@ -426,13 +493,17 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
   const wasFrozen = game.frozen;
   game.resetStats();                            // round 2 (PF3): Stats.frames, heap and skip cover this run only
   game.pipeline.passTimes();                    // switches pass timing on where it exists
+  const timerStepMs = timerStep();
+  const prof = profileDraws(game);
   game.frozen = false;
   const intervals: number[] = [];
   const cpu = { tick: [] as number[], animate: [] as number[], draw: [] as number[], upload: [] as number[], render: [] as number[] };
   const t0 = performance.now();
+  try {
   await new Promise<void>((resolve) => {
     let last = -1, count = 0, nextSample = performance.now() + 1100;
     const onFrame = (now: number) => {
+      prof.frames();
       if (last >= 0) intervals.push(now - last);
       last = now;
       if (now >= nextSample) {
@@ -446,6 +517,8 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
     };
     requestAnimationFrame(onFrame);
   });
+  } finally { prof.frames(); prof.stop(); }
+  const drawCost = prof.result();
   const seconds = (performance.now() - t0) / 1000;
   game.frozen = true;
   // GPU sync cost: render alone vs render + 1 x 1 read
@@ -479,7 +552,7 @@ export async function bench(game: Game, frames: number, state = ''): Promise<Ben
     // round 2 (PF3, R13): copied as they stand; Game.stats() measures them (the game core builder)
     state, tide: st.tide, series: st.frames, heap: st.heap, cut: st.cut, boot: st.boot, skip: st.skip,
     syncMs: { median: median(sync), p95: pct(sync, 0.95) },
-    seconds, intervals: seriesOf(intervals), inView,
+    seconds, intervals: seriesOf(intervals), inView, drawCost, timerStepMs,
   };
 }
 
@@ -507,6 +580,8 @@ export interface PrinciplesTick {
   lead: number; trail: number;    // the body's leading and trailing edge along the axis (room px, signed axis)
   changed: number; changedAct: number;     // body-box pixels whose colour changed since the tick before; inside the acting part
   backL: number;                  // L* of the backdrop round the body (median of the non-body pixels in a 4 px ring)
+  /** Round 3 (CM6): body px inside the acting part's box, above it, and the rest; null without ACT points. */
+  parts: [number, number, number] | null;
 }
 export interface PrinciplesResult {
   id: number; room: RoomId; axis: 'x' | 'y'; sign: number; ticks: PrinciplesTick[];
@@ -517,7 +592,11 @@ export interface PrinciplesResult {
    *  loose parts) and every neighbour of the same species within 40 px. longestRun: the longest run
    *  of ticks both moved by the same step (0.5 px); sameStarts: moves both started on one tick;
    *  minRestDiff: for a limb pair, the smallest difference in px on any tick both stood still. */
-  pairs: { pair: string; kind: 'limb' | 'neighbour'; longestRun: number; sameStarts: number; minRestDiff: number; ticks: number; firstA: number; firstB: number }[];
+  pairs: { pair: string; kind: 'limb' | 'neighbour'; longestRun: number; sameStarts: number; minRestDiff: number; ticks: number; firstA: number; firstB: number;
+    /** Round 3 (R14 11, R16): limbs only: ticks on which the two hold mirror images about the body's
+     *  centre line (whole drawn px), and the longest run of them; -1 for neighbours. longestRun now
+     *  leaves out ticks with both limbs planted and runs whose lifts and plants are 2+ ticks apart. */
+    mirrorTicks: number; mirrorRun: number }[];
   /** Round 2 polish (MOTION.md 7.3, the staging row): the parts whose contrast is measured: 'body'
    *  (every body pixel), 'act' (the box between ACT0 and ACT1), then each tracked point. */
   contrast: string[];
@@ -527,8 +606,10 @@ export interface PrinciplesResult {
   crop: [number, number, number, number];  // x0, y0, w, h of the onion skin's crop (room px)
 }
 
-const KIND_NAME = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1'];
-const PATH_COLOURS = ['#ffffff', '#ffb44a', '#ff7ab0', '#66dc78', '#8cdbe4', '#ff3f6c', '#ccd3b8', '#ffe08a', '#ffe08a'];
+const KIND_NAME = ['centre', 'head', 'tail', 'foot', 'knee', 'hem', 'part', 'act0', 'act1', 'pad'];
+const PATH_COLOURS = ['#ffffff', '#ffb44a', '#ff7ab0', '#66dc78', '#8cdbe4', '#ff3f6c', '#ccd3b8', '#ffe08a', '#ffe08a', '#b9f79a'];
+/** Round 3 (CM6): a synthetic tracked kind, the drawn pad under each FOOT point (principles only). */
+const PAD_KIND = 9;
 
 /** L* of an sRGB byte triple, for the greyscale onion skin. */
 function lstar(r: number, g: number, b: number): number {
@@ -621,6 +702,23 @@ export function principles(game: Game, o: PrinciplesOpts, step: (n: number) => v
     return m;
   };
   const bodies = raw.map((_, t) => bodyOf(t));
+  // Round 3 (CM6): the drawn pad. A rig's FOOT point is where the foot is meant to be (a Float's pad
+  // point sits on the line row even while the drawn pad is lifted), so each FOOT also gets a PAD
+  // point (kind 9) at the lowest body pixel in its column and the columns beside it, from 8 px over
+  // the point to 3 px under it: the pad as drawn.
+  for (let t = 0; t < n; t++) {
+    const b = bodies[t], pts = raw[t].pts, add: { kind: number; x: number; y: number }[] = [];
+    for (const p of pts) {
+      if (p.kind !== 3) continue;
+      const cx = Math.round(p.x - 0.5);
+      let low = -1;
+      for (let y = Math.min(H - 1, Math.round(p.y) + 3); y >= Math.max(0, Math.round(p.y) - 8) && low < 0; y--) {
+        for (let dx = -1; dx <= 1; dx++) { const x = cx + dx; if (x >= 0 && x < W && b[y * W + x]) { low = y; break; } }
+      }
+      if (low >= 0) add.push({ kind: PAD_KIND, x: p.x, y: low + 0.5 });
+    }
+    pts.push(...add);
+  }
   for (let t = 0; t < n; t++) {
     const b = bodies[t];
     let cnt = 0, sx = 0, sy = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -632,10 +730,26 @@ export function principles(game: Game, o: PrinciplesOpts, step: (n: number) => v
     const c = raw[t].pts.find((p) => p.kind === 0);
     const centre: [number, number] = c ? [c.x, c.y] : cnt ? [sx / cnt, sy / cnt] : raw[t].pos;
     const r = raw[t];
+    // round 3 (CM6, "report iron area per part"): the body's pixels split by the acting part's box
+    // (ACT0-ACT1: a comb, a slot, a snout), what lies above that box's top (a beam) and the rest
+    // (stilts, legs): px each, from the drawn pixels
+    const a0 = r.pts.find((p) => p.kind === 7), a1 = r.pts.find((p) => p.kind === 8);
+    let parts: [number, number, number] | null = null;
+    if (a0 && a1 && cnt) {
+      const bx0 = Math.min(a0.x, a1.x) - 0.5, bx1 = Math.max(a0.x, a1.x) + 0.5, by0 = Math.min(a0.y, a1.y) - 0.5, by1 = Math.max(a0.y, a1.y) + 0.5;
+      let pa = 0, pu = 0, po = 0;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!b[y * W + x]) continue;
+        if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1) pa++;
+        else if (y < by0) pu++;
+        else po++;
+      }
+      parts = [pa, pu, po];
+    }
     ticks.push({
       tick: r.tick, centre, pos: [+r.pos[0].toFixed(3), +r.pos[1].toFixed(3)], events: r.events, points: r.pts, flesh: r.flesh, iron: r.iron, bodyPx: cnt,
       area: r.flesh >= 0 || r.iron >= 0 ? Math.max(0, r.flesh) + Math.max(0, r.iron) : cnt,
-      box: cnt ? [x0, y0, x1, y1] : [NaN, NaN, NaN, NaN], lead: NaN, trail: NaN, changed: 0, changedAct: 0, backL: NaN,
+      box: cnt ? [x0, y0, x1, y1] : [NaN, NaN, NaN, NaN], lead: NaN, trail: NaN, changed: 0, changedAct: 0, backL: NaN, parts,
     });
   }
   // the axis and its sign
@@ -761,17 +875,38 @@ export function principles(game: Game, o: PrinciplesOpts, step: (n: number) => v
   }
   // every limb pair and every neighbour (MOTION.md 7.6)
   const pairs: PrinciplesResult['pairs'] = [];
-  const pairOf = (name: string, kind: 'limb' | 'neighbour', a: [number, number][], b: [number, number][], rest: boolean) => {
-    let run = 0, best = 0, same = 0, minDiff = Infinity, both = 0;
+  const ok2 = (p: [number, number]) => Number.isFinite(p[0]) && Number.isFinite(p[1]);
+  /** a, b: the two series as matched (limbs: against the body); wa, wb: the same in room px (limbs
+   *  only), so a foot planted on the ground (it does not move in the room) is known as planted. */
+  const pairOf = (name: string, kind: 'limb' | 'neighbour', a: [number, number][], b: [number, number][], rest: boolean, wa?: [number, number][], wb?: [number, number][]) => {
+    let run = 0, best = 0, same = 0, minDiff = Infinity, both = 0, runStart = -1;
     let movingA = false, movingB = false, firstA = -1, firstB = -1;
+    // round 3 (R16, Y3): planted (0.25 px or less in the room this tick) and the lift and plant
+    // ticks of each limb, so two planted feet (both move against the body exactly as the body
+    // moves) are not a match, and a pair whose lifts or plants come 2 ticks or more apart (the
+    // player's diagonal pairs, PAIR_LAG) is not a twin even where its steps match
+    const planted = (w: [number, number][] | undefined, t: number) => !!w && ok2(w[t]) && ok2(w[t - 1]) && Math.hypot(w[t][0] - w[t - 1][0], w[t][1] - w[t - 1][1]) <= 0.25;
+    const evA: number[] = [], evB: number[] = [];
+    if (wa && wb) for (let t = 2; t < n; t++) {
+      if (planted(wa, t) !== planted(wa, t - 1)) evA.push(t);
+      if (planted(wb, t) !== planted(wb, t - 1)) evB.push(t);
+    }
+    const lastAt = (ev: number[], t: number) => { let r = -1; for (const x of ev) if (x <= t) r = x; return r; };
+    // the run's phase: each limb's last lift or plant at or before the run's end; 2 ticks or more apart = lagged
+    const lagged = (_s: number, e: number) => { const la = lastAt(evA, e), lb = lastAt(evB, e); return la >= 0 && lb >= 0 && Math.abs(la - lb) >= 2; };
+    const close = (t: number) => { if (run > 0 && !(wa && wb && lagged(runStart, t - 1))) best = Math.max(best, run); run = 0; };
+    // mirrored poses (R14 11: two limbs never hold mirror images on one tick): limbs only, on whole
+    // drawn pixels, about the body's centre line (the sim's x)
+    let mirror = 0, mirrorRun = 0, mrun = 0;
     for (let t = 1; t < n; t++) {
       const [a0, a1, b0, b1] = [a[t - 1], a[t], b[t - 1], b[t]];
-      if ([a0, a1, b0, b1].some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) { run = 0; continue; }
+      if (![a0, a1, b0, b1].every(ok2)) { close(t); mrun = 0; continue; }
       both++;
       const da = [a1[0] - a0[0], a1[1] - a0[1]], db = [b1[0] - b0[0], b1[1] - b0[1]];
       const ma = Math.hypot(da[0], da[1]) > 0.25, mb = Math.hypot(db[0], db[1]) > 0.25;
-      const match = (ma || mb) && Math.abs(da[0] - db[0]) <= 0.5 && Math.abs(da[1] - db[1]) <= 0.5;
-      run = match ? run + 1 : 0; best = Math.max(best, run);
+      const bothPlanted = planted(wa, t) && planted(wb, t);
+      const match = (ma || mb) && !bothPlanted && Math.abs(da[0] - db[0]) <= 0.5 && Math.abs(da[1] - db[1]) <= 0.5;
+      if (match) { if (run === 0) runStart = t; run++; } else close(t);
       if (ma && !movingA && mb && !movingB) same++;
       if (ma && firstA < 0) firstA = t;
       if (mb && firstB < 0) firstB = t;
@@ -780,15 +915,22 @@ export function principles(game: Game, o: PrinciplesOpts, step: (n: number) => v
         const c = ticks[t].centre, cx = c[0] - ticks[t].pos[0];
         minDiff = Math.min(minDiff, Math.abs(a1[1] - b1[1]) + Math.abs(Math.abs(a1[0] - cx) - Math.abs(b1[0] - cx)));
       }
+      if (rest && wa && wb && ok2(wa[t]) && ok2(wb[t])) {
+        const cx = ticks[t].pos[0];
+        const isMirror = Math.round(wa[t][1]) === Math.round(wb[t][1]) && Math.round(wa[t][0] - cx) === -Math.round(wb[t][0] - cx) && Math.round(wa[t][0]) !== Math.round(wb[t][0]);
+        if (isMirror) { mirror++; mrun++; mirrorRun = Math.max(mirrorRun, mrun); } else mrun = 0;
+      }
     }
-    pairs.push({ pair: name, kind, longestRun: best, sameStarts: same, minRestDiff: rest && Number.isFinite(minDiff) ? +minDiff.toFixed(2) : -1, ticks: both, firstA, firstB });
+    close(n);
+    pairs.push({ pair: name, kind, longestRun: best, sameStarts: same, minRestDiff: rest && Number.isFinite(minDiff) ? +minDiff.toFixed(2) : -1, ticks: both, firstA, firstB,
+      mirrorTicks: rest ? mirror : -1, mirrorRun: rest ? mirrorRun : -1 });
   };
   for (const k of [3, 4, 6, 1, 2]) {
     const ss = [...series.values()].filter((x) => x.kind === k);
     for (let i = 0; i < ss.length; i++) for (let j = i + 1; j < ss.length; j++) {
       // limbs against the body: each point less the sim's position, so the body's own travel is not a match
       const rel = (xy: [number, number][]) => xy.map(([x, y], t) => [x - ticks[t].pos[0], y - ticks[t].pos[1]] as [number, number]);
-      pairOf(`${KIND_NAME[k]} ${ss[i].order + 1} / ${KIND_NAME[k]} ${ss[j].order + 1}`, 'limb', rel(ss[i].xy), rel(ss[j].xy), true);
+      pairOf(`${KIND_NAME[k]} ${ss[i].order + 1} / ${KIND_NAME[k]} ${ss[j].order + 1}`, 'limb', rel(ss[i].xy), rel(ss[j].xy), true, ss[i].xy, ss[j].xy);
     }
   }
   neigh.forEach((j, k) => pairOf(`#${id} / #${j} (same species, within 40 px at tick 0)`, 'neighbour', selfXY, neighXY[k], false));
