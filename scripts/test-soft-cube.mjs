@@ -295,37 +295,150 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   console.log(`Octopus took hold ${grips} times and let go every time`);
 }
 
-// The beehive's colony: walkers ride the hive, a knock throws them into the air, nothing leaves
-// the room, and left alone they all but a few foragers come home.
+// The beehive's colony: most of it is inside, a knock throws the walkers off and pours the rest out
+// of the hole, the cloud chases a thrown hive and closes on it, nothing leaves the room, and left
+// alone they go back in. And the hive's fabric: a slam breaks it where it was struck, honey runs
+// down from the break and drips off the bottom, comb lands on the floor, and the bees wax it shut.
 {
-  const { beeSim, CRAWL, hiveRadius } = await import('../src/prototypes/soft-cube/skins/beeSim.ts');
+  const { beeSim, CRAWL, FLY, LAND, INSIDE, hiveRadius, hivePoint, HOLE_TH, HOLE_Y } = await import('../src/prototypes/soft-cube/skins/beeSim.ts');
+  const { hiveSim, WOUNDS, RUNNERS, CHUNKS, STRANDS } = await import('../src/prototypes/soft-cube/skins/hiveSim.ts');
   const { Matrix4 } = await import('three');
   let seed = 23;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const N = 150, sim = beeSim(N, random);
+  const N = 600, sim = beeSim(N, random);
   const half = new Vector3(1, 1.9, 1), matrix = new Matrix4(), vel = new Vector3();
-  const airborne = () => { let n = 0; for (let i = 0; i < N; i++) if (sim.mode[i] !== CRAWL) n++; return n; };
-  assert.ok(hiveRadius(0) > 0.3 && hiveRadius(0.46) === 0, 'the hive has a body and a crown');
-  sim.settle(matrix);
-  for (let i = 0; i < 120 * 4; i++) sim.step(1 / 120, matrix, vel, half, false);
-  const foraging = airborne();
-  assert.ok(foraging > 3 && foraging < N * 0.3, `a calm hive keeps a few foragers out (${foraging})`);
-  sim.disturb(1, vel.set(3, 0, 0), matrix);
-  const thrown = airborne();
-  assert.ok(thrown > N * 0.8, 'a hard knock throws the colony into the air');
-  for (let i = 0; i < 120 * 40; i++) {
-    const t = i / 120;
-    matrix.makeTranslation(t < 5 ? 0.6 * Math.sin(t * 3) : 0, t < 5 ? 1.2 * Math.sin(t * 2) : 0, 0);
-    sim.step(1 / 120, matrix, vel.set(0, 0, 0), half, false);
-    if (i % 30) continue;
+  const tally = (...modes) => { let n = 0; for (let i = 0; i < N; i++) if (modes.includes(sim.mode[i])) n++; return n; };
+  const airborne = () => tally(FLY, LAND);
+  const inRoom = () => {
     for (let n = 0; n < N * 3; n++) {
       assert.ok(Number.isFinite(sim.p[n]), 'bees stay finite');
       assert.ok(Math.abs(sim.p[n]) <= half.getComponent(n % 3) + 1e-4, 'bees stay in the room');
     }
+  };
+  // Mean and furthest distance of the bees in the air from the hive.
+  const cloud = () => {
+    let sum = 0, far = 0, n = 0;
+    for (let i = 0; i < N; i++) {
+      if (sim.mode[i] !== FLY && sim.mode[i] !== LAND) continue;
+      const d = Math.hypot(sim.p[i * 3] - matrix.elements[12], sim.p[i * 3 + 1] - matrix.elements[13], sim.p[i * 3 + 2] - matrix.elements[14]);
+      sum += d; far = Math.max(far, d); n++;
+    }
+    return { mean: sum / Math.max(1, n), far };
+  };
+  const run = (seconds, move) => {
+    for (let i = 0; i < 120 * seconds; i++) {
+      move?.(i / 120);
+      sim.step(1 / 120, matrix, vel, half, false);
+      if (i % 30 === 0) inRoom();
+    }
+  };
+  assert.ok(hiveRadius(0) > 0.3 && hiveRadius(0.46) === 0, 'the hive has a body and a crown');
+  sim.settle(matrix);
+  run(4);
+  const foraging = airborne();
+  assert.ok(foraging > 3 && foraging < N * 0.3, `a calm hive keeps a few foragers out (${foraging})`);
+  const hidden = tally(INSIDE);
+  assert.ok(hidden > N * 0.45, `most of a calm colony is inside (${hidden})`);
+  assert.equal(sim.state.inside, hidden);
+
+  // A hard knock: the walkers are thrown at once, the rest pour out over the next second or so.
+  sim.state.poured = 0;
+  sim.disturb(1, vel.set(3, 0, 0), matrix);
+  vel.set(0, 0, 0);
+  const thrown = airborne();
+  assert.ok(thrown > foraging + N * 0.15, 'the walkers are thrown off');
+  assert.ok(tally(INSIDE) > N * 0.4, 'the ones inside have not all teleported out');
+  run(0.25);
+  const early = tally(INSIDE);
+  assert.ok(early < hidden && early > N * 0.1, `they are still coming out a quarter of a second later (${early} inside)`);
+  // The newest ones are in a jet at the hole, not scattered: find the hole and the bees near it.
+  const hole = new Vector3(), normal = new Vector3();
+  hivePoint(HOLE_TH, HOLE_Y, 0, hole, normal);
+  let jet = 0;
+  for (let i = 0; i < N; i++) {
+    if (sim.mode[i] !== FLY) continue;
+    const dx = sim.p[i * 3] - hole.x, dy = sim.p[i * 3 + 1] - hole.y, dz = sim.p[i * 3 + 2] - hole.z;
+    if (Math.hypot(dx, dy, dz) < 0.45 && dx * normal.x + dy * normal.y + dz * normal.z > 0) jet++;
   }
+  assert.ok(jet > N * 0.08, `a stream of them is in front of the hole (${jet})`);
+  run(1.75);
+  assert.ok(airborne() > N * 0.85, `a hard knock gets the whole colony into the air (${airborne()})`);
+  assert.ok(sim.state.poured > N * 0.4, 'and most of them came out of the hive');
+  const ball = cloud();
+  assert.ok(ball.mean < 0.95, `the angry cloud balls round the hive (mean ${ball.mean.toFixed(2)})`);
+
+  // Throw the hive: the swarm is left behind, strung out, and then closes on it again.
+  run(0.3, (t) => matrix.makeTranslation(0, 4 * t, 0));
+  matrix.makeTranslation(0, 1.2, 0);
+  const tail = cloud();
+  assert.ok(tail.mean > ball.mean + 0.3, `a thrown hive leaves the swarm behind (${tail.mean.toFixed(2)})`);
+  assert.ok(sim.state.centre.y < 0.6, 'the middle of the cloud lags the hive');
+  run(1.5);
+  const caught = cloud();
+  assert.ok(caught.mean < 0.95 && sim.state.centre.y > 0.9, `and it catches up (${caught.mean.toFixed(2)})`);
+
+  // A fresh break is a way out too.
+  sim.setPort(1, HOLE_TH + Math.PI, 0.1, 3);
+  // Left alone: anger drains, they go back in, and the hive ends up as it began.
+  matrix.makeTranslation(0, 0, 0);
+  run(45, (t) => { if (t > 20) sim.setPort(1, 0, 0, 0); });
   assert.ok(sim.state.anger < 0.01, 'anger drains away');
   assert.ok(airborne() < N * 0.3, `left alone they come home (${airborne()} still out)`);
-  console.log(`Beehive threw ${thrown} bees into the air and ${thrown - airborne()} came home`);
+  assert.ok(tally(INSIDE) > N * 0.4, `and go back inside (${tally(INSIDE)})`);
+  assert.equal(tally(CRAWL), sim.state.crawling);
+  console.log(`Beehive threw ${thrown} bees off, poured ${sim.state.poured} out of the hole and ${tally(INSIDE)} went back in`);
+
+  // ---- the fabric ----
+  const hive = hiveSim(random, { radius: hiveRadius, point: hivePoint });
+  const down = new Vector3(0, -1, 0), at = new Vector3(), n = new Vector3();
+  const damage = () => hive.wound.dmg.reduce((a, b) => a + b, 0);
+  hivePoint(0.4, 0.1, 0, at, n);
+  const first = hive.strike(at, 0.3);
+  assert.ok(hive.wound.dmg[first] > 0 && hive.wound.dmg[first] < 0.5, 'a knock cracks the shell');
+  const once = hive.wound.dmg[first], wide = hive.wound.r[first];
+  assert.equal(hive.strike(at, 1), first, 'the same place again is the same break');
+  assert.ok(hive.wound.dmg[first] > once && hive.wound.r[first] > wide, 'and it opens further');
+  hivePoint(0.4 + Math.PI, -0.2, 0, at, n);
+  assert.notEqual(hive.strike(at, 0.8), first, 'somewhere else is a new break');
+  for (let k = 0; k < 20; k++) { hivePoint(k * 1.1, 0.3 * Math.sin(k), 0, at, n); hive.strike(at, 1); }
+  assert.ok(damage() <= WOUNDS, 'there is only so much hive to break');
+
+  let ran = 0, hung = 0, dripped = 0, lowest = 1;
+  for (let i = 0; i < 120 * 30; i++) {
+    if (i === 120 * 22) for (let c = 0; c < 6; c++) hive.shed(at.set(0, 0, 0), n.set(4 * random() - 2, 2, 4 * random() - 2), 0.1);
+    hive.step(1 / 120, matrix, down, half, 0, 0); // the bees are busy: nothing gets mended
+    for (let r = 0; r < RUNNERS; r++) if (hive.run.on[r]) { ran++; lowest = Math.min(lowest, hive.run.y[r]); assert.ok(Number.isFinite(hive.run.th[r]) && Math.abs(hive.run.y[r]) < 0.45); }
+    for (let k = 0; k < STRANDS; k++) if (hive.strand.on[k]) { hung++; assert.ok(Number.isFinite(hive.strand.tip[k * 3 + 1])); }
+    for (let d = 0; d < hive.drops.count; d++) assert.ok(hive.drops.at[d * 7 + 1] >= -half.y, 'drops start in the room');
+    dripped += hive.drops.count; hive.drops.count = 0;
+    for (let c = 0; c < CHUNKS; c++) {
+      if (!hive.chunk.state[c]) continue;
+      for (let k = 0; k < 3; k++) {
+        assert.ok(Number.isFinite(hive.chunk.p[c * 3 + k]), 'comb stays finite');
+        assert.ok(Math.abs(hive.chunk.p[c * 3 + k]) <= half.getComponent(k) + 1e-4, 'comb stays in the room');
+      }
+      const q = c * 4, Q = hive.chunk.q;
+      assert.ok(Math.abs(Math.hypot(Q[q], Q[q + 1], Q[q + 2], Q[q + 3]) - 1) < 1e-3, 'comb keeps a proper orientation');
+    }
+  }
+  assert.ok(ran > 0 && lowest < -0.4, 'honey runs from the breaks down to the bottom of the hive');
+  assert.ok(hung > 0 && dripped > 3, `hangs there and drips (${dripped} drops)`);
+  assert.ok(damage() > 2, 'and nothing mends while the bees are angry');
+  let lying = 0;
+  for (let c = 0; c < CHUNKS; c++) {
+    if (hive.chunk.state[c] !== 2) continue;
+    lying++;
+    const q = c * 4, Q = hive.chunk.q;
+    assert.ok(Math.abs(1 - 2 * (Q[q] * Q[q] + Q[q + 2] * Q[q + 2])) > 0.98, 'a lump of comb comes to rest flat on the floor');
+    assert.ok(hive.chunk.p[c * 3 + 1] < -half.y + 0.05);
+  }
+  assert.ok(lying > 0, 'comb that breaks away ends up on the floor');
+  // Peace: the bees wax the breaks over, and in time there is no sign of them.
+  for (let i = 0; i < 60 * 30; i++) hive.step(1 / 60, matrix, down, half, 1, 0);
+  for (let k = 0; k < WOUNDS; k++) assert.ok(hive.wound.dmg[k] === 0 || hive.wound.wax[k] === 1, 'left in peace every break is waxed over');
+  for (let i = 0; i < 60 * 40; i++) hive.step(1 / 60, matrix, down, half, 1, 0);
+  assert.equal(damage(), 0, 'and the hive always recovers');
+  console.log(`Beehive bled ${dripped} drops, dropped ${lying} lumps of comb on the floor and was mended`);
 }
 
 // The dust bunny: its own flight is all drag, and the fluff it sheds must stay finite and in the
