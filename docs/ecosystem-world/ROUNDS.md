@@ -210,3 +210,64 @@ follow-ups), additions to R13 during the round, R16 (the critics' questions).
 **Carried into round 3** (a second fix round, no new species): the 45 fixes in
 `rounds/round-2-critics.md` under R16, the references repainted first. Still nothing has run on a
 phone.
+
+## Round 3: the second fix round
+
+**Plan**: the round-2 critics' 45 fixes under R16. No new species.
+
+**Built**
+
+- The references repainted under R15 and accepted by the lead art director; the value table
+  derived again (a `flood6` row, a new `deep` row); ref-4 paired with r00.
+- Ten builders in fixed pairs:
+  - light: pools dim as colonies drown, the mirror keeps its source's colour, halos on open water
+    only, one owner per pixel, the line over gratings, a 12 px wet halo;
+  - ecology and the Stud: perches, pool capacity for unwatched Floats, a third lair, the Stud's
+    breath, fall arc and rim;
+  - the Lintel and the Float: a cheaper draw, the comb tilting with the beam, home by low slack,
+    rafts;
+  - rooms: beaded seams, a larger volute with crown strings, den regions, a quadrant gauge;
+  - the player: rim by backdrop, three glitches fixed, feeding and burst poses;
+  - moving hardware: r20's flywheel turns with the beat, the ebb spill as a cascade;
+  - cost, captures, interface and documents, and ref-5's flood strip.
+- Integration and the round-3 capture set.
+
+**Numbers at the end** (round 2 beside round 3)
+
+| Measure | Round 2 | Round 3 |
+| --- | --- | --- |
+| Capture checks | 131 pass, 1 fail | 180 pass, 12 fail |
+| Stills passing every measured check (new table) | 65 of 80 | 83 of 83 |
+| Principles keys on their ticks (round 2's 16 actions) | 58 of 68 | 64 of 72 |
+| Real-input walk | 88 of 88 legs | 88 of 88, plus 6 of 6 routes |
+| Heap growth a frame at low slack | 29.8 KB | 33.5 KB |
+| Death skip worst frame | 5.3 ms | 13.5 ms |
+| Lintel draw against its 30 microsecond budget | not measured | about 120 |
+| Game chunk | 514 kB | 565 kB |
+
+**The critics** (full text in `rounds/round-3-critics.md`)
+
+| Critic | Round 2 | Round 3 | Failed checks | The worst of it |
+| --- | --- | --- | --- | --- |
+| Art direction | 4 | 4 | 2 of 13 | No grazed disc in any still (food never reads as eaten); den valves drawn in brick tones with no light on them |
+| Creature motion | 4 | 4 | 3 of 9 | A Float in a raft shows no life for 96 ticks; a righted Stud teleports 22 px; two sheets hide their animal |
+| Ecosystem behaviour | 4 | 4 | 3 of 7 | The watched r11 Lintel no longer leaves at the knock and stands in the flood; Lintels starve at the roost on some seeds; 13 of 96 cuts leave Floats counted unseen; grazing does not show |
+| World design | 6 | 7 | 0 of 7 | r31's east third is dead; the flap's states are not in the official set |
+| Performance | 4 | 4 | 4 of 7 | All three bench states over the CPU budget; heap over round 1's line; the cut and the death skip over their limits |
+| Repo rules and interface | 6 | 6 | 1 of 7 | `CREATURES.md` and `ENGINE.md` contradict the integrated build |
+
+**What got worse, by the critics' lists**: the watched Lintel's tide (round 2: at the roost at 19
+of 19 high slacks); Lintel deaths; Float life at rest (the rafts stand still); brick-toned den
+valves outside the amber pool; heap, the first cut, the low-slack start tick, the death skip.
+
+**What this round shows**: art went from 6 failed checks to 2 and world design passes every check,
+but four critics stay at 4 because each fix round also breaks something a critic then finds.
+The art and ecosystem failures share one cause (grazing does not show). The motion and ecosystem
+failures share another (animals fixed in one state lose what they did in another).
+
+**How it ran**: three workflows (references, builders, critics). The weekly Fable limit stopped the
+light builder on 6 December; work resumed on 15 December. Captures:
+`node tools/ecosystem-world/capture.mjs all --name round-3` at the round's merge commit.
+
+**Carried into round 4**: a short round aimed only at the twelve failed checks, with a regression
+gate: no builder's change is kept if a round-3 passing check fails after it.
