@@ -476,19 +476,30 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
 
 // The CRT stack: two sets riding a console. They must stay finite and inside the room, come off
 // the stack under hard hits, clunk about on their cables, and all be put back when left alone.
+// Tubes burst under hard hits (never gentle ones), more of them the harder the hit, and are
+// always replaced. Shaking registers; stillness does not. The glass they throw comes to rest.
 {
-  const { crtSim, SETS, SET_HALF, SEATED, LOOSE, ROPES, ROPE_NODES } = await import('../src/prototypes/soft-cube/skins/crtSim.ts');
+  const { crtSim, SETS, SET_HALF, SEATED, LOOSE, ROPES, ROPE_NODES, IMPLODE_AT, IMPLODE_MORE } = await import('../src/prototypes/soft-cube/skins/crtSim.ts');
+  const { crtGlass } = await import('../src/prototypes/soft-cube/skins/crtGlass.ts');
   let seed = 23;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sim = crtSim(random);
   const half = new Vector3(1, 1.9, 1), pos = new Vector3(), quat = new Quaternion(), spin = new Quaternion();
   const corner = new Vector3(), normal = new Vector3(), tangent = new Vector3();
   sim.reset(pos, quat);
-  const count = { clunk: 0, knock: 0, loose: 0, seat: 0 };
+  const count = { clunk: 0, knock: 0, loose: 0, seat: 0, implode: 0, renew: 0 };
   const check = () => {
-    for (let e = 0; e < sim.state.eventCount; e++) count[sim.events[e].kind]++;
+    for (let e = 0; e < sim.state.eventCount; e++) {
+      const ev = sim.events[e];
+      count[ev.kind]++;
+      if (ev.kind === 'implode') {
+        assert.ok(sim.sets[ev.set].dead, 'a burst tube is dead');
+        assert.ok(Math.abs(ev.normal.length() - 1) < 1e-3, 'and says which way its screen faced');
+      }
+    }
     sim.state.eventCount = 0;
     sim.pull.set(0, 0, 0);
+    assert.ok(sim.state.shake >= 0 && sim.state.shake <= 1.5 + 1e-9, 'shake stays in range');
     for (let i = 1; i < SETS; i++) {
       const s = sim.sets[i], h = SET_HALF[i];
       for (let k = 0; k < 8; k++) {
@@ -502,19 +513,74 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
     }
     for (let n = 0; n < ROPES * ROPE_NODES * 3; n++) assert.ok(Number.isFinite(sim.rope[n]), 'cables stay finite');
   };
-  // Rocked gently: the stack shears but holds.
-  let slipped = 0;
+  // Left quite still, nothing registers as shaking.
+  for (let i = 0; i < 120; i++) { sim.step(1 / 120, pos, quat, half); check(); }
+  assert.ok(sim.state.shake < 0.01, 'a still stack is not shaken');
+  // Rocked gently: the stack shears but holds, and the pictures have something to react to.
+  let slipped = 0, shaken = 0;
   for (let i = 0; i < 120 * 4; i++) {
     const t = i / 120;
     pos.set(0.12 * Math.sin(t * 4.1), 0.08 * Math.sin(t * 3.1), 0);
     quat.setFromAxisAngle(normal.set(0, 0, 1), 0.1 * Math.sin(t * 3.3));
     sim.step(1 / 120, pos, quat, half);
     slipped = Math.max(slipped, sim.sets[1].slip, sim.sets[2].slip);
+    shaken = Math.max(shaken, sim.state.shake);
     check();
   }
   assert.ok(slipped > 0.004, 'rocking shears the stack');
+  assert.ok(shaken > 0.1, 'rocking registers as shake');
   assert.equal(count.loose, 0, 'gentle rocking leaves the stack whole');
+  assert.equal(count.implode, 0, 'and breaks nothing');
   assert.ok(sim.sets.every((s) => s.state === SEATED));
+  // Light taps break nothing; a firm hit breaks exactly one tube; a slam, more.
+  {
+    const fresh = crtSim(random);
+    fresh.reset(pos.set(0, 0, 0), quat.identity());
+    const dead = () => fresh.sets.filter((s) => s.dead).length;
+    fresh.knock(normal.set(1, 0, 0), IMPLODE_AT * 0.45, tangent.set(0, 0, 0));
+    assert.equal(dead(), 0, 'a tap breaks no tube');
+    fresh.reset(pos, quat);
+    fresh.knock(normal.set(1, 0, 0), IMPLODE_AT + 0.1, tangent);
+    assert.equal(dead(), 1, 'a firm hit breaks one tube');
+    assert.equal(fresh.events.slice(0, fresh.state.eventCount).filter((e) => e.kind === 'implode').length, 1);
+    fresh.reset(pos, quat);
+    fresh.knock(normal.set(1, 0, 0), IMPLODE_AT + 2 * IMPLODE_MORE + 0.1, tangent);
+    assert.equal(dead(), 3, 'a slam breaks them all');
+    fresh.knock(normal.set(1, 0, 0), 9, tangent);
+    assert.equal(dead(), 3, 'a dead tube cannot burst again');
+    // Knocks short of that add up.
+    fresh.reset(pos, quat);
+    let taps = 0;
+    while (!dead() && taps < 12) { fresh.knock(normal.set(-1, 0, 0), IMPLODE_AT - 0.5, tangent); taps++; }
+    assert.ok(taps >= 2 && taps <= 5, `repeated firm knocks break a tube in the end (${taps})`);
+    // Dropped on the floor it is mostly the console that goes; into the ceiling, the portable.
+    let low = 0, high = 0;
+    for (let n = 0; n < 60; n++) {
+      fresh.reset(pos, quat);
+      fresh.knock(normal.set(0, 1, 0), IMPLODE_AT + 0.1, tangent);
+      if (fresh.sets[0].dead) low++;
+      fresh.reset(pos, quat);
+      fresh.knock(normal.set(0, -1, 0), IMPLODE_AT + 0.1, tangent);
+      if (fresh.sets[2].dead) high++;
+    }
+    assert.ok(low > 30 && high > 30, 'the tube nearest the blow is the likeliest to go');
+    // A dead tube is replaced.
+    fresh.reset(pos, quat);
+    fresh.knock(normal.set(1, 0, 0), IMPLODE_AT + 0.1, tangent);
+    fresh.state.eventCount = 0;
+    // (the knock may also throw a set off, and that one may burst when it lands)
+    let renewed = 0, burst = 1;
+    for (let i = 0; i < 120 * 16; i++) {
+      fresh.step(1 / 120, pos, quat, half);
+      for (let e = 0; e < fresh.state.eventCount; e++) {
+        if (fresh.events[e].kind === 'renew') renewed++;
+        if (fresh.events[e].kind === 'implode') burst++;
+      }
+      fresh.state.eventCount = 0;
+    }
+    assert.equal(renewed, burst, 'each burst tube is renewed once');
+    assert.equal(dead(), 0);
+  }
   // Slammed about, with the body's wall hits reported: sets come off and swing on their cables.
   let apart = 0;
   for (let i = 0; i < 120 * 20; i++) {
@@ -529,15 +595,44 @@ assert.equal(motionAngle(0, undefined, true, -6, 5, 90), 90, 'ambiguous follow-u
   assert.ok(count.loose >= 3, 'hard hits knock sets off the stack');
   assert.ok(apart > 120, 'a set that is off stays off for a while');
   assert.ok(count.clunk + count.knock > 3, 'loose sets bang into the room and each other');
+  assert.ok(count.implode >= 3, 'and tubes burst');
   // Left alone.
   quat.identity();
-  for (let i = 0; i < 120 * 9; i++) { sim.step(1 / 120, pos.set(0, 0, 0), quat, half); check(); }
+  for (let i = 0; i < 120 * 14; i++) { sim.step(1 / 120, pos.set(0, 0, 0), quat, half); check(); }
   for (let i = 1; i < SETS; i++) {
     assert.equal(sim.sets[i].state, SEATED, 'every set is put back');
     assert.ok(sim.sets[i].p.distanceTo(sim.sets[i].tp) < 0.06, 'and sits where it belongs');
   }
   assert.ok(count.seat >= 2);
-  console.log(`CRT stack came apart ${count.loose} times, ${count.clunk} clunks, ${count.knock} knocks, ${count.seat} re-seats`);
+  assert.ok(sim.sets.every((s) => !s.dead), 'every tube is replaced');
+  assert.equal(count.renew, count.implode, 'one new tube for each that burst');
+  assert.ok(sim.state.shake < 0.02, 'left alone, the shaking dies away');
+
+  // The glass: thrown, it stays in the room, lands (some of it audibly) and ends up lying flat and still.
+  const glass = crtGlass(60, random);
+  const at = new Vector3(0, 0.2, 0.3), vel = new Vector3(0, 0.5, 2.5), up = new Vector3();
+  for (let n = 0; n < 60; n++) glass.emit(at, vel, 0.8, 0.06, 30);
+  let landed = 0;
+  for (let i = 0; i < 120 * 6; i++) {
+    glass.step(1 / 120, half);
+    landed += glass.state.landed;
+    for (const s of glass.shards) {
+      for (let a = 0; a < 3; a++) {
+        assert.ok(Number.isFinite(s.p.getComponent(a)), 'shards stay finite');
+        assert.ok(Math.abs(s.p.getComponent(a)) <= half.getComponent(a) + 1e-6, 'shards stay in the room');
+      }
+    }
+  }
+  assert.ok(landed >= 60, 'every shard strikes the floor');
+  for (const s of glass.shards) {
+    assert.ok(s.rest, 'every shard comes to rest');
+    assert.ok(Math.abs(s.p.y + half.y) < 0.01, 'on the floor');
+    assert.ok(Math.abs(up.set(0, 0, 1).applyQuaternion(s.q).y) > 0.9, 'lying flat');
+  }
+  glass.clear();
+  glass.step(1 / 120, half);
+  assert.ok(glass.shards.every((s) => s.age >= s.life), 'clearing removes them all');
+  console.log(`CRT stack came apart ${count.loose} times, ${count.clunk} clunks, ${count.knock} knocks, ${count.seat} re-seats, ${count.implode} tubes burst and ${count.renew} replaced; ${landed} shard landings`);
 }
 
 // The meat: a floppy slab hung from a rigid bone, on a real body that is flung at the walls.

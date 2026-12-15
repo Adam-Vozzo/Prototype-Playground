@@ -228,12 +228,13 @@ export const caseFragment = /* glsl */ `
 `;
 
 export const screenVertex = /* glsl */ `
-  varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vVl;
   void main(){
     vUv = uv;
     vN = normalize(mat3(modelMatrix) * normal);
     vec4 w = modelMatrix * vec4(position, 1.);
     vW = w.xyz;
+    vVl = (cameraPosition - w.xyz) * mat3(modelMatrix); // toward the eye, in the set's own frame
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
@@ -241,21 +242,28 @@ export const screenVertex = /* glsl */ `
 export const screenFragment = /* glsl */ `
   uniform float uTime;
   uniform float uFrame;   // steps at the field rate; drives the snow
-  uniform float uChan;    // 0 snow, 1 colour bars, 2 test card, 3 dusk, 4 leader
+  uniform float uChan;    // 0 snow, 1 colour bars, 2 test card, 3 dusk, 4 leader, 5 cartoon, 6 bulletin, 7 no signal, 8 scope
   uniform float uMono;    // 1 = black-and-white tube
   uniform float uLines;   // scanlines down the picture
   uniform float uAspect;  // width / height of the opening
   uniform vec4 uPower;    // raster width, raster height, brightness, warmth (0 cold .. 1 warmed up)
   uniform vec4 uSig;      // roll (pictures), tear, snow, hum
+  uniform vec4 uSig2;     // blanked (channel change), colour (0 = lost), tracking noise, unused
+  uniform vec4 uBreak;    // hole in the glass 0..1, seed, arcing inside, heaters still hot
+  uniform vec2 uHoleAt;   // centre of the hole, glass uv
+  uniform float uHeal;    // a new tube growing in
+  uniform vec2 uGlassHalf; // half size of the opening, set units
   uniform vec4 uMag;      // degauss wobble, degauss phase, purity error, seed
   uniform vec2 uMagPos;
   uniform vec4 uCrack;    // centre xy (glass uv), amount, seed
   uniform vec3 uMean;     // average colour of the picture, for veiling glare
   uniform float uFlash;
   uniform vec3 uWindow;   // where the bright open side of the room is, as this tube sees it
-  varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vVl;
   ${common}
   const float TAU = 6.2831853;
+  float box(vec2 p, vec2 c, vec2 h){ vec2 d = abs(p - c) - h; return step(max(d.x, d.y), 0.); }
+  float tri(float x){ return abs(fract(x) * 2. - 1.); }
   vec3 bars(float x){
     float i = floor(clamp(x, 0., .9999) * 7.);
     // white, yellow, cyan, green, magenta, red, blue at three-quarter amplitude
@@ -334,8 +342,106 @@ export const screenFragment = /* glsl */ `
       }
       return c;
     }
-    // A film leader: sweep hand, rings and a cross, flecked with dirt.
     vec2 q = vec2(p.x * 1.333, p.y);
+    float t = uTime;
+    if (chan > 7.5) {
+      // An oscilloscope left running: green traces weaving on a graticule.
+      vec3 c = vec3(.0, .035, .015);
+      vec2 gc = abs(fract(q * 2.5 + .5) - .5);
+      c += vec3(.02, .1, .04) * smoothstep(.03, .0, min(gc.x, gc.y));
+      for (int k = 0; k < 5; k++) {
+        float f = float(k);
+        float y = sin(q.x * (2.2 + f * .9) + t * (1.3 + f * .37) + f * 2.1) * (.62 - f * .09) * sin(t * .23 + f);
+        float d = abs(p.y - y);
+        c += vec3(.25, 1., .4) * (smoothstep(.05, .0, d) + .25 * smoothstep(.22, .0, d)) * (1. - f * .14);
+      }
+      return min(c, 1.);
+    }
+    if (chan > 6.5) {
+      // Nothing coming in on this one: a plain blue field and a card drifting from edge to edge.
+      vec3 c = vec3(.0, .03, .3) * (.8 + .2 * u.y);
+      vec2 at = vec2((tri(t * .083) * 2. - 1.) * .86, (tri(t * .117 + .3) * 2. - 1.) * .68);
+      float hits = floor(t * .166) + floor(t * .234 + .6);
+      vec3 tint = .55 + .45 * cos(TAU * (hits * .31 + vec3(0., .33, .67)));
+      float card = box(q, at, vec2(.4, .2));
+      c = mix(c, tint, card);
+      c = mix(c, vec3(.02, .02, .1), box(q, at + vec2(0., .05), vec2(.3, .045)) + box(q, at + vec2(-.08, -.08), vec2(.22, .03)));
+      return c;
+    }
+    if (chan > 5.5) {
+      // The bulletin: a blue studio, a turning globe, an inset film, a caption and a ticker.
+      vec3 c = mix(vec3(.03, .07, .3), vec3(.1, .3, .7), u.y + .15 * sin(q.x * 3.));
+      c += vec3(.1, .2, .4) * step(.92, fract(q.x * 3. + q.y * 1.5));
+      vec2 gq = q - vec2(.62, .26);
+      float gr = length(gq) / .52;
+      if (gr < 1.) {
+        float lon = gq.x / (.52 * sqrt(max(1. - gr * gr * .8, .05))) * 1.6 + t * .35;
+        float land = step(.52, n2(vec2(lon * 2.2, gq.y * 5.5 + 3.)));
+        vec3 globe = mix(vec3(.1, .4, .85), vec3(.35, .8, .4), land) * (1.15 - gr * gr * .7);
+        globe = mix(globe, vec3(.8, .95, 1.), smoothstep(.06, .0, abs(fract(lon * 1.5) - .5)) * .3);
+        c = globe;
+      }
+      // the inset: a frame with something cutting from shot to shot inside it
+      vec2 ic = vec2(-.72, .3), ih = vec2(.42, .34);
+      if (box(q, ic, ih) > .5) {
+        float shot = floor(t * .45);
+        vec2 il = (q - ic) / ih;
+        vec3 film = mix(vec3(.75, .5, .25), vec3(.2, .3, .45), step(il.y, .25 * sin(il.x * 3. + shot * 2.) - .1 + .1 * sin(t)));
+        film = mix(film, vec3(.9, .85, .6), step(length(il - vec2(.4 * sin(shot * 5.), .45)), .22));
+        film = mix(film, vec3(.12, .1, .1), box(il, vec2(.5 * sin(shot * 3. + t * .2), -.45), vec2(.25, .3 + .2 * h1(vec2(shot, 2.)))));
+        c = mix(vec3(.95), film, box(q, ic, ih - .03));
+      }
+      // desk
+      c = mix(c, vec3(.32, .07, .1) * (1. + .5 * step(-.36, p.y)), step(p.y, -.33));
+      // caption: a yellow strap with two lines of blocks standing in for words
+      float strap = box(q, vec2(-.3, -.52), vec2(.95, .12));
+      c = mix(c, vec3(.95, .8, .15), strap);
+      float word = step(.3, h1(vec2(floor(q.x * 7. + 20.), floor(t * .2)))) * step(.12, fract(q.x * 7.));
+      c = mix(c, vec3(.08, .06, .1), strap * word * (box(q, vec2(-.3, -.48), vec2(.88, .03)) + box(q, vec2(-.5, -.57), vec2(.66, .022))));
+      // ticker
+      float tick = step(p.y, -.76);
+      c = mix(c, vec3(.75, .06, .08), tick);
+      float dash = step(.35, h1(vec2(floor(q.x * 6. + t * 2.2), 9.))) * step(.15, fract(q.x * 6. + t * 2.2));
+      c = mix(c, vec3(1.), tick * dash * step(abs(p.y + .87), .045));
+      // the light that says it is live
+      c = mix(c, vec3(1., .1, .08), step(length(q - vec2(-1.15, .82)), .06) * step(.5, fract(t * .9)));
+      return c;
+    }
+    if (chan > 4.5) {
+      // Saturday morning: a ball bouncing across rolling hills under a spinning sun.
+      vec3 c = mix(vec3(.55, .88, 1.), vec3(.16, .6, .95), u.y);
+      vec2 sq = q - vec2(-.82, .56);
+      float sr = length(sq);
+      float rays = step(.5, fract(atan(sq.y, sq.x) / TAU * 9. + t * .12)) * step(sr, .46 + .04 * sin(t * 3.)) * step(.28, sr);
+      c = mix(c, vec3(1., .82, .12), max(step(sr, .23), rays));
+      for (int k = 0; k < 2; k++) {
+        float f = float(k);
+        vec2 cq = vec2(mod(q.x + t * (.12 + f * .07) + f * 1.3 + 1.6, 3.2) - 1.6, p.y - .5 + f * .28);
+        float puff = min(min(length(cq) - .17, length(cq - vec2(.17, -.03)) - .13), length(cq + vec2(.18, .04)) - .12);
+        c = mix(c, vec3(1.), step(puff, 0.));
+      }
+      float hillFar = -.2 + .16 * sin(q.x * 1.7 + t * .3 + 2.);
+      c = mix(c, vec3(.45, .8, .35), step(p.y, hillFar));
+      float hill = -.5 + .17 * sin(q.x * 2.3 + t * .9) + .06 * sin(q.x * 5.1 + t * 2.);
+      vec3 grass = mix(vec3(.2, .7, .2), vec3(.12, .55, .16), step(.5, fract(q.x * 1.5 + t * .58 + p.y * 2.)));
+      c = mix(c, grass, step(p.y, hill));
+      c = mix(c, vec3(.04, .1, .04), smoothstep(.03, .015, abs(p.y - hill)));
+      // the ball: it squashes as it lands
+      float bt = fract(t * .85);
+      float bx = sin(t * .43) * .85;
+      float ground = -.5 + .17 * sin(bx * 2.3 + t * .9) + .06 * sin(bx * 5.1 + t * 2.) + .2;
+      float sq2 = 1. + .35 * (1. - smoothstep(0., .12, min(bt, 1. - bt)));
+      vec2 b = (q - vec2(bx, ground + 1.05 * 4. * bt * (1. - bt))) * vec2(1. / sq2, sq2);
+      b.y += .2 * (sq2 - 1.);
+      float bd = length(b);
+      float ba = atan(b.y, b.x) + t * 3. * cos(t * .43);
+      vec3 ball = mix(vec3(.95, .15, .2), vec3(1., .9, .2), step(.5, fract(ba / TAU * 3.)));
+      c = mix(c, ball, step(bd, .21));
+      c = mix(c, vec3(1.), step(length(b - vec2(-.07, .08)), .045));
+      c = mix(c, vec3(.04), smoothstep(.035, .02, abs(bd - .21)));
+      return c;
+    }
+    // A film leader: sweep hand, rings and a cross, flecked with dirt.
     float r = length(q);
     float a = fract(atan(q.x, q.y) / TAU);
     float beat = fract(uTime * .8);
@@ -384,8 +490,66 @@ export const screenFragment = /* glsl */ `
       cglint = smoothstep(.07 * uCrack.z, 0., cr) * (.5 + .5 * n2(cd * 160.));
     }
 
+    // ---- a burst tube: a ragged hole, and what is behind it ----
+    float hole = 0., rho = 9.;
+    vec3 inner = vec3(0.);
+    if (uBreak.x > .001) {
+      vec2 hd = (g - uHoleAt) * vec2(uAspect * .8, 1.);
+      float hr = length(hd), ha = atan(hd.y, hd.x);
+      float turn = fract(ha / TAU + .5);
+      // Fracture runs straight from point to point: long teeth, and smaller ones along them.
+      float k = turn * 11., ki = floor(k);
+      float k2 = turn * 31., k2i = floor(k2);
+      float rr = mix(h1(vec2(ki, uBreak.y * 53.)), h1(vec2(mod(ki + 1., 11.), uBreak.y * 53.)), k - ki);
+      float jj = mix(h1(vec2(k2i, uBreak.y * 17.)), h1(vec2(mod(k2i + 1., 31.), uBreak.y * 17.)), k2 - k2i);
+      float R = uBreak.x * (.66 + .36 * rr + .13 * (jj - .5));
+      rho = hr / max(R, .001);
+      float aa = max(fwidth(rho), .004);
+      hole = 1. - smoothstep(1. - aa, 1. + aa, rho);
+      vec2 par = vVl.xy / max(vVl.z, .25) / uGlassHalf;
+      float lightAt = smoothstep(.75, -.75, g.y); // the room's light comes in from above and lies on the bottom of things
+      // The funnel: graphite-black glass narrowing back to the neck.
+      vec2 gi = g - par * (.04 + .2 * clamp(1. - rho * rho, 0., 1.));
+      vec2 id = (gi - uHoleAt * .6) * vec2(uAspect * .8, 1.);
+      float ir = length(id);
+      // dark at the bottom of the well, greyer up the sides where the room's light reaches
+      vec3 fun = vec3(.055, .05, .047) * (.6 + .8 * n2(gi * 8. + uBreak.y * 40.)) * (.25 + .75 * lightAt) * (.12 + 1.5 * smoothstep(.15, 1., ir));
+      fun *= .7 + .6 * n2(vec2(atan(id.y, id.x) * 7., ir * 2.5));
+      // the anode button and its lead on the wall of the funnel
+      fun += vec3(.3, .1, .06) * smoothstep(.07, .05, length(id - vec2(.5, .42)));
+      fun = mix(fun, vec3(.004), smoothstep(.22, .18, ir));
+      fun += vec3(.4, .46, .43) * smoothstep(.025, .0, abs(ir - .2)) * (.25 + .75 * lightAt);
+      // The gun at the bottom of the neck: three cathodes, their heaters still orange for a while.
+      for (int n = 0; n < 3; n++) {
+        float an = float(n) * 2.094 + .5;
+        float gd = length(id - vec2(cos(an), sin(an)) * .05);
+        fun = mix(fun, vec3(.16, .15, .14) * (.45 + .8 * lightAt), smoothstep(.038, .03, gd));
+        fun = mix(fun, vec3(.012), smoothstep(.014, .008, gd));
+        fun += vec3(1.5, .45, .08) * uBreak.w * smoothstep(.07, .0, gd) * .7;
+      }
+      // What is left of the shadow mask: a thin steel sheet, torn and hanging in from the rim.
+      vec2 gm = g - par * .03;
+      vec2 md = (gm - uHoleAt) * vec2(uAspect * .8, 1.);
+      float torn = n2(gm * 2.3 + uBreak.y * 31.) + .45 * n2(gm * 6.5 + 3.);
+      float sheetAt = length(md) / max(R, .001) - (.74 + .7 * (torn - .75));
+      float sheet = smoothstep(-.02, .02, sheetAt);
+      float fold = (n2(gm * 5. + 1.) - n2(gm * 5. + vec2(1., 1.14))) * 3.;
+      float slots = .72 + .28 * sin(gm.x * uLines * uAspect * 2.4) * (1. - smoothstep(.15, .5, fwidth(gm.x * uLines * uAspect * 2.4)));
+      vec3 steel = vec3(.1, .095, .09) * slots * clamp(.5 + fold + .6 * lightAt, .15, 1.8);
+      steel += vec3(.42) * smoothstep(.04, .0, abs(sheetAt)) * (.2 + .5 * lightAt);
+      // the sheet throws a shadow on the funnel behind it
+      fun *= 1. - .5 * smoothstep(-.12, .0, sheetAt + par.y * .06);
+      inner = mix(fun, steel, sheet);
+      // Something in there is still live.
+      inner += vec3(.55, .78, 1.) * uBreak.z * (1.6 * exp(-ir * 4.5) + .12);
+      // The broken edge shows how thick the faceplate is: pale green, brightest where it faces up.
+      float facet = h1(vec2(k2i, uBreak.y * 5.));
+      float lip = smoothstep(.915, .955, rho);
+      inner = mix(inner, vec3(.5, .6, .56) * (.08 + .95 * facet * facet) * (.3 + .9 * smoothstep(.7, -.7, sin(ha))), lip);
+    }
+
     // ---- the raster ----
-    vec2 q = g / .94 + shard * .05 * uCrack.z;
+    vec2 q = g * (1. + .045 * dot(g, g)) / .97 + shard * .05 * uCrack.z;
     // degauss: the whole picture swims
     float dg = uMag.x;
     q += dg * vec2(sin(q.y * 7. + uMag.y * 31.) * .06 + sin(uMag.y * 47.) * .03, cos(q.x * 6. + uMag.y * 27.) * .05);
@@ -403,6 +567,9 @@ export const screenFragment = /* glsl */ `
     float band = n2(vec2(li * .045, uFrame * .37));
     float tear = uSig.y * (pow(band, 3.) * 2.2 - .12) * (h1(vec2(li, uFrame)) * .5 + .75);
     q.x += tear + uSig.w * exp(-clamp(1. - q.y, 0., 9.) * 7.) * sin(uFrame * 1.7) * .5;
+    // tracking: a band of lines that have lost their place climbs the picture while it is shaken
+    float track = uSig2.z * smoothstep(.17, 0., abs(fract(q.y * .5 + .5 + uFrame * .023) - .5));
+    q.x += track * (h1(vec2(li, uFrame + 7.)) - .5) * .7;
     // vertical hold: the frame slides, with the blanking bar between pictures
     float fy = fract(q.y * .5 + .5 + uSig.x);
     float vbar = smoothstep(.035, .02, min(fy, 1. - fy));
@@ -415,14 +582,16 @@ export const screenFragment = /* glsl */ `
     } else {
       col = vec3(picture(q - vec2(conv, 0.), uChan).r, picture(q, uChan).g, picture(q + vec2(conv, conv * .5), uChan).b);
     }
+    if (uMono < .5) col = mix(vec3(dot(col, vec3(.3, .59, .11))), col, uSig2.y);
     col *= 1. - vbar;
     col += vbar * smoothstep(.012, .0, abs(min(fy, 1. - fy) - .028)) * .5;
     // snow: every field a fresh throw of the dice, smeared along the line
     vec2 cell = vec2(floor((q.x * .5 + .5) * uLines * uAspect * .8), li);
     float snow = mix(h1(cell + uFrame * vec2(13.7, 7.3)), h1(cell + vec2(1., 0.) + uFrame * vec2(13.7, 7.3)), .5);
     snow = snow * snow * 1.5;
-    float snowMix = clamp(uSig.z + abs(tear) * 6., 0., 1.);
+    float snowMix = clamp(uSig.z + abs(tear) * 2.2 + track * .8, 0., 1.);
     col = mix(col, vec3(snow), snowMix);
+    col *= 1. - uSig2.x;
     // hum bar drifting up the picture
     col *= 1. - .12 * uSig.w * (.5 + .5 * sin(q.y * 3. + uTime * 4.));
 
@@ -437,7 +606,7 @@ export const screenFragment = /* glsl */ `
       // a tube not yet warm is dim and reddish
       col *= mix(vec3(1.05, .62, .5), vec3(1.), uPower.w);
     }
-    col *= uPower.z * inside;
+    col *= uPower.z * inside * 1.25;
     // the collapsing raster concentrates the whole beam in a line, then a spot
     float squeeze = 1. / sqrt(max(uPower.x * uPower.y, .0004));
     col *= min(squeeze, 9.);
@@ -446,7 +615,7 @@ export const screenFragment = /* glsl */ `
     float fw = fwidth(line);
     float scan = .5 + .5 * cos(line * TAU);
     float lum = dot(col, vec3(.3, .59, .11));
-    col *= mix(1., mix(.42, 1., scan) * 1.3, (1. - smoothstep(.3, .75, fw)) * (1. - .45 * clamp(lum, 0., 1.)));
+    col *= mix(1., mix(.2, 1., scan) * 1.5, (1. - smoothstep(.3, .75, fw)) * (1. - .3 * clamp(lum, 0., 1.)));
     if (uMono < .5) {
       float tx = raster.x * uLines * uAspect * 1.5;
       float tw = fwidth(tx);
@@ -468,7 +637,7 @@ export const screenFragment = /* glsl */ `
     // ---- the glass in front of it ----
     vec3 body = roomLight(N, vec3(.028, .034, .031));
     float dustn = n2(g * 70.) * .6 + n2(g * 9. + 4.) * .6;
-    float film = .25 + .5 * dustn + .7 * smoothstep(.55, 1.05, max(abs(g.x), abs(g.y)));
+    float film = .15 + .4 * dustn + .7 * smoothstep(.55, 1.05, max(abs(g.x), abs(g.y)));
     // a hand once wiped an arc through the dust
     float wipe = smoothstep(.2, .0, abs(length(g - vec2(.5, -1.3)) - 1.15 + .1 * n2(g * 5.))) * step(g.x, .6);
     film *= 1. - .6 * wipe;
@@ -491,8 +660,102 @@ export const screenFragment = /* glsl */ `
     col = mix(col, vec3(.02), cline * .55);
     col += vec3(.75, .8, .78) * (cline * catchLight * .55 + cglint * .8) * (.4 + env * .25);
     col += shard * shard * 1.2 * vec3(.08, .1, .09) * uCrack.z;
-    col += uFlash * vec3(.75, .85, 1.);
+    col = mix(col, inner, hole);
+    col += vec3(.7, .9, 1.) * uHeal * (smoothstep(.07, 0., abs(rho - 1.)) + .25 * smoothstep(.3, 0., abs(rho - 1.)));
+    col += uFlash * vec3(.8, .9, 1.) * 2.4;
     gl_FragColor = vec4(col, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+// A soft bloom round a lit tube: drawn over the set, added to it.
+export const haloVertex = /* glsl */ `
+  varying vec2 vP;
+  void main(){
+    vP = uv * 2. - 1.;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  }
+`;
+export const haloFragment = /* glsl */ `
+  uniform vec3 uCol;
+  uniform float uSpread; // the plane is this many times the size of the screen
+  varying vec2 vP;
+  void main(){
+    vec2 d = max(abs(vP) * uSpread - 1., 0.);
+    float r = length(d);
+    float a = (r > 0. ? exp(-r * 3.2) * .5 : .13) * (1. - smoothstep(uSpread * .55 - 1., uSpread - 1., r));
+    gl_FragColor = vec4(uCol * a, 1.);
+  }
+`;
+
+// Tube glass in pieces: smoked, thick, pale green at its edges, and a mirror to the light overhead.
+export const shardVertex = /* glsl */ `
+  attribute vec2 iLook; // seed, fade
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec2 vLook;
+  float hs(float n){ return fract(sin(n * 91.7) * 43758.5453); }
+  void main(){
+    vUv = uv; vLook = iLook;
+    float id = uv.x + uv.y * 2. + iLook.x * 37.;
+    vec3 p = position;
+    p.xy += (vec2(hs(id), hs(id + 5.3)) - .5) * .6;
+    // half of them are three-cornered: one corner is drawn in along the edge
+    if (iLook.x > .5 && uv.x > .5 && uv.y > .5) p.xy = mix(p.xy, vec2(-.5, .5), .8);
+    mat4 m = modelMatrix * instanceMatrix;
+    vN = normalize(m[2].xyz);
+    vec4 w = m * vec4(p, 1.);
+    vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+export const shardFragment = /* glsl */ `
+  uniform vec3 uTube; // light from the screens
+  varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec2 vLook;
+  ${common}
+  void main(){
+    vec3 N = normalize(vN);
+    vec3 V = normalize(cameraPosition - vW);
+    if (dot(N, V) < 0.) N = -N;
+    float e = min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y));
+    float rim = 1. - smoothstep(0., .11, e);
+    // the break is shell-shaped: ripples run in from the edge
+    vec3 Nf = normalize(N + .3 * rim * vec3(sin(vUv.x * 21. + vLook.x * 40.), 0., sin(vUv.y * 17. + vLook.x * 9.)));
+    vec3 R = reflect(-V, Nf);
+    float F = .06 + .94 * pow(1. - max(dot(N, V), 0.), 5.);
+    vec3 env = roomEnv(vW, R, .05);
+    vec3 col = roomLight(N, mix(vec3(.07, .1, .09), vec3(.5, .8, .68), rim));
+    col += env * (F + .06 + .3 * rim) + uTube * (.15 + .5 * rim);
+    float a = vLook.y * clamp(.5 + .45 * rim + F + max(env.g - 1., 0.) * .4, 0., 1.);
+    gl_FragColor = vec4(col, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+// Sparks: each a short streak along the way it is going.
+export const sparkVertex = /* glsl */ `
+  attribute vec3 iPos; attribute vec3 iVel; attribute vec2 iLook; // heat, width
+  varying vec2 vUv; varying float vHeat;
+  void main(){
+    vUv = position.xy * 2.; vHeat = iLook.x;
+    vec4 a = viewMatrix * vec4(iPos, 1.);
+    vec4 b = viewMatrix * vec4(iPos - iVel * .06, 1.);
+    vec2 dir = a.xy - b.xy;
+    float len = length(dir);
+    dir = len > 1e-5 ? dir / len : vec2(0., 1.);
+    vec4 mv = mix(b, a, position.x + .5);
+    mv.xy += (vec2(-dir.y, dir.x) * position.y * 2. + dir * position.x * 2.) * iLook.y;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+export const sparkFragment = /* glsl */ `
+  varying vec2 vUv; varying float vHeat;
+  void main(){
+    float across = 1. - abs(vUv.y);
+    float along = smoothstep(-1., .5, vUv.x) * smoothstep(1., .8, vUv.x);
+    float core = across * across * along;
+    vec3 col = mix(vec3(1.9, .26, .0), vec3(4., 2.9, 1.3), core * vHeat);
+    gl_FragColor = vec4(col, min(1., across * along * 1.6) * min(1., vHeat * 2.5));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

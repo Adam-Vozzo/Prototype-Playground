@@ -9,41 +9,65 @@
 //
 // Three cables are simulated as ropes for drawing: one to each upper set, and the console's own
 // mains lead, which hangs free with its plug on the end.
+//
+// Every set has a picture tube, and a tube is a big glass bottle with nothing in it. Hit hard
+// enough (the body into a wall, a loose set into the room or into another set, or one knock too
+// many in a short while) it IMPLODES: the sim says which, the skin does the glass. A dead tube
+// is replaced after a while, so the stack always comes back.
 import { Quaternion, Vector3 } from 'three';
 
 export const SETS = 3;
 export const SEATED = 0, LOOSE = 1, HAUL = 2;
 
+/** The sets are modelled at this fraction of the size they are in the room. */
+export const SCALE = 1.2;
+const scaled = (x: number, y: number, z: number) => new Vector3(x, y, z).multiplyScalar(SCALE);
+/** Half extents of each set as modelled (crtMesh.ts builds at this size). */
+export const UNIT_HALF = [new Vector3(0.375, 0.235, 0.225), new Vector3(0.28, 0.2, 0.21), new Vector3(0.178, 0.142, 0.155)];
 /** Collision half extents of each set (console, middle, portable), room units. */
-export const SET_HALF = [new Vector3(0.375, 0.235, 0.225), new Vector3(0.28, 0.2, 0.21), new Vector3(0.178, 0.142, 0.155)];
+export const SET_HALF = UNIT_HALF.map((h) => h.clone().multiplyScalar(SCALE));
 /** Where each set sits in the stack's own frame (origin = the body's centre). */
 export const SET_HOME = [
-  new Vector3(0, -0.342, 0),
-  new Vector3(0.028, 0.093, -0.006),
-  new Vector3(-0.05, 0.435, 0.012),
+  scaled(0, -0.342, 0),
+  scaled(-0.05, 0.093, -0.004),
+  scaled(0.012, 0.435, 0.014),
 ];
-/** Each set is put down a little crooked: yaw, radians, in the frame of the set below. */
-export const SET_YAW = [0, 0.085, -0.16];
+/** Each set is put down crooked: yaw, radians, in the frame of the set below. */
+export const SET_YAW = [0, 0.13, -0.27];
 
 export const ROPES = 3;
 export const ROPE_NODES = 12;
 /** Longest reach of each upper set's cable, from the console's back to the set's back. */
-const CABLE = [0, 0.74, 1.02];
-const ROPE_LENGTH = [0.4, CABLE[1] * 1.04, CABLE[2] * 1.04];
+const CABLE = [0, 0.74 * SCALE, 1.02 * SCALE];
+const ROPE_LENGTH = [0.4 * SCALE, CABLE[1] * 1.04, CABLE[2] * 1.04];
 /** Rope ends, in the local frame of the set they are fixed to. Rope 0 is the mains lead. */
-const ROPE_FROM = [new Vector3(0.05, -0.13, -0.228), new Vector3(-0.2, -0.05, -0.228), new Vector3(0.23, 0.02, -0.228)];
-const ROPE_TO = [null, new Vector3(0.06, -0.06, -0.212), new Vector3(-0.03, -0.04, -0.157)];
+const ROPE_FROM = [scaled(0.05, -0.13, -0.228), scaled(-0.2, -0.05, -0.228), scaled(0.23, 0.02, -0.228)];
+const ROPE_TO = [null, scaled(0.06, -0.06, -0.212), scaled(-0.03, -0.04, -0.157)];
 
 const GRAVITY = 7.5;
-const LOOSE_AT = [Infinity, 4.2, 2.9]; // body impact speed that throws the set off
-const BREAK_SLIDE = [0, 0.21, 0.17]; // sideways slip at which a set falls off the one below
-const BREAK_LIFT = [0, 0.16, 0.13];
+const LOOSE_AT = [Infinity, 3.7, 2.7]; // body impact speed that throws the set off
+const BREAK_SLIDE = [0, 0.21 * SCALE, 0.17 * SCALE]; // sideways slip at which a set falls off the one below
+const BREAK_LIFT = [0, 0.16 * SCALE, 0.13 * SCALE];
 const AXES = ['x', 'y', 'z'] as const;
+
+/** The stack into a wall at this speed breaks one tube; each IMPLODE_MORE on top, another. */
+export const IMPLODE_AT = 2.45;
+export const IMPLODE_MORE = 1.3;
+/** A loose set breaks its own tube when it lands this hard. */
+export const IMPLODE_LOOSE = 3.4;
+/** Knocks short of that add up (speed over STRESS_FROM each); at STRESS_LIMIT a tube goes anyway. */
+const STRESS_FROM = 1.3, STRESS_LIMIT = 2.2, STRESS_FADE = 0.3;
+/** How far a hauled set is lifted clear before it is lowered onto its seat. */
+const HAUL_LIFT = 0.3 * SCALE;
+/** How far out from its seat's centre a set is held while it is lifted past the stack. */
+const HAUL_CLEAR = [0, (0.375 + 0.28) * SCALE, (0.375 + 0.178) * SCALE];
+const HAUL_PATIENCE = 5;
 
 export interface CrtEvent {
   /** 'clunk' a set hit the room; 'knock' it hit another set; 'loose' it came off the stack
-   * (its plug is out); 'seat' it was put back. */
-  kind: 'clunk' | 'knock' | 'loose' | 'seat';
+   * (its plug is out); 'seat' it was put back; 'implode' its tube burst (normal = the way its
+   * screen faces, point = its centre); 'renew' the dead tube was replaced. */
+  kind: 'clunk' | 'knock' | 'loose' | 'seat' | 'implode' | 'renew';
   set: number;
   point: Vector3;
   /** Into the room for a clunk; from the other set for a knock. */
@@ -65,6 +89,8 @@ function makeSet(i: number) {
     clock: 0, haulAt: 0, grace: 0, cool: 0, knockCool: 0,
     /** Sideways slip and lift from its seat, for the skin (rattle, dust). */
     slip: 0,
+    /** The tube: burst and waiting for a new one, seconds left of that, and what it has taken lately. */
+    dead: false, deadFor: 0, stress: 0,
     inertia: (h.x * h.x + h.y * h.y + h.z * h.z) / 3,
     rel: new Vector3(), relQ: new Quaternion(),
   };
@@ -86,16 +112,19 @@ export function crtSim(random: () => number = Math.random) {
   const ropePrev = new Float32Array(ROPES * ROPE_NODES * 3);
   /** Velocity the dangling sets hand back to the body this step. The caller applies and clears it. */
   const pull = new Vector3();
-  const events: CrtEvent[] = Array.from({ length: 16 }, () => ({
+  const events: CrtEvent[] = Array.from({ length: 24 }, () => ({
     kind: 'clunk' as const, set: 0, point: new Vector3(), normal: new Vector3(), speed: 0, front: false,
   }));
-  const state = { eventCount: 0, seeded: false };
+  /** shake: how hard the console is being thrown about right now (0 still .. about 1.5), from its
+   * own acceleration and turning. It is what upsets vertical hold. */
+  const state = { eventCount: 0, seeded: false, shake: 0 };
+  const lastV = new Vector3();
 
   const a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3(), e = new Vector3();
   const up = new Vector3(), r = new Vector3(), n = new Vector3(), vc = new Vector3(), t = new Vector3();
   const qa = new Quaternion(), qb = new Quaternion();
   const prevPos = new Vector3(), prevQuat = new Quaternion();
-  const corner = new Vector3();
+  const corner = new Vector3(), face = new Vector3();
 
   function emit(kind: CrtEvent['kind'], set: number, point: Vector3, normal: Vector3, speed: number, front = false) {
     if (state.eventCount >= events.length) return;
@@ -140,6 +169,9 @@ export function crtSim(random: () => number = Math.random) {
       s.v.set(0, 0, 0); s.w.set(0, 0, 0);
       s.state = SEATED; s.hold = 1; s.clock = s.grace = s.cool = s.knockCool = s.slip = 0;
     }
+    for (const s of sets) { s.dead = false; s.deadFor = 0; s.stress = 0; }
+    lastV.set(0, 0, 0);
+    state.shake = 0;
     for (let k = 0; k < ROPES; k++) placeRope(k);
     prevPos.copy(pos); prevQuat.copy(quat);
     pull.set(0, 0, 0);
@@ -160,12 +192,48 @@ export function crtSim(random: () => number = Math.random) {
     }
   }
 
+  /** Burst set `i`'s tube, if it still has one. */
+  function implode(i: number, speed: number) {
+    const s = sets[i];
+    if (s.dead) return false;
+    s.dead = true;
+    s.deadFor = 5.5 + random() * 2.5;
+    s.stress = 0;
+    emit('implode', i, s.p, face.set(0, 0, 1).applyQuaternion(s.q), speed);
+    return true;
+  }
+
+  /** The whole stack took a blow of `speed`; `lean` > 0 favours the top of it, < 0 the bottom. */
+  function shock(speed: number, lean: number) {
+    let burst = speed >= IMPLODE_AT ? 1 + Math.floor((speed - IMPLODE_AT) / IMPLODE_MORE) : 0;
+    for (let i = 0; i < SETS; i++) {
+      const s = sets[i];
+      // A set that is off the stack is not being hit by this.
+      if (s.dead || (i && s.state !== SEATED)) continue;
+      s.stress += Math.max(0, speed - STRESS_FROM);
+      if (!burst && s.stress > STRESS_LIMIT) burst = 1;
+    }
+    for (; burst > 0; burst--) {
+      let pick = -1, best = -Infinity;
+      for (let i = 0; i < SETS; i++) {
+        const s = sets[i];
+        if (s.dead || (i && s.state !== SEATED)) continue;
+        const score = random() + 0.35 * s.stress + lean * (i - 1) * 0.6;
+        if (score > best) { best = score; pick = i; }
+      }
+      if (pick < 0) return;
+      implode(pick, speed);
+    }
+  }
+
   /**
    * The body struck a wall. `normal` points back into the room, `speed` is the speed into the
    * wall, `tangent` the sliding velocity. Everything on the console jumps; hard enough and sets
    * come off, the top one first.
    */
   function knock(normal: Vector3, speed: number, tangent: Vector3) {
+    // Dropped on the floor it is the console that takes it; into the ceiling, the portable.
+    shock(speed, -normal.y);
     for (let i = 1; i < SETS; i++) {
       const s = sets[i];
       if (s.state === HAUL) { s.state = LOOSE; s.hold = 0; s.clock = 0; s.haulAt = 1.2 + random(); }
@@ -224,7 +292,13 @@ export function crtSim(random: () => number = Math.random) {
       if (into > 0.7 && s.cool <= 0) {
         s.cool = 0.14;
         c.copy(s.p).add(r).setComponent(ax, side * lim);
-        emit('clunk', i, c, n, into, ax === 2 && side > 0);
+        const front = ax === 2 && side > 0;
+        emit('clunk', i, c, n, into, front);
+        // Nothing breaks against the open front.
+        if (!front && s.state === LOOSE) {
+          s.stress += Math.max(0, into - STRESS_FROM);
+          if (into > IMPLODE_LOOSE || s.stress > STRESS_LIMIT) implode(i, into);
+        }
       }
       const j = impulse(s, r, n, into, into > 0.9 ? 0.24 : 0);
       // Dry friction along the wall, at the same point.
@@ -248,8 +322,11 @@ export function crtSim(random: () => number = Math.random) {
     for (let pass = 0; pass < 2; pass++) {
       const A = pass ? other : s, B = pass ? s : other, hA = pass ? ho : hs, hB = pass ? hs : ho;
       qa.copy(B.q).invert();
-      for (let k = 0; k < 8; k++) {
-        corner.set(k & 1 ? hA.x : -hA.x, k & 2 ? hA.y : -hA.y, k & 4 ? hA.z : -hA.z).applyQuaternion(A.q).add(A.p);
+      // Corners, the middles of edges and the middles of faces: two boxes crossed like a plus
+      // have no corner inside each other.
+      for (let k = 0; k < 27; k++) {
+        if (k === 13) continue;
+        corner.set(((k % 3) - 1) * hA.x, ((Math.floor(k / 3) % 3) - 1) * hA.y, (Math.floor(k / 9) - 1) * hA.z).applyQuaternion(A.q).add(A.p);
         b.copy(corner).sub(B.p).applyQuaternion(qa);
         const px = hB.x - Math.abs(b.x), py = hB.y - Math.abs(b.y), pz = hB.z - Math.abs(b.z);
         if (px <= 0 || py <= 0 || pz <= 0) continue;
@@ -264,7 +341,7 @@ export function crtSim(random: () => number = Math.random) {
       }
     }
     if (!deep) return;
-    s.p.addScaledVector(d, Math.min(deep, 0.03));
+    s.p.addScaledVector(d, Math.min(deep, 0.06));
     r.subVectors(e, s.p);
     vc.crossVectors(s.w, r).add(s.v);
     a.subVectors(e, other.p);
@@ -274,11 +351,18 @@ export function crtSim(random: () => number = Math.random) {
     if (closing > 0.6 && s.knockCool <= 0) {
       s.knockCool = 0.16;
       emit('knock', i, e, d, closing);
+      // A set that is falling can break itself, and what it lands on; one being lifted back cannot.
+      if (s.state === LOOSE) {
+        s.stress += Math.max(0, closing - STRESS_FROM);
+        if (closing > IMPLODE_LOOSE || s.stress > STRESS_LIMIT) implode(i, closing);
+        if (closing > IMPLODE_LOOSE + 0.9) implode(o, closing);
+      }
     }
     impulse(s, r, d, closing, 0.2);
     s.w.multiplyScalar(0.96);
     // The set it landed on feels it too.
-    if (o > 0 && other.state === SEATED) other.v.addScaledVector(d, -closing * 0.22);
+    // (a set being lifted back is handled with more care than one that is falling)
+    if (o > 0 && other.state === SEATED) { if (s.state === LOOSE) other.v.addScaledVector(d, -closing * 0.22); }
     else if (o === 0) pull.addScaledVector(d, -closing * 0.035);
   }
 
@@ -352,6 +436,18 @@ export function crtSim(random: () => number = Math.random) {
     if (qa.w < 0) qa.set(-qa.x, -qa.y, -qa.z, -qa.w);
     s0.w.set(qa.x, qa.y, qa.z).multiplyScalar(2 / dt);
     prevPos.copy(pos); prevQuat.copy(quat);
+    // Its velocity, smoothed over a few steps: pressed against a wall it chatters, and that is not shaking.
+    c.copy(lastV);
+    lastV.lerp(s0.v, Math.min(1, dt * 22));
+    const jerk = Math.min(40, c.sub(lastV).length() / dt) / 20 + Math.min(12, s0.w.length()) / 7;
+    state.shake += (Math.min(1.5, jerk) - state.shake) * Math.min(1, dt * (jerk > state.shake ? 9 : 2.6));
+    for (let i = 0; i < SETS; i++) {
+      const s = sets[i];
+      s.stress *= 1 - STRESS_FADE * dt;
+      if (!s.dead) continue;
+      s.deadFor -= dt;
+      if (s.deadFor <= 0) { s.dead = false; s.stress = 0; emit('renew', i, s.p, face.set(0, 0, 1).applyQuaternion(s.q), 0); }
+    }
     s0.q.copy(quat);
     s0.p.copy(SET_HOME[0]).applyQuaternion(quat).add(pos);
     s0.tp.copy(s0.p); s0.tq.copy(quat);
@@ -404,10 +500,24 @@ export function crtSim(random: () => number = Math.random) {
         // Its seat has to be there, and still, before anything pulls it back.
         if (s.clock > s.haulAt && below.state === SEATED) { s.state = HAUL; s.clock = 0; s.hold = 0; }
       } else {
-        // Hauled in on its cable, hand over hand, then set down.
-        s.hold = Math.min(1, s.hold + dt / 0.9);
+        // Hauled in on its cable, hand over hand. It cannot come up through the stack: from below
+        // or beside it, it is swung out clear and lifted first; only once it hangs over its own
+        // seat is it lowered onto it.
+        up.set(0, 1, 0).applyQuaternion(s.tq);
+        const height = -d.dot(up);
+        b.copy(d).addScaledVector(up, height); // sideways, toward the seat
+        const aside = b.length();
+        const over = aside < 0.07 * SCALE && height > -0.02;
+        s.hold = over ? Math.min(1, s.hold + dt / 0.75) : Math.max(Math.min(0.5, s.hold + dt / 1.2), s.hold - dt * 2);
         const k = 5 + 11 * s.hold;
-        a.copy(d).multiplyScalar(k * k);
+        const lift = HAUL_LIFT * (1 - Math.min(1, Math.max(0, (s.hold - 0.5) / 0.45)));
+        a.copy(d).addScaledVector(up, lift);
+        if (!over && height < HAUL_LIFT * 0.55) {
+          // Not high enough to come across yet: hold it out to the side it is on (forward, if it is right underneath).
+          if (aside > 0.03) b.multiplyScalar(-1 / aside); else b.set(0, 0, 1).applyQuaternion(s.tq);
+          a.addScaledVector(b, HAUL_CLEAR[i] - (aside > 0.03 ? aside : 0));
+        }
+        a.multiplyScalar(k * k);
         vc.subVectors(s.v, c);
         a.addScaledVector(vc, -2 * k);
         a.clampLength(0, 34);
@@ -416,9 +526,9 @@ export function crtSim(random: () => number = Math.random) {
         s.w.addScaledVector(e, 110 * s.hold * dt);
         t.subVectors(s.w, below.w);
         s.w.addScaledVector(t, -(1 + 13 * s.hold) * dt);
-        if (s.clock > 2.2) {
-          // Nothing left in the way: guide it the last of the way by hand.
-          const f = Math.min(1, dt * (7 + (s.clock - 2.2) * 45));
+        if (s.clock > HAUL_PATIENCE) {
+          // It has got itself wedged: guide it the last of the way by hand.
+          const f = Math.min(1, dt * (7 + (s.clock - HAUL_PATIENCE) * 45));
           s.p.addScaledVector(d, f);
           s.q.slerp(s.tq, f);
           s.v.lerp(c, f); s.w.lerp(below.w, f);
@@ -446,8 +556,14 @@ export function crtSim(random: () => number = Math.random) {
       const s = sets[i];
       if (s.state !== SEATED) {
         cable(i, dt);
-        if (s.state === LOOSE || s.hold < 0.35) {
-          for (let o = 0; o < SETS; o++) if (o !== i && sets[o].state !== HAUL) boxes(i, o);
+        // A set on its way back still cannot pass through the others; only its own seat lets it
+        // down the last of the way.
+        if (s.state === LOOSE || s.clock < HAUL_PATIENCE) {
+          for (let o = 0; o < SETS; o++) {
+            if (o === i || sets[o].state === HAUL) continue;
+            if (s.state === HAUL && s.hold > 0.8 && o === i - 1) continue;
+            boxes(i, o);
+          }
         }
       }
       walls(i, half, dt);
@@ -455,7 +571,7 @@ export function crtSim(random: () => number = Math.random) {
     ropes(dt, half);
   }
 
-  return { sets, rope, pull, events, state, reset, step, knock, loosen };
+  return { sets, rope, pull, events, state, reset, step, knock, loosen, implode };
 }
 
 export type CrtSim = ReturnType<typeof crtSim>;

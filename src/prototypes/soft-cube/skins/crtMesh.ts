@@ -4,7 +4,7 @@
 // one shader can draw veneer, plastic, cloth, knurled knobs, vents and chrome.
 import * as THREE from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SET_HALF } from './crtSim';
+import { UNIT_HALF } from './crtSim';
 
 export const M = { CASE: 0, BEZEL: 1, FASCIA: 2, KNOB: 3, GRILLE: 4, BACK: 5, CHROME: 6, FOOT: 7, BUTTON: 8, ANTENNA: 9 } as const;
 
@@ -156,7 +156,7 @@ export const ANTENNA_LENGTH = 0.36;
 
 export function setGeometry(kind: number): { body: THREE.BufferGeometry; screen: THREE.BufferGeometry } {
   const b = new Builder();
-  const h = SET_HALF[kind], s = SCREENS[kind];
+  const h = UNIT_HALF[kind], s = SCREENS[kind];
   const T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
   if (kind === 0) {
     // ---- the console: veneered cabinet, cloth grille, two big dials, stubby tapered legs ----
