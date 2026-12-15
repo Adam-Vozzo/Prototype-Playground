@@ -22,10 +22,10 @@ const DENTS = 4;
 const WALL_EPS = 0.0015;
 // Local recovery springs (rad/s, damping ratio). The body's jelly is 15 rad/s: these are
 // deliberately quicker, so the surface reads as a second, finer layer of softness.
-const PATCH_FREQ = 24;
-const PATCH_DAMP = 0.5;
-const DENT_FREQ = 30;
-const DENT_DAMP = 0.3;
+const PATCH_FREQ = 13;
+const PATCH_DAMP = 0.42;
+const DENT_FREQ = 17;
+const DENT_DAMP = 0.26;
 /** One texture tile covers this many room units, so the grain has a physical size. */
 const GRAIN_TILE = 0.45;
 
@@ -146,7 +146,7 @@ vec3 softDeform(vec3 p) {
     // just behind the contact. Keep the falloff smooth at the wall.
     float t = max(-s, 0.0) / uBulgeLen;
     float spread = (0.65 + 0.65 * t + 1.4 * t * t) * exp(-t * (1.0 + 0.34 * t));
-    b += (q - u * along) * (clamp(uBulge * uPress[i], -0.06, 0.34) * spread);
+    b += (q - u * along) * (clamp(uBulge * uPress[i], -0.08, 0.5) * spread);
   }
   q = b;
   // Then nothing may pass the wall: a clamp with a soft shoulder, never beyond the plane.
@@ -243,15 +243,15 @@ export default {
     });
 
     const inner = size / 2 - radius;
-    const dentRadius = 0.2 * size;
+    const dentRadius = 0.27 * size;
     const uniforms = {
       uPatch: { value: Array.from({ length: PATCHES }, (_, i) => new THREE.Vector4(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, size)) },
       uPress: { value: new Float32Array(PATCHES) },
       uDent: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) },
       uDentDir: { value: Array.from({ length: DENTS }, () => new THREE.Vector3(0, 1, 0)) },
       uDentInvR2: { value: 1 / (dentRadius * dentRadius) },
-      uBulge: { value: 2.55 / size },
-      uBulgeLen: { value: 0.16 * size },
+      uBulge: { value: 3.3 / size },
+      uBulgeLen: { value: 0.2 * size },
       uSoftOn: { value: 0 },
       uDentVel: { value: new Float32Array(DENTS) },
     };
@@ -279,7 +279,7 @@ export default {
           float softRim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.6);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .55, .4) * softRim * .3;`);
     };
-    material.customProgramCacheKey = () => 'soft-cube-soft-local-3';
+    material.customProgramCacheKey = () => 'soft-cube-soft-local-4';
 
     const patches: Patch[] = Array.from({ length: PATCHES }, (_, i) => ({
       u: new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0),
@@ -294,8 +294,14 @@ export default {
 
     // A softer skin than the default: it sinks into what it hits, deeper the faster it lands,
     // and leaves more of the squash to the local contact patch than to the whole body.
-    feel.sink = 0.17;
-    feel.squash = 0.7;
+    // Marshmallow-soft: it gives a long way, wobbles low and slow, and barely bounces.
+    feel.sink = 0.3;
+    feel.squash = 1.15;
+    feel.jellyFreq = 9.5;
+    feel.jellyDamp = 0.17;
+    feel.stretch = 0.085;
+    feel.maxStrain = 0.55;
+    feel.restitution = 0.3;
     let sinkEnv = 0;
 
     return {
@@ -304,7 +310,7 @@ export default {
       fixedUpdate({ dt, body }) {
         const fast = Math.min(1, body.vel.length() / 5);
         sinkEnv = fast > sinkEnv ? fast : sinkEnv + (fast - sinkEnv) * (1 - Math.exp(-dt / 0.25));
-        feel.sink = 0.17 + 0.075 * sinkEnv;
+        feel.sink = 0.3 + 0.14 * sinkEnv;
       },
       update({ dt, body, reducedMotion }) {
         // Reduced motion: the surface still gives and recovers, but without the wobble.
@@ -354,7 +360,7 @@ export default {
           const impulse = hit.impulse;
           if (impulse < 0.5) continue;
           const t = Math.min(1, Math.max(0, (impulse - 0.5) / 5));
-          const depth = size * (0.05 + 0.075 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 1.5);
+          const depth = size * (0.075 + 0.11 * t * t * (3 - 2 * t)) * Math.min(1, impulse / 1.5);
           let slot = 0;
           for (let i = 1; i < DENTS - 1; i++) {
             if (Math.abs(dents[i].a) + Math.abs(dents[i].v) * 0.02 < Math.abs(dents[slot].a) + Math.abs(dents[slot].v) * 0.02) slot = i;
@@ -374,7 +380,7 @@ export default {
         }
         for (let i = 0; i < DENTS; i++) {
           const dent = dents[i];
-          const target = finger && i === DENTS - 1 ? 0.085 * size : 0;
+          const target = finger && i === DENTS - 1 ? 0.15 * size : 0;
           if (!target && dent.a === 0 && dent.v === 0) continue;
           spring.value = dent.a - target;
           spring.vel = dent.v;
