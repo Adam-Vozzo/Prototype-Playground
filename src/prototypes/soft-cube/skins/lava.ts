@@ -909,6 +909,7 @@ export default {
     const u = material.uniforms;
     return {
       object: mesh,
+      shadowRound: 0.25, // fixed: its sink changes with speed, and the shadow should not change shape with it
       color,
       glow,
       shadow: 0.5,

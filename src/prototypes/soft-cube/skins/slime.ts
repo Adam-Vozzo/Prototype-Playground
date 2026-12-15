@@ -769,6 +769,7 @@ export default {
 
     return {
       object: mesh,
+      shadowRound: 0.75, // fixed: its sink changes with speed, and the shadow should not change shape with it
       color,
       shadow: 0.72,
 

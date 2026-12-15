@@ -759,6 +759,7 @@ export const mount: MountFn = (root, { slug, signal }) => {
       (room.uniforms.uGlow.value as THREE.Vector3).copy(skin.glow ?? NO_GLOW);
       room.uniforms.uShadowK.value = skin.shadow ?? 1;
       (room.uniforms.uBoxRad.value as THREE.Vector3).setScalar((CUBE_SIZE / 2) * (skin.shadowSize ?? 1));
+      room.uniforms.uBoxRound.value = Math.min(0.8, Math.max(0, skin.shadowRound ?? body.feel.sink * 4));
       if (room.uniforms.uCaustic) room.uniforms.uCaustic.value = skin.caustic ?? 0;
     }
     boxInv.copy(body.matrix).invert();

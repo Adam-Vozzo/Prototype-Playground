@@ -41,6 +41,7 @@ uniform vec3 uAmbient;
 uniform vec3 uBounce;    // light bounced off the lit floor
 uniform mat4 uBoxInv;    // world -> cube space
 uniform vec3 uBoxRad;    // cube half size
+uniform float uBoxRound;  // 0 a sharp box .. 1 nearly a ball: how round the material's shadow is
 uniform vec3 uBoxPos;    // cube centre
 uniform float uBoxReach; // radius of a sphere that always contains it
 uniform float uBoxOn;    // 0 while baking the environment map
@@ -112,7 +113,23 @@ float panelWeight(vec3 L, vec3 N) {
 // shrunk by half of that, so the feathered edge straddles the true silhouette.
 float boxVis(vec3 ro, vec3 rd, vec3 rad, float spacing) {
   float tm = clamp(-dot(ro, rd) / max(dot(rd, rd), 1e-6), 0.0, 1.0);
-  float soft = max(spacing * tm * 1.15, 0.006);
+  float soft = max(spacing * tm * 1.15, mix(0.006, 0.035, uBoxRound));
+  if (uBoxRound > 0.01) {
+    // A blob, not a box: find the ray's nearest pass to a rounded box by stepping between the
+    // ray and the box's core (both convex, so this closes in on the true gap).
+    float R = uBoxRound * min(rad.x, min(rad.y, rad.z));
+    vec3 core = rad - R;
+    float len2 = max(dot(rd, rd), 1e-6);
+    float t = tm;
+    vec3 q = vec3(0.0);
+    for (int i = 0; i < 3; i++) {
+      vec3 p = ro + rd * t;
+      q = max(abs(p) - core, 0.0);
+      t = clamp(dot(p - sign(p) * q - ro, rd) / len2, 0.0, 1.0);
+    }
+    q = max(abs(ro + rd * t) - core, 0.0);
+    return clamp((length(q) - R) / soft + 0.5, 0.0, 1.0);
+  }
   vec3 r = max(rad - 0.5 * soft, rad * 0.35);
   rd += (1.0 - step(1e-6, abs(rd))) * 1e-6;
   vec3 m = 1.0 / rd;
@@ -260,7 +277,7 @@ void main() {
   // The cube is rounded: only the rounded volume counts as covered, and the sliver between it
   // and the sharp corner fades out instead of printing a hard chip beside the silhouette.
   float edge = max(max(abs(pB.x) - rad.x, abs(pB.y) - rad.y), abs(pB.z) - rad.z);
-  float rr = 0.4 * min(rad.x, min(rad.y, rad.z));
+  float rr = (0.4 + 0.45 * uBoxRound) * min(rad.x, min(rad.y, rad.z));
   float dRound = length(max(abs(pB) - (rad - rr), 0.0)) - rr;
   float occIn = 1.0 - 0.55 * smoothstep(0.0, 0.35 * rr, dRound);
   // Bridge the sharp box boundary, where the solid angle is singular.
@@ -469,6 +486,7 @@ export function createRoom(cubeColor: THREE.Color, cubeHalf: number): Room {
     uBounce: { value: new THREE.Vector3() },
     uBoxInv: { value: new THREE.Matrix4() },
     uBoxRad: { value: new THREE.Vector3(cubeHalf, cubeHalf, cubeHalf) },
+    uBoxRound: { value: 0 },
     uBoxPos: { value: new THREE.Vector3() },
     uBoxReach: { value: cubeHalf * 1.732 * 1.45 },
     uBoxOn: { value: 1 },
