@@ -19,8 +19,14 @@ for looking at; measurements are taken on the 1x files. The longer note beside e
 sheet: it belongs to `../CREATURES.md`, is painted by `ref5_creatures.py` with the same library, and
 is not one of the room frames. `ref-7-tide-strip` is five panels of ref-6's room, painted by
 `ref7_tidestrip.py`; its numbers are in its own section below. The creature sheet's flood strip
-still paints a dim pool round two bead-strings under the water, from before R15; that panel's water
-is its own setting and not the rule (`../ART_BIBLE.md` section 6).
+(x 108-318, y 92-178) was painted again under R15 in round 3 (R16): no pool under the water (the
+224 px of V1 and V2 round the bead-strings and the Caisson's gut lamps are gone), each bead with
+its V2 halo (`eblib.wet_food_r16`, the engine's `floraNear`), no bloom on wet pixels, and the
+player under water twice, a flat K1 body with its sac lit lying on its halo of lit water
+(`eblib.organ_halo_wet`, radius 6 + 10 x glow, never under 12 px): at an ember (sac one O1 pixel,
+halo 12 px) with its sac at (181, 114), and at full glow (halo 16 px) with its sac at (210, 123),
+the painted target for R16's "the player is always findable". The sheet's other three panels are
+unchanged to the pixel. It is saved as palette PNGs.
 
 The engine room each frame is compared with (RULINGS R1, R16; `tools/ecosystem-world/scenarios.json`
 `compares`): ref-1 r11 at low tide, ref-2 r12 at flood, ref-3 r20, ref-4 r00 (the den room, measured

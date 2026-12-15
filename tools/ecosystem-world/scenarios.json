@@ -141,10 +141,11 @@
    ],
    "glow": 1,
    "kind": "low",
-   "note": "ref-1 is r11 at low tide, glow 1 (R1). Round 2 (AD8): staged from the seed with no spawn, so the gallery's own Lintel stands where the sim put it",
+   "note": "ref-1 is r11 at low tide, glow 1 (R1). Round 2 (AD8): staged from the seed with no spawn, so the gallery's own Lintel stands where the sim put it. Round 3 (T4, R16): then on (tide pinned) to the first tick with a Stud grazing and a grazed disc (a site under 0.6) in view, up to 60 s",
    "natural": {
     "t": 20,
-    "wait": 60
+    "wait": 60,
+    "feeding": 3600
    }
   },
   {
@@ -207,10 +208,11 @@
    ],
    "glow": 1,
    "kind": "low",
-   "note": "ref-6 is r02 at low tide (R1, R3). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet)",
+   "note": "ref-6 is r02 at low tide (R1, R3). Round 2 (I2): staged from the seed with no spawn, as ref-1 (straight after a reseed at a pinned tide the world has no stock yet). Round 3 (T4, R16): then on (tide pinned) to the first tick with a Stud grazing and a grazed disc (a site under 0.6) in view, up to 60 s",
    "natural": {
     "t": 20,
-    "wait": 60
+    "wait": 60,
+    "feeding": 3600
    }
   }
  ],
@@ -398,7 +400,7 @@
   ],
   "eat-pry": [
    {
-    "ticks": 1,
+    "ticks": 10,
     "input": {
      "moveX": 1
     }
@@ -803,7 +805,7 @@
   },
   {
    "species": "float",
-   "room": "r31",
+   "room": "r11",
    "tide": "low",
    "script": "idle",
    "frames": 24,
@@ -816,11 +818,13 @@
    },
    "waitFor": {
     "behaviour": 4,
-    "max": 9000
+    "max": 9000,
+    "minLight": 0.3,
+    "lead": 6
    },
    "min": 40,
    "name": "sheet-float-sink",
-   "note": "a sinking Float (fear over 0.6 while blocked): r31 from cycle 1 t 0, clock free; none sinks in r11"
+   "note": "Round 3 (T4): CM6: a sinking Float on lit water (the light field 0.3 or more under it): r11 from cycle 1 t 0, clock free (round 3's r11 Floats sink there; round 2 staged it on r31's dark water); the world replayed from its seed to 6 ticks before it sinks"
   },
   {
    "species": "stud",
@@ -901,7 +905,7 @@
    "scale": 4,
    "natural": {
     "t": 0,
-    "cycle": 3,
+    "cycle": 1,
     "pin": false
    },
    "waitFor": {
@@ -909,7 +913,7 @@
     "max": 5400
    },
    "name": "sheet-lintel-strike-unprompted",
-   "note": "the gallery's own Lintel striking on its own: no spawn, no order (CM8). Polish (I3): from cycle 3 t 0 with the clock free. Under R13 and R15 the Lintel hunts only when hungry (one catch feeds it two tides), so on seed 1 the watched r11 Lintel does not strike at cycle 1's low slack; it strikes about 9 s into cycle 3",
+   "note": "the gallery's own Lintel striking on its own: no spawn, no order (CM8). Polish (I3): from cycle 3 t 0 with the clock free. Under R13 and R15 the Lintel hunts only when hungry (one catch feeds it two tides), so on seed 1 the watched r11 Lintel does not strike at cycle 1's low slack; it strikes about 9 s into cycle 3. Round 3 (I4): from cycle 1 t 0 again: under round 3's economy the r11 Lintel is hungry at cycle 1's low slack (it struck at t 26.6 in the moments run) and not at cycle 3's",
    "tile": [
     11,
     19
@@ -956,7 +960,7 @@
    "tide": "high",
    "script": "idle",
    "frames": 36,
-   "every": 20,
+   "every": 10,
    "cols": 9,
    "scale": 4,
    "natural": {
@@ -964,10 +968,12 @@
     "pin": false
    },
    "name": "sheet-lintel-come-down",
-   "note": "Round 3 (T4): CM6: from the tick the roosting Lintel starts down (behaviour down) in the ebb, clock free (round 2 started at t 178, before the turn: 35 of 35 intervals nearly still)",
+   "note": "Round 3 (T4): CM6: the roosting Lintel coming down: from 20 ticks before it has moved 3 px on its way down (behaviour down) in the ebb, clock free, 36 frames 10 ticks apart (round 2 started at t 178, before the turn: 35 of 35 intervals nearly still); the world replayed from its seed",
    "waitFor": {
     "behaviour": 6,
-    "max": 3600
+    "max": 5400,
+    "moved": 3,
+    "lead": 20
    }
   },
   {
@@ -1026,7 +1032,7 @@
   },
   {
    "species": "stud",
-   "room": "r02",
+   "room": "r22",
    "tide": "low",
    "script": "idle",
    "frames": 40,
@@ -1038,14 +1044,18 @@
     "pin": true
    },
    "tile": [
-    23,
-    28
+    39,
+    10
    ],
    "min": 40,
    "name": "sheet-stud-fall",
    "stagePre": [
     {
-     "ticks": 1,
+     "ticks": 30,
+     "input": {}
+    },
+    {
+     "ticks": 10,
      "input": {
       "moveX": 1
      }
@@ -1063,7 +1073,7 @@
     "max": 300,
     "lead": 4
    },
-   "note": "Round 3 (T4): CM1: a failed pry: the player on r02's floor at (23, 28) facing east pries the Stud at its mouth for 24 ticks and lets go; 1.4 s after the pry began the Stud is knocked off, thrown 20 px/s toward the pull. The world is replayed to 4 ticks before it falls"
+   "note": "Round 3 (T4): CM1: the sheet of a failed pry: the player at r22 (39, 10), on the flap's rungs, moves east for 10 ticks to face the Stud on the wall beside them, pries it for 24 ticks and lets go; 1.4 s after the pry began the Stud is knocked off and thrown 20 px/s toward the pull, a fall of about 78 px to the floor (r02's near-floor Studs land at once). The world is replayed from its seed to 4 ticks before it falls"
   }
  ],
  "determinism": {
@@ -1915,11 +1925,11 @@
   ],
   "routes": [
    {
-    "name": "route r21 west -> south: in at the west hall, along the floor past the crosshead, down through the flap into r22",
+    "name": "route r21 west -> south: in from the west arch along the upper floor, off its end over the crosshead's steps, down the gap and through the flap into r22",
     "room": "r21",
     "tile": [
-     2,
-     31
+     13,
+     16
     ],
     "tide": "low",
     "door": [
@@ -1931,13 +1941,13 @@
       {
        "moveX": 1
       },
-      200
+      130
      ],
      [
       {
        "moveY": 1
       },
-      300
+      400
      ]
     ],
     "plans": [
@@ -1946,13 +1956,13 @@
        {
         "moveX": 1
        },
-       200
+       130
       ],
       [
        {
         "moveY": 1
        },
-       300
+       400
       ]
      ],
      [
@@ -1960,13 +1970,13 @@
        {
         "moveX": 1
        },
-       190
+       120
       ],
       [
        {
         "moveY": 1
        },
-       300
+       400
       ]
      ],
      [
@@ -1974,13 +1984,55 @@
        {
         "moveX": 1
        },
-       210
+       140
       ],
       [
        {
         "moveY": 1
        },
-       300
+       400
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       150
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       400
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       110
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       400
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       160
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       400
       ]
      ],
      [
@@ -1989,34 +2041,28 @@
         "moveX": 1,
         "hop": true
        },
-       220
+       130
       ],
       [
        {
         "moveY": 1
        },
-       300
+       400
       ]
      ],
      [
       [
        {
-        "moveX": 1
-       },
-       180
-      ],
-      [
-       {
         "moveX": 1,
-        "moveY": 1
+        "hop": true
        },
-       40
+       150
       ],
       [
        {
         "moveY": 1
        },
-       300
+       400
       ]
      ]
     ],
@@ -2108,14 +2154,58 @@
      [
       [
        {
-        "moveX": 1
+        "moveX": 1,
+        "hop": true
        },
-       10
+       60
       ],
       [
        {
         "moveY": 1
        },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": -1,
+        "hop": true
+       },
+       60
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveY": 1,
+        "jump": true,
+        "jumpPressed": true
+       },
+       20
+      ],
+      [
+       {
+        "moveY": 1
+       },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": 1
+       },
+       40
+      ],
+      [
+       {},
        600
       ]
      ],
@@ -2124,16 +2214,8 @@
        {
         "moveX": -1
        },
-       10
+       40
       ],
-      [
-       {
-        "moveY": 1
-       },
-       600
-      ]
-     ],
-     [
       [
        {},
        600
@@ -2276,6 +2358,30 @@
        {
         "moveX": -1
        },
+       900
+      ],
+      [
+       {
+        "moveX": -1,
+        "moveY": 1
+       },
+       600
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": -1,
+        "moveY": 1
+       },
+       1500
+      ]
+     ],
+     [
+      [
+       {
+        "moveX": -1
+       },
        1500
       ]
      ],
@@ -2287,33 +2393,15 @@
        },
        1500
       ]
-     ],
-     [
-      [
-       {
-        "moveX": -1,
-        "moveY": -1
-       },
-       1500
-      ]
-     ],
-     [
-      [
-       {
-        "moveX": -1,
-        "moveY": 1
-       },
-       1500
-      ]
      ]
     ],
     "arrive": {
      "room": "r11",
      "box": [
       0,
-      0,
+      12,
       4,
-      35
+      21
      ]
     }
    }
@@ -3115,6 +3203,120 @@
    "animal": "stud",
    "action": "clamp",
    "species": "stud",
+   "room": "r31",
+   "natural": {
+    "t": 20
+   },
+   "beside": {
+    "species": "stud",
+    "pick": "west",
+    "dx": -5,
+    "dy": 0,
+    "after": true,
+    "same": true
+   },
+   "glow": 1,
+   "ticks": 60,
+   "script": [
+    {
+     "at": 0,
+     "input": {
+      "moveX": 1,
+      "jump": true,
+      "jumpPressed": true
+     },
+     "ticks": 60
+    }
+   ],
+   "note": "a grazing Stud in r31 (30 ticks of grazing at least, with an open tile 5 to the west), then the lit player is put there and jumps past it: the landing's thud and its shadow (Mo1: the flare, the slit and the peek show only from an open slot); a trial run checks it clamps (else the next grazing Stud), then the world is replayed from the seed for the sheet",
+   "design": {
+    "anchor": {
+     "expr": "slot",
+     "event": "cross",
+     "value": 2.45,
+     "op": ">=",
+     "from": 0,
+     "why": "the flare to WIDE (clamp t0)"
+    },
+    "rest": -2,
+    "keys": [
+     {
+      "name": "flare: WIDE t0-2",
+      "d": 0,
+      "phase": 3,
+      "expr": "slot",
+      "event": "cross",
+      "from": -1,
+      "to": 4,
+      "value": 2.25,
+      "op": ">="
+     },
+     {
+      "name": "WIDE to NARROW (t3)",
+      "d": 3,
+      "phase": 3,
+      "expr": "slot",
+      "event": "cross",
+      "from": 0,
+      "to": 10,
+      "value": 1.5,
+      "op": "<"
+     },
+     {
+      "name": "SHUT (t4)",
+      "d": 4,
+      "phase": 1,
+      "expr": "slot",
+      "event": "cross",
+      "from": 0,
+      "to": 10,
+      "value": 0.5,
+      "op": "<"
+     },
+     {
+      "name": "overshoot: 1 px dark slit (t5-6)",
+      "d": 5,
+      "phase": 2,
+      "expr": "changed",
+      "event": "first",
+      "from": 5,
+      "to": 9
+     },
+     {
+      "name": "settle: SHUT, flush (t7)",
+      "d": 7,
+      "phase": 2,
+      "expr": "changed",
+      "event": "last",
+      "from": 5,
+      "to": 14
+     }
+    ]
+   },
+   "pick": "west",
+   "waitFor": {
+    "behaviour": 0,
+    "max": 5400,
+    "lasting": 30
+   },
+   "expect": {
+    "behaviour": 3,
+    "within": 54,
+    "input": {
+     "moveX": 1,
+     "jump": true,
+     "jumpPressed": true
+    }
+   },
+   "tile": [
+    24,
+    26
+   ]
+  },
+  {
+   "animal": "stud",
+   "action": "clamp-gate",
+   "species": "stud",
    "room": "r11",
    "natural": {
     "t": 20
@@ -3140,7 +3342,7 @@
      "ticks": 60
     }
    ],
-   "note": "Round 3 (T4): CM1: in r11, 40 px or more from the Lintel; a grazing Stud in r31 (30 ticks of grazing at least, with an open tile 5 to the west), then the lit player is put there and jumps past it: the landing's thud and its shadow (Mo1: the flare, the slit and the peek show only from an open slot); a trial run checks it clamps (else the next grazing Stud), then the world is replayed from the seed for the sheet",
+   "note": "Round 3 (T4): CM1: the clamp on r11's gate, 40 px or more from the Lintel (round 2's r31 staging is kept as stud-clamp); a grazing Stud in r31 (30 ticks of grazing at least, with an open tile 5 to the west), then the lit player is put there and jumps past it: the landing's thud and its shadow (Mo1: the flare, the slit and the peek show only from an open slot); a trial run checks it clamps (else the next grazing Stud), then the world is replayed from the seed for the sheet",
    "design": {
     "anchor": {
      "expr": "slot",
@@ -3595,17 +3797,21 @@
    "animal": "stud",
    "action": "fall",
    "species": "stud",
-   "room": "r02",
+   "room": "r22",
    "natural": {
     "t": 20
    },
    "tile": [
-    23,
-    28
+    39,
+    10
    ],
    "pre": [
     {
-     "ticks": 1,
+     "ticks": 30,
+     "input": {}
+    },
+    {
+     "ticks": 10,
      "input": {
       "moveX": 1
      }
@@ -3625,7 +3831,7 @@
    },
    "ticks": 110,
    "axis": "y",
-   "note": "Round 3 (T4): CM1: a failed pry (24 ticks of Eat, then let go) knocks the Stud at the player's mouth off r02's wall 1.4 s after the pry began; the world replayed to 4 ticks before it falls",
+   "note": "Round 3 (T4): CM1: a failed pry: the player at r22 (39, 10), on the flap's rungs, moves east for 10 ticks to face the Stud on the wall beside them, pries it for 24 ticks and lets go; 1.4 s after the pry began the Stud is knocked off and thrown 20 px/s toward the pull, a fall of about 78 px to the floor (r02's near-floor Studs land at once). The world is replayed from its seed to 4 ticks before it falls",
    "design": {
     "anchor": {
      "expr": "pos.y",
@@ -3645,13 +3851,13 @@
       "to": 4
      },
      {
-      "name": "lands after about 20 px at 400 px/s2 (t19)",
-      "d": 19,
-      "phase": 19,
+      "name": "lands after about 78 px at 400 px/s2, 240 at most (t37)",
+      "d": 37,
+      "phase": 37,
       "expr": "pos.y",
       "event": "stop",
       "from": 0,
-      "to": 60
+      "to": 80
      }
     ]
    }
@@ -3731,17 +3937,17 @@
     23,
     28
    ],
-   "ticks": 90,
+   "ticks": 96,
    "script": [
     {
      "at": 0,
      "input": {
       "moveX": 1
      },
-     "ticks": 1
+     "ticks": 10
     },
     {
-     "at": 6,
+     "at": 12,
      "input": {
       "eat": true
      },
@@ -3751,8 +3957,8 @@
    "note": "Round 3 (T4): Y3: r02 at low slack from the seed, the player on the floor at (23, 28) facing east, a Stud at its mouth, Eat held from sheet tick 6",
    "design": {
     "anchor": {
-     "at": 6,
-     "why": "the press (eat-pry t0)"
+     "at": 12,
+     "why": "the press (eat-pry t0), after 10 ticks east to face the Stud"
     },
     "rest": -1,
     "keys": [
@@ -3823,22 +4029,22 @@
     "rest": -1,
     "keys": [
      {
-      "name": "stretch: drawn length longest from the press (t1)",
-      "d": 1,
-      "phase": 3,
-      "expr": "box.w",
-      "event": "max",
-      "from": 0,
-      "to": 15
+      "name": "stretch: drawn length grows on the press (t0)",
+      "d": 0,
+      "phase": 2,
+      "expr": "head.x-tail.x",
+      "event": "start",
+      "from": -1,
+      "to": 6
      },
      {
-      "name": "back to its swim length by t27",
+      "name": "held to t15, back to the swim length by t27",
       "d": 27,
       "phase": 12,
-      "expr": "box.w",
+      "expr": "head.x-tail.x",
       "event": "stop",
       "from": 12,
-      "to": 40
+      "to": 44
      }
     ]
    }
@@ -3923,21 +4129,25 @@
       "name": "the body first moves after the gut (t1 or later)",
       "d": 1,
       "phase": 3,
-      "expr": "centre.a",
+      "expr": [
+       "centre.x",
+       "centre.y"
+      ],
       "event": "start",
       "from": 0,
-      "to": 12
+      "to": 30
      },
      {
-      "name": "three darts, 15 ticks apart",
+      "name": "darts 15 ticks apart (starts of moves away, +x here)",
       "d": 15,
       "phase": 15,
-      "expr": "centre.a",
+      "expr": "centre.x",
       "event": "period",
       "from": 0,
-      "to": 60,
+      "to": 80,
       "gap": 3,
-      "min": 1
+      "min": 1,
+      "dir": 1
      }
     ]
    }
@@ -3946,7 +4156,7 @@
    "animal": "float",
    "action": "sink",
    "species": "float",
-   "room": "r31",
+   "room": "r11",
    "natural": {
     "t": 0,
     "pin": false
@@ -3954,10 +4164,11 @@
    "waitFor": {
     "behaviour": 4,
     "max": 9000,
+    "minLight": 0.3,
     "lead": 6
    },
    "ticks": 50,
-   "note": "Round 3 (T4): CM6: a sinking Float (fear over 0.6 while blocked), r31 from cycle 1 t 0, clock free, from 6 ticks before it sinks (the world replayed from its seed)",
+   "note": "Round 3 (T4): CM6: a sinking Float on lit water (light field 0.3 or more under it), r11 from cycle 1 t 0, clock free, from 6 ticks before it sinks (the world replayed from its seed)",
    "design": {
     "anchor": {
      "at": 6,

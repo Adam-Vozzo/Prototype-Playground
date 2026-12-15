@@ -15,8 +15,18 @@ or against lit water (wet rule); a sheet of black animals on black would show no
       thin sheet, black against far halls lit by a roof well, rivet-buttons and a Stud on
       its crown, the bed grazed bare behind it
   P4  flooded cistern at high tide (x 108-318, y 92-178): a lit tank under a dark lid; the
-      Caisson walking the drowned floor, the player swimming dim above it, a Shutter
-      straight and still under the line (dark), and a Shutter squeezing (slits lit)
+      Caisson walking the drowned floor, a Shutter straight and still under the line (dark),
+      a Shutter squeezing (slits lit), and the player under water twice: at an ember over the
+      Caisson and at full glow by the bead-strings, a flat K1 body with its sac lit lying on its
+      halo of lit water (radius 6 + 10 x glow, never under 12 px: R16)
+
+Round 3 (RULINGS R15, R16 "After the references were repainted"): the flood strip P4 is painted
+again under R15. No light lands under the line: the bead-strings' pool (a wash of V1 and V2 round
+them) and the Caisson's gut lamps in the tank are gone; an emitter under water is its own pixels
+plus its halo (eblib.wet_food_r16: a drawn bead gives V2, two steps under its beads; a colony's
+own solid V2 within 3 px, never V3), no bloom lands on a wet pixel, and the submerged organ lights
+only its halo of lit water (eblib.organ_halo_wet, the engine's u_halo). P1, P2 and P3 are
+unchanged to the pixel.
 
 The two new silhouettes (turnkey, caisson) are defined here; the rest come from eblib.
 
@@ -183,6 +193,8 @@ panel = P1 | P2 | P3 | P4
 gutter = ~panel
 
 YS1, YS3, YS4 = 146, 81, 100            # tide lines: gallery sheet, cistern sheet, flood
+EMBER_X, EMBER_Y = 176, 115              # the swimmers' ground points (P4)
+FULL_X, FULL_Y = 204, 124
 BED1, BED3, BED4 = 170, 84, 170
 
 solid = empty()
@@ -345,10 +357,12 @@ for dx in (-9, -3, 14):
 
 # P4: the Caisson walking, the player swimming dim, two Shutters
 csW = caisson(152, BED4, 'walk', phase=0.25)
-_m = sprite(PLAYER_DIM, 166, 110)
-plS = {k: _m.get(c, empty()) for k, c in (('flesh', '#'), ('rim', 'r'), ('tail', 't'), ('gill', 'g'),
-                                           ('eye', 'e'), ('organ', 'o'), ('core', 'O'))}
-plS['body'] = plS['flesh'] | plS['rim'] | plS['tail'] | plS['gill'] | plS['eye']
+# R16: the player under water at an ember (glow 0: the halo's floor, 12 px) and at full glow
+# (16 px). player()'s ground point is under the middle of the body; 'lamp' is the sac's centre
+SWIM_EMBER, SWIM_FULL = (EMBER_X, EMBER_Y, 0.0), (FULL_X, FULL_Y, 1.0)
+plS = player(EMBER_X, EMBER_Y, pose='dim')
+plF = player(FULL_X, FULL_Y, pose='stand')
+swimmers = ((plS, 0.0), (plF, 1.0))
 shA = shutter([(236, 113), (256, 113), (276, 113), (296, 113), (316, 113), (340, 113)], slit_gain=1.0)
 shB = shutter([(214, 150), (226, 141), (242, 143), (256, 154), (270, 160), (288, 154), (302, 143), (316, 140),
                (336, 146)], slit_gain=0.85)
@@ -385,11 +399,14 @@ f2 = pool(rb['button'] | rb['bloom'] | lip2 | seam2['seam'] | seam2['bud'], 40, 
 f1 = np.maximum(pool(seam1['seam'] | seam1['bud'], 18, occ, n=16, seed=3, gain=1.0, wob=0.01),
                 pool(seam1b['seam'] | seam1b['bud'], 18, occ, n=16, seed=4, gain=1.0, wob=0.01)) * P1
 f3 = pool(seam3['seam'] | seam3['bud'], 24, occ, n=24, seed=5, gain=1.0, wob=0.01) * P3
-f4 = np.maximum(pool(bs4['bead'] | bs4['hot'] | seam4['seam'] | seam4['bud'], 14, occ, n=18, seed=6, gain=0.9,
-                     wob=0.01, soften=1.5), 0) * P4
+# R15: P4's colonies are all under the line, so dry_pool gives them no pool (it was a wash of
+# V1 and V2 round the bead-strings), and the Caisson's gut lamps light nothing in the tank
+uw4 = P4 & (Y > YS4)
+f4 = dry_pool(bs4['bead'] | bs4['hot'] | seam4['seam'] | seam4['bud'], 14, occ, uw4, n=18, seed=6, gain=0.9,
+              wob=0.01, soften=1.5) * P4
 guts = gut_lamps(floats1 + [stOpen], r=8.0, gain=0.5)
 guts = np.maximum(guts, gut_lamps([{'core': csS['core'], 'organ': csS['organ']}], r=10.0, gain=0.45))
-guts = np.maximum(guts, gut_lamps([{'core': csW['core'], 'organ': csW['organ']}], r=10.0, gain=0.45) * P4)
+guts = np.maximum(guts, dry_light(gut_lamps([{'core': csW['core'], 'organ': csW['organ']}], r=10.0, gain=0.45), uw4) * P4)
 food_I = np.maximum.reduce([f1, f2, f3, f4, guts]) * panel
 
 # the player's organ: the hero lamp of P2, marched against the ledge and ceiling
@@ -400,7 +417,7 @@ S1 = surface_row(YS1, [(sh1_on, 2, 0.95), (f1, 4, 0.9)], floor=0.15) * P1.any(0)
 S3 = surface_row(YS3, [(sh3_on, 2, 0.95), (f3, 3, 0.9), (guts * P3, 2, 0.8)], floor=0.15) * P3.any(0)
 tank = (0.62 + 0.30 * np.exp(-((X - 290) / 40.0) ** 2) + 0.30 * np.exp(-((X - 160) / 34.0) ** 2)) * \
     np.exp(-np.clip(Y - YS4, 0, None) / np.where(X < 230, 85.0, 62.0)) * P4
-S4 = surface_row(YS4, [(tank, -3, 0.95), (f4, -4, 0.5)], floor=0.12)
+S4 = surface_row(YS4, [(tank, -3, 0.95)], floor=0.12)
 S4 = S4 * (1 - 0.75 * column_shadow(shA['mass'], YS4)) * P4.any(0)
 caus1 = caustics(S1, YS1, reach=16, seed=9) * P1
 
@@ -471,10 +488,15 @@ wb3 = wi3['band']
 # two nearest far halls 2 (the bible's tank: wall 3 at murk 0.42, nearest hall 2, then 1)
 fw = np.where(open4 & (far_step >= 0) & (far_step < 4), np.where(far_step <= 1, 2, 1), 0)
 fw = np.where(NEAR_PIERS & P4, 2, fw)                        # the near piers: ink with faint courses
-act4 = shA['body'] | shB['body'] | csW['body'] | plS['body']
+act4 = shA['body'] | shB['body'] | csW['body'] | plS['body'] | plF['body']
 under4 = under4 & (Y > (YS4 - lift4)[None, :])
+# R15, R16: food under the line is the emitters themselves: a drawn bead (a string's beads, a
+# Caisson window) gives V2 round it, a colony's own solid V2 within 3 px, other layers the V3 halo
+fl4 = (seam4['seam'] | seam4['bud']) & under4
+beads4 = (bs4['bead'] | bs4['hot'] | csW['organ'] | csW['core'] | csW['dim']) & under4
+f_lev4 = wet_food_r16(fl4, under4, layer_map(solid, is_far, machine), beads=beads4)
 img, wi4 = wet_water(img, under4, YS4, BED4 - YS4, S4, solid, sdepth, steps=fw, murk=np.where(is_far, 1.0, 0.72),
-                     food01=f4, hold=tank * (Y > YS4), actors=act4, mirror_depth=0)
+                     food_lev=f_lev4, hold=tank * (Y > YS4), actors=act4, mirror_depth=0)
 wb4, lev = wi4['band'], wi4['lev']
 img = np.where((solid & (under1 | under3 | under4) & (sdepth >= 2))[..., None], solid_col, img)
 # translucent parts under the line: 0.35 of the water behind
@@ -487,6 +509,7 @@ rings1 |= ripple_rings([69, 88], YS1, 2)
 rings3 = ripple_rings([234, 298], YS3, 2)
 specks = (hash01(XI, YI, 302) > 0.994) & (under1 | under4) & ~(solid | act1 | act4) & (Y > np.where(P1, YS1, YS4) + 3)
 specks &= np.where(P4, lev >= 2, wb1 >= 2)
+specks &= ~(P4 & ((wi4['exact'] != '') | dilate(beads4)))      # a speck never puts out a bead or its halo
 motes = (hash01(XI, YI, 301) > 0.9972) & (((sh1_on > 0) & P1 & (Y < YS1 - 12)) | ((sh3_on > 0) & P3 & (Y < YS3 - 8))) \
     & ~(act1 | csS['body'] | dilate(ltA['thin'] | ltB['thin']))
 
@@ -501,9 +524,9 @@ emis = flora_emission(np.zeros((H, W, 3)), dim=f_dim & vis4, mid=f_mid & vis4, h
 emis = actor_emission(emis, floats1 + [stOpen], pl)
 for cs in (csS, csW):
     emis = np.where((cs['organ'] | cs['core'])[..., None], lin('E3') * 0.7, emis)
-emis = np.where((plS['organ'] | plS['core'])[..., None], lin('O1') * 1.2, emis)
+emis = np.where((plS['organ'] | plS['core'] | plF['organ'] | plF['core'])[..., None], lin('O1') * 1.2, emis)
 blockers = (solid & (sdepth >= 1)) | gutter | ltA['body'] | ltB['body'] | pl['body'] | act4 | csS['body'] | is_far
-img = img + halo(emis, blockers)
+img = img + halo(emis, blockers, under=under4)      # R15: no bloom lands on a wet pixel of the flood
 
 img = tonemap(img, 1.0)
 under = under1 | under3 | under4
@@ -515,6 +538,13 @@ put_flora(out, names, dim=f_dim & vis4, mid=f_mid & vis4, hot=f_hot & vis4,
           thread=bs4['thread'] & vis4)
 tide_line(out, names, YS1, P1.any(0), S1, bodies=act1 | solid, rings=rings1)
 tide_line(out, names, YS3, P3.any(0), S3, bodies=csS['body'] | csS['thin'] | solid, rings=rings3)
+# R15: the halo, the colony tint and the beads' V2 as exact steps; then the submerged organ's halo
+keep4 = ~(act4 | bs4['thread'] | bs4['bead'] | bs4['hot'] | f_dim | f_mid | f_hot)
+put_wet(out, names, wi4, keep=keep4)
+for p_, g_ in swimmers:
+    oh = organ_halo_wet(p_['lamp'][0], p_['lamp'][1], g_, under4, wi4['lev'], solid)
+    for nm in ('W4', 'W5'):
+        put(out, names, (oh == nm) & keep4, nm)
 tide_line(out, names, YS4, P4.any(0), S4, bodies=solid, lift=lift4)
 put(out, names, motes, 'S3')
 put(out, names, specks, 'W5')
@@ -541,11 +571,26 @@ put(out, names, crownb, 'E2')
 # the player: standing, full glow on amber brick; swimming dim, flat K1 under the line
 put_player(out, names, pl, dark=blur(lstar(out), 1.0) < 24)
 put_player(out, names, plS, dark=None)
+put_player(out, names, plF, dark=None)
 # the ground
 put(out, names, gutter, 'K0')
 
+def save_palette(base):
+    """R16: reference PNGs are palette images. eblib.save() writes RGB; turn both files into
+    exact palette PNGs (every colour of the frame is a palette entry, so nothing moves)."""
+    from PIL import Image
+    for path in (base + '.png', base + '@4x.png'):
+        im = Image.open(path).convert('RGB')
+        a = np.asarray(im)
+        cols, inv = np.unique(a.reshape(-1, 3), axis=0, return_inverse=True)
+        assert len(cols) <= 256, len(cols)
+        p = Image.fromarray(inv.reshape(a.shape[:2]).astype(np.uint8), 'P')
+        p.putpalette(cols.astype(np.uint8).reshape(-1).tolist())
+        p.save(path, optimize=True)
+
+
 if __name__ == '__main__':
-    save(out, NAME)
+    save_palette(save(out, NAME))
     report(out, names, NAME)
     print('   shutter A %.0f px, B %.0f px' % (shA['length'], shB['length']))
     for nm, a in (('player', pl['body']), ('stud', stOpen['body']), ('float', flA['body']), ('turnkey', tkRoll['body']),

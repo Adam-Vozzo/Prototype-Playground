@@ -19,7 +19,7 @@
 // middle of its range and holds; in the upper works 0.0018 (round 2's draw per tide); a
 // light-fall feeds at its own b. Budding needs 1.2 of grazing biomass per Stud in the room (EB4: food,
 // not only the cap, holds a room's Studs). The soak (three seeds, 60 tides) set these.
-// CONTRACT: CREATURES.md 1.3 and 4.3 should carry these numbers (the docs are not this lane's).
+// CREATURES.md 1.3 and 4.3 carry these numbers (round 3, the integrator's sweep).
 //
 // Round 3 (R16): at the knock a Stud below the crust climbs to a perch (eco/nav.ts: brick two tiles
 // or more above the crust), hopping at half its period (R14 9, alarm shortens holds); counts arrive
@@ -618,9 +618,8 @@ function standoff(env: SimEnv, k: number, o: number, t: number): void {
   st.behaviour[k] = B.CLAMP; st.hold[k] = Math.round(t * 60);
 }
 
-/** A perch (R16): a 'home' node that houses no species, two tiles or more above the crust. */
-// CONTRACT: NavNode.kind 'perch' (eco/nav.ts NodeTable.perch) would name it outright.
-export const isPerch = (nav: Nav, id: number): boolean => nav.nodes[id].kind === 'home' && nav.table.home[id] < 0;
+/** A perch (R16): a 'perch' node, brick two tiles or more above the crust. */
+export const isPerch = (nav: Nav, id: number): boolean => nav.nodes[id].kind === 'perch';
 
 /** The knock (R6, R16, EB1): the nearest dry node two tiles or more above the crust it can reach,
  *  a perch or a site first (no food is needed there), at most NODE_MAX Studs to a node, counting
@@ -675,11 +674,13 @@ function update(i: number, env: SimEnv): void {
     const dx = e.wx - x, dy = e.wy - y, d2 = dx * dx + dy * dy;
     if (d2 > STUD.VIB_PX * STUD.VIB_PX) continue;
     st.fear[i] += 1.5;
-    if (d2 <= 8 * 8) { s.pryT = 0; s.pullDx = e.wx > x ? 1 : e.wx < x ? -1 : (st.facing[i] < 0 ? -1 : 1); }
+    // round 3 (the tools builder's finding, R14 11): a neighbour shaken off by the same pry lets
+    // go 3 to 11 ticks after the pried one (seeded), so two Studs never fall in step
+    if (d2 <= 8 * 8) { s.pryT = d2 <= 9 ? 0 : -(3 + ((st.seed[i] >>> 5) % 9)) * DT; s.pullDx = e.wx > x ? 1 : e.wx < x ? -1 : (st.facing[i] < 0 ? -1 : 1); }
   }
   listen(env, i, STUD.VIB_PX, s.ear);
   // a pry that stopped before it ended: knocked off, a rag-doll fall, righted in 1 s
-  if (s.pryT >= 0) {
+  if (s.pryT > -1) {
     s.pryT += DT;
     if (s.pryT > 1.4) { s.pryT = -1; s.fallV = 1; st.behaviour[i] = B.FALLEN; st.hold[i] = HOLD; }
   }

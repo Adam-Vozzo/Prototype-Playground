@@ -79,7 +79,7 @@ import { bond, type Chunk } from '../kit/body';
 import { pick } from '../kit/brain';
 import { ground, makeFoot, padLanding, stepFeet, type Foot } from '../kit/gait';
 import { twoBone } from '../kit/ik';
-import { SCRATCH, capsule, clearTones, dot, poly, rimBox, type Tones } from '../kit/raster';
+import { CAP, SCRATCH, capsuleV, clearTones, dot, poly, rimBox, type Tones } from '../kit/raster';
 import { aware, driftGhosts, ghostOf, listen, los, makeEar, makeGhosts, type Ear, type Ghosts } from '../kit/senses';
 
 /** The Lintel's numbers (CREATURES.md 2.4). */
@@ -1173,7 +1173,8 @@ function clipLegs(t: Tones, wg: DrawEnv['sim']['world'], s: LintelSim): void {
   }
 }
 /** Whether the knee in `knee` (its boss, r 2.7, and the thigh from the hip) touches a solid tile. */
-function kneeInWall(wg: DrawEnv['sim']['world'], hx: number, hy: number): boolean {
+function kneeInWall(wg: DrawEnv['sim']['world'], q: number): boolean {
+  const hx = HIP[q * 2], hy = HIP[q * 2 + 1];
   const kx = knee[0], ky = knee[1];
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4;
@@ -1186,6 +1187,9 @@ function kneeInWall(wg: DrawEnv['sim']['world'], hx: number, hy: number): boolea
   return false;
 }
 const kneeXY = new Float32Array(4);
+/** The two hips this draw (left x, y, right x, y), read by kneeOf and kneeInWall from here and not
+ *  passed: V8 boxes every double argument of a call it does not inline (PF3, round 3). */
+const HIP = new Float64Array(4);
 /** Round 3 (CM5): the knees take the strike's blow after the beam stops: the free knee reaches
  *  KNEE_SINK on t37 (9 ticks into the drop), the loaded one 1 px less on t39 (11). */
 const KNEE_A_T = 9, KNEE_B_T = 11;
@@ -1193,7 +1197,8 @@ const KNEE_A_T = 9, KNEE_B_T = 11;
  *  measure (MOTION 7.6), their heights' difference plus their distances' from cx. */
 const mirrorOf = (cx: number): number => Math.abs(kneeXY[1] - kneeXY[3]) + Math.abs(Math.abs(kneeXY[0] - cx) - Math.abs(kneeXY[2] - cx));
 /** Leg q's knee at offset kOut (two-bone IK), moved out of any wall (CM7), into kneeXY; and its box. */
-function kneeOf(wg: DrawEnv['sim']['world'], s: LintelSim, q: number, hx: number, hy: number, kOut: number): void {
+function kneeOf(wg: DrawEnv['sim']['world'], s: LintelSim, q: number, kOut: number): void {
+  const hx = HIP[q * 2], hy = HIP[q * 2 + 1];
   const f = s.feet[q];
   const fx = Math.floor(f.x) + 0.5, fy = Math.floor(f.y) + 0.5;
   const side = q === 0 ? 1 : -1;
@@ -1203,7 +1208,7 @@ function kneeOf(wg: DrawEnv['sim']['world'], s: LintelSim, q: number, hx: number
   // straight stilt, until its boss and thigh are clear of solid tiles; if even a straight stilt
   // touches the wall, the knee bows the other way, under the beam (PF1: searched only when a
   // solid or grating tile is in reach of the leg)
-  if (legHit[q]) for (let kk = kOut - 1; kk >= -LINTEL.KNEE && kneeInWall(wg, hx, hy); kk -= 1) leg(hx, hy, fx, fy - 1, Math.abs(kk), kk >= 0 ? side : side === 1 ? -1 : 1);
+  if (legHit[q]) for (let kk = kOut - 1; kk >= -LINTEL.KNEE && kneeInWall(wg, q); kk -= 1) leg(hx, hy, fx, fy - 1, Math.abs(kk), kk >= 0 ? side : side === 1 ? -1 : 1);
   kneeXY[q * 2] = knee[0]; kneeXY[q * 2 + 1] = knee[1];
 }
 const polyBuf = new Float32Array(32);
@@ -1224,7 +1229,8 @@ function leg(hx: number, hy: number, fx: number, fy: number, k: number, side: 1 
  *  x of the plate sits below its untilted place: the beam's slope (shearK, set per draw) from its
  *  middle (shearX), rounded per column. */
 let shearK = 0, shearX = 0;
-const combShear = (x: number): number => Math.round(shearK * (x + 0.5 - shearX));
+// (| 0: a whole number either way, but never -0, so it stays a small integer; PF3, round 3)
+const combShear = (x: number): number => Math.round(shearK * (x + 0.5 - shearX)) | 0;
 /** The web (round 3, CM5): WEB_SOLID rows of solid K1 under the rail (the plate's head), then thin
  *  K1 strands every second column between the tines, WEB_STRAND to WEB_STRAND + WEB_VARY of the
  *  depth, over the THIN web: it darkens from the head down and ends in a fringe, as ref-1's does. */
@@ -1267,7 +1273,9 @@ function draw(i: number, env: DrawEnv): void {
   const bxr = Math.round(s.bx);
   // the grid's frame of reference (its corner hashes the rims' breaks, so they travel with the
   // animal); round 3 (PF1) clears and scans only the box the frame is drawn in, inside this one
-  const gox = bxr - 52, goy = Math.round(Math.min(s.hipL.y, s.hipR.y)) - 16;
+  // (PF3, round 3: whole numbers held as small integers, `| 0`, wherever they are passed to a call:
+  // V8 boxes a double argument, whole or not, and the Lintel's draw made 18 KB of them a frame)
+  const gox = (bxr - 52) | 0, goy = (Math.round(Math.min(s.hipL.y, s.hipR.y)) - 16) | 0;
   // the beam: hips with the rig's settle and idle weight shift
   let lx = s.hipL.x, ly = s.hipL.y, rx = s.hipR.x, ry = s.hipR.y;
   if (r && !rm) {
@@ -1324,7 +1332,7 @@ function draw(i: number, env: DrawEnv): void {
     if (r && r.dripN > 0) for (let k = 0; k < r.dripN; k++) { const dy = r.drips[k * 3 + 1]; if (dy === dy) y1 = Math.max(y1, dy + r.drips[k * 3 + 2] + 2); }
     const bx0 = Math.max(gox, Math.floor(x0) - LINTEL.KNEE_MAX - 6), bx1 = Math.min(gox + 103, Math.ceil(x1) + LINTEL.KNEE_MAX + 6);
     const by0 = Math.max(goy, Math.floor(Math.min(ly, ry)) - 14), by1 = Math.min(goy + 123, Math.ceil(y1) + 2);
-    clearTones(t, bx1 - bx0 + 1, by1 - by0 + 1, bx0, by0);
+    clearTones(t, (bx1 - bx0 + 1) | 0, (by1 - by0 + 1) | 0, bx0 | 0, by0 | 0);
   }
   // the plate, column by column (each column shifted whole by combShear): the head rail; under it
   // the web, solid K1 for WEB_SOLID rows (the plate's head), thin fixed strands between the tines,
@@ -1335,7 +1343,7 @@ function draw(i: number, env: DrawEnv): void {
   // time (PF1: a dot() call per web pixel cost 6 us)
   const td = t.data, tw = t.w, th = t.h;
   for (let q = 0; q < TINES - 1; q++) {
-    const ax = tineX[q], bx = tineX[q + 1];
+    const ax = tineX[q] | 0, bx = tineX[q + 1] | 0;          // whole px (combShape rounds them)
     for (let x = ax; x < bx; x++) {
       const sh = combShear(x);
       const hy = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (x - ax) / (bx - ax));
@@ -1343,7 +1351,7 @@ function draw(i: number, env: DrawEnv): void {
       // a strand: every second column clear of the tines, its length fixed by the seed and its place
       // on the plate (it never changes, R12), WEB_STRAND of the depth plus up to WEB_VARY more
       const strand = x > ax + 1 && x < bx - 1 && ((x - ax) & 1) === 0
-        ? Math.round(deep * (WEB_STRAND + WEB_VARY * hash2(x - cx0, 7, seed & 1023))) : 0;
+        ? Math.round(deep * (WEB_STRAND + WEB_VARY * hash2((x - cx0) | 0, 7, seed & 1023))) : 0;
       const ii = x - t.ox;
       if (ii >= 0 && ii < tw) {
         for (let k = 1; k < deep; k++) {
@@ -1351,19 +1359,19 @@ function draw(i: number, env: DrawEnv): void {
           if (jj >= 0 && jj < th) td[jj * tw + ii] = k <= WEB_SOLID || k <= strand ? T_TINE : T_WEB;
         }
       }
-      dot(t, x, rail + sh, T_TINE);                                    // the head rail
-      dot(t, x, hy + sh, T_TINE);                                      // the hem
+      dot(t, x, (rail + sh) | 0, T_TINE);                              // the head rail
+      dot(t, x, (hy + sh) | 0, T_TINE);                                // the hem
     }
-    const mx = Math.round((ax + bx) * 0.5);
+    const mx = Math.round((ax + bx) * 0.5) | 0;
     const my = Math.round(hemY[q] + (hemY[q + 1] - hemY[q]) * (mx - ax) / (bx - ax));
-    dot(t, mx, my + 1 + combShear(mx), T_TINE);
+    dot(t, mx, (my + 1 + combShear(mx)) | 0, T_TINE);
   }
   for (let q = 0; q < TINES; q++) {
-    const x = tineX[q], sh0 = combShear(x), sh1 = combShear(x + 1);
-    for (let y = rail; y <= tipY[q] - sh0; y++) dot(t, x, y + sh0, T_TINE);
+    const x = tineX[q] | 0, sh0 = combShear(x), sh1 = combShear(x + 1);
+    for (let y = rail | 0; y <= tipY[q] - sh0; y++) dot(t, x, y + sh0, T_TINE);
     // 2 px wide at the head, tapering (round 3: to 0.45 of the depth, was 0.7: thinner bars)
     const y1 = rail + Math.round((hemY[q] - rail) * 0.45);
-    for (let y = rail; y <= y1; y++) dot(t, x + 1, y + sh1, T_TINE);
+    for (let y = rail | 0; y <= y1; y++) dot(t, x + 1, y + sh1, T_TINE);
   }
   // the legs: thick at the hip, a knee boss, thin below, a 7 x 2 pad. The knees straighten as the
   // beam rises in the tell and bow out as it sinks
@@ -1413,7 +1421,8 @@ function draw(i: number, env: DrawEnv): void {
   }
   const wg = env.sim.world;
   // the knees first (IK, the knee-in-wall search), then the stilts drawn
-  for (let q = 0; q < 2; q++) kneeOf(wg, s, q, q === 0 ? lx : rx, q === 0 ? ly : ry, kOutQ[q]);
+  HIP[0] = lx; HIP[1] = ly; HIP[2] = rx; HIP[3] = ry;
+  for (let q = 0; q < 2; q++) kneeOf(wg, s, q, kOutQ[q]);
   // round 3 (CM5): at a hold the two drawn knees are never mirror images. The loaded leg's knee is
   // KNEE_LOAD straighter, but its pad can stand nearer its hip than the other's, so the drawn knees
   // still mirrored to 0.54 px (the twin log's measure: the knees' heights and their distances from
@@ -1429,15 +1438,15 @@ function draw(i: number, env: DrawEnv): void {
       if (mir >= LINTEL.KNEE_LOAD - 0.01) break;
       const dk = LINTEL.KNEE_LOAD - mir + 0.1;
       const kl = kOutQ[loaded], ko = kOutQ[other];
-      kneeOf(wg, s, loaded, loaded === 0 ? lx : rx, loaded === 0 ? ly : ry, Math.max(0, kl - dk));
+      kneeOf(wg, s, loaded, Math.max(0, kl - dk));
       const mA = kl - dk >= 0 ? mirrorOf(cx) : -1;
-      kneeOf(wg, s, loaded, loaded === 0 ? lx : rx, loaded === 0 ? ly : ry, Math.max(0, kl));
-      kneeOf(wg, s, other, other === 0 ? lx : rx, other === 0 ? ly : ry, Math.min(LINTEL.KNEE_MAX, ko + dk));
+      kneeOf(wg, s, loaded, Math.max(0, kl));
+      kneeOf(wg, s, other, Math.min(LINTEL.KNEE_MAX, ko + dk));
       const mB = mirrorOf(cx);
       if (mA > mB) {
-        kneeOf(wg, s, other, other === 0 ? lx : rx, other === 0 ? ly : ry, ko);
+        kneeOf(wg, s, other, ko);
         kOutQ[loaded] = kl - dk;
-        kneeOf(wg, s, loaded, loaded === 0 ? lx : rx, loaded === 0 ? ly : ry, kOutQ[loaded]);
+        kneeOf(wg, s, loaded, kOutQ[loaded]);
       } else kOutQ[other] = Math.min(LINTEL.KNEE_MAX, ko + dk);
     }
   }
@@ -1450,10 +1459,11 @@ function draw(i: number, env: DrawEnv): void {
     legRim[q * 4] = Math.floor(Math.min(hx, kx, fx)) - 4; legRim[q * 4 + 1] = Math.floor(Math.min(hy, ky)) - 4;
     legRim[q * 4 + 2] = Math.ceil(Math.max(hx, kx, fx)) + 4; legRim[q * 4 + 3] = Math.floor(fy) + 1;
     const tl = q === 0 ? T_LEGL : T_LEGR;
-    capsule(t, hx, hy, kx, ky, 2.8, 2.0, tl);
-    capsule(t, kx, ky, fx, fy - 1, 1.8, 1.3, tl);
-    capsule(t, kx, ky, kx, ky, 2.7, 2.7, T_KNEE);
-    const pxl = Math.floor(f.x), pyl = Math.floor(f.y);
+    // (PF3: the numbers go through CAP, not as arguments, so none is boxed)
+    CAP[0] = hx; CAP[1] = hy; CAP[2] = kx; CAP[3] = ky; CAP[4] = 2.8; CAP[5] = 2.0; capsuleV(t, tl);
+    CAP[0] = kx; CAP[1] = ky; CAP[2] = fx; CAP[3] = fy - 1; CAP[4] = 1.8; CAP[5] = 1.3; capsuleV(t, tl);
+    CAP[0] = kx; CAP[1] = ky; CAP[2] = kx; CAP[3] = ky; CAP[4] = 2.7; CAP[5] = 2.7; capsuleV(t, T_KNEE);
+    const pxl = Math.floor(f.x) | 0, pyl = Math.floor(f.y) | 0;
     for (let yy = pyl - 1; yy <= pyl; yy++) for (let xx = pxl - 3; xx <= pxl + 3; xx++) dot(t, xx, yy, T_MASS);
   }
   // CM7, R12: no stilt, knee or pad pixel inside a solid tile (a shin passing a stair's corner, a
@@ -1470,27 +1480,27 @@ function draw(i: number, env: DrawEnv): void {
   polyBuf[n++] = lx + ux * span * 1.08 - nx; polyBuf[n++] = ly + uy * span * 1.08 - ny;
   polyBuf[n++] = lx - ux * span * 0.08 - nx; polyBuf[n++] = ly - uy * span * 0.08 - ny;
   poly(t, polyBuf, n / 2, T_MASS);
-  capsule(t, lx, ly, lx, ly, 4.2, 4.2, T_MASS);
-  capsule(t, rx, ry, rx, ry, 4.2, 4.2, T_MASS);
+  CAP[0] = lx; CAP[1] = ly; CAP[2] = lx; CAP[3] = ly; CAP[4] = 4.2; CAP[5] = 4.2; capsuleV(t, T_MASS);
+  CAP[0] = rx; CAP[1] = ry; CAP[2] = rx; CAP[3] = ry; CAP[4] = 4.2; CAP[5] = 4.2; capsuleV(t, T_MASS);
   for (let q = 1; q < 7; q++) {
     const tt = q / 7, h = rise * Math.pow(Math.sin(tt * Math.PI), 0.7) + thick + 0.4;
     const cx = lx + (rx - lx) * tt + nx * h, cy = ly + (ry - ly) * tt + ny * h;
-    capsule(t, cx, cy, cx, cy, 1.25, 1.25, 0);
+    CAP[0] = cx; CAP[1] = cy; CAP[2] = cx; CAP[3] = cy; CAP[4] = 1.25; CAP[5] = 1.25; capsuleV(t, 0);
   }
   // rims: the lit S4 edge where the shaft reaches it, the unlit K3 one where it does not (broken);
   // K3 also down the outer side of each stilt (about 1 px in 3) and on both sides of the knee
   // bosses, so in an unlit room the frame keeps its legs (CM6)
   // (PF1: each over the box its body tone lies in, the breaks hashed from the old grid's corner)
   {
-    const mx0 = Math.floor(Math.min(lx, rx)) - 10, mx1 = Math.ceil(Math.max(lx, rx)) + 10;
-    const my0 = Math.floor(Math.min(ly, ry)) - 14, my1 = Math.ceil(Math.max(ly, ry)) + 6;
+    const mx0 = (Math.floor(Math.min(lx, rx)) - 10) | 0, mx1 = (Math.ceil(Math.max(lx, rx)) + 10) | 0;
+    const my0 = (Math.floor(Math.min(ly, ry)) - 14) | 0, my1 = (Math.ceil(Math.max(ly, ry)) + 6) | 0;
     rimBox(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3), mx0, my0, mx1, my1, gox, goy, T_K3);
     for (let q = 0; q < 2; q++) {
-      const px = Math.floor(s.feet[q].x), py = Math.floor(s.feet[q].y);
+      const px = Math.floor(s.feet[q].x) | 0, py = Math.floor(s.feet[q].y) | 0;
       rimBox(t, T_MASS, T_LIT, 0, -1, 3, 91 + (seed & 3), px - 3, py - 1, px + 3, py, gox, goy, T_K3);
     }
     for (let q = 0; q < 2; q++) {
-      const kx = Math.floor(kneeXY[q * 2]), ky = Math.floor(kneeXY[q * 2 + 1]);
+      const kx = Math.floor(kneeXY[q * 2]) | 0, ky = Math.floor(kneeXY[q * 2 + 1]) | 0;
       rimBox(t, T_KNEE, T_K3, -1, 0, 0, 94, kx - 4, ky - 4, kx + 4, ky + 4, gox, goy);
       rimBox(t, T_KNEE, T_K3, 1, 0, 0, 95, kx - 4, ky - 4, kx + 4, ky + 4, gox, goy);
     }
@@ -1515,7 +1525,7 @@ function draw(i: number, env: DrawEnv): void {
     } else if (r && r.shown > hot) hot = r.shown;
     for (let q = 0; q < PITS; q++) {
       const tt = 0.2 + 0.6 * q / (PITS - 1);
-      const px = Math.round(lx + (rx - lx) * tt), py = Math.round(ly + (ry - ly) * tt);
+      const px = Math.round(lx + (rx - lx) * tt) | 0, py = Math.round(ly + (ry - ly) * tt) | 0;
       // counting lights the pits from the middle outward
       const order = q === 2 ? 0 : q === 1 ? 1 : q === 3 ? 2 : q === 0 ? 3 : 4;
       const lit = order < hot;
@@ -1525,7 +1535,7 @@ function draw(i: number, env: DrawEnv): void {
   }
   // the catch, pinned where it was under the teeth, its light going out
   if (s.caught >= 0 && s.eatT > 0) {
-    const cx = Math.floor(s.caughtX), cy = Math.floor(s.caughtY);
+    const cx = Math.floor(s.caughtX) | 0, cy = Math.floor(s.caughtY) | 0;
     const big = s.caughtSp === SPECIES.PLAYER;
     for (let yy = -1; yy <= 1; yy++) for (let xx = big ? -4 : -3; xx <= (big ? 4 : 3); xx++) if (Math.abs(xx) + Math.abs(yy) < (big ? 5 : 4)) dot(t, cx + xx, cy + yy, T_CATCH);
     if (s.eatT > LINTEL.EAT_S * 0.35 && (s.eatT > LINTEL.EAT_S * 0.7 || ((env.sim.tick >> 2) & 1) === 0)) dot(t, cx, cy - 1, T_CATCHLIT);
@@ -1548,10 +1558,8 @@ function draw(i: number, env: DrawEnv): void {
     }
     if (!live) r.dripN = 0;
   }
-  // CONTRACT: (gfx/dynlayer.ts, round 3 PF1) blit is now about half of this draw (some 35 us of
-  // 75-100 in Node for about 1,900 written pixels and a 7,000-cell box): a fast path (the write
-  // inlined, the ramp's entry read once per tone run, rows skipped from their first and last set
-  // cell) would bring the Lintel near R16's 30 us; it is not this file's to change
+  // (gfx/dynlayer.ts blit has the fast path the Lintel builder asked for: the write inlined, the
+  // ramp's entry read once per tone run, empty words skipped)
   env.layer.blit(t.data, t.w, t.h, t.ox, t.oy, false, RAMP);
   // the plate's hem shadow on the line under it, from the tell's first flash until the comb is up
   const padMid = (s.feet[0].y + s.feet[1].y) * 0.5 - 1;
@@ -1650,8 +1658,8 @@ function leave(i: number, env: SimEnv): void {
  *  and nextHop as a body) and sleeps there through high slack; from the ebb it walks back to its
  *  lair; with no prey for 40 s it wades on; water over 45 px sends it to shallower ground; at a pool
  *  node with Floats within reach, one catch per CATCH_S when hungry, the rate measured on watched
- *  Lintels (R13). It never steps into the visible room while a Lintel is shown there: it waits at
- *  the link. Starves 180 s at full hunger. */
+ *  Lintels (R13). It never steps into the visible room to stay while a Lintel is shown there: it
+ *  waits at the link; one only passing through walks on (R16). Starves 180 s at full hunger. */
 function abstractStep(i: number, env: SimEnv, dt: number): void {
   const st = env.store, eco = env.eco, nav = env.nav, body = BODY.WADER, step = nav.step;
   if (st.node[i] < 0) st.node[i] = nav.nearest(st.x[i], st.y[i], body);
@@ -1748,9 +1756,11 @@ function abstractStep(i: number, env: SimEnv, dt: number): void {
     if (!wait && (beh === B.WADE || beh === B.DOWN)) { st.behaviour[i] = B.FRAME; st.target[i] = -1; }
     return;
   }
-  // one Lintel body per room (R13): the visible room shows another, so it waits at the link
+  // one Lintel standing per room (R13): the visible room shows another, so a Lintel whose goal is
+  // in that room waits at the link. Round 3 (R16): one passing through, its goal beyond, walks on
+  // past the one that lives there (eco/population.ts makes it real while it crosses the room).
   const nr = nav.nodes[next].room;
-  if (nr !== room && nr === env.view.room && eco.shows(nr, SPECIES.LINTEL, i)) return;
+  if (nr !== room && nr === env.view.room && nav.nodes[goal].room === nr && eco.shows(nr, SPECIES.LINTEL, i)) return;
   // (round 3, EB3: home down the route at the body's homeward pace, HOLD_HOME)
   st.timer[i] = Math.max(dt, nav.cost(at, next, body, step) * (beh === B.DOWN ? LINTEL.HOME_PACE : 1));
   st.node[i] = next;

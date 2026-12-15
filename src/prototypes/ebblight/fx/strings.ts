@@ -62,6 +62,11 @@ export interface StringsFx extends Fx {
   readonly count: number;
   /** Tip of string k in world px: out[0], out[1]. */
   tip(k: number, out: Float32Array): void;
+  /** Round 3 (PF4): enterRoom with at least `now` of the SETTLE ticks run now, and more until the
+   *  ropes are still; the rest wait for settle() (core/game.ts: the quiet frames after a cut in play). */
+  enterSpread(env: DrawEnv, now: number): void;
+  /** Run up to `steps` of the settling ticks still owed; returns how many are left. */
+  settle(env: DrawEnv, steps: number): number;
 }
 
 export function createStrings(): StringsFx {
@@ -81,7 +86,8 @@ export function createStrings(): StringsFx {
   const flowOut = new Float32Array(2);
   let count = 0, room = -1, ox = 0, oy = 0;
 
-  const enter = (env: DrawEnv): void => {
+  let owed = 0;                                       // settling ticks still to run (PF4)
+  const enter = (env: DrawEnv, settleNow = SETTLE): void => {
     const sim = env.sim, world = sim.world;
     room = sim.view.room;
     ox = (room % MAP_COLS) * W; oy = Math.floor(room / MAP_COLS) * H;
@@ -136,7 +142,27 @@ export function createStrings(): StringsFx {
       p[0] = ax[k]; p[1] = ay[k]; p[2] = ax[k]; p[3] = ay[k];
       layRope(p, npts[k], len[k] / (npts[k] - 1), up[k] ? side[k] : 0, up[k] ? 0 : 1);
     }
-    for (let t = 0; t < SETTLE; t++) step(env, false);
+    // PF4: a spread settle runs at least `settleNow` ticks, and goes on until every rope is still
+    // (no point moving STILL_PX a tick): a curtain still floating up to the line is settled in
+    // full on the cut frame, as before, so no rope is drawn out of place; the ticks left once all
+    // are still move them by less than that and wait for the quiet frames
+    let t = 0;
+    for (; t < SETTLE; t++) {
+      if (t >= settleNow && still()) break;
+      step(env, false);
+    }
+    owed = SETTLE - t;
+  };
+  const STILL_PX = 0.002;
+  const still = (): boolean => {
+    for (let k = 0; k < count; k++) {
+      const p = pts[k];
+      for (let i = 1, n = npts[k]; i < n; i++) {
+        const o = i * 4;
+        if (Math.abs(p[o] - p[o + 2]) > STILL_PX || Math.abs(p[o + 1] - p[o + 3]) > STILL_PX) return false;
+      }
+    }
+    return true;
   };
 
   /** Length the site's biomass allows, never longer than what the Floats have left. */
@@ -222,6 +248,14 @@ export function createStrings(): StringsFx {
       out[0] = p[(n - 1) * 4]; out[1] = p[(n - 1) * 4 + 1];
     },
     enterRoom(env) { enter(env); },
+    enterSpread(env, now) { enter(env, now); },
+    settle(env, steps) {
+      if (env.sim.view.room !== room) return owed;
+      const n = steps < owed ? steps : owed;
+      for (let t = 0; t < n; t++) step(env, false);
+      owed -= n;
+      return owed;
+    },
     animate(env) {
       if (env.sim.view.room !== room) enter(env);
       step(env, true);

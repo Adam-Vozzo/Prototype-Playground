@@ -10,7 +10,7 @@ export const NO_OVERLAY: OverlayOpts = { nav: false, senses: false, ids: false, 
 const SPECIES_COLOUR: Record<SpeciesName, string> = {
   player: '#ffb44a', float: '#66dc78', stud: '#b9f79a', turnkey: '#ff3f6c', lintel: '#ff3f6c', shutter: '#ff3f6c', caisson: '#8cdbe4',
 };
-const NODE_COLOUR: Record<string, string> = { exit: '#e0fbff', den: '#dc8a45', site: '#66dc78', home: '#ccd3b8', water: '#30808c', roost: '#ff3f6c' };
+const NODE_COLOUR: Record<string, string> = { exit: '#e0fbff', den: '#dc8a45', site: '#66dc78', home: '#ccd3b8', water: '#30808c', roost: '#ff3f6c', perch: '#a8b0c8' };
 /** Sense marks: a fresh sense() (within this many ticks) is drawn bright, an older one dim. */
 const FRESH = 30;
 

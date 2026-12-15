@@ -76,6 +76,9 @@ export interface EbDebugExtra extends EbDebug {
   /** Round 3 (CM1): draw the present state once with the rig trace on for creature `id` and return
    *  what its rig wrote (TRACK kinds, room px; flesh and iron px), for staging on a pose. */
   trace(id: number): { points: { kind: number; x: number; y: number }[]; flesh: number; iron: number };
+  /** Round 3 (CM6): all light the sim's light field holds at a world pixel (LightField.at), for
+   *  staging an animal on lit water. */
+  lightAt(wx: number, wy: number): number;
   // caps(), resetStats() and attached() are in contracts.ts EbDebug since round 2's integration.
 }
 export interface SenseInfo {
@@ -372,6 +375,7 @@ export function install(game: Game, mountSignal: AbortSignal): void {
         return { points, flesh: mo.flesh, iron: mo.iron };
       } finally { mo.on = false; mo.id = -1; }
     },
+    lightAt(wx, wy) { return game.sim.env.light.at(wx, wy); },
     need(id, o) {
       const st = game.sim.env.store;
       if (id <= 0 || id >= st.high || !st.alive[id]) return;

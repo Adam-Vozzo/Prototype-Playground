@@ -678,9 +678,8 @@ function update(i: number, env: SimEnv): void {
     } else if (beh !== B.SINK && beh !== B.STRANDED) {
       s.holdT -= DT;
       const need = beh === B.DOZE && !s.cramped ? 0.45 : 0.15;
-      // CONTRACT: (tools/ecosystem-world/scenarios.json, principles float-dart) the sheet picks the
-      // east Float of r11 at t 20, which now dozes and so holds still (the lead's ruling); it should
-      // pick a Float in RAFT ("behaviour": 0) or wait for a dart, over 300 ticks or more
+      // (the principles float-dart sheet picks a Float in RAFT and watches 300 ticks: a dozing one
+      // holds still, as the lead ruled)
       // round 3 (CM4): a dozing Float does not dart (only to make room, off a Stud, or back to its
       // raft's place: `cramped`), and on the
       // knock each holds still until its own dark tick, its dip and a seeded hold after it

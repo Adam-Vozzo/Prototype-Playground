@@ -61,11 +61,6 @@ const ROOST_SPECIES: Readonly<Record<string, number>> = { 'roost-lintel': 4 };
 
 export interface NodeTable extends NavTable {
   readonly nodes: readonly NavNode[];
-  /** Round 3 (R16): 1 for a perch, a Stud's place above the crust at the knock. A perch is a
-   *  'home' node that houses no species (home -1) and holds only a crawler anchor. */
-  // CONTRACT: NavNode.kind could take 'perch' and NavTable carry this array (species tell a perch
-  // by kind 'home' with home -1 until then).
-  readonly perch: Uint8Array;
 }
 
 const tables = new WeakMap<WorldDef, NodeTable>();
@@ -162,7 +157,7 @@ export function buildNodes(def: WorldDef): NodeTable {
     if (!room || !gridded[r] || room.biome !== 'tidal' || typeof room.tideHigh !== 'number') continue;
     for (const [tx, ty] of perchTiles(room, back[r], room.tideHigh)) {
       const id = nodes.length;
-      nodes.push({ id, room: r, kind: 'home', tx: roomOx(r) + tx, ty: roomOy(r) + ty, link: -1 });
+      nodes.push({ id, room: r, kind: 'perch', tx: roomOx(r) + tx, ty: roomOy(r) + ty, link: -1 });
       site.push(-1); home.push(-1); roost.push(-1); perch.push(1); byRoom[r].push(id);
     }
   }

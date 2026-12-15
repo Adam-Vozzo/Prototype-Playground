@@ -296,11 +296,11 @@ and paired guides are identical by design. Arcs apply only to wheels (true circl
 
 | Part | Anticipation | Action | Stop and settle | Secondary | Capture |
 | --- | --- | --- | --- | --- | --- |
-| **Lintel comb** (on its guides, 3.4) | The tell (28 ticks) | 46 px down in 6 ticks, steady; up in 30, steady | Dead stop, 1 px past, back next tick | Drips, rings, hem shadow | lintel-tell-strike |
+| **Lintel comb** (on its guides, 3.4) | The tell (28 ticks) | 20 px down its guides in 6 ticks (t28-34), steady, while the beam sinks 22 px on its knees, its sink ending with the slide (R16); up 20 px in 30, steady. Rigid with the beam: when the beam tilts the comb tilts with it by whole columns, never rotated (R16) | Dead stop on t34, 1 px past t34-35, back t36; no creep after it | Drips, rings, hem shadow | lintel-tell-strike, lintel-lift |
 | **Clack valve** (`clack22`) drops at the knock | t0 (the knock): shudders 1 px up and back twice (t0-12); grit specks (1 px, 2 to 4) fall from its seat t0-40 | t30-40: falls on its hinge, easing in (free edge on an arc) | Slams shut t40; 1 px rebound t41, shut t43 | Specks, a dull ring if water lies below, the sound | clack22-drop |
 | **Heart flap** (`flap22`) pushed open from below | While pushed: rises 1 px and falls back twice (t0-24, the strain) | t24-42: swings open, easing out (counterweight); free edge on an arc | 1 px rebound on its stop; the counterweight lever falls past the guide and jams 4 ticks after the flap stops | Water sheeting off its lip, specks | flap22-open |
-| **Crosshead and pump rod** (r21) | The beat's sound | One stroke per beat, y 14 to 26 rows (60 px) and back, from the crank: `y = 30 (1 - cos a)` px with `a` the flywheel's angle; slow at both dead centres by geometry | At the bottom, 1 px down past and back over 3 ticks | Studs riding it clamp on its first tick; motes in the shaft | crosshead-stroke |
-| **Flywheel** (r20, one turn per beat) | The beat's sound: backs 2 px at the rim over 4 ticks | One turn in min(beat interval - 12, 96) ticks; angular speed eases in over the first 15 % and out over the last 15 % (a heavy wheel), steady between | Stops at top dead centre; rim 1 px past and back | Spokes strobe the slit light; dust motes; Studs on the walls clamp | flywheel-turn |
+| **Crosshead and pump rod** (r21; built, `world/movers.ts` `CROSS`) | Round 3: a warning in the 14 ticks before the beat (`CROSS.PRE`, from `beatPhase`; drawn only): a T2 ring on the line running out from the rod, W5 beads rising off the deck under water, grit and a gib glint on the shoes in air. Then the beat's sound on tick 0, and ticks 0-11 the crank takes up the load: the deck sags 1 px and back twice | One stroke per beat, deck top y 26 rows (rest) to y 14 (60 px) and back, on the flywheel's crank: `y = 30 (1 - cos a)` px with `a` the crank's angle on `crankTurn` over `crossTurnTicks(iv)` ticks (as the flywheel below); slow at both dead centres by geometry. It carries its rider up and, since round 3, down (WD2) | At the top the gudgeon pin's slack knocks it 1 px past for 2 ticks; at the bottom 1 px down past and back on the third tick (`CROSS.SETTLE`) | Motes in the shaft; the pre-beat ring, beads and grit above. (Designed, not built: Studs riding it clamping on its first tick; a Stud does not answer the beat) | crosshead-stroke; still r21-crosshead-prebeat |
+| **Flywheel** (r20, one turn per beat; built in round 3, `world/movers.ts` `flyAngle`) | The beat's sound: backs 2 px at the rim over ticks 0-4, held to tick 12 (the crosshead's sag) | One turn in `crossTurnTicks(iv)` = min(beat interval - 15, 96) ticks (at least 48) on `crankTurn`, the crosshead's crank, so the r21 deck is at the top of its stroke when the crank is half way round (93 against the designed 96 ticks at a 1.8 s beat, inside the 15 % tolerance); angular speed eases in over the first 15 % and out over the last 15 % (a heavy wheel), steady between | Stops at its rest, with the crank toward the r20 crank rod (not top dead centre, as ref-3's rodless wheel), 1 px past at the rim for 2 ticks and back | The spokes chop the ash shaft and cast their shadows in it (the slow strobe); grit off the rim at the stop; dust motes. (Designed, not built: Studs on the walls clamping at the beat.) The rim itself does not turn: it carries the room's growth, and only the spokes, the crank web and the big end are drawn turning | still r20-flywheel-turn |
 
 ## 5. The animals to come
 
@@ -577,6 +577,7 @@ Which of these the critic reads for each principle:
    - Stud fall: 20 px/s sideways, drawn SIDE_SHUT, never rotated.
    - Stud: a WIDE slot stamp (clamp anticipation), no core slide.
    - The player's diagonal leg pairs land 1 tick apart; its hips dip once a stride, not twice.
+     (Superseded by R16: the pairs plant two ticks apart, `PAIR_LAG` 2, item 18.)
    - Gill plumes: FOLLOW.PLUME f 2.5, z 0.35 (CREATURES 3.1: f 3, z 0.3, which lags 1.9 ticks, under
      R14's 2).
    - Turnkey prowl: the hub stops with a 2-tick `jolt`, not a follower that settles in 20 (iron does
@@ -610,3 +611,43 @@ Which of these the critic reads for each principle:
     (the lead's ruling, R15, "After the light builder's pass").
 14. **A strike can miss** (R15): Floats under a Lintel dart away on the tell's second flash; those
     within 10 px of the comb's middle when it lands are caught.
+
+**Ruled by the lead in round 3** (`RULINGS.md` R16; the numbers as built):
+
+15. **The comb is rigid with the beam.** When the beam tilts the comb tilts with it, drawn by
+    shifting whole columns (`combShear` in `species/lintel.ts`), never by rotating pixels, so no
+    wedge opens at the soffit. The drop takes the build's numbers: the comb slides 20 px on its
+    guides in 6 ticks while the beam sinks 22 px, the sink ending with the slide on t34; the hem
+    stops dead on its tick (no creep after it; the settle is the 1 px jolt). This replaces section
+    4's round-2 row (46 px in 6 ticks). The knees take the blow after the beam: one out on t37, the
+    other on t39 (3.4).
+16. **A sat Stud breathes.** Every 3 to 8 s (seeded, never in step with a neighbour) a shut, sat Stud's
+    slot cracks to a dark slit for 4 to 6 ticks and shuts; no two within 12 px crack together, so it
+    is not an eye (`STUD.BREATH0`-`BREATH1`, `BREATH_T0`-`BREATH_T1`, `BREATH_PX`). It is its life
+    sign at rest beside the bite and the crumb.
+17. **Spacing is scored on screen.** A move too short to show an ease on whole pixels (fewer than four
+    distinct steps) is scored on its simulated spacing instead.
+18. **The player's diagonal pairs plant two ticks apart** (`PAIR_LAG` 2; item 5 said one), so the twin
+    log does not count them, and two feet that are both planted are not twins either (a planted foot
+    moves against the body exactly as the other does). 3.1's row 11 still says one tick; its owner
+    corrects it.
+19. **The Stud's climb at the knock** hops at half its personal period, about 10 ticks a hop (R14 9:
+    alarm shortens holds, never an attack's anticipation); a count arrives when a body's walk would
+    have. A pried-off Stud falls without turning, thrown 20 px/s toward the pull, and lands with a
+    1 px bounce, so 3.3's Arcs row (7) is met on the fall. (3.3 is the ecology and Stud builders'
+    to fill with these numbers.)
+20. **Only the official capture set counts.** A sheet that fails to show an action that exists is a
+    failed capture. The motion critic writes its three words for each animal before opening
+    section 3.
+21. **Hardware rows built in round 3** (section 4): the flywheel turns one revolution per beat on the
+    crosshead's crank (`crossTurnTicks(iv)` = min(iv - 15, 96) ticks; 93 against 96 at a 1.8 s beat,
+    inside the 15 % tolerance), stopping with its crank toward the crank rod; the crosshead warns
+    14 ticks before each beat (`CROSS.PRE`) and carries its rider down as well as up.
+22. **Keys measured on round 3's new sheets** (the capture builder's report, on each sheet's own tick
+    count): the player's bite nick on
+    t33; the swim burst's drawn length back by t24; the Float's sink down on t25; the Lintel's
+    tell-strike beam sunk at t50 and first knee out at t35. The scenarios' keys for the Lintel were
+    then set to the design's ticks (the beam sunk on t34, the knees on t37 and t39); the sheet's t50
+    and t35 are recorded here as measured, not as a change to 3.4, and the next capture checks
+    them against 3.4.
+

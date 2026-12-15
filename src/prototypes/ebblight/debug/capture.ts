@@ -5,7 +5,7 @@
 // nothing needs preserveDrawingBuffer. PNGs are made with a 2D canvas (toDataURL), scaled by
 // nearest neighbour. Buffers are made once per call, never per frame of the game.
 import {
-  COLS, GEOM, H, LAYER, LINE_ABOVE, LINE_NONE, MAP_COLS, ROWS, SPECIES, TILE, W, WHO, FX_EVERY,
+  COLS, GEOM, H, LAYER, LINE_ABOVE, LINE_NONE, MAP_COLS, ROWS, SPECIES, TILE, TILE_ID, W, WHO, FX_EVERY,
   type BenchResult, type CaptureMeta, type FlickerResult, type Game, type RoomId, type Series, type SheetOpts,
 } from '../contracts';
 
@@ -226,6 +226,14 @@ export function captureMeta(game: Game, seed: number): CaptureMeta {
   } else {
     const ox = env.view.ox, oy = env.view.oy;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (env.world.solidAt(ox + x, oy + y, 0)) body[y * W + x] = 1;
+  }
+  // round 3 (R16 "the measure does not count a grate column as a body"): the pixels of a grating
+  // tile ('=', TILE_ID.GRATE: its rail and bars, painted on the solid layer) are not bodies; the
+  // engine draws the line over the rail, so its columns are measured like open water
+  const tiles = def.tiles;
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    if (tiles[ty * COLS + tx] !== TILE_ID.GRATE) continue;
+    for (let y = ty * TILE; y < ty * TILE + TILE; y++) for (let x = tx * TILE; x < tx * TILE + TILE; x++) body[y * W + x] = 0;
   }
   const scratch = new Uint8Array(N * 4), dyn = new Uint8Array(N);
   dynMask(game, scratch, dyn);

@@ -67,13 +67,19 @@ export function bendLimit(a: Chunk, b: Chunk, c: Chunk, len: number, maxBend: nu
   bond(a, c, 2 * len * Math.cos(maxBend / 2), 1, 1);
 }
 
+const sdOut = new Float64Array(3);
+
 export function collide(c: Chunk, world: WorldGrid, who: Who, friction: number): boolean {
   let hit = false;
   // 1. tiles, through the signed distance
-  const d = nearSolid(world, c.x, c.y, c.r, who) ? world.sd(c.x, c.y, who) : Infinity;
+  // round 3 (PF4): the distance and its gradient from one read of the tiles (world.sdGrad: the same
+  // numbers as five sd() calls)
+  const near = nearSolid(world, c.x, c.y, c.r, who);
+  if (near) world.sdGrad(c.x, c.y, who, sdOut);
+  const d = near ? sdOut[0] : Infinity;
   if (d < c.r) {
-    let gx = world.sd(c.x + 0.5, c.y, who) - world.sd(c.x - 0.5, c.y, who);
-    let gy = world.sd(c.x, c.y + 0.5, who) - world.sd(c.x, c.y - 0.5, who);
+    let gx = sdOut[1];
+    let gy = sdOut[2];
     const gl = Math.sqrt(gx * gx + gy * gy);
     if (gl < 1e-6) { gx = 0; gy = -1; } else { gx /= gl; gy /= gl; }
     resolve(c, gx, gy, c.r - d, friction);

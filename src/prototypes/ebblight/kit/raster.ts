@@ -13,7 +13,7 @@
 // round the root, not the parts), then blit with wx = ox, wy = oy. Pixel (x, y) covers
 // [x, x + 1) x [y, y + 1); its centre is (x + 0.5, y + 0.5). Every primitive tests pixel centres.
 //
-//   capsule(t, a, b, ra, rb, tone)  tapered capsule (radius ra at a, rb at b). Under 3 px wide
+//   capsule(t, a, b, ra, rb, tone)  tapered capsule (capsuleV: the same, its numbers in CAP) (radius ra at a, rb at b). Under 3 px wide
 //                                   the ends snap to pixel centres first, so a thin limb does not
 //                                   flicker between 1 and 2 px as it moves (item 35).
 //   line1(t, a, b, tone)            1 px Bresenham taking the diagonal step in one move, so it never
@@ -78,8 +78,20 @@ export function dot(t: Tones, x: number, y: number, tone: number): void {
 
 const snapC = (v: number): number => Math.floor(v) + 0.5;
 
+/** Round 3 (PF3): capsule()'s six numbers, for a caller that writes them here and calls capsuleV:
+ *  V8 boxes every double argument of a call it does not inline, and capsule is too big to inline
+ *  (a Lintel made some 30 such boxes a frame). The same capsule, to the bit. */
+export const CAP = new Float64Array(6);
+
 export function capsule(t: Tones, ax: number, ay: number, bx: number, by: number, ra: number, rb: number, tone: number): void {
-  ax -= t.ox; ay -= t.oy; bx -= t.ox; by -= t.oy;
+  CAP[0] = ax; CAP[1] = ay; CAP[2] = bx; CAP[3] = by; CAP[4] = ra; CAP[5] = rb;
+  capsuleV(t, tone);
+}
+
+/** capsule() of the numbers in CAP (ax, ay, bx, by, ra, rb). */
+export function capsuleV(t: Tones, tone: number): void {
+  let ax = CAP[0] - t.ox, ay = CAP[1] - t.oy, bx = CAP[2] - t.ox, by = CAP[3] - t.oy;
+  const ra = CAP[4], rb = CAP[5];
   if (ra < 1.5 || rb < 1.5) { ax = snapC(ax); ay = snapC(ay); bx = snapC(bx); by = snapC(by); }
   const rm = Math.max(ra, rb);
   const i0 = Math.max(0, Math.floor(Math.min(ax, bx) - rm)), i1 = Math.min(t.w - 1, Math.ceil(Math.max(ax, bx) + rm));

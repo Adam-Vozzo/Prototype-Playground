@@ -119,7 +119,7 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `player/input.ts` | P | | `InputSource`: keyboard, pad state, scripted input | `createInput(signal)` |
 | `player/player.ts` | P | . | The player's body, moves, glow, reserve, eating, dying | `createPlayer()` |
 | `player/rig.ts` | P | . | The player's rig and drawing (round 2: the spine rig, `MOTION.md` 3.1) | `createRig()` |
-| `ui/shell.ts` | U | | `Shell`: stage, canvas fit, boot status, failure and interrupt panel, pause menu, settings | `createShell(root, signal, input)` |
+| `ui/shell.ts` | U | | `Shell`: stage, canvas fit, boot status, failure and interrupt panel (each failure with its own next step, RR2), pause menu (a "More below" fade on its bottom edge while it scrolls, RR5), settings | `createShell(root, signal, input)` |
 | `ui/touchpad.ts` | U | | Move pad and buttons; writes pad state for `input.ts` | |
 | `ui/audio.ts` | U | | Beat, knock, drips and splashes from `events`, through `src/lib/audio.ts`; a haptic tick on the beat. Still the foundation's stub at the end of round 2 (the only one left) | |
 | `debug/api.ts` | D | | `window.__eb` (6.1) | `install(game, signal)` |
@@ -511,6 +511,33 @@ two frames after it, both 0 by R13), boot (`Stats.boot`) and the last death skip
 `__eb.bench(frames, state)` returns them as `BenchResult` with the state's name; `Game.resetStats()`
 starts a new window. No single frame may be over three times the median (`CRITICS.md` 5.2).
 
+**The limits as ruled** (R16). A slow frame is one over 3 times the median or 2 ms, whichever is
+larger (the bench's timer steps in 0.1 ms); the frame of a cut has the same limit. The death skip
+has 4 ms a frame, like background work. Heap growth has a target of 1 KB a frame, and round 1's
+22.7 KB a frame is the line not to cross. Round 3 (PF4): `Stats.cut.parts` splits a cut's own time
+(the bake it waited for, show, attach, the ropes, the particles, the cosmetic settle, the tick that
+moved the view, and the settle left to the quiet frames), so a regression shows its cause. A cut in
+play settles the ropes until they are still (at least 50 of their 150 ticks) and leaves the ticks
+that would move them less than 0.002 px to the quiet frames after it; a cut outside the loop (a
+debug jump, a still) settles at once. A rope settle is cheaper since round 3 (the water's column
+walk is remembered per tile, and a collision reads its tiles once: `WorldGrid.sdGrad`).
+
+**Draw budget per animal** (R16). One draw call, desktop, Node, scene held still, the layer's clear
+left out (`captures/round-3/P3-cost/draw-species.txt`; the phone is about 4 times this):
+
+| Animal | Budget | Round 2 polish (round 3 start) | Round 3 |
+| --- | --- | --- | --- |
+| Lintel | 30 us | 59 us | 48 us (over: rims, capsules and the blit of some 1,900 px) |
+| Float (grazer) | 5 us | 2.9 us | 2.7 us |
+| Stud (grazer) | 5 us | 0.2 us | 0.3 us |
+| The player | 10 us | 36 us | 27 us (over: the sheet sampled along the spine, about 3,000 px) |
+
+The Lintel comes down to its budget before any new animal is built (R16). Its draw writes about
+1,900 pixels a frame; of its 48 us the blit is about a fifth, the six rim passes (`rimBox`, each
+rescanning its box and hashing its breaks) about a sixth, the fourteen capsules an eighth and the
+leg clip a fifteenth. The player's is mostly `sampleSpine` (rig.ts), a nearest-segment search per
+pixel of its box; round 3 skips segments out of reach, and caching the sheet per pose is next.
+
 Hard caps, enforced in code and reported by `__eb.stats()`: 256 creature records, 40 drawn, 12
 small lamps, 8,000 dynamic pixels, 256 particles, 12 light groups and 64 sites per room, 5 ticks per
 frame for catch-up (6, by design, while the player rests, 5.3).
@@ -539,20 +566,23 @@ every tier. Tiers only remove secondary effects.
 - `prefers-reduced-motion` freezes `fxStep` and motes (art bible section 9) in every tier. Tide and
   animals continue.
 
-### 3.5 Failure states (R13, RR1)
+### 3.5 Failure states (R13, RR1, RR2)
 
 A lost context or a failed bake stops the sim and says so, with a next step, like the no-WebGL2
-panel. The texts are `FAIL` in `contracts.ts`; nobody writes its own. Wiring: `core/game.ts` sets
+panel. The causes are `FAIL` in `contracts.ts`; nobody writes its own. Each final panel has its own
+next-step line (`ui/shell.ts` `failCopy`; R16: the no-WebGL2 panel and the failed-restore panel
+get their own, since reloading cannot add WebGL2). Wiring: `core/game.ts` sets
 `Pipeline.onContext` right after `createPipeline`; the shell (`ui/shell.ts`) shows the panel.
 
 | What happens | The game | The player sees |
 | --- | --- | --- |
-| No WebGL2 | `Shell.fail` before anything is built | the failure panel: a plain title, the cause, a next step and Reload (with a busy state) |
+| No WebGL2 | `Shell.fail` before anything is built, with the pipeline's own cause | the failure panel: a plain title ("The picture can't be drawn"), the cause, a next step and Reload (with a busy state). The next step: reloading won't change this; try another browser, or turn on hardware acceleration in this browser's settings and restart the browser |
 | The context is lost (`onContext('lost')`) | stops ticking and drawing (`Loop.halted`: no ticks, frames or idle work, so the player cannot drown unseen), `Shell.interrupt(FAIL.LOST)`, starts a 5 s wait | "The picture was lost. Restoring it…" with Reload; the controls are disabled and the pause menu stays shut |
 | It comes back within 5 s (`'restored'`) | every texture set is rebuilt from the CPU bakes, one frame is drawn, `Shell.interrupt(null)`, play carries on (the shell reopens the pause menu if the game was paused) | the game, as it was |
-| It does not, or the restore throws (`'failed'`) | stops the loop, `Shell.fail(FAIL.RESTORE)` | "The picture was lost and could not be restored. Reload to carry on." |
+| It does not, or the restore throws (`'failed'`) | stops the loop, `Shell.fail(FAIL.RESTORE)` | "The picture couldn't be brought back": "The picture was lost and could not be restored. Reload to carry on." The next step: reloading usually brings it back, and the world starts again from its first tide; if not, close other tabs or apps and reload again |
 | A bake step or light solve throws, at boot, in a cut or in a background slice | `console.error`, stops the loop, `Shell.fail(FAIL.BAKE)` once | "A room could not be built. Reload to try again." |
-| Anything else throws before the first frame (a shader that will not compile: `warm()` rejects) | `Shell.fail(FAIL.BOOT)` | "The game could not start. Reload to try again." (also used, until a text for it exists, for a throw in play that is not a bake) |
+| Anything else throws before the first frame (a shader that will not compile: `warm()` rejects) | `Shell.fail(FAIL.BOOT)` | "The game could not start. Reload to try again." |
+| A throw in play that is not a bake | stops the loop, `Shell.fail(FAIL.CRASH)` | "Something went wrong. Reload to carry on." |
 
 `Shell.fail` is final; after it `interrupt` does nothing. `__eb.fault('lose' | 'restore' | 'bake')`
 (`Game.fault`) makes each state on demand for the capture tool's stills.
@@ -921,7 +951,9 @@ or at the next cut. Grazing Studs stamp the disc they sit in. Becoming abstract:
 counted back to their nearest node and their mean reserve stored; a record snaps to its nearest
 node and stores the distance as its timer. A third hunter bound for a room that already has two
 real ones waits at the exit node (CREATURES.md 4.1); a Lintel bound for a room that already shows
-one waits at the link (R13: a room never shows two Lintels; `eco.shows`). A record in the visible
+one waits at the link (R13: a room never shows two Lintels; `eco.shows`). R16 relaxes this for a
+Lintel passing on its route (no room holds two standing, but one may walk through a watched room);
+the engine does not do that yet (`CREATURES.md` 2.4). A record in the visible
 room that is not shown is still stepped with `abstractStep`.
 
 The abstract world is visible from day one: `__eb.overlay({ abstract: true })` draws nodes, counts,
@@ -963,7 +995,10 @@ The run is `WORLD.md` 1.7. What the engine does:
   The water's coarse forms are `water.step(-1)` (no visible room) and `WorldWater.stepCoarse(ticks)`.
   The soak's idle player cannot die (R13): it rests curled in a den in god mode, so 20 tides are 20
   real tides and none of them runs through `skipTo`.
-- **Saving** (round 2, `core/game.ts`, `localStorage` under `ebblight:`). Saved when the player curls
+- **Saving** (designed; not built: it waits until the fix rounds end, `STATUS.md`, so today a reload
+  or a failure panel's Reload starts the world again from its first tide; `core/sim.ts` has
+  `save()` and `load()`, and nothing writes them to storage yet. The design: `core/game.ts`,
+  `localStorage` under `ebblight:`). Saved when the player curls
   up in a den and when the tab is hidden: `SaveState` holds the wake den, reserve, glow, the clock
   (`tick`, `clockOffset`), the doors (the flap), `secrets` (one bit per secret found), and the
   population summary (`biomass`, `creatures`, `census`, `worldRng`). Restart in the pause menu
@@ -998,7 +1033,9 @@ bench in the busiest room.
 | State | `hash()`, `stats()`, `meta()`, `tick()`, `rooms()` (id, name, baked, solved) |
 | Time scale | `timeScale(k)` |
 | Debug order (round 2, RR3) | `order(id, { goalX?, strike?, hold? })`, `order(id, null)`: through `Sim.order` to `CreatureStore.order`, read in `sense()`; null in play, not hashed |
-| Failure stills (round 2, RR1) | `fault('lose')`, `fault('restore')`, `fault('bake')` (3.5) |
+| Failure stills (round 2, RR1) | `fault('lose')`, `fault('restore')`, `fault('bake')` (3.5); a lose with no restore gives the failed-restore panel after 5 s |
+| Caps and stats window (round 2, PF3) | `caps(room)`: a room's caps as the sim keeps them; `resetStats()`: `Game.resetStats`, the bench's start |
+| Attached bake (round 2, PF1) | `attached()`: the room index whose bake the sim's light reads (-1 none) |
 
 `debug/api.ts` also offers calls beyond `EbDebug` (its `EbDebugExtra`; debug tooling only, used
 by the capture script and the critics' probes):
@@ -1019,6 +1056,7 @@ by the capture script and the critics' probes):
 | `senses()` (round 2, EB6) | what every real animal in view last sensed (`SimEnv.trace`) and what it is doing |
 | `census()` (round 2, EB6) | the unwatched world per room: real bodies, records and counts by species, and every nav node |
 | `principles(o)` (round 2, R14) | one creature's principles sheet (`MOTION.md` 7), with an optional input script |
+| `principlesPoses(o)` (round 2 polish) | stills of the named key-pose ticks and the rest pose of the sheet just made (`{ ticks, labels?, rest, clear? }`), for the key-pose rows beside ref-5 |
 | `sheet(o)` (round 2) | the sheet with a minimum crop |
 | `events()` (round 2) | this tick's events as plain objects |
 | `sites(room)` (round 2) | a room's growth sites (tiles, kind, biomass) |
@@ -1040,12 +1078,12 @@ T §8.2. Any console error, page error or shader log fails the run. Output goes 
 | `sheet --room r11 --species lintel [--frames 24 --every 2 --cols 8 --scale 4] [--script wade]` | Finds or spawns one animal of that species, runs the named input or behaviour script, calls `__eb.sheet` | `sheet-<species>-<script>.png`: N consecutive frames of one creature |
 | `flicker --room r11 [--tide low] [--frames 60]` | Run 1, sim frozen, only `fxStep` advancing: counts pixels that change outside the water zone (under water, or within 22 px above a line). Run 2, sim live, player still: the same, also leaving out pixels within 6 px of a dynamic pixel | Worst and mean percent per frame, a heat map PNG. Fails if run 1 is above 0 or run 2 above 0.05% of static pixels in any frame (art bible check 10: static light does not crawl) |
 | `bench [--room r11] [--frames 600] [--tier A]` | Unfrozen run on a driven clock. CPU split per phase; GPU per pass by timer query where the browser has one, else a 1 x 1 read after each pass less the measured sync cost (T §8.2 item 15) | A table and `bench.json`. Headless numbers rank passes and catch regressions; they are not phone numbers |
-| `compare --room r11 --tide low --ref ref-1-gallery-lowtide` | Still beside its reference at 4x, both measured. The compare is for look only (R1): a layout difference is never a fault. Pairs: ref-1 r11 low, ref-2 r12 at flood (t 84), ref-3 r20, ref-4 den D2 in r21 at high tide, ref-6 r02 low | `compare-<room>.png`, both rubric tables |
+| `compare --room r11 --tide low --ref ref-1-gallery-lowtide` | Still beside its reference at 4x, both measured. The compare is for look only (R1): a layout difference is never a fault. Pairs (`scenarios.json` compares): ref-1 r11 low; ref-2 r12 at flood (t 80.5 of cycle 1, the line 2 px over the volute's lid, as ref-2 paints it, R15); ref-3 r20; ref-4 r00, the den room, at high tide, measured over the whole frame on the den row (R15, R16: D2 in r21 and D3 in r30 are dens inside larger rooms, judged by eye beside ref-4 and by who owns their pixels, and are not a measured compare); ref-6 r02 low | `compare-<room>.png`, both rubric tables |
 | `timelapse --room r11 [--heights 5]` | The tide strip (R3): one room at five tide heights, the same five as the painted strip of assignment R, from low to high; and a tide time-lapse of one cycle for the critics (R9) | `strip-<room>.png`, `timelapse-<room>.png` |
 | `rubric DIR` | `measure.py`: palette only, 36 colours, value table, emitter share, carmine budget, E runs, the line checks, using `meta.lineY` and the masks | PASS or FAIL per check per still |
 | `determinism [--ticks 3600]` | Two fresh pages, same seed and script: hashes every 600 ticks and the final PNG bytes must match | exit code |
 | `phone` | Full-page screenshots at 390 x 844 and 844 x 390; runs the target audit of DESIGN.md section 11 | two PNGs, a list of small targets |
-| `all --name round-1` | Room validation, stills (final and lights off), maps, the compares (ref-1 to ref-4, and ref-6 once it is locked), the tide strip and time-lapse, flicker in the four key rooms, sheets for the player and every species present (the Lintel walking, the leaf dropping as one plate), bench, rubric, determinism, and the soak run's event log (R9) | the round's capture set |
+| `all --name round-1` | Room validation, stills (final and lights off), maps, the compares (ref-1, ref-2, ref-3, ref-4 with r00, ref-6), the tide strip and time-lapse, flicker in the four key rooms, sheets for the player and every species present (the Lintel walking, the leaf dropping as one plate), bench, rubric, determinism, and the soak run's event log (R9) | the round's capture set |
 
 On a real phone: open `#/ebblight?debug=1&bench=600`; the HUD runs the bench in the busiest room
 and shows the table with a labelled Copy button.
@@ -1229,7 +1267,7 @@ carries the look, so it goes to Fable after **one** failed compare, not two.
     Delivers: all of section 6. Scenarios copy the references' player tile, glow and tide (R1):
     ref-1 is r11 at low tide, glow 1; ref-3 is r20, glow 1; ref-2 is r12 at flood (tide second 84),
     glow 0.55 (r02 at flood until 14 lands); ref-4 is den D2 in r21 at high tide (r00 until 14
-    lands); ref-6 is r02 at low tide (once assignment R locks it). The compares are for look only.
+    lands; superseded by R15 and R16: ref-4 is compared with r00); ref-6 is r02 at low tide (once assignment R locks it). The compares are for look only.
     The tide strip and time-lapse, and the soak event log in `all` (R3, R9).
     Depends on: contracts 12, 13, 14. Check: `capture.mjs all` completes on the skeleton.
 

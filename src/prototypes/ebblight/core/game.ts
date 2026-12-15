@@ -356,6 +356,17 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     particles.animate(drawEnv);
   };
 
+  // Round 3 (PF4): a cut in play settles the ropes until they are still (50 of fx/strings.ts's 150
+  // ticks at least) and leaves the ticks that would move them less than 0.002 px to the quiet frames
+  // after it (settleLater). A cut made outside the loop (a debug jump, a still, a reset) settles
+  // at once, as before. The cosmetic settle (SETTLE_STEPS) stays whole on the cut frame: spread,
+  // it ran the rigs' idle motion several ticks in one frame on the frames after the cut.
+  let stringsOwed = 0;
+  const STRING_SETTLE_NOW = 50;
+  const settleLater = () => {
+    if (stringsOwed > 0) stringsOwed = strings.settle(drawEnv, STRING_SETTLE_NOW);
+  };
+
   const cut = (r: number) => {
     if (stopped) return;
     const t0 = performance.now();
@@ -371,10 +382,17 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     for (const n of neighbours[r]) if (isHeld(n)) { pipeline.show(roomIdOf(n)); touch(n); }
     pipeline.show(roomIdOf(r));
     touch(r);
+    const t1 = performance.now();
     try { sim.attachView(); } catch (err) { fatal(new BakeError(err)); return; }   // PF1: r's bake goes to the light field
-    strings.enterRoom(drawEnv);
+    const t2 = performance.now();
+    const spread = inLoop;
+    if (spread) { strings.enterSpread(drawEnv, STRING_SETTLE_NOW); stringsOwed = 1; }
+    else { strings.enterRoom(drawEnv); stringsOwed = 0; }
+    const t3 = performance.now();
     particles.enterRoom(drawEnv);
+    const t4 = performance.now();
     for (let i = 0; i < SETTLE_STEPS; i++) cosmetic();
+    const t5 = performance.now();
     priority();
     quiet = CUT_QUIET;
     const cpuMs = performance.now() - t0;
@@ -382,6 +400,11 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     lastCut = {
       tick: sim.env.tick, from: roomIdOf(from >= 0 ? from : r), to: roomIdOf(r),
       cpuMs, waitMs, uploadBytes: 0, uploadsNext2: 0,
+      // round 3 (PF4): where the cut's own time went, so the next regression shows its cause
+      parts: {
+        waitMs, showMs: t1 - t0 - waitMs, attachMs: t2 - t1, stringsMs: t3 - t2, particlesMs: t4 - t3,
+        settleMs: t5 - t4, otherMs: cpuMs - (t5 - t0), tickMs: 0, laterMs: 0, spread,
+      },
     };
     if (inLoop) cutRec = { stage: 0, up0: roomUpAt, base: 0 };
     else {
@@ -415,7 +438,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
     const left = sim.skipLeft;
     if (left > 0 && !skipping) skipRec = { ticks: left, frames: 0, maxFrameMs: 0 };   // PF7: a skip starts
     if (left > 0 || skipping) skipFrame = true;
-    if (sim.env.view.room !== shown) cut(sim.env.view.room);
+    if (sim.env.view.room !== shown) { cut(sim.env.view.room); if (lastCut?.parts) lastCut.parts.tickMs = t1 - t0; }
     const t2 = performance.now();
     if (left === 0) cosmetic();                    // PF7: the cosmetic step holds on the body
     ms.tick += t1 - t0;
@@ -440,6 +463,10 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
   const render = (fxStep?: number) => {
     if (failed || stopped || pictureLost) return;
     const t0 = performance.now();
+    if (stringsOwed > 0 && sim.skipLeft === 0) {
+      settleLater();                              // PF4: the rest of a cut's settle, over the quiet frames
+      if (lastCut?.parts) lastCut.parts.laterMs += performance.now() - t0;
+    }
     const env = sim.env, r = env.view.room;
     layer.clear(env.view.ox, env.view.oy);
     lamps.clear();
@@ -489,9 +516,10 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         if (r !== shown && b && isHeld(r) && b.dirty & PATCH_BITS) { pipeline.patch(b); did = true; }
       }
     }
-    // a frame that sent a room's textures bakes nothing more when the upload took over 1 ms (round 3,
-    // PF7: a hold now sends one part, 230 KB at most, a frame; it was 1.4 MB in one frame)
-    if (did && performance.now() - t0 > 1) return performance.now() - t0;
+    // a frame that sent a room's textures bakes nothing more (round 3, PF7: a hold now sends one
+    // part, 230 KB at most, a frame, where it sent 1.4 MB in one; a bake step after the part could
+    // still overrun BG_MS when a step runs long, so the frame stops there as before)
+    if (did) return performance.now() - t0;
     let steps = 0;
     outer: for (let i = 0; i < ROOM_COUNT; i++) {
       const r = order[i];
@@ -750,7 +778,7 @@ export function createGame(shell: Shell, src: WorldSource, opts: GameOpts): Game
         heap: hasMem && heap.frames > 0
           ? { bytesPerFrame: heap.grown / heap.frames, gcDrops: heap.drops, exact: heap.values.size > 8 }
           : null,
-        cut: lastCut ? { ...lastCut } : null,
+        cut: lastCut ? { ...lastCut, parts: lastCut.parts ? { ...lastCut.parts } : undefined } : null,
         boot: { ...boot },
         skip: skipRec ? { ...skipRec } : null,
       };

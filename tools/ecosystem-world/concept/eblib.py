@@ -1382,6 +1382,54 @@ def put_wet(out, names, info, keep=None):
         put(out, names, (info['exact'] == nm) & keep, nm)
 
 
+# -- Round 3 (R16, "After the references were repainted"). Two helpers the round-3 repaint of
+#    ref-5's flood strip needed and eblib lacked. wet_food() above is left as it is: ref-2, ref-6
+#    and ref-7 were accepted painted with it (bringing them to wet_food_r16 is the reference owner's
+#    repaint, not a helper's change).
+def wet_food_r16(flora, under, layer, beads=None):
+    """R16, "a halo is drawn on open water only": wet_food() as the engine's floraNear() now
+    has it (gfx/shaders/composite.ts). Levels 0..3 per wet pixel, for wet_water(food_lev=...):
+      3  the halo (V3): an emitter of ANOTHER layer touches the pixel (Chebyshev 1): lit water
+         beside a colony, never the solid it grows on
+      2  the colony's own layer (wall or machine) within 3 px of its emitter: the dark tint, beads
+         on a dark joint and never a bright tablet; and any pixel touching a drawn bead (`beads`:
+         a string's beads, a gut window), whose halo is two steps under its beads, so a string
+         reads as beads on a thread and not as a tube. A play-plane solid's rim takes 2 at most,
+         and only beside an emitter
+    V1 is what the wet rule's own bands leave of the tint in deep water."""
+    beads = empty() if beads is None else beads
+    lay = np.asarray(layer)
+    best = np.zeros((H, W), int)
+    for dx, dy in R15_RING1:
+        fl_q = shift(flora, dx, dy, False)
+        lay_q = shift(lay, dx, dy, -1)
+        other = fl_q & (lay_q != lay) & (lay != LAY_SOLID)
+        best = np.where(other, 3, np.where(fl_q & (best < 3), np.maximum(best, 2), best))
+        best = np.where(shift(beads, dx, dy, False) & (best < 2), 2, best)
+    for lv in (LAY_WALL, LAY_MACHINE):
+        own_l = lay == lv
+        em = flora & own_l
+        best = np.where((best == 0) & own_l & _nb(em, R15_RING2 + R15_RING3), 2, best)
+    return np.where(under, best, 0).astype(int)
+
+
+def organ_halo_wet(lx, ly, glow, under, lev, solid=None):
+    """R12, R16 ("the player is always findable"): the submerged organ lights no surface, only a
+    halo of lit water round the animal, radius 6 + 10 x glow and never under 12 px (the engine's
+    pipeline.ts HALO_R0, HALO_RG, HALO_MIN; composite.ts u_halo): the wet rule's top two bands, W5
+    inside 0.45 of the reach and W4 out to it, edge dithered on the ripple threshold, shown only
+    where brighter than the band the water already shows (`lev`, wet_water's info['lev']).
+    Returns a map of 'W4' / 'W5' / '' to write after the grade; the body is drawn over it."""
+    R = max(12.0, 6.0 + 10.0 * float(glow))
+    hq = 1.0 - np.hypot(X + 0.5 - lx, Y + 0.5 - ly) / R
+    hd = hq + (RIPPLE - 0.5) * 0.16
+    hb = np.where(hq > 0, np.where(hd >= 0.45, 4, np.where(hd >= 0.0, 3, 0)), 0)
+    ok = under & (hb > lev)
+    if solid is not None:
+        ok &= ~solid
+    return np.where(ok & (hb == 4), 'W5', np.where(ok & (hb == 3), 'W4', ''))
+
+
 def mirror_rows(img, ys, depth=22, squash=1.8, slip_seed=3):
     """The lit scene above the line, flipped and compressed into the rows under it, with a
     stepped 1 px row slip, every fourth row dropped and 3 px gaps that widen with depth, so

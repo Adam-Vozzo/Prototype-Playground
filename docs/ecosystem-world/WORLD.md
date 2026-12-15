@@ -157,7 +157,7 @@ lets the apex into the rod shaft at high tide. That is the price.
 | Id | Room | Where | Notes |
 | --- | --- | --- | --- |
 | D1 | r00 | the whole room: valve chamber x 10-27, y 13-22, bore (28-29, 21-22) | start, the first wake den (1.7); nearest to the west ring |
-| D2 | r21 | bore (13-14, 8-9) level with the den floor, above the end of the high-water gantry; chamber x 15-26, y 2-9, floor top y 10; rest spot `d` (16,9) | the middle den; bore and chamber are dry at high tide (the line is at y 10, the den floor's top). Round 2 (R13, "every den can be walked out of"): the bore was lowered from rows 6-7 to the den floor, as in D1 and D3 |
+| D2 | r21 | bore (13-14, 8-9) level with the den floor, above the end of the high-water gantry; chamber x 15-28, y 2-9 (70 x 40 px), floor top y 10; rest spot `d` (16,9) | the middle den; bore and chamber are dry at high tide (the line is at y 10, the den floor's top). Round 2 (R13, "every den can be walked out of"): the bore was lowered from rows 6-7 to the den floor, as in D1 and D3. Round 3 (R16, "D2 may not be a lit box"): the chamber's east wall moved 3 tiles east (x 29-30), and the floor slab with it, so the lamp's pool falls off on unlit brick east of the valve |
 | D3 | r30 | bore (50-51, 7-8) off a ledge reached by chain; chamber x 52-61, y 2-8; rest spot `d` (54,8) | in the room of the Lintels' roost |
 | S1 | r32 | **air bell**: dome x 4-18, y 2-9 in the ceiling mass, throat x 8-9, y 10-12 | layer 2: needs the tide |
 | S2 | r20 | **Gauge Loft**: sealed chamber x 6-16, y 11-15, by the live hidden pipe from r10 | layer 1: needs looking |
@@ -166,7 +166,9 @@ lets the apex into the rod shaft at high tide. That is the price.
 Dens follow ref-4 where they can (R1): the bore is the 2 x 2 `O` block (10 px across; a bore may be
 any length); each chamber holds a black-iron gate-valve stack taller than it is wide (ref-4: 29 x
 61 px), scaled to the chamber: D1 20 x 45 px, D2 and D3 15 x 30 px; the chamber sizes are this
-table's, not ref-4's. Every bore is level with its den's floor, so a den can be walked out of
+table's, not ref-4's. ref-4 is r00's picture: r00, the den room, is compared with it and measured on
+the den row over the whole frame; D2 and D3, dens inside larger rooms, are judged by eye beside it
+and by who owns their pixels (R15, R16). Every bore is level with its den's floor, so a den can be walked out of
 (R13); in a tidal room the den floor's top is at the crust row or above, so the den stays dry. A
 den's pixels use the den sub-palette over the **den region** (R5f): the flood fill from the room's
 `d` tile, bounded by solids and the `O` block, whatever the room's `lut`. A bore passes bodies up
@@ -175,8 +177,10 @@ counts as found when the player first enters it (the bell above its line, the lo
 interior); found secrets are saved (1.7).
 
 - **S1 air bell.** The throat's lip is at y 12, 19 tiles above the low line, and nothing in the
-  bottom row is climbable (R5b), so at low tide it cannot be reached. From t 80 (flood) to t 236 (ebb) the line is above the lip and
-  the player can swim up into it. It never floods: its only opening points down, so it keeps air in
+  bottom row is climbable (R5b), so at low tide it cannot be reached. The line is above the lip
+  from about t 80 (flood) to t 236 (ebb), but a swimmer gets up the throat only from about t 87 to
+  t 230 (measured in round 2 with the tide pinned and released; R16: the engine's window is the
+  one this document gives). It never floods: its only opening points down, so it keeps air in
   rows 2-9 with its own line at y 10 (a 40 px pocket). Inside: the one undisturbed colony in the bottom row
   (the densest seam-glow in the row, still with the gaps and ragged edges of art bible section 8,
   and threads hanging in the dome). The throat is 10 px: the Shutter (15 px)
@@ -215,7 +219,8 @@ Each of these is drawn in both rooms at the same coordinates on the shared edge.
    straddles the r11/r21 edge, r11 x 47 to r21 x 8 (26 tiles), crown at the seam. Since round 2 it
    is one prop, `span arch-e11` in `world.map` (world tiles 111 41 26 28, `head=flat`, springing
    world row 50), with one far hall behind it, `span hall-e11`, and one vanishing point (world
-   124,64, on the middle pool's low line under the crown): each room paints its clipped half, so
+   124,64, on the middle pool's low line under the crown; round 3, R16: its steps are 0.62, 0.38,
+   0.21 and 0.12, so its lit far end is smaller and r11 at mid tide is under the limit above L* 50): each room paints its clipped half, so
    there is no pier at the seam and the two halves cannot differ (R13). r01's arch is on the same
    arcade (`head=flat`: crown row 5, springing row 14, on its 10-tile span). The high-water gantry
    runs through the arch on the crust row, r11 x 14-43 and 46-61 (the ladder at x 45 between) and
@@ -274,7 +279,8 @@ for resting, no cycle counter, no score and no meter.
   world is simulated coarsely across the gap. The player wakes curled with reserve 0.35. Nothing
   else is lost or counted: the flap stays open if it was, secrets stay found. What death costs is
   time: the world moved on without you.
-- **Saving** (round 2). Saved when the player curls up in a den and when the tab is hidden: wake
+- **Saving** (designed; not built yet: it waits until the fix rounds end, `STATUS.md`, so a reload
+  starts the world again from its first tide). Saved when the player curls up in a den and when the tab is hidden: wake
   den, reserve, glow, clock, the flap's state, secrets found and the population summary. Restart in
   the pause menu clears it.
 - **What an outing is for.** Staying fed, and reaching what only certain tides allow: farther
@@ -345,16 +351,16 @@ Times are cycle times `t` for `Lw`.
 | --- | --- |
 | 0-35 | S3 valve chest open in r22 (the clack, `timed=clack`; it slams shut 40 ticks after the knock's first thud, about t 35.7, and is driven up again at the next low slack). |
 | 0-58 and 257-270 | r02 beds bare (tops y 28-29): a walking feeding ground. Lintels hunt the middle row's pools from their lairs (R13: none lives in the bottom row). |
-| 35 | Priming knock. S3 shuts 40 ticks later. Every line in the map twitches twice. Every species answers it (R6, `CREATURES.md` 0.2): Studs below the crust stop grazing and creep above it, Lintels leave their pools and walk their route to the r30 roost (r11, r21, r31's stair, r30; R13), the Floats' guts go dark one after another along each raft (a wave, 0.3 s apart) and they drift toward the deepest water of their pool, Turnkeys roll for high ground. |
-| 45-180 | The Heart beats; on the first beat the Shutters uncoil and start to rise; the r20 flywheel turns one revolution per beat. The r21 crosshead is to stroke 12 rows (y 14 to 26) once per beat, a lift that exists only now: not built yet (R13: it follows its machine's painting; round 2 painted the crosshead at the bottom of its stroke, and it does not move or collide). |
+| 35 | Priming knock. S3 shuts 40 ticks later. Every line in the map twitches twice. Every species answers it (R6, `CREATURES.md` 0.2): Studs below the crust stop grazing and climb to a perch, any brick back-plane tile two tiles or more above the crust (R16; they hop at half their period, R14 9), Lintels leave their lairs and walk their route to the r30 roost (r11, r21, r31's stair, r30; R13), the Floats' guts go dark one after another along each raft (a wave, 0.3 s apart) and they drift toward the deepest water of their pool, Turnkeys roll for high ground. |
+| 45-180 | The Heart beats; on the first beat the Shutters uncoil and start to rise. The r20 flywheel turns one revolution per beat (round 3: built, `world/movers.ts` `flyAngle`; it stands still in the ebb and at low slack). The r21 crosshead strokes 12 rows (deck top y 26 to y 14, 60 px) once per beat on the same crank (built in round 2 polish, `CROSS`): a solid mover that lifts a rider to the ledge's height on every beat and, since round 3, carries it down again on the downstroke; a jump on the downstroke takes off at once. It is a lift that exists only now (r21's tide-gated route). |
 | 58 | r02 beds covered: swimming only. |
-| 80-236 | r32 air bell (S1) reachable: the line is above its throat lip (y 12). |
+| about 87-230 | r32 air bell (S1) reachable by swimming up its throat (the line is over the lip, y 12, from about t 80 to 236; R16: this is the engine's window). |
 | 93-222 | Bottom row fully under water: only the crown pockets (r02 crown, r12 vault, r22 west vault and flap shaft, r32 bell). The Shutter has the whole row. |
 | about 101-214 | Middle pool over its sill: r11's two pools and the well merge; the roof well is a straight swim r12-r11 (fast both ways, and the Shutter's road up). r01 follows about 10 s later on both ends. |
 | 111-204 | r11 walkway (floor y 20) and the r01-r11 link under water: swim. |
 | about 130-185 | Water at the r11 gantry (y 10): the gantry is a walk on the line, the hub's high-water road; r11 and r21 upper exits stay dry. |
-| 180 | Turn to ebb: Lintels and Turnkeys come back down within 20 s (R6). |
-| 180-214 | Ebb spill: while the tide falls and the middle pool stands over the r31 weir crest, the stairwell column (x 28-43, r31 rows 0-35, r32 rows 0-33) runs down at up to 60 px/s and the water over the weir is drawn toward it (`world/movers.ts` `SPILL`; non-solid movers that carry what is in them). The swimming player is carried by it on top of `water.flow`: one-way down, climbing the rungs against it is slow, swimming up is impossible. Floats only lean with it (cosmetic). |
+| 180 | Turn to ebb: Lintels and Turnkeys start back down (R6). A Lintel starts down when the ebb starts and is at its lair by the start of low slack (R16; round 3: it holds 6 ticks between steps on the way home, not 18). |
+| 180-214 | Ebb spill: while the tide falls and the middle pool stands over the r31 weir crest, the stairwell column (x 28-43, r31 rows 0-35, r32 rows 0-33) runs down at up to 60 px/s and the water over the weir is drawn toward it (`world/movers.ts` `SPILL`; non-solid movers that carry what is in them). The swimming player is carried by it on top of `water.flow`: one-way down, climbing the rungs against it is slow, swimming up is impossible. Floats only lean with it (cosmetic). Its form in a still (R16, "readable from the room means readable in a still"; round 3, `world/movers.ts` `drawSpill`): a cascade of sheets and heaps down the stair's landings, a draw-down where the water slides over the r31 crest, and a churn on r32's bed under the column. |
 | 214 | Middle pool back at the weir crest; the spill stops. |
 
 The three timed routes are built in `world/movers.ts` (R13, `MOTION.md` 4): the clack (above), the
@@ -367,7 +373,8 @@ paints every door open (`ENGINE.md` 4.4 item 6).
 
 Nothing is written or drawn on top of the frame (art bible §10). The signs, from most to least direct:
 
-1. **The beat.** Heard and felt; every surface twitches. Silence = low slack; the priming knock = 10 s
+1. **The beat.** Every surface twitches (seen); heard and felt once sound and the beat's haptic are
+   built, which wait until the fix rounds end (R16). Silence = low slack; the priming knock = 10 s
    to flood; fast beats = mid-flood; slow single beats = high slack; no beats with dripping = ebb.
 2. **The line against the room.** Tick-only gauge boards in every tidal room (r01 x 8, r11 x 23, r21
    x 34, r31 x 20, r02 x 58, r12 x 56, r22 x 48, r32 x 26); the limescale crust at y 10 in the middle
@@ -377,10 +384,15 @@ Nothing is written or drawn on top of the frame (art bible §10). The signs, fro
 4. **Bead-strings.** Hanging in air at low water, floating up under water: in the hub the curtain under
    the gantry shows at a glance how high the water has been.
 5. **Traffic** (R6). At the knock, before any water moves: Studs below the crust stop grazing and
-   creep up above it, Lintels leave their pools and walk for the roost, up the spillway, the
+   climb to perches two tiles or more above it (R16), Lintels leave their lairs and walk for the
+   roost, up the spillway, the
    Floats' guts go dark one after another along each raft, Turnkeys roll for high ground. On the first beat the Shutters uncoil. At the turn to ebb
-   Lintels and Turnkeys come back down within 20 s. Animals going somewhere is the warning.
-6. **Upper works.** The r20 flywheel turns only while the Heart beats; dust motes in the r20 and r30
+   Lintels and Turnkeys start back down; a Lintel is at its lair by low slack (R16). Animals going
+   somewhere is the warning.
+6. **Upper works.** The r20 flywheel turns one revolution per beat, only while the Heart beats
+   (built in round 3; its spokes chop the ash shaft; `MOTION.md` 4), and the r21 crosshead strokes
+   with it, warning 14 ticks before each beat (`CROSS.PRE`: a ring on the line from the rod, beads
+   off the deck under water, grit and a gib glint in air); dust motes in the r20 and r30
    shafts rise in the flood (air pushed up the works) and settle in the ebb; the Lintels' roost in r30
    fills at high tide.
 7. **The Gauge Loft (S2).** The one direct readout, earned.
@@ -404,7 +416,8 @@ section 5 or entry here.
 ### r00 Valve House
 
 - **Role:** den D1, the start and the first wake den. **Biome:** den (`LUT_DEN` over the den region,
-  `LUT_ASH` in the antechamber).
+  `LUT_ASH` in the antechamber). ref-4 is this room's picture: the capture tool compares r00 with
+  it, and the still is measured over the whole frame on the den row (R15, R16).
 - **Dominant light:** the player's own amber on true brick inside the valve chamber; outside the bore a
   single ash slot over the trough. **Accent:** B / O.
 - **Set pieces:** a black-iron gate-valve stack 20 x 45 px (x 12-15, y 14-22), taller than it is wide:
@@ -436,7 +449,10 @@ section 5 or entry here.
   the parser splits it into six slots, 0.8 of each 6-tile pitch open, so the roof throws six bars,
   not one wedge; 4.5.8);
   `prop rod L2 20 3 1 7` and `prop rod L2 43 3 1 7` (the tank's hangers);
-  `prop farhall L0 2 3 11 16 vp=7,11 steps=0.62,0.38,0.23,0.14` (the west bay);
+  the west bay, since round 3 (AD8) a round-headed arch from the vault down to the corridor's floor,
+  `prop arch L1 0 2 13 22` with `prop farhall L0 0 2 13 22 vp=6.5,17 steps=0.9,0.58,0.23,0.15`
+  behind it (a thin reveal, two halls and an arcade receding to a vanishing point near the floor, as
+  ref-3's far halls do; round 2's `farhall L0 2 3 11 16` in a flat frame is gone);
   the overflow as two props, the riser `prop pipe L1 49 6 1 4 kind=copper-overflow` from the rim
   (x 49, rows 6-9) and the run `prop pipe L1 49 4 15 2 kind=copper-overflow to=E` east on rows 4-5,
   hidden inside the east wall, so the run's box matches its partner, r20's `from=W` pipe on rows
@@ -471,11 +487,17 @@ section 5 or entry here.
   Stud pasture: Studs walk walls). It stays out of reach under R5b: the west mass's face (x 21) ends
   at row 17, 8 rows above the walkway floor (y 26), past a 2-tile jump, so there is nothing to
   climb from. Thread fringe under the mass (three strings, R11); rivet-buttons under the bearing
-  deck; the loft colony. 3 pools.
+  deck; the loft colony. 3 pools. Round 3 (R16, "growth is beaded seams, not columns of lamps"):
+  the seam points down column 22 are thinned to one every 5 rows, (22,4), (22,9), (22,14), and the
+  loft's to three, (6,11), (16,12), (7,15); two `+` on the flywheel's rims, (30,17) and (51,23),
+  carry the emitter floor at an ember.
 - **Species:** Studs on the deck and floor, a Float on the pit. No hunters in round 1: the drop to
   r21 is too narrow for Lintels and the room never floods; a Turnkey's home is among the flywheel's
   bosses (when the Turnkey comes, R13; section 7).
 - **Exits:** W rows 14-15 secret, 18-25 (r10); E rows 11-16 and 21-28 (r30); S cols 10-12 (r21).
+- **The flywheel turns** (round 3, built): one revolution per beat on the crosshead's crank (2.3,
+  `MOTION.md` 4); the spokes and the crank web are drawn each frame (`world/movers.ts`), the rim
+  and its growth stay in the bake. At the stop the crank points toward the crank rod.
 - **Round 2.** r21's light is r20's now (R13, "light needs an opening you can see"): a stone grating
   in the Gauge Loft's floor over the drop, `prop grille L1 10 16 3 2 light=stone steps=3 fall=240`,
   whose shaft falls down the drop and r21's rod drop to r21's low line (100 + 140 px below its top
@@ -486,14 +508,15 @@ section 5 or entry here.
 
 - **Role:** den D3 and the Lintels' high-tide roost. **Biome:** upper, `lut ash` (the den region
   uses `LUT_DEN`, R5f).
-- **Dominant light:** food light on the drum screen, a jammed rotating screen 120 px across: rivet-
-  buttons on its iron frame and spokes, and three bead-strings hanging from the leaking spray pipe
-  over it (R11: at most three in an upper-works room, each below a leak, beaded, hot-tipped, never a
-  curtain). The brightest food the player sees from a dry room. **Accent:** E / V. Since round 2
-  (R13) the secondary is the ash grille in the roof over the stairwell, `prop grille L1 33 0 11 2
-  light=ash steps=3 fall=515`: it lights the drum's east end and the stairwell's foot and goes on
-  down r31's stairwell to r32's low line, which owns it because r31's slit sat on its exit tiles
-  (1.6 item 13). The round-1 ash slot over the drum's middle (`grille 20 0 6 2`) is gone: with both
+- **Dominant light:** the ash shaft, as in every upper-works room (R16; round 2's critic measured
+  the stairwell column at mean luminance 95 against the drum's 51): the ash grille in the roof over
+  the stairwell, `prop grille L1 33 0 11 2 light=ash steps=3 fall=515`, lights the drum's east end
+  and the stairwell's foot and goes on down r31's stairwell to r32's low line, which owns it because
+  r31's slit sat on its exit tiles (1.6 item 13). **Accent:** A, with E / V. The secondary is food
+  light on the drum screen, a jammed rotating screen 120 px across: rivet-buttons on its iron frame
+  and spokes, and three bead-strings hanging from the leaking spray pipe over it (R11: at most three
+  in an upper-works room, each below a leak, beaded, hot-tipped, never a curtain), the brightest
+  food the player sees from a dry room. The round-1 ash slot over the drum's middle (`grille 20 0 6 2`) is gone: with both
   shafts the drum's mesh put 7 % of the still over L* 50.
 - **Machine:** `prop machine L2 14 3 27 26 kind=drum-screen cx=27 cy=15 r=12` (x 14-40, y 3-28),
   painted in round 2 (`bake/machines/drum-screen.ts`): a mesh cylinder seen from the side, not a
@@ -526,11 +549,15 @@ section 5 or entry here.
 - **Marks:** `s` (24,28) on the floor before the drum, (46,8) on the ledge; `f` (18,31) on the trough's
   top water row; the roost `r` (27,28) on the floor under the drum's middle, dry at every tide
   (round 2, R13; nav node kind `roost`).
-- **Species:** Lintels roost here from the knock's walk until the turn to ebb (t 180), leaving
-  within 20 s (R6, R13). A room never shows two Lintels (R13): one roosting body is drawn, standing
-  at the roost among the drum frames (headroom rows 2-28 clear; it straddles the 6-tile trough);
-  the unwatched world may count all three at the roost at high slack, and while one is shown here
-  the next waits at the link. Studs. A den among sleeping hunters: the bore is too small for them
+- **Species:** Lintels roost here from the knock's walk until the turn to ebb (t 180), when they
+  start down; each is at its lair by the start of low slack (R6, R13, R16). No room holds two
+  Lintels standing (R13): one roosting body is drawn, standing at the roost among the drum frames
+  (headroom rows 2-28 clear; it straddles the 6-tile trough); the unwatched world may count all
+  three at the roost at high slack. R16 ("two Lintels may be in view while one is passing"): since
+  round 3's integration a Lintel whose goal lies beyond the room on screen walks through it past
+  the one shown there, as a body (`species/lintel.ts` abstractStep, `eco/population.ts`
+  `lintelPassing`); only one bound for that room itself waits at the link while another is shown
+  there. Studs. A den among sleeping hunters: the bore is too small for them
   (R5d), but leaving is a walk under their pits.
 - **Water:** drum trough y 31, fixed. `tide - -`, `lag 0`.
 - **Exits:** W rows 11-16 and 21-28 (r20); S cols 30-43 L (r31).
@@ -596,7 +623,9 @@ section 5 or entry here.
 - **Species:** Floats on both pools; Studs on the gate and the walls; one Lintel, whose lair `l`
   (57,32) is in the east pool under the arch, where it stands as one more doorway against the far
   hall (ref-1; R13); the basins are joined for a wader (5.1), so it wades west to the gate's strings
-  to hunt, and at the knock it leaves for the r30 roost by r21. The Shutter comes up the roof well
+  to hunt, and at the knock it leaves for the r30 roost by r21; from the ebb it walks home and is at
+  its lair by the start of low slack (R16). r11, r21 and r31 hold the three lairs, one Lintel each
+  (R16: the third lair fills once r21 holds a raft at low slack, `eco/director.ts`). The Shutter comes up the roof well
   at high tide. A Turnkey's home is on the gate's hand-wheel (when the Turnkey comes, R13).
 - **Water:** low y 28, high y 10, half-life 4 s. A `drain` joins the west pool and the east pool
   (R5e), so the west pool stands at the weir's row 28, not at the kerb top. Full grid in section
@@ -606,7 +635,8 @@ section 5 or entry here.
 ### r21 Rod Shaft
 
 - **Role:** gauntlet (vertical), den D2. **Biome:** tidal, `lut dry` (the den region uses
-  `LUT_DEN`, R5f). ref-4 is den D2 at high tide (R1).
+  `LUT_DEN`, R5f). D2 is judged by eye beside ref-4 (R15, R16: ref-4 is r00's picture); the room
+  is measured on its own row.
 - **Dominant light:** the tide itself (R13: "r21's dominant light is the line"). Cold stone light
   falls down the rod drop (cols 10-12) onto the line, so the line is the brightest thing in the
   shaft and climbs it in the flood, throwing caustic dashes up the walls. Since round 2 the opening
@@ -618,18 +648,23 @@ section 5 or entry here.
 - **Machine:** the pump rod and its crosshead in their guide frame,
   `prop machine L2 24 0 18 36 kind=crosshead` (x 24-41, full height, 90 x 180 px): the rod (x 30-31,
   from r20's crank to the Heart's top cover), two iron guide columns (x 24-25 and x 40-41) and the
-  crosshead, an iron platform 6 x 2 tiles (x 28-33) that is to stroke y 14-26 once per beat.
-  Painted in round 2 (`bake/machines/crosshead.ts`: built-up guide columns, four riveted cross
-  girders, slide bars), nothing of it drawn inside den D2's chamber (x 15-26, rows 2-9). The
-  crosshead is drawn at the bottom of its stroke and does not move or collide yet: its lift is
-  still to be built as a mover (R13).
+  crosshead, an iron platform 6 x 2 tiles (x 28-33) that strokes 12 rows, deck top y 26 to y 14,
+  once per beat. Painted in round 2 (`bake/machines/crosshead.ts`: built-up guide columns, four
+  riveted cross girders, slide bars), nothing of it drawn inside den D2's chamber. The crosshead
+  moves and collides (round 2 polish, `world/movers.ts` `makeCrosshead`, `CROSS`): a solid mover on
+  the flywheel's crank, `y = 30 (1 - cos a)` px, that lifts whatever stands on its deck and, since
+  round 3 (WD2), carries it down on the downstroke too (`player/player.ts` leaves the carrying deck
+  out of its own carry); a jump on the downstroke takes off at once. In the 14 ticks before each
+  beat it warns (`CROSS.PRE`, drawn only): a ring on the line running out from the rod, beads rising
+  off the deck under water, grit and a gib glint on its shoes in air.
 - **Solids:** ceiling rows 0-1 except cols 10-12 (the drop from r20). West border x 0-1: rows 0-4 and
   33-35 `#`, rows 10-11 `I` (the gantry); W exits rows 5-9 and 12-32. East border x 62-63: rows 0-9
   and 33-35 (E exit rows 10-32). Bed rows 33-35 (top y 33). The gantry, the end of r11's
   high-water gantry, three tiles short of the guide chain (R10): since round 2 an open grating `=`
   on the crust row (row 10, x 2-9, top y 10) with open air under it, as in r11 (R12); x 0-1, rows
-  10-11, stays a 2 x 2 iron block (border). Den mass `#` x 13-28, rows 10-11 under the chamber, with
-  its walls x 13-14 and x 27-28 up to the ceiling. Ledge `#` x 8-9 and x 12-27, rows 17-18 (top y
+  10-11, stays a 2 x 2 iron block (border). Den mass `#` x 13-30, rows 10-11 under the chamber, with
+  its walls x 13-14 and x 29-30 up to the ceiling (round 3: the east wall was x 27-28; the pump
+  rod, x 30-31, runs down the new wall's face, hidden in it). Ledge `#` x 8-9 and x 12-27, rows 17-18 (top y
   17), under the den mass, notched at x 10-11 under the drop (round 2, R13: two tiles and not three,
   so a falling 14 px body still lands on it); a Lintel walking the bed ducks under it (14 rows
   clear). The flap well: cols 36-39, rows 28-35
@@ -640,15 +675,18 @@ section 5 or entry here.
   west, x 42-43 (y 29) and x 44-45 (y 31) to the east, each down to the bed. The flap itself (`X`)
   is r22's rows 0-1, below the well.
 - **Den D2:** bore `O` (13-14, 8-9) in the den mass's west face, level with the den floor (round 2,
-  R13: "every den can be walked out of"; it was rows 6-7, two rows above the floor); chamber x 15-26,
-  rows 2-9 (60 x 40 px), floor top y 10, the crust row, so the den is dry at high tide; `d` (16,9);
+  R13: "every den can be walked out of"; it was rows 6-7, two rows above the floor); chamber x 15-28,
+  rows 2-9 (70 x 40 px since round 3, R16; it was x 15-26, 60 px), floor top y 10, the crust row, so the den is dry at high tide; `d` (16,9);
   `prop valve L2 22 3 3 6 kind=gate-valve` (15 x 30 px); `prop flange L1 11 7 4 4
   kind=bore-flange`. From the gantry's end (x 9, top y 10) a jump across the drop lands level in
   the bore (x 13, floor top y 10); or step off the chain. Out of the bore the player falls down the
   drop onto the ledge.
 - **Other props:** `prop gauge L1 34 10 1 17`; `prop rod L2 30 0 2 36 kind=pump-rod from=N to=S`;
   (R12) a dark colonnade far hall behind the crosshead below the gantry, `prop farhall L0 21 12 41
-  16 kind=colonnade ... lit=0`, so the line stays the dominant light. The east arch's east half is
+  16 kind=colonnade ... lit=0`, so the line stays the dominant light; since round 3 (WD7) it has
+  three depths (colonnades at 0.62 and 0.45 and an arcaded end wall at 0.3), and `haze=lit` puts the
+  drop shaft's dim stone light on its far end (R15: a far hall may end in dim stone light where the
+  room has an opening to the sky). The east arch's east half is
   the span `arch-e11` (1.6 item 4), not a prop of this file. No light prop: the light is r20's.
 - **Climb:** guide chain `|` x 11, rows 0-16, continuing r20's chain on x 11, from the drop to the
   ledge (top y 17). Rungs `H` x 39, rows 28-35, in the flap well. Masonry above the crust (rows 2-9:
@@ -656,23 +694,30 @@ section 5 or entry here.
   guides are iron.
 - **The tide-gated route, closed under R5b:** from the pool (line y 28) to the ledge (top y 17) and
   so to the chain, the gantry and the den. It opens only when the water is up to about row 19 (swim
-  and breach), or, once the crosshead's lift is built (not yet in round 2), while the Heart beats
-  (t 45-180), by riding the crosshead: near the top of its stroke its deck passes y 17, level with
-  the ledge's east end (x 27/28). At low slack and
+  and breach), or while the Heart beats (t 45-180) by riding the crosshead: near the top of its
+  stroke its deck passes y 17, level with the ledge's east end (x 27/28), and a rider steps or jumps
+  west onto the ledge. Measured in round 3 (Y3, by start place and press time): walking off the deck
+  lands on the ledge for 24 of 44 press times, jumping for 24 to 28. At low slack and
   through the ebb the ledge stays out of reach: it is masonry below the crust, so climbing does not
   open it, and it is 11 rows above the line. At low tide the way up from the pool is through r11 (its ladder
   at x 45 to the gantry).
 - **Growth:** `+` on the crosshead frame (inside the machine's box, all below the crust): (26,12),
-  (35,16), (29,24), (38,20), and from round 2 (38,12), (24,29), (25,23), (33,20), (34,23), (39,17)
-  on its rims and bolt circles; `*` at the bed: (8,32), (20,32), (46,32), (54,32). Pools A (31,18),
+  (34,13), and from round 2 (38,12), (24,29), (25,23), (33,20), (34,23), (39,17) on its rims and bolt
+  circles; `*` at the bed: (8,32), (20,32), (46,32), (54,32). Round 3 (R16: a colony wholly under
+  water lights nothing above the line, and at low tide the bed's colonies are under the pool): the
+  dead rivet marks (35,16), (29,24) and (38,20) became (34,13) on the crosshead's top rail and two
+  seams in air, `*` (12,25) on the west wall by the drop and (16,21) under the ledge. The room file
+  is the list. Pools A (31,18),
   B (14,30), C (50,30). (Food on the line here was tried in round 2 and taken out: it lowered the
   low still's food pixels and mid band.)
 - **Marks:** `s` (33,28) on the kerb's west step, in the guide frame, (20,16) on the ledge; `f`
   (20,28), (47,28); the lair `l` (22,32) on the west basin's floor, by the Floats (round 2, R13).
-- **Species:** Studs on the crosshead; Floats ride the line up and down the shaft; one Lintel at its
-  lair, which hunts the west basin and at the knock walks east to r31's stair and the roost; the
-  r11 Lintel passes through on the same route (one shown at a time, R13); the Shutter at high tide
-  (and through the flap once it is open).
+- **Species:** Studs on the crosshead; Floats ride the line up and down the shaft, in rafts (R16);
+  one Lintel at its lair, which hunts the west basin, at the knock walks east to r31's stair and
+  the roost, and is back by the start of low slack (R16). The r11 Lintel passes through on the same
+  route; R16 lets two be in view while one passes, but the engine still shows one at a time and
+  makes the other wait at the link (r30 above). The Shutter at high tide (and through the flap once
+  it is open).
 - **Water:** low y 28 (the middle pool, 25 px over the bed), high y 10, half-life 4 s. The flap well
   is part of the middle pool (kerb tops at row 28) until the flap opens and it drains into r22.
 - **Exits:** N cols 10-12 (r20); W rows 5-9, 12-32 L (r11); E rows 10-32 L (r31); S cols 36-39
@@ -699,7 +744,10 @@ section 5 or entry here.
   (WD8), a dry bay above the high line, x 46-59, rows 2-9, its floor the crust row 10, entered from
   the stairwell's row-10 landing through a doorway x 44-45, rows 6-9, with a lit far hall behind it
   (`prop bay L1 46 2 14 8`, `prop farhall L0 46 2 14 8 ... lit=1`); border columns x 62-63 and the
-  tower below row 10 are unchanged. Bed x 0-21, rows 33-35
+  tower below row 10 are unchanged. Since round 3 (WD4) the tower's section is drawn: the
+  spillway's escape culvert in hidden line, a vaulted conduit with its lining, springing line and a
+  stepped stilling sill (`prop pipe L1 47 12 12 23 hidden=1 kind=culvert`, `bake/props.ts`); its
+  tiles stay solid. Bed x 0-21, rows 33-35
   (top y 33). Lintel step `#` x 20-21, rows 31-35 (top y 31). Weir crest `#` x 22-27, rows 28-35 (top
   y 28), the sill of the whole middle pool. The stairwell, cols 28-43, open from row 2 (cols 30-43
   from row 0) to the border, where it continues into r32.
@@ -714,20 +762,25 @@ section 5 or entry here.
   lit=0`, so the gate and the landings stand dark in lit water at flood.
 - **Water:** low y 28 west of the crest (25 px over the bed), high y 10, half-life 2 s. From t 180 to
   214 the pool spills over the crest and down the stairwell: a one-way current; climbing the rungs
-  against it is slow, swimming up is impossible.
+  against it is slow, swimming up is impossible. A still shows it (round 3): the water drawn down
+  over the crest and a cascade of sheets and heaps down the landings (2.3).
 - **Climb:** rungs x 43. Masonry above the crust (rows 2-9) is climbable; nothing below row 10.
   Nothing here needs to stay closed.
 - **Growth:** `+` on the weir gate (inside its box): (12,15), (18,20), (24,24), (14,26), and from
   round 2 (23,18), (21,21), (11,28), (25,21); one string `!` (13,23) from the gate's boom over the
   middle pool, whose tip the Floats by the lair graze at low water (round 2, R13; a second string
-  washed the gate's food light, so one only); `*` on the step and the crest face below the crust:
-  (21,30), (19,32). Pools A (16,20), B (20,30).
+  washed the gate's food light, so one only), and two more over the lair pool, (10,28) and (14,28);
+  `*` on the step and the crest face below the crust, (21,30), and at the line and on the lair
+  pool's bed, (28,12), (32,20), (30,29), (16,31), (18,31), (5,32), (7,32), and (30,32) under the
+  stair's grating (round 3: moved from (19,32), where it did not grow). Pools A (16,20), B (20,30).
+  The room file is the list.
 - **Marks:** `t` (2,6) (a Turnkey home, for when the Turnkey comes: clamped on the west wall above the
   high line, by the counterweight's winch wheels); `s` (10,32) on the bed under the gate, (38,3) on
-  the landing of row 4; `f` (8,28), (16,28); the lair `l` (12,32) on the pool's floor (round 2, R13).
-- **Species:** one Lintel at its lair; at the knock it and the Lintels from r11 and r21 climb the
-  stair to the roost (one shown at a time, the next waiting at the link, R13) and come down within
-  20 s of the ebb. Studs on the landings' frames, Floats on the pool. The Shutter at high tide.
+  the landing of row 4; `f` (8,28), (16,28); the lair `l` (12,31) on the pool's floor (round 2, R13).
+- **Species:** one Lintel at its lair (the third lair, R16: it fills once r21 holds a raft at low
+  slack); at the knock it and the Lintels from r11 and r21 climb the stair to the roost (the engine
+  shows one at a time and the next waits at the link; R16 allows two in view while one passes, not
+  yet built) and start down when the ebb starts, each at its lair by the start of low slack (R16). Studs on the landings' frames, Floats on the pool. The Shutter at high tide.
 - **Exits:** N cols 30-43 L (r30); W rows 10-32 L (r21); S cols 28-43 L (r32).
 - **Walk test:** W to S over the crest and down the landings or rungs; N by the x 43 rungs; at high
   tide all by swimming.
@@ -737,8 +790,10 @@ section 5 or entry here.
 - **Role:** the tidal feeding ground. **Biome:** drowned. ref-6 is this room at low tide (R1, R3):
   bare feeding beds lit by food alone under dark air, never a generic dark cave.
 - **Dominant light:** food on the bared beds at low tide under dark air: a field of rivet-buttons on
-  fallen penstock plates, seam-glow climbing the brick beds' faces from the channels. At flood the
-  same pools light the water from below. **Accent:** E.
+  fallen penstock plates, seam-glow climbing the brick beds' faces from the channels. As the flood
+  covers them the pools go out (R15, R16: no light lands under the line, and a pool dims as its
+  colony drowns); under water the emitters show as themselves, and the flood's middle values come
+  from the water's own bands and the far bays. **Accent:** E.
 - **Set pieces:** a fallen valve disc 115 px across lying half-buried across beds B and C (L2); two
   colonnade piers (L2); the crown pocket in the soffit (x 30-45, rows 2-6); the ledge and ladder under
   the penstock shaft.
@@ -756,14 +811,17 @@ section 5 or entry here.
 
 - **Role:** feeding ground for the brave, at flood; at low tide the home of one Shutter, in its
   sump. **Biome:** drowned, `lut dry`. ref-2 is this room at flood (R1).
-- **Dominant light:** food on the pump volute under water (rivet-buttons and beaded seams, six grazed
-  discs), the room's three submerged pools. Secondary: the roof well's own stone light, ref-2's
+- **Dominant light:** at low tide, food on the pump volute (rivet-buttons and beaded seams, grazed
+  discs) and its pools; at flood (ref-2) the volute's emitters seen as themselves, crisp rivet lights
+  on a dark casing that keeps its drawing, between dark piers on lit water and the far cistern
+  (R15: no pool under the line). Secondary: the roof well's own stone light, ref-2's
   three stone steps down the wall. Since round 2 (R13) the opening is r11's: the grating over the
   well's mouth is a grille whose shaft falls down the well to this room's low line (`fall=200`,
   1.6 item 5); the slit that sat on this room's N exit tiles is gone. **Accent:** V, with the
   Shutter's carmine the thing you watch.
-- **Machine:** the volute casing, `prop machine L2 4 9 19 19 kind=volute` (x 4-22, y 9-27, 95 x 95 px),
-  its suction mouth over the sump. `volute.ts` is required in round 1 (R10).
+- **Machine:** the volute casing, `prop machine L2 3 10 21 22 kind=volute` (x 3-23, y 10-31; round 3,
+  R15 "a larger volute": ref-2's size, about 92 px of casing, standing on the sump's bed; it was
+  `4 9 19 19`), its suction mouth over the sump. `volute.ts` is required in round 1 (R10).
 - **Solids:** soffit rows 0-6, all columns, except the roof-well shaft (cols 37-42, rows 0-6) and the
   walkway vault (x 46-61, rows 2-6). West border x 0-1: open rows 7-33 (W exit), solid rows 34-35.
   East border x 62-63: rows 7 and 33 solid (the arcade's jamb and sill), open rows 8-32. Bed rows
@@ -781,21 +839,26 @@ section 5 or entry here.
   room at low tide, in plain view. A Lintel's body passes it (gratings never block it).
 - **Other props:** no light prop of its own (the well's light is r11's); `prop pier L2 24 7 5 27` and
   `prop pier L2 52 7 5 27` (the near piers, 25 px); as built the far cistern runs the room's whole
-  width behind the volute and the piers (R12), `prop farhall L0 8 7 56 27 kind=colonnade vp=40,20
-  steps=0.62,0.38,0.23,0.14 lit=0 pitch=32 gap=27 lintel=9` (far piers 5 tiles wide every 32 under
-  a lintel at row 9, as ref-2's), unlit so it stays dark as in ref-2; the header names `light
-  ref-2` (4.5.8);
+  width behind the volute and the piers (R12), `prop farhall L0 3 7 58 22 kind=colonnade vp=40,7.6
+  steps=0.62,0.38,0.23 end=arcade lit=0 pitch=32 gap=27 lintel=8.25 foot=33 floor=1 haze=dim` (far
+  piers every 32 px under a lintel, as ref-2's, the vanishing point on the flood line so the bright
+  top band is in view, R15), unlit by any owner's light, ending in dim stone light under the roof
+  well (R15); the header names `light ref-2` (4.5.8);
   `prop arch L1 46 2 16 5 kind=vault-crown`; `prop gauge L1 56 7 1 27` (on the east pier);
-  `prop pipe L1 2 0 2 10 hidden=1 kind=rising-main to=N` (up into r11's walkway block);
+  `prop pipe L1 2 0 2 4 hidden=1 kind=rising-main to=N` (up into r11's walkway block; round 3: rows
+  0-3, the volute's discharge tapers into it at its foot);
   `prop pipe L1 38 31 26 2 kind=suction-main to=E` (along the bed into r22).
 - **Climb:** rungs `H` x 42, rows 0-33 (the roof well, continuing r11's, down to the bed); rungs x 7.
   Nothing is climbable (bottom row, R5b). The vault is reached only by swimming at high tide (from the
   bed it is 26 rows up with no hold), so its gate is the tide.
-- **Growth:** `+` on the volute (inside its box): (8,14), (15,11), (20,19), (12,22), (18,25), and from
-  round 2 (12,26), (5,19), (15,17), (12,15), (19,16); `*` up one arris of each pier: (24,18), (24,24),
-  (56,16), (56,22); two strings `!` (49,33) and (57,33) rising from the bed by the Floats' line,
-  their tips through the low line (round 2, for food on the line). Pools A (13,17), B (26,23), C
-  (55,20).
+- **Growth:** `+` on the volute's rims, split rows and bolt circle (inside its box; round 3 moved them
+  onto the larger casing): (4,14), (10,16), (15,16), (4,18), (19,18), (5,22), (10,22), (15,22),
+  (19,22), (13,25), (5,27), (17,29); three strings `!` on its crown, (13,14), (10,15), (17,15), that
+  rise to the Floats' line at flood (R15: a string may rise from a machine's top edge under the
+  line; round 3); `*` up the piers and walls: (24,18), (56,16), (56,22), (51,5), (1,25), (26,27),
+  (27,27); two strings `!` (49,33) and (57,33) rising from the bed by the Floats' line, their tips
+  through the low line (round 2, for food on the line). Pools A (13,17), B (26,23), C (55,20). The
+  room file is the list.
 - **Marks:** `h` (20,33) on the sump's floor; `f` (46,31), (58,31); `s` (6,29) on the outer step,
   before the volute, (54,33) at the east pier's foot. The Lintel home (48,33) is gone (R13: no lair
   in the drowned row).
@@ -845,7 +908,10 @@ section 5 or entry here.
   Shutter's water.
 - **Other props:** `prop door L2 36 0 4 2 id=flap22 opens-from=S state=closed`; `prop rod L2 30 0 2 7
   hidden=1 kind=pump-rod to=N`; `prop pipe L1 0 31 14 2 kind=suction-main from=W`; `prop arch L1 4 2
-  9 5 kind=vault-crown`; `prop gauge L1 48 15 1 16`.
+  9 5 kind=vault-crown`; `prop gauge L1 48 15 1 16`. Round 3 (R16, "open far bays as the repainted
+  ref-6 does"): two ashlar piers, `prop pier L2 6 9 6 25` in the west far hall (so it reads as two
+  bays) and its twin `prop pier L2 50 15 6 19` in the east wall between the gauge and the ladder,
+  standing on the Float line's kerb; their lit ashlar carries the low still's middle band.
 - **Climb:** rungs x 21, x 39, x 59. Nothing is climbable (bottom row, R5b): the chest, the gallery
   and the flap are reached only by those rungs or by swimming.
 - **Growth:** `+` on the casing (inside the machine's box): (17,12), (25,9), (37,15), (42,18), and
@@ -894,7 +960,8 @@ section 5 or entry here.
   `prop gauge L1 26 8 1 25`; (R12) a dark colonnade under the bell to the stairwell, rows 20-32,
   `prop farhall L0 0 20 28 13 kind=colonnade ... lit=0`; the header names `light ref-6` (4.5.8).
 - **Climb:** rungs x 43. Nothing is climbable (bottom row, R5b). The bell's throat lip (row 12) is 19
-  rows above the low line with no hold: it is reached only from t 80 to 236, by swimming. That route
+  rows above the low line with no hold: it is reached only from about t 87 to 230, by swimming
+  (R16; 1.5). That route
   stays closed at low tide because everything here is below the crust.
 - **Growth:** `*` at the spillway's foot, on the bed: (24,33), (33,33), (41,33); `+` on the screen and
   its sill (inside the machine's box): (46,30), (52,26), (58,31), and from round 2 (45,18), (61,27),
@@ -1058,7 +1125,7 @@ link r11 S r12 37-42
 link r21 S r22 36-39 door=flap22 opens-from=S
 link r31 S r32 28-43 lintel
 den D1 r00 15 22
-den D2 r21 16 8
+den D2 r21 16 9
 den D3 r30 54 8
 secret S1 r32 air-bell
 secret S2 r20 gauge-loft
@@ -1650,7 +1717,7 @@ the low slack, the warning and the flood. g is time since start.
 | 1:00 | 260 | r01 -> r02 | Down the penstock shaft (rungs x 4) to the ledge. The Low Beds are bare (since t 257): the field of rivet-buttons on bed B, Studs in the dark discs they grazed. |
 | 1:10 | 0 | r02 | Low slack: silence, no beats. Feeding across the beds, jumping the 4-tile channels. |
 | 1:30 | 20 | r02 | Feeding in the open. No Lintel comes here: since round 2 the lairs are in the tidal row only and the bottom row is hunted only by what lives in it (R13), so the Low Beds at low water are safe from hunters; what threatens here is the clock. (The first Lintel the player meets is in the hub, r11, standing under the east arch as ref-1 paints it.) |
-| 1:45 | 35 | everywhere | The priming knock: two thuds, every line twitches twice. The animals answer before the water does (R6): Studs on the bed faces stop grazing and creep up the walls toward the soffit; along each raft the Floats' guts go dark one after another, 0.3 s apart, and the raft drifts to the deepest water of its pool. Off screen, in r11, r21 and r31, the Lintels leave their pools and walk for the r30 roost by the spillway stair. |
+| 1:45 | 35 | everywhere | The priming knock: two thuds, every line twitches twice. The animals answer before the water does (R6): Studs on the bed faces stop grazing and climb for the nearest dry perch two tiles or more above the crust that they can reach (R16), clamping where they are if none can be reached; along each raft the Floats' guts go dark one after another, 0.3 s apart, and the raft drifts to the deepest water of its pool. Off screen, in r11, r21 and r31, the Lintels leave their lairs and walk for the r30 roost by the spillway stair. |
 | 1:55 | 45 | r02 | Flood: the beat starts, every 3 s. The channels fill; Floats lift off the beds; the line climbs the bed faces. |
 | 2:13 | 58 | r02 | Beds under. The thread anchors on bed C lift and float upward: the room is now water. |
 | 2:25 | 70 | r02 | Carmine in the east bay, low: the Shutter riding the flood in from r12. The line lifts 3 px over its head before it shows. |
@@ -1669,7 +1736,7 @@ the low slack, the warning and the flood. g is time since start.
 - **Turnkey** (17 px wheel, 3 in the map; it comes in the first round after the motion and ecosystem critics both score 6 or more, R13): homes on the hand-wheel of the r11 gate,
   among the r20 flywheel's bosses and on the west wall of r31 (`t` in section 3): places where a
   five-spoke wheel hides among four-spoke ones. **Caisson** (66 x 42 px, needs openings 45 px tall;
-  round 3): only the bottom-row arcades qualify (r02-r12 rows 7-33, r12-r22 and r22-r32 rows 8-32),
+  after the fix rounds, R13, R16): only the bottom-row arcades qualify (r02-r12 rows 7-33, r12-r22 and r22-r32 rows 8-32),
   so it walks the bottom row, east to west and back, a room every 80 s; its home is `c` in r32. The
   second **Shutter** home is the volute sump in r12, the first the Heart's pit in r22, both sumps
   of R5a. Resolved: RULINGS R5 and R7 (r11's and r20's `t` marks go into their grids in round 2).
@@ -1698,7 +1765,9 @@ Each needs a decision before the room or rule it touches is built.
    is at y 50 everywhere. Resolved: RULINGS R1 (the frame is a look; valves now taller than wide,
    D2's bore raised so its sill is 2 tiles above the crust; chamber sizes kept; section 1.5).
    Superseded in round 2 by R13 ("every den can be walked out of"): D2's bore is level with its
-   floor, rows 8-9, and its rest spot is (16,9).
+   floor, rows 8-9, and its rest spot is (16,9). Superseded again by R15 and R16: ref-4 is r00's
+   picture (compared with r00, measured on the den row over the whole frame); D2 and D3 are judged
+   by eye beside it, and D2's chamber grew to 70 x 40 px in round 3 so its pool falls off on a wall.
 3. **r11 against ref-1.** The grid adds a full-width iron gantry at rows 10-11, a chain and two
    ladders the full height of the room, the roof well and its kerbs at the gate's foot, an arch cut
    by the room edge and a gate about 25 px further west. The frame has none of these. Say whether

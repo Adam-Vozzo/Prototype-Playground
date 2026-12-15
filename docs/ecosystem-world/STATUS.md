@@ -37,10 +37,10 @@ tracked here.
 | `ENGINE.md` | Module map, contracts, frame, light and water, tools, round-1 work split | done |
 | `RULINGS.md` | The lead's decisions on open points. **Wins over the other documents** | done; add to it, never around it |
 | `CRITICS.md` | Checks and the 0 to 10 scale for the six critics | done |
-| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | rounds 0 and 1 |
-| `rounds/round-N-critics.md` | The six critics' full verdicts for round N: checks, evidence, fixes | round 1 |
+| `ROUNDS.md` | Log of every round: what was built, critic scores, what was reverted | rounds 0 to 2 |
+| `rounds/round-N-critics.md` | The six critics' full verdicts for round N: checks, evidence, fixes | rounds 1 and 2 |
 | `updates/` | Images sent to the owner as visual updates | ongoing; at most 3 MB a round from round 2 (R13) |
-| `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | round 1 |
+| `captures/` | Each round's capture set. Not in git: regenerate with `node tools/ecosystem-world/capture.mjs all --name round-N` | rounds 1, 2 and 3 |
 
 ## How agents are run (owner's standing instruction: use discretion per role, save the limit)
 
@@ -139,12 +139,21 @@ comment is left in the tree. Open now:
 
 | Request | From | State |
 | --- | --- | --- |
-| A rider is carried down by the crosshead (`player/player.ts` carry on a sinking deck; the player's box in `PlayerView`) | world critic, X1 | round 3 |
-| A bead-string may stand on a machine's top edge (`fx/strings.ts`, validator rule 5) | R15 | round 3 |
-| The debug API reads string tips; the twin log compares mirrored poses; `BodyPose` gets a release tick | capture and motion builders | round 3 |
+| The debug API reads the drawn string tips (`StringsFx` on `Game`) | capture builders (T3, T4) | open: `__eb.sites()` gives the sim's tip (`Ecology.stringLength` x biomass) |
+| `Stats` carries per-species draw ms and the upload split (PF5) | T4, P3 | open: the bench times the species' draw calls itself in the debug chunk; `Stats.cut.parts` is built |
+| `PlayerView` publishes the player's collision box | X1, X3 | open: `world/movers.ts` still infers it from the head chunk |
+| `LightField` tells a far backdrop (`back(wx, wy)`), so the rim reads r01's far bay as dark | Y3 | open |
+| `BodyPose` gets a release tick | motion builders | open |
 | `Sim.load` restores `SaveState` (saving) | R4 | waits: after the fix rounds |
 | `ui/audio.ts` is still a stub | R10 | waits: after the fix rounds (R16) |
 | Drawing between ticks on 90 and 120 Hz screens | performance critic, R13 | waits for the owner's phone run |
+
+Applied in round 3 (no `// CONTRACT:` comment is left in the tree): the crosshead carries its
+rider down; a bead-string stands on a machine's crown (`fx/strings.ts`); the twin log compares
+mirrored poses and skips diagonal pairs at `PAIR_LAG`; `WorldGrid.sdGrad`, `Pipeline.holdStep`
+and `Stats.cut.parts` (P3); `NavNode.kind` `'perch'` and `NavTable.perch` (E3, the integrator);
+the dynamic layer's fast `blit` (Mo3, P3); a Lintel passing through a watched room (R16, the
+integrator).
 
 ## Round log
 
@@ -153,7 +162,7 @@ comment is left in the tree. Open now:
 | 0 | done | Research; three art-direction pitches judged (C "Wet light" won); art bible and five reference frames locked; world, creature and engine design; completeness check; the lead's rulings and critic rubrics. |
 | 1 | done | The whole engine, three animals, twelve rooms, the tools. Critics: art 3, motion 3, ecosystem 3, world 3, performance 3, repo 3. |
 | 2 | done | A fix round: the critics' 48 fixes, the twelve principles of animation as the motion standard (R14), every light stops at the line (R15), a polish pass. Critics: art 4, motion 4, ecosystem 4, world 6, performance 4, repo 6. See `ROUNDS.md` and `rounds/round-2-critics.md`. |
-| 3 | next | A second fix round from `rounds/round-2-critics.md` under R16. |
+| 3 | captured, critics next | A second fix round from `rounds/round-2-critics.md` under R16: ten builders, then the integrator's `capture.mjs all --name round-3` (`updates/round-3/README.md`). |
 
 ## Next round
 

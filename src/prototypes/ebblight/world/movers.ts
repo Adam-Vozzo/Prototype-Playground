@@ -477,8 +477,10 @@ export function createMovers(world: WorldGrid): MoversExt {
 // crank lifts the deck up to 2.4 px a tick, so the box the player meets in a tick is where the deck
 // stood at the end of the last one (`top`), and its velocity is this tick's move: the rider's feet
 // are on `top`, the carry takes them to `top + move`, and the deck is drawn there. On the way down
-// player.ts cannot carry a body faster than 0.5 px a tick: the deck drops away under it, as a crank
-// lets go of a load, and it falls the 0 to 3 px back onto it (see the note below).
+// too (round 3, WD2): player.ts leaves the carrying deck out of the collision for its own carry, so
+// the rider ends each tick on the deck's new top (m.y + m.vy * DT) and no longer falls 0 to 3 px
+// behind it. (A measure of rider overlap should test that end-of-tick place, not the box the
+// player met at the start of the tick.)
 //
 // It never shuts on anyone (MOTION.md 4: no part may close on the player without warning; here it
 // never closes at all). Each tick, before the box is moved, the player's box (from the head chunk

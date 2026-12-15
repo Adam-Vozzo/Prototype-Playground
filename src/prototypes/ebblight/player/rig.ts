@@ -1180,8 +1180,21 @@ export function createRig(): PlayerRig {
  *  takes the sheet row at its distance across the nearest segment, squashed about the feet (the
  *  front by kF, the body by kB, the tail not at all). */
 const ACC = new Float64Array(3);   // best d2, arc length, distance across: kept out of loop variables
+/** Round 3 (PF3, the player's draw budget): each segment's reach, the box of the points it can
+ *  give a pixel (t clamped as below) widened by SEG_REACH px; x0, y0, x1, y1 per segment. */
+const SEG_BOX = new Float64Array(4 * 8);
+/** A pixel further than this from a segment is never drawn from it (the sheet stops at d2 36, and
+ *  a segment past 7 px can never be the nearest one that is drawn: the pixels are the same). */
+const SEG_REACH = 7;
 function sampleSpine(sp: Float32Array, gx0: number, gy0: number, w: number, h: number, data: Uint8Array,
   hS: number, kF: number, kB: number, gx: number, gy: number): void {
+  for (let k = 0; k < N - 1; k++) {
+    const ax = sp[k * 2], ay = sp[k * 2 + 1], dx = sp[k * 2 + 2] - ax, dy = sp[k * 2 + 3] - ay;
+    const t0 = k === 0 ? -0.4 : 0, t1 = k === N - 2 ? 1.9 : 1;
+    const xa = ax + dx * t0, xb = ax + dx * t1, ya = ay + dy * t0, yb = ay + dy * t1;
+    SEG_BOX[k * 4] = (xa < xb ? xa : xb) - SEG_REACH; SEG_BOX[k * 4 + 2] = (xa < xb ? xb : xa) + SEG_REACH;
+    SEG_BOX[k * 4 + 1] = (ya < yb ? ya : yb) - SEG_REACH; SEG_BOX[k * 4 + 3] = (ya < yb ? yb : ya) + SEG_REACH;
+  }
   for (let j = 0; j < h; j++) {
     const py = gy0 + j + 0.5;
     for (let i = 0; i < w; i++) {
@@ -1190,6 +1203,8 @@ function sampleSpine(sp: Float32Array, gx0: number, gy0: number, w: number, h: n
       // loop, and this loop runs some 3,000 times a frame)
       ACC[0] = 1e9; ACC[1] = 0; ACC[2] = 0;
       for (let k = 0; k < N - 1; k++) {
+        const b = k * 4;
+        if (px < SEG_BOX[b] || px > SEG_BOX[b + 2] || py < SEG_BOX[b + 1] || py > SEG_BOX[b + 3]) continue;
         const ax = sp[k * 2], ay = sp[k * 2 + 1], dx = sp[k * 2 + 2] - ax, dy = sp[k * 2 + 3] - ay;
         const l2 = dx * dx + dy * dy;
         if (l2 < 1e-4) continue;
