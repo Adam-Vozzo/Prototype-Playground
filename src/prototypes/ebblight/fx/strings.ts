@@ -20,6 +20,11 @@
 //   bead every 3 s (the Float's nibble rate, CREATURES.md 2.1); an eaten string regrows by one bead
 //   in 80 s, and comes back to its biomass length when the room is entered again. As the line
 //   falls the eaten ends hang higher over each Float (CREATURES.md 5, moment 1).
+// - Round 3 (RULINGS R15, R16): an anchor with nothing above it and a machine's box directly below
+//   stands on the machine's crown (r12's volute, ref-2) and floats up like a bed string; when the
+//   water leaves it, it slumps to two beads on the crown and unfurls again as the tide rises. On
+//   entering a room a string over a Float is already eaten short: its tip ends 3 to 8 px clear
+//   of the Float (R16 "strings over a Float line are eaten short").
 // Node-safe (no DOM): the motion sheet of the r11 curtain is made in Node with this file.
 import {
   DT, DYN, MAX_SITES, P, SPECIES, TILE, WHO, W, H, MAP_COLS,
@@ -64,6 +69,7 @@ export function createStrings(): StringsFx {
   for (let k = 0; k < MAX_STRINGS; k++) pts.push(new Float32Array(NPTS * 4));
   const ax = new Float32Array(MAX_STRINGS), ay = new Float32Array(MAX_STRINGS);
   const up = new Uint8Array(MAX_STRINGS);            // 1: anchored on a bed below
+  const crownK = new Uint8Array(MAX_STRINGS);        // 1: standing on a machine's crown (round 3)
   const side = new Int8Array(MAX_STRINGS);
   const seed = new Uint8Array(MAX_STRINGS);
   const site = new Int16Array(MAX_STRINGS);
@@ -96,7 +102,15 @@ export function createStrings(): StringsFx {
       site[k] = s;
       const wtx = (room % MAP_COLS) * (W / TILE) + m.tx, wty = Math.floor(room / MAP_COLS) * (H / TILE) + m.ty;
       const above = world.solid(wtx, wty - 1, WHO.ANIMAL), below = world.solid(wtx, wty + 1, WHO.ANIMAL);
-      up[k] = !above && below ? 1 : 0;
+      // round 3 (R15 "a string may rise from a machine's top edge under the line", validator rule
+      // 5): an anchor with nothing above and a machine's box directly below stands on its crown
+      // (a string under a machine's body inside its box, as r11's curtain, hangs: its own tile is in
+      // the box too, so it is no crown string)
+      const crown = !above && !below && def.props.some((p) => p.kind === 'machine'
+        && m.tx >= p.x && m.tx < p.x + p.w && m.ty + 1 >= p.y && m.ty + 1 < p.y + p.h)
+        && !def.props.some((p) => p.kind === 'machine' && m.tx >= p.x && m.tx < p.x + p.w && m.ty >= p.y && m.ty < p.y + p.h);
+      up[k] = !above && (below || crown) ? 1 : 0;
+      crownK[k] = crown && !below ? 1 : 0;
       const awx = ox + m.tx * TILE + 2, awy = oy + m.ty * TILE;
       full[k] = stringLength(awx, awy);
       ax[k] = awx + 0.5;
@@ -106,6 +120,17 @@ export function createStrings(): StringsFx {
       npts[k] = Math.min(NPTS, Math.ceil(full[k] / BEAD_PITCH) + 1);
       eaten[k] = full[k];
       nib[k] = 0;
+      // round 3 (AD5, R16 "food reads as eaten"): a string over a Float has been grazed before the
+      // room is entered: its tip ends a few px short of the nearest Float under it (by hash, 3 to 8
+      // px clear), so a still shows the curtain eaten short over the Float line
+      const nf = gatherFloats(env);
+      for (let f = 0; f < nf; f++) {
+        if (Math.abs(fxs[f] - (awx + 0.5)) >= NIBBLE_DX) continue;
+        const reach = up[k] ? ay[k] - fys[f] : fys[f] - ay[k];
+        if (reach <= 0 || reach > full[k] + NIBBLE_DY) continue;
+        const short = Math.max(BEAD_PITCH, reach - 3 - Math.floor(hash2(awx, awy, 76 + f) * 6));
+        if (short < eaten[k]) eaten[k] = short;
+      }
       len[k] = targetLen(env, k);
       const p = pts[k];
       p[0] = ax[k]; p[1] = ay[k]; p[2] = ax[k]; p[3] = ay[k];
@@ -155,7 +180,10 @@ export function createStrings(): StringsFx {
           eaten[k] = Math.min(full[k], eaten[k] + REGROW * DT);
         }
       }
-      const want = targetLen(env, k);
+      // round 3: a string on a machine's crown slumps when the water leaves it, two beads lying on
+      // the crown (iron is not a solid the rope can rest on), and unfurls again as the tide rises
+      let want = targetLen(env, k);
+      if (crownK[k] && water.depth(ax[k], ay[k] - 1) <= 0) want = Math.min(want, 2 * BEAD_PITCH);
       len[k] = want < len[k] ? want : len[k] + (want - len[k]) * 0.05;
       const seg = len[k] / (n - 1);
       // forces
@@ -182,6 +210,7 @@ export function createStrings(): StringsFx {
         if (s === s && p[o + 1] < s + UNDER) { p[o + 1] = s + UNDER; p[o + 3] = p[o + 1]; }
       }
       ropeCollide(p, n, world, WHO.ANIMAL, 0.5, 0.3);
+      if (crownK[k]) for (let i = 1; i < n; i++) if (!wet[i] && p[i * 4 + 1] > ay[k] + 1) { p[i * 4 + 1] = ay[k] + 1; p[i * 4 + 3] = p[i * 4 + 1]; }
       p[0] = ax[k]; p[1] = ay[k];
     }
   };

@@ -62,7 +62,9 @@ const spOf = (word) => NAMES.indexOf(word);
 /** One log line -> what it counts for: [kind, species, n] with kind release | birth | death | cross. */
 function classify(text, def) {
   let m;
-  if ((m = /^release (\w+)/.exec(text))) return text.includes('(opening stock)') ? null : ['release', spOf(m[1]), 1];
+  // round 3 (EB5): a hunter of the opening stock that waited for a lair with prey is still the
+  // opening stock ('(opening stock' with or without a reason after it)
+  if ((m = /^release (\w+)/.exec(text))) return text.includes('(opening stock') ? null : ['release', spOf(m[1]), 1];
   if ((m = /^bud (\w+)/.exec(text))) return ['birth', spOf(m[1]), 1];
   if ((m = /^spawn (\d+) (\w+)/.exec(text))) return ['birth', spOf(m[2]), Number(m[1])];
   if ((m = /^death (\w+)(?: #\d+)?(?: in (r\d\d))?.* by (\S+)/.exec(text))) return ['death', spOf(m[1]), 1, m[3], m[2] ?? '?'];
@@ -132,6 +134,11 @@ function run(record) {
     for (let i = 0; i < store.high; i++) if (store.alive[i] && (store.x[i] !== store.x[i] || store.y[i] !== store.y[i] || store.hunger[i] !== store.hunger[i])) return `record ${i}`;
     return null;
   };
+  // round 3 (EB8): each room's own tide line (eco/growth.ts) read into the tide's row: catches,
+  // node moves, sites under 0.6 and the lowest site, and the Studs below the crust at the knock and
+  // when the line enters the tidal row (R16: the climb is judged there)
+  let roomTide = {};
+  const TIDE_LINE = /^tide \d+ (r\d\d): grazed ([\d.]+) b, node moves (\d+), catches (\d+)(?:, studs below the crust at knock\/flood\/line\/high ([\d-]+)\/([\d-]+)\/([\d-]+)\/([\d-]+))?(?:, sites under 0\.6 (\d+), lowest site ([\d.]+))?/;
   const drain = () => {
     const buf = [];
     eco.log.drain(buf);
@@ -140,6 +147,12 @@ function run(record) {
       const tick = Number(line.slice(0, sp));
       const text = line.slice(sp + 1);
       log.push({ tick, text });
+      const tm = TIDE_LINE.exec(text);
+      if (tm) {
+        const n = (v) => (v === undefined || v === '-' ? null : Number(v));
+        roomTide[tm[1]] = { grazed: Number(tm[2]), moves: Number(tm[3]), catches: Number(tm[4]), knock: n(tm[5]), line: n(tm[7]), high: n(tm[8]), under: n(tm[9]), lowest: n(tm[10]) };
+        continue;
+      }
       const c = classify(text, def);
       if (!c || c[1] < 0) continue;
       const [kind, s, n, by, where] = c;
@@ -170,8 +183,9 @@ function run(record) {
       drain();
       const h = sim.hash();
       hashes.push(h);
-      tides.push({ cycle: sim.clock.tide.cycle, tick: env.tick, hash: h, totals: totals(), biomass: roomBio(), sprouts: sproutBio(), census: census(), tally: cur, highLintels });
+      tides.push({ cycle: sim.clock.tide.cycle, tick: env.tick, hash: h, totals: totals(), biomass: roomBio(), sprouts: sproutBio(), census: census(), tally: cur, highLintels, rooms: roomTide });
       cur = tally();
+      roomTide = {};
     }
     const ph = sim.clock.tide.phase;
     if (ph !== lastPhase) {
@@ -251,6 +265,14 @@ for (let k = 0; k < a.tides.length; k++) {
   const bios = Object.entries(t.biomass).map(([id, v]) => `${id} ${(v * 100).toFixed(0)}%`).join(' ');
   p(`${label.padEnd(15)} tick ${String(t.tick).padStart(7)}  hash ${t.hash}  ${pops}${k ? `  lintels@high ${t.highLintels}` : ''}`);
   p(`${''.padEnd(15)} biomass ${bios}${Object.keys(t.sprouts).length ? `  | sprouts apart: ${Object.entries(t.sprouts).map(([id, v]) => `${id} ${(v * 100).toFixed(0)}%`).join(' ')}` : ''}`);
+  if (k > 0 && Object.keys(t.rooms ?? {}).length) {
+    const R = t.rooms, ids = Object.keys(R).sort();
+    const catches = ids.filter((id) => R[id].catches > 0).map((id) => `${id} ${R[id].catches}`).join(' ') || 'none';
+    const moves = ids.map((id) => `${id} ${R[id].moves}`).join(' ');
+    const tidal = ids.filter((id) => R[id].knock !== null);
+    p(`${''.padEnd(15)} catches ${catches}  | node moves ${moves}`);
+    p(`${''.padEnd(15)} tidal rooms (sites under 0.6, lowest site; Studs below the crust at the knock > when the line enters the row): ${tidal.map((id) => `${id} ${R[id].under ?? '-'}, ${R[id].lowest ?? '-'}; ${R[id].knock}>${R[id].line ?? '-'}`).join('  ')}`);
+  }
   if (k % 5 === 0) for (const row of t.census) p(row);
 }
 p();
@@ -279,6 +301,31 @@ for (const s of a.species) {
   }
   const keys = Object.keys(links).sort();
   if (keys.length) p(`  ${speciesName(s)} moves: ${keys.map((k) => { const l = links[k]; return `${l.a}>${l.b} ${l.fwd} / ${l.b}>${l.a} ${l.back} (${k.split(' ')[1]})`; }).join('; ')}`);
+}
+
+// round 3 (R16, EB4, EB1): the tidal rooms over the run
+{
+  const rows = a.tides.slice(1).filter((t) => t.rooms && Object.keys(t.rooms).length);
+  const ids = [...new Set(rows.flatMap((t) => Object.keys(t.rooms).filter((id) => t.rooms[id].knock !== null)))].sort();
+  p();
+  p('Tidal rooms over the run (R16): tides with a site under 0.6; Studs below the crust at the knock that were above it when the line entered the tidal row');
+  let kb = 0, ka = 0;
+  for (const id of ids) {
+    let under = 0, n = 0, b = 0, up = 0;
+    for (const t of rows) {
+      const R = t.rooms[id];
+      if (!R) continue;
+      n++;
+      if (R.under > 0) under++;
+      if (R.knock > 0 && R.line !== null) { b += R.knock; up += Math.max(0, R.knock - R.line); }
+    }
+    kb += b; ka += up;
+    p(`  ${id}: a site under 0.6 in ${under} of ${n} tides; climbed ${up} of ${b} (${b ? ((100 * up) / b).toFixed(0) : '-'} %)`);
+  }
+  p(`  all tidal rooms: climbed ${ka} of ${kb} (${kb ? ((100 * ka) / kb).toFixed(0) : '-'} %)`);
+  const catches = {};
+  for (const t of rows) for (const [id, R] of Object.entries(t.rooms)) if (R.catches) catches[id] = (catches[id] ?? 0) + R.catches;
+  p(`  catches by room (the hunters' kills, from the rooms' tide lines): ${Object.entries(catches).map(([id, n]) => `${id} ${n}`).join(', ') || 'none'}`);
 }
 
 p();

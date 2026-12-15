@@ -30,6 +30,8 @@
 //                                   art bible's broken K3 top rim). gap > 0 breaks it: about one
 //                                   cell in `gap` is skipped, chosen by hash of the cell's grid
 //                                   position and `salt`, so the breaks travel with the animal.
+//   rimBox(t, ..., x0, y0, x1, y1, hx, hy, alt)  rim() over one box only, the breaks hashed from (hx, hy)
+//                                   (round 3: a caller that knows where its body cells are).
 //   outline(t, tone)                every empty cell with a filled 4-neighbour takes `tone` (the
 //                                   player's seen-only outline; other animals have none).
 //   steady(prev, x)                 hysteresis rounding for a part near a half pixel: it moves
@@ -156,18 +158,36 @@ export function stamp(t: Tones, rows: readonly string[], x: number, y: number, f
 }
 
 export function rim(t: Tones, body: number, tone: number, dx: number, dy: number, gap: number, salt: number): void {
+  rimBox(t, body, tone, dx, dy, gap, salt, t.ox, t.oy, t.ox + t.w - 1, t.oy + t.h - 1, t.ox, t.oy);
+}
+
+/** rim() over the box [x0, x1] x [y0, y1] only (the grid's coordinate space, inclusive; clipped to
+ *  the grid), for a caller that knows where its `body` cells are (round 3, PF1: the Lintel's six
+ *  rims each rescanned its whole 104 x 124 grid). The breaks hash the cell's position relative to
+ *  (hx, hy), so a caller that tightens its grid keeps the same breaks by passing its old corner
+ *  (rim() passes the grid's own corner: unchanged). Cells outside the grid count as empty, as in rim.
+ *  alt > 0: a cell the gap skips takes `alt` instead (two rims of one body and side in one pass:
+ *  rimBox(lit, gap, alt = k3) is rim(lit, gap) then rim(k3, 0)). */
+export function rimBox(t: Tones, body: number, tone: number, dx: number, dy: number, gap: number, salt: number,
+  x0: number, y0: number, x1: number, y1: number, hx: number, hy: number, alt = 0): void {
   const l = Math.sqrt(dx * dx + dy * dy);
   if (l < 1e-6) return;
   const ni = Math.round(dx / l), nj = Math.round(dy / l);
   const skip = gap > 0 ? 1 / gap : 0;
   const data = t.data, w = t.w, h = t.h;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    if (data[j * w + i] !== body) continue;
-    const a = i + ni, b = j + nj;
-    const empty = a < 0 || b < 0 || a >= w || b >= h || data[b * w + a] === 0;
-    if (!empty) continue;
-    if (skip > 0 && hash2(i, j, salt) < skip) continue;
-    data[j * w + i] = tone;
+  const i0 = Math.max(0, Math.floor(x0) - t.ox), i1 = Math.min(w - 1, Math.floor(x1) - t.ox);
+  const j0 = Math.max(0, Math.floor(y0) - t.oy), j1 = Math.min(h - 1, Math.floor(y1) - t.oy);
+  const hi = t.ox - Math.floor(hx), hj = t.oy - Math.floor(hy);
+  for (let j = j0; j <= j1; j++) {
+    const row = j * w;
+    for (let i = i0; i <= i1; i++) {
+      if (data[row + i] !== body) continue;
+      const a = i + ni, b = j + nj;
+      const empty = a < 0 || b < 0 || a >= w || b >= h || data[b * w + a] === 0;
+      if (!empty) continue;
+      if (skip > 0 && hash2(i + hi, j + hj, salt) < skip) { if (alt) data[row + i] = alt; continue; }
+      data[row + i] = tone;
+    }
   }
 }
 

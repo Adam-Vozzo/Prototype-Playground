@@ -205,9 +205,17 @@ function rivetColony(g: Grow, top: number, salt: number): void {
       const big = hash2(wx, wy, seed + 4) < 0.5 && (ix + iy) % 2 === 0;
       const spent = !big && hash2(wx, wy, 59) < 0.36;
       const hot = big || hash2(wx, wy, seed + 6) < 0.5;
-      for (const [hx, hy] of head) put(g, hx, hy, spent ? P.E1 : P.E2);
-      if (hot && !spent) put(g, x, y, P.E3);
-      if (!spent) lit.push({ x, y, w: head.reduce((a, h) => Math.max(a, h[0] - x + 1), 1), h: head.reduce((a, h) => Math.max(a, h[1] - y + 1), 1) });
+      // round 3 (AD5, R16 "growth is beaded seams, not columns of lamps"): a head that is neither
+      // big nor hot is a bead, not a lamp: one E2 pixel on its origin and
+      // E1 on the rest of the head: a dim bead with one bright pixel, never a lamp (ref-1's beads on
+      // the gate's rivet rows), and as many emitter pixels as round 2's head
+      if (spent) for (const [hx, hy] of head) put(g, hx, hy, P.E1);
+      else if (hot) { for (const [hx, hy] of head) put(g, hx, hy, P.E2); put(g, x, y, P.E3); }
+      else {
+        put(g, x, y, P.E2);
+        for (const [hx, hy] of head) if (hx !== x || hy !== y) put(g, hx, hy, P.E1);
+      }
+      lit.push({ x, y, w: head.reduce((a, h) => Math.max(a, h[0] - x + 1), 1), h: head.reduce((a, h) => Math.max(a, h[1] - y + 1), 1) });
       if (big) {
         for (const [hx, hy] of head) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const bx = hx + dx, by = hy + dy;
@@ -224,7 +232,12 @@ function rivetColony(g: Grow, top: number, salt: number): void {
 /** Round 2 (AD5): dim beads fill the seam between two lit heads of one rivet row (ref-2's dotted
  *  rows on the volute): E1 on every second pixel of the gap, on the plate the heads sit on, where
  *  the heads are 14 px apart or less (one bare head between). The beads keep the colony's own thresholds (they go first as
- *  it is grazed, being farther from the heart than nothing: put() takes the distance). */
+ *  it is grazed, being farther from the heart than nothing: put() takes the distance).
+ *  Round 3 (AD5): every grown head joins the seam, lamps, beads and spent heads alike, so a rivet
+ *  row is a beaded seam with a lamp here and there. */
+/** Round 3: the widest gap a seam of beads bridges between two grown heads of one row (two bare
+ *  heads between at the 6 px pitch). */
+const SEAM_GAP = 20;
 function seamBeads(g: Grow, lit: readonly { x: number; y: number; w: number; h: number }[], bite: { x: number; y: number; r: number } | null): void {
   const ctx = g.ctx;
   const bead = (x: number, y: number): void => {
@@ -237,11 +250,65 @@ function seamBeads(g: Grow, lit: readonly { x: number; y: number; w: number; h: 
   for (const a of lit) for (const b of lit) {
     if (b === a) continue;
     const yc = a.y + (a.h >> 1), xc = a.x + (a.w >> 1);
-    if (Math.abs(b.y - a.y) <= 1 && b.x > a.x + a.w && b.x - (a.x + a.w) <= 14) {
+    if (Math.abs(b.y - a.y) <= 1 && b.x > a.x + a.w && b.x - (a.x + a.w) <= SEAM_GAP) {
       for (let x = a.x + a.w; x < b.x; x++) bead(x, yc);
-    } else if (Math.abs(b.x - a.x) <= 1 && b.y > a.y + a.h && b.y - (a.y + a.h) <= 14) {
+    } else if (Math.abs(b.x - a.x) <= 1 && b.y > a.y + a.h && b.y - (a.y + a.h) <= SEAM_GAP) {
       for (let y = a.y + a.h; y < b.y; y++) bead(xc, y);
     }
+  }
+}
+
+/** Round 3 (AD5; RULINGS R16, art bible 8: "two neighbours never both bloom"). After every colony
+ *  is grown, the lamps (heads with 3 px or more of E2/E3) are walked along each rivet row and
+ *  column, across colonies: a lamp is dimmed to a bead (its origin E2, the rest E1) when the last
+ *  lamp kept is 8 px or less before it (two neighbours at the 6 px pitch), or when it would make a
+ *  third in a line whose gaps are 14 px or less (three lamps in a row never happen, whatever bare
+ *  heads stand between). The pixels keep their sites and thresholds, so the sim's counts and the
+ *  emitter pixels are unchanged: only bright lamps become dim beads. */
+function breakLampRows(ctx: TerrainCtx): void {
+  const m = ctx.bake.mark;
+  const isE = (o: number) => m[o] === P.E2 + 1 || m[o] === P.E3 + 1;
+  const lamps: { x: number; y: number; cx: number; cy: number; px: number[] }[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!rivetAt(ctx, x, y) || rivetAt(ctx, x - 1, y) || rivetAt(ctx, x, y - 1)) continue;
+    const px: number[] = [];
+    let n = 0, sx = 0, sy = 0;
+    for (let yy = y; yy < y + 4 && rivetAt(ctx, x, yy); yy++) for (let xx = x; xx < x + 4 && rivetAt(ctx, xx, yy); xx++) {
+      const o = (yy * W + xx) * 4;
+      px.push(o);
+      if (isE(o)) { n++; sx += xx; sy += yy; }
+    }
+    if (n >= 3) lamps.push({ x, y, cx: sx / n, cy: sy / n, px });
+  }
+  const dim = new Set<number>();
+  const walk = (axis: 0 | 1): void => {
+    const live = lamps.filter((_, i) => !dim.has(i)).map((l) => lamps.indexOf(l));
+    const key = (i: number) => (axis === 0 ? lamps[i].cy : lamps[i].cx);
+    const pos = (i: number) => (axis === 0 ? lamps[i].cx : lamps[i].cy);
+    const done = new Set<number>();
+    for (const i of live) {
+      if (done.has(i)) continue;
+      const line = live.filter((j) => Math.abs(key(j) - key(i)) <= 1).sort((a, b) => pos(a) - pos(b));
+      for (const j of line) done.add(j);
+      const kept: number[] = [];
+      for (const j of line) {
+        const n = kept.length;
+        const a = n > 0 ? pos(j) - pos(kept[n - 1]) : 99;
+        const b = n > 1 ? pos(kept[n - 1]) - pos(kept[n - 2]) : 99;
+        if (a <= 8 || (a <= 14 && b <= 14)) dim.add(j); else kept.push(j);
+      }
+    }
+  };
+  walk(0); walk(1);
+  for (const i of dim) {
+    const l = lamps[i];
+    l.px.forEach((o, k) => {
+      if (m[o + 1] === 0) return;
+      const pal = k === 0 ? P.E2 : P.E1;
+      if (m[o] === 0 || m[o] - 1 < P.E1 || m[o] - 1 > P.E3) return;
+      m[o] = pal + 1;
+      m[o + 3] = (m[o + 3] & ~MARK.BLOOM_MASK) | BLOOM_HALF;
+    });
   }
 }
 
@@ -260,6 +327,13 @@ function lipBeads(g: Grow, tx: number, ty: number): void {
   let lip = -1;
   for (let k = 2; k <= 3 && !above && !machineAbove; k++) {
     if (ty * 5 - k >= 0 && layerAt(ctx, tx * 5 + 2, ty * 5 - k) === LAYER.MACHINE) { lip = ty * 5 - k + 1; break; }
+  }
+  // round 3 (R15): a string standing on a machine's crown (validator rule 5) has its beads on the
+  // machine's painted top edge, up to 5 px under its tile
+  const below = ty * 5 + 5 < H && ctx.solid[(ty * 5 + 5) * W + tx * 5 + 2] === 1;
+  for (let k = 0; k <= 5 && lip < 0 && !above && !machineAbove && !below; k++) {
+    const yy = ty * 5 + 4 + k;
+    if (yy < H && layerAt(ctx, tx * 5 + 2, yy) === LAYER.MACHINE) lip = yy;
   }
   const y = lip >= 0 ? lip : above || machineAbove || ty === 0 ? ty * 5 : ty * 5 + 4;
   for (let x = tx * 5 - 1; x <= tx * 5 + 5; x++) {
@@ -312,6 +386,8 @@ export function* growFlora(ctx: TerrainCtx, room: RoomDef): Generator<number, Si
     sites.push({ index, kind, tx: m.tx, ty: m.ty, group, pixels: g.count });
     if (sites.length % 8 === 0) yield 0.85;
   }
+  yield 0.9;
+  breakLampRows(ctx);
   return sites;
 }
 
@@ -368,6 +444,7 @@ export function growSprout(room: RoomDef, bake: RoomBake, site: SiteDef): number
       for (let yy = y; yy < y + 4 && rivetAt(ctx, x, yy); yy++) for (let xx = x; xx < x + 4 && rivetAt(ctx, xx, yy); xx++) put(g, xx, yy, k === 0 ? P.E2 : P.E1);
       if (k === 0) put(g, x, y, P.E3);
     }
+    breakLampRows(ctx);
   } else {
     // a small seam blob: the joints round the tile, densest at the heart, no bite (it is new)
     const rx = 7, ry = 5;

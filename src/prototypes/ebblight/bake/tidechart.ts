@@ -129,23 +129,36 @@ export function gaugeBoard(ctx: PaintCtx, x0: number, y0: number, x1: number, y1
   }
 }
 
-/** A round master gauge face (the Gauge Loft, r20): an enamel dial with ticks round its rim and
- *  one needle; no numerals. Centre and radius in room px. */
+/** The master gauge (the Gauge Loft, r20). Round 3 (RULINGS R16 "a gauge is a quadrant with one
+ *  pointer"): no full dial and no second hand, so nothing in the frame reads as a clock. A quarter
+ *  fan of enamel opening upward from a pivot at its foot, an iron rim on its arc and its two
+ *  straight edges, nine ruler ticks along the arc (a longer one every second), and one pointer
+ *  from the pivot's boss; no numerals. (cx, cy, r) is the box's centre and half its short side:
+ *  the pivot stands at (cx, cy + r) and the fan's radius is 2r, so it fills the box's height. */
 export function gaugeDial(ctx: PaintCtx, cx: number, cy: number, r: number): void {
   const face = linRgb(COL.ENAMEL.r * 0.55, COL.ENAMEL.g * 0.55, COL.ENAMEL.b * 0.55);
   const ink = linRgb(COL.TICK.r, COL.TICK.g, COL.TICK.b);
   const rimC = linRgb(COL.IRON.r * 1.6, COL.IRON.g * 1.6, COL.IRON.b * 1.6);
-  for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) {
+  const px = Math.round(cx), py = Math.round(cy + r), R = 2 * r;
+  const HALF = Math.PI / 4, PTR = 0.42;
+  for (let y = Math.floor(py - R - 1); y <= py; y++) for (let x = Math.floor(px - R); x <= Math.ceil(px + R); x++) {
     if (x < 0 || y < 0 || x >= W || y >= H || ctx.solid[y * W + x]) continue;
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
-    if (d >= r) continue;
+    const dx = x - px, up = py - y, d = Math.hypot(dx, up);
+    if (d >= R) continue;
+    const a = Math.atan2(dx, up);                       // 0 straight up, + to the east
+    if (Math.abs(a) > HALF + 0.6 / Math.max(1, d) && d > 2) continue;
     let rgb = face, h = 2.4;
-    if (d >= r - 1.5) { rgb = rimC; h = 2.8; }
+    const edge = d > 2 && Math.abs(a) * d > HALF * d - 1.2;
+    if (d >= R - 1.5 || edge) { rgb = rimC; h = 2.8; }
     else {
-      const a = Math.atan2(dy, dx);
-      const tk = Math.abs(((a / (Math.PI / 6)) % 1 + 1) % 1 - 0.5) > 0.38 && d >= r - 3.5;
-      const needle = Math.abs(dx * Math.sin(-0.9) - dy * Math.cos(-0.9)) < 0.6 && dx * Math.cos(-0.9) + dy * Math.sin(-0.9) > 0 && d < r - 2.5;
-      if (tk || needle || d < 1) rgb = ink;
+      let tick = false;
+      for (let k = 0; k <= 8 && !tick; k++) {
+        const ta = -HALF + (k * 2 * HALF) / 8;
+        if (Math.abs(a - ta) * d < 0.6 && d >= R - (k % 2 === 0 ? 5.5 : 3.5)) tick = true;
+      }
+      const along = dx * Math.sin(PTR) + up * Math.cos(PTR), across = dx * Math.cos(PTR) - up * Math.sin(PTR);
+      const pointer = Math.abs(across) < 0.6 && along > 0 && d < R - 2.5;
+      if (tick || pointer || d < 2) rgb = ink;
     }
     ctx.surface(x, y, rgb, Math.round(h * HEIGHT_UNIT), LAYER.WALL);
     ctx.substrate[y * W + x] = SUB.MAT_IRON;

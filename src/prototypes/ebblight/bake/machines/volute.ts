@@ -6,7 +6,10 @@
 // and the stub of the suction main leaving east along the bed. Plate iron (L2, FLAT), iron on the
 // substrate, rivet heads on the substrate, light factors 1.5 for every family and 0.8 of the
 // organ. ref-2's numbers, scaled so the scroll fills the prop box's width (ref-2: 102 px; r12's
-// box: 95); rivet pitch stays 6 px. Node-safe, erasable syntax only.
+// box: 95); rivet pitch stays 6 px. Round 3 (R15, deferred from round 2): r12's box is 21 tiles
+// (105 px, scale 1.03), so the casing is ref-2's size (about 92 px across), and it stands on the sump's
+// bed at y 160, as ref-2's does; strings stand on its crown (validator rule 5, fx/strings.ts) and its
+// discharge joins the room's hidden rising main (below). Node-safe, erasable syntax only.
 import { H, LAYER, TILE, W, type PaintCtx, type PropDef, type PropPainter } from '../../contracts';
 import { COL, SUB, hByte, hiddenLine, linRgb, setSub } from '../materials';
 
@@ -144,5 +147,18 @@ export const paint: PropPainter = function* (ctx: PaintCtx, p: PropDef) {
 
   /* the rising main runs on up through the lid as an engineer's hidden line */
   // (hiddenLine marks only pixels inside masonry, so the whole run can be named)
-  hiddenLine(ctx, NOZ0 + 1, 0, NOZ0 + 1, NOZT); hiddenLine(ctx, NOZ1 - 2, 0, NOZ1 - 2, NOZT);
+  // Round 3 (WD8): one pipe. Where the room has a hidden `rising-main` pipe, the discharge's two
+  // lines climb into the lid and taper west into the main's two lines (as pipe() draws them in
+  // props.ts) at the main's foot, so the volute's discharge and the main that goes on into r11
+  // are one run, not two parallel lines.
+  const rm = ctx.room.props.find((q) => q.kind === 'pipe' && q.args.hidden === '1' && q.args.kind === 'rising-main');
+  if (rm && rm.w < rm.h) {
+    const thick = rm.w * TILE, a = thick >= 8 ? 1 : 0, b = thick >= 8 ? thick - 3 : thick - 1;
+    const mA = rm.x * TILE + a, mB = rm.x * TILE + b, foot = (rm.y + rm.h) * TILE;
+    const bend = Math.max(foot + 4, Math.min(NOZT, RTOP - 3));
+    hiddenLine(ctx, NOZ0 + 1, bend, NOZ0 + 1, NOZT); hiddenLine(ctx, NOZ1 - 2, bend, NOZ1 - 2, NOZT);
+    hiddenLine(ctx, NOZ0 + 1, bend, mA, foot); hiddenLine(ctx, NOZ1 - 2, bend, mB, foot);
+  } else {
+    hiddenLine(ctx, NOZ0 + 1, 0, NOZ0 + 1, NOZT); hiddenLine(ctx, NOZ1 - 2, 0, NOZ1 - 2, NOZT);
+  }
 };

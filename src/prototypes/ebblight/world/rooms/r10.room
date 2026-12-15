@@ -22,7 +22,13 @@ prop machine L2 14 9 36 10 kind=header-tank
 prop grille L1 14 0 36 3 light=ash lean=-0.3 steps=3 bars=6 open=0.8
 prop rod L2 20 3 1 7
 prop rod L2 43 3 1 7
-prop farhall L0 2 3 11 16 vp=7,11 steps=0.62,0.38,0.23,0.14
+# Round 3 (AD8, "r10's far hall is still an arch in a flat frame"): the hall is seen through a
+# flat-headed arch in the west wall (box x 0-69, its ring in the solid and behind the ladder), not
+# through a flat A1 frame; the far steps start at 0.8 so the nearest far wall is a thin reveal and
+# the lit hall's A2-A3 steps fill the opening. Low still's middle band 22.3 % -> 23.2 %, above L* 50
+# 4.52 % -> 4.82 % (max 5).
+prop arch L1 0 2 14 17 springing=5 head=flat
+prop farhall L0 0 2 14 17 vp=7,11 steps=0.8,0.53,0.28,0.2
 prop pipe L1 49 4 15 2 kind=copper-overflow to=E
 prop pipe L1 49 6 1 4 kind=copper-overflow
 prop pipe L1 0 28 64 2 hidden=1 kind=west-main from=W

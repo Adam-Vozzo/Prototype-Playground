@@ -41,6 +41,10 @@ pool A 16 20
 pool B 20 30
 prop machine L2 8 12 20 19 kind=weir-gate
 prop gauge L1 20 10 1 18
+# Round 3 (WD4): the east tower (x 44-63, rows 10-35) stays solid (its tiles and the border are as
+# they were), but its section is drawn: the spillway's escape culvert in hidden line, a vaulted
+# conduit with its lining, springing line and a stepped stilling sill (bake/props.ts culvert).
+prop pipe L1 47 12 12 23 hidden=1 kind=culvert
 # Round 2 (WD5): the stairwell's west landings take a stone slit in this room's own roof beside the
 # exit (x 26-29, masonry, not exit tiles). r30's grille is 11 tiles (x 33-43) so as not to overlight
 # the screen house; without this the low still's dark band rose 68.9 % -> 71.6 % (max 70).

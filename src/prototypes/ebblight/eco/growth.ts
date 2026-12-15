@@ -12,7 +12,9 @@
 // (the figure R6 is judged on) only after sproutsLit(room); sproutBiomass reports sprouts apart.
 // Round 2 (EB6): at each low slack the log gets one line per room for the tide just ended: the
 // biomass grazed, the census moves, the hunters' catches, and for tidal rooms the Studs below the
-// crust at the knock, the flood and high slack.
+// crust at the knock, the flood, the line entering the tidal row (round 3: the moment R16's climb
+// is judged) and high slack; round 3 (EB4) adds the room's sites that went under 0.6 in the tide
+// and its lowest site.
 //
 // Regrowth (1.3): b += (0.004 b (1 - b) + 0.0002) dt, x 1.5 under water, 0 above the crust of a
 // tidal room. It runs in the room's slot (tick % 12) with dt = 0.2 s, for all twelve rooms.
@@ -204,8 +206,14 @@ export function createEcology(world: WorldGrid): EcoEcology {
   let bound = false;
   /* ---------- the per-tide record (EB6): what each room did, logged at each low slack ---------- */
   const tideGrazed = new Float32Array(ROOM_COUNT), tideMoves = new Int32Array(ROOM_COUNT), tideCatch = new Int16Array(ROOM_COUNT);
-  const belowAt = new Int16Array(ROOM_COUNT * 3).fill(-1);   // Studs below the crust at the knock, the flood, high slack
+  // Studs below the crust at the knock, the flood, the line entering the tidal row (round 3: "before
+  // the line first rises", R16) and high slack
+  const belowAt = new Int16Array(ROOM_COUNT * 4).fill(-1);
+  let lineIn = -1;                                           // the cycle whose line has entered the tidal row
   let statPhase = -1, statCycle = -1;
+  // round 3 (EB4): each room's lowest site this tide and how many of its sites went under 0.6
+  const tideLow = new Float32Array(ROOM_COUNT).fill(2), tideUnder = new Int16Array(ROOM_COUNT);
+  const underSeen = new Uint8Array(ROOM_COUNT * MAX_SITES);
   const studsBelow = (env: SimEnv, slot: number) => {
     for (let r = 0; r < ROOM_COUNT; r++) {
       const c = crust[r];
@@ -224,7 +232,7 @@ export function createEcology(world: WorldGrid): EcoEcology {
         if (st.x[i] < ox || st.x[i] >= ox + W || st.y[i] < oy || st.y[i] >= oy + H) continue;
         if (Math.floor((st.y[i] - oy) / TILE) >= c) n++;
       }
-      belowAt[r * 3 + slot] = n;
+      belowAt[r * 4 + slot] = n;
     }
   };
   const tideStats = (env: SimEnv) => {
@@ -237,21 +245,24 @@ export function createEcology(world: WorldGrid): EcoEcology {
       }
     }
     const t = env.clock.tide;
+    // the line reaches the tidal row's bottom (world px 2 H): the moment a climb has to be done by
+    if (t.phase === 1 && t.level < 2 * H && lineIn !== t.cycle) { lineIn = t.cycle; studsBelow(env, 2); }
     if (t.phase === statPhase) return;
     statPhase = t.phase;
     if (t.phase === 1) studsBelow(env, 1);                                    // PHASE.FLOOD
-    else if (t.phase === 2) studsBelow(env, 2);                               // PHASE.HIGH_SLACK
+    else if (t.phase === 2) studsBelow(env, 3);                               // PHASE.HIGH_SLACK
     else if (t.phase === 0 && t.cycle !== statCycle) {                        // PHASE.LOW_SLACK: the tide is over
       if (statCycle >= 0) {
         for (let r = 0; r < ROOM_COUNT; r++) {
           if (!table.gridded[r]) continue;
-          const b = (k: number) => (belowAt[r * 3 + k] < 0 ? '-' : String(belowAt[r * 3 + k]));
+          const b = (k: number) => (belowAt[r * 4 + k] < 0 ? '-' : String(belowAt[r * 4 + k]));
           log.push(env.tick, `tide ${statCycle} ${def.rooms[r]?.id}: grazed ${tideGrazed[r].toFixed(3)} b, node moves ${tideMoves[r]}, catches ${tideCatch[r]}` +
-            (crust[r] >= 0 ? `, studs below the crust at knock/flood/high ${b(0)}/${b(1)}/${b(2)}` : ''));
+            (crust[r] >= 0 ? `, studs below the crust at knock/flood/line/high ${b(0)}/${b(1)}/${b(2)}/${b(3)}` : '') +
+            `, sites under 0.6 ${tideUnder[r]}, lowest site ${(tideLow[r] > 1 ? 1 : tideLow[r]).toFixed(2)}`);
         }
       }
       statCycle = t.cycle;
-      tideGrazed.fill(0); tideMoves.fill(0); tideCatch.fill(0); belowAt.fill(-1);
+      tideGrazed.fill(0); tideMoves.fill(0); tideCatch.fill(0); belowAt.fill(-1); tideUnder.fill(0); tideLow.fill(2); underSeen.fill(0);
     }
   };
   const navOf = (env: SimEnv) => (isEcoNav(env.nav) ? env.nav : null);
@@ -524,8 +535,10 @@ export function createEcology(world: WorldGrid): EcoEcology {
         }
         if (wet) wasWet[i] = 1;
         else if (wasWet[i]) { wasWet[i] = 0; wetSince[i] = env.tick; }
-        if (top >= 0 && s.ty <= top) continue;
         const b = biomass[i];
+        if (b < tideLow[r]) tideLow[r] = b;
+        if (b < 0.6 && !underSeen[i]) { underSeen[i] = 1; tideUnder[r]++; }
+        if (top >= 0 && s.ty <= top) continue;
         const rate = (REGROW.LOGISTIC * b * (1 - b) + REGROW.FLOOR) * (wet ? REGROW.WET : 1);
         const nb = b + rate * SLOT_DT;
         biomass[i] = nb > 1 ? 1 : nb;

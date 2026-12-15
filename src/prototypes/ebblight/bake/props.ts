@@ -180,6 +180,7 @@ const pipe: PropPainter = (ctxIn, p) => {
   const ctx = ctxIn as TerrainCtx;
   const [x0, y0, x1, y1] = propBox(p);
   const horiz = x1 - x0 >= y1 - y0;
+  if (p.args.hidden === '1' && p.args.kind === 'culvert') { culvert(ctx, x0, y0, x1, y1); return; }
   if (p.args.hidden === '1') {
     const thick = horiz ? y1 - y0 + 1 : x1 - x0 + 1;
     const a = thick >= 8 ? 1 : 0, b = thick >= 8 ? thick - 3 : thick - 1;
@@ -206,6 +207,35 @@ const pipe: PropPainter = (ctxIn, p) => {
     if (ly >= 0) flange(ctx, left - 2, ly - 2, left + 6, ly + 2, layer);
   }
 };
+
+/** Round 3 (WD4): a culvert in the masonry, `pipe ... hidden=1 kind=culvert`: an engineer's hidden
+ *  drawing of a vaulted conduit inside a solid mass (r31's east tower: the spillway's escape
+ *  culvert behind the stair). Its outline in dashes (walls, a round crown, the invert), the lining
+ *  3 px inside it, the springing line across, and a stepped stilling sill on the invert. It marks
+ *  only masonry pixels (hiddenLine), so the section reads as a building with a void drawn in it. */
+function culvert(ctx: TerrainCtx, x0: number, y0: number, x1: number, y1: number): void {
+  const cx = (x0 + x1) / 2, half = (x1 - x0) / 2, spring = y0 + half;
+  for (const inset of [0, 3]) {
+    const r = half - inset, yb = y1 - inset;
+    hiddenLine(ctx, Math.round(cx - r), Math.round(spring), Math.round(cx - r), yb);
+    hiddenLine(ctx, Math.round(cx + r), Math.round(spring), Math.round(cx + r), yb);
+    hiddenLine(ctx, Math.round(cx - r), yb, Math.round(cx + r), yb);
+    const n = Math.max(8, Math.round(r / 2));
+    for (let k = 0; k < n; k++) {
+      const a0 = Math.PI + (Math.PI * k) / n, a1 = Math.PI + (Math.PI * (k + 1)) / n;
+      hiddenLine(ctx, Math.round(cx + r * Math.cos(a0)), Math.round(spring + r * Math.sin(a0)),
+        Math.round(cx + r * Math.cos(a1)), Math.round(spring + r * Math.sin(a1)));
+    }
+  }
+  hiddenLine(ctx, Math.round(cx - half), Math.round(spring), Math.round(cx + half), Math.round(spring));
+  // the stilling sill: three steps down the invert toward the east
+  const sx = Math.round(cx - half + 3), sw = Math.round((2 * half - 6) / 3);
+  for (let k = 0; k < 3; k++) {
+    const top = y1 - 3 - 6 * (3 - k);
+    hiddenLine(ctx, sx + k * sw, top, sx + (k + 1) * sw, top);
+    hiddenLine(ctx, sx + (k + 1) * sw, top, sx + (k + 1) * sw, top + 6);
+  }
+}
 
 /** A rod (the crank rod, a pump rod): plate iron 6 px wide with raised edges; where it passes
  *  through masonry it runs on as two hidden lines. */
