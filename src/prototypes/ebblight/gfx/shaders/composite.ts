@@ -16,17 +16,39 @@
 // floraNear() finds them from the emitters themselves, static and drawn. A far layer takes no
 // light at all (its light factor is 0 in the bake). The shaft keeps its one flat band in the
 // water (the wet rule's own term) and the organ its halo (R12).
+//
+// Round 3 (RULINGS R16):
+// - ONE OWNER PER PIXEL. The owner is decided from the lights' FLAT levels (their banded
+//   intensities, before albedo, relief and caps), amber winning inside its own pool. The old rule
+//   compared lit luminances per pixel and dithered where two were close, so two level lights
+//   flipped per pixel over a whole plateau (r10, r30: a speckled field 24 x 33 px). Now the border
+//   between two lights is a contour of banded fields: a line.
+// - A HALO IS DRAWN ON OPEN WATER ONLY. floraNear(): the layer a colony grows on takes V2 then V1
+//   (never the halo's V3); the halo (V3, one pixel) is for a pixel of another layer beside the
+//   emitter. A bead on a thread gives V2 (two steps under its beads).
+// - THE LINE IS DRAWN OVER A GRATING'S RAIL: a thin fixture (layer SOLID outside the play-plane
+//   solid: rail, bars, rungs, chain) does not break the tide line.
+// - THE PLAYER UNDER WATER LIES ON LIT WATER: the halo's radius has a floor (pipeline.ts HALO_MIN).
+// - DENS. The bore does not leak light: the organ's lamp is blocked by a bore's block (u_bore, found
+//   in the bake by pipeline.ts), so a den's lamp lights the den and not the shaft wall beyond, and
+//   the bore's verdigris takes none. Inside the amber pool an exact cool ink of a den or a machine
+//   goes to the amber owner's ramp (K2 -> B1, K3 -> B2); no A shows in a den region.
 import { DYN, GEOM, LAYER, MARK, REGION } from '../../contracts';
 import { GRADE } from '../palette';
 import { common } from './common';
 
 /** Numbers of the composite that are the painters' and not in LIGHT (ref1_gallery.py stage 5). */
 export const COMPOSITE = {
-  GRATE_GAIN: 1.2,                   // sh_wall x 1.2 (ref-1; ref-2 uses 1.1)
+  // sh_wall x 1.2 in ref-1 and ref-3, x 1.1 in ref-2. Round 3 (AD6): the stone light of the tidal and
+  // drowned rows takes ref-2's 1.1 (r11 at mid tide stood at 3.4 % above L* 50, most of it S4 and S5 in
+  // the shaft; the flood row allows 3); the upper works' ash light keeps 1.2. pipeline.ts sets u_grateGain.
+  GRATE_GAIN: 1.1, GRATE_GAIN_ASH: 1.2,
   POOL_WOBBLE: 0.012,                // pool(wob=0.012): seam pools; the gate's 0.006
   HERO_WOBBLE: 0.04,                 // organ_lamp(wob=0.04, seed=5)
   HERO_SEED: 5, POOL_SEED: 3, CAUSTIC_GATE_SEED: 11, WETBAND_SEED: 7, SPECK_SEED: 302,
-  REL_AMBER: [0.8, 0.35, 1.9], REL_FOOD: [1.1, 0.3, 2.3], REL_GRATE: [0.7, 0.35, 1.9],   // relief(k, lo, hi)
+  // relief(k, lo, hi). Round 3 (AD6): the amber's and the grate's highlights stop at 1.6 and 1.4 (the
+  // painters' 1.9 carried r11 at mid tide to 3.4 % above L* 50 in B5, S4 and S5; the flood row allows 3)
+  REL_AMBER: [0.8, 0.35, 1.4], REL_FOOD: [1.1, 0.3, 2.3], REL_GRATE: [0.7, 0.35, 1.4],
   CAST_SHADOW: 0.3,                  // the wall in the machine's shadow from the lamp (art bible 4)
   CAST_HEIGHT: 2.0,                  // a machine pixel this proud (eblib units) casts it; thin parts are lower
   RIM_COLOUR: [0.36, 0.36, 0.33], RIM_LEVELS: [1.0, 0.3], RIM_TOP: 1.5, RIM_CAP: 0.30, RIM_REACH: 2.0,
@@ -40,6 +62,12 @@ export const COMPOSITE = {
   // water, and the first ring of the tint), 12 at 2 px, 8 at 3 px (the tint on the colony's own solid).
   FLORA_RING: [8, 20, 28],
   BEAM_TAPER: 0.2,                   // a 30 px shaft is gone 75 px down, as the painter's beam is
+  // R16, one owner per pixel: the weight of the food light's flat level (the luminance of LIGHT.FOOD)
+  // and of the amber's. At 0.8 x gain 3 the amber's second band and everything inside it beat every
+  // food band but the hot one at a head, so "amber wins inside its own pool" and food keeps the
+  // amber's outermost band where it is V3 or more. (0.503, what a brick keeps of the amber's
+  // luminance, left a V4 blob 20 px tall inside r10's pool.)
+  OWN_FOOD: 0.998, OWN_AMBER: 0.8,
 } as const;
 
 /** R15: the pixels within 3 px, nearest ring first (Chebyshev 1; then 2 without its corners; then
@@ -63,9 +91,12 @@ uniform int u_tier;              // 0 A, 1 B, 2 C
 uniform int u_view;              // debug view (pipeline.ts VIEWS)
 uniform int u_sw;                // light switches, bits: ambient grate food organ guts bloom caustics mirror snap
 uniform vec3 u_grateCol;
+uniform float u_grateGain;       // COMPOSITE.GRATE_GAIN, or GRATE_GAIN_ASH in ash light
 uniform ivec2 u_shadowOff;
 uniform vec4 u_hero;             // room px x, y, radius, gain (gain 0 = off, and 0 while the organ is under water)
 uniform vec4 u_halo;             // round 2 (R12): the submerged organ's halo: room px x, y, radius, on
+uniform vec4 u_bore[2];          // round 3: the bores' blocks, room px x0, y0, x1, y1 (x1 exclusive): the organ's light does not pass one
+uniform int u_boreN;
 uniform float u_ambDec;          // light.r byte -> ambient: 1 / the room's code (AD3: the drowned row is coded apart)
 uniform float u_ambUnder;        // the ambient under the line: x 0.35 in the drowned row (ref-2, ref-6), else 1
 uniform vec4 u_small[12];        // room px x, y, radius, gain
@@ -111,19 +142,27 @@ bool beadAt(ivec2 q) {
   int ix = int(d.r + 0.5) - 1;
   return ix >= 26 && ix <= 29 && (int(d.g + 0.5) & ${DYN.KEEP_WET}) != 0;
 }
-/** R15: the food level 0..3 of a wet pixel on layer \`lay\` (-1: a play-plane solid's rim). 3: an
- *  emitter touches it, whatever it stands on (the 1 px halo of lit water). 2, 1: baked flora on the
- *  same layer 2 and 3 px away (a colony tints only the solid it grows on; a far layer takes none). */
+/** R15, R16: the food level 0..3 of a wet pixel on layer \`lay\` (-1: a play-plane solid's rim).
+ *  R16, "a halo is drawn on open water only": 3 (the halo, V3) only where a baked emitter of
+ *  ANOTHER layer touches the pixel: lit water beside the colony. The layer the colony grows on
+ *  takes the dark tint and never V3: 2 (V2) within three pixels (beads on a dark joint, not a
+ *  bright tablet; a play-plane solid's rim keeps 2 only beside an emitter, and V1 is what the
+ *  wet rule's own bands leave of it in deep water). A drawn bead (a string, a gut window) gives 2: its halo is two steps
+ *  under its beads, so a string reads as beads on a thread and not as a tube. A play-plane solid's
+ *  rim is not open water either: 2 at most. A far layer takes the halo only. */
 int floraNear(ivec2 p, int lay) {
   int el;
+  int best = 0;
   for (int i = 0; i < ${C.FLORA_RING[0]}; i++) {
     ivec2 q = p + FLORA_NB[i];
-    if (floraAt(q, el) || beadAt(q)) return 3;
+    if (floraAt(q, el)) { if (el != lay && lay >= 0) return 3; best = 2; }
+    else if (best < 2 && beadAt(q)) best = 2;
   }
+  if (best > 0) return best;
   if (lay != ${LAYER.WALL} && lay != ${LAYER.MACHINE}) return 0;
   if (u_tier == 2) return 0;
   for (int i = ${C.FLORA_RING[0]}; i < ${C.FLORA_RING[2]}; i++) {
-    if (floraAt(p + FLORA_NB[i], el) && el == lay) return i < ${C.FLORA_RING[1]} ? 2 : 1;
+    if (floraAt(p + FLORA_NB[i], el) && el == lay) return 2;
   }
   return 0;
 }
@@ -151,6 +190,14 @@ float heroRaw(vec2 pc) {
   float fall = clamp(1.0 - q * q, 0.0, 1.0);
   fall *= fall;
   if (fall <= 0.0) return 0.0;
+  // round 3 (R16, "the bore does not leak light"): a ray that meets a bore's block is stopped
+  for (int i = 0; i < 2; i++) {
+    if (i >= u_boreN) break;
+    vec2 d = vec2(abs(dv.x) < 1e-4 ? 1e-4 : dv.x, abs(dv.y) < 1e-4 ? 1e-4 : dv.y);
+    vec2 t0 = (u_bore[i].xy - pc) / d, t1 = (u_bore[i].zw - pc) / d;
+    vec2 lo = min(t0, t1), hi = max(t0, t1);
+    if (max(max(lo.x, lo.y), 0.0) <= min(min(hi.x, hi.y), 1.0)) return 0.0;
+  }
   vec2 dir = dv / max(D, 1e-4);
   int steps = u_tier == 0 ? 14 : u_tier == 1 ? 8 : 6;
   float t = 1.0;
@@ -182,31 +229,34 @@ float gutsAt(vec2 pc, bool useGrad) {
   return g;
 }
 
-/** eblib.own over three families with the ambient floor: the brightest owns, a one-step Bayer
- *  border where the second is within OWN_CLOSE, the floor (owner 0) where nothing beats it. */
-vec3 own3(vec3 cg, vec3 cf, vec3 ca, vec3 floorC, float thr, out int owner) {
-  float lg = lum(cg), lf = lum(cf), la = lum(ca);
-  int a = 1; float l1 = lg; vec3 c1 = cg;
-  int b = 2; float l2 = lf; vec3 c2 = cf;
-  if (lf > l1) { b = 1; l2 = lg; c2 = cg; a = 2; l1 = lf; c1 = cf; }
-  if (la > l1) { b = a; l2 = l1; c2 = c1; a = 3; l1 = la; c1 = ca; }
-  else if (la > l2) { b = 3; l2 = la; c2 = ca; }
-  float t = clamp((l2 / (l1 + 1e-9) - OWN_CLOSE) / (1.0 - OWN_CLOSE), 0.0, 1.0) * 0.5;
-  vec3 c = c1; owner = a;
-  if (t > thr) { c = c2; owner = b; }
-  if (lum(floorC) >= lum(c)) { owner = 0; return floorC; }
+/** R16, "one owner per pixel where two lights meet": the owner of a pixel from the lights' FLAT
+ *  levels: the banded intensity of each family x the luminance of its light (amber: x OWN_AMBER),
+ *  before albedo, relief and caps. The brightest owns; amber owns
+ *  wherever it is within OWN_CLOSE of the brightest (it wins inside its own pool). Banded fields
+ *  meet along contours, so a border is a line, never a field of speckle. 0: no light. */
+int ownerOf(float gL, float fL, float aL) {
+  float g = gL * lum(u_grateCol), fd = fL * ${f(C.OWN_FOOD)}, a = aL * ${f(C.OWN_AMBER)};
+  if (a > 0.0 && a >= OWN_CLOSE * max(g, fd)) return 3;
+  if (fd > 0.0 && fd >= g) return 2;
+  return g > 0.0 ? 1 : 0;
+}
+/** The colour of the owner \`pick\` (ownerOf), or the ambient floor where that is as bright. */
+vec3 own3(vec3 cg, vec3 cf, vec3 ca, vec3 floorC, int pick, out int owner) {
+  vec3 c = pick == 3 ? ca : pick == 2 ? cf : pick == 1 ? cg : vec3(0.0);
+  owner = pick;
+  if (pick == 0 || lum(floorC) >= lum(c)) { owner = 0; return floorC; }
   return c;
 }
 
 /** The lights at an air point for a neutral surface (eblib.air_field): solid rims and water. */
 vec3 airLight(vec2 pc, float thr, bool hero, out int owner) {
   ivec2 q = clampP(ivec2(floor(pc)));
-  float gr = sw(SW_GRATE) ? grateAt(q) * ${f(C.GRATE_GAIN)} : 0.0;
+  float gr = sw(SW_GRATE) ? grateAt(q) * u_grateGain : 0.0;
   float fr = sw(SW_FOOD) ? wobbled(foodRaw(pc), vec2(q + u_origin), ${C.POOL_SEED}u, ${f(C.POOL_WOBBLE)}) : 0.0;
   float fb = max(cut5(fr, POOL_CUTS, POOL_VALS), gutsAt(pc, false));
   float hr = hero ? wobbled(heroRaw(pc), vec2(q + u_origin), ${C.HERO_SEED}u, ${f(C.HERO_WOBBLE)}) : 0.0;
   float hb = cut5(hr, HERO_CUTS, HERO_VALS) * u_hero.w;
-  return own3(u_grateCol * gr, L_FOOD * fb, L_AMBER * hb, vec3(0.0), thr, owner);
+  return own3(u_grateCol * gr, L_FOOD * fb, L_AMBER * hb, vec3(0.0), ownerOf(gr, fb, hb), owner);
 }
 
 int lutOf(int region, int owner, bool wet) { return wet ? 12 + owner : region * 4 + owner; }
@@ -372,14 +422,17 @@ void main() {
   // takes any owner's light, wet or dry
   bool farPix = layer == ${LAYER.FAR} || farStepped;
   bool dark = under || farPix;
-  float gI = dark ? 0.0 : grate * ${f(C.GRATE_GAIN)} * kAll * relG * (shadowed && !solid ? ${f(C.SHADOW_K)} : 1.0);
+  float gI = dark ? 0.0 : grate * u_grateGain * kAll * relG * (shadowed && !solid ? ${f(C.SHADOW_K)} : 1.0);
   float fI = dark ? 0.0 : foodAll * kAll * relF;
   float aI = dark ? 0.0 : heroBand * u_hero.w * kAll * kOrg * relA * castK;
   vec3 cg = capLum(desat(albL, L_SAT[1]) * u_grateCol * gI, L_CAP[1]);
   vec3 cf = capLum(desat(albL, L_SAT[2]) * L_FOOD * fI, L_CAP[2]);
   vec3 ca = capLum(desat(albL, L_SAT[3]) * L_AMBER * aI, L_CAP[3]);
   vec3 floorC = desat(albL, L_SAT[0]) * L_AMBIENT * amb * kAll;
-  vec3 lit = own3(cg, cf, ca, floorC, thrB, owner);
+  // R16: one owner per pixel, from the flat levels (the shadow of an animal and of a machine are areas too)
+  int pick = dark ? 0 : ownerOf(grate * u_grateGain * (shadowed && !solid ? ${f(C.SHADOW_K)} : 1.0), foodAll,
+                                kOrg > 0.0 ? heroBand * u_hero.w * castK : 0.0);
+  vec3 lit = own3(cg, cf, ca, floorC, pick, owner);
 
   // caustics: water light thrown back up the wall, a gain on whatever owns the pixel
   float caus = 0.0;
@@ -396,6 +449,7 @@ void main() {
   lit *= 1.0 + ${f(C.CAUSTIC_GAIN)} * caus;
 
   bool wetPix = false;
+  bool denAir = region == ${REGION.DEN};           // round 3: the pixel is a den's (or a solid's edge on a den's air)
   int band = 0;
   bool mirrorOK = false;
   if (showEx && !(floorEx && solid && sd > -2.0)) {
@@ -414,8 +468,10 @@ void main() {
     vec2 ap = pc + nrm * (dpt + ${f(C.RIM_REACH)});
     ivec2 api = ivec2(floor(ap));
     bool apWet = waterTile(api) && (lineRaw == 254 || api.y > line0);
+    int apRegion = int(G(api).a * 255.0 + 0.5) >> ${GEOM.REGION_SHIFT};
     vec3 air = airLight(ap, thrB, !apWet, ao);
     if (apWet) { air = vec3(0.0); ao = 0; }             // R15: the air point is water: nothing lands there
+    denAir = apRegion == ${REGION.DEN};
     vec3 rim = air * (dpt < 0.5 ? ${f(C.RIM_LEVELS[0])} : ${f(C.RIM_LEVELS[1])}) * vec3(${C.RIM_COLOUR.map(f).join(', ')});
     if (nrm.y < -0.5) rim *= ${f(C.RIM_TOP)};
     rim = capLum(rim, ${f(C.RIM_CAP)});
@@ -462,9 +518,24 @@ void main() {
     col = lit;
   }
 
+  // Round 3 (R16, dens): the den sub-palette offers no A (a cut line of the upper works is S1
+  // there, as ref-4's), and inside the amber pool nothing cool: an exact K2 or K3 of a den or of
+  // a machine (a valve's yoke, wheel and flanges) goes to the amber owner's ramp, B1 and B2 (the highlight).
+  // CONTRACT (bake/bake.ts): only a room whose lut header is den (r00) flags its den REGION.DEN
+  // today; D2 (r21) and D3 (r30) have a rest mark and no region, so "no A in a den" and the den's
+  // own ambient cannot reach them until the bake flags denRegion(room, solid) for every room with
+  // a rest mark. (The amber ramp for a valve's inks and the bore's block need no region.)
+  if (!wetPix && exact >= 0) {
+    if (denAir && exact >= 9 && exact <= 13) { exact = exact == 9 ? K3 : exact == 10 ? S1 : S1 + 1; col = PAL[exact]; }
+    else if (pick == 3 && !solid && (denAir || layer == ${LAYER.MACHINE}) && (exact == K2 || exact == K3)) { exact = exact == K2 ? B1 : B1 + 1; col = PAL[exact]; }
+  }
+
   /* ---------- the tide line (ENGINE.md 4.2 item 7) ---------- */
   bool lineBreak = dynOn && (dg & ${DYN.NO_SHADOW}) == 0;
-  if (waterCol && !solid0 && !overS && !lineBreak) {
+  // R16: the line is drawn over a grating's rail. A thin fixture (layer SOLID outside the play-plane
+  // solid: a grate's rail and bars, a rung, a chain) does not break it
+  bool thin0 = solid0 && g0.b * 255.0 - 128.0 > 0.0;
+  if (waterCol && (!solid0 || thin0) && !overS && !lineBreak) {
     if (p.y == lineY) {
       bool hot = S > ${f(C.LINE_GLINT)} || ring || (lift > 0 && ((p.x >> 1) & 1) == 0);
       exact = hot ? T2 : (S > ${f(C.LINE_LIT)} && lift == 0) ? T1 : W5;

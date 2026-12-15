@@ -4,6 +4,7 @@
 // bloom blockers), the luminance tonemap, and the snap to its sub-palette: the nearest colour in
 // OKLab, with eblib.quantise()'s dither partner, share and dead zone (Bayer in air, the ripple
 // matrix in water, no dither on flat pixels). Specks last. Debug views pass straight through.
+import { REGION } from '../../contracts';
 import { GRADE, mirrorTable } from '../palette';
 import { COMPOSITE } from './composite';
 import { common } from './common';
@@ -93,7 +94,16 @@ void main() {
         // painter has it; in a lit tank (r10's header tank, a flood) the dim half of a lit wall
         // (joints, shadows) no longer speckles the bright bands with dark dashes (round 1's AD8).
         vec3 mc = sc * ${GRADE.MIRROR_K.toFixed(2)};
-        if ((sf & (MF_WET | MF_EMIT)) == 0 && lum(sc) > ${GRADE.MIRROR_MIN.toFixed(2)} && lum(mc) > lum(c)) c = mc;
+        if ((sf & (MF_WET | MF_EMIT)) == 0 && lum(sc) > ${GRADE.MIRROR_MIN.toFixed(2)} && lum(mc) > lum(c)) {
+          c = mc;
+          // Round 3 (RULINGS R16, "the mirror keeps the colour of what it reflects"): the dash snaps
+          // to the wet sub-palette of the SOURCE's owner: brick under the amber (K W B1-B3),
+          // verdigris under food (K W V1-V4), stone under a grate (K W S1-S3; none in the upper
+          // works, as ref-3) and the water's own ramp under unlit masonry (K W)
+          int sl = int(sm.r + 0.5);
+          int so = sl >= 16 ? (sl == LUT_WET_ASH_GRATE ? 0 : 3) : sl < 12 ? (sl & 3) : 0;
+          lut = so == 1 && (sl >> 2) == ${REGION.ASH} ? LUT_WET_ASH_GRATE : 12 + so;
+        }
       }
     }
   }

@@ -79,7 +79,7 @@ function expand(spec: string): number[] {
 export const SUB_SPECS: readonly (readonly [string, string, string, string])[] = [
   ['K S1 V1', 'K S', 'K V', 'K0 K1 B'],                          // dry
   ['K A1 V1', 'K A', 'K V', 'K0 K1 B'],                          // ash
-  ['K S1-S2 V1-V3', 'K A', 'K V1-V3', 'K0 K1 B'],                // den
+  ['K S1-S2 V1-V3', 'K S1-S2', 'K V1-V3', 'K0 K1 B'],            // den (round 3, R16: the den sub-palette offers no A)
   ['K W', 'K W S1-S3', 'K W V1-V4', 'K W B1-B3'],                 // below the line
 ];
 
@@ -89,7 +89,8 @@ export const SUB_SPECS: readonly (readonly [string, string, string, string])[] =
 export const LUT_X = { AMBER_IRON: 16, AMBER_COPPER: 17, AMBER_SCALE: 18, WET_ASH_GRATE: 19 } as const;
 export const LUT_TOTAL = 20;
 const X_SPECS: Readonly<Record<number, string>> = {
-  [LUT_X.AMBER_IRON]: 'K B1-B2',          // iron: K, with B1 or B2 at most (dark and warm)
+  [LUT_X.AMBER_IRON]: 'K0 K1 B1-B2',      // iron: ink, with B1 or B2 at most (dark and warm). Round 3 (AD4): no K2 or K3,
+                                          // which let a valve's iron go cool inside the amber pool
   [LUT_X.AMBER_COPPER]: 'K0 K1 V',        // copper takes V
   [LUT_X.AMBER_SCALE]: 'K0 K1 S',         // limescale takes S
   [LUT_X.WET_ASH_GRATE]: 'K W',           // ref-3 under the line in the shaft: no stone

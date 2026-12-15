@@ -78,7 +78,7 @@ const vec3 PLAB[${PAL_COUNT}] = vec3[${PAL_COUNT}](
 const uvec2 SUBP[${LUT_TOTAL}] = uvec2[${LUT_TOTAL}](${uvec2s(sub, LUT_TOTAL)});
 const int LUT_AMBER_IRON = ${LUT_X.AMBER_IRON}, LUT_AMBER_COPPER = ${LUT_X.AMBER_COPPER}, LUT_AMBER_SCALE = ${LUT_X.AMBER_SCALE}, LUT_WET_ASH_GRATE = ${LUT_X.WET_ASH_GRATE};
 const uvec2 PART[${PAL_COUNT}] = uvec2[${PAL_COUNT}](${uvec2s(part, PAL_COUNT)});
-const int K0 = 0, K1 = 1, K2 = 2, K3 = 3, S1 = 4, W1 = 30, W2 = 31, W5 = 34, T1 = 35, T2 = 36;
+const int K0 = 0, K1 = 1, K2 = 2, K3 = 3, S1 = 4, B1 = 14, W1 = 30, W2 = 31, W5 = 34, T1 = 35, T2 = 36;
 
 /* ---------- LIGHT (contracts section 6) ---------- */
 const vec3 L_AMBIENT = ${v3(LIGHT.AMBIENT)};
