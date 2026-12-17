@@ -114,10 +114,9 @@ Stop when every critic scores at least 8/10 two rounds running, or after round 1
 ## The game on the web
 
 Merging to `main` deploys the game at
-`https://adam-vozzo.github.io/Prototype-Playground/#/ebblight`. It is public but unlisted
-(`hidden: true` in `meta.ts`): not on the library page, not found by search, never prefetched. It is
-listed when the loop ends or when the owner asks (`RULINGS.md` R13). Listing needs: `hidden`
-removed, a README entry, and the `DESIGN.md` section 11 checklist passed by the repo critic.
+`https://adam-vozzo.github.io/Prototype-Playground/#/ebblight`. Since 17 December it is listed on the
+library page at the owner's request (`hidden` removed from `meta.ts`, README entry added), while the
+loop is still running. The repo critic checks the `DESIGN.md` section 11 checklist each round.
 
 Phone numbers: none yet. The owner's bench link is
 `https://adam-vozzo.github.io/Prototype-Playground/#/ebblight?debug=1&bench=600` (R8). Since round 2

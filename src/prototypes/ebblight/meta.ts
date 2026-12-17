@@ -8,6 +8,5 @@ export default {
   tags: ['game', 'webgl2', 'pixel art', 'ecosystem', 'lighting'],
   accent: 'linear-gradient(90deg, #66dc78, #30808c)',
   order: 6,
-  hidden: true,
   created: '2026-12-04',
 } satisfies PrototypeMeta;
