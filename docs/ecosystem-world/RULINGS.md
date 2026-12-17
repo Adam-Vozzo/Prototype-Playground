@@ -345,7 +345,7 @@ From the ecosystem, world, performance and repo critics' notes on round 1
 - **Images in git.** From round 2 a round adds at most 3 MB under `updates/round-N/` (the images
   sent to the owner, nothing else). Capture sets stay out of git; `ROUNDS.md` records the commit
   and the one command that regenerates each round's set.
-- **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
+- **Listed since 17 December** (the owner asked; `hidden` removed, README entry added). The rule as first written: **Hidden, but public.** Merging deploys the game at `#/ebblight`, unlisted (`hidden: true`). It
   is listed when the loop ends or when the owner asks, whichever is first.
 
 **Rulings made during round 2** (from the builders' reports).
