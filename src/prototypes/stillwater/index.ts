@@ -19,7 +19,7 @@ export const mount: MountFn = (root, { signal }) => {
   el.className = 'sw';
   const pad = (gun: boolean) => `<div class="sw-pad ${gun ? 'sw-top' : ''}">
 <div class="sw-zone"><div class="sw-hint"><span>Touch here to ${gun ? 'aim' : 'steer'}</span></div><div class="sw-stick"><i></i></div></div>
-<div class="sw-status"><strong></strong><meter aria-label="Boss health" min="0" max="1" hidden></meter><div></div><em></em><time></time></div>
+<div class="sw-status"><em></em><div class="sw-health"><span></span></div><time></time></div>
 <button class="sw-skill" aria-label="${gun ? 'Prism burst' : 'Dash'}"><b></b></button></div>`;
   el.innerHTML = `<canvas></canvas><canvas></canvas><canvas></canvas>${pad(true)}${pad(false)}
 <button class="sw-pause" aria-label="Pause"></button>
@@ -110,11 +110,9 @@ export const mount: MountFn = (root, { signal }) => {
       zone,
       clear,
       skill,
-      meter: pad.querySelector('meter')!,
       clock: pad.querySelector('time')!,
       goal: pad.querySelector('em')!,
-      info: pad.querySelector('strong')!,
-      life: pad.querySelector<HTMLElement>('.sw-status div')!,
+      life: pad.querySelector<HTMLElement>('.sw-health')!,
     };
   });
   const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
@@ -340,32 +338,16 @@ export const mount: MountFn = (root, { signal }) => {
     if (game.state === 'play') beacon(c, game);
     under.restore();
     c.restore();
-    const boss = game.enemies.find((e) => e.kind === 'boss');
-    pads.forEach(({ skill, info, life, goal, clock, meter }, i) => {
-      meter.hidden = !boss;
-      if (boss) meter.value = Math.max(0, boss.hp / boss.max);
-      const objective =
-        game.state === 'intro'
-          ? ''
-          : game.noticeTime > 0
-            ? game.notice
-            : game.wave === 3
-              ? game.drop
-                ? 'Core recovered'
-                : boss
-                  ? Math.ceil((100 * boss.hp) / boss.max) + '% integrity'
-                  : 'Boss encounter'
-              : '';
+    const time = elapsed(game.time);
+    const objective = game.noticeTime > 0 ? game.notice : '';
+    pads.forEach(({ skill, life, goal, clock }, i) => {
       if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
       skill.classList.toggle('sw-cooling', cd > 0);
       const timer = skill.querySelector('b')!,
         remaining = cd > 0 ? String(Math.ceil(cd)) : '';
       if (timer.textContent !== remaining) timer.textContent = remaining;
-      const status = game.wave === 3 ? game.bossName : '';
-      const time = elapsed(game.time);
       if (clock.textContent !== time) clock.textContent = time;
-      if (info.textContent !== status) info.textContent = status;
       const hp = game.hp * 12.5 + '%';
       if (life.style.getPropertyValue('--hp') !== hp) life.style.setProperty('--hp', hp);
     });
