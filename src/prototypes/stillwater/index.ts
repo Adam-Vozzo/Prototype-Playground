@@ -27,7 +27,7 @@ export const mount: MountFn = (root, { signal }) => {
 <div class="sw-main">
 <header><svg class="sw-mark" viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M23 22a17 17 0 0 1 34 0M5 24Q16 19 29 24T55 24T76 24M12 30Q23 26 34 30T69 30M25 36Q39 39 55 35"/></svg>
 <small></small><h1></h1></header>
-<footer><p></p><section class="sw-audio"><div class="sw-tools"><button></button><button>Dev tweaks</button></div><div class="sw-basic"></div></section>
+<footer><p></p><div class="sw-reboot" hidden>Tap anywhere to reboot</div><section class="sw-audio"><div class="sw-tools"><button></button><button>Dev tweaks</button></div><div class="sw-basic"></div></section>
 <div class="sw-actions"><button></button><button></button></div></footer></div>
 <div class="sw-panel" hidden><div class="sw-tools"><button class="sw-action">Back</button><button class="sw-action">Reset audio</button></div><small>Dev tweaks</small><h2>Audio</h2><div class="sw-list"></div></div></div>`;
   const [water, models, fx] = el.querySelectorAll('canvas');
@@ -151,7 +151,7 @@ export const mount: MountFn = (root, { signal }) => {
     el.dataset.state = state;
     pads.forEach((p) => (p.skill.tabIndex = state === 'play' ? 0 : -1));
     showChoices();
-    if (state === 'upgrade' || state === 'play') return;
+    if (state === 'collapsing' || state === 'upgrade' || state === 'play') return;
     const intro = state === 'intro',
       paused = state === 'pause';
     get('header small').textContent = intro
@@ -161,36 +161,42 @@ export const mount: MountFn = (root, { signal }) => {
           (game.cycle + 1) +
           '  /  ' +
           (game.wave === 3 ? game.bossName : 'Wave ' + game.waveNumber)
-        : game.hits + ' drones down';
+        : game.hits + (game.hits === 1 ? ' drone down' : ' drones down');
     get('h1').textContent = intro ? 'Stillwater' : paused ? 'Paused' : 'Signal lost';
     get('p').textContent = intro
       ? 'Tap anywhere to start'
       : paused
         ? 'Audio'
-        : 'Survived ' + elapsed(game.time) + ' · ' + game.cycle + ' bosses defeated';
-    buttons[0].hidden = intro;
-    buttons[0].textContent = paused ? 'Resume' : 'Try again';
+        : 'Survived ' +
+          elapsed(game.time) +
+          (game.cycle ? ' · ' + game.cycle + (game.cycle === 1 ? ' boss defeated' : ' bosses defeated') : '');
+    get('.sw-reboot').hidden = state !== 'lost';
+    buttons[0].hidden = !paused;
+    buttons[0].textContent = 'Resume';
     buttons[0].prepend(icon(Play, 16));
-    buttons[1].hidden = !paused;
-    buttons[1].textContent = 'Restart';
+    buttons[1].hidden = intro;
+    buttons[1].textContent = paused ? 'Restart' : 'Return to title';
   }
   function restart() {
     for (const pad of pads) pad.zone.classList.remove('used');
     game.start();
   }
-  buttons[0].onclick = () => {
+  function begin() {
     sound.enable();
     if (game.state === 'pause') game.state = 'play';
     else restart();
     game.sounds.push('select');
     updateMenu();
-  };
+  }
+  buttons[0].onclick = begin;
   menu.addEventListener('click', (e) => {
-    if (game.state === 'intro' && !(e.target as Element).closest('a')) buttons[0].click();
+    if ((game.state === 'intro' || game.state === 'lost') && !(e.target as Element).closest('a,button'))
+      begin();
   });
   buttons[1].onclick = () => {
     sound.enable();
     if (game.state === 'pause') restart();
+    else if (game.state === 'lost') game.returnToTitle();
 
     game.sounds.push('select');
     updateMenu();
@@ -207,12 +213,13 @@ export const mount: MountFn = (root, { signal }) => {
     'keydown',
     (e) => {
       if (
-        game.state === 'intro' &&
+        (game.state === 'intro' || game.state === 'lost') &&
+        !e.repeat &&
         (e.code === 'Enter' || e.code === 'Space') &&
-        !(e.target as Element).closest?.('a')
+        !(e.target as Element).closest?.('a,button')
       ) {
         e.preventDefault();
-        buttons[0].click();
+        begin();
         return;
       }
       if (e.code === 'Escape') {
@@ -253,7 +260,8 @@ export const mount: MountFn = (root, { signal }) => {
         );
       }
     }
-    const active = (game.state === 'intro' && !reduced.matches) || game.state === 'play';
+    const active =
+      (game.state === 'intro' && !reduced.matches) || game.state === 'play' || game.state === 'collapsing';
     if (active) t += dt;
     const [a, m] = pads.map((p) => p.value);
     game.step(
@@ -273,7 +281,7 @@ export const mount: MountFn = (root, { signal }) => {
       ctx.translate(-left, -top);
     }
 
-    breaches(under, game);
+    if (game.hp || game.wake) breaches(under, game);
 
     // Project effects on the same horizontal plane as the corresponding 3D object.
     function atHeight(z: number) {
@@ -311,7 +319,7 @@ export const mount: MountFn = (root, { signal }) => {
         boss ? game.bossType : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
         e.age,
       );
-      if (boss) {
+      if (boss && game.hp) {
         atHeight(height);
         if (e.age < arrivalTime) arrival(c, e.x, e.y, e.age / arrivalTime, game.theme.light);
         else wave(c, e.x, e.y, 14, game.theme.light, t * 2, 0.93);
@@ -340,7 +348,7 @@ export const mount: MountFn = (root, { signal }) => {
     }
     if (game.immune > 0) wave(c, p.x, p.y, 44, '#a8faff', t * 3, Math.min(0.75, game.immune * 3));
     atHeight(13);
-    magnet(c, game);
+    if (game.hp) magnet(c, game);
     c.restore();
     atHeight(38);
     lightShow(c, game);

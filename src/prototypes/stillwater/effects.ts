@@ -111,7 +111,7 @@ export function breaches(c: Pen, g: Game) {
     }
   for (let i = g.fractures.length - 1; i >= 0; i--) {
     const f = g.fractures[i],
-      age = g.time - f.at;
+      age = g.sceneTime - f.at;
     if (age > 0.35) break;
     strike(f.x, f.y, 1, age);
   }
@@ -265,6 +265,25 @@ export function lightShow(c: Pen, g: Game) {
   const p = g.bot;
   c.save();
   c.globalCompositeOperation = 'lighter';
+  if (g.hp) combatLight(c, g);
+  for (const s of g.sparks) {
+    if (Math.abs(s.x - p.x) > 320 || Math.abs(s.y - p.y) > g.h * 0.5 + 20) continue;
+    const strength = Math.min(1, s.life * 6);
+    c.globalAlpha = strength * 0.82;
+    glow(c, s.x, s.y, 5 + s.life * 19, s.color);
+    c.beginPath();
+    c.moveTo(s.x, s.y);
+    c.lineTo(s.x - s.dx * 0.034, s.y - s.dy * 0.034);
+    c.strokeStyle = s.color;
+    c.lineWidth = 0.5 + strength * 0.75;
+    c.stroke();
+    c.fillStyle = 'white';
+    c.fillRect(s.x - 0.65, s.y - 0.65, 1.3, 1.3);
+  }
+  c.restore();
+}
+function combatLight(c: Pen, g: Game) {
+  const p = g.bot;
   laserLight(c, g);
   if (g.rank('aegis') && g.shield <= 0) wave(c, p.x, p.y, 52, '#76ffdd', g.time, 0.47);
   if (g.rank('blades'))
@@ -426,24 +445,9 @@ export function lightShow(c: Pen, g: Game) {
     glow(c, 0, 0, 8, '#a1eaff');
     c.restore();
   }
-  for (const s of g.sparks) {
-    if (Math.abs(s.x - p.x) > 320 || Math.abs(s.y - p.y) > g.h * 0.5 + 20) continue;
-    const strength = Math.min(1, s.life * 6);
-    c.globalAlpha = strength * 0.82;
-    glow(c, s.x, s.y, 5 + s.life * 19, s.color);
-    c.beginPath();
-    c.moveTo(s.x, s.y);
-    c.lineTo(s.x - s.dx * 0.034, s.y - s.dy * 0.034);
-    c.strokeStyle = s.color;
-    c.lineWidth = 0.5 + strength * 0.75;
-    c.stroke();
-    c.fillStyle = 'white';
-    c.fillRect(s.x - 0.65, s.y - 0.65, 1.3, 1.3);
-  }
   c.globalAlpha = 1;
   if (g.kick > 0.2)
     glow(c, p.x + Math.cos(g.angle) * 36, p.y + Math.sin(g.angle) * 36, g.kick * 17, '#57faff');
-  c.restore();
 }
 // Highlights on the wake linger after the body slips below the surface.
 function bubbles(c: Pen, x: number, y: number, age: number, size: number) {

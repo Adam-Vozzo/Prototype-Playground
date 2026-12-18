@@ -208,8 +208,13 @@ export function walker(scene: T.Scene) {
     kits.jet.rotation.z = -Math.atan2(game.face.y, game.face.x);
     kits.jet.position.z = game.dashPulse > 0 ? 3 : 0;
     head.rotation.z = game.state === 'intro' ? 0.42 : -game.angle;
+    const power = 1 - T.MathUtils.smoothstep(game.collapse, 0.19, 0.82);
+    head.rotation.z += 0.33 * (power - 1);
+    bore.color.setHex(0x99e6ed).multiplyScalar(power);
+    amber.color.setHex(0xffce6b).multiplyScalar(power);
+    violet.color.setHex(0xc5a2ff).multiplyScalar(power);
     hull.update(game);
-    slide.position.x = -game.kick * 4.2;
+    slide.position.x = -game.kick * 4.2 - 7 * (1 - power);
     const threshold = game.prismThreshold;
     const fill =
       game.prism > threshold
@@ -217,7 +222,7 @@ export function walker(scene: T.Scene) {
         : 1 - Math.max(0, game.prism) / threshold;
     charge.scale.y = Math.max(0.03, fill);
     charge.position.y = 4.5 * (fill - 1);
-    signal.color.setHex(game.prism > threshold ? 0x8cf7fe : 0xd5ea74);
+    signal.color.setHex(game.prism > threshold ? 0x8cf7fe : 0xd5ea74).multiplyScalar(power);
   }
   return {
     body,

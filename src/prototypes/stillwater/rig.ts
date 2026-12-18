@@ -43,7 +43,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
   const legs = Array.from({ length: 4 }, (_, i) => {
     const a = (Math.PI * (i + 0.5)) / 2,
       dir = new V(Math.cos(a), Math.sin(a), 0);
-    return { dir, ...bot.leg(scene), start: new V(), end: new V(), phase: 1 };
+    return { dir, ...bot.leg(scene), start: new V(), end: new V(), failed: false, phase: 1 };
   });
   body.traverse((o) => (o.castShadow = true));
   legs.forEach((l) => [l.foot, l.knee, ...l.links].forEach((o) => (o.castShadow = true)));
@@ -58,7 +58,22 @@ export function makeStage(canvas: HTMLCanvasElement) {
     lastY = NaN,
     pace = 0;
   const stride = new V();
+  let run: Game['experience'] | undefined;
   function walk(x: number, y: number, t: number, dt: number, dash: number, game: Game) {
+    if (run !== game.experience) {
+      run = game.experience;
+      stride.set(0, 0, 0);
+      next = pace = 0;
+      lastX = lastY = NaN;
+      for (const leg of legs) {
+        leg.phase = 1;
+        leg.foot.position.set(x + leg.dir.x * 55, -y + leg.dir.y * 55, 2);
+      }
+    }
+    const death = game.collapse;
+    const rise = game.state === 'intro' ? 1 : T.MathUtils.smoothstep(game.time, 0, 0.42);
+    const fall = T.MathUtils.smoothstep(death, 0.14, 0.51);
+    const settle = T.MathUtils.smoothstep(death, 0.5, 0.95);
     // Use actual travel, so pushing against cover never cycles the legs.
     const travel = Math.hypot(x - lastX, y - lastY);
     if (dt > 0) {
@@ -97,6 +112,16 @@ export function makeStage(canvas: HTMLCanvasElement) {
     body.position.z -= 5 * sag;
     body.rotation.x += 0.25 * sag;
     body.rotation.y -= 0.19 * sag;
+    if (game.hp) body.position.z -= 6 * (1 - rise);
+    if (!game.hp) {
+      const bounce = Math.max(0, death - 0.51);
+      body.position.z +=
+        fall * (12 - depth(x, y) * 0.68 - body.position.z) +
+        Math.sin(29 * bounce) * Math.exp(-11 * bounce) * 3;
+      body.rotation.x += fall * (0.44 - 0.34 * settle - body.rotation.x);
+      body.rotation.y += fall * (-0.27 + 0.19 * settle - body.rotation.y);
+      body.rotation.z = -0.24 * fall + 0.07 * settle;
+    }
     const busy = legs.some((l) => l.phase < 1);
     const opening = game.sites.find(
       (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
@@ -129,7 +154,14 @@ export function makeStage(canvas: HTMLCanvasElement) {
         p.copy(rest);
         leg.phase = 1;
       }
-      if (dash <= 0.37 && !busy && i % 2 === next && dt > 0 && p.distanceTo(rest) > (speed > 15 ? 10 : 1.5)) {
+      if (
+        game.hp &&
+        dash <= 0.37 &&
+        !busy &&
+        i % 2 === next &&
+        dt > 0 &&
+        p.distanceTo(rest) > (speed > 15 ? 10 : 1.5)
+      ) {
         start.copy(p);
         end.copy(rest).addScaledVector(stride, swing * 1.24);
         support(end);
@@ -137,6 +169,24 @@ export function makeStage(canvas: HTMLCanvasElement) {
         leg.phase = 0;
         stepped = true;
       }
+      if (!game.hp) {
+        if (!leg.failed) {
+          start.copy(p);
+          leg.failed = true;
+        }
+        const delay = [0.23, 0.12, 0.02, 0.3][i];
+        const fold = T.MathUtils.smoothstep(death, delay, delay + 0.49);
+        const angle = [-0.45, 0.09, -0.55, 0.32][i];
+        end
+          .copy(dir)
+          .applyAxisAngle(new V(0, 0, 1), angle)
+          .multiplyScalar([41, 54, 36, 47][i])
+          .add(new V(x, -y, 2));
+        end.z -= depth(end.x, -end.y);
+        p.lerpVectors(start, end, fold);
+        p.addScaledVector(dir, Math.sin(fold * Math.PI) * 8);
+        leg.phase = 1;
+      } else leg.failed = false;
       if (leg.phase < 1) {
         leg.phase = Math.min(1, leg.phase + dt / (swing * (1 + (i === 2 ? 0.58 * limp : 0))));
         const u = leg.phase;
@@ -147,7 +197,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
       }
       // Keep the planted foot outside its knee even on a sharp reversal.
       const spread = (p.x - x) * dir.x + (p.y + y) * dir.y;
-      if (spread < 43) p.addScaledVector(dir, 43 - spread);
+      if (game.hp && spread < 43) p.addScaledVector(dir, 43 - spread);
       support(p);
       // Intersect two spheres at the knee in the vertical plane through the hip and foot.
       // This keeps the two segments aligned in plan view as the chassis leans.
@@ -157,6 +207,13 @@ export function makeStage(canvas: HTMLCanvasElement) {
         d = axis.length();
       axis.normalize();
       const pole = new V(0, 0, 1);
+      if (!game.hp || rise < 1) {
+        const hinge = game.hp
+          ? 0.96 * (1 - rise)
+          : T.MathUtils.smoothstep(death, 0.11 + i * 0.055, 0.57 + i * 0.055) * 1.46;
+        const side = i % 2 ? 1 : -1;
+        pole.set(-dir.y * side * Math.sin(hinge), dir.x * side * Math.sin(hinge), Math.cos(hinge));
+      }
       pole.addScaledVector(axis, -pole.dot(axis)).normalize();
       const along = (d * d + 23 ** 2 - 30 ** 2) / (2 * d);
       const k = knee.position

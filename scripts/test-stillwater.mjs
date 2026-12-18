@@ -394,12 +394,39 @@ for (const k of ['lance', 'seeker', 'halo', 'jet', 'blades', 'aegis']) assert.eq
 g.immune = 0;
 g.shield = 1;
 g.damage(8);
+assert.equal(g.state, 'collapsing');
+const survived = g.time;
+tick(g, 65, { x: 1, y: 0 });
+assert.equal(g.state, 'collapsing');
+assert.equal(g.sounds.filter((c) => c === 'lost').length, 1);
+tick(g, 40);
+assert.equal(g.time, survived);
 assert.equal(g.state, 'lost');
 assert.equal(g.hp, 0);
+g.returnToTitle();
+assert.equal(g.state, 'intro');
+assert.equal(g.hp, 8);
+assert.equal(g.collapse, 0);
 g.start();
 assert.equal(g.cycle, 0);
+assert.equal(g.collapse, 0);
 assert.equal(g.time, 0);
 assert.deepEqual(g.levels, {});
+for (const hz of [20, 60, 120]) {
+  const g = fresh();
+  g.hp = 1;
+  g.hostile.push({ ...g.bot, dx: 1, dy: 0, life: 1 });
+  tick(g);
+  const time = g.time;
+  assert.equal(g.state, 'collapsing');
+  g.ability(false);
+  assert.equal(g.dashPulse, 0);
+  for (let i = 0; i < 1.5 * hz; i++) g.step(1 / hz, idle, idle);
+  assert.equal(g.state, 'collapsing');
+  for (let i = 0; i < 0.1 * hz; i++) g.step(1 / hz, idle, idle);
+  assert.equal(g.state, 'lost');
+  assert.equal(g.time, time);
+}
 console.log(
   'Stillwater passed XP, merging, timber pursuit, tracking, lock, dodge, glass, auto upgrades, rifle cadence, laser lanes, dash radius, manta immunity, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
 );
