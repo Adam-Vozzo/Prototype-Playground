@@ -305,8 +305,10 @@ function select(g, index) {
 }
 {
   const g = fresh();
-  g.add(450, 400, 'wing');
-  g.enemies[0].hp = 0;
+  for (let i = 0; i < 4; i++) {
+    g.add(450, 400, 'wing');
+    g.enemies[i].hp = 0;
+  }
   tick(g, 60);
   assert.equal(g.experience.xp, 0);
   assert.equal(g.experience.motes.length, 1);
@@ -318,7 +320,27 @@ function select(g, index) {
   assert.equal(g.experience.motes.length, 0);
 }
 {
+  const g = fresh();
+  g.experience.drop(g.bot, 5, g.time);
+  tick(g, 34);
+  assert(g.surgeTime > 0);
+  assert.equal(g.experience.xp, 0);
+  assert.equal(g.experience.level, 2);
+  tick(g, 22);
+  select(g, 0);
+  g.immune = 0;
+  g.damage(5);
+  assert(g.limp > 0);
+  g.applyPair('tempo', 'mend');
+  assert.equal(g.limp, 0);
+  g.start();
+  assert.equal(g.hp, 8);
+  assert.equal(g.experience.level, 1);
+}
+{
   const xp = new Experience();
+  for (let j = 0; j < 100; j++)
+    assert.equal(Array.from({ length: 4 }, () => xp.drops()).filter(Boolean).length, 1);
   for (let i = 0; i < 25; i++) xp.drop(idle, 1, 0);
   assert.deepEqual(
     xp.motes.map((g) => g.value),

@@ -87,6 +87,10 @@ export class Game {
   cycle = 0;
   nextWave = 30;
   experience = new Experience();
+  surgeTime = 0;
+  get limp() {
+    return Math.max(0, (4 - this.hp) / 3);
+  }
   handoff: (Point & { at: number; angle: number; id: string }) | null = null;
   fishGift: { attack: Upgrade; motion: Upgrade; until: number } | null = null;
   get bossName() {
@@ -704,7 +708,7 @@ export class Game {
     this.rings.push({ ...p, color, r, age: 0 });
   }
   ability(gun: boolean) {
-    if (this.state !== 'play' || this.drop) return;
+    if (this.state !== 'play' || this.drop || this.surgeTime) return;
     if (gun) {
       if (this.prism <= 0) {
         this.prism = 9;
@@ -735,6 +739,11 @@ export class Game {
   }
   step(dt: number, move: Point, aim: Point) {
     if (this.state !== 'play') return;
+    if (this.surgeTime > 0) {
+      this.surgeTime = Math.max(0, this.surgeTime - dt);
+      if (!this.surgeTime) this.offer();
+      return;
+    }
     this.shake = Math.max(0, this.shake - dt * 32);
     this.freeze -= dt;
     if (this.freeze > 0) return;
@@ -792,7 +801,8 @@ export class Game {
       this.burst(p, '#94fff3', Math.min(12, 3 + gained), 0);
     }
     if (this.experience.levelUp()) {
-      this.offer();
+      if (gained) this.surgeTime = 0.32;
+      else this.offer();
       return;
     }
     const pressure = Math.min(1, this.time / 90);
@@ -875,12 +885,12 @@ export class Game {
         manta = e.kind === 'manta';
       if (e.hp <= 0) {
         this.hits++;
-        if (!boss) {
+        if (!boss && !manta && this.experience.drops()) {
           const point = { x: e.x, y: e.y };
           for (const wall of this.walls) slide(point, wall, 10);
           for (const s of this.sites) if (s.kind === 'relay') keepOnGlass(s, point, 12);
-          const worth = e.heavy ? 5 : e.kind === 'sniper' || e.kind === 'dart' ? 3 : 1;
-          this.experience.drop(point, worth * (1 + this.cycle), this.time);
+          const worth = e.heavy ? 2 : 1;
+          this.experience.drop(point, worth, this.time);
         }
         this.burst(e, this.theme.light, 17, 4);
         this.sounds.push('kill');

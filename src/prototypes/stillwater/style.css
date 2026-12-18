@@ -178,17 +178,6 @@
   letter-spacing: 0.19em;
   text-transform: uppercase;
 }
-.sw-health {
-  padding: 7px 12px;
-  border-radius: 16px;
-}
-.sw-health span {
-  display: block;
-  border-radius: 2px;
-  height: clamp(10px, 2.05cqw, 13px);
-  background: linear-gradient(to right, #fff var(--hp), #0005 var(--hp));
-  mask: repeating-linear-gradient(90deg, black 0 11%, transparent 11% 12.5%);
-}
 .sw-status em {
   font: 500 clamp(10px, 2.1cqw, 13px) Arial;
   text-wrap: balance;
@@ -603,7 +592,6 @@
 .sw-status em:empty {
   display: none;
 }
-.sw .sw-health,
 .sw button.sw-skill,
 .sw .sw-stick,
 .sw .sw-pause,
@@ -632,26 +620,6 @@
 .sw button.sw-skill:active,
 .sw .sw-pause:active {
   background: #ffffff50;
-}
-.sw-health .sw-xp {
-  height: 4px;
-  margin-top: 5px;
-  background: #0004;
-  box-shadow: 0 1px 0 #fff4;
-  overflow: hidden;
-  border-radius: 2px;
-}
-.sw-xp.charging {
-  box-shadow: 0 0 9px #86fffac2;
-}
-.sw-xp::after {
-  content: '';
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #99fff1, #e4fffc);
-  width: var(--xp, 0%);
-  transition: width 0.19s ease-out;
-  box-shadow: 0 0 5px #8ffffa;
 }
 .sw-gift {
   position: absolute;
@@ -707,8 +675,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sw-gift {
     animation: none;
-  }
-  .sw-xp::after {
-    transition: none;
   }
 }
