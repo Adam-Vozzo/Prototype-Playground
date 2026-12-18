@@ -91,6 +91,8 @@ function fin(tail: boolean) {
 export function installations(scene: T.Scene) {
   const crystal = quartz(),
     fish = offering();
+  const core = new T.Mesh(crystal.geometry, crystal.material);
+  scene.add(core);
   const ceramic = new T.MeshPhysicalMaterial({
     vertexColors: true,
     roughness: 0.3,
@@ -307,6 +309,15 @@ export function installations(scene: T.Scene) {
   return {
     update(g: Game, t: number) {
       clock.value = t;
+      const flight = g.coreFlight;
+      core.visible = !!flight;
+      if (flight) {
+        const { x, y, u } = flight;
+        core.position.set(x, -y, 38);
+        core.rotation.set(0.3, 1.06, t * 2.3, 'ZYX');
+        core.rotateZ(t * 1.5);
+        core.scale.setScalar(1.52 * (1 - u ** 4));
+      }
       let i = 0,
         j = 0;
       for (const s of g.sites) {

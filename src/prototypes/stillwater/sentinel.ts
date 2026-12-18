@@ -164,6 +164,7 @@ export function sentinels() {
     hit: boolean,
     heavy: boolean,
     ray = false,
+    variant = 0,
   ) {
     let g = pool[i];
     if (!g) {
@@ -191,19 +192,27 @@ export function sentinels() {
     }
     g.position.set(x, -y, z);
     g.rotation.z = -a;
-    g.scale.setScalar(size);
+    g.scale.set(
+      size * (variant === 1 ? 1.42 : variant === 2 ? 0.88 : 1),
+      size * (variant === 1 ? 0.56 : variant === 2 ? 1.32 : 1),
+      size,
+    );
     g.children.forEach((obj, j) => {
       const m = obj as T.Mesh;
       if (j === 1) return;
-      m.material = hit ? flare : heavy || boss ? bronze : carbon;
+      m.material = hit ? flare : heavy || boss || variant === 2 ? bronze : carbon;
       if (j === 2 || j === 3) {
         const side = j === 2 ? -1 : 1;
         m.rotation.x = side * (0.18 + (ray ? 0.62 : 0.23) * Math.sin(t * (ray ? 5 : 8) + x * 0.012));
         m.scale.y = side * (ray ? 1.53 : 1);
       } else if (j >= 4) {
-        m.visible = boss;
-        const theta = (j * Math.PI) / 4 + t * 0.86;
-        m.position.set(Math.cos(theta) * 11, Math.sin(theta) * 11, 1);
+        m.visible = boss && (variant !== 1 || j % 2 === 0);
+        const theta = (j * Math.PI) / 4 + t * (variant === 2 ? -1.46 : 0.86);
+        m.position.set(
+          Math.cos(theta) * (variant === 2 ? 16 : 11),
+          Math.sin(theta) * (variant === 2 ? 16 : 11),
+          1,
+        );
         m.rotation.set(0.28 * Math.sin(theta * 3 + t), 0, theta + 2.96);
       }
     });

@@ -212,13 +212,67 @@ export function walker() {
     ];
     return { foot, knee, links };
   }
+  const trim = new T.MeshStandardMaterial({ color: 0xd2a665, metalness: 0.8, roughness: 0.25 });
+  const amber = new T.MeshBasicMaterial({ color: 0xffce6b });
+  const violet = new T.MeshBasicMaterial({ color: 0xc5a2ff });
+  const kits = {
+    blades: new T.Group(),
+    aegis: new T.Group(),
+    jet: new T.Group(),
+    lance: new T.Group(),
+    seeker: new T.Group(),
+    halo: new T.Group(),
+  };
+  body.add(kits.blades, kits.aegis);
+  head.add(kits.jet, kits.lance, kits.seeker, kits.halo);
+  for (let i = 0; i < 3; i++) {
+    const blade = new T.Group();
+    blade.rotation.z = (i * 2 * Math.PI) / 3;
+    kits.blades.add(blade);
+    const foil = part(blade, new T.OctahedronGeometry(1), titanium, 68, 0, 13);
+    foil.scale.set(6, 20, 3);
+    block(blade, bore, 1.6, 19, 2, 0.6, 70, 0, 15);
+    const guard = part(kits.aegis, new T.TorusGeometry(28, 2, 8, 24, 1.63), ivory, 0, 0, 6);
+    guard.rotation.z = blade.rotation.z;
+    const edge = part(kits.aegis, new T.TorusGeometry(29, 1, 8, 24, 1.63), bore, 0, 0, 7);
+    edge.rotation.z = blade.rotation.z;
+  }
+  part(kits.halo, new T.TorusGeometry(19, 1.7, 8, 48), trim, 0, 0, 17);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    part(kits.halo, new T.OctahedronGeometry(2.4), amber, 19 * Math.cos(a), 19 * Math.sin(a), 18);
+  }
+  for (const side of [-1, 1]) {
+    const rail = new T.Group();
+    kits.lance.add(rail);
+    rail.rotation.z = 0.18 * side;
+    block(rail, trim, 28, 5, 6, 1, 24, side * 9, 10);
+    block(rail, amber, 22, 1.5, 2, 0.5, 26, side * 9, 13);
+    const pod = block(kits.seeker, graphite, 19, 10, 9, 3, -5, side * 27, 9);
+    block(pod, ivory, 12, 9, 4, 2, -2, 0, 3);
+    block(pod, violet, 3, 6, 5, 1, 6, 0, 3);
+    const engine = block(kits.jet, titanium, 21, 8, 7, 2, -20, side * 13, 6);
+    engine.rotation.z = -side * 0.34;
+    block(engine, bore, 5, 7, 6, 1, -9, 0, 1);
+  }
   function aim(game: Game) {
+    for (const key of Object.keys(kits) as (keyof typeof kits)[]) kits[key].visible = game.rank(key) > 0;
+    kits.blades.rotation.z = -game.time * 4;
+    kits.aegis.rotation.z = game.time;
+    kits.aegis.visible &&= game.shield <= 0;
+    kits.seeker.position.z = Math.sin(game.time * 4) * 2;
+    kits.halo.rotation.z = game.time * 1.6;
+    kits.jet.position.z = game.dashPulse > 0 ? 3 : 0;
     head.rotation.z = game.state === 'intro' ? 0.42 : -game.angle;
     slide.position.x = -game.kick * 4.2;
-    const fill = game.prism > 5.5 ? (game.prism - 5.5) / 3.5 : 1 - Math.max(0, game.prism) / 5.5;
+    const threshold = game.prismThreshold;
+    const fill =
+      game.prism > threshold
+        ? (game.prism - threshold) / (9 - threshold)
+        : 1 - Math.max(0, game.prism) / threshold;
     charge.scale.y = Math.max(0.03, fill);
     charge.position.y = 4.5 * (fill - 1);
-    signal.color.setHex(game.prism > 5.5 ? 0x8cf7fe : 0xd5ea74);
+    signal.color.setHex(game.prism > threshold ? 0x8cf7fe : 0xd5ea74);
   }
   return {
     body,

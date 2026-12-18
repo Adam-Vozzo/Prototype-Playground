@@ -1,4 +1,4 @@
-﻿import { breachRadius, breachTime, type Game } from './game';
+﻿import { breachRadius, breachTime, lockTime, type Game } from './game';
 
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -89,7 +89,26 @@ export function breaches(c: Pen, g: Game) {
     }
     c.restore();
   }
-  for (const e of g.enemies) if (e.kind === 'manta') strike(e.x, e.y, e.age / breachTime, -1);
+  for (const e of g.enemies)
+    if (e.kind === 'manta') {
+      if (e.age >= lockTime) strike(e.x, e.y, (e.age - lockTime) / (breachTime - lockTime), -1);
+      else {
+        c.save();
+        c.translate(e.x, e.y);
+        c.rotate(e.heading);
+        c.globalCompositeOperation = 'lighter';
+        for (const side of [-1, 1]) {
+          c.strokeStyle = '#9cfff599';
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.moveTo(10, 0);
+          c.quadraticCurveTo(-20, side * (30 + 4 * Math.sin(7 * e.age)), -86, side * 34);
+          c.stroke();
+        }
+        glow(c, 12, 0, 15, '#ffac52');
+        c.restore();
+      }
+    }
   for (let i = g.fractures.length - 1; i >= 0; i--) {
     const f = g.fractures[i],
       age = g.time - f.at;
@@ -102,7 +121,73 @@ export function lightShow(c: Pen, g: Game) {
   const p = g.bot;
   c.save();
   c.globalCompositeOperation = 'lighter';
+  for (const f of g.trail) {
+    c.globalAlpha = Math.min(0.75, f.life);
+    glow(c, f.x, f.y, 45, '#0fffdc');
+    glow(c, f.x, f.y, 19, '#ffbd51');
+  }
+  c.globalAlpha = 1;
+  if (g.rank('aegis') && g.shield <= 0) wave(c, p.x, p.y, 52, '#76ffdd', g.time, 0.47);
+  if (g.rank('blades'))
+    for (let i = 0; i < 3; i++) {
+      const a = g.time * 4 + (i * tau) / 3;
+      glow(c, p.x + 68 * Math.cos(a), p.y + 68 * Math.sin(a), 19, '#76fff5');
+      c.strokeStyle = '#90fffca1';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(p.x, p.y, 68, a - 0.55, a);
+      c.stroke();
+    }
+  if (g.slow > 0) wave(c, p.x, p.y, 275, '#a4d9ff', g.time, 0.21);
+  for (const b of g.hostile) {
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.translate(b.x, b.y);
+    c.rotate(Math.atan2(b.dy, b.dx));
+    c.fillStyle = '#9d280d';
+    c.beginPath();
+    c.ellipse(0, 0, 10, 6, 0, 0, tau);
+    c.fill();
+    c.globalCompositeOperation = 'lighter';
+    glow(c, 0, 0, 20, '#ff3418');
+    c.fillStyle = '#fff3bb';
+    c.fillRect(-5, -1.5, 10, 3);
+    c.restore();
+  }
+  const core = g.coreFlight;
+  if (core) {
+    const { x, y, u } = core;
+    wave(c, x, y, 51 - 24 * u, '#ffce66', u * 5, 0.8);
+    c.globalAlpha = 0.52;
+    for (let i = 0; i < 7; i++) {
+      const angle = (i * tau) / 7 + g.time + u * 4;
+      glow(c, x + Math.cos(angle) * 31, y + Math.sin(angle) * 31, 26, rainbow[i]);
+    }
+    c.globalAlpha = 1;
+  }
   for (const e of g.enemies) {
+    if (e.wind > 0) {
+      c.save();
+      c.translate(e.x, e.y);
+      c.rotate(e.heading);
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = '#ff6034';
+      c.lineWidth = 2;
+      c.setLineDash([9, 6]);
+      const type = e.kind === 'boss' ? g.cycle % 3 : 0;
+      const n =
+        e.kind === 'sniper' ? 3 : e.pattern === 1 ? 5 + type * 2 : e.pattern === 2 ? 12 + type * 4 : 1;
+      const length = e.pattern === 0 ? (e.kind === 'boss' ? 323 : 231) : e.pattern === 3 ? 0 : 129;
+      for (let i = 0; i < n; i++) {
+        const a = (i - (n - 1) * 0.5) * (e.kind === 'sniper' ? 0.17 : e.pattern === 1 ? 0.21 : tau / n);
+        c.beginPath();
+        c.moveTo(30 * Math.cos(a), 30 * Math.sin(a));
+        c.lineTo(length * Math.cos(a), length * Math.sin(a));
+        c.stroke();
+      }
+      c.restore();
+      wave(c, e.x, e.y, 28 + 40 * e.wind, '#ff674c', g.time * 2, 0.8);
+    }
     if (e.kind === 'manta' || Math.abs(e.x - p.x) > 320 || Math.abs(e.y - p.y) > g.h * 0.5 + 20) continue;
     const a = Math.atan2(p.y - e.y, p.x - e.x);
     const k = e.kind === 'boss' ? 2.45 : e.heavy ? 1.42 : 1;
@@ -134,7 +219,7 @@ export function lightShow(c: Pen, g: Game) {
     glow(c, 0, 0, 5, color);
     c.restore();
   }
-  if (g.prism > 5.5) {
+  if (g.splitting) {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(g.angle);

@@ -191,7 +191,7 @@ export function audio() {
       }
       const elapsed = Math.max(0, Math.min(0.05, game.time - prior));
       prior = game.time;
-      if (active && game.dash < 3.82) {
+      if (active && game.dashPulse < 0.42) {
         stride += elapsed * Math.hypot(game.v.x, game.v.y);
         if (stride > 32) {
           stride %= 32;

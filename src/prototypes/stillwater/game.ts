@@ -1,4 +1,5 @@
-﻿import type { Cue } from './sound';
+﻿import { choices, type Upgrade, type Role } from './upgrades';
+import type { Cue } from './sound';
 import {
   sectors,
   galleries,
@@ -16,7 +17,13 @@ export type Point = { x: number; y: number };
 type Enemy = Point & {
   hp: number;
   max: number;
-  kind: 'wing' | 'manta' | 'boss';
+  kind: 'wing' | 'manta' | 'boss' | 'sniper' | 'dart';
+  heading: number;
+  wind: number;
+  rush: number;
+  cool: number;
+  pattern: number;
+  turn: number;
   age: number;
   flash: number;
   heavy: boolean;
@@ -24,7 +31,8 @@ type Enemy = Point & {
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export const breachRadius = 83,
-  breachTime = 1.75;
+  lockTime = 3.25,
+  breachTime = lockTime + 1.05;
 export class Game {
   h = 800;
   seed = Math.floor(Math.random() * 4294967296);
@@ -34,9 +42,188 @@ export class Game {
   noticeTime = 0;
   sites: Site[] = [];
   walls: Wall[] = [];
-  get reward() {
-    return ['Twin bolts', 'Chain hits', 'Fire rate +50%'][this.relays] ?? 'Damage +50%';
+  cycle = 0;
+  nextWave = 35;
+  get bossName() {
+    return ['Curator', 'Harrier', 'Eclipse'][this.cycle % 3];
   }
+  get waveNumber() {
+    return this.cycle * 3 + this.wave + 1;
+  }
+  levels: Partial<Record<Upgrade, number>> = {};
+  rank(key: Upgrade) {
+    return this.levels[key] ?? 0;
+  }
+  get dashCooldown() {
+    // Keep a vulnerable interval even after several shield and engine upgrades.
+    return 1.6 + (2.4 * 0.72 ** this.rank('tide')) / (1 + 0.8 * this.rank('jet'));
+  }
+  get prismThreshold() {
+    return 5.5 - this.rank('split') * 1.5;
+  }
+  get splitting() {
+    return this.prism > this.prismThreshold;
+  }
+  core = false;
+  options: Record<Role, Upgrade[]> = { attack: [], motion: [] };
+  picked: Partial<Record<Role, Upgrade>> = {};
+  drop: (Point & { age: number }) | null = null;
+  get coreFlight() {
+    if (!this.drop) return null;
+    const u = Math.min(1, Math.max(0, (this.drop.age - 0.32) / 0.86)) ** 2;
+    return {
+      x: this.drop.x + (this.bot.x - this.drop.x) * u,
+      y: this.drop.y + (this.bot.y - this.drop.y) * u,
+      u,
+    };
+  }
+  relayDelay = 0;
+  shield = 0;
+  slow = 0;
+  dashPulse = 0;
+  nova = 0;
+  pods = 0;
+  trail: (Point & { life: number })[] = [];
+  hostile: (Point & { dx: number; dy: number; life: number })[] = [];
+  offer(core = false) {
+    this.core = core;
+    this.options = {
+      attack: choices('attack', core, this.levels),
+      motion: choices('motion', core, this.levels),
+    };
+    this.picked = {};
+    this.state = 'upgrade';
+    this.sounds.push('reward');
+  }
+  choose(role: Role, key: Upgrade) {
+    if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return;
+    this.picked[role] = key;
+    this.sounds.push('select');
+    const { attack, motion } = this.picked;
+    if (!attack || !motion) return;
+    for (const k of [attack, motion]) this.levels[k] = this.rank(k) + 1;
+    this.power = 1 + 0.35 * this.rank('lens');
+    this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
+    if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
+    if (this.core) {
+      this.cycle++;
+      this.wave = 0;
+      this.nextWave = this.time + 30;
+      this.dash = this.prism = this.shield = 0;
+      this.spawn = 0.8;
+      this.trail = [];
+      this.dashPulse = 0;
+      this.v = { x: 0, y: 0 };
+    }
+    this.immune = Math.max(this.immune, 1.2);
+    this.notice = this.core ? 'Cycle ' + (this.cycle + 1) + ' · Surge' : 'Systems online';
+    this.noticeTime = 1.7;
+    this.state = 'play';
+  }
+  damage(amount: number) {
+    if (this.immune > 0 || this.hp <= 0) return;
+    if (this.rank('aegis') && this.shield <= 0) {
+      this.shield = 1.5 + 6.5 / this.rank('aegis');
+      this.immune = 0.7;
+      this.ring(this.bot, '#a1ffed', 94);
+      this.sounds.push('repair');
+      return;
+    }
+    this.hp = Math.max(0, this.hp - amount);
+    this.shake = 7;
+    this.sounds.push('hurt');
+    this.immune = 0.95;
+    this.ring(this.bot, '#ff493a', 100);
+    if (!this.hp) {
+      this.state = 'lost';
+      this.sounds.push('lost');
+    }
+  }
+  specialFire(dt: number) {
+    const p = this.bot;
+    const shoot = (a: number, color: string, power: number, pierce = 0) => {
+      this.bolts.push({
+        ...p,
+        dx: Math.cos(a),
+        dy: Math.sin(a),
+        life: 1.05,
+        color,
+        damage: power * this.power,
+        chain: false,
+        pierce,
+      });
+    };
+    if (this.rank('halo') && (this.nova -= dt) <= 0) {
+      this.nova = 2;
+      this.ring(p, '#ffda94', 148);
+      for (let i = 0; i < 18; i++) shoot((i * Math.PI) / 9 + this.time, '#ffc26e', 12 * this.rank('halo'), 1);
+    }
+    if (this.rank('seeker') && (this.pods -= dt) <= 0) {
+      const nearby = this.enemies
+        .filter((e) => e.hp > 0 && (e.kind !== 'manta' || e.age >= lockTime) && distance(e, p) < 500)
+        .sort((a, b) => distance(a, p) - distance(b, p));
+      if (nearby.length) {
+        this.pods = 0.42;
+        for (let i = 0; i < 2; i++) {
+          const e = nearby[i % nearby.length];
+          shoot(
+            Math.atan2(e.y - p.y, e.x - p.x) + (nearby.length === 1 ? (i - 0.5) * 0.06 : 0),
+            '#be99ff',
+            9 * this.rank('seeker'),
+          );
+        }
+      }
+    }
+  }
+  volley(e: Enemy, n: number, angle: number, spacing: number, speed: number) {
+    for (let i = 0; i < n && this.hostile.length < 84; i++) {
+      const a = angle + (i - (n - 1) * 0.5) * spacing;
+      this.hostile.push({ x: e.x, y: e.y, dx: speed * Math.cos(a), dy: speed * Math.sin(a), life: 4 });
+    }
+  }
+  bossAttack(e: Enemy, dt: number) {
+    let summon = false;
+    const aim = Math.atan2(this.bot.y - e.y, this.bot.x - e.x);
+    const type = this.cycle % 3;
+    if (e.wind > 0) {
+      e.wind -= dt;
+      if (e.wind <= 0) {
+        if (e.pattern === 0) {
+          e.rush = 0.53;
+          this.ring(e, '#ff6644', 90);
+        }
+        if (e.pattern === 1) this.volley(e, 5 + 2 * type, e.heading, 0.21, 184);
+        if (e.pattern === 2) this.volley(e, 12 + type * 4, e.heading, (Math.PI * 2) / (12 + type * 4), 132);
+        if (e.pattern === 3) summon = true;
+        e.cool = (e.hp < e.max * 0.45 ? 1.05 : 1.65) / (1 + 0.06 * this.cycle);
+      }
+    } else if (e.rush > 0) {
+      e.rush -= dt;
+      e.x += Math.cos(e.heading) * dt * 610;
+      e.y += Math.sin(e.heading) * dt * 610;
+    } else if ((e.cool -= dt) <= 0) {
+      const order = [
+        [1, 0, 2, 3],
+        [0, 1, 0, 2, 0, 3],
+        [2, 1, 2, 3],
+      ][type];
+      e.pattern = order[e.turn++ % order.length];
+      e.heading = aim;
+      e.wind = 0.82;
+    }
+    if (type === 2 && Math.floor(e.age * 4) > Math.floor((e.age - dt) * 4))
+      this.volley(e, 2, e.age * 1.8, Math.PI, 118);
+    return summon;
+  }
+  clearGlass(p: Point) {
+    const r = breachRadius + 3;
+    return (
+      !this.floors.some((w) => block(p, w, r)) &&
+      !this.walls.some((w) => block(p, w, r)) &&
+      !this.sites.some((s) => distance(p, s) < r + (s.kind === 'relay' ? 92 : s.r))
+    );
+  }
+  floors: Wall[] = [];
   bolts: (Point & {
     dx: number;
     dy: number;
@@ -44,6 +231,7 @@ export class Game {
     color: string;
     damage: number;
     chain: boolean;
+    pierce?: number;
     ignore?: Enemy;
     splitAt?: number;
     spread?: number;
@@ -77,13 +265,27 @@ export class Game {
     if (Math.hypot(aim.x, aim.y) > 0.12) {
       this.angle = Math.atan2(aim.y, aim.x);
       if (this.cool <= 0) {
-        this.cool = Math.max(-dt, this.cool) + 1 / (this.relays >= 3 ? 12 : 8);
+        this.cool = Math.max(-dt, this.cool) + 1 / (8 + 1.6 * this.rank('tempo'));
         this.kick = 1;
-        this.sounds.push(this.prism > 5.5 ? 'split' : 'shot');
+        this.sounds.push(this.splitting ? 'split' : 'shot');
         this.shake = Math.max(this.shake, 1.25);
-        const split = this.prism > 5.5;
+        const split = this.splitting;
+        if (this.rank('lance'))
+          for (const side of [-1, 1]) {
+            const a = this.angle + side * 0.18;
+            this.bolts.push({
+              ...p,
+              dx: Math.cos(a),
+              dy: Math.sin(a),
+              life: 1.05,
+              color: '#ffc68c',
+              damage: 5 * this.power * this.rank('lance'),
+              pierce: 3,
+              chain: false,
+            });
+          }
         for (const off of split ? [-0.29, 0, 0.29] : [0]) {
-          for (const side of this.relays ? [-1, 1] : [0]) {
+          for (const side of this.rank('twin') === 2 ? [-1, 0, 1] : this.rank('twin') ? [-1, 1] : [0]) {
             const a = this.angle + (Math.random() - 0.5) * 0.023;
             const dx = Math.cos(a),
               dy = Math.sin(a);
@@ -97,7 +299,7 @@ export class Game {
               spread: off,
               damage: 5 * this.power,
               color: off < 0 ? '#ff6588' : off > 0 ? '#bb83ff' : '#00eaff',
-              chain: this.relays >= 2,
+              chain: this.rank('arc') > 0,
             });
           }
         }
@@ -130,11 +332,23 @@ export class Game {
           break;
         }
         const e = this.enemies.find(
-          (e) => e !== b.ignore && e.hp > 0 && distance(e, b) < (e.kind === 'boss' ? 54 : e.heavy ? 31 : 23),
+          (e) =>
+            (e.kind !== 'manta' || e.age >= lockTime) &&
+            e !== b.ignore &&
+            e.hp > 0 &&
+            distance(e, b) < (e.kind === 'boss' ? 54 : e.heavy ? 31 : 23),
         );
         if (!e) continue;
         spent = true;
         e.hp -= b.damage;
+        if (b.pierce) {
+          b.pierce--;
+          b.ignore = e;
+          spent = false;
+        }
+        if (this.rank('blast'))
+          for (const other of this.enemies)
+            if (other !== e && distance(other, e) < 88) other.hp -= 0.24 * b.damage * this.rank('blast');
         e.flash = 0.075;
         if (e.kind === 'wing') {
           e.x += b.dx * 6;
@@ -153,7 +367,7 @@ export class Game {
               chain: false,
               color: '#ffbc46',
               life: 0.36,
-              damage: b.damage * 0.75,
+              damage: b.damage * (0.5 + 0.25 * this.rank('arc')),
               ignore: e,
             });
           }
@@ -184,6 +398,7 @@ export class Game {
       const area = sectors(p, this.h, this.seed);
       this.sites = area.sites;
       this.walls = area.walls;
+      this.floors = galleries(p, this.h, this.seed);
       this.sectorKey = key;
     }
     this.noticeTime -= dt;
@@ -211,8 +426,8 @@ export class Game {
         this.hp = 8;
         this.notice = 'Fully repaired';
       } else {
-        this.notice = this.reward + ' online';
-        if (this.relays >= 3) this.power *= 1.5;
+        this.notice = 'Relay linked';
+        this.relayDelay = 0.5;
         this.relays++;
       }
     }
@@ -224,13 +439,13 @@ export class Game {
   time = 0;
   hits = 0;
   wave = 0;
-  spawn = 0;
+  spawn = 3;
   immune = 0;
   dash = 0;
   prism = 0;
   power = 1;
   boost = 1;
-  state: 'intro' | 'play' | 'pause' | 'upgrade' | 'won' | 'lost' = 'intro';
+  state: 'intro' | 'play' | 'pause' | 'upgrade' | 'lost' = 'intro';
   enemies: Enemy[] = [];
   fractures: (Point & { at: number })[] = [];
   rings: (Point & { age: number; color: string; r: number })[] = [];
@@ -243,35 +458,48 @@ export class Game {
       this.add(x, y, 'wing');
   }
   add(x: number, y: number, kind: Enemy['kind']) {
+    let heading = 0;
     if (kind === 'manta') {
-      const center = { x, y };
-      const r = breachRadius + 3;
-      if (
-        galleries(center, this.h, this.seed).some((w) => block(center, w, r)) ||
-        this.walls.some((w) => block(center, w, r)) ||
-        this.sites.some((s) => distance(center, s) < r + (s.kind === 'relay' ? 91 : s.r)) ||
-        this.enemies.some((e) => e.kind === 'manta' && distance(center, e) < 2 * r)
-      )
-        return false;
+      if (this.enemies.some((e) => e.kind === 'manta') || !this.clearGlass({ x, y })) return false;
+      heading = Math.random() * Math.PI * 2;
+      x -= Math.cos(heading) * 324;
+      y -= Math.sin(heading) * 324;
     }
-    if (kind === 'manta') this.sounds.push('rise');
     if (kind === 'boss') this.sounds.push('boss');
-    const heavy = kind === 'wing' && this.time > 6 && Math.random() < 0.19;
-    const hp = kind === 'boss' ? 540 : kind === 'wing' ? (heavy ? 30 : 10) + this.wave * 2 : 18;
-    this.enemies.push({ x, y, kind, hp, max: hp, age: 0, heavy, flash: 0 });
+    const heavy = kind === 'wing' && this.time > 14 && Math.random() < 0.16;
+    const hp =
+      kind === 'boss'
+        ? 490 * (1 + this.cycle) ** 1.55
+        : kind === 'manta'
+          ? 24
+          : ((heavy ? 28 : kind === 'sniper' ? 20 : 10) + this.wave * 2) * (1 + 0.48 * this.cycle);
+    this.enemies.push({
+      x,
+      y,
+      kind,
+      hp,
+      max: hp,
+      age: 0,
+      heavy,
+      flash: 0,
+      heading,
+      wind: 0,
+      rush: 0,
+      pattern: 0,
+      cool: 1.25,
+      turn: 0,
+    });
     return true;
   }
   start() {
     Object.assign(this, new Game(), { h: this.h, bot: { x: 300, y: 400 }, state: 'play' });
     this.explore(0);
-    for (let i = 0; i < 5; i++)
-      this.add(300 + Math.cos(i * 1.257) * 265, 400 + Math.sin(i * 1.257) * 265, 'wing');
   }
   ring(p: Point, color: string, r: number) {
     this.rings.push({ ...p, color, r, age: 0 });
   }
   ability(gun: boolean) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' || this.drop) return;
     if (gun) {
       if (this.prism <= 0) {
         this.prism = 9;
@@ -280,19 +508,22 @@ export class Game {
       return;
     }
     if (this.dash > 0) return;
-    this.dash = 4;
+    this.dash = this.dashCooldown;
+    this.dashPulse = 0.6;
+    this.slow = this.rank('frost') * 1.6;
     this.sounds.push('dash');
     this.shake = 3;
-    this.immune = 0.55;
-    this.ring(this.bot, '#fff', 156);
+    this.immune = Math.max(this.immune, 0.55 + 0.3 * this.rank('shell'));
+    const radius = 156 + 25 * this.rank('surge');
+    this.ring(this.bot, '#fff', radius);
     for (const e of this.enemies) {
       const d = distance(e, this.bot) || 1;
-      if (d < 156 && e.kind !== 'boss') {
+      if (d < radius && e.kind !== 'boss') {
         if (e.kind === 'wing') {
           e.x += ((e.x - this.bot.x) * 80) / d;
           e.y += ((e.y - this.bot.y) * 80) / d;
         }
-        e.hp -= 5;
+        e.hp -= 5 + 12 * this.rank('surge');
       }
     }
   }
@@ -309,7 +540,17 @@ export class Game {
       s.y += s.dy * dt;
       return (s.life -= dt) > 0;
     });
+    if (this.drop) {
+      if ((this.drop.age += dt) >= 1.25) {
+        this.drop = null;
+        this.offer(true);
+      }
+      return;
+    }
     this.time += dt;
+    this.shield -= dt;
+    this.slow -= dt;
+    this.dashPulse -= dt;
     this.immune -= dt;
     this.spawn -= dt;
     this.dash -= dt;
@@ -317,7 +558,7 @@ export class Game {
     const p = this.bot;
     const m = Math.hypot(move.x, move.y);
     if (m > 0.1) this.face = { x: move.x / m, y: move.y / m };
-    const dashing = this.dash > 3.82;
+    const dashing = this.dashPulse > 0.42;
     for (const axis of ['x', 'y'] as const) {
       this.v[axis] +=
         ((move[axis] * 155 * this.boost) / Math.max(1, m) - this.v[axis]) * (1 - Math.exp(-16 * dt));
@@ -326,46 +567,65 @@ export class Game {
     this.explore(dt);
     if (dashing && !this.rings.some((r) => r.r === 27 && r.age < 0.048)) this.ring(p, '#bafffa', 27);
     this.rings = this.rings.filter((r) => (r.age += dt) < 0.45);
-    if (this.time >= (this.wave + 1) * 35 && this.wave < 3) {
+    if (this.relayDelay > 0 && (this.relayDelay -= dt) <= 0) {
+      this.offer();
+      return;
+    }
+    if (this.relayDelay <= 0 && this.wave < 3 && this.time >= this.nextWave) {
       this.wave++;
-      if (this.wave === 3) this.add(p.x, p.y - this.h * 0.23, 'boss');
+      this.nextWave += this.cycle ? 30 : 35;
+      if (this.wave === 3) this.add(p.x, p.y - Math.min(260, this.h * 0.24), 'boss');
       else {
-        this.sounds.push('reward');
-        this.state = 'upgrade';
+        this.offer();
         return;
       }
     }
-    if (this.spawn <= 0 && this.enemies.length < 42) {
-      this.spawn = 1.1 - this.wave * 0.14;
-      for (let j = 0; j < 2 + (this.wave >= 2 ? 1 : 0); j++) {
-        // Intercept a travelling team instead of leaving the entire wave behind them.
-        if (Math.hypot(this.v.x, this.v.y) > 95 && Math.random() < 0.55) {
-          const heading = Math.atan2(this.v.y, this.v.x) + (Math.random() - 0.5) * 0.74;
-          const x = Math.cos(heading),
-            y = Math.sin(heading);
-          const radius = Math.min(318 / Math.abs(x), (this.h * 0.51) / Math.abs(y));
-          this.add(p.x + radius * x, p.y + radius * y, 'wing');
-        } else if (this.time > 9 && Math.random() < 0.085 && this.add(p.x, p.y, 'manta')) continue;
-        else {
-          const side = Math.random() < 0.5;
-          this.add(
-            p.x + (side ? (Math.random() < 0.5 ? -312 : 312) : Math.random() * 540 - 270),
-            p.y +
-              (side ? (Math.random() - 0.5) * this.h * 0.75 : (Math.random() < 0.5 ? -1 : 1) * this.h * 0.5),
-            'wing',
-          );
-        }
+    const pressure = Math.min(1, this.time / 95);
+    const cap = Math.min(42, 5 + Math.floor(pressure * 24) + this.cycle * 9);
+    if (this.spawn <= 0 && this.enemies.length < cap) {
+      this.spawn = Math.max(0.5, 2.25 - 1.36 * pressure - this.cycle * 0.17);
+      const count = Math.min(
+        cap - this.enemies.length,
+        1 + Number(this.time >= 28) + Number(this.time >= 70) + Number(this.cycle > 0),
+      );
+      for (let j = 0; j < count; j++) {
+        if (this.time > 12 && Math.random() < 0.105 && this.add(p.x, p.y, 'manta')) continue;
+        const intercept = Math.hypot(this.v.x, this.v.y) > 95 && Math.random() < 0.45;
+        const heading = intercept
+          ? Math.atan2(this.v.y, this.v.x) + (Math.random() - 0.5) * 0.84
+          : Math.random() * Math.PI * 2;
+        const x = Math.cos(heading),
+          y = Math.sin(heading);
+        const radius = Math.min(318 / Math.abs(x), (this.h * 0.51) / Math.abs(y));
+        const roll = Math.random();
+        const kind = this.cycle && roll < 0.18 ? 'sniper' : this.cycle && roll < 0.39 ? 'dart' : 'wing';
+        this.add(p.x + radius * x, p.y + radius * y, kind);
       }
     }
+    this.specialFire(dt);
     this.fire(dt, aim);
-    let ambush: Enemy | undefined;
+    this.hostile = this.hostile.filter((b) => {
+      b.x += b.dx * dt;
+      b.y += b.dy * dt;
+      if ((b.life -= dt) <= 0 || this.walls.some((w) => block(b, w, 4))) return false;
+      if (distance(b, p) > 24) return true;
+      this.damage(1);
+      return false;
+    });
+    this.trail = this.trail.filter((f) => (f.life -= dt) > 0);
+    if (
+      dashing &&
+      this.rank('jet') &&
+      (!this.trail.length || distance(p, this.trail[this.trail.length - 1]) > 13)
+    )
+      this.trail.push({ ...p, life: 2.4 });
     // Drones fly over partitions. Separate nearby wings to keep silhouettes readable.
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
-      if (a.kind !== 'wing') continue;
+      if (a.kind === 'boss' || a.kind === 'manta' || a.wind > 0 || a.rush > 0) continue;
       for (let j = 0; j < i; j++) {
         const b = this.enemies[j];
-        if (b.kind !== 'wing') continue;
+        if (b.kind === 'boss' || b.kind === 'manta' || b.wind > 0 || b.rush > 0) continue;
         const d = distance(a, b);
         if (d < 39 && d > 0.01) {
           const push = ((39 - d) * Math.min(0.5, dt * 8)) / d;
@@ -378,6 +638,7 @@ export class Game {
         }
       }
     }
+    let summon = false;
     this.enemies = this.enemies.filter((e) => {
       const before = e.age;
       e.age += dt;
@@ -388,46 +649,100 @@ export class Game {
         this.hits++;
         this.burst(e, '#ff9a42', 17, 4);
         this.sounds.push('kill');
-        this.freeze = 0.036;
+        this.freeze = boss ? 0.09 : 0.025;
 
         if (boss) {
-          this.state = 'won';
+          this.drop = { x: e.x, y: e.y, age: 0 };
+          this.immune = 2;
+          this.noticeTime = 0;
           this.sounds.push('won');
-        } else if (this.hits % 30 === 0) this.hp = Math.min(8, this.hp + 1);
+        } else if (this.hp > 0 && this.hits % (30 + 60 * this.cycle) === 0)
+          this.hp = Math.min(8, this.hp + 1);
         return false;
       }
       const d = distance(e, p) || 1;
       if (!boss && d > this.h * 0.65 + 370) return false;
-      if (boss && Math.floor(e.age / 4) > Math.floor(before / 4)) {
-        ambush = e;
-      }
-      const speed = boss
-        ? Math.max(32, (d - 155) * 2)
-        : manta
-          ? 0
-          : (e.heavy ? 48 : 65) + this.wave * 9 + 8 * Math.sin(e.age * 3);
-      e.x += (dt * speed * (p.x - e.x)) / d;
-      e.y += (dt * speed * (p.y - e.y)) / d;
+      if (boss) summon = this.bossAttack(e, dt);
       if (manta) {
+        if (before < lockTime) {
+          const targetAngle = Math.atan2(p.y - e.y, p.x - e.x);
+          const travel = Math.min(d, dt * (e.age < 1 ? 355 : 235));
+          if (d > 2) e.heading = targetAngle;
+          e.x += (travel * (p.x - e.x)) / d;
+          e.y += (travel * (p.y - e.y)) / d;
+          if (e.age >= lockTime) {
+            if (!this.clearGlass(e)) return false;
+            this.sounds.push('rise');
+          }
+          return true;
+        }
         if (e.age < breachTime) return true;
+        if (!this.clearGlass(e)) return false;
         this.fractures.push({ x: e.x, y: e.y, at: this.time });
         this.burst(e, '#adfaff', 24, 3);
         this.sounds.push('breach');
+        if (d < breachRadius) this.damage(1);
+        return false;
       }
-      if (d < (boss ? 76 : manta ? breachRadius : 38) && this.immune <= 0) {
-        this.hp = Math.max(0, this.hp - (boss || e.heavy ? 2 : 1));
-        this.shake = 7;
-        this.sounds.push('hurt');
-        this.immune = 0.95;
-        if (!manta) this.ring(p, '#ff493a', 100);
-        if (this.hp <= 0) {
-          this.state = 'lost';
-          this.sounds.push('lost');
+      let speed = boss
+        ? e.wind > 0 || e.rush > 0
+          ? 0
+          : Math.min(345, Math.max(-65, (d - 192) * 2))
+        : (e.heavy ? 48 : 65) + this.wave * 9 + Math.min(90, this.cycle * 16) + 8 * Math.sin(e.age * 3);
+      if (e.kind === 'sniper') {
+        speed = Math.max(-60, Math.min(125, d - 234));
+        if (e.wind > 0) {
+          speed = 0;
+          if ((e.wind -= dt) <= 0) {
+            this.volley(e, 3, e.heading, 0.17, 172);
+            e.cool = 2.8;
+          }
+        } else if ((e.cool -= dt) <= 0 && d < 330) {
+          e.wind = 0.7;
+          e.heading = Math.atan2(p.y - e.y, p.x - e.x);
+          e.pattern = 1;
         }
+      }
+      let angle = Math.atan2(p.y - e.y, p.x - e.x);
+      if (e.kind === 'sniper' && e.wind <= 0 && d < 320) angle += Math.sin(e.age * 1.6) * 0.7;
+      if (e.kind === 'dart') {
+        if (e.rush > 0) {
+          angle = e.heading;
+          speed = 398;
+          e.rush -= dt;
+        } else if (e.wind > 0) {
+          speed = 0;
+          if ((e.wind -= dt) <= 0) {
+            e.rush = 0.58;
+            e.cool = 1.8;
+          }
+        } else if ((e.cool -= dt) <= 0 && d < 280) {
+          e.heading = angle;
+          e.wind = 0.68;
+        }
+      }
+      if (!boss && this.slow > 0 && d < 280) speed *= 0.34;
+      e.x += dt * speed * Math.cos(angle);
+      e.y += dt * speed * Math.sin(angle);
+      if (this.rank('blades') && Math.abs(d - 68) < (boss ? 52 : 25)) {
+        const diff = angle + Math.PI - this.time * 4;
+        if (Math.cos(3 * diff) > (boss ? -0.5 : 0.4)) e.hp -= dt * 102 * this.rank('blades');
+      }
+      if (this.trail.some((f) => distance(e, f) < 50)) e.hp -= dt * 68 * this.rank('jet');
+      if (e.hp > 0 && distance(e, p) < (boss ? 68 : 35) && this.immune <= 0) {
+        this.damage(boss || e.heavy ? 2 : 1);
         if (!boss) return false;
       }
-      return !manta;
+      return true;
     });
-    if (ambush && this.add(p.x, p.y, 'manta')) this.ring(ambush, '#ff7652', 150);
+    if (summon && !this.drop && !this.add(p.x, p.y, 'manta')) {
+      const owner = this.enemies.find((e) => e.kind === 'boss');
+      if (owner) this.volley(owner, 12, owner.heading, Math.PI / 6, 132);
+    }
+    if (this.drop) {
+      this.hostile = [];
+      this.enemies = [];
+      this.bolts = [];
+    }
   }
 }

@@ -77,7 +77,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
         p = foot.position;
       const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (4 - dash) / 0.21)));
       const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 43 - lift * 15);
-      if (dash > 3.77) {
+      if (dash > 0.37) {
         p.copy(rest);
         leg.phase = 1;
       }
@@ -134,8 +134,9 @@ export function makeStage(canvas: HTMLCanvasElement) {
     t: number,
     hit: boolean,
     heavy: boolean,
+    variant: number,
   ) {
-    fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy);
+    fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy, false, variant);
   }
   return {
     walk,
