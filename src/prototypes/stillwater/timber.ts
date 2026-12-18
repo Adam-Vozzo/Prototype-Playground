@@ -1,6 +1,7 @@
-﻿import { surfaceMaps } from './scans';
+﻿import { baths } from './spa';
+import { surfaceMaps } from './scans';
 import * as T from 'three';
-import { galleries, type Wall } from './world';
+import { spaSize, galleries, type Wall } from './world';
 import type { Game } from './game';
 import oakUrl from './oak.webp';
 
@@ -13,6 +14,7 @@ export function timber(scene: T.Scene, glints: { value: T.Vector4[] }) {
   const clock = { value: 0 },
     sun = { value: 1 };
   const light = { value: new T.Vector3() };
+  const spas = baths(scene, oak, clock, sun);
   const floor = new T.ShaderMaterial({
     defines: {
       SCAN_OAK: scans.map ? 1 : 0,
@@ -20,6 +22,8 @@ export function timber(scene: T.Scene, glints: { value: T.Vector4[] }) {
       SW_OAK_ROUGHNESS: scans.roughnessMap ? 1 : 0,
     },
     uniforms: {
+      baths: spas.positions,
+      bathCount: spas.count,
       grainNormal: { value: scans.normalMap },
       normalY: { value: scans.normalY },
       grainRoughness: { value: scans.roughnessMap },
@@ -41,12 +45,18 @@ gl_Position=projectionMatrix*viewMatrix*p;
 varying vec2 coord,local,span;
 uniform sampler2D oak,grainNormal,grainRoughness;
 uniform float normalY;
+uniform vec2 baths[4];
+uniform int bathCount;
 uniform float clock,sun;
 uniform vec3 light;
 ${reflectedLight}
 ${dispersion}
 void main(){
 vec2 p=coord;
+for(int i=0;i<4;i++){
+ if(i>=bathCount)break;
+ if(all(lessThan(abs(p-baths[i]),vec2(${spaSize.w / 2}.,${spaSize.h / 2}.))))discard;
+}
 vec2 grainUV=p/vec2(270.,660.);
 #if SCAN_OAK
 grainUV=vec2(p.x,-p.y)/360.;
@@ -104,6 +114,7 @@ gl_FragColor=vec4(color+boltLight(p),1.);
       );
       mesh.instanceMatrix.needsUpdate = true;
     }
+    spas.update(game);
     clock.value = t;
     sun.value = game.wave === 3 ? 0 : 1;
     const b = game.bolts.at(-1);
@@ -120,6 +131,7 @@ gl_FragColor=vec4(color+boltLight(p),1.);
     warmth,
     clock,
     dispose() {
+      spas.dispose();
       mesh.dispose();
       mesh.geometry.dispose();
       floor.dispose();

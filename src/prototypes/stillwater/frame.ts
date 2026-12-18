@@ -63,11 +63,15 @@ export function frame(scene: T.Scene) {
   }
   const m = new T.Matrix4();
   return {
-    update(x: number, y: number, h: number) {
+    update(x: number, y: number, h: number, spas: { x: number; y: number }[]) {
       let i = 0;
       for (let u = Math.floor((x - 67.5 - 12) / 135); u * 135 + 67.5 < x + 612; u++) {
         for (let v = Math.floor((y - 12) / 122.4); v * 122.4 < y + h + 12; v++) {
           if (i >= 160) break;
+          if (
+            spas.some((s) => Math.abs(u * 135 + 135 - s.x) < 185 && Math.abs((v + 0.5) * 122.4 - s.y) < 145)
+          )
+            continue;
           m.makeTranslation(u * 135 + 67.5, -v * 122.4, 0);
           for (const p of pieces) p.setMatrixAt(i, m);
           i++;

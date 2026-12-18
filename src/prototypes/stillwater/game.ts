@@ -1,4 +1,5 @@
-﻿import { choices, type Upgrade, type Role } from './upgrades';
+﻿import { Routes } from './routes';
+import { upgrades, choices, type Upgrade, type Role } from './upgrades';
 import type { Cue } from './sound';
 import {
   sectors,
@@ -17,7 +18,10 @@ export type Point = { x: number; y: number };
 type Enemy = Point & {
   hp: number;
   max: number;
-  kind: 'wing' | 'manta' | 'boss' | 'sniper' | 'dart';
+  kind: 'wing' | 'manta' | 'boss' | 'sniper' | 'dart' | 'roller';
+  vx: number;
+  vy: number;
+  roll: number;
   heading: number;
   wind: number;
   rush: number;
@@ -38,6 +42,8 @@ export class Game {
   seed = Math.floor(Math.random() * 4294967296);
   claimed = new Set<string>();
   relays = 0;
+  routes = new Routes();
+  nextPack = 16;
   notice = '';
   noticeTime = 0;
   sites: Site[] = [];
@@ -77,7 +83,7 @@ export class Game {
       u,
     };
   }
-  relayDelay = 0;
+
   shield = 0;
   slow = 0;
   dashPulse = 0;
@@ -95,16 +101,19 @@ export class Game {
     this.state = 'upgrade';
     this.sounds.push('reward');
   }
+  applyPair(attack: Upgrade, motion: Upgrade) {
+    for (const k of [attack, motion]) this.levels[k] = this.rank(k) + 1;
+    this.power = 1 + 0.35 * this.rank('lens');
+    this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
+    if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
+  }
   choose(role: Role, key: Upgrade) {
     if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return;
     this.picked[role] = key;
     this.sounds.push('select');
     const { attack, motion } = this.picked;
     if (!attack || !motion) return;
-    for (const k of [attack, motion]) this.levels[k] = this.rank(k) + 1;
-    this.power = 1 + 0.35 * this.rank('lens');
-    this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
-    if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
+    this.applyPair(attack, motion);
     if (this.core) {
       this.cycle++;
       this.wave = 0;
@@ -265,7 +274,7 @@ export class Game {
     if (Math.hypot(aim.x, aim.y) > 0.12) {
       this.angle = Math.atan2(aim.y, aim.x);
       if (this.cool <= 0) {
-        this.cool = Math.max(-dt, this.cool) + 1 / (8 + 1.6 * this.rank('tempo'));
+        this.cool = Math.max(-dt, this.cool) + 1 / (4 + 0.8 * this.rank('tempo'));
         this.kick = 1;
         this.sounds.push(this.splitting ? 'split' : 'shot');
         this.shake = Math.max(this.shake, 1.25);
@@ -398,6 +407,7 @@ export class Game {
       const area = sectors(p, this.h, this.seed);
       this.sites = area.sites;
       this.walls = area.walls;
+      this.routes.reset(this.walls, this.sites);
       this.floors = galleries(p, this.h, this.seed);
       this.sectorKey = key;
     }
@@ -415,7 +425,12 @@ export class Game {
       }
       if (this.claimed.has(site.id)) continue;
       const contact = relay ? rimPoint(site, p) : site;
-      if (distance(p, contact) > (relay ? pickupReach : site.r + 16)) continue;
+      if (
+        relay
+          ? distance(p, contact) > pickupReach
+          : Math.abs(p.x - site.x) > 96 || Math.abs(p.y - site.y) > 65
+      )
+        continue;
       if (site.kind === 'cache' && this.hp === 8) continue;
       this.claimed.add(site.id);
       this.sounds.push(site.kind === 'cache' ? 'repair' : 'reward');
@@ -426,8 +441,11 @@ export class Game {
         this.hp = 8;
         this.notice = 'Fully repaired';
       } else {
-        this.notice = 'Relay linked';
-        this.relayDelay = 0.5;
+        const attack = choices('attack', false, this.levels)[0];
+        const motion = choices('motion', false, this.levels)[0];
+        this.applyPair(attack, motion);
+        this.notice = upgrades[attack][0] + ' + ' + upgrades[motion][0];
+        this.noticeTime = 3;
         this.relays++;
       }
     }
@@ -465,14 +483,17 @@ export class Game {
       x -= Math.cos(heading) * 324;
       y -= Math.sin(heading) * 324;
     }
+    if (kind === 'roller' && !this.routes.clear({ x, y })) return false;
     if (kind === 'boss') this.sounds.push('boss');
     const heavy = kind === 'wing' && this.time > 14 && Math.random() < 0.16;
     const hp =
       kind === 'boss'
         ? 490 * (1 + this.cycle) ** 1.55
-        : kind === 'manta'
-          ? 24
-          : ((heavy ? 28 : kind === 'sniper' ? 20 : 10) + this.wave * 2) * (1 + 0.48 * this.cycle);
+        : kind === 'roller'
+          ? 5 + this.cycle * 3
+          : kind === 'manta'
+            ? 24
+            : ((heavy ? 28 : kind === 'sniper' ? 20 : 10) + this.wave * 2) * (1 + 0.48 * this.cycle);
     this.enemies.push({
       x,
       y,
@@ -482,6 +503,9 @@ export class Game {
       age: 0,
       heavy,
       flash: 0,
+      vx: 0,
+      vy: 0,
+      roll: 0,
       heading,
       wind: 0,
       rush: 0,
@@ -567,11 +591,7 @@ export class Game {
     this.explore(dt);
     if (dashing && !this.rings.some((r) => r.r === 27 && r.age < 0.048)) this.ring(p, '#bafffa', 27);
     this.rings = this.rings.filter((r) => (r.age += dt) < 0.45);
-    if (this.relayDelay > 0 && (this.relayDelay -= dt) <= 0) {
-      this.offer();
-      return;
-    }
-    if (this.relayDelay <= 0 && this.wave < 3 && this.time >= this.nextWave) {
+    if (this.wave < 3 && this.time >= this.nextWave) {
       this.wave++;
       this.nextWave += this.cycle ? 30 : 35;
       if (this.wave === 3) this.add(p.x, p.y - Math.min(260, this.h * 0.24), 'boss');
@@ -582,6 +602,18 @@ export class Game {
     }
     const pressure = Math.min(1, this.time / 95);
     const cap = Math.min(42, 5 + Math.floor(pressure * 24) + this.cycle * 9);
+    if (this.time >= this.nextPack && this.enemies.length + 3 <= cap) {
+      const size = Math.min(cap - this.enemies.length, 3 + this.wave + this.cycle, 8);
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      const y = p.y + (Math.random() - 0.5) * Math.min(450, this.h * 0.55);
+      let deployed = 0;
+      for (let k = 0; k < 24 && deployed < size; k++) {
+        const dx = 332 + Math.floor(k / 4) * 38;
+        if (this.add(p.x + sign * dx, y + ((k % 4) - 1.5) * 38, 'roller')) deployed++;
+      }
+      this.nextPack = this.time + Math.max(6, 15 - this.wave * 2 - this.cycle * 2);
+      if (deployed) this.spawn = Math.max(this.spawn, 1.5);
+    }
     if (this.spawn <= 0 && this.enemies.length < cap) {
       this.spawn = Math.max(0.5, 2.25 - 1.36 * pressure - this.cycle * 0.17);
       const count = Math.min(
@@ -619,7 +651,7 @@ export class Game {
       (!this.trail.length || distance(p, this.trail[this.trail.length - 1]) > 13)
     )
       this.trail.push({ ...p, life: 2.4 });
-    // Drones fly over partitions. Separate nearby wings to keep silhouettes readable.
+    // Separate nearby drones before resolving ground contacts for the pack.
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
       if (a.kind === 'boss' || a.kind === 'manta' || a.wind > 0 || a.rush > 0) continue;
@@ -638,6 +670,7 @@ export class Game {
         }
       }
     }
+    if (this.enemies.some((e) => e.kind === 'roller')) this.routes.update(p, this.h);
     let summon = false;
     this.enemies = this.enemies.filter((e) => {
       const before = e.age;
@@ -721,9 +754,28 @@ export class Game {
           e.wind = 0.68;
         }
       }
+      if (e.kind === 'roller')
+        speed = Math.min(208, 142 + this.wave * 8 + this.cycle * 12) + 9 * Math.sin(e.age * 5 + e.x * 0.01);
       if (!boss && this.slow > 0 && d < 280) speed *= 0.34;
-      e.x += dt * speed * Math.cos(angle);
-      e.y += dt * speed * Math.sin(angle);
+      if (e.kind === 'roller') {
+        this.routes.constrain(e);
+        const to = this.routes.aim(e, p),
+          dir = Math.atan2(to.y - e.y, to.x - e.x);
+        const follow = 1 - Math.exp(-dt * 12);
+        e.vx += (Math.cos(dir) * speed - e.vx) * follow;
+        e.vy += (Math.sin(dir) * speed - e.vy) * follow;
+        const ox = e.x,
+          oy = e.y;
+        e.x += dt * e.vx;
+        e.y += dt * e.vy;
+        this.routes.constrain(e);
+        const moved = Math.hypot(e.x - ox, e.y - oy);
+        e.roll += moved / 12;
+        if (moved > 0.01) e.heading = Math.atan2(e.y - oy, e.x - ox);
+      } else {
+        e.x += dt * speed * Math.cos(angle);
+        e.y += dt * speed * Math.sin(angle);
+      }
       if (this.rank('blades') && Math.abs(d - 68) < (boss ? 52 : 25)) {
         const diff = angle + Math.PI - this.time * 4;
         if (Math.cos(3 * diff) > (boss ? -0.5 : 0.4)) e.hp -= dt * 102 * this.rank('blades');

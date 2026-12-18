@@ -1,4 +1,5 @@
-﻿import { keepOnGlass } from './world';
+﻿import { rollers } from './rollers';
+import { keepOnGlass, spaSize } from './world';
 import { installations } from './installations';
 import { sentinels } from './sentinel';
 import { walker } from './walker';
@@ -65,6 +66,15 @@ export function makeStage(canvas: HTMLCanvasElement) {
   ) {
     const speed = Math.hypot(vx, vy);
     body.position.set(x, -y, 19 + Math.sin(t * 3) * 0.65 + Math.min(1, speed / 120) * Math.sin(t * 24) * 1.2);
+    const bath = game.sites.find(
+      (s) => s.kind === 'cache' && Math.abs(s.x - x) < 190 && Math.abs(s.y - y) < 150,
+    );
+    function depth(u: number, v: number) {
+      if (!bath) return 0;
+      const inset = Math.min(spaSize.w / 2 - Math.abs(bath.x - u), spaSize.h / 2 - Math.abs(bath.y - v));
+      return 6 * T.MathUtils.smoothstep(inset, 2, 10) + 9 * T.MathUtils.smoothstep(inset, 32, 41);
+    }
+    body.position.z -= depth(x, y) * 0.68;
     const lean = 0.00175 * Math.min(1, 210 / Math.max(speed, 1));
     body.rotation.set(vy * lean, vx * lean, 0);
     const busy = legs.some((l) => l.phase < 1);
@@ -75,8 +85,9 @@ export function makeStage(canvas: HTMLCanvasElement) {
     legs.forEach(({ dir, foot, knee, links, start, end }, i) => {
       const leg = legs[i],
         p = foot.position;
-      const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (4 - dash) / 0.21)));
+      const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (0.6 - dash) / 0.21)));
       const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 43 - lift * 15);
+      rest.z -= depth(rest.x, -rest.y);
       if (dash > 0.37) {
         p.copy(rest);
         leg.phase = 1;
@@ -85,9 +96,10 @@ export function makeStage(canvas: HTMLCanvasElement) {
         p.copy(rest);
         leg.phase = 1;
       }
-      if (dash <= 3.77 && !busy && i % 2 === next && p.distanceTo(rest) > (speed > 10 ? 6 : 1)) {
+      if (dash <= 0.37 && !busy && i % 2 === next && p.distanceTo(rest) > (speed > 10 ? 6 : 1)) {
         start.copy(p);
         end.copy(rest).add(new V(vx, -vy, 0).clampLength(0, 180).multiplyScalar(0.104));
+        end.z = 2 - depth(end.x, -end.y);
         leg.phase = 0;
         stepped = true;
       }
@@ -124,6 +136,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
     if (stepped) next = 1 - next;
   }
   const fleet = sentinels();
+  const pack = rollers(scene);
   function drone(
     i: number,
     x: number,
@@ -165,12 +178,14 @@ export function makeStage(canvas: HTMLCanvasElement) {
       sun.color.setRGB(1, 0.88 - 0.31 * warmth, 0.7 - 0.53 * warmth);
       sun.intensity = game.wave === 3 ? 1.1 : 2.6;
       fleet.flush(scene, n);
+      pack.update(game);
       renderer.render(scene, camera);
     },
     dispose: () => {
       fixtures.dispose();
       light.dispose();
       fleet.dispose();
+      pack.dispose();
       bot.dispose();
       sun.shadow.dispose();
       receiver.geometry.dispose();

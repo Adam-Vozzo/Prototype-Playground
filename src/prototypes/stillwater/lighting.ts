@@ -425,7 +425,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       path[0].set(p.x, p.y);
       uniforms.prism.value.set(Math.cos(g.angle), Math.sin(g.angle), g.splitting ? 1 : 0);
       gi.update(g);
-      rails.update(x, y, g.h);
+
       deck.position.set(x + 300, -y - g.h / 2, 2.5);
       deck.scale.set(600 * (1 - 2.5 / altitude), g.h * (1 - 2.5 / altitude), 1);
       uniforms.poolDepth.value = 195 / (altitude * 1.333);
@@ -452,9 +452,15 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
           v = g.claimed.has(s.id) ? 0 : 1;
         uniforms.openings.value[i].set(s.x, s.y, v * Math.cos(a), v * Math.sin(a));
       }
+      const spas = g.sites.filter(
+        (s) => s.kind === 'cache' && Math.abs(s.x - p.x) < 480 && Math.abs(s.y - p.y) < g.h / 2 + 170,
+      );
+      rails.update(x, y, g.h, spas);
       let panels = 0;
       for (let u = Math.floor(x / 135 + 0.5); u * 135 < x + 669; u++) {
         for (let v = Math.floor(y / 122.4); v * 122.4 < y + g.h; v++) {
+          if (spas.some((s) => Math.abs(u * 135 - s.x) < 180 && Math.abs((v + 0.5) * 122.4 - s.y) < 140))
+            continue;
           if (openings.some((s) => Math.abs(u * 135 - s.x) < 1 && Math.abs((v + 0.5) * 122.4 - s.y) < 1))
             continue;
           if (panels < 160)

@@ -188,7 +188,13 @@ export function lightShow(c: Pen, g: Game) {
       c.restore();
       wave(c, e.x, e.y, 28 + 40 * e.wind, '#ff674c', g.time * 2, 0.8);
     }
-    if (e.kind === 'manta' || Math.abs(e.x - p.x) > 320 || Math.abs(e.y - p.y) > g.h * 0.5 + 20) continue;
+    if (
+      e.kind === 'roller' ||
+      e.kind === 'manta' ||
+      Math.abs(e.x - p.x) > 320 ||
+      Math.abs(e.y - p.y) > g.h * 0.5 + 20
+    )
+      continue;
     const a = Math.atan2(p.y - e.y, p.x - e.x);
     const k = e.kind === 'boss' ? 2.45 : e.heavy ? 1.42 : 1;
     c.globalAlpha = 0.61;
