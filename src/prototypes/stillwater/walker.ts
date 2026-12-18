@@ -1,10 +1,11 @@
-﻿import * as T from 'three';
+﻿import { chassis } from './chassis';
+import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Game } from './game';
 
 // Local +X is the firing axis. The lower chassis carries the four fixed hip
 // sockets. Everything above the bearing turns with the optical assembly.
-export function walker() {
+export function walker(scene: T.Scene) {
   const body = new T.Group(),
     head = new T.Group(),
     slide = new T.Group();
@@ -25,21 +26,7 @@ export function walker() {
     clearcoat: 0.24,
     clearcoatRoughness: 0.4,
   });
-  const smoke = new T.MeshPhysicalMaterial({
-    color: 0x9fa68a,
-    // A tinted cover avoids a second full-scene transmission pass.
-    transparent: true,
-    opacity: 0.62,
-    ior: 1.38,
-    roughness: 0.35,
-    clearcoat: 0.25,
-  });
-  const optic = new T.MeshPhysicalMaterial({
-    color: 0x062b30,
-    roughness: 0.09,
-    metalness: 0.44,
-    clearcoat: 1,
-  });
+  const hull = chassis(scene, head, ivory);
   const signal = new T.MeshBasicMaterial({ color: 0xd5ea74, toneMapped: false });
   const bore = new T.MeshBasicMaterial({ color: 0x99e6ed, toneMapped: false });
   function part(parent: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
@@ -96,36 +83,6 @@ export function walker() {
     [17, 2.8],
     [0, 2.8],
   ]);
-  turned(head, ivory, [
-    [0, 2.9],
-    [17, 2.9],
-    [19, 3.4],
-    [20, 4.6],
-    [20, 7.6],
-    [19, 8],
-    [0, 8],
-  ]);
-  // A translucent wrap protects the recessed mechanisms along the rim.
-  turned(head, smoke, [
-    [0, 5],
-    [19.6, 5],
-    [20.25, 6],
-    [20.25, 8.4],
-    [20, 9.6],
-    [19, 11.2],
-    [17, 12.6],
-    [15, 13],
-    [0, 13],
-  ]);
-  turned(head, ivory, [
-    [0, 11],
-    [16.9, 11],
-    [17, 12.35],
-    [16.5, 13.2],
-    [15, 13.9],
-    [11, 14.3],
-    [0, 14.3],
-  ]);
   // The black insert connects the collector lens to the sliding emitter.
   block(head, graphite, 22, 12, 4, 2, 10, 0, 14);
   block(slide, titanium, 17, 8, 6, 2, 22, 0, 14);
@@ -162,35 +119,6 @@ export function walker() {
     2,
     0,
     16.5,
-  );
-  turned(
-    head,
-    optic,
-    [
-      [0, 0],
-      [7.25, 0],
-      [7.25, 1.5],
-      [6.5, 2.6],
-      [5, 3.3],
-      [3, 3.8],
-      [0, 4],
-    ],
-    2,
-    0,
-    16.55,
-  );
-  turned(
-    head,
-    bore,
-    [
-      [0, 0],
-      [2.1, 0],
-      [2, 0.28],
-      [0, 0.42],
-    ],
-    2,
-    0,
-    20.34,
   );
   // A single rear light follows the gunner's refraction cooldown.
   block(head, graphite, 2.8, 11, 1.8, 0.9, -12, 0, 14);
@@ -280,6 +208,7 @@ export function walker() {
     kits.jet.rotation.z = -Math.atan2(game.face.y, game.face.x);
     kits.jet.position.z = game.dashPulse > 0 ? 3 : 0;
     head.rotation.z = game.state === 'intro' ? 0.42 : -game.angle;
+    hull.update(game);
     slide.position.x = -game.kick * 4.2;
     const threshold = game.prismThreshold;
     const fill =
@@ -295,6 +224,7 @@ export function walker() {
     leg,
     aim,
     dispose() {
+      hull.dispose();
       for (const item of [...materials, ...geometries]) item.dispose();
     },
   };

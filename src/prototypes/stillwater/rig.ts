@@ -37,7 +37,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
   receiver.receiveShadow = true;
   receiver.renderOrder = 3;
   scene.add(receiver);
-  const bot = walker();
+  const bot = walker(scene);
   const body = bot.body;
   scene.add(body);
   const legs = Array.from({ length: 4 }, (_, i) => {
@@ -90,6 +90,13 @@ export function makeStage(canvas: HTMLCanvasElement) {
     const rock = Math.exp(-hit.age * 10) * Math.sin(28 * hit.age);
     body.position.z -= 5 * rock;
     body.rotation.set(-stride.y * lean + hit.y * 0.018 * rock, stride.x * lean + hit.x * 0.018 * rock, 0);
+    // The damaged rear support takes less load. The shell dips on that beat
+    // without taking speed or steering authority away from the pilot.
+    const limp = game.limp;
+    const sag = limp * (0.36 + 0.64 * Math.min(1, speed / 90) * Math.max(0, Math.sin(pace * 2.1)));
+    body.position.z -= 5 * sag;
+    body.rotation.x += 0.25 * sag;
+    body.rotation.y -= 0.19 * sag;
     const busy = legs.some((l) => l.phase < 1);
     const opening = game.sites.find(
       (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
@@ -131,11 +138,11 @@ export function makeStage(canvas: HTMLCanvasElement) {
         stepped = true;
       }
       if (leg.phase < 1) {
-        leg.phase = Math.min(1, leg.phase + dt / swing);
+        leg.phase = Math.min(1, leg.phase + dt / (swing * (1 + (i === 2 ? 0.58 * limp : 0))));
         const u = leg.phase;
         p.lerpVectors(start, end, u * u * (3 - 2 * u));
         const arc = Math.sin(Math.PI * u) ** 2;
-        p.z += arc * 7;
+        p.z += arc * (i === 2 ? 7 - 5 * limp : 7);
         p.addScaledVector(dir, arc * 3);
       }
       // Keep the planted foot outside its knee even on a sharp reversal.

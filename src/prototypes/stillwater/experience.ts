@@ -21,6 +21,16 @@ export class Experience {
   xp = 0;
   motes: Mote[] = [];
   pulse = 0;
+  private remaining = 0;
+  private chosen = 0;
+  // One random kill per quartet. Prevent both streaks and long early droughts.
+  drops() {
+    if (!this.remaining) {
+      this.remaining = 4;
+      this.chosen = Math.floor(Math.random() * 4);
+    }
+    return --this.remaining === this.chosen;
+  }
   get cost() {
     return threshold(this.level);
   }

@@ -19,7 +19,7 @@ export const mount: MountFn = (root, { signal }) => {
   el.className = 'sw';
   const pad = (gun: boolean) => `<div class="sw-pad ${gun ? 'sw-top' : ''}">
 <div class="sw-zone"><div class="sw-hint"><span>Touch here to ${gun ? 'aim' : 'steer'}</span></div><div class="sw-stick"><i></i></div></div>
-<div class="sw-status"><aside class="sw-gift" aria-live="polite" hidden></aside><em></em><div class="sw-health"><span></span><div class="sw-xp" role="progressbar" aria-label="Experience"></div></div><time></time></div>
+<div class="sw-status"><aside class="sw-gift" aria-live="polite" hidden></aside><em></em><time></time></div>
 <button class="sw-skill" aria-label="${gun ? 'Prism burst' : 'Dash'}"><b></b></button></div>`;
   el.innerHTML = `<canvas></canvas><canvas></canvas><canvas></canvas>${pad(true)}${pad(false)}
 <button class="sw-pause" aria-label="Pause"></button>
@@ -113,8 +113,6 @@ export const mount: MountFn = (root, { signal }) => {
       clock: pad.querySelector('time')!,
       goal: pad.querySelector('em')!,
       popup: pad.querySelector<HTMLElement>('.sw-gift')!,
-      xp: pad.querySelector<HTMLElement>('.sw-xp')!,
-      life: pad.querySelector<HTMLElement>('.sw-health')!,
     };
   });
   const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
@@ -352,13 +350,7 @@ export const mount: MountFn = (root, { signal }) => {
     c.restore();
     const time = elapsed(game.time);
     const objective = game.noticeTime > 0 ? game.notice : '';
-    const progress = Math.min(100, (100 * game.experience.xp) / game.experience.cost);
-    pads.forEach(({ skill, life, goal, clock, popup, xp }, i) => {
-      xp.classList.toggle('charging', game.experience.pulse > 0);
-      if (xp.style.getPropertyValue('--xp') !== progress + '%') {
-        xp.style.setProperty('--xp', progress + '%');
-        xp.setAttribute('aria-valuenow', String(Math.round(progress)));
-      }
+    pads.forEach(({ skill, goal, clock, popup }, i) => {
       const gift = game.fishGift;
       popup.hidden = !gift;
       if (gift && popup.dataset.id !== String(gift.until)) {
@@ -381,8 +373,6 @@ export const mount: MountFn = (root, { signal }) => {
         remaining = cd > 0 ? String(Math.ceil(cd)) : '';
       if (timer.textContent !== remaining) timer.textContent = remaining;
       if (clock.textContent !== time) clock.textContent = time;
-      const hp = game.hp * 12.5 + '%';
-      if (life.style.getPropertyValue('--hp') !== hp) life.style.setProperty('--hp', hp);
     });
     frame = requestAnimationFrame(render);
   }
