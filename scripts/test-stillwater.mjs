@@ -67,6 +67,7 @@ for (const evade of [true, false]) {
   const g = fresh();
   g.add(300, 180, 'boss');
   const boss = g.enemies[0];
+  boss.age = 2;
   boss.pattern = 3;
   boss.wind = 0.01;
   tick(g);
@@ -130,6 +131,72 @@ for (const evade of [true, false]) {
   }
   assert(rounded && roller.roll > 0 && distance(g.bot, roller) < 35);
 }
+// A submerged attacker stays untargetable even in the last, stationary second.
+{
+  const g = fresh();
+  assert(g.add(300, 400, 'manta'));
+  const m = g.enemies[0];
+  m.age = lockTime;
+  m.x = 353;
+  m.y = 400;
+  g.add(377, 400, 'wing');
+  g.levels = { arc: 1, blast: 2, seeker: 1 };
+  g.specialFire(1 / 60);
+  g.fire(0.05, { x: 1, y: 0 });
+  g.fire(0.05, { x: 1, y: 0 });
+  assert.equal(m.hp, m.max);
+  assert(g.enemies[1].hp < g.enemies[1].max);
+  g.levels = { tempo: 4, blast: 1, surge: 2 };
+  g.ability(false);
+  g.fire(0.05, { x: 1, y: 0 });
+  assert.equal(m.hp, m.max);
+  assert(g.beams[0].length > 60);
+  tick(g, 70);
+  assert.equal(g.fractures.length, 1);
+}
+{
+  const g = fresh();
+  g.add(390, 400, 'wing');
+  g.add(412, 400, 'wing');
+  g.ability(false);
+  assert.equal(g.rings[0].r, 98);
+  assert.equal(g.enemies[0].hp, 5);
+  assert.equal(g.enemies[1].hp, 10);
+}
+for (const twin of [0, 1, 2]) {
+  const g = fresh();
+  g.levels = { tempo: 3, twin };
+  g.fire(0.01, { x: 1, y: 0 });
+  assert.equal(g.beams.length, 0);
+  assert.equal(g.bolts.length, twin + 1);
+  g.bolts = [];
+  g.levels.tempo = 4;
+  g.walls = [{ x: 410, y: 345, w: 42, h: 100 }];
+  g.add(464, 400, 'wing');
+  g.fire(0.05, { x: 1, y: 0 });
+  assert.equal(g.beams.length, twin + 1);
+  assert(g.beams.every((b) => b.length === 110));
+  assert.equal(g.enemies[0].hp, 10);
+  g.walls = [];
+  g.fire(0.05, { x: 1, y: 0 });
+  assert(Math.abs(g.enemies[0].hp - (10 - 2.25 * (twin + 1))) < 0.001);
+  g.ability(true);
+  g.fire(0.01, { x: 1, y: 0 });
+  assert.equal(g.beams.length, (twin + 1) * 3);
+  g.fire(0.01, idle);
+  assert.equal(g.beams.length, 0);
+}
+for (const hz of [20, 30, 60, 120]) {
+  const g = fresh();
+  g.add(420, 400, 'boss');
+  const boss = g.enemies[0];
+  g.levels = { tempo: 4 };
+  g.fire(1 / hz, { x: 1, y: 0 });
+  assert.equal(boss.hp, boss.max);
+  boss.age = 2;
+  for (let i = 0; i < hz; i++) g.fire(1 / hz, { x: 1, y: 0 });
+  assert(Math.abs(boss.hp - (boss.max - 45)) < 0.001);
+}
 function select(g, index) {
   const before = g.time;
   assert.equal(g.state, 'upgrade');
@@ -160,7 +227,7 @@ for (let cycle = 0; cycle < 6; cycle++) {
   const boss = g.enemies.find((e) => e.kind === 'boss');
   assert(boss);
   g.immune = 999;
-  tick(g, 145);
+  tick(g, 241);
   assert(boss.turn > 0);
   assert(g.hostile.length > 0 || boss.rush > 0);
   boss.hp = 0;
@@ -182,5 +249,5 @@ assert.equal(g.cycle, 0);
 assert.equal(g.time, 0);
 assert.deepEqual(g.levels, {});
 console.log(
-  'Stillwater passed tracking, lock, dodge, glass, auto upgrades, rifle cadence, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
+  'Stillwater passed tracking, lock, dodge, glass, auto upgrades, rifle cadence, laser lanes, dash radius, manta immunity, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
 );

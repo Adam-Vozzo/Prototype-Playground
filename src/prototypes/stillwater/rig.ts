@@ -4,7 +4,7 @@ import { installations } from './installations';
 import { sentinels } from './sentinel';
 import { walker } from './walker';
 import { lighting } from './lighting';
-import type { Game } from './game';
+import { arrivalTime, type Game } from './game';
 import * as T from 'three';
 const V = T.Vector3,
   up = new V(0, 1, 0);
@@ -53,19 +53,29 @@ export function makeStage(canvas: HTMLCanvasElement) {
     mesh.scale.set(r, axis.length() * length, r);
     mesh.quaternion.setFromUnitVectors(up, axis.normalize());
   }
-  let next = 0;
-  function walk(
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-    t: number,
-    dt: number,
-    dash: number,
-    game: Game,
-  ) {
-    const speed = Math.hypot(vx, vy);
-    body.position.set(x, -y, 19 + Math.sin(t * 3) * 0.65 + Math.min(1, speed / 120) * Math.sin(t * 24) * 1.2);
+  let next = 0,
+    lastX = NaN,
+    lastY = NaN,
+    pace = 0;
+  const stride = new V();
+  function walk(x: number, y: number, t: number, dt: number, dash: number, game: Game) {
+    // Use actual travel, so pushing against cover never cycles the legs.
+    const travel = Math.hypot(x - lastX, y - lastY);
+    if (dt > 0) {
+      if (Number.isFinite(travel) && travel < 45 && dash <= 0.37) {
+        if (travel < 0.01) stride.set(0, 0, 0);
+        else stride.lerp(new V((x - lastX) / dt, (lastY - y) / dt, 0), 1 - Math.exp(-dt * 20));
+        pace += travel / 24;
+      } else stride.set(0, 0, 0);
+    }
+    lastX = x;
+    lastY = y;
+    const speed = stride.length();
+    body.position.set(
+      x,
+      -y,
+      19 + 0.28 * Math.sin(t * 2.6) + 0.42 * Math.min(1, speed / 120) * Math.sin(pace * Math.PI * 2),
+    );
     const bath = game.sites.find(
       (s) => s.kind === 'cache' && Math.abs(s.x - x) < 190 && Math.abs(s.y - y) < 150,
     );
@@ -75,39 +85,42 @@ export function makeStage(canvas: HTMLCanvasElement) {
       return 6 * T.MathUtils.smoothstep(inset, 2, 10) + 9 * T.MathUtils.smoothstep(inset, 32, 41);
     }
     body.position.z -= depth(x, y) * 0.68;
-    const lean = 0.00175 * Math.min(1, 210 / Math.max(speed, 1));
-    body.rotation.set(vy * lean, vx * lean, 0);
+    const lean = 0.00135 * Math.min(1, 185 / Math.max(speed, 1));
+    body.rotation.set(-stride.y * lean, stride.x * lean, 0);
     const busy = legs.some((l) => l.phase < 1);
     const opening = game.sites.find(
       (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
     );
+    // Alternate diagonal supports. Set each landing ahead of the hip and
+    // hold the foot in world space until the other pair takes the load.
+    const swing = Math.min(0.155, 22 / Math.max(1, speed));
     let stepped = false;
     legs.forEach(({ dir, foot, knee, links, start, end }, i) => {
       const leg = legs[i],
         p = foot.position;
       const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (0.6 - dash) / 0.21)));
-      const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 43 - lift * 15);
+      const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 40 - lift * 12);
       rest.z -= depth(rest.x, -rest.y);
       if (dash > 0.37) {
         p.copy(rest);
         leg.phase = 1;
       }
-      if (p.distanceTo(rest) > 55) {
+      if (p.distanceTo(rest) > 82) {
         p.copy(rest);
         leg.phase = 1;
       }
-      if (dash <= 0.37 && !busy && i % 2 === next && p.distanceTo(rest) > (speed > 10 ? 6 : 1)) {
+      if (dash <= 0.37 && !busy && i % 2 === next && dt > 0 && p.distanceTo(rest) > (speed > 15 ? 10 : 4)) {
         start.copy(p);
-        end.copy(rest).add(new V(vx, -vy, 0).clampLength(0, 180).multiplyScalar(0.104));
+        end.copy(rest).addScaledVector(stride, swing * 1.38);
         end.z = 2 - depth(end.x, -end.y);
         leg.phase = 0;
         stepped = true;
       }
       if (leg.phase < 1) {
-        leg.phase = Math.min(1, leg.phase + dt * 12);
+        leg.phase = Math.min(1, leg.phase + dt / swing);
         const u = leg.phase;
         p.lerpVectors(start, end, u * u * (3 - 2 * u));
-        p.z += Math.sin(Math.PI * u) * 9;
+        p.z += Math.sin(Math.PI * u) ** 2 * 4.5;
       }
       if (opening) {
         const footXY = { x: p.x, y: -p.y };
@@ -148,8 +161,27 @@ export function makeStage(canvas: HTMLCanvasElement) {
     hit: boolean,
     heavy: boolean,
     variant: number,
+    age: number,
   ) {
-    fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy, false, variant);
+    const arrival = boss ? Math.min(1, age / arrivalTime) : 1;
+    const lift = 1 - T.MathUtils.smoothstep(arrival, 0.28, 1);
+    const scale = boss ? 0.06 + 0.94 * T.MathUtils.smoothstep(arrival, 0, 0.54) : 1;
+    fleet.place(
+      i,
+      x,
+      y,
+      45 + lift * 65 + 2 * Math.sin(t * 3 + x * 0.02),
+      a + lift * 2.5,
+      size * scale,
+      boss,
+      t,
+      hit,
+      heavy,
+      false,
+      variant,
+      arrival,
+    );
+    return 45 + lift * 65;
   }
   return {
     walk,

@@ -1,4 +1,4 @@
-﻿import { breachRadius, breachTime, lockTime, type Game } from './game';
+﻿import { arrivalTime, breachRadius, breachTime, lockTime, type Game } from './game';
 
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -117,16 +117,156 @@ export function breaches(c: Pen, g: Game) {
   }
 }
 
+export function jets(c: Pen, g: Game) {
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  // Build both ribbons from the same recorded path as the damage zone.
+  // Separate strokes keep consecutive dashes from connecting.
+  for (let start = 0; start < g.trail.length;) {
+    let end = start;
+    while (end + 1 < g.trail.length && g.trail[end + 1].stroke === g.trail[start].stroke) end++;
+    const first = start;
+    const from = g.trail[start],
+      to = g.trail[end],
+      life = to.life / 2.4;
+    start = end + 1;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length < 2) continue;
+    c.save();
+    c.translate(from.x, from.y);
+    c.rotate(Math.atan2(to.y - from.y, to.x - from.x));
+    const age = 2.4 - to.life;
+    const extent = Math.max(1, length - (age < 0.12 ? 20 * (1 - age / 0.12) : 0));
+    const fade = Math.min(1, life * 2.1);
+    for (const side of [-1, 1]) {
+      const path = new Path2D();
+      const phase = g.time * 7 + side;
+      const line = (u: number) => {
+        const index = first + ((end - first) * u * extent) / length;
+        const a = g.trail[Math.floor(index)],
+          b = g.trail[Math.min(end, Math.floor(index) + 1)];
+        const t = index - Math.floor(index);
+        const ax = (a.x - from.x) * (1 - t) + (b.x - from.x) * t,
+          ay = (a.y - from.y) * (1 - t) + (b.y - from.y) * t;
+        const bend = (ay * (to.x - from.x) - ax * (to.y - from.y)) / length;
+        return bend + side * (13 + 6 * Math.sin(u * 3.14) + Math.sin(phase + u * 9) * 2 + age * 3);
+      };
+      for (let i = 0; i <= 28; i++) {
+        const u = i / 28;
+        path.lineTo(extent * u, line(u));
+      }
+      c.lineCap = 'round';
+      for (const [width, color, opacity] of [
+        [30, '#0aa5cd', 0.18],
+        [13, '#1de2ec', 0.34],
+        [4, '#72faff', 0.82],
+        [1.4, '#fffbee', 1],
+      ] as const) {
+        const ramp = c.createLinearGradient(0, 0, extent, 0);
+        ramp.addColorStop(0, color + '00');
+        ramp.addColorStop(0.23, color + 'a0');
+        ramp.addColorStop(0.8, color);
+        ramp.addColorStop(1, color + (age > 0.15 ? '00' : 'ff'));
+        c.strokeStyle = ramp;
+        c.lineWidth = width * (0.55 + 0.45 * life);
+        c.globalAlpha = fade * opacity;
+        c.stroke(path);
+      }
+      for (let i = 0; i < 15; i++) {
+        const u = (i * 0.618 + g.time * 0.48) % 1;
+        const y = line(u) + Math.sin(phase + i * 3.4) * 12;
+        c.globalAlpha = fade * Math.sin(u * Math.PI);
+        glow(c, u * extent, y, 4 + 3 * Math.sin(i), i % 3 ? '#57f6ff' : '#ffc36b');
+      }
+      if (age < 0.22) {
+        c.globalAlpha = 1 - age / 0.22;
+        glow(c, extent, line(1), 24, '#6cfaff');
+      }
+    }
+    c.restore();
+  }
+  c.restore();
+}
+function laserLight(c: Pen, g: Game) {
+  for (const b of g.beams) {
+    const start = 31;
+    if (b.length <= start) continue;
+    c.save();
+    c.translate(b.x, b.y);
+    c.rotate(b.a);
+    const length = b.length - start;
+    const width = g.beams.length > 4 ? 0.72 : 1;
+    const ribbon = c.createLinearGradient(0, -13, 0, 13);
+    ribbon.addColorStop(0, b.color + '00');
+    ribbon.addColorStop(0.5, b.color + '88');
+    ribbon.addColorStop(1, b.color + '00');
+    c.globalAlpha = 0.5 * width;
+    c.fillStyle = ribbon;
+    c.fillRect(start, -13, length, 26);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = b.color;
+    c.globalAlpha = 0.85;
+    c.fillRect(start, -2 * width, length, 4 * width);
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.95;
+    c.fillStyle = '#fff';
+    c.fillRect(start, -0.77 * width, length, 1.54 * width);
+    for (let k = 0; k < 4; k++) {
+      const u = (g.time * 1.7 + k * 0.25) % 1;
+      c.globalAlpha = 0.55 * Math.sin(Math.PI * u);
+      glow(c, start + length * u, 0, 7, b.color);
+    }
+    c.globalAlpha = 0.85;
+    glow(c, start, 0, 13, b.color);
+    if (b.impact) {
+      glow(c, b.length, 0, 22, b.color);
+      c.fillStyle = '#fff';
+      c.fillRect(b.length - 0.55, -7, 1.1, 14);
+    }
+    c.restore();
+  }
+}
+export function arrival(c: Pen, x: number, y: number, progress: number, type: number) {
+  const hue = ['#ff9147', '#ff5533', '#cd8aff'][type];
+  c.save();
+  c.translate(x, y);
+  c.globalCompositeOperation = 'lighter';
+  const sweep = 1 - progress;
+  const strength = Math.sin(Math.PI * progress);
+  c.globalAlpha = strength;
+  const radius = 36 + 110 * sweep;
+  for (let j = 0; j < 3; j++) {
+    const a = progress * 4 + (j * tau) / 3;
+    c.strokeStyle = j === 0 ? '#ffefb1' : hue;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(0, 0, radius, a, a + 1.64);
+    c.stroke();
+    glow(c, radius * Math.cos(a), radius * Math.sin(a), 22, hue);
+  }
+  for (let k = 0; k < 38; k++) {
+    const a = k * 2.4 + progress * 2.5;
+    const r = (1 - ((progress * 1.7 + k * 0.319) % 1)) * 136 + 22;
+    c.globalAlpha = strength * (1 - r / 168);
+    c.save();
+    c.rotate(a);
+    c.translate(r, 0);
+    c.rotate(0.6);
+    c.fillStyle = k % 4 ? hue : '#fff8e7';
+    c.fillRect(0, 0, 6 + 8 * progress, 1.2);
+    c.restore();
+  }
+  c.globalAlpha = strength * 0.7;
+  glow(c, 0, 0, 90, hue);
+  c.globalAlpha = Math.pow(progress, 5);
+  glow(c, 0, 0, 135, '#ffe6b3');
+  c.restore();
+}
 export function lightShow(c: Pen, g: Game) {
   const p = g.bot;
   c.save();
   c.globalCompositeOperation = 'lighter';
-  for (const f of g.trail) {
-    c.globalAlpha = Math.min(0.75, f.life);
-    glow(c, f.x, f.y, 45, '#0fffdc');
-    glow(c, f.x, f.y, 19, '#ffbd51');
-  }
-  c.globalAlpha = 1;
+  laserLight(c, g);
   if (g.rank('aegis') && g.shield <= 0) wave(c, p.x, p.y, 52, '#76ffdd', g.time, 0.47);
   if (g.rank('blades'))
     for (let i = 0; i < 3; i++) {
@@ -166,6 +306,7 @@ export function lightShow(c: Pen, g: Game) {
     c.globalAlpha = 1;
   }
   for (const e of g.enemies) {
+    if (e.kind === 'boss' && e.age < arrivalTime) continue;
     if (e.wind > 0) {
       c.save();
       c.translate(e.x, e.y);

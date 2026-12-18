@@ -1,7 +1,7 @@
 ﻿import { selection } from './selection';
 import { elapsed } from './upgrades';
 import { settings } from './settings';
-import { breaches, wave, lightShow } from './effects';
+import { arrival, jets, breaches, wave, lightShow } from './effects';
 import { audio } from './sound';
 import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
 import { icon } from '../../lib/icon';
@@ -9,7 +9,7 @@ import { useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
 import { beacon } from './map';
 
-import { Game } from './game';
+import { Game, arrivalTime } from './game';
 import { makeStage } from './rig';
 
 import css from './style.css?inline';
@@ -262,7 +262,7 @@ export const mount: MountFn = (root, { signal }) => {
       { x: a.x + key('ArrowRight') - key('ArrowLeft'), y: a.y + key('ArrowDown') - key('ArrowUp') },
     );
     updateMenu();
-    const { bot: p, v, h } = game;
+    const { bot: p, h } = game;
     sound.play(game);
     const j = reduced.matches || !active ? 0 : game.shake;
     const left = p.x - 300 + j * Math.sin(t * 143),
@@ -284,7 +284,7 @@ export const mount: MountFn = (root, { signal }) => {
       c.translate(-left - 300, -top - h / 2);
     }
 
-    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dashPulse, game);
+    stage.walk(p.x, p.y, t, active ? dt : 0, game.dashPulse, game);
     let count = 0;
     for (const e of game.enemies) {
       const boss = e.kind === 'boss';
@@ -298,7 +298,7 @@ export const mount: MountFn = (root, { signal }) => {
       )
         continue;
       if (e.kind === 'roller') continue;
-      stage.drone(
+      const height = stage.drone(
         count++,
         e.x,
         e.y,
@@ -309,10 +309,12 @@ export const mount: MountFn = (root, { signal }) => {
         e.flash > 0,
         e.heavy,
         boss ? game.cycle % 3 : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
+        e.age,
       );
       if (boss) {
-        atHeight(45);
-        wave(c, e.x, e.y, 14, '#ff764c', t * 2, 0.93);
+        atHeight(height);
+        if (e.age < arrivalTime) arrival(c, e.x, e.y, e.age / arrivalTime, game.cycle % 3);
+        else wave(c, e.x, e.y, 14, '#ff764c', t * 2, 0.93);
         c.restore();
       }
     }
@@ -330,6 +332,11 @@ export const mount: MountFn = (root, { signal }) => {
         u * 1.25,
         (1 - u) * (r.r === 27 ? 0.52 : 1),
       );
+    }
+    if (game.trail.length) {
+      atHeight(12);
+      jets(c, game);
+      c.restore();
     }
     if (game.immune > 0) wave(c, p.x, p.y, 44, '#a8faff', t * 3, Math.min(0.75, game.immune * 3));
     atHeight(38);

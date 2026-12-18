@@ -223,8 +223,8 @@ export function walker() {
     seeker: new T.Group(),
     halo: new T.Group(),
   };
-  body.add(kits.blades, kits.aegis);
-  head.add(kits.jet, kits.lance, kits.seeker, kits.halo);
+  body.add(kits.blades, kits.aegis, kits.jet);
+  head.add(kits.lance, kits.seeker, kits.halo);
   for (let i = 0; i < 3; i++) {
     const blade = new T.Group();
     blade.rotation.z = (i * 2 * Math.PI) / 3;
@@ -251,17 +251,33 @@ export function walker() {
     const pod = block(kits.seeker, graphite, 19, 10, 9, 3, -5, side * 27, 9);
     block(pod, ivory, 12, 9, 4, 2, -2, 0, 3);
     block(pod, violet, 3, 6, 5, 1, 6, 0, 3);
-    const engine = block(kits.jet, titanium, 21, 8, 7, 2, -20, side * 13, 6);
-    engine.rotation.z = -side * 0.34;
-    block(engine, bore, 5, 7, 6, 1, -9, 0, 1);
+    const engine = block(kits.jet, graphite, 22, 9, 9, 3, -19, side * 13, 5);
+    engine.rotation.z = -side * 0.16;
+    block(engine, ivory, 16, 9.5, 6, 2.6, 2, 0, 2.6);
+    block(engine, titanium, 4, 9.3, 8.5, 1.4, -7, 0, 0);
+    block(engine, bore, 3, 6.5, 6, 1.2, -10, 0, 0);
   }
+  const lenses = [-1, 1].map((side) => {
+    const mount = new T.Group();
+    head.add(mount);
+    block(mount, graphite, 22, 6.5, 6, 1.5, 20, 0, 14);
+    block(mount, ivory, 15, 6.8, 3, 1.4, 18, 0, 16.5);
+    block(mount, titanium, 5, 6, 5, 1, 28, 0, 15);
+    block(mount, bore, 2, 5, 4, 0.7, 30, 0, 15);
+    return { mount, side };
+  });
   function aim(game: Game) {
+    for (const { mount, side } of lenses) {
+      mount.visible = game.laser && game.rank('twin') > 0;
+      mount.position.y = side * (game.rank('twin') === 2 ? 12 : 8);
+    }
     for (const key of Object.keys(kits) as (keyof typeof kits)[]) kits[key].visible = game.rank(key) > 0;
     kits.blades.rotation.z = -game.time * 4;
     kits.aegis.rotation.z = game.time;
     kits.aegis.visible &&= game.shield <= 0;
     kits.seeker.position.z = Math.sin(game.time * 4) * 2;
     kits.halo.rotation.z = game.time * 1.6;
+    kits.jet.rotation.z = -Math.atan2(game.face.y, game.face.x);
     kits.jet.position.z = game.dashPulse > 0 ? 3 : 0;
     head.rotation.z = game.state === 'intro' ? 0.42 : -game.angle;
     slide.position.x = -game.kick * 4.2;
