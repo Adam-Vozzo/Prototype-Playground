@@ -72,7 +72,7 @@ export class Experience {
       previous: { x, y },
     });
   }
-  update(p: Point, dt: number, time: number) {
+  update(p: Point, dt: number, time: number, multiplier = 1) {
     this.pulse = Math.max(0, this.pulse - dt);
     let count = 0,
       amount = 0;
@@ -96,7 +96,7 @@ export class Experience {
     }
     this.motes.length = count;
     if (amount) {
-      this.xp += amount * (this.level === 20 || this.level === 40 ? 2 : 1);
+      this.xp += amount * multiplier * (this.level === 20 || this.level === 40 ? 2 : 1);
       this.pulse = 0.22;
     }
     return amount;

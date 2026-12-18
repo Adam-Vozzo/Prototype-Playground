@@ -1,6 +1,6 @@
 ﻿import { Experience } from './experience';
 import { Routes } from './routes';
-import { choices, type Upgrade, type Role } from './upgrades';
+import { mutations, type Mutation, choices, type Upgrade, type Role } from './upgrades';
 import type { Cue } from './sound';
 import {
   sectors,
@@ -19,7 +19,9 @@ export type Point = { x: number; y: number };
 type Enemy = Point & {
   hp: number;
   max: number;
-  kind: 'wing' | 'manta' | 'boss' | 'sniper' | 'dart' | 'roller';
+  kind: 'wing' | 'manta' | 'boss' | 'sniper' | 'dart' | 'roller' | 'warden' | 'weaver';
+  escort?: { lead: Enemy; side: number };
+  field?: Point & { age: number };
   vx: number;
   vy: number;
   roll: number;
@@ -64,6 +66,10 @@ export function salvos(pattern: number, type: number): Salvo[] {
       return [];
   }
 }
+export const shieldUp = (e: Enemy) => e.kind === 'warden' && e.age % 4.8 < 3.1;
+function deflects(e: Enemy, dx: number, dy: number) {
+  return shieldUp(e) && dx * Math.cos(e.heading) + dy * Math.sin(e.heading) < -0.36;
+}
 export const arrivalTime = 1.6;
 function targetable(e: Enemy) {
   return e.hp > 0 && e.kind !== 'manta' && (e.kind !== 'boss' || e.age >= arrivalTime);
@@ -91,7 +97,7 @@ export class Game {
   get limp() {
     return Math.max(0, (4 - this.hp) / 3);
   }
-  handoff: (Point & { at: number; angle: number; id: string }) | null = null;
+  handoff: (Point & { at: number; angle: number; id: string; declined?: boolean }) | null = null;
   fishGift: { attack: Upgrade; motion: Upgrade; until: number } | null = null;
   get bossName() {
     return this.theme.name;
@@ -109,9 +115,47 @@ export class Game {
   rank(key: Upgrade) {
     return this.levels[key] ?? 0;
   }
+
+  mutations = new Set<Mutation>();
+  pact: { key: Mutation; site: Site; ready: Role | null } | null = null;
+  vote(role: Role, accept: boolean) {
+    const pact = this.pact;
+    if (!pact || this.state !== 'upgrade') return;
+    this.sounds.push('select');
+    if (accept && (!pact.ready || pact.ready === role)) {
+      pact.ready = pact.ready ? null : role;
+      return;
+    }
+    const { x, y, id } = pact.site;
+    this.handoff = {
+      x,
+      y,
+      id,
+      declined: !accept,
+      at: this.time,
+      angle: Math.atan2(y - this.bot.y, this.bot.x - x),
+    };
+    if (accept) {
+      this.mutations.add(pact.key);
+      this.sounds.push('reward');
+      this.relays++;
+      this.burst(this.bot, '#ffe3aa', 32, 2);
+    }
+    if (!accept) this.notice = 'Koi released';
+    else this.notice = mutations[pact.key][0];
+    this.noticeTime = 1.6;
+    this.pact = null;
+    this.state = 'play';
+    this.immune = Math.max(this.immune, 1.2);
+  }
   get dashCooldown() {
+    return this.cooldownAt(this.rank('tide'));
+  }
+  cooldownAt(level: number) {
     // Keep a vulnerable interval even after several shield and engine upgrades.
-    return 1.6 + (2.4 * 0.72 ** this.rank('tide')) / (1 + 0.8 * this.rank('jet'));
+    return (
+      (1.6 + (2.4 * 0.72 ** level) / (1 + 0.8 * this.rank('jet'))) * (this.mutations.has('current') ? 0.5 : 1)
+    );
   }
   get prismThreshold() {
     return 5.5 - this.rank('split') * 1.5;
@@ -153,18 +197,19 @@ export class Game {
   }
   applyPair(attack: Upgrade, motion: Upgrade) {
     for (const k of [attack, motion]) this.levels[k] = this.rank(k) + 1;
-    this.power = 1 + 0.35 * this.rank('lens');
+
     this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
     if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
   }
   deselect(role: Role, key: Upgrade): boolean {
-    if (this.state !== 'upgrade' || this.picked[role] !== key) return false;
+    if (this.state !== 'upgrade' || this.pact || this.picked[role] !== key) return false;
     delete this.picked[role];
     this.sounds.push('select');
     return true;
   }
   choose(role: Role, key: Upgrade): boolean {
-    if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return false;
+    if (this.state !== 'upgrade' || this.pact || this.picked[role] || !this.options[role].includes(key))
+      return false;
     this.picked[role] = key;
     this.sounds.push('select');
     const { attack, motion } = this.picked;
@@ -200,7 +245,7 @@ export class Game {
       this.sounds.push('repair');
       return;
     }
-    this.hp = Math.max(0, this.hp - amount);
+    this.hp = Math.max(0, this.hp - amount - Number(this.mutations.has('ember')));
     const angle = dx || dy ? Math.atan2(dy, dx) : Math.atan2(-this.face.y, -this.face.x);
     const push = amount > 1 ? 22 : 15;
     this.impact = { x: Math.cos(angle) * push, y: Math.sin(angle) * push, age: 0 };
@@ -427,6 +472,11 @@ export class Game {
       const damage = dt * 45 * this.power * (piercing ? this.rank('lance') : 1);
       const limit = piercing ? 4 : 1;
       for (const { enemy, at } of hits.slice(0, limit)) {
+        if (deflects(enemy, dx, dy)) {
+          if (pulse) this.burst({ x: x + at * dx, y: y + at * dy }, this.theme.light, 4, 0.25);
+          length = at;
+          break;
+        }
         enemy.hp -= damage;
         if (pulse) enemy.flash = 0.045;
         this.splash(enemy, damage);
@@ -449,7 +499,7 @@ export class Game {
         }
         if (pulse) this.burst({ x: x + dx * at, y: y + dy * at }, color, 3, 0.35);
       }
-      if (hits.length >= limit) length = hits[limit - 1].at;
+      if (hits.length >= limit) length = Math.min(length, hits[limit - 1].at);
       this.beams.push({ x, y, a, length, color, impact: length < 685 });
     };
     for (const side of this.rank('twin') === 2 ? [-12, 0, 12] : this.rank('twin') ? [-8, 8] : [0]) {
@@ -548,6 +598,11 @@ export class Game {
         );
         if (!e) continue;
         spent = true;
+        if (deflects(e, b.dx, b.dy)) {
+          this.burst(b, this.theme.light, 6, 0.35);
+          this.sounds.push('hit');
+          break;
+        }
         e.hp -= b.damage;
         if (b.pierce) {
           b.pierce--;
@@ -630,7 +685,18 @@ export class Game {
       )
         continue;
       if (site.kind === 'cache' && this.hp === 8) continue;
+      const available = site.black
+        ? (Object.keys(mutations) as Mutation[]).filter((k) => !this.mutations.has(k))
+        : [];
       this.claimed.add(site.id);
+      if (site.black && available.length) {
+        this.picked = {};
+        this.pact = { key: available[Math.floor(Math.random() * available.length)], site, ready: null };
+        this.state = 'upgrade';
+        this.core = false;
+        this.sounds.push('rise');
+        return;
+      }
       this.sounds.push(site.kind === 'cache' ? 'repair' : 'reward');
       this.burst(contact, '#ffda85', 26, 3);
       this.ring(contact, '#ffef99', relay ? 65 : 135);
@@ -666,7 +732,13 @@ export class Game {
   immune = 0;
   dash = 0;
   prism = 0;
-  power = 1;
+  get power() {
+    return (
+      (1 + 0.35 * this.rank('lens')) *
+      (this.mutations.has('ember') ? 1.6 : 1) *
+      (this.mutations.has('current') ? 0.75 : 1)
+    );
+  }
   boost = 1;
   // Only visual time advances after the last hit. Survival time and scoring stop there.
   collapse = 0;
@@ -678,6 +750,16 @@ export class Game {
   wake: { enemy: Enemy; at: number } | null = null;
   fractures: (Point & { at: number })[] = [];
   rings: (Point & { age: number; color: string; r: number })[] = [];
+  deployWedge(x: number, y: number) {
+    this.add(x, y, 'warden');
+    const lead = this.enemies.at(-1)!;
+    const dx = Math.cos(lead.heading),
+      dy = Math.sin(lead.heading);
+    for (const side of [-1, 1]) {
+      this.add(x - 42 * dx - 36 * side * dy, y - 42 * dy + 36 * side * dx, 'wing');
+      this.enemies.at(-1)!.escort = { lead, side };
+    }
+  }
   add(x: number, y: number, kind: Enemy['kind']) {
     let heading = 0;
     if (kind === 'manta') {
@@ -688,7 +770,8 @@ export class Game {
     }
     if (kind === 'roller' && !this.routes.clear({ x, y })) return false;
     if (kind === 'boss') this.sounds.push('boss');
-    const heavy = kind === 'wing' && this.time > 14 && Math.random() < 0.16;
+    if (kind === 'warden') heading = Math.atan2(this.bot.y - y, this.bot.x - x);
+    const heavy = kind === 'warden' || (kind === 'wing' && this.time > 14 && Math.random() < 0.16);
     const hp =
       kind === 'boss'
         ? 490 * (1 + this.cycle) ** 1.55
@@ -833,10 +916,13 @@ export class Game {
     for (const axis of ['x', 'y'] as const) {
       p[axis] += kick[axis] * push;
       this.v[axis] +=
-        ((move[axis] * 155 * this.boost) / Math.max(1, m) - this.v[axis]) * (1 - Math.exp(-16 * dt));
+        ((move[axis] * 155 * this.boost * (this.mutations.has('hunger') ? 0.8 : 1)) / Math.max(1, m) -
+          this.v[axis]) *
+        (1 - Math.exp(-16 * dt));
       p[axis] += dt * (dashing ? this.face[axis] * 650 : this.v[axis]);
     }
     this.explore(dt);
+    if (this.pact) return;
     if (dashing && !this.rank('jet') && !this.rings.some((r) => r.r === 27 && r.age < 0.048))
       this.ring(p, '#bafffa', 27);
     this.rings = this.rings.filter((r) => (r.age += dt) < 0.45);
@@ -845,7 +931,7 @@ export class Game {
       this.nextWave += 30;
       if (this.wave === 3) this.spawnBoss();
     }
-    const gained = this.experience.update(p, dt, this.time);
+    const gained = this.experience.update(p, dt, this.time, this.mutations.has('hunger') ? 2 : 1);
     if (gained) {
       this.sounds.push('mote');
       this.burst(p, '#94fff3', Math.min(12, 3 + gained), 0);
@@ -885,7 +971,24 @@ export class Game {
           y = Math.sin(heading);
         const radius = Math.min(340 / Math.abs(x), (this.h * 0.5 + 40) / Math.abs(y));
         const roll = Math.random();
-        const kind = this.cycle && roll < 0.18 ? 'sniper' : this.cycle && roll < 0.39 ? 'dart' : 'wing';
+        // A wedge replaces three normal spawns, never exceeding the existing cap.
+        if (
+          this.time > 42 &&
+          cap - this.enemies.length >= 3 &&
+          roll > 0.78 &&
+          !this.enemies.some((e) => e.kind === 'warden')
+        ) {
+          this.deployWedge(p.x + radius * x, p.y + radius * y);
+          break;
+        }
+        const kind =
+          this.time > 26 && roll > 0.82 && !this.enemies.some((e) => e.kind === 'weaver')
+            ? 'weaver'
+            : this.cycle && roll < 0.18
+              ? 'sniper'
+              : this.cycle && roll < 0.39
+                ? 'dart'
+                : 'wing';
         this.add(p.x + radius * x, p.y + radius * y, kind);
       }
     }
@@ -998,6 +1101,49 @@ export class Game {
         }
       }
       let angle = Math.atan2(p.y - e.y, p.x - e.x);
+      if (e.kind === 'warden') {
+        const delta = angle - e.heading;
+        e.heading += Math.max(-dt * 0.92, Math.min(dt * 0.92, Math.atan2(Math.sin(delta), Math.cos(delta))));
+        speed = shieldUp(e) ? 52 : 27;
+      }
+      if (e.escort) {
+        const { lead, side } = e.escort;
+        if (lead.hp <= 0 || !this.enemies.includes(lead) || distance(p, lead) < 145 || !shieldUp(lead)) {
+          e.escort = undefined;
+          e.rush = 0.65;
+        } else {
+          const dx = Math.cos(lead.heading),
+            dy = Math.sin(lead.heading);
+          const tx = lead.x - 42 * dx - 36 * side * dy - e.x,
+            ty = lead.y - 42 * dy + 36 * side * dx - e.y;
+          angle = Math.atan2(ty, tx);
+          speed = Math.min(162, Math.hypot(tx, ty) * 7);
+        }
+      }
+      if (e.kind === 'wing' && e.rush > 0) {
+        e.rush -= dt;
+        speed = 175;
+      }
+      if (e.kind === 'weaver') {
+        speed = Math.max(-55, Math.min(103, d - 210));
+        if (e.field) {
+          const f = e.field;
+          f.age += dt;
+          if (
+            f.age >= 1.3 &&
+            Math.abs(p.x - f.x) < halfPane.x &&
+            Math.abs(p.y - f.y) < halfPane.y &&
+            !this.onTimber(p)
+          ) {
+            this.damage(1, p.x - f.x, p.y - f.y);
+            e.field = undefined;
+          } else if (f.age >= 3.4) e.field = undefined;
+        } else if ((e.cool -= dt) <= 0 && d < 345 && !this.onTimber(p)) {
+          e.field = { x: Math.round(p.x / 135) * 135, y: (Math.floor(p.y / 122.4) + 0.5) * 122.4, age: 0 };
+          e.cool = 3;
+          this.sounds.push('rise');
+        }
+      }
       if (e.kind === 'sniper' && e.wind <= 0 && d < 320) angle += Math.sin(e.age * 1.6) * 0.7;
       if (e.kind === 'dart') {
         if (e.rush > 0) {
@@ -1017,6 +1163,7 @@ export class Game {
       }
       if (e.kind === 'roller')
         speed = Math.min(208, 142 + this.wave * 8 + this.cycle * 12) + 9 * Math.sin(e.age * 5 + e.x * 0.01);
+
       if (!boss && this.slow > 0 && d < 280) speed *= 0.34;
       if (e.kind === 'roller') {
         this.routes.constrain(e);

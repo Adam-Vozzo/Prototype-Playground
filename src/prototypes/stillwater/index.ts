@@ -310,13 +310,25 @@ export const mount: MountFn = (root, { signal }) => {
         count++,
         e.x,
         e.y,
-        e.wind > 0 || e.rush > 0 ? e.heading : Math.atan2(p.y - e.y, p.x - e.x),
+        e.wind > 0 || e.kind === 'warden' || (e.rush > 0 && e.kind !== 'wing')
+          ? e.heading
+          : Math.atan2(p.y - e.y, p.x - e.x),
         boss ? 2.45 : e.heavy ? 1.42 : 1,
         boss,
         t,
         e.flash > 0,
         e.heavy,
-        boss ? game.bossType : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
+        boss
+          ? game.bossType
+          : e.kind === 'warden'
+            ? 3
+            : e.kind === 'weaver'
+              ? 4
+              : e.kind === 'dart'
+                ? 1
+                : e.kind === 'sniper'
+                  ? 2
+                  : 0,
         e.age,
       );
       if (boss && game.hp) {

@@ -284,6 +284,8 @@ export function sentinels() {
       m.material = hit ? flare : boss ? armor : heavy || variant === 2 ? bronze : carbon;
       if (j === 2 || j === 3) {
         const side = j === 2 ? -1 : 1;
+        m.rotation.z = !boss && variant === 3 ? side * 1.34 : !boss && variant === 4 ? -side * 0.72 : 0;
+        m.scale.x = !boss && variant === 4 ? 1.35 : 1;
         m.rotation.x = side * (0.18 + (ray ? 0.62 : 0.23) * Math.sin(t * (ray ? 5 : 8) + x * 0.012));
         m.scale.y = side * (ray ? 1.53 : 0.2 + 0.8 * T.MathUtils.smoothstep(arrival, 0.25, 0.82));
       } else if (j >= 4) {

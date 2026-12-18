@@ -194,9 +194,105 @@ export function walker(scene: T.Scene) {
     block(mount, bore, 2, 5, 4, 0.7, 30, 0, 15);
     return { mount, side };
   });
+  // Socketed fittings follow their parent assembly. Batch the machined parts
+  // so a fully upgraded walker still costs just two extra draw calls.
+  const casing = new RoundedBoxGeometry(1, 1, 1, 1, 0.14);
+  const finish = new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.4 });
+  const mount = (parent: T.Group) => {
+    const rack = new T.InstancedMesh(casing, finish, 64);
+    rack.count = 0;
+    rack.frustumCulled = false;
+    rack.castShadow = true;
+    parent.add(rack);
+    return rack;
+  };
+  const turret = mount(head),
+    frame = mount(body);
+  const matrix = new T.Matrix4(),
+    size = new T.Vector3(),
+    paint = new T.Color();
+  const bone = 0xe0dfca,
+    metal = 0x58636b,
+    black = 0x1c2628,
+    brass = 0xda9947,
+    ice = 0x68e6e9;
+  function fitting(
+    rack: T.InstancedMesh,
+    c: number,
+    x: number,
+    y: number,
+    z: number,
+    l: number,
+    w: number,
+    h: number,
+    angle = 0,
+  ) {
+    matrix
+      .makeRotationZ(angle)
+      .scale(size.set(l, w, h))
+      .setPosition(x, y, z);
+    rack.setMatrixAt(rack.count, matrix);
+    rack.setColorAt(rack.count++, paint.setHex(c));
+  }
+  let lastBuild = '';
+  function fittings(g: Game) {
+    const id = JSON.stringify(g.levels) + '/' + [...g.mutations].join();
+    if (lastBuild === id) return;
+    lastBuild = id;
+    turret.count = frame.count = 0;
+    const rank = (key: keyof typeof g.levels) => Math.min(4, g.rank(key));
+    for (const side of [-1, 1]) {
+      // The barrel grows cooling ribs, splitters and a muzzle collimator.
+      for (let i = 0; i < rank('tempo'); i++)
+        fitting(turret, i === 3 ? ice : metal, 18 + i * 3.8, side * 4, 18, 2.4, 5, 3);
+      if (rank('lens')) {
+        fitting(turret, brass, 34, side * 4, 15, 6 + rank('lens'), 3.5, 7);
+        fitting(turret, black, 38, side * 3, 15, 3, 4, 6);
+      }
+      if (rank('arc')) {
+        fitting(turret, metal, 12, side * 18, 10, 19 + rank('arc') * 2, 3.5, 5, side * 0.34);
+        fitting(turret, brass, 23, side * 22, 11, 5, 4, 6, side * 0.34);
+      }
+      if (rank('split')) fitting(turret, ice, 27, side * 6, 17, 9 + rank('split') * 2, 3, 3, side * 0.43);
+      if (rank('blast')) {
+        fitting(turret, black, -3, side * 20, 9, 15, 7, 9);
+        for (let j = 0; j < rank('blast'); j++)
+          fitting(turret, brass, -8 + j * 3.4, side * 21, 14, 2.5, 5, 3);
+      }
+      // Drive upgrades grow aft of the bearing. Shock vanes sit on the outer rail.
+      if (rank('current')) {
+        const l = 14 + rank('current') * 3;
+        fitting(frame, black, -20, side * 10, 3, l, 8, 8, -side * 0.18);
+        fitting(frame, bone, -21, side * 10, 7, l - 4, 7, 4, -side * 0.18);
+        fitting(frame, ice, -20 - l * 0.48, side * 12, 4, 3, 7, 7);
+      }
+      if (rank('surge')) {
+        fitting(frame, metal, -2, side * 23, 1, 24, 6, 8);
+        fitting(frame, bone, -2, side * 25, 5, 17 + 2 * rank('surge'), 4, 6);
+      }
+      for (let i = 0; i < rank('shell'); i++)
+        fitting(frame, bone, (i - 1) * 10, side * 20, 10, 9, 5, 6, (1 - i) * side * 0.4);
+      for (let i = 0; i < rank('frost'); i++)
+        fitting(frame, ice, -8 - i * 3, side * (22 + i), 8, 12, 2.4, 3, -side * 0.75);
+      for (let i = 0; i < rank('tide'); i++) fitting(frame, brass, -21 - i * 3.2, side * 5, 9, 2, 8, 6);
+      if (g.mutations.has('ember')) fitting(turret, 0xb75a28, 27, side * 5, 12, 23, 3, 7);
+      if (g.mutations.has('current')) fitting(frame, black, -24, side * 18, 4, 25, 5, 7, -side * 0.38);
+    }
+    if (rank('mend')) {
+      fitting(frame, metal, -23, 0, 8, 9, 14, 6);
+      fitting(frame, ice, -23, 0, 12, 5, 5 + rank('mend') * 2, 2);
+    }
+    if (g.mutations.has('hunger')) fitting(turret, brass, -17, 0, 15, 4, 14, 4);
+    for (const rack of [frame, turret]) {
+      rack.visible = rack.count > 0;
+      rack.instanceMatrix.needsUpdate = true;
+      if (rack.instanceColor) rack.instanceColor.needsUpdate = true;
+    }
+  }
   function aim(game: Game) {
+    fittings(game);
     for (const { mount, side } of lenses) {
-      mount.visible = game.laser && game.rank('twin') > 0;
+      mount.visible = game.rank('twin') > 0;
       mount.position.y = side * (game.rank('twin') === 2 ? 12 : 8);
     }
     for (const key of Object.keys(kits) as (keyof typeof kits)[]) kits[key].visible = game.rank(key) > 0;
@@ -230,6 +326,10 @@ export function walker(scene: T.Scene) {
     aim,
     dispose() {
       hull.dispose();
+      turret.dispose();
+      frame.dispose();
+      casing.dispose();
+      finish.dispose();
       for (const item of [...materials, ...geometries]) item.dispose();
     },
   };

@@ -1,4 +1,4 @@
-﻿import { salvos, arrivalTime, breachRadius, breachTime, lockTime, type Game } from './game';
+﻿import { shieldUp, salvos, arrivalTime, breachRadius, breachTime, lockTime, type Game } from './game';
 
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -325,6 +325,22 @@ function combatLight(c: Pen, g: Game) {
   }
   for (const e of g.enemies) {
     if (e.kind === 'boss' && e.age < arrivalTime) continue;
+    if (shieldUp(e)) {
+      c.save();
+      c.translate(e.x, e.y);
+      c.rotate(e.heading);
+      c.globalAlpha = Math.min(1, (3.1 - (e.age % 4.8)) * 3);
+      c.strokeStyle = g.theme.light;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(0, 0, 32, -1.2, 1.2);
+      c.stroke();
+      c.lineWidth = 1;
+      c.strokeStyle = '#ffeede';
+      c.stroke();
+      for (const s of [-1, 1]) glow(c, 12, s * 30, 13, g.theme.light);
+      c.restore();
+    }
     if (e.wind > 0) {
       c.save();
       c.translate(e.x, e.y);
@@ -473,6 +489,41 @@ function bubbles(c: Pen, x: number, y: number, age: number, size: number) {
   c.restore();
 }
 export function magnet(c: Pen, g: Game) {
+  for (const drone of g.enemies) {
+    const f = drone.field;
+    if (!f) continue;
+    const live = f.age >= 1.3;
+    c.save();
+    c.translate(f.x, f.y);
+    c.strokeStyle = live ? '#fff4d4' : '#ff6321';
+    c.fillStyle = live ? '#ff4a273f' : '#ff802520';
+    c.fillRect(-65, -59, 130, 118);
+    c.lineWidth = 2;
+    c.setLineDash([6, 4]);
+    c.lineDashOffset = -g.time * 36;
+    c.strokeRect(-65, -59, 130, 118);
+    c.setLineDash([]);
+    c.beginPath();
+    c.moveTo(drone.x - f.x, drone.y - f.y);
+    c.lineTo(0, 0);
+    c.lineWidth = 1;
+    c.stroke();
+    c.globalCompositeOperation = 'lighter';
+    if (live) {
+      for (let i = 0; i < 4; i++) {
+        c.beginPath();
+        for (let j = 0; j < 14; j++)
+          c.lineTo(-65 + 10 * j, (i - 1.5) * 28 + 10 * Math.sin(j * 4 + g.time * 29 + i));
+        c.strokeStyle = i % 2 ? g.theme.light : '#ffae61';
+        c.stroke();
+      }
+    } else {
+      const k = 1 - f.age / 1.3;
+      c.strokeRect(-65 * k, -59 * k, 130 * k, 118 * k);
+    }
+    glow(c, 0, 0, live ? 42 : 19, '#ff6a34');
+    c.restore();
+  }
   if (g.handoff) {
     const h = g.handoff,
       age = g.time - h.at;

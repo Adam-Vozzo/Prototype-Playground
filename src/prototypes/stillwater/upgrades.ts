@@ -49,3 +49,10 @@ export function elapsed(seconds: number) {
     .map((v) => String(v).padStart(2, '0'))
     .join(':');
 }
+
+export const mutations = {
+  ember: ['Furnace', 'Deal 60% more weapon damage.', 'Each hit costs one extra armour plate.'],
+  current: ['Slipstream drive', 'Dash recharges twice as fast.', 'Weapons deal 25% less damage.'],
+  hunger: ['Undercurrent', 'Collect double XP from motes.', 'Walk 20% slower.'],
+} as const;
+export type Mutation = keyof typeof mutations;

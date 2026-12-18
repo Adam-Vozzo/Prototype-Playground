@@ -148,7 +148,20 @@ export function installations(scene: T.Scene) {
   const cutGlass = new T.MeshStandardMaterial({ color: 0x366362, metalness: 0.34, roughness: 0.26 });
   const clock = { value: 0 };
   // Let the submerged portion transmit the moving water behind it.
-  for (const surface of [ceramic, pearl]) {
+  const ink = new T.MeshPhysicalMaterial({
+    color: 0x141820,
+    metalness: 0.35,
+    roughness: 0.23,
+    clearcoat: 0.9,
+  });
+  const gilt = new T.MeshStandardMaterial({
+    color: 0xeec57e,
+    side: T.DoubleSide,
+    metalness: 0.6,
+    roughness: 0.25,
+    emissive: 0x512800,
+  });
+  for (const surface of [ceramic, pearl, ink, gilt]) {
     const previous = surface.onBeforeCompile.bind(surface);
     surface.onBeforeCompile = (shader, renderer) => {
       previous(shader, renderer);
@@ -218,12 +231,15 @@ export function installations(scene: T.Scene) {
       let i = 0;
       for (const s of g.sites) {
         if (Math.abs(s.x - g.bot.x) > 456 || Math.abs(s.y - g.bot.y) > g.h / 2 + 160) continue;
-        const available = !g.claimed.has(s.id);
+        const available = !g.claimed.has(s.id) || g.pact?.site.id === s.id;
         if (s.kind === 'relay') {
           const group = offerings[i++] ?? makeFish();
           group.position.set(s.x, -s.y, 0);
           const body = group.children[1];
 
+          const dark = s.black && (g.mutations.size < 3 || g.handoff?.id === s.id);
+          (body.children[0] as T.Mesh).material = dark ? ink : ceramic;
+          for (const j of [1, 3, 5]) (body.children[j] as T.Mesh).material = dark ? gilt : pearl;
           const release = g.handoff?.id === s.id ? g.handoff : null;
           const age = release ? g.time - release.at : available ? 0 : 2;
           const dive = T.MathUtils.smoothstep(age, 0.17, 1.1);
@@ -231,7 +247,7 @@ export function installations(scene: T.Scene) {
           body.visible = dive < 1;
           const gem = group.children[2];
           const handoff = T.MathUtils.smoothstep(age, 0, 0.38);
-          gem.visible = handoff < 1;
+          gem.visible = handoff < 1 && !release?.declined;
           const a = release?.angle ?? Math.atan2(s.y - g.bot.y, g.bot.x - s.x) + 0.038 * Math.sin(t * 1.4);
           const turn = a + 2.62 * dive;
           const reachBack = 14 * dive;
@@ -260,6 +276,8 @@ export function installations(scene: T.Scene) {
     },
     dispose() {
       for (const a of [
+        ink,
+        gilt,
         crystal.geometry,
         crystal.material,
         fish,
