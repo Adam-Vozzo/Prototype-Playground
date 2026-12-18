@@ -107,20 +107,53 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
     side: T.DoubleSide,
     uniforms: { time: { value: 0 }, heat: { value: 0 } },
     vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 v;uniform float time,heat;
-   void main(){
-    float y=v.y,t=time*13.;
-    float x=(v.x-.5)*2.+.19*y*sin(t+9.*y)+.13*y*sin(t*1.83+14.*y);
-    float noise=.14*sin(14.*x+2.*t-13.*y)+.08*sin(23.*x-t-8.*y);
-    float f=1.-length(vec2(x*1.24,(y-.18)*1.32))+noise*y;
-    float a=smoothstep(.02,.28,f)*smoothstep(.0,.15,y)*(1.-smoothstep(.82,1.,y));
-    vec3 col=mix(vec3(1.,.18,.015),vec3(1.,.88,.34),smoothstep(.25,.88,f));
-    gl_FragColor=vec4(col,a*heat);
-   }`,
+    fragmentShader: `
+    varying vec2 v;
+    uniform float time,heat;
+    float hash(vec2 p){
+      vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+      q+=dot(q,q.yzx+33.33);
+      return fract((q.x+q.y)*q.z);
+    }
+    float noise(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                 mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    void main(){
+      // Coordinates in chassis units, origin at the split in the casing.
+      vec2 p=v*vec2(36.,46.)-vec2(18.,9.);
+      float h=max(0.,p.y);
+      vec2 flow=vec2(p.x*.19,p.y*.13-time*2.6);
+      float drift=noise(flow*.47+time*.18)-.5;
+      float eddy=noise(flow+drift*1.4)*.63+noise(flow*2.35)*.27+noise(flow*5.2)*.1;
+      float x=p.x+drift*(3.+h*.48);
+      float dist=length(vec2(x*.18,p.y*.13));
+      float burn=smoothstep(.02,.72,1.-dist+(eddy-.5)*1.7)*heat;
+      float glow=exp(-.026*dot(p,p))*heat;
+      float smoke=smoothstep(1.,9.,h)*(1.-smoothstep(10.,35.,h))*
+        exp(-x*x/(12.+h*2.))*smoothstep(.18,.8,eddy)*.54;
+      float coal=burn*burn;
+      vec3 light=vec3(1.,.27,.06)*glow*.68+vec3(1.,.31,.055)*burn+
+                 vec3(1.,.74,.45)*coal;
+      float spark=0.;
+      for(int i=0;i<3;i++){
+        float t=time*.82+float(i)*.36;
+        float u=fract(t)*2.5;
+        float dx=(hash(vec2(floor(t),float(i)))-.5)*20.;
+        vec2 d=p-vec2(dx*u,3.+22.*u);
+        d.y*=.56;
+        spark+=exp(-dot(d,d)*1.65)*(1.-smoothstep(.32,1.,u));
+      }
+      float alpha=clamp(smoke+glow*.66+burn+spark,0.,1.);
+      vec3 color=vec3(.09,.095,.1)*smoke+light+spark*vec3(1.,.76,.39);
+      gl_FragColor=vec4(color/max(alpha,.001),alpha);
+    }`,
   });
-  const fire = new T.Mesh(new T.PlaneGeometry(12, 18), flame);
+  const fire = new T.Mesh(new T.PlaneGeometry(36, 46), flame);
   head.add(fire);
-  fire.position.set(0, 16, 14.6);
+  fire.position.set(0, 29, 14.6);
   const target = new T.Vector3(),
     orient = new T.Quaternion(),
     spin = new T.Quaternion(),
@@ -141,8 +174,7 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
     fire.visible = g.hp <= 3;
     flame.uniforms.time.value = g.time;
     flame.uniforms.heat.value = 0.68 + 0.32 * g.limp;
-    fire.scale.setScalar(0.65 + 0.46 * g.limp + 0.09 * Math.sin(17 * g.time));
-    copper.emissive.setRGB(1, 0.12, 0.005).multiplyScalar(g.limp * (0.9 + 0.38 * Math.sin(g.time * 14)));
+    copper.emissive.setRGB(1, 0.12, 0.005).multiplyScalar(g.limp * (0.35 + 0.13 * Math.sin(g.time * 14)));
     head.updateWorldMatrix(true, false);
     plates.forEach((plate, i) => {
       const { mesh, home, rotation, velocity, from, axis, angle } = plate;
