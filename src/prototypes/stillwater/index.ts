@@ -314,10 +314,6 @@ export const mount: MountFn = (root, { signal }) => {
       if (boss) {
         atHeight(45);
         wave(c, e.x, e.y, 14, '#ff764c', t * 2, 0.93);
-        c.fillStyle = '#fff';
-        c.fillRect(e.x - 55, e.y - 70, 110, 5);
-        c.fillStyle = '#e64430';
-        c.fillRect(e.x - 55, e.y - 70, (110 * e.hp) / e.max, 5);
         c.restore();
       }
     }
@@ -360,7 +356,9 @@ export const mount: MountFn = (root, { signal }) => {
             : game.wave === 3
               ? game.drop
                 ? 'Core recovered'
-                : 'Boss encounter'
+                : boss
+                  ? Math.ceil((100 * boss.hp) / boss.max) + '% integrity'
+                  : 'Boss encounter'
               : 'Upgrade relay' + (dest ? ' · ' + range + ' m' : '');
       if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
