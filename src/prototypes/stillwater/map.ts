@@ -1,14 +1,4 @@
-﻿import { wave } from './effects';
-import type { Game } from './game';
-export function landmarks(c: CanvasRenderingContext2D, g: Game, t: number) {
-  for (const s of g.sites) {
-    if (Math.abs(s.x - g.bot.x) > 430 || Math.abs(s.y - g.bot.y) > g.h / 2 + 130) continue;
-    if (s.kind === 'garden' || g.claimed.has(s.id)) continue;
-    const r = s.r,
-      relay = s.kind === 'relay';
-    wave(c, s.x, s.y, r + 9 + 2 * Math.sin(t * 3), relay ? '#ffdb79' : '#99ffec', t * 0.52, 0.84);
-  }
-}
+﻿import type { Game } from './game';
 export function beacon(c: CanvasRenderingContext2D, g: Game) {
   const s = g.destination;
   if (!s || g.wave === 3) return;

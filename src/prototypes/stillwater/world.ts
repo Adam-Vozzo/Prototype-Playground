@@ -1,108 +1,141 @@
 ﻿import type { Point } from './game';
-export type Site = Point & { id: string; kind: 'garden' | 'relay' | 'cache'; r: number; angle: number };
+export type Site = Point & { id: string; kind: 'relay' | 'cache'; r: number };
 export type Wall = Point & { w: number; h: number };
-// Four garden bays flank two crossing aisles. Keep a full walker stride
+// Keep a full walker stride
 // clear on either side of each freestanding partition, even across cells.
 const size = 810;
-const mid = size / 2;
+
 function hash(x: number, y: number, seed: number) {
   let s = seed ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663);
   s = Math.imul(s ^ (s >>> 16), 0x7feb352d);
   return (s ^ (s >>> 15)) >>> 0;
 }
-// One installation per district. A second, independent grid controls repair docks.
-function chosen(x: number, y: number, n: number, seed: number) {
-  const a = Math.floor(x / n),
-    b = Math.floor(y / n);
-  return hash(a, b, seed) % (n * n) === (y - b * n) * n + x - a * n;
+function court(col: number, row: number, seed: number) {
+  const walls: Wall[] = [];
+  const x = col * size,
+    y = row * size,
+    s = hash(col, row, seed),
+    home = !row && !col;
+  // Each junction belongs to its southeast room. Its arms stop at
+  // least 140 units from the centre line of the neighbouring aisle.
+  function wall(u: number, v: number, w: number, height: number) {
+    walls.push({ x: x + u, y: y + v, w, h: height });
+  }
+  const west = 160 + ((s >>> 4) % 81),
+    east = 160 + ((s >>> 12) % 81);
+  const north = 160 + ((s >>> 16) % 81),
+    south = 160 + ((s >>> 20) % 81);
+  const junction = (s >>> 8) % 5;
+  wall(-west, -20, west + east, 40);
+  if (junction !== 1) wall(-20, -north, 40, north - 20);
+  if (junction !== 2) wall(-20, 20, 40, south - 20);
+
+  // Rotate complete compositions so adjoining courts share a deliberate
+  // approach while changing the line of sight through each room.
+  const turn = home ? 0 : (s >>> 6) % 4;
+  function partition(u: number, v: number, w: number, height: number) {
+    for (let j = 0; j < turn; j++) [u, v, w, height] = [size - v - height, u, height, w];
+    wall(u, v, w, height);
+  }
+  switch (home ? 0 : (s >>> 11) % 9) {
+    case 0: // Arrival court, open centre and two staggered approaches.
+      partition(359, 72, 52, 178);
+      partition(520, 366, 218, 52);
+      partition(155, 550, 180, 44);
+      break;
+    case 1: // L-shaped loggia.
+      partition(381, 110, 48, 319);
+      partition(429, 381, 255, 48);
+      break;
+    case 2: // Split gallery, offset entrances.
+      partition(90, 381, 394, 48);
+      partition(381, 562, 48, 182);
+      break;
+    case 3: // Four independent piers.
+      partition(377, 112, 56, 128);
+      partition(377, 570, 56, 128);
+      partition(112, 377, 128, 56);
+      partition(570, 377, 128, 56);
+      break;
+    case 4: // Two galleries with a central firing lane.
+      partition(215, 266, 380, 50);
+      partition(215, 494, 380, 50);
+      break;
+    case 5: // Long screen with flanking passages.
+      partition(385, 140, 40, 530);
+      break;
+    case 6: // Broad reflecting pool with paired fins at opposite gates.
+      partition(72, 385, 148, 40);
+      partition(590, 385, 148, 40);
+      break;
+    case 7: // Two offset corners frame a diagonal crossing.
+      partition(172, 180, 225, 48);
+      partition(172, 228, 48, 154);
+      partition(413, 582, 225, 48);
+      partition(590, 428, 48, 154);
+      break;
+    case 8: // Quiet court with a pair of short screens.
+      partition(250, 142, 44, 194);
+      partition(516, 474, 44, 194);
+      break;
+  }
+  return walls;
 }
+
 export function sectors(p: Point, h: number, seed: number) {
-  const sites: Site[] = [],
-    walls: Wall[] = [];
+  const walls: Wall[] = [],
+    sites: Site[] = [];
+  const cache = new Map<string, Wall[]>();
+  function room(i: number, j: number) {
+    const key = i + ',' + j;
+    if (!cache.has(key)) cache.set(key, court(i, j, seed));
+    return cache.get(key)!;
+  }
   const cx = Math.floor(p.x / size),
     cy = Math.floor(p.y / size);
-  for (let row = cy - 6; row <= cy + 6; row++)
-    for (let col = cx - 6; col <= cx + 6; col++) {
-      const id = col + ',' + row,
-        s = hash(col, row, seed),
-        x = col * size,
-        y = row * size;
-      const home = !row && !col;
-      const relay = !home && chosen(col, row, 3, seed);
-      const cache = !home && chosen(col, row, 5, seed ^ 4321);
-      const corner = (s >>> 7) % 4;
-      for (let i = 0; i < 4; i++) {
-        const n = (i + corner) % 4;
-        const kind =
-          i === 0 && relay
-            ? 'relay'
-            : i === 1 && cache
-              ? 'cache'
-              : i === 2 || (i === 3 && s % 3 === 0)
-                ? 'garden'
-                : null;
-        if (kind)
-          sites.push({
-            id: id + ':' + i,
-            x: x + (n % 2 ? 609 : 201),
-            y: y + (n > 1 ? 609 : 201),
-            kind,
-            r: kind === 'garden' ? 58 + (s % 17) : 49,
-            angle: s % 12,
-          });
+  for (let j = cy - 4; j <= cy + 4; j++)
+    for (let i = cx - 3; i <= cx + 3; i++) {
+      if (Math.abs((i + 0.5) * size - p.x) < 1900 && Math.abs((j + 0.5) * size - p.y) < h / 2 + 1700)
+        walls.push(...room(i, j));
+    }
+  // The floor districts, rather than the camera, own installation locations.
+  const col = Math.floor((p.x + 877.5) / 1620),
+    row = Math.floor((p.y + 367.2) / 1468.8);
+  for (let j = row - 3; j <= row + 3; j++)
+    for (let i = col - 3; i <= col + 3; i++) {
+      const district = hash(i, j, seed);
+      const relay = (i + j) % 2 === 0;
+      const spa =
+        hash(Math.floor(i / 3), Math.floor(j / 2), seed ^ 4321) % 6 ===
+        (((i % 3) + 3) % 3) + 3 * (((j % 2) + 2) % 2);
+      if (!relay && !spa) continue;
+      const x = 1620 * i - 877.5,
+        y = 1468.8 * j - 367.2;
+      const floors = gallery(i, j, seed);
+      function place(kind: Site['kind']) {
+        const pool = kind === 'cache';
+        // Visit all panel centres in a stable, shuffled order.
+        for (let k = 0; k < 144; k++) {
+          const index = ((district % 144) + 53 * k) % 144;
+          const a = index % 12,
+            b = Math.floor(index / 12);
+          const q = { x: x + 67.5 + 135 * a, y: y + 122.4 * (b + 0.5) };
+          if (Math.hypot(q.x - 300, q.y - 400) < 345) continue;
+          const wood = floors.some((f) => block(q, f, 1));
+          if (wood !== pool) continue;
+          const u = Math.floor(q.x / size),
+            v = Math.floor(q.y / size);
+          let clear = true;
+          for (let m = v - 1; m <= v + 1 && clear; m++)
+            for (let n = u - 1; n <= u + 1 && clear; n++)
+              if (room(n, m).some((w) => block(q, w, pool ? 115 : 128))) clear = false;
+          if (!clear) continue;
+          sites.push({ ...q, kind, id: i + ',' + j + ':' + kind, r: pool ? 54 : 55 });
+          return;
+        }
       }
-      if (Math.abs(x + mid - p.x) > 1700 || Math.abs(y + mid - p.y) > h / 2 + 1450) continue;
-      // Each junction belongs to its southeast room. Its arms stop at
-      // least 140 units from the centre line of the neighbouring aisle.
-      function wall(u: number, v: number, w: number, height: number) {
-        walls.push({ x: x + u, y: y + v, w, h: height });
-      }
-      const west = 160 + ((s >>> 4) % 81),
-        east = 160 + ((s >>> 12) % 81);
-      const north = 160 + ((s >>> 16) % 81),
-        south = 160 + ((s >>> 20) % 81);
-      const junction = (s >>> 8) % 5;
-      wall(-west, -20, west + east, 40);
-      if (junction !== 1) wall(-20, -north, 40, north - 20);
-      if (junction !== 2) wall(-20, 20, 40, south - 20);
-
-      // Rotate complete compositions so adjoining courts share a deliberate
-      // approach while changing the line of sight through each room.
-      const turn = home ? 0 : (s >>> 6) % 4;
-      function partition(u: number, v: number, w: number, height: number) {
-        for (let j = 0; j < turn; j++) [u, v, w, height] = [size - v - height, u, height, w];
-        wall(u, v, w, height);
-      }
-      switch (home ? 0 : (s >>> 11) % 7) {
-        case 0: // Arrival court, open centre and two staggered approaches.
-          partition(382, 72, 46, 172);
-          partition(548, 382, 190, 46);
-          break;
-        case 1: // L-shaped loggia around a garden.
-          partition(381, 110, 48, 319);
-          partition(429, 381, 255, 48);
-          break;
-        case 2: // Split gallery, offset entrances.
-          partition(90, 381, 394, 48);
-          partition(381, 562, 48, 182);
-          break;
-        case 3: // Four independent piers.
-          partition(377, 112, 56, 128);
-          partition(377, 570, 56, 128);
-          partition(112, 377, 128, 56);
-          partition(570, 377, 128, 56);
-          break;
-        case 4: // Central plinth with a clear circulation loop.
-          partition(339, 339, 132, 132);
-          break;
-        case 5: // Long screen with flanking passages.
-          partition(385, 140, 40, 530);
-          break;
-        case 6: // Broad reflecting pool with paired fins at opposite gates.
-          partition(72, 385, 148, 40);
-          partition(590, 385, 148, 40);
-          break;
-      }
+      if (relay) place('relay');
+      if (spa) place('cache');
     }
   return { sites, walls };
 }
@@ -125,15 +158,20 @@ export function galleries(p: Point, h: number, seed: number) {
   const rows = Math.ceil(h / 2937.6) + 1;
   for (let j = row - rows; j <= row + rows; j++)
     for (let i = col - 1; i <= col + 1; i++) {
-      const s = hash(i, j, seed);
-      const home = i === 0 && j === 0;
-      const x = i * 1620 - 877.5,
-        y = j * 1468.8 - 367.2;
-      const width = (home ? 6 : 4 + (s % 4)) * 135;
-      const length = (home ? 8 : 6 + ((s >>> 4) % 4)) * 122.4;
-      const west = home || !!(s & 256);
-      floors.push({ x: west ? x : x + 1620 - width, y: y + 244.8, w: width, h: length });
-      if (home || s % 3 !== 0) floors.push({ x, y, w: 1620, h: 244.8 });
+      floors.push(...gallery(i, j, seed));
     }
+  return floors;
+}
+function gallery(i: number, j: number, seed: number) {
+  const floors: Wall[] = [];
+  const s = hash(i, j, seed);
+  const home = i === 0 && j === 0;
+  const x = i * 1620 - 877.5,
+    y = j * 1468.8 - 367.2;
+  const width = (home ? 6 : 4 + (s % 4)) * 135;
+  const length = (home ? 8 : 6 + ((s >>> 4) % 4)) * 122.4;
+  const west = home || !!(s & 256);
+  floors.push({ x: west ? x : x + 1620 - width, y: y + 244.8, w: width, h: length });
+  if (home || s % 3 !== 0) floors.push({ x, y, w: 1620, h: 244.8 });
   return floors;
 }

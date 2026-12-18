@@ -5,7 +5,7 @@ import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
 import { icon } from '../../lib/icon';
 import { useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
-import { landmarks, beacon } from './map';
+import { beacon } from './map';
 import { Game } from './game';
 import { makeStage } from './rig';
 
@@ -286,7 +286,7 @@ export const mount: MountFn = (root, { signal }) => {
     }
 
     breaches(under, game);
-    if (game.state !== 'intro') landmarks(under, game, t);
+
     // Project effects on the same horizontal plane as the corresponding 3D object.
     function atHeight(z: number) {
       const scale = stage.scaleAt(z);

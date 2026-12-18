@@ -1,297 +1,324 @@
-﻿import { quartz } from './crystal';
-import { surfaceMaps } from './scans';
-import * as T from 'three';
+﻿import * as T from 'three';
+import { quartz } from './crystal';
+import { reflectedLight } from './optics';
 import type { Game } from './game';
 
 const tau = Math.PI * 2;
-const V = T.Vector3;
-// Batch the small parts of each model into a single coloured mesh.
-function model() {
+// A single continuous pearl and vermilion body, arched up out of the water.
+// The nose is the contact point for the lower termination of the quartz.
+function offering() {
   const xyz: number[] = [],
-    rgb: number[] = [];
-  function add(geo: T.BufferGeometry, tint: number, shade = 1) {
-    const pos = geo.getAttribute('position'),
-      index = geo.getIndex(),
-      color = new T.Color(tint).multiplyScalar(shade);
-    for (let i = 0; i < (index?.count ?? pos.count); i++) {
-      const j = index ? index.getX(i) : i;
-      xyz.push(pos.getX(j), pos.getY(j), pos.getZ(j));
-      rgb.push(color.r, color.g, color.b);
-    }
-    geo.dispose();
-  }
-  function disk(r: number, z: number, h: number, color: number, bevel = 0) {
-    add(new T.CylinderGeometry(r - bevel, r, h, 64).rotateX(Math.PI / 2).translate(0, 0, z), color);
-  }
-  function band(r: number, z: number, w: number, color: number, angle = 0, length = tau) {
-    add(
-      new T.TorusGeometry(r, w, 6, Math.max(6, Math.ceil((72 * length) / tau)), length)
-        .rotateZ(angle)
-        .translate(0, 0, z),
-      color,
-    );
-  }
-  function finish() {
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
-    geo.computeVertexNormals();
-    return geo;
-  }
-  return { add, disk, band, finish };
-}
-
-function courtyard(seed: number, evergreen: boolean) {
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    return (seed >>> 0) / 4294967296;
-  }
-  const { add, disk, band, finish } = model();
-  disk(62, 5, 7, 0x323932);
-  disk(64, 10, 6, 0xb8ac8b, 1);
-  band(62, 13, 1.3, 0xe2cb98);
-  for (const [x, y, r] of [
-    [-17, 2, 22],
-    [5, -12, 14],
-    [-12, 20, 11],
-    [29, -15, 7],
-    [-35, -12, 9],
-  ]) {
-    const rock = new T.DodecahedronGeometry(r, 1);
-    const points = rock.getAttribute('position');
-    for (let i = 0; i < points.count; i++) {
-      const k = 1 + 0.15 * Math.sin(points.getX(i) * 0.34 + points.getZ(i) * 0.27);
-      points.setXYZ(i, points.getX(i) * k, points.getY(i) * k, points.getZ(i) * k);
-    }
-    add(
-      rock
-        .scale(1, 0.77, 0.83)
-        .rotateZ(r)
-        .translate(x, y, 14 + r * 0.24),
-      0x534f43,
-    );
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.4,
-        d = r * 0.84 * random();
-      add(
-        new T.IcosahedronGeometry(r * (0.14 + 0.17 * random()))
-          .scale(1, 0.87, 0.6)
-          .translate(x + d * Math.cos(a), y + d * Math.sin(a), 14 + r * 0.97 - d * 0.45),
-        0x697334,
-        0.52 + 0.5 * random(),
-      );
-    }
-  }
-  function branch(a: T.Vector3, b: T.Vector3, r: number, end: number) {
-    const v = b.clone().sub(a),
-      centre = a.clone().lerp(b, 0.5);
-    const stick = new T.CylinderGeometry(end, r, v.length() + 0.6, 7);
-    stick.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), v.normalize()));
-    add(stick.translate(centre.x, centre.y, centre.z), 0x493629);
-  }
-  const root = new V(8, 5, 13),
-    fork = new V(1, 9, 32);
-  branch(root, fork, 5.5, 3.5);
-  const colors = evergreen
-    ? [0x405337, 0x677236, 0x768344, 0xa4a856]
-    : [0x66190f, 0x932111, 0xb23812, 0xe06c23];
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.4,
-      reach = i === 7 ? 8 : 21 + random() * 20;
-    const joint = new V(4 + reach * 0.55 * Math.cos(a), 6 + reach * 0.55 * Math.sin(a), 32 + random() * 12);
-    branch(fork, joint, 2.8, 1.6);
-    for (let j = -1; j <= 1; j++) {
-      const angle = a + j * 0.42;
-      const end = new V(reach * Math.cos(angle), reach * Math.sin(angle), joint.z + 5 + random() * 9);
-      branch(joint, end, 1.36, 0.45);
-      for (let k = 0; k < 56; k++) {
-        const u = k * 2.4,
-          dist = Math.sqrt(random()),
-          r = dist * 13;
-        const x = end.x + r * Math.cos(u) + 5,
-          y = end.y + r * Math.sin(u) + 3,
-          z = end.z + 8 * (1 - dist) + random() * 5;
-        const size = 1.5 + random() * 2;
-        // Folded leaves catch a different highlight on either side of the midrib.
-        const leaf = new T.BufferGeometry();
-        leaf.setAttribute(
-          'position',
-          new T.Float32BufferAttribute(
-            [0, -1, 0, 0.52, 0, 0.26, 0, 1.35, 0, 0, -1, 0, 0, 1.35, 0, -0.52, 0, 0.26],
-            3,
-          ),
+    colors: number[] = [],
+    faces: number[] = [];
+  const sections = [
+    [45, 0, 18, 1],
+    [42, 0, 17, 6],
+    [34, 0, 15, 11],
+    [23, 0, 11, 13],
+    [10, 2, 6, 12],
+    [0, 6, 2, 10],
+    [-13, 9, 0, 7],
+    [-25, 8, -2, 3.4],
+    [-29, 6, -3, 3],
+  ];
+  const n = 32;
+  const color = new T.Color();
+  for (let i = 0; i < sections.length - 1; i++)
+    for (let k = 0; k < 5; k++) {
+      const f = k / 5,
+        j = i * 5 + k;
+      const [x, y, z, r] = sections[i].map((v, m) => v + (sections[i + 1][m] - v) * f);
+      for (let u = 0; u < n; u++) {
+        const a = (tau * u) / n;
+        const dx = y + r * Math.cos(a),
+          dz = z + 0.84 * r * Math.sin(a);
+        xyz.push(x, dx, dz);
+        const patch =
+          Math.sin(x * 0.235 + dx * 0.11) +
+          0.6 * Math.cos(dx * 0.44 + x * 0.12) +
+          0.28 * Math.sin(0.69 * x + dx);
+        color.setHex(patch > 0.17 && x < 39 ? 0xca3515 : 0xf5e5c4);
+        color.multiplyScalar(
+          (0.69 + 0.27 * Math.sin(a)) *
+            (0.86 + 0.11 * Math.sin(x * 2.7 + Math.cos(a * 9)) + 0.08 * Math.cos(a * 16)),
         );
-        add(
-          leaf
-            .scale(size, size, size)
-            .rotateX(random() - 0.6)
-            .rotateZ(u + random())
-            .translate(x, y, z),
-          colors[Math.floor(random() * 4)],
-          0.6 + random() * 0.54,
-        );
+        colors.push(...color.toArray());
+        if (j) {
+          const b = j * n + u,
+            c = j * n + ((u + 1) % n);
+          faces.push(b, c, b - n, c, c - n, b - n);
+        }
       }
     }
-  }
-  return finish();
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geo.setIndex(faces);
+  geo.computeVertexNormals();
+  return geo;
+}
+function fin(points: number[][]) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
+  const index = [];
+  for (let j = 1; j + 1 < points.length; j++) index.push(0, j, j + 1);
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
 }
 
-function station(repair: boolean, active: boolean) {
-  const { add, disk, band, finish } = model();
-  const trim = repair ? 0xbccbc2 : 0xbe9050;
-  disk(49, 3.5, 3, 0x263330);
-  disk(48, 6, 3, trim, 1.2);
-  disk(44, 7.5, 1, 0x303e3e);
-  band(42, 8, 1.1, trim);
-  disk(37, 8, 2, 0x667575);
-  disk(31, 9, 2, 0x192827);
-  for (let i = 0; i < 12; i++) {
-    const a = (i * tau) / 12;
-    band(36, 9, 3, trim, a, 0.46);
-    add(new T.BoxGeometry(10, 1.5, 2).translate(37, 0, 9).rotateZ(a), 0x212c2d);
-  }
-  disk(26, 10, 3, repair ? 0xe1e4d5 : 0x4f4434, 2);
-  if (repair) {
-    for (const a of [0, Math.PI / 2])
-      add(new T.BoxGeometry(32, 10, 2).rotateZ(a).translate(0, 0, 12), active ? 0x088674 : 0x64736b);
-  } else {
-    for (let i = 0; i < 3; i++) {
-      const a = (i * tau) / 3;
-      add(new T.BoxGeometry(16, 7, active ? 9 : 3).translate(24, 0, active ? 14 : 10).rotateZ(a), trim);
-    }
-  }
-  return finish();
-}
-function sandBed() {
-  const maps = surfaceMaps('sand');
-  const material = new T.MeshStandardMaterial({ color: 0xd3b787, roughness: 1, vertexColors: true });
-  maps.apply(material);
-  material.normalScale.set(1.7, 1.7 * maps.normalY);
-  // Preserve individual light and dark grains as the scan mips down.
-  material.onBeforeCompile = (shader) => {
+export function installations(scene: T.Scene) {
+  const crystal = quartz(),
+    fish = offering();
+  const ceramic = new T.MeshPhysicalMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.26,
+    clearcoat: 0.64,
+  });
+  const pearl = new T.MeshStandardMaterial({
+    color: 0xe9cfa6,
+    side: T.DoubleSide,
+    roughness: 0.26,
+    transparent: true,
+    opacity: 0.79,
+  });
+  pearl.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'varying vec2 bedPoint;\n' +
+      'varying vec2 finPoint;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        `
-    #include <begin_vertex>
-    bedPoint=position.xy;
-   `,
+        '#include <begin_vertex>\nfinPoint=position.xy;',
       );
     shader.fragmentShader =
-      'varying vec2 bedPoint;\n' +
+      'varying vec2 finPoint;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    vec2 cell=floor(bedPoint*1.85);
-    float grit=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
-    diffuseColor.rgb*=.79+.31*grit-.22*step(.967,grit);
-   `,
+        '#include <color_fragment>\ndiffuseColor.rgb*=.8+.21*cos(atan(finPoint.y,finPoint.x)*74.);',
       );
   };
-  const bed = new T.RingGeometry(0.001, 61, 128, 60);
-  const pos = bed.getAttribute('position'),
-    uv = bed.getAttribute('uv');
-  const colors: number[] = [];
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      r = Math.hypot(x, y);
-    // Wind-shaped ripples bend around the rocks and taper into the lip.
-    const phase = (x * 0.43 + y + 0.0027 * x * x + 3 * Math.sin(x * 0.09)) * 0.78;
-    const ridge = Math.sin(phase) + 0.24 * Math.sin(2 * phase + 0.8);
-    const falloff = T.MathUtils.smoothstep(61 - r, 0, 7);
-    const grain = Math.sin(x * 81.32 + y * 31.27) * 0.5 + Math.sin(y * 43.82) * 0.5;
-    pos.setZ(i, 13 + falloff * (0.95 + ridge * 0.5 + grain * 0.18));
-    uv.setXY(i, x / 204 + 0.52, y / 204 + 0.5);
-    const tone =
-      (0.66 + 0.31 * falloff) *
-      (0.93 + 0.13 * grain + 0.08 * ridge) *
-      (0.56 + 0.44 * T.MathUtils.smoothstep(r, 13, 39));
-    colors.push(tone, tone * 0.974, tone * 0.94);
-  }
-  bed.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  bed.computeVertexNormals();
-  return {
-    bed,
-    material,
-    dispose() {
-      maps.dispose();
-      material.dispose();
-      bed.dispose();
-    },
-  };
-}
-export function installations(scene: T.Scene) {
-  const gardens = [courtyard(109, false), courtyard(431, true), courtyard(796, false)];
-  const stations = [station(false, false), station(false, true), station(true, false), station(true, true)];
-  const stone = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: T.DoubleSide });
-  const metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.58 });
-  const gold = new T.MeshStandardMaterial({
-    color: 0xffcf63,
-    emissive: 0xff910c,
-    emissiveIntensity: 0.7,
-    metalness: 0.46,
-    roughness: 0.13,
-    flatShading: true,
+  const eye = new T.SphereGeometry(1.85, 12, 8);
+  const pupil = new T.MeshPhysicalMaterial({ color: 0x130e09, roughness: 0.08, clearcoat: 1 });
+  const lobes = fin([
+    [0, 0, 0],
+    [-9, 8, 1],
+    [-25, 14, 2],
+    [-16, 0, 1],
+    [-24, -13, 2],
+    [-8, -8, 0],
+  ]);
+  const flipper = fin([
+    [0, 0, 0],
+    [-5, 11, -2],
+    [-17, 16, -3],
+    [-14, 5, -1],
+    [-9, -1, 1],
+  ]);
+  const lip = new T.LatheGeometry(
+    [
+      [60, 2.5],
+      [60, 5],
+      [58, 8],
+      [55, 8],
+      [54, 5],
+      [54, -6],
+    ].map(([r, z]) => new T.Vector2(r, z)),
+    96,
+  ).rotateX(Math.PI / 2);
+  const bronze = new T.MeshStandardMaterial({
+    color: 0xb6945b,
+    roughness: 0.3,
+    metalness: 0.8,
+    side: T.DoubleSide,
   });
-  const mint = new T.MeshBasicMaterial({ color: 0x83ffe2 });
-  const crystal = quartz();
-  const sand = sandBed();
-  const halo = new T.TorusGeometry(29, 1.4, 8, 56);
-  const pool: T.Group[] = [];
-  function update(g: Game, t: number) {
-    let i = 0;
-    for (const s of g.sites) {
-      if (Math.abs(s.x - g.bot.x) > 455 || Math.abs(s.y - g.bot.y) > g.h / 2 + 160) continue;
-      const garden = s.kind === 'garden',
-        repair = s.kind === 'cache',
-        active = !g.claimed.has(s.id);
-      let group = pool[i++];
-      if (!group) {
-        group = new T.Group();
-        pool.push(group);
-        scene.add(group);
-        const base = new T.Mesh(gardens[0], stone);
-        base.castShadow = base.receiveShadow = true;
-        const bed = new T.Mesh(sand.bed, sand.material);
-        bed.receiveShadow = true;
-        group.add(base, new T.Mesh(crystal.geometry, crystal.material), new T.Mesh(halo, mint), bed);
-      }
-      const [base, gem, ring, bed] = group.children as T.Mesh[];
-      group.position.set(s.x, -s.y, 0);
-      group.rotation.z = garden ? s.angle : 0;
-      group.scale.setScalar(garden ? s.r / 64 : 1);
-      base.material = garden ? stone : metal;
-      base.geometry = garden ? gardens[s.angle % 3] : stations[Number(repair) * 2 + Number(active)];
-      bed.visible = garden;
-      gem.visible = active && s.kind === 'relay';
-      gem.rotation.set(0.98 + 0.09 * Math.sin(t), 0, t * 0.65, 'ZXY');
-      gem.castShadow = true;
-      gem.position.z = 39 + Math.sin(2 * t) * 2;
-      ring.visible = !garden && active;
-      ring.material = repair ? mint : gold;
-      ring.position.z = 10.5;
+  const bowl = new T.LatheGeometry(
+    [
+      [0, 3],
+      [24, 3.6],
+      [33, 5],
+      [41, 8],
+      [47, 13],
+      [50, 18],
+      [52, 19],
+      [56, 18],
+      [58, 14],
+      [60, 4],
+    ].map(([r, z]) => new T.Vector2(r, z)),
+    96,
+  ).rotateX(Math.PI / 2);
+  const glaze = new T.MeshPhysicalMaterial({
+    color: 0x83b3a7,
+    roughness: 0.24,
+    clearcoat: 0.65,
+    side: T.DoubleSide,
+  });
+  const halo = new T.TorusGeometry(50.4, 0.87, 6, 80);
+  const brass = new T.TorusGeometry(55.5, 1.05, 6, 80);
+  const luminous = new T.MeshBasicMaterial({ color: 0xaffff1 });
+  const surface = new T.CircleGeometry(48, 88);
+  const open = new T.PlaneGeometry(132.6, 120);
+  const clock = { value: 0 };
+  function water(spa: boolean) {
+    return new T.ShaderMaterial({
+      uniforms: { clock },
+      defines: { SPA: spa ? 1 : 0 },
+      vertexShader: `
+ varying vec2 coord;
+ void main(){
+ coord=position.xy;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+      fragmentShader: `
+ varying vec2 coord;
+ uniform float clock;
+ ${reflectedLight}
+ void main(){
+ vec2 p=coord;
+ float t=clock;
+ float d=length(p);
+ float wave=sin(p.x*.18+t)+cos(p.y*.22-t*.85);
+ float a=atan(p.y,p.x);
+ float crest=pow(max(0.,cos(d*.51+wave*.55-t*2.7)),9.);
+ float sun=reflectionField(p*3.1+vec2(16.,0.),t,.13)*.68;
+ #if SPA
+ float u=d/48.;
+ float side=smoothstep(.42,1.,u);
+ vec3 col=mix(vec3(.018,.26,.255),vec3(.19,.85,.77),side);
+ col*=1.-.45*smoothstep(.84,1.,u);
+ col*=1.-.23*side*smoothstep(.88,1.,cos(a*56.+wave*.52));
+ col+=vec3(.48,.94,.84)*(sun*.82+crest*.12);
+ for(int i=0;i<5;i++){
+ float angle=float(i)*1.2566;
+ vec2 off=p-vec2(cos(angle),sin(angle))*35.;
+ float radius=mod(t*8.+float(i)*3.7,11.);
+ col+=vec3(.69,.96,1.)*exp(-abs(length(off)-radius)*1.1)*.48*(1.-radius/11.);
+ }
+ #else
+ float edge=min(66.3-abs(p.x),60.-abs(p.y));
+ vec3 col=mix(vec3(.028,.17,.19),vec3(.15,.48,.45),.5+.42*sin(p.y*.047+wave*.23));
+ col+=vec3(.34,.71,.65)*(sun*.84+crest*.14);
+ col*=.35+.65*smoothstep(0.,15.,edge);
+ vec2 axis=vec2(.78,.625);
+ float shadow=length(vec2(dot(p-vec2(4.,-9.),axis)*.33,dot(p-vec2(4.,-9.),vec2(-axis.y,axis.x))));
+ #ifndef EMPTY
+ col*=.48+.52*smoothstep(1.,16.,shadow);
+ #endif
+ col+=vec3(.48,.83,.83)*exp(-abs(edge-3.+wave*.42)*1.9)*.5;
+ #endif
+ col+=vec3(.29,.39,.37)*pow(max(0.,cos((p.x+.62*p.y)*.113+wave*.48)),22.);
+ gl_FragColor=vec4(col,1.);
+ }`,
+    });
+  }
+  const poolWater = water(true),
+    pondWater = water(false),
+    quiet = water(false);
+  quiet.defines.EMPTY = 1;
+  const pools: T.Group[] = [],
+    offerings: T.Group[] = [];
+  function makeSpa() {
+    const group = new T.Group();
+    const waterMesh = new T.Mesh(surface, poolWater);
+    waterMesh.position.z = 13.4;
+    const glow = new T.Mesh(halo, luminous);
+    glow.position.z = 18.8;
+    const rim = new T.Mesh(brass, bronze);
+    rim.position.z = 18.4;
+    group.add(new T.Mesh(lip, bronze), new T.Mesh(bowl, glaze), waterMesh, glow, rim);
+    scene.add(group);
+    pools.push(group);
+    return group;
+  }
+  function makeFish() {
+    const group = new T.Group(),
+      body = new T.Group();
+    const opening = new T.Mesh(open, pondWater);
+    opening.position.z = -6;
+    const mesh = new T.Mesh(fish, ceramic);
+    mesh.castShadow = true;
+    const tail = new T.Mesh(lobes, pearl);
+    tail.position.set(-27, 7, -3);
+    body.add(mesh, tail);
+    for (const side of [-1, 1]) {
+      const dot = new T.Mesh(eye, pupil);
+      dot.position.set(34, side * 9.4, 19.6);
+      const fin = new T.Mesh(flipper, pearl);
+      fin.position.set(21, side * 9, 10);
+      fin.scale.y = side;
+      body.add(dot, fin);
     }
-    pool.forEach((group, index) => (group.visible = index < i));
+    const gem = new T.Mesh(crystal.geometry, crystal.material);
+    gem.scale.setScalar(0.82);
+    gem.rotation.y = 0.76;
+    gem.position.set(49, 0, 35);
+    body.add(gem);
+    group.add(opening, body);
+    scene.add(group);
+    offerings.push(group);
+    return group;
   }
   return {
-    update,
+    update(g: Game, t: number) {
+      clock.value = t;
+      let i = 0,
+        j = 0;
+      for (const s of g.sites) {
+        if (Math.abs(s.x - g.bot.x) > 456 || Math.abs(s.y - g.bot.y) > g.h / 2 + 160) continue;
+        const available = !g.claimed.has(s.id);
+        if (s.kind === 'relay') {
+          const group = offerings[i++] ?? makeFish();
+          group.position.set(s.x, -s.y, 0);
+          const body = group.children[1];
+          const opening = group.children[0] as T.Mesh;
+          opening.material = available ? pondWater : quiet;
+          if (group.userData.site !== s.id) {
+            group.userData.site = s.id;
+            group.userData.last = available ? t : -10;
+          }
+          if (available) group.userData.last = t;
+          const dive = Math.min(1, (t - group.userData.last) * 1.8);
+          body.visible = dive < 1;
+          body.children[6].visible = available;
+          body.position.set(-2 - 8 * dive, 0, 1.1 * Math.sin(t * 2) - 40 * dive * dive);
+          body.rotation.y = dive * 0.56;
+          body.rotation.z = 0.64 + 0.052 * Math.sin(t * 1.4);
+          body.children[1].rotation.z = 0.36 * Math.sin(3 * t);
+          body.children[6].rotation.z = t * 0.54;
+        } else {
+          const group = pools[j++] ?? makeSpa();
+          group.position.set(s.x, -s.y, 0);
+          group.children[3].visible = available;
+          group.children[2].visible = available;
+        }
+      }
+      pools.forEach((g, k) => (g.visible = k < j));
+      offerings.forEach((g, k) => (g.visible = k < i));
+    },
     dispose() {
-      for (const asset of [
-        ...gardens,
-        ...stations,
-        stone,
-        metal,
-        gold,
-        mint,
+      for (const a of [
         crystal.geometry,
         crystal.material,
-        sand,
+        fish,
+        ceramic,
+        pearl,
+        eye,
+        pupil,
+        lobes,
+        flipper,
+        lip,
+        bronze,
+        bowl,
+        glaze,
+        brass,
         halo,
+        luminous,
+        surface,
+        open,
+        pondWater,
+        poolWater,
+        quiet,
       ])
-        asset.dispose();
+        a.dispose();
     },
   };
 }
