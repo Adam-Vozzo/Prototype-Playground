@@ -39,6 +39,8 @@ export function lighting(renderer: T.WebGLRenderer, scene: T.Scene, source: HTML
   const damage = fractureField();
   const uniforms = {
     ...damage.uniforms,
+    openings: { value: Array.from({ length: 4 }, () => new T.Vector4()) },
+    openCount: { value: 0 },
     glints: shots.glints,
     atrium: { value: atrium },
     bedNormal: { value: underTile.normalMap },
@@ -83,6 +85,8 @@ varying vec2 vUv;
 uniform sampler2D damageMap;
 uniform vec4 damageWindow;
 uniform bool hasDamage;
+uniform vec4 openings[4];
+uniform int openCount;
 uniform sampler2D shallows,middle,depths,giMap,atrium;
 uniform sampler2D bedNormal,bedRoughness;
 uniform float bedY,poolDepth;
@@ -126,7 +130,27 @@ vec2 q=mod(pos+vec2(67.5,0.),panel);
 vec2 margin=min(q,panel-q);
 float edge=min(margin.x,margin.y);
 float grain=fract(52.982*fract(dot(floor(pos*1.7),vec2(.06711,.00584))))-.5;
-vec2 wet=glassUV+(n*.54+grain*.85)/extent;
+// An uncovered pane exposes exactly the same pond, including fish and
+// floor coordinates. Only the top interface and its optical depth change.
+float exposed=0.,crest=0.,fishShade=0.;
+for(int i=0;i<4;i++){
+ if(i>=openCount)break;
+ vec2 d=pos-openings[i].xy;
+ if(any(greaterThan(abs(d),panel*.5)))continue;
+ exposed=1.;
+ vec2 axis=openings[i].zw;
+ vec2 offset=d-vec2(5.,8.);
+ vec2 fish=vec2(dot(offset,axis)*.39,dot(offset,vec2(-axis.y,axis.x)));
+ fishShade=exp(-dot(fish,fish)*.003)*dot(axis,axis);
+ vec2 delta=d-axis*11.;
+ float r=length(delta)+.78*n.x+.38*n.y;
+ float phase=r*.43-clock*3.1+.55*sin(d.y*.14+clock)+.24*n.x;
+ float ripple=sin(phase)*smoothstep(2.,13.,r)*(1.-smoothstep(22.,70.,r));
+ ripple*=mix(.24,1.,dot(axis,axis));
+ crest=pow(max(0.,ripple),5.);
+ n+=delta/max(1.,r)*ripple*1.25;
+}
+vec2 wet=glassUV+(n*(.54+.52*exposed)+grain*.85*(1.-exposed))/extent;
 vec2 relative=pos-origin-extent*.5;
 vec2 tilt=vec2(0.);
 float cut=0.,rim=0.,back=0.;
@@ -157,15 +181,15 @@ wake=max(wake,exp(-dot(d,d)/(5300.+age*2900.))*(1.-age*age));
 }
 // The glass scatters light over a wider area for deeper fish. Keep the
 // sunlit wake clear enough to reveal individual scales and fins.
-vec4 shallow=textureLod(shallows,wet,1.13-.78*wake);
-vec4 mid=textureLod(middle,wet+n*.45/extent,1.61-.52*wake);
-vec4 deep=textureLod(depths,wet+n*.96/extent,2.23-.25*wake);
+vec4 shallow=textureLod(shallows,wet,max(0.,1.13-.78*wake-exposed));
+vec4 mid=textureLod(middle,wet+n*.45/extent,1.61-.52*wake-.87*exposed);
+vec4 deep=textureLod(depths,wet+n*.96/extent,2.23-.25*wake-.78*exposed);
 float polish=.25;
 #if SW_POOL
 // The 4 m pool scan is below the entire school. Perspective shifts the grout
 // relative to the fixed glass panels. Water and frost diffuse the fine relief.
 vec2 bed=(poolPos+relative*poolDepth+n*1.64)*vec2(1.,-1.)/720.;
-float blur=2.24-.86*wake;
+float blur=2.24-.86*wake-1.14*exposed;
 vec3 stone=textureLod(atrium,bed,blur).rgb;
 float luma=dot(stone,vec3(.25,.6,.15));
 vec3 base=mix(stone*vec3(.47,.65,.66)+vec3(.066,.111,.121),vec3(.39,.516,.50),.28-.18*wake);
@@ -187,7 +211,7 @@ base=mix(base,stone,.23);
 vec2 floorPos=poolPos+relative*poolDepth+n*1.64;
 float web=tileLight(floorPos);
 float focus=.55+.45*sin(floorPos.x*.014+floorPos.y*.022+clock*.42);
-base+=vec3(1.,.97,.69)*web*(.062+.095*focus+.39*wake)*(.83+.32*polish);
+base+=vec3(1.,.97,.69)*web*(.062+.095*focus+.39*wake+.13*exposed)*(.83+.32*polish);
 vec3 pondColor=base;
 base+=(deep.rgb-pondColor*deep.a)*.36;
 base+=(mid.rgb-pondColor*mid.a)*(.48+.14*wake);
@@ -226,6 +250,13 @@ float reflection=pow(max(0.,cos((pos.x+pos.y*.48)*.018)),12.);
 col+=vec3(.058,.055,.048)*reflection+grain*.038;
 col*=.90+.10*smoothstep(1.,7.,edge);
 col+=.076*exp(-abs(edge-2.)*1.4);
+if(exposed>.5){
+ // Contact shade, mirrored light on the waterline and the koi's wake.
+ col*=vec3(.74,.88,.9)*(.62+.38*smoothstep(1.,15.,edge))*(1.-fishShade*.46);
+ float glint=pow(max(0.,cos(dot(n,vec2(.9,.72))+.23)),18.);
+ float meniscus=exp(-abs(edge-4.8+.38*n.x)*1.85);
+ col+=vec3(.97,1.,.95)*(.19*crest+.086*glint+.28*meniscus)*mix(1.,.46,night);
+}
 
 if(hasDamage){
   vec2 halfRay=tilt-.5*viewSlope-vec2(-.27,-.24);
@@ -414,6 +445,13 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       const openings = g.sites.filter(
         (s) => s.kind === 'relay' && Math.abs(s.x - p.x) < 440 && Math.abs(s.y - p.y) < g.h / 2 + 160,
       );
+      uniforms.openCount.value = Math.min(openings.length, 4);
+      for (let i = 0; i < uniforms.openCount.value; i++) {
+        const s = openings[i],
+          a = Math.atan2(p.y - s.y, p.x - s.x),
+          v = g.claimed.has(s.id) ? 0 : 1;
+        uniforms.openings.value[i].set(s.x, s.y, v * Math.cos(a), v * Math.sin(a));
+      }
       let panels = 0;
       for (let u = Math.floor(x / 135 + 0.5); u * 135 < x + 669; u++) {
         for (let v = Math.floor(y / 122.4); v * 122.4 < y + g.h; v++) {

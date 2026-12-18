@@ -1,4 +1,5 @@
-﻿import { installations } from './installations';
+﻿import { keepOnGlass } from './world';
+import { installations } from './installations';
 import { sentinels } from './sentinel';
 import { walker } from './walker';
 import { lighting } from './lighting';
@@ -52,12 +53,24 @@ export function makeStage(canvas: HTMLCanvasElement) {
     mesh.quaternion.setFromUnitVectors(up, axis.normalize());
   }
   let next = 0;
-  function walk(x: number, y: number, vx: number, vy: number, t: number, dt: number, dash: number) {
+  function walk(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    t: number,
+    dt: number,
+    dash: number,
+    game: Game,
+  ) {
     const speed = Math.hypot(vx, vy);
     body.position.set(x, -y, 19 + Math.sin(t * 3) * 0.65 + Math.min(1, speed / 120) * Math.sin(t * 24) * 1.2);
     const lean = 0.00175 * Math.min(1, 210 / Math.max(speed, 1));
     body.rotation.set(vy * lean, vx * lean, 0);
     const busy = legs.some((l) => l.phase < 1);
+    const opening = game.sites.find(
+      (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
+    );
     let stepped = false;
     legs.forEach(({ dir, foot, knee, links, start, end }, i) => {
       const leg = legs[i],
@@ -83,6 +96,12 @@ export function makeStage(canvas: HTMLCanvasElement) {
         const u = leg.phase;
         p.lerpVectors(start, end, u * u * (3 - 2 * u));
         p.z += Math.sin(Math.PI * u) * 9;
+      }
+      if (opening) {
+        const footXY = { x: p.x, y: -p.y };
+        keepOnGlass(opening, footXY, 6);
+        p.x = footXY.x;
+        p.y = -footXY.y;
       }
       // Intersect two spheres at the knee and select the point toward the outward pole.
       const hip = dir.clone().multiplyScalar(17).applyQuaternion(body.quaternion).add(body.position);
