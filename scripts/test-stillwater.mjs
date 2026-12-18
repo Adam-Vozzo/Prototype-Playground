@@ -295,12 +295,19 @@ function select(g, index) {
   for (const role of ['attack', 'motion']) assert.equal(new Set(g.options[role]).size, 3);
   const attack = g.options.attack[index];
   assert.equal(g.choose('attack', attack), true);
+  assert.equal(g.deselect('attack', g.options.attack[(index + 1) % 3]), false);
+  assert.equal(g.deselect('attack', attack), true);
+  assert.deepEqual(g.picked, {});
+  assert.equal(g.choose('motion', g.options.motion[0]), true);
+  assert.equal(g.deselect('motion', g.options.motion[0]), true);
+  assert.equal(g.choose('attack', attack), true);
   for (const option of g.options.attack) assert.equal(g.choose('attack', option), false);
   tick(g, 60);
   assert.equal(g.picked.attack, attack);
   assert.equal(g.time, before);
   assert.equal(g.state, 'upgrade');
   assert.equal(g.choose('motion', g.options.motion[index]), true);
+  assert.equal(g.deselect('attack', attack), false);
   assert.equal(g.choose('motion', g.options.motion[index]), false);
   assert.equal(g.state, 'play');
 }

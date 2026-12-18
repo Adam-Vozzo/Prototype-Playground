@@ -32,6 +32,8 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
       half.innerHTML = `<small>${game.core ? 'Boss core' : 'Level ' + game.experience.level} &nbsp; / &nbsp; ${label}</small><h2 aria-live="polite">Choose ${game.core ? 'an ability' : 'an upgrade'}</h2><div></div>`;
       half.querySelector('small')!.prepend(icon(role === 'motion' ? Waves : Crosshair, 15));
       const row = half.querySelector('div')!;
+      const heading = half.querySelector('h2')!;
+      const prompt = heading.textContent;
       for (const key of game.options[role]) {
         const tile = document.createElement('button');
         const [name, detail] = upgrades[key];
@@ -58,21 +60,26 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
         tile.innerHTML =
           engraving(key) +
           `<strong>${name}</strong><span>${effect}</span><b>${level ? 'Level ' + (level + 1) : game.core ? 'Equip' : 'Select'}</b>`;
+        const action = tile.querySelector('b')!;
+        const initial = action.textContent;
+        tile.setAttribute('aria-pressed', 'false');
         const confirm = () => {
-          // Captured fingers can still release after another tile locked this half.
-          if (!game.choose(role, key)) return;
-          half.classList.add('locked');
-          tile.classList.add('selected');
-          tile.querySelector('b')!.textContent = 'Chosen';
-          tile.querySelector('b')!.prepend(icon(Check, 14));
-          half.querySelector('h2')!.textContent = 'Waiting for partner';
-          row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+          if (tile.disabled || !tile.isConnected) return;
+          const selecting = game.picked[role] !== key;
+          if (!(selecting ? game.choose(role, key) : game.deselect(role, key))) return;
+          half.classList.toggle('locked', selecting);
+          tile.classList.toggle('selected', selecting);
+          tile.setAttribute('aria-pressed', String(selecting));
+          action.textContent = selecting ? 'Tap to undo' : initial;
+          if (selecting) action.prepend(icon(Check, 14));
+          heading.textContent = selecting ? 'Waiting for partner' : prompt;
+          row.querySelectorAll('button').forEach((b) => (b.disabled = selecting && b !== tile));
           update();
         };
         // A second finger does not always produce a synthetic click on iOS.
         let pointer = -1;
         tile.onpointerdown = (e) => {
-          if (tile.disabled) return;
+          if (tile.disabled || pointer !== -1) return;
           pointer = e.pointerId;
           tile.setPointerCapture(pointer);
         };

@@ -157,6 +157,12 @@ export class Game {
     this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
     if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
   }
+  deselect(role: Role, key: Upgrade): boolean {
+    if (this.state !== 'upgrade' || this.picked[role] !== key) return false;
+    delete this.picked[role];
+    this.sounds.push('select');
+    return true;
+  }
   choose(role: Role, key: Upgrade): boolean {
     if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return false;
     this.picked[role] = key;
