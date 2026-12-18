@@ -3,11 +3,15 @@ import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 const resolve = registerHooks({
   resolve(name, context, next) {
-    return next(['./world', './upgrades', './routes'].includes(name) ? name + '.ts' : name, context);
+    return next(
+      ['./world', './upgrades', './routes', './experience'].includes(name) ? name + '.ts' : name,
+      context,
+    );
   },
 });
 const { Game, lockTime, breachTime, distance } = await import('../src/prototypes/stillwater/game.ts');
 const { block, spaSize } = await import('../src/prototypes/stillwater/world.ts');
+const { Experience, threshold, moteLimit } = await import('../src/prototypes/stillwater/experience.ts');
 resolve.deregister();
 const idle = { x: 0, y: 0 };
 function fresh() {
@@ -16,7 +20,7 @@ function fresh() {
   g.seed = 981;
   g.sectorKey = '';
   g.explore(0);
-  assert.equal(g.enemies.length, 3);
+  assert.equal(g.enemies.length, 0);
   g.enemies = [];
   g.nextPack = Infinity;
   g.spawn = Infinity;
@@ -24,6 +28,91 @@ function fresh() {
 }
 function tick(g, n = 1, move = idle) {
   for (let i = 0; i < n; i++) g.step(1 / 60, move, idle);
+}
+{
+  const g = new Game();
+  g.start();
+  tick(g, 179);
+  assert.equal(g.enemies.length, 0);
+  tick(g, 3);
+  assert.equal(g.enemies.length, 1);
+}
+const colors = new Set();
+for (let cycle = 0; cycle < 5; cycle++) {
+  const g = fresh();
+  g.cycle = cycle;
+  colors.add(g.theme.light);
+  g.spawnBoss();
+  const boss = g.enemies[0];
+  g.bossAttack(boss, 1.3);
+  g.bossAttack(boss, 0.85);
+  if (cycle === 3) assert.equal(g.hostile.length, 12);
+  if (cycle === 4) assert.equal(g.hostile.length, 22);
+}
+assert.equal(colors.size, 5);
+for (const hz of [20, 60, 120]) {
+  const g = fresh();
+  g.damage(1, 1, 0);
+  g.damage(1, -1, 0);
+  for (let i = 0; i < hz; i++) g.step(1 / hz, idle, idle);
+  assert.equal(g.hp, 7);
+  assert(Math.abs(g.bot.x - 315) < 0.01);
+  assert.equal(g.bot.y, 400);
+}
+{
+  const g = fresh();
+  g.levels = { aegis: 1 };
+  g.damage(1, 1, 0);
+  tick(g, 30);
+  assert.equal(g.bot.x, 300);
+}
+// Walk and fire along the glass beside the starting timber gallery.
+for (const hz of [20, 60, 120]) {
+  const g = fresh();
+  g.bot.y = 320;
+  assert(g.add(g.bot.x, g.bot.y, 'manta'));
+  const m = g.enemies[0];
+  const left = { x: -0.65, y: 0 };
+  const fire = { x: 1, y: 0 };
+  for (let i = 0; i < Math.ceil(lockTime * hz) + 1; i++) g.step(1 / hz, left, fire);
+  assert(g.enemies.includes(m) && m.age >= lockTime);
+  assert(!g.onTimber(m) && !g.clearGlass(m));
+  const anchor = { x: m.x, y: m.y };
+  for (let i = 0; i < 1.2 * hz; i++) g.step(1 / hz, left, fire);
+  assert(g.onTimber(g.bot));
+  assert.equal(g.fractures.length, 1);
+  assert.equal(distance(anchor, g.fractures[0]), 0);
+  assert.equal(g.hp, 8);
+}
+{
+  const g = fresh();
+  g.bot.y = 320;
+  assert(g.add(g.bot.x, g.bot.y, 'manta'));
+  for (let i = 0; i < 165; i++) g.step(1 / 60, { x: -1, y: 0 }, { x: 1, y: 0 });
+  assert(g.onTimber(g.bot));
+  const manta = g.enemies[0];
+  tick(g, 300);
+  assert.equal(g.enemies[0], manta);
+  assert(distance(manta, g.bot) < 3 && manta.age < lockTime);
+  assert(!g.sounds.includes('rise') && !g.sounds.includes('breach'));
+  assert.equal(g.fractures.length, 0);
+  for (let i = 0; i < 150 && g.onTimber(g.bot); i++) tick(g, 1, { x: 1, y: 0 });
+  assert(!g.onTimber(g.bot) && !g.onTimber(manta));
+  assert(manta.age >= lockTime && g.sounds.includes('rise'));
+  tick(g, 60);
+  assert.equal(g.fractures.length, 0);
+  tick(g, 5);
+  assert.equal(g.fractures.length, 1);
+  assert.equal(g.hp, 7);
+}
+{
+  // The wall on the same approach at y=400 keeps the bot on glass.
+  const g = fresh();
+  assert(g.add(g.bot.x, g.bot.y, 'manta'));
+  for (let i = 0; i < 275; i++) g.step(1 / 60, { x: -1, y: 0 }, { x: 1, y: 0 });
+  assert(!g.onTimber(g.bot));
+  assert.equal(g.fractures.length, 1);
+  assert.equal(g.hp, 7);
 }
 for (const evade of [true, false]) {
   const g = fresh();
@@ -41,6 +130,9 @@ for (const evade of [true, false]) {
   tick(g, 6);
   assert.equal(g.fractures.length, 1);
   assert.equal(g.hp, evade ? 8 : 7);
+  assert.equal(g.wake?.enemy, m);
+  tick(g, 66);
+  assert.equal(g.wake, null);
   assert.equal(g.enemies.length, 0);
 }
 {
@@ -211,17 +303,55 @@ function select(g, index) {
   g.choose('motion', g.options.motion[index]);
   assert.equal(g.state, 'play');
 }
+{
+  const g = fresh();
+  g.add(450, 400, 'wing');
+  g.enemies[0].hp = 0;
+  tick(g, 60);
+  assert.equal(g.experience.xp, 0);
+  assert.equal(g.experience.motes.length, 1);
+  g.bot.x = 378;
+  tick(g, 8);
+  assert(g.experience.motes[0].flight > 0);
+  tick(g, 28, { x: -1, y: 0 });
+  assert.equal(g.experience.xp, 1);
+  assert.equal(g.experience.motes.length, 0);
+}
+{
+  const xp = new Experience();
+  for (let i = 0; i < 25; i++) xp.drop(idle, 1, 0);
+  assert.deepEqual(
+    xp.motes.map((g) => g.value),
+    [25],
+  );
+  for (let i = 0; i < 35; i++) xp.update(idle, 1 / 60, i / 60);
+  assert(xp.levelUp() && xp.levelUp() && !xp.levelUp());
+  assert.equal(xp.xp, 5);
+  assert.deepEqual([1, 2, 20, 21, 40, 41].map(threshold), [5, 15, 795, 266, 2913, 648]);
+  for (let i = 0; i < moteLimit + 5; i++) xp.drop({ x: i * 200, y: 0 }, 1, 0);
+  assert.equal(xp.motes.length, moteLimit);
+  assert.equal(
+    xp.motes.reduce((n, g) => n + g.value, 0),
+    moteLimit + 5,
+  );
+}
 const g = fresh();
 for (let cycle = 0; cycle < 6; cycle++) {
   assert.equal(g.cycle, cycle);
+  const start = g.time;
   for (let i = 0; i < 2; i++) {
     g.spawn = Infinity;
     g.time = g.nextWave;
     tick(g);
+    assert.equal(g.state, 'play');
+    g.experience.xp = g.experience.cost;
+    tick(g);
     assert(!g.core);
     select(g, i);
   }
-  g.time = g.nextWave;
+  g.time = start + 90 - 2 / 60;
+  tick(g);
+  assert(!g.enemies.some((e) => e.kind === 'boss'));
   tick(g);
   assert.equal(g.wave, 3);
   const boss = g.enemies.find((e) => e.kind === 'boss');
@@ -249,5 +379,5 @@ assert.equal(g.cycle, 0);
 assert.equal(g.time, 0);
 assert.deepEqual(g.levels, {});
 console.log(
-  'Stillwater passed tracking, lock, dodge, glass, auto upgrades, rifle cadence, laser lanes, dash radius, manta immunity, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
+  'Stillwater passed XP, merging, timber pursuit, tracking, lock, dodge, glass, auto upgrades, rifle cadence, laser lanes, dash radius, manta immunity, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
 );

@@ -1,5 +1,6 @@
-﻿import { Routes } from './routes';
-import { upgrades, choices, type Upgrade, type Role } from './upgrades';
+﻿import { Experience } from './experience';
+import { Routes } from './routes';
+import { choices, type Upgrade, type Role } from './upgrades';
 import type { Cue } from './sound';
 import {
   sectors,
@@ -32,6 +33,37 @@ type Enemy = Point & {
   flash: number;
   heavy: boolean;
 };
+const bosses = [
+  { name: 'Curator', light: '#ffac28', order: [1, 0, 2, 3] },
+  { name: 'Harrier', light: '#ff2540', order: [0, 1, 0, 2, 0, 3] },
+  { name: 'Eclipse', light: '#b053ff', order: [2, 1, 2, 3] },
+  { name: 'Compass', light: '#20ff87', order: [4, 0, 4, 3] },
+  { name: 'Cascade', light: '#268aff', order: [5, 2, 5, 0, 3] },
+];
+// Shot count, angular offset, spacing and speed. Warnings draw the same lanes.
+type Salvo = [number, number, number, number];
+const cross: Salvo[] = Array.from({ length: 4 }, (_, i) => [3, (i * Math.PI) / 2, 0.145, 214]);
+const tide: Salvo[] = [
+  [7, 0, 0.32, 232],
+  [8, 0, 0.32, 146],
+  [7, 0, 0.32, 98],
+];
+export function salvos(pattern: number, type: number): Salvo[] {
+  const density = Math.min(type, 2);
+  const n = 12 + 4 * density;
+  switch (pattern) {
+    case 1:
+      return [[5 + 2 * density, 0, 0.21, 184]];
+    case 2:
+      return [[n, 0, (2 * Math.PI) / n, 132]];
+    case 4:
+      return cross;
+    case 5:
+      return tide;
+    default:
+      return [];
+  }
+}
 export const arrivalTime = 1.6;
 function targetable(e: Enemy) {
   return e.hp > 0 && e.kind !== 'manta' && (e.kind !== 'boss' || e.age >= arrivalTime);
@@ -53,9 +85,18 @@ export class Game {
   sites: Site[] = [];
   walls: Wall[] = [];
   cycle = 0;
-  nextWave = 35;
+  nextWave = 30;
+  experience = new Experience();
+  handoff: (Point & { at: number; angle: number; id: string }) | null = null;
+  fishGift: { attack: Upgrade; motion: Upgrade; until: number } | null = null;
   get bossName() {
-    return ['Curator', 'Harrier', 'Eclipse'][this.cycle % 3];
+    return this.theme.name;
+  }
+  get bossType() {
+    return this.cycle % bosses.length;
+  }
+  get theme() {
+    return bosses[this.bossType];
   }
   get waveNumber() {
     return this.cycle * 3 + this.wave + 1;
@@ -138,7 +179,8 @@ export class Game {
     this.noticeTime = 1.7;
     this.state = 'play';
   }
-  damage(amount: number) {
+  impact = { x: 0, y: 0, age: 1 };
+  damage(amount: number, dx = -this.face.x, dy = -this.face.y) {
     if (this.immune > 0 || this.hp <= 0) return;
     if (this.rank('aegis') && this.shield <= 0) {
       this.shield = 1.5 + 6.5 / this.rank('aegis');
@@ -148,6 +190,9 @@ export class Game {
       return;
     }
     this.hp = Math.max(0, this.hp - amount);
+    const angle = dx || dy ? Math.atan2(dy, dx) : Math.atan2(-this.face.y, -this.face.x);
+    const push = amount > 1 ? 22 : 15;
+    this.impact = { x: Math.cos(angle) * push, y: Math.sin(angle) * push, age: 0 };
     this.shake = 7;
     this.sounds.push('hurt');
     this.immune = 0.95;
@@ -222,16 +267,16 @@ export class Game {
   bossAttack(e: Enemy, dt: number) {
     let summon = false;
     const aim = Math.atan2(this.bot.y - e.y, this.bot.x - e.x);
-    const type = this.cycle % 3;
+    const type = this.bossType;
     if (e.wind > 0) {
       e.wind -= dt;
       if (e.wind <= 0) {
         if (e.pattern === 0) {
           e.rush = 0.53;
-          this.ring(e, '#ff6644', 90);
+          this.ring(e, this.theme.light, 90);
         }
-        if (e.pattern === 1) this.volley(e, 5 + 2 * type, e.heading, 0.21, 184);
-        if (e.pattern === 2) this.volley(e, 12 + type * 4, e.heading, (Math.PI * 2) / (12 + type * 4), 132);
+        for (const [count, offset, spacing, speed] of salvos(e.pattern, type))
+          this.volley(e, count, e.heading + offset, spacing, speed);
         if (e.pattern === 3) summon = true;
         e.cool = (e.hp < e.max * 0.45 ? 1.05 : 1.65) / (1 + 0.06 * this.cycle);
       }
@@ -240,11 +285,7 @@ export class Game {
       e.x += Math.cos(e.heading) * dt * 610;
       e.y += Math.sin(e.heading) * dt * 610;
     } else if ((e.cool -= dt) <= 0) {
-      const order = [
-        [1, 0, 2, 3],
-        [0, 1, 0, 2, 0, 3],
-        [2, 1, 2, 3],
-      ][type];
+      const order = this.theme.order;
       e.pattern = order[e.turn++ % order.length];
       e.heading = aim;
       e.wind = 0.82;
@@ -260,6 +301,36 @@ export class Game {
       !this.walls.some((w) => block(p, w, r)) &&
       !this.sites.some((s) => distance(p, s) < r + (s.kind === 'relay' ? 92 : s.r))
     );
+  }
+  onTimber(p: Point) {
+    return this.floors.some((f) => p.x >= f.x && p.x < f.x + f.w && p.y >= f.y && p.y < f.y + f.h);
+  }
+  private stalk(e: Enemy, dt: number) {
+    const p = this.bot;
+    const d = distance(e, p);
+    if (d > 2) e.heading = Math.atan2(p.y - e.y, p.x - e.x);
+    const travel = Math.min(1, (dt * (e.age < 1 ? 355 : 235)) / (d || 1));
+    e.x += travel * (p.x - e.x);
+    e.y += travel * (p.y - e.y);
+    if (e.age >= lockTime) {
+      // Stay in pursuit under timber. Only start the warning clock on glass.
+      if (this.onTimber(p)) {
+        e.age = lockTime - 1e-6;
+        return true;
+      }
+      // The full clearance radius is only for spawning. If a corner or a
+      // dash left the manta under cover, lock onto the walker's glass.
+      if (
+        this.onTimber(e) ||
+        this.walls.some((w) => block(e, w, 1)) ||
+        this.sites.some((s) => s.kind === 'relay' && distance(e, rimPoint(s, e)) < 1)
+      ) {
+        e.x = p.x;
+        e.y = p.y;
+      }
+      this.sounds.push('rise');
+    }
+    return true;
   }
   floors: Wall[] = [];
   bolts: (Point & {
@@ -521,6 +592,7 @@ export class Game {
       this.sectorKey = key;
     }
     this.noticeTime -= dt;
+    if (this.fishGift && this.time >= this.fishGift.until) this.fishGift = null;
     for (const w of this.walls) slide(p, w, 24);
     for (const site of this.sites) {
       const relay = site.kind === 'relay';
@@ -553,9 +625,15 @@ export class Game {
         const attack = choices('attack', false, this.levels)[0];
         const motion = choices('motion', false, this.levels)[0];
         this.applyPair(attack, motion);
-        this.notice =
-          (attack === 'tempo' && this.laser ? 'Laser' : upgrades[attack][0]) + ' + ' + upgrades[motion][0];
-        this.noticeTime = 3;
+        this.noticeTime = 0;
+        this.handoff = {
+          x: site.x,
+          y: site.y,
+          id: site.id,
+          at: this.time,
+          angle: Math.atan2(site.y - p.y, p.x - site.x),
+        };
+        this.fishGift = { attack, motion, until: this.time + 3.6 };
         this.relays++;
       }
     }
@@ -575,16 +653,9 @@ export class Game {
   boost = 1;
   state: 'intro' | 'play' | 'pause' | 'upgrade' | 'lost' = 'intro';
   enemies: Enemy[] = [];
+  wake: { enemy: Enemy; at: number } | null = null;
   fractures: (Point & { at: number })[] = [];
   rings: (Point & { age: number; color: string; r: number })[] = [];
-  constructor() {
-    for (const [x, y] of [
-      [123, 296],
-      [453, 336],
-      [362, 556],
-    ])
-      this.add(x, y, 'wing');
-  }
   add(x: number, y: number, kind: Enemy['kind']) {
     let heading = 0;
     if (kind === 'manta') {
@@ -683,6 +754,8 @@ export class Game {
       return;
     }
     this.time += dt;
+    if (this.wake && this.time - this.wake.at >= 1.05) this.wake = null;
+    if (this.handoff && this.time - this.handoff.at >= 1.4) this.handoff = null;
     this.shield -= dt;
     this.slow -= dt;
     this.dashPulse -= dt;
@@ -694,7 +767,12 @@ export class Game {
     const m = Math.hypot(move.x, move.y);
     if (m > 0.1) this.face = { x: move.x / m, y: move.y / m };
     const dashing = this.dashPulse > 0.42;
+    // Integrate a short impulse separately from steering, before normal collision resolution.
+    const kick = this.impact;
+    const push = Math.exp(-kick.age * 21) * (1 - Math.exp(-dt * 21));
+    kick.age = Math.min(1, kick.age + dt);
     for (const axis of ['x', 'y'] as const) {
+      p[axis] += kick[axis] * push;
       this.v[axis] +=
         ((move[axis] * 155 * this.boost) / Math.max(1, m) - this.v[axis]) * (1 - Math.exp(-16 * dt));
       p[axis] += dt * (dashing ? this.face[axis] * 650 : this.v[axis]);
@@ -703,16 +781,21 @@ export class Game {
     if (dashing && !this.rank('jet') && !this.rings.some((r) => r.r === 27 && r.age < 0.048))
       this.ring(p, '#bafffa', 27);
     this.rings = this.rings.filter((r) => (r.age += dt) < 0.45);
-    if (this.wave < 3 && this.time >= this.nextWave) {
+    if (this.wave < 3 && this.time + 1e-8 >= this.nextWave) {
       this.wave++;
-      this.nextWave += this.cycle ? 30 : 35;
+      this.nextWave += 30;
       if (this.wave === 3) this.spawnBoss();
-      else {
-        this.offer();
-        return;
-      }
     }
-    const pressure = Math.min(1, this.time / 95);
+    const gained = this.experience.update(p, dt, this.time);
+    if (gained) {
+      this.sounds.push('mote');
+      this.burst(p, '#94fff3', Math.min(12, 3 + gained), 0);
+    }
+    if (this.experience.levelUp()) {
+      this.offer();
+      return;
+    }
+    const pressure = Math.min(1, this.time / 90);
     const cap = Math.min(42, 5 + Math.floor(pressure * 24) + this.cycle * 9);
     if (this.time >= this.nextPack && this.enemies.length + 3 <= cap) {
       const size = Math.min(cap - this.enemies.length, 3 + this.wave + this.cycle, 8);
@@ -740,7 +823,7 @@ export class Game {
           : Math.random() * Math.PI * 2;
         const x = Math.cos(heading),
           y = Math.sin(heading);
-        const radius = Math.min(318 / Math.abs(x), (this.h * 0.51) / Math.abs(y));
+        const radius = Math.min(340 / Math.abs(x), (this.h * 0.5 + 40) / Math.abs(y));
         const roll = Math.random();
         const kind = this.cycle && roll < 0.18 ? 'sniper' : this.cycle && roll < 0.39 ? 'dart' : 'wing';
         this.add(p.x + radius * x, p.y + radius * y, kind);
@@ -753,7 +836,7 @@ export class Game {
       b.y += b.dy * dt;
       if ((b.life -= dt) <= 0 || this.walls.some((w) => block(b, w, 4))) return false;
       if (distance(b, p) > 24) return true;
-      this.damage(1);
+      this.damage(1, b.dx, b.dy);
       return false;
     });
     this.trail = this.trail.filter((f) => (f.life -= dt) > 0);
@@ -792,7 +875,14 @@ export class Game {
         manta = e.kind === 'manta';
       if (e.hp <= 0) {
         this.hits++;
-        this.burst(e, '#ff9a42', 17, 4);
+        if (!boss) {
+          const point = { x: e.x, y: e.y };
+          for (const wall of this.walls) slide(point, wall, 10);
+          for (const s of this.sites) if (s.kind === 'relay') keepOnGlass(s, point, 12);
+          const worth = e.heavy ? 5 : e.kind === 'sniper' || e.kind === 'dart' ? 3 : 1;
+          this.experience.drop(point, worth * (1 + this.cycle), this.time);
+        }
+        this.burst(e, this.theme.light, 17, 4);
         this.sounds.push('kill');
         this.freeze = boss ? 0.09 : 0.025;
 
@@ -806,35 +896,24 @@ export class Game {
         return false;
       }
       const d = distance(e, p) || 1;
-      if (!boss && d > this.h * 0.65 + 370) return false;
+      if (!boss && !manta && d > this.h * 0.65 + 370) return false;
       if (boss && before < arrivalTime) {
         if (e.age >= arrivalTime) {
-          this.ring(e, '#ffbf79', 162);
-          this.burst(e, '#ffbe69', 36, 4);
+          this.ring(e, this.theme.light, 162);
+          this.burst(e, this.theme.light, 36, 4);
           this.sounds.push('breach');
         }
         return true;
       }
       if (boss) summon = this.bossAttack(e, dt);
       if (manta) {
-        if (before < lockTime) {
-          const targetAngle = Math.atan2(p.y - e.y, p.x - e.x);
-          const travel = Math.min(d, dt * (e.age < 1 ? 355 : 235));
-          if (d > 2) e.heading = targetAngle;
-          e.x += (travel * (p.x - e.x)) / d;
-          e.y += (travel * (p.y - e.y)) / d;
-          if (e.age >= lockTime) {
-            if (!this.clearGlass(e)) return false;
-            this.sounds.push('rise');
-          }
-          return true;
-        }
+        if (before < lockTime) return this.stalk(e, dt);
         if (e.age < breachTime) return true;
-        if (!this.clearGlass(e)) return false;
+        this.wake = { enemy: e, at: this.time };
         this.fractures.push({ x: e.x, y: e.y, at: this.time });
         this.burst(e, '#adfaff', 24, 3);
         this.sounds.push('breach');
-        if (d < breachRadius) this.damage(1);
+        if (d < breachRadius && !this.onTimber(p)) this.damage(1, p.x - e.x, p.y - e.y);
         return false;
       }
       let speed = boss
@@ -902,7 +981,7 @@ export class Game {
       }
       if (this.trail.some((f) => distance(e, f) < 50)) e.hp -= dt * 68 * this.rank('jet');
       if (e.hp > 0 && distance(e, p) < (boss ? 68 : 35) && this.immune <= 0) {
-        this.damage(boss || e.heavy ? 2 : 1);
+        this.damage(boss || e.heavy ? 2 : 1, p.x - e.x, p.y - e.y);
         if (!boss) return false;
       }
       return true;

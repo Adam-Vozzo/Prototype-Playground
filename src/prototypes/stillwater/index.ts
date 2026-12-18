@@ -1,7 +1,7 @@
-﻿import { selection } from './selection';
-import { elapsed } from './upgrades';
+﻿import { selection, engraving } from './selection';
+import { elapsed, upgrades } from './upgrades';
 import { settings } from './settings';
-import { arrival, jets, breaches, wave, lightShow } from './effects';
+import { magnet, arrival, jets, breaches, wave, lightShow } from './effects';
 import { audio } from './sound';
 import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
 import { icon } from '../../lib/icon';
@@ -19,7 +19,7 @@ export const mount: MountFn = (root, { signal }) => {
   el.className = 'sw';
   const pad = (gun: boolean) => `<div class="sw-pad ${gun ? 'sw-top' : ''}">
 <div class="sw-zone"><div class="sw-hint"><span>Touch here to ${gun ? 'aim' : 'steer'}</span></div><div class="sw-stick"><i></i></div></div>
-<div class="sw-status"><em></em><div class="sw-health"><span></span></div><time></time></div>
+<div class="sw-status"><aside class="sw-gift" aria-live="polite" hidden></aside><em></em><div class="sw-health"><span></span><div class="sw-xp" role="progressbar" aria-label="Experience"></div></div><time></time></div>
 <button class="sw-skill" aria-label="${gun ? 'Prism burst' : 'Dash'}"><b></b></button></div>`;
   el.innerHTML = `<canvas></canvas><canvas></canvas><canvas></canvas>${pad(true)}${pad(false)}
 <button class="sw-pause" aria-label="Pause"></button>
@@ -112,6 +112,8 @@ export const mount: MountFn = (root, { signal }) => {
       skill,
       clock: pad.querySelector('time')!,
       goal: pad.querySelector('em')!,
+      popup: pad.querySelector<HTMLElement>('.sw-gift')!,
+      xp: pad.querySelector<HTMLElement>('.sw-xp')!,
       life: pad.querySelector<HTMLElement>('.sw-health')!,
     };
   });
@@ -308,13 +310,13 @@ export const mount: MountFn = (root, { signal }) => {
         t,
         e.flash > 0,
         e.heavy,
-        boss ? game.cycle % 3 : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
+        boss ? game.bossType : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
         e.age,
       );
       if (boss) {
         atHeight(height);
-        if (e.age < arrivalTime) arrival(c, e.x, e.y, e.age / arrivalTime, game.cycle % 3);
-        else wave(c, e.x, e.y, 14, '#ff764c', t * 2, 0.93);
+        if (e.age < arrivalTime) arrival(c, e.x, e.y, e.age / arrivalTime, game.theme.light);
+        else wave(c, e.x, e.y, 14, game.theme.light, t * 2, 0.93);
         c.restore();
       }
     }
@@ -339,6 +341,9 @@ export const mount: MountFn = (root, { signal }) => {
       c.restore();
     }
     if (game.immune > 0) wave(c, p.x, p.y, 44, '#a8faff', t * 3, Math.min(0.75, game.immune * 3));
+    atHeight(13);
+    magnet(c, game);
+    c.restore();
     atHeight(38);
     lightShow(c, game);
     c.restore();
@@ -347,7 +352,28 @@ export const mount: MountFn = (root, { signal }) => {
     c.restore();
     const time = elapsed(game.time);
     const objective = game.noticeTime > 0 ? game.notice : '';
-    pads.forEach(({ skill, life, goal, clock }, i) => {
+    const progress = Math.min(100, (100 * game.experience.xp) / game.experience.cost);
+    pads.forEach(({ skill, life, goal, clock, popup, xp }, i) => {
+      xp.classList.toggle('charging', game.experience.pulse > 0);
+      if (xp.style.getPropertyValue('--xp') !== progress + '%') {
+        xp.style.setProperty('--xp', progress + '%');
+        xp.setAttribute('aria-valuenow', String(Math.round(progress)));
+      }
+      const gift = game.fishGift;
+      popup.hidden = !gift;
+      if (gift && popup.dataset.id !== String(gift.until)) {
+        popup.dataset.id = String(gift.until);
+        const key = i ? gift.motion : gift.attack;
+        const [title, detail] = upgrades[key];
+        const laser = key === 'tempo' && game.laser;
+        popup.innerHTML =
+          engraving(key) +
+          '<div><strong>' +
+          (laser ? 'Laser' : title) +
+          '</strong><small>' +
+          (laser ? 'Continuous fire' : detail) +
+          '</small></div>';
+      }
       if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
       skill.classList.toggle('sw-cooling', cd > 0);

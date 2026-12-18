@@ -4,6 +4,7 @@ import type { Game } from './game';
 const files = import.meta.glob<string>('./audio/*.mp3', { eager: true, import: 'default', query: '?url' });
 // Level, minimum retrigger interval, pitch variation, maximum audible tail.
 export const mix = {
+  mote: [0.24, 0.065, 0, 0.16],
   shot: [0.27, 0.046, 0.065, 0.19],
   split: [0.29, 0.046, 0.05, 0.21],
   hit: [0.18, 0.045, 0.15, 0.19],
@@ -25,6 +26,7 @@ export const mix = {
 } as const;
 export type Cue = keyof typeof mix;
 const fallback: Record<Cue, number[]> = {
+  mote: [990, 1485, 0.13],
   shot: [970, 110, 0.105],
   split: [1360, 290, 0.13],
   hit: [410, 95, 0.06],

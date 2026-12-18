@@ -3,6 +3,7 @@ import { ArrowLeft, SlidersHorizontal, Volume2, VolumeX, Play, RotateCcw } from 
 import { type audio, type Cue } from './sound';
 
 const labels: Record<Cue, string> = {
+  mote: 'XP mote',
   shot: 'Rifle',
   split: 'Split bolts',
   hit: 'Armour hit',
