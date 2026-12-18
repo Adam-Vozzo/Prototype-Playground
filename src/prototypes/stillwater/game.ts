@@ -178,13 +178,6 @@ export class Game {
     for (const w of this.walls) slide(p, w, 24);
     for (const site of this.sites) {
       const d = distance(site, p);
-      if (site.kind === 'garden') {
-        if (d < site.r + 24 && d > 0) {
-          p.x = site.x + ((p.x - site.x) * (site.r + 24)) / d;
-          p.y = site.y + ((p.y - site.y) * (site.r + 24)) / d;
-        }
-        continue;
-      }
       if (this.claimed.has(site.id) || d > site.r + 16) continue;
       if (site.kind === 'cache' && this.hp === 8) continue;
       this.claimed.add(site.id);
@@ -234,7 +227,7 @@ export class Game {
       if (
         galleries(center, this.h, this.seed).some((w) => block(center, w, r)) ||
         this.walls.some((w) => block(center, w, r)) ||
-        this.sites.some((s) => distance(center, s) < r + s.r) ||
+        this.sites.some((s) => distance(center, s) < r + (s.kind === 'relay' ? 91 : s.r)) ||
         this.enemies.some((e) => e.kind === 'manta' && distance(center, e) < 2 * r)
       )
         return false;

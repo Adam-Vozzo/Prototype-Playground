@@ -1,4 +1,5 @@
-﻿import { fractureField } from './fractures';
+﻿import { masonry } from './masonry';
+import { fractureField } from './fractures';
 import { surfaceMaps } from './scans';
 import { timber } from './timber';
 import { dispersion, reflectedLight, shotLights } from './optics';
@@ -266,7 +267,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       '#include <uv_vertex>',
       `
       #include <uv_vertex>
-      vec3 positionM=(instanceMatrix*vec4(position,1.)).xyz/180.;
+      vec3 positionM=position/180.;
       vec2 stoneUV=abs(normal.z)>.5?positionM.xy:vec2(abs(normal.x)>.5?positionM.y:positionM.x,positionM.z);
       #ifdef USE_MAP
         vMapUv=stoneUV;
@@ -287,7 +288,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
     concrete.color.setScalar(0.55);
   }
   // Warm marble caps pick up the same diagonal daylight as the pond.
-  const warmth = new T.InstancedBufferAttribute(new Float32Array(100), 1);
+
   wallCap.onBeforeCompile = (shader) => {
     marbleUV(shader);
     shader.uniforms.woodTime = wood.clock;
@@ -296,7 +297,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
-    amber=woodAmount;capPos=(instanceMatrix*vec4(transformed,1.)).xy*vec2(1.,-1.);
+    amber=woodAmount;capPos=transformed.xy*vec2(1.,-1.);
     #include <project_vertex>`,
       );
     shader.fragmentShader =
@@ -324,16 +325,45 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
     `,
       );
   };
-  const strip = new T.MeshBasicMaterial({ color: 0xffe6af });
+  const strip = new T.MeshBasicMaterial({ color: 0xffdf95, toneMapped: false });
   const trim = new T.MeshStandardMaterial({ color: 0xa78e60, metalness: 0.86, roughness: 0.31 });
   const reveal = new T.MeshStandardMaterial({ color: 0x393c35, metalness: 0.66, roughness: 0.34 });
-  const cube = new T.BoxGeometry();
-  cube.setAttribute('woodAmount', warmth);
-  const walls = [concrete, wallCap, strip, trim, reveal].map((m) => {
-    const group = new T.InstancedMesh(cube, m, 100);
+  // A stepped stone sill and chamfered coping frame a recessed bronze screen.
+  // All runs use their long axis as local X, including north/south walls.
+  function coping() {
+    const profile = new T.Shape();
+    profile.moveTo(-0.5, -0.29);
+    profile.lineTo(-0.46, -0.5);
+    profile.lineTo(0.46, -0.5);
+    profile.lineTo(0.5, -0.29);
+    profile.lineTo(0.5, 0.29);
+    profile.lineTo(0.46, 0.5);
+    profile.lineTo(-0.46, 0.5);
+    profile.lineTo(-0.5, 0.29);
+    profile.closePath();
+    const g = new T.ExtrudeGeometry(profile, {
+      depth: 0.92,
+      bevelThickness: 0.04,
+      bevelSize: 0.006,
+      bevelSegments: 1,
+    }).translate(0, 0, -0.46);
+
+    return g;
+  }
+  const cube = coping();
+  const slats = new T.MeshStandardMaterial({ color: 0x624127, metalness: 0.26, roughness: 0.46 });
+  const vent = new T.BoxGeometry();
+  const shell = masonry(scene, [concrete, wallCap, trim, reveal]);
+  const materials = [reveal, strip, trim, slats];
+  const walls = materials.map((m, i) => {
+    const group = new T.InstancedMesh(
+      i === 0 ? cube : vent,
+      m,
+      i === 3 ? 600 : i === 1 || i === 2 ? 200 : 100,
+    );
     group.frustumCulled = false;
-    group.castShadow = m === concrete;
-    group.receiveShadow = m === wallCap;
+    group.castShadow = i === 3;
+    group.receiveShadow = i === 3;
     scene.add(group);
     return group;
   });
@@ -369,17 +399,8 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       deck.scale.set(600 * (1 - 2.5 / altitude), g.h * (1 - 2.5 / altitude), 1);
       uniforms.poolDepth.value = 195 / (altitude * 1.333);
       uniforms.night.value = g.wave === 3 ? 1 : 0;
-      // The secondary canvas only carries station and breach effects.
       deck.visible =
-        g.enemies.some((e) => e.kind === 'manta') ||
-        g.time - (g.fractures.at(-1)?.at ?? -1) < 0.36 ||
-        g.sites.some(
-          (s) =>
-            s.kind !== 'garden' &&
-            !g.claimed.has(s.id) &&
-            Math.abs(s.x - p.x) < 430 &&
-            Math.abs(s.y - p.y) < g.h / 2 + 130,
-        );
+        g.enemies.some((e) => e.kind === 'manta') || g.time - (g.fractures.at(-1)?.at ?? -1) < 0.36;
       if (deck.visible) texture.needsUpdate = true;
       uniforms.clock.value = t;
       uniforms.origin.value.set(x, y);
@@ -390,9 +411,14 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       // Overscan the submerged plane beyond the frustum, including wave troughs.
       const overscan = 1 + 26 / altitude;
       water.scale.set(600 * overscan, g.h * overscan, 800);
+      const openings = g.sites.filter(
+        (s) => s.kind === 'relay' && Math.abs(s.x - p.x) < 440 && Math.abs(s.y - p.y) < g.h / 2 + 160,
+      );
       let panels = 0;
       for (let u = Math.floor(x / 135 + 0.5); u * 135 < x + 669; u++) {
         for (let v = Math.floor(y / 122.4); v * 122.4 < y + g.h; v++) {
+          if (openings.some((s) => Math.abs(u * 135 - s.x) < 1 && Math.abs((v + 0.5) * 122.4 - s.y) < 1))
+            continue;
           if (panels < 160)
             glass.setMatrixAt(panels++, matrix.makeTranslation(u * 135, -(v + 0.5) * 122.4, -6.5));
         }
@@ -415,24 +441,54 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
           1.6 * (1 - impact.age / 0.24),
           impact.color === '#fffad5' ? 1 : 0,
         );
+      shell.update(g.walls, x, y, g.h, wood.warmth);
       let count = 0,
+        lamps = 0,
+        battens = 0,
         best = Infinity;
       for (const w of g.walls) {
         if (w.x > x + 670 || w.y > y + g.h + 70 || w.x + w.w < x - 70 || w.y + w.h < y - 70) continue;
         const cx = w.x + w.w / 2,
           cy = w.y + w.h / 2;
         const vertical = w.h > w.w;
-        warmth.setX(count, wood.warmth(cx, cy));
-        walls[0].setMatrixAt(count, matrix.makeScale(w.w, w.h, 26).setPosition(cx, -cy, 13));
-        walls[1].setMatrixAt(count, matrix.makeScale(w.w - 3, w.h - 3, 3).setPosition(cx, -cy, 30));
-        walls[3].setMatrixAt(count, matrix.makeScale(w.w - 1, w.h - 1, 1.1).setPosition(cx, -cy, 28));
-        walls[4].setMatrixAt(count, matrix.makeScale(w.w - 5, w.h - 5, 1.6).setPosition(cx, -cy, 26.75));
-        walls[2].setMatrixAt(
-          count,
-          matrix
-            .makeScale(vertical ? 2 : Math.min(w.w * 0.51, 36), vertical ? Math.min(w.h * 0.51, 36) : 2, 1)
-            .setPosition(cx, -cy, 32),
-        );
+        const joins = shell.joints.get(w) ?? 0;
+        const length = vertical ? w.h : w.w,
+          width = vertical ? w.w : w.h;
+        function part(
+          layer: number,
+          index: number,
+          l: number,
+          d: number,
+          height: number,
+          z: number,
+          u = 0,
+          v = 0,
+        ) {
+          if (vertical) matrix.set(0, -d, 0, cx - v, l, 0, 0, -cy + u, 0, 0, height, z, 0, 0, 0, 1);
+          else matrix.makeScale(l, d, height).setPosition(cx + u, -cy + v, z);
+          walls[layer].setMatrixAt(index, matrix);
+        }
+        const run = Math.min(length * 0.7, 158);
+        part(0, count, run, width * 0.47, 1.4, 34.5);
+        for (let end = 0; end < 2; end++) {
+          const side = end ? 1 : -1;
+          if (!(joins & (1 << end)))
+            part(
+              1,
+              lamps++,
+              Math.min(26, length * 0.12),
+              2.15,
+              1.1,
+              34.65,
+              side * (length * 0.5 - 17),
+              width * 0.3 * side,
+            );
+          part(2, 2 * count + end, run - 3, 1.25, 1.6, 35, 0, side * width * 0.231);
+        }
+        const number = 4;
+        for (let j = 0; j < number; j++) {
+          part(3, battens++, run - 9, width * 0.068, 2.4, 36, 0, (j - (number - 1) * 0.5) * width * 0.103);
+        }
         count++;
         // Approximate a diffuse bounce from the nearest visible sunlit concrete edge.
         const qx = Math.max(w.x, Math.min(w.x + w.w, p.x)),
@@ -444,10 +500,10 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
           bounce.intensity = (g.wave === 3 ? 600 : 3700) * (1 + 0.3 * Math.sin(t + qx * 0.02));
         }
       }
-      warmth.needsUpdate = true;
+
       if (!count) bounce.intensity = 0;
-      for (const group of walls) {
-        group.count = count;
+      for (const [layer, group] of walls.entries()) {
+        group.count = layer === 3 ? battens : layer === 2 ? 2 * count : layer === 1 ? lamps : count;
         group.instanceMatrix.needsUpdate = true;
       }
     },
@@ -458,6 +514,9 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
         glass.geometry,
         glass,
         cube,
+        shell,
+        vent,
+        slats,
         texture,
         gi.texture,
         scans,

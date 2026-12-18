@@ -2,7 +2,7 @@
 
 // Optimized local game maps are embedded in Stillwater's lazy chunk. Keep
 // the original Fab downloads outside the source tree and public builds.
-const gameFiles = import.meta.glob<string>('./scans/game/*/*.webp', {
+const gameFiles = import.meta.glob<string>('./scans/game/{marble,pool,oak,crack}/*.webp', {
   query: '?inline',
   import: 'default',
   eager: true,
@@ -12,7 +12,7 @@ if (import.meta.env.DEV) {
   const preview = './preview-maps.ts';
   Object.assign(files, (await import(/* @vite-ignore */ preview)).default);
 }
-export function surfaceMaps(name: 'oak' | 'marble' | 'pool' | 'metal' | 'sand') {
+export function surfaceMaps(name: 'oak' | 'marble' | 'pool' | 'metal') {
   const preview = Object.keys(files).filter((p) => p.startsWith('./scans/' + name + '/'));
   const sources = preview.length ? files : gameFiles;
   const paths = preview.length
