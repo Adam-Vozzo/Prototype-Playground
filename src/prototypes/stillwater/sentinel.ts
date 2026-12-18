@@ -108,6 +108,50 @@ export function sentinels() {
     roughness: 0.16,
   });
   const pool: T.Group[] = [];
+  // One draw per part and finish, shared by all airborne enemies. The pond
+  // renders its own individual manta meshes in a separate depth pass.
+  const batches = new Map<T.Material, Map<T.BufferGeometry, T.InstancedMesh>>();
+  const reflected = foil.clone().scale(1, -1, 1);
+  // Restore winding after mirroring, since instance matrices must have positive scale.
+  const indices = [];
+  for (let j = 0; j < reflected.attributes.position.count; j += 3) indices.push(j, j + 2, j + 1);
+  reflected.setIndex(indices);
+  const mirror = new T.Matrix4().makeScale(1, -1, 1);
+  function flush(scene: T.Scene, count: number) {
+    for (const parts of batches.values()) for (const batch of parts.values()) batch.count = 0;
+    for (let i = 0; i < count; i++) {
+      const group = pool[i];
+      group.updateMatrixWorld(true);
+      for (const obj of group.children) {
+        if (!obj.visible) continue;
+        const part = obj as T.Mesh<T.BufferGeometry, T.Material>;
+        const flipped = part.scale.y < 0;
+        const geometry = flipped ? reflected : part.geometry;
+        let parts = batches.get(part.material);
+        if (!parts) {
+          parts = new Map();
+          batches.set(part.material, parts);
+        }
+        let batch = parts.get(geometry);
+        if (!batch) {
+          // The normal wave cap is 42, plus the boss and its crown of fins.
+          batch = new T.InstancedMesh(geometry, part.material, 64);
+          batch.count = 0;
+          batch.frustumCulled = false;
+          batch.castShadow = true;
+          batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+          parts.set(geometry, batch);
+          scene.add(batch);
+        }
+        batch.setMatrixAt(batch.count++, flipped ? part.matrixWorld.multiply(mirror) : part.matrixWorld);
+      }
+    }
+    for (const parts of batches.values())
+      for (const batch of parts.values()) {
+        batch.visible = batch.count > 0;
+        if (batch.visible) batch.instanceMatrix.needsUpdate = true;
+      }
+  }
   function place(
     i: number,
     x: number,
@@ -167,9 +211,11 @@ export function sentinels() {
   }
   return {
     place,
+    flush,
     pool,
     dispose() {
-      for (const asset of [hull, foil, lens, carbon, bronze, flare, ruby]) asset.dispose();
+      for (const parts of batches.values()) for (const batch of parts.values()) batch.dispose();
+      for (const asset of [hull, foil, reflected, lens, carbon, bronze, flare, ruby]) asset.dispose();
     },
   };
 }

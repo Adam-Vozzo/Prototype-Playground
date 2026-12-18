@@ -27,8 +27,9 @@ export function walker() {
   });
   const smoke = new T.MeshPhysicalMaterial({
     color: 0x9fa68a,
-    transmission: 0.65,
-    thickness: 3,
+    // A tinted cover avoids a second full-scene transmission pass.
+    transparent: true,
+    opacity: 0.62,
     ior: 1.38,
     roughness: 0.35,
     clearcoat: 0.25,

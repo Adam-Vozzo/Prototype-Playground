@@ -369,7 +369,18 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       deck.scale.set(600 * (1 - 2.5 / altitude), g.h * (1 - 2.5 / altitude), 1);
       uniforms.poolDepth.value = 195 / (altitude * 1.333);
       uniforms.night.value = g.wave === 3 ? 1 : 0;
-      texture.needsUpdate = true;
+      // The secondary canvas only carries station and breach effects.
+      deck.visible =
+        g.enemies.some((e) => e.kind === 'manta') ||
+        g.time - (g.fractures.at(-1)?.at ?? -1) < 0.36 ||
+        g.sites.some(
+          (s) =>
+            s.kind !== 'garden' &&
+            !g.claimed.has(s.id) &&
+            Math.abs(s.x - p.x) < 430 &&
+            Math.abs(s.y - p.y) < g.h / 2 + 130,
+        );
+      if (deck.visible) texture.needsUpdate = true;
       uniforms.clock.value = t;
       uniforms.origin.value.set(x, y);
       uniforms.extent.value.set(600, g.h);
