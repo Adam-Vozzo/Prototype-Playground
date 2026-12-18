@@ -59,7 +59,8 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
           engraving(key) +
           `<strong>${name}</strong><span>${effect}</span><b>${level ? 'Level ' + (level + 1) : game.core ? 'Equip' : 'Select'}</b>`;
         const confirm = () => {
-          game.choose(role, key);
+          // Captured fingers can still release after another tile locked this half.
+          if (!game.choose(role, key)) return;
           half.classList.add('locked');
           tile.classList.add('selected');
           tile.querySelector('b')!.textContent = 'Chosen';
@@ -71,6 +72,7 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
         // A second finger does not always produce a synthetic click on iOS.
         let pointer = -1;
         tile.onpointerdown = (e) => {
+          if (tile.disabled) return;
           pointer = e.pointerId;
           tile.setPointerCapture(pointer);
         };

@@ -157,12 +157,12 @@ export class Game {
     this.boost = 1 + 0.15 * this.rank('current') + 0.48 * (1 - 0.83 ** this.rank('mend'));
     if (motion === 'mend') this.hp = Math.min(8, this.hp + 4);
   }
-  choose(role: Role, key: Upgrade) {
-    if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return;
+  choose(role: Role, key: Upgrade): boolean {
+    if (this.state !== 'upgrade' || this.picked[role] || !this.options[role].includes(key)) return false;
     this.picked[role] = key;
     this.sounds.push('select');
     const { attack, motion } = this.picked;
-    if (!attack || !motion) return;
+    if (!attack || !motion) return true;
     this.applyPair(attack, motion);
     if (this.core) {
       this.cycle++;
@@ -182,6 +182,7 @@ export class Game {
         : 'Systems online';
     this.noticeTime = 1.7;
     this.state = 'play';
+    return true;
   }
   impact = { x: 0, y: 0, age: 1 };
   damage(amount: number, dx = -this.face.x, dy = -this.face.y) {
