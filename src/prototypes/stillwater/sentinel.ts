@@ -165,6 +165,7 @@ export function sentinels() {
     heavy: boolean,
     ray = false,
     variant = 0,
+    arrival = 1,
   ) {
     let g = pool[i];
     if (!g) {
@@ -204,16 +205,17 @@ export function sentinels() {
       if (j === 2 || j === 3) {
         const side = j === 2 ? -1 : 1;
         m.rotation.x = side * (0.18 + (ray ? 0.62 : 0.23) * Math.sin(t * (ray ? 5 : 8) + x * 0.012));
-        m.scale.y = side * (ray ? 1.53 : 1);
+        m.scale.y = side * (ray ? 1.53 : 0.2 + 0.8 * T.MathUtils.smoothstep(arrival, 0.25, 0.82));
       } else if (j >= 4) {
         m.visible = boss && (variant !== 1 || j % 2 === 0);
-        const theta = (j * Math.PI) / 4 + t * (variant === 2 ? -1.46 : 0.86);
-        m.position.set(
-          Math.cos(theta) * (variant === 2 ? 16 : 11),
-          Math.sin(theta) * (variant === 2 ? 16 : 11),
-          1,
-        );
-        m.rotation.set(0.28 * Math.sin(theta * 3 + t), 0, theta + 2.96);
+        const delay = ((j - 4) % 4) * 0.048;
+        const unfurled = 1 - T.MathUtils.smoothstep(arrival, 0.34 + delay, 0.84 + delay);
+        const theta =
+          (j * Math.PI) / 4 + t * (variant === 2 ? -1.46 : 0.86) + unfurled * (variant === 1 ? -3 : 3);
+        const radius = (variant === 2 ? 16 : 11) + unfurled * (variant === 1 ? 20 : 24);
+        m.scale.setScalar(0.48 + 0.52 * (1 - unfurled));
+        m.position.set(Math.cos(theta) * radius, Math.sin(theta) * radius, 1 + unfurled * (j % 2 ? 11 : -8));
+        m.rotation.set(0.28 * Math.sin(theta * 3 + t) + unfurled * 1.15, 0, theta + 2.96 + unfurled * 1.2);
       }
     });
     return g;

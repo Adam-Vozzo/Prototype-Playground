@@ -48,11 +48,13 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
           blast: 'Increase splash damage.',
         };
         const effect =
-          key === 'tide'
-            ? 'Dash cooldown drops to ' + (1.6 + 0.72 * (game.dashCooldown - 1.6)).toFixed(2) + 's.'
-            : level && repeat[key]
-              ? repeat[key]
-              : detail;
+          key === 'tempo' && level === 3
+            ? 'Convert each rifle lane into a continuous laser.'
+            : key === 'tide'
+              ? 'Dash cooldown drops to ' + (1.6 + 0.72 * (game.dashCooldown - 1.6)).toFixed(2) + 's.'
+              : level && repeat[key]
+                ? repeat[key]
+                : detail;
         tile.innerHTML =
           engraving(key) +
           `<strong>${name}</strong><span>${effect}</span><b>${level ? 'Level ' + (level + 1) : game.core ? 'Equip' : 'Select'}</b>`;

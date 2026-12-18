@@ -477,6 +477,15 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
         if (bolt) slot.set(bolt.x, bolt.y, 0.55, bolt.color === '#00eaff' ? 0 : 1);
         else slot.set(0, 0, 0, 0);
       });
+      if (g.beams.length) {
+        const b = g.beams[0];
+        for (let i = 0; i < 6; i++) {
+          const d = (b.length * (i + 1)) / 6;
+          uniforms.emitters.value[i].set(b.x + Math.cos(b.a) * d, b.y + Math.sin(b.a) * d, 0.64, 0);
+        }
+        flash.position.set(b.x + Math.cos(b.a) * b.length, -b.y - Math.sin(b.a) * b.length, 41);
+        flash.intensity = 5300;
+      }
       const impact = g.rings.at(-1);
       if (impact && impact.age < 0.24)
         uniforms.emitters.value[7].set(

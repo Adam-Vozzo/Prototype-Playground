@@ -79,6 +79,7 @@ export function audio() {
   let ctx: AudioContext | undefined, output: DynamicsCompressorNode, bed: AudioBufferSourceNode | undefined;
   const buffers = new Map<Cue, AudioBuffer>(),
     last = new Map<Cue, number>();
+  let beam: GainNode | undefined;
   let selecting = false;
   let stride = 0,
     prior = 0;
@@ -184,6 +185,21 @@ export function audio() {
         selecting = false;
       }
       const active = game.state === 'play';
+      if (active && game.beams.length) {
+        if (!beam) {
+          beam = ctx.createGain();
+          beam.gain.value = 0;
+          beam.connect(buses.get('shot')!);
+          for (const hz of [134, 269, 405]) {
+            const source = ctx.createOscillator();
+            source.type = 'triangle';
+            source.frequency.value = hz;
+            source.connect(beam);
+            source.start();
+          }
+        }
+        beam.gain.setTargetAtTime(game.splitting ? 0.031 : 0.022, ctx.currentTime, 0.035);
+      } else if (beam && beam.gain.value > 0.0001) beam.gain.setTargetAtTime(0, ctx.currentTime, 0.028);
       if (active && !bed && buffers.has('water')) playOne(ctx, 'water');
       if (!active && bed) {
         bed.stop();
