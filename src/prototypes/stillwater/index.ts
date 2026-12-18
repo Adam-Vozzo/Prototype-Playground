@@ -1,4 +1,6 @@
-﻿import { settings } from './settings';
+﻿import { selection } from './selection';
+import { elapsed } from './upgrades';
+import { settings } from './settings';
 import { breaches, wave, lightShow } from './effects';
 import { audio } from './sound';
 import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
@@ -17,7 +19,7 @@ export const mount: MountFn = (root, { signal }) => {
   el.className = 'sw';
   const pad = (gun: boolean) => `<div class="sw-pad ${gun ? 'sw-top' : ''}">
 <div class="sw-zone"><div class="sw-hint"><span>Touch here to ${gun ? 'aim' : 'steer'}</span></div><div class="sw-stick"><i></i></div></div>
-<div class="sw-status"><strong></strong><div></div><em></em></div>
+<div class="sw-status"><strong></strong><meter aria-label="Boss health" min="0" max="1" hidden></meter><div></div><em></em><time></time></div>
 <button class="sw-skill" aria-label="${gun ? 'Prism burst' : 'Dash'}"><b></b></button></div>`;
   el.innerHTML = `<canvas></canvas><canvas></canvas><canvas></canvas>${pad(true)}${pad(false)}
 <button class="sw-pause" aria-label="Pause"></button>
@@ -108,6 +110,8 @@ export const mount: MountFn = (root, { signal }) => {
       zone,
       clear,
       skill,
+      meter: pad.querySelector('meter')!,
+      clock: pad.querySelector('time')!,
       goal: pad.querySelector('em')!,
       info: pad.querySelector('strong')!,
       life: pad.querySelector<HTMLElement>('.sw-status div')!,
@@ -137,6 +141,7 @@ export const mount: MountFn = (root, { signal }) => {
   const observer = new ResizeObserver(resize);
   observer.observe(el);
   resize();
+  const showChoices = selection(el, game, updateMenu);
   let lastState = '';
   function updateMenu() {
     const state = game.state;
@@ -147,38 +152,29 @@ export const mount: MountFn = (root, { signal }) => {
     pads.forEach((p) => p.clear());
     el.dataset.state = state;
     pads.forEach((p) => (p.skill.tabIndex = state === 'play' ? 0 : -1));
-    if (state === 'play') return;
-    const upgrade = state === 'upgrade',
-      intro = state === 'intro',
+    showChoices();
+    if (state === 'upgrade' || state === 'play') return;
+    const intro = state === 'intro',
       paused = state === 'pause';
     get('header small').textContent = intro
       ? '01   /   The glass atrium'
-      : upgrade
-        ? 'Optics lab   /   0' + game.wave
-        : paused
-          ? 'Glass atrium   /   Wave 0' + (game.wave + 1)
-          : game.hits + ' drones down';
-    get('h1').textContent = intro
-      ? 'Stillwater'
-      : upgrade
-        ? 'Upgrade'
-        : paused
-          ? 'Paused'
-          : state === 'won'
-            ? 'Restored'
-            : 'Signal lost';
+      : paused
+        ? 'Cycle ' +
+          (game.cycle + 1) +
+          '  /  ' +
+          (game.wave === 3 ? game.bossName : 'Wave ' + game.waveNumber)
+        : game.hits + ' drones down';
+    get('h1').textContent = intro ? 'Stillwater' : paused ? 'Paused' : 'Signal lost';
     get('p').textContent = intro
       ? 'Tap anywhere to start'
-      : upgrade
-        ? 'Choose one system together'
-        : paused
-          ? 'Audio'
-          : 'Survived ' + Math.floor(game.time) + 's in the atrium';
+      : paused
+        ? 'Audio'
+        : 'Survived ' + elapsed(game.time) + ' · ' + game.cycle + ' bosses defeated';
     buttons[0].hidden = intro;
-    buttons[0].textContent = upgrade ? 'Bolt power +40%' : paused ? 'Resume' : 'Try again';
-    if (!upgrade) buttons[0].prepend(icon(Play, 16));
-    buttons[1].hidden = !upgrade && !paused;
-    buttons[1].textContent = paused ? 'Restart' : 'Speed +20% & repair';
+    buttons[0].textContent = paused ? 'Resume' : 'Try again';
+    buttons[0].prepend(icon(Play, 16));
+    buttons[1].hidden = !paused;
+    buttons[1].textContent = 'Restart';
   }
   function restart() {
     for (const pad of pads) pad.zone.classList.remove('used');
@@ -186,10 +182,7 @@ export const mount: MountFn = (root, { signal }) => {
   }
   buttons[0].onclick = () => {
     sound.enable();
-    if (game.state === 'upgrade') {
-      game.power += 0.4;
-      game.state = 'play';
-    } else if (game.state === 'pause') game.state = 'play';
+    if (game.state === 'pause') game.state = 'play';
     else restart();
     game.sounds.push('select');
     updateMenu();
@@ -200,11 +193,7 @@ export const mount: MountFn = (root, { signal }) => {
   buttons[1].onclick = () => {
     sound.enable();
     if (game.state === 'pause') restart();
-    else {
-      game.boost += 0.2;
-      game.hp = Math.min(8, game.hp + 3);
-      game.state = 'play';
-    }
+
     game.sounds.push('select');
     updateMenu();
   };
@@ -297,7 +286,7 @@ export const mount: MountFn = (root, { signal }) => {
       c.translate(-left - 300, -top - h / 2);
     }
 
-    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dash, game);
+    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dashPulse, game);
     let count = 0;
     for (const e of game.enemies) {
       const boss = e.kind === 'boss';
@@ -314,12 +303,13 @@ export const mount: MountFn = (root, { signal }) => {
         count++,
         e.x,
         e.y,
-        Math.atan2(p.y - e.y, p.x - e.x),
+        e.wind > 0 || e.rush > 0 ? e.heading : Math.atan2(p.y - e.y, p.x - e.x),
         boss ? 2.45 : e.heavy ? 1.42 : 1,
         boss,
         t,
         e.flash > 0,
         e.heavy,
+        boss ? game.cycle % 3 : e.kind === 'dart' ? 1 : e.kind === 'sniper' ? 2 : 0,
       );
       if (boss) {
         atHeight(45);
@@ -358,28 +348,29 @@ export const mount: MountFn = (root, { signal }) => {
     const range = edge
       ? Math.ceil(Math.max(0, Math.hypot(edge.x - p.x, edge.y - p.y) - pickupReach) / 25)
       : 0;
-    pads.forEach(({ skill, info, life, goal }, i) => {
+    const boss = game.enemies.find((e) => e.kind === 'boss');
+    pads.forEach(({ skill, info, life, goal, clock, meter }, i) => {
+      meter.hidden = !boss;
+      if (boss) meter.value = Math.max(0, boss.hp / boss.max);
       const objective =
         game.state === 'intro'
           ? ''
           : game.noticeTime > 0
             ? game.notice
             : game.wave === 3
-              ? 'Defeat the Curator'
-              : 'Relay · ' + game.reward + (dest ? ' · ' + range + ' m' : '');
+              ? game.drop
+                ? 'Core recovered'
+                : 'Boss encounter'
+              : 'Upgrade relay' + (dest ? ' · ' + range + ' m' : '');
       if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
       skill.classList.toggle('sw-cooling', cd > 0);
       const timer = skill.querySelector('b')!,
         remaining = cd > 0 ? String(Math.ceil(cd)) : '';
       if (timer.textContent !== remaining) timer.textContent = remaining;
-      const status =
-        game.state === 'intro'
-          ? ''
-          : (game.wave === 3 ? 'Curator' : 'Wave 0' + (game.wave + 1)) +
-            '   /   ' +
-            Math.floor(game.time) +
-            's';
+      const status = game.wave === 3 ? game.bossName : 'Wave ' + String(game.waveNumber).padStart(2, '0');
+      const time = elapsed(game.time);
+      if (clock.textContent !== time) clock.textContent = time;
       if (info.textContent !== status) info.textContent = status;
       const hp = game.hp * 12.5 + '%';
       if (life.style.getPropertyValue('--hp') !== hp) life.style.setProperty('--hp', hp);

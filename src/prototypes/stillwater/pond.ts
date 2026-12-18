@@ -1,5 +1,5 @@
 ﻿import { sentinels } from './sentinel';
-import { breachTime } from './game';
+import { breachTime, lockTime } from './game';
 import * as T from 'three';
 import type { Game } from './game';
 
@@ -211,7 +211,7 @@ gl_FragColor=vec4(col*coverage,coverage);
       const source = threats.find((e) => Math.hypot(e.x - f.x, e.y - f.y) < 163) ?? g.bot;
       const dx = f.x - source.x,
         dy = f.y - source.y;
-      const flee = Math.hypot(dx, dy) < (source === g.bot ? (g.dash > 3.65 ? 85 : 36) : 163);
+      const flee = Math.hypot(dx, dy) < (source === g.bot ? (g.dashPulse > 0.25 ? 85 : 36) : 163);
       if (flee) {
         ax = dx;
         ay = dy;
@@ -238,7 +238,7 @@ gl_FragColor=vec4(col*coverage,coverage);
         e.x,
         e.y,
         -44 - 102 * (1 - u) ** 2,
-        -1.15 + 0.42 * u,
+        e.heading + 0.11 * Math.sin(e.age * 7) * (e.age < lockTime ? 1 : 0),
         1.48 + 0.84 * u,
         false,
         e.age,

@@ -423,7 +423,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
         trailTime = t;
       }
       path[0].set(p.x, p.y);
-      uniforms.prism.value.set(Math.cos(g.angle), Math.sin(g.angle), g.prism > 5.5 ? 1 : 0);
+      uniforms.prism.value.set(Math.cos(g.angle), Math.sin(g.angle), g.splitting ? 1 : 0);
       gi.update(g);
       rails.update(x, y, g.h);
       deck.position.set(x + 300, -y - g.h / 2, 2.5);
@@ -437,7 +437,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       uniforms.origin.value.set(x, y);
       uniforms.extent.value.set(600, g.h);
       renderer.getDrawingBufferSize(uniforms.resolution.value);
-      uniforms.pulse.value = g.dash > 3.4 ? 1 : 0;
+      uniforms.pulse.value = g.dashPulse > 0 ? 1 : 0;
       water.position.set(x + 300, -y - g.h / 2, -20);
       // Overscan the submerged plane beyond the frustum, including wave troughs.
       const overscan = 1 + 26 / altitude;
