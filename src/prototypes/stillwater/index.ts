@@ -1,0 +1,360 @@
+﻿import { settings } from './settings';
+import { breaches, wave, lightShow } from './effects';
+import { audio } from './sound';
+import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
+import { icon } from '../../lib/icon';
+import { useStyles } from '../../lib/dom';
+import type { MountFn } from '../../types';
+import { landmarks, beacon } from './map';
+import { Game } from './game';
+import { makeStage } from './rig';
+
+import css from './style.css?inline';
+export const mount: MountFn = (root, { signal }) => {
+  useStyles(css, signal);
+  const el = document.createElement('section');
+  el.className = 'sw';
+  const pad = (gun: boolean) => `<div class="sw-pad ${gun ? 'sw-top' : ''}">
+<div class="sw-zone"><div class="sw-hint"><span>Touch here to ${gun ? 'aim' : 'steer'}</span></div><div class="sw-stick"><i></i></div></div>
+<div class="sw-status"><strong></strong><div></div><em></em></div>
+<button class="sw-skill" aria-label="${gun ? 'Prism burst' : 'Dash'}"><b></b></button></div>`;
+  el.innerHTML = `<canvas></canvas><canvas></canvas><canvas></canvas>${pad(true)}${pad(false)}
+<button class="sw-pause" aria-label="Pause"></button>
+<div class="sw-menu"><a href="#/">Library</a>
+<div class="sw-main">
+<header><svg class="sw-mark" viewBox="0 0 80 42" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M23 22a17 17 0 0 1 34 0M5 24Q16 19 29 24T55 24T76 24M12 30Q23 26 34 30T69 30M25 36Q39 39 55 35"/></svg>
+<small></small><h1></h1></header>
+<footer><p></p><section class="sw-audio"><div class="sw-tools"><button></button><button>Dev tweaks</button></div><div class="sw-basic"></div></section>
+<div class="sw-actions"><button></button><button></button></div></footer></div>
+<div class="sw-panel" hidden><div class="sw-tools"><button class="sw-action">Back</button><button class="sw-action">Reset audio</button></div><small>Dev tweaks</small><h2>Audio</h2><div class="sw-list"></div></div></div>`;
+  const [water, models, fx] = el.querySelectorAll('canvas');
+  const stage = makeStage(models),
+    under = water.getContext('2d')!,
+    c = fx.getContext('2d')!;
+  water.style.visibility = 'hidden';
+  root.append(el);
+  const game = new Game(),
+    sound = audio();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) stop();
+    },
+    { signal },
+  );
+  const get = (s: string) => el.querySelector<HTMLElement>(s)!;
+  const menu = get('.sw-menu'),
+    pause = get('.sw-pause'),
+    buttons = menu.querySelectorAll<HTMLButtonElement>('.sw-actions button');
+  const controls = settings(menu, sound);
+  pause.append(icon(Pause));
+  get('a').prepend(icon(ArrowLeft, 16));
+  const keys = new Set<string>();
+  const pads = Array.from(el.querySelectorAll<HTMLElement>('.sw-pad'), (pad, i) => {
+    const zone = pad.querySelector<HTMLElement>('.sw-zone')!;
+    const stick = pad.querySelector<HTMLElement>('.sw-stick')!,
+      thumb = pad.querySelector('i')!,
+      skill = pad.querySelector('button')!;
+    skill.prepend(icon(i ? Waves : Triangle, 26));
+    const value = { x: 0, y: 0 };
+    let id = -1,
+      originX = 0,
+      originY = 0;
+    function clear() {
+      id = -1;
+      zone.classList.remove('held');
+      value.x = value.y = 0;
+      thumb.style.transform = '';
+    }
+    function drag(e: PointerEvent) {
+      if (e.pointerId !== id) return;
+      const r = stick.getBoundingClientRect(),
+        x = e.clientX - originX,
+        y = e.clientY - originY;
+      if (Math.hypot(x, y) > 4) zone.classList.add('used');
+      const d = Math.max(r.width * 0.31, Math.hypot(x, y));
+      value.x = x / d;
+      value.y = y / d;
+      const travel = r.width * (i ? 0.3 : -0.3);
+      thumb.style.transform = `translate(${value.x * travel}px,${value.y * travel}px)`;
+    }
+    zone.onpointerdown = (e) => {
+      if (id !== -1) return;
+      id = e.pointerId;
+      const r = zone.getBoundingClientRect();
+      originX = e.clientX;
+      originY = e.clientY;
+      stick.style.left = (i ? originX - r.left : r.right - originX) + 'px';
+      stick.style.top = (i ? originY - r.top : r.bottom - originY) + 'px';
+      zone.classList.add('held');
+      zone.setPointerCapture(id);
+      drag(e);
+    };
+    zone.onpointermove = drag;
+    zone.onpointerup =
+      zone.onpointercancel =
+      zone.onlostpointercapture =
+        (e) => {
+          if (e.pointerId === id) clear();
+        };
+    skill.onpointerdown = () => game.ability(!i);
+    skill.onclick = (e) => {
+      if (!e.detail) game.ability(!i);
+    };
+    return {
+      value,
+      zone,
+      clear,
+      skill,
+      goal: pad.querySelector('em')!,
+      info: pad.querySelector('strong')!,
+      life: pad.querySelector<HTMLElement>('.sw-status div')!,
+    };
+  });
+  function resize() {
+    const w = el.clientWidth,
+      h = el.clientHeight,
+      scale = Math.min(2, devicePixelRatio);
+    if (!w || !h) return;
+
+    game.h = (600 * h) / w;
+
+    for (const canvas of [water, fx]) {
+      const density = canvas === water ? 2 : scale;
+      canvas.width = w * density;
+      canvas.height = h * density;
+      canvas.getContext('2d')!.scale(canvas.width / 600, canvas.height / game.h);
+    }
+    stage.resize(game.h, fx.width, fx.height);
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(el);
+  resize();
+  let lastState = '';
+  function updateMenu() {
+    const state = game.state;
+    if (lastState === state) return;
+    lastState = state;
+    controls.close();
+    keys.clear();
+    pads.forEach((p) => p.clear());
+    el.dataset.state = state;
+    pads.forEach((p) => (p.skill.tabIndex = state === 'play' ? 0 : -1));
+    if (state === 'play') return;
+    const upgrade = state === 'upgrade',
+      intro = state === 'intro',
+      paused = state === 'pause';
+    get('header small').textContent = intro
+      ? '01   /   The glass atrium'
+      : upgrade
+        ? 'Optics lab   /   0' + game.wave
+        : paused
+          ? 'Glass atrium   /   Wave 0' + (game.wave + 1)
+          : game.hits + ' drones down';
+    get('h1').textContent = intro
+      ? 'Stillwater'
+      : upgrade
+        ? 'Upgrade'
+        : paused
+          ? 'Paused'
+          : state === 'won'
+            ? 'Restored'
+            : 'Signal lost';
+    get('p').textContent = intro
+      ? 'Tap anywhere to start'
+      : upgrade
+        ? 'Choose one system together'
+        : paused
+          ? 'Audio'
+          : 'Survived ' + Math.floor(game.time) + 's in the atrium';
+    buttons[0].hidden = intro;
+    buttons[0].textContent = upgrade ? 'Bolt power +40%' : paused ? 'Resume' : 'Try again';
+    if (!upgrade) buttons[0].prepend(icon(Play, 16));
+    buttons[1].hidden = !upgrade && !paused;
+    buttons[1].textContent = paused ? 'Restart' : 'Speed +20% & repair';
+  }
+  function restart() {
+    for (const pad of pads) pad.zone.classList.remove('used');
+    game.start();
+  }
+  buttons[0].onclick = () => {
+    sound.enable();
+    if (game.state === 'upgrade') {
+      game.power += 0.4;
+      game.state = 'play';
+    } else if (game.state === 'pause') game.state = 'play';
+    else restart();
+    game.sounds.push('select');
+    updateMenu();
+  };
+  menu.addEventListener('click', (e) => {
+    if (game.state === 'intro' && !(e.target as Element).closest('a')) buttons[0].click();
+  });
+  buttons[1].onclick = () => {
+    sound.enable();
+    if (game.state === 'pause') restart();
+    else {
+      game.boost += 0.2;
+      game.hp = Math.min(8, game.hp + 3);
+      game.state = 'play';
+    }
+    game.sounds.push('select');
+    updateMenu();
+  };
+  function stop() {
+    if (game.state === 'play') {
+      game.state = 'pause';
+      updateMenu();
+    }
+  }
+  pause.onclick = stop;
+  window.addEventListener('blur', stop, { signal });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        game.state === 'intro' &&
+        (e.code === 'Enter' || e.code === 'Space') &&
+        !(e.target as Element).closest?.('a')
+      ) {
+        e.preventDefault();
+        buttons[0].click();
+        return;
+      }
+      if (e.code === 'Escape') {
+        if (controls.back()) return;
+        if (game.state === 'pause') buttons[0].click();
+        else stop();
+        return;
+      }
+      if (game.state !== 'play' || e.ctrlKey || e.metaKey) return;
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+      if (e.code.startsWith('Arrow')) pads[0].zone.classList.add('used');
+      if (/^Key[WASD]$/.test(e.code)) pads[1].zone.classList.add('used');
+      keys.add(e.code);
+      if (!e.repeat && ['Space', 'ShiftRight', 'KeyE'].includes(e.code)) game.ability(e.code !== 'Space');
+    },
+    { signal },
+  );
+  window.addEventListener('keyup', (e) => keys.delete(e.code), { signal });
+  const key = (k: string) => +keys.has(k);
+  let frame = 0,
+    prev = performance.now(),
+    t = 0;
+  function render(now: number) {
+    const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000));
+    prev = now;
+    const active = (game.state === 'intro' && !reduced.matches) || game.state === 'play';
+    if (active) t += dt;
+    const [a, m] = pads.map((p) => p.value);
+    game.step(
+      dt,
+      { x: m.x + key('KeyD') - key('KeyA'), y: m.y + key('KeyS') - key('KeyW') },
+      { x: a.x + key('ArrowRight') - key('ArrowLeft'), y: a.y + key('ArrowDown') - key('ArrowUp') },
+    );
+    updateMenu();
+    const { bot: p, v, h } = game;
+    sound.play(game);
+    const j = reduced.matches || !active ? 0 : game.shake;
+    const left = p.x - 300 + j * Math.sin(t * 143),
+      top = p.y - h / 2 + j * Math.cos(t * 178);
+    for (const ctx of [under, c]) {
+      ctx.clearRect(0, 0, 600, h);
+      ctx.save();
+      ctx.translate(-left, -top);
+    }
+
+    breaches(under, game);
+    if (game.state !== 'intro') landmarks(under, game, t);
+    // Project effects on the same horizontal plane as the corresponding 3D object.
+    function atHeight(z: number) {
+      const scale = stage.scaleAt(z);
+      c.save();
+      c.translate(left + 300, top + h / 2);
+      c.scale(scale, scale);
+      c.translate(-left - 300, -top - h / 2);
+    }
+
+    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dash);
+    let count = 0;
+    for (const e of game.enemies) {
+      const boss = e.kind === 'boss';
+      if (e.kind === 'manta') continue;
+      stage.drone(
+        count++,
+        e.x,
+        e.y,
+        Math.atan2(p.y - e.y, p.x - e.x),
+        boss ? 2.45 : e.heavy ? 1.42 : 1,
+        boss,
+        t,
+        e.flash > 0,
+        e.heavy,
+      );
+      if (boss) {
+        atHeight(45);
+        wave(c, e.x, e.y, 14, '#ff764c', t * 2, 0.93);
+        c.fillStyle = '#fff';
+        c.fillRect(e.x - 55, e.y - 70, 110, 5);
+        c.fillStyle = '#e64430';
+        c.fillRect(e.x - 55, e.y - 70, (110 * e.hp) / e.max, 5);
+        c.restore();
+      }
+    }
+    stage.draw(count, left, top, game, t);
+    el.style.backgroundColor = game.wave === 3 ? '#526587' : '#699e91';
+    el.classList.toggle('sw-night', game.wave === 3);
+    for (const r of game.rings) {
+      const u = r.age / 0.45;
+      wave(
+        c,
+        r.x,
+        r.y,
+        r.r * (1 - (1 - u) ** 2),
+        r.color === '#fff' ? '#b5f6ff' : r.color,
+        u * 1.25,
+        (1 - u) * (r.r === 27 ? 0.52 : 1),
+      );
+    }
+    if (game.immune > 0) wave(c, p.x, p.y, 44, '#a8faff', t * 3, Math.min(0.75, game.immune * 3));
+    atHeight(38);
+    lightShow(c, game);
+    c.restore();
+    if (game.state === 'play') beacon(c, game);
+    under.restore();
+    c.restore();
+    const dest = game.destination;
+    const range = dest ? Math.ceil(Math.hypot(dest.x - p.x, dest.y - p.y) / 25) : 0;
+    pads.forEach(({ skill, info, life, goal }, i) => {
+      goal.textContent =
+        game.state === 'intro'
+          ? ''
+          : game.noticeTime > 0
+            ? game.notice
+            : game.wave === 3
+              ? 'Defeat the Curator'
+              : 'Relay · ' + game.reward + (dest ? ' · ' + range + ' m' : '');
+      const cd = i ? game.dash : game.prism;
+      skill.classList.toggle('sw-cooling', cd > 0);
+      skill.querySelector('b')!.textContent = cd > 0 ? String(Math.ceil(cd)) : '';
+      info.textContent =
+        game.state === 'intro'
+          ? ''
+          : (game.wave === 3 ? 'Curator' : 'Wave 0' + (game.wave + 1)) +
+            '   /   ' +
+            Math.floor(game.time) +
+            's';
+      life.style.setProperty('--hp', game.hp * 12.5 + '%');
+    });
+    frame = requestAnimationFrame(render);
+  }
+  render(prev);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    sound.dispose();
+    stage.dispose();
+    el.remove();
+  };
+};
