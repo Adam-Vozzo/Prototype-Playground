@@ -1,5 +1,17 @@
 ﻿import type { Cue } from './sound';
-import { sectors, galleries, block, slide, type Wall, type Site } from './world';
+import {
+  sectors,
+  galleries,
+  block,
+  slide,
+  keepOnGlass,
+  rimPoint,
+  walkerClearance,
+  pickupReach,
+  halfPane,
+  type Wall,
+  type Site,
+} from './world';
 export type Point = { x: number; y: number };
 type Enemy = Point & {
   hp: number;
@@ -177,13 +189,23 @@ export class Game {
     this.noticeTime -= dt;
     for (const w of this.walls) slide(p, w, 24);
     for (const site of this.sites) {
-      const d = distance(site, p);
-      if (this.claimed.has(site.id) || d > site.r + 16) continue;
+      const relay = site.kind === 'relay';
+      if (relay) {
+        if (
+          Math.abs(site.x - p.x) > halfPane.x + pickupReach ||
+          Math.abs(site.y - p.y) > halfPane.y + pickupReach
+        )
+          continue;
+        keepOnGlass(site, p, walkerClearance);
+      }
+      if (this.claimed.has(site.id)) continue;
+      const contact = relay ? rimPoint(site, p) : site;
+      if (distance(p, contact) > (relay ? pickupReach : site.r + 16)) continue;
       if (site.kind === 'cache' && this.hp === 8) continue;
       this.claimed.add(site.id);
       this.sounds.push(site.kind === 'cache' ? 'repair' : 'reward');
-      this.burst(site, '#ffda85', 26, 3);
-      this.ring(site, '#ffef99', 135);
+      this.burst(contact, '#ffda85', 26, 3);
+      this.ring(contact, '#ffef99', relay ? 65 : 135);
       this.noticeTime = 2.4;
       if (site.kind === 'cache') {
         this.hp = 8;

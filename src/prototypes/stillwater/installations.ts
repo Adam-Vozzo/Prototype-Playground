@@ -1,4 +1,5 @@
-﻿import * as T from 'three';
+﻿import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as T from 'three';
 import { quartz } from './crystal';
 import { reflectedLight } from './optics';
 import type { Game } from './game';
@@ -21,12 +22,12 @@ function offering() {
     [-25, 8, -2, 3.4],
     [-29, 6, -3, 3],
   ];
-  const n = 32;
+  const n = 40;
   const color = new T.Color();
   for (let i = 0; i < sections.length - 1; i++)
-    for (let k = 0; k < 5; k++) {
-      const f = k / 5,
-        j = i * 5 + k;
+    for (let k = 0; k < 10; k++) {
+      const f = k / 10,
+        j = i * 10 + k;
       const [x, y, z, r] = sections[i].map((v, m) => v + (sections[i + 1][m] - v) * f);
       for (let u = 0; u < n; u++) {
         const a = (tau * u) / n;
@@ -36,10 +37,11 @@ function offering() {
         const patch =
           Math.sin(x * 0.235 + dx * 0.11) +
           0.6 * Math.cos(dx * 0.44 + x * 0.12) +
-          0.28 * Math.sin(0.69 * x + dx);
-        color.setHex(patch > 0.17 && x < 39 ? 0xca3515 : 0xf5e5c4);
+          0.19 * Math.sin(0.69 * x + dx);
+        color.setHex(patch > 0.14 && x < 39 ? 0xc54118 : 0xe6d5b3);
+        if (x < -1 && dx < 3 && dx > -1) color.setHex(0x493835);
         color.multiplyScalar(
-          (0.69 + 0.27 * Math.sin(a)) *
+          (0.49 + 0.32 * Math.sin(a)) *
             (0.86 + 0.11 * Math.sin(x * 2.7 + Math.cos(a * 9)) + 0.08 * Math.cos(a * 16)),
         );
         colors.push(...color.toArray());
@@ -57,12 +59,31 @@ function offering() {
   geo.computeVertexNormals();
   return geo;
 }
-function fin(points: number[][]) {
+// Thin, tapered membrane with a curved edge and raised rays.
+function fin(tail: boolean) {
+  const positions: number[] = [],
+    indices: number[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24,
+      span = 2 * u - 1;
+    const length = tail ? 15 + 10 * Math.pow(Math.abs(span), 1.65) : 11 + 7 * Math.sin(Math.PI * u);
+    const a = tail ? 0.58 * span : 0.33 + u * 0.94;
+    for (let j = 0; j <= 6; j++) {
+      const v = j / 6;
+      positions.push(
+        -Math.cos(a) * length * v,
+        Math.sin(a) * length * v + span * (tail ? 2 : 3),
+        Math.sin(v * 3.3) * 1.45 + v * (Math.sin(u * 16) * 0.48 - (tail ? 1 : 4)),
+      );
+      if (i && j) {
+        const k = i * 7 + j;
+        indices.push(k, k - 1, k - 7, k - 1, k - 8, k - 7);
+      }
+    }
+  }
   const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3));
-  const index = [];
-  for (let j = 1; j + 1 < points.length; j++) index.push(0, j, j + 1);
-  g.setIndex(index);
+  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
   g.computeVertexNormals();
   return g;
 }
@@ -72,16 +93,17 @@ export function installations(scene: T.Scene) {
     fish = offering();
   const ceramic = new T.MeshPhysicalMaterial({
     vertexColors: true,
-    side: T.DoubleSide,
-    roughness: 0.26,
-    clearcoat: 0.64,
+    roughness: 0.3,
+    clearcoat: 0.4,
+    transparent: true,
+    side: T.FrontSide,
   });
   const pearl = new T.MeshStandardMaterial({
     color: 0xe9cfa6,
     side: T.DoubleSide,
     roughness: 0.26,
     transparent: true,
-    opacity: 0.79,
+    opacity: 0.64,
   });
   pearl.onBeforeCompile = (shader) => {
     shader.vertexShader =
@@ -99,21 +121,8 @@ export function installations(scene: T.Scene) {
   };
   const eye = new T.SphereGeometry(1.85, 12, 8);
   const pupil = new T.MeshPhysicalMaterial({ color: 0x130e09, roughness: 0.08, clearcoat: 1 });
-  const lobes = fin([
-    [0, 0, 0],
-    [-9, 8, 1],
-    [-25, 14, 2],
-    [-16, 0, 1],
-    [-24, -13, 2],
-    [-8, -8, 0],
-  ]);
-  const flipper = fin([
-    [0, 0, 0],
-    [-5, 11, -2],
-    [-17, 16, -3],
-    [-14, 5, -1],
-    [-9, -1, 1],
-  ]);
+  const lobes = fin(true),
+    flipper = fin(false);
   const lip = new T.LatheGeometry(
     [
       [60, 2.5],
@@ -156,12 +165,54 @@ export function installations(scene: T.Scene) {
   const brass = new T.TorusGeometry(55.5, 1.05, 6, 80);
   const luminous = new T.MeshBasicMaterial({ color: 0xaffff1 });
   const surface = new T.CircleGeometry(48, 88);
-  const open = new T.PlaneGeometry(132.6, 120);
+  // Expose the cut glass edge below the existing metal rails, and a narrow
+  // retaining lip at the former seat of the pane.
+  function surround(width: number, depth: number, z: number) {
+    const pieces: T.BoxGeometry[] = [];
+    for (const side of [-1, 1]) {
+      pieces.push(new T.BoxGeometry(132, width, depth).translate(0, side * (60 - width / 2), z));
+      pieces.push(new T.BoxGeometry(width, 120 - width * 2, depth).translate(side * (66 - width / 2), 0, z));
+    }
+    const result = mergeGeometries(pieces);
+    pieces.forEach((part) => part.dispose());
+    return result;
+  }
+  const lining = surround(2.6, 15, -8),
+    sill = surround(3.5, 1.1, -3.2);
+  const cutGlass = new T.MeshStandardMaterial({ color: 0x366362, metalness: 0.34, roughness: 0.26 });
   const clock = { value: 0 };
-  function water(spa: boolean) {
+  // Let the submerged portion transmit the moving water behind it.
+  for (const surface of [ceramic, pearl]) {
+    const previous = surface.onBeforeCompile.bind(surface);
+    surface.onBeforeCompile = (shader, renderer) => {
+      previous(shader, renderer);
+      shader.uniforms.breath = clock;
+      shader.vertexShader =
+        'varying vec3 skin;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `
+        skin=(modelMatrix*vec4(transformed,1.)).xyz;
+        #include <project_vertex>`,
+        );
+      shader.fragmentShader =
+        'varying vec3 skin; uniform float breath;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+        float light=sin(dot(skin.xy,vec2(.17,.3))+breath*2.)+.55*cos(dot(skin.xy,vec2(.3,-.17))+breath);
+        float dry=smoothstep(-11.,8.,skin.z+light);
+        diffuseColor.a*=.18+.82*dry;
+        outgoingLight*=mix(vec3(.38,.62,.58),vec3(1.),dry);
+        outgoingLight+=vec3(.41,.48,.39)*exp(-abs(light)*6.)*(1.-.5*dry);
+        #include <opaque_fragment>`,
+        );
+    };
+  }
+  function water() {
     return new T.ShaderMaterial({
       uniforms: { clock },
-      defines: { SPA: spa ? 1 : 0 },
+
       vertexShader: `
  varying vec2 coord;
  void main(){
@@ -180,7 +231,7 @@ export function installations(scene: T.Scene) {
  float a=atan(p.y,p.x);
  float crest=pow(max(0.,cos(d*.51+wave*.55-t*2.7)),9.);
  float sun=reflectionField(p*3.1+vec2(16.,0.),t,.13)*.68;
- #if SPA
+
  float u=d/48.;
  float side=smoothstep(.42,1.,u);
  vec3 col=mix(vec3(.018,.26,.255),vec3(.19,.85,.77),side);
@@ -210,10 +261,7 @@ export function installations(scene: T.Scene) {
  }`,
     });
   }
-  const poolWater = water(true),
-    pondWater = water(false),
-    quiet = water(false);
-  quiet.defines.EMPTY = 1;
+  const poolWater = water();
   const pools: T.Group[] = [],
     offerings: T.Group[] = [];
   function makeSpa() {
@@ -232,16 +280,16 @@ export function installations(scene: T.Scene) {
   function makeFish() {
     const group = new T.Group(),
       body = new T.Group();
-    const opening = new T.Mesh(open, pondWater);
-    opening.position.z = -6;
+    const opening = new T.Mesh(lining, cutGlass);
+    opening.add(new T.Mesh(sill, bronze));
     const mesh = new T.Mesh(fish, ceramic);
     mesh.castShadow = true;
     const tail = new T.Mesh(lobes, pearl);
-    tail.position.set(-27, 7, -3);
+    tail.position.set(-26, 7, -2);
     body.add(mesh, tail);
     for (const side of [-1, 1]) {
       const dot = new T.Mesh(eye, pupil);
-      dot.position.set(34, side * 9.4, 19.6);
+      dot.position.set(34, side * 8.8, 20.7);
       const fin = new T.Mesh(flipper, pearl);
       fin.position.set(21, side * 9, 10);
       fin.scale.y = side;
@@ -251,8 +299,7 @@ export function installations(scene: T.Scene) {
     gem.scale.setScalar(0.82);
     gem.rotation.y = 0.76;
     gem.position.set(49, 0, 35);
-    body.add(gem);
-    group.add(opening, body);
+    group.add(opening, body, gem);
     scene.add(group);
     offerings.push(group);
     return group;
@@ -269,8 +316,7 @@ export function installations(scene: T.Scene) {
           const group = offerings[i++] ?? makeFish();
           group.position.set(s.x, -s.y, 0);
           const body = group.children[1];
-          const opening = group.children[0] as T.Mesh;
-          opening.material = available ? pondWater : quiet;
+
           if (group.userData.site !== s.id) {
             group.userData.site = s.id;
             group.userData.last = available ? t : -10;
@@ -278,12 +324,26 @@ export function installations(scene: T.Scene) {
           if (available) group.userData.last = t;
           const dive = Math.min(1, (t - group.userData.last) * 1.8);
           body.visible = dive < 1;
-          body.children[6].visible = available;
-          body.position.set(-2 - 8 * dive, 0, 1.1 * Math.sin(t * 2) - 40 * dive * dive);
+          const gem = group.children[2];
+          const handoff = Math.min(1, dive * 2.3);
+          gem.visible = handoff < 1;
+          body.position.set(0, 0, -3 + 1.1 * Math.sin(t * 2) - 45 * dive * dive);
           body.rotation.y = dive * 0.56;
-          body.rotation.z = 0.64 + 0.052 * Math.sin(t * 1.4);
+          if (available)
+            body.rotation.z = Math.atan2(s.y - g.bot.y, g.bot.x - s.x) + 0.038 * Math.sin(t * 1.4);
           body.children[1].rotation.z = 0.36 * Math.sin(3 * t);
-          body.children[6].rotation.z = t * 0.54;
+          body.children[3].rotation.z = 0.14 * Math.sin(t * 3.5);
+          body.children[5].rotation.z = -0.14 * Math.sin(t * 3.5);
+          const a = body.rotation.z;
+          gem.rotation.set(0, 0.76, a, 'ZYX');
+          gem.rotateZ(t * 0.54);
+          const reach = 49 + handoff * 9;
+          gem.position.set(
+            Math.cos(a) * reach * (1 - handoff) + (g.bot.x - s.x) * handoff,
+            Math.sin(a) * reach * (1 - handoff) + (s.y - g.bot.y) * handoff,
+            31 + 1.1 * Math.sin(t * 2) + 21 * Math.sin(handoff * Math.PI),
+          );
+          gem.scale.setScalar(0.82 * (1 - handoff ** 3));
         } else {
           const group = pools[j++] ?? makeSpa();
           group.position.set(s.x, -s.y, 0);
@@ -313,10 +373,10 @@ export function installations(scene: T.Scene) {
         halo,
         luminous,
         surface,
-        open,
-        pondWater,
+        lining,
+        sill,
+        cutGlass,
         poolWater,
-        quiet,
       ])
         a.dispose();
     },

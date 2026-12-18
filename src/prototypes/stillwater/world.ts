@@ -4,6 +4,38 @@ export type Wall = Point & { w: number; h: number };
 // Keep a full walker stride
 // clear on either side of each freestanding partition, even across cells.
 const size = 810;
+export const halfPane = { x: 67.5, y: 61.2 };
+export const walkerClearance = 36;
+export const pickupReach = walkerClearance + 5;
+export function rimPoint(center: Point, p: Point) {
+  return {
+    x: center.x + Math.max(-halfPane.x, Math.min(halfPane.x, p.x - center.x)),
+    y: center.y + Math.max(-halfPane.y, Math.min(halfPane.y, p.y - center.y)),
+  };
+}
+// Resolve the nearest point on the actual rectangle, including its corners.
+// An opening remains a hole after its offering has been collected.
+export function keepOnGlass(center: Point, p: Point, clearance: number) {
+  const edge = rimPoint(center, p);
+  let dx = p.x - edge.x,
+    dy = p.y - edge.y;
+  let d = Math.hypot(dx, dy);
+  if (d >= clearance) return;
+  if (!d) {
+    const x = p.x - center.x,
+      y = p.y - center.y;
+    if (halfPane.x - Math.abs(x) < halfPane.y - Math.abs(y)) {
+      dx = Math.sign(x) || 1;
+      edge.x = center.x + dx * halfPane.x;
+    } else {
+      dy = Math.sign(y) || 1;
+      edge.y = center.y + dy * halfPane.y;
+    }
+    d = 1;
+  }
+  p.x = edge.x + (dx * clearance) / d;
+  p.y = edge.y + (dy * clearance) / d;
+}
 
 function hash(x: number, y: number, seed: number) {
   let s = seed ^ Math.imul(x, 73856093) ^ Math.imul(y, 19349663);
@@ -123,12 +155,14 @@ export function sectors(p: Point, h: number, seed: number) {
           if (Math.hypot(q.x - 300, q.y - 400) < 345) continue;
           const wood = floors.some((f) => block(q, f, 1));
           if (wood !== pool) continue;
+          // Leave room to walk the perimeter even at a district boundary.
+          if (!pool && (a === 0 || a === 11) && (b === 0 || b === 11)) continue;
           const u = Math.floor(q.x / size),
             v = Math.floor(q.y / size);
           let clear = true;
           for (let m = v - 1; m <= v + 1 && clear; m++)
             for (let n = u - 1; n <= u + 1 && clear; n++)
-              if (room(n, m).some((w) => block(q, w, pool ? 115 : 128))) clear = false;
+              if (room(n, m).some((w) => block(q, w, pool ? 115 : 190))) clear = false;
           if (!clear) continue;
           sites.push({ ...q, kind, id: i + ',' + j + ':' + kind, r: pool ? 54 : 55 });
           return;

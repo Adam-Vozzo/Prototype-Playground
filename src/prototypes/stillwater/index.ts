@@ -6,6 +6,7 @@ import { icon } from '../../lib/icon';
 import { useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
 import { beacon } from './map';
+import { pickupReach, rimPoint } from './world';
 import { Game } from './game';
 import { makeStage } from './rig';
 
@@ -296,7 +297,7 @@ export const mount: MountFn = (root, { signal }) => {
       c.translate(-left - 300, -top - h / 2);
     }
 
-    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dash);
+    stage.walk(p.x, p.y, v.x, v.y, t, active ? dt : 0, game.dash, game);
     let count = 0;
     for (const e of game.enemies) {
       const boss = e.kind === 'boss';
@@ -353,7 +354,10 @@ export const mount: MountFn = (root, { signal }) => {
     under.restore();
     c.restore();
     const dest = game.destination;
-    const range = dest ? Math.ceil(Math.hypot(dest.x - p.x, dest.y - p.y) / 25) : 0;
+    const edge = dest && rimPoint(dest, p);
+    const range = edge
+      ? Math.ceil(Math.max(0, Math.hypot(edge.x - p.x, edge.y - p.y) - pickupReach) / 25)
+      : 0;
     pads.forEach(({ skill, info, life, goal }, i) => {
       const objective =
         game.state === 'intro'
