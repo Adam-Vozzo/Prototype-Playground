@@ -82,6 +82,7 @@ export function audio() {
   const buffers = new Map<Cue, AudioBuffer>(),
     last = new Map<Cue, number>();
   let beam: GainNode | undefined;
+  let waterLevel: GainNode | undefined;
   let selecting = false;
   let stride = 0,
     prior = 0;
@@ -101,6 +102,7 @@ export function audio() {
       gain.gain.value = level;
       if (event === 'water' && !preview) {
         bed = src;
+        waterLevel = gain;
         // Join across the encoded padding with a short equal-power crossfade.
         src.loop = true;
         src.loopStart = 0.15;
@@ -204,7 +206,15 @@ export function audio() {
       } else if (beam && beam.gain.value > 0.0001) beam.gain.setTargetAtTime(0, ctx.currentTime, 0.028);
       if (active && !bed && buffers.has('water')) playOne(ctx, 'water');
       if (!active && bed) {
-        bed.stop();
+        const tail = game.state === 'collapsing' ? 1.4 : 0.12;
+        const now = ctx.currentTime;
+        const level = waterLevel!.gain;
+        const start = level.value;
+        level.cancelScheduledValues(now);
+        level.setValueAtTime(start, now);
+        level.linearRampToValueAtTime(0, now + tail);
+        bed.stop(now + tail);
+        waterLevel = undefined;
         bed = undefined;
       }
       const elapsed = Math.max(0, Math.min(0.05, game.time - prior));

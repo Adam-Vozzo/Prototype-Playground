@@ -236,7 +236,7 @@ gl_FragColor=vec4(col*coverage,coverage);
     motion.needsUpdate = school.instanceMatrix.needsUpdate = true;
     threats.forEach((e, i) => {
       const u = Math.min(1, e.age / breachTime);
-      const dive = wake?.enemy === e ? (g.time - wake.at) / 1.05 : 0;
+      const dive = wake?.enemy === e ? (g.sceneTime - wake.at) / 1.05 : 0;
       const a = e.heading + 1.38 * dive;
       const swim = 228 * dive ** 1.08;
       const ray = rays.place(
@@ -254,7 +254,7 @@ gl_FragColor=vec4(col*coverage,coverage);
       );
       if (!ray.parent) scene.add(ray);
     });
-    const diveLayer = wake ? Math.floor((g.time - wake.at) * 2.35) : 0;
+    const diveLayer = wake ? Math.floor((g.sceneTime - wake.at) * 2.35) : 0;
     targets.forEach((target, i) => {
       rays.pool.forEach(
         (ray, j) => (ray.visible = j < threats.length && i === (wake?.enemy === threats[j] ? diveLayer : 0)),

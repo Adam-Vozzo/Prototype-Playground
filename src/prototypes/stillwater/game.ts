@@ -202,8 +202,14 @@ export class Game {
     this.immune = 0.95;
     this.ring(this.bot, '#ff493a', 100);
     if (!this.hp) {
-      this.state = 'lost';
-      this.sounds.push('lost');
+      this.state = 'collapsing';
+      this.freeze = this.immune = this.kick = this.dashPulse = 0;
+      this.v = { x: 0, y: 0 };
+      this.bolts = [];
+      this.beams = [];
+      this.trail = [];
+      this.burst(this.bot, '#ffce89', 14, 3);
+      this.ring(this.bot, '#9cdde0', 146);
     }
   }
   specialFire(dt: number) {
@@ -655,7 +661,12 @@ export class Game {
   prism = 0;
   power = 1;
   boost = 1;
-  state: 'intro' | 'play' | 'pause' | 'upgrade' | 'lost' = 'intro';
+  // Only visual time advances after the last hit. Survival time and scoring stop there.
+  collapse = 0;
+  get sceneTime() {
+    return this.time + this.collapse;
+  }
+  state: 'intro' | 'play' | 'pause' | 'upgrade' | 'collapsing' | 'lost' = 'intro';
   enemies: Enemy[] = [];
   wake: { enemy: Enemy; at: number } | null = null;
   fractures: (Point & { at: number })[] = [];
@@ -700,8 +711,12 @@ export class Game {
     });
     return true;
   }
+  returnToTitle() {
+    Object.assign(this, new Game(), { h: this.h });
+  }
   start() {
-    Object.assign(this, new Game(), { h: this.h, bot: { x: 300, y: 400 }, state: 'play' });
+    this.returnToTitle();
+    this.state = 'play';
     this.explore(0);
   }
   ring(p: Point, color: string, r: number) {
@@ -738,7 +753,7 @@ export class Game {
     }
   }
   step(dt: number, move: Point, aim: Point) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play' && this.state !== 'collapsing') return;
     if (this.surgeTime > 0) {
       this.surgeTime = Math.max(0, this.surgeTime - dt);
       if (!this.surgeTime) this.offer();
@@ -755,6 +770,34 @@ export class Game {
       s.y += s.dy * dt;
       return (s.life -= dt) > 0;
     });
+    if (this.state === 'collapsing') {
+      const prior = this.collapse;
+      this.collapse = Math.min(1.55, prior + dt);
+      this.impact.age = this.collapse;
+      if (this.wake && this.sceneTime - this.wake.at >= 1.05) this.wake = null;
+      this.rings = this.rings.filter((r) => (r.age += dt) < 0.45);
+      // Give the disabled walker room to settle, even after a boss charge.
+      for (const e of this.enemies) {
+        if (e.kind === 'manta') continue;
+        e.flash = Math.max(0, e.flash - dt);
+        const d = distance(e, this.bot);
+        const push = ((e.kind === 'boss' ? 162 : 96) - d) * (1 - Math.exp(-dt * 6));
+        if (push <= 0) continue;
+        const a = Math.atan2(e.y - this.bot.y, e.x - this.bot.x);
+        e.x += push * Math.cos(a);
+        e.y += push * Math.sin(a);
+        if (e.kind === 'roller') {
+          this.routes.constrain(e);
+          e.roll -= push / 12;
+        }
+      }
+      if (prior < 0.51 && this.collapse >= 0.51) {
+        this.burst(this.bot, '#efb171', 9, 2.1);
+        this.sounds.push(this.onTimber(this.bot) ? 'wood' : 'step', 'lost');
+      }
+      if (this.collapse >= 1.55) this.state = 'lost';
+      return;
+    }
     if (this.drop) {
       if ((this.drop.age += dt) >= 1.25) {
         this.drop = null;
@@ -849,6 +892,7 @@ export class Game {
       this.damage(1, b.dx, b.dy);
       return false;
     });
+    if (!this.hp) return;
     this.trail = this.trail.filter((f) => (f.life -= dt) > 0);
     if (
       dashing &&
@@ -878,6 +922,7 @@ export class Game {
     if (this.enemies.some((e) => e.kind === 'roller')) this.routes.update(p, this.h);
     let summon = false;
     this.enemies = this.enemies.filter((e) => {
+      if (!this.hp) return true;
       const before = e.age;
       e.age += dt;
       e.flash -= dt;
@@ -996,6 +1041,7 @@ export class Game {
       }
       return true;
     });
+    if (!this.hp) return;
     if (summon && !this.drop && !this.add(p.x, p.y, 'manta')) {
       const owner = this.enemies.find((e) => e.kind === 'boss');
       if (owner) this.volley(owner, 12, owner.heading, Math.PI / 6, 132);

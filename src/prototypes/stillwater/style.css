@@ -50,6 +50,7 @@
 }
 .sw button[hidden],
 .sw[data-state='play'] .sw-menu,
+.sw[data-state='collapsing'] .sw-menu,
 .sw:not([data-state='play']) .sw-pause {
   display: none;
 }
@@ -442,13 +443,14 @@
 .sw-menu:not(:has(.sw-main[hidden])) .sw-actions button {
   touch-action: manipulation;
 }
-.sw[data-state='intro'] .sw-menu {
+.sw:is([data-state='intro'], [data-state='lost']) .sw-menu {
   cursor: pointer;
 }
 .sw[data-state='intro'] footer {
   top: auto;
   bottom: 13%;
 }
+.sw-reboot,
 .sw[data-state='intro'] footer p {
   font:
     500 clamp(11px, 2.2cqw, 14px) Arial,
@@ -675,5 +677,47 @@
 @media (prefers-reduced-motion: reduce) {
   .sw-gift {
     animation: none;
+  }
+}
+
+.sw:is([data-state='collapsing'], [data-state='lost']) canvas {
+  transform: scale(1.36);
+  transition: transform 1.6s cubic-bezier(0.2, 0.58, 0.22, 1);
+}
+.sw[data-state='lost'] .sw-menu {
+  background: radial-gradient(ellipse at 50% 50%, #05212533 3%, #071f24bc 52%, #06171adb);
+  animation: sw-in 0.84s ease-out both;
+}
+.sw[data-state='lost'] .sw-menu a {
+  display: none;
+}
+.sw[data-state='lost'] footer {
+  top: 62%;
+}
+.sw-reboot {
+  margin: 4.2cqh 0 1.4cqh;
+  color: #fffbed;
+  text-shadow: 0 1px 6px #072121;
+}
+.sw[data-state='lost'] .sw-actions button {
+  min-height: 42px;
+  background: #11292852;
+  border: 1px solid #fff5;
+  color: #fffc;
+  font-weight: 500;
+}
+.sw[data-state='lost'] .sw-actions button:is(:hover, :focus-visible) {
+  background: #18393bb0;
+  color: #fff;
+}
+.sw[data-state='lost'] header {
+  animation-delay: 0.13s;
+}
+.sw[data-state='lost'] footer {
+  animation-delay: 0.29s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw:is([data-state='collapsing'], [data-state='lost']) canvas {
+    transform: none;
   }
 }

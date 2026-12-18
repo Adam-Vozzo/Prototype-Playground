@@ -5,7 +5,7 @@ import { slide, keepOnGlass } from './world';
 // A circular charge front reads identically from either end of the phone.
 const lensFragment = `
 varying vec2 disc;
-uniform float charge, pulse, flash;
+uniform float charge, pulse, flash, current;
 void main(){
  float r=length(disc);
  float front=sqrt(charge);
@@ -17,12 +17,12 @@ void main(){
  col+=vec3(.4,.85,1.)*pow(max(0.,1.-length(disc-vec2(-.3,.37))),13.);
  col+=vec3(.0,.4,.8)*(1.-r)*power;
  col+=vec3(.24,.6,.74)*pulse*power+vec3(.86,1.,1.)*flash;
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(mix(vec3(.004,.008,.009),col,current),1.);
  #include <colorspace_fragment>
 }`;
 export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
   const core = new T.ShaderMaterial({
-    uniforms: { charge: { value: 0 }, pulse: { value: 0 }, flash: { value: 0 } },
+    uniforms: { current: { value: 1 }, charge: { value: 0 }, pulse: { value: 0 }, flash: { value: 0 } },
     vertexShader: `varying vec2 disc;void main(){disc=position.xy/8.45;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: lensFragment,
   });
@@ -163,18 +163,23 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
   function update(g: Game) {
     const reset = g.experience !== run;
     run = g.experience;
-    const dt = Math.min(0.05, Math.max(0, g.time - previous));
-    previous = g.time;
+    const dt = Math.min(0.05, Math.max(0, g.sceneTime - previous));
+    previous = g.sceneTime;
+    const current = 1 - T.MathUtils.smoothstep(g.collapse, 0.52, 1.16);
+    core.uniforms.current.value = current;
     const desired = g.surgeTime ? 1 : Math.min(1, run.xp / run.cost);
     const fill = core.uniforms.charge;
     fill.value = reset || desired < fill.value ? desired : T.MathUtils.damp(fill.value, desired, 22, dt);
     if (g.surgeTime) fill.value = 1;
     core.uniforms.pulse.value = run.pulse / 0.22;
-    core.uniforms.flash.value = Math.sin((Math.PI * g.surgeTime) / 0.32);
-    fire.visible = g.hp <= 3;
-    flame.uniforms.time.value = g.time;
-    flame.uniforms.heat.value = 0.68 + 0.32 * g.limp;
-    copper.emissive.setRGB(1, 0.12, 0.005).multiplyScalar(g.limp * (0.35 + 0.13 * Math.sin(g.time * 14)));
+    core.uniforms.flash.value =
+      Math.sin((Math.PI * g.surgeTime) / 0.32) + 0.58 * Math.exp(-(((g.collapse - 0.68) / 0.055) ** 2));
+    fire.visible = g.hp <= 3 && current > 0;
+    flame.uniforms.time.value = g.sceneTime;
+    flame.uniforms.heat.value = (0.68 + 0.32 * g.limp) * current;
+    copper.emissive
+      .setRGB(1, 0.12, 0.005)
+      .multiplyScalar(current * g.limp * (0.35 + 0.13 * Math.sin(g.sceneTime * 14)));
     head.updateWorldMatrix(true, false);
     plates.forEach((plate, i) => {
       const { mesh, home, rotation, velocity, from, axis, angle } = plate;
@@ -188,7 +193,7 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
           mesh.quaternion.copy(orient);
         }
         plate.state = 'flying';
-        plate.since = g.time;
+        plate.since = g.sceneTime;
         const a = Math.atan2(target.y + g.bot.y, target.x - g.bot.x);
         velocity.set(
           145 * Math.cos(a) + g.impact.x * 2,
@@ -198,7 +203,7 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
       }
       if (!missing && plate.state !== 'mounted' && plate.state !== 'returning') {
         plate.state = 'returning';
-        plate.since = g.time;
+        plate.since = g.sceneTime;
         from.copy(mesh.position);
         rotation.copy(mesh.quaternion);
         // Recall from just outside the frame when the broken part was left far behind.
@@ -207,7 +212,7 @@ export function chassis(scene: T.Scene, head: T.Group, ivory: T.Material) {
           .clampLength(0, Math.max(340, g.h * 0.6))
           .add(target);
       }
-      const age = g.time - plate.since;
+      const age = g.sceneTime - plate.since;
       if (plate.state === 'flying') {
         velocity.z -= 540 * dt;
         mesh.position.addScaledVector(velocity, dt);
