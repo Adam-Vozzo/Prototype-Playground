@@ -1,5 +1,5 @@
 ﻿import { rollers } from './rollers';
-import { keepOnGlass, spaSize } from './world';
+import { keepOnGlass, slide, spaSize } from './world';
 import { installations } from './installations';
 import { sentinels } from './sentinel';
 import { walker } from './walker';
@@ -94,15 +94,25 @@ export function makeStage(canvas: HTMLCanvasElement) {
     const opening = game.sites.find(
       (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
     );
+    // Choose the landing on solid floor before measuring the stride. Clipping
+    // only after the step makes a foot repeatedly reach into the same opening.
+    function support(point: T.Vector3) {
+      const floor = { x: point.x, y: -point.y };
+      if (opening) keepOnGlass(opening, floor, 6);
+      for (const wall of game.walls) slide(floor, wall, 4);
+      point.x = floor.x;
+      point.y = -floor.y;
+    }
     // Alternate diagonal supports. Set each landing ahead of the hip and
     // hold the foot in world space until the other pair takes the load.
-    const swing = Math.min(0.155, 22 / Math.max(1, speed));
+    const swing = Math.min(0.14, 16 / Math.max(1, speed));
     let stepped = false;
     legs.forEach(({ dir, foot, knee, links, start, end }, i) => {
       const leg = legs[i],
         p = foot.position;
       const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (0.6 - dash) / 0.21)));
-      const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 40 - lift * 12);
+      const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 55 - lift * 9);
+      support(rest);
       rest.z -= depth(rest.x, -rest.y);
       if (dash > 0.37) {
         p.copy(rest);
@@ -112,9 +122,10 @@ export function makeStage(canvas: HTMLCanvasElement) {
         p.copy(rest);
         leg.phase = 1;
       }
-      if (dash <= 0.37 && !busy && i % 2 === next && dt > 0 && p.distanceTo(rest) > (speed > 15 ? 10 : 4)) {
+      if (dash <= 0.37 && !busy && i % 2 === next && dt > 0 && p.distanceTo(rest) > (speed > 15 ? 10 : 1.5)) {
         start.copy(p);
-        end.copy(rest).addScaledVector(stride, swing * 1.38);
+        end.copy(rest).addScaledVector(stride, swing * 1.24);
+        support(end);
         end.z = 2 - depth(end.x, -end.y);
         leg.phase = 0;
         stepped = true;
@@ -123,21 +134,22 @@ export function makeStage(canvas: HTMLCanvasElement) {
         leg.phase = Math.min(1, leg.phase + dt / swing);
         const u = leg.phase;
         p.lerpVectors(start, end, u * u * (3 - 2 * u));
-        p.z += Math.sin(Math.PI * u) ** 2 * 4.5;
+        const arc = Math.sin(Math.PI * u) ** 2;
+        p.z += arc * 7;
+        p.addScaledVector(dir, arc * 3);
       }
-      if (opening) {
-        const footXY = { x: p.x, y: -p.y };
-        keepOnGlass(opening, footXY, 6);
-        p.x = footXY.x;
-        p.y = -footXY.y;
-      }
-      // Intersect two spheres at the knee and select the point toward the outward pole.
+      // Keep the planted foot outside its knee even on a sharp reversal.
+      const spread = (p.x - x) * dir.x + (p.y + y) * dir.y;
+      if (spread < 43) p.addScaledVector(dir, 43 - spread);
+      support(p);
+      // Intersect two spheres at the knee in the vertical plane through the hip and foot.
+      // This keeps the two segments aligned in plan view as the chassis leans.
       const hip = dir.clone().multiplyScalar(17).applyQuaternion(body.quaternion).add(body.position);
       p.sub(hip).clampLength(7.01, 52.99).add(hip);
       const axis = p.clone().sub(hip),
         d = axis.length();
       axis.normalize();
-      const pole = new V(dir.x * 2, dir.y * 0.12, 1.6);
+      const pole = new V(0, 0, 1);
       pole.addScaledVector(axis, -pole.dot(axis)).normalize();
       const along = (d * d + 23 ** 2 - 30 ** 2) / (2 * d);
       const k = knee.position
@@ -149,7 +161,8 @@ export function makeStage(canvas: HTMLCanvasElement) {
       link(links[2], k, p, 2);
       link(links[3], k, p, 3.75, 0.63);
     });
-    if (stepped) next = 1 - next;
+    // Give either diagonal pair a chance to settle after a short stop.
+    if (stepped || (!busy && speed < 15 && dt > 0)) next = 1 - next;
   }
   const fleet = sentinels();
   const pack = rollers(scene);
