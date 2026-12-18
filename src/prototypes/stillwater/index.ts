@@ -112,21 +112,26 @@ export const mount: MountFn = (root, { signal }) => {
       life: pad.querySelector<HTMLElement>('.sw-status div')!,
     };
   });
+  const mobile = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
+  let quality = 0,
+    slow = 0,
+    fast = 0;
+  const densities = [1.65, 1.35, 1.05];
   function resize() {
     const w = el.clientWidth,
       h = el.clientHeight,
-      scale = Math.min(2, devicePixelRatio);
+      scale = Math.min(mobile ? densities[quality] : 2, devicePixelRatio);
     if (!w || !h) return;
 
     game.h = (600 * h) / w;
 
     for (const canvas of [water, fx]) {
-      const density = canvas === water ? 2 : scale;
+      const density = canvas === water ? (mobile ? 1.25 : 2) : Math.min(2, devicePixelRatio);
       canvas.width = w * density;
       canvas.height = h * density;
       canvas.getContext('2d')!.scale(canvas.width / 600, canvas.height / game.h);
     }
-    stage.resize(game.h, fx.width, fx.height);
+    stage.resize(game.h, Math.round(w * scale), Math.round(h * scale));
   }
   const observer = new ResizeObserver(resize);
   observer.observe(el);
@@ -245,6 +250,21 @@ export const mount: MountFn = (root, { signal }) => {
   function render(now: number) {
     const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000));
     prev = now;
+    // Sustain a lower 3D resolution under pressure, keeping controls and
+    // tracers sharp. Avoid resizing for a single long frame or a short burst.
+    if (mobile && game.state === 'play') {
+      slow = quality === densities.length - 1 ? 0 : Math.max(0, slow + (dt > 0.023 ? dt : -dt * 0.8));
+      fast = dt < 0.019 ? fast + dt : 0;
+      if ((slow > 0.62 && quality < densities.length - 1) || (fast > 4 && quality > 0)) {
+        quality += slow > 0.62 ? 1 : -1;
+        slow = fast = 0;
+        stage.resize(
+          game.h,
+          Math.round(el.clientWidth * Math.min(devicePixelRatio, densities[quality])),
+          Math.round(el.clientHeight * Math.min(devicePixelRatio, densities[quality])),
+        );
+      }
+    }
     const active = (game.state === 'intro' && !reduced.matches) || game.state === 'play';
     if (active) t += dt;
     const [a, m] = pads.map((p) => p.value);
@@ -281,6 +301,14 @@ export const mount: MountFn = (root, { signal }) => {
     for (const e of game.enemies) {
       const boss = e.kind === 'boss';
       if (e.kind === 'manta') continue;
+      const padding = boss ? 105 : 45;
+      if (
+        e.x < left - padding ||
+        e.x > left + 600 + padding ||
+        e.y < top - padding ||
+        e.y > top + h + padding
+      )
+        continue;
       stage.drone(
         count++,
         e.x,
@@ -327,7 +355,7 @@ export const mount: MountFn = (root, { signal }) => {
     const dest = game.destination;
     const range = dest ? Math.ceil(Math.hypot(dest.x - p.x, dest.y - p.y) / 25) : 0;
     pads.forEach(({ skill, info, life, goal }, i) => {
-      goal.textContent =
+      const objective =
         game.state === 'intro'
           ? ''
           : game.noticeTime > 0
@@ -335,17 +363,22 @@ export const mount: MountFn = (root, { signal }) => {
             : game.wave === 3
               ? 'Defeat the Curator'
               : 'Relay · ' + game.reward + (dest ? ' · ' + range + ' m' : '');
+      if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
       skill.classList.toggle('sw-cooling', cd > 0);
-      skill.querySelector('b')!.textContent = cd > 0 ? String(Math.ceil(cd)) : '';
-      info.textContent =
+      const timer = skill.querySelector('b')!,
+        remaining = cd > 0 ? String(Math.ceil(cd)) : '';
+      if (timer.textContent !== remaining) timer.textContent = remaining;
+      const status =
         game.state === 'intro'
           ? ''
           : (game.wave === 3 ? 'Curator' : 'Wave 0' + (game.wave + 1)) +
             '   /   ' +
             Math.floor(game.time) +
             's';
-      life.style.setProperty('--hp', game.hp * 12.5 + '%');
+      if (info.textContent !== status) info.textContent = status;
+      const hp = game.hp * 12.5 + '%';
+      if (life.style.getPropertyValue('--hp') !== hp) life.style.setProperty('--hp', hp);
     });
     frame = requestAnimationFrame(render);
   }

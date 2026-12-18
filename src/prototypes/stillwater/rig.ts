@@ -15,7 +15,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
   // Look straight down to give both players symmetric sight lines.
   // The glass plane spans 600 world units across every device.
   let altitude = 600;
-  renderer.transmissionResolutionScale = 0.48;
+
   const fixtures = installations(scene);
   const light = lighting(renderer, scene, canvas.previousElementSibling as HTMLCanvasElement);
   const sun = new T.DirectionalLight(0xfff1d9, 3.1);
@@ -104,8 +104,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
     });
     if (stepped) next = 1 - next;
   }
-  const fleet = sentinels(),
-    pool = fleet.pool;
+  const fleet = sentinels();
   function drone(
     i: number,
     x: number,
@@ -117,8 +116,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
     hit: boolean,
     heavy: boolean,
   ) {
-    const g = fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy);
-    if (!g.parent) scene.add(g);
+    fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy);
   }
   return {
     walk,
@@ -146,7 +144,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
       const warmth = light.warmth(game.bot.x, game.bot.y);
       sun.color.setRGB(1, 0.88 - 0.31 * warmth, 0.7 - 0.53 * warmth);
       sun.intensity = game.wave === 3 ? 1.1 : 2.6;
-      pool.forEach((g, i) => (g.visible = i < n));
+      fleet.flush(scene, n);
       renderer.render(scene, camera);
     },
     dispose: () => {

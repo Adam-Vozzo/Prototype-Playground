@@ -103,7 +103,7 @@ export function lightShow(c: Pen, g: Game) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   for (const e of g.enemies) {
-    if (e.kind === 'manta') continue;
+    if (e.kind === 'manta' || Math.abs(e.x - p.x) > 320 || Math.abs(e.y - p.y) > g.h * 0.5 + 20) continue;
     const a = Math.atan2(p.y - e.y, p.x - e.x);
     const k = e.kind === 'boss' ? 2.45 : e.heavy ? 1.42 : 1;
     c.globalAlpha = 0.61;
@@ -111,6 +111,7 @@ export function lightShow(c: Pen, g: Game) {
   }
   c.globalAlpha = 1;
   for (const b of g.bolts) {
+    if (Math.abs(b.x - p.x) > 345 || Math.abs(b.y - p.y) > g.h * 0.5 + 45) continue;
     const tail = Math.min(29, Math.hypot(b.x - p.x, b.y - p.y) - 33);
     if (tail <= 0) continue;
     const color = b.splitAt !== undefined ? '#73eaff' : b.color;
@@ -193,6 +194,7 @@ export function lightShow(c: Pen, g: Game) {
     c.restore();
   }
   for (const s of g.sparks) {
+    if (Math.abs(s.x - p.x) > 320 || Math.abs(s.y - p.y) > g.h * 0.5 + 20) continue;
     const strength = Math.min(1, s.life * 6);
     c.globalAlpha = strength * 0.82;
     glow(c, s.x, s.y, 5 + s.life * 19, s.color);

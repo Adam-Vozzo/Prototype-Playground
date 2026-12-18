@@ -26,6 +26,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Restore Stillwater materials
+        if: github.ref == 'refs/heads/main'
+        env:
+          STILLWATER_MATERIAL_KEY: ${{ secrets.STILLWATER_MATERIAL_KEY }}
+        run: node scripts/stillwater-materials.mjs restore
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

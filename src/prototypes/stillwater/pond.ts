@@ -88,9 +88,10 @@ export function pond(renderer: T.WebGLRenderer) {
   const scene = new T.Scene();
   // Separate optical layers let a sharp fish pass over a diffuse one without
   // mixing their depth and silhouette coverage at the edges.
+  const density = navigator.maxTouchPoints > 0 ? 0.76 : 1;
   const targets = [1.35, 0.68, 0.34].map(
     (scale) =>
-      new T.WebGLRenderTarget(Math.round(600 * scale), Math.round(800 * scale), {
+      new T.WebGLRenderTarget(Math.round(600 * scale * density), Math.round(800 * scale * density), {
         generateMipmaps: true,
         minFilter: T.LinearMipmapLinearFilter,
       }),
