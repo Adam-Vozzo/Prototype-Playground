@@ -1,4 +1,5 @@
-﻿import { sentinels } from './sentinel';
+import { nightRays } from './migration';
+import { sentinels } from './sentinel';
 import { breachTime, lockTime } from './game';
 import * as T from 'three';
 import type { Game } from './game';
@@ -102,7 +103,7 @@ export function pond(renderer: T.WebGLRenderer) {
   geometry.setAttribute('motion', motion);
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { layer: { value: 0 } },
+    uniforms: { schoolOpacity: { value: 1 }, layer: { value: 0 } },
     vertexShader: `
 attribute vec2 motion;
 varying vec3 local;
@@ -124,7 +125,7 @@ gl_Position=projectionMatrix*viewMatrix*world;
     fragmentShader: `
 varying vec3 local;
 varying float seed,depth;
-uniform float layer;
+uniform float layer,schoolOpacity;
 void main(){
 float amount=max(0.,1.-abs(smoothstep(.03,.97,depth)*2.-layer));
 if(amount<.002)discard;
@@ -144,7 +145,7 @@ col*=1.-.9*(1.-smoothstep(.73,1.34,eye));
 float roundness=clamp(local.z/7.,0.,1.);
 col*=.61+.42*roundness-.09*q.y/8.;
 col+=.12*pow(max(0.,1.-abs(q.y+2.)*.28),3.)*roundness;
-float coverage=amount*(1.-.48*fin);
+float coverage=schoolOpacity*amount*(1.-.48*fin);
 gl_FragColor=vec4(col*coverage,coverage);
 }`,
   });
@@ -178,10 +179,34 @@ gl_FragColor=vec4(col*coverage,coverage);
   const sun = new T.DirectionalLight(0xffefd2, 3);
   sun.position.set(-2, 5, 6);
   scene.add(sun, new T.HemisphereLight(0xe4ffff, 0x568b88, 1.7));
+  const visitors = nightRays();
+  scene.add(visitors.mesh);
+  let bossStart = -1,
+    returning = -1,
+    previous = 0;
   let last = 0;
   function update(g: Game, t: number, camera: T.PerspectiveCamera) {
     const dt = Math.min(0.05, t - last);
     last = t;
+    const time = g.sceneTime;
+    if (time < previous) {
+      bossStart = returning = -1;
+    }
+    previous = time;
+    const night = g.wave === 3;
+    if (night && bossStart < 0) {
+      bossStart = time;
+      visitors.update(g, 0, 0);
+    }
+    if (!night && bossStart >= 0 && returning < 0) returning = time;
+    const age = time - bossStart;
+    const daylight = returning < 0 ? 0 : T.MathUtils.smoothstep(time - returning, 0, 1.6);
+    if (daylight === 1) bossStart = returning = -1;
+    const visibility = bossStart < 0 ? 0 : T.MathUtils.smoothstep(age, 0.55, 1.85) * (1 - daylight);
+    if (visibility > 0) visitors.update(g, age, visibility);
+    const opacity = bossStart < 0 ? 1 : Math.max(daylight, 1 - T.MathUtils.smoothstep(age, 0.52, 1.76));
+    school.visible = opacity > 0;
+    material.uniforms.schoolOpacity.value = opacity;
     rays.setTheme(g.theme);
     const threats = g.enemies.filter((e) => e.kind === 'manta');
     const wake = g.wake;
@@ -192,47 +217,52 @@ gl_FragColor=vec4(col*coverage,coverage);
       const h = Math.round((g.h * target.width) / 600);
       if (target.height !== h) target.setSize(target.width, h);
     }
-    fish.forEach((f, i) => {
-      f.x -= Math.round((f.x - g.bot.x) / width) * width;
-      f.y -= Math.round((f.y - g.bot.y) / height) * height;
-      let ax = Math.cos(f.angle),
-        ay = Math.sin(f.angle);
-      for (const other of fish) {
-        if (other === f || Math.abs(other.depth - f.depth) > 43) continue;
-        const dx = other.x - f.x,
-          dy = other.y - f.y,
-          d2 = dx * dx + dy * dy;
-        if (d2 > 12500) continue;
-        const weight = d2 < 900 * (f.size + other.size) ? -0.065 : 0.0016;
-        ax += dx * weight + 0.12 * Math.cos(other.angle);
-        ay += dy * weight + 0.12 * Math.sin(other.angle);
-      }
-      // Swim into the same current in loose groups, with depth-dependent drift.
-      const current = 0.49 + 0.6 * Math.sin(f.x * 0.004 + t * 0.17) + 0.3 * Math.sin(f.y * 0.009);
-      ax += 0.34 * Math.cos(current) * (f.home < 125 ? 1 : -1);
-      ay -= 0.34 * Math.sin(current);
-      const source = threats.find((e) => Math.hypot(e.x - f.x, e.y - f.y) < 163) ?? g.bot;
-      const dx = f.x - source.x,
-        dy = f.y - source.y;
-      const flee = Math.hypot(dx, dy) < (source === g.bot ? (g.dashPulse > 0.25 ? 85 : 36) : 163);
-      if (flee) {
-        ax = dx;
-        ay = dy;
-      }
-      const turn = Math.atan2(ay, ax) - f.angle;
-      f.angle +=
-        dt * ((flee ? 7 : 1.5) * Math.atan2(Math.sin(turn), Math.cos(turn)) + 0.32 * Math.sin(t + i));
-      f.speed += ((flee ? 118 : 23 / Math.sqrt(f.size) + 5 * Math.cos(i)) - f.speed) * dt * 4;
-      f.phase += dt * (2.3 + f.speed * 0.062);
-      f.x += Math.cos(f.angle) * dt * f.speed;
-      f.y += Math.sin(f.angle) * dt * f.speed;
-      const cruise = Math.max(30, f.home + 15 * Math.sin(t * 0.38 + i * 2.74) + 9 * Math.cos(t * 0.17 + i));
-      f.depth += ((flee ? 179 : cruise) - f.depth) * dt * (flee ? 3.4 : 0.92);
-      matrix.makeRotationZ(-f.angle).scale(scale.setScalar(f.size));
-      matrix.setPosition(f.x, -f.y, -f.depth);
-      school.setMatrixAt(i, matrix);
-      motion.setXY(i, f.phase, i + 1);
-    });
+    if (school.visible)
+      fish.forEach((f, i) => {
+        f.x -= Math.round((f.x - g.bot.x) / width) * width;
+        f.y -= Math.round((f.y - g.bot.y) / height) * height;
+        let ax = Math.cos(f.angle),
+          ay = Math.sin(f.angle);
+        for (const other of fish) {
+          if (other === f || Math.abs(other.depth - f.depth) > 43) continue;
+          const dx = other.x - f.x,
+            dy = other.y - f.y,
+            d2 = dx * dx + dy * dy;
+          if (d2 > 12500) continue;
+          const weight = d2 < 900 * (f.size + other.size) ? -0.065 : 0.0016;
+          ax += dx * weight + 0.12 * Math.cos(other.angle);
+          ay += dy * weight + 0.12 * Math.sin(other.angle);
+        }
+        // Swim into the same current in loose groups, with depth-dependent drift.
+        const current = 0.49 + 0.6 * Math.sin(f.x * 0.004 + t * 0.17) + 0.3 * Math.sin(f.y * 0.009);
+        ax += 0.34 * Math.cos(current) * (f.home < 125 ? 1 : -1);
+        ay -= 0.34 * Math.sin(current);
+        const source = night ? g.bot : (threats.find((e) => Math.hypot(e.x - f.x, e.y - f.y) < 163) ?? g.bot);
+        const dx = f.x - source.x,
+          dy = f.y - source.y;
+        const flee = night || Math.hypot(dx, dy) < (source === g.bot ? (g.dashPulse > 0.25 ? 85 : 36) : 163);
+        if (flee) {
+          ax = dx;
+          ay = dy;
+        }
+        const turn = Math.atan2(ay, ax) - f.angle;
+        f.angle +=
+          dt * ((flee ? 7 : 1.5) * Math.atan2(Math.sin(turn), Math.cos(turn)) + 0.32 * Math.sin(t + i));
+        f.speed +=
+          ((night ? 220 + 24 * Math.cos(i) : flee ? 118 : 23 / Math.sqrt(f.size) + 5 * Math.cos(i)) -
+            f.speed) *
+          dt *
+          4;
+        f.phase += dt * (2.3 + f.speed * 0.062);
+        f.x += Math.cos(f.angle) * dt * f.speed;
+        f.y += Math.sin(f.angle) * dt * f.speed;
+        const cruise = Math.max(30, f.home + 15 * Math.sin(t * 0.38 + i * 2.74) + 9 * Math.cos(t * 0.17 + i));
+        f.depth += ((flee ? 179 : cruise) - f.depth) * dt * (flee ? 3.4 : 0.92);
+        matrix.makeRotationZ(-f.angle).scale(scale.setScalar(f.size));
+        matrix.setPosition(f.x, -f.y, -f.depth);
+        school.setMatrixAt(i, matrix);
+        motion.setXY(i, f.phase, i + 1);
+      });
     motion.needsUpdate = school.instanceMatrix.needsUpdate = true;
     threats.forEach((e, i) => {
       const u = Math.min(1, e.age / breachTime);
@@ -259,16 +289,19 @@ gl_FragColor=vec4(col*coverage,coverage);
       rays.pool.forEach(
         (ray, j) => (ray.visible = j < threats.length && i === (wake?.enemy === threats[j] ? diveLayer : 0)),
       );
+      visitors.mesh.visible = i === 1 && visibility > 0;
       material.uniforms.layer.value = i;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
     });
     renderer.setRenderTarget(null);
+    return visibility;
   }
   return {
     update,
     textures: targets.map((target) => target.texture),
     dispose() {
+      visitors.dispose();
       rays.dispose();
       school.dispose();
       geometry.dispose();

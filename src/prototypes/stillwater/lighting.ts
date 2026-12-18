@@ -53,6 +53,7 @@ export function lighting(renderer: T.WebGLRenderer, scene: T.Scene, source: HTML
     middle: { value: koi.textures[1] },
     depths: { value: koi.textures[2] },
     night: { value: 0 },
+    migration: { value: 0 },
     giMap: { value: gi.texture },
     grid: { value: gi.origin },
 
@@ -94,7 +95,7 @@ uniform vec2 wakePath[9];
 uniform vec3 prism;
 uniform vec2 resolution;
 uniform vec3 grid;
-uniform float night;
+uniform float night,migration;
 uniform float clock,pulse;
 uniform vec2 origin,extent;
 uniform vec4 emitters[8];
@@ -182,7 +183,7 @@ wake=max(wake,exp(-dot(d,d)/(5300.+age*2900.))*(1.-age*age));
 // The glass scatters light over a wider area for deeper fish. Keep the
 // sunlit wake clear enough to reveal individual scales and fins.
 vec4 shallow=textureLod(shallows,wet,max(0.,1.13-.78*wake-exposed));
-vec4 mid=textureLod(middle,wet+n*.45/extent,1.61-.52*wake-.87*exposed);
+vec4 mid=textureLod(middle,wet+n*.45/extent,1.61-.95*migration-.52*wake-.87*exposed);
 vec4 deep=textureLod(depths,wet+n*.96/extent,2.23-.25*wake-.78*exposed);
 float polish=.25;
 #if SW_POOL
@@ -214,7 +215,7 @@ float focus=.55+.45*sin(floorPos.x*.014+floorPos.y*.022+clock*.42);
 base+=vec3(1.,.97,.69)*web*(.062+.095*focus+.39*wake+.13*exposed)*(.83+.32*polish);
 vec3 pondColor=base;
 base+=(deep.rgb-pondColor*deep.a)*.36;
-base+=(mid.rgb-pondColor*mid.a)*(.48+.14*wake);
+base+=(mid.rgb-pondColor*mid.a)*mix(.48+.14*wake,.85,migration);
 base+=(shallow.rgb-pondColor*shallow.a)*(.71+.22*wake);
 vec4 gi=texture2D(giMap,(pos-grid.xy)/grid.z);
 float slat=pos.x-pos.y*.62;
@@ -234,6 +235,9 @@ col+=vec3(.86,.98,1.)*pow(caustic,2.)*focal*1.45;
 col+=vec3(.2,.16,.08)*max(0.,luma-.65)*focal;
 col+=vec3(.057,.095,.089)*wake;
 col*=mix(vec3(1.),vec3(.32,.44,.64),night);
+// Scattered moonlight catches the pale shoulders; only blue-green points emit.
+col+=migration*vec3(.41,.38,.29)*max(0.,mid.r-.08*mid.a);
+col+=migration*vec3(.17,.65,.56)*max(0.,mid.b-mid.r-.11*mid.a);
 vec2 ray=vec2(dot(relative,prism.xy),dot(relative,vec2(-prism.y,prism.x)));
 float band=ray.y/max(1.,ray.x)+.5;
 float flare=smoothstep(52.,92.,ray.x)*(1.-smoothstep(108.,265.,ray.x));
@@ -408,7 +412,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
     warmth: wood.warmth,
     update(g: Game, t: number, x: number, y: number, altitude: number, camera: T.PerspectiveCamera) {
       damage.update(g, x, y);
-      koi.update(g, t, camera);
+      uniforms.migration.value = koi.update(g, t, camera);
       const p = g.bot;
       shots.update(g);
       wood.update(g, t);
