@@ -1,0 +1,212 @@
+﻿import { breachRadius, breachTime, type Game } from './game';
+
+type Pen = CanvasRenderingContext2D;
+const tau = Math.PI * 2;
+const rainbow = ['#ff3759', '#ff972e', '#ffe267', '#48ffaf', '#22eaff', '#688aff', '#c957ff'];
+const sprites = new Map<string, HTMLCanvasElement>();
+function glow(c: Pen, x: number, y: number, r: number, color: string) {
+  let sprite = sprites.get(color);
+  if (!sprite) {
+    sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 96;
+    const ctx = sprite.getContext('2d')!;
+    const light = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    light.addColorStop(0, 'white');
+    light.addColorStop(0.09, color);
+    light.addColorStop(0.31, color + '77');
+    light.addColorStop(1, color + '00');
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, 96, 96);
+    sprites.set(color, sprite);
+  }
+  c.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+}
+
+// A bright advancing crest and a dark trailing trough break apart into glints.
+export function wave(c: Pen, x: number, y: number, r: number, hue: string, phase: number, alpha: number) {
+  if (r < 1 || alpha <= 0) return;
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = alpha;
+  const wash = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.09);
+  wash.addColorStop(0, '#10393c00');
+  wash.addColorStop(0.58, '#10393c00');
+  wash.addColorStop(0.82, '#0a364746');
+  wash.addColorStop(0.915, hue + '72');
+  wash.addColorStop(1, hue + '00');
+  c.fillStyle = wash;
+  c.fillRect(-r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
+  c.globalCompositeOperation = 'lighter';
+  for (let j = 0; j < 7; j++) {
+    const a = phase + (j * tau) / 7;
+    c.strokeStyle = j % 2 ? hue : '#fff9dc';
+    c.lineWidth = 0.7 + 0.58 * Math.cos(phase + j) ** 2;
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const b = a + i * 0.049;
+      const d = r * (0.97 + 0.032 * Math.sin(5 * b + phase) + 0.018 * Math.cos(11 * b - phase));
+      c.lineTo(Math.cos(b) * d, Math.sin(b) * d);
+    }
+    c.stroke();
+    glow(c, Math.cos(a) * r, Math.sin(a) * r, Math.min(8, r * 0.14), hue);
+  }
+  c.restore();
+}
+
+export function breaches(c: Pen, g: Game) {
+  function strike(x: number, y: number, u: number, age: number) {
+    c.save();
+    c.translate(x, y);
+    const radius = breachRadius;
+    if (age < 0) {
+      wave(c, 0, 0, radius - 3, '#ff663a', u * 2, 0.67);
+      c.lineWidth = 1.7;
+      c.strokeStyle = '#ff532a';
+      c.beginPath();
+      c.arc(0, 0, radius - 2, 0, tau * u);
+      c.stroke();
+      c.globalCompositeOperation = 'lighter';
+      glow(c, 0, 0, 10 + u * u * 18, '#ff3914');
+      glow(c, 81 * Math.cos(u * tau), 81 * Math.sin(u * tau), 10, '#ff6521');
+      c.restore();
+      return;
+    }
+    c.rotate(Math.sin(x * 0.8 + y));
+    {
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = Math.max(0, 1 - age * 2.9);
+      glow(c, 0, 0, 38, '#a5faff');
+      for (let j = 0; j < 32; j++) {
+        c.rotate(2.4);
+        const d = (1 - Math.exp(-age * 11)) * (18 + 56 * Math.sin(j * 9) ** 2);
+        c.fillStyle = rainbow[j % 7];
+        c.beginPath();
+        c.moveTo(d, -2);
+        c.lineTo(d + 8, 1);
+        c.lineTo(d - 1, 1);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+  for (const e of g.enemies) if (e.kind === 'manta') strike(e.x, e.y, e.age / breachTime, -1);
+  for (let i = g.fractures.length - 1; i >= 0; i--) {
+    const f = g.fractures[i],
+      age = g.time - f.at;
+    if (age > 0.35) break;
+    strike(f.x, f.y, 1, age);
+  }
+}
+
+export function lightShow(c: Pen, g: Game) {
+  const p = g.bot;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const e of g.enemies) {
+    if (e.kind === 'manta') continue;
+    const a = Math.atan2(p.y - e.y, p.x - e.x);
+    const k = e.kind === 'boss' ? 2.45 : e.heavy ? 1.42 : 1;
+    c.globalAlpha = 0.61;
+    glow(c, e.x + Math.cos(a) * 6 * k, e.y + Math.sin(a) * 6 * k, 8 * k, '#ff2607');
+  }
+  c.globalAlpha = 1;
+  for (const b of g.bolts) {
+    const tail = Math.min(29, Math.hypot(b.x - p.x, b.y - p.y) - 33);
+    if (tail <= 0) continue;
+    const color = b.splitAt !== undefined ? '#73eaff' : b.color;
+    c.save();
+    c.translate(b.x, b.y);
+    c.rotate(Math.atan2(b.dy, b.dx));
+    c.scale(1, 0.52);
+    c.globalAlpha = b.splitAt !== undefined ? 0.15 : 0.52;
+    glow(c, -tail * 0.4, 0, tail * 0.94, color);
+    c.scale(1, 1 / 0.52);
+    const beam = c.createLinearGradient(-tail, 0, 0, 0);
+    beam.addColorStop(0, color + '00');
+    beam.addColorStop(0.68, color);
+    beam.addColorStop(1, 'white');
+    c.fillStyle = beam;
+    c.globalAlpha = b.splitAt !== undefined ? 0.36 : 0.85;
+    c.fillRect(-tail, -1.45, tail, 2.9);
+    c.fillStyle = 'white';
+    c.fillRect(-tail * 0.79, -0.57, tail * 0.79, 1.14);
+    glow(c, 0, 0, 5, color);
+    c.restore();
+  }
+  if (g.prism > 5.5) {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(g.angle);
+    c.translate(62, 0);
+    const t = g.time;
+    const pulse = 0.52 + 0.25 * g.kick + 0.13 * Math.sin(t * 19);
+    for (let j = 0; j < 7; j++) {
+      c.save();
+      c.rotate((j - 3) * 0.098);
+      const length = 88 + 26 * Math.sin(j * 4 + t * 6);
+      const hue = rainbow[j];
+      const ray = c.createLinearGradient(0, 0, length, 0);
+      ray.addColorStop(0, hue + '00');
+      ray.addColorStop(0.19, hue);
+      ray.addColorStop(1, hue + '00');
+      c.fillStyle = ray;
+      c.globalAlpha = pulse * 0.48;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(length, -length * 0.074);
+      c.lineTo(length, length * 0.074);
+      c.fill();
+      c.globalAlpha = pulse * 0.77;
+      c.fillRect(0, -0.46, length, 0.92);
+      for (let k = 0; k < 4; k++) {
+        const f = (t * 1.35 + k * 0.25 + j * 0.373) % 1;
+        c.globalAlpha = Math.sin(f * Math.PI) * 0.92;
+        const y = Math.sin(k * 7 + j * 21) * f * 16;
+        glow(c, length * f, y, 3 + 4 * Math.sin(k * 8 + j) ** 2, hue);
+        c.fillStyle = 'white';
+        c.fillRect(length * f, y, 2, 0.78);
+      }
+      c.restore();
+    }
+    c.rotate(t * 0.87);
+    for (let j = 0; j < 3; j++) {
+      c.rotate(tau / 3);
+      const face = c.createLinearGradient(-10, 0, 19, 0);
+      face.addColorStop(0, '#172e4e');
+      face.addColorStop(0.7, rainbow[j * 3] + '85');
+      face.addColorStop(1, 'white');
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = face;
+      c.strokeStyle = 'white';
+      c.lineWidth = 1.15;
+      c.beginPath();
+      c.moveTo(19, 0);
+      c.lineTo(-9.5, 16.45);
+      c.lineTo(0, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.globalCompositeOperation = 'lighter';
+      glow(c, 19, 0, 9, rainbow[j * 3]);
+    }
+    glow(c, 0, 0, 8, '#a1eaff');
+    c.restore();
+  }
+  for (const s of g.sparks) {
+    const strength = Math.min(1, s.life * 6);
+    c.globalAlpha = strength * 0.82;
+    glow(c, s.x, s.y, 5 + s.life * 19, s.color);
+    c.beginPath();
+    c.moveTo(s.x, s.y);
+    c.lineTo(s.x - s.dx * 0.034, s.y - s.dy * 0.034);
+    c.strokeStyle = s.color;
+    c.lineWidth = 0.5 + strength * 0.75;
+    c.stroke();
+    c.fillStyle = 'white';
+    c.fillRect(s.x - 0.65, s.y - 0.65, 1.3, 1.3);
+  }
+  c.globalAlpha = 1;
+  if (g.kick > 0.2)
+    glow(c, p.x + Math.cos(g.angle) * 36, p.y + Math.sin(g.angle) * 36, g.kick * 17, '#57faff');
+  c.restore();
+}

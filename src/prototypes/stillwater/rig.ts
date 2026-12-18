@@ -1,0 +1,163 @@
+﻿import { installations } from './installations';
+import { sentinels } from './sentinel';
+import { walker } from './walker';
+import { lighting } from './lighting';
+import type { Game } from './game';
+import * as T from 'three';
+const V = T.Vector3,
+  up = new V(0, 1, 0);
+export function makeStage(canvas: HTMLCanvasElement) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.91;
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(68, 1, 5, 5000);
+  // Look straight down to give both players symmetric sight lines.
+  // The glass plane spans 600 world units across every device.
+  let altitude = 600;
+  renderer.transmissionResolutionScale = 0.48;
+  const fixtures = installations(scene);
+  const light = lighting(renderer, scene, canvas.previousElementSibling as HTMLCanvasElement);
+  const sun = new T.DirectionalLight(0xfff1d9, 3.1);
+  sun.position.set(-4, 5, 6);
+  scene.add(sun, new T.HemisphereLight(0xfffaff, 0x88adba, 1.65));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 2.4;
+  sun.shadow.camera.far = 2600;
+  scene.add(sun.target);
+  const receiver = new T.Mesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShadowMaterial({ color: 0x182929, opacity: 0.46, depthWrite: false }),
+  );
+  receiver.receiveShadow = true;
+  receiver.renderOrder = 3;
+  scene.add(receiver);
+  const bot = walker();
+  const body = bot.body;
+  scene.add(body);
+  const legs = Array.from({ length: 4 }, (_, i) => {
+    const a = (Math.PI * (i + 0.5)) / 2,
+      dir = new V(Math.cos(a), Math.sin(a), 0);
+    return { dir, ...bot.leg(scene), start: new V(), end: new V(), phase: 1 };
+  });
+  body.traverse((o) => (o.castShadow = true));
+  legs.forEach((l) => [l.foot, l.knee, ...l.links].forEach((o) => (o.castShadow = true)));
+  function link(mesh: T.Mesh, a: T.Vector3, b: T.Vector3, r: number, length = 1) {
+    const axis = b.clone().sub(a);
+    mesh.position.lerpVectors(a, b, 0.5);
+    mesh.scale.set(r, axis.length() * length, r);
+    mesh.quaternion.setFromUnitVectors(up, axis.normalize());
+  }
+  let next = 0;
+  function walk(x: number, y: number, vx: number, vy: number, t: number, dt: number, dash: number) {
+    const speed = Math.hypot(vx, vy);
+    body.position.set(x, -y, 19 + Math.sin(t * 3) * 0.65 + Math.min(1, speed / 120) * Math.sin(t * 24) * 1.2);
+    const lean = 0.00175 * Math.min(1, 210 / Math.max(speed, 1));
+    body.rotation.set(vy * lean, vx * lean, 0);
+    const busy = legs.some((l) => l.phase < 1);
+    let stepped = false;
+    legs.forEach(({ dir, foot, knee, links, start, end }, i) => {
+      const leg = legs[i],
+        p = foot.position;
+      const lift = Math.sin(Math.PI * Math.min(1, Math.max(0, (4 - dash) / 0.21)));
+      const rest = new V(x, -y, 2 + lift * 11).addScaledVector(dir, 43 - lift * 15);
+      if (dash > 3.77) {
+        p.copy(rest);
+        leg.phase = 1;
+      }
+      if (p.distanceTo(rest) > 55) {
+        p.copy(rest);
+        leg.phase = 1;
+      }
+      if (dash <= 3.77 && !busy && i % 2 === next && p.distanceTo(rest) > (speed > 10 ? 6 : 1)) {
+        start.copy(p);
+        end.copy(rest).add(new V(vx, -vy, 0).clampLength(0, 180).multiplyScalar(0.104));
+        leg.phase = 0;
+        stepped = true;
+      }
+      if (leg.phase < 1) {
+        leg.phase = Math.min(1, leg.phase + dt * 12);
+        const u = leg.phase;
+        p.lerpVectors(start, end, u * u * (3 - 2 * u));
+        p.z += Math.sin(Math.PI * u) * 9;
+      }
+      // Intersect two spheres at the knee and select the point toward the outward pole.
+      const hip = dir.clone().multiplyScalar(17).applyQuaternion(body.quaternion).add(body.position);
+      p.sub(hip).clampLength(7.01, 52.99).add(hip);
+      const axis = p.clone().sub(hip),
+        d = axis.length();
+      axis.normalize();
+      const pole = new V(dir.x * 2, dir.y * 0.12, 1.6);
+      pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+      const along = (d * d + 23 ** 2 - 30 ** 2) / (2 * d);
+      const k = knee.position
+        .copy(hip)
+        .addScaledVector(axis, along)
+        .addScaledVector(pole, Math.sqrt(Math.max(0, 23 ** 2 - along ** 2)));
+      link(links[0], hip, k, 2.3);
+      link(links[1], hip, k, 3.8, 0.68);
+      link(links[2], k, p, 2);
+      link(links[3], k, p, 3.75, 0.63);
+    });
+    if (stepped) next = 1 - next;
+  }
+  const fleet = sentinels(),
+    pool = fleet.pool;
+  function drone(
+    i: number,
+    x: number,
+    y: number,
+    a: number,
+    size: number,
+    boss: boolean,
+    t: number,
+    hit: boolean,
+    heavy: boolean,
+  ) {
+    const g = fleet.place(i, x, y, 45 + 2 * Math.sin(t * 3 + x * 0.02), a, size, boss, t, hit, heavy);
+    if (!g.parent) scene.add(g);
+  }
+  return {
+    walk,
+    scaleAt: (z: number) => altitude / (altitude - z),
+    drone,
+    resize: (height: number, w: number, h: number) => {
+      camera.aspect = 600 / height;
+      altitude = height / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+      camera.far = altitude + 250;
+      camera.updateProjectionMatrix();
+      const span = Math.hypot(600, height) * 0.55;
+      Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span });
+      sun.shadow.camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    },
+    draw: (n: number, x: number, y: number, game: Game, t: number) => {
+      camera.position.set(x + 300, -y - game.h / 2, altitude);
+      fixtures.update(game, t);
+      light.update(game, t, x, y, altitude, camera);
+      bot.aim(game);
+      sun.target.position.set(x + 300, -y - game.h / 2, 0);
+      sun.position.set(x + 300 - 540, -y - game.h / 2 + 820, 930);
+      receiver.position.set(x + 300, -y - game.h / 2, 2.6);
+      receiver.scale.set(600, game.h, 1);
+      const warmth = light.warmth(game.bot.x, game.bot.y);
+      sun.color.setRGB(1, 0.88 - 0.31 * warmth, 0.7 - 0.53 * warmth);
+      sun.intensity = game.wave === 3 ? 1.1 : 2.6;
+      pool.forEach((g, i) => (g.visible = i < n));
+      renderer.render(scene, camera);
+    },
+    dispose: () => {
+      fixtures.dispose();
+      light.dispose();
+      fleet.dispose();
+      bot.dispose();
+      sun.shadow.dispose();
+      receiver.geometry.dispose();
+      receiver.material.dispose();
+      renderer.dispose();
+    },
+  };
+}
