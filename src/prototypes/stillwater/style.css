@@ -565,6 +565,7 @@
   font-size: clamp(9px, 2.15cqw, 12px);
 }
 .sw-choice.locked button {
+  pointer-events: none;
   animation: none;
   opacity: 0.38;
 }
