@@ -1,6 +1,6 @@
 ﻿import { Check, Waves, Crosshair } from 'lucide';
 import { icon } from '../../lib/icon';
-import { upgrades, type Upgrade } from './upgrades';
+import { mutations, upgrades, type Upgrade } from './upgrades';
 import type { Game } from './game';
 
 // Fine optical engravings. Each ability has its own rotational symmetry.
@@ -17,6 +17,26 @@ export function engraving(key: Upgrade) {
   ][i % 6];
   return `<svg viewBox="-36 -36 72 72" aria-hidden="true"><circle r="31" opacity=".45" stroke-dasharray="1 3"/><circle r="24" opacity=".24"/>${Array.from({ length: count }, (_, n) => `<path transform="rotate(${(360 * n) / count + i * 13})" d="${path}"/>`).join('')}<circle r="3" fill="currentColor"/></svg>`;
 }
+// Pointer up supports simultaneous touches on both ends of an iPhone.
+function bind(tile: HTMLButtonElement, confirm: () => void) {
+  let pointer = -1;
+  tile.onpointerdown = (e) => {
+    if (tile.disabled || pointer !== -1) return;
+    pointer = e.pointerId;
+    tile.setPointerCapture(pointer);
+  };
+  tile.onpointerup = (e) => {
+    if (pointer !== e.pointerId) return;
+    pointer = -1;
+    if (tile.isConnected && tile.contains(document.elementFromPoint(e.clientX, e.clientY))) confirm();
+  };
+  tile.onpointercancel = (e) => {
+    if (pointer === e.pointerId) pointer = -1;
+  };
+  tile.onclick = (e) => {
+    if (!e.detail) confirm();
+  };
+}
 export function selection(el: HTMLElement, game: Game, update: () => void) {
   const overlay = document.createElement('div');
   overlay.className = 'sw-selection';
@@ -25,9 +45,40 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
     overlay.replaceChildren();
     if (game.state !== 'upgrade') return;
     overlay.classList.toggle('core', game.core);
+    const pact = game.pact;
+    overlay.classList.toggle('sw-ink', !!pact);
     for (const role of ['attack', 'motion'] as const) {
       const half = document.createElement('section');
       half.className = 'sw-choice ' + role;
+      if (pact) {
+        const [title, gain, loss] = mutations[pact.key];
+        half.innerHTML = `<small>Black koi &nbsp; / &nbsp; Mutation</small><h2>${title}</h2>
+        <p>${gain}<br><span>${loss}</span></p>
+        <nav><button>Decline</button><button>Accept</button></nav>
+        <em aria-live="polite">Both players must accept</em>`;
+        const [no, yes] = half.querySelectorAll('button');
+        const vote = (accept: boolean) => {
+          if (game.pact !== pact) return;
+          game.vote(role, accept);
+          if (!game.pact) {
+            update();
+            return;
+          }
+          yes.setAttribute('aria-pressed', String(pact.ready === role));
+          yes.textContent = pact.ready === role ? 'Undo' : 'Accept';
+          for (const el of overlay.querySelectorAll('section')) {
+            el.querySelector('em')!.textContent = !pact.ready
+              ? 'Both players must accept'
+              : el.classList.contains(pact.ready)
+                ? 'Waiting for partner'
+                : 'Partner accepted';
+          }
+        };
+        bind(no, () => vote(false));
+        bind(yes, () => vote(true));
+        overlay.append(half);
+        continue;
+      }
       const label = role === 'motion' ? 'Movement' : 'Attack';
       half.innerHTML = `<small>${game.core ? 'Boss core' : 'Level ' + game.experience.level} &nbsp; / &nbsp; ${label}</small><h2 aria-live="polite">Choose ${game.core ? 'an ability' : 'an upgrade'}</h2><div></div>`;
       half.querySelector('small')!.prepend(icon(role === 'motion' ? Waves : Crosshair, 15));
@@ -53,7 +104,7 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
           key === 'tempo' && level === 3
             ? 'Convert each rifle lane into a continuous laser.'
             : key === 'tide'
-              ? 'Dash cooldown drops to ' + (1.6 + 0.72 * (game.dashCooldown - 1.6)).toFixed(2) + 's.'
+              ? 'Dash cooldown drops to ' + game.cooldownAt(game.rank('tide') + 1).toFixed(2) + 's.'
               : level && repeat[key]
                 ? repeat[key]
                 : detail;
@@ -76,24 +127,7 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
           row.querySelectorAll('button').forEach((b) => (b.disabled = selecting && b !== tile));
           update();
         };
-        // A second finger does not always produce a synthetic click on iOS.
-        let pointer = -1;
-        tile.onpointerdown = (e) => {
-          if (tile.disabled || pointer !== -1) return;
-          pointer = e.pointerId;
-          tile.setPointerCapture(pointer);
-        };
-        tile.onpointerup = (e) => {
-          if (pointer !== e.pointerId) return;
-          pointer = -1;
-          if (tile.contains(document.elementFromPoint(e.clientX, e.clientY))) confirm();
-        };
-        tile.onpointercancel = () => {
-          pointer = -1;
-        };
-        tile.onclick = (e) => {
-          if (!e.detail) confirm();
-        };
+        bind(tile, confirm);
         row.append(tile);
       }
       overlay.append(half);

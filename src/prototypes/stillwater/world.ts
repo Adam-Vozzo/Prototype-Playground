@@ -1,5 +1,5 @@
 ﻿import type { Point } from './game';
-export type Site = Point & { id: string; kind: 'relay' | 'cache'; r: number };
+export type Site = Point & { black?: boolean; id: string; kind: 'relay' | 'cache'; r: number };
 export type Wall = Point & { w: number; h: number };
 // Keep a full walker stride
 // clear on either side of each freestanding partition, even across cells.
@@ -199,7 +199,8 @@ export function sectors(p: Point, h: number, seed: number) {
             for (let n = u - 1; n <= u + 1 && clear; n++)
               if (room(n, m).some((w) => block(q, w, pool ? 151 : 190))) clear = false;
           if (!clear) continue;
-          sites.push({ ...q, kind, id: i + ',' + j + ':' + kind, r: pool ? 54 : 55 });
+          const black = !pool && (i !== 0 || j !== 0) && hash(i, j, seed ^ 7391) % 4 === 0;
+          sites.push({ ...q, black, kind, id: i + ',' + j + ':' + kind, r: pool ? 54 : 55 });
           return;
         }
       }

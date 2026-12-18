@@ -289,6 +289,52 @@ for (const hz of [20, 30, 60, 120]) {
   for (let i = 0; i < hz; i++) g.fire(1 / hz, { x: 1, y: 0 });
   assert(Math.abs(boss.hp - (boss.max - 45)) < 0.001);
 }
+for (const accept of [true, false]) {
+  const g = fresh();
+  const site = g.sites.find((s) => s.black);
+  assert(site);
+  g.bot = { x: site.x, y: site.y + 98 };
+  g.explore(0);
+  const key = g.pact.key;
+  g.vote('attack', true);
+  assert.equal(g.pact.ready, 'attack');
+  g.vote('attack', true);
+  assert.equal(g.pact.ready, null);
+  g.vote('motion', true);
+  assert.equal(g.mutations.size, 0);
+  g.vote('attack', accept);
+  assert.equal(g.mutations.has(key), accept);
+  assert.equal(g.handoff.declined, !accept);
+  assert(g.claimed.has(site.id));
+  g.explore(0);
+  assert.equal(g.pact, null);
+  g.start();
+  assert.equal(g.mutations.size, 0);
+}
+{
+  const g = fresh();
+  g.deployWedge(450, 400);
+  const guard = g.enemies[0];
+  assert.equal(g.enemies[2].escort.lead, guard);
+  g.levels = { tempo: 4 };
+  g.fire(0.05, { x: 1, y: 0 });
+  assert.equal(guard.hp, guard.max);
+  guard.heading = 0;
+  g.fire(0.05, { x: 1, y: 0 });
+  assert(guard.hp < guard.max);
+}
+for (const cancel of [true, false]) {
+  const g = fresh();
+  g.add(455, 400, 'weaver');
+  g.enemies[0].cool = 0;
+  tick(g);
+  assert(g.enemies[0].field);
+  tick(g, 74);
+  assert.equal(g.hp, 8);
+  if (cancel) g.enemies = [];
+  tick(g, 10);
+  assert.equal(g.hp, cancel ? 8 : 7);
+}
 function select(g, index) {
   const before = g.time;
   assert.equal(g.state, 'upgrade');

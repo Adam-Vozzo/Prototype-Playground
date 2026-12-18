@@ -724,3 +724,48 @@
     transform: none;
   }
 }
+
+.sw-ink {
+  background: radial-gradient(ellipse at center, #13242aaf, #060f15f0);
+}
+.sw-ink .sw-choice {
+  --accent: #f1d5a0;
+}
+.sw-ink .sw-choice h2 {
+  font-size: min(8cqw, 5cqh);
+  margin: 1cqh 0;
+}
+.sw-ink p {
+  color: #e0f7f4;
+  font: 400 clamp(13px, 3.35cqw, 18px)/1.6 Arial;
+  margin: 0 0 2cqh;
+}
+.sw-ink .sw-choice p span {
+  color: #ffbf9e;
+  font: inherit;
+}
+.sw-ink nav {
+  display: flex;
+  gap: 10px;
+}
+.sw-ink .sw-choice button {
+  width: 34cqw;
+  max-width: 184px;
+  min-height: 44px;
+  animation: none;
+  padding: 0;
+  border-radius: 28px;
+}
+.sw-ink .sw-choice button + button {
+  background: #ffe8be;
+  color: #172423;
+}
+.sw-ink .sw-choice button[aria-pressed='true'] {
+  background: #274041;
+  color: #fff;
+}
+.sw-ink em {
+  margin-top: 1.6cqh;
+  color: #fff9;
+  font: 400 clamp(11px, 2.8cqw, 15px) Arial;
+}
