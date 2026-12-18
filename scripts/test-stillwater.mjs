@@ -3,10 +3,11 @@ import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 const resolve = registerHooks({
   resolve(name, context, next) {
-    return next(['./world', './upgrades'].includes(name) ? name + '.ts' : name, context);
+    return next(['./world', './upgrades', './routes'].includes(name) ? name + '.ts' : name, context);
   },
 });
 const { Game, lockTime, breachTime, distance } = await import('../src/prototypes/stillwater/game.ts');
+const { block, spaSize } = await import('../src/prototypes/stillwater/world.ts');
 resolve.deregister();
 const idle = { x: 0, y: 0 };
 function fresh() {
@@ -17,6 +18,7 @@ function fresh() {
   g.explore(0);
   assert.equal(g.enemies.length, 3);
   g.enemies = [];
+  g.nextPack = Infinity;
   g.spawn = Infinity;
   return g;
 }
@@ -50,10 +52,16 @@ for (const evade of [true, false]) {
   assert(!g.add(site.x, site.y, 'manta'));
   g.bot = { x: site.x - 103.5, y: site.y };
   tick(g, 36);
-  assert.equal(g.state, 'upgrade');
+  assert.equal(g.state, 'play');
   assert.equal(g.relays, 1);
-  assert(!g.core);
-  assert.equal(g.options.attack.length, 3);
+  assert.equal(Object.keys(g.levels).length, 2);
+  tick(g, 60);
+  assert.equal(Object.keys(g.levels).length, 2);
+}
+{
+  const g = fresh();
+  for (let i = 0; i < 240; i++) g.fire(1 / 60, { x: 1, y: 0 });
+  assert.equal(g.sounds.filter((c) => c === 'shot').length, 16);
 }
 {
   const g = fresh();
@@ -84,6 +92,43 @@ for (const evade of [true, false]) {
   g.damage(1);
   assert.equal(g.hp, 8);
   assert(g.shield > 0);
+}
+{
+  const g = fresh();
+  const spa = g.sites.find((s) => s.kind === 'cache');
+  g.bot = { x: spa.x, y: spa.y };
+  g.explore(0);
+  assert(
+    g.floors.some(
+      (f) =>
+        Math.abs(f.x + f.w / 2 - spa.x) <= (f.w - spaSize.w) / 2 &&
+        Math.abs(f.y + f.h / 2 - spa.y) <= (f.h - spaSize.h) / 2,
+    ),
+  );
+  assert(!g.claimed.has(spa.id));
+  g.hp = 4;
+  tick(g);
+  assert.equal(g.hp, 8);
+  g.hp = 5;
+  tick(g);
+  assert.equal(g.hp, 5);
+}
+{
+  const g = fresh();
+  g.bot = { x: 272, y: 178 };
+  g.explore(0);
+  assert(!g.add(382, 169, 'roller'));
+  assert(g.add(504, 172, 'roller'));
+  const roller = g.enemies[0];
+  g.immune = 10;
+  let rounded = false;
+  for (let i = 0; i < 270; i++) {
+    tick(g);
+    assert(!g.walls.some((w) => block(roller, w, 13.99)));
+    if (roller.y > 250 || roller.y < 72) rounded = true;
+    if (distance(g.bot, roller) < 35) break;
+  }
+  assert(rounded && roller.roll > 0 && distance(g.bot, roller) < 35);
 }
 function select(g, index) {
   const before = g.time;
@@ -137,5 +182,5 @@ assert.equal(g.cycle, 0);
 assert.equal(g.time, 0);
 assert.deepEqual(g.levels, {});
 console.log(
-  'Stillwater passed tracking, lock, dodge, glass, relay, simultaneous progression, six boss cycles, death and restart.',
+  'Stillwater passed tracking, lock, dodge, glass, auto upgrades, rifle cadence, healing, roller routing, simultaneous progression, six boss cycles, death and restart.',
 );

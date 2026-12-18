@@ -4,6 +4,7 @@ export type Wall = Point & { w: number; h: number };
 // Keep a full walker stride
 // clear on either side of each freestanding partition, even across cells.
 const size = 810;
+export const spaSize = { w: 224, h: 156 };
 export const halfPane = { x: 67.5, y: 61.2 };
 export const walkerClearance = 36;
 export const pickupReach = walkerClearance + 5;
@@ -69,7 +70,7 @@ function court(col: number, row: number, seed: number) {
     for (let j = 0; j < turn; j++) [u, v, w, height] = [size - v - height, u, height, w];
     wall(u, v, w, height);
   }
-  switch (home ? 0 : (s >>> 11) % 9) {
+  switch (home ? 0 : (s >>> 11) % 14) {
     case 0: // Arrival court, open centre and two staggered approaches.
       partition(359, 72, 52, 178);
       partition(520, 366, 218, 52);
@@ -109,6 +110,29 @@ function court(col: number, row: number, seed: number) {
     case 8: // Quiet court with a pair of short screens.
       partition(250, 142, 44, 194);
       partition(516, 474, 44, 194);
+      break;
+    case 9: // A three-sided refuge. Break a volley, then dash out of the mouth.
+      partition(216, 240, 48, 330);
+      partition(264, 240, 302, 48);
+      partition(264, 522, 302, 48);
+      break;
+    case 10: // Staggered gates funnel pursuing packs into a diagonal firing lane.
+      partition(126, 284, 321, 44);
+      partition(363, 482, 321, 44);
+      break;
+    case 11: // Island with four passing lanes for circling a boss.
+      partition(300, 306, 210, 198);
+      break;
+    case 12: // Paired T screens, shelter from either side with an open central run.
+      partition(142, 270, 46, 270);
+      partition(188, 382, 128, 46);
+      partition(622, 270, 46, 270);
+      partition(494, 382, 128, 46);
+      break;
+    case 13: // Alternating slalom. Slow a pack and shoot across the exits.
+      partition(173, 221, 46, 229);
+      partition(382, 370, 46, 229);
+      partition(591, 221, 46, 229);
       break;
   }
   return walls;
@@ -155,6 +179,17 @@ export function sectors(p: Point, h: number, seed: number) {
           if (Math.hypot(q.x - 300, q.y - 400) < 345) continue;
           const wood = floors.some((f) => block(q, f, 1));
           if (wood !== pool) continue;
+          if (
+            pool &&
+            !floors.some(
+              (f) =>
+                q.x >= f.x + spaSize.w / 2 + 10 &&
+                q.x <= f.x + f.w - spaSize.w / 2 - 10 &&
+                q.y >= f.y + spaSize.h / 2 + 10 &&
+                q.y <= f.y + f.h - spaSize.h / 2 - 10,
+            )
+          )
+            continue;
           // Leave room to walk the perimeter even at a district boundary.
           if (!pool && (a === 0 || a === 11) && (b === 0 || b === 11)) continue;
           const u = Math.floor(q.x / size),
@@ -162,7 +197,7 @@ export function sectors(p: Point, h: number, seed: number) {
           let clear = true;
           for (let m = v - 1; m <= v + 1 && clear; m++)
             for (let n = u - 1; n <= u + 1 && clear; n++)
-              if (room(n, m).some((w) => block(q, w, pool ? 115 : 190))) clear = false;
+              if (room(n, m).some((w) => block(q, w, pool ? 151 : 190))) clear = false;
           if (!clear) continue;
           sites.push({ ...q, kind, id: i + ',' + j + ':' + kind, r: pool ? 54 : 55 });
           return;

@@ -8,7 +8,7 @@ import { icon } from '../../lib/icon';
 import { useStyles } from '../../lib/dom';
 import type { MountFn } from '../../types';
 import { beacon } from './map';
-import { pickupReach, rimPoint } from './world';
+
 import { Game } from './game';
 import { makeStage } from './rig';
 
@@ -299,6 +299,7 @@ export const mount: MountFn = (root, { signal }) => {
         e.y > top + h + padding
       )
         continue;
+      if (e.kind === 'roller') continue;
       stage.drone(
         count++,
         e.x,
@@ -339,11 +340,6 @@ export const mount: MountFn = (root, { signal }) => {
     if (game.state === 'play') beacon(c, game);
     under.restore();
     c.restore();
-    const dest = game.destination;
-    const edge = dest && rimPoint(dest, p);
-    const range = edge
-      ? Math.ceil(Math.max(0, Math.hypot(edge.x - p.x, edge.y - p.y) - pickupReach) / 25)
-      : 0;
     const boss = game.enemies.find((e) => e.kind === 'boss');
     pads.forEach(({ skill, info, life, goal, clock, meter }, i) => {
       meter.hidden = !boss;
@@ -359,14 +355,14 @@ export const mount: MountFn = (root, { signal }) => {
                 : boss
                   ? Math.ceil((100 * boss.hp) / boss.max) + '% integrity'
                   : 'Boss encounter'
-              : 'Upgrade relay' + (dest ? ' · ' + range + ' m' : '');
+              : '';
       if (goal.textContent !== objective) goal.textContent = objective;
       const cd = i ? game.dash : game.prism;
       skill.classList.toggle('sw-cooling', cd > 0);
       const timer = skill.querySelector('b')!,
         remaining = cd > 0 ? String(Math.ceil(cd)) : '';
       if (timer.textContent !== remaining) timer.textContent = remaining;
-      const status = game.wave === 3 ? game.bossName : 'Wave ' + String(game.waveNumber).padStart(2, '0');
+      const status = game.wave === 3 ? game.bossName : '';
       const time = elapsed(game.time);
       if (clock.textContent !== time) clock.textContent = time;
       if (info.textContent !== status) info.textContent = status;

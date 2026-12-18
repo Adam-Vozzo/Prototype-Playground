@@ -1,7 +1,7 @@
 ﻿import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import { quartz } from './crystal';
-import { reflectedLight } from './optics';
+
 import type { Game } from './game';
 
 const tau = Math.PI * 2;
@@ -125,48 +125,12 @@ export function installations(scene: T.Scene) {
   const pupil = new T.MeshPhysicalMaterial({ color: 0x130e09, roughness: 0.08, clearcoat: 1 });
   const lobes = fin(true),
     flipper = fin(false);
-  const lip = new T.LatheGeometry(
-    [
-      [60, 2.5],
-      [60, 5],
-      [58, 8],
-      [55, 8],
-      [54, 5],
-      [54, -6],
-    ].map(([r, z]) => new T.Vector2(r, z)),
-    96,
-  ).rotateX(Math.PI / 2);
   const bronze = new T.MeshStandardMaterial({
     color: 0xb6945b,
     roughness: 0.3,
     metalness: 0.8,
     side: T.DoubleSide,
   });
-  const bowl = new T.LatheGeometry(
-    [
-      [0, 3],
-      [24, 3.6],
-      [33, 5],
-      [41, 8],
-      [47, 13],
-      [50, 18],
-      [52, 19],
-      [56, 18],
-      [58, 14],
-      [60, 4],
-    ].map(([r, z]) => new T.Vector2(r, z)),
-    96,
-  ).rotateX(Math.PI / 2);
-  const glaze = new T.MeshPhysicalMaterial({
-    color: 0x83b3a7,
-    roughness: 0.24,
-    clearcoat: 0.65,
-    side: T.DoubleSide,
-  });
-  const halo = new T.TorusGeometry(50.4, 0.87, 6, 80);
-  const brass = new T.TorusGeometry(55.5, 1.05, 6, 80);
-  const luminous = new T.MeshBasicMaterial({ color: 0xaffff1 });
-  const surface = new T.CircleGeometry(48, 88);
   // Expose the cut glass edge below the existing metal rails, and a narrow
   // retaining lip at the former seat of the pane.
   function surround(width: number, depth: number, z: number) {
@@ -211,74 +175,7 @@ export function installations(scene: T.Scene) {
         );
     };
   }
-  function water() {
-    return new T.ShaderMaterial({
-      uniforms: { clock },
-
-      vertexShader: `
- varying vec2 coord;
- void main(){
- coord=position.xy;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
- }`,
-      fragmentShader: `
- varying vec2 coord;
- uniform float clock;
- ${reflectedLight}
- void main(){
- vec2 p=coord;
- float t=clock;
- float d=length(p);
- float wave=sin(p.x*.18+t)+cos(p.y*.22-t*.85);
- float a=atan(p.y,p.x);
- float crest=pow(max(0.,cos(d*.51+wave*.55-t*2.7)),9.);
- float sun=reflectionField(p*3.1+vec2(16.,0.),t,.13)*.68;
-
- float u=d/48.;
- float side=smoothstep(.42,1.,u);
- vec3 col=mix(vec3(.018,.26,.255),vec3(.19,.85,.77),side);
- col*=1.-.45*smoothstep(.84,1.,u);
- col*=1.-.23*side*smoothstep(.88,1.,cos(a*56.+wave*.52));
- col+=vec3(.48,.94,.84)*(sun*.82+crest*.12);
- for(int i=0;i<5;i++){
- float angle=float(i)*1.2566;
- vec2 off=p-vec2(cos(angle),sin(angle))*35.;
- float radius=mod(t*8.+float(i)*3.7,11.);
- col+=vec3(.69,.96,1.)*exp(-abs(length(off)-radius)*1.1)*.48*(1.-radius/11.);
- }
- #else
- float edge=min(66.3-abs(p.x),60.-abs(p.y));
- vec3 col=mix(vec3(.028,.17,.19),vec3(.15,.48,.45),.5+.42*sin(p.y*.047+wave*.23));
- col+=vec3(.34,.71,.65)*(sun*.84+crest*.14);
- col*=.35+.65*smoothstep(0.,15.,edge);
- vec2 axis=vec2(.78,.625);
- float shadow=length(vec2(dot(p-vec2(4.,-9.),axis)*.33,dot(p-vec2(4.,-9.),vec2(-axis.y,axis.x))));
- #ifndef EMPTY
- col*=.48+.52*smoothstep(1.,16.,shadow);
- #endif
- col+=vec3(.48,.83,.83)*exp(-abs(edge-3.+wave*.42)*1.9)*.5;
- #endif
- col+=vec3(.29,.39,.37)*pow(max(0.,cos((p.x+.62*p.y)*.113+wave*.48)),22.);
- gl_FragColor=vec4(col,1.);
- }`,
-    });
-  }
-  const poolWater = water();
-  const pools: T.Group[] = [],
-    offerings: T.Group[] = [];
-  function makeSpa() {
-    const group = new T.Group();
-    const waterMesh = new T.Mesh(surface, poolWater);
-    waterMesh.position.z = 13.4;
-    const glow = new T.Mesh(halo, luminous);
-    glow.position.z = 18.8;
-    const rim = new T.Mesh(brass, bronze);
-    rim.position.z = 18.4;
-    group.add(new T.Mesh(lip, bronze), new T.Mesh(bowl, glaze), waterMesh, glow, rim);
-    scene.add(group);
-    pools.push(group);
-    return group;
-  }
+  const offerings: T.Group[] = [];
   function makeFish() {
     const group = new T.Group(),
       body = new T.Group();
@@ -318,8 +215,7 @@ export function installations(scene: T.Scene) {
         core.rotateZ(t * 1.5);
         core.scale.setScalar(1.52 * (1 - u ** 4));
       }
-      let i = 0,
-        j = 0;
+      let i = 0;
       for (const s of g.sites) {
         if (Math.abs(s.x - g.bot.x) > 456 || Math.abs(s.y - g.bot.y) > g.h / 2 + 160) continue;
         const available = !g.claimed.has(s.id);
@@ -355,14 +251,8 @@ export function installations(scene: T.Scene) {
             31 + 1.1 * Math.sin(t * 2) + 21 * Math.sin(handoff * Math.PI),
           );
           gem.scale.setScalar(0.82 * (1 - handoff ** 3));
-        } else {
-          const group = pools[j++] ?? makeSpa();
-          group.position.set(s.x, -s.y, 0);
-          group.children[3].visible = available;
-          group.children[2].visible = available;
         }
       }
-      pools.forEach((g, k) => (g.visible = k < j));
       offerings.forEach((g, k) => (g.visible = k < i));
     },
     dispose() {
@@ -376,18 +266,12 @@ export function installations(scene: T.Scene) {
         pupil,
         lobes,
         flipper,
-        lip,
+
         bronze,
-        bowl,
-        glaze,
-        brass,
-        halo,
-        luminous,
-        surface,
+
         lining,
         sill,
         cutGlass,
-        poolWater,
       ])
         a.dispose();
     },
