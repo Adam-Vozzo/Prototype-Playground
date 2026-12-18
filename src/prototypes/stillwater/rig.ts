@@ -86,7 +86,10 @@ export function makeStage(canvas: HTMLCanvasElement) {
     }
     body.position.z -= depth(x, y) * 0.68;
     const lean = 0.00135 * Math.min(1, 185 / Math.max(speed, 1));
-    body.rotation.set(-stride.y * lean, stride.x * lean, 0);
+    const hit = game.impact;
+    const rock = Math.exp(-hit.age * 10) * Math.sin(28 * hit.age);
+    body.position.z -= 5 * rock;
+    body.rotation.set(-stride.y * lean + hit.y * 0.018 * rock, stride.x * lean + hit.x * 0.018 * rock, 0);
     const busy = legs.some((l) => l.phase < 1);
     const opening = game.sites.find(
       (s) => s.kind === 'relay' && Math.abs(x - s.x) < 160 && Math.abs(y - s.y) < 160,
@@ -209,6 +212,7 @@ export function makeStage(canvas: HTMLCanvasElement) {
       const warmth = light.warmth(game.bot.x, game.bot.y);
       sun.color.setRGB(1, 0.88 - 0.31 * warmth, 0.7 - 0.53 * warmth);
       sun.intensity = game.wave === 3 ? 1.1 : 2.6;
+      fleet.setTheme(game.theme);
       fleet.flush(scene, n);
       pack.update(game);
       renderer.render(scene, camera);

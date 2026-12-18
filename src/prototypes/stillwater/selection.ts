@@ -4,7 +4,7 @@ import { upgrades, type Upgrade } from './upgrades';
 import type { Game } from './game';
 
 // Fine optical engravings. Each ability has its own rotational symmetry.
-function engraving(key: Upgrade) {
+export function engraving(key: Upgrade) {
   const i = Object.keys(upgrades).indexOf(key);
   const count = [5, 8, 3, 6, 4, 9, 2, 3, 5, 4, 7, 12, 3, 2, 6, 14, 2, 3][i];
   const path = [
@@ -29,7 +29,7 @@ export function selection(el: HTMLElement, game: Game, update: () => void) {
       const half = document.createElement('section');
       half.className = 'sw-choice ' + role;
       const label = role === 'motion' ? 'Movement' : 'Attack';
-      half.innerHTML = `<small>${game.core ? 'Boss core' : 'Upgrade'} &nbsp; / &nbsp; ${label}</small><h2 aria-live="polite">Choose ${game.core ? 'an ability' : 'an upgrade'}</h2><div></div>`;
+      half.innerHTML = `<small>${game.core ? 'Boss core' : 'Level ' + game.experience.level} &nbsp; / &nbsp; ${label}</small><h2 aria-live="polite">Choose ${game.core ? 'an ability' : 'an upgrade'}</h2><div></div>`;
       half.querySelector('small')!.prepend(icon(role === 'motion' ? Waves : Crosshair, 15));
       const row = half.querySelector('div')!;
       for (const key of game.options[role]) {

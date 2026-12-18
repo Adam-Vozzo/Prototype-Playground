@@ -182,7 +182,10 @@ gl_FragColor=vec4(col*coverage,coverage);
   function update(g: Game, t: number, camera: T.PerspectiveCamera) {
     const dt = Math.min(0.05, t - last);
     last = t;
+    rays.setTheme(g.theme);
     const threats = g.enemies.filter((e) => e.kind === 'manta');
+    const wake = g.wake;
+    if (wake) threats.push(wake.enemy);
     const width = 940,
       height = g.h + 380;
     for (const target of targets) {
@@ -233,23 +236,29 @@ gl_FragColor=vec4(col*coverage,coverage);
     motion.needsUpdate = school.instanceMatrix.needsUpdate = true;
     threats.forEach((e, i) => {
       const u = Math.min(1, e.age / breachTime);
+      const dive = wake?.enemy === e ? (g.time - wake.at) / 1.05 : 0;
+      const a = e.heading + 1.38 * dive;
+      const swim = 228 * dive ** 1.08;
       const ray = rays.place(
         i,
-        e.x,
-        e.y,
-        -44 - 102 * (1 - u) ** 2,
-        e.heading + 0.11 * Math.sin(e.age * 7) * (e.age < lockTime ? 1 : 0),
-        1.48 + 0.84 * u,
+        e.x + swim * Math.cos(a),
+        e.y + swim * Math.sin(a),
+        -44 - 102 * (1 - u) ** 2 - 144 * dive,
+        a + 0.94 * dive + 0.11 * Math.sin(e.age * 7) * (e.age < lockTime ? 1 : 0),
+        (1.48 + 0.84 * u) * (1 - T.MathUtils.smoothstep(dive, 0.42, 1)),
         false,
-        e.age,
+        e.age + dive * 1.75,
         e.flash > 0,
         false,
         true,
       );
       if (!ray.parent) scene.add(ray);
     });
+    const diveLayer = wake ? Math.floor((g.time - wake.at) * 2.35) : 0;
     targets.forEach((target, i) => {
-      rays.pool.forEach((ray, j) => (ray.visible = j < threats.length && i === 0));
+      rays.pool.forEach(
+        (ray, j) => (ray.visible = j < threats.length && i === (wake?.enemy === threats[j] ? diveLayer : 0)),
+      );
       material.uniforms.layer.value = i;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);

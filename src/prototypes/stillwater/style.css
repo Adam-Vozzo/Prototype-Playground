@@ -617,7 +617,9 @@
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   color: #fff;
-  text-shadow: 0 1px 3px #000b, 0 0 1px #0009;
+  text-shadow:
+    0 1px 3px #000b,
+    0 0 1px #0009;
 }
 .sw .sw-skill svg,
 .sw .sw-pause svg {
@@ -630,4 +632,83 @@
 .sw button.sw-skill:active,
 .sw .sw-pause:active {
   background: #ffffff50;
+}
+.sw-health .sw-xp {
+  height: 4px;
+  margin-top: 5px;
+  background: #0004;
+  box-shadow: 0 1px 0 #fff4;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.sw-xp.charging {
+  box-shadow: 0 0 9px #86fffac2;
+}
+.sw-xp::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #99fff1, #e4fffc);
+  width: var(--xp, 0%);
+  transition: width 0.19s ease-out;
+  box-shadow: 0 0 5px #8ffffa;
+}
+.sw-gift {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  bottom: calc(100% + 1.8cqh);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  width: clamp(157px, 43cqw, 228px);
+  padding: 10px 12px;
+  border: 1px solid #fff8;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff1a, transparent), #0006;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  box-shadow:
+    0 3px 12px #0002,
+    inset 0 1px 0 #fff3;
+  animation: sw-reveal 0.32s ease-out both;
+}
+.sw-gift svg {
+  width: clamp(28px, 6cqw, 40px);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  color: #bcfff3;
+}
+.sw-top .sw-gift svg {
+  color: #ffe3a3;
+}
+.sw-gift strong {
+  font: 500 clamp(15px, 3cqw, 18px) Georgia;
+}
+.sw-gift small {
+  display: block;
+  font: 400 clamp(11px, 2.2cqw, 13px)/1.25 Arial;
+  margin-top: 3px;
+  text-wrap: balance;
+}
+@keyframes sw-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-gift {
+    animation: none;
+  }
+  .sw-xp::after {
+    transition: none;
+  }
 }

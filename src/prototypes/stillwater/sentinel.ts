@@ -88,6 +88,82 @@ export function sentinels() {
       0x363e47,
     );
   });
+  // Separate profiles for the folding petals, lances, annulus, compass needles and fan.
+  const crowns = [
+    shell((p) =>
+      p(
+        [
+          [-6, -2, 0],
+          [11, -9, 1],
+          [24, -2, 3],
+          [17, 6, 2],
+          [2, 6, 0],
+        ],
+        [12, 0, 6],
+        0x414955,
+      ),
+    ),
+    shell((p) => {
+      p(
+        [
+          [-18, -6, 0],
+          [26, -2, 2],
+          [35, 0, 3],
+          [-6, 5, 2],
+        ],
+        [-2, 0, 6],
+        0x384354,
+      );
+      p(
+        [
+          [-15, 0, 2],
+          [-7, 3, 4],
+          [-27, 9, 1],
+        ],
+        [-15, 4, 6],
+        0x65707b,
+      );
+    }),
+    shell((p) =>
+      p(
+        [
+          [-4, -7, 1],
+          [4, -10, 2],
+          [7, 0, 3],
+          [4, 10, 2],
+          [-4, 7, 1],
+          [-2, 0, 1],
+        ],
+        [2, 0, 6],
+        0x53606a,
+      ),
+    ),
+    shell((p) =>
+      p(
+        [
+          [-5, 0, 1],
+          [4, -6, 2],
+          [29, 0, 3],
+          [4, 6, 2],
+        ],
+        [7, 0, 7],
+        0x48515b,
+      ),
+    ),
+    shell((p) =>
+      p(
+        [
+          [0, -3, 0],
+          [19, -5, 2],
+          [28, 4, 4],
+          [14, 4, 3],
+          [0, 2, 0],
+        ],
+        [14, 0, 6],
+        0x374253,
+      ),
+    ),
+  ];
   const lens = new T.SphereGeometry(1, 14, 10);
   const carbon = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -95,14 +171,18 @@ export function sentinels() {
     roughness: 0.29,
     side: T.DoubleSide,
   });
+  const armor = carbon.clone();
+  armor.metalness = 0.57;
+  armor.roughness = 0.34;
   const bronze = carbon.clone();
+  bronze.metalness = 0.54;
   bronze.color.set(0xffaf68);
   bronze.emissive.set(0x512108);
   const flare = carbon.clone();
   flare.emissive.set(0xfa9a4f);
-  const ruby = new T.MeshStandardMaterial({
+  const optic = new T.MeshStandardMaterial({
     color: 0x730401,
-    emissive: 0xff1a04,
+    emissive: 0xffac28,
     emissiveIntensity: 2.2,
     metalness: 0.48,
     roughness: 0.16,
@@ -172,7 +252,7 @@ export function sentinels() {
       g = new T.Group();
       pool.push(g);
       g.add(new T.Mesh(hull, carbon));
-      const eye = new T.Mesh(lens, ruby);
+      const eye = new T.Mesh(lens, optic);
       eye.scale.set(3.7, 1.7, 1.4);
       eye.position.set(6, 0, 5.7);
       g.add(eye);
@@ -201,32 +281,65 @@ export function sentinels() {
     g.children.forEach((obj, j) => {
       const m = obj as T.Mesh;
       if (j === 1) return;
-      m.material = hit ? flare : heavy || boss || variant === 2 ? bronze : carbon;
+      m.material = hit ? flare : boss ? armor : heavy || variant === 2 ? bronze : carbon;
       if (j === 2 || j === 3) {
         const side = j === 2 ? -1 : 1;
         m.rotation.x = side * (0.18 + (ray ? 0.62 : 0.23) * Math.sin(t * (ray ? 5 : 8) + x * 0.012));
         m.scale.y = side * (ray ? 1.53 : 0.2 + 0.8 * T.MathUtils.smoothstep(arrival, 0.25, 0.82));
       } else if (j >= 4) {
-        m.visible = boss && (variant !== 1 || j % 2 === 0);
-        const delay = ((j - 4) % 4) * 0.048;
-        const unfurled = 1 - T.MathUtils.smoothstep(arrival, 0.34 + delay, 0.84 + delay);
-        const theta =
-          (j * Math.PI) / 4 + t * (variant === 2 ? -1.46 : 0.86) + unfurled * (variant === 1 ? -3 : 3);
-        const radius = (variant === 2 ? 16 : 11) + unfurled * (variant === 1 ? 20 : 24);
-        m.scale.setScalar(0.48 + 0.52 * (1 - unfurled));
-        m.position.set(Math.cos(theta) * radius, Math.sin(theta) * radius, 1 + unfurled * (j % 2 ? 11 : -8));
-        m.rotation.set(0.28 * Math.sin(theta * 3 + t) + unfurled * 1.15, 0, theta + 2.96 + unfurled * 1.2);
+        const k = j - 4;
+        const count = [6, 2, 8, 4, 7][variant];
+        m.visible = boss && k < count;
+        if (!m.visible) return;
+        m.geometry = crowns[variant];
+        const folded = 1 - T.MathUtils.smoothstep(arrival, 0.26 + k * 0.035, 0.72 + k * 0.035);
+        let a = (k * 2 * Math.PI) / count,
+          reach = 10;
+        if (variant === 0) {
+          a += t * 0.43;
+          reach = 6 + Math.sin(2 * t);
+        }
+        if (variant === 1) {
+          a = k ? Math.PI / 2 : -Math.PI / 2;
+          reach = 14;
+        }
+        if (variant === 2) {
+          a -= t * 0.87;
+          reach = 21 + 1.8 * Math.cos(t * 2);
+        }
+        if (variant === 3) {
+          a += 0.36 * t;
+          reach = 7;
+        }
+        if (variant === 4) {
+          a = Math.PI + (k - 3) * 0.45;
+          reach = 6 + 3 * Math.sin(t * 3 + k);
+        }
+        a += folded * 2.1;
+        reach += folded * 25;
+        m.position.set(Math.cos(a) * reach, Math.sin(a) * reach, 3 + folded * (k % 2 ? 15 : -10));
+        m.scale.setScalar(1 - 0.5 * folded);
+        m.rotation.set(
+          0.16 * Math.sin(t * 3 + k),
+          folded * 1.27,
+          variant === 1 ? (k ? -0.18 : 0.18) + folded : a,
+        );
       }
     });
     return g;
   }
   return {
+    setTheme({ light }: { light: string }) {
+      optic.emissive.set(light);
+      optic.color.set(light).multiplyScalar(0.25);
+    },
     place,
     flush,
     pool,
     dispose() {
       for (const parts of batches.values()) for (const batch of parts.values()) batch.dispose();
-      for (const asset of [hull, foil, reflected, lens, carbon, bronze, flare, ruby]) asset.dispose();
+      for (const asset of [...crowns, armor, hull, foil, reflected, lens, carbon, bronze, flare, optic])
+        asset.dispose();
     },
   };
 }

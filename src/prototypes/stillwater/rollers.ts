@@ -9,7 +9,7 @@ export function rollers(scene: T.Scene) {
   const metal = new T.MeshStandardMaterial({ metalness: 0.72, roughness: 0.3, color: 0x494947 });
   const obsidian = new T.MeshStandardMaterial({ metalness: 0.47, roughness: 0.38, color: 0x1b222a });
   const copper = new T.MeshStandardMaterial({ metalness: 0.66, roughness: 0.25, color: 0xdb8a53 });
-  const red = new T.MeshBasicMaterial({ color: 0xff3219, toneMapped: false });
+  const lamp = new T.MeshBasicMaterial({ color: 0xff3219, toneMapped: false });
   function batch(parts: T.BufferGeometry[], mat: T.Material) {
     const geometry = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
     for (const part of parts) part.dispose();
@@ -47,7 +47,7 @@ export function rollers(scene: T.Scene) {
       new RoundedBoxGeometry(3.3, 11, 4, 2, 1.4).translate(11, 0, 16),
       new RoundedBoxGeometry(8, 1.2, 2, 1, 0.45).translate(5, 0, 18),
     ],
-    red,
+    lamp,
   );
   const meshes = [ball, tread, hull, cowling, visor];
   const pose = new T.Matrix4(),
@@ -55,6 +55,7 @@ export function rollers(scene: T.Scene) {
     light = new T.Color();
   return {
     update(game: Game) {
+      lamp.color.set(game.theme.light);
       let i = 0;
       for (const e of game.enemies) {
         if (
@@ -87,7 +88,7 @@ export function rollers(scene: T.Scene) {
         mesh.geometry.dispose();
         mesh.dispose();
       }
-      for (const mat of [metal, obsidian, copper, red]) mat.dispose();
+      for (const mat of [metal, obsidian, copper, lamp]) mat.dispose();
     },
   };
 }

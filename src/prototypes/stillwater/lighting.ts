@@ -430,8 +430,7 @@ gl_FragColor=vec4(col+boltLight(pos),1.);
       deck.scale.set(600 * (1 - 2.5 / altitude), g.h * (1 - 2.5 / altitude), 1);
       uniforms.poolDepth.value = 195 / (altitude * 1.333);
       uniforms.night.value = g.wave === 3 ? 1 : 0;
-      deck.visible =
-        g.enemies.some((e) => e.kind === 'manta') || g.time - (g.fractures.at(-1)?.at ?? -1) < 0.36;
+      deck.visible = g.enemies.some((e) => e.kind === 'manta') || !!g.wake;
       if (deck.visible) texture.needsUpdate = true;
       uniforms.clock.value = t;
       uniforms.origin.value.set(x, y);

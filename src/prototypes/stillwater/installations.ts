@@ -224,24 +224,27 @@ export function installations(scene: T.Scene) {
           group.position.set(s.x, -s.y, 0);
           const body = group.children[1];
 
-          if (group.userData.site !== s.id) {
-            group.userData.site = s.id;
-            group.userData.last = available ? t : -10;
-          }
-          if (available) group.userData.last = t;
-          const dive = Math.min(1, (t - group.userData.last) * 1.8);
+          const release = g.handoff?.id === s.id ? g.handoff : null;
+          const age = release ? g.time - release.at : available ? 0 : 2;
+          const dive = T.MathUtils.smoothstep(age, 0.17, 1.1);
+          const flick = Math.sin(Math.PI * dive);
           body.visible = dive < 1;
           const gem = group.children[2];
-          const handoff = Math.min(1, dive * 2.3);
+          const handoff = T.MathUtils.smoothstep(age, 0, 0.38);
           gem.visible = handoff < 1;
-          body.position.set(0, 0, -3 + 1.1 * Math.sin(t * 2) - 45 * dive * dive);
-          body.rotation.y = dive * 0.56;
-          if (available)
-            body.rotation.z = Math.atan2(s.y - g.bot.y, g.bot.x - s.x) + 0.038 * Math.sin(t * 1.4);
-          body.children[1].rotation.z = 0.36 * Math.sin(3 * t);
-          body.children[3].rotation.z = 0.14 * Math.sin(t * 3.5);
-          body.children[5].rotation.z = -0.14 * Math.sin(t * 3.5);
-          const a = body.rotation.z;
+          const a = release?.angle ?? Math.atan2(s.y - g.bot.y, g.bot.x - s.x) + 0.038 * Math.sin(t * 1.4);
+          const turn = a + 2.62 * dive;
+          const reachBack = 14 * dive;
+          body.position.set(
+            reachBack * Math.cos(turn),
+            reachBack * Math.sin(turn),
+            -3 + 1.1 * Math.sin(t * 2) + 4 * Math.sin(Math.PI * handoff) - 48 * dive * dive,
+          );
+          body.rotation.set(0.32 * flick, 1.18 * dive - 0.13 * Math.sin(handoff * Math.PI), turn, 'ZYX');
+          body.scale.setScalar(1 - T.MathUtils.smoothstep(dive, 0.53, 1));
+          body.children[1].rotation.z = 0.36 * Math.sin(3 * t) + 0.82 * flick * Math.sin(17 * age);
+          body.children[3].rotation.z = 0.14 * Math.sin(t * 3.5) + 0.7 * flick;
+          body.children[5].rotation.z = -body.children[3].rotation.z;
           gem.rotation.set(0, 0.76, a, 'ZYX');
           gem.rotateZ(t * 0.54);
           const reach = 49 + handoff * 9;

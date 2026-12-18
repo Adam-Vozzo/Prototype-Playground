@@ -1,4 +1,4 @@
-﻿import { arrivalTime, breachRadius, breachTime, lockTime, type Game } from './game';
+﻿import { salvos, arrivalTime, breachRadius, breachTime, lockTime, type Game } from './game';
 
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -226,8 +226,7 @@ function laserLight(c: Pen, g: Game) {
     c.restore();
   }
 }
-export function arrival(c: Pen, x: number, y: number, progress: number, type: number) {
-  const hue = ['#ff9147', '#ff5533', '#cd8aff'][type];
+export function arrival(c: Pen, x: number, y: number, progress: number, hue: string) {
   c.save();
   c.translate(x, y);
   c.globalCompositeOperation = 'lighter';
@@ -289,7 +288,7 @@ export function lightShow(c: Pen, g: Game) {
     c.ellipse(0, 0, 10, 6, 0, 0, tau);
     c.fill();
     c.globalCompositeOperation = 'lighter';
-    glow(c, 0, 0, 20, '#ff3418');
+    glow(c, 0, 0, 20, g.theme.light);
     c.fillStyle = '#fff3bb';
     c.fillRect(-5, -1.5, 10, 3);
     c.restore();
@@ -312,22 +311,24 @@ export function lightShow(c: Pen, g: Game) {
       c.translate(e.x, e.y);
       c.rotate(e.heading);
       c.globalCompositeOperation = 'source-over';
-      c.strokeStyle = '#ff6034';
+      c.strokeStyle = g.theme.light;
       c.lineWidth = 2;
       c.setLineDash([9, 6]);
-      const type = e.kind === 'boss' ? g.cycle % 3 : 0;
-      const n =
-        e.kind === 'sniper' ? 3 : e.pattern === 1 ? 5 + type * 2 : e.pattern === 2 ? 12 + type * 4 : 1;
-      const length = e.pattern === 0 ? (e.kind === 'boss' ? 323 : 231) : e.pattern === 3 ? 0 : 129;
-      for (let i = 0; i < n; i++) {
-        const a = (i - (n - 1) * 0.5) * (e.kind === 'sniper' ? 0.17 : e.pattern === 1 ? 0.21 : tau / n);
-        c.beginPath();
-        c.moveTo(30 * Math.cos(a), 30 * Math.sin(a));
-        c.lineTo(length * Math.cos(a), length * Math.sin(a));
-        c.stroke();
+      const lanes =
+        e.kind === 'boss' ? salvos(e.pattern, g.bossType) : e.kind === 'sniper' ? [[3, 0, 0.17, 172]] : [];
+      if (e.pattern === 0 && e.kind !== 'sniper') lanes.push([1, 0, 0, 0]);
+      for (const [n, offset, spacing, speed] of lanes) {
+        const length = speed ? speed * 0.72 : e.kind === 'boss' ? 323 : 231;
+        for (let i = 0; i < n; i++) {
+          const a = offset + (i - (n - 1) * 0.5) * spacing;
+          c.beginPath();
+          c.moveTo(30 * Math.cos(a), 30 * Math.sin(a));
+          c.lineTo(length * Math.cos(a), length * Math.sin(a));
+          c.stroke();
+        }
       }
       c.restore();
-      wave(c, e.x, e.y, 28 + 40 * e.wind, '#ff674c', g.time * 2, 0.8);
+      wave(c, e.x, e.y, 28 + 40 * e.wind, g.theme.light, g.time * 2, 0.8);
     }
     if (
       e.kind === 'roller' ||
@@ -339,7 +340,7 @@ export function lightShow(c: Pen, g: Game) {
     const a = Math.atan2(p.y - e.y, p.x - e.x);
     const k = e.kind === 'boss' ? 2.45 : e.heavy ? 1.42 : 1;
     c.globalAlpha = 0.61;
-    glow(c, e.x + Math.cos(a) * 6 * k, e.y + Math.sin(a) * 6 * k, 8 * k, '#ff2607');
+    glow(c, e.x + Math.cos(a) * 6 * k, e.y + Math.sin(a) * 6 * k, 12 * k, g.theme.light);
   }
   c.globalAlpha = 1;
   for (const b of g.bolts) {
@@ -442,5 +443,105 @@ export function lightShow(c: Pen, g: Game) {
   c.globalAlpha = 1;
   if (g.kick > 0.2)
     glow(c, p.x + Math.cos(g.angle) * 36, p.y + Math.sin(g.angle) * 36, g.kick * 17, '#57faff');
+  c.restore();
+}
+// Highlights on the wake linger after the body slips below the surface.
+function bubbles(c: Pen, x: number, y: number, age: number, size: number) {
+  c.save();
+  c.translate(x, y);
+  c.globalCompositeOperation = 'lighter';
+  for (let j = 0; j < 28; j++) {
+    const u = (age - (j % 7) * 0.048) / 0.84;
+    if (u <= 0 || u >= 1) continue;
+    const a = j * 2.4 + 0.5 * u,
+      r = size * (0.16 + 0.75 * (1 - (1 - u) ** 3)) * (0.65 + 0.32 * Math.sin(j * 8));
+    const px = Math.cos(a) * r,
+      py = Math.sin(a) * r - u * 6;
+    const b = (1.4 + 1.3 * Math.sin(j * 5)) * (1 - u * u);
+    c.globalAlpha = 0.72 * Math.sin(Math.PI * u);
+    c.beginPath();
+    c.strokeStyle = '#c6fffb';
+    c.lineWidth = 0.8;
+    c.arc(px, py, b, 2.5, 6);
+    c.stroke();
+    glow(c, px, py - b, b * 2.8, '#8dfff4');
+  }
+  c.restore();
+}
+export function magnet(c: Pen, g: Game) {
+  if (g.handoff) {
+    const h = g.handoff,
+      age = g.time - h.at;
+    bubbles(c, h.x, h.y, age - 0.22, 54);
+    if (age > 0.24 && age < 1.32)
+      wave(
+        c,
+        h.x,
+        h.y,
+        9 + (age - 0.24) * 40,
+        '#adfff3',
+        age * 3,
+        0.48 * Math.sin((Math.PI * (age - 0.24)) / 1.08),
+      );
+  }
+  if (g.wake) bubbles(c, g.wake.enemy.x, g.wake.enemy.y, g.time - g.wake.at, 88);
+  const p = g.bot;
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const mote of g.experience.motes) {
+    if (Math.abs(mote.x - p.x) > 330 || Math.abs(mote.y - p.y) > g.h / 2 + 32) continue;
+    const tier = mote.value >= 25 ? 2 : mote.value >= 5 ? 1 : 0;
+    const color = ['#09dcff', '#43ffbd', '#ffca56'][tier];
+    const u = mote.flight,
+      t = g.time * 3 + mote.phase;
+    if (g.time < mote.born) continue;
+    const appear = Math.min(1, (g.time - mote.born) * 9);
+    const x = mote.x + Math.sin(t * 0.7) * 2 * (1 - u),
+      y = mote.y + (Math.cos(t) * 3 - 4) * (1 - u);
+    const radius = (2.65 + tier * 1.15 + 0.42 * Math.sin(t) + u) * appear;
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 0.76;
+    glow(c, x, y, radius * 5, color);
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.9;
+    glow(c, x, y, radius * 6, color);
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(x, y, radius, 0, tau);
+    c.fill();
+    for (let j = 0; j < tier + 1; j++) {
+      const a = t + j * 2.4,
+        r = radius * (1.8 + 0.5 * Math.sin(t + j));
+      glow(c, x + Math.cos(a) * r, y + Math.sin(a) * r, 5 * appear, color);
+    }
+    if (!u) continue;
+    const dx = x - mote.previous.x,
+      dy = y - mote.previous.y;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    const trail = Math.min(38, 105 * u) / length;
+    const tx = x - dx * trail,
+      ty = y - dy * trail;
+    const ramp = c.createLinearGradient(tx, ty, x, y);
+    ramp.addColorStop(0, color + '00');
+    ramp.addColorStop(1, color);
+    c.strokeStyle = ramp;
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(tx, ty);
+    c.quadraticCurveTo(mote.previous.x, mote.previous.y, x, y);
+    c.stroke();
+    glow(c, x, y, 10, color);
+  }
+  const pulse = g.experience.pulse / 0.22;
+  if (pulse > 0) {
+    c.globalAlpha = pulse;
+    glow(c, p.x, p.y, 46, '#35ffff');
+    c.globalAlpha = pulse * 0.65;
+    for (let i = 0; i < 5; i++) {
+      const a = (i * tau) / 5 + 2 * pulse,
+        r = 19 + 20 * pulse;
+      glow(c, p.x + r * Math.cos(a), p.y + r * Math.sin(a), 11, '#81faff');
+    }
+  }
   c.restore();
 }
