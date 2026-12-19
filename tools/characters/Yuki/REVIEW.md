@@ -1,0 +1,29 @@
+﻿# Yuki · pose and review
+
+The source is the 1200 × 844 sheet supplied for this study. Screen coordinates below refer to its left 550 × 844 pixels, with the origin at the upper left. The orthographic camera looks along Blender +Y. In glTF the target is [0, 3, 0], and the vertical span is 844/136.
+
+The figure spans x43–489 and y5–830. The ear-to-chin height is about one fifth of the figure. The face inclines clockwise. The eyes are near (282, 118) and (326, 126), with the chin at (304, 164). I read the underlying shoulder centers as approximately (235, 220) and (330, 225), elbows near (165, 310) and (385, 312), and wrists near (80, 380) and (460, 395). The pelvis sits near (286, 395). The knees project to (278, 578) and (394, 528), the ankle openings to (291, 710) and (420, 598), and the toe ends to (333, 830) and (434, 693). The arms and leg joints are inferred beneath clothing. The small wedges of gray beside the waist, the triangular gap beneath the skirt and the long hair behind the supporting shin guided the depth arrangement.
+
+The front and back wireframes informed the diamond sleeve sections, elbow cuts, angular hand tips, triangular fringe divisions, paired hair fans and center fall. Frost.png is an authored UV texture. Its layout follows the supplied atlas. The highlights, eyes, bow, hems, embroidery and lacing are painted. The editable file contains 314 vertices and 259 polygons across 17 parts. Export gives 474 triangles. The reference counter reads 255 triangles. There are extra surfaces here for the body under the clothes, shoe depth, side views and the second pose.
+
+## Review of the exported mesh
+
+The first comparison exposed an incorrect default T-pose and a soft face. The next pass revealed a straight central lock, spots at the temples and skin crossing the collar. I corrected these in geometry and UVs. Subsequent checks used equal-scale crops, the raw GLB render, clay, full front, side, rear, oblique and underside views, and both turnaround wires.
+
+| Region | Source and first discrepancy | Change, result and uncertainty |
+| --- | --- | --- |
+| Crown, fringe, face | The ivory crown leads into two broad cheek sections and a diagonal center lock ending between the pupils. White glints cross the roots. The first lock looked attached halfway down the cap and the eyes were too high. | Joined the roots to the cap, swept the center tip toward screen left, recessed the temples and remapped the glints, eyebrows, lashes, irises and pink clasp. The skin and collar spots disappeared. The glints are rounder, the eye white brighter and the ear backs inferred. |
+| Left shoulder | Hair crosses the blue collar and covers the sleeve root. A tiny blue corner broke the hair outline. | Narrowed the rear collar, fitted the sleeve root under the cape and kept the long lock in front. The corner is gone. The patterned ridge begins a little farther down the arm. |
+| Right shoulder | A high collar turns away from the cheek above the flared sleeve. Skin originally cut through the neck seam. | Reshaped the torso and opening and brought the lock forward. No exposed shoulder skin in the paired crop or idle extremes. The sleeve root shows a sharper join at oblique angles. |
+| Left hand | Below the bell are two dark points angled down and left. The original glove was too wide. | Narrowed the palm and separated the short inner point while keeping it attached to the glove. Both points are visible. The short one is slightly broader. The cuff hides the wrist and palm orientation. |
+| Right hand | A single dominant dark point extends down and right from the visible cuff interior. | Offset front and rear cuff edges, narrowed the glove and recessed the short point. The main point reaches (487, 435). A sliver of the second point remains visible from some angles. Individual fingers cannot be inferred. |
+| Left boot | A blue sock enters a dark shaft above pink crosses. The toe is low and angled to the right, with a rising heel line. The first laces were blurred. | Gave the toe and sole distinct sections, repainted the ribbons and aligned the ankle. The toe is fixed at ground height. The raised heel is my interpretation of the sloping sole. The laces are smoother than the source. |
+| Right boot | The raised leg bends back and shows a diagonal sock edge and almost frontal boot. The first sock edge was horizontal. | Rotated the ankle section, shaped the opening and shortened the shaft. The foot stays clear of the ground. The depth of the bend and the underside are inferred. |
+
+The model uses thin, double-sided hair and garment surfaces. Internal layers overlap at their joins, including the sleeve inside the cape. This is a low-poly study for orbit inspection, with a second shape for the turnaround. It has no general-purpose skeletal rig. Painted details are smoother than the soft, visibly pixelated original.
+
+## Rebuild and motion checks
+
+Use Node 22.2 or newer to run `node tools/characters/Yuki/paint.cjs` from the repository root if regenerating the packed artwork. Run Blender 5.3 with `--background --factory-startup --python-exit-code 1 --python tools/characters/Yuki/build.py`. The build replaces Yuki.blend and the viewer GLB. Run `node tools/characters/capture.cjs Yuki` with Chrome and playwright-core available to inspect the local comparison frames.
+
+The Blender timeline opens at the lifted-foot pose. Play frames 0–287 at 24 fps. The matching final key is at 288. In the GLB the Idle clip moves the torso, head, hair and sleeves. Both boots stay stationary. I inspected 0, 1, 3, 5, 7, 9, 11 and 12 seconds and verified matching start and end values on the six animation channels. The TPose clip sets all 17 Turnaround shape weights to one. Its first sample is the neutral view. Both the reopened blend and the default GLB have zero weights for that shape.
