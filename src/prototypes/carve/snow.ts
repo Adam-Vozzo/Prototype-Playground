@@ -135,9 +135,9 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
       float a1 = sat(1.2 - px / 0.5), a2 = sat(1.2 - px / 0.10), a3 = sat(1.2 - px / 0.03);
       vec2 w = vec2(vG.x * 0.86 + vG.y * 0.51, (vG.y * 0.86 - vG.x * 0.51) * 0.38);
       vec3 n1 = dnoise(w * 0.9), n2 = dnoise(w * 3.4 + 7.0), n3 = dnoise(vG * 13.0);
-      vec2 wind = n1.xy * 0.085 * a1 + n2.xy * 0.045 * a2 * (0.4 + n1.z);
+      vec3 n4 = dnoise(vG * vec2(5.6, 3.9) + 3.0); vec2 wind = n1.xy * 0.085 * a1 + n2.xy * 0.062 * a2 * (0.35 + n1.z) + n4.xy * 0.040 * a2;
       slope -= vec2(wind.x * 0.86 - wind.y * 0.2, wind.x * 0.51 + wind.y * 0.33);
-      slope -= n3.xy * (0.045 + 0.40 * loose) * a3;
+      slope -= n3.xy * (0.085 + 0.42 * loose) * a3;
       // Crumbs and little sluffs scattered over the surface.
       vec2 cell = vG * 2.6, id = floor(cell); vec2 q = hash2(id);
       float keep = step(0.985 - loose * 0.55, hash(id + 5.0));
@@ -209,13 +209,13 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
     fragmentShader: `layout(location = 0) out highp vec4 outColor; ${COMMON}
       in vec2 vQ; flat in vec4 vPrm; flat in float vLen; in vec2 vW;
       void main() {
-        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 9.0) - 0.5) * 0.07 + (vnoise(vW * 31.0) - 0.5) * 0.03;
+        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 3.2) - 0.5) * 0.09 + (vnoise(vW * 11.0) - 0.5) * 0.025;
         float across = length(vec2(along, vQ.y)) + rag * 0.5, e = across - vPrm.x;
         // The cut is steep on the edge side and shelves up on the other.
         float side = vQ.y * vPrm.w, floorTilt = mix(0.72, 1.0, sat(0.5 + side / max(vPrm.x, 0.01) * 0.5));
         float cut = vPrm.y * floorTilt * (1.0 - smoothstep(-0.045, 0.02, e));
         float lipSide = mix(0.30, 1.0, smoothstep(-0.1, 0.25, side));
-        float lip = vPrm.z * lipSide * smoothstep(-0.02, 0.05, e) * exp(-max(e - 0.05, 0.0) * 8.5) * (0.55 + 0.9 * vnoise(vW * 7.0));
+        float lip = vPrm.z * lipSide * smoothstep(-0.02, 0.05, e) * exp(-max(e - 0.05, 0.0) * 8.5) * (0.45 + 1.0 * vnoise(vW * 2.6));
         float loose = sat(vPrm.z * 9.0) * lipSide * exp(-max(e, 0.0) * 3.6);
         outColor = vec4(cut, lip, loose, 1.0);
       }`,

@@ -300,6 +300,26 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
       run++;
       turnSide = turnHold = 0;
     },
+    /** Which way to nudge to miss what is ahead on the current line, and how pressing that is. */
+    avoid(a: State): { steer: number; danger: number } {
+      const v = Math.max(speedOf(a), 5);
+      const reach = 10 + v * 1.4;
+      const drift = clamp(a.vx / Math.max(a.vs, 3), -1.4, 1.4);
+      let steer = 0;
+      let danger = 0;
+      for (let k = bin(a.s); k <= bin(a.s + reach); k++)
+        for (const o of bins[k] ?? []) {
+          const ds = o.s - a.s;
+          if (ds < 0.5 || ds > reach) continue;
+          const dx = a.x + drift * ds - o.x;
+          const room = o.r + 1.1 + ds * 0.035;
+          if (Math.abs(dx) > room) continue;
+          const near = 1 - ds / reach;
+          danger = Math.max(danger, near);
+          steer += (dx >= 0 ? 1 : -1) * (0.35 + near) * (1 - Math.abs(dx) / room / 2);
+        }
+      return { steer: clamp(steer, -1, 1), danger };
+    },
     /** Rides the hill by itself, for the title screen and for testing. */
     pilot(a: State, t: number): Input {
       const v = speedOf(a);

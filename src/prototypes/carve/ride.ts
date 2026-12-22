@@ -176,14 +176,14 @@ export function createRide(world: World, regular: () => boolean) {
         const drift = v3(a.vx * 0.42, 0, -a.vs * 0.42);
         at.set(x - fx * 0.35 + out.x * 0.16, ground(x, s) + 0.07, -s - fz * 0.35 + out.z * 0.16);
         world.powder.emit({
-          at, spread: 0.24, jitter: 0.75, size: 0.13 + 0.12 * work, life: 1.15, dense: 0.75 + 0.5 * work,
+          at, spread: 0.20, jitter: 0.8, size: 0.10 + 0.10 * work, life: 1.05, dense: 0.8 + 0.7 * work,
           velocity: drift.clone().addScaledVector(out, 1.1 + 2.7 * work).add(v3(0, 0.9 + 2.3 * work, 0)),
-          puffs: dt * (40 + 95 * work) * work, crumbs: dt * 260 * work * work,
+          puffs: dt * (70 + 210 * work) * work, crumbs: dt * 320 * work * work,
         });
       }
       if (v > 5) {
         at.set(x - fx * 0.65, ground(x, s) + 0.05, -s - fz * 0.65);
-        world.powder.emit({ at, spread: 0.16, jitter: 0.4, size: 0.10, life: 0.8, dense: 0.45, velocity: v3(a.vx * 0.5, 0.7, -a.vs * 0.5), puffs: dt * 13, crumbs: dt * 26 });
+        world.powder.emit({ at, spread: 0.16, jitter: 0.4, size: 0.08, life: 0.8, dense: 0.5, velocity: v3(a.vx * 0.5, 0.7, -a.vs * 0.5), puffs: dt * 24, crumbs: dt * 26 });
       }
       if (a.tumble > 0.5) {
         at.set(x, ground(x, s) + 0.3, -s);

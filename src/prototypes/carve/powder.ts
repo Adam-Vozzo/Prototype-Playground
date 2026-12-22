@@ -6,9 +6,9 @@ import { ground } from './mountain';
  * Snow in the air. Soft puffs are drawn into the half-res haze buffer, where they blend with the
  * fog and fade against the ground. Crumbs and falling flakes are small solid specks in the scene.
  */
-const PUFFS = 420;
+const PUFFS = 640;
 const CRUMBS = 520;
-const FLAKES = 700;
+const FLAKES = 520;
 
 const quad = (n: number, attrs: string[], usage: THREE.Usage = THREE.DynamicDrawUsage) => {
   const g = new THREE.InstancedBufferGeometry();
@@ -55,18 +55,18 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
       void main() {
         float r2 = dot(vQ, vQ); if (r2 > 1.0) discard;
         float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy) * 2, 0).r, z = uRange.x * uRange.y / (uRange.y - d * (uRange.y - uRange.x));
-        float soft = sat((z - vZ) / (0.10 + vM.w * 0.35)) * smoothstep(0.15, 0.9, vZ); if (soft <= 0.0) discard;
+        float soft = sat((z - vZ) / (0.10 + vM.w * 0.35)) * smoothstep(0.7, 2.7, vZ); if (soft <= 0.0) discard;
         vec2 q = vQ * 1.7 + vM.y * 31.0;
-        float n = fbm(q * 0.8 + vec2(vM.x * 0.7, -vM.x * 0.4)), n2 = vnoise(q * 2.6 - vM.x);
-        float h = sqrt(1.0 - r2), body = sat(h * h * 1.25 - (1.0 - n) * (0.42 + vM.x * 0.62));
-        float a = 1.0 - exp(-body * body * vM.z * 2.1); a *= soft * (1.0 - smoothstep(0.55, 1.0, vM.x));
+        float n = fbm(q * 1.15 + vec2(vM.x * 0.7, -vM.x * 0.4)), n2 = vnoise(q * 3.4 - vM.x);
+        float h = sqrt(1.0 - r2), edge = 1.0 - sqrt(r2), body = sat(edge * 1.75 + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.35 - 0.22 - vM.x * 0.35) * smoothstep(0.0, 0.25, edge);
+        float a = 1.0 - exp(-body * vM.z * 1.7); a *= soft * (1.0 - smoothstep(0.55, 1.0, vM.x));
         vec3 V = normalize(uEye - vC), N = normalize(vR * (vQ.x + (n - 0.5) * 0.9) + vU * (vQ.y + (n2 - 0.5) * 0.7) + V * (h + 0.5));
         float m = sat(dot(-V, uSun));
         vec4 g = groundLight(vec2(vC.x, -vC.z));
         float vis = ridgeShadow(g, 0.6, 1.0) * mix(1.0, farShadow(vC, 0.001, 2.0), 0.85);
         // Powder scatters forward: gold when the sun is behind it, blue in its own shade.
-        vec3 lit = uSunCol * vis * (0.62 * sat(dot(N, uSun) * 0.6 + 0.4) + 1.1 * pow(m, 5.0) * (1.0 - a * 0.6)) * mix(1.0, 0.72, body);
-        vec3 c = 0.95 * (lit + ambient(N) * 0.95);
+        vec3 lit = uSunCol * vis * (0.17 + 0.34 * sat(dot(N, uSun) * 0.65 + 0.35) + 0.9 * pow(m, 5.0) * (1.0 - a * 0.6));
+        vec3 c = lit + ambient(N) * 1.02;
         outColor = vec4(c * a, a);
       }`,
     uniforms: { tDepth, uRange: { value: new THREE.Vector2(0.1, 4000) } },
@@ -102,7 +102,7 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
   const fg = quad(FLAKES, ['iPos'], THREE.StaticDrawUsage);
   const fp = fg.attributes.iPos as THREE.BufferAttribute;
   for (let i = 0; i < FLAKES; i++) fp.setXYZW(i, Math.random(), Math.random(), Math.random(), 0.4 + Math.random());
-  fg.instanceCount = calm ? 220 : FLAKES;
+  fg.instanceCount = calm ? 180 : FLAKES;
   const uDrift = { value: new THREE.Vector3() };
   const uStreak = { value: new THREE.Vector3() };
   const fm = material({
@@ -114,7 +114,7 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
         vec4 a = projectionMatrix * viewMatrix * vec4(p, 1.0), b = projectionMatrix * viewMatrix * vec4(p + uStreak, 1.0);
         float asp = projectionMatrix[1][1] / projectionMatrix[0][0];
         vec2 d = b.xy / max(b.w, 0.1) - a.xy / max(a.w, 0.1); d.x *= asp; float l = length(d); d = l > 1e-5 ? d / l : vec2(1, 0); l = min(l, 0.10);
-        float r = 0.0105 * iPos.w * projectionMatrix[1][1] / a.w;
+        float r = min(0.0062 * iPos.w * projectionMatrix[1][1] / a.w, 0.0045);
         vec2 o = d * position.x * (r + l * 0.5) + vec2(-d.y, d.x) * position.y * r; o.x /= asp;
         vQ = position.xy; vC = p; float z = a.w;
         vA = smoothstep(0.7, 2.5, z) * smoothstep(13.0, 8.0, z) * (r / (r + l * 0.35)) * 0.95;

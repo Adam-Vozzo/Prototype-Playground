@@ -44,14 +44,14 @@ function treeGeometry(kind: number): THREE.BufferGeometry {
     }
   }
   let turn = r() * 6;
-  const levels = 40;
+  const levels = 46;
   for (let l = 0; l < levels; l++) {
     const t = l / (levels - 1);
     const y0 = lerp(bare, 0.985, t ** 0.92);
     const up = (y0 - bare) / (1 - bare);
     // Widest a third of the way up; the skirt at the bottom is ragged and half dead.
-    const reach = girth * Math.min(1, 0.55 + up * 2.2) * (1 - up) ** 0.72 + 0.012;
-    const n = up > 0.93 ? 3 : up < 0.12 ? 3 : 5;
+    const reach = girth * Math.min(1, 0.55 + up * 2.2) * (1 - up) ** 0.72 + 0.016;
+    const n = up < 0.12 ? 3 : up > 0.7 ? 6 : 5;
     for (let b = 0; b < n; b++) {
       turn += 2.399 + (r() - 0.5) * 0.7;
       const len = reach * (0.62 + 0.62 * r() ** 0.7) * 1.18;
@@ -66,7 +66,7 @@ function treeGeometry(kind: number): THREE.BufferGeometry {
       const cu = (cell % 2) * 0.5;
       const cv = 0.5 - (cell >> 1) * 0.5; // flipY: the top row sits at v 0.5..1
       const flip = r() < 0.5 ? -1 : 1;
-      const wide = len * 0.62;
+      const wide = len * lerp(0.62, 0.9, up * up);
       const [wx, wz] = wander(y);
       let px = 0;
       let py = 0;
