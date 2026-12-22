@@ -25,7 +25,9 @@ const ST = Math.sin(TILT);
 export type Day = 0 | 1 | 2 | 3;
 export const DAY_NAMES = ['yesterday', 'today', 'tomorrow', 'the day after'] as const;
 
-export const hourOf = (x: number) => x / HOUR;
+/** Once the day is whole its clock runs, and noon is no longer in one place: hours to add to every x. */
+export const clock = { shift: 0 };
+export const hourOf = (x: number) => (clock.shift > 0 ? (((x / HOUR + clock.shift) % 24) + 24) % 24 : x / HOUR);
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (a: number, b: number, v: number) => {

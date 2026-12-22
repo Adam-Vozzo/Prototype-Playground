@@ -14,7 +14,7 @@ import type { Save } from './save';
 import { createShadowFloors, createShadowMaps, type FloorSource } from './shadows';
 import { createSky } from './sky';
 import { createTerrain } from './terrain';
-import { daylight, hourOf, ROUND, SEA, smooth, SOUTH, sunDir, type Day } from './time';
+import { clock, daylight, hourOf, ROUND, SEA, smooth, SOUTH, sunDir, type Day } from './time';
 import type { Builder, Frame, Hull, Lamp, LampSpec, PlaceLive, PlaceSpec, Solid } from './types';
 
 export interface LiveLamp extends Lamp {
@@ -210,7 +210,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
           uniforms: { uWord: { value: tex } },
           vertex: 'col=vec3(uv,0.);',
           fragment: `alpha=smoothstep(.3,.7,texture(uWord,vC.xy).r);if(alpha<.01)discard;
-            {float hh=clamp(P.x*.01,.02,23.98);float ng=1.-smoothstep(4.3,5.6,hh)*(1.-smoothstep(18.6,20.2,hh));
+            {float hh=hourAt(P.x);float ng=1.-smoothstep(4.3,5.6,hh)*(1.-smoothstep(18.6,20.2,hh));
             ${o.ink ? `alb=vec3(${[1, 3, 5].map((i) => ((parseInt(o.ink!.slice(i, i + 2), 16) / 255) ** 2.2).toFixed(4)).join(',')});` : 'alb=pal(INK,hh)*mix(.8,1.,ng);'}emi=alb*ng*.55;alpha*=.92;}`,
           transparent: true,
         });
@@ -433,6 +433,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       world.hour = hour;
       U.uTime.value = time;
       U.uHour.value = world.day === 3 ? 12 : hour;
+      U.uShift.value = world.day === 3 ? 0 : clock.shift;
       sunDir(world.day === 3 ? 9 : hour, U.uSun.value);
       U.uSunOn.value = world.day === 3 ? 1 : daylight(hour);
       if (world.day === 1) {

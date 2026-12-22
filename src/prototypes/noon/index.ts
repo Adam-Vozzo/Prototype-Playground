@@ -20,7 +20,7 @@ import { createSound } from './sound';
 import { createColossus } from './colossus';
 import { createStatues } from './statues';
 import css from './style.css?inline';
-import { clamp, DAY_NAMES, partOfDay, ROUND, wordClock, type Day } from './time';
+import { clamp, clock as sunClock, DAY_NAMES, hourOf, partOfDay, ROUND, smooth, wordClock, type Day } from './time';
 import { createWalkers } from './walkers';
 import { WILDS } from './wilds';
 import { createWorld, type World } from './world';
@@ -71,9 +71,10 @@ export const mount: MountFn = async (root, { signal }) => {
   const undoBtn = button('Undo starting over', Undo2, 'nn-quiet', () => void bringBack());
   const keysLine = h('p', { class: 'nn-keys' }, coarse ? 'Left thumb walks, right thumb looks. Push the left one further to run.' : 'WASD or arrows to walk, mouse to look, Shift to run.');
   const progress = h('p', { class: 'nn-progress' });
+  const pitch = h('p', { class: 'nn-pitch' });
   const title = h('section', { class: 'nn-title', 'aria-label': 'Noon Is a Place', hidden: true },
     h('h1', {}, 'Noon Is ', h('br'), 'a Place'),
-    h('p', { class: 'nn-pitch' }, 'The sun here never moves. You do. Walk east and it gets later.'),
+    pitch,
     h('div', { class: 'nn-row' }, goBtn, overBtn, undoBtn), progress, keysLine);
 
   const soundBtn = button('Sound', Volume2, 'nn-toggle', () => setSound(!soundOn));
@@ -268,6 +269,8 @@ export const mount: MountFn = async (root, { signal }) => {
   }
   async function reopen(next: Save) {
     save = next;
+    freed = save.found.length === MOMENTS.length ? 60 : 0;
+    sunClock.shift = save.shift ?? 0;
     for (const x of [walkers, litter, statues, colossus]) x.dispose();
     world.dispose();
     show('loading');
@@ -285,11 +288,12 @@ export const mount: MountFn = async (root, { signal }) => {
   }
   function titleState() {
     const n = save.found.length;
+    pitch.textContent = n < MOMENTS.length ? 'The sun here never moves. You do. Walk east and it gets later.' : 'You put the day back together, and the sun has started to move.';
     goBtn.querySelector('span')!.textContent = save.metres ? 'Keep walking' : 'Start walking';
     overBtn.hidden = !save.metres;
     undoBtn.hidden = !old || save.metres > 0;
     progress.hidden = !save.metres;
-    progress.textContent = `${cap(wordClock(save.x / 100))}, ${DAY_NAMES[save.day]}. ${n} of ${MOMENTS.length} moments, ${(save.metres / 1000).toFixed(1)} km walked.`;
+    progress.textContent = `${cap(wordClock(hourOf(save.x)))}, ${DAY_NAMES[save.day]}. ${n} of ${MOMENTS.length} moments, ${(save.metres / 1000).toFixed(1)} km walked.`;
   }
   async function goTo(id: string) {
     const f = save.found.find((q) => q.id === id);
@@ -454,6 +458,29 @@ export const mount: MountFn = async (root, { signal }) => {
   }
 
   let time = 0, prev = 0, dead = false;
+  /**
+   * With all thirteen moments back in the day, nothing holds the sun any more. It
+   * goes at walking pace, so walking west keeps the light as it is.
+   */
+  const PACE = 0.07;
+  let freed = save.found.length === MOMENTS.length ? 60 : 0;
+  function runClock(dt: number) {
+    if (save.found.length < MOMENTS.length) freed = sunClock.shift = 0;
+    else if (dt && world.day !== 3) {
+      const was = freed;
+      freed += dt;
+      save.shift = (save.shift ?? 0) + dt * PACE * smooth(11, 26, freed);
+      if (was < 11 && freed >= 11) {
+        sound.play('chord', player.x, player.y + 40, player.z);
+        showCard('The whole day', 'Nothing is missing from it now. Stand still, and watch the sun.', '', 11);
+      }
+      if (freed > 48 && !save.flags.includes('tip:keep') && sayTimer <= 0) {
+        save.flags.push('tip:keep');
+        caption('Walk west, and you can keep this light.', 8);
+      }
+    }
+    sunClock.shift = save.shift ? save.shift % 24 || 1e-4 : 0;
+  }
   function step(dt: number) {
     time += dt;
     const walking = view === 'walk';
@@ -463,7 +490,8 @@ export const mount: MountFn = async (root, { signal }) => {
       record(dt);
       tips();
     } else player.settle(world);
-    const dHour = player.x / 100 - world.hour;
+    runClock(walking ? dt : 0);
+    const dHour = hourOf(player.x) - world.hour;
     world.update(player, dt, time);
     player.settle(world); // a door may just have put you somewhere else
     walkers.update(save, dt, time, player.x, player.z);
@@ -511,6 +539,7 @@ export const mount: MountFn = async (root, { signal }) => {
 
   // ---------------------------------------------------------------- go
   resize();
+  sunClock.shift = save.shift ?? 0;
   const booted = arriveAt(save.day, save.x, save.z, save.yaw);
   await booted;
   if (signal.aborted) return;

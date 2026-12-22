@@ -17,7 +17,8 @@ import { after } from './after';
 import { crowd } from './crowd';
 import { far, nowhere } from './far';
 import { voice } from './voice';
+import { thirdActs } from './tomorrow';
 import { vase } from './vase';
 import { well } from './well';
 
-export const PLACES: PlaceSpec[] = [dial, ...midnight, ...GIANTS, ship, lighthouse, egg, levelStair, harp, well, sleeper, spire, vase, orchard, stair, parts, arcade, ...odd, theatre, crowd, voice, nowhere, far, after];
+export const PLACES: PlaceSpec[] = [dial, ...midnight, ...GIANTS, ship, lighthouse, egg, ...thirdActs, levelStair, harp, well, sleeper, spire, vase, orchard, stair, parts, arcade, ...odd, theatre, crowd, voice, nowhere, far, after];

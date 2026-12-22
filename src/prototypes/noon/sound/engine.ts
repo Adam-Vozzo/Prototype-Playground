@@ -7,6 +7,7 @@ import { ROUND, smooth, clamp, lerp, type Day } from '../time';
 import type { SoundFrame } from './index';
 import { air, INSTRUMENTS, NOISES, RATE, room, type Inst } from './render';
 import { away, hourAt, layOut, PARTS, pitch, SPAN, type Note } from './score';
+import { degree, Things } from './things';
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const MAX_VOICES = 44;
@@ -20,6 +21,10 @@ interface PlayOptions {
   dark?: number;
   /** Bus to use instead of the music. */
   bus?: AudioNode;
+  /** Slide by this many semitones, quickly. */
+  glide?: number;
+  /** Stop after this many seconds. */
+  cut?: number;
 }
 interface Hum {
   out: GainNode;
@@ -66,6 +71,9 @@ export class Engine {
   private day: Day = 1;
   private found = new Set<string>();
   private belled = new Map<string, number>();
+  private things: Things;
+  private lowAt = -9;
+  private lowWas = 0;
 
   constructor(ctx: BaseAudioContext) {
     this.ctx = ctx;
@@ -114,6 +122,14 @@ export class Engine {
     this.hall.buffer = ir;
     this.buildBed();
     this.buildHums();
+    this.things = new Things({
+      ctx, out: this.world, wet: this.wet, air: this.wrap(air(4.1)),
+      to: (p, v, tc, eps) => this.to(p, v, tc, eps),
+      place: (p, x, y, z) => this.place(p, x, y, z),
+      at: (x, y, z, near, last) => this.spot(x, y, z, near, last),
+      note: (i, m, o) => this.note(i, m, o),
+      noise: (n, rate, o) => this.fire(this.noiseBuf(n), rate, o),
+    });
     this.feet.connect(this.wet);
     // Draw instruments a little at a time, the ones needed first.
     const want: [Inst, number][] = [];
@@ -168,6 +184,11 @@ export class Engine {
     src.buffer = buf;
     src.playbackRate.value = rate;
     g.gain.value = o.gain;
+    if (o.glide) {
+      src.playbackRate.setValueAtTime(rate, at);
+      src.playbackRate.exponentialRampToValueAtTime(rate * 2 ** (o.glide / 12), at + 0.2);
+    }
+    if (o.cut) g.gain.setTargetAtTime(0, at + o.cut, 0.05);
     let node: AudioNode = src;
     if (o.dark && o.dark < 9000) {
       const f = ctx.createBiquadFilter();
@@ -265,7 +286,7 @@ export class Engine {
     const t = this.ctx.currentTime, h = f.hour, n = f.found.length;
     const night = 1 - smooth(4.2, 6.4, h) * (1 - smooth(18.2, 21, h));
     const thin = f.day === 3 ? 0 : smooth(0.05, 1.5, Math.min(h, 24 - h));
-    const idx = f.day === 3 ? 100 : Math.round(h) % 24, key = `${idx}/${f.day}`;
+    const door = this.things.door(f), idx = f.day === 3 ? 100 : door.k > 0.45 ? door.other : Math.round(h) % 24, key = `${idx}/${f.day}`;
     if (key !== this.bedKey && t - this.bankAt > 1.6) {
       this.bedKey = key;
       this.bankAt = t;
@@ -294,7 +315,7 @@ export class Engine {
       this.to(low.f.frequency, 260 + 340 * wave, 0.3, 0.02);
       this.to(low.g.gain, 0.05 + 0.055 * wave, 0.4);
       this.to(mid.f.frequency, 700 + 700 * s(0.62, -0.7), 0.3, 0.02);
-      this.to(mid.g.gain, 0.012 + 0.03 * s(0.62, -0.8) ** 3 + 0.01 * speed, 0.3);
+      this.to(mid.g.gain, 0.02 + 0.055 * s(0.62, -0.8) ** 3 + 0.012 * speed, 0.3);
       this.to(high.g.gain, 0, 0.5);
     } else if (f.day === 1) {
       const still = lerp(0.35, 1, thin);
@@ -306,13 +327,13 @@ export class Engine {
       this.to(high.g.gain, 0.006 * (1 - night) * s(0.31, 1), 0.5);
     } else if (f.day === 2) {
       this.to(low.f.frequency, 340 + 200 * s(0.19), 0.5, 0.02);
-      this.to(low.g.gain, 0.04 + 0.03 * s(0.23, 1), 0.5);
+      this.to(low.g.gain, 0.022 + 0.02 * s(0.23, 1), 0.5);
       this.to(mid.f.frequency, 760 + 520 * s(0.29), 0.4, 0.02);
-      this.to(mid.g.gain, 0.03 + 0.04 * s(0.29) * s(0.13, 2), 0.4);
+      this.to(mid.g.gain, 0.03 + 0.07 * s(0.29) * s(0.13, 2), 0.4);
       const whistle = hz(hourAt(f.x).tonic % 12 + 84);
       this.to(high.f.frequency, whistle * (1 + 0.006 * Math.sin(t * 1.3)), 0.6, 0.002);
       this.to(high.f.Q, 26, 0.5);
-      this.to(high.g.gain, 0.09 * s(0.37, 1) * s(0.17), 0.6);
+      this.to(high.g.gain, 0.05 + 0.13 * s(0.37, 1) * s(0.17), 0.6);
     } else {
       this.to(low.g.gain, 0.008, 1);
       this.to(mid.f.frequency, 1600, 1);
@@ -323,7 +344,7 @@ export class Engine {
     this.to(this.wet.gain, f.day === 0 ? 0.62 : f.day === 2 ? 0.7 : f.day === 3 ? 0.8 : lerp(0.42, 0.66, night), 0.8);
     // Drops, yesterday.
     if (f.day === 0 && t > this.drip) {
-      this.drip = t + 0.7 + Math.random() * 3.4;
+      this.drip = t + 0.4 + Math.random() * 2.2;
       const h0 = hourAt(f.x), m = h0.tonic + h0.scale[Math.floor(Math.random() * 5)];
       this.fire(this.noiseBuf('~drip'), 0.75 * 2 ** ((((m % 12) - 9) / 12)), { gain: 0.025 + Math.random() * 0.03, pan: Math.random() * 1.6 - 0.8, wet: 0.8 });
     }
@@ -341,7 +362,7 @@ export class Engine {
     this.x = to;
     if (Number.isNaN(from) || f.day === 3 || from === to || Math.abs(to - from) > 4) return;
     const t = this.ctx.currentTime, a = Math.min(from, to), b = Math.max(from, to), n = f.found.length;
-    const east = Math.sin(f.yaw), here = this.presence(to);
+    const east = Math.sin(f.yaw), here = this.presence(to), hush = 1 - this.things.door(f).k, back = this.things.echo(f);
     let lo = 0, hi = this.notes.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
@@ -357,7 +378,14 @@ export class Engine {
       else if (q.of === 'sky') g *= clamp((n - 6) / 6, 0, 1);
       else if (!this.found.has(q.of)) continue;
       else g *= 1 - smooth(SPAN * 0.62, SPAN + 2, away(q.x, momentById.get(q.of)!.hour));
+      g *= hush;
       if (g < 0.01) continue;
+      // One low note at a time, or the bottom turns to mud.
+      if (q.midi < 50) {
+        if (t - this.lowAt < 0.85 && q.midi !== this.lowWas) continue;
+        this.lowAt = t;
+        this.lowWas = q.midi;
+      }
       q.last = t;
       const night = 1 - smooth(4.5, 7, f.hour) * (1 - smooth(18, 21, f.hour));
       const day = f.day === 0 ? 0.6 : f.day === 2 ? 1.3 : 1;
@@ -365,6 +393,7 @@ export class Engine {
         gain: g * 0.34 * (0.9 + 0.2 * Math.random()), pan: (q.side > 0 ? -1 : 1) * -east * 0.55, wet: q.wet * (q.bare && here < 0.2 ? 1.5 : 1), dark: lerp(5200, 1500, night) * day * (0.6 + 0.6 * here),
         at: t + Math.random() * 0.012,
       });
+      if (back) this.note(q.inst, q.midi, { gain: g * 0.3 * back.gain, wet: 0.7, dark: 2200, at: t + back.wait, bus: back.bus });
     }
     // The hours themselves.
     for (const m of MOMENTS) {
@@ -478,7 +507,9 @@ export class Engine {
     const soft = f.on === 'shadow' ? 'shadow' : f.on === 'sea' ? 'sea' : f.on === 'solid' ? 'solid' : 'land';
     const count = soft === 'land' || soft === 'sea' ? 4 : 3;
     const g = { land: 0.09, solid: 0.13, shadow: 0.3, sea: 0.15 }[soft] * (f.day === 3 ? 0.6 : 1);
-    this.fire(this.noiseBuf(`~${soft}${(this.foot * 3 + (Math.random() < 0.3 ? 1 : 0)) % count}`), 0.92 + Math.random() * 0.16, {
+    const buf = this.noiseBuf(`~${soft}${(this.foot * 3 + (Math.random() < 0.3 ? 1 : 0)) % count}`), back = this.things.echo(f);
+    if (back) this.fire(buf, 0.9, { gain: g * 1.5 * back.gain, wet: 0.5, dark: 2600, at: this.ctx.currentTime + back.wait, bus: back.bus });
+    this.fire(buf, 0.92 + Math.random() * 0.16, {
       gain: g * (0.75 + 0.35 * Math.random()) * (0.8 + 0.2 * f.pace), pan: this.foot % 2 ? 0.16 : -0.16, bus: this.feet,
     });
   }
@@ -494,6 +525,7 @@ export class Engine {
     this.walk(f);
     this.balls(f);
     this.steps(f);
+    this.things.update(f);
   }
   /** A note of the present harmony nearest to `midi`. */
   private fit(midi: number): number {
@@ -510,22 +542,9 @@ export class Engine {
   }
   play(name: string, x: number, y: number, z: number, gain = 1, rate = 1): void {
     if (name.startsWith('of:')) return this.phrase(name.slice(3), gain);
+    if (name.startsWith('rod:') || name.startsWith('rung:')) return this.pluck(name[1] === 'o', +name.split(':')[1] || 0, x, y, z, gain);
     if (name.startsWith('~') || !(name in NOISES || name === 'bell' || name === 'chord')) return;
-    const { ctx } = this, p = ctx.createPanner(), t = ctx.currentTime;
-    p.panningModel = 'equalpower';
-    p.distanceModel = 'inverse';
-    p.refDistance = 16;
-    p.rolloffFactor = 1.1;
-    if (p.positionX) {
-      p.positionX.value = x;
-      p.positionY.value = y;
-      p.positionZ.value = z;
-    } else p.setPosition(x, y, z);
-    p.connect(this.world);
-    const send = ctx.createGain();
-    send.gain.value = 0.5;
-    p.connect(send).connect(this.wet);
-    let last = 8;
+    const t = this.ctx.currentTime, p = this.spot(x, y, z, 16, name === 'fall' ? 6 : 11);
     const LEVEL: Record<string, number> = { stone: 0.36, thud: 0.37, step: 0.42, rise: 0.33, fall: 0.35, shatter: 0.65, creak: 0.48, cloth: 0.35, curtain: 0.28, splash: 0.35, wind: 0.3, whisper: 0.22, breath: 0.23, tick: 0.31, clap: 0.67, applause: 0.39, lamp: 0.52, switch: 0.46, bloom: 0.33, chime: 0.79, chord: 0.34, bell: 0.42 };
     const lev = LEVEL[name] ?? 0.4;
     if (name !== 'chime' && name !== 'bell' && name !== 'chord') this.fire(this.noiseBuf(name), rate, { gain: gain * lev, bus: p });
@@ -535,16 +554,31 @@ export class Engine {
     if (name === 'bloom') for (let i = 0; i < 9; i++) tone(i % 3 ? 'kalimba' : 'choir', this.fit(55 + i * 4), 0.26, i * 0.17);
     if (name === 'bell') tone('bell', this.fit(50 + 12 * Math.log2(rate)), 0.8, 0);
     if (name === 'chord') [0, 7, 12, 16].forEach((s, i) => tone('choir', this.fit(50 + s), 0.45, i * 0.12));
-    if (name === 'fall') last = 3;
-    const stop = ctx.createConstantSource?.();
+  }
+  /** A place in the world to play from, for `last` seconds. */
+  private spot(x: number, y: number, z: number, near = 16, last = 11): AudioNode {
+    const { ctx } = this, p = ctx.createPanner(), send = ctx.createGain(), stop = ctx.createConstantSource?.();
+    p.panningModel = 'equalpower';
+    p.distanceModel = 'inverse';
+    p.refDistance = near;
+    p.rolloffFactor = 1.1;
+    if (p.positionX) {
+      p.positionX.value = x;
+      p.positionY.value = y;
+      p.positionZ.value = z;
+    } else p.setPosition(x, y, z);
+    p.connect(this.world);
+    send.gain.value = 0.5;
+    p.connect(send).connect(this.wet);
     if (stop) {
       stop.onended = () => {
         p.disconnect();
         send.disconnect();
       };
-      stop.start(t);
-      stop.stop(t + last + 3);
+      stop.start(ctx.currentTime);
+      stop.stop(ctx.currentTime + last);
     }
+    return p;
   }
   /** Turn everything else down for a while. */
   private duck(to: number, hold: number) {
@@ -554,6 +588,15 @@ export class Engine {
       b.gain.setTargetAtTime(to, t, 0.12);
       b.gain.setTargetAtTime(1, t + hold, 1.2);
     }
+  }
+  /** The Harp's rods and the Level Stair's rungs: the nth note of whatever hour it is. Richer the more you have found. */
+  private pluck(rod: boolean, n: number, x: number, y: number, z: number, gain: number) {
+    const h = hourAt(this.hour * 100), m = degree(h, n, rod ? 36 : 48), k = this.found.size, t = this.ctx.currentTime, bus = this.spot(x, y, z, rod ? 24 : 16);
+    const g = gain * (m < 48 ? 0.8 : m > 84 ? 0.7 : 1) * (1 - 0.022 * k);
+    this.note(rod ? 'harp' : 'kalimba', m, { gain: g * 0.4, wet: 0.35 + k * 0.03, at: t, bus });
+    if (k >= 3) this.note(rod ? 'tube' : 'box', m < 78 ? m + 12 : m, { gain: g * 0.13, wet: 0.7, at: t + 0.012, bus });
+    if (k >= 7) this.note('choir', m < 55 ? m + 12 : m > 79 ? m - 12 : m, { gain: g * 0.12, wet: 0.9, at: t + 0.03, bus });
+    if (k >= 10) this.note('glass', m < 72 ? m + 24 : m + 12, { gain: g * 0.1, wet: 1, at: t + 0.16, bus });
   }
   /** A place's own phrase and nothing else, for remembering it by. */
   private phrase(id: string, gain: number) {

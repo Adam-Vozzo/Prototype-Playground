@@ -36,6 +36,9 @@ can only walk there if you have walked the whole of today.
   and gives that hour its sound for good: from then on, crossing that hour plays its note, so your own walking
   slowly turns into music.
 - **Tomorrow itself**, which is a map of your curiosity made of land. Every detour today is a place to stand.
+- **The sun moves.** The thirteen are the moments missing from the day. Put the last one back and time starts: the
+  hours drift across the land at walking pace (`runClock` in `index.ts`, `uShift`, `hourOf`), noon is no longer a
+  place, and walking west keeps the light as it is. Always ask `hourOf(x)` / GLSL `hourAt(x)` for the time.
 - **You, elsewhere.** After the first moment, someone enormous stands on today's southern horizon wearing your
   shadow (`colossus.ts`). It walks when you walk, turns when you turn, and is nearer with every moment. Tomorrow
   there is a statue of you beside each place you found today (`statues.ts`).

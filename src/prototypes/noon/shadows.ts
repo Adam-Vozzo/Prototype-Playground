@@ -184,7 +184,7 @@ export function createShadowFloors(): ShadowFloors {
     side: DoubleSide,
     vertexShader: `out vec3 vP,vB,vN;${COMMON}void main(){vP=position;vN=normal;vB=bend(vP);gl_Position=projectionMatrix*viewMatrix*vec4(vB,1.);}`,
     fragmentShader: `in vec3 vP,vB,vN;out vec4 outColor;${COMMON}${AIR}${LIGHT}
-      void main(){float h=clamp(vP.x*.01,.02,23.98);
+      void main(){float h=hourAt(vP.x);
       vec3 c=pal(GA,h)*pal(AMB,h)*.5;
       c*=.9+.2*vnoise(vP.xz*1.7);
       if(vN.y<.5)c*=.45;

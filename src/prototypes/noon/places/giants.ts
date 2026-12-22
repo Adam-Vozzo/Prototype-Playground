@@ -27,7 +27,7 @@ function halfDay(id: string, x: number, z: number, toX: number, toZ: number, loo
       b.add(k);
       const pane = mat({
         side: 2,
-        after: `{float T=${to.toFixed(2)};vec3 d=normalize(vP-uCam);c=skyCol(d,T);
+        after: `{float T=hourAt(${toX.toFixed(1)});vec3 d=normalize(vP-uCam);c=skyCol(d,T);
           float e=.012*sin(vP.x*.35)+.02*(vnoise(vec2(d.x*9.,3.))-.5);
           float g=smoothstep(.0015,-.0015,d.y+e);
           vec2 q=d.xz/max(.02,-d.y);
@@ -130,7 +130,7 @@ const fold: PlaceSpec = {
     const paper = mat({
       side: 2, head: FOLD_LOOK,
       fragment: `{float s=vP.z<${(FZ - FR + 0.5).toFixed(1)}?${((Math.PI / 2) * FR).toFixed(2)}+vP.y-${(y + FR).toFixed(2)}:${FR.toFixed(1)}*acos(clamp((${(y + FR).toFixed(2)}-vP.y)/${FR.toFixed(1)},-1.,1.));
-        vec2 p=vec2(vP.x,${FZ.toFixed(1)}-s);float h=P.x*.01;
+        vec2 p=vec2(vP.x,${FZ.toFixed(1)}-s);float h=hourAt(P.x);
         float a=vnoise(p/61.+4.),q=vnoise(p/83.+31.)*.65+vnoise(p/37.+9.)*.35;
         alb=pal(GA,h);alb=mix(alb,pal(GC,h),fb(a,.52));alb=mix(alb,pal(GB,h),fb(q,.55)*(1.-fb(a,.7)));
         alb*=.97+.05*vnoise(p/7.);

@@ -105,7 +105,7 @@ in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
             float a=max(-hw,mix(uCut[i].x,uCut[i].y,f)-.09),b=min(hw,mix(uCut[i].z,uCut[i].w,f)+.09);
             dark=max(dark,smoothstep(-w,w,x-a)*smoothstep(-w,w,b-x));}}
         dark*=uSunOn;}`,
-      after: `{float h=clamp(P.x*.01,.01,23.99);vec3 shade=alb*mix(pal(BNC,h),pal(AMB,h),N.y*.5+.5)*.62;c=mix(c,min(c,shade),dark);}`,
+      after: `{float h=hourAt(P.x);vec3 shade=alb*mix(pal(BNC,h),pal(AMB,h),N.y*.5+.5)*.62;c=mix(c,min(c,shade),dark);}`,
     });
 
     // The wall: blank, one small round hole in it, a different colour behind.

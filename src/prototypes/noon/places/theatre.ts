@@ -201,7 +201,7 @@ export const theatre: PlaceSpec = {
         vertex: `{float c=cos(uTurn),s=sin(uTurn);p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c);p+=uAtMe;
           vec3 L=vec3(${X.toFixed(1)},${lampY.toFixed(3)},${LAMP.toFixed(2)});float k=(L.z-(${(WALL + 0.06).toFixed(3)}))/max(L.z-p.z,.15);p=L+(p-L)*k;p.z=${(WALL + 0.06).toFixed(3)};n=vec3(0.,0.,1.);}`,
         fragment: `if(P.y<${stage.toFixed(2)}||P.y>${(y + HIGH).toFixed(2)}||abs(P.x-${X.toFixed(1)})>${(W + 1).toFixed(1)}||uShown<.5)discard;`,
-        after: 'c=vec3(.905,.78,.57)*pal(AMB,clamp(P.x*.01,.02,23.98))*.66;',
+        after: 'c=vec3(.905,.78,.57)*pal(AMB,hourAt(P.x))*.66;',
       }));
       shadow.userData.noShadow = true;
       b.add(shadow);

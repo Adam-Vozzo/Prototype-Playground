@@ -1,6 +1,7 @@
 /**
  * Three more things that only yesterday can start. Each is a small object on
  * the sea with a red ball in it; touch it, and today has something it did not.
+ * What becomes of each of them the day after that is in tomorrow.ts.
  */
 import { AdditiveBlending, ConeGeometry, Group, Mesh } from 'three';
 import { dress, Kit, type Look } from '../kit';
@@ -51,12 +52,13 @@ export const ship: PlaceSpec = {
         },
       };
     }
-    if (!b.has('boat')) return;
+    // Tomorrow it has gone sailing (tomorrow.ts).
+    if (!b.has('boat') || b.day === 2) return;
     const k = b.kit(), h = new Kit();
-    boat(h, 11, '#fdf6e6', b.day === 2 ? '#8fb4d8' : '#d8a48c');
+    boat(h, 11, '#fdf6e6', '#d8a48c');
     const m = new Mesh(h.build(), plaster);
-    m.position.set(BOAT.x, b.y - (b.day === 2 ? -9 : 1.2), BOAT.z);
-    m.rotation.set(0.05, 0.5, b.day === 2 ? 0 : 0.13);
+    m.position.set(BOAT.x, b.y - 1.2, BOAT.z);
+    m.rotation.set(0.05, 0.5, 0.13);
     b.add(m);
     if (b.day === 1) {
       k.bar('#2a2f5c', [BOAT.x - 20, b.y + 9.5, BOAT.z + 9], [BOAT.x - 34, b.ground(BOAT.x - 34, BOAT.z + 16), BOAT.z + 16], 0.09);
@@ -83,11 +85,12 @@ export const lighthouse: PlaceSpec = {
       o.visible = !done;
       return;
     }
-    if (!b.has('buoy')) return;
-    const k = b.kit(), H = 44, up = b.day === 2 ? 12 : 0;
-    for (let i = 0; i < 8; i++) k.cyl(i % 2 ? '#7c6ac0' : '#efe4d4', x, y - 0.5 + up + (i * H) / 8, z, 4.6 - i * 0.28, H / 8, 4.6 - (i + 1) * 0.28, 48);
-    k.cyl('#1c1838', x, y + H + up - 0.5, z, 3.6, 0.6, 3.6, 40).cyl('#1c1838', x, y + H + up + 5, z, 0.3, 1.2, 0.2, 12).cone('#7c6ac0', x, y + H + up + 4.2, z, 3.4, 2.2, 40);
-    k.ball({ color: '#fff0c8', glow: 1 }, x, y + H + up + 2.3, z, 1.5, 1, 0, 24);
+    // Tomorrow it goes looking for people (tomorrow.ts).
+    if (!b.has('buoy') || b.day === 2) return;
+    const k = b.kit(), H = 44;
+    for (let i = 0; i < 8; i++) k.cyl(i % 2 ? '#7c6ac0' : '#efe4d4', x, y - 0.5 + (i * H) / 8, z, 4.6 - i * 0.28, H / 8, 4.6 - (i + 1) * 0.28, 48);
+    k.cyl('#1c1838', x, y + H - 0.5, z, 3.6, 0.6, 3.6, 40).cyl('#1c1838', x, y + H + 5, z, 0.3, 1.2, 0.2, 12).cone('#7c6ac0', x, y + H + 4.2, z, 3.4, 2.2, 40);
+    k.ball({ color: '#fff0c8', glow: 1 }, x, y + H + 2.3, z, 1.5, 1, 0, 24);
     b.add(k);
     b.solid({ kind: 'cyl', x, z, r: 4.7, y0: y - 1, y1: y + H });
     const beam = mat({
@@ -104,7 +107,7 @@ export const lighthouse: PlaceSpec = {
       m.renderOrder = 6;
       g.add(m);
     }
-    g.position.set(x, y + H + up + 2.3, z);
+    g.position.set(x, y + H + 2.3, z);
     b.add(g, beam);
     // The spot it throws on the ground, following the beam.
     const l = b.lamp({ x, y: y + 20, z, r: 46, color: '#ffe2ac', power: 1 });

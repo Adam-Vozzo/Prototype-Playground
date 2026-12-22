@@ -8,10 +8,12 @@ export const COMMON = /* glsl */ `
 #endif
 ${ROLE_GLSL}
 uniform vec3 uCam;
-uniform float uTime,uHour,uDay,uCurl,uSea,uFar,uCalm;
+uniform float uTime,uHour,uDay,uCurl,uSea,uFar,uCalm,uShift;
 uniform sampler2D uPal;
 ${SUN_GLSL}
 vec3 pal(float role,float h){return texture(uPal,vec2(h/24.,(role+.5)/ROLE_N)).rgb;}
+/* What time it is at x. Once the day is whole, the clock moves as well (uShift). */
+float hourAt(float x){return uShift>0.?mod(x*.01+uShift,24.):clamp(x*.01,.02,23.98);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
@@ -30,7 +32,7 @@ uniform float uSeam;
 /* Sky colour along a direction. East of you it is later, west it is earlier. */
 vec3 skyCol(vec3 d,float hour){
   float e=d.y,h=hour+d.x*1.25*(1.-abs(e));
-  if(uDay<2.5)h=clamp(h,.02,23.98);
+  if(uDay<2.5&&uShift<=0.)h=clamp(h,.02,23.98);
   vec3 o=pal(HOR,h);
   vec3 c=mix(o,pal(MID,h),smoothstep(-.01,.24,e));
   c=mix(c,pal(ZEN,h),smoothstep(.14,.8,e));
@@ -49,11 +51,11 @@ vec3 air(vec3 c,vec3 P,vec3 B){
   vec3 v=B-uCam;float d=length(v);v/=d;
   if(P.y<uSea-.02){
     float up=max(uCam.y-uSea,.3),down=uSea-P.y,path=length(P-uCam)*down/(down+up);
-    vec3 deep=pal(DEEP,P.x*.01);
+    vec3 deep=pal(DEEP,hourAt(P.x));
     c=mix(c*vec3(.72,.95,.92),deep,1.-exp(-path*.075));
   }
   /* dawn mist, pooled in the low ground */
-  if(uDay>.5&&uDay<1.5){float mh=P.x*.01;float ms=smoothstep(3.6,4.9,mh)*(1.-smoothstep(6.4,8.2,mh));
+  if(uDay>.5&&uDay<1.5){float mh=hourAt(P.x);float ms=smoothstep(3.6,4.9,mh)*(1.-smoothstep(6.4,8.2,mh));
     if(ms>0.){float low=smoothstep(7.,-3.,P.y);c=mix(c,skyCol(normalize(vec3(v.x,.02,v.z)),uHour)*.96,(1.-exp(-d*.011))*low*ms*.85);}}
   float f=1.-exp(-pow(d/uFar,1.6));
   c=mix(c,skyCol(normalize(vec3(v.x,max(v.y,-.04)*.6+.0,v.z)),uHour),f);
@@ -119,7 +121,7 @@ float lampShadow(vec3 P,vec3 L){
   return s;
 }
 vec3 light(vec3 alb,vec3 P,vec3 N){
-  float h=clamp(P.x*.01,.01,23.99);if(uDay>2.5)h=12.;
+  float h=hourAt(P.x);if(uDay>2.5)h=12.;
   vec3 S=uDay>2.5?uSun:sunDirAt(h);
   float nl=max(dot(N,S),0.);nl=nl/(nl+.16)*1.16;
   float sh=nl>0.?sunShadow(P,N):0.;

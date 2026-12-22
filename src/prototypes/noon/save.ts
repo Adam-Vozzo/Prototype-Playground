@@ -25,6 +25,8 @@ export interface Save {
   /** Highest day reached. */
   far: Day;
   ended: boolean;
+  /** Hours the clock has run since all thirteen moments were put back. */
+  shift?: number;
 }
 const KEY = 'noon:save';
 export const START = { x: 1192, z: 48, yaw: -0.05 };

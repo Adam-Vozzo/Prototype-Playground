@@ -9,7 +9,7 @@ import { mat, plaster } from '../materials';
 import { clamp } from '../time';
 import type { PlaceSpec } from '../types';
 
-const LX = 1275, LZ = -300, LEN = 84, RISE = 27;
+const LX = 1275, LZ = -300, LEN = 84, RISE = 27, TOP = Math.floor(RISE / 1.5);
 export const levelStair: PlaceSpec = {
   id: 'level', name: 'The Level Stair', line: 'It does not slope.', x: LX, z: LZ, r: 46, flat: 58, level: 1,
   build(b) {
@@ -45,7 +45,11 @@ export const levelStair: PlaceSpec = {
         deck.y0 = y + h - 0.9;
         const step = Math.floor(h / 1.5);
         if (step !== last) {
-          if (last >= 0 && f.near < 50 && f.y > y + 0.5) b.sound('tick', f.x, f.y, f.z, 0.35, 0.8 + step * 0.05);
+          if (last >= 0 && f.near < 60 && f.y > y + h - 0.6) {
+            // It plays the scale as it lifts you, and a chord when it is all the way up.
+            b.sound(`rung:${step}`, f.x, f.y, f.z, 0.55);
+            if (step === TOP && last < step) b.sound('bloom', LX + LEN / 2, y + RISE, LZ, 0.8);
+          }
           last = step;
         }
       },
@@ -54,8 +58,6 @@ export const levelStair: PlaceSpec = {
 };
 
 const HX = 1816, HZ = 12, N = 24, GAP = 2.4;
-/** Two octaves and a bit of a pentatonic scale. */
-const SCALE = [0, 2, 4, 7, 9];
 export const harp: PlaceSpec = {
   id: 'harp', name: 'The Harp', line: 'Stand to the west of it.', x: HX, z: HZ, r: 34, flat: 36,
   build(b) {
@@ -80,8 +82,23 @@ export const harp: PlaceSpec = {
     rods.computeBoundingSphere();
     b.add(rods, m);
     const side = new Array<number>(N).fill(0);
+    let answer = -1;
+    const ring = (i: number, time: number, loud: number) => {
+      attr.setX(i, time);
+      attr.needsUpdate = true;
+      b.sound(`rod:${i}`, HX, y + 5, zs[i], loud);
+    };
+    /** When you last rang each rod yourself. */
+    const rung = new Array<number>(N).fill(-99);
     return {
       update(f) {
+        // Ring them all in one go and it plays the whole thing back to you.
+        if (answer !== -1) {
+          const was = Math.floor(answer);
+          answer += f.dt * 7.5;
+          for (let i = Math.max(0, was); i < Math.floor(answer) && i < N * 2 - 1; i++) ring(i < N ? N - 1 - i : i - N + 1, f.time, 0.7);
+          if (answer > N * 2) answer = -1;
+        }
         if (f.sun.y < 0.015) return;
         // Your shadow as a line on the ground: from the feet, away from the sun.
         const len = Math.min(60, 2.3 / Math.max(0.03, f.sun.y)), l = Math.hypot(f.sun.x, f.sun.z) || 1, dx = -f.sun.x / l, dz = -f.sun.z / l;
@@ -89,9 +106,12 @@ export const harp: PlaceSpec = {
           const wx = HX - f.x, wz = zs[i] - f.z, along = wx * dx + wz * dz, off = wx * dz - wz * dx;
           const now = along > 0 && along < len * Math.hypot(dx, dz) + 0.4 && Math.abs(off) < 3 ? Math.sign(off) || 1 : 0;
           if (now && side[i] && now !== side[i]) {
-            attr.setX(i, f.time);
-            attr.needsUpdate = true;
-            b.sound('chime', HX, y + 5, zs[i], 0.8, 2 ** ((SCALE[i % 5] + 12 * Math.floor(i / 5) - 24) / 12));
+            if (answer < 0) ring(i, f.time, 1);
+            rung[i] = f.time;
+            if (answer < 0 && f.time - Math.min(...rung) < 26) {
+              answer = -7;
+              rung.fill(-99);
+            }
           }
           side[i] = now;
         }

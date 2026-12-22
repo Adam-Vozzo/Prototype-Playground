@@ -72,7 +72,7 @@ const GROUND_LOOK = /* glsl */ `
 uniform sampler2D uNum;uniform float uTrail,uHigh;
 float band(float v,float e){float w=max(fwidth(v),1e-4)*.8;return smoothstep(e-w,e+w,v);}
 vec3 groundColor(vec2 p,vec3 N,out float glow){
-  float h=clamp(p.x*.01,.02,23.98);
+  float h=hourAt(p.x);
   vec4 L=texture(uLand,luv(p));
   /* big fields of colour with cut edges, like paper laid on paper */
   float a=L.a*.7+vnoise(p/61.+4.)*.3;
@@ -157,20 +157,20 @@ void main(){
   #ifdef UNDER
     vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));if(g.y>0.)g=-g;
     float st=vP.y*.55+vnoise(p/9.)*1.6;
-    float sw=clamp(fwidth(st),.02,.5);vec3 c=mix(pal(GB,vP.x*.01),pal(GC,vP.x*.01),mix(smoothstep(.5-sw,.5+sw,abs(fract(st)*2.-1.)),.5,smoothstep(.3,.5,sw)));
-    c=mix(c,pal(GA,vP.x*.01),step(.86,fract(st*.5))*(1.-smoothstep(.1,.4,sw)))*.8;
-    c=light(c,vP,g)+c*pal(HOR,clamp(vP.x*.01,.02,23.98))*.34;
+    float sw=clamp(fwidth(st),.02,.5);vec3 c=mix(pal(GB,hourAt(vP.x)),pal(GC,hourAt(vP.x)),mix(smoothstep(.5-sw,.5+sw,abs(fract(st)*2.-1.)),.5,smoothstep(.3,.5,sw)));
+    c=mix(c,pal(GA,hourAt(vP.x)),step(.86,fract(st*.5))*(1.-smoothstep(.1,.4,sw)))*.8;
+    c=light(c,vP,g)+c*pal(HOR,hourAt(vP.x))*.34;
     c=air(c,vP,vB);
     outColor=vec4(encode(c),cover);
   #else
     /* fine sand underfoot */
     float nr=smoothstep(26.,3.,d);
     if(nr>0.){float s=.11;vec2 e=vec2(s,0.);float n0=vnoise(p*5.)+.5*vnoise(p*13.);
-      float low=.007+.045*clamp(sunDirAt(clamp(p.x*.01,.02,23.98)).y,0.,1.);
+      float low=.007+.045*clamp(sunDirAt(hourAt(p.x)).y,0.,1.);
       N=normalize(N+nr*low*vec3(n0-vnoise((p+e)*5.)-.5*vnoise((p+e)*13.),0.,n0-vnoise((p+e.yx)*5.)-.5*vnoise((p+e.yx)*13.))/s*.35);}
     float glow;vec3 c=groundColor(p,N,glow);
     vec2 W=texture(uWalk,luv(p)).rg;
-    float h=clamp(p.x*.01,.02,23.98);
+    float h=hourAt(p.x);
     #ifdef KEPT
       /* your walk is a road now */
       float road=band(W.r,.42),kerb=band(W.r,.3)-road;
@@ -227,7 +227,7 @@ void main(){
   vec2 e=vec2(.12,0.);float w=wave(p);
   vec3 N=normalize(vec3((w-wave(p+e))*.55*fall,1.,(w-wave(p+e.yx))*.55*fall));
   vec3 V=normalize(vB-uCam);
-  float h=clamp(p.x*.01,.02,23.98);
+  float h=hourAt(p.x);
   float fr=.03+.97*pow(1.-max(dot(-V,N),0.),4.);
   vec3 R=reflect(V,N);R.y=abs(R.y);
   float sh=sunShadow(vP,vec3(0.,1.,0.));
@@ -323,7 +323,7 @@ export function createTerrain(land: Land, pits: Pit[], detail: number): Terrain 
       uniforms: U,
       vertexShader: `out vec3 vP,vB;${COMMON}void main(){vP=position;vB=bend(vP);gl_Position=projectionMatrix*viewMatrix*vec4(vB,1.);}`,
       fragmentShader: `in vec3 vP,vB;out vec4 outColor;${COMMON}${AIR}${LIGHT}
-        void main(){float h=clamp(vP.x*.01,.02,23.98);float s=vP.y*.16+vnoise(vP.xy/40.)*2.;
+        void main(){float h=hourAt(vP.x);float s=vP.y*.16+vnoise(vP.xy/40.)*2.;
         vec3 c=mix(pal(GB,h),pal(GA,h),smoothstep(.45,.5,fract(s)));c=mix(c,pal(GC,h),step(.8,fract(s*.37)));
         c=light(c,vP,vec3(0.,0.,${side.toFixed(1)}));
         if(uSea>0.&&vP.y<uSea){float f=vnoise(vec2(vP.x*2.2,vP.y*.12+uTime*2.));c=mix(c,pal(HOR,h)*(.7+.5*f),.75);}

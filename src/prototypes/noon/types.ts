@@ -101,7 +101,7 @@ export interface Lamp {
 }
 
 /** Things the player bumps into or stands on. */
-export type Solid =
+export type Solid = (
   | {
       kind: 'box';
       x: number;
@@ -115,7 +115,11 @@ export type Solid =
       /** For ramps: height of the top at the local +z end (y1 is then the top at local -z). */
       y2?: number;
     }
-  | { kind: 'cyl'; x: number; z: number; r: number; y0: number; y1: number };
+  | { kind: 'cyl'; x: number; z: number; r: number; y0: number; y1: number }
+) & {
+  /** Set while it moves: whoever stands on it is carried. Metres and radians a second; `w` turns about (cx, cz). */
+  carry?: { vx: number; vz: number; w: number; cx: number; cz: number };
+};
 
 export interface Builder {
   readonly day: Day;

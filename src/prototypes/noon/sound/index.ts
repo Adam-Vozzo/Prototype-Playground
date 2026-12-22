@@ -17,8 +17,10 @@
  *   switch           a thunk and three small notes (the core plays it when any switch ball is touched)
  *   bloom            a swell and an opening run of notes, in the harmony of the hour
  *   chime            three glass notes, likewise    chord            a held one    bell   one big bell
+ *   rod:<n> rung:<n> the nth note of the hour's scale, plucked: the Harp, the Level Stair
  *   of:<id>          a moment's own phrase (of:dial, of:well …), used at the end
- * Anything else is ignored.
+ * Anything else is ignored. The giants and the things yesterday started sound by
+ * themselves, from where they stand: things.ts.
  */
 import { createAudio } from '../../../lib/audio';
 import type { Day } from '../time';
@@ -41,6 +43,8 @@ export interface SoundFrame {
   time: number;
   /** Ids of the moments found so far, in the order found. */
   found: string[];
+  /** What yesterday has started: boat, buoy, egg … */
+  flags?: string[];
   /** Untouched red balls near the player. heat: 0–1, how nearly your shadow reaches it. */
   orbs: { x: number; y: number; z: number; heat: number; moment: boolean }[];
 }

@@ -14,6 +14,8 @@ export const U = {
   uCam: { value: new Vector3() },
   uTime: { value: 0 },
   uHour: { value: 12 },
+  /** Hours the whole sky has moved on by; 0 until all thirteen moments are back. */
+  uShift: { value: 0 },
   uDay: { value: 1 },
   uCurl: { value: 0 },
   uSea: { value: -1e3 },
