@@ -8,6 +8,7 @@ import type { MountFn } from '../../types';
 import jostUrl from './assets/jost.woff2?url';
 import { createDeep } from './deep';
 import { createDrawing } from './drawing';
+import { lineFor } from './lines';
 import { createLitter } from './litter';
 import { U } from './materials';
 import { momentById, MOMENTS } from './moments';
@@ -146,8 +147,8 @@ export const mount: MountFn = async (root, { signal }) => {
           if (save.found.length === 1) setTimeout(() => !signal.aborted && caption(id === 'midnight' || id === 'voice' ? 'You have changed a little. Look at your shadow, when you have one.' : 'You have changed a little. Look at your shadow.', 6), 6500);
           store(save);
         },
-        arrive(spec) {
-          if (view === 'walk') showCard(spec.name, spec.line ?? '', '', 4.5);
+        arrive(spec, day) {
+          if (view === 'walk') showCard(spec.name, lineFor(spec.id, spec.line, day), '', 4.5);
           store(save);
         },
         finish: () => show('end'),
