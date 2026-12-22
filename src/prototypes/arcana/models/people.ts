@@ -36,7 +36,7 @@ export interface Look {
   hair?: { style: HairStyle; color: number };
   beard?: { style: BeardStyle; color: number };
   /** Upper body. Leave out for bare skin. `paint` overrides the colour: part-space x, y, z of the joint it sits on. */
-  top?: { color: number; sleeves?: SleeveKind; /** How far a wide sleeve hangs, 1 = to the hip. */ drop?: number; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint };
+  top?: { color: number; sleeves?: SleeveKind; /** How far a wide sleeve hangs, 1 = to the hip. */ drop?: number; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint; /** Pattern on a wide sleeve: u round the arm, v from elbow to hem. */ sleevePaint?: (u: number, v: number) => number };
   /** From the waist down. `len` in units from the hip: 22 tunic, 40 knee, 60 floor. Seated figures get a lap. */
   skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
   legs?: { color?: number; right?: number; shoe?: ShoeKind; shoeColor?: number; sole?: number };
@@ -336,7 +336,7 @@ function arm(k: Kit, n: string, g: string, s: 1 | -1, o: Look, J: Record<Joint, 
     k.clay(`${n}.sleeve${side}`, { ...base, res: 0.8 * size, parent: `${n}.fore${side}`, turn: 0.25 }, (c) => c.sheet(facet((u, v) => {
       const a = u * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), y = 6 - v * (FORE + 2.5), low = Math.max(0, -C), r = 4.4 + 1.6 * v, reach = -C * r + low ** 3 * hang * v * v;
       return [X[0] * S * r * (1 - low * 0.35 * v) + D[0] * reach, y + d[1] * low * low * 5 * v, X[2] * S * r * (1 - low * 0.35 * v) + D[2] * reach];
-    }, 10, 3), 1.1, (_u, v, sd) => (sd < 0 ? lining : T!.trim !== undefined && v > 0.88 ? T!.trim : col)));
+    }, 10, 3), 1.1, (u, v, sd) => (sd < 0 ? lining : T!.trim !== undefined && v > 0.88 ? T!.trim : T!.sleevePaint?.(u, v) ?? col)));
   }
   k.clay(`${n}.hand${side}.s`, { ...base, res: 2.2 * size, parent: `${n}.hand${side}`, scale: she ? 0.88 : 1 }, (c) => handShape(c, s, o.hands?.[side] ?? 'open', o.hands?.color ?? skin));
 }
