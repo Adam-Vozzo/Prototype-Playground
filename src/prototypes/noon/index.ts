@@ -483,7 +483,7 @@ export const mount: MountFn = async (root, { signal }) => {
         sound.play('chord', player.x, player.y + 40, player.z);
         showCard('The whole day', 'Nothing is missing from it now. Stand still, and watch the sun.', '', 11);
       }
-      if (freed > 48 && !save.flags.includes('tip:keep') && sayTimer <= 0) {
+      if (freed > 48 && world.day === 1 && !save.flags.includes('tip:keep') && sayTimer <= 0) {
         save.flags.push('tip:keep');
         caption('Walk west, and you can keep this light.', 8);
       }
