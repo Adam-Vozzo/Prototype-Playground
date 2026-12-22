@@ -5,6 +5,8 @@
  *   person(k, 'f', POSES.stand, { at, scale, sex: 'woman', skin, face: { mood: 'calm' },
  *     hair: { style: 'long', color: 0xe8b04a }, top: { color, sleeves: 'wide' }, skirt: { len: 60 }, cloak: { color, lining } })
  *   idle(r, 'f', t)                       breath, a slow turn of the head, a blink
+ *   level('f', pose, opts, 'handR')       { parent, at, rot } for something that stays upright in the hand (staff, cup, lantern)
+ *   spot(pose, opts, 'handL', [0,-4.6,0]) where that is in the scene, to aim one hand or prop at another
  *
  * Hang things on the joints: crowns and hats on `f.skull` (skull base at 0, crown at y 18, brow at z 6.3),
  * what they hold on `f.handR` / `f.handL` (fist closes round [0, −4.6, 0], shaft along z).
@@ -14,7 +16,7 @@ import type { Clay, P2, Paint, V3 } from '../engine/clay';
 import { facet, poly } from '../engine/clay';
 import { mix } from '../engine/color';
 import { defineScene, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { FORE, HIP_X, NECK, SHIN, SHOULDER, skeleton, SKIN, THIGH, UPPER, type Joint, type Pose } from './figure';
+import { FORE, HIP, HIP_X, NECK, SHIN, SHOULDER, skeleton, SKIN, THIGH, UPPER, type Joint, type Pose } from './figure';
 
 export { SKIN } from './figure';
 export type { Pose } from './figure';
@@ -33,7 +35,7 @@ export interface Look {
   hair?: { style: HairStyle; color: number };
   beard?: { style: BeardStyle; color: number };
   /** Upper body. Leave out for bare skin. `paint` overrides the colour: part-space x, y, z of the joint it sits on. */
-  top?: { color: number; sleeves?: SleeveKind; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint };
+  top?: { color: number; sleeves?: SleeveKind; /** How far a wide sleeve hangs, 1 = to the hip. */ drop?: number; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint };
   /** From the waist down. `len` in units from the hip: 22 tunic, 40 knee, 60 floor. Seated figures get a lap. */
   skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
   legs?: { color?: number; right?: number; shoe?: ShoeKind; shoeColor?: number; sole?: number };
@@ -155,7 +157,7 @@ function beard(c: Clay, { style, color }: NonNullable<Look['beard']>): void {
   c.mirror(() => c.tube([[0.2, 5.5, 7.1], [1.8, 5.1, 6.4], [3.2, 3.4, 5.4]], [0.7, 0.85, 0.3], color));
   if (style === 'moustache') return;
   const tip = { short: -2.4, point: -7, long: -24 }[style], jaw: P2[] = [[2.6, 7.6], [5.4, 3.4], [6.7, 2.9], [7.6, 0.4], [style === 'long' ? 8.6 : 7, tip * 0.6], [style === 'long' ? 7 : 5.6, tip], [3.4, tip * 0.55], [1.2, -0.4], [-0.6, 5]];
-  const wide: P2[] = style === 'long' ? [[0, 8], [5.9, 7.6], [6.2, 2], [6.8, -6], [5.4, -13], [4.8, -17], [3.2, -16.4], [2.2, -21.4], [1, -20], [0, tip]] : style === 'point' ? [[0, 8], [5.9, 7.6], [5.3, 2.6], [3.4, -1.6], [0.9, tip], [0, tip]] : [[0, 8], [5.9, 7.6], [5.4, 2.8], [4, -1], [2, tip], [0, tip]];
+  const wide: P2[] = style === 'long' ? [[0, 8], [5.9, 7.8], [6.6, 3], [6.9, -5], [5.4, -13], [4.8, -17], [3.2, -16.4], [2.2, -21.4], [1, -20], [0, tip]] : style === 'point' ? [[0, 8], [5.9, 7.6], [5.3, 2.6], [3.4, -1.6], [0.9, tip], [0, tip]] : [[0, 8], [5.9, 7.6], [5.4, 2.8], [4, -1], [2, tip], [0, tip]];
   c.shape([-7, tip, -1, 7, 8, 9], ((s, f) => (x: number, y: number, z: number) => Math.max(s(z, y), f(Math.abs(x), y), -poly([[-2, 9], [4.4, 9], [4.2, 5], [2.4, 3.6], [-2, 3.4]])(Math.abs(x), y)) * 0.92)(poly(jaw), poly([[-2, 8], ...wide, [-2, tip]])), color);
   if (style === 'long') c.tint(() => { for (const x of [-3.6, -0.6, 2.8]) c.tube([[x * 0.8, 1, 7.6], [x * 1.1, -8, 8.2], [x * 0.9, -17, 7.6]], [0.3, 0.45, 0.2], dark); });
 }
@@ -193,15 +195,28 @@ const on = (m: M, p: V3): V3 => [0, 1, 2].map((r) => m[r * 4] * p[0] + m[r * 4 +
 /** Straight down, seen from inside a joint. */
 const down = (m: M): V3 => [-m[4], -m[5], -m[6]];
 /** Frames of all joints, measured from the hips joint before it turns. */
-export function joints(pose: Pose): Record<Joint, M> {
+export function joints(pose: Pose, width = 0.92): Record<Joint, M> {
   const o = {} as Record<Joint, M>, j = (n: Joint, up: M | null, p: V3) => { o[n] = up ? mul(up, frame(p, pose[n])) : frame(p, pose[n]); };
   j('hips', null, [0, 0, 0]); j('body', o.hips, [0, 0, 0]); j('head', o.body, NECK);
   for (const s of ['L', 'R'] as const) {
     const x = s === 'L' ? 1 : -1;
-    j(`arm${s}`, o.body, [SHOULDER[0] * x, SHOULDER[1], SHOULDER[2]]); j(`fore${s}`, o[`arm${s}`], [0, -UPPER, 0]); j(`hand${s}`, o[`fore${s}`], [0, -FORE, 0]);
-    j(`leg${s}`, o.hips, [HIP_X * x, 0, 0]); j(`shin${s}`, o[`leg${s}`], [0, -THIGH, 0]); j(`foot${s}`, o[`shin${s}`], [0, -SHIN, 0]);
+    j(`arm${s}`, o.body, [SHOULDER[0] * x * width, SHOULDER[1], SHOULDER[2]]); j(`fore${s}`, o[`arm${s}`], [0, -UPPER, 0]); j(`hand${s}`, o[`fore${s}`], [0, -FORE, 0]);
+    j(`leg${s}`, o.hips, [HIP_X * x * Math.min(1, width + 0.08), 0, 0]); j(`shin${s}`, o[`leg${s}`], [0, -THIGH, 0]); j(`foot${s}`, o[`shin${s}`], [0, -SHIN, 0]);
   }
   return o;
+}
+
+/** Hang something level from a joint, whatever the arm does: { parent, at, rot } for a part. `turn` = extra rotation, as if it stood in the scene. */
+export function level(n: string, pose: Pose, o: { rot?: V3 }, joint: Joint, at: V3 = [0, -4.6, 0], turn: V3 = [0, 0, 0]): { parent: string; at: V3; rot: V3 } {
+  const m = mul(frame([0, 0, 0], o.rot), joints(pose)[joint]), T = frame([0, 0, 0], turn), R: M = [];
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) R.push(q < 3 ? m[r] * T[q] + m[4 + r] * T[4 + q] + m[8 + r] * T[8 + q] : 0);
+  const d = 180 / Math.PI;
+  return { parent: `${n}.${joint}`, at, rot: [Math.asin(Math.max(-1, Math.min(1, -R[6]))) * d, Math.atan2(R[2], R[10]) * d, Math.atan2(R[4], R[5]) * d] };
+}
+/** Where a joint (or a point on it) is in the scene, for a person placed with these options. A fist holds [0, −4.6, 0] of a hand. */
+export function spot(pose: Pose, o: { at?: V3; rot?: V3; scale?: number; seated?: boolean }, joint: Joint, p: V3 = [0, 0, 0]): V3 {
+  const s = o.scale ?? 1, q = on(joints(pose)[joint], p), w = on(frame([0, 0, 0], o.rot), [q[0] * s, (q[1] + (o.seated ? 0 : HIP)) * s, q[2] * s]), a = o.at ?? [0, 0, 0];
+  return [w[0] + a[0], w[1] + a[1], w[2] + a[2]];
 }
 
 // ---- cloth
@@ -252,7 +267,7 @@ function cloakShape(c: Clay, o: NonNullable<Look['cloak']>, seated: boolean): vo
   const { len, open = 100, flare = 1, folds = 6, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = folds * 2, g = (open / 360) * Math.PI, k = len / 90;
   c.sheet(facet((u, v) => {
     const i = Math.round(u * n), a = g + u * (Math.PI * 2 - g * 2), f = 1 + zig(i) * (0.02 + 0.13 * v) * (0.8 + 0.4 * Math.sin(i * 2.3 + 1)), w = Math.max(0, (v - 0.2) / 0.8);
-    const rx = v < 0.2 ? 6 + (15.6 - 6) * (v / 0.2) : 15.6 + 9 * k * flare * w, rz = v < 0.2 ? 5.6 + (10.6 - 5.6) * (v / 0.2) : 10.6 + 8 * k * flare * w, y = v < 0.2 ? 34.6 - 4 * (v / 0.2) ** 1.8 : 30.6 - (len - 5) * w;
+    const rx = v < 0.2 ? 6 + (16.2 - 6) * (v / 0.2) : 16.2 + 9 * k * flare * w, rz = v < 0.2 ? 5.6 + (12 - 5.6) * (v / 0.2) : 12 + 8 * k * flare * w, y = v < 0.2 ? 34.6 - 4 * (v / 0.2) ** 1.8 : 30.6 - (len - 5) * w;
     if (seated && y < 6) {
       // Behind, it lies on the seat; at the sides it spills over and down to the floor.
       const S = Math.sin(a), side = Math.min(1, Math.max(0, (Math.abs(S) + Math.cos(a) * 0.6 - 0.35) / 0.4)), t = Math.min(1, (6 - y) / 14);
@@ -278,7 +293,7 @@ function arm(k: Kit, n: string, g: string, s: 1 | -1, o: Look, J: Record<Joint, 
   });
   if (kind === 'wide') {
     // A hanging sleeve: hugs the arm on top, falls away below in two folds.
-    const d = down(J[`fore${side}`]), q = Math.hypot(d[0], d[2]) || 1, D: V3 = [d[0] / q, 0, d[2] / q], X: V3 = [D[2], 0, -D[0]], hang = 5 + 15 * Math.min(1, q), lining = T!.lining ?? mix(col, 0x2c1830, 0.45);
+    const d = down(J[`fore${side}`]), q = Math.hypot(d[0], d[2]) || 1, D: V3 = [d[0] / q, 0, d[2] / q], X: V3 = [D[2], 0, -D[0]], hang = 5 + 15 * (T!.drop ?? 1) * Math.min(1, q), lining = T!.lining ?? mix(col, 0x2c1830, 0.45);
     k.clay(`${n}.sleeve${side}`, { ...base, res: 0.8 * size, parent: `${n}.fore${side}`, turn: 0.25 }, (c) => c.sheet(facet((u, v) => {
       const a = u * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), y = 6 - v * (FORE + 2.5), low = Math.max(0, -C), r = 4.4 + 1.6 * v, reach = -C * r + low ** 3 * hang * v * v;
       return [X[0] * S * r * (1 - low * 0.35 * v) + D[0] * reach, y + d[1] * low * low * 5 * v, X[2] * S * r * (1 - low * 0.35 * v) + D[2] * reach];
@@ -350,7 +365,7 @@ export function person(k: Kit, n: string, pose: Pose, o: NodeOpts & { seated?: b
   if (o.hood) {
     const H = o.hood, dark = H.lining ?? mix(H.color, 0x20122a, 0.62);
     if (H.up) k.clay(`${n}.hood`, { ...top, res: 1.5 * size, group: `${g}.cloth`, turn: 0.25 }, (c) => {
-      carve(c, [[7.4, 15.6], [6.2, 8], [4.8, 0], [6.4, -6], [-9, -6], [-11.4, 4], [-11.6, 12], [-15.5, 15.4], [-8, 19.4], [1, 21.6], [6, 19.6]], [[0, 22], [4, 20.6], [7.4, 15.6], [8, 9], [8.2, 0], [10.4, -6], [0, -6]], [[0, 9], [4.4, 8.4], [8, 4], [9.6, -2], [7, -9], [2.6, -16], [0, -16]], H.color);
+      carve(c, [[6.4, 16.4], [4.2, 12], [2.6, 6], [2.2, 0], [4.4, -6], [-9, -6], [-11.4, 4], [-11.6, 12], [-15.5, 15.4], [-8, 19.4], [1, 21.6], [5.4, 20.2]], [[0, 22], [4, 20.6], [7.4, 15.6], [8, 9], [8.2, 0], [10.4, -6], [0, -6]], [[0, 9], [4.4, 8.4], [8, 4], [9.6, -2], [7, -9], [2.6, -16], [0, -16]], H.color);
       c.cut(() => carve(c, [[12, 16.8], [-1, 17], [-4, 10], [-2, -7], [12, -7]], [[0, 18], [3.6, 17.4], [5.9, 14], [6.2, 8], [5.4, 0], [3.4, -7], [0, -7]], [[0, 14], [7, 14], [7, -4], [0, -4]], dark));
     });
     else k.clay(`${n}.hood`, { ...cloth, parent: `${n}.body`, res: 1.1 * size }, (c) => { c.plate([[25, 14, 10.4], [30, 10.6, 8.8, 0, -0.6], [34, 8.4, 8, 0, -1.6]], H.color, { n: 9 }); c.at([0, 30, -7], [-30, 0, 0], () => c.plate([[-6, 3, 1.6], [0, 7.4, 3.4], [5, 7.6, 4.4]], H.color, { n: 8 })); });

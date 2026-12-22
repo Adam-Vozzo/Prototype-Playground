@@ -1,7 +1,7 @@
 # Arcana: how the card worlds look, and how to build them
 
 The owner has approved this look. `cards/scenes/swords-12.ts` (Knight of Swords) is the reference for
-everything: open it, read it, and hold your card against it. A new card must look like the next page
+everything, and `major-09.ts` (The Hermit) shows a quiet card built from `people.ts`: open both, read them, and hold your card against them. A new card must look like the next page
 of the same book.
 
 ## What the owner said (binding)
@@ -52,6 +52,10 @@ Sable gives you only the way of drawing: flat colour, hard light, thin lines, fe
 1 unit ≈ 1.45 cm: a grown person is **120 units**, a horse 110 at the withers. Scenes scale models to fit their composition (the Knight's horse is ×1.42).
 +x right, +y up, +z toward the viewer. The card window is **208 wide at z = 0, y from 0 to 341** (366 for the numbered minors 2–10, which have no title). The
 card's eye is 760 units in front, at the window's middle. Models stand on y = 0 and face **+z**; animals face **+x**.
+**Lay the card out in numbers before you model.** Measure the scan: its picture is 208 units wide, so units per scan pixel = 208 / picture width. Write down
+where the head, hands, feet, horizon and main symbols are (x from −104 to 104, y from 0 at the bottom), then place things there. A figure that fills the card is scale 2.4–2.6.
+**The horizon.** The eye sits at the window's middle, so far things drift toward y ≈ 170 as they recede. For a low horizon the far land must lie lower and lower: to show at height
+`h` from depth `z`, put it at y = 170 − (170 − h) × (760 − z) / 760. (Peaks 330 back that should show at 40: y = −16.)
 `k.tilt(0–8)` tips the scene toward the viewer: 0–2 for a low heroic horizon, more to show ground. `k.world({ eye, at, fit, yaw, pitch })` is the camera inside: `fit` is what must stay on screen,
 so choose it for a phone (tall and narrow) first and check wide after.
 
@@ -60,9 +64,12 @@ so choose it for a phone (tall and narrow) first and check wide after.
 - `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `horse.ts`, `beasts.ts`, `nature.ts` (clouds, land forms, plants),
   `places.ts` (architecture, furniture, boats), `regalia.ts` (suit emblems, crowns, instruments, flags). **Use them; don't re-model what exists.** Need a variant? Add an option to the
   model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
+- **Hands and props:** never guess. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
+  where a hand is in the scene, so a staff can run through it down to the ground. Keep `POSE` and `PLACE` as constants and pass them to both.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
-- `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows.
+- `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows. Anything thinner than 1.5 cells of its `res` disappears.
+- Lamps: keep them local (radius about the size of the thing they light, power ≤ 0.6), or they bleach the whole figure.
 - Light: one clear sun from the upper left or right. `tones`: day, gold, dusk, storm, night, hall. Lamps light in flat rings.
 - Distance: `fog` washes far land toward the sky. `land` for all ground; clay for things standing on it.
 
