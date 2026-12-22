@@ -24,6 +24,7 @@ interface Part {
 
 const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3(), V = new Vector3();
 const c = new Color();
+const IDENTITY = new Matrix4();
 
 export class Kit {
   private parts: Part[] = [];
@@ -108,6 +109,15 @@ export class Kit {
     for (let i = 1; i < 20; i++) pts.push([-Math.cos((i / 20) * Math.PI) * r, openH - r + Math.sin((i / 20) * Math.PI) * r]);
     pts.push([r, openH - r], [r, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]);
     return this.slab(look, x, y, z, pts, depth, rot);
+  }
+
+  /** One triangle, counter-clockwise from the front; flat unless given normals. */
+  triangle(look: Look, p: [number, number, number][], n?: [number, number, number][]): this {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(p.flat()), 3));
+    if (n) g.setAttribute('normal', new BufferAttribute(new Float32Array(n.flat()), 3));
+    else g.computeVertexNormals();
+    return this.matrix(g, look, IDENTITY);
   }
 
   get empty(): boolean {

@@ -59,6 +59,21 @@ void main(){
     float l=step(.93,h12(i+31.))*(1.-smoothstep(px*.4,px*1.3,abs(f.y)))*step(.1,abs(f.x));
     c+=vec3(.5,.6,.9)*l*.16*night;
   }
+  /* the moon: a cut disc, a little further gone each day */
+  if(uDay<2.5&&uSun.y<.12){
+    vec3 m=-uSun,rx=normalize(vec3(m.y,-m.x,0.)),ry=cross(m,rx);vec2 q=vec2(dot(d,ry),dot(d,rx));float front=step(0.,dot(d,m));
+    float R=.115,on=smoothstep(.12,-.12,uSun.y);
+    float px=fwidth(q.x)+fwidth(q.y);
+    /* tomorrow it has come apart along the cut */
+    float side=sign(q.x+.0001);if(uDay>1.5)q-=side*vec2(.022,.014);
+    float disc=(1.-smoothstep(R-px,R,length(q)))*(uDay>1.5?step(0.,q.x*side):1.);
+    float cut=uDay<.5?1.:smoothstep(-px,px,q.x);
+    vec3 lit=mix(vec3(.93,.9,.8),vec3(.8,.82,.86),smoothstep(.4,.6,vnoise(q*34.+7.)));
+    vec3 mc=mix(pal(MID,h)*1.5+.012,lit,cut);
+    c=mix(c,mc,disc*front*on);
+    c=mix(c,lit*.7,(1.-smoothstep(.0008,.0008+px,abs(length(q)-R*1.42)))*front*on*.5);
+    c+=vec3(.3,.36,.6)*exp(-length(q)*7.)*.09*front*on;
+  }
   outColor=vec4(encode(c),1.);
 }`,
   });

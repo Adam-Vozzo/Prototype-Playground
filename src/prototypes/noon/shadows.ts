@@ -13,7 +13,9 @@ export interface ShadowMaps {
   dispose(): void;
 }
 
-export function createShadowMaps(size: number, far = 260): ShadowMaps {
+/** `lazy`: the far map is redrawn only every this many frames; it hardly changes. */
+export function createShadowMaps(size: number, lazy = 2, far = 260): ShadowMaps {
+  let frame = 0;
   const make = () => {
     const depthTexture = new DepthTexture(size, size, UnsignedIntType);
     depthTexture.compareFunction = LessEqualCompare;
@@ -22,7 +24,7 @@ export function createShadowMaps(size: number, far = 260): ShadowMaps {
     return t;
   };
   const maps = [
-    { rt: make(), half: 34, cam: new OrthographicCamera(), m: U.uShMNear, tex: U.uShNear },
+    { rt: make(), half: 26, cam: new OrthographicCamera(), m: U.uShMNear, tex: U.uShNear },
     { rt: make(), half: far, cam: new OrthographicCamera(), m: U.uShMFar, tex: U.uShFar },
   ];
   U.uShPx.value = 1 / size;
@@ -54,8 +56,10 @@ export function createShadowMaps(size: number, far = 260): ShadowMaps {
       holder.add(terrain);
       const auto = renderer.autoClear;
       renderer.autoClear = false;
+      const skipFar = frame++ % lazy !== 0;
       for (const m of maps) {
         const { cam, half } = m;
+        if (skipFar && half === far) continue;
         // Look a little ahead of the player, and snap to texels so edges never crawl.
         at.copy(focus).addScaledVector(look, half * 0.45);
         right.crossVectors(Y, dir).normalize();

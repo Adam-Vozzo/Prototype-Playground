@@ -8,13 +8,14 @@ import type { MountFn } from '../../types';
 import jostUrl from './assets/jost.woff2?url';
 import { createDeep } from './deep';
 import { createDrawing } from './drawing';
+import { createLitter } from './litter';
 import { U } from './materials';
 import { momentById, MOMENTS } from './moments';
-import { palette } from './palette';
 import { PLACES } from './places';
 import { createPlayer, EYE } from './player';
 import { fresh, load, prefs, START, store, wipe, type Save } from './save';
 import { createSound } from './sound';
+import { createStatues } from './statues';
 import css from './style.css?inline';
 import { clamp, DAY_NAMES, partOfDay, ROUND, wordClock, type Day } from './time';
 import { createWalkers } from './walkers';
@@ -120,6 +121,8 @@ export const mount: MountFn = async (root, { signal }) => {
     surface: canvas, signal, stick, knob, sensitivity: () => sensitivity, blocked: () => view !== 'walk',
     onLock(locked) {
       ui.classList.toggle('is-locked', locked);
+      // Esc, or switching away, lets go of the mouse: treat that as a pause.
+      if (!locked && view === 'walk') show('menu');
     },
   });
   let world: World = make();
@@ -137,7 +140,8 @@ export const mount: MountFn = async (root, { signal }) => {
           world.figure.grow(id);
           sound.moment(id);
           hapticTick();
-          showCard(m.name, m.line, `${save.found.length} of ${MOMENTS.length} moments · ${wordClock(m.hour)}`, 8);
+          showCard(m.name, m.line, `${save.found.length} of ${MOMENTS.length} moments. This one is ${wordClock(m.hour)}.`, 8);
+          if (save.found.length === 1) setTimeout(() => !signal.aborted && caption(id === 'midnight' || id === 'voice' ? 'You have changed a little. Look at your shadow, when you have one.' : 'You have changed a little. Look at your shadow.', 6), 6500);
           store(save);
         },
         arrive(spec) {
@@ -168,7 +172,7 @@ export const mount: MountFn = async (root, { signal }) => {
     return w;
   }
 
-  let walkers = createWalkers(world), deep = createDeep(world);
+  let walkers = createWalkers(world), deep = createDeep(world), litter = createLitter(world), statues = createStatues(world);
 
   // ---------------------------------------------------------------- words
   let cardTimer = 0, sayTimer = 0;
@@ -197,7 +201,10 @@ export const mount: MountFn = async (root, { signal }) => {
     sound.setPaused(v === 'menu' || v === 'title');
     if (v === 'map') drawing.draw(save, { day: world.day, x: player.x, z: player.z, yaw: player.yaw });
     if (v === 'end') ending();
-    if (v === 'walk') canvas.focus({ preventScroll: true });
+    if (v === 'walk') {
+      canvas.focus({ preventScroll: true });
+      if (matchMedia('(pointer: fine)').matches && navigator.userActivation?.isActive) void (canvas.requestPointerLock?.() as unknown as Promise<void> | undefined)?.catch?.(() => {});
+    }
     if (v === 'menu') resumeBtn.focus({ preventScroll: true });
     if (v === 'map') closeMap.focus({ preventScroll: true });
     if (v !== 'walk') remember();
@@ -232,11 +239,14 @@ export const mount: MountFn = async (root, { signal }) => {
   async function startOver() {
     wipe();
     save = fresh();
+    for (const x of [walkers, litter, statues]) x.dispose();
     world.dispose();
     show('loading');
     world = make();
     walkers = createWalkers(world);
     deep = createDeep(world);
+    litter = createLitter(world);
+    statues = createStatues(world);
     await arriveAt(1, START.x, START.z, START.yaw);
     titleState();
     show('title');
@@ -381,7 +391,7 @@ export const mount: MountFn = async (root, { signal }) => {
   const watcher = new ResizeObserver(resize);
   watcher.observe(root);
 
-  let lastWords = '', bob = 0, inkDark: boolean | null = null;
+  let lastWords = '', bob = 0;
   function interfaceTick(dt: number) {
     const w = world.day === 3 ? 'no time at all' : wordClock(world.hour);
     const line = `${w}|${world.day}|${partOfDay(world.hour)}`;
@@ -389,9 +399,7 @@ export const mount: MountFn = async (root, { signal }) => {
       lastWords = line;
       clockHour.textContent = cap(w);
       clockDay.textContent = world.day === 3 ? cap(DAY_NAMES[3]) : `${cap(DAY_NAMES[world.day])}${partOfDay(world.hour) ? `, ${partOfDay(world.hour)}` : ''}`;
-      const [r, g, b] = palette(world.day, 'mid', world.day === 3 ? 0 : world.hour);
-      const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
-      if (dark !== inkDark) ui.classList.toggle('is-day', (inkDark = dark));
+      ui.classList.toggle('is-night', world.day < 3 && (world.hour < 4.9 || world.hour > 19));
     }
     if (cardTimer > 0 && (cardTimer -= dt) <= 0) card.classList.remove('is-on');
     if (sayTimer > 0 && (sayTimer -= dt) <= 0) say.classList.remove('is-on');
@@ -412,6 +420,8 @@ export const mount: MountFn = async (root, { signal }) => {
     world.update(player, dt, time);
     walkers.update(save, dt, time, player.x, player.z);
     deep.update(player.x);
+    litter.update(player.x, player.z);
+    statues.update(save);
     const cam = world.camera;
     bob += dt * player.pace * 7.4;
     const lift = calm ? 0 : Math.sin(bob) * 0.028 * Math.min(1, player.pace);
@@ -462,6 +472,7 @@ export const mount: MountFn = async (root, { signal }) => {
   pump();
   await booted;
   if (signal.aborted) return;
+  step(1 / 60);
   world.render(renderer);
   titleState();
   show('title');
@@ -473,6 +484,8 @@ export const mount: MountFn = async (root, { signal }) => {
         get view() { return view; },
         show, begin,
         step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); world.render(renderer); },
+        /** Step without drawing, for walking the world in tests. */
+        tick(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); },
         async go(day: Day, x: number, z: number, yaw = 0, pitch = 0) {
           breakWalk = true;
           const p = arriveAt(day, x, z, yaw);

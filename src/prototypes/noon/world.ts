@@ -2,7 +2,7 @@
  * The three days and what stands in them. Holds the built places, answers "what
  * is under my feet", decides when a shadow touches something, and draws a frame.
  */
-import { Box3, CanvasTexture, Frustum, Group, LinearMipmapLinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, PlaneGeometry, Scene, Sphere, Vector3, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { Box3, CanvasTexture, Frustum, Group, type InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, PlaneGeometry, Scene, Sphere, Vector3, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { createFigure, HEIGHT, RADIUS, type Figure } from './figure';
 import { dress, Kit } from './kit';
 import { createLand, type Land } from './land';
@@ -109,7 +109,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
   const land = createLand(places);
   const terrain = createTerrain(land, places.flatMap((p) => p.pits ?? []), detail);
   const sky = createSky();
-  const maps = createShadowMaps(shadowSize);
+  const maps = createShadowMaps(shadowSize, shadowSize > 1024 ? 2 : 3);
   const floors = createShadowFloors();
   const figure = createFigure();
   const suns = createSuns();
@@ -534,6 +534,14 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
     },
     dispose() {
       for (const d of [...cache.keys()]) drop(d);
+      // Everything else that was hung in the scene: walkers, fish, litter, the figure.
+      scene.traverse((o) => {
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        m.geometry.dispose();
+        if ((o as InstancedMesh).isInstancedMesh) (o as InstancedMesh).dispose();
+        if (m.material !== plaster) (m.material as ShaderMaterial).dispose();
+      });
       terrain.dispose();
       maps.dispose();
       floors.dispose();

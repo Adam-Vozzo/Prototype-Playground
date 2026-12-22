@@ -35,7 +35,7 @@ export class LiveOrb implements Orb {
         fragment: `gloss=.35;
           vec3 red=vec3(.80,.035,.012),gold=vec3(1.,.55,.10);
           alb=mix(red,gold,uGold);
-          emi=mix(red*(.30+.95*uHeat*(.75+.25*sin(uTime*9.))),gold*1.6,uGold);
+          emi=mix(red*(.62+.95*uHeat*(.75+.25*sin(uTime*9.))),gold*1.6,uGold);
           emi+=red*.5*pow(1.-max(dot(normalize(uCam-P),N),0.),2.5);`,
       }),
     );

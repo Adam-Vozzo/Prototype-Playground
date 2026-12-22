@@ -51,6 +51,9 @@ vec3 air(vec3 c,vec3 P,vec3 B){
     vec3 deep=pal(DEEP,P.x*.01);
     c=mix(c*vec3(.72,.95,.92),deep,1.-exp(-path*.075));
   }
+  /* dawn mist, pooled in the low ground */
+  if(uDay>.5&&uDay<1.5){float mh=P.x*.01;float ms=smoothstep(3.6,4.9,mh)*(1.-smoothstep(6.4,8.2,mh));
+    if(ms>0.){float low=smoothstep(7.,-3.,P.y);c=mix(c,skyCol(normalize(vec3(v.x,.02,v.z)),uHour)*.96,(1.-exp(-d*.011))*low*ms*.85);}}
   float f=1.-exp(-pow(d/uFar,1.6));
   c=mix(c,skyCol(normalize(vec3(v.x,max(v.y,-.04)*.6+.0,v.z)),uHour),f);
   if(uSeam>.0){
@@ -90,18 +93,24 @@ float sunShadow(vec3 P,vec3 N){
   }
   return s;
 }
-/* A lamp's light, with real shadows from upright capsules (cap 0 is you). */
+/* Your outline, as a radius at each height: skirt, shoulders, neck, head. */
+float youR(float y){
+  float q=(y-2.)/.242,hd=q*q<1.?.185*sqrt(1.-q*q):0.;
+  return y>1.82?hd:max(hd,y<1.6?mix(.4,.23,smoothstep(0.,1.25,y)):mix(.23,.07,smoothstep(1.58,1.74,y)));
+}
+/* A lamp's light, with real shadows from upright capsules (cap 0 is you, and has a head). */
 float lampShadow(vec3 P,vec3 L){
   vec3 d=L-P;float s=1.;
   for(int i=0;i<10;i++){
     vec4 c=uCap[i];if(c.w<=0.)continue;
     float r=fract(c.w)*10.,hgt=floor(c.w)*.1;
     /* closest approach of the ray P->L and the upright segment */
-    vec3 A=c.xyz+vec3(0.,r,0.);float H=max(hgt-2.*r,.01);
+    vec3 A=c.xyz+vec3(0.,i==0?0.:r,0.);float H=i==0?2.24:max(hgt-2.*r,.01);
     vec3 w=P-A;float dd=dot(d,d),dy=d.y,dw=dot(d,w);
     float den=dd-dy*dy;float t=den>1e-5?clamp((dy*w.y-dw)/den,0.,1.):0.;
     float y=clamp(w.y+t*dy,0.,H);t=clamp((dy*y-dw)/dd,0.,1.);
     if(t<.02)continue;
+    if(i==0)r=youR(y);
     float g=length(w+d*t-vec3(0.,y,0.));
     float soft=.03+.10*(1.-t);
     s*=smoothstep(r-soft*.5,r+soft,g);
@@ -117,6 +126,8 @@ vec3 light(vec3 alb,vec3 P,vec3 N){
   /* shade takes the sky's colour more than the thing's own, so shadows stay blue, never brown */
   vec3 own=mix(alb,vec3(dot(alb,vec3(.3,.58,.12)))*1.05,.5);
   vec3 c=own*amb*.66+alb*pal(SUN,h)*nl*sh*.56;
+  /* the moon stands opposite the sun, and only ever shapes things */
+  if(uDay<2.5){vec3 moon=-S;c+=own*vec3(.34,.42,.72)*max(dot(N,moon),0.)*smoothstep(.02,.4,moon.y)*(1.-uSunOn)*.34;}
   for(int i=0;i<4;i++){
     vec4 l=uLamp[i];if(l.w<=0.)continue;
     vec3 d=l.xyz-P;float q=length(d);if(q>l.w)continue;

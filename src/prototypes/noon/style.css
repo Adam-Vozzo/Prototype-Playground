@@ -8,16 +8,16 @@
 
 /* ---- walking ---- */
 .nn-hud { position: absolute; inset: 0; pointer-events: none; }
-.nn-clock { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; display: grid; gap: 1px; transition: color 600ms linear; white-space: nowrap; }
-.nn-clock b { font-weight: 500; font-size: clamp(20px, 2.6vw, 28px); letter-spacing: 0.01em; }
-.nn-clock span { font-size: 15px; opacity: 0.86; }
-.nn.is-day .nn-clock { color: #14204a; }
+.nn-clock { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; display: grid; gap: 0; padding: 4px 16px 7px; background: var(--paper); color: var(--ink); white-space: nowrap; transition: background-color 600ms linear, color 600ms linear; }
+.nn-clock b { font-weight: 500; font-size: clamp(20px, 2vw, 24px); line-height: 1.2; }
+.nn-clock span { font-size: 15px; line-height: 1.25; }
+.nn.is-night .nn-clock { background: #141c44; color: var(--paper); }
 .nn-corner { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; pointer-events: auto; }
 .nn-low { position: absolute; left: 50%; bottom: max(76px, calc(62px + env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(92vw, 560px); display: grid; gap: 8px; justify-items: center; }
 .nn-say, .nn-hint { margin: 0; padding: 7px 14px 8px; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
 .nn-say:empty, .nn-hint:empty { display: none; }
 .nn-say.is-on, .nn-hint.is-on { opacity: 1; transform: none; }
-.nn-card { position: absolute; left: 50%; top: 19%; translate: -50% 0; width: max-content; max-width: min(88vw, 560px); display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 22px 14px; background: var(--paper); color: var(--ink); opacity: 0; transform: translateY(-8px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
+.nn-card { position: absolute; left: 50%; top: max(19%, 88px); translate: -50% 0; width: max-content; max-width: min(88vw, 560px); display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 22px 14px; background: var(--paper); color: var(--ink); opacity: 0; transform: translateY(-8px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
 .nn-card.is-on { opacity: 1; transform: none; }
 .nn-card b { font-weight: 500; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
 .nn-card span { font-size: 18px; line-height: 1.35; }
@@ -50,7 +50,8 @@
 
 /* ---- title, menu, map, end ---- */
 .nn-title { position: absolute; left: max(6vw, 24px); bottom: max(7vh, 28px); right: 24px; max-width: 620px; display: grid; gap: 14px; justify-items: start; }
-.nn-title h1 { margin: 0; font-weight: 500; font-size: clamp(54px, 11vw, 132px); line-height: 0.88; letter-spacing: -0.025em; color: var(--paper); }
+.nn-title h1 { margin: 0; font-weight: 500; font-size: clamp(54px, 11vw, 132px); line-height: 0.88; letter-spacing: -0.025em; color: var(--ink); }
+.nn.is-night .nn-title h1 { color: var(--paper); }
 .nn-title p { margin: 0; }
 .nn-pitch { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.35; background: var(--paper); color: var(--ink); padding: 6px 12px 7px; }
 .nn-progress, .nn-title .nn-keys { font-size: 16px; line-height: 1.4; background: rgb(13 22 58 / 0.78); color: var(--paper); padding: 5px 12px 6px; }
