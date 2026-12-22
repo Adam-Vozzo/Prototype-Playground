@@ -25,7 +25,7 @@ const blank = (): Bit => ({ x: 0, y: -1e5, z: 0, vx: 0, vy: 0, vz: 0, age: 1, li
 export interface Burst { at: THREE.Vector3; spread: number; velocity: THREE.Vector3; jitter: number; puffs: number; crumbs: number; size: number; life: number; dense: number }
 export interface Powder {
   emit(b: Burst): void;
-  update(dt: number, wind: THREE.Vector3): void;
+  update(dt: number, wind: THREE.Vector3, falling?: number): void;
   clear(): void;
   dispose(): void;
 }
@@ -102,7 +102,6 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
   const fg = quad(FLAKES, ['iPos'], THREE.StaticDrawUsage);
   const fp = fg.attributes.iPos as THREE.BufferAttribute;
   for (let i = 0; i < FLAKES; i++) fp.setXYZW(i, Math.random(), Math.random(), Math.random(), 0.4 + Math.random());
-  fg.instanceCount = calm ? 180 : FLAKES;
   const uDrift = { value: new THREE.Vector3() };
   const uStreak = { value: new THREE.Vector3() };
   const fm = material({
@@ -152,7 +151,8 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
       for (carryP += b.puffs; carryP >= 1; carryP--) spawn(puffs[np++ % PUFFS], b, false);
       for (carryC += b.crumbs; carryC >= 1; carryC--) spawn(crumbs[nc++ % CRUMBS], b, true);
     },
-    update(dt, wind) {
+    update(dt, wind, falling = 0.5) {
+      fg.instanceCount = Math.round((calm ? 180 : FLAKES) * falling);
       const [pa, ma, va] = ['iPos', 'iMisc', 'iVel'].map((k) => pg.attributes[k] as THREE.BufferAttribute);
       let n = 0;
       const drag = Math.exp(-dt * 2.6);

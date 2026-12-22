@@ -24,16 +24,18 @@ void main() {
   N = normalize(N - (T * (n1.x * 0.36 + n2.x * 0.26 * near + n3.x * 0.05 * near) + vec3(0, 1, 0) * (n1.y * 0.22 + n3.y * 0.05 * near)) * steep);
   // Look a little way into the ice: two buried layers sliding against the surface.
   vec3 R = refract(-V, N, 0.76); vec2 in1 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.9, in2 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 2.4;
-  float cloudy = fbm(in1 * vec2(0.55, 0.20)), deep = fbm(in2 * vec2(0.24, 0.13) + 5.0), crack = smoothstep(0.10, 0.0, veins(in1 * vec2(0.8, 0.28))) * 0.5 + smoothstep(0.05, 0.0, veins(in2 * vec2(1.6, 0.7))) * 0.35;
+  float cloudy = fbm(in1 * vec2(0.55, 0.20)), deep = fbm(in2 * vec2(0.24, 0.13) + 5.0), crack = smoothstep(0.30, 0.0, veins(in2 * vec2(0.55, 0.20))) * 0.30 * vnoise(in1 * 1.7), mott = fbm(in1 * vec2(1.9, 0.85) + deep * 3.0);
   vec3 body = mix(vec3(0.016, 0.066, 0.165), vec3(0.075, 0.215, 0.345), smoothstep(0.28, 0.72, deep));
   body = mix(body, vec3(0.280, 0.480, 0.590), smoothstep(0.42, 0.80, cloudy) * 0.75);
-  body = mix(body, vec3(0.66, 0.86, 0.90), crack * 0.55);
+  body = mix(body, vec3(0.60, 0.78, 0.84), crack);
+  // Mottled: patches of trapped air next to clear, dark ice.
+  body *= 0.55 + 0.95 * smoothstep(0.22, 0.72, mott); body = mix(body, vec3(0.47, 0.60, 0.68), smoothstep(0.56, 0.80, mott) * 0.55);
   // Thin edges and crests carry light through the ice: turquoise, then white.
   float thin = 1.0 - vThick;
-  body = mix(body, vec3(0.44, 0.74, 0.76), thin * 0.55);
+  body = mix(body, vec3(0.40, 0.66, 0.70), thin * 0.50);
   // Frozen drips and wind-packed rime on the raised flutes.
   float drip = vnoise(q * vec2(2.3, 0.10) + 31.0) * 0.6 + vnoise(q * vec2(7.0, 0.32)) * 0.4;
-  float rime = max(smoothstep(0.58, 0.86, n1.z * 0.62 + n2.z * 0.30 + thin * 0.22), smoothstep(0.60, 0.74, drip) * 0.9);
+  float rime = max(smoothstep(0.58, 0.86, n1.z * 0.62 + n2.z * 0.30 + thin * 0.22), smoothstep(0.52, 0.72, drip + (mott - 0.5) * 0.30) * 0.95);
   float ledge = smoothstep(0.42, 0.66, N.y + (n3.z - 0.5) * 0.3 + (cloudy - 0.5) * 0.4);
   vec4 g = groundLight(vec2(vP.x, -vP.z));
   float up = max(vP.y - (uFogPlane.x + uFogPlane.y * (-vP.z - uFogPlane.z)), 0.0);

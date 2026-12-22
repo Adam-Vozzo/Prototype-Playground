@@ -139,6 +139,7 @@ export function createAtmosphere(renderer: THREE.WebGLRenderer): Atmosphere {
       vec4 a = air(z); c = c * a.a + a.rgb;
       c += (texture(tB0, vUv).rgb * 0.05 + texture(tB1, vUv).rgb * 0.06 + texture(tB2, vUv).rgb * 0.07 + texture(tB3, vUv).rgb * 0.08);
       c = film(c * uLook.x);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.30); // deepen the darks, hold the lights
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c *= mix(uShadow, uLight, smoothstep(0.12, 0.75, l));
       c = max(mix(vec3(l), c, uLook.y), 0.0);

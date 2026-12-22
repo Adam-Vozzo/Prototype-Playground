@@ -26,6 +26,7 @@ export function createRide(world: World, regular: () => boolean) {
   let edgeV = 0;
   let edgeS = 0;
   let lean = 0;
+  let pitch = -0.1;
   const pose: RiderPose = {
     position: v3(), quaternion: new THREE.Quaternion(), regular: true, crouch: 0, tip: 0, bend: 0, twist: 0, look: 0, velocity: v3(), limp: 0,
     arms: [{ upper: v3(0, -1, 0), fore: v3(0, -1, 0) }, { upper: v3(0, -1, 0), fore: v3(0, -1, 0) }],
@@ -60,8 +61,13 @@ export function createRide(world: World, regular: () => boolean) {
     const yaw = a.heading + a.spin;
     groundNormal(x, s, up);
     up.lerp(v3(0, 1, 0), a.air ? clamp(0.35 + a.airTime * 1.5) : 0.35).normalize();
-    f.set(Math.sin(yaw), 0, -Math.cos(yaw));
-    f.addScaledVector(up, -f.dot(up)).normalize();
+    // The board lies along the snow under its nose and tail. In the air it keeps that pitch and levels out.
+    const hx = Math.sin(yaw);
+    const hs = Math.cos(yaw);
+    const slope = a.air ? -0.12 : (ground(x + hx * 0.6, s + hs * 0.6) - ground(x - hx * 0.6, s - hs * 0.6)) / 1.2;
+    pitch += (slope - pitch) * (1 - Math.exp(-dt * (a.air ? 2.5 : 30)));
+    f.set(hx, pitch, -hs).normalize();
+    up.addScaledVector(f, -up.dot(f)).normalize();
     right.crossVectors(f, up).normalize();
     const airLean = a.air ? clamp(a.spinRate * 0.05, -0.35, 0.35) + 0.25 * (a.grab ? -m : 0) * smooth(0, 0.3, a.grabTime) : 0;
     lean += (e + airLean - lean) * Math.min(1, dt * 18);

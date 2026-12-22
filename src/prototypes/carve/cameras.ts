@@ -69,7 +69,7 @@ export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
         const r = shot === 'portrait' ? 4.0 : lerp(5.2, 6.2, tall);
         const b = bearing + turn;
         want.set(body.x - Math.sin(b) * r, 0, body.z + Math.cos(b) * r);
-        want.y = Math.max(ground(want.x, -want.z) + 0.6, body.y - 0.15 + 0.35 * Math.sin(turn));
+        want.y = Math.max(ground(want.x, -want.z) + 0.7, body.y - (a.air ? 1.1 : 0.15) + 0.35 * Math.sin(turn));
         look.copy(body).setY(body.y - 0.05);
         fov = 40;
         stiff = 6;
@@ -83,7 +83,7 @@ export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
         const floor = ground(want.x, -want.z);
         want.y = Math.max(floor + Math.min(0.42, r.up), base + r.up + (shot === 'chase' ? tall * 0.35 + (a.y - ground(a.x, a.s)) * 0.12 : 0));
         // Down the hill from the rider, stand on the snow and look back up at them.
-        if (shot === 'front' || shot === 'side') want.y = lerp(floor, base, a.air ? 0.8 : 0.18) + r.up;
+        if (shot === 'front' || shot === 'side') want.y = a.air ? Math.max(floor + 0.7, base - 0.35) : lerp(floor, base, 0.18) + r.up;
         if (shot === 'board') want.y = Math.max(floor + 0.2, base + r.up - 0.2);
         look.set(a.x + dx * r.ahead, 0, -a.s + dz * r.ahead);
         look.y = (a.air ? base : lerp(base, ground(look.x, -look.z), 0.75)) + r.lookUp;

@@ -135,9 +135,9 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
       float a1 = sat(1.2 - px / 0.5), a2 = sat(1.2 - px / 0.10), a3 = sat(1.2 - px / 0.03);
       vec2 w = vec2(vG.x * 0.86 + vG.y * 0.51, (vG.y * 0.86 - vG.x * 0.51) * 0.38);
       vec3 n1 = dnoise(w * 0.9), n2 = dnoise(w * 3.4 + 7.0), n3 = dnoise(vG * 13.0);
-      vec3 n4 = dnoise(vG * vec2(5.6, 3.9) + 3.0); vec2 wind = n1.xy * 0.085 * a1 + n2.xy * 0.062 * a2 * (0.35 + n1.z) + n4.xy * 0.040 * a2;
+      vec3 n4 = dnoise(vG * vec2(5.6, 3.9) + 3.0); vec2 wind = n1.xy * 0.085 * a1 + n2.xy * 0.062 * a2 * (0.35 + n1.z) + n4.xy * 0.034 * a2 * smoothstep(0.35, 0.8, n1.z);
       slope -= vec2(wind.x * 0.86 - wind.y * 0.2, wind.x * 0.51 + wind.y * 0.33);
-      slope -= n3.xy * (0.085 + 0.42 * loose) * a3;
+      slope -= n3.xy * (0.075 * smoothstep(0.4, 0.85, n2.z * 0.5 + n1.z * 0.5) + 0.42 * loose) * a3;
       // Crumbs and little sluffs scattered over the surface.
       vec2 cell = vG * 2.6, id = floor(cell); vec2 q = hash2(id);
       float keep = step(0.985 - loose * 0.55, hash(id + 5.0));

@@ -80,7 +80,7 @@ const SKIN_FRAGMENT = /* glsl */ `
 in vec3 vP, vN, vRest; in float vAo, vArm; flat in int vPart; uniform vec3 uShoulder, uElbow; ${CLOTH_LIGHT}
 #define line(x, w) (1.0 - smoothstep((w) * 0.6, (w), abs(x)))
 #define band(x, a, b) (smoothstep((a) - 0.002, (a) + 0.002, x) * (1.0 - smoothstep((b) - 0.002, (b) + 0.002, x)))
-const vec3 CREAM = vec3(0.80, 0.70, 0.50), TEAL = vec3(0.016, 0.155, 0.150), ORANGE = vec3(0.560, 0.128, 0.024), RUST = vec3(0.205, 0.042, 0.017), GOLD = vec3(0.74, 0.43, 0.035), INK = vec3(0.018, 0.017, 0.022);
+const vec3 CREAM = vec3(0.68, 0.61, 0.46), TEAL = vec3(0.016, 0.155, 0.150), ORANGE = vec3(0.400, 0.098, 0.026), RUST = vec3(0.128, 0.032, 0.017), GOLD = vec3(0.66, 0.38, 0.035), INK = vec3(0.018, 0.017, 0.022);
 void main() {
   vec3 q = vRest, V = normalize(uEye - vP), N = normalize(vN), c = vec3(0.5); float ao = vAo, sheen = 0.16, gloss = 0.0;
   if (!gl_FrontFacing) { N = -N; ao *= 0.35; }
@@ -102,7 +102,7 @@ void main() {
     c *= 1.0 - 0.35 * line(ay - 0.212 + (q.z - 1.2) * 0.05, 0.004) * smoothstep(1.0, 1.1, q.z) * (1.0 - vArm);
     sheen = 0.30;
   } else if (vPart == 1) {
-    c = mix(vec3(0.066, 0.036, 0.098), vec3(0.100, 0.056, 0.150), smoothstep(0.2, 0.9, q.z));
+    c = mix(vec3(0.042, 0.026, 0.064), vec3(0.070, 0.042, 0.104), smoothstep(0.2, 0.9, q.z));
     c *= 1.0 - 0.4 * line(q.x + 0.05 - (0.8 - q.z) * 0.12, 0.005) * step(0.1, ay);
     c = mix(c, c * 0.6, band(q.z, 0.0, 0.125));
     sheen = 0.20;
@@ -151,6 +151,8 @@ void main() {
   float dust = vPart == 11 ? 0.10 : smoothstep(0.46, 0.0, q.z) * 0.42;
   float cling = smoothstep(0.74 - dust * 0.34, 0.80 - dust * 0.28, vnoise(q.xy * 34.0 + q.z * 27.0) * 0.55 + vnoise(q.yz * 88.0) * 0.45) * step(0.05, dust);
   c = mix(c, vec3(0.86, 0.90, 0.95), cling * 0.9); gloss *= 1.0 - cling;
+  // Worn cloth: broad fades and grime so nothing reads as fresh paint.
+  if (vPart < 2) { float wear = vnoise(vRest.yz * 7.0 + vRest.x * 5.0) * 0.6 + vnoise(vRest.zy * 21.0 + vRest.x * 13.0) * 0.4; c *= 0.72 + 0.56 * wear; }
   // Fine weave.
   if (vPart < 2) N = normalize(N + (vnoise(vRest.yz * 55.0 + vRest.x * 40.0) - 0.5) * 0.16);
   float vis = riderShadow(vP, N);
