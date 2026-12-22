@@ -284,7 +284,7 @@ const ripples = (look: Look[], n = 7): Make => (b, x, z, y) => {
 /** A gate with another hour inside it. Walk through. */
 function door(id: string, a: [number, number, number], c: [number, number, number], look: Look): PlaceSpec[] {
   const one = (me: [number, number, number], to: [number, number, number], n: string): PlaceSpec => ({
-    id: `door-${id}${n}`, name: 'A door', line: `It is ${n === 'a' ? 'another hour' : 'another hour'} inside.`, x: me[0], z: me[1], r: 12, flat: 9, days: [1],
+    id: `door-${id}${n}`, name: 'A door', line: 'It is another hour inside.', x: me[0], z: me[1], r: 12, flat: 9, days: [1],
     build(b) {
       const [x, z, rot] = me, y = b.y, k = b.kit(), co = Math.cos(rot), si = Math.sin(rot);
       for (const s of [-1, 1]) {
@@ -296,8 +296,8 @@ function door(id: string, a: [number, number, number], c: [number, number, numbe
       b.add(k);
       const pane = mat({
         side: 2,
-        uniforms: { uTo: { value: to[0] / 100 } }, head: 'uniform float uTo;',
-        after: `{vec3 d=normalize(vP-uCam);c=skyCol(d,uTo);float g=smoothstep(.004,-.004,d.y+.012*sin(vP.x*3.+vP.z*3.));
+        uniforms: { uToX: { value: to[0] } }, head: 'uniform float uToX;',
+        after: `{float uTo=hourAt(uToX);vec3 d=normalize(vP-uCam);c=skyCol(d,uTo);float g=smoothstep(.004,-.004,d.y+.012*sin(vP.x*3.+vP.z*3.));
           vec3 gr=mix(pal(GA,uTo),pal(GB,uTo),step(.5,vnoise(vec2(d.x,d.z)/max(.02,-d.y)*.6)))*(pal(SUN,uTo)*.4+pal(AMB,uTo)*.6);c=mix(c,gr,g);
           vec3 sd=sunDirAt(uTo);float sa=acos(clamp(dot(d,sd),-1.,1.));c=mix(c,pal(SUN,uTo)*1.1,(1.-smoothstep(.064,.07,sa))*step(0.,sd.y));}`,
       });
