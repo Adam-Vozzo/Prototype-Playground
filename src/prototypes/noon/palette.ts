@@ -80,12 +80,6 @@ function linear([L, A, B]: number[]): [number, number, number] {
     Math.max(0, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
   ];
 }
-/** Hex colour to linear RGB, for uniforms and vertex tints. */
-export const lin = (hex: string): [number, number, number] => {
-  const n = parseInt(hex.slice(1), 16);
-  return [toLin(((n >> 16) & 255) / 255), toLin(((n >> 8) & 255) / 255), toLin((n & 255) / 255)];
-};
-
 const SETS = [YESTERDAY, TODAY, TOMORROW, AFTER];
 const N = 192;
 const cache: (Float32Array | undefined)[] = [];

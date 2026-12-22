@@ -13,8 +13,6 @@ export const ROUND = 24 * HOUR;
 /** The land is a band. Past these it simply stops. */
 export const NORTH = -400;
 export const SOUTH = 400;
-export const SUNRISE = 5;
-export const SUNSET = 19;
 /** Yesterday was the sea. This is how high it stood. */
 export const SEA = 12;
 const TILT = (30 * Math.PI) / 180;
