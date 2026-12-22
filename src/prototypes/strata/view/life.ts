@@ -7,6 +7,7 @@ import { hash, unit } from '../engine/rng.ts';
 import { A, B, GLOW, SHADE } from '../engine/vox.ts';
 import { CELL as C, GH, GW, type Recipe, type Strung } from '../engine/world.ts';
 import type { Renderer } from './renderer.ts';
+import { FOAM, Wild } from './wild.ts';
 
 const tone = (t: number, slot = 0, q = 0) => t | (slot << 2) | (Math.max(0, Math.min(15, q | 0)) << 4);
 
@@ -26,10 +27,13 @@ export class Life {
   steady: Light[] = [];
   lights: Light[] = [];
   drips: Drip[] = [];
+  readonly wild = new Wild();
   /** A strung thing still being dragged out. */
   extra: Strung | null = null;
   /** When each strung thing was hung by hand, so it can swing and settle. */
   born = new Map<number, number>();
+  /** Drips that have already made their ring. */
+  private wet = new Set<Drip>();
   private buf = new Uint8Array(0);
   private view: Renderer;
   private w = 0;
@@ -49,7 +53,9 @@ export class Life {
       if (e.lights) this.steady.push(...e.lights);
       if (e.movers) this.movers.push(...e.movers);
     }
+    this.wild.load(items, r);
     this.drips = [];
+    this.wet.clear();
     const wet = r.mood.wet;
     for (let band = 0; band < 3; band++)
       for (let cy = 1; cy < GH - 4; cy++)
@@ -66,6 +72,7 @@ export class Life {
         }
   }
 
+  private dot = (x: number, y: number, z: number, a: number, shade = 0) => this.put(x, y, z, a, shade);
   private put(x: number, y: number, z: number, a: number, shade = 0): void {
     x |= 0;
     y |= 0;
@@ -91,8 +98,11 @@ export class Life {
     if (this.extra) this.string(this.extra, t, wind);
     for (const m of this.movers) this.mover(m, t, wind);
     for (const d of this.drips) this.drip(d, t);
-    if (!bare) this.insects(t, night);
     for (const l of this.steady) this.lights.push({ ...l, power: l.power * this.flick(l, t) });
+    if (!bare) {
+      this.insects(t, night);
+      this.wild.draw(view, this.dot, t, wind, night, this.strung, (s, u) => this.along(s, u, t, wind), this.lights);
+    }
     view.strands(this.buf);
     return this.lights;
   }
@@ -111,6 +121,15 @@ export class Life {
     const settle = age < 6 ? Math.cos(age * 5.2) * Math.exp(-age * 0.9) * 0.42 : 0;
     const p = (s.v % 628) / 100;
     return (Math.sin(t * 1.05 + p + s.x0 * 0.02) * 0.6 + Math.sin(t * 0.41 + p * 2.3) * 0.4) * wind + settle;
+  }
+
+  /** Where a point along a hung wire is right now, in view pixels. */
+  private along(s: Strung, u: number, t: number, wind: number): [number, number] {
+    const k = this.sway(s, t, wind);
+    const a = this.view.project(s.x0, s.y0, s.z0);
+    const b = this.view.project(s.x1, s.y1, s.z1);
+    const arc = 4 * u * (1 - u);
+    return [a[0] + (b[0] - a[0]) * u + arc * k * s.sag * 0.1, a[1] + (b[1] - a[1]) * u + arc * s.sag * (1 + k * 0.05)];
   }
 
   private string(s: Strung, t: number, wind: number): void {
@@ -278,24 +297,29 @@ export class Life {
     const fallT = Math.sqrt(d.fall / 260);
     if (p < 0.5) {
       const [x, y] = this.view.project(d.x, d.y, d.z);
-      this.put(x, y + (p > 0.25 ? 1 : 0), d.z, tone(3), SHADE.pale);
+      this.put(x, y + (p > 0.25 ? 1 : 0), d.z, tone(3), FOAM);
       return;
     }
     const f = p - 0.5;
     if (f < fallT) {
       const [x, y] = this.view.project(d.x, d.y + 260 * f * f, d.z);
-      this.put(x, y, d.z, tone(3), SHADE.pale);
-      this.put(x, y - 1, d.z, tone(3), SHADE.pale);
+      this.put(x, y, d.z, tone(3), FOAM);
+      this.put(x, y - 1, d.z, tone(3), FOAM);
+      this.wet.delete(d);
     } else if (d.splash && f < fallT + 0.22) {
+      if (this.wild.water && Math.abs(d.y + d.fall - this.wild.water) < 1 && !this.wet.has(d)) {
+        this.wet.add(d);
+        this.wild.ring(d.x, d.z, t, 7);
+      }
       const [x, y] = this.view.project(d.x, d.y + d.fall, d.z);
       const e = f - fallT > 0.1 ? 2 : 1;
-      this.put(x - e, y - e, d.z, tone(3), SHADE.pale);
-      this.put(x + e, y - e, d.z, tone(3), SHADE.pale);
+      this.put(x - e, y - e, d.z, tone(3), FOAM);
+      this.put(x + e, y - e, d.z, tone(3), FOAM);
     }
   }
 
   private insects(t: number, night: number): void {
-    for (const l of this.lights.concat(this.steady).slice(0, 8)) {
+    for (const l of this.lights.slice(0, 8)) {
       if (l.r > 70) continue;
       for (let i = 0; i < 3; i++) {
         const a = t * (1.6 + i * 0.7) + l.v + i * 2;

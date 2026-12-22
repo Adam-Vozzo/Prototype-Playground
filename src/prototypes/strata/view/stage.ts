@@ -4,14 +4,15 @@ import { BIOME } from '../engine/biomes.ts';
 import { LUT_H, LUT_W, blendInks, buildLut, inksAt, type Inks } from '../engine/colour.ts';
 import type { Item } from '../engine/plan.ts';
 import { BAND, CELL, GH, GW, WH, WW, cloneRecipe, type BiomeId, type Mood, type Recipe, type Weather } from '../engine/world.ts';
+import { unit } from '../engine/rng.ts';
 import { Life } from './life.ts';
 import { Renderer, type Air } from './renderer.ts';
 
-const AIR: Record<Weather, { cloud: number; gust: number; rain: number; dust: number }> = {
-  clear: { cloud: 0.48, gust: 0.35, rain: 0, dust: 0.3 },
-  drift: { cloud: 0.64, gust: 0.55, rain: 0, dust: 0.45 },
-  rain: { cloud: 0.86, gust: 0.75, rain: 0.35, dust: 0 },
-  storm: { cloud: 1.05, gust: 1.5, rain: 0.9, dust: 0 },
+const AIR: Record<Weather, { cloud: number; gust: number; rain: number; dust: number; beam: number }> = {
+  clear: { cloud: 0.48, gust: 0.35, rain: 0, dust: 0.55, beam: 0.9 },
+  drift: { cloud: 0.64, gust: 0.55, rain: 0, dust: 0.6, beam: 0.8 },
+  rain: { cloud: 0.86, gust: 0.75, rain: 0.35, dust: 0, beam: 0.3 },
+  storm: { cloud: 1.05, gust: 1.5, rain: 0.9, dust: 0, beam: 0 },
 };
 const night = (time: number) => Math.max(0, 1 - Math.abs((((time % 4) + 4) % 4) - 3));
 const STEP = 1 / 15;
@@ -54,7 +55,7 @@ export class Stage {
     this.canvas = canvas;
     this.view = new Renderer(canvas, signal);
     this.life = new Life(this.view);
-    this.air = { water: 9999, ...AIR.drift, foggy: 0.4, night: 0, wet: 0, disc: [0, 0, 1, 0] };
+    this.air = { water: 9999, ...AIR.drift, foggy: 0.4, night: 0, wet: 0, flash: 0, disc: [0, 0, 1, 0] };
     this.worker = new Worker(new URL('../engine/bake.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.hear(e.data);
     this.view.onRestore = () => {
@@ -218,6 +219,13 @@ export class Stage {
     return this.css.dpr / this.view.scale;
   }
 
+  /** A touch the wildlife notices, in CSS px on the canvas. */
+  startle(cssX: number, cssY: number): void {
+    const [x, y] = this.toArt(cssX, cssY);
+    const [wx, wy] = this.view.unproject(x, y, 12);
+    this.life.wild.poke(wx, wy, this.time);
+  }
+
   /** CSS px to art px on the canvas. */
   toArt(cssX: number, cssY: number): [number, number] {
     const r = this.canvas.getBoundingClientRect();
@@ -296,13 +304,17 @@ export class Stage {
     const w = AIR[m.weather];
     const a = this.air;
     const dark = night(m.time);
-    const to = { cloud: w.cloud + dark * 0.12, gust: w.gust, rain: w.rain, dust: w.dust, foggy: m.foggy, night: dark, wet: m.wet, water: m.water ? WH - m.water : 9999 };
+    const to = { cloud: w.cloud + dark * 0.12, gust: w.gust, rain: w.rain, dust: w.dust, foggy: m.foggy, night: dark, wet: m.wet, water: m.water ? WH - m.water : 9999, beam: w.beam * (0.55 + m.foggy * 0.7) * (1.25 - m.sunY * 0.45) * (1 - dark * 0.6) };
     for (const q of Object.keys(to) as (keyof typeof to)[]) {
       const far = q === 'water' && (a.water > 600 || to.water > 600);
       a[q] = far || this.calm ? to[q] : a[q] + (to[q] - a[q]) * ease;
     }
     const low = 1 - m.sunY;
     a.disc = [view.vw * (0.5 + m.sunX * 0.36), view.vh * (0.1 + low * 0.3), dark > 0.5 ? 11 : 13 + low * 15, m.weather === 'storm' ? 0 : m.weather === 'rain' ? 0.25 : dark > 0.5 ? 0.9 : 0.35 + low * 0.5];
+
+    // Far lightning: one soft swell at a time, never a flicker, and none at all for people who asked for less motion.
+    const beat = (this.time % 11) - unit(Math.floor(this.time / 11), 61) * 7;
+    a.flash = m.weather === 'storm' && !this.calm && beat > 0 && beat < 0.9 ? (beat < 0.12 ? beat / 0.12 : 1 - (beat - 0.12) / 0.78) ** 2 * 0.42 : 0;
 
     // Moving things step at 15 a second, so motion snaps like the art does.
     const tick = Math.floor(this.time / STEP);

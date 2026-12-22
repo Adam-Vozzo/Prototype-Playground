@@ -620,6 +620,9 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     tell('Wear, moss and roots grow by themselves. Pinch to move around.', 5200);
   };
 
+  /** Whatever lives nearby notices. */
+  const wake = (p: Point) => stage.startle(p.x, p.y);
+
   gestures(canvas, {
     touch(p) {
       from = p;
@@ -634,6 +637,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     start(p) {
       pans = false;
       if (looking || spot) return (pans = true);
+      if (tool !== 'mood') wake(p);
       if (tool === 'mood') {
         ed.begin();
         return true;
@@ -729,6 +733,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
       if (!pans) ed.cancel();
     },
     tap(p) {
+      if (tool !== 'mood' || looking) wake(p);
       if (looking) return;
       const [ax, ay] = artPoint(p);
       const [wx, wy] = worldAt(p);
@@ -845,7 +850,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     lookBar.inert = !on;
     inset();
     if (byHand) (on ? lookDone : look).focus({ preventScroll: true });
-    if (on) tell('Drag to look around', 1800);
+    if (on) tell('Drag to look around. Tap to startle things.', 1800);
     else if (!mine) {
       // Remixing somebody's world: put yours aside first.
       const old = localStorage.getItem(SAVE);
