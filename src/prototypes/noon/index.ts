@@ -547,8 +547,16 @@ export const mount: MountFn = async (root, { signal }) => {
   resize();
   sunClock.shift = save.shift ?? 0;
   const booted = arriveAt(save.day, save.x, save.z, save.yaw);
-  await booted;
-  if (signal.aborted) return;
+  const tidy = () => {
+    dead = true;
+    watcher.disconnect();
+    world.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
+  // Leaving while it loads stops the building, so do not wait for it to finish.
+  await Promise.race([booted, new Promise<void>((r) => signal.addEventListener('abort', () => r(), { once: true }))]);
+  if (signal.aborted) return tidy;
   step(1 / 60);
   world.render(renderer);
   titleState();
@@ -584,11 +592,7 @@ export const mount: MountFn = async (root, { signal }) => {
   });
 
   return () => {
-    dead = true;
     remember();
-    watcher.disconnect();
-    world.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
+    tidy();
   };
 };
