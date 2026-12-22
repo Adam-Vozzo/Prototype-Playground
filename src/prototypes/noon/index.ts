@@ -34,6 +34,7 @@ export const mount: MountFn = async (root, { signal }) => {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const query = new URLSearchParams(location.search || location.hash.split('?')[1] || '');
   const debug = query.has('debug');
+  const manual = debug && query.has('manual');
 
   const font = new FontFace('Jost', `url(${jostUrl})`, { weight: '100 900' });
   document.fonts.add(font);
@@ -308,6 +309,7 @@ export const mount: MountFn = async (root, { signal }) => {
       pump();
     }
     await done;
+    if (view === 'loading' && !manual) await Promise.race([world.warm(renderer), new Promise((r) => setTimeout(r, 6000))]);
     player.y = NaN;
   }
   function ending() {
@@ -387,7 +389,7 @@ export const mount: MountFn = async (root, { signal }) => {
     }
     const to = (from + (east ? 1 : -1)) as Day;
     save.far = Math.max(save.far, to) as Day;
-    void world.enter(to, player.x, player.z);
+    void world.enter(to, player.x, player.z).then(() => !dead && !manual && world.warm(renderer));
     sound.cross(to);
     showCard(cap(DAY_NAMES[to]), '', '', 4);
   }
@@ -474,7 +476,7 @@ export const mount: MountFn = async (root, { signal }) => {
     requestAnimationFrame(frame);
     const raw = (now - prev) / 1000;
     prev = now;
-    if (document.hidden || view === 'loading' || (debug && query.has('manual'))) return;
+    if (document.hidden || view === 'loading' || manual) return;
     const dt = Math.min(0.05, Math.max(0.001, raw));
     step(dt);
     world.render(renderer);

@@ -6,7 +6,7 @@ import { Box3, CanvasTexture, Frustum, Group, type InstancedMesh, LinearMipmapLi
 import { createFigure, HEIGHT, RADIUS, type Figure } from './figure';
 import { dress, Kit } from './kit';
 import { createLand, type Land } from './land';
-import { mat, packCap, plaster, U, usePalette } from './materials';
+import { depthOf, mat, packCap, plaster, U, usePalette } from './materials';
 import { momentById } from './moments';
 import { createSuns, LiveOrb } from './orbs';
 import type { Player } from './player';
@@ -62,6 +62,8 @@ export interface World {
   push(p: Player): void;
   update(p: Player, dt: number, time: number): void;
   render(renderer: WebGLRenderer): void;
+  /** Compile every shader this day needs, so that nothing stutters the first time it comes into view. */
+  warm(renderer: WebGLRenderer): Promise<unknown>;
   orbs(): LiveOrb[];
   lamps(): LiveLamp[];
   setFlag(flag: string): void;
@@ -506,6 +508,19 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
         sinceFlush = 0;
         land.flush();
       }
+    },
+    warm(renderer) {
+      const aside = renderer.extensions.has('KHR_parallel_shader_compile');
+      const make = (what: Object3D) => (aside ? renderer.compileAsync(what, camera, scene) : void renderer.compile(what, camera, scene));
+      const color = make(scene), swapped: [Mesh, Mesh['material']][] = [];
+      scene.traverse((o) => {
+        const m = o as Mesh;
+        if (m.isMesh && !m.userData.noShadow && (m.material as ShaderMaterial).userData.vertex !== undefined) swapped.push([m, m.material]);
+      });
+      for (const [m, was] of swapped) m.material = depthOf(was as ShaderMaterial);
+      const depth = make(scene), ground = make(terrain.shadow);
+      for (const [m, was] of swapped) m.material = was;
+      return Promise.all([color, depth, ground]).catch(() => {});
     },
     render(renderer) {
       U.uCam.value.copy(camera.position);
