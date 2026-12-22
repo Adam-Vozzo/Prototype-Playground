@@ -59,7 +59,8 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   const a = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   const pAbout = panel('ds-about', 'About this painting',
     h('p', {}, 'Everything within about 100 metres of 200 Darling Street, Balmain, at true size. Footprints, roofs, trees and even the parked cars were traced from 6 cm aerial photography, set on the real slope of the hill.'),
-    h('p', {}, 'The Watch House, 177 Darling Street and the old post office follow photographs. Most other house fronts are informed guesses: the roof, width, verandah and awning are real, but door colours, window patterns and some storey counts are not checked. Shop names may have changed.'),
+    h('p', {}, 'House fronts were checked against street-level imagery along Darling Street from Queens Place to the Watch House, and around the block by Stephen, Gladstone and Ann Streets. The old post office follows photographs.'),
+    h('p', {}, 'Other fronts are informed guesses: Colgate Avenue, Waterview, Duncan, Fawcett and Waite, the two ends of Darling Street, and Ann and Stephen Streets south of Gladstone. There the roof and width are real, but doors, windows and wall colours are not. Shop names may have changed.'),
     h('h3', {}, 'Getting around'),
     h('ul', {}, ...(touch
       ? ['Drag on the left third of the picture to walk; push further to run.', 'Drag anywhere else to look around, and pinch to zoom.', 'Tap a spot to walk there.', 'Tap with three fingers to hide or show the controls.']
@@ -70,6 +71,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       h('li', {}, 'Aerial imagery and lot boundaries: ', a('https://www.spatial.nsw.gov.au/', 'NSW Spatial Services'), ', © State of New South Wales, CC BY 4.0'),
       h('li', {}, 'Ground height: ', a('https://elevation.fsdf.org.au/', 'Geoscience Australia'), ' LiDAR, CC BY 4.0'),
       h('li', {}, 'Streets and shops: ', a('https://www.openstreetmap.org/copyright', 'OpenStreetMap contributors'), ', ODbL, and ', a('https://overturemaps.org/', 'Overture Maps')),
+      h('li', {}, 'House fronts: compared with Apple Look Around, for reference only; none of its pictures are used here'),
       h('li', {}, 'Heritage buildings: walking-tour photographs by the ', a('https://balmainassociation.org.au/', 'Balmain Association'), ', used for reference only'),
     ));
   const panels: [HTMLButtonElement, HTMLElement][] = [[bMap, pMap], [bLight, pLight], [bAbout, pAbout]];

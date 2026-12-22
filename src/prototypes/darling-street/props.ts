@@ -6,7 +6,7 @@ import type { Leaves } from './trees';
 import type { Signs } from './signs';
 import survey from './survey.json';
 import { hex } from './mesher';
-import { CARS, HOUSES, POLES, WIRES, type CarKind } from './town';
+import { CARS, FENCES, HOUSES, POLES, WIRES, type CarKind, type Fence } from './town';
 
 /** Fence lines that stop you, as segments. */
 export type Seg = [number, number, number, number];
@@ -71,6 +71,35 @@ function car(m: Mesher, x: number, z: number, deg: number, c: string, kind: CarK
     m.poly([P(p[0][0], 1.165, W * 0.82), P(p[0][0], 1.165, -W * 0.82), P(p[1][0], 1.155, -W * 0.82), P(p[1][0], 1.155, W * 0.82)], '#4e5056', M.PLAIN);
   }
 }
+
+const toSeg = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => {
+  const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+};
+const FENCE_KIND = { bars: M.BARS, picket: M.PICKET, paling: M.PALING, board: M.BOARD, lattice: M.LATTICE, render: M.RENDER, iron: M.IRON, stone: M.STONE, brick: M.BRICK } as const;
+/** One stretch of fence, stepping or sloping with the footpath. Cut-out patterns get rails and posts; solid ones get a cap. */
+function fence(m: Mesher, q: Fence, ax: number, az: number, bx: number, bz: number) {
+  const l = Math.hypot(bx - ax, bz - az), y0 = ground(ax, az), y1 = ground(bx, bz), b = q.base?.[0] ?? 0, kind = FENCE_KIND[q.k], thick = q.k === 'render' || q.k === 'stone' || q.k === 'brick';
+  const slab = (lo: number, hi: number, t: number, c: string, k: number) => {
+    const nx = (-(bz - az) / l) * t, nz = ((bx - ax) / l) * t, A = (x: number, z: number, y: number, s: number): V3 => [x + nx * s, y, z + nz * s];
+    for (const s of [1, -1]) {
+      const v = [A(ax, az, y0 + lo, s), A(bx, bz, y1 + lo, s), A(bx, bz, y1 + hi, s), A(ax, az, y0 + hi, s)], uv = [0, 0, l, 0, l, hi - lo, 0, hi - lo];
+      if (s > 0) m.poly(v, c, k, uv); else m.poly(v.reverse(), c, k, [0, hi - lo, l, hi - lo, l, 0, 0, 0]);
+    }
+    m.poly([A(ax, az, y0 + hi, 1), A(bx, bz, y1 + hi, 1), A(bx, bz, y1 + hi, -1), A(ax, az, y0 + hi, -1)], mixHex(c, '#ffffff', 0.18), M.PLAIN);
+    for (const [x, z, y, s] of [[ax, az, y0, 1], [bx, bz, y1, -1]]) m.poly([A(x, z, y + lo, -s), A(x, z, y + lo, s), A(x, z, y + hi, s), A(x, z, y + hi, -s)], c, k);
+  };
+  if (q.base) slab(-0.2, b, 0.13, q.base[1], FENCE_KIND[q.base[2]]);
+  if (thick) { slab(b - (b ? 0 : 0.2), b + q.h, 0.11, q.c, kind); if (q.cap) slab(b + q.h, b + q.h + 0.08, 0.16, q.cap, M.STONE); return; }
+  const unit = q.k === 'bars' || q.k === 'picket' ? 1 : q.h;
+  m.poly([[ax, y0 + b - (b ? 0 : 0.05), az], [bx, y1 + b - (b ? 0 : 0.05), bz], [bx, y1 + b + q.h, bz], [ax, y0 + b + q.h, az]], q.c, kind, [0, 0, l, 0, l, unit, 0, unit]);
+  const post = q.cap ?? q.c, r = q.k === 'bars' ? 0.03 : 0.055;
+  for (const [x, z, y] of [[ax, az, y0], [bx, bz, y1]]) m.rod([x, y - 0.1, z], [x, y + b + q.h + (q.k === 'picket' ? 0.02 : 0.05), z], r, r, post, 5);
+  if (q.k !== 'picket' && q.k !== 'paling') m.rod([ax, y0 + b + q.h, az], [bx, y1 + b + q.h, bz], r * 0.9, r * 0.9, post, 5);
+}
+
+/** A sign or two on a galvanised pole. */
+function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.045, 0.045, c, 6); return y; }
 
 /** Trestle tables, stools and a striped umbrella. */
 function cafeTable(m: Mesher, x: number, z: number, c: string, umbrella: boolean) {
@@ -140,7 +169,9 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
 
   // Fences follow the real lot lines: palings between yards, pickets along the street.
   // Shops and the old cottage at 177 sit straight on the footpath, so no pickets there.
-  const open = HOUSES.filter((h) => h.shop || (h.special && h.special !== 'watchhouse'));
+  // Where the real fence has been seen, it stands in for the lot line.
+  const open = HOUSES.filter((h) => h.shop || (h.plain && h.dn) || (h.special && h.special !== 'watchhouse'));
+  const seen = (x: number, z: number) => FENCES.some(({ p }) => { for (let i = 0; i + 3 < p.length; i += 2) if (toSeg(x, z, p[i], p[i + 1], p[i + 2], p[i + 3]) < 1.5) return true; return false; });
   const unfenced = (x: number, z: number) => open.some(({ f: [ax, az, bx, bz] }) => {
     const l = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, v = (-(x - ax) * (bz - az) + (z - az) * (bx - ax)) / l;
     return u > -0.4 && u < l + 0.4 && v > -0.6 && v < 4;
@@ -154,12 +185,21 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
       for (let k = 0; k < n; k++) {
         const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n, x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-        if (indoors(mx, mz) || roadAt(mx, mz) || (low && unfenced(mx, mz))) continue;
+        if (indoors(mx, mz) || roadAt(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
         segs.push([x0, z0, x1, z1]);
         const y0 = ground(x0, z0), y1 = ground(x1, z1), w = l / n;
         m.poly([[x0, y0 - 0.1, z0], [x1, y1 - 0.1, z1], [x1, y1 + h, z1], [x0, y0 + h, z0]], c, low ? M.PICKET : M.PALING, low ? [0, 0, w, 0, w, 1, 0, 1] : [0, 0, w, 0, w, h, 0, h]);
         m.rod([x0, y0 - 0.2, z0], [x0, y0 + h + 0.08, z0], 0.055, 0.055, c, 4);
       }
+    }
+  }
+
+  for (const q of FENCES) for (let i = 0; i + 3 < q.p.length; i += 2) {
+    const [ax, az, bx, bz] = q.p.slice(i, i + 4), n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2.4));
+    segs.push([ax, az, bx, bz]);
+    for (let k = 0; k < n; k++) {
+      const P = (t: number): [number, number] => [ax + (bx - ax) * t, az + (bz - az) * t], [x0, z0] = P(k / n), [x1, z1] = P((k + 1) / n);
+      fence(chunks.at((x0 + x1) / 2, (z0 + z1) / 2), q, x0, z0, x1, z1);
     }
   }
 
@@ -194,11 +234,12 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
 
   // Life on the footpath.
   const table = (x: number, z: number, c: string, u = false) => { cafeTable(chunks.at(x, z), x, z, c, u); solids.push({ top: ground(x, z) + 0.8, p: [[x - 0.4, z - 0.3], [x + 0.4, z - 0.3], [x + 0.4, z + 0.3], [x - 0.4, z + 0.3]] }); };
-  table(-41.2, -13, '#7b9a8c'); table(-41.3, -10.6, '#7b9a8c'); table(-41.3, -8, '#7b9a8c');
-  table(-35.4, -17.2, '#7b9a8c'); table(-37.8, -17.1, '#7b9a8c');
-  table(-1.4, -35, '#c2694f'); table(1.2, -35.3, '#c2694f'); table(6.6, -35.6, '#c2694f', true);
-  table(10.6, -18.6, '#6c89a8'); table(-86, -15.2, '#8f9ca3');
-  const bins: [number, number, string, number][] = [[-41, 6.4, '#b8433a', 0], [-40.6, 7.2, '#e3b945', 0], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [17.6, 27.4, '#7fa05a', 3.1], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5]];
+  const oak = '#b98a5c';
+  for (const z of [-11.6, -9.2, -6.8]) table(-40.1, z, oak);
+  table(-33.8, -16.2, oak); table(-36, -16.1, oak);
+  table(-1.4, -35, '#c2694f'); table(1.2, -35.3, '#c2694f'); table(4.6, -33.2, '#fbf9f3', true); table(7.6, -33.4, '#fbf9f3', true); table(12.6, -35, '#fbf9f3', true);
+  table(-86, -15.2, '#8f9ca3');
+  const bins: [number, number, string, number][] = [[-41, 6.4, '#b8433a', 0], [-40.6, 7.2, '#e3b945', 0], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [-0.4, 24.75, '#e3b945', 3.1], [0.3, 24.72, '#e3b945', 3.1], [-12.6, 29.65, '#e3b945', 0], [-13.3, 29.7, '#5d7a64', 0], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5]];
   for (const [x, z, c, a] of bins) if (!indoors(x, z)) wheelieBin(chunks.at(x, z), x, z, c, a + Math.PI / 2);
   boat(chunks.at(-78.5, 23.5), -78.5, 23.5, 1.5);
 
@@ -208,7 +249,7 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     m.box(new Frame(x, y, z, 1, 0), -0.25, 0.25, -0.22, 0.25, 1.32, 0.22, '#c8372f', M.PLAIN);
     m.box(new Frame(x, y, z, 1, 0), -0.17, 0, -0.14, 0.17, 0.25, 0.14, '#7d2a26', M.PLAIN);
     m.box(new Frame(x, y, z, 1, 0), -0.17, 1.02, 0.2, 0.17, 1.1, 0.25, '#f5f0e2', M.PLAIN);
-    for (const [bx, bz, a] of [[26.6, -35.6, 0.03], [37.6, -36.6, 0.03], [-24, -61.8, 2.4]] as const) {
+    for (const [bx, bz, a] of [[24.6, -35, 0.03], [37.6, -36.6, 0.03], [-24, -61.8, 2.4]] as const) {
       const f = new Frame(bx, ground(bx, bz), bz, Math.cos(a), Math.sin(a)), n = chunks.at(bx, bz);
       for (const s of [0, 0.16, 0.32]) n.box(f, -0.85, 0.44, s - 0.26, 0.85, 0.49, s - 0.14, '#b98a5c', M.PLAIN);
       for (const s of [0.62, 0.8]) n.box(f, -0.85, s, -0.33, 0.85, s + 0.12, -0.28, '#b98a5c', M.PLAIN);
@@ -234,16 +275,90 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     }
   };
   const green = ['#7f9c5c', '#93ab62', '#6c8a55'];
-  hedge(1.7, -16.5, -0.2, -16.45, 0.72, green, '#f3e7d4');
-  hedge(-1.7, -16.4, -2.7, -16.35, 0.72, green);
-  hedge(1.6, -22, 4.6, -22.2, 0.55, green, '#e5a24a');
-  hedge(12.6, -22.8, 15.4, -23, 0.55, green, '#d8627a');
-  hedge(13, -29.6, 16.4, -30.4, 0.55, green, '#e5a24a');
-  hedge(44.4, -33.9, 47.6, -34.2, 0.6, green, '#c7a0d8');
+  const flax = ['#a3604a', '#b8745a', '#8e4d44', '#c08a62'], plum = ['#7d4452', '#94566a', '#6c7f52', '#a9677a'];
+  // 198's railings, wrapped in purple, green and orange wool.
+  for (const [k, tones] of [['#7a4fa6', '#5f3d8c'], ['#4fc07f', '#7bdc9d'], ['#e8743a', '#f29a5b']].entries()) for (let i = 0; i < 3; i++) {
+    const x = 6.7 - k * 1.25 - i * 0.36, z = -16.44 + (7.2 - x) * 0.05;
+    leaves.clump([x, ground(x, z) + 0.88, z - 0.03], [0.26, 0.34, 0.06], 12, 0.3, tones.map(hex), rand, 1);
+  }
+  // 200: clipped green behind the railings; 202: a shrub over the palings.
+  hedge(1.9, -15.85, -0.4, -15.75, 1.3, green); hedge(1.7, -16, -0.3, -15.9, 1.15, green);
+  hedge(-1.7, -15.7, -2.5, -15.65, 1.05, green);
+  // Low islands at the corners of the crossing, and the bed behind its railing.
+  for (const [ax, az, bx, bz] of [[1.2, -21.6, 3.8, -21.8], [13.6, -22.2, 15.2, -22.3], [1.6, -30, 3.6, -30.1], [13.7, -30.5, 15.3, -30.7]]) hedge(ax, az, bx, bz, 0.5, green);
+  hedge(-1.2, -31.75, 5, -31.9, 0.6, plum); hedge(12.8, -32.4, 15, -33, 0.6, plum);
+  // Behind the wall at 188, and the hedges at 191 and 216.
+  hedge(43.8, -18.4, 53.2, -18.9, 1.25, plum);
+  hedge(-39.6, -31.6, -35.8, -31.5, 1.1, green);
+  hedge(-67.4, -14.7, -69.4, -14.6, 1, green); hedge(-70.8, -14.6, -72.8, -14.5, 1, green);
+  // Gladstone Street: rust-red flax along number 3, then the bougainvilleas.
+  hedge(14.9, 28, 5.2, 28.6, 0.95, flax);
+  const blooms = (x: number, z: number, y: number, r: [number, number, number], tones: string[], n: number) => leaves.clump([x, ground(x, z) + y, z], r, n, 0.42, tones.map(hex), rand, 0.7);
+  blooms(4, 28.9, 1.9, [1.2, 1.5, 0.7], ['#d6336c', '#e0527f', '#b92a5b', '#7f9c5c'], 60);
+  blooms(2, 29, 1.7, [1, 1.3, 0.6], ['#b565c0', '#c98ad0', '#9a4fae', '#93ab62'], 48);
+  blooms(-15.6, 30.4, 1.1, [0.8, 1, 0.5], ['#8a4bb0', '#a868c4', '#7f9c5c', '#93ab62'], 34);
+  blooms(3.1, 24, 1.8, [0.95, 0.8, 0.6], ['#f1e08a', ...green, ...green], 54);
+  blooms(0.2, 28.9, 0.9, [1.1, 1, 0.5], ['#d8c65a', ...green], 46);
+  blooms(-9.8, 29.2, 1, [1, 1.1, 0.5], green, 44);
+  blooms(-24.3, 30.7, 0.7, [0.5, 0.7, 0.4], ['#7f9c5c', '#d8627a'], 16);
+  // The vine that has swallowed the white café, and its pink blossom.
+  {
+    const run: [number, number][] = [[3.4, -34.4], [10.2, -34.6], [16, -40.3]], vine = ['#6d9150', '#7fa35a', '#5c7f49', '#93b366'];
+    for (let i = 0; i < 2; i++) {
+      const [ax, az] = run[i], [bx, bz] = run[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 0.9);
+      for (let k = 0; k <= n; k++) {
+        const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
+        leaves.clump([x, ground(x, z) + 3.15 + (k % 3) * 0.14, z], [0.85, 0.75, 0.6], 34, 0.46, vine.map(hex), rand, 0.9);
+        if (k % 2 === 0) leaves.clump([x, ground(x, z) + 1.9, z + 0.1], [0.36, 1.25, 0.25], 24, 0.36, vine.map(hex), rand, 1);
+        if (k % 4 === 1) leaves.clump([x, ground(x, z) + 3.6, z], [0.6, 0.3, 0.5], 5, 0.3, [hex('#d98aa8')], rand, 0);
+      }
+    }
+  }
+  // Plants along the balcony at 206, on the roof terrace in Stephen Street and at the grocer's.
+  const pot = (x: number, y: number, z: number, r: number, tones: string[], c = '#b0694a') => {
+    const m = chunks.at(x, z);
+    m.rod([x, y, z], [x, y + r * 1.1, z], r * 0.55, r * 0.8, c, 7);
+    leaves.clump([x, y + r * 2, z], [r * 1.2, r * 1.3, r * 1.2], 10, r * 1.05, tones.map(hex), rand, 0.5);
+  };
+  for (let k = 0; k < 7; k++) pot(-14.4 - k * 1.95, 5.5, -14.98 + k * 0.07, 0.24, k % 3 ? green : ['#c46c4c', '#7f9c5c']);
+  for (let k = 0; k < 6; k++) pot(14.3, ground(16, 8) + 3.35, 3 + k * 2, 0.36, k % 2 ? ['#c98a4b', '#d8a35f', '#8d9a58'] : green, '#8a5a44');
+  for (let k = 0; k < 4; k++) { const x = 13.2 - k * 1.5, z = -18.1 + k * 0.08; pot(x, ground(x, z), z, 0.27, k % 2 ? ['#e08aa2', '#f3d36b', '#7f9c5c'] : ['#f5efe2', '#c7a0d8', '#93ab62'], '#7d8488'); }
+
+  // Round yellow crossing signs under disc lamps, the hump warning, bus stops and the give-way sign.
+  const disc = (x: number, z: number, a: number, y: number, r: number, c: string, rim: string, sides = 18, spin = 0) => {
+    const f = new Frame(x, y, z, Math.cos(a), Math.sin(a)), m = chunks.at(x, z);
+    const ring = (q: number, s: number, d: number): V3[] => Array.from({ length: sides }, (_, i) => { const t = spin + (i / sides) * Math.PI * 2; return f.at(Math.cos(t) * q * s, Math.sin(t) * q, d * s); });
+    for (const s of [1, -1]) { m.poly(ring(r, s, 0.03), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.04), c, M.PLAIN); }
+    return f;
+  };
+  for (const [x, z] of [[4.6, -31.1], [12.7, -31.5], [4.4, -20.4], [13.4, -21]] as const) {
+    const m = chunks.at(x, z), y = postSign(m, x, z, 4, '#8b9296');
+    m.rod([x, y + 3.95, z], [x, y + 4.05, z], 0.42, 0.42, '#b9c0c2', 12); m.blob([x, y + 3.9, z], [0.3, 0.09, 0.3], '#fff3cf', 1, 0, 8);
+    const f = disc(x + (x < 9 ? -0.07 : 0.07), z, Math.PI / 2, y + 2.6, 0.36, '#f0cf2e', '#2f3134');
+    for (const s of [1, -1]) for (const e of [-1, 1]) m.rod(f.at(e * 0.02, 0.18, s * 0.06), f.at(e * 0.16, -0.18, s * 0.06), 0.035, 0.035, '#2f3134', 4);
+  }
+  for (const [x, z] of [[-3.4, -20], [21, -33.2]] as const) { const y = postSign(chunks.at(x, z), x, z, 2.7); disc(x, z, Math.PI / 2, y + 2.35, 0.42, '#f0cf2e', '#2f3134', 4); signs.add(new Frame(x + 0.05, y, z, 0, 1), 0, 1.6, 0.04, 0.36, 0.3, '25', '#f0cf2e', '#2f3134', true); }
+  for (const [x, z] of [[-9.4, -18.4], [27.2, -35]] as const) { const m = chunks.at(x, z), y = postSign(m, x, z, 2.8, '#2f6ea5'); m.box(new Frame(x, y, z, 0, 1), -0.03, 2.1, -0.24, 0.03, 2.75, 0.24, '#2f7fb8', M.PLAIN); }
+  { const x = -38.9, z = 27.6, y = postSign(chunks.at(x, z), x, z, 2.3); disc(x + 0.06, z, Math.PI / 2, y + 2.15, 0.46, '#f7f3ea', '#c23a34', 3, -Math.PI / 2); }
+  // White concrete bollards at Gladstone Street, a bench outside 204, crates and a bin at the grocer's.
+  for (const [x, z] of [[27.6, 25.7], [18.6, 23.1]] as const) { const y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.14, 0.13, '#eeece4', 9); m.blob([x, y + 0.95, z], [0.13, 0.09, 0.13], '#f6f4ec', 1, 0, 9); }
+  { const f = new Frame(-8.3, ground(-8.3, -16.4), -16.4, 1, -0.05), m = chunks.at(-8.3, -16.4); m.box(f, -0.8, 0.4, -0.2, 0.8, 0.47, 0.2, '#b9d2b4', M.PLAIN); for (const s of [-0.65, 0.65]) m.box(f, s - 0.05, 0, -0.18, s + 0.05, 0.4, 0.18, '#a6c0a2', M.PLAIN, 'td'); }
+  { const x = 15.6, z = -16.6, y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.27, 0.27, '#cfc3ab', 10); m.rod([x, y + 0.95, z], [x, y + 1.05, z], 0.29, 0.2, '#8f8674', 10); }
+  // The substation box in its brick planter, and the pergola on Gladstone Street.
+  { const x = 30.6, z = -18, m = chunks.at(x, z); m.box(new Frame(x, ground(x, z), z, 1, 0.05), -0.45, -0.2, -0.25, 0.45, 1.25, 0.25, '#5f7a68', M.PLAIN, 'd'); }
+  {
+    const m = chunks.at(1, 30), y = Math.max(ground(-1.2, 29.6), ground(2.6, 29.4)), f = Frame.wall(2.8, 29.35, -1.4, 29.6, y);
+    m.box(f, 0, -1, -0.6, 0.6, 2.3, 0, '#b0674d', M.BRICK, 'd');
+    m.box(f, 0.7, -0.4, -0.25, 1.7, 2, -0.18, '#3a4044', M.PALING, 'd');
+    for (const x of [1.8, 4.1]) m.box(f, x, -1, -0.4, x + 0.1, 2.3, -0.3, '#6a5a4c', M.PLAIN, 'd');
+    for (let k = 0; k < 7; k++) m.box(f, 0.1 + k * 0.68, 2.3, -1.9, 0.18 + k * 0.68, 2.42, 0.1, '#6a5a4c', M.PLAIN);
+    for (const z of [-1.5, -0.3]) m.box(f, 0, 2.2, z, 4.3, 2.3, z + 0.08, '#6a5a4c', M.PLAIN);
+    for (let k = 0; k < 6; k++) leaves.clump(f.at(0.4 + k * 0.72, 2.55, -0.8), [0.5, 0.25, 0.9], 12, 0.36, green.map(hex), rand, 0.6);
+  }
 
   // Pots by front doors here and there.
   HOUSES.forEach((h, i) => {
-    if (h.plain || h.shop || h.special || i % 3) return;
+    if (h.plain || h.shop || h.special || h.dn || i % 3) return;
     const [ax, az, bx, bz] = h.f, l = Math.hypot(bx - ax, bz - az), f = Frame.wall(ax, az, bx, bz, 0), d = (h.ver?.d ?? 0) + 0.45;
     for (const s of [0.3, l - 0.3]) {
       const p = f.at(s, 0, d), y = ground(p[0], p[2]);

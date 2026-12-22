@@ -121,8 +121,20 @@ export function streetworks(m: Mesher) {
     for (let i = 0; i < r.p.length; i++) {
       const [ax, az] = r.p[i], [bx, bz] = r.p[(i + 1) % r.p.length];
       const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.7));
-      for (let k = 0; k < n; k++) {
-        const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n, x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
+      const cut = Array.from({ length: n + 1 }, (_, k) => k / n), where = (t: number) => {
+        const x = ax + (bx - ax) * t, z = az + (bz - az) * t, px = (-(bz - az) / l) * 0.4, pz = ((bx - ax) / l) * 0.4;
+        return (roadAt(x + px, z + pz) ? 1 : 0) + (roadAt(x - px, z - pz) ? 2 : 0);
+      };
+      // Where a kerb runs into a side street, find the corner instead of overshooting it.
+      for (let k = n; k > 0; k--) {
+        let a = cut[k - 1], b = cut[k];
+        const from = where(a + 1e-4);
+        if (from === where(b - 1e-4)) continue;
+        for (let q = 0; q < 7; q++) { const t = (a + b) / 2; if (where(t) === from) a = t; else b = t; }
+        if (b - cut[k - 1] > 0.02 / l && cut[k] - b > 0.02 / l) cut.splice(k, 0, b);
+      }
+      for (let k = 0; k + 1 < cut.length; k++) {
+        const x0 = ax + (bx - ax) * cut[k], z0 = az + (bz - az) * cut[k], x1 = ax + (bx - ax) * cut[k + 1], z1 = az + (bz - az) * cut[k + 1];
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, px = -(bz - az) / l, pz = (bx - ax) / l;
         if (Math.hypot(mx, mz) > LIMIT) continue;
         const left = !!roadAt(mx + px * 0.4, mz + pz * 0.4), right = !!roadAt(mx - px * 0.4, mz - pz * 0.4);
@@ -142,8 +154,12 @@ export function streetworks(m: Mesher) {
   strip(m, -16, mid(-16), 2, mid(2), 0.14, PAINT, M.MARK, 0.034);
   // Zebra bars run along the street.
   const { x0, x1, z0, z1 } = ZEBRA;
-  for (let z = z0 + 0.7; z < z1 - 0.3; z += 1.12) strip(m, x0 + 1.4, z + 0.05, x1 - 1.4, z - 0.12, 0.6, PAINT, M.MARK);
-  for (const x of [x0 + 0.5, x1 - 0.5]) for (let z = z0 + 0.6; z < z1; z += 0.95) strip(m, x - 0.5, z, x + 0.5, z - 0.03, 0.22, PAINT, M.MARK);
+  for (let z = z0 + 0.7; z < z1 - 0.3; z += 1.12) strip(m, x0 + 2.8, z + 0.05, x1 - 2.6, z - 0.12, 0.6, PAINT, M.MARK);
+  // Piano keys, long and short, on the ramps either side.
+  for (const [x, way] of [[x0, 1], [x1, -1]]) {
+    strip(m, x, z0 + 0.4, x, z1 - 0.2, 0.16, PAINT, M.MARK);
+    for (let z = z0 + 0.6, k = 0; z < z1 - 0.2; z += 0.52, k++) strip(m, x, z, x + way * (k % 2 ? 0.85 : 1.75), z - 0.03, 0.24, PAINT, M.MARK);
+  }
   // Give-way lines at the side streets.
   for (const [ax, az, bx, bz] of [[-46.2, -16.4, -42, -16.6], [21.6, -20, 25, -20.2], [-83.4, -29, -83.4, -34], [-88.4, -30.4, -84, -30.6]]) strip(m, ax, az, bx, bz, 0.2, PAINT, M.MARK);
   for (const p of POOLS) {
