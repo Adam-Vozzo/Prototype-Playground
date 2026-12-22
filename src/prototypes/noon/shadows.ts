@@ -37,8 +37,15 @@ export function createShadowMaps(size: number, lazy = 2, far = 260): ShadowMaps 
 
   return {
     render(renderer, scene, terrain, focus, look, cull) {
+      // A map has to have been drawn once before anything may read it, even at night.
+      if (!frame)
+        for (const m of maps) {
+          renderer.setRenderTarget(m.rt);
+          renderer.clear(true, true, false);
+        }
+      renderer.setRenderTarget(null);
       for (const m of maps) m.tex.value = m.rt.depthTexture;
-      if (U.uSunOn.value < 0.01) return;
+      if (U.uSunOn.value < 0.01) return void frame++;
       dir.copy(U.uSun.value);
       dir.y = Math.max(dir.y, 0.025);
       dir.normalize();
