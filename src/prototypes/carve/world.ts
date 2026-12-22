@@ -189,6 +189,7 @@ export async function createWorld(canvas: HTMLCanvasElement, assets: Assets, o: 
       camera.matrixWorld.decompose(shared.uEye.value, new THREE.Quaternion(), forward);
       camera.getWorldDirection(forward);
       const b = biome(s);
+      powder.star.copy(pose.position).y += 0.85;
       powder.update(dt, wind, 0.05 + 0.5 * b.ice + 0.2 * b.forest);
       snow.update(x, -s);
 

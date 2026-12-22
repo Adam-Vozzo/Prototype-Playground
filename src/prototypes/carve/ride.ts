@@ -196,7 +196,7 @@ export function createRide(world: World, regular: () => boolean) {
       }
       if (a.tumble > 0.5) {
         at.set(x, ground(x, s) + 0.3, -s);
-        world.powder.emit({ at, spread: 0.6, jitter: 2.2, size: 0.3, life: 1.3, dense: 1, velocity: v3(a.vx * 0.5, 1.6, -a.vs * 0.5), puffs: dt * 90, crumbs: dt * 240 });
+        world.powder.emit({ at, spread: 0.5, jitter: 2.2, size: 0.13, life: 1.1, dense: 0.7, velocity: v3(a.vx * 0.5, 1.6, -a.vs * 0.5), puffs: dt * 90, crumbs: dt * 240 });
       }
     }
     px = cx;
@@ -234,7 +234,7 @@ export function createRide(world: World, regular: () => boolean) {
         if (ev.type === 'land' && ev.impact > 2) {
           const k = clamp(ev.impact / 12);
           at.set(a.x, a.y + 0.05, -a.s);
-          world.powder.emit({ at, spread: 0.6, jitter: 2.4 * k + 0.6, size: 0.22 + 0.2 * k, life: 1.5, dense: 1.1, velocity: v3(a.vx * 0.45, 1 + 2 * k, -a.vs * 0.45), puffs: 26 * k + 5, crumbs: 130 * k });
+          world.powder.emit({ at, spread: 0.45, jitter: 2.6 * k + 0.7, size: 0.085 + 0.075 * k, life: 0.95, dense: 0.62, velocity: v3(a.vx * 0.66, 0.5 + 1.1 * k, -a.vs * 0.66), puffs: 46 * k + 8, crumbs: 130 * k });
         }
       }
       trail(place(dt, copy), dt);

@@ -26,6 +26,8 @@ export interface Burst { at: THREE.Vector3; spread: number; velocity: THREE.Vect
 export interface Powder {
   emit(b: Burst): void;
   update(dt: number, wind: THREE.Vector3, falling?: number): void;
+  /** Middle of the rider, who is kept in view through their own spray. */
+  readonly star: THREE.Vector3;
   clear(): void;
   dispose(): void;
 }
@@ -33,13 +35,14 @@ export interface Powder {
 export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE.IUniform, calm: boolean): Powder {
   const puffs = Array.from({ length: PUFFS }, blank);
   const crumbs = Array.from({ length: CRUMBS }, blank);
+  const star = new THREE.Vector3();
   let np = 0;
   let nc = 0;
 
   const pg = quad(PUFFS, ['iPos', 'iMisc', 'iVel']);
   const pm = material({
     vertex: `
-      in vec4 iPos, iMisc, iVel; out vec2 vQ; out vec3 vC, vR, vU; out vec4 vM; out float vZ;
+      in vec4 iPos, iMisc, iVel; uniform vec3 uStar; out vec2 vQ; out vec3 vC, vR, vU; out vec4 vM; out float vZ;
       void main() {
         vec3 c = iPos.xyz, F = normalize(uEye - c), R = normalize(cross(vec3(0, 1, 0), F)), U = cross(F, R);
         // Stretch each puff along its motion so a spray reads as thrown snow, not smoke.
@@ -47,7 +50,10 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
         float st = 1.0 + min(sp * 0.17, 1.9) * (1.0 - iMisc.x * 0.55);
         vec2 q = position.xy; vec2 o = d * q.x * st + vec2(-d.y, d.x) * q.y;
         vec3 p = c + (R * o.x + U * o.y) * iPos.w;
-        vQ = q; vC = p; vR = R * d.x + U * d.y; vU = -R * d.y + U * d.x; vM = iMisc;
+        // Keep the rider readable: snow between them and the lens thins out, their plume does not.
+        vec3 w = uStar - uEye; float l = length(w); w /= l; float t = dot(c - uEye, w), off = length(c - uEye - w * t) / max(t / l, 0.15);
+        float veil = (1.0 - smoothstep(0.75, 1.7, off - iPos.w * 0.6)) * smoothstep(-0.15, 0.7, l - t);
+        vQ = q; vC = p; vR = R * d.x + U * d.y; vU = -R * d.y + U * d.x; vM = iMisc; vM.z *= 1.0 - 0.95 * veil;
         vec4 v = viewMatrix * vec4(p, 1.0); vZ = -v.z; gl_Position = projectionMatrix * v;
       }`,
     fragment: `
@@ -55,7 +61,7 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
       void main() {
         float r2 = dot(vQ, vQ); if (r2 > 1.0) discard;
         float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy) * 2, 0).r, z = uRange.x * uRange.y / (uRange.y - d * (uRange.y - uRange.x));
-        float soft = sat((z - vZ) / (0.10 + vM.w * 0.35)) * smoothstep(0.45, 2.0, vZ); if (soft <= 0.0) discard;
+        float soft = sat((z - vZ) / (0.10 + vM.w * 0.35)) * smoothstep(0.7, 2.7, vZ); if (soft <= 0.0) discard;
         vec2 q = vQ * 1.7 + vM.y * 31.0;
         float n = fbm(q * 1.15 + vec2(vM.x * 0.7, -vM.x * 0.4)), n2 = vnoise(q * 3.4 - vM.x);
         float h = sqrt(1.0 - r2), edge = 1.0 - sqrt(r2), body = sat(edge * 1.75 + (n - 0.5) * 2.1 + (n2 - 0.5) * 0.55 - 0.24 - vM.x * 0.42) * smoothstep(0.0, 0.55, edge);
@@ -69,7 +75,7 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
         vec3 c = lit + ambient(N) * 1.02;
         outColor = vec4(c * a, a);
       }`,
-    uniforms: { tDepth, uRange: { value: new THREE.Vector2(0.1, 4000) } },
+    uniforms: { tDepth, uStar: { value: star }, uRange: { value: new THREE.Vector2(0.1, 4000) } },
   });
   Object.assign(pm, {
     transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending,
@@ -148,6 +154,7 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
   let carryC = 0;
 
   return {
+    star,
     emit(b) {
       for (carryP += b.puffs; carryP >= 1; carryP--) spawn(puffs[np++ % PUFFS], b, false);
       for (carryC += b.crumbs; carryC >= 1; carryC--) spawn(crumbs[nc++ % CRUMBS], b, true);
