@@ -387,12 +387,12 @@ void main() {
   vec3 c = uStop[0];
   float glow = 0.0, dots = bayer(gl_FragCoord.xy);
   for (int i = 1; i < uStops; i++) c = mix(c, uStop[i], floor(clamp((d.y - uAt[i - 1]) / (uAt[i] - uAt[i - 1]), 0.0, 1.0) * 10.0 + dots) / 10.0);
-  if (uStars > 0.0 && d.y > -0.1) {
+  if (uStars > 0.0 && d.y > 0.0) {
     for (int k = 0; k < 2; k++) {
       float sc = k == 0 ? 70.0 : 150.0;
       vec3 q = d * sc, cell = floor(q);
       float r = h3(cell + float(k) * 31.0);
-      if (r < uStars * (k == 0 ? 0.012 : 0.03)) {
+      if (r < uStars * smoothstep(0.04, 0.3, d.y) * (k == 0 ? 0.012 : 0.03)) { // none low in the haze
         vec3 o = fract(q) - 0.5 - (vec3(h3(cell + 3.0), h3(cell + 5.0), h3(cell + 9.0)) - 0.5) * 0.5;
         float tw = 0.65 + 0.35 * sin(6.2831853 * (uT * floor(1.0 + h3(cell + 1.0) * 3.0) + h3(cell + 2.0)));
         float a = step(length(o), k == 0 ? 0.20 : 0.16) * step(0.5, tw);
