@@ -93,7 +93,7 @@ Nothing to find, but worth the walk (`giants.ts`, `toys.ts`):
 | The fold | 1010 | −368 | The land goes up like the page of a map, with the house and trees still on it. |
 | The Level Stair | 1275 | −300 | Its deck is as high as the hour is late: walk along it and it stays level while it rises. |
 | The Harp | 1816 | 12 | Rods that ring when your shadow crosses them. |
-| The Long Way Up | 1905 | 372 | A ladder. |
+| The Long Way Up | 1905 | 372 | 300 steps up off the southern edge. The higher you are, anywhere today, the flatter the day lies and the brighter the land you have walked on (`uHigh`). From the top you see the shape tomorrow will have. |
 | The Last Room | 2316 | −62 | A model of the whole day on a table: gold pegs for what you found, and you. |
 | Two hoops | 500 and 1900 | – | 864 m across. Landmarks for telling where you are from anywhere. |
 

@@ -69,7 +69,7 @@ vec2 gridAt(){
 
 /** Everything about how the ground looks, as a function so the cliffs can use it too. */
 const GROUND_LOOK = /* glsl */ `
-uniform sampler2D uNum;uniform float uTrail;
+uniform sampler2D uNum;uniform float uTrail,uHigh;
 float band(float v,float e){float w=max(fwidth(v),1e-4)*.8;return smoothstep(e-w,e+w,v);}
 vec3 groundColor(vec2 p,vec3 N,out float glow){
   float h=clamp(p.x*.01,.02,23.98);
@@ -178,6 +178,11 @@ void main(){
       float lip=1.-band(W.g,.56);c=mix(c,pal(INK,h)*.9,lip*.8);glow+=lip*.12+road*.05;
     #else
       c*=1.-.13*smoothstep(.05,.8,W.r)*uTrail;
+      /* from high up: where you have been is lit, the rest waits */
+      if(uHigh>.001){float been=band(W.g,.5),lip=been-band(W.g,.62);
+        vec3 wait=mix(vec3(dot(c,vec3(.3,.5,.2)))*.42,pal(INK,h),.5);
+        c=mix(c,wait,uHigh*(1.-been)*.85);c=mix(c,vec3(1.,.93,.78),uHigh*been*.72);glow+=uHigh*been*.34;
+        c=mix(c,pal(INK,h),uHigh*max(lip*.8,smoothstep(.12,.4,W.r)*.5));}
     #endif
     float e0=min(p.x,2400.-p.x);
     /* in the dark the ground is polished black */

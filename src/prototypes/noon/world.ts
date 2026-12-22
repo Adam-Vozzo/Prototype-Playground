@@ -14,7 +14,7 @@ import type { Save } from './save';
 import { createShadowFloors, createShadowMaps, type FloorSource } from './shadows';
 import { createSky } from './sky';
 import { createTerrain } from './terrain';
-import { daylight, hourOf, ROUND, SEA, smooth, sunDir, type Day } from './time';
+import { daylight, hourOf, ROUND, SEA, smooth, SOUTH, sunDir, type Day } from './time';
 import type { Builder, Frame, Hull, Lamp, LampSpec, PlaceLive, PlaceSpec, Solid } from './types';
 
 export interface LiveLamp extends Lamp {
@@ -32,6 +32,8 @@ interface Built {
   hulls: Hull[];
   y: number;
   bound: Sphere;
+  /** Everything of it lies within this far of its middle. */
+  span: number;
   frame: Frame;
 }
 
@@ -58,7 +60,7 @@ export interface World {
   /** Move to a day; builds its places a few per frame. Resolves when all are up. */
   enter(day: Day, x: number, z: number): Promise<void>;
   busy(): number;
-  floor(x: number, z: number, max: number): { y: number; on: 'land' | 'solid' | 'shadow' | 'sea' } | null;
+  floor(x: number, z: number, max: number): { y: number; on: 'land' | 'solid' | 'shadow' | 'sea'; by?: Solid } | null;
   push(p: Player): void;
   update(p: Player, dt: number, time: number): void;
   render(renderer: WebGLRenderer): void;
@@ -157,7 +159,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
   function build(spec: PlaceSpec, day: Day): Built {
     const group = new Group();
     const b: Built = {
-      spec, group, live: null, solids: new Set(), orbs: [], lamps: [], caps: [], hulls: [], y: land.pads.get(spec.id) ?? land.height(spec.x, spec.z), bound: new Sphere(new Vector3(spec.x, 0, spec.z), spec.r), frame: {} as Frame,
+      spec, group, live: null, solids: new Set(), orbs: [], lamps: [], caps: [], hulls: [], y: land.pads.get(spec.id) ?? land.height(spec.x, spec.z), bound: new Sphere(new Vector3(spec.x, 0, spec.z), spec.r), span: spec.r, frame: {} as Frame,
     };
     const rand = mulberry(seedOf(spec.id) + day * 7919);
     const api: Builder = {
@@ -238,6 +240,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       if (m.isMesh) box.expandByObject(m);
     });
     if (!box.isEmpty()) box.getBoundingSphere(b.bound);
+    b.span = b.bound.radius + Math.hypot(b.bound.center.x - spec.x, b.bound.center.z - spec.z);
     return b;
   }
 
@@ -361,10 +364,10 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
     lamps: allLamps,
     floor(x, z, max) {
       let y = -Infinity;
-      let on: 'land' | 'solid' | 'shadow' | 'sea' = 'land';
+      let on: 'land' | 'solid' | 'shadow' | 'sea' = 'land', by: Solid | undefined;
       const pit = land.inPit(x, z);
       if (world.day === 3) y = 0;
-      else if (!pit && (world.day !== 2 || land.kept(x, z) > 0.5)) y = land.height(x, z);
+      else if (!pit && Math.abs(z) <= SOUTH && (world.day !== 2 || land.kept(x, z) > 0.5)) y = land.height(x, z);
       if (y > max) y = max; // never below the ground itself
       if (world.day === 0 && SEA > y && SEA <= max + 40) {
         y = SEA;
@@ -376,7 +379,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
         on = 'shadow';
       }
       for (const b of built.values()) {
-        if ((x - b.spec.x) ** 2 + (z - b.spec.z) ** 2 > (b.bound.radius + 60) ** 2) continue;
+        if ((x - b.spec.x) ** 2 + (z - b.spec.z) ** 2 > (b.span + 60) ** 2) continue;
         for (const q of b.solids) {
           let top: number;
           if (q.kind === 'cyl') {
@@ -391,15 +394,16 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
           if (top <= max && top > y) {
             y = top;
             on = 'solid';
+            by = q;
           }
         }
       }
-      return y === -Infinity ? null : { y, on };
+      return y === -Infinity ? null : { y, on, by };
     },
     push(p) {
       const R = 0.42;
       for (const b of built.values()) {
-        if ((p.x - b.spec.x) ** 2 + (p.z - b.spec.z) ** 2 > (b.bound.radius + 60) ** 2) continue;
+        if ((p.x - b.spec.x) ** 2 + (p.z - b.spec.z) ** 2 > (b.span + 60) ** 2) continue;
         for (const q of b.solids) {
           if (p.y + 1.9 < q.y0) continue;
           if (q.kind === 'cyl') {
@@ -431,6 +435,13 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       U.uHour.value = world.day === 3 ? 12 : hour;
       sunDir(world.day === 3 ? 9 : hour, U.uSun.value);
       U.uSunOn.value = world.day === 3 ? 1 : daylight(hour);
+      if (world.day === 1) {
+        // Climb, and the day unrolls: flatter, clearer, and marked with where you have been.
+        const high = smooth(14, 92, p.y - land.height(p.x, p.z));
+        U.uHigh.value += (high - U.uHigh.value) * Math.min(1, dt * 4);
+        U.uCurl.value = (1 - 0.8 * U.uHigh.value) / 1900;
+        U.uFar.value = 700 + 1500 * U.uHigh.value;
+      } else U.uHigh.value = 0;
       // Build what is still waiting, nearest first.
       if (queue.length) {
         finish(queue.shift()!);

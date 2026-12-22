@@ -6,16 +6,17 @@
  */
 import { Mesh } from 'three';
 import { figureKit } from './figure';
-import { plaster } from './materials';
+import { plaster, U } from './materials';
 import { MOMENTS } from './moments';
 import type { Player } from './player';
 import type { Save } from './save';
+import { SOUTH } from './time';
 import type { World } from './world';
 
 const SCALE = 104;
 
 export function createColossus(world: World) {
-  let body: Mesh | null = null, n = -1, z = 1000, yaw = 0, x = NaN, step = 0;
+  let body: Mesh | null = null, n = -1, z = 1000, yaw = 0, x = NaN, step = 0, bow = 0;
   const clear = () => {
     body?.removeFromParent();
     body?.geometry.dispose();
@@ -50,13 +51,16 @@ export function createColossus(world: World) {
       // It is always a moment behind you.
       const k = 1 - Math.exp(-dt * 0.8), was = x;
       x += (p.x - x) * k;
-      z += (goal(n) - z) * (1 - Math.exp(-dt * 0.25));
-      let d = p.yaw - yaw;
+      // Climb towards it and it steps back to make room, faces you, and bows.
+      const up = U.uHigh.value;
+      z += (Math.max(goal(n), up > 0.05 && p.z > SOUTH ? p.z + 230 : 0) - z) * (1 - Math.exp(-dt * (p.z > SOUTH ? 0.8 : 0.25)));
+      bow += ((p.z > SOUTH && up > 0.93 ? 1 : 0) - bow) * (1 - Math.exp(-dt * 0.5));
+      let d = (p.z > SOUTH && up > 0.5 ? 0 : p.yaw) - yaw;
       d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2;
       yaw += d * k;
       step += Math.abs(x - was) * 0.09;
       body.position.set(x, -8, z);
-      body.rotation.set(0, yaw, Math.sin(step) * 0.02 * Math.min(1, Math.abs(p.x - x)));
+      body.rotation.set(-0.3 * bow, yaw, Math.sin(step) * 0.02 * Math.min(1, Math.abs(p.x - x)));
       this.seen = Math.cos(p.yaw - Math.PI) > 0.92 && Math.abs(p.pitch) < 0.4 && p.z > 60;
     },
     dispose: clear,

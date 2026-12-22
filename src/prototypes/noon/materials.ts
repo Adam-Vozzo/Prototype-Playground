@@ -20,6 +20,8 @@ export const U = {
   uFar: { value: 620 },
   uCalm: { value: 0 },
   uSeam: { value: 1 },
+  /** 0 on the ground, 1 a hundred metres above it: today, height shows where you have been. */
+  uHigh: { value: 0 },
   uPal: { value: null as Texture | null },
   uSun: { value: new Vector3(0, 1, 0) },
   uSunOn: { value: 1 },

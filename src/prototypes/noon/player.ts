@@ -176,10 +176,12 @@ export function createPlayer(o: ControlsOptions): Player {
       p.still = speedNow < 0.25 ? p.still + dt : 0;
       // Small steps, so nobody tunnels through a wall at a run.
       const steps = Math.max(1, Math.ceil((speedNow * dt) / 0.25));
+      const over = p.z > SOUTH - 0.5;
       for (let i = 0; i < steps; i++) {
         p.x += (p.vx * dt) / steps;
         p.z += (p.vz * dt) / steps;
-        p.z = clamp(p.z, NORTH + 0.6, SOUTH - 0.6);
+        // The land ends at its edges, unless you are already above it, on something that goes on.
+        if (p.z < NORTH + 0.6 || !(world.day === 1 && (over || p.y > world.land.height(p.x, p.z) + 6))) p.z = clamp(p.z, NORTH + 0.6, SOUTH - 0.6);
         world.push(p);
       }
       const f = world.floor(p.x, p.z, p.y + 0.75);
@@ -189,6 +191,13 @@ export function createPlayer(o: ControlsOptions): Player {
         if (Math.abs(want - p.y) < 0.004) p.y = want;
         p.vy = 0;
         p.on = f!.on;
+        const c = f!.by?.carry;
+        if (c) {
+          const rx = p.x - c.cx, rz = p.z - c.cz;
+          p.x += (c.vx + c.w * rz) * dt;
+          p.z += (c.vz - c.w * rx) * dt;
+          p.yaw += c.w * dt;
+        }
         if (p.on !== 'shadow') {
           safeAge += dt;
           if (safeAge > 0.35 && !world.land.inPit(p.x, p.z, 1.6) && (world.day !== 2 || world.land.kept(p.x, p.z) > 0.72)) {

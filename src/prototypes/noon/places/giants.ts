@@ -268,20 +268,42 @@ const SPOTS: Record<string, [number, number]> = {
 /* ---- A thousand steps ---------------------------------------------------- */
 
 const TX = 1905, TZ = 372;
-/** A single stair with nothing under it, from the edge of the evening to the moon. */
+/**
+ * A single stair with nothing under it, up off the southern edge of the evening.
+ * From the top the whole day can be seen at once, and how much of it you have
+ * been to (the ground does that part: see uHigh in terrain.ts).
+ */
+const STEPS = 300;
+const step = (i: number) => ({ x: TX + Math.sin((i / STEPS) * 5.2) * 26 * (i / STEPS), h: 0.4 + i * 0.5, z: TZ + 2 + i * 0.95 });
 const ladder: PlaceSpec = {
   id: 'ladder', name: 'The Long Way Up', line: 'Bring something to eat.', x: TX, z: TZ - 10, r: 26, flat: 16, days: [1],
   build(b) {
-    const y = b.y, n = 220, m = new InstancedMesh(new Kit().box('#f0c890', 0, -0.35, 0, 5, 0.36, 1.1).build(), plaster, n), M = new Matrix4();
-    for (let i = 0; i < n; i++) {
-      const t = i / n;
-      M.makeRotationY(0).setPosition(TX + Math.sin(t * 5.2) * 26 * t, y + 0.4 + i * 0.46, TZ + 2 + i * 0.95);
-      m.setMatrixAt(i, M);
+    const y = b.y, m = new InstancedMesh(new Kit().box('#f0c890', 0, -0.35, 0, 5, 0.36, 1.1).build(), plaster, STEPS), M = new Matrix4();
+    for (let i = 0; i < STEPS; i++) {
+      const s = step(i);
+      m.setMatrixAt(i, M.makeTranslation(s.x, y + s.h, s.z));
+      b.solid({ kind: 'box', x: s.x, z: s.z, hw: 2.5, hd: 0.55, y0: y + s.h - 0.4, y1: y + s.h });
     }
     m.computeBoundingBox();
     m.computeBoundingSphere();
     b.add(m);
-    for (let i = 0; i < 26; i++) b.solid({ kind: 'box', x: TX + Math.sin((i / n) * 5.2) * 26 * (i / n), z: TZ + 2 + i * 0.95, hw: 2.5, hd: 0.55, y0: y - 1, y1: y + 0.4 + i * 0.46 });
+    // The landing: a wall with one instruction on it, and lunch.
+    const e = step(STEPS - 1), top = y + e.h, X = e.x, Z = e.z + 4.5, k = b.kit();
+    k.box('#f0c890', X, top - 0.5, Z, 17, 0.5, 8).box({ color: '#f7efdd', glow: 0.32 }, X, top, Z + 3.6, 17, 5.4, 0.8);
+    b.solid({ kind: 'box', x: X, z: Z, hw: 8.5, hd: 4, y0: top - 0.5, y1: top });
+    b.solid({ kind: 'box', x: X, z: Z + 3.6, hw: 8.5, hd: 0.4, y0: top, y1: top + 5.4 });
+    b.words('TURN ROUND', { x: X, y: top + 2.8, z: Z + 3.17, rot: Math.PI, size: 1.7, ink: '#1d2a5e' });
+    const tx = X + 5.4, tz = Z - 0.4;
+    k.cyl('#f7efdd', tx, top + 0.76, tz, 0.85, 0.07, 0.85, 40).cyl('#1d2a5e', tx, top, tz, 0.07, 0.76, 0.07, 14).cyl('#1d2a5e', tx, top, tz, 0.42, 0.05, 0.42, 28);
+    k.cyl('#e7a63c', tx - 0.3, top + 0.83, tz, 0.2, 0.03, 0.24, 28).cyl('#e7a63c', tx + 0.3, top + 0.83, tz, 0.2, 0.03, 0.24, 28).ball('#fdf6e6', tx - 0.3, top + 0.94, tz, 0.085, 1.3, 0, 20);
+    b.solid({ kind: 'cyl', x: tx, z: tz, r: 0.7, y0: top, y1: top + 0.8 });
+    for (const s of [-1, 1]) {
+      const cx = tx + s * 1.35;
+      k.box('#e59ab4', cx, top + 0.46, tz, 0.5, 0.07, 0.5).box('#e59ab4', cx + s * 0.23, top + 0.53, tz, 0.05, 0.6, 0.5);
+      for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) k.box('#1d2a5e', cx + u * 0.21, top, tz + v * 0.21, 0.05, 0.46, 0.05);
+      b.solid({ kind: 'box', x: cx, z: tz, hw: 0.28, hd: 0.28, y0: top, y1: top + 0.53 });
+    }
+    b.add(k);
   },
 };
 

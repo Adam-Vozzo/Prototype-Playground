@@ -410,8 +410,9 @@ export const mount: MountFn = async (root, { signal }) => {
     const { x, z } = player;
     if (world.day === 1 && Math.abs(x - START.x) > 90 && save.metres > 60) once('sun', x > START.x ? 'Later here. The sun has not moved. You have.' : 'Earlier here. The sun has not moved. You have.');
     if (player.on === 'shadow') once('shadow', 'It holds.', 4);
+    if (U.uHigh.value > 0.9 && Math.cos(player.yaw) > 0.3) once('high', 'That is today. The pale part is where you have been.', 9);
     if (colossus.seen) once('other', 'That one is wearing your shadow.');
-    if (world.day < 2 && Math.abs(z) > 398) once('edge', 'A day is only this wide.', 5);
+    if (world.day < 2 && Math.abs(z) > 398 && player.on !== 'solid' && player.on !== 'air') once('edge', 'A day is only this wide.', 5);
     if (world.day === 0 && x < 2330) once('sea', 'Yesterday was the sea. It will carry you.');
     if (world.day === 2 && x > 40 && x < 400) {
       const f = player.yaw, ax = x - Math.sin(f) * 14, az = z - Math.cos(f) * 14;
@@ -474,7 +475,7 @@ export const mount: MountFn = async (root, { signal }) => {
     interfaceTick(dt);
     sound.update({
       hour: world.hour, dHour: Math.abs(dHour) > 12 ? 0 : dHour, day: world.day, x: player.x, y: player.y, z: player.z, yaw: player.yaw, pace: walking ? player.pace : 0, on: player.on, dt, time,
-      found: save.found.map((f) => f.id),
+      found: save.found.map((f) => f.id), flags: save.flags,
       orbs: world.orbs().filter((o) => !o.found && o.visible).map((o) => ({ x: o.pos.x, y: o.pos.y, z: o.pos.z, heat: o.heat, moment: momentById.has(o.id) })),
     });
   }
