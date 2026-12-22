@@ -9,7 +9,7 @@
  * Faces +x, stands on y = 0, 110 at the withers. Hang a rider on `h.seat`, reins end at `h.reins`.
  */
 import { defineScene, wave as osc, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import type { Clay, Paint, V3 } from '../engine/clay';
+import { curve, type Clay, type Paint, type V3 } from '../engine/clay';
 import { mix, noise, type Ramp } from '../engine/color';
 
 export type Gait = 'charge' | 'walk' | 'stand';
@@ -30,8 +30,10 @@ export interface HorseOpts {
 
 export const PEARL: Ramp = [0x94838d, 0xb7a7ad, 0xded4cf, 0xece5de, 0xf7f2ea];
 
-/** Silver-lilac hair, so it reads against the coat. */
-const HAIR: Ramp = [0x6f6480, 0x9487a2, 0xb9afc2, 0xd6cfd9, 0xece8ea];
+/** Hair a shade under the coat. */
+const HAIR: Ramp = [0x7a6c78, 0xa3949d, 0xbfb0b6, 0xcfc3c6, 0xddd3d2];
+/** The harness: worn blue-green leather. */
+const STRAP = 0x4f7f90;
 
 // ---- sculpting helpers ------------------------------------------------------------------------
 type P2 = readonly [number, number];
@@ -191,12 +193,11 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
   const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane ?? HAIR, n = (s: string) => `${name}.${s}`;
   const carry = CARRY[gait === 'charge' ? 'charge' : 'proud'], skin = skinOf(carry);
   const dark = mix(coat[0], coat[1], 0.45), hoofC = mix(coat[0], 0x4a3d44, 0.45);
-  const step = (v: number, q = 7) => Math.round(clamp(v) * q) / q;
+  const sock = mix(coat[2], coat[1], 0.35);
   /** The coat, in standing-pose coordinates so the colour runs on across every joint. */
   const hide = (x: number, y: number, z: number) => {
-    const low = step((46 - y) / 40) * 0.75, joint = step(1 - Math.min(Math.abs(y - 36), Math.abs(y - 13) * 1.2) / 6) * 0.25;
-    const top = step((y - 70) / 45 + (noise(x / 14, y / 14, z / 14) - 0.5) * 0.7);
-    return y < 52 ? mix(mix(coat[2], coat[1], low), dark, joint) : mix(coat[2], coat[3], top);
+    // One flat coat, darkening once below the knee along a brushed edge.
+    return y < 30 + 5 * noise(x / 3, z / 3) ? sock : coat[3];
   };
 
   k.pivot(name, { at, rot, scale, parent });
@@ -214,9 +215,9 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
   const along = (x: number, y: number) => (x - (cw[0] + cb[0]) / 2) * nx + (y - (cw[1] + cb[1]) / 2) * ny;
   const dive = (v: number, q = 0.02) => (v > 0 ? v * v * q : 0);
   const under = (x: number, y: number, z: number) => skin(x, y, z) < -1.5 || (x > 0 ? foreLens(x, y, Math.abs(z) - LEG) : hindLens(x, y, Math.abs(z) - LEG)) < -1.2;
-  part('body', name, BODY, { res: 1.25 }, (c, p) => c.soft(5, () => c.shape([-24, 55, -24, 68, 118, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(-12 - x) + dive(along(x, y)), -23 - x, along(x, y) - 12), p)), 0, under);
-  part('rump', n('body'), LOIN, { res: 1.25 }, (c, p) => c.soft(5, () => c.shape([-60, 62, -24, 0, 112, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(x + 12), x + 1), p)), 0, under);
-  part('neck', n('body'), nape, { res: 1.25 }, (c, p) => c.soft(5, () => c.shape(gait === 'charge' ? [16, 76, -20, 94, 130, 20] : [12, 80, -20, 80, 154, 20], (x, y, z) => Math.max(skin(x, y, z) + dive(-along(x, y)), -12 - along(x, y)), p)), 0, under);
+  part('body', name, BODY, { res: 1 }, (c, p) => c.soft(5, () => c.shape([-24, 55, -24, 68, 118, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(-12 - x) + dive(along(x, y)), -23 - x, along(x, y) - 12), p)), 0, under);
+  part('rump', n('body'), LOIN, { res: 1 }, (c, p) => c.soft(5, () => c.shape([-60, 62, -24, 0, 112, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(x + 12), x + 1), p)), 0, under);
+  part('neck', n('body'), nape, { res: 1 }, (c, p) => c.soft(5, () => c.shape(gait === 'charge' ? [16, 76, -20, 94, 130, 20] : [12, 80, -20, 80, 154, 20], (x, y, z) => Math.max(skin(x, y, z) + dive(-along(x, y)), -12 - along(x, y)), p)), 0, under);
 
   // ---- head
   k.pivot(n('poll'), { group: name, parent: n('neck'), at: [carry.poll[0] - nape[0], carry.poll[1] - nape[1], 0], rot: [0, 0, carry.head] });
@@ -224,16 +225,16 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
 
   // ---- hair
   const charge = gait === 'charge', wind = o.wind ?? (charge ? 6 : 2), P0 = carry.poll;
-  k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.5, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1, 3.4, 1.6], cycles: wind, waves: 0.8 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
+  k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.1, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1.5, 6.5, 2.4], cycles: wind, waves: 0.7 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
     // Root line along the crest.
-    const N = 9, locks: number[][] = [];
+    const N = 7, locks: number[][] = [];
     for (let i = 0; i < N; i++) {
       const u = i / (N - 1), x = 30 + (P0[0] - 34) * u, y = (charge ? 109.5 : 112) + (P0[1] - (charge ? 104 : 106)) * (charge ? u ** 0.8 : u ** 0.9) - 1;
       locks.push([x, y, (charge ? 26 : 13) + 9 * noise(i * 3.1, 2), charge ? 7 + 5 * noise(i * 2.3, 7) : -9, (i % 3 - 1) * 4, [3, 1, 2][i % 3]]);
     }
     flames(c, locks, mane);
   }));
-  k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.5, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [1.5, 6, 4], cycles: wind, waves: 1 } }, (c) => c.soft(1.5, () => {
+  k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.1, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [2, 11, 5], cycles: wind, waves: 0.8 } }, (c) => c.soft(1.5, () => {
     for (const [z, l, lift, tone] of [[0, 66, 0, 2], [-3.4, 56, -7, 1], [3.4, 60, 6, 3], [1.5, 50, -12, 1], [-1.5, 54, 11, 3]]) c.tube(charge
       ? [[3, 1, 0], [-10, 6 + lift * 0.2, z], [-l * 0.5, 6 + lift * 0.7, z * 1.4], [-l * 0.8, 1 + lift, z * 1.5], [-l, 5 + lift * 1.5, z]]
       : [[3, 1, 0], [-8, 1, z * 0.6], [-13 - lift * 0.3, -18, z], [-12 - lift * 0.4, -l * 0.7, z * 1.4], [-15 - lift * 0.4, -l, z]], [3, 4.6, 5, 3.4, 0.4], mane[tone]);
@@ -254,14 +255,14 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
     // Buried in the trunk however the leg swings.
     const buried = (p: P2, x: number, y: number, z: number) => [-40, -15, 15, 40].every((a) => { const q = add(p, spin(sub([x, y], p), a)); return skin(q[0], q[1], (z + LEG) * s) < -1.2; });
     const core = (x: number, y: number, z: number, p: P2, r: number, w: number) => egg(x - p[0], y - p[1], z, r, r, w) < -0.9;
-    leg('f1', 'body', S, 1.25, [16, 55, 54, 98], (x, y, z) => joint(foreSkin(x, y, z), x, y, z, E, 0, -1, 8.4, 7.2), (x, y, z) => core(x, y, z, E, 8.4, 7.2) || buried(S, x, y, z));
-    leg('f2', `f1${side}`, E, 1.5, [16, 26, 44, 76], (x, y, z) => joint(joint(foreSkin(x, y, z), x, y, z, E, 0, 1, 8.4, 7.2), x, y, z, K, 0, -1, 4.6, 4.7, 0.06, 5), (x, y, z) => core(x, y, z, E, 8.4, 7.2) || core(x, y, z, K, 4.6, 4.7));
-    leg('f3', `f2${side}`, K, 1.5, [24, 5, 40, 42], (x, y, z) => joint(joint(foreSkin(x, y, z), x, y, z, K, 0, 1, 4.6, 4.7, 0.06, 5), x, y, z, F, 0, -1, 3.9, 3.9, 0.08, 4), (x, y, z) => core(x, y, z, K, 4.6, 4.7) || core(x, y, z, F, 3.9, 3.9));
-    leg('f4', `f3${side}`, F, 1.5, [24, 0, 48, 18], (x, y, z) => joint(foreSkin(x, y, z), x, y, z, F, 0, 1, 3.9, 3.9, 0.08, 4), (x, y, z) => core(x, y, z, F, 3.9, 3.9), (c) => hoof(c, 44.6, zl));
-    leg('h1', 'rump', H, 1.25, [-60, 50, -10, 108], (x, y, z) => joint(hindSkin(x, y, z), x, y, z, Q, -0.36, -0.93, 9.4, 7.8, 0.02, 9), (x, y, z) => core(x, y, z, Q, 9.4, 7.8) || buried(H, x, y, z));
-    leg('h2', `h1${side}`, Q, 1.5, [-56, 34, -14, 78], (x, y, z) => joint(joint(hindSkin(x, y, z), x, y, z, Q, 0.36, 0.93, 9.4, 7.8, 0.02, 9), x, y, z, J, -0.3, -0.95, 4.4, 4.5, 0.06, 5), (x, y, z) => core(x, y, z, Q, 9.4, 7.8) || core(x, y, z, J, 4.4, 4.5));
-    leg('h3', `h2${side}`, J, 1.5, [-56, 5, -36, 54], (x, y, z) => joint(joint(hindSkin(x, y, z), x, y, z, J, 0.3, 0.95, 4.4, 4.5, 0.06, 5), x, y, z, G, 0, -1, 4, 4, 0.08, 4), (x, y, z) => core(x, y, z, J, 4.4, 4.5) || core(x, y, z, G, 4, 4));
-    leg('h4', `h3${side}`, G, 1.5, [-54, 0, -30, 18], (x, y, z) => joint(hindSkin(x, y, z), x, y, z, G, 0, 1, 4, 4, 0.08, 4), (x, y, z) => core(x, y, z, G, 4, 4), (c) => hoof(c, -33.6, zl));
+    leg('f1', 'body', S, 1, [16, 55, 54, 98], (x, y, z) => joint(foreSkin(x, y, z), x, y, z, E, 0, -1, 8.4, 7.2), (x, y, z) => core(x, y, z, E, 8.4, 7.2) || buried(S, x, y, z));
+    leg('f2', `f1${side}`, E, 1.25, [16, 26, 44, 76], (x, y, z) => joint(joint(foreSkin(x, y, z), x, y, z, E, 0, 1, 8.4, 7.2), x, y, z, K, 0, -1, 4.6, 4.7, 0.06, 5), (x, y, z) => core(x, y, z, E, 8.4, 7.2) || core(x, y, z, K, 4.6, 4.7));
+    leg('f3', `f2${side}`, K, 1.25, [24, 5, 40, 42], (x, y, z) => joint(joint(foreSkin(x, y, z), x, y, z, K, 0, 1, 4.6, 4.7, 0.06, 5), x, y, z, F, 0, -1, 3.9, 3.9, 0.08, 4), (x, y, z) => core(x, y, z, K, 4.6, 4.7) || core(x, y, z, F, 3.9, 3.9));
+    leg('f4', `f3${side}`, F, 1.25, [24, 0, 48, 18], (x, y, z) => joint(foreSkin(x, y, z), x, y, z, F, 0, 1, 3.9, 3.9, 0.08, 4), (x, y, z) => core(x, y, z, F, 3.9, 3.9), (c) => hoof(c, 44.6, zl));
+    leg('h1', 'rump', H, 1, [-60, 50, -10, 108], (x, y, z) => joint(hindSkin(x, y, z), x, y, z, Q, -0.36, -0.93, 9.4, 7.8, 0.02, 9), (x, y, z) => core(x, y, z, Q, 9.4, 7.8) || buried(H, x, y, z));
+    leg('h2', `h1${side}`, Q, 1.25, [-56, 34, -14, 78], (x, y, z) => joint(joint(hindSkin(x, y, z), x, y, z, Q, 0.36, 0.93, 9.4, 7.8, 0.02, 9), x, y, z, J, -0.3, -0.95, 4.4, 4.5, 0.06, 5), (x, y, z) => core(x, y, z, Q, 9.4, 7.8) || core(x, y, z, J, 4.4, 4.5));
+    leg('h3', `h2${side}`, J, 1.25, [-56, 5, -36, 54], (x, y, z) => joint(joint(hindSkin(x, y, z), x, y, z, J, 0.3, 0.95, 4.4, 4.5, 0.06, 5), x, y, z, G, 0, -1, 4, 4, 0.08, 4), (x, y, z) => core(x, y, z, J, 4.4, 4.5) || core(x, y, z, G, 4, 4));
+    leg('h4', `h3${side}`, G, 1.25, [-54, 0, -30, 18], (x, y, z) => joint(hindSkin(x, y, z), x, y, z, G, 0, 1, 4, 4, 0.08, 4), (x, y, z) => core(x, y, z, G, 4, 4), (c) => hoof(c, -33.6, zl));
   }
   k.pivot(n('seat'), { parent: n('body'), at: [2 - BODY[0], 104 - BODY[1], 0] });
 }
@@ -290,31 +291,30 @@ const headSkin = (open: number): Sdf => {
 
 function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }): void {
   const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name };
-  const c0 = (x: number, _y: number, _z: number) => mix(coat[3], dark, (Math.round(clamp((x - 25) / 15) * 8) / 8) * 0.75);
-  k.clay(n('head'), { ...base, parent: n('poll'), res: 2, soft: 2 }, (c) => {
+  const c0 = (x: number) => (x > 34 ? mix(coat[2], dark, 0.45) : coat[3]);
+  k.clay(n('head'), { ...base, parent: n('poll'), res: 1.6, soft: 2 }, (c) => {
     c.soft(3, () => c.shape([-8, -17, -10, 43, 13, 10], f, c0));
     c.soft(0.8, () => c.cut(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.6 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.3, 1.3, 1.7], 0)); }));
     c.tint(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.2 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.6, 1.6, 2], 0x3a1a2a)); });
     // Between the lips: the dark of the mouth and a row of teeth.
     c.ball(29, -5.6, 0, [8, 2.4, 3.6], (_x, y) => (y > -4.6 ? 0xf6ecd4 : 0x7c2434));
     if (harness !== 'none') {
-      const strap = 0x2f6f8c, stud = 0xe8bc4c;
+      const strap = STRAP;
       // Straps are a second skin a little proud of the head.
       const belt = (box: number[], on: (x: number, y: number, z: number) => number, paint: Paint) => c.shape([box[0], box[1], -11, box[2], box[3], 11], (x, y, z) => Math.max(f(x, y, z) - 1.3, on(x, y, z)), paint);
       belt([21, -14, 27, 10], (x) => Math.abs(x - 24) - 1.3, strap);
       belt([-2, -14, 6, 13], (x, y) => Math.abs(x - 2 - (y + 4) * -0.12) - 1.3, strap);
       belt([2, 2, 26, 8], (x, y) => Math.abs(y - 2.4 + (x - 3) * 0.12) - 1.1, strap);
-      belt([24, -8, 37, 0], (x, y) => Math.abs(y + 3.6 + (x - 24) * 0.1) - 1.1, strap);
-      c.metal(() => { for (const s of [1, -1]) { c.ball(35.6, -5.2, 5.6 * s, [2.2, 2.2, 1.2], stud); c.ball(24, 0.2, 5.8 * s, [1.7, 1.7, 1.2], stud); } });
-      for (const s of [1, -1]) c.ball(3, 2.4, 8 * s, [2.5, 2.5, 1.4], 0xc4283a);
+      // A red heart where the straps cross, and the ring of the bit.
+      c.mirrorZ(() => { c.at([3, 2.6, 7.4], [0, 0, 20], () => c.prism([[0, -3.8], [3.2, 0.2], [2.6, 2.6], [1, 2.8], [0, 1.6], [-1, 2.8], [-2.6, 2.6], [-3.2, 0.2]], 'z', -1.6, 1.2, 0xc4283a, 0.3)); c.ring(33.6, -5.6, 5.6, 2, 0.6, 'z', strap); });
     }
     // Eye: an almond under a dark lash, a sliver of white at the back.
     for (const s of [1, -1]) c.at([12.8, 4, 8 * s], [0, 6 * s, -12], () => {
-      c.tint(() => c.ball(0, 0.2, 0, [3.6, 2.2, 1.8], 0x2a1c22));
-      c.gloss(() => { c.ball(0.2, -0.1, -0.5 * s, [2.7, 1.5, 1.1], (x, y) => (x < -1.7 ? 0xe8dcd4 : Math.hypot(x - 0.3, y) < 0.8 ? 0x0f0b10 : 0x4a2a20)); });
+      c.gloss(() => c.ball(1.1, 0.5, 1.35 * s, 0.75, 0xffffff));
+      c.tint(() => c.shape([-3.6, -1.6, -2, 3.4, 2.4, 2], (x, y, z) => Math.max(Math.hypot(x / 3.2, y / 1.5, z / 1.8) - 1, -0.4), (x, y) => (y > 0.75 - Math.abs(x) * 0.12 ? 0x2c1a2a : x < -1.5 ? 0xffffff : 0x2c1a2a)));
     });
   });
-  for (const [side, s] of [['r', 1], ['l', -1]] as const) k.clay(n(`ear${side}`), { ...base, parent: n('poll'), at: [0.6, 7.6, 3.9 * s], rot: [18 * s, -14 * s, o.ears], res: 2, soft: 1 }, (c) => {
+  for (const [side, s] of [['r', 1], ['l', -1]] as const) k.clay(n(`ear${side}`), { ...base, parent: n('poll'), at: [0.6, 7.6, 3.9 * s], rot: [18 * s, -14 * s, o.ears], res: 1.5, soft: 1 }, (c) => {
     // A curled leaf, open to the front and outside.
     const leaf: Sdf = (x, y, z) => { const u = clamp(y / 10.5), r = 2.5 * Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.2 + u * 0.8))) * (1 - u * 0.35); return Math.max(Math.sqrt(x * x + z * z) - r, y - 10.5, -1 - y) * 0.75; };
     c.shape([-3.2, -1, -3.2, 3.2, 10.6, 3.2], (x, y, z) => Math.max(leaf(x, y, z), -(leaf((x - 1) * 1.35, y * 1.05 - 0.6, z * 1.35) + 0.2)), (x, _y, z) => (Math.hypot(x - 0.9, z) < 2 && x > -0.6 ? mix(coat[1], 0xb98a8c, 0.4) : coat[2]));
@@ -325,48 +325,48 @@ function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, ha
 
 /** Hair in flame-shaped locks that stream toward −x. Each: root, length, lift, z, tone. */
 const flames = (c: Clay, locks: readonly (readonly number[])[], ramp: Ramp) => c.soft(0.8, () => {
-  for (const [x, y, l, up, z, tone] of locks) c.tube([[x, y, z * 0.4], [x - l * 0.28, y + up * 0.7, z * 0.8], [x - l * 0.62, y + up * 0.72, z], [x - l, y + up * 1.5, z * 1.1]], [2.6, 3.6, 2.6, 0.3], ramp[tone]);
+  for (const [x, y, l, up, z, tone] of locks) c.tube([[x, y, z * 0.4], [x - l * 0.28, y + up * 0.7, z * 0.8], [x - l * 0.62, y + up * 0.72, z], [x - l, y + up * 1.5, z * 1.1]], [3.4, 4.8, 3.4, 0.3], ramp[tone]);
 });
 
 
 function tack(k: Kit, name: string, skin: Sdf, nape: P2, poll: P2, style: 'swords' | 'plain'): void {
-  const n = (s: string) => `${name}.${s}`, base = { group: name, soft: 1, res: 1.5 }, rich = style === 'swords';
-  const cloth = rich ? 0x7cc0d6 : 0x8a4a34, hem = 0xe8bc4c, strap = rich ? 0x2f6f8c : 0x5a3424, red = 0xc4283a;
+  const n = (s: string) => `${name}.${s}`, base = { group: name, soft: 0.8, res: 1.3 }, rich = style === 'swords';
+  const cloth = 0x8fcbe0, strap = rich ? STRAP : 0x5a3424, red = 0xc4283a, dark = 0x2b2f42;
   // The shoulder swells out past the trunk; cloth has to lie over both.
   const over: Sdf = (x, y, z) => Math.min(skin(x, y, z), x > 0 ? foreLens(x, y, Math.abs(z) - LEG) : 99);
-  const body = (id: string, draw: (c: Clay) => void) => k.clay(n(id), { ...base, parent: n('body') }, (c) => c.at([-BODY[0], -BODY[1], 0], 0, () => draw(c)));
-  body('breast', (c) => {
-    // A scalloped cloth across the breast, sewn with butterflies.
-    const low = (x: number) => 70 + (60 - x) * 0.16 - 3.4 * Math.abs(Math.sin(x * 0.33));
-    c.shape([16, 58, -28, 64, 100, 28], (x, y, z) => Math.max(over(x, y, z) - 3.2, low(x) - y, y - (92 - (x - 20) * 0.12), 20 - x), (x, y) => {
-      return y < low(x) + 2 || y > 90 - (x - 20) * 0.12 ? hem : cloth;
-    });
-    if (!rich) return;
-    // Butterflies sewn on, wings spread, and red tassels along the hem.
-    const out = (x: number, y: number) => { let z = 30; while (z > 2 && over(x, y, z) > 2.8) z -= 0.4; return z; };
+  const body = (id: string, draw: (c: Clay) => void) => { k.clay(n(id), { ...base, parent: n('body') }, (c) => c.at([-BODY[0], -BODY[1], 0], 0, () => draw(c))); trim(k, (x, y, z) => over(x + BODY[0], y + BODY[1], z) < 0.4); };
+  if (rich) body('breast', (c) => {
+    // A pale blue band across the breast, sewn with butterflies, red tongues of cloth hanging from it.
+    const mid = (x: number) => 78 + (x - 40) * 0.1 + ((x - 40) / 22) ** 2 * 5;
+    c.shape([12, 56, -28, 64, 104, 28], (x, y, z) => Math.max(over(x, y, z) - 2.4, Math.abs(y - mid(x)) - 7, 14 - x), cloth);
+    const out = (x: number, y: number) => { let z = 30; while (z > 2 && over(x, y, z) > 2.2) z -= 0.4; return z; };
     for (const s of [1, -1]) {
-      for (const [x, y] of [[53, 81], [40.5, 79], [28, 82]]) {
-        const z = out(x, y), turn = Math.atan2(over(x + 1, y, z) - over(x - 1, y, z), over(x, y, z + 1) - over(x, y, z - 1)) / RAD;
+      for (const x of [53, 40, 27]) {
+        const y = mid(x), z = out(x, y), turn = Math.atan2(over(x + 1, y, z) - over(x - 1, y, z), over(x, y, z + 1) - over(x, y, z - 1)) / RAD;
+        // Two pairs of wings and a dark body, cut flat.
         c.at([x, y, z * s], [0, turn * s, 0], () => {
-          for (const e of [1, -1]) { c.ball(3.1 * e, 1.7, 0.4 * s, [3, 2.5, 1.3], 0xffd23a); c.ball(2.4 * e, -2.1, 0.4 * s, [2, 1.8, 1.3], 0xf08a2c); }
-          c.ball(0, 0, 0.9 * s, [0.95, 3.8, 1.4], 0x3a1a2a);
+          for (const e of [1, -1]) c.prism([[0.4 * e, 0.6], [4.6 * e, 4.8], [5.4 * e, 1.2], [2 * e, -0.4], [4 * e, -4.2], [0.6 * e, -2.6]], 'z', -1.4, 1.4, 0xf4d23c, 0.2);
+          c.limb([0, -3.2, 0.7 * s], [0, 3.4, 0.7 * s], 0.7, 0.7, dark);
         });
       }
-      for (const x of [24, 34, 44]) { const y = low(x) + 1, z = out(x, y) + 0.6; c.limb([x, y, z * s], [x - 1.6, y - 6, z * s], 1.1, 1.9, red); }
+      for (const x of [46.5, 33.5]) { const y = mid(x) - 6.6, z = out(x, y) - 0.4; c.at([x, y, z * s], 0, () => c.prism([[-3.4, 1], [3.4, 1], [2.4, -5], [-1.6, -9.5]], 'z', -1, 1.2, red, 0.2)); }
     }
   });
   body('saddle', (c) => {
-    c.shape([-24, 60, -28, 22, 114, 28], (x, y, z) => Math.max(over(x, y, z) - 1.8, 74 + Math.abs(x) * 0.12 - y, Math.abs(x + 1) - 19), (x, y) => {
-      const e = Math.min(19 - Math.abs(x + 1), y - 74 - Math.abs(x) * 0.12), u = Math.abs((((x + 1) % 9) + 13.5) % 9 - 4.5), v = Math.abs((((y - 85) % 9) + 13.5) % 9 - 4.5);
-      return e < 2.6 ? hem : e > 4 && e < 5.4 ? (rich ? 0x5f93c4 : 0xb0523c) : e > 6.5 && u + v < 1.9 ? hem : rich ? 0x2c4f86 : 0x7a2c30;
-    });
-    c.shape([-4, 56, -28, 4, 80, 28], (x, y, z) => Math.max(over(x, y, z) - 1.2, Math.abs(x) - 2), strap);
-    c.soft(2, () => { c.limb([14, 108, -7], [14, 108, 7], 3.4, 3.4, 0x7a3a26); c.limb([13, 113, -4], [13, 113, 4], 2.6, 2.6, 0x7a3a26); c.limb([-18, 108, -8], [-18, 108, 8], 3.2, 3.2, 0x7a3a26); c.limb([-20, 114, -5], [-20, 114, 5], 2.8, 2.8, 0x7a3a26); });
+    // A plain dark saddle with a pale rim, and a triple girth.
+    const edge = (x: number, y: number) => Math.max(Math.abs(x + 2) - 15 + Math.max(0, 92 - y) * 0.45, 84 - y);
+    c.shape([-24, 60, -28, 22, 116, 28], (x, y, z) => Math.max(over(x, y, z) - 2.2, edge(x, y)), (x, y) => (edge(x, y) > -2.4 && y < 104 ? cloth : dark));
+    c.soft(1.5, () => { c.plate([[104, 5, 8], [113, 3, 6]], dark, { n: 6 }); c.at([-17, 104, 0], [0, 0, 14], () => c.plate([[0, 4, 9], [10, 2, 7]], dark, { n: 6 })); });
+    for (const x of [-9, -2, 5]) c.shape([x - 2, 54, -28, x + 2, 92, 28], (a, y, z) => Math.max(over(a, y, z) - 1, Math.abs(a - x) - 1.5), strap);
   });
-  k.clay(n('crupper'), { ...base, parent: n('rump') }, (c) => c.at([-LOIN[0], -LOIN[1], 0], 0, () => c.shape([-60, 70, -28, -14, 114, 28], (x, y, z) => Math.max(Math.min(skin(x, y, z), hindLens(x, y, Math.abs(z) - LEG)) - 1.3, Math.abs(y - 91 + (x + 14) * -0.12) - 1.7), (x) => (((x * 0.17) % 1) + 1) % 1 < 0.3 ? hem : strap)));
-  // Reins: from the bit, along the neck, to the rider's hand.
+  // Reins: one plain, one broad and scalloped, from the bit along the neck to the rider's hand.
   k.clay(n('reins'), { ...base, parent: n('neck') }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
-    for (const s of [1, -1]) c.tube([[poll[0] + 30, poll[1] - 17, 6 * s], [poll[0] + 6, poll[1] - 25, 10.5 * s], [54, 96, 15 * s], [32, 108, 13 * s], [22, 117, 6 * s]], [1.5, 1.7, 1.7, 1.5], (x) => (((x * 0.16) % 1) + 1) % 1 < 0.28 ? hem : strap);
+    for (const s of [1, -1]) {
+      c.tube([[poll[0] + 30, poll[1] - 17, 6 * s], [poll[0] + 6, poll[1] - 20, 9.5 * s], [54, 101, 13.5 * s], [32, 110, 12 * s], [22, 117, 6 * s]], 1, strap);
+      if (!rich) continue;
+      const P: V3[] = [[poll[0] + 28, poll[1] - 20, 7 * s], [poll[0] + 4, poll[1] - 28, 11 * s], [54, 94, 16 * s], [34, 105, 14.5 * s], [23, 115, 7 * s]];
+      c.sheet((u, v) => { const q = curve(P, v * 4); return [q[0] - (u - 0.5) * 2, q[1] + (u - 0.5) * 6.5, q[2]]; }, (u, v) => (u < 0.42 - 0.42 * Math.abs(Math.sin(v * 31)) ? 0 : 1.2), strap);
+    }
   }));
 }
 
@@ -417,13 +417,13 @@ export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { stri
   const n = (s: string) => `${name}.${s}`, st = o.strides ?? (gait === 'charge' ? 6 : 3), u = t * st;
   let by = 0, bx = 0, pitch = 0, loin = 0, feet: { T: P2; a: number }[]; // r fore, l fore, r hind, l hind
   if (gait === 'charge') {
-    by = 3 + 4.5 * osc(u, 1, 0.25 - 0.82) - 1 * osc(u, 2, 0.1);
-    pitch = 5.5 * osc(u, 1, 0.25 - 0.14);
-    loin = 9 * osc(u, 1, 0.25 - 0.86);
+    by = 3 + 6.5 * osc(u, 1, 0.25 - 0.82) - 1 * osc(u, 2, 0.1);
+    pitch = 7.5 * osc(u, 1, 0.25 - 0.14);
+    loin = 12 * osc(u, 1, 0.25 - 0.86);
     const f = (c: (t: number) => number[], p: number, b: P2) => { const [x, y, a] = c(u - p); return { T: [b[0] + x, y] as P2, a }; };
     feet = [f(GALLOP_F, 0.47, F), f(GALLOP_F, 0.38, F), f(GALLOP_H, 0.07, G), f(GALLOP_H, 0, G)];
-    r.turn(n('neck'), 0, 0, -0.7 * pitch - 3 * osc(u, 1, 0.25 - 0.4));
-    r.turn(n('poll'), 0, 0, -0.2 * pitch + 3 * osc(u, 1, 0.25 - 0.36));
+    r.turn(n('neck'), 0, 0, -0.75 * pitch - 6.5 * osc(u, 1, 0.25 - 0.4));
+    r.turn(n('poll'), 0, 0, -0.2 * pitch + 6 * osc(u, 1, 0.25 - 0.32));
   } else {
     feet = [{ T: F, a: 0 }, { T: F, a: 0 }, { T: G, a: 0 }, { T: G, a: 0 }];
   }

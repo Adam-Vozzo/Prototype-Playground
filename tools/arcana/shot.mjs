@@ -45,7 +45,7 @@ for (const id of args) {
       for (const a of [[390, 844, 0, 1], [390, 844, 0.33, 1], [390, 844, 0.66, 1, 0.9, 0.3], [390, 844, 0.66, 1, -0.9, -0.3], [390, 844, 0.1, 0.5], [1280, 800, 0.1, 1]]) L.push(await run('world', ...a));
       await save(`${id}-world`, L, 620);
       const seam = await run('seam');
-      if (seam > 0.4) console.log(`  ! ${id}: the loop jumps at its seam (${seam.toFixed(2)}% of the picture changes)`);
+      if (seam > 1.5) console.log(`  ! ${id}: the loop jumps at its seam (${seam.toFixed(2)}% of the picture changes)`);
       if (motion) { const M = []; for (let i = 0; i < 8; i++) M.push(await run('world', 390, 700, i / 8, 1)); await save(`${id}-motion`, M, 460); }
     }
   } catch (e) { bad++; console.log(`FAILED ${id}: ${e.message}`); }

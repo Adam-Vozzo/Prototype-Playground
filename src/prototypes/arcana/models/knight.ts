@@ -1,234 +1,196 @@
-/** Plate armour in the manner of the Knight of Swords: scalloped shoulders, raised visor, red plume and cape. */
-import type { Clay, V3 } from '../engine/clay';
-import { curve } from '../engine/clay';
-import { R, mix } from '../engine/color';
+/**
+ * Plate armour for every armed figure in the deck. Drawn from the Knight of Swords: open helm with its visor
+ * thrown up like a beak, one fluted shell on the shoulder, long plain greaves, pointed shoes, red surcoat
+ * with grey-blue birds. Big flat planes and very few marks: steel is white, steel blue and near black.
+ */
+import type { Clay, P2, V3 } from '../engine/clay';
+import { curve, facet, poly } from '../engine/clay';
+import { mix } from '../engine/color';
 import { defineScene, wave, type Kit, type Rig } from '../engine/kit';
-import { hand, head, skeleton, type Face, type Pose } from './figure';
+import { skeleton, type Pose } from './figure';
 import { sword } from './props';
 
 export interface Plate {
-  steel?: number; trim?: number;
-  /** Surcoat and its lining. */
-  cloth?: number; clothDark?: number;
-  /** Little figures woven into the surcoat. */
-  charge?: number;
+  steel?: number;
+  /** Surcoat, and the birds on it. */
+  cloth?: number; charge?: number;
   cape?: number; lining?: number;
   plume?: number;
-  face?: Face;
   /** Sleeve on the rein arm. */
   sleeve?: number;
+  skin?: number;
 }
+type Look = Required<Plate>;
+const DARK = 0x2b2f42;
 
-/** Swallows in flight, the suit's sign of air and mind. o = body, x = shade. Alternate rows fly the other way. */
-const SWALLOW = [
-  '..o.......o..',
-  '..oo.....oo..',
-  '...ooo.ooox..',
-  '....ooooox...',
-  '.oo..oooo....',
-  '.*oooooooo...',
-  '..oooooooooo.',
-  '....xxxx..ooo',
-  '...........oo',
-];
-const birdsOn = (base: number, ink: number, eye: number) => (u: number, v: number): number => {
-  const row = Math.floor(v), a = u + (row & 1) * 0.5, f = a - Math.floor(a), x = Math.floor((row & 1 ? 1 - f : f) * 17) - 2, y = 10 - Math.floor((v - row) * 13);
-  const c = SWALLOW[y]?.[x];
-  return c === 'o' ? ink : c === 'x' ? mix(ink, 0x101828, 0.35) : c === '*' ? eye : base;
-};
+/** A bird on the wing, 13 long, flying toward +u. */
+const BIRD = poly([[6.4, 0.8], [4.8, 2.5], [2.6, 2.1], [1.2, 5.2], [-2.6, 8.4], [-1.6, 4.6], [-2.2, 1.6], [-7.4, 2.8], [-5.8, 0.8], [-7, -1], [-1.6, -1.4], [3, -1]]);
+/** Paint for cloth with a few birds on the sides: [z, y, size, climb in degrees]. */
+const flock = (base: number, ink: number, at: readonly (readonly number[])[]) => (x: number, y: number, z: number): number => (Math.abs(x) > 3 && at.some(([a, b, k, t]) => {
+  const u = (z - a) / k, v = (y - b) / k, C = Math.cos(t / 57.3), S = Math.sin(t / 57.3);
+  return BIRD(u * C + v * S, v * C - u * S) < 0;
+}) ? ink : base);
 
-function torso(c: Clay, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim, cloth, clothDark, charge } = p, birds = birdsOn(cloth, charge, trim);
-  const coat = (x: number, y: number, z: number) => birds((Math.atan2(x, z) / Math.PI) * 3.5 + 0.25, y / 7.2 + 0.42);
-  c.lathe(0, 0, 0, [[-6, 10.8], [0, 9.6], [6, 9.6], [14, 11.6], [22, 12.2], [28, 10.6], [32, 6.5]], coat, { sz: 0.8, r: 0.3 });
-  c.metal(() => {
-    // Breastplate with a keel, then three hip lames under the belt.
-    c.soft(2.5, () => { c.lathe(0, 0, 0.6, [[14, 11.4], [20, 12.8], [27, 11.4], [32.5, 6.6]], steel, { sz: 0.84, r: 0.4 }); c.limb([0, 14, 9.0], [0, 27, 9.6], 0.8, 1.2, steel); });
-    c.cut(() => { for (const y of [17.2, 18.3]) c.ring(0, y, 0.6, 13.5, 0.35, 'y', 0); });
-    c.lathe(0, 0, 0.6, [[13.2, 11.7], [14.6, 11.9]], trim, { sz: 0.84, r: 0.35 });
-    c.lathe(0, 0, 0, [[2.6, 10.5], [5.2, 10.5]], trim, { sz: 0.8, r: 0.4 });
-    c.ball(0, 3.9, 8.6, [2.1, 2.1, 1], trim);
-    for (let i = 0; i < 2; i++) c.lathe(0, 2.2 - i * 2.7, 0, [[-2.9, 12.0 + i * 1.0], [0, 10.7 + i * 0.95]], steel, { sz: 0.84, r: 0.25 });
-    c.lathe(0, -3.2, 0, [[-0.7, 13.1], [0.3, 12.8]], trim, { sz: 0.84, r: 0.3 });
-    c.lathe(0, 0, -0.4, [[31, 7.4], [34, 5.4], [37.4, 5.0], [38, 5.5]], steel, { sz: 0.95, r: 0.3 });
-    c.ring(0, 38, -0.4, 5.3, 0.55, 'y', trim);
+/** The face: a profile cut from a few planes. Hard brow, straight nose, jaw set. `cry` drops the jaw. Origin at the base of the skull, nose toward +z. */
+function face(c: Clay, skin: number, cry: boolean): void {
+  const j = cry ? 2.2 : 0;
+  c.profile([[-4, 13.5], [4, 14.5], [5.9, 12.6], [6.3, 10.8], [5.4, 9.5], [5.8, 5.9], [6.6, 5.3], [6.0, 4.5], [6.4 - j * 0.4, 3.8 - j], [5.5 - j * 0.4, 2.9 - j], [6.1 - j * 0.6, 0.4 - j], [4.6 - j * 0.6, -0.9 - j], [0.4, 1 - j * 0.5], [-1.4, -6], [-5, -6]],
+    (x, z) => Math.max(Math.abs(x) - 5, (Math.abs(x) - 5.2 + (z - 0.6) * 0.62) * 0.85), skin);
+  c.profile([[4.4, 11], [6.2, 10.9], [8.9, 6.8], [8.4, 5.8], [4.8, 5.6]], (x) => Math.abs(x) - 0.9, skin);
+  if (cry) c.cut(() => c.profile([[8, 5], [8, 0.9], [3.2, 2.3], [3.6, 4]], (x) => Math.abs(x) - 9, 0x4a1826, 0));
+  // One slanted stroke for the brow, a slit of eye under it, one for the mouth.
+  const stroke = (p: P2[], col: number) => c.profile(p, (x) => Math.abs(x) - 6, col, 0);
+  c.tint(() => {
+    stroke([[6.8, 8.7], [6.6, 10.2], [1.6, 11.6], [1.4, 10.3]], DARK);
+    stroke([[5.2, 7.3], [5.2, 8.4], [2.8, 8.7], [3.2, 7.4]], DARK);
+    if (!cry) stroke([[7, 4.2], [7, 4.9], [3.4, 4.3], [2.8, 3.5]], 0x5a2030);
   });
-  c.limb([0, 28, 0], [0, 36, -0.8], 6, 3.4, clothDark);
 }
 
-function shoulder(c: Clay, s: 1 | -1, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim, sleeve } = p;
+function helm(c: Clay, { steel }: Look): void {
   c.metal(() => {
-    // A fluted shell over the shoulder. Carved before the arm goes in, so the arm stays whole.
-    c.ball(0.6 * s, 0.6, 0, [6.9, 7.0, 7.2], steel);
-    c.cut(() => { c.box(0, -9.6, 0, 20, 10, 20, 0.5, 0); for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.7; c.limb([5.4 * s, 4.6, 0], [(1.6 + 5.6 * Math.cos(a)) * s, -4.4 + Math.abs(a) * 0.6, 8.2 * Math.sin(a)], 0.2, 0.62, 0); } });
-    c.lathe(0.5 * s, 0, 0, [[-5.0, 7.2], [-3.8, 7.3]], trim, { r: 0.35 });
-    for (let i = 0; i < 2; i++) c.lathe(0.3 * s, -5.2 - i * 2.4, 0, [[-2.5, 6.2 - i * 0.6], [0, 5.9 - i * 0.6]], steel, { r: 0.2 });
-    c.ball(5.8 * s, 3.6, 0, 1.5, trim);
-    if (s < 0) c.limb([0, -4, 0], [0, -17, 0], 4.7, 4.1, steel);
+    c.plate([[2, 7.4, 8.6, 0, -2.4], [9, 7.4, 8.4, 0, -1.4], [14, 6.6, 7.6, 0, -1.4], [17.6, 3.8, 5.2, 0, -2], [19, 0.8, 2.6, 0, -2.6]], steel, { n: 8, turn: 22.5 });
+    // The neck guard kicks out behind.
+    c.plate([[-1.4, 7.6, 7.8, 0, -8.2], [3, 6.9, 7.4, 0, -3.8], [8, 6.6, 7.0, 0, -2.0]], steel, { n: 8, turn: 22.5 });
+    c.cut(() => c.shape([-12, -8, -2, 12, 13, 14], (_x, y, z) => Math.max(1.4 - (y - 4) * 0.22 - z, y - 12.4) * 0.95, DARK));
+    c.cut(() => c.plate([[-6, 5.7, 6.4, 0, -1], [12, 5.7, 6.4, 0, -1]], DARK, { n: 8, turn: 22.5 }));
+    c.at([0, 18, -4.6], [-24, 0, 0], () => c.plate([[0, 1.5, 1.5], [3, 1, 1]], steel));
   });
-  c.limb([0, -1, 0], [0, -19, 0], 4.3, 4.1, s > 0 ? sleeve : 0x3a3f4c);
+}
+/** The visor, up: a peaked lid with its black inside showing under it. Origin at its hinge. */
+function visor(c: Clay, { steel }: Look): void {
+  const wedge = (half: number, tip: number) => (x: number, z: number) => (Math.abs(x) - half + (z / 13) * (half - tip)) * 0.9;
+  c.metal(() => c.profile([[-2.8, -1.4], [-3.4, 4.8], [0.6, 9.4], [13.6, 12.8], [12.8, 10], [1.4, -0.6]], wedge(7.8, 3.4), steel));
+  c.mirror(() => c.at([7.3, 0.9, 0], [0, 0, -90], () => c.plate([[-1, 1.9, 1.9], [0.9, 1.7, 1.7]], DARK)));
+  c.profile([[-1, 0], [1, 7], [12.6, 11.8], [11.6, 6.8], [7.4, 2.6], [3, 0.6]], wedge(6.8, 2.6), DARK);
 }
 
-function forearm(c: Clay, s: 1 | -1, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim, sleeve } = p;
+function torso(c: Clay, p: Look): void {
+  c.plate([[-5, 10.4, 8.2], [2, 8.8, 7.0], [10, 9.8, 7.8], [21, 12.4, 8.8, 0, 0.4], [28, 11.4, 7.4], [33, 5.4, 5.2, 0, -0.6]], flock(p.cloth, p.charge, [[-4.4, 11, 0.8, 50], [4.5, 20, 0.8, 20]]), { n: 8, turn: 22.5 });
+  c.plate([[1.2, 9.3, 7.5], [3.2, 9.3, 7.5]], DARK, { n: 8, turn: 22.5 });
+  c.limb([0, 30, -0.6], [0, 37, -0.6], 5, 4, 0x6e1a28);
+}
+function shoulder(c: Clay, s: 1 | -1, { steel, sleeve }: Look): void {
+  c.metal(() => {
+    c.plate([[-18.5, 3.6, 3.8], [-8, 4.4, 4.6], [0, 4.6, 4.8]], steel, { turn: 30 });
+    // One scallop shell, fluted from its foot.
+    c.at([1.2 * s, 0.4, 0], [0, 0, -72 * s], () => c.plate([[-1, 8.0, 8.0], [2.6, 7.4, 7.4], [5.6, 3.4, 3.4]], steel, { n: 10 }));
+  });
+  c.tint(() => { for (let i = -2; i <= 2; i++) { const a = i * 0.46; c.limb([8 * s, -4.4 + Math.cos(a) * 3.4, Math.sin(a) * 3.4], [4 * s, -5.6 + Math.cos(a) * 12, Math.sin(a) * 10.5], 0.75, 0.75, DARK); } });
+  if (s > 0) c.plate([[-20, 5.0, 5.2], [-11, 5.0, 5.2], [-8.5, 4.2, 4.4]], sleeve, { turn: 30 });
+}
+function forearm(c: Clay, s: 1 | -1, { steel, sleeve }: Look): void {
   if (s > 0) {
-    // The rein arm: a padded red sleeve gathered at the wrist.
-    c.soft(1.6, () => { c.ball(0, 0, 0, 4.4, sleeve); c.limb([0, -1, 0], [0, -13.5, 0], 4.5, 5.0, (_x, y) => (Math.sin(y * 1.25) > 0.82 ? mix(sleeve, 0x2a0a14, 0.35) : sleeve)); });
-    c.metal(() => c.lathe(0, 0, 0, [[-17.4, 3.5], [-14.6, 5.0]], trim, { r: 0.4 }));
+    c.plate([[-15, 3.4, 3.6], [-12, 5.4, 5.6], [-2, 5.4, 5.6], [2.4, 4.4, 4.6]], sleeve, { turn: 30 });
+    c.plate([[-18.5, 3.4, 3.6], [-14.4, 4.2, 4.4]], DARK, { turn: 30 });
     return;
   }
   c.metal(() => {
-    c.ball(0, 0, 0, [4.7, 4.9, 4.9], steel);
-    c.ring(0, 0, 0, 4.7, 0.55, 'x', trim);
-    c.ball(-3.6, 0.3, -1.5, [1.4, 4.4, 4.6], steel);
-    c.ball(-4.6, 0.3, -1.5, 1.3, trim);
-    c.soft(1, () => c.lathe(0, 0, 0, [[-15, 3.2], [-9, 4.0], [-2, 4.4]], steel, { r: 0.3 }));
-    c.cut(() => { for (const x of [-1.5, 1.5]) c.limb([x, -4, 4.7], [x * 0.7, -13, 3.7], 0.3, 0.25, 0); });
-    c.lathe(0, 0, 0, [[-17.6, 4.0], [-15.2, 3.3]], trim, { r: 0.35 });
+    c.plate([[-15, 3.0, 3.2], [-7, 3.9, 4.1], [0, 4.2, 4.4]], steel, { turn: 30 });
+    c.plate([[-17.6, 4.9, 5.1], [-13.6, 3.2, 3.4]], steel, { turn: 30 });
+    // Elbow: a cop with one point.
+    c.at([0, 0, -1.4], [90, 0, 0], () => c.plate([[-3.4, 4.9, 4.9], [1.4, 4.9, 4.9], [5.6, 0.8, 0.8]], steel, { turn: 30 }));
   });
 }
-
-function thigh(c: Clay, s: 1 | -1, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim, cloth, charge } = p, birds = birdsOn(cloth, charge, trim);
-  c.limb([0, 2, 0], [0, -THIGH_L, 0], 7.0, 4.8, 0x3a3f4c);
+function fist(c: Clay, s: 1 | -1, col: number): void {
+  c.plate([[-7.2, 2.5, 3.1, 0.2 * s], [-5.2, 3.0, 3.6], [-1.6, 2.5, 3.2], [0.6, 1.9, 2.3]], col, { n: 8, turn: 22.5 });
+  c.limb([-1.2 * s, -2.4, 3.2], [-2.6 * s, -4.8, 2.6], 1.1, 0.9, col);
+  c.tint(() => { for (const z of [-1.2, 0.8]) c.limb([-4 * s, -4.4, z], [-1 * s, -7.6, z], 0.3, 0.3, mix(col, 0x5a2430, 0.6)); });
+}
+function thigh(c: Clay, p: Look): void {
+  c.metal(() => c.plate([[-28, 5.0, 5.6, 0, 0.6], [-12, 6.6, 7.2, 0, 0.6], [0, 7.0, 7.4]], p.steel, { turn: 30 }));
+  c.tint(() => { for (let i = 0; i < 3; i++) c.at([0, -17.5 - i * 3.6, 2.4], [-16, 0, 0], () => c.box(0, 0, 2, 20, 1, 9, 0.4, DARK)); });
+  // The surcoat's skirt, cut in broad flaps.
+  c.plate([[-15.5, 10.4, 11.0, 0, -1.6], [-6, 9.0, 9.4, 0, -0.8], [3, 7.6, 7.8]], flock(p.cloth, p.charge, [[-2.6, -7.4, 1, 10]]), { n: 8, turn: 22.5 });
+}
+function shin(c: Clay, { steel }: Look): void {
   c.metal(() => {
-    c.soft(1, () => c.limb([0.4 * s, -3, 1.2], [0, -25, 0.9], 7.3, 5.3, steel));
-    c.cut(() => { for (const x of [-2.6, 0, 2.6]) c.limb([x, -5, 8.6], [x * 0.7, -23, 6.6], 0.4, 0.3, 0); });
-    c.lathe(0, -21, 0.9, [[-1, 5.9], [0.6, 6.0]], trim, { r: 0.35 });
+    c.plate([[-27, 2.7, 3.0], [-20, 3.2, 3.6], [-8, 4.7, 5.3, 0, -0.3], [-1, 4.5, 4.9]], steel, { turn: 30 });
+    c.at([0, 0.4, 0.4], [90, 0, 0], () => c.plate([[-3, 5.4, 5.6], [3, 5.4, 5.6], [8.4, 1, 1.6]], steel, { turn: 30 }));
   });
-  // The surcoat falls over the thigh in pleats, hemmed with gold.
-  c.lathe(0, 0, 0.6, [[-17, 9.6], [-8, 8.9], [2, 7.8]], (x, y, z) => (y < -15.6 ? trim : birds((Math.atan2(x, z) / Math.PI) * 3 + 0.5, y / 7.2 + 0.1)), { folds: [8, 0.16, s, 1.2], r: 0.4 });
 }
-const THIGH_L = 29;
-
-function shin(c: Clay, s: 1 | -1, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim } = p;
+function shoe(c: Clay, { steel }: Look): void {
   c.metal(() => {
-    c.ball(0, 0, 0.8, [5.5, 5.8, 5.9], steel);
-    c.cut(() => { for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.4; c.limb([0, 0, 6.9], [6 * Math.sin(a), 6 * Math.cos(a) * 0.9, 3.2], 0.25, 0.5, 0); } });
-    c.ball(0, -0.2, 6.5, 1.3, trim);
-    c.ball(4.4 * s, 0, -0.8, [1.3, 4.6, 5.2], steel);
-    c.soft(1.5, () => { c.lathe(0, 0, 0, [[-26, 3.3], [-20, 3.6], [-10, 5.0], [-4, 4.7]], steel, { r: 0.3 }); c.ball(0, -10, -1.4, [4.2, 6.4, 4.4], steel); });
-    c.limb([0, -5, 5.0], [0, -25, 3.3], 0.75, 0.5, trim);
-    c.lathe(0, 0, 0, [[-27.4, 4.2], [-25.6, 3.7]], trim, { r: 0.35 });
+    c.profile([[-4.4, -5.2], [-4.2, 1.6], [2.6, 2.2], [9, -1.6], [21, -4.6], [9, -5.4]], (x, z) => (Math.abs(x) - 3.4 + Math.max(0, z - 3) * 0.17) * 0.95, steel);
+    c.limb([0, -0.8, -4], [0, 0.6, -13], 0.9, 0.25, steel);
   });
 }
-
-function sabaton(c: Clay, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim } = p;
-  c.metal(() => {
-    c.soft(2.4, () => { c.ball(0, 0, 0, [3.6, 3.8, 3.9], steel); c.limb([0, -2.6, -1], [0, -3.4, 8], 3.0, 2.6, steel); c.limb([0, -3.4, 8], [0, -2.4, 17], 2.4, 0.5, steel); });
-    c.cut(() => { for (let i = 0; i < 5; i++) c.ring(0, -3.2, 3 + i * 2.5, 3.9 - i * 0.32, 0.32, 'z', 0); });
-    c.limb([0, -1.5, -3.5], [0, -0.6, -9], 0.8, 0.5, trim);
-    c.ring(0, -0.4, -10.6, 1.9, 0.5, 'x', trim);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; c.limb([0, -0.4 + Math.sin(a) * 1.9, -10.6 + Math.cos(a) * 1.9], [0, -0.4 + Math.sin(a) * 3.3, -10.6 + Math.cos(a) * 3.3], 0.5, 0.15, trim); }
-  });
+/** One long plume, swept back and split at the tip like a swallow's tail. */
+function feather(c: Clay, len: number, w: number, col: number): void {
+  const spine: V3[] = [[0, 0, 0], [0, len * 0.17, -len * 0.2], [0, len * 0.2, -len * 0.56], [0, len * 0.36, -len]], dark = mix(col, 0x7a1424, 0.45);
+  c.sheet(facet((u, v) => {
+    const a = (u - 0.5) * 2, b = Math.abs(a), q = curve(spine, v * 3 * (0.66 + (a > 0 ? 0.34 : 0.22) * b)), W = w * (0.2 + 0.8 * Math.sin(1.9 * v ** 0.8));
+    return [q[0] + b * W * 0.4, q[1] + a * W, q[2]];
+  }, 4, 6), 1.2, (u) => (u < 0.5 ? dark : col));
 }
 
-function helm(c: Clay, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim } = p;
-  // Skull with a long neck guard, open at the face.
-  c.metal(() => {
-    c.soft(2.4, () => { c.ball(0, 11.6, -1.4, [7.5, 7.7, 8.6], steel); c.limb([0, 6.5, -4.2], [0, 1.2, -7.0], 6.4, 6.0, steel); c.ball(0, 2.4, -10.6, [5.6, 2.4, 4.4], steel); });
-    c.soft(2, () => c.mirror(() => c.ball(5.6, 5.2, 1.4, [1.7, 4.6, 4.2], steel)));
-    c.soft(0.8, () => c.cut(() => { c.ball(0, 7.4, 8.6, [5.2, 6.6, 7.4], 0); c.limb([0, 5, -1], [0, -9, -1.5], 4.9, 5.6, 0); }));
-    // Comb over the crown.
-    c.tube([[0, 16.5, 5.2], [0, 19.4, 0], [0, 18.0, -6], [0, 11.5, -10.2]], [0.7, 1.05, 1.05, 0.6], trim);
-    c.mirror(() => c.tube([[2.6, 0.2, 4.6], [5.6, 2.2, 4.6], [6.4, 6.6, 4.4]], 0.5, trim));
-  });
-  c.cut(() => c.ball(0, 9.2, 1.4, [5.9, 6.4, 6.6], 0));
-  c.metal(() => c.mirror(() => {
-    c.at([7.9, 11.0, 0.2], 0, () => { c.ball(0, 0, 0, [0.9, 1.3, 1.3], trim); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; c.ball(-0.2, Math.sin(a) * 1.9, Math.cos(a) * 1.9, [0.6, 1.0, 1.0], trim); } });
-    c.limb([0, 17.4, -6.4], [0, 20.4, -8.2], 1.5, 1.1, trim);
-  }));
-}
-
-/** The visor: a pointed beak with sight slits. Origin at its hinge, closed when unrotated. */
-function visor(c: Clay, p: Required<Omit<Plate, 'face'>>): void {
-  const { steel, trim } = p, dark = 0x2a2c3a;
-  c.metal(() => {
-    c.soft(3, () => { c.ball(0, 0.6, 2.0, [8.2, 5.0, 7.8], steel); c.limb([0, 0.4, 7], [0, -0.6, 14.2], 4.2, 0.7, steel); });
-    c.cut(() => { c.box(0, -7.2, 2, 30, 10, 40, 0.5, 0); c.box(0, 2, -6.4, 30, 20, 9, 0.5, 0); });
-    c.soft(1.5, () => c.cut(() => { c.ball(0, -0.6, 1.4, [7.1, 4.3, 6.9], dark); c.limb([0, -1.4, 6], [0, -1.8, 11.6], 3.1, 0.5, dark); }));
-    c.mirror(() => c.cut(() => { c.limb([1.8, 2.7, 9.4], [6.6, 2.4, 5.4], 0.42, 0.42, dark); for (let i = 0; i < 3; i++) c.ball(1.5 + i * 0.9, 0.0, 11.4 - i * 1.3, 0.42, dark); }));
-    c.tube([[-8.0, -2.1, 1.6], [-5.6, -2.2, 7.6], [0, -2.4, 14.0], [5.6, -2.2, 7.6], [8.0, -2.1, 1.6]], 0.5, trim);
-  });
-}
-
-/** One long ostrich feather from the origin back along −z: a quill with soft, notched barbs. */
-function feather(c: Clay, len: number, w: number, lift: number, col: number, bend = 0): void {
-  const spine: V3[] = [[0, 0, 0], [bend * 0.3, lift * 0.8, -len * 0.3], [bend, lift, -len * 0.66], [bend * 1.6, lift * 0.55, -len]];
-  c.sheet((u, v) => {
-    const q = curve(spine, v * 3), a = (u - 0.5) * 2, W = w * (0.18 + 0.82 * Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.04)) ** 0.8), s = Math.abs(a);
-    return [q[0] + a * W * 0.35 + s * s * 1.2, q[1] + a * W - s * W * 0.12, q[2] - s * W * 0.75 - Math.sin(v * 30) * s * 0.6];
-  }, (u, v) => { const a = Math.abs(u - 0.5) * 2, notch = Math.sin(v * 37 + (u > 0.5 ? 1.3 : 0)); return a > 0.62 && notch > 0.55 ? 0 : 1.5 - a * 0.7; },
-  (u, v) => { const a = Math.abs(u - 0.5) * 2, barb = Math.sin(v * 74 - a * 5); return a < 0.1 ? mix(col, 0xf6dca8, 0.6) : barb > 0.55 ? mix(col, 0x3a0a18, 0.16) : mix(col, 0xff9a78, 0.2 * a); });
-}
-
-/** A rider or standing knight in full plate. Joints as in figure.ts, plus `.cape`, `.plume0-2`, `.sword`. */
+/** A rider or standing knight in full plate. Joints as in figure.ts, plus `.visor`, `.plume`, `.cape`, `.sword`. */
 export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; scale?: number; parent?: string; seated?: boolean;
   /** Size of the sword. */
-  sword?: number; group?: string; capeAlong?: V3 } & Plate = {}): void {
-  const p = { steel: 0xaab9c6, trim: 0xdcae48, cloth: R.red[1], clothDark: R.crimson[0], charge: 0x7fb4b4, cape: R.crimson[2], lining: R.crimson[0], plume: 0xe04a30, sleeve: 0xb4342c, ...o };
-  const g = o.group ?? n, part = (joint: string, res: number, draw: (c: Clay) => void, x: object = {}) => k.clay(`${n}.${joint}.s`, { parent: `${n}.${joint}`, group: g, res, ...x }, draw);
+  sword?: number;
+  /** Beats per loop that cape and plume move to. */
+  beats?: number;
+  group?: string; capeAlong?: V3 } & Plate = {}): void {
+  const p: Look = { steel: 0x9fc0d2, cloth: 0xb8323a, charge: 0x8fb0bc, cape: 0xb02a3a, lining: 0x7e1e34, plume: 0xdc3c30, sleeve: 0xd2482f, skin: 0xe09a5e, ...o };
+  const g = o.group ?? n, part = (joint: string, res: number, draw: (c: Clay) => void, x: object = {}) => k.clay(`${n}.${joint}.s`, { parent: `${n}.${joint}`, group: g, res, soft: 0.5, ...x }, draw);
   skeleton(k, n, pose, { at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, seated: o.seated, group: g });
   part('body', 1.7, (c) => torso(c, p));
-  k.clay(`${n}.face`, { parent: `${n}.head`, group: g, res: 2.8 }, (c) => head(c, { mouth: 0.75, mood: -1, eyes: 1, strong: true, skin: 0xe0a87a, ...o.face }));
-  k.clay(`${n}.helm`, { parent: `${n}.head`, group: `${g}.helm`, res: 2.2 }, (c) => helm(c, p));
-  k.clay(`${n}.visor`, { parent: `${n}.head`, at: [0, 12.6, 0.6], rot: [-48, 0, 0], group: `${g}.helm`, res: 2.2 }, (c) => visor(c, p));
+  // Small heads make tall men.
+  k.pivot(`${n}.skull`, { parent: `${n}.head`, at: [0, 1.4, 1], scale: 0.88 });
+  const top = { parent: `${n}.skull`, group: `${g}.helm`, res: 1.7, soft: 0.5 };
+  // Two faces: jaw set, and the battle cry. `cry()` switches them.
+  for (const f of ['face', 'cry']) k.clay(`${n}.${f}`, { ...top, group: g, res: 2.6 }, (c) => face(c, p.skin, f === 'cry'));
+  k.clay(`${n}.helm`, top, (c) => helm(c, p));
+  k.clay(`${n}.visor`, { ...top, at: [0, 11.6, 0] }, (c) => visor(c, p));
   for (const [s, x] of [['L', 1], ['R', -1]] as const) {
-    part(`arm${s}`, 1.8, (c) => shoulder(c, x, p));
-    part(`fore${s}`, 1.8, (c) => forearm(c, x, p));
-    part(`leg${s}`, 1.6, (c) => thigh(c, x, p));
-    part(`shin${s}`, 1.6, (c) => shin(c, x, p));
-    part(`foot${s}`, 1.6, (c) => sabaton(c, p));
+    part(`arm${s}`, 2.2, (c) => shoulder(c, x, p));
+    part(`fore${s}`, 1.6, (c) => forearm(c, x, p));
+    part(`leg${s}`, 1.6, (c) => thigh(c, p));
+    part(`shin${s}`, 1.6, (c) => shin(c, p));
+    part(`foot${s}`, 1.6, (c) => shoe(c, p));
   }
-  part('handR', 2.4, (c) => hand(c, -1, 'grip', 0xe0a87a));
-  part('handL', 2.2, (c) => hand(c, 1, 'grip', 0x6e2a22));
-  k.pivot(`${n}.sword`, { parent: `${n}.handR`, at: [0, -5, 0], rot: [90, 0, 0] });
+  part('handR', 1.8, (c) => fist(c, -1, p.skin));
+  part('handL', 1.8, (c) => fist(c, 1, DARK));
+  k.pivot(`${n}.sword`, { parent: `${n}.handR`, at: [0, -4.6, 0], rot: [90, 0, 0] });
   sword(k, `${n}.blade`, { parent: `${n}.sword`, rot: [0, 90, 0], group: `${g}.sword`, size: o.sword ?? 1, pop: true });
-  // Three feathers, each with its own flutter.
-  for (let i = 0; i < 3; i++) k.clay(`${n}.plume${i}`, { parent: `${n}.head`, at: [0, 20.2, -8], rot: [[24, 6, 4], [6, -8, -10], [40, 0, 14]][i] as unknown as V3, group: `${g}.plume`, res: 1.7, wave: { from: [0, 0, 0], along: [0, 0, -46], amp: [2.6, 3.6, 0], cycles: 3, waves: 1.1, phase: i * 0.31 } },
-    (c) => feather(c, [50, 42, 34][i], [6.6, 5.8, 5.2][i], [10, 15, 3][i], [p.plume, mix(p.plume, 0x7a1424, 0.3), mix(p.plume, 0xf08050, 0.2)][i], [0, 3, -4][i]));
-  // The cape: gathered round the neck, then flying.
-  const along = o.capeAlong ?? [0, -8, -92];
-  k.clay(`${n}.scarf`, { parent: `${n}.body`, group: `${g}.cape`, res: 1.6 }, (c) => c.soft(1.2, () => {
-    for (let i = 0; i < 4; i++) c.tube([[-9.5 + i * 0.6, 31 + i * 0.9, -4], [-7.5, 31.5 + i * 1.2, 4.5 - i * 0.6], [0, 29.4 + i * 1.7, 8.0 - i * 0.9], [7.5, 31.5 + i * 1.2, 4.5 - i * 0.6], [9.5 - i * 0.6, 31 + i * 0.9, -4], [0, 33 + i, -7.4]], [1.9, 2.1, 2.0, 2.1, 1.9, 1.8], i & 1 ? mix(p.cape, 0x2a0a14, 0.2) : p.cape);
+  k.clay(`${n}.plume`, { parent: `${n}.skull`, at: [0, 20, -5.4], rot: [9, 0, 0], group: `${g}.plume`, res: 0.6, turn: -0.2, wave: { from: [0, 0, 0], along: [0, 10, -58], amp: [3, 7, 0], cycles: o.beats ?? 3, waves: 0.8 } }, (c) => feather(c, 56, 7, p.plume));
+  // The cape: rolled round the neck, then flying.
+  k.clay(`${n}.scarf`, { parent: `${n}.body`, group: `${g}.cape`, res: 1.4, soft: 0.5, turn: 0.25 }, (c) => c.soft(0.8, () => {
+    c.plate([[27.5, 10.4, 8.6, 0, 0.4], [30.5, 10.8, 9.4, 0, 0.4], [32.6, 8.4, 7.8, 0, 0]], p.cape, { n: 7 });
+    c.at([0, 32.4, -0.4], [14, 0, 5], () => c.plate([[-1.6, 8.4, 8.6], [0.8, 8.8, 9.0], [2.8, 6.6, 7]], p.cape, { n: 7, turn: 20 }));
   }));
-  const [ax, ay, az] = along;
-  k.clay(`${n}.cape`, { parent: `${n}.body`, at: [0, 32, -5], group: `${g}.cape`, res: 1.2, wave: { from: [0, 0, 0], along, amp: [5, 8, 0], cycles: 2, waves: 1.35 } }, (c) => {
-    c.sheet((u, v) => {
-      const a = (u - 0.5) * 2, W = 13 + 24 * v ** 0.8, fold = Math.sin(a * 8.5 + v * 2.2) * (1.4 + 3.6 * v) + Math.sin(a * 3.1 - v * 4) * 3.2 * v;
+  const along = o.capeAlong ?? [0, -22, -116], [ax, ay, az] = along;
+  k.clay(`${n}.cape`, { parent: `${n}.body`, at: [0, 32, -5], group: `${g}.cape`, res: 0.25, turn: 0.42, wave: { from: [0, 0, 0], along, amp: [9, 16, 0], cycles: o.beats ?? 2, waves: 0.95 } }, (c) => {
+    // Heavy cloth in a few stiff folds, cut to three long points.
+    c.sheet(facet((u, v) => {
+      const a = (u - 0.5) * 2, W = 12 + 31 * v ** 0.85, i = Math.round(u * 6), fold = (i & 1 ? 1 : -1) * (1.2 + 7 * v), end = 1 + 0.16 * [0.9, -0.5, 0.2, -0.9, 0.5, -0.2, 1.2][i] * v * v;
       // Hangs as a curved sail: the middle rides high, the edges trail below.
-      return [ax * v + a * W * 0.62 + fold * 0.35, ay * v + 9 * Math.sin(v * 2.6) - a * a * 6 * v - a * W * 0.55 + fold * 0.75, az * v - Math.abs(a) * 7 * v + Math.sin(a * 5) * 3 * v];
-    }, 1.5, (u, v, side) => {
-      const e = Math.min(Math.min(u, 1 - u) * (13 + 24 * v ** 0.8) * 2.1, (1 - v) * 98);
-      if (e < 2.6) return p.trim;
-      // Folds, drawn as a painter would: a dark valley, a light crest.
-      const s = Math.sin((u - 0.5) * 17 + v * 2.2), c0 = side > 0 ? p.cape : p.lining;
-      return v > 0.05 && s < -0.62 ? mix(c0, 0x2a0a2a, 0.38) : v > 0.12 && s > 0.86 ? mix(c0, 0xff7a5a, 0.3) : c0;
-    });
+      return [ax * v + a * W * 0.62 + fold * 0.5, ay * v + 9 * Math.sin(v * 2.6) - a * a * 6 * v - a * W * 0.6 + fold * 0.55, az * v * end - Math.abs(a) * 5 * v];
+    }, 6, 5), 1.5, (_u, _v, side) => (side > 0 ? p.cape : p.lining));
   });
 }
 
+/** Show him shouting, or with his jaw set. Call every frame. */
+export const cry = (r: Rig, n: string, on: boolean): void => { r.show(`${n}.cry`, on); r.show(`${n}.face`, !on); };
 /** Breath and strain for a rider: call after posing. */
 export function strain(r: Rig, n: string, t: number, beats: number): void {
-  r.turn(`${n}.body`, 2.2 * wave(t, beats, 0.1), 1.2 * wave(t, beats, 0.35), 0);
-  r.turn(`${n}.head`, -2.6 * wave(t, beats, 0.06), 0, 1.0 * wave(t, beats, 0.3));
-  r.turn(`${n}.armR`, 3.2 * wave(t, beats, 0.18), 0, 1.6 * wave(t, 1));
-  r.turn(`${n}.foreR`, -3 * wave(t, beats, 0.28), 0, 0);
-  r.turn(`${n}.foreL`, -5 * wave(t, beats, 0.02), 0, 0);
+  // He stands in the stirrups and lets the horse come up under him.
+  r.move(`${n}.hips`, 0, 1.5 - 3 * wave(t, beats, 0.1), 0);
+  r.turn(`${n}.body`, 6 * wave(t, beats, 0.1), 2 * wave(t, beats, 0.35), 0);
+  r.turn(`${n}.head`, -6 * wave(t, beats, 0.04), 0, 2 * wave(t, beats, 0.3));
+  r.turn(`${n}.armR`, 6 * wave(t, beats, 0.2), 0, 2 * wave(t, beats, 0.4));
+  r.turn(`${n}.foreR`, -7 * wave(t, beats, 0.3), 0, 0);
+  r.turn(`${n}.foreL`, -9 * wave(t, beats, 0.02), 0, 0);
 }
 
 export const CHARGE: Pose = {
-  body: [24, 0, 0], head: [-16, 6, 0], armR: [-128, 0, -14], foreR: [-10, 0, 0], handR: [6, 0, 4],
+  body: [24, 0, 0], head: [-16, 6, 0], armR: [-138, 0, -12], foreR: [-10, 0, 0], handR: [6, 0, 4],
   armL: [-26, 0, 12], foreL: [-62, 0, -14], handL: [0, 0, 0],
   legL: [-52, 0, 26], shinL: [44, 0, -12], footL: [4, 0, 0], legR: [-52, 0, -26], shinR: [44, 0, 12], footR: [4, 0, 0],
 };
 export const studio = defineScene({ loop: 4, build(k) {
-  k.sky({ stops: [[-0.2, 0xcfcab4], [0.02, 0xdeddc8], [0.12, 0xa9bcc4], [0.3, 0x7295ac], [0.6, 0x47708f], [1, 0x2c5072]] });
-  k.light({ dir: [-0.5, 0.8, 0.6], tones: 'day', area: { r: 120, at: [0, 60, 0] } });
-  k.land({ rect: [-160, -120, 160, 120], color: 0xb39a70 });
+  k.sky({ stops: [[-0.2, 0xd8e8e4], [0.02, 0xc4e2e8], [0.3, 0x7fc0dc], [1, 0x5aa6cc]] });
+  k.light({ dir: [-0.66, 0.66, 0.36], tones: 'day', area: { r: 120, at: [0, 60, 0] } });
+  k.land({ rect: [-160, -120, 160, 120], color: 0xe0a84c });
   knight(k, 'k', CHARGE, { at: [0, 60, 0], rot: [0, -90, 0], seated: true });
-}, tick(r, t) { strain(r, 'k', t, 4); }, audio: { layers: [] } });
+}, tick(r, t) { strain(r, 'k', t, 4); cry(r, 'k', t > 0.5); }, audio: { layers: [] } });

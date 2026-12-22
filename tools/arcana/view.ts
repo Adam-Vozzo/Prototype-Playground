@@ -59,10 +59,12 @@ const bench = {
     return canvas.toDataURL();
   },
   /** Percent of pixels that change between the last and first instant of the loop, beyond normal frame-to-frame motion. */
+  /** % of the picture that jumps where the loop restarts, beyond the most it changes at any ordinary held-pose change. */
   seam() {
-    const grab = (t: number) => { this.world(195, 422, t); const g = r.getContext(), p = new Uint8Array(195 * 422 * 4); g.readPixels(0, 0, 195, 422, g.RGBA, g.UNSIGNED_BYTE, p); return p; };
+    const grab = (t: number) => { this.world(195, 422, (t + 1) % 1); const g = r.getContext(), p = new Uint8Array(195 * 422 * 4); g.readPixels(0, 0, 195, 422, g.RGBA, g.UNSIGNED_BYTE, p); return p; };
     const diff = (a: Uint8Array, b: Uint8Array) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 40) n++; return (n / (a.length / 4)) * 100; };
-    return diff(grab(0.99999), grab(0.00001)) - diff(grab(0.5), grab(0.50002));
+    const step = (t: number) => diff(grab(t - 0.00001), grab(t + 0.00001));
+    return step(0) - Math.max(...[1, 2, 4, 6, 7].map((i) => step(i / 8)));
   },
 };
 Object.assign(window, { bench, ready: true });

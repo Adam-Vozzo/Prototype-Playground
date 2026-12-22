@@ -4,7 +4,7 @@ import type { Kit, NodeOpts } from '../engine/kit';
 
 /** An arming sword. The grip is at the origin, the blade rises along +y. ~96 units long at size 1. */
 export function sword(k: Kit, name: string, o: NodeOpts & { size?: number; steel?: number; gold?: number; grip?: number; res?: number } = {}): string {
-  const { size = 1, steel = 0xc4d2dc, gold = 0xe0b24a, grip = 0x3a2230, res = 2.6, ...node } = o;
+  const { size = 1, steel = 0xc4d2dc, gold = 0xe0b24a, grip = 0x3a2230, res = 1.6, ...node } = o;
   return k.clay(name, { ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
     const L = 76, y0 = 8;
     c.metal(() => {

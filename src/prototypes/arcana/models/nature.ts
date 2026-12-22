@@ -7,9 +7,9 @@
  */
 import { defineScene, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 import { fbm, hash, mix, noise } from '../engine/color';
-import { curve, type Clay, type P2, type V3 } from '../engine/clay';
+import { curve, poly, type Clay, type P2, type V3 } from '../engine/clay';
 
-export interface Base extends Pick<NodeOpts, 'at' | 'rot' | 'scale' | 'parent' | 'group' | 'ink' | 'shadow' | 'pop'> {
+export interface Base extends Pick<NodeOpts, 'at' | 'rot' | 'scale' | 'parent' | 'group' | 'ink' | 'shade' | 'shadow' | 'pop'> {
   seed?: number;
   res?: number;
 }
@@ -23,7 +23,7 @@ const rng = (seed: number) => {
     return a + (b - a) * (((t ^ (t >>> 14)) >>> 0) / 4294967296);
   };
 };
-const node = (o: Base): NodeOpts => ({ at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, group: o.group, ink: o.ink, shadow: o.shadow, pop: o.pop });
+const node = (o: Base): NodeOpts => ({ at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, group: o.group, shadow: o.shadow, pop: o.pop, ...(o.ink === undefined ? {} : { ink: o.ink }), ...(o.shade === undefined ? {} : { shade: o.shade }) });
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Colour between stops, in a few steps so faces still merge. */
@@ -31,7 +31,9 @@ const steps = (c: readonly number[], t: number, n = 10): number => { const u = (
 
 // ================================================================= clouds
 export interface CloudOpts extends Base {
-  kind?: 'cumulus' | 'streak' | 'bank' | 'scroll';
+  kind?: 'cumulus' | 'streak' | 'bank' | 'scroll' | 'wisp' | 'torn';
+  /** wisp: how many bars it is drawn from. */
+  bars?: number;
   w?: number; h?: number; d?: number;
   /** Mirror left–right. */
   flip?: boolean;
@@ -174,14 +176,43 @@ function curl(c: Clay, x: number, y: number, z: number, r: number, from: number,
   const e = P[P.length - 1]; c.ball(x, y, e[2], Rr[Rr.length - 1] * 1.5, steps(colors, 0.8 + tone));
 }
 
+function torn(k: Kit, name: string, o: CloudOpts): string {
+  const { seed = 1, w = 260, colors = [0xf1efee, 0xc3bccb] } = o, h = o.h ?? w * 0.34, rnd = rng(seed), f = o.flip ? -1 : 1, P: P2[] = [];
+  // Over the top from the trailing end: a long quiet swell.
+  const top = (u: number) => h * (0.62 + 0.3 * Math.sin(u * 2.6 + 0.4) + 0.05 * Math.sin(u * 9 + seed));
+  for (let i = 0; i <= 5; i++) { const u = i / 5.6; P.push([w * (0.5 - u), top(u)]); }
+  /** One tongue from here: out to a sharp tip, and back in under it. */
+  const tongue = (x: number, y: number, dx: number, dy: number, back: number) => { P.push([x + dx * 0.45, y + dy * 0.28 + h * 0.02], [x + dx, y + dy], [x + dx, y + dy], [x + dx * 0.42 + back * 0.3, y + dy * 0.95 - h * 0.03]); };
+  for (let i = 0, y = h * 0.66; i < 3; i++) { const L = w * rnd(0.09, 0.17) * (i === 1 ? 1.25 : 0.9); tongue(-w * 0.4 + i * w * 0.035, y, -L, -h * 0.05, 0); y -= h * 0.17; }
+  // Along the belly: ragged hooks, big and small, thinning toward the tail.
+  for (let x = -w * 0.27, i = 0; x < w * 0.36; i++) { const L = w * (i % 2 ? rnd(0.07, 0.1) : rnd(0.13, 0.19)), y = h * (0.2 + 0.16 * (x / w + 0.3)); tongue(x, y, -L * 0.8, -h * (i % 2 ? 0.1 : 0.2), L); x += L; P.push([x, h * (0.24 + 0.18 * (x / w + 0.3))]); }
+  P.push([w * 0.5, h * 0.42], [w * 0.62, h * 0.5]);
+  const line = loopLine(P.map(([x, y]) => [x * f, y] as P2), 4), edge = poly(line);
+  return k.clay(name, { shade: 0.5, ink: 'soft', ...node(o), res: o.res ?? clamp(130 / w, 0.28, 1.2), soft: 1, back: false }, (c) => c.prism(line, 'z', -w * 0.03, w * 0.03, (x, y) => (edge(x - h * 0.05 * f, y - h * 0.13) > 0 ? colors[1] : colors[0]), 2));
+}
+function wisp(k: Kit, name: string, o: CloudOpts): string {
+  const { seed = 1, w = 200, colors = [0xffffff], bars = 5 } = o, h = o.h ?? w * 0.22, rnd = rng(seed), f = o.flip ? -1 : 1;
+  return k.clay(name, { shade: 0.42, ink: 'soft', ...node(o), res: o.res ?? clamp(110 / w, 0.3, 1.2), soft: 1.5, back: false }, (c) => c.soft(h * 0.06, () => {
+    for (let j = 0; j < bars; j++) {
+      // The belly bars are longest; each starts blunt and is drawn out thin by the wind.
+      const v = bars > 1 ? j / (bars - 1) : 0, L = w * (1 - 0.62 * v ** 1.3) * rnd(0.72, 1), x = w * (0.5 - v * rnd(0.05, 0.4)) - rnd(0, 0.12) * w, y = h * (v * 0.86 + 0.07) + rnd(-0.03, 0.03) * h, R = (h / bars) * rnd(0.62, 0.86) * (j ? 1 : 0.7);
+      const P: V3[] = [[x * f, y, 0], [(x - L * 0.22) * f, y + rnd(0, 0.03) * h, 0], [(x - L * 0.6) * f, y + rnd(0, 0.08) * h, 0], [(x - L) * f, y + rnd(0.02, 0.14) * h, 0]];
+      c.tube(P, [R * 0.7, R * 1.1, R * 0.62, 0.15], colors[j % colors.length], 0.9);
+    }
+  }));
+}
 /**
  * Clouds, sculpted like stucco or cut like a woodblock. Origin: middle of the base (`scroll`: where the wrist comes out).
  *  cumulus  one great dome off centre with smaller heaps falling away; flat base. w 120, h 0.52 w.
  *  streak   storm bank torn by wind blowing toward −x, edges curling over into hooks. w 180, h 0.32 w. Mirror with `flip`.
+ *  wisp     flat drawn cloud: long rounded bars run together, torn into points downwind (−x). w 200, h 0.22 w.
+ *  torn     storm bank drawn flat, its leading end and belly ripped into tongues that point into the wind (−x). w 260, h 0.34 w.
  *  bank     long low layer with an even top, to stand on or lay behind hills. w 300, h 0.16 w.
  *  scroll   upright curling cloud for a hand to come out of toward +x. h 110. `flip` for a hand toward −x.
  */
 export function cloud(k: Kit, name: string, o: CloudOpts = {}): string {
+  if (o.kind === 'wisp') return wisp(k, name, o);
+  if (o.kind === 'torn') return torn(k, name, o);
   const { seed = 1, kind = 'cumulus', colors = kind === 'streak' ? STORM_CLOUD : CLOUD } = o, rnd = rng(seed), f = o.flip ? -1 : 1;
   const part = (res: number, soft: number, draw: (c: Clay) => void) => k.clay(name, { ...node(o), res: o.res ?? res, soft }, (c) => {
     draw(c);
@@ -338,36 +369,37 @@ export function flapBirds(r: Rig, name: string, t: number, o: { n?: number; beat
 }
 
 // ================================================================= trees
-const PINE = [0x16302f, 0x24493e, 0x3a6650, 0x5f8a62, 0x8fae74];
-/** One cushion of needles, combed by the wind toward −x: overlapping pointed tufts over a dark heart. */
-function pad(c: Clay, rnd: ReturnType<typeof rng>, p: V3, a: number, t: number, b: number, tilt: number, colors: readonly number[], f: number, fine = 1): void {
-  c.at(p, [0, 0, tilt], () => {
-    c.ball(0, -t * 0.1, 0, [a * 0.72, t * 0.5, b * 0.72], colors[0]);
-    const n = Math.round((10 + a * 0.5) * fine);
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n, g = i * 2.4 + rnd(-0.3, 0.3), q = Math.sqrt(u) * 0.86, x = Math.cos(g) * q * a * 0.8, z = Math.sin(g) * q * b, lee = clamp(-x * f / (a * 0.7)), y = t * (0.5 * (1 - q * q) - 0.1 + rnd(-0.08, 0.08));
-      // Tufts point downwind; those on the lee edge are long, thin and lifted.
-      const L = a * (rnd(0.24, 0.36) + 0.26 * lee * rnd(0.3, 1)), fat = 1 - 0.45 * lee;
-      c.at([x, y, z], [0, Math.atan2(-z * 0.9, -f * a * 0.8) * 57.3, 0], () => c.tube([[-L * 0.5, -t * 0.05, 0], [L * 0.2, t * 0.06, 0], [L * 0.8, t * (0.02 + 0.1 * lee) - t * 0.16 * q, 0], [L * 1.3, t * (0.05 + 0.34 * lee) - t * 0.2 * q, 0]], [t * 0.16, t * 0.27 * fat, t * 0.17 * fat, t * 0.03], (X, Y) => steps(colors, 0.26 + 0.4 * (y / t) + 0.34 * (X / L) + 0.4 * (Y / (t * 0.25)) * 0.5, 9)));
-    }
-  });
+/** One flat tier of a wind-combed tree: a cushion drawn out into three points to leeward (−x). */
+function pad(c: Clay, rnd: ReturnType<typeof rng>, p: V3, a: number, t: number, b: number, tilt: number, col: number, f: number): void {
+  c.at(p, [0, 0, tilt], () => c.soft(t * 0.25, () => {
+    c.ball(a * 0.12 * f, 0, 0, [a * 0.72, t * 0.42, b * 0.8], col);
+    for (let i = 0; i < 3; i++) { const z = (i - 1) * b * 0.45; c.limb([a * 0.2 * f, t * rnd(-0.1, 0.15), z], [-a * rnd(0.95, 1.35) * f, t * rnd(-0.1, 0.5), z * 1.2], t * 0.3, 0.2, col); }
+  }));
 }
-export interface WindTreeOpts extends Base { h?: number; /** How far the wind has bent it, 0–1.5. */ bend?: number; flip?: boolean; colors?: readonly number[]; bark?: readonly number[]; /** Whole sways per loop, 0 = still. */ sway?: number; pads?: number }
+export interface WindTreeOpts extends Base { h?: number; /** How far the wind has bent it, 0–1.5. */ bend?: number; flip?: boolean; color?: number; bark?: number; /** Whole sways per loop, 0 = still. */ sway?: number; pads?: number }
 /** Thin tree bent and combed by a lifetime of wind (toward −x; `flip` for +x). Stands on its origin. Sways by itself. */
 export function windTree(k: Kit, name: string, o: WindTreeOpts = {}): string {
-  const { h = 100, bend = 1, seed = 1, colors = PINE, bark = [0x2e2023, 0x4d3530, 0x7a5742], sway = 2, pads = 5 } = o, rnd = rng(seed), f = o.flip ? -1 : 1, s = h / 100, X = (x: number) => x * f * s;
+  const { h = 100, bend = 1, seed = 1, color = 0x2c4a46, bark = 0x3a2c34, sway = 2, pads = 5 } = o, rnd = rng(seed), f = o.flip ? -1 : 1, s = h / 100, X = (x: number) => x * f * s;
   const res = o.res ?? clamp(70 / h, 0.4, 1.6), T: V3[] = [[0, -3 * s, 0], [X(3), 14 * s, 0], [X(5 - 4 * bend), 36 * s, 1.5 * s], [X(2 - 13 * bend + rnd(-3, 3)), 62 * s, -1 * s], [X(-24 * bend), 86 * s, 0]];
   const on = (u: number) => curve(T, u * (T.length - 1)), sp: V3 = on(1);
   return k.clay(name, { ...node(o), res, soft: 2, wave: sway ? { from: [0, 0, 0], along: [0, h, 0], amp: [X(-5), -1.2 * s, 1.5 * s], cycles: sway, waves: 0.12, phase: hash(seed, 3) } : undefined }, (c) => {
-    const wood = (x: number, y: number, z: number) => steps(bark, 0.45 + 0.5 * (noise(x * 0.9 / s, y * 0.12 / s, z * 0.9 / s) - 0.5) + 0.25 * noise(y * 0.3, 7), 6);
+    const wood = bark;
     c.tube(T, [3.1 * s, 2.3 * s, 1.9 * s, 1.4 * s, 0.8 * s], wood);
     c.soft(3 * s, () => { for (const [a, b] of [[8, 1], [-6, 4], [2, -6]]) c.limb([X(1), 3 * s, 0], [X(a), -2 * s, b * s], 2.2 * s, 0.8 * s, wood); });
-    pad(c, rnd, [sp[0] + X(-7), sp[1] + 3 * s, 0], 23 * s, 11 * s, 15 * s, 8 * f, colors, f);
+    pad(c, rnd, [sp[0] + X(-7), sp[1] + 3 * s, 0], 23 * s, 11 * s, 15 * s, 8 * f, color, f);
     for (let i = 1; i < pads; i++) {
       const u = 0.5 + 0.4 * (i / pads) + rnd(-0.03, 0.03), p = on(1.42 - u - 0.02), lee = i % 3 !== 0, reach = (lee ? rnd(24, 36) : rnd(12, 18)) * (1.25 - 0.1 * i), side = lee ? -1 : 1, zz = rnd(-9, 9) * s, y = p[1] + rnd(5, 11) * s, e = [p[0] + X(side * reach), y, zz] as const;
       c.soft(1.5 * s, () => c.tube([p, [p[0] + X(side * reach * 0.45), p[1] + rnd(0, 3) * s, zz * 0.4], e], [1.5 * s, 1.1 * s, 0.6 * s], wood));
-      pad(c, rnd, [e[0] + X(-3), e[1] + 2 * s, e[2]], (lee ? rnd(17, 23) : rnd(12, 15)) * s, rnd(7.5, 9.5) * s, rnd(10, 14) * s, (lee ? rnd(0, 10) : -4) * f, colors, f);
+      pad(c, rnd, [e[0] + X(-3), e[1] + 2 * s, e[2]], (lee ? rnd(17, 23) : rnd(12, 15)) * s, rnd(7.5, 9.5) * s, rnd(10, 14) * s, (lee ? rnd(0, 10) : -4) * f, color, f);
     }
+  });
+}
+
+/** A clump of dry grass, combed toward −x (`flip` for +x). Stands on its origin. h 20. */
+export function tuft(k: Kit, name: string, o: Base & { h?: number; color?: number; flip?: boolean } = {}): string {
+  const { h = 20, seed = 1, color = 0xb87434 } = o, rnd = rng(seed), f = o.flip ? 1 : -1;
+  return k.clay(name, { ...node(o), res: o.res ?? 1.2, soft: 1, wave: { from: [0, 0, 0], along: [0, h, 0], amp: [f * 3, -0.6, 0], cycles: 8, waves: 0.2, phase: hash(seed, 9) } }, (c) => {
+    for (let i = 0; i < 9; i++) { const x = (i - 4) * h * 0.07, H = h * rnd(0.55, 1), z = rnd(-0.12, 0.12) * h; c.tube([[x, -1, z], [x + f * H * 0.12, H * 0.5, z], [x + f * H * 0.62, H * 0.92, z * 1.4]], [h * 0.055, h * 0.045, 0.15], color); }
   });
 }
 

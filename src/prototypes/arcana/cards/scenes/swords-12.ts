@@ -1,73 +1,103 @@
 /**
  * Knight of Swords. A headlong charge into the wind: the idea before the plan. Everything leans or
  * tears to the right while he drives left, his sword past the edge of the picture.
- * Kept from Smith's card: raised sword, visor up on a shouting face, red plume and cape, birds on the
- * surcoat, butterflies on the harness, the straining white horse, torn clouds, bent trees, ochre
- * ground with dark red land behind.
+ * Kept from Smith's card: raised sword, visor up over a hard face, one red plume, red cape, birds on the
+ * surcoat, butterflies on the harness, a red heart on the bridle, the straining horse, torn storm clouds,
+ * black trees bent flat, ochre ground with dark red land behind.
  */
 import { hash, loopNoise } from '../../engine/color';
-import { defineScene, saw, wave } from '../../engine/kit';
+import { defineScene, held, keys, wave } from '../../engine/kit';
 import { horse, rideHorse } from '../../models/horse';
-import { CHARGE, knight, strain } from '../../models/knight';
-import { birds, cloud, flapBirds, ridge, windTree } from '../../models/nature';
+import { CHARGE, cry, knight, strain } from '../../models/knight';
+import { birds, cloud, flapBirds, tuft, windTree } from '../../models/nature';
 
-const P = 900, LAPS = 4, STRIDES = 10;
-const SAND = [0xb8743c, 0xdc9f50, 0xecbe6c, 0xf4d389, 0xfbe6b0];
-/** Belly to crown. */
-const CLOUDS = [0x9aa7c4, 0xbcc8da, 0xdde4e8, 0xf4f3ea, 0xffffff];
-const rise = (x: number, z: number) => 14 * loopNoise(x, z, P, 150) + 6 - Math.max(0, -z - 90) * 0.16;
-/** Where each tree starts along the road, and how deep it stands. */
-const TREES = [[2060, -8], [2230, -10]] as const;
+const P = 900, LAPS = 5, STRIDES = 8, DRAWINGS = STRIDES * 6;
+const ROAD = P * LAPS, FAR = 1500;
+const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Level where he rides, then the moor heaves up behind him and falls away. */
+const moor = (x: number, z: number) => 5 + 5 * loopNoise(x, z, P, 190) + smooth(-70, -240, z) * (66 * loopNoise(x, z * 0.8, P, 230) - 14) - Math.max(0, -z - 330) * 0.5;
+const redLand = (x: number, z: number) => -70 + 150 * loopNoise(x, z * 0.7, FAR, 330) * smooth(-560, -900, z);
+/** What goes by: [name, where along the road at the start of the loop, depth, size]. Each passes once per loop. */
+const TREES = [['t0', -96, -120, 1.1], ['t1', -64, -190, 0.95], ['t2', -1250, -230, 0.9], ['t3', -1340, -160, 1.05], ['t4', -2200, -210, 1], ['t5', -3150, -140, 1.1], ['t6', -3230, -240, 0.85]] as const;
+/** Clumps of dry grass along the near side of the road. */
+const TUFTS = [[-60, 96, 1], [310, 60, 0.8], [900, 120, 1.2], [1350, 70, 0.9], [1900, 130, 1.1], [2600, 84, 1], [3100, 118, 1.2], [3700, 66, 0.8]] as const;
+const CLOUDS = [[-150, 268, -420, 430, 3], [190, 196, -520, 470, 6], [-230, 96, -640, 420, 11], [420, 60, -720, 420, 14]] as const;
+/** [time, arm, side, blade, lean] added to the raised pose. */
+const SWORD = [[0, 0, 0, 27, 0], [0.42, 0, 0, 27, 0], [0.5, -30, 0, -6, -10], [0.541, -34, 0, -14, -13], [0.583, 34, 0, 60, 14], [0.625, 30, 0, 56, 12], [0.8, 32, 0, 57, 11], [0.93, 0, 0, 27, 0]];
+/** The blow, as seen from his shoulder: where the tip comes from, where it gets to, how much of the blade leaves a mark. */
+const CUTS = [[[110, 86], [-20, 180], 0.34], [[-20, 180], [-172, 86], 0.3], [[-96, 164], [-184, 62], 0.07]] as const;
+/** Where something has got to on a stretch of `length`, given where it began. */
+const pass = (t: number, from: number, length: number) => ((((from + t * length) + length * 0.62) % length) + length) % length - length * 0.62;
 
 export default defineScene({
   loop: 6,
   build(k) {
-    k.tilt(15);
-    k.hold(60);
-    k.sky({ stops: [[-0.5, 0xf6e6c0], [-0.3, 0xe9e6cf], [-0.2, 0xbfdde0], [-0.08, 0x8fc6d8], [0.04, 0x66acc8], [0.4, 0x4a93b6]] });
-    k.light({ dir: [-0.5, 0.78, 0.5], tones: 'day', area: { r: 250, at: [20, 90, -20] } });
-    k.world({ eye: [-160, 196, 420], at: [6, 162, 0], fit: [236, 330], yaw: 40, pitch: [-10, 34] });
+    k.tilt(9);
+    k.hold(DRAWINGS);
+    k.sky({ stops: [[-0.4, 0xe9efe4], [-0.14, 0xc9e4e6], [0.04, 0x9ad2e4], [0.3, 0x6fbbd9], [0.7, 0x55a5cb]] });
+    k.light({ dir: [-0.66, 0.66, 0.36], tones: 'day', ink: 0.55, area: { r: 270, at: [40, 90, -20] }, fog: { color: 0xc4dbe2, near: 700, far: 2600, max: 0.5 } });
+    k.world({ eye: [-160, 196, 420], at: [14, 184, 0], fit: [268, 344], yaw: 40, pitch: [-10, 34] });
 
+    // Ochre moor: broad flat patches of dry grass, and a few strokes combed by the wind.
     k.land({
-      rect: [-1100 - P, -330, 1300, 320], cell: 12, texel: 1, scroll: { period: P, laps: LAPS }, height: rise,
+      rect: [-1100 - P, -460, 1300, 330], cell: 12, texel: 1, scroll: { period: P, laps: LAPS }, height: moor,
       color: (x, z) => {
-        const n = loopNoise(x, z * 2.2, P, 120), f = loopNoise(x, z * 5, P, 22), base = n > 0.62 ? SAND[4] : n > 0.42 ? SAND[3] : SAND[2];
-        // Long quiet patches, and a few flicks of dry grass combed by the wind.
-        return f > 0.74 ? SAND[1] : f < 0.2 && hash(Math.floor(x / 9), Math.floor(z / 2)) > 0.72 ? SAND[0] : base;
+        const X = ((x % P) + P) % P, cx = Math.floor(X / 30), cz = Math.floor(z / 14), a = hash(cx, cz), u = X - cx * 30 - 3 - 8 * hash(cz, cx + 3), v = z - cz * 14 - 3 - 6 * hash(cx + 5, cz);
+        if (a > 0.8 && u > 0 && u < 3 + 8 * hash(cx, cz + 9) && v > 0 && v < 1.3) return 0xb06a34;
+        const n = loopNoise(x, z * 2.4, P, 210);
+        return n > 0.6 ? 0xf0cf62 : n > 0.36 ? 0xe2ab4a : 0xcb8440;
       },
     });
+    // Dark red land beyond.
+    k.land({ rect: [-1900 - FAR, -1200, 1900, -430], cell: 24, texel: 2, scroll: { period: FAR, laps: 1 }, height: redLand, color: (x, z) => (loopNoise(x, z * 2, FAR, 260) > 0.56 ? 0x9c3f40 : 0x812f3c) });
 
-    ridge(k, 'red', { at: [40, -66, -400], w: 1100, h: 104, d: 70, seed: 4, peaks: 9, kind: 'hills', colors: [0x7a3038, 0xa24a40, 0xc8704a] });
+    for (const [i, [x, y, z, w, seed]] of CLOUDS.entries()) cloud(k, `c${i}`, { kind: 'torn', at: [x, y, z], w, seed, rot: [0, 0, 13] });
 
-    cloud(k, 'c0', { kind: 'streak', w: 330, seed: 3, at: [-150, 268, -300], rot: [0, 0, 12], flip: true, ink: 'soft', colors: CLOUDS });
-    cloud(k, 'c1', { kind: 'streak', w: 300, seed: 5, at: [150, 196, -260], rot: [0, 0, 9], flip: true, ink: 'soft', colors: CLOUDS });
-    cloud(k, 'c2', { kind: 'streak', w: 260, seed: 8, at: [-100, 78, -360], rot: [0, 0, 7], flip: true, ink: 'soft', colors: CLOUDS });
-
-    // Two trees going by, bent flat by the same wind; they return once per loop, out of sight.
-    windTree(k, 't0', { h: 104, bend: 1.15, flip: true });
-    windTree(k, 't1', { h: 88, bend: 1.3, seed: 2, flip: true });
+    // Thin black trees going by, bent flat by the same wind.
+    windTree(k, 't0', { h: 118, bend: 0.75, flip: true });
+    windTree(k, 't1', { h: 104, bend: 0.95, seed: 2, flip: true });
+    TREES.forEach(([n, , , s], i) => { if (i > 1) k.copy(n, i % 2 ? 't1' : 't0', { scale: s, group: n }); });
+    TUFTS.forEach(([, , s], i) => { if (i) k.copy(`g${i}`, 'g0', { scale: s, group: 'g0' }); else tuft(k, 'g0', { h: 26, flip: true }); });
     birds(k, 'b', { at: [78, 306, -150], size: 22, spread: [90, 60, 40], n: 6, seed: 3, heading: 130, rot: [28, 0, 0], ink: false });
 
     k.pivot('ride', { at: [74, 13, 0], rot: [0, 180, 0], scale: 1.42 });
-    horse(k, 'h', { parent: 'ride', gait: 'charge', harness: 'swords' });
-    knight(k, 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', sword: 1.12 });
+    horse(k, 'h', { parent: 'ride', gait: 'charge', harness: 'swords', wind: STRIDES });
+    knight(k, 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', sword: 1.22, beats: STRIDES });
+
+    // The cut of the blade through the air, along the path its tip takes from one drawing to the next.
+    CUTS.forEach(([[ax, ay], [bx, by], wide], i) => {
+      const [A, B] = [[ax, ay], [bx, by]].map(([x, y]) => [Math.atan2(y, x), Math.hypot(x, y)]);
+      k.clay(`cut${i}`, { at: [56, 215, -46], ink: false, shadow: false, pop: true, res: 0.4 }, (c) => c.glow(7, () => c.sheet((u, v) => {
+        const a = A[0] + (B[0] - A[0]) * v, R = (A[1] + (B[1] - A[1]) * v) * (1 - u * wide * (i === 2 ? Math.sin(Math.PI * v) : v ** 1.3));
+        return [Math.cos(a) * R, Math.sin(a) * R, 0];
+      }, 1, 0xffffff)));
+    });
 
     // What the hooves throw up, and the wind made visible.
-    for (const [x, z] of [[60, 16], [150, -10]]) k.trail({ from: [x, 8, z], velocity: [190, 6, 0], count: 18, life: 1.2, size: 26, colors: [0xf6dfae], shade: 0.8 });
-    k.particles({ count: 34, colors: [0x8a5a34, 0xb07840], center: [80, 22, 0], box: [260, 60, 90], velocity: [300, 26, 0], size: 2.2, sway: 4 });
-    k.particles({ count: 34, colors: [0xffffff, 0xf4fbfb], center: [0, 190, 20], box: [900, 300, 200], velocity: [620, 0, 0], size: 1, stretch: 16 });
+    for (const [x, z, at] of [[70, 18, 0.55], [180, -8, 0.1]]) k.trail({ from: [x, 6, z], velocity: [250, 6, 0], count: 24, life: 0.75, pulse: [1, at], size: 18, spread: [4, 2, 10], shade: 0.7, colors: [0xefd48c] });
+    k.particles({ count: 14, colors: [0x6e4630, 0xb98a44], center: [150, 26, 4], box: [260, 60, 70], velocity: [330, 0, 0], size: 2.4, sway: 6 });
+    k.particles({ count: 12, colors: [0xffffff], center: [0, 190, 40], box: [1100, 300, 220], velocity: [900, 0, 0], size: 0.9, stretch: 60 });
   },
-  tick(r, t) {
+  tick(r, time) {
+    // He is drawn in held poses, six to a stride; the land, sky and dust stream past smoothly.
+    const t = held(time, DRAWINGS);
     rideHorse(r, 'h', t + 0.3 / STRIDES, 'charge', { strides: STRIDES });
     strain(r, 'k', t, STRIDES);
-    // Half turned to us, visor thrown up, so his face shows.
-    r.turn('k.head', 0, 26, 0);
-    r.turn('k.sword', 27 + 3 * wave(t, 2, 0.2), 0, 0);
-    r.turn('k.visor', -16 + 2 * wave(t, STRIDES, 0.3), 0, 0);
+    // Turned a little to us, so his face shows.
+    r.turn('k.head', 0, 12, 0);
+    // Sword high; then once a loop he winds it back and hurls it forward, and holds it on them.
+    const [arm, side, blade, lean] = keys(t, SWORD);
+    r.turn('k.armR', arm + 6 * wave(t, STRIDES, 0.2), 0, side); r.turn('k.sword', blade, 0, 0); r.turn('k.body', lean + 6 * wave(t, STRIDES, 0.1), 2 * wave(t, STRIDES, 0.35), 0);
+    ['cut0', 'cut1', 'cut2'].forEach((n, i) => r.show(n, Math.floor(t * DRAWINGS + 0.01) === 27 + i));
+    cry(r, 'k', t > 0.53 && t < 0.72);
+    r.turn('k.visor', 3 * wave(t, STRIDES, 0.3), 0, 0);
     flapBirds(r, 'b', t, { n: 6 });
-    TREES.forEach(([x, z], i) => { const at = ((saw(t) * P * LAPS + x) % (P * LAPS)) - P * LAPS * 0.6; r.move(`t${i}`, at, 2, -110 + z * 5); });
-    ['c0', 'c1', 'c2'].forEach((c, i) => r.move(c, 30 * wave(t, 1, i * 0.3), 3 * wave(t, 1, i * 0.21 + 0.1)));
-    r.camera(3 * wave(t, 2, 0.1), 2.2 * wave(t, STRIDES) + 2 * wave(t, 3, 0.4), 0, 0.5 * wave(t, 2));
+    for (const [n, x, z] of TREES) r.move(n, pass(time, x, ROAD), moor(x, z) - 4, z);
+    TUFTS.forEach(([x, z], i) => r.move(`g${i}`, pass(time, x, ROAD), moor(x, z) - 1, z));
+    CLOUDS.forEach((_, i) => r.move(`c${i}`, 40 * wave(time, 1, i * 0.3), 3 * wave(time, 1, i * 0.21 + 0.1)));
+    // The camera rides along, and is pulled in behind the blow.
+    const [push] = keys(time, [[0, 0], [0.53, 0], [0.62, 1], [0.76, 0.8], [0.95, 0]]);
+    r.camera(3 * wave(time, 2, 0.1) - 22 * push, 2.6 * wave(time, STRIDES) + 2 * wave(time, 3, 0.4), -46 * push, 0.5 * wave(time, 2) + 1.5 * push);
   },
   audio: {
     root: 'D3', scale: 'phrygian', space: 0.3,

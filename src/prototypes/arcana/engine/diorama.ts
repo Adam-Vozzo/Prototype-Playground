@@ -98,7 +98,7 @@ export class CardDiorama implements Diorama {
       uWin: { value: new Vector4() }, uPortal: { value: 0 }, uFront: { value: new Vector4(0, Math.sin(this.lean), Math.cos(this.lean), Math.sin(this.lean) * size.h / 2) },
     };
     this.build();
-    this.ink = mat(fsVert, inkFrag, { uColor: { value: null }, uInfo: { value: null }, uDepth: { value: null }, uNF: { value: new Vector2(4, 3000) }, uPx: { value: new Vector2(1, 1) }, uWin: this.u.uWin, uPortal: this.u.uPortal, uLine: { value: L.ink ?? 0.8 }, uInkC: { value: rgb(L.inkColor ?? 0x2a1826) }, uFar: { value: new Vector3(L.fog?.near ?? 900, L.fog?.far ?? 3000, 0.6) }, uFade: { value: 1 } }, { depthTest: false, depthWrite: false });
+    this.ink = mat(fsVert, inkFrag, { uColor: { value: null }, uInfo: { value: null }, uDepth: { value: null }, uNF: { value: new Vector2(4, 3000) }, uPx: { value: new Vector2(1, 1) }, uWin: this.u.uWin, uPortal: this.u.uPortal, uLine: { value: L.ink ?? 0.4 }, uInkC: { value: rgb(L.inkColor ?? 0x2a1826) }, uFar: { value: new Vector3(L.fog?.near ?? 900, L.fog?.far ?? 3000, 0.6) }, uFade: { value: 1 } }, { depthTest: false, depthWrite: false });
     this.fs.frustumCulled = false;
     this.fsScene.add(this.fs);
   }
@@ -112,7 +112,7 @@ export class CardDiorama implements Diorama {
       this.nodes.set(n.name, { o, at, rot, s: n.scale ?? 1 });
       if (n.mesh < 0) continue;
       const w = n.wave, u: U = {
-        ...this.u, uId: { value: n.id / 255 }, uPop: { value: n.pop ? 1 : 0 }, uShade: { value: n.shade ?? 1 }, uHold: { value: w?.hold ?? d.hold }, uPart: { value: ((this.parts.length % 250) + 1) / 255 }, uInk: { value: n.ink === 'soft' ? 0.8 : 1 },
+        ...this.u, uId: { value: n.id / 255 }, uPop: { value: n.pop ? 1 : 0 }, uShade: { value: n.shade ?? 1 }, uTurn: { value: n.turn ?? 0.1 }, uHold: { value: w?.hold ?? d.hold }, uPart: { value: ((this.parts.length % 250) + 1) / 255 }, uInk: { value: n.ink === 'soft' ? 0.8 : 1 },
         uWFrom: { value: v3(w?.from) }, uWAlong: { value: v3(w?.along, 1) }, uWAmp: { value: v3(w?.amp) },
         uWave: { value: new Vector4(w?.cycles ?? 0, w?.waves ?? 1, w?.phase ?? 0, w ? 1 : 0) },
       };
@@ -197,7 +197,7 @@ export class CardDiorama implements Diorama {
   private addTrail(t: SceneData['trails'][number]): void {
     const src = lump(), g = new InstancedBufferGeometry(), seed = new Float32Array(t.count * 4), turns = Math.max(1, Math.round(this.loop / t.life));
     g.setAttribute('position', src.getAttribute('position')); g.setAttribute('normal', src.getAttribute('normal'));
-    for (let i = 0; i < t.count; i++) seed.set([i / t.count, (i * 0.618 + 0.13) % 1, (i * 0.755 + 0.37) % 1, (i * 0.57 + 0.71) % 1], i * 4);
+    for (let i = 0; i < t.count; i++) seed.set([i / t.count, t.pulse ? 0.5 - 0.5 * Math.cos(6.2832 * (t.pulse[1] - (i / t.count) * t.pulse[0])) : (i * 0.618 + 0.13) % 1, (i * 0.755 + 0.37) % 1, (i * 0.57 + 0.71) % 1], i * 4);
     g.setAttribute('aSeed', new InstancedBufferAttribute(seed, 4));
     g.instanceCount = t.count;
     const u: U = {
@@ -210,7 +210,10 @@ export class CardDiorama implements Diorama {
     this.solo.push({ mesh: m, color, depth: mat(trailVert, depthFrag, u, { side: DoubleSide }) });
   }
 
+  private now = 0;
+  private shadowAt = -1;
   private pose(time: number, inside: number): void {
+    this.now = time;
     const t = ((time / this.loop) % 1 + 1) % 1;
     this.tick = t;
     this.u.uT.value = t;
@@ -254,6 +257,9 @@ export class CardDiorama implements Diorama {
 
   private drawShadow(r: WebGLRenderer): void {
     if (!this.u.uShadowOn.value) return;
+    // Thirty a second is plenty for shadows, and saves drawing everything twice each frame.
+    if (Math.abs(this.now - this.shadowAt) < 0.03) return;
+    this.shadowAt = this.now;
     const A = this.data.light.area, c = A ? v3(A.at) : new Vector3(0, this.size.h / 2, -40), R = A?.r ?? 300, s = this.sun;
     s.left = s.bottom = -R; s.right = s.top = R; s.near = 1; s.far = 1400;
     s.position.copy(c).addScaledVector(this.u.uSun.value, 700);

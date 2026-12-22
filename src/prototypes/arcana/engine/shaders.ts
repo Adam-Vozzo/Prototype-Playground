@@ -92,14 +92,15 @@ vec2 sunlit(vec3 w, vec3 n) {
 }
 /**
  * Two flat tones with a hard edge between them. contrast = how dark this thing's shade is.
- * Steel and gold add a thin white glint; lacquer and eyes a small one.
+ * Lacquer and eyes get a small glint.
  */
-vec3 shade(vec3 base, vec3 w, vec3 n, float ao, int flags, float contrast) {
+vec3 shade(vec3 base, vec3 w, vec3 n, float ao, int flags, float contrast, float turn) {
   vec3 v = normalize(cameraPosition - w), h = normalize(uSun + v);
-  bool lit = dot(n, uSun) - ao * 0.5 > 0.10 && sunlit(w, n).x > 0.5;
+  bool lit = dot(n, uSun) - ao * 0.5 > turn && sunlit(w, n).x > 0.5;
   vec3 tone = mix(vec3(1.0), lit ? uTone[2] : ao > 0.62 ? uTone[0] : uTone[1], lit ? 1.0 : contrast), c = base * tone;
-  float g = dot(n, h);
-  if (lit && ((flags & 8) != 0 ? g > 0.965 : (flags & 16) != 0 && g > 0.955)) c = mix(base, vec3(1.0), 0.82);
+  // Metal is three flat planes: white where it faces the sun, its own colour, near black.
+  if ((flags & 8) != 0) c = lit ? (dot(n, uSun) > 0.83 ? mix(base, vec3(1.0), 0.72) : base) : c * vec3(0.62, 0.66, 0.80);
+  else if (lit && (flags & 16) != 0 && dot(n, h) > 0.955) c = mix(base, vec3(1.0), 0.8);
   for (int i = 0; i < uLamps; i++) {
     vec3 t = uLampP[i].xyz - w;
     float r = length(t), a = clamp(1.0 - r / uLampP[i].w, 0.0, 1.0) * clamp(dot(n, t / max(r, 0.01)) + 0.35, 0.0, 1.0) * uLampC[i].w;
@@ -110,8 +111,8 @@ vec3 shade(vec3 base, vec3 w, vec3 n, float ao, int flags, float contrast) {
 vec3 fog(vec3 c, float depth, float y) {
   float f = uFog.w < 0.5 ? 0.0 : smoothstep(0.0, 1.0, (depth - uFog.x) / (uFog.y - uFog.x)) * uFog.z;
   if (uMist.w > 0.5) f = max(f, (1.0 - smoothstep(uMist.x, uMist.y, y)) * uMist.z * smoothstep(uFog.x * 0.8, uFog.y * 0.8, depth));
-  // Distance washes over things evenly, in fine dotted steps.
-  return mix(c, uFogC, clamp(floor(f * 14.0 + bayer(gl_FragCoord.xy)) / 14.0, 0.0, 1.0));
+  // Distance washes over things evenly.
+  return mix(c, uFogC, floor(clamp(f, 0.0, 1.0) * 40.0 + 0.5) / 40.0);
 }
 void clipWindow(float pop, float z) {
   if (uPortal < 0.5) return;
@@ -123,7 +124,7 @@ void clipWindow(float pop, float z) {
 export const partFrag = /* glsl */ `
 ${common}
 uniform vec3 cameraPosition;
-uniform float uId, uPart, uPop, uInk, uShade;
+uniform float uId, uPart, uPop, uInk, uShade, uTurn;
 uniform vec4 uFront; // the card's own plane
 ${lighting}
 in vec3 vWorld;
@@ -137,7 +138,7 @@ layout(location = 1) out vec4 oInfo;
 void main() {
   clipWindow(uPop, dot(vWorld, uFront.xyz) - uFront.w);
   int flags = int(vFlags + 0.5), g = flags & 7;
-  vec3 c = g > 0 ? vColor : shade(vColor, vWorld, normalize(vN), vAo, flags, uShade);
+  vec3 c = g > 0 ? vColor : shade(vColor, vWorld, normalize(vN), vAo, flags, uShade, uTurn);
   oColor = vec4(min(fog(c, vDepth * (g > 0 ? 0.8 : 1.0), vWorld.y), 1.0), 1.0);
   oInfo = vec4(float(g) / 7.0, uId, uPart, uPop > 0.5 ? 0.5 : uInk);
 }`;
@@ -159,12 +160,12 @@ out vec3 vN;
 out float vDepth;
 flat out vec3 vColor;
 void main() {
-  float age = fract(aSeed.x + uT * uLife.y), k = uSize * (0.75 + 0.5 * aSeed.y) * smoothstep(-0.12, 0.42, age) * (1.0 - smoothstep(0.62, 1.0, age));
+  float age = fract(aSeed.x + uT * uLife.y), k = uSize * (0.45 + 0.8 * aSeed.y) * smoothstep(-0.10, 0.34, age) * (1.0 - 0.35 * smoothstep(0.5, 1.0, age));
   float a = aSeed.z * 6.2831853 + age * (aSeed.w - 0.5) * 2.4, b = aSeed.w * 6.2831853;
   mat3 R = mat3(cos(a), sin(a), 0.0, -sin(a), cos(a), 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, cos(b), sin(b), 0.0, -sin(b), cos(b));
   vec3 q = R * position * k; q.y *= 0.82;
   vec3 p = uFrom + uVel * age * uLife.x + (vec3(aSeed.y, aSeed.z, aSeed.w) - 0.5) * uSpread * (0.4 + age);
-  p.y += k * (0.55 - age * 0.35);
+  p.y += k * (0.5 - 1.5 * smoothstep(0.42, 1.0, age)); // and sinks back into the ground
   vec4 W = modelMatrix * vec4(p + q, 1.0);
   vWorld = W.xyz;
   vN = mat3(modelMatrix) * (R * normal);
@@ -186,8 +187,8 @@ layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oInfo;
 void main() {
   clipWindow(0.0, vWorld.z);
-  oColor = vec4(min(fog(shade(vColor, vWorld, normalize(vN), 0.0, 0, uShade), vDepth, vWorld.y), 1.0), 1.0);
-  oInfo = vec4(0.0, 0.998, 0.0, 1.0);
+  oColor = vec4(min(fog(shade(vColor, vWorld, normalize(vN), 0.0, 0, uShade, 0.52), vDepth, vWorld.y), 1.0), 1.0);
+  oInfo = vec4(0.0, 0.998, 0.0, 0.95); // one form: no lines inside it
 }`;
 
 export const landVert = /* glsl */ `
@@ -500,10 +501,10 @@ void main() {
         near = e;
         bool quiet = g.a > 0.7 && g.a < 0.9;
         float far = clamp((e - uFar.x) / (uFar.y - uFar.x), 0.0, 1.0) * uFar.z;
-        c = vec4(mix(quiet ? k.rgb * vec3(0.62, 0.56, 0.64) : mix(k.rgb * 0.4, uInkC, uLine), k.rgb, far), 1.0);
+        c = vec4(mix(quiet ? k.rgb * vec3(0.66, 0.60, 0.68) : mix(k.rgb * vec3(0.42, 0.36, 0.44), uInkC, uLine), k.rgb, far), 1.0);
       }
-    } else if (f.g > 0.002 && near == d && e - d > (abs(g.b - f.b) > 0.002 ? 1.6 : 5.0) && (i == 0 || i == 3)) fold = 1.0;
+    } else if (f.g > 0.002 && near == d && e - d > (abs(g.b - f.b) > 0.002 ? 1.6 : 5.0) && (i == 0 || i == 3) && abs(f.a - 0.95) > 0.02) fold = 1.0;
   }
-  if (near == d && fold > 0.5) c.rgb = f.a > 0.7 && f.a < 0.9 ? c.rgb * vec3(0.80, 0.78, 0.84) : mix(c.rgb * 0.45, uInkC, 0.55);
+  if (near == d && fold > 0.5) c.rgb = f.a > 0.7 && f.a < 0.9 ? c.rgb * vec3(0.80, 0.78, 0.84) : mix(c.rgb * vec3(0.50, 0.42, 0.50), uInkC, uLine * 0.6);
   o = vec4(c.rgb * uFade * c.a, c.a);
 }`;

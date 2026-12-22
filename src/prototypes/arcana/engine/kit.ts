@@ -40,6 +40,8 @@ export interface NodeOpts {
   shadow?: boolean;
   /** How dark its shadow side is: 1 full … 0.3 a whisper (clouds, far things). Default 1. */
   shade?: number;
+  /** How readily it falls into shade: 0.1 only what turns from the sun, 0.5 all but what faces it (stiff cloth). Default 0.1. */
+  turn?: number;
 }
 export interface SkySpec {
   /** Up to six colour stops by elevation, −1 straight down … 0 horizon … 1 straight up. Blended smoothly. */
@@ -140,6 +142,8 @@ export interface TrailSpec {
   /** Radius when full grown. */
   size: number;
   colors: number[];
+  /** Bursts: how many times in one life the lumps come thick, and when in the loop's beat (0…1). */
+  pulse?: [number, number];
   /** How far they wander from the line. */
   spread?: V3;
   shade?: number;
@@ -189,19 +193,20 @@ export class Kit {
   /**
    * A part sculpted in clay (see clay.ts). `res` cells per unit: 1.5 for faces, hands and heroes, 1 for
    * props, 0.5 for distant land. `soft` = how far light is rounded over small bumps: 0.5 keeps every
-   * edge (armour, blades), 1 normal, 2.5 broad quiet shapes (animals, clouds).
+   * edge (armour, blades), 1 normal, 2.5 broad quiet shapes (animals, clouds). `back: false` leaves out the
+   * far side of things nobody can walk around (clouds, distant land).
    */
-  clay(name: string, o: NodeOpts & { res?: number; soft?: number }, draw: (c: Clay) => void): string {
-    const c = new Clay(), { soft = 1, ...rest } = o;
+  clay(name: string, o: NodeOpts & { res?: number; soft?: number; back?: boolean }, draw: (c: Clay) => void): string {
+    const c = new Clay(), { soft = 1, back, ...rest } = o;
     // Nothing finer than the picture can show.
     let size = o.scale ?? 1;
     for (let p = o.parent; p; p = this.byName.get(p)?.parent) size *= this.byName.get(p)?.scale ?? 1;
-    const res = Math.min(o.res ?? 1, size * 1.2);
+    const res = Math.min(o.res ?? 1, size * 2);
     draw(c);
     const g = c.bake(res);
     let mesh = -1;
     if (g) {
-      const m = meshGrid(g, soft);
+      const m = meshGrid(g, soft, back);
       this.data.faces += m.count;
       mesh = this.data.meshes.push(m) - 1;
     }
@@ -224,9 +229,9 @@ export class Kit {
     const parent = o.parent ? this.byName.get(o.parent)! : undefined;
     const group = o.group ?? parent?.group ?? name;
     if (!this.groups.has(group)) this.groups.set(group, (this.groups.size % 250) + 1);
-    const { at, rot, scale, wave, pop, shadow, ink, shade } = o;
+    const { at, rot, scale, wave, pop, shadow, ink, shade, turn } = o;
     const n: NodeData = {
-      name, at, rot, scale, wave, unit, shadow, shade: shade ?? parent?.shade, parent: o.parent, group, mesh,
+      name, at, rot, scale, wave, unit, shadow, turn, shade: shade ?? parent?.shade, parent: o.parent, group, mesh,
       pop: pop ?? parent?.pop, ink: ink ?? parent?.ink,
       id: (ink ?? parent?.ink) === false ? 0 : this.groups.get(group)!,
     };
@@ -303,6 +308,15 @@ export const defineScene = (s: SceneDef): SceneDef => s;
 // ---- loop-safe motion helpers (t is 0…1; whole numbers of cycles always close the loop)
 /** t in steps: the moment of the current drawing out of `n` per loop. */
 export const held = (t: number, n: number): number => Math.floor(t * n + 1e-6) / n;
+/** Key poses: rows of [time 0…1, …values], eased from one to the next and round the loop. */
+export const keys = (t: number, rows: readonly (readonly number[])[]): number[] => {
+  const n = rows.length, u = ((t % 1) + 1) % 1;
+  let i = n - 1;
+  while (i > 0 && rows[i][0] > u) i--;
+  if (rows[i][0] > u) i = n - 1;
+  const a = rows[i], b = rows[(i + 1) % n], span = (b[0] - a[0] + 1) % 1 || 1, f = ease(((u - a[0] + 1) % 1) / span);
+  return a.slice(1).map((v, j) => v + (b[j + 1] - v) * f);
+};
 export const wave = (t: number, cycles = 1, phase = 0): number => Math.sin(6.283185307 * (cycles * t + phase));
 export const saw = (t: number, cycles = 1, phase = 0): number => (((cycles * t + phase) % 1) + 1) % 1;
 /** Bump that rises and falls once inside [a,b] of the loop, else 0. */

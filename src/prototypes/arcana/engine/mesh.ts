@@ -61,7 +61,7 @@ function blur(a: Float32Array, nx: number, ny: number, nz: number, r: number): F
  * where it really is, so outlines are clean curves and light falls in whole shapes.
  * soft: how far around each point the surface direction is read, in cells. 0.5 keeps every edge, 2 rounds light over small bumps.
  */
-export function meshGrid(g: Grid, soft = 1): SurfaceMesh {
+export function meshGrid(g: Grid, soft = 1, back = true): SurfaceMesh {
   const { nx, ny, nz, col, flag, dist } = g, pen = new Pen(), S = [1, nx, nx * ny];
   if (dist.length) {
     // Occlusion: how full the neighbourhood is, on a half-size copy.
@@ -115,6 +115,7 @@ export function meshGrid(g: Grid, soft = 1): SurfaceMesh {
           q[axis] = base; q[u] = c[u] - (m === 0 || m === 3 ? 1 : 0); q[v] = c[v] - (m < 2 ? 1 : 0);
           k[m] = vert(q[0], q[1], q[2], rgb, fl, tint);
         }
+        if (!back && pen.normal[k[0] * 4 + 2] < -50 && pen.normal[k[2] * 4 + 2] < -50) continue;
         if (s > 0) pen.quad(k[0], k[1], k[2], k[3]); else pen.quad(k[3], k[2], k[1], k[0]);
       }
     }

@@ -57,7 +57,8 @@ const lerpAt = (r: number | readonly number[], t: number) => {
   const u = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(u));
   return r.length === 1 ? r[0] : r[i] + (r[i + 1] - r[i]) * (u - i);
 };
-const poly = (p: readonly P2[]) => (x: number, y: number) => {
+/** Signed distance to a closed outline, negative inside. */
+export const poly = (p: readonly P2[]) => (x: number, y: number) => {
   let d = 1e18, s = 1;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
     const ex = p[j][0] - p[i][0], ey = p[j][1] - p[i][1], wx = x - p[i][0], wy = y - p[i][1], t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-9)));
@@ -68,9 +69,18 @@ const poly = (p: readonly P2[]) => (x: number, y: number) => {
   return s * Math.sqrt(d);
 };
 
+/** Points of a surface for u, v = 0…1. `grid` = its natural squares, if it has any. */
+export type Surface = ((u: number, v: number) => V3) & { grid?: readonly [number, number] };
+/** Turns a smooth surface for `sheet` into flat planes, nu × nv folds each cut in two: stiff cloth, paper, wings. */
+export const facet = (f: Surface, nu: number, nv: number): Surface => Object.assign((u: number, v: number): V3 => {
+  const x = Math.min(u * nu, nu - 1e-6), y = Math.min(v * nv, nv - 1e-6), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = (s: number, t: number) => f((i + s) / nu, (j + t) / nv), up = (i + j) % 2 === 0;
+  const [A, B, C, U, V] = up ? (a + b < 1 ? [p(0, 0), p(1, 0), p(0, 1), a, b] : [p(1, 1), p(0, 1), p(1, 0), 1 - a, 1 - b]) as [V3, V3, V3, number, number] : (a > b ? [p(1, 0), p(0, 0), p(1, 1), 1 - a, b] : [p(0, 1), p(1, 1), p(0, 0), a, 1 - b]) as [V3, V3, V3, number, number];
+  return [0, 1, 2].map((q) => A[q] + (B[q] - A[q]) * U + (C[q] - A[q]) * V) as unknown as V3;
+}, { grid: [nu, nv] as const });
+
 export class Clay {
   private ops: Op[] = [];
-  private sheets: { f: (u: number, v: number) => V3; th: number | ((u: number, v: number) => number); c: number | ((u: number, v: number, side: 1 | -1) => number); m: Float64Array | null; flags: number; nu: number; nv: number }[] = [];
+  private sheets: { f: Surface; th: number | ((u: number, v: number) => number); c: number | ((u: number, v: number, side: 1 | -1) => number); m: Float64Array | null; flags: number; nu: number; nv: number }[] = [];
   private M: Float64Array | null = null;
   private S = 1;
   private mode: 0 | 1 | 2 = 0;
@@ -96,6 +106,9 @@ export class Clay {
   }
   /** Draw it, and its mirror image across x = 0 of the current frame. */
   mirror(f: () => void): this { f(); return this.scope(() => { this.M = mul(this.M ?? I, [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); }, f); }
+
+  /** The same across z = 0. */
+  mirrorZ(f: () => void): this { f(); return this.scope(() => { this.M = mul(this.M ?? I, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0]); }, f); }
 
   /** Any distance field. Must not overestimate distance; bounds are local. */
   shape(b: readonly number[], d: Sdf, c: Paint): this {
@@ -157,6 +170,27 @@ export class Clay {
       return (f(q, b - y) - r) * s * Math.min(1, sz);
     }, c);
   }
+  /**
+   * Cut planes, like a gem or a plate of armour: rings [y, half width, half depth, x?, z?] joined by flat faces.
+   * `n` sides, `turn` degrees (0 puts a face to +x; 180 / n an edge).
+   */
+  plate(rings: readonly (readonly number[])[], c: Paint, o: { n?: number; turn?: number; r?: number } = {}): this {
+    const { n = 6, turn = 0, r = 0.3 } = o, R = [...rings].sort((a, b) => a[0] - b[0]).map((q) => [q[0], q[1], q[2], q[3] ?? 0, q[4] ?? 0]), dir = Array.from({ length: n }, (_, i) => { const a = (turn / 180 + (i * 2) / n) * Math.PI; return [Math.cos(a), Math.sin(a)]; });
+    const y0 = R[0][0], y1 = R[R.length - 1][0], k = 1 / Math.cos(Math.PI / n), box = [0, 1].map((s) => [3, 4].map((i) => (s ? Math.max : Math.min)(...R.map((q) => q[i] + (s ? 1 : -1) * q[i - 2] * k))));
+    let steep = 0;
+    for (let i = 1; i < R.length; i++) for (const a of [1, 2]) steep = Math.max(steep, Math.min(2.5, (Math.abs(R[i][a] - R[i - 1][a]) + Math.abs(R[i][a + 2] - R[i - 1][a + 2])) / (R[i][0] - R[i - 1][0])));
+    const f = 1 / Math.hypot(1, steep);
+    return this.shape([box[0][0], y0, box[0][1], box[1][0], y1, box[1][1]], (x, y, z) => {
+      let i = 1;
+      while (i < R.length - 1 && y > R[i][0]) i++;
+      const A = R[i - 1], B = R[i], t = Math.max(0, Math.min(1, (y - A[0]) / (B[0] - A[0]))), v = (j: number) => A[j] + (B[j] - A[j]) * t, rx = v(1), rz = v(2), X = x - v(3), Z = z - v(4);
+      let q = -1e9;
+      for (const [a, b] of dir) q = Math.max(q, (X * a + Z * b - Math.hypot(rx * a, rz * b)) * f);
+      const e = Math.max(y0 - y, y - y1) + r;
+      q += r;
+      return Math.hypot(Math.max(q, 0), Math.max(e, 0)) + Math.min(0, Math.max(q, e)) - r;
+    }, c);
+  }
   /** Extruded outline with rounded edges. axis z: points are (x,y); x: (z,y); y: (x,z). */
   prism(p: readonly P2[], axis: 'x' | 'y' | 'z', from: number, to: number, c: Paint, r = 0): this {
     const f = poly(p), u = p.map((q) => q[0]), v = p.map((q) => q[1]), [a, b, d, e] = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)], mid = (from + to) / 2, hw = Math.abs(to - from) / 2 - r;
@@ -164,6 +198,13 @@ export class Clay {
     if (axis === 'z') return this.shape([a - r, d - r, from, b + r, e + r, to], (x, y, z) => D(x, y, z), c);
     if (axis === 'x') return this.shape([from, d - r, a - r, to, e + r, b + r], (x, y, z) => D(z, y, x), c);
     return this.shape([a - r, from, d - r, b + r, to, e + r], (x, y, z) => D(x, z, y), c);
+  }
+  /** A side view (outline of [z, y]) given width: solid where `half(x, z)` < 0, so it can narrow to a point. */
+  profile(p: readonly P2[], half: (x: number, z: number) => number, c: Paint, r = 0.25): this {
+    const f = poly(p), z = p.map((q) => q[0]), y = p.map((q) => q[1]);
+    let w = 0;
+    for (const e of z) for (let x = 0; x < 40; x += 0.5) if (half(x, e) < 0) w = Math.max(w, x + 0.5);
+    return this.shape([-w, Math.min(...y) - r, Math.min(...z) - r, w, Math.max(...y) + r, Math.max(...z) + r], (a, b, e) => { const q = f(e, b), h = half(a, e) + r; return Math.hypot(Math.max(q, 0), Math.max(h, 0)) + Math.min(0, Math.max(q, h)) - r; }, c);
   }
   /** Torus; axis = the way the hole points. */
   ring(x: number, y: number, z: number, R: number, r: number, axis: 'x' | 'y' | 'z', c: Paint): this {
@@ -182,7 +223,7 @@ export class Clay {
    * A thin curved surface: cloak, banner, wing, petal, scroll. f(u, v) with u, v = 0…1 gives points;
    * `th` is thickness. paint(u, v, side) may differ on the two faces (lining!).
    */
-  sheet(f: (u: number, v: number) => V3, th: number | ((u: number, v: number) => number), c: number | ((u: number, v: number, side: 1 | -1) => number)): this {
+  sheet(f: Surface, th: number | ((u: number, v: number) => number), c: number | ((u: number, v: number, side: 1 | -1) => number)): this {
     let nu = 0, nv = 0;
     for (let i = 0; i < 24; i++) {
       const t = i / 24, n = (i + 1) / 24;
@@ -239,7 +280,7 @@ export class Clay {
       }
     }
     const sheets = this.sheets.map((s): Sheet => {
-      const nu = Math.max(2, Math.min(200, Math.ceil(s.nu * res))), nv = Math.max(2, Math.min(200, Math.ceil(s.nv * res))), W = nu + 1, p = new Float32Array(W * (nv + 1) * 3), n = new Float32Array(p.length), th = new Float32Array(W * (nv + 1)), e = 1e-3;
+      const [gu, gv] = s.f.grid ?? [1, 1], fit = (n: number, g: number) => Math.max(2, Math.min(200, Math.ceil((n * res) / g) * g)), nu = fit(s.nu, gu), nv = fit(s.nv, gv), W = nu + 1, p = new Float32Array(W * (nv + 1) * 3), n = new Float32Array(p.length), th = new Float32Array(W * (nv + 1)), e = 1e-3;
       for (let j = 0, o = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, o += 3) {
         const u = i / nu, v = j / nv, q = T(s.m, s.f(u, v)), a = T(s.m, s.f(Math.min(1, u + e), v)), a0 = T(s.m, s.f(Math.max(0, u - e), v)), b = T(s.m, s.f(u, Math.min(1, v + e))), b0 = T(s.m, s.f(u, Math.max(0, v - e)));
         const U = [a[0] - a0[0], a[1] - a0[1], a[2] - a0[2]], V = [b[0] - b0[0], b[1] - b0[1], b[2] - b0[2]], N3 = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(N3[0], N3[1], N3[2]) || 1;
