@@ -1,0 +1,223 @@
+.ds-root {
+  --paper: #fbf6ea;
+  --paper-2: #f0e7d3;
+  --line: #cdbf9f;
+  --ink: #37323f;
+  --soft: #675f6a;
+  --blue: #2d4a78;
+  --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --foot: max(14px, env(safe-area-inset-bottom));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #f7f3e9;
+  color: var(--ink);
+  font: 16px/1.45 Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ds-root :where(h2, h3, p, ul, fieldset, legend) { margin: 0; padding: 0; }
+.ds-root :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.ds-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.ds-canvas.is-looking { cursor: grabbing; }
+.ds-root .ds-canvas:focus-visible { outline-offset: -5px; }
+.is-arriving .ds-canvas { animation: ds-arrive var(--dur-4) var(--ease-out); }
+@keyframes ds-arrive { from { opacity: 0; } }
+
+.ds-where {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: calc(var(--side) + 8px);
+  max-width: min(320px, calc(100% - 2 * var(--side) - 16px));
+  padding: 8px 14px 9px;
+  background: rgb(251 246 234 / 0.92);
+  border-radius: 14px 18px 12px 16px;
+  pointer-events: none;
+}
+.ds-where strong { display: block; font-size: 18px; line-height: 1.25; }
+.ds-where span { display: block; font-size: 14px; color: var(--soft); }
+
+.ds-hint {
+  position: absolute;
+  left: 50%;
+  top: max(20px, env(safe-area-inset-top));
+  width: max-content;
+  max-width: min(460px, calc(100% - 2 * var(--side)));
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  background: rgb(251 246 234 / 0.94);
+  border-radius: 14px;
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+.ds-hint.is-gone, .has-panel .ds-hint { opacity: 0; }
+
+/* ---------- joystick, only while a thumb is on it ---------- */
+.ds-pad {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  border-radius: 50%;
+  background: rgb(251 246 234 / 0.5);
+  border: 2px solid rgb(251 246 234 / 0.95);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.ds-pad.is-held { opacity: 1; transition-duration: var(--dur-1); }
+.ds-knob { width: 54px; height: 54px; border-radius: 50%; background: var(--blue); }
+
+/* ---------- you, seen from the air ---------- */
+.ds-pin { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
+.ds-pin.is-on { opacity: 1; }
+.ds-pin svg { display: block; margin: -33px 0 0 -17px; fill: #c9402f; color: var(--paper); }
+.ds-pin svg circle { fill: var(--paper); }
+
+/* ---------- nothing but the picture ---------- */
+.ds-where, .ds-bar { transition: opacity var(--dur-2) var(--ease-out), visibility 0s; }
+[data-bare] :is(.ds-where, .ds-hint, .ds-bar, .ds-pin) { opacity: 0; visibility: hidden; transition-delay: 0s, var(--dur-2); }
+.ds-root[data-bare] .ds-canvas:focus-visible { outline: none; }
+.ds-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--foot) + 14px);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--side));
+  transform: translate(-50%, 8px);
+  padding: 10px 16px;
+  background: rgb(251 246 234 / 0.94);
+  border-radius: 14px;
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.ds-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- bottom bar ---------- */
+.ds-dock {
+  position: absolute;
+  inset: 0 0 var(--foot);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 var(--side);
+  pointer-events: none;
+}
+.ds-bar { display: flex; gap: 8px; padding: 6px; background: rgb(251 246 234 / 0.94); border-radius: 18px; pointer-events: auto; }
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 64px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.ds-btn[aria-expanded='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
+@media (hover: hover) {
+  .ds-btn:hover { border-color: var(--blue); }
+  .ds-place:hover { background: var(--paper-2); }
+  .ds-close:hover { background: var(--paper-2); }
+  .ds-seg label:hover span { background: var(--paper-2); }
+  .ds-seg input:checked + span, .ds-seg label:hover input:checked + span { background: var(--blue); }
+}
+.ds-btn:active, .ds-close:active, .ds-seg label:active span { transform: scale(0.96); }
+.ds-place:active { background: #e6d9bd; }
+
+/* Wide enough for its longest name, so the bar holds still as the view changes. */
+.ds-view { min-width: 126px; }
+
+/* ---------- panels ---------- */
+.ds-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 72px;
+  margin-inline: auto;
+  width: min(360px, calc(100% - 2 * var(--side)));
+  max-height: min(600px, calc(100% - 92px));
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 18px;
+  box-shadow: 0 10px 34px rgb(55 45 60 / 0.24);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out), visibility 0s var(--dur-3);
+}
+.ds-panel.is-open { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition-delay: 0s; }
+.ds-panel header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 18px; }
+.ds-panel h2 { font-size: 19px; }
+.ds-panel h3 { font-size: 16px; margin-top: 14px; }
+.ds-body { padding: 4px 18px 18px; overflow-y: auto; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; }
+.ds-body p + p { margin-top: 10px; }
+.ds-body ul:not(.ds-places) { padding-left: 18px; font-size: 15px; }
+.ds-body li + li { margin-top: 4px; }
+.ds-body a { color: var(--blue); text-underline-offset: 2px; }
+.ds-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+#ds-map { width: min(620px, calc(100% - 2 * var(--side))); }
+#ds-map .ds-body { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; padding-top: 6px; }
+.ds-plan { width: 260px; height: 260px; border-radius: 50%; cursor: pointer; }
+.ds-places { list-style: none; }
+.ds-place { display: block; width: 100%; min-height: 48px; padding: 5px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; transition: background var(--dur-1) var(--ease-out); }
+.ds-place strong { display: block; }
+.ds-place span { font-size: 14px; color: var(--soft); }
+.ds-body li + li:has(.ds-place) { margin-top: 0; }
+.ds-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; min-width: 0; }
+.ds-seg legend { margin-bottom: 8px; color: var(--soft); font-size: 15px; }
+.ds-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.ds-seg label { position: relative; display: block; cursor: pointer; }
+.ds-seg span { display: grid; place-items: center; min-height: 48px; padding: 4px; border: 1.5px solid var(--line); border-radius: 12px; font-size: 15px; line-height: 1.2; text-align: center; transition: background var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.ds-seg input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.ds-seg input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+@media (max-width: 1180px) {
+  .ds-hint { top: calc(max(18px, env(safe-area-inset-top)) + 72px); }
+}
+@media (max-width: 640px) {
+  .ds-btn { flex-direction: column; gap: 2px; min-width: 56px; min-height: 54px; padding: 0 4px; font-size: 13px; }
+  .ds-view { min-width: 74px; }
+  .ds-bar { gap: 6px; }
+  .ds-panel { bottom: 80px; max-height: calc(100% - 100px); }
+  #ds-map .ds-body { grid-template-columns: 1fr; gap: 6px; }
+  .ds-plan { justify-self: center; width: min(260px, 100%); height: auto; aspect-ratio: 1; }
+}
+@media (max-height: 520px) {
+  .ds-btn { flex-direction: row; min-height: 44px; }
+  .ds-panel { bottom: 66px; max-height: calc(100% - 74px); }
+}
+
+/* ---------- opening ---------- */
+.ds-cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: #f7f3e9; font-size: 19px; text-align: center; transition: opacity 900ms var(--ease-out), visibility 0s 900ms; }
+.ds-cover p { max-width: 34ch; }
+.ds-cover-dab { width: 84px; height: 60px; border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; background: radial-gradient(circle at 36% 38%, #a9c6dd, #7fa8c9 62%, #5f8bb0 100%); animation: ds-dab 1.4s var(--ease-in-out) infinite alternate; }
+@keyframes ds-dab { to { border-radius: 44% 56% 42% 58% / 60% 44% 56% 40%; transform: scale(1.08) rotate(5deg); } }
+.is-ready .ds-cover { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-cover { transition: none; }
+  .ds-cover-dab { animation: none; }
+}
+@media (max-width: 350px) {
+  .ds-btn { min-width: 46px; }
+  .ds-view { min-width: 68px; }
+  .ds-bar { gap: 4px; }
+}
