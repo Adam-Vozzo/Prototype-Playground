@@ -17,7 +17,7 @@
 .nn-say, .nn-hint { margin: 0; padding: 7px 14px 8px; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
 .nn-say:empty, .nn-hint:empty { display: none; }
 .nn-say.is-on, .nn-hint.is-on { opacity: 1; transform: none; }
-.nn-card { position: absolute; left: 50%; top: max(19%, 88px); translate: -50% 0; width: max-content; max-width: min(88vw, 560px); display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 22px 14px; background: var(--paper); color: var(--ink); opacity: 0; transform: translateY(-8px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
+.nn-card { position: absolute; left: 50%; top: max(19%, 88px); translate: -50% 0; width: max-content; max-width: min(88vw, 560px); display: grid; gap: 4px; justify-items: center; text-align: center; text-wrap: balance; padding: 12px 22px 14px; background: var(--paper); color: var(--ink); opacity: 0; transform: translateY(-8px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
 .nn-card.is-on { opacity: 1; transform: none; }
 .nn-card b { font-weight: 500; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
 .nn-card span { font-size: 18px; line-height: 1.35; }

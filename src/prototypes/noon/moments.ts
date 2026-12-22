@@ -18,7 +18,7 @@ export const MOMENTS: Moment[] = [
   { id: 'dial', hour: 12, day: 1, name: 'The Dial', line: 'You could have done this in the first minute.' },
   { id: 'vase', hour: 13.6, day: 1, name: 'The Vase', line: 'Come at a thing from later, and it is already open.' },
   { id: 'parts', hour: 15.2, day: 1, name: 'Loose Parts', line: 'Everything is whole from somewhere.' },
-  { id: 'well', hour: 17, day: 1, name: 'The Well', line: 'Your shadow has hands.' },
+  { id: 'well', hour: 17, day: 1, name: 'The Well', line: 'By evening you reach further than you are.' },
   { id: 'spire', hour: 18.2, day: 1, name: 'The Long Shadow', line: 'A shadow is a floor for as long as it lasts.' },
   { id: 'crowd', hour: 20.4, day: 1, name: 'The Crowd', line: 'They were only ever facing one way.' },
   { id: 'theatre', hour: 22, day: 1, name: 'The Theatre', line: 'Small is only a distance from the light.' },
