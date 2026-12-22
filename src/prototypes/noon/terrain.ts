@@ -130,9 +130,11 @@ void main(){
 
 const CUT = /* glsl */ `
   if(abs(p.y)>400.)discard;
+  #ifndef KEPT
   if(uSea<0.)for(int i=0;i<PITS;i++){vec4 k=uPit[i];if(k.w<0.){if(distance(p,k.xy)<k.z)discard;}else if(abs(p.x-k.x)<k.z&&abs(p.y-k.y)<k.w)discard;}
-  #ifdef KEPT
-    if(p.x<-86.||p.x>2486.||texture(uWalk,luv(p)).g<.5)discard;
+  #else
+    float keptAt=texture(uWalk,luv(p)).g;
+    if(p.x<-86.||p.x>2486.||keptAt<.5-EDGE)discard;
   #endif
 `;
 
@@ -144,8 +146,11 @@ const vec2 LSIZE=vec2(${NX}.,${NZ}.);
 vec2 luv(vec2 p){return (vec2(p.x,p.y-(${NORTH.toFixed(1)}))/${CELL.toFixed(1)}+.5)/LSIZE;}
 ${GROUND_LOOK}
 void main(){
-  vec2 p=vP.xz;
+  vec2 p=vP.xz;float cover=1.;
   ${CUT}
+  #if defined(KEPT)&&!defined(UNDER)
+    cover=clamp((keptAt-.5)/max(fwidth(keptAt),1e-4)+.5,0.,1.);if(cover<=0.)discard;
+  #endif
   vec4 L=texture(uLand,luv(p));
   vec3 N=normalize(vec3(-L.g,1.,-L.b));
   float d=distance(vP,uCam);
@@ -156,7 +161,7 @@ void main(){
     c=mix(c,pal(GA,vP.x*.01),step(.86,fract(st*.5))*(1.-smoothstep(.1,.4,sw)))*.8;
     c=light(c,vP,g)+c*pal(HOR,clamp(vP.x*.01,.02,23.98))*.34;
     c=air(c,vP,vB);
-    outColor=vec4(encode(c),1.);
+    outColor=vec4(encode(c),cover);
   #else
     /* fine sand underfoot */
     float nr=smoothstep(26.,3.,d);
@@ -187,7 +192,7 @@ void main(){
     /* the seam between days */
     if(uSeam>0.){float s=abs(e0);c+=vec3(1.,.93,.78)*(smoothstep(.16,.05,s)*2.6+exp(-s*1.1)*.4+exp(-s*.22)*.05)*uSeam;}
     c=air(c,vP,vB);
-    outColor=vec4(encode(c),1.);
+    outColor=vec4(encode(c),cover);
   #endif
 }`;
 
@@ -285,12 +290,12 @@ export function createTerrain(land: Land, pits: Pit[], detail: number): Terrain 
   const DEPTH_VERT = LAND_VERT.replace('vB=bend(vP);', 'vB=vP;');
 
   const today = make(LAND_VERT, LAND_FRAG, {}, FrontSide);
-  const kept = make(LAND_VERT, LAND_FRAG, { KEPT: 1 }, FrontSide);
-  const under = make(LAND_VERT, LAND_FRAG, { KEPT: 1, UNDER: 1 }, DoubleSide);
+  const kept = make(LAND_VERT, LAND_FRAG, { KEPT: 1, EDGE: '.2' }, FrontSide, { alphaToCoverage: true });
+  const under = make(LAND_VERT, LAND_FRAG, { KEPT: 1, UNDER: 1, EDGE: '0.' }, DoubleSide);
   const sea = make(SEA_VERT, SEA_FRAG, {}, FrontSide, { transparent: true, depthWrite: true });
   sea.forEach((m) => (m.renderOrder = 5));
   const shToday = make(DEPTH_VERT, DEPTH_FRAG, {}, DoubleSide).slice(0, 4);
-  const shKept = make(DEPTH_VERT, DEPTH_FRAG, { KEPT: 1 }, DoubleSide).slice(0, 4);
+  const shKept = make(DEPTH_VERT, DEPTH_FRAG, { KEPT: 1, EDGE: '0.' }, DoubleSide).slice(0, 4);
 
   // Where the band ends: a clean cut, and then nothing.
   const cliff = new Group();

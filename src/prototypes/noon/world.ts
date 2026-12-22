@@ -241,7 +241,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
 
   function wanted(day: Day): PlaceSpec[] {
     return places.filter((p) => {
-      if (p.days && !p.days.includes(day)) return false;
+      if (p.days ? !p.days.includes(day) : day === 3) return false;
       // Tomorrow keeps only what you went to today.
       if (day === 2 && !(p.days?.length === 1) && !save.seen.includes(`1:${p.id}`)) return false;
       return true;
@@ -311,7 +311,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
     hour: 12,
     async enter(day, x, z) {
       for (const b of built.values()) b.group.removeFromParent();
-      world.day = day;
+      world.day = land.day = day;
       U.uDay.value = day;
       U.uSeam.value = day === 3 ? 0 : 1;
       // Yesterday curves away like a drop of water; tomorrow curls up into a ring.
@@ -496,7 +496,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
 
       // Shadows you can stand on.
       const src: FloorSource[] = [];
-      for (const b of built.values()) if (b.hulls.length && b.spec.pits && Math.hypot(b.spec.x - p.x, b.spec.z - p.z) < 420) src.push({ y: b.y, pits: b.spec.pits, hulls: b.hulls });
+      for (const b of built.values()) if (land.day === 1 && b.hulls.length && b.spec.pits && Math.hypot(b.spec.x - p.x, b.spec.z - p.z) < 420) src.push({ y: b.y, pits: b.spec.pits, hulls: b.hulls });
       floors.update(src, U.uSun.value, U.uSun.value.y > 0.012);
 
       figure.place(tmp.set(p.x, p.y, p.z), p.yaw, time, Math.min(1, p.pace));

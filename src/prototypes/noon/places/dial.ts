@@ -62,9 +62,11 @@ export const dial: PlaceSpec = {
       lay(12, 0);
       blocks.computeBoundingBox();
       const floor = b.kit();
-      floor.cyl('#efdcb4', X, y - 0.3, PIT.z, 27, 0.34, 27, 72);
-      if (b.day === 2) b.add(floor);
-      if (b.day === 2) b.solid({ kind: 'cyl', x: X, z: PIT.z, r: 34, y0: y - 1, y1: y });
+      floor.cyl('#efdcb4', X, y - 0.3, PIT.z, 27, 0.66, 27, 72);
+      if (b.day === 2) {
+        b.add(floor);
+        b.solid({ kind: 'cyl', x: X, z: PIT.z, r: 27, y0: y - 1, y1: y + 0.36 });
+      }
       return { reach: 900, update: (f) => lay(f.hour, f.time) };
     }
 

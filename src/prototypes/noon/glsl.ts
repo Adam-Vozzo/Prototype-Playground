@@ -37,6 +37,7 @@ vec3 skyCol(vec3 d,float hour){
   return e<0.?mix(o,pal(NAD,h),smoothstep(0.,-.42,e)):c;
 }
 vec3 encode(vec3 c){
+  if(uDay>2.5)c*=1.5; /* the day after is nearly all light */
   c=mix(c,1.-exp(-(c-.72)/.55)*.28,step(.72,c));
   c=mix(12.92*c,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
   /* a breath of grain, so big flat colours feel like paint and never band */
@@ -86,7 +87,7 @@ float sunShadow(vec3 P,vec3 N){
   float s=1.;
   if(w<1.)s=shadowTap(uShNear,a,uShPx*1.6);
   if(w>0.){
-    vec3 b=(uShMFar*vec4(P+N*.3,1.)).xyz;vec2 g=abs(b.xy-.5);
+    vec3 b=(uShMFar*vec4(P+N*(.3+.9*(1.-max(dot(N,uSun),0.))),1.)).xyz;vec2 g=abs(b.xy-.5);
     float o=smoothstep(.42,.495,max(g.x,g.y));
     float far=(o<1.&&b.z<1.)?mix(shadowTap(uShFar,b,uShPx*1.3),1.,o):1.;
     s=mix(s,far,w);

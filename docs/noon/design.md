@@ -91,7 +91,8 @@ One file per place in `places/`, exporting a `PlaceSpec` (`types.ts` is the cont
   `b.y` is the pad height. Everything in one kit is one draw call. Moving things: separate kits/meshes, moved in
   `update(f)`. Many repeats: `InstancedMesh` with `dress(geometry, look)` and the `plaster` material.
 - Set `flat` (levelled pad radius) for anything with a floor. Pits need `flat` to reach well past the pit.
-  A pit has no walls or floor until you build them.
+  A pit has no walls or floor until you build them. Pits are open today only: yesterday the sea is over them and
+  tomorrow the ground has healed.
 - Collision: `b.solid({kind:'box'|'cyl', …})`. Steps up to 0.55 m are climbed automatically; ramps use `y2`.
 - `update(f)`: `f.hour` drives everything that means time. `f.time` is for idle life only, and small.
 - Red balls: `b.orb({id, x, y, z, onTouch})`. Moments use the ids in `moments.ts`, only on the day they are

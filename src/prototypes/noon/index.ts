@@ -15,6 +15,7 @@ import { PLACES } from './places';
 import { createPlayer, EYE } from './player';
 import { fresh, load, prefs, START, store, wipe, type Save } from './save';
 import { createSound } from './sound';
+import { createColossus } from './colossus';
 import { createStatues } from './statues';
 import css from './style.css?inline';
 import { clamp, DAY_NAMES, partOfDay, ROUND, wordClock, type Day } from './time';
@@ -172,7 +173,7 @@ export const mount: MountFn = async (root, { signal }) => {
     return w;
   }
 
-  let walkers = createWalkers(world), deep = createDeep(world), litter = createLitter(world), statues = createStatues(world);
+  let walkers = createWalkers(world), deep = createDeep(world), litter = createLitter(world), statues = createStatues(world), colossus = createColossus(world);
 
   // ---------------------------------------------------------------- words
   let cardTimer = 0, sayTimer = 0;
@@ -239,7 +240,7 @@ export const mount: MountFn = async (root, { signal }) => {
   async function startOver() {
     wipe();
     save = fresh();
-    for (const x of [walkers, litter, statues]) x.dispose();
+    for (const x of [walkers, litter, statues, colossus]) x.dispose();
     world.dispose();
     show('loading');
     world = make();
@@ -247,6 +248,7 @@ export const mount: MountFn = async (root, { signal }) => {
     deep = createDeep(world);
     litter = createLitter(world);
     statues = createStatues(world);
+    colossus = createColossus(world);
     await arriveAt(1, START.x, START.z, START.yaw);
     titleState();
     show('title');
@@ -369,6 +371,7 @@ export const mount: MountFn = async (root, { signal }) => {
     const { x, z } = player;
     if (world.day === 1 && Math.abs(x - START.x) > 90 && save.metres > 60) once('sun', x > START.x ? 'Later here. The sun has not moved. You have.' : 'Earlier here. The sun has not moved. You have.');
     if (player.on === 'shadow') once('shadow', 'It holds.', 4);
+    if (colossus.seen) once('other', 'That one is wearing your shadow.');
     if (world.day === 0 && x < 2330) once('sea', 'Yesterday was the sea. It will carry you.');
     if (world.day === 2 && x > 40 && x < 400) {
       const f = player.yaw, ax = x - Math.sin(f) * 14, az = z - Math.cos(f) * 14;
@@ -422,6 +425,7 @@ export const mount: MountFn = async (root, { signal }) => {
     deep.update(player.x);
     litter.update(player.x, player.z);
     statues.update(save);
+    colossus.update(save, player, dt);
     const cam = world.camera;
     bob += dt * player.pace * 7.4;
     const lift = calm ? 0 : Math.sin(bob) * 0.028 * Math.min(1, player.pace);

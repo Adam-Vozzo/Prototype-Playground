@@ -78,7 +78,10 @@ export interface Land {
   /** r: the line you walked, g: how much land it leaves tomorrow, b/a: colour-field noises. */
   walked: DataTexture;
   height(x: number, z: number): number;
+  /** Pits are only open today: yesterday the sea is over them, tomorrow they have healed. */
   inPit(x: number, z: number, grow?: number): Pit | null;
+  /** The day being stood in. */
+  day: number;
   /** 0–1; tomorrow's land is where this is over 0.5. */
   kept(x: number, z: number): number;
   /** Record a step from one point to another. */
@@ -176,7 +179,9 @@ export function createLand(places: PlaceSpec[]): Land {
     walked,
     pads,
     height,
+    day: 1,
     inPit(x, z, grow = 0) {
+      if (this.day !== 1) return null;
       for (const p of pits) {
         if (p.shape === 'circle' ? (x - p.x) ** 2 + (z - p.z) ** 2 < Math.max(0, p.r + grow) ** 2 : Math.abs(x - p.x) < p.hw + grow && Math.abs(z - p.z) < p.hd + grow) return p;
       }

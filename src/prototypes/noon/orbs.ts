@@ -50,6 +50,8 @@ export class LiveOrb implements Orb {
     this.mesh.visible = v && (!this.found || this.age >= 0);
   }
   update(dt: number, time: number) {
+    // The player has no height for the first frame after a jump; don't let that stick.
+    if (!Number.isFinite(this.heat)) this.heat = 0;
     this.u.uHeat.value += (this.heat - this.u.uHeat.value) * Math.min(1, dt * 8);
     if (this.age >= 0) {
       this.age += dt;

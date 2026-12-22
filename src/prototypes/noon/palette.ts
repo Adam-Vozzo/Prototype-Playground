@@ -139,5 +139,5 @@ export function palette(day: number, role: Role, hour: number): [number, number,
 export function paletteCss(day: number, role: Role, hour: number): string {
   const g = (c: number) => Math.round(255 * Math.min(1, c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
   const [r, gg, b] = palette(day, role, hour);
-  return `rgb(${g(r)} ${g(gg)} ${g(b)})`;
+  return `rgb(${g(r)}, ${g(gg)}, ${g(b)})`;
 }
