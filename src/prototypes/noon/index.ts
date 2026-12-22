@@ -14,6 +14,7 @@ import { createLitter } from './litter';
 import { U } from './materials';
 import { momentById, MOMENTS } from './moments';
 import { PLACES } from './places';
+import { createPacer } from './pacer';
 import { createPlayer, EYE } from './player';
 import { fresh, load, prefs, START, store, wipe, type Save } from './save';
 import { createSound } from './sound';
@@ -332,6 +333,7 @@ export const mount: MountFn = async (root, { signal }) => {
     endText.replaceChildren(
       h('h2', {}, 'The day after'),
       h('p', {}, `You walked ${km} km through three days and found ${n} of ${MOMENTS.length} moments. ${Math.round(world.land.share() * 100)}% of tomorrow exists because you went there today.`),
+      ...(n < MOMENTS.length ? [h('p', {}, 'Each empty circle still has something in it.')] : []),
     );
     end.prepend(drawing.el);
     drawing.draw(save, { day: 3, x: player.x, z: player.z, yaw: player.yaw });
@@ -429,7 +431,8 @@ export const mount: MountFn = async (root, { signal }) => {
   }
 
   // ---------------------------------------------------------------- frame
-  let scale = 1, slow = 0, quick = 0;
+  let scale = 1;
+  const pace = createPacer();
   function resize() {
     const w = root.clientWidth, hgt = root.clientHeight;
     if (!w || !hgt) return;
@@ -526,20 +529,12 @@ export const mount: MountFn = async (root, { signal }) => {
     const dt = Math.min(0.05, Math.max(0.001, raw));
     step(dt);
     world.render(renderer);
-    // Trade resolution for smoothness, slowly, and only while walking.
-    if (view === 'walk' && raw < 0.2 && !debug) {
-      if (raw > 0.024) slow += raw;
-      else if (raw < 0.0175) quick += raw;
-      if (slow > 1.6 && scale > 0.55) {
-        scale = Math.max(0.55, scale - 0.12);
-        slow = quick = 0;
-        resize();
-      } else if (quick > 14 && scale < 1) {
-        scale = Math.min(1, scale + 0.06);
-        slow = quick = 0;
+    if (view === 'walk' && !debug) {
+      const want = pace(raw);
+      if (want) {
+        scale = want;
         resize();
       }
-      slow = Math.max(0, slow - raw * 0.15);
     }
   }
 
