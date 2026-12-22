@@ -528,12 +528,18 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       camera.getWorldDirection(look);
       const px = camera.position.x, pz = camera.position.z;
       // Shadow pass: whatever stands near enough to throw one here.
-      for (const b of built.values()) b.group.visible = Math.hypot(b.bound.center.x - px, b.bound.center.z - pz) - b.bound.radius < 330;
+      const close = [...built.values()].filter((b) => (b.group.visible = Math.hypot(b.bound.center.x - px, b.bound.center.z - pz) - b.bound.radius < 330));
       figure.group.visible = true;
       for (const g of ghosts) g.visible = true;
       tmp2.set(look.x, 0, look.z).normalize();
       tmp.set(px, camera.position.y - 1.7, pz);
-      maps.render(renderer, scene, terrain.shadow, tmp, tmp2);
+      maps.render(renderer, scene, terrain.shadow, tmp, tmp2, (at, right, up, half) => {
+        for (const b of close) {
+          const c = b.bound.center, r = b.bound.radius * 1.15 + 4 + half;
+          const dx = c.x - at.x, dy = c.y - at.y, dz = c.z - at.z;
+          b.group.visible = Math.abs(dx * right.x + dy * right.y + dz * right.z) < r && Math.abs(dx * up.x + dy * up.y + dz * up.z) < r;
+        }
+      });
       figure.group.visible = false;
       for (const g of ghosts) g.visible = false;
       // Colour pass: whatever the bent world puts in view.

@@ -89,7 +89,8 @@ export function mat(o: MatOptions = {}): ShaderMaterial {
 void main(){
   ${VERT_BODY(o.vertex ?? '')}
   vP=w;vC=col;vA=aux;
-  vN=normalize(transpose(inverse(mat3(M)))*n);
+  /* turned and stretched, never sheared: cheaper than an inverse */
+  mat3 T=mat3(M);vN=normalize(T*(n/vec3(dot(T[0],T[0]),dot(T[1],T[1]),dot(T[2],T[2]))));
   vB=bend(w);
   gl_Position=projectionMatrix*viewMatrix*vec4(vB,1.);
 }`,

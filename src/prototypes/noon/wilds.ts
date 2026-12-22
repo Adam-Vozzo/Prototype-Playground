@@ -129,7 +129,7 @@ const reeds = (n: number, spread: number, h: number, look: Look): Make => (b, x,
       vec2 aw=o.xz-uCam.xz;float d=length(aw);aw=aw/max(d,.1)*smoothstep(4.5,.8,d)*.9;
       float q=p.y*p.y;p.xz+=(vec2(.16,.05)*s+aw)*q;p.y-=dot(aw,aw)*q*.3;}`,
   });
-  const g = dress(new CylinderGeometry(0.012, 0.032, 1, 5, 6).translate(0, 0.5, 0), look);
+  const g = dress(new CylinderGeometry(0.012, 0.032, 1, 4, 4, true).translate(0, 0.5, 0), look);
   const im = new InstancedMesh(g, m, n);
   const M = new Matrix4(), q = new Quaternion();
   for (let i = 0; i < n; i++) {

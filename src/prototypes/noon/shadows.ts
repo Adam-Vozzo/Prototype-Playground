@@ -9,7 +9,8 @@ import { depthOf, U } from './materials';
 import type { Hull, Pit } from './types';
 
 export interface ShadowMaps {
-  render(renderer: WebGLRenderer, scene: Scene, terrain: Object3D, focus: Vector3, look: Vector3): void;
+  /** `cull` is called before each map is drawn, with the square it covers, to hide what cannot fall inside it. */
+  render(renderer: WebGLRenderer, scene: Scene, terrain: Object3D, focus: Vector3, look: Vector3, cull?: (at: Vector3, right: Vector3, up: Vector3, half: number) => void): void;
   dispose(): void;
 }
 
@@ -35,7 +36,7 @@ export function createShadowMaps(size: number, lazy = 2, far = 260): ShadowMaps 
   const swapped: [Mesh, Mesh['material']][] = [];
 
   return {
-    render(renderer, scene, terrain, focus, look) {
+    render(renderer, scene, terrain, focus, look, cull) {
       for (const m of maps) m.tex.value = m.rt.depthTexture;
       if (U.uSunOn.value < 0.01) return;
       dir.copy(U.uSun.value);
@@ -79,6 +80,7 @@ export function createShadowMaps(size: number, lazy = 2, far = 260): ShadowMaps 
         cam.matrixWorldNeedsUpdate = false;
         cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
         cam.updateProjectionMatrix();
+        cull?.(at, right, up, half);
         m.m.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
         m.tex.value = null; // never sample the map being written
         renderer.setRenderTarget(m.rt);
