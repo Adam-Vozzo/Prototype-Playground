@@ -1,25 +1,17 @@
 import type { Walk } from './game';
 import type { OrthographicCamera, Vector3 } from 'three';
 
-const tilt = (19 * Math.PI) / 180;
-export const flat = Math.cos(tilt);
-const rise = Math.sin(tilt);
-
 export function centerCamera(camera: OrthographicCamera, body: Vector3, heading: number) {
-  camera.rotation.set(tilt - Math.PI / 2, -heading, 0, 'YXZ');
-  camera.position.set(
-    body.x - 25 * rise * Math.sin(heading),
-    body.y + 25 * flat,
-    body.z + 25 * rise * Math.cos(heading),
-  );
+  // Explicit rotation keeps screen-up well defined even looking straight down.
+  camera.rotation.set(-Math.PI / 2, -heading, 0, 'YXZ');
+  camera.position.set(body.x, body.y + 25, body.z);
 }
 
-// The camera orbits the torso about +Y. The image's right and down axes
-// in the park are (cos,sin) and (-sin,cos), with the latter foreshortened.
+// Screen and ground differ only by a rotation, regardless of paw height.
 export function dragStep(right: number, down: number, heading: number) {
   const c = Math.cos(heading),
     s = Math.sin(heading);
-  return { x: right * c - (down * s) / flat, z: right * s + (down * c) / flat };
+  return { x: right * c - down * s, z: right * s + down * c };
 }
 
 export function groundPoint(game: Walk, i: number, ppm: number, heading: number) {
@@ -30,6 +22,6 @@ export function groundPoint(game: Walk, i: number, ppm: number, heading: number)
     s = Math.sin(heading);
   return {
     x: (dx * c + dz * s) * ppm,
-    y: ((dz * c - dx * s) * flat + (game.body.y - leg.floor) * rise) * ppm,
+    y: (dz * c - dx * s) * ppm,
   };
 }
