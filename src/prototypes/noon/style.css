@@ -13,6 +13,8 @@
 .nn-clock span { font-size: 15px; line-height: 1.25; }
 .nn.is-night .nn-clock { background: #141c44; color: var(--paper); }
 .nn-corner { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; pointer-events: auto; }
+/* Paper on pale ground needs an edge. */
+.nn-corner .nn-btn:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px rgb(29 42 94 / 0.35); }
 .nn-low { position: absolute; left: 50%; bottom: max(76px, calc(62px + env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(92vw, 560px); display: grid; gap: 8px; justify-items: center; }
 .nn-say, .nn-hint { margin: 0; padding: 7px 14px 8px; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
 .nn-say:empty, .nn-hint:empty { display: none; }
