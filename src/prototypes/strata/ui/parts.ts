@@ -48,12 +48,21 @@ export function radio<T extends string>(name: string, list: readonly Choice<T>[]
     const bs = [...all.values()];
     const i = bs.indexOf(document.activeElement as HTMLButtonElement);
     const next = bs[(i + d + bs.length) % bs.length];
-    next.focus();
+    next.focus({ preventScroll: true });
     next.click();
-    next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    reveal(next);
   });
   set(now);
   return { el, set, button: (id: T) => all.get(id) };
+}
+
+/** Bring an option into the middle of its strip, and move nothing else on the page. */
+export function reveal(e: HTMLElement | null): void {
+  const strip = e?.closest<HTMLElement>('.s-strip');
+  if (!e || !strip) return;
+  const a = e.getBoundingClientRect();
+  const b = strip.getBoundingClientRect();
+  strip.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;
 }
 
 export interface SliderOpts {

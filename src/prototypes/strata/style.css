@@ -166,7 +166,7 @@
 @media (hover: hover) { .s-opt:hover:not([aria-checked='true']) { background: #ffffff17; color: var(--ink) !important; } }
 
 .s-seg { display: flex; background: #ffffff12; border-radius: 9px; padding: 2px; gap: 2px; }
-.s-seg .s-opt { flex: 1; border-radius: 7px; white-space: nowrap; }
+.s-seg .s-opt { flex: 1 1 auto; border-radius: 7px; white-space: nowrap; }
 .s-wide { width: 100%; }
 .s-sizes { flex: none; }
 
@@ -286,14 +286,18 @@
 }
 /* Short and wide: the dock moves to the side so the picture keeps its height. */
 @media (max-height: 480px) and (min-width: 600px) {
-  .s-dock { left: auto; top: 0; width: 292px; border-top: 0; border-left: 1px solid var(--edge); display: flex; flex-direction: column; overflow-y: auto; }
-  .s-top { right: 300px; }
-  .s-say { left: calc((100% - 292px) / 2); bottom: 12px; }
+  .s-dock { left: auto; top: 0; width: 304px; border-top: 0; border-left: 1px solid var(--edge); display: flex; flex-direction: column; overflow-y: auto; }
+  .s-top { right: 312px; }
+  .s-say { left: calc((100% - 304px) / 2); bottom: 12px; }
+  .s-row { flex: none; gap: 2px; }
+  .s-row .s-stack { min-width: 44px; padding: 0 2px !important; }
+  .s-row .s-opt { padding: 0 6px !important; }
+  .s-panel-build .s-sizes { order: -1; }
   .s-tools { order: -1; }
   .s-tools .s-opt { padding: 0 2px !important; }
   .s-panel { flex-wrap: wrap; }
   .s-panel-mood { max-height: none; }
-  .s-strip { flex-wrap: wrap; overflow: visible; mask-image: none; justify-content: center; flex-basis: 100%; }
+  .s-strip { flex-wrap: wrap; overflow: visible; mask-image: none; justify-content: flex-start; flex-basis: 100%; }
   .s-menu-row { grid-template-columns: 1fr 1fr; }
   .is-looking .s-dock { transform: translateX(12px); }
   .s-sheet { max-height: 92dvh; }

@@ -2,7 +2,7 @@
 // Several candidates are drawn as coarse cells, measured against the scene rules, and the best one wins.
 import { BIOME } from './biomes.ts';
 import { hash, hashText, noise, rng, type Rng } from './rng.ts';
-import { CELL as C, GH, GROW, GW, MATERIALS, bands, cuts, type BiomeId, type Material, type Placed, type Recipe } from './world.ts';
+import { CELL as C, GH, GROW, GW, MATERIALS, WH, bands, cuts, type BiomeId, type Material, type Placed, type Recipe } from './world.ts';
 
 const id = (m: Material) => MATERIALS.indexOf(m) + 1;
 
@@ -605,3 +605,20 @@ export function views(r: Recipe, wide = 24, tall = 51): View[] {
 }
 
 export const bestView = (r: Recipe) => views(r).reduce((a, b) => (b.score > a.score ? b : a));
+
+/** Where to stand to see a world through a window of this size (art px): the best stretch of it, landmark included. */
+export function opening(r: Recipe, w: number, h: number): { x: number; y: number } {
+  const wide = w < 300 ? 24 : Math.min(60, Math.round(w / C));
+  const v = views(r, wide).reduce((a, b) => (b.score > a.score ? b : a));
+  const x = v.x + (wide * C - w) / 2;
+  let hero = 0;
+  let y = WH - h;
+  for (const p of r.pieces) {
+    if (p.band !== 1) continue;
+    const seen = Math.max(0, Math.min(x + w, p.x + p.w * C) - Math.max(x, p.x)) * p.h;
+    if (p.w * p.h < 100 || seen <= hero) continue;
+    hero = seen;
+    y = Math.max(0, Math.min(WH - h, p.y - 14)); // as much ground as fits without cutting its head off
+  }
+  return { x, y };
+}

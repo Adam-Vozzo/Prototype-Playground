@@ -168,9 +168,9 @@ export class Stage {
     this.view.stale = true;
   }
 
-  /** Art px hidden behind the controls. The camera may go this far past the world's top and bottom. */
-  inset = { top: 0, bottom: 0 };
-  insetTo = { top: 0, bottom: 0 };
+  /** Art px hidden behind the controls. The camera may go this far past the world's edges. */
+  inset = { top: 0, bottom: 0, right: 0 };
+  insetTo = { top: 0, bottom: 0, right: 0 };
   looking = false;
   private leanTo = { x: 0, y: 0 };
   /** Drag in Look mode: the layers slide a little further apart, then settle. */
@@ -195,7 +195,7 @@ export class Stage {
   clamp(): void {
     // The deepest slice is seen a little wider than the front one, so stop short of the world's sides.
     const m = Math.ceil(this.view.vw * 0.037);
-    this.x = Math.max(m, Math.min(WW - this.view.vw - m, this.x));
+    this.x = Math.max(m, Math.min(WW - this.view.vw - m + this.inset.right, this.x));
     this.y = Math.max(-this.inset.top, Math.min(WH - this.view.vh + this.inset.bottom, this.y));
   }
   /** Change zoom, keeping the world under one point of the screen still. */
@@ -257,10 +257,11 @@ export class Stage {
       view.ly = this.sun.y;
       view.stale = true;
     }
-    if (Math.abs(this.inset.top - this.insetTo.top) + Math.abs(this.inset.bottom - this.insetTo.bottom) > 0.1) {
+    if (Math.abs(this.inset.top - this.insetTo.top) + Math.abs(this.inset.bottom - this.insetTo.bottom) + Math.abs(this.inset.right - this.insetTo.right) > 0.1) {
       const q = this.calm ? 1 : ease;
       this.inset.top += (this.insetTo.top - this.inset.top) * q;
       this.inset.bottom += (this.insetTo.bottom - this.inset.bottom) * q;
+      this.inset.right += (this.insetTo.right - this.inset.right) * q;
       this.clamp();
     }
     // Looking around, the view sways very slightly by itself. Steps are whole half-pixels so the cache can rest.

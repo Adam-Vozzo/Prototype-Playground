@@ -10,6 +10,8 @@ export class Thumbs {
   private worker: Worker | null = null;
   private no = 0;
   private asks = new Map<number, (m: Extract<FromWorker, { type: 'shot' }>) => void>();
+  private queue: { c: HTMLCanvasElement; ask: number; go: () => void; drop: () => void }[] = [];
+  private busy = false;
   private signal: AbortSignal;
   constructor(signal: AbortSignal) {
     this.signal = signal;
@@ -31,8 +33,29 @@ export class Thumbs {
         c.classList.remove('is-waiting');
         ok(true);
       });
-      this.worker!.postMessage({ type: 'shot', of, w, h, ask } satisfies ToWorker);
+      this.queue.push({
+        c, ask,
+        go: () => this.worker!.postMessage({ type: 'shot', of, w, h, ask } satisfies ToWorker),
+        drop: () => {
+          this.asks.delete(ask);
+          ok(false);
+        },
+      });
+      queueMicrotask(() => this.next());
     });
+  }
+
+  /** One at a time, skipping pictures nobody is waiting for any more, so typing never builds up a backlog. */
+  private next(): void {
+    if (this.busy) return;
+    for (let q = this.queue.shift(); q; q = this.queue.shift()) {
+      if (q.c.dataset.ask === String(q.ask) && q.c.isConnected) {
+        this.busy = true;
+        q.go();
+        return;
+      }
+      q.drop();
+    }
   }
 
   private start(): Worker {
@@ -41,6 +64,8 @@ export class Thumbs {
       if (e.data.type !== 'shot') return;
       this.asks.get(e.data.ask)?.(e.data);
       this.asks.delete(e.data.ask);
+      this.busy = false;
+      this.next();
     };
     return w;
   }

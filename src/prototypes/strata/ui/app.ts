@@ -4,18 +4,18 @@ import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
 import { BIOME } from '../engine/biomes';
-import { bestView } from '../engine/compose';
+import { opening } from '../engine/compose';
 import { pack, unpack } from '../engine/pack';
 import { PIECE, PIECES } from '../engine/pieces';
 import type { Item } from '../engine/plan';
 import { PLANT, PLANTS } from '../engine/plants';
 import { hash } from '../engine/rng';
-import { BIOMES, CELL as C, GH, GROW, GW, MATERIALS, WH, type BiomeId, type Grow, type Material, type Recipe, type Strung, type Weather } from '../engine/world';
+import { BIOMES, CELL as C, GH, GROW, GW, MATERIALS, type BiomeId, type Grow, type Material, type Recipe, type Strung, type Weather } from '../engine/world';
 import { Stage } from '../view/stage';
 import { Editor, brush, chunk } from './editor';
 import { gestures, type Point } from './gestures';
 import { clean, family, newName } from './names';
-import { art, btn, radio, sheet, slider, stack } from './parts';
+import { art, btn, radio, reveal, sheet, slider, stack } from './parts';
 import { Thumbs } from './thumbs';
 
 type Tool = 'build' | 'carve' | 'grow' | 'place' | 'mood';
@@ -263,11 +263,12 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     panelSync = () => {};
     panel.replaceChildren(...panels[t]());
     panel.className = `s-panel s-panel-${t}`;
-    panel.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    reveal(panel.querySelector('.s-strip [aria-checked=true]'));
     depth.el.classList.toggle('is-off', t === 'mood');
     if (t === 'mood') tell('Drag the picture to move the sun', 2600);
     else if (t === 'place') tell(thing === 'select' ? 'Tap something to keep, swap or remove it' : 'Tap to place it', 2600);
     else if (t === 'grow') tell('Paint where it should grow', 1800);
+    else tell('');
     fit();
   };
 
@@ -387,7 +388,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      input.blur();
+      done.click();
     });
     const empty = btn('Start with bare ground', Minus, 's-quiet', () => void pickWorld(empty, clean(input.value) || newName(), true));
     const before = localStorage.getItem(PREV);
@@ -400,7 +401,13 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
           home();
         })
       : null;
-    const done = btn('Build here', Check, 's-main', () => s.shut());
+    // Builds whatever is on show, whether it was tapped, typed or thrown by the dice.
+    const done = btn('Build here', Check, 's-main', async () => {
+      clearTimeout(typing);
+      const n = clean(input.value);
+      if (n && (n !== ed.r.seed || biome !== ed.r.biome)) await pickWorld(done, n);
+      s.shut();
+    });
     const s = dialog('Pick a world', [
       kinds.el, line,
       h('div', { class: 's-ask' }, h('label', { for: 's-seed' }, 'Any words make a world'), h('div', { class: 's-ask-row' }, input, dice)),
@@ -425,8 +432,10 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
   }
   /** Point the camera at the best view of the scene. */
   const home = () => {
-    stage.x = bestView(ed.r).x + 120 - stage.view.vw / 2;
-    stage.y = WH;
+    const { top: t, bottom: b, right } = stage.insetTo;
+    const at = opening(ed.r, stage.view.vw - right, stage.view.vh - t - b);
+    stage.x = at.x;
+    stage.y = at.y - t;
     stage.clamp();
     material = (BIOME[ed.r.biome].main[0] as Material) ?? 'stone';
     if (artBiome !== ed.r.biome) {
@@ -855,7 +864,10 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
   let wasH = 0;
   const inset = () => {
     const k = stage.k;
-    stage.insetTo = looking ? { top: 0, bottom: 0 } : { top: (top.offsetTop + top.offsetHeight) * k, bottom: Math.max(0, box.clientHeight - row.offsetTop - dock.offsetTop - 4) * k };
+    const t = (top.offsetTop + top.offsetHeight) * k;
+    if (looking) stage.insetTo = { top: 0, bottom: 0, right: 0 };
+    else if (dock.offsetLeft > 0) stage.insetTo = { top: t, bottom: 0, right: dock.offsetWidth * k };
+    else stage.insetTo = { top: t, bottom: Math.max(0, box.clientHeight - row.offsetTop - dock.offsetTop - 4) * k, right: 0 };
   };
   const fit = () => {
     const w = box.clientWidth;
@@ -928,8 +940,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     home();
     // Start already framed, not easing in from somewhere.
     stage.inset = { ...stage.insetTo };
-    stage.y = WH;
-    stage.clamp();
+    home();
     stage.show(start, true);
     stage.start();
     await new Promise<void>((ok) => {
@@ -942,6 +953,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     if (o.shared) {
       lookDone.querySelector('span')!.textContent = 'Remix this';
       setLook(true);
+      home();
     } else {
       if (!taught) tell('Drag to build', 0);
       save();
