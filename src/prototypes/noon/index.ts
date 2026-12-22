@@ -462,9 +462,10 @@ export const mount: MountFn = async (root, { signal }) => {
       crossings();
       record(dt);
       tips();
-    } else if (Number.isNaN(player.y)) player.y = world.floor(player.x, player.z, 1e3)?.y ?? 0;
+    } else player.settle(world);
     const dHour = player.x / 100 - world.hour;
     world.update(player, dt, time);
+    player.settle(world); // a door may just have put you somewhere else
     walkers.update(save, dt, time, player.x, player.z);
     deep.update(player.x);
     litter.update(player.x, player.z);

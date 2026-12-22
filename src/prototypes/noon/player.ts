@@ -23,6 +23,8 @@ export interface Player {
   caught: number;
   frozen: boolean;
   put(x: number, z: number, yaw?: number, y?: number): void;
+  /** After put() without a height: stand on whatever is there. */
+  settle(world: World): void;
   update(dt: number, world: World): void;
   /** For tests and gamepads: x right, y forward, −1…1. */
   drive: { x: number; y: number; run: boolean };
@@ -148,11 +150,13 @@ export function createPlayer(o: ControlsOptions): Player {
       p.vx = p.vz = p.vy = 0;
       safeAge = 0;
     },
+    settle(world) {
+      if (!Number.isNaN(p.y)) return;
+      p.y = world.floor(p.x, p.z, 1e3)?.y ?? 0;
+      safe = { x: p.x, y: p.y, z: p.z };
+    },
     update(dt, world) {
-      if (Number.isNaN(p.y)) {
-        p.y = world.floor(p.x, p.z, 1e3)?.y ?? 0;
-        safe = { x: p.x, y: p.y, z: p.z };
-      }
+      p.settle(world);
       const k = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
       let mx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + touch.x + p.drive.x;
       let my = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + touch.y + p.drive.y;
