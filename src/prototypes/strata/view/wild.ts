@@ -1,5 +1,6 @@
 // Nature: birds, bats, butterflies, moths, fish, drifting leaves, and rings on the water. Nobody places any of it.
 // Where a creature is depends only on the time and the world's name, plus the last few times something startled it.
+import type { Heard } from './sound.ts';
 import { bestView } from '../engine/compose.ts';
 import type { BiomeId, Recipe, Strung } from '../engine/world.ts';
 import { CELL as C, GH, GW, WH, WW } from '../engine/world.ts';
@@ -53,11 +54,12 @@ interface Kind {
   fly: string[][];
   shade: number;
   beat: number; // wing beats a second
+  says: Heard;
 }
-const ROOK: Kind = { sit: ROOK_SIT, peck: ROOK_PECK, look: ROOK_LOOK, fly: ROOK_FLY, shade: SHADE.deep, beat: 2.6 };
-const DOVE: Kind = { sit: SIT, peck: PECK, look: LOOK, fly: FLY, shade: SHADE.pale, beat: 3.4 };
-const FINCH: Kind = { sit: SMALL_SIT, peck: SMALL_PECK, look: SMALL_SIT, fly: SMALL_FLY, shade: SHADE.rust, beat: 6 };
-const WREN: Kind = { sit: SMALL_SIT, peck: SMALL_PECK, look: SMALL_SIT, fly: SMALL_FLY, shade: SHADE.deep, beat: 6 };
+const ROOK: Kind = { sit: ROOK_SIT, peck: ROOK_PECK, look: ROOK_LOOK, fly: ROOK_FLY, shade: SHADE.deep, beat: 2.6, says: 'rook' };
+const DOVE: Kind = { sit: SIT, peck: PECK, look: LOOK, fly: FLY, shade: SHADE.pale, beat: 3.4, says: 'dove' };
+const FINCH: Kind = { sit: SMALL_SIT, peck: SMALL_PECK, look: SMALL_SIT, fly: SMALL_FLY, shade: SHADE.rust, beat: 6, says: 'finch' };
+const WREN: Kind = { sit: SMALL_SIT, peck: SMALL_PECK, look: SMALL_SIT, fly: SMALL_FLY, shade: SHADE.deep, beat: 6, says: 'wren' };
 
 interface Place {
   flocks: { of: Kind; n: number }[];
@@ -100,6 +102,9 @@ interface Ring {
   size: number;
 }
 
+/** Something in view made a noise: where it is across the view (-1 to 1), and whose voice it is. */
+export type Hear = (what: Heard, side: number, seed: number) => void;
+
 const AWAY = 7; // seconds a frightened bird stays in the air
 const TAU = Math.PI * 2;
 
@@ -118,6 +123,9 @@ export class Wild {
   /** Birds whose perch has been carved from under them. They fly off for good. */
   private leaving: Bird[] = [];
   private now = 0;
+  hear: Hear = () => {};
+  /** Birds that were in the air a step ago. */
+  private up = new Set<number>();
   private heart = 360;
 
   load(items: readonly Item[], r: Recipe): void {
@@ -224,6 +232,7 @@ export class Wild {
     if (this.water && y > this.water - 30) {
       this.scare = { x, t };
       this.ring(x, 3 + unit(t * 100) * 8, t, 26);
+      this.hear('splash', 0, 1);
     }
   }
   ring(x: number, z: number, t: number, size = 8): void {
@@ -274,6 +283,19 @@ export class Wild {
       home = wire(s, b.at.on.u);
     } else home = eye.project(b.at.x, b.at.y, b.at.z);
     const p = gone ? Math.max(0, t - b.scared) / AWAY : this.leg(b, t);
+    const side = (home[0] / eye.vw) * 2 - 1;
+    const near = Math.abs(side) < 1.1 && home[1] > 0 && home[1] < eye.vh;
+    if (p >= 0 && !this.up.has(b.v)) {
+      this.up.add(b.v);
+      if (near && p < 0.1) {
+        this.hear('wings', side, b.v);
+        if (unit(b.v, Math.floor(t)) < 0.5) this.hear(b.of.says, side, b.v);
+      }
+    } else if (p < 0) {
+      this.up.delete(b.v);
+      // A call now and then from the perch, while it's looking round.
+      if (near && night < 0.6 && Math.floor(t * 15) % 15 === b.v % 15 && unit(b.v, Math.floor(t), 12) < 0.03) this.hear(b.of.says, side, b.v ^ Math.floor(t));
+    }
     if (p < 0) {
       if (home[0] < -8 || home[1] < -8 || home[0] > eye.vw + 8 || home[1] > eye.vh + 8) return;
       // Small, held poses, changed now and then: a look round, a peck, a hop.

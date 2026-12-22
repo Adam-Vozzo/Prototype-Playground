@@ -310,6 +310,8 @@ export class Life {
       if (this.wild.water && Math.abs(d.y + d.fall - this.wild.water) < 1 && !this.wet.has(d)) {
         this.wet.add(d);
         this.wild.ring(d.x, d.z, t, 7);
+        const [x, y] = this.view.project(d.x, d.y + d.fall, d.z);
+        if (x > 0 && x < this.w && y < this.h) this.wild.hear('drip', (x / this.w) * 2 - 1, Math.floor(d.x));
       }
       const [x, y] = this.view.project(d.x, d.y + d.fall, d.z);
       const e = f - fallT > 0.1 ? 2 : 1;

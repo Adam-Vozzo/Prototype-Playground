@@ -6,6 +6,7 @@ import type { Item } from '../engine/plan.ts';
 import { BAND, CELL, GH, GW, WH, WW, cloneRecipe, type BiomeId, type Mood, type Recipe, type Weather } from '../engine/world.ts';
 import { unit } from '../engine/rng.ts';
 import { Life } from './life.ts';
+import { Sound } from './sound.ts';
 import { Renderer, type Air } from './renderer.ts';
 
 const AIR: Record<Weather, { cloud: number; gust: number; rain: number; dust: number; beam: number }> = {
@@ -29,6 +30,7 @@ export interface Shot {
 export class Stage {
   readonly view: Renderer;
   readonly life: Life;
+  readonly sound = new Sound();
   recipe!: Recipe;
   items: Item[] = [];
   /** Chunks still to come. 0 means the picture is finished. */
@@ -53,6 +55,7 @@ export class Stage {
   private air: Air;
   private last = 0;
   private lastLife = -1;
+  private sinceBed = 1;
   private soft = { x: 0, y: 0 };
   private raf = 0;
   private far: Uint8Array | null = null;
@@ -64,6 +67,9 @@ export class Stage {
     this.canvas = canvas;
     this.view = new Renderer(canvas, signal);
     this.life = new Life(this.view);
+    this.life.wild.hear = (what, side, seed) => {
+      if (!this.holding && !this.paused) this.sound.play(what, side, seed);
+    };
     this.air = { water: 9999, ...AIR.drift, foggy: 0.4, night: 0, wet: 0, flash: 0, disc: [0, 0, 1, 0] };
     this.worker = new Worker(new URL('../engine/bake.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e: MessageEvent<FromWorker>) => this.hear(e.data);
@@ -322,8 +328,16 @@ export class Stage {
     a.disc = this.disc(m, dark);
 
     // Far lightning: one soft swell at a time, never a flicker, and none at all for people who asked for less motion.
+    const was = a.flash;
     const beat = (this.time % 11) - unit(Math.floor(this.time / 11), 61) * 7;
     a.flash = m.weather === 'storm' && !this.calm && beat > 0 && beat < 0.9 ? (beat < 0.12 ? beat / 0.12 : 1 - (beat - 0.12) / 0.78) ** 2 * 0.42 : 0;
+
+    if (a.flash && !was && !this.holding) this.sound.play('thunder', m.sunX * 0.5);
+    if (this.sound.on && (this.sinceBed += dt) > 0.2) {
+      this.sinceBed = 0;
+      const surface = m.water ? view.project(0, WH - m.water, 0)[1] : view.vh;
+      this.sound.bed({ biome: r.biome, gust: a.gust, rain: a.rain, night: dark, water: Math.max(0, Math.min(1, 1 - surface / view.vh)) * 2 });
+    }
 
     // Moving things step at 15 a second, so motion snaps like the art does.
     const tick = Math.floor(this.time / STEP);
@@ -392,6 +406,7 @@ export class Stage {
   dispose(): void {
     cancelAnimationFrame(this.raf);
     this.worker.terminate();
+    this.sound.dispose();
     this.view.dispose();
   }
 }

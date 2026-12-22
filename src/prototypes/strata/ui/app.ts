@@ -1,5 +1,5 @@
 // The interface: five tools, one finger, and everything else one tap away.
-import { Check, CloudSun, Dices, Eye, Hammer, History, Lamp, Minus, MousePointer2, Pause, Pickaxe, Pin, Play, Plus, Redo2, Share2, Shuffle, Sprout, Trash2, Undo2, X, ChevronDown, Layers2, Sprout as Leaf, Eraser } from 'lucide';
+import { Check, CloudSun, Dices, Eye, Hammer, History, Lamp, Minus, MousePointer2, Pause, Pickaxe, Pin, Play, Plus, Redo2, Share2, Shuffle, Sprout, Trash2, Undo2, Volume2, VolumeX, X, ChevronDown, Layers2, Sprout as Leaf, Eraser } from 'lucide';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
@@ -85,8 +85,28 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
   const share = stack('Share', Share2, '', () => openShare());
   share.setAttribute('aria-haspopup', 'dialog');
   const top = h('header', { class: 's-top' }, world, h('div', { class: 's-group' }, pause, look, share));
+  // Sound starts off every time: nobody likes a page that makes noise uninvited.
+  let soundSync: (on: boolean) => void = () => {};
+  const setSound = (on: boolean) => {
+    lookSound.setAttribute('aria-pressed', String(on));
+    setIcon(lookSound, on ? Volume2 : VolumeX, 20);
+    soundSync(on);
+    stage.sound.turn(on).then(
+      () => tell(on ? (stage.paused ? 'Sound is on. Press Play to hear it.' : 'Sound on') : 'Sound off', 1500),
+      () => {
+        stage.sound.on = false;
+        lookSound.setAttribute('aria-pressed', 'false');
+        setIcon(lookSound, VolumeX, 20);
+        soundSync(false);
+        tell('This browser didn’t allow sound.', 3000);
+      },
+    );
+  };
+  const hush = () => stage.sound.hush(stage.paused || document.hidden);
+  document.addEventListener('visibilitychange', hush, { signal });
   const setPause = (on: boolean) => {
     stage.paused = on;
+    hush();
     for (const b of [pause, lookPause]) {
       setIcon(b, on ? Play : Pause, 20);
       b.querySelector('span')!.textContent = on ? 'Play' : 'Pause';
@@ -116,7 +136,9 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
   const dock = h('footer', { class: 's-dock' }, menu, row, panel, tools.el);
   const lookPause = stack('Pause', Pause, '', () => setPause(!stage.paused));
   const lookDone = btn('Done', Check, 's-main', () => setLook(false, true));
-  const lookBar = h('div', { class: 's-look' }, lookPause, lookDone);
+  const lookSound = stack('Sound', VolumeX, '', () => setSound(!stage.sound.on));
+  lookSound.setAttribute('aria-pressed', 'false');
+  const lookBar = h('div', { class: 's-look' }, lookPause, lookSound, lookDone);
   box.append(top, say, pop, dock, lookBar);
 
   const doUndo = () => {
@@ -243,6 +265,8 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
       ed.commit();
     }, 's-seg s-wide');
     const dressed = radio<BiomeId>('Dressed as', BIOMES.map((b) => ({ id: b, label: BIOME[b].name })), ed.r.biome, (b) => ed.biome(b), 's-seg s-wide');
+    const sound = radio('Sound', [{ id: 'off', label: 'Off', node: VolumeX }, { id: 'on', label: 'On', node: Volume2 }], stage.sound.on ? 'on' : 'off', (v) => setSound(v === 'on'), 's-seg s-wide');
+    soundSync = (on) => sound.set(on ? 'on' : 'off');
     panelSync = () => {
       const n = ed.r.mood;
       for (const k of Object.keys(s) as (keyof typeof s)[]) s[k].set(n[k]);
@@ -253,6 +277,7 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
       h('div', { class: 's-grid' }, s.time.el, s.water.el, s.overgrown.el, s.ruined.el, s.wet.el, s.foggy.el),
       h('div', { class: 's-field' }, h('span', {}, 'Weather'), weather.el),
       h('div', { class: 's-field' }, h('span', {}, 'Dressed as'), dressed.el),
+      h('div', { class: 's-field' }, h('span', {}, 'Sound'), sound.el),
     ];
   }
 

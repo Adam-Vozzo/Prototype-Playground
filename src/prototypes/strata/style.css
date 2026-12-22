@@ -88,6 +88,7 @@
   .s-btn:hover:not(:disabled):not(.s-main) { background: #ffffff24 !important; }
   .s-main:hover { background: #ffe5bd !important; }
 }
+.s-stack[aria-pressed='true'] { background: #ffffff26 !important; color: var(--on); }
 .s-group { display: flex; gap: 2px; }
 
 /* ---- Top */
@@ -211,6 +212,8 @@
 .s-menu-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .s-menu-row .s-btn { padding: 0 6px !important; font-size: 13px; gap: 6px; }
 
+.s-debug { position: absolute; left: 8px; top: 64px; padding: 6px 8px; border-radius: 6px; background: var(--panel); font: 12px/1.4 ui-monospace, monospace; white-space: pre; pointer-events: none; }
+
 /* ---- Selection */
 .s-ring, .s-mark { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
 .s-ring { border: 2px solid #fff; box-shadow: 0 0 0 1px #0009, inset 0 0 0 1px #0009; border-radius: 3px; transition: opacity var(--dur-1); }
@@ -221,6 +224,8 @@
 
 /* ---- Look */
 .s-look {
+  width: max-content;
+  white-space: nowrap;
   position: absolute;
   left: 50%;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -295,6 +300,10 @@
   .s-menu-row { grid-template-columns: 1fr 1fr; }
   .s-panel-grow .s-opt, .s-sheet .s-opt { padding: 0 3px !important; font-size: 12.5px; }
 }
+@media (max-height: 700px) and (max-width: 599px) {
+  .s-sheet { max-height: 88dvh; }
+  .s-shot { min-height: 27dvh; max-height: 27dvh; }
+}
 /* Short and wide: the dock moves to the side so the picture keeps its height. */
 @media (max-height: 480px) and (min-width: 600px) {
   .s-dock { left: auto; top: 0; width: 304px; border-top: 0; border-left: 1px solid var(--edge); display: flex; flex-direction: column; overflow-y: auto; }
@@ -312,7 +321,12 @@
   .s-menu-row { grid-template-columns: 1fr 1fr; }
   .is-looking .s-dock { transform: translateX(12px); }
   .s-sheet { max-height: 92dvh; }
-  .s-shot { min-height: 40dvh; max-height: 40dvh; }
+  .s-share { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 12fr); column-gap: 16px; align-content: center; }
+  .s-share > .s-shot { grid-row: 1 / span 2; min-height: 44dvh; max-height: 44dvh; align-self: center; margin: 0 auto; }
+  .s-share > :not(.s-shot) { grid-column: 2; }
+  .s-share > .s-input, .s-share > .s-input ~ .s-acts { grid-column: 1 / -1; }
+  .s-share .s-opt { padding: 0 4px !important; font-size: 13px; }
+  .s-share .s-btn { padding: 0 8px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .s *, .s-sheet[open] { animation: none !important; transition: none !important; }

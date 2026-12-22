@@ -34,5 +34,16 @@ export const mount: MountFn = async (root, { signal, slug }) => {
   }
   if (signal.aborted) return;
   if (q.has('debug') || q.has('test')) Object.assign(window, { strata: ui });
+  if (q.has('debug')) {
+    const out = h('output', { class: 's-debug' });
+    root.querySelector('.s')?.append(out);
+    let was = ui.stage.view.resolves;
+    const timer = setInterval(() => {
+      const { frameMs, view, items } = ui.stage;
+      out.textContent = `${frameMs.toFixed(1)} ms, ${Math.round(1000 / (frameMs || 1))} fps\n${view.vw}×${view.vh} at ${view.scale}×\n${(view.resolves - was) * 2} redraws/s, ${items.length} things`;
+      was = view.resolves;
+    }, 500);
+    signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+  }
   await ui.open({ recipe, shared });
 };
