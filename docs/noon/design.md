@@ -30,12 +30,16 @@ can only walk there if you have walked the whole of today.
 ## Rewards for exploring
 
 - **Rules that reopen old places.** The first thing you see (a red ball across a pit, with the great shadow
-  lying over the gap) can be done in the first minute, once you know.
+  lying over the gap) can be done in the first minute, once you know. The Dial says so: nothing here is locked.
 - **Thirteen moments** (`moments.ts`). Finding one makes something spectacular happen in that place, hangs a
   small gold sun over it in every day, adds a part to your shadow (you only ever see yourself as a shadow),
   and gives that hour its sound for good: from then on, crossing that hour plays its note, so your own walking
   slowly turns into music.
 - **Tomorrow itself**, which is a map of your curiosity made of land. Every detour today is a place to stand.
+- **You, elsewhere.** After the first moment, someone enormous stands on today's southern horizon wearing your
+  shadow (`colossus.ts`). It walks when you walk, turns when you turn, and is nearer with every moment. Tomorrow
+  there is a statue of you beside each place you found today (`statues.ts`).
+- **Yesterday's other switches** (`places/seeds.ts`): a buoy that today is a lighthouse, a boat, an egg.
 - **Odd things** with no score attached, because an open world should have those.
 
 ## How it looks
@@ -79,6 +83,23 @@ z −400…400. Hills that were islands: (860,−310) (560,300) (1330,320) (1880
 | The Theatre | 2200 | −120 | 22:00 | today | night |
 | The Day After | day 3 | 0 | – | – | night |
 
+Nothing to find, but worth the walk (`giants.ts`, `toys.ts`):
+
+| Thing | x | z | What it does |
+| --- | --- | --- | --- |
+| The Other Half (two doors) | 315 and 1515 | 222 and 22 | Each shows the sky of twelve hours away. Walk through and you are there. |
+| The Spare | 128 | −262 | A moon, on the ground, in case. |
+| The balance | 985 | −84 | A sphere standing on a point. It leans as you pass. |
+| The fold | 1010 | −368 | The land goes up like the page of a map, with the house and trees still on it. |
+| The Level Stair | 1275 | −300 | Its deck is as high as the hour is late: walk along it and it stays level while it rises. |
+| The Harp | 1816 | 12 | Rods that ring when your shadow crosses them. |
+| The Long Way Up | 1905 | 372 | A ladder. |
+| The Last Room | 2316 | −62 | A model of the whole day on a table: gold pegs for what you found, and you. |
+| Two hoops | 500 and 1900 | – | 864 m across. Landmarks for telling where you are from anywhere. |
+
+Smaller scenery between places is in `wilds.ts`, things near your own size in `litter.ts`. What a place says when
+you arrive in yesterday or tomorrow is in `lines.ts`.
+
 ## Building a place
 
 One file per place in `places/`, exporting a `PlaceSpec` (`types.ts` is the contract; read it first), listed in
@@ -116,4 +137,12 @@ north at noon, east-northeast in the evening. The sun moves *as the player walks
 `npx vite --port 5173`, then open `/?debug#/noon` for `window.__noon`: `go(day,x,z,yaw,pitch)` jumps,
 `step(n)` runs frames, `world.solve(orbId)` lists every spot from which a ball can be touched (it must be
 non-empty and reachable, and for anything but the easiest places it should be small). Yaw 0 looks north, π/2
-west, −π/2 east, π south. `&manual` stops the clock so scripts can step it.
+west, −π/2 east, π south. `&manual` stops the clock so scripts can step it; `tick(n)` steps without drawing,
+which is much faster for walking.
+
+`node scripts/test-noon.mjs` (with the dev server running) finds all thirteen moments by standing or walking where
+a player would, then walks through every day to the end. `ONLY=well,dial` or `ONLY=walk` runs a part. It draws in
+software, so run no more than two at a time on a small machine.
+
+The world is bent in the vertex shader, so three.js can't cull it. `world.ts` culls whole places instead: by the
+bent view for the picture, and by each shadow map's own square for the shadows.
