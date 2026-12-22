@@ -6,6 +6,7 @@ import { audio } from './sound';
 import { Pause, Waves, Triangle, Play, ArrowLeft } from 'lucide';
 import { icon } from '../../lib/icon';
 import { useStyles } from '../../lib/dom';
+import { touchPad } from '../../lib/touchPad';
 import type { MountFn } from '../../types';
 import { beacon } from './map';
 
@@ -61,20 +62,8 @@ export const mount: MountFn = (root, { signal }) => {
       skill = pad.querySelector('button')!;
     skill.prepend(icon(i ? Waves : Triangle, 26));
     const value = { x: 0, y: 0 };
-    let id = -1,
-      originX = 0,
-      originY = 0;
-    function clear() {
-      id = -1;
-      zone.classList.remove('held');
-      value.x = value.y = 0;
-      thumb.style.transform = '';
-    }
-    function drag(e: PointerEvent) {
-      if (e.pointerId !== id) return;
-      const r = stick.getBoundingClientRect(),
-        x = e.clientX - originX,
-        y = e.clientY - originY;
+    function drag(x: number, y: number) {
+      const r = stick.getBoundingClientRect();
       if (Math.hypot(x, y) > 4) zone.classList.add('used');
       const d = Math.max(r.width * 0.31, Math.hypot(x, y));
       value.x = x / d;
@@ -82,25 +71,21 @@ export const mount: MountFn = (root, { signal }) => {
       const travel = r.width * (i ? 0.3 : -0.3);
       thumb.style.transform = `translate(${value.x * travel}px,${value.y * travel}px)`;
     }
-    zone.onpointerdown = (e) => {
-      if (id !== -1) return;
-      id = e.pointerId;
-      const r = zone.getBoundingClientRect();
-      originX = e.clientX;
-      originY = e.clientY;
-      stick.style.left = (i ? originX - r.left : r.right - originX) + 'px';
-      stick.style.top = (i ? originY - r.top : r.bottom - originY) + 'px';
-      zone.classList.add('held');
-      zone.setPointerCapture(id);
-      drag(e);
-    };
-    zone.onpointermove = drag;
-    zone.onpointerup =
-      zone.onpointercancel =
-      zone.onlostpointercapture =
-        (e) => {
-          if (e.pointerId === id) clear();
-        };
+    const clear = touchPad(
+      zone,
+      (originX, originY) => {
+        const r = zone.getBoundingClientRect();
+        stick.style.left = (i ? originX - r.left : r.right - originX) + 'px';
+        stick.style.top = (i ? originY - r.top : r.bottom - originY) + 'px';
+        zone.classList.add('held');
+      },
+      drag,
+      () => {
+        zone.classList.remove('held');
+        value.x = value.y = 0;
+        thumb.style.transform = '';
+      },
+    );
     skill.onpointerdown = () => game.ability(!i);
     skill.onclick = (e) => {
       if (!e.detail) game.ability(!i);
