@@ -16,6 +16,7 @@ import { Editor, brush, chunk } from './editor';
 import { gestures, type Point } from './gestures';
 import { clean, family, newName } from './names';
 import { art, btn, radio, reveal, sheet, slider, stack } from './parts';
+import { sharing } from './share';
 import { Thumbs } from './thumbs';
 
 type Tool = 'build' | 'carve' | 'grow' | 'place' | 'mood';
@@ -81,7 +82,8 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
   const world = h('button', { class: 's-btn s-world', type: 'button', 'aria-haspopup': 'dialog' }, icon(Leaf, 18), nameText, icon(ChevronDown, 16));
   const pause = stack('Pause', Pause, '', () => setPause(!stage.paused));
   const look = stack('Look', Eye, '', () => setLook(true, true));
-  const share = stack('Share', Share2);
+  const share = stack('Share', Share2, '', () => openShare());
+  share.setAttribute('aria-haspopup', 'dialog');
   const top = h('header', { class: 's-top' }, world, h('div', { class: 's-group' }, pause, look, share));
   const setPause = (on: boolean) => {
     stage.paused = on;
@@ -317,6 +319,22 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     box.append(s.el);
     s.el.showModal();
     return s;
+  }
+
+  /** Resolves when nothing is left to rebuild. */
+  const settled = () => new Promise<void>((ok) => {
+    if (!stage.pending) return ok();
+    const off = watch(() => {
+      off();
+      ok();
+    });
+  });
+  function openShare(): void {
+    focus(false);
+    const s = sharing({ stage, recipe: ed.r, slug, calm: () => stage.calm, settled });
+    dialog('Share this world', s.body, s.stop);
+    void s.show();
+    signal.addEventListener('abort', s.stop, { once: true });
   }
 
   function showFour(): void {
@@ -965,7 +983,5 @@ export function app(root: HTMLElement, signal: AbortSignal, slug: string): { ope
     }
   }
 
-  void slug;
-  share.hidden = true; // arrives with step 6
   return { open, stage, editor: ed };
 }

@@ -15,7 +15,16 @@ const AIR: Record<Weather, { cloud: number; gust: number; rain: number; dust: nu
   storm: { cloud: 1.05, gust: 1.5, rain: 0.9, dust: 0, beam: 0 },
 };
 const night = (time: number) => Math.max(0, 1 - Math.abs((((time % 4) + 4) % 4) - 3));
-const STEP = 1 / 15;
+/** Moving things step at 15 a second. */
+export const STEP = 1 / 15;
+
+/** Part of the world to draw as a picture, in art px. */
+export interface Shot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export class Stage {
   readonly view: Renderer;
@@ -237,6 +246,7 @@ export class Stage {
       this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (ms - this.last) / 1000 || 0);
       this.last = ms;
+      if (this.holding) return;
       this.frameMs += (dt * 1000 - this.frameMs) * 0.05;
       if (!this.paused && !this.calm) this.time += dt;
       this.frame(dt);
@@ -309,8 +319,7 @@ export class Stage {
       const far = q === 'water' && (a.water > 600 || to.water > 600);
       a[q] = far || this.calm ? to[q] : a[q] + (to[q] - a[q]) * ease;
     }
-    const low = 1 - m.sunY;
-    a.disc = [view.vw * (0.5 + m.sunX * 0.36), view.vh * (0.1 + low * 0.3), dark > 0.5 ? 11 : 13 + low * 15, m.weather === 'storm' ? 0 : m.weather === 'rain' ? 0.25 : dark > 0.5 ? 0.9 : 0.35 + low * 0.5];
+    a.disc = this.disc(m, dark);
 
     // Far lightning: one soft swell at a time, never a flicker, and none at all for people who asked for less motion.
     const beat = (this.time % 11) - unit(Math.floor(this.time / 11), 61) * 7;
@@ -323,6 +332,53 @@ export class Stage {
       this.life.draw(tick * STEP, a.gust, dark);
     }
     view.draw(tick * STEP, a, this.life.lights);
+  }
+
+  private disc(m: Mood, dark: number): Air['disc'] {
+    const low = 1 - m.sunY;
+    return [this.view.vw * (0.5 + m.sunX * 0.36), this.view.vh * (0.1 + low * 0.3), dark > 0.5 ? 11 : 13 + low * 15, m.weather === 'storm' ? 0 : m.weather === 'rain' ? 0.25 : dark > 0.5 ? 0.9 : 0.35 + low * 0.5];
+  }
+
+  // ---- Pictures and loops
+
+  /** While frames are being drawn on request, the live scene waits. */
+  holding = false;
+  release(): void {
+    this.holding = false;
+    this.view.stale = true;
+    this.lastLife = -1;
+  }
+  get step(): number {
+    return Math.floor(this.time / STEP);
+  }
+  /** What a picture takes in: what Look mode would show, or the whole world. Sizes are even, which video needs. */
+  frameOf(whole: boolean): Shot {
+    const w = (whole ? Math.floor(WW * 0.93) : this.view.vw) & ~1;
+    const h = (whole ? WH : this.view.vh) & ~1;
+    const m = Math.ceil(w * 0.037);
+    return { x: whole ? m : Math.floor(Math.max(m, Math.min(WW - w - m, this.x))), y: whole ? 0 : Math.floor(Math.max(0, Math.min(WH - h, this.y))), w, h };
+  }
+  /** Draw one exact step, one canvas pixel per art pixel, and put the screen back. `round` (0 to 1) is how far through a loop it is. */
+  shoot(into: CanvasRenderingContext2D, f: Shot, step: number, round = 0): void {
+    const { view } = this;
+    const { vw, vh, scale, camX, camY, parX, parY, focus } = view;
+    const resize = f.w !== vw || f.h !== vh;
+    if (resize) view.size(f.w, f.h, 1);
+    this.time = Math.max(this.time, (step + 0.5) * STEP);
+    view.camX = f.x;
+    view.camY = f.y;
+    view.parX = Math.round(Math.sin(round * Math.PI * 2) * 5 * 2) / 2;
+    view.parY = 0;
+    view.focus = -1;
+    view.stale = true;
+    const dark = night(this.recipe.mood.time);
+    this.life.draw(step * STEP, this.air.gust, dark);
+    view.draw(step * STEP, { ...this.air, disc: this.disc(this.recipe.mood, dark), flash: 0 }, this.life.lights);
+    into.drawImage(this.canvas, 0, 0, f.w, f.h, 0, 0, f.w, f.h);
+    if (resize) view.size(vw, vh, scale);
+    Object.assign(view, { camX, camY, parX, parY, focus, stale: true });
+    this.lastLife = -1;
+    this.frame(0);
   }
 
   /** The palette's haze colour, for tinting the page around the canvas. */

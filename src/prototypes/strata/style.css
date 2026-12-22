@@ -274,6 +274,17 @@
 .s-ask label { display: block; padding-bottom: 6px; }
 .s-ask-row { display: flex; gap: 8px; }
 .s-input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #ffffff3d; background: #0e0b13; color: inherit; font: inherit; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.s-share { padding-top: 12px; }
+.s-shot { display: block; width: auto; height: auto; max-width: 100%; min-height: min(36dvh, 320px); max-height: min(36dvh, 320px); margin: 0 auto 8px; border-radius: 6px; image-rendering: pixelated; object-fit: contain; }
+.s-share > [inert] { opacity: 0.4; }
+.s-acts { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+.s-acts > .s-btn { flex: 1; }
+.s-share > .s-input { width: 100%; box-sizing: border-box; }
+.s-prog { flex: 2; font-size: 13px; font-variant-numeric: tabular-nums; }
+.s-prog progress { display: block; width: 100%; height: 6px; margin-top: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: #ffffff24; }
+.s-prog progress::-webkit-progress-bar { background: #ffffff24; }
+.s-prog progress::-webkit-progress-value { background: var(--on); }
+.s-prog progress::-moz-progress-bar { background: var(--on); }
 .s-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .s-foot-side { display: flex; flex-direction: column; }
 
@@ -301,6 +312,7 @@
   .s-menu-row { grid-template-columns: 1fr 1fr; }
   .is-looking .s-dock { transform: translateX(12px); }
   .s-sheet { max-height: 92dvh; }
+  .s-shot { min-height: 40dvh; max-height: 40dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .s *, .s-sheet[open] { animation: none !important; transition: none !important; }
