@@ -7,8 +7,8 @@ of the same book.
 ## What the owner said (binding)
 - "I actually really liked the style of the sprite stacking." → pixel art with real depth.
 - "Take a look at the game Sable... use that as a bit of art direction and animation direction too."
-- "Make sure you don't project Sable's like environment onto all the cards... he looks like you're kind of putting him in the Sable Desert, which is not the idea."
-- "His face looks like kind of silly... a little bubbly and funny." "Make sure his armor and stuff matches the visual language of the [card]."
+- "Make sure you don't project Sable's like environment onto all the cards as well. Like, it looks like you're kind of putting him in the Sable Desert, which is not the idea."
+- "I think his face looks like kind of silly, so you should fix that. Make sure his armor and stuff matches the visual language of the Knight of Swords and all the other cards when they are put in. Right now he looks a little bubbly and funny."
 - "Keep the motifs, but try to use like Sable's level of detail."
 - Earlier: "polished and expensive and pristine"; cohesive models with proper depth; never "janky", "cheap", "chopped together"; not "voxely".
 - "They have a lot of meaning embedded in them, in all the little details."
