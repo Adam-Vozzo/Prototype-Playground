@@ -1,0 +1,284 @@
+/* Arcana. Everything outside the cards: ink, aged gold, bone. */
+.ar {
+  --ink: #070a14;
+  --gold: #c9a35a;
+  --pale: #ecd9a6;
+  --bone: #efe6d2;
+  --dim: #b9b4a6;
+  --glass: rgb(9 14 28 / 0.86);
+  --hair: rgb(201 163 90 / 0.38);
+  --focus: #f4dd9f;
+  --pad: 16px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--bone);
+  font: 500 16px/1.3 'Arcana Sans', ui-sans-serif, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+.ar.is-ready .ar-canvas { opacity: 1; }
+.ar-loading {
+  position: absolute;
+  inset: 46% 24px auto;
+  margin: 0;
+  text-align: center;
+  color: var(--dim);
+  animation: ar-fade var(--dur-3) 500ms var(--ease-out) backwards;
+}
+.ar.is-ready .ar-loading { display: none; }
+.ar-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out);
+}
+.ar-veil.is-on { opacity: 1; transition: none; }
+.ar-ui { position: absolute; inset: 0; pointer-events: none; }
+.ar-ui[inert] { visibility: hidden; }
+
+/* ---- controls ---- */
+.ar-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap-lg);
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  line-height: 1.1;
+  color: var(--bone);
+  background: none;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.ar-btn:active { transform: scale(0.96); }
+.ar-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.ar-btn.is-busy { opacity: 1; cursor: progress; }
+.ar-primary { background: #d6b06a; border-color: #ecd09a; color: #14100a; font-weight: 700; }
+.ar-primary:not(:disabled):active { background: #b8924d; }
+.ar-solid { background: var(--glass); border-color: var(--hair); }
+.ar-solid:not(:disabled):active { background: #1c2438; }
+.ar-quiet { min-height: 44px; padding: 0 12px; background: rgb(7 10 20 / 0.55); color: var(--dim); }
+.ar-quiet:not(:disabled):active { background: #1c2438; }
+.ar-sound[aria-pressed='true'] { color: var(--pale); border-color: var(--hair); }
+@media (hover: hover) {
+  .ar-primary:not(:disabled):hover { background: #e6c483; }
+  .ar-solid:not(:disabled):hover { border-color: var(--gold); background: #131b30; }
+  .ar-quiet:not(:disabled):hover { color: var(--bone); background: #131b30; }
+}
+
+.ar-seg { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ar-seg legend { float: left; width: 78px; padding: 0; line-height: 46px; color: var(--dim); }
+.ar-seg-row { display: flex; border: 1px solid var(--hair); border-radius: 8px; background: var(--glass); overflow: hidden; }
+.ar-seg label { position: relative; flex: 1 0 auto; min-width: 44px; pointer-events: auto; cursor: pointer; }
+.ar-seg label + label { border-left: 1px solid rgb(201 163 90 / 0.2); }
+.ar-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ar-seg span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  white-space: nowrap;
+  color: var(--dim);
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.ar-seg input:checked + span { background: rgb(201 163 90 / 0.2); color: #fbeecb; font-weight: 700; box-shadow: inset 0 -3px 0 var(--gold); }
+.ar-seg label:active span { background: rgb(201 163 90 / 0.32); }
+.ar-seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -3px; border-radius: 6px; }
+@media (hover: hover) { .ar-seg label:hover input:not(:checked) + span { color: var(--bone); background: rgb(201 163 90 / 0.09); } }
+
+/* ---- top bar ---- */
+.ar-top {
+  position: absolute;
+  inset: 8px max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  z-index: 3;
+}
+.ar-top-l { display: grid; }
+.ar-top-l > * { grid-area: 1 / 1; justify-self: start; min-height: 44px; }
+.ar-top-l > *, .ar-dock, .ar-head, .ar-whisper { opacity: 0; visibility: hidden; transition: opacity var(--dur-3) var(--ease-in), visibility 0s var(--dur-3); }
+.ar-top-l > .is-on, .ar-dock.is-on, .ar-head.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-4) var(--ease-out), visibility 0s; }
+
+/* ---- words ---- */
+.ar-head { position: absolute; inset: 0 var(--pad) auto; text-align: center; text-shadow: 0 0 14px var(--ink), 0 0 4px var(--ink); }
+.ar-name { margin: 0; font: 400 34px/1.05 'Arcana SC', Georgia, serif; letter-spacing: 0.03em; color: var(--pale); text-wrap: balance; }
+.ar-epithet { margin: 2px 0 0; font: italic 400 18px/1.25 'Arcana Fell', Georgia, serif; color: var(--dim); }
+.ar-name, .ar-epithet { transition: opacity var(--dur-2) var(--ease-out); }
+.ar-head.is-new .ar-name, .ar-head.is-new .ar-epithet { animation: ar-in var(--dur-3) var(--ease-out); }
+.ar-head.is-dim .ar-name, .ar-head.is-dim .ar-epithet { opacity: 0.72; }
+@keyframes ar-in { from { opacity: 0; transform: translateY(5px); } }
+.ar-hint {
+  position: absolute;
+  inset: 0 var(--pad) auto;
+  margin: 0;
+  text-align: center;
+  font: italic 400 19px/1.3 'Arcana Fell', Georgia, serif;
+  color: var(--pale);
+  text-shadow: 0 0 12px var(--ink), 0 0 4px var(--ink), 0 1px 2px var(--ink);
+  opacity: 0;
+}
+.ar-hint.is-on { opacity: 1; animation: ar-fade 500ms var(--ease-out); }
+@keyframes ar-fade { from { opacity: 0; } }
+.ar-whisper {
+  position: absolute;
+  inset: auto 24px calc(96px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: 24em;
+  text-align: center;
+  text-wrap: balance;
+  font: italic 400 clamp(22px, 5.4vw, 32px)/1.3 'Arcana Fell', Georgia, serif;
+  color: #fff8e6;
+  text-shadow: 0 0 22px rgb(5 7 14 / 0.95), 0 0 8px rgb(5 7 14 / 0.9), 0 1px 3px rgb(5 7 14 / 0.9);
+  transition: opacity 1400ms var(--ease-in-out), visibility 0s 1400ms;
+}
+.ar-whisper::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.6em -3em;
+  background: radial-gradient(closest-side, rgb(5 7 14 / 0.62), rgb(5 7 14 / 0.4) 45%, transparent);
+}
+.ar-whisper.is-on { opacity: 1; visibility: visible; transition: opacity 1400ms var(--ease-in-out), visibility 0s; }
+.ar-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; white-space: nowrap; }
+.ar-rack { position: absolute; inset: 40% 12px 26%; border-radius: 12px; pointer-events: none; visibility: hidden; }
+.ar-rack.is-on { visibility: visible; }
+
+/* ---- docks ---- */
+.ar-dock {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12px max(var(--pad), env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+}
+.ar-opts { display: grid; gap: 8px; width: 100%; max-width: 420px; }
+.ar-dock-rack > .ar-primary { width: 100%; max-width: 420px; }
+.ar-row { display: flex; gap: 10px; justify-content: center; }
+.ar-dock-pull { padding-top: 40px; background: linear-gradient(to bottom, transparent, rgb(7 10 20 / 0.8) 45%, rgb(7 10 20 / 0.94)); }
+.ar-counter { margin: 0; font: 400 22px/1.2 'Arcana SC', Georgia, serif; letter-spacing: 0.03em; color: var(--pale); text-shadow: 0 0 10px var(--ink), 0 0 4px var(--ink); }
+
+/* ---- the spread ---- */
+.ar-cards { position: absolute; inset: 0; visibility: hidden; }
+.ar-cards.is-on { visibility: visible; }
+.ar-card { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; pointer-events: none; }
+.ar-card:focus-visible { outline-offset: 4px; }
+.ar-card-label { position: absolute; top: calc(100% + 8px); left: 50%; width: max-content; max-width: var(--room, 46vw); transform: translate(-50%, 4px); display: grid; opacity: 0; text-align: center; transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
+.ar-card-label.is-on { opacity: 1; transform: translate(-50%, 0); }
+.ar-card-label b { font: 400 19px/1.05 'Arcana SC', Georgia, serif; letter-spacing: 0.02em; color: var(--pale); text-wrap: balance; }
+.ar-card-label i { font: italic 400 16px/1.25 'Arcana Fell', Georgia, serif; color: var(--dim); }
+
+/* ---- reading ---- */
+.ar-dock-inspect { gap: 10px; padding-top: 0; }
+.ar-panel {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 460px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: rgb(9 14 27 / 0.94);
+}
+.ar-panel.is-off { display: none; }
+.ar-phead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ar-phead > :first-child { min-width: 0; }
+.ar-phead > .ar-seg { flex: none; }
+.ar-pname { margin: 0; font: 400 22px/1.05 'Arcana SC', Georgia, serif; letter-spacing: 0.02em; color: var(--pale); text-wrap: balance; }
+.ar-pway { margin: 3px 0 0; font: italic 400 16px/1.2 'Arcana Fell', Georgia, serif; color: var(--dim); }
+.ar-phead .ar-seg legend { float: none; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.ar-phead .ar-seg span { padding: 0 10px; font-size: 15px; min-height: 40px; }
+.ar-pbody { margin: 8px 0 -6px; padding-bottom: 6px; max-height: min(25vh, 196px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; border-radius: 4px; }
+.ar-pbody.is-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
+.ar-pkeys { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
+.ar-ptext { margin: 0; font: 400 18px/1.34 'Arcana Fell', Georgia, serif; color: var(--bone); user-select: text; -webkit-user-select: text; }
+.ar-nav { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 460px; }
+.ar-nav .ar-btn { min-height: 44px; min-width: 116px; }
+.ar-place { margin: 0; min-width: 52px; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ar-dock-inspect .ar-row { width: 100%; max-width: 460px; }
+.ar-dock-inspect .ar-row .ar-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+.ar-trouble { margin: 0; color: #f0c4b4; font-size: 16px; text-align: center; }
+
+.ar-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--ink); z-index: 5; }
+.ar-fail h2 { margin: 0; font: 400 30px/1.1 'Arcana SC', Georgia, serif; color: var(--pale); }
+.ar-fail p { margin: 0 0 8px; max-width: 32em; color: var(--dim); }
+
+/* ---- small, short and wide screens ---- */
+@media (max-width: 359px) {
+  .ar { --pad: 12px; }
+  .ar-seg legend { width: 72px; }
+  .ar-seg span { padding: 0 6px; }
+  .ar-name { font-size: 29px; }
+  .ar-card-label b { font-size: 17px; }
+  .ar-pname { font-size: 22px; }
+  .ar-phead .ar-seg span { padding: 0 7px; }
+  .ar-row .ar-btn { padding: 0 14px; }
+  .ar-dock-inspect .ar-row { gap: 8px; }
+  .ar-dock-inspect .ar-row .ar-btn { padding: 0 4px; gap: 6px; }
+}
+@media (max-height: 640px) {
+  .ar-dock { gap: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .ar-name { font-size: 28px; }
+  .ar-epithet, .ar-hint { font-size: 17px; }
+  .ar-pbody { max-height: 112px; }
+}
+@media (min-width: 860px), (orientation: landscape) and (min-width: 640px) {
+  .ar-dock { padding-bottom: 28px; }
+  .ar-dock-rack { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 24px; }
+  .ar-opts { grid-auto-flow: column; width: auto; max-width: none; gap: 24px; }
+  .ar-seg legend { width: auto; padding-right: 12px; }
+  .ar-seg label { min-width: 48px; }
+  .ar-seg span { padding: 0 16px; }
+  .ar-dock-rack > .ar-primary { width: auto; }
+  .ar-name { font-size: 42px; }
+  .ar-epithet, .ar-hint { font-size: 21px; }
+  .ar-dock-inspect { inset: 64px max(40px, 7vw) 24px auto; width: 420px; padding: 0; align-content: center; gap: 14px; }
+  .ar-panel { padding: 20px 22px; }
+  .ar-phead { display: grid; gap: 14px; justify-content: stretch; }
+  .ar-pname { font-size: 34px; }
+  .ar-pway { font-size: 18px; }
+  .ar-pbody { max-height: 40vh; margin-top: 14px; }
+  .ar-ptext { font-size: 20px; }
+}
+/* A phone on its side: everything on one row, reading beside the card. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
+  .ar-dock { padding-bottom: 12px; }
+  .ar-dock-rack { gap: 14px; }
+  .ar-opts { gap: 14px; }
+  .ar-seg legend { padding-right: 8px; }
+  .ar-seg span { padding: 0 11px; }
+  .ar-name { font-size: 30px; }
+  .ar-epithet, .ar-hint { font-size: 17px; }
+  .ar-dock-pull { grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 20px; padding-top: 24px; }
+  .ar-dock-inspect { inset: 8px 112px 8px auto; width: min(400px, 48vw); gap: 8px; }
+  .ar-panel { padding: 10px 14px; }
+  .ar-phead { display: flex; justify-content: space-between; }
+  .ar-pname { font-size: 22px; }
+  .ar-pway { font-size: 16px; }
+  .ar-ptext { font-size: 18px; }
+  .ar-pbody { max-height: max(72px, calc(100vh - 280px)); margin-top: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-head.is-new .ar-name, .ar-head.is-new .ar-epithet, .ar-hint.is-on { animation: none; }
+  .ar-canvas, .ar-whisper, .ar-whisper.is-on { transition-duration: 200ms; }
+}
