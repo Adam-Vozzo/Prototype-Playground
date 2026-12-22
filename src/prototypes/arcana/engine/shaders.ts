@@ -1,4 +1,7 @@
-/** GLSL for the sprite-stack renderer. See diorama.ts for the pass order. */
+/**
+ * GLSL for the card worlds: two flat tones, thin tinted lines, one sample per art pixel.
+ * See diorama.ts for the pass order.
+ */
 
 const common = /* glsl */ `
 precision highp float;
@@ -6,42 +9,39 @@ precision highp int;
 precision highp sampler2D;
 `;
 
-/** Shared by voxel parts in the colour pass and the shadow pass. */
-export const voxVert = /* glsl */ `
+/** Shared by sculpted parts in the colour pass and the shadow pass. */
+export const partVert = /* glsl */ `
 ${common}
-in vec2 corner;
-in vec4 aPos;   // xyz cell, w face 0–5
-in vec4 aSize;  // w, h, ao, flags
-in vec4 aColor;
-in vec4 aNormal;
+in vec4 aPos;    // xyz in 1/16 cells
+in vec4 aColor;  // rgb, surface flags / 255
+in vec4 aNormal; // direction, occlusion
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 uniform vec3 uWFrom, uWAlong, uWAmp;
 uniform vec4 uWave; // cycles, waves, phase, on
-uniform float uT;
-out vec3 vLocal;
+uniform float uT, uHold;
 out vec3 vWorld;
+out vec3 vN;
 out float vDepth;
-flat out vec3 vFace;
-flat out vec3 vSoft;
+out float vAo;
 flat out vec3 vColor;
-flat out vec2 vInfo; // ao, flags
+flat out float vFlags;
 void main() {
-  int f = int(aPos.w + 0.5), axis = f / 2, s = f - axis * 2;
-  vec2 c = s == 1 ? corner : corner.yx;
-  vec3 A = vec3(axis == 0, axis == 1, axis == 2), U = A.zxy, V = A.yzx;
-  // Grown by a hair so neighbouring faces of different sizes never leave cracks.
-  vec3 p = aPos.xyz + A * float(s) + U * (c.x * (aSize.x + 0.06) - 0.03) + V * (c.y * (aSize.y + 0.06) - 0.03);
-  vLocal = p;
-  vFace = A * (float(s) * 2.0 - 1.0);
-  vSoft = aNormal.xyz;
+  vec3 p = aPos.xyz / 16.0, n = aNormal.xyz;
   vColor = aColor.rgb;
-  vInfo = aSize.zw;
+  vFlags = aColor.a * 255.0;
+  vAo = aNormal.w;
   if (uWave.w > 0.5) {
-    float w = clamp(dot(p - uWFrom, uWAlong) / dot(uWAlong, uWAlong), 0.0, 1.0);
-    float k = 6.2831853 * (uWave.x * uT - uWave.y * w + uWave.z);
-    p += uWAmp * w * (0.35 + 0.65 * w) * (sin(k) * 0.8 + sin(k * 2.0 + 1.7) * 0.2);
+    // Cloth moves in held drawings too, and its light moves with it.
+    float t = uHold > 0.0 ? floor(uT * uHold + 0.001) / uHold : uT, L = dot(uWAlong, uWAlong), w = clamp(dot(p - uWFrom, uWAlong) / L, 0.0, 1.0);
+    float k = 6.2831853 * (uWave.x * t - uWave.y * w + uWave.z), env = w * (0.35 + 0.65 * w), f = sin(k) * 0.8 + sin(k * 2.0 + 1.7) * 0.2;
+    float g = (0.35 + 1.3 * w) * f - env * 6.2831853 * uWave.y * (cos(k) * 0.8 + cos(k * 2.0 + 1.7) * 0.4);
+    vec3 G = g * uWAlong / L;
+    float dn = 1.0 + dot(uWAmp, G);
+    n = normalize(n - G * dot(uWAmp, n) / (abs(dn) < 0.2 ? 0.2 : dn));
+    p += uWAmp * env * f;
   }
   vec4 W = modelMatrix * vec4(p, 1.0);
+  vN = mat3(modelMatrix) * n;
   vWorld = W.xyz;
   vec4 E = viewMatrix * W;
   vDepth = -E.z;
@@ -55,8 +55,7 @@ void main() { o = vec4(1.0); }`;
 
 const lighting = /* glsl */ `
 uniform vec3 uSun;
-uniform vec3 uTone[4];
-uniform vec3 uSunC, uRim, uRimDir, uGround;
+uniform vec3 uTone[3]; // deep, shade, lit
 uniform mat4 uShadowM;
 uniform highp sampler2D uShadow;
 uniform float uShadowOn;
@@ -91,35 +90,28 @@ vec2 sunlit(vec3 w, vec3 n) {
   float d = texelFetch(uShadow, ivec2(s.xy * float(textureSize(uShadow, 0).x)), 0).r;
   return s.z > d + 0.0012 ? vec2(0.0, (s.z - d) * 1399.0) : vec2(1.0, 0.0);
 }
-/** One of four flat tones: 0 deep, 1 shade, 2 the colour itself, 3 lit. Shade leans cool, light leans warm. */
-int band(float v) { return v > 0.56 ? 3 : v > 0.14 ? 2 : v > -0.36 ? 1 : 0; }
-/** face: the pixel's own side; soft: the sculpted surface. crisp = how much of the stacked slices shows. */
-vec3 shade(vec3 base, vec3 w, vec3 face, vec3 soft, float ao, int flags, float crisp) {
-  // Polished metal reads as smooth sweeps, everything else shows its slices a little.
-  vec3 n = normalize(mix(soft, face, (flags & 8) != 0 ? 0.0 : crisp)), v = normalize(cameraPosition - w), h = normalize(uSun + v);
-  float lit = sunlit(w, soft).x, nl = dot(n, uSun) - ao * 0.75;
-  int b = band(nl);
-  if (lit < 0.5) b = max(min(b, 2) - 1, 0);
-  vec3 c = base * uTone[b];
-  if ((flags & 8) != 0) {
-    // Metal the way it is drawn by hand: bright sky, a dark horizon line, then the ground.
-    float e = reflect(-v, n).y;
-    int m = e > 0.62 ? 2 : e > 0.08 ? 3 : e > -0.16 ? 0 : 1;
-    if (lit < 0.5 || ao > 0.45) m = max(m - 1, 0);
-    c = base * (m == 3 ? vec3(1.10, 1.09, 1.05) : m == 2 ? vec3(0.84, 0.88, 0.94) : m == 1 ? vec3(0.62, 0.62, 0.70) : vec3(0.36, 0.36, 0.48));
-    if (lit > 0.5 && dot(n, h) > 0.955) c = min(base * 1.25 + 0.30, 1.0);
-  } else if ((flags & 16) != 0 && lit > 0.5 && dot(n, h) > 0.95) c = min(c + 0.38, 1.0);
+/**
+ * Two flat tones with a hard edge between them. contrast = how dark this thing's shade is.
+ * Steel and gold add a thin white glint; lacquer and eyes a small one.
+ */
+vec3 shade(vec3 base, vec3 w, vec3 n, float ao, int flags, float contrast) {
+  vec3 v = normalize(cameraPosition - w), h = normalize(uSun + v);
+  bool lit = dot(n, uSun) - ao * 0.5 > 0.10 && sunlit(w, n).x > 0.5;
+  vec3 tone = mix(vec3(1.0), lit ? uTone[2] : ao > 0.62 ? uTone[0] : uTone[1], lit ? 1.0 : contrast), c = base * tone;
+  float g = dot(n, h);
+  if (lit && ((flags & 8) != 0 ? g > 0.965 : (flags & 16) != 0 && g > 0.955)) c = mix(base, vec3(1.0), 0.82);
   for (int i = 0; i < uLamps; i++) {
     vec3 t = uLampP[i].xyz - w;
     float r = length(t), a = clamp(1.0 - r / uLampP[i].w, 0.0, 1.0) * clamp(dot(n, t / max(r, 0.01)) + 0.35, 0.0, 1.0) * uLampC[i].w;
-    c += (base + 0.05) * uLampC[i].rgb * floor(a * 4.0 + 0.5) / 4.0;
+    c += (base + 0.05) * uLampC[i].rgb * floor(a * 3.0 + 0.5) / 3.0;
   }
   return c;
 }
 vec3 fog(vec3 c, float depth, float y) {
   float f = uFog.w < 0.5 ? 0.0 : smoothstep(0.0, 1.0, (depth - uFog.x) / (uFog.y - uFog.x)) * uFog.z;
   if (uMist.w > 0.5) f = max(f, (1.0 - smoothstep(uMist.x, uMist.y, y)) * uMist.z * smoothstep(uFog.x * 0.8, uFog.y * 0.8, depth));
-  return mix(c, uFogC, floor(f * 6.0 + 0.5) / 6.0);
+  // Distance washes over things evenly, in fine dotted steps.
+  return mix(c, uFogC, clamp(floor(f * 14.0 + bayer(gl_FragCoord.xy)) / 14.0, 0.0, 1.0));
 }
 void clipWindow(float pop, float z) {
   if (uPortal < 0.5) return;
@@ -128,32 +120,74 @@ void clipWindow(float pop, float z) {
 }
 `;
 
-export const voxFrag = /* glsl */ `
+export const partFrag = /* glsl */ `
 ${common}
 uniform vec3 cameraPosition;
-uniform mat4 modelMatrix;
-uniform float uId, uPart, uPop, uSnap, uCrisp, uInk;
+uniform float uId, uPart, uPop, uInk, uShade;
 uniform vec4 uFront; // the card's own plane
 ${lighting}
-in vec3 vLocal;
 in vec3 vWorld;
+in vec3 vN;
 in float vDepth;
-flat in vec3 vFace;
-flat in vec3 vSoft;
+in float vAo;
 flat in vec3 vColor;
-flat in vec2 vInfo;
+flat in float vFlags;
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oInfo;
 void main() {
   clipWindow(uPop, dot(vWorld, uFront.xyz) - uFront.w);
-  mat3 M = mat3(modelMatrix);
-  // Light each voxel as one piece, so it reads as a tiny solid block.
-  vec3 cell = floor(vLocal - vFace * 0.5) + 0.5 + vFace * 0.5;
-  vec3 w = uSnap > 0.5 ? (modelMatrix * vec4(cell, 1.0)).xyz : vWorld;
-  int flags = int(vInfo.y + 0.5), g = flags & 7;
-  vec3 c = g > 0 ? vColor : shade(vColor, w, normalize(M * vFace), normalize(M * vSoft), vInfo.x / 15.0, flags, uCrisp);
+  int flags = int(vFlags + 0.5), g = flags & 7;
+  vec3 c = g > 0 ? vColor : shade(vColor, vWorld, normalize(vN), vAo, flags, uShade);
   oColor = vec4(min(fog(c, vDepth * (g > 0 ? 0.8 : 1.0), vWorld.y), 1.0), 1.0);
   oInfo = vec4(float(g) / 7.0, uId, uPart, uPop > 0.5 ? 0.5 : uInk);
+}`;
+
+/** Dust: lumps born along a line, swelling and sinking. */
+export const trailVert = /* glsl */ `
+${common}
+in vec3 position;
+in vec3 normal;
+in vec4 aSeed;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+uniform vec3 uFrom, uVel, uSpread;
+uniform vec2 uLife; // seconds, turns per loop
+uniform float uT, uSize;
+uniform vec3 uPal[5];
+uniform int uPals;
+out vec3 vWorld;
+out vec3 vN;
+out float vDepth;
+flat out vec3 vColor;
+void main() {
+  float age = fract(aSeed.x + uT * uLife.y), k = uSize * (0.75 + 0.5 * aSeed.y) * smoothstep(-0.12, 0.42, age) * (1.0 - smoothstep(0.62, 1.0, age));
+  float a = aSeed.z * 6.2831853 + age * (aSeed.w - 0.5) * 2.4, b = aSeed.w * 6.2831853;
+  mat3 R = mat3(cos(a), sin(a), 0.0, -sin(a), cos(a), 0.0, 0.0, 0.0, 1.0) * mat3(1.0, 0.0, 0.0, 0.0, cos(b), sin(b), 0.0, -sin(b), cos(b));
+  vec3 q = R * position * k; q.y *= 0.82;
+  vec3 p = uFrom + uVel * age * uLife.x + (vec3(aSeed.y, aSeed.z, aSeed.w) - 0.5) * uSpread * (0.4 + age);
+  p.y += k * (0.55 - age * 0.35);
+  vec4 W = modelMatrix * vec4(p + q, 1.0);
+  vWorld = W.xyz;
+  vN = mat3(modelMatrix) * (R * normal);
+  vColor = uPal[int(floor(aSeed.w * 97.0)) % uPals];
+  vec4 E = viewMatrix * W;
+  vDepth = -E.z;
+  gl_Position = projectionMatrix * E;
+}`;
+export const trailFrag = /* glsl */ `
+${common}
+uniform vec3 cameraPosition;
+uniform float uShade;
+${lighting}
+in vec3 vWorld;
+in vec3 vN;
+in float vDepth;
+flat in vec3 vColor;
+layout(location = 0) out vec4 oColor;
+layout(location = 1) out vec4 oInfo;
+void main() {
+  clipWindow(0.0, vWorld.z);
+  oColor = vec4(min(fog(shade(vColor, vWorld, normalize(vN), 0.0, 0, uShade), vDepth, vWorld.y), 1.0), 1.0);
+  oInfo = vec4(0.0, 0.998, 0.0, 1.0);
 }`;
 
 export const landVert = /* glsl */ `
@@ -180,6 +214,7 @@ uniform vec3 cameraPosition;
 ${lighting}
 uniform sampler2D uSkin;
 uniform vec4 uRect; // x0 z0 x1 z1
+uniform float uId, uShade;
 in vec3 vWorld;
 in vec3 vAt;
 in vec3 vN;
@@ -190,17 +225,15 @@ void main() {
   clipWindow(0.0, vWorld.z);
   vec2 uv = (vAt.xz - uRect.xy) / (uRect.zw - uRect.xy);
   vec4 t = texture(uSkin, uv);
-  vec3 n = normalize(vN), c = t.rgb * (dot(n, uSun) < uSun.y - 0.13 ? mix(uTone[1], vec3(1.0), 0.72) : dot(n, uSun) > uSun.y + 0.10 ? vec3(1.04, 1.03, 1.0) : vec3(1.0));
-  // Shadows on the ground: solid close to what casts them, dotted further off.
-  vec2 lit = sunlit(vWorld, n);
-  ivec2 q = ivec2(gl_FragCoord.xy) & 1;
-  if (lit.x < 0.5 && !(lit.y > 62.0 && q.x == 0 && q.y == 0)) c = t.rgb * mix(uTone[1], uTone[0], 0.35);
+  // Slopes that turn from the light, and what falls across them, are one solid shadow.
+  vec3 n = normalize(vN), c = t.rgb * uTone[2];
+  if (dot(n, uSun) < 0.42 || sunlit(vWorld, n).x < 0.5) c = t.rgb * mix(vec3(1.0), uTone[1], uShade);
   for (int i = 0; i < uLamps; i++) {
     float a = clamp(1.0 - length(uLampP[i].xyz - vWorld) / uLampP[i].w, 0.0, 1.0) * uLampC[i].w;
     c += (t.rgb + 0.05) * uLampC[i].rgb * floor(a * 4.0 + bayer(gl_FragCoord.xy)) / 4.0;
   }
   oColor = vec4(min(fog(c, vDepth, vWorld.y), 1.0), 1.0);
-  oInfo = vec4(0.0, 0.0, 0.0, 1.0);
+  oInfo = vec4(0.0, uId, 0.0, 0.8);
 }`;
 
 export const waterVert = /* glsl */ `
@@ -261,7 +294,7 @@ void main() {
   float lit = sunlit(vec3(c.x, vWorld.y, c.y), vec3(0.0, 1.0, 0.0)).x;
   vec3 body = mix(uCol[0], uCol[1], smoothstep(0.25, 0.85, h)) * mix(uTone[1], vec3(1.0), lit);
   float s = max(dot(r, uSun), 0.0);
-  vec3 col = mix(body, skyAt(r.y) * 1.05, clamp(fres * uShine, 0.0, 0.92)) + uSunC * (pow(s, 160.0) * 1.6 + pow(s, 22.0) * 0.16) * lit;
+  vec3 col = mix(body, skyAt(r.y) * 1.05, clamp(fres * uShine, 0.0, 0.92)) + step(0.985, s) * lit;
   col = mix(col, uCol[2], smoothstep(0.80, 0.90, h) * 0.55);
   for (int i = 0; i < uLamps; i++) {
     vec3 t = uLampP[i].xyz - vWorld;
@@ -273,7 +306,7 @@ void main() {
   oInfo = vec4(hot, 0.0, 0.0, 1.0);
 }`;
 
-export const partVert = /* glsl */ `
+export const moteVert = /* glsl */ `
 ${common}
 in vec3 position;
 in vec3 normal;
@@ -283,8 +316,7 @@ uniform vec3 uCenter, uBox, uTrips; // whole box lengths travelled per loop
 uniform vec3 uVel;
 uniform vec3 uPal[5];
 uniform int uPals;
-uniform float uT, uSway, uSize, uStretch, uTwinkle, uPuff;
-out vec2 vPuff; // across, up
+uniform float uT, uSway, uSize, uStretch, uTwinkle;
 out vec3 vWorld;
 out float vDepth;
 flat out vec3 vColor;
@@ -296,16 +328,13 @@ void main() {
   if (uTwinkle > 0.5) k *= max(0.0, sin(tw * 1.0) * 0.9 + 0.25);
   float life = uTrips.y != 0.0 ? s.y : uTrips.x != 0.0 ? s.x : s.z;
   if (uTrips.y < 0.0) life = 1.0 - life;
-  vPuff = position.xy * 2.0;
-  if (uPuff > 0.0) k *= sin(3.14159 * sqrt(life)) * (0.5 + 0.9 * uPuff) * (uTrips.x == 0.0 ? 1.0 : smoothstep(0.0, 0.1, s.x) * smoothstep(1.0, 0.8, s.x));
-  else k *= smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.94, life);
+  k *= smoothstep(0.0, 0.06, life) * smoothstep(1.0, 0.94, life);
   vec3 p = uCenter + (s - 0.5) * uBox;
   p.x += uSway * sin(tw + s.y * 9.0);
   p.z += uSway * 0.6 * cos(tw * 1.0 + s.y * 7.0);
   vec3 q = position * k;
   if (uStretch > 0.0) { vec3 d = normalize(uVel + 1e-5); q += d * dot(position, d) * k * uStretch; }
-  vec4 W = modelMatrix * vec4(uPuff > 0.0 ? p : p + q, 1.0);
-  if (uPuff > 0.0) W.xyz += (vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * position.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * position.y) * k;
+  vec4 W = modelMatrix * vec4(p + q, 1.0);
   vWorld = W.xyz;
   vN = normal;
   vColor = uPal[int(floor(aSeed.w * 97.0)) % uPals];
@@ -313,12 +342,11 @@ void main() {
   vDepth = -E.z;
   gl_Position = projectionMatrix * E;
 }`;
-export const partFrag = /* glsl */ `
+export const moteFrag = /* glsl */ `
 ${common}
 uniform vec3 cameraPosition;
-uniform float uGlow, uPuff;
+uniform float uGlow;
 ${lighting}
-in vec2 vPuff;
 in vec3 vWorld;
 in float vDepth;
 flat in vec3 vColor;
@@ -328,16 +356,8 @@ layout(location = 1) out vec4 oInfo;
 void main() {
   clipWindow(0.0, vWorld.z);
   vec3 c = vColor;
-  if (uPuff > 0.0) {
-    // A drawn puff: body, a lighter side where the light falls, a crescent of shade. Neighbours melt into
-    // one cloud with a single outline. It shrinks away, never fades.
-    vec2 q = vPuff;
-    float l = length(q - vec2(uSun.x, uSun.y) * 0.5);
-    if (length(q) > 1.0) discard;
-    c *= l > 1.12 ? mix(uTone[1], vec3(1.0), 0.45) : l < 0.62 ? vec3(1.06) : vec3(0.97, 0.96, 0.95);
-  }
   oColor = vec4(min(fog(c, vDepth, vWorld.y), 1.0), 1.0);
-  oInfo = vec4(uGlow, uPuff > 0.0 ? 0.998 : 0.0, 0.0, uPuff > 0.0 ? 0.8 : 1.0);
+  oInfo = vec4(uGlow, 0.0, 0.0, 1.0);
 }`;
 
 export const fsVert = /* glsl */ `
@@ -374,10 +394,10 @@ void main() {
   clipWindow(0.0, -1.0);
   vec4 f = uInvPV * vec4(gl_FragCoord.xy / uRes * 2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(f.xyz / f.w - cameraPosition);
-  // Flat bands of colour with a dotted seam between them.
+  // One even wash, broken into fine dots where the colour turns.
   vec3 c = uStop[0];
   float glow = 0.0, dots = bayer(gl_FragCoord.xy);
-  for (int i = 1; i < uStops; i++) c = mix(c, uStop[i], floor(clamp((d.y - uAt[i - 1]) / (uAt[i] - uAt[i - 1]), 0.0, 1.0) * 3.0 + 0.5 + (dots - 0.5) * 0.55) / 3.0);
+  for (int i = 1; i < uStops; i++) c = mix(c, uStop[i], floor(clamp((d.y - uAt[i - 1]) / (uAt[i] - uAt[i - 1]), 0.0, 1.0) * 10.0 + dots) / 10.0);
   if (uStars > 0.0 && d.y > -0.1) {
     for (int k = 0; k < 2; k++) {
       float sc = k == 0 ? 70.0 : 150.0;
@@ -426,22 +446,46 @@ void main() {
 }`;
 
 /**
- * The ink. A one-pixel dark line hugs the outside of every figure, and a softer one marks where one of
- * its parts passes in front of another.
+ * The ink: thin tinted lines, one art pixel wide. Around every figure, softer where one of its parts
+ * passes in front of another, paler with distance. Stray pixels are tidied into their neighbours first.
  */
 export const inkFrag = /* glsl */ `
 ${common}
 uniform sampler2D uColor, uInfo, uDepth;
 uniform vec2 uNF, uPx; // near, far · output px per art px
 uniform vec4 uWin;
+uniform vec3 uFar; // depth where lines start to pale, where they are palest, how pale
 uniform float uPortal, uLine, uFade;
 uniform vec3 uInkC;
 out vec4 o;
 float lin(float z) { float n = z * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - n * (uNF.y - uNF.x)); }
+bool same(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(d.x, max(d.y, d.z)) < 0.02; }
+/** A pixel no neighbour agrees with takes the colour most of them share, as you would when cleaning up a drawing. */
+vec3 tidy(ivec2 p, vec3 c, float id, ivec2 lim) {
+  vec3 n[8]; int k = 0, like = 0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    if (x == 0 && y == 0) continue;
+    ivec2 q = clamp(p + ivec2(x, y), ivec2(0), lim);
+    if (abs(texelFetch(uInfo, q, 0).g - id) > 0.002) { n[k++] = vec3(-9.0); continue; }
+    vec3 e = texelFetch(uColor, q, 0).rgb;
+    if (same(e, c)) like++;
+    n[k++] = e;
+  }
+  if (like > 1) return c;
+  int best = 0; vec3 pick = c;
+  for (int i = 0; i < 8; i++) {
+    if (n[i].x < 0.0) continue;
+    int m = 0;
+    for (int j = 0; j < 8; j++) if (same(n[i], n[j])) m++;
+    if (m > best) { best = m; pick = n[i]; }
+  }
+  return best > 2 ? pick : c;
+}
 void main() {
   ivec2 lim = textureSize(uColor, 0) - 1, p = clamp(ivec2(floor(gl_FragCoord.xy / uPx)), ivec2(0), lim);
   vec4 c = texelFetch(uColor, p, 0), f = texelFetch(uInfo, p, 0);
   float d = c.a < 0.5 ? 1e6 : lin(texelFetch(uDepth, p, 0).r), near = d, fold = 0.0;
+  if (f.g > 0.002 && f.r < 0.01) c.rgb = tidy(p, c.rgb, f.g, lim);
   vec2 at = vec2(p) + 0.5;
   bool inside = uPortal < 0.5 || (all(greaterThanEqual(at, uWin.xy)) && all(lessThan(at, uWin.zw)));
   for (int i = 0; i < 4; i++) {
@@ -452,9 +496,14 @@ void main() {
     float e = lin(texelFetch(uDepth, q, 0).r);
     if (g.g > 0.002 && abs(g.g - f.g) > 0.002) {
       // Something else stands in front of this pixel: draw its line here.
-      if (e < near - 1.5 && (inside || g.a < 0.6)) { near = e; c = vec4(g.a > 0.7 && g.a < 0.9 ? k.rgb * vec3(0.50, 0.48, 0.60) : mix(k.rgb * 0.4, uInkC, uLine), 1.0); }
-    } else if (f.g > 0.002 && near == d && (i == 0 || i == 3) && e - d > (abs(g.b - f.b) > 0.002 ? 3.0 : 7.0)) fold = 1.0;
+      if (e < near - 1.5 && (inside || g.a < 0.6)) {
+        near = e;
+        bool quiet = g.a > 0.7 && g.a < 0.9;
+        float far = clamp((e - uFar.x) / (uFar.y - uFar.x), 0.0, 1.0) * uFar.z;
+        c = vec4(mix(quiet ? k.rgb * vec3(0.62, 0.56, 0.64) : mix(k.rgb * 0.4, uInkC, uLine), k.rgb, far), 1.0);
+      }
+    } else if (f.g > 0.002 && near == d && e - d > (abs(g.b - f.b) > 0.002 ? 1.6 : 5.0) && (i == 0 || i == 3)) fold = 1.0;
   }
-  if (near == d && fold > 0.5) c.rgb *= f.a > 0.7 && f.a < 0.9 ? vec3(0.84, 0.83, 0.90) : vec3(0.42, 0.40, 0.50);
+  if (near == d && fold > 0.5) c.rgb = f.a > 0.7 && f.a < 0.9 ? c.rgb * vec3(0.80, 0.78, 0.84) : mix(c.rgb * 0.45, uInkC, 0.55);
   o = vec4(c.rgb * uFade * c.a, c.a);
 }`;

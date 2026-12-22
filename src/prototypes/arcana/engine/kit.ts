@@ -4,7 +4,7 @@
  * thread: t runs 0 → 1 over one loop and everything must match at the ends.
  */
 import type { SoundscapeRecipe } from '../contracts';
-import { meshGrid, type FaceMesh } from './mesh';
+import { meshGrid, type SurfaceMesh } from './mesh';
 import { Clay, type V3 } from './clay';
 
 /** Travelling wave along a part (cloth, hair, flags, grass, wings of flame). */
@@ -20,6 +20,8 @@ export interface Wave {
   /** Number of wavelengths along the part. */
   waves?: number;
   phase?: number;
+  /** Drawings per loop for this part; default is the scene's `k.hold`. 0 = smooth. */
+  hold?: number;
 }
 export interface NodeOpts {
   at?: V3;
@@ -36,8 +38,8 @@ export interface NodeOpts {
   pop?: boolean;
   /** false = casts no shadow. */
   shadow?: boolean;
-  /** How much the stacked slices show, 0 smooth … 0.6 stepped. Default 0.3. */
-  crisp?: number;
+  /** How dark its shadow side is: 1 full … 0.3 a whisper (clouds, far things). Default 1. */
+  shade?: number;
 }
 export interface SkySpec {
   /** Up to six colour stops by elevation, −1 straight down … 0 horizon … 1 straight up. Blended smoothly. */
@@ -53,7 +55,7 @@ export interface SkySpec {
 export interface LightSpec {
   /** Direction the light comes FROM. */
   dir?: V3;
-  /** Mood of the shadows and light. Or four multipliers [r, g, b]: deep, shade, plain, lit. */
+  /** Mood of the shadows and light. Or three multipliers [r, g, b]: deep, shade, lit. */
   tones?: keyof typeof TONES | V3[];
   /** Half-width of the area that gets cast shadows, and its centre. */
   area?: { r: number; at: V3 };
@@ -88,8 +90,11 @@ export interface LandSpec {
    * repeat every `period` units (use `loopNoise`), and the rect must cover the view plus one period.
    */
   scroll?: { period: number; laps: number };
+  /** Draw a thin line along its crest where it stands in front of something. Default true. */
+  ink?: boolean;
+  shade?: number;
 }
-export interface LandData { rect: LandSpec['rect']; scroll: [number, number]; nx: number; nz: number; pos: Float32Array; nor: Float32Array; tw: number; th: number; tex: Uint8Array }
+export interface LandData { rect: LandSpec['rect']; scroll: [number, number]; nx: number; nz: number; pos: Float32Array; nor: Float32Array; tw: number; th: number; tex: Uint8Array; ink: boolean; shade: number }
 export interface WaterSpec {
   y: number;
   rect: [number, number, number, number]; // x0 z0 x1 z1
@@ -122,8 +127,22 @@ export interface ParticleSpec {
   glow?: number;
   /** Fade in and out over each life. */
   twinkle?: boolean;
-  /** Soft lit veils instead of voxels: dust, smoke, incense, mist, spray. The number is how dense, 0–1 (true = 0.5). */
-  puff?: boolean | number;
+  parent?: string;
+}
+/** Dust thrown up along a path: solid drawn lumps that swell, run together and sink away. */
+export interface TrailSpec {
+  /** Where the lumps are born, and how fast they are left behind (units per second). */
+  from: V3;
+  velocity: V3;
+  /** How many are alive at once, and for how long each lives (snapped so the loop closes). */
+  count: number;
+  life: number;
+  /** Radius when full grown. */
+  size: number;
+  colors: number[];
+  /** How far they wander from the line. */
+  spread?: V3;
+  shade?: number;
   parent?: string;
 }
 export interface WorldCam {
@@ -139,13 +158,16 @@ export interface WorldCam {
 export interface NodeData extends NodeOpts { name: string; mesh: number; id: number; unit: number }
 export interface SceneData {
   nodes: NodeData[];
-  meshes: FaceMesh[];
+  meshes: SurfaceMesh[];
   sky: SkySpec;
   light: LightSpec;
   lamps: LampSpec[];
   water: WaterSpec[];
   land: LandData[];
   particles: ParticleSpec[];
+  trails: TrailSpec[];
+  /** Drawings per loop for cloth and hair. 0 = smooth. */
+  hold: number;
   world: WorldCam;
   /** Degrees the card's picture is seen from above. */
   tilt: number;
@@ -157,7 +179,7 @@ export const CARD_EYE = 760;
 
 export class Kit {
   readonly data: SceneData = {
-    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], faces: 0, tilt: 0,
+    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], trails: [], hold: 0, faces: 0, tilt: 0,
     sky: { stops: [[0, 0x8ccbe4]] }, light: {},
     world: { eye: [0, 170, 560], at: [0, 170, 0], fit: [200, 330] },
   };
@@ -165,22 +187,21 @@ export class Kit {
   private groups = new Map<string, number>();
 
   /**
-   * A part sculpted in clay (see clay.ts). `res` voxels per unit: 1.5–2 for faces, hands and heroes,
-   * 1 for props, 0.5 for distant land. `soft` = how smooth the surface light is (1 crisp … 3 very soft).
-   * `crisp` = how much the stacked slices show, 0 … 0.6; default 0.3.
-   * `cull` leaves out face directions no camera can see: 'z-' backs, 'y-' undersides.
+   * A part sculpted in clay (see clay.ts). `res` cells per unit: 1.5 for faces, hands and heroes, 1 for
+   * props, 0.5 for distant land. `soft` = how far light is rounded over small bumps: 0.5 keeps every
+   * edge (armour, blades), 1 normal, 2.5 broad quiet shapes (animals, clouds).
    */
-  clay(name: string, o: NodeOpts & { res?: number; soft?: number; cull?: string; merge?: boolean }, draw: (c: Clay) => void): string {
-    const c = new Clay(), { soft = 1, cull = '', merge, ...rest } = o;
-    // One model pixel is about one picture pixel: anything finer would only flicker.
+  clay(name: string, o: NodeOpts & { res?: number; soft?: number }, draw: (c: Clay) => void): string {
+    const c = new Clay(), { soft = 1, ...rest } = o;
+    // Nothing finer than the picture can show.
     let size = o.scale ?? 1;
     for (let p = o.parent; p; p = this.byName.get(p)?.parent) size *= this.byName.get(p)?.scale ?? 1;
-    const res = Math.min(o.res ?? 1, size);
+    const res = Math.min(o.res ?? 1, size * 1.2);
     draw(c);
     const g = c.bake(res);
     let mesh = -1;
     if (g) {
-      const m = meshGrid(g, merge ?? !o.wave, cull, soft);
+      const m = meshGrid(g, soft);
       this.data.faces += m.count;
       mesh = this.data.meshes.push(m) - 1;
     }
@@ -203,9 +224,9 @@ export class Kit {
     const parent = o.parent ? this.byName.get(o.parent)! : undefined;
     const group = o.group ?? parent?.group ?? name;
     if (!this.groups.has(group)) this.groups.set(group, (this.groups.size % 250) + 1);
-    const { at, rot, scale, wave, pop, shadow, ink, crisp } = o;
+    const { at, rot, scale, wave, pop, shadow, ink, shade } = o;
     const n: NodeData = {
-      name, at, rot, scale, wave, unit, shadow, crisp, parent: o.parent, group, mesh,
+      name, at, rot, scale, wave, unit, shadow, shade: shade ?? parent?.shade, parent: o.parent, group, mesh,
       pop: pop ?? parent?.pop, ink: ink ?? parent?.ink,
       id: (ink ?? parent?.ink) === false ? 0 : this.groups.get(group)!,
     };
@@ -232,23 +253,26 @@ export class Kit {
       const x = x0 + ((i + 0.5) / tw) * (x1 - x0), z = z0 + ((j + 0.5) / th) * (z1 - z0), c = typeof l.color === 'number' ? l.color : l.color(x, z, h(x, z)), v = typeof c === 'number' ? c : c[0];
       tex[o] = v >> 16; tex[o + 1] = (v >> 8) & 255; tex[o + 2] = v & 255; tex[o + 3] = typeof c === 'number' ? 255 : 128;
     }
-    this.data.land.push({ rect: [x0, z0, x1, z1], scroll: [l.scroll?.period ?? 0, l.scroll?.laps ?? 0], nx, nz, pos, nor, tw, th, tex });
+    this.data.land.push({ rect: [x0, z0, x1, z1], scroll: [l.scroll?.period ?? 0, l.scroll?.laps ?? 0], nx, nz, pos, nor, tw, th, tex, ink: l.ink !== false, shade: l.shade ?? 1 });
   }
   particles(p: ParticleSpec): void { this.data.particles.push(p); }
+  trail(t: TrailSpec): void { this.data.trails.push(t); }
+  /** Draw figures as held poses: this many drawings per loop. Use the same number with `held()` in tick. */
+  hold(drawings: number): void { this.data.hold = drawings; }
   /** The camera once you are inside. */
   world(w: WorldCam): void { this.data.world = w; }
   /** See the card's picture from a little above, in degrees, so tops, ground and shadows show. */
   tilt(degrees: number): void { this.data.tilt = degrees; }
 }
 
-/** The four flat tones every colour comes in: deep, shade, plain, lit. Cool shade, warm light, never grey. */
+/** Every colour comes flat, lit or in shade; `deep` is only for the insides of folds. Shade is rich and tinted, never grey. */
 export const TONES = {
-  day: [[0.44, 0.42, 0.60], [0.70, 0.68, 0.82], [0.95, 0.94, 0.96], [1.12, 1.10, 1.04]],
-  gold: [[0.46, 0.34, 0.50], [0.74, 0.58, 0.64], [0.98, 0.90, 0.84], [1.16, 1.08, 0.94]],
-  dusk: [[0.34, 0.28, 0.54], [0.58, 0.48, 0.70], [0.88, 0.76, 0.80], [1.12, 0.98, 0.88]],
-  storm: [[0.38, 0.42, 0.56], [0.62, 0.67, 0.78], [0.90, 0.93, 0.97], [1.08, 1.09, 1.08]],
-  night: [[0.20, 0.23, 0.46], [0.36, 0.41, 0.66], [0.60, 0.67, 0.88], [0.92, 1.0, 1.08]],
-  hall: [[0.36, 0.28, 0.40], [0.62, 0.52, 0.58], [0.90, 0.80, 0.78], [1.12, 1.03, 0.92]],
+  day: [[0.36, 0.28, 0.42], [0.60, 0.51, 0.64], [1, 1, 1]],
+  gold: [[0.40, 0.26, 0.36], [0.62, 0.46, 0.52], [1.04, 0.97, 0.88]],
+  dusk: [[0.28, 0.21, 0.42], [0.50, 0.39, 0.60], [1.0, 0.86, 0.84]],
+  storm: [[0.30, 0.31, 0.45], [0.52, 0.54, 0.68], [0.92, 0.95, 0.98]],
+  night: [[0.16, 0.17, 0.38], [0.32, 0.34, 0.58], [0.68, 0.76, 0.96]],
+  hall: [[0.28, 0.20, 0.32], [0.52, 0.41, 0.50], [0.98, 0.89, 0.84]],
 } satisfies Record<string, V3[]>;
 
 /** Handles for animating parts. Offsets are relative to the built pose and reset every frame. */
@@ -277,6 +301,8 @@ export interface SceneDef {
 export const defineScene = (s: SceneDef): SceneDef => s;
 
 // ---- loop-safe motion helpers (t is 0…1; whole numbers of cycles always close the loop)
+/** t in steps: the moment of the current drawing out of `n` per loop. */
+export const held = (t: number, n: number): number => Math.floor(t * n + 1e-6) / n;
 export const wave = (t: number, cycles = 1, phase = 0): number => Math.sin(6.283185307 * (cycles * t + phase));
 export const saw = (t: number, cycles = 1, phase = 0): number => (((cycles * t + phase) % 1) + 1) % 1;
 /** Bump that rises and falls once inside [a,b] of the loop, else 0. */

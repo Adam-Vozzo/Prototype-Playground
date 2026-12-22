@@ -12,7 +12,6 @@ import { curve, type Clay, type P2, type V3 } from '../engine/clay';
 export interface Base extends Pick<NodeOpts, 'at' | 'rot' | 'scale' | 'parent' | 'group' | 'ink' | 'shadow' | 'pop'> {
   seed?: number;
   res?: number;
-  cull?: string;
 }
 /** Small seeded generator: rnd() 0…1, rnd(a, b) a…b. */
 const rng = (seed: number) => {
@@ -184,7 +183,7 @@ function curl(c: Clay, x: number, y: number, z: number, r: number, from: number,
  */
 export function cloud(k: Kit, name: string, o: CloudOpts = {}): string {
   const { seed = 1, kind = 'cumulus', colors = kind === 'streak' ? STORM_CLOUD : CLOUD } = o, rnd = rng(seed), f = o.flip ? -1 : 1;
-  const part = (res: number, soft: number, draw: (c: Clay) => void) => k.clay(name, { ...node(o), res: o.res ?? res, soft, crisp: 0, cull: o.cull ?? 'z-' }, (c) => {
+  const part = (res: number, soft: number, draw: (c: Clay) => void) => k.clay(name, { ...node(o), res: o.res ?? res, soft }, (c) => {
     draw(c);
   });
   if (kind === 'streak') { const w = o.w ?? 180; return part(clamp(150 / w, 0.35, 1.4), 2, (c) => streak(c, w, o.h ?? w * 0.32, colors, rnd, f)); }
@@ -359,7 +358,7 @@ export function windTree(k: Kit, name: string, o: WindTreeOpts = {}): string {
   const { h = 100, bend = 1, seed = 1, colors = PINE, bark = [0x2e2023, 0x4d3530, 0x7a5742], sway = 2, pads = 5 } = o, rnd = rng(seed), f = o.flip ? -1 : 1, s = h / 100, X = (x: number) => x * f * s;
   const res = o.res ?? clamp(70 / h, 0.4, 1.6), T: V3[] = [[0, -3 * s, 0], [X(3), 14 * s, 0], [X(5 - 4 * bend), 36 * s, 1.5 * s], [X(2 - 13 * bend + rnd(-3, 3)), 62 * s, -1 * s], [X(-24 * bend), 86 * s, 0]];
   const on = (u: number) => curve(T, u * (T.length - 1)), sp: V3 = on(1);
-  return k.clay(name, { ...node(o), res, soft: 2, crisp: 0.04, merge: true, cull: o.cull, wave: sway ? { from: [0, 0, 0], along: [0, h, 0], amp: [X(-5), -1.2 * s, 1.5 * s], cycles: sway, waves: 0.12, phase: hash(seed, 3) } : undefined }, (c) => {
+  return k.clay(name, { ...node(o), res, soft: 2, wave: sway ? { from: [0, 0, 0], along: [0, h, 0], amp: [X(-5), -1.2 * s, 1.5 * s], cycles: sway, waves: 0.12, phase: hash(seed, 3) } : undefined }, (c) => {
     const wood = (x: number, y: number, z: number) => steps(bark, 0.45 + 0.5 * (noise(x * 0.9 / s, y * 0.12 / s, z * 0.9 / s) - 0.5) + 0.25 * noise(y * 0.3, 7), 6);
     c.tube(T, [3.1 * s, 2.3 * s, 1.9 * s, 1.4 * s, 0.8 * s], wood);
     c.soft(3 * s, () => { for (const [a, b] of [[8, 1], [-6, 4], [2, -6]]) c.limb([X(1), 3 * s, 0], [X(a), -2 * s, b * s], 2.2 * s, 0.8 * s, wood); });

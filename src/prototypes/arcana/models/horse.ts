@@ -105,16 +105,16 @@ const joint = (d: number, x: number, y: number, z: number, p: P2, nx: number, ny
 };
 /** Drop faces of the newest part that always stay inside another one. Coordinates are the part's own. */
 const trim = (k: Kit, inside: (x: number, y: number, z: number) => boolean) => {
-  const node = k.data.nodes[k.data.nodes.length - 1], m = k.data.meshes[node.mesh], u = node.unit;
+  const node = k.data.nodes[k.data.nodes.length - 1], m = k.data.meshes[node.mesh], u = node.unit / 16, gone = new Uint8Array(m.pos.length / 4);
+  for (let i = 0; i < gone.length; i++) gone[i] = inside(m.pos[i * 4] * u, m.pos[i * 4 + 1] * u, m.pos[i * 4 + 2] * u) ? 1 : 0;
   let n = 0;
-  for (let i = 0; i < m.count; i++) {
-    const p = m.pos, a = p[i * 4 + 3] >> 1, h = [0.5, 0.5, 0.5]; h[(a + 1) % 3] = m.size[i * 4] / 2; h[(a + 2) % 3] = m.size[i * 4 + 1] / 2;
-    if (inside((p[i * 4] + h[0]) * u, (p[i * 4 + 1] + h[1]) * u, (p[i * 4 + 2] + h[2]) * u)) continue;
-    if (n !== i) for (const b of [m.pos, m.size, m.color, m.normal]) b.copyWithin(n * 4, i * 4, i * 4 + 4);
-    n++;
+  for (let i = 0; i < m.index.length; i += 3) {
+    const a = m.index[i], b = m.index[i + 1], c = m.index[i + 2];
+    if (gone[a] && gone[b] && gone[c]) continue;
+    m.index[n++] = a; m.index[n++] = b; m.index[n++] = c;
   }
-  k.data.faces -= m.count - n;
-  Object.assign(m, { count: n, pos: m.pos.slice(0, n * 4), size: m.size.slice(0, n * 4), color: m.color.slice(0, n * 4), normal: m.normal.slice(0, n * 4) });
+  k.data.faces -= m.count - n / 3;
+  Object.assign(m, { count: n / 3, index: m.index.slice(0, n) });
 };
 
 // ---- the skeleton, in the standing pose ----------------------------------------------------------
@@ -202,10 +202,10 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
   k.pivot(name, { at, rot, scale, parent });
   const where = new Map<string, V3>([[name, [0, 0, 0]]]);
   /** A part drawn in standing-pose coordinates, turning about `p`. */
-  const part = (id: string, up: string, p: P2, opt: NodeOpts & { res?: number; soft?: number; cull?: string; merge?: boolean }, draw: (c: Clay, coat: Paint) => void, z = 0, buried?: (x: number, y: number, z: number) => boolean) => {
+  const part = (id: string, up: string, p: P2, opt: NodeOpts & { res?: number; soft?: number }, draw: (c: Clay, coat: Paint) => void, z = 0, buried?: (x: number, y: number, z: number) => boolean) => {
     const q = where.get(up)!;
     where.set(n(id), [p[0], p[1], z]);
-    k.clay(n(id), { group: name, crisp: 0.05, soft: 3, ...opt, parent: up, at: [p[0] - q[0], p[1] - q[1], z - q[2]] }, (c) => c.at([-p[0], -p[1], -z], 0, () => draw(c, hide)));
+    k.clay(n(id), { group: name, soft: 3, ...opt, parent: up, at: [p[0] - q[0], p[1] - q[1], z - q[2]] }, (c) => c.at([-p[0], -p[1], -z], 0, () => draw(c, hide)));
     if (buried) trim(k, (x, y, zz) => buried(x + p[0], y + p[1], zz + z));
   };
 
@@ -289,7 +289,7 @@ const headSkin = (open: number): Sdf => {
 };
 
 function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }): void {
-  const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name, crisp: 0.05 };
+  const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name };
   const c0 = (x: number, _y: number, _z: number) => mix(coat[3], dark, (Math.round(clamp((x - 25) / 15) * 8) / 8) * 0.75);
   k.clay(n('head'), { ...base, parent: n('poll'), res: 2, soft: 2 }, (c) => {
     c.soft(3, () => c.shape([-8, -17, -10, 43, 13, 10], f, c0));

@@ -1,6 +1,6 @@
 /**
  * Renders one card's world. Per frame:
- *   shadow map → scene, one sample per art pixel, four flat tones → ink outlines, scaled up without blur.
+ *   shadow map → scene, one sample per art pixel, two flat tones → thin lines, scaled up without blur.
  * The same scene serves the card window (off-axis camera, clipped to the frame) and full screen.
  */
 import {
@@ -10,10 +10,12 @@ import {
 } from 'three';
 import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type Diorama, type LoadDiorama } from '../contracts';
 import { Kit, TONES, type SceneData, type SceneDef } from './kit';
-import type { FaceMesh } from './mesh';
-import { depthFrag, fsVert, inkFrag, landFrag, landVert, partFrag, partVert, skyFrag, voxFrag, voxVert, waterFrag, waterVert } from './shaders';
+import type { SurfaceMesh } from './mesh';
+import { depthFrag, fsVert, inkFrag, landFrag, landVert, moteFrag, moteVert, partFrag, partVert, skyFrag, trailFrag, trailVert, waterFrag, waterVert } from './shaders';
 
 type U = Record<string, IUniform>;
+/** Art pixels per scene unit on a card, and across the short side of the screen inside. */
+const CARD_PX = 1.5, WORLD_PX = 340;
 const RAD = Math.PI / 180;
 const rgb = (c: number) => new Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
 const v3 = (a: readonly number[] | undefined, d = 0) => new Vector3(a?.[0] ?? d, a?.[1] ?? d, a?.[2] ?? d);
@@ -21,20 +23,31 @@ const v3 = (a: readonly number[] | undefined, d = 0) => new Vector3(a?.[0] ?? d,
 const quad = new BufferGeometry();
 quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 quad.boundingSphere = new Sphere(new Vector3(), 1e9);
-const corners = new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2);
-const cornerIndex = new BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 
-function faceGeometry(m: FaceMesh): InstancedBufferGeometry {
-  const g = new InstancedBufferGeometry();
-  g.setAttribute('corner', corners);
-  g.setIndex(cornerIndex);
-  g.setAttribute('aPos', new InstancedBufferAttribute(m.pos, 4));
-  g.setAttribute('aSize', new InstancedBufferAttribute(m.size, 4));
-  g.setAttribute('aColor', new InstancedBufferAttribute(m.color, 4, true));
-  g.setAttribute('aNormal', new InstancedBufferAttribute(m.normal, 4, true));
-  g.instanceCount = m.count;
-  const [a, b, c, d, e, f] = m.bounds;
-  g.boundingSphere = new Sphere(new Vector3((a + d) / 2, (b + e) / 2, (c + f) / 2), Math.hypot(d - a, e - b, f - c) / 2 + 30);
+function surfaceGeometry(m: SurfaceMesh): BufferGeometry {
+  const g = new BufferGeometry(), [a, b, c, d, e, f] = m.bounds;
+  g.setAttribute('aPos', new BufferAttribute(m.pos, 4));
+  g.setAttribute('aColor', new BufferAttribute(m.color, 4, true));
+  g.setAttribute('aNormal', new BufferAttribute(m.normal, 4, true));
+  g.setIndex(new BufferAttribute(m.index, 1));
+  g.boundingSphere = new Sphere(new Vector3((a + d) / 2, (b + e) / 2, (c + f) / 2), Math.hypot(d - a, e - b, f - c) / 2 + 40);
+  return g;
+}
+/** A lump of dust: a rough ball cut in broad flat planes. */
+function lump(): BufferGeometry {
+  const g = new BufferGeometry(), pos: number[] = [], nor: number[] = [], X = 0.5257, Z = 0.8507;
+  const V = [[-X, 0, Z], [X, 0, Z], [-X, 0, -Z], [X, 0, -Z], [0, Z, X], [0, Z, -X], [0, -Z, X], [0, -Z, -X], [Z, X, 0], [-Z, X, 0], [Z, -X, 0], [-Z, -X, 0]];
+  const F = [[0, 4, 1], [0, 9, 4], [9, 5, 4], [4, 5, 8], [4, 8, 1], [8, 10, 1], [8, 3, 10], [5, 3, 8], [5, 2, 3], [2, 7, 3], [7, 10, 3], [7, 6, 10], [7, 11, 6], [11, 0, 6], [0, 1, 6], [6, 1, 10], [9, 0, 11], [9, 11, 2], [9, 2, 5], [7, 2, 11]];
+  const bump = (p: number[]) => { const L = Math.hypot(...p), q = p.map((v) => v / L), k = 1 + 0.16 * Math.sin(q[0] * 5.1 + q[1] * 3.3 + 1) * Math.sin(q[1] * 4.7 - q[2] * 3.9 + 2) + 0.08 * Math.sin(q[2] * 9 + q[0] * 7); return q.map((v) => v * k); };
+  const mid = (a: number[], b: number[]) => a.map((v, i) => (v + b[i]) / 2);
+  const tri = (a: number[], b: number[], c: number[], n: number) => {
+    if (n) { const d = mid(a, b), e = mid(b, c), f = mid(c, a); tri(a, d, f, n - 1); tri(d, b, e, n - 1); tri(f, e, c, n - 1); tri(d, e, f, n - 1); return; }
+    const P = [a, b, c].map(bump), u = P[1].map((v, i) => v - P[0][i]), w = P[2].map((v, i) => v - P[0][i]), q = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], L = Math.hypot(...q), out = q[0] * P[0][0] + q[1] * P[0][1] + q[2] * P[0][2] > 0 ? 1 : -1;
+    for (const v of out > 0 ? P : [P[0], P[2], P[1]]) { pos.push(...v); nor.push(...q.map((e) => (e / L) * out)); }
+  };
+  for (const [a, b, c] of F) tri(V[a], V[b], V[c], 1);
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
   return g;
 }
 
@@ -49,7 +62,7 @@ export class CardDiorama implements Diorama {
   private shadowScene = this.scene;
   private nodes = new Map<string, { o: Object3D; at: Vector3; rot: Vector3; s: number }>();
   private parts: { mesh: Mesh; color: RawShaderMaterial; depth: RawShaderMaterial; shadow: boolean }[] = [];
-  private solo: { mesh: Object3D }[] = [];
+  private solo: { mesh: Object3D; color?: RawShaderMaterial; depth?: RawShaderMaterial }[] = [];
   private skins: Texture[] = [];
   private cam = new PerspectiveCamera(50, 1, 4, 3000);
   private sun = new OrthographicCamera(-1, 1, 1, -1, 1, 10);
@@ -85,13 +98,13 @@ export class CardDiorama implements Diorama {
       uWin: { value: new Vector4() }, uPortal: { value: 0 }, uFront: { value: new Vector4(0, Math.sin(this.lean), Math.cos(this.lean), Math.sin(this.lean) * size.h / 2) },
     };
     this.build();
-    this.ink = mat(fsVert, inkFrag, { uColor: { value: null }, uInfo: { value: null }, uDepth: { value: null }, uNF: { value: new Vector2(4, 3000) }, uPx: { value: new Vector2(1, 1) }, uWin: this.u.uWin, uPortal: this.u.uPortal, uLine: { value: L.ink ?? 0.85 }, uInkC: { value: rgb(L.inkColor ?? 0x1a1420) }, uFade: { value: 1 } }, { depthTest: false, depthWrite: false });
+    this.ink = mat(fsVert, inkFrag, { uColor: { value: null }, uInfo: { value: null }, uDepth: { value: null }, uNF: { value: new Vector2(4, 3000) }, uPx: { value: new Vector2(1, 1) }, uWin: this.u.uWin, uPortal: this.u.uPortal, uLine: { value: L.ink ?? 0.8 }, uInkC: { value: rgb(L.inkColor ?? 0x2a1826) }, uFar: { value: new Vector3(L.fog?.near ?? 900, L.fog?.far ?? 3000, 0.6) }, uFade: { value: 1 } }, { depthTest: false, depthWrite: false });
     this.fs.frustumCulled = false;
     this.fsScene.add(this.fs);
   }
 
   private build(): void {
-    const d = this.data, geos = d.meshes.map(faceGeometry);
+    const d = this.data, geos = d.meshes.map(surfaceGeometry);
     for (const n of d.nodes) {
       const o = new Object3D(), at = v3(n.at), rot = v3(n.rot);
       o.rotation.order = 'YXZ';
@@ -99,11 +112,11 @@ export class CardDiorama implements Diorama {
       this.nodes.set(n.name, { o, at, rot, s: n.scale ?? 1 });
       if (n.mesh < 0) continue;
       const w = n.wave, u: U = {
-        ...this.u, uId: { value: n.id / 255 }, uPop: { value: n.pop ? 1 : 0 }, uSnap: { value: w ? 0 : 1 }, uCrisp: { value: n.crisp ?? 0.3 }, uPart: { value: ((this.parts.length % 250) + 1) / 255 }, uInk: { value: n.ink === 'soft' ? 0.8 : 1 },
+        ...this.u, uId: { value: n.id / 255 }, uPop: { value: n.pop ? 1 : 0 }, uShade: { value: n.shade ?? 1 }, uHold: { value: w?.hold ?? d.hold }, uPart: { value: ((this.parts.length % 250) + 1) / 255 }, uInk: { value: n.ink === 'soft' ? 0.8 : 1 },
         uWFrom: { value: v3(w?.from) }, uWAlong: { value: v3(w?.along, 1) }, uWAmp: { value: v3(w?.amp) },
         uWave: { value: new Vector4(w?.cycles ?? 0, w?.waves ?? 1, w?.phase ?? 0, w ? 1 : 0) },
       };
-      const color = mat(voxVert, voxFrag, u, { side: FrontSide }), depth = mat(voxVert, depthFrag, u, { side: DoubleSide });
+      const color = mat(partVert, partFrag, u, { side: FrontSide }), depth = mat(partVert, depthFrag, u, { side: DoubleSide });
       const mesh = new Mesh(geos[n.mesh], color);
       mesh.scale.setScalar(n.unit);
       o.add(mesh);
@@ -115,12 +128,12 @@ export class CardDiorama implements Diorama {
       (l.parent ? this.nodes.get(l.parent)!.o : this.scene).add(holder);
       this.lamps.push({ holder, power: l.power ?? 1, flicker: l.flicker ?? 0 });
     }
-    for (const l of d.land) {
+    for (const [li, l] of d.land.entries()) {
       const g = new BufferGeometry(), ix = new Uint32Array(l.nx * l.nz * 6), tex = new DataTexture(l.tex, l.tw, l.th, RGBAFormat), W = l.nx + 1;
       for (let j = 0, o = 0; j < l.nz; j++) for (let i = 0; i < l.nx; i++, o += 6) { const a = j * W + i; ix.set([a, a + W, a + 1, a + 1, a + W, a + W + 1], o); }
       g.setAttribute('position', new BufferAttribute(l.pos, 3)); g.setAttribute('normal', new BufferAttribute(l.nor, 3)); g.setIndex(new BufferAttribute(ix, 1));
       tex.magFilter = NearestFilter; tex.minFilter = NearestMipmapNearestFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
-      const m = new Mesh(g, mat(landVert, landFrag, { ...this.u, uRect: { value: new Vector4(...l.rect) }, uScroll: { value: new Vector2(...l.scroll) }, uSkin: { value: tex } }, { side: DoubleSide }));
+      const m = new Mesh(g, mat(landVert, landFrag, { ...this.u, uRect: { value: new Vector4(...l.rect) }, uScroll: { value: new Vector2(...l.scroll) }, uSkin: { value: tex }, uId: { value: l.ink ? (253 - (li % 3)) / 255 : 0 }, uShade: { value: l.shade } }, { side: DoubleSide }));
       m.frustumCulled = false;
       this.scene.add(m);
       this.solo.push({ mesh: m });
@@ -142,6 +155,7 @@ export class CardDiorama implements Diorama {
       this.solo.push({ mesh: m });
     }
     for (const p of d.particles) this.addParticles(p);
+    for (const t of d.trails) this.addTrail(t);
     const s = d.sky, D = s.disc, c = s.clouds, dir = v3(D?.dir).normalize();
     this.sky = new Mesh(quad, mat(fsVert, skyFrag, {
       ...this.u, uInvPV: { value: new Matrix4() }, uStars: { value: s.stars ?? 0 }, uStarC: { value: rgb(s.starColor ?? 0xfff6da) }, uRes: { value: new Vector2() },
@@ -156,8 +170,7 @@ export class CardDiorama implements Diorama {
 
   private addParticles(p: SceneData['particles'][number]): void {
     const c = [-0.5, 0.5], pos: number[] = [], nor: number[] = [], ix: number[] = [];
-    if (p.puff) { pos.push(-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0); nor.push(...Array(4).fill([0, 0, 1]).flat()); ix.push(0, 1, 2, 0, 2, 3); }
-    else for (let a = 0; a < 3; a++) for (const s of c) {
+    for (let a = 0; a < 3; a++) for (const s of c) {
       const b = pos.length / 3, u = (a + 1) % 3, v = (a + 2) % 3;
       for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const q = [0, 0, 0], n = [0, 0, 0]; q[a] = s; q[u] = c[i]; q[v] = c[j]; n[a] = s * 2; pos.push(...q); nor.push(...n); }
       ix.push(...(s > 0 ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2]));
@@ -171,14 +184,30 @@ export class CardDiorama implements Diorama {
     g.setAttribute('aSeed', new InstancedBufferAttribute(seed, 4));
     g.instanceCount = p.count;
     const vel = p.velocity ?? [0, 0, 0], trips = vel.map((v, i) => (v === 0 ? 0 : Math.sign(v) * Math.max(1, Math.round((Math.abs(v) * this.loop) / p.box[i]))));
-    const m = new Mesh(g, mat(partVert, partFrag, {
+    const m = new Mesh(g, mat(moteVert, moteFrag, {
       ...this.u, uCenter: { value: v3(p.center) }, uBox: { value: v3(p.box) }, uTrips: { value: v3(trips) }, uVel: { value: v3(vel) },
       uPal: { value: Array.from({ length: 5 }, (_, i) => rgb(p.colors[i % p.colors.length])) }, uPals: { value: Math.min(5, p.colors.length) },
-      uSway: { value: p.sway ?? 0 }, uSize: { value: p.size ?? 1.5 }, uStretch: { value: p.stretch ?? 0 }, uTwinkle: { value: p.twinkle ? 1 : 0 }, uPuff: { value: p.puff ? p.puff === true ? 0.5 : p.puff : 0 }, uGlow: { value: (p.glow ?? 0) / 7 },
+      uSway: { value: p.sway ?? 0 }, uSize: { value: p.size ?? 1.5 }, uStretch: { value: p.stretch ?? 0 }, uTwinkle: { value: p.twinkle ? 1 : 0 }, uGlow: { value: (p.glow ?? 0) / 7 },
     }));
     m.frustumCulled = false;
     (p.parent ? this.nodes.get(p.parent)!.o : this.scene).add(m);
     this.solo.push({ mesh: m });
+  }
+
+  private addTrail(t: SceneData['trails'][number]): void {
+    const src = lump(), g = new InstancedBufferGeometry(), seed = new Float32Array(t.count * 4), turns = Math.max(1, Math.round(this.loop / t.life));
+    g.setAttribute('position', src.getAttribute('position')); g.setAttribute('normal', src.getAttribute('normal'));
+    for (let i = 0; i < t.count; i++) seed.set([i / t.count, (i * 0.618 + 0.13) % 1, (i * 0.755 + 0.37) % 1, (i * 0.57 + 0.71) % 1], i * 4);
+    g.setAttribute('aSeed', new InstancedBufferAttribute(seed, 4));
+    g.instanceCount = t.count;
+    const u: U = {
+      ...this.u, uFrom: { value: v3(t.from) }, uVel: { value: v3(t.velocity) }, uSpread: { value: v3(t.spread ?? [6, 6, 14]) }, uLife: { value: new Vector2(this.loop / turns, turns) }, uSize: { value: t.size }, uShade: { value: t.shade ?? 1 },
+      uPal: { value: Array.from({ length: 5 }, (_, i) => rgb(t.colors[i % t.colors.length])) }, uPals: { value: Math.min(5, t.colors.length) },
+    };
+    const color = mat(trailVert, trailFrag, u), m = new Mesh(g, color);
+    m.frustumCulled = false;
+    (t.parent ? this.nodes.get(t.parent)!.o : this.scene).add(m);
+    this.solo.push({ mesh: m, color, depth: mat(trailVert, depthFrag, u, { side: DoubleSide }) });
   }
 
   private pose(time: number, inside: number): void {
@@ -235,7 +264,8 @@ export class CardDiorama implements Diorama {
     const portal = this.u.uPortal.value;
     this.u.uPortal.value = 0;
     for (const p of this.parts) { p.mesh.material = p.depth; p.mesh.visible = p.shadow; }
-    const hidden = [...this.solo, { mesh: this.sky as Object3D }];
+    const hidden: { mesh: Object3D }[] = [{ mesh: this.sky }];
+    for (const q of this.solo) if (q.depth) (q.mesh as Mesh).material = q.depth; else hidden.push(q);
     for (const q of hidden) q.mesh.visible = false;
     // The map can't be bound while it is being drawn into.
     this.u.uShadow.value = null;
@@ -244,6 +274,7 @@ export class CardDiorama implements Diorama {
     r.render(this.shadowScene, s);
     this.u.uShadow.value = this.shadow.depthTexture;
     for (const p of this.parts) { p.mesh.material = p.color; p.mesh.visible = true; }
+    for (const q of this.solo) if (q.color) (q.mesh as Mesh).material = q.color;
     for (const q of hidden) q.mesh.visible = true;
     this.u.uPortal.value = portal;
   }
@@ -293,8 +324,7 @@ export class CardDiorama implements Diorama {
       const e = new Vector3((eye.x - win.x) * k, H / 2 + (eye.y - win.y) * k, Math.max(60, eye.z * k));
       this.pose(time, 0);
       this.frustum(e, -104 - m, 104 + m, -m, H + m);
-      // One art pixel per unit, enlarged by a whole number.
-      const n = Math.max(1, Math.round(target.width / (208 + 2 * m))), w = Math.ceil(target.width / n), h = Math.ceil(target.height / n), sx = w / (208 + 2 * m), sy = h / (H + 2 * m);
+      const n = Math.max(1, target.width / ((208 + 2 * m) * CARD_PX)), w = Math.round(target.width / n), h = Math.round(target.height / n), sx = w / (208 + 2 * m), sy = h / (H + 2 * m);
       this.u.uPortal.value = 1;
       this.u.uWin.value.set(m * sx, m * sy, (208 + m) * sx, (H + m) * sy);
       this.settle();
@@ -332,14 +362,14 @@ export class CardDiorama implements Diorama {
       c.updateProjectionMatrix();
       this.u.uPortal.value = 0;
       this.settle();
-      const px = Math.max(1, Math.round(Math.min(size.x, size.y) / 240));
+      const px = Math.max(1, Math.round(Math.min(size.x, size.y) / WORLD_PX));
       this.draw(r, Math.ceil(size.x / px), Math.ceil(size.y / px), null, new Vector2(px, px));
     });
   }
 
   dispose(): void {
     for (const p of this.parts) { p.mesh.geometry.dispose(); p.color.dispose(); p.depth.dispose(); }
-    for (const s of this.solo) { const m = s.mesh as Mesh; m.geometry.dispose(); (m.material as RawShaderMaterial).dispose(); }
+    for (const s of this.solo) { const m = s.mesh as Mesh; m.geometry.dispose(); (m.material as RawShaderMaterial).dispose(); s.depth?.dispose(); }
     (this.sky.material as RawShaderMaterial).dispose();
     this.ink.dispose();
     for (const t of this.targets.values()) t.main.dispose();

@@ -1,19 +1,43 @@
 import type { Grid } from './clay';
 
-/** One instance per merged face. 20 bytes: i16×4 (x,y,z,face) · u8×4 (w,h,ao,flags) · u8×4 (rgb,–) · i8×4 (normal,–). */
-export interface FaceMesh {
-  count: number;
+/**
+ * A drawn surface. Vertices are shared only between faces of the same colour, so colour stays flat to
+ * the edge. pos: i16×4 in 1/16 cells · color: rgb + surface flags · normal: xyz + occlusion 0–127.
+ */
+export interface SurfaceMesh {
+  count: number; // triangles
   pos: Int16Array;
-  size: Uint8Array;
   color: Uint8Array;
   normal: Int8Array;
-  /** Local bounds: x0 y0 z0 x1 y1 z1. */
+  index: Uint32Array;
+  /** Local bounds in cells: x0 y0 z0 x1 y1 z1. */
   bounds: number[];
 }
 
-/** Separable box blur, twice: close to a gaussian. Works in place on a padded copy. */
-function blur(src: Float32Array, nx: number, ny: number, nz: number, r: number): Float32Array {
-  const a = src, w = 1 / (2 * r + 1), line = new Float32Array(Math.max(nx, ny, nz));
+/** Grows typed arrays as faces arrive. */
+class Pen {
+  pos = new Int16Array(16384); color = new Uint8Array(16384); normal = new Int8Array(16384); index = new Uint32Array(24576);
+  v = 0; i = 0;
+  vertex(x: number, y: number, z: number, rgb: number, flag: number, nx: number, ny: number, nz: number, ao: number): number {
+    const o = this.v * 4;
+    if (o === this.pos.length) {
+      const p = new Int16Array(o * 2), c = new Uint8Array(o * 2), n = new Int8Array(o * 2);
+      p.set(this.pos); c.set(this.color); n.set(this.normal); this.pos = p; this.color = c; this.normal = n;
+    }
+    this.pos[o] = Math.round(x * 16); this.pos[o + 1] = Math.round(y * 16); this.pos[o + 2] = Math.round(z * 16);
+    this.color[o] = rgb >> 16; this.color[o + 1] = (rgb >> 8) & 255; this.color[o + 2] = rgb & 255; this.color[o + 3] = flag;
+    this.normal[o] = Math.round(nx * 127); this.normal[o + 1] = Math.round(ny * 127); this.normal[o + 2] = Math.round(nz * 127); this.normal[o + 3] = Math.round(ao * 127);
+    return this.v++;
+  }
+  quad(a: number, b: number, c: number, d: number): void {
+    if (this.i + 6 > this.index.length) { const n = new Uint32Array(this.index.length * 2); n.set(this.index); this.index = n; }
+    this.index.set([a, b, c, a, c, d], this.i); this.i += 6;
+  }
+}
+
+/** Separable box blur, twice: close to a gaussian. In place. */
+function blur(a: Float32Array, nx: number, ny: number, nz: number, r: number): Float32Array {
+  const w = 1 / (2 * r + 1), line = new Float32Array(Math.max(nx, ny, nz));
   const run = (start: number, step: number, n: number) => {
     let s = 0;
     for (let i = 0; i < n; i++) line[i] = a[start + i * step];
@@ -33,96 +57,93 @@ function blur(src: Float32Array, nx: number, ny: number, nz: number, r: number):
 }
 
 /**
- * Turn a voxel grid into its visible faces, merged where colour and light agree.
- * Every surface voxel gets a smooth normal and an occlusion value (0 open … 15 deep in a fold), both
- * from blurred copies of the solid, so forms read as sculpted rather than as stairs.
- * cull: face directions no camera can see, e.g. 'z-' (backs) or 'y-' (undersides).
+ * The smooth skin of a sculpture (surface nets): one vertex per cell the surface passes through, placed
+ * where it really is, so outlines are clean curves and light falls in whole shapes.
+ * soft: how far around each point the surface direction is read, in cells. 0.5 keeps every edge, 2 rounds light over small bumps.
  */
-export function meshGrid(g: Grid, merge = true, cull = '', soft = 2): FaceMesh {
-  const { nx, ny, nz, col, flag } = g, n = nx * ny * nz, pad = 4;
-  const at = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 0 : col[(z * ny + y) * nx + x]);
-  const PX = nx + 2 * pad, PY = ny + 2 * pad, PZ = nz + 2 * pad, id = (x: number, y: number, z: number) => ((z + pad) * PY + y + pad) * PX + x + pad;
-  const occ = new Float32Array(PX * PY * PZ);
-  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0, i = (z * ny + y) * nx; x < nx; x++, i++) if (col[i]) occ[id(x, y, z)] = 1;
-  const near = blur(occ.slice(), PX, PY, PZ, soft), far = blur(occ, PX, PY, PZ, 5);
-  const nrm = new Int32Array(n).fill(-1), aoc = new Uint8Array(n), ids = new Map<number, number>();
-  // Directions in 63 steps on metal, where every wobble shows in the reflection, and 31 elsewhere.
-  const Q = (v: number, fine: boolean) => (fine ? Math.round(v * 31) : Math.round(v * 15) * 2) + 31;
-  const light = (x: number, y: number, z: number): number => {
-    const i = (z * ny + y) * nx + x;
-    if (nrm[i] >= 0) return nrm[i];
-    const p = id(x, y, z);
-    let a = near[p - 1] - near[p + 1], b = near[p - PX] - near[p + PX], c = near[p - PX * PY] - near[p + PX * PY];
-    const L = Math.hypot(a, b, c) || 1; a /= L; b /= L; c /= L;
-    const m = (flag[i] & 8) !== 0;
-    // How full is the neighbourhood a little way out from the true surface? `near` tells how far inside
-    // it this voxel's centre sits, so gentle slopes don't show a ring at every step.
-    const out = 4 + Math.max(-1.5, Math.min(1.5, (near[p] - 0.5) * (2 * soft + 1)));
-    const sx = Math.max(-pad, Math.min(nx + pad - 1.01, x + a * out)), sy = Math.max(-pad, Math.min(ny + pad - 1.01, y + b * out)), sz = Math.max(-pad, Math.min(nz + pad - 1.01, z + c * out));
-    const X = Math.floor(sx), Y = Math.floor(sy), Z = Math.floor(sz), u = sx - X, v = sy - Y, w = sz - Z, s = id(X, Y, Z), P = PX * PY;
-    const f = ((far[s] * (1 - u) + far[s + 1] * u) * (1 - v) + (far[s + PX] * (1 - u) + far[s + PX + 1] * u) * v) * (1 - w)
-      + ((far[s + P] * (1 - u) + far[s + P + 1] * u) * (1 - v) + (far[s + P + PX] * (1 - u) + far[s + P + PX + 1] * u) * v) * w;
-    aoc[i] = Math.max(0, Math.min(15, Math.round((f - 0.2) * 30)));
-    return (nrm[i] = Q(a, m) * 3969 + Q(b, m) * 63 + Q(c, m));
-  };
-
-  let cap = 4096, count = 0;
-  let pos = new Int16Array(cap * 4), size = new Uint8Array(cap * 4), color = new Uint8Array(cap * 4), normal = new Int8Array(cap * 4);
-  const dim = [nx, ny, nz], off = [g.x0, g.y0, g.z0], c = [0, 0, 0];
-  for (let axis = 0; axis < 3; axis++) {
-    const u = (axis + 1) % 3, v = (axis + 2) % 3, nu = dim[u], nv = dim[v], key = new Float64Array(nu * nv), info = new Int32Array(nu * nv * 3);
-    for (let s = 0; s < 2; s++) {
-      if (cull.includes('xyz'[axis] + (s ? '+' : '-'))) continue;
-      const step = s ? 1 : -1;
-      for (let d = 0; d < dim[axis]; d++) {
-        let any = false;
-        for (let q = 0; q < nv; q++) for (let p = 0; p < nu; p++) {
-          c[axis] = d; c[u] = p; c[v] = q;
-          const m = q * nu + p, col0 = at(c[0], c[1], c[2]);
-          key[m] = 0;
-          if (!col0) continue;
-          c[axis] = d + step;
-          if (at(c[0], c[1], c[2])) continue;
-          c[axis] = d;
-          const i = (c[2] * ny + c[1]) * nx + c[0], f = flag[i], sn = f & 7 ? 125023 : light(c[0], c[1], c[2]), af = ((f & 7 ? 0 : aoc[i]) << 8) | f;
-          info[m * 3] = col0 - 1; info[m * 3 + 1] = af; info[m * 3 + 2] = sn;
-          let ci = ids.get(col0);
-          if (ci === undefined) ids.set(col0, (ci = ids.size + 1));
-          key[m] = ci + 65536 * (sn + 262144 * af);
-          any = true;
+export function meshGrid(g: Grid, soft = 1): SurfaceMesh {
+  const { nx, ny, nz, col, flag, dist } = g, pen = new Pen(), S = [1, nx, nx * ny];
+  if (dist.length) {
+    // Occlusion: how full the neighbourhood is, on a half-size copy.
+    const hx = (nx >> 1) + 5, hy = (ny >> 1) + 5, hz = (nz >> 1) + 5, occ = new Float32Array(hx * hy * hz);
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0, i = (z * ny + y) * nx; x < nx; x++, i++) if (dist[i] <= 0) occ[(((z >> 1) + 2) * hy + (y >> 1) + 2) * hx + (x >> 1) + 2] += 0.125;
+    blur(occ, hx, hy, hz, 2);
+    const at = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 2 : dist[(z * ny + y) * nx + x]);
+    const D = (x: number, y: number, z: number) => {
+      const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = x - X, v = y - Y, w = z - Z;
+      return ((at(X, Y, Z) * (1 - u) + at(X + 1, Y, Z) * u) * (1 - v) + (at(X, Y + 1, Z) * (1 - u) + at(X + 1, Y + 1, Z) * u) * v) * (1 - w)
+        + ((at(X, Y, Z + 1) * (1 - u) + at(X + 1, Y, Z + 1) * u) * (1 - v) + (at(X, Y + 1, Z + 1) * (1 - u) + at(X + 1, Y + 1, Z + 1) * u) * v) * w;
+    };
+    const ids = new Map<number, number>(), CX = nx + 2, CY = ny + 2, e = 0.4 + soft * 0.6, tints = new Map<number, number>();
+    const corner = [0, 0, 0, 0, 0, 0, 0, 0];
+    /** Vertex of the cell whose low corner is voxel (x, y, z). */
+    const vert = (x: number, y: number, z: number, rgb: number, fl: number, tint: number): number => {
+      const key = (((z + 1) * CY + y + 1) * CX + x + 1) * 4096 + tint, had = ids.get(key);
+      if (had !== undefined) return had;
+      for (let i = 0; i < 8; i++) corner[i] = at(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2));
+      let px = 0, py = 0, pz = 0, n = 0;
+      for (let i = 0; i < 8; i++) for (let a = 1; a < 8; a <<= 1) {
+        if (i & a) continue;
+        const p = corner[i], q = corner[i | a];
+        if (p <= 0 === q <= 0) continue;
+        const t = Math.max(0.02, Math.min(0.98, p / (p - q)));
+        px += (i & 1) + (a === 1 ? t : 0); py += ((i >> 1) & 1) + (a === 2 ? t : 0); pz += (i >> 2) + (a === 4 ? t : 0); n++;
+      }
+      px = x + px / n; py = y + py / n; pz = z + pz / n;
+      let a = D(px + e, py, pz) - D(px - e, py, pz), b = D(px, py + e, pz) - D(px, py - e, pz), c = D(px, py, pz + e) - D(px, py, pz - e);
+      const L = Math.hypot(a, b, c) || 1; a /= L; b /= L; c /= L;
+      const X = Math.max(0, Math.min(hx - 1, Math.round((px + a * 3) / 2 + 1.75))), Y = Math.max(0, Math.min(hy - 1, Math.round((py + b * 3) / 2 + 1.75))), Z = Math.max(0, Math.min(hz - 1, Math.round((pz + c * 3) / 2 + 1.75)));
+      const ao = Math.max(0, Math.min(1, (occ[(Z * hy + Y) * hx + X] - 0.28) * 2));
+      const v = pen.vertex(g.x0 + px + 0.5, g.y0 + py + 0.5, g.z0 + pz + 0.5, rgb, fl, a, b, c, ao);
+      ids.set(key, v);
+      return v;
+    };
+    const c = [0, 0, 0], q = [0, 0, 0];
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const i = (z * ny + y) * nx + x;
+      if (!(dist[i] <= 0) || !col[i]) continue;
+      const rgb = col[i] - 1, fl = flag[i], tk = rgb * 256 + fl;
+      let tint = tints.get(tk);
+      if (tint === undefined) tints.set(tk, (tint = tints.size % 4096));
+      c[0] = x; c[1] = y; c[2] = z;
+      for (let axis = 0; axis < 3; axis++) for (const s of [1, -1]) {
+        const o = c[axis] + s, lim = axis === 0 ? nx : axis === 1 ? ny : nz;
+        if (o >= 0 && o < lim && dist[i + s * S[axis]] <= 0) continue;
+        // The four cells around the crossed edge.
+        const u = (axis + 1) % 3, v = (axis + 2) % 3, base = s > 0 ? c[axis] : c[axis] - 1, k = [0, 0, 0, 0];
+        for (let m = 0; m < 4; m++) {
+          q[axis] = base; q[u] = c[u] - (m === 0 || m === 3 ? 1 : 0); q[v] = c[v] - (m < 2 ? 1 : 0);
+          k[m] = vert(q[0], q[1], q[2], rgb, fl, tint);
         }
-        if (!any) continue;
-        for (let q = 0; q < nv; q++) for (let p = 0; p < nu; p++) {
-          const m = q * nu + p, K = key[m];
-          if (!K) continue;
-          let w = 1, h = 1;
-          if (merge) {
-            while (p + w < nu && w < 255 && key[m + w] === K) w++;
-            grow: while (q + h < nv && h < 255) {
-              for (let e = 0; e < w; e++) if (key[m + h * nu + e] !== K) break grow;
-              h++;
-            }
-          }
-          for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) key[m + b * nu + a] = 0;
-          if (count === cap) {
-            cap *= 2;
-            const gp = new Int16Array(cap * 4), gs = new Uint8Array(cap * 4), gc = new Uint8Array(cap * 4), gn = new Int8Array(cap * 4);
-            gp.set(pos); gs.set(size); gc.set(color); gn.set(normal);
-            pos = gp; size = gs; color = gc; normal = gn;
-          }
-          const o = count * 4, rgb = info[m * 3], af = info[m * 3 + 1], sn = info[m * 3 + 2];
-          c[axis] = d; c[u] = p; c[v] = q;
-          pos[o] = c[0] + off[0]; pos[o + 1] = c[1] + off[1]; pos[o + 2] = c[2] + off[2]; pos[o + 3] = axis * 2 + s;
-          size[o] = w; size[o + 1] = h; size[o + 2] = af >> 8; size[o + 3] = af & 255;
-          color[o] = rgb >> 16; color[o + 1] = (rgb >> 8) & 255; color[o + 2] = rgb & 255; color[o + 3] = 255;
-          normal[o] = (Math.floor(sn / 3969) - 31) * 4; normal[o + 1] = ((Math.floor(sn / 63) % 63) - 31) * 4; normal[o + 2] = ((sn % 63) - 31) * 4;
-          count++;
+        if (s > 0) pen.quad(k[0], k[1], k[2], k[3]); else pen.quad(k[3], k[2], k[1], k[0]);
+      }
+    }
+  }
+  // Cloth and other thin sheets: two faces and a rim, straight from the surface itself.
+  const B = [g.x0, g.y0, g.z0, g.x0 + nx, g.y0 + ny, g.z0 + nz];
+  for (const s of g.sheets) {
+    const { nu, nv, p, n, th, paint, flag: f } = s, W = nu + 1;
+    const put = (i: number, j: number, side: 1 | -1, rgb: number, edge?: number[]) => {
+      const o = (j * W + i) * 3, w = (th[j * W + i] / 2) * side, N = edge ?? [n[o] * side, n[o + 1] * side, n[o + 2] * side], X = p[o] + n[o] * w, Y = p[o + 1] + n[o + 1] * w, Z = p[o + 2] + n[o + 2] * w;
+      B[0] = Math.min(B[0], X); B[1] = Math.min(B[1], Y); B[2] = Math.min(B[2], Z); B[3] = Math.max(B[3], X); B[4] = Math.max(B[4], Y); B[5] = Math.max(B[5], Z);
+      return pen.vertex(X, Y, Z, rgb, f, N[0], N[1], N[2], 0);
+    };
+    const gone = (i: number, j: number) => i < 0 || j < 0 || i >= nu || j >= nv || paint(i, j, 1) < 0 || th[j * W + i] <= 0;
+    for (const side of [1, -1] as const) {
+      const seen = new Map<number, number>();
+      const v = (i: number, j: number, rgb: number) => { const key = (j * W + i) * 16777216 + rgb; let q = seen.get(key); if (q === undefined) seen.set(key, (q = put(i, j, side, rgb))); return q; };
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        if (gone(i, j)) continue;
+        const rgb = paint(i, j, side), a = v(i, j, rgb), b = v(i + 1, j, rgb), c = v(i + 1, j + 1, rgb), d = v(i, j + 1, rgb);
+        if (side > 0) pen.quad(a, b, c, d); else pen.quad(d, c, b, a);
+        if (side < 0) continue;
+        for (const [x, y, i0, j0, i1, j1] of [[i - 1, j, i, j + 1, i, j], [i + 1, j, i + 1, j, i + 1, j + 1], [i, j - 1, i, j, i + 1, j], [i, j + 1, i + 1, j + 1, i, j + 1]]) {
+          if (!gone(x, y)) continue;
+          const o = (j0 * W + i0) * 3, q = (j1 * W + i1) * 3, e = [p[q] - p[o], p[q + 1] - p[o + 1], p[q + 2] - p[o + 2]], N = [e[1] * n[o + 2] - e[2] * n[o + 1], e[2] * n[o] - e[0] * n[o + 2], e[0] * n[o + 1] - e[1] * n[o]], L = Math.hypot(...N) || 1, E = N.map((t) => t / L);
+          pen.quad(put(i0, j0, 1, rgb, E), put(i0, j0, -1, rgb, E), put(i1, j1, -1, rgb, E), put(i1, j1, 1, rgb, E));
         }
       }
     }
   }
-  return {
-    count, pos: pos.slice(0, count * 4), size: size.slice(0, count * 4), color: color.slice(0, count * 4), normal: normal.slice(0, count * 4),
-    bounds: [g.x0, g.y0, g.z0, g.x0 + nx, g.y0 + ny, g.z0 + nz],
-  };
+  return { count: pen.i / 3, pos: pen.pos.slice(0, pen.v * 4), color: pen.color.slice(0, pen.v * 4), normal: pen.normal.slice(0, pen.v * 4), index: pen.index.slice(0, pen.i), bounds: B };
 }

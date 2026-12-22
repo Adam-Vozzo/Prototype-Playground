@@ -23,6 +23,7 @@ export default defineScene({
   loop: 6,
   build(k) {
     k.tilt(15);
+    k.hold(60);
     k.sky({ stops: [[-0.5, 0xf6e6c0], [-0.3, 0xe9e6cf], [-0.2, 0xbfdde0], [-0.08, 0x8fc6d8], [0.04, 0x66acc8], [0.4, 0x4a93b6]] });
     k.light({ dir: [-0.5, 0.78, 0.5], tones: 'day', area: { r: 250, at: [20, 90, -20] } });
     k.world({ eye: [-160, 196, 420], at: [6, 162, 0], fit: [236, 330], yaw: 40, pitch: [-10, 34] });
@@ -52,7 +53,7 @@ export default defineScene({
     knight(k, 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', sword: 1.12 });
 
     // What the hooves throw up, and the wind made visible.
-    for (const [x, y, z, n] of [[70, 18, 22, 16], [170, 20, 6, 20]]) k.particles({ count: n, colors: [0xf7e6bd, 0xf3dcaa, 0xfbeed0], center: [x, y, z], box: [130, 22, 26], velocity: [130, 11, 0], size: 26, puff: true, sway: 3 });
+    for (const [x, z] of [[60, 16], [150, -10]]) k.trail({ from: [x, 8, z], velocity: [190, 6, 0], count: 18, life: 1.2, size: 26, colors: [0xf6dfae], shade: 0.8 });
     k.particles({ count: 34, colors: [0x8a5a34, 0xb07840], center: [80, 22, 0], box: [260, 60, 90], velocity: [300, 26, 0], size: 2.2, sway: 4 });
     k.particles({ count: 34, colors: [0xffffff, 0xf4fbfb], center: [0, 190, 20], box: [900, 300, 200], velocity: [620, 0, 0], size: 1, stretch: 16 });
   },

@@ -1,8 +1,8 @@
 /**
  * Clay: sculpting with smooth solids. Shapes are distance fields that can melt into each other, so
- * muscles, cloth and clouds come out as one continuous form, then get cut into voxels.
+ * muscles, cloth and clouds come out as one continuous form, whose skin is then meshed (mesh.ts).
  *
- * Units are scene voxels. `res` on the part decides how finely they are cut (2 = half-size voxels).
+ * Units are scene units (one card pixel or so). `res` on the part decides how finely it is sampled.
  * +x right, +y up, +z toward the viewer. Pure: runs in the builder worker.
  *
  *   c.limb([0, 0, 0], [0, 40, 0], 8, 5, skin)            tapered capsule
@@ -24,7 +24,12 @@ export interface Grid {
   nx: number; ny: number; nz: number;
   col: Uint32Array; // 0 empty, else colour + 1
   flag: Uint8Array;
+  /** Distance to the surface in cells, negative inside. Only trustworthy within a few cells of it. */
+  dist: Float32Array;
+  sheets: Sheet[];
 }
+/** A thin surface as a grid of points: positions and directions in cells, thickness, and a colour per square and side. */
+export interface Sheet { nu: number; nv: number; p: Float32Array; n: Float32Array; th: Float32Array; paint: (i: number, j: number, side: 1 | -1) => number; flag: number }
 
 type Sdf = (x: number, y: number, z: number) => number;
 interface Op { d: Sdf; m: Float64Array | null; s: number; c: Paint; mode: 0 | 1 | 2; k: number; flags: number; b: number[] }
@@ -187,7 +192,7 @@ export class Clay {
     return this;
   }
 
-  /** Cut the sculpture into voxels, `res` per unit. */
+  /** Sample the sculpture, `res` cells per unit. */
   bake(res = 1): Grid | null {
     const B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], grow = (b: number[], e: number) => { for (let a = 0; a < 3; a++) { B[a] = Math.min(B[a], Math.floor((b[a] - e) * res)); B[a + 3] = Math.max(B[a + 3], Math.ceil((b[a + 3] + e) * res)); } };
     for (const o of this.ops) if (!o.mode) grow(o.b, o.k * 0.3 + 0.5);
@@ -196,11 +201,11 @@ export class Clay {
     if (B[3] < B[0]) return null;
     const [x0, y0, z0] = B, nx = B[3] - x0 + 1, ny = B[4] - y0 + 1, nz = B[5] - z0 + 1;
     if (nx * ny * nz > 40e6) throw new Error(`part too large: ${nx}×${ny}×${nz} voxels; split it up or lower res`);
-    const col = new Uint32Array(nx * ny * nz), flag = new Uint8Array(col.length), N = 8, h = (N * Math.sqrt(3)) / 2 / res + 0.01, iv = 1 / res;
+    const col = new Uint32Array(this.ops.length ? nx * ny * nz : 0), flag = new Uint8Array(col.length), dist = new Float32Array(col.length).fill(2), N = 8, h = (N * Math.sqrt(3) * 0.5 + 2.5) / res, iv = 1 / res;
     const D = (o: Op, x: number, y: number, z: number) => { const m = o.m; return m ? o.d(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]) * o.s : o.d(x, y, z); };
     const P = (o: Op, x: number, y: number, z: number) => { if (typeof o.c === 'number') return o.c; const m = o.m; return m ? o.c(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11], x, y, z) : o.c(x, y, z, x, y, z); };
     const act: Op[] = [];
-    for (let bz = 0; bz < nz; bz += N) for (let by = 0; by < ny; by += N) for (let bx = 0; bx < nx; bx += N) {
+    if (this.ops.length) for (let bz = 0; bz < nz; bz += N) for (let by = 0; by < ny; by += N) for (let bx = 0; bx < nx; bx += N) {
       const cx = (bx + N / 2 + x0) * iv, cy = (by + N / 2 + y0) * iv, cz = (bz + N / 2 + z0) * iv;
       act.length = 0;
       let any = false;
@@ -225,32 +230,26 @@ export class Clay {
             d = Math.max(d, -e) + q * q * o.k * 0.25;
           } else if (e <= 0 && d <= 0) { const v = P(o, x, y, z); if (v >= 0) { own = { ...o, c: v }; } }
         }
+        const id = (k * ny + j) * nx + i;
+        dist[id] = Math.max(-4, Math.min(4, d * res));
         if (d > 0 || !own) continue;
         const v = P(own, x, y, z);
-        if (v < 0) continue;
-        const id = (k * ny + j) * nx + i;
+        if (v < 0) { dist[id] = 0.5; continue; }
         col[id] = v + 1; flag[id] = own.flags;
       }
     }
-    for (const s of this.sheets) {
-      const nu = Math.max(2, Math.ceil(s.nu * res * 1.7)), nv = Math.max(2, Math.ceil(s.nv * res * 1.7)), e = 1e-3;
-      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
-        const u = i / nu, v = j / nv, p = T(s.m, s.f(u, v)), a = T(s.m, s.f(Math.min(1, u + e), v)), a0 = T(s.m, s.f(Math.max(0, u - e), v)), b = T(s.m, s.f(u, Math.min(1, v + e))), b0 = T(s.m, s.f(u, Math.max(0, v - e)));
-        const U = [a[0] - a0[0], a[1] - a0[1], a[2] - a0[2]], V = [b[0] - b0[0], b[1] - b0[1], b[2] - b0[2]];
-        let n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((q) => q / l);
-        const th = typeof s.th === 'number' ? s.th : s.th(u, v);
-        if (th <= 0) continue;
-        const st = Math.max(1, Math.ceil(th * res * 1.6));
-        for (let q = 0; q <= st; q++) {
-          const w = (q / st - 0.5) * th, X = p[0] + n[0] * w, Y = p[1] + n[1] * w, Z = p[2] + n[2] * w, ii = Math.floor(X * res) - x0, jj = Math.floor(Y * res) - y0, kk = Math.floor(Z * res) - z0;
-          if (ii < 0 || jj < 0 || kk < 0 || ii >= nx || jj >= ny || kk >= nz) continue;
-          const cc = typeof s.c === 'number' ? s.c : s.c(u, v, w >= 0 ? 1 : -1);
-          if (cc < 0) continue;
-          const id = (kk * ny + jj) * nx + ii; col[id] = cc + 1; flag[id] = s.flags;
-        }
+    const sheets = this.sheets.map((s): Sheet => {
+      const nu = Math.max(2, Math.min(200, Math.ceil(s.nu * res))), nv = Math.max(2, Math.min(200, Math.ceil(s.nv * res))), W = nu + 1, p = new Float32Array(W * (nv + 1) * 3), n = new Float32Array(p.length), th = new Float32Array(W * (nv + 1)), e = 1e-3;
+      for (let j = 0, o = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, o += 3) {
+        const u = i / nu, v = j / nv, q = T(s.m, s.f(u, v)), a = T(s.m, s.f(Math.min(1, u + e), v)), a0 = T(s.m, s.f(Math.max(0, u - e), v)), b = T(s.m, s.f(u, Math.min(1, v + e))), b0 = T(s.m, s.f(u, Math.max(0, v - e)));
+        const U = [a[0] - a0[0], a[1] - a0[1], a[2] - a0[2]], V = [b[0] - b0[0], b[1] - b0[1], b[2] - b0[2]], N3 = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(N3[0], N3[1], N3[2]) || 1;
+        for (let c = 0; c < 3; c++) { p[o + c] = q[c] * res; n[o + c] = N3[c] / l; }
+        th[o / 3] = Math.max(typeof s.th === 'number' ? s.th : s.th(u, v), 0) * res;
       }
-    }
-    return { x0, y0, z0, nx, ny, nz, col, flag };
+      const c = s.c;
+      return { nu, nv, p, n, th, flag: s.flags, paint: typeof c === 'number' ? () => c : (i, j, side) => c((i + 0.5) / nu, (j + 0.5) / nv, side) };
+    });
+    return { x0, y0, z0, nx, ny, nz, col, flag, dist, sheets };
   }
 }
 const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

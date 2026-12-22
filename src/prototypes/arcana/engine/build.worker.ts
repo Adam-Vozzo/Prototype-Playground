@@ -8,7 +8,7 @@ self.onmessage = async (e: MessageEvent<{ job: number; id: string }>) => {
   try {
     const def = await scenes[Object.keys(scenes).find((k) => k.endsWith(`/${id}.ts`)) ?? ''](), k = new Kit();
     def.build(k);
-    post({ job, built: k.data }, [...k.data.meshes.flatMap((m) => [m.pos.buffer, m.size.buffer, m.color.buffer, m.normal.buffer]), ...k.data.land.flatMap((l) => [l.pos.buffer, l.nor.buffer, l.tex.buffer])] as ArrayBuffer[]);
+    post({ job, built: k.data }, [...k.data.meshes.flatMap((m) => [m.pos.buffer, m.color.buffer, m.normal.buffer, m.index.buffer]), ...k.data.land.flatMap((l) => [l.pos.buffer, l.nor.buffer, l.tex.buffer])] as ArrayBuffer[]);
   } catch (err) {
     post({ job, error: `${id}: ${err instanceof Error ? err.message : String(err)}` });
   }
