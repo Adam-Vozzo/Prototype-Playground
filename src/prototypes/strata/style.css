@@ -1,0 +1,13 @@
+.s {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #120e18;
+  touch-action: none;
+}
+.s-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+}
