@@ -5,7 +5,8 @@
  */
 import { Matrix4, Mesh, TorusGeometry } from 'three';
 import { boxHull } from '../kit';
-import { plaster } from '../materials';
+import { mat, plaster } from '../materials';
+import { clamp, hourAngle } from '../time';
 import type { PlaceSpec } from '../types';
 import { crisp, settle, V } from './shapes';
 
@@ -99,6 +100,18 @@ export const spire: PlaceSpec = {
         },
       };
     }
+    // A handrail with no bridge: posts all the way over, dark where the shadow carries, lit where there is nothing.
+    const tip = { value: 0 }, rail = b.kit();
+    for (let x = SX + 9; x < X - 4.6; x += 1.9) {
+      const z = SZ - (x - SX) * 0.5 / Math.tan(hourAngle(x / 100));
+      for (const s of [-1, 1]) rail.cyl(BONE, x, y - 26, z + s * 1.75, 0.05, 27, 0.05, 6).ball(BONE, x, y + 1.1, z + s * 1.75, 0.19, 1, 0, 12);
+    }
+    b.add(rail, mat({
+      head: 'uniform float uTip;', uniforms: { uTip: tip },
+      fragment: `float lit=smoothstep(-.25,.25,vP.x-uTip);float up=smoothstep(${(y - 5).toFixed(1)},${(y + 0.6).toFixed(1)},vP.y);alb=mix(vec3(.05,.02,.10),alb,lit);emi+=vec3(1.,.78,.5)*lit*up*.75;`,
+    }));
+    let count = -1;
+
     let t = done ? -1 : -2;
     height(done ? HIGH : H);
     if (!done)
@@ -112,6 +125,12 @@ export const spire: PlaceSpec = {
       });
     return {
       update(f) {
+        const h = hull.reduce((m, p) => Math.max(m, p.y), 0) - y;
+        tip.value = SX + h * 1.1547 * Math.tan(Math.min(1.55, hourAngle(Math.max(12, f.hour))));
+        const n = Math.floor(clamp((tip.value - SX - 9) / 1.9, 0, 19));
+        // One more of them goes dark.
+        if (count >= 0 && n > count && f.near < 80) b.sound('tick', tip.value, y + 1, SZ - 3, 0.9, 0.7);
+        count = n;
         if (t < 0) return;
         t += f.dt;
         height(H + (HIGH - H) * settle((t - 0.9) / 5.5));

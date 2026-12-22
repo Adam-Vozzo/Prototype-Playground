@@ -3,11 +3,11 @@
  * ground where the twenty-fifth should be. A seed stands on the sea at the same
  * spot, the day before. Touch it then, and it has had all night to grow.
  */
-import { IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
+import { OctahedronGeometry, InstancedMesh, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
 import { dress } from '../kit';
 import { plaster } from '../materials';
 import type { PlaceSpec } from '../types';
-import { ease, pipe, type P2 } from './shapes';
+import { crisp, ease, pipe, type P2 } from './shapes';
 
 const X = 780, Z = 120, GAP = 15, LEVEL = 4;
 const LEAF = '#17705a', LEAF2 = '#0f4f55', STEM = '#f6e9cf', RING = '#f6e9cf', STEP = '#f9efdb', SHADE = '#e3a08c';
@@ -51,10 +51,10 @@ export const orchard: PlaceSpec = {
     const s = day === 0 ? 1.06 : 1;
     spots.forEach(([x, z], i) => {
       if (day === 2) return;
-      k.cyl(STEM, x, y, z, 0.26, 5.2 * s, 0.2, 14);
-      pipe(k, RING, x, y, z, 1.5, 1.2, 0.14, 40);
-      if (cone(i)) k.cone(LEAF2, x, y + 3.2 * s, z, 2.35, 6 * s, 40);
-      else k.ball(LEAF, x, y + 6.1 * s, z, 2.75, 1, 0, 32);
+      k.cyl(STEM, x, y, z, 0.26, 5.2 * s, 0.2, 9);
+      k.lathe(RING, x, y, z, crisp([[1.5, 0], [1.5, 0.14], [1.2, 0.14], [1.2, 0]]), 28);
+      if (cone(i)) k.cone(LEAF2, x, y + 3.2 * s, z, 2.35, 6 * s, 28);
+      else k.ball(LEAF, x, y + 6.1 * s, z, 2.75, 1, 0, 26);
       b.solid({ kind: 'cyl', x, z, r: 0.4, y0: y, y1: y + 6 });
       if (day === 0) b.solid({ kind: 'cyl', x, z, r: cone(i) ? 0.8 : 1.7, y0: 10, y1: 12.9 });
     });
@@ -116,11 +116,11 @@ export const orchard: PlaceSpec = {
         t.lathe(STEM, X, y, Z, [[2.6, 0], [1.95, 0.7], [1.62, 2.4], [1.5, 7], [1.7, STEMH], [2.2, STEMH + 2]], 48);
         // The crown, sliced off flat at the top for you to stand on.
         const cut: P2[] = [];
-        for (let i = 0; i <= 44; i++) {
-          const h = CY - BR + ((TOPH - (CY - BR)) * i) / 44;
+        for (let i = 0; i <= 26; i++) {
+          const h = CY - BR + ((TOPH - (CY - BR)) * i) / 26;
           cut.push([Math.max(0.001, crown(h)), h]);
         }
-        t.lathe(LEAF, X, y, Z, cut, 96);
+        t.lathe(LEAF, X, y, Z, cut, 60);
         t.cyl(LEAF2, X, y + TOPH - 0.1, Z, crown(TOPH), 0.1, crown(TOPH), 72);
         t.cyl(STEP, X, y + TOPH, Z, 2.1, 0.12, 2.1, 56);
         steps.forEach((q, i) => {
@@ -152,7 +152,7 @@ export const orchard: PlaceSpec = {
           buds.push({ at: new Vector3(x + Math.cos(a) * q, y + h, z + Math.sin(a) * q), r: 0.24 + 0.14 * b.rand(), wait: 1.4 + Math.hypot(x - X, z - Z) * 0.045 + b.rand() * 0.5 });
         }
       });
-      const flowers = new InstancedMesh(dress(new IcosahedronGeometry(1, 1), '#ffd9d6'), plaster, buds.length), M = new Matrix4();
+      const flowers = new InstancedMesh(dress(new OctahedronGeometry(1, 1), '#ffd9d6'), plaster, buds.length), M = new Matrix4();
       const show = (t: number) => {
         buds.forEach((d, i) => {
           const q = d.r * Math.max(0.001, ease((t - d.wait) / 0.7) * (1 + 0.35 * Math.sin(Math.min(1, Math.max(0, t - d.wait)) * Math.PI)));
@@ -186,10 +186,10 @@ export const orchard: PlaceSpec = {
 
     // Tomorrow the trees have let go. The clipped heads drift over their stems, still in line.
     b.add(k);
-    const ball = new InstancedMesh(dress(new SphereGeometry(2.75, 32, 22), LEAF), plaster, spots.length);
+    const ball = new InstancedMesh(dress(new SphereGeometry(2.75, 26, 16), LEAF), plaster, spots.length);
     const stems = b.kit();
     spots.forEach(([x, z]) => {
-      stems.cyl(STEM, x, y, z, 0.26, 5.2, 0.2, 14);
+      stems.cyl(STEM, x, y, z, 0.26, 5.2, 0.2, 9);
       b.solid({ kind: 'cyl', x, z, r: 0.4, y0: y, y1: y + 5 });
     });
     b.add(stems);
@@ -197,7 +197,7 @@ export const orchard: PlaceSpec = {
     const M = new Matrix4(), at = new Vector3();
     if (grown) {
       const g = b.kit();
-      g.ball(LEAF, 0, 0, 0, BR, 1, 0, 72);
+      g.ball(LEAF, 0, 0, 0, BR, 1, 0, 52);
       flight().slice(30).forEach((q) => g.box(STEP, q.x - X, q.h - CY - 0.28, q.z - Z, WIDE, 0.28, 1.4, -q.a));
       const globe = b.add(new Mesh(g.build(), plaster));
       const t = b.kit();

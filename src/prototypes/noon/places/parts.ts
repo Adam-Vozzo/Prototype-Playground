@@ -120,6 +120,8 @@ in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
     // A plinth the whole length, to sit on.
     k.box(BACK, X, y, WALL + 1.2, W, 0.45, 2.4);
     b.add(k);
+    // Most people come at it from the north.
+    if (day === 1) b.words('THIS IS THE BACK', { x: X, y: y + 12, z: WALL - 1.66, rot: Math.PI, size: 4.4, ink: PALE });
     b.solid({ kind: 'box', x: X, z: WALL - 0.8, hw: W / 2, hd: 0.8, y0: y, y1: y + TALL });
     b.solid({ kind: 'box', x: X, z: WALL + 1.2, hw: W / 2, hd: 1.2, y0: y, y1: y + 0.45 });
 

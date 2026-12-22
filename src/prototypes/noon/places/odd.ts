@@ -46,12 +46,12 @@ const table: PlaceSpec = {
     // One place setting, one metre to the metre; every other is the same thing at another size.
     const legs = mergeGeometries([-0.19, 0.19].flatMap((x) => [-0.19, 0.19].map((z) => {
       const h = z > 0 ? 0.95 : 0.44;
-      return new CylinderGeometry(0.018, 0.018, h, 8).translate(x, h / 2, z);
+      return new CylinderGeometry(0.018, 0.018, h, 7, 1, true).translate(x, h / 2, z);
     })))!;
     const seat = mergeGeometries([new BoxGeometry(0.44, 0.05, 0.44).translate(0, 0.455, 0), new BoxGeometry(0.4, 0.26, 0.03).translate(0, 0.81, 0.19)])!;
     const lathe = (o: P2[], n: number) => new LatheGeometry(crisp(o).map(([r, h]) => new Vector2(r, h)), n);
-    const plate = lathe([[0, 0], [0.08, 0], [0.125, 0.018], [0.08, 0.01], [0, 0.01]], 24), small = lathe([[0.12, 0], [0.12, 0.014], [0, 0.014]], 10);
-    const cup = lathe([[0.028, 0], [0.035, 0], [0.035, 0.08], [0.028, 0.08], [0.028, 0]], 20);
+    const plate = lathe([[0.08, 0], [0.125, 0.018], [0.08, 0.01], [0, 0.01]], 22), small = lathe([[0.12, 0], [0.12, 0.014], [0, 0.014]], 10);
+    const cup = lathe([[0.028, 0], [0.035, 0], [0.035, 0.08], [0.028, 0.08], [0.028, 0.02]], 14);
     const M = new Matrix4(), put = (g: BufferGeometry, look: string, x: number, h: number, z: number, s: number, turn = 0) =>
       k.matrix(g, look, M.makeRotationY(turn).scale(V(s, s, s)).setPosition(x, h, z));
     const at = V(0, 0, 0);

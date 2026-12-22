@@ -438,7 +438,8 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       U.uSunOn.value = world.day === 3 ? 1 : daylight(hour);
       if (world.day === 1) {
         // Climb, and the day unrolls: flatter, clearer, and marked with where you have been.
-        const high = smooth(14, 92, p.y - land.height(p.x, p.z));
+        // Just after arriving the height is not known yet, and one NaN here would stay for good.
+        const high = Number.isFinite(p.y) ? smooth(14, 92, p.y - land.height(p.x, p.z)) : U.uHigh.value;
         U.uHigh.value += (high - U.uHigh.value) * Math.min(1, dt * 4);
         U.uCurl.value = (1 - 0.8 * U.uHigh.value) / 1900;
         U.uFar.value = 700 + 1500 * U.uHigh.value;

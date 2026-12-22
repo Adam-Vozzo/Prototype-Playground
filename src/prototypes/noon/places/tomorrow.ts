@@ -9,6 +9,7 @@ import { dress, Kit, type Look } from '../kit';
 import { mat, plaster } from '../materials';
 import { clamp, ROUND, smooth } from '../time';
 import type { Frame, PlaceSpec, Solid } from '../types';
+import { PLACES } from './index';
 import { crisp, ease, V, type P2 } from './shapes';
 
 /** The short way round the ring. */
@@ -28,9 +29,9 @@ const busy = { ferry: false, bird: false, sailing: false, top: false };
 
 // ---------------------------------------------------------------- the ship
 
-const S = 11, DECK = 6.3, BOW = 18.6, BEAM = 8.74, PLANK = 15, LAST = 2326, FIRST = 74;
+const S = 11, DECK = 6.65, BOW = 19.6, BEAM = 9.1, PLANK = 15, LAST = 2326, FIRST = 74;
 /** Half the width of the deck at a distance from the middle of the boat. */
-const wide = (lx: number) => clamp(BEAM - ((Math.abs(lx) - 0.96) * (BEAM - 0.76)) / (BOW - 0.96), 0, BEAM);
+const wide = (lx: number) => clamp(BEAM - ((Math.abs(lx) - 0.3) * (BEAM - 0.2)) / (BOW - 0.3), 0, BEAM);
 /** The way it goes, past the best of the day: hour (as x) and z. */
 const WAY: P2[] = [[0, 0], [300, -60], [600, 10], [800, 40], [1000, 130], [1200, 70], [1370, -70], [1540, 40], [1700, 90], [1860, -40], [2060, 40], [2220, -20], [2400, 0]];
 function wayAt(x: number): number {
@@ -48,13 +49,13 @@ function hull(): BufferGeometry {
     const mid: [number, number, number] = [0, 0.62, 0.86 * m];
     face(m > 0 ? PAPER : SHADE, PAPER, m > 0 ? [[-1.15, 0, 0], [1.15, 0, 0], mid] : [[1.15, 0, 0], [-1.15, 0, 0], mid]);
     for (const e of [-1, 1]) {
-      const a: [number, number, number] = [1.15 * e, 0, 0], bow: [number, number, number] = [2.1 * e, 1, 0.02 * m];
+      const a: [number, number, number] = [1.15 * e, 0, 0], bow: [number, number, number] = [2.1 * e, 0.88, 0];
       face(e * m > 0 ? SHADE : PAPER, SHADE, e * m > 0 ? [a, bow, mid] : [bow, a, mid]);
     }
     // The folded peak, for a sail.
     face(m > 0 ? SHADE : PAPER, PAPER, m > 0 ? [[-1.05, 0.55, 0.05], [1.05, 0.55, 0.05], [0, 2.05, 0]] : [[1.05, 0.55, -0.05], [-1.05, 0.55, -0.05], [0, 2.05, 0]]);
   }
-  k.slab('#e8c9a4', 0, DECK - 0.1, 0, [[-BOW + 0.7, 0], [-0.96, BEAM - 0.3], [0.96, BEAM - 0.3], [BOW - 0.7, 0], [0.96, 0.3 - BEAM], [-0.96, 0.3 - BEAM]], 0.2, [-Math.PI / 2, 0, 0]);
+  k.slab('#e8c9a4', 0, DECK - 0.1, 0, [[-BOW + 0.7, 0], [-0.3, BEAM - 0.3], [0.3, BEAM - 0.3], [BOW - 0.7, 0], [0.3, 0.3 - BEAM], [-0.3, 0.3 - BEAM]], 0.2, [-Math.PI / 2, 0, 0]);
   for (const e of [-1, 1]) {
     k.cyl('#27479c', e * 12.4, DECK, 0, 0.12, 2.6, 0.09, 10).ball({ color: '#ffe2b4', glow: 1 }, e * 12.4, DECK + 2.9, 0, 0.42, 1, 0, 16);
   }
@@ -81,6 +82,8 @@ export const ferry: PlaceSpec = {
     };
     for (let i = -9; i < 9; i++) part((i + 0.5) * 2, 0, 1.01, wide((i + 0.5) * 2) + 0.05, 0, DECK - 0.3, DECK);
     part(0, 0, 10.6, 0.7, 0, DECK - 1, DECK + 9);
+    // The hull itself, so nobody stands inside it.
+    part(0, 0, 13, 3.4, 0, 0.3, DECK - 0.8);
     for (const e of [-1, 1]) for (const m of [-1, 1]) {
       const a = [m > 0 ? 1.5 : 0, wide(m > 0 ? 1.5 : 0)], c = [BOW, 0.5], dx = (c[0] - a[0]) * e, dz = (c[1] - a[1]) * m;
       part(((a[0] + c[0]) / 2) * e, ((a[1] + c[1]) / 2 + 0.2) * m, Math.hypot(dx, dz) / 2, 0.2, Math.atan2(-dz, dx), DECK - 1, DECK + 4);
@@ -88,7 +91,7 @@ export const ferry: PlaceSpec = {
     const ramp = b.solid({ kind: 'box', x: 0, z: 0, hw: 1.3, hd: PLANK / 2, rot: 0, y0: 900, y1: 901, y2: 900, carry }) as Box;
 
     const pos = V(0, 0, 0), was = V(0, 0, 0), goal = V(0, 0, 0), park = V(0, 0, 0), stood = V(0, 0, 0);
-    let yaw = 0, yawWas = 0, turn = 0, out = 0, foot = 0, state: 'near' | 'land' | 'wait' | 'sail' = 'near', t = 0, dir = 1, speed = 0, placed = false, said = false, rest = 0;
+    let yaw = 0, yawWas = 0, turn = 0, out = 0, foot = 0, state: 'near' | 'land' | 'wait' | 'sail' = 'near', t = 0, dir = 1, speed = 0, placed = false, said = false, told = false, rest = 0;
     const local = (f: Frame) => {
       const dx = round(f.x - pos.x), dz = f.z - pos.z, c = Math.cos(yaw), s = Math.sin(yaw);
       return { lx: dx * c - dz * s, lz: dx * s + dz * c };
@@ -109,7 +112,7 @@ export const ferry: PlaceSpec = {
         const at = local(f), aboard = Math.abs(at.lx) < BOW && Math.abs(at.lz) < wide(at.lx) + 0.4 && f.y > pos.y + DECK - 1.5 && f.y < pos.y + DECK + 3;
         const ease1 = (rate: number, top: number, up: number) => {
           const dx = round(goal.x - pos.x), dz = goal.z - pos.z, d = Math.hypot(dx, dz), v = Math.min(top, d * rate);
-          speed += clamp(v - speed, -14 * dt, 7 * dt);
+          speed += clamp(v - speed, -30 * dt, 14 * dt);
           if (d > 1e-3) {
             const go = Math.min(d, speed * dt);
             pos.x += (dx / d) * go;
@@ -129,16 +132,32 @@ export const ferry: PlaceSpec = {
           ease1(0.35, 30, 7);
           yaw += clamp(turnTo(yaw, Math.atan2(-dz, dx) + Math.PI / 2) * 0.3, -0.15, 0.15) * dt;
           out = Math.max(0, out - dt);
+          if (!told && t > 9 && d < 175 && f.still < 0.5) {
+            told = true;
+            b.say('Your boat. It is waiting for you to stand still.');
+          }
           if (f.still > 2.2 && d < 260 && t > rest && !busy.bird) {
             state = 'land';
+            told = true;
             t = 0;
-            const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw), far = 3.4 + PLANK + BEAM;
+            // In front of you if there is room there, otherwise wherever there is most.
+            const far = 3.4 + PLANK + BEAM;
+            let best = -Infinity;
+            for (const way of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
+              const cx = f.x - Math.sin(f.yaw + way) * far, cz = f.z - Math.cos(f.yaw + way) * far;
+              let room = 14 - Math.abs(way) * 5;
+              for (const q of PLACES) if (!q.quiet && (!q.days || q.days.includes(2))) room = Math.min(room, Math.hypot(round(cx - q.x), cz - q.z) - q.r * 0.75 - Math.abs(way) * 5);
+              if (room > best) {
+                best = room;
+                turn = f.yaw + way;
+              }
+            }
+            const fx = -Math.sin(turn), fz = -Math.cos(turn);
             foot = f.y;
             park.set(around(f.x + fx * far), Math.max(f.y - 0.2, b.ground(around(f.x + fx * far), f.z + fz * far) - 1.4), f.z + fz * far);
             goal.copy(park);
             goal.y += 16;
             b.sound('cloth', pos.x, pos.y + 12, pos.z);
-            turn = f.yaw;
             stood.set(f.x, f.y, f.z);
           }
         } else if (state === 'land') {
@@ -152,6 +171,7 @@ export const ferry: PlaceSpec = {
               state = 'wait';
               t = 0;
               b.sound('thud', pos.x, foot, pos.z, 0.6, 1.3);
+              if (Math.abs(turnTo(f.yaw, turn)) > 0.75) b.say('It has landed. Look round.');
             }
           }
           // Changed your mind.
@@ -243,6 +263,7 @@ export const ferry: PlaceSpec = {
         ramp.y1 = ready ? pos.y + DECK : 901;
         ramp.y2 = ready ? foot : 900;
         ramp.y0 = ready ? pos.y + DECK - 0.4 : 900;
+        lamp.power = 1.3 * (1 - smooth(5, 6.5, f.hour) * (1 - smooth(17.5, 19, f.hour)));
         lamp.pos.set(ox + 12.4 * c, pos.y + DECK + 2.9, pos.z - 12.4 * s);
         busy.sailing = aboard && state === 'sail';
       },
@@ -297,7 +318,7 @@ export const bird: PlaceSpec = {
     neck.position.set(0, 0.35, 5.6);
     const head = new Group(), hk = new Kit();
     along(hk, SHELL, [[0.05, -1.5], [0.8, -1.1], [1.28, 0], [1.2, 1.1], [0.8, 2], [0.62, 2.3]], 30);
-    along(hk, YOLK, [[0.63, 2.2], [0.5, 3.1], [0.27, 4.4], [0.03, 5.8]], 22);
+    along(hk, YOLK, [[0.6, 2.1], [0.44, 2.9], [0.2, 4.1], [0.03, 5.2]], 22);
     head.add(new Mesh(hk.build(), plaster));
     head.position.set(0, 0, 8.1);
     const lids: Mesh[] = [], pupils: Mesh[] = [];
@@ -330,7 +351,7 @@ export const bird: PlaceSpec = {
     b.add(body);
 
     const pos = V(0, 0, 0), v = V(38, 0, 0), want = V(0, 0, 0), hold = V(0, 0, 0), to = V(0, 0, 0);
-    let placed = false, yaw = Math.PI / 2, bank = 0, pitch = 0, beat = 0, looking = -1, rest = 5, ny = 0, np = 0, tilt = 0, called = false;
+    let side = 0, placed = false, yaw = Math.PI / 2, bank = 0, pitch = 0, beat = 0, looking = -1, rest = 5, ny = 0, np = 0, tilt = 0, called = false;
     return {
       reach: 1e6,
       update(f) {
@@ -407,11 +428,14 @@ export const bird: PlaceSpec = {
         ny += (ty - ny) * kk;
         np += (tp - pitch - np) * kk;
         neck.rotation.set(np * 0.62, ny * 0.5, 0);
-        tilt += ((stay ? 0.5 * Math.sin(looking * 0.8) : 0) - tilt) * kk;
-        head.rotation.set(np * 0.38, ny * 0.5, tilt);
+        // First with one eye, then with the other.
+        const one = stay ? (looking % 7 < 3.6 ? 1 : -1) : 0;
+        side += (one * 1.12 - side) * kk;
+        tilt += (one * 0.2 - tilt) * kk;
+        head.rotation.set(np * 0.38, ny * 0.5 + side, tilt);
         const blink = f.time % 5.3 < 0.16 ? 0.06 : 1;
         for (const e of lids) e.scale.y = blink;
-        for (const p of pupils) p.scale.setScalar(1 + (stay ? 0.35 : 0));
+        for (const p of pupils) p.scale.setScalar(stay ? 1.12 : 0.9);
         busy.bird = looking >= 0;
       },
     };
@@ -420,7 +444,7 @@ export const bird: PlaceSpec = {
 
 // ---------------------------------------------------------------- the light
 
-const LX = 2060, LZ = -340, TALL = 40, GALLERY = 6.4;
+const LX = 2060, LZ = -340, TALL = 27, GALLERY = 6.4;
 
 export const beacon: PlaceSpec = {
   id: 'beacon', name: 'The Lighthouse', quiet: true, x: LX, z: LZ, r: 30, days: [2],
@@ -428,12 +452,13 @@ export const beacon: PlaceSpec = {
     if (!b.has('buoy')) return;
     const y = b.y, top = y + TALL, k = b.kit();
     // The drums have come apart and stand on nothing, one over the other.
-    for (let i = 0; i < 7; i++) k.cyl(i % 2 ? '#7c6ac0' : '#efe4d4', LX, y + 4 + i * 5, LZ, 4.6 - i * 0.24, 3.7, 4.6 - (i + 0.7) * 0.24, 44);
+    for (let i = 0; i < 4; i++) k.cyl(i % 2 ? '#7c6ac0' : '#efe4d4', LX, y + 4.4 + i * 5.2, LZ, 4.6 - i * 0.3, 3.9, 4.6 - (i + 0.75) * 0.3, 44);
     k.lathe('#efe4d4', LX, top - 1.4, LZ, crisp([[0.01, 0], [2.4, 0], [GALLERY, 1.1], [GALLERY, 1.4], [0.01, 1.4]]), 64);
     k.ring('#7c6ac0', LX, top + 0.02, LZ, GALLERY - 0.5, 0.09);
     k.cyl('#1c1838', LX, top, LZ, 0.7, 0.9, 0.5, 28).ball({ color: '#fff0c8', glow: 1 }, LX, top + 2.3, LZ, 1.5, 1, 0, 28);
     k.cone('#7c6ac0', LX, top + 6.4, LZ, 4.2, 2.6, 44).ball('#efe4d4', LX, top + 9.2, LZ, 0.4, 1, 0, 16);
-    b.add(k);
+    // The beam reaches a long way past the tower, and has to hold there too.
+    (b.add(k) as Mesh).geometry.boundingBox = new Box3(V(-260, -40, -60), V(260, 60, 260));
     b.solid({ kind: 'cyl', x: LX, z: LZ, r: GALLERY, y0: top - 0.5, y1: top });
     b.solid({ kind: 'cyl', x: LX, z: LZ, r: 1.5, y0: top, y1: top + 4 });
     b.lamp({ x: LX, y: top + 2.3, z: LZ, r: 60, color: '#ffe2ac', power: 1.6 });
@@ -442,11 +467,11 @@ export const beacon: PlaceSpec = {
     const glowing = mat({
       transparent: true, depthWrite: false, side: 2, head: 'uniform float uLit;', uniforms: { uLit: lit },
       // Bright along the edges, so that it reads as a path.
-      fragment: 'float e=abs(vL.x)/1.6;alpha=(.34+.5*smoothstep(.8,.97,e))*uLit*(.55+.45*smoothstep(1.,.7,vL.z));',
-      after: 'c=vec3(1.,.87,.6)*1.5;',
+      fragment: 'float e=abs(vL.x)/1.6;alpha=(.32+.6*smoothstep(.8,.97,e))*uLit*(.7+.3*smoothstep(1.,.7,vL.z));',
+      after: 'c=vec3(1.,.87,.6)*1.25;',
     });
     glowing.blending = AdditiveBlending;
-    const haze = mat({ transparent: true, depthWrite: false, side: 2, head: 'uniform float uLit;', uniforms: { uLit: lit }, fragment: 'alpha=.10*(1.-vL.z*.75);', after: 'c=vec3(1.,.86,.58)*1.3;' });
+    const haze = mat({ transparent: true, depthWrite: false, side: 2, head: 'uniform float uLit;', uniforms: { uLit: lit }, fragment: 'alpha=.13*(1.-vL.z*.7);', after: 'c=vec3(1.,.86,.58)*1.3;' });
     haze.blending = AdditiveBlending;
     const path = new Group();
     path.rotation.order = 'YXZ';
@@ -497,7 +522,7 @@ export const beacon: PlaceSpec = {
           // It looks for you, and lays itself down in front of your feet.
           const seen = f.near < 520 ? 1 : 0, turnBy = seen ? turnTo(a, bearing) : 0.2;
           a += clamp(turnBy * 0.9, -0.4, 0.4) * f.dt;
-          const L = seen ? clamp(d - 4, 62, 250) : 170;
+          const L = seen ? clamp(d - 4, 36, 250) : 170;
           len += clamp((L - len) * 0.8, -40, 40) * f.dt;
           const gx = LX + Math.sin(a) * len, gz = LZ + Math.cos(a) * len;
           foot += (b.ground(gx, gz) - 0.12 - foot) * (1 - Math.exp(-f.dt * 4));

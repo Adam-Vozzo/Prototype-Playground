@@ -1,7 +1,8 @@
 /**
  * The Voice. Two in the morning, and nothing to see. There is a hum. Walk until
  * it is all round you, then stand still: a lamp wakes, and nine very large
- * figures turn out to have been bending over you the whole time.
+ * figures turn out to have been bending over you the whole time. Before that
+ * there is one thing to notice: in nine places there are no stars.
  */
 import { InstancedMesh, LatheGeometry, Matrix4, Mesh, Quaternion, SphereGeometry, Vector2, Vector3 } from 'three';
 import { Kit } from '../kit';
@@ -33,7 +34,9 @@ export const voice: PlaceSpec = {
       // Bend from the waist, towards the middle.
       vertex: `{float s=clamp(p.y/${TALL.toFixed(1)},0.,1.2);float a=uBow*.62*s*s;
         float yy=p.y-6.;if(yy>0.){float c=cos(a),q=sin(a);p.yz=vec2(6.+yy*c-p.z*q,p.z*c+yy*q);n.yz=vec2(n.y*c-n.z*q,n.z*c+n.y*q);}}`,
-      fragment: 'if(h12(floor(gl_FragCoord.xy))>uShow*1.02)discard;',
+      // Unlit they are the colour of the sky behind them, and only hide the stars.
+      fragment: 'float dark=step(uShow*1.02,h12(floor(gl_FragCoord.xy)));vec3 way=normalize(vB-uCam);if(dark>.5&&way.y<.015)discard;',
+      after: 'if(dark>.5)c=skyCol(way,uHour);',
     });
     const im = new InstancedMesh(giant(), m, N), at = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0);
     for (let i = 0; i < N; i++) {
@@ -43,7 +46,6 @@ export const voice: PlaceSpec = {
       im.setMatrixAt(i, at);
       if (day !== 1 || done) b.solid({ kind: 'cyl', x, z, r: 3.1, y0: y, y1: y + 12 });
     }
-    im.visible = show.value > 0;
     b.add(im);
 
     // The lamp: one bulb on a thin stem, dark until you wait for it.
@@ -71,7 +73,6 @@ export const voice: PlaceSpec = {
     const set = (time: number) => {
       wake.value = lit;
       show.value = day === 1 && !done && t < 0 ? smooth(0.12, 0.9, lit) : 1;
-      im.visible = show.value > 0.001;
       stem.visible = lit > 0.004;
       lamp.power = (day === 0 ? 1.1 : 2.5) * lit * (1 + 0.03 * Math.sin(time * 9) * Math.sin(time * 2.3));
     };

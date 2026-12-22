@@ -3,7 +3,7 @@
  * the piers lying across. Nothing to find: only the one sentence, and a place
  * to try it out.
  */
-import { Group, Mesh } from 'three';
+import { InstancedMesh, Matrix4 } from 'three';
 import { boxHull, type Kit } from '../kit';
 import { plaster } from '../materials';
 import type { PlaceSpec } from '../types';
@@ -51,19 +51,19 @@ export const arcade: PlaceSpec = {
     if (b.day === 2) {
       // The bays have come apart and ride up and down like a slow keyboard.
       b.add(k);
-      const row = new Group(), one = b.kit();
+      const one = b.kit();
       bay(one, 0, 0);
       const g = one.build();
-      const bays = Array.from({ length: N }, (_, i) => {
-        const m = new Mesh(g, plaster);
-        m.position.set(0, y, at(i));
-        row.add(m);
-        return m;
-      });
+      const row = new InstancedMesh(g, plaster, N), M = new Matrix4();
+      const ride = (time: number) => {
+        for (let i = 0; i < N; i++) row.setMatrixAt(i, M.makeTranslation(0, y + 7 + 5.5 * Math.sin(time * 0.45 + i * 0.62), at(i)));
+        row.instanceMatrix.needsUpdate = true;
+      };
+      ride(0);
       b.add(row);
       return {
         update(f) {
-          bays.forEach((m, i) => (m.position.y = y + 7 + 5.5 * Math.sin(f.time * 0.45 + i * 0.62)));
+          ride(f.time);
         },
       };
     }

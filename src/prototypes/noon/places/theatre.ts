@@ -5,12 +5,16 @@
  *
  * Afterwards the wall keeps the hole you made in it, and behind it is a small
  * theatre, with a lamp, and a wall, and somebody missing from that.
+ *
+ * Yesterday is the rehearsal. The bulbs round the frame go on one by one while
+ * you are on the stage, and whatever you did there the wall does again today.
  */
-import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { figureKit } from '../figure';
 import { Kit } from '../kit';
 import { mat } from '../materials';
 import { MOMENTS } from '../moments';
+import { prefs } from '../save';
 import { clamp, smooth } from '../time';
 import type { PlaceSpec } from '../types';
 
@@ -20,6 +24,9 @@ const FRONT = -127, LAMP = -130.4, WALL = -146;
 const W = 19, TALL = 23, HIGH = 31;
 /** Where the ball is on the wall, and the shape you leave in it. */
 const BX = X + 8.5, BY = 17.2, SCALE = 8.2;
+
+/** The rehearsal: x, z and heading, so many times a second, for so many seconds. */
+const RATE = 8, FULL = 14;
 
 /** The shader only follows the four nearest lamps. From further off, the set lights itself the same way. */
 const OWN_LAMP = (x: number, y: number, z: number, reach: number, rgb: string) => `{vec3 L=vec3(${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)});float seen=0.;
@@ -61,7 +68,7 @@ export const theatre: PlaceSpec = {
   build(b) {
     const y = b.y, done = b.found('theatre'), day = b.day;
     const stage = y + 0.5;
-    const open = { value: done && day > 0 ? 1 : 0 }, cheer = { value: 0 }, house = { value: day === 0 ? 0.25 : 0 };
+    const open = { value: done && day > 0 ? 1 : 0 }, cheer = { value: 0 }, house = { value: day === 0 ? 0.25 : 0 }, play = { value: b.has('rehearsed') ? 1 : 0 };
 
     // ---- the frame, the boards, and the wall
     const k = b.kit();
@@ -91,7 +98,11 @@ export const theatre: PlaceSpec = {
     b.solid({ kind: 'cyl', x: X, z: LAMP, r: 0.45, y0: y, y1: stage + 1.1 });
     const LAMP_RGB = '20.4,12.9,6.2', own = OWN_LAMP(X, lampY, LAMP, 92, LAMP_RGB);
     const lamp = b.lamp({ x: X, y: lampY, z: LAMP, r: 92, color: '#ffcf94', power: day === 2 ? 1.6 : 3.4 });
-    b.add(k, mat({ fragment: own }));
+    // Which bulbs are on yet: up the left side from the water, over the top, down the right.
+    const bulbs = `if(vA.x>.6&&vA.x<.8){float up=clamp((P.y-12.)/${(y + TALL - 12).toFixed(2)},0.,1.);
+      float s=P.x<${(X - W).toFixed(1)}?.3*up:P.x>${(X + W).toFixed(1)}?1.-.3*up:.3+.4*(P.x-${(X - W).toFixed(1)})/${(W * 2).toFixed(1)};
+      emi-=vC*vA.x*2.2*.93*(1.-smoothstep(s-.004,s+.012,uPlay));}`;
+    b.add(k, day === 0 ? mat({ head: 'uniform float uPlay;', uniforms: { uPlay: play }, fragment: own + bulbs }) : mat({ fragment: own }));
 
     if (day !== 2) {
       const w = b.kit();
@@ -192,20 +203,29 @@ export const theatre: PlaceSpec = {
 
     // ---- what you have become, thrown on the wall in full
     const ids = MOMENTS.filter((m) => b.found(m.id) && m.id !== 'theatre').map((m) => m.id);
-    const at = new Vector3(), turn = { value: 0 }, shown = { value: 0 };
-    let shadow: Mesh | null = null;
-    if (ids.length && day === 1) {
-      shadow = new Mesh(figureKit(ids, '#ffffff').build(), mat({
-        head: 'uniform vec3 uAtMe;uniform float uTurn,uShown;',
-        uniforms: { uAtMe: { value: at }, uTurn: turn, uShown: shown },
+    /** A figure's shadow on the wall, wherever you put the figure. */
+    const thrown = () => {
+      const at = new Vector3(), turn = { value: 0 };
+      const mesh = new Mesh(figureKit(ids, '#ffffff').build(), mat({
+        head: 'uniform vec3 uAtMe;uniform float uTurn,uOpen;',
+        uniforms: { uAtMe: { value: at }, uTurn: turn, uOpen: open },
         vertex: `{float c=cos(uTurn),s=sin(uTurn);p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c);p+=uAtMe;
           vec3 L=vec3(${X.toFixed(1)},${lampY.toFixed(3)},${LAMP.toFixed(2)});float k=(L.z-(${(WALL + 0.06).toFixed(3)}))/max(L.z-p.z,.15);p=L+(p-L)*k;p.z=${(WALL + 0.06).toFixed(3)};n=vec3(0.,0.,1.);}`,
-        fragment: `if(P.y<${stage.toFixed(2)}||P.y>${(y + HIGH).toFixed(2)}||abs(P.x-${X.toFixed(1)})>${(W + 1).toFixed(1)}||uShown<.5)discard;`,
+        fragment: `if(P.y<${stage.toFixed(2)}||P.y>${(y + HIGH).toFixed(2)}||abs(P.x-${X.toFixed(1)})>${(W + 1).toFixed(1)})discard;
+          if(uOpen>0.){vec2 q=vec2(P.x-${BX.toFixed(2)},P.y-${stage.toFixed(2)})/${SCALE.toFixed(2)};if(q.y<min(uOpen*2.5,2.243)&&abs(q.x)<youR(q.y))discard;}`,
         after: 'c=vec3(.905,.78,.57)*pal(AMB,hourAt(P.x))*.66;',
       }));
-      shadow.userData.noShadow = true;
-      b.add(shadow);
-    }
+      mesh.userData.noShadow = true;
+      mesh.visible = false;
+      // It is drawn on the wall, wherever its points say it is.
+      mesh.geometry.boundingBox = new Box3(new Vector3(X - W, y, WALL), new Vector3(X + W, y + HIGH, LAMP));
+      b.add(mesh);
+      return { mesh, at, turn };
+    };
+    const shadow = ids.length && day === 1 ? thrown() : null;
+    // You, yesterday, on the same boards.
+    const ghost = day === 1 && b.has('rehearsed') ? thrown() : null;
+    let take: number[] = [], clock = 0, bowed = false, run = 0, shows = 0, last = 0;
 
     const orb = b.orb({
       id: 'theatre', x: BX, y: BY + y, z: WALL + 0.9, r: 0.95, byHand: false,
@@ -233,6 +253,50 @@ export const theatre: PlaceSpec = {
             b.sound('applause', X, y + 1, -108, 1);
           }
         }
+        const lit = f.z < LAMP - 0.35 && f.z > WALL && Math.abs(f.x - X) < W + 2;
+        if (day === 0) {
+          if (lit && !bowed) {
+            clock += f.dt;
+            if (clock * RATE >= take.length / 3) take.push(Math.round((f.x - X) * 100), Math.round(f.z * 100), Math.round(f.yaw * 100));
+            play.value = Math.min(1.02, clock / FULL);
+            if (clock > FULL) {
+              bowed = true;
+              prefs.set('rehearsal', take);
+              b.set('rehearsed');
+              b.sound('applause', X, 12, -108, 0.7, 0.7);
+              b.say('Good. The real one is today.');
+            }
+          } else if (bowed && f.near > 75) {
+            // Come back and you can do it better.
+            bowed = false;
+            clock = 0;
+            take = [];
+          }
+        }
+        if (ghost) {
+          const quiet = !lit && (t < 0 || t >= 40) && f.near < 140;
+          // Always the latest take, from the top, when you have been away.
+          if (f.time - last > 1) run = 0;
+          last = f.time;
+          if (quiet && run === 0) take = prefs.get<number[]>('rehearsal', []);
+          const long = take.length / 3 / RATE, free = quiet && take.length > 6;
+          // It makes way for you, and starts again from the top.
+          run = free ? run + f.dt : 0;
+          if (run > long + 9) run = 0;
+          ghost.mesh.visible = free && run < long;
+          if (ghost.mesh.visible) {
+            const i = Math.min(take.length / 3 - 2, Math.floor(run * RATE)) * 3, u = Math.min(1, run * RATE - i / 3);
+            const cut = Math.hypot(take[i + 3] - take[i], take[i + 4] - take[i + 1]) > 250;
+            const mix = (j: number) => (take[i + j] + (cut ? 0 : take[i + j + 3] - take[i + j]) * u) / 100;
+            ghost.at.set(X + mix(0), stage, mix(1));
+            const a = take[i + 2] / 100, d = take[i + 5] / 100 - a;
+            ghost.turn.value = a + Math.atan2(Math.sin(d), Math.cos(d)) * u;
+          }
+          const over = run - long;
+          if (t < 0 || t >= 40) cheer.value = free && over > 0 ? smooth(0, 0.8, over) * (1 - smooth(4, 6, over)) : 0;
+          if (free && over > 0 && !shows) b.sound('applause', X, y + 1, -108, 0.8);
+          if (over > 0) shows = 1;
+        }
         // A lamp this size is never quite still.
         lamp.power = (day === 0 ? 2.6 : 3.4) * (1 + 0.035 * Math.sin(f.time * 7.3) * Math.sin(f.time * 2.1));
         if (!on && f.near < 60 && day === 1) {
@@ -240,11 +304,9 @@ export const theatre: PlaceSpec = {
           b.sound('lamp', X, lampY, LAMP, 0.7);
         }
         if (shadow) {
-          const lit = f.z < LAMP - 0.35 && f.z > WALL && Math.abs(f.x - X) < W + 2;
-          shown.value = lit ? 1 : 0;
-          shadow.visible = lit;
-          at.set(f.x, f.y, f.z);
-          turn.value = f.yaw;
+          shadow.mesh.visible = lit;
+          shadow.at.set(f.x, f.y, f.z);
+          shadow.turn.value = f.yaw;
         }
       },
     };

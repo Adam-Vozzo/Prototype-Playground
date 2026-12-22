@@ -48,12 +48,13 @@ function relief(x: number, y: number): number {
 
 /** The head as one smooth surface: face towards +z, crown up, unit half height. */
 function headGeometry(): BufferGeometry {
-  const NU = 168, NV = 124, pos = new Float32Array((NU + 1) * (NV + 1) * 3), idx: number[] = [];
+  const NU = 124, NV = 92, pos = new Float32Array((NU + 1) * (NV + 1) * 3), idx: number[] = [];
   for (let j = 0; j <= NV; j++) {
-    const v = j / NV, th = Math.PI * v;
+    // Closer together across the brow, the nose and the mouth.
+    const v = j / NV, th = Math.PI * (v + 0.05 * Math.sin(v * Math.PI * 2));
     for (let i = 0; i <= NU; i++) {
       // Finer towards the face.
-      const s = (i / NU) * 2 - 1, ph = Math.PI * (0.5 * s + 0.5 * s * s * s);
+      const s = (i / NU) * 2 - 1, ph = Math.PI * (0.4 * s + 0.6 * s * s * s);
       const r = Math.sin(th), y = Math.cos(th);
       const jaw = 1 - 0.2 * st(-0.1, -1, y);
       let x = 0.76 * r * Math.sin(ph) * jaw;
@@ -112,17 +113,17 @@ function makeHead(): Head {
   const balls: Mesh[] = [], lids: Group[] = [];
   const slice = (from: number, len: number, r: number) =>
     // A slice of sphere with its corners at the corners of the eye.
-    new SphereGeometry(r, 30, 30, Math.PI / 2 + from, len).rotateZ(Math.PI / 2);
+    new SphereGeometry(r, 26, 14, Math.PI / 2 + from, len).rotateZ(Math.PI / 2);
   for (const s of [-1, 1]) {
     const eye = new Group();
     eye.position.set(s * EYE_X, EYE_Y, baseZ(EYE_X, EYE_Y) - 0.137);
     eye.rotation.set(-0.04, s * 0.24, 0);
-    const ball = new Mesh(dress(new SphereGeometry(EYE_R, 36, 28), '#ffffff'), eyeball);
+    const ball = new Mesh(dress(new SphereGeometry(EYE_R, 30, 20), '#ffffff'), eyeball);
     const LOW = -0.36;
     const lower = new Mesh(dress(slice(-1.9, 1.9 + LOW, EYE_R * 1.045), LID), plasterTwoSided);
     const upper = new Group();
     upper.add(new Mesh(dress(slice(LOW, 2.4, EYE_R * 1.055), LID), plasterTwoSided));
-    upper.add(new Mesh(dress(new TorusGeometry(EYE_R * 1.06, 0.0062, 6, 40, Math.PI).rotateX(Math.PI / 2 - LOW), LASH), plasterTwoSided));
+    upper.add(new Mesh(dress(new TorusGeometry(EYE_R * 1.06, 0.0062, 4, 28, Math.PI).rotateX(Math.PI / 2 - LOW), LASH), plasterTwoSided));
     eye.add(ball, lower, upper);
     group.add(eye);
     balls.push(ball);
@@ -235,7 +236,7 @@ export const sleeper: PlaceSpec = {
     head.group.updateMatrixWorld(true);
     // Pillow: a soft square, dented where the head lies.
     const p = b.kit();
-    p.ball(STRIPE, X - 6, y + 0.6, Z, 15, [1.05, 0.2, 1.15], 0.68, 64);
+    p.ball(STRIPE, X - 6, y + 0.6, Z, 15, [1.05, 0.2, 1.15], 0.68, 44);
     b.add(p);
     sheet((x) => y + sheetAt(x), 598, 672, true);
     // Keep people out of the head: three upright drums along crown and chin.

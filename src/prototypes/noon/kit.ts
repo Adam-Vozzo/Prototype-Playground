@@ -56,9 +56,20 @@ export class Kit {
       const e = nm.elements, nx = V.x, ny = V.y, nz = V.z;
       V.set(e[0] * nx + e[4] * ny + e[8] * nz, e[1] * nx + e[5] * ny + e[9] * nz, e[2] * nx + e[6] * ny + e[10] * nz).normalize().toArray(nor, o * 3);
     }
+    // Hard corners on turned forms leave triangles with no area: drop them.
+    let kept = 0;
+    const same = (a: number, b: number) => Math.abs(pos[a] - pos[b]) + Math.abs(pos[a + 1] - pos[b + 1]) + Math.abs(pos[a + 2] - pos[b + 2]) < 1e-6;
+    for (let i = 0; i < n * 3; i += 9) {
+      if (same(i, i + 3) || same(i + 3, i + 6) || same(i, i + 6)) continue;
+      if (kept !== i) {
+        pos.copyWithin(kept, i, i + 9);
+        nor.copyWithin(kept, i, i + 9);
+      }
+      kept += 9;
+    }
     c.set(l.color); // Color converts sRGB hex to linear
-    this.parts.push({ pos, nor, n, tint: [c.r, c.g, c.b], aux: [l.glow ?? 0, PATTERN[l.pattern ?? 'plain']] });
-    this.count += n;
+    this.parts.push({ pos: pos.subarray(0, kept), nor: nor.subarray(0, kept), n: kept / 3, tint: [c.r, c.g, c.b], aux: [l.glow ?? 0, PATTERN[l.pattern ?? 'plain']] });
+    this.count += kept / 3;
     if (owned || flat !== g) flat.dispose();
     return this;
   }

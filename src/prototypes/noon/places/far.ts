@@ -38,6 +38,11 @@ export const nowhere: PlaceSpec = {
     const y = b.y, k = b.kit();
     k.box(STONE, X, y - 0.4, Z, SIDE, 0.72, SIDE);
     b.solid({ kind: 'box', x: X, z: Z, hw: SIDE / 2, hd: SIDE / 2, y0: y - 1, y1: y + 0.32 });
+    if (b.day === 1) {
+      // A plumb line, out of the sky, to the middle of the stone. Something is going to be very straight.
+      k.cyl({ color: '#fff1d0', glow: 0.55 }, X, y + 1.5, Z, 0.07, 210, 0.07, 6);
+      k.lathe('#5b3f9e', X, y + 0.5, Z, [[0.001, 0], [0.2, 0.62], [0.2, 0.86], [0.06, 1], [0.06, 1.12], [0.001, 1.12]], 24);
+    }
     if (b.day === 0) {
       // Standing on its point in the sea, no bigger than a room yet.
       const n = 26, top = 12.35;
