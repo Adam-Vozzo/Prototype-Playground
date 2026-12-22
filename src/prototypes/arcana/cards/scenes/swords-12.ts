@@ -36,7 +36,7 @@ export default defineScene({
     k.hold(DRAWINGS);
     k.sky({ stops: [[-0.4, 0xe9efe4], [-0.14, 0xc9e4e6], [0.04, 0x9ad2e4], [0.3, 0x6fbbd9], [0.7, 0x55a5cb]] });
     k.light({ dir: [-0.66, 0.66, 0.36], tones: 'day', ink: 0.55, area: { r: 270, at: [40, 90, -20] }, fog: { color: 0xc4dbe2, near: 700, far: 2600, max: 0.5 } });
-    k.world({ eye: [-160, 196, 420], at: [14, 184, 0], fit: [268, 344], yaw: 40, pitch: [-10, 34] });
+    k.world({ eye: [-160, 196, 454], at: [14, 184, 34], fit: [268, 344], yaw: 40, pitch: [-10, 34] });
 
     // Ochre moor: broad flat patches of dry grass, and a few strokes combed by the wind.
     k.land({
@@ -60,21 +60,22 @@ export default defineScene({
     TUFTS.forEach(([, , s], i) => { if (i) k.copy(`g${i}`, 'g0', { scale: s, group: 'g0' }); else tuft(k, 'g0', { h: 26, flip: true }); });
     birds(k, 'b', { at: [78, 306, -150], size: 22, spread: [90, 60, 40], n: 6, seed: 3, heading: 130, rot: [28, 0, 0], ink: false });
 
-    k.pivot('ride', { at: [74, 13, 0], rot: [0, 180, 0], scale: 1.42 });
+    // Far enough forward that his sword is always in front of the frame it breaks.
+    k.pivot('ride', { at: [74, 13, 34], rot: [0, 180, 0], scale: 1.42 });
     horse(k, 'h', { parent: 'ride', gait: 'charge', harness: 'swords', wind: STRIDES });
     knight(k, 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', sword: 1.22, beats: STRIDES });
 
     // The cut of the blade through the air, along the path its tip takes from one drawing to the next.
     CUTS.forEach(([[ax, ay], [bx, by], wide], i) => {
       const [A, B] = [[ax, ay], [bx, by]].map(([x, y]) => [Math.atan2(y, x), Math.hypot(x, y)]);
-      k.clay(`cut${i}`, { at: [56, 215, -46], ink: false, shadow: false, pop: true, res: 0.4 }, (c) => c.glow(7, () => c.sheet((u, v) => {
+      k.clay(`cut${i}`, { at: [56, 215, -12], ink: false, shadow: false, res: 0.4 }, (c) => c.glow(7, () => c.sheet((u, v) => {
         const a = A[0] + (B[0] - A[0]) * v, R = (A[1] + (B[1] - A[1]) * v) * (1 - u * wide * (i === 2 ? Math.sin(Math.PI * v) : v ** 1.3));
         return [Math.cos(a) * R, Math.sin(a) * R, 0];
       }, 1, 0xffffff)));
     });
 
     // What the hooves throw up, and the wind made visible.
-    for (const [x, z, at] of [[70, 18, 0.55], [180, -8, 0.1]]) k.trail({ from: [x, 6, z], velocity: [250, 6, 0], count: 24, life: 0.75, pulse: [1, at], size: 18, spread: [4, 2, 10], shade: 0.7, colors: [0xefd48c] });
+    for (const [x, z, at] of [[70, 52, 0.55], [180, 26, 0.1]]) k.trail({ from: [x, 6, z], velocity: [250, 6, 0], count: 24, life: 0.75, pulse: [1, at], size: 18, spread: [4, 2, 10], shade: 0.7, colors: [0xefd48c] });
     k.particles({ count: 14, colors: [0x6e4630, 0xb98a44], center: [150, 26, 4], box: [260, 60, 70], velocity: [330, 0, 0], size: 2.4, sway: 6 });
     k.particles({ count: 12, colors: [0xffffff], center: [0, 190, 40], box: [1100, 300, 220], velocity: [900, 0, 0], size: 0.9, stretch: 60 });
   },
