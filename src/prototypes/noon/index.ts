@@ -8,6 +8,7 @@ import type { MountFn } from '../../types';
 import jostUrl from './assets/jost.woff2?url';
 import { createDeep } from './deep';
 import { createDrawing } from './drawing';
+import { createHints } from './hints';
 import { lineFor } from './lines';
 import { createLitter } from './litter';
 import { U } from './materials';
@@ -86,6 +87,8 @@ export const mount: MountFn = async (root, { signal }) => {
 
   const sound = createSound(signal);
   const drawing = createDrawing(signal, (id) => goTo(id));
+  const hints = createHints(signal);
+  drawing.el.append(hints.el);
   const closeMap = button('Close', X, 'nn-chip', () => show('walk'));
   const mapPanel = h('section', { class: 'nn-panel nn-map', role: 'dialog', 'aria-label': 'Map', hidden: true }, h('header', {}, h('h2', {}, 'Where you have been'), closeMap), drawing.el);
 
@@ -125,6 +128,8 @@ export const mount: MountFn = async (root, { signal }) => {
     surface: canvas, signal, stick, knob, sensitivity: () => sensitivity, blocked: () => view !== 'walk',
     onLock(locked) {
       ui.classList.toggle('is-locked', locked);
+      // The browser may grant the mouse after a panel has opened.
+      if (locked && view !== 'walk') document.exitPointerLock();
       // Esc, or switching away, lets go of the mouse: treat that as a pause.
       if (!locked && view === 'walk') show('menu');
     },
@@ -203,6 +208,7 @@ export const mount: MountFn = async (root, { signal }) => {
     ui.dataset.view = v;
     if (v !== 'walk' && document.pointerLockElement) document.exitPointerLock();
     sound.setPaused(v === 'menu' || v === 'title');
+    if (v === 'map') hints.update(save);
     if (v === 'map') drawing.draw(save, { day: world.day, x: player.x, z: player.z, yaw: player.yaw });
     if (v === 'end') ending();
     if (v === 'walk') {
@@ -405,6 +411,7 @@ export const mount: MountFn = async (root, { signal }) => {
     if (world.day === 1 && Math.abs(x - START.x) > 90 && save.metres > 60) once('sun', x > START.x ? 'Later here. The sun has not moved. You have.' : 'Earlier here. The sun has not moved. You have.');
     if (player.on === 'shadow') once('shadow', 'It holds.', 4);
     if (colossus.seen) once('other', 'That one is wearing your shadow.');
+    if (world.day < 2 && Math.abs(z) > 398) once('edge', 'A day is only this wide.', 5);
     if (world.day === 0 && x < 2330) once('sea', 'Yesterday was the sea. It will carry you.');
     if (world.day === 2 && x > 40 && x < 400) {
       const f = player.yaw, ax = x - Math.sin(f) * 14, az = z - Math.cos(f) * 14;
