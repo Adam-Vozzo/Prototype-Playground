@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Map as MapIcon, Pause, RotateCcw, Undo2, Volume2, VolumeX, X, type IconNode } from 'lucide';
+import { ArrowLeft, ArrowRight, Download, Map as MapIcon, Pause, RotateCcw, Undo2, Volume2, VolumeX, X, type IconNode } from 'lucide';
 import { WebGLRenderer, LinearSRGBColorSpace } from 'three';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
@@ -83,6 +83,7 @@ export const mount: MountFn = async (root, { signal }) => {
     h('h2', {}, 'Paused'), resumeBtn, button('Open the map', MapIcon, '', () => show('map')), soundBtn,
     h('label', { class: 'nn-slide', for: 'nn-look' }, h('span', {}, 'Look speed'), look),
     button('Start over', RotateCcw, 'nn-quiet', () => startOver()),
+    h('a', { class: 'nn-btn nn-quiet', href: '#/' }, icon(ArrowLeft, 18), h('span', {}, 'Back to the library')),
     h('p', { class: 'nn-keys' }, coarse ? 'Left thumb walks, right thumb looks.' : 'WASD or arrows walk. Mouse looks. Shift runs. M opens the map. Esc lets go of the mouse.'));
 
   const sound = createSound(signal);
@@ -206,6 +207,8 @@ export const mount: MountFn = async (root, { signal }) => {
     for (const [k, el] of Object.entries(panels)) if (el) el.hidden = k !== v && !(el === hud && (v === 'menu' || v === 'map'));
     hud.inert = v !== 'walk';
     ui.dataset.view = v;
+    // Out in the world there is only the world. Pause has its own way back to the library.
+    ui.toggleAttribute('data-bare', v === 'walk' || v === 'menu' || v === 'map');
     if (v !== 'walk' && document.pointerLockElement) document.exitPointerLock();
     sound.setPaused(v === 'menu' || v === 'title');
     if (v === 'map') hints.update(save);
