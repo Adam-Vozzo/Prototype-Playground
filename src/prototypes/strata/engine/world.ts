@@ -36,6 +36,8 @@ export interface Placed {
   w: number; // cells
   h: number;
   v: number; // variant seed
+  /** It grew here and was kept, so it still shares its spot with the neighbours it grew beside. */
+  grown?: boolean;
 }
 
 /** A strung thing between two points. */
@@ -72,7 +74,9 @@ export interface Recipe {
   dress: number;
   mass: [Uint8Array, Uint8Array, Uint8Array]; // per band, per cell: 0 air, else material index + 1
   reroll: [Uint8Array, Uint8Array, Uint8Array]; // per cell local rerolls ("Again: here")
-  grow: Uint8Array[]; // GROW.length × 3 bands, 0..15 painted on top of the mood sliders
+  /** Where pieces have been carved away. Holds the id that was next at the time, so later pieces still show. */
+  cut: [Uint16Array, Uint16Array, Uint16Array];
+  grow: Int8Array[]; // GROW.length × 3 bands, -15..15 painted on top of the mood sliders
   pieces: Placed[];
   strung: Strung[];
   gone: number[]; // ids of generated things that must not come back
@@ -83,6 +87,7 @@ export interface Recipe {
 export const cellIndex = (x: number, y: number) => y * GW + x;
 export const grid = () => new Uint8Array(GW * GH);
 export const bands = (): [Uint8Array, Uint8Array, Uint8Array] => [grid(), grid(), grid()];
+export const cuts = (): Recipe['cut'] => [0, 1, 2].map(() => new Uint16Array(GW * GH)) as Recipe['cut'];
 export const growAt = (r: Recipe, kind: number, band: number) => r.grow[kind * 3 + band];
 
 export function cloneRecipe(r: Recipe): Recipe {
@@ -90,6 +95,7 @@ export function cloneRecipe(r: Recipe): Recipe {
     ...r,
     mass: r.mass.map((g) => g.slice()) as Recipe['mass'],
     reroll: r.reroll.map((g) => g.slice()) as Recipe['reroll'],
+    cut: r.cut.map((g) => g.slice()) as Recipe['cut'],
     grow: r.grow.map((g) => g.slice()),
     pieces: r.pieces.map((p) => ({ ...p })),
     strung: r.strung.map((p) => ({ ...p })),

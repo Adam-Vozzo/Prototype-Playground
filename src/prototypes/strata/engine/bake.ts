@@ -2,12 +2,12 @@
 // must match byte for byte, so every stage either draws inside a declared reach or reads one.
 import { context, type Ctx } from './context.ts';
 import { GROUP, MASS_REACH, paintMass } from './materials.ts';
-import { drawPiece } from './pieces.ts';
+import { drawPiece, pieceBox } from './pieces.ts';
 import { drawPlant } from './plants.ts';
 import { plan, type Item } from './plan.ts';
 import { hash, noise, unit } from './rng.ts';
 import { A, AUTO, FLAT, HARD, SHADE, SOFT, Vox, finish, paint } from './vox.ts';
-import { BAND, CELL as C, FULL, GH, GROW, GW, rectClip, rectGrow, rectHit, rectUnion, type Recipe, type Rect } from './world.ts';
+import { BAND, CELL as C, FULL, GH, GROW, GW, rectClip, rectGrow, rectHit, rectUnion, type Placed, type Recipe, type Rect } from './world.ts';
 
 const WEAR = 4; // erosion looks this far for an edge
 const HANG = 46; // longest root, drip or stain, downward
@@ -22,12 +22,32 @@ export function bakeRect(r: Recipe, items: readonly Item[], rect: Rect, c: Ctx =
   const win = rectGrow(want, PAD.l, PAD.t, PAD.r, PAD.b);
   const v = new Vox(win.x, win.y, win.w, win.h);
   for (let band = 2; band >= 0; band--) paintMass(v, c, band);
-  for (const i of items) if (i.piece && rectHit(i.box, win)) drawPiece(v, i.piece, c);
+  for (const i of items) if (i.piece && rectHit(i.box, win)) uncut(v, r, i.piece, () => drawPiece(v, i.piece!, c));
   wear(v, c);
   under(v, c);
   for (const i of items) if (i.plant && rectHit(i.box, win)) drawPlant(v, i.plant);
   over(v, c);
   return finish(v, want);
+}
+
+/** Draw a piece, then put back whatever was under the parts of it that have been carved away since. */
+function uncut(v: Vox, r: Recipe, p: Placed, draw: () => void): void {
+  // Generated pieces (id 0) are removed whole when carved, so only owned ones can have holes in them.
+  if (!p.id) return draw();
+  const cut = r.cut[p.band];
+  const box = pieceBox(p);
+  const saved: { x: number; y: number; a: Uint8Array; b: Uint8Array }[] = [];
+  const x0 = Math.max(0, Math.floor(box.x / C));
+  const y0 = Math.max(0, Math.floor(box.y / C));
+  for (let cy = y0; cy < GH && cy * C < box.y + box.h; cy++)
+    for (let cx = x0; cx < GW && cx * C < box.x + box.w; cx++) {
+      const at = cut[cy * GW + cx];
+      if (!at || p.id >= at) continue; // placed after the cut was made
+      const q = { x: cx * C, y: cy * C, ...v.copy(cx * C, cy * C, C, C) };
+      if (q.a.length) saved.push(q);
+    }
+  draw();
+  for (const q of saved) v.paste(q.x, q.y, C, C, q.a, q.b);
 }
 
 /** Eats at outlines and pits faces. Reads a frozen copy, so the order pixels are visited in doesn't matter. */
@@ -190,7 +210,7 @@ export function changed(a: Recipe, ai: readonly Item[], b: Recipe, bi: readonly 
   for (let band = 0; band < 3; band++) {
     let x0 = GW, y0 = GH, x1 = -1, y1 = -1;
     for (let i = 0; i < GW * GH; i++) {
-      if (a.mass[band][i] === b.mass[band][i] && a.reroll[band][i] === b.reroll[band][i]) continue;
+      if (a.mass[band][i] === b.mass[band][i] && a.reroll[band][i] === b.reroll[band][i] && a.cut[band][i] === b.cut[band][i]) continue;
       const x = i % GW;
       const y = (i / GW) | 0;
       if (x < x0) x0 = x;

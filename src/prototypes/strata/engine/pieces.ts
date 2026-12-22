@@ -523,7 +523,11 @@ export const PIECES: PieceDef[] = [
       const rx = pw / 2 - 2;
       const broken = 0.15 + c.ruin(cx, y) * 0.8;
       const side = R.chance(0.5) ? 1 : -1;
-      const hole = (i: number, j: number) => side * i > rx * (0.9 - broken) - 6 && j < -ry * (0.55 - broken * 0.45) + Math.sin(i * 0.3) * 5;
+// Broken away from one shoulder, along a slanting, snapped edge.
+      const hole = (i: number, j: number) => {
+        const snap = ((((Math.floor(i / 5) * 7 + Math.floor(j / 4) * 13) % 8) + 8) % 8) / 8;
+        return ((side * i) / rx) * 0.85 + (-j / ry) * 0.7 + snap * 0.09 > 1.32 - broken * 0.95;
+      };
       // Panes first, then iron over them.
       const K = 9;
       v.shape(cx, base - wall, rx, ry, z + 5, z + 5, (i, j) => {

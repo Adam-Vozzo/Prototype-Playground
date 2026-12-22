@@ -62,8 +62,8 @@ const stone: Painter = (g) => {
     }
     const face = 1 + (s % 3);
     const shade = unit(s, 2) < 0.16 ? SHADE.deep : unit(s, 2) > 0.9 ? SHADE.pale : 0;
-    const l = g.air(cx - 1, cy) ? (s >> 3) % 3 : 0;
-    const r = g.air(cx + w, cy) ? (s >> 5) % 3 : 0;
+    const l = g.air(cx - 1, cy) ? (s >>> 3) % 3 : 0;
+    const r = g.air(cx + w, cy) ? (s >>> 5) % 3 : 0;
     v.box(x, y, pw, ph, z + 4, z + 9);
     v.box(x + 1 - l, y + 1, pw - 1 + l + r, ph - 1, z + face, z + 9, AUTO, paint(0, 0, shade));
     if (g.air(cx, cy - 1) && unit(s, 4) < 0.45) v.box(x - 2, y - 1, pw + 4, 4, z + 1, z + 9); // coping
@@ -156,7 +156,7 @@ const timber: Painter = (g) => {
         cols |= 1 << i;
         rows |= 1 << j;
       }
-  const bits = (n: number) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1) + ((n >> 3) & 1);
+  const bits = (n: number) => (n & 1) + ((n >>> 1) & 1) + ((n >>> 2) & 1) + ((n >>> 3) & 1);
   const tall = bits(cols) < bits(rows);
   for (let j = 0; j < GROUP; j++)
     for (let i = 0; i < GROUP; i++) {
@@ -172,7 +172,7 @@ const timber: Painter = (g) => {
         const s = tall ? c.dress(band, g.gx + i, 0, 400 + k) : c.dress(band, g.gx, g.gy, 400 + j * 2 + k);
         const e = c.dress(band, cx, cy, 440 + k);
         const jl = lo ? e % 7 : 0;
-        const jh = hi ? (e >> 4) % 7 : 0;
+        const jh = hi ? (e >>> 4) % 7 : 0;
         const board = (a: number, b: number, len: number, t: number, z0: number, p: number) =>
           tall ? v.box(x + b, y + a, t, len, z0, z + 9, AUTO, p) : v.box(x + a, y + b, len, t, z0, z + 9, AUTO, p);
         if ((lo || hi) && unit(e, 3) < c.ruin(x, y) * 0.4) {
@@ -215,15 +215,15 @@ const lattice: Painter = (g) => {
         if (cy % 2 === 0) v.box(x, y, C, 1, q, q, H);
         if (cx % 4 === 0) v.box(x, y, 2, C, q, q + 1, H);
         // Braces span 2 × 2 cells and flip from bay to bay.
-        const bx = cx >> 1;
-        const by = cy >> 1;
+        const bx = cx >>> 1;
+        const by = cy >>> 1;
         const flip = (bx + by + (q > z + 4 ? 1 : 0)) & 1;
         const lost = unit(c.dress(band, bx * 2, by * 2, 500 + flip)) < 0.12 + c.ruin(x, y) * 0.3;
         if (!lost)
           for (let k = 0; k < C; k++) {
             const t = (cx & 1) * C + k;
             const yy = flip ? 19 - t : t;
-            if (yy >> 0 >= (cy & 1) * C && yy < (cy & 1) * C + C) v.box(x + k, by * 20 + yy, 2, 2, q, q, H);
+            if (yy >>> 0 >= (cy & 1) * C && yy < (cy & 1) * C + C) v.box(x + k, by * 20 + yy, 2, 2, q, q, H);
           }
       }
       if (up) v.box(x - 1, y - 1, C + 2, 3, z + 1, z + 9);
@@ -237,7 +237,7 @@ const pipes: Painter = (g) => {
   for (let a = 0; a < GROUP; a++) {
     const q = c.dress(band, g.gx, g.gy, 610 + a);
     const r = 2 + (q % 3);
-    const dz = (q >> 3) % 3;
+    const dz = (q >>> 3) % 3;
     for (let b = 0; b < GROUP; b++) {
       const cx = g.gx + (tall ? a : b);
       const cy = g.gy + (tall ? b : a);
@@ -246,10 +246,10 @@ const pipes: Painter = (g) => {
       const y = cy * C;
       const deep = !g.air(cx - 1, cy) && !g.air(cx + 1, cy) && !g.air(cx, cy - 1) && !g.air(cx, cy + 1);
       if (deep) v.box(x, y, C, C, z + 8, z + 9);
-      const col = paint(0, 0, (q >> 6) % 6 === 0 ? SHADE.rust : 0);
+      const col = paint(0, 0, (q >>> 6) % 6 === 0 ? SHADE.rust : 0);
       if (tall) v.pipeV(x + 5, y, C, r, z + dz, AUTO, col);
       else v.pipeH(x, y + 5, C, r, z + dz, AUTO, col);
-      if (b === (q >> 9) % 4) {
+      if (b === (q >>> 9) % 4) {
         // A flange, and now and then a valve.
         if (tall) v.box(x + 4 - r, y + 3, r * 2 + 3, 3, z + dz, z + dz + r * 2);
         else v.box(x + 3, y + 4 - r, 3, r * 2 + 3, z + dz, z + dz + r * 2);
