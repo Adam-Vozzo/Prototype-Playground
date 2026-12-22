@@ -263,25 +263,25 @@ const zig = (i: number) => (i & 1 ? 1 : -1);
 /** A hanging skirt: rings of stiff folds from the waist down. */
 function hanging(c: Clay, o: NonNullable<Look['skirt']>, she: boolean, seed: number, J: Record<Joint, M>): void {
   // Cloth lies on the legs instead of letting them through.
-  const legs = (['L', 'R'] as const).flatMap((s) => { const [a, b, d] = [J[`leg${s}`], J[`shin${s}`], J[`foot${s}`]].map((m) => on(m, [0, 0, 0])); return [[a, b, 7.4, 6], [b, d, 6, 5]] as [V3, V3, number, number][]; });
+  const legs = (['L', 'R'] as const).flatMap((s) => { const [a, b, d] = [J[`leg${s}`], J[`shin${s}`], J[`foot${s}`]].map((m) => on(m, [0, 0, 0])); return [[a, b, 8.6, 7], [b, d, 6.6, 5.4]] as [V3, V3, number, number][]; });
   const clear = (p: V3): V3 => {
     let [x, z] = [p[0], p[2]];
-    if (p[1] > -5) return p;
+    if (p[1] > -2) return p;
     for (const [a, b, r0, r1] of legs) {
-      const D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.max(0, Math.min(1, ((x - a[0]) * D[0] + (p[1] - a[1]) * D[1] + (z - a[2]) * D[2]) / (D[0] ** 2 + D[1] ** 2 + D[2] ** 2))), cx = a[0] + D[0] * t, cy = a[1] + D[1] * t, cz = a[2] + D[2] * t, R = r0 + (r1 - r0) * t + 1.4, h = Math.sqrt(Math.max(0, R * R - (p[1] - cy) ** 2));
+      const D = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.max(0, Math.min(1, ((x - a[0]) * D[0] + (p[1] - a[1]) * D[1] + (z - a[2]) * D[2]) / (D[0] ** 2 + D[1] ** 2 + D[2] ** 2))), cx = a[0] + D[0] * t, cy = a[1] + D[1] * t, cz = a[2] + D[2] * t, R = r0 + (r1 - r0) * t + 1.8, h = Math.sqrt(Math.max(0, R * R - (p[1] - cy) ** 2));
       // Only outward: away from the middle of the skirt.
       const ox = p[0], oz = p[2], L = Math.hypot(ox, oz) || 1, ux = ox / L, uz = oz / L, along = (cx - x) * ux + (cz - z) * uz, off = Math.hypot((cx - x) - along * ux, (cz - z) - along * uz);
       if (h > off) { const push = along + Math.sqrt(h * h - off * off); if (push > 0) { x += ux * push; z += uz * push; } }
     }
     return [x, p[1], z];
   };
-  const { len, folds = 9, flare = 1, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = folds * 2, k = len / 60;
+  const spread = Math.max(...legs.map(([a, b]) => Math.hypot(b[0] - a[0], b[2] - a[2]))), { len, folds = 9, flare = 1, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = folds * 2, k = len / 60, rows = spread > 7 ? 6 : 3;
   const R = [[she ? 7.5 : 8.7, 6.9], [she ? 10.8 : 10, 8.2], [10.6 + 3 * k * flare, 8.6 + 2.8 * k * flare], [11 + 6 * k * flare, 9 + 5.4 * k * flare]];
   c.sheet(facet((u, v) => {
     const i = Math.round(u * n) % n, a = (u * 2 + 0.5 / folds) * Math.PI, w = v * 3, q = Math.min(2, Math.floor(w)), t = w - q, rx = R[q][0] + (R[q + 1][0] - R[q][0]) * t, rz = R[q][1] + (R[q + 1][1] - R[q][1]) * t;
     const f = 1 + zig(i) * (0.05 + 0.15 * v) * (0.75 + 0.45 * Math.sin(i * 2.7 + seed)), y = 5.4 - (len + 5.4) * v;
     return clear([Math.sin(a) * rx * f + hem[0] * v * v, y - (1 - Math.abs(Math.sin(i * 1.7 + seed))) * 1.6 * v, Math.cos(a) * rz * f + hem[1] * v * v]);
-  }, n, 3), 1.2, (u, v, side) => (side > 0 ? lining : trim !== undefined && v > 1 - 3.4 / len ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color));
+  }, n, rows), 1.2, (u, v, side) => (side > 0 ? lining : trim !== undefined && v > 1 - 3.4 / len ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color));
 }
 /** A lap: the skirt of someone seated, drawn over both knees, sagging between them and falling to the floor. */
 function lap(c: Clay, o: NonNullable<Look['skirt']>, J: Record<Joint, M>): void {
@@ -422,6 +422,16 @@ export function idle(r: Rig, n: string, t: number, o: { calm?: number; phase?: n
   for (const s of ['L', 'R']) r.turn(`${n}.arm${s}`, 0.9 * wave(t, beats, phase - 0.08) * calm, 0, (s === 'L' ? 0.8 : -0.8) * b * calm);
   if (o.mood !== 'sleep') { const shut = blinks.some((a) => Math.abs(((t + phase + 1) % 1) - a) < 0.014); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); }
 }
+
+/** Show a person in another pose: call each frame after `idle` with the pose they were built in and the one wanted now (from `reach`, or your own). */
+export function strike(r: Rig, n: string, built: Pose, now: Pose): void {
+  for (const j of new Set([...Object.keys(built), ...Object.keys(now)]) as Set<Joint>) {
+    const a = built[j] ?? [0, 0, 0], b = now[j] ?? [0, 0, 0], d = [0, 1, 2].map((i) => ((b[i] - a[i] + 540) % 360) - 180);
+    if (d.some((v) => Math.abs(v) > 0.01)) r.turn(`${n}.${j}`, d[0], d[1], d[2]);
+  }
+}
+/** Between two poses, t = 0…1. */
+export const blend = (a: Pose, b: Pose, t: number): Pose => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)]) as Set<Joint>].map((j) => { const p = a[j] ?? [0, 0, 0], q = b[j] ?? [0, 0, 0]; return [j, [0, 1, 2].map((i) => p[i] + (((q[i] - p[i] + 540) % 360) - 180) * t)]; })) as Pose;
 
 export const POSES = {
   stand: { armL: [6, 0, 8], foreL: [-16, 0, 0], armR: [6, 0, -8], foreR: [-16, 0, 0], legL: [0, 0, 3], legR: [0, 0, -3], footL: [0, 14, 0], footR: [0, -14, 0] },
