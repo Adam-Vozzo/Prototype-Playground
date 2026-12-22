@@ -14,38 +14,38 @@ import { birds, cloud, flapBirds, tuft, windTree } from '../../models/nature';
 const P = 900, LAPS = 5, STRIDES = 8, DRAWINGS = STRIDES * 6;
 const ROAD = P * LAPS, FAR = 1500;
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** Level where he rides, then the moor heaves up behind him and falls away. */
-const moor = (x: number, z: number) => 5 + 5 * loopNoise(x, z, P, 190) + smooth(-70, -240, z) * (66 * loopNoise(x, z * 0.8, P, 230) - 14) - Math.max(0, -z - 330) * 0.5;
-const redLand = (x: number, z: number) => -70 + 150 * loopNoise(x, z * 0.7, FAR, 330) * smooth(-560, -900, z);
+/** The crest of a hill: level where he rides, with low swells behind, then it drops away and leaves him against the sky. */
+const moor = (x: number, z: number) => 5 + 5 * loopNoise(x, z, P, 190) + smooth(-50, -190, z) * (40 * loopNoise(x, z * 0.8, P, 230) - 16) - Math.max(0, -z - 170) * 0.42;
+const redLand = (x: number, z: number) => -190 + 190 * loopNoise(x, z * 0.7, FAR, 330) * smooth(-560, -900, z);
 /** What goes by: [name, where along the road at the start of the loop, depth, size]. Each passes once per loop. */
 const TREES = [['t0', -96, -120, 1.1], ['t1', -64, -190, 0.95], ['t2', -1250, -230, 0.9], ['t3', -1340, -160, 1.05], ['t4', -2200, -210, 1], ['t5', -3150, -140, 1.1], ['t6', -3230, -240, 0.85]] as const;
 /** Clumps of dry grass along the near side of the road. */
-const TUFTS = [[-60, 96, 1], [310, 60, 0.8], [900, 120, 1.2], [1350, 70, 0.9], [1900, 130, 1.1], [2600, 84, 1], [3100, 118, 1.2], [3700, 66, 0.8]] as const;
-const CLOUDS = [[-150, 268, -420, 430, 3], [190, 196, -520, 470, 6], [-230, 96, -640, 420, 11], [420, 60, -720, 420, 14]] as const;
+const TUFTS = [[-60, 96, 1], [150, -70, 1.1], [310, 80, 0.8], [620, -90, 1.3], [900, 120, 1.2], [1130, -60, 1], [1350, 84, 0.9], [1620, -100, 1.3], [1900, 130, 1.1], [2240, -76, 1.2], [2600, 88, 1], [2860, -96, 1.3], [3100, 118, 1.2], [3420, -64, 1], [3700, 82, 0.8], [4120, -88, 1.2]] as const;
+const CLOUDS = [[-150, 268, -420, 430, 3], [190, 196, -520, 470, 6], [-250, 128, -640, 420, 11], [470, 236, -720, 420, 14]] as const;
 /** [time, arm, side, blade, lean] added to the raised pose. */
 const SWORD = [[0, 0, 0, 27, 0], [0.42, 0, 0, 27, 0], [0.5, -30, 0, -6, -10], [0.541, -34, 0, -14, -13], [0.583, 34, 0, 60, 14], [0.625, 6, 0, 44, 9], [0.8, 8, 0, 46, 8], [0.93, 0, 0, 27, 0]];
 /** The blow, as seen from his shoulder: where the tip comes from, where it gets to, how much of the blade leaves a mark. */
-const CUTS = [[[110, 86], [-20, 180], 0.34], [[-20, 180], [-172, 86], 0.3], [[-58, 184], [-146, 112], 0.07]] as const;
+const CUTS = [[[108, 76], [-21, 180], 0.34], [[-21, 180], [-180, 87], 0.3], [[-58, 186], [-149, 111], 0.07]] as const;
 /** Where something has got to on a stretch of `length`, given where it began. */
 const pass = (t: number, from: number, length: number) => ((((from + t * length) + length * 0.62) % length) + length) % length - length * 0.62;
 
 export default defineScene({
   loop: 6,
   build(k) {
-    k.tilt(9);
+    k.tilt(2);
     k.hold(DRAWINGS);
     k.sky({ stops: [[-0.4, 0xe9efe4], [-0.14, 0xc9e4e6], [0.04, 0x9ad2e4], [0.3, 0x6fbbd9], [0.7, 0x55a5cb]] });
     k.light({ dir: [-0.66, 0.66, 0.36], tones: 'day', ink: 0.55, area: { r: 270, at: [40, 90, -20] }, fog: { color: 0xc4dbe2, near: 700, far: 2600, max: 0.5 } });
-    k.world({ eye: [-160, 196, 454], at: [14, 184, 34], fit: [268, 344], yaw: 40, pitch: [-10, 34] });
+    k.world({ eye: [-150, 92, 454], at: [14, 178, 34], fit: [268, 344], yaw: 40, pitch: [-4, 34] });
 
     // Ochre moor: broad flat patches of dry grass, and a few strokes combed by the wind.
     k.land({
       rect: [-1100 - P, -460, 1300, 330], cell: 12, texel: 1, scroll: { period: P, laps: LAPS }, height: moor,
       color: (x, z) => {
         const X = ((x % P) + P) % P, cx = Math.floor(X / 30), cz = Math.floor(z / 14), a = hash(cx, cz), u = X - cx * 30 - 3 - 8 * hash(cz, cx + 3), v = z - cz * 14 - 3 - 6 * hash(cx + 5, cz);
-        if (a > 0.8 && u > 0 && u < 3 + 8 * hash(cx, cz + 9) && v > 0 && v < 1.3) return 0xb06a34;
+        if (a > 0.8 && u > 0 && u < 3 + 8 * hash(cx, cz + 9) && v > 0 && v < 1.3) return 0x8a4c2c;
         const n = loopNoise(x, z * 2.4, P, 210);
-        return n > 0.6 ? 0xf0cf62 : n > 0.36 ? 0xe2ab4a : 0xcb8440;
+        return n > 0.7 ? 0xefc95e : n > 0.44 ? 0xd9973f : 0xb8703a;
       },
     });
     // Dark red land beyond.
@@ -53,12 +53,15 @@ export default defineScene({
 
     for (const [i, [x, y, z, w, seed]] of CLOUDS.entries()) cloud(k, `c${i}`, { kind: 'torn', at: [x, y, z], w, seed, rot: [0, 0, 13] });
 
+    // One more, high up: seen on tall screens and when looking up.
+    k.copy('c4', 'c1', { at: [170, 560, -600], rot: [0, 0, 13] });
+
     // Thin black trees going by, bent flat by the same wind.
     windTree(k, 't0', { h: 118, bend: 0.75, flip: true });
     windTree(k, 't1', { h: 104, bend: 0.95, seed: 2, flip: true });
     TREES.forEach(([n, , , s], i) => { if (i > 1) k.copy(n, i % 2 ? 't1' : 't0', { scale: s, group: n }); });
     TUFTS.forEach(([, , s], i) => { if (i) k.copy(`g${i}`, 'g0', { scale: s, group: 'g0' }); else tuft(k, 'g0', { h: 26, flip: true }); });
-    birds(k, 'b', { at: [78, 306, -150], size: 22, spread: [90, 60, 40], n: 6, seed: 3, heading: 130, rot: [28, 0, 0], ink: false });
+    birds(k, 'b', { at: [118, 322, -150], size: 22, spread: [90, 60, 40], n: 6, seed: 3, heading: 130, rot: [28, 0, 0], ink: false });
 
     // Far enough forward that his sword is always in front of the frame it breaks.
     k.pivot('ride', { at: [74, 13, 34], rot: [0, 180, 0], scale: 1.42 });
@@ -75,7 +78,7 @@ export default defineScene({
     });
 
     // What the hooves throw up, and the wind made visible.
-    for (const [x, z, at] of [[70, 52, 0.55], [180, 26, 0.1]]) k.trail({ from: [x, 6, z], velocity: [250, 6, 0], count: 24, life: 0.75, pulse: [1, at], size: 18, spread: [4, 2, 10], shade: 0.7, colors: [0xefd48c] });
+    for (const [x, z, at] of [[70, 52, 0.55], [180, 26, 0.1]]) k.trail({ from: [x, 6, z], velocity: [250, 6, 0], count: 24, life: 0.75, pulse: [1, at], size: 13, spread: [4, 2, 9], shade: 0.7, colors: [0xc98f58] });
     k.particles({ count: 14, colors: [0x6e4630, 0xb98a44], center: [150, 26, 4], box: [260, 60, 70], velocity: [330, 0, 0], size: 2.4, sway: 6 });
     k.particles({ count: 12, colors: [0xffffff], center: [0, 190, 40], box: [1100, 300, 220], velocity: [900, 0, 0], size: 0.9, stretch: 60 });
   },

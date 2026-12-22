@@ -184,8 +184,8 @@ export function strain(r: Rig, n: string, t: number, beats: number): void {
 }
 
 export const CHARGE: Pose = {
-  body: [24, 0, 0], head: [-16, 6, 0], armR: [-138, 0, -12], foreR: [-10, 0, 0], handR: [6, 0, 4],
-  armL: [-26, 0, 12], foreL: [-62, 0, -14], handL: [0, 0, 0],
+  body: [33, 0, 0], head: [-25, 6, 0], armR: [-149, 0, -12], foreR: [-10, 0, 0], handR: [6, 0, 4],
+  armL: [-34, 0, 12], foreL: [-62, 0, -14], handL: [0, 0, 0],
   legL: [-52, 0, 26], shinL: [44, 0, -12], footL: [4, 0, 0], legR: [-52, 0, -26], shinR: [44, 0, 12], footR: [4, 0, 0],
 };
 export const studio = defineScene({ loop: 4, build(k) {
