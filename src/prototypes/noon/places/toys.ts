@@ -82,7 +82,8 @@ export const harp: PlaceSpec = {
     rods.computeBoundingSphere();
     b.add(rods, m);
     const side = new Array<number>(N).fill(0);
-    let answer = -1;
+    /** How far through its answer the harp is, counted in rods; null when it has nothing to say. */
+    let answer: number | null = null;
     const ring = (i: number, time: number, loud: number) => {
       attr.setX(i, time);
       attr.needsUpdate = true;
@@ -93,11 +94,11 @@ export const harp: PlaceSpec = {
     return {
       update(f) {
         // Ring them all in one go and it plays the whole thing back to you.
-        if (answer !== -1) {
+        if (answer !== null) {
           const was = Math.floor(answer);
           answer += f.dt * 7.5;
           for (let i = Math.max(0, was); i < Math.floor(answer) && i < N * 2 - 1; i++) ring(i < N ? N - 1 - i : i - N + 1, f.time, 0.7);
-          if (answer > N * 2) answer = -1;
+          if (answer > N * 2) answer = null;
         }
         if (f.sun.y < 0.015) return;
         // Your shadow as a line on the ground: from the feet, away from the sun.
@@ -106,9 +107,9 @@ export const harp: PlaceSpec = {
           const wx = HX - f.x, wz = zs[i] - f.z, along = wx * dx + wz * dz, off = wx * dz - wz * dx;
           const now = along > 0 && along < len * Math.hypot(dx, dz) + 0.4 && Math.abs(off) < 3 ? Math.sign(off) || 1 : 0;
           if (now && side[i] && now !== side[i]) {
-            if (answer < 0) ring(i, f.time, 1);
+            if (answer === null || answer < 0) ring(i, f.time, 1);
             rung[i] = f.time;
-            if (answer < 0 && f.time - Math.min(...rung) < 26) {
+            if (answer === null && f.time - Math.min(...rung) < 26) {
               answer = -7;
               rung.fill(-99);
             }

@@ -330,7 +330,7 @@ export class Engine {
       this.to(low.g.gain, 0.022 + 0.02 * s(0.23, 1), 0.5);
       this.to(mid.f.frequency, 760 + 520 * s(0.29), 0.4, 0.02);
       this.to(mid.g.gain, 0.03 + 0.07 * s(0.29) * s(0.13, 2), 0.4);
-      const whistle = hz(hourAt(f.x).tonic % 12 + 84);
+      const whistle = hz(hourAt(f.hour * 100).tonic % 12 + 84);
       this.to(high.f.frequency, whistle * (1 + 0.006 * Math.sin(t * 1.3)), 0.6, 0.002);
       this.to(high.f.Q, 26, 0.5);
       this.to(high.g.gain, 0.05 + 0.13 * s(0.37, 1) * s(0.17), 0.6);
@@ -345,7 +345,7 @@ export class Engine {
     // Drops, yesterday.
     if (f.day === 0 && t > this.drip) {
       this.drip = t + 0.4 + Math.random() * 2.2;
-      const h0 = hourAt(f.x), m = h0.tonic + h0.scale[Math.floor(Math.random() * 5)];
+      const h0 = hourAt(f.hour * 100), m = h0.tonic + h0.scale[Math.floor(Math.random() * 5)];
       this.fire(this.noiseBuf('~drip'), 0.75 * 2 ** ((((m % 12) - 9) / 12)), { gain: 0.025 + Math.random() * 0.03, pan: Math.random() * 1.6 - 0.8, wet: 0.8 });
     }
   }
@@ -353,16 +353,17 @@ export class Engine {
   // ---------------------------------------------------------------- the tune
   /** How much of a voice the land here has, 0–1. */
   presence(x: number): number {
-    let p = clamp((this.found.size - 4) / 9, 0, 1) * 0.75;
+    let p = clamp((this.found.size - 1) / 12, 0, 1) * 0.75;
     for (const id of this.found) p = Math.max(p, 1 - smooth(SPAN * 0.6, SPAN + 6, away(x, momentById.get(id)?.hour ?? 0)));
     return p;
   }
   private walk(f: SoundFrame) {
-    const from = this.x, to = f.x;
+    // By the hour, not the place: once the sun is loose the music goes with it, and plays while you stand still.
+    const from = this.x, to = f.hour * 100;
     this.x = to;
     if (Number.isNaN(from) || f.day === 3 || from === to || Math.abs(to - from) > 4) return;
     const t = this.ctx.currentTime, a = Math.min(from, to), b = Math.max(from, to), n = f.found.length;
-    const east = Math.sin(f.yaw), here = this.presence(to), hush = 1 - this.things.door(f).k, back = this.things.echo(f);
+    const east = Math.sin(f.yaw), here = this.presence(to), quick = (b - a) / Math.max(f.dt, 1e-3) > 9.4, hush = 1 - this.things.door(f).k, back = this.things.echo(f);
     let lo = 0, hi = this.notes.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
@@ -371,12 +372,17 @@ export class Engine {
     }
     for (let i = lo; i < this.notes.length && this.notes[i].x <= b; i++) {
       const q = this.notes[i];
-      if (t - q.last < 0.35) continue;
+      if (t - q.last < 0.35 || (q.spare && quick)) continue;
       let g = q.gain;
-      if (!q.of) g *= q.bare ? lerp(0.24, 0.85, here) : here < 0.12 ? 0 : 0.85 * here;
+      if (!q.of) g *= q.bare ? lerp(0.24, 0.85, here) : here < 0.09 ? 0 : 0.85 * here;
       else if (q.of === 'bass') g *= here * clamp(0.35 + n / 9, 0, 1);
       else if (q.of === 'sky') g *= clamp((n - 6) / 6, 0, 1);
-      else if (!this.found.has(q.of)) continue;
+      else if (q.of === 'gap') {
+        // Only where no place is already playing.
+        let busy = 0;
+        for (const id of this.found) busy = Math.max(busy, 1 - smooth(SPAN * 0.45, SPAN * 0.85, away(q.x, momentById.get(id)?.hour ?? 0)));
+        g *= clamp((n - 5) / 7, 0, 1) * (1 - busy);
+      } else if (!this.found.has(q.of)) continue;
       else g *= 1 - smooth(SPAN * 0.62, SPAN + 2, away(q.x, momentById.get(q.of)!.hour));
       g *= hush;
       if (g < 0.01) continue;

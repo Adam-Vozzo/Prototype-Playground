@@ -391,7 +391,28 @@ function paintRings(g: G, layer: HTMLCanvasElement, cx: number, cy: number, R: n
     g.lineWidth = (i % 6 ? 1.2 : 2.6) * Math.max(0.6, u);
     line(g, cx + s * 648 * u, cy + k * 648 * u, cx + s * out, cy + k * out);
   }
-  for (const [d, r0, w] of [[0, 128, 150], [1, 296, 176], [2, 490, 150]]) paintBand(g, layer, ringBand(d, cx, cy, r0 * u, w * u, Math.max(9, 19 * u)), save, { reach: 62, line: Math.max(1, 2.4 * u) });
+  const bands = [[128, 150], [296, 176], [490, 150]].map(([r0, w], d) => ringBand(d, cx, cy, r0 * u, w * u, Math.max(9, 19 * u)));
+  for (const b of bands) paintBand(g, layer, b, save, { reach: 62, line: Math.max(1, 2.4 * u) });
+  // What is still to be found is an empty circle, at its hour and on its day.
+  for (const m of MOMENTS) {
+    if (save.found.some((f) => f.id === m.id)) continue;
+    const day = homeDay(m.id), p = PLACES.find((q) => q.id === m.id), b = bands[day], met = p && save.seen.includes(`${day}:${m.id}`);
+    const [x, y] = b.spot(met ? p.x : m.hour * 100, met ? p.z : 0), r = b.sign * (met ? 1.34 : 0.92);
+    g.save();
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    if (!met) {
+      g.globalAlpha = 0.72;
+      g.fillStyle = PAPER;
+      g.fill();
+      g.globalAlpha = 1;
+    }
+    g.setLineDash([r * 0.42, r * 0.36]);
+    g.lineWidth = Math.max(1, 2.2 * u);
+    g.strokeStyle = INK;
+    g.stroke();
+    g.restore();
+  }
   // In the middle, a day cut in two: noon above, night below.
   g.fillStyle = paletteCss(1, 'mid', 12);
   g.beginPath();
@@ -427,7 +448,7 @@ export function createDrawing(signal: AbortSignal, go: (momentId: string) => voi
     const [save, at] = last;
     const box = el.parentElement!.getBoundingClientRect();
     if (el.closest('.nn-end')) {
-      const S = Math.min(el.clientWidth, Math.max(300, innerHeight * 0.6)), dpr = Math.min(3, devicePixelRatio || 1);
+      const S = Math.min(el.clientWidth, Math.max(300, innerHeight * 0.54)), dpr = Math.min(3, devicePixelRatio || 1);
       sheet.style.width = sheet.style.height = `${S}px`;
       canvas.width = canvas.height = layer.width = layer.height = Math.round(S * dpr);
       const g = canvas.getContext('2d')!;

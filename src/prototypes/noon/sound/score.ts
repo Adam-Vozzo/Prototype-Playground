@@ -97,6 +97,8 @@ export interface Note {
   of: string;
   /** Part of the little an empty land still plays. */
   bare: boolean;
+  /** Left out when you run, so a run is not a gabble. */
+  spare: boolean;
   /** Played at most this often. */
   last: number;
 }
@@ -111,9 +113,9 @@ export const away = (x: number, hour: number) => {
 /** Every note in a day, west to east. */
 export function layOut(): Note[] {
   const out: Note[] = [];
-  const add = (x: number, midi: number, inst: Inst, gain: number, wet: number, of: string, bare = false) => {
+  const add = (x: number, midi: number, inst: Inst, gain: number, wet: number, of: string, bare = false, spare = false) => {
     const at = ((x % ROUND) + ROUND) % ROUND;
-    out.push({ x: at, midi, inst, gain, wet, of, bare, side: out.length % 2 ? 14 : -14, last: -9 });
+    out.push({ x: at, midi, inst, gain, wet, of, bare, spare, side: out.length % 2 ? 14 : -14, last: -9 });
   };
   HOURS.forEach((h, i) => {
     h.tune.split(' ').forEach((t, s) => {
@@ -126,13 +128,17 @@ export function layOut(): Note[] {
     ["1' . 3' .", "4 . 2' .", "3' . 1' .", "5 . 4 ."][i % 4].split(' ').forEach((t, s) => {
       for (const m of pitch(t, h)) add(i * 100 - 50 + (s * 4 + 2.75) * STEP, m, 'choir', 0.26, 0.8, 'sky');
     });
+    // And, late on, something quick between the places, so the last gaps in the day close.
+    ["1, . 3, 4, . 1 . 4,", "1 . 4, 5, . 3, . 1,", "4, . 1 3 . 4 . 1", "1, 4, . 1 . 5, . 4,"][i % 4].split(' ').forEach((t, s) => {
+      for (const m of pitch(t, h)) add(i * 100 - 50 + (s * 2 + 1.25) * STEP, m < 48 ? m + 12 : m > 72 ? m - 12 : m, i % 2 ? 'harp' : 'kalimba', 0.4, 0.5, 'gap');
+    });
   });
   for (const m of MOMENTS) {
     for (const l of PARTS[m.id].lines) {
       const pat = l.pat.split(' '), n = Math.floor(SPAN / (l.every * STEP));
       for (let i = -n; i <= n; i++) {
         const t = pat[((i % pat.length) + pat.length) % pat.length], x = m.hour * 100 + (i + 0.02) * l.every * STEP;
-        for (const p of pitch(t, hourAt((x + ROUND) % ROUND))) add(x, p + (l.oct ?? 0) * 12, l.inst, l.gain, l.wet ?? 0.35, m.id);
+        for (const p of pitch(t, hourAt((x + ROUND) % ROUND))) add(x, p + (l.oct ?? 0) * 12, l.inst, l.gain, l.wet ?? 0.35, m.id, false, l.every < 1 && i % 2 !== 0);
       }
     }
   }

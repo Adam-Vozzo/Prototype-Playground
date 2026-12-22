@@ -8,10 +8,10 @@ import { figureKit } from '../figure';
 import { dress, Kit } from '../kit';
 import { mat } from '../materials';
 import { MOMENTS } from '../moments';
-import { clamp, lerp, smooth } from '../time';
+import { clamp, DAY_NAMES, lerp, smooth, wordClock } from '../time';
 import type { PlaceSpec } from '../types';
 
-const W = '#fbf7ee', S = '#efe8dc';
+const W = '#fbf7ee', S = '#efe8dc', PENCIL = '#8b85a3';
 /** How far your shadow has to reach before it can stand. */
 const LONG = 15, H = 2.24;
 /** How close it comes. */
@@ -60,13 +60,31 @@ export const after: PlaceSpec = {
     }))) as Mesh;
     ground.userData.noShadow = true;
 
-    const k = b.kit(), at: { x: number; id: string; sung: boolean }[] = [];
+    const k = b.kit(), at: { x: number; id: string; sung: boolean; z?: number }[] = [];
     found.forEach((m, i) => {
       const x = from + i * gap;
       LEFT[m.id]?.(k, x, i % 2 ? 1 : -1);
       at.push({ x, id: m.id, sung: false });
     });
     if (!k.empty) way.add(new Mesh(k.build(), mat()));
+
+    // Room for everything else: a plot marked out on the paper, with its hour standing in it.
+    const rest = MOMENTS.filter((m) => !b.found(m.id)), free: [number, number][] = [];
+    for (let x = 32; x < end - 26; x += 13) for (const s of [-1, 1]) {
+      const taken = at.some((a, i) => Math.abs(a.x - x) < (a.id === 'midnight' ? 12 : 11) && (a.id === 'midnight' || a.id === 'theatre' || s === (i % 2 ? 1 : -1)));
+      if (!taken) free.push([x, s]);
+    }
+    const plots = b.kit();
+    rest.forEach((m, i) => {
+      const [x, s] = free[Math.floor(((i + 0.5) * free.length) / rest.length)], z = s * (6.2 + (i % 3) * 1.6), r = 3.4;
+      for (let e = 0; e < 4; e++) for (const o of [-2, 0, 2]) {
+        const c = Math.cos((e * Math.PI) / 2), q = Math.sin((e * Math.PI) / 2);
+        plots.box(PENCIL, x + c * r + q * o, 0, z + q * r + c * o, e % 2 ? 1.25 : 0.09, 0.025, e % 2 ? 0.09 : 1.25);
+      }
+      way.add(b.words(`${wordClock(m.hour).replace(' past ', '\npast ').replace(' to ', '\nto ')}${m.day === 0 || m.day === 2 ? `,\n${DAY_NAMES[m.day]}` : ''}`, { x, y: 1.5, z, rot: -Math.PI / 2, size: 0.82, ink: '#4d476b' }));
+      at.push({ x, id: m.id, sung: false, z });
+    });
+    if (!plots.empty) way.add(new Mesh(plots.build(), mat()));
 
     // You, without you.
     const dark = { value: 1 }, flat = { value: 1 };
@@ -111,9 +129,14 @@ export const after: PlaceSpec = {
         f.sun.set(lerp(0.42, -1, low), lerp(0.8, 0.165, low), lerp(0.36, 0.02, low)).normalize();
         if (!told && f.x > 16) {
           told = true;
-          b.say(n ? 'Only what you found is here.' : 'You found nothing, so there is nothing here.');
+          b.say(!rest.length ? 'Everything you found is here.' : n ? 'What you found is here. There is room for the rest.' : 'Nothing is here yet, but there is room for it.');
         }
-        for (const a of at) if (!a.sung && f.x > a.x - 7) {
+        for (const a of at) if (a.z !== undefined) {
+          // An empty plot, if you stand in it, hums a little of what belongs there.
+          const on = Math.abs(f.x - a.x) < 3.4 && Math.abs(f.z - z0 - a.z) < 3.4;
+          if (on && !a.sung) b.sound(`of:${a.id}`, a.x, 1, z0 + a.z, 0.2);
+          a.sung = on;
+        } else if (!a.sung && f.x > a.x - 7) {
           a.sung = true;
           if (f.x < a.x + 12) b.sound(`of:${a.id}`, a.x, 2, z0, 0.42);
         }

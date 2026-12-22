@@ -130,9 +130,9 @@ export class Things {
       {
         id: 'follower', x: 1625, y: 8, z: 310, days: [0, 1], reach: 80, near: 14, east: (x) => clamp(x, 1451, 1799),
         hold: (f) => {
-          const roll = f.x > 1451 && f.x < 1799 ? clamp(Math.abs(f.dHour) / Math.max(f.dt, 1e-3) / 0.07, 0, 1.8) : 0, b = hourAt(f.x).bed[0];
+          const roll = f.x > 1451 && f.x < 1799 ? clamp(Math.abs(f.dHour) / Math.max(f.dt, 1e-3) / 0.07, 0, 1.8) : 0, b = hourAt(f.hour * 100).bed[0];
           this.rolling += (roll - this.rolling) * Math.min(1, f.dt * 4);
-          return { chord: [b, b + 12, b + 19], gain: 0.002 + 0.03 * this.rolling, cut: 260, hiss: [170 + 50 * this.rolling, 0.5 * this.rolling, 1.4 + 2.6 * this.rolling] };
+          return { chord: [b, b + 12, b + 19], gain: 0.002 + 0.012 * this.rolling, cut: 260, hiss: [170 + 50 * this.rolling, 0.2 * this.rolling, 1.4 + 2.6 * this.rolling] };
         },
       },
       // Paper as big as a hill.
@@ -168,7 +168,7 @@ export class Things {
           const w = Math.sin(f.time * 0.24 - Math.atan2(f.x - 2060, f.z + 340)), was = this.sweep;
           this.sweep = w;
           if (was === 0 || Math.sign(was) === Math.sign(w) || Math.abs(w - was) > 0.2) return;
-          const b = hourAt(f.x).bed[0], bus = host.at(2060, 46, -340, 110), g = 0.42 * (1 - smooth(260, 620, d));
+          const b = hourAt(f.hour * 100).bed[0], bus = host.at(2060, 46, -340, 110), g = 0.42 * (1 - smooth(260, 620, d));
           host.note('horn', b, { gain: g, wet: 0.7, bus });
           host.note('horn', b + 7, { gain: g * 0.4, wet: 0.7, bus });
         },
@@ -192,7 +192,7 @@ export class Things {
       ...MOMENTS.filter((m) => STOOD[m.id]).map((m): Thing => ({
         id: `you-${m.id}`, x: STOOD[m.id][0], y: 6, z: STOOD[m.id][1], days: [2], reach: 56, near: 12, when: (f) => f.found.includes(m.id),
         hold: (f, t) => {
-          const b = hourAt(f.x).bed;
+          const b = hourAt(f.hour * 100).bed;
           return { chord: [b[1] + 12, b[2] + 12, b[3] + 12], gain: 0.045 * (0.8 + 0.2 * Math.sin(t * 0.9)), cut: 1300 };
         },
         live: (_, t, d) => {
@@ -200,7 +200,7 @@ export class Things {
           if (d > 24 || this.met.has(m.id)) return;
           this.met.add(m.id);
           const h = hourAt(m.hour * 100), p = PARTS[m.id], bus = host.at(STOOD[m.id][0], 8, STOOD[m.id][1], 20);
-          p.flourish.split(' ').forEach((tok, i) => pitch(tok, h).forEach((n) => host.note('choir', n, { gain: 0.13, wet: 0.7, at: t + 0.2 + i * Math.max(0.24, p.pace), bus })));
+          p.flourish.split(' ').forEach((tok, i) => pitch(tok, h).forEach((n) => host.note('choir', n, { gain: 0.09, wet: 0.7, at: t + 0.2 + i * Math.max(0.24, p.pace), bus })));
         },
       })),
     ];
