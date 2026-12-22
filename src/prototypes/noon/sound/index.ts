@@ -1,5 +1,28 @@
-/** Placeholder until the real thing lands. */
+/**
+ * Sound. The score is laid out on the land (score.ts), so it only moves when you
+ * walk east or west; each moment found gives its hour a part and a bell.
+ *
+ * Names for `b.sound(name, x, y, z, gain?, pitch?)`. Pitch is a speed (1 = as made).
+ *   stone     5.6 s  huge slow grind that ends in a thud
+ *   thud      0.9 s  something heavy landing
+ *   step      0.7 s  one slow heavy footstep
+ *   rise      3.2 s  a rush of air going up        fall      1.5 s  and coming down
+ *   shatter   3.0 s  glass or glazed clay breaking
+ *   creak     1.9 s  old wood under load
+ *   cloth     1.6 s  a few flaps of heavy cloth     curtain   4.6 s  a long one, drawn on rings
+ *   splash    1.8 s  water                          wind      5.0 s  one long gust
+ *   whisper   2.6 s  voices without words           breath    5.2 s  something very large, breathing
+ *   tick      0.2 s  one tick of a clock            clap      0.4 s  a folding seat dropping shut
+ *   applause  6.5 s  hundreds of them               lamp      2.6 s  a lamp coming on
+ *   switch           a thunk and three small notes (the core plays it when any switch ball is touched)
+ *   bloom            a swell and an opening run of notes, in the harmony of the hour
+ *   chime            three glass notes, likewise    chord            a held one    bell   one big bell
+ *   of:<id>          a moment's own phrase (of:dial, of:well …), used at the end
+ * Anything else is ignored.
+ */
+import { createAudio } from '../../../lib/audio';
 import type { Day } from '../time';
+import { Engine } from './engine';
 
 export interface SoundFrame {
   hour: number;
@@ -34,6 +57,63 @@ export interface Sound {
   /** Crossing midnight into another day. */
   cross(day: Day): void;
 }
-export function createSound(_signal: AbortSignal): Sound {
-  return { start() {}, setOn() {}, setPaused() {}, update() {}, play() {}, moment() {}, cross() {} };
+
+export function createSound(signal: AbortSignal): Sound {
+  let ctx: AudioContext | null = null, engine: Engine | null = null;
+  let on = true, paused = false, timer = 0, warmer = 0;
+
+  const audible = () => on && !paused && !document.hidden;
+  /** Fade, and stop the clock once silent so nothing runs in the background. */
+  function settle() {
+    if (!ctx || !engine || signal.aborted) return;
+    clearTimeout(timer);
+    if (audible()) {
+      void ctx.resume();
+      engine.level(1, 0.5);
+    } else {
+      engine.level(0, 0.2);
+      const c = ctx;
+      timer = window.setTimeout(() => !audible() && c.state === 'running' && void c.suspend().catch(() => {}), 360);
+    }
+  }
+  const ready = () => (engine && ctx && ctx.state === 'running' && audible() ? engine : null);
+  document.addEventListener('visibilitychange', settle, { signal });
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    clearTimeout(warmer);
+    engine = null;
+    ctx = null;
+  }, { once: true });
+
+  return {
+    start() {
+      if (signal.aborted) return;
+      if (!ctx) {
+        try {
+          ctx = createAudio(signal);
+          engine = new Engine(ctx);
+        } catch {
+          ctx = engine = null; // no audio here: the world still works
+          return;
+        }
+        const warm = () => {
+          if (engine?.warm()) warmer = window.setTimeout(warm, 24);
+        };
+        warm();
+      }
+      settle();
+    },
+    setOn(v) {
+      on = v;
+      settle();
+    },
+    setPaused(v) {
+      paused = v;
+      settle();
+    },
+    update: (f) => ready()?.update(f),
+    play: (name, x, y, z, gain, pitch) => ready()?.play(name, x, y, z, gain, pitch),
+    moment: (id) => ready()?.moment(id),
+    cross: (day) => ready()?.cross(day),
+  };
 }

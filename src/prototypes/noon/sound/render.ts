@@ -72,27 +72,31 @@ function pluck(out: Float32Array, f: number, bright: number, t60: number, amp = 
   }
   return out;
 }
-/** Slow swelling voice: harmonics shaped by `body(freq)`, with a little vibrato. */
-function sustained(out: Float32Array, f: number, harm: number, body: (hz: number, n: number) => number, env: (t: number) => number, vib = 0.004, spread = 0.002): Float32Array {
-  const len = out.length / RATE;
-  for (let n = 1; n <= harm; n++) {
-    if (f * n > 9000) break;
-    const a = body(f * n, n);
-    if (a < 1e-4) continue;
-    for (const side of [-1, 1]) {
-      let ph = rnd() * TAU;
-      const w = (TAU * f * n * (1 + side * spread)) / RATE, off = rnd() * 0.3;
-      for (let i = 0; i < out.length; i++) {
+/** Slow swelling voice: harmonics shaped by `body(freq)`, two or three players slightly apart, a little vibrato. */
+function sustained(out: Float32Array, f: number, harm: number, body: (hz: number, n: number) => number, env: (u: number) => number, vib = 0.004, spread = 0.002): Float32Array {
+  const T = 2048, tab = new Float32Array(T + 1);
+  for (let n = 1; n <= harm && f * n < 9000; n++) {
+    const a = body(f * n, n), ph = rnd() * TAU;
+    for (let i = 0; i <= T; i++) tab[i] += Math.sin((TAU * n * i) / T + ph) * a;
+  }
+  for (const side of [-1, 0.25, 1.2]) {
+    let ph = rnd() * T, inc = 0, e = 0, de = 0;
+    const off = rnd() * TAU, rate = 4.4 + rnd() * 0.7, w = (T * f * (1 + side * spread)) / RATE;
+    for (let i = 0; i < out.length; i++) {
+      if ((i & 31) === 0) {
         const t = i / RATE;
-        ph += w * (i & 1 ? 1 : 1) * (1 + vib * Math.min(1, t * 1.5) * Math.sin(TAU * 4.7 * t + off));
-        if ((i & 7) === 0) sEnv = env(t / len);
-        out[i] += Math.sin(ph) * a * sEnv * 0.5;
+        inc = w * (1 + vib * Math.min(1, t * 1.2) * Math.sin(TAU * rate * t + off));
+        de = (env(Math.min(1, (i + 32) / out.length)) - e) / 32;
       }
+      e += de;
+      ph += inc;
+      if (ph >= T) ph -= T;
+      const k = ph | 0;
+      out[i] += (tab[k] + (tab[k + 1] - tab[k]) * (ph - k)) * e;
     }
   }
   return out;
 }
-let sEnv = 0;
 const swell = (a: number, r: number) => (u: number) => {
   const v = u < a ? u / a : u > 1 - r ? (1 - u) / r : 1;
   const c = clamp01(v);
@@ -465,16 +469,16 @@ function plash(k: number) {
 }
 
 /** A big soft room: two ears of fading noise that darkens as it goes. */
-export function room(seconds: number): [Float32Array, Float32Array] {
+export function room(seconds: number, rate: number): [Float32Array, Float32Array] {
   const ear = () => {
-    const b = make(seconds);
+    const b = new Float32Array(Math.ceil(seconds * rate));
     let lp = 0;
     for (let i = 0; i < b.length; i++) {
-      const t = i / RATE, u = t / seconds;
-      lp += (hiss() - lp) * (0.62 * (1 - u) ** 2 + 0.05);
+      const t = i / rate, u = t / seconds;
+      lp += (hiss() - lp) * ((0.62 * (1 - u) ** 2 + 0.05) * RATE) / rate;
       b[i] = lp * 10 ** ((-3 * t) / seconds) * Math.min(1, t * 26) * (1 - u) ** 0.4;
     }
-    for (let k = 0; k < 9; k++) b[Math.floor((0.011 + 0.07 * rnd()) * RATE)] += (rnd() - 0.5) * 0.7;
+    for (let k = 0; k < 9; k++) b[Math.floor((0.011 + 0.07 * rnd()) * rate)] += (rnd() - 0.5) * 0.7;
     let e = 0;
     for (const v of b) e += v * v;
     const g = 1 / Math.sqrt(e);

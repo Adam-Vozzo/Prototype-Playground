@@ -82,7 +82,7 @@ export const PARTS: Record<string, { bell: number; lines: Line[]; flourish: stri
   well: { bell: 47, lead: 'drop', pace: 0.3, flourish: "5' 4' 3' 2' 1' 4 1", lines: [{ inst: 'drop', every: 1, pat: "1 . . 4 . 1' . . 3 .", gain: 0.5, wet: 0.95 }, { inst: 'horn', every: 6, pat: '1,, 4,,', gain: 0.6 }] },
   spire: { bell: 50, lead: 'bow', pace: 0.42, flourish: "1, 4, 1 3 4 1'", lines: [{ inst: 'bow', every: 3, pat: "1, 3, 4, 1 5, 4,", gain: 0.62, wet: 0.5 }, { inst: 'harp', every: 1, pat: "1,, 4,, 1, 3, 4, 3,", gain: 0.36 }] },
   crowd: { bell: 52, lead: 'pizz', pace: 0.1, flourish: "1 1 1 3 3 4 4 5 1' 1' 1'", lines: [{ inst: 'pizz', every: 0.5, pat: '1, 1, 4, 1, 3, 1, 4, 5,', gain: 0.6 }, { inst: 'choir', every: 4, pat: "13 24", gain: 0.36, wet: 0.7 }] },
-  theatre: { bell: 53, lead: 'reed', pace: 0.2, flourish: "1 3 4 1' 4 1' 3' 4'", lines: [{ inst: 'pizz', every: 1, pat: '1,, . . 4,, . .', gain: 0.75 }, { inst: 'reed', every: 1, pat: '. 134, 134, . 245, 245,', gain: 0.3 }, { inst: 'box', every: 0.5, pat: "3' . . 4' . 5' 4' . . 3' . . 2' . . 3' . 4' 1' . . . . .", gain: 0.34, wet: 0.5 }] },
+  theatre: { bell: 53, lead: 'reed', pace: 0.2, flourish: "1 3 4 1' 4 1' 3' 4'", lines: [{ inst: 'pizz', every: 1, pat: '1,, . . 4,, . .', gain: 0.75 }, { inst: 'reed', every: 1, pat: ". 134 134 . 24 24", gain: 0.24 }, { inst: 'box', every: 0.5, pat: "3' . . 4' . 5' 4' . . 3' . . 2' . . 3' . 4' 1' . . . . .", gain: 0.34, wet: 0.5 }] },
 };
 
 export interface Note {

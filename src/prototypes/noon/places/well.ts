@@ -33,12 +33,14 @@ export const well: PlaceSpec = {
       return;
     }
     // Lip and lining: bands that count the way down.
-    k.lathe(MILK, X, y, Z, crisp([[R - 0.02, -0.5], [R - 0.02, 0.16], [R + 1.1, 0.16], [R + 1.1, -0.4]]), 96);
+    k.lathe(MILK, X, y, Z, crisp([[R + 1.1, -0.4], [R + 1.1, 0.16], [R - 0.02, 0.16], [R - 0.02, -0.5]]), 96);
     const bands = [SKY, COBALT, MILK, TEAL, NIGHT];
     bands.forEach((c, i) => {
       const h = DEEP / bands.length;
       k.lathe(c, X, y - 0.4 - (i + 1) * h, Z, [[R, h], [R, 0]], 96);
     });
+    // A hoop the size of the well, hung high over it: the thing you see from far away.
+    if (day === 1) k.ring(COBALT, X, y + 46, Z, R, 0.85, 0, Math.PI * 2, 96);
     b.add(k);
 
     const open = b.found('well');
@@ -47,7 +49,7 @@ export const well: PlaceSpec = {
       const len = (TOPS[i] - (i ? TOPS[i - 1] : -DEEP)) + 3;
       pipe(q, c, X, y - DEEP - len, Z, ro, ri, len, 96);
       // A darker seam under each rim, so the parts read as parts.
-      if (day === 1) q.lathe(i % 2 ? COBALT : MILK, X, y - DEEP - 1.7, Z, [[ro + 0.012, 0], [ro + 0.012, 0.7]], 96);
+      if (day === 1) q.lathe(i % 2 ? COBALT : MILK, X, y - DEEP - 1.7, Z, crisp([[ro, 0], [ro + 0.07, 0], [ro + 0.07, 0.6], [ro, 0.6]]), 96);
       return b.add(q) as Mesh;
     });
     const base = rings.map((m) => m.position.y);
@@ -84,8 +86,8 @@ export const well: PlaceSpec = {
       update(f) {
         if (t < 0 || t > 12) return;
         for (let i = 0; i < rings.length; i++) {
-          const s = 1.1 + (rings.length - 1 - i) * 0.0 + i * 0.75;
-          if (t <= s && t + f.dt > s) b.sound('rise', X, y + 4, Z, 1, 0.7 + i * 0.18);
+          const s = 1 + i * 0.75;
+          if (t <= s && t + f.dt > s) b.sound('stone', X, y + 4, Z, 0.8, 1 + i * 0.22);
           lift(i, settle((t - s) / 3.2));
         }
         t += f.dt;
