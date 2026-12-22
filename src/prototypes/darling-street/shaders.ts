@@ -22,6 +22,10 @@ export const shared = {
   /** Where the walker is; leaves part in front of them. w is 1 while they're in view. */
   uWho: { value: new THREE.Vector4(0, 0, 0, 1) },
   uDog: { value: new THREE.Vector3(0, -99, 0) },
+  /** How far the walker and dog are scaled up, so you can find them from the air. */
+  uBig: { value: 1 },
+  /** How much air dims the distance: 1 on the ground, thin from above. */
+  uAir: { value: 1 },
   /** Splash where you asked to walk to: x, z, age 0..1. */
   uGoal: { value: new THREE.Vector3(0, 0, 1) },
 };
@@ -40,7 +44,7 @@ float fbm(vec2 p) { return vnoise(p) * 0.52 + vnoise(p * 2.03 + 17.0) * 0.3 + vn
 /** Shared by everything standing in the scene: washes of light, cool shadow, and the paper edge. */
 export const WASH = /* glsl */ `
 uniform vec3 uSun, uLight, uShade, uHaze, uReach;
-uniform float uGlow, uTime;
+uniform float uGlow, uTime, uAir;
 uniform sampler2D tShadow;
 uniform mat4 uShadowMat;
 uniform float uShadowPx;
@@ -81,7 +85,7 @@ float bare(vec3 wp) {
   return smoothstep(uReach.z - 14.0, uReach.z + 4.0, d);
 }
 vec3 finish(vec3 c, vec3 wp, float dist, float edge) {
-  c = mix(c, uHaze, 1.0 - exp(-dist * 0.0036));
+  c = mix(c, uHaze, 1.0 - exp(-dist * 0.0036 * uAir));
   // Pigment pools in a tide-line just before the paper takes over.
   c *= 1.0 - 0.16 * smoothstep(0.0, 0.3, edge) * (1.0 - smoothstep(0.3, 0.62, edge));
   return mix(c, ${PAPER}, smoothstep(0.3, 0.9, edge));
@@ -134,10 +138,11 @@ bool cut(float kind, vec2 p) {
 
 /** How far a point is from blocking the view of the walker: 0 in the way, 1 clear. */
 const PART = /* glsl */ `
+uniform float uBig;
 float clearOf(vec3 p) {
   vec3 ab = uWho.xyz - cameraPosition; float t = dot(p - cameraPosition, ab) / max(dot(ab, ab), 0.01);
   float side = distance(p, cameraPosition + ab * clamp(t, 0.0, 1.0));
-  return min(smoothstep(1.2, 3.2, distance(p, cameraPosition)), t > 1.05 ? 1.0 : max(smoothstep(0.5, 1.7, side), 1.0 - uWho.w));
+  return min(smoothstep(1.2, 3.2, distance(p, cameraPosition)), t > 1.05 ? 1.0 : max(smoothstep(0.5, 1.7, side / uBig), 1.0 - uWho.w));
 }`;
 
 const WORLD_FRAG = /* glsl */ `
@@ -254,13 +259,13 @@ void main() { vWorld = position; vNormal2 = normal; vec4 v = viewMatrix * vec4(p
     fragmentShader: /* glsl */ `
 precision highp float;
 in vec3 vWorld, vNormal2; in float vDist;
-uniform sampler2D tMask; uniform float uSpan; uniform vec4 uWho; uniform vec3 uDog, uGoal;
+uniform sampler2D tMask; uniform float uSpan; uniform vec4 uWho; uniform vec3 uDog, uGoal; uniform float uBig;
 ${NOISE}${WASH}${OUT}
 /** A soft puddle of shade stretching away from the sun. */
 float puddle(vec3 at, float r) {
   vec2 d = vWorld.xz - at.xz, away = -normalize(uSun.xz + 1e-4); d -= away * r * 0.7;
   float l = dot(d, away), s = dot(d, vec2(-away.y, away.x)), q = length(vec2(l / 1.6, s)) / r + (vnoise(vWorld.xz * 6.0) - 0.5) * 0.35;
-  return (1.0 - smoothstep(0.75, 1.0, q)) * step(abs(vWorld.y - at.y), 2.2);
+  return (1.0 - smoothstep(0.75, 1.0, q)) * step(abs(vWorld.y - at.y), 2.2 * uBig);
 }
 void main() {
   float edge = bare(vWorld);
@@ -287,11 +292,11 @@ void main() {
   float seam = max(max(m.r * (1.0 - m.r), m.g * (1.0 - m.g)), m.b * (1.0 - m.b)) * 4.0;
   c *= 1.0 - 0.17 * smoothstep(0.5, 1.0, seam);
   vec3 n = normalize(vNormal2);
-  float feet = max(puddle(uWho.xyz, 0.36) * uWho.w, puddle(uDog, 0.25));
+  float feet = max(puddle(uWho.xyz, 0.36 * uBig) * uWho.w, puddle(uDog, 0.25 * uBig));
   c = paint(c, normalize(mix(n, vec3(0, 1, 0), 0.4)), vWorld, shadowAt(vWorld, n) * (1.0 - feet));
   c *= 1.0 - 0.14 * feet;
-  float ring = distance(p, uGoal.xy) + (vnoise(p * 5.0) - 0.5) * 0.3, rr = 0.18 + uGoal.z * 0.5;
-  c = mix(c, vec3(0.8, 0.36, 0.28), (1.0 - smoothstep(0.06, 0.14, abs(ring - rr))) * (1.0 - uGoal.z));
+  float ring = distance(p, uGoal.xy) + (vnoise(p * 5.0) - 0.5) * 0.3, rr = (0.18 + uGoal.z * 0.5) * uBig;
+  c = mix(c, vec3(0.8, 0.36, 0.28), (1.0 - smoothstep(0.06, 0.14, abs(ring - rr) / uBig)) * (1.0 - uGoal.z));
   emit(finish(c, vWorld, vDist, edge), n, 0.31 * road + 0.17 * green + 0.07 * dirt, 0.55 * (1.0 - smoothstep(0.1, 0.6, edge)));
 }`,
   });
@@ -342,7 +347,7 @@ void main() {
 }
 export function leafDepthMaterial() {
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uWho: shared.uWho }, vertexShader: LEAF_VERT, side: THREE.DoubleSide,
+    glslVersion: THREE.GLSL3, uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uWho: shared.uWho, uBig: shared.uBig }, vertexShader: LEAF_VERT, side: THREE.DoubleSide,
     fragmentShader: `precision highp float; in vec2 vQ; in float vSeed; layout(location = 0) out vec4 o; ${NOISE}${DAB} void main() { if (dab(vQ * 1.15, vSeed)) discard; o = vec4(1.0); }`,
   });
 }

@@ -16,7 +16,7 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.ds-root :is(h2, h3, p, ul, fieldset, legend) { margin: 0; padding: 0; }
+.ds-root :where(h2, h3, p, ul, fieldset, legend) { margin: 0; padding: 0; }
 .ds-root :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .ds-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .ds-canvas.is-looking { cursor: grabbing; }
@@ -55,25 +55,52 @@
 }
 .ds-hint.is-gone, .has-panel .ds-hint { opacity: 0; }
 
-/* ---------- walk pad ---------- */
-.ds-pad { display: none; }
-.is-touch .ds-pad {
+/* ---------- joystick, only while a thumb is on it ---------- */
+.ds-pad {
   position: absolute;
-  left: calc(var(--side) + 6px);
-  bottom: calc(var(--foot) + 82px);
   display: grid;
   place-items: center;
   width: 124px;
   height: 124px;
+  margin: -62px 0 0 -62px;
   border-radius: 50%;
-  background: rgb(251 246 234 / 0.55);
+  background: rgb(251 246 234 / 0.5);
   border: 2px solid rgb(251 246 234 / 0.95);
-  touch-action: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out);
 }
-.ds-knob { grid-area: 1 / 1; width: 54px; height: 54px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); transition: background var(--dur-1) var(--ease-out); }
-.ds-pad.is-held .ds-knob { background: var(--blue); border-color: var(--blue); }
-.ds-pad-label { grid-area: 1 / 1; font-size: 14px; font-weight: 700; pointer-events: none; }
-.ds-pad.is-held .ds-pad-label { opacity: 0; }
+.ds-pad.is-held { opacity: 1; transition-duration: var(--dur-1); }
+.ds-knob { width: 54px; height: 54px; border-radius: 50%; background: var(--blue); }
+
+/* ---------- you, seen from the air ---------- */
+.ds-pin { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity var(--dur-2) var(--ease-out); }
+.ds-pin.is-on { opacity: 1; }
+.ds-pin svg { display: block; margin: -33px 0 0 -17px; fill: #c9402f; color: var(--paper); }
+.ds-pin svg circle { fill: var(--paper); }
+
+/* ---------- nothing but the picture ---------- */
+.ds-where, .ds-bar { transition: opacity var(--dur-2) var(--ease-out), visibility 0s; }
+[data-bare] :is(.ds-where, .ds-hint, .ds-bar, .ds-pin) { opacity: 0; visibility: hidden; transition-delay: 0s, var(--dur-2); }
+.ds-root[data-bare] .ds-canvas:focus-visible { outline: none; }
+.ds-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--foot) + 14px);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--side));
+  transform: translate(-50%, 8px);
+  padding: 10px 16px;
+  background: rgb(251 246 234 / 0.94);
+  border-radius: 14px;
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.ds-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- bottom bar ---------- */
 .ds-dock {
@@ -104,7 +131,7 @@
   cursor: pointer;
   transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
 }
-.ds-btn[aria-pressed='true'], .ds-btn[aria-expanded='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.ds-btn[aria-expanded='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
 @media (hover: hover) {
   .ds-btn:hover { border-color: var(--blue); }
   .ds-place:hover { background: var(--paper-2); }
@@ -114,6 +141,9 @@
 }
 .ds-btn:active, .ds-close:active, .ds-seg label:active span { transform: scale(0.96); }
 .ds-place:active { background: #e6d9bd; }
+
+/* Wide enough for its longest name, so the bar holds still as the view changes. */
+.ds-view { min-width: 126px; }
 
 /* ---------- panels ---------- */
 .ds-panel {
@@ -164,17 +194,16 @@
   .ds-hint { top: calc(max(18px, env(safe-area-inset-top)) + 72px); }
 }
 @media (max-width: 640px) {
-  .ds-btn { flex-direction: column; gap: 2px; min-height: 54px; padding: 0 6px; font-size: 13px; }
+  .ds-btn { flex-direction: column; gap: 2px; min-width: 56px; min-height: 54px; padding: 0 4px; font-size: 13px; }
+  .ds-view { min-width: 74px; }
   .ds-bar { gap: 6px; }
   .ds-panel { bottom: 80px; max-height: calc(100% - 100px); }
   #ds-map .ds-body { grid-template-columns: 1fr; gap: 6px; }
   .ds-plan { justify-self: center; width: min(260px, 100%); height: auto; aspect-ratio: 1; }
-  .has-panel .ds-pad { visibility: hidden; }
 }
 @media (max-height: 520px) {
   .ds-btn { flex-direction: row; min-height: 44px; }
   .ds-panel { bottom: 66px; max-height: calc(100% - 74px); }
-  .is-touch .ds-pad { bottom: calc(var(--foot) + 4px); }
 }
 
 /* ---------- opening ---------- */
@@ -186,4 +215,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-cover { transition: none; }
   .ds-cover-dab { animation: none; }
+}
+@media (max-width: 350px) {
+  .ds-btn { min-width: 46px; }
+  .ds-view { min-width: 68px; }
+  .ds-bar { gap: 4px; }
 }

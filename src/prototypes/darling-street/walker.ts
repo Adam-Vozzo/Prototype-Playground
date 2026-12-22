@@ -14,6 +14,8 @@ export class Walker {
   /** Direction faced: 0 looks south (+z), turning towards east (+x). */
   face = 0;
   speed = 0;
+  /** Stride length; longer when seen from the air. */
+  pace = 1;
   /** Somewhere you clicked, if you're on your way there. */
   goal?: [number, number];
   private stuck = 0;
@@ -88,7 +90,7 @@ export class Walker {
       want = d > 0.25 ? Math.min(1, d) : 0;
       if (!want) this.goal = undefined;
     }
-    const top = run ? 6.4 : 3.1;
+    const top = (run ? 6.4 : 3.1) * this.pace;
     if (want > 0.05) {
       const l = Math.hypot(mx, mz), aim = Math.atan2(mx, mz);
       let q = aim - this.face;
