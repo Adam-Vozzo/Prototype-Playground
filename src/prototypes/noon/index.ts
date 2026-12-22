@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Map as MapIcon, Pause, RotateCcw, Volume2, VolumeX, X, type IconNode } from 'lucide';
+import { ArrowRight, Download, Map as MapIcon, Pause, RotateCcw, Undo2, Volume2, VolumeX, X, type IconNode } from 'lucide';
 import { WebGLRenderer, LinearSRGBColorSpace } from 'three';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
@@ -65,12 +65,13 @@ export const mount: MountFn = async (root, { signal }) => {
   const loading = h('div', { class: 'nn-loading' }, loadText, h('div', { class: 'nn-bar', 'aria-hidden': 'true' }, h('i')));
   const goBtn = button('Start walking', ArrowRight, 'nn-primary', () => begin());
   const overBtn = button('Start over', RotateCcw, 'nn-quiet', () => startOver());
+  const undoBtn = button('Undo starting over', Undo2, 'nn-quiet', () => void bringBack());
   const keysLine = h('p', { class: 'nn-keys' }, coarse ? 'Left thumb walks, right thumb looks. Push the left one further to run.' : 'WASD or arrows to walk, mouse to look, Shift to run.');
   const progress = h('p', { class: 'nn-progress' });
   const title = h('section', { class: 'nn-title', 'aria-label': 'Noon Is a Place', hidden: true },
-    h('h1', {}, 'Noon Is', h('br'), 'a Place'),
+    h('h1', {}, 'Noon Is ', h('br'), 'a Place'),
     h('p', { class: 'nn-pitch' }, 'The sun here never moves. You do. Walk east and it gets later.'),
-    h('div', { class: 'nn-row' }, goBtn, overBtn), progress, keysLine);
+    h('div', { class: 'nn-row' }, goBtn, overBtn, undoBtn), progress, keysLine);
 
   const soundBtn = button('Sound', Volume2, 'nn-toggle', () => setSound(!soundOn));
   const look = h('input', { type: 'range', min: '0.4', max: '2', step: '0.1', id: 'nn-look' });
@@ -232,14 +233,30 @@ export const mount: MountFn = async (root, { signal }) => {
     sound.start();
     sound.setOn(soundOn);
     show('walk');
+    if (save.metres && old) prefs.set('old', (old = null));
     if (!save.metres) {
       hint.textContent = coarse ? 'Left thumb walks. Right thumb looks.' : 'W A S D to walk. Click, then move the mouse to look. Shift to run.';
       hint.classList.add('is-on');
     }
   }
-  async function startOver() {
+  /** The walk before the last "Start over", until the new one is under way. */
+  let old = prefs.get<Save | null>('old', null);
+  function startOver() {
+    old = save.metres ? save : old;
+    prefs.set('old', old);
     wipe();
-    save = fresh();
+    return reopen(fresh());
+  }
+  function bringBack() {
+    if (!old) return;
+    const back = old;
+    old = null;
+    prefs.set('old', null);
+    store(back);
+    return reopen(back);
+  }
+  async function reopen(next: Save) {
+    save = next;
     for (const x of [walkers, litter, statues, colossus]) x.dispose();
     world.dispose();
     show('loading');
@@ -249,7 +266,9 @@ export const mount: MountFn = async (root, { signal }) => {
     litter = createLitter(world);
     statues = createStatues(world);
     colossus = createColossus(world);
-    await arriveAt(1, START.x, START.z, START.yaw);
+    breakWalk = true;
+    last = null;
+    await arriveAt(save.day, save.x, save.z, save.yaw);
     titleState();
     show('title');
   }
@@ -257,6 +276,7 @@ export const mount: MountFn = async (root, { signal }) => {
     const n = save.found.length;
     goBtn.querySelector('span')!.textContent = save.metres ? 'Keep walking' : 'Start walking';
     overBtn.hidden = !save.metres;
+    undoBtn.hidden = !old || save.metres > 0;
     progress.hidden = !save.metres;
     progress.textContent = `${cap(wordClock(save.x / 100))}, ${DAY_NAMES[save.day]}. ${n} of ${MOMENTS.length} moments, ${(save.metres / 1000).toFixed(1)} km walked.`;
   }
@@ -273,9 +293,19 @@ export const mount: MountFn = async (root, { signal }) => {
     await arriveAt(day, clamp(spec.x - spec.r * 0.75, 4, ROUND - 4), spec.z + spec.r * 0.3, -Math.PI / 2);
     veil.className = 'nn-veil';
   }
+  function pump() {
+    if (dead || !world.busy()) return;
+    world.update(player, 0.001, time);
+    setTimeout(pump, 0);
+  }
   async function arriveAt(day: Day, x: number, z: number, yaw: number) {
     player.put(x, z, yaw);
     const done = world.enter(day, x, z);
+    // Behind the loading screen no frames are drawn, so build without waiting for them.
+    if (view === 'loading') {
+      player.y = 0;
+      pump();
+    }
     await done;
     player.y = NaN;
   }
@@ -467,13 +497,6 @@ export const mount: MountFn = async (root, { signal }) => {
   // ---------------------------------------------------------------- go
   resize();
   const booted = arriveAt(save.day, save.x, save.z, save.yaw);
-  const pump = () => {
-    if (dead || !world.busy()) return;
-    world.update(player, 0.001, time);
-    setTimeout(pump, 0);
-  };
-  player.y = 0;
-  pump();
   await booted;
   if (signal.aborted) return;
   step(1 / 60);

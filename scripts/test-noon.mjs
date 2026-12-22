@@ -28,26 +28,60 @@ async function open(save) {
 }
 const saved = (more = {}) => ({ v: 2, day: 1, x: 1192, z: 48, yaw: 0, found: [], flags: [], seen: [], walks: [[], [], [], []], metres: 10, far: 1, ended: false, ...more });
 
-/** Which day each is found in, and the switches that have to be thrown first. */
+/**
+ * Which day each is found in, and how. `stand` is places to wait in, [x, z, seconds];
+ * `walk` is a way to go on foot. Without either, the solver's own spots are tried.
+ */
 const MOMENTS = {
-  midnight: [1], voice: [1], far: [2], sleeper: [1], orchard: [1, 'orchard-seed'], stair: [0], dial: [1],
-  vase: [1], parts: [1], well: [1], spire: [1], crowd: [1], theatre: [1],
+  midnight: { day: 1 }, voice: { day: 1, stand: [[220, -145.5, 40]] }, far: { day: 2 }, sleeper: { day: 1 },
+  orchard: { day: 1, first: ['seed', 0] }, stair: { day: 0 }, dial: { day: 1, walk: [[1200, -26], [1200, -60]] },
+  vase: { day: 1, walk: [[1385, -150], [1361.6, -150]] }, parts: { day: 1, stand: [[1520, 190, 6]] },
+  well: { day: 1 }, spire: { day: 1 }, crowd: { day: 1, stand: [[2074, 120, 9]] }, theatre: { day: 1 },
 };
 
-/** Stand in each spot the solver offers, best-supported first, until one of them works. */
-const find = (page, id, day) => page.evaluate(async ([id, day]) => {
-  const N = window.__noon, spec = N.places.find((p) => p.id === id);
+/** Try to find one: as told, or by standing in the spots the solver offers until one works. */
+const find = (page, id, how) => page.evaluate(async ([id, { day, stand, walk, first }]) => {
+  const N = window.__noon, p = N.player, has = (q) => N.save.found.some((f) => f.id === q) || N.save.flags.includes(q);
+  const rest = () => new Promise((r) => setTimeout(r, 0));
+  const spots = async (q) => {
+    const all = N.world.solve(q, 70, 1), n = Math.min(all.length, 40);
+    for (let i = 0; i < n && !has(q); i++) {
+      const s = all[Math.floor((i * all.length) / n)];
+      p.put(s.x, s.z, 0);
+      N.tick(45);
+      if (has(q)) return { spots: all.length, at: [Math.round(s.x), Math.round(s.z)], on: s.on };
+    }
+    return { spots: all.length, at: null };
+  };
+  const spec = N.places.find((q) => q.id === id);
   if (!spec) return { missing: true };
-  await N.go(day, spec.x, spec.z + 20);
-  const spots = N.world.solve(id, 70, 1);
-  for (let i = 0; i < Math.min(spots.length, 40); i++) {
-    const s = spots[Math.floor((i * spots.length) / Math.min(spots.length, 40))];
-    N.player.put(s.x, s.z, 0);
-    N.tick(45);
-    if (N.save.found.some((f) => f.id === id)) return { spots: spots.length, at: [s.x, s.z], on: s.on };
+  if (first) {
+    await N.go(first[1], spec.x, spec.z + 20);
+    const r = await spots(first[0]);
+    if (!r.at) return { ...r, at: null, stuckOn: first[0] };
   }
-  return { spots: spots.length, at: null };
-}, [id, day]);
+  await N.go(day, spec.x, spec.z + 20);
+  for (const [x, z, s] of stand ?? []) {
+    p.put(x, z, 0);
+    for (let i = 0; i < s * 4 && !has(id); i++) {
+      N.tick(15);
+      await rest();
+    }
+    if (has(id)) return { at: [x, z], waited: true };
+  }
+  if (Array.isArray(walk)) {
+    p.put(...walk[0]);
+    for (const [x, z] of walk.slice(1)) for (let i = 0; i < 1200 && Math.hypot(x - p.x, z - p.z) > 0.3 && !has(id); i++) {
+      p.yaw = Math.atan2(p.x - x, p.z - z);
+      p.drive.y = 1;
+      N.tick(1);
+    }
+    p.drive.y = 0;
+    N.tick(40);
+    return { at: has(id) ? [Math.round(p.x), Math.round(p.z)] : null, walked: true };
+  }
+  return spots(id);
+}, [id, how]);
 
 const groups = [[], [], []];
 Object.keys(MOMENTS).filter((id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id)).forEach((id, i) => groups[i % 3].push(id));
@@ -56,9 +90,7 @@ const tests = groups.map((ids) => async () => {
   // A full walk of today, so that tomorrow has everything in it.
   const page = await open(saved({ seen: ids.map((id) => `1:${id}`), walks: [[], [[4, -300, 420, -300, 800, 0, 2390, 0]], [], []] }));
   for (const id of ids) {
-    const [day, ...flags] = MOMENTS[id];
-    if (flags.length) await page.evaluate((f) => f.forEach((x) => window.__noon.world.setFlag(x)), flags);
-    results[id] = await find(page, id, day);
+    results[id] = await find(page, id, MOMENTS[id]);
   }
   await page.close();
 });
