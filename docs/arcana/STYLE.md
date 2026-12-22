@@ -66,6 +66,7 @@ so choose it for a phone (tall and narrow) first and check wide after.
   model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
 - **Hands and props:** never guess. `reach(pose, place, 'handR', [x, y, z], { grip })` returns the pose with that hand exactly there, gripping a shaft that runs in the `grip` direction (see `swords-02.ts`); feet too. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
   where a hand is in the scene, so a staff can run through it down to the ground. Keep `POSE` and `PLACE` as constants and pass them to both.
+- **Acting:** solve the pose again for every drawing in `tick` with `reach` and show it with `strike(r, name, POSE, now)`. `swords-11.ts` does it with two hands on one sword.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
 - `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows. Anything thinner than 1.5 cells of its `res` disappears.
