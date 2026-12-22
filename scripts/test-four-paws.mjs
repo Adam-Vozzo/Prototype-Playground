@@ -1,6 +1,6 @@
 // node scripts/test-four-paws.mjs (Node 22.18+)
 import assert from 'node:assert/strict';
-import { OrthographicCamera } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { Walk, rest, platform } from '../src/prototypes/four-paws/game.ts';
 import { hillside } from '../src/prototypes/four-paws/hillside.ts';
 import { centerCamera, dragStep, groundPoint } from '../src/prototypes/four-paws/view.ts';
@@ -141,6 +141,9 @@ for (const hz of [30, 60, 120]) {
     const camera = new OrthographicCamera(-6, 6, 3, -3, 0.1, 65);
     centerCamera(camera, g.body, g.yaw);
     camera.updateMatrixWorld();
+    assert(camera.position.y > g.body.y);
+    assert(Math.hypot(camera.position.x - g.body.x, camera.position.z - g.body.z) < 1e-6);
+    assert(camera.getWorldDirection(new Vector3()).distanceTo(new Vector3(0, -1, 0)) < 1e-6);
     const project = (point) => {
       const v = point.clone().project(camera);
       return { x: v.x * 600, y: -v.y * 300 };
@@ -149,17 +152,18 @@ for (const hz of [30, 60, 120]) {
     assert(Math.hypot(body.x, body.y) < 1e-6);
     g.feet.forEach((foot, i) => {
       const marker = groundPoint(g, i, 100, g.yaw);
-      const screen = project(foot);
+      // Lifting a paw must leave it centred on its landing ring.
+      const screen = project(foot.clone().setY(foot.y + 0.25 * (i + 1)));
+      const ground = project(foot);
+      assert(Math.hypot(screen.x - ground.x, screen.y - ground.y) < 1e-6);
       assert(Math.hypot(screen.x - marker.x, screen.y - marker.y) < 1e-6);
       assert(Math.sign(screen.x) === Math.sign(rest[i].x) && Math.sign(screen.y) === Math.sign(rest[i].z));
-      const delta = dragStep(0.21, -0.17, g.yaw);
-      const moved = project(
-        foot
-          .clone()
-          .setX(foot.x + delta.x)
-          .setZ(foot.z + delta.z),
-      );
-      assert(Math.hypot(moved.x - screen.x - 21, moved.y - screen.y + 17) < 1e-6);
+      for (const [right, down] of [[25, 0], [0, 25], [15, -20]]) {
+        const delta = dragStep(right / 100, down / 100, g.yaw);
+        assert(Math.abs(Math.hypot(delta.x, delta.z) - 0.25) < 1e-6);
+        const moved = project(foot.clone().add(new Vector3(delta.x, 0, delta.z)));
+        assert(Math.hypot(moved.x - screen.x - right, moved.y - screen.y - down) < 1e-6);
+      }
     });
   }
 }

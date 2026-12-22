@@ -1,5 +1,5 @@
 import { colours, type Walk } from './game';
-import { flat, groundPoint } from './view';
+import { groundPoint } from './view';
 
 const tau = 2 * Math.PI;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
@@ -116,7 +116,7 @@ export function markers(canvas: HTMLCanvasElement) {
         if (down) c.globalAlpha = 1 - effect;
         const r = radius * (down ? 1 + effect * 0.55 : 1);
         c.beginPath();
-        c.ellipse(x, y, r, r * flat, 0, 0, tau);
+        c.arc(x, y, r, 0, tau);
         c.strokeStyle = '#24333385';
         c.lineWidth = clamp(ppm * 0.027, 2.75, 4.5) + 2.2;
         c.stroke();
@@ -150,7 +150,7 @@ export function markers(canvas: HTMLCanvasElement) {
           );
           const a = Math.atan2(cy - y, cx - x);
           const bx = x + Math.cos(a) * r,
-            by = y + Math.sin(a) * r * flat;
+            by = y + Math.sin(a) * r;
           c.beginPath();
           c.moveTo(bx, by);
           c.lineTo(cx, cy);

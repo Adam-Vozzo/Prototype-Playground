@@ -161,7 +161,7 @@ export function makeScene(canvas: HTMLCanvasElement) {
           normal.set(Math.abs(dx) < 0.1 ? dx : 0, 0.08, Math.abs(dz) < 0.1 ? dz : 0).normalize();
           shadows[i].quaternion.setFromUnitVectors(up, normal);
         } else shadows[i].quaternion.identity();
-        shadows[i].scale.set(radius, 1, radius * 0.88);
+        shadows[i].scale.set(radius, 1, radius);
         shadows[i].material.opacity = Math.max(0.28, 0.6 - gap * 0.24);
       });
       renderer.render(scene, camera);
