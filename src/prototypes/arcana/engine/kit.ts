@@ -29,14 +29,14 @@ export interface NodeOpts {
   parent?: string;
   /** Parts that share a group get one ink outline around the lot. Default: the root ancestor's name. */
   group?: string;
-  /** false = no ink outline. */
-  ink?: boolean;
+  /** false = no outline. 'soft' = outlined in its own darker colour (clouds, foam, far things). */
+  ink?: boolean | 'soft';
   wave?: Wave;
   /** Let this part poke out through the card's frame toward the viewer. */
   pop?: boolean;
   /** false = casts no shadow. */
   shadow?: boolean;
-  /** How much each voxel's own facet shows, 0 smooth … 0.3 chiselled. Default 0.1. */
+  /** How much the stacked slices show, 0 smooth … 0.6 stepped. Default 0.3. */
   crisp?: number;
 }
 export interface SkySpec {
@@ -53,22 +53,17 @@ export interface SkySpec {
 export interface LightSpec {
   /** Direction the light comes FROM. */
   dir?: V3;
-  /** Mood of the shadows and light. Or six multipliers [r, g, b] from deep shadow to full light. */
+  /** Mood of the shadows and light. Or four multipliers [r, g, b]: deep, shade, plain, lit. */
   tones?: keyof typeof TONES | V3[];
-  /** Back light that catches the edges. */
-  rim?: { color: number; power?: number; dir?: V3 };
   /** Half-width of the area that gets cast shadows, and its centre. */
   area?: { r: number; at: V3 };
   shadow?: boolean;
-  /** Colour of the direct light (highlights, glints on metal). */
-  sun?: number;
-  /** What the ground bounces back up onto undersides and into metal. */
-  ground?: number;
   fog?: { color: number; near: number; far: number; max?: number };
   /** Low mist lying between two heights, thicker with distance. Uses the fog colour. */
   mist?: { bottom: number; top: number; amount: number };
-  /** Strength of the fine dark line around shapes, 0–1. */
+  /** How dark the outline is, 0 (each thing's own dark) … 1 (ink). */
   ink?: number;
+  inkColor?: number;
 }
 export interface LampSpec {
   at: V3;
@@ -139,8 +134,6 @@ export interface WorldCam {
   /** Degrees the user can look around: yaw ±, pitch down / up. */
   yaw?: number;
   pitch?: [number, number];
-  /** Soft miniature focus: units in front of / behind `at` that stay sharp, then how far until fully soft. */
-  focus?: { sharp: number; fade: number; strength?: number };
 }
 
 export interface NodeData extends NodeOpts { name: string; mesh: number; id: number; unit: number }
@@ -154,7 +147,8 @@ export interface SceneData {
   land: LandData[];
   particles: ParticleSpec[];
   world: WorldCam;
-  bloom: number;
+  /** Degrees the card's picture is seen from above. */
+  tilt: number;
   faces: number;
 }
 
@@ -163,7 +157,7 @@ export const CARD_EYE = 760;
 
 export class Kit {
   readonly data: SceneData = {
-    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], faces: 0, bloom: 0.5,
+    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], faces: 0, tilt: 0,
     sky: { stops: [[0, 0x8ccbe4]] }, light: {},
     world: { eye: [0, 170, 560], at: [0, 170, 0], fit: [200, 330] },
   };
@@ -173,11 +167,15 @@ export class Kit {
   /**
    * A part sculpted in clay (see clay.ts). `res` voxels per unit: 1.5–2 for faces, hands and heroes,
    * 1 for props, 0.5 for distant land. `soft` = how smooth the surface light is (1 crisp … 3 very soft).
-   * `crisp` = how much each voxel's facet shows, 0 (land, clouds) … 0.3; default 0.1.
+   * `crisp` = how much the stacked slices show, 0 … 0.6; default 0.3.
    * `cull` leaves out face directions no camera can see: 'z-' backs, 'y-' undersides.
    */
   clay(name: string, o: NodeOpts & { res?: number; soft?: number; cull?: string; merge?: boolean }, draw: (c: Clay) => void): string {
-    const c = new Clay(), { res = 1, soft = 2, cull = '', merge, ...rest } = o;
+    const c = new Clay(), { soft = 1, cull = '', merge, ...rest } = o;
+    // One model pixel is about one picture pixel: anything finer would only flicker.
+    let size = o.scale ?? 1;
+    for (let p = o.parent; p; p = this.byName.get(p)?.parent) size *= this.byName.get(p)?.scale ?? 1;
+    const res = Math.min(o.res ?? 1, size);
     draw(c);
     const g = c.bake(res);
     let mesh = -1;
@@ -239,18 +237,18 @@ export class Kit {
   particles(p: ParticleSpec): void { this.data.particles.push(p); }
   /** The camera once you are inside. */
   world(w: WorldCam): void { this.data.world = w; }
-  /** Strength of the light bleeding off glowing voxels, 0–1. */
-  bloom(b: number): void { this.data.bloom = b; }
+  /** See the card's picture from a little above, in degrees, so tops, ground and shadows show. */
+  tilt(degrees: number): void { this.data.tilt = degrees; }
 }
 
-/** Shadow-to-light ramps. Cool shadows, warm light, never grey. */
+/** The four flat tones every colour comes in: deep, shade, plain, lit. Cool shade, warm light, never grey. */
 export const TONES = {
-  day: [[0.26, 0.25, 0.42], [0.45, 0.44, 0.62], [0.67, 0.65, 0.78], [0.86, 0.84, 0.88], [1.0, 0.985, 0.95], [1.10, 1.08, 1.0]],
-  gold: [[0.28, 0.20, 0.36], [0.49, 0.36, 0.49], [0.73, 0.57, 0.61], [0.92, 0.79, 0.73], [1.05, 0.96, 0.85], [1.15, 1.07, 0.93]],
-  dusk: [[0.18, 0.15, 0.35], [0.34, 0.28, 0.53], [0.55, 0.46, 0.68], [0.79, 0.66, 0.74], [0.99, 0.85, 0.80], [1.13, 0.99, 0.86]],
-  storm: [[0.19, 0.22, 0.33], [0.34, 0.39, 0.50], [0.54, 0.60, 0.69], [0.75, 0.80, 0.86], [0.94, 0.97, 0.99], [1.08, 1.09, 1.07]],
-  night: [[0.10, 0.11, 0.26], [0.19, 0.22, 0.43], [0.32, 0.36, 0.60], [0.50, 0.56, 0.78], [0.70, 0.78, 0.94], [0.92, 1.0, 1.08]],
-  hall: [[0.20, 0.15, 0.25], [0.37, 0.29, 0.38], [0.58, 0.48, 0.53], [0.79, 0.69, 0.69], [0.97, 0.89, 0.83], [1.12, 1.03, 0.92]],
+  day: [[0.44, 0.42, 0.60], [0.70, 0.68, 0.82], [0.95, 0.94, 0.96], [1.12, 1.10, 1.04]],
+  gold: [[0.46, 0.34, 0.50], [0.74, 0.58, 0.64], [0.98, 0.90, 0.84], [1.16, 1.08, 0.94]],
+  dusk: [[0.34, 0.28, 0.54], [0.58, 0.48, 0.70], [0.88, 0.76, 0.80], [1.12, 0.98, 0.88]],
+  storm: [[0.38, 0.42, 0.56], [0.62, 0.67, 0.78], [0.90, 0.93, 0.97], [1.08, 1.09, 1.08]],
+  night: [[0.20, 0.23, 0.46], [0.36, 0.41, 0.66], [0.60, 0.67, 0.88], [0.92, 1.0, 1.08]],
+  hall: [[0.36, 0.28, 0.40], [0.62, 0.52, 0.58], [0.90, 0.80, 0.78], [1.12, 1.03, 0.92]],
 } satisfies Record<string, V3[]>;
 
 /** Handles for animating parts. Offsets are relative to the built pose and reset every frame. */

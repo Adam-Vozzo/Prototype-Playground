@@ -167,7 +167,9 @@ function feather(c: Clay, len: number, w: number, lift: number, col: number, ben
 }
 
 /** A rider or standing knight in full plate. Joints as in figure.ts, plus `.cape`, `.plume0-2`, `.sword`. */
-export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; scale?: number; parent?: string; seated?: boolean; group?: string; capeAlong?: V3 } & Plate = {}): void {
+export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; scale?: number; parent?: string; seated?: boolean;
+  /** Size of the sword. */
+  sword?: number; group?: string; capeAlong?: V3 } & Plate = {}): void {
   const p = { steel: 0xaab9c6, trim: 0xdcae48, cloth: R.red[1], clothDark: R.crimson[0], charge: 0x7fb4b4, cape: R.crimson[2], lining: R.crimson[0], plume: 0xe04a30, sleeve: 0xb4342c, ...o };
   const g = o.group ?? n, part = (joint: string, res: number, draw: (c: Clay) => void, x: object = {}) => k.clay(`${n}.${joint}.s`, { parent: `${n}.${joint}`, group: g, res, ...x }, draw);
   skeleton(k, n, pose, { at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, seated: o.seated, group: g });
@@ -185,7 +187,7 @@ export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; sc
   part('handR', 2.4, (c) => hand(c, -1, 'grip', 0xe0a87a));
   part('handL', 2.2, (c) => hand(c, 1, 'grip', 0x6e2a22));
   k.pivot(`${n}.sword`, { parent: `${n}.handR`, at: [0, -5, 0], rot: [90, 0, 0] });
-  sword(k, `${n}.blade`, { parent: `${n}.sword`, rot: [0, 90, 0], group: `${g}.sword` });
+  sword(k, `${n}.blade`, { parent: `${n}.sword`, rot: [0, 90, 0], group: `${g}.sword`, size: o.sword ?? 1, pop: true });
   // Three feathers, each with its own flutter.
   for (let i = 0; i < 3; i++) k.clay(`${n}.plume${i}`, { parent: `${n}.head`, at: [0, 20.2, -8], rot: [[24, 6, 4], [6, -8, -10], [40, 0, 14]][i] as unknown as V3, group: `${g}.plume`, res: 1.7, wave: { from: [0, 0, 0], along: [0, 0, -46], amp: [2.6, 3.6, 0], cycles: 3, waves: 1.1, phase: i * 0.31 } },
     (c) => feather(c, [50, 42, 34][i], [6.6, 5.8, 5.2][i], [10, 15, 3][i], [p.plume, mix(p.plume, 0x7a1424, 0.3), mix(p.plume, 0xf08050, 0.2)][i], [0, 3, -4][i]));
@@ -203,7 +205,9 @@ export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; sc
     }, 1.5, (u, v, side) => {
       const e = Math.min(Math.min(u, 1 - u) * (13 + 24 * v ** 0.8) * 2.1, (1 - v) * 98);
       if (e < 2.6) return p.trim;
-      return side > 0 ? p.cape : p.lining;
+      // Folds, drawn as a painter would: a dark valley, a light crest.
+      const s = Math.sin((u - 0.5) * 17 + v * 2.2), c0 = side > 0 ? p.cape : p.lining;
+      return v > 0.05 && s < -0.62 ? mix(c0, 0x2a0a2a, 0.38) : v > 0.12 && s > 0.86 ? mix(c0, 0xff7a5a, 0.3) : c0;
     });
   });
 }
@@ -224,7 +228,7 @@ export const CHARGE: Pose = {
 };
 export const studio = defineScene({ loop: 4, build(k) {
   k.sky({ stops: [[-0.2, 0xcfcab4], [0.02, 0xdeddc8], [0.12, 0xa9bcc4], [0.3, 0x7295ac], [0.6, 0x47708f], [1, 0x2c5072]] });
-  k.light({ dir: [-0.5, 0.8, 0.6], tones: 'day', rim: { color: 0xffe0b0, power: 0.5 }, ground: 0xb08450, area: { r: 120, at: [0, 60, 0] } });
+  k.light({ dir: [-0.5, 0.8, 0.6], tones: 'day', area: { r: 120, at: [0, 60, 0] } });
   k.land({ rect: [-160, -120, 160, 120], color: 0xb39a70 });
   knight(k, 'k', CHARGE, { at: [0, 60, 0], rot: [0, -90, 0], seated: true });
 }, tick(r, t) { strain(r, 'k', t, 4); }, audio: { layers: [] } });

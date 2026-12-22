@@ -294,10 +294,10 @@ export function ridge(k: Kit, _name: string, o: RidgeOpts = {}): void {
   const { w = 700, h = 90, d = 120, at = [0, 0, -700], kind = 'mountains', snow = 0, snowColor = 0xf6f0e6, seed = 1, haze } = o, H = range(o);
   const col = o.colors ?? (kind === 'hills' ? [0x3f5a4c, 0x5d7a5a, 0x93a672] : [0x2f3f60, 0x4d6690, 0x86a0bc]);
   k.land({
-    rect: [at[0] - w / 2, at[2] - d, at[0] + w / 2, at[2] + d * 0.8], cell: Math.max(2.5, w / 250), texel: Math.max(1, w / 640), height: (x, z) => at[1] + H(x - at[0], z - at[2])[0],
+    rect: [at[0] - w / 2, at[2] - d, at[0] + w / 2, at[2] + d * 0.8], cell: Math.max(2.5, w / 250), texel: Math.max(1, w / 640), height: (x, z) => at[1] + H(x - at[0], z - at[2])[0] * smooth(at[2] + d * 0.8, at[2] + d * 0.1, z),
     color: (X, Z, Y) => {
       const x = X - at[0], z = Z - at[2], v = (Y - at[1]) / h, rib = H(x, z)[1];
-      let c = steps(col, 0.1 + 0.62 * v + 0.42 * (0.62 - rib) + (noise(x / 34 + seed, z / 34) - 0.5) * 0.3, 24);
+      let c = steps(col, 0.1 + 0.62 * v + 0.42 * (0.62 - rib) + (noise(x / 34 + seed, z / 34) - 0.5) * 0.3, kind === 'hills' ? 5 : 8);
       // Snow lies on the ribs' shoulders and runs down the gullies in tongues.
       if (snow > 0 && v > 1 - snow * (0.62 + 0.55 * noise(x / 60 + seed, z / 60)) + 0.2 * Math.abs(rib * 2 - 1)) c = mix(snowColor, col[col.length - 1], 0.35 * smooth(0.55, 1, rib));
       return haze === undefined ? c : mix(haze, c, 0.1 + 0.9 * smooth(0, 0.5, v));
@@ -377,7 +377,7 @@ type S = Parameters<typeof defineScene>[0];
 const scene = (build: (k: Kit) => void, tick?: S['tick']) => defineScene({ loop: 8, build, tick, audio: { layers: [] } });
 const daySky = (k: Kit) => {
   k.sky({ stops: [[-0.2, 0xd8d2c0], [0.02, 0xdfe2d4], [0.14, 0xa9cdd4], [0.34, 0x76aec8], [0.7, 0x457fa8], [1, 0x2b5d88]] });
-  k.light({ dir: [-0.5, 0.75, 0.55], tones: 'day', rim: { color: 0xffe3b8, power: 0.5, dir: [-0.6, 0.6, -0.6] }, ground: 0xb09a80, area: { r: 200, at: [0, 60, 0] }, fog: { color: 0xdfe2d4, near: 1200, far: 2600, max: 0.5 } });
+  k.light({ dir: [-0.5, 0.75, 0.55], tones: 'day', area: { r: 200, at: [0, 60, 0] }, fog: { color: 0xdfe2d4, near: 1200, far: 2600, max: 0.5 } });
 };
 export const clouds = scene((k) => {
   daySky(k);
@@ -398,7 +398,7 @@ export const wind = scene((k) => {
 }, (r, t) => { flapBirds(r, 'f', t); });
 export const ridges = scene((k) => {
   daySky(k);
-  k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', ground: 0xb09a80, fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.7 } });
+  k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.7 } });
   k.land({ rect: [-500, -500, 500, 300], color: 0x8b9a5c });
   ridge(k, 'a', { at: [0, -20, -1300], w: 1700, h: 260, d: 260, seed: 4, snow: 0.5 });
   ridge(k, 'b', { at: [-150, -20, -900], w: 1000, h: 130, d: 160, seed: 9, colors: [0x3c4a58, 0x566a72, 0x87988f] });
@@ -407,7 +407,7 @@ export const ridges = scene((k) => {
 });
 export const stormPlace = scene((k) => {
   k.sky({ stops: [[-0.2, 0xb8c0bc], [0.02, 0xe0dcc8], [0.12, 0xb4c4c6], [0.3, 0x7fa3b4], [0.6, 0x4a7896], [1, 0x2c5072]] });
-  k.light({ dir: [-0.5, 0.75, 0.55], tones: 'storm', rim: { color: 0xffe6c0, power: 0.4, dir: [-0.6, 0.6, -0.6] }, ground: 0xa06a3a, area: { r: 260, at: [0, 60, -60] }, fog: { color: 0xd6d4c4, near: 420, far: 1700, max: 0.82 } });
+  k.light({ dir: [-0.5, 0.75, 0.55], tones: 'storm', area: { r: 260, at: [0, 60, -60] }, fog: { color: 0xd6d4c4, near: 420, far: 1700, max: 0.82 } });
   k.land({ rect: [-700, -760, 700, 260], cell: 6, texel: 1.2, height: (x, z) => 26 * noise(x / 120 + 3, z / 90) - 30 * smooth(0, -500, z) - 12, color: (x, z) => steps([0x8c3a24, 0xb8622c, 0xd9953c, 0xebbd62], fbm(x / 60, z / 26), 20) });
   ridge(k, 'far', { at: [0, -40, -1050], w: 1500, h: 130, seed: 4, colors: [0x54708a, 0x6d8aa0, 0x93aab6] });
   ridge(k, 'near', { at: [60, -40, -800], w: 1300, h: 70, seed: 7, kind: 'hills', colors: [0x46323c, 0x6b4148, 0x9a5a4a] });

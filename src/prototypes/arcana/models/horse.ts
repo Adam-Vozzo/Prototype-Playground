@@ -30,6 +30,9 @@ export interface HorseOpts {
 
 export const PEARL: Ramp = [0x94838d, 0xb7a7ad, 0xded4cf, 0xece5de, 0xf7f2ea];
 
+/** Silver-lilac hair, so it reads against the coat. */
+const HAIR: Ramp = [0x6f6480, 0x9487a2, 0xb9afc2, 0xd6cfd9, 0xece8ea];
+
 // ---- sculpting helpers ------------------------------------------------------------------------
 type P2 = readonly [number, number];
 type Sdf = (x: number, y: number, z: number) => number;
@@ -185,7 +188,7 @@ const hindSkin: Sdf = (x, y, z) => {
 };
 
 export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
-  const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane ?? coat, n = (s: string) => `${name}.${s}`;
+  const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane ?? HAIR, n = (s: string) => `${name}.${s}`;
   const carry = CARRY[gait === 'charge' ? 'charge' : 'proud'], skin = skinOf(carry);
   const dark = mix(coat[0], coat[1], 0.45), hoofC = mix(coat[0], 0x4a3d44, 0.45);
   const step = (v: number, q = 7) => Math.round(clamp(v) * q) / q;
@@ -217,7 +220,25 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
 
   // ---- head
   k.pivot(n('poll'), { group: name, parent: n('neck'), at: [carry.poll[0] - nape[0], carry.poll[1] - nape[1], 0], rot: [0, 0, carry.head] });
-  headPart(k, name, coat, mane, dark, gait === 'charge' ? { open: 9, ears: 52 } : { open: 0, ears: 12 });
+  headPart(k, name, coat, mane, dark, o.harness ?? 'none', gait === 'charge' ? { open: 6, ears: 62 } : { open: 0, ears: 12 });
+
+  // ---- hair
+  const charge = gait === 'charge', wind = o.wind ?? (charge ? 6 : 2), P0 = carry.poll;
+  k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.5, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1, 3.4, 1.6], cycles: wind, waves: 0.8 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
+    // Root line along the crest.
+    const N = 9, locks: number[][] = [];
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), x = 30 + (P0[0] - 34) * u, y = (charge ? 109.5 : 112) + (P0[1] - (charge ? 104 : 106)) * (charge ? u ** 0.8 : u ** 0.9) - 1;
+      locks.push([x, y, (charge ? 26 : 13) + 9 * noise(i * 3.1, 2), charge ? 7 + 5 * noise(i * 2.3, 7) : -9, (i % 3 - 1) * 4, [3, 1, 2][i % 3]]);
+    }
+    flames(c, locks, mane);
+  }));
+  k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.5, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [1.5, 6, 4], cycles: wind, waves: 1 } }, (c) => c.soft(1.5, () => {
+    for (const [z, l, lift, tone] of [[0, 66, 0, 2], [-3.4, 56, -7, 1], [3.4, 60, 6, 3], [1.5, 50, -12, 1], [-1.5, 54, 11, 3]]) c.tube(charge
+      ? [[3, 1, 0], [-10, 6 + lift * 0.2, z], [-l * 0.5, 6 + lift * 0.7, z * 1.4], [-l * 0.8, 1 + lift, z * 1.5], [-l, 5 + lift * 1.5, z]]
+      : [[3, 1, 0], [-8, 1, z * 0.6], [-13 - lift * 0.3, -18, z], [-12 - lift * 0.4, -l * 0.7, z * 1.4], [-15 - lift * 0.4, -l, z]], [3, 4.6, 5, 3.4, 0.4], mane[tone]);
+  }));
+  if (o.harness && o.harness !== 'none') tack(k, name, skin, nape, P0, o.harness);
 
   // ---- legs
   const hoof = (c: Clay, toe: number, z0: number) => {
@@ -249,9 +270,9 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
 const skull = barrel([
   // x, brow, mouth line, widest, half width, top shape, bottom shape
   [-5, 5.6, -5, 1, 4.4, 0, 0], [0, 8.4, -7, 2, 6.2, 0, 0], [6, 9.7, -7, 3, 7.4, 0.15, 0], [11.5, 9.5, -6.6, 3, 7.7, 0.25, 0], [17, 8.1, -5.8, 2, 6, 0.3, 0.1],
-  [23, 6.4, -5, 1, 4.7, 0.3, 0.2], [29, 5.2, -4.2, 0.4, 4.2, 0.2, 0.2], [34, 4.6, -3.9, 0.2, 4.7, 0.1, 0.2], [38, 3.6, -3.9, -0.2, 4.8, 0, 0.1], [40.6, 2, -3.4, -0.6, 3.8, 0, 0],
+  [23, 6.4, -5, 1, 4.7, 0.3, 0.2], [29, 6.2, -5, 0.4, 4.8, 0.2, 0.2], [34, 6.2, -5.4, 0.2, 5.4, 0.2, 0.2], [38, 5.4, -5.6, -0.2, 5.4, 0.2, 0.2], [41, 3.4, -4.8, -0.6, 4.4, 0.1, 0.1],
 ]);
-const mandible = barrel([[12, -4, -13.6, -8.6, 4.2, 0, 0], [18, -4, -11.2, -7.4, 3.6, 0, 0], [24, -4, -9.4, -6.6, 3.2, 0, 0], [30, -4, -8.6, -6.2, 3.1, 0, 0.1], [34.5, -4, -9.4, -6.4, 3.5, 0, 0], [37.4, -4.2, -8.8, -6.3, 2.9, 0, 0]]);
+const mandible = barrel([[12, -4, -13.6, -8.6, 4.2, 0, 0], [18, -4, -11.2, -7.4, 3.6, 0, 0], [24, -4, -10.8, -6.6, 4, 0, 0], [30, -4, -10.6, -6.4, 4, 0, 0.1], [34.5, -4, -11.2, -6.8, 4.2, 0, 0], [37.4, -4.6, -10.2, -6.8, 3.4, 0, 0]]);
 const HINGE: P2 = [6, -5];
 const headSkin = (open: number): Sdf => {
   const c = Math.cos(open * RAD), s = Math.sin(open * RAD);
@@ -267,13 +288,26 @@ const headSkin = (open: number): Sdf => {
   };
 };
 
-function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, o: { open: number; ears: number }): void {
+function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }): void {
   const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name, crisp: 0.05 };
   const c0 = (x: number, _y: number, _z: number) => mix(coat[3], dark, (Math.round(clamp((x - 25) / 15) * 8) / 8) * 0.75);
   k.clay(n('head'), { ...base, parent: n('poll'), res: 2, soft: 2 }, (c) => {
     c.soft(3, () => c.shape([-8, -17, -10, 43, 13, 10], f, c0));
     c.soft(0.8, () => c.cut(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.6 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.3, 1.3, 1.7], 0)); }));
-    c.tint(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.2 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.6, 1.6, 2], 0x5a2a36)); });
+    c.tint(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.2 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.6, 1.6, 2], 0x3a1a2a)); });
+    // Between the lips: the dark of the mouth and a row of teeth.
+    c.ball(29, -5.6, 0, [8, 2.4, 3.6], (_x, y) => (y > -4.6 ? 0xf6ecd4 : 0x7c2434));
+    if (harness !== 'none') {
+      const strap = 0x2f6f8c, stud = 0xe8bc4c;
+      // Straps are a second skin a little proud of the head.
+      const belt = (box: number[], on: (x: number, y: number, z: number) => number, paint: Paint) => c.shape([box[0], box[1], -11, box[2], box[3], 11], (x, y, z) => Math.max(f(x, y, z) - 1.3, on(x, y, z)), paint);
+      belt([21, -14, 27, 10], (x) => Math.abs(x - 24) - 1.3, strap);
+      belt([-2, -14, 6, 13], (x, y) => Math.abs(x - 2 - (y + 4) * -0.12) - 1.3, strap);
+      belt([2, 2, 26, 8], (x, y) => Math.abs(y - 2.4 + (x - 3) * 0.12) - 1.1, strap);
+      belt([24, -8, 37, 0], (x, y) => Math.abs(y + 3.6 + (x - 24) * 0.1) - 1.1, strap);
+      c.metal(() => { for (const s of [1, -1]) { c.ball(35.6, -5.2, 5.6 * s, [2.2, 2.2, 1.2], stud); c.ball(24, 0.2, 5.8 * s, [1.7, 1.7, 1.2], stud); } });
+      for (const s of [1, -1]) c.ball(3, 2.4, 8 * s, [2.5, 2.5, 1.4], 0xc4283a);
+    }
     // Eye: an almond under a dark lash, a sliver of white at the back.
     for (const s of [1, -1]) c.at([12.8, 4, 8 * s], [0, 6 * s, -12], () => {
       c.tint(() => c.ball(0, 0.2, 0, [3.6, 2.2, 1.8], 0x2a1c22));
@@ -285,7 +319,55 @@ function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, o:
     const leaf: Sdf = (x, y, z) => { const u = clamp(y / 10.5), r = 2.5 * Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.2 + u * 0.8))) * (1 - u * 0.35); return Math.max(Math.sqrt(x * x + z * z) - r, y - 10.5, -1 - y) * 0.75; };
     c.shape([-3.2, -1, -3.2, 3.2, 10.6, 3.2], (x, y, z) => Math.max(leaf(x, y, z), -(leaf((x - 1) * 1.35, y * 1.05 - 0.6, z * 1.35) + 0.2)), (x, _y, z) => (Math.hypot(x - 0.9, z) < 2 && x > -0.6 ? mix(coat[1], 0xb98a8c, 0.4) : coat[2]));
   });
-  void mane;
+  // Forelock, blown back between the ears.
+  k.clay(n('lock'), { ...base, parent: n('poll'), res: 1.5, soft: 1 }, (c) => c.soft(1, () => { for (const [z, l] of [[-2, 14], [0, 19], [2, 12]]) c.tube([[8, 9, z], [1, 10.6, z * 1.3], [-l * 0.5, 10, z * 1.6], [-l * 0.9, 7 + l * 0.12, z * 1.2]], [1.6, 2.2, 1.8, 0.3], z ? mane[1] : mane[3]); }));
+}
+
+/** Hair in flame-shaped locks that stream toward −x. Each: root, length, lift, z, tone. */
+const flames = (c: Clay, locks: readonly (readonly number[])[], ramp: Ramp) => c.soft(0.8, () => {
+  for (const [x, y, l, up, z, tone] of locks) c.tube([[x, y, z * 0.4], [x - l * 0.28, y + up * 0.7, z * 0.8], [x - l * 0.62, y + up * 0.72, z], [x - l, y + up * 1.5, z * 1.1]], [2.6, 3.6, 2.6, 0.3], ramp[tone]);
+});
+
+
+function tack(k: Kit, name: string, skin: Sdf, nape: P2, poll: P2, style: 'swords' | 'plain'): void {
+  const n = (s: string) => `${name}.${s}`, base = { group: name, soft: 1, res: 1.5 }, rich = style === 'swords';
+  const cloth = rich ? 0x7cc0d6 : 0x8a4a34, hem = 0xe8bc4c, strap = rich ? 0x2f6f8c : 0x5a3424, red = 0xc4283a;
+  // The shoulder swells out past the trunk; cloth has to lie over both.
+  const over: Sdf = (x, y, z) => Math.min(skin(x, y, z), x > 0 ? foreLens(x, y, Math.abs(z) - LEG) : 99);
+  const body = (id: string, draw: (c: Clay) => void) => k.clay(n(id), { ...base, parent: n('body') }, (c) => c.at([-BODY[0], -BODY[1], 0], 0, () => draw(c)));
+  body('breast', (c) => {
+    // A scalloped cloth across the breast, sewn with butterflies.
+    const low = (x: number) => 70 + (60 - x) * 0.16 - 3.4 * Math.abs(Math.sin(x * 0.33));
+    c.shape([16, 58, -28, 64, 100, 28], (x, y, z) => Math.max(over(x, y, z) - 3.2, low(x) - y, y - (92 - (x - 20) * 0.12), 20 - x), (x, y) => {
+      return y < low(x) + 2 || y > 90 - (x - 20) * 0.12 ? hem : cloth;
+    });
+    if (!rich) return;
+    // Butterflies sewn on, wings spread, and red tassels along the hem.
+    const out = (x: number, y: number) => { let z = 30; while (z > 2 && over(x, y, z) > 2.8) z -= 0.4; return z; };
+    for (const s of [1, -1]) {
+      for (const [x, y] of [[53, 81], [40.5, 79], [28, 82]]) {
+        const z = out(x, y), turn = Math.atan2(over(x + 1, y, z) - over(x - 1, y, z), over(x, y, z + 1) - over(x, y, z - 1)) / RAD;
+        c.at([x, y, z * s], [0, turn * s, 0], () => {
+          for (const e of [1, -1]) { c.ball(3.1 * e, 1.7, 0.4 * s, [3, 2.5, 1.3], 0xffd23a); c.ball(2.4 * e, -2.1, 0.4 * s, [2, 1.8, 1.3], 0xf08a2c); }
+          c.ball(0, 0, 0.9 * s, [0.95, 3.8, 1.4], 0x3a1a2a);
+        });
+      }
+      for (const x of [24, 34, 44]) { const y = low(x) + 1, z = out(x, y) + 0.6; c.limb([x, y, z * s], [x - 1.6, y - 6, z * s], 1.1, 1.9, red); }
+    }
+  });
+  body('saddle', (c) => {
+    c.shape([-24, 60, -28, 22, 114, 28], (x, y, z) => Math.max(over(x, y, z) - 1.8, 74 + Math.abs(x) * 0.12 - y, Math.abs(x + 1) - 19), (x, y) => {
+      const e = Math.min(19 - Math.abs(x + 1), y - 74 - Math.abs(x) * 0.12), u = Math.abs((((x + 1) % 9) + 13.5) % 9 - 4.5), v = Math.abs((((y - 85) % 9) + 13.5) % 9 - 4.5);
+      return e < 2.6 ? hem : e > 4 && e < 5.4 ? (rich ? 0x5f93c4 : 0xb0523c) : e > 6.5 && u + v < 1.9 ? hem : rich ? 0x2c4f86 : 0x7a2c30;
+    });
+    c.shape([-4, 56, -28, 4, 80, 28], (x, y, z) => Math.max(over(x, y, z) - 1.2, Math.abs(x) - 2), strap);
+    c.soft(2, () => { c.limb([14, 108, -7], [14, 108, 7], 3.4, 3.4, 0x7a3a26); c.limb([13, 113, -4], [13, 113, 4], 2.6, 2.6, 0x7a3a26); c.limb([-18, 108, -8], [-18, 108, 8], 3.2, 3.2, 0x7a3a26); c.limb([-20, 114, -5], [-20, 114, 5], 2.8, 2.8, 0x7a3a26); });
+  });
+  k.clay(n('crupper'), { ...base, parent: n('rump') }, (c) => c.at([-LOIN[0], -LOIN[1], 0], 0, () => c.shape([-60, 70, -28, -14, 114, 28], (x, y, z) => Math.max(Math.min(skin(x, y, z), hindLens(x, y, Math.abs(z) - LEG)) - 1.3, Math.abs(y - 91 + (x + 14) * -0.12) - 1.7), (x) => (((x * 0.17) % 1) + 1) % 1 < 0.3 ? hem : strap)));
+  // Reins: from the bit, along the neck, to the rider's hand.
+  k.clay(n('reins'), { ...base, parent: n('neck') }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
+    for (const s of [1, -1]) c.tube([[poll[0] + 30, poll[1] - 17, 6 * s], [poll[0] + 6, poll[1] - 25, 10.5 * s], [54, 96, 15 * s], [32, 108, 13 * s], [22, 117, 6 * s]], [1.5, 1.7, 1.7, 1.5], (x) => (((x * 0.16) % 1) + 1) % 1 < 0.28 ? hem : strap);
+  }));
 }
 
 // ---- motion ----------------------------------------------------------------------------------------
@@ -362,9 +444,9 @@ export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { stri
 
 // ---- studio ------------------------------------------------------------------------------------------
 const stage = (k: Kit) => {
-  k.world({ eye: [120, 100, 520], at: [6, 74, 0], fit: [220, 180], focus: { sharp: 90, fade: 260, strength: 0.7 } });
+  k.world({ eye: [120, 100, 520], at: [6, 74, 0], fit: [220, 180] });
   k.sky({ stops: [[-0.2, 0xb9c4c4], [0.02, 0xe4dcc8], [0.14, 0xb9ccd0], [0.34, 0x7fa9bf], [0.7, 0x44789a], [1, 0x2c5a80]], clouds: { cover: 0.5, light: 0xfbf0de, dark: 0x9aa9c0, scale: 2.4, from: 0, to: 0.8 } });
-  k.light({ dir: [-0.35, 0.75, 0.6], tones: 'day', rim: { color: 0xffe2b8, power: 0.6, dir: [-0.6, 0.5, -0.8] }, ground: 0xa98a62, area: { r: 170, at: [0, 60, 0] }, fog: { color: 0xe4dcc8, near: 1000, far: 1900, max: 0.8 } });
+  k.light({ dir: [-0.35, 0.75, 0.6], tones: 'day', area: { r: 170, at: [0, 60, 0] }, fog: { color: 0xe4dcc8, near: 1000, far: 1900, max: 0.8 } });
   k.land({ rect: [-420, -420, 420, 420], cell: 10, texel: 1.5, color: (x, z) => mix(0xb89a6c, 0xd2b684, Math.round(noise(x / 34, z / 20) * 6) / 6) });
 };
 export const studio = defineScene({ loop: 6, build(k) { stage(k); horse(k, 'h', { gait: 'stand' }); }, tick: (r, t) => rideHorse(r, 'h', t, 'stand'), audio: { layers: [] } });
