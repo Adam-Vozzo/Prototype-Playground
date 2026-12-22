@@ -23,9 +23,9 @@ const TREES = [['t0', -96, -120, 1.1], ['t1', -64, -190, 0.95], ['t2', -1250, -2
 const TUFTS = [[-60, 96, 1], [310, 60, 0.8], [900, 120, 1.2], [1350, 70, 0.9], [1900, 130, 1.1], [2600, 84, 1], [3100, 118, 1.2], [3700, 66, 0.8]] as const;
 const CLOUDS = [[-150, 268, -420, 430, 3], [190, 196, -520, 470, 6], [-230, 96, -640, 420, 11], [420, 60, -720, 420, 14]] as const;
 /** [time, arm, side, blade, lean] added to the raised pose. */
-const SWORD = [[0, 0, 0, 27, 0], [0.42, 0, 0, 27, 0], [0.5, -30, 0, -6, -10], [0.541, -34, 0, -14, -13], [0.583, 34, 0, 60, 14], [0.625, 30, 0, 56, 12], [0.8, 32, 0, 57, 11], [0.93, 0, 0, 27, 0]];
+const SWORD = [[0, 0, 0, 27, 0], [0.42, 0, 0, 27, 0], [0.5, -30, 0, -6, -10], [0.541, -34, 0, -14, -13], [0.583, 34, 0, 60, 14], [0.625, 6, 0, 44, 9], [0.8, 8, 0, 46, 8], [0.93, 0, 0, 27, 0]];
 /** The blow, as seen from his shoulder: where the tip comes from, where it gets to, how much of the blade leaves a mark. */
-const CUTS = [[[110, 86], [-20, 180], 0.34], [[-20, 180], [-172, 86], 0.3], [[-96, 164], [-184, 62], 0.07]] as const;
+const CUTS = [[[110, 86], [-20, 180], 0.34], [[-20, 180], [-172, 86], 0.3], [[-58, 184], [-146, 112], 0.07]] as const;
 /** Where something has got to on a stretch of `length`, given where it began. */
 const pass = (t: number, from: number, length: number) => ((((from + t * length) + length * 0.62) % length) + length) % length - length * 0.62;
 
