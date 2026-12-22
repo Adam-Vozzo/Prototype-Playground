@@ -58,14 +58,14 @@ export function createPowder(scene: THREE.Scene, air: THREE.Scene, tDepth: THREE
         float soft = sat((z - vZ) / (0.10 + vM.w * 0.35)) * smoothstep(0.45, 2.0, vZ); if (soft <= 0.0) discard;
         vec2 q = vQ * 1.7 + vM.y * 31.0;
         float n = fbm(q * 1.15 + vec2(vM.x * 0.7, -vM.x * 0.4)), n2 = vnoise(q * 3.4 - vM.x);
-        float h = sqrt(1.0 - r2), edge = 1.0 - sqrt(r2), body = sat(edge * 1.75 + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.35 - 0.26 - vM.x * 0.35) * smoothstep(0.0, 0.55, edge);
-        float a = 1.0 - exp(-body * vM.z * 1.7); a *= soft * (1.0 - smoothstep(0.55, 1.0, vM.x));
+        float h = sqrt(1.0 - r2), edge = 1.0 - sqrt(r2), body = sat(edge * 1.75 + (n - 0.5) * 2.1 + (n2 - 0.5) * 0.55 - 0.24 - vM.x * 0.42) * smoothstep(0.0, 0.55, edge);
+        float a = 1.0 - exp(-body * vM.z * 2.6); a *= soft * (1.0 - smoothstep(0.55, 1.0, vM.x));
         vec3 V = normalize(uEye - vC), N = normalize(vR * (vQ.x + (n - 0.5) * 0.9) + vU * (vQ.y + (n2 - 0.5) * 0.7) + V * (h + 0.5));
         float m = sat(dot(-V, uSun));
         vec4 g = groundLight(vec2(vC.x, -vC.z));
         float vis = ridgeShadow(g, 0.6, 1.0) * mix(1.0, farShadow(vC, 0.001, 2.0), 0.85);
         // Powder scatters forward: gold when the sun is behind it, blue in its own shade.
-        vec3 lit = uSunCol * vis * (0.15 + 0.29 * sat(dot(N, uSun) * 0.65 + 0.35) + 0.75 * pow(m, 5.0) * (1.0 - a * 0.6));
+        vec3 lit = uSunCol * vis * (0.13 + 0.52 * sat(dot(N, uSun) * 0.75 + 0.25) + 0.85 * pow(m, 4.0) * (1.0 - a * 0.5));
         vec3 c = lit + ambient(N) * 1.02;
         outColor = vec4(c * a, a);
       }`,

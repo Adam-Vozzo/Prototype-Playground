@@ -9,7 +9,8 @@ import { ground, SUN_S, SUN_X } from './mountain';
  * a thrown-up lip on the outside of the turn.
  */
 const RINGS = [
-  { cell: 0.1, n: 184 },
+  { cell: 0.04, n: 168 },
+  { cell: 0.12, n: 156 },
   { cell: 0.5, n: 176 },
   { cell: 2.5, n: 176 },
   { cell: 14, n: 150 },
@@ -76,8 +77,11 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
       float h = groundHeight(p);
       vCut = 0.0;
       #ifdef CUT
-        vec2 e = abs(position.xz) / ${(RINGS[0].n / 2).toFixed(1)};
-        float edge = 1.0 - smoothstep(0.86, 0.97, max(e.x, e.y));
+        vec2 e = abs(position.xz) / ${(RINGS[1].n / 2).toFixed(1)};
+        float edge = 1.0;
+        #ifdef FADE
+          edge = 1.0 - smoothstep(0.86, 0.97, max(e.x, e.y));
+        #endif
         h += trailH(p) * edge; vCut = edge;
       #endif
       // Tuck the inner edge of each coarse ring under the finer one so they never fight.
@@ -135,7 +139,7 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
       float a1 = sat(1.2 - px / 0.5), a2 = sat(1.2 - px / 0.10), a3 = sat(1.2 - px / 0.03);
       vec2 w = vec2(vG.x * 0.86 + vG.y * 0.51, (vG.y * 0.86 - vG.x * 0.51) * 0.38);
       vec3 n1 = dnoise(w * 0.9), n2 = dnoise(w * 3.4 + 7.0), n3 = dnoise(vG * 13.0);
-      vec3 n4 = dnoise(vG * vec2(5.6, 3.9) + 3.0); vec2 wind = n1.xy * 0.085 * a1 + n2.xy * 0.062 * a2 * (0.35 + n1.z) + n4.xy * 0.034 * a2 * smoothstep(0.35, 0.8, n1.z);
+      vec3 n4 = dnoise(vG * vec2(5.6, 3.9) + 3.0); vec2 wind = n1.xy * 0.125 * a1 + n2.xy * 0.085 * a2 * (0.35 + n1.z) + n4.xy * 0.055 * a2 * smoothstep(0.35, 0.8, n1.z);
       slope -= vec2(wind.x * 0.86 - wind.y * 0.2, wind.x * 0.51 + wind.y * 0.33);
       slope -= n3.xy * (0.075 * smoothstep(0.4, 0.85, n2.z * 0.5 + n1.z * 0.5) + 0.42 * loose) * a3;
       // Crumbs and little sluffs scattered over the surface.
@@ -165,11 +169,11 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
       outColor = vec4(col, 1.0);
     }`;
 
-  const meshes = RINGS.slice(0, 4).map((ring, i) => {
+  const meshes = RINGS.map((ring, i) => {
     const inner = i ? Math.floor((RINGS[i - 1].cell * RINGS[i - 1].n) / 2 / ring.cell) - 2 : 0;
     const geo = ringGeometry(ring.n, inner);
     const uniforms = { ...trail, uGrid: { value: new THREE.Vector3(0, 0, ring.cell) }, uInner: { value: i ? inner : -10 } };
-    const defines: Record<string, string | number> = i ? {} : { CUT: 1 };
+    const defines: Record<string, string | number> = i > 1 ? {} : i ? { CUT: 1, FADE: 1 } : { CUT: 1 };
     const mat = material({ vertex: vertex('gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);'), fragment, uniforms, defines, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
@@ -209,7 +213,7 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
     fragmentShader: `layout(location = 0) out highp vec4 outColor; ${COMMON}
       in vec2 vQ; flat in vec4 vPrm; flat in float vLen; in vec2 vW;
       void main() {
-        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 3.2) - 0.5) * 0.06 + (step(0.5, vnoise(vW * 7.0)) - 0.5) * 0.045 * sat(vPrm.z * 9.0) + (vnoise(vW * 15.0) - 0.5) * 0.05;
+        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 1.7) - 0.5) * 0.13 + (vnoise(vW * 4.3 + 9.0) - 0.5) * 0.07 * sat(vPrm.z * 9.0) + (vnoise(vW * 13.0) - 0.5) * 0.022;
         float across = length(vec2(along, vQ.y)) + rag * 0.5, e = across - vPrm.x;
         // The cut is steep on the edge side and shelves up on the other.
         float side = vQ.y * vPrm.w, floorTilt = mix(0.72, 1.0, sat(0.5 + side / max(vPrm.x, 0.01) * 0.5));

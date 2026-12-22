@@ -185,9 +185,9 @@ export function createRide(world: World, regular: () => boolean) {
         const drift = v3(a.vx * 0.42, 0, -a.vs * 0.42);
         at.set(x - fx * 0.35 + out.x * 0.16, ground(x, s) + 0.07, -s - fz * 0.35 + out.z * 0.16);
         world.powder.emit({
-          at, spread: 0.20, jitter: 0.95, size: 0.075 + 0.075 * work, life: 1.35, dense: 0.62 + 0.45 * work,
+          at, spread: 0.20, jitter: 0.95, size: 0.075 + 0.095 * work, life: 1.35, dense: 0.62 + 0.45 * work,
           velocity: drift.clone().addScaledVector(out, 1.1 + 2.5 * work).add(v3(0, 1.25 + 2.3 * work, 0)),
-          puffs: dt * (330 + 520 * work) * work, crumbs: dt * 300 * work * work,
+          puffs: dt * (420 + 560 * work) * work, crumbs: dt * 300 * work * work,
         });
       }
       if (v > 5) {

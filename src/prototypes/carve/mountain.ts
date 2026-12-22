@@ -110,6 +110,8 @@ export const LIPS: Lip[] = (
 export const ICE_GAP = 4.2;
 export const iceTop = (s: number) => 21 + 5 * noise(s / 41, 77) + 2.5 * noise(s / 13, 12);
 
+const crest = (s: number) => lerp(6.2, 4.2, smooth(1500, 2150, s)) * (0.35 + 1.05 * smooth(-0.15, 0.4, noise(s / 38, 17.3))) * (1 - smooth(FINISH - 120, FINISH - 30, s));
+
 /** Height of the untouched snow at any point. */
 export function shape(x: number, s: number): number {
   const c = centre(s);
@@ -124,6 +126,8 @@ export function shape(x: number, s: number): number {
   h += (0.55 * b.ice + 1.5 * b.bowl + 0.8 * b.forest) * Math.min(u * u, 1 + (u - 1) * 0.5);
   h += b.forest * smooth(0, 13, d) * (3.4 + 1.8 * noise(s / 47, dx > 0 ? 3.5 : 9.5));
   h += b.bowl * (smooth(0, 60, d) * 9 + d * 0.09);
+  // A wandering ridge on the sun side lays broad shapes of shade across the run.
+  if (dx < 0) h += b.forest * smooth(5, 27, d) * crest(s);
   // One tall glacier face on the sun side, low broken mounds on the other, so light rakes in.
   if (b.ice > 0) {
     if (dx < 0) h += b.ice * (smooth(0, 6, d) * 2.0 + smooth(ICE_GAP - 1, ICE_GAP + 3.5, d) * iceTop(s) * 0.92);
@@ -317,8 +321,8 @@ function plant(coarse: Float32Array) {
       const side = r() < 0.5 ? -1 : 1;
       const d = 1.5 + r() ** 1.55 * 120;
       const x = c + side * (w + d);
-      const thick = smooth(-0.35, 0.45, noise(x / 24, s / 30) + 0.35 * noise(x / 9, s / 9));
-      const p = b.forest * (0.10 + 0.62 * thick) + b.bowl * 0.16 * thick * smooth(12, 50, d) + (s < 60 ? 0.05 : 0);
+      const thick = smooth(-0.02, 0.34, noise(x / 24, s / 30) + 0.35 * noise(x / 9, s / 9));
+      const p = b.forest * (0.015 + 0.9 * thick) + b.bowl * 0.16 * thick * smooth(12, 50, d) + (s < 60 ? 0.05 : 0);
       if (r() > p) continue;
       const h = (6 + 11 * r() ** 0.8) * (0.72 + 0.4 * thick) * (d < 7 ? 0.85 : 1);
       if (free(x, s, 1.5 + h * 0.055)) add(x, s, h, (r() * 4) | 0);
@@ -329,10 +333,10 @@ function plant(coarse: Float32Array) {
       if (Math.abs(x - c) > 4.5 && !onLanding(x, s) && free(x, s, 6)) add(x, s, 8 + r() * 7, (r() * 4) | 0);
     }
     // The far slopes.
-    for (let n = 0; n < 2; n++) {
+    for (let n = 0; n < 4; n++) {
       const x = (r() * 2 - 1) * 640;
       if (Math.abs(x - c) < w + 100) continue;
-      if (r() < 0.5 * smooth(-0.2, 0.5, noise(x / 60, s / 70))) add(x, s, 9 + r() * 9, (r() * 4) | 0);
+      if (r() < 0.95 * smooth(0.12, 0.36, noise(x / 60, s / 70))) add(x, s, 9 + r() * 9, (r() * 4) | 0);
     }
   }
   const bands: number[][] = [];

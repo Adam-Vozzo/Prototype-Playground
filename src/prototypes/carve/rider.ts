@@ -56,7 +56,11 @@ void main() {
   for (int i = 0; i < 4; i++) { float b = aBone[i]; if ((b > 4.5 && b < 6.5) || (b > 10.5 && b < 12.5)) vArm += aWeight[i]; }
   vec4 w4 = modelMatrix * (m * vec4(p, 1.0));
   vP = w4.xyz; vN = mat3(modelMatrix) * (mat3(m) * n); vAo = aNormal.w * 0.5 + 0.5; vPart = part;
-  gl_Position = projectionMatrix * viewMatrix * w4;
+  vec4 v = viewMatrix * w4;
+  // Goggles sit proud of hat and scarf, hems proud of the boots, however the cloth settles.
+  float proud = part == 6 || part == 7 ? 0.024 : part == 1 ? 0.020 * smoothstep(0.36, 0.24, position.y) : 0.0;
+  v.xyz *= 1.0 + proud / min(v.z, -0.2);
+  gl_Position = projectionMatrix * v;
 }`;
 
 const CLOTH_LIGHT = /* glsl */ `
@@ -82,6 +86,7 @@ in vec3 vP, vN, vRest; in float vAo, vArm; flat in int vPart; uniform vec3 uShou
 #define band(x, a, b) (smoothstep((a) - 0.002, (a) + 0.002, x) * (1.0 - smoothstep((b) - 0.002, (b) + 0.002, x)))
 const vec3 CREAM = vec3(0.68, 0.61, 0.46), TEAL = vec3(0.016, 0.155, 0.150), ORANGE = vec3(0.400, 0.098, 0.026), RUST = vec3(0.128, 0.032, 0.017), GOLD = vec3(0.66, 0.38, 0.035), INK = vec3(0.018, 0.017, 0.022);
 void main() {
+  if (vPart == 1 && vRest.z < 0.150 + 0.012 * sin(vRest.x * 31.0 + vRest.y * 23.0)) discard;
   vec3 q = vRest, V = normalize(uEye - vP), N = normalize(vN), c = vec3(0.5); float ao = vAo, sheen = 0.16, gloss = 0.0;
   if (!gl_FrontFacing) { N = -N; ao *= 0.35; }
   float s = sign(q.y), ay = abs(q.y);

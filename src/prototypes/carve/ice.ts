@@ -12,30 +12,37 @@ void main() { vP = position; vN = normal; vThick = aThick; gl_Position = project
 
 const FRAGMENT = /* glsl */ `
 in vec3 vP, vN; in float vThick;
-float veins(vec2 p) { return abs(vnoise(p) - 0.5) * 2.0; }
 void main() {
   vec3 V = normalize(uEye - vP), N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float along = dot(vP.xz, normalize(vec2(-N.z, N.x) + 1e-4)); vec2 q = vec2(vP.z + vP.x * 0.6, vP.y);
   float d = distance(vP, uEye), near = sat(1.3 - d / 45.0);
-  // Melt has fluted the face: ripples run down it.
-  vec3 n1 = dnoise(q * vec2(1.3, 0.10)), n2 = dnoise(q * vec2(4.2, 0.30) + 9.0), n3 = dnoise(q * vec2(9.0, 5.0));
+  // Broad melted swells, never a repeating ripple.
+  vec3 n1 = dnoise(q * vec2(0.62, 0.17)), n2 = dnoise(q * vec2(1.9, 0.75) + 9.0), n3 = dnoise(q * vec2(7.0, 4.0));
   vec3 T = normalize(cross(vec3(0, 1, 0), N) + 1e-4);
   float steep = 1.0 - sat(N.y);
-  N = normalize(N - (T * (n1.x * 0.30 + n2.x * 0.16 * near + n3.x * 0.05 * near) + vec3(0, 1, 0) * (n1.y * 0.22 + n3.y * 0.05 * near)) * steep);
-  // Look a little way into the ice: two buried layers sliding against the surface.
-  vec3 R = refract(-V, N, 0.76); vec2 in1 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.10, in2 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.25;
-  float cloudy = fbm(in1 * vec2(0.55, 0.20)), deep = fbm(in2 * vec2(0.24, 0.13) + 5.0), crack = smoothstep(0.30, 0.0, veins(in2 * vec2(0.55, 0.20))) * 0.30 * vnoise(in1 * 1.7), mott = fbm(in1 * vec2(2.2, 0.42) + 7.0) * 0.60 + fbm(q * vec2(5.0, 1.5)) * 0.40;
-  vec3 body = mix(vec3(0.038, 0.098, 0.165), vec3(0.115, 0.225, 0.305), smoothstep(0.28, 0.72, deep));
-  body = mix(body, vec3(0.330, 0.480, 0.560), smoothstep(0.42, 0.80, cloudy) * 0.75);
-  body = mix(body, vec3(0.60, 0.78, 0.84), crack);
-  // Mottled: patches of trapped air next to clear, dark ice.
-  body *= 0.62 + 0.80 * smoothstep(0.30, 0.66, mott); body = mix(body, vec3(0.47, 0.60, 0.68), smoothstep(0.56, 0.80, mott) * 0.55);
+  N = normalize(N - (T * (n1.x * 0.24 + n2.x * 0.17 * near + n3.x * 0.05 * near) + vec3(0, 1, 0) * (n1.y * 0.16 + n2.y * 0.10 * near + n3.y * 0.05 * near)) * steep);
+  // Look a little way into the ice: cloudy masses close to the surface, blue pockets behind them.
+  vec3 R = refract(-V, N, 0.76); vec2 slip = vec2(dot(R, vec3(0.6, 0, 1)), R.y);
+  vec2 in1 = q + slip * 0.05, in2 = q + slip * 0.14;
+  in1 += (vec2(vnoise(q * 0.7), vnoise(q * 0.7 + 19.0)) - 0.5) * 1.1;
+  float cloudy = fbm(in1 * vec2(0.46, 0.26)), deep = fbm(in2 * vec2(0.34, 0.17) + 5.0), mott = fbm(in1 * vec2(1.7, 0.85) + 7.0);
+  vec3 body = mix(vec3(0.050, 0.112, 0.190), vec3(0.165, 0.275, 0.350), smoothstep(0.34, 0.60, deep));
+  body = mix(body, vec3(0.520, 0.650, 0.710), smoothstep(0.40, 0.62, cloudy * 0.72 + mott * 0.28));
+  body *= 0.74 + 0.52 * smoothstep(0.30, 0.68, mott);
+  // Frost and trapped bubbles break the surface up close.
+  float frost = vnoise(q * vec2(5.0, 3.1)) * 0.6 + vnoise(q * vec2(13.0, 8.0) + 4.0) * 0.4;
+  body = mix(body, vec3(0.60, 0.72, 0.78), smoothstep(0.54, 0.74, frost) * 0.45 * near); body *= 1.0 - 0.28 * smoothstep(0.46, 0.26, frost) * near;
   // Thin edges and crests carry light through the ice: turquoise, then white.
   float thin = 1.0 - vThick;
-  body = mix(body, vec3(0.40, 0.66, 0.70), thin * 0.50);
-  // Frozen drips and wind-packed rime on the raised flutes.
-  float drip = vnoise(q * vec2(2.3, 0.10) + 31.0) * 0.6 + vnoise(q * vec2(7.0, 0.32)) * 0.4;
-  float rime = max(smoothstep(0.58, 0.86, n1.z * 0.62 + n2.z * 0.30 + thin * 0.22), smoothstep(0.52, 0.72, drip + (mott - 0.5) * 0.30) * 0.95);
+  body = mix(body, vec3(0.46, 0.66, 0.70), thin * 0.42);
+  // Thin white runs where meltwater froze on its way down, in patches.
+  float runs = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float k = i == 0 ? 1.5 : 3.7, x = q.x * k + (vnoise(vec2(q.x * 0.8, q.y * 0.45) + float(i) * 7.0) - 0.5) * 0.28, id = floor(x);
+    float w = 0.10 + 0.22 * hash(vec2(id, 3.0 + float(i))), on = step(0.46, hash(vec2(id, 11.0 + float(i))));
+    runs = max(runs, on * smoothstep(w, w * 0.25, abs(fract(x) - 0.5)) * smoothstep(0.44, 0.66, vnoise(vec2(id * 5.3, q.y * 0.30 + id))) * (i == 0 ? 0.8 : 0.6) * sat(1.4 - abs(N.y) * 3.0));
+  }
+  float rime = max(runs * mix(0.5, 1.0, near), smoothstep(0.62, 0.84, cloudy * 0.55 + n2.z * 0.30 + thin * 0.30));
   float ledge = smoothstep(0.42, 0.66, N.y + (n3.z - 0.5) * 0.3 + (cloudy - 0.5) * 0.4);
   vec4 g = groundLight(vec2(vP.x, -vP.z));
   float up = max(vP.y - (uFogPlane.x + uFogPlane.y * (-vP.z - uFogPlane.z)), 0.0);
@@ -74,7 +81,7 @@ export function createIce(scene: THREE.Scene, shadowScene: THREE.Scene) {
     void closed;
   };
   const flute = (s: number, y: number) =>
-    noise(s / 9, y / 34 + 3) * 2.3 + (1 - Math.abs(noise(s / 3.9 + noise(s / 11, y / 9) * 0.6, y / 26))) ** 2 * 1.35 + noise(s / 1.5, y / 11) * 0.36 + noise(s / 5, y / 3.5) * 0.35;
+    noise(s / 12, y / 30 + 3) * 3.1 + (1 - Math.abs(noise(s / 6.5 + noise(s / 11, y / 9) * 0.7, y / 17))) ** 2 * 1.1 + noise(s / 2.6, y / 4.5) * 0.55 + noise(s / 5, y / 3.5) * 0.45;
 
   // The face. It leans back a little and carries a lip of snow along the top.
   const from = CANYON[0] - 60;

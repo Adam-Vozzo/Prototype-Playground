@@ -18,8 +18,8 @@ function treeGeometry(kind: number): THREE.BufferGeometry {
   const uv: number[] = [];
   const idx: number[] = [];
   const snowy = [0.14, 0.05, 0.10, 0.02][kind];
-  const girth = [0.104, 0.082, 0.116, 0.090][kind];
-  const bare = [0.15, 0.29, 0.12, 0.23][kind];
+  const girth = [0.076, 0.058, 0.084, 0.066][kind];
+  const bare = [0.09, 0.17, 0.07, 0.13][kind];
   const push = (p: number[], n: number[], t: number[], u: number, v: number, ao: number) => {
     pos.push(...p);
     nor.push(...n);
@@ -50,8 +50,8 @@ function treeGeometry(kind: number): THREE.BufferGeometry {
     const y0 = lerp(bare, 0.985, t ** 0.92);
     const up = (y0 - bare) / (1 - bare);
     // Widest a third of the way up; the skirt at the bottom is ragged and half dead.
-    const reach = girth * Math.min(1, 0.55 + up * 2.2) * (1 - up) ** 0.72 + 0.016;
-    const n = up < 0.12 ? 3 : up > 0.7 ? 6 : 5;
+    const reach = girth * Math.min(1, 0.55 + up * 2.2) * (1 - up) ** 0.55 * (0.80 + 0.34 * Math.sin(l * 0.93 + kind * 2.1) * Math.sin(l * 0.37 + kind)) + 0.014;
+    const n = up < 0.12 ? 3 : 6;
     for (let b = 0; b < n; b++) {
       turn += 2.399 + (r() - 0.5) * 0.7;
       const len = reach * (0.62 + 0.62 * r() ** 0.7) * 1.18;
@@ -119,7 +119,7 @@ const LEAF_LIGHT = /* glsl */ `
 /** Snow on the boughs scatters light; needles let a little warm light through from behind. */
 vec3 leafLight(vec3 albedo, vec3 N, vec3 V, float ao, float vis) {
   float snow = smoothstep(0.32, 0.62, albedo.b);
-  albedo *= mix(0.86, 0.62, snow);
+  albedo *= mix(0.60, 0.50, snow);
   float d = dot(N, uSun);
   float wrap = mix(sat((d + 0.35) / 1.35), sat((d + 0.18) / 1.18), snow);
   float back = pow(sat(dot(-V, uSun)), 4.0) * (1.0 - 0.6 * snow);
@@ -240,7 +240,7 @@ export async function createForest(
         if (vUv.x >= 0.0) { vec3 T = normalize(vT.xyz - N * dot(N, vT.xyz)); vec3 m = texture(tBoughN, vUv).xyz * 2.0 - 1.0; N = normalize(T * m.x + cross(N, T) * m.y + N * m.z); }
         else c.rgb = mix(c.rgb, vec3(0.8, 0.84, 0.9), smoothstep(0.55, 0.75, vnoise(vL.xy * vec2(60.0, 26.0)) * sat(0.4 - N.x * uSun.x)));
         // Snow banked against the foot of the trunk.
-        if (vUv.x < 0.0) c.rgb = mix(vec3(0.82, 0.86, 0.92), c.rgb, smoothstep(0.12, 0.34, vUp - 0.30 * vnoise(vP.xz * 9.0)));
+        if (vUv.x < 0.0) c.rgb = mix(vec3(0.82, 0.86, 0.92), c.rgb, smoothstep(0.22, 0.30, vUp + 0.10 * vnoise(vP.xz * 9.0)));
         vec4 g = groundLight(vec2(vP.x, -vP.z));
         float vis = ridgeShadow(g, vUp, 1.0) * farShadow(vP + N * 0.12, 0.0016, 1.5);
         outColor = vec4(leafLight(c.rgb, N, V, vT.w, vis), 1.0);
@@ -291,7 +291,7 @@ export async function createForest(
         vec4 c = texture(tCard, vUv); float d = distance(vP, uEye);
         float lod = max(0.0, log2(max(length(dFdx(vUv * vec2(${CW * KINDS}.0, ${CH}.0))), length(dFdy(vUv * vec2(${CW * KINDS}.0, ${CH}.0))))));
         // Keep the outline ragged as the card shrinks and its fine gaps blur away.
-        float torn = (vnoise(vUv * vec2(230.0, 74.0) + vP.xz * 0.05) - 0.45) * min(lod * 0.26, 0.62) * smoothstep(0.10, 0.3, vUv.y);
+        float torn = (vnoise(vUv * vec2(230.0, 74.0) + vP.xz * 0.05) - 0.45) * min(0.25 + lod * 0.34, 0.95) * smoothstep(0.10, 0.3, vUv.y);
         if (c.a * (1.0 + lod * 0.28) - torn < 0.42) discard;
         if (d < ${NEAR}.0 - 6.0 + 6.0 * hash(floor(gl_FragCoord.xy))) discard;
         c.rgb /= max(c.a, 0.3); c.rgb *= c.rgb;

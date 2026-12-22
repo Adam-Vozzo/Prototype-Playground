@@ -60,7 +60,7 @@ export function createAtmosphere(renderer: THREE.WebGLRenderer): Atmosphere {
     uniform sampler2D tDepth; uniform mat4 uInvProj, uCamWorld; uniform vec2 uAirTexel;
     float density(vec3 p) {
       float r = max(fogRel(p), -4.0);
-      return uFogDensity * (0.30 + 1.05 * exp(-r / 11.0));
+      return uFogDensity * (0.28 + 1.45 * exp(-r / 7.0));
     }
     void main() {
       float d = texelFetch(tDepth, ivec2(vUv * vec2(textureSize(tDepth, 0))), 0).r;

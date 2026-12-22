@@ -75,12 +75,12 @@ vec3 skyColor(vec3 d) {
   vec3 c = mix(uHorizon, uZenith, pow(sat(y * 1.9 + 0.02), 0.62));
   float m = sat(dot(d, uSun));
   float low = exp(-max(y, 0.0) * 4.5);
-  return c + uGlow * (0.42 * pow(m, 3.0) * low + 0.35 * pow(m, 14.0) + 0.6 * pow(m, 90.0));
+  return c + uGlow * (0.62 * pow(m, 2.0) * (0.2 + 0.8 * low) + 0.35 * pow(m, 14.0) + 0.6 * pow(m, 90.0));
 }
 /** What distant haze looks like in a direction: sky at the horizon, warmed towards the sun. */
 vec3 hazeColor(vec3 d) {
   float m = sat(dot(normalize(vec3(d.x, d.y * 0.3, d.z)), normalize(vec3(uSun.x, 0.06, uSun.z))));
-  return mix(uHorizon, uZenith, 0.12) * 0.94 + uGlow * (0.40 * pow(m, 2.6) + 0.35 * pow(m, 12.0));
+  return mix(uHorizon, uZenith, 0.12) * 0.94 + uGlow * (0.66 * pow(m, 2.0) + 0.35 * pow(m, 12.0));
 }
 float fogRel(vec3 p) { return p.y - (uFogPlane.x + uFogPlane.y * (-p.z - uFogPlane.z)); }
 `;
