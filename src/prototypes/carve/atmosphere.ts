@@ -35,7 +35,7 @@ export function createAtmosphere(renderer: THREE.WebGLRenderer): Atmosphere {
 
   const target = (type: THREE.TextureDataType, opts: THREE.RenderTargetOptions = {}) =>
     new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...opts });
-  const main = target(THREE.HalfFloatType, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const main = target(THREE.HalfFloatType, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, samples: 4 });
   main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const airRt = target(THREE.HalfFloatType);
   const bloom = [0, 1, 2, 3].map(() => target(THREE.HalfFloatType));
@@ -245,6 +245,11 @@ export function createAtmosphere(renderer: THREE.WebGLRenderer): Atmosphere {
     },
     setTier(t) {
       tier = t;
+      const samples = t >= 2 ? 4 : t === 1 ? 2 : 0;
+      if (main.samples !== samples) {
+        main.samples = samples;
+        main.dispose();
+      }
       paintMat.defines.RADIUS = t >= 2 ? 4 : 3;
       airMat.defines.STEPS = t >= 2 ? 14 : t === 1 ? 9 : 6;
       paintMat.needsUpdate = airMat.needsUpdate = true;

@@ -12,12 +12,12 @@ import { createSnow, setFogPlane, type Stamp } from './snow';
 interface Light { s: number; sun: number; sunCol: number[]; sky: number[]; bounce: number[]; zenith: number[]; horizon: number[]; glow: number[]; fog: number; exposure: number; shade: number[]; light: number[]; sat: number }
 const DAY: Light[] = [
   { s: 0, sun: 26, sunCol: [2.75, 2.5, 2.15], sky: [0.38, 0.54, 0.86], bounce: [0.36, 0.42, 0.56], zenith: [0.20, 0.38, 0.74], horizon: [0.66, 0.80, 0.98], glow: [0.9, 0.8, 0.62], fog: 0.0016, exposure: 0.62, shade: [0.92, 0.99, 1.08], light: [1.02, 1.0, 0.97], sat: 1.12 },
-  { s: 300, sun: 28, sunCol: [2.6, 2.35, 2.05], sky: [0.53, 0.61, 0.82], bounce: [0.47, 0.50, 0.64], zenith: [0.46, 0.60, 0.84], horizon: [0.92, 0.96, 1.04], glow: [0.7, 0.66, 0.58], fog: 0.0030, exposure: 0.62, shade: [0.95, 0.98, 1.08], light: [1.02, 1.0, 0.98], sat: 1.10 },
-  { s: 600, sun: 24, sunCol: [3.0, 2.75, 2.35], sky: [0.30, 0.46, 0.84], bounce: [0.29, 0.36, 0.54], zenith: [0.15, 0.32, 0.70], horizon: [0.62, 0.76, 0.96], glow: [1.0, 0.85, 0.6], fog: 0.0013, exposure: 0.62, shade: [0.92, 0.98, 1.09], light: [1.02, 1.0, 0.97], sat: 1.14 },
-  { s: 1150, sun: 19, sunCol: [3.5, 3.0, 2.35], sky: [0.25, 0.38, 0.72], bounce: [0.24, 0.30, 0.46], zenith: [0.19, 0.32, 0.60], horizon: [0.56, 0.62, 0.74], glow: [1.2, 0.92, 0.58], fog: 0.0017, exposure: 0.62, shade: [0.92, 0.97, 1.09], light: [1.03, 1.0, 0.95], sat: 1.14 },
-  { s: 1480, sun: 13, sunCol: [4.2, 2.6, 1.25], sky: [0.185, 0.215, 0.35], bounce: [0.155, 0.16, 0.225], zenith: [0.21, 0.235, 0.34], horizon: [0.30, 0.29, 0.335], glow: [1.45, 0.88, 0.42], fog: 0.0027, exposure: 0.62, shade: [0.95, 0.96, 1.07], light: [1.05, 1.0, 0.92], sat: 1.13 },
-  { s: 2100, sun: 10.5, sunCol: [4.8, 2.6, 1.05], sky: [0.165, 0.180, 0.285], bounce: [0.140, 0.130, 0.175], zenith: [0.20, 0.205, 0.28], horizon: [0.275, 0.245, 0.27], glow: [1.75, 0.96, 0.38], fog: 0.0030, exposure: 0.62, shade: [0.97, 0.95, 1.06], light: [1.06, 1.0, 0.89], sat: 1.12 },
-  { s: FINISH, sun: 10, sunCol: [4.9, 2.4, 0.9], sky: [0.160, 0.165, 0.275], bounce: [0.135, 0.120, 0.170], zenith: [0.20, 0.19, 0.27], horizon: [0.30, 0.24, 0.26], glow: [1.9, 0.98, 0.38], fog: 0.0030, exposure: 0.64, shade: [0.98, 0.94, 1.06], light: [1.07, 1.0, 0.88], sat: 1.12 },
+  { s: 300, sun: 28, sunCol: [2.6, 2.35, 2.05], sky: [0.55, 0.61, 0.74], bounce: [0.49, 0.51, 0.60], zenith: [0.46, 0.60, 0.84], horizon: [0.98, 1.02, 1.08], glow: [0.7, 0.66, 0.58], fog: 0.0030, exposure: 0.62, shade: [0.97, 0.98, 1.04], light: [1.02, 1.0, 0.98], sat: 1.10 },
+  { s: 600, sun: 24, sunCol: [3.0, 2.75, 2.35], sky: [0.30, 0.46, 0.84], bounce: [0.29, 0.36, 0.54], zenith: [0.15, 0.32, 0.70], horizon: [0.62, 0.76, 0.96], glow: [1.0, 0.85, 0.6], fog: 0.0013, exposure: 0.56, shade: [0.92, 0.98, 1.09], light: [1.0, 1.0, 1.0], sat: 1.14 },
+  { s: 1150, sun: 19, sunCol: [3.35, 2.95, 2.45], sky: [0.27, 0.37, 0.62], bounce: [0.25, 0.30, 0.41], zenith: [0.19, 0.32, 0.60], horizon: [0.56, 0.62, 0.74], glow: [1.2, 0.92, 0.58], fog: 0.0017, exposure: 0.55, shade: [0.94, 0.97, 1.05], light: [0.99, 1.0, 1.0], sat: 1.14 },
+  { s: 1480, sun: 13, sunCol: [4.2, 2.6, 1.25], sky: [0.205, 0.215, 0.285], bounce: [0.170, 0.165, 0.195], zenith: [0.265, 0.270, 0.330], horizon: [0.36, 0.345, 0.37], glow: [1.45, 0.88, 0.42], fog: 0.0040, exposure: 0.62, shade: [0.99, 0.97, 1.01], light: [1.05, 1.0, 0.92], sat: 1.13 },
+  { s: 2100, sun: 10.5, sunCol: [4.8, 2.6, 1.05], sky: [0.190, 0.185, 0.232], bounce: [0.160, 0.142, 0.158], zenith: [0.255, 0.245, 0.285], horizon: [0.345, 0.305, 0.315], glow: [1.75, 0.96, 0.38], fog: 0.0044, exposure: 0.62, shade: [1.01, 0.97, 0.99], light: [1.06, 1.0, 0.89], sat: 1.12 },
+  { s: FINISH, sun: 10, sunCol: [4.9, 2.4, 0.9], sky: [0.190, 0.175, 0.225], bounce: [0.158, 0.135, 0.152], zenith: [0.25, 0.23, 0.275], horizon: [0.36, 0.295, 0.30], glow: [1.9, 0.98, 0.38], fog: 0.0042, exposure: 0.64, shade: [1.02, 0.96, 0.99], light: [1.07, 1.0, 0.88], sat: 1.12 },
 ];
 
 export interface World {
@@ -149,6 +149,7 @@ export async function createWorld(canvas: HTMLCanvasElement, assets: Assets, o: 
     shared.uFogDensity.value = lerp(a.fog, b.fog, t);
     mix('shade', atmosphere.look.shadowTint);
     mix('light', atmosphere.look.lightTint);
+    shared.uFill.value = 1 + 0.85 * biome(s).ice;
     atmosphere.look.saturation = lerp(a.sat, b.sat, t);
     atmosphere.look.exposure = lerp(a.exposure, b.exposure, t);
   };
@@ -188,7 +189,7 @@ export async function createWorld(canvas: HTMLCanvasElement, assets: Assets, o: 
       camera.matrixWorld.decompose(shared.uEye.value, new THREE.Quaternion(), forward);
       camera.getWorldDirection(forward);
       const b = biome(s);
-      powder.update(dt, wind, 0.12 + 0.6 * b.ice + 0.3 * b.forest);
+      powder.update(dt, wind, 0.05 + 0.5 * b.ice + 0.2 * b.forest);
       snow.update(x, -s);
 
       rider.joint('chest', chest);

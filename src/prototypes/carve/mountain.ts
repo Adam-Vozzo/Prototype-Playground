@@ -94,7 +94,7 @@ export const centreSlope = (s: number) => (centre(s + 2) - centre(s - 2)) / 4;
 /** Half-width of the ridable line. */
 export const halfWidth = (s: number) => {
   const b = biome(s);
-  return b.ice * 11.5 + b.bowl * 25 + b.forest * (17 + 4 * Math.sin(s / 90));
+  return b.ice * 9.5 + b.bowl * 25 + b.forest * (17 + 4 * Math.sin(s / 90));
 };
 
 /** Wind-built kickers. The snow ramps up over `len`, then falls away. */
@@ -107,8 +107,8 @@ export const LIPS: Lip[] = (
 ).map(([s, o, len, h, w]) => ({ s, x: centre(s) + o, len, h, w }));
 
 /** The glacier face stands this far beyond the ridable line, and this tall. */
-export const ICE_GAP = 6.5;
-export const iceTop = (s: number) => 16 + 4 * noise(s / 41, 77) + 2 * noise(s / 13, 12);
+export const ICE_GAP = 4.2;
+export const iceTop = (s: number) => 21 + 5 * noise(s / 41, 77) + 2.5 * noise(s / 13, 12);
 
 /** Height of the untouched snow at any point. */
 export function shape(x: number, s: number): number {
@@ -126,7 +126,7 @@ export function shape(x: number, s: number): number {
   h += b.bowl * (smooth(0, 60, d) * 9 + d * 0.09);
   // One tall glacier face on the sun side, low broken mounds on the other, so light rakes in.
   if (b.ice > 0) {
-    if (dx < 0) h += b.ice * (smooth(0, 9, d) * 2.6 + smooth(ICE_GAP - 1, ICE_GAP + 3.5, d) * iceTop(s) * 0.92);
+    if (dx < 0) h += b.ice * (smooth(0, 6, d) * 2.0 + smooth(ICE_GAP - 1, ICE_GAP + 3.5, d) * iceTop(s) * 0.92);
     else h += b.ice * (smooth(0, 11, d) * (1.8 + 1.5 * noise(s / 17, 41)) + smooth(6, 34, d) * (5 + 5 * noise(s / 38, x / 40)));
   }
   // Rolling ground, wind lips and drifts. Quiet where you ride, bold on the flanks.

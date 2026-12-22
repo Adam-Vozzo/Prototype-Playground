@@ -39,6 +39,9 @@
 }
 .cv-cam :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 
+.cv-ghost { position: absolute; inset: 0; display: grid; place-items: center; color: var(--line); }
+.cv-ghost svg { width: 40px; height: 40px; }
+
 /* Setup puts you and the rider side by side. */
 .cv-root[data-view='setup'] .cv-cards {
   inset: 16px var(--pad) auto;
@@ -224,9 +227,11 @@
 .cv-big { font-size: 60px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .cv-results dl { display: grid; margin: 6px 0; }
 .cv-results dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid #33454f; }
-.cv-results dt { color: var(--soft); }
+.cv-results dt { color: var(--soft); white-space: nowrap; }
 .cv-results dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .cv-results .cv-row > * { flex: 1; }
+/* Riding again stays in reach however short the screen is. */
+.cv-results .cv-row { position: sticky; bottom: -22px; margin-bottom: -22px; padding: 10px 0 22px; background: var(--ink); }
 
 @media (min-aspect-ratio: 21/20) {
   .cv-results { left: max(28px, env(safe-area-inset-left)); transform: translateY(-50%); animation-name: cv-in-left; }
@@ -246,8 +251,15 @@
   .cv-menu h1 { font-size: 56px; }
   .cv-pitch { margin: 6px 0 10px !important; font-size: 16px; }
   .cv-fine { margin-top: 8px !important; }
-  .cv-root[data-view='setup'] .cv-cards { height: calc(100% - 196px); min-height: 120px; max-width: 420px; }
-  .cv-setup { height: 182px; grid-template-rows: auto auto 26px 1fr; gap: 2px; }
+  .cv-toast { top: 12px; }
+  .cv-tip, .cv-root[data-control='hands'] .cv-tip { bottom: 16px; font-size: 17px; }
+  .cv-root[data-view='setup'] .cv-cards { top: 10px; height: calc(100% - 184px); min-height: 60px; max-width: 420px; }
+  .cv-setup { height: 168px; grid-template-rows: auto auto 26px 1fr; gap: 2px; }
   .cv-say { font-size: 22px; }
   .cv-setup .cv-hint { min-height: 0; font-size: 15px; }
+}
+@media (max-width: 359px) and (min-height: 461px) {
+  .cv-root[data-view='setup'] .cv-cards { height: calc(100% - 332px); min-height: 120px; }
+  .cv-setup { height: 306px; }
+  .cv-setup .cv-btn { min-height: 44px; padding: 8px 14px; }
 }

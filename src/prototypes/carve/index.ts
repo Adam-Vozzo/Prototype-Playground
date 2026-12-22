@@ -58,12 +58,12 @@ export const mount: MountFn = (root, { signal }) => {
   const stage = h('div', { class: 'cv-stage' }, canvas);
   const video = h('video', { playsinline: true, muted: true, autoplay: true, 'aria-hidden': 'true' });
   const bones = h('canvas', { class: 'cv-bones', 'aria-hidden': 'true' });
-  const cam = h('div', { class: 'cv-cam', hidden: true }, video, bones);
+  const cam = h('div', { class: 'cv-cam', hidden: true }, h('div', { class: 'cv-ghost' }, icon(Camera, 40)), video, bones);
   const cards = h('div', { class: 'cv-cards' }, cam, stage);
 
   const loadText = h('p', { class: 'cv-load-text', role: 'status' }, 'Shaping the mountain…');
   const loadBar = h('i');
-  const loading = h('div', { class: 'cv-loading' }, h('div', { class: 'cv-track' }), loadText, h('div', { class: 'cv-bar', 'aria-hidden': 'true' }, loadBar));
+  const loading = h('div', { class: 'cv-loading' }, loadText, h('div', { class: 'cv-bar', 'aria-hidden': 'true' }, loadBar));
 
   const bodyBtn = button('Play with your body', Camera, 'cv-primary', () => void beginBody());
   const handBtn = button(coarse ? 'Play with touch' : 'Play with keys or mouse', Play, '', () => startRun('hands'));
@@ -183,7 +183,6 @@ export const mount: MountFn = (root, { signal }) => {
     store.set('sound', on);
     soundBtn.setAttribute('aria-pressed', String(on));
     setIcon(soundBtn, on ? Volume2 : VolumeX);
-    (soundBtn.lastElementChild as HTMLElement).textContent = on ? 'Sound on' : 'Sound off';
     sound?.setOn(on && view !== 'paused');
   };
   const setFilm = (on: boolean) => {
@@ -215,7 +214,7 @@ export const mount: MountFn = (root, { signal }) => {
     ride?.reset(DEMO[reel][0]);
     if (ride) ride.state.vs = 12;
     demoShot = 0;
-    director?.set(DEMO_SHOTS[0], reel ? 1 : -1);
+    director?.set(DEMO_SHOTS[0], 1);
     director?.snap();
   };
   const closeCamera = () => {
@@ -550,7 +549,7 @@ export const mount: MountFn = (root, { signal }) => {
   let tipFor = 0;
   const tips = new Set<string>();
   const setTip = (t: string, once = t) => {
-    if (runs > 3 || tips.has(once)) return;
+    if (runs > 3 || tips.has(once) || ride?.state.done) return;
     tips.add(once);
     tip.textContent = t;
     tip.classList.add('is-on');
@@ -592,7 +591,8 @@ export const mount: MountFn = (root, { signal }) => {
       } else if (e.type === 'close') shout('Close one', e.points);
       else if (e.type === 'finish') {
         cutFor = 0;
-        director!.set('portrait');
+        director!.set('portrait', 1);
+        tip.classList.remove('is-on');
         shout('Finish', 0, true);
       }
     }
@@ -616,7 +616,7 @@ export const mount: MountFn = (root, { signal }) => {
       } else if (!a.air && sinceCut > 11 && a.s > 90 && a.s < FINISH - 130 && danger === 0 && !lip && speedOf(a) > 9 && Math.abs(a.edge) > 0.22) {
         const [shot, len] = CUTS[nextCut % CUTS.length];
         // Film the open side of the carve, with the sun raking across.
-        d.set(shot, a.edge > 0 ? -1 : 1);
+        d.set(shot, shot === 'front' ? 1 : a.edge > 0 ? -1 : 1); // from the front, look into the sun
         cutFor = len;
         nextCut++;
       }
@@ -675,7 +675,7 @@ export const mount: MountFn = (root, { signal }) => {
     const wide = w > hh * 1.05;
     const k = Math.min(1, dt * 5);
     const panel = view === 'results' || view === 'menu';
-    shiftX += ((panel && wide ? (view === 'menu' ? 0.17 : -0.17) : 0) - shiftX) * k;
+    shiftX += ((panel && wide ? 0.17 : 0) - shiftX) * k;
     shiftY += ((panel && !wide ? 0.17 : 0) - shiftY) * k;
     world!.camera.setViewOffset(w, hh, -shiftX * w, shiftY * hh, w, hh);
   };

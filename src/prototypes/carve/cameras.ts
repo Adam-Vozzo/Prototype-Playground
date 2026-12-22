@@ -7,11 +7,18 @@ export type Shot = 'chase' | 'front' | 'side' | 'top' | 'board' | 'orbit' | 'por
 
 interface Rig { back: number; side: number; up: number; lookUp: number; ahead: number; fov: number; stiff: number }
 const RIGS: Record<Exclude<Shot, 'orbit' | 'portrait'>, Rig> = {
-  chase: { back: 3.9, side: 0.3, up: 1.45, lookUp: 1.0, ahead: 1.2, fov: 43, stiff: 7 },
-  front: { back: -4.5, side: 1.7, up: 1.0, lookUp: 1.0, ahead: 0, fov: 38, stiff: 5 },
+  chase: { back: 3.35, side: 0.3, up: 1.32, lookUp: 0.95, ahead: 1.1, fov: 43, stiff: 7 },
+  front: { back: -3.7, side: 2.5, up: 0.9, lookUp: 1.0, ahead: 0, fov: 38, stiff: 5 },
   side: { back: -1.2, side: 4.9, up: 0.9, lookUp: 0.95, ahead: 0.4, fov: 38, stiff: 5 },
-  top: { back: -1.5, side: 1.5, up: 4.7, lookUp: 0.45, ahead: -0.25, fov: 40, stiff: 5 },
-  board: { back: -1.45, side: 0.95, up: 0.55, lookUp: 0.16, ahead: 0.42, fov: 42, stiff: 10 },
+  top: { back: -2.45, side: 1.7, up: 3.0, lookUp: 0.55, ahead: 0, fov: 40, stiff: 6 },
+  board: { back: -1.12, side: 0.92, up: 0.52, lookUp: 0.06, ahead: 0.24, fov: 42, stiff: 14 },
+};
+
+/** How high the land stands above a point, looking along (dx, dz), in radians. */
+const skyline = (x: number, y: number, z: number, dx: number, dz: number) => {
+  let top = -0.4;
+  for (const t of [12, 20, 32, 50, 75, 110, 170, 260, 380]) top = Math.max(top, Math.atan2(ground(x + dx * t, -(z + dz * t)) - y, t));
+  return top;
 };
 
 export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
@@ -28,6 +35,19 @@ export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
   let roll = 0;
   let kick = 0;
   let bearing = 0;
+
+  /** Pick a lens height that sets the rider against the trees with a strip of sky above them. */
+  const frameSky = (body: THREE.Vector3, fov: number) => {
+    const dx = body.x - want.x;
+    const dz = body.z - want.z;
+    const d = Math.hypot(dx, dz);
+    const half = (fov * Math.PI) / 360;
+    const floor = ground(want.x, -want.z);
+    const pitch = skyline(want.x, floor + 0.8, want.z, dx / d, dz / d) - 0.40 * half;
+    want.y = clamp(body.y - d * Math.tan(pitch), floor + 0.42, floor + 1.35);
+    const level = Math.atan2(body.y - want.y, d);
+    look.set(body.x, want.y + d * Math.tan(level + clamp((pitch - level) * 0.8, -0.24 * half, 0.34 * half)), body.z);
+  };
 
   const api = {
     get shot() {
@@ -72,6 +92,7 @@ export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
         want.y = Math.max(ground(want.x, -want.z) + 0.7, body.y - (a.air ? 1.1 : 0.15) + 0.35 * Math.sin(turn));
         look.copy(body).setY(body.y - 0.05);
         fov = 40;
+        if (!a.air) frameSky(body, fov);
         stiff = 6;
       } else {
         const r = RIGS[shot];
@@ -89,6 +110,7 @@ export function createDirector(camera: THREE.PerspectiveCamera, calm: boolean) {
         look.y = (a.air ? base : lerp(base, ground(look.x, -look.z), 0.75)) + r.lookUp;
         if (shot === 'front' || shot === 'side') look.lerp(body, 0.6);
         fov = r.fov + (shot === 'chase' ? fast * 5 : 0);
+        if ((shot === 'front' || shot === 'side') && !a.air) frameSky(body, fov);
         stiff = r.stiff;
       }
       fov = fov + tall * (shot === 'top' ? 12 : 8);

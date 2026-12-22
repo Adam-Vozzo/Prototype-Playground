@@ -17,9 +17,9 @@ function treeGeometry(kind: number): THREE.BufferGeometry {
   const tan: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
-  const snowy = [0.46, 0.20, 0.32, 0.08][kind];
-  const girth = [0.118, 0.094, 0.135, 0.105][kind];
-  const bare = [0.1, 0.24, 0.07, 0.17][kind];
+  const snowy = [0.14, 0.05, 0.10, 0.02][kind];
+  const girth = [0.104, 0.082, 0.116, 0.090][kind];
+  const bare = [0.15, 0.29, 0.12, 0.23][kind];
   const push = (p: number[], n: number[], t: number[], u: number, v: number, ao: number) => {
     pos.push(...p);
     nor.push(...n);
@@ -119,6 +119,7 @@ const LEAF_LIGHT = /* glsl */ `
 /** Snow on the boughs scatters light; needles let a little warm light through from behind. */
 vec3 leafLight(vec3 albedo, vec3 N, vec3 V, float ao, float vis) {
   float snow = smoothstep(0.32, 0.62, albedo.b);
+  albedo *= mix(0.86, 0.62, snow);
   float d = dot(N, uSun);
   float wrap = mix(sat((d + 0.35) / 1.35), sat((d + 0.18) / 1.18), snow);
   float back = pow(sat(dot(-V, uSun)), 4.0) * (1.0 - 0.6 * snow);
@@ -238,6 +239,8 @@ export async function createForest(
         vec3 V = normalize(uEye - vP), N = normalize(vN);
         if (vUv.x >= 0.0) { vec3 T = normalize(vT.xyz - N * dot(N, vT.xyz)); vec3 m = texture(tBoughN, vUv).xyz * 2.0 - 1.0; N = normalize(T * m.x + cross(N, T) * m.y + N * m.z); }
         else c.rgb = mix(c.rgb, vec3(0.8, 0.84, 0.9), smoothstep(0.55, 0.75, vnoise(vL.xy * vec2(60.0, 26.0)) * sat(0.4 - N.x * uSun.x)));
+        // Snow banked against the foot of the trunk.
+        if (vUv.x < 0.0) c.rgb = mix(vec3(0.82, 0.86, 0.92), c.rgb, smoothstep(0.12, 0.34, vUp - 0.30 * vnoise(vP.xz * 9.0)));
         vec4 g = groundLight(vec2(vP.x, -vP.z));
         float vis = ridgeShadow(g, vUp, 1.0) * farShadow(vP + N * 0.12, 0.0016, 1.5);
         outColor = vec4(leafLight(c.rgb, N, V, vT.w, vis), 1.0);
@@ -287,7 +290,9 @@ export async function createForest(
       void main() {
         vec4 c = texture(tCard, vUv); float d = distance(vP, uEye);
         float lod = max(0.0, log2(max(length(dFdx(vUv * vec2(${CW * KINDS}.0, ${CH}.0))), length(dFdy(vUv * vec2(${CW * KINDS}.0, ${CH}.0))))));
-        if (c.a * (1.0 + lod * 0.28) < 0.42) discard;
+        // Keep the outline ragged as the card shrinks and its fine gaps blur away.
+        float torn = (vnoise(vUv * vec2(230.0, 74.0) + vP.xz * 0.05) - 0.45) * min(lod * 0.26, 0.62) * smoothstep(0.10, 0.3, vUv.y);
+        if (c.a * (1.0 + lod * 0.28) - torn < 0.42) discard;
         if (d < ${NEAR}.0 - 6.0 + 6.0 * hash(floor(gl_FragCoord.xy))) discard;
         c.rgb /= max(c.a, 0.3); c.rgb *= c.rgb;
         vec4 n = texture(tCardN, vUv); vec3 m = normalize(n.xyz * 2.0 - 1.0);

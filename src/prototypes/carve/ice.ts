@@ -18,18 +18,18 @@ void main() {
   float along = dot(vP.xz, normalize(vec2(-N.z, N.x) + 1e-4)); vec2 q = vec2(vP.z + vP.x * 0.6, vP.y);
   float d = distance(vP, uEye), near = sat(1.3 - d / 45.0);
   // Melt has fluted the face: ripples run down it.
-  vec3 n1 = dnoise(q * vec2(1.5, 0.22)), n2 = dnoise(q * vec2(4.6, 0.7) + 9.0), n3 = dnoise(q * vec2(9.0, 5.0));
+  vec3 n1 = dnoise(q * vec2(1.3, 0.10)), n2 = dnoise(q * vec2(4.2, 0.30) + 9.0), n3 = dnoise(q * vec2(9.0, 5.0));
   vec3 T = normalize(cross(vec3(0, 1, 0), N) + 1e-4);
   float steep = 1.0 - sat(N.y);
-  N = normalize(N - (T * (n1.x * 0.36 + n2.x * 0.26 * near + n3.x * 0.05 * near) + vec3(0, 1, 0) * (n1.y * 0.22 + n3.y * 0.05 * near)) * steep);
+  N = normalize(N - (T * (n1.x * 0.30 + n2.x * 0.16 * near + n3.x * 0.05 * near) + vec3(0, 1, 0) * (n1.y * 0.22 + n3.y * 0.05 * near)) * steep);
   // Look a little way into the ice: two buried layers sliding against the surface.
-  vec3 R = refract(-V, N, 0.76); vec2 in1 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.9, in2 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 2.4;
-  float cloudy = fbm(in1 * vec2(0.55, 0.20)), deep = fbm(in2 * vec2(0.24, 0.13) + 5.0), crack = smoothstep(0.30, 0.0, veins(in2 * vec2(0.55, 0.20))) * 0.30 * vnoise(in1 * 1.7), mott = fbm(in1 * vec2(1.9, 0.85) + deep * 3.0);
-  vec3 body = mix(vec3(0.016, 0.066, 0.165), vec3(0.075, 0.215, 0.345), smoothstep(0.28, 0.72, deep));
-  body = mix(body, vec3(0.280, 0.480, 0.590), smoothstep(0.42, 0.80, cloudy) * 0.75);
+  vec3 R = refract(-V, N, 0.76); vec2 in1 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.10, in2 = q + vec2(dot(R, vec3(0.6, 0, 1)), R.y) * 0.25;
+  float cloudy = fbm(in1 * vec2(0.55, 0.20)), deep = fbm(in2 * vec2(0.24, 0.13) + 5.0), crack = smoothstep(0.30, 0.0, veins(in2 * vec2(0.55, 0.20))) * 0.30 * vnoise(in1 * 1.7), mott = fbm(in1 * vec2(2.2, 0.42) + 7.0) * 0.60 + fbm(q * vec2(5.0, 1.5)) * 0.40;
+  vec3 body = mix(vec3(0.038, 0.098, 0.165), vec3(0.115, 0.225, 0.305), smoothstep(0.28, 0.72, deep));
+  body = mix(body, vec3(0.330, 0.480, 0.560), smoothstep(0.42, 0.80, cloudy) * 0.75);
   body = mix(body, vec3(0.60, 0.78, 0.84), crack);
   // Mottled: patches of trapped air next to clear, dark ice.
-  body *= 0.55 + 0.95 * smoothstep(0.22, 0.72, mott); body = mix(body, vec3(0.47, 0.60, 0.68), smoothstep(0.56, 0.80, mott) * 0.55);
+  body *= 0.62 + 0.80 * smoothstep(0.30, 0.66, mott); body = mix(body, vec3(0.47, 0.60, 0.68), smoothstep(0.56, 0.80, mott) * 0.55);
   // Thin edges and crests carry light through the ice: turquoise, then white.
   float thin = 1.0 - vThick;
   body = mix(body, vec3(0.40, 0.66, 0.70), thin * 0.50);
@@ -45,10 +45,10 @@ void main() {
   float glow = pow(sat(dot(-V, uSun) * 0.5 + 0.5), 3.0) * (0.25 + 0.75 * thin);
   vec3 col = body * (amb * 1.35 + uSunCol * vis * wrap * 0.55 + uSunCol * glow * 0.42 * vec3(0.45, 0.95, 1.0));
   vec3 snow = vec3(0.90, 0.94, 0.97) * (amb + uSunCol * vis * sat((ndl + 0.12) / 1.12));
-  col = mix(col, snow, max(rime * 0.55, ledge));
+  col = mix(col, snow, max(rime * 0.72, ledge));
   float gloss = 1.0 - max(rime * 0.8, ledge);
   vec3 Rf = reflect(-V, N); float f = 0.03 + 0.97 * pow(1.0 - sat(dot(N, V)), 5.0);
-  col += gloss * (f * mix(uBounce, skyColor(vec3(Rf.x, abs(Rf.y), Rf.z)), 0.8) * 0.9 + uSunCol * vis * pow(sat(dot(N, normalize(V + uSun))), 60.0) * 0.8);
+  col += gloss * (f * mix(uBounce, skyColor(vec3(Rf.x, abs(Rf.y), Rf.z)), 0.8) * 0.35 + uSunCol * vis * pow(sat(dot(N, normalize(V + uSun))), 40.0) * 0.25);
   outColor = vec4(col, 1.0);
 }`;
 

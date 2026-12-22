@@ -91,9 +91,9 @@ export function createRide(world: World, regular: () => boolean) {
     const toe = e * m; // positive when leaning towards the chest
     const settle = smooth(0, 6, v);
     const breathe = Math.sin(time * 1.7) * 0.012;
-    const load = clamp(a.squash * 0.9 + 0.17 * ae + a.crouch * 0.8, 0, 1);
+    const load = clamp(a.squash * 0.9 + 0.13 * ae + a.crouch * 0.8, 0, 1);
     const flight = a.air ? smooth(0, 0.25, a.airTime) : 0;
-    let crouch = lerp(-0.02 + 0.07 * settle + load, 0.42 + 0.35 * (a.grab ? 1 : 0), flight) + breathe;
+    let crouch = lerp(-0.03 + 0.04 * settle + load, 0.42 + 0.35 * (a.grab ? 1 : 0), flight) + breathe;
     if (a.done) crouch = lerp(crouch, 0.02, smooth(0.8, 2.2, a.doneTime));
     let tip = toe > 0 ? -0.30 * toe : -0.30 * toe;
     tip += 0.10 * settle + 0.35 * flight * (a.grab ? 1 : 0.2);
@@ -153,7 +153,7 @@ export function createRide(world: World, regular: () => boolean) {
     const { x, s, yaw, e, v } = p;
     const ae = Math.abs(e);
     const stamps: Stamp[] = [];
-    const nose = 0.55;
+    const nose = 0.34;
     const cx = x + Math.sin(yaw) * nose;
     const cs = s + Math.cos(yaw) * nose;
     const down = !a.air || a.tumble > 0;
@@ -165,12 +165,15 @@ export function createRide(world: World, regular: () => boolean) {
         for (let i = 0; i < n; i++)
           stamps.push({
             x0: lerp(px, cx, i / n), s0: lerp(ps, cs, i / n), x1: lerp(px, cx, (i + 1) / n), s1: lerp(ps, cs, (i + 1) / n),
-            half: a.tumble > 0 ? 0.45 : 0.135 + 0.07 * ae + skid * 0.035 + a.squash * 0.10,
-            depth: a.tumble > 0 ? 0.16 : 0.055 + 0.17 * ae + a.squash * 0.10,
+            half: a.tumble > 0 ? 0.45 : 0.095 + 0.035 * ae + skid * 0.03 + a.squash * 0.08,
+            depth: a.tumble > 0 ? 0.16 : 0.06 + 0.19 * ae + a.squash * 0.10,
             lip: a.tumble > 0 ? 0.10 : 0.028 + 0.13 * ae + skid * 0.018,
             side: ae < 0.05 ? 0 : Math.sign(e),
           });
       }
+      // The board presses the snow flat along its whole length, so no lip can bury the tail.
+      if (a.tumble <= 0)
+        stamps.push({ x0: x - Math.sin(yaw) * 0.66, s0: s - Math.cos(yaw) * 0.66, x1: x + Math.sin(yaw) * 0.61, s1: s + Math.cos(yaw) * 0.61, half: 0.145, depth: 0.075 + 0.15 * ae, lip: 0, side: 0 });
       // Thrown snow peels off the working edge, outward and up.
       const work = clamp((ae * 0.85 + skid * 0.20) * smooth(3, 13, v));
       const side = -Math.sign(e || 1);
@@ -182,14 +185,14 @@ export function createRide(world: World, regular: () => boolean) {
         const drift = v3(a.vx * 0.42, 0, -a.vs * 0.42);
         at.set(x - fx * 0.35 + out.x * 0.16, ground(x, s) + 0.07, -s - fz * 0.35 + out.z * 0.16);
         world.powder.emit({
-          at, spread: 0.20, jitter: 0.8, size: 0.10 + 0.10 * work, life: 1.05, dense: 0.8 + 0.7 * work,
-          velocity: drift.clone().addScaledVector(out, 1.1 + 2.7 * work).add(v3(0, 0.9 + 2.3 * work, 0)),
-          puffs: dt * (70 + 210 * work) * work, crumbs: dt * 320 * work * work,
+          at, spread: 0.20, jitter: 0.95, size: 0.075 + 0.075 * work, life: 1.35, dense: 0.62 + 0.45 * work,
+          velocity: drift.clone().addScaledVector(out, 1.1 + 2.5 * work).add(v3(0, 1.25 + 2.3 * work, 0)),
+          puffs: dt * (330 + 520 * work) * work, crumbs: dt * 300 * work * work,
         });
       }
       if (v > 5) {
         at.set(x - fx * 0.65, ground(x, s) + 0.05, -s - fz * 0.65);
-        world.powder.emit({ at, spread: 0.16, jitter: 0.4, size: 0.08, life: 0.8, dense: 0.5, velocity: v3(a.vx * 0.5, 0.7, -a.vs * 0.5), puffs: dt * 24, crumbs: dt * 26 });
+        world.powder.emit({ at, spread: 0.16, jitter: 0.5, size: 0.055, life: 0.9, dense: 0.30, velocity: v3(a.vx * 0.5, 0.7, -a.vs * 0.5), puffs: dt * 60, crumbs: dt * 26 });
       }
       if (a.tumble > 0.5) {
         at.set(x, ground(x, s) + 0.3, -s);

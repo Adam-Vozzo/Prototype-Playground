@@ -50,6 +50,8 @@ export const newState = (s = 6): State => ({
   air: false, airTime: 0, airY: 0, spin: 0, spinRate: 0, grab: 0, grabTime: 0, slip: 0, tumble: 0, safe: 0, done: false, doneTime: 0,
   time: 0, score: 0, chain: 0, turns: 0, topSpeed: 0, bestAir: 0, bestTrick: '', bestTrickPoints: 0, falls: 0,
 });
+/** How far from the middle you can go before the valley turns you back. */
+const edgeOf = (s: number) => lerp(46, 11.5, biome(s).ice);
 export const speedOf = (a: State) => Math.hypot(a.vx, a.vs);
 
 export function createSim(mountain: Mountain, regular: () => boolean) {
@@ -64,6 +66,7 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
   let run = 0;
   let turnSide = 0;
   let turnHold = 0;
+  const landed = new Map<string, number>(); // the same trick over and over is worth less each time
 
   const step = (a: State, i: Input, dt: number, out: SimEvent[]) => {
     if (a.tumble > 0) return tumble(a, dt, out);
@@ -77,14 +80,17 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
     if (!a.air) {
       // Lean picks a direction across the hill. Standing up points you back down the line.
       const line = Math.atan(centreSlope(a.s + speed * 0.35)) * 0.55;
-      const want = a.done ? 1.35 : line + i.steer * TURN;
+      // Near the edge of the course, leaning outward only takes you along it.
+      const off = a.x - centre(a.s);
+      const free = i.steer * off > 0 ? 1 - clamp((Math.abs(off) - edgeOf(a.s) + 6) / 5) : 1;
+      const want = a.done ? 1.35 : line + i.steer * TURN * free;
       const w = lerp(3.2, 5.4, smooth(3, 14, speed));
       a.turnRate += ((want - a.heading) * w * w - a.turnRate * 2 * w * 0.92) * dt;
       a.turnRate = clamp(a.turnRate, -2.6, 2.6);
       a.heading += a.turnRate * dt;
       // Edge angle comes from cornering force plus how hard you are leaning.
       const e = clamp(Math.atan((a.turnRate * speed) / (G * 1.35)) * 0.85 + i.steer * 0.30 * smooth(2, 12, speed), -0.95, 0.95);
-      a.edge += ((a.done ? 0.55 : e) - a.edge) * Math.min(1, dt * 10);
+      a.edge += ((a.done ? 0.55 * smooth(1.5, 7, speed) : e) - a.edge) * Math.min(1, dt * 10);
     } else {
       a.edge *= Math.exp(-dt * 3);
     }
@@ -123,15 +129,25 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
     }
     // Canyon walls and valley sides.
     const cx = centre(a.s);
-    const limit = lerp(62, 18, biome(a.s).ice);
-    const over = Math.abs(a.x - cx) - limit;
-    if (over > 0) a.vx -= Math.sign(a.x - cx) * (over * 22 + 2) * dt;
+    const limit = edgeOf(a.s);
+    const wall = Math.sign(a.x - cx);
+    const along = centreSlope(a.s) * a.vs;
+    const over = Math.abs(a.x - cx) - (limit - 2);
+    if (over > 0) {
+      // The last two metres push back harder and harder, then the wall itself is solid.
+      a.vx -= wall * over * 14 * dt;
+      if (over > 2) {
+        a.x = cx + wall * limit;
+        if ((a.vx - along) * wall > 0) a.vx = along - (a.vx - along) * 0.2;
+        a.vs *= Math.exp(-dt * 0.9);
+      }
+    }
 
     a.x += a.vx * dt;
     a.s += a.vs * dt;
     const floor = ground(a.x, a.s);
     if (!a.air) {
-      const vy = (floor - a.y) / dt;
+      const vy = clamp((floor - a.y) / dt, -20, 9); // ground can throw you, but not to the moon
       const absorb = 1.55 - 0.45 * a.crouch;
       if (i.pop > 0 && !a.done) takeOff(a, Math.max(vy, a.vy) + 2.5 + 2.7 * i.pop, i.pop, out);
       else if (vy < a.vy - G * absorb * dt && a.y + a.vy * dt - floor > 0.012 && speed > 6) takeOff(a, a.vy, 0, out);
@@ -208,8 +224,10 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
         a.vx *= 0.7;
         a.vs *= 0.7;
         a.chain = 0;
-      } else a.chain = Math.min(8, a.chain + 1);
-      points = Math.round((points * (1 + a.chain * 0.25)) / 10) * 10;
+      } else if (a.airTime > 0.8) a.chain = Math.min(8, a.chain + 1);
+      const again = landed.get(name) ?? 0;
+      landed.set(name, again + 1);
+      points = Math.round((points * (1 + a.chain * 0.25)) / (1 + again * 0.6) / 10) * 10;
       a.score += points;
       a.bestAir = Math.max(a.bestAir, a.airTime);
       if (points > a.bestTrickPoints && clean) {
@@ -299,6 +317,7 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
     reset() {
       run++;
       turnSide = turnHold = 0;
+      landed.clear();
     },
     /** Which way to nudge to miss what is ahead on the current line, and how pressing that is. */
     avoid(a: State): { steer: number; danger: number } {

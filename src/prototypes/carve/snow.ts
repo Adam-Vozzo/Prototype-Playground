@@ -209,7 +209,7 @@ export function createSnow(scene: THREE.Scene, high: boolean): Snow {
     fragmentShader: `layout(location = 0) out highp vec4 outColor; ${COMMON}
       in vec2 vQ; flat in vec4 vPrm; flat in float vLen; in vec2 vW;
       void main() {
-        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 3.2) - 0.5) * 0.09 + (vnoise(vW * 11.0) - 0.5) * 0.025;
+        float along = max(abs(vQ.x) - vLen * 0.5, 0.0), rag = (vnoise(vW * 3.2) - 0.5) * 0.06 + (step(0.5, vnoise(vW * 7.0)) - 0.5) * 0.045 * sat(vPrm.z * 9.0) + (vnoise(vW * 15.0) - 0.5) * 0.05;
         float across = length(vec2(along, vQ.y)) + rag * 0.5, e = across - vPrm.x;
         // The cut is steep on the edge side and shelves up on the other.
         float side = vQ.y * vPrm.w, floorTilt = mix(0.72, 1.0, sat(0.5 + side / max(vPrm.x, 0.01) * 0.5));

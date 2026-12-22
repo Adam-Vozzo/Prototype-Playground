@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { depthMaterial, material } from './glsl';
+import { depthMaterial, material, shared } from './glsl';
 import { clamp, lerp } from './mountain';
 
 /**
@@ -65,7 +65,7 @@ vec3 riderLight(vec3 albedo, vec3 N, vec3 V, float ao, float vis, float sheen) {
   float wrap = sat((d + 0.12) / 1.12);
   float fres = pow(1.0 - sat(dot(N, V)), 3.5);
   float behind = sat(0.55 - 0.75 * dot(V, uSun));
-  vec3 fill = ambient(N) * ao;
+  vec3 fill = ambient(N) * ao * uFill;
   // Snow all around throws sunlight back up under the chin and jacket.
   vec3 bounce = uSunCol * 0.085 * sat(0.6 - N.y * 0.6) * ao;
   return albedo * (uSunCol * vis * wrap + fill + bounce) + uSunCol * vis * fres * behind * sheen * ao + uSky * fres * 0.10 * ao;
@@ -87,13 +87,13 @@ void main() {
   float s = sign(q.y), ay = abs(q.y);
   if (vPart == 0) {
     // Chevron across the body, matching bands round the sleeves.
-    float body = q.z - 1.145 + ay * 0.30;
+    float body = q.z - 1.150 + ay * 0.12;
     vec3 u = normalize(uElbow - uShoulder); float along = dot(vec3(q.x, ay, q.z) - uShoulder, u);
-    float t = mix(body, 0.185 - along, smoothstep(0.35, 0.65, vArm));
+    float t = mix(body, 0.262 - along, smoothstep(0.35, 0.65, vArm));
     bool hood = q.x < -0.05 && q.z > 1.24 && vArm < 0.2 && ay < 0.17;
     c = mix(ORANGE, RUST, smoothstep(-0.004, 0.004, t - 0.03));
     if (!hood) { c = mix(c, CREAM, band(t, -0.004, 0.030)); c = mix(c, TEAL, band(t, -0.034, -0.004)); }
-    else c = mix(RUST, ORANGE, 0.55 + 0.45 * smoothstep(1.46, 1.40, q.z));
+    else c = RUST * (0.85 + 0.5 * smoothstep(1.46, 1.40, q.z));
     float front = step(0.02, q.x) * (1.0 - vArm);
     c = mix(c, INK, front * line(q.y, 0.006) * 0.85);
     c *= 1.0 - 0.45 * front * line(abs(q.y) - 0.024, 0.0035);
@@ -165,8 +165,8 @@ void main() {
 }`;
 
 const TAILS = [
-  { n: 17, len: 1.22, width: 0.165, at: v3(-0.085, 1.475, -0.075) },
-  { n: 13, len: 0.84, width: 0.155, at: v3(-0.05, 1.455, -0.105) },
+  { n: 17, len: 1.22, width: 0.140, at: v3(-0.085, 1.475, -0.075) },
+  { n: 13, len: 0.84, width: 0.130, at: v3(-0.05, 1.455, -0.105) },
 ];
 
 export interface Rider {
@@ -266,7 +266,7 @@ export async function createRider(scene: THREE.Scene, shadowScenes: THREE.Scene[
       void main() {
         ${FRINGE}
         vec3 V = normalize(uEye - vP), N = normalize(vN); if (dot(N, V) < 0.0) N = -N;
-        vec2 k = vec2(vUv.y * 3.0, vUv.x * 13.0); float chk = mod(floor(k.x) + floor(k.y), 2.0);
+        vec2 k = vec2(vUv.y * 2.0 + 0.10 * sin(vUv.x * 9.0), vUv.x * 6.6 + 0.22 * sin(vUv.x * 5.0 + vUv.z)); float chk = mod(floor(k.x) + floor(k.y), 2.0);
         vec3 c = mix(vec3(0.74, 0.42, 0.030), vec3(0.74, 0.65, 0.46), chk * 0.85);
         c = mix(c, vec3(0.42, 0.22, 0.03), 0.6 * step(0.86, fract(k.y)) * chk);
         c *= 0.80 + 0.28 * abs(sin(vUv.x * 420.0)); if (vUv.x > len - 0.075) c = vec3(0.80, 0.70, 0.48);
@@ -346,7 +346,7 @@ export async function createRider(scene: THREE.Scene, shadowScenes: THREE.Scene[
     set('spine', spine, r1);
     set('chest', chest, r2);
     set('neck', neck, neckRot);
-    set('head', skull, headRot, 1.13);
+    set('head', skull, headRot, 1.03);
     set('board', v3(), new THREE.Quaternion());
     Object.assign(posed, { pelvis, spine, chest, neck, head: skull });
 
@@ -429,7 +429,7 @@ export async function createRider(scene: THREE.Scene, shadowScenes: THREE.Scene[
         for (let i = 1; i < tail.n; i++) {
           const f = i / tail.n;
           const gust = 0.16 + 0.05 * speed;
-          tmp.copy(wind).add(v3(Math.sin(time * 9 + i * 0.75 + ti * 2) * gust * 4.2, Math.cos(time * 11.3 + i * 0.9 + ti) * gust * 4.6 + 0.8, Math.sin(time * 7.7 + i * 0.6) * gust * 2));
+          tmp.copy(wind).add(v3(Math.sin(time * 9 + i * 0.62 + ti * 2) * gust * 7.0, Math.cos(time * 11.3 + i * 0.70 + ti) * gust * 8.4 + 1.0, Math.sin(time * 7.7 + i * 0.6) * gust * 2));
           Vv[i].addScaledVector(tmp.sub(Vv[i]), clamp(h * 2.3 * (0.8 + f)));
           Vv[i].y -= 9.8 * h;
         }
@@ -464,9 +464,13 @@ export async function createRider(scene: THREE.Scene, shadowScenes: THREE.Scene[
       for (let i = 0; i < tail.n; i++) {
         tan.subVectors(P[Math.min(tail.n - 1, i + 1)], P[Math.max(0, i - 1)]).normalize();
         side.copy(last).addScaledVector(tan, -last.dot(tan)).normalize();
-        const twist = Math.sin(t0 * 6.5 - i * 0.55 + ti * 1.7) * 0.055 * (0.3 + i / tail.n) + 0.02;
+        const twist = Math.sin(t0 * 6.5 - i * 0.55 + ti * 1.7) * 0.15 * (0.3 + i / tail.n) + 0.03;
         side.applyAxisAngle(tan, twist);
         last.copy(side);
+        // Lean the ribbon towards the lens so it never thins to a wire.
+        tmp.subVectors(shared.uEye.value, P[i]).cross(tan).normalize();
+        if (tmp.dot(side) < 0) tmp.negate();
+        side.lerp(tmp, 0.5).normalize();
         nrm.crossVectors(tan, side);
         const gather = lerp(0.55, 1, clamp(i / 3));
         for (let k = 0; k < across; k++) {

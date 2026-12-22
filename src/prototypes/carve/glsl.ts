@@ -14,6 +14,8 @@ export const shared = {
   uHorizon: { value: new THREE.Color(0.6, 0.6, 0.65) },
   uGlow: { value: new THREE.Color(1.4, 0.9, 0.45) },
   uFogDensity: { value: 0.004 },
+  /** Extra light bounced onto the rider where ice and snow stand all around. */
+  uFill: { value: 1 },
   /** Height and downhill slope of the ground near the rider: fog lies along this plane. */
   uFogPlane: { value: new THREE.Vector4() },
   tHeight: { value: null as THREE.Texture | null },
@@ -52,7 +54,7 @@ const f = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 export const COMMON = /* glsl */ `
 uniform float uTime;
 uniform vec3 uEye, uSun, uSunCol, uSky, uBounce, uZenith, uHorizon, uGlow;
-uniform float uSunTan, uFogDensity;
+uniform float uSunTan, uFogDensity, uFill;
 uniform vec4 uFogPlane;
 #define sat(x) clamp(x, 0.0, 1.0)
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -131,7 +133,7 @@ float farShadow(vec3 P, float bias, float r) {
 float farRange(vec3 P) { vec3 c = (uFar * vec4(P, 1.0)).xyz; vec2 e = abs(c.xy - 0.5); return 1.0 - smoothstep(0.42, 0.49, max(e.x, e.y)); }
 float nearShadow(vec3 P, float bias) {
   vec3 c = (uNear * vec4(P, 1.0)).xyz; vec2 e = abs(c.xy - 0.5);
-  return max(e.x, e.y) > 0.49 || c.z > 1.0 ? 1.0 : shadowTap(tNear, c - vec3(0, 0, bias), 1.6);
+  return max(e.x, e.y) > 0.49 || c.z > 1.0 ? 1.0 : 0.5 * (shadowTap(tNear, c - vec3(0, 0, bias), 1.1) + shadowTap(tNear, c - vec3(0, 0, bias), 2.9));
 }
 /** Sun reaching a point \`up\` metres above ground whose light sample is g. */
 float ridgeShadow(vec4 g, float up, float range) {
