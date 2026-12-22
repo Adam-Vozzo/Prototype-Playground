@@ -2,7 +2,7 @@
  * The three days and what stands in them. Holds the built places, answers "what
  * is under my feet", decides when a shadow touches something, and draws a frame.
  */
-import { Box3, CanvasTexture, Frustum, Group, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Sphere, Vector3, type ShaderMaterial, type WebGLRenderer } from 'three';
+import { Box3, CanvasTexture, Frustum, Group, LinearMipmapLinearFilter, Matrix4, Mesh, type Object3D, PerspectiveCamera, PlaneGeometry, Scene, Sphere, Vector3, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { createFigure, HEIGHT, RADIUS, type Figure } from './figure';
 import { dress, Kit } from './kit';
 import { createLand, type Land } from './land';
@@ -17,7 +17,7 @@ import { createTerrain } from './terrain';
 import { daylight, hourOf, ROUND, SEA, smooth, sunDir, type Day } from './time';
 import type { Builder, Frame, Hull, Lamp, LampSpec, PlaceLive, PlaceSpec, Solid } from './types';
 
-interface LiveLamp extends Lamp {
+export interface LiveLamp extends Lamp {
   spec: LampSpec;
   color: [number, number, number];
 }
@@ -44,6 +44,7 @@ export interface WorldEvents {
   /** First arrival at a place, per day. */
   arrive(spec: PlaceSpec, day: Day): void;
   finish(): void;
+  travel(x: number, z: number, yaw: number): void;
 }
 
 export interface World {
@@ -71,6 +72,10 @@ export interface World {
   /** For tests: every spot (on a grid) within `range` of an orb from which it can be touched. */
   solve(orbId: string, range?: number, step?: number): { x: number; z: number; on: string }[];
   extras: Group;
+  /** Things that cast a shadow and have no body. */
+  ghosts: Set<Object3D>;
+  /** Lamps that belong to no place. */
+  loose: LiveLamp[];
   dispose(): void;
 }
 
@@ -109,6 +114,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
   const figure = createFigure();
   const suns = createSuns();
   const extras = new Group();
+  const ghosts = new Set<Object3D>();
   const root = new Group();
   scene.add(sky, terrain.group, floors.mesh, figure.group, suns.mesh, extras, root);
 
@@ -218,6 +224,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       rand,
       sound: (n, x, y, z, g, p) => events.sound(n, x, y, z, g, p),
       say: (t) => events.say(t),
+      travel: (x, z, yaw) => events.travel(x, z, yaw),
       finish: () => events.finish(),
     };
     b.live = spec.build(api) ?? null;
@@ -290,7 +297,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
   }
 
   const allOrbs = () => [...built.values()].flatMap((b) => b.orbs);
-  const allLamps = () => [...built.values()].flatMap((b) => b.lamps);
+  const allLamps = () => [...built.values()].flatMap((b) => b.lamps).concat(world.loose);
 
   const frustum = new Frustum(), pm = new Matrix4(), ball = new Sphere();
   const caps = U.uCap.value;
@@ -299,7 +306,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
   const wave = { t: -1, x: 0, z: 0 };
 
   const world: World = {
-    scene, camera, land, figure, places, extras,
+    scene, camera, land, figure, places, extras, ghosts, loose: [],
     day: save.day,
     hour: 12,
     async enter(day, x, z) {
@@ -435,7 +442,7 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
         if (near < b.spec.r && !save.seen.includes(`${world.day}:${b.spec.id}`)) {
           save.seen.push(`${world.day}:${b.spec.id}`);
           if (world.day === 1) land.keep(b.spec.x, b.spec.z, b.spec.r);
-          events.arrive(b.spec, world.day);
+          if (!b.spec.quiet) events.arrive(b.spec, world.day);
         }
         if (near < (b.live?.reach ?? b.spec.r + 260)) {
           const f = Object.assign(b.frame, { hour, dHour, time, dt, day: world.day, x: p.x, y: p.y, z: p.z, yaw: p.yaw, still: p.still, near, sun: U.uSun.value });
@@ -508,10 +515,12 @@ export function createWorld({ places, save, events, shadowSize, detail }: WorldO
       // Shadow pass: whatever stands near enough to throw one here.
       for (const b of built.values()) b.group.visible = Math.hypot(b.bound.center.x - px, b.bound.center.z - pz) - b.bound.radius < 330;
       figure.group.visible = true;
+      for (const g of ghosts) g.visible = true;
       tmp2.set(look.x, 0, look.z).normalize();
       tmp.set(px, camera.position.y - 1.7, pz);
       maps.render(renderer, scene, terrain.shadow, tmp, tmp2);
       figure.group.visible = false;
+      for (const g of ghosts) g.visible = false;
       // Colour pass: whatever the bent world puts in view.
       frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const curl = U.uCurl.value, R = 1 / curl;

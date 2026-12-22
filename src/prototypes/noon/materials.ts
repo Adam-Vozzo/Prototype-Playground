@@ -110,7 +110,8 @@ void main(){
     c=mix(c,skyCol(R,uHour)*1.1,clamp(fr*gloss,0.,1.));float sp=max(dot(R,uSun),0.);c+=pal(SUN,uHour)*uSunOn*(smoothstep(.985,.995,sp)*.9+pow(sp,24.)*.08)*gloss;}
   c+=vC*vA.x*2.2+emi;
   ${o.after ?? ''}
-  c=air(c,P,vB);
+  /* lights are not dimmed by distance or by midnight */
+  c=mix(air(c,P,vB),c,clamp(vA.x,0.,1.)*.9);
   outColor=vec4(encode(c),alpha);
 }`,
   });

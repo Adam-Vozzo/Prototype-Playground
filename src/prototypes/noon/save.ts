@@ -27,7 +27,7 @@ export interface Save {
   ended: boolean;
 }
 const KEY = 'noon:save';
-export const START = { x: 1200, z: 46, yaw: 0 };
+export const START = { x: 1192, z: 48, yaw: -0.05 };
 
 export const fresh = (): Save => ({ v: 2, day: 1, ...START, found: [], flags: [], seen: [], walks: [[], [], [], []], metres: 0, far: 1, ended: false });
 

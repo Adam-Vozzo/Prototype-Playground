@@ -1,6 +1,7 @@
 .nn { position: absolute; inset: 0; overflow: hidden; background: #0d6675; color: #fbf4e4; font-family: Jost, 'Century Gothic', Futura, system-ui, sans-serif; --paper: #f7efdd; --ink: #1d2a5e; --red: #d8301a; user-select: none; -webkit-user-select: none; }
 .nn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
-.nn-canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+/* While walking, the world itself answers the keys, so it needs no ring. */
+.nn:not([data-view='walk']) .nn-canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .nn.is-locked .nn-canvas { cursor: none; }
 .nn-veil { position: absolute; inset: 0; background: #04060e; opacity: 0; pointer-events: none; transition: opacity 420ms var(--ease-in-out); }
 .nn-veil.is-caught, .nn-veil.is-dark { opacity: 1; transition-duration: 320ms; }

@@ -6,6 +6,7 @@ import { hapticTick } from '../../lib/haptics';
 import { icon, setIcon } from '../../lib/icon';
 import type { MountFn } from '../../types';
 import jostUrl from './assets/jost.woff2?url';
+import { createDeep } from './deep';
 import { createDrawing } from './drawing';
 import { U } from './materials';
 import { momentById, MOMENTS } from './moments';
@@ -16,8 +17,11 @@ import { fresh, load, prefs, START, store, wipe, type Save } from './save';
 import { createSound } from './sound';
 import css from './style.css?inline';
 import { clamp, DAY_NAMES, partOfDay, ROUND, wordClock, type Day } from './time';
+import { createWalkers } from './walkers';
+import { WILDS } from './wilds';
 import { createWorld, type World } from './world';
 
+const ALL = [...PLACES, ...WILDS];
 type View = 'loading' | 'title' | 'walk' | 'menu' | 'map' | 'end';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -121,7 +125,7 @@ export const mount: MountFn = async (root, { signal }) => {
   let world: World = make();
   function make(): World {
     const w = createWorld({
-      places: PLACES, save, shadowSize: coarse ? 1024 : 2048, detail: coarse ? 64 : 80,
+      places: ALL, save, shadowSize: coarse ? 1024 : 2048, detail: coarse ? 64 : 80,
       events: {
         sound: (n, x, y, z, g, p) => sound.play(n, x, y, z, g, p),
         say: (t) => caption(t),
@@ -141,6 +145,11 @@ export const mount: MountFn = async (root, { signal }) => {
           store(save);
         },
         finish: () => show('end'),
+        travel(x, z, yaw) {
+          player.put(x, z, yaw);
+          breakWalk = true;
+          sound.play('chime', x, 2, z);
+        },
       },
     });
     w.onCaught = () => {
@@ -151,13 +160,15 @@ export const mount: MountFn = async (root, { signal }) => {
     w.figure.reset(save.found.map((f) => f.id));
     for (const seg of save.walks[1]) for (let i = 2; i < seg.length; i += 2) w.land.tread(seg[i - 2], seg[i - 1], seg[i], seg[i + 1]);
     for (const s of save.seen) {
-      const p = s.startsWith('1:') && PLACES.find((q) => q.id === s.slice(2));
+      const p = s.startsWith('1:') && ALL.find((q) => q.id === s.slice(2));
       if (p) w.land.keep(p.x, p.z, p.r);
     }
     w.land.flush();
     w.showSuns();
     return w;
   }
+
+  let walkers = createWalkers(world), deep = createDeep(world);
 
   // ---------------------------------------------------------------- words
   let cardTimer = 0, sayTimer = 0;
@@ -224,6 +235,8 @@ export const mount: MountFn = async (root, { signal }) => {
     world.dispose();
     show('loading');
     world = make();
+    walkers = createWalkers(world);
+    deep = createDeep(world);
     await arriveAt(1, START.x, START.z, START.yaw);
     titleState();
     show('title');
@@ -336,6 +349,24 @@ export const mount: MountFn = async (root, { signal }) => {
     showCard(cap(DAY_NAMES[to]), '', '', 4);
   }
 
+  /** Said once each, the first time they are true. */
+  function tips() {
+    const once = (id: string, text: string, seconds = 6) => {
+      if (save.flags.includes(`tip:${id}`) || sayTimer > 0) return;
+      save.flags.push(`tip:${id}`);
+      caption(text, seconds);
+    };
+    const { x, z } = player;
+    if (world.day === 1 && Math.abs(x - START.x) > 90 && save.metres > 60) once('sun', x > START.x ? 'Later here. The sun has not moved. You have.' : 'Earlier here. The sun has not moved. You have.');
+    if (player.on === 'shadow') once('shadow', 'It holds.', 4);
+    if (world.day === 0 && x < 2330) once('sea', 'Yesterday was the sea. It will carry you.');
+    if (world.day === 2 && x > 40 && x < 400) {
+      const f = player.yaw, ax = x - Math.sin(f) * 14, az = z - Math.cos(f) * 14;
+      if (world.land.kept(ax, az) < 0.5) once('gap', 'Nothing here. You never came this way today.', 7);
+      else if (x > 90) once('kept', 'All of this is here because you walked it today.', 7);
+    }
+  }
+
   // ---------------------------------------------------------------- frame
   let scale = 1, slow = 0, quick = 0;
   function resize() {
@@ -375,9 +406,12 @@ export const mount: MountFn = async (root, { signal }) => {
       player.update(dt, world);
       crossings();
       record(dt);
+      tips();
     } else if (Number.isNaN(player.y)) player.y = world.floor(player.x, player.z, 1e3)?.y ?? 0;
     const dHour = player.x / 100 - world.hour;
     world.update(player, dt, time);
+    walkers.update(save, dt, time, player.x, player.z);
+    deep.update(player.x);
     const cam = world.camera;
     bob += dt * player.pace * 7.4;
     const lift = calm ? 0 : Math.sin(bob) * 0.028 * Math.min(1, player.pace);
@@ -434,7 +468,7 @@ export const mount: MountFn = async (root, { signal }) => {
   if (debug) {
     Object.assign(window, {
       __noon: {
-        world, player, renderer, places: PLACES, U,
+        world, player, renderer, places: ALL, U,
         get save() { return save; },
         get view() { return view; },
         show, begin,

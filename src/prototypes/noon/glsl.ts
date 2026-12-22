@@ -114,7 +114,9 @@ vec3 light(vec3 alb,vec3 P,vec3 N){
   float nl=max(dot(N,S),0.);nl=nl/(nl+.16)*1.16;
   float sh=nl>0.?sunShadow(P,N):0.;
   vec3 amb=mix(pal(BNC,h),pal(AMB,h),N.y*.5+.5);
-  vec3 c=alb*(amb*.62+pal(SUN,h)*nl*sh*.62);
+  /* shade takes the sky's colour more than the thing's own, so shadows stay blue, never brown */
+  vec3 own=mix(alb,vec3(dot(alb,vec3(.3,.58,.12)))*1.05,.5);
+  vec3 c=own*amb*.66+alb*pal(SUN,h)*nl*sh*.56;
   for(int i=0;i<4;i++){
     vec4 l=uLamp[i];if(l.w<=0.)continue;
     vec3 d=l.xyz-P;float q=length(d);if(q>l.w)continue;

@@ -51,6 +51,8 @@ export interface PlaceSpec {
   pits?: Pit[];
   /** Days it exists in at all. Defaults to all three. */
   days?: Day[];
+  /** No arrival card and no sign on the map: scenery between the places. */
+  quiet?: boolean;
   /** Build it for a day. Called when the day is entered; must be cheap (< 30 ms). */
   build(b: Builder): PlaceLive | void;
 }
@@ -149,6 +151,8 @@ export interface Builder {
   sound(name: string, x: number, y: number, z: number, gain?: number, pitch?: number): void;
   /** A caption near the bottom of the screen for a few seconds. Use very rarely. */
   say(text: string): void;
+  /** Step through to another spot today or in the current day (doors). Yaw is the new heading. */
+  travel(x: number, z: number, yaw: number): void;
   /** The walk is over: fades out and shows the finished drawing. Only the day after calls this. */
   finish(): void;
 }

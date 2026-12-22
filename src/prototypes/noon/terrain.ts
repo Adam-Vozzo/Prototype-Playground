@@ -130,9 +130,9 @@ void main(){
 
 const CUT = /* glsl */ `
   if(abs(p.y)>400.)discard;
-  for(int i=0;i<PITS;i++){vec4 k=uPit[i];if(k.w<0.){if(distance(p,k.xy)<k.z)discard;}else if(abs(p.x-k.x)<k.z&&abs(p.y-k.y)<k.w)discard;}
+  if(uSea<0.)for(int i=0;i<PITS;i++){vec4 k=uPit[i];if(k.w<0.){if(distance(p,k.xy)<k.z)discard;}else if(abs(p.x-k.x)<k.z&&abs(p.y-k.y)<k.w)discard;}
   #ifdef KEPT
-    if(texture(uWalk,luv(p)).g<.5)discard;
+    if(p.x<-86.||p.x>2486.||texture(uWalk,luv(p)).g<.5)discard;
   #endif
 `;
 
@@ -152,8 +152,8 @@ void main(){
   #ifdef UNDER
     vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));if(g.y>0.)g=-g;
     float st=vP.y*.55+vnoise(p/9.)*1.6;
-    vec3 c=mix(pal(GB,vP.x*.01),pal(GC,vP.x*.01),smoothstep(.45,.55,fract(st)));
-    c=mix(c,pal(GA,vP.x*.01),step(.86,fract(st*.5)))*.8;
+    float sw=clamp(fwidth(st),.02,.5);vec3 c=mix(pal(GB,vP.x*.01),pal(GC,vP.x*.01),mix(smoothstep(.5-sw,.5+sw,abs(fract(st)*2.-1.)),.5,smoothstep(.3,.5,sw)));
+    c=mix(c,pal(GA,vP.x*.01),step(.86,fract(st*.5))*(1.-smoothstep(.1,.4,sw)))*.8;
     c=light(c,vP,g)+c*pal(HOR,clamp(vP.x*.01,.02,23.98))*.34;
     c=air(c,vP,vB);
     outColor=vec4(encode(c),1.);
@@ -161,7 +161,8 @@ void main(){
     /* fine sand underfoot */
     float nr=smoothstep(26.,3.,d);
     if(nr>0.){float s=.11;vec2 e=vec2(s,0.);float n0=vnoise(p*5.)+.5*vnoise(p*13.);
-      N=normalize(N+nr*.10*vec3(n0-vnoise((p+e)*5.)-.5*vnoise((p+e)*13.),0.,n0-vnoise((p+e.yx)*5.)-.5*vnoise((p+e.yx)*13.))/s*.35);}
+      float low=.007+.045*clamp(sunDirAt(clamp(p.x*.01,.02,23.98)).y,0.,1.);
+      N=normalize(N+nr*low*vec3(n0-vnoise((p+e)*5.)-.5*vnoise((p+e)*13.),0.,n0-vnoise((p+e.yx)*5.)-.5*vnoise((p+e.yx)*13.))/s*.35);}
     float glow;vec3 c=groundColor(p,N,glow);
     vec2 W=texture(uWalk,luv(p)).rg;
     float h=clamp(p.x*.01,.02,23.98);
@@ -184,7 +185,7 @@ void main(){
       vec2 sg=R.xz/(R.y+.25)*46.;vec2 si=floor(sg);float sr=h12(si);vec2 so=fract(sg)-.5-(vec2(h12(si+7.),h12(si+3.))-.5)*.7;
       c+=dark*fr*(vec3(.75,.85,1.)*step(.93,sr)*smoothstep(.16,.02,length(so)));}
     /* the seam between days */
-    if(uSeam>0.){float s=e0;c+=vec3(1.,.93,.78)*(smoothstep(.16,.05,s)*2.6+exp(-s*1.1)*.4+exp(-s*.22)*.05)*uSeam;}
+    if(uSeam>0.){float s=abs(e0);c+=vec3(1.,.93,.78)*(smoothstep(.16,.05,s)*2.6+exp(-s*1.1)*.4+exp(-s*.22)*.05)*uSeam;}
     c=air(c,vP,vB);
     outColor=vec4(encode(c),1.);
   #endif
@@ -234,7 +235,7 @@ void main(){
   vec3 c=mix(body,refl,fr);
   float alpha=max(fr,max(skin,foam*.8));
   alpha=mix(alpha,1.,smoothstep(40.,300.,d));
-  if(uSeam>0.){float s=min(p.x,2400.-p.x);c+=vec3(1.,.93,.78)*(smoothstep(.16,.05,s)*2.6+exp(-s*1.1)*.4)*uSeam;alpha=max(alpha,smoothstep(.3,.1,s));}
+  if(uSeam>0.){float s=abs(min(p.x,2400.-p.x));c+=vec3(1.,.93,.78)*(smoothstep(.16,.05,s)*2.6+exp(-s*1.1)*.4)*uSeam;alpha=max(alpha,smoothstep(.3,.1,s));}
   float hx=abs(fract(p.x*.01+.5)-.5)*100.,fw=max(fwidth(p.x),.001);
   c=mix(c,pal(INK,h),(1.-smoothstep(.08,.08+fw*1.5,hx))*.35*min(1.,.2/fw));
   c=air(c,vP+vec3(0.,.05,0.),vB);
@@ -278,7 +279,7 @@ export function createTerrain(land: Land, pits: Pit[], detail: number): Terrain 
       mesh.frustumCulled = false;
       return mesh;
     });
-  const DEPTH_FRAG = `in vec3 vP;out vec4 o;uniform sampler2D uWalk;uniform vec4 uPit[PITS];
+  const DEPTH_FRAG = `in vec3 vP;out vec4 o;uniform float uSea;uniform sampler2D uWalk;uniform vec4 uPit[PITS];
     const vec2 LSIZE=vec2(${NX}.,${NZ}.);vec2 luv(vec2 p){return (vec2(p.x,p.y-(${NORTH.toFixed(1)}))/${CELL.toFixed(1)}+.5)/LSIZE;}
     void main(){vec2 p=vP.xz;${CUT}o=vec4(1.);}`;
   const DEPTH_VERT = LAND_VERT.replace('vB=bend(vP);', 'vB=vP;');
