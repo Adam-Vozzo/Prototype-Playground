@@ -8,7 +8,7 @@ import { curve, facet, poly } from '../engine/clay';
 import { mix } from '../engine/color';
 import { defineScene, wave, type Kit, type Rig } from '../engine/kit';
 import { skeleton, type Pose } from './figure';
-import { sword } from './props';
+import { sword } from './regalia';
 
 export interface Plate {
   steel?: number;

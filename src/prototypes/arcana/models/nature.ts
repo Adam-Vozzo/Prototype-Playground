@@ -6,8 +6,8 @@
  * individual of the same kind, `res` voxels per unit. Sizes are in scene units before `scale`.
  */
 import { defineScene, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { fbm, hash, mix, noise } from '../engine/color';
-import { curve, poly, type Clay, type P2, type V3 } from '../engine/clay';
+import { hash, mix, noise } from '../engine/color';
+import { curve, facet, poly, type Clay, type P2, type Paint, type V3 } from '../engine/clay';
 
 export interface Base extends Pick<NodeOpts, 'at' | 'rot' | 'scale' | 'parent' | 'group' | 'ink' | 'shade' | 'shadow' | 'pop'> {
   seed?: number;
@@ -26,8 +26,6 @@ const rng = (seed: number) => {
 const node = (o: Base): NodeOpts => ({ at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, group: o.group, pop: o.pop, ...(o.shadow === undefined ? {} : { shadow: o.shadow }), ...(o.ink === undefined ? {} : { ink: o.ink }), ...(o.shade === undefined ? {} : { shade: o.shade }) });
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-/** Colour between stops, in a few steps so faces still merge. */
-const steps = (c: readonly number[], t: number, n = 10): number => { const u = (Math.round(clamp(t) * n) / n) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(u)); return c.length < 2 ? c[0] : mix(c[i], c[i + 1], u - i); };
 
 // ================================================================= clouds
 export interface CloudOpts extends Base {
@@ -137,7 +135,7 @@ function wisp(k: Kit, name: string, o: CloudOpts): string {
 /** Billows heaped in layers: each light crest stands against the shade it casts on the layer behind; a few in front curl whole. */
 function heap(k: Kit, name: string, o: CloudOpts): string {
   const { seed = 1, kind = 'heap', sun = -1, flip = false } = o, bank = kind === 'bank', thunder = kind === 'thunder', { w = bank ? 300 : 180, layers = thunder ? 3 : 2, curls = bank || thunder ? 0 : 2, hang = false, base = bank ? 'flat' : 'round' } = o, h = o.h ?? w * (bank ? 0.26 : 0.46), d = o.d ?? Math.min(w, h * 2.2) * 0.17;
-  const colors = tone(o, thunder || bank ? 'storm' : 'fair'), rnd = rng(seed), f = flip ? -1 : 1, res = o.res ?? clamp((bank ? 200 : 125) / w, 0.28, 1.2), line = Math.max(1.1 / res, h * 0.018), gap = d / layers, peak = rnd(0.14, 0.3), all: Slab[] = [];
+  const colors = tone(o, thunder || bank ? 'storm' : 'fair'), rnd = rng(seed), f = flip ? -1 : 1, res = o.res ?? clamp((bank ? 180 : 115) / w, 0.28, 1.2), line = Math.max(1.1 / res, h * 0.018), gap = d / layers, peak = rnd(0.14, 0.3), all: Slab[] = [];
   for (let i = 0; i < layers; i++) {
     const at = i % 2 ? -peak * 1.6 : peak, W = w * (1 - 0.12 * (i % 2)), H = h * (1 - ((bank ? 1 : 0.8) * i) / layers), discs: P3[] = [], roll = rnd(0, 6);
     if (bank) {
@@ -156,7 +154,7 @@ function heap(k: Kit, name: string, o: CloudOpts): string {
       }
     }
     const L = Math.min(...discs.map((q) => q[0])), R = Math.max(...discs.map((q) => q[0])), body = [...discs].sort((a, b) => a[0] - b[0]).map((q) => [q[0], q[1]] as P2), low: P3[] = [], foot = hang ? -h * 0.5 : base === 'round' && i < layers - 1 ? h * 0.12 : 0;
-    if (base === 'round' && !hang && i === layers - 1) for (let x = L; x < R; ) { const r = h * rnd(0.1, 0.17); low.push([Math.min(x + r * 0.7, R), r * 0.6, r]); x += r * 1.75; }
+    if (base === 'round' && !hang && i === layers - 1) for (let x = L; x < R; ) { const r = h * rnd(0.13, 0.2); low.push([Math.min(x + r * 0.7, R), r * 0.6, r]); x += r * 1.75; }
     all.push({ z: d * 0.5 - (layers - 1 - i) * gap - gap * 0.6, th: gap + 2, discs: [...discs, ...low], fill: [...body, [R, foot], [L, foot]], drop: 0.32, dark: thunder ? (0.75 * i) / (layers - 1) : 0 });
   }
   // They sit in twos, a small one at the shoulder of a big one.
@@ -166,12 +164,12 @@ function heap(k: Kit, name: string, o: CloudOpts): string {
     all.push({ z, th: gap, discs: [[u * w * 0.9 * f, y, r]], curled: i % 2 ? 0.7 : 1.3, dark: thunder ? 0.75 : 0 });
   }
   if (hang) for (const s of all) Object.assign(s, { discs: s.discs.map(([x, y, r]) => [x, -y, r]), fill: s.fill?.map(([x, y]) => [x, -y]) });
-  return k.clay(name, { shade: 0.5, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => slabs(c, all, { colors, sun, line, cast: Math.max(h * 0.035, 2.4 / res), round: Math.min(2 / res, 3, gap * 0.3) }));
+  return k.clay(name, { shade: 0.5, turn: -0.2, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => slabs(c, all, { colors, sun, line, cast: Math.max(h * 0.035, 2.4 / res), round: 0.8 / res }));
 }
 
 /** The cloud a hand reaches out of (toward +x, wrist at the origin): a stack of billows, most of them curled, that parts at the wrist. */
 function hand(k: Kit, name: string, o: CloudOpts): string {
-  const { seed = 1, h = 110, up = 0.6, down = 0.42, sun = -1, flip = false } = o, colors = tone(o, 'grey'), f = flip ? -1 : 1, res = o.res ?? clamp(110 / h, 0.6, 1.6), line = Math.max(1.1 / res, h * 0.012), rnd = rng(seed), all: Slab[] = [];
+  const { seed = 1, h = 110, up = 0.6, down = 0.42, sun = -1, flip = false } = o, colors = tone(o, 'grey'), f = flip ? -1 : 1, res = o.res ?? clamp(95 / h, 0.5, 1.6), line = Math.max(1.1 / res, h * 0.012), rnd = rng(seed), all: Slab[] = [];
   const put = (x: number, y: number, z: number, r: number, curled?: number) => { const q: P3 = [x * h * f, y * h, r * h]; all.push({ z: z * h, th: h * 0.13, discs: [q], curled }); };
   put(-0.19, 0, -0.13, 0.17); put(-0.34, -0.02, 0.1, 0.15); // behind the wrist, and where the arm goes in
   for (const s of [1, -1]) {
@@ -185,7 +183,7 @@ function hand(k: Kit, name: string, o: CloudOpts): string {
       const n = rnd(0.12, 0.15) * (1 - 0.3 * y); y += r * 0.75 + n * 0.75; x = -0.2 + (i % 2 ? 0.045 : -0.045) + rnd(-0.02, 0.02); r = n;
     }
   }
-  return k.clay(name, { shade: 0.5, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => slabs(c, all, { colors, sun, line, cast: Math.max(h * 0.02, 2.2 / res), round: h * 0.022 }));
+  return k.clay(name, { shade: 0.5, turn: -0.2, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => slabs(c, all, { colors, sun, line, cast: Math.max(h * 0.02, 2.2 / res), round: 0.8 / res }));
 }
 
 /** Long bars of storm cloud ripped along their length: teeth lean toward +x above and toward −x below. */
@@ -201,7 +199,7 @@ function ragged(k: Kit, name: string, o: CloudOpts): string {
     u += L; if (rnd() < 0.3) big = !big;
   }
   const line = loopLine(P.map(([x, y]) => [x * f, y] as P2), 3), edge = poly(line), marks = Array.from({ length: 3 }, (_, i) => { const x = w * (-0.3 + 0.2 * i + rnd(-0.04, 0.04)), y = h * rnd(-0.05, 0.2), l = w * rnd(0.1, 0.18); return stroke([[x * f, y], [(x + l) * f, y + h * 0.04]], [0, 1.8 / res, 0]); });
-  return k.clay(name, { shade: 0.5, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => c.prism(line, 'z', -w * 0.025, w * 0.025, (x, y) => (marks.some((m) => m(x, y)) || (y < h * 0.12 && edge(x + sun * h * 0.05, y - h * 0.15) > 0) ? colors[1] : colors[0]), 0.7 / res));
+  return k.clay(name, { shade: 0.5, turn: -0.2, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => c.prism(line, 'z', -w * 0.025, w * 0.025, (x, y) => (marks.some((m) => m(x, y)) || (y < h * 0.12 && edge(x + sun * h * 0.05, y - h * 0.15) > 0) ? colors[1] : colors[0]), 0.7 / res));
 }
 
 export function cloud(k: Kit, name: string, o: CloudOpts = {}): string {
@@ -222,74 +220,185 @@ export function cloudBed(k: Kit, name: string, o: CloudOpts & { rows?: number; /
   return out;
 }
 
-// ================================================================= hills and mountains far away
-export interface RidgeOpts {
-  /** Middle of the foot of the range. */
-  at?: V3;
+// ================================================================= mountains far away
+export interface RidgeOpts extends Base {
+  /** Width, height of the tallest peak, how far the foot comes forward. */
   w?: number; h?: number; d?: number;
-  seed?: number;
-  kind?: 'mountains' | 'hills' | 'crags';
-  /** Foot → crest. */
-  colors?: readonly number[];
-  /** 0–1: how far down the snow reaches. */
-  snow?: number;
-  snowColor?: number;
-  /** Peaks across the width. */
+  /** Tall steep `peaks`, or broad low `fells`. */
+  kind?: 'peaks' | 'fells';
+  /** How many peaks across the width. */
   peaks?: number;
-  /** Colour the foot dissolves into (usually the fog colour), as in a woodblock print. */
-  haze?: number;
+  /** Skyline 0–1 along the width (u 0–1): where the range climbs and falls. */
+  top?: (u: number) => number;
+  /** [sunny side, shaded side] of the rock, and of the lowest slopes if they are another colour (grass, scree). */
+  colors?: readonly number[];
+  /** 0–1: how far down from each peak the snow lies; its two tones. */
+  snow?: number; snowColors?: readonly number[];
+  /** Which side the light comes from: −1 left (default), 1 right. */
+  sun?: 1 | -1;
 }
-/**
- * A chiselled range: peaks cut in flat planes that meet in sharp crests, fluted down their flanks like carved
- * drapery. Returns [height, rib 0 on a crest … 1 in a gully] at (x, z), both 0 in the middle of the foot.
- */
-function range(o: RidgeOpts): (x: number, z: number) => [number, number] {
-  const { w = 700, h = 90, d = 120, seed = 1, kind = 'mountains' } = o, rnd = rng(seed), hills = kind === 'hills', n = o.peaks ?? (hills ? 7 : 8), pk: { x: number; z: number; h: number; r: number; f: number[][]; k: number; ph: number }[] = [];
-  const add = (x: number, z: number, H: number, steep: number, faces: number) => {
-    const f: number[][] = [], a0 = rnd(0, 6.28);
-    for (let i = 0; i < faces; i++) { const a = a0 + (i + rnd(-0.32, 0.32)) * (6.2832 / faces), s = steep * rnd(0.62, 1.45); f.push([Math.cos(a) * s, Math.sin(a) * s]); }
-    pk.push({ x, z, h: H, r: (H + 12) / (steep * 0.4), f, k: Math.round(rnd(3, 6)), ph: rnd(0, 6.28) });
-  };
-  // One summit, off centre; the others fall away from it unevenly, each with its own spurs.
-  const top = rnd() < 0.5 ? rnd(0.2, 0.36) : rnd(0.64, 0.8), st = kind === 'crags' ? 1.9 : hills ? 0.36 : 0.95;
-  for (let i = 0; i < n; i++) {
-    const u = i ? (i - 0.5 + rnd(-0.45, 0.45)) / (n - 1) : top, H = i ? h * (0.22 + 0.5 * rnd() ** 1.6 + 0.2 * Math.exp(-(((u - top) / 0.2) ** 2))) : h, x = (u - 0.5) * w, z = -d * (i ? rnd(0.3, 0.7) : 0.55);
-    add(x, z, H, st * rnd(0.8, 1.2), 5);
-    for (let j = 0; j < (hills ? 1 : 4); j++) add(x + rnd(-1, 1) * (H / st) * 0.8, z + rnd(-0.05, 0.5) * d * 0.8, H * rnd(0.3, 0.75), st * rnd(0.9, 1.3), 4);
+/** Pairs of rock colours, sunny and shaded, for `ridge` and `crag`. */
+export const ROCK = {
+  blue: [0x7f9fc0, 0x55739c], purple: [0x8a6a8e, 0x5f4568], grey: [0xa79ca4, 0x776b7c], brown: [0xb98a58, 0x855a40], green: [0x84a05a, 0x55733f], dark: [0x5d566c, 0x3b3650], red: [0xa8584c, 0x7a3a42],
+} satisfies Record<string, readonly number[]>;
+function range(k: Kit, name: string, o: RidgeOpts, solid: boolean): string {
+  const { seed = 1, w = 700, kind = 'peaks', sun = -1, snow = 0, snowColors = [0xf7f3ec, 0xb9cbe0] } = o, fells = kind === 'fells', h = o.h ?? w * (fells ? 0.09 : 0.18), d = o.d ?? h * 0.8, n = o.peaks ?? (fells ? 4 : 6), colors = o.colors ?? ROCK.blue, rnd = rng(seed), W = w / n;
+  const high = rnd(0.25, 0.75), top = o.top ?? ((u: number) => 0.62 + 0.38 * Math.max(0, 1 - Math.abs(u - high) * 2.6)), sky: P2[] = [], X = (u: number) => (u - 0.5) * w;
+  // Uneven widths, and saddles at all heights: some peaks stand free, others are only a shoulder of their neighbour.
+  const cuts = Array.from({ length: n }, () => rnd(0.6, 1.5)), sum = cuts.reduce((p, q) => p + q), low = Array.from({ length: n + 1 }, () => (fells ? rnd(0.62, 0.84) : rnd(0.36, 0.74)));
+  // Skyline: a saddle, a lesser tooth, the peak, a notch, and on to the next saddle; down to the ground at both ends.
+  for (let i = 0, u = 0; i <= n; i++) {
+    const at = (j: number, U: number) => (j % n ? h * top(clamp(U)) * low[j] : h * 0.02), s = at(i, u);
+    sky.push([X(u), s]); if (i === n) break;
+    const u2 = i === n - 1 ? 1 : u + cuts[i] / sum, m = u + (u2 - u) * rnd(0.32, 0.68), e = at(i + 1, u2), p = Math.max(h * (i ? rnd(0.8, 1.05) : 1) * top(m), s * 1.12, e * 1.12), left = rnd() < 0.5;
+    sky.push([X(u + (m - u) * rnd(0.45, 0.65)), s + (p - s) * (left ? rnd(0.62, 0.75) : rnd(0.3, 0.42))], [X(m), p], [X(m + (u2 - m) * rnd(0.35, 0.5)), e + (p - e) * (left ? rnd(0.32, 0.42) : rnd(0.6, 0.74))]);
+    u = u2;
   }
-  return (x, z) => {
-    const q = hills ? 40 : 18, wx = x + (noise(x / q + seed, z / q) - 0.5) * q * 0.6, wz = z + (noise(x / q, z / q + 40) - 0.5) * q * 0.6;
-    let m = 0, m2 = 0, rib = 0;
-    for (const p of pk) {
-      const dx = wx - p.x, dz = wz - p.z;
-      if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
-      let t = 0;
-      for (const f of p.f) t = Math.max(t, dx * f[0] + dz * f[1]);
-      if (p.h - t < m2) continue;
-      const g = hills ? 0 : Math.abs(Math.sin(Math.atan2(dz, dx) * p.k + p.ph + t * 0.02)), v = p.h - t * (1 + 0.2 * g);
-      if (v > m) { m2 = m; m = v; rib = g; } else if (v > m2) m2 = v;
-    }
-    if (hills) { const g = h * 0.35, e = Math.max(g - (m - m2), 0) / g; rib = e; m = h * 0.95 * (1 - Math.exp(-(m + e * e * g * 0.25) / (h * 0.55))); }
-    return [m, rib];
-  };
+  /** From the skyline down: crest, snow line, a break in the slope, foot. Spurs come forward, gullies stay back; on fells the spurs run aslant, so that the shade lies in hollows. */
+  const face = (back: number) => sky.map(([x, y], i): V3[] => {
+    const spur = i % 4 === 2 ? 1 : i % 4 === 0 ? 0 : 0.5, zig = (spur === 1 ? 0.12 : 0.05) * W * (rnd() < 0.5 ? -1 : 1), slide = fells && spur === 1 ? -sun * 0.3 * W : 0, out = (0.3 + 0.7 * spur) * d * back, line = Math.max(y * 0.2, y * (1 - Math.max(0.05, snow || 0.4) * (0.62 + 0.55 * spur + rnd(-0.14, 0.14))));
+    return [[x, y, 0], [x + zig * 0.6 + slide * 0.3, line, 0.3 * out], [x - zig + slide * 0.7, line * 0.5, 0.62 * out], [x + zig * 0.5 + slide, -2, (0.75 + 0.25 * spur) * d * back]];
+  });
+  const front = face(1), rear = solid ? face(-1) : [], rows = front.map((r, i) => (solid ? [...rear[i].slice(1).reverse(), ...r] : r)), M = solid ? 6 : 3, N = 4 * n;
+  // Modelled small and scaled up: big flat planes need few points.
+  const S = w / 42;
+  k.clay(name, { shade: 0.4, turn: -1, ink: 'soft', shadow: false, ...node(o), scale: 1, res: 2, soft: 0.5 }, (c) => c.sheet(facet((u, v) => { const q = rows[Math.round(u * N)][Math.round(v * M)]; return [q[0] / S, q[1] / S, q[2] / S]; }, N, M), 0.1, (u, v) => {
+    const q = (sun < 0) === (u * n) % 1 < 0.5 ? 0 : 1, r = Math.floor(solid ? Math.abs(v - 0.5) * 6 : v * 3);
+    return snow && !r ? snowColors[q] : r === 2 && colors.length > 2 ? colors[2 + q] : colors[q];
+  }));
+  k.data.nodes[k.data.nodes.length - 1].scale = S * (o.scale ?? 1);
+  return name;
 }
 /**
- * A distant range as its own strip of land: crisp crest, modelled planes, no faces from the budget. A flat apron
- * runs forward from its foot, so set `at` a little below your ground. Lay several behind each other with fog between.
+ * Mountains cut in flat planes: from every peak a spur comes down toward us, sunlit on one side and shaded on the
+ * other, with a crisp cap of snow. 1.5k triangles; stand several behind each other, with fog between.
+ * Origin: the middle of its foot, at the back; the foot reaches `d` forward. Set it a little below your ground.
  */
-export function ridge(k: Kit, _name: string, o: RidgeOpts = {}): void {
-  const { w = 700, h = 90, d = 120, at = [0, 0, -700], kind = 'mountains', snow = 0, snowColor = 0xf6f0e6, seed = 1, haze } = o, H = range(o);
-  const col = o.colors ?? (kind === 'hills' ? [0x3f5a4c, 0x5d7a5a, 0x93a672] : [0x2f3f60, 0x4d6690, 0x86a0bc]);
-  k.land({
-    rect: [at[0] - w / 2, at[2] - d, at[0] + w / 2, at[2] + d * 0.8], cell: Math.max(2.5, w / 250), texel: Math.max(1, w / 640), height: (x, z) => at[1] + H(x - at[0], z - at[2])[0] * smooth(at[2] + d * 0.8, at[2] + d * 0.1, z),
-    color: (X, Z, Y) => {
-      const x = X - at[0], z = Z - at[2], v = (Y - at[1]) / h, rib = H(x, z)[1];
-      let c = steps(col, 0.1 + 0.62 * v + 0.42 * (0.62 - rib) + (noise(x / 34 + seed, z / 34) - 0.5) * 0.3, kind === 'hills' ? 5 : 8);
-      // Snow lies on the ribs' shoulders and runs down the gullies in tongues.
-      if (snow > 0 && v > 1 - snow * (0.62 + 0.55 * noise(x / 60 + seed, z / 60)) + 0.2 * Math.abs(rib * 2 - 1)) c = mix(snowColor, col[col.length - 1], 0.35 * smooth(0.55, 1, rib));
-      return haze === undefined ? c : mix(haze, c, 0.1 + 0.9 * smooth(0, 0.5, v));
-    },
+export const ridge = (k: Kit, name: string, o: RidgeOpts = {}): string => range(k, name, o, false);
+/** The same as a solid that can stand anywhere: a rocky mount, an island, a sea crag. Middle of its foot at the origin. h 120, w 170. */
+export const crag = (k: Kit, name: string, o: RidgeOpts = {}): string => {
+  const { h = 120, w = h * 1.4, seed = 1 } = o, high = 0.36 + 0.28 * hash(seed, 4);
+  return range(k, name, { peaks: 4, d: w * 0.3, colors: ROCK.grey, top: (u) => 1 - Math.abs(u - high) * 1.2, shadow: true, ink: true, ...o, h, w }, true);
+};
+
+// ================================================================= rock
+export interface RockOpts extends Base {
+  w?: number; h?: number; d?: number;
+  /** [stone, drawn cracks, what grows on or covers the top]. */
+  colors?: readonly number[];
+}
+/** A stone cut by flat planes, [x, y, z] middle and half sizes. One edge comes toward us, so that it always shows a sunny and a shaded side. */
+function gem(c: Clay, rnd: ReturnType<typeof rng>, [x, y, z]: V3, [a, b, e]: V3, col: Paint): void {
+  const P: number[][] = [], edge = 1.57 + rnd(-0.35, 0.35), add = (t: number, up: number, m: number) => { const X = Math.cos(t), Z = Math.sin(t), l = Math.hypot(X, up, Z), n = [X / l, up / l, Z / l]; P.push([...n, Math.hypot(n[0] * a, n[1] * b, n[2] * e) * m]); };
+  // Steep sides below, a second ring of slopes above, turned half a step; a tilted top.
+  for (let i = 0; i < 5; i++) { add(edge + ((i + 0.5 + rnd(-0.12, 0.12)) / 5) * 6.2832, rnd(0.15, 0.35), rnd(0.8, 0.92)); if (i % 2 === 0) add(edge + ((i + rnd(-0.2, 0.2)) / 5) * 6.2832, rnd(1, 1.5), rnd(0.74, 0.84)); }
+  add(rnd(0, 6), 5, rnd(0.8, 0.92));
+  c.shape([x - a * 1.2, y - b, z - e * 1.2, x + a * 1.2, y + b, z + e * 1.2], (X, Y, Z) => { let m = y - b - Y; for (const p of P) m = Math.max(m, (X - x) * p[0] + (Y - y) * p[1] + (Z - z) * p[2] - p[3]); return m; }, col);
+}
+/** Boulders lying together: a big one and `n` − 1 smaller at its foot. Stands on its origin. w 40. `wet` = colour of a dark band up to that height, `foam` = a white line around it on the water. */
+export function boulders(k: Kit, name: string, o: RockOpts & { n?: number; wet?: [height: number, color: number]; foam?: number } = {}): string {
+  const { seed = 1, w = 40, h = w * 0.55, d = w * 0.7, n = 3, wet, foam } = o, [stone, , top] = o.colors ?? [0x9a8f98, 0x5a4f62], rnd = rng(seed), P: [V3, V3][] = [[[0, h * 0.18, 0], [w * 0.36, h * 0.82, d * 0.42]]];
+  for (let i = 1, s = rnd() < 0.5 ? 1 : -1; i < n; i++, s = -s) { const r = w * rnd(0.13, 0.22) * (i < 3 ? 1.15 : 0.8); P.push([[s * w * rnd(0.3, 0.4), r * 0.2, d * rnd(0.12, 0.45)], [r, r * rnd(0.7, 1), r]]); }
+  const paint: Paint = (x, y) => (wet && y < wet[0] + 0.8 * Math.sin(x * 0.4) ? wet[1] : top !== undefined && y > h * 0.62 + h * 0.08 * Math.sin(x * 0.5 + seed) ? top : stone);
+  const N = k.clay(name, { turn: 0.45, ...node(o), res: o.res ?? clamp(70 / w, 0.5, 2), soft: 0.5 }, (c) => { for (const [p, r] of P) gem(c, rnd, p, r, paint); c.cut(() => c.box(0, -h, 0, w * 3, h * 2 - 2, w * 3, 0, 0)); });
+  if (foam !== undefined) k.clay(`${name}.foam`, { parent: name, ink: false, shadow: false, res: 1 }, (c) => c.sheet((u, v) => {
+    const a = u * 6.2832, q = 0.93 + 0.05 * Math.sin(a * 5 + seed) + 0.04 * Math.sin(a * 9);
+    let r = 0; for (const [p, s] of P) for (let t = 0; t <= w; t += 0.5) if (((Math.cos(a) * t - p[0]) / s[0]) ** 2 + ((Math.sin(a) * t - p[2]) / s[2]) ** 2 < 1) r = Math.max(r, t);
+    return [Math.cos(a) * (r * q + v * 3.2), 0.4, Math.sin(a) * (r * q + v * 3.2)];
+  }, 0.3, foam));
+  return N;
+}
+export interface CliffOpts extends RockOpts {
+  /** `bluff`: upright flutes, like the rock under the Tower. `ledge`: thick beds jutting out toward −x over a dark cliff, the Fool's precipice; `flip` for +x. */
+  kind?: 'bluff' | 'ledge';
+  flip?: boolean;
+}
+/** Rock to stand on: its top is level at y = 0 round the origin and it goes down from there. w 180, d 100, h 90. Colours: stone, darker stone, top. */
+export function cliff(k: Kit, name: string, o: CliffOpts = {}): string {
+  const { seed = 1, w = 180, d = w * 0.55, h = w * 0.5, kind = 'bluff', flip = false } = o, ledge = kind === 'ledge', [stone, dark, top = stone] = o.colors ?? (ledge ? [0xb9793c, 0x6e4034, 0xdcae58] : [0xa9a0aa, 0x7f8ea2]), rnd = rng(seed), f = flip ? -1 : 1, res = o.res ?? clamp(100 / w, 0.4, 1.2);
+  return k.clay(name, { turn: 0.4, ...node(o), res, soft: 0.5 }, (c) => {
+    /** An upright block from x0 to x1, its front broken along one edge into a sunny and a shaded face. */
+    const block = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, col: number, cap = top, at = rnd(0.35, 0.65)) => {
+      const b = Math.min(14, Math.abs(x1 - x0) * 0.32);
+      c.prism([[x0 * f, z0], [x0 * f, z1 - b * rnd(0.8, 1.1)], [(x0 + (x1 - x0) * at) * f, z1], [x1 * f, z1 - b * rnd(0.8, 1.1)], [x1 * f, z0]], 'y', y0, y1, cap === col ? col : (_x, y) => (y > y1 - 1.6 / res ? cap : col));
+    };
+    if (ledge) {
+      // Three beds, each of a few great stones, the lower ones set back; the lip lifts a little.
+      let y = 0;
+      for (let i = 0; i < 3; i++) {
+        const t = h * rnd(0.13, 0.18), L = -w * (0.5 - i * 0.09), cut = [L, L + w * rnd(0.17, 0.24), w * rnd(-0.12, 0), w * rnd(0.18, 0.28), w * 0.5];
+        for (let j = 0; j < 4; j++) { const lift = !i && !j ? h * 0.05 : 0; block(cut[j], cut[j + 1] + 1, -d * (0.5 - i * 0.05), d * (0.5 - i * 0.09 - (j ? 0 : 0.12) + rnd(-0.04, 0.04)), y - t - (i < 2 ? 1 : 0), y - (i ? rnd(0, 2) : 0) + lift, (i + j) % 3 === 1 ? dark : stone); }
+        y -= t;
+      }
+      for (let j = 0, n = 4, x0 = -w * 0.2; j < n; j++) { const x1 = x0 + (w * 0.68) / n; block(x0, x1 + 1, -d * 0.4, d * (0.24 + 0.05 * (j % 2)), -h, y + 2, mix(dark, 0x2a1826, 0.35), undefined); x0 = x1; }
+      return;
+    }
+    // The table you stand on, and pillars before and beside it, broken off at all heights.
+    for (let i = 0, x0 = -w * 0.4; i < 3; i++) { const x1 = x0 + w * 0.8 * [0.3, 0.4, 0.3][i]; block(x0, x1 + 1, -d * 0.45, d * (0.3 + 0.06 * (i % 2)), -h, 0, stone); x0 = x1; }
+    for (let i = 0, n = 10, x0 = -w * 0.5; i < n; i++) {
+      const x1 = x0 + (w / n) * (1 + 0.35 * (i % 2 ? -1 : 1)), side = Math.max(0, Math.abs(x0 + x1) / w - 0.55), Y = -h * clamp((i % 3 ? rnd(0.18, 0.6) : rnd(0.02, 0.12)) + side * 1.1, 0.02, 0.88);
+      block(x0, x1 + 1, -d * 0.3, d * (0.5 - side * 0.5 - (i % 2 ? 0.1 : 0) + rnd(-0.02, 0.02)), -h, Y, i % 3 === 1 ? dark : stone); x0 = x1;
+    }
   });
+}
+
+// ================================================================= ground
+/** Something painted on or cut into the ground: colour at (x, z). */
+export type Ground = (x: number, z: number, h: number) => number;
+/** Broad flat patches of two or three colours and a few short strokes: grass, sand, heath. `size` = size of a patch, `mark` = colour of the strokes, `marks` 0–1 how many. */
+export function turf(colors: readonly number[], o: { size?: number; marks?: number; mark?: number; seed?: number } = {}): Ground {
+  const { size = 120, marks = 0.2, mark, seed = 0 } = o, [a, b = a, d = a] = colors;
+  return (x, z) => {
+    if (mark !== undefined) { const cx = Math.floor(x / 30), cz = Math.floor(z / 14), u = x - cx * 30 - 3 - 8 * hash(cz, cx + 3), v = z - cz * 14 - 3 - 6 * hash(cx + 5, cz); if (hash(cx, cz, seed) < marks && u > 0 && u < 3 + 8 * hash(cx, cz + 9) && v > 0 && v < 1.3) return mark; }
+    const n = noise(x / size + seed * 7, z / (size * 0.42) + 3) * 0.75 + noise((x / size) * 2.3 + 9, (z / (size * 0.42)) * 2.3 + seed) * 0.25;
+    return n > 0.62 ? b : n < 0.33 ? d : a;
+  };
+}
+/** Ploughed land: furrows `every` units apart running away at `angle` degrees (0 = straight away from us), bending a little with the ground. */
+export const furrows = (colors: readonly number[], o: { every?: number; angle?: number; bend?: number } = {}): Ground => {
+  const { every = 12, angle = 0, bend = 14 } = o, c = Math.cos(angle / 57.3), s = Math.sin(angle / 57.3);
+  return (x, z) => { const u = (x * c + z * s + bend * Math.sin((z * c - x * s) / 90)) / every, q = u - Math.floor(u); return q < 0.42 ? colors[1] : colors[0]; };
+};
+/** A winding line on the ground through [x, z, half width] points: how far (x, z) is outside its edge, negative on it. For paths, streams, shores. */
+export function winding(pts: readonly P3[]): (x: number, z: number) => number {
+  const n = (pts.length - 1) * 8, Q = Array.from({ length: n + 1 }, (_, i) => curve(pts, (i / n) * (pts.length - 1)));
+  return (x, z) => {
+    let m = 1e9;
+    for (let i = 0; i < n; i++) { const [ax, az, r0] = Q[i], [bx, bz, r1] = Q[i + 1], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)); m = Math.min(m, Math.hypot(x - ax - ex * t, z - az - ez * t) - (r0 + (r1 - r0) * t)); }
+    return m;
+  };
+}
+/** Lays a path of one colour along a winding line over other ground, with an edge of a second colour if you like. */
+export const withPath = (g: Ground, line: (x: number, z: number) => number, color: number, edge?: number, width = 2): Ground => (x, z, h) => { const d = line(x, z); return d < 0 ? color : edge !== undefined && d < width ? edge : g(x, z, h); };
+/** Cuts a river bed into ground: the height falls to `depth` under `level` along the line. Lay `k.water({ y: level, … })` under it all. */
+export const riverbed = (height: (x: number, z: number) => number, line: (x: number, z: number) => number, level: number, o: { depth?: number; bank?: number } = {}) => (x: number, z: number): number => {
+  const { depth = 5, bank = 12 } = o, d = line(x, z), h = height(x, z);
+  return d <= -bank * 0.4 ? level - depth : d < bank ? level - depth + (Math.max(h, level + 1.5) - level + depth) * smooth(-bank * 0.4, bank, d) : h;
+};
+export interface HillsOpts {
+  /** Middle of the strip, at the foot of the hills. */
+  at?: V3; w?: number; d?: number; h?: number; seed?: number;
+  /** Width of one hill. */
+  size?: number;
+  /** Height 0–1 along the width, to hold the hills low behind a figure or pile them up at one side. */
+  top?: (u: number) => number;
+  paint?: Ground | readonly number[];
+  /** How dark they are in shade. */
+  shade?: number;
+}
+/** Soft rolling hills: one strip of land, crest behind crest. Returns its height, so that things can stand on it: H(x, z). */
+export function hills(k: Kit, o: HillsOpts = {}): (x: number, z: number) => number {
+  const { at = [0, 0, -300], w = 1000, d = 220, h = 50, seed = 1, size = 190, top = () => 1, shade = 0.8 } = o, paint = o.paint ?? [0x8fa84e, 0xb0bd5c, 0x6f8c46], g = typeof paint === 'function' ? paint : turf(paint, { size: size * 0.6, seed });
+  const H = (x: number, z: number): number => {
+    const X = x - at[0], v = (z - at[2]) / d, u = X / size + seed * 5;
+    // Three rows of round backs, each row lower and nearer, shifted sideways.
+    let m = 0;
+    for (let i = 0; i < 3; i++) { const q = noise(u + i * 7.3, seed + i * 3.1), c = -0.42 + i * 0.32, e = (v - c) / 0.34; m = Math.max(m, h * (1 - i * 0.27) * (0.3 + 0.7 * q) * Math.max(0, 1 - e * e)); }
+    const e = smooth(0.5, 0.38, Math.abs(X / w)); // sinks away at both ends
+    return at[1] + m * top(clamp(X / w + 0.5)) * e - h * 0.25 * (1 - e);
+  };
+  k.land({ rect: [at[0] - w / 2, at[2] - d / 2, at[0] + w / 2, at[2] + d / 2], cell: Math.max(4, w / 240), texel: Math.max(1, w / 1000), height: H, shade, color: g });
+  return H;
 }
 
 // ================================================================= birds and butterflies
@@ -434,27 +543,94 @@ export const wind = scene((k) => {
   windTree(k, 'c', { at: [85, 0, 10], seed: 3, h: 80, flip: true, bend: 1.2 });
   birds(k, 'f', { at: [0, 150, 0], size: 22 });
 }, (r, t) => { flapBirds(r, 'f', t); });
-export const ridges = scene((k) => {
+export const peaks = scene((k) => {
   daySky(k);
-  k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.7 } });
-  k.land({ rect: [-500, -500, 500, 300], color: 0x8b9a5c });
-  ridge(k, 'a', { at: [0, -20, -1300], w: 1700, h: 260, d: 260, seed: 4, snow: 0.5 });
-  ridge(k, 'b', { at: [-150, -20, -900], w: 1000, h: 130, d: 160, seed: 9, colors: [0x3c4a58, 0x566a72, 0x87988f] });
-  ridge(k, 'd', { at: [260, -20, -760], w: 500, h: 170, d: 130, seed: 3, kind: 'crags', peaks: 4, colors: [0x3a3440, 0x62505a, 0xa08a80] });
-  ridge(k, 'c', { at: [0, -20, -640], w: 1100, h: 50, seed: 7, kind: 'hills' });
+  k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.6 } });
+  k.land({ rect: [-900, -900, 900, 300], cell: 12, color: turf([0x8fa84e, 0xb0bd5c, 0x6f8c46], { mark: 0x4d6a38 }) });
+  ridge(k, 'a', { at: [0, -5, -1300], w: 1700, h: 300, seed: 4, snow: 0.55, colors: ROCK.blue });
+  ridge(k, 'b', { at: [-350, -5, -1000], w: 900, h: 130, seed: 9, colors: ROCK.purple });
+  ridge(k, 'c', { at: [380, -5, -900], w: 800, h: 70, kind: 'fells', seed: 3, colors: ROCK.green });
+  k.world({ eye: [0, 90, 500], at: [0, 110, 0], fit: [330, 250], yaw: 30 });
 });
-export const stormPlace = scene((k) => {
-  k.sky({ stops: [[-0.2, 0xb8c0bc], [0.02, 0xe0dcc8], [0.12, 0xb4c4c6], [0.3, 0x7fa3b4], [0.6, 0x4a7896], [1, 0x2c5072]] });
-  k.light({ dir: [-0.5, 0.75, 0.55], tones: 'storm', area: { r: 260, at: [0, 60, -60] }, fog: { color: 0xd6d4c4, near: 420, far: 1700, max: 0.82 } });
-  k.land({ rect: [-700, -760, 700, 260], cell: 6, texel: 1.2, height: (x, z) => 26 * noise(x / 120 + 3, z / 90) - 30 * smooth(0, -500, z) - 12, color: (x, z) => steps([0x8c3a24, 0xb8622c, 0xd9953c, 0xebbd62], fbm(x / 60, z / 26), 20) });
-  ridge(k, 'far', { at: [0, -40, -1050], w: 1500, h: 130, seed: 4, colors: [0x54708a, 0x6d8aa0, 0x93aab6] });
-  ridge(k, 'near', { at: [60, -40, -800], w: 1300, h: 70, seed: 7, kind: 'hills', colors: [0x46323c, 0x6b4148, 0x9a5a4a] });
-  cloud(k, 'c1', { kind: 'torn', w: 420, seed: 3, at: [-60, 230, -520], rot: [0, 0, 9] });
-  cloud(k, 'c2', { kind: 'torn', w: 340, seed: 5, at: [90, 130, -480], rot: [0, 0, 6] });
-  cloud(k, 'c3', { kind: 'torn', w: 300, seed: 8, at: [-90, 90, -600], rot: [0, 0, 3] });
-  cloud(k, 'c4', { w: 260, seed: 2, at: [120, 10, -760] });
-  windTree(k, 't1', { at: [-74, 2, -60], h: 110 });
-  windTree(k, 't2', { at: [-40, 0, -130], h: 90, seed: 2 });
-  birds(k, 'f', { at: [60, 250, -200], seed: 3 });
-  k.world({ eye: [0, 90, 430], at: [0, 130, 0], fit: [200, 380], yaw: 14 });
-}, (r, t) => { flapBirds(r, 'f', t); });
+export const rocks = scene((k) => {
+  daySky(k);
+  k.water({ y: 0, rect: [-900, -900, 900, 300], colors: [0x3f7fa8, 0x5c9dbf, 0xdff0ee], scale: 6 });
+  boulders(k, 'a', { at: [-120, 0, 40], w: 60, wet: [5, 0x4c4058], foam: 0xf0f6f2 });
+  boulders(k, 'b', { at: [-40, 0, 60], w: 44, seed: 2, colors: [0xa8683c, 0x5a3430], wet: [4, 0x63383a], foam: 0xf0f6f2, n: 4 });
+  boulders(k, 'c', { at: [30, 0, 70], w: 30, seed: 3, n: 2, colors: [0xb0a4a2, 0x5a4f62, 0x86a04c] });
+  crag(k, 'd', { at: [110, 0, -60], colors: [0x6a8f5a, 0x34504a] });
+  crag(k, 'e', { at: [-60, 0, -160], seed: 2, h: 90, colors: [0x8f8494, 0x5a4f66, 0x7f9c4c, 0x55713f] });
+  k.world({ eye: [0, 90, 500], at: [0, 50, 0], fit: [330, 200], yaw: 30 });
+});
+export const cliffs = scene((k) => {
+  daySky(k);
+  cliff(k, 'a', { at: [-105, 90, 0] });
+  cliff(k, 'b', { at: [105, 90, 0], kind: 'ledge', seed: 2 });
+  cliff(k, 'c', { at: [-105, -30, 40], seed: 5, h: 60, colors: [0xa79ca4, 0x4b4658, 0x86a04c] });
+  k.clay('man', { at: [-105, 90, 0] }, (c) => c.plate([[0, 9, 7], [60, 14, 9], [95, 10, 7], [98, 5, 5], [118, 7, 7]], 0xb23a34));
+});
+export const country = scene((k) => {
+  daySky(k);
+  k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', area: { r: 300, at: [0, 0, -50] }, fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.6 } });
+  const road = winding([[-60, 330, 26], [-20, 200, 20], [60, 80, 13], [10, -40, 9], [-60, -140, 6], [-20, -230, 4]]), brook = winding([[420, 260, 30], [190, 150, 26], [150, 20, 20], [260, -90, 13], [230, -240, 8]]);
+  const grass = turf([0x8fa84e, 0xb0bd5c, 0x6f8c46], { mark: 0x4d6a38 }), H = riverbed((x, z) => 8 * noise(x / 130, z / 110), brook, 0);
+  k.water({ y: 0, rect: [-900, -300, 900, 330], colors: [0x3f8fb4, 0x62aecb, 0xe4f3f0], scale: 5 });
+  k.land({ rect: [-700, -240, 700, 330], cell: 6, height: H, color: withPath(withPath(grass, road, 0xe3c173, 0x9d8440), brook, 0xc9a05a, 0x55713a, 5) });
+  hills(k, { at: [-330, -4, -330], w: 760, h: 70, paint: furrows([0xb0653e, 0x8f4836], { every: 13, angle: 24 }) });
+  hills(k, { at: [320, -4, -420], w: 900, h: 90, seed: 4 });
+  boulders(k, 'r', { at: [120, 1, 90], w: 26 });
+  ridge(k, 'b', { at: [0, -5, -1000], w: 1500, h: 170, seed: 5, colors: ROCK.blue, snow: 0.4 });
+  k.world({ eye: [0, 90, 560], at: [0, 60, 0], fit: [330, 230], yaw: 30 });
+});
+/** As on the cards: the Fool, the Hermit, Eight of Cups, Two of Swords, the Tower's rock, Knight of Pentacles, Temperance. */
+export const asMajor0 = scene((k) => {
+  daySky(k); cardView(k); k.tilt(3); k.sky({ stops: [[-1, 0xf4dc4a], [1, 0xf4dc4a]] });
+  k.light({ dir: [0.55, 0.7, 0.45], tones: 'day', area: { r: 200, at: [0, 60, 0] } });
+  ridge(k, 'far', { at: [40, -10, -260], w: 460, h: 175, d: 90, peaks: 6, seed: 7, snow: 0.8, sun: 1, colors: [0x9cc4e0, 0x6fa3cc], snowColors: [0xfaf6ee, 0xc6dcec], top: (u) => 0.4 + 0.75 * smooth(0.3, 0.95, u) });
+  ridge(k, 'low', { at: [-40, -20, -160], w: 340, h: 46, seed: 2, sun: 1, colors: [0x7fb0d6, 0x5a8cba] });
+  cliff(k, 'c', { at: [22, 62, 0], kind: 'ledge', w: 190, h: 90, seed: 2 });
+});
+export const asMajor9 = scene((k) => {
+  daySky(k); cardView(k); k.sky({ stops: [[-1, 0x5f8a92], [1, 0x547c86]] });
+  ridge(k, 'a', { at: [0, -30, -60], w: 420, h: 66, d: 60, peaks: 5, seed: 3, snow: 1, snowColors: [0xf4f3ee, 0xb4c6d6], colors: [0xb4c6d6, 0x8ba3ba] });
+  ridge(k, 'b', { at: [30, -26, 0], w: 300, h: 44, d: 50, peaks: 3, seed: 8, snow: 1, snowColors: [0xf4f3ee, 0xb4c6d6], colors: [0xb4c6d6, 0x8ba3ba], top: () => 1 });
+});
+export const asCups8 = scene((k) => {
+  daySky(k); cardView(k); k.tilt(4); k.sky({ stops: [[-1, 0x5f8a96], [1, 0x557f8c]] });
+  k.light({ dir: [-0.5, 0.7, 0.5], tones: 'dusk', area: { r: 240, at: [0, 60, -60] } });
+  k.water({ y: 86, rect: [-600, -900, 600, 0], colors: [0x2f5f78, 0x4a86a2, 0xbfe0e4], scale: 6 });
+  crag(k, 'a', { at: [-82, 84, -110], w: 190, h: 110, seed: 3, colors: [0x6da04c, 0x2c4238] });
+  crag(k, 'b', { at: [78, 84, -80], w: 250, h: 150, seed: 6, peaks: 5, colors: [0x3f6a4a, 0x22303a] });
+  hills(k, { at: [120, 74, 10], w: 300, d: 120, h: 34, size: 160, seed: 3, paint: [0x6f9a80, 0x87ac86, 0x5a8472] });
+  boulders(k, 'r', { at: [88, 100, 30], w: 34, h: 16, seed: 5, colors: [0xd0b878, 0x7a6040] });
+  boulders(k, 's', { at: [70, 86, -40], w: 40, h: 14, seed: 6, colors: [0x3a4652, 0x22303a], foam: 0xbfe0e4 });
+});
+export const asSwords2 = scene((k) => {
+  daySky(k); cardView(k); k.tilt(3); k.sky({ stops: [[-1, 0x6b9aa8], [1, 0x5f8e9e]] });
+  k.water({ y: 40, rect: [-900, -1500, 900, 40], colors: [0x4f94b4, 0x6cb0c8, 0xe0f0ee], scale: 7 });
+  ridge(k, 'isle', { at: [60, 36, -900], w: 1300, h: 44, kind: 'fells', peaks: 5, seed: 5, colors: [0xb58a5c, 0x96687a] });
+  boulders(k, 'a', { at: [-66, 40, -200], w: 90, h: 24, d: 50, n: 4, colors: [0xa8683c, 0x5a3430], wet: [5, 0x3a2430], foam: 0xe0f0ee });
+  boulders(k, 'b', { at: [100, 40, -300], w: 70, h: 18, d: 40, seed: 4, n: 3, colors: [0xa8683c, 0x5a3430], foam: 0xe0f0ee });
+});
+export const asTower = scene((k) => {
+  daySky(k); cardView(k); k.tilt(2); k.sky({ stops: [[-1, 0x1c1a2c], [1, 0x14121f]] });
+  cliff(k, 'c', { at: [2, 78, 0], w: 150, d: 90, h: 100, seed: 4 });
+  k.clay('t', { at: [2, 78, -6] }, (c) => c.plate([[0, 38, 30], [200, 30, 24]], 0xb8aeb2, { n: 4, turn: 45 }));
+  cloud(k, 'a', { at: [-90, 220, -60], w: 140, h: 70, kind: 'thunder', seed: 3 });
+  cloud(k, 'b', { at: [90, 170, -60], w: 140, h: 80, kind: 'thunder', seed: 9, flip: true });
+});
+export const asPentacles12 = scene((k) => {
+  daySky(k); cardView(k); k.tilt(3); k.sky({ stops: [[-1, 0xf2d84a], [1, 0xf2d84a]] });
+  k.land({ rect: [-400, -90, 400, 260], color: turf([0x6f9a48, 0x86ac50, 0x55803f], { mark: 0x3c5a34 }), height: (x, z) => 6 + 8 * noise(x / 90, z / 80) });
+  hills(k, { at: [60, 0, -160], w: 700, d: 260, h: 62, size: 260, seed: 2, paint: furrows([0xb0584a, 0x8a3c40], { every: 11, angle: 62, bend: 26 }) });
+  hills(k, { at: [-60, 0, -330], w: 1000, d: 140, h: 78, seed: 6, paint: [0x7fa64c, 0x97b858, 0x64904a] });
+});
+export const asMajor14 = scene((k) => {
+  daySky(k); cardView(k); k.tilt(4); k.sky({ stops: [[-1, 0xcfc2bd], [1, 0xc9bbb6]] });
+  const way = winding([[-60, 60, 15], [-84, 10, 10], [-52, -60, 7], [-70, -130, 5], [-46, -220, 3], [-56, -330, 1.5]]), pool = (x: number, z: number) => 70 + 10 * Math.sin(x / 40) - z;
+  k.water({ y: 34, rect: [-500, 40, 500, 300], colors: [0x4f94b4, 0x6cb0c8, 0xe0f0ee], scale: 4 });
+  k.land({ rect: [-500, -260, 500, 110], cell: 5, texel: 0.6, height: riverbed((x, z) => 40 + 14 * noise(x / 90 + 2, z / 70) + smooth(20, -260, z) * 70, pool, 34), color: withPath(turf([0x6f9a48, 0x8fb254, 0x55803f], { mark: 0x3c5a34 }), way, 0xd2a860, 0x55803f) });
+  hills(k, { at: [0, 90, -330], w: 760, d: 200, h: 70, seed: 3, paint: withPath(turf([0x5f8c48, 0x7fa650, 0x4a7440]), way, 0xd2a860) });
+  ridge(k, 'm', { at: [-60, 110, -520], w: 640, h: 110, seed: 4, colors: [0x7fb4d4, 0x5a90b8] });
+  boulders(k, 'r', { at: [-66, 38, 62], w: 30, h: 13, colors: [0xc8b088, 0x6a5040] }); boulders(k, 's', { at: [-34, 37, 66], w: 20, h: 9, seed: 3 });
+});

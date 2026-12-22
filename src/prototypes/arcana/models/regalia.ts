@@ -1,10 +1,35 @@
+/**
+ * REGALIA: the four suits, the hand from the cloud, and what people wear on their heads, hold or hang up.
+ *
+ * Every builder takes (k, name, options), returns the name, and accepts the usual `at rot scale parent group ink shade pop`.
+ * Units as everywhere: a person is 120 tall. What is held has its ORIGIN IN THE FIST AND ITS AXIS ALONG +y, face to +z, so it drops
+ * into a hand: `k.pivot('p.grip', { parent: 'p.handR', at: [0, -4.6, 0], rot: [90, 0, 0] })`, then `{ parent: 'p.grip' }`
+ * (see `.sword` in knight.ts; add rot [0, 90, 0] to turn its flat to the side). `stand` / `grip: 0` / `hold: 'rim'` put the origin at the foot instead.
+ * Marks and facets keep a readable width by themselves: ask for the real size (length, h, r) rather than scaling a big one down.
+ *
+ * SUITS
+ *   wand      living staff. length 150, thick 2.6 (radius), leaves 0–5 sprigs, bend, seed, grip (hand above foot). Ace: length 262, thick 7.6, grip 72.
+ *             The shaft runs dead straight through the origin. Parts `.leaf0…`. Move with `rustle(r, name, t)`. ~1.9k triangles.
+ *   cup       chalice. h 26 in a person's hand, origin just under the knop, foot 0.52 h below, lip 0.48 h above; `stand: true` = origin under the foot.
+ *             water 0–1, wide 1 (breadth). kind 'plain' (all minors) · 'ace' (h 111, letter, lip radius 0.29 h) · 'queen' (cups-13: lidded, angels on its arms; h 60). ~1–2k.
+ *   pentacle  coin facing +z, both sides alike. r 10–14 in patterns, 18 held, 50 the ace. hold 'middle' (default) or 'rim'. ~1k, 5k at r > 30.
+ *   sword     blade up +y, flat to +z. size 1 = 96 long. kind 'arming' (gold curved hilt, the Knight's) · 'plain' (steel, all minors) ·
+ *             'ace' (size 2.65; tip 90, pommel −15 before size) · 'great' (swords-13) · 'justice' (major-11, gold cross). ~1k.
+ *             Below size ~0.6 use 'plain': the thin blade of 'arming' breaks up and vanishes.
+ * THE HAND
+ *   cloudHand the aces' great hand, wrist → fingertip ~140 at scale 1 (aces 1; cups-04 about 0.24 with a skin colour). Always a right hand.
+ *             pose 'grip' (origin = axis of a shaft up +y, best radius 7.6 / scale; thumb 'up' for the wand, 'over' for the sword) ·
+ *             'palm' (origin = where a cup's foot stands) · 'offer' (origin = where the rim of an r 50 coin rests; use pentacle hold 'rim').
+ *             from 'left' | 'right' = side its arm comes from. The cuff ends ~100 units out from the origin: bury it in the cloud. ~7k.
+ *             Light round it: parts `.rays0 .rays1`, call `radiate(r, name, t)` every frame, or rays: false.
+ */
 import type { Clay, P2, V3 } from '../engine/clay';
 import { hash, mix } from '../engine/color';
 import { defineScene, held, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 
 /** Metals and marks every emblem shares. GOLD is the deck's yellow; BRONZE is the line drawn on it. */
-export const GOLD = 0xf2be40, BRONZE = 0x6e3522, STEEL = 0xc4d2dc, WOOD = 0xb84f2d, LEAF = 0x63a040;
-const HOLLOW = 0x5a2a26, RUBY = 0xb3263a, WATER = 0x6cb6d6;
+export const GOLD = 0xf4c540, BRONZE = 0x6e3522, STEEL = 0xc4d2dc, WOOD = 0xb84f2d, LEAF = 0x63a040;
+const CUFF = 0xe6dccb, HOLLOW = 0x5a2a26, RUBY = 0xb3263a, WATER = 0x6cb6d6;
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const turn = (n: number, r: number, from = 90, r2 = r): P2[] => Array.from({ length: n }, (_, i) => { const a = (from / 180 + (i * 2) / n) * Math.PI, q = i & 1 ? r2 : r; return [Math.cos(a) * q, Math.sin(a) * q] as const; });
 
@@ -16,9 +41,9 @@ const face4 = (c: Clay, A: V3, B: V3, C: V3, D: V3, col: number): void => {
   // It has no thickness, only its first cell is kept, and a grid below zero asks the mesher for no more than that.
   c.sheet(Object.assign((u: number, v: number) => { const s = Math.min(1, u * 2); return lerp3(lerp3(A, B, s), lerp3(C, D, s), Math.min(1, v * 2)); }, { grid: [-1e6, -1e6] as const }), 1e-9, (u, v) => (u < 0.5 && v < 0.5 ? col : -1));
 };
-const ringAt = (rings: Rings, sides: number, spin: number) => (i: number, j: number): V3 => { const [y, a, b = a, dx = 0, dz = 0] = rings[j], t = (spin / 180 - (i * 2) / sides) * Math.PI; return [dx + Math.cos(t) * a, y, dz + Math.sin(t) * b]; };
+const ringAt = (rings: Rings, sides: number, spin: number) => (i: number, j: number): V3 => { const [y, a, b = a, dx = 0, dz = 0, w = 0] = rings[j], t = ((spin + w) / 180 - (i * 2) / sides) * Math.PI; return [dx + Math.cos(t) * a, y, dz + Math.sin(t) * b]; };
 /**
- * Turned and cut: flat facets through rings [y, radius x, radius z?, dx?, dz?] of `sides` corners. Like `plate`, but
+ * Turned and cut: flat facets through rings [y, radius x, radius z?, dx?, dz?, twist?] of `sides` corners. Like `plate`, but
  * drawn from corner to corner instead of carved from cells, so every plane is one tone with ruler-straight
  * edges at any size. `spin` in degrees; 180 / sides puts a face to +x, 0 a corner. Radius 0 closes an end.
  */
@@ -74,9 +99,9 @@ export function wand(k: Kit, n: string, o: WandOpts = {}): string {
     ...[[0, 0.66], [0.025, 0.9], [0.36, 0.96]].map(([f, r]) => [y0 + L * f, R * r, 0]),
     ...nodes.slice(1).flatMap(([y, s]) => [[y - R * 2.6, R * 0.95, 0], [y, R * 1.2, s * R * 0.3], [y + R * 2.4, R * 0.98, 0]]),
     [y0 + L - R * 4, R * 1.0, 0], [y0 + L - R * 2.7, R * 1.55, 0], [y0 + L - R * 1.2, R * 1.6, 0], [y0 + L, R * 0.9, 0],
-  ].sort((a, b) => a[0] - b[0]).filter((q, i, a) => !i || q[0] - a[i - 1][0] > R * 0.6).map(([y, r, s]) => [y, r, r, off(y, 0) + s, off(y, 1)]);
+  ].sort((a, b) => a[0] - b[0]).filter((q, i, a) => !i || q[0] - a[i - 1][0] > R * 0.6).map(([y, r, s], i) => [y, r, r, off(y, 0) + s, off(y, 1), i * 9]);
   k.clay(n, { ...node, res }, (c) => {
-    gem(c, [[rings[0][0], 0, 0, rings[0][3], rings[0][4]], ...rings, [y0 + L, 0, 0, off(y0 + L, 0), off(y0 + L, 1)]], sides, wood, spin);
+    gem(c, [[rings[0][0], 0], ...rings, [y0 + L, 0]], sides, wood, spin);
     for (const [i, [y, s]] of nodes.entries()) if (i && i >= leaves) c.at([off(y, 0) + s * R * 0.7, y, R * 0.25], [0, 0, -50 * s], () => gem(c, [[-R * 0.4, R * 0.7], [R * 1.5, R * 0.5], [R * 1.5, 0]], 6, (_i, j) => (j ? pale : wood)));
     // Drawn on the bark: an eye where a branch died, a few long nicks.
     const at = ringAt(rings, sides, spin), lie = (i: number, j: number, u: number, v: number): V3 => { const p = lerp3(lerp3(at(i + 1, j), at(i, j), u), lerp3(at(i + 1, j + 1), at(i, j + 1), u), v), cx = rings[j][3] + (rings[j + 1][3] - rings[j][3]) * v, cz = rings[j][4] + (rings[j + 1][4] - rings[j][4]) * v, q = 1 + 0.15 / R; return [cx + (p[0] - cx) * q, p[1], cz + (p[2] - cz) * q]; };
@@ -108,6 +133,8 @@ export interface CupOpts extends NodeOpts {
   kind?: 'plain' | 'ace' | 'queen';
   /** Whole height: 26 in a person's hand, 111 on the ace. */
   h?: number;
+  /** Broader or slimmer for the same height (1). */
+  wide?: number;
   /** Origin at the hand, just under the knop (default), or under the foot. */
   stand?: boolean;
   /** How full, 0–1 (nothing drawn at 0). */
@@ -117,9 +144,9 @@ export interface CupOpts extends NodeOpts {
 /** The letter of the ace: a W upside down, as Smith drew it. Strokes [x, y, x, y, width], in a box ±1. */
 const LETTER = [[-0.86, -1, -0.8, 1, 0.34], [-0.8, 1, 0.05, -0.45, 0.2], [0.05, -0.45, 0.72, 1, 0.34], [0.72, 1, 0.9, -1, 0.2], [-1.12, -1, -0.56, -1, 0.14], [0.62, -1, 1.18, -1, 0.14], [-1.0, 1, -0.6, 1, 0.14], [0.5, 1, 0.94, 1, 0.14]] as const;
 export function cup(k: Kit, n: string, o: CupOpts = {}): string {
-  const { kind = 'plain', h = kind === 'plain' ? 26 : kind === 'ace' ? 111 : 60, stand, water = 0, gold = GOLD, liquid = WATER, res = 2, ...node } = o;
-  const S = (p: Rings) => p.map(([y, r]) => [y * h, r * h, r * h]), T = Math.max(0.7, 0.02 * h) / h;
-  return k.clay(n, { ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
+  const { kind = 'plain', h = kind === 'plain' ? 26 : kind === 'ace' ? 111 : 60, wide = 1, stand, water = 0, gold = GOLD, liquid = WATER, res = 2, ...node } = o;
+  const S = (p: Rings) => p.map(([y, r]) => [y * h, r * h * wide, r * h * wide]), T = Math.max(0.7, 0.02 * h) / h;
+  return k.clay(n, { shade: 0.78, ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
     /** The lip, the dark within, and what it holds. `bowl` = outside rings, lowest first. */
     const inside = (bowl: Rings, sides: number, spin: number) => {
       const [top, r] = bowl[bowl.length - 1], well = [[bowl[0][0] + 0.05, 0], ...bowl.slice(1).map(([y, q]) => [y, Math.min(q, r - 0.02) - T])];
@@ -173,7 +200,7 @@ export function cup(k: Kit, n: string, o: CupOpts = {}): string {
       for (let i = 0; i < 8; i++) { const d = 0.034; face4(c, side(i, 0.035, -d), side(i, 0.035, d), side(i, 0.1, -d), side(i, 0.1, d), HOLLOW); face4(c, side(i, 0.1, -d), side(i, 0.1, d), side(i, 0.13, 0), side(i, 0.13, 0), HOLLOW); }
       c.gloss(() => c.at([0, -0.115 * h, 0.074 * h], [90, 0, 0], () => gem(c, S([[0, 0.028], [0.018, 0.012], [0.018, 0]]), 6, RUBY, 30)));
       // The angels' wings, one to each arm, folded up like a new moon.
-      c.mirror(() => { const w: P2[] = [[0.268, 0.03], [0.3, -0.005], [0.345, 0.06], [0.355, 0.15], [0.31, 0.24]], e: P2[] = [[0.268, 0.03], [0.284, 0.045], [0.304, 0.08], [0.314, 0.14], [0.31, 0.24]]; for (let i = 0; i < 4; i++) for (const z of [0.008, -0.008]) face4(c, [e[i][0] * h, e[i][1] * h, z * h], [w[i][0] * h, w[i][1] * h, z * h * 0.2], [e[i + 1][0] * h, e[i + 1][1] * h, z * h], [w[i + 1][0] * h, w[i + 1][1] * h, z * h * 0.2], i & 1 ? 0xf3e2bd : 0xe2c78e); });
+      c.mirror(() => { const w: P2[] = [[0.268, 0.03], [0.3, -0.005], [0.345, 0.06], [0.355, 0.15], [0.31, 0.24]], e: P2[] = [[0.268, 0.03], [0.284, 0.045], [0.304, 0.08], [0.314, 0.14], [0.31, 0.24]]; for (let i = 0; i < 4; i++) for (const z of [0.008, -0.008]) face4(c, [e[i][0] * h, e[i][1] * h, z * h], [w[i][0] * h, w[i][1] * h, z * h * 0.7], [e[i + 1][0] * h, e[i + 1][1] * h, z * h], [w[i + 1][0] * h, w[i + 1][1] * h, z * h * 0.7], i & 1 ? 0xf3e2bd : 0xe2c78e); });
     }
   }));
 }
@@ -190,7 +217,7 @@ export interface CoinOpts extends NodeOpts {
 export function pentacle(k: Kit, n: string, o: CoinOpts = {}): string {
   const { r = 12, hold = 'middle', gold = GOLD, line = BRONZE, res = 2, ...node } = o;
   const t = Math.max(1, r * 0.075), sides = r > 30 ? 48 : r > 15 ? 28 : 20, big = r > 15, b = Math.max(0.5, r * 0.05), step = r * 0.86, R = r * (big ? 0.72 : 0.8), w = Math.max(1, r * 0.075), dark = mix(gold, 0xb8641e, 0.55), light = mix(gold, 0xfff2b0, 0.6);
-  return k.clay(n, { ...node, res }, (c) => c.at([0, hold === 'rim' ? r : 0, 0], 0, () => {
+  return k.clay(n, { turn: -0.2, ...node, res }, (c) => c.at([0, hold === 'rim' ? r : 0, 0], 0, () => {
     const f = big ? t - r * 0.025 : t;
     c.metal(() => c.at([0, 0, 0], [90, 0, 0], () => {
       gem(c, [[-t + b, r], [t - b, r]], sides, dark);
@@ -215,25 +242,25 @@ export interface SwordOpts extends NodeOpts {
   kind?: 'arming' | 'plain' | 'ace' | 'great' | 'justice';
   size?: number; steel?: number; gold?: number; grip?: number; res?: number;
 }
-/** Blade [from, length, half width at the hilt and near the tip, half thickness], guard [half length, half height in the middle and at the ends], grip [length below the guard, radius], pommel radius. */
+/** Height of the guard, blade [from, length, half width at the hilt and near the tip, half thickness], guard [half length, half height in the middle and at the ends], grip [length below the guard, radius], pommel radius. */
 const SWORDS = {
-  plain: { blade: [9, 76, 3.1, 2.3, 0.9], guard: [11.5, 1.2, 2.3], hilt: [11, 1.5], pommel: 2.7 },
-  ace: { blade: [9, 76, 2.9, 2.5, 0.8], guard: [17.5, 1.5, 3.1], hilt: [15, 1.7], pommel: 2.6 },
-  great: { blade: [8, 100, 3.0, 2.6, 0.9], guard: [10.5, 1.5, 1.5], hilt: [19, 1.5], pommel: 2.6 },
-  justice: { blade: [8, 82, 2.7, 2.2, 0.9], guard: [10.5, 1.0, 1.0], hilt: [13, 1.4], pommel: 2.5 },
+  plain: { at: 6.6, blade: [9, 76, 3.1, 2.3, 0.9], guard: [11.5, 1.2, 2.3], hilt: [11, 1.5], pommel: 2.7 },
+  ace: { at: 11.4, blade: [13.6, 76, 2.9, 2.5, 0.8], guard: [16.5, 1.5, 3.1], hilt: [21.6, 1.7], pommel: 2.7 },
+  great: { at: 6.6, blade: [8, 100, 3.0, 2.6, 0.9], guard: [10.5, 1.5, 1.5], hilt: [19, 1.5], pommel: 2.6 },
+  justice: { at: 6.6, blade: [8, 82, 2.7, 2.2, 0.9], guard: [10.5, 1.0, 1.0], hilt: [13, 1.4], pommel: 2.5 },
 } as const;
 /** A sword. The grip is at the origin, the blade rises along +y, its flat to +z. ~96 units long at size 1. */
 export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
   const { kind = 'arming', size = 1, res = kind === 'arming' ? 1.6 : 2, ...rest } = o;
   if (kind !== 'arming') {
-    const { steel = 0x8cc0d6, gold = GOLD, grip = kind === 'justice' ? 0x6a2638 : 0x35415f, ...node } = rest, d = SWORDS[kind], [y0, L, w0, w1, th] = d.blade, [gx, g0, g1] = d.guard, [hl, hr] = d.hilt, white = mix(steel, 0xf4f8f6, 0.82), fit = kind === 'justice' ? gold : steel;
+    const { steel = 0x8cc0d6, gold = GOLD, grip = kind === 'justice' ? 0x6a2638 : 0x35415f, ...node } = rest, d = SWORDS[kind], [y0, L, w0, w1, th] = d.blade, [gx, g0, g1]: readonly number[] = d.guard, [hl, hr] = d.hilt, white = mix(steel, 0xf4f8f6, 0.82), fit = kind === 'justice' ? gold : steel;
     // The hand closes under the guard.
-    return k.clay(name, { ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
-      const tip = y0 + L, guard = 6.6;
+    return k.clay(name, { turn: -0.15, ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
+      const tip = y0 + L, guard = d.at;
       c.metal(() => {
         // One half of the blade is drawn dark, the other light, on both faces.
         for (const z of [1, -1]) for (const s of [1, -1]) {
-          const at = (q: number, y: number, t = th): [V3, V3] => [[0, y, z * t], [s * q, y, 0]], A = at(w0, y0), B = at(w1, tip - w1 * 2.4), C = at(0, tip, 0), col = s * z < 0 ? steel : white;
+          const at = (q: number, y: number, t: number = th): [V3, V3] => [[0, y, z * t], [s * q, y, 0]], A = at(w0, y0), B = at(w1, tip - w1 * 2.4), C = at(0, tip, 0), col = s * z < 0 ? steel : white;
           face4(c, A[0], A[1], B[0], B[1], col); face4(c, B[0], B[1], C[0], C[1], col);
         }
         // Collar, guard, pommel.
@@ -241,7 +268,7 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
         const bar = [[-gx, 0], [-gx, g1], [-gx * 0.45, g0 * 1.05], [0, g0], [gx * 0.45, g0 * 1.05], [gx, g1], [gx, 0]].map(([x, h]) => [x, h * 1.414, h ? (kind === 'ace' ? 2.4 : 1.9) * 1.414 : 0]);
         c.at([0, guard, 0], [0, 0, -90], () => gem(c, bar, 4, fit, 45));
         if (kind === 'justice') c.mirror(() => { for (const [x, y] of [[gx + 1.6, 0], [gx, 1.9], [gx, -1.9]]) c.at([x, guard + y, 0], [90, 0, 0], () => gem(c, [[-1.2, 0], [-1.2, 1.2], [0, 1.7], [1.2, 1.2], [1.2, 0]], 8, gold, 22.5)); });
-        const p = d.pommel; c.at([0, guard - hl - p * 0.8, 0], 0, () => gem(c, [[-p, 0], [-p, p * 0.45], [-p * 0.45, p], [p * 0.45, p], [p, p * 0.45]], 8, kind === 'justice' ? gold : (i) => (i === 5 ? white : steel), 22.5));
+        const p: number = d.pommel; c.at([0, guard - hl - p * 0.8, 0], 0, () => gem(c, [[-p, 0], [-p, p * 0.45], [-p * 0.45, p], [p * 0.45, p], [p, p * 0.45]], 8, kind === 'justice' ? gold : (i) => (i === 5 ? white : steel), 22.5));
       });
       gem(c, [[guard - hl, hr * 0.9], [guard - hl * 0.45, hr * 1.12], [guard, hr * 0.95]], 6, grip, 0);
       if (kind === 'ace') c.mirrorZ(() => c.mirror(() => { for (let i = 0; i < 3; i++) stroke(c, [gx - 1.4 - i * 1.5, guard - g1 * 0.72 + i * 0.25], [gx - 1.4 - i * 1.5, guard + g1 * 0.72 - i * 0.25], 0.5, 0.5, 2.55, 0x2c4a66); }));
@@ -266,6 +293,149 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
   }, size));
 }
 
+// ================================================================= the hand from the cloud
+/** A length of finger: origin, axes (y along it, z to the palm side), length, half widths and depths at both ends. */
+interface Bone { o: V3; x: V3; y: V3; z: V3; l: number; w0: number; w1: number; h0: number; h1: number; cap: number }
+const add = (a: V3, b: V3, s: number): V3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const melt = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+/** Bones end to end. aim = [spread to the thumb side, roll] in degrees; then how far each joint closes. */
+function chain(o: V3, aim: P2, bend: readonly number[], len: readonly number[], w: readonly number[], deep = 0.94): Bone[] {
+  let x: V3 = [1, 0, 0], y: V3 = [0, 1, 0], z: V3 = [0, 0, 1];
+  const spin = (a: V3, b: V3, d: number): [V3, V3] => { const c = Math.cos(d / 57.2958), s = Math.sin(d / 57.2958); return [add([a[0] * c, a[1] * c, a[2] * c], b, s), add([b[0] * c, b[1] * c, b[2] * c], a, -s)]; };
+  [y, x] = spin(y, x, aim[0]); [x, z] = spin(x, z, aim[1]);
+  return bend.map((d, i) => {
+    [y, z] = spin(y, z, d);
+    const b: Bone = { o, x, y, z, l: len[i], w0: w[i], w1: w[i + 1], h0: w[i] * deep, h1: w[i + 1] * deep, cap: w[i + 1] * (i === bend.length - 1 ? 0.95 : 0.75) };
+    o = add(o, y, len[i]);
+    return b;
+  });
+}
+/** Distance to a bone: eight flat sides, tapering, rounded at the ends. */
+function boneAt(b: Bone, p: V3): number {
+  const q = add(p, b.o, -1), X = Math.abs(dot(q, b.x)), Y = dot(q, b.y), Z = Math.abs(dot(q, b.z)), t = Math.max(0, Math.min(1, Y / b.l)), w = b.w0 + (b.w1 - b.w0) * t, h = b.h0 + (b.h1 - b.h0) * t;
+  const s = Math.max(X - w, Z - h, (X + Z) * 0.7071 - (w + h) * 0.7071 * 0.78), e = Y < 0 ? -Y : Y - b.l;
+  return e <= 0 ? s : Math.hypot(Math.max(s + b.cap, 0), e) - b.cap;
+}
+export type HandPose = 'grip' | 'palm' | 'offer';
+/** The same through given points, `pad` = the way its soft side faces. */
+function rod(p: readonly V3[], pad: V3, w: readonly number[], deep: number, tip = 0.95): Bone[] {
+  return p.slice(1).map((e, i) => {
+    const o = p[i], d = add(e, o, -1), l = Math.hypot(...d), y: V3 = [d[0] / l, d[1] / l, d[2] / l], k = dot(pad, y), zz = add(pad, y, -k), q = Math.hypot(...zz), z: V3 = [zz[0] / q, zz[1] / q, zz[2] / q], x: V3 = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
+    return { o, x, y, z, l, w0: w[i], w1: w[i + 1], h0: w[i] * deep, h1: w[i + 1] * deep, cap: w[i + 1] * (i === p.length - 2 ? tip : 0.75) };
+  });
+}
+/** Spread and bends of index, middle, ring and little finger; the thumb's joints and the way its pad faces; where the thing is held. */
+const HANDS: Record<HandPose | 'over', { f: readonly (readonly number[])[]; thumb: readonly V3[]; pad: V3; hold: V3 }> = {
+  grip: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[13, 12, 5], [31, 26, 13], [48, 35.5, 19], [64, 39.5, 20]], pad: [0, 0.7, -0.7], hold: [2, 53, 17] },
+  over: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[12, 12, 4], [19, 33, 20], [15, 54, 38], [0, 65, 46]], pad: [0, 0, -1], hold: [1, 53, 17] },
+  palm: { f: [[7, 1, 12, 8], [1, 5, 14, 9], [-4, 9, 16, 10], [-11, 9, 18, 11]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
+  offer: { f: [[4, 22, 30, 18], [0, 26, 30, 18], [-3, 30, 30, 18], [-8, 34, 32, 18]], thumb: [[13, 12, 6], [28, 33, 13], [27, 57, 20], [17.5, 76, 23]], pad: [-1, 0, 0], hold: [2, 44, 9] },
+};
+const FINGERS = { o: [[20, 62, 0], [6.8, 66, -0.8], [-6.8, 63.5, -0.4], [-19.2, 57, 1]] as V3[], len: [[32, 20, 14], [35, 23, 15], [32, 21, 15], [24, 15, 13]], w: [[6.9, 6.1, 5.4, 4.2], [7.1, 6.3, 5.6, 4.3], [6.8, 6.0, 5.3, 4.1], [6.0, 5.2, 4.6, 3.7]] };
+export interface HandOpts extends NodeOpts {
+  /** grip: a fist round an upright shaft (wands, swords, cups-04). palm: open, palm up (cups). offer: palm up, fingers curled behind a standing coin (pentacles). */
+  pose?: HandPose;
+  /** Which side of the picture the arm comes from. Always a right hand: from the right you see the inside of a grip, from the left its back. */
+  from?: 'left' | 'right';
+  /** grip only: thumb laid up along the shaft, or closed over the fingers. */
+  thumb?: 'up' | 'over';
+  skin?: number; line?: number;
+  rays?: boolean; cuff?: boolean;
+  res?: number;
+}
+/** Everything about a hand that the clay and the rays need: distance, and which mark is drawn where. `ink` = width of the lines. */
+function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
+  const P = HANDS[pose === 'grip' && thumb === 'over' ? 'over' : pose];
+  const fingers = P.f.map(([spread, ...bend], i) => chain(FINGERS.o[i], [spread, 0], bend, FINGERS.len[i], FINGERS.w[i].map((w) => w * (pose === 'grip' ? 1.1 : 1))));
+  const thumbs = rod(P.thumb, P.pad, [10.5, 8.4, 7.9, 5.8], 0.86);
+  const flat = (a: V3, b: V3, w0: number, w1: number, h0: number, h1: number, cap: number): Bone => { const d = add(b, a, -1), l = Math.hypot(...d), y = d.map((v) => v / l) as unknown as V3, q = Math.hypot(y[0], y[1]), x: V3 = [y[1] / q, -y[0] / q, 0]; return { o: a, x, y, z: [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l, w0, w1, h0, h1, cap }; };
+  const palm = [
+    ...FINGERS.o.map((o, i) => flat([[8, 3, -1], [3, 2, -2], [-3, 2, -2], [-8, 3, -1]][i] as unknown as V3, o, 9, 7.6, 9, 7.6, 4)),
+    flat([-10, -6, 0.5], [-19, 42, 3], 10, 7.8, 10, 7.4, 5), flat([0, -4, 2.8], [1, 50, 2.6], 15, 22, 8.4, 7, 4), flat([11, 10, 5], [17, 38, 4], 10, 9, 8, 7, 6),  thumbs[0],
+    flat([0, -50, -1], [0, 18, -1], 17, 17, 13, 10, 2),
+  ];
+  let kx = NaN, ky = NaN, kz = NaN, last = 0, mark = 0;
+  const probe = (x: number, y: number, z: number): number => {
+    if (x === kx && y === ky && z === kz) return last;
+    kx = x; ky = y; kz = z;
+    const p: V3 = [x, y, z];
+    let body = 1e9, near = 1e9, a = 1e9, b = 1e9, who = -1, joint = 0;
+    for (const m of palm) body = melt(body, boneAt(m, p), 11);
+    const groups = [...fingers, thumbs.slice(1)];
+    groups.forEach((f, i) => {
+      if (Math.hypot(...add(p, f[1].o, -1)) > 62) return;
+      let d = 1e9, j = 0, min = 1e9;
+      f.forEach((m, n) => { const e = boneAt(m, p); if (n === 0) near = Math.min(near, e); if (e < min) { min = e; j = n; } d = melt(d, e, 3); });
+      if (d < a) { b = a; a = d; who = i; joint = j; } else b = Math.min(b, d);
+    });
+    last = Math.min(melt(body, near, 6), a);
+    // Marks: 1 a line, 2 a nail.
+    mark = 0;
+    if (a < 1.2 && b - a < 1.3 * ink) mark = 1;
+    if (a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
+    // The line of life, from under the forefinger round the ball of the thumb.
+    if (pose === 'grip' && a > 3 && z > 2 && x < 24 && y < 46 && Math.abs(Math.hypot(x - 27, y - 14) - 27) < 0.6 * ink && y > 10) mark = 1;
+    if (who >= 0 && a < body) {
+      const f = groups[who], m = f[f.length - 1], q = add(p, m.o, -1), X = Math.abs(dot(q, m.x)), Y = dot(q, m.y), Z = dot(q, m.z), w = m.w1 * 0.86;
+      // One crease on the back of the knuckle.
+      if (who < 4) { const b = f[f.length - 2], u = add(p, b.o, -1); if (Math.abs(dot(u, b.y) + 0.4) < 0.4 * ink && dot(u, b.z) < -b.h0 * 0.5 && Math.abs(dot(u, b.x)) < b.w0 * 0.42) mark = 1; }
+      if (joint === f.length - 1 && Z < 0) {
+        const e = Math.max(X - w, m.l * 0.42 - Y, Math.hypot(X, Math.max(0, Y - m.l * 0.9)) - w * 1.15);
+        if (e < 0) mark = e > -1 * ink ? 1 : 2;
+      }
+    }
+    return last;
+  };
+  return { probe, mark: (x: number, y: number, z: number) => { probe(x, y, z); return mark; }, hold: P.hold };
+}
+/**
+ * The great hand of the aces. Origin = the thing it holds: the axis of the shaft (grip), the middle of the palm (palm), where the
+ * coin's rim rests (offer). ~140 units from wrist to fingertip at scale 1, for a shaft of radius 7.6 and a coin of 50.
+ */
+export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
+  const { pose = 'grip', from = pose === 'offer' ? 'left' : 'right', thumb = 'up', skin = 0xf6f0e6, line = 0x4a3148, rays = true, cuff = true, res = 1.6, ...node } = o;
+  const { probe, mark, hold } = handForm(pose, thumb, Math.max(1, 0.5 / (o.scale ?? 1))), up = pose === 'grip', left = from === 'left';
+  // A fist seen from the back turns its knuckles a little to us.
+  const yaw = left ? (up ? 146 : 180) : 0, C = Math.cos(yaw / 57.29578), S = Math.sin(yaw / 57.29578);
+  k.pivot(n, { shade: 0.62, ...node });
+  k.pivot(`${n}.side`, { parent: n, rot: [0, yaw, 0] });
+  const seat: NodeOpts = { parent: `${n}.side`, rot: up ? [0, 0, 90] : [-90, 0, 90], at: up ? [hold[1], -hold[0], -hold[2]] : [hold[1], -hold[2], hold[0]] };
+  k.clay(`${n}.skin`, { ...seat, res, soft: 4, turn: 0.16 }, (c) => c.shape([-44, -40, -26, 80, 146, 72], probe, (x, y, z) => [skin, line, mix(skin, 0xe9b9a6, 0.3)][mark(x, y, z)]));
+  // A turned-back cuff with a gold hem; the cloud closes round its open end.
+  if (cuff) k.clay(`${n}.cuff`, { ...seat, res: 2, turn: 0 }, (c) => {
+    const hem = [[-46, 24.5, 20.5, 0, -1], [-27, 21.5, 17.5, 0, -1]];
+    gem(c, hem, 12, CUFF, 15);
+    c.metal(() => gem(c, [[-27, 21.5, 17.5, 0, -1], [-27, 23, 19, 0, -1], [-20.5, 22.2, 18.2, 0, -1], [-20.5, 17, 12.8, 0, -1]], 12, GOLD, 15));
+  });
+  if (rays) {
+    /** Distance from the outline of the hand as we see it. */
+    const flat = (X: number, Y: number): number => {
+      let m = 1e9;
+      for (let Z = -90; Z < 110;) { const x = X * C - Z * S, z = X * S + Z * C, d = up ? probe(Y + hold[0], hold[1] - x, z + hold[2]) : probe(hold[0] - z, hold[1] - x, Y + hold[2]); m = Math.min(m, d); Z += Math.max(2, d * 0.8); }
+      return m;
+    };
+    const dir = left ? -1 : 1, end = (hold[1] + 12) * Math.abs(C), at: [number, number, number, number][] = [], gap = 13;
+    let X = end * dir, Y = 90;
+    for (let i = 0; i < 60; i++) Y -= flat(X, Y) - gap;
+    // Walk round it at arm's length, where the gaps between the fingers no longer show, from the top of the wrist to the underside.
+    for (let i = 0; i < 400; i++) {
+      const d = flat(X, Y), gx = flat(X + 1.5, Y) - flat(X - 1.5, Y), gy = flat(X, Y + 1.5) - flat(X, Y - 1.5), g = Math.hypot(gx, gy) || 1, a = gx / g, b = gy / g;
+      const e = at[at.length - 1];
+      if (i % 4 === 0 && !(e && Math.hypot(X + a * 8 - e[0] - e[2] * 14, Y + b * 8 - e[1] - e[3] * 14) < 4)) at.push([X - a * 6, Y - b * 6, a, b]);
+      X += -b * dir * 1.8 - a * (d - gap) * 0.7; Y += a * dir * 1.8 - b * (d - gap) * 0.7;
+      if (i > 20 && X * dir > end) break;
+    }
+    // Two drawings of the same light, long and short changing places.
+    for (const f of [0, 1]) k.clay(`${n}.rays${f}`, { parent: n, at: [0, 0, up ? -8 : 0], ink: false, shadow: false, res: 2 }, (c) => c.glow(7, () => at.forEach(([x, y, a, b], i) => {
+      const l = (i + f) % 2 ? 7.5 : 14; stroke(c, [x, y], [x + a * l, y + b * l], 3.3, 1.5, 0, 0xfffaea);
+    })));
+  }
+  return n;
+}
+/** The light round the hand: call every frame. `beats` changes per loop, about one a second. */
+export function radiate(r: Rig, n: string, t: number, beats = 6): void { const f = Math.floor(t * beats) % 2; r.show(`${n}.rays0`, f === 0); r.show(`${n}.rays1`, f === 1); }
+
 // ================================================================= studio
 /** The pale field of the aces, lit like the Knight. */
 const studioOf = (draw: (k: Kit) => void, tick?: (r: Rig, t: number) => void, loop = 6) => defineScene({ loop, build(k) {
@@ -287,7 +457,7 @@ export const studioCup = studioOf((k) => {
   cup(k, 'held', { h: 40, at: [64, 30, 0] });
   cup(k, 'full', { h: 40, at: [64, -30, 0], water: 0.8 });
   cup(k, 'small', { h: 26, at: [86, 30, 0] });
-  cup(k, 'tiny', { h: 18, at: [86, -30, 0] });
+  cup(k, 'wide', { h: 26, wide: 1.25, at: [88, -30, 0] });
 });
 export const studioCoin = studioOf((k) => {
   pentacle(k, 'ace', { r: 50, at: [-50, 0, 0] });
@@ -302,6 +472,16 @@ export const studioSword = studioOf((k) => {
 });
 /** The sizes they are printed at: a held row, a pattern row, and smaller still. */
 export const studioSmall = studioOf((k) => {
-  const row = (n: string, y: number, q: number) => { wand(k, `${n}w`, { length: 150 * q, thick: 2.6 * q, at: [-70, y, 0], grip: 75 * q }); wand(k, `${n}x`, { length: 150 * q, thick: 2.6 * q, seed: 4, at: [-50, y, 0], rot: [0, 0, -24], grip: 75 * q }); sword(k, `${n}s`, { kind: 'plain', size: q * 1.2, at: [-24, y - 42 * q, 0] }); sword(k, `${n}a`, { size: q * 1.2, at: [-4, y + 42 * q, 0], rot: [0, 0, 180] }); cup(k, `${n}c`, { h: 40 * q, at: [18, y, 0] }); cup(k, `${n}d`, { h: 40 * q, water: 1, at: [38, y, 0], rot: [18, 0, 0] }); pentacle(k, `${n}p`, { r: 14 * q, at: [62, y, 0] }); pentacle(k, `${n}q`, { r: 14 * q, at: [84, y, 0], rot: [0, 38, 0] }); };
-  row('a', 80, 1); row('b', -5, 0.65); row('c', -62, 0.4);
+  const row = (n: string, y: number, q: number) => {
+    wand(k, `${n}w`, { length: 150 * q, thick: 2.6 * q, at: [-88, y, 0], grip: 75 * q, leaves: 2 }); wand(k, `${n}x`, { length: 150 * q, thick: 2.6 * q, seed: 4, at: [-62, y, 0], grip: 75 * q });
+    sword(k, `${n}s`, { kind: 'plain', size: q * 1.3, at: [-34, y - 50 * q, 0] }); sword(k, `${n}a`, { size: q * 1.3, at: [-10, y + 50 * q, 0], rot: [0, 0, 180] });
+    cup(k, `${n}c`, { h: 40 * q, at: [14, y, 0] }); cup(k, `${n}d`, { h: 40 * q, water: 1, at: [36, y, 0], rot: [18, 0, 0] });
+    pentacle(k, `${n}p`, { r: 14 * q, at: [62, y, 0] }); pentacle(k, `${n}q`, { r: 14 * q, at: [92, y, 0], rot: [0, 38, 0] });
+  };
+  row('a', 90, 1); row('b', -38, 0.6); row('c', -112, 0.33);
 });
+export const studioGrip = studioOf((k) => { cloudHand(k, 'g'); wand(k, 'w', { length: 262, thick: 7.6, grip: 72 }); }, (r, t) => radiate(r, 'g', t));
+export const studioFist = studioOf((k) => { cloudHand(k, 'g', { from: 'left', thumb: 'over' }); sword(k, 'w', { kind: 'ace', size: 2.7 }); }, (r, t) => radiate(r, 'g', t));
+export const studioPalm = studioOf((k) => { cloudHand(k, 'g', { pose: 'palm' }); cup(k, 'c', { kind: 'ace', stand: true }); }, (r, t) => radiate(r, 'g', t));
+export const studioTiny = studioOf((k) => { cloudHand(k, 'g', { from: 'left', scale: 0.24, thumb: 'over', skin: 0xe8b98a, rays: false }); cup(k, 'c', { h: 26 }); cloudHand(k, 'g2', { scale: 0.24, at: [60, 0, 0] }); wand(k, 'w', { at: [60, 0, 0], length: 80, thick: 1.8 }); });
+export const studioOffer = studioOf((k) => { cloudHand(k, 'g', { pose: 'offer' }); pentacle(k, 'p', { r: 50, hold: 'rim' }); }, (r, t) => radiate(r, 'g', t));
