@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** Surface kinds, carried per vertex in the colour's alpha. Keep in step with `surface()` below. */
 export const M = {
   PLAIN: 0, RENDER: 1, BRICK: 2, BOARD: 3, STONE: 4, IRON: 5, TILE: 6, SLATE: 7, GLASS: 8, LACE: 9,
-  PALING: 10, STRIPE: 11, SHOP: 12, FROND: 13, PICKET: 14, MARK: 15, WATER: 16, HULL: 17,
+  PALING: 10, STRIPE: 11, SHOP: 12, FROND: 13, PICKET: 14, MARK: 15, WATER: 16, HULL: 17, BARS: 18, LATTICE: 19,
 } as const;
 
 /** Uniforms every material shares; change one and the whole picture follows. */
@@ -116,7 +116,7 @@ void main() {
 }`;
 
 const CUTOUTS = /* glsl */ `
-/** Holes in lace, pickets and fronds. */
+/** Holes in lace, pickets, railings, lattice and fronds. */
 bool cut(float kind, vec2 p) {
   if (kind == 9.0) { // iron lace: scrolls between a top and bottom rail
     vec2 c = fract(p * vec2(3.1, 3.1)) - 0.5;
@@ -128,6 +128,8 @@ bool cut(float kind, vec2 p) {
     bool rail = abs(p.y - 0.28) < 0.045 || abs(p.y - 0.72) < 0.045;
     return (x > 0.33 && !rail) || p.y > 1.0 - x * 0.34;
   }
+  if (kind == 18.0) return abs(fract(p.x * 7.0) - 0.5) > 0.15 && p.y > 0.09 && p.y < 0.93; // upright iron bars between two rails
+  if (kind == 19.0) { vec2 c = abs(fract(p * 6.0) - 0.5); return max(c.x, c.y) < 0.31; } // garden lattice
   if (kind == 13.0) { // palm frond: uv.x across -1..1, uv.y along 0..1
     float w = (1.0 - p.y * p.y) * 0.95 + 0.05;
     return abs(p.x) > w || (abs(p.x) > 0.1 && fract(p.y * 17.0 - abs(p.x) * 2.4) > 0.66);
@@ -225,7 +227,7 @@ void main() {
   float sh = uLocal > 1.5 ? 1.0 : uLocal > 0.5 ? bodyLight() : shadowAt(vWorld, n);
   vec3 c = mix(paint(base, n, vWorld, sh), base * 1.04, glow);
   float id = fract(dot(vTint, vec3(3.17, 5.71, 7.93)) + vKind * 0.137) * 0.95;
-  float lines = (1.0 - smoothstep(0.1, 0.6, edge)) * (vKind == 9.0 || vKind == 14.0 || vKind == 13.0 ? 0.25 : vKind == 17.0 ? 0.0 : 1.0);
+  float lines = (1.0 - smoothstep(0.1, 0.6, edge)) * (vKind == 9.0 || vKind == 14.0 || vKind == 13.0 || vKind >= 18.0 ? 0.25 : vKind == 17.0 ? 0.0 : 1.0);
   emit(finish(c, vWorld, vDist, edge), n, id, lines);
 }`;
 
