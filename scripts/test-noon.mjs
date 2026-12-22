@@ -5,7 +5,7 @@
  *
  *   npx vite --port 5173 &   node scripts/test-noon.mjs
  *
- * Needs Playwright with Chromium. PORT changes the port; ONLY=well,dial or ONLY=walk runs a part.
+ * Needs Playwright with Chromium. PORT changes the port; ONLY=well,dial, ONLY=walk or ONLY=odd runs a part.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -132,6 +132,76 @@ if (!process.env.ONLY || process.env.ONLY === 'walk') tests.push(async () => {
   assert.ok(p.x > 2370, `tomorrow can be walked where today was (stopped at ${p.x.toFixed(0)}, ${p.z.toFixed(0)})`);
   p = await walk(2440, 330);
   assert.equal(p.day, 3, 'east out of tomorrow is the day after');
+  await page.close();
+});
+
+if (!process.env.ONLY || process.env.ONLY.split(',').includes('odd')) tests.push(async () => {
+  const all = Object.keys(MOMENTS).map((id) => ({ id, at: 1, x: 1200, y: 60, z: 0 }));
+  const page = await open(saved({ found: all.filter((f) => f.id !== 'dial') }));
+  const run = (fn, arg) => page.evaluate(fn, arg);
+  // Through the Other Half, and back.
+  for (const [x, z, to] of [[315, 222, 1515], [1515, 22, 315]]) {
+    const at = await run(async ([x, z]) => {
+      const N = window.__noon, p = N.player;
+      await N.go(1, x, z + 20);
+      p.yaw = 0;
+      p.drive.y = 1;
+      for (let i = 0; i < 400 && Math.abs(p.x - x) < 300; i++) N.tick(1);
+      p.drive.y = 0;
+      return [p.x, p.y];
+    }, [x, z]);
+    assert.ok(Math.abs(at[0] - to) < 20 && Number.isFinite(at[1]), `the door at ${x} leads to ${to} (came out at ${at})`);
+  }
+  // Up the Long Way Up, to where today can be seen whole; and off the side of it, which must not be the end of you.
+  const up = await run(async () => {
+    const N = window.__noon, p = N.player;
+    await N.go(1, 1905, 368);
+    p.drive.y = 1;
+    p.drive.run = true;
+    for (let i = 0; i < 300; i += 4) {
+      const x = 1905 + (Math.sin((i / 300) * 5.2) * 26 * i) / 300, z = 374 + i * 0.95;
+      for (let n = 0; n < 200 && Math.hypot(x - p.x, z - p.z) > 0.6; n++) {
+        p.yaw = Math.atan2(p.x - x, p.z - z);
+        N.tick(1);
+      }
+    }
+    const top = p.y, high = N.U.uHigh.value;
+    p.yaw = Math.PI / 2;
+    N.tick(400);
+    p.drive.y = 0;
+    p.drive.run = false;
+    N.tick(120);
+    return { top, high, after: p.y };
+  });
+  assert.ok(up.top > 140 && up.high > 0.95, `the Long Way Up goes up (${up.top.toFixed(0)} m)`);
+  assert.ok(up.after > 100, `falling off it puts you back on it (${up.after.toFixed(0)} m)`);
+  // The thirteenth moment starts the sun, and walking west holds it still.
+  const sun = await run(async () => {
+    const N = window.__noon, p = N.player, hour = () => N.U.uHour.value;
+    await N.go(1, 1200, -26);
+    N.tick(60);
+    const before = hour();
+    p.yaw = 0;
+    p.drive.y = 1;
+    for (let i = 0; i < 600 && p.z > -60; i++) N.tick(1);
+    p.drive.y = 0;
+    const found = N.save.found.length;
+    await N.go(1, 1500, 330);
+    N.tick(60 * 60);
+    const later = hour() - 15;
+    p.yaw = Math.PI / 2;
+    p.drive.y = 1;
+    N.tick(60);
+    const from = hour();
+    N.tick(60 * 20);
+    p.drive.y = 0;
+    return { before, found, later, drift: hour() - from };
+  });
+  assert.ok(Math.abs(sun.before - 12) < 0.1, 'the sun is still until everything is found');
+  assert.equal(sun.found, 13);
+  assert.ok(sun.later > 2, `then it moves (${sun.later.toFixed(2)} hours in a minute)`);
+  assert.ok(Math.abs(sun.drift) < 0.1, `and walking west keeps the light (${sun.drift.toFixed(2)})`);
+  results.odd = { at: true, top: Math.round(up.top), hoursInAMinute: +sun.later.toFixed(2), driftWalkingWest: +sun.drift.toFixed(3) };
   await page.close();
 });
 
