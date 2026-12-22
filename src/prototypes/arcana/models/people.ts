@@ -5,6 +5,7 @@
  *   person(k, 'f', POSES.stand, { at, scale, sex: 'woman', skin, face: { mood: 'calm' },
  *     hair: { style: 'long', color: 0xe8b04a }, top: { color, sleeves: 'wide' }, skirt: { len: 60 }, cloak: { color, lining } })
  *   idle(r, 'f', t)                       breath, a slow turn of the head, a blink
+ *   reach(pose, place, 'handR', [x,y,z], { grip })   pose with that hand put exactly there (scene units); feet too
  *   level('f', pose, opts, 'handR')       { parent, at, rot } for something that stays upright in the hand (staff, cup, lantern)
  *   spot(pose, opts, 'handL', [0,-4.6,0]) where that is in the scene, to aim one hand or prop at another
  *
@@ -206,17 +207,55 @@ export function joints(pose: Pose, width = 0.92): Record<Joint, M> {
   return o;
 }
 
-/** Hang something level from a joint, whatever the arm does: { parent, at, rot } for a part. `turn` = extra rotation, as if it stood in the scene. */
-export function level(n: string, pose: Pose, o: { rot?: V3 }, joint: Joint, at: V3 = [0, -4.6, 0], turn: V3 = [0, 0, 0]): { parent: string; at: V3; rot: V3 } {
-  const m = mul(frame([0, 0, 0], o.rot), joints(pose)[joint]), T = frame([0, 0, 0], turn), R: M = [];
-  for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) R.push(q < 3 ? m[r] * T[q] + m[4 + r] * T[4 + q] + m[8 + r] * T[8 + q] : 0);
-  const d = 180 / Math.PI;
-  return { parent: `${n}.${joint}`, at, rot: [Math.asin(Math.max(-1, Math.min(1, -R[6]))) * d, Math.atan2(R[2], R[10]) * d, Math.atan2(R[4], R[5]) * d] };
+const DEG = 180 / Math.PI;
+/** Angles (Y·X·Z, degrees) of a frame. */
+const angles = (m: M): V3 => [Math.asin(Math.max(-1, Math.min(1, -m[6]))) * DEG, Math.atan2(m[2], m[10]) * DEG, Math.atan2(m[4], m[5]) * DEG];
+/** a⁻¹ · b, rotation only. */
+const within = (a: M, b: M): M => { const o: M = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) o.push(q < 3 ? a[r] * b[q] + a[4 + r] * b[4 + q] + a[8 + r] * b[8 + q] : 0); return o; };
+const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const axes = (x: V3, y: V3, z: V3): M => [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0];
+/** Where a person stands: the same options you give `person`. */
+export interface Place { at?: V3; rot?: V3; scale?: number; seated?: boolean; sex?: Look['sex']; age?: Look['age'] }
+const widthOf = (o: Place) => (o.age === 'child' ? 0.8 : o.sex === 'woman' ? 0.84 : 0.92);
+
+/** Hang something level from a joint, whatever the arm does: { parent, at, rot } for a part. `turn` = its rotation, as if it stood in the scene. */
+export function level(n: string, pose: Pose, o: Place, joint: Joint, at: V3 = [0, -4.6, 0], turn: V3 = [0, 0, 0]): { parent: string; at: V3; rot: V3 } {
+  return { parent: `${n}.${joint}`, at, rot: angles(within(mul(frame([0, 0, 0], o.rot), joints(pose)[joint]), frame([0, 0, 0], turn))) };
 }
-/** Where a joint (or a point on it) is in the scene, for a person placed with these options. A fist holds [0, −4.6, 0] of a hand. */
-export function spot(pose: Pose, o: { at?: V3; rot?: V3; scale?: number; seated?: boolean }, joint: Joint, p: V3 = [0, 0, 0]): V3 {
-  const s = o.scale ?? 1, q = on(joints(pose)[joint], p), w = on(frame([0, 0, 0], o.rot), [q[0] * s, (q[1] + (o.seated ? 0 : HIP)) * s, q[2] * s]), a = o.at ?? [0, 0, 0];
+/** Where a joint (or a point on it) is in the scene. A fist holds [0, −4.6, 0] of a hand. */
+export function spot(pose: Pose, o: Place, joint: Joint, p: V3 = [0, 0, 0]): V3 {
+  const s = o.scale ?? 1, q = on(joints(pose, widthOf(o))[joint], p), w = on(frame([0, 0, 0], o.rot), [q[0] * s, (q[1] + (o.seated ? 0 : HIP)) * s, q[2] * s]), a = o.at ?? [0, 0, 0];
   return [w[0] + a[0], w[1] + a[1], w[2] + a[2]];
+}
+/**
+ * Put a hand (or foot) at a point in the scene: returns the pose with that limb solved.
+ * `bend` = the way the elbow or knee points, in scene directions (default: elbow down and out, knee forward).
+ * `grip` = the way a shaft in the fist runs, thumb end first, in scene directions. `point` = which point of the hand lands there.
+ */
+export function reach(pose: Pose, o: Place, limb: 'handL' | 'handR' | 'footL' | 'footR', to: V3, x: { bend?: V3; grip?: V3; point?: V3 } = {}): Pose {
+  const s = limb.endsWith('L') ? 'L' : 'R', out = s === 'L' ? 1 : -1, leg = limb.startsWith('foot'), up = `${leg ? 'leg' : 'arm'}${s}` as Joint, low = `${leg ? 'shin' : 'fore'}${s}` as Joint, U = leg ? THIGH : UPPER, F = leg ? SHIN : FORE;
+  const root = frame([0, 0, 0], o.rot), k = o.scale ?? 1, a = o.at ?? [0, 0, 0], inv = (m: M, v: V3): V3 => on(within(m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), v);
+  let p: Pose = { ...pose, [limb]: x.grip ? [0, 0, 0] : pose[limb] }, aim = to;
+  for (let i = 0; i < 5; i++) {
+    const J = joints(p, widthOf(o)), base = leg ? J.hips : J.body, S = on(J[up], [0, 0, 0]);
+    // The goal and the elbow's direction, seen from the shoulder in the body's own frame.
+    const G = inv(root, [(aim[0] - a[0]) / k, (aim[1] - a[1]) / k, (aim[2] - a[2]) / k]), D = inv(base, [G[0] - S[0], G[1] - (o.seated ? 0 : HIP) - S[1], G[2] - S[2]]);
+    const d = Math.min(U + F - 0.05, Math.max(Math.abs(U - F) + 1, Math.hypot(...D))), n = unit(D), B = inv(base, inv(root, x.bend ?? (leg ? on(root, [0, 0.3, 1]) : on(root, [out * 0.7, -1, -0.5]))));
+    const side = unit([B[0] - n[0] * dot(B, n), B[1] - n[1] * dot(B, n), B[2] - n[2] * dot(B, n)]), c = (U * U + d * d - F * F) / (2 * U * d), q = Math.sqrt(Math.max(0, 1 - c * c));
+    const A: V3 = unit([n[0] * c + side[0] * q, n[1] * c + side[1] * q, n[2] * c + side[2] * q]), L = unit([n[0] * d - A[0] * U, n[1] * d - A[1] * U, n[2] * d - A[2] * U]), bend = Math.acos(Math.max(-1, Math.min(1, dot(A, L))));
+    // An elbow folds toward the arm's own +z, a knee toward −z.
+    const w = dot(A, L), f = leg ? -1 : 1, Z = bend < 0.02 ? unit([-side[0], -side[1], -side[2]]) : unit([L[0] - A[0] * w, L[1] - A[1] * w, L[2] - A[2] * w]), z: V3 = [Z[0] * f, Z[1] * f, Z[2] * f], y: V3 = [-A[0], -A[1], -A[2]];
+    p = { ...p, [up]: angles(axes(cross(y, z), y, z)), [low]: [-bend * DEG * f, 0, 0] };
+    if (x.grip) {
+      const W = mul(root, joints(p, widthOf(o))[low]), g = unit(inv(W, x.grip)), Y0: V3 = [0, 1, 0], v = unit([Y0[0] - g[0] * dot(Y0, g), Y0[1] - g[1] * dot(Y0, g), Y0[2] - g[2] * dot(Y0, g)]);
+      p = { ...p, [limb]: angles(axes(cross(v, g), v, g)) };
+    }
+    const now = spot(p, o, limb, x.point ?? (leg ? [0, 0, 0] : [0, -4.6, 0]));
+    aim = [aim[0] + to[0] - now[0], aim[1] + to[1] - now[1], aim[2] + to[2] - now[2]];
+  }
+  return p;
 }
 
 // ---- cloth

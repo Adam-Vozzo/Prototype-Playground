@@ -1,7 +1,7 @@
 # Arcana: how the card worlds look, and how to build them
 
 The owner has approved this look. `cards/scenes/swords-12.ts` (Knight of Swords) is the reference for
-everything, and `major-09.ts` (The Hermit) shows a quiet card built from `people.ts`: open both, read them, and hold your card against them. A new card must look like the next page
+everything, and `major-09.ts` (The Hermit) and `swords-02.ts` (seated, sea, arms placed by hand) show quiet cards built from `people.ts`: open all three, read them, and hold your card against them. A new card must look like the next page
 of the same book.
 
 ## What the owner said (binding)
@@ -64,7 +64,7 @@ so choose it for a phone (tall and narrow) first and check wide after.
 - `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `horse.ts`, `beasts.ts`, `nature.ts` (clouds, land forms, plants),
   `places.ts` (architecture, furniture, boats), `regalia.ts` (suit emblems, crowns, instruments, flags). **Use them; don't re-model what exists.** Need a variant? Add an option to the
   model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
-- **Hands and props:** never guess. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
+- **Hands and props:** never guess. `reach(pose, place, 'handR', [x, y, z], { grip })` returns the pose with that hand exactly there, gripping a shaft that runs in the `grip` direction (see `swords-02.ts`); feet too. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
   where a hand is in the scene, so a staff can run through it down to the ground. Keep `POSE` and `PLACE` as constants and pass them to both.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
