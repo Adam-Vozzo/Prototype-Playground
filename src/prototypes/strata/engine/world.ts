@@ -36,6 +36,8 @@ export interface Placed {
   w: number; // cells
   h: number;
   v: number; // variant seed
+  /** It grew here and was kept, so it still shares its spot with the neighbours it grew beside. */
+  grown?: boolean;
 }
 
 /** A strung thing between two points. */

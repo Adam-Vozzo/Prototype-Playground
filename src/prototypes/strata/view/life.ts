@@ -216,7 +216,7 @@ export class Life {
     const w = free ? 9 + (s.v % 9) : Math.min(26, len * 0.4);
     const h = free ? Math.min(len, 60) : 14 + (s.v % 22);
     for (let i = 0; i < w; i++) {
-      const tear = h * (0.72 + 0.28 * unit(s.v, i >> 1, 4)) - (unit(s.v, i, 9) < 0.12 ? h * 0.35 : 0);
+      const tear = h * (0.72 + 0.28 * unit(s.v, i >>> 1, 4)) - (unit(s.v, i, 9) < 0.12 ? h * 0.35 : 0);
       for (let j = 0; j < tear; j++) {
         const u = j / h;
         const wave = Math.sin(i * 0.55 + t * 1.6 + s.v + u * 2.2) * wind;

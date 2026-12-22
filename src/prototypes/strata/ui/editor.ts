@@ -265,7 +265,7 @@ export class Editor {
     const id = r.next++;
     if (!r.gone.includes(it.id)) r.gone.push(it.id);
     if (it.strung) r.strung.push({ ...it.strung, id });
-    else r.pieces.push({ ...(it.piece ?? it.plant)!, id });
+    else r.pieces.push({ ...(it.piece ?? it.plant)!, id, grown: true });
     return id;
   }
 
@@ -381,7 +381,7 @@ export function brush(cx: number, cy: number, size: number, ragged = false): { x
 /** What a single tap builds: a small slab with a step in it, never the same twice. */
 export function chunk(cx: number, cy: number, size: number, v: number): { x: number; y: number }[] {
   const w = size + 1 + (v % 3);
-  const h = Math.max(1, size - 1 + ((v >> 3) % 2));
+  const h = Math.max(1, size - 1 + ((v >>> 3) % 2));
   const out: { x: number; y: number }[] = [];
   const add = (x0: number, y0: number, ww: number, hh: number) => {
     for (let y = y0; y < y0 + hh; y++) for (let x = x0; x < x0 + ww; x++) if (x >= 0 && y >= 0 && x < GW && y < GH) out.push({ x, y });

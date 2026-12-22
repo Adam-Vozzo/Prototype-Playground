@@ -7,7 +7,6 @@ import { BIOMES, GROW, MATERIALS, WEATHERS, WH, WW, type Placed, type Recipe, ty
 export const STRUNG = ['wire', 'bundle', 'hose', 'chain', 'cloth', 'cord', 'vine'] as const;
 const LIMIT = 600; // most owned things a link may carry
 
-
 const num = (v: unknown, lo: number, hi: number, or = lo) => {
   const n = typeof v === 'number' && Number.isFinite(v) ? v : or;
   return Math.max(lo, Math.min(hi, n));
@@ -93,7 +92,7 @@ export async function pack(r: Recipe): Promise<string> {
   const head = JSON.stringify([
     1, r.biome, r.seed, r.dress, r.next,
     [m.overgrown, m.ruined, m.wet, m.foggy, m.sunX, m.sunY, m.time, m.water, WEATHERS.indexOf(m.weather)].map(round),
-    r.pieces.map((p) => [p.id, p.kind, p.band, round(p.x), round(p.y), round(p.w), round(p.h), p.v]),
+    r.pieces.map((p) => [p.id, p.kind, p.band, round(p.x), round(p.y), round(p.w), round(p.h), p.v, p.grown ? 1 : 0]),
     r.strung.map((s) => [s.id, s.kind, round(s.x0), round(s.y0), s.z0, round(s.x1), round(s.y1), s.z1, round(s.sag), s.v]),
     r.gone,
   ]);
@@ -138,7 +137,7 @@ export async function unpack(s: string): Promise<Recipe | null> {
       const plant = PLANT.has(kind);
       if (!plant && !PIECE.has(kind)) continue;
       const most = plant ? 90 : 40;
-      r.pieces.push({ id: id(p[0]), kind, band: int(p[2], 0, 2), x: num(p[3], -WW, WW), y: num(p[4], -WH, WH * 2), w: num(p[5], 1, most), h: num(p[6], 1, most), v: int(p[7], 0, 4294967295) } satisfies Placed);
+      r.pieces.push({ id: id(p[0]), kind, band: int(p[2], 0, 2), x: num(p[3], -WW, WW), y: num(p[4], -WH, WH * 2), w: num(p[5], 1, most), h: num(p[6], 1, most), v: int(p[7], 0, 4294967295), ...(p[8] === 1 && { grown: true }) } satisfies Placed);
     }
     for (const t of list(strung)) {
       const kind = String(t[1]);
