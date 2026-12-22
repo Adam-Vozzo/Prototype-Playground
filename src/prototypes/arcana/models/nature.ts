@@ -1,9 +1,38 @@
 /**
- * NATURE: skies, land and everything that grows, for all 78 worlds.
+ * NATURE: clouds, mountains, rocks, ground, birds, wind-blown tree and grass. (Garden and field plants: plants.ts.)
  *
- * Every builder takes (k, name, options) and adds one or more parts to the Kit under `name`.
- * Shared options: `at rot scale parent group ink shadow pop` (as in kit.ts), `seed` for another
- * individual of the same kind, `res` voxels per unit. Sizes are in scene units before `scale`.
+ * Models take (k, name, options), add parts under `name` and return it. Shared options: `at rot scale parent group ink shade
+ * shadow pop` (as in kit.ts), `seed` for another individual, `res` voxels per unit. Sizes in scene units (a person is 120).
+ *
+ * Clouds: flat billows in three tones; [body, shade, marks] or a name in CLOUD (fair, grey, storm, rose, gold). ≤ 5k triangles.
+ *   cloud 'heap'     billowing cloud; base 'flat' rests on something, `curls` 0 for a plain one. w 180
+ *   cloud 'hand'     curled cloud a hand comes out of: origin = the wrist, arm toward +x (`flip` for −x)
+ *   cloud 'bank'     long layered bank rising from y 0, or with `hang` hanging down from it (behind the pierced heart)
+ *   cloud 'thunder'  dark heavy heap, lit along the top
+ *   cloud 'ragged'   storm-torn layers with teeth blown to one side
+ *   cloud 'torn'     the Knight of Swords' wind-torn cloud
+ *   cloud 'wisp'     a few thin bars, high and far
+ *   cloudBed         rows of heaps one before the other that carry cups, beasts, angels; returns where to stand things
+ *   stroke           (pts, widths) → is (x, y) on this brush mark? For painted lines of your own
+ * Far land: always lit the same way, no shadow, outline in its own colour, 1.5–2k triangles
+ *   ridge            mountains in flat planes, `snow` 0–1, skyline `top(u)`; kind 'fells' for low broad ones; colours in ROCK
+ *   crag             the same as a free-standing mount, island or sea crag
+ *   hills            soft rolling hills as a strip of land; returns H(x, z) to stand things on
+ * Rock near us
+ *   boulders         a few stones lying together; `wet` dark tide band and `foam` line for rocks in water
+ *   cliff            level rock to stand on: 'bluff' upright pillars (Tower), 'ledge' beds jutting out (Fool); third colour = grass
+ * Ground paint and shape, for `color` and `height` of k.land. Paths and furrows near us need `texel` ≤ 1 for a clean edge
+ *   turf             broad patches of 2–3 colours and a few strokes
+ *   furrows          ploughed field
+ *   winding          a line through [x, z, half width] points → distance outside its edge; for paths, rivers, shores
+ *   withPath         lays a path along a winding line over other ground
+ *   riverbed         sinks a height function along a winding line below water level; put k.water under it
+ * Life
+ *   birds, flapBirds gulls and crows far off, and their wings in tick
+ *   windTree         tall thin tree bent by the wind
+ *   tuft             a bunch of grass blades
+ *
+ * Studios: clouds hands storms · peaks rocks cliffs country · wind · as…: the thing as it stands on that card.
  */
 import { defineScene, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 import { hash, mix, noise } from '../engine/color';
@@ -95,7 +124,7 @@ function slabs(c: Clay, all: readonly Slab[], o: { colors: readonly number[]; su
   const { colors, sun, round: r, cast, line } = o;
   const form = (s: Slab) => {
     const f = s.fill && poly(s.fill), k = Math.max(...s.discs.map((q) => q[2])) * 0.7;
-    return (x: number, y: number, m = 0) => { let d = f ? f(x - sun * m * k * 0.6, y - m * k) : 1e9; for (const [a, b, q] of s.discs) { const X = x - a - sun * m * q * 0.6, Y = y - b - m * q; d = Math.min(d, Math.sqrt(X * X + Y * Y) - q); } return d; };
+    return (x: number, y: number, m = 0) => { let d = f ? (m ? Math.max(f(x, y), f(x - sun * m * k * 0.6, y - m * k)) : f(x, y)) : 1e9; for (const [a, b, q] of s.discs) { const X = x - a - sun * m * q * 0.6, Y = y - b - m * q; d = Math.min(d, Math.sqrt(X * X + Y * Y) - q); } return d; };
   };
   const F = all.map(form);
   all.forEach(({ z, th, discs, fill = [], drop = 0.24, curled, dark = 0 }, i) => {
@@ -146,7 +175,7 @@ function heap(k: Kit, name: string, o: CloudOpts): string {
       }
     } else {
       // One great billow, and others falling away on both sides.
-      const top = (u: number) => H * (0.24 + 0.76 * Math.max(0, 1 - Math.abs(u - at) / (1 - Math.sign(u - at) * at)) ** (thunder ? 0.6 : 0.8));
+      const top = (u: number) => H * (0.24 + 0.76 * Math.max(0, 1 - Math.abs(u - at) / (1 - Math.sign(u - at) * at)) ** 0.6);
       for (const s of [1, -1]) for (let u = at, j = 0; Math.abs(u) < 0.96 && j < 24; j++) {
         const y = top(u) * (j ? rnd(0.86, 1.08) : 1), r = Math.min(y * (j % 2 && !i ? rnd(0.24, 0.32) : i ? rnd(0.46, 0.6) : rnd(0.38, 0.46)), W * (j % 2 ? 0.1 : 0.17));
         if (j || s > 0) discs.push([(u * W * f) / 2, y - r, r]);
@@ -572,13 +601,13 @@ export const cliffs = scene((k) => {
 export const country = scene((k) => {
   daySky(k);
   k.light({ dir: [-0.5, 0.6, 0.5], tones: 'day', area: { r: 300, at: [0, 0, -50] }, fog: { color: 0xdfe2d4, near: 700, far: 2300, max: 0.6 } });
-  const road = winding([[-60, 330, 26], [-20, 200, 20], [60, 80, 13], [10, -40, 9], [-60, -140, 6], [-20, -230, 4]]), brook = winding([[420, 260, 30], [190, 150, 26], [150, 20, 20], [260, -90, 13], [230, -240, 8]]);
+  const road = winding([[-150, 330, 26], [-110, 200, 20], [-40, 80, 13], [-90, -40, 9], [-140, -140, 6], [-100, -260, 4]]), brook = winding([[60, 330, 40], [120, 210, 28], [70, 90, 20], [130, -40, 13], [90, -150, 9], [130, -300, 6]]);
   const grass = turf([0x8fa84e, 0xb0bd5c, 0x6f8c46], { mark: 0x4d6a38 }), H = riverbed((x, z) => 8 * noise(x / 130, z / 110), brook, 0);
-  k.water({ y: 0, rect: [-900, -300, 900, 330], colors: [0x3f8fb4, 0x62aecb, 0xe4f3f0], scale: 5 });
-  k.land({ rect: [-700, -240, 700, 330], cell: 6, height: H, color: withPath(withPath(grass, road, 0xe3c173, 0x9d8440), brook, 0xc9a05a, 0x55713a, 5) });
+  k.water({ y: 0, rect: [-900, -500, 900, 330], colors: [0x3f8fb4, 0x62aecb, 0xe4f3f0], scale: 5 });
+  k.land({ rect: [-700, -500, 700, 330], cell: 6, height: H, color: withPath(withPath(grass, road, 0xe3c173, 0x9d8440), brook, 0xc9a05a, 0x55713a, 5) });
   hills(k, { at: [-330, -4, -330], w: 760, h: 70, paint: furrows([0xb0653e, 0x8f4836], { every: 13, angle: 24 }) });
   hills(k, { at: [320, -4, -420], w: 900, h: 90, seed: 4 });
-  boulders(k, 'r', { at: [120, 1, 90], w: 26 });
+  boulders(k, 'r', { at: [36, 3, 130], w: 26 });
   ridge(k, 'b', { at: [0, -5, -1000], w: 1500, h: 170, seed: 5, colors: ROCK.blue, snow: 0.4 });
   k.world({ eye: [0, 90, 560], at: [0, 60, 0], fit: [330, 230], yaw: 30 });
 });

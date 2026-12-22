@@ -33,31 +33,49 @@ const CUFF = 0xe6dccb, HOLLOW = 0x5a2a26, RUBY = 0xb3263a, WATER = 0x6cb6d6;
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const turn = (n: number, r: number, from = 90, r2 = r): P2[] => Array.from({ length: n }, (_, i) => { const a = (from / 180 + (i * 2) / n) * Math.PI, q = i & 1 ? r2 : r; return [Math.cos(a) * q, Math.sin(a) * q] as const; });
 
-type Rings = readonly (readonly number[])[];
+export type Rings = readonly (readonly number[])[];
 type Tint = number | ((facet: number, ring: number) => number);
-const lerp3 = (A: V3, B: V3, t: number): V3 => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
-/** One flat facet: A, B along one edge, C, D along the opposite one (AC and BD are its sides). Both faces show. */
-const face4 = (c: Clay, A: V3, B: V3, C: V3, D: V3, col: number): void => {
-  // It has no thickness, only its first cell is kept, and a grid below zero asks the mesher for no more than that.
-  c.sheet(Object.assign((u: number, v: number) => { const s = Math.min(1, u * 2); return lerp3(lerp3(A, B, s), lerp3(C, D, s), Math.min(1, v * 2)); }, { grid: [-1e6, -1e6] as const }), 1e-9, (u, v) => (u < 0.5 && v < 0.5 ? col : -1));
+export const lerp3 = (A: V3, B: V3, t: number): V3 => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
+const cross = (A: V3, B: V3, C: V3): V3 => { const [a, b, c] = [0, 1, 2].map((i) => B[i] - A[i]), [d, e, f] = [0, 1, 2].map((i) => C[i] - A[i]); return [b * f - c * e, c * d - a * f, a * e - b * d]; };
+let shine = false;
+/** Inside, facets are polished. Use it instead of `c.metal`: steel stays cold in the shade, gold goes to deep amber instead of olive. */
+export const polish = (f: () => void): void => { const was = shine; shine = true; f(); shine = was; };
+/** Where the sun stands in nearly every card. Only decides which gold facets may flash. */
+const SUN: V3 = [-0.66, 0.66, 0.36];
+/**
+ * One flat facet: A, B along one edge, C, D along the opposite one (AC and BD are its sides). Both faces show, `inner` colours
+ * the back one. `out` = roughly the way its front looks (default +z).
+ */
+export const face4 = (c: Clay, A: V3, B: V3, C: V3, D: V3, col: number, out: V3 = [0, 0, 1], inner?: number): void => {
+  let n = cross(A, B, C); if (Math.hypot(...n) < 1e-9) n = cross(D, C, B);
+  const back = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0, draw = (a: number, b = inner ?? a) => {
+    // It has no thickness, only its first cell is kept, and a grid below zero asks the mesher for no more than that.
+    c.sheet(Object.assign((u: number, v: number) => { const s = Math.min(1, u * 2); return lerp3(lerp3(A, B, s), lerp3(C, D, s), Math.min(1, v * 2)); }, { grid: [-1e6, -1e6] as const }), 1e-9, (u, v, side) => (u < 0.5 && v < 0.5 ? ((side > 0) === back ? b : a) : -1));
+  };
+  if (!shine) { draw(col); return; }
+  if ((col >> 16) < (col & 255) * 1.5) { c.metal(() => draw(col)); return; }
+  // Gold: a facet that can flash is metal; the others are lacquer that turns amber where it looks away from the sun.
+  const M = (c as unknown as { M: ArrayLike<number> | null }).M ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], w = [0, 1, 2].map((r) => M[r * 4] * n[0] + M[r * 4 + 1] * n[1] + M[r * 4 + 2] * n[2]);
+  const sun = ((back ? -1 : 1) * (w[0] * SUN[0] + w[1] * SUN[1] + w[2] * SUN[2])) / (Math.hypot(...w) || 1);
+  if (sun > 0.62) c.metal(() => draw(col)); else draw(sun < 0.06 ? mix(col, 0xf08418, 0.42) : col);
 };
-const ringAt = (rings: Rings, sides: number, spin: number) => (i: number, j: number): V3 => { const [y, a, b = a, dx = 0, dz = 0, w = 0] = rings[j], t = ((spin + w) / 180 - (i * 2) / sides) * Math.PI; return [dx + Math.cos(t) * a, y, dz + Math.sin(t) * b]; };
+export const ringAt = (rings: Rings, sides: number, spin: number) => (i: number, j: number): V3 => { const [y, a, b = a, dx = 0, dz = 0, w = 0] = rings[j], t = ((spin + w) / 180 - (i * 2) / sides) * Math.PI; return [dx + Math.cos(t) * a, y, dz + Math.sin(t) * b]; };
 /**
  * Turned and cut: flat facets through rings [y, radius x, radius z?, dx?, dz?, twist?] of `sides` corners. Like `plate`, but
  * drawn from corner to corner instead of carved from cells, so every plane is one tone with ruler-straight
  * edges at any size. `spin` in degrees; 180 / sides puts a face to +x, 0 a corner. Radius 0 closes an end.
  */
-function gem(c: Clay, rings: Rings, sides: number, col: Tint, spin = 0): void {
-  const at = ringAt(rings, sides, spin);
+export function gem(c: Clay, rings: Rings, sides: number, col: Tint, spin = 0): void {
+  const at = ringAt(rings, sides, spin), way = rings[rings.length - 1][0] < rings[0][0] ? -1 : 1;
   for (let j = 0; j < rings.length - 1; j++) {
-    const lid = rings[j][1] === 0 || rings[j + 1][1] === 0, e = rings[j][1] === 0 ? j + 1 : j;
+    const lid = rings[j][1] === 0 || rings[j + 1][1] === 0, e = rings[j][1] === 0 ? j + 1 : j, dy = (rings[j + 1][0] - rings[j][0]) * way, dr = (rings[j + 1][1] - rings[j][1]) * way;
     // A flat end is cut in slices, not like a cake: half the facets.
-    if (lid && rings[j][0] === rings[j + 1][0]) { for (let i = 0; i < (sides >> 1) - (sides & 1 ? 0 : 1); i++) face4(c, at(i, e), at(sides - 1 - i, e), at(i + 1, e), at(sides - 2 - i, e), typeof col === 'number' ? col : col(i, j)); continue; }
-    for (let i = 0; i < sides; i++) face4(c, at(i + 1, j), at(i, j), at(i + 1, j + 1), at(i, j + 1), typeof col === 'number' ? col : col(i, j));
+    if (lid && rings[j][0] === rings[j + 1][0]) { for (let i = 0; i < (sides >> 1) - (sides & 1 ? 0 : 1); i++) face4(c, at(i, e), at(sides - 1 - i, e), at(i + 1, e), at(sides - 2 - i, e), typeof col === 'number' ? col : col(i, j), [0, -dr, 0]); continue; }
+    for (let i = 0; i < sides; i++) { const a = (spin / 180 - (i * 2 + 1) / sides) * Math.PI; face4(c, at(i + 1, j), at(i, j), at(i + 1, j + 1), at(i, j + 1), typeof col === 'number' ? col : col(i, j), [Math.cos(a) * dy, -dr, Math.sin(a) * dy]); }
   }
 }
 /** A flat stroke between two points of the plane z, pointed or blunt at its ends: the drawn line. */
-const stroke = (c: Clay, [ax, ay]: P2, [bx, by]: P2, w0: number, w1: number, z: number, col: number): void => {
+export const stroke = (c: Clay, [ax, ay]: P2, [bx, by]: P2, w0: number, w1: number, z: number, col: number): void => {
   const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L / 2, ny = (bx - ax) / L / 2;
   face4(c, [ax + nx * w0, ay + ny * w0, z], [ax - nx * w0, ay - ny * w0, z], [bx + nx * w1, by + ny * w1, z], [bx - nx * w1, by - ny * w1, z], col);
 };
@@ -146,11 +164,11 @@ const LETTER = [[-0.86, -1, -0.8, 1, 0.34], [-0.8, 1, 0.05, -0.45, 0.2], [0.05, 
 export function cup(k: Kit, n: string, o: CupOpts = {}): string {
   const { kind = 'plain', h = kind === 'plain' ? 26 : kind === 'ace' ? 111 : 60, wide = 1, stand, water = 0, gold = GOLD, liquid = WATER, res = 2, ...node } = o;
   const S = (p: Rings) => p.map(([y, r]) => [y * h, r * h * wide, r * h * wide]), T = Math.max(0.7, 0.02 * h) / h;
-  return k.clay(n, { shade: 0.78, ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
+  return k.clay(n, { ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
     /** The lip, the dark within, and what it holds. `bowl` = outside rings, lowest first. */
     const inside = (bowl: Rings, sides: number, spin: number) => {
       const [top, r] = bowl[bowl.length - 1], well = [[bowl[0][0] + 0.05, 0], ...bowl.slice(1).map(([y, q]) => [y, Math.min(q, r - 0.02) - T])];
-      c.metal(() => gem(c, S([[top, r], [top, r - T]]), sides, gold, spin));
+      polish(() => gem(c, S([[top, r], [top, r - T]]), sides, gold, spin));
       gem(c, S(well), sides, HOLLOW, spin);
       if (!water) return;
       const y = top - 0.02 - 0.24 * (1 - water), i = Math.max(1, well.findIndex((e) => e[0] >= y)), A = well[i - 1], B = well[i], q = A[1] + ((B[1] - A[1]) * (y - A[0])) / (B[0] - A[0]), glint = mix(liquid, 0xffffff, 0.65);
@@ -159,7 +177,7 @@ export function cup(k: Kit, n: string, o: CupOpts = {}): string {
     };
     if (kind === 'plain') {
       const bowl = [[0.06, 0.05], [0.14, 0.1], [0.42, 0.205], [0.43, 0.228], [0.48, 0.228]];
-      c.metal(() => {
+      polish(() => {
         gem(c, S(bowl), 8, gold, 22.5);
         gem(c, S([[-0.52, 0], [-0.52, 0.215], [-0.48, 0.215], [-0.3, 0.1], [0.0, 0.05]]), 6, gold, 0);
         gem(c, S([[-0.01, 0.05], [0.03, 0.1], [0.07, 0.05]]), 6, gold, 0);
@@ -168,7 +186,7 @@ export function cup(k: Kit, n: string, o: CupOpts = {}): string {
     }
     if (kind === 'ace') {
       const bowl = [[0.1, 0.05], [0.125, 0.14], [0.175, 0.215], [0.395, 0.268], [0.405, 0.29], [0.465, 0.29], [0.48, 0.28]];
-      c.metal(() => {
+      polish(() => {
         gem(c, S(bowl), 8, gold, 22.5);
         gem(c, S([[-0.02, 0.05], [0.02, 0.1], [0.08, 0.1], [0.11, 0.06]]), 8, gold, 22.5);
         gem(c, S([[-0.52, 0], [-0.52, 0.275], [-0.495, 0.275], [-0.43, 0.15], [-0.28, 0.075], [0, 0.052]]), 6, gold, 0);
@@ -183,7 +201,7 @@ export function cup(k: Kit, n: string, o: CupOpts = {}): string {
     }
     if (kind === 'queen') {
       const drum = 0.15, side = (e: number, y: number, x: number): V3 => { const a = (e * Math.PI) / 4, q = drum * Math.cos(Math.PI / 8) * h + 0.15; return [Math.sin(a) * q + Math.cos(a) * x * h, y * h, Math.cos(a) * q - Math.sin(a) * x * h]; };
-      c.metal(() => {
+      polish(() => {
         gem(c, S([[-0.52, 0], [-0.52, 0.15], [-0.49, 0.15], [-0.42, 0.06], [-0.3, 0.045]]), 8, gold, 22.5);
         gem(c, S([[-0.32, 0.04], [-0.29, 0.075], [-0.26, 0.04], [-0.15, 0.04]]), 8, gold, 22.5);
         gem(c, S([[-0.18, 0.045], [-0.15, 0.08], [-0.08, 0.08], [-0.05, 0.05]]), 8, gold, 22.5);
@@ -219,7 +237,7 @@ export function pentacle(k: Kit, n: string, o: CoinOpts = {}): string {
   const t = Math.max(1, r * 0.075), sides = r > 30 ? 48 : r > 15 ? 28 : 20, big = r > 15, b = Math.max(0.5, r * 0.05), step = r * 0.86, R = r * (big ? 0.72 : 0.8), w = Math.max(1, r * 0.075), dark = mix(gold, 0xb8641e, 0.55), light = mix(gold, 0xfff2b0, 0.6);
   return k.clay(n, { turn: -0.2, ...node, res }, (c) => c.at([0, hold === 'rim' ? r : 0, 0], 0, () => {
     const f = big ? t - r * 0.025 : t;
-    c.metal(() => c.at([0, 0, 0], [90, 0, 0], () => {
+    polish(() => c.at([0, 0, 0], [90, 0, 0], () => {
       gem(c, [[-t + b, r], [t - b, r]], sides, dark);
       for (const s of [1, -1]) gem(c, big ? [[s * (t - b), r], [s * t, r - b], [s * t, step], [s * f, step - (t - f)], [s * f, 0]] : [[s * (t - b), r], [s * t, r - b], [s * t, 0]], sides, gold);
     }));
@@ -254,10 +272,11 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
   const { kind = 'arming', size = 1, res = kind === 'arming' ? 1.6 : 2, ...rest } = o;
   if (kind !== 'arming') {
     const { steel = 0x8cc0d6, gold = GOLD, grip = kind === 'justice' ? 0x6a2638 : 0x35415f, ...node } = rest, d = SWORDS[kind], [y0, L, w0, w1, th] = d.blade, [gx, g0, g1]: readonly number[] = d.guard, [hl, hr] = d.hilt, white = mix(steel, 0xf4f8f6, 0.82), fit = kind === 'justice' ? gold : steel;
+    const p: number = d.pommel, knob = (c: Clay) => c.at([0, d.at - hl - p * 0.8, 0], 0, () => gem(c, [[-p, 0], [-p, p * 0.45], [-p * 0.45, p], [p * 0.45, p], [p, p * 0.45]], 8, kind === 'justice' ? gold : (i) => (i === 5 ? white : steel), 22.5));
     // The hand closes under the guard.
-    return k.clay(name, { turn: -0.15, ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
+    k.clay(name, { turn: -0.15, ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
       const tip = y0 + L, guard = d.at;
-      c.metal(() => {
+      polish(() => {
         // One half of the blade is drawn dark, the other light, on both faces.
         for (const z of [1, -1]) for (const s of [1, -1]) {
           const at = (q: number, y: number, t: number = th): [V3, V3] => [[0, y, z * t], [s * q, y, 0]], A = at(w0, y0), B = at(w1, tip - w1 * 2.4), C = at(0, tip, 0), col = s * z < 0 ? steel : white;
@@ -268,11 +287,14 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
         const bar = [[-gx, 0], [-gx, g1], [-gx * 0.45, g0 * 1.05], [0, g0], [gx * 0.45, g0 * 1.05], [gx, g1], [gx, 0]].map(([x, h]) => [x, h * 1.414, h ? (kind === 'ace' ? 2.4 : 1.9) * 1.414 : 0]);
         c.at([0, guard, 0], [0, 0, -90], () => gem(c, bar, 4, fit, 45));
         if (kind === 'justice') c.mirror(() => { for (const [x, y] of [[gx + 1.6, 0], [gx, 1.9], [gx, -1.9]]) c.at([x, guard + y, 0], [90, 0, 0], () => gem(c, [[-1.2, 0], [-1.2, 1.2], [0, 1.7], [1.2, 1.2], [1.2, 0]], 8, gold, 22.5)); });
-        const p: number = d.pommel; c.at([0, guard - hl - p * 0.8, 0], 0, () => gem(c, [[-p, 0], [-p, p * 0.45], [-p * 0.45, p], [p * 0.45, p], [p, p * 0.45]], 8, kind === 'justice' ? gold : (i) => (i === 5 ? white : steel), 22.5));
+        if (kind !== 'ace') knob(c);
       });
       gem(c, [[guard - hl, hr * 0.9], [guard - hl * 0.45, hr * 1.12], [guard, hr * 0.95]], 6, grip, 0);
       if (kind === 'ace') c.mirrorZ(() => c.mirror(() => { for (let i = 0; i < 3; i++) stroke(c, [gx - 1.4 - i * 1.5, guard - g1 * 0.72 + i * 0.25], [gx - 1.4 - i * 1.5, guard + g1 * 0.72 - i * 0.25], 0.5, 0.5, 2.55, 0x2c4a66); }));
     }, size));
+    // It shows below the great fist, in its shadow, and must still read as steel.
+    if (kind === 'ace') k.clay(`${name}.pommel`, { parent: name, shade: 0.12, res }, (c) => c.at([0, 0, 0], 0, () => knob(c), size));
+    return name;
   }
   const { steel = STEEL, gold = 0xe0b24a, grip = 0x3a2230, ...node } = rest;
   return k.clay(name, { ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
@@ -327,7 +349,7 @@ function rod(p: readonly V3[], pad: V3, w: readonly number[], deep: number, tip 
 }
 /** Spread and bends of index, middle, ring and little finger; the thumb's joints and the way its pad faces; where the thing is held. */
 const HANDS: Record<HandPose | 'over', { f: readonly (readonly number[])[]; thumb: readonly V3[]; pad: V3; hold: V3 }> = {
-  grip: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[13, 12, 5], [31, 26, 13], [48, 35.5, 19], [64, 39.5, 20]], pad: [0, 0.7, -0.7], hold: [2, 53, 17] },
+  grip: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[13, 12, 5], [29, 25, 12.5], [43, 32.5, 17.6], [55.5, 35, 18.6]], pad: [0, 0.7, -0.7], hold: [2, 53, 17] },
   over: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[12, 12, 4], [19, 33, 20], [15, 54, 38], [0, 65, 46]], pad: [0, 0, -1], hold: [1, 53, 17] },
   palm: { f: [[7, 1, 12, 8], [1, 5, 14, 9], [-4, 9, 16, 10], [-11, 9, 18, 11]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
   offer: { f: [[4, 22, 30, 18], [0, 26, 30, 18], [-3, 30, 30, 18], [-8, 34, 32, 18]], thumb: [[13, 12, 6], [28, 33, 13], [27, 57, 20], [17.5, 76, 23]], pad: [-1, 0, 0], hold: [2, 44, 9] },
@@ -341,7 +363,9 @@ export interface HandOpts extends NodeOpts {
   /** grip only: thumb laid up along the shaft, or closed over the fingers. */
   thumb?: 'up' | 'over';
   skin?: number; line?: number;
-  rays?: boolean; cuff?: boolean;
+  rays?: boolean;
+  /** A turned-back sleeve round the wrist; on the cards the bare arm goes into the cloud. */
+  cuff?: boolean;
   res?: number;
 }
 /** Everything about a hand that the clay and the rays need: distance, and which mark is drawn where. `ink` = width of the lines. */
@@ -394,7 +418,7 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
  * coin's rim rests (offer). ~140 units from wrist to fingertip at scale 1, for a shaft of radius 7.6 and a coin of 50.
  */
 export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
-  const { pose = 'grip', from = pose === 'offer' ? 'left' : 'right', thumb = 'up', skin = 0xf6f0e6, line = 0x4a3148, rays = true, cuff = true, res = 1.6, ...node } = o;
+  const { pose = 'grip', from = pose === 'offer' ? 'left' : 'right', thumb = 'up', skin = 0xf6f0e6, line = 0x4a3148, rays = true, cuff = false, res = 1.6, ...node } = o;
   const { probe, mark, hold } = handForm(pose, thumb, Math.max(1, 0.5 / (o.scale ?? 1))), up = pose === 'grip', left = from === 'left';
   // A fist seen from the back turns its knuckles a little to us.
   const yaw = left ? (up ? 146 : 180) : 0, C = Math.cos(yaw / 57.29578), S = Math.sin(yaw / 57.29578);
@@ -406,7 +430,7 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
   if (cuff) k.clay(`${n}.cuff`, { ...seat, res: 2, turn: 0 }, (c) => {
     const hem = [[-46, 24.5, 20.5, 0, -1], [-27, 21.5, 17.5, 0, -1]];
     gem(c, hem, 12, CUFF, 15);
-    c.metal(() => gem(c, [[-27, 21.5, 17.5, 0, -1], [-27, 23, 19, 0, -1], [-20.5, 22.2, 18.2, 0, -1], [-20.5, 17, 12.8, 0, -1]], 12, GOLD, 15));
+    polish(() => gem(c, [[-27, 21.5, 17.5, 0, -1], [-27, 23, 19, 0, -1], [-20.5, 22.2, 18.2, 0, -1], [-20.5, 17, 12.8, 0, -1]], 12, GOLD, 15));
   });
   if (rays) {
     /** Distance from the outline of the hand as we see it. */
@@ -421,8 +445,8 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
     // Walk round it at arm's length, where the gaps between the fingers no longer show, from the top of the wrist to the underside.
     for (let i = 0; i < 400; i++) {
       const d = flat(X, Y), gx = flat(X + 1.5, Y) - flat(X - 1.5, Y), gy = flat(X, Y + 1.5) - flat(X, Y - 1.5), g = Math.hypot(gx, gy) || 1, a = gx / g, b = gy / g;
-      const e = at[at.length - 1];
-      if (i % 4 === 0 && !(e && Math.hypot(X + a * 8 - e[0] - e[2] * 14, Y + b * 8 - e[1] - e[3] * 14) < 4)) at.push([X - a * 6, Y - b * 6, a, b]);
+      // A ray keeps clear of the ones before it, along its whole length: where the outline is hollow they would cross.
+      if (i % 4 === 0 && at.every((e) => [0, 5, 10, 14].every((l) => [0, 5, 10, 14].every((m) => Math.hypot(X - a * 6 + a * l - e[0] - e[2] * m, Y - b * 6 + b * l - e[1] - e[3] * m) > 4.6))) && flat(X + a * 8, Y + b * 8) > gap) at.push([X - a * 6, Y - b * 6, a, b]);
       X += -b * dir * 1.8 - a * (d - gap) * 0.7; Y += a * dir * 1.8 - b * (d - gap) * 0.7;
       if (i > 20 && X * dir > end) break;
     }
