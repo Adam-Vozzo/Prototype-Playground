@@ -7,7 +7,7 @@ export type Shot = 'chase' | 'front' | 'side' | 'top' | 'board' | 'orbit' | 'por
 
 interface Rig { back: number; side: number; up: number; lookUp: number; ahead: number; fov: number; stiff: number }
 const RIGS: Record<Exclude<Shot, 'orbit' | 'portrait'>, Rig> = {
-  chase: { back: 3.35, side: 0.3, up: 1.32, lookUp: 0.95, ahead: 1.1, fov: 43, stiff: 7 },
+  chase: { back: 3.35, side: 0.3, up: 1.32, lookUp: 0.74, ahead: 1.1, fov: 43, stiff: 7 },
   front: { back: -3.7, side: 2.5, up: 0.9, lookUp: 1.0, ahead: 0, fov: 38, stiff: 5 },
   side: { back: -1.2, side: 4.9, up: 0.9, lookUp: 0.95, ahead: 0.4, fov: 38, stiff: 5 },
   top: { back: -2.45, side: 1.7, up: 3.0, lookUp: 0.55, ahead: 0, fov: 40, stiff: 6 },

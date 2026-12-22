@@ -80,7 +80,7 @@ export function createRide(world: World, regular: () => boolean) {
       pose.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(flop, flop * 0.4, Math.sin(flop) * 0.5)));
     } else flop = 0;
     if (!reg) pose.quaternion.multiply(flip);
-    const sink = a.air ? 0 : 0.035 + 0.075 * ae;
+    const sink = a.air ? 0 : 0.012 + 0.045 * ae;
     pose.position.set(x, y - sink + 0.10 * Math.sin(ae) + (a.tumble > 0 ? 0.55 * Math.abs(Math.sin(flop * 0.5)) : 0), -s);
     pose.velocity.set(a.vx, a.air ? a.vy : (y - (was ? ground(was.x, was.s) : y)) / Math.max(dt, 1e-3), -a.vs);
     pose.velocity.y = clamp(pose.velocity.y, -14, 8);
@@ -167,7 +167,7 @@ export function createRide(world: World, regular: () => boolean) {
             x0: lerp(px, cx, i / n), s0: lerp(ps, cs, i / n), x1: lerp(px, cx, (i + 1) / n), s1: lerp(ps, cs, (i + 1) / n),
             half: a.tumble > 0 ? 0.45 : 0.095 + 0.035 * ae + skid * 0.03 + a.squash * 0.08,
             depth: a.tumble > 0 ? 0.16 : 0.06 + 0.19 * ae + a.squash * 0.10,
-            lip: a.tumble > 0 ? 0.10 : 0.028 + 0.13 * ae + skid * 0.018,
+            lip: a.tumble > 0 ? 0.10 : 0.022 + 0.085 * ae + skid * 0.014,
             side: ae < 0.05 ? 0 : Math.sign(e),
           });
       }

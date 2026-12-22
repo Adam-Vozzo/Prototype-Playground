@@ -104,7 +104,7 @@ export function createAtmosphere(renderer: THREE.WebGLRenderer): Atmosphere {
     void main() {
       vec2 t = 1.0 / vec2(textureSize(tSrc, 0)); vec3 c = vec3(0.0);
       for (int i = 0; i < 4; i++) c += texture(tSrc, vUv + t * (vec2(i & 1, i >> 1) * 2.0 - 1.0)).rgb * 0.25;
-      if (uFirst > 0.5) { vec4 a = texture(tAir, vUv); c = min(c * a.a + a.rgb, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); c *= smoothstep(0.75, 2.4, l); }
+      if (uFirst > 0.5) { vec4 a = texture(tAir, vUv); c = min(c * a.a + a.rgb, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1.5, 4.2, l); } // sunlit snow stays below this, or it veils the whole picture
       outColor = vec4(c, 1.0);
     }`,
     { tSrc, tAir: { value: airRt.texture }, uFirst: { value: 1 } },
