@@ -8,7 +8,7 @@
  *              'howl' (sitting, head thrown back)
  *   moveDog(r, name, t, {kind, pose, act, calls, phase})   'calm' breathes, looks round, swings the tail; 'bark' springs
  *       and barks `calls` times a loop; 'howl'. The act follows from the pose if you leave it out.
- *   lion(k, name, {pose, coat, mane, …place})          The lion of Strength, 17k triangles; rump 59 high, 75 long without the tail.
+ *   lion(k, name, {pose, coat, mane, …place})          The lion of Strength, 20k triangles; rump 59 high, 75 long without the tail.
  *       pose   'held'  head raised, jaws open for her hands: muzzle at (54, 77), chin at (57, 66), brow at (45, 80)
  *              'stand' 'walk' 'sit' 'lie'
  *   moveLion(r, name, t, {pose, act, steps, phase})    'held' she closes his jaws and he yields; 'walk' `steps` strides a loop
@@ -17,20 +17,21 @@
  *
  * Give the movers a held t and the same kind and pose as the model. Parts for a card's own acting: `.body`, `.nape` (neck),
  * `.poll` (head; hang a collar or a rose garland here), `.jaw`, `.earr/.earl`, `.tailroot`, legs `.fr1–3 .fl… .hr… .hl…`.
+ * The small animals, sphinxes and winged creatures are in creatures.ts; it is built with the tools exported here (Strand, body, snout …).
  */
 import { poly, type Clay, type Paint, type P2, type V3 } from '../engine/clay';
 import { mix } from '../engine/color';
 import { defineScene, ease, held, keys, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 
 // ================================================================= sculpting: forms cut along a spine
-type Row = readonly number[];
+export type Row = readonly number[];
 type Sdf = (x: number, y: number, z: number) => number;
-const RAD = Math.PI / 180, DARK = 0x2b2436;
-const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const add = (a: P2, b: P2): P2 => [a[0] + b[0], a[1] + b[1]], sub = (a: P2, b: P2): P2 => [a[0] - b[0], a[1] - b[1]];
-const spin = (p: P2, a: number): P2 => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };
-const polar = (a: number, l: number): P2 => [Math.cos(a * RAD) * l, Math.sin(a * RAD) * l], angle = (p: P2) => Math.atan2(p[1], p[0]) / RAD, size = (p: P2) => Math.hypot(p[0], p[1]);
+export const RAD = Math.PI / 180, DARK = 0x2b2436;
+export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const add = (a: P2, b: P2): P2 => [a[0] + b[0], a[1] + b[1]], sub = (a: P2, b: P2): P2 => [a[0] - b[0], a[1] - b[1]];
+export const spin = (p: P2, a: number): P2 => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; };
+export const polar = (a: number, l: number): P2 => [Math.cos(a * RAD) * l, Math.sin(a * RAD) * l], angle = (p: P2) => Math.atan2(p[1], p[0]) / RAD, size = (p: P2) => Math.hypot(p[0], p[1]);
 const turned = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
 /**
@@ -38,7 +39,7 @@ const turned = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
  * spine. Drawn downward, left is the front; drawn forward (+x), left is the top. The section is an octagon,
  * so it falls into a side, a bevel and an edge. `seg` 1 keeps straight cuts between rows, 3 runs them into curves.
  */
-class Strand {
+export class Strand {
   readonly P: number[][] = [];
   constructor(rows: readonly Row[], readonly seg = 3) {
     const K = rows.map((k) => [k[0], k[1], k[2], k[3] ?? k[2], k[4] ?? k[2], k[5] ?? 0]), n = (K.length - 1) * seg;
@@ -67,13 +68,13 @@ class Strand {
     return { box: B, d };
   }
 }
-const put = (c: Clay, s: Strand, paint: Paint, from?: number, to?: number, o?: { cut?: number; cap?: P2 }): void => { const f = s.form(from, to, o); c.shape(f.box, f.d, paint); };
+export const put = (c: Clay, s: Strand, paint: Paint, from?: number, to?: number, o?: { cut?: number; cap?: P2 }): void => { const f = s.form(from, to, o); c.shape(f.box, f.d, paint); };
 /** A lock of hair or fur: thick at the root, bent, ending in a point. */
-const lock = (c: Clay, a: V3, b: V3, r: number, paint: Paint, bend: P2 = [0, 0], flat = 0.7) => c.tube([a, [lerp(a[0], b[0], 0.5) + bend[0], lerp(a[1], b[1], 0.5) + bend[1], lerp(a[2], b[2], 0.5)], b], [r, r * 0.95, 0.15], paint, flat);
+export const lock = (c: Clay, a: V3, b: V3, r: number, paint: Paint, bend: P2 = [0, 0], flat = 0.7) => c.tube([a, [lerp(a[0], b[0], 0.5) + bend[0], lerp(a[1], b[1], 0.5) + bend[1], lerp(a[2], b[2], 0.5)], b], [r, r * 0.95, 0.15], paint, flat);
 
 // ================================================================= the four-legged body
 /** Where everything is, in the animal's own plane: x forward, y up. Angles in degrees, 0 = forward, −90 = down. */
-interface Pose {
+export interface Pose {
   hip: P2; shoulder: P2;
   /** How far the back rises between them. */
   arch?: number;
@@ -86,7 +87,7 @@ interface Pose {
   /** Swing of the ears. */
   ears?: number;
 }
-interface Frame {
+export interface Frame {
   /** Bones: shoulder–elbow, elbow–wrist, wrist–ball of the foot; hip–knee, knee–hock, hock–ball. */
   fore: V3; hind: V3;
   /** Rows [place from hip 0 to shoulder 1, shift up, above, below, half width]. */
@@ -128,10 +129,10 @@ const legRows = (f: Frame, l: Leg): number[][] => {
   const F = l.J[3], [len, h, w] = f.paw, at = (u: number, up: number): P2 => add(F, spin([len * u, up], l.toe));
   return [...rows, [...F, h * 0.95, h, w * 0.86, l.z[1]], [...at(0.5, 0), h * 0.9, h, w, l.z[1]], [...at(1, -h * 0.25), h * 0.45, h * 0.72, w * 0.72, l.z[1]]];
 };
-interface Skin { paint: Paint; legs?: Paint; dark: number; res: number; /** The legs swing far from this pose. */ loose?: boolean; /** More to melt into the trunk, neck, a leg. */ trunk?: (c: Clay, p: Pose, s: Solved) => void; neck?: (c: Clay, p: Pose, s: Solved) => void; leg?: (c: Clay, l: Leg, bone: number, i: number) => void }
+export interface Skin { paint: Paint; legs?: Paint; dark: number; res: number; /** The legs swing far from this pose. */ loose?: boolean; /** More to melt into the trunk, neck, a leg. */ trunk?: (c: Clay, p: Pose, s: Solved) => void; neck?: (c: Clay, p: Pose, s: Solved) => void; leg?: (c: Clay, l: Leg, bone: number, i: number) => void }
 
 /** Trunk, neck and legs. Leaves pivots `.body .nape .poll .tailroot`, and three parts to every leg: `.fr1 .fr2 .fr3 …`. */
-function body(k: Kit, name: string, f: Frame, p: Pose, skin: Skin, node: NodeOpts): Solved {
+export function body(k: Kit, name: string, f: Frame, p: Pose, skin: Skin, node: NodeOpts): Solved {
   const s = solve(f, p), n = (q: string) => `${name}.${q}`, base = { group: node.group ?? name, res: skin.res, soft: 0.9 }, { mid } = s;
   k.pivot(name, node);
   const part = (id: string, up: string, at: P2, from: P2, draw: (c: Clay) => void, o: NodeOpts & { res?: number } = {}) => k.clay(n(id), { ...base, ...o, parent: n(up), at: [at[0] - from[0], at[1] - from[1], 0] }, (c) => c.at([-at[0], -at[1], 0], 0, () => draw(c)));
@@ -168,7 +169,7 @@ function body(k: Kit, name: string, f: Frame, p: Pose, skin: Skin, node: NodeOpt
 
 /** How a pose changes from one drawing to the next: the body moves, the feet stay where they stand unless told otherwise. */
 interface Move { x?: number; y?: number; pitch?: number; neck?: number; head?: number; yaw?: number; feet?: readonly (readonly [number, number, number] | null)[] }
-function moveBody(r: Rig, name: string, f: Frame, p: Pose, m: Move): void {
+export function moveBody(r: Rig, name: string, f: Frame, p: Pose, m: Move): void {
   const { x = 0, y = 0, pitch = 0, neck = 0, head = 0, yaw = 0 } = m, n = (q: string) => `${name}.${q}`, s = solve(f, p);
   r.move(n('body'), x, y); r.turn(n('body'), 0, 0, pitch);
   r.turn(n('nape'), 0, yaw * 0.4, neck - pitch); r.turn(n('poll'), 0, yaw * 0.6, head - neck);
@@ -202,7 +203,7 @@ const HOUND: Frame = {
 const stout = (f: Frame, trunk: number, legs: number, collar: number): Frame => ({ ...f, trunk: f.trunk.map(([u, o, a, b, w]) => [u, o, a * trunk, b * trunk, w * trunk]), foreleg: f.foreleg.map(([b, t, o, x, y, w]) => [b, t, o, x * legs, y * legs, w * legs]), hindleg: f.hindleg.map(([b, t, o, x, y, w]) => [b, t, o, x * legs, y * legs, w * legs]), collar: f.collar.map(([t, o, a, b, w]) => [t, o, a * collar, b * collar, w * collar]) });
 
 /** Heads are drawn along +x from the joint at the base of the skull; straight cuts, no curves. */
-interface Muzzle { skull: readonly Row[]; jaw: readonly Row[]; hinge: P2; /** One dark slanting stroke. */ eye: readonly P2[]; /** Where the nose turns black. */ nose: number; /** A cat's nose: half its width above and below. */ snub?: P2; /** How far the ends of the muzzle round off. */ cap?: number; /** [first, last, count, length] of the upper teeth. */ teeth?: readonly number[]; ear: readonly P2[]; earAt: V3; earRot: V3 }
+export interface Muzzle { skull: readonly Row[]; jaw: readonly Row[]; hinge: P2; /** One dark slanting stroke. */ eye: readonly P2[]; /** Where the nose turns black. */ nose: number; /** A cat's nose: half its width above and below. */ snub?: P2; /** How far the ends of the muzzle round off. */ cap?: number; /** [first, last, count, length] of the upper teeth. */ teeth?: readonly number[]; ear: readonly P2[]; earAt: V3; earRot: V3 }
 const MUZZLE: Record<DogKind, Muzzle> = {
   grey: {
     skull: [[-4, 0.5, 3.6, 4.6, 3.2], [0, 1, 4.8, 5.4, 4.4], [5, 1, 5.2, 5, 4.6], [9, 0.4, 4.2, 4.2, 3.9], [11.5, -0.4, 3.2, 3.2, 3], [17, -1.2, 2.6, 2.2, 2.4], [22, -1.6, 2.2, 1.7, 2], [23.6, -1.6, 1.4, 1.1, 1.3]],
@@ -225,7 +226,7 @@ const MUZZLE: Record<DogKind, Muzzle> = {
     eye: [[6, 4.8], [12.6, 1.5], [9, 1.3]], nose: 24, teeth: [12, 24, 5, 2.4], ear: [[-3, -1], [3.2, 0.6], [2.2, 5], [-3.8, 13.4], [-4, 5]], earAt: [-1, 5, 4.2], earRot: [18, 0, 46],
   },
 };
-function snout(k: Kit, name: string, m: Muzzle, col: { coat: Paint; dark: number; ear: number; mouth?: number }, open: number, ears: number, base: NodeOpts & { res: number; soft: number }): void {
+export function snout(k: Kit, name: string, m: Muzzle, col: { coat: Paint; dark: number; ear: number; mouth?: number }, open: number, ears: number, base: NodeOpts & { res: number; soft: number }): void {
   const n = (q: string) => `${name}.${q}`, mouth = col.mouth ?? 0x8a2632, skull = new Strand(m.skull, 1), last = m.skull[m.skull.length - 1], under = m.skull[m.skull.length - 2], lip = under[1] - under[3] + 0.4;
   k.clay(n('head'), { ...base, parent: n('poll') }, (c) => {
     put(c, skull, col.coat, 0, undefined, { cap: [0, m.cap ?? 0] });
@@ -353,42 +354,46 @@ const LION_HEAD: Muzzle = {
   jaw: [[4, -6.6, 2.6, 4.4, 6.2], [12, -7, 2, 4.2, 5.6], [18, -6.8, 1.8, 4.6, 5.2], [21.8, -6.4, 1.4, 4.2, 4.4]], hinge: [5, -6], cap: 1.2,
   eye: [[7.8, 6.2], [15.4, 1.8], [10.4, 1.8]], nose: 21.4, snub: [3.2, 1.4], teeth: [14, 23.4, 3, 3.4], ear: [[-3.4, -2], [3, -2], [4.2, 2], [2.4, 5.6], [-1, 6.2], [-3.8, 3]], earAt: [-1, 7.6, 7], earRot: [36, 0, 8],
 };
+/** Per tier, from the shoulders to the face: place on the neck, then for every lock degrees round from the crest, length, thickness, sideways sweep, curl. */
+const MANE: readonly (readonly [number, readonly (readonly [number, number, number, number, number])[]])[] = [
+  [0.04, [[4, 17, 4.8, 0.05, 0.8], [44, 21, 5.4, 0.1, 0], [82, 25, 5.8, 0.02, 0.7], [118, 18, 5, 0.12, 0], [150, 20, 5.4, 0, 1], [180, 15, 4.6, 0, 0.8]]],
+  [0.52, [[22, 19, 4.8, 0.1, 0.9], [62, 23, 5.4, 0.16, 0], [98, 17, 5, 0.04, 0.8], [134, 23, 5.4, 0.1, 0], [168, 18, 4.8, 0, 1]]],
+  [1.06, [[0, 13, 4, 0, 0.8], [38, 18, 4.6, 0.14, 0], [76, 22, 5, 0.1, 0.6], [112, 16, 4.6, 0.16, 0], [148, 19, 4.8, 0.04, 1], [180, 12, 4, 0, 0]]],
+];
 export function lion(k: Kit, name: string, o: LionOpts = {}): void {
   const { pose = 'stand', coat = 0xe05a32, mane = [0x7a1f24, 0xc43c28], ...node } = o, p = LION_POSES[pose], f = LION, n = (q: string) => `${name}.${q}`, base = { group: node.group ?? name, res: 2, soft: 0.7 };
   const S = body(k, name, f, p, { paint: coat, dark: mix(coat, DARK, 0.7), res: 1.1, loose: pose === 'walk' }, node);
   snout(k, name, LION_HEAD, { coat, dark: mane[0], ear: coat }, p.jaw, p.ears ?? 0, base);
-  // The mane: a dark mass, and over it four tiers of heavy locks combed away from the face, each hooked like a comma.
-  k.clay(n('mane'), { ...base, parent: n('nape'), res: 1.3 }, (c) => c.soft(0.5, () => {
-    const line = (t: number): P2 => (t < 0.5 ? polar(p.neck[0], f.neck * t) : add(polar(p.neck[0], f.neck * 0.5), polar(p.neck[1], f.neck * (t - 0.5)))), way = (t: number) => lerp(p.neck[0], p.neck[1], clamp(t));
-    const high = (t: number) => lerp(13.5, 10, t), low = (t: number) => lerp(17.5, 10.5, t), wide = (t: number) => lerp(16, 9.6, Math.min(1, t * 1.2));
-    put(c, new Strand([-0.1, 0.25, 0.6, 1.05].map((t) => [...line(t), high(t), low(t), wide(t)])), mane[0]);
-    for (const [j, t] of [0, 0.36, 0.72, 1.08].entries()) for (let i = 0, N = 9; i < N; i++) {
-      const w = ((i + (j % 2) * 0.5) / N) * Math.PI * 2, C = Math.cos(w), Z = Math.sin(w), up = polar(way(t) + 90, 1), ahead = polar(way(t), 1), at = line(t), L = (C < -0.6 ? 16 : 15) - j, r = 5.2 - j * 0.4, side = Z > 0.01 ? 1 : Z < -0.01 ? -1 : i % 2 ? 1 : -1;
+  // The mane: a dark mass, and over it three tiers of heavy locks swept back from the face. No two are alike, and those that reach the outline curl.
+  const line = (t: number): P2 => (t < 0.5 ? polar(p.neck[0], f.neck * t) : add(polar(p.neck[0], f.neck * 0.5), polar(p.neck[1], f.neck * (t - 0.5)))), way = (t: number) => lerp(p.neck[0], p.neck[1], clamp(t));
+  const high = (t: number) => lerp(13.5, 10, t), low = (t: number) => lerp(17.5, 10.5, t), wide = (t: number) => lerp(16, 9.6, Math.min(1, t * 1.2));
+  k.clay(n('mane'), { ...base, parent: n('nape'), res: 1.2 }, (c) => put(c, new Strand([-0.45, -0.1, 0.25, 0.6, 1.05].map((t) => [...line(t), high(t) + 1.6, low(Math.max(0, t)), Math.min(16, wide(t)) + 0.8])), mane[0]));
+  // Neighbours belong to different parts, so that ink runs between them; every third is a shade deeper.
+  for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, parent: n('mane'), res: 0.85 }, (c) => MANE.forEach(([t, locks], j) => {
+    for (const s of [1, -1]) locks.forEach(([w0, L, r, sweep, curl], i) => {
+      const mid = w0 < 10 || w0 > 175;
+      if ((mid && s < 0) || (i + j * 2) % 3 !== part) return;
+      // The two halves differ a little; a lock on the middle line is made once.
+      const w = (w0 + (mid || s > 0 ? 0 : [9, -8, 7][j])) * RAD, C = Math.cos(w), Z = Math.sin(w) * s, up = polar(way(t) + 90, 1), ahead = polar(way(t), 1), at = line(t), side = Z < 0 ? -1 : 1, lift = (i % 2) * 1.8 + j * 0.6;
       // back along the neck, round it (downward), out from it
       const q = (b: number, d: number, o: number): V3 => {
-        const T = t - b * L / f.neck, R = (C > 0 ? high(T) : low(T)) + o, x = C * R - Math.abs(Z) * d * L, z = Z * (wide(T) + o) + side * Math.max(0, C) * d * L;
-        return [at[0] - ahead[0] * b * L + up[0] * x, Math.max(4 + r * 0.5 - S.nape[1], at[1] - ahead[1] * b * L + up[1] * x), z];
+        const u = t - (b * L) / f.neck, R = (C > 0 ? high(u) : low(u)) + o + lift, x = C * R - Math.abs(Z) * d * L, z = Z * (wide(u) + o + lift) + side * Math.max(0, C) * d * L;
+        return [at[0] - ahead[0] * b * L + up[0] * x, Math.max(3 + r * 0.6 - S.nape[1], at[1] - ahead[1] * b * L + up[1] * x), z];
       };
-      const Q = [q(-0.12, 0, -1.5), q(0.3, -0.08, 1.2), q(0.74, -0.02, 2.2), q(1.06, 0.14, 2.6), q(1.3, 0.4, 3.4)], a = q(0.5, 0, 0), b = q(0.5, 0.2, 0), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      // Its lower edge is cut dark, so that neighbours part like the locks of a woodcut.
-      const edge: Paint = (x, y, z) => {
-        let best = 1e9, off = 0;
-        for (let m = 0; m < 4; m++) {
-          const A = Q[m], B = Q[m + 1], d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [x - A[0], y - A[1], z - A[2]], u = clamp((v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)), e = v.map((g, h) => g - d[h] * u), D = Math.hypot(...e);
-          if (D < best) { best = D; off = (e[0] * (b[0] - a[0]) + e[1] * (b[1] - a[1]) + e[2] * (b[2] - a[2])) / l; }
-        }
-        return off > r * 0.36 ? mane[0] : mane[1];
-      };
-      c.tube(Q, [r * 0.8, r, r * 0.88, r * 0.5, 0.05], edge);
-    }
+      // A curled tip turns up and over like a breaking wave.
+      const h = curl * 0.26 * L, Q = [q(-0.1, 0, -2.5), q(0.3, sweep * 0.2, 1), q(0.68, sweep * 0.7, 1.6), ...(curl ? [q(0.98, sweep, 2.4), q(1.16, sweep, 2.4 + h * 0.6), q(1.12, sweep, 2.4 + h * 1.3), q(0.92, sweep, 2.4 + h * 1.5)] : [q(1, sweep * 1.3, 1.6), q(1.28, sweep * 2.2, 1)])];
+      c.tube(Q, curl ? [r * 0.6, r, r * 0.86, r * 0.62, r * 0.48, r * 0.3, 0.05] : [r * 0.6, r, r * 0.86, r * 0.5, 0.05], part === 1 ? mix(mane[1], mane[0], 0.42) : mane[1]);
+    });
   }));
   k.clay(n('tail'), { ...base, parent: n('tailroot'), res: 1.2 }, (c) => {
     let q: P2 = [0, 0];
     const rows: number[][] = [[...polar(p.tail[0], -5), 3.6, 3.6]];
     p.tail.forEach((a, i) => { q = add(q, polar(a, 14)); const r = [3, 2.4, 2, 1.8, 1.6][i]; rows.push([...q, r, r]); });
     put(c, new Strand(rows), coat);
-    const e = p.tail[4];
-    for (const [d, l, w] of [[-26, 13, 1], [6, 18, 1], [36, 14, 0]]) { const m = polar(e + d * 0.6, l * 0.5), z = polar(e + d + 30, l * 0.55); lock(c, [q[0], q[1], 0], [q[0] + m[0] + z[0], q[1] + m[1] + z[1], d * 0.06], 3.2, mane[w], polar(e + d - 60, 2), 0.9); }
+    // The tuft: one flame that curls over, with a short lick beside it.
+    const flame = (turn: readonly number[], l: number, r: readonly number[], w: number) => { let g = q; const Q: V3[] = [[q[0], q[1], 0]]; for (const d of turn) { g = add(g, polar(p.tail[4] + d, l)); Q.push([g[0], g[1], 0]); } c.tube(Q, r, mane[w], 0.85); };
+    flame([-40, 0, 62, 138, 214], 5.4, [1.8, 4, 4.4, 3.2, 1.8, 0.1], 1);
+    flame([-70, -30, 14], 5, [1.6, 2.8, 2, 0.1], 1);
   });
 }
 
@@ -413,6 +418,8 @@ export function moveLion(r: Rig, name: string, t: number, o: { pose?: LionPose; 
     lag = 1.4 * wave(u, 3, -0.25);
   }
   r.turn(n('jaw'), 0, 0, p.jaw * jaw); r.turn(n('mane'), 0, 0, lag);
+  // The locks follow one after the other.
+  for (const i of [1, 2, 3]) r.turn(n(`mane${i}`), 0, 0, lag * 0.25 * i + 0.8 * wave(u, 2, i * 0.13));
   for (const id of ['r', 'l']) r.turn(n(`ear${id}`), 0, 0, -lag * 3);
   const a = p.tail[1] * RAD;
   r.turn(n('tailroot'), swish * Math.sin(a), -swish * Math.cos(a), 0);
