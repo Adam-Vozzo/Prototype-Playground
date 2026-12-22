@@ -1,57 +1,89 @@
-# Arcana: how the worlds look and how to build them
+# Arcana: how the card worlds look, and how to build them
 
-> **Superseded.** The owner tried this voxel look and turned it down: it isn't what they mean by sprite
-> stacking. Kept only as a record until the new direction is agreed. Don't build new cards from it.
+The owner has approved this look. `cards/scenes/swords-12.ts` (Knight of Swords) is the reference for
+everything: open it, read it, and hold your card against it. A new card must look like the next page
+of the same book.
 
-This replaces every earlier note about cutting pictures out of scans. Nothing comes from the scans now.
-They are only references for what is on each card, where it sits and why it matters.
+## What the owner said (binding)
+- "I actually really liked the style of the sprite stacking." → pixel art with real depth.
+- "Take a look at the game Sable... use that as a bit of art direction and animation direction too."
+- "Make sure you don't project Sable's like environment onto all the cards... he looks like you're kind of putting him in the Sable Desert, which is not the idea."
+- "His face looks like kind of silly... a little bubbly and funny." "Make sure his armor and stuff matches the visual language of the [card]."
+- "Keep the motifs, but try to use like Sable's level of detail."
+- Earlier: "polished and expensive and pristine"; cohesive models with proper depth; never "janky", "cheap", "chopped together"; not "voxely".
+- "They have a lot of meaning embedded in them, in all the little details."
 
-## The look
-**A jeweller's miniature of Pamela Colman Smith's deck.** Every figure, animal, cloud and building is a
-fully modelled solid, cut into very fine voxels, lit like a small stage. You can turn it all the way round.
-Think carved ivory, enamel, lacquer and gold leaf. The owner's words: "polished, expensive, pristine",
-"cohesive models", "proper depth". What was rejected: "janky", "cheap", "chopped together", gaps when tilted.
+**So: the card gives you the place, the people, the clothes, the colours, the symbols and the composition.
+Sable gives you only the way of drawing: flat colour, hard light, thin lines, few marks, held poses.**
 
-- **Shapes:** elegant and simplified. Long clean curves, clear silhouettes, large folds that read from afar,
-  few small details but each one crisp and deliberate. Nothing lumpy, blobby or made of visible balls and sticks.
-  Melt muscles and joints together with `soft`. Break up every big plain area with form, trim or pattern.
-- **Colour:** two or three rich main colours per object plus gold or bone. Jewel tones, slightly muted. Take them
-  from `R` in `engine/color.ts` (index 2 is the main tone). Colour on the model is flat or gently varied; light does
-  the shading, so never paint shadows. No pure white or black, no neon, no random noise speckle.
-- **Trim:** hems, borders, buckles, crowns, harness in real `metal` gold. That's where "expensive" comes from.
-- **Faces:** calm, a little stylised, like porcelain dolls or netsuke. Head about 1/7 of the height. A modelled brow,
-  nose, cheeks, lips and chin. Eyes are small painted almonds with a dark lash line, never big round cartoon eyes.
-- **Meaning first:** every symbol on the card must be there and be readable. You may redraw it more beautifully.
+## The look in ten rules
+1. **Match the card at a glance.** Same crop, same horizon height, same size and place of the figure, same sky
+   colour, same gesture. Someone who owns the deck must name it in one second from a thumbnail. Compare with the scan on
+   every single iteration: this is the mistake everyone makes. (The Knight first had twice the ground the card has, and read as a desert.)
+2. **Every motif present and readable**, but redrawn as simply as it can be. If a symbol is too small to
+   read at card size, make it bigger or fewer (the Knight's surcoat has three birds, not twenty).
+3. **Big flat planes.** A shape gets its form from a few broad facets and two tones, not from bumps. Prefer
+   `plate`, `profile`, `prism` and `facet`ed sheets to balls and soft blobs. Hard folds, crisp corners, long tapering curves.
+4. **One or two marks per shape, then stop.** Three dark flutes make a shoulder plate. If it looks busy, delete.
+5. **Two flat tones.** The engine lights everything lit / shaded with a hard edge. Never paint shading, gradients, texture or noise.
+   Painted patches are fine when they are *things* (a stripe, a patch of grass, a pattern).
+6. **Nothing cute.** No round eyes, button noses, big heads, chubby hands or smiles drawn as curves. Faces are adult, calm or stern, made
+   of a few planes with a dark stroke for the brow, a slit for the eye, a short stroke for the mouth. Use `models/people.ts`.
+7. **Colour from the card**, slightly richer and cleaner: 5–7 main colours per scene, big areas calm, one strong accent. Shadows go to
+   plum/indigo by themselves. No pure black or white, no neon, no brown mud.
+8. **Real depth.** Everything is a solid in space with nothing missing behind it: it is seen from ±28° as a card, and from
+   ±40° inside. Stage things at clearly different depths (something near, the figure, a middle ground, a far ground, sky). One thing may break
+   the frame (`pop: true`), if it stands in front of the card plane in every pose.
+9. **The world goes on.** On a tall phone people see far above and below the card's picture, and they can look around. Fill it with more of the same place,
+   never an edge, a floating slab or an empty void.
+10. **Tidy.** No speckle, stray pixels, z-fighting, gaps at joints, floating or intersecting things, or lines in the middle of a surface.
 
-## Scale
-1 unit ≈ 1.45 cm. A grown person is **120 units** tall, a horse 110 at the withers. The card window is 208 wide,
-341 tall at z = 0 (366 tall for numbered minors). Scenes scale models to fit their composition.
-+x right, +y up, +z toward the viewer. A model stands on y = 0, centred on x = z = 0, and **faces +z** (animals face **+x**).
+## Animation
+- `k.hold(n)` with about 8 drawings a second (loop 6 s → 48) and `held(t, n)` for people, animals and cloth. World, camera, water, clouds
+  and dust move on smooth `t`. That contrast is the style.
+- **One main action per card** that embodies its meaning, with a wind-up, a fast part and a long hold (`keys()`). Then two or three quiet
+  secondary motions (cloth, breath, leaves). Then stillness. Calm cards are calm: slow, heavy, few moves.
+- Poses first: every held drawing should be a good drawing. Big arcs, clear silhouettes. Overlap: head after chest, cloth after body.
+- The loop closes perfectly: only whole numbers of cycles in `tick`, `wave.cycles`, scroll `laps`. Loops are 6–12 s.
+- The first moment (t = 0) and most of the loop keep the pose printed on the card.
+- Nothing flashes more than three times a second.
 
-## Tools
-- `engine/clay.ts` is the sculpting kit (read its header and method comments, they are the manual): `ball limb tube box lathe
-  prism ring hill sheet shape`, with `soft cut tint metal gloss glow at mirror`. Paint can be a colour or a function
-  of position, so patterns, stripes and embroidery are painted in the paint function. `sheet` is for cloth, wings, petals, scrolls.
-- `engine/kit.ts`: `k.clay(name, { at, rot, parent, res, soft, crisp, wave, ... }, c => …)` makes a part, `k.pivot` a joint,
-  `k.copy` a cheap repeat, `k.land` ground, `k.water`, `k.particles`, `k.lamp`, `k.sky`, `k.light`.
-  Animation happens in `tick(r, t)`, t = 0…1, and **must close perfectly**: only whole numbers of cycles.
-- A model file is `src/prototypes/arcana/models/<name>.ts`. It exports a function that adds the model to a Kit under a
-  name prefix (`horse(k, 'h', opts)`), an animate function for `tick` (`rideHorse(r, 'h', t, …)`) and a `studio` scene for the turntable.
-  Pure code only (it runs in a worker): no DOM, no three.js.
-- Joints: hide the seam. Overlap parts well past the joint with a ball at the pivot, same colour on both sides, and give
-  all parts of one creature the same `group` so no line is drawn between them. Check the extremes of every movement.
-- `wave` bends a part along its length (tails, manes, plumes, capes, flags). It is the cheapest beautiful motion there is.
+## Scale and frame
+1 unit ≈ 1.45 cm: a grown person is **120 units**, a horse 110 at the withers. Scenes scale models to fit their composition (the Knight's horse is ×1.42).
++x right, +y up, +z toward the viewer. The card window is **208 wide at z = 0, y from 0 to 341** (366 for the numbered minors 2–10, which have no title). The
+card's eye is 760 units in front, at the window's middle. Models stand on y = 0 and face **+z**; animals face **+x**.
+`k.tilt(0–8)` tips the scene toward the viewer: 0–2 for a low heroic horizon, more to show ground. `k.world({ eye, at, fit, yaw, pitch })` is the camera inside: `fit` is what must stay on screen,
+so choose it for a phone (tall and narrow) first and check wide after.
+
+## Tools (their header comments are the manual; read them)
+- `engine/clay.ts` sculpting · `engine/kit.ts` scenes, light, land, water, particles, trails, animation helpers · `engine/color.ts` colour and loopable noise.
+- `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `horse.ts`, `beasts.ts`, `nature.ts` (clouds, land forms, plants),
+  `places.ts` (architecture, furniture, boats), `regalia.ts` (suit emblems, crowns, instruments, flags). **Use them; don't re-model what exists.** Need a variant? Add an option to the
+  model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
+- Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
+- `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
+- `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows.
+- Light: one clear sun from the upper left or right. `tones`: day, gold, dusk, storm, night, hall. Lamps light in flat rings.
+- Distance: `fog` washes far land toward the sky. `land` for all ground; clay for things standing on it.
 
 ## Budgets
-Whole card ≤ 220k faces and ≤ 1.5 s to build. A hero figure 35–55k, horse 45–60k, a prop 2–8k, background things ≤ 5k each.
-The studio prints faces and milliseconds. Use `res` 1.6–2 for heroes and faces, 1–1.3 for props, 0.4–0.7 far away.
-Use `cull` for sides nobody sees, and `copy` for repeats. Finer light means more faces: `soft: 3, crisp: 0` on clouds and land.
+≤ 250k triangles for the whole card (the bench prints them; the Knight has 234k, including 20 trees and tufts), build ≤ 4 s on this machine. Flat faces are
+nearly free since the mesher merges them; curved, wavy or finely painted ones cost. `res`: 1.6–2.6 for heads and hands, 1–1.6 for
+bodies, 0.5–1 for props, 0.25–0.5 for sheets, clouds and far things. Use `k.copy` for repeats and `back: false` for things nobody can walk around.
 
-## Checking your work (required)
-`node tools/arcana/studio.mjs src/prototypes/arcana/models/<name>.ts [--at x,y,z --fit w,h --views yaw:pitch,… --cell WxH --zoom 1 --cols n --motion n] --out <png>`
-renders a turntable (the bench server on port 5199 is already running; don't restart it). `--motion 8` gives a strip through the loop
-seen from the first view. **Look at the image with Read every time** and compare with the reference card in
-`a scan of the original card` for design and with the world's best miniatures for quality.
-Iterate at least five or six times: silhouette first (does it read in one second?), then proportions, then form, then trim, then motion.
-Zoom in on heads and hands. Be your own harshest critic; "good for voxels" is not the bar.
-Run `npx tsc --noEmit` before handing in. Don't touch files you don't own. Don't commit. The machine has 4 cores shared by several people.
+## Checking your work
+The bench server runs on port 5199. Don't restart it. `S=/tmp/claude-0/s/716536962901/scratchpad`
+- **A card:** `$S/rev.sh <id> [t0 t1 t2 t3]` → `$S/shots/<id>.png`, about 6 s: the original scan, the card at four moments, two tilts, the phone world, looking left and right, the wide
+  world and a close-up. Look at it with Read **every time**. Exact frames: `node $S/peek.mjs <id> <out prefix> spec…` (`c:t[:yaw:pitch]` card, `w:W:H:t[:lookx:looky]` world).
+- **A model:** `$S/st.sh src/prototypes/arcana/models/<file>.ts --name <exported studio> --at x,y,z --fit w,h --views yaw:pitch,… --cell 460x460 --zoom 2 [--motion 8] --out $S/shots/<name>.png`.
+- **The loop:** `$S/go.sh <id> --only world` prints a warning if the seam jumps.
+- **The scan, full size:** `$S/ref/png/<id>.png`. Crop and enlarge it to see what is really there (`$S/venv/bin/python` has Pillow).
+- `npx tsc --noEmit` must be clean for your files.
+
+Expect 6–10 rounds per card: composition against the scan first, then silhouettes, then colour, then motifs, then motion, then the world beyond the frame. Zoom in on faces and hands.
+Be your own harshest critic. The question is never "is it done" but "would someone pay for this deck because of this card".
+
+## House rules
+Pure code in models and scenes (they run in a worker): no DOM, no three.js. Compact, readable TypeScript in the style of the files around you, with short comments that say why.
+Only touch files you own. Don't commit or push. Temporary files go in your own folder in the scratchpad. Four cores are shared by everyone: one render at a time each, the scripts queue for you. Never stop
+servers or browsers you didn't start. Everybody on the cards is dressed, in simple draped cloth where the 1909 drawing has them unclothed (Lovers, Devil, Star, Sun, Judgement, World).

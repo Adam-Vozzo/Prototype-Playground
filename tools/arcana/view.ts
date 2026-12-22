@@ -1,7 +1,7 @@
 // Dev-only bench used by shot.mjs. Not part of the site build.
 import { LinearFilter, NearestFilter, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type Diorama } from '../../src/prototypes/arcana/contracts';
-import { buildHere, loadDiorama } from '../../src/prototypes/arcana/engine/diorama';
+import { buildHere, loadDiorama, meshReady } from '../../src/prototypes/arcana/engine/diorama';
 
 const canvas = document.createElement('canvas');
 document.body.append(canvas);
@@ -67,4 +67,4 @@ const bench = {
     return step(0) - Math.max(...[1, 2, 4, 6, 7].map((i) => step(i / 8)));
   },
 };
-Object.assign(window, { bench, ready: true });
+void meshReady.then(() => Object.assign(window, { bench, ready: true }));

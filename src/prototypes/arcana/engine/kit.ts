@@ -4,7 +4,7 @@
  * thread: t runs 0 → 1 over one loop and everything must match at the ends.
  */
 import type { SoundscapeRecipe } from '../contracts';
-import { meshGrid, type SurfaceMesh } from './mesh';
+import { meshGrid, slim, type SurfaceMesh } from './mesh';
 import { Clay, type V3 } from './clay';
 
 /** Travelling wave along a part (cloth, hair, flags, grass, wings of flame). */
@@ -49,10 +49,8 @@ export interface SkySpec {
   /** 0–1 how many stars. */
   stars?: number;
   starColor?: number;
-  /** Sun or moon in the sky, with a halo and fine engraved rays. */
+  /** Sun or moon in the sky, with flat rings of light and cut-paper rays. */
   disc?: { dir: V3; size: number; color: number; halo?: number; rays?: number; power?: number; turns?: number };
-  /** Painted clouds behind everything, lit by the sun. cover 0–1, scale = detail, drift per loop. */
-  clouds?: { cover: number; light: number; dark: number; scale?: number; drift?: number; from?: number; to?: number };
 }
 export interface LightSpec {
   /** Direction the light comes FROM. */
@@ -100,15 +98,15 @@ export interface LandData { rect: LandSpec['rect']; scroll: [number, number]; nx
 export interface WaterSpec {
   y: number;
   rect: [number, number, number, number]; // x0 z0 x1 z1
-  /** deep, shallow, foam */
+  /** Body, broad lighter patches and strokes, foam. Three flat colours, not too far apart. */
   colors: [number, number, number];
-  /** Wavelets travelled per half loop, x and z. */
+  /** How far the drawn strokes drift in their life, x and z, in stroke lengths. */
   flow?: [number, number];
-  /** Size of the wavelets. */
+  /** Size of the wavelets (default 6): 3 a pond, 6 a river, 12 open sea. */
   scale?: number;
-  /** Height of the swell in voxels. */
+  /** Height of the slow swell in units. */
   swell?: number;
-  /** How strongly it mirrors the sky, 0–1. */
+  /** How many strokes are foam, 0–1. */
   shine?: number;
   ripples?: [number, number][]; // x,z centres of expanding rings
 }
@@ -206,7 +204,8 @@ export class Kit {
     const g = c.bake(res);
     let mesh = -1;
     if (g) {
-      const m = meshGrid(g, soft, back);
+      // A sixth of an art pixel, less where the part bends.
+      const m = slim(meshGrid(g, soft, back), Math.min(0.4, (0.13 * res) / size) * (o.wave ? 0.4 : 1), Math.max(g.nx, g.ny, g.nz));
       this.data.faces += m.count;
       mesh = this.data.meshes.push(m) - 1;
     }

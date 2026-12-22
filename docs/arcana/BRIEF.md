@@ -13,14 +13,12 @@ sound → come back out.
 1. *Outside the cards* is dark, high-resolution and quiet: a midnight planetarium. Ink-blue black,
    aged gold line-work like an engraved star atlas, bone white, one accent of oxidised verdigris.
    Real constellations drawn in fine gold lines. No purple-pink "AI galaxy" gradients.
-2. *Inside the cards* is a jeweller's miniature of Pamela Colman Smith's deck: fully modelled solids in
-   very fine voxels, lit like a small stage, one shared style for all 78. See `STYLE.md`.
+2. *Inside the cards* is pixel art with real depth: solid models drawn in two flat tones with thin lines and few
+   marks, moving in held poses, set in each card's own Rider-Waite world. One shared style for all 78. See `STYLE.md`.
 
 **The motifs must survive, the drawing may change (owner's rule).** Every symbol on the 1909 card has a
 meaning, so each one is present and readable, in a composition that still says "that card" at a glance.
-How it is modelled, coloured and lit is ours, and should be finer than the print. The owner rejected cut-out
-scan layers as "janky" and "chopped together"; the bar is "polished, expensive, pristine".
-The children in The Sun and Judgement wear a simple cloth.
+The bar is "polished, expensive, pristine".
 
 **Palette outside:** ink `#070a14`, deep `#0d1526`, gold `#c9a35a`, pale gold `#ecd9a6`,
 bone `#efe6d2`, verdigris `#5fa394`, oxblood `#7a2430`.

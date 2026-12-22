@@ -1,4 +1,8 @@
+import { MeshoptSimplifier as Slim } from 'meshoptimizer/simplifier';
 import type { Grid } from './clay';
+
+/** The simplifier is a small wasm module: wait for this before building. */
+export const meshReady = Slim.ready;
 
 /**
  * A drawn surface. Vertices are shared only between faces of the same colour, so colour stays flat to
@@ -147,4 +151,22 @@ export function meshGrid(g: Grid, soft = 1, back = true): SurfaceMesh {
     }
   }
   return { count: pen.i / 3, pos: pen.pos.slice(0, pen.v * 4), color: pen.color.slice(0, pen.v * 4), normal: pen.normal.slice(0, pen.v * 4), index: pen.index.slice(0, pen.i), bounds: B };
+}
+
+/**
+ * The same skin with as few triangles as will do: flat stretches become a handful, curves and colour
+ * edges stay. error = how far the surface may move, in cells; size = its width in cells.
+ */
+export function slim(m: SurfaceMesh, error: number, size: number): SurfaceMesh {
+  if (m.count < 60) return m;
+  const n = m.pos.length / 4, pos = new Float32Array(n * 3), nor = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    for (let a = 0; a < 3; a++) { pos[i * 3 + a] = m.pos[i * 4 + a] / 16; nor[i * 4 + a] = m.normal[i * 4 + a] / 127; }
+    nor[i * 4 + 3] = m.normal[i * 4 + 3] / 127;
+  }
+  // A surface may turn about as much as it may move, or the edge of the shade would wander.
+  const w = (error * 7) / size, [index] = Slim.simplifyWithAttributes(m.index, pos, 3, nor, 4, [w, w, w, w * 0.4], null, 0, error, ['ErrorAbsolute']);
+  const [map, count] = Slim.compactMesh(index), out = { pos: new Int16Array(count * 4), color: new Uint8Array(count * 4), normal: new Int8Array(count * 4) };
+  for (let i = 0; i < n; i++) if (map[i] !== 0xffffffff) for (const k of ['pos', 'color', 'normal'] as const) for (let a = 0; a < 4; a++) out[k][map[i] * 4 + a] = m[k][i * 4 + a];
+  return { ...out, count: index.length / 3, index, bounds: m.bounds };
 }

@@ -11,6 +11,7 @@ import {
 import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type Diorama, type LoadDiorama } from '../contracts';
 import { Kit, TONES, type SceneData, type SceneDef } from './kit';
 import type { SurfaceMesh } from './mesh';
+export { meshReady } from './mesh';
 import { depthFrag, fsVert, inkFrag, landFrag, landVert, moteFrag, moteVert, partFrag, partVert, skyFrag, trailFrag, trailVert, waterFrag, waterVert } from './shaders';
 
 type U = Record<string, IUniform>;
@@ -146,8 +147,8 @@ export class CardDiorama implements Diorama {
       g.setAttribute('corner', new BufferAttribute(new Float32Array(pts), 2));
       g.setIndex(ix);
       const m = new Mesh(g, mat(waterVert, waterFrag, {
-        ...this.u, uRect: { value: new Vector4(...w.rect) }, uY: { value: w.y }, uSwell: { value: w.swell ?? 0 }, uScale: { value: w.scale ?? 6 }, uCol: { value: w.colors.map(rgb) }, uShine: { value: w.shine ?? 0.9 },
-        uFlow: { value: new Vector2(...(w.flow ?? [0.8, 0.5])) },
+        ...this.u, uRect: { value: new Vector4(...w.rect) }, uY: { value: w.y }, uSwell: { value: w.swell ?? 0 }, uScale: { value: w.scale ?? 6 }, uCol: { value: w.colors.map(rgb) }, uShine: { value: w.shine ?? 0.3 },
+        uHold: { value: d.hold }, uFlow: { value: new Vector2(...(w.flow ?? [0.3, 0])) },
         uRip: { value: Array.from({ length: 4 }, (_, i) => new Vector2(...(w.ripples?.[i] ?? [0, 0]))) }, uRips: { value: Math.min(4, w.ripples?.length ?? 0) },
       }, { side: DoubleSide }));
       m.frustumCulled = false;
@@ -156,11 +157,10 @@ export class CardDiorama implements Diorama {
     }
     for (const p of d.particles) this.addParticles(p);
     for (const t of d.trails) this.addTrail(t);
-    const s = d.sky, D = s.disc, c = s.clouds, dir = v3(D?.dir).normalize();
+    const s = d.sky, D = s.disc, dir = v3(D?.dir).normalize();
     this.sky = new Mesh(quad, mat(fsVert, skyFrag, {
       ...this.u, uInvPV: { value: new Matrix4() }, uStars: { value: s.stars ?? 0 }, uStarC: { value: rgb(s.starColor ?? 0xfff6da) }, uRes: { value: new Vector2() },
       uDisc: { value: new Vector4(dir.x, dir.y, dir.z, D?.size ?? 0) }, uDiscC: { value: rgb(D?.color ?? 0) }, uRays: { value: new Vector4(D?.rays ?? 0, D?.power ?? 0.16, D?.turns ?? 0, D?.halo ?? 0.6) },
-      uCloud: { value: new Vector4(c?.cover ?? 0, c?.scale ?? 3, c?.drift ?? 1, c ? 1 : 0) }, uCloudL: { value: rgb(c?.light ?? 0) }, uCloudD: { value: rgb(c?.dark ?? 0) }, uCloudY: { value: new Vector2(c?.from ?? 0, c?.to ?? 1.2) },
     }, { depthWrite: false, depthFunc: LessEqualDepth }));
     this.sky.frustumCulled = false;
     // Last, and only where nothing stands in front of it: it is the costliest shader here.
@@ -418,7 +418,7 @@ export const loadDiorama: LoadDiorama = async (id) => {
   return new CardDiorama(id, data, def, { w: WINDOW_VOXELS, h: height(id) });
 };
 
-/** Build a scene right here, without the worker. For the studio bench. */
+/** Build a scene right here, without the worker. For the studio bench. Await `meshReady` first. */
 export function buildHere(def: SceneDef, id: CardId = 'major-00'): CardDiorama {
   const k = new Kit();
   def.build(k);

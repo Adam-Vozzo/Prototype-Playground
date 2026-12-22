@@ -259,52 +259,49 @@ uniform vec3 cameraPosition;
 ${lighting}
 uniform vec3 uCol[3]; // deep, shallow, foam
 uniform vec2 uFlow;
-uniform float uScale, uT, uShine;
+uniform float uScale, uT, uHold, uShine;
 uniform vec2 uRip[4];
 uniform int uRips;
 in vec3 vWorld;
 in float vDepth;
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oInfo;
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
 }
-/** Wavelet height; two copies half a loop apart are cross-faded so the flow never jumps. */
-float waves(vec2 c) {
-  float s = 0.0;
-  for (int k = 0; k < 2; k++) {
-    float p = fract(uT * 2.0 + float(k) * 0.5), w = 1.0 - abs(p * 2.0 - 1.0);
-    vec2 q = c / vec2(uScale * 2.2, uScale) + uFlow * (p - 0.5) + float(k) * 17.3;
-    s += w * (vn(q) * 0.62 + vn(q * 2.3 + 9.0 - uFlow.yx * (p - 0.5)) * 0.38);
-  }
-  for (int i = 0; i < uRips; i++) {
-    float r = length((c - uRip[i]) * vec2(1.0, 1.3));
-    s += 0.5 * sin(r * 0.5 - 6.2831853 * uT * 4.0) * exp(-r * 0.04);
-  }
-  return s;
-}
+/** Drawn water: a flat colour, broad lighter patches, and wave strokes that stretch out and shrink away. */
 void main() {
   clipWindow(0.0, vWorld.z);
-  vec2 c = floor(vWorld.xz * 1.0) + 0.5;
-  float e = 0.8, h = waves(c), hx = waves(c + vec2(e, 0.0)), hz = waves(c + vec2(0.0, e));
-  vec3 n = normalize(vec3((h - hx) * 1.1, 1.0, (h - hz) * 1.1)), v = normalize(cameraPosition - vWorld);
-  float fres = 0.10 + 0.90 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-  vec3 r = reflect(-v, n); r.y = abs(r.y);
-  float lit = sunlit(vec3(c.x, vWorld.y, c.y), vec3(0.0, 1.0, 0.0)).x;
-  vec3 body = mix(uCol[0], uCol[1], smoothstep(0.25, 0.85, h)) * mix(uTone[1], vec3(1.0), lit);
-  float s = max(dot(r, uSun), 0.0);
-  vec3 col = mix(body, skyAt(r.y) * 1.05, clamp(fres * uShine, 0.0, 0.92)) + step(0.985, s) * lit;
-  col = mix(col, uCol[2], smoothstep(0.80, 0.90, h) * 0.55);
-  for (int i = 0; i < uLamps; i++) {
-    vec3 t = uLampP[i].xyz - vWorld;
-    float k = clamp(1.0 - length(t) / uLampP[i].w, 0.0, 1.0);
-    col += uLampC[i].rgb * uLampC[i].w * (k * k * 0.35 + pow(max(dot(r, normalize(t)), 0.0), 24.0) * k * 1.4);
+  vec2 c = vWorld.xz;
+  float t = uHold > 0.0 ? floor(uT * uHold + 0.001) / uHold : uT, a = 6.2831853 * uT, px = max(fwidth(c.y), 0.001);
+  bool pale = vn((c + vec2(sin(a), cos(a)) * uScale * 1.6) / vec2(uScale * 30.0, uScale * 9.0)) > 0.6;
+  vec3 col = pale ? uCol[1] : uCol[0];
+  // Rows of strokes, spaced out with distance so they never crowd into noise.
+  float level = max(0.0, ceil(log2(px * 6.0 / (uScale * 2.2)))), S = uScale * 2.2 * exp2(level);
+  for (int k = 0; k < 2; k++) {
+    float f = float(k), row = floor(c.y / S + f * 0.5), y = fract(c.y / S + f * 0.5) - 0.5, X = c.x / (S * 5.0) + h2(vec2(row, level + f * 9.0)) * 7.0, id = floor(X);
+    float r = h2(vec2(id, row) + level * 13.0 + f * 31.0), q = h2(vec2(row, id) + 5.0 + f), life = fract(t * (1.0 + floor(q * 2.0)) + r * 7.0), u = fract(X) - 0.5 - uFlow.x * (life - 0.5) * 0.4;
+    float len = 0.40 * sin(3.14159 * life) * (0.45 + 0.55 * r), at = (q - 0.5) * 0.3 + uFlow.y * (life - 0.5) * 0.5 + 0.10 * cos(u * 9.0);
+    if (r > 0.42 && abs(u) < len && abs(y - at) * S < max(px * 0.55, S * 0.06 * (1.0 - abs(u) / len))) col = fract(r * 17.0) < uShine ? uCol[2] : pale ? mix(uCol[1], uCol[2], 0.35) : uCol[1];
   }
-  float hot = clamp(dot(col, vec3(0.3, 0.5, 0.2)) - 1.05, 0.0, 1.0);
-  oColor = vec4(min(floor(fog(col, vDepth, vWorld.y) * 9.0 + bayer(gl_FragCoord.xy)) / 9.0, 1.0), 1.0);
-  oInfo = vec4(hot, 0.0, 0.0, 1.0);
+  // Rings spreading from where something touches the water.
+  for (int i = 0; i < uRips; i++) {
+    vec2 d = c - uRip[i];
+    float r = length(d);
+    for (int k = 0; k < 3; k++) {
+      float life = fract(t * 2.0 + float(k) / 3.0), R = uScale * (0.8 + 7.0 * life);
+      if (abs(r - R) < max(px * 0.6, uScale * 0.12 * (1.0 - life)) && fract(atan(d.y, d.x) * 1.114 + float(k) * 0.3) > life * 0.75) col = uCol[2];
+    }
+  }
+  col *= sunlit(vWorld, vec3(0.0, 1.0, 0.0)).x > 0.5 ? uTone[2] : uTone[1];
+  for (int i = 0; i < uLamps; i++) {
+    float k = clamp(1.0 - length(uLampP[i].xyz - vWorld) / uLampP[i].w, 0.0, 1.0) * uLampC[i].w;
+    col += (col + 0.05) * uLampC[i].rgb * floor(k * 3.0 + 0.5) / 3.0;
+  }
+  oColor = vec4(min(fog(col, vDepth, vWorld.y), 1.0), 1.0);
+  oInfo = vec4(0.0, 0.0, 0.0, 1.0);
 }`;
 
 export const moteVert = /* glsl */ `
@@ -378,19 +375,10 @@ uniform vec2 uRes;
 uniform vec4 uDisc;   // direction, angular radius (0 = none)
 uniform vec3 uDiscC;
 uniform vec4 uRays;   // count, strength, whole turns per loop, halo
-uniform vec4 uCloud;  // cover, scale, drift, on
-uniform vec3 uCloudL, uCloudD;
-uniform vec2 uCloudY; // elevations the clouds live between
 in vec2 vUv;
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oInfo;
 float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float vn(vec3 p) {
-  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-float fbm(vec3 p) { return vn(p) * 0.50 + vn(p * 2.03 + 7.0) * 0.27 + vn(p * 4.1 + 3.0) * 0.15 + vn(p * 8.3) * 0.08; }
 void main() {
   clipWindow(0.0, -1.0);
   vec4 f = uInvPV * vec4(gl_FragCoord.xy / uRes * 2.0 - 1.0, 1.0, 1.0);
@@ -414,33 +402,18 @@ void main() {
   }
   if (uDisc.w > 0.0) {
     float ca = dot(d, uDisc.xyz), an = acos(clamp(ca, -1.0, 1.0));
-    c += uDiscC * uRays.w * floor((exp(-max(an - uDisc.w, 0.0) * 5.5) * 0.55 + exp(-max(an - uDisc.w, 0.0) * 22.0) * 0.5) * 6.0 + dots) / 6.0;
+    // Flat rings of light round the disc.
+    float out1 = max(an - uDisc.w, 0.0) / uDisc.w;
+    c = mix(c, uDiscC, uRays.w * (out1 < 0.35 ? 0.62 : out1 < 0.95 ? 0.34 : out1 < 1.9 ? 0.15 : 0.0));
     if (uRays.x > 0.0) {
       vec3 X = normalize(cross(vec3(0.0, 1.0, 0.001), uDisc.xyz)), Y = cross(uDisc.xyz, X);
       float th = atan(dot(d, Y), dot(d, X)) / 6.2831853 + uRays.z * uT / uRays.x;
-      float r = abs(fract(th * uRays.x) - 0.5) * 2.0, alt = mod(floor(th * uRays.x), 2.0);
-      float line = smoothstep(0.62, 0.9, r) * mix(0.45, 1.0, alt) * smoothstep(uDisc.w * 1.12, uDisc.w * 1.5, an) * exp(-an * 1.3);
-      c += uDiscC * line * uRays.y;
+      // Cut-paper rays, long and short in turn.
+      float r = 1.0 - abs(fract(th * uRays.x) - 0.5) * 2.0, alt = mod(floor(th * uRays.x), 2.0), far = (an / uDisc.w - 1.25) / (alt > 0.5 ? 9.0 : 4.5);
+      if (far > 0.0 && far < 1.0 && r > (alt > 0.5 ? 0.45 + 0.1 * far : 0.55 + 0.4 * far)) c = mix(c, uDiscC, uRays.y);
     }
     float disc = step(an, uDisc.w);
     c = mix(c, uDiscC * (0.93 + 0.07 * ca), disc); glow = max(glow, disc * 0.3);
-  }
-  if (uCloud.w > 0.5) {
-    float band = smoothstep(uCloudY.x - 0.10, uCloudY.x + 0.10, d.y) * (1.0 - smoothstep(uCloudY.y - 0.15, uCloudY.y + 0.15, d.y));
-    if (band > 0.0) {
-      vec3 base = vec3(d.x, d.y * 2.1, d.z) * uCloud.y;
-      float a = 0.0, b = 0.0;
-      for (int k = 0; k < 2; k++) {
-        float p = fract(uT + float(k) * 0.5), w = 1.0 - abs(p * 2.0 - 1.0);
-        vec3 q = base + vec3((p - 0.5) * uCloud.z, 0.0, float(k) * 5.0);
-        q += (vn(q * 1.3) - 0.5) * 0.7;
-        a += w * fbm(q); b += w * fbm(q + vec3(uSun.x, uSun.y * 1.6, uSun.z) * 0.22);
-      }
-      float th = 1.0 - uCloud.x, m = step(th, a * band + (band - 1.0) * 0.2);
-      float li = clamp(0.5 + (a - b) * 5.0, 0.0, 1.0), thick = smoothstep(th, th + 0.35, a);
-      vec3 cc = mix(uCloudD, uCloudL, floor(li * (1.0 - thick * 0.35) * 2.0 + 0.5 + (dots - 0.5) * 0.3) / 2.0);
-      c = mix(c, cc, m); glow *= 1.0 - m;
-    }
   }
   oColor = vec4(min(c, 1.0), 1.0);
   oInfo = vec4(glow, 0.0, 0.0, 1.0);

@@ -445,7 +445,7 @@ export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { stri
 // ---- studio ------------------------------------------------------------------------------------------
 const stage = (k: Kit) => {
   k.world({ eye: [120, 100, 520], at: [6, 74, 0], fit: [220, 180] });
-  k.sky({ stops: [[-0.2, 0xb9c4c4], [0.02, 0xe4dcc8], [0.14, 0xb9ccd0], [0.34, 0x7fa9bf], [0.7, 0x44789a], [1, 0x2c5a80]], clouds: { cover: 0.5, light: 0xfbf0de, dark: 0x9aa9c0, scale: 2.4, from: 0, to: 0.8 } });
+  k.sky({ stops: [[-0.2, 0xb9c4c4], [0.02, 0xe4dcc8], [0.14, 0xb9ccd0], [0.34, 0x7fa9bf], [0.7, 0x44789a], [1, 0x2c5a80]] });
   k.light({ dir: [-0.35, 0.75, 0.6], tones: 'day', area: { r: 170, at: [0, 60, 0] }, fog: { color: 0xe4dcc8, near: 1000, far: 1900, max: 0.8 } });
   k.land({ rect: [-420, -420, 420, 420], cell: 10, texel: 1.5, color: (x, z) => mix(0xb89a6c, 0xd2b684, Math.round(noise(x / 34, z / 20) * 6) / 6) });
 };
