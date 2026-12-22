@@ -2,7 +2,7 @@
 // Several candidates are drawn as coarse cells, measured against the scene rules, and the best one wins.
 import { BIOME } from './biomes.ts';
 import { hash, hashText, noise, rng, type Rng } from './rng.ts';
-import { CELL as C, GH, GROW, GW, MATERIALS, bands, grid, type BiomeId, type Material, type Placed, type Recipe } from './world.ts';
+import { CELL as C, GH, GROW, GW, MATERIALS, bands, cuts, type BiomeId, type Material, type Placed, type Recipe } from './world.ts';
 
 const id = (m: Material) => MATERIALS.indexOf(m) + 1;
 
@@ -226,7 +226,8 @@ export function blank(biome: BiomeId, seed: string): Recipe {
     dress: 0,
     mass: bands(),
     reroll: bands(),
-    grow: Array.from({ length: GROW.length * 3 }, grid),
+    cut: cuts(),
+    grow: Array.from({ length: GROW.length * 3 }, () => new Int8Array(GW * GH)),
     pieces: [],
     strung: [],
     gone: [],
@@ -245,6 +246,18 @@ function season(r: Recipe, s: number) {
   m.overgrown = Math.max(0.05, Math.min(1, m.overgrown + R.range(-0.15, 0.2)));
   m.time = R.pick([m.time, m.time, m.time, 2, 0.15, 1.6]);
   if (R.chance(0.22)) m.weather = 'rain';
+}
+
+/** Bare ground and a big sky, for people who would rather start from nothing. */
+export function plot(biome: BiomeId, seed: string): Recipe {
+  const r = blank(biome, seed);
+  const s = hashText(seed);
+  const d = new Draft(r, s);
+  d.land(2, 0, GW, 45, 2, BIOME[biome].main[1], false, 6);
+  d.land(1, 0, GW, 47, 1.5, BIOME[biome].main[0], false, 5);
+  d.land(0, 0, GW, 51, 1, BIOME[biome].main[0], false, 4);
+  r.mood.water = 0;
+  return r;
 }
 
 export function compose(biome: BiomeId, seed: string): Recipe {

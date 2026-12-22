@@ -3,7 +3,7 @@ import type { FromWorker, ToWorker } from '../engine/bake.worker.ts';
 import { BIOME } from '../engine/biomes.ts';
 import { LUT_H, LUT_W, blendInks, buildLut, inksAt, type Inks } from '../engine/colour.ts';
 import type { Item } from '../engine/plan.ts';
-import { WH, WW, cloneRecipe, type BiomeId, type Mood, type Recipe, type Weather } from '../engine/world.ts';
+import { BAND, CELL, GH, GW, WH, WW, cloneRecipe, type BiomeId, type Mood, type Recipe, type Weather } from '../engine/world.ts';
 import { Life } from './life.ts';
 import { Renderer, type Air } from './renderer.ts';
 
@@ -43,6 +43,7 @@ export class Stage {
   private air: Air;
   private last = 0;
   private lastLife = -1;
+  private soft = { x: 0, y: 0 };
   private raf = 0;
   private far: Uint8Array | null = null;
   private sun = { x: 0.9, y: 1.3 };
@@ -76,27 +77,76 @@ export class Stage {
       this.life.load(m.items, this.recipe);
       this.lastLife = -1;
       this.onItems(m.items);
-    } else {
+    } else if (m.type === 'chunk') {
       if (m.rect.w) this.view.voxels(m.rect, m.data);
       if (m.rev === this.rev) {
         this.pending = m.left;
-        if (!m.left) this.ready = true;
+        if (!m.left) {
+          this.ready = true;
+          this.fresh = [];
+          if (this.waiting) this.push();
+        }
       }
+      // This chunk may be older than the finger. Put back anything drawn since it was asked for.
+      if (m.rev < this.rev || this.waiting) for (const f of this.fresh) if (f.rev > m.rev) this.slab(f.band, f.cells);
       this.onChunk(m.left);
     }
   }
 
-  compose(biome: BiomeId, seed: string): Promise<Recipe> {
+  compose(biome: BiomeId, seed: string, empty = false): Promise<Recipe> {
     const ask = ++this.askNo;
     return new Promise((ok) => {
       this.asks.set(ask, ok);
-      this.worker.postMessage({ type: 'compose', biome, seed, ask } satisfies ToWorker);
+      this.worker.postMessage({ type: 'compose', biome, seed, empty, ask } satisfies ToWorker);
     });
+  }
+
+  // ---- Drawing in the same frame as the finger
+
+  private fresh: { rev: number; band: number; cells: readonly { x: number; y: number }[] }[] = [];
+  private waiting: Recipe | null = null;
+
+  /** Show cells as plain lit blocks straight away. The worker dresses them a moment later. */
+  stamp(r: Recipe, band: number, cells: readonly { x: number; y: number }[]): void {
+    this.recipe = r;
+    this.fresh.push({ rev: this.rev + 1, band, cells });
+    this.slab(band, cells);
+  }
+  private block = new Uint8Array(CELL * CELL * BAND * 2);
+  private slab(band: number, cells: readonly { x: number; y: number }[]): void {
+    const g = this.recipe.mass[band];
+    const { block } = this;
+    const has = (x: number, y: number) => x < 0 || y < 0 || x >= GW || y >= GH || g[y * GW + x] > 0;
+    for (const c of cells) {
+      block.fill(0);
+      if (has(c.x, c.y)) {
+        const up = !has(c.x, c.y - 1);
+        const left = !has(c.x - 1, c.y);
+        const right = !has(c.x + 1, c.y);
+        const down = !has(c.x, c.y + 1);
+        for (let z = 2; z < BAND; z++)
+          for (let y = 0; y < CELL; y++)
+            for (let x = 0; x < CELL; x++)
+              block[((z * CELL + y) * CELL + x) * 2] = (up && y === 0) || (left && x === 0) ? 3 : (down && y === CELL - 1) || (right && x === CELL - 1) ? 1 : 2;
+      }
+      this.view.slices({ x: c.x * CELL, y: c.y * CELL, w: CELL, h: CELL }, band * BAND, BAND, block);
+    }
+  }
+  /** Send the newest recipe once the worker has caught up. Strokes call this as often as they like. */
+  later(r: Recipe): void {
+    this.recipe = r;
+    this.waiting = r;
+    if (!this.pending) this.push();
+  }
+  private push(): void {
+    this.waiting = null;
+    this.send();
   }
 
   /** Show a recipe. Only what changed since the last one is rebuilt. */
   show(r: Recipe, fresh = false): void {
     this.recipe = r;
+    this.waiting = null;
     this.mood(r.mood, r.biome, fresh);
     this.send(fresh);
   }
@@ -118,6 +168,22 @@ export class Stage {
     this.view.stale = true;
   }
 
+  /** Art px hidden behind the controls. The camera may go this far past the world's top and bottom. */
+  inset = { top: 0, bottom: 0 };
+  insetTo = { top: 0, bottom: 0 };
+  looking = false;
+  private leanTo = { x: 0, y: 0 };
+  /** Drag in Look mode: the layers slide a little further apart, then settle. */
+  lean(dx: number, dy: number): void {
+    this.leanTo.x = Math.max(-16, Math.min(16, this.leanTo.x - dx * 0.35));
+    this.leanTo.y = Math.max(-7, Math.min(7, this.leanTo.y - dy * 0.2));
+  }
+  /** The smallest and largest zoom that still fills the view with world. */
+  range(w: number, h: number, dpr: number): [number, number, number] {
+    const lo = Math.max(1, Math.ceil(Math.max((h * dpr) / WH, (w * dpr) / (WW * 0.92))));
+    const short = Math.min(w, h) * dpr;
+    return [lo, Math.max(lo, Math.round(short / 240)), Math.max(lo + 1, Math.round(short / 84))];
+  }
   size(w: number, h: number, dpr: number, scale: number): void {
     this.css = { w, h, dpr };
     const vw = Math.min(WW, Math.ceil((w * dpr) / scale));
@@ -130,7 +196,26 @@ export class Stage {
     // The deepest slice is seen a little wider than the front one, so stop short of the world's sides.
     const m = Math.ceil(this.view.vw * 0.037);
     this.x = Math.max(m, Math.min(WW - this.view.vw - m, this.x));
-    this.y = Math.max(0, Math.min(WH - this.view.vh, this.y));
+    this.y = Math.max(-this.inset.top, Math.min(WH - this.view.vh + this.inset.bottom, this.y));
+  }
+  /** Change zoom, keeping the world under one point of the screen still. */
+  zoom(scale: number, cssX: number, cssY: number): void {
+    const { w, h, dpr } = this.css;
+    const [lo, , hi] = this.range(w, h, dpr);
+    scale = Math.max(lo, Math.min(hi, Math.round(scale)));
+    if (scale === this.view.scale) return;
+    const wx = this.x + (cssX * dpr) / this.view.scale;
+    const wy = this.y + (cssY * dpr) / this.view.scale;
+    this.x = wx - (cssX * dpr) / scale;
+    this.y = wy - (cssY * dpr) / scale;
+    this.size(w, h, dpr, scale);
+  }
+  get scale(): number {
+    return this.view.scale;
+  }
+  /** Art px per CSS px. */
+  get k(): number {
+    return this.css.dpr / this.view.scale;
   }
 
   /** CSS px to art px on the canvas. */
@@ -171,6 +256,26 @@ export class Stage {
       view.lx = this.sun.x;
       view.ly = this.sun.y;
       view.stale = true;
+    }
+    if (Math.abs(this.inset.top - this.insetTo.top) + Math.abs(this.inset.bottom - this.insetTo.bottom) > 0.1) {
+      const q = this.calm ? 1 : ease;
+      this.inset.top += (this.insetTo.top - this.inset.top) * q;
+      this.inset.bottom += (this.insetTo.bottom - this.inset.bottom) * q;
+      this.clamp();
+    }
+    // Looking around, the view sways very slightly by itself. Steps are whole half-pixels so the cache can rest.
+    const drift = this.looking && !this.calm && !this.paused ? Math.sin(this.time * 0.35) * 5 : 0;
+    this.leanTo.x += (0 - this.leanTo.x) * Math.min(1, dt * 1.4);
+    this.leanTo.y += (0 - this.leanTo.y) * Math.min(1, dt * 1.4);
+    this.soft.x += (this.leanTo.x + drift - this.soft.x) * ease;
+    this.soft.y += (this.leanTo.y - this.soft.y) * ease;
+    const px = Math.round(this.soft.x * 2) / 2;
+    const py = Math.round(this.soft.y * 2) / 2;
+    if (px !== view.parX || py !== view.parY) {
+      view.parX = px;
+      view.parY = py;
+      view.stale = true;
+      this.lastLife = -1;
     }
     const cx = Math.floor(this.x);
     const cy = Math.floor(this.y);

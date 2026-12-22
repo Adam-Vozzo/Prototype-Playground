@@ -5,7 +5,7 @@ import type { Ctx } from './context.ts';
 import { PIECE, pieceBox } from './pieces.ts';
 import { PLANT, plantBox } from './plants.ts';
 import { hash, noise, unit } from './rng.ts';
-import { CELL as C, GH, GW, WH, rectHit, type Placed, type Rect, type Strung } from './world.ts';
+import { CELL as C, GH, GW, WH, growAt, rectHit, type Placed, type Rect, type Strung } from './world.ts';
 
 /** How far, in cells, a rule may look before deciding. */
 export const LOOK = 20;
@@ -54,6 +54,10 @@ export function plan(c: Ctx): Item[] {
   const owned: { band: number; cells: Rect }[] = [];
 
   for (const p of r.pieces) {
+    if (PLANT.has(p.kind)) {
+      out.push({ id: p.id, mine: true, plant: p, box: plantBox(p), hit: { x: p.x - p.w / 2, y: p.y - p.h, w: p.w, h: p.h } });
+      continue;
+    }
     out.push(pieceItem(p.id, true, p));
     owned.push({ band: p.band, cells: { x: p.x / C, y: p.y / C, w: p.w, h: p.h } });
   }
@@ -108,7 +112,8 @@ export function plan(c: Ctx): Item[] {
           // Plants take what's left.
           const g = c.growth(0, band, cx * C + 5, cy * C - 2);
           const q = c.dress(band, cx, cy, 3);
-          if (unit(q, 1) < bio.plantRate * (0.1 + g * 1.5) && !solid(cx, cy - 2)) {
+          const by = growAt(r, 0, band)[cy * GW + cx] / 15;
+          if (unit(q, 1) < bio.plantRate * (0.1 + g * 1.5) * (1 + Math.min(0, by)) + Math.max(0, by) * 0.45 && !solid(cx, cy - 2)) {
             const kind = pickWeighted(bio.plants, unit(q, 2));
             const def = PLANT.get(kind)!;
             const s = 0.7 + unit(q, 3) * 0.5 + g * 0.5;
@@ -124,8 +129,9 @@ export function plan(c: Ctx): Item[] {
           while (drop < LOOK && cy + drop < GH && !solid(cx, cy + drop)) drop++;
           const d = c.dress(band, cx, cy, 4);
           const g = c.growth(1, band, cx * C + 5, cy * C + 12);
-          if (drop >= 4 && unit(d, 1) < bio.hangRate * (0.5 + g * 1.6)) {
-            const kind = pickWeighted(bio.hang, unit(d, 2));
+          const by = growAt(r, 1, band)[cy * GW + cx] / 15;
+          if (drop >= 4 && unit(d, 1) < bio.hangRate * (0.5 + g * 1.6) * (1 + Math.min(0, by)) + Math.max(0, by) * 0.5) {
+            const kind = unit(d, 7) < by ? 'vine' : pickWeighted(bio.hang, unit(d, 2));
             if (HUNG.has(kind)) {
               const len = Math.min(drop * C - 14, 16 + unit(d, 3) * unit(d, 4) * 130 + g * 30);
               const x = cx * C + 2 + (d % 6);
@@ -203,12 +209,12 @@ export function plan(c: Ctx): Item[] {
     if (ok) out.push(a.item);
   }
 
-  supports(c, r.pieces, gone, slot, out);
+  supports(c, r.pieces, r.strung, gone, slot, out);
   return out;
 }
 
 /** Nothing floats. Loose masses and pieces get chains up or posts down, whichever is shorter. */
-function supports(c: Ctx, pieces: Placed[], gone: Set<number>, slot: (rule: number, band: number, x: number, y: number) => number, out: Item[]) {
+function supports(c: Ctx, pieces: Placed[], strung: Strung[], gone: Set<number>, slot: (rule: number, band: number, x: number, y: number) => number, out: Item[]) {
   const hold = (band: number, x0: number, x1: number, top: number, bottom: number, way: 'up' | 'down' | 'any') => {
     const solid = (x: number, y: number) => c.cell(band, x, y) !== 0;
     const inset = Math.min(2, Math.floor((x1 - x0) / 4));
@@ -268,6 +274,21 @@ function supports(c: Ctx, pieces: Placed[], gone: Set<number>, slot: (rule: numb
       })();
       if (goUp) hold(band, up[0], up[1], y0, y1, 'up');
       else hold(band, lo[0], lo[1], y0, y1, 'down');
+    }
+  }
+
+  // A cable tied to nothing gets something to be tied to.
+  for (const s of strung) {
+    const ends = s.sag < 0 ? [[s.x0, s.y0, s.z0]] : [[s.x0, s.y0, s.z0], [s.x1, s.y1, s.z1]];
+    for (const [x, y, z] of ends) {
+      const band = Math.max(0, Math.min(2, Math.floor(z / 10)));
+      const cx = Math.floor(x / C);
+      const cy = Math.floor(y / C);
+      if (cx <= 0 || cx >= GW - 1 || cy <= 0) continue;
+      let held = false;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) held ||= c.cell(band, cx + i, cy + j) !== 0;
+      for (const p of pieces) held ||= p.band === band && x > p.x - 8 && x < p.x + p.w * C + 8 && y > p.y - 8 && y < p.y + p.h * C + 8;
+      if (!held) hold(band, cx, cx + 1, cy, cy, s.sag < 0 ? 'up' : 'any');
     }
   }
 

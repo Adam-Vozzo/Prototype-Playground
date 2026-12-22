@@ -49,6 +49,29 @@ export class Vox {
     this.rr = r ? Math.min(this.w, Math.ceil(r.x + r.w) - this.ox) : this.w;
     this.bb = r ? Math.min(this.h, Math.ceil(r.y + r.h) - this.oy) : this.h;
   }
+  /** Take a copy of a block through all slices, and put one back. */
+  copy(x: number, y: number, w: number, h: number): { a: Uint8Array; b: Uint8Array } {
+    if (x + w <= this.ox || y + h <= this.oy || x >= this.ox + this.w || y >= this.oy + this.h) return { a: new Uint8Array(0), b: new Uint8Array(0) };
+    const a = new Uint8Array(w * h * D);
+    const b = new Uint8Array(w * h * D);
+    this.each(x, y, w, h, (i, o) => {
+      a[o] = this.a[i];
+      b[o] = this.b[i];
+    });
+    return { a, b };
+  }
+  paste(x: number, y: number, w: number, h: number, a: Uint8Array, b: Uint8Array): void {
+    this.each(x, y, w, h, (i, o) => {
+      this.a[i] = a[o];
+      this.b[i] = b[o];
+    });
+  }
+  private each(x: number, y: number, w: number, h: number, fn: (i: number, o: number) => void): void {
+    let o = 0;
+    for (let z = 0; z < D; z++)
+      for (let j = y - this.oy; j < y - this.oy + h; j++)
+        for (let i = x - this.ox; i < x - this.ox + w; i++, o++) if (i >= 0 && j >= 0 && i < this.w && j < this.h) fn((z * this.h + j) * this.w + i, o);
+  }
   has(x: number, y: number, z: number): number {
     x -= this.ox;
     y -= this.oy;

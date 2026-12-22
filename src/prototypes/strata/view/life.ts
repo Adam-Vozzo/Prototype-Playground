@@ -26,6 +26,8 @@ export class Life {
   steady: Light[] = [];
   lights: Light[] = [];
   drips: Drip[] = [];
+  /** A strung thing still being dragged out. */
+  extra: Strung | null = null;
   /** When each strung thing was hung by hand, so it can swing and settle. */
   born = new Map<number, number>();
   private buf = new Uint8Array(0);
@@ -77,7 +79,7 @@ export class Life {
   }
 
   /** Draw one step. Returns the lights as they are now, flicker included. */
-  draw(t: number, wind: number, night: number): Light[] {
+  draw(t: number, wind: number, night: number, bare = false): Light[] {
     const { view } = this;
     if (this.w !== view.vw || this.h !== view.vh) {
       this.w = view.vw;
@@ -86,9 +88,10 @@ export class Life {
     } else this.buf.fill(0);
     this.lights = [];
     for (const s of this.strung) this.string(s, t, wind);
+    if (this.extra) this.string(this.extra, t, wind);
     for (const m of this.movers) this.mover(m, t, wind);
     for (const d of this.drips) this.drip(d, t);
-    this.insects(t, night);
+    if (!bare) this.insects(t, night);
     for (const l of this.steady) this.lights.push({ ...l, power: l.power * this.flick(l, t) });
     view.strands(this.buf);
     return this.lights;
