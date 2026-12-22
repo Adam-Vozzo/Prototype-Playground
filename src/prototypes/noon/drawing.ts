@@ -480,7 +480,8 @@ export function createDrawing(signal: AbortSignal, go: (momentId: string) => voi
         const w = g.measureText(DAYS[q.day]).width;
         g.fillStyle = SOFT;
         g.font = `400 15px ${FONT}`;
-        g.fillText(q.day === 2 ? 'Only where you walk today will be there' : 'Not been yet', w + 10, q.y + 18);
+        const note = q.day === 2 ? 'Only where you walk today will be there' : 'Not been yet';
+        g.fillText(w + 10 + g.measureText(note).width < W ? note : 'Made of today’s walk', w + 10, q.y + 18);
       }
     }
     g.fillStyle = SOFT;
@@ -490,6 +491,9 @@ export function createDrawing(signal: AbortSignal, go: (momentId: string) => voi
       for (let i = b.x0 / 100; i <= b.x1 / 100; i += step) {
         const [px] = b.at(i * 100, SOUTH), [, py] = b.at(0, SOUTH);
         g.textAlign = i === b.x0 / 100 ? 'left' : i === b.x1 / 100 ? 'right' : 'center';
+        // On the narrowest phones the ends would run into their neighbours.
+        const end = i === b.x0 / 100 || i === b.x1 / 100;
+        if (!end && step === 2 && W < 340 && (i - step === b.x0 / 100 || i + step === b.x1 / 100)) continue;
         g.fillText(i % 24 === 0 ? 'midnight' : i === 12 ? 'noon' : String(i % 12), px, py + 15);
       }
     }

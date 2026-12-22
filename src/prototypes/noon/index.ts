@@ -439,7 +439,12 @@ export const mount: MountFn = async (root, { signal }) => {
     world.camera.fov = w / hgt < 0.8 ? 80 : w / hgt < 1.2 ? 72 : 64;
     world.camera.updateProjectionMatrix();
   }
-  const watcher = new ResizeObserver(resize);
+  let ready = false;
+  const watcher = new ResizeObserver(() => {
+    resize();
+    // Resizing wipes the canvas: paint again before the browser shows it.
+    if (ready && view !== 'loading') world.render(renderer);
+  });
   watcher.observe(root);
 
   let lastWords = '', bob = 0;
@@ -450,6 +455,7 @@ export const mount: MountFn = async (root, { signal }) => {
       lastWords = line;
       clockHour.textContent = cap(w);
       clockDay.textContent = world.day === 3 ? cap(DAY_NAMES[3]) : `${cap(DAY_NAMES[world.day])}${partOfDay(world.hour) ? `, ${partOfDay(world.hour)}` : ''}`;
+      ui.classList.toggle('is-dim', world.day < 3 && (world.hour < 5.6 || world.hour > 17.9));
       ui.classList.toggle('is-night', world.day < 3 && (world.hour < 4.9 || world.hour > 19));
     }
     if (cardTimer > 0 && (cardTimer -= dt) <= 0) card.classList.remove('is-on');
@@ -547,6 +553,7 @@ export const mount: MountFn = async (root, { signal }) => {
   world.render(renderer);
   titleState();
   show('title');
+  ready = true;
   if (debug) {
     Object.assign(window, {
       __noon: {
