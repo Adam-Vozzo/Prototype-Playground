@@ -38,7 +38,7 @@ const STROKE: readonly (readonly number[])[] = [
   [0.23, -100, 22, 12, UP0[0] + 0.22, UP0[1] + 0.12, 0.68, 0.48, 28, -22, 8, 20, 4, 9, -4],
   [0.36, 24, -2, 34, -0.04, -0.3, 0.68, 0.37, 6, -24, 3, 12, 2, -4, 7],
   [0.6, 30, -2, 38, -0.05, -0.29, 0.68, 0.37, 4, -24, 2, 4, 0, -4, 7],
-  [0.71, 98, -3, 42, -0.2, -0.36, 0.68, 0.42, 16, -20, 12, 12, 4, 8, 2],
+  [0.73, 96, -14, 60, -0.2, -0.36, 0.62, 0.38, 16, -20, 10, 14, 4, 6, 5],
   [0.8, 105, 0, 0, -0.14, -0.33, 0.76, 0.42, 24, -12, 16, 20, 6, 10, -1],
 ];
 /** Which way his elbows point, so that neither ever turns over between two drawings. */
@@ -68,10 +68,33 @@ function stroke(t: number): Stroke {
   return made;
 }
 const PRINT = stroke(0);
+/** The drawing in which the end of the pole meets the water, and where. The rings stay there. */
+const TAIL = 46, DIVE = (() => { let i = Math.round(0.73 * DRAWINGS); while (stroke(i / DRAWINGS).foot[1] - TAIL * stroke(i / DRAWINGS).up[1] > WATER) i++; return i / DRAWINGS; })(), HIT = stroke(DIVE).dip;
 
-/** Smith's few strokes on his back, right of the spine. */
-const FOLDS: readonly (readonly P2[])[] = [[[-3, 31], [-6, 28.4]], [[-1.5, 9], [-4, 15.5], [-9, 21]], [[-5.4, 8], [-7, 12], [-9.6, 15]]];
-const coat = (x: number, y: number, z: number): number => (z < 0 && FOLDS.some((l) => near([x, y], l, 0.42)) ? 0x7a3a26 : ORANGE);
+/** Smith's strokes on his back, each thick where it starts: one fold from the armpit, two on the spine, three on the right flank. */
+const HATCH: readonly (readonly number[])[] = [[-7.6, 16.6, -2.2, 8, 0.7], [-0.6, 14.2, 3.8, 11.4, 0.6], [-0.8, 10.6, 3.6, 7.8, 0.6], [-10, 12.8, -6.4, 11.4, 0.75], [-10, 10.3, -6, 9, 0.75], [-10, 7.9, -5.4, 6.7, 0.75]];
+const NET = 0xa9572c, DEEP = 0x7a3a26;
+const coat = (x: number, y: number, z: number): number => {
+  if (z < 0) for (const [x0, y0, x1, y1, w] of HATCH) { const dx = x1 - x0, dy = y1 - y0, s = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy); if (s > -0.06 && s < 1 && Math.hypot(x - x0 - dx * s, y - y0 - dy * s) < w * (1 - Math.max(0, s)) ** 0.6 + 0.12) return DEEP; }
+  return ORANGE;
+};
+/** The checked cloth over his shoulders: a net of lines, darkest on the right shoulder as on the card. */
+const net = (s: number, y: number, dark: boolean) => { const f = (v: number) => v - Math.floor(v); return f(s / 3.7) < 0.29 || f(y / 3.7) < 0.29 ? (dark ? DEEP : NET) : ORANGE; };
+/** A torn hem: teeth of uneven length. */
+const torn = (u: number, n: number, seed: number) => { const q = u * n, i = Math.floor(q), f = q - i, h = (j: number) => (j & 1 ? 1 : 0) * (1 + 1.5 * hash(j, seed)); return h(i) + (h(i + 1) - h(i)) * f; };
+function yoke(k: Kit): void {
+  // Neck, shoulders, down the back: height, half width, half depth. It stands clear of the coat, so its edge is drawn.
+  const R = [[33.2, 5.4, 5], [31.4, 9, 6.6], [28.4, 11.8, 7.7], [24, 12.6, 8.8], [19, 12.5, 9.5], [12, 11.6, 9.3]], ring = (y: number) => { let i = 0; while (i < R.length - 2 && R[i + 1][0] > y) i++; const t = (R[i][0] - y) / (R[i][0] - R[i + 1][0]); return [1, 2].map((j) => R[i][j] + (R[i + 1][j] - R[i][j]) * t); };
+  const turn = (u: number) => (1 - 2 * u) * 1.9, low = (u: number, v: number) => 33.2 + (21.6 - 6.4 * u - torn(u, 17, 3) - 33.2) * v;
+  k.clay('yoke', { parent: 'm.body', group: 'yoke', res: 2.3 }, (c) => c.sheet((u, v) => {
+    const y = low(u, v), [a, b] = ring(y), q = turn(u);
+    return [Math.sin(q) * a, y, 0.3 - Math.cos(q) * b];
+  }, 0.8, (u, v) => net(turn(u) * 11.5 + 0.6, low(u, v) + u * 4, u > 0.6)));
+  for (const s of ['L', 'R']) k.clay(`cap${s}`, { parent: `m.arm${s}`, group: 'yoke', res: 2.3 }, (c) => {
+    c.limb([0, 1.5, 0], [0, -5, 0], 6.4, 5.8, (x, y, z) => net(Math.atan2(x, z) * 6.4, y, s === 'R'));
+    c.sheet((u, v) => { const a = u * Math.PI * 2, w = 6.1 + 0.8 * v; return [Math.sin(a) * w, -3 - v * (4.6 + torn(u, 14, s === 'R' ? 5 : 8)), Math.cos(a) * w]; }, 0.8, (u, v) => net(u * Math.PI * 2 * 6.4, -3 - v * 6, s === 'R'));
+  });
+}
 
 /** Pommels on the card, and how deep they stand. */
 const SWORDS = [[8, 223, -150], [32, 229, -180], [60, 242, -236], [70, 256, -262], [84, 261, -290], [98.5, 256, -284]] as const;
@@ -83,6 +106,8 @@ const near = (p: P2, L: readonly P2[], w: number) => {
   }
   return false;
 };
+/** The rings, drawing by drawing: radius, half their line, how many pieces. */
+const RINGS = [[13, 2.6, 4], [24, 2.6, 4], [35, 2.4, 5], [46, 2.1, 5], [56, 1.8, 6], [65, 1.5, 7]] as const;
 /** Where a scene point shows on the card. */
 const S = Math.sin(TILT * RAD), C = Math.cos(TILT * RAD);
 const seen = (x: number, y: number, z: number): P2 => { const Y = y - 183, q = 760 / (760 - z * C - Y * S); return [x * q, 183 + (Y * C - z * S) * q]; };
@@ -169,8 +194,8 @@ export default defineScene({
     }, 36, 3), 0.7, (u, v, s) => (s > 0 ? 0x7a3a26 : Math.floor(u * 36) % 3 === 1 && v > 0.2 ? 0xa9572c : ORANGE)));
     // Slim thighs that begin under the skirt.
     for (const s of ['L', 'R']) k.clay(`thigh${s}`, { parent: `m.leg${s}`, group: 'm', res: 2 }, (c) => c.limb([0, -8, 0], [0, -29, 0.3], 4.9, 3.7, 0x86a45a));
-    for (const s of ['L', 'R']) k.clay(`cap${s}`, { parent: `m.arm${s}`, group: 'm', res: 2 }, (c) => c.limb([0, 1.5, 0], [0, -7.5, 0], 6.4, 5.4, ORANGE));
-    k.clay('pole', { parent: 'o', at: PRINT.foot, rot: lay(PRINT.up, [0, 0, 1]), group: 'pole', res: 0.8 }, (c) => c.limb([0, -46, 0], [0, LONG, 0], 3.2, 3.6, INK));
+    yoke(k);
+    k.clay('pole', { parent: 'o', at: PRINT.foot, rot: lay(PRINT.up, [0, 0, 1]), group: 'pole', res: 0.8 }, (c) => c.limb([0, -TAIL, 0], [0, LONG, 0], 3.2, 3.6, INK));
 
     // She and the child, each able to lean from where they sit.
     const base = (n: string, p: V3) => { k.pivot(n, { parent: 'o', at: p }); return k.pivot(`${n}.o`, { parent: n, at: [-p[0], -p[1], -p[2]] }); };
@@ -183,9 +208,10 @@ export default defineScene({
       const [x, y, z] = at(-6.5, 100, -76); c.ball(x, y - 5, z - 1, [6.4, 6, 6], 0xe8b088);
       c.shape([x - 10, y - 8, z - 10, x + 10, y + 11, z + 10], (X, Y, Z) => Math.max((Math.hypot((X - x) / 8.6, (Y - y) / 9.6, (Z - z) / 9) - 1) * 8, y - 4.5 + 1.2 * Math.sin(X * 1.3) - Y), (X) => (Math.abs(((X - x) % 4.6) - 1) < 0.5 ? 0x5a3024 : 0x7e4830));
     });
-    // Where the water lies still the red side shows in it.
+    // The hull in the water: flat dashes, level with the picture, shorter and paler the farther out.
     k.clay('mirror', { parent: 'hull', group: 'boat', ink: false, shadow: false, turn: -1, shade: 0, res: 1 }, (c) => {
-      [[-250, 190, 62, 8, 0.46], [-190, 120, 75, 5, 0.66], [-110, 160, 84, 3.6, 0.78], [-240, -70, 88, 3, 0.8]].forEach(([f0, f1, r0, w, m]) => sheet(c, (u, v) => { const f = f0 + (f1 - f0) * u; return [f, 0.7, r0 - 63 + half(f) * 0.98 + (v - 0.5) * 2 * w * Math.sin(Math.PI * u) ** 0.4 + 1.1 * Math.sin(f / 23)]; }, 26, 1, mix(RED, SEA, m)));
+      const X: P2 = [Math.cos(YAW * RAD), Math.sin(YAW * RAD)], dash = (f: number, r: number, len: number, w: number, m: number) => sheet(c, (u, v) => { const x = len * u, z = (v * 2 - 1) * w * Math.sin(Math.PI * u) ** 0.35; return [f + x * X[0] - z * X[1], 0.7, r + x * X[1] + z * X[0]]; }, 6, 1, mix(0xa8625a, SEA, m));
+      for (let i = 0; i < 38; i++) { const f = -250 + i * 14.5, r = half(f) * 0.9, l = 13 + 17 * hash(i, 21); dash(f, r, l, 2.9, 0.34); if (i % 3) dash(f + 5, r + l + 3 + 6 * hash(i, 22), 7 + 9 * hash(i, 23), 2.2, 0.6); }
     });
     // Long bars of cloud, over and beside the card.
     k.clay('clouds', { group: 'clouds', ink: false, shadow: false, turn: -1, res: 0.1 }, (c) => {
@@ -204,15 +230,18 @@ export default defineScene({
     r.turn('ride', 0.5 * rough * wave(time, 5), 0, 0.7 * rough * wave(time, 4, 0.1)); const go = 4 * keys(time, [[0, 0], [0.2, 1], [0.62, 0.2], [0.8, -0.6]])[0]; r.move('ride', go * HEAD[0], 1.2 * rough * wave(time, 4, 0.3) - 0.4, go * HEAD[1]);
 const next = ease((t - 0.42) / 0.42); r.show('sea.1', next > 0); r.show('ink.1', next > 0.4); r.scale('next', Math.max(0.01, next));
     r.move('in', S.dip[0] - PRINT.dip[0], 0, S.dip[2] - PRINT.dip[2]);
-    // The pole goes in at 0.8, and out of its hold at 0.25.
-    const ring = t >= 0.8 ? (t - 0.8) / 0.2 : t < 0.12 ? 1 + t / 0.12 : -1; r.show('ring', ring >= 0); r.scale('ring', 0.35 + 0.85 * ring ** 0.7);
-    r.show('wake', t > 0.24 && t < 0.7);
-    for (let i = 0; i < 6; i++) { const q = (t - 0.795 - 0.006 * (i % 3)) / (0.07 + 0.02 * hash(i, 5)), a = i * 2.2, l = 9 + 9 * hash(i, 6); r.show(`drop${i}`, q > 0 && q < 1); r.move(`drop${i}`, Math.cos(a) * l * q, (56 + 40 * hash(i, 7)) * q * (1 - q), Math.sin(a) * l * q); }
+    r.show('wake', t > 0.24 && t < 0.66);
+    // The splash belongs to the water: the boat leaves it behind.
+    const n = Math.round((((t - DIVE) % 1) + 1) % 1 * DRAWINGS), left = ((slip(time) - slip(DIVE)) % PERIOD + PERIOD) % PERIOD, on = Math.min(RINGS.length - 1, Math.floor(n / 3.5));
+    r.move('hit', -left * HEAD[0], 0, -left * HEAD[1]);
+    for (let i = 0; i < 4; i++) r.show(`crown${i}`, [0, 1, 1, 2, 2, 3, 3][n] === i);
+    RINGS.forEach((_, i) => { r.show(`ring${i}`, i === on && n >= 1 && n < 21); r.scale(`ring${i}`, 1 + 0.06 * (n - i * 3.5)); });
+    for (let i = 0; i < 9; i++) { const q = (n - 1 - (i % 3)) / (5 + 3 * hash(i, 5)), a = i * 0.698 + 0.4, l = 16 + 26 * hash(i, 6); r.show(`drop${i}`, q > 0 && q < 1); r.move(`drop${i}`, Math.cos(a) * l * q, 4 + (120 + 100 * hash(i, 7)) * q * (1 - q), Math.sin(a) * l * q); }
     // In the calm the child leans on her, and she bends to it.
     const [lean] = keys(t, [[0, 0], [0.34, 0], [0.44, 1], [0.7, 1], [0.86, 0]]), [bent] = keys(t, [[0, 0], [0.42, 0], [0.54, 1], [0.72, 1], [0.92, 0]]);
     r.turn('kid', 0, 0, -9 * lean); r.turn('h', 0, 0, 9 * bent); r.turn('w', 0, 0, 1.6 * bent + 0.5 * rough * wave(t, 4, 0.15));
   },
-  audio: { layers: [{ type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.1 }], events: [{ type: 'creak', gain: 0.2, at: [0.05, 0.86] }, { type: 'splash', gain: 0.26, at: 0.8 }, { type: 'splash', gain: 0.1, at: 0.27 }] },
+  audio: { layers: [{ type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.1 }], events: [{ type: 'creak', gain: 0.2, at: [0.05, 0.86] }, { type: 'splash', gain: 0.34, at: DIVE }, { type: 'splash', gain: 0.1, at: 0.27 }] },
 });
 
 // ================================================================= rough water, in bands: wind on the river
@@ -241,10 +270,19 @@ function waves(k: Kit): void {
     for (let i = 0; i < 30; i++) { const left = i % 5 < 3, r = left ? -84 - 620 * hash(i, 1) ** 1.6 : 250 + 700 * hash(i, 1), f0 = PERIOD * hash(i, 2), len = 70 + 130 * hash(i, 3), w = 1.1 + Math.abs(r) * 0.0022; sheet(c, (u, v) => [f0 + len * u, 0.9, r + 3 * Math.sin(u * 5 + i) + (v * 2 - 1) * w * Math.sin(Math.PI * u) ** 0.5], 8, 1, i % 4 ? 0xc4e3ec : 0x8dc0d4); }
   });
   for (const i of [-2, -1, 1, 2]) k.copy(`lines.${i}`, 'lines.0', { parent: 'sea', at: [PERIOD * i, 0, 0], group: 'sea' });
-  // Where the pole goes in: a ring, a thread of wake, a few drops.
+  // Where the pole trails: a thread of wake.
   k.pivot('in', { at: PRINT.dip, rot: [0, YAW, 0] });
-  const arc = (c: Clay, a: number, b: number, R: number, w: number, col: number) => sheet(c, (u, v) => { const q = a + (b - a) * u, l = R + (v * 2 - 1) * w * Math.sin(Math.PI * u) ** 0.6; return [Math.cos(q) * l, 0, Math.sin(q) * l]; }, 14, 1, col);
-  k.clay('ring', { parent: 'in', ...opts }, (c) => { arc(c, 0.3, 2.9, 15, 1.1, 0xeef7f5); arc(c, 3.4, 5.9, 15, 1.1, 0xeef7f5); arc(c, 1, 2.3, 21, 0.8, 0x6ba4bd); arc(c, 4.2, 5.4, 21, 0.8, 0x6ba4bd); });
   k.clay('wake', { parent: 'in', ...opts }, (c) => { for (const s of [1, -1]) { sheet(c, (u, v) => [4 - 62 * u, 0.2, s * (4 + 13 * u ** 0.8) + (v * 2 - 1) * 1.2 * Math.sin(Math.PI * u) ** 0.5], 8, 1, 0xeef7f5); sheet(c, (u, v) => [-14 - 60 * u, 0.1, s * (13 + 11 * u) + (v * 2 - 1) * 0.9 * Math.sin(Math.PI * u) ** 0.5], 8, 1, 0x7fb4c9); } });
-  for (let i = 0; i < 6; i++) k.clay(`drop${i}`, { parent: 'in', ...opts, res: 1 }, (c) => c.ball(0, 0, 0, [1.5, 2.2, 1.5], 0xf1f8f6));
+  // Where it goes in: water thrown up in four drawings, drops, and rings that widen, break and stay behind.
+  k.pivot('hit', { at: HIT }); k.pivot('up', { parent: 'hit' });
+  [[7, 12, 6, 2.6], [10, 30, 13, 3], [14, 36, 24, 2.6], [20, 17, 31, 2.1]].forEach(([r0, h, out, w], i) => k.clay(`crown${i}`, { parent: 'up', group: 'crown', ink: 'soft', shadow: false, turn: -0.3, shade: 0.35, res: 1.4 }, (c) => {
+    for (let j = 0; j < 9; j++) { const a = j * 0.698 + 0.3 * hash(j, i), H = h * (0.55 + 0.6 * hash(j, 3)), O = out * (0.7 + 0.5 * hash(j, 4)), P = (q: number, y: number): V3 => [Math.cos(a) * q, y, Math.sin(a) * q]; c.tube([P(r0 * 0.6, -3), P(r0 * 0.8, H * 0.45), P(r0 * 0.6 + O * 0.6, H * 0.85), P(r0 * 0.6 + O, H * (i > 2 ? 0.6 : 1))], [w * 1.5, w * 1.2, w * 0.8, w * 0.35], j % 3 ? 0xf4faf8 : 0xcbe6ee); }
+  }));
+  for (let i = 0; i < 9; i++) k.clay(`drop${i}`, { parent: 'up', group: 'crown', ink: 'soft', shadow: false, turn: -1, res: 1.2 }, (c) => c.limb([0, -1.6, 0], [0, 1.8 + (i % 3) * 0.8, 0], 1.5 + (i % 3) * 0.35, 0.5, 0xf4faf8));
+  // No ring inside the hull.
+  const SIDE = inBoat(HIT)[1];
+  RINGS.forEach(([R, w, gaps], i) => k.clay(`ring${i}`, { parent: 'hit', ...opts }, (c) => {
+    const arc = (q0: number, q1: number, l: number, m: number, y: number, col: number) => sheet(c, (u, v) => { const q = q0 + (q1 - q0) * u, free = SIDE + 1.1 * l * Math.cos(q - Math.PI / 2 + YAW * RAD) > 68, L = l + (v * 2 - 1) * (free ? m : 0) * Math.sin(Math.PI * u) ** 0.5; return [Math.cos(q) * L, y, Math.sin(q) * L]; }, 14, 1, col);
+    for (let j = 0; j < gaps; j++) { const q0 = (j / gaps) * Math.PI * 2 + i * 0.7, d = ((Math.PI * 2) / gaps) * (0.94 - i * 0.05); arc(q0, q0 + d, R, w * 1.5, 4.4, 0x3f7f9f); arc(q0 + 0.03, q0 + d - 0.03, R - w * 0.5, w, 4.8, 0xf4faf8); if (i > 1) arc(q0 + d * 0.5, q0 + d * 1.25, R * 0.62, w * 0.8, 4.6, 0xdff0f3); }
+  }));
 }
