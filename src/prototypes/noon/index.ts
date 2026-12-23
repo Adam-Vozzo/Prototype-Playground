@@ -138,6 +138,8 @@ export const mount: MountFn = async (root, { signal }) => {
     },
   });
   let world: World = make();
+  /** Falls off the edge of tomorrow since the page opened. */
+  let fallen = 0;
   function make(): World {
     const w = createWorld({
       places: ALL, save, shadowSize: coarse ? 1024 : 2048, detail: coarse ? 64 : 80,
@@ -171,6 +173,7 @@ export const mount: MountFn = async (root, { signal }) => {
       },
     });
     w.onCaught = () => {
+      if (w.day === 2) fallen++;
       veil.className = 'nn-veil is-caught';
       sound.play('fall', player.x, player.y, player.z);
       setTimeout(() => (veil.className = 'nn-veil'), 620);
@@ -431,6 +434,7 @@ export const mount: MountFn = async (root, { signal }) => {
       if (world.land.kept(ax, az) < 0.5) once('gap', 'Nothing here. You never came this way today.', 7);
       else if (x > 90) once('kept', 'All of this is here because you walked it today.', 7);
     }
+    if (world.day === 2 && fallen > 1) once('cross', 'Go back to today and walk across there. Then tomorrow will have it.', 9);
   }
 
   // ---------------------------------------------------------------- frame
