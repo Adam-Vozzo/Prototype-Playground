@@ -268,17 +268,18 @@ export function spot(pose: Pose, o: Place, joint: Joint, p: V3 = [0, 0, 0]): V3 
  */
 export function reach(pose: Pose, o: Place, limb: Limb, to: V3, x: Reach = {}): Pose {
   const p = solve(pose, o, limb, to, x), T = x.point ?? [0, -4.6, 0], miss = (q: Pose) => { const a = spot(q, o, limb, T); return Math.hypot(a[0] - to[0], a[1] - to[1], a[2] - to[2]); };
-  if (!x.grip || miss(p) <= 1) return p;
+  if (!x.grip || miss(p) <= 1.5) return p;
   const key = JSON.stringify([pose, o.at, o.rot, o.scale, o.seated, o.sex, o.age, limb, to, x]), known = found.get(key);
   if (known) return known;
   // Turn the elbow about the line from shoulder to hand, a little more each time, to both sides.
-  const S = spot(pose, o, limb === 'handL' ? 'armL' : 'armR'), n = unit([to[0] - S[0], to[1] - S[1], to[2] - S[2]]), b = x.bend ?? on(frame([0, 0, 0], o.rot), [limb === 'handL' ? 0.7 : -0.7, -1, -0.5]), m = cross(n, b), d = dot(n, b), k = o.scale ?? 1, far = Math.hypot(to[0] - S[0], to[1] - S[1], to[2] - S[2]) / k > UPPER + FORE + 5;
+  const S = spot(pose, o, limb === 'handL' ? 'armL' : 'armR'), n = unit([to[0] - S[0], to[1] - S[1], to[2] - S[2]]), b = x.bend ?? on(frame([0, 0, 0], o.rot), [limb === 'handL' ? 0.7 : -0.7, -1, -0.5]), m = cross(n, b), d = dot(n, b), far = Math.hypot(to[0] - S[0], to[1] - S[1], to[2] - S[2]) / (o.scale ?? 1) > UPPER + FORE + 5;
   let best = p, least = miss(p);
-  // (A hand more than 8 off was aimed at something else than it shows, as in swords-02: it stays as it was drawn.)
-  for (let i = 0; i < (least > 8 * k ? 0 : far ? 1 : 49) && least > 0.7; i++) {
+  for (let i = 0; i < (far ? 1 : 49) && least > 0.7; i++) {
     const a = ((i + 1) >> 1) * (i & 1 ? 7.5 : -7.5) / DEG, C = Math.cos(a), D = Math.sin(a), q = solve(pose, o, limb, to, { ...x, bend: [0, 1, 2].map((j) => b[j] * C + m[j] * D + n[j] * d * (1 - C)) as unknown as V3 }, 0.6, 10), e = miss(q);
     if (e < least) { best = q; least = e; }
   }
+  // No elbow does it: better the arm as asked than one that jumps about.
+  if (least > 1.5) best = p;
   if (found.size > 3000) found.clear();
   found.set(key, best);
   if (least > 1.5 && import.meta.env?.DEV && warned.size < 6 && !warned.has(limb + to.map(Math.round))) { warned.add(limb + to.map(Math.round)); console.warn(`reach: ${limb} misses [${to.map((v) => v.toFixed(0))}] by ${least.toFixed(1)}${far ? ', too far for the arm' : ''}`); }
