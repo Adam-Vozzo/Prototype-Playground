@@ -15,6 +15,9 @@
 .kn-card { overflow: hidden; border-radius: 14px; background: #fffaf0; box-shadow: 0 1px 0 #e2d2b6, 0 10px 28px -18px rgba(70, 40, 60, .6); }
 .kn-demo { display: block; width: 100%; height: 170px; background: #4c9a97; }
 .kn-curl .kn-demo { background: #f3b78f; }
+.kn-doom .kn-demo { background: #26304f; }
+.kn-rug .kn-demo { background: #e8d3bd; }
+.kn-globe .kn-demo { background: #2a2140; height: 220px; }
 .kn-about { padding: 16px; }
 .kn-about h3 { font-size: 24px; letter-spacing: -0.02em; }
 .kn-about p { margin-top: 4px; font-size: 16px; line-height: 1.4; color: #5b4d63; }
@@ -31,6 +34,9 @@
 .kn-level > span { flex: 1; min-width: 0; line-height: 1.2; }
 .kn-level b { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: #fff; background: #23706f; }
 .kn-curl .kn-level b { background: #a83f35; }
+.kn-doom .kn-level b { background: #c42350; }
+.kn-rug .kn-level b { background: #8c2540; }
+.kn-globe .kn-level b { background: #3c6c96; }
 .kn-level small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; color: #5b4d63; }
 .kn-level:active { transform: scale(0.98); background: #ead8b6; }
 @media (hover: hover) { .kn-level:hover { background: #fbf0db; border-color: #a98f5e; } }
