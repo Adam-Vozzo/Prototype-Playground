@@ -2,11 +2,13 @@
  * XV The Devil. She lifts the chain from her neck: it was never tight. His eyes slide to her, the torch flares, and she lets it fall.
  * Kept from Smith's card: the ram's horns, the pentagram upside down on the brow, bat's wings, the raised hand and the torch held
  * down, the fur and the claws on a black block, the ring and the loose chains; her tail of grapes, his of flame; the dark.
- * (The two wear what they wore in the garden, worn out now.)
+ * The two stand bare, as she drew them, tired and very human. Her hair has grown down over her breast; round their hips hang the leaves
+ * of their own tails, vine for her, for him leaves that the fire has been at.
  */
-import { type Clay, type P2, type V3 } from '../../engine/clay';
+import { poly, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit, type Rig } from '../../engine/kit';
+import { drawnOn, facing, inkOn } from '../../models/drawn';
 import { burn, flame } from '../../models/fire';
 import { lock } from '../../models/beasts';
 import { blend, carve, idle, look, offer, person, reach, spot, strike, type Place, type Pose } from '../../models/people';
@@ -32,6 +34,53 @@ const eve = (u: number): Pose => { const p: Pose = { body: [3 - 2 * u, 0, 0], he
 const adam = (u: number): Pose => { const p: Pose = { body: [3, 4, 0], head: [14 - 8 * u, -20 - 18 * u, -5], legL: [0, 0, 5], legR: [0, 0, -4], handR: [0, 30, 0] }; return reach(reach(p, ADAM, 'handL', [70, 84, 26], { bend: [1, 0.1, -0.5] }), ADAM, 'handR', [21, 88, 36], { bend: [-0.6, -1, -0.2] }); };
 const [EVE0, EVE1, ADAM0, ADAM1] = [eve(0), eve(1), adam(0), adam(1)];
 const NECK_E = spot(EVE0, EVE, 'body', [0, 31.5, 1]), NECK_A = spot(ADAM0, ADAM, 'body', [0, 32.5, 1]), RING: V3 = [0, 50, 4];
+
+const EVE_SKIN = 0xeeaa78, ADAM_SKIN = 0xe09a66, HAIR = 0xc2452c, INK = 0x96502f;
+/** Her body from in front: height, half the breadth, how far it stands out. */
+const FRONT: readonly V3[] = [[4, 7, 6.4], [9, 7.4, 8], [13, 8.4, 9.8], [19, 9.9, 10.8], [23, 10.2, 9.4], [27, 10.2, 7.4], [31, 8.6, 6], [36, 5, 5]];
+const girth = (y: number): P2 => { const i = Math.min(FRONT.length - 2, Math.max(0, FRONT.findIndex((q) => q[0] > y) - 1)), [a, b] = [FRONT[i], FRONT[i + 1]], t = Math.max(0, (y - a[0]) / (b[0] - a[0])); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+/** Under the hair the body itself has the colour of hair: whatever the locks leave open, nothing else can show. */
+const veiled = (x: number, y: number, z: number): number => (z > -1 && y > 13 && y < 21.5 + 1.15 * Math.abs(x) && y < 28 ? 0x8a2f28 : EVE_SKIN);
+/**
+ * Long wavy locks over both shoulders, held close by the chain, full below it and hanging free of the waist: longest outside, short where
+ * they meet: [sideways at the top, at the end, how far down, thickness, tone]. `s` −1 = behind.
+ */
+const TRESS: readonly (readonly number[])[] = [[8.6, 10.2, 5.4, 2, 1], [-8.6, -10, 7.4, 2, 0], [8, 8.4, 2, 2.3, 0], [-8, -8.2, 3.2, 2.3, 1], [7, 6, 5.8, 2.3, 2], [-7, -6.2, 1.6, 2.4, 0], [6, 3.6, 9.4, 2.4, 0], [-6, -3.6, 7.6, 2.3, 2], [4.8, 1.1, 12.4, 2.2, 1], [-4.8, -1.2, 11.6, 2.2, 0]];
+const BEHIND: readonly (readonly number[])[] = [[7.6, 7.4, 8, 2.6, 0], [-7.6, -7, 5.6, 2.6, 0], [4, 4.6, 3.4, 3, 1], [-4, -3.6, 7, 3, 2], [0.4, 0.6, 1.6, 3.2, 0]];
+/** Strokes between them. */
+const PARTED: readonly (readonly number[])[] = [[7.6, 7.4, 9, 0.62, 3], [-7.4, -7.3, 6.6, 0.62, 3], [6.2, 4.6, 13.6, 0.55, 3], [-6.2, -4.7, 15.4, 0.55, 3], [4.6, 0.1, 13, 0.6, 3]];
+const tresses = (c: Clay) => { for (const [s, L, proud] of [[-1, BEHIND, 0], [1, TRESS, 0], [1, PARTED, 1.35]] as const) for (const [j, [x0, x1, end, w, tone]] of L.entries()) {
+  const P = Array.from({ length: 8 }, (_, i): V3 => { const v = i / 7, y = 33.6 + (end - 33.6) * v, [W, D] = girth(Math.max(15.5, y)), wave = 0.95 * Math.sin((33.6 - y) * 0.36 + (tone === 3 ? 0.8 : j * 1.7)) * Math.min(1, v * 2), q = x0 * (0.62 + 0.38 * Math.min(1, v * 3)) + (x1 - x0) * Math.min(1, v * 1.7) + wave, e = Math.min(0.97, Math.abs(q) / (W + 0.6)); return [q, y, s * ((s > 0 ? D : 6.8) * (1 - e ** 2.4) ** 0.5 + Math.min(0.7, v * 2.4 - 0.5) + proud)]; });
+  c.tube(P, [w * 0.6, w * 0.6, w * 0.95, w, w, w * 0.8, w * 0.5, 0.15], [HAIR, 0xa53a2a, 0xd65a34, 0x74231f][tone], 0.72);
+} };
+/** What joins them to the curls on her head. */
+const temples = (c: Clay) => { for (const s of [1, -1]) { c.tube([[6.2 * s, 11, -0.6], [8.2 * s, 5, 0.4], [7.4 * s, -1, 1.2], [6.6 * s, -5, 2]], [2.2, 2.6, 2.4, 1.6], HAIR); c.tube([[4 * s, 9, -7], [5.4 * s, 2, -7.4], [4.6 * s, -5, -6.6]], [3, 3.2, 2.4], s > 0 ? 0xa53a2a : HAIR); } };
+/** Leaves, stalk at the top, from the right half of their outline. */
+const both = (p: readonly P2[]): P2[] => [...p, ...p.slice(1, -1).reverse().map(([x, y]): P2 => [-x, y])];
+const VINE = both([[0, -0.2], [2, 1.9], [5, 1.3], [4.2, -1.2], [6, -4.6], [3.5, -4.9], [2.6, -7.6], [0, -11]]), SCORCHED = both([[0, 0.8], [2.8, 0.2], [4.3, -3], [2.9, -4], [4.3, -6.8], [2.3, -7.6], [2, -9.8], [0, -13]]);
+/** [degrees round, height, how far out, how far lifted, roll, size, tone]: seven hang low, six lie over them, a broad one before and behind. */
+const LEAVES: readonly (readonly number[])[] = [[26, 0.4, 0.5, 9, -5, 1, 1], [80, 0.8, 0.6, 12, 7, 0.9, 0], [132, 0, 0.5, 9, -8, 1.08, 1], [180, -0.6, 0.4, 7, 3, 1.05, 2], [232, 0.4, 0.5, 11, 9, 0.94, 0], [284, 0.6, 0.6, 12, -6, 1.02, 1], [334, 0.2, 0.5, 8, 6, 1.1, 0],
+  [52, 4.8, 0.5, 17, 9, 0.92, 2], [106, 5, 0.5, 19, -8, 0.98, 1], [152, 4.6, 0.5, 15, 7, 0.9, 0], [208, 5, 0.5, 16, -10, 0.96, 1], [258, 4.7, 0.5, 19, 6, 0.9, 2], [310, 5, 0.5, 16, -9, 1, 1], [3, 4.4, 1.5, 11, -4, 1.18, 0], [181, 4.4, 1.5, 11, 5, 1.2, 2]];
+const EMBERS = [1, 5, 7, 8, 12, 3];
+/** The girdle. A dark hull lies close under the leaves: where two of them part, that is what one sees. */
+const girdle = (vine: boolean) => (c: Clay) => {
+  const shape = vine ? VINE : SCORCHED, edge = poly(shape), [dark, ...tones] = vine ? [0x23402f, 0x5c9c62, 0x47824f, 0x74ae72] : [0x2c1a1c, 0x80502e, 0x613a28, 0x97653a], X = vine ? 10.6 : 10.9;
+  c.plate([[-7.8, X + 0.7, 8.8], [-3, X + 0.6, 8.8], [2.4, X - 0.6, 8], [4.8, 8.8, 7]], dark, { n: 12 });
+  // A dark rim, and veins that run dry.
+  const veins: readonly (readonly [P2, P2])[] = vine ? [[[0, 0], [0, -9]], [[0, -1.6], [4.4, -4]]] : [[[0, 0], [0, -11]]];
+  const paint = (tone: number) => (x: number, y: number): number => { if (edge(x, y) > -0.4) return dark; const a = Math.abs(x); return veins.some(([p, q]) => { const dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((a - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(a - p[0] - dx * t, y - p[1] - dy * t) < 0.46 * (1 - 0.8 * t); }) ? dark : tone; };
+  for (const [i, [deg, y, out, lift, roll, s, tone]] of LEAVES.entries()) c.at([Math.sin((deg * Math.PI) / 180) * (X + out), y, Math.cos((deg * Math.PI) / 180) * (8.2 + out)], [-lift, deg, roll], () => {
+    c.prism(shape, 'z', -0.8, 0.42, paint(tones[tone]));
+    // Here and there, at the sides, the fire is still in it.
+    if (!vine && EMBERS.includes(i)) c.glow(3, () => c.prism(i & 1 ? [[-1.7, -9.2], [0, -13.2], [1.6, -9.8], [0.4, -8.8]] : [[2.4, -6], [4.5, -7], [2.6, -8], [1.9, -7]], 'z', -0.9, 0.6, i & 1 ? 0xff9a3c : 0xf0622c));
+  }, s);
+  c.tube(Array.from({ length: 15 }, (_, i): V3 => { const a = (i / 14) * 2 * Math.PI; return [Math.sin(a) * 9.6, 6 + 0.5 * Math.sin(a * 5), Math.cos(a) * 7.9]; }), 0.8, vine ? 0x6fae7c : 0x5a3626);
+};
+/** Legs and body end in the colour of the hull, well inside it. */
+const hipped = (dark: number) => (c: Clay) => { c.tint(() => c.box(0, 0, 0, 40, 12, 40, 0, dark)); };
+/** A few strokes: collar bones, breast, ribs that show; and the knees. */
+const chest = (c: Clay) => { const a = facing(ADAM0, ADAM, 'body'); for (const [w, ...p] of [[0.6, 9, 17.4, 32, 16.6, 53, 21.4], [0.55, -10, 17.2, -30, 16.8, -50, 21], [0.45, 10, 27.6, 24, 27.2, 40, 28.8], [0.5, 58, 12.6, 47, 10.8, 40, 11.4], [0.4, 56, 9.6, 49, 8.4, 44, 8.8], [0.45, 1, 9, 2, 8, 1, 7.4]]) inkOn(c, 9, INK, w, [a + p[0], p[1]], [a + p[2], p[3]], [a + p[4], p[5]]); hipped(0x2c1a1c)(c); };
+const knee = (side: 1 | -1) => (c: Clay) => { inkOn(c, 3.8, INK, 0.42, [-34 * side, 1.6], [-22 * side, -1.4], [4 * side, -2.4]); inkOn(c, 3.8, INK, 0.34, [30 * side, 0.4], [26 * side, -3], [30 * side, -5.4]); };
 
 /** Oval iron links along a line that hangs from A to B; every other one stands on edge. */
 const links = (k: Kit, n: string, count: number, parent?: string): void => { for (let i = 0; i < count; i++) {
@@ -142,17 +191,19 @@ export default defineScene({
     flame(k, 'fire0', { at: [T[0] - 1, T[1] - 4, T[2] - 3], w: 30, h: 46, group: 'fire' }); flame(k, 'fire1', { at: [T[0] - 9, T[1] - 2, T[2] + 3], w: 14, h: 24, group: 'fire', like: 'fire0' }); flame(k, 'fire2', { at: [T[0] + 9, T[1] - 2, T[2] + 4], w: 14, h: 28, group: 'fire', like: 'fire0' });
 
     // The two: horns are growing on them.
-    const RAG = 0xc4b2a4, SACK = 0xb0895f;
-    person(k, 'e', EVE0, { ...EVE, skin: 0xeeaa78, face: { mood: 'sad', brow: 0x8a3a24, gaze: true }, hair: { style: 'curls', color: 0xc2452c }, top: { color: RAG, sleeves: 'none', neck: 'round', belt: 0x7a5a48 }, skirt: { color: RAG, len: 44, pleats: 9, flare: 0.4, lining: 0x6f5a68, paint: (u, v) => (v > 0.86 + 0.1 * Math.sin(u * 90) ? 0x8d7a78 : noise(u * 30, v * 5) > 0.72 ? 0xa8968c : RAG) }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } });
-    person(k, 'm', ADAM0, { ...ADAM, skin: 0xe09a66, face: { mood: 'sad', brow: 0x8a3a24, gaze: true }, hair: { style: 'curls', color: 0xc2452c }, top: { color: SACK, sleeves: 'none', neck: 'v', belt: 0x5f4438 }, skirt: { color: SACK, len: 34, pleats: 9, flare: 0.3, lining: 0x6a4f52, paint: (u, v) => (v > 0.84 + 0.12 * Math.sin(u * 80) ? 0x80624c : noise(u * 30, v * 5) > 0.72 ? 0x97744f : SACK) }, hands: { L: 'fist', R: 'open' }, legs: { shoe: 'bare' } });
+    const bare = { neck: 'none', sleeves: 'none' } as const;
+    person(drawnOn(k, { '+e.hair': temples, '+e.body.s': hipped(0x23402f), '+e.legL.s': hipped(0x23402f), '+e.legR.s': hipped(0x23402f), '+e.shinL.s': knee(1), '+e.shinR.s': knee(-1) }), 'e', EVE0, { ...EVE, skin: EVE_SKIN, face: { mood: 'sad', brow: 0x8a3a24, gaze: true }, hair: { style: 'curls', color: HAIR }, top: { ...bare, color: EVE_SKIN, paint: veiled }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } });
+    person(drawnOn(k, { '+m.body.s': chest, '+m.legL.s': hipped(0x2c1a1c), '+m.legR.s': hipped(0x2c1a1c), '+m.shinL.s': knee(1), '+m.shinR.s': knee(-1) }, { 'm.body.s': { res: 2.2 } }), 'm', ADAM0, { ...ADAM, skin: ADAM_SKIN, face: { mood: 'sad', brow: 0x8a3a24, gaze: true }, hair: { style: 'curls', color: HAIR }, hands: { L: 'fist', R: 'open' }, legs: { shoe: 'bare' } });
+    k.clay('e.tress', { parent: 'e.body', group: 'e.hair', res: 1.9, soft: 0.4, turn: 0.2 }, tresses);
+    k.clay('e.leaves', { parent: 'e.hips', group: 'e.leaves', res: 1.7, turn: 0.1 }, girdle(true)); k.clay('m.leaves', { parent: 'm.hips', group: 'm.leaves', res: 1.7, turn: 0.1 }, girdle(false));
     for (const q of ['e', 'm']) k.clay(`${q}.horns`, { parent: `${q}.skull`, group: `${q}.horns`, res: 2.2 }, (c) => { for (const s of [1, -1]) c.tube([[3.6 * s, 16.4, 2], [5.4 * s, 20.6, 1.6], [4.6 * s, 25, 3]], [1.5, 1.2, 0.2], 0xf2e2c0); });
     k.pivot('tailE', { at: [-62, 60, 12], group: 'tailE' });
-    k.clay('vine', { parent: 'tailE', group: 'tailE', res: 1.5, soft: 0.6 }, (c) => { c.tube([[4, 2, 0], [-6, -14, 3], [-13, -25, 4], [-22, -24, 5], [-26, -14, 5], [-26, -8, 5]], [2.4, 2.2, 2, 1.8, 1.7, 1.4], 0x6fae7c); for (const a of [-70, -35, 0, 35, 70]) c.tube([[-26, -9, 5], [-26 + 6 * Math.sin(a / 57), -6 + 3 * Math.cos(a / 57), 6], [-26 + 11 * Math.sin(a / 57), -7 + 6 * Math.cos(a / 57), 6]], [1.6, 2.2, 0.2], 0x57916a, 0.5); for (let i = 0; i < 14; i++) { const v = Math.floor(i / 4), n = [4, 4, 3, 3][v]; c.ball(-26 + ((i % 4) - (n - 1) / 2) * 3.6, 1 + v * 3.3, 6 + (i % 2) * 1.6, 2, i % 3 ? 0xb02c4c : 0x7e2044); } });
+    k.clay('vine', { parent: 'tailE', group: 'tailE', res: 1.5, soft: 0.6 }, (c) => { c.tube([[4, 20, 3], [0, 10, -3], [-4, -6, -1], [-8, -18, 3], [-14, -25, 4], [-22, -24, 5], [-26, -14, 5], [-26, -8, 5]], [1.8, 2.3, 2.3, 2.1, 2, 1.8, 1.7, 1.4], 0x6fae7c); for (const a of [-70, -35, 0, 35, 70]) c.tube([[-26, -9, 5], [-26 + 6 * Math.sin(a / 57), -6 + 3 * Math.cos(a / 57), 6], [-26 + 11 * Math.sin(a / 57), -7 + 6 * Math.cos(a / 57), 6]], [1.6, 2.2, 0.2], 0x57916a, 0.5); for (let i = 0; i < 14; i++) { const v = Math.floor(i / 4), n = [4, 4, 3, 3][v]; c.ball(-26 + ((i % 4) - (n - 1) / 2) * 3.6, 1 + v * 3.3, 6 + (i % 2) * 1.6, 2, i % 3 ? 0xb02c4c : 0x7e2044); } });
     k.pivot('tailM', { at: [58, 58, 12], group: 'tailM' });
-    k.clay('cord', { parent: 'tailM', group: 'tailM', res: 1.5, soft: 0.6 }, (c) => c.tube([[-4, 2, 0], [6, -12, 3], [13, -23, 5], [21, -22, 6], [24, -10, 6], [22, -2, 6]], [2.4, 2.2, 2, 1.8, 1.6, 1.2], 0xe08a3a));
+    k.clay('cord', { parent: 'tailM', group: 'tailM', res: 1.5, soft: 0.6 }, (c) => c.tube([[-6, 22, 3], [-2, 11, -3], [3, -4, -1], [7, -15, 3], [13, -23, 5], [21, -22, 6], [24, -10, 6], [22, -2, 6]], [1.8, 2.3, 2.3, 2.1, 2, 1.8, 1.6, 1.2], 0xe08a3a));
     flame(k, 'tip', { parent: 'tailM', at: [22, -5, 7], w: 15, h: 30, group: 'tailM' });
 
-    collar(k, 'loopE', NECK_E, 10.4, 10); collar(k, 'loopA', NECK_A, 11.4, 10.6); links(k, 'chE', LONG); links(k, 'chA', LONG);
+    collar(k, 'loopE', NECK_E, 11.2, 12); collar(k, 'loopA', NECK_A, 11.4, 10.6); links(k, 'chE', LONG); links(k, 'chA', LONG);
     k.particles({ count: 46, colors: [0xffb45a, 0xf0582c], center: [20, 150, -40], box: [420, 300, 320], velocity: [3, 17, 0], sway: 8, size: 1.7, glow: 1 });
   },
   tick(r, time) {
