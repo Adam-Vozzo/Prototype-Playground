@@ -108,16 +108,20 @@ export default defineScene({
   },
   tick(r, time) {
     const t = held(time, DRAWINGS);
-    // The eyes go first, to one side, while he keeps still; then his head snaps round to the fence, and he listens.
-    const [head, twist, up] = keys(t, [[0, 0, 0, 0], [0.44, 0, 0, 0], [0.5, -40, -9, 1], [0.68, -40, -9, 1], [0.84, 0, 0, 0]]), breath = wave(t, 3);
-    strike(r, 'm', POSE, lean({ ...STAND, body: [5 + 1.2 * breath - 3 * up, 4 + twist, 2], head: [1 - 1.4 * breath - 5 * up, -36 + head - twist * 0.5, -3 + 3 * up] }, STAFF.lean + 1.2 * up));
-    r.turn('staff', 0, 0, 1.2 * up);
-    const shut = [0.3, 0.42, 0.9].some((a) => Math.abs(t - a) < 0.01), aside = t > 0.31 && t < 0.42;
+    // A stave behind his shoulder creaks and leans: his eyes go to it, his grip closes and his shoulders come up; nothing; he lets his breath out against the staff.
+    const [give, glance, grip, sag] = keys(t, [[0, 0, 0, 0, 0], [0.034, 0, 0, 0, 0], [0.067, 0.7, 0, 0, 0], [0.1, 1, 1, 0.2, 0], [0.134, 0.9, 1, 1, 0], [0.217, 0.9, 1, 1, 0], [0.267, 0.7, 0, 0.1, 0.8], [0.3, 0.4, 0, 0, 1], [0.384, 0, 0, 0, 0]]);
+    // Then the fence on the other side: he sinks a little and keeps his eyes on it, and all of him comes round and up.
+    const [turn, twist, up] = keys(t, [[0, 0, 0, 0], [0.4, 0, 0, 0], [0.434, 9, 4, -0.4], [0.467, 9, 4, -0.4], [0.5, -30, -21, 1], [0.534, -27, -19, 0.9], [0.667, -31, -21, 1], [0.8, -3, -2, -0.15], [0.867, 0, 0, 0]]);
+    const breath = wave(t, 3), tilt = 3 * up + 0.9 * grip - 0.8 * sag;
+    strike(r, 'm', POSE, lean({ ...STAND, body: [5 + 1.2 * breath - 7 * up - 3.5 * grip + 4 * sag, 4 + twist + 3 * glance, 2], head: [1 - 1.4 * breath - 3 * up + 5 * grip + 7 * sag, -36 + turn - twist * 0.5 + 13 * glance, -3 + 3 * up + 3 * glance] }, STAFF.lean + tilt));
+    r.turn('staff', 0, 0, tilt); r.move('m.head', 0, -0.9 * grip, 0); for (const c of ['capL', 'capR']) r.move(c, 0, 0.9 * grip, 0);
+    const shut = [0.225, 0.31, 0.41, 0.9].some((a) => Math.abs(t - a) < 0.01), aside = t > 0.08 && t < 0.225;
     r.show('m.blink', shut); r.show('m.face', !shut); r.show('eyesR', !shut && !aside); r.show('eyesL', !shut && aside);
+    r.turn('w5', 0, 0, 3 * give);
     for (let i = 0; i < 3; i++) r.move(`c${i}`, 16 * wave(time, 1, i * 0.3), 0);
     FENCE.forEach(([, , , , , s], i) => rustle(r, `w${i}`, t, { leaves: s.length + 1, beats: 2 + (i % 3) }));
     rustle(r, 'staff', t, { leaves: 1 });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.45, tone: 0.4 }, { type: 'drone', gain: 0.25, tone: 0.3 }, { type: 'cloth', gain: 0.12 }], events: [{ type: 'crack', gain: 0.2, at: 0.297 }, { type: 'creak', gain: 0.3, at: 0.455 }, { type: 'crow', gain: 0.25, every: 12 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.45, tone: 0.4 }, { type: 'drone', gain: 0.25, tone: 0.3 }, { type: 'cloth', gain: 0.12 }], events: [{ type: 'creak', gain: 0.22, at: 0.05 }, { type: 'sigh', gain: 0.2, at: 0.235 }, { type: 'crack', gain: 0.2, at: 0.41 }, { type: 'creak', gain: 0.3, at: 0.485 }, { type: 'crow', gain: 0.25, every: 12 }] },
 });

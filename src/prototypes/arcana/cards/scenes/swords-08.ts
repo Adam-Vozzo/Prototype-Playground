@@ -119,13 +119,19 @@ export default defineScene({
   },
   tick(r, time) {
     const t = held(time, DRAWINGS);
-    // She strains against the wraps, twice; gives up; hears something; stands still.
-    const [twist, shake, hear] = keys(t, [[0, 0, 0, 0], [0.14, 0, 0, 0], [0.19, -0.35, 0, 0], [0.24, 1, 1, 0], [0.34, 1, 1, 0], [0.38, -0.8, 1, 0], [0.45, -0.8, 0.6, 0], [0.52, 0, 0, 0], [0.6, 0, 0, 0], [0.65, 0, 0, 1], [0.82, 0, 0, 1], [0.92, 0, 0, 0]]);
-    const tremble = shake * 0.7 * Math.sin(t * DRAWINGS * 1.5708), breath = wave(t, 3);
-    r.turn('w.body', 2.5 * Math.abs(twist) + 0.6 * breath, 11 * twist + tremble, 3 * twist);
-    r.turn('w.hips', 0, 3 * twist, -1.2 * twist);
-    r.turn('w.head', -5 * Math.abs(twist) + 0.8 * breath - 9 * hear, -13 * twist + 30 * hear, 3 * twist - 7 * hear);
+    // One pull: she gathers herself, draws her shoulders together and turns into the wraps. They tighten; one slips, and its loose end with it.
+    // She stops, and lifts her head: the water. Nothing holds her feet. Then she lets her breath go, and stands still again.
+    const [pull, slip, hear, sag] = keys(t, [[0, 0, 0, 0, 0], [0.052, 0, 0, 0, 0], [0.104, -0.6, 0, 0, 0], [0.156, -0.6, 0, 0, 0], [0.198, 1, 0, 0, 0], [0.302, 1, 0, 0, 0], [0.323, 1.35, 1, 0, 0], [0.417, 1.25, 1, 0, 0], [0.5, 0.25, 1, 0.5, 0], [0.552, 0.2, 1, 1, 0], [0.781, 0.2, 1, 1.2, 0], [0.834, -0.6, 0.4, 0.1, 1], [0.865, -0.6, 0.1, 0, 1], [0.938, 0, 0, 0, 0]]);
+    const strain = smooth(0.18, 0.21, t) * smooth(0.43, 0.4, t), tremble = strain * 0.8 * Math.sin(t * DRAWINGS * 1.5708), breath = wave(t, 3) * (1 - 0.6 * strain), up = Math.max(0, pull);
+    r.turn('w', 0, 0, -2.4 * pull);
+    r.turn('w.body', 3.5 * up + 0.6 * breath + 3.5 * sag, 16 * pull + tremble, 8.5 * pull);
+    // Under strain the upper wrap rides up at her left and the broad one is dragged the other way.
+    r.turn('wrap0', 0, 0, 4 * up); r.move('wrap0', 1.65 * up, 0, 0); r.turn('wrap2', 0, 0, -3 * up); r.move('wrap2', -0.4 * up, 0, 0); r.turn('wrap4', -2.6 * up, 0, -5 * pull);
+    r.turn('w.head', 6 * up + 0.8 * breath - 13 * hear + 6 * sag, -15 * pull + 30 * hear, -4 * pull - 7 * hear);
+    // The wrap that gives: down at her left, where the knot is.
+    r.turn('wrap1', 0, 0, -16 * slip); r.move('wrap1', -4.6 * slip, -2 * slip, 0); r.scale('wrap1', 1 + 0.05 * slip);
+    for (const n of ['knot0', 'knot1']) r.move(n, 0.2 * slip, -5 * slip, 0); r.turn('knot0', 0, 0, -34 * slip); r.turn('knot1', 0, 0, -16 * slip);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -8 * hear);
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [{ type: 'creak', gain: 0.24, at: [0.2, 0.36] }, { type: 'sigh', gain: 0.46, at: 0.5 }] },
+  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [{ type: 'creak', gain: 0.24, at: [0.178, 0.313] }, { type: 'splash', gain: 0.08, at: 0.425 }, { type: 'sigh', gain: 0.46, at: 0.792 }] },
 });
