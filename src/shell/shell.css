@@ -182,6 +182,9 @@ svg.icon { flex: none; display: block; }
   font-size: 14px;
   z-index: 10;
 }
+/* A prototype that wants the whole screen sets `data-bare` on something in its
+   stage while it does; it must offer its own way back. */
+.host:has([data-bare]) .host-bar { display: none; }
 .host-back {
   display: inline-flex;
   align-items: center;

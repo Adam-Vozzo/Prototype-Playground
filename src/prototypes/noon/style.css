@@ -1,0 +1,147 @@
+.nn { position: absolute; inset: 0; overflow: hidden; background: #0d6675; color: #fbf4e4; font-family: Jost, 'Century Gothic', Futura, system-ui, sans-serif; --paper: #f7efdd; --ink: #1d2a5e; --red: #d8301a; user-select: none; -webkit-user-select: none; }
+.nn-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+/* While walking, the world itself answers the keys, so it needs no ring. */
+.nn:not([data-view='walk']) .nn-canvas:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.nn.is-locked .nn-canvas { cursor: none; }
+.nn-veil { position: absolute; inset: 0; background: #04060e; opacity: 0; pointer-events: none; transition: opacity 420ms var(--ease-in-out); }
+.nn-veil.is-caught, .nn-veil.is-dark { opacity: 1; transition-duration: 320ms; }
+
+/* ---- walking ---- */
+.nn-hud { position: absolute; inset: 0; pointer-events: none; }
+.nn-clock { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; display: grid; gap: 0; padding: 4px 16px 7px; background: var(--paper); color: var(--ink); white-space: nowrap; transition: background-color 600ms linear, color 600ms linear; }
+.nn-clock b { font-weight: 500; font-size: clamp(20px, 2vw, 24px); line-height: 1.2; }
+.nn-clock span { font-size: 15px; line-height: 1.25; }
+.nn.is-night .nn-clock { background: #141c44; color: var(--paper); }
+.nn-corner { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; pointer-events: auto; }
+/* Paper on pale ground needs an edge. */
+.nn-corner .nn-btn:not(:focus-visible) { box-shadow: inset 0 0 0 1.5px rgb(29 42 94 / 0.35); }
+.nn-low { position: absolute; left: 50%; bottom: max(76px, calc(62px + env(safe-area-inset-bottom))); transform: translateX(-50%); width: min(92vw, 560px); display: grid; gap: 8px; justify-items: center; }
+.nn-say, .nn-hint { margin: 0; padding: 7px 14px 8px; background: var(--paper); color: var(--ink); font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transform: translateY(6px); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); }
+.nn-say:empty, .nn-hint:empty { display: none; }
+.nn-say.is-on, .nn-hint.is-on { opacity: 1; transform: none; }
+.nn-card { position: absolute; left: 0; right: 0; margin-inline: auto; top: max(19%, 88px); width: max-content; max-width: min(88vw, 560px); display: grid; gap: 4px; justify-items: center; text-align: center; text-wrap: balance; padding: 12px 22px 14px; background: var(--paper); color: var(--ink); opacity: 0; transform: translateY(-8px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
+.nn-card.is-on { opacity: 1; transform: none; }
+.nn-card b { font-weight: 500; font-size: clamp(24px, 4vw, 34px); line-height: 1.1; }
+.nn-card span { font-size: 18px; line-height: 1.35; }
+.nn-card small { font-size: 14px; color: #a3240f; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.nn-stick { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }
+.nn-stick.is-on { opacity: 1; }
+.nn-stick::before { content: ''; position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border-radius: 50%; border: 2px solid rgb(251 244 228 / 0.6); }
+.nn-stick.is-run::before { border-color: var(--red); }
+.nn-stick i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); opacity: 0.85; }
+
+/* ---- buttons ---- */
+.nn-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 6px 16px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.2 Jost, 'Century Gothic', Futura, system-ui, sans-serif; cursor: pointer; transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.nn-btn:active { transform: scale(0.96); background: #e6d9bb; }
+.nn-btn:focus-visible { outline: 2px solid #fff; box-shadow: 0 0 0 4px var(--ink); }
+.nn-primary { min-height: var(--tap-lg); padding: 8px 22px; font-size: 18px; background: var(--red); color: #fff; }
+.nn-primary:active { background: #a3240f; }
+.nn-quiet { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.nn-toggle { justify-content: flex-start; box-shadow: inset 0 0 0 1.5px rgb(29 42 94 / 0.35); background: transparent; }
+.nn-toggle::after { content: 'Off'; margin-left: auto; }
+.nn-toggle[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.nn-toggle[aria-pressed='true']::after { content: 'On'; }
+@media (hover: hover) {
+  .nn-btn:hover { background: #fffaf0; }
+  .nn-primary:hover { background: #ee4a2f; }
+  .nn-quiet:hover { background: rgb(255 255 255 / 0.16); }
+  .nn-toggle:hover { background: rgb(29 42 94 / 0.1); }
+  .nn-toggle[aria-pressed='true']:hover { background: #2b3b7a; }
+}
+@media (pointer: coarse) { .nn-chip { min-height: var(--tap-lg); } }
+
+/* ---- title, menu, map, end ---- */
+.nn-title { position: absolute; left: max(6vw, 24px); bottom: max(7vh, 28px); right: 24px; max-width: 620px; display: grid; gap: 14px; justify-items: start; }
+.nn-title h1 { margin: 0; font-weight: 500; font-size: clamp(54px, 11vw, 132px); line-height: 0.88; letter-spacing: -0.025em; color: var(--ink); }
+.nn.is-dim .nn-title h1 { color: var(--paper); }
+.nn-title p { margin: 0; }
+.nn-pitch { font-size: clamp(18px, 2.2vw, 22px); line-height: 1.35; background: var(--paper); color: var(--ink); padding: 6px 12px 7px; }
+.nn-progress, .nn-title .nn-keys { font-size: 16px; line-height: 1.4; background: rgb(13 22 58 / 0.78); color: var(--paper); padding: 5px 12px 6px; }
+.nn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.nn-title .nn-quiet { background: var(--paper); color: var(--ink); box-shadow: none; }
+.nn-panel { position: absolute; background: var(--paper); color: var(--ink); }
+.nn-panel h2 { margin: 0; font-weight: 500; font-size: 28px; line-height: 1.1; }
+.nn-menu { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 360px); max-height: calc(100% - 24px); overflow: auto; padding: 24px; display: grid; gap: 12px; }
+.nn-menu .nn-btn:not(.nn-primary):not(.nn-toggle) { box-shadow: inset 0 0 0 1.5px rgb(29 42 94 / 0.35); }
+/* What cannot be pressed while paused is put away. */
+.nn[data-view='menu'] :is(.nn-corner, .nn-low, .nn-card, .nn-clock) { visibility: hidden; }
+@media (max-height: 540px) and (min-width: 600px) {
+  .nn-menu { width: min(92vw, 620px); grid-template-columns: 1fr 1fr; align-items: center; padding: 18px 20px; }
+  .nn-menu :is(h2, .nn-keys) { grid-column: 1 / -1; }
+}
+.nn-menu .nn-keys { margin: 0; font-size: 15px; line-height: 1.45; }
+.nn-slide { display: grid; gap: 2px; font-size: 16px; }
+.nn-slide input { width: 100%; height: var(--tap); margin: 0; accent-color: var(--red); cursor: pointer; }
+.nn-map { inset: 0; padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; }
+.nn-map header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nn-map h2 { font-size: clamp(21px, 6vw, 28px); }
+.nn-map .nn-chip { background: var(--ink); color: var(--paper); }
+.nn-end { inset: 0; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; overflow: auto; }
+.nn-endtext { max-width: 560px; font-size: 18px; line-height: 1.45; }
+.nn-ask { flex: none; width: 100%; display: grid; gap: 8px; }
+.nn-ask[hidden], .nn-end .nn-ask { display: none; }
+.nn-ask-says { margin: 0 auto; max-width: 60ch; min-height: 2.8em; font-size: 18px; line-height: 1.4; text-align: center; text-wrap: balance; }
+.nn-ask .nn-d-chip[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.nn-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0d6675; color: var(--paper); font-size: 20px; }
+.nn-loading.is-error { padding: 24px; text-align: center; }
+.nn-loading.is-error .nn-bar { display: none; }
+.nn-loading p { margin: 0; max-width: 44ch; }
+.nn-bar { width: 180px; height: 3px; background: rgb(247 239 221 / 0.25); overflow: hidden; }
+.nn-bar i { display: block; width: 40%; height: 100%; background: var(--paper); animation: nn-slide 1.1s linear infinite; }
+@keyframes nn-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .nn-bar i { animation: none; width: 100%; opacity: 0.5; } }
+
+/* ---- the drawing (drawing.ts) ---- */
+.nn-d { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow: auto; overscroll-behavior: contain; }
+.nn-d-sheet { position: relative; flex: none; }
+.nn-d-paper { display: block; width: 100%; height: 100%; }
+.nn-d-over { position: absolute; inset: 0; }
+.nn-d-you { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: flex; align-items: center; pointer-events: none; z-index: 2; }
+.nn-d-you svg { flex: none; overflow: visible; }
+.nn-d-you circle { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.nn-d-you path { fill: var(--ink); }
+.nn-d-you span { padding: 2px 9px 3px 8px; margin-left: -2px; background: var(--ink); color: var(--paper); font-size: 15px; line-height: 1.3; white-space: nowrap; }
+.nn-d-you.is-left { flex-direction: row-reverse; }
+.nn-d-you.is-left span { margin: 0 -2px 0 0; }
+.nn-d-sun { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 500 14px/18px Jost, 'Century Gothic', Futura, system-ui, sans-serif; cursor: pointer; transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.nn-d-sun span { position: absolute; padding: 2px 5px; background: var(--paper); white-space: nowrap; transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.nn-d-sun.is-right span { left: 40px; top: 9px; }
+.nn-d-sun.is-left span { right: 40px; top: 9px; }
+.nn-d-sun.is-below span { left: 50%; top: 39px; transform: translateX(-50%); }
+.nn-d-sun.is-above span { left: 50%; bottom: 39px; transform: translateX(-50%); }
+.nn-d-sun.is-bare span { left: 50%; bottom: 40px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.nn-d-sun:active { transform: scale(0.92); }
+.nn-d-sun:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; z-index: 3; }
+.nn-d-sun:focus-visible span { background: var(--ink); color: var(--paper); opacity: 1; }
+@media (hover: hover) {
+  .nn-d-sun:hover { z-index: 3; box-shadow: 0 0 0 3px var(--ink); }
+  .nn-d-sun:hover span { background: var(--ink); color: var(--paper); opacity: 1; }
+  .nn-d-chip:hover { background: #e9ddc0; }
+}
+.nn-d-go { flex: none; width: 100%; }
+.nn-d-list { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.nn-d-list p { margin: 0 4px 0 0; font-size: 16px; line-height: 1.4; }
+.nn-d-none { max-width: 60ch; text-align: center; }
+.nn-d-chip { min-height: var(--tap); padding: 5px 13px 6px 11px; box-shadow: inset 0 0 0 1.5px rgb(29 42 94 / 0.35); background: transparent; }
+.nn-d-chip i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #e9a51f; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #e9a51f; margin: 0 3px; }
+.nn-d-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+.nn-end { justify-content: safe center; }
+.nn-end .nn-d { flex: none; overflow: visible; }
+.nn-end .nn-d-go { display: none; }
+.nn-end .nn-row { justify-content: center; }
+/* On a phone held sideways, the drawing stands beside the words. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .nn-end { display: grid; grid-template-columns: auto minmax(0, 25em); grid-template-rows: 1fr auto auto 1fr; justify-content: center; gap: 0 32px; padding: 20px max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left)); text-align: left; }
+  .nn-end .nn-d { grid-area: 1 / 1 / 5 / 2; align-self: center; width: auto; }
+  .nn-endtext { grid-area: 2 / 2; font-size: 17px; line-height: 1.4; }
+  .nn-endtext p { margin: 8px 0; }
+  .nn-end .nn-row { grid-area: 3 / 2; justify-content: flex-start; gap: 4px 10px; padding-top: 6px; }
+}
+@media (pointer: coarse) { .nn-d-chip { min-height: var(--tap-lg); } }
+@media (max-width: 620px) { .nn-d-list { justify-content: flex-start; } .nn-d-list p { width: 100%; } }
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .nn-title { bottom: 16px; gap: 9px; max-width: 760px; }
+  .nn-title h1 { font-size: clamp(40px, 15vh, 64px); }
+  .nn-title h1 br { display: none; }
+}

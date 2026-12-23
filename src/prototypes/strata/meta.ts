@@ -7,5 +7,4 @@ export default {
   icon: '🏚️',
   accent: '#c98a5a',
   created: '2026-12-22',
-  hidden: true,
 } satisfies PrototypeMeta;

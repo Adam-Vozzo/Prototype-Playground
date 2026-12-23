@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Bake src/prototypes/darling-street/survey.json from open data.
+
+  node tools/darling-street/dump.mjs > town.json      # the traced survey
+  python3 tools/darling-street/bake.py town.json      # needs numpy, pillow, shapely
+
+Fetches the 2025 LiDAR ground model (Geoscience Australia) and the property cadastre
+(NSW Spatial Services). The backdrop beyond the detailed circle comes from an Overture Maps
+extract, passed as an optional second argument (GeoJSON-style rows with `geometry`, `height`).
+"""
+import io, json, math, sys, urllib.parse, urllib.request
+import numpy as np
+from PIL import Image
+from shapely import STRtree
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import linemerge, unary_union
+
+LAT0, LON0 = -33.85845, 151.18596  # 200 Darling Street, from the national address file
+MX, MZ = 111320 * math.cos(math.radians(LAT0)), 110922.0
+OUT = 'src/prototypes/darling-street/survey.json'
+local = lambda lon, lat: ((lon - LON0) * MX, -(lat - LAT0) * MZ)
+
+
+def get(url, **q):
+    req = urllib.request.Request(url + '?' + urllib.parse.urlencode(q), headers={'User-Agent': 'darling-street-bake/1.0'})
+    return urllib.request.urlopen(req, timeout=50).read()
+
+
+def heights(half=156, step=4):
+    r = 200
+    box = (LON0 - r / MX, LAT0 - r / MZ, LON0 + r / MX, LAT0 + r / MZ)
+    raw = get('https://services.ga.gov.au/gis/services/DEM_LiDAR_5m_2025/MapServer/WCSServer', service='WCS', request='GetCoverage',
+              version='1.0.0', coverage='1', crs='EPSG:4283', bbox=','.join(map(str, box)), resx=5e-5, resy=5e-5, format='GeoTIFF')
+    raw = raw[raw.find(b'II*\0'):]
+    im = Image.open(io.BytesIO(raw))
+    sx, sy, _ = im.tag_v2[33550]
+    _, _, _, lon, lat, _ = im.tag_v2[33922]
+    a = np.array(im, float)
+    # A light blur: 5 m ground models step where walls and kerbs were filtered out.
+    pad = np.pad(a, 1, mode='edge')
+    a = (a * 4 + pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:]) / 8
+    n = half * 2 // step + 1
+    out = []
+    for j in range(n):
+        for i in range(n):
+            x, z = -half + i * step, -half + j * step
+            c, r_ = (LON0 + x / MX - lon) / sx - 0.5, (lat - (LAT0 - z / MZ)) / sy - 0.5
+            c, r_ = min(max(c, 0), a.shape[1] - 1.001), min(max(r_, 0), a.shape[0] - 1.001)
+            i0, j0, u, v = int(c), int(r_), c % 1, r_ % 1
+            h = (a[j0, i0] * (1 - u) + a[j0, i0 + 1] * u) * (1 - v) + (a[j0 + 1, i0] * (1 - u) + a[j0 + 1, i0 + 1] * u) * v
+            out.append(round(h * 100))
+    return {'half': half, 'step': step, 'n': n, 'cm': out}
+
+
+def footprint(h):
+    ax, az, bx, bz = h['f']
+    l = math.hypot(bx - ax, bz - az)
+    vx, vz = (bz - az) / l * h['d'], -(bx - ax) / l * h['d']
+    return Polygon([(ax, az), (bx, bz), (bx + vx, bz + vz), (ax + vx, az + vz)])
+
+
+def lots():
+    r = 170
+    box = (LON0 - r / MX, LAT0 - r / MZ, LON0 + r / MX, LAT0 + r / MZ)
+    d = json.loads(get('https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Land_Parcel_Property_Theme/MapServer/12/query',
+                       geometry=','.join(map(str, box)), geometryType='esriGeometryEnvelope', inSR=4326, outSR=4326, outFields='propid',
+                       returnGeometry='true', f='json'))
+    seen, out = set(), []
+    for f in d['features']:
+        ring = max(f['geometry']['rings'], key=len)
+        p = Polygon([local(*c[:2]) for c in ring]).buffer(0).simplify(0.12)
+        key = (round(p.centroid.x), round(p.centroid.y), round(p.area))
+        if key in seen or p.is_empty or p.geom_type != 'Polygon' or p.area < 20:
+            continue
+        seen.add(key)
+        out.append(p)
+    return out
+
+
+def fences(props, town):
+    """Lot lines become fences: palings between yards, low pickets on the street."""
+    built = unary_union([footprint(h) for h in town['HOUSES']] + [Polygon(b['p']) for b in town['BLOCKS']]).buffer(0.55)
+    roads = unary_union([Polygon(r['p']).buffer(0) for r in town['ROADS']]).buffer(0.5)
+    # Shop fronts, car parks, driveways and the Watch House garden stay open.
+    opened = unary_union([Polygon(q) for q in [
+        [(-31, -90), (-12, -90), (2, -72), (-8, -56), (-30, -58)], [(24, -24), (43, -24), (43, 24), (24, 24)],
+        [(-92, 31), (-83, 31), (-83, 49), (-92, 49)], [(-130, -26), (-20.5, -26), (-20.5, -36), (-130, -36)],
+        [(-20.5, -26), (-20.5, -50), (21, -50), (21, -26)], [(-130, -18), (-27.5, -18), (-27.5, -10), (-130, -10)],
+        [(6.5, -22), (17, -22), (17, -1), (6.5, -1)], [(76, -24), (91, -24), (91, 18), (76, 18)],
+        [(-94, -70), (-76, -54), (-60, -40), (-76, -28), (-108, -46)], [(12, -57), (24, -42), (27, -46), (18, -60)],
+        [(29, -65), (40, -55), (44, -62), (36, -70)]]])
+    tree, inner, outer, done = STRtree(props), [], [], set()
+    for i, p in enumerate(props):
+        c = list(p.exterior.coords)
+        for a, b in zip(c, c[1:]):
+            n = max(1, round(math.dist(a, b) / 1.0))
+            for k in range(n):
+                s = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (k / n, (k + 1) / n)]
+                m = Point((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2)
+                if math.hypot(m.x, m.y) > 112 or built.contains(m) or opened.contains(m) or roads.contains(m):
+                    continue
+                shared = any(j != i and props[j].distance(m) < 0.35 for j in tree.query(m.buffer(0.5)))
+                key = (round(m.x / 0.7), round(m.y / 0.7))
+                if shared and any((key[0] + dx, key[1] + dy) in done for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy) and key in done:
+                    continue
+                if shared:
+                    if key in done:
+                        continue
+                    done.add(key)
+                (inner if shared else outer).append(LineString(s))
+    out = []
+    for kind, segs in ((0, inner), (1, outer)):
+        merged = linemerge(unary_union(segs).simplify(0)) if segs else None
+        for g in getattr(merged, 'geoms', [merged]):
+            g = g.simplify(0.15)
+            if g.length < 1.6:
+                continue
+            out.append([kind] + [round(v, 1) for c in g.coords for v in c])
+    return out
+
+
+def backdrop(path, town):
+    mine = unary_union([footprint(h) for h in town['HOUSES']] + [Polygon(b['p']) for b in town['BLOCKS']])
+    out = []
+    for b in json.load(open(path)):
+        g = b['geometry']
+        for ring in ([g['coordinates'][0]] if g['type'] == 'Polygon' else [q[0] for q in g['coordinates']]):
+            p = Polygon([local(*c[:2]) for c in ring]).buffer(0)
+            d = math.hypot(p.centroid.x, p.centroid.y)
+            if p.area < 25 or not 60 < d < 150 or p.intersection(mine).area > p.area * 0.12 or (d < 104 and p.intersects(mine)):
+                continue
+            q = list(p.minimum_rotated_rectangle.exterior.coords)[:4]
+            out.append([round(v, 1) for c in q for v in c] + [round(min(max(b.get('height') or 5.5, 3.5), 9), 1)])
+    return out
+
+
+town = json.load(open(sys.argv[1]))
+props = lots()
+near = [p for p in props if p.distance(Point(0, 0)) < 150]
+data = {
+    'ground': heights(),
+    'lots': [[round(v, 1) for c in list(p.exterior.coords)[:-1] for v in c] for p in near],
+    'fences': fences(props, town),
+    'far': backdrop(sys.argv[2], town) if len(sys.argv) > 2 else [],
+}
+s = json.dumps(data, separators=(',', ':'))
+open(OUT, 'w').write(s)
+print(f"{len(near)} lots, {len(data['fences'])} fences, {len(data['far'])} far buildings, {len(s) // 1024} KB")

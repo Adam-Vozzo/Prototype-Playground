@@ -4,7 +4,7 @@ import { FH, FW } from '../engine/far.ts';
 import type { Light } from '../engine/pieces.ts';
 import { unit } from '../engine/rng.ts';
 import { D, WH, WW, type Rect } from '../engine/world.ts';
-import { RESOLVE, SHADE, VERT } from './shaders.ts';
+import { BEAM, BLOCK, RESOLVE, SHADE, VERT } from './shaders.ts';
 
 export const PERSP = 0.003;
 
@@ -17,6 +17,8 @@ export interface Air {
   dust: number;
   night: number;
   wet: number;
+  beam: number; // how much the sun shows in the air
+  flash: number; // distant lightning
   disc: readonly [number, number, number, number]; // sun or moon: x, y, radius (art px), strength
 }
 
@@ -36,6 +38,10 @@ export class Renderer {
   ly = 1.3;
   focus = -1;
   stale = true;
+  /** What blocks the light has changed, or the sun has moved. */
+  private dim = true;
+  private rayX = 0;
+  private rayY = -1;
   lost = false;
   resolves = 0;
   onRestore: () => void = () => {};
@@ -49,6 +55,12 @@ export class Renderer {
   private lut!: WebGLTexture;
   private far!: WebGLTexture;
   private noise!: WebGLTexture;
+  private block!: WebGLTexture;
+  private beams!: WebGLTexture;
+  private blockP!: Prog;
+  private beamP!: Prog;
+  private fbBlock!: WebGLFramebuffer;
+  private fbBeam!: WebGLFramebuffer;
   private inks: Inks | null = null;
 
   constructor(canvas: HTMLCanvasElement, signal: AbortSignal) {
@@ -107,10 +119,28 @@ export class Renderer {
     const n = new Uint8Array(64 * 64);
     for (let i = 0; i < n.length; i++) n[i] = unit(i, 4242) * 255;
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, n);
+    this.blockP = this.program(BLOCK);
+    this.beamP = this.program(BEAM);
+    const flat = (unitNo: number): [WebGLTexture, WebGLFramebuffer] => {
+      const t = this.tex(unitNo, gl.TEXTURE_2D, gl.LINEAR, E);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, WW / 2, WH / 2, 0, gl.RG, gl.UNSIGNED_BYTE, null);
+      const f = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return [t, f];
+    };
+    [this.beams, this.fbBeam] = flat(6);
+    [this.block, this.fbBlock] = flat(7);
+    this.dim = true;
+    gl.useProgram(this.blockP.p);
+    gl.uniform1i(this.blockP.u('V'), 0);
+    gl.useProgram(this.beamP.p);
+    gl.uniform1i(this.beamP.u('B'), 7);
     gl.useProgram(this.res.p);
     gl.uniform1i(this.res.u('V'), 0);
     gl.useProgram(this.sh.p);
-    for (const [k, i] of [['V', 0], ['G', 1], ['Y', 2], ['P', 3], ['F', 4], ['N', 5]] as const) gl.uniform1i(this.sh.u(k), i);
+    for (const [k, i] of [['V', 0], ['G', 1], ['Y', 2], ['P', 3], ['F', 4], ['N', 5], ['X', 6]] as const) gl.uniform1i(this.sh.u(k), i);
     this.stale = true;
   }
 
@@ -139,6 +169,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, r.x, r.y, 0, r.w, r.h, D, gl.RG_INTEGER, gl.UNSIGNED_BYTE, data);
     this.stale = true;
+    this.dim = true;
   }
   /** Overwrite a few slices only: used to show a stroke in the same frame as the finger. */
   slices(r: Rect, z0: number, count: number, data: Uint8Array): void {
@@ -146,6 +177,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, r.x, r.y, z0, r.w, r.h, count, gl.RG_INTEGER, gl.UNSIGNED_BYTE, data);
     this.stale = true;
+    this.dim = true;
   }
   strands(data: Uint8Array): void {
     const { gl } = this;
@@ -187,9 +219,36 @@ export class Renderer {
     gl.uniform2f(q.u('L'), this.lx, this.ly);
   }
 
+  /** Trace the light again. Only when the scene or the sun has changed. */
+  private shafts(): void {
+    const { gl } = this;
+    const n = Math.hypot(this.lx, this.ly) || 1;
+    const x = -this.lx / n;
+    const y = -this.ly / n;
+    if (!this.dim && Math.abs(x - this.rayX) + Math.abs(y - this.rayY) < 0.004) return;
+    this.rayX = x;
+    this.rayY = y;
+    gl.viewport(0, 0, WW / 2, WH / 2);
+    const pass = (q: Prog, f: WebGLFramebuffer, unitNo: number, t: WebGLTexture) => {
+      gl.useProgram(q.p);
+      gl.activeTexture(gl.TEXTURE0 + unitNo);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+    };
+    if (this.dim) pass(this.blockP, this.fbBlock, 7, this.block);
+    this.dim = false;
+    gl.useProgram(this.beamP.p);
+    gl.uniform2f(this.beamP.u('ray'), x, y);
+    pass(this.beamP, this.fbBeam, 6, this.beams);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
   draw(t: number, air: Air, lights: readonly Light[]): void {
     const { gl } = this;
     if (this.lost || !this.vw || !this.inks) return;
+    if (air.beam > 0.01) this.shafts();
     gl.viewport(0, 0, this.vw, this.vh);
     if (this.stale) {
       this.stale = false;
@@ -205,9 +264,10 @@ export class Renderer {
     }
     const q = this.sh;
     this.common(q);
-    for (const k of ['water', 'cloud', 'gust', 'foggy', 'rain', 'dust', 'night', 'wet'] as const) gl.uniform1f(q.u(k), air[k]);
+    for (const k of ['water', 'cloud', 'gust', 'foggy', 'rain', 'dust', 'night', 'wet', 'beam', 'flash'] as const) gl.uniform1f(q.u(k), air[k]);
     gl.uniform4f(q.u('disc'), ...(air.disc as [number, number, number, number]));
     gl.uniform1f(q.u('t'), t);
+    gl.uniform2f(q.u('ray'), this.rayX, this.rayY);
     gl.uniform1i(q.u('focus'), this.focus);
     const i = this.inks;
     for (const [k, c] of [['sky', i.sky], ['haze', i.haze], ['sun', i.sun], ['pool', i.water], ['glow', i.glow], ['edge', i.glow]] as const) gl.uniform3f(q.u(k), ...toRgb(c));
@@ -236,8 +296,8 @@ export class Renderer {
 
   dispose(): void {
     const { gl } = this;
-    for (const t of [this.vox, this.gbuf, this.dyn, this.lut, this.far, this.noise]) gl.deleteTexture(t);
-    gl.deleteFramebuffer(this.fbo);
+    for (const t of [this.vox, this.gbuf, this.dyn, this.lut, this.far, this.noise, this.block, this.beams]) gl.deleteTexture(t);
+    for (const f of [this.fbo, this.fbBlock, this.fbBeam]) gl.deleteFramebuffer(f);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 }

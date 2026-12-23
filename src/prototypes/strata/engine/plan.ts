@@ -5,7 +5,7 @@ import type { Ctx } from './context.ts';
 import { PIECE, pieceBox } from './pieces.ts';
 import { PLANT, plantBox } from './plants.ts';
 import { hash, noise, unit } from './rng.ts';
-import { CELL as C, GH, GW, WH, rectHit, type Placed, type Rect, type Strung } from './world.ts';
+import { CELL as C, GH, GW, WH, growAt, rectHit, type Placed, type Rect, type Strung } from './world.ts';
 
 /** How far, in cells, a rule may look before deciding. */
 export const LOOK = 20;
@@ -51,11 +51,15 @@ export function plan(c: Ctx): Item[] {
   const gone = new Set(r.gone);
   const out: Item[] = [];
   const cand: Candidate[] = [];
-  const owned: { band: number; cells: Rect }[] = [];
+  const owned: { band: number; cells: Rect; p: Placed }[] = [];
 
   for (const p of r.pieces) {
+    if (PLANT.has(p.kind)) {
+      out.push({ id: p.id, mine: true, plant: p, box: plantBox(p), hit: { x: p.x - p.w / 2, y: p.y - p.h, w: p.w, h: p.h } });
+      continue;
+    }
     out.push(pieceItem(p.id, true, p));
-    owned.push({ band: p.band, cells: { x: p.x / C, y: p.y / C, w: p.w, h: p.h } });
+    owned.push({ band: p.band, cells: { x: p.x / C, y: p.y / C, w: p.w, h: p.h }, p });
   }
   for (const s of r.strung) out.push(strungItem(s.id, true, s));
 
@@ -108,7 +112,8 @@ export function plan(c: Ctx): Item[] {
           // Plants take what's left.
           const g = c.growth(0, band, cx * C + 5, cy * C - 2);
           const q = c.dress(band, cx, cy, 3);
-          if (unit(q, 1) < bio.plantRate * (0.1 + g * 1.5) && !solid(cx, cy - 2)) {
+          const by = growAt(r, 0, band)[cy * GW + cx] / 15;
+          if (unit(q, 1) < bio.plantRate * (0.1 + g * 1.5) * (1 + Math.min(0, by)) + Math.max(0, by) * 0.45 && !solid(cx, cy - 2)) {
             const kind = pickWeighted(bio.plants, unit(q, 2));
             const def = PLANT.get(kind)!;
             const s = 0.7 + unit(q, 3) * 0.5 + g * 0.5;
@@ -124,12 +129,13 @@ export function plan(c: Ctx): Item[] {
           while (drop < LOOK && cy + drop < GH && !solid(cx, cy + drop)) drop++;
           const d = c.dress(band, cx, cy, 4);
           const g = c.growth(1, band, cx * C + 5, cy * C + 12);
-          if (drop >= 4 && unit(d, 1) < bio.hangRate * (0.5 + g * 1.6)) {
-            const kind = pickWeighted(bio.hang, unit(d, 2));
+          const by = growAt(r, 1, band)[cy * GW + cx] / 15;
+          if (drop >= 4 && unit(d, 1) < bio.hangRate * (0.5 + g * 1.6) * (1 + Math.min(0, by)) + Math.max(0, by) * 0.5) {
+            const kind = unit(d, 7) < by ? 'vine' : pickWeighted(bio.hang, unit(d, 2));
             if (HUNG.has(kind)) {
               const len = Math.min(drop * C - 14, 16 + unit(d, 3) * unit(d, 4) * 130 + g * 30);
               const x = cx * C + 2 + (d % 6);
-              const z = band * 10 + 2 + ((d >> 4) % 6);
+              const z = band * 10 + 2 + ((d >>> 4) % 6);
               const s: Strung = { id: 0, kind, x0: x, y0: (cy + 1) * C - 1, z0: z, x1: x, y1: (cy + 1) * C + len, z1: z, sag: -1, v: d };
               offer(3, strungItem(slot(3, band, cx, cy), false, s), { x: cx, y: cy + 1, w: 1, h: 2 });
             }
@@ -158,7 +164,7 @@ export function plan(c: Ctx): Item[] {
                 const s: Strung = {
                   id: 0, kind, v: d,
                   x0: (cx + 1) * C - 3, y0: cy * C + 5, z0: band * 10 + 3 + (d % 4),
-                  x1: (cx + n) * C + 4, y1: ty * C + 5, z1: far * 10 + 3 + ((d >> 3) % 4),
+                  x1: (cx + n) * C + 4, y1: ty * C + 5, z1: far * 10 + 3 + ((d >>> 3) % 4),
                   sag: span * (0.1 + unit(d, 6) * 0.34),
                 };
                 offer(5, strungItem(id, false, s), { x: cx, y: cy, w: 2, h: 1 });
@@ -188,12 +194,17 @@ export function plan(c: Ctx): Item[] {
       }
   }
 
+  // A kept thing still standing where it grew settled its place with the neighbours already, so it pushes nobody out.
+  const spot = (p: Placed) => [p.kind, p.band, Math.round(p.x), Math.round(p.y), p.w, p.h, p.v].join();
+  const settled = new Set(cand.filter((a) => a.item.piece && gone.has(a.item.id)).map((a) => spot(a.item.piece!)));
+  const inWay = owned.filter((o) => !o.p.grown || !settled.has(spot(o.p)));
+
   // Where candidates collide, the highest rank wins. Comparing with every neighbour, accepted or not, keeps it local.
   for (const a of cand) {
     if (gone.has(a.item.id)) continue;
     const band = a.item.piece?.band ?? a.item.plant?.band ?? Math.floor((a.item.strung?.z0 ?? 0) / 10);
     let ok = true;
-    if (a.group < 3 || a.group === 4) for (const o of owned) if (o.band === band && rectHit(o.cells, a.cells)) { ok = false; break; }
+    if (a.group < 3 || a.group === 4) for (const o of inWay) if (o.band === band && rectHit(o.cells, a.cells)) { ok = false; break; }
     if (ok)
       for (const b of cand) {
         if (b === a || b.group !== a.group || b.rank <= a.rank) continue;
@@ -203,12 +214,17 @@ export function plan(c: Ctx): Item[] {
     if (ok) out.push(a.item);
   }
 
-  supports(c, r.pieces, gone, slot, out);
-  return out;
+  supports(c, r.pieces, r.strung, gone, slot, out);
+  // Things overlap at the edges. What grew is drawn in order of place, not of owner, so keeping it moves nothing;
+  // what was put there by hand comes after, newest last.
+  const grew = (i: Item) => !i.strung && (!!i.plant || !i.mine || !!i.piece!.grown);
+  const at = (i: Item) => (i.piece ?? i.plant)!;
+  const order = (i: Item, j: Item) => at(i).y - at(j).y || at(i).x - at(j).x || at(i).v - at(j).v || at(i).w - at(j).w || (at(i).kind < at(j).kind ? -1 : 1);
+  return [...out.filter(grew).sort(order), ...out.filter((i) => !grew(i))];
 }
 
 /** Nothing floats. Loose masses and pieces get chains up or posts down, whichever is shorter. */
-function supports(c: Ctx, pieces: Placed[], gone: Set<number>, slot: (rule: number, band: number, x: number, y: number) => number, out: Item[]) {
+function supports(c: Ctx, pieces: Placed[], strung: Strung[], gone: Set<number>, slot: (rule: number, band: number, x: number, y: number) => number, out: Item[]) {
   const hold = (band: number, x0: number, x1: number, top: number, bottom: number, way: 'up' | 'down' | 'any') => {
     const solid = (x: number, y: number) => c.cell(band, x, y) !== 0;
     const inset = Math.min(2, Math.floor((x1 - x0) / 4));
@@ -258,16 +274,32 @@ function supports(c: Ctx, pieces: Placed[], gone: Set<number>, slot: (rule: numb
       const up = [Math.min(...topRow), Math.max(...topRow) + 1];
       const lo = [Math.min(...lowRow), Math.max(...lowRow) + 1];
       const goUp = (() => {
-        const mid = (up[0] + up[1]) >> 1;
+        const mid = (up[0] + up[1]) >>> 1;
         let a = y0 - 1;
         while (a >= 0 && !c.cell(band, mid, a)) a--;
-        const m2 = (lo[0] + lo[1]) >> 1;
+        const m2 = (lo[0] + lo[1]) >>> 1;
         let b = y1;
         while (b < GH && !c.cell(band, m2, b)) b++;
         return y0 - a <= b - y1;
       })();
       if (goUp) hold(band, up[0], up[1], y0, y1, 'up');
       else hold(band, lo[0], lo[1], y0, y1, 'down');
+    }
+  }
+
+  // A cable tied to nothing gets something to be tied to. Any piece will hold one, whoever put it there; plants won't.
+  const firm = out.flatMap((i) => (i.piece && i.piece.kind !== 'post' ? [i.piece] : []));
+  for (const s of strung) {
+    const ends = s.sag < 0 ? [[s.x0, s.y0, s.z0]] : [[s.x0, s.y0, s.z0], [s.x1, s.y1, s.z1]];
+    for (const [x, y, z] of ends) {
+      const band = Math.max(0, Math.min(2, Math.floor(z / 10)));
+      const cx = Math.floor(x / C);
+      const cy = Math.floor(y / C);
+      if (cx <= 0 || cx >= GW - 1 || cy <= 0) continue;
+      let held = false;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) held ||= c.cell(band, cx + i, cy + j) !== 0;
+      for (const p of firm) held ||= p.band === band && x > p.x - 8 && x < p.x + p.w * C + 8 && y > p.y - 8 && y < p.y + p.h * C + 8;
+      if (!held) hold(band, cx, cx + 1, cy, cy, s.sag < 0 ? 'up' : 'any');
     }
   }
 
