@@ -1,6 +1,6 @@
 import { Frame, mixHex, rng, type Mesher, type V3 } from './mesher';
 import type { Chunks, Solid } from './buildings';
-import { ground, inside, roadAt } from './land';
+import { ground, inside, roadAt, verge } from './land';
 import { M } from './shaders';
 import type { Leaves } from './trees';
 import type { Signs } from './signs';
@@ -181,6 +181,9 @@ function streetSign(m: Mesher, signs: Signs, x: number, z: number, names: [strin
   });
 }
 
+/** Nothing with a foot on the ground stands in the road: a spot that maps there moves to the nearest kerb, unless it's a bed built out into it. */
+export const kerb = (x: number, z: number, room = 0.3): [number, number] => BEDS.some((b) => inside(b.p, x, z)) ? [x, z] : verge(x, z, room);
+
 export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [number, number][][]): { solids: Solid[]; segs: Seg[] } {
   const solids: Solid[] = [], segs: Seg[] = [], rand = rng(77);
   const indoors = (x: number, z: number) => prints.some((p) => inside(p, x, z));
@@ -210,7 +213,7 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
       for (let k = 0; k < n; k++) {
         const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n, x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-        if (indoors(mx, mz) || roadAt(mx, mz) || lawn(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
+        if (indoors(mx, mz) || roadAt(mx, mz) || roadAt(x0, z0) || roadAt(x1, z1) || lawn(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
         segs.push([x0, z0, x1, z1]);
         const y0 = ground(x0, z0), y1 = ground(x1, z1), w = l / n;
         m.poly([[x0, y0 - 0.1, z0], [x1, y1 - 0.1, z1], [x1, y1 + h, z1], [x0, y0 + h, z0]], c, low ? M.PICKET : M.PALING, low ? [0, 0, w, 0, w, 1, 0, 1] : [0, 0, w, 0, w, h, 0, h]);
@@ -297,8 +300,11 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     m.rod([x, y + 1.35, z], [x, y + 1.6, z], 0.17, 0.2, '#f4f1e8', 8); m.rod([x, y + 1.6, z], [x, y + 2.7, z], 0.2, 0.03, '#fbf9f3', 8);
   }
   table(-86, -15.2, { chairs: [E, W], tone: '#8f9ca3' });
-  const bins: [number, number, string, number, string?][] = [[-40.7, 5.7, '#f0c63a', 0, '#2f74b5'], [-50.7, 7.5, '#e3b945', 3.1], [-50.7, 8.3, '#b8433a', 3.1], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [-0.4, 24.75, '#e3b945', 3.1], [0.3, 24.72, '#e3b945', 3.1], [-12.6, 29.65, '#e3b945', 0], [-13.3, 29.7, '#5d7a64', 0], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5]];
-  for (const [x, z, c, a, body] of bins) if (!indoors(x, z)) wheelieBin(chunks.at(x, z), x, z, c, a + Math.PI / 2, body);
+  const bins: [number, number, string, number, string?][] = [[-40.7, 5.7, '#f0c63a', 0, '#2f74b5'], [-50.7, 7.5, '#e3b945', 3.1], [-50.7, 8.3, '#b8433a', 3.1], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [-0.4, 24.75, '#e3b945', 3.1], [0.3, 24.72, '#e3b945', 3.1], [-12.6, 29.65, '#e3b945', 0], [-13.3, 29.7, '#5d7a64', 0], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5],
+    // the row outside number 189, then along Colgate Avenue and Waterview Street
+    [14.5, -34.1, '#c9405a', 3.7], [13.3, -35.1, '#e3b945', 3.93], [14.4, -36.2, '#e3b945', 3.93], [15.2, -37, '#e3b945', 3.8], [16.1, -37.9, '#c9405a', 3.93], [17.5, -39.4, '#c9405a', 3.93], [18.3, -40, '#c9405a', 4.1],
+    [70.7, -80.7, '#e3b945', 0.78, '#e3b945'], [71.3, -81.3, '#4c7a64', 0.78], [-48.4, -87.6, '#e3b945', 3.93], [-62.6, -73.1, '#e3b945', 3.93], [-24.5, -101.1, '#e3b32e', 0.78, '#e3b32e']];
+  for (const [bx, bz, c, a, body] of bins) if (!indoors(bx, bz)) { const [x, z] = kerb(bx, bz, 0.35); wheelieBin(chunks.at(x, z), x, z, c, a + Math.PI / 2, body); }
   boat(chunks.at(-78.5, 23.5), -78.5, 23.5, 1.5);
 
   // The bus-stop bench at the reserve, its back to the lawn; one more behind number 189; the pale green seat at 202.
@@ -307,13 +313,18 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   { const x = 35.3, z = -41.8, m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 1, 0.05); m.box(f, -0.5, -0.2, -0.4, 0.5, 0.35, 0.4, '#cdb58c', M.STONE, 'd'); m.box(f, -0.34, 0.35, -0.26, 0.34, 1.1, 0.26, '#d9c39a', M.STONE, 'd'); m.box(f, -0.24, 0.55, 0.25, 0.24, 0.9, 0.28, '#8b7a55', M.PLAIN, 'b'); block(x, z, 0.5, 0.4, 1.1); }
   { const x = 26.4, z = -33.2, m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 1, 0); m.box(f, -0.3, 0, -0.3, 0.3, 1.05, 0.3, '#33513f', M.PLAIN, 'd'); m.box(f, -0.34, 1.05, -0.34, 0.34, 1.16, 0.34, '#2a4335', M.PLAIN); m.box(f, -0.2, 0.78, 0.29, 0.2, 0.94, 0.32, '#16241d', M.PLAIN, 'b'); block(x, z, 0.3, 0.3, 1.1); }
 
-  const hp = Math.PI / 2;
+  const hp = Math.PI / 2, m0 = (x: number, z: number) => chunks.at(x, z);
   streetSign(chunks.at(-38.7, -17.6), signs, -38.7, -17.6, [['Darling St', Math.PI - 0.05], ['Ann St', 0.6]], false);
   streetSign(chunks.at(27.6, -20.6), signs, 27.6, -20.6, [['Darling St', -0.06], ['Stephen St', hp]], false);
   streetSign(chunks.at(27.5, 21.7), signs, 27.5, 21.7, [['Stephen St', -hp], ['Gladstone St', Math.PI - 0.06]], false);
   streetSign(chunks.at(-49.3, 26.2), signs, -49.3, 26.2, [['Gladstone St', Math.PI - 0.06], ['Ann St', -hp]], false);
   streetSign(chunks.at(24.4, -34.4), signs, 24.6, -33.4, [['Darling St', -0.05], ['Colgate Ave', -0.8]]);
   streetSign(chunks.at(-76, -30), signs, -76.4, -30.2, [['Darling St', 0.02], ['Queens Pl', Math.PI + 1.3]]);
+  streetSign(chunks.at(-93, -37.4), signs, -93, -37.4, [['East Balmain', 0.62]], false);
+  streetSign(chunks.at(-82.2, -52.8), signs, -82.2, -52.8, [['Waterview St', -0.8]], false);
+  streetSign(chunks.at(56.6, -76.4), signs, 56.6, -76.4, [['Colgate Ave', -0.78], ['Duncan St', Math.PI + 0.77]]);
+  // One way, on the pole outside number 3.
+  for (const s of [1, -1]) { const x = 54.9, z = -66.7, f = new Frame(x, ground(x, z), z, 0.7 * s, -0.7 * s); m0(x, z).box(f, -0.17, 2.1, 0.17, 0.17, 2.65, 0.19, '#f4f1e6', M.PLAIN); signs.add(f, 0, 2.28, 0.2, 0.3, 0.24, 'ONE WAY', '#f4f1e6', '#2f3134'); }
 
   // Clipped hedge and pots in front of 200, planter beds either side of the crossing.
   const hedge = (ax: number, az: number, bx: number, bz: number, h: number, tones: string[], flowers?: string) => {
@@ -354,6 +365,18 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   hedge(-67.4, -14.7, -69.4, -14.6, 1, green); hedge(-70.8, -14.6, -72.8, -14.5, 1, green);
   // Gladstone Street: rust-red flax along number 3, then the bougainvilleas.
   hedge(14.9, 28, 5.2, 28.6, 0.95, flax);
+  // Colgate Avenue: the banks of shrubs either side of the courtyard, the overgrown corner of Duncan Street
+  hedge(22.8, -47.4, 28.6, -52.6, 0.95, ['#a9b58a', '#8fa06e', '#c2c79c'], '#f3e6c4'); hedge(30, -53, 35, -57.7, 1.5, green); hedge(40.2, -63.3, 43.2, -66.1, 1.1, green); hedge(46, -68.7, 47, -69.6, 1.5, green);
+  hedge(43, -87.6, 52.8, -78.1, 1.8, ['#7d9a4e', '#93ab58', '#6c8a4c']); hedge(53.8, -77.6, 57.2, -80.8, 1.7, ['#7d9a4e', '#93ab58', '#6c8a4c']); hedge(61.4, -69.9, 59.2, -68, 0.95, green);
+  hedge(67.4, -78.1, 63.8, -74.6, 1.05, green, '#f3e6c4'); hedge(94.6, -102.6, 90.4, -98.7, 1.2, green);
+  // Waterview Street: clipped tops over the pickets, bamboo by the yard, ferns behind the pierced wall
+  hedge(-81.6, -56, -75.2, -62.4, 0.95, ['#75874f', '#8a985a', '#657a4a']); hedge(-73, -63.8, -69.2, -67.6, 1.5, ['#8d7a5a', '#7c7050', '#9a8a62']); hedge(-51.2, -86, -47, -90.2, 1.25, green);
+  hedge(-23.9, -98.3, -19.8, -93.6, 2.7, ['#9fb552', '#b3c566', '#87a24a']); hedge(-32.2, -92, -36.4, -88, 1.6, green); hedge(-37.4, -87, -41.6, -82.8, 1.3, green); hedge(-44, -80.6, -47, -77.6, 1.2, green); hedge(-64, -62.3, -68.4, -57.9, 0.6, ['#8fb25a', '#a4c169', '#6f934e']);
+  // Bougainvillea at the end of the pickets, and red flowers over the wall behind the old post office.
+  const spill = (x: number, z: number, y: number, r: [number, number, number], tones: string[], n: number) => leaves.clump([x, ground(x, z) + y, z], r, n, 0.36, tones.map(hex), rand, 0.7);
+  spill(36.6, -63.2, 3.35, [2.2, 0.45, 2], green, 60); { const x = 29.4, z = -54, y = ground(x, z); m0(x, z).rod([x, y, z], [x, y + 5.6, z], 0.06, 0.05, '#c4c6c2', 6); }
+  spill(-63.3, -62.9, 1.25, [0.8, 0.9, 0.7], ['#8fb25a', '#a4c169', '#6f934e'], 44);
+  spill(30.4, -54.2, 1.9, [1, 0.8, 0.9], ['#d8447f', '#e2609a', '#7f9c5c'], 46); spill(-84.1, -52.6, 1.75, [0.8, 0.5, 1], ['#c8404c', '#6f8f52', '#7d9a5e', '#d8606a'], 50);
   const blooms = (x: number, z: number, y: number, r: [number, number, number], tones: string[], n: number) => leaves.clump([x, ground(x, z) + y, z], r, n, 0.42, tones.map(hex), rand, 0.7);
   blooms(4, 28.9, 1.9, [1.2, 1.5, 0.7], ['#d6336c', '#e0527f', '#b92a5b', '#7f9c5c'], 60);
   blooms(2, 29, 1.7, [1, 1.3, 0.6], ['#b565c0', '#c98ad0', '#9a4fae', '#93ab62'], 48);
@@ -382,6 +405,7 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     m.rod([x, y, z], [x, y + r * 1.1, z], r * 0.55, r * 0.8, c, 7);
     leaves.clump([x, y + r * 2, z], [r * 1.2, r * 1.3, r * 1.2], 10, r * 1.05, tones.map(hex), rand, 0.5);
   };
+  for (const [x, z] of [[-44.7, -94.1], [-43.8, -95], [-41, -97.8]]) pot(x, ground(x, z), z, 0.2, green, '#d9d7d0');
   for (let k = 0; k < 7; k++) pot(-14.4 - k * 1.95, 5.5, -14.98 + k * 0.07, 0.24, k % 3 ? green : ['#c46c4c', '#7f9c5c']);
   for (let k = 0; k < 6; k++) pot(14.3, ground(16, 8) + 3.35, 3 + k * 2, 0.36, k % 2 ? ['#c98a4b', '#d8a35f', '#8d9a58'] : green, '#8a5a44');
   for (let k = 0; k < 4; k++) { const x = 14.4 - k * 0.5, z = -19.5; pot(x, ground(x, z), z, 0.27, k % 2 ? ['#e08aa2', '#f3d36b', '#7f9c5c'] : ['#f5efe2', '#c7a0d8', '#93ab62'], '#7d8488'); }
@@ -393,32 +417,35 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     for (const s of [1, -1]) { m.poly(ring(r, s, 0.03), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.04), c, M.PLAIN); }
     return f;
   };
-  for (const [x, z] of [[6.2, -30.2], [10.9, -29.7], [6.4, -20.9], [11.4, -21.3]] as const) {
-    const m = chunks.at(x, z), y = postSign(m, x, z, 4, '#8b9296');
-    m.rod([x, y + 3.95, z], [x, y + 4.05, z], 0.42, 0.42, '#b9c0c2', 12); m.blob([x, y + 3.9, z], [0.3, 0.09, 0.3], '#fff3cf', 1, 0, 8);
+  // Dark green lamp posts at the four corners; the crossing signs hang on two of them, one for each way.
+  for (const [px, pz, sign] of [[5.7, -30.4, 1], [11.6, -30.2, 0], [5.9, -21.3, 0], [12.7, -21.8, 1]] as const) {
+    const [x, z] = kerb(px, pz), m = chunks.at(x, z), y = postSign(m, x, z, 4.3, '#3c4f49');
+    m.rod([x, y + 4.02, z], [x, y + 4.22, z], 0.12, 0.44, '#b9b49a', 12); m.rod([x, y + 4.22, z], [x, y + 4.27, z], 0.47, 0.47, '#4a5c55', 12);
+    if (!sign) continue;
     const f = disc(x + (x < 9 ? -0.07 : 0.07), z, Math.PI / 2, y + 2.6, 0.36, '#f0cf2e', '#2f3134');
     for (const s of [1, -1]) for (const e of [-1, 1]) m.rod(f.at(e * 0.02, 0.18, s * 0.06), f.at(e * 0.16, -0.18, s * 0.06), 0.035, 0.035, '#2f3134', 4);
   }
-  // Hump ahead, 25; and the yellow chevrons that keep cars off the beds.
-  for (const [x, z] of [[1.2, -30.9], [20.8, -20.6]] as const) { const m = chunks.at(x, z), y = postSign(m, x, z, 2.9), a = 0.75, f = disc(x, z, a, y + 2.55, 0.44, '#f0cf2e', '#2f3134', 4), n = new Frame(x, y + 2.55, z, -Math.cos(a), -Math.sin(a));
+  // Hump ahead, 25, one by the café and one on the grocer's corner; and the yellow chevrons that keep cars off the beds.
+  for (const p of [[1.2, -30.9], [16.6, -20.2]] as const) { const [x, z] = kerb(p[0], p[1]), m = chunks.at(x, z), y = postSign(m, x, z, 2.9), a = 0.75, f = disc(x, z, a, y + 2.55, 0.44, '#f0cf2e', '#2f3134', 4), n = new Frame(x, y + 2.55, z, -Math.cos(a), -Math.sin(a));
     for (const q of [f, n]) { m.box(q, -0.2, -0.08, 0.045, 0.2, -0.04, 0.055, '#2f3134', M.PLAIN); m.poly(Array.from({ length: 8 }, (_, i): V3 => q.at(Math.cos(i * 0.449) * 0.15, -0.05 + Math.sin(i * 0.449) * 0.12, 0.052)), '#2f3134', M.PLAIN); m.box(new Frame(x, y, z, q.ux, q.uz), -0.2, 1.68, 0.02, 0.2, 2.1, 0.045, '#f0cf2e', M.PLAIN); signs.add(new Frame(x, y, z, q.ux, q.uz), 0, 1.76, 0.05, 0.34, 0.28, '25', '#f0cf2e', '#2f3134', true); } }
-  for (const [x, z] of [[1.1, -29.5], [12.6, -21.9]] as const) { const m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 0, 1); m.box(f, -0.26, 0.45, -0.02, 0.26, 0.97, 0.02, '#f0cf2e', M.PLAIN); for (const s of [-1, 1]) for (const e of [-1, 1]) m.rod(f.at(-0.12, 0.71 + e * 0.2, s * 0.025), f.at(0.12, 0.71, s * 0.025), 0.03, 0.03, '#2f3134', 4); m.rod(f.at(0, 0, 0), f.at(0, 0.5, 0), 0.03, 0.03, '#8b9296', 5); }
+  for (const p of [[1.1, -29.5], [12.4, -21.7]] as const) { const [x, z] = kerb(p[0], p[1]), m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 0, 1); m.box(f, -0.26, 0.45, -0.02, 0.26, 0.97, 0.02, '#f0cf2e', M.PLAIN); for (const s of [-1, 1]) for (const e of [-1, 1]) m.rod(f.at(-0.12, 0.71 + e * 0.2, s * 0.025), f.at(0.12, 0.71, s * 0.025), 0.03, 0.03, '#2f3134', 4); m.rod(f.at(0, 0, 0), f.at(0, 0.5, 0), 0.03, 0.03, '#8b9296', 5); }
   // Bus stops: a blue flag, a timetable, and the yellow pad you wait on.
-  for (const [x, z] of [[41.1, -32.35], [-13.2, -18.6]] as const) {
-    const m = chunks.at(x, z), y = postSign(m, x, z, 2.9, '#8b9296'), f = new Frame(x, y, z, 0, 1);
+  for (const p of [[41.1, -32.35], [-13.2, -18.6]] as const) {
+    const [x, z] = kerb(p[0], p[1]), m = chunks.at(x, z), y = postSign(m, x, z, 2.9, '#8b9296'), f = new Frame(x, y, z, 0, 1);
     m.box(f, -0.24, 2.2, -0.025, 0.24, 2.85, 0.025, '#2f7fb8', M.PLAIN); m.box(f, -0.16, 2.5, 0.02, 0.16, 2.75, 0.04, '#f4f1e6', M.PLAIN); m.box(f, -0.16, 2.5, -0.04, 0.16, 2.75, -0.02, '#f4f1e6', M.PLAIN);
     m.box(new Frame(x, y, z, 1, 0), -0.16, 1.15, 0.04, 0.16, 1.7, 0.09, '#e9ecec', M.PLAIN);
   }
   // Small parking plates: red for no stopping, green for limited parking, white with a red band for the rest.
-  for (const [x, z, c, lean = 0] of [[-2.5, -18.9, '#c23a34', 0.35], [-1.2, -31.2, '#c23a34'], [-32, -17.6, '#c23a34'], [-42, -5, '#c23a34'], [27.4, -32.9, '#c23a34'], [27.6, 16.8, '#c23a34'], [46.2, -34.6, '#3f7d56'], [15.5, -18.3, '#3f7d56'], [-53.4, -16.6, '#3f7d56'], [-55.8, -16.5, '#3f7d56'], [-22, -18.3, '#3f7d56']] as [number, number, string, number?][]) {
-    const m = chunks.at(x, z), y = ground(x, z), t: V3 = [x + lean, y + 2.35, z], f = new Frame(t[0], y, z, 1, 0);
+  for (const [px, pz, c, lean = 0] of [[-2.5, -18.9, '#c23a34', 0.35], [-1.2, -31.2, '#c23a34'], [-32, -17.6, '#c23a34'], [-42, -5, '#c23a34'], [27.4, -32.9, '#c23a34'], [27.6, 16.8, '#c23a34'], [46.2, -34.6, '#3f7d56'], [15.5, -18.3, '#3f7d56'], [-53.4, -16.6, '#3f7d56'], [-55.8, -16.5, '#3f7d56'], [-22, -18.3, '#3f7d56'],
+    [18.2, -41.4, '#c23a34', -0.55], [42, -62.6, '#c23a34'], [57.6, -77.8, '#c23a34'], [95.2, -106.2, '#c23a34'], [-35.9, -90.2, '#c23a34'], [-81.6, -54, '#3f7d56'], [-97.2, -42.2, '#c23a34']] as [number, number, string, number?][]) {
+    const [x, z] = kerb(px, pz), m = chunks.at(x, z), y = ground(x, z), t: V3 = [x + lean, y + 2.35, z], a = lean < 0 ? -0.58 : pz < -36 ? (px > 0 ? 0.55 : -0.55) : 0, f = new Frame(t[0], y, z, Math.cos(a), Math.sin(a));
     m.rod([x, y - 0.1, z], t, 0.03, 0.03, '#9ba09f', 6);
-    if (c === '#c23a34') { m.box(f, -0.16, 1.76, -0.014, 0.16, 2.32, 0.014, c, M.PLAIN); for (const q of [-0.022, 0.016]) m.box(f, -0.1, 1.84, q, 0.1, 1.94, q + 0.006, '#f7f4ea', M.PLAIN); }
+    if (c === '#c23a34') { m.box(f, -0.22, 1.76, -0.012, 0.22, 2.32, 0.012, '#f7f4ea', M.PLAIN); for (const [q, e] of [[-0.02, 1], [0.014, -1]]) { m.box(f, Math.min(0, e * 0.22), 1.76, q, Math.max(0, e * 0.22), 2.32, q + 0.006, c, M.PLAIN); m.rod(f.at(e * -0.11, 2.16, q < 0 ? -0.024 : 0.024), f.at(e * -0.11, 2.16, q < 0 ? -0.018 : 0.018), 0.07, 0.07, '#2f3134', 10); } }
     else { m.box(f, -0.15, 1.86, -0.012, 0.15, 2.32, 0.012, '#f7f4ea', M.PLAIN); for (const q of [-0.022, 0.016]) m.box(f, -0.12, 2.06, q, 0.12, 2.28, q + 0.006, c, M.PLAIN); }
   }
-  { const x = -41, z = 26.2, y = postSign(chunks.at(x, z), x, z, 2.3); disc(x + 0.06, z, hp, y + 2.15, 0.46, '#f7f3ea', '#c23a34', 3, -hp); }
+  { const [x, z] = kerb(-41, 26.2), y = postSign(chunks.at(x, z), x, z, 2.3); disc(x + 0.06, z, hp, y + 2.15, 0.46, '#f7f3ea', '#c23a34', 3, -hp); }
   // White concrete bollards on the corners, and a stand of flowers and a bin at the grocer's.
-  for (const [x, z] of [[28, 20.8], [26.6, 27], [17.3, 23.7], [15, -20.4]] as const) { const y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.14, 0.13, '#eeece4', 9); m.blob([x, y + 0.95, z], [0.13, 0.09, 0.13], '#f6f4ec', 1, 0, 9); }
+  for (const p of [[28, 20.8], [26.6, 27], [17.3, 23.7], [15, -20.4], [52.4, -75.2]] as const) { const [x, z] = kerb(p[0], p[1]), y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.14, 0.13, '#eeece4', 9); m.blob([x, y + 0.95, z], [0.13, 0.09, 0.13], '#f6f4ec', 1, 0, 9); }
   { const x = 13.6, z = -19.25, f = new Frame(x, ground(x, z), z, 1, -0.05), m = chunks.at(x, z); for (const [y, q] of [[0.12, -0.42], [0.42, -0.1], [0.72, 0.22]]) { m.box(f, -1, y, q - 0.16, 1, y + 0.18, q + 0.16, '#b48a5c', M.BOARD); for (let k = 0; k < 6; k++) leaves.clump(f.at(-0.82 + k * 0.33, y + 0.26, q), [0.17, 0.12, 0.17], 7, 0.17, [['#e08aa2', '#f3d36b', '#7f9c5c'], ['#f5efe2', '#c7a0d8', '#93ab62'], ['#d8453c', '#e8743a', '#7f9c5c']][k % 3].map(hex), rand, 0.2); } block(x, z, 1, 0.5, 0.9); }
   { const x = 15.6, z = -16.6, y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.27, 0.27, '#cfc3ab', 10); m.rod([x, y + 0.95, z], [x, y + 1.05, z], 0.29, 0.2, '#8f8674', 10); }
   // The substation box in its brick planter, and the pergola on Gladstone Street.

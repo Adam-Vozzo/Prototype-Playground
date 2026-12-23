@@ -3,7 +3,7 @@ import { ground, inside } from './land';
 import { Frame, Mesher, mixHex, rng, type V3 } from './mesher';
 import { M } from './shaders';
 import { corner, FACES, WHOLE } from './fronts';
-import { arched, awning, bays, chimney, crest, door, dormer, gable, glass, hip, PLINTH, railing, ROOFS, sash, shopfront, skillion, STOREY, turn, verandah, WALLS, type RoofSpec } from './kit';
+import { arched, awning, balcony, bays, chimney, crest, door, dormer, gable, glass, hip, hood, PLINTH, railing, ROOFS, sash, shopfront, skillion, STOREY, turn, verandah, WALLS, wing, type RoofSpec } from './kit';
 import type { Signs } from './signs';
 import survey from './survey.json';
 import { BLOCKS, HOUSES, type Block, type House, type Special } from './town';
@@ -47,7 +47,9 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   const f = Frame.wall(ax, az, bx, bz, base), lo = Math.min(...all) - base - 0.35;
   const storeys = h.s > 5 ? 1 : h.s, eave = h.eave ?? (h.s > 5 ? h.s : h.s * STOREY + (h.plain ? -0.2 : 0.25));
   const trim = h.trim ?? '#f1ebdc', wk = WALLS[h.wall], P = PRINTS[i];
-  const out = (p: V3): Solid => ({ p: P, top: p[1] });
+  // The raised verandahs along Colgate Avenue are as solid as the houses behind them.
+  const apron = h.special === 'row' ? corner(w, d + 1.9).map(([x, z]): [number, number] => { const p = f.at(x, 0, z + 1.9); return [p[0], p[2]]; }) : P;
+  const out = (p: V3): Solid => ({ p: apron, top: p[1] });
   const site = { m, f, h, w, d, lo, eave, signs, trim, pitch: 0, g: (x: number, z: number) => g(x, z) - base };
   const whole = h.special && WHOLE[h.special];
   if (whole) return out(f.at(0, whole(site), 0));
@@ -59,7 +61,7 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   // Roof
   const spec: RoofSpec = { c: h.rc, kind: ROOFS[h.rk], trim, wall: h.wc, wallKind: wk, over: h.par || h.folds ? 0.02 : h.plain ? 0.2 : 0.32, side: h.special && SHAPED.has(h.special) ? -0.02 : h.wall === 'board' || h.roof === 'gableF' ? 0.22 : 0.06 };
   const folds = h.folds ?? 1, across = h.roof === 'gable', long = across ? d : h.roof === 'gableF' ? w / folds : Math.min(w, d);
-  const pitch = h.rk === 'iron' ? Math.min(0.62, 2.9 / (long / 2)) : Math.min(0.72, 3.2 / (long / 2));
+  const pitch = h.pitch ?? (h.rk === 'iron' ? Math.min(0.62, 2.9 / (long / 2)) : Math.min(0.72, 3.2 / (long / 2)));
   let top: (x: number, z: number) => number;
   if (h.roof === 'gable') top = gable(m, f, w, d, eave, pitch, spec);
   else if (h.roof === 'gableF') {
@@ -102,14 +104,23 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   }
   if (h.dorm && h.roof === 'gable') for (let k = 0; k < h.dorm; k++) {
     const x = (w * (k + 0.5)) / h.dorm, z = -d * 0.16;
-    dormer(m, f, x, z, -d * 0.42, top(x, z), { ...spec, trim });
+    dormer(m, f, x, z, -d * 0.42, top(x, z), { ...spec, trim }, h.big ? 2.2 : undefined);
   }
 
   // Fronts that have been looked at get exactly the openings they have.
+  const wings = (h.gab ?? []).map((q) => [q, wing(m, f, lo, eave, q, spec, h.wc, wk)] as const), deck = h.deck, up = deck?.y ?? STOREY;
+  const face = h.face ?? h.stone;
+  if (face) m.box(f, 0, lo, 0, w, eave, 0.03, face, h.stone ? M.STONE : M.RENDER, 'b');
+  if (h.hood) hood(m, f, w, 2.95, h.hood.d, h.hood.c, h.dark ?? trim);
+  if (deck) balcony(m, f, [[0.03, 0], [w - 0.03, 0]], {
+    d: deck.d, y: up, iron: deck.c, edge: deck.c, post: deck.post, rail: deck.rail === 'board' ? M.BOARD : M.BARS, railc: deck.railc, timber: true, every: deck.every, foot: deck.foot ? lo : undefined, fascia: h.sign ? 0.5 : 0.26,
+    roof: deck.roof ? { c: deck.roof, kind: M.IRON, y: eave - 0.04, drop: 0.42, over: 0.2 } : undefined,
+  });
   const coded = () => {
-    const o = { trim, door: h.door ?? '#4a4d52', dark: h.dark, hood: h.wall === 'render' && !h.ver && !h.plain };
+    const o = { trim, door: h.door ?? '#4a4d52', dark: h.dark, hood: h.wall === 'render' && !h.ver && !h.plain, z: face ? 0.03 : 0 };
+    for (const [q, F] of wings) if (q.dn) bays(m, F, 0.1, q.w - 0.1, 0, q.dn, { ...o, hood: false });
     bays(m, f, 0.12, w - 0.12, 0, h.dn!, { ...o, lift: h.plain ? (x) => Math.max(-0.3, g(x, 0.4) - base) : undefined });
-    if (h.up) bays(m, f, 0.12, w - 0.12, STOREY, h.up, { ...o, up: true, panes: 2, high: h.ver?.bal ? 1.75 : undefined });
+    if (h.up) bays(m, f, 0.12, w - 0.12, up, h.up, { ...o, up: true, panes: 2, high: h.ver?.bal || deck ? 1.75 : undefined });
     if (h.arch) arched(m, f, h.arch, Math.max(-0.3, g(h.arch, 0.4) - base), 1.05, 2.45, 0.01, mixHex(h.wc, '#6b5a44', 0.4), { door: '#4a4743' });
   };
 
@@ -129,9 +140,13 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   };
   const rf = turn(f, w), bo = f.at(w, 0, -d), lf0 = f.at(0, 0, -d);
   const back = new Frame(bo[0], bo[1], bo[2], -f.ux, -f.uz), left = new Frame(lf0[0], lf0[1], lf0[2], -f.uz, f.ux);
-  side(rf, d, 0.35, h.sc?.[1]);
-  side(left, d, h.special === 'pacific' || h.special === 'trellis' || h.special === 'watchhouse' ? 2 : 0.35, h.sc?.[0]);
-  side(back, w, 0.2);
+  side(rf, d, h.blank ? 2 : 0.35, h.sc?.[1]);
+  side(left, d, h.blank || h.special === 'pacific' || h.special === 'trellis' || h.special === 'watchhouse' ? 2 : 0.35, h.sc?.[0]);
+  side(back, w, h.blank ? 2 : 0.2);
+  for (const [q, x, y] of h.lone ?? []) sash(m, q ? rf : left, x, y, 0.95, 0.95, 0, h.dark ?? trim, { panes: 1 });
+  // A steep roof has a room in it, lit from the gable ends.
+  if (h.pitch && h.roof === 'gableF') arched(m, f, w / 2, eave + 0.45, 0.8, 1.35, 0.02, trim);
+  if (h.pitch && h.roof === 'gable' && h.pitch * d > 3) for (const q of [rf, left]) sash(m, q, d / 2, eave + 0.3, 0.6, 0.95, 0.02, trim, { panes: 2 });
   if (h.plain) { side(f, w, h.dn ? 2 : 0.3); if (h.dn) coded(); return out(f.at(0, eave, 0)); }
 
   // Front
@@ -144,7 +159,6 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
     if (num && at) signs.add(f, Math.max(0.3, (w * (at - 0.5)) / h.dn.length - 0.8), 1.62, 0.02, 0.32, 0.21, num, '#f6f1e4', '#33424a', true);
   } else if (h.special === 'watchhouse') watchHouse(m, f, w, d, lo, signs);
   else if (h.special === 'cottage177') cottage177(m, f, w, h, signs);
-  else if (h.special === 'postoffice') postOffice(m, f, w, d, h, signs);
   else if (h.special === 'warehouse') {
     const by = w / 3;
     for (let k = 0; k < 3; k++) {
@@ -184,7 +198,7 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
     if (h.awn) awning(m, f, w, h, signs);
     if (shop) {
       shopfront(m, f, 0.28, w - 0.28, 0, 0.02, h.shop!, 2.7, right ? 0.75 : 0.3);
-      if (h.sign && !h.awn) signs.add(f, w / 2, 2.98, 0.12, Math.min(w * 0.8, 4.6), 0.42, h.sign, h.shop!, '#f7f1df');
+      if (h.sign && !h.awn) signs.add(f, w / 2, deck ? up - 0.46 : 2.98, deck ? deck.d + 0.05 : 0.12, Math.min(w * 0.8, 4.6), 0.42, h.sign, h.shop!, '#f7f1df');
     } else {
       door(m, f, hallX, 0, 0, dc, trim);
       for (let k = 0; k < cells; k++) if (k !== dk) {
@@ -197,7 +211,8 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
       const x = shop ? w - 0.42 : hallX + (right ? -0.72 : 0.72);
       signs.add(f, x, shop ? 2.2 : 1.62, shop ? 0.14 : 0.02, 0.32, 0.21, num, '#f6f1e4', '#33424a', true);
     }
-    for (let s = 1; s < storeys; s++)
+    if (h.up) bays(m, f, 0.12, w - 0.12, up, h.up, { trim, door: dc, dark: h.dark, up: true, hood: h.wall === 'render' && !deck, high: deck ? 1.75 : undefined });
+    else for (let s = 1; s < storeys; s++)
       for (let k = 0; k < n; k++) {
         const x = (w * (k + 0.5)) / n, y = s * STOREY;
         if (h.ver?.bal) sash(m, f, x, y + 0.08, Math.min(w / n - 0.7, 1), 2.1, 0, trim, { panes: 2 });
@@ -268,21 +283,6 @@ function cottage177(m: Mesher, f: Frame, w: number, h: House, signs: Signs) {
   signs.add(f, x + 0.78, 1.62, 0.02, 0.32, 0.21, '177', '#f6f1e4', '#4a3130', true);
 }
 
-/** The old post office at Queens Place: pale sandstone, red doors, a blind window over the corner. */
-function postOffice(m: Mesher, f: Frame, w: number, d: number, h: House, signs: Signs) {
-  const cut = '#e9e3d2', red = h.door!;
-  m.box(f, -0.04, STOREY + 0.05, -d - 0.04, w + 0.04, STOREY + 0.28, 0.1, cut, M.PLAIN);
-  const xs = [w * 0.16, w * 0.5, w * 0.84];
-  xs.forEach((x, k) => {
-    if (k === 0) { m.box(f, x - 0.5, STOREY + 0.75, 0, x + 0.5, STOREY + 2.4, 0.05, mixHex(h.wc, '#8d836a', 0.25), M.STONE, 'b'); }
-    else sash(m, f, x, STOREY + 0.75, 0.95, 1.65, 0, '#f3eee0', { panes: 3, sill: cut, hood: true });
-  });
-  door(m, f, xs[0], 0, 0, red, cut, 1.3);
-  sash(m, f, xs[1], 0.75, 1.05, 1.75, 0, '#f3eee0', { panes: 3, sill: cut, hood: true });
-  door(m, f, xs[2], 0, 0, red, cut);
-  signs.add(f, xs[1], STOREY - 0.42, 0.04, 2.3, 0.3, 'Old Post Office', '#e9e3d2', '#6b4a3a');
-}
-
 /** Sixties flats: white decks and fins, brick and sliding glass set back behind a railing. */
 function loggias(m: Mesher, f: Frame, len: number, lev: (s: number) => number, b: Block) {
   const deep = 1.15, white = '#ece9e0', n = Math.round(len / 4.3), bw = len / n, top = b.h, sh = lev(1);
@@ -317,6 +317,7 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
     const deck = b.flats?.includes(i) && outer;
     m.box(f, 0, lo, -0.01, len, deck ? lev(1) : top, 0, b.wc, kind, 'btdlr');
     if (b.awning) return;
+    if (outer) for (const [e, t0, t1, c] of b.decks ?? []) if (e === i) balcony(m, f, [[len * t0, 0], [len * t1, 0]], { d: 1.7, y: lev(1), iron: c, edge: c, rail: M.BARS, timber: true, brace: c, fascia: 0.3, roof: { c, kind: M.IRON, y: lev(2) - 0.1, drop: 0.5, over: 0.2 } });
     if (deck) { loggias(m, f, len, lev, b); shops(f, len, i); return; }
     m.box(f, -0.05, top - 0.1, -0.25, len + 0.05, top + 0.45, 0.02, b.wc, kind, 'd');
     m.box(f, -0.08, top + 0.4, -0.3, len + 0.08, top + 0.55, 0.1, trim, M.PLAIN);
@@ -343,7 +344,7 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
   }
   for (const [e, along, text] of b.signs ?? []) {
     const [ax, az] = b.p[e], [bx, bz] = b.p[(e + 1) % n], len = Math.hypot(bx - ax, bz - az);
-    signs.add(Frame.wall(bx, bz, ax, az, base), len * along, 2.86, 0.2, 3.6, 0.44, text, '#46544f', '#f7f1df');
+    signs.add(Frame.wall(bx, bz, ax, az, base), len * along, 2.6, 0.24, 3.6, 0.44, text, '#46544f', '#f7f1df');
   }
   return { p: b.p, top: base + top };
 }

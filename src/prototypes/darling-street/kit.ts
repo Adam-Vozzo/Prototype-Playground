@@ -134,10 +134,10 @@ export function chimney(m: Mesher, f: Frame, x: number, z: number, y0: number, t
 }
 
 /** A small gabled window sitting on the front slope. */
-export function dormer(m: Mesher, f: Frame, x: number, z: number, back: number, y: number, s: RoofSpec) {
-  const w = 1.15, h = 1.25;
+export function dormer(m: Mesher, f: Frame, x: number, z: number, back: number, y: number, s: RoofSpec, w = 1.15) {
+  const h = w > 1.5 ? 1.5 : 1.25;
   m.box(f, x - w / 2, y - 0.5, back, x + w / 2, y + h, z, s.trim, M.BOARD, 'dtb');
-  sash(m, f, x, y + 0.18, 0.72, 0.92, z, s.trim);
+  for (const e of w > 1.5 ? [-0.36, 0.36] : [0]) sash(m, f, x + e, y + 0.18, e ? 0.6 : 0.72, h - 0.33, z, s.trim);
   const o = f.at(x - w / 2, 0, z), g = new Frame(o[0], o[1], o[2], f.ux, f.uz);
   gable(m, turn(g, w), z - back, w, y + h, 0.75, { ...s, wall: s.trim, wallKind: M.BOARD, over: 0.14, side: 0.1 });
 }
@@ -162,9 +162,38 @@ export function bullnose(m: Mesher, f: Frame, x0: number, x1: number, y: number,
   }
 }
 
+/** A plain slope of iron off a wall, with a gutter along its edge. */
+export function lean(m: Mesher, f: Frame, x0: number, x1: number, y: number, out: number, drop: number, c: string, trim: string) {
+  m.poly([f.at(x0, y - drop, out), f.at(x1, y - drop, out), f.at(x1, y, 0), f.at(x0, y, 0)], c, M.IRON);
+  m.poly([f.at(x1, y - drop, out), f.at(x0, y - drop, out), f.at(x0, y - 0.03, 0), f.at(x1, y - 0.03, 0)], mixHex(trim, '#6a6460', 0.4), M.PLAIN);
+  m.box(f, x0, y - drop - 0.09, out - 0.05, x1, y - drop + 0.03, out + 0.05, trim, M.PLAIN);
+}
+
+/** An iron hood over the footpath, held up on brackets. */
+export function hood(m: Mesher, f: Frame, w: number, y: number, d: number, c: string, trim: string) {
+  lean(m, f, -0.08, w + 0.08, y, d, 0.34, c, trim);
+  for (let k = 0, n = Math.max(1, Math.round(w / 2.2)); k <= n; k++) {
+    const x = 0.12 + ((w - 0.24) * k) / n;
+    m.rod(f.at(x, y - 0.95, 0.03), f.at(x, y - 0.36, d - 0.1), 0.035, 0.035, trim, 4);
+  }
+}
+
+/** A gabled wing that steps forward of the front: boarded, or half-timbered in black and white. */
+export function wing(m: Mesher, f: Frame, lo: number, eave: number, g: NonNullable<House['gab']>[number], s: RoofSpec, wall: string, kind: number) {
+  const out = g.out ?? 0.7, o = f.at(g.at, 0, out), F = new Frame(o[0], o[1], o[2], f.ux, f.uz), pitch = 0.62, y = eave - (g.low ?? 0), H = (g.w / 2) * pitch, fill = g.c ?? wall;
+  m.box(F, 0, lo, -out - 0.2, g.w, y, 0, wall, kind, 'td');
+  gable(m, turn(F, g.w), out + 3.4, g.w, y, pitch, { ...s, wall: fill, wallKind: g.c ? M.BOARD : kind, over: 0.32, side: 0.3 });
+  if (g.tudor) for (let x = 0.35; x < g.w - 0.2; x += 0.46) {
+    const top = H * (1 - Math.abs(x - g.w / 2) / (g.w / 2)) - 0.12;
+    if (top > 0.12) m.box(F, x - 0.045, y, 0, x + 0.045, y + top, 0.045, g.tudor, M.PLAIN, 'btd');
+  }
+  if (g.c) m.box(F, 0, y - 0.1, 0, g.w, y + 0.06, 0.06, g.tudor ?? s.trim, M.PLAIN, 'b');
+  return F;
+}
+
 export function verandah(m: Mesher, f: Frame, w: number, h: House, lo: number, eave: number) {
   const v = h.ver!, d = v.d, trim = h.trim ?? '#f4efe2', iron = v.iron ?? (v.lace ? mixHex(trim, '#ffffff', 0.2) : trim), kind = M.IRON;
-  m.box(f, 0.02, lo, 0, w - 0.02, -0.02, d, '#c9a98c', M.TILE, 'bd');
+  m.box(f, 0.02, lo, 0, w - 0.02, -0.02, d, v.base ?? '#c9a98c', v.base ? M.STONE : M.TILE, 'bd');
   const cols = w > 7.4 ? [0.14, w * 0.33, w * 0.67, w - 0.14] : w > 5.6 ? [0.14, w / 2, w - 0.14] : [0.14, w - 0.14];
   const z = d - 0.12, blade = !!v.bal && w < 7.4;
   const post = (y0: number, y1: number) => {
@@ -194,8 +223,11 @@ export function verandah(m: Mesher, f: Frame, w: number, h: House, lo: number, e
   } else {
     post(0, 2.5);
     m.box(f, 0.02, 2.48, z - 0.05, w - 0.02, 2.6, z + 0.08, trim, M.PLAIN);
+    if (v.rail) railing(m, f.at(0.1, 0.02, z), f.at(w - 0.1, 0.02, z), 0.95, v.rail[1], v.rail[0] === 'lattice' ? M.LATTICE : M.BARS);
+    if (v.drop) m.box(f, w * 0.62, 0.85, z - 0.02, w - 0.24, 2.48, z + 0.02, v.drop, M.PLAIN);
     if (v.slats) m.poly([f.at(0.1, 2.08, z), f.at(w - 0.1, 2.08, z), f.at(w - 0.1, 2.48, z), f.at(0.1, 2.48, z)], v.slats, M.BARS, [0, 0, w - 0.2, 0, w - 0.2, 1, 0, 1]);
-    bullnose(m, f, -0.06, w + 0.06, 3.02, 0, d + 0.2, 0.5, v.c, kind);
+    if (v.flat) lean(m, f, -0.06, w + 0.06, 3.02, d + 0.2, 0.46, v.c, trim);
+    else bullnose(m, f, -0.06, w + 0.06, 3.02, 0, d + 0.2, 0.5, v.c, kind);
   }
   // The walls between terraces step forward to hold up the balconies.
   if (blade) for (const x of [-0.02, w - 0.2]) {
@@ -222,7 +254,7 @@ export function awning(m: Mesher, f: Frame, w: number, h: House, signs: Signs) {
     }
     return;
   }
-  const fascia = 0.34, lip = mixHex(c, '#fffaf0', 0.45);
+  const fascia = 0.34, lip = a.lip ?? mixHex(c, '#fffaf0', 0.45);
   const slab = (ax: number, az: number, bx: number, bz: number) => {
     m.box(f, ax, y, az, bx, y + 0.1, bz, lip, M.RENDER);
     m.poly([f.at(ax, y + 0.12, bz), f.at(bx, y + 0.12, bz), f.at(bx, y + 0.34, az), f.at(ax, y + 0.34, az)], c, M.IRON);
@@ -426,13 +458,14 @@ export function hipOver(m: Mesher, f: Frame, plan: P2[], y: number, pitch: numbe
   }
 }
 
-/** One letter per bay: w window, W pair, s shuttered, b barred, a arched, A arched pair, v big dark-framed glazing, p small, d door, f French doors, g garage, r roller door, . blank wall. */
+/** One letter per bay: w window, W pair, s shuttered, b barred, a arched, A arched pair, v big dark-framed glazing, V one great shop window, H window under a canvas hood, p small, d door, f French doors, g garage, r roller door, . blank wall. */
 export interface Bays { trim: string; door: string; up?: boolean; panes?: number; hood?: boolean; dark?: string; sill?: string; z?: number; high?: number; lift?: (x: number) => number }
 export function bays(m: Mesher, f: Frame, x0: number, x1: number, y0: number, code: string, o: Bays) {
   const cw = (x1 - x0) / code.length, z = o.z ?? 0, dark = o.dark ?? '#3a3f46', s = { panes: o.panes ?? 1, hood: o.hood, sill: o.sill };
   [...code].forEach((k, i) => {
     const x = x0 + cw * (i + 0.5), y = y0 + (o.lift?.(x) ?? 0), sill = y + (o.up ? 0.62 : 0.7), hi = o.high ?? (o.up ? 1.7 : 1.8), wide = Math.min(cw * 0.6, 1.05);
-    if (k === 'w') sash(m, f, x, sill, wide, hi, z, o.trim, s);
+    if (k === 'w' || k === 'H') sash(m, f, x, sill, wide, hi, z, o.trim, s);
+    if (k === 'H') lean(m, f, x - wide * 0.72, x + wide * 0.72, sill + hi + 0.18, 0.7, 0.55, '#f3f2ec', '#e2e0d8');
     else if (k === 'W') for (const e of [-0.44, 0.44]) sash(m, f, x + e, sill, 0.66, hi, z, o.trim, s);
     else if (k === 's') {
       sash(m, f, x, sill, wide, hi, z, o.trim, s);
@@ -445,6 +478,11 @@ export function bays(m: Mesher, f: Frame, x0: number, x1: number, y0: number, co
     else if (k === 'a') arched(m, f, x, sill, wide, hi + 0.15, z, o.trim, { bars: 2, sill: o.sill });
     else if (k === 'A') for (const e of [-0.42, 0.42]) arched(m, f, x + e, sill, 0.62, hi + 0.15, z, o.trim, { sill: o.sill });
     else if (k === 'd') door(m, f, x, y, z, o.door, o.trim);
+    else if (k === 'V') { // one great shop window, divided in four
+      const W = cw * 0.45;
+      m.box(f, x - W - 0.08, y + 0.72, z, x + W + 0.08, y + 2.95, z + 0.07, dark, M.PLAIN, 'b');
+      for (const e of [-1, 0]) for (const [p, q] of [[0.8, 2.12], [2.18, 2.87]]) glass(m, f, x + e * W + 0.04, y + p, x + (e + 1) * W - 0.04, y + q, z + 0.085, p < 1 ? M.SHOP : M.GLASS);
+    }
     else if (k === 'f') {
       const W = Math.min(cw * 0.66, 1.5) / 2;
       m.box(f, x - W - 0.09, y, z, x + W + 0.09, y + 2.42, z + 0.07, dark, M.PLAIN, 'bd');
