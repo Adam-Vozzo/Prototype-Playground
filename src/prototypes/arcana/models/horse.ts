@@ -6,13 +6,19 @@
  *   horse(k, 'h', { gait: 'charge', harness: 'swords' });   // build with the gait you will ride
  *   rideHorse(r, 'h', t, 'charge', { strides: 6 });
  *
+ *   charge   flat gallop, neck thrust forward              walk    parade step: knees high, neck arched; `step: 0` paces on the spot
+ *   rear     up on the hind legs, pawing the air           stand   breathes, shifts a hoof
+ *   `neck: 'arch'` tucks the chin (Death, Knight of Cups); `mane` falls on both sides unless charging.
+ *
  * Faces +x, stands on y = 0, 110 at the withers. Hang a rider on `h.seat`, reins end at `h.reins`.
  */
 import { defineScene, wave as osc, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 import { curve, type Clay, type Paint, type V3 } from '../engine/clay';
 import { mix, noise, type Ramp } from '../engine/color';
 
-export type Gait = 'charge' | 'walk' | 'stand';
+export type Gait = 'charge' | 'walk' | 'stand' | 'rear';
+/** Leather and cloth. `rein` paints a broad scalloped rein: u across, v from bit to hand. */
+export interface Tack { strap?: number; saddle?: number; rim?: number; /** Rosette on the bridle; 0 = none. */ heart?: number; rein?: number | ((u: number, v: number) => number); /** Saddle cloth cut round, reaching this far down (default 84; smaller = longer). */ low?: number; /** A strap round the breast. */ breast?: boolean; bridle?: number }
 export interface HorseOpts {
   /** Dark → light, index 2 is the coat. */
   coat?: Ramp;
@@ -26,6 +32,9 @@ export interface HorseOpts {
   /** Whole waves per loop through mane and tail. */
   wind?: number;
   harness?: 'swords' | 'plain' | 'none';
+  /** Colours of a plain harness. */
+  tack?: Tack;
+  neck?: 'proud' | 'arch';
 }
 
 export const PEARL: Ramp = [0x94838d, 0xb7a7ad, 0xded4cf, 0xece5de, 0xf7f2ea];
@@ -127,11 +136,13 @@ const H: P2 = [-36, 84], Q: P2 = [-28, 66], J: P2 = [-46, 42], G: P2 = [-46, 12]
 const LEG = 12;
 /** `cut`: where the neck leaves the trunk, at the withers and at the breast; it turns about `nape`. */
 interface Carriage { neck: number[][]; cut: [P2, P2]; nape: P2; poll: P2; head: number }
-const CARRY: Record<'charge' | 'proud', Carriage> = {
+const CARRY: Record<'charge' | 'proud' | 'arch', Carriage> = {
   // Thrust forward and low: a long lever of muscle.
   charge: { neck: [[22, 92, 17, 25, 15], [40, 98.5, 14.5, 20, 12.4], [57, 106.5, 12.5, 13.6, 9.6], [72, 113, 10, 9.6, 7.6], [84, 117.5, 7, 7, 6]], cut: [[27, 114], [58, 87]], nape: [44, 100], poll: [84, 117], head: -19 },
   // Arched and collected.
   proud: { neck: [[22, 92, 16, 25, 15], [35, 103, 15.5, 19.6, 12.6], [46, 118, 14, 13.6, 10], [56, 133, 11.4, 10, 8], [68, 143, 7.4, 7, 6]], cut: [[20, 113], [56, 91]], nape: [40, 100], poll: [69, 142], head: -54 },
+  // Chin on the breast.
+  arch: { neck: [[22, 92, 16, 25, 15], [35, 104, 16.4, 20, 13], [45, 121, 15.4, 15, 10.8], [53, 137, 13, 12, 8.8], [64, 148, 9.6, 9, 7.2], [74, 150.5, 7, 7, 6]], cut: [[20, 113], [56, 91]], nape: [40, 100], poll: [76, 149], head: -76 },
 };
 
 // ---- the skin ------------------------------------------------------------------------------------
@@ -191,7 +202,7 @@ const hindSkin: Sdf = (x, y, z) => {
 
 export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
   const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane ?? HAIR, n = (s: string) => `${name}.${s}`;
-  const carry = CARRY[gait === 'charge' ? 'charge' : 'proud'], skin = skinOf(carry);
+  const carry = CARRY[gait === 'charge' ? 'charge' : o.neck ?? 'proud'], skin = skinOf(carry);
   const dark = mix(coat[0], coat[1], 0.45), hoofC = mix(coat[0], 0x4a3d44, 0.45);
   const sock = mix(coat[2], coat[1], 0.35);
   /** The coat, in standing-pose coordinates so the colour runs on across every joint. */
@@ -217,29 +228,38 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
   const under = (x: number, y: number, z: number) => skin(x, y, z) < -1.5 || (x > 0 ? foreLens(x, y, Math.abs(z) - LEG) : hindLens(x, y, Math.abs(z) - LEG)) < -1.2;
   part('body', name, BODY, { res: 1 }, (c, p) => c.soft(5, () => c.shape([-24, 55, -24, 68, 118, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(-12 - x) + dive(along(x, y)), -23 - x, along(x, y) - 12), p)), 0, under);
   part('rump', n('body'), LOIN, { res: 1 }, (c, p) => c.soft(5, () => c.shape([-60, 62, -24, 0, 112, 24], (x, y, z) => Math.max(skin(x, y, z) + dive(x + 12), x + 1), p)), 0, under);
-  part('neck', n('body'), nape, { res: 1 }, (c, p) => c.soft(5, () => c.shape(gait === 'charge' ? [16, 76, -20, 94, 130, 20] : [12, 80, -20, 80, 154, 20], (x, y, z) => Math.max(skin(x, y, z) + dive(-along(x, y)), -12 - along(x, y)), p)), 0, under);
+  part('neck', n('body'), nape, { res: 1 }, (c, p) => c.soft(5, () => c.shape(gait === 'charge' ? [16, 76, -20, 94, 130, 20] : [12, 80, -20, 90, 168, 20], (x, y, z) => Math.max(skin(x, y, z) + dive(-along(x, y)), -12 - along(x, y)), p)), 0, under);
 
   // ---- head
   k.pivot(n('poll'), { group: name, parent: n('neck'), at: [carry.poll[0] - nape[0], carry.poll[1] - nape[1], 0], rot: [0, 0, carry.head] });
-  headPart(k, name, coat, mane, dark, o.harness ?? 'none', gait === 'charge' ? { open: 6, ears: 62 } : { open: 0, ears: 12 });
+  headPart(k, name, coat, mane, dark, o.harness ?? 'none', gait === 'charge' ? { open: 6, ears: 62 } : { open: gait === 'rear' ? 7 : 0, ears: carry === CARRY.arch ? 40 : 12 }, o.tack);
 
   // ---- hair
   const charge = gait === 'charge', wind = o.wind ?? (charge ? 6 : 2), P0 = carry.poll;
   k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.1, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1.5, 6.5, 2.4], cycles: wind, waves: 0.7 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
-    // Root line along the crest.
     const N = 7, locks: number[][] = [];
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1), x = 30 + (P0[0] - 34) * u, y = (charge ? 109.5 : 112) + (P0[1] - (charge ? 104 : 106)) * (charge ? u ** 0.8 : u ** 0.9) - 1;
-      locks.push([x, y, (charge ? 26 : 13) + 9 * noise(i * 3.1, 2), charge ? 7 + 5 * noise(i * 2.3, 7) : -9, (i % 3 - 1) * 4, [3, 1, 2][i % 3]]);
+    if (charge) {
+      for (let i = 0; i < N; i++) {
+        const u = i / (N - 1), x = 30 + (P0[0] - 34) * u, y = 108.5 + (P0[1] - 104) * u ** 0.8;
+        locks.push([x, y, 26 + 9 * noise(i * 3.1, 2), 7 + 5 * noise(i * 2.3, 7), (i % 3 - 1) * 4, [3, 1, 2][i % 3]]);
+      }
+      flames(c, locks, mane);
+      return;
     }
-    flames(c, locks, mane);
+    // Standing or pacing: it lies on both sides of the neck in long flat locks, combed back and down from the crest.
+    const crest = (u: number): P2 => { const K = carry.neck, q = 0.7 + u * (K.length - 1.75), a = Math.floor(q), f = q - a, A = K[a], B = K[Math.min(K.length - 1, a + 1)], d = sub([B[0], B[1]], [A[0], A[1]]), l = len(d), R = A[2] + (B[2] - A[2]) * f; return [A[0] + d[0] * f - (d[1] / l) * R, A[1] + d[1] * f + (d[0] / l) * R]; };
+    const side = (x: number, y: number) => { let z = 17; while (z > 0.5 && skin(x, y, z) > 1.1) z -= 0.4; return z; };
+    for (const s of [1, -1]) for (let i = 0; i < 11; i++) {
+      const u = i / 10, [x, y] = crest(u), L = 25 + 9 * noise(i * 2.7, s + 4) - 9 * u, lean = 0.5 + 0.25 * noise(i * 1.9, s), p = (d: number, back: number): V3 => { const X = x + 3 - back * L * lean * 0.5 + d * L * 0.2, Y = y - d * L; return [X, Y, s * side(X, Y)]; };
+      c.tube([[x + 2, y - 1.4, s * 0.6], p(0.22, 0.1), p(0.6, 0.55), p(0.86, 0.6), [p(1.05, 1.1)[0], p(1.05, 1.1)[1], p(0.95, 0.9)[2]]], [2.6, 3.6, 3.2, 1.9, 0.3], mane[[3, 1, 2, 3, 2][i % 5]], 0.5);
+    }
   }));
   k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.1, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [2, 11, 5], cycles: wind, waves: 0.8 } }, (c) => c.soft(1.5, () => {
     for (const [z, l, lift, tone] of [[0, 66, 0, 2], [-3.4, 56, -7, 1], [3.4, 60, 6, 3], [1.5, 50, -12, 1], [-1.5, 54, 11, 3]]) c.tube(charge
       ? [[3, 1, 0], [-10, 6 + lift * 0.2, z], [-l * 0.5, 6 + lift * 0.7, z * 1.4], [-l * 0.8, 1 + lift, z * 1.5], [-l, 5 + lift * 1.5, z]]
       : [[3, 1, 0], [-8, 1, z * 0.6], [-13 - lift * 0.3, -18, z], [-12 - lift * 0.4, -l * 0.7, z * 1.4], [-15 - lift * 0.4, -l, z]], [3, 4.6, 5, 3.4, 0.4], mane[tone]);
   }));
-  if (o.harness && o.harness !== 'none') tack(k, name, skin, nape, P0, o.harness);
+  if (o.harness && o.harness !== 'none') tack(k, name, skin, carry, o.harness, o.tack);
 
   // ---- legs
   const hoof = (c: Clay, toe: number, z0: number) => {
@@ -289,7 +309,7 @@ const headSkin = (open: number): Sdf => {
   };
 };
 
-function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }): void {
+function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }, tk: Tack = {}): void {
   const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name };
   const c0 = (x: number) => (x > 34 ? mix(coat[2], dark, 0.45) : coat[3]);
   k.clay(n('head'), { ...base, parent: n('poll'), res: 1.6, soft: 2 }, (c) => {
@@ -299,14 +319,14 @@ function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, ha
     // Between the lips: the dark of the mouth and a row of teeth.
     c.ball(29, -5.6, 0, [8, 2.4, 3.6], (_x, y) => (y > -4.6 ? 0xf6ecd4 : 0x7c2434));
     if (harness !== 'none') {
-      const strap = STRAP;
+      const strap = tk.bridle ?? tk.strap ?? STRAP, wide = tk.bridle ? 1.9 : 1.3;
       // Straps are a second skin a little proud of the head.
       const belt = (box: number[], on: (x: number, y: number, z: number) => number, paint: Paint) => c.shape([box[0], box[1], -11, box[2], box[3], 11], (x, y, z) => Math.max(f(x, y, z) - 1.3, on(x, y, z)), paint);
-      belt([21, -14, 27, 10], (x) => Math.abs(x - 24) - 1.3, strap);
-      belt([-2, -14, 6, 13], (x, y) => Math.abs(x - 2 - (y + 4) * -0.12) - 1.3, strap);
+      belt([21, -14, 27, 10], (x) => Math.abs(x - 24) - wide, strap);
+      belt([-2, -14, 6, 13], (x, y) => Math.abs(x - 2 - (y + 4) * -0.12) - wide, strap);
       belt([2, 2, 26, 8], (x, y) => Math.abs(y - 2.4 + (x - 3) * 0.12) - 1.1, strap);
       // A red heart where the straps cross, and the ring of the bit.
-      c.mirrorZ(() => { c.at([3, 2.6, 7.4], [0, 0, 20], () => c.prism([[0, -3.8], [3.2, 0.2], [2.6, 2.6], [1, 2.8], [0, 1.6], [-1, 2.8], [-2.6, 2.6], [-3.2, 0.2]], 'z', -1.6, 1.2, 0xc4283a, 0.3)); c.ring(33.6, -5.6, 5.6, 2, 0.6, 'z', strap); });
+      c.mirrorZ(() => { if (tk.heart !== 0) c.at([3, 2.6, 7.4], [0, 0, 20], () => c.prism([[0, -3.8], [3.2, 0.2], [2.6, 2.6], [1, 2.8], [0, 1.6], [-1, 2.8], [-2.6, 2.6], [-3.2, 0.2]], 'z', -1.6, 1.2, tk.heart ?? 0xc4283a, 0.3)); c.ring(33.6, -5.6, 5.6, 2, 0.6, 'z', strap); });
     }
     // Eye: an almond under a dark lash, a sliver of white at the back.
     for (const s of [1, -1]) c.at([12.8, 4, 8 * s], [0, 6 * s, -12], () => {
@@ -329,9 +349,10 @@ const flames = (c: Clay, locks: readonly (readonly number[])[], ramp: Ramp) => c
 });
 
 
-function tack(k: Kit, name: string, skin: Sdf, nape: P2, poll: P2, style: 'swords' | 'plain'): void {
+function tack(k: Kit, name: string, skin: Sdf, carry: Carriage, style: 'swords' | 'plain', tk: Tack = {}): void {
+  const { nape, poll } = carry;
   const n = (s: string) => `${name}.${s}`, base = { group: name, soft: 0.8, res: 1.3 }, rich = style === 'swords';
-  const cloth = 0x8fcbe0, strap = rich ? STRAP : 0x5a3424, red = 0xc4283a, dark = 0x2b2f42;
+  const cloth = tk.rim ?? 0x8fcbe0, strap = tk.strap ?? (rich ? STRAP : 0x5a3424), red = 0xc4283a, dark = tk.saddle ?? 0x2b2f42, low = tk.low ?? 84;
   // The shoulder swells out past the trunk; cloth has to lie over both.
   const over: Sdf = (x, y, z) => Math.min(skin(x, y, z), x > 0 ? foreLens(x, y, Math.abs(z) - LEG) : 99);
   const body = (id: string, draw: (c: Clay) => void) => { k.clay(n(id), { ...base, parent: n('body') }, (c) => c.at([-BODY[0], -BODY[1], 0], 0, () => draw(c))); trim(k, (x, y, z) => over(x + BODY[0], y + BODY[1], z) < 0.4); };
@@ -354,18 +375,21 @@ function tack(k: Kit, name: string, skin: Sdf, nape: P2, poll: P2, style: 'sword
   });
   body('saddle', (c) => {
     // A plain dark saddle with a pale rim, and a triple girth.
-    const edge = (x: number, y: number) => Math.max(Math.abs(x + 2) - 15 + Math.max(0, 92 - y) * 0.45, 84 - y);
+    const edge = (x: number, y: number) => Math.max(Math.abs(x + 2) - 15 + Math.max(0, 92 - y) * 0.45 - (tk.low ? 5 : 0), low - y + (tk.low ? ((x + 2) / 15) ** 2 * 9 : 0));
     c.shape([-24, 60, -28, 22, 116, 28], (x, y, z) => Math.max(over(x, y, z) - 2.2, edge(x, y)), (x, y) => (edge(x, y) > -2.4 && y < 104 ? cloth : dark));
     c.soft(1.5, () => { c.plate([[104, 5, 8], [113, 3, 6]], dark, { n: 6 }); c.at([-17, 104, 0], [0, 0, 14], () => c.plate([[0, 4, 9], [10, 2, 7]], dark, { n: 6 })); });
-    for (const x of [-9, -2, 5]) c.shape([x - 2, 54, -28, x + 2, 92, 28], (a, y, z) => Math.max(over(a, y, z) - 1, Math.abs(a - x) - 1.5), strap);
+    if (tk.breast) c.shape([12, 60, -28, 66, 104, 28], (x, y, z) => Math.max(over(x, y, z) - 1.4, Math.abs(y - 84 + (x - 14) * 0.12) - 1.7, 13 - x), strap);
+    for (const x of tk.low ? [2] : [-9, -2, 5]) c.shape([x - 2, 54, -28, x + 2, 92, 28], (a, y, z) => Math.max(over(a, y, z) - 1, Math.abs(a - x) - 1.5), strap);
   });
   // Reins: one plain, one broad and scalloped, from the bit along the neck to the rider's hand.
   k.clay(n('reins'), { ...base, parent: n('neck') }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
     for (const s of [1, -1]) {
-      c.tube([[poll[0] + 30, poll[1] - 17, 6 * s], [poll[0] + 6, poll[1] - 20, 9.5 * s], [54, 101, 13.5 * s], [32, 110, 12 * s], [22, 117, 6 * s]], 1, strap);
-      if (!rich) continue;
-      const P: V3[] = [[poll[0] + 28, poll[1] - 20, 7 * s], [poll[0] + 4, poll[1] - 28, 11 * s], [54, 94, 16 * s], [34, 105, 14.5 * s], [23, 115, 7 * s]];
-      c.sheet((u, v) => { const q = curve(P, v * 4); return [q[0] - (u - 0.5) * 2, q[1] + (u - 0.5) * 6.5, q[2]]; }, (u, v) => (u < 0.42 - 0.42 * Math.abs(Math.sin(v * 31)) ? 0 : 1.2), strap);
+      const bit = add(poll, spin([33.6, -5.6], carry.head)), under = add(poll, spin([12, -17], carry.head)), high = carry !== CARRY.charge;
+      const way = (d: number, w: number): V3[] => (high ? [[bit[0] - 1, bit[1] - d * 0.5, (5.4 + w * 0.3) * s], [(bit[0] + 58) / 2, 106 - d, (8 + w) * s], [48, 104 - d, (14.5 + w) * s], [34, 110 - d * 0.6, (12.5 + w) * s], [22, 117, 5 * s]] : [[bit[0], bit[1] - d * 0.4, (6 + w * 0.3) * s], [under[0] - 6, under[1] - d, (9.5 + w) * s], [54, 101 - d, (13.5 + w) * s], [32, 110 - d * 0.7, (12 + w) * s], [22, 117 - d * 0.3, 6 * s]]);
+      c.tube(way(0, 0), 1, strap);
+      if (!rich && !tk.rein) continue;
+      const P = way(7, 2.4), R = tk.rein ?? strap;
+      c.sheet((u, v) => { const q = curve(P, v * 4); return [q[0] - (u - 0.5) * 2, q[1] + (u - 0.5) * 6.5, q[2]]; }, (u, v) => (rich && u < 0.42 - 0.42 * Math.abs(Math.sin(v * 31)) ? 0 : 1.2), typeof R === 'number' ? R : (u, v) => R(u, v));
     }
   }));
 }
@@ -412,8 +436,12 @@ const hindleg = (T: P2): number[] => {
 const GALLOP_F = cycle([[0, 50, 13, 6], [0.06, 28, 11.5, 0], [0.12, 2, 11, 0], [0.18, -22, 12.5, -10], [0.235, -42, 19, -52], [0.3, -52, 33, -95], [0.4, -34, 50, -128], [0.52, 2, 58, -120], [0.64, 40, 58, -70], [0.76, 66, 50, -20], [0.87, 74, 36, 4], [0.95, 64, 21, 10]]);
 const GALLOP_H = cycle([[0, 40, 14, 6], [0.06, 20, 12, 0], [0.12, -4, 11.5, 0], [0.18, -28, 14, -18], [0.24, -48, 22, -52], [0.31, -58, 36, -88], [0.42, -44, 50, -105], [0.55, -4, 48, -80], [0.68, 32, 38, -42], [0.8, 54, 30, -8], [0.92, 54, 20, 10]]);
 
+// The parade step: long on the ground, then the knee comes up to the breast and hangs there.
+const STEP_F = cycle([[0, 21, 12, 4], [0.15, 9, 11.6, 0], [0.3, -3, 11.6, 0], [0.45, -15, 12, -6], [0.55, -21, 16, -34], [0.63, -14, 31, -88], [0.71, 3, 46, -112], [0.8, 14, 50, -100], [0.9, 25, 32, -30]]);
+const STEP_H = cycle([[0, 20, 12, 0], [0.15, 9, 11.8, 0], [0.3, -4, 11.8, 0], [0.45, -17, 12, -6], [0.56, -25, 18, -34], [0.67, -14, 30, -56], [0.79, 5, 30, -40], [0.9, 19, 20, -8]]);
+
 /** Animate the horse. Call from tick(). `strides` = whole strides per loop. */
-export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { strides?: number } = {}): void {
+export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { strides?: number; /** How far each step of a walk goes: 1 whole, 0 on the spot. */ step?: number } = {}): void {
   const n = (s: string) => `${name}.${s}`, st = o.strides ?? (gait === 'charge' ? 6 : 3), u = t * st;
   let by = 0, bx = 0, pitch = 0, loin = 0, feet: { T: P2; a: number }[]; // r fore, l fore, r hind, l hind
   if (gait === 'charge') {
@@ -424,6 +452,17 @@ export function rideHorse(r: Rig, name: string, t: number, gait: Gait, o: { stri
     feet = [f(GALLOP_F, 0.47, F), f(GALLOP_F, 0.38, F), f(GALLOP_H, 0.07, G), f(GALLOP_H, 0, G)];
     r.turn(n('neck'), 0, 0, -0.75 * pitch - 6.5 * osc(u, 1, 0.25 - 0.4));
     r.turn(n('poll'), 0, 0, -0.2 * pitch + 6 * osc(u, 1, 0.25 - 0.32));
+  } else if (gait === 'walk') {
+    // On the spot the legs work in diagonal pairs, as in a school of riding; going forward, one after the other.
+    const step = o.step ?? 1, spot = step < 0.3, f = (c: (t: number) => number[], p: number, b: P2) => { const [x, y, a] = c(u - p); return { T: [b[0] + x * step + (1 - step) * clamp((y - 12) / 38) * 7, y] as P2, a }; };
+    feet = [f(STEP_F, spot ? 0 : 0.75, F), f(STEP_F, spot ? 0.5 : 0.25, F), f(STEP_H, spot ? 0.52 : 0.5, G), f(STEP_H, spot ? 0.02 : 0, G)];
+    by = 1.6 * osc(u, 2, spot ? 0.4 : 0.1); pitch = 1.1 * osc(u, 2, 0.3); loin = 1.6 * osc(u, 2, 0.05);
+    r.turn(n('neck'), 0, 0, 2.4 * osc(u, 2, 0.2) - pitch); r.turn(n('poll'), 0, 0, 3 * osc(u, 2, 0.05));
+  } else if (gait === 'rear') {
+    pitch = 36 + 4 * osc(u, 1); loin = -12 - 3 * osc(u, 1, 0.1); bx = -13 - 1.5 * osc(u, 1); by = 21 + 1.6 * osc(u, 1);
+    const paw = (p: number) => { const q = 0.5 + 0.5 * osc(u, 2, p), T: P2 = [44 + 12 * q, 36 + 14 * q]; return { T: add([bx, by], add(BODY, spin(sub(T, BODY), pitch))), a: pitch - 62 - 26 * q }; };
+    feet = [paw(0), paw(0.42), { T: add(G, [15, 0]), a: 0 }, { T: add(G, [3, 0]), a: 0 }];
+    r.turn(n('neck'), 0, 0, -16 + 4 * osc(u, 1, 0.3)); r.turn(n('poll'), 0, 0, -10 + 5 * osc(u, 2, 0.2));
   } else {
     feet = [{ T: F, a: 0 }, { T: F, a: 0 }, { T: G, a: 0 }, { T: G, a: 0 }];
   }
@@ -451,3 +490,6 @@ const stage = (k: Kit) => {
 };
 export const studio = defineScene({ loop: 6, build(k) { stage(k); horse(k, 'h', { gait: 'stand' }); }, tick: (r, t) => rideHorse(r, 'h', t, 'stand'), audio: { layers: [] } });
 export const charging = defineScene({ loop: 6, build(k) { stage(k); horse(k, 'h', { gait: 'charge', harness: 'swords' }); }, tick: (r, t) => rideHorse(r, 'h', t, 'charge', { strides: 1 }), audio: { layers: [] } });
+const DEATH: Tack = { strap: 0x2a2632, bridle: 0x2a2632, saddle: 0xc0606c, rim: 0x2a2632, heart: 0, low: 72, breast: true, rein: 0x2a2632 };
+export const walking = defineScene({ loop: 4, build(k) { stage(k); horse(k, 'h', { gait: 'walk', harness: 'plain', neck: 'arch', tack: DEATH }); }, tick: (r, t) => rideHorse(r, 'h', t + 0.78, 'walk', { strides: 1, step: 0 }), audio: { layers: [] } });
+export const rearing = defineScene({ loop: 4, build(k) { stage(k); horse(k, 'h', { gait: 'rear', harness: 'plain' }); }, tick: (r, t) => rideHorse(r, 'h', t, 'rear', { strides: 1 }), audio: { layers: [] } });
