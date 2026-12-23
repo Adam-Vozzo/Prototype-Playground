@@ -411,20 +411,25 @@ export function head(k: Kit, name: string, o: HeadsOpts): void {
     return;
   }
   if (who === 'man') {
-    const skin = 0xf0c07c, hair = 0xe9c04c, deep = 0xc98a34, S: Skin = { skin, line: 0x5a2f28, white: 0xfff6e4, lips: 0xc4623c, brow: 0x9a6428 };
+    const skin = 0xf0c07c, hair = 0xe9c04c, light = 0xf4d670, deep = 0xd79c3c, S: Skin = { skin, line: 0x5a2f28, white: 0xfff6e4, lips: 0xc4623c, brow: 0x9a6428 };
     k.pivot(n('skull'), { parent: name });
     for (const [id, v] of [['face', 0], ['gazeL', 1], ['shut', 2]] as const) k.clay(n(id), { group, res: 2.6, soft: 0.5, parent: n('skull') }, (c) => { face(c, S, v); c.limb([0, 4, -2], [0, -3, -4], 3.2, 3.4, skin); });
-    // A long bob swept back off the face; its ends roll in and up.
-    k.clay(n('hair'), { group: `${group}.hair`, res: 1.8, soft: 0.6, parent: n('skull') }, (c) => {
-      carve(c, { side: [[5.8, 12.4], [7.4, 14.6], [5.4, 18.6], [1, 21], [-5, 20.6], [-10, 17.4], [-12.6, 11.6], [-12.6, 5], [-10.6, 0], [-5, -2], [0, 1.4], [0.6, 8], [2.6, 13]], front: [[0, 21], [4, 20.2], [7, 17], [8.2, 11], [8.4, 4], [7.4, -1], [0, -2]], plan: [[0, 7.8], [4, 6.6], [6.8, 3], [8.4, -1], [8, -7], [4, -11.6], [0, -12.8]] }, hair);
+    // A smooth crown swept back off the face, and out of it loose waves, light where the sun is; every one ends in a curl.
+    k.clay(n('hair'), { group: `${group}.hair`, res: 2, soft: 0.6, parent: n('skull') }, (c) => {
+      carve(c, { side: [[5.8, 12.4], [7.4, 14.6], [5.4, 18.6], [1, 21], [-5, 20.6], [-10, 17.4], [-11.6, 11.6], [-10.6, 5], [-8, 1], [-3, 1], [0, 3], [0.6, 8], [2.6, 13]], front: [[0, 21], [4, 20.2], [7, 17], [7.8, 11], [7.4, 4], [6, 1], [0, 1]], plan: [[0, 7.8], [4, 6.6], [6.8, 3], [7.8, -1], [7.4, -7], [4, -10.6], [0, -11.8]] }, hair);
       c.cut(() => carve(c, { side: [[20, 14], [1.4, 13], [0.2, 6], [0.4, -9], [20, -9]], front: [[0, 14], [4.6, 13], [5.7, 9], [5, 3], [4, -9], [0, -9]], plan: [[0, 20], [6, 20], [6, -1], [0, -1]] }, hair));
-      for (const s of [1, -1]) {
-        for (const [x, z, y, r] of [[6.8, 0, 0, 3], [7, -5, -1.4, 3.4], [5, -9.6, 0, 3.4]]) c.ball(x * s, y, z, [r * 0.8, r, r], hair);
-        // A lock across the brow; the lines of the comb, each ending in its curl.
-        c.soft(0.6, () => c.tube([[1 * s, 17, 6.6], [4.4 * s, 13.6, 6.2], [5.8 * s, 9, 3.4]], [1.2, 1.4, 0.5], hair));
-        c.tint(() => { for (const [z0, z1, y1, r] of [[3, 0, 0, 1.6], [-1, -5, -1.4, 1.9], [-5.4, -9.6, 0, 1.8]]) { c.tube([[6 * s, 16, z0], [9 * s, 9, (z0 + z1) / 2 - 0.6], [9.6 * s, y1 + 3, z1 - 1]], [0.4, 0.62, 0.5], deep); c.ring(8.6 * s, y1, z1, r, 0.55, 'x', deep); } });
-      }
+      for (const s of [1, -1]) c.soft(0.6, () => c.tube([[1 * s, 17.4, 6.6], [4.4 * s, 14.4, 6.4], [6 * s, 11, 4.6], [6.6 * s, 8.4, 2.4], [6.8 * s, 9.4, 1]], [1.2, 1.5, 1.2, 0.9, 0.4], light));
     });
+    // [height and depth of the root; its end; how wide it swings; thickness; tone]
+    const WAVES = [[13.4, 0.8, 1.6, -5.4, 1.1, 1.8, 0], [16, -1.4, -3.2, -4.6, 1.7, 2.2, 1], [14.6, -6, -2.2, -9.4, 1.8, 2.3, 2], [12.6, -9.4, 0.6, -13.2, 1.5, 2.1, 0]] as const;
+    for (const q of [0, 1]) k.clay(n(`wave${q}`), { group: `${group}.wave${q}`, res: 2, soft: 0.5, turn: 0.15, shadow: false, parent: n('skull') }, (c) => { for (const s of [1, -1]) WAVES.forEach(([y0, z0, y1, z1, a, w, tone], i) => {
+      if (i % 2 !== q) return;
+      const p: V3[] = [], x = i === 3 ? 5.4 : 7.4, short = s > 0 && i < 2 ? 5 : 0;
+      for (let m = 0; m <= 5; m++) { const u = m / 5; p.push([s * (x - 1.6 + 2 * Math.sin(u * 2)), y0 + (y1 + short - y0) * u, z0 + (z1 - z0) * u + (m & 1 ? 1 : -1) * a * (0.3 + 0.8 * u) * (m ? 1 : 0)]); }
+      // The curl: up and round, forward. The front lock's is small, and on the far side both stay behind the jaw, or they show under the chin like a beard.
+      const [, y, z] = p[5]; for (const [dy, dz] of [[-1.6, 1.6], [-1, 3.4], [0.8, 3.6], [1.2, 2.2]]) p.push([s * (x + 0.4), y + dy * (i ? 1 : 0.6), z + dz * (i ? 1 : 0.45)]);
+      c.tube(p, [0.5, w * 0.8, w, w, w * 0.95, w * 0.85, w * 0.7, w * 0.6, w * 0.45, 0.3], [hair, light, deep][tone]);
+    }); });
     return;
   }
   // The lion looks at us: broad bridge, pale muzzle, and the mane blown up round it like fire.

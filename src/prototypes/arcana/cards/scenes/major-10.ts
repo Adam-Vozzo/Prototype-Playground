@@ -17,11 +17,12 @@ const NOTCH = [[0, 0, 0, 0], [0.1, -3, 0.5, -2], [0.17, -4, 0.9, -2.6], [0.3, 97
  * The snake's line down the rim, tail first. Its bends grow longer and wider toward the head; `flow` counts the waves
  * that have run down it, `drop` lets the whole snake sink.
  */
+const BENDS = 9.4;
 const line = (flow = 0, drop = 0): V3[] => Array.from({ length: 97 }, (_, j) => {
-  const i = (j / 96) * 12, s = (i / 12) ** 1.5, a = 3.4 + 8.6 * Math.sin(Math.PI * s ** 0.9) ** 1.2, w = Math.PI * i - 2 * Math.PI * flow;
+  const i = (j / 96) * BENDS, s = (i / BENDS) ** 1.62, a = s < 0.66 ? 2.6 + 10.4 * Math.sin((Math.PI / 2) * (s / 0.66)) : 13 * Math.cos(((s - 0.66) / 0.34) * 1.4), w = Math.PI * i - 2 * Math.PI * flow;
   // The bends are fuller than a wave: they hang over a little, like a river's.
-  const y = 194 - 97 * s - a * 0.24 * Math.sin(2 * w), edge = HUB[0] - Math.sqrt(R * R - (y - HUB[1]) ** 2);
-  return [edge - 7 - 13 * s * s - 4 * Math.sin(Math.PI * s) - a * Math.cos(w), y - drop, 7 + 1.5 * Math.sin(i)];
+  const y = 194 - 99 * s - a * 0.22 * Math.sin(2 * w), edge = HUB[0] - Math.sqrt(R * R - (y - HUB[1]) ** 2);
+  return [edge - 3.4 - a * 0.86 - 9 * s * s - a * Math.cos(w), y - drop, 7 + 1.5 * Math.sin(i)];
 });
 const SNAKE: SerpentOpts = { path: line(), r: 2.2, joints: 72, colors: [0xf4e268, 0xf4e268, 0xb03030] };
 /** The four: where they sit on the card, depth, which way they face, size, the notch in which they turn their page. */

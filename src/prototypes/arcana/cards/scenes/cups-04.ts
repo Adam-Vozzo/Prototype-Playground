@@ -5,7 +5,7 @@
  * jerkin over red, blue hose, dark boots, the scored tree with its bunches of leaves hanging into the
  * picture, the little tan cloud, three cups in a row in the grass, the bush and the far hill.
  */
-import { facet, type Clay, type P2, type V3 } from '../../engine/clay';
+import { facet, poly, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { aceCloud, type Billow } from '../../models/aces';
@@ -116,7 +116,7 @@ export default defineScene({
 
     // ---- the lad
     const collar = (x: number, y: number) => Math.abs(x) - Math.max(0, y - 26.4) * 0.86;
-    person(k, 'm', POSE, { ...PLACE, skin: SKIN.fair, face: { mood: 'stern', gaze: true }, hair: { style: 'none', color: HAIR }, top: { color: JERKIN, sleeve: RED, sleeves: 'tight', neck: 'none' }, legs: { color: HOSE, shoe: 'shoe', shoeColor: BOOT }, hands: { L: 'open', R: 'flat' }, apart: ['R'] });
+    person(k, 'm', POSE, { ...PLACE, skin: SKIN.fair, face: { mood: 'sad', gaze: true }, hair: { style: 'none', color: HAIR }, top: { color: JERKIN, sleeve: RED, sleeves: 'tight', neck: 'none' }, legs: { color: HOSE, shoe: 'shoe', shoeColor: BOOT }, hands: { L: 'open', R: 'flat' }, apart: ['R'] });
     // A shaggy black mop, falling over one side of his brow.
     k.clay('hair', { parent: 'm.skull', group: 'm.hair', res: 3.2, turn: 0.2, soft: 0.5 }, (c) => {
       c.ball(0, 12.6, -1.8, [6.4, 7, 7], HAIR);
@@ -124,6 +124,11 @@ export default defineScene({
       /** Roots lie close to the head, and the fringe falls just clear of it: the crown keeps one round shape. */
       const near = (x: number, y: number, z: number, most: number): V3 => { const far = Math.hypot(x / 6.4, (y - 12.6) / 7, (z + 1.8) / 7), q = y > 13 ? Math.min(1, most / far) : 1; return [x * q, 12.6 + (y - 12.6) * q, -1.8 + (z + 1.8) * q]; };
       LOCKS.forEach(([x, y, z, X, Y, Z, w], i) => c.tube([near(x, y, z, 0.84), near((x + X) / 2 + Math.sign(X) * 1.3, (y + Y) / 2 + 1.1, (z + Z) / 2 + 0.6 * Math.sign(Z), i > 12 ? 0.84 : 1.04), [X, Y, Z]], [w * 0.7, w * 0.86, 0.3], i % 4 === 1 ? 0x46343e : HAIR, 0.7));
+    });
+    // Heavy lids: he looks down into himself.
+    k.clay('lids', { parent: 'm.skull', group: 'm', res: 4, shadow: false }, (c) => {
+      const lash = poly([[1, 8.2], [1.7, 9], [3.4, 9.2], [5, 8.4], [3.4, 8.5], [1.8, 8.3]]), lid = poly([[0.9, 8.4], [1.6, 9.8], [3.4, 10.1], [5.2, 9], [5, 8.5], [3.4, 8.7], [1.8, 8.5]]);
+      c.shape([-5.4, 7.6, 1.4, 5.4, 10.3, 7], (x, y, z) => { const a = Math.abs(x), face = Math.min(5.9 - (y - 6) * 0.108, 5 - (a - 3.7) * 1.87); return Math.max(Math.min(lash(a, y), lid(a, y)), z - face - 0.34, face - 0.5 - z) * 0.8; }, (x, y) => (lash(Math.abs(x), y) < 0.05 ? 0x2a1420 : 0xe6b896));
     });
     // The jerkin: wide over the shoulders, open at the throat on a red shirt, tied down the front.
     k.clay('yoke', { parent: 'm.body', group: 'm', res: 2.4, turn: 0.2 }, (c) => {
@@ -171,7 +176,7 @@ export default defineScene({
     r.turn('m.head', -0.8 * breath - 13 * away + 3 * sigh, 46 * away, -9 * away);
     for (const s of ['L', 'R'] as const) r.turn(`m.arm${s}`, -1.4 * sigh, 0, (s === 'L' ? 1 : -1) * (0.5 * breath + 1.6 * sigh));
     // Lids down over the cups; a look at the new one when it comes; eyes shut while he turns.
-    const shut = [0.06, 0.345, 0.5, 0.835, 0.95].some((a) => Math.abs(t - a) < 0.012); r.show('m.blink', shut); r.show('m.face', !shut); look(r, 'm', t > 0.2 && t < 0.335 ? -1 : t > 0.56 && t < 0.66 ? -1 : away > 0.6 ? 1 : 0, shut);
+    const shut = [0.06, 0.345, 0.5, 0.835, 0.95].some((a) => Math.abs(t - a) < 0.012); r.show('m.blink', shut); r.show('m.face', !shut); r.show('lids', !shut && t > 0.36 ? away < 0.3 : !shut && !(t > 0.2 && t < 0.335)); look(r, 'm', t > 0.2 && t < 0.335 ? -1 : t > 0.56 && t < 0.66 ? -1 : away > 0.6 ? 1 : 0, shut);
     const u = Math.min(1, Math.max(0, (t - 0.42) / 0.36)), S = Math.sin(u * 15); r.show('leaf', u > 0 && u < 1); const p = on(-20, 330, 30), g = on(-30, 30, 78); r.move('leaf', p[0] + (g[0] - p[0]) * u + 13 * S, p[1] + (g[1] - p[1]) * u - 5 * Math.abs(S), p[2] + (g[2] - p[2]) * u); r.turn('leaf', 40 * Math.cos(u * 15), 70 * u, 50 * Math.cos(u * 15));
     [0, 1, 2].forEach((i) => r.move(`sky${i}`, 24 * wave(time, 1, i * 0.27), 3 * wave(time, 1, i * 0.4)));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);

@@ -120,20 +120,19 @@ export default defineScene({
       return [S * rx * f, y, zc + C * rz * f];
     }, 26, 7);
     k.clay('cloak', { parent: 'm', group: 'm.cloak', res: 0.62, turn: 0.18, wave: SWAY }, (c) => c.sheet(shell, 1.3, (_u, _v, side) => (side > 0 ? 0x5b3a4c : CLOAK)));
-    k.clay('threads', { parent: 'm', group: 'm.cloak', res: 2, turn: -1, shadow: false, ink: false, wave: SWAY }, (c) => {
+    k.clay('threads', { parent: 'cloak', group: 'm.cloak', res: 2, turn: -1, shadow: false, ink: false, wave: SWAY }, (c) => {
       /** A stroke on the cloth from v0 to v1, w wide, laid over the ridge of a fold. */
       const line = (u: number, v0: number, v1: number, w: number, col: number) => {
-        // Bends where the cloth bends, so it never dips under it.
-        const V = [v0, ...Array.from({ length: 22 }, (_, i) => i / 21).filter((v) => v > v0 + 0.01 && v < v1 - 0.01), v1], n = V.length - 1, at = (x: number, v: number): V3 => { const p = shell(((x % 1) + 1) % 1, v) as V3, a = u * 6.2832; return [p[0] + Math.sin(a) * 0.74, p[1], p[2] + Math.cos(a) * 0.74]; };
+        // Bends just where the cloth bends, so the two sway as one.
+        const V = [v0, ...Array.from({ length: 8 }, (_, i) => i / 7).filter((v) => v > v0 + 0.01 && v < v1 - 0.01), v1], n = V.length - 1, at = (x: number, v: number): V3 => { const p = shell(((x % 1) + 1) % 1, v) as V3, a = u * 6.2832; return [p[0] + Math.sin(a) * 0.74, p[1], p[2] + Math.cos(a) * 0.74]; };
         for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
           const [A, B, C, D] = [i, i + 1].flatMap((j) => { const v = V[j], t = (v - v0) / (v1 - v0), h = w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))) * 0.0055; return [at(u, v), at(u + s * h, v)]; });
-          kite(c, A, B, C, D, col);
+          // Light only on its outer face, so no thread shows from behind along the edge of the cloak.
+          c.sheet(Object.assign((a: number, b: number): V3 => { const g = Math.min(1, a * 2), q = Math.min(1, b * 2); return [0, 1, 2].map((m) => (A[m] + (B[m] - A[m]) * g) * (1 - q) + (C[m] + (D[m] - C[m]) * g) * q) as unknown as V3; }, { grid: [-1e6, -1e6] as const }), 1e-9, (_a, _b, side) => (side === -s ? col : CLOAK));
         }
       };
       THREADS.forEach((q, i) => line(q / 26, i % 3 === 2 ? 0.2 : 0.13, [0.985, 0.8, 0.94][i % 3], 0.78, THREAD));
       line(0, 0.1, 1, 0.6, 0x120d17);
-      // Smith's hatching where the light catches its back.
-      for (let i = 0; i < 24; i++) { const v = 0.38 + i * 0.0235; line(0.445 + 0.004 * (i % 2), v, v + 0.011, 0.7, THREAD); }
     });
     k.clay('collar', { parent: 'm', group: 'm.cloak', res: 1.8 }, (c) => { c.plate([[93.6, 7.2, 6.4, 0, 5.8], [97.4, 5.8, 5, 0, 6.2], [99, 5.2, 4.6, 0, 6.8]], 0x453b4d, { n: 9 }); });
 

@@ -18,7 +18,7 @@ const LOOP = 10, DRAWINGS = 80, H = 341, S = 1.64;
 const X = 5, HIPS: V3 = [-1, 171, 0], PLACE: Place = { at: [HIPS[0], HIPS[1] - 62 * S, 0], scale: S, sex: 'woman' };
 const dance = (o: { spread?: number; lift?: number; dip?: number; twist?: number } = {}): Pose => {
   const { spread = 0, lift = 0, dip = 0, twist = 0 } = o;
-  let p: Pose = { ...POSES.stand, body: [0, twist, 0], head: [5, -24 - twist * 0.6, 7] };
+  let p: Pose = { ...POSES.stand, body: [0, twist, 0], head: [5, -24 - twist * 0.6, 15] };
   p = { ...reach(p, PLACE, 'footR', [12, 79, 3], { bend: [0.1, 0, 1] }), footR: [38 - dip * 8, -8, 0] };
   p = { ...reach(p, PLACE, 'footL', [-18, 107 - dip * 6, -17], { bend: [1, -0.2, 0.5] }), footL: [46, 20, 0] };
   p = reach(p, PLACE, 'handR', [-59 - spread * 5, 169 + lift * 16, 12], { grip: [0.14, 1, 0], bend: [-0.7, -0.7, -0.2] });
@@ -97,7 +97,7 @@ export default defineScene({
       const knee = v * Math.max(0, Math.cos(a - 0.35)) ** 2; // the cloth lies over the lifted knee
       return [HIPS[0] + 2.4 * v + Math.cos(a) * R[0] * f + 9 * knee, y, Math.sin(a) * R[1] * f - 0.6 + 7 * knee];
     }, 1.2, (_u, v, side) => (v > 0.94 ? VIOLET : side > 0 ? DRESS : mix(DRESS, VIOLET, 0.5))));
-    wreath(k, 'garland', { parent: 'a.skull', group: 'a', flower: 0xf4dc84, leaf: 0x7fa650, grow: 1.02 });
+    wreath(k, 'garland', { parent: 'a.skull', group: 'a', flower: 0xf4dc84, leaf: 0x7fa650, grow: 1.02, shadow: false });
     // The scarf: a band from the left shoulder across the body to the right hip; one end flies from the neck, the other from behind the knee.
     const onBody = { parent: 'a.body', at: [-HIPS[0] / S, -HIPS[1] / S, 0] as V3, scale: 1 / S };
     k.clay('band', { ...onBody, group: 'scarf', res: 1.2, turn: 0.25 }, (c) => strip(c, [[4, 231, -11], [15, 227, -5], [19.4, 217, 6], [18.6, 202, 14], [12, 185, 15.4], [1, 169, 16.4], [-13, 156, 14.4], [-22.6, 147, 3], [-19, 140, -12], [-2, 136, -18]], [[-0.3, 1, 0.3], [-0.6, 0.6, 0.2], [-1, 0.3, 0.4], [-0.9, 0.6, 0.1], [-0.6, 1, 0], [-0.3, 1, 0], [-0.1, 1, 0]], [7, 9, 11, 15, 20, 17, 13], 22, SCARF));

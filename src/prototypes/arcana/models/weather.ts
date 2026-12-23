@@ -94,7 +94,7 @@ export function sun(k: Kit, name: string, o: OrbOpts = {}): string {
         cut(c, S([[0, -0.49], [0.06, -0.47], [0.15, -0.5], [0.26, -0.535]], s), r * 0.016, line, C[2]);
       }
       cut(c, S([[-0.05, -0.36], [0, -0.385], [0.05, -0.36]], 1), r * 0.024, line, C[3], { steps: 3 });
-      cut(c, S([[-0.13, -0.68], [0, -0.725], [0.13, -0.68]], 1), r * 0.03, line, C[3]); cut(c, S([[-0.1, -0.93], [0, -0.955], [0.1, -0.93]], 1), r * 0.016, line, C[2]);
+      cut(c, S([[-0.13, -0.68], [0, -0.725], [0.13, -0.68]], 1), r * 0.03, line, C[3]);
       if (face === 'closed') for (const s of [-1, 1]) lid(c, s);
     }));
     if (face === 'open') {
@@ -136,7 +136,7 @@ export function moon(k: Kit, name: string, o: MoonOpts = {}): string {
     k.clay(`${name}.disc`, { parent: name, group, res, shadow: false, turn: 0.1 }, (c) => c.glow(1, () => { const n = 18, P = (i: number, inner: number, z = 0): V3 => { const v = i / n, a = (-0.86 + 1.72 * v) * Math.PI * 0.72 - Math.PI / 2, w = Math.sin(Math.PI * v) * 0.42 * inner; return [Math.sin(a) * r * (1 - w), Math.cos(a) * r * (1 - w), z * r]; }; for (let i = 0; i < n; i++) { kite(c, P(i, 0), P(i + 1, 0), P(i, 0.5, 0.08), P(i + 1, 0.5, 0.08), C[0]); kite(c, P(i, 0.5, 0.08), P(i + 1, 0.5, 0.08), P(i, 1), P(i + 1, 1), C[1]); } }));
     return name;
   }
-  sun(k, name, { ...rest, r, colors: C, ground: mix(C[1], C[2], 0.3), face: 'none', rays, res });
+  sun(k, name, { ...rest, r, colors: C, ground: o.ground ?? mix(C[1], C[2], 0.3), face: 'none', rays, res });
   // The face lies on the disc like a cameo: a thick piece with round edges, and on it the tones an engraver would hatch.
   const arc = (R: number, dx: number, dy: number, a0: number, a1: number, n: number): P2[] => Array.from({ length: n + 1 }, (_, i): P2 => { const a = (a0 + ((a1 - a0) * i) / n) * RAD; return [dx + Math.sin(a) * R, dy + Math.cos(a) * R]; }), U = (p: readonly P2[]): P2[] => p.map(([x, y]) => [x * r, y * r]);
   const top = 0.1 * r, z = () => top + r * 0.05, d = (p: readonly P2[], w: number, col = C[3], steps = 4) => (c: Clay) => cut(c, U(p), r * w, z, col, { steps });
@@ -147,6 +147,8 @@ export function moon(k: Kit, name: string, o: MoonOpts = {}): string {
     const inner = arc(0.98, -0.2, -0.12, 8, 104, 14), outer = arc(0.92, 0, 0, -8, 132, 14);
     flat(inner, outer, C[1]);
     d(inner, 0.032, C[3], 2)(c); d(PROFILE, 0.055, C[3], 3)(c);
+    // One unbroken line round the disc, over the place where rim and rays meet.
+    for (let i = 0; i < 48; i++) { const P = (j: number, q: number): V3 => polar((j / 48) * TAU, r * q, r * 0.06); kite(c, P(i, 0.99), P(i + 1, 0.99), P(i, 1.032), P(i + 1, 1.032), C[3]); }
     // Eye closed, brow, wing of the nose, mouth, cheek and jaw.
     flat([[-0.2, 0.3], [-0.1, 0.33], [0.04, 0.27], [0.12, 0.16]], [[-0.2, 0.2], [-0.12, 0.2], [0.02, 0.16], [0.12, 0.13]], C[1]);
     d([[-0.2, 0.32], [-0.1, 0.38], [0.04, 0.33], [0.14, 0.22]], 0.034)(c); d([[-0.17, 0.19], [-0.1, 0.15], [-0.01, 0.13], [0.08, 0.15]], 0.04)(c);
@@ -178,12 +180,17 @@ export function star(k: Kit, name: string, o: NodeOpts & { r?: number; points?: 
 export function twinkle(r: Rig, names: readonly string[], t: number, o: { amp?: number; cycles?: number } = {}): void {
   const { amp = 0.16, cycles = 1 } = o; names.forEach((n, i) => { const u = (cycles * t - i / names.length + 2) % 1, b = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) ** 2 : 0; r.scale(n, 1 + amp * b); r.turn(n, 0, 0, 14 * b); });
 }
-/** A rainbow standing on y = 0: bands of flat colour from outside in, and the short strokes that shine along both edges. */
-export function rainbow(k: Kit, name: string, o: NodeOpts & { /** Outer radius, breadth of all bands. */ r?: number; w?: number; colors?: readonly number[]; res?: number; /** Rise of the arch against its half width. */ tall?: number } = {}): string {
-  const { r = 110, w = r * 0.32, colors = [0xe8716a, 0xf4a860, 0xf9de78, 0x9ccb7c, 0x78b4d8], tall = 1, res = 0.8, ...node } = o, group = o.group ?? name, n = 28, bw = w / colors.length, P = (a: number, q: number, z: number): V3 => [Math.sin(a) * q, Math.cos(a) * q * tall, z];
+/** A rainbow over y = 0: bands of flat colour from outside in that fray out into strokes at both feet, and the short strokes that shine along both edges. Parts `.band0…`, `.glint0…2`. */
+export function rainbow(k: Kit, name: string, o: NodeOpts & { /** Outer radius, breadth of all bands. */ r?: number; w?: number; colors?: readonly number[]; res?: number; /** Rise of the arch against its half width. */ tall?: number; /** How many places for a short stroke along each edge. */ strokes?: number } = {}): string {
+  const { r = 110, w = r * 0.32, colors = [0xe8716a, 0xf4a860, 0xf9de78, 0x9ccb7c, 0x78b4d8], tall = 1, res = 0.8, strokes = 44, ...node } = o, group = o.group ?? name, n = 26, bw = w / colors.length, P = (a: number, q: number, z: number): V3 => [Math.sin(a) * q, Math.cos(a) * q * tall, z];
   k.pivot(name, node);
-  colors.forEach((col, i) => k.clay(`${name}.band${i}`, { parent: name, group, res, shadow: false, ink: false, turn: -1 }, (c) => c.glow(1, () => { for (let j = 0; j < n; j++) { const a = ((j / n) * 2 - 1) * Math.PI * 0.5, b = (((j + 1) / n) * 2 - 1) * Math.PI * 0.5, q = r - i * bw, z = -i * 0.6; kite(c, P(a, q, z), P(b, q, z), P(a, q - bw - 0.4, z), P(b, q - bw - 0.4, z), col); } })));
-  for (const s of [0, 1, 2]) k.clay(`${name}.glint${s}`, { parent: name, group, res, shadow: false, ink: false, turn: -1 }, (c) => c.glow(2, () => { for (let j = 0; j < 44; j++) { if ((j + s) % 3 === 0) continue; const a = (((j + 0.5) / 44) * 2 - 1) * Math.PI * 0.5, h = 0.0085, l = bw * (0.55 + 0.4 * hash(j, s, 3)); for (const [q, d, col] of [[r + bw * 0.25, l, colors[0]], [r - w - bw * 0.25, -l, colors[colors.length - 1]]] as const) kite(c, P(a - h, q, 0.5), P(a + h, q, 0.5), P(a - h * 0.6, q + d, 0.5), P(a + h * 0.6, q + d, 0.5), mix(col, 0x3a2450, 0.34)); } }));
+  colors.forEach((col, i) => k.clay(`${name}.band${i}`, { parent: name, group, res, shadow: false, ink: false, turn: -1 }, (c) => c.glow(1, () => {
+    const q = r - i * bw, z = -i * 0.6, A = 1.36;
+    for (let j = 0; j < n; j++) { const a = ((j / n) * 2 - 1) * A, b = (((j + 1) / n) * 2 - 1) * A; kite(c, P(a, q, z), P(b, q, z), P(a, q - bw - 0.4, z), P(b, q - bw - 0.4, z), col); }
+    // Its feet: each band goes out in four strokes, some long, some short, and a loose one after them.
+    for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { const u = q - (bw * j) / 4, v = u - bw / 4 - 0.2, m = (u + v) / 2, l = A + 0.09 + 0.2 * hash(i * 4 + j, s + 2, 5); kite(c, P(s * (A - 0.01), u, z), P(s * (A - 0.01), v, z), P(s * l, m + 0.35, z), P(s * l, m - 0.35, z), col); if (hash(i * 4 + j, s + 2, 8) > 0.5) kite(c, P(s * (l + 0.03), m + 0.5, z), P(s * (l + 0.03), m - 0.5, z), P(s * (l + 0.09), m + 0.2, z), P(s * (l + 0.09), m - 0.2, z), col); }
+  })));
+  for (const s of [0, 1, 2]) k.clay(`${name}.glint${s}`, { parent: name, group, res, shadow: false, ink: false, turn: -1 }, (c) => c.glow(2, () => { for (let j = 0; j < strokes; j++) { if ((j + s) % 3 === 0) continue; const a = (((j + 0.5) / strokes) * 2 - 1) * 1.42, h = Math.min(0.0085, 0.72 / strokes), l = bw * (0.55 + 0.4 * hash(j, s, 3)); for (const [q, d, col] of [[r + bw * 0.25, l, colors[0]], [r - w - bw * 0.25, -l, colors[colors.length - 1]]] as const) kite(c, P(a - h, q, 0.5), P(a + h, q, 0.5), P(a - h * 0.6, q + d, 0.5), P(a + h * 0.6, q + d, 0.5), mix(col, 0x3a2450, 0.6)); } }));
   return name;
 }
 export function shimmer(r: Rig, name: string, t: number, o: { bands?: number; beats?: number; cycles?: number } = {}): void {

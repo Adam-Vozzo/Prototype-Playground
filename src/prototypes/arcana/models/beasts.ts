@@ -8,11 +8,12 @@
  *              'howl' (sitting, head thrown back)
  *   moveDog(r, name, t, {kind, pose, act, calls, phase})   'calm' breathes, looks round, swings the tail; 'bark' springs
  *       and barks `calls` times a loop; 'howl'. The act follows from the pose if you leave it out.
- *   lion(k, name, {pose, coat, mane, …place})          The lion of Strength, 27k triangles (15k of them mane); rump 59 high, 75 long without the tail.
- *       pose   'held'  head raised, jaws open for her hands: muzzle at (54, 77), chin at (57, 66), brow at (45, 80)
+ *   lion(k, name, {pose, coat, mane, curls, …place})   The lion of Strength, 27k triangles (15k of them mane; 46k with curls); rump 59 high, 75 long without the tail.
+ *       pose   'held'  major-08: tail between his legs, head thrown up, jaws open, tongue out; the mane in spiral `curls`, as Smith drew it
  *              'stand' 'walk' 'sit' 'lie'
  *   moveLion(r, name, t, {pose, act, steps, phase})    'held' she closes his jaws and he yields; 'walk' `steps` strides a loop
- *       (build with pose 'walk'; the ground passes 45 units a stride); 'calm'.
+ *       (build with pose 'walk'; the ground passes 45 units a stride); 'calm'. With `held: {press, lean, tongue, lift, shut}` (0–1) the card
+ *       leads him in pose 'held'; `lionHead([x, y], held)` then tells where a point of his head is, so that her hands can stay on it.
  *   dogs, lions, lionHeld                              Turntable scenes for the studio.
  *
  * Give the movers a held t and the same kind and pose as the model. Parts for a card's own acting: `.body`, `.nape` (neck),
@@ -34,6 +35,8 @@ export const spin = (p: P2, a: number): P2 => { const c = Math.cos(a * RAD), s =
 export const polar = (a: number, l: number): P2 => [Math.cos(a * RAD) * l, Math.sin(a * RAD) * l], angle = (p: P2) => Math.atan2(p[1], p[0]) / RAD, size = (p: P2) => Math.hypot(p[0], p[1]);
 const turned = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
+/** The direction from b to a. */
+const sub3 = (a: V3, b: V3): V3 => { const d: V3 = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = Math.hypot(...d) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
 /**
  * A form seen from the side: rows [x, y, radius on its left, on its right, half width, z of its middle] along a
  * spine. Drawn downward, left is the front; drawn forward (+x), left is the top. The section is an octagon,
@@ -333,7 +336,7 @@ export function moveDog(r: Rig, name: string, t: number, o: { kind?: DogKind; po
 
 // ================================================================= the lion
 export type LionPose = 'stand' | 'walk' | 'held' | 'lie' | 'sit';
-export interface LionOpts extends NodeOpts { pose?: LionPose; coat?: number; /** The dark between the locks, and the locks. */ mane?: readonly [number, number] }
+export interface LionOpts extends NodeOpts { pose?: LionPose; /** Smith's mane of spiral curls (always for 'held'). */ curls?: boolean; coat?: number; /** The dark between the locks, and the locks. */ mane?: readonly [number, number] }
 const LION: Frame = {
   fore: [14, 19, 10], hind: [17, 19, 13],
   trunk: [[-0.28, -2, 6, 9, 6], [0, 0, 13, 12, 9.5], [0.3, 0, 11, 11, 8.6], [0.6, 0, 12, 15, 10.4], [0.9, 0, 14, 17, 11.5], [1.15, 0, 13, 15, 10], [1.35, 0, 8, 9, 6.5]],
@@ -345,7 +348,7 @@ const LION: Frame = {
 const PROWL: Pose = { hip: [-21, 44], shoulder: [18, 42], arch: -1, feet: [[17, 4, -82, 0], [24, 4, -76, 0], [-29, 4, -84, 0], [-20, 4, -78, 0]], neck: [44, 34], head: -14, jaw: 0, tail: [236, 262, 250, 200, 150] };
 const LION_POSES: Record<LionPose, Pose> = {
   stand: PROWL, walk: { ...PROWL, feet: [[19, 4, -80, 0], [19, 4, -80, 0], [-25, 4, -82, 0], [-25, 4, -82, 0]] },
-  held: { hip: [-21, 46], shoulder: [18, 41], arch: -1.5, feet: [[20, 4, -78, 0], [32, 4, -66, 0], [-31, 4, -86, 0], [-14, 4, -70, 0]], neck: [52, 68], head: 32, jaw: 22, tail: [222, 264, 290, 326, 24] },
+  held: { hip: [-19, 50], shoulder: [17, 40], arch: -1, feet: [[33, 4, -64, 0], [16, 4, -84, 0], [-15, 4, -70, 0], [-28, 4, -86, 0]], neck: [62, 72], head: 32, jaw: 27, tail: [236, 270, 296, 330, 16], ears: 26 },
   sit: { hip: [-18, 18], shoulder: [11, 44], arch: 3, feet: [[16, 4, -84, 0], [21, 4, -78, 0], [2, 4, -8, 0], [6, 4, -8, 0]], neck: [66, 50], head: -4, jaw: 0, tail: [214, 184, 170, 160, 120] },
   lie: { hip: [-20, 15], shoulder: [18.6, 20], arch: 1.5, feet: [[42, 4, -2, 0], [38, 4, -2, 0], [2, 4, -4, 0], [6, 4, -4, 0]], neck: [66, 44], head: -4, jaw: 0, tail: [210, 186, 178, 172, 130] },
 };
@@ -362,15 +365,47 @@ const MANE: readonly (readonly [number, readonly (readonly [number, number, numb
   [1.06, [[0, 13, 4, 0, 0.8], [38, 18, 4.6, 0.14, 0], [76, 22, 5, 0.1, 0.6], [112, 16, 4.6, 0.16, 0], [148, 19, 4.8, 0.04, 1], [180, 12, 4, 0, 0]]],
 ];
 export function lion(k: Kit, name: string, o: LionOpts = {}): void {
-  const { pose = 'stand', coat = 0xe05a32, mane = [0x7a1f24, 0xc43c28], ...node } = o, p = LION_POSES[pose], f = LION, n = (q: string) => `${name}.${q}`, base = { group: node.group ?? name, res: 2, soft: 0.7 };
+  const { pose = 'stand', coat = 0xe05a32, mane = [0x7a1f24, 0xc43c28], curls = pose === 'held', ...node } = o, p = LION_POSES[pose], f = LION, n = (q: string) => `${name}.${q}`, base = { group: node.group ?? name, res: 2, soft: 0.7 };
   const S = body(k, name, f, p, { paint: coat, dark: mix(coat, DARK, 0.7), res: 1.1, loose: pose === 'walk' }, node);
-  snout(k, name, LION_HEAD, { coat, dark: mane[0], ear: coat }, p.jaw, p.ears ?? 0, base);
+  const gentle = pose === 'held';
+  snout(k, name, gentle ? { ...LION_HEAD, eye: undefined, teeth: [15, 23, 4, 1.7] } : LION_HEAD, { coat, dark: mane[0], ear: coat }, p.jaw, p.ears ?? 0, base);
+  if (gentle) {
+    // An eye that looks up at her, and can close; a tongue.
+    const f = new Strand(LION_HEAD.skull, 1).form(), shell = (c: Clay, out: readonly P2[], col: number, d = 0.25) => { const g = poly(out), x = out.map((q) => q[0]), y = out.map((q) => q[1]); c.shape([Math.min(...x), Math.min(...y), -11, Math.max(...x), Math.max(...y), 11], (a, b, z) => Math.max(g(a, b), f.d(a, b, z) - d, -f.d(a, b, z) - 0.7), col); };
+    k.clay(n('eye'), { ...base, res: 2.6, parent: n('poll') }, (c) => { shell(c, [[6.2, 3.4], [8.2, 6], [11.4, 5.9], [15.4, 2.6], [11, 1.8], [8, 2]], mane[0]); shell(c, [[8, 3.4], [9, 4.5], [11.2, 4.4], [13.2, 3], [10.8, 2.5], [8.9, 2.6]], 0xfff4e0, 0.4); shell(c, [[9.9, 4.7], [11.7, 4.5], [11.8, 3.5], [10.9, 2.9], [10, 3.3]], DARK, 0.5); });
+    // Shut: the lid is one dark bow with its lashes at the outer end, and the closed mouth a line from the lip back into the cheek.
+    k.clay(n('lid'), { ...base, res: 3, parent: n('poll') }, (c) => {
+      shell(c, [[6.4, 3.6], [8.4, 6.2], [11.6, 6], [14.6, 3], [11, 1.6], [8, 1.8]], coat);
+      shell(c, [[5.2, 4.6], [6.6, 3.1], [9, 2.2], [12, 2.3], [15.4, 3.6], [15.2, 2.6], [12.2, 1.1], [8.8, 0.9], [5.8, 2.2], [4, 4.2]], DARK, 0.6);
+      shell(c, [[7, 7], [9.6, 7.6], [12.6, 6.6], [15, 4.9], [12.4, 5.8], [9.4, 6.6]], mane[0], 0.45);
+    });
+    k.clay(n('shut'), { ...base, res: 3, parent: n('poll') }, (c) => { shell(c, [[23.6, -4.2], [17, -5], [11, -5.3], [6.6, -4.6], [3.6, -2.4], [3, -3.2], [6, -6.2], [11, -7], [17, -6.8], [23.6, -6.2]], DARK, 0.7); });
+    k.clay(n('tongue'), { ...base, res: 2, parent: n('jaw'), at: [6, 2, 0] }, (c) => c.tube([[0, -0.6, 0], [7, 0, 0], [13.6, 0.4, 0], [18.4, 2.2, 0], [20.4, 6.4, 0]], [2.6, 3.2, 3.2, 2.9, 0.9], 0xe8737a, 0.45));
+  }
   // The mane: a dark mass, and over it three tiers of heavy locks swept back from the face. No two are alike, and those that reach the outline curl.
   const line = (t: number): P2 => (t < 0.5 ? polar(p.neck[0], f.neck * t) : add(polar(p.neck[0], f.neck * 0.5), polar(p.neck[1], f.neck * (t - 0.5)))), way = (t: number) => lerp(p.neck[0], p.neck[1], clamp(t));
   const high = (t: number) => lerp(13.5, 10, t), low = (t: number) => lerp(17.5, 10.5, t), wide = (t: number) => lerp(16, 9.6, Math.min(1, t * 1.2));
   k.clay(n('mane'), { ...base, parent: n('nape'), res: 1.2 }, (c) => put(c, new Strand([-0.45, -0.1, 0.25, 0.6, 1.05].map((t) => [...line(t), high(t) + 1.6, low(Math.max(0, t)), Math.min(16, wide(t)) + 0.8])), mane[0]));
   // Neighbours belong to different parts, so that ink runs between them; every third is a shade deeper.
-  for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, parent: n('mane'), res: 0.66 }, (c) => MANE.forEach(([t, locks], j) => {
+  if (curls) {
+    // Curl beside curl, from the cheeks down to the breast: round lobes, on each one stroke that winds inward. No two alike.
+    const place = (t: number, w0: number, s: number, o: number): V3 => {
+      const at = line(t), q = clamp(t), w = w0 * RAD, C = Math.cos(w), up = polar(way(t) + 90, 1), d = (C > 0 ? high(q) : low(q)) + 1.6 + o;
+      return [at[0] + up[0] * C * d, at[1] + up[1] * C * d, s * Math.sin(w) * (Math.min(16, wide(q)) + 0.8 + o)];
+    };
+    for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, group: `${base.group}.mane${part}`, parent: n('mane'), res: 1.25, turn: 0.1 }, (c) => [-1.12, -0.72, -0.32, 0.08, 0.48, 0.84, 1.12].forEach((t, j) => {
+      for (const s of [1, -1]) for (let i = 0; i < 6; i++) {
+        const w0 = 12 + (i + (j % 2) / 2) * 33 + ((i * 7 + j * 3) % 5) * 1.6, R = (j > 4 ? 4.3 : 5.2) + ((i * 5 + j * 3) % 4) * 0.42;
+        // Only the breast hangs that low; the shoulder stays bare.
+        if (w0 > 184 || (t < -0.6 && w0 < 84) || (t < -0.2 && w0 < 40) || (i + j * 2) % 3 !== part) continue;
+        const m = place(t, w0, s, -R * 0.42), a = place(t + 0.1, w0, s, -R * 0.42), b = place(t, w0 + 6, s, -R * 0.42), A = sub3(a, m), B = sub3(b, m), turn = (i + j) % 2 ? 1 : -1, red = (i * 2 + j) % 5 < 2 ? mix(mane[1], coat, 0.45) : mane[1], start = i * 1.9 + j;
+        c.ball(m[0], m[1], m[2], R, (x, y, z) => {
+          const q: V3 = [x - m[0], y - m[1], z - m[2]], u = q[0] * A[0] + q[1] * A[1] + q[2] * A[2], v = q[0] * B[0] + q[1] * B[1] + q[2] * B[2], r = Math.hypot(u, v) / R, k1 = r / 0.46 - (turn * Math.atan2(v, u) + start) / (2 * Math.PI);
+          return r < 0.94 && r > 0.1 && Math.abs(k1 - Math.floor(k1) - 0.5) < 0.17 ? mane[0] : red;
+        });
+      }
+    }));
+  } else for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, parent: n('mane'), res: 0.66 }, (c) => MANE.forEach(([t, locks], j) => {
     for (const s of [1, -1]) locks.forEach(([w0, L, r, sweep, curl], i) => {
       const mid = w0 < 10 || w0 > 175;
       if ((mid && s < 0) || (i + j * 2) % 3 !== part) return;
@@ -398,11 +433,19 @@ export function lion(k: Kit, name: string, o: LionOpts = {}): void {
   });
 }
 
+/** The lion in her hands, all 0–1: jaws closed, head leaned into her palm, tongue out, the tip of it raised; `breath` −1…1. */
+export interface Held { press?: number; lean?: number; tongue?: number; lift?: number; shut?: boolean; breath?: number }
+const yielding = ({ press = 0, lean = 0, breath = 0 }: Held): Move => ({ x: 1.4 * lean, y: 0.6 * breath - 1.6 * lean, pitch: -1.4 * lean, neck: -5 * lean + 0.6 * breath, head: -9 * press + 5 * lean + breath });
+/** Where a point of his head is now (x forward from the base of the skull, y up) in the lion's own plane: for the hands that hold him. */
+export function lionHead(p: P2, m: Held = {}): P2 {
+  const P = LION_POSES.held, s = solve(LION, P), q = yielding(m), mid = add(s.mid, [q.x ?? 0, q.y ?? 0]);
+  return add(add(add(mid, spin(sub(s.nape, s.mid), q.pitch ?? 0)), spin(sub(s.poll, s.nape), q.neck ?? 0)), spin(p, P.head + (q.head ?? 0)));
+}
 /**
  * 'walk' (build with pose 'walk'), 'calm', or 'held': she presses his jaws, he yields and leans into her hands. `steps` = strides
  * per loop; the ground should pass 45 units a stride. Give it a held t and the pose the lion was built with.
  */
-export function moveLion(r: Rig, name: string, t: number, o: { pose?: LionPose; act?: 'walk' | 'calm' | 'held'; steps?: number; phase?: number } = {}): void {
+export function moveLion(r: Rig, name: string, t: number, o: { pose?: LionPose; act?: 'walk' | 'calm' | 'held'; steps?: number; phase?: number; /** 'held': what he does now; leave it out and he does it by himself. */ held?: Held } = {}): void {
   const { pose = 'stand', steps = 3, phase = 0 } = o, act = o.act ?? (pose === 'walk' || pose === 'held' ? pose : 'calm'), p = LION_POSES[pose], n = (q: string) => `${name}.${q}`, u = t + phase;
   let swish = 10 * wave(u, 2), jaw = 0, lag = 0;
   if (act === 'walk') {
@@ -410,9 +453,11 @@ export function moveLion(r: Rig, name: string, t: number, o: { pose?: LionPose; 
     moveBody(r, name, LION, p, { y: -1.2 + 1.1 * wave(s, 2, 0.1), pitch: 1.2 * wave(s, 2, 0.3), neck: 2.4 * wave(s, 2, 0.05), head: 2 * wave(s, 2, -0.08), yaw: 3 * wave(s), feet: gait(s, 28, 8) });
     lag = -2.4 * wave(s, 2, -0.12); swish = 14 * wave(s, 1, 0.2);
   } else if (act === 'held') {
-    const [press, lean] = keys(u, [[0, 0, 0], [0.36, 0, 0], [0.52, 1, 1], [0.72, 0.9, 0.8], [0.88, -0.12, 0], [0.95, 0, 0]]);
-    moveBody(r, name, LION, p, { x: 1.4 * lean, y: 0.7 * wave(u, 3) - 1.6 * lean, pitch: -1.4 * lean, neck: -5 * lean + 0.8 * wave(u, 3, -0.1), head: -9 * press + 1.2 * wave(u, 3, -0.2) });
-    jaw = press * 0.75; lag = 3 * lean;
+    const [a, b] = keys(u, [[0, 0, 0], [0.36, 0, 0], [0.52, 1, 1], [0.72, 0.9, 0.8], [0.88, -0.12, 0], [0.95, 0, 0]]), h = o.held ?? { press: a, lean: b, breath: wave(u, 3) }, { press = 0, lean = 0, tongue = 1 - press, lift = 0, shut = press > 0.7 } = h;
+    moveBody(r, name, LION, p, yielding(h));
+    jaw = press * 0.97; lag = 3 * lean;
+    r.move(n('tongue'), -13 * (1 - tongue), 0, 0); r.turn(n('tongue'), 0, 0, 16 * lift - 8 * (1 - tongue)); r.show(n('tongue'), tongue > 0.05);
+    r.show(n('eye'), !shut); r.show(n('lid'), shut); r.show(n('shut'), press > 0.86 && tongue <= 0.05);
   } else {
     const [look, nod] = keys(u, [[0, 0, 0], [0.4, 0, 0], [0.5, -20, -4], [0.7, -18, -2], [0.8, 0, 0]]);
     moveBody(r, name, LION, p, { y: 0.8 * wave(u, 3), pitch: 0.4 * wave(u, 3), neck: 1.2 * wave(u, 3, -0.1), head: nod + 1.4 * wave(u, 3, -0.2), yaw: look });

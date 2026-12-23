@@ -44,7 +44,8 @@ export interface Look {
   skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; /** Crisp pleats all round (standing only): how many, 9–14 for a robe. */ pleats?: number; /** Seated: 0–1, how tightly the cloth spans from knee to knee, for a low or cushioned seat that would show between them. */ taut?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
   /** `shoe: 'none'` leaves the feet out. Under a floor-length skirt (len ≥ 58) feet nobody asked a shoe for are small and turned down, so they stay inside it. */
   legs?: { color?: number; right?: number; shoe?: ShoeKind; shoeColor?: number; sole?: number };
-  hands?: { L?: HandKind; R?: HandKind; color?: number };
+  /** Big hands get a drawn line between the fingers; `lines: false` leaves the marks out, for a scene that draws its own. */
+  hands?: { L?: HandKind; R?: HandKind; color?: number; lines?: boolean };
   /** These forearms and hands get an outline of their own: for a hand before the face or the chest. */
   apart?: readonly ('L' | 'R')[];
   cloak?: { color: number; lining?: number; len: number; /** Degrees left open in front. */ open?: number; flare?: number; trim?: number; collar?: number; folds?: number; /** Crisp pleats: how many, 8–12 for a mantle. */ pleats?: number; /** Seated: half the width of the seat it falls over (default 19). */ seat?: number; sway?: V3; hem?: [number, number]; paint?: (u: number, v: number, side: 1 | -1) => number };
@@ -189,8 +190,8 @@ function beard(c: Clay, { style, color }: NonNullable<Look['beard']>): void {
   if (style === 'long') c.tint(() => { for (const x of [-3.6, -0.6, 2.8]) c.tube([[x * 0.8, 1, 7.6], [x * 1.1, -8, 8.2], [x * 0.9, -17, 7.6]], [0.3, 0.45, 0.2], dark); });
 }
 
-/** A hand in planes, origin at the wrist, fingers toward −y, thumb forward, palm toward the body. */
-function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number, bold = 1): void {
+/** A hand in planes, origin at the wrist, fingers toward −y, thumb forward, palm toward the body. `lines`: the drawn marks, all round on a big hand. */
+function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number, bold = 1, lines: 'big' | 'small' | 'none' = 'small'): void {
   const dark = mix(col, 0x5a2430, 0.5), finger = (z: number, a: V3, len: number, bend = 0, r = 1) => c.at([0.2 * s, -4.6, z], a, () => {
     c.plate([[-len * 0.55, 0.8 * r, 0.85 * r], [0, 1.0 * r, 0.95 * r]], col, { n: 6 });
     c.at([0, -len * 0.5, 0], [0, 0, -bend * s], () => c.plate([[-len * 0.52, 0.5 * r, 0.55 * r], [0, 0.8 * r, 0.85 * r]], col, { n: 6 }));
@@ -198,7 +199,8 @@ function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number, bold = 1): v
   if (kind === 'fist') {
     c.plate([[-7.2, 2.5, 3.1, 0.2 * s], [-5.2, 3.0, 3.6], [-1.6, 2.5, 3.2], [0.6, 1.9, 2.3]], col, { n: 8, turn: 22.5 });
     c.limb([-1.2 * s, -2.4, 3.2], [-2.6 * s, -4.8, 2.6], 1.1, 0.9, col);
-    c.tint(() => {
+    if (lines === 'big') c.tint(() => { for (const z of [-1.75, 0, 1.7]) c.box(z > 1 ? 1.2 * s : 0, -5.9, z, z > 1 ? 6 : 9, 4, 0.42, 0, dark); c.tube([[0.1 * s, -3.2, 3.5], [-1.4 * s, -5.8, 3.3], [-3.1 * s, -6.1, 2.1]], 0.3, dark); });
+    if (lines === 'small') c.tint(() => {
       for (const z of [-1.2, 0.8]) c.limb([-4 * s, -4.4, z], [-1 * s, -7.6, z], 0.3, 0.3, dark);
       for (const z of [-1.7, 0, 1.6]) c.tube([[2.6 * s, -3.6, z], [3.1 * s, -5.2, z], [2.6 * s, -7.1, z]], [0.24 * bold, 0.34 * bold, 0.28 * bold], dark);
     });
@@ -212,6 +214,7 @@ function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number, bold = 1): v
     else finger(z, [(1.4 - i) * -spread, 0, -s * curl * (i === 0 && kind === 'point' ? 0 : 0.4 + i * 0.16)], len, kind === 'point' ? 0 : curl);
   }
   c.at([-0.4 * s, -1.4, 2.6], [kind === 'open' ? -46 : -26, 0, -12 * s], () => c.plate([[-5.4, 0.6, 0.65], [-2.6, 0.95, 1.0], [0.4, 1.2, 1.2]], col));
+  if (lines === 'big' && (kind === 'open' || kind === 'flat')) c.tint(() => { for (let i = 0; i < 3; i++) c.at([0.2 * s, -4.6, 1.525 - i * 1.55], [(0.9 - i) * -spread, 0, 0], () => c.box(0, -2.7, 0, 12, 4.6, 0.42, 0, dark)); });
 }
 
 // ---- where the joints end up, so cloth can be cut to the pose
@@ -414,7 +417,7 @@ function arm(k: Kit, n: string, g: string, s: 1 | -1, o: Look, J: Record<Joint, 
       return [X[0] * S * r * (1 - low * 0.35 * v) + D[0] * reach, y + d[1] * low * low * 5 * v, X[2] * S * r * (1 - low * 0.35 * v) + D[2] * reach];
     }, 10, 4), 1.1, (u, w, sd) => (sd < 0 ? lining : T!.trim !== undefined && along(w) > 0.88 ? T!.trim : T!.sleevePaint?.(u, along(w)) ?? col)));
   }
-  k.clay(`${n}.hand${side}.s`, { ...base, res: 2.2 * size, parent: `${n}.hand${side}`, scale: she ? 0.88 : 1 }, (c) => handShape(c, s, o.hands?.[side] ?? 'open', o.hands?.color ?? skin, o.face?.bold));
+  k.clay(`${n}.hand${side}.s`, { ...base, res: 2.2 * size, parent: `${n}.hand${side}`, scale: she ? 0.88 : 1 }, (c) => handShape(c, s, o.hands?.[side] ?? 'open', o.hands?.color ?? skin, o.face?.bold, o.hands?.lines === false ? 'none' : size >= (she ? 1.24 : 1.1) ? 'big' : 'small'));
 }
 function leg(k: Kit, n: string, g: string, s: 1 | -1, o: Look, size: number, hidden: boolean, under: boolean, tuck: boolean): void {
   const side = s > 0 ? 'L' : 'R', skin = o.skin ?? SKIN.fair, L = o.legs ?? {}, col = (s < 0 ? L.right : undefined) ?? L.color ?? skin, w = o.sex === 'woman' ? 0.92 : 1, shoe = L.shoe ?? 'bare', sc = shoe === 'bare' ? L.color ?? skin : L.shoeColor ?? 0x7a4a2a, base = { group: g, res: 1.3 * size, soft: 0.5 };
