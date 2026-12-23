@@ -421,7 +421,6 @@ function build(id: string): Promise<SceneData> {
 }
 /** Stop the background builders (on unmount). */
 export function stopBuilder(): void { for (const b of builders) { b.worker.terminate(); b.todo.clear(); } builders = []; }
-export const availableCards = (): string[] => Object.keys(defs).map((k) => k.split('/').pop()!.replace('.ts', ''));
 
 const height = (id: string) => (WINDOW_VOXELS * windowFor(kindOf(id)).h) / windowFor(kindOf(id)).w;
 export const loadDiorama: LoadDiorama = async (id) => {

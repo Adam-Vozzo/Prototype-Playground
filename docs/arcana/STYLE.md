@@ -84,7 +84,7 @@ so choose it for a phone (tall and narrow) first and check wide after.
 ## Budgets
 ≤ 250k triangles for the whole card (the bench prints them; the Knight has 234k, including 20 trees and tufts), build ≤ 4 s on this machine. Flat faces are
 nearly free since the mesher merges them; curved, wavy or finely painted ones cost. `res`: 1.6–2.6 for heads and hands, 1–1.6 for
-bodies, 0.5–1 for props, 0.25–0.5 for sheets, clouds and far things. Use `k.copy` for repeats and `back: false` for things nobody can walk around.
+bodies, 0.5–1 for props, 0.25–0.5 for sheets, clouds and far things. Use `k.copy` for repeats, `k.again` for a whole sub-tree (`tree.leaves` comes out as `tree2.leaves`; a child whose name doesn't start with the model's comes out as `tree2/leaves`), and `back: false` for things nobody can walk around.
 
 ## Checking your work
 The bench server runs on port 5199. Don't restart it. `S=/tmp/claude-0/s/716536962901/scratchpad`
