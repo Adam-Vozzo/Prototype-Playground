@@ -186,7 +186,7 @@ export function rainbow(k: Kit, name: string, o: NodeOpts & { /** Outer radius, 
   k.pivot(name, node);
   colors.forEach((col, i) => k.clay(`${name}.band${i}`, { parent: name, group, res, shadow: false, ink: false, turn: -1 }, (c) => c.glow(1, () => {
     const q = r - i * bw, z = -i * 0.6, A = 1.36;
-    for (let j = 0; j < n; j++) { const a = ((j / n) * 2 - 1) * A, b = (((j + 1) / n) * 2 - 1) * A; kite(c, P(a, q, z), P(b, q, z), P(a, q - bw - 0.4, z), P(b, q - bw - 0.4, z), col); }
+    for (let j = 0; j < n; j++) { const a = ((j / n) * 2 - 1) * A, b = (((j + 1) / n) * 2 - 1) * A; kite(c, P(a, q, z), P(b, q, z), P(a, q - bw - (i < colors.length - 1 ? 1.6 : 0), z), P(b, q - bw - (i < colors.length - 1 ? 1.6 : 0), z), col); }
     // Its feet: each band goes out in four strokes, some long, some short, and a loose one after them.
     for (const s of [-1, 1]) for (let j = 0; j < 4; j++) { const u = q - (bw * j) / 4, v = u - bw / 4 - 0.2, m = (u + v) / 2, l = A + 0.09 + 0.2 * hash(i * 4 + j, s + 2, 5); kite(c, P(s * (A - 0.01), u, z), P(s * (A - 0.01), v, z), P(s * l, m + 0.35, z), P(s * l, m - 0.35, z), col); if (hash(i * 4 + j, s + 2, 8) > 0.5) kite(c, P(s * (l + 0.03), m + 0.5, z), P(s * (l + 0.03), m - 0.5, z), P(s * (l + 0.09), m + 0.2, z), P(s * (l + 0.09), m - 0.2, z), col); }
   })));
