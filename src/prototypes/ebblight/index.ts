@@ -7,7 +7,8 @@ import { createGame } from './core/game';
 import { createInput } from './player/input';
 import { createShell } from './ui/shell';
 import css from './style.css?inline';
-import mapText from './world/world.map?raw';
+// Not named .map: Vite's dev server answers any URL ending in .map as a sourcemap (JSON).
+import mapText from './world/world.layout?raw';
 
 // The data: read as raw text here and nowhere else (ENGINE.md section 1).
 const roomTexts = import.meta.glob<string>('./world/rooms/*.room', { query: '?raw', import: 'default', eager: true });

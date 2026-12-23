@@ -94,7 +94,7 @@ has not reached yet nav answers from an estimate.
 
 ## 5. A seam is drawn once (WD3, R13)
 
-- `world.map` takes `span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]`: a prop in WORLD tiles (`SpanDef`,
+- `world.layout` takes `span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]`: a prop in WORLD tiles (`SpanDef`,
   `WorldDef.spans`). The parser copies it into `RoomDef.props` of every room its box touches, in that room's tiles, with
   `args.span = id`; a `vp=` argument moves with it. In a copy `x` or `y` may be negative and `x + w` may pass `COLS`.
 - Lane B (B4): write the east arch of r11 and r21 as one span and delete the two halves from the room files; do the same for

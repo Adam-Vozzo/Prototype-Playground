@@ -3,7 +3,7 @@
 // - extension-less relative imports resolve to .ts (Node 22 strips the types itself), or to the
 //   folder's index.ts when the path names a folder;
 // - an import ending in ?raw becomes a module whose default export is the file's text (any file:
-//   world.map, *.room, shaders).
+//   world.layout, *.room, shaders).
 // A script may also `await import()` this file before importing game modules; registering twice
 // is harmless. First version by the lead; owner: world data (assignment 2).
 import { register } from 'node:module';

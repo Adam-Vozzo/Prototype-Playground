@@ -51,7 +51,7 @@ const { denWorldPoint } = await mod('player/player.ts');
 
 const rooms = {};
 for (const f of readdirSync(join(GAME, 'world', 'rooms')).sort()) if (f.endsWith('.room')) rooms[f.slice(0, -5)] = readFileSync(join(GAME, 'world', 'rooms', f), 'utf8');
-const src = { map: readFileSync(join(GAME, 'world', 'world.map'), 'utf8'), rooms };
+const src = { map: readFileSync(join(GAME, 'world', 'world.layout'), 'utf8'), rooms };
 
 const idle = { moveX: 0, moveY: 0, sneak: false, jump: false, jumpPressed: false, eat: false, eatPressed: false, glowUp: false, glowUpPressed: false, glowDown: false, glowDownPressed: false, pause: false };
 const down = { ...idle, moveY: 1 };
