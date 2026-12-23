@@ -396,7 +396,7 @@ export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dar
     });
     c.cut(() => c.shape([-40, 96, 0, 40, 188, 5], (x, y, z) => Math.max(inside(x, y), -z), dark));
     c.tint(() => c.shape([-40, 96, -2, 40, 188, 1], (x, y, z) => Math.max(inside(x, y), z - 1, -2 - z), dark));
-    for (const [x, y] of rings) { ribbon(c, arc(x, y, 9.9, 9.9, 90, 450, 20), 2.3, 2.8, S.top); ribbon(c, [0, 2, 4, 1, 3, 0].map((i): P2 => [x + Math.sin(i * 1.25664) * 9.4, y + Math.cos(i * 1.25664) * 9.4]), 2.2, 2.6, S.top); }
+    for (const [x, y] of rings) { ribbon(c, arc(x, y, 9.9, 9.9, 90, 450, 20), 2.3, 2.8, S.top); ribbon(c, [0, 2, 4, 1, 3, 0].map((i): P2 => [x + Math.sin(i * 1.25664) * 9.4, y + Math.cos(i * 1.25664) * 9.4]), 2.3, 0.7, S.top); }
     ribbon(c, arc(0, 147.6, 3.3, 3.3, 90, 450, 10), 1.3, 2.9, S.top);
     for (const [p, w] of [[[[0, 144.4], [0, 150.8]], 0.9], [[[-3.2, 147.6], [3.2, 147.6]], 0.9], [[[0, 144], [0, 132]], 1.6], [[[0, 113], [0, 101]], 1.1], ...[-1, 1].flatMap((s) => [[[[s * 23.6, 140.6], [s * 30, 138.6]], 1.4], [[[s * 8.6, 155.6], [s * 11.4, 153.4]], 2]])] as [P2[], number][]) ribbon(c, p, w, 2.2, S.top);
     // The rose under them: five petals, a dark eye, two leaves.

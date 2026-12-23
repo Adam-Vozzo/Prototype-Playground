@@ -141,7 +141,7 @@ export default defineScene({
     }));
     for (const [i, [x, y]] of RINGS.entries()) {
       const p: V3 = [x * SCALE, y * SCALE + SILL, 0]; k.lamp({ at: [p[0], p[1] + 8, 60], color: 0xffc85a, radius: 104, power: 0.26 });
-      k.clay(`gold${i}`, { at: p, scale: SCALE, ink: false, shadow: false, res: 1.1 }, (c) => c.glow(6, () => { ribbon(c, Array.from({ length: 21 }, (_, q): P2 => [Math.sin(q * 0.31416) * 9.9, Math.cos(q * 0.31416) * 9.9]), 2.3, 3, 0xffd766); ribbon(c, [0, 2, 4, 1, 3, 0].map((q): P2 => [Math.sin(q * 1.25664) * 9.4, Math.cos(q * 1.25664) * 9.4]), 2.2, 2.9, 0xffe79a); }));
+      k.clay(`gold${i}`, { at: p, scale: SCALE, ink: false, shadow: false, res: 1.1 }, (c) => c.glow(6, () => { ribbon(c, Array.from({ length: 21 }, (_, q): P2 => [Math.sin(q * 0.31416) * 9.9, Math.cos(q * 0.31416) * 9.9]), 2.3, 3, 0xffd766); ribbon(c, [0, 2, 4, 1, 3, 0].map((q): P2 => [Math.sin(q * 1.25664) * 9.4, Math.cos(q * 1.25664) * 9.4]), 2.3, 1, 0xffe79a); }));
       k.clay(`glint${i}`, { at: [p[0], p[1] + 10 * SCALE, 12], ink: false, shadow: false, res: 1 }, (c) => c.glow(7, () => { for (const [a, b] of [[15, 1.5], [1.5, 15]]) kite(c, [0, -b, 0], [a, 0, 0], [-a, 0, 0], [0, b, 0], 0xfffbe4); }));
     }
     for (let i = 0; i < BLOWS.length * CHIPS; i++) k.clay(`chip${i}`, { group: 'chips', ink: false, shadow: false, res: 2 }, (c) => c.glow(2, () => { const w = 1 + 1.3 * hash(i, 8); kite(c, [-w, 0, 0], [0, -w * 0.8, 0], [w * 0.2, w, 0], [w, 0.2, 0], i % 3 ? 0xe9ddd8 : 0xffffff); }));
