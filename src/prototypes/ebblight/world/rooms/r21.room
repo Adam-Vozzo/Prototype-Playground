@@ -3,7 +3,7 @@
 # falls down the drop onto the line. Since round 2 (R13) the opening is r20's, a grating in the gauge
 # loft's floor over r20's drop (`fall=240`): the slit that sat on this room's N exit tiles is gone.
 # Changes from WORLD.md 3:
-# - den D2's rest spot is (16,9), as world.map has it (WORLD.md 3 says (16,8)); so the chamber is
+# - den D2's rest spot is (16,9), as world.layout has it (WORLD.md 3 says (16,8)); so the chamber is
 #   rows 2-9 with its floor top at y 10, and the bore (13-14, 6-7) sits 2 rows above that floor.
 #   Its sill (row 8) is still 2 rows above the crust row.
 # - the WORLD.md layout is restored (integration, 15 part 2): gantry I x 0-9, ledge x 8-27, no
@@ -57,7 +57,7 @@ pool B 14 30
 pool C 50 30
 prop machine L2 24 0 18 36 kind=crosshead
 prop rod L2 30 0 2 36 kind=pump-rod from=N to=S
-# Round 2 (WD3): the arch over the west edge is the east half of r11's arch, one span in world.map
+# Round 2 (WD3): the arch over the west edge is the east half of r11's arch, one span in world.layout
 # (`span arch-e11`, `span hall-e11`); its far hall and vanishing point are r11's.
 # Round 2 (AD4, RULINGS R12): the east hall behind the crosshead opens on a dark colonnade below the
 # gantry

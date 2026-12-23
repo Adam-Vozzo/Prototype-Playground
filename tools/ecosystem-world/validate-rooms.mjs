@@ -8,7 +8,7 @@
 //     --fall-width  (kept for old scripts) falls and jumps take the level body's width; on by default
 // Exit code 0 when there are no errors, 1 otherwise. Owner: world data (assignment 2).
 //
-// It reads world/world.map and world/rooms/*.room with fs, and injects what validate.ts may not
+// It reads world/world.layout and world/rooms/*.room with fs, and injects what validate.ts may not
 // import itself: the machine painters' kinds (E4) and water/tide.ts `fillWorld` (E1, E2), each
 // only once its file is no longer a foundation stub.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -36,7 +36,7 @@ const rooms = {};
 const roomsAt = args.indexOf('--rooms');
 const roomDir = roomsAt >= 0 && args[roomsAt + 1] ? args[roomsAt + 1] : join(GAME, 'world', 'rooms');
 if (existsSync(roomDir)) for (const f of readdirSync(roomDir).sort()) if (f.endsWith('.room')) rooms[f.slice(0, -5)] = readFileSync(join(roomDir, f), 'utf8');
-const parsed = parseWorldReport({ map: readFileSync(join(GAME, 'world', 'world.map'), 'utf8'), rooms });
+const parsed = parseWorldReport({ map: readFileSync(join(GAME, 'world', 'world.layout'), 'utf8'), rooms });
 
 let machineKinds = null;
 const machinesFile = join(GAME, 'bake', 'machines', 'index.ts');

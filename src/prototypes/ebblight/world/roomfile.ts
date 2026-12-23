@@ -1,10 +1,10 @@
-// Parses `world/world.map` and `world/rooms/rCR.room` (WORLD.md section 4, with the additions of
+// Parses `world/world.layout` and `world/rooms/rCR.room` (WORLD.md section 4, with the additions of
 // RULINGS R5(e); the exact syntax as implemented is WORLD.md 4.5).
 // Owner: world data (assignment 2). Node-safe: no DOM, no import.meta, erasable syntax only.
 //
 // `parseWorld` throws on the first file that does not parse (the game must not start on bad data).
 // `parseWorldReport` never throws: it returns the def it could build and every problem found, for
-// the validator tool. A room listed in world.map with no room file yet becomes a solid placeholder
+// the validator tool. A room listed in world.layout with no room file yet becomes a solid placeholder
 // (`isPlaceholder`); the validator reports it as "no grid in this file".
 import {
   COLS, MAP_COLS, MAP_ROWS, ROOM_COUNT, ROWS, TILE_ID,
@@ -131,7 +131,7 @@ function keyValues(ws: readonly string[], args: Record<string, string>, flags: s
   }
 }
 
-/* ---------- world.map ---------- */
+/* ---------- world.layout ---------- */
 
 interface MapRoom { id: RoomId; name: string; biome: Biome; role: RoomRole; low: number | null; high: number | 'above' | null; line: number }
 
@@ -154,7 +154,7 @@ function parseTideRow(s: string, allowAbove: boolean): number | 'above' | null |
 }
 
 function parseMap(text: string, errors: string[]): MapParse {
-  const F = 'world.map';
+  const F = 'world.layout';
   const out: MapParse = {
     rooms: new Map(), links: [],
     tide: { period: 270, lowSlack: 45, flood: 90, highSlack: 45, ebb: 90, low: 103, high: 46, slackJitter: 10, knockAt: 35 },
@@ -569,10 +569,10 @@ export function parseWorldReport(src: WorldSource): WorldParse {
     rooms.push(r);
     if (m) {
       const at = `${id}.room`;
-      if (r.name !== m.name) errors.push(`${at}: name "${r.name}" differs from world.map "${m.name}"`);
-      if (r.biome !== m.biome) errors.push(`${at}: biome ${r.biome} differs from world.map ${m.biome}`);
-      if (r.role !== m.role) errors.push(`${at}: role ${r.role} differs from world.map ${m.role}`);
-      if (r.tideLow !== m.low || r.tideHigh !== m.high) errors.push(`${at}: tide ${r.tideLow ?? '-'} ${r.tideHigh ?? '-'} differs from world.map ${m.low ?? '-'} ${m.high ?? '-'}`);
+      if (r.name !== m.name) errors.push(`${at}: name "${r.name}" differs from world.layout "${m.name}"`);
+      if (r.biome !== m.biome) errors.push(`${at}: biome ${r.biome} differs from world.layout ${m.biome}`);
+      if (r.role !== m.role) errors.push(`${at}: role ${r.role} differs from world.layout ${m.role}`);
+      if (r.tideLow !== m.low || r.tideHigh !== m.high) errors.push(`${at}: tide ${r.tideLow ?? '-'} ${r.tideHigh ?? '-'} differs from world.layout ${m.low ?? '-'} ${m.high ?? '-'}`);
     }
   }
 

@@ -99,7 +99,7 @@ cycle counter, no score and no meter.
 - **(e) Format additions.** Assignment 2 owns the exact syntax and writes it into `WORLD.md` 4.5 as
   implemented. Defaults: `prop drain x1,y1 x2,y2` (two pools share a level); `prop pocket x,y
   line=ROW` (pin an air pocket's line); marks `t` and `c` (Turnkey and Caisson homes); in
-  `world.map`, `tide period=270 start=200` and `source r32 E`; in a room header, `weights
+  `world.layout`, `tide period=270 start=200` and `source r32 E`; in a room header, `weights
   species=attract|avoid|forbid`. r11 gets a `drain` joining its two pools.
 - **(f) Den palette.** The den region is the flood fill from a room's `d` tile, bounded by solids
   and the `O` block. Pixels in it use the den sub-palette, in any room.
@@ -688,5 +688,5 @@ questions).
   old rule kept r11's and r21's Lintels at the r30 link until they starved.
 - **A full pool still rafts.** Where a pool holds more Floats than rafts with 60 px gaps allow, the
   gap between rafts shrinks before the raft spacing does, and the surplus leaves by the next tide.
-- **r11's east far hall** (the span in `world/world.map`) is dimmed until r11 at mid tide is under
+- **r11's east far hall** (the span in `world/world.layout`) is dimmed until r11 at mid tide is under
   the limit above L* 50. The integrator owns the map file.

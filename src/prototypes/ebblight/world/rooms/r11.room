@@ -21,7 +21,7 @@
 #   open to water and the player drops through it.
 # - round 2 (WD5, R13): that grating is also r12's light (a grille over it with `fall=200`): the
 #   slit that sat on r12's N exit tiles is gone.
-# - round 2 (WD3): the east arch is one span with r21's half (world.map `span arch-e11`).
+# - round 2 (WD3): the east arch is one span with r21's half (world.layout `span arch-e11`).
 # - round 2 (the movers builder, the lead's R13 ruling "in r11 the Lintel's place is the arch"):
 #   the lair `l` goes back under the arch, in the east pool (57,32), as ref-1 paints it; the basins
 #   stay joined, so the Lintel still wades west to the gate's strings to hunt. A seam colony `*`
@@ -42,7 +42,7 @@ pool A 27 18
 pool B 44 22
 pool C 21 28
 prop machine L2 20 3 20 28 kind=sluice-gate
-# Round 2 (WD3): the east arch and its far hall are one span across the r11|r21 seam in world.map
+# Round 2 (WD3): the east arch and its far hall are one span across the r11|r21 seam in world.layout
 # (`span arch-e11`, `span hall-e11`), r11 x 47 to r21 x 8, so the two halves are one arch.
 prop grille L1 52 0 7 5 light=stone steps=3
 # Round 2 (WD5, R13): r12's well light. r12's slit sat on its N exit; r11 owns the opening: the

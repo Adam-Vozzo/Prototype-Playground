@@ -59,7 +59,7 @@ Stud, Turnkey, Lintel, Shutter, Caisson (R7), capitalised when they mean the ani
   them. The roost is r30 (27,28), on the floor under the drum, dry at every tide. The route is r11,
   r21, r31's stair, r30, and it has wader ground at every tide step until the Lintel has passed.
 - **A seam is drawn once** (R13). Anything that crosses a room edge (an arch, a pipe, the suction
-  main) is painted from one description both rooms read: a `span` in `world.map` (4.5.8), in world
+  main) is painted from one description both rooms read: a `span` in `world.layout` (4.5.8), in world
   tiles, which each room it touches clips to its own frame. The east arch of r11 and r21 is the
   first.
 - **Light needs an opening you can see** (R13). No slit or grille sits on an exit tile. Where a
@@ -217,7 +217,7 @@ Each of these is drawn in both rooms at the same coordinates on the shared edge.
 3. **Live hidden pipe.** r10 x 56-63, rows 14-15 -> r20 x 0-5, rows 14-15 (S2).
 4. **Gallery arcade.** r01, r11 and r21 share one arcade, springing y 14, crowns y 5. The r11 east arch
    straddles the r11/r21 edge, r11 x 47 to r21 x 8 (26 tiles), crown at the seam. Since round 2 it
-   is one prop, `span arch-e11` in `world.map` (world tiles 111 41 26 28, `head=flat`, springing
+   is one prop, `span arch-e11` in `world.layout` (world tiles 111 41 26 28, `head=flat`, springing
    world row 50), with one far hall behind it, `span hall-e11`, and one vanishing point (world
    124,64, on the middle pool's low line under the crown; round 3, R16: its steps are 0.64, 0.38,
    0.22 and 0.12 (were 0.62, 0.38, 0.23, 0.14), so its lit far end is smaller and r11 at mid tide is
@@ -981,7 +981,7 @@ section 5 or entry here.
 ## 4. Room file format
 
 One file per room, `src/prototypes/ebblight/world/rooms/rCR.room`, and one
-`src/prototypes/ebblight/world/world.map` holding the `world` block below (paths from `ENGINE.md`
+`src/prototypes/ebblight/world/world.layout` holding the `world` block below (paths from `ENGINE.md`
 section 1). Plain text, `#` starts a comment in header lines.
 
 ### 4.1 Header
@@ -1050,7 +1050,7 @@ A room file fails if any of these is false:
 
 1. Exactly 36 grid rows of exactly 64 characters, only legend characters; `id` matches the file name.
 2. Border: every border tile is `#`, `I`, `X` or `%` except inside declared exits. Each declared exit
-   matches a `link` in `world.map` exactly (side, range); open exit tiles are not solid (`%` for a
+   matches a `link` in `world.layout` exactly (side, range); open exit tiles are not solid (`%` for a
    `secret` exit; `X` allowed for a `door` exit). The neighbour declares the same range.
 3. Solids are 2 tiles thick: every `#`, `I`, `X` or `%` tile lies in some 2 x 2 block of them (art bible
    §5, L3). `=` is exempt.
@@ -1141,11 +1141,11 @@ here at integration; where 4.1 to 4.4 above differ, this section wins. **(change
 mark what differs from round 0. What round 2 added is in 4.5.8 (folded from `world/FORMAT.md`'s
 "Round 2 additions").
 
-Files: `src/prototypes/ebblight/world/world.map` and `src/prototypes/ebblight/world/rooms/rCR.room`.
+Files: `src/prototypes/ebblight/world/world.layout` and `src/prototypes/ebblight/world/rooms/rCR.room`.
 Plain text, UTF-8. In every line except grid rows, `#` starts a comment and blank lines are
 ignored. Words are separated by spaces; `"double quotes"` keep a phrase as one word.
 
-#### 4.5.1 `world.map`
+#### 4.5.1 `world.layout`
 
 One line per item, in any order.
 
@@ -1258,10 +1258,10 @@ a prop.
 standing water it was drawn in (r00, r20). Marks are listed in `RoomDef.marks` in grid order (row
 by row, west to east).
 
-A room listed in `world.map` with no room file is built as a solid placeholder: all MASONRY, no
+A room listed in `world.layout` with no room file is built as a solid placeholder: all MASONRY, no
 exits, pools, props or marks, with the name, biome, role and tide of its `room` line.
 `isPlaceholder(room)` (in `roomfile.ts`) tells it apart; the validator checks it only through
-`world.map` and prints "no grid in this file". Round 1 has every room on file.
+`world.layout` and prints "no grid in this file". Round 1 has every room on file.
 
 #### 4.5.7 Validator rules as implemented
 
@@ -1274,7 +1274,7 @@ exits 1 on any error. The rules of 4.3, with these readings:
 4. `O` tiles form 2 x 2 blocks. The den region is the flood fill (4-connected) from `d` over tiles
    open to the player, stopping at `O`; it must touch an `O`, hold one `d`, no growth point and no
    water at low or high tide. Every bore must open onto a den region. Every `d` is a `den` line in
-   `world.map` and every `den` line has its `d`.
+   `world.layout` and every `den` line has its `d`.
 5. **(changed, R2)** `*` touches `#` or `%`, **or** stands on any open tile whose back plane is
    brick (the back wall, or a `pier` or `bay` box, even inside a far hall); `+` touches `I` or lies
    inside a `machine` prop's box; `!` has a solid or a machine box's bottom edge directly above it,
@@ -1330,7 +1330,7 @@ folded from `world/FORMAT.md`, which stays the lead's working copy. Who uses eac
 | --- | --- | --- |
 | lair | legend `l` (unchanged character) | A Lintel lair: `MarkDef` kind `home-lintel`, nav node kind `home`. One Lintel lives at each lair (`CreatureStore.home`). The lairs are r11 (57,32), r21 (22,32) and r31 (12,32), each on its pool's floor where the Floats are; none in r01 (no wader enters it) or the drowned row (R13) |
 | roost | legend `r` **(new)** | Where Lintels stand out the flood: `MarkDef` kind `roost-lintel`, nav node kind `roost`. An open tile with solid or `=` below, on wader ground, dry at every tide step (rule E6). One, in r30 (27,28) |
-| span | `world.map`: `span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]` **(new)** | A prop that crosses a room edge, written once, in WORLD tiles (`wx` 0-255, `wy` 0-107; `SpanDef`, `WorldDef.spans`). The parser copies it into `props` of every room its box touches, moved to that room's tiles, with `span=<id>` added; every point or row argument is a world tile too and moves the same way (`vp=x,y`, `springing=`, `lintel=`; a `leak=x,y` stays only in the room that holds it). In a copy `x` or `y` may be negative and `x + w` may pass 64: painters clip, and take every phase, course and centre line from world pixels, so the halves meet. Not for `door`, `drain` or `pocket`. The validator's "leaves the room" rule skips a copy. In the map: the east arch of r11 and r21 (`span arch-e11`) and its far hall (`span hall-e11`) |
+| span | `world.layout`: `span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]` **(new)** | A prop that crosses a room edge, written once, in WORLD tiles (`wx` 0-255, `wy` 0-107; `SpanDef`, `WorldDef.spans`). The parser copies it into `props` of every room its box touches, moved to that room's tiles, with `span=<id>` added; every point or row argument is a world tile too and moves the same way (`vp=x,y`, `springing=`, `lintel=`; a `leak=x,y` stays only in the room that holds it). In a copy `x` or `y` may be negative and `x + w` may pass 64: painters clip, and take every phase, course and centre line from world pixels, so the halves meet. Not for `door`, `drain` or `pocket`. The validator's "leaves the room" rule skips a copy. In the map: the east arch of r11 and r21 (`span arch-e11`) and its far hall (`span hall-e11`) |
 | fall | `fall=<px>` on a `grille`, or on a `slit` with `light=` **(new)** | How far the shaft falls: its darkest step ends `<px>` below the prop's top row, in whatever room that is. Without it the fall is the reference painter's (stone 0.92 / 230, ash 0.95 / 260). Shafts are traced over world tiles, so a shaft reaches the room below only through an open exit. In the rooms: r30 `grille 33 0 11 2 fall=515` (to r32's line), r20 `grille 10 16 3 2 fall=240` (to r21's), r11 `grille 37 27 5 1 fall=200` (to r12's) |
 | grille over a grating | a `grille` whose box lies on a row of `=` | The grating is the opening (r11's well mouth): the grille paints no bars of its own on `=` tiles, the fixture painter draws them. A grille need not sit on solid tiles |
 | flat arch head | `head=flat` on an `arch` | The head is elliptic, from the `springing=` row up to the box's top less the 5 px ring, so every arch of the gallery arcade springs at row 14 with its crown at row 5 whatever its span (r11's 26-tile arch, r01's 10-tile one). Without it the head is round and the springing drops until it fits, as in round 1 |
@@ -1393,7 +1393,7 @@ while the kerbs keep their tops at row 27 so the middle pool still holds its low
 The lair `l` (57,32) is in the east pool under the arch (R13, "in r11 the Lintel's place is the
 arch"); a seam colony `*` (46,28) at the low line on the arch's pier gives Floats a reason to drift
 under it. The well-mouth grating is r12's light (`grille ... fall=200`). The east arch and its far
-hall are the spans `arch-e11` and `hall-e11` in `world.map`, so they no longer appear here; and
+hall are the spans `arch-e11` and `hall-e11` in `world.layout`, so they no longer appear here; and
 (R12) a dark colonnade far hall stands behind the gate, under the gantry.
 
 ```room
@@ -1743,7 +1743,7 @@ the low slack, the warning and the flood. g is time since start.
   of R5a. Resolved: RULINGS R5 and R7 (r11's and r20's `t` marks go into their grids in round 2).
 - `CREATURES.md`: the per-species response to the tide signals in section 2.4 (knock, beat rate,
   slack). Resolved: RULINGS R6 (`CREATURES.md` 0.2).
-- `ENGINE.md`: room files and `world.map` path; the door state in the save; per-room tide lag;
+- `ENGINE.md`: room files and `world.layout` path; the door state in the save; per-room tide lag;
   trapped-air pockets decided on the tile grid when the level crosses a row (techniques §5.1 item 4).
   All four are answered there now (section 1, `SaveState`, 4.3) and folded back into 2.1, 4 and 4.5.
 - The eight rooms without grids are specified to the tile in section 3 (R10); their grids are
