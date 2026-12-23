@@ -1,6 +1,6 @@
 import { Frame, mixHex, type Mesher, type V3 } from './mesher';
 import { finish, TOWN, type Brush, type Job, type P2, type Section } from './section';
-import { ground, inside, joined, roadAt, verge } from './land';
+import { among, ground, heir, inside, joined, roadAt, verge } from './land';
 import { M } from './shaders';
 import type { Signs } from './signs';
 import { hex } from './mesher';
@@ -210,10 +210,10 @@ export function disc(m: Mesher, x: number, z: number, a: number, y: number, r: n
 /** Something solid but low, `u` by `v` metres either side of a point. */
 export const block = ({ solids }: Brush, x: number, z: number, u: number, v: number, h = 0.8) => solids.push({ top: ground(x, z) + h, p: [[x - u, z - v], [x + u, z - v], [x + u, z + v], [x - u, z + v]] });
 
-/** What every street has, from its section's tables: parked cars, fences, lamps, poles and wires. `built` is what fences stop at; `stand` takes the fences a later section will redraw. */
-export function* kerbside(b: Brush, sec: Section, built: P2[][], stand = b.chunks): Job {
+/** What every street has, from its section's tables: parked cars, fences, lamps, poles and wires. `built` is what fences stop at, and `put` where they're drawn. */
+export function* kerbside(b: Brush, sec: Section, built: P2[][], put = (x: number, z: number) => b.chunks.at(x, z)): Job {
   const { chunks, solids, segs, rand } = b, first = sec === TOWN;
-  const indoors = (x: number, z: number) => built.some((p) => inside(p, x, z));
+  const indoors = among(built);
   for (const [x, z, a, c, k] of sec.cars) {
     yield;
     car(chunks.at(x, z), x, z, a, c, k);
@@ -237,13 +237,13 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], stand = b.chunk
       const [ax, az, bx, bz] = line.slice(i, i + 4), l = Math.hypot(bx - ax, bz - az);
       if (l < 0.3) continue;
       yield;
-      const n = Math.max(1, Math.round(l / 2.6)), m = (first && (ax + bx) / 2 < -108 ? stand : chunks).at((ax + bx) / 2, (az + bz) / 2);
+      const n = Math.max(1, Math.round(l / 2.6)), m = put((ax + bx) / 2, (az + bz) / 2);
       for (let k = 0; k < n; k++) {
         const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n, x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
         if (indoors(mx, mz) || roadAt(mx, mz) || roadAt(x0, z0) || roadAt(x1, z1) || lawn(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
-        // Nobody can walk this far until the next section brings its own.
-        if (!first || mx > -108) segs.push([x0, z0, x1, z1]);
+        // Nobody can walk this far until the next stretch brings its own.
+        if (!first || !heir(mx, mz, -108)) segs.push([x0, z0, x1, z1]);
         const y0 = ground(x0, z0), y1 = ground(x1, z1), w = l / n;
         m.poly([[x0, y0 - 0.1, z0], [x1, y1 - 0.1, z1], [x1, y1 + h, z1], [x0, y0 + h, z0]], c, low ? M.PICKET : M.PALING, low ? [0, 0, w, 0, w, 1, 0, 1] : [0, 0, w, 0, w, h, 0, h]);
         m.rod([x0, y0 - 0.2, z0], [x0, y0 + h + 0.08, z0], 0.055, 0.055, c, 4);
@@ -279,12 +279,14 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], stand = b.chunk
   }
 
   // Power poles, with a rattle of cross-arms, and the wires between them.
-  const poles = [...TOWN.poles, ...(first ? [] : sec.poles)], link = (i: number) => (first ? i : i < 0 ? -1 - i : TOWN.poles.length + i), wires = sec.wires.map(([a, b]) => [link(a), link(b)]);
-  const pole = ([x, z, lamp]: (typeof poles)[number], i: number, draw: boolean) => {
-    const m = chunks.at(x, z), y = ground(x, z), h = 8.6, w = (draw ? wires : TOWN.wires).find((q) => q.includes(i)), o = w ? poles[w[0] === i ? w[1] : w[0]] : [x + 1, z];
-    const l = Math.hypot(o[0] - x, o[1] - z), ux = (o[0] - x) / l, uz = (o[1] - z) / l;
-    const f = new Frame(x, y, z, -uz, ux);
-    if (!draw) return f;
+  // A wire may run to a pole next door; its cross-arms lie along whichever wire that pole was given first.
+  const spot = (q: Section, i: number | P2): P2 => (typeof i === 'number' ? [q.poles[i][0], q.poles[i][1]] : i);
+  const head = (q: Section, i: number) => {
+    const [x, z] = spot(q, i), w = q.wires.find((v) => v.includes(i)), o = w ? spot(q, w[0] === i ? w[1] : w[0]) : [x + 1, z], l = Math.hypot(o[0] - x, o[1] - z);
+    return new Frame(x, ground(x, z), z, -(o[1] - z) / l, (o[0] - x) / l);
+  };
+  const pole = ([x, z, lamp]: Section['poles'][number], i: number) => {
+    const m = chunks.at(x, z), y = ground(x, z), h = 8.6, f = head(sec, i);
     m.rod([x, y - 0.3, z], [x, y + h, z], 0.17, 0.12, '#b7a68f', 8, M.RENDER);
     for (const q of [8.1, 7.3]) {
       m.box(f, -1.05, q, -0.06, 1.05, q + 0.12, 0.06, '#8a7564', M.PLAIN);
@@ -298,12 +300,19 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], stand = b.chunk
     return f;
   };
   const heads: Frame[] = [];
-  for (const [i, p] of poles.entries()) { yield; heads.push(pole(p, i, first || i >= TOWN.poles.length)); }
-  for (const [a, b] of wires) {
+  for (const [i, p] of sec.poles.entries()) { yield; heads.push(pole(p, i)); }
+  /** The head of a pole over the border, or of whatever else a wire is tied to there. */
+  const abroad = ([x, z]: P2, [u, v]: P2) => {
+    for (const q of joined) { const i = q.poles.findIndex((p) => Math.hypot(p[0] - x, p[1] - z) < 1.2); if (i >= 0) return head(q, i); }
+    const l = Math.hypot(u - x, v - z);
+    return new Frame(x, ground(x, z), z, -(v - z) / l, (u - x) / l);
+  };
+  for (const [i, j] of sec.wires) {
     yield;
-    const flip = heads[a].ux * heads[b].ux + heads[a].uz * heads[b].uz < 0 ? -1 : 1;
+    const a = typeof i === 'number' ? heads[i] : abroad(i, spot(sec, j)), b = typeof j === 'number' ? heads[j] : abroad(j, spot(sec, i));
+    const flip = a.ux * b.ux + a.uz * b.uz < 0 ? -1 : 1;
     for (const [s, q] of [[-0.95, 8.4], [0.4, 8.4], [0.95, 8.4], [-0.4, 7.6]]) {
-      const p = heads[a].at(s, q, 0), e = heads[b].at(s * flip, q, 0), n = 10, sag = Math.hypot(p[0] - e[0], p[2] - e[2]) * 0.018;
+      const p = a.at(s, q, 0), e = b.at(s * flip, q, 0), n = 10, sag = Math.hypot(p[0] - e[0], p[2] - e[2]) * 0.018;
       let was = p;
       for (let k = 1; k <= n; k++) {
         const t = k / n, v: V3 = [p[0] + (e[0] - p[0]) * t, p[1] + (e[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (e[2] - p[2]) * t];
@@ -332,7 +341,7 @@ export function* planting({ chunks, leaves, rand }: Brush, sec: Section): Job {
 
 /** Pots by front doors here and there. */
 export function doorsteps({ chunks, leaves, rand }: Brush, sec: Section, built: P2[][]) {
-  const indoors = (x: number, z: number) => built.some((p) => inside(p, x, z));
+  const indoors = among(built);
   sec.houses.forEach((h, i) => {
     if (h.plain || h.shop || h.special || h.dn || i % 3) return;
     const [ax, az, bx, bz] = h.f, l = Math.hypot(bx - ax, bz - az), f = Frame.wall(ax, az, bx, bz, 0), d = (h.ver?.d ?? 0) + 0.45;
@@ -348,10 +357,10 @@ export function doorsteps({ chunks, leaves, rand }: Brush, sec: Section, built: 
 }
 
 /** Everything on the footpaths of the first part of town. */
-export function furnish(brush: Brush, stand: Brush['chunks'], built: P2[][]) {
+export function furnish(brush: Brush, built: P2[][], put?: (x: number, z: number) => Mesher) {
   const { chunks, leaves, signs, rand } = brush;
-  const indoors = (x: number, z: number) => built.some((p) => inside(p, x, z));
-  finish(kerbside(brush, TOWN, built, stand));
+  const indoors = among(built);
+  finish(kerbside(brush, TOWN, built, put));
 
   // Life on the footpath. Chairs, stools and benches are where the street-level footage has them.
   const E = 0, S = Math.PI / 2, W = Math.PI, N = -Math.PI / 2;

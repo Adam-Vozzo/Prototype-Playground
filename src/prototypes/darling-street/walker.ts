@@ -19,17 +19,20 @@ export class Walker {
   /** Somewhere you clicked, if you're on your way there. */
   goal?: [number, number];
   private stuck = 0;
-  private cells = new Map<number, Near>();
+  /** What's in the way, for each stretch of town by its number, in squares. */
+  private towns = new Map<number, Map<number, Near>>();
 
   constructor() { this.y = ground(this.x, this.z); }
-  /** Puts more things in the way. */
-  add(solids: Solid[], segs: Seg[], discs: [number, number, number][]) {
+  /** Puts a stretch's walls, fences and trunks in the way. */
+  add(town: number, solids: Solid[], segs: Seg[], discs: [number, number, number][]) {
+    const cells = new Map<number, Near>();
+    this.towns.set(town, cells);
     const put = (x0: number, z0: number, x1: number, z1: number, f: (n: Near) => void) => {
       for (let i = Math.floor((x0 - 1) / CELL); i <= Math.floor((x1 + 1) / CELL); i++)
         for (let j = Math.floor((z0 - 1) / CELL); j <= Math.floor((z1 + 1) / CELL); j++) {
           const k = i * 1000 + j;
-          let n = this.cells.get(k);
-          if (!n) this.cells.set(k, (n = { solids: [], segs: [], discs: [] }));
+          let n = cells.get(k);
+          if (!n) cells.set(k, (n = { solids: [], segs: [], discs: [] }));
           f(n);
         }
     };
@@ -40,15 +43,18 @@ export class Walker {
     for (const s of segs) put(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), (n) => n.segs.push(s));
     for (const d of discs) put(d[0] - d[2], d[1] - d[2], d[0] + d[2], d[1] + d[2], (n) => n.discs.push(d));
   }
+  drop(town: number) { this.towns.delete(town); }
   private near(x: number, z: number) {
-    return this.cells.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL));
+    const k = Math.floor(x / CELL) * 1000 + Math.floor(z / CELL), out: Near[] = [];
+    for (const cells of this.towns.values()) { const n = cells.get(k); if (n) out.push(n); }
+    return out;
   }
 
   /** Pushes a point out of whatever it's in. */
   settle(x: number, z: number, r = RAD): [number, number] {
     for (let pass = 0; pass < 3; pass++) {
-      const n = this.near(x, z);
-      if (!n) break;
+      const about = this.near(x, z);
+      if (!about.length) break;
       const from = (cx: number, cz: number, need: number, flip = 1) => {
         const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
         if ((flip > 0 && d >= need) || d < 1e-5) return;
@@ -56,7 +62,7 @@ export class Walker {
         x = cx + dx * k;
         z = cz + dz * k;
       };
-      for (const s of n.solids) {
+      for (const n of about) for (const s of n.solids) {
         let best = Infinity, bx = 0, bz = 0;
         for (let i = 0; i < s.p.length; i++) {
           const [px, pz] = closest(x, z, ...s.p[i], ...s.p[(i + 1) % s.p.length]), d = Math.hypot(x - px, z - pz);
@@ -65,8 +71,8 @@ export class Walker {
         if (inside(s.p, x, z)) from(bx, bz, r, -1);
         else if (best < r) from(bx, bz, r);
       }
-      for (const s of n.segs) from(...closest(x, z, ...s), r);
-      for (const [dx, dz, dr] of n.discs) from(dx, dz, dr + r);
+      for (const n of about) for (const s of n.segs) from(...closest(x, z, ...s), r);
+      for (const n of about) for (const [dx, dz, dr] of n.discs) from(dx, dz, dr + r);
     }
     return confine(x, z);
   }
@@ -113,7 +119,7 @@ export class Walker {
     for (let t = 0.5; t < len; t += 0.22) {
       const px = x + dx * t, py = y + dy * t, pz = z + dz * t;
       if (py < ground(px, pz) + 0.35) return t - 0.22;
-      for (const s of this.near(px, pz)?.solids ?? []) if (py < s.top + 0.9 && inside(s.p, px, pz)) return Math.max(0.5, t - 0.5);
+      for (const n of this.near(px, pz)) for (const s of n.solids) if (py < s.top + 0.9 && inside(s.p, px, pz)) return Math.max(0.5, t - 0.5);
     }
     return len;
   }

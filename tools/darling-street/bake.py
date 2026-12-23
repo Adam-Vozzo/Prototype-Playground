@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Bake src/prototypes/darling-street/survey.json, or west/survey.json, from open data.
+"""Bake the survey.json of each part of src/prototypes/darling-street from open data.
 
-  node tools/darling-street/dump.mjs > town.json      # the traced survey
-  python3 tools/darling-street/bake.py town.json      # needs numpy, pillow, shapely
-  python3 tools/darling-street/bake.py west           # the stretch to Gladstone Park; run it after the first
+  node tools/darling-street/dump.mjs > town.json                          # the traced survey
+  python3 tools/darling-street/bake.py town.json buildings.json           # needs numpy, pillow, shapely
+  python3 tools/darling-street/bake.py west buildings.json                # the stretch to Gladstone Park, after the first
+  python3 tools/darling-street/bake.py rest town.json buildings.json water.json [id …]   # the later stretches, after those two
 
 Fetches the 2025 LiDAR ground model (Geoscience Australia) and the property cadastre
 (NSW Spatial Services). The backdrop beyond the detailed circle comes from an Overture Maps
-extract, passed as an optional last argument (GeoJSON-style rows with `geometry`, `height`).
+extract (GeoJSON-style rows with `geometry`, `height`), and the harbour's edge from its water theme.
 """
-import io, json, math, sys, urllib.parse, urllib.request
+import io, json, math, os, sys, urllib.parse, urllib.request
 import numpy as np
 from PIL import Image
 from shapely import STRtree
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box as rect, shape
 from shapely.ops import linemerge, unary_union
 
 LAT0, LON0 = -33.85845, 151.18596  # 200 Darling Street, from the national address file
@@ -199,6 +200,105 @@ def west(path=None):
             'lots': [[round(v, 1) for c in list(p.exterior.coords)[:-1] for v in c] for p in props], 'fences': joined(inner, outer), 'far': far}
 
 
+def hill(harbour):
+    """One lattice of heights for the whole route, so that neighbouring stretches agree wherever they overlap."""
+    x0, z0, nx, nz = -1040, -372, 501, 124
+    raw = np.concatenate([grid(x0 + i * 4, z0, min(126, nx - i), nz, 24) for i in range(0, nx, 126)], 1)
+    known = np.full((nz, nx), np.nan)
+    for g in (json.load(open(WEST))['ground'], json.load(open(OUT))['ground']):
+        gx, gz, w, h = (g['x'], g['z'], g['nx'], g['nz']) if 'nx' in g else (-g['half'], -g['half'], g['n'], g['n'])
+        a = np.array(g['cm']).reshape(h, w) / 100
+        for j in range(h):
+            for i in range(w):
+                p, q = (gz + 4 * j - z0) // 4, (gx + 4 * i - x0) // 4
+                if 0 <= p < nz and 0 <= q < nx:
+                    known[p, q] = a[j, i]
+    # Ease from what's already built on into this survey over 28 metres.
+    rim = [(j, i) for j in range(nz) for i in range(nx) if not np.isnan(known[j, i])
+           and any(0 <= j + b < nz and 0 <= i + a < nx and np.isnan(known[j + b, i + a]) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    rj, ri = np.array(rim).T
+    off = known[rj, ri] - raw[rj, ri]
+    out = raw.copy()
+    for j in range(nz):
+        for i in range(nx):
+            if not np.isnan(known[j, i]):
+                out[j, i] = known[j, i]
+                continue
+            d = np.hypot(rj - j, ri - i) * 4
+            k = int(d.argmin())
+            if d[k] < 28:
+                t = 1 - d[k] / 28
+                out[j, i] += off[k] * t * t * (3 - 2 * t)
+            elif harbour.contains(Point(x0 + 4 * i, z0 + 4 * j)):
+                out[j, i] = -2.5
+    return x0, z0, out
+
+
+def rest(town, path, water, only):
+    """Every stretch after the west, or `only` some, and the harbour's outline. Only the ground, the lot lines and the plain masses: what stands there is drawn by hand."""
+    sea = max((shape(w['geometry']) for w in json.load(open(water)) if w['geometry']['type'].endswith('Polygon') and w.get('class') == 'water'), key=lambda g: g.area)
+    whole = unary_union([Polygon([local(*c[:2]) for c in g.exterior.coords]).buffer(0) for g in getattr(sea, 'geoms', [sea])])
+    harbour = whole.intersection(rect(60, -900, 1700, 700)).simplify(0.4)
+    hx, hz, high = hill(harbour)
+    builds = []
+    for b in json.load(open(path)):
+        q = b['geometry']
+        for ring in ([q['coordinates'][0]] if q['type'] == 'Polygon' else [r[0] for r in q['coordinates']]):
+            builds.append((Polygon([local(*c[:2]) for c in ring]).buffer(0), b.get('height') or 5.5))
+    for r in town['REACHES'][1:]:
+        if only and r['id'] not in only:
+            continue
+        band, claim, reach = LineString(r['path']), Polygon(r['claim']), r['paint'] + 34
+        x0, z0, x1, z1 = band.bounds
+        i0, j0 = int((x0 - reach - hx) // 4), int((z0 - reach - hz) // 4)
+        i1, j1 = int((x1 + reach - hx) // 4) + 1, int((z1 + reach - hz) // 4) + 1
+        i0, j0, i1, j1 = max(i0, 0), max(j0, 0), min(i1, high.shape[1] - 1), min(j1, high.shape[0] - 1)
+        cut = high[j0:j1 + 1, i0:i1 + 1]
+        seen, props = set(), []
+        xs, zs = np.linspace(x0 - 90, x1 + 90, 4), np.linspace(z0 - 90, z1 + 90, 3)
+        for a, b in zip(xs, xs[1:]):
+            for c, d in zip(zs, zs[1:]):
+                for p in lots(a, c, b, d):
+                    key = (round(p.centroid.x), round(p.centroid.y), round(p.area))
+                    if key not in seen and p.distance(band) < 92:
+                        seen.add(key)
+                        props.append(p)
+        tree, inner, outer, done = STRtree(props), [], [], set()
+        for i, p in enumerate(props):
+            c = list(p.exterior.coords)
+            for a, b in zip(c, c[1:]):
+                n = max(1, round(math.dist(a, b)))
+                for k in range(n):
+                    s = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (k / n, (k + 1) / n)]
+                    m = Point((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2)
+                    if m.distance(band) > r['paint'] + 10 or not claim.contains(m) or harbour.contains(m):
+                        continue
+                    key = (round(m.x / 0.7), round(m.y / 0.7))
+                    if any(j != i and props[j].distance(m) < 0.35 for j in tree.query(m.buffer(0.5))):
+                        if key not in done:
+                            done.add(key)
+                            inner.append(LineString(s))
+                    else:
+                        outer.append(LineString(s))
+        far = [[round(v, 1) for c in list(p.minimum_rotated_rectangle.exterior.coords)[:4] for v in c] + [round(min(max(h, 3.5), 9), 1)]
+               for p, h in builds if p.area >= 25 and p.distance(band) < r['paint'] + 16]
+        yield f"src/prototypes/darling-street/{r['id']}/survey.json", {
+            'ground': {'x': hx + 4 * i0, 'z': hz + 4 * j0, 'step': 4, 'nx': cut.shape[1], 'nz': cut.shape[0], 'cm': [round(h * 100) for h in cut.flatten()]},
+            'lots': [[round(v, 1) for c in list(p.exterior.coords)[:-1] for v in c] for p in props], 'fences': joined(inner, outer), 'far': far}
+    yield 'src/prototypes/darling-street/harbour.json', [[round(v, 1) for c in list(g.exterior.coords)[:-1] for v in c] for g in getattr(harbour, 'geoms', [harbour]) if g.area > 50]
+
+
+def save(out, data):
+    s = json.dumps(data, separators=(',', ':'))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'w').write(s)
+    print(out, f"{len(data['lots'])} lots, {len(data['fences'])} fences, {len(data['far'])} far buildings," if isinstance(data, dict) else '', f'{len(s) // 1024} KB', flush=True)
+
+
+if sys.argv[1] == 'rest':
+    for out, data in rest(json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4], sys.argv[5:]):
+        save(out, data)
+    sys.exit()
 extract = sys.argv[2] if len(sys.argv) > 2 else None
 if sys.argv[1] == 'west':
     data, out = west(extract), WEST
@@ -211,6 +311,4 @@ else:
         'fences': fences(props, town),
         'far': backdrop(extract, town) if extract else [],
     }, OUT
-s = json.dumps(data, separators=(',', ':'))
-open(out, 'w').write(s)
-print(f"{len(data['lots'])} lots, {len(data['fences'])} fences, {len(data['far'])} far buildings, {len(s) // 1024} KB")
+save(out, data)

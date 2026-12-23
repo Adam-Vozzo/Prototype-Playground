@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOW, RISE } from './sky';
 
 /** Surface kinds, carried per vertex in the colour's alpha. Keep in step with `surface()` below. */
 export const M = {
@@ -7,7 +8,7 @@ export const M = {
 } as const;
 
 /** How many lines the painted area can be made of. */
-export const REACHES = 4;
+export const LINES = 24;
 
 /** Uniforms every material shares; change one and the whole picture follows. */
 export const shared = {
@@ -18,8 +19,9 @@ export const shared = {
   uHaze: { value: new THREE.Vector3(0.9, 0.93, 0.95) },
   uGlow: { value: 0 },
   /** Where the painting runs out into bare paper: lines between two points, and how far either side of them it is painted. */
-  uPath: { value: Array.from({ length: REACHES }, () => new THREE.Vector4()) },
-  uWide: { value: new Array<number>(REACHES).fill(-1e4) },
+  uPath: { value: Array.from({ length: LINES }, () => new THREE.Vector4()) },
+  uWide: { value: new Array<number>(LINES).fill(0) },
+  uLines: { value: 0 },
   tShadow: { value: null as THREE.Texture | null },
   uShadowMat: { value: new THREE.Matrix4() },
   uShadowPx: { value: 1 / 2048 },
@@ -48,8 +50,6 @@ float fbm(vec2 p) { return vnoise(p) * 0.52 + vnoise(p * 2.03 + 17.0) * 0.3 + vn
 /** Shared by everything standing in the scene: washes of light, cool shadow, and the paper edge. */
 export const WASH = /* glsl */ `
 uniform vec3 uSun, uLight, uShade, uHaze;
-uniform vec4 uPath[${REACHES}];
-uniform float uWide[${REACHES}];
 uniform float uGlow, uTime, uAir;
 uniform sampler2D tShadow;
 uniform mat4 uShadowMat;
@@ -84,12 +84,9 @@ vec3 paint(vec3 base, vec3 n, vec3 wp, float sh) {
   return c;
 }
 /** 0 inside the picture, 1 on bare paper. */
+in float vEdge;
 float bare(vec3 wp) {
-  float d = 1e4;
-  for (int i = 0; i < ${REACHES}; i++) {
-    vec2 a = wp.xz - uPath[i].xy, b = uPath[i].zw - uPath[i].xy;
-    d = min(d, length(a - b * clamp(dot(a, b) / max(dot(b, b), 0.001), 0.0, 1.0)) - uWide[i]);
-  }
+  float d = vEdge;
   if (d < -34.0) return 0.0;
   d += (fbm(wp.xz * 0.09 + wp.y * 0.06) - 0.5) * 30.0 + (vnoise(wp.xz * 0.7 + wp.y) - 0.5) * 4.0;
   return smoothstep(-14.0, 4.0, d);
@@ -102,6 +99,20 @@ vec3 finish(vec3 c, vec3 wp, float dist, float edge) {
 }
 `;
 
+/** How far a spot is past the edge of the painting. Things are small enough to work it out at their corners. */
+const EDGE = /* glsl */ `
+uniform vec4 uPath[${LINES}]; uniform float uWide[${LINES}]; uniform int uLines;
+out float vEdge;
+float past(vec2 p) {
+  float d = 1e4;
+  for (int i = 0; i < uLines; i++) {
+    vec2 a = p - uPath[i].xy, b = uPath[i].zw - uPath[i].xy;
+    d = min(d, length(a - b * clamp(dot(a, b) / max(dot(b, b), 0.001), 0.0, 1.0)) - uWide[i]);
+  }
+  return d;
+}
+`;
+
 const OUT = /* glsl */ `
 layout(location = 0) out vec4 oColor;
 layout(location = 1) out vec4 oGuide;
@@ -109,7 +120,7 @@ layout(location = 1) out vec4 oGuide;
 void emit(vec3 c, vec3 n, float id, float lines) { oColor = vec4(c, lines); oGuide = vec4(n * 0.5 + 0.5, id); }
 `;
 
-const WORLD_VERT = /* glsl */ `
+const WORLD_VERT = /* glsl */ `${EDGE}
 in vec4 aTint;
 out vec3 vWorld, vNormal2, vTint;
 out vec2 vUv2;
@@ -121,6 +132,7 @@ void main() {
   vWorld = mix(w.xyz, position + vec3(uLocal), step(0.5, uLocal));
   vNormal2 = normalize(mat3(modelMatrix) * normal);
   vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vUv2 = uv;
+  vEdge = uLocal > 0.5 ? -99.0 : past(w.xz);
   vec4 v = viewMatrix * w; vDist = length(v.xyz);
   gl_Position = projectionMatrix * v;
 }`;
@@ -256,22 +268,22 @@ export function worldMaterial(local = 0) {
 }
 export function worldDepthMaterial() {
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, vertexShader: WORLD_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, uniforms: { uLocal: { value: 0 } },
+    glslVersion: THREE.GLSL3, vertexShader: WORLD_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, uniforms: { uPath: shared.uPath, uWide: shared.uWide, uLines: { value: 0 }, uLocal: { value: 0 } },
   });
 }
 
 // ── Ground ──────────────────────────────────────────────────────────────────
-export function groundMaterial(mask: THREE.Texture, span: number, [x, z]: [number, number]) {
+export function groundMaterial(mask: THREE.Texture, [x, z, w, d]: [number, number, number, number]) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...shared, tMask: { value: mask }, uSpan: { value: span }, uMid: { value: new THREE.Vector2(x, z) } },
-    vertexShader: /* glsl */ `
+    uniforms: { ...shared, tMask: { value: mask }, uSpan: { value: new THREE.Vector2(w, d) }, uMid: { value: new THREE.Vector2(x, z) } },
+    vertexShader: /* glsl */ `${EDGE}
 out vec3 vWorld, vNormal2; out float vDist;
-void main() { vWorld = position; vNormal2 = normal; vec4 v = viewMatrix * vec4(position, 1.0); vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
+void main() { vWorld = position; vNormal2 = normal; vEdge = past(position.xz); vec4 v = viewMatrix * vec4(position, 1.0); vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float;
 in vec3 vWorld, vNormal2; in float vDist;
-uniform sampler2D tMask; uniform float uSpan; uniform vec2 uMid; uniform vec4 uWho; uniform vec3 uDog, uGoal; uniform float uBig;
+uniform sampler2D tMask; uniform vec2 uSpan, uMid; uniform vec4 uWho; uniform vec3 uDog, uGoal; uniform float uBig;
 ${NOISE}${WASH}${OUT}
 /** A soft puddle of shade stretching away from the sun. */
 float puddle(vec3 at, float r) {
@@ -314,8 +326,48 @@ void main() {
   });
 }
 
+// ── The harbour ─────────────────────────────────────────────────────────────
+/** Flat washes of blue-green, wetter and paler towards the light. Open water about `uShore` is painted well past the edge of the town: x, z, how far. */
+export function waterMaterial() {
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms: { ...shared, uShore: { value: [new THREE.Vector3(), new THREE.Vector3()] } },
+    vertexShader: /* glsl */ `out vec3 vWorld; void main() { vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+precision highp float;
+in vec3 vWorld;
+uniform vec3 uShore[2];
+uniform vec4 uPath[${LINES}]; uniform float uWide[${LINES}]; uniform int uLines;
+${NOISE}${WASH.replace('in float vEdge;', 'float vEdge;')}${OUT}
+void main() {
+  vec2 p = vWorld.xz; vec3 to = cameraPosition - vWorld; float dist = length(to);
+  float d = 1e4;
+  for (int i = 0; i < uLines; i++) {
+    vec2 a = p - uPath[i].xy, b = uPath[i].zw - uPath[i].xy;
+    d = min(d, length(a - b * clamp(dot(a, b) / max(dot(b, b), 0.001), 0.0, 1.0)) - uWide[i]);
+  }
+  for (int i = 0; i < 2; i++) d = min(d, uShore[i].z > 0.0 ? distance(p, uShore[i].xy) - uShore[i].z : 1e4);
+  vEdge = d;
+  float edge = bare(vWorld);
+  if (edge > 0.985) discard;
+  float t = uTime, graze = 1.0 - to.y / dist, near = 1.0 - smoothstep(30.0, 160.0, dist);
+  float slow = fbm(p * vec2(0.021, 0.034) + vec2(t * 0.006, 3.0)), swell = fbm(p * vec2(0.13, 0.3) + vec2(t * 0.03, -t * 0.02));
+  vec3 c = mix(vec3(0.36, 0.55, 0.6), vec3(0.55, 0.71, 0.73), smoothstep(0.25, 0.75, slow));
+  c = mix(c, vec3(0.31, 0.47, 0.55), smoothstep(0.52, 0.66, swell) * 0.55);
+  // Seen flat, water takes the colour of the sky.
+  c = mix(c, mix(vec3(0.72, 0.82, 0.86), uHaze, 0.4), smoothstep(0.75, 1.0, graze) * 0.62);
+  // Dry-brushed ripples left as paper, thinner further off.
+  float ripple = vnoise(p * vec2(0.55, 1.7) + vec2(t * 0.22, t * 0.1)) * 0.65 + vnoise(p * vec2(1.4, 3.9) - vec2(t * 0.3, 0.0)) * 0.35;
+  c = mix(c, vec3(0.97, 0.975, 0.96), smoothstep(0.66, 0.74, ripple) * 0.5 * near);
+  c *= 1.0 - 0.13 * smoothstep(0.36, 0.28, ripple) * near;
+  c *= mix(uShade, uLight, mix(0.55, 1.0, shadowAt(vWorld, vec3(0.0, 1.0, 0.0)))) * 1.02;
+  emit(finish(c, vWorld, dist * 0.55, edge), vec3(0.0, 1.0, 0.0), 0.77, 0.0);
+}`,
+  });
+}
+
 // ── Leaves: brush dabs that always face you ─────────────────────────────────
-const LEAF_VERT = /* glsl */ `
+const LEAF_VERT = /* glsl */ `${EDGE}
 in vec4 aPlace; in vec4 aLeaf; in vec3 aCol;
 out vec2 vQ; out vec3 vWorld, vNormal2, vCol; out float vSeed, vDist;
 uniform float uTime, uWind; uniform vec4 uWho;
@@ -328,7 +380,7 @@ void main() {
   if (uWind > 0.0 && flat2 < 0.5) r *= clearOf(p);
   vec4 v = viewMatrix * vec4(p, 1.0);
   if (flat2 > 0.5) v = viewMatrix * vec4(p + vec3(r.x, 0.0, r.y), 1.0); else v.xy += r * vec2(1.0, 0.8);
-  vQ = q * 2.0; vSeed = seed; vNormal2 = aLeaf.xyz; vCol = aCol; vWorld = p; vDist = length(v.xyz);
+  vQ = q * 2.0; vSeed = seed; vNormal2 = aLeaf.xyz; vCol = aCol; vWorld = p; vDist = length(v.xyz); vEdge = past(p.xz);
   gl_Position = projectionMatrix * v;
 }`;
 const DAB = /* glsl */ `
@@ -359,7 +411,7 @@ void main() {
 }
 export function leafDepthMaterial() {
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uWho: shared.uWho, uBig: shared.uBig }, vertexShader: LEAF_VERT, side: THREE.DoubleSide,
+    glslVersion: THREE.GLSL3, uniforms: { uPath: shared.uPath, uWide: shared.uWide, uLines: { value: 0 }, uTime: { value: 0 }, uWind: { value: 0 }, uWho: shared.uWho, uBig: shared.uBig }, vertexShader: LEAF_VERT, side: THREE.DoubleSide,
     fragmentShader: `precision highp float; in vec2 vQ; in float vSeed; layout(location = 0) out vec4 o; ${NOISE}${DAB} void main() { if (dab(vQ * 1.15, vSeed)) discard; o = vec4(1.0); }`,
   });
 }
@@ -368,7 +420,7 @@ export function leafDepthMaterial() {
 export function signMaterial(atlas: THREE.Texture) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms: { ...shared, tAtlas: { value: atlas } },
-    vertexShader: `out vec2 vT; out vec3 vWorld, vNormal2; out float vDist; void main() { vT = uv; vWorld = position; vNormal2 = normal; vec4 v = viewMatrix * vec4(position, 1.0); vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
+    vertexShader: `${EDGE}out vec2 vT; out vec3 vWorld, vNormal2; out float vDist; void main() { vT = uv; vWorld = position; vNormal2 = normal; vEdge = past(position.xz); vec4 v = viewMatrix * vec4(position, 1.0); vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float; in vec2 vT; in vec3 vWorld, vNormal2; in float vDist; uniform sampler2D tAtlas;
 ${NOISE}${WASH}${OUT}
@@ -381,13 +433,13 @@ void main() {
 }
 
 // ── Sky, with what you'd really see on the horizon ──────────────────────────
-export function skyMaterial(horizon: THREE.Texture) {
+export function skyMaterial() {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false,
-    uniforms: { ...shared, tHorizon: { value: horizon }, uSkyTop: { value: new THREE.Vector3(0.5, 0.7, 0.86) }, uSkyLow: { value: new THREE.Vector3(0.93, 0.92, 0.88) } },
+    uniforms: { ...shared, tHorizon: { value: null as THREE.Texture | null }, tNext: { value: null as THREE.Texture | null }, uTurn: { value: 0 }, uSkyTop: { value: new THREE.Vector3(0.5, 0.7, 0.86) }, uSkyLow: { value: new THREE.Vector3(0.93, 0.92, 0.88) } },
     vertexShader: `out vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
-precision highp float; in vec3 vDir; uniform sampler2D tHorizon; uniform vec3 uSkyTop, uSkyLow, uHaze; uniform float uTime;
+precision highp float; in vec3 vDir; uniform sampler2D tHorizon, tNext; uniform float uTurn; uniform vec3 uSkyTop, uSkyLow, uHaze; uniform float uTime;
 ${NOISE}${OUT}
 void main() {
   vec3 d = normalize(vDir); float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.x, -d.z);
@@ -400,8 +452,8 @@ void main() {
   c = mix(c, vec3(0.985, 0.975, 0.95), white * 0.9);
   // The wet edge of a lifted-out cloud.
   c *= 1.0 - 0.09 * smoothstep(0.44, 0.52, cloud) * (1.0 - smoothstep(0.52, 0.6, cloud)) * smoothstep(0.02, 0.2, el);
-  vec2 t = vec2(az / 6.28318 + 0.5, (el + 0.06) / 0.3);
-  if (t.y > 0.0 && t.y < 1.0) { vec4 h = texture(tHorizon, t); c = mix(c, h.rgb * mix(0.94, 1.06, fbm(vec2(az * 30.0, el * 40.0))), h.a * 0.62); }
+  vec2 t = vec2(az / 6.28318 + 0.5, (el - ${LOW.toFixed(3)}) / ${RISE.toFixed(3)});
+  if (t.y > 0.0 && t.y < 1.0) { vec4 h = mix(texture(tHorizon, t), texture(tNext, t), uTurn); c = mix(c, h.rgb * mix(0.94, 1.06, fbm(vec2(az * 30.0, el * 40.0))), h.a * 0.62); }
   c = mix(c, ${PAPER}, smoothstep(0.012, -0.05, el + (vnoise(vec2(az * 14.0, 1.0)) - 0.5) * 0.02));
   emit(c, vec3(0.0, 0.0, 1.0), 0.0, 0.0);
 }`,

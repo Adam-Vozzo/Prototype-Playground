@@ -16,6 +16,9 @@ export interface Run {
   readonly done: boolean;
   /** Something worth improving besides the time, e.g. "14 strokes". */
   note(): string;
+  /** Endless toys only: the furthest you got, and where you are now. */
+  readonly score?: number;
+  reading?(): string;
   /** Arrow keys, each -1 … 1. Only for games where keys make sense. */
   keys?(x: number, y: number): void;
 }
@@ -28,6 +31,8 @@ export interface Toy {
   /** Extra line for people on a computer. */
   desktop: string;
   levels: readonly { name: string; hint: string }[];
+  /** Endless toys only: how to write a score. These have one level, no finish, and no clock. */
+  tally?(score: number): string;
   play(level: number, sound: Sound, calm: boolean): Run;
   /** A short self-playing loop for the menu. */
   demo(): Run;

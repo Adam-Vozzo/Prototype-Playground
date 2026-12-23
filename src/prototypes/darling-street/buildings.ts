@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { away, ground, inside, joined } from './land';
+import { among, away, ground, heir, inside, joined } from './land';
 import { Frame, Mesher, mixHex, rng, type V3 } from './mesher';
 import { M } from './shaders';
 import { corner, FACES, WHOLE } from './fronts';
 import { arched, awning, balcony, bays, chimney, crest, door, dormer, gable, glass, hip, hood, PLINTH, railing, ROOFS, sash, shopfront, skillion, STOREY, turn, verandah, WALLS, wing, type RoofSpec } from './kit';
 import type { Signs } from './signs';
-import { TOWN, WEST, type Job, type P2, type Section } from './section';
+import { TOWN, type Job, type P2, type Section } from './section';
 import type { Block, House, Special } from './town';
 
 /** Something you can't walk through, and how high it stands. */
@@ -37,8 +37,12 @@ export function prints(s: Section): P2[][] {
 }
 /** Fronts that hide the roof behind a gable or parapet of their own. */
 const SHAPED = new Set<Special>(['scroll', 'glazed', 'halfround', 'darkglass']);
-export const covered = (x: number, z: number, self?: P2[]) =>
-  joined.some((s) => prints(s).some((p) => p !== self && inside(p, x, z)) || s.blocks.some((b) => !b.awning && inside(b.p, x, z)));
+const roofed = new WeakMap<Section, ReturnType<typeof among>>();
+export const covered = (x: number, z: number, self?: P2[]) => joined.some((s) => {
+  let under = roofed.get(s);
+  if (!under) roofed.set(s, (under = among([...prints(s), ...s.blocks.filter((b) => !b.awning).map((b) => b.p)])));
+  return under(x, z, self);
+});
 
 // ── A house ─────────────────────────────────────────────────────────────────
 function numberOf(at?: string) {
@@ -355,8 +359,8 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
   return { p: b.p, top: base + top };
 }
 
-/** Everything beyond the survey, as plain masses fading into the paper. */
-function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: Solid[]): Job {
+/** Everything beyond the survey, as plain masses fading into the paper. `solids` is what's been built already. */
+export function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: Solid[]): Job {
   const tones = ['#e4d8c4', '#d8c9c0', '#cfd3d0', '#dfc9b2'], roofs = ['#b98a72', '#a9aeb4', '#c4beb4', '#8c7f7c'];
   // The middle of everything tall that's been surveyed.
   const done = sec === TOWN ? [] : solids.filter((s) => s.top > ground(...s.p[0]) + 2.2).map(({ p }) => ({ p, x: p.reduce((t, q) => t + q[0], 0) / p.length, z: p.reduce((t, q) => t + q[1], 0) / p.length }));
@@ -367,8 +371,8 @@ function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: S
     p.forEach(([x, z], k) => { const [u, v] = p[(k + 1) % 4]; area += x * v - u * z; });
     if (area < 0) p.reverse(); // so each edge, read backwards, runs left to right from outside
     const cx = p.reduce((s, q) => s + q[0], 0) / 4, cz = p.reduce((s, q) => s + q[1], 0) / 4;
-    // Something surveyed properly stands here already.
-    if (offPaper(sec, cx, cz) || done.some((s) => inside(s.p, cx, cz) || p.some((q) => inside(s.p, cx + (q[0] - cx) * 0.8, cz + (q[1] - cz) * 0.8)) || inside(p, s.x, s.z))) continue;
+    // Next door's to draw, or something surveyed properly stands here already.
+    if (offPaper(sec, cx, cz) || (sec !== TOWN && heir(cx, cz, -94) !== sec.n) || done.some((s) => inside(s.p, cx, cz) || p.some((q) => inside(s.p, cx + (q[0] - cx) * 0.8, cz + (q[1] - cz) * 0.8)) || inside(p, s.x, s.z))) continue;
     const m = at(cx, cz), y = ground(cx, cz), h = Math.max(3.2, Math.min(b[8], 9));
     const [a, e] = [p[1], p[0]], f = Frame.wall(a[0], a[1], e[0], e[1], y), w = Math.hypot(a[0] - e[0], a[1] - e[1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
     m.box(f, 0, -3, -d, w, h, 0, tones[i % 4], M.RENDER, 'td');
@@ -383,7 +387,7 @@ const offPaper = (sec: Section, x: number, z: number) => sec !== TOWN && away(se
 
 /** Houses and corner buildings, whose number seeds what's guessed about them. */
 export function* buildings(chunks: Chunks, signs: Signs, sec: Section): Job<{ solids: Solid[]; labels: Label[] }> {
-  const solids: Solid[] = [], labels: Label[] = [], from = joined.indexOf(sec) * 1000;
+  const solids: Solid[] = [], labels: Label[] = [], from = sec.n * 1000;
   for (const [i, h] of sec.houses.entries()) {
     yield;
     const p = prints(sec)[i], cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2;
@@ -402,9 +406,4 @@ export function* buildings(chunks: Chunks, signs: Signs, sec: Section): Job<{ so
     }
   }
   return { solids, labels };
-}
-
-/** Plain masses beyond the survey. Those `stand`ing in for a section to come go in chunks of their own, so they can be cleared away. */
-export function* distance(chunks: Chunks, stand: Chunks, sec: Section, solids: Solid[]): Job {
-  yield* backdrop((x, z) => (sec === TOWN && x < -94 && away(WEST.path, x, z) < 78 ? stand : chunks).at(x, z), sec, solids);
 }

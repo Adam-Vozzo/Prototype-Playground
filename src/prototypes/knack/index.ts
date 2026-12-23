@@ -1,15 +1,18 @@
-import { ArrowRight, ChevronLeft, LayoutGrid, RotateCcw, Trophy, Volume2 } from 'lucide';
+import { ArrowRight, ChevronLeft, LayoutGrid, Play, RotateCcw, Trophy, Volume2 } from 'lucide';
 import { h, useStyles } from '../../lib/dom';
 import { icon } from '../../lib/icon';
 import type { MountFn } from '../../types';
 import { curl } from './curl/view';
+import { doomscroll } from './doomscroll/view';
+import { globe } from './globe/view';
 import { paddle } from './paddle/view';
+import { rug } from './rug/view';
 import { Sound } from './sound';
 import css from './style.css?inline';
 import type { Finger, Run, Toy } from './toy';
 
 /** The games on the menu. To add one, write a Toy (see toy.ts) and list it here. */
-const toys: Toy[] = [paddle, curl];
+const toys: Toy[] = [doomscroll, rug, globe, paddle, curl];
 
 const STEP = 1 / 120;
 const recall = (key: string) => { try { return localStorage.getItem(`knack:${key}`); } catch { return null; } };
@@ -77,6 +80,8 @@ export const mount: MountFn = (root, { slug, signal }) => {
           h('p', { class: 'kn-desktop' }, toy.desktop),
           h('ol', { class: 'kn-levels' }, ...toy.levels.map((level, i) => {
             const time = best(toy, i);
+            if (toy.tally) return h('li', {}, h('button', { type: 'button', class: 'kn-level', 'aria-label': `Play ${toy.name}`, onclick: () => play(toy, i) },
+              h('b', {}, icon(Play)), h('span', {}, 'Play', h('small', {}, time ? `Best: ${toy.tally(time)}` : 'Endless'))));
             return h('li', {}, h('button', { type: 'button', class: 'kn-level', onclick: () => play(toy, i) },
               h('b', { 'aria-hidden': 'true' }, String(i + 1)),
               h('span', {}, level.name, h('small', {}, time ? h('span', { class: 'kn-sr' }, 'Best time ') : null, time ? clock(time) : 'New'))));
@@ -114,13 +119,13 @@ export const mount: MountFn = (root, { slug, signal }) => {
     show(`?game=${toy.id}&level=${level + 1}`);
     const info = toy.levels[level];
     const ac = new AbortController();
-    let run = toy.play(level, sound, calm.matches);
+    let run = toy.play(level, sound, calm.matches), top = best(toy, level);
 
     const canvas = h('canvas', { class: 'kn-stage', 'aria-label': `${toy.name}: ${info.name}`, tabindex: '0' });
-    const time = h('span', { class: 'kn-time' }, clock(0));
+    const time = h('span', { class: 'kn-time' }, run.reading?.() ?? clock(0));
     const hint = h('p', { class: 'kn-hint' }, info.hint);
     const end = h('div', { class: 'kn-end', role: 'dialog', 'aria-label': 'Level finished', hidden: true });
-    const back = h('button', { type: 'button', class: 'kn-btn', onclick: menu }, icon(ChevronLeft), 'Levels');
+    const back = h('button', { type: 'button', class: 'kn-btn', onclick: menu }, icon(ChevronLeft), 'Menu');
     const again = h('button', { type: 'button', class: 'kn-btn', onclick: () => restart() }, icon(RotateCcw), 'Restart');
     el.replaceChildren(h('div', { class: `kn-play kn-${toy.id}` }, canvas,
       h('div', { class: 'kn-bar' }, back, h('div', { class: 'kn-title' }, h('strong', {}, info.name), time), again), hint, end));
@@ -205,8 +210,9 @@ export const mount: MountFn = (root, { slug, signal }) => {
       if (now && steps) from = { x: now.x, y: now.y };
       const { ctx, w, h: hh } = fit(canvas);
       run.draw(ctx, w, hh, dt);
-      const text = clock(run.time);
+      const text = run.reading?.() ?? clock(run.time);
       if (time.textContent !== text) time.textContent = text;
+      if (run.score && run.score > top) { top = run.score; remember(`${toy.id}.${level}`, String(top)); }
       if (run.done && !finished) finish();
     });
 
