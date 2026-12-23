@@ -4,9 +4,10 @@
  * sleeves and hose, red cuffed boots, hair streaming, the crowd of heavy clouds, a flight of birds,
  * wind-bent trees, green and yellow hilltop, blue hills beyond.
  */
-import { curve, facet, type Clay, type P2, type V3 } from '../../engine/clay';
+import { facet, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { defineScene, held, keys, wave, type Kit } from '../../engine/kit';
+import { drawnOn, inkOn } from '../../models/drawn';
 import { birds, cloud, flapBirds, tuft, windTree } from '../../models/nature';
 import { joints, person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
 import { sword } from '../../models/regalia';
@@ -25,31 +26,17 @@ const POSE = guard({ ...STAND, footR: [0, -34, -6], footL: [0, 8, 0] }, [48, 232
 
 // ---- his clothes, as Smith drew them
 const PLUM = 0x9a4660, FOLD = 0x4d1b36, GOLD = 0xe9cf5c, OCHRE = 0x8a6426, HAIR = 0xb06a30, RAD = Math.PI / 180;
-/** A pen that runs dry: inks what is already there along a line on a flattened surface, `across` telling how far along it a point lies. */
-const stroke = (c: Clay, ink: number, w: number, line: readonly P2[], across: (x: number, y: number, z: number) => number, z0 = -14) => {
-  const n = 7, path = line.map(([a, y]): V3 => [a, y, 0]), at = Array.from({ length: n + 1 }, (_, i) => curve(path, (i / n) * (path.length - 1))), ys = line.map((q) => q[1]), xs = at.map((q) => q[0]), x0 = Math.min(...xs) - 1.4, x1 = Math.max(...xs) + 1.4;
-  c.tint(() => c.shape([-14, Math.min(...ys) - 1.4, z0, 14, Math.max(...ys) + 1.4, 14], (x, y, z) => {
-    const X = across(x, y, z); let best = 9;
-    if (X < x0 || X > x1) return Math.max(x0 - X, X - x1) + 0.4;
-    for (let i = 0; i < n; i++) { const a = at[i], b = at[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((X - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), p = X - a[0] - dx * t, q = y - a[1] - dy * t; best = Math.min(best, Math.sqrt(p * p + q * q) - w * (1 - 0.85 * ((i + t) / n) ** 1.6)); }
-    return best;
-  }, ink));
-};
-/** The same round a limb about `R` thick: points [degrees round from the front, height]. */
-const pen = (c: Clay, R: number, ink: number, w: number, ...p: P2[]) => { const mid = p[1][0], m = R * RAD; stroke(c, ink, w, p.map(([a, y]): P2 => [(a - mid) * m, y]), (x, _y, z) => (((Math.atan2(x, z) / RAD - mid + 900) % 360) - 180) * m); };
-/** A figure's parts with more drawn on them (`+name`), or drawn otherwise (`name`). */
-const drawnOn = (k: Kit, own: Record<string, (c: Clay) => void>, lit: Record<string, number>): Kit => Object.create(k, { clay: { value: (n: string, o: Parameters<Kit['clay']>[1], draw: (c: Clay) => void) => k.clay(n, n in lit ? { ...o, turn: lit[n] } : o, own[n] ?? ((c) => { draw(c); own[`+${n}`]?.(c); })) } });
 /** The jerkin: laced down the front, drawn in by the belt. */
 const jerkin = (c: Clay) => {
   // The white collar with its tail.
   c.tint(() => { c.tube([[-6.2, 33, -1], [-6, 30.6, 4], [0, 27, 6.6], [6, 30.6, 4], [6.2, 33, -1]], 1.7, 0xf0ebe2, 1.6); c.tube([[0, 27, 7], [0.5, 24.6, 7.3], [0.3, 21.4, 7.6]], [1.5, 0.9, 0.2], 0xf0ebe2); });
-  pen(c, 9.6, FOLD, 0.62, [3, 6.7], [1, 13], [3, 18], [2, 21]);
-  for (const [y, w, d] of [[8.4, 9, 0.6], [11.4, 14, -0.5], [14.2, 10, 0.8], [17.4, 15, 0.3]]) pen(c, 9.6, FOLD, 0.5, [3, y], [3 + w * 0.6, y + d * 0.6], [3 + w, y + d]);
-  pen(c, 9.6, FOLD, 0.6, [27, 6.7], [29, 12], [34, 19.5]);
-  pen(c, 9.6, FOLD, 0.55, [46, 6.7], [50, 9], [51, 13]);
-  pen(c, 9.6, FOLD, 0.6, [-20, 6.7], [-24, 8.4], [-23, 11.4]);
-  pen(c, 9.6, FOLD, 0.65, [-68, 17.5], [-58, 14.6], [-44, 13]);
-  pen(c, 9.6, FOLD, 0.55, [-82, 6.7], [-76, 8], [-73, 9.4]);
+  inkOn(c, 9.6, FOLD, 0.62, [3, 6.7], [1, 13], [3, 18], [2, 21]);
+  for (const [y, w, d] of [[8.4, 9, 0.6], [11.4, 14, -0.5], [14.2, 10, 0.8], [17.4, 15, 0.3]]) inkOn(c, 9.6, FOLD, 0.5, [3, y], [3 + w * 0.6, y + d * 0.6], [3 + w, y + d]);
+  inkOn(c, 9.6, FOLD, 0.6, [27, 6.7], [29, 12], [34, 19.5]);
+  inkOn(c, 9.6, FOLD, 0.55, [46, 6.7], [50, 9], [51, 13]);
+  inkOn(c, 9.6, FOLD, 0.6, [-20, 6.7], [-24, 8.4], [-23, 11.4]);
+  inkOn(c, 9.6, FOLD, 0.65, [-68, 17.5], [-58, 14.6], [-44, 13]);
+  inkOn(c, 9.6, FOLD, 0.55, [-82, 6.7], [-76, 8], [-73, 9.4]);
 };
 /** Which way the bend of an elbow opens, in degrees round the forearm and round the upper arm. */
 const crook = ([x, y, z]: V3): P2 => { const [a, b, c, d, e, g] = [Math.cos(x * RAD), Math.sin(x * RAD), Math.cos(y * RAD), Math.sin(y * RAD), Math.cos(z * RAD), Math.sin(z * RAD)]; return [Math.atan2(a * g, -b) / RAD, Math.atan2(c * g - d * b * e, -d * g - c * b * e) / RAD]; };
@@ -57,15 +44,15 @@ const crook = ([x, y, z]: V3): P2 => { const [a, b, c, d, e, g] = [Math.cos(x * 
 const upper = (at: number) => (c: Clay) => {
   const R = (y: number): P2 => { const q = Math.max(0, 1 - ((y + 12.5) / 8) ** 2); return [3.7 + 1.2 * q, 4.1 + 1.2 * q]; };
   c.plate([-19.6, -16.5, -12, -7.5, -3].map((y) => [y, ...R(y)]), GOLD, { n: 7 });
-  pen(c, 4.6, OCHRE, 0.6, [at + 20, -18.6], [at + 52, -16], [at + 78, -11.6]);
-  pen(c, 4.6, OCHRE, 0.55, [at - 16, -18.2], [at - 44, -16.4], [at - 80, -15]);
-  pen(c, 4.6, OCHRE, 0.55, [at + 104, -17.6], [at + 112, -14.6], [at + 110, -12.4]);
+  inkOn(c, 4.6, OCHRE, 0.6, [at + 20, -18.6], [at + 52, -16], [at + 78, -11.6]);
+  inkOn(c, 4.6, OCHRE, 0.55, [at - 16, -18.2], [at - 44, -16.4], [at - 80, -15]);
+  inkOn(c, 4.6, OCHRE, 0.55, [at + 104, -17.6], [at + 112, -14.6], [at + 110, -12.4]);
 };
 const lower = (at: number) => (c: Clay) => {
-  pen(c, 4.6, OCHRE, 0.6, [at + 10, -1.4], [at + 46, -3], [at + 84, -7.4]);
-  pen(c, 4.6, OCHRE, 0.55, [at - 8, -2], [at - 40, -3], [at - 66, -4]);
-  pen(c, 4.6, OCHRE, 0.5, [at + 6, -5], [at + 34, -7], [at + 52, -9.6]);
-  pen(c, 4.6, OCHRE, 0.5, [at + 120, -14.6], [at + 90, -13], [at + 64, -12.8]);
+  inkOn(c, 4.6, OCHRE, 0.6, [at + 10, -1.4], [at + 46, -3], [at + 84, -7.4]);
+  inkOn(c, 4.6, OCHRE, 0.55, [at - 8, -2], [at - 40, -3], [at - 66, -4]);
+  inkOn(c, 4.6, OCHRE, 0.5, [at + 6, -5], [at + 34, -7], [at + 52, -9.6]);
+  inkOn(c, 4.6, OCHRE, 0.5, [at + 120, -14.6], [at + 90, -13], [at + 64, -12.8]);
 };
 /** Where his neck is, in degrees round an upper arm: there the short sleeve is cut away, so the white collar stays in sight. */
 const inward = (s: 'L' | 'R') => { const J = joints(POSE), m = J[`arm${s}`], n = J.head, v = [3, 7, 11].map((i) => n[i] - m[i]), to = (c: number) => m[c] * v[0] + m[4 + c] * v[1] + m[8 + c] * v[2]; return Math.atan2(to(0), to(2)); };
@@ -108,10 +95,10 @@ const STRANDS: readonly (readonly number[])[] = [[17, 25, 23, 2, 1.9], [15, 31, 
 /** Boots with their tops turned down, laced in front. */
 const boot = (c: Clay) => {
   const INKED = 0x6b1720;
-  pen(c, 4.6, INKED, 0.55, [-6, -16], [-2, -20], [-4, -25.5]);
-  for (const [y, w] of [[-18, 26], [-20.6, 17], [-23, 22]]) pen(c, 4.6, INKED, 0.45, [-w, y + 0.4], [0, y], [w * 0.8, y + 0.7]);
-  pen(c, 4.6, 0x94262a, 0.6, [-34, -8.6], [-26, -11.4], [-29, -13.6]);
-  pen(c, 4.6, 0x94262a, 0.55, [38, -15.2], [47, -12.6], [46, -11]);
+  inkOn(c, 4.6, INKED, 0.55, [-6, -16], [-2, -20], [-4, -25.5]);
+  for (const [y, w] of [[-18, 26], [-20.6, 17], [-23, 22]]) inkOn(c, 4.6, INKED, 0.45, [-w, y + 0.4], [0, y], [w * 0.8, y + 0.7]);
+  inkOn(c, 4.6, 0x94262a, 0.6, [-34, -8.6], [-26, -11.4], [-29, -13.6]);
+  inkOn(c, 4.6, 0x94262a, 0.55, [38, -15.2], [47, -12.6], [46, -11]);
 };
 const thigh = (c: Clay) => c.plate([[-30.5, 3.4, 3.7, 0, 0.3], [-20, 4.4, 4.8, 0, 0.3], [-9, 4.6, 5], [-6, 3.6, 4]], 0xe0c468, { n: 8 });
 const flying = (c: Clay) => STRANDS.forEach(([y, l, up, x, r], i) => {
@@ -153,7 +140,7 @@ export default defineScene({
     birds(k, 'b', { at: [-28, 338, -140], n: 9, spread: [66, 22, 40], size: 9 });
 
     const [foreL, armL] = crook(POSE.foreL!), [foreR, armR] = crook(POSE.foreR!);
-    person(drawnOn(k, { '+p.body.s': jerkin, '+p.armL.s': upper(armL), '+p.armR.s': upper(armR), '+p.foreL.s': lower(foreL), '+p.foreR.s': lower(foreR), '+p.hair': flying, 'p.legL.s': thigh, 'p.legR.s': thigh, '+p.shinL.s': boot, '+p.shinR.s': boot }, { 'p.body.s': -0.25 }), 'p', POSE, {
+    person(drawnOn(k, { '+p.body.s': jerkin, '+p.armL.s': upper(armL), '+p.armR.s': upper(armR), '+p.foreL.s': lower(foreL), '+p.foreR.s': lower(foreR), '+p.hair': flying, 'p.legL.s': thigh, 'p.legR.s': thigh, '+p.shinL.s': boot, '+p.shinR.s': boot }, { 'p.body.s': { turn: -0.25 } }), 'p', POSE, {
       ...PLACE, age: 'young', skin: SKIN.warm, face: { mood: 'stern' }, hair: { style: 'short', color: HAIR },
       top: { color: PLUM, sleeves: 'tight', sleeve: GOLD, trim: 0xf0ebe2, belt: 0x2c2434 },
       legs: { color: 0xe0c468, shoe: 'cuffed', shoeColor: 0xc2392e, sole: 0xd8523f }, hands: { L: 'fist', R: 'fist' },

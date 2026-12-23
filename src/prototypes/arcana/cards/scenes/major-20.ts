@@ -4,10 +4,10 @@
  * its white flag and red cross, grey clouds, stone coffins afloat on a cold sea, man, woman and child before
  * and again far off, snow mountains. They wear the linen they were buried in.
  */
-import { curve, facet, type Clay, type P2, type V3 } from '../../engine/clay';
+import { facet, type Clay, type V3 } from '../../engine/clay';
 import { hash } from '../../engine/color';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit } from '../../engine/kit';
-import type { Joint } from '../../models/figure';
+import { drawnOn, facing, inkOn } from '../../models/drawn';
 import { cloud, ridge } from '../../models/nature';
 import { blend, idle, joints, lay, person, reach, spot, strike, type Place, type Pose } from '../../models/people';
 import { roundTree } from '../../models/plants';
@@ -45,28 +45,12 @@ const CALLED: Pose = { body: [-4, 0, 0], head: [-18, 0, 0], armL: [-28, 0, 128],
 
 // ---- their clothes, as Smith drew them
 const RAD = Math.PI / 180, SKY = 0xa8cede, FOLD = 0x4d7595, WHITE = 0xeef3f4, GREY = 0x8b7a92;
-/** A pen that runs dry: inks what is already there along a line on a flattened surface, `across` telling how far along it a point lies. */
-const stroke = (c: Clay, ink: number, w: number, line: readonly P2[], across: (x: number, y: number, z: number) => number, z0 = -14) => {
-  const n = 7, path = line.map(([a, y]): V3 => [a, y, 0]), at = Array.from({ length: n + 1 }, (_, i) => curve(path, (i / n) * (path.length - 1))), ys = line.map((q) => q[1]), xs = at.map((q) => q[0]), x0 = Math.min(...xs) - 1.4, x1 = Math.max(...xs) + 1.4;
-  c.tint(() => c.shape([-14, Math.min(...ys) - 1.4, z0, 14, Math.max(...ys) + 1.4, 14], (x, y, z) => {
-    const X = across(x, y, z); let best = 9;
-    if (X < x0 || X > x1) return Math.max(x0 - X, X - x1) + 0.4;
-    for (let i = 0; i < n; i++) { const a = at[i], b = at[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((X - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), p = X - a[0] - dx * t, q = y - a[1] - dy * t; best = Math.min(best, Math.sqrt(p * p + q * q) - w * (1 - 0.85 * ((i + t) / n) ** 1.6)); }
-    return best;
-  }, ink));
-};
-/** The same round a limb about `R` thick: points [degrees round from the front, height]. */
-const pen = (c: Clay, R: number, ink: number, w: number, ...p: P2[]) => { const mid = p[1][0], m = R * RAD; stroke(c, ink, w, p.map(([a, y]): P2 => [(a - mid) * m, y]), (x, _y, z) => (((Math.atan2(x, z) / RAD - mid + 900) % 360) - 180) * m); };
-/** A figure's parts with more drawn on them (`+name`) or drawn otherwise (`name`), some with other settings. */
-const drawnOn = (k: Kit, own: Record<string, (c: Clay) => void>, set: Record<string, object>): Kit => Object.create(k, { clay: { value: (n: string, o: Parameters<Kit['clay']>[1], draw: (c: Clay) => void) => k.clay(n, { ...o, ...set[n] }, own[n] ?? ((c) => { draw(c); own[`+${n}`]?.(c); })) } });
-/** Which side of a limb faces us, in degrees round it. */
-const facing = (pose: Pose, place: Place, joint: Joint): number => { const z = (p: V3) => spot(pose, place, joint, p)[2] - spot(pose, place, joint)[2]; return Math.atan2(z([1, 0, 0]), z([0, 0, 1])) / RAD; };
 /** His breast: folds that fall from a white neckband. */
-const breast = (c: Clay) => { for (const [w, ...p] of [[0.42, -44, 29.6, -50, 25, -47, 19.5], [0.36, -30, 27, -33, 24, -31, 21.6], [0.42, 42, 29.8, 47, 26.4, 52, 18], [0.36, 27, 26.6, 31, 23, 30, 17.4]]) pen(c, 9.6, FOLD, w, [p[0], p[1]], [p[2], p[3]], [p[4], p[5]]); };
+const breast = (c: Clay) => { for (const [w, ...p] of [[0.42, -44, 29.6, -50, 25, -47, 19.5], [0.36, -30, 27, -33, 24, -31, 21.6], [0.42, 42, 29.8, 47, 26.4, 52, 18], [0.36, 27, 26.6, 31, 23, 30, 17.4]]) inkOn(c, 9.6, FOLD, w, [p[0], p[1]], [p[2], p[3]], [p[4], p[5]]); };
 /** The upper arms: cloth dragged down from the shoulder and heaped at the elbow. */
-const upper = (s: 'L' | 'R') => (c: Clay) => { const a = facing(BLOWS, ANGEL, `arm${s}`), q = s === 'L' ? 1 : -1; for (const [w, ...p] of s === 'L' ? [[0.46, -52, -0.4, -22, -6, -26, -15.4], [0.4, 6, 0.2, 22, -4, 26, -8.4], [0.42, 54, -17.4, 30, -14, 4, -13.2]] : [[0.46, -44, 0.6, -24, -5, -20, -13], [0.4, -8, -0.6, 6, -4.4, 8, -7.6], [0.42, 46, -3, 36, -8, 40, -12]]) pen(c, 4.6, FOLD, w, [a + q * p[0], p[1]], [a + q * p[2], p[3]], [a + q * p[4], p[5]]); };
+const upper = (s: 'L' | 'R') => (c: Clay) => { const a = facing(BLOWS, ANGEL, `arm${s}`), q = s === 'L' ? 1 : -1; for (const [w, ...p] of s === 'L' ? [[0.46, -52, -0.4, -22, -6, -26, -15.4], [0.4, 6, 0.2, 22, -4, 26, -8.4], [0.42, 54, -17.4, 30, -14, 4, -13.2]] : [[0.46, -44, 0.6, -24, -5, -20, -13], [0.4, -8, -0.6, 6, -4.4, 8, -7.6], [0.42, 46, -3, 36, -8, 40, -12]]) inkOn(c, 4.6, FOLD, w, [a + q * p[0], p[1]], [a + q * p[2], p[3]], [a + q * p[4], p[5]]); };
 /** The white shirt sleeve inside, creased, with a band at the wrist. */
-const lower = (s: 'L' | 'R') => (c: Clay) => { const a = facing(BLOWS, ANGEL, `fore${s}`); for (const [w, ...p] of [[0.4, -70, -13.2, -20, -12.6, 40, -13.8], [0.35, 66, -10.6, 30, -9.6, 4, -10.4], [0.35, -60, -8, -34, -7, -12, -7.6]]) pen(c, 3.4, GREY, w, [a + p[0], p[1]], [a + p[2], p[3]], [a + p[4], p[5]]); };
+const lower = (s: 'L' | 'R') => (c: Clay) => { const a = facing(BLOWS, ANGEL, `fore${s}`); for (const [w, ...p] of [[0.4, -70, -13.2, -20, -12.6, 40, -13.8], [0.35, 66, -10.6, 30, -9.6, 4, -10.4], [0.35, -60, -8, -34, -7, -12, -7.6]]) inkOn(c, 3.4, GREY, w, [a + p[0], p[1]], [a + p[2], p[3]], [a + p[4], p[5]]); };
 /** The wide blue sleeves, pushed up the forearm so that they lie in bunches, their mouths turned back. */
 const sleeve = (s: 'L' | 'R') => (c: Clay) => {
   const m = joints(BLOWS)[`fore${s}`], d = [-m[4], -m[5], -m[6]], q = Math.hypot(d[0], d[2]) || 1, D = [d[0] / q, d[2] / q], X = [D[1], -D[0]], a0 = facing(BLOWS, ANGEL, `fore${s}`) * RAD, V = [Math.sin(a0), Math.cos(a0)], see = Math.atan2(V[0] * X[0] + V[1] * X[1], -(V[0] * D[0] + V[1] * D[1])) / (2 * Math.PI), hang = 5 + 3.3 * Math.min(1, q);
@@ -84,7 +68,7 @@ const sleeve = (s: 'L' | 'R') => (c: Clay) => {
 /** Folds of the sleeve seen from the middle of the side we see: round it and along it from the elbow, how far they bow, how broad. */
 const BUNCH: readonly (readonly number[])[] = [[-10, 2.6, 1, 5.4, 1.4, 0.8], [10, 5.8, -2, 8.6, -1.2, 0.75], [-10, 8, -4, 9.6, 0.8, 0.6], [10.4, 11, 0, 11.6, -1.4, 0.8], [-10, 12.6, 5, 14.6, 1.6, 0.85], [9, 15.2, 5, 15, 0.4, 0.5]];
 /** Grave linen: strokes round the body as [degrees from the side we see, height], gathered at the girdle. */
-const linen = (view: number, lines: readonly (readonly number[])[]) => (c: Clay) => { for (const [w, ...p] of lines) pen(c, 9.4, GREY, w, [view + p[0], p[1]], [view + p[2], p[3]], [view + p[4], p[5]]); };
+const linen = (view: number, lines: readonly (readonly number[])[]) => (c: Clay) => { for (const [w, ...p] of lines) inkOn(c, 9.4, GREY, w, [view + p[0], p[1]], [view + p[2], p[3]], [view + p[4], p[5]]); };
 /** The same on a skirt: [degrees from the side we see, from, to (0 girdle, 1 hem), how far it leans, breadth in degrees]. */
 const hung = (view: number, folds: number, lines: readonly (readonly number[])[]) => (u: number, v: number, side: 1 | -1): number => {
   if (side < 0) return 0xb4a4b4;
@@ -124,8 +108,8 @@ export default defineScene({
     coffin(k, 'k3', 78, 46, on(-20, 74, -330), 6, 40); coffin(k, 'k4', 104, 46, on(24, 74, -318), -5, 40);
 
     const shroud = { color: LINEN, neck: 'round', sleeves: 'none' } as const;
-    person(drawnOn(k, { '+m.body.s': linen(-122, [[0.55, 18, 6.9, 21, 14, 30, 22.6], [0.45, -8, 6.9, -6, 8.6, -10, 11.4], [0.5, -30, 6.9, -26, 10.6, -31, 16.6], [0.5, 34, 24.6, 14, 21.6, -4, 21.2]]) }, { 'm.body.s': { res: 2.7 }, 'm.skirt': { res: 1.7 } }), 'm', MAN0, { ...MAN, skin: DEAD, face: { mood: 'glad' }, hair: { style: 'locks', color: 0x3a2a2a }, top: { ...shroud, belt: 0xb9aab4 }, skirt: { color: LINEN, len: 34, flare: 0.35, folds: 8, lining: 0xb4a4b4, paint: hung(-122, 8, [[-30, 0.02, 0.8, -14, 3], [-10, 0.02, 0.42, 3, 2.4], [12, 0.02, 0.6, 9, 2.6], [34, 0.02, 0.96, 16, 3]]) }, hands: { L: 'flat', R: 'flat' }, legs: { shoe: 'bare' } });
-    person(drawnOn(k, { '+w.body.s': linen(86, [[0.55, -18, 6.9, -20, 13.6, -34, 20.4], [0.45, 4, 6.9, 7, 9, 4, 12], [0.5, 26, 6.9, 23, 12, 30, 16.8]]) }, { 'w.body.s': { res: 2.7 }, 'w.skirt': { res: 1.7 } }), 'w', WOMAN0, { ...WOMAN, skin: DEAD, face: { mood: 'glad', lips: 0xb86a68 }, hair: { style: 'long', color: 0xeec84a }, top: { ...shroud, belt: 0xb9aab4 }, skirt: { color: LINEN, len: 50, flare: 0.3, folds: 9, lining: 0xb4a4b4, paint: hung(86, 9, [[30, 0.02, 0.5, 14, 2.8], [10, 0.02, 0.92, 10, 3], [-10, 0.02, 0.32, -5, 2.4], [-28, 0.02, 0.7, -13, 3]]) }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } });
+    person(drawnOn(k, { '+m.body.s': linen(-122, [[0.55, 18, 6.9, 21, 14, 30, 22.6], [0.45, -8, 6.9, -6, 8.6, -10, 11.4], [0.5, -30, 6.9, -26, 10.6, -31, 16.6], [0.5, 34, 24.6, 14, 21.6, -4, 21.2]]) }, { 'm.body.s': { res: 2 }, 'm.skirt': { res: 1.7 } }), 'm', MAN0, { ...MAN, skin: DEAD, face: { mood: 'glad' }, hair: { style: 'locks', color: 0x3a2a2a }, top: { ...shroud, belt: 0xb9aab4 }, skirt: { color: LINEN, len: 34, flare: 0.35, folds: 8, lining: 0xb4a4b4, paint: hung(-122, 8, [[-30, 0.02, 0.8, -14, 3], [-10, 0.02, 0.42, 3, 2.4], [12, 0.02, 0.6, 9, 2.6], [34, 0.02, 0.96, 16, 3]]) }, hands: { L: 'flat', R: 'flat' }, legs: { shoe: 'bare' } });
+    person(drawnOn(k, { '+w.body.s': linen(86, [[0.55, -18, 6.9, -20, 13.6, -34, 20.4], [0.45, 4, 6.9, 7, 9, 4, 12], [0.5, 26, 6.9, 23, 12, 30, 16.8]]) }, { 'w.body.s': { res: 2 }, 'w.skirt': { res: 1.7 } }), 'w', WOMAN0, { ...WOMAN, skin: DEAD, face: { mood: 'glad', lips: 0xb86a68 }, hair: { style: 'long', color: 0xeec84a }, top: { ...shroud, belt: 0xb9aab4 }, skirt: { color: LINEN, len: 50, flare: 0.3, folds: 9, lining: 0xb4a4b4, paint: hung(86, 9, [[30, 0.02, 0.5, 14, 2.8], [10, 0.02, 0.92, 10, 3], [-10, 0.02, 0.32, -5, 2.4], [-28, 0.02, 0.7, -13, 3]]) }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } });
     person(drawnOn(k, { '+c.body.s': linen(180, [[0.6, -26, 6.9, -22, 13, -30, 20.4], [0.5, 2, 6.9, 5, 8.6, 2, 11], [0.55, 24, 6.9, 20, 10.6, 24, 15.4]]) }, { 'c.body.s': { res: 3 }, 'c.skirt': { res: 1.7 } }), 'c', CHILD0, { ...CHILD, skin: DEAD, face: { mood: 'glad' }, hair: { style: 'curls', color: 0x3a2a2a }, top: { ...shroud, belt: 0xb9aab4 }, skirt: { color: LINEN, len: 30, flare: 0.4, folds: 7, lining: 0xb4a4b4, paint: hung(180, 7, [[-30, 0.02, 0.86, -18, 3.4], [-4, 0.02, 0.44, 4, 2.6], [20, 0.02, 0.66, 14, 3]]) }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } });
     for (const [n, x, y, s, turn] of FAR) { const p = on(x, y, -326); person(k, `f${n}`, CALLED, { at: [p[0], p[1] - 88 * s, p[2]], rot: [0, turn, 0], scale: s, age: n === 'c' ? 'child' : 'grown', sex: n === 'w' ? 'woman' : 'man', skin: DEAD, face: { mood: 'glad', bold: 1.8 }, hair: { style: n === 'w' ? 'long' : 'short', color: 0x4a3530 }, top: shroud, skirt: { color: LINEN, len: 40, folds: 5 }, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare' } }); }
 
