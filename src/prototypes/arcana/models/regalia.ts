@@ -342,11 +342,17 @@ function chain(o: V3, aim: P2, bend: readonly number[], len: readonly number[], 
     return b;
   });
 }
-/** Distance to a bone: eight flat sides, tapering, rounded at the ends. */
-function boneAt(b: Bone, p: V3): number {
-  const q = add(p, b.o, -1), X = Math.abs(dot(q, b.x)), Y = dot(q, b.y), Z = Math.abs(dot(q, b.z)), t = Math.max(0, Math.min(1, Y / b.l)), w = b.w0 + (b.w1 - b.w0) * t, h = b.h0 + (b.h1 - b.h0) * t;
+/** Distance to a bone: eight flat sides, tapering, rounded at the ends. Asked millions of times, so it makes no arrays. */
+function boneAt(b: Bone, x: number, y: number, z: number): number {
+  const dx = x - b.o[0], dy = y - b.o[1], dz = z - b.o[2], X = Math.abs(dx * b.x[0] + dy * b.x[1] + dz * b.x[2]), Y = dx * b.y[0] + dy * b.y[1] + dz * b.y[2], Z = Math.abs(dx * b.z[0] + dy * b.z[1] + dz * b.z[2]), t = Math.max(0, Math.min(1, Y / b.l)), w = b.w0 + (b.w1 - b.w0) * t, h = b.h0 + (b.h1 - b.h0) * t;
   const s = Math.max(X - w, Z - h, (X + Z) * 0.7071 - (w + h) * 0.7071 * 0.78), e = Y < 0 ? -Y : Y - b.l;
-  return e <= 0 ? s : Math.hypot(Math.max(s + b.cap, 0), e) - b.cap;
+  if (e <= 0) return s;
+  const q = Math.max(s + b.cap, 0); return Math.sqrt(q * q + e * e) - b.cap;
+}
+/** A ball round some bones, to leave them out when they cannot matter: a number surely less than their distance. */
+function ballOf(bones: readonly Bone[]): (x: number, y: number, z: number) => number {
+  const P = bones.flatMap((b) => [b.o, add(b.o, b.y, b.l)]), c = [0, 1, 2].map((i) => (Math.min(...P.map((p) => p[i])) + Math.max(...P.map((p) => p[i]))) / 2), R = Math.max(...bones.flatMap((b) => [b.o, add(b.o, b.y, b.l)].map((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) + Math.hypot(Math.max(b.w0, b.w1), Math.max(b.h0, b.h1)))));
+  return (x, y, z) => { const X = x - c[0], Y = y - c[1], Z = z - c[2]; return (Math.sqrt(X * X + Y * Y + Z * Z) - R) * 0.7; };
 }
 export type HandPose = 'grip' | 'palm' | 'offer';
 /** The same through given points, `pad` = the way its soft side faces. */
@@ -360,7 +366,7 @@ function rod(p: readonly V3[], pad: V3, w: readonly number[], deep: number, tip 
 const HANDS: Record<HandPose | 'over', { f: readonly (readonly number[])[]; thumb: readonly V3[]; pad: V3; hold: V3 }> = {
   grip: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[13, 12, 5], [29, 25, 12.5], [43, 32.5, 17.6], [55.5, 35, 18.6]], pad: [0, 0.7, -0.7], hold: [2, 53, 17] },
   over: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[12, 12, 4], [19, 33, 20], [15, 54, 38], [0, 65, 46]], pad: [0, 0, -1], hold: [1, 53, 17] },
-  palm: { f: [[9, 17, 9, 6], [2, 9, 13, 9], [-5, 3, 16, 12], [-13, -2, 17, 13]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
+  palm: { f: [[9, 19, 9, 6], [2, 10, 12, 8], [-5, 1, 14, 11], [-13, -7, 14, 12]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
   offer: { f: [[4, 22, 30, 18], [0, 26, 30, 18], [-3, 30, 30, 18], [-8, 34, 32, 18]], thumb: [[13, 12, 6], [28, 33, 13], [27, 57, 20], [17.5, 76, 23]], pad: [-1, 0, 0], hold: [2, 44, 9] },
 };
 const FINGERS = { o: [[20, 62, 0], [6.8, 66, -0.8], [-6.8, 63.5, -0.4], [-19.2, 57, 1]] as V3[], len: [[32, 20, 14], [35, 23, 15], [32, 21, 15], [24, 15, 13]], w: [[6.9, 6.1, 5.4, 4.2], [7.1, 6.3, 5.6, 4.3], [6.8, 6.0, 5.3, 4.1], [6.0, 5.2, 4.6, 3.7]] };
@@ -390,25 +396,30 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
     flat([-10, -6, 0.5], [-19, 42, 3], 10, 7.8, 10, 7.4, 5), flat([0, -4, 2.8], [1, 50, 2.6], 15, 22, 8.4, 7, 4), flat([11, 10, 5], [17, 38, 4], 10, 9, 8, 7, 6),  thumbs[0],
     flat([0, -50, -1], [0, 18, -1], 17, 17, 13, 10, 2),
   ];
-  let kx = NaN, ky = NaN, kz = NaN, last = 0, mark = 0;
+  const groups = [...fingers, thumbs.slice(1)], near0 = palm.map((m) => ballOf([m])), near1 = groups.map((f) => ballOf(f));
+  let kx = NaN, ky = NaN, kz = NaN, last = 0, body = 0, a = 0, b = 0, who = 0, joint = 0;
   const probe = (x: number, y: number, z: number): number => {
     if (x === kx && y === ky && z === kz) return last;
     kx = x; ky = y; kz = z;
-    const p: V3 = [x, y, z];
-    let body = 1e9, near = 1e9, a = 1e9, b = 1e9, who = -1, joint = 0;
-    for (const m of palm) body = melt(body, boneAt(m, p), 11);
-    const groups = [...fingers, thumbs.slice(1)];
+    let near = 1e9; body = a = b = 1e9; who = -1; joint = 0;
+    for (let i = 0; i < palm.length; i++) if (near0[i](x, y, z) < body + 11) body = melt(body, boneAt(palm[i], x, y, z), 11);
     groups.forEach((f, i) => {
-      if (Math.hypot(...add(p, f[1].o, -1)) > 62) return;
+      if (near1[i](x, y, z) > Math.min(a, body) + 7) return;
       let d = 1e9, j = 0, min = 1e9;
-      f.forEach((m, n) => { const e = boneAt(m, p); if (n === 0) near = Math.min(near, e); if (e < min) { min = e; j = n; } d = melt(d, e, 3); });
+      f.forEach((m, n) => { const e = boneAt(m, x, y, z); if (n === 0) near = Math.min(near, e); if (e < min) { min = e; j = n; } d = melt(d, e, 3); });
       if (d < a) { b = a; a = d; who = i; joint = j; } else b = Math.min(b, d);
     });
     last = Math.min(melt(body, near, 6), a);
-    // Marks: 1 a line, 2 a nail.
-    mark = 0;
-    if (a < 1.2 && b - a < 1.3 * ink) mark = 1;
-    if (a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
+    return last;
+  };
+  /** What is drawn here: 0 nothing, 1 a line, 2 a nail. */
+  const markAt = (x: number, y: number, z: number): number => {
+    probe(x, y, z);
+    const p: V3 = [x, y, z];
+    let mark = 0;
+    const free = pose !== 'palm' || y > 64;
+    if (free && a < 1.2 && b - a < (pose === 'palm' ? 1.9 : 1.3) * ink) mark = 1;
+    if (free && a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
     // The line of life, from under the forefinger round the ball of the thumb.
     if (pose === 'grip' && a > 3 && z > 2 && x < 24 && y < 46 && Math.abs(Math.hypot(x - 27, y - 14) - 27) < 0.6 * ink && y > 10) mark = 1;
     // Smith's few strokes on the back of the fist: between the knuckles, along the thumb, one crease at the wrist.
@@ -422,9 +433,11 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
         if (e < 0) mark = e > -1 * ink ? 1 : 2;
       }
     }
-    return last;
+    return mark;
   };
-  return { probe, mark: (x: number, y: number, z: number) => { probe(x, y, z); return mark; }, hold: P.hold };
+  // The box it all fits in; the arm is cut off straight at −40.
+  const ends = [...palm, ...groups.flat()].flatMap((m) => [[m.o, Math.max(m.w0, m.h0)], [add(m.o, m.y, m.l), Math.max(m.w1, m.h1)]] as [V3, number][]), side = (s: number) => [0, 1, 2].map((i) => s * Math.max(...ends.map(([p, r]) => s * p[i] + r)) + s);
+  return { probe, mark: markAt, box: [...side(-1).map((v, i) => (i === 1 ? -40 : v)), ...side(1)], hold: P.hold };
 }
 /**
  * The great hand of the aces. Origin = the thing it holds: the axis of the shaft (grip), the middle of the palm (palm), where the
@@ -432,13 +445,13 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
  */
 export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
   const { pose = 'grip', from = pose === 'offer' ? 'left' : 'right', thumb = 'up', skin = 0xf6f0e6, line = 0x4a3148, rays = true, cuff = false, res = 1.6, ...node } = o;
-  const up = pose === 'grip', { probe, mark, hold } = handForm(pose, thumb, Math.max(up ? 1 : 1.5, 0.5 / (o.scale ?? 1))), left = from === 'left';
+  const up = pose === 'grip', { probe, mark, box, hold } = handForm(pose, thumb, Math.max(up ? 1 : 1.5, 0.5 / (o.scale ?? 1))), left = from === 'left';
   // A fist seen from the back turns its knuckles a little to us.
   const yaw = left ? (up ? 146 : 180) : 0, C = Math.cos(yaw / 57.29578), S = Math.sin(yaw / 57.29578);
   k.pivot(n, { shade: 0.62, ...node });
   k.pivot(`${n}.side`, { parent: n, rot: [0, yaw, 0] });
   const seat: NodeOpts = { parent: `${n}.side`, rot: up ? [0, 0, 90] : [-90, 0, 90], at: up ? [hold[1], -hold[0], -hold[2]] : [hold[1], -hold[2], hold[0]] };
-  k.clay(`${n}.skin`, { ...seat, ...(node.shadow === false ? { shadow: false } : {}), res, soft: 4, turn: 0.16 }, (c) => c.shape([-44, -40, -26, 80, 146, 72], probe, (x, y, z) => [skin, line, mix(skin, 0xe9b9a6, 0.3)][mark(x, y, z)]));
+  k.clay(`${n}.skin`, { ...seat, ...(node.shadow === false ? { shadow: false } : {}), res, soft: 4, turn: 0.16 }, (c) => c.shape(box, probe, (x, y, z) => [skin, line, mix(skin, 0xe9b9a6, 0.3)][mark(x, y, z)]));
   // A turned-back cuff with a gold hem; the cloud closes round its open end.
   if (cuff) k.clay(`${n}.cuff`, { ...seat, res: 2, turn: 0 }, (c) => {
     const hem = [[-46, 24.5, 20.5, 0, -1], [-27, 21.5, 17.5, 0, -1]];

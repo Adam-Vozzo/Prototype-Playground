@@ -62,6 +62,8 @@ function big(c: Clay, p: V3, t: V3, m: V3, s: number, col: number, i: number): v
 // ---- the coins, in the order he counts them: x, y, depth in front of the leaves
 const COINS: V3[] = ([[-79, 213], [-45.6, 154], [-77.5, 113], [-19.4, 103.6], [-30, 63.5], [-82.5, 36.8]] as const).map(([x, y]) => at(x, y, Math.max(...[[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]].map(([a, b]) => front(VINE, x + a, y + b)[0]), y < 40 ? 48 : -99) + 9)).concat([at(44.7, 28.8, 70)]);
 const R = 19;
+/** When his eyes reach each of them. */
+const COUNT = [0.2, 0.3, 0.37, 0.44, 0.51, 0.58, 0.68];
 
 // ---- the man
 const SIZE = 2.5, TOP = at(23, 242, 68), CHIN: V3 = at(9, 259, 62);
@@ -172,12 +174,12 @@ export default defineScene({
     const shut = [0.075, 0.148, 0.615, 0.84, 0.965].some((a) => Math.abs(t - a) < 0.008); r.show('m.blink', shut); r.show('m.face', !shut); look(r, 'm', t > 0.62 && t < 0.76 ? 0 : -1, shut);
     // Each coin turns and flashes when his eyes reach it.
     let hot = -1;
-    [0.2, 0.3, 0.37, 0.44, 0.51, 0.58, 0.68].forEach((a, i) => { const s = clamp((t - a) / 0.07), on = Math.sin(Math.PI * s); if (s > 0.1 && s < 0.9) hot = i; r.turn(`c${i}`, 0, (i % 2 ? -1 : 1) * 34 * Math.sin(2 * Math.PI * s) + 3 * wave(t, 2, i * 0.17), 0); r.scale(`c${i}`, 1 + 0.07 * on); });
+    COUNT.forEach((a, i) => { const s = clamp((t - a) / 0.07), on = Math.sin(Math.PI * s); if (s > 0.1 && s < 0.9) hot = i; r.turn(`c${i}`, 0, (i % 2 ? -1 : 1) * 34 * Math.sin(2 * Math.PI * s) + 3 * wave(t, 2, i * 0.17), 0); r.scale(`c${i}`, 1 + 0.07 * on); });
     r.show('spark', hot >= 0);
     if (hot >= 0) { const [x, y, z] = COINS[hot], o = COINS[0]; r.move('spark', x - o[0] + 12, y - o[1] + 12, z - o[2] + 8); r.turn('spark', 0, 0, 45 * (Math.floor(t * DRAWINGS) % 2)); }
     flutter(r, 'fly', t, { n: 3, beats: 60, drift: 16 });
     for (let i = 0; i < 4; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'crickets', gain: 0.4 }, { type: 'breeze', gain: 0.45 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'coin', gain: 0.14, every: 6 }, { type: 'creak', gain: 0.12, every: 12 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'crickets', gain: 0.4 }, { type: 'breeze', gain: 0.45 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'coin', gain: 0.3, at: COUNT.map((a) => a + 0.008) }, { type: 'sigh', gain: 0.2, at: 0.79 }, { type: 'creak', gain: 0.12, at: 0.87 }] },
 });

@@ -127,5 +127,5 @@ export default defineScene({
     r.turn('w.head', -5 * Math.abs(twist) + 0.8 * breath - 9 * hear, -13 * twist + 30 * hear, 3 * twist - 7 * hear);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -8 * hear);
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [] },
+  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [{ type: 'creak', gain: 0.12, at: [0.2, 0.36] }, { type: 'sigh', gain: 0.14, at: 0.5 }] },
 });

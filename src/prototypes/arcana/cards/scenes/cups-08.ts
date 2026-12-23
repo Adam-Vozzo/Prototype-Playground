@@ -169,5 +169,5 @@ export default defineScene({
     r.show('awake', awake); r.show('asleep', !awake);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -14 * look);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.6, layers: [{ type: 'night', gain: 0.45 }, { type: 'sea', gain: 0.3, rate: 0.6 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'footstep', gain: 0.3, every: 7 }, { type: 'owl', gain: 0.2, every: 17 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.6, layers: [{ type: 'night', gain: 0.45 }, { type: 'sea', gain: 0.3, rate: 0.6 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'footstep', gain: 0.35, at: [0.39, 0.83, 0.92] }, { type: 'owl', gain: 0.2, every: 17 }] },
 });
