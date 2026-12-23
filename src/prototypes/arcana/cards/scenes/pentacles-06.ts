@@ -64,7 +64,7 @@ const M: Place = { at: at(13, 31, 0), rot: [0, -14, 0], scale: 2.04 }, FINGERS =
 const give = (rub: number, toss: number, turn: number, nod: number, breath: number): Pose => {
   let p: Pose = { hips: [0, 0, 0], body: [6 + 0.8 * breath, -2, 1], head: [nod, turn, 3], legR: [-4, 6, -3], shinR: [6, 0, 0], footR: [0, -30, 0], legL: [3, 0, 4], shinL: [4, 0, 0] };
   const w = mixV(at(-43, 164, 30), at(-39, 184, 42), toss);
-  p = offer(p, M, 'handR', [w[0], w[1] - 1.6 * rub, w[2]], { fingers: [lerp(-0.72, -0.35, toss), lerp(-0.66, 0.75, toss), 0.25], palm: [lerp(0.15, 0.55, toss), lerp(-0.5, 0.4, toss), 0.8], bend: [-0.4, -1, -0.5] });
+  p = offer(p, M, 'handR', [w[0], w[1] - 0.8 * rub, w[2]], { fingers: [lerp(-0.62, -0.35, toss), lerp(-0.76, 0.75, toss), lerp(0.12, 0.25, toss)], palm: [lerp(0.78, 0.55, toss), lerp(-0.6, 0.4, toss), lerp(-0.05, 0.8, toss)], bend: [-0.4, -1, -0.5] });
   return reach(p, M, 'handL', [HOLD[0], HOLD[1] + breath, HOLD[2]], { grip: [0.15, 1, 0.1], bend: [0.6, -1, -0.1] });
 };
 /** Puts a man so that his face is where the card has it. */
@@ -145,6 +145,14 @@ export default defineScene({
     });
     k.clay('back', { group: 'm.back', res: 1, turn: 0.2 }, (c) => c.sheet(facet((u, v) => at(lerp(46, line([[0, 57], [0.3, 69], [0.75, 70], [1, 56]], v), u), lerp(222, 140, v), -9 + 3 * Math.sin(u * 9)), 6, 5), 1.2, (u) => (Math.floor(u * 6) % 3 === 1 ? 0xa92f2c : RED)));
     for (const q of ['L', 'R'] as const) k.clay(`cuff${q}`, { parent: `m.fore${q}`, group: `m.arm${q}`, res: 2.4, soft: 0.5 }, (c) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.2832; c.ball(Math.sin(a) * 2.3, -14.6 + 0.5 * (i % 2), Math.cos(a) * 2.5, 1.7, i % 3 ? 0xf6f0ec : 0xdcd2d6); } });
+    // The hand that gives: thumb and two fingers down, the others drawn in.
+    k.clay('pinch', { parent: 'm.handR', group: 'm.armR', res: 3.4, soft: 0.45 }, (c) => {
+      const F = SKIN.fair, seam = (p: readonly V3[]) => c.tube([...p], p.map(() => 0.22), 0x9a5a48);
+      c.soft(0.7, () => { c.ball(-0.2, -2.4, 0, [1.8, 3.2, 2.7], F); c.tube([[-0.7, -4.4, 1.5], [-1, -7.4, 1.6], [0.7, -10.2, 1.7]], [1.25, 1.1, 0.75], F); c.tube([[-0.7, -4.6, -0.1], [-1.5, -7.8, 0], [-0.2, -10.6, 0.5]], [1.25, 1.1, 0.75], F); c.tube([[-0.5, -4.6, -1.5], [-1.2, -7.4, -1.4], [0.8, -8.6, -1], [1.7, -6.8, -0.8]], [1.15, 1.05, 0.9, 0.7], F); c.tube([[-0.4, -4.2, -2.5], [-0.8, -6.4, -2.5], [1.2, -6.8, -2.1], [1.6, -5.2, -1.9]], [0.95, 0.9, 0.8, 0.6], F); });
+      seam([[-1.8, -5, 0.9], [-2.2, -7.6, 1], [-0.7, -10.2, 1.4]]); seam([[-1.8, -5, -0.8], [-2.5, -7.6, -0.7], [-0.8, -8.8, -0.4]]); seam([[1.6, -3.4, 1.6], [1, -5.4, 2.5], [0.5, -6.6, 2.7]]);
+    });
+    k.clay('thumb', { parent: 'm.handR', at: [0.9, -1.8, 2.1], group: 'm.armR', res: 3.4, soft: 0.45 }, (c) => c.tube([[-0.4, 0.4, -0.6], [0.9, -3, 0.5], [0.9, -5.8, 0.3], [0.5, -8, -0.2]], [1.45, 1.25, 1.1, 0.75], SKIN.fair));
+    k.lamp({ at: at(34, 250, 86), color: 0xffe9d0, radius: 62, power: 0.4 });
     // The hood wound round his head, and what is left of it round his neck and down the front.
     const rib = (x: number, y: number, z: number) => (Math.floor((Math.atan2(x, z) / 6.2832 + 0.5) * 22 + y * 0.06) % 2 ? WINE : 0x5c1828);
     k.clay('hair', { parent: 'm.skull', group: 'm.hair', res: 3, soft: 0.4 }, (c) => { c.ball(0, 11.6, -2.4, [6.2, 6.4, 6.2], 0x2c1a24); for (let i = 0; i < 11; i++) { const a = lerp(-1.5, 1.5, i / 10); c.limb([Math.sin(a) * 5.4, 16, Math.cos(a) * 6 - 0.4], [Math.sin(a + 0.12) * 5.9, 12.6 - 3 * Math.abs(a) ** 1.6, Math.cos(a) * 6.7 - 0.6], 1.2, 0.5, i % 3 ? 0x2c1a24 : 0x4a2c34); } });
@@ -220,6 +228,9 @@ export default defineScene({
     strike(r, 'm', REST_M, give(rub, toss, turn, nod, breath));
     // Every coin the one man gets pulls the scales his way; the last sets them right.
     const tip = -9 * (falls.reduce((s, u) => s + settle(since(t, 0) > 0.88 || t < TOSS + FLIGHT ? clamp((u - FALL) / 0.12) * (u < 0.6 ? 1 : 0) : 1), 0) / 3) * (t < 0.88 && t > TOSS + FLIGHT ? 1 - settle((t - TOSS - FLIGHT) / 0.3, 3) : 1);
+    const flung = toss > 0.35; r.show('pinch', !flung); r.show('thumb', !flung); r.show('m.handR.s', flung); r.turn('thumb', 0, 0, 20 * Math.min(1, rub) + 16 * Math.max(0, toss));
+    // Toward the man in blue his face would lie in the shade of the hood.
+    r.lamp(0, clamp((turn + 6) / 28));
     r.move('hold', 0, breath, 0); weigh(r, 'scales', tip, 1.5 * wave(t, 4));
     // The man in ochre.
     const chase = falls.map((u) => (u < FALL ? u / FALL : -1)).reduce((a, b) => Math.max(a, b), -1), dip = falls.reduce((s, u) => s + (u > FALL && u < FALL + 0.045 ? Math.sin(((u - FALL) / 0.045) * Math.PI) : 0), 0);
