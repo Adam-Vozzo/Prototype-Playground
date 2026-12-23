@@ -194,7 +194,8 @@ const MAKE = {
     for (let i = 0; i < 5; i++) face(c, W, i * 72, 1.6, 0.25, () => {
       // A butterfly: two upper wings, two small ones below, red between.
       polish(() => { for (const s of [1, -1]) { lobe(s, 1.15, 1.95, 7.4, 17, 0, g); lobe(s, 1.6, 1.4, 4, 62, 0.25, g); } });
-      for (const s of [1, -1]) { c.at([s * 1.15, 0, 0.1], [0, 0, -s * 17], () => { stroke(c, [-0.95, 5], [0, 5.7], 0.2, 0.45, 0.02, BRONZE); stroke(c, [0, 5.7], [0.95, 5], 0.45, 0.2, 0.02, BRONZE); }); stroke(c, [s * 0.2, 5], [s * 1, 8.4], 0.3, 0.22, 0.3, DARK); }
+      c.limb([0, 1.2, -0.1], [0, 5.4, 0.1], 0.5, 0.5, DARK);
+      for (const s of [1, -1]) { c.at([s * 1.15, 0, 0.1], [0, 0, -s * 17], () => { stroke(c, [-0.95, 5], [0, 5.7], 0.2, 0.45, 0.02, BRONZE); stroke(c, [0, 5.7], [0.95, 5], 0.45, 0.2, 0.02, BRONZE); }); c.limb([s * 0.35, 5, 0.2], [s * 0.8, 7.7, 0.2], 0.44, 0.44, DARK); }
       cutout(c, [[0.4, 0, 0], [1.9, -0.95, 0.95], [3.6, 0, 0]], 0.36, RED);
     });
   },

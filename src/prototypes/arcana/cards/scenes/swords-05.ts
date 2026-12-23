@@ -53,8 +53,8 @@ WEEP = { ...WEEP, armL: [-64, 0, -14], foreL: [-96, 0, 0], armR: [-64, 0, 14], f
  */
 const AWAY: V3 = [Math.sin((P1.rot![1] * Math.PI) / 180), 0, Math.cos((P1.rot![1] * Math.PI) / 180)], STEP = 27;
 const FEET = {
-  L: [[0, 0, 0], [0.03, 0, 0], [0.075, 1, 0], [0.145, 1, 0], [0.19, 2, 0], [0.56, 2, 0], [0.585, 2, 90], [0.62, 2, 90], [0.645, 2, 180], [0.68, 2, 180], [0.72, 1, 180], [0.785, 1, 180], [0.825, 0, 180], [0.9, 0, 180], [0.922, 0, 270], [0.95, 0, 270], [0.972, 0, 360], [1, 0, 360]],
-  R: [[0, 0, 0], [0.09, 0, 0], [0.135, 2, 0], [0.59, 2, 0], [0.615, 2, 90], [0.65, 2, 90], [0.675, 2, 180], [0.735, 2, 180], [0.775, 0, 180], [0.926, 0, 180], [0.946, 0, 270], [0.976, 0, 270], [0.996, 0, 360], [1, 0, 360]],
+  L: [[0, 0, 0], [0.03, 0, 0], [0.075, 1, 0], [0.145, 1, 0], [0.19, 2, 0], [0.56, 2, 0], [0.585, 2, 90], [0.62, 2, 90], [0.645, 2, 180], [0.68, 2, 180], [0.72, 1, 180], [0.785, 1, 180], [0.825, 0, 180], [0.876, 0, 180], [0.9, 0, 270], [0.924, 0, 270], [0.948, 0, 360], [1, 0, 360]],
+  R: [[0, 0, 0], [0.09, 0, 0], [0.135, 2, 0], [0.59, 2, 0], [0.615, 2, 90], [0.65, 2, 90], [0.675, 2, 180], [0.735, 2, 180], [0.775, 0, 180], [0.9, 0, 180], [0.924, 0, 270], [0.948, 0, 270], [0.97, 0, 360], [1, 0, 360]],
 } as const;
 const footAt = (s: 'L' | 'R', t: number): { go: number; yaw: number; up: number } => {
   const F = FEET[s]; let i = F.length - 2; while (i > 0 && F[i][0] > t) i--;
@@ -137,8 +137,8 @@ export default defineScene({
     // The skirt of the jerkin, belted, and all of it blown to his left.
     k.clay('belt', { parent: 'v.hips', group: 'v', res: 1.8 }, (c) => c.plate([[3.4, 9.2, 7.4], [6.4, 9, 7.3]], 0x5b3a2a, { n: 10 }));
     k.clay('jerkin', { parent: 'v.hips', group: 'v', res: 1.5, turn: 0.3, wave: { from: [0, 2, 0], along: [0, -32, 0], amp: [3, 0.6, 1.8], cycles: 7, waves: 0.8 } }, (c) => c.sheet(facet((u, v) => {
-      const i = Math.round(u * 28) % 28, a = (i / 28) * 6.2832, out = i & 1 ? 1 : -1, lee = Math.max(0, Math.sin(a + 0.25)), f = 1 + out * (0.03 + 0.11 * v) * (0.75 + 0.45 * Math.sin(i * 2.3)), puff = Math.sin(Math.min(1, v * 1.15) * 2.4);
-      return [Math.sin(a) * (8.8 + 6.2 * puff) * f + 4 * v * v + lee * (7 * v + 5 * v * v), 5.4 - (32.5 - 5 * lee * v) * v - (i % 3 ? 0 : 1.2 * v), Math.cos(a) * (7.2 + 4.6 * puff) * f];
+      const i = Math.round(u * 28) % 28, a = (i / 28) * 6.2832, out = i & 1 ? 1 : -1, lee = Math.max(0, Math.sin(a + 0.25)), f = 1 + out * (0.03 + 0.11 * v) * (0.75 + 0.45 * Math.sin(i * 2.3)), puff = Math.sin(Math.min(1, v * 1.15) * 2.4), over = 6.5 * v * v * Math.max(0, Math.cos(a - 0.6)) ** 3, hug = 8 * Math.min(v, 0.75) * Math.max(0, Math.cos(a + 1.15)) ** 2;
+      return [Math.sin(a) * (8.8 + 6.2 * puff) * f + 4 * v * v + lee * (7 * v + 5 * v * v) + over * 0.3 - hug * 0.9, 5.4 - (32.5 - 5 * lee * v) * v - (i % 3 ? 0 : 1.2 * v), Math.cos(a) * (7.2 + 4.6 * puff) * f + over + hug * 0.45];
     }, 28, 5), 1.2, (u, v, side) => { const w = u * 14 + 0.6 * v, q = w - Math.floor(w); return side > 0 || (Math.abs(q - 0.5) < 0.085 * Math.min(1, v * 7) && v > 0.03 + 0.24 * hash(Math.floor(w), 3) && v < 0.7 + 0.26 * hash(Math.floor(w), 5)) ? DEEP : v > 0.965 || (Math.abs(q - 0.06) < 0.05 && v > 0.52 && v < 0.98) ? MOSS : GREEN; }));
     for (const s of ['L', 'R'] as const) k.clay(`fold${s}`, { parent: `v.shin${s}`, group: 'v', res: 1.8 }, (c) => c.plate([[-13.6, 5.6, 6, 0, -0.6], [-9.4, 5.2, 5.6, 0, -0.6]], (_x, y) => (y < -13 ? 0x7c4a2c : 0xcf9250), { n: 9 }));
     for (const s of ['L', 'R'] as const) {
@@ -170,7 +170,7 @@ export default defineScene({
     }
 
     // The beaten. One trails his cloak; the other hides his face.
-    person(k, 'a', BOWED, { ...P1, skin: SKIN.warm, hair: { style: 'locks', color: 0x2c2230, light: 0x4a3a44, len: 1.1 }, top: { color: 0xe2b548, sleeves: 'wide', drop: 0.1, sleeve: 0x7a9a4a, neck: 'round', belt: 0x4a2c28 }, skirt: { color: 0xd89a3c, len: 33, pleats: 10, flare: 1.2, hem: [-3, 0] }, legs: { color: SKIN.warm, shoe: 'boot', shoeColor: 0xa86a38 }, hands: { L: 'fist', R: 'fist' } });
+    person(k, 'a', BOWED, { ...P1, skin: SKIN.warm, hair: { style: 'locks', color: 0x2c2230, light: 0x4a3a44, len: 1.1 }, top: { color: 0xe2b548, sleeves: 'wide', drop: 0.1, sleeve: 0x7a9a4a, neck: 'round', belt: 0x4a2c28 }, skirt: { color: 0xd89a3c, len: 33, pleats: 10, flare: 1.2, hem: [-3, 0] }, legs: { color: 0xd89a3c, shoe: 'boot', shoeColor: 0xa86a38 }, hands: { L: 'fist', R: 'fist' } });
     k.clay('trail', { parent: 'a.body', group: 'trail', res: 1.4, turn: 0.2, wave: { from: [-8, 26, -6], along: [-8, -52, 0], amp: [3.4, 0, 2.6], cycles: 7, waves: 0.9 } }, (c) => c.sheet(facet((u, v) => {
       const i = Math.round(u * 8), e = i / 8;
       return [-4 - 9.5 * e - 7 * v * v - 3 * v * e + (i & 1 ? 0.8 : -0.8), 35 - 5.5 * e * e - (v * (58 - 15 * e)), -7.4 - 3 * Math.sin(e * 2.6) * (1 - v * 0.4) + (i & 1 ? 1.5 : -1.5) * (0.4 + v)];
@@ -194,7 +194,7 @@ export default defineScene({
 
     // By the water.
     const start = smooth(0.348, 0.362, t) * smooth(0.47, 0.4, t);
-    const go = walking(t), [stoop, look2, hand] = keys(t, [[0, 0, 0, 0], [0.54, 0, 0, 0], [0.58, -5, 34, 0], [0.68, 0, 0, 0], [0.83, 4, 0, 0], [0.86, 13, 0, 1], [0.875, 13, 0, 1], [0.895, 0, -20, 0], [0.94, 2, 0, 0]]);
+    const go = walking(t), [stoop, look2, hand] = keys(t, [[0, 0, 0, 0], [0.54, 0, 0, 0], [0.58, -5, 34, 0], [0.68, 0, 0, 0], [0.82, 4, 0, 0], [0.845, 13, 0, 1], [0.86, 13, 0, 1], [0.88, 0, -20, 0], [0.93, 0, 0, 0]]);
     strike(r, 'a', BOWED, go.pose); r.move('a', go.move[0], go.move[1] - 2.4 * start, go.move[2]); r.turn('a', 0, go.yaw, 0);
     r.turn('a.body', 9 * start + stoop + 1.5 * wave(t, 3), 2 * wave(t, 2), 1.4 * gust); r.turn('a.head', 8 * start + 2 * wave(t, 3, 0.1), 5 * wave(t, 1, 0.2) + look2, 0); r.turn('a.armR', -26 * hand, 0, 0); r.turn('a.foreR', 24 * hand, 0, 0);
     r.turn('b.body', 8 * start + 1.3 * wave(t, 21) + 2 * wave(t, 2), 0, 1.2 * gust); r.turn('b.head', 6 * start + 1.5 * wave(t, 21, 0.2), 0, 0); r.move('b', 0, -1.6 * start, 0);
@@ -203,5 +203,5 @@ export default defineScene({
     BELTS.forEach((b, j) => r.move(`belt${j}`, ((760 - b.z) / 760) * b.run * ((b.laps * t) % 1), 0, 0));
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -6 * us);
   },
-  audio: { root: 'E3', scale: 'phrygian', space: 0.4, layers: [{ type: 'gale', gain: 0.34 }, { type: 'sea', gain: 0.16 }, { type: 'cloth', gain: 0.14 }, { type: 'drone', gain: 0.12, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.14, at: 0.27 }, { type: 'thud', gain: 0.3, at: 0.345 }, { type: 'laugh', gain: 0.1, at: 0.43 }, { type: 'crow', gain: 0.16, every: 11 }] },
+  audio: { root: 'E3', scale: 'phrygian', space: 0.4, layers: [{ type: 'gale', gain: 0.34 }, { type: 'sea', gain: 0.16 }, { type: 'cloth', gain: 0.14 }, { type: 'drone', gain: 0.12, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.14, at: 0.27 }, { type: 'thud', gain: 0.3, at: 0.345 }, { type: 'laugh', gain: 0.1, at: 0.43 }, { type: 'footstep', gain: 0.07, at: [0.07, 0.13, 0.185, 0.715, 0.77, 0.82] }, { type: 'crow', gain: 0.16, every: 11 }] },
 });
