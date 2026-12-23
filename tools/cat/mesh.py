@@ -100,6 +100,8 @@ def body(fl):
     nose = f'((abs(x0)<1.0) && (z0>{H[2]+1.75}) && (y0<{H[1]-.75}))'
     lips = f'((abs(x0)<1.9) && (z0>{H[2]+.2}) && (y0<{H[1]-1.9}))'
     fine = f'({eyes}||{nose}||{lips})'
+    b = an.ear_frame(1)[0] - an.ear_frame(1)[2] * .6
+    ears = f'(((abs(x0)-{b[0]})^2+(y0-{b[1]})^2+(z0-{b[2]})^2)<4.4)'
     def go(cond, t, it):
         ms.compute_selection_by_condition_per_face(condselect=cond)
         ms.meshing_isotropic_explicit_remeshing(iterations=it, targetlen=L(t), selectedonly=True, checksurfdist=False, featuredeg=180)
@@ -111,6 +113,7 @@ def body(fl):
     go(f'({head}) && (({face})==0)', 0.42, 5)
     go(f'({paws})', 0.27, 4)
     go(f'({face}) && (({fine})==0)', 0.21, 4)
+    go(ears, 0.17, 4)
     go(fine, 0.12, 5)
     m = ms.current_mesh()
     V, F = m.vertex_matrix(), m.face_matrix()
@@ -189,45 +192,73 @@ def compact(V, F, keep):
     return V[used], m[F], used
 
 
-def ear(s, folded=0.0, na=15, nt=13, scale=1.0, round_=0.0):
-    """A cupped triangle: front (inner) and back sheets sharing their rim. Returns V, F, t, across, inner."""
-    base = HEAD + A([s * 2.45, 1.40, -3.0])
-    up = A([s * 0.44, 1.0, -0.06]); up /= np.linalg.norm(up)
-    fw = A([s * 0.42, 0.06, 1.0]); fw -= up * (fw @ up); fw /= np.linalg.norm(fw)
-    rt = np.cross(up, fw)                          # towards the cat's left
-    H, W, th = 4.55 * scale, 2.35, 0.11
-    pts, tt, aa, inn = [], [], [], []
+def ear(s, fl, folded=0.0, face=1.0, na=17, nt=18):
+    """A cupped triangle: front (inner) and back sheets sharing their rim, rooted on the skull.
+    Its foot follows the head it stands on: the back flares out to lie flush with it, and the lining
+    runs down into the hollow. The same call for another breed's head gives matching vertices.
+    Returns V, F, height up the ear 0..1, across -1..1, inner 0..1."""
+    base, up, fw, rt = an.ear_frame(s, face)
+    H, W, th = 4.55, 2.35, 0.11
+    skull = fl.P[fl.P[:, 3] == 0]                  # the head before anything is carved out of it
+    crease = None                                  # height of the fold across the ear, once it's known where the foot is
     def surf(a, t, side):
         tip = np.clip(t, 0, 1)
-        w = W * (1 - tip ** 1.55) ** (0.74 - .25 * round_) * (1 + 0.10 * np.sin(np.pi * tip))
-        phi = np.radians(82 - 52 * tip)
-        rho = w / np.sin(phi) if w > 1e-6 else 0
+        w = W * (1 - tip ** 1.55) ** 0.74 * (1 + 0.10 * np.sin(np.pi * tip))
+        phi = np.radians(82 - 52 * tip); rho = w / np.sin(phi)
         x = rho * np.sin(a * phi)
         f = -rho * (np.cos(a * phi) - np.cos(phi)) * 0.92
-        edge = (1 - a * a) ** 0.5 * (1 - tip ** 6)
-        f += (1 if side else -1) * th * edge * (1 - .45 * tip)
-        y = H * tip - 0.55 * abs(a) ** 2 * (1 - tip) * 0.9
-        lean = -0.55 * tip ** 2 * scale + 0.25 * a * s * (1 - tip)
-        y, z = y, f + lean
-        if folded:                                 # crease near the base; the flap lies forwards like a cap
-            c, rb, th_ = 0.27 * H, 0.34, np.radians(112); k = max(0.0, y - c)
-            g = min(k / (rb * th_), 1.0) * th_; q = max(0.0, k - rb * th_) * .92
-            z *= 1 - .35 * min(k / 1.0, 1)
-            y, z = (min(y, c) + rb * np.sin(g) + q * np.cos(g) - z * np.sin(g), rb * (1 - np.cos(g)) + q * np.sin(g) + z * np.cos(g))
-        return base + rt * x + up * (y - 0.5) + fw * z
-    ts = np.linspace(0, 1, nt) ** 0.9; As = np.sin(np.linspace(-1, 1, na) * np.pi / 2)
-    idx = {}
-    for side in (0, 1):
-        for j, t in enumerate(ts):
-            for i, a in enumerate(As):
-                rim = i in (0, na - 1)
-                key = ('r', i, j) if rim else (side, i, j)
-                if j == nt - 1: key = 'tip'
-                if key in idx: continue
-                idx[key] = len(pts); pts.append(surf(a, t if j < nt - 1 else 1.0, side)); tt.append(t); aa.append(a); inn.append(0.5 if rim or key == 'tip' else float(side))
+        edge = np.maximum(1 - a * a, 0) ** 0.5 * (1 - tip ** 6)
+        f = f + (1 if side else -1) * th * edge * (1 - .45 * tip) - 0.55 * tip ** 2 + 0.25 * a * s * (1 - tip)
+        y = H * t - 0.55 * a ** 2 * (1 - tip) * 0.9
+        if crease is not None:                     # the flap lies forwards like a cap
+            c, rb, th_ = np.interp(a, As, crease), 0.34, np.radians(112); k = np.maximum(0.0, y - c)
+            g = np.minimum(k / (rb * th_), 1.0) * th_; q = np.maximum(0.0, k - rb * th_) * .92
+            f = f * (1 - .35 * np.minimum(k, 1))
+            y, f = np.minimum(y, c) + rb * np.sin(g) + q * np.cos(g) - f * np.sin(g), rb * (1 - np.cos(g)) + q * np.sin(g) + f * np.cos(g)
+        return base + rt * x[..., None] + up * (y - 0.5)[..., None] + fw * f[..., None]
+    u = np.linspace(0, 1, nt - 1); ts = .5 * u ** 1.25 + .5 * (1 - (1 - u) ** 1.4); As = np.sin(np.linspace(-1, 1, na) * np.pi / 2)
+    dist = lambda P, V: eval_points(P, fl.G, V)[:2]
+    def feet(side):
+        """Each column starts where it leaves the head, or is drawn in to meet it if it never touched."""
+        P = fl.P if side else skull
+        tt = np.linspace(-.12, .45, 115); foot = np.zeros(na); pull = np.zeros((na, 3))
+        for i, a in enumerate(As):
+            d, _ = dist(P if 0 < i < na - 1 else skull, surf(np.full(len(tt), a), tt, side))
+            under = np.where(d < 0)[0]
+            if len(under): foot[i] = tt[under[-1]]
+            else: p = surf(A([a]), A([0.]), side); pull[i] = (project(skull, fl.G, p, 8) - p)[0]
+        return foot, pull
+    def sheet(side, foot, pull):
+        t = foot + (1 - foot) * ts[:, None]
+        w = np.clip(1 - ts / .62, 0, 1) ** 2 * (1 + 2 * ts / .62)
+        return surf(np.broadcast_to(As, t.shape), t, side) + pull * w[:, None, None]
+    fb, ff = feet(0), feet(1)
+    if folded:                                     # it folds a little way above wherever it leaves the head
+        c = np.maximum(.27 * H, H * fb[0] - .5 * As ** 2 * (1 - fb[0]) + .45); c = np.convolve(np.pad(c, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
+        crease = c
+    back, front = sheet(0, *fb), sheet(1, *ff)
+    front[:, [0, -1]] = back[:, [0, -1]]; front[-1] = back[-1] = back[-1].mean(0)
+    # flare the foot of the back sheet into a fillet, tangent to the head where it ends
+    away = back[:, :] - (back[:, :1] + back[:, -1:]) / 2; away -= up * (away @ up)[..., None]
+    away[:, 0] = -rt; away[:, -1] = rt
+    _, g = dist(skull, back[0]); g /= np.linalg.norm(g, axis=1, keepdims=True)
+    o = away[1]; o = o - g * (o * g).sum(1, keepdims=True); o /= np.linalg.norm(o, axis=1, keepdims=True)
+    up_ = np.concatenate([[np.zeros(na)], np.cumsum(np.linalg.norm(np.diff(back, axis=0), axis=2), 0)])
+    rf = .62 * (.55 + .45 * np.sqrt(np.maximum(1 - As ** 2, 0)))
+    q = np.clip(rf - up_, 0, None); back = back + o[None] * (rf - np.sqrt(np.maximum(rf ** 2 - q ** 2, 0)))[..., None]
+    back[0] = project(skull, fl.G, back[0], 8) + g * .015
+    front[1:, [0, -1]] = back[1:, [0, -1]]; front[0, [0, -1]] = back[0, [0, -1]]
+    front[0, 1:-1] = project(fl.P, fl.G, front[0, 1:-1], 6)
+    # one more ring runs on just under the skin, so that where the ear ends it already lies like the head
+    hem = project(skull, fl.G, back[0] + o * .40, 8); _, h = dist(skull, hem); hem -= h / np.linalg.norm(h, axis=1, keepdims=True) * .16
+    back = np.concatenate([hem[None], back]); sunk = front[0] - up * .25 - fw * .1; sunk[[0, -1]] = hem[[0, -1]]
+    front = np.concatenate([sunk[None], front]); ts = np.concatenate([[0], ts])
+    V, tt, aa, inn, key = [], [], [], [], {}
     def at(side, i, j):
-        if j == nt - 1: return idx['tip']
-        return idx[('r', i, j)] if i in (0, na - 1) else idx[(side, i, j)]
+        k = 'tip' if j == nt - 1 else ('rim', i, j) if i in (0, na - 1) else (side, i, j)
+        if k not in key:
+            key[k] = len(V); V.append((front if side else back)[j, i]); tt.append(ts[j]); aa.append(As[i]); inn.append(float(side) if k[0] in (0, 1) else 0.5)
+        return key[k]
     F = []
     for side in (0, 1):
         for j in range(nt - 1):
@@ -235,10 +266,8 @@ def ear(s, folded=0.0, na=15, nt=13, scale=1.0, round_=0.0):
                 a, b, c, d = at(side, i, j), at(side, i + 1, j), at(side, i + 1, j + 1), at(side, i, j + 1)
                 for tri in ((a, b, c), (a, c, d)):
                     if len(set(tri)) == 3: F.append(tri if side else tri[::-1])
-    V = A(pts); F = A(F)
-    # make the inner sheet face forwards
-    N = normals(V, F); inn = A(inn)
-    if (N[inn == 1] @ fw).mean() < 0: F = F[:, ::-1]
+    V, F, inn = A(V), A(F), A(inn)
+    if (normals(V, F)[inn == 1] @ fw).mean() < 0: F = F[:, ::-1]
     return V, F, A(tt), A(aa), inn
 
 

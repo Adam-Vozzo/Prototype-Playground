@@ -30,6 +30,10 @@ export interface CatData extends Header {
   kind: Uint8Array;
   morph: Record<string, Float32Array>;
   ao: Record<string, Uint8Array>;
+  /** The rim of skin where each ear joins the head: ear vertex, then the three head vertices it lies on. */
+  foot: Uint16Array;
+  /** How far each takes on the head's shading, then the weight of each of the three. */
+  footWeights: Uint8Array;
   uv: Uint16Array;
   /** Texture-seam copies share one skinned vertex; weld maps each copy to it. */
   weld: Uint16Array;
@@ -66,6 +70,8 @@ export async function loadCat(url: string, signal: AbortSignal): Promise<CatData
     kind: get('kind') as Uint8Array,
     morph: named('morph_', real),
     ao: named('ao_', (k) => get(k) as Uint8Array),
+    foot: get('foot') as Uint16Array,
+    footWeights: get('footWeights') as Uint8Array,
     uv: get('uv') as Uint16Array,
     weld: get('weld') as Uint16Array,
     index: get('index') as Uint16Array,

@@ -89,7 +89,7 @@ def almond(V, s, reach=2.5):
 
 
 # Ids of the carved surfaces, read back as masks.
-CUT_MOUTH, CUT_NOSE, CUT_LIP = 3, 4, 5
+CUT_MOUTH, CUT_NOSE, CUT_LIP, CUT_EAR = 3, 4, 5, 6
 
 BREED_SHAPES = {
     # width of face / muzzle length / cheek fullness / body girth / leg girth / ear
@@ -97,6 +97,14 @@ BREED_SHAPES = {
     'cobby': dict(face=1.10, muzzle=0.62, cheek=1.32, girth=1.16, leg=1.20, neck=1.16, chin=1.05, brow=1.12, nose_y=0.22, tail=1.15),
     'slim': dict(face=0.88, muzzle=1.28, cheek=0.70, girth=0.86, leg=0.84, neck=0.84, chin=0.95, brow=0.93, nose_y=0.0, tail=0.8),
 }
+
+
+def ear_frame(s, face=1.0):
+    """Where an ear stands on the skull, and its axes: up its length, out of its opening, across it."""
+    base = HEAD + A([s * 2.45 * (1 + (face - 1) * .8), 1.40, -3.0])
+    up = A([s * 0.44, 1.0, -0.06]); up /= np.linalg.norm(up)
+    fw = A([s * 0.42, 0.06, 1.0]); fw -= up * (fw @ up); fw /= np.linalg.norm(fw)
+    return base, up, fw, np.cross(up, fw)
 
 
 class Flesh:
@@ -211,6 +219,10 @@ class Flesh:
             s.ell('head', H(e * 0.32, -1.26 + ny, mzz(2.52)), (0.085, 0.12, 0.34), 0.14, rot=ry(e * 24 * D) @ rz(e * 30 * D), cut=CUT_NOSE)
             s.ell('head', H(e * 0.45, -1.22 + ny, mzz(2.39)), (0.15, 0.045, 0.22), 0.14, rot=ry(e * 50 * D), cut=CUT_NOSE)
         s.cone('head', H(0, -1.42 + ny, mzz(2.58)), H(0, -2.12 + ny * .6, mzz(2.28)), 0.05, 0.07, 0.20, cut=CUT_LIP)
+        # the hollow at the bottom of each ear, running down and inwards into the skull
+        for e in (1, -1):
+            b, up, fw, rt = ear_frame(e, f)
+            s.ell('head', b - up * .10 - fw * .98 - rt * e * .25, (1.25, 1.05, .68), 0.50, rot=np.stack([rt, up, fw], 1), cut=CUT_EAR)
         # mouth: palate above, tongue bed below
         s.ell('head', H(0, -2.52, mzz(0.45)), (1.00, 0.44, 1.42), 0.27, cut=CUT_MOUTH)
         s.ell('jaw', Q(0, -2.28, mzz(0.50)), (0.80, 0.32, 1.12), 0.25, rot=O, cut=CUT_MOUTH)
