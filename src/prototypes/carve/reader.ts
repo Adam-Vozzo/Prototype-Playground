@@ -74,6 +74,7 @@ export function createReader() {
   let ref = { lean: 0, leg: 1, body: 1, torso: 1, feet: true };
   let far: [number, number] = [0, 0];
   let range: [number, number] = [0.22, 0.22];
+  let byWeight = false; // steer by where your weight is, not only your shoulders
   let guess = false; // setup was skipped: measure from the next good frame
   let up = 0;
   let calm = 0;
@@ -94,8 +95,10 @@ export function createReader() {
 
   return {
     body: b,
-    restart() {
+    /** Start setup again. After the lessons, steer by weight: sitting back turns you as much as leaning. */
+    restart(weight = false) {
       go('find');
+      byWeight = weight;
       guess = false;
       far = [0, 0];
       b.still = b.leanLeft = b.leanRight = b.steer = b.crouch = 0;
@@ -144,7 +147,9 @@ export function createReader() {
 
       // ---------- lean ----------
       const size = stage === 'find' || stage === 'still' ? Math.max(body, 1) : ref.body;
-      const raw = feet && (stage !== 'lean' && stage !== 'ready' ? true : ref.feet) ? (S.x - A.x) / size + (0.3 * (S.x - Hp.x)) / size : (0.85 * (S.x - Hp.x)) / size;
+      const standing = feet && (stage !== 'lean' && stage !== 'ready' ? true : ref.feet);
+      // Someone sitting back over their heels has their shoulders above their feet, so count the hips as well.
+      const raw = standing && byWeight ? (0.675 * (S.x + Hp.x - 2 * A.x)) / size : standing ? (S.x - A.x) / size + (0.3 * (S.x - Hp.x)) / size : (0.85 * (S.x - Hp.x)) / size;
       // The camera's left is your right.
       const tilt = lean.next(-raw, dt);
 
