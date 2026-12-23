@@ -205,14 +205,6 @@ const PILASTERS = shop(22.6, 26.8, 17, 6.7, '#cfa68f', '#a3b3b8', '#efe8d8', '23
 const S229 = shop(26.8, 31.4, 17, 6.1, '#e2d8c4', FLAT, '#efe8d8', '229', '#39434a');
 const S225: Block = { at: '225–227 Darling Street', p: [[-260, -62], [-254, -72], [-247.2, -68.1], [-252.2, -57.7]], h: 5, storeys: 1, wall: 'render', wc: '#4a4b50', rc: '#eceae4', trim: '#5d5e63', shopEdges: [3, 2], fronts: { 3: [[0, 0.5, '#2f3033'], [0.5, 1, '#2f3033']], 2: [] } };
 const S241: Block = { at: '241 Darling Street', p: [[-308.4, -78.9], west(-308.4, -78.9, 32), [-284.4, -104.4], [-301.1, -76.9]], h: 6.5, storeys: 1, wall: 'render', wc: '#8a929d', rc: '#c6c8c3', trim: '#93b58c', shopEdges: [3, 2], fronts: { 3: [], 2: [] } };
-const plainShop = (ax: number, az: number, bx: number, bz: number, t: number, h: number, wc: string, rc: string, c: string, no: string): Block =>
-  ({ at: `${no} Darling Street`, p: [[ax, az], west(ax, az, t), west(bx, bz, t), [bx, bz]], h, storeys: 2, gf: 3.5, wall: 'render', wc, rc, trim: '#efe8d8', shopEdges: [3], fronts: { 3: [[0, 1, c]] } });
-const FURTHER: [Block, string, string?][] = [
-  [plainShop(-315.8, -80.3, -308.8, -78.6, 25, 6.6, '#cbbfae', '#a87567', '#3c3a3a', '243'), '#5b5a5a'],
-  [plainShop(-323.3, -82, -315.8, -80.3, 27, 6.9, '#8f8c88', '#b9bdbc', '#2f3230', '245'), '#3c3f3e', 'Hill of Content Bookshop'],
-  [plainShop(-330, -83.6, -323.3, -82, 27, 7, '#e6c86a', '#8798a6', '#33363a', '247'), '#efe6cf'],
-  [plainShop(-337.4, -85.6, -330, -83.6, 25, 6.7, '#d9d3c6', '#8d9296', '#4a4543', '249'), '#efe6cf'],
-];
 /** The frame a block’s own shopfront is drawn in, so that what is added by hand sits level with it. */
 const front = (b: Block, e = 3) => {
   const [K, L] = [b.p[3], b.p[0]], [B, A] = [b.p[e], b.p[(e + 1) % 4]];
@@ -289,7 +281,6 @@ function shops(b: Brush) {
     }
     m.box(g, 0, -0.6, 0, l, 0.55, 0.08, mixHex(c, '#5f666f', 0.3), M.RENDER, 'bd');
   }
-  for (const [q, c, name] of FURTHER) canopy(b, q, 1.9, c, name);
 
   // Tables out under the trees: bare timber with ladder-backed chairs, and black bentwoods outside Gigi’s
   const out = (s: number, d: number): P2 => [-289.13 + s * 0.911 - d * 0.413, -75.51 + s * 0.413 + d * 0.911];
@@ -308,11 +299,10 @@ const RAIL = { h: 1.2, c: '#3b4441', k: 'bars', base: [0.48, '#a39a88', 'stone']
 const FRONTS: P2[] = [[-293, -72], [-288, -76], [-260, -63.4], [-250.8, -58.4], [-252, -54], [-262, -56], [-284, -65]];
 const sheds = (p: P2[], h: number, rc: string, wc: string): Block => ({ p, h, storeys: h > 5 ? 2 : 1, wall: 'render', wc, rc });
 
-/** St Andrew’s and its grounds, and the shops from 225 to 249. */
+/** St Andrew’s and its grounds, and the shops from 225 to 241. */
 export const CHURCH: Part = {
-  places: [{ name: 'St Andrew’s Church', note: 'Sandstone church and its shady grounds', x: -199.4, z: -11.6, look: [-213.4, -56.5] }],
   blocks: [
-    GIGI, S237, PHAMOUS, S233, PILASTERS, S229, S225, S241, ...FURTHER.map(([b]) => b),
+    GIGI, S237, PHAMOUS, S233, PILASTERS, S229, S225, S241,
     { p: lot(1.3, 6.8, 11.5, 17.6), h: 3.5, storeys: 1, wall: 'render', wc: '#adc3dd', rc: FLAT, trim: '#dfe6ec', shopEdges: [1, 0], fronts: { 0: [], 1: [] } },
     sheds([[-265.3, -91.5], [-262.2, -97.3], [-258.3, -95.5], [-261.6, -89.8]], 3, '#9cc0ac', '#d9d3c4'),
     sheds([[-260.6, -88.2], [-257.6, -95.2], [-254, -93.5], [-257.2, -86.6]], 3, '#668f82', '#cfc8b8'),

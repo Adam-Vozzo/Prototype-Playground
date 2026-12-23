@@ -319,9 +319,6 @@ function* build(b: Brush) {
   const court = b.chunks.at(-258, 6);
   for (let x = -265.7; x < -252; x += 1.5) strip(court, x, 1.5, x, 16, 1.52, '#7fa9c6', M.RENDER, 0.03);
   for (const [ax, az, bx, bz] of [[-266, 1.7, -251.6, 1.7], [-266, 1.7, -266, 16], [-251.6, 1.7, -251.6, 16]]) strip(court, ax, az, bx, bz, 0.09, '#f1f2ee', M.MARK, 0.045);
-
-  // Booth Street corner: the teal fascia over the shops.
-  { const f = Frame.wall(-313.4, -63.3, -318.6, -64.35, land(-316, -63)), m = b.chunks.at(-316, -63); m.box(f, 1.2, 3.12, 0, 4.6, 3.6, 0.05, '#3f9aa3', M.PLAIN); }
 }
 
 const path = (p: P2, q: P2, w: number): P2[] => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / l) * (w / 2), nz = ((q[0] - p[0]) / l) * (w / 2); return [[p[0] + nx, p[1] + nz], [q[0] + nx, q[1] + nz], [q[0] - nx, q[1] - nz], [p[0] - nx, p[1] - nz]]; };
@@ -357,16 +354,6 @@ export const PARK: Part = {
     // Clipped balls and shrubs on the west lawn, and small ones along the bank.
     [-317.4, -32.4, 2, 'shrub'], [-321, -29.6, 1.6, 'shrub'], [-324, -27, 1.6, 'shrub'], [-303.2, -33.6, 2, 'shrub'], [-308, -28.8, 1.6, 'shrub'], [-259.2, -26.2, 1.7, 'leafy'], [-246, -25.6, 0.7, 'shrub'], [-240, -21.8, 0.7, 'shrub'], [-219.6, -9.6, 1.4, 'shrub'], [-217.2, -11.2, 1.1, 'shrub'],
   ],
-  blocks: [
-    // The corner of Booth Street: shops below, a long cream upper floor running up the hill.
-    {
-      p: [[-328.5, -63.9], [-314.6, -61.1], [-312.4, -58.5], [-330.6, -44.2]], h: 7.8, wall: 'render', wc: '#ebe3cb', rc: '#c3cfc2', trim: '#d8cfb6', storeys: 2, gf: 3.7, at: '244–248 Darling Street',
-      shopEdges: [0, 1, 2], shop: '#6f736f', fronts: { 0: [[0, 0.32, '#6f736f'], [0.35, 0.64, '#e8e5da'], [0.67, 1, '#59615f']], 2: [[0.76, 1, '#6f736f']] },
-    },
-    { p: [[-345, -67.2], [-328.5, -63.9], [-330.6, -44.2], [-343, -33.8]], h: 7, wall: 'render', wc: '#dde2e2', rc: '#d9d8d0', trim: '#efece2', storeys: 2, gf: 3.6, at: '250–252 Darling Street', shopEdges: [0], fronts: { 0: [[0, 0.48, '#e8e5da'], [0.52, 1, '#3f4a4c']] } },
-    { p: [[-345.6, -70], [-312.5, -63.4], [-310.2, -60.4], [-312.1, -59.3], [-313.1, -60.9], [-344.9, -67.3]], h: 0.28, y: 3.1, wall: 'render', wc: '#dedbd1', rc: '#d3d4cc', awning: true, shopEdges: [0] },
-  ],
-  places: [{ name: 'Gladstone Park', note: 'Sandstone stairs up under the fig trees', x: -211.6, z: -16.2, look: [-218, -13.4] }],
   grounds: [{ at: 'Gladstone Park', p: [[-210.6, -17.6], [-214.4, -20.6], [-296, -58], [-356, -8], [-345, 60], [-211.6, 60], [-211.6, -12]] }],
   names: [['Gladstone Park', -262, -14, 0.36]],
   build,
