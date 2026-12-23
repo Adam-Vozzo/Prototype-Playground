@@ -4,8 +4,8 @@
  * and all of them come back to where they began. Triangles are for scale 1; smaller ones cost less.
  *
  *   sphinx(k, name, {pose, cloth, skin, star, …})      Faces +z, its lion's body going back to one side (`body` in degrees, negative = to its right).
- *                                                      'lie' as before the Chariot; 'sit' with a sword on the shoulder, 71 high, 97 with the
- *                                                      sword; `round` = radius of the wheel it sits on. 11k triangles.
+ *                                                      'lie' as before the Chariot, its paws laid to the other side, 27k triangles at scale 2; 'sit' with a sword on
+ *                                                      the shoulder, 71 high, 97 with the sword; `round` = radius of the wheel it sits on. 11k.
  *   moveSphinx(r, name, t, {look, turn, phase, arm})   Breathes, blinks, stirs its tail; look −1 / 0 / 1 = its eyes, turn = its head, arm = the sword.
  *   anubis(k, name, {r, skin})                         Lies along the under side of a wheel of radius r; the origin is the WHEEL's centre, so r.turn of
  *                                                      his name carries him along the rim. 6k.
@@ -19,7 +19,7 @@
  *                                                      Origin in the middle of the head; lion 62 wide, bull 43, eagle 58 long, man 27 high. 3–14k.
  *   moveHead(r, name, who, t, {look, phase})           Breathes, blinks, turns once to the side `look` (±1).
  */
-import { facet, poly, type Clay, type Paint, type P2, type V3 } from '../engine/clay';
+import { curve, facet, poly, type Clay, type Paint, type P2, type V3 } from '../engine/clay';
 import { mix } from '../engine/color';
 import { defineScene, held, keys, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 import { body, DARK, lion, lock, moveBody, polar, put, RAD, snout, Strand, type Frame, type Muzzle, type Pose } from './beasts';
@@ -84,7 +84,7 @@ export interface SphinxOpts extends NodeOpts {
   body?: number;
   /** false = no sword in the hand of a seated one. */
   armed?: boolean;
-  /** A star on the breast, in this colour. */
+  /** A star on the breast of a seated one, in this colour. */
   star?: number;
   /** Radius of the wheel a seated one sits on: haunches and tail follow its curve. */
   round?: number;
@@ -104,64 +104,131 @@ function nemes(c: Clay, [dark, pale]: readonly [number, number]): void {
   c.at([0, 0, 0], 0, () => carve(c, { side: [[7.8, 13], [7.6, 14.6], [-2, 14.8], [-2, 13.2]], front: [[0, 14.8], [6.6, 14.8], [6.9, 13], [0, 13]], plan: [[0, 8], [3, 7.7], [5.8, 5.8], [6.9, 3], [6.9, 0], [0, 0]] }, pale));
   for (const s of [1, -1]) c.at([0, -1, 2.4], [-17, 0, 0], () => c.prism(([[4.3, 3], [11.4, 1], [10.7, -5], [8.4, -11], [4.2, -15.6], [1.7, -15], [2.2, -9], [3.6, -3]] as const).map(([x, y]): P2 => [x * s, y]), 'z', -1.6, 1.4, (x, y) => (Math.floor((y + Math.abs(x) * 0.3 + 40.6) / 2.7) % 2 ? pale : dark), 0.3));
 }
+// ---- the lying one's body
+/** A pen stroke through `p`, pointed at both ends and `w` wide between: colours whatever lies behind it. */
+const pen = (c: Clay, p: readonly P2[], w: number, col: number, from = -60, to = 60): void => {
+  const n = (p.length - 1) * 4, q = Array.from({ length: n + 1 }, (_, i) => curve(p.map(([x, y]): V3 => [x, y, 0]), i / 4)), side = (i: number, s: number): P2 => {
+    const a = q[Math.max(0, i - 1)], b = q[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, h = (s * w * Math.sin((Math.PI * (i + 0.6)) / (n + 1.2)) ** 0.6) / 2;
+    return [q[i][0] - ((b[1] - a[1]) / l) * h, q[i][1] + ((b[0] - a[0]) / l) * h];
+  };
+  c.tint(() => c.prism([...q.map((_, i) => side(i, 1)), ...q.map((_, i) => side(n - i, -1))], 'z', from, to, col));
+};
+/** A line along a limb, on its skin: `a` degrees round from the front, ±90 being its two edges as we see them. */
+const along = (c: Clay, p: readonly V3[], r: readonly number[], a: number, w: number, col: number): void => {
+  const q = p.map((v, i): V3 => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, s = Math.sin(a * RAD) * r[i], f = Math.cos(a * RAD) * r[i]; return [v[0] - ((B[1] - A[1]) / l) * s, v[1] + ((B[0] - A[0]) / l) * s, v[2] + f]; });
+  c.tint(() => c.tube(q, [w * 0.4, w, w, w * 0.3], col));
+};
+/** A paw toward +z, its middle at the origin: the back of it, four toes with a line between each two, claws. */
+function toes(c: Clay, w: number, skin: number, line: number, claw: number): void {
+  c.soft(1.5, () => c.ball(0, 3, -0.6, [w, 3.1, 4.6], skin));
+  const x = (i: number) => (i - 1.5) * w * 0.54, z = (i: number) => 5 - Math.abs(i - 1.5) * 0.9;
+  for (let i = 0; i < 4; i++) { c.limb([x(i) * 0.82, 3.7, 0.6], [x(i), 1.8, z(i)], w * 0.31, w * 0.3, skin); c.limb([x(i), 1.5, z(i) + 1], [x(i) * 1.04, 0.2, z(i) + 2.1], 0.55, 0.2, claw); }
+  for (let i = 0; i < 3; i++) { const g = (i - 1) * w * 0.54; c.tint(() => c.prism([[g * 0.8 - 0.1, 0.4], [g * 0.8 + 0.1, 0.4], [g + 0.4, 4], [g + 0.4, 9], [g - 0.4, 9], [g - 0.4, 4]], 'y', -1, 9, line)); }
+}
+/**
+ * Couched, as the card draws the Chariot's pair: below the headcloth all lion. One foreleg lies along the ground, the other paw beside it on the side
+ * away from the rump, haunch and hind paw behind. Few lines: dark on a light skin, light on a dark one, where dark would be lost.
+ */
+function couch(k: Kit, name: string, o: { skin: number; line: number; night: boolean; body: number; cloth: readonly [number, number] }, base: Base): void {
+  const { skin, line, night, body, cloth } = o, n = (q: string) => `${name}.${q}`, m = body > 0 ? -1 : 1, fine = { ...base, res: 2.1, soft: 0.6 }, draw = night ? 0x8d8fb0 : line, plane = night ? mix(skin, 0x8d8fb0, 0.2) : mix(skin, 0x8a7898, 0.34), claw = night ? 0xb9bace : line;
+  // --- the lion behind: trunk, haunches, hind paws
+  k.clay(n('trunk'), { ...base, res: 1.8, parent: n('lion') }, (c) => {
+    c.soft(3, () => put(c, new Strand([[-5, 13, 9, 11, 7.6], [-11, 14, 9.6, 13, 9.2], [-19, 13, 8.6, 11, 8.8], [-30, 14, 11, 13, 10], [-39, 13, 11, 12, 9], [-45, 10.6, 6, 8, 5.6]]), skin));
+    for (const [x, h] of [[-6, 17], [-10.4, 16], [-14.8, 14.6]]) pen(c, [[x, h], [x - 2.2, h - 5.6], [x - 0.6, h - 11]], 1.2, draw);
+  });
+  for (const s of [1, -1]) k.clay(n(s > 0 ? 'hipL' : 'hipR'), { ...base, res: 2, parent: n('lion'), group: `${base.group}.hip${s}` }, (c) => {
+    c.soft(2, () => { put(c, new Strand([[-44, 13, 6, 7, 4.6, 6.6 * s], [-37, 15, 11.4, 12, 5.8, 9 * s], [-28, 12.6, 10.4, 10, 6, 11 * s], [-20.6, 8.6, 5, 5.4, 4.4, 12 * s]]), skin); c.limb([-22, 5, 12.4 * s], [-36, 3.2, 13 * s], 3.4, 2.6, skin); });
+    pen(c, [[-38, 23.4], [-28.4, 21.6], [-21, 15], [-18.4, 8.4]], night ? 1.2 : 1, draw); pen(c, [[-37, 17], [-30.4, 14], [-27.4, 8]], 0.8, draw);
+  });
+  // The hind paw that shows turns to us.
+  for (const s of [1, -1]) { const out = s * m > 0; k.clay(n(s > 0 ? 'pawL' : 'pawR'), { ...fine, res: 2.6, parent: n('lion'), group: `${base.group}.hip${s}`, at: [out ? -30 : -33, 0, (out ? 16.4 : 14) * s], rot: [0, out ? 90 + body : 90, 0] }, (c) => toes(c, 4.4, skin, draw, claw)); }
+  k.pivot(n('tail'), { parent: n('lion'), at: [-43, 8, 0] });
+  k.clay(n('tail.s'), { ...base, group: `${base.group}.tail`, parent: n('tail'), res: 1.8 }, (c) => {
+    const P: V3[] = [[1, -1, 0], [-7, -3, 5], [-4, 0, 14], [6, 5, 18.4], [13, 14, 18.6], [12, 23, 18], [5, 24, 17.6], [3.4, 18, 18]], r = [2.6, 2.4, 2.2, 2.1, 2, 2.1, 2.8, 0.6];
+    c.tube(P, r, skin);
+    // On both sides of the loop's outer edge, so that one of them shows however it is turned.
+    if (night) for (const a of [-45, -135]) along(c, P.slice(2, 7), r.slice(2, 7), a, 0.5, draw);
+  });
+  // --- before it a lion's chest: one deep keel from the throat to the ground, a few strokes of fur down its middle
+  k.pivot(n('bust'), { parent: name });
+  /** Its rings; `g` = how much thicker. The edge in front is the keel. */
+  const keel = (g: number) => [[-2, 7.4, 6.4, 0, 1.6], [6, 8.8, 8.4, 0, 1.4], [14, 10, 9, 0, 0.6], [20.6, 10.4, 7.8, 0, 0], [25.4, 8, 5.8, 0, -0.6], [29, 4.2, 4.4, 0, -0.6]].map(([y, w, d, x, z]) => [y, w + g, d + g, x, z]);
+  k.clay(n('chest'), { ...fine, parent: n('bust') }, (c) => {
+    c.soft(2, () => { c.plate(keel(0), skin, { n: 10, turn: 0 }); c.plate([[24, 4, 4, 0, -0.8], [35, 3.3, 3.5, 0, -0.2]], skin, { n: 8 }); });
+    for (const [x, y, l] of [[-7.6, 14.8, 3.2], [-5.2, 11.2, 3.2], [-2.7, 8.4, 2.6], [5, 11.6, 3.4], [7.6, 15, 3]]) pen(c, [[x, y], [x * 0.9, y - l * 0.5], [x * 0.72, y - l]], 0.8, draw, 0);
+  });
+  // The headcloth meets below the throat and runs on down it: three bars that narrow to a point.
+  k.clay(n('bib'), { ...fine, parent: n('bust'), group: `${base.group}.cloth` }, (c) => {
+    c.plate(keel(0.7), (_x, y) => (y < 19.6 && (19.6 - y) % 4.2 > 1.8 ? cloth[1] : cloth[0]), { n: 10, turn: 0 });
+    c.cut(() => { c.prism([[0, 21.6], [4.6, 29], [4.6, 40], [-4.6, 40], [-4.6, 29]], 'z', -30, 30, cloth[0]); c.mirror(() => c.prism([[0, 7], [5.6, 18.6], [6.4, 27], [6.4, 40], [30, 40], [30, -9], [0, -9]], 'z', -30, 30, cloth[0])); c.box(0, 10, -15, 60, 60, 30, 0, cloth[0]); });
+  });
+  for (const s of [1, -1] as const) {
+    const id = s > 0 ? 'L' : 'R', near = s !== m;
+    k.pivot(n(`arm${id}`), { parent: n('bust'), at: [10.6 * s, 21, 0] });
+    k.clay(n(`arm${id}.s`), { ...fine, group: `${base.group}.arm${id}`, parent: n(`arm${id}`) }, (c) => c.at([-10.6 * s, -21, 0], 0, () => {
+      // Heavy at the shoulder, down to an elbow just off the ground; from there the foreleg lies along it, the near one across, the other toward us.
+      const side = (p: readonly V3[]) => p.map(([x, y, z]): V3 => [x * s, y, z]), U = side([[8.6, 21.4, -1.4], [10.8, 15.8, 0], [11.2, 9, 0.4], [11.8, 5, 0.6]]), u = [4, 5.6, 3.7, 2.8], F = side(near ? [[12, 3.6, 1.4], [8.4, 3.2, 8.6], [2.4, 3, 14], [-3.4, 2.8, 17]] : [[12, 3.6, 1.4], [11.8, 3.4, 6.4], [11.2, 3.2, 11]]), f = near ? [2.8, 3.1, 2.8, 2.5] : [2.8, 3.1, 3];
+      c.soft(1.6, () => { c.tube(U, u, skin); c.tube(F, f, skin); }); c.soft(2.4, () => c.limb([11.8 * s, 4.6, 0.6], [14.4 * s, 4.7, -0.8], 2.7, 1.9, skin));
+      if (near) c.at([-4.6 * s, 0, 18], [0, -40 * s, 0], () => toes(c, 4.1, skin, draw, claw));
+      else c.at([11 * s, 0.4, 13.4], [8, -8 * s, 0], () => toes(c, 4.8, skin, draw, claw), 1.1);
+      if (night) { along(c, U, u, -60 * s, 0.5, draw); if (near) along(c, F, f, -62 * s, 0.6, draw); }
+      // The plane under it; on the near one the line of the shoulder's muscle and the crease of the elbow.
+      along(c, U, u, 78 * s, 1.9, plane);
+      if (near) { along(c, F, f, 78 * s, 1.7, plane); pen(c, [[14.8 * s, 18.4], [12.4 * s, 15.4], [11.8 * s, 11.6]], 0.7, draw); pen(c, [[13.8 * s, 7.8], [11.6 * s, 6.4], [11.8 * s, 3.6]], 0.8, draw); }
+    }));
+  }
+}
 export function sphinx(k: Kit, name: string, o: SphinxOpts = {}): void {
   const { pose = 'lie', skin = WHITE, cloth = [NIGHT, WHITE], body = pose === 'lie' ? 42 : 78, armed = true, star, round = 0, ...node } = o, n = (q: string) => `${name}.${q}`, base: Base = { group: node.group ?? name, res: 1.2, soft: 0.8 };
   const lie = pose === 'lie', up = lie ? 0 : 19, night = ((skin >> 8) & 255) < 0x60, line = night ? 0x17121e : mix(skin, 0x3a2440, 0.8), dim = night ? 0x6a5f78 : mix(skin, 0x4a3450, 0.55);
   k.pivot(name, node);
   // --- the lion: haunches and tail, facing +x in its own frame
   k.pivot(n('lion'), { parent: name, rot: [0, -90 - body, round ? 7 : 0] });
-  /** How far the wheel falls away at x. */
-  const fall = (x: number) => (round ? round - Math.sqrt(Math.max(0, round * round - x * x)) : 0);
-  const foot = (c: Clay, x: number, y: number, z: number, l: number) => { put(c, new Strand([[x, y + 2.7, 2.6, 2.7, 3.2, z], [x + l * 0.6, y + 3, 3, 3, 4.3, z], [x + l, y + 2.2, 1.8, 2.2, 3.5, z]], 1), skin, 0, undefined, { cap: [2, 2.4] }); c.tint(() => { for (const q of [-1.3, 1.3]) c.box(x + l + 0.4, y + 1.6, z + q, 4, 4, 0.7, 0, line); }); };
-  k.clay(n('trunk'), { ...base, parent: n('lion') }, (c) => {
-    c.soft(3, () => {
-      put(c, new Strand(lie ? [[5, 13, 10, 11, 9], [-7, 14, 9.6, 13, 10.6], [-19, 13, 8.6, 12, 9.4], [-30, 14, 11, 13, 10.6], [-39, 13, 11, 12, 9.6], [-45, 10.6, 6, 8, 5.6]] : [[3, 35, 8, 7, 8], [-3, 27, 10, 10, 10.4], [-10, 19, 10.4, 11, 10], [-18, 12.4, 10, 11.6, 11], [-26, 8, 8, 8, 7.4]]), skin);
-      for (const s of [1, -1]) put(c, new Strand(lie ? [[-43, 14, 6, 7, 5, 6.5 * s], [-36, 15, 12, 12, 5.8, 9 * s], [-27, 12.4, 10, 10, 5.6, 10.6 * s], [-19, 8.4, 4.6, 5.4, 4.2, 11.4 * s]] : [[-26, 9, 6, 7, 5, 6 * s], [-19, 13, 12, 12, 6, 9 * s], [-10, 14, 11, 12, 5.8, 11 * s], [-2, 12, 6, 7, 4.6, 12 * s]]), skin);
-    });
-    for (const s of [1, -1]) if (lie) { c.limb([-37, 3.4, 11.4 * s], [-25, 3, 12.6 * s], 3.2, 2.9, skin); foot(c, -25, 0, 12.8 * s, 11); } else { c.limb([-20, 3.4, 11 * s], [-4, 3, 12.4 * s], 3.4, 3, skin); foot(c, -4, 0, 12.6 * s, 11); }
-    // One drawn stroke parts haunch from flank.
-    c.tint(() => { for (const s of [1, -1]) c.tube(lie ? [[-17, 6, 14 * s], [-18.6, 14, 15 * s], [-24, 21, 15 * s]] : [[-1, 8, 16 * s], [-1.6, 16, 16 * s], [-7, 23, 16 * s]], [0.3, 0.6, 0.25], dim); });
-  });
-  // The tail: up beside the haunch in a loop; the seated one's runs on round its feet and ends in a tuft.
-  k.pivot(n('tail'), { parent: n('lion'), at: lie ? [-43, 8, 0] : [-29, 5, 0] });
-  k.clay(n('tail.s'), { ...base, parent: n('tail'), res: 1.4 }, (c) => {
-    if (lie) { c.tube([[1, -1, 0], [-7, -3, 5], [-4, 0, 14], [6, 5, 18.4], [13, 14, 18.6], [12, 23, 18], [5, 24, 17.6], [3.4, 18, 18]], [2.6, 2.4, 2.2, 2.1, 2, 2.1, 2.8, 0.6], skin); return; }
-    c.tube([[2, 1, 0], [-7, 1, 3], [-13, 7, 5], [-9, 13, 7], [-3, 9, 9], [-2.6, 1, 13]], [2.6, 2.4, 2.2, 2.1, 2.1, 2], skin);
-  });
-  if (!lie) k.clay(n('tuft'), { ...base, parent: n('lion'), res: 1.4 }, (c) => {
-    const g = (x: number, y: number, z: number): V3 => [x, y - fall(x) - (round ? x * 0.12 : 0), z];
-    c.tube([g(-30, 4, 13), g(-18, 2.6, 18.4), g(0, 2.4, 19.4), g(16, 2.6, 17), g(26, 3, 15)], [2, 2, 2, 2, 1.8], skin);
-    for (const [a, l] of [[28, 11], [4, 14], [-20, 10]]) { const e = polar(a, l); c.tube([g(25, 3, 15), g(25 + e[0] * 0.5, 3 + e[1] * 0.7, 15), g(25 + e[0], 3 + e[1], 14.6)], [2, 2.6, 0.2], skin); }
-  });
-  // --- the human half: breast, arms that end in paws
   const at = (y: number) => y + up;
-  k.pivot(n('bust'), { parent: name });
-  k.clay(n('chest'), { ...base, parent: n('bust'), res: 1.4 }, (c) => {
-    c.soft(2, () => {
-      c.plate([[at(lie ? 1 : -4), 9.4, 7, 0, -2], [at(8), 10.4, 8.4], [at(16), 11.4, 8.6, 0, 0.4], [at(22.6), 11.4, 7.2, 0, -0.2], [at(26.4), 8, 5.8, 0, -0.6], [at(29), 4.2, 4.4, 0, -0.6]], skin, { n: 10, turn: 18 });
-      c.mirror(() => c.at([4.8, at(13.4), 6.2], [14, 12, 0], () => c.plate([[-4.6, 2.8, 2.6], [-1.2, 4.6, 4.2], [5, 2.4, 1.4]], skin, { n: 8 })));
+  if (lie) couch(k, name, { skin, line, night, body, cloth }, base);
+  else {
+    /** How far the wheel falls away at x. */
+    const fall = (x: number) => (round ? round - Math.sqrt(Math.max(0, round * round - x * x)) : 0);
+    const foot = (c: Clay, x: number, y: number, z: number, l: number) => { put(c, new Strand([[x, y + 2.7, 2.6, 2.7, 3.2, z], [x + l * 0.6, y + 3, 3, 3, 4.3, z], [x + l, y + 2.2, 1.8, 2.2, 3.5, z]], 1), skin, 0, undefined, { cap: [2, 2.4] }); c.tint(() => { for (const q of [-1.3, 1.3]) c.box(x + l + 0.4, y + 1.6, z + q, 4, 4, 0.7, 0, line); }); };
+    k.clay(n('trunk'), { ...base, parent: n('lion') }, (c) => {
+      c.soft(3, () => {
+        put(c, new Strand([[3, 35, 8, 7, 8], [-3, 27, 10, 10, 10.4], [-10, 19, 10.4, 11, 10], [-18, 12.4, 10, 11.6, 11], [-26, 8, 8, 8, 7.4]]), skin);
+        for (const s of [1, -1]) put(c, new Strand([[-26, 9, 6, 7, 5, 6 * s], [-19, 13, 12, 12, 6, 9 * s], [-10, 14, 11, 12, 5.8, 11 * s], [-2, 12, 6, 7, 4.6, 12 * s]]), skin);
+      });
+      for (const s of [1, -1]) { c.limb([-20, 3.4, 11 * s], [-4, 3, 12.4 * s], 3.4, 3, skin); foot(c, -4, 0, 12.6 * s, 11); }
+      // One drawn stroke parts haunch from flank.
+      c.tint(() => { for (const s of [1, -1]) c.tube([[-1, 8, 16 * s], [-1.6, 16, 16 * s], [-7, 23, 16 * s]], [0.3, 0.6, 0.25], dim); });
     });
-    if (star !== undefined) c.at([0, at(13.6), 8], [-8, 0, 0], () => c.tint(() => c.prism(Array.from({ length: 16 }, (_, i): P2 => polar(i * 22.5 + 90, i % 2 ? 1.5 : i % 4 ? 3 : 4.6)), 'z', -2, 6, star)));
-    c.plate([[at(24), 4, 4, 0, -0.8], [at(35), 3.3, 3.5, 0, -0.2]], skin, { n: 8 });
-  });
-  const paw = (c: Clay, x: number, y: number, z: number, turn: number) => c.at([x, y, z], [0, turn, 0], () => {
-    c.plate([[-2.7, 3.4, 4.4, 0, 1], [0, 3.8, 5, 0, 1], [2, 2.6, 3.6, 0, 0.4]], skin, { n: 8, turn: 22.5 });
-    c.tint(() => { for (const q of [-1.3, 1.3]) c.box(q, -0.6, 6, 0.7, 4.4, 4.6, 0, line); });
-  });
-  for (const s of [1, -1] as const) {
-    const id = s > 0 ? 'L' : 'R', bent = !lie && s > 0;
-    k.pivot(n(`arm${id}`), { parent: n('bust'), at: [10.6 * s, at(21), 0] });
-    k.clay(n(`arm${id}.s`), { ...base, parent: n(`arm${id}`), res: 1.4 }, (c) => c.at([-10.6 * s, -at(21), 0], 0, () => {
-      if (lie) {
-        c.soft(1.5, () => c.tube([[10.4 * s, 21.4, -0.4], [14.2 * s, 13, 1.6], [14.4 * s, 5.6, 5]], [4, 4.6, 4], skin));
-        // Forearms along the ground, the right paw resting on the left.
-        const lift = s < 0 ? 5 : 0, end: P2 = s > 0 ? [1.6, 19.4] : [2.4, 18];
-        c.tube([[14.2 * s, 4.8, 5.4], [9.6 * s, 4 + lift * 0.4, 13.6], [end[0], 3.2 + lift, end[1]]], [4, 3.7, 3.1], skin); paw(c, end[0] - 1.4 * s, 3 + lift, end[1] + 1.6, s > 0 ? -56 : 52);
-      } else if (bent) c.soft(1.5, () => c.tube([[10.4, at(21.4), -0.4], [16, at(12), 2.6], [15.6, at(7), 5.6]], [4, 4.2, 3.6], skin));
-      else { c.soft(1.5, () => c.tube([[-10, at(21), -0.4], [-10.4, at(9), 3.4], [-8, 15, 5], [-7, 4.4, 6.6]], [4, 4.3, 3.7, 3], skin)); paw(c, -7, 2.7, 8, -8); }
-    }));
-  }
-  if (!lie) {
+    // The tail runs on round its feet and ends in a tuft.
+    k.pivot(n('tail'), { parent: n('lion'), at: [-29, 5, 0] });
+    k.clay(n('tail.s'), { ...base, parent: n('tail'), res: 1.4 }, (c) => c.tube([[2, 1, 0], [-7, 1, 3], [-13, 7, 5], [-9, 13, 7], [-3, 9, 9], [-2.6, 1, 13]], [2.6, 2.4, 2.2, 2.1, 2.1, 2], skin));
+    k.clay(n('tuft'), { ...base, parent: n('lion'), res: 1.4 }, (c) => {
+      const g = (x: number, y: number, z: number): V3 => [x, y - fall(x) - (round ? x * 0.12 : 0), z];
+      c.tube([g(-30, 4, 13), g(-18, 2.6, 18.4), g(0, 2.4, 19.4), g(16, 2.6, 17), g(26, 3, 15)], [2, 2, 2, 2, 1.8], skin);
+      for (const [a, l] of [[28, 11], [4, 14], [-20, 10]]) { const e = polar(a, l); c.tube([g(25, 3, 15), g(25 + e[0] * 0.5, 3 + e[1] * 0.7, 15), g(25 + e[0], 3 + e[1], 14.6)], [2, 2.6, 0.2], skin); }
+    });
+    // --- the human half: breast, arms that end in paws
+    k.pivot(n('bust'), { parent: name });
+    k.clay(n('chest'), { ...base, parent: n('bust'), res: 1.4 }, (c) => {
+      c.soft(2, () => {
+        c.plate([[at(-4), 9.4, 7, 0, -2], [at(8), 10.4, 8.4], [at(16), 11.4, 8.6, 0, 0.4], [at(22.6), 11.4, 7.2, 0, -0.2], [at(26.4), 8, 5.8, 0, -0.6], [at(29), 4.2, 4.4, 0, -0.6]], skin, { n: 10, turn: 18 });
+        c.mirror(() => c.at([4.8, at(13.4), 6.2], [14, 12, 0], () => c.plate([[-4.6, 2.8, 2.6], [-1.2, 4.6, 4.2], [5, 2.4, 1.4]], skin, { n: 8 })));
+      });
+      if (star !== undefined) c.at([0, at(13.6), 8], [-8, 0, 0], () => c.tint(() => c.prism(Array.from({ length: 16 }, (_, i): P2 => polar(i * 22.5 + 90, i % 2 ? 1.5 : i % 4 ? 3 : 4.6)), 'z', -2, 6, star)));
+      c.plate([[at(24), 4, 4, 0, -0.8], [at(35), 3.3, 3.5, 0, -0.2]], skin, { n: 8 });
+    });
+    const paw = (c: Clay, x: number, y: number, z: number, turn: number) => c.at([x, y, z], [0, turn, 0], () => {
+      c.plate([[-2.7, 3.4, 4.4, 0, 1], [0, 3.8, 5, 0, 1], [2, 2.6, 3.6, 0, 0.4]], skin, { n: 8, turn: 22.5 });
+      c.tint(() => { for (const q of [-1.3, 1.3]) c.box(q, -0.6, 6, 0.7, 4.4, 4.6, 0, line); });
+    });
+    for (const s of [1, -1] as const) {
+      const id = s > 0 ? 'L' : 'R', bent = s > 0;
+      k.pivot(n(`arm${id}`), { parent: n('bust'), at: [10.6 * s, at(21), 0] });
+      k.clay(n(`arm${id}.s`), { ...base, parent: n(`arm${id}`), res: 1.4 }, (c) => c.at([-10.6 * s, -at(21), 0], 0, () => {
+        if (bent) c.soft(1.5, () => c.tube([[10.4, at(21.4), -0.4], [16, at(12), 2.6], [15.6, at(7), 5.6]], [4, 4.2, 3.6], skin));
+        else { c.soft(1.5, () => c.tube([[-10, at(21), -0.4], [-10.4, at(9), 3.4], [-8, 15, 5], [-7, 4.4, 6.6]], [4, 4.3, 3.7, 3], skin)); paw(c, -7, 2.7, 8, -8); }
+      }));
+    }
     // The hand before the breast, and the sword laid back against the shoulder.
     k.pivot(n('fore'), { parent: n('armL'), at: [5, -14, 5.6] });
     k.clay(n('fore.s'), { ...base, group: `${base.group}.fore`, parent: n('fore'), res: 1.5 }, (c) => c.tube([[0, 0, 0], [-6, 1.8, 5], [-13.6, 5, 8.4]], [3.5, 3.3, 2.6], skin));
@@ -489,7 +556,7 @@ const show = (draw: (k: Kit) => void, tick?: (r: Rig, t: number) => void, ground
   }, tick: (r, t) => tick?.(r, held(t, 48)), audio: { layers: [] },
 });
 export const showSphinxes = show((k) => {
-  sphinx(k, 'black', { at: [-130, 0, 0], skin: 0x3b3446, scale: 2, star: WHITE }); sphinx(k, 'white', { at: [30, 0, 0], body: -42, scale: 2, star: NIGHT }); sphinx(k, 'blue', { at: [120, 0, 0], pose: 'sit', skin: 0x74bfdc, scale: 1.7 });
+  sphinx(k, 'black', { at: [-130, 0, 0], skin: 0x3b3446, scale: 2 }); sphinx(k, 'white', { at: [30, 0, 0], body: -42, scale: 2 }); sphinx(k, 'blue', { at: [120, 0, 0], pose: 'sit', skin: 0x74bfdc, scale: 1.7 });
 }, (r, t) => { for (const [i, n] of ['black', 'white', 'blue'].entries()) moveSphinx(r, n, t, { look: ([0, -1, 0, 1] as const)[Math.floor(t * 4)], phase: i * 0.1 }); });
 export const showWheel = show((k) => {
   k.clay('rim', { at: [0, 100, 0], res: 0.5 }, (c) => c.at([0, 0, 0], [90, 0, 0], () => c.lathe(0, 0, 0, [[-4.5, 0], [-4.5, 72], [4.5, 72], [4.5, 0]], 0xe58a34)));

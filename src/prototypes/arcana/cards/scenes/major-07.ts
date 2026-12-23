@@ -82,9 +82,9 @@ function canopy(k: Kit): void {
     const n = s > 0 ? 'drapeL' : 'drapeR';
     k.pivot(n, { parent: 'rig', at: [s * (W - 1), TOP - 30, F + 4], group: 'canopy' });
     k.clay(`${n}.s`, { parent: n, group: 'canopy', res: 1, shadow: false, turn: 0.3 }, (c) => {
-      const f = (u: number, v: number): V3 => { const i = Math.round(u * 9), a = (u - 0.5) * 2, w = 6 + 6.6 * v ** 0.6; return [a * w + s * 1.5 * v, -v * (47 + 5 * Math.sin(i * 2.4 + s) + (i & 1 ? 3 : 0)), (1 - a * a) * 4 + (i & 1 ? 1.6 : -1.2) * (0.5 + v)]; };
+      const f = (u: number, v: number): V3 => { const i = Math.round(u * 9), a = (u - 0.5) * 2, w = 6 + 5.4 * v ** 0.6; return [a * w + s * 1.5 * v, -v * (38 + 4 * Math.sin(i * 2.4 + s) + (i & 1 ? 3 : 0)), (1 - a * a) * 4 + (i & 1 ? 1.6 : -1.2) * (0.5 + v)]; };
       c.sheet(Object.assign(facet(f, 9, 3), { exact: true }), 0.8, (u, _v, face) => (face > 0 ? DEEP : Math.floor(u * 9) & 1 ? FOLD : SKY));
-      for (const [x, y, q] of [[-3, -12, 3], [4, -20, 4], [-5, -31, 3.6], [5.6, -37, 2.6], [-1, -42, 4.4], [2, -5, 2]]) c.at([x * s, y, 8.4], [0, 0, x * 9], () => star(c, 6, q, q * 0.5, CREAM, 0xd5e6ec, 0.3));
+      for (const [x, y, q] of [[-3, -12, 3], [4, -20, 4], [-4.6, -27, 3.6], [5.4, -31, 2.6], [-0.6, -34, 3.8], [2, -5, 2]]) c.at([x * s, y, 8.4], [0, 0, x * 9], () => star(c, 6, q, q * 0.5, CREAM, 0xd5e6ec, 0.3));
       c.at([0, 0.5, 3], 0, () => { crate(c, 0, -1.6, 0, 13.4, 3.4, 8, { base: GOLD, top: 0xfbe28a, line: BRASS, dark: BRASS }); });
     });
   }
@@ -133,12 +133,16 @@ const SIGNS: ((x: number, y: number) => number)[] = [
   (x, y) => Math.min(seg(Math.abs(x), y, [0, 0.85], [0.6, 0]), seg(Math.abs(x), y, [0.6, 0], [0, -0.85])),
   (x, y) => Math.min(seg(Math.abs(x), y, [0.36, -0.75], [0.36, 0.75]), seg(x, Math.abs(y), [-0.8, 0.85], [0.8, 0.85])),
 ];
-/** The moon on his shoulder: a crescent open to the outside above, with a face along its inner edge. */
-const MOON: P2[] = (() => {
-  const out = Array.from({ length: 13 }, (_, i): P2 => { const a = ((i / 12) * 212 - 16) / 57.3; return [Math.cos(a) * 8.8, -Math.sin(a) * 8.8]; });
-  // Back along the inside: chin, lips, nose, brow.
-  return [...out, [-7.6, -0.6], [-5.8, -3.6], [-4, -5.3], [-3, -4.9], [-2.2, -5.7], [-1.7, -4.9], [-0.9, -5.6], [0, -5.3], [0.9, -3.5], [1.5, -5.4], [3.4, -5.6], [5.8, -3.8], [7.6, -0.8]];
-})();
+/**
+ * The moon on his shoulder: a thin crescent of gold, and in it a blue face in profile that looks up and outward, as on the card.
+ * Drawn for his left shoulder, crown to the neck: [out from the neck, up].
+ */
+const arc = (r: number, y: number, a0: number, a1: number): P2[] => Array.from({ length: 13 }, (_, i): P2 => { const a = (a0 + ((a1 - a0) * i) / 12) / 57.3; return [Math.cos(a) * r, y - Math.sin(a) * r]; });
+const CRESCENT: P2[] = [...arc(9.6, 0, -22, 202), ...arc(9.5, 2.1, 188, -8)];
+const FACE: P2[] = [
+  [-8.6, 2.4], [-7, 4], [-4.6, 5], [-2, 4.8], [-0.5, 4], [0, 3.4], [0.8, 3.7], [2.8, 6], [3.5, 5.8], [3.6, 3.5], [4.4, 4.3], [4.9, 3.9], [4.7, 2.8], [5.6, 3.4], [6.1, 2.8], [5.9, 1.9], [7, 2.6], [7.9, 1.9], [8.4, 0.4],
+  ...arc(8.4, 0.6, 20, 160),
+];
 /** A long cuff of white steel: narrow at the wrist, spread like a fan past the elbow. */
 function cuff(c: Clay, s: 1 | -1): void {
   const FL = 16, f = (u: number, v: number): V3 => { const i = Math.round(u * FL), a = (i / FL) * 6.2832, inn = Math.max(0, -Math.sin(a) * s), r = (3.6 + 3.9 * v ** 1.4) * (1 - 0.3 * inn * v) + (i & 1 ? 0.7 : -0.35) * v; return [Math.sin(a) * r + s * 1.4 * v, -15.6 + v * (16.4 - 4 * inn) + (i & 1 ? 1.4 : 0) * v * v, Math.cos(a) * r - 0.6 * v]; };
@@ -189,13 +193,15 @@ function prince(k: Kit): void {
     });
   });
   for (const [q, s] of [['L', 1], ['R', -1]] as const) {
-    k.clay(`moon${q}`, { ...arm, parent: 'p.body', group: `moon${q}`, res: 2.6 }, (c) => {
-      c.metal(() => c.at([s * 14.6, 30.4, -0.4], [0, 0, -24 * s], () => c.plate([[-3.6, 7.4, 7.4], [0.6, 6.6, 6.8], [3, 3.6, 4]], 0x4f97b4, { n: 8, turn: 22.5 })));
-      c.at([s * 17, 31.8, 5.4], [-10, s * 14, -26 * s], () => {
-        c.prism(MOON.map(([x, y]): P2 => [x * s, y]), 'z', -0.9, 1.4, GOLD, 0.25);
-        c.tint(() => { c.box(s * 2.2, -6.5, 1, 1.7, 0.7, 3, 0, INK); c.box(-s * 2.2, -6.6, 1, 1.5, 0.5, 3, 0, BRASS); });
-      });
-    });
+    k.clay(`moon${q}`, { ...arm, parent: 'p.body', group: `moon${q}`, res: 3 }, (c) => c.at([s * 15.8, 30.6, 6], [-8, s * 10, -34 * s], () => {
+      /** A mark on the face: one edge, the other, colour, how far before the rest. */
+      const lay = (p: readonly [P2, P2, P2, P2], col: number, z = 1.1) => { const [A, B, C, D] = p.map(([x, y]): V3 => [x * s, y, z]); kite(c, A, B, C, D, col); };
+      c.prism(FACE.map(([x, y]): P2 => [x * s, y]), 'z', -1.6, 1, 0x62a9c4, 0.15); c.prism(CRESCENT.map(([x, y]): P2 => [x * s, y]), 'z', -1.4, 2, GOLD, 0.2);
+      c.prism([...arc(8.6, 0.6, 24, 150), ...arc(8.4, 2.4, 146, 28)].map(([x, y]): P2 => [x * s, y]), 'z', 0, 1.15, 0x4a8fac);
+      // The eye, the brow, the wing of the nose, the mouth.
+      lay([[-0.9, 2.7], [0.6, 2.4], [-0.6, -0.2], [-0.4, -0.2]], INK); lay([[-2.6, 3.7], [-1.9, 3.5], [-2.5, 0], [-2.2, 0]], INK);
+      lay([[2.7, 3.7], [3.4, 3.8], [2.2, 2.8], [2.5, 2.5]], INK); lay([[4.4, 3.2], [5, 3.1], [3.8, 0.6], [4.1, 0.5]], INK);
+    }, 0.82));
     // Four lames down the upper arm, each over the next.
     k.clay(`lames${q}`, { ...arm, parent: `p.arm${q}`, res: 1 }, (c) => c.metal(() => {
       for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) {
