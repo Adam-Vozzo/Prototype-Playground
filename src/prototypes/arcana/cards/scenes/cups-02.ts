@@ -1,6 +1,7 @@
 /**
  * Two of Cups. The two cups ring together, and the lion over them wakes: one beat of its wings shakes a petal from his
- * wreath into her cup. Both look down at it, both look up; then his hand crosses the last small gap to hers.
+ * wreath into her cup. Both look down at it, both look up; his hand crosses the last small gap to hers, he bows over it
+ * and kisses it, and the wings go up again.
  * Kept from Smith's card: her laurel, white gown and blue mantle, dark within and fringed; his chaplet of roses, the
  * yellow tunic with black clover, tan boots; the staff with two snakes and the red winged lion's head; tan floor with its
  * double edge, one green hill, the little house with a red roof, a clear blue sky.
@@ -17,7 +18,7 @@ import { cup } from '../../models/regalia';
 import { house } from '../../models/towns';
 import { caduceus } from '../../models/trappings';
 
-const LOOP = 14, DRAWINGS = 112, TILT = 3, FLOOR = 35, BRINK = -104;
+const LOOP = 10.5, DRAWINGS = 84, TILT = 3, FLOOR = 35, BRINK = -104;
 const LINEN = 0xf5f0f1, LILAC = 0xc9bacf, MANTLE = 0x74b8dc, NIGHT = 0x2c3b58, YELLOW = 0xf0d055, CLOVER = 0x3a2436, EMBER = 0xe0673f, HAIR = 0x2a1d28;
 const on = (x: number, y: number, z: number) => onCard(x, y, z, 366, TILT), clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -33,20 +34,32 @@ const land = (x: number, z: number): number => {
 // ---- the two of them
 const HER: Place = { at: [-61, FLOOR, 0], rot: [0, 74, 0], scale: 1.95, sex: 'woman' }, HIM: Place = { at: [59, FLOOR, -2], rot: [0, -74, 0], scale: 2.05 };
 const CUP = 66, HERS = on(-16, 203, 17), HIS = on(22, 203, 17);
-interface Now { /** How far the cups have come together, and up. */ meet: number; up: number; herHead: number; hisHead: number; /** Her head on one side. */ tip: number; /** 0 = his fingers short of her hand, 1 = on it. */ touch: number; lean: number }
-const act = ({ meet, up, herHead, hisHead, tip, touch, lean }: Now) => {
-  const a: V3 = [HERS[0] + meet, HERS[1] + up, HERS[2]], b: V3 = [HIS[0] - meet, HIS[1] + up, HIS[2]], q = meet * 1.7, C = Math.cos(q / 57.3), D = Math.sin(q / 57.3);
-  let w: Pose = { body: [1 + lean, 0, 0], head: [5 + herHead, -10, tip], armL: [6, 0, 5], foreL: [-14, 0, 0], legL: [2, 0, 2], legR: [-2, 0, -2] };
+interface Now { /** How far the cups have come together, and up. */ meet: number; up: number; herHead: number; hisHead: number; /** Her head on one side. */ tip: number; /** 0 = his fingers short of her hand, 1 = on it. */ touch: number; lean: number; /** He bends over her hand. */ kiss: number; /** His cup swung out and back, upright, clear of him. */ aside: number }
+const act = ({ meet, up, herHead, hisHead, tip, touch, lean, kiss, aside }: Now) => {
+  const a: V3 = [HERS[0] + meet, HERS[1] + up + 5 * kiss, HERS[2]], way = Math.sin(Math.PI * clamp(aside)), tall = aside * (1 - 0.85 * clamp(kiss) ** 3), b: V3 = [HIS[0] - meet + 59 * aside - 6 * tall, HIS[1] + up + 4 * aside - 18 * tall - 8 * way, HIS[2] + 14 * aside + 32 * tall + 26 * way], q = meet * 1.7, C = Math.cos(q / 57.3), D = Math.sin(q / 57.3);
+  let w: Pose = { body: [1 + lean - 3 * kiss, 0, 0], head: [5 + herHead, -10, tip], armL: [6, 0, 5], foreL: [-14, 0, 0], legL: [2, 0, 2], legR: [-2, 0, -2] };
   w = reach(w, HER, 'handR', a, { grip: [D, C, 0], bend: [-0.7, -1, 0.35] });
-  let m: Pose = { hips: [1, 0, 0], body: [2 + lean, 0, 0], head: [8 + hisHead, 10, 0] };
+  let m: Pose = { hips: [1 + 9 * kiss, 0, 0], body: [2 + lean + 25 * kiss, 8 * aside, 0], head: [8 + hisHead + 2 * kiss, 10 - 8 * aside, 0] };
   m = reach(m, HIM, 'footL', [56, FLOOR + 13.4, 12], { bend: [-1, 0, 0.1] }); m = reach(m, HIM, 'footR', [79, FLOOR + 15.4, -14], { bend: [-1, 0, 0] });
   m = reach(m, HIM, 'handL', b, { grip: [-D, C, 0], bend: [0.8, -0.8, 0.5] });
-  m = offer(m, HIM, 'handR', [3 - 11 * touch + meet * (1 - 2 * touch) * 0.4, 210 + up - 3 * touch, 14 + 3 * touch], { fingers: [-1, 0.1 - 0.25 * touch, 0.3], palm: [0.1, -1, -0.25], bend: [0.7, -1, -0.5] });
+  m = offer(m, HIM, 'handR', [3 - 11 * touch + meet * (1 - 2 * touch) * 0.4, 210 + up - 3 * touch + 5 * kiss, 14 + 3 * touch], { fingers: [-1, 0.1 - 0.25 * touch, 0.3], palm: [0.1, -1, -0.25], bend: [0.7, -1, -0.5] });
   return { w, m: { ...m, footL: [0, 4, 0], footR: [14, -10, 0] } as Pose, a, b, q };
 };
-const REST: Now = { meet: 0, up: 0, herHead: 0, hisHead: 0, tip: 0, touch: 0, lean: 0 }, BUILT = act(REST);
+const REST: Now = { meet: 0, up: 0, herHead: 0, hisHead: 0, tip: 0, touch: 0, lean: 0, kiss: 0, aside: 0 }, BUILT = act(REST);
 /** The petal: from the front of his wreath to the wine in her cup. */
-const FROM = spot(BUILT.m, HIM, 'head', [2, 15, 8]), INTO: V3 = [HERS[0] + 2, HERS[1] + CUP * 0.42, HERS[2] + 3];
+const ROSE = (m: Pose) => spot(m, HIM, 'head', [2.4, 14.2, 7]), FROM = ROSE(BUILT.m), WINE = CUP * 0.412 + 2.6;
+/** The two of them, `s` seconds into the loop. */
+const scene = (s: number, breath: number) => {
+  const play = (rows: readonly (readonly number[])[]) => keys(s / LOOP, rows.map(([a, ...v]) => [a / LOOP, ...v]));
+  // The cups draw back, ring together, stay together a while, and part; at the kiss his goes aside.
+  const [meet, up, lean] = play([[0, 0, 0, 0], [0.35, 0, 0, 0], [1, -7, -4, -3], [1.12, -7, -4, -3], [1.26, 3.4, 9, 3], [1.42, 2.4, 7.4, 2.4], [1.6, 3, 8.4, 2.4], [2.4, 2.8, 8, 2], [3.2, 0, 0, 0]]);
+  const [herHead, hisHead, tip] = play([[0, 0, 0, 0], [1, -3, -3, 0], [1.3, 1, 1, 0], [1.7, -10, -12, 0], [2.2, -9, -12, 0], [2.6, 0, -6, 0], [3.3, 13, 10, 0], [3.9, 14, 12, 0], [4.2, -3, -4, 0], [4.5, -4, -2, -4], [4.72, 4, 5, -5], [4.95, -3, -3, -5], [5.2, 0, 0, -6], [5.8, 6, 0, -8], [6.7, 9, 0, -10], [7.2, 3, -5, -8], [7.7, -1, 2, -6], [8.4, -2, 0, -5], [9.2, 0, 0, 0]]);
+  const [aside] = play([[0, 0], [5, 0], [5.2, -0.04], [5.7, 1.03], [5.95, 1], [6.8, 1], [7.4, 0], [7.6, 0]]); // the cup goes first and comes back last
+  const [touch, kiss] = play([[0, 0, 0], [0.35, 0, 0], [0.9, -0.35, 0], [2.4, -0.35, 0], [3.2, 0, 0], [4.3, 0, 0], [4.55, -0.25, -0.05], [4.95, 1.08, -0.05], [5.15, 1, -0.08], [5.4, 1, -0.06], [6, 1, 1.05], [6.15, 1, 1], [6.65, 1, 1], [7.15, 1, -0.1], [7.45, 1, 0], [8.3, 1, 0], [9, -0.08, 0], [9.3, 0, 0]]);
+  return act({ meet, up: up + 0.5 * breath, lean: lean + 0.5 * breath, herHead, hisHead, tip, touch, kiss, aside });
+};
+/** The petal comes loose, reaches the wine, goes under; and the rose has a new one. */
+const FALL = 2, LAND = 3.65, UNDER = 7.4, GROWN = 9.6;
 
 /** Cloth round a body: rows [y, half width, half depth, forward], n folds this deep at the hem. */
 const round = (rows: readonly (readonly number[])[], n: number, deep: number) => { const m = rows.length - 1; return facet((u, v): V3 => { const i = Math.round(u * n) % n, j = Math.round(v * m), a = (i / n) * 2 * Math.PI, [y, x, z, o = 0] = rows[j], e = 1 + (i % 2 ? 1 : -1) * deep * (j / m) ** 0.8; return [-Math.sin(a) * x * e, y, o - Math.cos(a) * z * e]; }, n, m); };
@@ -121,26 +134,25 @@ export default defineScene({
     k.clay('petal', { at: FROM, res: 2.4, shadow: false }, (c) => c.sheet(facet((u, v): V3 => [(u - 0.5) * 11 * Math.sin(Math.PI * (0.16 + 0.7 * v)), (v - 0.5) * 11, Math.abs(u - 0.5) * 4], 2, 4), 0.8, (_u, _v, side) => (side > 0 ? 0xea4a3e : 0xf0857a)));
   },
   tick(r: Rig, time) {
-    const t = held(time, DRAWINGS), breath = wave(t, 4);
-    // The cups draw back, ring together, and stay together a while; heads down to the petal, and up again.
-    const [meet, up, lean] = keys(t, [[0, 0, 0, 0], [0.13, 0, 0, 0], [0.2, -6, -3, -2], [0.215, -6, -3, -2], [0.232, 3.4, 9, 3], [0.25, 2.8, 8, 2.6], [0.33, 2.8, 8, 2], [0.42, 0, 0, 0]]);
-    const [herHead, hisHead, tip] = keys(t, [[0, 0, 0, 0], [0.2, -2, -2, 0], [0.235, 0, 0, 0], [0.27, -10, -12, 0], [0.31, -9, -11, 0], [0.37, 3, 0, 0], [0.45, 13, 11, 0], [0.525, 14, 12, 0], [0.56, -2, -3, 0], [0.64, -2, -3, 0], [0.71, 0, 0, -7], [0.85, 0, 0, -7], [0.94, 0, 0, 0]]);
-    const [touch] = keys(t, [[0, 0], [0.13, 0], [0.18, -0.35], [0.33, -0.35], [0.42, 0], [0.62, 0], [0.68, 1], [0.86, 1], [0.95, 0]]);
-    const now = act({ meet, up: up + 0.5 * breath, lean: lean + 0.5 * breath, herHead, hisHead, tip, touch });
+    const t = held(time, DRAWINGS), sec = t * LOOP, breath = wave(t, 4), now = scene(sec, breath), play = (rows: readonly (readonly number[])[]) => keys(t, rows.map(([a, ...v]) => [a / LOOP, ...v])), during = (a: number, b: number) => sec > a - 0.01 && sec < b - 0.01;
     strike(r, 'w', BUILT.w, now.w); strike(r, 'm', BUILT.m, now.m);
-    r.move('hers', now.a[0] - HERS[0], now.a[1] - HERS[1], 0); r.turn('hers', 0, 0, -now.q); r.move('his', now.b[0] - HIS[0], now.b[1] - HIS[1], 0); r.turn('his', 0, 0, now.q);
-    const down = t > 0.4 && t < 0.54; // eyes lowered to the cup
-    for (const [n, at] of [['w', [0.06, 0.3, 0.6, 0.78]], ['m', [0.1, 0.34, 0.63, 0.9]]] as const) { const shut = down || at.some((a) => Math.abs(t - a) < 0.009); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); }
-    // The ring of the cups, and the lion's answer.
-    const g = (t - 0.228) / 0.05, s = g <= 0 || g >= 1 ? 0 : g < 0.3 ? 0.6 + 2 * g : 1.2 * (1 - g) / 0.7; r.show('glint', s > 0.05); r.scale('glint', Math.max(0.1, s)); r.turn('glint', 0, 0, 40 * g);
-    const beat = (a: number) => keys((((t - a) % 1) + 1) % 1, [[0, 0], [0.24, 0], [0.268, 26], [0.3, -20], [0.335, 11], [0.375, -4], [0.42, 0]])[0], [lift] = keys(t, [[0, 0], [0.265, 0], [0.305, 9], [0.36, 3], [0.46, 0]]);
-    for (const [id, e] of [['L', 1], ['R', -1]] as const) { r.turn(`cad.wings.arm${id}`, 0, -e * 2 * wave(t, 2, 0.2), e * (3 * wave(t, 2) + beat(0))); r.turn(`cad.wings.hand${id}`, 0, 0, e * (3 * wave(t, 2, -0.17) + 0.8 * beat(0.012))); }
-    r.move('cad', 0, 1.6 * wave(t, 2, 0.1) + lift, 0); r.turn('cad', 0, 5 * wave(t, 1), 0); r.turn('cad.head', 5 * keys(t, [[0, 0], [0.24, 0], [0.27, -1], [0.31, 1.6], [0.44, 1.6], [0.52, 0]])[0], 0, 0);
-    // The petal.
-    const u = clamp((t - 0.285) / 0.185), w = Math.sin(u * 13) * (1 - u) ** 0.4; r.show('petal', u > 0 && t < 0.6); const sink = smooth(0.54, 0.6, t);
-    r.move('petal', (INTO[0] + now.a[0] - HERS[0] - FROM[0]) * u ** 1.15 + 6 * w, (INTO[1] + now.a[1] - HERS[1] - FROM[1]) * u ** 1.5 + 10 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u) - 6 * sink, (INTO[2] - FROM[2]) * u + 5 * Math.sin(u * Math.PI)); r.turn('petal', 50 * w - 60 * u * u, 40 * w, 40 + 60 * w);
+    r.move('hers', now.a[0] - HERS[0], now.a[1] - HERS[1], 0); r.turn('hers', 0, 0, -now.q); r.move('his', now.b[0] - HIS[0], now.b[1] - HIS[1], now.b[2] - HIS[2]); r.turn('his', 0, 0, now.q);
+    const down = during(3.2, 4); // eyes lowered to the cup
+    for (const [n, at, kissing] of [['w', [0.25, 2.5, 4.75, 7.5, 9.5], false], ['m', [0.5, 2.75, 4.5, 8, 9.88], during(5.63, 6.88)]] as const) { const shut = down || kissing || at.some((a) => during(a, a + 0.13)); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); }
+    // The ring of the cups, and the lion's answer: to that, and to the kiss.
+    const g = (sec - 1.24) / 0.6, s = g <= 0 || g >= 1 ? 0 : g < 0.3 ? 0.6 + 2 * g : 1.2 * (1 - g) / 0.7; r.show('glint', s > 0.05); r.scale('glint', Math.max(0.1, s)); r.turn('glint', 0, 0, 40 * g);
+    const beat = (late: number) => keys((((sec - late) / LOOP) % 1 + 1) % 1, [[0, 0], [1.3, 0], [1.62, 26], [1.95, -20], [2.35, 13], [2.7, -7], [3.2, 0], [5.9, 0], [6.2, 28], [6.5, -22], [6.8, 24], [7.1, -16], [7.5, 10], [7.9, -4], [8.4, 0]].map(([a, v]) => [a / LOOP, v]))[0];
+    const [lift, nod] = play([[0, 0, 0], [1.6, 0, -1], [2.05, 9, 1.6], [2.7, 3, 1.6], [3.6, 0, 0.4], [4.4, 0, 0], [5.7, 0, 1.4], [6.15, -2, 1.8], [6.55, 9, 0], [6.8, 6, 0], [7.15, 13, -1], [7.8, 4, 0], [8.7, 0, 0]]);
+    for (const [id, e] of [['L', 1], ['R', -1]] as const) { r.turn(`cad.wings.arm${id}`, 0, -e * 2 * wave(t, 2, 0.2), e * (3 * wave(t, 2) + beat(0))); r.turn(`cad.wings.hand${id}`, 0, 0, e * (3 * wave(t, 2, -0.17) + 0.8 * beat(0.13))); }
+    r.move('cad', 0, 1.6 * wave(t, 2, 0.1) + lift, 0); r.turn('cad', 0, 5 * wave(t, 1), 0); r.turn('cad.head', 5 * nod, 0, 0);
+    // The petal: in his wreath, through the air, on her wine.
+    const u = clamp((sec - FALL) / (LAND - FALL)), w = Math.sin(u * 13) * (1 - u) ** 0.4, home = sec > UNDER + 0.7, wet = sec >= LAND && !home, A = now.a, k = now.q / 57.3;
+    const from = home || u <= 0 ? ROSE(now.m) : ROSE(scene(FALL, breath).m), into: V3 = [A[0] + 2 + WINE * Math.sin(k), A[1] + WINE * Math.cos(k) + 0.8, A[2] + 4];
+    const bob = wet ? 0.5 * wave(t, 9) - 2.6 * smooth(UNDER, UNDER + 0.6, sec) : 0, p: V3 = home || u <= 0 ? from : [from[0] + (into[0] - from[0]) * u ** 1.15 + 6 * w, from[1] + (into[1] - from[1]) * u ** 1.5 + 10 * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u) + bob, from[2] + (into[2] - from[2]) * u + 5 * Math.sin(u * Math.PI)];
+    r.show('petal', sec < UNDER + 0.6 || home); r.scale('petal', home ? 0.1 + 0.35 * smooth(UNDER + 0.7, GROWN, sec) : 0.45 + 0.55 * smooth(0, 0.3, u));
+    r.move('petal', p[0] - FROM[0], p[1] - FROM[1], p[2] - FROM[2]); if (home || u <= 0) r.turn('petal', 0, 0, 40); else r.turn('petal', 50 * w - 84 * u * u, 40 * w, 40 + 60 * w + (wet ? 6 * wave(t, 5) : 0));
     for (let i = 0; i < 4; i++) r.move(`sky${i}`, 22 * wave(time, 1, i * 0.27), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.4, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'harp', gain: 0.28 }, { type: 'pad', gain: 0.14, tone: 0.5 }], events: [{ type: 'glass', gain: 0.4, at: 0.232 }, { type: 'whoosh', gain: 0.34, at: [0.256, 0.326] }, { type: 'splash', gain: 0.1, at: 0.47 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.4, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'harp', gain: 0.28 }, { type: 'pad', gain: 0.14, tone: 0.5 }], events: [{ type: 'glass', gain: 0.4, at: 1.26 / LOOP }, { type: 'whoosh', gain: 0.34, at: [1.65, 6.25, 6.85].map((a) => a / LOOP) }, { type: 'splash', gain: 0.1, at: LAND / LOOP }] },
 });
