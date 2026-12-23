@@ -191,5 +191,5 @@ export default defineScene({
     r.scale('ray0', 1 + 0.06 * wave(t, 2)); r.scale('ray1', 1 - 0.06 * wave(t, 2)); r.scale('glory', 1 + 0.03 * wave(t, 2, 0.2));
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.3), -14 * look);
   },
-  audio: { root: 'C3', scale: 'dorian', space: 0.6, layers: [{ type: 'drone', gain: 0.32, tone: 0.3 }, { type: 'choir', gain: 0.2 }, { type: 'wind', gain: 0.3 }, { type: 'cloth', gain: 0.2 }], events: [{ type: 'bell', gain: 0.42, every: 10 }, { type: 'horse', gain: 0.14, every: 17 }] },
+  audio: { root: 'C3', scale: 'dorian', space: 0.6, layers: [{ type: 'drone', gain: 0.32, tone: 0.3 }, { type: 'choir', gain: 0.2 }, { type: 'wind', gain: 0.3 }, { type: 'cloth', gain: 0.2 }], events: [{ type: 'bell', gain: 0.42, every: 10 }, { type: 'horse', gain: 0.14, every: 17 }, { type: 'hoof', gain: 0.35, at: [0.11, 0.36, 0.61, 0.86] }] },
 });

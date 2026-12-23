@@ -176,7 +176,7 @@ const birds: Print[] = variants('bird', 7, (sr, i) => {
   return level([x], 0.8);
 });
 
-const hooves = variants('hoof', 6, (sr, i) => {
+export const hooves = variants('hoof', 6, (sr, i) => {
   const x = buffer(sr, 0.3);
   const k = rr(0.92, 1.08);
   sine(x, sr, { f: (t) => k * (58 + 62 * Math.exp(-t / 0.022)), amp: (t) => 0.8 * pluckEnv(0.002, 0.042)(t), harmonics: [1, 0.45, 0.2] });
@@ -198,7 +198,7 @@ export const jingles = variants('jingle', 5, (sr) => {
   }
   return level([fade(x, sr, 0, 0.05)], 0.7);
 });
-const pant = variants('pant', 3, (sr, i) => {
+export const pant = variants('pant', 3, (sr, i) => {
   const dur = 0.24;
   const x = noise(sr, dur, points([0, 0], [0.05, 1], [0.12, 0.65], [dur, 0]));
   const y = x.slice();
@@ -228,7 +228,7 @@ const marchSteps = variants('march', 4, (sr, i) => {
 
 const steel = [[1, 1, 0.42], [1.574, 0.7, 0.34], [2.46, 0.6, 0.28], [3.36, 0.4, 0.2], [4.48, 0.3, 0.14], [5.71, 0.2, 0.1]] as const;
 /** Hammer on chisel: a dry tink with the bench under it. */
-const hammers = variants('hammer', 4, (sr, i) => {
+export const hammers = variants('hammer', 4, (sr, i) => {
   const x = buffer(sr, 0.7);
   const f = 1930 * semis([0, 0.4, -0.5, 0.2][i]!);
   modes(x, sr, steel.map(([r, a, d]) => ({ f: f * r * rr(0.997, 1.003), a: a * 0.34, d: d * 1.5 })), 0.001);

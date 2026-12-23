@@ -136,5 +136,5 @@ export default defineScene({
     for (let i = 0; i < 5; i++) { const a = (2 * t - i * 0.016) * 6.28319; r.move(`bead${i}`, 20 * Math.sin(a), 7.6 * Math.sin(2 * a), 2.4 * Math.cos(a)); }
     r.camera(5 * wave(time, 1), 3 * wave(time, 1, 0.25) + 8 * bump(t, 0.1, 0.34) - 6 * bump(t, 0.48, 0.74), 0);
   },
-  audio: { root: 'G3', scale: 'lydian', space: 0.6, layers: [{ type: 'shimmer', gain: 0.4 }, { type: 'pad', gain: 0.3 }, { type: 'birdsong', gain: 0.12 }, { type: 'breeze', gain: 0.15 }], events: [{ type: 'chime', gain: 0.4, every: 10 }, { type: 'bell', gain: 0.08, every: 15 }] },
+  audio: { root: 'G3', scale: 'lydian', space: 0.6, layers: [{ type: 'shimmer', gain: 0.4 }, { type: 'pad', gain: 0.3 }, { type: 'birdsong', gain: 0.12 }, { type: 'breeze', gain: 0.15 }], events: [{ type: 'chime', gain: 0.4, at: 0.23 }, { type: 'sparkle', gain: 0.5, at: 0.57 }, { type: 'bell', gain: 0.08, every: 15 }] },
 });

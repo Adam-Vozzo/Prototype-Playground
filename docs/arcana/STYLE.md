@@ -70,6 +70,9 @@ so choose it for a phone (tall and narrow) first and check wide after.
 - **Pleats:** `pleats: 9–14` on a hanging `skirt`, `8–12` on a `cloak`: crisp folds, each a broad lit face and a narrow one turned away, about 5k triangles for a robe. Without it cloth keeps its loose folds.
 - **Knuckles** are drawn on the back of every fist by themselves; don't add your own.
 - **Acting:** solve the pose again for every drawing in `tick` with `reach` and show it with `strike(r, name, POSE, now)`. `swords-11.ts` does it with two hands on one sword.
+- **Sound:** `layers` are the place, `events` what happens in it. An event with `every: seconds` comes now and then, somewhere around you; one with `at: 0.42` or
+  `at: [0.1, 0.6]` (0–1 of the loop) is one clean hit when the picture gets there. Every blow, step, landing or call we **see** gets an `at`. For that there are also `hoof`, `stride`
+  (one gallop stride, `pace` = its seconds), `hammer`, `knock` (wood on wood), `thud`. A `whoosh` is loudest about 0.4 s after its `at`. Types are listed in `contracts.ts`.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
 - `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows. Anything thinner than 1.5 cells of its `res` disappears.

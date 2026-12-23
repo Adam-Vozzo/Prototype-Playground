@@ -4,7 +4,7 @@
  */
 import type { EventType } from '../contracts';
 import { type Mode, type Samples, additive, bubble, buffer, clamp, drive, fade, lerp, level, mix, modes, noise, pluckEnv, points, rr, semis, shape, sine, svf, voice } from './dsp';
-import { glassTone, jingles, thunderRoll, tine } from './layers';
+import { glassTone, hammers, hooves, jingles, pant, thunderRoll, tine } from './layers';
 import type { Kit, ShotOptions } from './kit';
 import { type Key, hz } from './music';
 
@@ -12,6 +12,10 @@ export interface EventContext {
   kit: Kit;
   key: Key;
   t: number;
+  /** It belongs to something we see: one clean hit, now, rather than a cluster somewhere near. */
+  exact?: boolean;
+  /** Seconds, for what has a length of its own. */
+  pace?: number;
   play(buf: AudioBuffer, delay?: number, o?: ShotOptions): void;
 }
 export interface EventDef {
@@ -480,6 +484,25 @@ const footstep: Make = (sr, i) => {
   }
   return level([fade(x, sr, 0, 0.08)]);
 };
+/** Two staves meeting: a dry knock with the ring of the wood in it. */
+const knock: Make = (sr, i) => {
+  const x = buffer(sr, 0.5);
+  const k = [1, 0.88, 1.13, 0.95][i]!;
+  modes(x, sr, [{ f: 412 * k, a: 0.9, d: 0.075 }, { f: 690 * k, a: 0.6, d: 0.055 }, { f: 1130 * k, a: 0.5, d: 0.04 }, { f: 1890 * k, a: 0.28, d: 0.024 }, { f: 3050 * k, a: 0.14, d: 0.014 }], 0.001);
+  mix(x, click(sr, 2100 * k, 0.0022), sr, 0, 1.1);
+  // They grate along one another as they part.
+  mix(x, svf(noise(sr, 0.12, pluckEnv(0.012, 0.026)), sr, 'bp', 1500 * k, 1.1), sr, 0.02, 0.16);
+  return level([fade(x, sr, 0, 0.06)]);
+};
+/** Something heavy put down on earth. */
+const thud: Make = (sr, i) => {
+  const x = buffer(sr, 0.7);
+  const k = [1, 0.9, 1.1][i]!;
+  sine(x, sr, { f: (t) => k * (48 + 54 * Math.exp(-t / 0.03)), amp: pluckEnv(0.003, 0.085), harmonics: [1, 0.35, 0.12] });
+  mix(x, svf(noise(sr, 0.2, pluckEnv(0.003, 0.03)), sr, 'bp', 330 * k, 0.7), sr, 0, 1.3);
+  for (let g = 0; g < 14; g++) mix(x, click(sr, rr(900, 3600), rr(0.001, 0.003)), sr, 0.03 + 0.3 * Math.random() ** 1.4, rr(0.04, 0.16));
+  return level([fade(drive(x, 1.3), sr, 0, 0.12)]);
+};
 export const drumPrint = (kit: Kit): AudioBuffer =>
   take(kit, 'drum', 2, (sr, i) => {
     const x = buffer(sr, 1.6);
@@ -493,6 +516,7 @@ export const drumPrint = (kit: Kit): AudioBuffer =>
 
 // ---------------------------------------------------------------- how each one is played
 
+const any = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 const once = (mix: { trim: number; wet: number }, name: string, takes: number, make: Make, spread = 0.06, half = false): EventDef => ({
   ...mix,
   play: (e) => e.play(take(e.kit, name, takes, make, half), 0, { rate: rr(1 - spread, 1 + spread) }),
@@ -502,14 +526,14 @@ export const EVENTS: Record<EventType, EventDef> = {
   thunder: {
     trim: 0.608,
     wet: 0.5,
-    play: (e) => (Math.random() < 0.55 ? e.play(thunderNear(e.kit), 0, { rate: rr(0.82, 1.08) }) : e.play(thunderRoll(e.kit), 0, { rate: rr(0.8, 1.1), gain: 0.9 })),
+    play: (e) => (e.exact || Math.random() < 0.55 ? e.play(thunderNear(e.kit), 0, { rate: rr(0.82, 1.08) }) : e.play(thunderRoll(e.kit), 0, { rate: rr(0.8, 1.1), gain: 0.9 })),
   },
   bell: {
     trim: 1.12,
     wet: 0.6,
     play(e) {
       const { buf, rate } = bellAt(e.kit, e.key.root(52));
-      const tolls = Math.random() < 0.35 ? 1 : 2;
+      const tolls = e.exact || Math.random() < 0.35 ? 1 : 2;
       for (let i = 0; i < tolls; i++) e.play(buf, i * 2.6, { rate, gain: 1 - i * 0.22 });
     },
   },
@@ -579,7 +603,7 @@ export const EVENTS: Record<EventType, EventDef> = {
       const buf = glassPing(e.kit);
       const rate = rr(0.95, 1.06);
       e.play(buf, 0, { rate });
-      if (Math.random() < 0.5) e.play(buf, rr(0.06, 0.12), { rate: rate * 1.122, gain: 0.5 });
+      if (!e.exact && Math.random() < 0.5) e.play(buf, rr(0.06, 0.12), { rate: rate * 1.122, gain: 0.5 });
     },
   },
   page: once({ trim: 0.313, wet: 0.15 }, 'page', 3, page, 0.08),
@@ -605,16 +629,32 @@ export const EVENTS: Record<EventType, EventDef> = {
     trim: 1.44,
     wet: 0.25,
     play(e) {
-      const n = 2 + Math.floor(Math.random() * 3);
+      const n = e.exact ? 1 : 2 + Math.floor(Math.random() * 3);
       const pace = rr(0.5, 0.62);
       for (let i = 0; i < n; i++) e.play(take(e.kit, 'footstep', 4, footstep), i * pace * rr(0.96, 1.04), { rate: rr(0.94, 1.06), gain: rr(0.75, 1), pan: i % 2 ? 0.08 : -0.08 });
     },
   },
+  hoof: { trim: 0.85, wet: 0.2, play: (e) => e.play(any(hooves)(e.kit), 0, { rate: rr(0.94, 1.06), gain: rr(0.85, 1), pan: rr(-0.1, 0.1) }) },
+  stride: {
+    trim: 0.72,
+    wet: 0.12,
+    play(e) {
+      // Hind foot, diagonal pair, leading fore; then all four are off the ground, and the horse breathes out.
+      const s = e.pace ?? 0.5;
+      for (const [t, g, pan] of [[0, 0.7, -0.2], [0.21, 0.78, 0.05], [0.43, 1, 0.2]] as const) e.play(any(hooves)(e.kit), t * s + rr(0, 0.008), { gain: g * rr(0.88, 1), rate: rr(0.93, 1.06), pan });
+      e.play(any(hooves)(e.kit), 0.21 * s + rr(0.014, 0.026), { gain: 0.4, rate: rr(1.02, 1.14), pan: -0.15, minor: true });
+      e.play(any(jingles)(e.kit), 0.45 * s, { gain: rr(0.1, 0.2), rate: rr(0.94, 1.08), pan: 0.12, minor: true });
+      e.play(any(pant)(e.kit), 0.5 * s, { gain: rr(0.13, 0.22), rate: rr(0.96, 1.1), pan: -0.1, minor: true });
+    },
+  },
+  hammer: { trim: 0.75, wet: 0.3, play: (e) => e.play(any(hammers)(e.kit), 0, { rate: rr(0.985, 1.015), gain: rr(0.85, 1) }) },
+  knock: once({ trim: 1.1, wet: 0.35 }, 'knock', 4, knock, 0.05),
+  thud: once({ trim: 0.8, wet: 0.25 }, 'thud', 3, thud, 0.05),
   drum: {
     trim: 0.457,
     wet: 0.4,
     play(e) {
-      const pattern = [[0], [0, 0.62], [0, 0.21, 0.62]][Math.floor(Math.random() * 3)]!;
+      const pattern = [[0], [0, 0.62], [0, 0.21, 0.62]][e.exact ? 0 : Math.floor(Math.random() * 3)]!;
       pattern.forEach((t, i) => e.play(drumPrint(e.kit), t, { rate: rr(0.985, 1.015), gain: i === 1 && pattern.length === 3 ? 0.55 : 1 }));
     },
   },

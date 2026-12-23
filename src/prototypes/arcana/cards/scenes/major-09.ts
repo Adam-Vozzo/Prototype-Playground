@@ -79,5 +79,5 @@ const [sx, sy, sz] = spot(POSE, PLACE, 'handL', [0, -4.6, 0]);
     r.lamp(0, 1 + 0.12 * wave(t, 5) + 0.35 * up);
     r.camera(5 * wave(time, 1), 3 * wave(time, 1, 0.3), -26 * up);
   },
-  audio: { root: 'A2', scale: 'minor', space: 0.7, layers: [{ type: 'night', gain: 0.4 }, { type: 'wind', gain: 0.6, tone: 0.3 }, { type: 'drone', gain: 0.3, tone: 0.3 }], events: [{ type: 'bell', gain: 0.25, every: 14 }, { type: 'footstep', gain: 0.2, every: 9 }] },
+  audio: { root: 'A2', scale: 'minor', space: 0.7, layers: [{ type: 'night', gain: 0.4 }, { type: 'wind', gain: 0.6, tone: 0.3 }, { type: 'drone', gain: 0.3, tone: 0.3 }], events: [{ type: 'bell', gain: 0.25, every: 14 }] },
 });

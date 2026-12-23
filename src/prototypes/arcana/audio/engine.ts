@@ -158,7 +158,7 @@ export class Engine {
       if (!def || !(e.gain > 0)) continue;
       this.rehearse(e.type, key);
       // Far things are quieter, duller and more in the room than in front of you.
-      const sound = (t: number, far: number, wide: number): void => {
+      const sound = (t: number, far: number, wide: number, exact = false): void => {
         const lp = kit.filter('lowpass', 1900 + 15000 * (1 - far) ** 1.6, 0.6);
         const place = kit.pan(rr(-wide, wide));
         // Beds are levelled to one another, so events are lifted to stay in front of them.
@@ -166,9 +166,9 @@ export class Engine {
         lp.connect(g).connect(place);
         place.connect(kit.gain(1 - 0.35 * far, veil));
         place.connect(kit.gain(send(def.wet) * (0.7 + 0.7 * far), wetFade.node));
-        def.play({ kit, key, t, play: (buf, delay = 0, o: ShotOptions = {}) => sky.shot(buf, t + delay, { ...o, out: lp }) });
+        def.play({ kit, key, t, exact, pace: e.pace, play: (buf, delay = 0, o: ShotOptions = {}) => sky.shot(buf, t + delay, { ...o, out: lp }) });
       };
-      for (const at of typeof e.at === 'number' ? [e.at] : (e.at ?? [])) cues.push({ at: ((at % 1) + 1) % 1, play: () => sound(kit.now + 0.005, rr(0.06, 0.16), 0.12) });
+      for (const at of typeof e.at === 'number' ? [e.at] : (e.at ?? [])) cues.push({ at: ((at % 1) + 1) % 1, play: () => sound(kit.now + 0.005, rr(0.06, 0.16), 0.12, true) });
       if (e.every === undefined) continue;
       const every = Math.max(1.5, e.every);
       sky.every(1.2 + every * rr(0.1, 0.7), (t) => {
