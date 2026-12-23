@@ -1,4 +1,4 @@
-import { ArrowDown, Camera, House, type IconNode, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide';
+import { ArrowDown, ArrowLeft, ArrowRight, Camera, GraduationCap, House, type IconNode, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide';
 import * as THREE from 'three';
 import type { MountFn } from '../../types';
 import { h, useStyles } from '../../lib/dom';
@@ -11,6 +11,9 @@ import normalUrl from './assets/boughs-normal.webp?url';
 import riderUrl from './assets/rider.bin?url';
 import { CameraError, openCamera, startTracker, type PoseFrame, type Tracker } from './camera';
 import { createDirector, type Shot } from './cameras';
+import { reached, RUN_END } from './flags';
+import learnCss from './learn/style.css?inline';
+import { createSchool, type School } from './learn/school';
 import { biome, clamp, FINISH, LIPS, smooth } from './mountain';
 import { createReader } from './reader';
 import { createRide, type Copy, type Ride } from './ride';
@@ -19,7 +22,7 @@ import { createSound, type Sound } from './sound';
 import css from './style.css?inline';
 import { createWorld, type World } from './world';
 
-type View = 'loading' | 'menu' | 'setup' | 'ride' | 'paused' | 'results' | 'error';
+type View = 'loading' | 'menu' | 'setup' | 'ride' | 'paused' | 'results' | 'learn' | 'error';
 type Control = 'body' | 'hands';
 
 const store = {
@@ -42,7 +45,7 @@ const store = {
 const num = (n: number) => Math.round(n).toLocaleString('en-US');
 
 export const mount: MountFn = (root, { signal }) => {
-  useStyles(css, signal);
+  useStyles(css + learnCss, signal);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
   const debug = /[?&]debug/.test(location.href);
@@ -65,14 +68,22 @@ export const mount: MountFn = (root, { signal }) => {
   const loadBar = h('i');
   const loading = h('div', { class: 'cv-loading' }, loadText, h('div', { class: 'cv-bar', 'aria-hidden': 'true' }, loadBar));
 
-  const bodyBtn = button('Play with your body', Camera, 'cv-primary', () => void beginBody());
-  const handBtn = button(coarse ? 'Play with touch' : 'Play with keys or mouse', Play, '', () => startRun('hands'));
+  const bodyBtn = button('Play with your body', Camera, 'cv-primary', () => {
+    guided = false;
+    void beginBody();
+  });
+  const handBtn = button(coarse ? 'Play with touch' : 'Play with keys or mouse', Play, '', () => {
+    guided = false;
+    startRun('hands');
+  });
+  const learnBtn = button('Learn to snowboard', GraduationCap, 'cv-learn-btn', () => toLearn());
   const bestLine = h('p', { class: 'cv-best' });
   const menu = h(
     'section', { class: 'cv-menu', 'aria-label': 'Carve', hidden: true },
     h('h1', {}, 'Carve'),
     h('p', { class: 'cv-pitch' }, 'Stand side-on to your camera and lean. The mountain does the rest.'),
     h('div', { class: 'cv-row' }, bodyBtn, handBtn),
+    h('div', { class: 'cv-row cv-learn-row' }, learnBtn, h('span', {}, 'Eight short lessons with a coach who watches your shape.')),
     h('p', { class: 'cv-fine' }, 'Camera video is read on this device and never uploaded.'),
     bestLine,
   );
@@ -94,7 +105,7 @@ export const mount: MountFn = (root, { signal }) => {
     startRun('body');
   });
   const handsInstead = button(coarse ? 'Use touch instead' : 'Use keys or mouse', Play, '', () => startRun('hands'));
-  const leaveSetup = button('Back', X, 'cv-quiet', () => toMenu());
+  const leaveSetup = button('Back', X, 'cv-quiet', () => leave());
   const setup = h('section', { class: 'cv-setup', 'aria-label': 'Camera setup', hidden: true }, say, hint, meters, h('div', { class: 'cv-row' }, dropBtn, retryBtn, skipBtn, handsInstead, leaveSetup));
 
   const scoreEl = h('b', {}, '0');
@@ -104,8 +115,12 @@ export const mount: MountFn = (root, { signal }) => {
   const toast = h('div', { class: 'cv-toast', role: 'status', 'aria-live': 'polite' });
   const tip = h('p', { class: 'cv-tip', role: 'status', 'aria-live': 'polite' });
   const line = h('i');
+  const callArrow = h('span', { class: 'cv-call-arrow' }, icon(ArrowRight, 40));
+  const callText = h('b', {});
+  const callWhy = h('span', {});
+  const call = h('div', { class: 'cv-call', role: 'status', 'aria-live': 'polite', hidden: true }, callArrow, h('div', {}, callText, callWhy));
   const jumpBtn = h('button', { type: 'button', class: 'cv-jump' }, 'Jump');
-  const hud = h('div', { class: 'cv-hud', hidden: true }, h('div', { class: 'cv-score' }, scoreEl, chainEl), h('div', { class: 'cv-line', 'aria-hidden': 'true' }, line), pauseBtn, toast, tip, jumpBtn);
+  const hud = h('div', { class: 'cv-hud', hidden: true }, h('div', { class: 'cv-score' }, scoreEl, chainEl), h('div', { class: 'cv-line', 'aria-hidden': 'true' }, line), pauseBtn, toast, tip, call, jumpBtn);
 
   const pauseTitle = h('h2', {}, 'Paused');
   const pauseWhy = h('p', { class: 'cv-hint', role: 'status', 'aria-live': 'polite' });
@@ -157,6 +172,8 @@ export const mount: MountFn = (root, { signal }) => {
   let backFor = 0;
   let handsWere = false;
   let armed = 0;
+  let guided = false; // the slow first run at the end of the lessons
+  let school: School | null = null;
   let pausedBy: 'you' | 'lost' = 'you';
   let raf = 0;
   const input: Input = { steer: 0, crouch: 0, pop: 0, grab: 0 };
@@ -173,7 +190,10 @@ export const mount: MountFn = (root, { signal }) => {
     pausePanel.hidden = v !== 'paused';
     results.hidden = v !== 'results';
     failed.hidden = v !== 'error';
-    cam.hidden = !stream || v === 'menu' || v === 'loading' || v === 'error';
+    if (v !== 'learn') school?.close();
+    call.hidden = !guided;
+    el.dataset.guided = String(guided);
+    cam.hidden = !stream || v === 'menu' || v === 'loading' || v === 'error' || v === 'learn';
     fit();
   };
   const focus = (b: HTMLElement) => b.focus({ preventScroll: true });
@@ -230,6 +250,8 @@ export const mount: MountFn = (root, { signal }) => {
     const first = view === 'loading';
     closeCamera();
     control = 'hands';
+    guided = false;
+    world?.flags.set(false);
     const best = store.get('best', 0);
     bestLine.textContent = best ? `Best run ${num(best)}` : '';
     show('menu');
@@ -238,48 +260,56 @@ export const mount: MountFn = (root, { signal }) => {
     if (!first) focus(bodyBtn);
   };
 
-  const beginBody = async () => {
-    wake();
-    control = 'body';
-    const from = view === 'setup' ? retryBtn : bodyBtn;
-    setBusy(from, true);
+  /** Turn on the camera and tracker. Resolves with what went wrong, '' when all is well, or null if it was called off. */
+  const connect = async (opened: () => void, lost: (why: string) => void): Promise<string | null> => {
     closeCamera();
+    fetched = 0;
     const off = (camOff = new AbortController());
     signal.addEventListener('abort', () => off.abort(), { once: true });
     try {
       const s = await openCamera(video);
-      if (off.signal.aborted || signal.aborted) return s.getTracks().forEach((t) => t.stop());
+      if (off.signal.aborted || signal.aborted) return s.getTracks().forEach((t) => t.stop()), null;
       stream = s;
       s.getVideoTracks()[0].addEventListener('ended', () => {
-        if (stream !== s) return;
-        trouble = 'The camera stopped. Another app may have taken it.';
-        enterSetup();
+        if (stream === s) lost('The camera stopped. Another app may have taken it.');
       }, { signal: off.signal });
-      trouble = '';
-      fetched = 0;
-      enterSetup();
+      opened();
       tracker = await startTracker(video, off.signal, (p) => (fetched = p), onPose);
+      return '';
     } catch (e) {
-      if (off.signal.aborted || signal.aborted) return;
-      const why = e instanceof CameraError ? e.reason : 'tracker';
-      trouble = {
+      if (off.signal.aborted || signal.aborted) return null;
+      closeCamera();
+      return {
         denied: 'Camera access is blocked. Allow it in your browser’s address bar or settings, then try again.',
         missing: 'No camera found. Plug one in and try again.',
         busy: 'The camera did not start. Close other apps that use it, then try again.',
         unsupported: 'This browser cannot open a camera here.',
         tracker: 'Body tracking could not start on this device.',
-      }[why];
-      closeCamera();
-      enterSetup();
-    } finally {
-      setBusy(from, false);
+      }[e instanceof CameraError ? e.reason : 'tracker'];
     }
+  };
+  const beginBody = async () => {
+    wake();
+    control = 'body';
+    const from = view === 'setup' ? retryBtn : bodyBtn;
+    setBusy(from, true);
+    const why = await connect(() => {
+      trouble = '';
+      enterSetup();
+    }, (w) => {
+      trouble = w;
+      enterSetup();
+    });
+    setBusy(from, false);
+    if (!why) return;
+    trouble = why;
+    enterSetup();
   };
   let trouble = '';
   let fetched = 0;
   const enterSetup = () => {
     control = 'body';
-    reader.restart();
+    reader.restart(guided);
     armed = 0;
     show('setup');
     ride?.reset(180);
@@ -329,10 +359,70 @@ export const mount: MountFn = (root, { signal }) => {
       else tell('side', 'Turn side-on', 'Stand as if a snowboard under you pointed at the screen. Either foot forward.');
       mS.fill.style.transform = `scaleX(${body.still})`;
     } else if (body.stage === 'lean') {
-      tell('lean', 'Lean one way, then the other', 'Tip over your toes, then your heels. Watch the rider follow.');
+      tell('lean', 'Lean one way, then the other', guided ? 'Press onto your toes, then sit back on your heels, just like the lessons.' : 'Tip over your toes, then your heels. Watch the rider follow.');
       mL.fill.style.transform = `scaleX(${body.leanLeft})`;
       mR.fill.style.transform = `scaleX(${body.leanRight})`;
     } else tell('ready', 'Raise both arms to drop in', 'Lean to steer. Crouch to go faster. Hop to jump, and reach for your board to grab.');
+  };
+
+  // ---------- lessons ----------
+  const toLearn = () => {
+    if (!school) return;
+    wake();
+    guided = false;
+    control = 'hands';
+    world!.flags.set(false);
+    show('learn');
+    school.open();
+  };
+  /** Back out of camera setup to wherever it was opened from. */
+  const leave = () => {
+    if (!guided) return toMenu();
+    toLearn();
+    school!.openRun();
+  };
+  const FLAG_RUN = 5.6; // metres a second, about the pace of a bicycle in a park
+  let flagAt = 0;
+  let flagsGot = 0;
+  let called = '';
+  const coachRun = (dt: number) => {
+    const a = ride!.state;
+    const flags = world!.flags.list;
+    while (flagAt < flags.length && a.s > flags[flagAt].s) {
+      const f = flags[flagAt] as (typeof flags)[number] & { got: boolean };
+      f.got = reached(f, a.x);
+      if (f.got) {
+        flagsGot++;
+        sound?.chime(flagsGot);
+        if (coarse) hapticTick();
+      }
+      shout(f.got ? 'Got it' : 'Missed it. Next one', 0);
+      flagAt++;
+    }
+    world!.flags.update(dt, flagAt, clock);
+    scoreEl.textContent = `${flagsGot}/${flags.length}`;
+    chainEl.textContent = 'flags';
+    line.style.transform = `scaleX(${clamp(a.s / RUN_END)})`;
+    const key = `${flagAt}`;
+    if (called !== key) {
+      called = key;
+      const f = flags[flagAt];
+      const way = f?.side > 0 ? 'right' : 'left';
+      callText.textContent = !f ? 'Straight on' : f.toe ? 'Toes' : 'Heels';
+      callWhy.textContent = !f ? 'Stand tall and roll out' : control === 'body' ? `Lean ${way} to the flag` : `Steer ${way} to the flag`;
+      callArrow.hidden = !f;
+      if (f) setIcon(callArrow, f.side > 0 ? ArrowRight : ArrowLeft, 40);
+      call.classList.toggle('is-toe', !!f?.toe);
+      school!.voice.say(callText.textContent);
+    }
+    if (a.s > RUN_END) {
+      const [got, time] = [flagsGot, a.time];
+      closeCamera();
+      guided = false;
+      world!.flags.set(false);
+      show('learn');
+      school!.ranFlags(got, flags.length, time);
+    }
   };
 
   const startRun = (c: Control) => {
@@ -340,7 +430,7 @@ export const mount: MountFn = (root, { signal }) => {
     wake();
     if (c === 'hands') closeCamera();
     control = c;
-    regular = c === 'body' ? body.regular : true;
+    regular = c === 'body' ? body.regular : guided ? school!.regular : true;
     Object.assign(input, { steer: 0, crouch: 0, pop: 0, grab: 0 });
     drag = null;
     keys.clear();
@@ -352,6 +442,10 @@ export const mount: MountFn = (root, { signal }) => {
     sinceCut = 0;
     shownScore = 0;
     ride.reset(6);
+    ride.state.cap = guided ? FLAG_RUN : 0;
+    world!.flags.set(guided, regular);
+    flagAt = flagsGot = 0;
+    called = '';
     director.set('chase');
     director.snap();
     toast.className = 'cv-toast';
@@ -409,6 +503,7 @@ export const mount: MountFn = (root, { signal }) => {
   // ---------- body ----------
   let pending = 0;
   const onPose = (f: PoseFrame) => {
+    if (view === 'learn') return school?.onPose(f);
     reader.feed(f.image, f.world, f.w, f.h, f.t);
     if (body.pop) pending = body.pop;
     drawBones(f);
@@ -492,7 +587,8 @@ export const mount: MountFn = (root, { signal }) => {
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (view === 'ride') pause();
       else if (view === 'paused' && !e.repeat) resume();
-      else if (view === 'setup' && e.code === 'Escape') toMenu();
+      else if (view === 'setup' && e.code === 'Escape') leave();
+      else if (view === 'learn' && e.code === 'Escape') school?.escape();
       return;
     }
     if (view !== 'ride') return;
@@ -549,7 +645,7 @@ export const mount: MountFn = (root, { signal }) => {
   let tipFor = 0;
   const tips = new Set<string>();
   const setTip = (t: string, once = t) => {
-    if (runs > 3 || tips.has(once) || ride?.state.done) return;
+    if (guided || runs > 3 || tips.has(once) || ride?.state.done) return;
     tips.add(once);
     tip.textContent = t;
     tip.classList.add('is-on');
@@ -605,7 +701,7 @@ export const mount: MountFn = (root, { signal }) => {
   const CUTS: [Shot, number][] = [['front', 3.4], ['top', 3.0], ['side', 3.2], ['board', 2.3], ['front', 3.2]];
   const cutaways = (dt: number, danger: number) => {
     const a = ride!.state;
-    if (!film || a.done || a.tumble > 0) return;
+    if (!film || guided || a.done || a.tumble > 0) return;
     const d = director!;
     const lip = LIPS.find((l) => l.s > a.s && l.s - a.s < 75);
     if (d.shot === 'chase') {
@@ -674,9 +770,9 @@ export const mount: MountFn = (root, { signal }) => {
     const hh = stage.clientHeight;
     const wide = w > hh * 1.05;
     const k = Math.min(1, dt * 5);
-    const panel = view === 'results' || view === 'menu';
+    const panel = view === 'results' || view === 'menu' || (view === 'learn' && school!.aside);
     shiftX += ((panel && wide ? 0.17 : 0) - shiftX) * k;
-    shiftY += ((panel && !wide ? 0.17 : 0) - shiftY) * k;
+    shiftY += ((panel && !wide ? (view === 'learn' ? school!.covered / 2 - 0.03 : 0.17) : 0) - shiftY) * k;
     world!.camera.setViewOffset(w, hh, -shiftX * w, shiftY * hh, w, hh);
   };
 
@@ -702,6 +798,15 @@ export const mount: MountFn = (root, { signal }) => {
     }
     if (view === 'loading' || view === 'error') return;
     clock += dt;
+    if (view === 'learn' && school) {
+      school.update(dt, stage.clientWidth / Math.max(1, stage.clientHeight));
+      frameShift(dt);
+      sound?.ride({ speed: 4, edge: 0, air: true, warm: 0.2, ice: 0, tuck: 0 });
+      world.render(school.pose, school.at.x, school.at.s, dt);
+      school.after();
+      judge(gap);
+      return;
+    }
     let a = ride.state;
     let cmd: Input;
     if (view === 'ride') {
@@ -744,12 +849,14 @@ export const mount: MountFn = (root, { signal }) => {
       }
     } else if (view === 'ride') {
       if (a.done && a.doneTime > 3.4) finish();
-      shownScore += (a.score - shownScore) * Math.min(1, dt * 9);
-      if (a.score - shownScore < 1) shownScore = a.score;
-      scoreEl.textContent = num(shownScore);
-      const mult = 1 + a.chain * 0.25;
-      chainEl.textContent = a.chain > 1 ? `×${mult.toFixed(mult % 0.5 ? 2 : 1)}` : '';
-      line.style.transform = `scaleX(${clamp(a.s / FINISH)})`;
+      if (!guided) {
+        shownScore += (a.score - shownScore) * Math.min(1, dt * 9);
+        if (a.score - shownScore < 1) shownScore = a.score;
+        scoreEl.textContent = num(shownScore);
+        const mult = 1 + a.chain * 0.25;
+        chainEl.textContent = a.chain > 1 ? `×${mult.toFixed(mult % 0.5 ? 2 : 1)}` : '';
+        line.style.transform = `scaleX(${clamp(a.s / FINISH)})`;
+      }
       jumpBtn.textContent = a.air ? 'Grab' : 'Jump';
       toastFor -= dt;
       if (toastFor <= 0) toast.classList.remove('is-on');
@@ -759,6 +866,7 @@ export const mount: MountFn = (root, { signal }) => {
       const lip = LIPS.find((l) => l.s > a.s && l.s - a.s < 60);
       if (lip) setTip(control === 'body' ? 'Hop off the lip ahead' : 'Jump off the lip ahead', 'lip');
       if (a.air && a.airTime > 0.25 && a.vy > 0) setTip(control === 'body' ? 'Lean to spin, reach down to grab' : 'Steer to spin, hold to grab', 'spin');
+      if (guided) coachRun(dt);
     }
     if (sound) {
       const b = biome(a.s);
@@ -782,6 +890,9 @@ export const mount: MountFn = (root, { signal }) => {
     show('error');
   }, { signal });
   void keepAwake(signal);
+  // Lessons show your whole picture, so the card needs its shape.
+  const shapeCam = () => video.videoWidth && el.style.setProperty('--cam', `${video.videoWidth} / ${video.videoHeight}`);
+  for (const t of ['loadedmetadata', 'resize']) video.addEventListener(t, shapeCam, { signal });
 
   void (async () => {
     try {
@@ -798,8 +909,29 @@ export const mount: MountFn = (root, { signal }) => {
       world = w;
       ride = createRide(w, () => regular);
       director = createDirector(w.camera, calm);
-      if (debug) Object.assign(window, { __carve: { world: w, ride, director, reader, input, state: () => ({ view, control, level, slow, fps: tracker?.fps }), stop: () => cancelAnimationFrame(raf) } });
+      school = createSchool({
+        el, cards, cam, stage, video, bones, signal, calm, coarse, store, button, wake,
+        sound: () => sound,
+        camera: {
+          ready: () => !!tracker,
+          progress: () => fetched,
+          open: () => connect(() => {}, (why) => school?.cameraLost(why)),
+          close: closeCamera,
+        },
+        toMenu,
+        ride(c) {
+          guided = true;
+          if (c === 'hands') startRun('hands');
+          else if (tracker) enterSetup();
+          else void beginBody();
+        },
+        refit: () => fit(),
+      }, w);
+      el.append(...school.parts);
+      school.close();
+      if (debug) Object.assign(window, { __carve: { world: w, ride, director, reader, input, school, pose: onPose, state: () => ({ view, control, level, slow, fps: tracker?.fps }), stop: () => cancelAnimationFrame(raf) } });
       toMenu();
+      if (/[?&]learn/.test(location.hash)) toLearn();
       raf = requestAnimationFrame(loop);
     } catch (e) {
       if (signal.aborted) return;
