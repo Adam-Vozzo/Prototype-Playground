@@ -6,7 +6,7 @@
  * line of its front wall, from left to right as you face it from the street, and its depth back
  * from there. Heights come from LiDAR and shadows. Fronts along Darling Street between Queens Place and
  * the Watch House, and around the block through Stephen, Gladstone and Ann Streets, were checked against
- * the owner's screen recording of street-level imagery (a `special`, or a `dn`/`up` pattern of openings);
+ * the owner's screen recordings of street-level imagery (a `special`, or a `dn`/`up` pattern of openings);
  * the rest are informed guesses. See tools/darling-street/README.md.
  */
 export type Roof = 'gable' | 'gableF' | 'hip' | 'hipF' | 'skillion' | 'flat';
@@ -33,9 +33,21 @@ export interface House {
   /** Shopfront windows on the ground floor. */
   shop?: string;
   /** Street awning: depth in metres, colour, optional stripes. */
-  awn?: { d: number; c: string; stripe?: string; side?: 'l' | 'r' };
+  awn?: { d: number; c: string; stripe?: string; side?: 'l' | 'r'; lip?: string };
   /** Verandah over the ground floor; `bal` makes it a two-storey balcony with iron lace. */
-  ver?: { d: number; c: string; bal?: boolean; lace?: boolean; iron?: string; wing?: string; blind?: string; slats?: string };
+  ver?: { d: number; c: string; bal?: boolean; lace?: boolean; iron?: string; wing?: string; blind?: string; slats?: string; flat?: boolean; base?: string; rail?: ['bars' | 'lattice', string]; drop?: string };
+  /** A plain balcony along the first floor: posts and edges in `c`, its railing, and a roof over it if it has one. */
+  deck?: { d: number; c: string; rail?: 'bars' | 'board'; railc?: string; roof?: string; y?: number; post?: string; foot?: boolean; every?: number };
+  /** An iron hood on brackets over the ground floor. */
+  hood?: { d: number; c: string };
+  /** Gabled wings stepping forward of the front: where they start, how wide, and what fills the gable. */
+  gab?: { at: number; w: number; out?: number; low?: number; c?: string; tudor?: string; dn?: string }[];
+  /** Another finish over the front of a wall: a colour of render, or of stone. */
+  face?: string; stone?: string;
+  /** Its dormer is a whole room: twice the usual width. */
+  big?: boolean;
+  /** Rise over run, where the roof isn't the usual slope. */
+  pitch?: number;
   /** Parapet height above the eaves, and the crest in the middle of it. */
   par?: number;
   ped?: 'arch' | 'tri' | 'curl';
@@ -62,15 +74,17 @@ export interface House {
   /** Windows across the front; 0 for blank. */
   n?: number;
   solar?: boolean;
+  /** Nothing on the side walls, bar a few small windows: which side (0 left, 1 right), how far along from the back or front, how high. */
+  blank?: boolean; lone?: [0 | 1, number, number][];
   /** No front detail: rear wings and sheds. */
   plain?: boolean;
   modern?: boolean;
   special?: Special;
 }
-/** Buildings with a front of their own. The first four are in buildings.ts, the rest in fronts.ts. */
-export type Special = 'watchhouse' | 'cottage177' | 'postoffice' | 'warehouse'
+/** Buildings with a front of their own. The first three are in buildings.ts, the rest in fronts.ts. */
+export type Special = 'watchhouse' | 'cottage177' | 'warehouse' | 'postoffice'
   | 'papajoe' | 'porch' | 'redrow' | 'cafe' | 'splay' | 'scroll' | 'glazed' | 'leanto' | 'halfround' | 'darkglass' | 'arches'
-  | 'garages' | 'boarded' | 'pacific' | 'terrace' | 'trellis' | 'barn' | 'lane' | 'clad' | 'carport' | 'twin' | 'piers';
+  | 'row' | 'charcoal' | 'garages' | 'boarded' | 'pacific' | 'terrace' | 'trellis' | 'barn' | 'lane' | 'clad' | 'carport' | 'twin' | 'piers';
 
 const C = {
   white: '#efebe0', cream: '#eadfc4', grey: '#a9b1b3', pale: '#cfd5d3', slate: '#565c66', dark: '#4a4a4e', charcoal: '#3f4248',
@@ -104,11 +118,11 @@ export const HOUSES: House[] = [
   { f: [-51.6, 1.2, -51.9, -5], d: 5.8, s: 2, roof: 'gableF', rc: C.pale, rk: 'iron', wall: 'render', wc: '#dccdab', trim: '#4a4d50', door: '#4a4743', plain: true, dn: 'b.', up: 'ww', arch: 5.4, eave: 5.6 },
   { f: [-51.4, 9.8, -51.6, 1.3], d: 5.8, s: 1, roof: 'skillion', rc: C.charcoal, rk: 'iron', wall: 'render', wc: '#dccdab', trim: '#cbbd9c', door: '#3a3c40', plain: true, dn: 'gdb', dark: '#6d7884' },
   { f: [-61.2, -4.5, -66, -4.3], d: 8.5, s: 1, roof: 'skillion', rc: C.charcoal, rk: 'iron', wall: 'render', wc: '#e2ddcf', plain: true },
-  { f: [-67, -12.6, -73.2, -12.3], d: 8.3, s: 2, eave: 4.5, roof: 'gableF', rc: '#8b8a86', rk: 'iron', wall: 'board', wc: '#e0cda2', trim: '#5d4a3c', door: '#4a382e', at: '216 Darling Street', special: 'porch' },
-  { f: [-73.8, -13.7, -80.8, -13.4], d: 20.6, s: 2, roof: 'hipF', rc: '#d9cc9c', rk: 'iron', wall: 'render', wc: '#ece9e0', trim: '#5a6066', door: '#3e4448', at: '218 Darling Street', awn: { d: 1.8, c: '#55595e' }, chim: [[0.8, 0.2]], n: 2 },
-  { f: [-81.4, -14, -87.8, -13.7], d: 16.4, s: 2, roof: 'skillion', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, trim: '#8f9ca3', door: '#5a6a72', at: '220 Darling Street', shop: '#5a6a72', par: 1.1, awn: { d: 0.9, c: C.white }, n: 3 },
-  { f: [-89.3, -13.6, -98.4, -13.1], d: 13, s: 2, roof: 'hip', rc: C.green, rk: 'iron', wall: 'render', wc: C.cream, trim: C.green, door: C.green, at: '222 Darling Street', sign: 'McGrath', shop: C.green, awn: { d: 1.2, c: C.green }, n: 4 },
-  { f: [-100.2, -12.2, -109.8, -11.7], d: 9.2, s: 1, roof: 'hip', rc: '#b3a197', rk: 'iron', wall: 'brick', wc: C.brick, trim: C.cream, door: '#54443c', at: '224 Darling Street', sign: 'Aroma Ki', shop: '#54443c', awn: { d: 1.5, c: C.pale }, chim: [[0.72, 0.5]], n: 4 },
+  { f: [-67, -12.6, -73.2, -12.3], d: 8.3, s: 2, eave: 4.5, roof: 'gableF', rc: '#4a5260', rk: 'iron', wall: 'board', wc: '#d9cfb4', trim: '#f4f1e8', door: '#4a382e', at: '216 Darling Street', special: 'porch' },
+  { f: [-73.8, -13.7, -80.8, -13.4], d: 20.6, s: 2, roof: 'hipF', rc: '#b3b4ae', rk: 'iron', wall: 'render', wc: '#f3f1ec', trim: '#f7f6f1', door: '#3e4448', at: '218 Darling Street', sign: 'Thai Massage', shop: '#33373c', awn: { d: 1.5, c: '#33373c', lip: '#33373c' }, up: 'HH', chim: [[0.96, 0.12]] },
+  { f: [-81.4, -14, -87.8, -13.7], d: 16.4, s: 2, roof: 'gable', rc: '#ece9e6', rk: 'iron', wall: 'stone', wc: '#cbb390', trim: '#7d5f9e', door: '#8f2f3c', at: '220 Darling Street', shop: '#7d5f9e', pitch: 0.36, dorm: 1, big: true, deck: { d: 1.2, c: '#7d5f9e', railc: '#f3f1ea', roof: '#e4e2e0' }, dark: '#6b4f3f', up: 'fff' },
+  { f: [-89.3, -13.6, -98.4, -13.1], d: 13, s: 2, roof: 'hip', rc: '#5f8272', rk: 'iron', wall: 'stone', wc: '#c2a183', trim: '#4b4642', door: '#3a3d3f', at: '222 Darling Street', sign: 'McGrath', shop: '#3a3d3f', deck: { d: 1.4, c: '#3a3d3f', railc: '#f3f1ea', roof: '#6a8a7c' }, dark: '#4b4642', up: 'fwwf', chim: [[0.02, 0.2]] },
+  { f: [-100.2, -12.2, -109.8, -11.7], d: 9.2, s: 2, eave: 5.6, roof: 'hip', rc: '#bd8f7c', rk: 'iron', wall: 'render', wc: '#dba980', trim: C.cream, door: '#54443c', at: '224 Darling Street', sign: 'Aroma Ki', shop: '#54443c', deck: { d: 1.5, c: '#e9e4d8', railc: '#f3f1ea', roof: '#c9a392' }, up: 'fwf', chim: [[0.72, 0.5]] },
   { f: [-100.6, -3, -104, -2.8], d: 5, s: 1, roof: 'gableF', rc: C.iron, rk: 'iron', wall: 'brick', wc: C.brick, plain: true },
   // ── Darling Street, south side, east of Stephen Street ───────────────────
   { f: [40.2, -15.5, 30.1, -15], d: 29.8, s: 3, eave: 8, roof: 'hipF', rc: '#b4553f', rk: 'tile', wall: 'brick', wc: '#b85c42', trim: '#ece7da', door: '#4a3630', at: '190–194 Darling Street', special: 'garages' },
@@ -143,48 +157,65 @@ export const HOUSES: House[] = [
   { f: [61.4, -42, 70.8, -42.4], d: 4.4, s: 1, roof: 'skillion', rc: C.white, rk: 'iron', wall: 'board', wc: C.cream, plain: true },
   { f: [80, -36.8, 88.6, -37.2], d: 7.4, s: 1, roof: 'hip', rc: C.slate, rk: 'slate', wall: 'render', wc: C.putty, trim: C.white, door: '#3f5a6b', at: '171 Darling Street', n: 3 },
   { f: [73.2, -45.4, 78.8, -40], d: 8, s: 2, roof: 'hip', rc: C.slate, rk: 'slate', wall: 'render', wc: C.sky, plain: true },
+  // The shopfront round the corner in Colgate Avenue: dark cladding and one great window.
+  { f: [13.2, -36, 16.75, -39.75], d: 0.3, s: 1, eave: 3.3, roof: 'flat', rc: '#2b3040', rk: 'flat', wall: 'render', wc: '#2f3445', trim: '#2b3040', dark: '#23262f', plain: true, blank: true, dn: 'V' },
   // ── Colgate Avenue ───────────────────────────────────────────────────────
-  { f: [14.9, -49.7, 22.6, -57.2], d: 16.6, s: 2, roof: 'gable', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, trim: '#6f7d80', door: '#8c5b3c', at: '2 Colgate Avenue', modern: true, solar: true, n: 3 },
+  { f: [13.7, -50.9, 21.4, -58.4], d: 8.6, s: 1, eave: 3.1, pitch: 0.6, roof: 'gable', rc: '#e1e4e4', rk: 'iron', wall: 'stone', wc: '#dccaa4', trim: '#ece8dd', door: '#4a4f4c', at: '2 Colgate Avenue', ver: { d: 1.7, c: '#dfe3e3', flat: true }, dn: 'wdw' },
+  { f: [7.7, -57.1, 15.4, -64.6], d: 6.2, s: 1, roof: 'skillion', rc: C.white, rk: 'iron', wall: 'board', wc: C.white, plain: true, solar: true },
   { f: [-2.2, -62.3, 2.3, -66.6], d: 6.4, s: 1, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: C.white, plain: true },
   { f: [2, -67.8, 5.2, -71], d: 4.8, s: 1, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: C.white, plain: true },
-  { f: [20, -63.6, 25.6, -69], d: 13, s: 2, roof: 'gableF', rc: C.brown, rk: 'tile', wall: 'brick', wc: C.darkbrick, trim: C.cream, door: '#3a4a44', at: '2A Colgate Avenue', solar: true, n: 2 },
-  { f: [27.4, -65.4, 31, -68.9], d: 5, s: 2, roof: 'flat', rc: C.brown, rk: 'flat', wall: 'brick', wc: C.darkbrick, trim: C.cream, door: '#5a3a30', at: '4 Colgate Avenue', n: 2 },
-  { f: [23.4, -69.4, 26.7, -72.6], d: 11.4, s: 1, roof: 'gableF', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, plain: true },
-  { f: [32.8, -67.6, 36.7, -71.6], d: 12, s: 1, roof: 'gableF', rc: C.blue, rk: 'iron', wall: 'board', wc: C.pale, trim: C.white, door: '#4d6980', at: '4A Colgate Avenue', n: 2 },
-  { f: [38.6, -61.6, 43, -65.6], d: 6.6, s: 1, roof: 'skillion', rc: C.teal, rk: 'iron', wall: 'board', wc: C.sage, plain: true },
-  { f: [41.2, -67.9, 45.8, -72.2], d: 13.6, s: 1, roof: 'gableF', rc: C.brown, rk: 'tile', wall: 'brick', wc: C.brick, trim: C.cream, door: '#3f5a50', at: '6 Colgate Avenue', solar: true, n: 2 },
-  { f: [53.2, -79, 60.3, -85.4], d: 11.6, s: 2, roof: 'hip', rc: C.orange, rk: 'tile', wall: 'brick', wc: C.brick, trim: C.cream, door: '#55423a', at: '6A Colgate Avenue', n: 3 },
-  { f: [59.4, -87.5, 65.4, -92.6], d: 10.4, s: 2, roof: 'hip', rc: '#a8775c', rk: 'tile', wall: 'brick', wc: C.darkbrick, trim: C.cream, door: '#55423a', at: '8A Colgate Avenue', n: 3 },
-  { f: [68.6, -95.5, 75.4, -101.6], d: 12, s: 2, roof: 'hip', rc: '#b17f60', rk: 'tile', wall: 'brick', wc: C.brick, trim: C.cream, door: '#55423a', at: '10 Colgate Avenue', n: 3 },
-  { f: [52.2, -64.2, 46.3, -58.6], d: 11.6, s: 1, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: C.pale, trim: '#6f7d80', door: '#9b5b3e', at: '1 Colgate Avenue', modern: true, n: 2 },
-  { f: [62.4, -70.3, 56.3, -65.2], d: 14, s: 2, roof: 'gable', rc: C.blue, rk: 'iron', wall: 'render', wc: C.sky, trim: C.white, door: '#47586a', at: '3 Colgate Avenue', n: 3 },
-  { f: [71.3, -78, 63, -69.8], d: 12.6, s: 3, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'render', wc: C.white, trim: '#77858a', door: '#7a8a8f', at: '3A Colgate Avenue', modern: true, ver: { d: 1.4, c: C.white, bal: true }, n: 3 },
-  { f: [80, -86.7, 71.3, -78], d: 14.4, s: 3, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: '#e8e2d3', trim: '#77858a', door: '#7a8a8f', at: '3A Colgate Avenue', modern: true, ver: { d: 1.4, c: C.white, bal: true }, n: 3 },
-  { f: [89.4, -96, 80, -86.7], d: 14.4, s: 3, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'render', wc: C.white, trim: '#77858a', door: '#7a8a8f', at: '3A Colgate Avenue', modern: true, ver: { d: 1.4, c: C.white, bal: true }, n: 3 },
-  { f: [94.4, -100.6, 89.4, -96], d: 12, s: 2, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: '#e8e2d3', trim: '#77858a', door: '#7a8a8f', modern: true, n: 2 },
+  { f: [20, -63.6, 25.6, -69], d: 13, s: 2, roof: 'hip', rc: '#5c4c46', rk: 'tile', wall: 'brick', wc: '#86604a', trim: '#cbbfa6', dark: '#3a3936', door: '#3a3936', at: '2A Colgate Avenue', solar: true, deck: { d: 1.1, c: '#3a3936', roof: '#5f5650' }, dn: 'wdw', up: 'wfw' },
+  { f: [27.4, -65.4, 31, -68.9], d: 5, s: 2, roof: 'flat', rc: '#5c4c46', rk: 'flat', wall: 'brick', wc: '#86604a', trim: '#cbbfa6', dark: '#3a3936', door: '#3a3936', at: '4 Colgate Avenue', deck: { d: 1.1, c: '#3a3936', post: '#dba344', foot: true }, dn: 'dw', up: 'ww' },
+  { f: [23.4, -69.4, 26.7, -72.6], d: 11.4, s: 2, eave: 5.9, roof: 'gableF', rc: C.white, rk: 'iron', wall: 'brick', wc: '#86604a', plain: true },
+  { f: [32.8, -67.6, 36.7, -71.6], d: 12, s: 2, roof: 'gableF', rc: '#73818f', rk: 'iron', wall: 'brick', wc: '#86604a', trim: '#cbbfa6', dark: '#3a3936', door: '#3a3936', at: '4A Colgate Avenue', deck: { d: 1.2, c: '#3a3936', roof: '#66727e' }, dn: 'wd', up: 'ff' },
+  { f: [34.2, -66.5, 38.6, -61.6], d: 5.9, s: 1, eave: 3, roof: 'skillion', rc: '#7da3a3', rk: 'iron', wall: 'stone', wc: '#dbc8a2', trim: '#a8946f', dark: '#8f9893', plain: true, blank: true, dn: 'r.' },
+  { f: [40.4, -68.7, 45, -73], d: 12.6, s: 2, roof: 'gableF', rc: '#5c4c46', rk: 'tile', wall: 'brick', wc: '#86604a', trim: '#cbbfa6', dark: '#3a3936', door: '#3a3936', at: '6 Colgate Avenue', solar: true, deck: { d: 1.2, c: '#43505a', roof: '#66727e' }, dn: 'dw', up: 'ff' },
+  { f: [53.2, -79, 60.3, -85.4], d: 11.6, s: 1, eave: 3.3, roof: 'hip', rc: '#a55c4c', rk: 'tile', wall: 'brick', wc: '#64453c', trim: '#ece7da', door: '#55423a', at: '6A Colgate Avenue', gab: [{ at: 0.3, w: 4.6, out: 0.9, c: '#efebe0', tudor: '#37322f', dn: 'W' }], dn: '..dw' },
+  { f: [59.4, -87.5, 65.4, -92.6], d: 10.4, s: 1, eave: 3.2, roof: 'hip', rc: '#a5836f', rk: 'tile', wall: 'board', wc: '#eeede6', trim: '#fbfaf5', door: '#55423a', at: '8A Colgate Avenue', gab: [{ at: 0.2, w: 4.2, out: 0.4, c: '#e8e0a8' }, { at: 4.4, w: 3.4, out: 1.1, low: 0.35, c: '#e8e0a8', dn: 'w' }], dark: '#5f7f9c', dn: '....' },
+  { f: [60.6, -85.6, 63.4, -88.3], d: 2.1, s: 1, eave: 2.7, roof: 'flat', rc: '#d9dcdc', rk: 'flat', wall: 'board', wc: '#eeede6', trim: '#fbfaf5', dark: '#837a70', plain: true, blank: true, dn: 'v' },
+  { f: [68.6, -95.5, 75.4, -101.6], d: 12, s: 1, eave: 3.2, roof: 'hip', rc: '#9f7c66', rk: 'tile', wall: 'brick', wc: '#6f4e44', trim: '#cfc6b4', door: '#55423a', at: '10 Colgate Avenue', ver: { d: 1.8, c: '#5f656a', flat: true }, dn: 'wdw' },
+  { f: [53.45, -62.9, 47.55, -57.3], d: 5.6, s: 1, eave: 3.5, pitch: 0.95, roof: 'gable', rc: '#eceeed', rk: 'iron', wall: 'render', wc: '#dcd3bd', stone: '#e0d2b2', trim: '#ebe4cf', door: '#5d4a3c', at: '1 Colgate Avenue', ver: { d: 1.8, c: '#e2e5e4', flat: true, rail: ['lattice', '#e0d6b6'], drop: '#f3f2ec', base: '#cdc1a4' }, dark: '#8a8069', dn: 'wdw' },
+  { f: [57.3, -58.8, 51.4, -53.2], d: 5.6, s: 1, roof: 'skillion', rc: C.white, rk: 'iron', wall: 'render', wc: C.pale, plain: true },
+  { f: [63.7, -68.8, 57.6, -63.7], d: 12, s: 2, roof: 'gable', rc: '#7d8b99', rk: 'iron', wall: 'render', wc: '#e6e3d8', trim: '#53595f', door: '#47586a', at: '3 Colgate Avenue', ver: { d: 1.7, c: '#5d656e', flat: true, base: '#b4b3ab' }, dark: '#8a877d', dn: 'dff', up: 'WW' },
+  { f: [72.4, -76.9, 64.1, -68.7], d: 11, s: 2, floor: -4, eave: 5.9, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'render', wc: '#e6e7e2', trim: '#f0f0ea', door: '#3f444b', at: '3A Colgate Avenue', special: 'row', n: 0 },
+  { f: [81.1, -85.6, 72.4, -76.9], d: 12.8, s: 2, floor: -4, eave: 5.9, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: '#ebe9e0', trim: '#f0f0ea', door: '#3f444b', at: '3A Colgate Avenue', special: 'row', n: 1 },
+  { f: [90.5, -94.9, 81.1, -85.6], d: 12.8, s: 2, floor: -4, eave: 5.9, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'render', wc: '#e6e7e2', trim: '#f0f0ea', door: '#3f444b', at: '3A Colgate Avenue', special: 'row', n: 0 },
+  { f: [95.4, -99.5, 90.5, -94.9], d: 12, s: 2, floor: -7.3, eave: 6.3, pitch: 0.9, roof: 'gableF', rc: C.white, rk: 'iron', wall: 'render', wc: '#e9e8e1', trim: '#f6f6f1', door: '#7a8a8f', at: '3A Colgate Avenue', deck: { d: 1.7, c: '#4a545e', roof: '#5b656e', foot: true }, dark: '#f4f4ee', dn: 'ff', up: 'ff' },
   { f: [92.2, -64.3, 81, -54], d: 9.4, s: 2, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: C.white, trim: '#77858a', door: '#7a8a8f', modern: true, n: 4 },
   // ── Duncan Street ────────────────────────────────────────────────────────
   { f: [23.9, -104.8, 29.4, -100.2], d: 13.6, s: 2, roof: 'gableF', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, trim: '#6f7d80', door: '#41586b', at: '2 Duncan Street', n: 2 },
   { f: [33.1, -101.6, 41.2, -94.2], d: 16.6, s: 1, roof: 'gableF', rc: C.orange, rk: 'tile', wall: 'brick', wc: C.brick, trim: C.cream, door: '#3a5048', at: '4 Duncan Street', ver: { d: 1.5, c: C.iron }, n: 3 },
   { f: [38.9, -89.8, 41.2, -87.6], d: 6, s: 1, roof: 'flat', rc: C.sage, rk: 'iron', wall: 'board', wc: C.sage, plain: true },
   // ── Waterview Street and Queens Place ────────────────────────────────────
-  { f: [-97, -53.7, -90.1, -47.3], d: 9.2, s: 2, roof: 'hip', rc: C.grey, rk: 'iron', wall: 'stone', wc: '#cdc3a8', trim: '#e9e3d2', door: '#b5202c', at: 'the Old Post Office, 1 Queens Place', special: 'postoffice', par: 0.7, n: 3 },
-  { f: [-85.9, -56.4, -75, -66.4], d: 7.4, s: 1, roof: 'gable', rc: C.teal, rk: 'iron', wall: 'render', wc: C.cream, trim: C.white, door: '#3f5a50', at: '2–4 Waterview Street', chim: [[0.5, 0.5]], n: 4 },
+  { f: [-97, -53.7, -89.2, -46.4], d: 6.2, s: 2, floor: 6.2, cut: 1.7, roof: 'hip', rc: '#a3abad', rk: 'iron', wall: 'stone', wc: '#d6cdb6', trim: '#e9e3d2', door: '#a3243a', at: 'the Old Post Office, 1 Queens Place', special: 'postoffice' },
+  { f: [-92.8, -58.2, -85.85, -51.75], d: 3.2, s: 2, floor: 6.2, eave: 5.8, roof: 'skillion', rc: C.grey, rk: 'iron', wall: 'stone', wc: '#cfc6ad', plain: true },
+  { f: [-85.77, -51.69, -83.58, -54.02], d: 4, s: 2, floor: 6.4, eave: 6.3, roof: 'skillion', rc: C.grey, rk: 'iron', wall: 'stone', wc: '#cdb088', trim: '#5b5a50', door: '#a3243a', plain: true, dn: 'd', up: 'a' },
+  // Round the corner from Darling Street: charcoal render over a sandstone plinth.
+  { f: [-91.66, -34.35, -100, -42.43], d: 0.35, s: 2, eave: 8.2, roof: 'flat', rc: '#4a4c55', rk: 'flat', wall: 'render', wc: '#676978', trim: '#4a4c55', at: '201 Darling Street', special: 'charcoal' },
+  { f: [-100.05, -42.48, -111.4, -53.4], d: 0.3, s: 2, eave: 8.4, roof: 'flat', rc: '#d8d8d4', rk: 'flat', wall: 'render', wc: '#dedfdc', trim: '#8f9296', dark: '#3b3e44', plain: true, blank: true, dn: 'r.vv', up: 'VvV' },
+  // The garage behind the big plane tree.
+  { f: [-84, -40.1, -80.2, -36.4], d: 3, s: 1, eave: 2.35, roof: 'skillion', rc: C.iron, rk: 'iron', wall: 'board', wc: '#8f867a', trim: '#b9b4a8', dark: '#7a4d3f', plain: true, blank: true, dn: 'rr' },
+  { f: [-85.9, -56.4, -75, -66.4], d: 7.4, s: 1, roof: 'gable', rc: '#b3bbb9', rk: 'iron', floor: 4.75, wall: 'board', wc: '#595c61', trim: '#f6f5f0', door: '#3b3d40', at: '2–4 Waterview Street', ver: { d: 1.7, c: '#e4e6e3', flat: true, base: '#b3ac9c' }, dn: 'wdwwdw', chim: [[0.5, 0.5]] },
   { f: [-89.6, -62, -85.4, -66.1], d: 6.4, s: 1, roof: 'skillion', rc: C.slate, rk: 'iron', wall: 'render', wc: C.pale, plain: true },
   { f: [-85, -66.9, -81.4, -70.4], d: 7, s: 1, roof: 'hip', rc: C.teal, rk: 'iron', wall: 'render', wc: C.cream, plain: true },
-  { f: [-75.3, -69, -71.3, -73.7], d: 13, s: 2, roof: 'hipF', rc: C.slate, rk: 'iron', wall: 'board', wc: C.butter, trim: C.white, door: '#5a4a44', at: '6 Waterview Street', n: 2 },
+  { f: [-75.3, -69, -71.3, -73.7], d: 13, s: 2, roof: 'hipF', rc: C.slate, rk: 'iron', wall: 'board', wc: '#d9d3c2', plain: true },
+  { f: [-73.5, -65.9, -68.9, -70.8], d: 2.6, s: 1, roof: 'skillion', rc: C.slate, rk: 'iron', wall: 'brick', wc: '#a98c74', trim: '#f4f2ec', door: '#4a403a', at: '6 Waterview Street', ver: { d: 1.3, c: '#959ea2', flat: true }, dn: 'wdw' },
   { f: [-73.6, -76.1, -68.9, -80.7], d: 18.6, s: 2, roof: 'gableF', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, trim: '#5f6b6f', door: '#8c5b3c', at: '8 Waterview Street', modern: true, solar: true, n: 2 },
   { f: [-66.2, -82.3, -60, -87.8], d: 15.6, s: 2, roof: 'gable', rc: C.pale, rk: 'iron', wall: 'board', wc: C.sky, trim: C.white, door: '#384f63', at: '10–12 Waterview Street', n: 3 },
-  { f: [-54.5, -88.1, -49, -93.6], d: 11.4, s: 2, roof: 'hip', rc: C.grey, rk: 'iron', wall: 'board', wc: C.white, trim: '#6b7d86', door: '#7a3b36', at: '14 Waterview Street', ver: { d: 1.4, c: C.grey }, chim: [[0.2, 0.6]], n: 2 },
-  { f: [-50.3, -97.1, -43.9, -103.5], d: 12.6, s: 1, roof: 'gable', rc: C.pale, rk: 'iron', wall: 'board', wc: C.mint, trim: C.white, door: '#4f665a', at: '16–18 Waterview Street', n: 3 },
-  { f: [-38.7, -98.6, -33.4, -103.6], d: 8, s: 1, roof: 'gable', rc: C.rust, rk: 'iron', wall: 'board', wc: C.putty, trim: C.white, door: '#5b3a34', at: '20–22 Waterview Street', n: 2 },
-  { f: [-31.3, -105.4, -25, -111.4], d: 8, s: 2, roof: 'flat', rc: C.white, rk: 'flat', wall: 'render', wc: C.white, trim: '#6f7d80', door: '#6f7d80', at: '24 Waterview Street', modern: true, n: 2 },
-  { f: [-68.6, -57.1, -75.8, -50.4], d: 4.2, s: 1, roof: 'gable', rc: C.white, rk: 'iron', wall: 'board', wc: C.cream, trim: C.white, door: '#5a6a72', at: '3 Waterview Street', n: 3 },
-  { f: [-62.3, -63.2, -68.4, -57.3], d: 7, s: 1, roof: 'gable', rc: C.orange, rk: 'tile', wall: 'board', wc: C.butter, trim: C.white, door: '#5a6a72', at: '3 Waterview Street', n: 2 },
+  { f: [-54.5, -88.1, -49, -93.6], d: 11.4, s: 1, eave: 3.4, roof: 'hip', rc: '#b7bcbd', rk: 'iron', wall: 'brick', wc: '#b08f88', trim: '#f1ece2', door: '#4a5a6b', at: '14 Waterview Street', ver: { d: 1.5, c: '#e0e0da', flat: true }, chim: [[0.2, 0.6]], dn: 'wdw' },
+  { f: [-50.3, -97.1, -43.9, -103.5], d: 12.6, s: 2, roof: 'gable', rc: C.pale, rk: 'iron', wall: 'render', wc: '#d6c0be', trim: '#4a4a4e', plain: true },
+  // Two cottages under one roof, one half blue and the other white.
+  { f: [-45.1, -94.4, -42.45, -97.05], d: 5.2, s: 1, eave: 2.95, pitch: 0.7, roof: 'gable', rc: '#c3c8c9', rk: 'iron', wall: 'board', wc: '#a5b5c3', trim: '#f4f4ef', door: '#9c2334', at: '16 Waterview Street', dn: 'wd' },
+  { f: [-42.45, -97.05, -39.8, -99.7], d: 5.2, s: 1, eave: 2.95, pitch: 0.7, roof: 'gable', rc: '#b4babc', rk: 'iron', wall: 'board', wc: '#eceae2', trim: '#5b5f63', door: '#3b4046', at: '18 Waterview Street', hood: { d: 0.9, c: '#8f979b' }, dn: 'dw' },
+  { f: [-38.7, -98.6, -33.4, -103.6], d: 8, s: 1, eave: 3.1, roof: 'gable', rc: '#b27a66', rk: 'iron', wall: 'board', wc: '#e8dfc4', trim: '#4a4039', door: '#3f3530', at: '20–22 Waterview Street', hood: { d: 0.85, c: '#7f93a6' }, dark: '#4a4039', dn: 'dww' },
+  { f: [-31.3, -105.4, -25, -111.4], d: 8, s: 1, eave: 3.4, pitch: 0.78, roof: 'gable', rc: '#eef0ef', rk: 'iron', wall: 'board', wc: '#434b5c', trim: '#f3f3ee', door: '#e8e6de', at: '24 Waterview Street', dn: 'wda' },
+  { f: [-68, -56.45, -75.2, -49.75], d: 3.3, s: 1, eave: 2.6, roof: 'gable', rc: C.white, rk: 'iron', wall: 'board', wc: '#d9dad5', trim: C.white, door: '#5a6a72', plain: true, dn: 'w.w' },
+  { f: [-62.3, -63.2, -68.4, -57.3], d: 7, s: 1, eave: 3, roof: 'gable', rc: C.orange, rk: 'tile', wall: 'board', wc: '#5f8784', trim: '#83b0ab', door: '#4f7471', at: '3 Waterview Street', dark: '#83b0ab', dn: 'vvv' },
   { f: [-64.7, -53.4, -69.2, -48.6], d: 5.6, s: 1, roof: 'gable', rc: C.red, rk: 'iron', wall: 'board', wc: C.cream, plain: true },
   { f: [-57, -59.6, -62.8, -53.4], d: 3.8, s: 1, roof: 'skillion', rc: C.pale, rk: 'iron', wall: 'board', wc: C.cream, plain: true },
-  { f: [-55.6, -71, -61.4, -65.2], d: 7.2, s: 1, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'render', wc: C.pale, trim: C.slate, door: '#c79550', at: '5 Waterview Street', modern: true, n: 2 },
-  { f: [-18.2, -105.2, -22.9, -100.5], d: 14.4, s: 1, roof: 'gable', rc: C.pale, rk: 'iron', wall: 'board', wc: C.sky, trim: C.white, door: '#354c60', at: '21–23 Waterview Street', n: 2 },
+  { f: [-55.6, -71, -61.4, -65.2], d: 7.2, s: 2, eave: 5.7, roof: 'flat', rc: C.pale, rk: 'flat', wall: 'brick', wc: '#70493f', face: '#d3d6d6', trim: '#f0efe8', door: '#3a4046', at: '5 Waterview Street', dark: '#e6dec4', dn: 'rd.', up: '..w', blank: true, lone: [[0, 4.2, 3.95]] },
+  { f: [-48.3, -63.8, -50.4, -65.9], d: 4, s: 1, eave: 4.2, roof: 'skillion', rc: C.pale, rk: 'iron', wall: 'board', wc: '#e6daac', plain: true },
+  { f: [-17.1, -104.1, -21.8, -99.4], d: 13.3, s: 1, roof: 'gable', rc: '#d6dada', rk: 'iron', wall: 'render', wc: '#c3ccd2', trim: '#f1f1ec', door: '#4a5a64', at: '21–23 Waterview Street', ver: { d: 1.5, c: '#cfd4d5', lace: true }, dn: 'wddw' },
   { f: [-6.8, -109.3, -13.2, -103.2], d: 15, s: 2, roof: 'gable', rc: C.grey, rk: 'iron', wall: 'render', wc: C.pale, trim: C.slate, door: '#6a4a3a', at: '25 Waterview Street', solar: true, n: 3 },
   { f: [15.2, -89.3, 21.5, -95.4], d: 4.4, s: 1, roof: 'gable', rc: C.white, rk: 'iron', wall: 'board', wc: C.white, plain: true },
   // ── Ann Street ───────────────────────────────────────────────────────────
@@ -303,6 +334,8 @@ export const HOUSES: House[] = [
 
 /** Buildings whose plan isn't a rectangle. Points run clockwise seen from above. */
 export interface Block {
+  /** Verandahs over the footpath: which edge, from and to along it, and the colour of the timber. */
+  decks?: [number, number, number, string][];
   p: [number, number][];
   hole?: [number, number][];
   /** Wall height in metres. */
@@ -347,8 +380,8 @@ export const BLOCKS: Block[] = [
   // 193: the wedge at the corner of Queens Place.
   { p: [[-69.8, -31.4], [-74.5, -34.7], [-68, -41.6], [-66.6, -41.4], [-66.6, -31.5]], h: 6.6, wall: 'render', wc: '#6d7278', rc: C.charcoal, trim: '#3a3f45', storeys: 2, at: '193 Darling Street', shopEdges: [0, 4], shop: '#2f3338' },
   // 201: the flatiron with shops below and apartments above.
-  { p: [[-93.6, -31.2], [-91.8, -34], [-112, -53.6], [-128, -48], [-128, -31]], h: 9.6, wall: 'render', wc: '#8d8781', rc: '#d8d6cc', trim: '#6d6a66', storeys: 3, at: '201 Darling Street', shopEdges: [4, 0], signs: [[4, 0.8, 'LJ Hooker']] },
-  { p: [[-93.4, -28.6], [-93.4, -31.4], [-128, -31.2], [-128, -28.2]], h: 0.3, y: 3.1, wall: 'render', wc: C.charcoal, rc: C.charcoal, awning: true },
+  { p: [[-128, -31], [-128, -48], [-112, -53.6], [-91.8, -34], [-93.6, -31.2]], h: 9.6, wall: 'render', wc: '#777987', rc: '#d8d6cc', trim: '#55575f', storeys: 3, at: '201 Darling Street', decks: [[4, 0.76, 0.99, '#3b3c42']], shopEdges: [4, 3], signs: [[4, 0.8, 'LJ Hooker']] },
+  { p: [[-93.4, -28.6], [-93.4, -31.4], [-128, -31.2], [-128, -28.2]], h: 0.3, y: 3.1, wall: 'render', wc: C.charcoal, rc: C.charcoal, awning: true, shopEdges: [1] },
 ];
 
 /** Carriageways, kerb to kerb. */
@@ -360,7 +393,7 @@ export const ROADS: { name: string; p: [number, number][] }[] = [
   { name: 'Fawcett Street', p: [[-95.8, 31], [-90.8, 31], [-89.1, 80], [-87.3, 150], [-92.4, 150], [-94, 80]] },
   { name: 'Waite Avenue', p: [[75.2, 22], [78.8, 22], [80.6, 60], [82.4, 100], [85, 150], [81, 150], [78.2, 100], [76.4, 60]] },
   { name: 'Queens Place', p: [[-77, -27.8], [-78.6, -31.4], [-87.6, -40.2], [-80.6, -47.6], [-82, -50.8], [-88, -44.6], [-90.6, -44.8], [-112.6, -66.2], [-150, -101], [-154, -96.5], [-116, -61], [-96, -42.5], [-90.8, -36], [-90.8, -28]] },
-  { name: 'Waterview Street', p: [[-82, -51.8], [-79.4, -47.6], [-76.4, -50], [-61.2, -66.6], [-27.5, -99], [15, -142], [11, -146], [-30.6, -103.4], [-53.6, -81.1], [-68.4, -66.1], [-80.4, -54.4]] },
+  { name: 'Waterview Street', p: [[-82, -51.8], [-79.4, -47.6], [-76.4, -50], [-61.2, -66.6], [-27.5, -99], [15, -142], [11, -146], [-31.3, -104.3], [-53.9, -81.4], [-68.4, -66.1], [-80.4, -54.4]] },
   { name: 'Colgate Avenue', p: [[14.5, -31], [23, -31.8], [21.6, -35.6], [30.4, -44.2], [37.4, -50.9], [46.2, -59.4], [55.2, -67.4], [63, -74.6], [71, -82.7], [79.1, -91], [84.9, -97.4], [96, -107.6], [132, -141], [128, -144], [86, -103.9], [76, -94.2], [67, -85.4], [60.6, -79.2], [54, -72.9], [47.4, -66.6], [39.4, -59.2], [28.4, -48.2], [18.4, -38.2], [15.2, -34.6]] },
   { name: 'Duncan Street', p: [[47.4, -66.6], [54, -72.9], [51.6, -74.4], [37, -88.8], [27.6, -96], [24.6, -93.6], [33.2, -86], [37.2, -82], [42.6, -76.2], [49, -69.7]] },
   { name: 'Adolphus Street', p: [[97, -34.2], [101.4, -34.4], [101.9, -42], [103.1, -50], [105, -60], [106.2, -70], [107.5, -80], [110.6, -106], [112, -150], [107, -150], [105.6, -106], [102, -80], [100.6, -70], [99.7, -60], [99.1, -50], [98.2, -42]] },
@@ -369,15 +402,29 @@ export const ROADS: { name: string; p: [number, number][] }[] = [
 /** Ground that isn't garden: gravel, paving, lawns, pools. */
 export const PATCHES: { k: 'gravel' | 'pave' | 'grass'; p: [number, number][] }[] = [
   { k: 'gravel', p: [[-29, -83], [-19, -88.5], [-14, -82], [-9, -76.5], [-3, -72.5], [-8, -67], [-13, -68.8], [-19, -63], [-16, -58.8], [-20, -58], [-29.5, -66], [-27, -75]] },
+  { k: 'gravel', p: [[-31.4, -94.6], [-26.4, -99.4], [-22, -94.6], [-19, -88.5], [-29, -83], [-33.4, -88]] },
+  { k: 'grass', p: [[-55, -71.4], [-49, -77.2], [-43.6, -71.6], [-50, -66]] },
+  { k: 'pave', p: [[-33.2, -103.8], [-31.5, -105.4], [-35.2, -109.4], [-37, -107.4]] },
   { k: 'gravel', p: [[-90, 33.6], [-84.6, 33.4], [-83.6, 47.6], [-89.6, 48.4]] },
   { k: 'gravel', p: [[94, -87], [103.4, -84], [101.6, -70], [97, -72]] },
   { k: 'pave', p: [[27.2, 14.6], [42.4, 14.4], [42.8, 22], [27.2, 23]] },
   { k: 'pave', p: [[29.4, -21.6], [40.4, -22.4], [39.6, -15.6], [32, -15.2]] },
   { k: 'pave', p: [[7.8, 2], [15, 1.6], [15.2, 14], [11.4, 14.4], [10, 6]] },
   { k: 'pave', p: [[-64, 3], [-58.4, 2.8], [-58, 9.8], [-64, 9.8]] },
+  // Paved from kerb to fence: Colgate Avenue, then Waterview Street
+  { k: 'pave', p: [[18.4, -38.2], [28.4, -48.2], [39.4, -59.2], [47.4, -66.6], [47.6, -69.2], [38.9, -61.2], [35.9, -58.5], [29, -51.7], [19.3, -43.2], [16, -40.5]] },
+  { k: 'pave', p: [[54, -72.9], [60.6, -79.2], [67, -85.4], [76, -94.2], [86, -103.9], [84.6, -105.6], [62, -84.4], [53.4, -76.5], [51.6, -74.4]] },
+  { k: 'pave', p: [[37.4, -50.9], [46.2, -59.4], [55.2, -67.4], [63, -74.6], [71, -82.7], [79.1, -91], [84.9, -97.4], [96, -107.6], [97.5, -105.9], [89.5, -97.5], [73.5, -83.5], [62.4, -71.8], [57.9, -67.5], [52.3, -64.4], [46.9, -58.3], [39.3, -50.9]] },
+  { k: 'pave', p: [[-80.4, -54.4], [-68.4, -66.1], [-53.9, -81.4], [-31.3, -104.3], [-33, -105.5], [-52.6, -84.2], [-69, -67.6], [-81.4, -55.2]] },
+  { k: 'pave', p: [[-79.4, -47.6], [-76.4, -50], [-61.2, -66.6], [-27.5, -99], [-26, -98], [-48.6, -76.6], [-55.2, -70.6], [-61, -64.8], [-69, -57], [-78.4, -46.6]] },
+  { k: 'pave', p: [[-46.4, -90], [-48.4, -92.4], [-45, -94.4], [-39.7, -99.8], [-38.6, -98.6], [-33.4, -103.6], [-31.3, -104.3], [-38, -97]] },
+  // Queens Place: round the post office, the corner of 201 and the garage
+  { k: 'pave', p: [[-82, -51.8], [-88, -44.6], [-90.6, -44.8], [-112.6, -66.2], [-114, -65], [-97, -53.7], [-90.5, -47.6], [-84, -53.6], [-82.4, -54.4], [-80.4, -54.4]] },
+  { k: 'pave', p: [[-90, -27], [-90, -36], [-96, -42.5], [-116, -61], [-117, -60], [-100, -42.2], [-91.6, -34], [-93.6, -30.6], [-93.6, -27]] },
+  { k: 'pave', p: [[-77, -27.8], [-78.6, -31.4], [-87.6, -40.2], [-80.6, -47.6], [-79.2, -47], [-84.8, -41], [-84, -40.1], [-80.2, -36.4], [-76.4, -32.8], [-75.6, -28]] },
   { k: 'pave', p: [[20, -56], [15.4, -49.6], [21.6, -44.6], [25.4, -49]] },
-  { k: 'pave', p: [[33.4, -67], [38.6, -61.4], [34.4, -57.4], [30, -62.4]] },
-  { k: 'pave', p: [[-101, -70], [-91.6, -58.2], [-97, -54.4], [-104, -62]] },
+  { k: 'pave', p: [[33.6, -66.8], [38.4, -61.4], [39.2, -60.4], [36.4, -57.6], [33, -60.6], [31.6, -65]] },
+  { k: 'pave', p: [[-101, -70], [-93, -59.4], [-97, -54.4], [-104, -62]] },
   { k: 'pave', p: [[-18, -36.4], [-18, -30], [17.4, -31], [17.4, -39.4], [14.4, -43], [9, -38], [3, -37]] },
   { k: 'pave', p: [[-94, -29], [-128, -29], [-128, -32], [-93, -32]] },
   { k: 'pave', p: [[-66.5, 13], [-73, 13.4], [-73, 9.6], [-66.4, 9.4]] },
@@ -388,7 +435,6 @@ export const PATCHES: { k: 'gravel' | 'pave' | 'grass'; p: [number, number][] }[
   { k: 'pave', p: [[19, -31], [52, -32], [68, -33], [66.4, -35.1], [54.2, -34.7], [52.2, -35.3], [49.4, -36.6], [44, -35.5], [38.6, -35.2], [30, -34.2], [22.6, -34]] },
   { k: 'grass', p: [[11.6, -45.6], [19.4, -41.2], [-7, -66.6], [-10.6, -66]] },
   { k: 'grass', p: [[-12, 9], [-3.4, 8.6], [-3, 22.6], [-7.6, 23]] },
-  { k: 'grass', p: [[-77.4, -30.4], [-74, -35], [-84.6, -45.4], [-88, -41]] },
   { k: 'grass', p: [[92, -104], [104, -98.6], [102.4, -86], [96, -92]] },
   { k: 'grass', p: [[61, 77.6], [70, 77.4], [68, 84], [59.6, 84.4]] },
 ];
@@ -407,12 +453,35 @@ export const FENCES: Fence[] = [
   // The flats on the corner of Stephen Street: low bricks and a wire-thin railing
   { p: [30.4, -19.6, 28, -18.2, 28.6, 13.4], h: 0.85, c: '#8d9596', k: 'bars', base: [0.28, '#b85c42', 'brick'] },
   // North side: behind the planter at the crossing, then the Watch House's front garden
-  { p: [2.1, -30.42, 6.3, -30.36], h: 1.1, c: '#5d676b', k: 'bars' },
+  { p: [2.1, -30.74, 6.2, -30.72], h: 1.1, c: '#3c4f49', k: 'bars' },
   { p: [53.7, -34.35, 55.1, -34.45], h: 1.45, c: '#ecd48a', k: 'picket' },
   { p: [55.1, -34.45, 60.6, -34.8, 66.2, -35.3], h: 1.05, c: '#ecd48a', k: 'picket' },
   { p: [60.8, -41.6, 66.3, -39.2], h: 1.9, c: '#6a5a4c', k: 'paling' },
-  // The low white wall across Colgate Avenue from the reserve
-  { p: [19.6, -41.2, 23.4, -45], h: 0.85, c: '#efece2', k: 'render' }, { p: [25.4, -47, 28.2, -49.8], h: 0.85, c: '#efece2', k: 'render' },
+  // Colgate Avenue, west side: white pickets round the stone cottage, then sandstone and iron at the courtyard
+  { p: [16.2, -40.4, 19.2, -43.1], h: 1.5, c: '#f4f2ec', k: 'picket' }, { p: [19.4, -43.2, 13.8, -48.2], h: 1.1, c: '#eeece5', k: 'picket' },
+  { p: [19.3, -43.2, 29, -51.7], h: 1.1, c: '#f4f2ec', k: 'picket' },
+  { p: [35.9, -58.4, 32.8, -61, 31.6, -64.6], h: 0.55, c: '#c9b48e', k: 'stone' },
+  { p: [38.7, -61.05, 39.1, -61.45], h: 1.25, c: '#d3bd92', k: 'stone', cap: '#e0d0ac' }, { p: [43.6, -65.4, 43.95, -65.75], h: 1.25, c: '#d3bd92', k: 'stone', cap: '#e0d0ac' }, { p: [44.9, -66.7, 45.25, -67.05], h: 1.25, c: '#d3bd92', k: 'stone', cap: '#e0d0ac' },
+  { p: [39.3, -61.6, 43.5, -65.3], h: 0.95, c: '#3f4448', k: 'bars', base: [0.35, '#bda983', 'stone'] }, { p: [45.35, -67.1, 47.8, -69.4, 46.6, -71.2], h: 0.95, c: '#3f4448', k: 'bars', base: [0.35, '#bda983', 'stone'] },
+  { p: [40.4, -88.9, 53.4, -76.5, 62, -84.4], h: 1.5, c: '#5d554d', k: 'paling' },
+  { p: [69, -89.9, 72, -92.9], h: 0.45, c: '#f1f0ea', k: 'lattice', base: [0.3, '#f1f0ea', 'render'] },
+  // East side: old palings along the reserve, slats at number 3, dark pickets in front of the terraces
+  { p: [46.9, -58.2, 39.3, -50.9], h: 1.75, c: '#958a80', k: 'paling' },
+  { p: [62.4, -71.8, 60.7, -70.2], h: 0.6, c: '#cfdde6', k: 'board', base: [0.45, '#eff0ec', 'render'] }, { p: [59.8, -69.4, 57.9, -67.5, 56.8, -66.6], h: 0.6, c: '#cfdde6', k: 'board', base: [0.45, '#eff0ec', 'render'] },
+  { p: [56.3, -66, 54.7, -64.8], h: 1.6, c: '#6d5d54', k: 'paling' },
+  { p: [68.1, -78.2, 63.3, -73.5], h: 1, c: '#535d67', k: 'paling', base: [0.25, '#b0614a', 'brick'] }, { p: [73.5, -83.5, 71.2, -81.2], h: 1, c: '#535d67', k: 'paling', base: [0.25, '#b0614a', 'brick'] },
+  { p: [95.6, -103.2, 89.5, -97.5], h: 1, c: '#535d67', k: 'paling', base: [0.25, '#b0614a', 'brick'] },
+  // Waterview Street, north side
+  { p: [-84.95, -50.95, -82.8, -53.25, -83.5, -53.95], h: 1.3, c: '#c0ae8c', k: 'stone' },
+  { p: [-81.4, -55, -74.4, -62], h: 1.05, c: '#f6f4ee', k: 'picket' }, { p: [-73.4, -63.1, -69, -67.5], h: 0.4, c: '#b3a688', k: 'stone' },
+  { p: [-68.4, -68, -61.2, -75.2], h: 1.05, c: '#dcd8cd', k: 'picket' }, { p: [-60.2, -76.4, -52.6, -84], h: 1.05, c: '#f1efe8', k: 'picket' },
+  { p: [-51.6, -85, -46.2, -90.4, -48.2, -92.4], h: 1.05, c: '#f6f4ee', k: 'picket' }, { p: [-36.9, -107.3, -34.7, -109.1], h: 1.5, c: '#cdbd9c', k: 'paling' },
+  // South side: old palings to the corner, the pierced green wall at number 3, bricks under the figs, cream pickets
+  { p: [-69.4, -56.9, -76.4, -49.2, -79.4, -46.7, -84.3, -40.8], h: 1.7, c: '#a59b8f', k: 'paling' }, { p: [-79.9, -36.1, -76.4, -32.8], h: 1.7, c: '#a59b8f', k: 'paling' },
+  { p: [-63.1, -63.8, -68.9, -57.9], h: 0.45, c: '#aecbd0', k: 'lattice', base: [0.35, '#cddadb', 'render'] },
+  { p: [-31.8, -93.3, -50.4, -75.4], h: 0.8, c: '#ad725c', k: 'brick' },
+  { p: [-54.4, -65.2, -48.6, -71.2], h: 1.7, c: '#a0907c', k: 'paling' },
+  { p: [-18.9, -105.9, -25.2, -99.7], h: 1.05, c: '#efe6bf', k: 'picket' },
   // 1 and 3 Stephen Street
   { p: [16.7, 23.1, 16.3, 14.9], h: 1.15, c: '#eee3c8', k: 'lattice', base: [0.6, '#bf7a79', 'render'], cap: '#4f7ea3' },
   { p: [15.3, 23.35, 3.2, 23.95], h: 1.5, c: '#f1dcbf', k: 'render', base: [0.5, '#bf7a79', 'render'] },
@@ -433,13 +502,14 @@ export const FENCES: Fence[] = [
 ];
 
 /** Surveyed edges with no fence in life: the reserve beside the Watch House is open lawn, and the gum has the corner of Ann Street. */
-export const OPEN: [number, number][][] = [[[17, -31], [56, -33.4], [54, -36], [46.6, -41.6], [45.6, -47], [45.4, -55.6], [46.8, -57.6], [44, -59], [16.6, -34]], [[-41.4, 30], [-37.6, 30], [-37.6, 33.4], [-41.4, 33.4]]];
+export const OPEN: [number, number][][] = [[[17, -31], [56, -33.4], [54, -36], [46.6, -41.6], [45.6, -47], [45.4, -55.6], [46.8, -57.6], [44, -59], [16.6, -34]], [[-41.4, 30], [-37.6, 30], [-37.6, 33.4], [-41.4, 33.4]], [[-56.2, -71.2], [-49.4, -65], [-42.5, -71], [-50, -78.4]]];
 
 /** Strips of concrete, gutters across side streets and yellow bus-stop pads: from x, z to x, z, width, colour. */
 export const SLABS: [number, number, number, number, number, string][] = [
   [29.2, -21.15, 40.4, -21.75, 1.3, '#dcd6c8'], [46.4, -21.9, 50.6, -22.1, 1.7, '#dcd6c8'], [21.6, -33.2, 25, -32.9, 1.5, '#dcd6c8'],
   [-50.2, -17.1, -41.2, -17.8, 0.7, '#cfc4aa'], [15.4, -21.4, 24.6, -21.8, 0.55, '#cfc4aa'], [-40.9, -14.6, -39.9, -17.6, 1.1, '#dcd3bf'], [-51.6, -14.8, -51, -16.8, 1.2, '#dcd3bf'],
   [5, -29, 5.1, -22.1, 1.6, '#aeaaa1'], [12.2, -29.5, 12.4, -22.6, 1.6, '#aeaaa1'], [9.3, -32.6, 9.3, -30.8, 1.1, '#e6cf8e'],
+  [-90.7, -36.7, -87.7, -40, 0.42, '#dacfb8'], [-89.9, -36, -86.9, -39.3, 0.42, '#dacfb8'],
   [40.65, -34.3, 40.8, -32.05, 0.75, '#e9bd36'], [-13.75, -18.75, -13.65, -16.9, 0.75, '#e9bd36'],
 ];
 
@@ -449,7 +519,7 @@ export const POOLS: { p: [number, number][]; c: string }[] = [
   { p: [[7, -86.4], [8.6, -91], [12.6, -89.8], [12.8, -87.6], [9, -85]], c: '#7fc0a5' },
 ];
 
-export type TreeKind = 'fig' | 'plane' | 'gum' | 'jac' | 'gold' | 'palm' | 'leafy' | 'shrub' | 'magnolia' | 'autumn';
+export type TreeKind = 'fig' | 'plane' | 'gum' | 'jac' | 'gold' | 'palm' | 'leafy' | 'shrub' | 'magnolia' | 'autumn' | 'lime' | 'plum';
 /**
  * Trees, read off the aerial: middle of the canopy, its radius, the kind, and where the trunk stands if that isn't underneath.
  * From above only the canopy shows, and street trees lean over the road, so `plant` also walks any trunk off the carriageway.
@@ -459,10 +529,10 @@ export const TREES: [x: number, z: number, r: number, kind: TreeKind, rootX?: nu
   [23.4, -34.6, 5.2, 'gum', 24.2, -36.6], [28.6, -33.8, 5.2, 'gum', 26.4, -35.6], [31, -42.6, 6.2, 'gum', 31, -41.6], [37.4, -46.4, 5.4, 'gum', 35, -43.4], [26, -40.6, 4.4, 'gum', 28.2, -39.9],
   [46.6, -35, 5.2, 'jac', 49.6, -36.3], [60.8, -37, 5.4, 'jac', 61.6, -38], [42.6, -54, 5, 'jac'],
   // the fig grove behind 189
-  [-38, -62, 7.4, 'fig'], [-45, -72, 7.6, 'fig'], [-36, -73, 6.6, 'fig'], [-50, -63, 5, 'fig'], [-33, -83, 7, 'fig'], [-43, -83, 7, 'fig'], [-31, -93, 6.6, 'fig'], [-40, -92, 6.4, 'fig'], [-25, -95.4, 4.6, 'fig'],
+  [-38, -62, 7.4, 'fig'], [-45, -72, 7.6, 'fig'], [-36, -73, 6.6, 'fig'], [-50, -63, 5, 'fig'], [-33, -83, 7, 'fig'], [-43, -83, 7, 'fig'], [-31, -93, 6.6, 'gum', -32.6, -91.4], [-40, -90.6, 6, 'fig', -38.2, -83.2], [-25.4, -92.6, 4.2, 'gum', -33.4, -89.4],
   [-25.4, -52.4, 4.6, 'palm'], [-30, -47.6, 3.4, 'leafy'], [-20.6, -37.4, 4.7, 'jac'], [-22, -49, 2.6, 'leafy'], [-37.6, -43, 3.6, 'gold'],
-  [-81.6, -41.6, 7, 'plane'], [-79, -35.8, 4.6, 'leafy'], [-71.4, -45.8, 2.2, 'shrub'], [-81.6, -57.4, 3.4, 'gold'], [-75.6, -62.4, 2, 'shrub'], [-101, -57.4, 1.8, 'shrub'],
-  [-65.4, -78, 3.4, 'leafy'], [-60.6, -80.6, 3, 'leafy'], [-49.6, -92, 0, 'fig'], [-47, -97.6, 2.4, 'leafy'],
+  [-81.6, -41.6, 7, 'plane'], [-79, -35.8, 4.6, 'leafy'], [-71.4, -45.8, 2.2, 'shrub'], [-81.6, -57.4, 3.4, 'lime', -80.6, -57.2], [-77, -61.6, 2.8, 'lime', -76.8, -61.6], [-101, -57.4, 1.8, 'shrub'],
+  [-65.4, -78, 3.4, 'leafy'], [-60.6, -80.6, 3, 'leafy'], [-64.6, -73.4, 2.6, 'leafy'], [-56.4, -82.2, 2.4, 'leafy'], [-49.6, -87.8, 2.6, 'plum'], [-22.6, -101, 2.5, 'palm'], [-25.6, -112.6, 0, 'leafy'],
   // Stephen Street planes
   [17, 5, 2.8, 'plane'], [17.2, 9.6, 3, 'plane'], [18.2, 14.2, 3, 'plane', 17.1, 13.4], [19.4, 55, 3, 'plane'], [19.8, 70, 3.2, 'plane'], [21, 87.6, 2.9, 'plane'], [21.4, 98, 3.2, 'plane'], [19.8, 77, 1.5, 'plane'],
   [27, -13.6, 4.6, 'plane'], [26.6, -4.8, 3.8, 'plane'], [26.6, 4, 3.4, 'plane', 27.9, 4.4], [26.8, 10.6, 3.3, 'plane', 27.7, 11.7], [27.4, 40, 3.2, 'plane'], [28, 47.6, 3, 'plane'], [30.4, 66.4, 2.7, 'plane'], [30.4, 76.4, 3, 'plane'], [31.4, 83.4, 3.2, 'plane'], [31.8, 93.6, 2.7, 'plane'], [32.4, 47.4, 3, 'leafy'],
@@ -477,9 +547,9 @@ export const TREES: [x: number, z: number, r: number, kind: TreeKind, rootX?: nu
   [66, 90, 3.4, 'plane'], [67.4, 82.4, 2.8, 'leafy'], [62.4, 86, 2.6, 'leafy'], [60, 96, 3.4, 'plane'], [55.6, 101.4, 2.6, 'magnolia'], [66.4, 74.6, 2.8, 'leafy'], [60, 74.6, 2.4, 'leafy'], [57.6, 67.6, 2.2, 'palm'], [83.6, 66, 0, 'leafy'], [83.4, 86, 2.4, 'leafy'],
   [0, 88, 2.8, 'leafy'], [-2, 94, 3, 'leafy'], [-10, 97, 3.6, 'leafy'], [-17, 85, 2.6, 'leafy'], [-14, 77.4, 2.6, 'leafy'], [-20, 79, 1.9, 'autumn'], [-7.6, 62.6, 2.2, 'leafy'], [-8, 70, 2.2, 'leafy'],
   // north-east: Colgate Avenue and Duncan Street
-  [28.4, -59.4, 5, 'gum'], [25, -53.4, 2, 'shrub'], [21.6, -49, 1.7, 'shrub'], [25.4, -88, 5, 'gum'], [31, -84.4, 3.4, 'gum'], [32, -94.6, 4, 'jac'], [15.4, -104.6, 6.4, 'fig'], [22.4, -101.6, 4.6, 'fig'], [10, -111, 6, 'fig'],
+  [28.4, -59.4, 5, 'gum'], [25, -53.4, 2, 'shrub'], [21.8, -48.6, 1.5, 'shrub'], [24.6, -49.6, 1.3, 'shrub'], [28.4, -54.8, 1.9, 'shrub'], [32.8, -57.6, 2.1, 'shrub'], [26.2, -58, 2.6, 'leafy'], [31.6, -61.4, 2.5, 'leafy'], [35.4, -63.6, 1.5, 'shrub'], [41.2, -66.2, 1.6, 'lime'], [39, -67.4, 1.8, 'shrub'], [33.4, -66.6, 1.2, 'shrub'], [40.6, -50, 2.2, 'leafy'], [46.4, -68.9, 1.4, 'shrub'], [25.4, -88, 5, 'gum'], [31, -84.4, 3.4, 'gum'], [32, -94.6, 4, 'jac'], [15.4, -104.6, 6.4, 'fig'], [22.4, -101.6, 4.6, 'fig'], [10, -111, 6, 'fig'],
   [-8.6, -91.4, 5, 'fig'], [-4, -84, 5.4, 'leafy'], [1.8, -79, 4.6, 'leafy'], [-8, -78.6, 3.6, 'leafy'], [8.2, -80, 4, 'leafy'], [-15, -84, 2.8, 'leafy'],
-  [72, -95, 0, 'gum'], [70.6, -93.4, 6.2, 'gum', 68.6, -91.6], [57.4, -78, 0, 'jac'], [51.4, -75.4, 0, 'jac'], [62.4, -84.6, 2, 'shrub'], [81.2, -90, 1.6, 'shrub'], [87.6, -98.4, 1.5, 'shrub'], [102.6, -102.6, 3, 'leafy'], [47.4, -98, 3, 'leafy'], [34.4, -94.6, 0, 'leafy'],
+  [72, -95, 0, 'gum'], [70.6, -93.4, 6.2, 'gum', 70, -92.6], [54.4, -77.4, 4.8, 'jac', 55.2, -78.9], [54, -76.8, 1.3, 'shrub'], [57.6, -80.2, 1.5, 'shrub'], [59.4, -82.4, 1.7, 'leafy'], [62.8, -85.4, 1.5, 'shrub'], [66.6, -75.7, 1, 'shrub'], [73, -82.3, 0.9, 'shrub'], [95.6, -103.9, 2, 'shrub'], [60, -68.2, 1.1, 'shrub'], [81.2, -90, 1.6, 'shrub'], [87.6, -98.4, 1.5, 'shrub'], [102.6, -102.6, 3, 'leafy'], [47.4, -98, 3, 'leafy'], [34.4, -94.6, 0, 'leafy'],
   [92.4, -83, 3.2, 'leafy'], [92, -75, 3, 'magnolia'], [98.4, -66, 5, 'jac'], [67, -52, 2, 'leafy'], [76.4, -56, 2, 'leafy'], [78.6, -62.6, 1.8, 'shrub'], [68.4, -50.4, 0, 'leafy'], [60, -51.6, 1.4, 'shrub'],
 ];
 
@@ -487,7 +557,7 @@ export type CarKind = 'hatch' | 'wagon' | 'van' | 'ute';
 /** Parked cars as the aerial and the footage caught them: x, z, heading in degrees clockwise from east, colour, body. */
 export const CARS: [number, number, number, string, CarKind][] = [
   [-29.7, -19.3, 176, '#2f333b', 'hatch'], [-24.4, -19.6, 176, '#3a3e46', 'hatch'],
-  [-57.7, -18, 177, '#33373d', 'wagon'], [-62.7, -17.7, 177, '#3f444c', 'hatch'], [-67.6, -17.4, 177, '#eceae4', 'hatch'], [-73, -17.1, 177, '#d9c9a8', 'ute'], [-78.7, -16.9, 177, '#e6e6e2', 'ute'], [-84.6, -16.6, 177, '#b8433a', 'hatch'], [-91, -16.4, 177, '#b9c0c0', 'wagon'], [-96.4, -16, 177, '#eceae4', 'van'], [-103.4, -15.8, 177, '#4d5a72', 'hatch'], [-109, -15.4, 177, '#eceae4', 'wagon'],
+  [-57.7, -18, 177, '#33373d', 'wagon'], [-62.7, -17.7, 177, '#3f444c', 'hatch'], [-67.6, -17.4, 177, '#eceae4', 'hatch'], [-72.6, -17.1, 177, '#5a6076', 'hatch'], [-78.4, -16.9, 177, '#eef0f2', 'hatch'], [-84.8, -16.6, 177, '#2fa0c6', 'van'], [-90.8, -16.4, 177, '#b9c0c4', 'van'], [-96.4, -16, 177, '#eceae4', 'van'], [-103.4, -15.8, 177, '#4d5a72', 'hatch'], [-109, -15.4, 177, '#eceae4', 'wagon'],
   [-48, -26.9, -1, '#6d7782', 'hatch'], [-43.2, -27.1, -1, '#e9ebec', 'hatch'], [-24.4, -28.2, -2, '#eceae4', 'wagon'], [-9.9, -29, -2, '#a9b2a8', 'wagon'], [-4.5, -29.3, -2, '#eceae4', 'hatch'],
   [-103.6, -26.3, 1, '#4b5058', 'hatch'], [-97.4, -26.2, 1, '#eceae4', 'ute'],
   [49, -23.4, 178, '#e4e6e4', 'hatch'], [55, -23.9, 178, '#eceae4', 'hatch'], [66.4, -24.8, 178, '#b8433a', 'hatch'], [71.6, -25.2, 178, '#e0e6d8', 'hatch'], [76.8, -25.4, 178, '#3b3f48', 'wagon'], [82, -25.6, 178, '#eceae4', 'hatch'], [92.6, -26.4, 178, '#32363c', 'hatch'], [98.2, -26.6, 178, '#eceae4', 'hatch'], [104.6, -26.8, 178, '#eceae4', 'wagon'],
@@ -499,8 +569,8 @@ export const CARS: [number, number, number, string, CarKind][] = [
   [18.8, 3.1, -88, '#b9bfc6', 'wagon'], [18.9, 14.8, -88, '#2e3238', 'hatch'], [19.2, 19.4, -88, '#eceae4', 'hatch'], [18.4, -8.6, -88, '#c3c8cc', 'hatch'], [25.2, 10.9, 91, '#b9bec4', 'hatch'], [25.4, 16.4, 91, '#2f3a5c', 'van'], [24.8, -0.8, 91, '#33384a', 'hatch'], [24.6, -6, 91, '#474b52', 'hatch'], [24.4, -11.6, 91, '#c6cbd0', 'wagon'], [28.8, 98.6, 92, '#eceae4', 'hatch'],
   [33.2, 17.4, 88, '#2c3350', 'hatch'], [36.6, 17, 88, '#dfe5e8', 'hatch'], [39.2, 16.8, 88, '#4e6fae', 'hatch'],
   [-13.8, -72, 50, '#c9473d', 'hatch'], [-18.2, -68.4, 50, '#3d4147', 'hatch'], [-24, -61.6, 58, '#eceae4', 'ute'], [-12.6, -74.6, 50, '#eceae4', 'hatch'],
-  [16.4, -46.8, 50, '#eceae4', 'hatch'], [-86.4, 42.4, 0, '#b9c0c0', 'hatch'], [76.8, 43.4, 92, '#cdd3d3', 'hatch'], [78.6, 66.6, 92, '#3d5b9c', 'hatch'], [69.6, 21.3, 178, '#4d5a72', 'wagon'],
-  [-65.6, -67.8, -46, '#eceae4', 'hatch'], [-68.8, -63.8, -46, '#8fa0b0', 'hatch'], [-74.4, -58.6, -46, '#eceae4', 'ute'], [-79.4, -53.6, -46, '#c9473d', 'hatch'], [-99.6, -52.4, 44, '#eceae4', 'ute'], [-102.6, -56, 44, '#5a7ca6', 'hatch'], [-97.4, -43.8, 44, '#e6e8ea', 'hatch'],
+  [19.1, -47.9, 242, '#eef0f0', 'wagon'], [65.6, -88.6, 45, '#b9c0c8', 'hatch'], [48.9, -75.4, 225, '#f1f0ec', 'van'], [-86.4, 42.4, 0, '#b9c0c0', 'hatch'], [76.8, 43.4, 92, '#cdd3d3', 'hatch'], [78.6, 66.6, 92, '#3d5b9c', 'hatch'], [69.6, 21.3, 178, '#4d5a72', 'wagon'],
+  [-79.2, -54, -46, '#c9333a', 'wagon'], [-75.7, -57.5, -46, '#a9bbc4', 'hatch'], [-72.2, -61, -46, '#3b4356', 'wagon'], [-68.7, -64.5, -46, '#f0f0ec', 'hatch'], [-65.1, -68.1, -46, '#8296a8', 'hatch'], [-61.5, -71.8, -45, '#565c66', 'hatch'], [-57.9, -75.5, -45, '#eceeec', 'wagon'], [-54.2, -79.4, -45, '#9aa3ac', 'wagon'], [-49.4, -84.7, -45, '#c9ced2', 'hatch'], [-44.3, -90, -45, '#33507f', 'hatch'], [-39, -95.4, -45, '#c4c9cc', 'wagon'], [-27.4, -107, -45, '#e6e6e2', 'hatch'], [-98.4, -51.2, 44, '#2f57b0', 'hatch'], [-102.6, -56, 44, '#5a7ca6', 'hatch'], [-98.6, -46, 44, '#2f3238', 'ute'],
   [39, -80.4, 50, '#eceae4', 'hatch'], [44.6, -76.4, 50, '#6f86b0', 'hatch'], [106.4, -78, 96, '#eceae4', 'hatch'], [108.6, -92, 96, '#e6e6e2', 'hatch'],
 ];
 
@@ -508,9 +578,10 @@ export const CARS: [number, number, number, string, CarKind][] = [
 export const POLES: [x: number, z: number, lamp?: 1][] = [
   [2.2, -19.1], [-18, -18.2, 1], [-38.7, -17.6], [-72.4, -15.1, 1], [-98.4, -13.7], [27.6, -20.6, 1], [59.2, -23.1], [76, -23.2, 1], [98.4, -24.4],
   [27.5, 21.7, 1], [54, 20.2], [79.8, 18.6, 1], [-50.7, -2.8], [-49.3, 26.2, 1], [-47.6, 61.6], [-46.6, 86.4, 1], [-6.1, 24.2], [-83, 33.6], [26.9, 2.2, 1], [-15, -30.9],
+  [31, -43.4], [54.9, -66.7, 1], [88.4, -107.6, 1], [-82.2, -52.8, 1], [-93, -37.4], [-60.3, -75.8, 1], [-43.3, -93.7], [-24.4, -111.8, 1],
 ];
 /** Overhead lines between poles, by index. */
-export const WIRES: [number, number][] = [[4, 3], [3, 2], [2, 1], [1, 0], [0, 5], [5, 6], [6, 7], [7, 8], [5, 18], [18, 9], [9, 10], [10, 11], [16, 9], [13, 16], [17, 13], [2, 12], [12, 13], [13, 14], [14, 15], [19, 0]];
+export const WIRES: [number, number][] = [[4, 3], [3, 2], [2, 1], [1, 0], [0, 5], [5, 6], [6, 7], [7, 8], [5, 18], [18, 9], [9, 10], [10, 11], [16, 9], [13, 16], [17, 13], [2, 12], [12, 13], [13, 14], [14, 15], [19, 0], [5, 20], [20, 21], [21, 22], [3, 24], [24, 23], [23, 25], [25, 26], [26, 27]];
 /** Steel street lights on a curved arm: by the bus stop at the reserve, and at 191. */
 export const LAMPS: [number, number][] = [[38.6, -32.4], [-34.6, -29]];
 
@@ -523,9 +594,10 @@ export const BEDS: { p: [number, number][]; c: 'plum' | 'green' }[] = [
   { p: [[7.1, -20.8], [7.1, -21.4], [6.7, -22], [5.6, -22.1], [4.9, -21.5], [4.9, -20.75]], c: 'green' },
   { p: [[13.1, -21.1], [13.1, -21.7], [12.5, -22.5], [11.6, -22.6], [10.9, -22], [10.9, -20.95]], c: 'green' },
 ];
-/** Darling Street's centre line, and the bicycles painted in its lanes: x, z, 1 if riding east. */
+/** Darling Street's centre line; then bicycles and one-way arrows painted on the roads: x, z, and the way they point, clockwise from east. */
 export const CENTRE: [number, number][] = [[-118, -20.4], [-62, -22.45], [-37.7, -23.35], [-14.5, -24.4], [3.9, -25.25], [13.2, -25.6], [33.2, -26.7], [57.5, -28.1], [70, -28.6], [118, -30.4]];
-export const BIKES: [number, number, 1 | -1][] = [[-21, -27.1, 1], [-0.5, -27.2, 1], [-55, -20.7, -1], [29.5, -24.9, -1], [26.8, -28, 1]];
+export const BIKES: [number, number, number][] = [[-21, -27.1, 0], [-0.5, -27.2, 0], [-55, -20.7, Math.PI], [29.5, -24.9, Math.PI], [26.8, -28, 0], [-70.2, -25.5, 0], [-98.2, -18.4, Math.PI], [55, -71.3, -0.8], [95.4, -109.8, -0.8]];
+export const ARROWS: [number, number, number][] = [[45.9, -61.9, -0.78], [91.2, -106, -0.8]];
 
 export interface Place { name: string; note: string; x: number; z: number; look: [number, number] }
 export const PLACES: Place[] = [

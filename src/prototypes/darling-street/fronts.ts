@@ -1,4 +1,4 @@
-import { arched, balcony, bays, blind, crest, door, dormer, dutch, glass, hipOver, plate, prism, railing, ROOFS, sash, STOREY, turn, voussoirs, type RoofSpec } from './kit';
+import { arched, balcony, bays, blind, crest, door, dormer, dutch, gable, glass, hipOver, lean, plate, prism, railing, ROOFS, sash, STOREY, turn, voussoirs, type RoofSpec } from './kit';
 import { Frame, mixHex, type Mesher } from './mesher';
 import { M } from './shaders';
 import type { Signs } from './signs';
@@ -64,6 +64,48 @@ export const WHOLE: Partial<Record<Special, (s: Site) => number>> = {
     m.box(f, k, STOREY + 0.05, 0, w, STOREY + 0.2, 0.06, white, M.PLAIN, 'b');
     return eave;
   },
+  /** The old post office at Queens Place: two storeys of pale sandstone with red doors, and one of them on the splay. */
+  postoffice({ m, f, h, w, d, lo, g }) {
+    const cut = h.cut!, band = 3.45, top = 6.95, stone = h.wc, pale = mixHex(stone, '#ffffff', 0.3), dark = '#39403f', red = h.door!, plan = corner(w, d, cut);
+    prism(m, f, plan, lo, top, stone, M.RENDER);
+    hipOver(m, f, plan, top - 0.5, 0.12, -0.2, h.rc, ROOFS[h.rk], '#8f979a');
+    const [Q, C, S] = [0, 1, 2].map((i) => face(f, plan[i], plan[i + 1]));
+    for (const { g: q, len } of [Q, C, S]) {
+      m.box(q, -0.03, lo, 0, len + 0.03, 0.42, 0.05, mixHex(stone, '#a8977a', 0.35), M.STONE, 'bd');
+      m.box(q, -0.05, band, 0, len + 0.05, band + 0.17, 0.13, pale, M.PLAIN, 'b');
+      m.box(q, -0.1, top - 0.36, 0, len + 0.1, top - 0.16, 0.2, pale, M.PLAIN, 'b');
+      m.box(q, 0, top - 0.2, -0.3, len, top + 0.2, 0.05, stone, M.RENDER, 'd');
+      m.box(q, -0.06, top + 0.16, -0.34, len + 0.06, top + 0.28, 0.12, pale, M.PLAIN);
+    }
+    // White shutters behind small dark panes, on a deep sill.
+    const panes = (q: Frame, x: number, y: number, W: number, H: number, nx: number, ny: number, blooms?: boolean) => {
+      m.box(q, x - W / 2 - 0.06, y - 0.05, 0, x + W / 2 + 0.06, y + H + 0.05, 0.04, dark, M.PLAIN, 'b');
+      m.box(q, x - W / 2, y, 0.03, x + W / 2, y + H, 0.055, '#e6e5dc', M.BOARD, 'b');
+      for (let i = 1; i < nx; i++) m.box(q, x - W / 2 + (W * i) / nx - 0.018, y, 0.05, x - W / 2 + (W * i) / nx + 0.018, y + H, 0.08, dark, M.PLAIN, 'btd');
+      for (let i = 1; i < ny; i++) m.box(q, x - W / 2, y + (H * i) / ny - 0.018, 0.05, x + W / 2, y + (H * i) / ny + 0.018, 0.08, dark, M.PLAIN, 'b');
+      m.box(q, x - W / 2 - 0.16, y - 0.22, 0, x + W / 2 + 0.16, y - 0.05, 0.2, pale, M.PLAIN, 'b');
+      if (!blooms) return;
+      m.box(q, x - W / 2 - 0.05, y - 0.05, 0.1, x + W / 2 + 0.05, y + 0.13, 0.3, '#4c4a42', M.PLAIN, 'b');
+      for (let i = 0; i < 6; i++) m.blob(q.at(x - W / 2 + (W * (i + 0.5)) / 6, y + 0.2, 0.24), [0.12, 0.12, 0.1], i % 2 ? '#c8404c' : '#7d9a5e', i, 0.2, 6);
+    };
+    panes(Q.g, 1.2, 1, 0.82, 1.75, 2, 4); panes(Q.g, 1.2, 4.35, 0.85, 1.6, 2, 4, true);
+    door(m, Q.g, 3.35, 0.05, 0, red, pale, 1);
+    panes(Q.g, 3.35, 3.72, 1.05, 2.5, 3, 6);
+    railing(m, Q.g.at(2.75, 3.72, 0.2), Q.g.at(3.95, 3.72, 0.2), 0.9, '#2f3334', M.BARS);
+    panes(Q.g, 6.4, 0.72, 2.5, 2.3, 6, 5); panes(Q.g, 6.4, 4.3, 1.3, 1.75, 3, 4, true);
+    door(m, C.g, C.len / 2, 0.05, 0, red, pale, 1.45);
+    for (const s of [-0.36, 0.36]) glass(m, C.g, C.len / 2 + s - 0.2, 1.05, C.len / 2 + s + 0.2, 1.95, 0.135);
+    m.box(C.g, C.len / 2 - 0.72, 4.45, 0, C.len / 2 + 0.72, 6.05, 0.05, mixHex(stone, '#8d836a', 0.2), M.STONE, 'b');
+    m.box(C.g, C.len / 2 - 0.85, 4.28, 0, C.len / 2 + 0.85, 4.45, 0.18, pale, M.PLAIN, 'b');
+    panes(S.g, 1.3, 0.72, 1.7, 2.3, 4, 4); panes(S.g, 3.45, 0.85, 1.05, 2.05, 3, 4);
+    panes(S.g, 1.3, 4.35, 0.9, 1.65, 2, 4); panes(S.g, 3.45, 4.35, 1.1, 1.65, 3, 4, true);
+    // Barred windows into the basement, where the footpath drops away.
+    for (const [x, W] of [[1.3, 0.8], [3.45, 1.3]]) {
+      const y = g(w, -cut - x) + 0.12;
+      if (y < -0.24) { m.box(S.g, x - W / 2, y, 0, x + W / 2, -0.08, 0.05, '#3f4240', M.PLAIN, 'b'); for (let i = 0; i <= 7; i++) m.rod(S.g.at(x - W / 2 + (W * i) / 7, y, 0.08), S.g.at(x - W / 2 + (W * i) / 7, -0.08, 0.08), 0.014, 0.014, '#6d6f6a', 4); }
+    }
+    return top;
+  },
   /** The lean-to beside the glass-fronted house, its roof sliding down towards the hedge. */
   leanto({ m, f, h, w, d, lo }) {
     const y0 = 4.7, y1 = 2.9;
@@ -119,6 +161,54 @@ export const WHOLE: Partial<Record<Special, (s: Site) => number>> = {
 
 /** Fronts added to an ordinary body and roof. */
 export const FACES: Partial<Record<Special, (s: Site) => void>> = {
+  /** 3A Colgate Avenue: pale terraces on a podium that rises as the street falls, with garages underneath. */
+  row({ m, f, h, w, lo, eave, g }) {
+    const deep = 1.9, rail = '#56616b', pale = mixHex(h.wc, '#ffffff', 0.35), n = Math.round(w / 6.2), b = w / n, o = { trim: '#f6f6f1', door: h.door!, dark: '#f2f2ec' };
+    m.box(f, 0, lo, 0, w, -0.02, deep, pale, M.RENDER, 'bd');
+    m.box(f, -0.03, -0.24, 0, w + 0.03, 0, deep + 0.05, '#f4f3ee', M.PLAIN, 'b');
+    m.box(f, 0, eave - 0.05, -0.24, w, eave + 0.5, 0.03, h.wc, M.RENDER, 'd');
+    m.box(f, -0.05, eave + 0.46, -0.3, w + 0.05, eave + 0.6, 0.13, pale, M.PLAIN);
+    lean(m, f, 0, w, 3.15, deep + 0.15, 0.5, '#cdd2d5', rail);
+    for (let k = 0; k < n; k++) {
+      // Neighbours mirror each other, so their stairs come down side by side.
+      const x0 = k * b, flip = k % 2 === 1, at = (u: number) => x0 + (flip ? b - u : u), sx = at(1.35);
+      bays(m, f, x0 + 0.1, x0 + b - 0.1, 0, flip ? 'fd' : 'df', o);
+      bays(m, f, x0 + 0.1, x0 + b - 0.1, STOREY + 0.15, 'www', { ...o, up: true, high: 1.65, panes: 2 });
+      crest(m, f, at(b * 0.36), eave + 0.55, 2.5, (k + (h.n ?? 0)) % 2 ? 'arch' : 'tri', h.wc, pale);
+      for (const u of [0.12, 0.55, 2.15, b - 0.12]) m.box(f, at(u) - 0.06, 0, deep - 0.14, at(u) + 0.06, 2.7, deep - 0.02, rail, M.PLAIN, 'td');
+      // The porch: its own little gable over the head of the stairs.
+      const p = f.at(sx - 1, 0, deep + 0.3), F = new Frame(p[0], p[1], p[2], f.ux, f.uz);
+      gable(m, turn(F, 2), deep + 0.3, 2, 2.72, 0.75, { c: '#cdd2d5', kind: M.IRON, trim: rail, wall: '#eef0ee', wallKind: M.PLAIN, over: 0.08, side: 0.12 });
+      const [r0, r1] = [at(2.15), at(b)].sort((p0, p1) => p0 - p1);
+      railing(m, f.at(r0, 0, deep - 0.06), f.at(r1, 0, deep - 0.06), 0.95, rail, M.BARS);
+      const drop = -g(sx, deep + 1.6), steps = Math.max(2, Math.ceil(drop / 0.18)), run = Math.min(0.28, 2.5 / steps), rise = drop / steps;
+      for (let i = 1; i < steps; i++) m.box(f, sx - 0.62, lo, deep + (i - 1) * run, sx + 0.62, -i * rise, deep + i * run, i % 2 ? '#bb6f52' : '#b0664b', M.PLAIN, 'bd');
+      for (const s of [-0.68, 0.68]) {
+        const a = f.at(sx + s, 0, deep), e = f.at(sx + s, -drop, deep + (steps - 1) * run);
+        railing(m, a, e, 0.95, rail, M.BARS); m.rod([e[0], e[1] - 0.1, e[2]], [e[0], e[1] + 1.02, e[2]], 0.05, 0.05, rail, 5);
+      }
+      // Where there is height enough, a pierced garage door beside them.
+      const gx = at(b * 0.67), y = g(gx, deep);
+      if (y < -2.1) {
+        m.box(f, gx - 1.5, y, deep - 0.05, gx + 1.5, -0.42, deep + 0.05, '#d6d3c8', M.PLAIN, 'bd');
+        m.box(f, gx - 1.42, y, deep, gx + 1.42, -0.5, deep + 0.07, '#4a4845', M.PLAIN, 'bd');
+        for (const q of [0, 1, 2, 3]) { const a = y + ((-0.5 - y) * q) / 4 + 0.05, e = y + ((-0.5 - y) * (q + 1)) / 4 - 0.05; m.poly([f.at(gx - 1.4, a, deep + 0.09), f.at(gx + 1.4, a, deep + 0.09), f.at(gx + 1.4, e, deep + 0.09), f.at(gx - 1.4, e, deep + 0.09)], '#d6d3c8', M.LATTICE, [0, a * 2, 5.6, a * 2, 5.6, e * 2, 0, e * 2]); }
+      }
+    }
+  },
+  /** 201 Darling Street round the corner in Queens Place: charcoal render over a sandstone plinth. */
+  charcoal({ m, f, w, lo, eave }) {
+    const dark = '#2b2d32', x1 = w * 0.62, stone = '#d6c0a8';
+    m.box(f, 0, lo, 0, w, 0.95, 0.12, stone, M.STONE, 'bd');
+    const pane = (x: number, y: number, W: number, H: number, n: number) => { m.box(f, x - W / 2 - 0.07, y - 0.07, 0, x + W / 2 + 0.07, y + H + 0.07, 0.05, dark, M.PLAIN, 'b'); for (let i = 0; i < n; i++) glass(m, f, x - W / 2 + (W * i) / n + 0.03, y, x - W / 2 + (W * (i + 1)) / n - 0.03, y + H, 0.065); };
+    pane(x1 * 0.43, 1.35, 2.9, 1.9, 3);
+    lean(m, f, 0.1, x1, 4.75, 0.75, 0.4, '#3c3e45', dark);
+    for (let k = 0; k < 4; k++) pane(x1 * (0.17 + k * 0.21), 5.25, 0.85, 1.45, 1);
+    m.rod(f.at(x1 - 0.12, -0.2, 0.1), f.at(x1 - 0.12, 4, 0.1), 0.06, 0.06, dark, 6);
+    pane(w * 0.8, 3, 1.9, 1.6, 3); pane(w * 0.8, 5.7, 1.9, 1.6, 3);
+    for (const x of [0.72, 0.88]) { m.box(f, w * x - 0.5, 0.35, 0.02, w * x + 0.5, 2.15, 0.09, dark, M.PALING, 'b'); }
+    for (let x = 0.3; x < w; x += 0.55) m.blob(f.at(x, eave + 0.36, -0.12), [0.34, 0.2, 0.2], x % 1.1 < 0.55 ? '#9ab35a' : '#86a254', Math.round(x * 9), 0.25, 6);
+  },
   /** 196: the grocer's on the corner of Stephen Street, wrapped in a two-storey steel verandah. */
   papajoe({ m, f, h, w, d, lo, eave, signs }) {
     const dark = '#3b4047', steel = '#4f565e';

@@ -44,6 +44,8 @@ const HABITS: Record<Exclude<TreeKind, 'palm' | 'shrub'>, Habit> = {
   gold: { tones: ['#d2c358', '#dfd06c', '#bdb350', '#e6dc8a'], bark: '#93806a', tall: (r) => 3.4 + r * 1.35, clear: () => 2.3, lobes: 5, leaf: 0.85, dense: 8.6, flat: 0.85, trunk: 0.06 },
   leafy: { tones: ['#7f9c5c', '#93ab62', '#6c8a55', '#a6b96f', '#76956a'], bark: '#8f7d69', tall: (r) => 2.7 + r * 1.35, clear: (r) => (r > 4.4 ? 3.8 : r > 2.3 ? 1.9 : 1.1), lobes: 5, leaf: 0.82, dense: 8.6, flat: 0.9, trunk: 0.065 },
   autumn: { tones: ['#c46c4c', '#d58457', '#a8544a', '#dd9c62', '#b7614a'], bark: '#7f6b5e', tall: (r) => 2.7 + r * 1.35, clear: () => 1.6, lobes: 5, leaf: 0.8, dense: 8.6, flat: 0.88, trunk: 0.06 },
+  lime: { tones: ['#b4cc52', '#c6d868', '#a3bd4a', '#d6e27e'], bark: '#85735f', tall: (r) => 3 + r * 1.3, clear: () => 2.2, lobes: 6, leaf: 0.8, dense: 7.6, flat: 0.7, trunk: 0.055 },
+  plum: { tones: ['#6f4d54', '#85595d', '#5c4149', '#97696a'], bark: '#6d5c55', tall: (r) => 2.9 + r * 1.3, clear: () => 1.6, lobes: 6, leaf: 0.78, dense: 8.4, flat: 0.88, trunk: 0.05 },
   magnolia: { tones: ['#55724e', '#668257', '#47634a', '#7a9162', '#55724e', '#f3ead9'], bark: '#8d7f70', tall: (r) => 3 + r * 1.3, clear: () => 1.6, lobes: 5, leaf: 0.86, dense: 8.2, flat: 0.92, trunk: 0.06 },
 };
 
