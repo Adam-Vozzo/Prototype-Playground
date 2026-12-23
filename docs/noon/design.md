@@ -156,4 +156,5 @@ The world is bent in the vertex shader, so three.js can't cull it. `world.ts` cu
 bent view for the picture, and by each shadow map's own square for the shadows.
 
 Look at the production build too (`npm run build`, `npx vite preview`), not only the dev server. The CSS minifier
-drops `translate`, `scale` and `rotate` from any rule that also sets `transform`, so do not use both in one rule.
+drops `translate`, `scale` and `rotate` when `transform` follows them in the same rule, and folds them into it when it
+comes first (which `transform: none` in another rule then undoes). Do not use both on one element.
