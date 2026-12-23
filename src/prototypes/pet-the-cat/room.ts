@@ -193,7 +193,11 @@ export class Room {
     if (this.target.width !== size.x || this.target.height !== size.y) this.target.setSize(size.x, size.y);
     (this.lens.uniforms.uLens.value as Vector4).set(focus, 0.020 + 0.75 / Math.max(focus, 20), cam.near, cam.far);
     gl.setRenderTarget(this.target);
+    // alpha holds distance, so any hairline gap in the set has to read as far away, not as right here
+    const alpha = gl.getClearAlpha();
+    gl.setClearAlpha(900);
     gl.render(this.scene, cam);
+    gl.setClearAlpha(alpha);
     gl.setRenderTarget(to);
     gl.render(this.screen, this.flat);
   }

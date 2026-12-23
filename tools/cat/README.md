@@ -19,6 +19,9 @@ python room.py light <work>
 python room.py pack  <work> ../../src/prototypes/pet-the-cat
 ```
 
+If you move or resize furniture in `room.py`, update the boxes in `src/prototypes/pet-the-cat/furniture.ts`
+to match: they are what keeps the camera from ending up behind the armchair.
+
 | File | What it does |
 | --- | --- |
 | `anatomy.py` | Skeleton, muscles and skull as smooth-blended shapes, and how breeds differ (cobby, slim, folded ears). |

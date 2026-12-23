@@ -29,6 +29,21 @@ export interface Hit {
 
 export const TEX_W = 128;
 
+/**
+ * The loose skin where thighs and shoulders join the trunk. On its feet a cat swings those legs a
+ * long way, so here the pull of each bone is spread much wider than the resting poses need, and
+ * the flank stretches instead of creasing.
+ */
+interface Loose {
+  ids: Uint16Array;
+  /** PULLS bones and weights for each of `ids`. */
+  bone: Uint8Array;
+  weight: Float32Array;
+}
+const PULLS = 6;
+/** How many times over it's shared out between neighbours. */
+const SPREAD = 30;
+
 export class Skin {
   readonly count: number;
   readonly pos: Float32Array;
@@ -47,6 +62,7 @@ export class Skin {
   /** 0 around the eyes, where there's no loose flesh to push about, 1 everywhere else. */
   private give: Float32Array;
   private mat = new Float64Array(12);
+  private loose: Loose;
 
   constructor(readonly data: CatData, readonly rig: Rig) {
     const n = (this.count = data.count);
@@ -75,6 +91,7 @@ export class Skin {
       const t = Math.min(1, Math.max(0, (near - 1.7) / 1.9));
       return t * t * (3 - 2 * t);
     });
+    this.loose = this.slacken();
     // Ribs swell most behind the elbows, the belly a little less.
     this.breath = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -82,6 +99,48 @@ export class Skin {
       const along = Math.exp(-(((z - 0.5) / 8.5) ** 2));
       this.breath[i] = along * Math.min(1, Math.max(0, (y - 14) / 3)) * Math.min(1, Math.max(0.25, (27 - y) / 6));
     }
+  }
+
+  private slacken(): Loose {
+    const { data, rig, tri, count } = this, nb = rig.n, own = new Set(['femu', 'tibi', 'hume', 'fore'].flatMap((b) => [rig.id[b + 'L'], rig.id[b + 'R']]));
+    const links: Set<number>[] = Array.from({ length: count }, () => new Set());
+    for (let t = 0; t < tri.length; t += 3)
+      for (let e = 0; e < 3; e++) {
+        const a = tri[t + e], b = tri[t + ((e + 1) % 3)];
+        links[a].add(b);
+        links[b].add(a);
+      }
+    // start from skin that's partly limb and partly trunk, and fade out a few rings away from it
+    const away = new Map<number, number>();
+    for (let i = 0; i < count; i++) {
+      let w = 0;
+      for (let c = 0; c < 4; c++) if (own.has(data.bone[i * 4 + c])) w += data.weight[i * 4 + c] / 255;
+      if (w > 0.04 && w < 0.96) away.set(i, 0);
+    }
+    const RINGS = 7;
+    for (let ring = 1; ring <= RINGS; ring++) for (const i of [...away.keys()]) for (const j of links[i]) if (!away.has(j)) away.set(j, ring);
+    const ids = [...away.keys()], slot = new Map(ids.map((v, k) => [v, k])), free = ids.map((v) => (1 - away.get(v)! / (RINGS + 1)) * 0.6);
+    let now = new Float32Array(ids.length * nb), next = now.slice();
+    ids.forEach((v, k) => { for (let c = 0; c < 4; c++) now[k * nb + data.bone[v * 4 + c]] += data.weight[v * 4 + c] / 255; });
+    const rings = ids.map((v) => [...links[v]].flatMap((j) => slot.get(j) ?? [])), used = Array.from({ length: nb }, (_, b) => b).filter((b) => ids.some((_, k) => now[k * nb + b] > 0));
+    for (let pass = 0; pass < SPREAD; pass++) {
+      for (let k = 0; k < ids.length; k++) {
+        const ring = rings[k], a = free[k];
+        for (const b of used) {
+          let sum = 0;
+          for (let j = 0; j < ring.length; j++) sum += now[ring[j] * nb + b];
+          next[k * nb + b] = now[k * nb + b] * (1 - a) + (sum / ring.length) * a;
+        }
+      }
+      [now, next] = [next, now];
+    }
+    const bone = new Uint8Array(ids.length * PULLS), weight = new Float32Array(ids.length * PULLS);
+    ids.forEach((_, k) => {
+      const top = used.slice().sort((a, b) => now[k * nb + b] - now[k * nb + a]).slice(0, PULLS);
+      const sum = top.reduce((s, b) => s + now[k * nb + b], 0);
+      top.forEach((b, c) => { bone[k * PULLS + c] = b; weight[k * PULLS + c] = now[k * nb + b] / sum; });
+    });
+    return { ids: Uint16Array.from(ids), bone, weight };
   }
 
   /** Breed build: weights for the cobby, slim and folded-ear shapes. */
@@ -115,7 +174,7 @@ export class Skin {
   }
   headScale = 1;
 
-  update(poses: [string, number][], blinkL: number, blinkR: number, breath: number, purr: number, dents: Dent[]) {
+  update(poses: [string, number][], blinkL: number, blinkR: number, breath: number, purr: number, dents: Dent[], raised: [number, number] = [0, 0]) {
     const { data, rig, base, pos, tan, mat, breath: ribs } = this;
     const { bone, weight, flow } = data;
     const { R, X, J } = rig;
@@ -185,6 +244,26 @@ export class Skin {
       let s = 0;
       for (const i of this.blinkIds) {
         base[i * 3] = saved[s++]; base[i * 3 + 1] = saved[s++]; base[i * 3 + 2] = saved[s++];
+      }
+    }
+    const up = Math.min(1, (1.2 * poses.reduce((s, [k, w]) => s + (k === 'stand' ? w : 0), 0)) / total);
+    if (up > 0.02 || raised[1] > 0.02) {
+      const { ids, bone: by, weight: pull } = this.loose;
+      for (let n = 0; n < ids.length; n++) {
+        const i = ids[n], x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
+        const much = Math.max(up, z > -2 ? raised[1] * Math.min(1, Math.max(0, (raised[0] ? -x : x) + 0.5)) : 0);
+        if (!much) continue;
+        // how much further the wider pull takes it than the usual one did
+        let dx = 0, dy = 0, dz = 0;
+        for (let k = 0; k < PULLS + 4; k++) {
+          const wide = k < PULLS, w = wide ? pull[n * PULLS + k] : -weight[i * 4 + k - PULLS] / 255;
+          if (!w) continue;
+          const b = wide ? by[n * PULLS + k] : bone[i * 4 + k - PULLS], o = b * 9;
+          dx += w * (R[o] * x + R[o + 1] * y + R[o + 2] * z + T[b * 3]);
+          dy += w * (R[o + 3] * x + R[o + 4] * y + R[o + 5] * z + T[b * 3 + 1]);
+          dz += w * (R[o + 6] * x + R[o + 7] * y + R[o + 8] * z + T[b * 3 + 2]);
+        }
+        pos[i * 3] += dx * much; pos[i * 3 + 1] += dy * much; pos[i * 3 + 2] += dz * much;
       }
     }
     for (const d of dents) this.press(d);

@@ -13,6 +13,7 @@ import { Fur, type Uniforms } from './fur';
 import { SUN } from './glsl';
 import { Groom, type Stroke } from './groom';
 import { Rig } from './rig';
+import { standoff } from './furniture';
 import { groundAt } from './ground';
 import { Room } from './room';
 import { Skin, type Dent, type Hit } from './skin';
@@ -57,6 +58,8 @@ const stroll = (b: Breed) => (58 + b.mood.nerves * 16) * Math.sqrt(b.size);
 interface Finger { x: number; y: number }
 
 export interface StageEvents {
+  /** How many pixels down the left of the screen are under the controls. */
+  covered(): number;
   /** A cat has set off, or a new one has sat down. */
   arrived(b: Breed): void;
   touched(): void;
@@ -101,7 +104,7 @@ export class Stage {
   private wish = { yaw: 0.42, pitch: 0.16, dist: 80 };
   private spin = { yaw: 0, pitch: 0 };
   private anchor = new Vector3(0, 15, 0);
-  private director: { yaw: number; dist: number; back: number } | null = null;
+  private director: { yaw: number; back: number } | null = null;
 
   // hand
   private pointers = new Map<number, Finger>();
@@ -164,6 +167,10 @@ export class Stage {
 
     this.body = new Body(data);
     this.brain = new Brain(this.body);
+    this.brain.face = (x, y, z, out) => {
+      const { rig } = this, h = rig.id.head, k = this.skin.headScale, [jx, jy, jz] = rig.J.subarray(h * 3, h * 3 + 3);
+      return rig.point(h, jx + (x - jx) * k, jy + (y - jy) * k, jz + (z - jz) * k, out);
+    };
     this.body.onStep = (v) => sound.step(v);
     this.brain.say = (v, len) => sound.say(v, len, this.breed.mood.pitch, this.near);
     this.brain.onHuff = () => this.circle();
@@ -192,7 +199,7 @@ export class Stage {
   }
   /** 0…1, how close the ear is to the purr. */
   private get near() {
-    return 0.45 + 0.55 * ss(120, 30, this.dist);
+    return 0.45 + 0.55 * ss(120, 30, this.reach);
   }
   /** Nose to nose, for anyone who can't pinch or scroll. */
   closeUp(on: boolean) {
@@ -202,8 +209,13 @@ export class Stage {
   get isClose() {
     return this.wish.dist < (this.view.near + this.view.far) / 2;
   }
-  /** Distances that fit the whole cat, or just its face, in what the buttons leave free. */
-  private view = { near: 34, far: 74 };
+  /** Distances that fit the whole cat, just its face, or a cat striding past side-on, in what the controls leave free. */
+  private view = { near: 34, far: 74, stride: 74 };
+  /** How many pixels of the left side are under the list of cats, and how far the picture has moved over. */
+  private covered = 0;
+  private shift = -1;
+  /** How far back the camera really stands once the furniture's been allowed for. */
+  private reach = 74;
   /** The default view, framed for the shape of the screen. */
   private frameUp() {
     this.yaw = this.wish.yaw = 0.42;
@@ -238,8 +250,9 @@ export class Stage {
     this.brain.anger = 0;
     this.body.go('stand', 0.8);
     this.letGo();
-    const wide = this.view.far * 1.45;
-    if (!this.still) this.director = { yaw: this.yaw + clamp(turn(-0.36 - this.yaw), -2.4, 2.4), dist: Math.max(wide, this.wish.dist), back: this.wish.dist };
+    // turn no further than it takes to see the door, stay clear of the armchair, and step back only a little
+    const from = turn(this.yaw), to = clamp(from, -0.05, 0.16);
+    if (!this.still) this.director = { yaw: this.yaw + turn(to - from), back: this.wish.dist };
   }
 
   private depart() {
@@ -419,7 +432,9 @@ export class Stage {
     this.spin.pitch = -dy * 1.25;
   }
   private zoom(f: number) {
-    this.wish.dist = clamp(this.wish.dist * f, 17, 150);
+    // start from where the camera is, not from where it would be if the armchair weren't there
+    const from = f < 1 ? Math.min(this.wish.dist, this.reach) : this.wish.dist;
+    this.wish.dist = clamp(from * f, 17, 150);
   }
   private letGo() {
     this.hit = null;
@@ -445,7 +460,7 @@ export class Stage {
   /** Move the hand over the cat for this frame: comb the fur, dent the flesh. */
   private hand(dt: number): { touch: Touch | null; zone: Zone | null; dents: Dent[] } {
     const dents: Dent[] = [], petting = this.mode === 'pet' || this.keyStroke >= 0;
-    const radius = clamp(this.dist * 0.026, 0.95, 2.3);
+    const radius = clamp(this.reach * 0.026, 0.95, 2.3);
     this.press += ((petting && this.hit ? 1 : 0) - this.press) * (1 - Math.exp(-dt * 14));
     this.drag.multiplyScalar(Math.exp(-dt * 7));
     let combed = false;
@@ -573,7 +588,7 @@ export class Stage {
     rig.point(rig.id.head, 0, 29.5, 20.5, hv);
     brain.head(hv.x, hv.y, hv.z);
     const hum = brain.purr * 0.022 * Math.sin(this.time * 157) * (this.still ? 0 : 1);
-    skin.update(Object.entries(body.mix) as [string, number][], brain.blinkL, brain.blinkR, brain.breath, hum, dents);
+    skin.update(Object.entries(body.mix) as [string, number][], brain.blinkL, brain.blinkR, brain.breath, hum, dents, brain.habits.raised);
     void head;
 
     const lag = this.fur.uniforms.uLag.value as Vector4;
@@ -621,7 +636,8 @@ export class Stage {
     if (d) {
       const k = 1 - Math.exp(-dt * 1.7);
       wish.yaw += (d.yaw - wish.yaw) * k;
-      wish.dist += (d.dist - wish.dist) * k;
+      const { far, stride } = this.view;
+      wish.dist += (Math.max(stride, far * 1.15, Math.min(d.back, far * 1.4)) - wish.dist) * k;
       wish.pitch += (0.2 - wish.pitch) * k;
     }
     const e = 1 - Math.exp(-dt * 13);
@@ -634,7 +650,7 @@ export class Stage {
     rig.point(rig.id.head, 0, 29.2, 20, h);
     rig.point(rig.id.chest, 0, 21, 5, c);
     rig.point(rig.id.pelvis, 0, 21, -10, p);
-    const close = ss(this.view.far * 1.08, this.view.near, this.dist);
+    const close = ss(this.view.far * 1.08, this.view.near, this.reach);
     const T = c.lerp(p, 0.35).lerp(h, 0.34 + 0.6 * close).applyMatrix4(this.placeM);
     const away = this.state === 'here' ? 1 : 0.9;
     T.x *= away;
@@ -646,11 +662,21 @@ export class Stage {
     }
     T.y = Math.max(T.y, 9);
     this.anchor.lerp(T, 1 - Math.exp(-dt * (this.state === 'here' ? 2.6 : 5)));
-    const cp = Math.cos(this.pitch), a = this.anchor;
-    cam.position.set(a.x + Math.sin(this.yaw) * cp * this.dist, a.y + Math.sin(this.pitch) * this.dist, a.z + Math.cos(this.yaw) * cp * this.dist);
+    const cp = Math.cos(this.pitch), a = this.anchor, r = (this.reach = standoff(a.x, a.y, a.z, this.yaw, this.pitch, this.dist));
+    cam.position.set(a.x + Math.sin(this.yaw) * cp * r, a.y + Math.sin(this.pitch) * r, a.z + Math.cos(this.yaw) * cp * r);
     cam.position.set(clamp(cam.position.x, -212, 212), clamp(cam.position.y, 4, 236), clamp(cam.position.z, -116, 172));
     cam.lookAt(a);
     cam.updateMatrixWorld();
+    // keep the cat in the middle of what the list leaves free
+    if (this.shift !== this.covered) {
+      const to = this.covered, near = this.shift < 0 || this.still || Math.abs(to - this.shift) < 0.3;
+      this.shift = near ? to : this.shift + (to - this.shift) * (1 - Math.exp(-dt * 9));
+      this.aim();
+    }
+  }
+  private aim() {
+    const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
+    this.cam.setViewOffset(w, h, Math.max(0, this.shift) * -0.5, h * 0.03, w, h);
   }
 
   private shade() {
@@ -690,18 +716,26 @@ export class Stage {
     this.cam.aspect = w / h;
     // tall phones get a wider lens, or the cat wouldn't fit across
     this.cam.fov = (Math.atan(clamp(0.205 / this.cam.aspect, 0.27, 0.46)) * 360) / Math.PI;
-    // the strip of cats covers the bottom of the picture, so centre on what's left
-    const strip = this.root.querySelector<HTMLElement>('.ptc-strip')?.offsetHeight ?? 0;
-    this.cam.setViewOffset(w, h, 0, strip * 0.45, w, h);
-    const t = 2 * Math.tan((this.cam.fov * Math.PI) / 360), room = t * Math.max(0.5, (h - strip - 30) / h), across = t * this.cam.aspect;
-    const was = this.isClose;
-    this.view = { near: Math.min(80, Math.max(19 / room, 14 / across)), far: Math.min(130, Math.max(48 / room, 31 / across)) };
-    if (this.time > 0 && !this.director) this.wish.dist = was ? Math.min(this.wish.dist, this.view.near) : clamp(this.wish.dist, this.view.near * 1.3, this.view.far * 1.3);
+    this.reframe();
+    this.aim();
     this.fur.quality(q.shells, q.guards);
     this.room.quality(q.taps, q.samples);
     const pixel = (2 * Math.tan((this.cam.fov * Math.PI) / 360)) / (h * this.gl.getPixelRatio());
     this.shared.uPixel.value = pixel;
     (this.fur.uniforms.uGuard.value as Vector4).z = pixel;
+  }
+
+  /** Work out how far back to stand for the shape of the screen and what's covering it. */
+  reframe() {
+    const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
+    this.covered = this.events.covered();
+    const t = 2 * Math.tan((this.cam.fov * Math.PI) / 360), room = t * Math.max(0.5, (h - 56) / h), across = t * this.cam.aspect * Math.max(0.5, (w - this.covered) / w);
+    const was = this.isClose, { near, far } = this.view;
+    this.view = { near: Math.min(80, Math.max(19 / room, 14 / across)), far: Math.min(130, Math.max(48 / room, 31 / across)), stride: Math.min(165, 58 / across) };
+    // whatever was chosen before stays the same size on screen
+    const k = was ? this.view.near / near : this.view.far / far;
+    if (this.time > 0) this.wish.dist = clamp(this.wish.dist * k, 17, 150);
+    if (this.director) this.director.back *= k;
   }
 
   /** Trade detail for smoothness if the phone can't keep up. */

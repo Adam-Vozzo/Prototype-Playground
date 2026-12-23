@@ -1,4 +1,4 @@
-import { Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide';
+import { ChevronLeft, Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide';
 import { h, useStyles } from '../../lib/dom';
 import { setBusy } from '../../lib/feedback';
 import { icon, setIcon } from '../../lib/icon';
@@ -9,13 +9,13 @@ import { Sound } from './sound';
 import { Stage } from './stage';
 import css from './style.css?inline';
 
-const SEEN = 'pet-the-cat:breed';
-const recall = () => { try { return localStorage.getItem(SEEN); } catch { return null; } };
-const remember = (id: string) => { try { localStorage.setItem(SEEN, id); } catch { /* private browsing */ } };
+const SEEN = 'pet-the-cat:breed', LIST = 'pet-the-cat:list';
+const recall = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private browsing */ } };
 
 export const mount: MountFn = (container, { signal }) => {
   useStyles(css, signal);
-  const asked = new URLSearchParams(location.hash.split('?')[1] ?? '').get('breed') ?? recall();
+  const asked = new URLSearchParams(location.hash.split('?')[1] ?? '').get('breed') ?? recall(SEEN);
   let breed = BREEDS.find((b) => b.id === asked) ?? BREEDS[0];
   let stage: Stage | null = null;
   const sound = new Sound(signal);
@@ -49,14 +49,33 @@ export const mount: MountFn = (container, { signal }) => {
       h('span', { class: 'ptc-chip-name' }, b.name));
     return chip;
   });
-  const strip = h('div', { class: 'ptc-strip', role: 'group', 'aria-label': 'Choose a cat' }, ...chips);
+  const list = h('div', { class: 'ptc-list', id: 'ptc-list', role: 'group', 'aria-label': 'Choose a cat' }, ...chips);
+  const listBtn = h('button', { type: 'button', class: 'ptc-toggle', 'aria-controls': 'ptc-list', onclick: () => {
+    const open = root.classList.contains('is-shut');
+    showList(open);
+    remember(LIST, open ? 'open' : 'shut');
+  } }, h('span', {}, 'Cats'), icon(ChevronLeft));
+  const side = h('div', { class: 'ptc-side', onkeydown: (e: Event) => {
+    if ((e as KeyboardEvent).key !== 'Escape' || root.classList.contains('is-shut')) return;
+    listBtn.focus();
+    listBtn.click();
+  } }, listBtn, list);
   const veil = h('div', { class: 'ptc-veil' });
-  const root = h('div', { class: 'ptc' }, veil, h('div', { class: 'ptc-top' }, card, h('div', { class: 'ptc-actions' }, closeBtn, soundBtn)), h('div', { class: 'ptc-dock' }, hint, strip), said);
+  const root = h('div', { class: 'ptc' }, veil, side, card, h('div', { class: 'ptc-dock' }, hint, h('div', { class: 'ptc-actions' }, closeBtn, soundBtn)), said);
+  const showList = (open: boolean) => {
+    root.classList.toggle('is-shut', !open);
+    listBtn.setAttribute('aria-expanded', String(open));
+    list.inert = !open;
+    stage?.reframe();
+  };
   container.append(root);
+  // on a phone held upright the cat needs the width more than the list does
+  const kept = recall(LIST);
+  showList(kept ? kept === 'open' : root.clientWidth >= 600);
 
   const mark = () => {
     chips.forEach((c, i) => c.setAttribute('aria-pressed', String(BREEDS[i] === breed)));
-    chips[BREEDS.indexOf(breed)].scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    chips[BREEDS.indexOf(breed)].scrollIntoView({ block: 'center', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   const busy = (which: number) => chips.forEach((c, i) => c.classList.toggle('is-coming', i === which));
 
@@ -65,7 +84,7 @@ export const mount: MountFn = (container, { signal }) => {
     if (!stage || (b === breed && stage.state === 'here')) return;
     const was = stage.breed;
     breed = b;
-    remember(b.id);
+    remember(SEEN, b.id);
     mark();
     busy(BREEDS.indexOf(b));
     stage.swap(b);
@@ -90,6 +109,7 @@ export const mount: MountFn = (container, { signal }) => {
     veil.replaceChildren(h('div', { class: 'ptc-loading', role: 'status' }, h('span', { class: 'spinner' }), `Letting the ${breed.name} in…`));
     try {
       const s = await Stage.create(root, signal, sound, {
+        covered: () => (root.classList.contains('is-shut') ? 0 : side.offsetLeft + side.offsetWidth),
         arrived(b) {
           busy(-1);
           name.textContent = b.name;

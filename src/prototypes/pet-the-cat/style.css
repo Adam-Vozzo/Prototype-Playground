@@ -1,11 +1,15 @@
 /* Pet the Cat – classes prefixed ptc- ; injected on mount, removed on unmount.
-   The cat is the whole screen: one line of words up top, the other cats along the bottom. */
+   The cat is the whole screen: a slim column of cats down the left that tucks away, one line of
+   words up top, two buttons bottom right. */
 
 .ptc {
   --ptc-ink: #33291f;
   --ptc-soft: #6b5a48;
   --ptc-paper: rgba(255, 250, 242, 0.86);
   --ptc-line: rgba(255, 255, 255, 0.7);
+  --ptc-lift: 0 2px 14px rgba(60, 40, 20, 0.14);
+  --ptc-side: 96px;
+  --ptc-left: max(8px, env(safe-area-inset-left));
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -27,29 +31,92 @@
 .ptc-canvas.is-orbiting { cursor: grabbing; }
 .ptc-canvas.is-petting { cursor: none; }
 
-.ptc-top {
+/* ---- the cats: a column that slides away, and the button that slides it */
+.ptc-side {
   position: absolute;
-  inset: 12px max(12px, env(safe-area-inset-right)) auto max(12px, env(safe-area-inset-left));
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  inset: 8px auto calc(8px + env(safe-area-inset-bottom)) var(--ptc-left);
+  width: var(--ptc-side);
   pointer-events: none;
 }
-.ptc-card {
-  min-width: 0;
+.ptc-toggle {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  width: 100%;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 6px 0 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ptc-ink);
+  background: var(--ptc-paper);
+  border: 1px solid var(--ptc-line);
+  border-radius: 14px;
+  box-shadow: var(--ptc-lift);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.ptc-toggle .icon { transition: transform var(--dur-3) var(--ease-out); }
+.is-shut .ptc-toggle .icon { transform: rotate(180deg); }
+@media (hover: hover) { .ptc-toggle:hover { background: #fffdf9; } }
+.ptc-toggle:active { transform: scale(0.96); background: #f1e6d6; }
+.ptc-list {
+  position: absolute;
+  inset: 56px 0 0;
   display: grid;
-  gap: 1px;
-  padding: 8px 14px 9px;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 6px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  pointer-events: auto;
+  /* a shadow at whichever end has more cats beyond it: the pale strips scroll with the list and
+     cover the shadows once there's nothing left to see */
+  background:
+    linear-gradient(#fffaf2 40%, rgba(255, 250, 242, 0)) top / 100% 36px no-repeat local,
+    linear-gradient(rgba(255, 250, 242, 0), #fffaf2 60%) bottom / 100% 36px no-repeat local,
+    linear-gradient(rgba(84, 56, 28, 0.26), rgba(84, 56, 28, 0)) top / 100% 14px no-repeat scroll,
+    linear-gradient(rgba(84, 56, 28, 0), rgba(84, 56, 28, 0.26)) bottom / 100% 14px no-repeat scroll,
+    rgba(255, 250, 242, 0.93);
+  border: 1px solid var(--ptc-line);
+  border-radius: 14px;
+  box-shadow: var(--ptc-lift);
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-3) var(--ease-out), visibility 0s;
+}
+.ptc-list::-webkit-scrollbar { display: none; }
+.is-shut .ptc-list {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(-100% - var(--ptc-left)));
+  transition: transform var(--dur-2) var(--ease-in), opacity var(--dur-2) var(--ease-in), visibility 0s linear var(--dur-2);
+}
+
+.ptc-card {
+  position: absolute;
+  top: 8px;
+  left: calc(var(--ptc-left) + var(--ptc-side) + 8px);
+  max-width: calc(100% - var(--ptc-left) - var(--ptc-side) - 20px - env(safe-area-inset-right));
+  min-height: 48px;
+  display: grid;
+  align-content: center;
+  padding: 6px 14px;
   border-radius: 14px;
   background: var(--ptc-paper);
   border: 1px solid var(--ptc-line);
-  box-shadow: 0 2px 14px rgba(60, 40, 20, 0.14);
+  box-shadow: var(--ptc-lift);
+  pointer-events: none;
 }
-.ptc-name { font-size: 15px; font-weight: 650; line-height: 1.25; }
-.ptc-mood { font-size: 13px; line-height: 1.3; color: var(--ptc-soft); }
+.ptc-name { font-size: 15px; font-weight: 650; line-height: 1.2; }
+.ptc-mood { font-size: 13px; line-height: 1.23; color: var(--ptc-soft); }
 
-.ptc-actions { display: grid; gap: 8px; justify-items: end; flex: none; }
+.ptc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .ptc-btn {
   pointer-events: auto;
   min-height: 44px;
@@ -65,27 +132,35 @@
   background: var(--ptc-paper);
   border: 1px solid var(--ptc-line);
   border-radius: 999px;
-  box-shadow: 0 2px 14px rgba(60, 40, 20, 0.14);
+  box-shadow: var(--ptc-lift);
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out);
 }
 @media (hover: hover) { .ptc-btn:hover:not(:disabled) { background: #fffdf9; } }
 .ptc-btn:active:not(:disabled) { transform: scale(0.96); background: #f1e6d6; }
-.ptc-btn:focus-visible, .ptc-chip:focus-visible { outline: 3px solid #2f2417; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.8); }
+.ptc-btn:focus-visible, .ptc-toggle:focus-visible, .ptc-chip:focus-visible { outline: 3px solid #2f2417; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.8); }
 .ptc-btn:disabled { opacity: 0.55; cursor: default; }
 .ptc-btn.is-busy { cursor: progress; }
 
+/* ---- what to do, and the two things to press */
 .ptc-dock {
   position: absolute;
-  inset: auto 0 0 0;
+  inset: auto max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(var(--ptc-left) + 4px);
   display: grid;
-  justify-items: center;
   gap: 12px;
+  justify-items: end;
   pointer-events: none;
 }
+.ptc:not(.is-shut) .ptc-dock { left: calc(var(--ptc-left) + var(--ptc-side) + 12px); }
+@media (min-width: 740px) {
+  .ptc-dock { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); align-items: end; }
+  .ptc-hint { grid-column: 2; }
+  .ptc-actions { grid-column: 3; }
+}
 .ptc-hint {
-  margin: 0 16px;
+  margin: 0;
+  justify-self: center;
   max-width: 40ch;
   padding: 9px 16px;
   font-size: 13px;
@@ -96,7 +171,7 @@
   background: var(--ptc-paper);
   border: 1px solid var(--ptc-line);
   border-radius: 16px;
-  box-shadow: 0 2px 14px rgba(60, 40, 20, 0.14);
+  box-shadow: var(--ptc-lift);
   transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
 }
 /* Once you've stroked the cat you know how it works. */
@@ -107,38 +182,20 @@
   transition-timing-function: var(--ease-in);
 }
 
-.ptc-strip {
-  pointer-events: auto;
-  width: 100%;
-  display: flex;
-  gap: 4px;
-  padding: 10px max(10px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  touch-action: pan-x;
-  background: var(--ptc-paper);
-  border-top: 1px solid var(--ptc-line);
-  box-shadow: 0 -2px 18px rgba(60, 40, 20, 0.14);
-}
-.ptc-strip::-webkit-scrollbar { display: none; }
-/* centred when they all fit, scrollable from the start when they don't */
-.ptc-chip:first-child { margin-left: auto; }
-.ptc-chip:last-child { margin-right: auto; }
 .ptc-chip {
-  flex: none;
-  width: 78px;
+  width: 100%;
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 5px;
-  padding: 5px 2px 6px;
+  padding: 7px 2px 6px;
   font: inherit;
   color: var(--ptc-soft);
   background: transparent;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   cursor: pointer;
+  touch-action: pan-y;
   transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out);
 }
 .ptc-face {
@@ -193,9 +250,8 @@
 }
 
 @media (max-height: 480px) {
-  .ptc-strip { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
-  .ptc-face { width: 38px; height: 38px; }
-  .ptc-actions { grid-auto-flow: column; }
+  .ptc { --ptc-side: 88px; }
+  .ptc-face { width: 44px; height: 44px; }
 }
 @media (max-width: 359px) {
   .ptc-btn { padding: 0 12px 0 10px; font-size: 13px; }
