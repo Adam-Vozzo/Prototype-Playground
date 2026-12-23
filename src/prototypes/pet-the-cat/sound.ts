@@ -1,12 +1,23 @@
-/** Everything you hear is synthesised: purring, voices, paws and the brush of a hand over fur. */
+/**
+ * The purr is a real cat's: "Amelia", recorded by Paulo O (CC BY 2.0), cleaned up and looped by
+ * tools/cat/purr.py. Voices, paws and the brush of a hand over fur are synthesised.
+ */
 import { createAudio, noiseBuffer } from '../../lib/audio';
 import type { Voice } from './brain';
+import purrUrl from './purr.mp3?url';
+
+/** Where the loop starts in the file, and how long it is. Sound runs on past both ends, so nothing has to be exact. */
+const LOOP_AT = 0.25, LOOP = 10.8345;
+/** Loud enough to notice in a quiet room, soft enough to forget. */
+const PURR = 0.24;
 
 export class Sound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
   private noise!: AudioBuffer;
-  private purrSrc!: AudioBufferSourceNode;
+  private purrBuf: AudioBuffer | null = null;
+  private purrSrc: AudioBufferSourceNode | null = null;
+  private drift = 0;
   private purrGain!: GainNode;
   private purrTone!: BiquadFilterNode;
   private brushGain!: GainNode;
@@ -36,16 +47,13 @@ export class Sound {
     this.out.connect(limit).connect(ctx.destination);
     this.noise = noiseBuffer(ctx, 2);
 
-    this.purrSrc = ctx.createBufferSource();
-    this.purrSrc.buffer = purrLoop(ctx);
-    this.purrSrc.loop = true;
     this.purrTone = ctx.createBiquadFilter();
     this.purrTone.type = 'lowpass';
-    this.purrTone.frequency.value = 900;
+    this.purrTone.Q.value = 0.3;
     this.purrGain = ctx.createGain();
     this.purrGain.gain.value = 0;
-    this.purrSrc.connect(this.purrTone).connect(this.purrGain).connect(this.out);
-    this.purrSrc.start();
+    this.purrTone.connect(this.purrGain).connect(this.out);
+    void this.load(ctx);
 
     const brush = ctx.createBufferSource();
     brush.buffer = this.noise;
@@ -60,6 +68,14 @@ export class Sound {
     brush.start();
   }
 
+  /** Without the recording the cat is simply a quiet one. */
+  private async load(ctx: AudioContext) {
+    try {
+      const res = await fetch(purrUrl, { signal: this.signal });
+      if (res.ok) this.purrBuf = await ctx.decodeAudioData(await res.arrayBuffer());
+    } catch { /* offline, or the page has moved on */ }
+  }
+
   toggle(on: boolean) {
     this.on = on;
     if (on) this.wake();
@@ -71,16 +87,33 @@ export class Sound {
     else if (this.on) void this.ctx.resume();
   }
 
-  /** Called every frame. purr and stroke are 0…1; breathing is −1 (out) … 1 (in); near is how close the camera is. */
-  update(purr: number, breathing: number, stroke: number, near: number) {
+  /** Called every frame. purr and stroke are 0…1; pitch is the breed's; near is how close the camera is. */
+  update(purr: number, pitch: number, stroke: number, near: number) {
     const { ctx } = this;
     if (!ctx || ctx.state !== 'running') return;
     const t = ctx.currentTime;
-    // the note drops and softens on the way in, and there's a tiny gap as the breath turns
-    const breath = 0.35 + 0.65 * Math.min(1, Math.abs(breathing) * 1.8);
-    this.purrGain.gain.setTargetAtTime(purr * breath * (breathing > 0 ? 0.75 : 1) * near * 0.9, t, 0.05);
-    this.purrSrc.playbackRate.setTargetAtTime(breathing > 0 ? 0.92 : 1.05, t, 0.08);
-    this.purrTone.frequency.setTargetAtTime(420 + 900 * purr * near + (breathing > 0 ? 0 : 200), t, 0.08);
+    if (purr > 0.01 && this.purrBuf && !this.purrSrc) {
+      // each spell of purring picks the recording up somewhere different
+      const src = (this.purrSrc = ctx.createBufferSource());
+      src.buffer = this.purrBuf;
+      src.loop = true;
+      src.loopStart = LOOP_AT;
+      src.loopEnd = LOOP_AT + LOOP;
+      src.connect(this.purrTone);
+      src.start(t, LOOP_AT + Math.random() * LOOP);
+      this.drift = Math.random() * 100;
+    } else if (purr <= 0 && this.purrSrc && this.purrGain.gain.value < 0.001) {
+      this.purrSrc.stop();
+      this.purrSrc.disconnect();
+      this.purrSrc = null;
+    }
+    if (this.purrSrc) {
+      // the pitch and level wander a little, so the same few breaths never come round quite the same
+      const wander = Math.sin(t * 0.31 + this.drift) * Math.sin(t * 0.13 + this.drift * 2);
+      this.purrSrc.playbackRate.setTargetAtTime((0.96 + 0.04 * purr) * (0.6 + 0.4 * pitch) * (1 + 0.03 * wander), t, 0.6);
+      this.purrGain.gain.setTargetAtTime(Math.max(0, purr) ** 0.7 * (0.45 + 0.55 * near) * (0.9 + 0.1 * wander) * PURR, t, 0.25);
+      this.purrTone.frequency.setTargetAtTime(700 + 2600 * purr * near, t, 0.4);
+    }
     this.brushGain.gain.setTargetAtTime(stroke * 0.035, t, 0.04);
     this.brushTone.frequency.setTargetAtTime(1500 + stroke * 2200, t, 0.05);
   }
@@ -92,7 +125,7 @@ export class Sound {
     n.buffer = this.noise;
     f.type = 'lowpass';
     f.frequency.value = 260 + Math.random() * 160;
-    g.gain.setValueAtTime(Math.min(0.22, 0.05 + speed * 0.0008), t);
+    g.gain.setValueAtTime(Math.min(0.2, 0.012 + speed * 0.0008), t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
     n.connect(f).connect(g).connect(this.out);
     n.start(t, Math.random());
@@ -180,26 +213,4 @@ export class Sound {
       o.stop(end + 0.05);
     }
   }
-}
-
-/** Two seconds of purr: about 26 soft knocks a second, no two quite alike. */
-function purrLoop(ctx: AudioContext): AudioBuffer {
-  const rate = ctx.sampleRate, n = Math.floor(rate * 2), beats = 52;
-  const buf = ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
-  for (let b = 0; b < beats; b++) {
-    const at = Math.floor(((b + (Math.random() - 0.5) * 0.09) / beats) * n);
-    const loud = 0.75 + 0.35 * Math.random(), low = 78 + Math.random() * 14, mid = 190 + Math.random() * 60;
-    let r1 = 0, r2 = 0;
-    const len = Math.floor(rate * 0.045);
-    for (let i = 0; i < len; i++) {
-      const t = i / rate, w = Math.random() * 2 - 1;
-      r1 += (w - r1) * 0.16;
-      r2 += (r1 - r2) * 0.05;
-      const body = Math.sin(2 * Math.PI * low * t) * Math.exp(-t * 70) * 0.55 + Math.sin(2 * Math.PI * mid * t) * Math.exp(-t * 120) * 0.35;
-      const rasp = (r1 - r2) * Math.exp(-t * 95) * 1.5 * Math.min(1, t * 900);
-      const k = (at + i + n) % n;
-      d[k] += (body + rasp) * loud * 0.55;
-    }
-  }
-  return buf;
 }

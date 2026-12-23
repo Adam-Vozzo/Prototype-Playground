@@ -27,7 +27,7 @@ const LEVELS = [
 ];
 const CHEST = 5.8;
 /** Out of the room through the doorway, and round the corner. */
-const DOOR: Way[] = [{ x: 64, z: -140 }, { x: 67, z: -214 }, { x: 78, z: -282 }, { x: 235, z: -292 }];
+const DOOR: Way[] = [{ x: 64, z: -140 }, { x: 67, z: -214 }, { x: 80, z: -280 }, { x: 205, z: -290 }];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -50,6 +50,9 @@ function route(from: Way, heading: number, via: Way[], radius: number): Path {
   }
   return new Path(pts, 3);
 }
+
+/** An easy walking pace, cm/s. Big placid cats amble; wiry ones step out a bit more. */
+const stroll = (b: Breed) => (58 + b.mood.nerves * 16) * Math.sqrt(b.size);
 
 interface Finger { x: number; y: number }
 
@@ -233,7 +236,7 @@ export class Stage {
     this.state = 'rising';
     this.brain.joy *= 0.3;
     this.brain.anger = 0;
-    this.body.go('stand', 1.35);
+    this.body.go('stand', 0.8);
     this.letGo();
     const wide = this.view.far * 1.45;
     if (!this.still) this.director = { yaw: this.yaw + clamp(turn(-0.36 - this.yaw), -2.4, 2.4), dist: Math.max(wide, this.wish.dist), back: this.wish.dist };
@@ -244,10 +247,14 @@ export class Stage {
     this.brain.leaving = true;
     const { body, breed } = this, s = breed.size;
     const from = { x: body.x + Math.sin(body.heading) * CHEST * s, z: body.z + Math.cos(body.heading) * CHEST * s };
-    const bolt = Math.random() < 0.25 + breed.mood.nerves * 0.8;
-    body.follow(route(from, body.heading, DOOR, 11 * s), bolt ? 215 : 112, false, () => this.arriveNext());
-    if (!bolt && Math.random() < 0.4) this.brain.speak('mew');
+    // nearly always a saunter; only a nervous cat makes a dash for it
+    const bolt = Math.random() < (breed.mood.nerves - 0.55) * 0.5;
+    body.follow(route(from, body.heading, DOOR, 14 * s), bolt ? 150 : stroll(breed), false, () => this.arriveNext());
+    this.lookBack = !bolt && Math.random() < 0.6;
+    if (!bolt && Math.random() < 0.3) this.brain.speak('mew');
   }
+  /** One glance over the shoulder from the doorway, then gone. */
+  private lookBack = false;
 
   private arriveNext() {
     const b = this.pending ?? this.breed;
@@ -256,19 +263,19 @@ export class Stage {
     this.brain.become(b);
     this.state = 'entering';
     this.brain.leaving = false;
-    const s = b.size, start = { x: 225, z: -290 };
+    const s = b.size, start = { x: 178, z: -290 };
     this.body.place(start.x + CHEST * s, start.z, -Math.PI / 2);
     // come in, and sit down facing whoever's watching
     const a = clamp(turn(this.director?.yaw ?? this.yaw), -1.1, 1.1) * 0.85, end = { x: Math.sin(a) * CHEST * s, z: Math.cos(a) * CHEST * s };
     const via = [{ x: 82, z: -286 }, { x: 67, z: -214 }, { x: 62, z: -140 }, { x: end.x - Math.sin(a) * 44, z: end.z - Math.cos(a) * 44 }, end];
-    this.body.follow(route(start, -Math.PI / 2, via, 15 * s), b.mood.nerves > 0.55 ? 92 : 128, true, () => {
+    this.body.follow(route(start, -Math.PI / 2, via, 15 * s), stroll(b), true, () => {
       this.state = 'here';
       this.events.arrived(b);
       if (this.director) { this.wish.dist = Math.min(this.director.back, this.view.far * 1.15); this.director = null; }
       if (this.pending && this.pending.id !== b.id) this.leave();
       else {
         this.pending = null;
-        this.body.go('sit');
+        this.body.go('sit', 0.85);
         if (Math.random() < 0.3 + b.mood.chatty * 0.4) this.brain.speak(Math.random() < 0.5 ? 'trill' : 'meow');
       }
     });
@@ -277,7 +284,7 @@ export class Stage {
   /** Too much: a turn about the rug to think it over. */
   private async circle() {
     if (this.state !== 'here') return;
-    this.body.go('stand', 1.4);
+    this.body.go('stand', 1.1);
     this.wander = true;
   }
   private wander = false;
@@ -289,7 +296,7 @@ export class Stage {
     const a = clamp(turn(this.yaw), -1.2, 1.2), end = { x: Math.sin(a) * CHEST * s, z: Math.cos(a) * CHEST * s };
     const at = (f: number, r: number): Way => ({ x: from.x + Math.sin(h) * f + Math.cos(h) * r * side, z: from.z + Math.cos(h) * f - Math.sin(h) * r * side });
     const via = [at(16, 14), at(4, 42), at(-34, 40), { x: end.x - Math.sin(a) * 40, z: end.z - Math.cos(a) * 40 }, end];
-    body.follow(route(from, h, via, 13 * s), 62, true, () => this.body.go(Math.random() < 0.6 ? 'sit' : 'loaf'));
+    body.follow(route(from, h, via, 13 * s), stroll(this.breed), true, () => this.body.go(Math.random() < 0.6 ? 'sit' : 'loaf'));
   }
 
   // ------------------------------------------------------------------ input
@@ -543,6 +550,11 @@ export class Stage {
 
     if (this.state === 'rising' && body.settled) this.depart();
     if (this.wander && body.settled && this.state === 'here') this.loop();
+    if (this.lookBack && this.state === 'leaving' && body.z < -226 && Math.sin(body.heading) > 0.3) {
+      this.lookBack = false;
+      body.pause(1.6);
+      this.brain.regard(1.7);
+    }
     body.update(dt);
     this.placeCat();
     const { touch, zone, dents } = this.hand(dt);
@@ -581,7 +593,7 @@ export class Stage {
     this.shade();
     this.draw();
 
-    this.sound.update(brain.purr, brain.breathing, touch ? clamp(this.speed / 45, 0, 1) : 0, this.near);
+    this.sound.update(brain.purr, this.breed.mood.pitch, touch ? clamp(this.speed / 45, 0, 1) : 0, this.near);
     // feel the purr through the phone while a finger's on the cat
     this.buzz -= dt;
     if (touch && brain.purr > 0.3 && this.buzz < 0 && this.sound.on && typeof navigator.vibrate === 'function' && this.mode === 'pet') {

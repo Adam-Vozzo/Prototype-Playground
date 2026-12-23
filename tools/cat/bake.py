@@ -48,6 +48,62 @@ def field_ao(P, G, V, N, dirs, floor):
     return out
 
 
+@njit(parallel=True, cache=True, fastmath=True)
+def blocked(P, G, V, N, T, dirs, far):
+    """Share of each point's sky hidden by the ears (triangles T) or by the skull close by."""
+    out = np.empty(len(V), np.float32)
+    for i in prange(len(V)):
+        s = 0.0; w = 0.0
+        for q in range(len(dirs)):
+            dx, dy, dz = dirs[q]; c = dx * N[i, 0] + dy * N[i, 1] + dz * N[i, 2]
+            if c < 0.06: continue
+            w += c; vis = 1.0
+            ox, oy, oz = V[i, 0] + N[i, 0] * .04, V[i, 1] + N[i, 1] * .04, V[i, 2] + N[i, 2] * .04
+            for k in range(len(T)):
+                ax, ay, az = T[k, 0]; e1x, e1y, e1z = T[k, 1]; e2x, e2y, e2z = T[k, 2]
+                px, py, pz = dy * e2z - dz * e2y, dz * e2x - dx * e2z, dx * e2y - dy * e2x
+                det = e1x * px + e1y * py + e1z * pz
+                if abs(det) < 1e-9: continue
+                tx, ty, tz = ox - ax, oy - ay, oz - az; u = (tx * px + ty * py + tz * pz) / det
+                if u < 0 or u > 1: continue
+                qx, qy, qz = ty * e1z - tz * e1y, tz * e1x - tx * e1z, tx * e1y - ty * e1x; v = (dx * qx + dy * qy + dz * qz) / det
+                if v < 0 or u + v > 1: continue
+                t = (e2x * qx + e2y * qy + e2z * qz) / det
+                if .05 < t < far: vis = min(vis, (t / far) ** 1.5 * .6)
+            t = .12
+            for _ in range(8):
+                if vis < .02: break
+                d = sdf(P, G, ox + dx * t, oy + dy * t, oz + dz * t); vis = min(vis, max(0.0, min(1.0, .5 + d / (t * .5)))); t *= 1.5
+            s += vis * c
+        out[i] = s / max(w, 1e-6)
+    return out
+
+
+def ear_ao(fl, V, F, N, isear, eart, earin, dirs):
+    """Shade in and around the ears, relative to open skin."""
+    near = np.zeros(len(V), bool)
+    for s in (1, -1): near |= np.linalg.norm(V - an.ear_frame(s)[0], axis=1) < 4.2
+    near |= isear != 0
+    T = V[F[(isear[F] != 0).all(1)]]; T = np.stack([T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]], 1)
+    out = np.ones(len(V)); out[near] = blocked(fl.P, fl.G, V[near], N[near], T, dirs, 5.0)
+    d = np.min([np.linalg.norm(V - an.ear_frame(s)[0], axis=1) for s in (1, -1)], 0)
+    out = np.where(isear != 0, out, 1 + (out - 1) * (1 - ss(3.0, 4.2, d)))
+    # the foot of the ear is as bright as the head it lies on
+    head = np.where((isear == 0) & near)[0]; foot = np.where((isear != 0) & (eart < .12) & (earin < .75))[0]
+    q = ((V[foot][:, None] - V[head][None]) ** 2).sum(2); w = np.exp(-q / .06); w /= np.maximum(w.sum(1, keepdims=True), 1e-12)
+    k = 1 - ss(.01, .12, eart[foot]); out[foot] = out[foot] * (1 - k) + (w @ out[head]) * k
+    return out
+
+
+def footing(V, isear, eart, earin):
+    """Where an ear's foot lies on the head it takes the head's own shading, so no seam shows.
+    Returns the ear vertices, three head vertices for each, their weights, and how much to take."""
+    foot = np.where((isear != 0) & (eart < .11) & (earin < .75))[0]; head = np.where(isear == 0)[0]
+    q = np.linalg.norm(V[foot][:, None] - V[head][None], axis=2); o = np.argsort(q, 1)[:, :3]
+    w = 1 / (np.take_along_axis(q, o, 1) + .03); w /= w.sum(1, keepdims=True)
+    return foot, head[o], w, 1 - ss(.0, .11, eart[foot])
+
+
 def smooth(ptr, idx, X, it, lam=0.5, keep=None):
     for _ in range(it):
         Y = X + lam * (average(ptr, idx, X) - X)
@@ -84,9 +140,11 @@ def weights(fl, V, F, isear, eart, inner):
     W[:, h] = 1 - W.sum(1) + W[:, h]
     for s, n in ((1, 'L'), (-1, 'R')):
         m = isear == s
-        W[m] = 0; k = ss(-0.02, 0.22, eart[m]); W[m, IDX['ear' + n]] = k; W[m, h] = 1 - k
+        W[m] = 0; k = ss(0.03, 0.30, eart[m]); W[m, IDX['ear' + n]] = k; W[m, h] = 1 - k
     ptr, idx = neighbours(F, len(V))
-    W = smooth(ptr, idx, W, 7)
+    root = (isear != 0) & (eart < .05)               # an ear's foot never leaves the skull
+    W = smooth(ptr, idx, W, 7, keep=root)
+    tail_weights(fl, V, W)
     # keep left and right legs from sharing skin
     for a in range(len(NAMES)):
         n = NAMES[a]
@@ -96,6 +154,19 @@ def weights(fl, V, F, isear, eart, inner):
     w /= w.sum(1, keepdims=True)
     q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1)
     return o.astype(np.uint8), q.astype(np.uint8)
+
+
+def tail_weights(fl, V, W):
+    """A tail bends as one smooth curve: spread each stretch of skin over the three nearest bones."""
+    ids = [IDX[f'tail{i}'] for i in range(an.TAIL_N)]; pts = np.concatenate([J[ids], [an.TAIL_END]])
+    best = np.full(len(V), 1e9); u = np.zeros(len(V))
+    for i in range(an.TAIL_N):
+        a, b = pts[i], pts[i + 1]; t = np.clip((V - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); d = np.linalg.norm(V - a - t[:, None] * (b - a), axis=1)
+        m = d < best; best[m] = d[m]; u[m] = i + t[m]
+    on = W[:, ids].sum(1); full = np.zeros((len(V), an.TAIL_N))
+    for i in range(-1, an.TAIL_N + 1):
+        x = np.abs(u - i - .5); full[:, min(max(i, 0), an.TAIL_N - 1)] += np.where(x < .5, .75 - x * x, np.where(x < 1.5, .5 * (1.5 - x) ** 2, 0))
+    W[:, ids] = full * on[:, None]
 
 
 def skin(V, bi, bw, R, X):
@@ -145,6 +216,7 @@ def fold(fl, V, F, bi, bw, fixw, nb, name, watch=None):
 
 
 VIA = {}
+FOLD_COBBY = .9        # how much of the cobby shape the Scottish Fold wears in breeds.ts
 
 
 def main(out, sheet_png=None):
@@ -154,7 +226,10 @@ def main(out, sheet_png=None):
     isear = np.zeros(nb); eart = np.zeros(nb); earin = np.zeros(nb); eara = np.zeros(nb)
     folded = V.copy()
     for s in (1, -1):
-        v, f, t, a, inn = ear(s); vf, *_ = ear(s, folded=1.0)
+        v, f, t, a, inn = ear(s, fl)
+        # the folded ear is made for the round head it's worn with, so that adding the two shapes is exact
+        q = BREED_SHAPES['cobby']; w = FOLD_COBBY; to = Flesh({k: 1 + (x - 1) * w if k != 'nose_y' else x * w for k, x in q.items()})
+        vf = v + ear(s, to, folded=1.0, face=1 + (q['face'] - 1) * w)[0] - (v + (ear(s, Flesh(q), face=q['face'])[0] - v) * w)
         F = np.concatenate([F, f + len(V)]); V = np.concatenate([V, v]); folded = np.concatenate([folded, vf])
         isear = np.concatenate([isear, np.full(len(v), s)]); eart = np.concatenate([eart, t]); earin = np.concatenate([earin, inn]); eara = np.concatenate([eara, a])
     n = len(V); N = normals(V, F)
@@ -190,11 +265,25 @@ def main(out, sheet_png=None):
     tang = lambda f: unit(f - N * (f * N).sum(1, keepdims=True))
     flow = tang(flow)
     for _ in range(10): flow = tang(flow + .8 * average(ptr, idx, flow))
+    foot, on, onw, onk = footing(V, isear, eart, earin)
+    flow[foot] = unit(flow[foot] * (1 - onk[:, None]) + np.einsum('fk,fkc->fc', onw, flow[on]) * onk[:, None])
 
     r = np.linalg.norm((V - an.eye_centre(1)) * [1, 1, .8], axis=1); r = np.minimum(r, np.linalg.norm((V - an.eye_centre(-1)) * [1, 1, .8], axis=1))
     nose = np.maximum(np.abs(H[:, 0]) / .60, 0) ** 2 + ((H[:, 1] + 1.10) / .40) ** 2
     nose = (1 - ss(.75, 1.25, nose)) * ss(2.05, 2.25, H[:, 2])
     face = hd * ss(-2.8, -.6, H[:, 2])
+    # the bare skin of the hollow under each ear
+    carve = np.min([prim_table(fl.P[[k]], V)[:, 0] for k in np.where(fl.P[:, 19] == an.CUT_EAR)[0]], 0)
+    hollow = np.where(isear == 0, 1 - ss(.04, .34, carve), 0)
+    # skin turns into lining little by little as it dips into the cup of the ear, and never behind it
+    front = np.ones(n)
+    for s in (1, -1):
+        b, up, fw, rt = an.ear_frame(s); q = V - b; f_, a_, u_ = q @ fw, np.abs(q @ rt), q @ up
+        cup = ss(-.15, -.85, f_) * ss(2.25, 1.5, a_) * (u_ > -1.6)
+        wall = f_ + 1.86 * np.sqrt(np.maximum(1 - (a_ / 2.35) ** 2, 0)); front = np.where(np.abs(x - b[0]) < 4, np.minimum(front, ss(-.02, .22, wall)), front)
+        hollow = np.where(isear == 0, np.maximum(hollow, cup), hollow)
+    hollow = smooth(ptr, idx, hollow[:, None], 3)[:, 0] * (isear == 0) * front
+    hollow = np.clip((hollow - .12) / .88, 0, 1)
     def lens(bodyl, belly, neck, cheek, legu, legl, pw, tail, brow, muz, ear_, ruff):
         l = np.full(n, bodyl, float)
         l += (belly - bodyl) * under
@@ -209,7 +298,8 @@ def main(out, sheet_png=None):
         hl += (muz - hl) * ss(.2, 1.2, H[:, 2])
         hl += (.10 - hl) * (1 - ss(1.4, 2.1, r)) * .85
         l += (hl - l) * hd
-        l[m] = np.where(earin[m] > .75, 0, ear_) * (1 - .4 * eart[m])
+        l[m] = np.where(earin[m] > .75, .14 * ss(.45, .95, np.abs(eara[m])) * ss(.12, .4, eart[m]), ear_) * (1 - .4 * eart[m])
+        l[foot] = l[foot] * (1 - onk) + (onw * l[on]).sum(1) * onk      # the coat runs up over the join
         return l
     S = lens(1.25, 1.5, 1.45, .95, 1.0, .62, .42, 1.25, .48, .27, .30, 1.6)
     L = lens(4.0, 5.2, 5.0, 2.6, 3.0, 1.3, .60, 5.8, .75, .32, .38, 6.0)
@@ -219,7 +309,7 @@ def main(out, sheet_png=None):
         tw = (np.where(bi == IDX[b], bw, 0).sum(1) / 255)
         pad = np.maximum(pad, ss(.35, .75, tw) * ss(-.55, -.85, N[:, 1]) * ss(.75, .45, y))
     bare = np.maximum(bare, pad)
-    S = smooth(ptr, idx, S[:, None], 3)[:, 0] * (1 - bare); L = smooth(ptr, idx, L[:, None], 3)[:, 0] * (1 - bare)
+    S = smooth(ptr, idx, S[:, None], 3)[:, 0] * (1 - bare) * (1 - hollow); L = smooth(ptr, idx, L[:, None], 3)[:, 0] * (1 - bare) * (1 - hollow)
     log('fur')
 
     # ---- morphs
@@ -233,10 +323,8 @@ def main(out, sheet_png=None):
         W = V + (W - V) * k
         free = ~(freeze | near) & (isear == 0)
         W[free] = project(to.P, to.G, W[free], 5)
-        e = isear != 0; root = HEAD + [0, 1.8, -3]
-        q = BREED_SHAPES[name]
-        W[e] = V[e] + np.stack([(V[e, 0]) * (q['face'] - 1) * .8, 0 * V[e, 0], 0 * V[e, 0]], 1)
-        D = W - V; D = smooth(ptr, idx, D, 3); morphs[name] = D
+        for s in (1, -1): W[isear == s] = ear(s, to, face=BREED_SHAPES[name]['face'])[0]
+        morphs[name] = smooth(ptr, idx, W - V, 3, keep=isear != 0)
     morphs['fold'] = folded - V
     # blink: each lid turns about the line between the eye's corners
     D = np.zeros_like(V)
@@ -265,6 +353,7 @@ def main(out, sheet_png=None):
         yy = 1 - 2 * (i + .5) / 40; a = i * 2.39996; rr = np.sqrt(1 - yy * yy); dirs.append((rr * np.cos(a), yy, rr * np.sin(a)))
     dirs = A(dirs)
     aos, posed, mats = {}, {}, {}
+    shade = ear_ao(fl, V, F, normals(V, F), isear, eart, earin, dirs); log('ears')
     hold = freeze | (isear != 0) | (r < 2.0)
     fixw = 1 - np.clip(smooth(ptr, idx, hold.astype(float)[:, None], 3)[:, 0] * 1.0, 0, 1); fixw[hold] = 0
     np.savez(out + '/fold.npz', V=V, F=F, bi=bi, bw=bw, fixw=fixw)
@@ -281,7 +370,7 @@ def main(out, sheet_png=None):
         posed[name] = Y
         aos[name] = field_ao(P, fl.G, posed[name], normals(posed[name], F), dirs, 0.0)
         aos[name][lid] = .8
-        aos[name][isear != 0] *= (1 - .42 * np.clip(earin * 2 - 1, 0, 1) * (1 - ss(.05, .75, eart)))[isear != 0]
+        aos[name] *= shade
         log('pose', name, f'max corrective {lim.max():.2f}cm')
 
     # ---- uv: the head gets finer hair, so it gets more texture
@@ -309,10 +398,11 @@ def main(out, sheet_png=None):
     put('flow', np.round(flow * 127).astype(np.int8))
     put('lenShort', np.round(np.clip(S / 2.5, 0, 1) * 255).astype(np.uint8)); put('lenLong', np.round(np.clip(L / 10, 0, 1) * 255).astype(np.uint8))
     lip = np.maximum(smooth(ptr, idx, mouth.astype(float)[:, None], 2)[:, 0] * 1.4, mouth).clip(0, 1)      # a dark lip line that shows through the fur
-    kind = np.stack([bare, lip, np.where(lid, 1, 0), np.where(isear != 0, np.maximum(earin, .25), 0)], 1)
+    kind = np.stack([bare, lip, np.where(lid, 1, 0), np.where(isear != 0, np.where(earin > .75, 1, np.maximum(earin, .25) * ss(0, .10, eart)), hollow)], 1)
     put('kind', np.round(kind * 255).astype(np.uint8))
     for k_, D in morphs.items(): quant(D, 'morph_' + k_)
     for k_, a in aos.items(): put('ao_' + k_, np.round(np.clip(a, 0, 1) * 255).astype(np.uint8))
+    put('foot', np.concatenate([foot[:, None], on], 1).astype(np.uint16)); put('footWeights', np.round(np.concatenate([onk[:, None], onw], 1) * 255).astype(np.uint8))
     put('uv', np.round(uv * 65535).astype(np.uint16)); put('weld', vm.astype(np.uint16)); put('index', ind.astype(np.uint16))
     clean = lambda o: {k: clean(v) for k, v in o.items()} if isinstance(o, dict) else [clean(v) for v in o] if isinstance(o, (list, tuple)) else (round(float(o), 5) if isinstance(o, (float, np.floating)) else o)
     head = dict(count=n, bones=[dict(name=b, parent=PARENT[i], at=[round(float(q), 4) for q in J[i]]) for i, b in enumerate(NAMES)], ajar=an.AJAR,

@@ -60,7 +60,8 @@ const FRAG = /* glsl */ `
     float t = clamp(abs(q.x) / L, 0.0, 1.0), droop = 0.17 * pow(max(0.0, -q.x / L), 3.0);
     float top = H * 0.78 * pow(max(0.0, 1.0 - pow(t, 2.1)), 0.86) - droop, bot = -H * 0.86 * pow(max(0.0, 1.0 - t * t), 0.95) - droop;
     float o = abs(q.x) - L;
-    return o > 0.0 ? length(vec2(o, q.y + (q.x < 0.0 ? 0.17 : 0.0))) : max(max(q.y - top, bot - q.y), o);
+    float up = max(0.0, length(q) - 1.42) * 0.6;       // skin standing clear of the eyeball isn't lid
+    return up + (o > 0.0 ? length(vec2(o, q.y + (q.x < 0.0 ? 0.17 : 0.0))) : max(max(q.y - top, bot - q.y), o));
   }
 
   /** Distance out from the opening of the mouth, whose edge is the lip line. */
@@ -76,7 +77,7 @@ const FRAG = /* glsl */ `
     vec3 P = vP, n = vN / max(length(vN), 1e-4), H = P - uHead;
     float ax = abs(P.x);
     float headK = ss(-7.0, -3.4, H.z) * ss(-6.2, -3.8, H.y);
-    float ear = step(0.1, vK.w), earIn = ss(0.55, 0.9, vK.w);
+    float ear = ss(0.02, 0.22, vK.w), earIn = ss(0.55, 0.9, vK.w);
     float leg = 1.0 - ss(12.5, 16.5, P.y);
     float tail = ss(-14.4, -16.2, P.z);
     float tailT = clamp((-15.0 - P.z) / 26.0, 0.0, 1.0);
@@ -176,7 +177,7 @@ const FRAG = /* glsl */ `
     // ---- inside of the ears: warm skin showing through thin pale hair
     if (uPattern != 5) tip = mix(tip, mix(light, tip, 0.35), earIn);
     float hollow = earIn * ss(0.15, 0.5, vK.w);
-    root = mix(root, mix(uSkin * vec3(1.05, 0.92, 0.88), uSkin * vec3(1.0, 0.78, 0.73), ss(5.2, 1.8, H.y)), earIn);
+    root = mix(root, mix(uSkin * vec3(1.04, 0.95, 0.92), uSkin * vec3(0.86, 0.60, 0.57), ss(5.0, 1.3, H.y)), earIn);
 
     // ---- bare skin
     float ny = H.y + 1.00;
@@ -185,12 +186,12 @@ const FRAG = /* glsl */ `
     float line = ss(0.09, 0.03, ax) * ss(1.8, 2.1, H.z) * ss(-2.1, -1.8, H.y) * ss(-1.3, -1.5, H.y);
     float lipD = lipEdge(H), front = ss(-1.4, -0.6, H.z) * headK;
     tip = mix(tip, uRim, max(line * 0.75, ss(0.15, 0.08, lipD) * front * 0.45));
-    float lids = max(ss(0.55, 0.95, vK.z) * ss(0.30, 0.14, eyeD), ss(0.10, 0.04, eyeD) * step(eyeD, 5.0));
+    float lids = max(ss(0.90, 1.0, vK.z) * ss(0.30, 0.14, eyeD), ss(0.10, 0.04, eyeD) * step(eyeD, 5.0));
     float mouth = ss(0.11, 0.03, lipD) * front;
     float pad = vK.x * step(P.y, 2.2) * (1.0 - headK);
     vec3 bareCol = uSkin;
     float bare = 0.0;
-    if (uPattern == 5) { bareCol = root * mix(vec3(1.0), vec3(1.05, 0.88, 0.84), ss(0.4, 0.9, headK) * 0.4 + leg * 0.3); bare = 0.0; root = mix(uBase, uMark, k) * mix(vec3(1.0), vec3(0.95, 0.72, 0.68), earIn); tip = root; }
+    if (uPattern == 5) { bareCol = root * mix(vec3(1.0), vec3(1.05, 0.88, 0.84), ss(0.4, 0.9, headK) * 0.4 + leg * 0.3); bare = 0.0; root = mix(uBase, uMark, k) * mix(vec3(1.0), mix(vec3(1.0, 0.90, 0.87), vec3(0.94, 0.70, 0.66), ss(5.0, 1.3, H.y)), earIn); tip = root; }
     root = mix(root, uPads, pad); bare = max(bare, pad); wet = max(wet, pad * 0.12);
     root = mix(root, uNose * (0.92 + 0.2 * fbm(P * 9.0)), nose); bare = max(bare, nose); wet = max(wet, nose * 0.55);
     root = mix(root, mix(vec3(0.42, 0.13, 0.13), uRim, ss(0.75, 0.25, mouth)), ss(0.10, 0.45, mouth)); bare = max(bare, ss(0.15, 0.4, mouth)); wet = max(wet, mouth * 0.7);
