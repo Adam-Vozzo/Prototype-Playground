@@ -106,7 +106,7 @@ export interface SoundscapeRecipe {
   /** 0 dry … 1 cathedral. */
   space?: number;
   layers: SoundLayer[];
-  /** Randomly scattered one-shots. */
+  /** One-shots: scattered at random, or tied to moments of the loop. */
   events?: SoundEvent[];
 }
 export type LayerType =
@@ -126,11 +126,15 @@ export type EventType =
   | 'thunder' | 'bell' | 'gong' | 'chime' | 'crow' | 'owl' | 'hawk' | 'dove' | 'wolf' | 'dog'
   | 'horse' | 'lion' | 'swordRing' | 'swordClash' | 'trumpet' | 'coin' | 'splash' | 'fish'
   | 'whoosh' | 'crack' | 'creak' | 'laugh' | 'sigh' | 'glass' | 'page' | 'sparkle' | 'footstep' | 'drum';
+/** `cue` is told on every frame where the picture is in its loop (0–1), and plays what is due. */
+export interface PlayingWorld { cue(phase: number): void; stop(): void }
 export interface SoundEvent {
   type: EventType;
   gain: number;
-  /** Average seconds between occurrences. */
-  every: number;
+  /** Average seconds between occurrences, for what happens now and then. */
+  every?: number;
+  /** Or the moments 0–1 of the scene's loop at which it is heard, for what we see happen: a blow, a landing. */
+  at?: number | readonly number[];
 }
 
 /** Everything the flow can ask the sound system for. All safe to call before unlock (no-ops). */
@@ -162,6 +166,6 @@ export interface Sound {
     ui(): void;
   };
   /** Start a card's soundscape (fades in ~1.5 s). Stop fades out ~0.8 s. */
-  enterWorld(recipe: SoundscapeRecipe): { stop(): void };
+  enterWorld(recipe: SoundscapeRecipe): PlayingWorld;
   dispose(): void;
 }

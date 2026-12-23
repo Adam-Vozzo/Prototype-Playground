@@ -4,7 +4,7 @@
  */
 import { Color, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Group } from 'three';
 import { hapticTick } from '../../../lib/haptics';
-import { CARD_H, CARD_W, type DeckChoice, type Diorama, type PackSize, type Pull, type Sound, WINDOW_VOXELS } from '../contracts';
+import { CARD_H, CARD_W, type DeckChoice, type Diorama, type PackSize, type PlayingWorld, type Pull, type Sound, WINDOW_VOXELS } from '../contracts';
 import { PACK_H, PACK_W, TEAR_Y } from './art';
 import { CardView, createCardKit, createShadow } from './card';
 import { CONSTELLATIONS } from './constellations';
@@ -196,7 +196,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const dive = { t: 0, from: 0, x0: 0, y0: 0, enter: 0, mix: 0, whispered: false, roll: 0 };
   const look = { x: new Spring(0, 1.1, 1), y: new Spring(0, 1.1, 1), rest: 0 };
   const lookV = new Vector2(), flightEye = new Vector3();
-  let world: { stop(): void } | null = null;
+  let world: PlayingWorld | null = null;
   let pushed = false;
   let finger: Finger | null = null, grip: Grip = '';
   const hover = { on: false, x: 0 };
@@ -919,6 +919,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }
     lookV.set(clamp(look.x.x, -1, 1), clamp(look.y.x, -1, 1));
     c.diorama.renderWorld(renderer, size, time.value, dive.enter, lookV);
+    world?.cue((time.value / c.diorama.loop) % 1);
     if (dive.mix >= 1) return;
     // Hand over: the card's own picture dissolves over the same picture drawn full screen.
     const shown = [sky.group, rack.group, motes.points, hero.group, ...cards.filter((o) => o !== c).map((o) => o.group)].filter((o) => o.visible);

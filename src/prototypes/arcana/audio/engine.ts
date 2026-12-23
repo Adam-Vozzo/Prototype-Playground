@@ -2,7 +2,7 @@
  * The mixer: buses, cosmos bed and worlds, on any BaseAudioContext. `index.ts` runs it live;
  * a test harness can run the very same graph through an OfflineAudioContext.
  */
-import type { EventType, SoundscapeRecipe } from '../contracts';
+import type { EventType, PlayingWorld, SoundscapeRecipe } from '../contracts';
 import { clamp, pick, rr, semis } from './dsp';
 import { EVENTS } from './events';
 import { Fader, Kit, Scope, type ShotOptions } from './kit';
@@ -14,9 +14,7 @@ const FADE_IN = 1.5;
 const FADE_OUT = 0.8;
 const MAX_LAYERS = 8;
 
-export interface World {
-  stop(): void;
-}
+export type World = PlayingWorld;
 
 export class Engine {
   readonly kit: Kit;
@@ -153,22 +151,28 @@ export class Engine {
     });
 
     const sky = new Scope(kit, t0);
+    const cues: { at: number; play: () => void }[] = [];
+    let phase = NaN;
     for (const e of recipe.events ?? []) {
       const def = EVENTS[e.type];
       if (!def || !(e.gain > 0)) continue;
-      const every = Math.max(1.5, e.every);
       this.rehearse(e.type, key);
-      sky.every(1.2 + every * rr(0.1, 0.7), (t) => {
-        // Far things are quieter, duller and more in the room than in front of you.
-        const far = Math.random() ** 0.8;
+      // Far things are quieter, duller and more in the room than in front of you.
+      const sound = (t: number, far: number, wide: number): void => {
         const lp = kit.filter('lowpass', 1900 + 15000 * (1 - far) ** 1.6, 0.6);
-        const place = kit.pan(rr(-0.75, 0.75));
+        const place = kit.pan(rr(-wide, wide));
         // Beds are levelled to one another, so events are lifted to stay in front of them.
         const g = kit.gain(def.trim * 1.55 * clamp(e.gain) ** 0.7 * (1 - 0.5 * far));
         lp.connect(g).connect(place);
         place.connect(kit.gain(1 - 0.35 * far, veil));
         place.connect(kit.gain(send(def.wet) * (0.7 + 0.7 * far), wetFade.node));
         def.play({ kit, key, t, play: (buf, delay = 0, o: ShotOptions = {}) => sky.shot(buf, t + delay, { ...o, out: lp }) });
+      };
+      for (const at of typeof e.at === 'number' ? [e.at] : (e.at ?? [])) cues.push({ at: ((at % 1) + 1) % 1, play: () => sound(kit.now + 0.005, rr(0.06, 0.16), 0.12) });
+      if (e.every === undefined) continue;
+      const every = Math.max(1.5, e.every);
+      sky.every(1.2 + every * rr(0.1, 0.7), (t) => {
+        sound(t, Math.random() ** 0.8, 0.75);
         return every * rr(0.55, 1.45);
       });
     }
@@ -178,6 +182,14 @@ export class Engine {
     wetFade.to(1, FADE_IN);
 
     const world: World = {
+      cue: (now) => {
+        const was = phase;
+        phase = now;
+        const gone = (now - was + 1) % 1;
+        // Nothing on the first frame, nor after a jump: a tab that slept must not catch up on all it missed.
+        if (stopped || !(gone < 0.25)) return;
+        for (const c of cues) if ((c.at - was + 1) % 1 < gone) c.play();
+      },
       stop: () => {
         if (stopped) return;
         stopped = true;

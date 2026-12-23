@@ -129,11 +129,12 @@ export function createSound(signal: AbortSignal): ArcanaSound {
       ui: () => live()?.sfx.ui(),
     },
     enterWorld(recipe) {
-      if (dead) return { stop() {} };
+      if (dead) return { cue() {}, stop() {} };
       if (engine) return engine.enterWorld(recipe);
       const slot = { recipe, world: null as World | null };
       waiting.add(slot);
       return {
+        cue: (phase) => slot.world?.cue(phase),
         stop() {
           waiting.delete(slot);
           slot.world?.stop();
