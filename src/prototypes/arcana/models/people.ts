@@ -216,6 +216,8 @@ const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l,
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const axes = (x: V3, y: V3, z: V3): M => [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0];
+/** `rot` for a body whose head end points `up` and whose front looks as near `front` as it can, both in scene directions: for the falling, the lying, the flying. */
+export const lay = (up: V3, front: V3): V3 => { const y = unit(up), d = dot(front, y), z = unit([front[0] - y[0] * d, front[1] - y[1] * d, front[2] - y[2] * d]); return angles(axes(cross(y, z), y, z)); };
 /** Where a person stands: the same options you give `person`. */
 export interface Place { at?: V3; rot?: V3; scale?: number; seated?: boolean; sex?: Look['sex']; age?: Look['age'] }
 const widthOf = (o: Place) => (o.age === 'child' ? 0.8 : o.sex === 'woman' ? 0.84 : 0.92);
