@@ -342,8 +342,8 @@ export class CardDiorama implements Diorama {
 
   /** Tipping the card must not take the eye under the ground: it slows down and stops at the scene's `low`. */
   private keepAbove(e: Vector3): void {
-    const c = Math.cos(this.lean), s = Math.sin(this.lean), down = this.size.h / 2 - e.y, room = (this.size.h / 2 + e.z * s - this.data.low) / c;
-    if (down > 0 && room > 0) e.y = this.size.h / 2 - room * Math.tanh(down / room);
+    const c = Math.cos(this.lean), s = Math.sin(this.lean), down = this.size.h / 2 - e.y, room = Math.max(1, (this.size.h / 2 + e.z * s - this.data.low) / c);
+    if (down > 0) e.y = this.size.h / 2 - room * Math.tanh(down / room);
   }
 
   /** Off-axis projection through a rectangle on the card plane (z = 0). */
