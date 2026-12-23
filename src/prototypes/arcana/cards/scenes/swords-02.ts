@@ -26,7 +26,7 @@ export default defineScene({
     k.water({ y: 34, rect: [-2600, -3000, 2600, -58], colors: [0x4f9db4, 0x79bfca, 0xe6f3ee], scale: 7, swell: 1.6, shine: 0.25 });
 
     // The quay.
-    k.clay('quay', { group: 'quay', res: 0.25 }, (c) => c.box(0, FLOOR - 60, 170, 1700, 120, 440, 0, 0xcdbdbb));
+    k.clay('quay', { group: 'quay', res: 0.25 }, (c) => c.slab([-850, FLOOR - 120, -50], [850, FLOOR, 390], [1, 1, 1], () => 0xcdbdbb));
     k.clay('edge', { group: 'quay', res: 0.4 }, (c) => c.box(0, FLOOR - 57, -53, 1700, 120, 9, 0, 0xb3a4b0));
     k.clay('bench', { at: [1, FLOOR, -8], group: 'bench', res: 0.7 }, (c) => {
       c.box(0, 26, 0, 78, 52, 44, 0.5, 0xb9b0bb);

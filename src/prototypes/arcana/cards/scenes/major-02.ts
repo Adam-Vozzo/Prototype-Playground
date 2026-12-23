@@ -49,12 +49,12 @@ export default defineScene({
 
     // Terrace, and the sea on every side of it.
     k.land({ rect: [-420, -150, 420, 330], cell: 30, height: () => FLOOR, color: (x, z) => (Math.abs(x) > 400 || z < -134 || z > 312 ? 0xb99f86 : (Math.floor((x + 1200) / 60) + Math.floor((z + 1200) / 60)) % 2 ? 0xe9cf6a : 0xdfc05a) });
-    k.clay('steps', { group: 'terrace', res: 0.25 }, (c) => c.box(0, FLOOR - 21, 90, 840, 40, 480, 0, 0xc2b0b0).box(0, FLOOR - 52, 90, 910, 30, 550, 0, 0xb3a2a8).box(0, FLOOR - 84, 90, 990, 40, 630, 0, 0xa5949f));
+    k.clay('steps', { group: 'terrace', res: 0.25 }, (c) => { for (const [y, w, d, h, col] of [[1, 840, 480, 40, 0xc2b0b0], [37, 910, 550, 30, 0xb3a2a8], [64, 990, 630, 40, 0xa5949f]]) c.slab([-w / 2, FLOOR - y - h, 90 - d / 2], [w / 2, FLOOR - y, 90 + d / 2], [1, 1, 1], () => col); });
     k.water({ y: FLOOR - 46, rect: [-3400, -4400, 3400, 900], colors: [0x4c9cc0, 0x79bfd6, 0xecf6f0], scale: 9, swell: 1.4, shine: 0.3 });
 
     // Severity and mercy, then the rest of the colonnade.
-    k.clay('boaz', { at: [-87, 0, BACK], res: 0.8, soft: 0.4 }, (c) => { pillar(c, INK, 0x8d84a0); c.at([0, 170, 0], 0, () => { c.prism([[-9, 0], [-9, 31], [4, 31], [8, 28], [8, 19], [5, 16.4], [9, 13], [9, 3], [5, 0]], 'z', 14, 20.6, BONE); c.cut(() => c.prism([[-4, 18], [-4, 27], [2, 27], [3.6, 25], [3.6, 20], [2, 18]], 'z', 10, 30, INK).prism([[-4, 4], [-4, 14], [2.4, 14], [4.4, 12], [4.4, 6], [2.4, 4]], 'z', 10, 30, INK)); c.box(-1, 15, 16.6, 13, 27, 4, 0, INK); }); });
-    k.clay('jachin', { at: [87, 0, BACK], res: 0.8, soft: 0.4 }, (c) => { pillar(c, BONE, 0x74697e); c.prism([[-3, 201], [10, 201], [10, 197], [6.6, 197], [6.6, 177], [3, 171], [-5, 171], [-9, 176], [-9, 181], [-5, 181], [-4, 177.4], [-2, 176], [1, 176], [2.4, 178], [2.4, 197], [-3, 197]], 'z', 14, 20.8, INK); });
+    k.clay('boaz', { at: [-87, 0, BACK], res: 0.5, soft: 0.4 }, (c) => pillar(c, INK, 0x8d84a0)); k.clay('boaz.b', { parent: 'boaz', group: 'boaz', res: 1, soft: 0.4 }, (c) => { c.at([0, 170, 0], 0, () => { c.prism([[-9, 0], [-9, 31], [4, 31], [8, 28], [8, 19], [5, 16.4], [9, 13], [9, 3], [5, 0]], 'z', 14, 20.6, BONE); c.cut(() => c.prism([[-4, 18], [-4, 27], [2, 27], [3.6, 25], [3.6, 20], [2, 18]], 'z', 10, 30, INK).prism([[-4, 4], [-4, 14], [2.4, 14], [4.4, 12], [4.4, 6], [2.4, 4]], 'z', 10, 30, INK)); c.box(-1, 15, 16.6, 13, 27, 4, 0, INK); }); });
+    k.clay('jachin', { at: [87, 0, BACK], res: 0.5, soft: 0.4 }, (c) => pillar(c, BONE, 0x74697e)); k.clay('jachin.j', { parent: 'jachin', group: 'jachin', res: 1, soft: 0.4 }, (c) => { c.prism([[-3, 201], [10, 201], [10, 197], [6.6, 197], [6.6, 177], [3, 171], [-5, 171], [-9, 176], [-9, 181], [-5, 181], [-4, 177.4], [-2, 176], [1, 176], [2.4, 178], [2.4, 197], [-3, 197]], 'z', 14, 20.8, INK); });
     k.clay('b', { at: [-222, 0, -112], res: 0.42 }, (c) => pillar(c, INK, 0x8d84a0)); k.clay('j', { at: [222, 0, -112], res: 0.42 }, (c) => pillar(c, BONE, 0x74697e));
     for (const [i, [x, z]] of [[-384, -60], [-384, 150], [-384, 330]].entries()) { k.copy(`b${i}`, i % 2 ? 'b' : 'j', { at: [x, 0, z] }); k.copy(`j${i}`, i % 2 ? 'j' : 'b', { at: [-x, 0, z] }); }
 

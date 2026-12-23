@@ -101,7 +101,7 @@ export default defineScene({
     k.clay('wcrown', { parent: 'w.skull', group: 'wcrown', res: 2.4, soft: 0.4 }, (c) => { c.lathe(0, 15.2, -1, [[6.6, 0], [7.8, 0], [8.2, 3], [7, 3]], 0xf6cf3e); for (let i = 0; i < 8; i++) c.at([0, 18, -1], [0, i * 45, 0], () => c.at([0, 0, 7.6], [10, 0, 0], () => c.prism([[-2.4, 0], [0, 6.6], [2.4, 0]], 'z', -0.7, 0.7, 0xfbe27a))); });
 
     // The crag: split flutes, as if the rock itself had been struck before.
-    k.clay('crag', { at: [2, 0, -52], res: 0.75, soft: 0.3 }, (c) => {
+    k.clay('crag', { at: [2, 0, -52], res: 0.5, soft: 0.3 }, (c) => {
       for (let i = 0; i < 60; i++) {
         const row = i % 3, u = ((i * 0.618) % 1) * 2 - 1, x = u * (38 + row * 20), z = 4 + row * 18 + (hash(i, 3) - 0.5) * 10 - 34 * u * u, r = Math.abs(u), h = row === 0 ? FOOT + 6 - 14 * r + 16 * hash(i, 5) : row === 1 ? FOOT + 2 - 42 * r + 18 * hash(i, 6) : FOOT - 6 - 58 * r + 24 * hash(i, 7), w = 4 + 5.5 * hash(i, 8), q = 6 + 7 * hash(i, 9), p = (hash(i, 10) - 0.5) * w;
         c.at([x, 0, z], [0, (hash(i, 11) - 0.5) * 60 + u * 22, 0], () => c.prism([[-w - u * 6 - 12, -210], [-w - 3, -40], [-w * 0.8, h - q], [p, h + 5], [w * 0.7, h - q * 0.6], [w + 3, -40], [w - u * 6 + 12, -210]], 'z', -10, 10, [STONE, SHADE, 0x7f93a8, 0x6d6480, 0x54506e][Math.floor(hash(i, 12) * 4.99)]));

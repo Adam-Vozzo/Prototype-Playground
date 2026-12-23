@@ -22,6 +22,9 @@ One scene file per card: `src/prototypes/arcana/cards/scenes/<id>.ts`, default e
 - A blade, wand or coin seen edge-on. Turn it about its own shaft until its broad side faces the viewer.
 - Lamps bleaching the figure; rays thinner than a cell that vanish; painted edges with ragged pixels (use a separate part instead of paint, or a higher `res`).
 - Skin or legs poking through cloth in the action's extreme pose: check that moment too, not only t = 0.
+- Thin things that vanish: a box, prism or tube thinner than about one cell (1 / `res`) leaves no trace and no warning. Raise `res`, or use `c.sheet`, `kite`, `tri`.
+- Slow stones: floors, steps, platforms and plain walls belong in `c.slab(corner, corner, [nx, ny, nz], paint)`: flat squares, sharp edges, next to no build time. A big rock rarely needs more than
+  `res` 0.4–0.5. `node $S/partms.mjs <id>` lists the slowest parts of a card.
 - Busy ground. Two or three bands of colour and a few tufts are enough. Big calm areas are what makes it look expensive.
 - Same face on everyone. Vary age, hair, skin, brow, build and beard as the scan shows. Women and men should be told apart by build and dress, not by caricature.
 - Empty top half on a tall phone: put clouds, branches, a moon, birds, a vault up there if the picture allows it.

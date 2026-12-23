@@ -70,7 +70,7 @@ export const poly = (p: readonly P2[]) => (x: number, y: number) => {
 };
 
 /** Points of a surface for u, v = 0…1. `grid` = its natural squares, if it has any. */
-export type Surface = ((u: number, v: number) => V3) & { grid?: readonly [number, number] };
+export type Surface = ((u: number, v: number) => V3) & { grid?: readonly [number, number]; /** Those squares and no finer. */ exact?: boolean };
 /** Turns a smooth surface for `sheet` into flat planes, nu × nv folds each cut in two: stiff cloth, paper, wings. */
 export const facet = (f: Surface, nu: number, nv: number): Surface => {
   // Every sample in a square asks for the same corners: work each out once.
@@ -159,6 +159,17 @@ export class Clay {
       const X = Math.abs(a - x) - w / 2 + r, Y = Math.abs(b - y) - h / 2 + r, Z = Math.abs(e - z) - d / 2 + r;
       return Math.hypot(Math.max(X, 0), Math.max(Y, 0), Math.max(Z, 0)) + Math.min(0, Math.max(X, Y, Z)) - r;
     }, c);
+  }
+  /**
+   * A sharp-edged block between two corners, cut from flat squares instead of voxels: floors, steps, platforms, walls, however large, cost next to nothing.
+   * `n` = how many squares along x, y and z; each takes one colour, from its middle. The underside is left open.
+   */
+  slab(a: V3, b: V3, n: readonly [number, number, number], c: (x: number, y: number, z: number) => number): this {
+    const at = (k: 0 | 1 | 2, t: number) => a[k] + (b[k] - a[k]) * t;
+    /** A side at `t` along axis k, spanned by axes p and q so that it faces outward. */
+    const face = (k: 0 | 1 | 2, t: number, p: 0 | 1 | 2, q: 0 | 1 | 2) => { const f = (u: number, v: number): V3 => { const o = [0, 0, 0]; o[k] = at(k, t); o[p] = at(p, u); o[q] = at(q, v); return o as unknown as V3; }; this.sheet(Object.assign(f, { grid: [n[p], n[q]] as const, exact: true }), 1e-7, (u, v) => c(...f(u, v))); };
+    face(2, 1, 0, 1); face(2, 0, 1, 0); face(0, 1, 1, 2); face(0, 0, 2, 1); face(1, 1, 2, 0);
+    return this;
   }
   /** Turned shape: [height, radius] profile about y. `folds` pleats it: [count, depth 0–1, phase, growth downward]. sz squashes depth. */
   lathe(x: number, y: number, z: number, prof: readonly P2[], c: Paint, o: { sz?: number; folds?: readonly number[]; r?: number } = {}): this {
@@ -284,7 +295,7 @@ export class Clay {
       }
     }
     const sheets = this.sheets.map((s): Sheet => {
-      const [gu, gv] = s.f.grid ?? [1, 1], fit = (n: number, g: number) => Math.max(2, Math.min(200, Math.ceil((n * res) / g) * g)), nu = fit(s.nu, gu), nv = fit(s.nv, gv), W = nu + 1, p = new Float32Array(W * (nv + 1) * 3), n = new Float32Array(p.length), th = new Float32Array(W * (nv + 1)), e = 1e-3;
+      const [gu, gv] = s.f.grid ?? [1, 1], fit = (n: number, g: number) => s.f.exact ? g : Math.max(2, Math.min(200, Math.ceil((n * res) / g) * g)), nu = fit(s.nu, gu), nv = fit(s.nv, gv), W = nu + 1, p = new Float32Array(W * (nv + 1) * 3), n = new Float32Array(p.length), th = new Float32Array(W * (nv + 1)), e = 1e-3;
       for (let j = 0, o = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, o += 3) {
         const u = i / nu, v = j / nv, q = T(s.m, s.f(u, v)), a = T(s.m, s.f(Math.min(1, u + e), v)), a0 = T(s.m, s.f(Math.max(0, u - e), v)), b = T(s.m, s.f(u, Math.min(1, v + e))), b0 = T(s.m, s.f(u, Math.max(0, v - e)));
         const U = [a[0] - a0[0], a[1] - a0[1], a[2] - a0[2]], V = [b[0] - b0[0], b[1] - b0[1], b[2] - b0[2]], N3 = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], l = Math.hypot(N3[0], N3[1], N3[2]) || 1;

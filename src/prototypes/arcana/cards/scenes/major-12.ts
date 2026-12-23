@@ -42,7 +42,7 @@ export default defineScene({
     k.world({ eye: [-26, 150, 540], at: [0, 172, 0], fit: [236, 420], yaw: 40, pitch: [-14, 34] });
 
     // The living T: a trunk that leans away from him, a crossbeam still putting out leaves.
-    k.clay('tree', { res: 0.9, soft: 2.5 }, (c) => {
+    k.clay('tree', { res: 0.62, soft: 1.8 }, (c) => {
       // A few long strokes down the bark.
       const bark = (x: number, y: number, z: number) => { const a = (Math.atan2(x, z) + Math.PI) * 1.9 + 0.5 * Math.sin(y / 40), i = Math.floor(a); return a - i < 0.17 && hash(i, Math.floor(y / 38 + hash(i, 3) * 5)) > 0.5 ? DARK : BARK; };
       c.tube([[-6, -150, -66], [-8, -60, -62], [-4, 40, -56], [-7, 150, -47], [-9, 250, -33], [-8, 312, -22]], [24, 17, 13.4, 12, 11.4, 9], (_x, _y, _z, x, y, z) => bark(x + 6, y, z + 42 + 0.09 * (240 - y)));

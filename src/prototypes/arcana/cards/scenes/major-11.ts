@@ -5,7 +5,7 @@
  * crown with one square stone, green mantle with its square clasp, two green bands down over the knees, sword upright in her
  * right hand, gold scales in her left, and the tip of one white shoe.
  */
-import { facet, type P2, type V3 } from '../../engine/clay';
+import { type Clay, facet, type P2, type V3 } from '../../engine/clay';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit } from '../../engine/kit';
 import { crown } from '../../models/crowns';
 import { joints, level, look, offer, person, POSES, reach, SKIN, spot, type Place, type Pose } from '../../models/people';
@@ -87,8 +87,12 @@ export default defineScene({
 
     // The court: a square platform on steps, open to the yellow sky on every side.
     const S = STONE.grey, tile = checkers(0xc9bdbf, 0xbbaeb3, 62);
-    k.clay('floor', { group: 'court', res: 0.5, soft: 0.5 }, (c) => c.box(0, FLOOR - 15, -96, 860, 30, 368, 0, (x, y, z) => (y > FLOOR - 2 ? (z > 82 ? S.top : tile(x + 31, z)) : 0x8d8095)));
-    for (let i = 0; i < 4; i++) k.clay(`step${i}`, { group: 'court', ink: false, res: 0.4, soft: 0.5 }, (c) => c.box(0, FLOOR - 26 * (i + 1) - 15, -96, 860 + (i + 1) * 80, 30, 368 + (i + 1) * 80, 0, (_x, h, w) => (h > FLOOR - 26 * (i + 1) - 2.5 ? (w > 82 + (i + 1) * 40 ? S.top : 0xbdb0b4) : 0x8d8095)));
+    const EDGE = 2.6, ledge = (c: Clay, y: number, w: number, d: number, top: (x: number, z: number) => number, n: readonly [number, number]): void => {
+      const [x0, x1, z0, z1] = [-w / 2, w / 2, -96 - d / 2, -96 + d / 2];
+      c.slab([x0, y - 30, z0], [x1, y - EDGE, z1], [1, 1, 1], () => 0x8d8095).slab([x0, y - EDGE, z1 - 6], [x1, y, z1], [1, 1, 1], () => S.top).slab([x0, y - EDGE, z0], [x1, y, z1 - 6], [n[0], 1, n[1]], (x, h, z) => (h > y - 0.1 ? top(x, z) : S.top));
+    };
+    k.clay('floor', { group: 'court', res: 0.5 }, (c) => ledge(c, FLOOR, 868, 370, (x, z) => tile(x, (z + 281) * 1.022), [14, 6]));
+    for (let i = 0; i < 4; i++) k.clay(`step${i}`, { group: 'court', ink: false, res: 0.4 }, (c) => ledge(c, FLOOR - 26 * (i + 1), 868 + (i + 1) * 80, 370 + (i + 1) * 80, () => 0xbdb0b4, [1, 1]));
     k.land({ rect: [-1800, -2600, 1800, 700], cell: 90, texel: 2.4, height: () => FLOOR - 129, color: checkers(0xdcc88c, 0xd0b97e, 92, 45) });
     // Piers in rows: hers, with the veil, and the rest of the hall.
     column(k, 'pier', { kind: 'pier', at: [-93, FLOOR - 1.5, -95], scale: 1.85, r: 8.9, h: 245, res: 1 }); let n = 0;

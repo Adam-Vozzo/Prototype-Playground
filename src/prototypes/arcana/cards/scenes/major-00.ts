@@ -33,7 +33,7 @@ const motley = (x: number, y: number): number => {
   return Math.abs(u) / 3 + Math.abs(v) / 1.5 < 1 ? 0x67a566 : INK;
 };
 /** A ledge: crisp outline seen from above, pale on top, dark strata down its side. */
-const ledge = (c: Clay, out: readonly P2[], y0: number, y1: number, top: number, side: number) => c.prism(out, 'y', y0, y1, (x, y, z) => (y > y1 - 1.4 ? top : hash(Math.floor((x + z * 0.4) / 23), Math.floor(y / 9)) > 0.72 && ((y % 9) + 9) % 9 < 2 ? 0x5b3440 : side), 1.2);
+const ledge = (c: Clay, out: readonly P2[], y0: number, y1: number, top: number, side: number) => c.prism(out, 'y', y0, y1, (x, y, z) => (y > y1 - 2.6 ? top : hash(Math.floor((x + z * 0.4) / 23), Math.floor(y / 9)) > 0.72 && ((y % 9) + 9) % 9 < 2 ? 0x5b3440 : side), 1.2);
 const OCHRE = 0xd0a556, RUST = 0xb2653c, BROWN = 0x8f4f3a;
 
 export default defineScene({
@@ -59,7 +59,7 @@ export default defineScene({
     k.land({ rect: [-2600, -2200, 2600, 900], cell: 100, texel: 8, shade: 0.5, height: () => -430, color: 0x86b8d0 });
 
     // The cliff: ledge under ledge, the top one reaching out furthest.
-    k.clay('cliff', { res: 0.6, soft: 0.5, turn: 0.2 }, (c) => {
+    k.clay('cliff', { res: 0.4, soft: 0.5, turn: 0.2 }, (c) => {
       ledge(c, [[-40, 34], [30, 58], [150, 84], [330, 40], [340, -190], [60, -190], [-20, -120], [-52, -40]], -330, -4, BROWN, BROWN);
       ledge(c, [[-52, 34], [-6, 58], [60, 62], [170, 92], [350, 60], [330, -170], [50, -170], [-30, -110], [-64, -30]], -4, 20, OCHRE, RUST);
       ledge(c, [[-72, 14], [-46, 44], [10, 52], [62, 70], [180, 84], [330, 40], [320, -150], [60, -160], [-40, -100], [-78, -40]], 20, 35, RUST, BROWN);
