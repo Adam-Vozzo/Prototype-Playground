@@ -176,9 +176,14 @@
 .ds-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
 #ds-map { width: min(620px, calc(100% - 2 * var(--side))); }
 #ds-map .ds-body { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; padding-top: 6px; }
-.ds-plan { width: 260px; height: 260px; border-radius: 50%; cursor: pointer; }
+.ds-plan { display: block; width: 260px; height: 260px; border-radius: 50%; cursor: grab; touch-action: none; }
+.ds-plan.is-dot { cursor: pointer; }
+.ds-plan.is-held { cursor: grabbing; }
+.ds-root .ds-news { max-width: 260px; font-size: 14px; color: var(--soft); text-align: center; margin-top: 8px; }
 .ds-places { list-style: none; }
 .ds-place { display: block; width: 100%; min-height: 48px; padding: 5px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; transition: background var(--dur-1) var(--ease-out); }
+.ds-place { position: relative; }
+.ds-place > .icon-spin { position: absolute; top: calc(50% - 8px); right: 12px; }
 .ds-place strong { display: block; }
 .ds-place span { font-size: 14px; color: var(--soft); }
 .ds-body li + li:has(.ds-place) { margin-top: 0; }
@@ -199,7 +204,8 @@
   .ds-bar { gap: 6px; }
   .ds-panel { bottom: 80px; max-height: calc(100% - 100px); }
   #ds-map .ds-body { grid-template-columns: 1fr; gap: 6px; }
-  .ds-plan { justify-self: center; width: min(260px, 100%); height: auto; aspect-ratio: 1; }
+  .ds-plan { width: min(260px, 100%); height: auto; margin: 0 auto; aspect-ratio: 1; }
+  .ds-root .ds-news { margin-inline: auto; margin-top: 4px; }
 }
 @media (max-height: 520px) {
   .ds-btn { flex-direction: row; min-height: 44px; }
