@@ -66,6 +66,9 @@ so choose it for a phone (tall and narrow) first and check wide after.
   model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
 - **Hands and props:** never guess. `reach(pose, place, 'handR', [x, y, z], { grip })` returns the pose with that hand exactly there, gripping a shaft that runs in the `grip` direction (see `swords-02.ts`); feet too. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
   where a hand is in the scene, so a staff can run through it down to the ground. Keep `POSE` and `PLACE` as constants and pass them to both.
+- **Eyes:** `face: { gaze: true }`, then `look(r, name, -1 | 0 | 1)` (or `idle(…, { gaze })`) every frame: to their right, ahead, to their left. A glance acts more than a turn of the head.
+- **Pleats:** `pleats: 9–14` on a hanging `skirt`, `8–12` on a `cloak`: crisp folds, each a broad lit face and a narrow one turned away, about 5k triangles for a robe. Without it cloth keeps its loose folds.
+- **Knuckles** are drawn on the back of every fist by themselves; don't add your own.
 - **Acting:** solve the pose again for every drawing in `tick` with `reach` and show it with `strike(r, name, POSE, now)`. `swords-11.ts` does it with two hands on one sword.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.

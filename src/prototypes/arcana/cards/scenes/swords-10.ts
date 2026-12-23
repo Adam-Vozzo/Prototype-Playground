@@ -87,20 +87,12 @@ export default defineScene({
     // Thin grey streaks in the black, as Smith cut them, and longer ones far overhead.
     STREAKS.forEach(([x, y, w], i) => k.clay(`h${i}`, { at: at(x, y, -880), ink: false, shadow: false, res: 0.6, back: false }, (c) => c.glow(1, () => c.prism([[-w, 0], [-w * 0.4, 2], [w * 0.6, 1.6], [w, 0], [w * 0.3, -2], [-w * 0.7, -1.6]], 'z', -1, 1, y > 260 ? 0x332a44 : 0x5c5268))));
     person(k, 'm', POSE, {
-      ...PLACE, skin: SKIN.warm, face: { mood: 'sleep' },
+      ...PLACE, skin: SKIN.warm, face: { mood: 'sleep' }, hair: { style: 'locks', color: 0x3a2226, light: 0x573234 },
       top: { color: 0xc4713a, sleeves: 'tight', sleeve: 0xeae4e2, cuff: 0xd3c8d0 }, legs: { color: 0xa85f36, shoe: 'boot', shoeColor: 0x6a3a34 }, hands: { R: 'bless', L: 'flat' },
     });
     k.clay('puff', { parent: 'm.armR', group: 'm', res: 1.8, soft: 0.5 }, (c) => c.plate([[-20, 4.0, 4.4], [-16, 6.0, 6.2], [-7, 6.2, 6.6], [-3, 5.2, 5.6]], 0xeae4e2, { n: 8 }).plate([[-5, 6.1, 6.5], [0, 5.8, 6.6], [4.6, 3, 4.6]], 0xc4713a, { n: 8 }));
     k.clay('hem', { parent: 'm.hips', group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-20, 12.6, 7.6], [-3, 12.2, 8.4], [4.5, 9, 7.6]], 0xc4713a, { n: 10, turn: 18 }));
     k.clay('collar', { parent: 'm.body', group: 'm', res: 2, soft: 0.5 }, (c) => c.plate([[31.6, 7.4, 6.2, 0, -0.6], [36.4, 5.4, 5.6, 0, -0.6]], 0xeae4e2, { n: 8 }));
-    // Dark hair fallen every way from the crown, in long flat locks.
-    k.clay('hair', { parent: 'm.skull', group: 'hair', res: 2.6, soft: 0.5, turn: 0.2 }, (c) => {
-      c.ball(0, 10.6, -1.4, [6.2, 8.4, 7.4], 0x3a2226);
-      for (let i = 0; i < 17; i++) {
-        const a = i * 2.4 + 0.4, l = 0.85 + 0.25 * Math.sin(i * 1.7), X = Math.sin(a), Z = Math.cos(a), low = Z > 0.55 ? 13 : 3 + 3 * Math.sin(i * 2.9);
-        c.tube([[X * 1.2, 18.4, -3 + Z * 1.4], [X * 5 + Z * 1.2, 17, -1.6 + Z * 5.6], [X * 7.4 + Z * 2, 11.4, -1.4 + Z * 8.4], [(X * 8 + Z * 3.4) * l, low, (-1.4 + Z * 9.4) * l]], [1.3, 2.2, 2.5, 0.3], i % 3 ? 0x3a2226 : 0x573234, 0.6);
-      }
-    });
     k.clay('cloak', { group: 'cloak', res: 0.8, turn: 0.58, wave: { from: [-60, 46, 40], along: [0, 0, 50], amp: [0, 3, 1.5], cycles: 3, waves: 0.4 } }, (c) => c.sheet(cloak, 1.6, (_u, _v, side) => (side > 0 ? 0x7e1f30 : 0xd9362b)));
 
     // The end of the cloak, a second layer in deep folds down the sand by his feet.
@@ -110,13 +102,12 @@ export default defineScene({
     }, 21, 4), 1.5, (_u, _v, side) => (side > 0 ? 0x7e1f30 : 0xc93230)));
 
     // One sword, long in the blade; the other nine are the same.
-    const steel = 0x7fc0dc, white = 0xf2f5f4;
+    const steel = 0x7fc0dc;
     SWORDS.forEach(([px, py, fx, fy, z, spin], i) => {
       const F = at(fx, fy, z), P = at(px, py, z), dx = P[0] - F[0], dy = P[1] - F[1], L = Math.hypot(dx, dy) - 6.6 * SIZE, o = { parent: `s${i}`, at: [0, L, 0] as V3, rot: [180, spin, 0] as V3 };
       k.pivot(`s${i}`, { at: F, rot: [0, 0, -Math.atan2(dx, dy) * 57.2958], group: `s${i}` });
-      if (i) { k.copy(`s${i}.hilt`, 's0.hilt', o); k.copy(`s${i}.blade`, 's0.blade', o); return; }
-      sword(k, 's0.hilt', { ...o, kind: 'plain', size: SIZE, steel, grip: 0x5d9dc0, res: 2 });
-      k.clay('s0.blade', { ...o, res: 1.2, soft: 0.5, turn: -0.15 }, (c) => c.metal(() => c.plate([[14, 4.7, 1.6], [240, 3.6, 1.4]], (x, _y, zz) => (x * zz < 0 ? steel : white), { n: 4, turn: 45, r: 0 }).plate([[9, 7.4, 3.6], [19.5, 7.4, 3.6]], (_x, y) => (y < 13.6 || y > 18.6 ? 0x4583a4 : steel), { n: 4, turn: 0, r: 0 })));
+      if (i) { k.copy(`s${i}.sword`, 's0.sword', o); return; }
+      sword(k, 's0.sword', { ...o, kind: 'plain', size: SIZE, long: 165, steel, grip: 0x5d9dc0 });
     });
     // The morning on the water: a few long strokes under the gap.
     GLINTS.forEach(([x, z, w], i) => k.clay(`g${i}`, { at: [x, 25.4, z], ink: false, shadow: false, res: 0.4 }, (c) => c.glow(3, () => c.prism([[-w, 0], [-w * 0.3, 11], [w * 0.5, 9], [w, 0], [w * 0.2, -10], [-w * 0.6, -8]], 'y', -8, 0.8, 0xf7e27c))));

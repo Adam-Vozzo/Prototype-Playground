@@ -8,7 +8,7 @@
  *              'howl' (sitting, head thrown back)
  *   moveDog(r, name, t, {kind, pose, act, calls, phase})   'calm' breathes, looks round, swings the tail; 'bark' springs
  *       and barks `calls` times a loop; 'howl'. The act follows from the pose if you leave it out.
- *   lion(k, name, {pose, coat, mane, …place})          The lion of Strength, 20k triangles; rump 59 high, 75 long without the tail.
+ *   lion(k, name, {pose, coat, mane, …place})          The lion of Strength, 27k triangles (15k of them mane); rump 59 high, 75 long without the tail.
  *       pose   'held'  head raised, jaws open for her hands: muzzle at (54, 77), chin at (57, 66), brow at (45, 80)
  *              'stand' 'walk' 'sit' 'lie'
  *   moveLion(r, name, t, {pose, act, steps, phase})    'held' she closes his jaws and he yields; 'walk' `steps` strides a loop
@@ -203,7 +203,7 @@ const HOUND: Frame = {
 const stout = (f: Frame, trunk: number, legs: number, collar: number): Frame => ({ ...f, trunk: f.trunk.map(([u, o, a, b, w]) => [u, o, a * trunk, b * trunk, w * trunk]), foreleg: f.foreleg.map(([b, t, o, x, y, w]) => [b, t, o, x * legs, y * legs, w * legs]), hindleg: f.hindleg.map(([b, t, o, x, y, w]) => [b, t, o, x * legs, y * legs, w * legs]), collar: f.collar.map(([t, o, a, b, w]) => [t, o, a * collar, b * collar, w * collar]) });
 
 /** Heads are drawn along +x from the joint at the base of the skull; straight cuts, no curves. */
-export interface Muzzle { skull: readonly Row[]; jaw: readonly Row[]; hinge: P2; /** One dark slanting stroke. */ eye: readonly P2[]; /** Where the nose turns black. */ nose: number; /** A cat's nose: half its width above and below. */ snub?: P2; /** How far the ends of the muzzle round off. */ cap?: number; /** [first, last, count, length] of the upper teeth. */ teeth?: readonly number[]; ear: readonly P2[]; earAt: V3; earRot: V3 }
+export interface Muzzle { skull: readonly Row[]; jaw: readonly Row[]; hinge: P2; /** One dark slanting stroke. */ eye?: readonly P2[]; /** Eyes that look ahead: outline of the right one as [z, y], and of its pupil. */ gaze?: readonly (readonly P2[])[]; /** Where the nose turns black. */ nose: number; /** A cat's nose: half its width above and below. */ snub?: P2; /** How far the ends of the muzzle round off. */ cap?: number; /** [first, last, count, length] of the upper teeth. */ teeth?: readonly number[]; ear: readonly P2[]; earAt: V3; earRot: V3 }
 const MUZZLE: Record<DogKind, Muzzle> = {
   grey: {
     skull: [[-4, 0.5, 3.6, 4.6, 3.2], [0, 1, 4.8, 5.4, 4.4], [5, 1, 5.2, 5, 4.6], [9, 0.4, 4.2, 4.2, 3.9], [11.5, -0.4, 3.2, 3.2, 3], [17, -1.2, 2.6, 2.2, 2.4], [22, -1.6, 2.2, 1.7, 2], [23.6, -1.6, 1.4, 1.1, 1.3]],
@@ -226,14 +226,15 @@ const MUZZLE: Record<DogKind, Muzzle> = {
     eye: [[6, 4.8], [12.6, 1.5], [9, 1.3]], nose: 24, teeth: [12, 24, 5, 2.4], ear: [[-3, -1], [3.2, 0.6], [2.2, 5], [-3.8, 13.4], [-4, 5]], earAt: [-1, 5, 4.2], earRot: [18, 0, 46],
   },
 };
-export function snout(k: Kit, name: string, m: Muzzle, col: { coat: Paint; dark: number; ear: number; mouth?: number }, open: number, ears: number, base: NodeOpts & { res: number; soft: number }): void {
+export function snout(k: Kit, name: string, m: Muzzle, col: { coat: Paint; dark: number; ear: number; mouth?: number; nose?: number; eye?: number }, open: number, ears: number, base: NodeOpts & { res: number; soft: number }): void {
   const n = (q: string) => `${name}.${q}`, mouth = col.mouth ?? 0x8a2632, skull = new Strand(m.skull, 1), last = m.skull[m.skull.length - 1], under = m.skull[m.skull.length - 2], lip = under[1] - under[3] + 0.4;
   k.clay(n('head'), { ...base, parent: n('poll') }, (c) => {
     put(c, skull, col.coat, 0, undefined, { cap: [0, m.cap ?? 0] });
     c.tint(() => {
-      c.prism(m.eye, 'z', -12, 12, DARK);
-      if (m.snub) { const y = last[1] + last[2]; c.prism([[-m.snub[0], y + 2], [m.snub[0], y + 2], [m.snub[0], y - 1.6], [m.snub[1], y - 3.8], [0.5, y - 4.2], [0.5, y - 12], [-0.5, y - 12], [-0.5, y - 4.2], [-m.snub[1], y - 3.8], [-m.snub[0], y - 1.6]], 'x', m.nose, m.nose + 9, DARK); }
-      else c.box(m.nose + 4, last[1] + 1.6, 0, 8, 3.8, 12, 0, DARK);
+      if (m.eye) c.prism(m.eye, 'z', -12, 12, col.eye ?? DARK);
+      m.gaze?.forEach((g, i) => { for (const s of [1, -1]) c.prism(g.map(([z, y]): P2 => [z * s, y]), 'x', 3, 40, i ? DARK : col.eye ?? DARK); });
+      if (m.snub) { const y = last[1] + last[2]; c.prism([[-m.snub[0], y + 2], [m.snub[0], y + 2], [m.snub[0], y - 1.6], [m.snub[1], y - 3.8], [0.5, y - 4.2], [0.5, y - 12], [-0.5, y - 12], [-0.5, y - 4.2], [-m.snub[1], y - 3.8], [-m.snub[0], y - 1.6]], 'x', m.nose, m.nose + 9, col.nose ?? DARK); }
+      else c.box(m.nose + 4, last[1] + 1.6, 0, 8, 3.8, 12, 0, col.nose ?? DARK);
       // The dark of the mouth, or the line between the lips.
       if (open > 4) c.box((m.hinge[0] + last[0]) / 2 + 1, lip - 1.4, 0, last[0] - m.hinge[0], 3, 12, 0, mouth);
     });
@@ -248,7 +249,7 @@ export function snout(k: Kit, name: string, m: Muzzle, col: { coat: Paint; dark:
     c.tint(() => c.box(m.hinge[0] + 14, m.jaw[1][1] + m.jaw[1][2] + 1.2, 0, 28, 3, 12, 0, open > 4 ? mouth : DARK));
     if (open > 4) c.limb([m.hinge[0] + 2, m.jaw[1][1] + m.jaw[1][2] - 0.4, 0], [m.jaw[2][0], m.jaw[2][1] + m.jaw[2][2] + 0.5, 0], 1.8, 1.3, 0xc4505a);
   }));
-  for (const [id, s] of [['r', 1], ['l', -1]] as const) k.clay(n(`ear${id}`), { ...base, parent: n('poll'), at: [m.earAt[0], m.earAt[1], m.earAt[2] * s], rot: [m.earRot[0] * s, 0, m.earRot[2] - ears] }, (c) => c.prism(m.ear, 'z', -0.9, 0.9, col.ear, 0.3));
+  for (const [id, s] of [['r', 1], ['l', -1]] as const) k.clay(n(`ear${id}`), { ...base, parent: n('poll'), at: [m.earAt[0], m.earAt[1], m.earAt[2] * s], rot: [m.earRot[0] * s, m.earRot[1] * s, m.earRot[2] - ears] }, (c) => c.prism(m.ear, 'z', -0.9, 0.9, col.ear, 0.3));
 }
 
 const DOGS: Record<DogKind, { frame: Frame; scale: number; coat: number; mark: number; tail: { len: number; r: readonly number[] } }> = {
@@ -369,7 +370,7 @@ export function lion(k: Kit, name: string, o: LionOpts = {}): void {
   const high = (t: number) => lerp(13.5, 10, t), low = (t: number) => lerp(17.5, 10.5, t), wide = (t: number) => lerp(16, 9.6, Math.min(1, t * 1.2));
   k.clay(n('mane'), { ...base, parent: n('nape'), res: 1.2 }, (c) => put(c, new Strand([-0.45, -0.1, 0.25, 0.6, 1.05].map((t) => [...line(t), high(t) + 1.6, low(Math.max(0, t)), Math.min(16, wide(t)) + 0.8])), mane[0]));
   // Neighbours belong to different parts, so that ink runs between them; every third is a shade deeper.
-  for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, parent: n('mane'), res: 0.85 }, (c) => MANE.forEach(([t, locks], j) => {
+  for (let part = 0; part < 3; part++) k.clay(n(`mane${part + 1}`), { ...base, parent: n('mane'), res: 0.66 }, (c) => MANE.forEach(([t, locks], j) => {
     for (const s of [1, -1]) locks.forEach(([w0, L, r, sweep, curl], i) => {
       const mid = w0 < 10 || w0 > 175;
       if ((mid && s < 0) || (i + j * 2) % 3 !== part) return;

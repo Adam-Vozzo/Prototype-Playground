@@ -13,7 +13,7 @@
  * Faces +x, stands on y = 0, 110 at the withers. Hang a rider on `h.seat`, reins end at `h.reins`.
  */
 import { defineScene, wave as osc, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { curve, type Clay, type Paint, type V3 } from '../engine/clay';
+import { curve, facet, type Clay, type Paint, type V3 } from '../engine/clay';
 import { mix, noise, type Ramp } from '../engine/color';
 
 export type Gait = 'charge' | 'walk' | 'stand' | 'rear';
@@ -387,9 +387,15 @@ function tack(k: Kit, name: string, skin: Sdf, carry: Carriage, style: 'swords' 
       const bit = add(poll, spin([33.6, -5.6], carry.head)), under = add(poll, spin([12, -17], carry.head)), high = carry !== CARRY.charge;
       const way = (d: number, w: number): V3[] => (high ? [[bit[0] - 1, bit[1] - d * 0.5, (5.4 + w * 0.3) * s], [(bit[0] + 58) / 2, 106 - d, (8 + w) * s], [48, 104 - d, (14.5 + w) * s], [34, 110 - d * 0.6, (12.5 + w) * s], [22, 117, 5 * s]] : [[bit[0], bit[1] - d * 0.4, (6 + w * 0.3) * s], [under[0] - 6, under[1] - d, (9.5 + w) * s], [54, 101 - d, (13.5 + w) * s], [32, 110 - d * 0.7, (12 + w) * s], [22, 117 - d * 0.3, 6 * s]]);
       c.tube(way(0, 0), 1, strap);
-      if (!rich && !tk.rein) continue;
-      const P = way(7, 2.4), R = tk.rein ?? strap;
-      c.sheet((u, v) => { const q = curve(P, v * 4); return [q[0] - (u - 0.5) * 2, q[1] + (u - 0.5) * 6.5, q[2]]; }, (u, v) => (rich && u < 0.42 - 0.42 * Math.abs(Math.sin(v * 31)) ? 0 : 1.2), typeof R === 'number' ? R : (u, v) => R(u, v));
+      if (tk.rein) {
+        // A broad band round the root of the neck, from the breast up to the rider's hand; its two halves meet in front.
+        const R = tk.rein, band = facet((u, v) => { const x = 62 - 46 * v, y = 98 + 14 * v ** 0.8 - (u - 0.5) * 11; let z = 24; while (z > 0.2 && over(x, y, z) > 1.3) z -= 0.3; return [x, y, z * s]; }, 1, 9);
+        c.sheet(band, 1.3, typeof R === 'number' ? R : (u, v) => R(u, v));
+        continue;
+      }
+      if (!rich) continue;
+      const P = way(7, 2.4);
+      c.sheet((u, v) => { const q = curve(P, v * 4); return [q[0] - (u - 0.5) * 2, q[1] + (u - 0.5) * 6.5, q[2]]; }, (u, v) => (u < 0.42 - 0.42 * Math.abs(Math.sin(v * 31)) ? 0 : 1.2), strap);
     }
   }));
 }

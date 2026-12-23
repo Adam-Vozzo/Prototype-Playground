@@ -8,7 +8,7 @@
  *         `<name>.handL .handR` front end of the arms, on top
  *
  *   throne            the plain one: seat 36 high, back 107, arms 52, `base: [w, h, d]` for a platform, `outline` for the back
- *   emperorThrone     major-04  mounts `.ram0 .ram1` (top corners, −x and +x) `.ram2 .ram3` (arms) for beasts' rams' heads, looking along +z
+ *   emperorThrone     major-04  back 107 high, four rams' heads on shoulders and arms
  *   empressCouch      major-03  cushions and red cloth, 97 wide; she reclines at x = 6, the heart leans at x = −32
  *   hierophantThrone  major-05  stepped back 111 high with two dark corners; stand it between column({ kind: 'cushion' })
  *   justiceSeat       major-11  low, no back; hang places' hanging behind it
@@ -99,20 +99,36 @@ function bullHead(c: Clay, S: Stone, horn = S.top): void {
   // The curly poll: three hanging locks.
   for (const x of [-3, 0, 3]) c.plate([[2.4 + Math.abs(x) * 0.3, 0.4, 0.8, x, 6.6 - Math.abs(x) * 0.4], [7.4, 1.6, 2.2, x, 4]], S.base, { n: 6 });
 }
-/** Mouth open on a snarl, a broad ruff of mane behind the face. */
-function lionHead(c: Clay, S: Stone): void {
-  // Deeper gold than the face, its lower locks hanging in points.
-  const mane = mix(S.base, S.line, 0.42);
-  c.at([0, 0.8, 0], [90, 0, 0], () => c.plate([[-5, 5.4, 5.6], [-1.6, 8.6, 9.2], [1.6, 8, 8.6], [4, 5.4, 6]], mane, { n: 9, turn: 10 }));
-  for (const [x, y, z, l] of [[-5.4, -4, 0.4, 7], [0, -6, 1, 8], [5.4, -4, 0.4, 7]]) c.plate([[y - l, 0.5, 0.5, x * 0.9, z], [y - l * 0.3, 2.9, 2.6, x, z], [y + 3, 2.6, 2.4, x, z]], mane, { n: 6 });
-  c.mirror(() => c.plate([[5.6, 1.8, 1.2, 4.8, 3], [8, 1.4, 1, 5.4, 2.6], [9.4, 0.4, 0.5, 5.6, 2.4]], S.base, { n: 6 }));
-  // The mask: flat brow, broad nose, square muzzle.
-  c.profile([[-1, 6.8], [4.4, 6.4], [6.4, 4.4], [9.8, 3.2], [10.6, 2], [10, 0], [9.4, -1], [5.6, -1.6], [5.4, -3], [8.4, -3.6], [8, -5.8], [4.4, -6.6], [-1, -4.6]], (x, z) => Math.abs(x) - 4.7 + Math.max(0, z - 4) * 0.24, S.base);
-  c.profile([[4, 6.7], [6.8, 5], [10.4, 3.6], [11.2, 1.8], [9, 1]], (x) => Math.abs(x) - 1.5, S.top);
-  c.tint(() => {
-    c.profile([[4.6, -1.2], [9.6, -0.9], [8.8, -3.7], [4.6, -3.4]], (x) => Math.abs(x) - 9, S.dark, 0);
-    c.profile([[9.6, 1.8], [12, 2.4], [12, 0.6], [10, 0.4]], (x) => Math.abs(x) - 3, S.dark, 0);
-    c.mirror(() => c.prism([[1.7, 2.4], [5.6, 3.6], [5.6, 5], [2, 4]], 'z', 2.6, 12, S.dark));
+/** A lion for an arm: head in profile along +z, mouth open, long locks that hang down into the leg. In three parts, so that ink runs between the locks. */
+function lionHead(k: Kit, name: string, S: Stone, o: NodeOpts): void {
+  const deep = mix(S.base, S.line, 0.4), res = 1;
+  k.pivot(name, o);
+  k.clay(`${name}.face`, { parent: name, res: 1.7, soft: 0.5 }, (c) => {
+    const wide = (_x: number, z: number) => Math.abs(_x) - 4.8 + Math.max(0, z - 5) * 0.26;
+    // Brow, a straight nose, the square muzzle, then the jaw dropped open.
+    c.profile([[-3, 7], [3, 8], [5.8, 6.8], [6.4, 5], [11, 3], [12, 1.6], [11.4, -1], [10.4, -2], [5, -1.4], [4.6, -3], [8.6, -4.6], [9.2, -6.4], [7.4, -7.8], [2, -7.4], [-3, -4]], wide, S.base);
+    c.tint(() => {
+      c.profile([[3, 8.4], [6.2, 7], [7, 5], [11.4, 3.2], [11, 2], [6, 3.8], [5, 6]], (x) => Math.abs(x) - 1.7, S.top, 0);
+      c.prism([[4.2, 5.4], [8.6, 2.6], [5.2, 2.4]].map(([z, y]): P2 => [z, y]), 'x', -9, 9, S.dark);
+      c.profile([[9.6, 4], [13, 3.4], [13, 0.6], [11, 1]], (x) => Math.abs(x) - 4, S.dark, 0);
+      c.profile([[4, -1], [11, -1.8], [9, -4.8], [4, -3.2]], (x) => Math.abs(x) - 3.4, S.dark, 0);
+    });
+    c.mirror(() => c.plate([[6.4, 1.8, 1.4, 4.4, 1], [8.6, 1.9, 1.3, 5.2, 0.4], [10.2, 0.6, 0.6, 5.4, 0]], S.base, { n: 6 }));
+  });
+  const locks: [V3[], number[]][] = [
+    [[[1, 7.6, 0], [2.6, 10, -3.4], [3.6, 7, -7]], [1.6, 2.8, 0.3]], [[[4, 6, 1], [6.2, 4.4, -2.6], [6.4, -4, -5]], [1.8, 3, 0.3]], [[[4.6, 1, 1.6], [6.8, -3.4, -0.6], [6, -13, -2.4]], [1.8, 3.1, 0.3]],
+    [[[4.2, -3.6, 2.6], [5.8, -9.4, 1.6], [3.4, -19, 0.6]], [1.7, 3, 0.3]], [[[2.2, -7, 3.6], [2.6, -13, 3.8], [0.8, -24, 1.4]], [1.6, 3, 0.3]],
+  ];
+  k.clay(`${name}.mane`, { parent: name, res: 0.8, soft: 0.5 }, (c) => { c.plate([[-14, 3, 3, 0, -1], [-6, 5.4, 4, 0, -1.4], [4, 6, 4.4, 0, -2], [8.6, 3.6, 3.4, 0, -2.4]], S.line, { n: 8 }); });
+  for (const q of [0, 1]) k.clay(`${name}.locks${q}`, { parent: name, res, soft: 0.5 }, (c) => c.mirror(() => locks.forEach(([p, r], i) => { if ((i & 1) === q) c.tube(p, r, q ? S.base : deep); })));
+}
+/** Straight long face between two heavy horns that curl once round the ears. About 19 wide, 18 high. */
+function ramHead(c: Clay, S: Stone): void {
+  c.plate([[-11, 1.7, 1.5, 0, 6], [-8.6, 2.6, 2.4, 0, 5.6], [-2, 3, 3.2, 0, 4.2], [3, 4.4, 4, 0, 2.2], [6.4, 3.4, 3, 0, 0.6]], (x, _y, z) => (Math.abs(x) < 1.7 && z > 3.4 ? S.top : S.base), { n: 8, turn: 22.5 });
+  c.mirror(() => {
+    c.tube([[1.8, 5.4, 1], [5, 7.6, -0.6], [8.4, 5.4, -1.2], [9, 0.4, 0.2], [6.2, -2.6, 2.4], [3.9, 0, 3.8]], [2.4, 2.6, 2.4, 2, 1.5, 0.5], S.top);
+    c.at([5.4, 1.4, 2.4], [30, 30, -40], () => c.plate([[-3, 0.4, 0.4], [-1, 1.5, 0.8], [1.6, 0.8, 0.6]], S.dark, { n: 5 }));
+    c.tint(() => { c.prism([[1.6, 0.6], [4.4, 2], [4.2, 0], [2.6, -0.8]], 'z', 3, 12, S.dark); c.ball(1.1, -9.8, 8, [0.6, 0.9, 1.4], S.dark); });
   });
 }
 /** Long face, horns swept back and down. */
@@ -140,15 +156,13 @@ function merchild(c: Clay, S: Stone): void {
 
 // ================================================================= one for each card
 type Seat = (k: Kit, name: string, o?: ThroneOpts) => string;
-/** The Emperor (major-04). Hang four rams' heads on `.ram0 … .ram3`: top corners left and right, then the arms; each mount's +z is where the head looks. */
+/** The Emperor (major-04): four rams' heads, on the shoulders of the back looking out to the sides and on the ends of the arms. */
 export const emperorThrone: Seat = (k, name, o = {}) => {
   const { base = [112, 9, 82] } = o;
   throne(k, name, { ...o, base });
   extra(k, name, 'foot', 2, (c) => c.prism([[-23, 14], [23, 14], ...arc(0, 22, 23, 15, 0, 180, 14)], 'y', 0, 3, (_x, y) => (y > 3 - E ? STONE.grey.top : STONE.grey.base)));
-  for (const s of [0, 1]) {
-    k.pivot(`${name}.ram${s}`, { parent: `${name}.floor`, at: [(s ? 1 : -1) * 26, 104, -20], rot: [0, (s ? 1 : -1) * 62, 0] });
-    k.pivot(`${name}.ram${s + 2}`, { parent: `${name}.floor`, at: [(s ? 1 : -1) * 28.5, 47, 22] });
-  }
+  const S = o.stone ?? STONE.grey, ram = (q: number, at: V3, rot: V3, scale: number) => extra(k, name, `ram${q}`, 1.5, (c) => ramHead(c, S), { at, rot, scale });
+  for (const s of [-1, 1]) { ram(s > 0 ? 1 : 0, [s * 25.4, 104, -19.4], [6, s * 62, 0], 1.16); ram(s > 0 ? 3 : 2, [s * 28.5, 47.4, 20.6], [4, 0, 0], 1); }
   return name;
 };
 /** Queen of Wands: a tall terracotta panel with red lions and sunflowers; two gold lions carry the arms. */
@@ -162,11 +176,11 @@ export const lionThrone: Seat = (k, name, o = {}) => {
   for (const [q, s] of [['L', 1], ['R', -1]] as const) extra(k, name, `lion${q}`, 2.2, (c) => {
     block(c, s * 27, 0, -3, 9, 45, 26, S);
     block(c, s * 28, 45, 3, 14, 7, 38, G, (u) => ((u % 3) + 3) % 3 < 0.7);
-    c.at([s * 27, 33.5, 14], [0, s * 74, 0], () => lionHead(c, G));
-    // The mane runs down into one leg and paw.
-    c.plate([[0, 5.4, 8, s * 29, 15], [3.4, 4.6, 5.4, s * 28, 13], [9, 3, 3.6, s * 27.4, 11], [18, 4.4, 5, s * 28, 12], [28, 6, 6.6, s * 28, 13]], G.base, { n: 8, turn: 22.5 });
-    c.tint(() => { for (const x of [-1.7, 1.7]) c.box(s * 29 + x, 1.6, 22, 0.7, 3.4, 8, 0, G.line); });
+    // One leg, and a broad paw turned out like the head.
+    c.plate([[2, 3.6, 4.2, s * 28, 14], [12, 3, 3.6, s * 27.4, 12.6], [26, 4.4, 5, s * 27.4, 13]], G.base, { n: 8, turn: 22.5 });
+    c.at([s * 28, 0, 15], [0, s * 38, 0], () => { c.plate([[0, 5, 7.4, 0, 3], [2.6, 4.8, 6.6, 0, 2.6], [5, 3.4, 3.6, 0, 0]], G.base, { n: 8, turn: 22.5 }); c.tint(() => { for (const x of [-1.8, 1.8]) c.box(x, 1.4, 9, 0.7, 3.6, 7, 0, G.line); }); });
   });
+  for (const [q, s] of [['L', 1], ['R', -1]] as const) lionHead(k, `${name}.head${q}`, G, { parent: `${name}.floor`, at: [s * 26.4, 34.6, 15], rot: [0, s * 78, 0], scale: 1.02 });
   return name;
 };
 /** King of Wands: a tall orange panel with black lions and salamanders biting their tails. */
@@ -216,9 +230,9 @@ export const swordThrone: Seat = (k, name, o = {}) => {
   const S = o.stone ?? STONE.grey, zf = -(o.d ?? 32) / 2 - 1.6;
   throne(k, name, { w: 58, backW: 46, back: 146, rim: 2.6, sink: 1.6, arms: 0, ...o, stone: S, ground: (_x, y) => (y % 5 < 0.6 ? mix(S.dark, S.base, 0.22) : S.dark) });
   extra(k, name, 'carving', 1.6, (c) => {
-    const row = [-13.8, 0, 13.8], f = union(put(BUTTERFLY, 0, 126, 1.05), put(CRESCENT, -12.6, 127, 1.18), put(CRESCENT, 12.6, 127, 1.18, 0, -1), ...row.map((x, i) => put(BUTTERFLY, x * 0.94, i === 1 ? 109 : 106, 0.92)), ...[-1, 1].flatMap((s) => [put(BUTTERFLY, s * 12.8, 88, 0.9), put(CRESCENT, s * 13, 70, 0.96, 0, s)]));
-    const m = union(put(BUTTERFLY_EYES, 0, 126, 1.05), ...row.map((x, i) => put(BUTTERFLY_EYES, x * 0.94, i === 1 ? 109 : 106, 0.92)), ...[-1, 1].map((s) => put(BUTTERFLY_EYES, s * 12.8, 88, 0.9)));
-    carve(c, f, [-22, 60, 22, 138], zf - 0.6, zf + 1.4, S, m);
+    const row = [-10.2, 10.2], f = union(put(BUTTERFLY, 0, 129, 1.4), put(CRESCENT, -11.6, 130, 1.5), put(CRESCENT, 11.6, 130, 1.5, 0, -1), ...row.map((x) => put(BUTTERFLY, x, 107, 1.36)), ...[-1, 1].flatMap((s) => [put(BUTTERFLY, s * 12.8, 88, 0.9), put(CRESCENT, s * 13, 70, 0.96, 0, s)]));
+    const m = union(put(BUTTERFLY_EYES, 0, 129, 1.4), ...row.map((x) => put(BUTTERFLY_EYES, x, 107, 1.36)), ...[-1, 1].map((s) => put(BUTTERFLY_EYES, s * 12.8, 88, 0.9)));
+    carve(c, f, [-22, 60, 22, 141], zf - 0.6, zf + 1.4, S, m);
   });
   extra(k, name, 'cap', 2, (c) => block(c, 0, 146, -20.5, 50, 4, 13, S));
   return name;
@@ -369,7 +383,7 @@ const room = (sky: number, land: number, build: (k: Kit) => void) => defineScene
 }, audio: { layers: [] } });
 const show = (f: Seat, sky: number, land: number, o: ThroneOpts = {}) => room(sky, land, (k) => { f(k, 't', { parent: 'card', ...o }); });
 const sit = (f: Seat, sky: number, land: number, o: ThroneOpts = {}) => room(sky, land, (k) => { f(k, 't', { parent: 'card', ...o }); person(k, 'p', POSES.sit, { parent: 't.seat', seated: true, top: { color: 0x9c3350 }, skirt: { color: 0x9c3350, len: 56 } }); });
-export const heads = room(0x9fd0e2, 0xc9b06a, (k) => { [bullHead, lionHead, goatHead, merchild].forEach((f, i) => k.clay(`h${i}`, { parent: 'card', at: [-42 + i * 28, 26, 0], res: 2.2, soft: 0.5 }, (c) => f(c, [{ base: 0xb58d58, top: 0xd6b27a, line: 0x6e4c3a, dark: 0x33283c }, STONE.gold, STONE.rose, STONE.rose][i]))); });
+export const heads = room(0x9fd0e2, 0xc9b06a, (k) => { [bullHead, ramHead, goatHead, merchild].forEach((f, i) => k.clay(`h${i}`, { parent: 'card', at: [-42 + i * 28, 26, 0], res: 2.2, soft: 0.5 }, (c) => f(c, [{ base: 0xb58d58, top: 0xd6b27a, line: 0x6e4c3a, dark: 0x33283c }, STONE.grey, STONE.rose, STONE.rose][i]))); });
 export const studio = show(throne, 0xe88a50, 0xd9a860, { base: [96, 9, 78] });
 export const major04 = show(emperorThrone, 0xe88a50, 0xd9a860);
 export const major04b = sit(emperorThrone, 0xe88a50, 0xd9a860);

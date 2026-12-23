@@ -6,15 +6,14 @@
  */
 import { noise } from '../../engine/color';
 import { defineScene, held, keys, wave } from '../../engine/kit';
-import { POSES, SKIN, idle, person, reach, type Pose } from '../../models/people';
+import { POSES, SKIN, idle, person, type Pose } from '../../models/people';
 import { sword } from '../../models/regalia';
 
 const LOOP = 10, DRAWINGS = 60, FLOOR = 64;
 const PLACE = { at: [1, 138, 0] as const, scale: 2.12, seated: true, sex: 'woman' as const };
 let POSE: Pose = { ...POSES.sit, head: [2, 0, 0], legL: [-80, 0, 9], shinL: [82, 0, -7], legR: [-80, 0, -9], shinR: [82, 0, 7] };
 // Wrists cross on her breastbone; each hand holds its sword in front of the other shoulder.
-POSE = reach(POSE, PLACE, 'handR', [19, 206, 30], { grip: [0.53, 0.85, 0.05], bend: [-0.5, -1, 0.1] });
-POSE = reach(POSE, PLACE, 'handL', [-18, 206, 37], { grip: [-0.53, 0.85, 0.05], bend: [0.5, -1, 0.1] });
+POSE = { ...POSE, armR: [-47.7, 74, -34.7], foreR: [-82.4, 0, 0], handR: [70.4, -4.3, 0], armL: [-52.2, -73.9, 42.6], foreL: [-72.5, 0, 0], handL: [64.1, 0, 0] };
 
 export default defineScene({
   loop: LOOP,

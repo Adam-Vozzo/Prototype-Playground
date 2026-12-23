@@ -112,10 +112,7 @@ export default defineScene({
     });
     k.clay('pillow', { at: [-109, SEAT + 11, -4], rot: [0, 6, -14], group: 'pillow', res: 0.9, soft: 0.6, turn: 0.2 }, (c) => c.plate([[-13, 17, 28], [-6, 23, 36], [3, 24, 37], [10, 19, 30], [13, 11, 20]], 0xdc8f45, { n: 10, turn: 18, r: 1 }));
 
-    person(k, 'w', POSE, { ...PLACE, skin: SKIN.warm, face: { mood: 'sleep' }, top: { color: 0xf1edf0, sleeves: 'none', neck: 'round' }, legs: { color: 0xf1edf0 }, hands: { R: 'open', L: 'open' } });
-    // The near forearm and hand again as a figure of their own: so they are outlined against her neck and cheek.
-    k.copy('near.fore', 'w.foreR.s', { parent: 'w.foreR', group: 'near' });
-    k.copy('near.hand', 'w.handR.s', { parent: 'w.handR', group: 'near', scale: 0.88 });
+    person(k, 'w', POSE, { ...PLACE, skin: SKIN.warm, face: { mood: 'sleep' }, hair: { style: 'locks', color: 0x6b5636, light: 0x8f7548 }, apart: ['R'], top: { color: 0xf1edf0, sleeves: 'none', neck: 'round' }, legs: { color: 0xf1edf0 }, hands: { R: 'open', L: 'open' } });
     // Nightgown: long folds from the shoulders to the bed.
     k.clay('gown', { parent: 'w.body', group: 'w', res: 1.6, turn: 0.42 }, (c) => c.sheet(facet((u, v) => {
       const i = Math.round(u * 26) % 26, a = (u * 2 + 0.03) * Math.PI, j = Math.round(v * 5), R = [[36, 4.6, 5.2], [32.4, 10.6, 8.2], [26, 11.8, 9.8], [13, 11.4, 9.8], [0, 12, 10], [-13, 13, 11.2]][j], f = 1 + (i & 1 ? 1 : -1) * [0, 0.04, 0.09, 0.13, 0.15, 0.15][j] * (0.8 + 0.5 * Math.sin(i * 2.3)), z = Math.cos(a) * R[2] * f - [0.6, 1.6, 1.4, 0.6, 0.2, -0.4][j];
@@ -130,14 +127,6 @@ export default defineScene({
         return [D[0] * 0.26 * lean + Math.cos(a) * w * f * (s === 'R' ? 1 : 0.75), y - Math.cos(a) * 1.6 * lean - 0.8 * Math.sin(i * 2.7) * lean, D[2] * 0.8 * lean + Math.sin(a) * d * f + (s === 'R' ? 1 : -1)];
       }, 18, 4), 1.1, (u, v, side) => (side > 0 ? 0x5a5078 : crease(u * 18 + 7, v) ? 0x6d6288 : 0xf4f1f3)));
     }
-    k.clay('hair', { parent: 'w.skull', group: 'hair', res: 2.8, soft: 0.5, turn: 0.2 }, (c) => {
-      c.ball(0, 10.8, -1.6, [6.1, 8.2, 7.2], 0x5c4a30);
-      for (let i = 0; i < 17; i++) {
-        const a = i * 2.4 + 0.4, l = 0.85 + 0.22 * Math.sin(i * 1.7), X = Math.sin(a), Z = Math.cos(a), low = Z > 0.55 ? 12.4 : 3 + 3 * Math.sin(i * 2.9);
-        c.tube([[X * 1.2, 18.4, -3 + Z * 1.4], [X * 4.6 + Z, 16.8, -1.6 + Z * 5.2], [X * 6.2 + Z, 11.6, -1.6 + Z * 7], [(X * 6.4 + Z * 1.6) * l, low + 1.6, (-1.6 + Z * 7.4) * l]], [1.2, 2, 2.1, 0.3], i % 3 ? 0x6b5636 : 0x8f7548, 0.6);
-      }
-    });
-
     // Quilt, in two halves so its drawing stays crisp.
     for (const [n, i0, w, res] of [['q0', 0, 7, 1.5], ['q1', 7, 7, 0.9]] as const) k.clay(n, { group: 'quilt', res, turn: 0.15 }, (c) => c.sheet(facet((u, v) => seam(i0 + Math.round(u * w), Math.round(v * 11)), w, 11), 1.6, (u, v, side) => (side > 0 ? 0x5a5078 : patch(i0 + u * w, v * 11))));
   },
@@ -147,7 +136,6 @@ export default defineScene({
     const [bow, sob] = keys(t, [[0, 0, 0], [0.26, 0, 0], [0.36, 1, 1], [0.6, 1, 1], [0.74, 0.3, 0], [0.86, 0, 0]]);
     r.turn('w.body', 5 * bow + 0.9 * sob * Math.sin(t * DRAWINGS * 1.5708) + 0.8 * wave(t, 2), 0, 0.5 * sob * wave(t, 20));
     r.scale('w.handR', 1.3); r.scale('w.handL', 1.3);
-    r.show('w.foreR.s', false); r.show('w.handR.s', false);
     // A cold gleam runs along the blades, one after another.
     SWORDS.forEach((_, i) => { const u = ((time * 1 - 0.05 - i * 0.045) % 1 + 1) % 1 / 0.2; r.show(`s${i}.glint`, u < 1); r.move(`s${i}.glint`, 0, Math.min(1, u) * 176 + 14); });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -16 * bow);

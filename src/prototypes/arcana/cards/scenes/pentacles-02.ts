@@ -7,9 +7,9 @@
  */
 import { facet, type V3 } from '../../engine/clay';
 import { mix, noise } from '../../engine/color';
-import { defineScene, held, keys, wave, type Kit } from '../../engine/kit';
+import { defineScene, held, keys, onCard, wave, type Kit } from '../../engine/kit';
 import { birds, cloud, flapBirds } from '../../models/nature';
-import { joints, person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
+import { joints, offer, person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
 import { pentacle } from '../../models/regalia';
 
 const LOOP = 8, DRAWINGS = 64, H = 366, LEAN = 4, RAD = Math.PI / 180;
@@ -17,11 +17,7 @@ const RED = 0xd63a2a, TAN = 0xd19652, GREEN = 0x86a23c;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-/** The point at depth z that shows at (X, Y) of the printed picture. */
-const at = (X: number, Y: number, z: number): V3 => {
-  const c = Math.cos(LEAN * RAD), s = Math.sin(LEAN * RAD), d = Y - H / 2, dy = (d * (1 - (z * c) / 760) + z * s) / (c + (d * s) / 760);
-  return [(X * (760 - dy * s - z * c)) / 760, dy + H / 2, z];
-};
+const at = (x: number, y: number, z: number) => onCard(x, y, z, H, LEAN);
 
 // ---- the quay and the sea
 const FLOOR = at(0, 33, 0)[1], EDGE = -96, P = 264;
@@ -48,19 +44,6 @@ const cross = (s: number, from: 1 | -1): [number, number] => [from * ARM * Math.
 
 // ---- the juggler
 const PLACE: Place = { at: [-9, FLOOR, 0], scale: 2.1 };
-/** Solve an arm for a flat hand under something: the way its fingers point and the way its palm looks, in scene directions. */
-const offer = (p: Pose, place: Place, limb: 'handL' | 'handR', to: V3, fingers: V3, up: V3, bend: V3): Pose => {
-  const s = limb === 'handL' ? -1 : 1, l = Math.hypot(...fingers), y = fingers.map((v) => -v / l), d = up[0] * y[0] + up[1] * y[1] + up[2] * y[2], x = up.map((v, i) => (v - y[i] * d) * s), n = Math.hypot(...x);
-  for (let i = 0; i < 3; i++) x[i] /= n;
-  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], W = [x, y, z];
-  for (let i = 0; i < 4; i++) {
-    p = reach(p, place, limb, to, { bend });
-    // Wrist angles (Y·X·Z) that take the forearm's frame to the wanted one.
-    const F = joints(p, 0.92)[limb === 'handL' ? 'foreL' : 'foreR'], m = (r: number, c: number) => F[r] * W[c][0] + F[4 + r] * W[c][1] + F[8 + r] * W[c][2];
-    p = { ...p, [limb]: [Math.asin(Math.max(-1, Math.min(1, -m(1, 2)))) / RAD, Math.atan2(m(0, 2), m(2, 2)) / RAD, Math.atan2(m(1, 0), m(1, 1)) / RAD] };
-  }
-  return reach(p, place, limb, to, { bend });
-};
 /** Everything that differs between standing on his right foot (0, as printed) and on his left (1). */
 interface Beat { b: number; dy: number; coins: [V3, V3]; hands: [number, number]; look: number; nod: number; breath: number }
 const act = ({ b, dy, coins, hands, look, nod, breath }: Beat): [Pose, Place] => {
@@ -70,8 +53,8 @@ const act = ({ b, dy, coins, hands, look, nod, breath }: Beat): [Pose, Place] =>
   p = reach(p, place, 'footR', [L(4, -34), L(ground, up) + hop, L(2, 14)], { bend: [L(-0.1, -1), 0.2, L(1, 0.75)] });
   p = reach(p, place, 'footL', [L(24, -6), L(up, ground) + hop, L(14, 2)], { bend: [L(1, 0.1), 0.2, L(0.75, 1)] });
   // Palms up under the coins; the elbows hang.
-  p = offer(p, place, 'handR', [coins[0][0] + 3, coins[0][1] - 20.4 - hands[0], coins[0][2] + 1], [-1, 0.12, 0.35], [0.1, 1, 0], [-0.3, -1, -0.4]);
-  p = offer(p, place, 'handL', [coins[1][0] - 3, coins[1][1] - 20.4 - hands[1], coins[1][2] + 1], [1, 0.12, 0.35], [-0.1, 1, 0], [0.3, -1, -0.4]);
+  p = offer(p, place, 'handR', [coins[0][0] + 3, coins[0][1] - 20.4 - hands[0], coins[0][2] + 1], { fingers: [-1, 0.12, 0.35], palm: [0.1, 1, 0], bend: [-0.3, -1, -0.4] });
+  p = offer(p, place, 'handL', [coins[1][0] - 3, coins[1][1] - 20.4 - hands[1], coins[1][2] + 1], { fingers: [1, 0.12, 0.35], palm: [-0.1, 1, 0], bend: [0.3, -1, -0.4] });
   return [{ ...p, footR: [L(17, 14), L(-78, -50), 0], footL: [L(14, 17), L(50, 78), 0] }, place];
 };
 /** A place on the ribbon when it leans by `a` degrees. Its high side also comes forward, so the low one stays within reach. */

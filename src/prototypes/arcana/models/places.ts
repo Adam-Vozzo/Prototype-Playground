@@ -7,25 +7,25 @@
  * STONE (grey white black rose mauve gold clay) or your own four tones, `res` voxels per unit. Parts are called `<name>.<part>`.
  *
  * Columns, walls, floors
- *   column(kind)   plain 150 · fluted 150 · lotus 156 (major-02; letter 'B' | 'J') · cushion 190 (major-05; `cap` = height of the
- *                  carved capital, 9k triangles) · pier 200 (major-11, square) · cluster 100 (pentacles-03). `h`, `r` = shaft radius
+ *   column(kind)   plain 150 · fluted 150 · cushion 190 (major-05; `cap` = height of the
+ *                  carved capital, 5k triangles) · pier 200 (major-11, square) · cluster 100 (pentacles-03). `h`, `r` = shaft radius
  *   wall           w 160 × h 90 × d 12, a few drawn joints (`joints` 0…1), `teeth` for battlements, `hole` = a drawing cut through
  *   arch           frame round an opening w 70 × h 130, gothic or round. For a door in a wall: wall({ hole: poly(opening(w, h)) }) + arch
  *   steps          n × rise 7, tread 14, going back from z = 0; `landing` depth on top, `carpet`, `round`
- *   bench          slab 62 (swords-02) or block 50 (major-02), 36 high; sit on `<name>.seat`
+ *   bench          slab 62 (swords-02) or block 50, 36 high; sit on `<name>.seat`
  *   parapet        wands-02: high block with roses and lilies, low wall (41) to look over, high block (60); front face at z = 0
+ *   crossedKeys    major-05: flat emblem 38 × 34 for the carpet
  *   checkers       floor paint for k.land({ color }): two colours, `size`, `turn` in degrees
  * Church
  *   stainedGlass   60 × 104, foot of the glass at y = 0; kind five (pentacles-05) or saint (swords-04); frame 11 wide; `glow` 0…5
  *   tracery        pentacles-03: opening 150 × 192, two lancets on a pier, three pentacles in the triangle above
  *   nave           bays going back into the dark from z = 0 to −bays × bay, three lit lancets at the end; behind any arch
  * Cloth
- *   veil           major-02: palms and pomegranates, 58 × 146, hangs from y = h; `sway` 2 moves it, for more triangles
- *   hanging        major-11: 84 × 168 slung between two corners at y = h; `color`, `sag`, `sway`
+ *   hanging        major-11: 84 × 168 slung between two corners at y = h; `color`, `sag`; `sway` 2 moves it, for more triangles
  * Garden
  *   hedgeGate      pentacles-01: opening 46 × 72 in a rose hedge 220 long, 44 high; `roses`, `leafy`
  * Tools for carving and drawing, used by thrones.ts too
- *   block slab carve turned petals kite   ·   outlines: arc opening flat   ·   drawings (Flat): disc stroke star bloom, union minus put
+ *   block slab carve turned petals ribbon kite crate cloth   ·   outlines: arc opening flat   ·   drawings (Flat): disc stroke star bloom, union minus put
  *
  * Planes that meet are kept apart by paint, since no ink is drawn on a crease: tops are a tone lighter and edges carry a thin light line.
  */
@@ -103,10 +103,6 @@ export const courses = (len: number, h: number, seed = 0, keep = 0.35) => (u: nu
   if (j > 0 && t < E && hash(i, j, seed) < keep) return s > 0.08;
   return s * len < E && t > h * 0.2 && hash(i + 7, j, seed) < keep * 0.8;
 };
-const letters: Record<string, Flat> = {
-  B: union(stroke([[-3, 0], [-3, 11]], 1.9), stroke([[-4.6, 0.6], [1, 0.6], [2.8, 1.6], [2.9, 4], [1.2, 5.6], [-2.6, 5.6]], 1.3), stroke([[-4.6, 10.4], [0.4, 10.4], [2, 9.4], [2, 7], [0.4, 5.6]], 1.3)),
-  J: union(stroke([[-1.6, 10.4], [4, 10.4]], 1.3), stroke([[1.4, 10.4], [1.4, 3], [0.6, 1], [-1.4, 0.4], [-3.2, 1.6], [-3.4, 3]], 1.9)),
-};
 const part = (k: Kit, name: string, n: string, res: number, draw: (c: Clay) => void, o: NodeOpts & { back?: boolean } = {}) => k.clay(`${name}.${n}`, { parent: name, res, soft: 0.5, ...o }, draw);
 const start = (k: Kit, name: string, o: NodeOpts) => k.pivot(name, node(o));
 
@@ -116,10 +112,26 @@ export function kite(c: Clay, A: V3, B: V3, C: V3, D: V3, col: number): void {
   // No thickness; only the first cell is kept, and a grid below zero asks the mesher for no more.
   c.sheet(Object.assign((u: number, v: number) => { const s = Math.min(1, u * 2); return at(at(A, B, s), at(C, D, s), Math.min(1, v * 2)); }, { grid: [-1e6, -1e6] as const }), 1e-9, (u, v) => (u < 0.5 && v < 0.5 ? col : -1));
 }
+/** A flat strip along points in the plane z: the line of a carving, two triangles a piece. `w` may change along it. */
+export function ribbon(c: Clay, p: readonly P2[], w: number | readonly number[], z: number, col: number): void {
+  const W = (i: number) => (typeof w === 'number' ? w : w[Math.min(i, w.length - 1)]) / 2, loop = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1e-6;
+  const side = (i: number, s: number): V3 => { const n = p.length, a = p[i > 0 ? i - 1 : loop ? n - 2 : 0], b = p[i < n - 1 ? i + 1 : loop ? 1 : n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[i][0] - ((b[1] - a[1]) / l) * W(i) * s, p[i][1] + ((b[0] - a[0]) / l) * W(i) * s, z]; };
+  for (let i = 0; i < p.length - 1; i++) kite(c, side(i, 1), side(i, -1), side(i + 1, 1), side(i + 1, -1), col);
+}
 /** Turned stone in flat planes with ruler-straight edges: rings [y, radius], n sides, a face to the front. Open at both ends, so bed them in a block. */
 export function turned(c: Clay, rings: readonly P2[], n: number, col: number | ((side: number, ring: number) => number), x = 0, z = 0): void {
   const P = (i: number, j: number): V3 => { const a = ((i - 0.5) / n) * 6.28319; return [x + Math.sin(a) * rings[j][1], rings[j][0], z + Math.cos(a) * rings[j][1]]; };
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n; i++) kite(c, P(i, j), P(i + 1, j), P(i, j + 1), P(i + 1, j + 1), typeof col === 'number' ? col : col(i, j));
+}
+/** A box of flat planes, 12 triangles: centre x, bottom y, centre z. Lighter top, and the same light on its upper front edge if `lip` is given. */
+export function crate(c: Clay, x: number, y: number, z: number, w: number, h: number, d: number, S: Stone, lip = 0): void {
+  const X0 = x - w / 2, X1 = x + w / 2, Y1 = y + h, Z0 = z - d / 2, Z1 = z + d / 2, wall = (a: P2, b: P2) => { kite(c, [a[0], y, a[1]], [b[0], y, b[1]], [a[0], Y1 - lip, a[1]], [b[0], Y1 - lip, b[1]], S.base); if (lip) kite(c, [a[0], Y1 - lip, a[1]], [b[0], Y1 - lip, b[1]], [a[0], Y1, a[1]], [b[0], Y1, b[1]], S.top); };
+  wall([X0, Z1], [X1, Z1]); wall([X1, Z1], [X1, Z0]); wall([X1, Z0], [X0, Z0]); wall([X0, Z0], [X0, Z1]);
+  kite(c, [X0, Y1, Z0], [X1, Y1, Z0], [X0, Y1, Z1], [X1, Y1, Z1], S.top); if (y > 0) kite(c, [X0, y, Z0], [X1, y, Z0], [X0, y, Z1], [X1, y, Z1], S.dark);
+}
+/** Cloth, planking or sail in flat planes: nu × nv quads of a surface f(u, v), 0…1 both ways. Colour −1 leaves one out. */
+export function cloth(c: Clay, f: (u: number, v: number) => V3, nu: number, nv: number, col: number | ((i: number, j: number) => number)): void {
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = typeof col === 'number' ? col : col(i, j); if (q >= 0) kite(c, f(i / nu, j / nv), f((i + 1) / nu, j / nv), f(i / nu, (j + 1) / nv), f((i + 1) / nu, (j + 1) / nv), q); }
 }
 /** A crown of pointed petals leaning out from a ring of radius r at height y, in two rows: lotus capitals and cups. */
 export function petals(c: Clay, y: number, r: number, l: number, n: number, S: Stone, lean = 18, rows = 2): void {
@@ -134,28 +146,31 @@ export function petals(c: Clay, y: number, r: number, l: number, n: number, S: S
 
 // ================================================================= columns
 export interface ColumnOpts extends NodeOpts {
-  /** plain · fluted · lotus (major-02) · cushion (major-05) · pier (major-11, square) · cluster (pentacles-03) */
-  kind?: 'plain' | 'fluted' | 'lotus' | 'cushion' | 'pier' | 'cluster';
+  /** plain · fluted · cushion (major-05) · pier (major-11, square) · cluster (pentacles-03) */
+  kind?: 'plain' | 'fluted' | 'cushion' | 'pier' | 'cluster';
   /** Height over all and radius of the shaft. */
   h?: number; r?: number;
   stone?: Stone;
-  letter?: 'B' | 'J';
   /** cushion, pier: how high the capital sits; the shaft goes on above it. */
   cap?: number;
   res?: number;
 }
-/** Two scrolls and a bud: the carving in the half-round faces of the Hierophant's capitals. */
-const FOLIAGE = union(poly([[0, -10], [2.6, -6], [2.2, -2], [0, 0.4], [-2.2, -2], [-2.6, -6]]), ...[-1, 1].flatMap((s) => [stroke([[s * 1.6, -9.6], [s * 5.4, -7.4], [s * 6.6, -3.6], [s * 4.8, -1.4]], 1.7), stroke([[s * 6.4, -3.6], [s * 9.6, -4.4], [s * 11.6, -2], [s * 9.6, -0.8]], 1.5)]));
+/** Two scrolls and a bud, about 24 × 11 below y = 0: the carving in the half-round faces of the Hierophant's capitals. */
+function foliage(c: Clay, z: number, s: number, col: number, bud: number): void {
+  const at = (p: readonly P2[]) => p.map(([x, y]): P2 => [x * s, y * s]);
+  kite(c, [0, -10.4 * s, z], [2.8 * s, -5 * s, z], [-2.8 * s, -5 * s, z], [0, -0.4 * s, z], bud);
+  for (const q of [-1, 1]) {
+    ribbon(c, at([[q * 0.6, -11.4], [q * 5, -9], [q * 7.4, -5], [q * 6.4, -1.8], [q * 4, -1.8], [q * 3.8, -4]]), [1.2 * s, 2 * s, 2.2 * s, 1.8 * s, 1.5 * s, 0.6 * s], z, col);
+    ribbon(c, at([[q * 7.4, -5.6], [q * 10.6, -5.8], [q * 12.6, -3.4], [q * 11.4, -1.4], [q * 9.6, -2.4]]), [1.4 * s, 1.8 * s, 1.8 * s, 1.5 * s, 0.6 * s], z, col);
+  }
+}
 export function column(k: Kit, name: string, o: ColumnOpts = {}): string {
-  const { kind = 'plain', stone: S = STONE.grey, res = kind === 'cushion' ? 1.2 : 1.5 } = o, D = { plain: [150, 8], fluted: [150, 9], lotus: [156, 8], cushion: [190, 16], pier: [200, 6.6], cluster: [100, 5.6] }[kind], h = o.h ?? D[0], r = o.r ?? D[1];
+  const { kind = 'plain', stone: S = STONE.grey, res = kind === 'cushion' ? 1.2 : 1.5 } = o, D = { plain: [150, 8], fluted: [150, 9], cushion: [190, 16], pier: [200, 6.6], cluster: [100, 5.6] }[kind], h = o.h ?? D[0], r = o.r ?? D[1];
   start(k, name, o);
   const round = (c: Clay, rings: readonly (readonly number[])[], p: Paint = S.base, n = 14) => c.plate(rings.map(([y, a]) => [y, a, a]), p, { n, turn: 180 / n });
   const lit = (top: number): Paint => (_x, y) => (y > top - E ? S.top : S.base);
   part(k, name, 'shaft', res, (c) => {
-    if (kind === 'lotus') {
-      round(c, [[0, r * 1.62], [r, r * 1.62]], lit(r)); round(c, [[r - 0.5, r * 1.36], [r * 1.5, r * 1.36]], lit(r * 1.5));
-      round(c, [[r * 1.4, r], [h - 36, r * 0.94]]);
-    } else if (kind === 'pier') {
+    if (kind === 'pier') {
       const w = r * 2; block(c, 0, 0, 0, w + 9, 6, w + 9, S); c.plate([[6, r + 3.6, r + 3.6], [9, r + 3, r + 3], [12, r, r]], S.base, { n: 4, r: 0 }); block(c, 0, 11, 0, w, h - 11, w, S);
       if (o.cap) { c.plate([[o.cap - 5, r, r], [o.cap, r + 3, r + 3]], S.base, { n: 4, r: 0 }); block(c, 0, o.cap, 0, w + 8, 5, w + 8, S); }
     } else if (kind === 'cluster') {
@@ -167,11 +182,11 @@ export function column(k: Kit, name: string, o: ColumnOpts = {}): string {
     } else if (kind === 'cushion') {
       const y1 = o.cap ?? 122, a = r * 1.1, y0 = y1 - r * 1.16;
       block(c, 0, 0, 0, r * 2.7, 6, r * 2.7, S, undefined, 1 / res); round(c, [[6, r * 1.26], [10, r * 1.26]], lit(10), 18); round(c, [[10, r * 1.1], [13, r]], S.base, 18);
-      round(c, [[12, r], [y0 - 3, r * 0.96]], S.base, 18); round(c, [[y0 - 7, r * 1.08], [y0 - 3, r * 1.08]], lit(y0 - 3), 18);
+      turned(c, [[12, r], [y0 - 3, r * 0.96]], 18, S.base); round(c, [[y0 - 7, r * 1.08], [y0 - 3, r * 1.08]], lit(y0 - 3), 18);
       // A cube whose lower corners are rounded away leaves a half disc on each face.
       c.shape([-a, y0 - 3, -a, a, y1, a], (x, y, z) => Math.max(Math.abs(x) - a, Math.abs(z) - a, y0 - 3 - y, y - y1, Math.hypot(x, z, y - y1) - a * 1.415), S.base);
       const moon = (x: number, y: number) => Math.max(Math.hypot(x, y) - a * 0.8, y + 1.6);
-      for (const q of [0, 90, -90]) c.at([0, y1, 0], [0, q, 0], () => { c.cut(() => c.shape([-a, -a, a - 1.6, a, 0, a + 1], (x, y, z) => Math.max(moon(x, y), a - 1.6 - z), 0)); c.tint(() => c.shape([-a, -a, a - 3, a, 0, a], (x, y, z) => Math.max(moon(x, y) - 0.3, a - 3 - z, z - a + 1), S.dark)); c.at([0, -1.4, 0], 0, () => carve(c, put(FOLIAGE, 0, -0.6, a / 17.6), [-a, -a, a, 0], a - 2, a - 0.3, S)); });
+      for (const q of [0, 90, -90]) c.at([0, y1, 0], [0, q, 0], () => { c.cut(() => c.shape([-a, -a, a - 1.6, a, 0, a + 1], (x, y, z) => Math.max(moon(x, y), a - 1.6 - z), 0)); c.tint(() => c.shape([-a, -a, a - 3, a, 0, a], (x, y, z) => Math.max(moon(x, y) - 0.3, a - 3 - z, z - a + 1), S.dark)); c.at([0, -2.6, 0], 0, () => foliage(c, a - 0.7, a / 17.6, S.top, S.base)); });
       block(c, 0, y1, 0, a * 2 + 3, 5, a * 2 + 3, S, undefined, 1 / res);
       if (h > y1 + 6) block(c, 0, y1 + 5, 0, a * 2 - 3, h - y1 - 5, a * 2 - 3, S, undefined, 1 / res);
     } else {
@@ -180,16 +195,7 @@ export function column(k: Kit, name: string, o: ColumnOpts = {}): string {
       if (f) turned(c, [[r * 1.2, r], [h - r * 1.7, r * 0.88]], 28, (i) => (i & 1 ? S.line : S.base)); else round(c, [[r * 1.3, r], [h - r * 1.7, r * 0.88]], S.base, n);
       round(c, [[h - r * 1.9, r * 1.02], [h - r * 1.6, r * 1.02]], S.base, n); round(c, [[h - r * 1.6, r * 0.9], [h - r * 0.6, r * 1.36]], S.base, n); block(c, 0, h - r * 0.6, 0, r * 2.9, r * 0.6, r * 2.9, S);
     }
-    if (o.letter) { const z = kind === 'pier' ? r : r * 0.98, y = h * 0.47, L = letters[o.letter], s = r / 8 * 1.3; c.tint(() => c.shape([-r, y, 0, r, y + 13 * s, z + 2], (x, b, e) => Math.max(L(x / s, (b - y) / s) * s, -e), S.line === STONE.black.line ? 0xe4dbd6 : 0x3b3048)); }
   });
-  if (kind === 'lotus') {
-    const y = h - 38;
-    // The bell opens out of a crown of petals and rolls over at its lip.
-    part(k, name, 'bell', res, (c) => {
-      turned(c, ([[-2, 1], [9, 1.15], [18, 1.6], [25, 2.2], [29, 2.72], [30.4, 3.04], [33, 3.08], [35, 2.8], [35.2, 2.5], [38, 2.5], [38, 0]] as const).map(([a, q]): P2 => [y + a, q * r]), 16, (_i, j) => (j > 5 && j !== 8 ? S.top : S.base));
-    });
-    part(k, name, 'petals', res, (c) => { petals(c, y - 2, r, r * 2.2, 8, S); round(c, [[y - 4, r * 1.12], [y - 1, r * 1.12]], S.top, 14); });
-  }
   return name;
 }
 
@@ -252,6 +258,23 @@ export function steps(k: Kit, name: string, o: StepsOpts = {}): string {
   }
   return name;
 }
+/** Two crossed keys, gold on black, 38 × 34 about the middle, flat in x, y and facing +z (major-05). Lay them on a carpet with rot [-90, 0, 0], a hair above it. */
+export function crossedKeys(k: Kit, name: string, o: NodeOpts & { gold?: number; dark?: number; res?: number } = {}): string {
+  const { gold = 0xf4d35c, dark = 0x2a1a24, res = 1 } = o;
+  start(k, name, o);
+  part(k, name, 'keys', res, (c) => {
+    for (const s of [-1, 1]) c.at([0, 0, s > 0 ? 0.5 : 0], [0, 0, s * 38], () => {
+      for (const [z, e, col] of [[0, 1.3, dark], [0.3, 0, gold]] as const) {
+        ribbon(c, [[0, -8 - e], [0, 19 + e]], 2.6 + e * 2, z, col);
+        // Bow with a hole in it, and a bit cut like an M.
+        ribbon(c, arc(0, -13.4, 4.6, 4.6, 90, 450, 14), 3 + e * 2, z, col);
+        ribbon(c, [[s * -0.5, 15.6], [s * -8 - s * e, 15.6]], 5.6 + e * 2, z, col);
+      }
+      ribbon(c, [[s * -3.4, 15.6], [s * -6.4, 15.6]], 1.6, 0.6, dark);
+    });
+  }, { ink: false, shadow: false });
+  return name;
+}
 /** Floor paint for `k.land({ color })`: squares of two colours, `turn` degrees askew, with a thin joint if `line` is given. */
 export const checkers = (a: number, b: number, size = 24, turn = 0, line?: number) => {
   const C = Math.cos(turn / 57.3), D = Math.sin(turn / 57.3);
@@ -297,7 +320,7 @@ function fiveGlass(): (x: number, y: number) => number {
     return (y > 39 && y < 48) || (y > 12 && y < 20 && Math.abs(x) < 8) ? mix(G.blue, LEAD, 0.2) : LEAD;
   };
 }
-/** The blessing saint and the kneeling man, two lights of 27 × 104 in a mosaic of broken colour. */
+/** The blessing saint, PAX in his halo, and the man kneeling with joined hands, two lights of 27 × 104 in a mosaic of broken colour. */
 function saintGlass(): (x: number, y: number) => number {
   const G = GLASS, bits = [G.red, G.blue, G.green, G.gold, G.wine, G.blue, G.stone, G.gold], size = 7.4;
   const spot = (i: number, j: number): P2 => [(i + 0.2 + 0.6 * hash(i, j, 3)) * size, (j + 0.2 + 0.6 * hash(i, j, 4)) * size];
@@ -307,18 +330,24 @@ function saintGlass(): (x: number, y: number) => number {
     return b - a < 1.1 ? LEAD : c;
   };
   // Painted from the front backwards: each piece keeps its own line of lead.
+  const hands = (x: number, y: number, s: number) => poly([[x, y], [x + s * 3, y + 7], [x + s * 4.6, y + 6.4], [x + s * 3.8, y - 1], [x - s * 0.6, y - 3]]);
   const A: [Flat, number][] = [
-    [union(stroke([[-19.4, 84.6], [-18, 84.8]], 0.8), stroke([[-15.4, 84.6], [-14.2, 84.4]], 0.8), stroke([[-17.4, 80.4], [-15.6, 80.4]], 0.7)), LEAD],
-    [disc(-17, 83, 4.2, 5.4), G.skin], [union(disc(-17.6, 87, 5.4, 4.4), disc(-21.6, 83, 2, 5)), 0x5a2a26], [disc(-17, 84.6, 10, 10), G.gold],
-    [disc(-7.4, 60.6, 3.2, 2.4), G.skin], [poly([[-25, 74], [-10, 76], [-9, 68], [-24, 66]]), G.wine], [poly([[-13, 68], [-6, 63], [-5, 58], [-14, 57]]), G.blue],
-    [poly([[-16, 56], [-8, 56], [-6, 34], [-15, 30]]), G.wine], [poly([[-27, 68], [-11, 67], [-9, 40], [-12, 22], [-20, 20], [-27, 34]]), G.white], [poly([[-22, 20], [-5, 22], [-5, 8], [-22, 8]]), G.gold],
+    [union(stroke([[-18.4, 82.6], [-17, 82.8]], 0.9), stroke([[-14.4, 82.6], [-13.2, 82.4]], 0.9), stroke([[-16.4, 78.6], [-14.4, 78.6]], 0.8)), LEAD],
+    // PAX in the light round his head.
+    [union(stroke([[-23.6, 89.4], [-23, 93.6], [-21.2, 94], [-20.8, 92.4], [-23.2, 91.4]], 0.85), stroke([[-18.8, 91.2], [-17, 95.6], [-15.2, 91.2]], 0.85), stroke([[-18, 92.6], [-16, 92.6]], 0.7), stroke([[-13.2, 90.4], [-10.4, 94]], 0.85), stroke([[-10.4, 89.6], [-13, 94.6]], 0.85)), LEAD],
+    [disc(-16, 81, 3.9, 5), G.skin], [union(disc(-16.6, 84.6, 5, 4), disc(-20.4, 80, 2, 5)), 0x5a2a26], [disc(-17, 84, 12, 13), G.gold],
+    // One hand raised to bless, the other held out over the kneeling man; a white robe that falls in two folds.
+    [disc(-6, 57, 3, 2.4), G.skin], [poly([[-22, 74], [-11, 74.6], [-10, 70], [-22, 69]]), G.wine], [poly([[-13, 70], [-6.6, 64], [-4.6, 59], [-8, 57], [-15, 62]]), G.blue],
+    [poly([[-19, 62], [-15.6, 62], [-13.4, 24], [-17.6, 22]]), G.stone], [poly([[-13, 57], [-9, 56], [-7, 26], [-11, 24]]), G.stone], [poly([[-26, 70], [-10, 71], [-9, 56], [-5.4, 22], [-25, 20]]), G.white], [poly([[-26, 19], [-5, 21], [-5, 8], [-26, 8]]), G.gold],
   ], B: [Flat, number][] = [
-    [union(stroke([[12.2, 55], [13.6, 55]], 0.9), disc(9.4, 40, 1, 5.4)), LEAD], [disc(12.6, 54, 3.6, 4.6), G.skin], [disc(14.6, 56.4, 4.6, 4), 0x3a2430], [disc(8.6, 40, 2.2, 5), G.skin],
-    [poly([[10, 48], [19, 49], [25, 40], [24, 27], [12, 28]]), G.red], [poly([[12, 27], [24, 27], [26, 8], [15, 8]]), G.red], [poly([[7, 27], [12, 27], [14, 8], [8, 8]]), G.blue],
-    [poly([[11, 78], [19, 78], [19, 88], [11, 88]]), G.gold], [poly([[7, 74], [23, 74], [23, 96], [18.4, 96], [18.4, 93], [12, 93], [12, 96], [7, 96]]), G.white],
+    [union(stroke([[12, 56], [13.4, 56]], 0.9), stroke([[11, 51.6], [12.4, 51.8]], 0.7)), LEAD], [disc(13, 55, 3.8, 4.8), G.skin], [union(disc(15.4, 57.4, 4.4, 4.2), disc(17.4, 53, 1.8, 3)), 0x3a2430],
+    // He kneels to the left with joined hands: sleeve, back, a deep fold from the hip, the skirt spread on the ground.
+    [hands(8, 41, -1), G.skin], [poly([[7.6, 40.6], [10, 36], [18, 39], [18, 45]]), 0xb02a28], [poly([[17, 34], [20, 33.6], [16.6, 10], [13, 10]]), G.wine], [poly([[22, 32], [24.4, 31], [25, 10], [22, 10]]), G.wine],
+    [poly([[11, 48.4], [18.4, 49], [24.6, 42], [25.6, 30], [27, 8], [7, 8], [8.4, 22], [11.6, 34]]), G.red],
+    [poly([[11, 78], [19, 78], [19, 88], [11, 88]]), G.gold], [poly([[7, 74], [23, 74], [23, 97], [19, 97], [19, 93], [17, 93], [17, 97], [13, 97], [13, 93], [11, 93], [11, 97], [7, 97]]), G.white],
   ];
   return (x, y) => {
-    if (Math.min(30 - Math.abs(x), y, 104 - y) < 1.4 || Math.abs(x) < 2.4 || Math.abs(y - 72) < 0.7) return LEAD;
+    if (Math.min(30 - Math.abs(x), y, 104 - y) < 1.4 || Math.abs(x) < 2 || (x > 0 && Math.abs(y - 72) < 0.7)) return LEAD;
     for (const [f, col] of x < 0 ? A : B) { const d = f(x, y); if (d < 0) return col; if (d < 0.9 && col !== LEAD) return LEAD; }
     return mosaic(x, y);
   };
@@ -351,15 +380,12 @@ export function stainedGlass(k: Kit, name: string, o: WindowOpts = {}): string {
  * curved triangle with three pentacles and a carved rose below it. Stone faces z = +4; the hollows are dark.
  */
 export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dark?: number; res?: number; /** Leave the frame of the great arch out. */ frame?: boolean } = {}): string {
-  const { stone: S = STONE.grey, dark = 0x2a2236, res = 1.4 } = o, great = poly(opening(150, 192, 'gothic', -20, 7)), lancet = poly(opening(63, 133, 'gothic', -20, 6));
+  const { stone: S = STONE.grey, dark = 0x2a2236, res = 1.1 } = o, great = poly(opening(150, 192, 'gothic', -20, 7)), lancet = poly(opening(63, 133, 'gothic', -20, 6));
   start(k, name, o);
   const bend = (a: P2, m: P2, b: P2, n = 9): P2[] => Array.from({ length: n }, (_, i) => { const t = i / n, u = 1 - t; return [a[0] * u * u + 2 * m[0] * u * t + b[0] * t * t, a[1] * u * u + 2 * m[1] * u * t + b[1] * t * t]; });
   const field = poly([...bend([-37, 137], [0, 125], [37, 137]), ...bend([37, 137], [28, 165], [0, 185]), ...bend([0, 185], [-28, 165], [-37, 137])]);
-  const rings = [[0, 163.4], [-14.6, 145.2], [14.6, 145.2]] as const, rose = put(bloom(6.6, 5, 0.3), 0, 118.6), low = poly([[-19, 127], [19, 127], [0, 99]]);
+  const rings = [[0, 163.4], [-14.6, 145.2], [14.6, 145.2]] as const, low = poly([[-19, 127], [19, 127], [0, 99]]);
   const inside = (x: number, y: number) => Math.min(field(x, y) + 3, low(x, y) + 1);
-  const lace = union(...rings.flatMap(([x, y]) => [((a: number, b: number) => Math.abs(Math.hypot(a - x, b - y) - 10) - 1.1) as Flat, star(x, y, 9.6, 1.25)]), (x, y) => Math.abs(Math.hypot(x, y - 147.6) - 3.4) - 0.7, stroke([[0, 144.4], [0, 150.8]], 0.9), stroke([[-3.2, 147.6], [3.2, 147.6]], 0.9),
-    stroke([[0, 144], [0, 134]], 1.4), stroke([[-23.6, 140.6], [-29, 139]], 1.4), stroke([[23.6, 140.6], [29, 139]], 1.4), stroke([[-9, 155], [-11, 154]], 1.6), stroke([[9, 155], [11, 154]], 1.6),
-    rose, stroke([[0, 112], [0, 103]], 1), ...[-1, 1].map((s) => put(disc(0, 0, 4, 1.5), s * 9, 122, 1, s * 24)));
   part(k, name, 'plate', res, (c) => {
     const body = (x: number, y: number) => Math.max(great(x, y), -lancet(x - 38.5, y), -lancet(x + 38.5, y), (Math.abs(x) < 40 ? 79 : 0) - y);
     c.shape([-76, 0, -5, 76, 193, 4], (x, y, z) => Math.max(body(x, y), Math.abs(z + 0.5) - 4.5), (x, y, z) => {
@@ -368,10 +394,15 @@ export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dar
     });
     c.cut(() => c.shape([-40, 96, 0, 40, 188, 5], (x, y, z) => Math.max(inside(x, y), -z), dark));
     c.tint(() => c.shape([-40, 96, -2, 40, 188, 1], (x, y, z) => Math.max(inside(x, y), z - 1, -2 - z), dark));
-    c.shape([-36, 98, -0.6, 36, 184, 2.8], (x, y, z) => Math.max(lace(x, y), inside(x, y) - 1, -0.6 - z, z - 2.8), (x, y) => (rose(x, y) < 0 && Math.hypot(x, y - 118.6) < 1.8 ? dark : S.top));
+    for (const [x, y] of rings) { ribbon(c, arc(x, y, 9.9, 9.9, 90, 450, 20), 2.3, 2.8, S.top); ribbon(c, [0, 2, 4, 1, 3, 0].map((i): P2 => [x + Math.sin(i * 1.25664) * 9.4, y + Math.cos(i * 1.25664) * 9.4]), 1.9, 2.6, S.top); }
+    ribbon(c, arc(0, 147.6, 3.3, 3.3, 90, 450, 10), 1.3, 2.9, S.top);
+    for (const [p, w] of [[[[0, 144.4], [0, 150.8]], 0.9], [[[-3.2, 147.6], [3.2, 147.6]], 0.9], [[[0, 144], [0, 132]], 1.6], [[[0, 113], [0, 101]], 1.1], ...[-1, 1].flatMap((s) => [[[[s * 23.6, 140.6], [s * 30, 138.6]], 1.4], [[[s * 8.6, 155.6], [s * 11.4, 153.4]], 2]])] as [P2[], number][]) ribbon(c, p, w, 2.2, S.top);
+    // The rose under them: five petals, a dark eye, two leaves.
+    for (let i = 0; i < 5; i++) { const t = i * 1.25664, P = (d: number, e: number): V3 => [Math.sin(t + e) * d, 118.6 + Math.cos(t + e) * d, 2.4]; kite(c, P(1.7, 0), P(5.4, 0.62), P(5.4, -0.62), P(6.6, 0), S.top); }
+    for (const s of [-1, 1]) kite(c, [s * 5, 120, 2], [s * 9.6, 120.4, 2], [s * 8.4, 123.4, 2], [s * 13.6, 124.6, 2], S.top);
   });
   column(k, `${name}.pier`, { parent: name, kind: 'cluster', h: 80, r: 5.4, stone: S });
-  if (o.frame !== false) arch(k, `${name}.arch`, { parent: name, w: 150, h: 192, rim: 11, d: 18, stone: S });
+  if (o.frame !== false) arch(k, `${name}.arch`, { parent: name, w: 150, h: 192, rim: 11, d: 18, stone: S, res: 0.6 });
   return name;
 }
 /** A flower of n petals. */
@@ -405,31 +436,6 @@ export function nave(k: Kit, name: string, o: NodeOpts & { w?: number; h?: numbe
 // ================================================================= cloth between pillars
 export interface ClothOpts extends NodeOpts { w?: number; h?: number; /** How far the middle of the top edge hangs down. */ sag?: number; /** Cloth moves in the air by this much, for about twice the triangles; 0 = still. */ sway?: number; res?: number }
 const swaying = (h: number, sway: number, z = 1): NodeOpts => (sway ? { wave: { from: [0, h, 0], along: [0, -h, 0], amp: [sway * 0.3, 0, sway * z], cycles: 1, waves: 0.8 } } : {});
-/** The veil of the High Priestess (major-02): palms and split pomegranates on dark leaves. Hangs from y = h to 0, top edge a shallow swag. */
-export function veil(k: Kit, name: string, o: ClothOpts = {}): string {
-  const { w = 58, h = 146, sag = 4, sway = 0, res = 1.2 } = o, ground = 0x37304e, pale = 0x857a98, green = 0x5c9a58, leaf = 0x3d7050, gold = 0xf4d35c, red = 0xb52a30, deep = 0x5e1a2a;
-  const fruit = (x: number, y: number, s: number, a: number): ((X: number, Y: number) => number) => {
-    const F = (f: Flat) => put(f, x, y, s, a), skin = F(union(disc(0, 0, 8.2, 7.6), poly([[-3, 6.6], [-3.6, 11], [-1.2, 9], [0, 11.6], [1.2, 9], [3.6, 11], [3, 6.6]]))), flesh = F(poly([[0, 6.6], [3.6, 2.6], [4.4, -1.6], [2.4, -5.2], [-2.4, -5.2], [-4.4, -1.6], [-3.6, 2.6]]));
-    const seeds = F((X, Y) => { const v = Math.floor(Y / 2.3), u = X / 2.4 + (v & 1) * 0.5; return Math.hypot((u - Math.floor(u) - 0.5) * 2.4, Y - (v + 0.5) * 2.3) - 0.95; });
-    return (X, Y) => { const d = skin(X, Y); if (d > 0.9) return -1; if (d > 0) return ground; const e = flesh(X, Y); return e < -0.7 ? (seeds(X, Y) < 0 ? red : deep) : e < 0 ? deep : gold; };
-  };
-  const palm = (x: number, y: number, s: number): ((X: number, Y: number) => number) => {
-    const fr = union(...[-1, 1].flatMap((q) => [[-30, 11.6], [4, 12.4], [38, 11], [68, 9]].map(([a, l]) => put(poly([[0, -1.6], [l * 0.5, -2.2], [l, -3], [l * 0.6, 1.9], [0, 1.6]]), x, y, s, q > 0 ? a : -a, q)))), stem = stroke([[x, y - 1], [x, y - 17 * s]], 2.8 * s), bud = put(disc(0, 4, 1.7, 6), x, y, s);
-    return (X, Y) => (bud(X, Y) < 0 ? gold : fr(X, Y) < 0 ? green : stem(X, Y) < 0 ? (((Y % 3) + 3) % 3 < 1 ? gold : leaf) : -1);
-  };
-  const things = [fruit(0, h - 24, 1.25, 0), ...[-1, 1].flatMap((s) => [palm(s * 17.6, h - 21, 1.1), fruit(s * 19, h - 53, 1.16, s * -14), palm(s * 16.4, h - 74, 1.15), fruit(s * 19, h - 107, 1.16, s * -14), palm(s * 16.4, h - 127, 1.05)]), fruit(0, h - 90, 1.16, 0)];
-  const paint = (x: number, y: number) => {
-    if (w / 2 - Math.abs(x) < 1.3) return 0x6cb4d6;
-    for (const f of things) { const c = f(x, y); if (c >= 0) return c; }
-    // Leaves in the ground, two by two.
-    const j = Math.floor(y / 6.4), q = x / 7.4 + (j & 1) * 0.5, i = Math.floor(q), a = (hash(i, j, 5) * 70 + (i & 1 ? 100 : 10)) / 57.3, X = (q - i - 0.5) * 7.4, Y = y - (j + 0.5) * 6.4;
-    return ((X * Math.cos(a) + Y * Math.sin(a)) / 2.8) ** 2 + ((Y * Math.cos(a) - X * Math.sin(a)) / 1.1) ** 2 < 1 ? pale : ground;
-  };
-  start(k, name, o);
-  const top = (x: number) => h - sag * (1 - (2 * x / w) ** 2);
-  part(k, name, 'cloth', res, (c) => c.sheet((u, v) => { const x = (u - 0.5) * w; return [x, top(x) * (1 - v), 1.6 * Math.cos(u * 12.566)]; }, 1.1, (u, v) => { const x = (u - 0.5) * w, y = top(x) * (1 - v); return top(x) - y < 1.4 ? 0x6cb4d6 : paint(x, y); }), { turn: 0.02, ...swaying(h, sway) });
-  return name;
-}
 /** The hanging behind Justice (major-11): heavy cloth slung from two corners, its folds falling from them. Top corners at y = h, foot at 0. */
 export function hanging(k: Kit, name: string, o: ClothOpts & { color?: number; folds?: number } = {}): string {
   const { w = 84, h = 168, sag = 26, sway = 0, color = 0x9c3350, folds = 4, res = 0.8 } = o, deep = mix(color, 0x2e1238, 0.42), top = (a: number) => h - sag * (1 - a * a);
@@ -519,7 +525,6 @@ const room = (sky: number, land: number | ((x: number, z: number) => number), si
 }, audio: { layers: [] } });
 const P = { parent: 'card' };
 export const columns = room(0x9fd0e2, 0xe2c25a, 1.6, (k) => {
-  column(k, 'b', { ...P, kind: 'lotus', stone: STONE.black, letter: 'B', at: [-140, 0, 0] }); column(k, 'j', { ...P, kind: 'lotus', stone: STONE.white, letter: 'J', at: [-86, 0, 0] });
   column(k, 'c', { ...P, kind: 'cushion', at: [-28, 0, 0] }); column(k, 'p', { ...P, kind: 'pier', at: [22, 0, 0], cap: 180 }); column(k, 'k', { ...P, kind: 'cluster', at: [54, 0, 0] });
   column(k, 'f', { ...P, kind: 'fluted', at: [90, 0, 0], stone: STONE.white }); column(k, 'o', { ...P, at: [130, 0, 0], stone: STONE.clay });
 });
@@ -531,17 +536,9 @@ export const stones = room(0x9fd0e2, checkers(0xe8dcd2, 0x4a3f5c, 26, 45), 1.4, 
 });
 export const glass = room(0x3a3450, 0x4a4258, 1.7, (k) => { stainedGlass(k, 'a', { ...P, at: [-50, 26, 0], stone: STONE.rose }); stainedGlass(k, 'b', { ...P, at: [50, 26, 0], kind: 'saint' }); });
 export const mason = room(0x3a3450, 0x8a7a80, 1.3, (k) => { tracery(k, 't', { ...P }); wall(k, 'w', { ...P, w: 220, h: 210, at: [0, 0, -2], hole: poly(opening(150, 192)), joints: 0.45 }); nave(k, 'n', { ...P, at: [0, 0, -24], w: 130 }); });
-export const cloths = room(0x9fd0e2, 0xe2c25a, 1.5, (k) => {
-  veil(k, 'v', { ...P, at: [-66, 0, 0] }); column(k, 'b', { ...P, kind: 'lotus', stone: STONE.black, letter: 'B', at: [-106, 0, 8] }); column(k, 'j', { ...P, kind: 'lotus', stone: STONE.white, letter: 'J', at: [-26, 0, 8] });
-  hanging(k, 'h', { ...P, at: [72, 0, 0] }); for (const x of [22, 122]) column(k, `p${x}`, { ...P, kind: 'pier', at: [x, 0, 8] });
-});
 export const garden = room(0xd8cec8, 0x7fae58, 1.7, (k) => { hedgeGate(k, 'g', { ...P }); });
 export const castleWall = room(0xb8d8e2, 0xcfc4c2, 2, (k) => { parapet(k, 'w', { ...P }); });
-/** Three cards' worth of building, to judge the parts together. */
-export const asMajor02 = room(0x6cb8dc, 0xe8c84c, 1.9, (k) => {
-  for (const [q, s, S] of [['B', -1, STONE.black], ['J', 1, STONE.white]] as const) column(k, q, { ...P, kind: 'lotus', stone: S, letter: q, h: 172, r: 8.6, at: [s * 45, 0, 4] });
-  veil(k, 'v', { ...P, at: [0, 0, -14], w: 68, h: 160 }); bench(k, 's', { ...P, kind: 'block', at: [0, 0, 18] });
-});
+/** Two cards' worth of building, to judge the parts together. */
 export const asMajor05 = room(0xcfc6c6, 0x9a8c92, 1.7, (k) => {
   for (const s of [-1, 1]) column(k, `c${s}`, { ...P, kind: 'cushion', at: [s * 54, 0, -4], cap: 140, h: 210 });
   steps(k, 's', { ...P, at: [0, 0, 76], n: 3, w: 150, landing: 90, carpet: { w: 54, color: 0xb8322e, edge: 0xf0c24a } });

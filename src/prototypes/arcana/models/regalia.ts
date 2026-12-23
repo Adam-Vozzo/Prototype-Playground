@@ -1,5 +1,5 @@
 /**
- * REGALIA: the four suits, the hand from the cloud, and what people wear on their heads, hold or hang up.
+ * REGALIA: the four suits and the hand from the cloud. Crowns and wreaths are in crowns.ts; sceptres, scales, flags, trumpet … in trappings.ts.
  *
  * Every builder takes (k, name, options), returns the name, and accepts the usual `at rot scale parent group ink shade pop`.
  * Units as everywhere: a person is 120 tall. What is held has its ORIGIN IN THE FIST AND ITS AXIS ALONG +y, face to +z, so it drops
@@ -20,12 +20,18 @@
  *   cloudHand the aces' great hand, wrist → fingertip ~140 at scale 1 (aces 1; cups-04 about 0.24 with a skin colour). Always a right hand.
  *             pose 'grip' (origin = axis of a shaft up +y, best radius 7.6 / scale; thumb 'up' for the wand, 'over' for the sword) ·
  *             'palm' (origin = where a cup's foot stands) · 'offer' (origin = where the rim of an r 50 coin rests; use pentacle hold 'rim').
- *             from 'left' | 'right' = side its arm comes from. The cuff ends ~100 units out from the origin: bury it in the cloud. ~7k.
+ *             from 'left' | 'right' = side its arm comes from. The arm ends ~100 units out from the origin: bury it in the cloud
+ *             (`cuff: true` puts a white cuff on it). ~7k.
  *             Light round it: parts `.rays0 .rays1`, call `radiate(r, name, t)` every frame, or rays: false.
+ *   aceCloud  the cloud it comes out of, billow by billow from the scan: aceCloud(k, 'c', [[x, y, r, z, turns, from], …])
+ * JEWELLER'S TOOLS (for things of your own that must match)
+ *   gem       lathe with flat facets, `face4` one facet, `stroke` a drawn line, `blade` a leaf; inside `polish(() => …)` gold flashes toward the sun
+ *             and goes amber away from it. Use `polish`, not `c.metal`, for gold: metal turns olive in the shade.
  */
 import type { Clay, P2, V3 } from '../engine/clay';
 import { hash, mix } from '../engine/color';
 import { defineScene, held, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
+import { stroke as brush } from './nature';
 
 /** Metals and marks every emblem shares. GOLD is the deck's yellow; BRONZE is the line drawn on it. */
 export const GOLD = 0xf4c540, BRONZE = 0x6e3522, STEEL = 0xc4d2dc, WOOD = 0xb84f2d, LEAF = 0x63a040;
@@ -57,7 +63,7 @@ export const face4 = (c: Clay, A: V3, B: V3, C: V3, D: V3, col: number, out: V3 
   // Gold: a facet that can flash is metal; the others are lacquer that turns amber where it looks away from the sun.
   const M = (c as unknown as { M: ArrayLike<number> | null }).M ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], w = [0, 1, 2].map((r) => M[r * 4] * n[0] + M[r * 4 + 1] * n[1] + M[r * 4 + 2] * n[2]);
   const sun = ((back ? -1 : 1) * (w[0] * SUN[0] + w[1] * SUN[1] + w[2] * SUN[2])) / (Math.hypot(...w) || 1);
-  if (sun > 0.62) c.metal(() => draw(col)); else draw(sun < 0.06 ? mix(col, 0xf08418, 0.42) : col);
+  if (sun > 0.78) c.metal(() => draw(col)); else draw(sun < -0.2 ? mix(col, 0xf08418, 0.42) : col);
 };
 export const ringAt = (rings: Rings, sides: number, spin: number) => (i: number, j: number): V3 => { const [y, a, b = a, dx = 0, dz = 0, w = 0] = rings[j], t = ((spin + w) / 180 - (i * 2) / sides) * Math.PI; return [dx + Math.cos(t) * a, y, dz + Math.sin(t) * b]; };
 /**
@@ -94,7 +100,7 @@ export interface WandOpts extends NodeOpts {
   wood?: number; leaf?: number; res?: number;
 }
 /** One pointed leaf from the origin along +y, raised on its midrib: a light half and a dark half. Faces +z. */
-function blade(c: Clay, l: number, col: number, w = 0.36): void {
+export function blade(c: Clay, l: number, col: number, w = 0.36): void {
   const dark = mix(col, 0x1f4a3a, 0.45), rib: V3[] = [[0, 0, 0], [0, l * 0.34, l * 0.1], [0, l * 0.68, l * 0.07], [0, l, -l * 0.1]], half = [0.05, 0.96, 0.72, 0];
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const e = (j: number): V3 => [s * half[j] * w * l, rib[j][1] - (j === 1 ? l * 0.02 : 0), rib[j][2] - half[j] * w * l * 0.34]; face4(c, rib[i], e(i), rib[i + 1], e(i + 1), s < 0 ? col : dark); }
 }
@@ -242,6 +248,8 @@ export function pentacle(k: Kit, n: string, o: CoinOpts = {}): string {
       for (const s of [1, -1]) gem(c, big ? [[s * (t - b), r], [s * t, r - b], [s * t, step], [s * f, step - (t - f)], [s * f, 0]] : [[s * (t - b), r], [s * t, r - b], [s * t, 0]], sides, gold);
     }));
     c.mirrorZ(() => {
+      // The ring drawn inside the rim.
+      if (big) for (let i = 0; i < sides; i++) { const e = (q: number, u: number): V3 => { const a = (q * 2 * Math.PI) / sides; return [Math.cos(a) * u, Math.sin(a) * u, t + 0.22]; }, g = Math.max(0.45, r * 0.018); face4(c, e(i, step + g), e(i + 1, step + g), e(i, step), e(i + 1, step), line); }
       // Points and inner corners of the star; `in` = its outline moved inward by the width of the line.
       const P = turn(10, R, 90, R * 0.382), Q = turn(10, R - w / Math.sin(Math.PI / 10), 90, R * 0.382 - w / Math.sin(Math.PI * 0.3)), V = R * 0.382 - w / Math.cos(Math.PI / 5), z = f + 0.15;
       for (let i = 0; i < 10; i += 2) face4(c, [0, 0, z - 0.06], [...P[(i + 9) % 10], z - 0.06], [...P[i + 1], z - 0.06], [...P[i], z - 0.06], light);
@@ -259,6 +267,8 @@ export interface SwordOpts extends NodeOpts {
    */
   kind?: 'arming' | 'plain' | 'ace' | 'great' | 'justice';
   size?: number; steel?: number; gold?: number; grip?: number; res?: number;
+  /** Length of the blade before `size`. Default 76 (great 100, justice 82). */
+  long?: number;
 }
 /** Height of the guard, blade [from, length, half width at the hilt and near the tip, half thickness], guard [half length, half height in the middle and at the ends], grip [length below the guard, radius], pommel radius. */
 const SWORDS = {
@@ -269,9 +279,9 @@ const SWORDS = {
 } as const;
 /** A sword. The grip is at the origin, the blade rises along +y, its flat to +z. ~96 units long at size 1. */
 export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
-  const { kind = 'arming', size = 1, res = kind === 'arming' ? 1.6 : 2, ...rest } = o;
+  const { kind = 'arming', size = 1, long, res = kind === 'arming' ? 1.6 : 2, ...rest } = o;
   if (kind !== 'arming') {
-    const { steel = 0x8cc0d6, gold = GOLD, grip = kind === 'justice' ? 0x6a2638 : 0x35415f, ...node } = rest, d = SWORDS[kind], [y0, L, w0, w1, th] = d.blade, [gx, g0, g1]: readonly number[] = d.guard, [hl, hr] = d.hilt, white = mix(steel, 0xf4f8f6, 0.82), fit = kind === 'justice' ? gold : steel;
+    const { steel = 0x8cc0d6, gold = GOLD, grip = kind === 'justice' ? 0x6a2638 : 0x35415f, ...node } = rest, d = SWORDS[kind], [y0, , w0, w1, th] = d.blade, L = long ?? d.blade[1], [gx, g0, g1]: readonly number[] = d.guard, [hl, hr] = d.hilt, white = mix(steel, 0xf4f8f6, 0.82), fit = kind === 'justice' ? gold : steel;
     const p: number = d.pommel, knob = (c: Clay) => c.at([0, d.at - hl - p * 0.8, 0], 0, () => gem(c, [[-p, 0], [-p, p * 0.45], [-p * 0.45, p], [p * 0.45, p], [p, p * 0.45]], 8, kind === 'justice' ? gold : (i) => (i === 5 ? white : steel), 22.5));
     // The hand closes under the guard.
     k.clay(name, { turn: -0.15, ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
@@ -283,7 +293,8 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
           face4(c, A[0], A[1], B[0], B[1], col); face4(c, B[0], B[1], C[0], C[1], col);
         }
         // Collar, guard, pommel.
-        if (kind !== 'justice') { const u = kind === 'ace' ? 1.35 : 1, a = [[guard, w0 * 1.75, 2.2], [y0 + 3.2 * u, w0 * 1.3, 1.8], [y0 + 3.2 * u, w0 * 1.5, 2.0], [y0 + 4.2 * u, w0 * 1.5, 2.0], [y0 + 4.2 * u, 0, 0]].map(([y, a, b]) => [y, a / 0.924, b / 0.924]); gem(c, a, 8, (i, j) => (j === 2 || i === 6 ? white : steel), 22.5); }
+        if (kind === 'plain') gem(c, [[guard, w0 * 1.86, 2.5], [y0 + 0.9, w0 * 1.8, 2.4], [y0 + 4, w0 * 1.6, 2.2], [y0 + 5, w0 * 1.6, 2.2], [y0 + 5, 0, 0]], 8, (_i, j) => (j === 0 || j === 2 ? mix(steel, 0x16304a, 0.5) : steel), 22.5);
+        else if (kind !== 'justice') { const u = kind === 'ace' ? 1.35 : 1, a = [[guard, w0 * 1.75, 2.2], [y0 + 3.2 * u, w0 * 1.3, 1.8], [y0 + 3.2 * u, w0 * 1.5, 2.0], [y0 + 4.2 * u, w0 * 1.5, 2.0], [y0 + 4.2 * u, 0, 0]].map(([y, a, b]) => [y, a / 0.924, b / 0.924]); gem(c, a, 8, (i, j) => (j === 2 || i === 6 ? white : steel), 22.5); }
         const bar = [[-gx, 0], [-gx, g1], [-gx * 0.45, g0 * 1.05], [0, g0], [gx * 0.45, g0 * 1.05], [gx, g1], [gx, 0]].map(([x, h]) => [x, h * 1.414, h ? (kind === 'ace' ? 2.4 : 1.9) * 1.414 : 0]);
         c.at([0, guard, 0], [0, 0, -90], () => gem(c, bar, 4, fit, 45));
         if (kind === 'justice') c.mirror(() => { for (const [x, y] of [[gx + 1.6, 0], [gx, 1.9], [gx, -1.9]]) c.at([x, guard + y, 0], [90, 0, 0], () => gem(c, [[-1.2, 0], [-1.2, 1.2], [0, 1.7], [1.2, 1.2], [1.2, 0]], 8, gold, 22.5)); });
@@ -298,7 +309,7 @@ export function sword(k: Kit, name: string, o: SwordOpts = {}): string {
   }
   const { steel = STEEL, gold = 0xe0b24a, grip = 0x3a2230, ...node } = rest;
   return k.clay(name, { ...node, res }, (c) => c.at([0, 0, 0], 0, () => {
-    const L = 76, y0 = 8;
+    const L = long ?? 76, y0 = 8;
     c.metal(() => {
       // Diamond section with a fuller two thirds of the way up.
       c.shape([-3.1, y0, -1, 3.1, y0 + L, 1], (x, y, z) => {
@@ -459,6 +470,28 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
 }
 /** The light round the hand: call every frame. `beats` changes per loop, about one a second. */
 export function radiate(r: Rig, n: string, t: number, beats = 6): void { const f = Math.floor(t * beats) % 2; r.show(`${n}.rays0`, f === 0); r.show(`${n}.rays1`, f === 1); }
+
+/** One billow of a drawn cloud: [x, y, radius, z, whole turns of the curl drawn on it (− = the other way round, 0 = only a line along its rim), degrees where that line leaves the rim]. */
+export type Billow = readonly [x: number, y: number, r: number, z: number, turns?: number, from?: number];
+/**
+ * The cloud an ace's hand comes out of, traced billow by billow from the scan. Same make as the clouds in nature.ts (flat boards with
+ * round rims, light above, shade gathered below), but every billow and every curl is where Smith put it. `colors` = [body, shade, lines].
+ */
+export function aceCloud(k: Kit, n: string, billows: readonly Billow[], o: NodeOpts & { colors?: readonly [number, number, number]; res?: number; thick?: number } = {}): string {
+  const { colors: [lit, dim, dark] = [0xb9aaad, 0x93848f, 0x43364a], res = 1, thick = 15, ...node } = o, line = 1.35 / res, round = 0.8 / res;
+  const curls = billows.map(([x, y, r, , turns = 1, from = -30]) => {
+    const T = Math.abs(turns), s = Math.sign(turns), pts = Array.from({ length: 25 }, (_, i): P2 => { const t = i / 24, a = (from / 180) * Math.PI + s * t * (T || 0.24) * 6.2832, R = T ? r * (0.97 - 0.84 * t ** 0.75) : r * 0.8, slip = T ? 0.16 * r * t : 0; return [x + Math.cos(a) * R + slip, y + Math.sin(a) * R - slip]; });
+    return brush(pts, T ? [line * 0.8, line * 1.5, line * 0.8] : [line * 0.7, line * 1.4, line * 0.5]);
+  });
+  return k.clay(n, { shade: 0.5, turn: -1, ink: 'soft', shadow: false, ...node, res, soft: 1, back: false }, (c) => billows.forEach(([x, y, r, z], i) => {
+    const over = billows.filter((b) => b[3] > z + 0.5 && Math.hypot(b[0] - x, b[1] - y) < b[2] + r), cast = Math.max(2.4, r * 0.1);
+    c.shape([x - r, y - r, z - thick, x + r, y + r, z], (X, Y, Z) => { const q = Math.hypot(X - x, Y - y) - r + round, e = Math.abs(Z - z + thick / 2) - thick / 2 + round; return (q > 0 && e > 0 ? Math.hypot(q, e) : Math.max(q, e)) - round; }, (X, Y, Z) => {
+      const shade = Math.hypot(X - x + 0.17 * r, Y - y - 0.24 * r) > r;
+      if (Z < z - round * 1.4) return X - x + (y - Y) * 1.2 > r * 0.5 ? dim : lit;
+      return curls[i](X, Y) ? dark : shade || over.some((b) => Math.hypot(X - b[0] - cast * 0.5, Y - b[1] + cast) < b[2]) ? dim : lit;
+    });
+  }));
+}
 
 // ================================================================= studio
 /** The pale field of the aces, lit like the Knight. */

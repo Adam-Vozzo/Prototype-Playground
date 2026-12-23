@@ -178,6 +178,14 @@ export interface SceneData {
 
 /** Eye distance (units) the card window is composed for. The window is 208 wide at z = 0. */
 export const CARD_EYE = 760;
+/**
+ * The scene point at depth z that shows at (x, y) of the printed picture: measure the scan, then place things at any depth.
+ * `h` = height of the picture (366 numbered minors, 341 cards with a title), `tilt` = what the scene gives `k.tilt`.
+ */
+export const onCard = (x: number, y: number, z: number, h = 366, tilt = 0): V3 => {
+  const a = (tilt * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), d = y - h / 2, Y = (d * (1 - (z * c) / CARD_EYE) + z * s) / (c + (d * s) / CARD_EYE);
+  return [(x * (CARD_EYE - Y * s - z * c)) / CARD_EYE, Y + h / 2, z];
+};
 
 export class Kit {
   readonly data: SceneData = {

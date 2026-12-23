@@ -50,9 +50,9 @@ const go = (p: P2, a: number, l: number): P2 => [p[0] + Math.cos(a * RAD) * l, p
 const VANE = [[0, 0.55, 0.6], [0.3, 0.86, 0.9], [0.62, 1, 1], [0.82, 0.96, 0.82], [0.93, 0.66, 0.36], [1, 0.12, -0.02]];
 /** Across it: the two edges, where the line is drawn, and the ridge of the quill. */
 const ACROSS = [-1, -0.8, 0, 0.8, 1];
-interface Feather { p: P2; a: number; l: number; w: number; z: number; tone: number; line: number; bend?: number; tilt?: number }
-/** s = 1 left wing (+x), −1 right. */
-function feather(c: Clay, s: 1 | -1, f: Feather): void {
+export interface Feather { p: P2; a: number; l: number; w: number; z: number; tone: number; line: number; bend?: number; tilt?: number }
+/** One feather, for wings and tails of every bird. s = 1 left wing (+x), −1 right. */
+export function feather(c: Clay, s: 1 | -1, f: Feather): void {
   const nv = VANE.length - 1, bend = f.bend ?? 0, tilt = f.tilt ?? 1.3;
   const surf = (u: number, v: number): V3 => {
     const i = Math.min(nv - 1, Math.floor(v * nv)), t = v * nv - i, q = VANE[i].map((n, k) => lerp(n, VANE[i + 1][k], t)), j = Math.min(3, Math.floor(u * 4)), a = lerp(ACROSS[j], ACROSS[j + 1], u * 4 - j);

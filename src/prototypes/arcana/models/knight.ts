@@ -19,6 +19,8 @@ export interface Plate {
   /** Sleeve on the rein arm. */
   sleeve?: number;
   skin?: number;
+  /** Rein hand. */
+  glove?: number;
 }
 type Look = Required<Plate>;
 const DARK = 0x2b2f42;
@@ -130,8 +132,14 @@ export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; sc
   sword?: number;
   /** Beats per loop that cape and plume move to. */
   beats?: number;
-  group?: string; capeAlong?: V3 } & Plate = {}): void {
-  const p: Look = { steel: 0x9fc0d2, cloth: 0xb8323a, charge: 0x8fb0bc, cape: 0xb02a3a, lining: 0x7e1e34, plume: 0xdc3c30, sleeve: 0xd2482f, skin: 0xe09a5e, ...o };
+  group?: string; capeAlong?: V3;
+  /** Length of the plume, and how it is set: x < 0 lets it hang. */
+  plumeLen?: number; plumeRot?: V3;
+  /** Leave these out. */
+  without?: readonly ('sword' | 'cape' | 'plume')[];
+  /** Another face inside the helm: nose toward +z, base of the skull at the origin. */
+  face?: (c: Clay) => void } & Plate = {}): void {
+  const p: Look = { steel: 0x9fc0d2, cloth: 0xb8323a, charge: 0x8fb0bc, cape: 0xb02a3a, lining: 0x7e1e34, plume: 0xdc3c30, sleeve: 0xd2482f, skin: 0xe09a5e, glove: DARK, ...o }, has = (x: 'sword' | 'cape' | 'plume') => !o.without?.includes(x);
   const g = o.group ?? n, part = (joint: string, res: number, draw: (c: Clay) => void, x: object = {}) => k.clay(`${n}.${joint}.s`, { parent: `${n}.${joint}`, group: g, res, soft: 0.5, ...x }, draw);
   skeleton(k, n, pose, { at: o.at, rot: o.rot, scale: o.scale, parent: o.parent, seated: o.seated, group: g });
   part('body', 1.7, (c) => torso(c, p));
@@ -139,7 +147,7 @@ export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; sc
   k.pivot(`${n}.skull`, { parent: `${n}.head`, at: [0, 1.4, 1], scale: 0.88 });
   const top = { parent: `${n}.skull`, group: `${g}.helm`, res: 1.7, soft: 0.5 };
   // Two faces: jaw set, and the battle cry. `cry()` switches them.
-  for (const f of ['face', 'cry']) k.clay(`${n}.${f}`, { ...top, group: g, res: 2.6 }, (c) => face(c, p.skin, f === 'cry'));
+  for (const f of o.face ? ['face'] : ['face', 'cry']) k.clay(`${n}.${f}`, { ...top, group: g, res: 2.6 }, (c) => (o.face ? o.face(c) : face(c, p.skin, f === 'cry')));
   k.clay(`${n}.helm`, top, (c) => helm(c, p));
   k.clay(`${n}.visor`, { ...top, at: [0, 11.6, 0] }, (c) => visor(c, p));
   for (const [s, x] of [['L', 1], ['R', -1]] as const) {
@@ -150,10 +158,11 @@ export function knight(k: Kit, n: string, pose: Pose, o: { at?: V3; rot?: V3; sc
     part(`foot${s}`, 1.6, (c) => shoe(c, p));
   }
   part('handR', 1.8, (c) => fist(c, -1, p.skin));
-  part('handL', 1.8, (c) => fist(c, 1, DARK));
-  k.pivot(`${n}.sword`, { parent: `${n}.handR`, at: [0, -4.6, 0], rot: [90, 0, 0] });
-  sword(k, `${n}.blade`, { parent: `${n}.sword`, rot: [0, 90, 0], group: `${g}.sword`, size: o.sword ?? 1, pop: true });
-  k.clay(`${n}.plume`, { parent: `${n}.skull`, at: [0, 20, -5.4], rot: [9, 0, 0], group: `${g}.plume`, res: 0.6, turn: -0.2, wave: { from: [0, 0, 0], along: [0, 10, -58], amp: [3, 7, 0], cycles: o.beats ?? 3, waves: 0.8 } }, (c) => feather(c, 56, 7, p.plume));
+  part('handL', 1.8, (c) => fist(c, 1, p.glove));
+  if (has('sword')) { k.pivot(`${n}.sword`, { parent: `${n}.handR`, at: [0, -4.6, 0], rot: [90, 0, 0] });
+  sword(k, `${n}.blade`, { parent: `${n}.sword`, rot: [0, 90, 0], group: `${g}.sword`, size: o.sword ?? 1, pop: true }); }
+  if (has('plume')) k.clay(`${n}.plume`, { parent: `${n}.skull`, at: [0, 20, -5.4], rot: o.plumeRot ?? [9, 0, 0], group: `${g}.plume`, res: 0.6, turn: -0.2, wave: { from: [0, 0, 0], along: [0, 10, -58], amp: [3, 7, 0], cycles: o.beats ?? 3, waves: 0.8 } }, (c) => feather(c, o.plumeLen ?? 56, 7, p.plume));
+  if (!has('cape')) return;
   // The cape: rolled round the neck, then flying.
   k.clay(`${n}.scarf`, { parent: `${n}.body`, group: `${g}.cape`, res: 1.4, soft: 0.5, turn: 0.25 }, (c) => c.soft(0.8, () => {
     c.plate([[27.5, 10.4, 8.6, 0, 0.4], [30.5, 10.8, 9.4, 0, 0.4], [32.6, 8.4, 7.8, 0, 0]], p.cape, { n: 7 });

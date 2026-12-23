@@ -7,21 +7,17 @@
  */
 import { curve, facet, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
-import { defineScene, held, keys, wave } from '../../engine/kit';
+import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { birds, cloud, flapBirds, tuft } from '../../models/nature';
-import { joints, person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
+import { offer, person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
 import { pentacle } from '../../models/regalia';
 
-const LOOP = 10, DRAWINGS = 80, H = 341, LEAN = 3, RAD = Math.PI / 180;
+const LOOP = 10, DRAWINGS = 80, H = 341, LEAN = 3;
 const RED = 0xc9302c, GREEN = 0x5d9862, TAN = 0xd0955a, HAIR = 0x33262f;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-/** The point at depth z that shows at (X, Y) of the printed picture. */
-const at = (X: number, Y: number, z: number): V3 => {
-  const c = Math.cos(LEAN * RAD), s = Math.sin(LEAN * RAD), d = Y - H / 2, dy = (d * (1 - (z * c) / 760) + z * s) / (c + (d * s) / 760);
-  return [(X * (760 - dy * s - z * c)) / 760, dy + H / 2, z];
-};
+const at = (x: number, y: number, z: number) => onCard(x, y, z, H, LEAN);
 const line = (p: readonly (readonly [number, number])[], x: number) => { let i = 0; while (i < p.length - 2 && x > p[i + 1][0]) i++; const [a, b] = [p[i], p[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
 
 // ---- the country: the meadow he stands on falls away to the right, and lets the plough land and the mountain be seen
@@ -37,20 +33,6 @@ const far = (x: number, z: number) => { const X = (x * 760) / (760 + 700), d = c
 
 // ---- the page
 const PLACE: Place = { at: [-10, FLOOR, 0], rot: [0, 14, 0], scale: 2.35 };
-/** Solve an arm for a flat hand under something: the way its fingers point and the way its palm looks, in scene directions. */
-const offer = (p: Pose, limb: 'handL' | 'handR', to: V3, fingers: V3, up: V3, bend: V3, place = PLACE): Pose => {
-  const s = limb === 'handL' ? -1 : 1, l = Math.hypot(...fingers), y = fingers.map((v) => -v / l), d = up[0] * y[0] + up[1] * y[1] + up[2] * y[2], x = up.map((v, i) => (v - y[i] * d) * s), n = Math.hypot(...x);
-  for (let i = 0; i < 3; i++) x[i] /= n;
-  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], q = -(place.rot?.[1] ?? 0) * RAD;
-  // The same directions, seen from his own frame.
-  const W = [x, y, z].map(([a, b, c]) => [a * Math.cos(q) + c * Math.sin(q), b, c * Math.cos(q) - a * Math.sin(q)]);
-  for (let i = 0; i < 4; i++) {
-    p = reach(p, place, limb, to, { bend });
-    const F = joints(p, 0.92)[limb === 'handL' ? 'foreL' : 'foreR'], m = (r: number, c: number) => F[r] * W[c][0] + F[4 + r] * W[c][1] + F[8 + r] * W[c][2];
-    p = { ...p, [limb]: [Math.asin(Math.max(-1, Math.min(1, -m(1, 2)))) / RAD, Math.atan2(m(0, 2), m(2, 2)) / RAD, Math.atan2(m(1, 0), m(1, 1)) / RAD] };
-  }
-  return reach(p, place, limb, to, { bend });
-};
 const COIN = at(39, 281, 38), R = 19;
 /** lift = how far the hands go up after the coin; toe = up on his toes, 0…1; gaze = how far the head tips back. */
 const act = (lift: number, toe: number, gaze: number, breath: number): [Pose, Place] => {
@@ -59,8 +41,8 @@ const act = (lift: number, toe: number, gaze: number, breath: number): [Pose, Pl
   p = reach(p, place, 'footR', [-46, FLOOR + 13 + 11 * toe, 4], { bend: [-0.5, 0, 1] });
   p = reach(p, place, 'footL', [-4, FLOOR + 13 + 11 * toe, 2], { bend: [0.4, 0, 1] });
   // Two hands cupped under it, fingers up: we see the back of the near one and the palm of the far one.
-  p = offer(p, 'handR', [x - 7, Y, z + 8], [0.8, 0.62, -0.06], [-0.45, 0.6, -0.65], [-0.15, -1, 0.1], place);
-  p = offer(p, 'handL', [x + 6, Y + 1, z - 9], [0.72, 0.7, 0.05], [-0.5, 0.65, 0.55], [0.15, -1, -0.1], place);
+  p = offer(p, place, 'handR', [x - 7, Y, z + 8], { fingers: [0.8, 0.62, -0.06], palm: [-0.45, 0.6, -0.65], bend: [-0.15, -1, 0.1] });
+  p = offer(p, place, 'handL', [x + 6, Y + 1, z - 9], { fingers: [0.72, 0.7, 0.05], palm: [-0.5, 0.65, 0.55], bend: [0.15, -1, -0.1] });
   return [{ ...p, footR: [6 + 20 * toe, -62, 0], footL: [4 + 20 * toe, 34, 0] }, place];
 };
 const [POSE] = act(0, 0, 0, 0);

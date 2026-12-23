@@ -5,6 +5,7 @@
  *   person(k, 'f', POSES.stand, { at, scale, sex: 'woman', skin, face: { mood: 'calm' },
  *     hair: { style: 'long', color: 0xe8b04a }, top: { color, sleeves: 'wide' }, skirt: { len: 60 }, cloak: { color, lining } })
  *   idle(r, 'f', t)                       breath, a slow turn of the head, a blink
+ *   look(r, 'f', -1)                      eyes to their right (−1), ahead (0), to their left (1); needs face: { gaze: true }, goes after idle
  *   reach(pose, place, 'handR', [x,y,z], { grip })   pose with that hand put exactly there (scene units); feet too
  *   level('f', pose, opts, 'handR')       { parent, at, rot } for something that stays upright in the hand (staff, cup, lantern)
  *   spot(pose, opts, 'handL', [0,-4.6,0]) where that is in the scene, to aim one hand or prop at another
@@ -12,36 +13,41 @@
  * Hang things on the joints: crowns and hats on `f.skull` (skull base at 0, crown at y 18, brow at z 6.3),
  * what they hold on `f.handR` / `f.handL` (fist closes round [0, −4.6, 0], shaft along z).
  * Heads and hair are carved from three outlines like a woodblock; cloth is a few stiff folds.
+ * `pleats` on a hanging skirt or a cloak: crisp tailor's pleats instead, each a broad face to the light and a narrow one turned away.
+ * A fist shows its knuckles: three short lines on the back of the hand.
  */
 import type { Clay, P2, Paint, V3 } from '../engine/clay';
 import { facet, poly } from '../engine/clay';
-import { mix } from '../engine/color';
+import { hash, mix } from '../engine/color';
 import { defineScene, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
 import { FORE, HIP, HIP_X, NECK, SHIN, SHOULDER, skeleton, SKIN, THIGH, UPPER, type Joint, type Pose } from './figure';
 
 export { SKIN } from './figure';
 export type { Pose } from './figure';
 export type Mood = 'calm' | 'stern' | 'sad' | 'glad' | 'cry' | 'sleep';
-export type HairStyle = 'none' | 'short' | 'bob' | 'long' | 'curls' | 'bun' | 'swept' | 'fringe';
+export type HairStyle = 'none' | 'short' | 'bob' | 'long' | 'curls' | 'bun' | 'swept' | 'fringe' | 'locks';
 export type BeardStyle = 'none' | 'short' | 'point' | 'long' | 'moustache';
 export type HandKind = 'fist' | 'open' | 'flat' | 'point' | 'bless' | 'palm';
 export type SleeveKind = 'none' | 'tight' | 'wide' | 'puff' | 'rolled';
-export type ShoeKind = 'bare' | 'shoe' | 'boot' | 'cuffed';
+export type ShoeKind = 'none' | 'bare' | 'shoe' | 'boot' | 'cuffed';
 export interface Look {
   sex?: 'man' | 'woman';
   /** A child is built smaller and rounder; an old person has a hollow face. */
   age?: 'child' | 'young' | 'grown' | 'old';
   skin?: number;
-  face?: { mood?: Mood; /** Brow colour; default follows the hair. */ brow?: number; lips?: number; /** Bolder marks for small figures; set from `scale` by itself. */ bold?: number };
-  hair?: { style: HairStyle; color: number };
+  face?: { mood?: Mood; /** Brow colour; default follows the hair. */ brow?: number; lips?: number; /** Bolder marks for small figures; set from `scale` by itself. */ bold?: number; /** Builds eyes that can look aside: then call `look` (or `idle` with `gaze`) in every tick. */ gaze?: boolean };
+  hair?: { style: HairStyle; color: number; /** `locks` only. How far they fall: 1 short (default), 2.4 on the shoulders. */ len?: number; /** `locks` only. Colour of every third lock. */ light?: number };
   beard?: { style: BeardStyle; color: number };
   /** Upper body. Leave out for bare skin. `paint` overrides the colour: part-space x, y, z of the joint it sits on. */
   top?: { color: number; sleeves?: SleeveKind; /** How far a wide sleeve hangs, 1 = to the hip. */ drop?: number; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint; /** Pattern on a wide sleeve: u round the arm, v from elbow to hem. */ sleevePaint?: (u: number, v: number) => number };
   /** From the waist down. `len` in units from the hip: 22 tunic, 40 knee, 60 floor. Seated figures get a lap. */
-  skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
+  skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; /** Crisp pleats all round (standing only): how many, 9–14 for a robe. */ pleats?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
+  /** `shoe: 'none'` leaves the feet out. Under a floor-length skirt (len ≥ 58) feet nobody asked a shoe for are small and turned down, so they stay inside it. */
   legs?: { color?: number; right?: number; shoe?: ShoeKind; shoeColor?: number; sole?: number };
   hands?: { L?: HandKind; R?: HandKind; color?: number };
-  cloak?: { color: number; lining?: number; len: number; /** Degrees left open in front. */ open?: number; flare?: number; trim?: number; collar?: number; folds?: number; /** Seated: half the width of the seat it falls over (default 19). */ seat?: number; sway?: V3; hem?: [number, number]; paint?: (u: number, v: number, side: 1 | -1) => number };
+  /** These forearms and hands get an outline of their own: for a hand before the face or the chest. */
+  apart?: readonly ('L' | 'R')[];
+  cloak?: { color: number; lining?: number; len: number; /** Degrees left open in front. */ open?: number; flare?: number; trim?: number; collar?: number; folds?: number; /** Crisp pleats: how many, 8–12 for a mantle. */ pleats?: number; /** Seated: half the width of the seat it falls over (default 19). */ seat?: number; sway?: V3; hem?: [number, number]; paint?: (u: number, v: number, side: 1 | -1) => number };
   /** Hood of the cloak: up over the head, or lying on the shoulders. */
   hood?: { color: number; lining?: number; up: boolean };
 }
@@ -100,8 +106,17 @@ function face(c: Clay, o: Look, mood: Mood): void {
   });
 }
 
+/** The same eyes looking aside, a thin shell over the painted ones: `to` = −1 their right, 1 their left. */
+function glance(c: Clay, o: Look, mood: Mood, to: 1 | -1): void {
+  const { sex = 'man', age = 'grown', skin = SKIN.fair } = o, S = sex === 'woman' || age === 'child' ? WOMAN : MAN, b = o.face?.bold ?? 1, open = mood === 'stern' ? 0.95 : 1.25, pale = mix(skin, 0xfff6ea, 0.72);
+  const side = poly(S.side), front = poly([[-2, 18.2], ...S.front, [-2, S.front[S.front.length - 1][1]]]), plan = poly([[-2, S.plan[0][1]], ...S.plan, [-2, -7.9]]);
+  const white = poly([[1.4, 9.0], [4.2, 9.0], [3.9, 9.1 - open], [1.7, 9.2 - open]]), lid = poly([[1.0, 8.5], [1.7, 9.4], [3.4, 9.65], [5.0, 8.8], [3.4, 9.65 - 0.72 * b], [1.8, 9.4 - 0.72 * b]]);
+  c.shape([-5.1, 7.4, 1.2, 5.1, 9.9, 7.4], (x, y, z) => { const a = Math.abs(x), on = Math.max(side(z, y), front(a, y), plan(a, z)); return Math.max(Math.min(white(a, y) - 0.25, lid(a, y)), on - 0.16, -on - 0.5) * 0.9; },
+    (x, y) => { const a = Math.abs(x); return lid(a, y) < 0 || Math.abs(a - 2.85 - to * Math.sign(x) * 0.7) < 0.66 ? INK : white(a, y) < 0.05 ? pale : skin; });
+}
+
 /** Hair. Big masses with a few drawn strands and a torn edge. */
-function hair(c: Clay, { style, color }: NonNullable<Look['hair']>, S: Skull): void {
+function hair(c: Clay, { style, color, len = 1, light }: NonNullable<Look['hair']>, S: Skull): void {
   if (style === 'none') return;
   const dark = mix(color, 0x3a1c30, 0.42), cap = (open: P2[], grow = 1.2) => {
     const O = poly(open), H = poly(S.side), F = poly([[-2, 18.2], ...S.front, [-2, -0.9]]), P = poly([[-2, 7.4], ...S.plan, [-2, -7.9]]);
@@ -146,6 +161,17 @@ function hair(c: Clay, { style, color }: NonNullable<Look['hair']>, S: Skull): v
         c.at([x, y, z], [a * 40, a * 57, 0], () => c.plate([[-1.9, 1.3, 1.3], [0, 2.6, 2.5], [1.9, 1.3, 1.3]], color, { n: 6 }));
       }
       break;
+    case 'locks': {
+      // Flat locks fallen every way from the crown, short over the brow.
+      const pale = light ?? mix(color, 0xf0c090, 0.2), fall = (len - 1) * 11;
+      c.ball(0, 10.7, -1.5, [6.2, 8.3, 7.3], color).ball(0, 15.3, 0.2, [6, 4.4, 7.3], color);
+      for (let i = 0; i < 17; i++) {
+        const a = i * 2.4 + 0.4, X = Math.sin(a), Z = Math.cos(a), brow = Z > 0.55, l = 0.85 + 0.23 * Math.sin(i * 1.7), low = brow ? 13 : 4 + 3 * Math.sin(i * 2.9) - fall, p: V3[] = [[X * 1.2, 18.4, -3 + Z * 1.4], [X * 4.8 + Z, 16.9, -1.6 + Z * 5.4], [X * 6.8 + Z * 1.5, 11.5, -1.5 + Z * 7.7]], tip: V3 = [(X * 7.2 + Z * 2.4) * l, low, (-1.5 + Z * 8.4) * l];
+        if (fall > 4 && !brow) p.push([X * 7.6 + Z, 5, -2 + Z * 7.6], [X * 7.8, (5 + low) / 2, -2 + Z * 7.4]);
+        c.tube([...p, tip], p.length > 3 ? [1.2, 2, 2.3, 2.5, 2.2, 0.3] : [1.2, 2.1, 2.3, 0.3], i % 3 ? color : pale, 0.6);
+      }
+      break;
+    }
     case 'bun':
       cap([[14, 14.8], [5, 14.6], [3.2, 12.2], [1.6, 8.6], [-1.4, 7], [-5, 4.6], [-5, -4], [14, -4]], 1.1);
       c.at([0, 11, -10], [70, 0, 0], () => c.plate([[-3, 2.4, 2.4], [0, 4.2, 4.2], [3, 2.2, 2.2]], color, { n: 7 }));
@@ -164,7 +190,7 @@ function beard(c: Clay, { style, color }: NonNullable<Look['beard']>): void {
 }
 
 /** A hand in planes, origin at the wrist, fingers toward −y, thumb forward, palm toward the body. */
-function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number): void {
+function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number, bold = 1): void {
   const dark = mix(col, 0x5a2430, 0.5), finger = (z: number, a: V3, len: number, bend = 0, r = 1) => c.at([0.2 * s, -4.6, z], a, () => {
     c.plate([[-len * 0.55, 0.8 * r, 0.85 * r], [0, 1.0 * r, 0.95 * r]], col, { n: 6 });
     c.at([0, -len * 0.5, 0], [0, 0, -bend * s], () => c.plate([[-len * 0.52, 0.5 * r, 0.55 * r], [0, 0.8 * r, 0.85 * r]], col, { n: 6 }));
@@ -172,7 +198,10 @@ function handShape(c: Clay, s: 1 | -1, kind: HandKind, col: number): void {
   if (kind === 'fist') {
     c.plate([[-7.2, 2.5, 3.1, 0.2 * s], [-5.2, 3.0, 3.6], [-1.6, 2.5, 3.2], [0.6, 1.9, 2.3]], col, { n: 8, turn: 22.5 });
     c.limb([-1.2 * s, -2.4, 3.2], [-2.6 * s, -4.8, 2.6], 1.1, 0.9, col);
-    c.tint(() => { for (const z of [-1.2, 0.8]) c.limb([-4 * s, -4.4, z], [-1 * s, -7.6, z], 0.3, 0.3, dark); });
+    c.tint(() => {
+      for (const z of [-1.2, 0.8]) c.limb([-4 * s, -4.4, z], [-1 * s, -7.6, z], 0.3, 0.3, dark);
+      for (const z of [-1.7, 0, 1.6]) c.tube([[2.6 * s, -3.6, z], [3.1 * s, -5.2, z], [2.6 * s, -7.1, z]], [0.24 * bold, 0.34 * bold, 0.28 * bold], dark);
+    });
     return;
   }
   c.plate([[-5, 1.3, 3.0], [-2, 1.5, 3.0], [0.8, 1.6, 2.1]], col, { n: 8, turn: 22.5 });
@@ -235,18 +264,42 @@ export function spot(pose: Pose, o: Place, joint: Joint, p: V3 = [0, 0, 0]): V3 
  * Put a hand (or foot) at a point in the scene: returns the pose with that limb solved.
  * `bend` = the way the elbow or knee points, in scene directions (default: elbow down and out, knee forward).
  * `grip` = the way a shaft in the fist runs, thumb end first, in scene directions. `point` = which point of the hand lands there.
+ * A fist that would miss its shaft (a forearm that runs along it cannot take it) gets the nearest elbow that lets it hold on; if there is none, the console says so.
  */
-export function reach(pose: Pose, o: Place, limb: 'handL' | 'handR' | 'footL' | 'footR', to: V3, x: { bend?: V3; grip?: V3; point?: V3 } = {}): Pose {
+export function reach(pose: Pose, o: Place, limb: Limb, to: V3, x: Reach = {}): Pose {
+  const p = solve(pose, o, limb, to, x), T = x.point ?? [0, -4.6, 0], miss = (q: Pose) => { const a = spot(q, o, limb, T); return Math.hypot(a[0] - to[0], a[1] - to[1], a[2] - to[2]); };
+  if (!x.grip || miss(p) <= 1) return p;
+  const key = JSON.stringify([pose, o.at, o.rot, o.scale, o.seated, o.sex, o.age, limb, to, x]), known = found.get(key);
+  if (known) return known;
+  // Turn the elbow about the line from shoulder to hand, a little more each time, to both sides.
+  const S = spot(pose, o, limb === 'handL' ? 'armL' : 'armR'), n = unit([to[0] - S[0], to[1] - S[1], to[2] - S[2]]), b = x.bend ?? on(frame([0, 0, 0], o.rot), [limb === 'handL' ? 0.7 : -0.7, -1, -0.5]), m = cross(n, b), d = dot(n, b), k = o.scale ?? 1, far = Math.hypot(to[0] - S[0], to[1] - S[1], to[2] - S[2]) / k > UPPER + FORE + 5;
+  let best = p, least = miss(p);
+  // (A hand more than 8 off was aimed at something else than it shows, as in swords-02: it stays as it was drawn.)
+  for (let i = 0; i < (least > 8 * k ? 0 : far ? 1 : 49) && least > 0.7; i++) {
+    const a = ((i + 1) >> 1) * (i & 1 ? 7.5 : -7.5) / DEG, C = Math.cos(a), D = Math.sin(a), q = solve(pose, o, limb, to, { ...x, bend: [0, 1, 2].map((j) => b[j] * C + m[j] * D + n[j] * d * (1 - C)) as unknown as V3 }, 0.6, 10), e = miss(q);
+    if (e < least) { best = q; least = e; }
+  }
+  if (found.size > 3000) found.clear();
+  found.set(key, best);
+  if (least > 1.5 && import.meta.env?.DEV && warned.size < 6 && !warned.has(limb + to.map(Math.round))) { warned.add(limb + to.map(Math.round)); console.warn(`reach: ${limb} misses [${to.map((v) => v.toFixed(0))}] by ${least.toFixed(1)}${far ? ', too far for the arm' : ''}`); }
+  return best;
+}
+type Limb = 'handL' | 'handR' | 'footL' | 'footR';
+interface Reach { bend?: V3; grip?: V3; point?: V3 }
+/** Elbows searched for once stay found: poses come round again every loop. */
+const found = new Map<string, Pose>(), warned = new Set<string>();
+/** One answer, walked toward in n steps. */
+function solve(pose: Pose, o: Place, limb: Limb, to: V3, x: Reach, gain = 1, n = 5): Pose {
   const s = limb.endsWith('L') ? 'L' : 'R', out = s === 'L' ? 1 : -1, leg = limb.startsWith('foot'), up = `${leg ? 'leg' : 'arm'}${s}` as Joint, low = `${leg ? 'shin' : 'fore'}${s}` as Joint, U = leg ? THIGH : UPPER, F = leg ? SHIN : FORE;
   const root = frame([0, 0, 0], o.rot), k = o.scale ?? 1, a = o.at ?? [0, 0, 0], inv = (m: M, v: V3): V3 => on(within(m, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), v);
   let p: Pose = { ...pose, [limb]: x.grip ? [0, 0, 0] : pose[limb] }, aim = to;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < n; i++) {
     const J = joints(p, widthOf(o)), base = leg ? J.hips : J.body, S = on(J[up], [0, 0, 0]);
     // The goal and the elbow's direction, seen from the shoulder in the body's own frame.
     const G = inv(root, [(aim[0] - a[0]) / k, (aim[1] - a[1]) / k, (aim[2] - a[2]) / k]), D = inv(base, [G[0] - S[0], G[1] - (o.seated ? 0 : HIP) - S[1], G[2] - S[2]]);
-    const d = Math.min(U + F - 0.05, Math.max(Math.abs(U - F) + 1, Math.hypot(...D))), n = unit(D), B = inv(base, inv(root, x.bend ?? (leg ? on(root, [0, 0.3, 1]) : on(root, [out * 0.7, -1, -0.5]))));
-    const side = unit([B[0] - n[0] * dot(B, n), B[1] - n[1] * dot(B, n), B[2] - n[2] * dot(B, n)]), c = (U * U + d * d - F * F) / (2 * U * d), q = Math.sqrt(Math.max(0, 1 - c * c));
-    const A: V3 = unit([n[0] * c + side[0] * q, n[1] * c + side[1] * q, n[2] * c + side[2] * q]), L = unit([n[0] * d - A[0] * U, n[1] * d - A[1] * U, n[2] * d - A[2] * U]), bend = Math.acos(Math.max(-1, Math.min(1, dot(A, L))));
+    const d = Math.min(U + F - 0.05, Math.max(Math.abs(U - F) + 1, Math.hypot(...D))), N = unit(D), B = inv(base, inv(root, x.bend ?? (leg ? on(root, [0, 0.3, 1]) : on(root, [out * 0.7, -1, -0.5]))));
+    const side = unit([B[0] - N[0] * dot(B, N), B[1] - N[1] * dot(B, N), B[2] - N[2] * dot(B, N)]), c = (U * U + d * d - F * F) / (2 * U * d), q = Math.sqrt(Math.max(0, 1 - c * c));
+    const A: V3 = unit([N[0] * c + side[0] * q, N[1] * c + side[1] * q, N[2] * c + side[2] * q]), L = unit([N[0] * d - A[0] * U, N[1] * d - A[1] * U, N[2] * d - A[2] * U]), bend = Math.acos(Math.max(-1, Math.min(1, dot(A, L))));
     // An elbow folds toward the arm's own +z, a knee toward −z.
     const w = dot(A, L), f = leg ? -1 : 1, Z = bend < 0.02 ? unit([-side[0], -side[1], -side[2]]) : unit([L[0] - A[0] * w, L[1] - A[1] * w, L[2] - A[2] * w]), z: V3 = [Z[0] * f, Z[1] * f, Z[2] * f], y: V3 = [-A[0], -A[1], -A[2]];
     p = { ...p, [up]: angles(axes(cross(y, z), y, z)), [low]: [-bend * DEG * f, 0, 0] };
@@ -255,13 +308,32 @@ export function reach(pose: Pose, o: Place, limb: 'handL' | 'handR' | 'footL' | 
       p = { ...p, [limb]: angles(axes(cross(v, g), v, g)) };
     }
     const now = spot(p, o, limb, x.point ?? (leg ? [0, 0, 0] : [0, -4.6, 0]));
-    aim = [aim[0] + to[0] - now[0], aim[1] + to[1] - now[1], aim[2] + to[2] - now[2]];
+    aim = [aim[0] + gain * (to[0] - now[0]), aim[1] + gain * (to[1] - now[1]), aim[2] + gain * (to[2] - now[2])];
   }
   return p;
 }
 
+/**
+ * A flat open hand under something (a coin, a bowl, a bird) or against it: the arm solved so that the fingers point along `fingers` and the palm looks along `palm`,
+ * both in scene directions. `to` and `bend` as for `reach`. Use with the hand kinds 'palm', 'flat' and 'open'.
+ */
+export function offer(pose: Pose, o: Place, limb: 'handL' | 'handR', to: V3, x: { fingers: V3; palm?: V3; bend?: V3 }): Pose {
+  const f = unit(x.fingers), y: V3 = [-f[0], -f[1], -f[2]], u = x.palm ?? [0, 1, 0], d = dot(u, y), s = limb === 'handL' ? -1 : 1, X = unit([(u[0] - y[0] * d) * s, (u[1] - y[1] * d) * s, (u[2] - y[2] * d) * s]);
+  const W = axes(X, y, cross(X, y)), root = frame([0, 0, 0], o.rot), fore: Joint = limb === 'handL' ? 'foreL' : 'foreR';
+  let p = pose;
+  for (let i = 0; i < 4; i++) { p = reach(p, o, limb, to, { bend: x.bend }); p = { ...p, [limb]: angles(within(mul(root, joints(p, widthOf(o))[fore]), W)) }; }
+  return reach(p, o, limb, to, { bend: x.bend });
+}
+
 // ---- cloth
 const zig = (i: number) => (i & 1 ? 1 : -1);
+/** Pleat n of m at u = 0…1 round the cloth, v down it: where along the cloth that is (0…1), how far out it stands (−0.5…0.5), whether it is the narrow face turned away, which opens from nothing at the top. */
+const pleat = (u: number, v: number, m: number, seed: number): [number, number, boolean] => {
+  const w = Math.min(u * m, m - 1e-6), i = Math.floor(w), p = (w - i) * 2, back = p < 1, q = back ? p : p - 1, at = (j: number) => (j % m === 0 ? j / m : (j + 0.7 * (hash(j, seed) - 0.5)) / m), g = (0.04 + 0.24 * v) / m;
+  return [back ? at(i) + g * q : at(i) + g + (at(i + 1) - at(i) - g) * q, (back ? 0.5 - q : q - 0.5) * (0.65 + 0.7 * hash(back && q < 0.5 ? (i + m - 1) % m : i, seed + 3)), back];
+};
+/** Cloth seen on its narrow faces: a tone deeper, so a pleat stays a line in any light. */
+const crease = (paint: (u: number, v: number, side: 1 | -1) => number, m: number) => (u: number, v: number, side: 1 | -1): number => (side < 0 && m && (u * m) % 1 < 0.5 ? mix(paint(u, v, side), 0x3a1838, 0.2) : paint(u, v, side));
 /** A hanging skirt: rings of stiff folds from the waist down. */
 function hanging(c: Clay, o: NonNullable<Look['skirt']>, she: boolean, seed: number, J: Record<Joint, M>): void {
   // Cloth lies on the legs instead of letting them through.
@@ -277,13 +349,14 @@ function hanging(c: Clay, o: NonNullable<Look['skirt']>, she: boolean, seed: num
     }
     return [x, p[1], z];
   };
-  const spread = Math.max(...legs.map(([a, b]) => Math.hypot(b[0] - a[0], b[2] - a[2]))), { len, folds = 9, flare = 1, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = folds * 2, k = len / 60, rows = spread > 7 ? 6 : 3;
+  const spread = Math.max(...legs.map(([a, b]) => Math.hypot(b[0] - a[0], b[2] - a[2]))), { len, folds = 9, pleats = 0, flare = 1, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = (pleats || folds) * 2, k = len / 60, rows = spread > 7 ? 6 : 3;
   const R = [[she ? 7.5 : 8.7, 6.9], [she ? 10.8 : 10, 8.2], [10.6 + 3 * k * flare, 8.6 + 2.8 * k * flare], [11 + 6 * k * flare, 9 + 5.4 * k * flare]];
   c.sheet(facet((u, v) => {
     const i = Math.round(u * n) % n, a = (u * 2 + 0.5 / folds) * Math.PI, w = v * 3, q = Math.min(2, Math.floor(w)), t = w - q, rx = R[q][0] + (R[q + 1][0] - R[q][0]) * t, rz = R[q][1] + (R[q + 1][1] - R[q][1]) * t;
     const f = 1 + zig(i) * (0.05 + 0.15 * v) * (0.75 + 0.45 * Math.sin(i * 2.7 + seed)), y = 5.4 - (len + 5.4) * v;
+    if (pleats) { const [at, out] = pleat(u, v, pleats, seed), b = (at + 0.3 / pleats) * 2 * Math.PI, r = (out * (0.1 + 0.62 * v) * 2 * Math.PI * rx) / pleats; return clear([Math.sin(b) * (rx + r) + hem[0] * v * v, y - (0.5 + out) * 1.2 * v, Math.cos(b) * (rz + r) + hem[1] * v * v]); }
     return clear([Math.sin(a) * rx * f + hem[0] * v * v, y - (1 - Math.abs(Math.sin(i * 1.7 + seed))) * 1.6 * v, Math.cos(a) * rz * f + hem[1] * v * v]);
-  }, n, rows), 1.2, (u, v, side) => (side > 0 ? lining : trim !== undefined && v > 1 - 3.4 / len ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color));
+  }, n, rows), 1.2, crease((u, v, side) => (side > 0 ? lining : trim !== undefined && v > 1 - 3.4 / len ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color), pleats));
 }
 /** A lap: the skirt of someone seated, drawn over both knees, sagging between them and falling to the floor. */
 function lap(c: Clay, o: NonNullable<Look['skirt']>, J: Record<Joint, M>): void {
@@ -305,9 +378,9 @@ function lap(c: Clay, o: NonNullable<Look['skirt']>, J: Record<Joint, M>): void 
 }
 /** A cloak from the shoulders: left edge, round the back, right edge. */
 function cloakShape(c: Clay, o: NonNullable<Look['cloak']>, seated: boolean): void {
-  const { len, open = 100, flare = 1, folds = 6, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = folds * 2, g = (open / 360) * Math.PI, k = len / 90;
+  const { len, open = 100, flare = 1, folds = 6, pleats = 0, lining = mix(o.color, 0x2c1830, 0.45), trim, hem = [0, 0] } = o, n = (pleats || folds) * 2, g = (open / 360) * Math.PI, k = len / 90;
   c.sheet(facet((u, v) => {
-    const i = Math.round(u * n), a = g + u * (Math.PI * 2 - g * 2), f = 1 + zig(i) * (0.02 + 0.13 * v) * (0.8 + 0.4 * Math.sin(i * 2.3 + 1)), w = Math.max(0, (v - 0.2) / 0.8);
+    const [at, out] = pleats ? pleat(u, v, pleats, 5) : [u, 0], i = Math.round(u * n), a = g + at * (Math.PI * 2 - g * 2), f = pleats ? 1 + (out * Math.max(0, v - 0.1) * 0.62 * (Math.PI * 2 - g * 2)) / pleats : 1 + zig(i) * (0.02 + 0.13 * v) * (0.8 + 0.4 * Math.sin(i * 2.3 + 1)), w = Math.max(0, (v - 0.2) / 0.8);
     const rx = v < 0.2 ? 6 + (16.2 - 6) * (v / 0.2) : 16.2 + 9 * k * flare * w, rz = v < 0.2 ? 5.6 + (12 - 5.6) * (v / 0.2) : 12 + 8 * k * flare * w, y = v < 0.2 ? 34.6 - 4 * (v / 0.2) ** 1.8 : 30.6 - (len - 5) * w;
     if (seated && y < 6) {
       // Behind, it lies on the seat; at the sides it spills over and down to the floor.
@@ -315,13 +388,13 @@ function cloakShape(c: Clay, o: NonNullable<Look['cloak']>, seated: boolean): vo
       return [Math.sign(S) * Math.max(Math.abs(S) * rx * f, side * (o.seat ?? 19) * Math.min(1, t * 1.6)) + hem[0] * w * w, side > 0.5 ? y : 2 + (y - 2) * side, Math.max(Math.cos(a) * rz * f - 1, -13) + side * t * 13 + hem[1] * w * w];
     }
     return [Math.sin(a) * rx * f + hem[0] * w * w, y, Math.cos(a) * rz * f - 1 + hem[1] * w * w];
-  }, n, 5), 1.4, (u, v, side) => (side > 0 ? lining : trim !== undefined && (u < 0.045 || u > 0.955 || v > 1 - 4 / len) ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color));
+  }, n, 5), 1.4, crease((u, v, side) => (side > 0 ? lining : trim !== undefined && (u < 0.045 || u > 0.955 || v > 1 - 4 / len) ? trim : o.paint ? o.paint(u, v, side > 0 ? -1 : 1) : o.color), pleats));
 }
 /** Sleeve and arm for one side. */
 function arm(k: Kit, n: string, g: string, s: 1 | -1, o: Look, J: Record<Joint, M>, size: number): void {
   const side = s > 0 ? 'L' : 'R', skin = o.skin ?? SKIN.fair, she = o.sex === 'woman', w = she ? 0.84 : 1, T = o.top, kind = T ? T.sleeves ?? 'tight' : 'none', col = T?.sleeve ?? T?.color ?? skin, paint = T?.sleeve === undefined ? T?.paint ?? col : col;
-  const base = { group: g, res: 1.6 * size, soft: 0.5 };
-  k.clay(`${n}.arm${side}.s`, { ...base, parent: `${n}.arm${side}` }, (c) => {
+  const upper = { group: g, res: 1.6 * size, soft: 0.5 }, base = o.apart?.includes(side) ? { ...upper, group: `${g}.arm${side}` } : upper;
+  k.clay(`${n}.arm${side}.s`, { ...upper, parent: `${n}.arm${side}` }, (c) => {
     const bare = kind === 'none', p = bare ? skin : paint, r = bare ? w : w * 1.16;
     c.plate([[-UPPER - 0.4, 2.6 * r, 2.8 * r], [-12, 3.1 * r, 3.5 * r], [-4, 3.6 * r, 4.0 * r], [-0.6, 3.4 * r, 3.7 * r], [1.6, 1.5 * r, 2.4 * r]], p, { n: 7 });
     if (kind === 'puff') c.plate([[-14, 4, 4.2], [-10, 6.8, 7], [-2, 7.4, 7.6], [3.6, 4.6, 5]], paint, { n: 8 });
@@ -333,16 +406,16 @@ function arm(k: Kit, n: string, g: string, s: 1 | -1, o: Look, J: Record<Joint, 
     if (T?.cuff !== undefined && kind !== 'wide') c.plate([[-FORE - 1, 3.0 * w, 3.3 * w], [-FORE + 2.6, 3.2 * w, 3.5 * w]], T.cuff, { n: 7 });
   });
   if (kind === 'wide') {
-    // A hanging sleeve: hugs the arm on top, falls away below in two folds.
-    const d = down(J[`fore${side}`]), q = Math.hypot(d[0], d[2]) || 1, D: V3 = [d[0] / q, 0, d[2] / q], X: V3 = [D[2], 0, -D[0]], hang = 5 + 15 * (T!.drop ?? 1) * Math.min(1, q), lining = T!.lining ?? mix(col, 0x2c1830, 0.45);
-    k.clay(`${n}.sleeve${side}`, { ...base, res: 0.8 * size, parent: `${n}.fore${side}`, turn: 0.25 }, (c) => c.sheet(facet((u, v) => {
-      const a = u * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), y = 6 - v * (FORE + 2.5), low = Math.max(0, -C), r = 4.4 + 1.6 * v, reach = -C * r + low ** 3 * hang * v * v;
+    // A hanging sleeve: hugs the arm on top, falls away below in two folds. Its first quarter closes over the elbow, so a bent arm shows no hole.
+    const d = down(J[`fore${side}`]), q = Math.hypot(d[0], d[2]) || 1, D: V3 = [d[0] / q, 0, d[2] / q], X: V3 = [D[2], 0, -D[0]], hang = 5 + 15 * (T!.drop ?? 1) * Math.min(1, q), lining = T!.lining ?? mix(col, 0x2c1830, 0.45), along = (w: number) => Math.max(0, (w * 4 - 1) / 3);
+    k.clay(`${n}.sleeve${side}`, { ...base, res: 0.8 * size, parent: `${n}.fore${side}`, turn: 0.25 }, (c) => c.sheet(facet((u, w) => {
+      const v = along(w), cap = Math.max(0, 1 - w * 4), a = u * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), y = 6 - v * (FORE + 2.5) + 1.4 * cap, low = Math.max(0, -C), r = (4.4 + 1.6 * v) * (1 - 0.92 * cap), reach = -C * r + low ** 3 * hang * v * v;
       return [X[0] * S * r * (1 - low * 0.35 * v) + D[0] * reach, y + d[1] * low * low * 5 * v, X[2] * S * r * (1 - low * 0.35 * v) + D[2] * reach];
-    }, 10, 3), 1.1, (u, v, sd) => (sd < 0 ? lining : T!.trim !== undefined && v > 0.88 ? T!.trim : T!.sleevePaint?.(u, v) ?? col)));
+    }, 10, 4), 1.1, (u, w, sd) => (sd < 0 ? lining : T!.trim !== undefined && along(w) > 0.88 ? T!.trim : T!.sleevePaint?.(u, along(w)) ?? col)));
   }
-  k.clay(`${n}.hand${side}.s`, { ...base, res: 2.2 * size, parent: `${n}.hand${side}`, scale: she ? 0.88 : 1 }, (c) => handShape(c, s, o.hands?.[side] ?? 'open', o.hands?.color ?? skin));
+  k.clay(`${n}.hand${side}.s`, { ...base, res: 2.2 * size, parent: `${n}.hand${side}`, scale: she ? 0.88 : 1 }, (c) => handShape(c, s, o.hands?.[side] ?? 'open', o.hands?.color ?? skin, o.face?.bold));
 }
-function leg(k: Kit, n: string, g: string, s: 1 | -1, o: Look, size: number, hidden: boolean, under: boolean): void {
+function leg(k: Kit, n: string, g: string, s: 1 | -1, o: Look, size: number, hidden: boolean, under: boolean, tuck: boolean): void {
   const side = s > 0 ? 'L' : 'R', skin = o.skin ?? SKIN.fair, L = o.legs ?? {}, col = (s < 0 ? L.right : undefined) ?? L.color ?? skin, w = o.sex === 'woman' ? 0.92 : 1, shoe = L.shoe ?? 'bare', sc = shoe === 'bare' ? L.color ?? skin : L.shoeColor ?? 0x7a4a2a, base = { group: g, res: 1.3 * size, soft: 0.5 };
   if (!hidden) {
     k.clay(`${n}.leg${side}.s`, { ...base, parent: `${n}.leg${side}` }, (c) => c.plate([[-THIGH - 1.5, 3.4 * w, 3.7 * w, 0, 0.3], [-20, 4.6 * w, 5.0 * w, 0, 0.4], [-6, 6.0 * w, 6.4 * w], [under ? -4 : 3, 5.6 * w, 6.2 * w]], col, { n: 8 }));
@@ -352,8 +425,10 @@ function leg(k: Kit, n: string, g: string, s: 1 | -1, o: Look, size: number, hid
       if (shoe === 'cuffed') c.plate([[-15, 5.4, 5.8, 0, -0.5], [-9, 5.0, 5.4, 0, -0.5]], L.sole ?? mix(sc, 0xffffff, 0.35), { n: 8 });
     });
   }
+  if (shoe === 'none') return;
   k.clay(`${n}.foot${side}.s`, { ...base, parent: `${n}.foot${side}` }, (c) => {
-    if (shoe === 'bare') {
+    if (tuck) c.at([0, -1.4, -0.6], [20, 0, 0], () => c.profile([[-2.6, -4], [-2.4, 1.6], [2, 1.8], [5.4, -1.4], [8, -2.8], [8.2, -4]], (x, z) => Math.abs(x) - 2.3 + Math.max(0, z - 5) * 0.3, sc));
+    else if (shoe === 'bare') {
       c.profile([[-4, -5.4], [-3.8, 1.4], [2, 1.8], [6.4, -2.2], [11, -4], [11.2, -5.4]], (x, z) => Math.abs(x) - 2.6 - Math.max(0, Math.min(z, 7)) * 0.14 + Math.max(0, z - 8) * 0.3, sc);
       c.tint(() => { for (const x of [-1.5, -0.2, 1.2]) c.box(x + 0.5 * s, -4, 10, 0.4, 3, 3.6, 0, mix(sc, 0x6a3038, 0.5)); });
     } else c.profile([[-4.2, -5.4], [-4, 2.4], [2.4, 2.8], [7, -1.8], [15, -4.4], [15.4, -5.4]], (x, z) => Math.abs(x) - 3.3 + Math.max(0, z - 4) * 0.2, sc);
@@ -382,9 +457,10 @@ export function person(k: Kit, n: string, pose: Pose, o: NodeOpts & { seated?: b
   const top = { parent: `${n}.skull`, group: g, res: 2.6 * size, soft: 0.5 }, mood = o.face?.mood ?? 'calm';
   k.clay(`${n}.face`, top, (c) => face(c, look, mood));
   if (mood !== 'sleep') k.clay(`${n}.blink`, top, (c) => face(c, look, mood === 'cry' ? 'cry' : 'sleep'));
-  if (o.hair && o.hair.style !== 'none') k.clay(`${n}.hair`, { ...top, group: `${g}.hair`, res: 1.7 * size, turn: 0.2 }, (c) => hair(c, o.hair!, S));
+  if (o.face?.gaze) for (const [s, to] of [['R', -1], ['L', 1]] as const) k.clay(`${n}.gaze${s}`, { ...top, res: 4 }, (c) => glance(c, look, mood, to));
+  if (o.hair && o.hair.style !== 'none') k.clay(`${n}.hair`, { ...top, group: `${g}.hair`, res: (o.hair.style === 'locks' ? 2.2 : 1.7) * size, turn: 0.2 }, (c) => hair(c, o.hair!, S));
   if (o.beard) k.clay(`${n}.beard`, { ...top, group: `${g}.hair`, res: 1.9 * size, turn: 0.2 }, (c) => beard(c, o.beard!));
-  for (const s of [1, -1] as const) { arm(k, n, g, s, o, J, size); leg(k, n, g, s, o, size, !!o.skirt && !o.skirt.wrap && o.skirt.len > 50, !!o.skirt); }
+  for (const s of [1, -1] as const) { arm(k, n, g, s, o, J, size); leg(k, n, g, s, o, size, !!o.skirt && !o.skirt.wrap && o.skirt.len > 50, !!o.skirt, !seated && !!o.skirt && !o.skirt.wrap && o.skirt.len >= 58 && !o.legs?.shoe); }
   const cloth = { group: `${g}.cloth`, res: 0.7 * size, turn: 0.3 }, sway = (a: V3 | undefined, len: number) => (a ? { from: [0, 0, 0] as V3, along: [0, -len, 0] as V3, amp: a, cycles: 1, waves: 0.6 } : undefined);
   if (o.skirt) {
     const K = o.skirt;
@@ -417,12 +493,16 @@ export function person(k: Kit, n: string, pose: Pose, o: NodeOpts & { seated?: b
 export const drape = (color: number, skin: number, shoulder: 1 | -1 = 1): Paint => (x, y) => (y < 25 + x * shoulder * 1.1 ? color : skin);
 
 /** Quiet life: breath, a slow turn of the head, a blink now and then. t is the held time. `calm` scales it all. */
-export function idle(r: Rig, n: string, t: number, o: { calm?: number; phase?: number; beats?: number; blinks?: readonly number[]; mood?: Mood } = {}): void {
+export function idle(r: Rig, n: string, t: number, o: { calm?: number; phase?: number; beats?: number; blinks?: readonly number[]; mood?: Mood; /** Where the eyes go (people built with face.gaze). */ gaze?: -1 | 0 | 1 } = {}): void {
   const { calm = 1, phase = 0, beats = 2, blinks = [0.31, 0.78] } = o, b = wave(t, beats, phase);
   r.turn(`${n}.body`, 1.1 * b * calm, 0, 0);
   r.turn(`${n}.head`, (-0.8 * b + 1.4 * wave(t, 1, phase + 0.2)) * calm, 3 * wave(t, 1, phase + 0.35) * calm, 0);
   for (const s of ['L', 'R']) r.turn(`${n}.arm${s}`, 0.9 * wave(t, beats, phase - 0.08) * calm, 0, (s === 'L' ? 0.8 : -0.8) * b * calm);
-  if (o.mood !== 'sleep') { const shut = blinks.some((a) => Math.abs(((t + phase + 1) % 1) - a) < 0.014); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); }
+  if (o.mood !== 'sleep') { const shut = blinks.some((a) => Math.abs(((t + phase + 1) % 1) - a) < 0.014); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); if (o.gaze !== undefined) look(r, n, o.gaze, shut); }
+}
+/** Eyes to the person's right (−1), ahead (0) or left (1), for people built with `face: { gaze: true }`. Every frame; `shut` while they blink. */
+export function look(r: Rig, n: string, to: -1 | 0 | 1, shut = false): void {
+  r.show(`${n}.gazeR`, to < 0 && !shut); r.show(`${n}.gazeL`, to > 0 && !shut);
 }
 
 /** Show a person in another pose: call each frame after `idle` with the pose they were built in and the one wanted now (from `reach`, or your own). */
@@ -484,3 +564,10 @@ export const people2 = defineScene({ loop: 4, build(k) {
   person(k, 'king', { ...POSES.sit, armR: [-50, 0, -20], foreR: [-50, 0, 0] }, { at: [82, 43, 0], rot: [0, -55, 0], seated: true, hair: { style: 'bob', color: 0xa8452a }, beard: { style: 'short', color: 0xa8452a }, top: { color: 0xc2502c, sleeves: 'wide', lining: 0xe0b050, neck: 'high' }, skirt: { color: 0xc2502c, len: 60, trim: 0xe0b050 }, cloak: { color: 0xd8a83c, lining: 0x7e3a34, len: 88, open: 120, collar: 0x3f6f58 }, hands: { R: 'fist', L: 'flat' }, legs: { shoe: 'shoe', shoeColor: 0x4f7a56 } });
   person(k, 'pope', { ...POSES.stand, armR: [-60, 0, -30], foreR: [-100, 0, 0] }, { at: [136, 0, 0], hood: { color: 0x3a5a8a, up: false }, hair: { style: 'fringe', color: 0x5a2c1c }, top: { color: 0x3a5a8a, sleeves: 'puff', sleeve: 0xd86a78, belt: 0x5a3424 }, skirt: { color: 0x3a5a8a, len: 28, flare: 1.4 }, legs: { color: 0xd86a78, right: 0xe8d8a8, shoe: 'boot', shoeColor: 0xb07a3a }, hands: { R: 'bless', L: 'open' } });
 }, tick(r, t) { for (const n of ['angel', 'eve', 'child', 'star', 'king', 'pope']) idle(r, n, t); }, audio: { layers: [] } });
+/** Pleats, eyes that look aside, knuckles. */
+export const tailored = defineScene({ loop: 4, build(k) {
+  stage(k, 200);
+  person(k, 'a', POSES.stand, { at: [-60, 0, 0], face: { gaze: true }, hair: { style: 'short', color: 0x4a2c20 }, top: { color: 0xb8323a }, skirt: { color: 0xb8323a, len: 60, pleats: 13 }, hands: { L: 'fist', R: 'fist' } });
+  person(k, 'b', POSES.stand, { at: [0, 0, 0], sex: 'woman', face: { gaze: true }, hair: { style: 'long', color: 0xe0a63e }, top: { color: 0x5a86a8 }, skirt: { color: 0x5a86a8, len: 60, pleats: 13, trim: 0xe8d8a8 }, cloak: { color: 0xd8c8a8, len: 88, pleats: 10 }, hands: { L: 'fist', R: 'fist' } });
+  person(k, 'c', POSES.stride, { at: [60, 0, 0], face: { gaze: true, mood: 'stern' }, hair: { style: 'bob', color: 0x4a2c20 }, top: { color: 0x4f7a56 }, skirt: { color: 0x4f7a56, len: 26, pleats: 11, flare: 1.4 }, legs: { color: 0xd8b880, shoe: 'boot' }, hands: { L: 'fist', R: 'fist' } });
+}, tick(r, t) { idle(r, 'a', 0, { gaze: -1 }); idle(r, 'b', 0, { gaze: 1 }); idle(r, 'c', 0); look(r, 'c', t < 0.5 ? 0 : -1); }, audio: { layers: [] } });
