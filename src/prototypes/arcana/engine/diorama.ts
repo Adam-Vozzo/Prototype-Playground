@@ -391,23 +391,28 @@ const find = (id: string) => defs[Object.keys(defs).find((k) => k.endsWith(`/${i
 /** Which window a card has follows from its id. */
 const kindOf = (id: string) => { const [suit, n] = id.split('-'); return { arcana: suit === 'major' ? 'major' as const : 'minor' as const, number: +n }; };
 
-let worker: Worker | null = null, job = 0;
-const waiting = new Map<number, { ok: (b: SceneData) => void; no: (e: Error) => void }>();
-function build(id: string): Promise<SceneData> {
-  if (!worker) {
-    worker = new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<{ job: number; built?: SceneData; error?: string }>) => {
-      const w = waiting.get(e.data.job);
-      waiting.delete(e.data.job);
-      if (e.data.built) w?.ok(e.data.built);
-      else w?.no(new Error(e.data.error ?? 'Could not build this card'));
-    };
-    worker.onerror = () => { for (const w of waiting.values()) w.no(new Error('The card builder stopped')); waiting.clear(); worker = null; };
-  }
-  return new Promise((ok, no) => { waiting.set(++job, { ok, no }); worker!.postMessage({ job, id }); });
+/** Builders off the main thread: one, or two where there are cores to spare. A card goes to whichever has less to do. */
+interface Builder { worker: Worker; todo: Map<number, { ok: (b: SceneData) => void; no: (e: Error) => void }> }
+let builders: Builder[] = [], job = 0;
+const crew = (): number => ((navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1);
+function hire(): Builder {
+  const b: Builder = { worker: new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' }), todo: new Map() };
+  b.worker.onmessage = (e: MessageEvent<{ job: number; built?: SceneData; error?: string }>) => {
+    const w = b.todo.get(e.data.job);
+    b.todo.delete(e.data.job);
+    if (e.data.built) w?.ok(e.data.built);
+    else w?.no(new Error(e.data.error ?? 'Could not build this card'));
+  };
+  b.worker.onerror = () => { builders = builders.filter((x) => x !== b); for (const w of b.todo.values()) w.no(new Error('The card builder stopped')); b.todo.clear(); b.worker.terminate(); };
+  builders.push(b);
+  return b;
 }
-/** Stop the background builder (on unmount). */
-export function stopBuilder(): void { worker?.terminate(); worker = null; waiting.clear(); }
+function build(id: string): Promise<SceneData> {
+  const idle = builders.find((b) => !b.todo.size), b = idle ?? (builders.length < crew() ? hire() : builders.reduce((x, y) => (y.todo.size < x.todo.size ? y : x)));
+  return new Promise((ok, no) => { b.todo.set(++job, { ok, no }); b.worker.postMessage({ job, id }); });
+}
+/** Stop the background builders (on unmount). */
+export function stopBuilder(): void { for (const b of builders) { b.worker.terminate(); b.todo.clear(); } builders = []; }
 export const availableCards = (): string[] => Object.keys(defs).map((k) => k.split('/').pop()!.replace('.ts', ''));
 
 const height = (id: string) => (WINDOW_VOXELS * windowFor(kindOf(id)).h) / windowFor(kindOf(id)).w;
