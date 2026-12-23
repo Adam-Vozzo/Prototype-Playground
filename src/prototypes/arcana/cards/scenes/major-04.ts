@@ -283,5 +283,5 @@ export default defineScene({
     r.show('cop', n0 === KNEE || n0 === KNEE + 1);
     const q = n0 - CROWN; r.show('star', q >= 0 && q < 5); r.scale('star', [0.6, 1.25, 1, 0.8, 0.4][q] ?? 1); r.turn('star', 0, 0, q * 9);
   },
-  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.2, tone: 0.3 }], events: [{ type: 'whoosh', gain: 0.26, at: Array.from({ length: 7 }, (_, i) => 0.05 + i * 0.024) }, { type: 'whoosh', gain: 0.42, at: Array.from({ length: 9 }, (_, i) => 0.37 + i * 0.0255) }, { type: 'thud', gain: 0.45, at: 0.66 }, { type: 'hammer', gain: 0.9, at: 0.66 }, { type: 'sparkle', gain: 0.16, at: 0.803 }] },
+  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.32, tone: 0.3 }, { type: 'wind', gain: 0.32, during: [[0.05, 0.29], [0.37, 0.66]] }, { type: 'cloth', gain: 0.2, during: [[0.05, 0.29], [0.37, 0.66]] }, { type: 'gale', gain: 0.42, during: [[0.37, 0.66]] }], events: [{ type: 'thud', gain: 0.45, at: 0.66 }, { type: 'hammer', gain: 0.9, at: 0.66 }, { type: 'sparkle', gain: 0.16, at: 0.803 }] },
 });

@@ -106,5 +106,5 @@ export default defineScene({
     r.turn('w.head', 1.2 * wave(t, 2, 0.2) - 4 * chin, 0, 2.5 * slip);
     r.camera(4 * wave(time, 1), 2.5 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'E3', scale: 'minor', space: 0.6, layers: [{ type: 'sea', gain: 0.55, rate: 0.7 }, { type: 'night', gain: 0.3 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.18, at: [0.34, 0.44] }] },
+  audio: { root: 'E3', scale: 'minor', space: 0.6, layers: [{ type: 'sea', gain: 0.55, rate: 0.7 }, { type: 'night', gain: 0.3 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.12, at: [0.34, 0.44] }] },
 });

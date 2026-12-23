@@ -213,5 +213,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 24 * wave(time, 1, i * 0.21), 0, 0);
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.25), -14 * bump(t, 0.2, 0.62));
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.35 }, { type: 'breeze', gain: 0.4 }, { type: 'pad', gain: 0.18, tone: 0.55 }], events: [{ type: 'sparkle', gain: 0.24, at: SEEN }, { type: 'whoosh', gain: 0.3, at: 0.63 }, { type: 'hawk', gain: 0.5, every: 24 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.25 }, { type: 'wind', gain: 0.55, tone: 0.6, during: [[0.61, 0.86]] }, { type: 'breeze', gain: 0.4 }, { type: 'pad', gain: 0.18, tone: 0.55 }], events: [{ type: 'sparkle', gain: 0.24, at: SEEN }, { type: 'whoosh', gain: 0.2, at: 0.59 }, { type: 'hawk', gain: 0.5, every: 24 }] },
 });

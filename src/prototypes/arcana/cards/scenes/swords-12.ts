@@ -106,6 +106,6 @@ export default defineScene({
   audio: {
     root: 'D3', scale: 'phrygian', space: 0.3,
     layers: [{ type: 'gale', gain: 0.6 }, { type: 'cloth', gain: 0.35 }, { type: 'drone', gain: 0.25, tone: 0.3 }],
-    events: [{ type: 'stride', gain: 0.75, at: Array.from({ length: STRIDES }, (_, i) => (i + 0.77) / STRIDES), pace: 6 / STRIDES }, { type: 'whoosh', gain: 0.5, at: 0.49 }, { type: 'swordRing', gain: 0.4, at: 0.537 }, { type: 'horse', gain: 0.75, every: 9 }, { type: 'crow', gain: 0.4, every: 11 }],
+    events: [{ type: 'stride', gain: 0.75, at: Array.from({ length: STRIDES }, (_, i) => (i + 0.77) / STRIDES), pace: 6 / STRIDES }, { type: 'whoosh', gain: 0.5, at: 0.495 }, { type: 'swordRing', gain: 0.4, at: 0.537 }, { type: 'horse', gain: 0.75, every: 9 }, { type: 'crow', gain: 0.4, every: 11 }],
   },
 });

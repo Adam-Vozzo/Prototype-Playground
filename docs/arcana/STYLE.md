@@ -69,7 +69,10 @@ so choose it for a phone (tall and narrow) first and check wide after.
 - **Acting:** solve the pose again for every drawing in `tick` with `reach` and show it with `strike(r, name, POSE, now)`. `swords-11.ts` does it with two hands on one sword.
 - **Sound:** `layers` are the place, `events` what happens in it. An event with `every: seconds` comes now and then, somewhere around you; one with `at: 0.42` or
   `at: [0.1, 0.6]` (0–1 of the loop) is one clean hit when the picture gets there. Every blow, step, landing or call we **see** gets an `at`. For that there are also `hoof`, `stride`
-  (one gallop stride, `pace` = its seconds), `hammer`, `knock` (wood on wood), `thud`, `chain` (iron links let go), `heart` (one lub-dub). A `whoosh` is loudest about 0.4 s after its `at`. Types are listed in `contracts.ts`.
+  (one gallop stride, `pace` = its seconds), `hammer`, `knock` (wood on wood), `thud`, `chain` (iron links let go), `heart` (one lub-dub). Types are listed in `contracts.ts`.
+  Most hits are loudest at once, but some swell: put their `at` that much earlier than the moment they belong to. Loudest after `at`: `whoosh` 0.40 s, `swordRing` 0.28 s, `sigh` about 0.5 s.
+  A layer with `during: [[0.05, 0.29], [0.37, 0.66]]` is heard only in those stretches of the loop: rising in 0.15 s, gone in 0.08 s. `[0.9, 0.1]` runs on over the end of the loop. It is for weather
+  or fire that we see start and stop (`major-04.ts`: two gusts and a dead calm), not for fading a mood in and out.
 - Paint and shapes are functions of position, so patterns, borders and symbols are painted crisply with `poly()` outlines.
 - `turn: 0.25–0.45` on cloth makes it fall into shade sooner, which draws its folds. `shade: 0.4–0.7` on far or pale things keeps their shadows light.
 - `ink: 'soft'` outlines a thing in its own colour (clouds, foam); `ink: false` for light and glows. Anything thinner than 1.5 cells of its `res` disappears.

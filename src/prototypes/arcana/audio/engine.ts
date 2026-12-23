@@ -7,11 +7,15 @@ import { clamp, pick, rr, semis } from './dsp';
 import { EVENTS } from './events';
 import { Fader, Kit, Scope, type ShotOptions } from './kit';
 import { LAYERS, glassTone, hold, tine } from './layers';
+import { between, moment, stretch } from './loop';
 import { Key, hz } from './music';
 import { Sfx } from './sfx';
 
 const FADE_IN = 1.5;
 const FADE_OUT = 0.8;
+/** Layers with `during`: a gust takes a breath to rise, and drops at once. */
+const GATE_IN = 0.15;
+const GATE_OUT = 0.08;
 const MAX_LAYERS = 8;
 
 export type World = PlayingWorld;
@@ -126,19 +130,26 @@ export class Engine {
     veil.frequency.exponentialRampToValueAtTime(Math.min(19000, kit.sr * 0.45), t0 + 2);
 
     // Recipes vary in how much they pile up; bring them to a common loudness, mostly.
-    const power = Math.sqrt(layers.reduce((sum, l) => sum + clamp(l.gain) ** 2, 0)) || 1;
+    // What counts is the fullest moment of the loop: two gusts that never blow together are not twice the wind.
+    const windows = layers.map((l) => l.during?.filter(([a, b]) => a !== b).map(stretch));
+    const openAt = (i: number, phase: number): boolean => windows[i]?.some(([a, b]) => between(phase, a, b)) ?? true;
+    const powerAt = (phase: number): number => Math.sqrt(layers.reduce((sum, l, i) => sum + (openAt(i, phase) ? clamp(l.gain) ** 2 : 0), 0));
+    const power = Math.max(...[0, ...windows.flatMap((w) => w ?? []).map(([a]) => a)].map(powerAt)) || 1;
     const norm = clamp((0.8 / power) ** 0.8, 0.45, 2.4);
     const send = (amount: number): number => amount * (0.06 + 1.05 * space ** 1.3);
 
     const scopes: Scope[] = [];
     let stopped = false;
-    const start = (l: SoundscapeRecipe['layers'][number], when: number): void => {
+    // A layer with `during` stands behind a gate, which `cue` opens and shuts with the picture.
+    const gates = layers.map((l) => (l.during ? { fader: new Fader(ctx, 0), open: false } : null));
+    const start = (l: SoundscapeRecipe['layers'][number], i: number, when: number): void => {
       const def = LAYERS[l.type];
       const s = new Scope(kit, when);
       const g = kit.gain(0);
       g.gain.setValueAtTime(0, when);
       g.gain.linearRampToValueAtTime(def.trim * clamp(l.gain) * norm, when + 0.6);
-      s.out.connect(g);
+      const gate = gates[i]?.fader.node;
+      (gate ? s.out.connect(gate) : s.out).connect(g);
       g.connect(kit.gain(1 - 0.3 * space * def.wet, veil));
       g.connect(kit.gain(send(def.wet), wetFade.node));
       this.make(s, l, key);
@@ -146,8 +157,8 @@ export class Engine {
     };
     // One layer a tick: each may have buffers to print, and the fade-in hides who came first.
     layers.forEach((l, i) => {
-      if (i === 0) start(l, t0);
-      else this.arriving.push(() => void (stopped || start(l, kit.now + 0.03)));
+      if (i === 0) start(l, i, t0);
+      else this.arriving.push(() => void (stopped || start(l, i, kit.now + 0.03)));
     });
 
     const sky = new Scope(kit, t0);
@@ -168,7 +179,7 @@ export class Engine {
         place.connect(kit.gain(send(def.wet) * (0.7 + 0.7 * far), wetFade.node));
         def.play({ kit, key, t, exact, pace: e.pace, play: (buf, delay = 0, o: ShotOptions = {}) => sky.shot(buf, t + delay, { ...o, out: lp }) });
       };
-      for (const at of typeof e.at === 'number' ? [e.at] : (e.at ?? [])) cues.push({ at: ((at % 1) + 1) % 1, play: () => sound(kit.now + 0.005, rr(0.06, 0.16), 0.12, true) });
+      for (const at of typeof e.at === 'number' ? [e.at] : (e.at ?? [])) cues.push({ at: moment(at), play: () => sound(kit.now + 0.005, rr(0.06, 0.16), 0.12, true) });
       if (e.every === undefined) continue;
       const every = Math.max(1.5, e.every);
       sky.every(1.2 + every * rr(0.1, 0.7), (t) => {
@@ -185,10 +196,15 @@ export class Engine {
       cue: (now) => {
         const was = phase;
         phase = now;
-        const gone = (now - was + 1) % 1;
-        // Nothing on the first frame, nor after a jump: a tab that slept must not catch up on all it missed.
-        if (stopped || !(gone < 0.25)) return;
-        for (const c of cues) if ((c.at - was + 1) % 1 < gone) c.play();
+        if (stopped) return;
+        // Where the picture is, not how it got there: right on the first frame, after a jump, and over the end of the loop.
+        gates.forEach((g, i) => {
+          if (!g || g.open === openAt(i, now)) return;
+          g.open = !g.open;
+          g.fader.to(g.open ? 1 : 0, g.open ? GATE_IN : GATE_OUT);
+        });
+        // No events on the first frame, nor after a jump: a tab that slept must not catch up on all it missed.
+        if ((now - was + 1) % 1 < 0.25) for (const c of cues) if (between(c.at, was, now)) c.play();
       },
       stop: () => {
         if (stopped) return;

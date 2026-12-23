@@ -133,5 +133,5 @@ export default defineScene({
     for (const n of ['knot0', 'knot1']) r.move(n, 0.2 * slip, -5 * slip, 0); r.turn('knot0', 0, 0, -34 * slip); r.turn('knot1', 0, 0, -16 * slip);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -8 * hear);
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [{ type: 'creak', gain: 0.24, at: [0.178, 0.313] }, { type: 'splash', gain: 0.08, at: 0.425 }, { type: 'sigh', gain: 0.46, at: 0.792 }] },
+  audio: { root: 'D3', scale: 'minor', space: 0.6, layers: [{ type: 'wind', gain: 0.35, tone: 0.3 }, { type: 'sea', gain: 0.18, rate: 0.5 }, { type: 'drip', gain: 0.3 }, { type: 'pad', gain: 0.16, tone: 0.3 }], events: [{ type: 'creak', gain: 0.32, at: [0.165, 0.303] }, { type: 'splash', gain: 0.11, at: 0.425 }, { type: 'sigh', gain: 0.46, at: 0.77 }] },
 });

@@ -123,5 +123,5 @@ export default defineScene({
     rustle(r, 'staff', t, { leaves: 1 });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.45, tone: 0.4 }, { type: 'drone', gain: 0.25, tone: 0.3 }, { type: 'cloth', gain: 0.12 }], events: [{ type: 'creak', gain: 0.22, at: 0.05 }, { type: 'sigh', gain: 0.2, at: 0.235 }, { type: 'crack', gain: 0.2, at: 0.41 }, { type: 'creak', gain: 0.3, at: 0.485 }, { type: 'crow', gain: 0.25, every: 12 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.35, layers: [{ type: 'wind', gain: 0.45, tone: 0.4 }, { type: 'drone', gain: 0.25, tone: 0.3 }, { type: 'cloth', gain: 0.12 }], events: [{ type: 'creak', gain: 0.26, at: 0.045 }, { type: 'sigh', gain: 0.26, at: 0.205 }, { type: 'crack', gain: 0.14, at: 0.4 }, { type: 'creak', gain: 0.3, at: 0.467 }, { type: 'crow', gain: 0.25, every: 12 }] },
 });

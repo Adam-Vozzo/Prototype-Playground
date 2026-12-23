@@ -404,9 +404,12 @@ const fish: Make = (sr) => {
   for (let i = 0; i < 11; i++) bubble(x, sr, back + 0.04 + 0.5 * Math.random() ** 1.7, rr(700, 2300), rr(0.06, 0.34), false, 4);
   return level([fade(x, sr, 0, 0.1)]);
 };
+/** Whatever the take and its speed, a whoosh is loudest this many seconds after it is asked for: that is when the thing goes by. */
+const WHOOSH_PEAK = 0.4;
+const WHOOSH_SPREAD = 0.12;
+const WHOOSHES = [0.9, 0.65, 1.2].map((d) => ({ d, mid: Math.min(d * 0.45, WHOOSH_PEAK * (1 - WHOOSH_SPREAD)) }));
 const whoosh: Make = (sr, i) => {
-  const d = [0.9, 0.65, 1.2][i]!;
-  const mid = d * 0.45;
+  const { d, mid } = WHOOSHES[i]!;
   const pass = points([0, 0], [mid * 0.6, 0.25], [mid, 1], [mid + (d - mid) * 0.4, 0.4], [d, 0]);
   return level([0, 1].map((c) => {
     // Crosses from left to right as it passes.
@@ -591,7 +594,15 @@ export const EVENTS: Record<EventType, EventDef> = {
   coin: { trim: 0.51, wet: 0.25, play: (e) => e.play(coinPrint(e.kit), 0, { rate: rr(0.93, 1.08) }) },
   splash: once({ trim: 0.524, wet: 0.3 }, 'splash', 2, (sr, i) => splashPrint(sr, i), 0.1),
   fish: once({ trim: 0.434, wet: 0.3 }, 'fish', 3, fish, 0.08),
-  whoosh: once({ trim: 0.283, wet: 0.3 }, 'whoosh', 3, whoosh, 0.12),
+  whoosh: {
+    trim: 0.283,
+    wet: 0.3,
+    play(e) {
+      const i = Math.floor(Math.random() * WHOOSHES.length);
+      const rate = rr(1 - WHOOSH_SPREAD, 1 + WHOOSH_SPREAD);
+      e.play(e.kit.print(`whoosh-${i}`, (sr) => whoosh(sr, i)), WHOOSH_PEAK - WHOOSHES[i]!.mid / rate, { rate });
+    },
+  },
   crack: once({ trim: 2.69, wet: 0.35 }, 'crack', 3, crack, 0.08),
   creak: once({ trim: 1.07, wet: 0.35 }, 'creak', 3, creak, 0.08),
   laugh: once({ trim: 0.305, wet: 0.55 }, 'laugh', 2, laugh, 0.05),

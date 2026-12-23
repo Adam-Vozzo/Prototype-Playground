@@ -121,6 +121,8 @@ export interface SoundLayer {
   rate?: number;
   /** Tone colour, 0 dark … 1 bright, 0.5 = default. */
   tone?: number;
+  /** Heard only between these moments 0–1 of the scene's loop: a gust, a shower. `[0.9, 0.1]` runs on over the end of the loop. */
+  during?: readonly (readonly [from: number, to: number])[];
 }
 export type EventType =
   | 'thunder' | 'bell' | 'gong' | 'chime' | 'crow' | 'owl' | 'hawk' | 'dove' | 'wolf' | 'dog'
