@@ -9,6 +9,7 @@
  *   charge   flat gallop, neck thrust forward              walk    parade step: knees high, neck arched; `step: 0` paces on the spot
  *   rear     up on the hind legs, pawing the air           stand   breathes, shifts a hoof
  *   `neck: 'arch'` tucks the chin (Death, Knight of Cups); `mane` falls on both sides unless charging.
+ *   `mane: false`, `tail: false`, `saddle: false` leave out what a caparison hides, some 33k triangles.
  *
  * Faces +x, stands on y = 0, 110 at the withers. Hang a rider on `h.seat`, reins end at `h.reins`.
  */
@@ -22,7 +23,12 @@ export interface Tack { strap?: number; saddle?: number; rim?: number; /** Roset
 export interface HorseOpts {
   /** Dark → light, index 2 is the coat. */
   coat?: Ramp;
-  mane?: Ramp;
+  /** false = cropped short: none is built, only the forelock stays. */
+  mane?: Ramp | false;
+  /** false = not built, for a horse whose cloth covers it. */
+  tail?: false;
+  /** false = bridle and reins only, no saddle and girth: where a caparison or a lap hides them. */
+  saddle?: false;
   at?: V3;
   rot?: V3;
   scale?: number;
@@ -201,7 +207,7 @@ const hindSkin: Sdf = (x, y, z) => {
 };
 
 export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
-  const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane ?? HAIR, n = (s: string) => `${name}.${s}`;
+  const { coat = PEARL, gait = 'stand', at, rot, scale, parent } = o, mane = o.mane || HAIR, n = (s: string) => `${name}.${s}`;
   const carry = CARRY[gait === 'charge' ? 'charge' : o.neck ?? 'proud'], skin = skinOf(carry);
   const dark = mix(coat[0], coat[1], 0.45), hoofC = mix(coat[0], 0x4a3d44, 0.45);
   const sock = mix(coat[2], coat[1], 0.35);
@@ -236,7 +242,7 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
 
   // ---- hair
   const charge = gait === 'charge', wind = o.wind ?? (charge ? 6 : 2), P0 = carry.poll;
-  k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.1, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1.5, 6.5, 2.4], cycles: wind, waves: 0.7 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
+  if (o.mane !== false) k.clay(n('mane'), { group: name, parent: n('neck'), res: 1.1, soft: 1, wave: { from: [0, 8, 0], along: [-26, 22, 0], amp: [1.5, 6.5, 2.4], cycles: wind, waves: 0.7 } }, (c) => c.at([-nape[0], -nape[1], 0], 0, () => {
     const N = 7, locks: number[][] = [];
     if (charge) {
       for (let i = 0; i < N; i++) {
@@ -254,12 +260,12 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
       c.tube([[x + 2, y - 1.4, s * 0.6], p(0.22, 0.1), p(0.6, 0.55), p(0.86, 0.6), [p(1.05, 1.1)[0], p(1.05, 1.1)[1], p(0.95, 0.9)[2]]], [2.6, 3.6, 3.2, 1.9, 0.3], mane[[3, 1, 2, 3, 2][i % 5]], 0.5);
     }
   }));
-  k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.1, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [2, 11, 5], cycles: wind, waves: 0.8 } }, (c) => c.soft(1.5, () => {
+  if (o.tail !== false) k.clay(n('tail'), { group: name, parent: n('rump'), at: [-50 - LOIN[0], 97 - LOIN[1], 0], res: 1.1, soft: 1, wave: { from: [0, 0, 0], along: charge ? [-62, 4, 0] : [-12, -60, 0], amp: [2, 11, 5], cycles: wind, waves: 0.8 } }, (c) => c.soft(1.5, () => {
     for (const [z, l, lift, tone] of [[0, 66, 0, 2], [-3.4, 56, -7, 1], [3.4, 60, 6, 3], [1.5, 50, -12, 1], [-1.5, 54, 11, 3]]) c.tube(charge
       ? [[3, 1, 0], [-10, 6 + lift * 0.2, z], [-l * 0.5, 6 + lift * 0.7, z * 1.4], [-l * 0.8, 1 + lift, z * 1.5], [-l, 5 + lift * 1.5, z]]
       : [[3, 1, 0], [-8, 1, z * 0.6], [-13 - lift * 0.3, -18, z], [-12 - lift * 0.4, -l * 0.7, z * 1.4], [-15 - lift * 0.4, -l, z]], [3, 4.6, 5, 3.4, 0.4], mane[tone]);
   }));
-  if (o.harness && o.harness !== 'none') tack(k, name, skin, carry, o.harness, o.tack);
+  if (o.harness && o.harness !== 'none') tack(k, name, skin, carry, o.harness, o.tack, o.saddle !== false);
 
   // ---- legs
   const hoof = (c: Clay, toe: number, z0: number) => {
@@ -349,7 +355,7 @@ const flames = (c: Clay, locks: readonly (readonly number[])[], ramp: Ramp) => c
 });
 
 
-function tack(k: Kit, name: string, skin: Sdf, carry: Carriage, style: 'swords' | 'plain', tk: Tack = {}): void {
+function tack(k: Kit, name: string, skin: Sdf, carry: Carriage, style: 'swords' | 'plain', tk: Tack = {}, saddle = true): void {
   const { nape, poll } = carry;
   const n = (s: string) => `${name}.${s}`, base = { group: name, soft: 0.8, res: 1.3 }, rich = style === 'swords';
   const cloth = tk.rim ?? 0x8fcbe0, strap = tk.strap ?? (rich ? STRAP : 0x5a3424), red = 0xc4283a, dark = tk.saddle ?? 0x2b2f42, low = tk.low ?? 84;
@@ -373,7 +379,7 @@ function tack(k: Kit, name: string, skin: Sdf, carry: Carriage, style: 'swords' 
       for (const x of [46.5, 33.5]) { const y = mid(x) - 6.6, z = out(x, y) - 0.4; c.at([x, y, z * s], 0, () => c.prism([[-3.4, 1], [3.4, 1], [2.4, -5], [-1.6, -9.5]], 'z', -1, 1.2, red, 0.2)); }
     }
   });
-  body('saddle', (c) => {
+  if (saddle) body('saddle', (c) => {
     // A plain dark saddle with a pale rim, and a triple girth.
     const edge = (x: number, y: number) => Math.max(Math.abs(x + 2) - 15 + Math.max(0, 92 - y) * 0.45 - (tk.low ? 5 : 0), low - y + (tk.low ? ((x + 2) / 15) ** 2 * 9 : 0));
     c.shape([-24, 60, -28, 22, 116, 28], (x, y, z) => Math.max(over(x, y, z) - 2.2, edge(x, y)), (x, y) => (edge(x, y) > -2.4 && y < 104 ? cloth : dark));

@@ -5,9 +5,10 @@
  * back over the horse, the staff with the hanging wreath and its red ribbon, the white horse that looks round
  * under its red bridle, the great olive caparison with an orange edge, five staves and a few heads behind.
  */
-import { facet, type Clay, type V3 } from '../../engine/clay';
+import { facet, type V3 } from '../../engine/clay';
 import { hash, loopNoise, mix, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
+import { pleat } from '../../models/cloth';
 import { wreath } from '../../models/crowns';
 import { horse, rideHorse } from '../../models/horse';
 import { cloud, ridge } from '../../models/nature';
@@ -35,17 +36,6 @@ const sit = (nod: number, turn: number, lift: number): Pose => {
 };
 const SITS = sit(0, 0, 0);
 
-/**
- * Cloth in n folds, every piece of it flat and one colour. At the root of each fold runs a crease, drawn like a
- * stroke of the pen: `ink(i, v)` = how broad it is there, in folds. The painter hears which fold, whether it is in the crease, and v.
- */
-const pleat = (c: Clay, n: number, V: readonly number[], th: number, f: (q: number, v: number, i: number) => V3, ink: (i: number, v: number) => number, paint: (i: number, crease: boolean, v: number, face: 1 | -1) => number): void => {
-  const m = V.length - 1;
-  c.sheet(Object.assign(facet((u, w) => { const k = Math.round(u * 2 * n), v = V[Math.round(w * m)], i = k >> 1; return f(i + (k & 1 ? Math.min(0.9, ink(i, v)) + 0.001 : 0), v, i); }, 2 * n, m), { exact: true }), th, (u, w, face) => { const k = Math.min(2 * n - 1, Math.floor(u * 2 * n)), j = Math.min(m - 1, Math.floor(w * m)); return paint(k >> 1, !(k & 1), (V[j] + V[j + 1]) / 2, face); });
-};
-/** A stroke from a to b, swelling and thinning out. */
-const stroke = (v: number, a: number, b: number, w: number) => (v <= a || v >= b ? 0 : w * Math.sin(Math.PI * ((v - a) / (b - a)) ** 0.8));
-const rows = (n: number, end = 1, ...more: number[]): number[] => [...Array.from({ length: n + 1 }, (_, i) => (i / n) * end), ...more];
 /** In and out along the folds: `d(i)` at each edge, straight between them. */
 const zig = (q: number, d: (i: number) => number): number => { const i = Math.floor(q + 1e-9), g = q - i; return d(i) + (d(i + 1) - d(i)) * g; };
 
@@ -116,7 +106,7 @@ export default defineScene({
 
     // The horse, and the cloth that hides all of it but its neck.
     const strap = 0xc8303a, squares = (u: number, v: number) => { const a = (v * 11) % 1, b = (u * 2) % 1; return u < 0.05 || u > 0.95 ? 0x6f7a34 : a > 0.24 && a < 0.76 && b > 0.26 && b < 0.74 ? 0xc8382e : 0xd2d68a; };
-    horse(k, 'h', { at: [HX, G, 0], scale: HORSE, gait: 'walk', neck: 'arch', harness: 'plain', tack: { strap, bridle: strap, saddle: OLIVE, rim: OLIVE, heart: 0, rein: squares } });
+    horse(k, 'h', { at: [HX, G, 0], scale: HORSE, gait: 'walk', neck: 'arch', harness: 'plain', mane: false, tail: false, saddle: false, tack: { strap, bridle: strap, heart: 0, rein: squares } });
     const cloth = { parent: 'h.body', group: 'cloth', at: [-4, -84, 0] as V3 };
     // The neck is carried lower than the model stands: this fills the breast where it has turned away.
     k.clay('breast', { ...cloth, group: 'h', res: 1.2, soft: 3 }, (c) => c.limb([46, 80, 0], [52.5, 84, 0], 13, 9.5, 0xece5de));
@@ -124,8 +114,8 @@ export default defineScene({
       const n = side > 0 ? 'r' : 'l', N = 26;
       k.clay(`cap.${n}`, { ...cloth, res: 1, turn: 0.35, wave: { from: [0, 88, 0], along: [0, -70, 0], amp: [1.6, 0.4, 1.6], cycles: STRIDES * 2, waves: 0.35 } }, (c) => {
         // A few deep folds that open downward, and the creases Smith drew along them.
-        pleat(c, N, rows(13, 0.94, 0.955, 1), 1.6, (q, v) => drape(q / N, v, zig(q, (i) => (i & 1 ? 1 : -1) * (0.4 + 0.9 * hash(i >> 1, 5))) * (0.4 + 5 * v ** 1.2), side),
-          (i, v) => (i > 1 && hash(i, 8) > 0.3 ? stroke(v, 0.08 + 0.4 * hash(i, 11), 0.6 + 0.33 * hash(i, 12), 0.34) : 0),
+        pleat(c, N, [...Array.from({ length: 14 }, (_, i) => (i / 13) * 0.94), 0.955, 1], 1.6, (q, v) => drape(q / N, v, zig(q, (i) => (i & 1 ? 1 : -1) * (0.4 + 0.9 * hash(i >> 1, 5))) * (0.4 + 5 * v ** 1.2), side),
+          (i) => (i > 1 && hash(i, 8) > 0.3 ? [[0.08 + 0.4 * hash(i, 11), 0.6 + 0.33 * hash(i, 12), 0.34]] : []),
           (_i, crease, v, face) => (face < 0 !== side < 0 ? 0x5f6a2c : v > 0.955 ? TRIM : crease || v > 0.94 ? FOLD : OLIVE));
       });
       // Its orange edge round the neck, cut in scallops.
@@ -157,13 +147,13 @@ export default defineScene({
     const at = (row: readonly V3[], u: number): V3 => { const q = u * 4, i = Math.min(3, Math.floor(q)), f = q - i; return [0, 1, 2].map((j) => row[i][j] + (row[i + 1][j] - row[i][j]) * f) as unknown as V3; };
     k.clay('cloak', { parent: 'r', at: [0, BACK, 0], group: 'cloak', res: 1, turn: 0.35, wave: { from: [0, 26, 0], along: [0, -34, -34], amp: [1.6, 1.4, 2.2], cycles: 6, waves: 0.8 } }, (c) => {
       const N = 20;
-      pleat(c, N, rows(15), 1.3, (e, v, i) => {
+      pleat(c, N, 15, 1.3, (e, v, i) => {
         const u = e / N, far = u > 0.5, w = far ? 2 - 2 * u : 2 * u, q = v * 5, r = Math.min(4, Math.floor(q)), f = q - r, a = at(ROWS[r], w), b = at(ROWS[r + 1], w), p = [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * f), out = Math.min(1, Math.abs(p[0]) / 12);
         const z = zig(e, (j) => (j & 1 ? 1.5 : -0.9) * (0.5 + 0.9 * hash(j >> 1, 4))) * (0.5 + 1.3 * v);
         // On the far side it hangs forward over his thigh.
         const ahead = far ? 9 * v * Math.max(0, 1 - w * 2.2) : 0;
         return [(p[0] - z * out) * (far ? -1 : 1), p[1] + z * (1 - out) + (v > 0.99 ? 1.2 * (hash(i, 9) - 0.5) : 0), p[2] + ahead - z * 0.4];
-      }, (i, v) => { const a = 0.05 + 0.6 * hash(i, 21); return Math.max(hash(i, 2) > 0.25 ? stroke(v, a, a + 0.24 + 0.3 * hash(i, 22), 0.36) : 0, i % 3 ? 0 : stroke(v, 0.62, 1.05, 0.4)); }, (_i, crease, _v, face) => (face < 0 || crease ? SHUT : WINE));
+      }, (i) => { const a = 0.05 + 0.6 * hash(i, 21); return [...(hash(i, 2) > 0.25 ? [[a, a + 0.24 + 0.3 * hash(i, 22), 0.36] as const] : []), ...(i % 3 ? [] : [[0.62, 1.05, 0.4] as const])]; }, (_i, crease, _v, face) => (face < 0 || crease ? SHUT : WINE));
       c.plate([[32.6, 7, 7.4, 0, -0.4], [36, 5, 5.6, 0, -0.4]], SHUT, { n: 9 });
     });
 
@@ -205,7 +195,7 @@ export default defineScene({
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), u = t * STRIDES;
-    rideHorse(r, 'h', t + 0.02, 'walk', { strides: STRIDES }); r.show('h.mane', false); r.show('h.tail', false); r.move('r.body', 0, BACK, 0);
+    rideHorse(r, 'h', t + 0.02, 'walk', { strides: STRIDES }); r.move('r.body', 0, BACK, 0);
     // The horse has turned its head to look at us, as on the card.
     const beat = wave(u, 2, 0.05);
     r.turn('h.neck', 0, -12, -13 + 2 * wave(u, 2, 0.2)); r.turn('h.poll', 0, -20, 5 + 2.5 * beat);
