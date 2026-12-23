@@ -26,22 +26,23 @@ const spec = (c: string, kind: number, trim: string): RoofSpec => ({ c, kind, tr
 export const WHOLE: Partial<Record<Special, (s: Site) => number>> = {
   /** 212: the café on the corner of Ann Street, with its balcony hung round three sides of the footpath. */
   cafe({ m, f, h, w, d, lo }) {
-    const cut = h.cut!, eave = 6.35, iron = '#59605f', dark = '#463d39', plan = corner(w, d, cut), kind = ROOFS[h.rk];
+    const cut = h.cut!, eave = 6.35, iron = '#7f8b8a', dark = '#463d39', plan = corner(w, d, cut), kind = ROOFS[h.rk];
     prism(m, f, plan, lo, eave, h.wc, M.RENDER);
     hipOver(m, f, plan, eave, 0.62, 0.08, h.rc, kind, iron);
     const C = face(f, plan[1], plan[2]), A = face(f, plan[2], plan[3]);
     bays(m, f, 0.1, w - cut - 0.1, 0, 'dvv', { trim: dark, door: '#33302f', dark });
     bays(m, f, 0.1, w - cut - 0.1, STOREY, 'ff', { trim: dark, door: dark, dark: '#3d4346', up: true });
     door(m, C.g, C.len / 2, 0, 0, '#b8894f', '#8d6a42', 0.95);
+    bays(m, C.g, 0, C.len, STOREY, 'f', { trim: dark, door: dark, dark: '#3d4346', up: true });
     bays(m, A.g, 0.1, A.len, 0, 'vvdb', { trim: dark, door: '#33302f', dark });
     bays(m, A.g, 0.1, A.len, STOREY, 'fwf', { trim: dark, door: dark, dark: '#3d4346', up: true });
-    const E = balcony(m, f, [[0, 0], plan[1], plan[2], [w, -d + 0.4]], { d: 1.35, y: STOREY, iron, every: 2.4, lace: true, fascia: 0.3, roof: { c: h.rc, kind, y: eave, drop: 0.5, over: 0.2 } });
+    const E = balcony(m, f, [[0, 0], plan[1], plan[2], [w, -d + 0.4]], { d: 1.15, y: STOREY, iron, every: 2.4, lace: true, fascia: 0.3, roof: { c: h.rc, kind, y: eave, drop: 0.5, over: 0.2 } });
     // Striped canvas either side of the corner door, and the picture sign between them.
     blind(m, E[0].g, E[0].len - 2.7, E[0].len - 0.05, STOREY - 0.3, 0.9, 0, '#a3a3a4');
     blind(m, E[2].g, 0.05, 2.8, STOREY - 0.3, 0.9, 0, '#a3a3a4');
     m.box(E[1].g, E[1].len / 2 - 0.72, STOREY - 1.2, -0.06, E[1].len / 2 + 0.72, STOREY - 0.42, 0, '#767a7b', M.RENDER);
     m.blob(E[1].g.at(E[1].len / 2, STOREY - 0.86, 0.02), [0.36, 0.2, 0.05], '#d9a95c', 3, 0.1, 9);
-    for (const [x, z] of [[2.1, 0], [5.4, 0]]) dormer(m, A.g, x, -0.9 + z, -3.4, eave + 0.56, spec(h.rc, kind, '#dccfa8'));
+    for (const x of [2.4, 5.9]) dormer(m, A.g, x, -1.2, -3.6, eave + 1.45, spec(h.rc, kind, '#dccfa8'));
     return eave;
   },
   /** 214: the pale house on the other corner, black door on the splay, scrolled gables over the balcony. */
@@ -217,11 +218,10 @@ export const FACES: Partial<Record<Special, (s: Site) => void>> = {
     }
     const y = 3.75;
     bays(m, f, 0.4, w - 0.4, y, 'fff', { trim: dark, door: dark, dark: '#4d2c2b', up: true });
-    balcony(m, f, [[-0.05, 0], [w + 0.05, 0]], { d: 1.15, y, iron: '#36383a', every: 2.9, fascia: 0.2, corbels: '#2f3032', roof: { c: '#8f8d84', kind: M.IRON, y: 6.75, drop: 0.32, over: 0.15 } });
+    balcony(m, f, [[-0.05, 0], [w + 0.05, 0]], { d: 0.95, y, iron: '#36383a', every: 2.9, fascia: 0.2, corbels: '#2f3032', roof: { c: '#8f8d84', kind: M.IRON, y: 6.75, drop: 0.32, over: 0.15 } });
     for (let x = 0.3; x < w; x += 0.62) m.box(f, x - 0.05, eave - 0.3, 0, x + 0.05, eave - 0.04, 0.42, '#3a3b3d', M.PLAIN, 'bt');
-    // Dressed corners where the stone front meets the painted side.
-    const R = turn(f, w);
-    for (let i = 0, q = lo; q < eave - 0.4; i++, q += 0.42) m.box(R, 0, q, 0, i % 2 ? 0.5 : 0.3, q + 0.4, 0.05, i % 3 ? stone : '#c9a978', M.RENDER, 'b');
+    // Dressed stones up the far corner of the plain painted wing beside it.
+    for (let i = 0, q = lo; q < eave - 0.5; i++, q += 0.42) m.box(f, w + 2.8 - (i % 2 ? 0.5 : 0.3), q, 0, w + 2.83, q + 0.4, 0.05, i % 3 ? stone : '#c9a978', M.RENDER, 'b');
   },
   /** The red-brick flats on the other corner of Stephen Street: garages below, two decks of balconies above. */
   garages({ m, f, w, eave, signs }) {

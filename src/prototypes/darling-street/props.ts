@@ -6,7 +6,7 @@ import type { Leaves } from './trees';
 import type { Signs } from './signs';
 import survey from './survey.json';
 import { hex } from './mesher';
-import { CARS, FENCES, HOUSES, POLES, WIRES, type CarKind, type Fence } from './town';
+import { BEDS, CARS, FENCES, HOUSES, LAMPS, OPEN, POLES, WIRES, type CarKind, type Fence } from './town';
 
 /** Fence lines that stop you, as segments. */
 export type Seg = [number, number, number, number];
@@ -101,29 +101,53 @@ function fence(m: Mesher, q: Fence, ax: number, az: number, bx: number, bz: numb
 /** A sign or two on a galvanised pole. */
 function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.045, 0.045, c, 6); return y; }
 
-/** Trestle tables, stools and a striped umbrella. */
-function cafeTable(m: Mesher, x: number, z: number, c: string, umbrella: boolean) {
-  const y = ground(x, z);
-  m.rod([x, y, z], [x, y + 0.72, z], 0.04, 0.04, '#5a5550', 6);
-  m.rod([x, y + 0.72, z], [x, y + 0.76, z], 0.36, 0.36, '#e6d7b8', 10);
-  m.poly(Array.from({ length: 10 }, (_, i): V3 => [x + Math.cos(-i * 0.628) * 0.36, y + 0.765, z + Math.sin(-i * 0.628) * 0.36]), '#efe4cb', M.PLAIN);
-  m.rod([x + 0.1, y + 0.77, z], [x + 0.1, y + 0.86, z], 0.045, 0.05, '#fbf7ec', 6);
+/** A bentwood café chair. `a` is the way its sitter looks: 0 is east, a quarter turn is south. */
+function chair(m: Mesher, x: number, z: number, a: number, c: string) {
+  const f = new Frame(x, ground(x, z), z, Math.sin(a), -Math.cos(a)), dark = mixHex(c, '#3a2a22', 0.3);
   for (const s of [-1, 1]) {
-    m.rod([x + s * 0.62, y, z + 0.05], [x + s * 0.62, y + 0.44, z + 0.05], 0.13, 0.17, c, 7);
-    m.blob([x + s * 0.62, y + 0.45, z + 0.05], [0.18, 0.05, 0.18], c, 1, 0, 8);
+    m.rod(f.at(s * 0.18, 0, 0.17), f.at(s * 0.15, 0.45, 0.14), 0.018, 0.02, dark, 4);
+    m.rod(f.at(s * 0.18, 0, -0.2), f.at(s * 0.17, 0.45, -0.15), 0.018, 0.02, dark, 4);
+    m.rod(f.at(s * 0.17, 0.45, -0.15), f.at(s * 0.13, 0.84, -0.22), 0.02, 0.02, c, 4);
   }
-  if (umbrella) {
-    m.rod([x, y + 0.7, z], [x, y + 2.5, z], 0.025, 0.025, '#d8c9a8', 5);
-    for (let i = 0; i < 8; i++) {
-      const a = i * 0.785, b = a + 0.785, R = 1.25;
-      m.poly([[x, y + 2.6, z], [x + Math.cos(b) * R, y + 2.12, z + Math.sin(b) * R], [x + Math.cos(a) * R, y + 2.12, z + Math.sin(a) * R]], i % 2 ? '#f6efdd' : c, M.PLAIN);
-    }
+  m.rod(f.at(-0.13, 0.84, -0.22), f.at(0.13, 0.84, -0.22), 0.026, 0.026, c, 4);
+  m.box(f, -0.1, 0.52, -0.2, 0.1, 0.8, -0.17, c, M.PLAIN, 'td');
+  m.rod(f.at(0, 0.43, 0), f.at(0, 0.47, 0), 0.21, 0.21, dark, 8);
+  m.poly(Array.from({ length: 8 }, (_, i): V3 => f.at(Math.cos(i * 0.785) * 0.21, 0.472, Math.sin(i * 0.785) * 0.21)), c, M.PLAIN);
+}
+function stool(m: Mesher, x: number, z: number, c: string, h = 0.66) {
+  const y = ground(x, z);
+  for (let k = 0; k < 4; k++) m.rod([x + Math.cos(k * 1.571 + 0.785) * 0.2, y, z + Math.sin(k * 1.571 + 0.785) * 0.2], [x + Math.cos(k * 1.571 + 0.785) * 0.12, y + h, z + Math.sin(k * 1.571 + 0.785) * 0.12], 0.018, 0.018, c, 4);
+  m.blob([x, y + h, z], [0.17, 0.035, 0.17], c, 1, 0, 8);
+}
+
+interface Seating { top?: string; chairs?: number[]; stools?: number[]; tone?: string; r?: number }
+/** A round café table with chairs drawn up at the given angles, a cup and a jar of something. */
+function cafeTable(m: Mesher, x: number, z: number, { top = '#d9b27c', chairs = [], stools = [], tone = '#c08a4e', r = 0.34 }: Seating) {
+  const y = ground(x, z);
+  m.rod([x, y, z], [x, y + 0.72, z], 0.035, 0.035, '#4c4a48', 6);
+  m.rod([x, y, z], [x, y + 0.03, z], 0.2, 0.17, '#4c4a48', 8);
+  m.rod([x, y + 0.72, z], [x, y + 0.76, z], r, r, top, 12);
+  m.poly(Array.from({ length: 12 }, (_, i): V3 => [x + Math.cos(-i * 0.5236) * r, y + 0.765, z + Math.sin(-i * 0.5236) * r]), mixHex(top, '#fff6e2', 0.3), M.PLAIN);
+  m.rod([x + 0.1, y + 0.77, z + 0.06], [x + 0.1, y + 0.85, z + 0.06], 0.036, 0.042, '#fbf7ec', 6);
+  m.rod([x - 0.1, y + 0.77, z - 0.08], [x - 0.1, y + 0.88, z - 0.08], 0.03, 0.03, '#a7b98f', 6);
+  for (const a of chairs) chair(m, x + Math.cos(a) * 0.62, z + Math.sin(a) * 0.62, a + Math.PI, tone);
+  for (const a of stools) stool(m, x + Math.cos(a) * 0.58, z + Math.sin(a) * 0.58, tone);
+}
+
+/** A slatted street bench `w` metres long, looking along `a`; `back` leaves the backrest off for a plain seat. */
+function bench(m: Mesher, x: number, z: number, a: number, w: number, slat: string, leg: string, back = true) {
+  const f = new Frame(x, ground(x, z), z, Math.sin(a), -Math.cos(a)), e = w / 2;
+  for (let k = 0; k < 4; k++) m.box(f, -e, 0.43, -0.2 + k * 0.115, e, 0.47, -0.11 + k * 0.115, slat, M.PLAIN);
+  if (back) for (let k = 0; k < 3; k++) m.box(f, -e, 0.56 + k * 0.12, -0.26 - k * 0.025, e, 0.65 + k * 0.12, -0.22 - k * 0.025, slat, M.PLAIN);
+  for (const s of [-e * 0.66, e * 0.66]) {
+    m.box(f, s - 0.03, 0, -0.2, s + 0.03, 0.43, -0.13, leg, M.PLAIN, 'd'); m.box(f, s - 0.03, 0, 0.16, s + 0.03, 0.43, 0.23, leg, M.PLAIN, 'd');
+    if (back) m.rod(f.at(s, 0.42, -0.2), f.at(s, 0.92, -0.31), 0.028, 0.028, leg, 5);
   }
 }
 
-function wheelieBin(m: Mesher, x: number, z: number, lid: string, face: number) {
+function wheelieBin(m: Mesher, x: number, z: number, lid: string, face: number, body = '#4f5f54') {
   const f = new Frame(x, ground(x, z), z, Math.cos(face), Math.sin(face));
-  m.box(f, -0.24, 0.06, -0.26, 0.24, 0.92, 0.26, '#4f5f54', M.PLAIN);
+  m.box(f, -0.24, 0.06, -0.26, 0.24, 0.92, 0.26, body, M.PLAIN);
   m.box(f, -0.27, 0.92, -0.32, 0.27, 1, 0.31, lid, M.PLAIN);
   for (const s of [-0.2, 0.2]) m.rod(f.at(s - 0.03, 0.1, -0.28), f.at(s + 0.03, 0.1, -0.28), 0.1, 0.1, '#38383c', 7);
 }
@@ -145,9 +169,9 @@ function boat(m: Mesher, x: number, z: number, a: number) {
 }
 
 /** Blue-and-white council street names on a pole. */
-function streetSign(m: Mesher, signs: Signs, x: number, z: number, names: [string, number][]) {
+function streetSign(m: Mesher, signs: Signs, x: number, z: number, names: [string, number][], pole = true) {
   const y = ground(x, z);
-  m.rod([x, y, z], [x, y + 2.75, z], 0.035, 0.035, '#9ba09f', 6);
+  if (pole) m.rod([x, y, z], [x, y + 2.75, z], 0.035, 0.035, '#9ba09f', 6);
   names.forEach(([t, a], i) => {
     const f = new Frame(x, y, z, Math.cos(a), Math.sin(a)), h = 2.42 + i * 0.24, w = 1.35;
     m.box(f, 0.05, h, -0.015, 0.05 + w, h + 0.21, 0.015, '#f4f1e6', M.PLAIN);
@@ -170,12 +194,13 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   // Fences follow the real lot lines: palings between yards, pickets along the street.
   // Shops and the old cottage at 177 sit straight on the footpath, so no pickets there.
   // Where the real fence has been seen, it stands in for the lot line.
-  const open = HOUSES.filter((h) => h.shop || (h.plain && h.dn) || (h.special && h.special !== 'watchhouse'));
+  const open = HOUSES.filter((h) => h.shop || (h.plain && h.dn) || h.special);
   const seen = (x: number, z: number) => FENCES.some(({ p }) => { for (let i = 0; i + 3 < p.length; i += 2) if (toSeg(x, z, p[i], p[i + 1], p[i + 2], p[i + 3]) < 1.5) return true; return false; });
   const unfenced = (x: number, z: number) => open.some(({ f: [ax, az, bx, bz] }) => {
     const l = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, v = (-(x - ax) * (bz - az) + (z - az) * (bx - ax)) / l;
     return u > -0.4 && u < l + 0.4 && v > -0.6 && v < 4;
   });
+  const lawn = (x: number, z: number) => OPEN.some((p) => inside(p, x, z));
   for (const line of survey.fences) {
     const low = line[0] === 1, c = low ? ['#f1ece0', '#e9dfc6', '#dfe3dc'][Math.floor(rand() * 3)] : ['#b7a48c', '#a8978a', '#c0ae93'][Math.floor(rand() * 3)], h = low ? 0.95 : 1.75;
     for (let i = 1; i + 3 < line.length; i += 2) {
@@ -185,7 +210,7 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
       for (let k = 0; k < n; k++) {
         const x0 = ax + ((bx - ax) * k) / n, z0 = az + ((bz - az) * k) / n, x1 = ax + ((bx - ax) * (k + 1)) / n, z1 = az + ((bz - az) * (k + 1)) / n;
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-        if (indoors(mx, mz) || roadAt(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
+        if (indoors(mx, mz) || roadAt(mx, mz) || lawn(mx, mz) || (low && unfenced(mx, mz)) || seen(mx, mz)) continue;
         segs.push([x0, z0, x1, z1]);
         const y0 = ground(x0, z0), y1 = ground(x1, z1), w = l / n;
         m.poly([[x0, y0 - 0.1, z0], [x1, y1 - 0.1, z1], [x1, y1 + h, z1], [x0, y0 + h, z0]], c, low ? M.PICKET : M.PALING, low ? [0, 0, w, 0, w, 1, 0, 1] : [0, 0, w, 0, w, h, 0, h]);
@@ -203,19 +228,36 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     }
   }
 
+  // Which way the road lies from a pole beside it.
+  const kerbside = (x: number, z: number): [number, number] => {
+    let u = 0, v = 0;
+    for (let k = 0; k < 24; k++) for (const r of [1.5, 3]) if (roadAt(x + Math.cos(k * 0.2618) * r, z + Math.sin(k * 0.2618) * r)) { u += Math.cos(k * 0.2618); v += Math.sin(k * 0.2618); }
+    const l = Math.hypot(u, v) || 1;
+    return [u / l, v / l];
+  };
+  // Steel street lights: a pale painted foot and a long curved arm.
+  for (const [x, z] of LAMPS) {
+    const m = chunks.at(x, z), y = ground(x, z), [dx, dz] = kerbside(x, z), at = (q: number, h: number): V3 => [x + dx * q, y + h, z + dz * q];
+    m.rod(at(0, -0.2), at(0, 1.5), 0.15, 0.14, '#dedbd0', 9); m.rod(at(0, 1.5), at(0, 7), 0.12, 0.08, '#8d9698', 8);
+    const arm = [at(0, 7), at(0.35, 7.7), at(1, 8.1), at(2.4, 8.25)];
+    for (let k = 0; k < 3; k++) m.rod(arm[k], arm[k + 1], 0.05, 0.045, '#8d9698', 5);
+    m.blob(at(2.7, 8.22), [0.2 + Math.abs(dx) * 0.2, 0.09, 0.2 + Math.abs(dz) * 0.2], '#f5ecc8', 1, 0, 7);
+  }
+
   // Power poles, with a rattle of cross-arms, and the wires between them.
-  const heads = POLES.map(([x, z], i) => {
+  const heads = POLES.map(([x, z, lamp], i) => {
     const m = chunks.at(x, z), y = ground(x, z), h = 8.6, link = WIRES.find((w) => w.includes(i)), o = link ? POLES[link[0] === i ? link[1] : link[0]] : [x + 1, z];
     const l = Math.hypot(o[0] - x, o[1] - z), ux = (o[0] - x) / l, uz = (o[1] - z) / l;
-    m.rod([x, y - 0.3, z], [x, y + h, z], 0.17, 0.12, '#9c8571', 8, M.RENDER);
+    m.rod([x, y - 0.3, z], [x, y + h, z], 0.17, 0.12, '#b7a68f', 8, M.RENDER);
     const f = new Frame(x, y, z, -uz, ux);
     for (const q of [8.1, 7.3]) {
       m.box(f, -1.05, q, -0.06, 1.05, q + 0.12, 0.06, '#8a7564', M.PLAIN);
       for (const s of [-0.95, -0.4, 0.4, 0.95]) m.rod(f.at(s, q + 0.12, 0), f.at(s, q + 0.28, 0), 0.05, 0.035, '#e8e4da', 5);
     }
-    if (i % 2 === 0) {
-      m.rod(f.at(0, 6.4, 0), f.at(0, 6.9, roadAt(x + 2 * ux, z + 2 * uz) ? 1.4 : -1.4), 0.04, 0.03, '#8f9494', 5);
-      m.blob(f.at(0, 6.86, roadAt(x + 2 * ux, z + 2 * uz) ? 1.55 : -1.55), [0.18, 0.1, 0.32], '#f5ecc8', 1, 0, 6);
+    if (lamp) {
+      const [dx, dz] = kerbside(x, z);
+      m.rod([x, y + 6.3, z], [x + dx * 1.7, y + 6.9, z + dz * 1.7], 0.045, 0.035, '#8f9494', 5);
+      m.blob([x + dx * 1.9, y + 6.88, z + dz * 1.9], [0.24 + Math.abs(dx) * 0.14, 0.1, 0.24 + Math.abs(dz) * 0.14], '#f5ecc8', 1, 0, 7);
     }
     return f;
   });
@@ -232,35 +274,44 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     }
   }
 
-  // Life on the footpath.
-  const table = (x: number, z: number, c: string, u = false) => { cafeTable(chunks.at(x, z), x, z, c, u); solids.push({ top: ground(x, z) + 0.8, p: [[x - 0.4, z - 0.3], [x + 0.4, z - 0.3], [x + 0.4, z + 0.3], [x - 0.4, z + 0.3]] }); };
-  const oak = '#b98a5c';
-  for (const z of [-11.6, -9.2, -6.8]) table(-40.1, z, oak);
-  table(-33.8, -16.2, oak); table(-36, -16.1, oak);
-  table(-1.4, -35, '#c2694f'); table(1.2, -35.3, '#c2694f'); table(4.6, -33.2, '#fbf9f3', true); table(7.6, -33.4, '#fbf9f3', true); table(12.6, -35, '#fbf9f3', true);
-  table(-86, -15.2, '#8f9ca3');
-  const bins: [number, number, string, number][] = [[-41, 6.4, '#b8433a', 0], [-40.6, 7.2, '#e3b945', 0], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [-0.4, 24.75, '#e3b945', 3.1], [0.3, 24.72, '#e3b945', 3.1], [-12.6, 29.65, '#e3b945', 0], [-13.3, 29.7, '#5d7a64', 0], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5]];
-  for (const [x, z, c, a] of bins) if (!indoors(x, z)) wheelieBin(chunks.at(x, z), x, z, c, a + Math.PI / 2);
+  // Life on the footpath. Chairs, stools and benches are where the street-level footage has them.
+  const E = 0, S = Math.PI / 2, W = Math.PI, N = -Math.PI / 2;
+  const block = (x: number, z: number, u: number, v: number, h = 0.8) => solids.push({ top: ground(x, z) + h, p: [[x - u, z - v], [x + u, z - v], [x + u, z + v], [x - u, z + v]] });
+  const table = (x: number, z: number, o: Seating) => { cafeTable(chunks.at(x, z), x, z, o); block(x, z, 0.4, 0.4); };
+  const seat = (x: number, z: number, a: number, w: number, slat: string, leg: string, back?: boolean) => {
+    bench(chunks.at(x, z), x, z, a, w, slat, leg, back);
+    if (Math.abs(Math.sin(a)) > 0.7) block(x, z, w / 2, 0.25, 0.5); else block(x, z, 0.25, w / 2, 0.5);
+  };
+  // 212: bentwood chairs along Darling Street; stools, an orange table and a long bench round in Ann Street.
+  for (const x of [-34.3, -35.9, -37.7]) table(x, -16.75, { chairs: x < -37 ? [E, W, N] : [E, W] });
+  table(-41.45, -13.5, { stools: [S], tone: '#e3b32e', top: '#c98f56' });
+  table(-41.4, -11.6, { stools: [N, S], tone: '#a9713f', top: '#c98f56' });
+  table(-41.35, -9.7, { chairs: [S, N], tone: '#b88a5a', top: '#e0702f', r: 0.38 });
+  table(-41.2, -7.4, { chairs: [N, S], tone: '#c08a4e' });
+  table(-41.1, -5.6, { chairs: [N], tone: '#8fd0b4', top: '#e6d3ae' });
+  // The white café by the crossing: a furled umbrella over one table, another along the railing.
+  table(5, -32.15, { chairs: [E, W], tone: '#6f8f78', top: '#f1ede2' }); table(7.5, -32.2, { chairs: [E, W], tone: '#5c6b62', top: '#f1ede2' });
+  {
+    const x = 5, z = -32.15, m = chunks.at(x, z), y = ground(x, z);
+    m.rod([x, y + 0.7, z], [x, y + 2.75, z], 0.025, 0.025, '#d8c9a8', 5);
+    m.rod([x, y + 1.35, z], [x, y + 1.6, z], 0.17, 0.2, '#f4f1e8', 8); m.rod([x, y + 1.6, z], [x, y + 2.7, z], 0.2, 0.03, '#fbf9f3', 8);
+  }
+  table(-86, -15.2, { chairs: [E, W], tone: '#8f9ca3' });
+  const bins: [number, number, string, number, string?][] = [[-40.7, 5.7, '#f0c63a', 0, '#2f74b5'], [-50.7, 7.5, '#e3b945', 3.1], [-50.7, 8.3, '#b8433a', 3.1], [-51.4, 20.4, '#b8433a', 3.1], [26.9, 30.4, '#b8433a', 0], [27, 31.2, '#e3b945', 0], [-0.4, 24.75, '#e3b945', 3.1], [0.3, 24.72, '#e3b945', 3.1], [-12.6, 29.65, '#e3b945', 0], [-13.3, 29.7, '#5d7a64', 0], [-38.8, 60.6, '#e3b945', 0], [-12.4, -64.4, '#b8433a', 0.7], [-11.8, -65.1, '#e3b945', 0.7], [44, 25.6, '#b8433a', 1.5], [-73.4, 29.6, '#7fa05a', 1.5]];
+  for (const [x, z, c, a, body] of bins) if (!indoors(x, z)) wheelieBin(chunks.at(x, z), x, z, c, a + Math.PI / 2, body);
   boat(chunks.at(-78.5, 23.5), -78.5, 23.5, 1.5);
 
-  // Red post box, bubbler and a bench by the crossing.
-  {
-    const x = 13.6, z = -34.6, m = chunks.at(x, z), y = ground(x, z);
-    m.box(new Frame(x, y, z, 1, 0), -0.25, 0.25, -0.22, 0.25, 1.32, 0.22, '#c8372f', M.PLAIN);
-    m.box(new Frame(x, y, z, 1, 0), -0.17, 0, -0.14, 0.17, 0.25, 0.14, '#7d2a26', M.PLAIN);
-    m.box(new Frame(x, y, z, 1, 0), -0.17, 1.02, 0.2, 0.17, 1.1, 0.25, '#f5f0e2', M.PLAIN);
-    for (const [bx, bz, a] of [[24.6, -35, 0.03], [37.6, -36.6, 0.03], [-24, -61.8, 2.4]] as const) {
-      const f = new Frame(bx, ground(bx, bz), bz, Math.cos(a), Math.sin(a)), n = chunks.at(bx, bz);
-      for (const s of [0, 0.16, 0.32]) n.box(f, -0.85, 0.44, s - 0.26, 0.85, 0.49, s - 0.14, '#b98a5c', M.PLAIN);
-      for (const s of [0.62, 0.8]) n.box(f, -0.85, s, -0.33, 0.85, s + 0.12, -0.28, '#b98a5c', M.PLAIN);
-      for (const s of [-0.7, 0.7]) n.box(f, s - 0.04, 0, -0.3, s + 0.04, 0.44, 0.18, '#53585a', M.PLAIN);
-    }
-  }
+  // The bus-stop bench at the reserve, its back to the lawn; one more behind number 189; the pale green seat at 202.
+  seat(41, -34.75, S, 2, '#b98a5c', '#4b4f52'); seat(-24, -61.8, 0.83, 1.7, '#b98a5c', '#53585a'); seat(-8.95, -16.35, N, 1.9, '#b9d2b4', '#8fae8d');
+  // A sandstone plinth on the lawn, and a council bin on the corner of Colgate Avenue.
+  { const x = 35.3, z = -41.8, m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 1, 0.05); m.box(f, -0.5, -0.2, -0.4, 0.5, 0.35, 0.4, '#cdb58c', M.STONE, 'd'); m.box(f, -0.34, 0.35, -0.26, 0.34, 1.1, 0.26, '#d9c39a', M.STONE, 'd'); m.box(f, -0.24, 0.55, 0.25, 0.24, 0.9, 0.28, '#8b7a55', M.PLAIN, 'b'); block(x, z, 0.5, 0.4, 1.1); }
+  { const x = 26.4, z = -33.2, m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 1, 0); m.box(f, -0.3, 0, -0.3, 0.3, 1.05, 0.3, '#33513f', M.PLAIN, 'd'); m.box(f, -0.34, 1.05, -0.34, 0.34, 1.16, 0.34, '#2a4335', M.PLAIN); m.box(f, -0.2, 0.78, 0.29, 0.2, 0.94, 0.32, '#16241d', M.PLAIN, 'b'); block(x, z, 0.3, 0.3, 1.1); }
+
   const hp = Math.PI / 2;
-  streetSign(chunks.at(-40.6, -19.4), signs, -40.4, -19.2, [['Darling St', -0.05], ['Ann St', hp]]);
-  streetSign(chunks.at(26.4, -21.6), signs, 26.6, -21, [['Darling St', -0.06], ['Stephen St', hp]]);
-  streetSign(chunks.at(17.4, 28.4), signs, 17.9, 28.6, [['Gladstone St', Math.PI - 0.06], ['Stephen St', hp]]);
-  streetSign(chunks.at(-39.6, 32), signs, -39.7, 31.2, [['Gladstone St', -0.06], ['Ann St', hp]]);
+  streetSign(chunks.at(-38.7, -17.6), signs, -38.7, -17.6, [['Darling St', Math.PI - 0.05], ['Ann St', 0.6]], false);
+  streetSign(chunks.at(27.6, -20.6), signs, 27.6, -20.6, [['Darling St', -0.06], ['Stephen St', hp]], false);
+  streetSign(chunks.at(27.5, 21.7), signs, 27.5, 21.7, [['Stephen St', -hp], ['Gladstone St', Math.PI - 0.06]], false);
+  streetSign(chunks.at(-49.3, 26.2), signs, -49.3, 26.2, [['Gladstone St', Math.PI - 0.06], ['Ann St', -hp]], false);
   streetSign(chunks.at(24.4, -34.4), signs, 24.6, -33.4, [['Darling St', -0.05], ['Colgate Ave', -0.8]]);
   streetSign(chunks.at(-76, -30), signs, -76.4, -30.2, [['Darling St', 0.02], ['Queens Pl', Math.PI + 1.3]]);
 
@@ -284,12 +335,22 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   // 200: clipped green behind the railings; 202: a shrub over the palings.
   hedge(1.9, -15.85, -0.4, -15.75, 1.3, green); hedge(1.7, -16, -0.3, -15.9, 1.15, green);
   hedge(-1.7, -15.7, -2.5, -15.65, 1.05, green);
-  // Low islands at the corners of the crossing, and the bed behind its railing.
-  for (const [ax, az, bx, bz] of [[1.2, -21.6, 3.8, -21.8], [13.6, -22.2, 15.2, -22.3], [1.6, -30, 3.6, -30.1], [13.7, -30.5, 15.3, -30.7]]) hedge(ax, az, bx, bz, 0.5, green);
-  hedge(-1.2, -31.75, 5, -31.9, 0.6, plum); hedge(12.8, -32.4, 15, -33, 0.6, plum);
+  // Planted corners of the crossing: purple and rust on the north-west one, clipped green on the rest.
+  for (const { p, c } of BEDS) {
+    const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), tones = c === 'plum' ? ['#6d3f4a', '#7f4a55', '#6c7f52', '#8b5560', '#5f7a4a'] : green, t = tones.map(hex);
+    for (let x = Math.min(...xs) + 0.2; x < Math.max(...xs); x += 0.46) for (let z = Math.min(...zs) + 0.2; z < Math.max(...zs); z += 0.46) {
+      if (!inside(p, x, z)) continue;
+      if (c === 'plum' && rand() < 0.2) continue;
+      const y = ground(x, z), h = (c === 'plum' ? 0.36 : 0.5) + rand() * 0.16;
+      chunks.at(x, z).blob([x, y + h * 0.55, z], [0.28, h * 0.5, 0.28], tones[0], Math.round(x * 9 + z), 0.2, 5);
+      leaves.clump([x, y + h * 0.6, z], [0.34, h * 0.55, 0.34], 10, 0.32, t, rand, 0.4);
+    }
+  }
   // Behind the wall at 188, and the hedges at 191 and 216.
   hedge(43.8, -18.4, 53.2, -18.9, 1.25, plum);
   hedge(-39.6, -31.6, -35.8, -31.5, 1.1, green);
+  // The Watch House's front garden, behind the yellow pickets.
+  hedge(55.6, -35.4, 60, -35.9, 0.7, green, '#f3e6c4'); hedge(60.4, -36, 65.4, -36.4, 0.85, ['#6c8a55', '#7f9c5c', '#8f7fae'], '#d98aa8');
   hedge(-67.4, -14.7, -69.4, -14.6, 1, green); hedge(-70.8, -14.6, -72.8, -14.5, 1, green);
   // Gladstone Street: rust-red flax along number 3, then the bougainvilleas.
   hedge(14.9, 28, 5.2, 28.6, 0.95, flax);
@@ -303,14 +364,15 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   blooms(-24.3, 30.7, 0.7, [0.5, 0.7, 0.4], ['#7f9c5c', '#d8627a'], 16);
   // The vine that has swallowed the white café, and its pink blossom.
   {
-    const run: [number, number][] = [[3.4, -34.4], [10.2, -34.6], [16, -40.3]], vine = ['#6d9150', '#7fa35a', '#5c7f49', '#93b366'];
+    const run: [number, number][] = [[2.8, -32.75], [10.1, -33.05], [16.5, -39.9]], vine = ['#6d9150', '#7fa35a', '#5c7f49', '#93b366'];
     for (let i = 0; i < 2; i++) {
       const [ax, az] = run[i], [bx, bz] = run[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 0.9);
       for (let k = 0; k <= n; k++) {
         const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
-        leaves.clump([x, ground(x, z) + 3.15 + (k % 3) * 0.14, z], [0.85, 0.75, 0.6], 34, 0.46, vine.map(hex), rand, 0.9);
-        if (k % 2 === 0) leaves.clump([x, ground(x, z) + 1.9, z + 0.1], [0.36, 1.25, 0.25], 24, 0.36, vine.map(hex), rand, 1);
-        if (k % 4 === 1) leaves.clump([x, ground(x, z) + 3.6, z], [0.6, 0.3, 0.5], 5, 0.3, [hex('#d98aa8')], rand, 0);
+        leaves.clump([x, ground(x, z) + 2.45 + (k % 3) * 0.12, z], [0.85, 0.6, 0.6], 30, 0.44, vine.map(hex), rand, 0.9);
+        if (k % 3 === 0) leaves.clump([x, ground(x, z) + 1.8, z + 0.1], [0.3, 1.1, 0.2], 18, 0.36, vine.map(hex), rand, 1);
+        if (!i && k < 3) leaves.clump([x, ground(x, z) + 1.35, z + 0.15], [0.6, 1.2, 0.4], 40, 0.4, vine.map(hex), rand, 1);
+        if (k % 4 === 1) leaves.clump([x, ground(x, z) + 2.9, z], [0.6, 0.3, 0.5], 5, 0.3, [hex('#d98aa8')], rand, 0);
       }
     }
   }
@@ -322,7 +384,7 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
   };
   for (let k = 0; k < 7; k++) pot(-14.4 - k * 1.95, 5.5, -14.98 + k * 0.07, 0.24, k % 3 ? green : ['#c46c4c', '#7f9c5c']);
   for (let k = 0; k < 6; k++) pot(14.3, ground(16, 8) + 3.35, 3 + k * 2, 0.36, k % 2 ? ['#c98a4b', '#d8a35f', '#8d9a58'] : green, '#8a5a44');
-  for (let k = 0; k < 4; k++) { const x = 13.2 - k * 1.5, z = -18.1 + k * 0.08; pot(x, ground(x, z), z, 0.27, k % 2 ? ['#e08aa2', '#f3d36b', '#7f9c5c'] : ['#f5efe2', '#c7a0d8', '#93ab62'], '#7d8488'); }
+  for (let k = 0; k < 4; k++) { const x = 14.4 - k * 0.5, z = -19.5; pot(x, ground(x, z), z, 0.27, k % 2 ? ['#e08aa2', '#f3d36b', '#7f9c5c'] : ['#f5efe2', '#c7a0d8', '#93ab62'], '#7d8488'); }
 
   // Round yellow crossing signs under disc lamps, the hump warning, bus stops and the give-way sign.
   const disc = (x: number, z: number, a: number, y: number, r: number, c: string, rim: string, sides = 18, spin = 0) => {
@@ -331,21 +393,36 @@ export function furnish(chunks: Chunks, leaves: Leaves, signs: Signs, prints: [n
     for (const s of [1, -1]) { m.poly(ring(r, s, 0.03), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.04), c, M.PLAIN); }
     return f;
   };
-  for (const [x, z] of [[4.6, -31.1], [12.7, -31.5], [4.4, -20.4], [13.4, -21]] as const) {
+  for (const [x, z] of [[6.2, -30.2], [10.9, -29.7], [6.4, -20.9], [11.4, -21.3]] as const) {
     const m = chunks.at(x, z), y = postSign(m, x, z, 4, '#8b9296');
     m.rod([x, y + 3.95, z], [x, y + 4.05, z], 0.42, 0.42, '#b9c0c2', 12); m.blob([x, y + 3.9, z], [0.3, 0.09, 0.3], '#fff3cf', 1, 0, 8);
     const f = disc(x + (x < 9 ? -0.07 : 0.07), z, Math.PI / 2, y + 2.6, 0.36, '#f0cf2e', '#2f3134');
     for (const s of [1, -1]) for (const e of [-1, 1]) m.rod(f.at(e * 0.02, 0.18, s * 0.06), f.at(e * 0.16, -0.18, s * 0.06), 0.035, 0.035, '#2f3134', 4);
   }
-  for (const [x, z] of [[-3.4, -20], [21, -33.2]] as const) { const y = postSign(chunks.at(x, z), x, z, 2.7); disc(x, z, Math.PI / 2, y + 2.35, 0.42, '#f0cf2e', '#2f3134', 4); signs.add(new Frame(x + 0.05, y, z, 0, 1), 0, 1.6, 0.04, 0.36, 0.3, '25', '#f0cf2e', '#2f3134', true); }
-  for (const [x, z] of [[-9.4, -18.4], [27.2, -35]] as const) { const m = chunks.at(x, z), y = postSign(m, x, z, 2.8, '#2f6ea5'); m.box(new Frame(x, y, z, 0, 1), -0.03, 2.1, -0.24, 0.03, 2.75, 0.24, '#2f7fb8', M.PLAIN); }
-  { const x = -38.9, z = 27.6, y = postSign(chunks.at(x, z), x, z, 2.3); disc(x + 0.06, z, Math.PI / 2, y + 2.15, 0.46, '#f7f3ea', '#c23a34', 3, -Math.PI / 2); }
-  // White concrete bollards at Gladstone Street, a bench outside 204, crates and a bin at the grocer's.
-  for (const [x, z] of [[27.6, 25.7], [18.6, 23.1]] as const) { const y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.14, 0.13, '#eeece4', 9); m.blob([x, y + 0.95, z], [0.13, 0.09, 0.13], '#f6f4ec', 1, 0, 9); }
-  { const f = new Frame(-8.3, ground(-8.3, -16.4), -16.4, 1, -0.05), m = chunks.at(-8.3, -16.4); m.box(f, -0.8, 0.4, -0.2, 0.8, 0.47, 0.2, '#b9d2b4', M.PLAIN); for (const s of [-0.65, 0.65]) m.box(f, s - 0.05, 0, -0.18, s + 0.05, 0.4, 0.18, '#a6c0a2', M.PLAIN, 'td'); }
+  // Hump ahead, 25; and the yellow chevrons that keep cars off the beds.
+  for (const [x, z] of [[1.2, -30.9], [20.8, -20.6]] as const) { const m = chunks.at(x, z), y = postSign(m, x, z, 2.9), a = 0.75, f = disc(x, z, a, y + 2.55, 0.44, '#f0cf2e', '#2f3134', 4), n = new Frame(x, y + 2.55, z, -Math.cos(a), -Math.sin(a));
+    for (const q of [f, n]) { m.box(q, -0.2, -0.08, 0.045, 0.2, -0.04, 0.055, '#2f3134', M.PLAIN); m.poly(Array.from({ length: 8 }, (_, i): V3 => q.at(Math.cos(i * 0.449) * 0.15, -0.05 + Math.sin(i * 0.449) * 0.12, 0.052)), '#2f3134', M.PLAIN); m.box(new Frame(x, y, z, q.ux, q.uz), -0.2, 1.68, 0.02, 0.2, 2.1, 0.045, '#f0cf2e', M.PLAIN); signs.add(new Frame(x, y, z, q.ux, q.uz), 0, 1.76, 0.05, 0.34, 0.28, '25', '#f0cf2e', '#2f3134', true); } }
+  for (const [x, z] of [[1.1, -29.5], [12.6, -21.9]] as const) { const m = chunks.at(x, z), f = new Frame(x, ground(x, z), z, 0, 1); m.box(f, -0.26, 0.45, -0.02, 0.26, 0.97, 0.02, '#f0cf2e', M.PLAIN); for (const s of [-1, 1]) for (const e of [-1, 1]) m.rod(f.at(-0.12, 0.71 + e * 0.2, s * 0.025), f.at(0.12, 0.71, s * 0.025), 0.03, 0.03, '#2f3134', 4); m.rod(f.at(0, 0, 0), f.at(0, 0.5, 0), 0.03, 0.03, '#8b9296', 5); }
+  // Bus stops: a blue flag, a timetable, and the yellow pad you wait on.
+  for (const [x, z] of [[41.1, -32.35], [-13.2, -18.6]] as const) {
+    const m = chunks.at(x, z), y = postSign(m, x, z, 2.9, '#8b9296'), f = new Frame(x, y, z, 0, 1);
+    m.box(f, -0.24, 2.2, -0.025, 0.24, 2.85, 0.025, '#2f7fb8', M.PLAIN); m.box(f, -0.16, 2.5, 0.02, 0.16, 2.75, 0.04, '#f4f1e6', M.PLAIN); m.box(f, -0.16, 2.5, -0.04, 0.16, 2.75, -0.02, '#f4f1e6', M.PLAIN);
+    m.box(new Frame(x, y, z, 1, 0), -0.16, 1.15, 0.04, 0.16, 1.7, 0.09, '#e9ecec', M.PLAIN);
+  }
+  // Small parking plates: red for no stopping, green for limited parking, white with a red band for the rest.
+  for (const [x, z, c, lean = 0] of [[-2.5, -18.9, '#c23a34', 0.35], [-1.2, -31.2, '#c23a34'], [-32, -17.6, '#c23a34'], [-42, -5, '#c23a34'], [27.4, -32.9, '#c23a34'], [27.6, 16.8, '#c23a34'], [46.2, -34.6, '#3f7d56'], [15.5, -18.3, '#3f7d56'], [-53.4, -16.6, '#3f7d56'], [-55.8, -16.5, '#3f7d56'], [-22, -18.3, '#3f7d56']] as [number, number, string, number?][]) {
+    const m = chunks.at(x, z), y = ground(x, z), t: V3 = [x + lean, y + 2.35, z], f = new Frame(t[0], y, z, 1, 0);
+    m.rod([x, y - 0.1, z], t, 0.03, 0.03, '#9ba09f', 6);
+    if (c === '#c23a34') { m.box(f, -0.16, 1.76, -0.014, 0.16, 2.32, 0.014, c, M.PLAIN); for (const q of [-0.022, 0.016]) m.box(f, -0.1, 1.84, q, 0.1, 1.94, q + 0.006, '#f7f4ea', M.PLAIN); }
+    else { m.box(f, -0.15, 1.86, -0.012, 0.15, 2.32, 0.012, '#f7f4ea', M.PLAIN); for (const q of [-0.022, 0.016]) m.box(f, -0.12, 2.06, q, 0.12, 2.28, q + 0.006, c, M.PLAIN); }
+  }
+  { const x = -41, z = 26.2, y = postSign(chunks.at(x, z), x, z, 2.3); disc(x + 0.06, z, hp, y + 2.15, 0.46, '#f7f3ea', '#c23a34', 3, -hp); }
+  // White concrete bollards on the corners, and a stand of flowers and a bin at the grocer's.
+  for (const [x, z] of [[28, 20.8], [26.6, 27], [17.3, 23.7], [15, -20.4]] as const) { const y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.14, 0.13, '#eeece4', 9); m.blob([x, y + 0.95, z], [0.13, 0.09, 0.13], '#f6f4ec', 1, 0, 9); }
+  { const x = 13.6, z = -19.25, f = new Frame(x, ground(x, z), z, 1, -0.05), m = chunks.at(x, z); for (const [y, q] of [[0.12, -0.42], [0.42, -0.1], [0.72, 0.22]]) { m.box(f, -1, y, q - 0.16, 1, y + 0.18, q + 0.16, '#b48a5c', M.BOARD); for (let k = 0; k < 6; k++) leaves.clump(f.at(-0.82 + k * 0.33, y + 0.26, q), [0.17, 0.12, 0.17], 7, 0.17, [['#e08aa2', '#f3d36b', '#7f9c5c'], ['#f5efe2', '#c7a0d8', '#93ab62'], ['#d8453c', '#e8743a', '#7f9c5c']][k % 3].map(hex), rand, 0.2); } block(x, z, 1, 0.5, 0.9); }
   { const x = 15.6, z = -16.6, y = ground(x, z), m = chunks.at(x, z); m.rod([x, y, z], [x, y + 0.95, z], 0.27, 0.27, '#cfc3ab', 10); m.rod([x, y + 0.95, z], [x, y + 1.05, z], 0.29, 0.2, '#8f8674', 10); }
   // The substation box in its brick planter, and the pergola on Gladstone Street.
-  { const x = 30.6, z = -18, m = chunks.at(x, z); m.box(new Frame(x, ground(x, z), z, 1, 0.05), -0.45, -0.2, -0.25, 0.45, 1.25, 0.25, '#5f7a68', M.PLAIN, 'd'); }
+  { const x = 29, z = -17.2, m = chunks.at(x, z); m.box(new Frame(x, ground(x, z), z, 1, 0.05), -0.45, -0.2, -0.25, 0.45, 1.25, 0.25, '#5f7a68', M.PLAIN, 'd'); }
   {
     const m = chunks.at(1, 30), y = Math.max(ground(-1.2, 29.6), ground(2.6, 29.4)), f = Frame.wall(2.8, 29.35, -1.4, 29.6, y);
     m.box(f, 0, -1, -0.6, 0.6, 2.3, 0, '#b0674d', M.BRICK, 'd');

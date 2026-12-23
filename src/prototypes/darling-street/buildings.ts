@@ -31,7 +31,7 @@ const footprint = (h: House): [number, number][] => {
 export const PRINTS = HOUSES.map(footprint);
 /** Fronts that hide the roof behind a gable or parapet of their own. */
 const SHAPED = new Set<Special>(['scroll', 'glazed', 'halfround', 'darkglass']);
-const covered = (x: number, z: number, self: number) =>
+export const covered = (x: number, z: number, self = -1) =>
   PRINTS.some((p, i) => i !== self && inside(p, x, z)) || BLOCKS.some((b) => !b.awning && inside(b.p, x, z));
 
 // ── A house ─────────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   const rf = turn(f, w), bo = f.at(w, 0, -d), lf0 = f.at(0, 0, -d);
   const back = new Frame(bo[0], bo[1], bo[2], -f.ux, -f.uz), left = new Frame(lf0[0], lf0[1], lf0[2], -f.uz, f.ux);
   side(rf, d, 0.35, h.sc?.[1]);
-  side(left, d, h.special === 'pacific' || h.special === 'trellis' ? 2 : 0.35, h.sc?.[0]);
+  side(left, d, h.special === 'pacific' || h.special === 'trellis' || h.special === 'watchhouse' ? 2 : 0.35, h.sc?.[0]);
   side(back, w, 0.2);
   if (h.plain) { side(f, w, h.dn ? 2 : 0.3); if (h.dn) coded(); return out(f.at(0, eave, 0)); }
 
@@ -210,41 +210,47 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
 }
 
 // ── The ones with photographs ───────────────────────────────────────────────
-/** Balmain Watch House, 1854: banded sandstone, dark green plank doors, butter-yellow verandah. */
+/**
+ * Balmain Watch House, 1854, set at 45 degrees to the street behind its own front garden: limewashed below, brown
+ * sandstone above, and a butter-yellow verandah that runs on past the corner over the later side wing.
+ */
 function watchHouse(m: Mesher, f: Frame, w: number, d: number, lo: number, signs: Signs) {
-  const cut = '#ecdcb9', green = '#2f3a38', post = '#ecd48a';
-  m.box(f, -0.02, lo, -d, w + 0.02, STOREY - 0.05, 0.03, '#e5dfd0', M.RENDER, 'bd');
-  m.box(f, -0.05, STOREY - 0.08, -d - 0.05, w + 0.05, STOREY + 0.14, 0.09, cut, M.PLAIN);
-  for (let k = 0; k < 3; k++) {
-    const x = (w * (k + 0.5)) / 3;
-    m.box(f, x - 0.68, STOREY + 0.62, 0, x + 0.68, STOREY + 2.72, 0.05, cut, M.PLAIN, 'b');
-    sash(m, f, x, STOREY + 0.8, 0.88, 1.65, 0.04, '#f3ecd6', { panes: 2, sill: cut });
-  }
-  const plank = (x: number) => {
-    m.box(f, x - 0.62, 0, 0.02, x + 0.62, 2.45, 0.08, cut, M.PLAIN, 'bd');
-    m.box(f, x - 0.48, 0.02, 0.07, x + 0.48, 2.25, 0.13, green, M.PALING, 'bd');
-    for (const y of [0.5, 1.7]) m.box(f, x - 0.48, y, 0.12, x + 0.3, y + 0.07, 0.15, '#1a2f28', M.PLAIN, 'b');
+  const cut = '#ead9b6', lime = '#e8e0cd', dark = '#3b3833', post = '#ecd48a', wood = '#5d4a3b', band = 3.65, vx = w + 2.45, vd = 1.8;
+  m.box(f, -0.03, lo, -d - 0.03, w + 0.03, band - 0.05, 0.03, lime, M.RENDER, 'd');
+  m.box(f, -0.07, band - 0.08, -d - 0.07, w + 0.07, band + 0.14, 0.1, cut, M.PLAIN);
+  // Twelve-pane windows in dressed stone upstairs; downstairs a small one, a board, the door and another window.
+  const win = (g: Frame, x: number, y: number, ww: number, h: number, z = 0) => {
+    m.box(g, x - ww / 2 - 0.2, y - 0.16, z, x + ww / 2 + 0.2, y + h + 0.24, z + 0.05, cut, M.PLAIN, 'b');
+    sash(m, g, x, y, ww, h, z + 0.04, '#f3ecd6', { panes: ww > 0.7 ? 3 : 2, sill: cut });
+    for (const t of [0.25, 0.75]) m.box(g, x - ww / 2, y + h * t - 0.014, z + 0.1, x + ww / 2, y + h * t + 0.014, z + 0.13, '#f3ecd6', M.PLAIN, 'b');
   };
-  plank(w / 2);
-  for (const x of [w * 0.17, w * 0.83]) {
-    sash(m, f, x, 0.95, 0.72, 1.15, 0.03, cut, { sill: cut });
-    for (let k = 0; k < 5; k++) m.rod(f.at(x - 0.3 + k * 0.15, 0.98, 0.14), f.at(x - 0.3 + k * 0.15, 2.1, 0.14), 0.016, 0.016, '#3a3f42', 4);
-  }
-  // Verandah, running on past the right-hand corner over the cell wing.
-  const vx = w + 3.1, vd = 2;
+  for (const x of [2, 4.35, 6.8]) win(f, x, 4.95, 0.95, 1.6);
+  win(f, 1.85, 1.15, 0.55, 1, 0.03); win(f, 6.7, 0.95, 0.85, 1.35, 0.03);
+  const plank = (x: number) => {
+    m.box(f, x - 0.62, 0, 0.02, x + 0.62, 2.35, 0.08, cut, M.PLAIN, 'bd');
+    m.box(f, x - 0.46, 0.02, 0.07, x + 0.46, 2.16, 0.12, dark, M.PALING, 'bd');
+  };
+  plank(4.4); plank(9.05);
+  win(f, 10.25, 1, 0.6, 1.2, 0.02);
+  signs.add(f, 3.28, 1.35, 0.05, 0.75, 0.5, 'Watch House', '#f5f1e6', '#5b5648');
+  m.box(f, 0.5, 1.5, 0.03, 0.8, 1.7, 0.06, '#a08a5a', M.PLAIN, 'b');
+  // A dark timber seat against the wall.
+  m.box(f, 6, 0.4, 0.12, 7.5, 0.47, 0.5, wood, M.PLAIN); m.box(f, 6, 0.62, 0.08, 7.5, 0.86, 0.14, wood, M.PLAIN);
+  for (const x of [6.1, 7.32]) m.box(f, x, 0, 0.14, x + 0.08, 0.42, 0.46, wood, M.PLAIN, 'd');
+  // Verandah: stone edge, square posts, iron roof hipped at the street corner and tucked under the band.
   m.box(f, -0.1, lo, 0, vx, 0, vd, '#d9c39a', M.STONE, 'bd');
-  for (let k = 0; k < 5; k++) {
-    const x = 0.05 + (k * (vx - 0.15)) / 4;
-    m.box(f, x - 0.075, 0, vd - 0.2, x + 0.075, 2.36, vd - 0.05, post, M.PLAIN, 'td');
-  }
-  m.box(f, -0.1, 2.36, vd - 0.2, vx + 0.05, 2.5, vd - 0.04, post, M.PLAIN);
-  // The iron roof is hipped at the street corner.
-  m.poly([f.at(-0.2, 2.44, vd + 0.12), f.at(vx + 0.15, 2.44, vd + 0.12), f.at(vx + 0.15, 3.12, 0), f.at(1.1, 3.12, 0)], '#a3acb0', M.IRON);
-  m.poly([f.at(-0.2, 2.44, 0), f.at(-0.2, 2.44, vd + 0.12), f.at(1.1, 3.12, 0)], '#8f989d', M.IRON);
-  m.rod(f.at(-0.2, 2.45, vd + 0.12), f.at(1.1, 3.13, 0), 0.06, 0.06, '#c3c9ca', 5);
-  m.box(f, w, lo, -2.8, vx, 2.75, -0.05, '#e5dfd0', M.RENDER, 'd');
-  m.poly([f.at(vx + 0.2, 2.72, -3), f.at(w, 2.72, -3), f.at(w, 3.02, 0), f.at(vx + 0.2, 3.02, 0)], '#a9b0ae', M.IRON);
-  signs.add(f, w * 0.33, 1.25, 0.05, 1.05, 0.42, 'Watch House', '#efeadb', '#5b5648');
+  for (const x of [0.15, 3.59, 5.77, 8.02, vx - 0.2]) m.box(f, x - 0.075, 0, vd - 0.2, x + 0.075, 2.5, vd - 0.05, post, M.PLAIN, 'td');
+  m.box(f, -0.1, 2.46, vd - 0.2, vx + 0.05, 2.62, vd - 0.04, post, M.PLAIN);
+  m.box(f, -0.1, 2.46, 0, 0.05, 2.62, vd - 0.1, post, M.PLAIN);
+  const eave = 2.6, high = 3.46, e = vd + 0.14;
+  m.poly([f.at(-0.25, eave, e), f.at(vx + 0.15, eave, e), f.at(vx + 0.15, high, 0), f.at(1.2, high, 0)], '#9db0b8', M.IRON);
+  m.poly([f.at(-0.25, eave, 0), f.at(-0.25, eave, e), f.at(1.2, high, 0)], '#8a9ca5', M.IRON);
+  m.rod(f.at(-0.25, eave, e), f.at(1.2, high, 0), 0.06, 0.06, '#c3cdd0', 5);
+  m.box(f, -0.28, eave - 0.1, e, vx + 0.18, eave + 0.03, e + 0.1, '#dfe0da', M.PLAIN);
+  // Downpipe on the street corner, and the one slot high on the blank side wall.
+  m.rod(f.at(-0.1, 0, 0.06), f.at(-0.1, 7.1, 0.06), 0.05, 0.05, '#d8cfb8', 6);
+  const o = f.at(0, 0, -d);
+  win(new Frame(o[0], o[1], o[2], -f.uz, f.ux), 1.5, 5, 0.5, 1);
 }
 
 /** 177 Darling Street: a miniature sandstone cottage right on the footpath. */
@@ -278,13 +284,13 @@ function postOffice(m: Mesher, f: Frame, w: number, d: number, h: House, signs: 
 }
 
 /** Sixties flats: white decks and fins, brick and sliding glass set back behind a railing. */
-function loggias(m: Mesher, f: Frame, len: number, sh: number, b: Block) {
-  const deep = 1.15, white = '#ece9e0', n = Math.round(len / 4.3), bw = len / n, top = b.h;
+function loggias(m: Mesher, f: Frame, len: number, lev: (s: number) => number, b: Block) {
+  const deep = 1.15, white = '#ece9e0', n = Math.round(len / 4.3), bw = len / n, top = b.h, sh = lev(1);
   m.box(f, 0, sh, -deep - 0.02, len, top, -deep, b.wc, M.BRICK, 'btdlr');
-  for (let s = 1; s <= (b.storeys ?? 2); s++) m.box(f, -0.06, s * sh - 0.14, -deep, len + 0.06, s * sh + 0.1, 0.04, white, M.RENDER, 'b');
+  for (let s = 1; s <= (b.storeys ?? 2); s++) m.box(f, -0.06, lev(s) - 0.14, -deep, len + 0.06, lev(s) + 0.1, 0.04, white, M.RENDER, 'b');
   for (let k = 0; k <= n; k++) m.box(f, Math.min(len - 0.14, Math.max(0, k * bw - 0.07)), sh, -deep, Math.min(len, Math.max(0.14, k * bw + 0.07)), top, 0, white, M.RENDER, 'bdt');
   for (let s = 1; s < (b.storeys ?? 2); s++) for (let k = 0; k < n; k++) {
-    const y = s * sh + 0.1, x0 = k * bw + 0.95, x1 = (k + 1) * bw - 0.7;
+    const y = lev(s) + 0.1, x0 = k * bw + 0.95, x1 = (k + 1) * bw - 0.7;
     m.box(f, x0 - 0.08, y, -deep, x1 + 0.08, y + 2.25, -deep + 0.06, white, M.PLAIN, 'b');
     for (let q = 0; q < 3; q++) glass(m, f, x0 + ((x1 - x0) * q) / 3 + 0.04, y + 0.12, x0 + ((x1 - x0) * (q + 1)) / 3 - 0.04, y + 2.15, -deep + 0.075);
     railing(m, f.at(k * bw + 0.08, y, -0.06), f.at((k + 1) * bw - 0.08, y, -0.06), 0.92, k % 3 ? '#8a7a6a' : '#5c5650', M.BARS);
@@ -297,6 +303,7 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
   const key = b.shopEdges?.[0] ?? 0, K = b.p[key], L = b.p[(key + 1) % n];
   const base = (ground(K[0], K[1]) + ground(L[0], L[1])) / 2 + 0.06, y0 = b.y ?? 0;
   const lo = b.awning ? y0 : Math.min(...b.p.map(([x, z]) => ground(x, z))) - base - 0.4, top = y0 + b.h;
+  const st = b.storeys ?? 2, lev = (s: number) => (s < 1 ? 0 : b.gf ? b.gf + ((s - 1) * (b.h - b.gf)) / (st - 1) : (s * b.h) / st);
   const shops = (f: Frame, len: number, i: number) => {
     const list = b.fronts?.[i] ?? [[0, 1, b.shop ?? '#46544f']];
     for (const [t0, t1, c, name, bg, fg] of list) {
@@ -307,22 +314,21 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
   };
   const walls = (ring: [number, number][], outer: boolean) => ring.forEach(([ax, az], i) => {
     const [bx, bz] = ring[(i + 1) % ring.length], len = Math.hypot(bx - ax, bz - az), f = Frame.wall(bx, bz, ax, az, base);
-    const deck = b.flats?.includes(i) && outer, st0 = b.h / (b.storeys ?? 2);
-    m.box(f, 0, lo, -0.01, len, deck ? st0 : top, 0, b.wc, kind, 'btdlr');
+    const deck = b.flats?.includes(i) && outer;
+    m.box(f, 0, lo, -0.01, len, deck ? lev(1) : top, 0, b.wc, kind, 'btdlr');
     if (b.awning) return;
-    if (deck) { loggias(m, f, len, st0, b); shops(f, len, i); return; }
+    if (deck) { loggias(m, f, len, lev, b); shops(f, len, i); return; }
     m.box(f, -0.05, top - 0.1, -0.25, len + 0.05, top + 0.45, 0.02, b.wc, kind, 'd');
     m.box(f, -0.08, top + 0.4, -0.3, len + 0.08, top + 0.55, 0.1, trim, M.PLAIN);
-    const st = b.storeys ?? 2, sh = b.h / st;
-    for (let s = 1; s < st; s++) m.box(f, 0, s * sh - 0.02, 0, len, s * sh + 0.18, 0.07, trim, M.PLAIN, 'b');
+    for (let s = 1; s < st; s++) m.box(f, 0, lev(s) - 0.02, 0, len, lev(s) + 0.18, 0.07, trim, M.PLAIN, 'b');
     const shop = outer && b.shopEdges?.includes(i);
     if (shop && len > 2.4) shops(f, len, i);
     const c = Math.max(1, Math.floor(len / 2.7));
     if (len > 1.6) for (let s = shop ? 1 : 0; s < st; s++)
       for (let k = 0; k < c; k++) {
         const x = (len * (k + 0.5)) / c, p = f.at(x, 0, 0.6);
-        if (ground(p[0], p[2]) > base + s * sh + 0.6) continue;
-        sash(m, f, x, s * sh + 0.8, Math.min(1.25, len / c - 0.7), 1.6, 0, trim, { panes: 2, hood: s > 0, shutters: undefined });
+        if (ground(p[0], p[2]) > base + lev(s) + 0.6) continue;
+        sash(m, f, x, lev(s) + 0.8, Math.min(1.25, len / c - 0.7), 1.6, 0, trim, { panes: 2, hood: s > 0, shutters: undefined });
       }
   });
   walls(b.p, true);

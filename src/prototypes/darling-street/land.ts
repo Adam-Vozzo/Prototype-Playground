@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Mesher, type V3 } from './mesher';
 import { M } from './shaders';
 import survey from './survey.json';
-import { HOUSES, PATCHES, POOLS, ROADS, ZEBRA } from './town';
+import { BEDS, BIKES, CENTRE, HOUSES, PATCHES, POOLS, ROADS, SLABS, ZEBRA } from './town';
 
 const G = survey.ground;
 const cm = (i: number, j: number) => G.cm[Math.min(Math.max(j, 0), G.n - 1) * G.n + Math.min(Math.max(i, 0), G.n - 1)];
@@ -27,6 +27,16 @@ export function inside(p: [number, number][], x: number, z: number) {
   return hit;
 }
 export const roadAt = (x: number, z: number) => ROADS.find((r) => inside(r.p, x, z));
+
+/** Nearest place to stand something `room` metres clear of every carriageway, and wherever else `taken` says no. */
+export function verge(x: number, z: number, room: number, taken: (x: number, z: number) => unknown = () => false): [number, number] {
+  const clear = (u: number, v: number) => !roadAt(u, v) && !taken(u, v) && Array.from({ length: 8 }, (_, i) => i * 0.785).every((a) => !roadAt(u + Math.cos(a) * room, v + Math.sin(a) * room));
+  for (let r = 0; r < 12; r += 0.25) for (let i = 0; i < (r ? 24 : 1); i++) {
+    const u = x + Math.cos(i * 0.2618) * r, v = z + Math.sin(i * 0.2618) * r;
+    if (clear(u, v)) return [u, v];
+  }
+  return [x, z];
+}
 
 export const SPAN = 280;
 
@@ -148,20 +158,42 @@ export function streetworks(m: Mesher) {
         for (const q of [top, face, back]) m.poly(s > 0 ? q.reverse() : q, col, M.RENDER);
       }
     }
-  // Darling Street's centre line.
-  const mid = (x: number) => -23.35 - (x + 20) * 0.052 + (x > 0 ? -0.9 : 0) * Math.min(x / 20, 1);
-  for (let x = -118; x < 118; x += 6) if (x + 3 < ZEBRA.x0 - 3 || x > ZEBRA.x1 + 3) strip(m, x, mid(x), x + 3, mid(x + 3), 0.14, PAINT, M.MARK);
-  strip(m, -16, mid(-16), 2, mid(2), 0.14, PAINT, M.MARK, 0.034);
-  // Zebra bars run along the street.
+  for (const [ax, az, bx, bz, w, c] of SLABS) strip(m, ax, az, bx, bz, w, c, M.RENDER, 0.022);
+  // Darling Street's centre line: a three-metre dash every twelve, solid on the run up to the crossing.
+  const mid = (x: number) => {
+    const i = Math.max(1, CENTRE.findIndex(([q]) => q > x)), [ax, az] = CENTRE[i - 1], [bx, bz] = CENTRE[i];
+    return az + ((bz - az) * (x - ax)) / (bx - ax);
+  };
+  const line = (x0: number, x1: number) => strip(m, x0, mid(x0), x1, mid(x1), 0.14, PAINT, M.MARK, 0.034);
+  for (let x = -27; x > -116; x -= 12.1) line(x, x + 3);
+  for (let x = 20.5; x < 115; x += 11.8) line(x, x + 2.9);
+  line(-14.5, 3.9); line(13.2, 16.8);
+  // A bicycle painted in each lane, standing upright to whoever rides up to it.
+  for (const [x, z, way] of BIKES) {
+    const at = (u: number, v: number): [number, number] => [x + v * way, z + u * way];
+    const bar = (a: [number, number], b: [number, number], w = 0.09) => strip(m, ...at(...a), ...at(...b), w, PAINT, M.MARK, 0.034);
+    for (const u of [-0.36, 0.36]) for (let k = 0; k < 10; k++) bar([u + Math.cos(k * 0.628) * 0.24, -0.4 + Math.sin(k * 0.628) * 0.44], [u + Math.cos((k + 1) * 0.628) * 0.24, -0.4 + Math.sin((k + 1) * 0.628) * 0.44]);
+    bar([-0.36, -0.4], [-0.16, 0.42]); bar([-0.16, 0.42], [0.22, 0.42]); bar([0.36, -0.4], [0.2, 0.72]); bar([0, -0.4], [0.22, 0.42]); bar([-0.36, -0.4], [0, -0.4]); bar([0, -0.4], [-0.2, 0.6]);
+    bar([0.08, 0.76], [0.3, 0.72], 0.13); bar([-0.3, 0.62], [-0.08, 0.62], 0.13);
+  }
+  // Seven zebra bars run along the street.
   const { x0, x1, z0, z1 } = ZEBRA;
-  for (let z = z0 + 0.7; z < z1 - 0.3; z += 1.12) strip(m, x0 + 2.8, z + 0.05, x1 - 2.6, z - 0.12, 0.6, PAINT, M.MARK);
+  for (let k = 0; k < 7; k++) strip(m, 6.9, -29.32 + k * 1.193, 10.6, -29.44 + k * 1.193, 0.62, PAINT, M.MARK);
   // Piano keys, long and short, on the ramps either side.
   for (const [x, way] of [[x0, 1], [x1, -1]]) {
-    strip(m, x, z0 + 0.4, x, z1 - 0.2, 0.16, PAINT, M.MARK);
-    for (let z = z0 + 0.6, k = 0; z < z1 - 0.2; z += 0.52, k++) strip(m, x, z, x + way * (k % 2 ? 0.85 : 1.75), z - 0.03, 0.24, PAINT, M.MARK);
+    strip(m, x, z0 + 0.4, x, z1 - 0.2, 0.2, PAINT, M.MARK, 0.036);
+    for (let z = z0 + 0.6, k = 0; z < z1 - 0.2; z += 0.52, k++) strip(m, x, z, x + way * (k % 2 ? 0.8 : 1.55), z - 0.03, 0.24, PAINT, M.MARK, 0.036);
   }
   // Give-way lines at the side streets.
-  for (const [ax, az, bx, bz] of [[-46.2, -16.4, -42, -16.6], [21.6, -20, 25, -20.2], [-83.4, -29, -83.4, -34], [-88.4, -30.4, -84, -30.6]]) strip(m, ax, az, bx, bz, 0.2, PAINT, M.MARK);
+  for (const [ax, az, bx, bz] of [[-46.2, -16.4, -42.4, -16.6], [18.7, 23.4, 18.9, 27], [-83.4, -29, -83.4, -34], [-88.4, -30.4, -84, -30.6]]) strip(m, ax, az, bx, bz, 0.2, PAINT, M.MARK);
+  // Beds that step out from the kerb on each corner of the crossing, inside a sandstone edge.
+  for (const { p } of BEDS) {
+    const y = Math.max(...p.map(([x, z]) => ground(x, z))), cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
+    const ring = (inset: number, h: number) => p.map(([x, z]): V3 => { const l = Math.hypot(cx - x, cz - z); return [x + ((cx - x) / l) * inset, y + h, z + ((cz - z) / l) * inset]; });
+    const low = ring(0, -0.4), rim = ring(0, 0.17), lip = ring(0.24, 0.17);
+    m.poly(ring(0.22, 0.12), '#7d6a54', M.RENDER);
+    p.forEach((_, i) => { const k = (i + 1) % p.length; m.poly([low[i], low[k], rim[k], rim[i]], STONE, M.RENDER); m.poly([rim[i], rim[k], lip[k], lip[i]], '#dccfb4', M.RENDER); });
+  }
   for (const p of POOLS) {
     const y = Math.max(...p.p.map(([x, z]) => ground(x, z))) + 0.12;
     m.poly([...p.p].reverse().map(([x, z]): V3 => [x, y, z]), p.c, M.WATER);
