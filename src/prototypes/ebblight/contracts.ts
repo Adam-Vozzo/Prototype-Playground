@@ -168,7 +168,7 @@ export interface RoomDef {
   light?: 'ref-1' | 'ref-2' | 'ref-6';          // round 2 (AD3): the `light` header, the reference a drowned room's ambient follows
   tiles: Uint8Array;                            // COLS * ROWS TileId, row-major
 }
-// Round 2 (WD3, R13 "a seam is drawn once"): a prop that crosses a room edge, written once in world.map
+// Round 2 (WD3, R13 "a seam is drawn once"): a prop that crosses a room edge, written once in world.layout
 // (`span <id> <kind> <layer> <wx> <wy> <w> <h> [key=value ...]`, WORLD tiles). The parser copies it
 // into `props` of every room its box touches, moved to that room's tiles (x or y may then be
 // negative, x + w may pass COLS) with `args.span = id`; a `vp=` argument is moved the same way.

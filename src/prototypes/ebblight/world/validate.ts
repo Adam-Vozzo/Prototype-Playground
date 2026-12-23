@@ -546,7 +546,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     if (!r.marks.some((m) => m.kind === 'rest' && m.tx === d.tx && m.ty === d.ty)) err10(`den ${d.id}: no d at (${d.tx},${d.ty}) in ${d.room}`);
   }
   for (const r of gridded) for (const m of r.marks) {
-    if (m.kind === 'rest' && !def.dens.some((d) => d.room === r.id && d.tx === m.tx && d.ty === m.ty)) errors.push(`${r.id}: rule 4: d at (${m.tx},${m.ty}) is not a den in world.map`);
+    if (m.kind === 'rest' && !def.dens.some((d) => d.room === r.id && d.tx === m.tx && d.ty === m.ty)) errors.push(`${r.id}: rule 4: d at (${m.tx},${m.ty}) is not a den in world.layout`);
   }
   for (const s of def.secrets) if (!/^r[0-3][0-2]$/.test(s.room)) err10(`secret ${s.id}: bad room`);
   lines.push(`  world: ${def.rooms.length} rooms, ${pairKeys.size} room links, ${components} component${components === 1 ? '' : 's'}, cycle rank ${cycleRank}, ${doorLinks} door${doorLinks === 1 ? '' : 's'}, ${def.dens.length} dens, ${def.secrets.length} secrets`);
@@ -573,7 +573,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
       if (!nb) { e('rule 2', `exit ${exitStr(ex)} leads off the map`); continue; }
       const link = def.links.find((l) => l.from === ex.from && l.to === ex.to &&
         ((l.a === id && l.b === nb.id && l.side === ex.side) || (l.b === id && l.a === nb.id && opposite[l.side] === ex.side)));
-      if (!link) { e('rule 2', `exit ${exitStr(ex)} matches no link in world.map`); }
+      if (!link) { e('rule 2', `exit ${exitStr(ex)} matches no link in world.layout`); }
       else if (link.lintel !== ex.lintel || link.secret !== ex.secret || link.door !== ex.door) e('rule 2', `exit ${exitStr(ex)}: flags differ from its link`);
       for (const [x, y] of exitTiles(ex)) {
         const c = t[idx(x, y)];
@@ -736,7 +736,7 @@ export function validate(def: WorldDef, options: ValidateOptions = {}): Validati
     const doorIds = new Set<string>();
     if (machines.length > 1) e('rule 8', `${machines.length} machine props; a room has one`);
     for (const p of room.props) {
-      // a room's copy of a span (round 2, world.map `span`) crosses the room edge by design: the parser checked its box against the map
+      // a room's copy of a span (round 2, world.layout `span`) crosses the room edge by design: the parser checked its box against the map
       if (!p.args.span && (p.x < 0 || p.y < 0 || p.x + p.w > COLS || p.y + p.h > ROWS)) e('rule 8', `prop ${p.kind} at ${p.x} ${p.y} ${p.w} ${p.h} leaves the room`);
       if (p.kind === 'door') {
         doorIds.add(p.args.id);

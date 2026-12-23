@@ -73,11 +73,11 @@ column means the file runs in Node: no DOM, no WebGL, no `import.meta`, erasable
 | `core/bakery.ts` | F | . | Round 2: `Bakery`, every room's CPU bake for one world (terrain, light solve, sprouts), the same code in Node and in the browser. The third composition root: it wires the terrain baker, the machine painters and the light baker | `createBakery(world, seed, sites)` |
 | `core/game.ts` | F | | Browser composition root: sim, bakers, pipeline, shell; view, bake queue, room cut, tier governor; the save in `localStorage` under `ebblight:` (round 2) | `createGame(shell, src, opts)` |
 | `core/loop.ts` | F | | rAF accumulator, pause on a hidden tab, freeze and step hooks; round 2: `halted` stops ticks, frames and idle work while the picture is gone | `startLoop(hooks, signal)` |
-| `world/roomfile.ts` | W | . | Parse `.room` files and `world.map` | `parseWorld(src)` |
+| `world/roomfile.ts` | W | . | Parse `.room` files and `world.layout` | `parseWorld(src)` |
 | `world/validate.ts` | W | . | Validator rules (WORLD.md 4.3 and 4.5 below) | `validate(def)` |
 | `world/grid.ts` | W | . | `WorldGrid`: tiles, doors, `sd()` | `createGrid(def)` |
 | `world/movers.ts` | W | . | `Movers`: the door rules and every door drawn per frame (r22's clack and flap), and the r31 / r32 ebb spill as non-solid movers that carry what is in them (round 2, WD4). The crosshead's lift and the flywheel's spokes are still to come | `createMovers(world)` |
-| `world/world.map`, `world/rooms/rCR.room` | W | | The data: 12 room files and the world block | read as raw text |
+| `world/world.layout`, `world/rooms/rCR.room` | W | | The data: 12 room files and the world block | read as raw text |
 | `bake/bake.ts` | T | . | `Baker`: step list, `PaintCtx`, solid mask, distance field, normals | `createBaker(world, seed)` |
 | `bake/materials.ts` | T | . | Brick, ashlar, iron plate, rivets, copper pipe, limescale: albedo and height | 2.2 |
 | `bake/section.ts` | T | . | Play-plane solids as a section: K0, K2 hatch, cut lines, hidden lines, rim rings | |
@@ -151,7 +151,7 @@ Rules for every file:
   `species/` or `core/` and reaches the sim through `Game`. `lint-sim.mjs` checks this rule on every
   file and fails a file that has no owner; a new sim file outside `species/`, `kit/` and
   `bake/machines/` is not Node-checked until the lead lists it.
-- `index.ts` reads `world/world.map` and `world/rooms/*.room` as raw text (`?raw`, through
+- `index.ts` reads `world/world.layout` and `world/rooms/*.room` as raw text (`?raw`, through
   `import.meta.glob`) and hands them to `createGame` as a `WorldSource`. Tools read the same files
   with `fs`. No other file knows where the data lives.
 - Only `debug/api.ts` adds anything to `window`. Nothing in a Node-marked file touches `window`,
@@ -764,7 +764,7 @@ lift, ring, wet band height), the 64 x 36 water tile map, `fxStep`.
 Computed on the world tile grid, so rooms agree at every open edge by construction.
 
 1. **Level.** `Lw(t)` from the clock, in world px. The source is the outfall (`source r32 E` in
-   `world.map`).
+   `world.layout`).
 2. **Sills.** Once per door state: a flood from the source over open tiles gives each tile its sill,
    the lowest height water must reach to get from that tile to the source. A tile is a candidate for
    water when it lies below the higher of the tide and its sill. A sill counts only if high water
@@ -838,7 +838,7 @@ Computed on the world tile grid, so rooms agree at every open edge by constructi
   painter draws in world coordinates, clipped to the room. Validator rule: a prop with `to=` or
   `from=` a side has a partner of the same kind in that neighbour, meeting it on the same rows or
   columns. **A seam is drawn once** (R13, round 2): a prop whose halves could differ is a `span` in
-  `world.map`, written once in world tiles; the parser copies it into every room it touches, and
+  `world.layout`, written once in world tiles; the parser copies it into every room it touches, and
   its painter works out its shape from the whole box and takes every phase, course and centre line
   from world pixels (`WORLD.md` 4.5.8). The east arch of r11 and r21 and its far hall are spans.
 - **Tide marks:** the crust and stain are world heights, so they run through.
@@ -1140,11 +1140,11 @@ carries the look, so it goes to Fable after **one** failed compare, not two.
 
 2. **World data, loader and validator.**
    Files: `world/roomfile.ts`, `world/validate.ts`, `world/grid.ts`, `world/movers.ts` (empty
-   list), `world/world.map`, `world/rooms/r11.room`, `r02.room`, `r20.room`, `r00.room`,
+   list), `world/world.layout`, `world/rooms/r11.room`, `r02.room`, `r20.room`, `r00.room`,
    `tools/ecosystem-world/lib/ts-loader.mjs`, `tools/ecosystem-world/validate-rooms.mjs`.
    Delivers: the format of WORLD.md section 4 with the additions of WORLD.md 4.5 (R5e: marks `t`
    and `c`, `prop drain`, `prop pocket`, the `weights` header line, `source` and the start second in
-   `world.map`; this assignment owns the exact syntax and writes it into WORLD.md 4.5 as
+   `world.layout`; this assignment owns the exact syntax and writes it into WORLD.md 4.5 as
    implemented); the four grids copied from WORLD.md section 5 (r11 with its `drain` and the `+`
    points on its gate leaf, R2); `WorldGrid` with doors and `sd`; rules 1 to 10 as corrected by the
    rulings (rule 5 by the back plane of R2, rule 9's walk test with R5b's climb: jump 2 up and 4
@@ -1358,8 +1358,8 @@ documents they name; the rest are still open.
   13); WORLD.md says row 10. `prop pocket ... line=10` pins it, and WORLD.md 1.5 now says so.
 - **Room format additions (listed in WORLD.md 4.2 and 4.5):** marks `t` (Turnkey home) and `c`
   (Caisson home); props `drain` (two pools share a level) and `pocket` (pin a pocket's line); the
-  `weights` header line; in `world.map`, `source r32 E` and a start second on the `tide` line.
-  Paths: `src/prototypes/ebblight/world/world.map` and `world/rooms/rCR.room`. Resolved: RULINGS R5
+  `weights` header line; in `world.layout`, `source r32 E` and a start second on the `tide` line.
+  Paths: `src/prototypes/ebblight/world/world.layout` and `world/rooms/rCR.room`. Resolved: RULINGS R5
   (R5e's default syntax is in WORLD.md 4.5; assignment 2 owns the exact syntax and records it
   there).
 - **WORLD.md 2.3, moving machine parts** (crosshead lift, flap, clack, flywheel spokes): the

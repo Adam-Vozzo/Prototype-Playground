@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Mesher, type V3 } from './mesher';
 import { M } from './shaders';
 import survey from './survey.json';
-import { BEDS, BIKES, CENTRE, HOUSES, PATCHES, POOLS, ROADS, SLABS, ZEBRA } from './town';
+import { ARROWS, BEDS, BIKES, CENTRE, HOUSES, PATCHES, POOLS, ROADS, SLABS, ZEBRA } from './town';
 
 const G = survey.ground;
 const cm = (i: number, j: number) => G.cm[Math.min(Math.max(j, 0), G.n - 1) * G.n + Math.min(Math.max(i, 0), G.n - 1)];
@@ -170,11 +170,16 @@ export function streetworks(m: Mesher) {
   line(-14.5, 3.9); line(13.2, 16.8);
   // A bicycle painted in each lane, standing upright to whoever rides up to it.
   for (const [x, z, way] of BIKES) {
-    const at = (u: number, v: number): [number, number] => [x + v * way, z + u * way];
+    const c = Math.cos(way), s = Math.sin(way), at = (u: number, v: number): [number, number] => [x + v * c - u * s, z + v * s + u * c];
     const bar = (a: [number, number], b: [number, number], w = 0.09) => strip(m, ...at(...a), ...at(...b), w, PAINT, M.MARK, 0.034);
     for (const u of [-0.36, 0.36]) for (let k = 0; k < 10; k++) bar([u + Math.cos(k * 0.628) * 0.24, -0.4 + Math.sin(k * 0.628) * 0.44], [u + Math.cos((k + 1) * 0.628) * 0.24, -0.4 + Math.sin((k + 1) * 0.628) * 0.44]);
     bar([-0.36, -0.4], [-0.16, 0.42]); bar([-0.16, 0.42], [0.22, 0.42]); bar([0.36, -0.4], [0.2, 0.72]); bar([0, -0.4], [0.22, 0.42]); bar([-0.36, -0.4], [0, -0.4]); bar([0, -0.4], [-0.2, 0.6]);
     bar([0.08, 0.76], [0.3, 0.72], 0.13); bar([-0.3, 0.62], [-0.08, 0.62], 0.13);
+  }
+  for (const [x, z, way] of ARROWS) {
+    const c = Math.cos(way), s = Math.sin(way), at = (u: number, v: number): [number, number] => [x + v * c - u * s, z + v * s + u * c];
+    strip(m, ...at(0, -1.7), ...at(0, 0.5), 0.16, PAINT, M.MARK, 0.034);
+    m.poly([at(-0.36, 0.45), at(0, 1.8), at(0.36, 0.45)].map(([a, b]): V3 => [a, ground(a, b) + 0.036, b]).reverse(), PAINT, M.MARK);
   }
   // Seven zebra bars run along the street.
   const { x0, x1, z0, z1 } = ZEBRA;
@@ -185,7 +190,9 @@ export function streetworks(m: Mesher) {
     for (let z = z0 + 0.6, k = 0; z < z1 - 0.2; z += 0.52, k++) strip(m, x, z, x + way * (k % 2 ? 0.8 : 1.55), z - 0.03, 0.24, PAINT, M.MARK, 0.036);
   }
   // Give-way lines at the side streets.
-  for (const [ax, az, bx, bz] of [[-46.2, -16.4, -42.4, -16.6], [18.7, 23.4, 18.9, 27], [-83.4, -29, -83.4, -34], [-88.4, -30.4, -84, -30.6]]) strip(m, ax, az, bx, bz, 0.2, PAINT, M.MARK);
+  for (const [ax, az, bx, bz] of [[-46.2, -16.4, -42.4, -16.6], [18.7, 23.4, 18.9, 27]]) strip(m, ax, az, bx, bz, 0.2, PAINT, M.MARK);
+  // The double line that bends round into Queens Place.
+  for (const o of [0, 0.24]) { strip(m, -86.1 + o, -34.8 - o, -83.45 + o, -32.1, 0.1, PAINT, M.MARK); strip(m, -83.45 + o, -32.1, -83.5 + o, -28.7, 0.1, PAINT, M.MARK); }
   // Beds that step out from the kerb on each corner of the crossing, inside a sandstone edge.
   for (const { p } of BEDS) {
     const y = Math.max(...p.map(([x, z]) => ground(x, z))), cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;

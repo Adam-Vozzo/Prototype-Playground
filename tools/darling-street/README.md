@@ -15,7 +15,7 @@ national address file): x runs east, z runs south, heights are relative to the g
 | Street names, shops | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Buildings beyond the detailed circle | [Overture Maps](https://overturemaps.org/) | ODbL |
 | Watch House, 177 Darling Street, old post office | Walking-tour photographs and notes, [Balmain Association](https://balmainassociation.org.au/) | Looked at for reference; nothing copied |
-| House fronts along the filmed streets (below) | The owner's screen recording of a walk through Apple Look Around | Looked at for reference; nothing copied |
+| House fronts along the filmed streets (below) | The owner's screen recordings of walks through Apple Look Around | Looked at for reference; nothing copied |
 | Age, materials and styles of the terraces | Inner West Council heritage conservation area studies | Looked at for reference |
 
 No imagery ships with the prototype.
@@ -28,17 +28,20 @@ lot lines; the bearings and heights of the landmarks on the skyline.
 
 **Checked against street-level imagery:** wall colours, openings, balconies, parapets, gables, front
 fences and street furniture along
-- Darling Street, both sides, from about number 218 (Queens Place) to the Watch House and 186, with the
+- Darling Street, both sides, from about number 224 (Queens Place) to the Watch House and 186, with the
   crossing, the bus stop and the open reserve beside the Watch House;
 - Stephen Street from Darling to Gladstone, with the two corner houses south of it;
 - Gladstone Street from Stephen to Ann, both sides;
-- Ann Street from Darling to Gladstone, with the flats on the south-west corner.
+- Ann Street from Darling to Gladstone, with the flats on the south-west corner;
+- Colgate Avenue, both sides, from Darling Street down to the edge of the circle, with the Duncan Street corner;
+- Waterview Street, both sides, from Queens Place to the edge of the circle;
+- Queens Place, with the old post office and the side of 201 Darling Street.
 
 Sizes of openings and the pattern of the ironwork are still by eye. People, number plates and
 temporary banners in the footage were left out on purpose.
 
-**Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else: Colgate
-and Waite Avenues, Waterview, Duncan and Fawcett Streets, Darling Street beyond the stretch above, Ann and
+**Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else: Waite
+Avenue, Duncan and Fawcett Streets, Darling Street beyond the stretch above, Ann and
 Stephen Streets south of Gladstone, and all the backs. Storeys there were judged from shadows and roof
 steps, then compared with Overture's machine-estimated heights, which are rough.
 
@@ -61,6 +64,9 @@ are open in life go in `OPEN`, which leaves the surveyed line unfenced.
 canopy is often not where it stands: give the trunk's own position as the last two numbers when it is
 known. Whatever the numbers say, `verge` in `land.ts` moves any trunk to the nearest spot off the road
 and out of the buildings.
+
+Signs, bins, lamps and bollards go through `kerb` in `props.ts`, which does the same for them. Use it for
+anything new that stands on the ground.
 
 ## Rebuilding `survey.json`
 

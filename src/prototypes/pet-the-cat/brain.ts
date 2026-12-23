@@ -3,10 +3,12 @@
  * come head tilts, ears, tail, eyes, breathing, and now and then a decision to do something else.
  */
 import { Vector3 } from 'three';
-import type { Body, PoseName } from './body';
+import { turn, type Body, type PoseName } from './body.ts';
 import type { Breed } from './breeds';
 import { LEG, LEGS, POS, POSE_SIZE, ROT, TAIL, type Extra, type Pose } from './rig.ts';
 import type { Hit } from './skin';
+import { Habits } from './habits.ts';
+import { Tail } from './tail.ts';
 
 export type Zone = 'chin' | 'cheek' | 'ear' | 'forehead' | 'nose' | 'neck' | 'back' | 'rump' | 'flank' | 'chest' | 'belly' | 'paw' | 'leg' | 'tail';
 export type Voice = 'meow' | 'trill' | 'grumble' | 'hiss' | 'yawn' | 'mew';
@@ -116,7 +118,10 @@ export class Brain {
   private nextEar = 3;
   private flick = 0;
   private tailUp = 0;
-  private tailPhase = 0;
+  private tail = new Tail();
+  readonly habits = new Habits();
+  private faced = 0;
+  private turning = 0;
   private voice: { kind: Voice; t: number; len: number } | null = null;
   private nextVoice = 16;
   private knead = 0;
@@ -124,6 +129,9 @@ export class Brain {
   private liked = 0;
   private petted = 0;
   private stood = 0;
+  private limber = true;
+  private nextWash = 9;
+  private shift = { to: 0, x: 0, until: 0 };
   private headAt = new Vector3(0, 30, 12);
 
   private body: Body;
@@ -140,6 +148,7 @@ export class Brain {
     this.felt = null;
     this.nextThought = 12 + Math.random() * 8;
     this.nextVoice = 9 + Math.random() * 10;
+    this.nextWash = 6 + Math.random() * 8;
     this.voice = null;
   }
 
@@ -178,6 +187,7 @@ export class Brain {
     return this.goalMood();
   }
   private goalMood() {
+    if (this.habits.doing) return this.habits.doing === 'wash' ? 'Having a wash' : 'Having a stretch';
     return { stand: 'Up and about', sit: 'Waiting for a stroke', loaf: 'Loafing', sphinx: 'Taking it easy', side: 'Flopped' }[this.body.goal];
   }
 
@@ -223,7 +233,7 @@ export class Brain {
     this.purr = near(this.purr, purr, purr > this.purr ? 0.7 : body.walking ? 2 : 1.1);
     if (!purr && this.purr < 0.01) this.purr = 0;
     this.startle = Math.max(0, this.startle - dt * 2.6);
-    if (!body.walking) this.decide(dt, zone);
+    if (!body.walking) this.decide(dt, zone, calm);
 
     // ---- breath
     this.rate = near(this.rate, 0.34 + this.anger * 0.5 + (body.walking ? 0.5 : 0) + this.startle * 0.3, 0.8);
@@ -266,6 +276,10 @@ export class Brain {
     const heed = (1 - bliss * 0.75) * (1 - lying * 0.72) * (1 - hand * 0.35) * (body.walking ? (this.regarding > 0 ? 1 : 0.3) : 1);
     this.regarding = Math.max(0, this.regarding - dt);
     const quick = this.startle > 0.4 || this.anger > 0.5 ? 8 : body.walking ? (this.regarding > 0 ? 4.5 : 2.8) : 4.4 - 1.6 * Math.max(bliss, hand * 0.6);
+    const { habits } = this;
+    if (touch || body.walking || this.leaving || body.goal !== (habits.doing === 'stretch' ? 'stand' : 'sit')) habits.stop();
+    habits.update(dt);
+    const busy = 1 - 0.9 * habits.weight;
     this.yaw.to(yaw * heed, quick, dt);
     this.pitch.to(pitch * heed * 0.8, quick, dt);
     const drift = (f: number, o: number) => Math.sin(this.time * f + o) * Math.sin(this.time * f * 0.37 + o * 2);
@@ -277,21 +291,31 @@ export class Brain {
     // on the move the head rides low, level and still while everything behind it sways
     this.stroll = near(this.stroll, body.walking ? ss(4, 40, body.speed) : 0, 3);
     const w = this.stroll, sc = body.sway.chest * D, sh = body.sway.hip * D, tilt = (body.pose[ROT + 2] - body.lib.stand[ROT + 2]) * stand;
-    const headPitch = this.pitch.x + lean[0] + this.startle * 7 + drift(0.7, 1) * 1.6 - 3 * w, headYaw = this.yaw.x + lean[1] + drift(0.5, 4) * 2.4 - sc * 0.75, headRoll = lean[2] + drift(0.4, 2) * 1.6 - tilt;
+    const headPitch = this.pitch.x * busy + habits.head[0] + lean[0] + this.startle * 7 + drift(0.7, 1) * 1.6 - 3 * w, headYaw = this.yaw.x * busy + habits.head[1] + lean[1] + drift(0.5, 4) * 2.4 - sc * 0.75, headRoll = habits.head[2] + lean[2] + drift(0.4, 2) * 1.6 - tilt;
     put(0, -5 * arch * stand + 9 * lift, hb * 0.55 + sh * 0.6, 0);
     put(1, -2 * arch, -hb * 0.3 + cb * 0.1 - sh * 0.35, -lean[3] * 0.15);
     put(2, 5 * arch * stand - 6 * lift, -hb * 0.25 + cb * 0.25 - sh * 0.25 + sc * 0.35, -lean[3] * 0.15 - tilt * 0.5);
     put(3, 3 * arch * stand - 3 * lift, cb * 0.3 + sc * 0.4, lean[3] * 0.2 - tilt * 0.6);
-    put(4, headPitch * 0.22 + 13 * w, headYaw * 0.26 + cb * 0.2, lean[3] * 0.6 + headRoll * 0.1);
-    put(5, headPitch * 0.28 + 6 * w, headYaw * 0.30, lean[3] * 0.5 + headRoll * 0.25);
-    put(6, headPitch * 0.50 - 17 * w, headYaw * 0.44, headRoll * 0.65);
+    put(4, headPitch * 0.22 + 20 * w, headYaw * 0.26 + cb * 0.2, lean[3] * 0.6 + headRoll * 0.1);
+    put(5, headPitch * 0.28 + 11 * w, headYaw * 0.30, lean[3] * 0.5 + headRoll * 0.25);
+    put(6, headPitch * 0.50 - 32 * w, headYaw * 0.44, headRoll * 0.65);
 
     // ---- legs, hips and tail, on top of the body's own pose
     const P = this.pose;
     P.set(body.pose);
     P[POS + 1] += (0.5 * arch + 2.3 * lift) * stand - this.startle * 0.35 * stand;
     P[POS] += this.side * (arch + lift) * 0.5 * stand;
+    // the last of its weight sinks in after everything else has stopped
+    if (!body.walking) P[POS + 1] -= 0.32 * Math.exp(-body.since * 4.5) * Math.sin(body.since * 9) * (stand > 0.5 ? 0.6 : 1);
+    // and it never stands or sits quite evenly for long
+    const { shift } = this;
+    if (this.time > shift.until) { shift.until = this.time + 3 + Math.random() * 5; shift.to = (Math.random() - 0.5) * 2; }
+    shift.x = near(shift.x, body.walking ? 0 : shift.to * (calm ? 0.4 : 1), 1.3);
+    P[POS] += shift.x * (0.62 * stand + 0.3 * body.mix.sit);
+    P[ROT + 2] -= shift.x * (2.3 * stand + 0.9 * body.mix.sit);
+    P[POS + 2] += drift(0.31, 5) * 0.35 * stand;
     this.knead = near(this.knead, !body.walking && this.joy > 0.74 && (body.mix.sphinx > 0.9 || body.mix.sit > 0.9) ? 1 : 0, 1.5);
+    if (this.face) habits.apply(P, this.face);
     if (this.knead > 0.02)
       for (const l of [0, 1]) {
         const c = Math.sin(this.time * 5.2 + l * Math.PI), o = LEGS + l * LEG;
@@ -307,13 +331,18 @@ export class Brain {
     }
     const cross = ss(0.25, 0.8, this.anger);
     this.flick = Math.max(0, this.flick - dt * 1.5);
-    this.tailUp = near(this.tailUp, body.walking ? (this.leaving ? 0.62 : 0.86) : Math.max(lift * 0.9, joy * stand * 0.7), 2.5);
-    this.tailPhase += dt * (1.3 + cross * 7 + w * 0.7);
+    // up like a flag on the move, up in greeting when it's pleased, and otherwise as the mood takes it
+    this.tailUp = near(this.tailUp, body.walking ? (this.leaving ? 0.94 : 1) : Math.max(lift, joy, 0.42), 2.2);
+    const facing = turn(body.heading - this.faced);
+    this.turning = near(this.turning, dt > 0 && Math.abs(facing) < 0.6 ? facing / dt : 0, 8);
+    this.faced = body.heading;
+    this.tail.update(dt, {
+      stand, lying: body.mix, carry: this.tailUp, beat: body.phase * Math.PI * 2, stride: body.stepping, hips: sh, turning: this.turning,
+      cross, flick: this.flick, calm,
+    });
     for (let i = 0; i < 9; i++) {
-      const o = TAIL + i * 3, tip = (i / 8) ** 1.5;
-      const wave = Math.sin(this.tailPhase - i * 0.55);
-      P[o + 1] += wave * (1.1 + cross * 9 + w * 2.2) * stand * (0.3 + tip) - (sh * 0.5 * stand) / (1 + i) + (1 - stand) * tip * (wave * (1.5 + cross * 15) + this.flick * 26 * Math.sin(this.time * 11 - i * 0.7));
-      P[o] += this.tailUp * stand * [74, 24, 6, -4, -9, -13, -16, -18, -18][i] + (1 - stand) * tip * (this.flick * 9 + cross * 5 * Math.max(0, wave));
+      P[TAIL + i * 3] += this.tail.pitch[i];
+      P[TAIL + i * 3 + 1] += this.tail.yaw[i];
     }
 
     // ---- ears
@@ -367,10 +396,13 @@ export class Brain {
     for (const e of [0, 1]) this.guard[e] = near(this.guard[e], shy[e], shy[e] > this.guard[e] ? 16 : 2.4);
     this.blinkL = Math.max(this.blinkL, this.guard[0]);
     this.blinkR = Math.max(this.blinkR, this.guard[1]);
+    // nor does it want its own paw in its eye
+    if (habits.side > 0) this.blinkL = Math.max(this.blinkL, habits.wink);
+    else this.blinkR = Math.max(this.blinkR, habits.wink);
     this.pupil = near(this.pupil, clamp(0.40 + cross * 0.45 + this.startle * 0.4 + this.joy * 0.12 + drift(0.23, 7) * 0.06, 0.2, 1), 3);
 
     // ---- voice
-    let jaw = 0;
+    let jaw = habits.mouth;
     if (this.voice) {
       const v = this.voice;
       v.t += dt;
@@ -390,6 +422,8 @@ export class Brain {
   private along = 0;
   private regarding = 0;
   leaving = false;
+  /** Carries a point of the head at rest to where it was last frame. */
+  face?: (x: number, y: number, z: number, out: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
 
   /** Spare whoever's watching a look, for a moment. */
   regard(seconds: number) {
@@ -426,21 +460,29 @@ export class Brain {
   }
 
   /** Every so often, do something of its own accord. */
-  private decide(dt: number, zone: Zone | null) {
-    const { body, breed } = this, { mood } = breed, goal = body.goal;
+  private decide(dt: number, zone: Zone | null, calm: boolean) {
+    const { body, breed, habits } = this, { mood } = breed, goal = body.goal;
     // a hand at the base of the tail gets a cat to its feet, bottom first
     if (zone === 'rump' && this.joy > 0.24 && goal !== 'stand' && goal !== 'side' && this.liked > 0.2 && this.petted > 1.5) body.go('stand');
     this.stood = goal === 'stand' && !zone ? this.stood + dt : 0;
-    if (this.stood > 5) { body.go(pick<PoseName>([['sit', 3], ['loaf', 1], ['sphinx', 1]])); this.stood = 0; this.nextThought = 10 + Math.random() * 10; }
+    // up after a rest: time for a good long stretch
+    if (goal !== 'stand') this.limber = false;
+    else if (!this.limber && body.settled && !this.leaving) {
+      this.limber = true;
+      if (!zone && !calm && this.alone > 1 && Math.random() < 0.8) { habits.start('stretch'); if (Math.random() < 0.4) this.speak('yawn'); }
+    }
+    if (this.stood > 7) { body.go(pick<PoseName>([['sit', 3], ['loaf', 1], ['sphinx', 1]])); this.stood = 0; this.nextThought = 10 + Math.random() * 10; }
 
     if (this.anger >= 1) {
       this.speak(mood.nerves > 0.45 || Math.random() < 0.35 ? 'hiss' : 'grumble');
       this.flick = 1;
       this.anger = 0.45;
       this.joy *= 0.4;
+      this.limber = true; // no stretching on the way out of a huff
       this.onHuff?.();
       return;
     }
+    if (habits.doing) return;
     this.nextVoice -= dt * (0.4 + mood.chatty * 0.6);
     if (this.nextVoice < 0) {
       this.nextVoice = 14 + Math.random() * 22;
@@ -448,6 +490,11 @@ export class Brain {
       else if (zone && this.joy > 0.3) this.speak('trill');
     }
     if (!body.settled) return;
+    // left to itself, a sitting cat washes
+    if (goal === 'sit' && !zone && this.alone > 5 && !calm) {
+      this.nextWash -= dt;
+      if (this.nextWash < 0) { this.nextWash = 16 + Math.random() * 22; habits.start('wash'); return; }
+    }
     this.nextThought -= dt * (zone ? 1.35 : 1);
     if (this.nextThought > 0) return;
     this.nextThought = 11 + Math.random() * 15;
@@ -457,7 +504,7 @@ export class Brain {
       ['loaf', goal === 'loaf' ? 0.1 : 0.8],
       ['sphinx', goal === 'sphinx' ? 0.1 : 0.9 + this.joy],
       ['side', goal === 'side' ? 0.6 : goal === 'sphinx' ? trust * 2.6 : trust * 0.8],
-      ['stand', 0.22 + mood.nerves * 0.4],
+      ['stand', goal === 'stand' ? 0.1 : 0.45 + mood.nerves * 0.4],
     ]);
     if ((choice === 'loaf' || choice === 'side') && Math.random() < 0.45) this.speak('yawn');
     body.go(choice, 0.85 + mood.nerves * 0.35);
