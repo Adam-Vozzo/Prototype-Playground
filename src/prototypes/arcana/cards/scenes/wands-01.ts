@@ -6,7 +6,7 @@
  */
 import type { P2, V3 } from '../../engine/clay';
 import { bump, defineScene, ease, held, keys, onCard, wave } from '../../engine/kit';
-import { aceCloud, mapped, type Billow } from '../../models/aces';
+import { aceCloud, type Billow } from '../../models/aces';
 import { cloud, ridge, riverbed, ROCK, turf, winding, withPath } from '../../models/nature';
 import { lump } from '../../models/plants';
 import { blade, cloudHand, LEAF, radiate, wand } from '../../models/regalia';
@@ -30,7 +30,7 @@ const CLOUD: readonly Billow[] = ([
   [590, 768, 68, 22, -0.9, 210], [545, 745, 30, 29, 1, -60], [552, 846, 47, 26, 0, 200], [640, 852, 82, 20, 0.75, 200], [612, 942, 42, -8, 0, -60], [526, 916, 48, 6, 0.8, -100], [452, 968, 58, -16, 0, 170], [502, 992, 58, 0, 1.15, 160], [560, 1000, 32, -20, 0, -50], [600, 800, 90, -20, 0],
 ] as const).map(([x, y, r, z, turns, from = 0]) => [(x - 384.5) * 0.2967, (1157 - y) * 0.2967, r * 0.2967, z, turns, from]);
 
-const RIVER = mapped(winding([[1300, -640, 18], [520, -600, 13], [240, -590, 10], [90, -590, 9], [30, -566, 9], [-60, -540, 10], [-300, -532, 13], [-470, -400, 20], [-390, -180, 26], [-140, -20, 26], [190, 70, 28], [420, 240, 32], [900, 420, 36]]), -900, -700, 900, 460);
+const RIVER = winding([[1300, -640, 18], [520, -600, 13], [240, -590, 10], [90, -590, 9], [30, -566, 9], [-60, -540, 10], [-300, -532, 13], [-470, -400, 20], [-390, -180, 26], [-140, -20, 26], [190, 70, 28], [420, 240, 32], [900, 420, 36]]);
 const PLAIN = -110, WATER = PLAIN - 2;
 /** A plain that sinks away with distance, so that the horizon lies as low as Smith drew it, and the castle's hill. */
 const ground = (x: number, z: number): number => {
@@ -102,5 +102,5 @@ export default defineScene({
     for (const [n, a, p] of [['c0', 10, 0], ['c1', 14, 0.3], ['c2', 12, 0.6], ['c3', 12, 0.1], ['c4', 18, 0.4]] as const) r.move(n, a * wave(time, 1, p), 0);
     r.camera(4 * wave(time, 1), 3 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.45, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'forest', gain: 0.18 }, { type: 'pad', gain: 0.24, tone: 0.6 }, { type: 'shimmer', gain: 0.16 }], events: [] },
+  audio: { root: 'D3', scale: 'major', space: 0.45, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'forest', gain: 0.18 }, { type: 'pad', gain: 0.24, tone: 0.6 }, { type: 'shimmer', gain: 0.16 }], events: [{ type: 'creak', gain: 0.12, at: 0.57 }, { type: 'whoosh', gain: 0.3, at: 0.63 }, { type: 'sparkle', gain: 0.26, at: 0.69 }] },
 });

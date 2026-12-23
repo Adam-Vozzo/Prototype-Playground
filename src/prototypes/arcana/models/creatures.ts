@@ -19,7 +19,7 @@
  *   crayfish(k, name, {colors})                    Lies flat, 97 long with its claws, 64 across the legs; 7k. Seen from above, climbing the picture: rot [0, 90, 74].
  *   moveCrayfish(r, name, t, {steps, snap})        Works its legs, snaps; slide the whole of it with r.move.
  *   serpent(k, name, {path, span, r, joints, …})   One snake along any path, tail first; 3–5k. SERPENT = its colours: green, gold, black, blue.
- *   moveSerpent(r, name, t, opts, {slide, rear})   Glides along the path, lifts its head, flicks its tongue. opts = the object it was built with.
+ *   moveSerpent(r, name, t, opts, {slide, rear, to})   Glides along the path, lifts its head, flicks its tongue. opts = the object it was built with.
  *   coil({y0, y1, turns, r}) · twine({y0, y1, w, n, side}) · swim(a, b, {w, n})
  *                                                  Paths: round a tree or a waist · one of the two on a caduceus (side 1 and −1) · in waves from a to b.
  *   salamander(k, name, {colors, marks})           48 long with its tail, head up; 1.8k.
@@ -411,11 +411,11 @@ export function serpent(k: Kit, name: string, o: SerpentOpts): void {
   });
   if (tongue) k.clay(n('tongue'), { ...base, parent: n('head'), at: [3 * r, -0.2 * r, 0], res: 5 / r, ink: false }, (c) => { for (const s of [1, -1]) c.tube([[0, 0, 0], [1.2 * r, 0, 0], [2.2 * r, 0.1 * r, 0.6 * r * s]], [0.17 * r, 0.16 * r, 0.12 * r], red); });
 }
-/** Glides `slide` units along its path (+ = headfirst) and lifts its head by `rear` degrees; the tongue flickers. Pass the options it was built with. */
-export function moveSerpent(r: Rig, name: string, t: number, o: SerpentOpts, m: { slide?: number; rear?: number } = {}): void {
-  const { slide = 0, rear = 0 } = m, { joints = 30 } = o, W = lay(o);
+/** Glides `slide` units along its path (+ = headfirst) and lifts its head by `rear` degrees; the tongue flickers. `to` = the path it lies on now, if that moves too. Pass the options it was built with. */
+export function moveSerpent(r: Rig, name: string, t: number, o: SerpentOpts, m: { slide?: number; rear?: number; to?: readonly V3[] } = {}): void {
+  const { slide = 0, rear = 0, to } = m, { joints = 30 } = o, W = lay(o), N = to ? lay({ ...o, path: to }) : W;
   for (let i = 0; i <= joints; i++) {
-    const u = i === joints ? i : i + 0.5, A = W.joint(u), B = W.joint(u, slide), id = i === joints ? `${name}.head` : `${name}.${i}`;
+    const u = i === joints ? i : i + 0.5, A = W.joint(u), B = N.joint(u, slide), id = i === joints ? `${name}.head` : `${name}.${i}`;
     r.move(id, B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]);
     r.turn(id, 0, B.rot[1] - A.rot[1] + (i === joints ? 6 * wave(t, 2) : 0), B.rot[2] - A.rot[2] + (i === joints ? rear : 0));
   }

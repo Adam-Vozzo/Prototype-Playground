@@ -41,7 +41,7 @@ export interface Look {
   /** Upper body. Leave out for bare skin. `paint` overrides the colour: part-space x, y, z of the joint it sits on. */
   top?: { color: number; sleeves?: SleeveKind; /** How far a wide sleeve hangs, 1 = to the hip. */ drop?: number; sleeve?: number; lining?: number; cuff?: number; neck?: 'round' | 'v' | 'high' | 'none'; trim?: number; belt?: number; paint?: Paint; /** Pattern on a wide sleeve: u round the arm, v from elbow to hem. */ sleevePaint?: (u: number, v: number) => number };
   /** From the waist down. `len` in units from the hip: 22 tunic, 40 knee, 60 floor. Seated figures get a lap. */
-  skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; /** Crisp pleats all round (standing only): how many, 9–14 for a robe. */ pleats?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
+  skirt?: { color: number; len: number; /** Cloth that follows each leg instead of hanging: for kneeling, falling, dancing. */ wrap?: boolean; lining?: number; trim?: number; flare?: number; folds?: number; /** Crisp pleats all round (standing only): how many, 9–14 for a robe. */ pleats?: number; /** Seated: 0–1, how tightly the cloth spans from knee to knee, for a low or cushioned seat that would show between them. */ taut?: number; paint?: (u: number, v: number, side: 1 | -1) => number; sway?: V3; /** Shift of the hem: walking, wind. */ hem?: [number, number] };
   /** `shoe: 'none'` leaves the feet out. Under a floor-length skirt (len ≥ 58) feet nobody asked a shoe for are small and turned down, so they stay inside it. */
   legs?: { color?: number; right?: number; shoe?: ShoeKind; shoeColor?: number; sole?: number };
   hands?: { L?: HandKind; R?: HandKind; color?: number };
@@ -361,13 +361,13 @@ function hanging(c: Clay, o: NonNullable<Look['skirt']>, she: boolean, seed: num
 }
 /** A lap: the skirt of someone seated, drawn over both knees, sagging between them and falling to the floor. */
 function lap(c: Clay, o: NonNullable<Look['skirt']>, J: Record<Joint, M>): void {
-  const { len, lining = mix(o.color, 0x2c1830, 0.45), trim, flare = 1, hem = [0, 0] } = o, kL = on(J.shinL, [0, 0, 0]), kR = on(J.shinR, [0, 0, 0]), fL = on(J.footL, [0, 0, 0]), fR = on(J.footR, [0, 0, 0]);
+  const { len, lining = mix(o.color, 0x2c1830, 0.45), trim, flare = 1, hem = [0, 0], taut = 0 } = o, kL = on(J.shinL, [0, 0, 0]), kR = on(J.shinR, [0, 0, 0]), fL = on(J.footL, [0, 0, 0]), fR = on(J.footR, [0, 0, 0]);
   const up = 6.4, drop = Math.max(6, len - THIGH), full = Math.min(1, drop / 26);
   // Eleven threads from side to side; each runs waist → knee → floor.
   const T = Array.from({ length: 11 }, (_, i) => {
-    const e = i / 5 - 1, a = Math.abs(e), K = e < 0 ? kR : kL, F = e < 0 ? fR : fL, over = Math.exp(-(((a - 0.52) / 0.24) ** 2)), mid = Math.max(0, 1 - a / 0.42), out = Math.max(0, (a - 0.6) / 0.4), z = zig(i);
+    const e = i / 5 - 1, a = Math.abs(e), K = e < 0 ? kR : kL, F = e < 0 ? fR : fL, over = Math.exp(-(((a - 0.52) / 0.24) ** 2)), mid = Math.max(0, 1 - a / 0.42), dip = mid * (1 - taut), out = Math.max(0, (a - 0.6) / 0.4), z = zig(i);
     const kx = K[0] + (a - 0.52) * 21 * Math.sign(e || 1), x = mid > 0 ? (kL[0] + kR[0]) / 2 + e * (Math.abs(kL[0] - kR[0]) + 6) : kx;
-    const kz = (e === 0 ? (kL[2] + kR[2]) / 2 : K[2]) + 5.8 - mid * 4 - out * 12, ky = (e === 0 ? (kL[1] + kR[1]) / 2 : K[1]) + up * over - mid * 5 - out * 9;
+    const kz = (e === 0 ? (kL[2] + kR[2]) / 2 : K[2]) + 5.8 - dip * 4 - out * 12, ky = (e === 0 ? (kL[1] + kR[1]) / 2 : K[1]) + up * (over + (1 - over) * mid * taut) - dip * 5 - out * 9;
     const fx = x + z * 0.9 + e * 7 * flare + (F[0] - K[0]) * 0.5 + hem[0], fy = Math.max(ky - drop - 6, (e === 0 ? Math.min(kL[1], kR[1]) : K[1]) - drop + z * 0.8 * full), fz = kz + (F[2] - K[2]) * 0.55 * (1 - mid * 0.5) + (z > 0 ? 2.6 : -1.6) * full + hem[1];
     return { waist: [e * 8.6, 5 - a * 2, 7.4 - a * a * 6] as V3, hip: [e * 12.4, 6.2 - out * 7 + mid * 0.6, 9 - a * a * 8] as V3, knee: [x, ky, kz] as V3, bend: [x + e * 1.5, ky - 6 * full, kz + 2.4 * full - mid * 1.5] as V3, floor: [fx, fy, fz] as V3 };
   });

@@ -276,13 +276,13 @@ export function palmFrond(k: Kit, n: string, o: BranchOpts = {}): string {
       const D: V3 = [Math.sin(a), Math.cos(a), 0], X: V3 = [D[1], -D[0], 0], z = s * 0.4 + (i % 2) * 0.5, g = (u: number, x: number, h: number): V3 => [p[0] + D[0] * u * long + X[0] * x * w + (u > 0.6 ? 0 : 0), p[1] + D[1] * u * long + X[1] * x * w - long * 0.12 * u * u, z + h];
       for (const e of [-1, 1]) { face4(c, g(0, 0, 0.3), g(0.35, e, -0.2), g(0.45, 0, 0.6), g(0.7, e * 0.7, 0), e * s < 0 ? color : dark); face4(c, g(0.45, 0, 0.6), g(0.7, e * 0.7, 0), g(1, 0, 0), g(1, 0, 0), e * s < 0 ? color : dark); }
     }
-    for (let i = 0; i < 8; i++) { const a = rib(i / 9), b = rib((i + 1) / 9), w = L * 0.013 * (1 - i / 9); face4(c, [a[0] - w, a[1], 1.2], [a[0] + w, a[1], 1.2], [b[0] - w * 0.88, b[1], 1.2], [b[0] + w * 0.88, b[1], 1.2], mix(color, 0xf0e08a, 0.45)); }
+    for (let i = 0; i < 8; i++) { const a = rib(i / 9), b = rib((i + 1) / 9), w = L * 0.013 * (1 - i / 9); for (const z of [2.6, -1.8]) face4(c, [a[0] - w, a[1], z], [a[0] + w, a[1], z], [b[0] - w * 0.88, b[1], z], [b[0] + w * 0.88, b[1], z], mix(color, 0xf0e08a, 0.45)); }
   });
 }
 /** A drooping twig of olive with its berries, from the origin down −y. ~90 long. */
 export function oliveBranch(k: Kit, n: string, o: BranchOpts = {}): string {
   const { length: L = 90, color = 0x5c8a4c, side = -1, berries = 0xb8323a, res = 2, seed = 3, ...node } = o;
-  const twig = (v: number): V3 => [side * L * (0.15 * Math.sin(v * 2.4) + 0.025 * Math.sin(v * 11)), -L * v, 0];
+  const twig = (v: number): V3 => [side * L * (0.07 * Math.sin(v * 2.4) + 0.028 * Math.sin(v * 9)), -L * v, 0];
   return k.clay(n, { ...node, res, turn: node.turn ?? -0.25 }, (c) => {
     for (let i = 0; i < 9; i++) { const a = twig(i / 9), b = twig((i + 1) / 9), w = L * 0.009; face4(c, [a[0] - w, a[1], 0], [a[0] + w, a[1], 0], [b[0] - w, b[1], 0], [b[0] + w, b[1], 0], 0x6b4a34); }
     for (let i = 0; i < 12; i++) for (const s of [1, -1]) { const v = 0.05 + (i + (s > 0 ? 0.35 : 0)) / 12.6, l = L * (0.135 - 0.03 * v) * (0.85 + 0.35 * hash(i, seed, s + 1)); c.at([...twig(v).slice(0, 2), s * 0.4] as unknown as V3, [10 * s, 20 * hash(i, 5, seed), s * (118 + 34 * hash(i, seed, 9 + s))], () => blade(c, l, (i + s) % 3 ? color : mix(color, 0xc8d890, 0.25), 0.19)); if (i % 3 === 1 && s > 0) { const p = twig(v + 0.03); dot(c, p[0] + s * L * 0.022, p[1], 1.4, L * 0.014, berries); } }
@@ -304,8 +304,8 @@ function aceCrown(k: Kit, n: string, o: CrownOpts): string {
   });
   // Two short chains with a drop.
   for (const [id, s] of [['L', 1], ['R', -1]] as const) k.clay(`${n}.chain${id}`, { parent: `${n}.ring`, at: [s * 14, 0.4, 14.6], rot: [-lean, 0, 0], group: `${group}.chain`, res, ...cast }, (c) => polish(() => { for (let i = 0; i < 3; i++) { stroke(c, [0, -i * 3.2], [0, -i * 3.2 - 3], 1.5, 0.9, 0, g); } gem(c, [[-15.4, 0], [-13, 1.6], [-9.4, 0.4], [-9.4, 0]], 6, g); }));
-  oliveBranch(k, `${n}.olive`, { parent: n, at: [-28, 4, 4], group: `${group}.olive`, length: 98, side: -1, res, ...cast });
-  palmFrond(k, `${n}.palm`, { parent: n, at: [28, 9, 4], group: `${group}.palm`, length: 128, side: 1, res, ...cast });
+  oliveBranch(k, `${n}.olive`, { parent: n, at: [-29, 4, 4], group: `${group}.olive`, length: 74, side: -1, res, ...cast });
+  palmFrond(k, `${n}.palm`, { parent: n, at: [28, 9, 4], group: `${group}.palm`, length: 97, side: 1, res, ...cast });
   return n;
 }
 /** Palm, olive and chains swing a little, each in its own time. */

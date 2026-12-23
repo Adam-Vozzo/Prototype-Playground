@@ -153,6 +153,8 @@ export interface ColumnOpts extends NodeOpts {
   stone?: Stone;
   /** cushion, pier: how high the capital sits; the shaft goes on above it. */
   cap?: number;
+  /** cushion: half its width in shaft radii (1.1; the printed pair 1.6). */
+  spread?: number;
   res?: number;
 }
 /** Two scrolls and a bud, about 24 × 11 below y = 0: the carving in the half-round faces of the Hierophant's capitals. */
@@ -180,7 +182,7 @@ export function column(k: Kit, name: string, o: ColumnOpts = {}): string {
       round(c, [[6, r * 0.72], [h - 9, r * 0.72]], S.line, 8);
       round(c, [[h - 10, r * 1.2], [h - 8, r * 1.2]], S.base, 10); round(c, [[h - 8, r * 0.98], [h - 4, r * 1.5]], S.base, 10); round(c, [[h - 4, r * 1.65], [h, r * 1.65]], lit(h), 8);
     } else if (kind === 'cushion') {
-      const y1 = o.cap ?? 122, a = r * 1.1, y0 = y1 - r * 1.16;
+      const y1 = o.cap ?? 122, q0 = o.spread ?? 1.1, a = r * q0, y0 = y1 - r * Math.sqrt(2 * q0 * q0 - 1) * 0.975;
       block(c, 0, 0, 0, r * 2.7, 6, r * 2.7, S, undefined, 1 / res); round(c, [[6, r * 1.26], [10, r * 1.26]], lit(10), 18); round(c, [[10, r * 1.1], [13, r]], S.base, 18);
       turned(c, [[12, r], [y0 - 3, r * 0.96]], 18, S.base); round(c, [[y0 - 7, r * 1.08], [y0 - 3, r * 1.08]], lit(y0 - 3), 18);
       // A cube whose lower corners are rounded away leaves a half disc on each face.

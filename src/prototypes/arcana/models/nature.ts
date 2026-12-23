@@ -222,17 +222,24 @@ function hand(k: Kit, name: string, o: CloudOpts): string {
 /** Long bars of storm cloud ripped along their length: teeth lean toward +x above and toward −x below. */
 function ragged(k: Kit, name: string, o: CloudOpts): string {
   const { seed = 1, w = 260, sun = -1 } = o, h = o.h ?? w * 0.24, colors = tone(o, 'storm'), rnd = rng(seed), f = o.flip ? -1 : 1, res = o.res ?? clamp(140 / w, 0.28, 1.2);
-  const half = (u: number) => h * 0.42 * (0.12 + 0.88 * Math.sin(Math.PI * clamp(0.04 + 0.92 * u)) ** 0.7), sway = rnd(0, 6), P: P2[] = [];
-  for (const s of [1, -1]) for (let u = 0.02, big = rnd() < 0.5; u < 0.96; big = !big) {
-    const L = Math.min(big ? rnd(0.16, 0.28) : rnd(0.08, 0.12), 1 - u), t = h * (big ? rnd(0.22, 0.36) : rnd(0.13, 0.2)), q = (a: number, y: number) => { const X = s * (u + L * a - 0.5); P.push([w * X, s * (half(clamp(u + L * a)) * 0.8 + t * y) + h * 0.12 * Math.sin(X * 6 + sway)]); };
+  const half = (u: number) => h * 0.42 * (0.42 + 0.58 * Math.sin(Math.PI * clamp(0.04 + 0.92 * u)) ** 0.7), sway = rnd(0, 6), P: P2[] = [], roll = (x: number) => h * 0.12 * Math.sin((x / w) * 6 + sway);
+  for (const s of [1, -1]) {
+   for (let u = 0.04, big = rnd() < 0.5; u < 0.84; big = !big) {
+    const L = Math.min(big ? rnd(0.16, 0.28) : rnd(0.08, 0.12), 0.89 - u), t = h * (big ? rnd(0.22, 0.36) : rnd(0.13, 0.2)), q = (a: number, y: number) => { const X = s * (u + L * a - 0.5); P.push([w * X, s * (half(clamp(u + L * a)) * 0.8 + t * y) + h * 0.12 * Math.sin(X * 6 + sway)]); };
     
     // Each tooth climbs in two steps to a sharp point, then drops back under it.
     const tip = 1.12 + 0.03 / L;
     q(0.14, 0); q(0.5, 0.22); q(0.7, 0.66); q(tip, 1); q(tip, 1); q(0.98, 0.3); q(1.02, 0.02);
     u += L; if (rnd() < 0.3) big = !big;
+   }
+   // It ends broken off, in three splinters of different length, never in one point.
+   const e = half(0.97), long = Math.floor(rnd(0, 2.99));
+   for (let j = 0; j < 3; j++) { const y = e * (0.72 - 0.66 * j), out = w * (0.5 + (j === long ? rnd(0.07, 0.11) : rnd(0, 0.035))), X = s * out; P.push([s * w * 0.47, s * (y + e * 0.16) + roll(X)], [X, s * (y - e * 0.06) + roll(X)], [X, s * (y - e * 0.06) + roll(X)], [s * w * rnd(0.41, 0.45), s * (y - e * 0.26) + roll(X)]); }
   }
+  // Scraps torn off it drift beside both ends.
+  const scraps = [1, -1].map((s): P2[] => { const l = w * rnd(0.09, 0.14), x = s * w * rnd(0.5, 0.58), y = s * h * rnd(0.4, 0.5) + roll(s * w * 0.55), t = h * 0.07; return ([[-0.5, 0], [-0.1, 0.9], [0.2, 0.4], [0.5, 0.7], [0.5, 0.7], [0.16, -0.5], [-0.2, -0.3]] as const).map(([a, b]) => [(x + l * a) * f, y + t * b] as P2); });
   const line = loopLine(P.map(([x, y]) => [x * f, y] as P2), 3), edge = poly(line), marks = Array.from({ length: 3 }, (_, i) => { const x = w * (-0.3 + 0.2 * i + rnd(-0.04, 0.04)), y = h * rnd(-0.05, 0.2), l = w * rnd(0.1, 0.18); return stroke([[x * f, y], [(x + l) * f, y + h * 0.04]], [0, 1.8 / res, 0]); });
-  return k.clay(name, { shade: 0.5, turn: -1, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => c.prism(line, 'z', -w * 0.025, w * 0.025, (x, y) => (marks.some((m) => m(x, y)) || (y < h * 0.12 && edge(x + sun * h * 0.05, y - h * 0.15) > 0) ? colors[1] : colors[0]), 0.7 / res));
+  return k.clay(name, { shade: 0.5, turn: -1, ink: 'soft', shadow: false, ...node(o), res, soft: 1, back: false }, (c) => { c.prism(line, 'z', -w * 0.025, w * 0.025, (x, y) => (marks.some((m) => m(x, y)) || (y < h * 0.12 && edge(x + sun * h * 0.05, y - h * 0.15) > 0) ? colors[1] : colors[0]), 0.7 / res); for (const q of scraps) c.prism(q, 'z', -w * 0.018, w * 0.018, colors[0], 0.5 / res); });
 }
 
 export function cloud(k: Kit, name: string, o: CloudOpts = {}): string {
@@ -396,12 +403,32 @@ export const furrows = (colors: readonly number[], o: { every?: number; angle?: 
   const { every = 12, angle = 0, bend = 14 } = o, c = Math.cos(angle / 57.3), s = Math.sin(angle / 57.3);
   return (x, z) => { const u = (x * c + z * s + bend * Math.sin((z * c - x * s) / 90)) / every, q = u - Math.floor(u); return q < 0.42 ? colors[1] : colors[0]; };
 };
-/** A winding line on the ground through [x, z, half width] points: how far (x, z) is outside its edge, negative on it. For paths, streams, shores. */
+/**
+ * A winding line on the ground through [x, z, half width] points: how far (x, z) is outside its edge, negative on it. For paths,
+ * streams, shores. `k.land` asks about a million times, so the ground is cut into squares, each of which remembers, from the first
+ * time it is asked, the few pieces of the line that can be nearest anywhere in it. The answer is exact, however thin the path.
+ */
 export function winding(pts: readonly P3[]): (x: number, z: number) => number {
   const n = (pts.length - 1) * 8, Q = Array.from({ length: n + 1 }, (_, i) => curve(pts, (i / n) * (pts.length - 1)));
+  const S = Array.from({ length: n }, (_, i) => { const [ax, az, r0] = Q[i], [bx, bz, r1] = Q[i + 1], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-9; return { ax, az, ex, ez, l2, r0, dr: r1 - r0, /** How much its answer can change per unit of ground. */ steep: 1 + Math.abs(r1 - r0) / Math.sqrt(l2) }; });
+  type Piece = (typeof S)[number];
+  const off = (s: Piece, x: number, z: number) => { const px = x - s.ax, pz = z - s.az; let t = (px * s.ex + pz * s.ez) / s.l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = px - s.ex * t, dz = pz - s.ez * t; return Math.sqrt(dx * dx + dz * dz) - s.r0 - s.dr * t; };
+  const size = clamp((S.reduce((a, s) => a + Math.sqrt(s.l2), 0) / n) * 0.6, 6, 20), reach = size * 0.7072, squares = new Map<number, Piece[]>();
+  let last = NaN, near: Piece[] = S;
   return (x, z) => {
+    const i = Math.floor(x / size), j = Math.floor(z / size), key = i * 1e6 + j;
+    if (key !== last) {
+      last = key;
+      const had = squares.get(key);
+      if (had) near = had;
+      else {
+        const d = S.map((s) => off(s, (i + 0.5) * size, (j + 0.5) * size));
+        let best = 1e9; for (let q = 0; q < n; q++) best = Math.min(best, d[q] + S[q].steep * reach);
+        squares.set(key, near = S.filter((s, q) => d[q] - s.steep * reach <= best));
+      }
+    }
     let m = 1e9;
-    for (let i = 0; i < n; i++) { const [ax, az, r0] = Q[i], [bx, bz, r1] = Q[i + 1], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)); m = Math.min(m, Math.hypot(x - ax - ex * t, z - az - ez * t) - (r0 + (r1 - r0) * t)); }
+    for (const s of near) { const d = off(s, x, z); if (d < m) m = d; }
     return m;
   };
 }

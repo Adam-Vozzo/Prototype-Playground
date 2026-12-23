@@ -1,10 +1,33 @@
 /**
- * PLANTS
+ * PLANTS, cut from flat paper leaves: big readable shapes in three greens over a dark mass. All stand on y = 0, face +z, stir by
+ * themselves (`wind`, 0 = still) and take `at rot scale parent group`, `seed`, `h`, `w`, `greens`.
+ *
+ *   roundTree(k, 'a', { h, w, trunk, fruit, open, far })   clipped round tree; `fruit: [5, 0xe2622e, 5.5]` major-06; `open` the bird's
+ *                                              tree of major-17; `far` a clean outline under 700 triangles
+ *   cypress(k, 'c', { kind, far })             'cypress' slim flame · 'fir' dark tiers of boughs (major-03) · 'pine' flat clouds on a stem (swords court)
+ *   shadeTree(k, 't', { h, w, r })             cups-04: broad scored trunk; `h` = where its hanging leaves end below, `w` = breadth of the crown
+ *   bareTree(k, 'b', { forks, lean })          winter · palm(k, 'p', { n, lean, dates })
+ *   flameTree(k, 'f') + burnTree(r, 'f', t)    twelve flames for leaves (major-06)
+ *
+ *   flower(k, 'f', { kind, r, h, face })       rose lily star daisy poppy sunflower on a stem; `far` for few triangles; turn `f.head` or call `nod`
+ *   bloom(c, spot, kind, r, { color })         the same drawn inside a part of your own; also grapes, pomegranate, orange
+ *   bush(k, 'b', { form, shape, leaf, deck, trellis })   leaves in a mass: rose bush, bed of roses and lilies (major-01), vine on poles
+ *                                              (`shape: 'vine', deck: [['grapes', 6]]`). deck: [kind, how many | [x, y], size, colour]
+ *   garland(k, 'g', points, { r, leaf, thin, part, ties, deck, loose })   leaves along a line: festoon (wands-04), arbour (major-01),
+ *                                              wreath (major-21: closed line, `part: 0.5, ties: [0, 0.5], loose: 0.15`), `thin` shoot or ivy
+ *   bow(k, 'b', { w, h })                      ribbon tied in a bow, tails hanging
+ *   wheat(k, 'w', { w, d, h, rows })           ripe corn, the wind running through it; `far` for the rest of a wide field · meadow(k, 'm', { rect, ground, n, blades }) small flowers and grass
+ *   waterLily(k, 'l', { n, flowers, r })       pads and blooms afloat on y = 0
+ *
+ *   sway(r, 'a', t, { amp, cycles })           a whole plant bends · nod(r, 'f', t) a flower · bob(r, 'l', t, { flowers }) water lilies
+ *   to draw your own: leaf(c, spot, SHAPE.x, length, colour, { edge, fold, droop }), stem, lump, tri; places: spot(origin, up, face),
+ *   shift, spin, tip, swing, at. Colours: GREENS.leaf olive pine gold; BARK.
+ *   studios: trees trees2 flowers masses fields wreath; asMajor1 3 6 17 19 21, asCups1 4, asPentacles9, asWands4 beside the scans
  */
 import { curve, type Clay, type P2, type V3 } from '../engine/clay';
 import { hash, mix } from '../engine/color';
 import { defineScene, held, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { burn, flame } from './fire';
+import { burn } from './fire';
 import { kite } from './places';
 
 // ================================================================= drawing with cut paper
@@ -48,6 +71,8 @@ export function leaf(c: Clay, f: Spot, shape: readonly P2[], s: number, col: num
     const g = 1 + (e * 2.2) / s, P = (i: number, side: number): V3 => { const [x, y] = shape[i], X = i && i < n - 1 ? x * wide * s * g + (x > 0.05 ? e * 0.35 : 0) : 0, Y = ((y - 0.5) * g + 0.5) * s; return at(f, side * X, Y, dz - fold * (X + (i ? 0 : 0)) - (droop * s * y * Math.abs(y))); };
     const rib = (i: number): V3 => { const y = clamp(shape[i][1]), Y = ((y - 0.5) * g + 0.5) * s; return at(f, 0, Y, dz - droop * s * y * y); };
     if (n === 3) { kite(c, P(0, 1), P(1, 1), P(1, -1), P(2, 1), color); return; }
+    // The dark behind it needs no fold.
+    if (e) { tri(c, rib(0), P(1, 1), P(1, -1), color); for (let i = 1; i < n - 2; i++) kite(c, P(i, -1), P(i, 1), P(i + 1, -1), P(i + 1, 1), color); tri(c, P(n - 2, -1), P(n - 2, 1), rib(n - 1), color); return; }
     for (const side of [1, -1]) for (let i = 0; i < n - 1; i++) if (!i) tri(c, rib(0), P(1, side), rib(1), color); else if (i === n - 2) tri(c, rib(i), P(i, side), rib(i + 1), color); else kite(c, rib(i), P(i, side), rib(i + 1), P(i + 1, side), color);
   };
   if (edge !== undefined) draw(line, -0.35, edge);
@@ -127,7 +152,18 @@ export interface TreeOpts extends PlantOpts {
 /** A tree with a round clipped crown: major-03, pentacles-04, -08, -09, -10; `open` for major-17; `fruit` for major-06. h 150, w 90. */
 export function roundTree(k: Kit, name: string, o: TreeOpts = {}): string {
   const { seed = 1, h = 150, far = false, open = false, w = h * 0.6, trunk = open ? 0.3 : 0.36, greens: G = GREENS.leaf, bark = BARK, wind = 1, fruit } = o, l = o.leaf ?? w * (far ? 0.24 : 0.17), R = (i: number, q: number) => hash(i, q, seed), res = o.res ?? clamp(150 / h, 0.3, 1.4);
-  const base = h * trunk, H = h - base, mid = base + H * 0.5, n = far ? 4 : open ? 7 : 8;
+  const base = h * trunk, H = h - base, mid = base + H * 0.5, n = open ? 7 : 8;
+  if (far) {
+    // Far off a tree is its outline: a few round masses in the middle tone, light on one shoulder, dark under the other, and a handful of big leaves.
+    k.pivot(name, split(o));
+    const R3 = [w * 0.5, H * 0.5], group = o.group ?? name, balls: Clump[] = [[0, 0.02, 0.62], [-0.5, -0.12, 0.44], [0.5, -0.16, 0.42], [-0.22, 0.42, 0.46], [0.3, 0.36, 0.44]].map(([x, y, q], i) => ({ p: [x * R3[0], mid + y * R3[1], i ? -w * 0.05 : w * 0.06] as V3, r: [q * R3[0] * (0.94 + 0.12 * R(i, 1)), q * R3[1] * (0.94 + 0.12 * R(i, 2)), q * w * 0.42] as V3 }));
+    k.clay(`${name}.trunk`, { parent: name, group, res, turn: 0.3 }, (c) => stem(c, [[0, -h * 0.02, 0], [0, base * 1.4, 0]], [w * 0.06, w * 0.045], bark, { n: 4, steps: 1 }));
+    k.clay(`${name}.crown`, { parent: name, group, res, turn: -0.6, ...air(wind, h, seed) }, (c) => {
+      for (const q of balls) lump(c, q.p, q.r, (j, i) => { const b = ((j + 0.5) / 4 - 0.5) * Math.PI, a = ((i + 0.75 + j * 0.5) / 8) * 6.2832, v = dot([Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], LIGHT) + 0.25 * ((q.p[1] - mid) / H); return v > 0.78 ? G[0] : v > -0.12 ? G[1] : G[2]; }, 8, 4);
+      for (let i = 0; i < 7; i++) { const q = balls[i % 5], a = R(i, 21) * 1.6 - 0.8, b = R(i, 22) * 1.2 - 0.6, d: V3 = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; leaf(c, spot([q.p[0] + d[0] * q.r[0] * 0.9, q.p[1] + d[1] * q.r[1] * 0.9, q.p[2] + d[2] * q.r[2] + w * 0.03], [d[0], -0.8, 0.2], d), SHAPE.kite, l, i % 2 ? G[2] : G[0], { wide: 1.2 }); }
+    });
+    return name;
+  }
   // One heart, and lumps round it that break the outline.
   const clumps: Clump[] = open ? [] : [{ p: [0, mid, 0], r: [w * 0.34, H * 0.4, w * 0.3] }], q0 = clumps.length;
   for (let i = 0; i < n - q0; i++) { const a = ((i + 0.5 * R(i, 1)) / (n - q0)) * 6.2832 + 0.6, s = (open ? 0.17 : 0.21) * (0.85 + 0.35 * R(i, 2)); clumps.push({ p: [Math.sin(a) * w * (0.48 - s * 0.7), mid + Math.cos(a) * H * (0.5 - s * 0.8), (R(i, 3) - 0.35) * w * 0.3], r: [w * s, w * s * 0.86, w * s * 0.9] }); }
@@ -135,21 +171,21 @@ export function roundTree(k: Kit, name: string, o: TreeOpts = {}): string {
   k.pivot(name, node);
   k.clay(`${name}.trunk`, { parent: name, group, res, turn: 0.3 }, (c) => {
     const r = w * 0.055, x = (R(0, 5) - 0.5) * w * 0.12;
-    stem(c, [[0, -h * 0.02, 0], [x, base * 0.6, 0], [0, base * 1.25, 0]], [r * 1.5, r, r * 0.9], bark, { n: far ? 4 : 6, steps: far ? 1 : 3, marks: far ? undefined : BARK_DARK, seed });
-    if (!far) for (const [i, q] of clumps.slice(q0).entries()) if (open || i % 2) stem(c, [[0, base * (open ? 0.7 + 0.3 * R(i, 6) : 0.95), 0], [q.p[0] * 0.55, base + (q.p[1] - base) * 0.35, q.p[2] * 0.4], [q.p[0], q.p[1] - q.r[1] * 0.3, q.p[2] * 0.7]], [r * 0.75, r * 0.5, r * 0.3], bark, { n: 4 });
+    stem(c, [[0, -h * 0.02, 0], [x, base * 0.6, 0], [0, base * 1.25, 0]], [r * 1.5, r, r * 0.9], bark, { n: 6, steps: 3, marks: BARK_DARK, seed });
+    for (const [i, q] of clumps.slice(q0).entries()) if (open || i % 2) stem(c, [[0, base * (open ? 0.7 + 0.3 * R(i, 6) : 0.95), 0], [q.p[0] * 0.55, base + (q.p[1] - base) * 0.35, q.p[2] * 0.4], [q.p[0], q.p[1] - q.r[1] * 0.3, q.p[2] * 0.7]], [r * 0.75, r * 0.5, r * 0.3], bark, { n: 4 });
   });
   const wv = air(wind, h, seed);
-  k.clay(`${name}.crown`, { parent: name, group, res, turn: 0.1, ...wv }, (c) => { for (const [i, q] of clumps.entries()) lump(c, q.p, [q.r[0] * 0.9, q.r[1] * 0.9, q.r[2] * 0.9], G[3], far ? 6 : 8, far ? 3 : 4, i); });
-  k.clay(`${name}.leaves`, { parent: name, group, res, turn: -0.4, shadow: false, ...wv }, (c) => foliage(c, clumps, l, G, { seed, edge: !far, cover: far ? 0.8 : 1, back: !far }));
+  k.clay(`${name}.crown`, { parent: name, group, res, turn: 0.1, ...wv }, (c) => { for (const [i, q] of clumps.entries()) lump(c, q.p, [q.r[0] * 0.9, q.r[1] * 0.9, q.r[2] * 0.9], G[3], 8, 4, i); });
+  k.clay(`${name}.leaves`, { parent: name, group, res, turn: -0.4, shadow: false, ...wv }, (c) => foliage(c, clumps, l, G, { seed, back: true }));
   if (fruit) k.clay(`${name}.fruit`, { parent: name, group, res, turn: 0.3, shadow: false, ...wv }, (c) => {
     const [m, col, s] = fruit;
     for (let i = 0; i < m; i++) { const a = i * 2.4 + seed, q = Math.sqrt((i + 0.5) / m), x = Math.sin(a) * q * w * 0.4, y = mid + Math.cos(a) * q * H * 0.38, z = w * 0.3 * Math.sqrt(1 - q * q * 0.8) + s * 0.8; lump(c, [x, y, z], [s, s, s], col, 7, 4); leaf(c, spot([x, y + s * 0.7, z + s * 0.4], [0.8, 0.5, 0.3]), SHAPE.kite, s * 1.5, G[0], { edge: G[3] }); }
   });
   return name;
 }
-/** Trees that stand like dark flames: `cypress` one slim flame, `fir` ragged and broad at the foot (major-03), `pine` flat clouds of needles on a bare stem (swords court). h 160. */
+/** Trees that stand like dark flames: `cypress` one slim flame, `fir` dark tiers of hanging boughs, narrow and airy (major-03), `pine` flat clouds of needles on a bare stem (swords court). h 160. */
 export function cypress(k: Kit, name: string, o: TreeOpts & { kind?: 'cypress' | 'fir' | 'pine' } = {}): string {
-  const { kind = 'cypress', seed = 1, h = 160, far = false, greens: G = GREENS.pine, bark = kind === 'pine' ? 0x5a4038 : BARK, wind = 1 } = o, w = o.w ?? h * { cypress: 0.2, fir: 0.34, pine: 0.6 }[kind], res = o.res ?? clamp(150 / h, 0.3, 1.4), group = o.group ?? name, wv = air(wind, h, seed), R = (i: number, q: number) => hash(i, q, seed);
+  const { kind = 'cypress', seed = 1, h = 160, far = false, greens: G = GREENS.pine, bark = kind === 'pine' ? 0x5a4038 : BARK, wind = 1 } = o, w = o.w ?? h * { cypress: 0.2, fir: 0.28, pine: 0.6 }[kind], res = o.res ?? clamp(150 / h, 0.3, 1.4), group = o.group ?? name, wv = air(wind, h, seed), R = (i: number, q: number) => hash(i, q, seed);
   k.pivot(name, split(o));
   if (kind === 'pine') {
     // Flat clouds of needles, one over the other, the widest a third from the top.
@@ -166,19 +202,40 @@ export function cypress(k: Kit, name: string, o: TreeOpts & { kind?: 'cypress' |
     });
     return name;
   }
-  const fir = kind === 'fir', rows = far ? 4 : fir ? 8 : 7, n = far ? 5 : 7, y0 = h * (o.trunk ?? 0.07), H = h * 0.93 - y0;
+  if (kind === 'fir') {
+    // Tiers of boughs round a thin stem: each goes out, hangs down at its end and frays; dark under every tier, and air between them.
+    const n = far ? 6 : 13, m = far ? 6 : 7, y0 = h * (o.trunk ?? 0.1), H = h * 0.95 - y0, R0 = w / 2, tier = (j: number) => { const q = j / n, v = q + 0.42 * q * (1 - q) + (R(j, 5) - 0.5) * 0.35 / n; return { y: y0 + H * v * 0.97 + R0 * 0.45 * (1 - q), r: R0 * ((1 - v) ** 0.85 * 0.96 + 0.1) * (0.84 + 0.32 * R(j, 3)) }; };
+    k.clay(`${name}.trunk`, { parent: name, group, res, turn: 0.1, ...wv }, (c) => {
+      stem(c, [[0, -h * 0.02, 0], [w * 0.02, h * 0.5, 0], [0, h * 0.94, 0]], [w * 0.06, w * 0.035, w * 0.012], bark, { n: 4, steps: 1 });
+      for (let j = 0; j < n; j++) { const { y, r } = tier(j), P = (i: number, q: number, dy: number): V3 => { const a = (i / 6) * 6.2832 + j; return [Math.sin(a) * r * q, y + dy * r, Math.cos(a) * r * q]; }; for (let i = 0; i < 6; i++) { tri(c, [0, y + r * 0.12, 0], P(i, 0.62, -0.34), P(i + 1, 0.62, -0.34), G[3]); } }
+    });
+    k.clay(`${name}.leaves`, { parent: name, group, res, turn: -0.5, shadow: false, ...wv }, (c) => {
+      for (let j = 0; j < n; j++) { const { y, r } = tier(j); for (let i = 0; i < m; i++) {
+        const a = ((i + (j % 2) * 0.5 + 0.5 * (R(i, j) - 0.5)) / m) * 6.2832 + seed, X = Math.sin(a), Z = Math.cos(a), l = r * (0.72 + 0.5 * R(i, j + 30)), b = l * (far ? 0.66 : 0.42), sag = 0.42 + 0.4 * R(i, j + 60), P = (out: number, side: number, y1: number): V3 => [X * out * l + Z * side * b, y + y1 * l, Z * out * l - X * side * b];
+        if (Z < -0.6) continue;
+        const light = X * -0.6 + Z * 0.15 + 0.7 * (R(i, j + 90) - 0.5), top = light > 0.3 ? G[2] : mix(G[2], G[3], 0.5), end = light > 0.42 ? G[0] : light > -0.12 ? G[1] : G[2];
+        // Out from the stem, over the shoulder, and three hanging fingers.
+        const O = P(0.06, 0, 0.16), S0 = P(0.62, -1, -sag * 0.42), S1 = P(0.62, 1, -sag * 0.42), M = P(0.68, 0, -sag * 0.34);
+        tri(c, O, S0, M, top); tri(c, O, M, S1, top);
+        tri(c, S0, M, P(0.86, -0.72, -sag * 1.02), end); tri(c, M, S1, P(0.84, 0.76, -sag * 0.96), end); kite(c, P(0.64, -0.55, -sag * 0.38), P(0.64, 0.55, -sag * 0.38), P(1, 0, -sag * 1.08), P(0.99, 0.12, -sag * 1.04), end);
+      } }
+      for (const s of [-1, 0, 1]) leaf(c, spot([0, h * 0.885, 0], [s * 0.5, 1, 0]), SHAPE.slim, h * (s ? 0.055 : 0.115), s < 0 ? G[0] : G[1], { fold: 0.3, wide: 1.1 });
+    });
+    return name;
+  }
+  const rows = far ? 4 : 7, n = far ? 5 : 7, y0 = h * (o.trunk ?? 0.07), H = h * 0.93 - y0;
   /** Half its width at height v: a flame. */
-  const half = (v: number) => (w / 2) * (fir ? (1 - v) ** 0.8 * (0.86 + 0.14 * Math.cos(v * 34)) : Math.min(1, 0.62 + v * 1.7) * (1 - Math.max(0, v - 0.15) ** 1.7 * 1.28)) + w * 0.02;
-  k.clay(`${name}.trunk`, { parent: name, group, res, turn: 0.2, ...wv }, (c) => {
+  const half = (v: number) => (w / 2) * Math.min(1, 0.62 + v * 1.7) * (1 - Math.max(0, v - 0.15) ** 1.7 * 1.28) + w * 0.02;
+  k.clay(`${name}.trunk`, { parent: name, group, res, turn: far ? -0.6 : 0.2, ...wv }, (c) => {
     stem(c, [[0, -h * 0.02, 0], [0, y0 * 1.6, 0]], [w * 0.09, w * 0.07], bark, { n: 4, steps: 1 });
-    for (let j = 0, m = far ? 3 : 5; j < m; j++) { const P = (i: number, v: number): V3 => { const a = (i / 6) * 6.2832, r = half(v) * 0.8; return [Math.sin(a) * r, y0 + H * v, Math.cos(a) * r]; }; for (let i = 0; i < 6; i++) kite(c, P(i, j / m), P(i + 1, j / m), P(i, (j + 1) / m), P(i + 1, (j + 1) / m), G[3]); }
+    for (let j = 0, m = far ? 4 : 5; j < m; j++) { const P = (i: number, v: number): V3 => { const a = (i / 6) * 6.2832, r = half(v) * (far ? 1 : 0.8); return [Math.sin(a) * r, y0 + H * v, Math.cos(a) * r]; }; for (let i = 0; i < 6; i++) kite(c, P(i, j / m), P(i + 1, j / m), P(i, (j + 1) / m), P(i + 1, (j + 1) / m), far ? G[[1, 2, 2, 1, 0, 1][i]] : G[3]); }
   });
   k.clay(`${name}.leaves`, { parent: name, group, res, turn: -0.4, shadow: false, ...wv }, (c) => {
     for (let j = rows - 1; j >= 0; j--) for (let i = 0; i < n; i++) {
       const v = (j + 0.5 * (R(i, j + 40) - 0.5)) / rows, a = ((i + (j % 2) * 0.5 + 0.7 * (R(i, j) - 0.5)) / n) * 6.2832, r = half(Math.max(0, v + 0.02)), d: V3 = [Math.sin(a), 0, Math.cos(a)];
       if (d[2] < -0.5) continue;
-      const s = h * (far ? 0.28 : 0.2) * (0.75 + 0.6 * R(i, j + 60)) * (1 - 0.35 * v), t = d[0] * -0.7 + d[2] * 0.15 + 0.8 * (R(i, j + 80) - 0.5), lean = (fir ? 0.5 : 0.2) + 0.25 * R(i, j + 90);
-      leaf(c, spot([d[0] * r * 0.86, y0 + H * v, d[2] * r * 0.86], [d[0] * lean, 1, d[2] * lean], d), SHAPE.kite, s, t > 0.32 ? G[0] : t > -0.3 ? G[1] : G[2], { edge: far ? undefined : G[3], line: h * 0.007, wide: (w * (fir ? 0.5 : 0.62)) / s, droop: -0.1, fold: 0.35 });
+      const s = h * 0.2 * (0.75 + 0.6 * R(i, j + 60)) * (1 - 0.35 * v), t = d[0] * -0.7 + d[2] * 0.15 + 0.8 * (R(i, j + 80) - 0.5), lean = far ? 0.06 : 0.1 + 0.2 * R(i, j + 90);
+      leaf(c, spot([d[0] * r * 0.86, y0 + H * v, d[2] * r * 0.86], [d[0] * lean, 1, d[2] * lean], d), SHAPE.kite, s, t > 0.32 ? G[0] : t > -0.3 ? G[1] : G[2], { edge: far ? undefined : G[3], line: h * 0.007, wide: (w * 0.62) / s, droop: -0.1, fold: 0.35 });
     }
     leaf(c, spot([0, y0 + H * 0.88, 0]), SHAPE.kite, h * 0.17, G[1], { edge: far ? undefined : G[3], line: h * 0.007, wide: 0.45 });
   });
@@ -188,7 +245,7 @@ export function cypress(k: Kit, name: string, o: TreeOpts & { kind?: 'cypress' |
 /** The great shade tree of cups-04: a broad scored trunk, and hanging bunches of lobed leaves that reach out of the picture. `h` = height of the lowest leaves, `r` = radius of the trunk, `w` = width of the crown. */
 export function shadeTree(k: Kit, name: string, o: PlantOpts & { r?: number; bark?: number; n?: number; leaf?: number } = {}): string {
   const { seed = 1, h = 230, w = 210, r = 17, n = 8, greens: G = GREENS.leaf, bark = 0xc9a468, wind = 1 } = o, l = o.leaf ?? 19, res = o.res ?? 1, group = o.group ?? name, R = (i: number, q: number) => hash(i, q, seed), wv = air(wind * 0.7, h * 1.2, seed);
-  const clumps: Clump[] = Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n - 0.5, s = 0.8 + 0.45 * R(i, 1); return { p: [u * w + (R(i, 2) - 0.5) * 8, h + w * 0.1 * s + (1 - (2 * u) ** 2) * w * 0.1 + (i % 2) * w * 0.07, (R(i, 3) - 0.35) * w * 0.3], r: [w * 0.11 * s, w * 0.13 * s, w * 0.1 * s] }; });
+  const clumps: Clump[] = Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n - 0.5, s = 0.8 + 0.4 * R(i, 1), long = 0.12 + 0.16 * R(i, 4); return { p: [u * w + (R(i, 2) - 0.5) * 8, h + w * (0.05 + long * 0.5 + (1 - (2 * u) ** 2) * 0.08 + (i % 2) * 0.05), (R(i, 3) - 0.35) * w * 0.3], r: [w * 0.09 * s, w * long, w * 0.08 * s] }; });
   k.pivot(name, split(o));
   k.clay(`${name}.trunk`, { parent: name, group, res, turn: 0.3 }, (c) => {
     stem(c, [[0, -2, 0], [r * 0.12, h * 0.3, 0], [-r * 0.1, h * 0.75, 0], [0, h * 1.12, 0]], [r * 1.45, r * 1.05, r * 0.96, r * 1.0, r * 1.15], bark, { n: 8, steps: 3, marks: BARK_DARK, seed });
@@ -330,10 +387,10 @@ export function bush(k: Kit, name: string, o: BushOpts = {}): string {
   });
   return name;
 }
-export interface GarlandOpts extends PlantOpts { /** Half its thickness. */ r?: number; leaf?: number; shape?: keyof typeof SHAPE; /** No dark core: leaves in pairs on a stem, for sprigs, ivy, a laurel branch. */ thin?: boolean; deck?: readonly Deck[]; /** Where the leaves part and run both ways, 0–1 along it (a wreath grows up both sides from its foot). */ part?: number; /** Where a ribbon is wound round it, 0–1, and its colour. */ ties?: readonly number[]; tie?: number; /** How dense, default 1. */ cover?: number; far?: boolean }
+export interface GarlandOpts extends PlantOpts { /** Half its thickness. */ r?: number; leaf?: number; shape?: keyof typeof SHAPE; /** No dark core: leaves in pairs on a stem, for sprigs, ivy, a laurel branch. */ thin?: boolean; deck?: readonly Deck[]; /** Where the leaves part and run both ways, 0–1 along it (a wreath grows up both sides from its foot). */ part?: number; /** Where a ribbon is wound round it, 0–1, and its colour. */ ties?: readonly number[]; tie?: number; /** How dense, default 1. */ cover?: number; /** 0 every leaf in its row (the World's wreath) … 1 loose. */ loose?: number; far?: boolean }
 /** Leaves, flowers and fruit along a line of points: festoon, arbour, laurel wreath, ivy, hanging shoot. The first and last point may be the same. Parts `.core`, `.leaves`, `.deck`. */
 export function garland(k: Kit, name: string, path: readonly V3[], o: GarlandOpts = {}): string {
-  const { seed = 1, r = 7, thin = false, shape = 'leaf', greens: G = GREENS.leaf, deck = [], part, ties = [], tie = 0xd23a30, cover = 1, wind = 0.5, far = false } = o, l = o.leaf ?? r * 1.7, res = o.res ?? clamp(14 / l, 0.7, 1.4), group = o.group ?? name, R = (i: number, q: number) => hash(i, q, seed);
+  const { seed = 1, r = 7, thin = false, shape = 'leaf', greens: G = GREENS.leaf, deck = [], part, ties = [], tie = 0xd23a30, cover = 1, loose = 1, wind = 0.5, far = false } = o, l = o.leaf ?? r * 1.7, res = o.res ?? clamp(14 / l, 0.7, 1.4), group = o.group ?? name, R = (i: number, q: number) => hash(i, q, seed);
   // Points at even steps along it.
   const raw = Array.from({ length: (path.length - 1) * 12 + 1 }, (_, i) => curve(path, i / 12)), run = [0]; for (let i = 1; i < raw.length; i++) run.push(run[i - 1] + Math.hypot(...add(raw[i], raw[i - 1], -1)));
   const L = run[run.length - 1], closed = Math.hypot(...add(path[0], path[path.length - 1], -1)) < 0.5, P = (u: number): V3 => { const q = (closed ? ((u % 1) + 1) % 1 : clamp(u)) * L; let i = 1; while (i < run.length - 1 && run[i] < q) i++; const v = (q - run[i - 1]) / (run[i] - run[i - 1] || 1); return add(raw[i - 1], add(raw[i], raw[i - 1], -1), v); };
@@ -342,7 +399,8 @@ export function garland(k: Kit, name: string, path: readonly V3[], o: GarlandOpt
   k.clay(`${name}.core`, { parent: name, group, res, turn: 0.1, ...wv }, (c) => {
     const n = Math.max(3, Math.round(L / (thin ? l * 0.9 : r * 2.2)));
     stem(c, Array.from({ length: n + 1 }, (_, i) => P(i / n)), Array.from({ length: n + 1 }, (_, i) => (thin ? Math.max(0.5, l * 0.07 * (1.2 - 0.7 * (i / n))) : r * 0.74 * thick(i / n))), thin ? mix(G[2], BARK, 0.35) : G[3], { n: thin ? 3 : 5, steps: 1 });
-    for (const u of ties) { const p = P(u), f = spot(p, along(u), [0, 0, 1]), q = r * 1.25 * thick(u); for (const s of [-1, 1]) for (const [dx, dz] of [[0, 1]] as const) { kite(c, at(f, -q * s, -q * 0.7 - dx, q * 0.6 * dz), at(f, -q * s, -q * 0.15, q * 0.6 * dz), at(f, q * s, q * 0.15, q * 0.6 * dz + 1), at(f, q * s, q * 0.7, q * 0.6 * dz + 1), s > 0 ? tie : mix(tie, 0x3a1430, 0.3)); } }
+    // A ribbon crossed over it, one band over the other.
+    for (const u of ties) { const f = spot(P(u), along(u), [0, 0, 1]), q = r * 1.3 * thick(u), b = r * 0.55, z = r * 1.45 * thick(u); for (const s of [1, -1]) for (const e of [-1, 0]) kite(c, at(f, s * e * q, e * q - b, z * (e ? 0.2 : 1) + s * 0.5), at(f, s * e * q, e * q + b, z * (e ? 0.2 : 1) + s * 0.5), at(f, s * (e + 1) * q, (e + 1) * q - b, z * (e ? 1 : 0.2) + s * 0.5), at(f, s * (e + 1) * q, (e + 1) * q + b, z * (e ? 1 : 0.2) + s * 0.5), s > 0 ? tie : mix(tie, 0x3a1430, 0.28)); }
   });
   k.clay(`${name}.leaves`, { parent: name, group, res, turn: -0.35, shadow: thin, back: false, ...wv }, (c) => {
     const step = (l * (thin ? 0.85 : 0.5)) / cover, n = Math.round(L / step);
@@ -351,8 +409,8 @@ export function garland(k: Kit, name: string, path: readonly V3[], o: GarlandOpt
       if (ties.some((v) => Math.min(Math.abs(v - u), closed ? 1 - Math.abs(v - u) : 9) * L < r * 0.7)) continue;
       for (const s of thin ? [-1, 1] : [-1, 1, 0]) {
         if (!thin && s === 0 && i % 2) continue;
-        const e = R(i, s + 5) - 0.5, z = thin ? 0.3 * s : s ? q * 0.3 : q * 0.72, g = tip(spin(shift(f, s * (thin ? 0.4 : q * 0.62), thin ? s * step * 0.25 : e * step, z), s * (thin ? 52 : 36) + e * 30), s ? 8 : 12), light = dot(add(g.y, [0, 0.2, 0.2]), LIGHT) + e * 0.7;
-        leaf(c, g, SHAPE[shape], l * (0.85 + 0.3 * R(i, s + 8)) * (thin ? 1 - 0.35 * u : Math.sqrt(thick(u))), light > 0.3 ? G[0] : light > -0.35 ? G[1] : G[2], { edge: far || (thin && l < 9) ? undefined : G[3], line: Math.max(0.5, l * 0.06), fold: 0.28 });
+        const e = (R(i, s + 5) - 0.5) * loose, z = thin ? 0.3 * s : s ? q * 0.3 : q * 0.72, g = tip(spin(shift(f, s * (thin ? 0.4 : q * 0.62), thin ? s * step * 0.25 : e * step, z), s * (thin ? 52 : 22 + 14 * loose) + e * 30), s ? 13 : 16), light = dot(add(g.y, [0, 0.2, 0.2]), LIGHT) + (R(i, s + 5) - 0.5) * (loose < 0.5 ? 1.6 : 0.7);
+        leaf(c, g, SHAPE[shape], l * (1 + 0.3 * loose * (R(i, s + 8) - 0.5)) * (thin ? 1 - 0.35 * u : Math.sqrt(thick(u))), light > 0.3 ? G[0] : light > -0.35 ? G[1] : G[2], { edge: far || (thin && l < 9) ? undefined : G[3], line: Math.max(0.5, l * 0.06), fold: loose < 0.5 ? 0.16 : 0.28, droop: loose < 0.5 ? 0.02 : 0.12 });
       }
     }
     if (thin) leaf(c, spot(P(1), along(1), [0, 0, 1]), SHAPE[shape], l * 0.75, G[0], { edge: l < 9 ? undefined : G[3], line: Math.max(0.5, l * 0.06) });
@@ -363,32 +421,50 @@ export function garland(k: Kit, name: string, path: readonly V3[], o: GarlandOpt
   })));
   return name;
 }
+/** A ribbon tied in a bow, knot at the origin, tails hanging `h` long and stirring. */
+export function bow(k: Kit, name: string, o: PlantOpts & { color?: number } = {}): string {
+  const { w = 26, h = 40, color = 0xd23a30, wind = 1, res = 1.2 } = o, dark = mix(color, 0x3a1430, 0.32), group = o.group ?? name;
+  k.pivot(name, split(o));
+  k.clay(`${name}.loops`, { parent: name, group, res, turn: -0.2 }, (c) => {
+    for (const s of [-1, 1]) { const P = (x: number, y: number, z: number): V3 => [s * x * w, y * w, z * w]; kite(c, P(0, -0.04, 0.06), P(0.34, -0.12, 0.1), P(0, 0.06, 0.06), P(0.3, 0.26, 0.1), color); tri(c, P(0.34, -0.12, 0.1), P(0.52, 0.12, 0.02), P(0.3, 0.26, 0.1), color); tri(c, P(0.02, 0.0, 0.0), P(0.5, 0.13, -0.02), P(0.26, 0.33, -0.02), dark); }
+    lump(c, [0, 0, w * 0.06], [w * 0.09, w * 0.1, w * 0.07], color, 6, 3);
+  });
+  k.clay(`${name}.tails`, { parent: name, group, res, turn: -0.2, ...(wind ? { wave: { from: [0, 0, 0], along: [0, -h, 0], amp: [h * 0.08 * wind, 0, h * 0.05 * wind], cycles: 2, waves: 0.9 } } : {}) }, (c) => {
+    for (const s of [-1, 1]) { const n = 6, L = h * (s > 0 ? 1 : 0.8), P = (i: number, e: number): V3 => [s * (w * 0.05 + (i / n) * w * 0.3) + Math.sin(i * 1.5 + s) * w * 0.07 + e * w * 0.075, -(i / n) * L - (i === n ? e * w * 0.1 : 0), (i % 2) * w * 0.05]; for (let i = 0; i < n; i++) kite(c, P(i, -1), P(i, 1), P(i + 1, -1), P(i + 1, 1), i % 2 ? dark : color); }
+  });
+  return name;
+}
 
 /** Ripe wheat, w wide and d deep, standing on y = 0 (the Empress, sheaves for pentacles). Rows of bowed ears; the air runs through it from left to right. */
-export function wheat(k: Kit, name: string, o: PlantOpts & { d?: number; rows?: number; n?: number; colors?: readonly [number, number, number] } = {}): string {
-  const { seed = 1, w = 208, d = 60, h = 46, rows = 6, n = Math.round(w / 9), wind = 1, colors: [A, B, C] = [0xf8dc78, 0xdca23c, 0x9a5c34] } = o, group = o.group ?? name, bays = 4, R = (i: number, q: number) => hash(i, q, seed);
+export function wheat(k: Kit, name: string, o: PlantOpts & { d?: number; rows?: number; n?: number; colors?: readonly [number, number, number]; /** For the rest of a wide field: half the triangles, calm. */ far?: boolean } = {}): string {
+  const { far = false, seed = 1, w = 208, d = 60, h = 46, rows = 6, n = Math.round(w / 9), wind = 1, colors: [A, B, C] = [0xfbe58a, 0xe2ae48, 0x9a5c34] } = o, group = o.group ?? name, bays = 4, R = (i: number, q: number) => hash(i, q, seed);
   k.pivot(name, split(o));
   for (let j = 0; j < rows; j++) for (let b = 0; b < bays; b++) {
-    const back = j / Math.max(1, rows - 1), plain = j > 1, x0 = (b / bays - 0.5) * w, like = j > 3 ? `${name}.${j - 2}.${b}` : '', wv: NodeOpts = { parent: name, group: `${group}.${j}`, turn: -0.3, shadow: j < 2, wave: { from: [0, h * 0.25, 0], along: [0, h * 0.75, 0], amp: [h * 0.09 * wind, -h * 0.02 * wind, 0], cycles: 2, waves: 0.12, phase: -(b / bays) * 0.8 - back * 0.3 } };
+    const back = j / Math.max(1, rows - 1), plain = far || j > 1, x0 = (b / bays - 0.5) * w, like = j > (far ? 1 : 3) ? `${name}.${j - 2}.${b}` : '', wv: NodeOpts = { parent: name, group: `${group}.${j}`, turn: -0.3, shadow: j < 2 && !far, ink: 'soft', wave: { from: [0, h * 0.25, 0], along: [0, h * 0.75, 0], amp: [h * 0.09 * wind, -h * 0.02 * wind, 0], cycles: 2, waves: 0.12, phase: -(b / bays) * 0.8 - back * 0.3 } };
     const spotAt: V3 = [x0, back * h * 0.16, -back * d];
-    if (like) { k.copy(`${name}.${j}.${b}`, like, { ...wv, at: [x0 + (j % 2 ? 4 : -4), spotAt[1], spotAt[2]] }); continue; }
+    if (like) { for (const q of ['', 'w']) k.copy(`${name}.${j}.${b}${q}`, like + q, { ...wv, at: [x0 + (j % 2 ? 4 : -4), spotAt[1], spotAt[2]], ...(q ? { ink: false } : {}) }); continue; }
+    const whiskers: [V3, V3, V3, V3, number][] = [];
     k.clay(`${name}.${j}.${b}`, { ...wv, at: spotAt, res: 1.2, back: false }, (c) => {
-      // Behind the stalks stand more stalks: strips of two browns with a ragged top.
-      const W = w / bays, D = mix(B, C, 0.55), m = Math.ceil(n / bays) * (plain ? 1 : 2);
-      for (let i = 0; i < 9; i++) { const X = (i / 9) * W, H = h * (0.5 + 0.22 * R(i, b * 9 + j)); kite(c, [X - 1, -2, -3 - (i % 2)], [X + W / 9 + 1, -2, -3 - (i % 2)], [X, H, -3 - (i % 2)], [X + W / 9 - 0.5, H + 3, -3 - (i % 2)], i % 2 ? C : D); }
+      // Deep down between the stalks it is brown; above that more stalks, strips of two golds with a ragged top.
+      const W = w / bays, m = Math.round((n / bays) * (plain ? 1 : 1.5)), D = mix(B, C, 0.4), e = h * 0.45, strips = plain ? 6 : 16;
+      for (let i = 0; i < strips; i++) { const X = (i / strips) * W, X1 = X + W / strips, end = (b === 0 && i < 2) || (b === bays - 1 && i > strips - 3) ? 0.6 : 1, H = end * h * (0.46 + 0.2 * R(i, b * 9 + j)), L = end * h * (0.12 + 0.3 * R(i, b * 9 + j + 50)), Z = -3 - (i % 2); if (plain) { kite(c, [X - 0.6, -2, Z], [X1 + 0.6, -2, Z], [X + 0.3, H, Z], [X1 - 0.3, H + 3, Z], i % 2 ? D : mix(D, B, 0.5)); continue; } kite(c, [X - 1, -2, Z], [X1 + 1, -2, Z], [X - 0.6, L, Z], [X1 + 0.6, L + 2, Z], C); kite(c, [X - 0.6, L, Z], [X1 + 0.6, L + 2, Z], [X + 0.3, H, Z], [X1 - 0.3, H + 3, Z], [D, B, mix(A, B, 0.6), B][i % 4]); }
       for (let i = 0; i < m; i++) {
-        const q = b * 50 + j * 400 + i, low = !plain && i % 2, x = ((i + 0.5 + 0.7 * (R(q, 1) - 0.5)) / m) * W, H = h * (low ? 0.5 + 0.28 * R(q, 2) : 0.86 + 0.26 * R(q, 2)), bow = (0.4 + 0.8 * R(q, 3)) * h * 0.15, z = (low ? 2 : -1) + (R(q, 4) - 0.5) * 3, e = h * 0.31, light = R(q, 5) < 0.5, col = light ? A : mix(A, B, 0.45);
-        kite(c, [x - 0.6, -2, z], [x + 0.6, -2, z], [x + bow * 0.4 - 0.5, H - e, z], [x + bow * 0.4 + 0.5, H - e, z], light ? A : B);
-        const f = spot([x + bow * 0.4, H - e, z + 0.5], [bow, e, 0]);
-        leaf(c, shift(f, 0, -1, -0.6), SHAPE.leaf, e * 1.2, C, { wide: 0.95, fold: 0 });
-        // Grains in pairs, light on the left; three pairs far off, four with whiskers near by.
-        const N = plain ? 3 : 4, k0 = plain ? 1.3 : 1; for (let g = 0; g < N; g++) for (const s of [-1, 1]) leaf(c, spin(shift(f, s * 0.3, (g + (s > 0 ? 0.5 : 0)) * e * 0.2 * k0, 0.2), s * 24), SHAPE.kite, e * 0.36 * k0, s < 0 ? col : mix(col, B, 0.75), { wide: 0.95 });
-        leaf(c, shift(f, 0, e * 0.82, 0.2), SHAPE.kite, e * 0.36, A, { wide: 0.9 });
-        if (plain) continue;
-        for (const s of [-1, 0, 1]) { const g = spin(shift(f, s * 1.4, e * 0.7, 0), s * 11); kite(c, at(g, -0.35, 0), at(g, 0.35, 0), at(g, -0.2, e * 0.66), at(g, 0.2, e * 0.66), B); }
-        if (i % 3 === 0) leaf(c, spot([x, h * 0.1, z + 1], [i % 2 ? -0.45 : 0.5, 1, 0.2]), SHAPE.slim, h * 0.4, light ? B : A, { droop: 0.35, wide: 0.9 });
+        const q = b * 50 + j * 400 + i, low = !plain && i % 4 === 2, nod = R(q, 6) < (plain ? 0.1 : 0.24), x = ((i + 0.5 + 0.6 * (R(q, 1) - 0.5)) / m) * W, H = h * (low ? 0.62 : 0.88 + 0.22 * R(q, 2)), bow = (0.3 + 0.7 * R(q, 3)) * h * 0.12, z = (low ? 2 : -1) + (R(q, 4) - 0.5) * 3, light = plain || R(q, 5) < 0.6, col = light ? A : mix(A, B, 0.35), s = nod ? 0.75 : 1;
+        // The stalk, and at its top the place where the ear begins: upright, or hanging over to one side.
+        const foot = H - e * 0.72, neck: V3 = [x + bow * 0.5, foot, z], over: V3 = [x + bow * 0.5 + h * 0.1, foot + h * 0.08, z + 0.6];
+        kite(c, [x - 0.7, -2, z], [x + 0.7, -2, z], [neck[0] - 0.55, foot, z], [neck[0] + 0.55, foot, z], i % 2 ? A : mix(A, B, 0.55));
+        if (nod) kite(c, [neck[0] - 0.55, foot, z], [neck[0] + 0.55, foot - 0.4, z], [over[0], over[1] + 0.6, over[2]], [over[0], over[1] - 0.6, over[2]], A);
+        const f = nod ? spot(over, [0.9, -0.5 - 0.5 * R(q, 7), 0.25]) : spot([neck[0], foot, z + 0.5], [bow, e, 0]), l = e * 0.6 * s, N = plain ? 2 : 5, g = l / N;
+        // The ear: a dark spine, grains set against each other like a herringbone, light on the left, and whiskers fanning out over the tip.
+        if (!plain) leaf(c, shift(f, 0, -0.5, -0.5), SHAPE.slim, l * 1.12, D, { wide: 0.9, fold: 0 });
+        for (let u = 0; u < N; u++) for (const t of [-1, 1]) { const y = (u + (t > 0 ? 0.45 : 0)) * g, fat = 0.052 * e * (u === N - 1 ? 0.75 : 1); kite(c, at(f, t * 0.15, y, 0.2), at(f, t * fat * 2, y + g * 0.75, 0.1), at(f, t * 0.2, y + g * 0.8, 0.6), at(f, t * fat * 1.35, y + g * 1.42, 0.2), t < 0 ? col : mix(col, B, plain ? 0.6 : 0.85)); }
+        tri(c, at(f, -e * 0.05, l * 0.94, 0.3), at(f, e * 0.05, l * 0.94, 0.3), at(f, 0, l * 1.22, 0.3), A);
+        // They are a part of their own, without an outline, or they would be nothing but outline.
+        for (const t of plain ? [-1, 0.5] : [-1, -0.45, 0.05, 0.5, 1]) { const v = spin(shift(f, t * e * 0.05, l * (1.02 - 0.24 * Math.abs(t)), -0.2), t * 19), r = plain ? 0.5 : 0.42; whiskers.push([at(v, -r, 0), at(v, r, 0), at(v, -r * 0.5, e * 0.52 * s), at(v, r * 0.5, e * 0.52 * s), t < -0.2 ? A : mix(A, B, 0.45)]); }
+        if (!plain && i % 4 === 0) leaf(c, spot([x, h * 0.12, z + 1], [i % 8 ? -0.5 : 0.55, 1, 0.2]), SHAPE.slim, h * 0.36, light ? B : A, { droop: 0.35, wide: 0.9 });
       }
     });
+    k.clay(`${name}.${j}.${b}w`, { ...wv, at: spotAt, res: 1.2, ink: false, shadow: false }, (c) => { for (const [p, q, u, v, col] of whiskers) kite(c, p, q, u, v, col); });
   }
   return name;
 }
@@ -432,6 +508,13 @@ export function meadow(k: Kit, name: string, o: PlantOpts & { rect?: readonly [n
     }
   });
 }
+/** Three drawings of a small flame, cut with few cuts: the parts are named like those of `flame`, so `burn` runs them. */
+const TONGUES: readonly (readonly P2[])[] = [
+  [[-0.16, 0], [-0.36, 0.16], [-0.36, 0.52], [-0.18, 0.4], [-0.1, 0.72], [0.06, 1], [0.1, 0.62], [0.2, 0.42], [0.36, 0.68], [0.36, 0.2], [0.16, 0]],
+  [[-0.16, 0], [-0.36, 0.2], [-0.28, 0.72], [-0.12, 0.44], [-0.06, 0.7], [-0.02, 0.96], [0.14, 0.6], [0.2, 0.32], [0.4, 0.48], [0.36, 0.18], [0.16, 0]],
+  [[-0.16, 0], [-0.38, 0.14], [-0.42, 0.42], [-0.2, 0.32], [-0.08, 0.6], [0.08, 0.88], [0.12, 0.5], [0.18, 0.5], [0.28, 0.8], [0.38, 0.24], [0.16, 0]],
+];
+const tongue = (c: Clay, j: number, h: number): void => { ([[1, 0.05, 0xd83c2a], [0.68, 0.08, 0xf68b2c], [0.38, 0.11, 0xffe07a]] as const).forEach(([s, d, col]) => c.prism(TONGUES[(j + (s < 0.5 ? 1 : 0)) % 3].map(([x, y]): P2 => [x * h * 0.95 * s, y * h * s]), 'z', -h * d, h * d, col)); };
 /** The Tree of Life behind Adam (major-06): a dark forked stem with twelve flames for leaves. Animate it with `burnTree`. h 150. */
 export function flameTree(k: Kit, name: string, o: PlantOpts & { bark?: number; n?: number; size?: number } = {}): string {
   const { seed = 1, h = 150, w = h * 0.42, bark = 0x4a5a34, n = 12, size = h * 0.15 } = o, group = o.group ?? name, tips: V3[] = [];
@@ -442,7 +525,7 @@ export function flameTree(k: Kit, name: string, o: PlantOpts & { bark?: number; 
     tips.push(S(1));
     for (let i = 0; i < n - 1; i++) { const u = 0.2 + 0.74 * (i / (n - 1)), s = i % 2 ? 1 : -1, p = S(u), q: V3 = [p[0] + s * w * (0.46 - 0.24 * u) * (0.85 + 0.3 * hash(i, 1, seed)), p[1] + h * 0.055, (hash(i, 2, seed) - 0.4) * w * 0.3]; stem(c, [p, [(p[0] + q[0]) / 2, p[1] + h * 0.004, q[2] * 0.6], q], [h * 0.011, h * 0.009, h * 0.007], bark, { n: 4 }); tips.push(q); for (const e of [-1, 1]) leaf(c, spot(add(q, [0, -h * 0.004, 0]), [e, 0.7, 0.2]), SHAPE.kite, h * 0.05, GREENS.leaf[e > 0 ? 1 : 0], { edge: GREENS.leaf[3], line: 0.6 }); }
   });
-  tips.forEach((p, i) => { const s = size * (0.85 + 0.3 * hash(i, 3, seed)); flame(k, `${name}.flame${i}`, { at: [p[0], p[1] - size * 0.04, p[2] + 0.6], parent: name, group: `${group}.fire`, ...(i ? { like: `${name}.flame0`, scale: s / size } : { h: size, w: size * 0.72, res: 1.1 }) }); });
+  tips.forEach((p, i) => { const s = size * (0.85 + 0.3 * hash(i, 3, seed)), f = `${name}.flame${i}`; k.pivot(f, { at: [p[0], p[1] - size * 0.04, p[2] + 0.6], parent: name, group: `${group}.fire`, scale: i ? s / size : 1 }); for (let j = 0; j < 3; j++) { const node: NodeOpts = { parent: f, group: `${group}.fire`, shadow: false, ink: 'soft' }; if (i) k.copy(`${f}.${j}`, `${name}.flame0.${j}`, node); else k.clay(`${f}.${j}`, { ...node, res: 0.5 }, (c) => c.glow(4, () => tongue(c, j, size))); } });
   return name;
 }
 export const burnTree = (r: Rig, name: string, t: number, o: { n?: number; beats?: number } = {}): void => { const { n = 12, beats = 6 } = o; for (let i = 0; i < n; i++) burn(r, `${name}.flame${i}`, t, { beats, phase: ((i * 5) % 12) / 12 / beats }); };
@@ -468,9 +551,9 @@ export const trees = scene((k) => {
   ground(k);
   roundTree(k, 'a', { at: [-110, 0, 0] });
   roundTree(k, 'b', { at: [-20, 0, 0], open: true, h: 110, w: 100, seed: 3 });
-  cypress(k, 'c', { at: [40, 0, 0] }); cypress(k, 'c1', { at: [72, 0, -20], kind: 'fir' }); cypress(k, 'c2', { at: [205, 0, 0], kind: 'pine' });
-  roundTree(k, 'd', { at: [130, 0, 0], h: 140, w: 96, seed: 5, fruit: [6, 0xf08a34, 5], greens: GREENS.olive });
-  roundTree(k, 'e', { at: [90, 0, -60], h: 80, far: true }); cypress(k, 'f', { at: [-160, 0, -60], h: 110, far: true }); cypress(k, 'g', { at: [-140, 0, -70], h: 90, far: true, seed: 2 });
+  cypress(k, 'c', { at: [40, 0, 0] }); cypress(k, 'c1', { at: [82, 0, 0], kind: 'fir' }); cypress(k, 'c2', { at: [245, 0, 0], kind: 'pine' });
+  roundTree(k, 'd', { at: [155, 0, 0], h: 140, w: 96, seed: 5, fruit: [6, 0xf08a34, 5], greens: GREENS.olive });
+  roundTree(k, 'e', { at: [-185, 0, -10], h: 60, far: true }); cypress(k, 'f', { at: [-215, 0, 0], h: 70, far: true }); cypress(k, 'g', { at: [-200, 0, -10], h: 60, far: true, seed: 2, kind: 'fir' });
 });
 export const flowers = scene((k) => {
   ground(k);
@@ -478,7 +561,7 @@ export const flowers = scene((k) => {
   flower(k, 'e', { at: [65, 0, 0], kind: 'daisy', r: 9, h: 34 }); flower(k, 'f', { at: [90, 0, 0], kind: 'poppy', r: 10, h: 44 });
   k.clay('g', { at: [118, 40, 0], group: 'g' }, (c) => grapes(c, spot(), 34)); k.clay('h', { at: [150, 30, 0], group: 'h' }, (c) => { pomegranate(c, spot(), 12, { open: true }); pomegranate(c, spot([-4, 26, -4], [0.4, 1, 0]), 9); });
   flower(k, 'i', { at: [-135, 0, 0], kind: 'rose', r: 6, h: 30, far: true, color: 0xfff4ea });
-});
+}, (r, t) => 'abcdef'.split('').forEach((n, i) => nod(r, n, t, { phase: i * 0.17, amp: 5 })));
 export const masses = scene((k) => {
   ground(k);
   bush(k, 'a', { at: [-150, 0, 0], w: 110, h: 60, deck: [['rose', 7]] });
@@ -493,10 +576,60 @@ export const wreath = scene((k) => {
 }, (r, t) => burnTree(r, 'b', t));
 export const fields = scene((k) => {
   ground(k); k.water({ y: 0.4, rect: [60, -40, 260, 80], colors: [0x4f9ab8, 0x79bccb, 0xe6f2ee], scale: 4 });
-  wheat(k, 'a', { at: [-100, 0, 0], w: 200 }); waterLily(k, 'b', { at: [120, 0, 10], r: 12 }); waterLily(k, 'c', { at: [185, 0, -10], r: 6, far: true, color: 0xf0c8d0 }); meadow(k, 'd', { rect: [-200, 30, 50, 90], n: 40 });
+  wheat(k, 'a', { at: [-100, 0, 0], w: 200 }); wheat(k, 'a2', { at: [-310, 0, 0], w: 200, far: true }); waterLily(k, 'b', { at: [120, 0, 10], r: 12 }); waterLily(k, 'c', { at: [185, 0, -10], r: 6, far: true, color: 0xf0c8d0 }); meadow(k, 'd', { rect: [-200, 30, 50, 90], n: 40 });
 }, (r, t) => { bob(r, 'b', t); });
 export const trees2 = scene((k) => {
   ground(k);
   shadeTree(k, 'a', { at: [-150, 0, 0], h: 120, w: 150 }); bareTree(k, 'b', { at: [0, 0, 0] }); palm(k, 'c', { at: [120, 0, 0] });
 });
+// ---- as on the card: only the plants, to be laid beside the scan
+const onCardView = (build: (k: Kit) => void, sky: number, tick?: (r: Rig, t: number) => void, h = 341) => defineScene({ loop: 8, build(k) { k.sky({ stops: [[0, sky]] }); k.light({ dir: [-0.5, 0.7, 0.6], tones: 'day', area: { r: 240, at: [0, 120, 0] } }); k.world({ eye: [0, h / 2, 760], at: [0, h / 2, 0], fit: [208, h] }); k.hold(64); build(k); }, tick: tick && ((r, t) => tick(r, held(t, 64))), audio: { layers: [] } });
+export const asMajor1 = onCardView((k) => {
+  garland(k, 'top', [[-118, 330, 0], [-60, 344, 0], [0, 348, 0], [60, 344, 0], [118, 326, 0]], { r: 11, leaf: 15, part: 0.5, deck: [['rose', [0.3, 0.4], 10], ['rose', [0.72, 0.3], 9], ['rose', [0.12, 0], 9], ['rose', [0.9, 0.1], 9], ['rose', [0.52, -0.6], 7]] });
+  garland(k, 'left', [[-98, 332, 4], [-93, 300, 6], [-97, 268, 6], [-92, 244, 4]], { thin: true, leaf: 15, deck: [['rose', [0.35, 0], 7], ['rose', [0.96, 0], 5]] });
+  garland(k, 'right', [[92, 332, 4], [86, 292, 6], [94, 250, 6], [86, 210, 4]], { thin: true, leaf: 15, seed: 3, deck: [['rose', [0.3, 0], 8], ['rose', [0.85, 0], 5]] });
+  bush(k, 'bed', { at: [0, -8, 30], w: 226, h: 58, d: 26, form: 'hedge', seed: 2, leaf: 14, deck: [['rose', [-62, 22], 10], ['rose', [-2, 66], 11], ['rose', [66, 48], 9], ['rose', [-28, 8], 8], ['rose', [96, 30], 6], ['lily', [-84, 44], 15], ['lily', [-14, 36], 17], ['lily', [30, 52], 18], ['lily', [18, 18], 14]] });
+}, 0xf5dc55);
+export const asMajor3 = onCardView((k) => {
+  k.land({ rect: [-500, -700, 500, 0], cell: 20, color: 0xb9ab6a, height: (_x, z) => 60 - z * 0.1 });
+  [[-150, 120], [-128, 150], [-108, 130], [78, 150], [104, 176], [126, 190], [142, 184]].forEach(([x, h], i) => cypress(k, `f${i}`, { at: [x, 98, -300 - (i % 3) * 30], h, kind: 'fir', seed: i, greens: GREENS.pine, w: h * 0.3 }));
+  roundTree(k, 'round', { at: [74, 110, -160], h: 116, w: 66, greens: GREENS.olive });
+  wheat(k, 'wheat', { at: [0, 2, 40], w: 220, h: 62, d: 50, rows: 5 });
+}, 0xf5dc55);
+export const asCups4 = onCardView((k) => {
+  k.land({ rect: [-500, -700, 500, 60], cell: 20, color: 0x7f9a55, height: (x, z) => 20 + 70 * Math.exp(-(((x - 60) / 90) ** 2)) - z * 0.05 });
+  shadeTree(k, 'tree', { at: [30, 106, -60], h: 196, w: 230, r: 18, n: 8 });
+}, 0x84c4dc, undefined, 366);
+export const asPentacles9 = onCardView((k) => {
+  k.land({ rect: [-500, -700, 500, 60], cell: 20, color: 0xd8b458 });
+  roundTree(k, 'a', { at: [-104, 180, -200], h: 138, w: 58, trunk: 0.32, greens: GREENS.olive }); roundTree(k, 'b', { at: [104, 180, -200], h: 138, w: 58, trunk: 0.32, seed: 4, greens: GREENS.olive });
+  bush(k, 'l', { at: [-72, 20, -40], w: 90, h: 200, d: 24, form: 'hedge', shape: 'vine', leaf: 20, greens: GREENS.olive, deck: [['grapes', 5, 24, 0x7a2c3c]], trellis: 0x8a5a38 });
+  bush(k, 'r', { at: [80, 20, -40], w: 84, h: 200, d: 24, form: 'hedge', shape: 'vine', leaf: 20, seed: 5, greens: GREENS.olive, deck: [['grapes', 7, 24, 0x7a2c3c]], trellis: 0x8a5a38 });
+}, 0xf5dc55, undefined, 366);
+export const asMajor19 = onCardView((k) => {
+  ([[-90, 128, 17], [-60, 122, 17], [-22, 124, 18], [90, 86, 16]] as const).forEach(([x, h, r], i) => flower(k, `s${i}`, { kind: 'sunflower', at: [x, 60, -30], h, r, lean: i % 2 ? 0.04 : -0.04, seed: i, leaves: 5, face: [0.2 - 0.1 * i, 0.2, 1] }));
+  bush(k, 'leaves', { at: [0, 102, -44], w: 230, h: 46, d: 16, form: 'hedge', shape: 'heart', leaf: 22 });
+}, 0x86c5dd, (r, t) => { for (let i = 0; i < 4; i++) nod(r, `s${i}`, t, { phase: i * 0.21 }); });
+export const asCups1 = onCardView((k) => {
+  k.tilt(6); k.water({ y: 0, rect: [-600, -900, 600, 60], colors: [0x24506c, 0x3a7390, 0xbfe0e4], scale: 5 });
+  ([[-70, -20, 11, 5, 1], [64, -40, 10, 6, 2], [-10, -160, 9, 5, 1], [90, -240, 9, 5, 2], [-96, -260, 9, 5, 1], [10, 24, 12, 3, 1]] as const).forEach(([x, z, r, n, flowers], i) => waterLily(k, `l${i}`, { at: [x, 0, z], r, n, flowers, seed: i, w: 90, far: z < -200, color: 0xe2506a }));
+}, 0xb8aab2, (r, t) => { for (let i = 0; i < 6; i++) bob(r, `l${i}`, t, { flowers: [1, 2, 1, 2, 1, 1][i] }); });
+export const asWands4 = onCardView((k) => {
+  garland(k, 'g', [[-72, 296, 0], [-46, 270, 6], [0, 250, 10], [46, 268, 6], [74, 296, 0]], { r: 13, leaf: 17, part: 0, ties: [0.02, 0.98], deck: [['rose', [0.28, 0.4], 8], ['rose', [0.5, -0.5], 10], ['rose', [0.62, 0.3], 9], ['rose', [0.42, 0.2], 8], ['orange', [0.2, 0], 7], ['orange', [0.74, -0.2], 7], ['grapes', [0.55, -1], 20], ['grapes', [0.36, -1], 18]] });
+  bow(k, 'b', { at: [-74, 300, 8] }); bow(k, 'b2', { at: [76, 300, 8] });
+}, 0xf5dc55, undefined, 366);
+export const asMajor21 = onCardView((k) => {
+  const p = Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * 6.2832; return [Math.sin(a) * 78, 176 + Math.cos(a) * 128, 0]; });
+  garland(k, 'w', p, { r: 9, leaf: 15, part: 0.5, ties: [0, 0.5], loose: 0.15, cover: 1.25, wind: 0, greens: [0x9ac464, 0x6fa04c, 0x4c8246, 0x274534] });
+}, 0x9fd0e0);
+export const asMajor6 = onCardView((k) => {
+  k.land({ rect: [-500, -700, 500, 60], cell: 20, color: 0x8fae5c, height: (_x, z) => 60 - z * 0.06 });
+  roundTree(k, 'know', { at: [-82, 62, -30], h: 176, w: 92, trunk: 0.46, seed: 7, fruit: [5, 0xe2622e, 5.5] });
+  flameTree(k, 'life', { at: [84, 62, -30], h: 176, w: 66 });
+}, 0x86c5dd, (r, t) => burnTree(r, 'life', t));
+export const asMajor17 = onCardView((k) => {
+  k.land({ rect: [-500, -700, 500, 60], cell: 20, color: 0x7f9f56, height: (x, z) => 40 + 100 * Math.exp(-(((x - 80) / 60) ** 2) - (((z + 120) / 90) ** 2)) });
+  roundTree(k, 'tree', { at: [74, 138, -120], h: 74, w: 62, open: true, seed: 5, bark: 0xb7a26a });
+  meadow(k, 'm', { rect: [-100, -60, 40, 50], ground: (x, z) => 40 + 100 * Math.exp(-(((x - 80) / 60) ** 2) - (((z + 120) / 90) ** 2)), n: 14, blades: 30, size: 4 });
+}, 0x6fb4d4);
 export const studio = trees;

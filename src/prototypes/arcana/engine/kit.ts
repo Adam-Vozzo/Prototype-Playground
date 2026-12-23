@@ -230,6 +230,21 @@ export class Kit {
     if (src.mesh >= 0) this.data.faces += this.data.meshes[src.mesh].count;
     return this.node(name, { ...src, at: undefined, rot: undefined, parent: undefined, group: undefined, ...o }, src.mesh, src.unit);
   }
+  /** A whole model again, with every part that hangs on it: only the place, size and turn in `o` are its own. Its parts are named after it: `tree.leaves` → `tree2.leaves`. */
+  again(name: string, of: string, o: NodeOpts = {}): string {
+    const all = this.data.nodes.slice(), root = this.byName.get(of), named = new Map([[of, name]]);
+    if (!root) throw new Error(`again: no model "${of}"`);
+    const own = (g?: string) => (g === undefined || g === root.group ? o.group ?? name : g.startsWith(of) ? name + g.slice(of.length) : `${name}/${g}`);
+    this.copy(name, of, { ...o, group: o.group ?? name });
+    for (const m of all) {
+      const up = m.parent && named.get(m.parent);
+      if (!up || m.name === of) continue;
+      const n = m.name.startsWith(of) ? name + m.name.slice(of.length) : `${name}/${m.name}`;
+      named.set(m.name, n);
+      this.copy(n, m.name, { at: m.at, rot: m.rot, parent: up, group: own(m.group) });
+    }
+    return name;
+  }
   private node(name: string, o: NodeOpts, mesh: number, unit = 1): string {
     if (this.byName.has(name)) throw new Error(`duplicate part "${name}"`);
     if (o.parent && !this.byName.has(o.parent)) throw new Error(`"${name}": no parent "${o.parent}"`);

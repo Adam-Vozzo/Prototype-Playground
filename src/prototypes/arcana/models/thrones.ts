@@ -360,14 +360,14 @@ export const empressCouch: Seat = (k, name, o = {}) => {
   extra(k, name, 'bolster', 2, (c) => c.at([-49, 42.4, 9], [90, 0, 0], () => { c.plate([[-14, 5.6, 5.6], [-12, 7, 7], [12, 7, 7], [14, 5.6, 5.6]], (x, y, z) => (y > 11 && Math.abs((((Math.atan2(x, z) / 6.2832) * 8) % 1 + 1) % 1 - 0.5) < 0.07 && Math.hypot(x, z) > 2.4 ? 0x7e2030 : red), { n: 14 }); c.at([0, 14, 0], 0, () => { c.plate([[0, 1.6, 1.6], [1.4, 1, 1]], 0x7e2030, { n: 8 }); }); }));
   extra(k, name, 'tassel', 2, (c) => { c.limb([-49, 42, 24], [-49, 35, 24.4], 0.6, 0.6, 0x7e2030); c.plate([[25, 2.2, 1.6, -49, 24.6], [32, 1.4, 1.2, -49, 24.4], [35, 1.8, 1.6, -49, 24.4]], 0x7e2030, { n: 6 }); });
   // The cloth: up over the cushions behind her, down across the seat and over the edge to the ground, in one long S.
-  const spine: V3[] = [[-50, 58, -26], [-43, 85, -18], [-34, 75, -5.4], [-29, 58, 1], [-20, 43.4, 5], [-11, 38, 12], [-7, 36.6, 22], [-6, 27, 25], [-4, 2, 29]];
+  const spine: V3[] = [[-50, 58, -26], [-43, 85, -18], [-34, 75, -5.4], [-29, 58, 1], [-22, 43.4, 5], [-17, 38, 12], [-13, 36.6, 22], [-9, 27, 24], [-6, 2, 26]];
   extra(k, name, 'cloth', 0.8, (c) => c.sheet(facet((u, v) => {
     const P = curve(spine, v * 8), a = u - 0.5, down = Math.max(0, (v - 0.74) / 0.26), lie = 1 - down;
-    return [P[0] + a * (30 - 5 * down) + a * 5 * Math.sin(v * 3), P[1] + a * 13 * lie * Math.min(1, v * 5), P[2] - a * 4 * lie + down * (Math.round(u * 6) & 1 ? 2 : -2)];
-  }, 6, 10), 1.6, (u, v, side) => (side > 0 ? deep : u > 0.2 && u < 0.36 ? (Math.floor(v * 34) & 1 ? 0x8c2430 : 0x6e2030) : red)), { turn: 0.35 });
+    return [P[0] + a * (30 - 14 * Math.min(1, v * 1.5)) + a * 5 * Math.sin(v * 3), P[1] + a * 13 * lie * Math.min(1, v * 5), P[2] - a * 4 * lie + (0.7 + 1.1 * down) * (Math.round(u * 8) & 1 ? 1 : -1)];
+  }, 8, 10), 1.6, (u, v, side) => (side > 0 ? deep : u < 0.05 || u > 0.95 ? 0x8c2430 : (u > 0.16 && u < 0.3) || (u > 0.72 && u < 0.86) ? (Math.floor(v * 34) & 1 ? 0x8c2430 : 0x6e2030) : 0xd8462c)), { turn: 0.35 });
   // The heart.
-  const heart = poly([[0, -14], [6.6, -5.6], [10.6, 2], [11, 7], [8.6, 11.4], [4.4, 12.6], [0.6, 10], [-0.6, 10], [-4.4, 12.6], [-8.6, 11.4], [-11, 7], [-10.6, 2], [-6.6, -5.6]]), sign = union(stroke([[0, 0], [0, -8.6]], 1), stroke([[-3.2, -5], [3.2, -5]], 1)), ring = disc(0, 3.6, 4.4), green = disc(0, 3.6, 3.4);
-  extra(k, name, 'heart', 2.4, (c) => c.at([-32, 14.4, 25.5], [-12, 0, 4], () => c.shape([-12, -15, -1.8, 12, 13.4, 1.8], (x, y, z) => { const d = heart(x, y); return Math.max(d, Math.abs(z) - 1.8 - Math.min(0, d + 2) * 0.12) * 0.9; }, (x, y, z) => (z > 0 && green(x, y) < 0 ? 0x9ccc5a : z > 0 && (ring(x, y) < 0 || sign(x, y) < 0) ? S.dark : heart(x, y) > -0.9 ? S.top : S.base))));
+  const V = 0.98, heart = poly([[0, -14], [6.6, -5.6], [10.6, 2], [11, 7], [8.6, 11.4], [4.4, 12.6], [0.6, 10], [-0.6, 10], [-4.4, 12.6], [-8.6, 11.4], [-11, 7], [-10.6, 2], [-6.6, -5.6]]), sign = union(stroke([[0, 0], [0, -8.6]], 1), stroke([[-3.2, -5], [3.2, -5]], 1)), ring = disc(0, 3.6, 4.4), green = disc(0, 3.6, 3.4);
+  extra(k, name, 'heart', 2.4, (c) => c.at([-24, 14.4, 32], [-14, 0, 5], () => c.shape([-12 * V, -15 * V, -1.8, 12 * V, 13.4 * V, 1.8], (X, Y, z) => { const d = heart(X / V, Y / V) * V; return Math.max(d, Math.abs(z) - 1.8 - Math.min(0, d + 2) * 0.12) * 0.9; }, (X, Y, z) => ((x, y) => (z > 0 && green(x, y) < 0 ? 0x9ccc5a : z > 0 && (ring(x, y) < 0 || sign(x, y) < 0) ? S.dark : heart(x, y) > -0.9 ? S.top : S.base))(X / V, Y / V))));
   k.pivot(`${name}.seat`, { parent: `${name}.floor`, at: [6, 42.5, -6] });
   return name;
 };

@@ -163,8 +163,8 @@ export interface CupOpts extends NodeOpts {
   water?: number;
   gold?: number; liquid?: number; res?: number;
 }
-/** The letter of the ace: a W upside down, as Smith drew it. Strokes [x, y, x, y, width], in a box ±1. */
-const LETTER = [[-0.86, -1, -0.8, 1, 0.34], [-0.8, 1, 0.05, -0.45, 0.2], [0.05, -0.45, 0.72, 1, 0.34], [0.72, 1, 0.9, -1, 0.2], [-1.12, -1, -0.56, -1, 0.14], [0.62, -1, 1.18, -1, 0.14], [-1.0, 1, -0.6, 1, 0.14], [0.5, 1, 0.94, 1, 0.14]] as const;
+/** The letter of the ace as Smith drew it, a W like an M upside down. Strokes [x, y, x, y, width], in a box ±1. */
+const LETTER = [[-0.72, -1, -0.76, 1, 0.42], [-0.62, -0.18, 0.05, 0.62, 0.2], [0.0, 0.62, 0.78, -0.86, 0.4], [0.84, -1, 0.78, 1, 0.28], [-1.12, 1, -0.55, 1, 0.13], [0.45, 1, 1.05, 1, 0.13], [-1.08, -1, -0.38, -1, 0.13], [0.42, -1, 1.2, -1, 0.13]] as const;
 export function cup(k: Kit, n: string, o: CupOpts = {}): string {
   const { kind = 'plain', h = kind === 'plain' ? 26 : kind === 'ace' ? 111 : 60, wide = 1, stand, water = 0, gold = GOLD, liquid = WATER, res = 2, ...node } = o;
   const S = (p: Rings) => p.map(([y, r]) => [y * h, r * h * wide, r * h * wide]), T = Math.max(0.7, 0.02 * h) / h;
@@ -249,7 +249,7 @@ export function pentacle(k: Kit, n: string, o: CoinOpts = {}): string {
       // The ring drawn inside the rim.
       if (big) for (let i = 0; i < sides; i++) { const e = (q: number, u: number): V3 => { const a = (q * 2 * Math.PI) / sides; return [Math.cos(a) * u, Math.sin(a) * u, t + 0.22]; }, g = Math.max(0.45, r * 0.018); face4(c, e(i, step + g), e(i + 1, step + g), e(i, step), e(i + 1, step), line); }
       // Points and inner corners of the star; `in` = its outline moved inward by the width of the line.
-      const P = turn(10, R, 90, R * 0.382), Q = turn(10, R - w / Math.sin(Math.PI / 10), 90, R * 0.382 - w / Math.sin(Math.PI * 0.3)), V = R * 0.382 - w / Math.cos(Math.PI / 5), z = f + 0.15;
+      const P = turn(10, R, 90, R * 0.382), Q = turn(10, R - w / Math.sin(Math.PI / 10), 90, R * 0.382 - w / Math.sin(Math.PI * 0.3)), V = R * 0.382 - w / Math.cos(Math.PI / 5), z = f + (big && r > 30 ? 0.5 : 0.15);
       for (let i = 0; i < 10; i += 2) face4(c, [0, 0, z - 0.06], [...P[(i + 9) % 10], z - 0.06], [...P[i + 1], z - 0.06], [...P[i], z - 0.06], light);
       for (let i = 0; i < 10; i++) { const j = (i + 1) % 10; face4(c, [...P[i], z], [...P[j], z], [...Q[i], z], [...Q[j], z], line); }
       if (big) for (let i = 1; i < 10; i += 2) { const e = P[i], g = P[(i + 2) % 10], q = V / (R * 0.382); face4(c, [...e, z], [...g, z], [e[0] * q, e[1] * q, z], [g[0] * q, g[1] * q, z], line); }
@@ -360,7 +360,7 @@ function rod(p: readonly V3[], pad: V3, w: readonly number[], deep: number, tip 
 const HANDS: Record<HandPose | 'over', { f: readonly (readonly number[])[]; thumb: readonly V3[]; pad: V3; hold: V3 }> = {
   grip: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[13, 12, 5], [29, 25, 12.5], [43, 32.5, 17.6], [55.5, 35, 18.6]], pad: [0, 0.7, -0.7], hold: [2, 53, 17] },
   over: { f: [[-3, 74, 94, 34], [-1, 76, 96, 36], [2, 78, 97, 36], [5, 80, 96, 36]], thumb: [[12, 12, 4], [19, 33, 20], [15, 54, 38], [0, 65, 46]], pad: [0, 0, -1], hold: [1, 53, 17] },
-  palm: { f: [[7, 1, 12, 8], [1, 5, 14, 9], [-4, 9, 16, 10], [-11, 9, 18, 11]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
+  palm: { f: [[9, 17, 9, 6], [2, 9, 13, 9], [-5, 3, 16, 12], [-13, -2, 17, 13]], thumb: [[13, 12, 4], [31, 33, 10], [43, 55, 15], [49, 75, 17]], pad: [-0.6, 0, 0.8], hold: [0, 55, 12.5] },
   offer: { f: [[4, 22, 30, 18], [0, 26, 30, 18], [-3, 30, 30, 18], [-8, 34, 32, 18]], thumb: [[13, 12, 6], [28, 33, 13], [27, 57, 20], [17.5, 76, 23]], pad: [-1, 0, 0], hold: [2, 44, 9] },
 };
 const FINGERS = { o: [[20, 62, 0], [6.8, 66, -0.8], [-6.8, 63.5, -0.4], [-19.2, 57, 1]] as V3[], len: [[32, 20, 14], [35, 23, 15], [32, 21, 15], [24, 15, 13]], w: [[6.9, 6.1, 5.4, 4.2], [7.1, 6.3, 5.6, 4.3], [6.8, 6.0, 5.3, 4.1], [6.0, 5.2, 4.6, 3.7]] };
@@ -377,6 +377,8 @@ export interface HandOpts extends NodeOpts {
   cuff?: boolean;
   res?: number;
 }
+/** Drawn on the back of the closed hand, [x, y] to [x, y], thin to thick; +x is the thumb's side, +y the knuckles. */
+const BACK = [[10.5, 40, 13.4, 58], [-0.5, 36, 0.2, 60], [-10.5, 42, -13, 57], [13, -2, 22, 34], [-9, -34, -13.5, -12]] as const;
 /** Everything about a hand that the clay and the rays need: distance, and which mark is drawn where. `ink` = width of the lines. */
 function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
   const P = HANDS[pose === 'grip' && thumb === 'over' ? 'over' : pose];
@@ -409,6 +411,8 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
     if (a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
     // The line of life, from under the forefinger round the ball of the thumb.
     if (pose === 'grip' && a > 3 && z > 2 && x < 24 && y < 46 && Math.abs(Math.hypot(x - 27, y - 14) - 27) < 0.6 * ink && y > 10) mark = 1;
+    // Smith's few strokes on the back of the fist: between the knuckles, along the thumb, one crease at the wrist.
+    if (thumb === 'over' && z < 2 && a > 1.5 && BACK.some(([x0, y0, x1, y1]) => { const ex = x1 - x0, ey = y1 - y0, t = ((x - x0) * ex + (y - y0) * ey) / (ex * ex + ey * ey); return t > 0 && t < 1 && Math.hypot(x - x0 - ex * t, y - y0 - ey * t) < (0.35 + 0.55 * t) * ink; })) mark = 1;
     if (who >= 0 && a < body) {
       const f = groups[who], m = f[f.length - 1], q = add(p, m.o, -1), X = Math.abs(dot(q, m.x)), Y = dot(q, m.y), Z = dot(q, m.z), w = m.w1 * 0.86;
       // One crease on the back of the knuckle.
@@ -428,7 +432,7 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
  */
 export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
   const { pose = 'grip', from = pose === 'offer' ? 'left' : 'right', thumb = 'up', skin = 0xf6f0e6, line = 0x4a3148, rays = true, cuff = false, res = 1.6, ...node } = o;
-  const { probe, mark, hold } = handForm(pose, thumb, Math.max(1, 0.5 / (o.scale ?? 1))), up = pose === 'grip', left = from === 'left';
+  const up = pose === 'grip', { probe, mark, hold } = handForm(pose, thumb, Math.max(up ? 1 : 1.5, 0.5 / (o.scale ?? 1))), left = from === 'left';
   // A fist seen from the back turns its knuckles a little to us.
   const yaw = left ? (up ? 146 : 180) : 0, C = Math.cos(yaw / 57.29578), S = Math.sin(yaw / 57.29578);
   k.pivot(n, { shade: 0.62, ...node });
@@ -448,20 +452,28 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
       for (let Z = -90; Z < 110;) { const x = X * C - Z * S, z = X * S + Z * C, d = up ? probe(Y + hold[0], hold[1] - x, z + hold[2]) : probe(hold[0] - z, hold[1] - x, Y + hold[2]); m = Math.min(m, d); Z += Math.max(2, d * 0.8); }
       return m;
     };
-    const dir = left ? -1 : 1, end = (hold[1] + 12) * Math.abs(C), at: [number, number, number, number][] = [], gap = 13;
+    const dir = left ? -1 : 1, end = (hold[1] + 12) * Math.abs(C), way: P2[] = [], at: [number, number, number, number][] = [], gap = 13;
     let X = end * dir, Y = 90;
     for (let i = 0; i < 60; i++) Y -= flat(X, Y) - gap;
     // Walk round it at arm's length, where the gaps between the fingers no longer show, from the top of the wrist to the underside.
     for (let i = 0; i < 400; i++) {
       const d = flat(X, Y), gx = flat(X + 1.5, Y) - flat(X - 1.5, Y), gy = flat(X, Y + 1.5) - flat(X, Y - 1.5), g = Math.hypot(gx, gy) || 1, a = gx / g, b = gy / g;
-      // A ray keeps clear of the ones before it, along its whole length: where the outline is hollow they would cross.
-      if (i % 4 === 0 && at.every((e) => [0, 5, 10, 14].every((l) => [0, 5, 10, 14].every((m) => Math.hypot(X - a * 6 + a * l - e[0] - e[2] * m, Y - b * 6 + b * l - e[1] - e[3] * m) > 4.6))) && flat(X + a * 8, Y + b * 8) > gap) at.push([X - a * 6, Y - b * 6, a, b]);
+      way.push([X, Y]);
       X += -b * dir * 1.8 - a * (d - gap) * 0.7; Y += a * dir * 1.8 - b * (d - gap) * 0.7;
       if (i > 20 && X * dir > end) break;
     }
+    // The bumps ironed out of that line, a ray stands on it at every even step, counted half-way up the rays so that they stay apart in the hollows.
+    const even = (i: number): P2 => { let x = 0, y = 0, m = 0; for (let j = -9; j <= 9; j++) { const q = way[i + j], w = 10 - Math.abs(j); if (q) { x += q[0] * w; y += q[1] * w; m += w; } } return [x / m, y / m]; };
+    let run = 9, was: P2 | undefined;
+    for (let i = 4; i < way.length - 4; i++) {
+      const [x, y] = even(i), p = even(i - 3), q = even(i + 3), l = Math.hypot(q[0] - p[0], q[1] - p[1]), a = ((q[1] - p[1]) / l) * dir, b = (-(q[0] - p[0]) / l) * dir, mid: P2 = [x + a * 6, y + b * 6];
+      if (was) run += Math.max(0, (mid[0] - was[0]) * -b * dir + (mid[1] - was[1]) * a * dir);
+      was = mid;
+      if (run > 5) { run = 0; at.push([x - a * 6, y - b * 6, a, b]); }
+    }
     // Two drawings of the same light, long and short changing places.
-    for (const f of [0, 1]) k.clay(`${n}.rays${f}`, { parent: n, at: [0, 0, up ? -8 : 0], ink: false, shadow: false, res: 2 }, (c) => c.glow(7, () => at.forEach(([x, y, a, b], i) => {
-      const l = (i + f) % 2 ? 7.5 : 14; stroke(c, [x, y], [x + a * l, y + b * l], 3.3, 1.5, 0, 0xfffaea);
+    for (const f of [0, 1]) k.clay(`${n}.rays${f}`, { parent: n, at: pose === 'palm' ? [0, -9, -36] : [0, 0, up ? -8 : -17], ink: false, shadow: false, res: 2 }, (c) => c.glow(7, () => at.forEach(([x, y, a, b], i) => {
+      const l = (i + f) % 2 ? 11.5 : 17; stroke(c, [x, y], [x + a * l, y + b * l], 2.7, 1.5, 0, 0xfffaea);
     })));
   }
   return n;
