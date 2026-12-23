@@ -1,6 +1,7 @@
 /**
  * Nine of Cups. He has everything he wished for, and he knows exactly where it stands. A wink of light runs along
- * the cups behind his back; he follows it with his eyes, without turning round, and nods.
+ * the cups behind his back; he follows it with his eyes, without turning round, and chuckles until his feather drops
+ * over one eye. He puffs at it, blows it back, and settles his folded arms again.
  * Kept from Smith's card: the plain yellow, the horseshoe of a counter hung with blue cloth, nine cups on it in an
  * arch; the stout man on a wooden bench with his arms crossed, the white gown full of folds, red hat and feather,
  * beads at his neck, red stockings, tan shoes.
@@ -14,7 +15,7 @@ import { look, offer, person, reach, SKIN, strike, type Place, type Pose } from 
 import { kite } from '../../models/places';
 import { cup } from '../../models/regalia';
 
-const LOOP = 14, DRAWINGS = 112, TILT = 8, FLOOR = 41;
+const LOOP = 12, DRAWINGS = 96, TILT = 8, FLOOR = 41;
 const CLOTH = 0x5fa6c4, CLOTH_DARK = 0x2f6488, LINEN = 0xf6f0ee, LILAC = 0xcfbfd0, STROKE = 0x6a5876, RED = 0xdb4130, RED_DARK = 0x8c2029, HAIR = 0x2a1c26, WOOD = 0xc99b52, WOOD_DARK = 0x7c5230;
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), RAD = Math.PI / 180;
 
@@ -41,6 +42,8 @@ const FOLDS = (() => {
   for (let i = 0; s < EDGE - 6; i++) { const side = clamp((Math.abs(s / ARC + 1) - 9) / 7), w = Math.min(EDGE - s, ARC * (5.4 - 2.2 * side + 1.6 * hash(i, 3))); f.push([s, 1.5 + 8 * side + 2 * hash(i, 5), 0], [s + w * 0.6, 1 + 6 * side, 1], [s + w * 0.7, -2 * side - 0.4, 1], [s + w * 0.9, -1.4 * side, 0]); s += w; }
   f.push([EDGE, 0, 0]); return f;
 })();
+/** When the light sets off. */
+const START = 0.9 / LOOP;
 /** Nine places, evenly along the arch. */
 const CUPS = Array.from({ length: 9 }, (_, i) => (i - 4) * 5.85 - 0.3), SHELF = 20, CUP = 60, LEAN = 8;
 const place = (a: number): V3 => round(a, RING + SHELF, top(a) + 6.2);
@@ -48,13 +51,14 @@ const place = (a: number): V3 => round(a, RING + SHELF, top(a) + 6.2);
 // ---- the man
 const PLACE: Place & { seated: true } = { at: [-4, 118, -20], scale: 1.9, seated: true }, S = 1.9;
 const local = (x: number, y: number, z: number): V3 => [PLACE.at![0] + x * S, PLACE.at![1] + y * S, PLACE.at![2] + z * S];
-interface Now { nod: number; turn: number; tip: number; chest: number; lift: number }
+interface Now { nod: number; turn: number; tip: number; chest: number; lift: number; /** Off the bench, and along it. */ rise?: number; shift?: number }
 /** One drawing. His arms stay crossed whatever he does: `lift` is how high he carries them. */
-const act = ({ nod, turn, tip, chest, lift }: Now): Pose => {
-  let p: Pose = { body: [-2 - chest, 0, 0], head: [2 + nod, turn, tip] };
-  p = reach(p, PLACE, 'footR', [-22, FLOOR + 11.4, 32], { bend: [-0.5, 0.2, 1] }); p = reach(p, PLACE, 'footL', [22, FLOOR + 11.4, 32], { bend: [0.5, 0.2, 1] });
-  p = offer(p, PLACE, 'handR', local(4.6, 24.4 + lift, 19), { fingers: [1, -0.16, 0.12], palm: [0.1, -0.6, -1], bend: [-1, -0.5, 0.05] });
-  p = offer(p, PLACE, 'handL', local(-8.4, 20.2 + lift, 22.4), { fingers: [-1, -0.1, 0.02], palm: [0, -0.55, -1], bend: [1, -0.5, 0.05] });
+const act = ({ nod, turn, tip, chest, lift, rise = 0, shift = 0 }: Now): Pose => {
+  const place = { ...PLACE, at: local(shift / S, rise / S, 0) }, here = (x: number, y: number, z: number) => local(x + shift / S, y + rise / S, z);
+  let p: Pose = { body: [-2 - chest, 0, -1.6 * shift], head: [2 + nod, turn, tip + 1.2 * shift] };
+  p = reach(p, place, 'footR', [-22, FLOOR + 11.4, 32], { bend: [-0.5, 0.2, 1] }); p = reach(p, place, 'footL', [22, FLOOR + 11.4, 32], { bend: [0.5, 0.2, 1] });
+  p = offer(p, place, 'handR', here(4.6, 24.4 + lift, 19), { fingers: [1, -0.16, 0.12], palm: [0.1, -0.6, -1], bend: [-1, -0.5, 0.05] });
+  p = offer(p, place, 'handL', here(-8.4, 20.2 + lift, 22.4), { fingers: [-1, -0.1, 0.02], palm: [0, -0.55, -1], bend: [1, -0.5, 0.05] });
   return { ...p, footR: [0, -58, 0], footL: [0, 56, 0] };
 };
 const REST: Now = { nod: -2, turn: -9, tip: 3, chest: 0, lift: 0 }, POSE = act(REST);
@@ -144,10 +148,10 @@ export default defineScene({
       for (const y of [22.4, 19.4]) c.ball(0, y, 12.6, 0.85, STROKE);
     });
     // Full cheeks, a second chin, and the smile of a man who has dined well.
-    k.clay('smile', { parent: 'm.skull', group: 'm', res: 4, soft: 0.7, turn: -1, shadow: false }, (c) => {
-      c.ball(0, 0.4, 2, [4.6, 2.4, 3.4], SKIN.warm); c.mirror(() => c.ball(4, 4, 1.6, [2.3, 3, 2.9], SKIN.warm));
+    for (const [name, full] of [['smile', 0], ['blow', 1]] as const) k.clay(name, { parent: 'm.skull', group: 'm', res: 4, soft: 0.7, turn: -1, shadow: false }, (c) => {
+      c.ball(0, 0.4, 2, [4.6, 2.4, 3.4], SKIN.warm); c.mirror(() => c.ball(4 + 0.3 * full, 4, 1.6 + 0.5 * full, [2.3 + 0.7 * full, 3 + 0.2 * full, 2.9 + 0.7 * full], SKIN.warm));
       const SIDE = [[-0.9, 5], [0.8, 6.3], [2.4, 5.7], [3.4, 6.3], [4.2, 6.2], [5, 6.5], [6, 5.9]], PLAN = [[0, 7.4], [1.9, 6.9], [3.7, 5], [5.2, 2.2]], arc = (a: number) => 3.7 + 0.13 * a * a, line = (a: number, y: number) => Math.max(Math.abs(y - arc(a)) - 0.32, a - 3.1), dent = (a: number, y: number) => Math.hypot(a - 3.1, y - 5.1) - 0.5;
-      c.shape([-4, 1.6, 1.4, 4, 5.9, 8], (x, y, z) => { const a = Math.abs(x), f = Math.min(at(SIDE, y), at(PLAN, a)); return Math.max((Math.hypot(a / 3.8, (y - 3.8) / 2) - 1) * 2, z - f - 0.32, f - 0.5 - z) * 0.8; }, (x, y) => { const a = Math.abs(x); return Math.min(line(a, y), dent(a, y)) < 0 ? 0x6a2a2a : y < arc(a) && y > arc(a) - 1.3 && a < 1.5 ? 0xc06a52 : SKIN.warm; });
+      c.shape([-4, 1.6, 1.4, 4, 5.9, 8], (x, y, z) => { const a = Math.abs(x), f = Math.min(at(SIDE, y), at(PLAN, a)); return Math.max((Math.hypot(a / 3.8, (y - 3.8) / 2) - 1) * 2, z - f - 0.32, f - 0.5 - z) * 0.8; }, (x, y) => { const a = Math.abs(x); if (full) { const d = Math.hypot(x / 1.1, y - 4); return d < 0.6 ? 0x6a2a2a : d < 1.35 ? 0xc06a52 : SKIN.warm; } return Math.min(line(a, y), dent(a, y)) < 0 ? 0x6a2a2a : y < arc(a) && y > arc(a) - 1.3 && a < 1.5 ? 0xc06a52 : SKIN.warm; });
     });
     // Eyes half shut: he is very pleased with himself.
     k.clay('lids', { parent: 'm.skull', group: 'm', res: 4, shadow: false }, (c) => {
@@ -163,27 +167,48 @@ export default defineScene({
       c.prism([...out, ...back.reverse().reverse()], 'z', -0.6, 0.6, i === 1 ? 0xe8553c : i ? 0xb52c2c : RED, 0.2);
       c.tint(() => { for (let j = 0; j < q.length - 2; j++) c.limb([q[j][0], q[j][1], 0], [q[j + 1][0], q[j + 1][1], 0], 0.32, 0.3, RED_DARK, 9); });
     }));
+    // The same feather, fallen forward over the brim and one eye.
+    k.clay('flop', { parent: 'hat', at: [7.6, 7.6, 0], res: 2.4, turn: 0.1 }, (c) => {
+      // [x, y, z] of each barb from the root over the brim, curling in at the tip.
+      const BARBS: readonly (readonly V3[])[] = [
+        [[-0.4, 0.4, 0], [1.4, 4, 4], [2.2, 3.4, 9.4], [2, -1.4, 13], [0.8, -7, 13.4], [-1.2, -11, 12.6], [-4, -12.6, 12]],
+        [[-0.6, 0, 1], [-1.2, 3.4, 5.4], [-1.8, 1.8, 11.4], [-2, -3.4, 14.4], [-2.4, -8.8, 13.8], [-3.6, -12.8, 12.8], [-6, -14.4, 12]],
+        [[-1, 0, 0], [-4.2, 3, 5], [-5.6, 1.6, 11], [-5.8, -2.2, 14], [-6.4, -6, 13.6], [-7.8, -8.6, 13], [-10.2, -9.4, 12.4]]];
+      BARBS.forEach((P, n) => {
+        const W = [0.7, 1.7, 2.3, 2.5, 2.3, 1.6, 0.2], tone = [0xb52c2c, 0xe8553c, RED][n];
+        c.sheet(facet((u, v): V3 => { const j = Math.round(v * 6), i = Math.round(u * 2) - 1, [x, y, z] = P[j], q = j > 3 ? 0.45 : 0; return [x + i * W[j] * (1 - q * 0.4), y + (i ? -0.5 : 0.4) + i * W[j] * q, z - Math.abs(i) * 0.6]; }, 2, 6), 0.8, tone);
+        c.tint(() => { for (let j = 0; j < 5; j++) c.limb([P[j][0], P[j][1] + 0.4, P[j][2] + 0.3], [P[j + 1][0], P[j + 1][1] + 0.4, P[j + 1][2] + 0.3], 0.6, 0.55, RED_DARK, 9); });
+      });
+    });
   },
   tick(r, time) {
-    const t = held(time, DRAWINGS), breath = wave(t, 4);
+    const t = held(time, DRAWINGS), now = t * LOOP, breath = wave(t, 4), play = (rows: readonly (readonly number[])[]) => keys(t, rows.map(([s, ...v]) => [s / LOOP, ...v])), during = (a: number, b: number) => now > a - 0.01 && now < b - 0.01;
     // It starts at the far left, where he cannot see it, and goes behind his head. He knows without looking.
-    const START = 0.25, STEP = 3 / DRAWINGS;
+    const STEP = 3 / DRAWINGS;
     for (let i = 0; i < 9; i++) {
       const q = (t - START - i * STEP) / STEP, s = q <= 0 || q >= 1.7 ? 0 : q < 0.7 ? 0.5 + 0.7 * q : 1.7 - q; r.show(`glint${i}`, s > 0.05); r.scale(`glint${i}`, Math.max(0.1, 1.15 * s)); r.turn(`glint${i}`, 0, 0, 20 * q);
       const hop = q > 0 && q < 1.4 ? Math.sin((q / 1.4) * Math.PI) : 0; r.move(`cup${i}`, 0, 2.6 * hop, 0);
     }
-    const [nod, turn, tip, chest, lift] = keys(t, [
-      [0, -2, -9, 3, 0, 0], [0.22, -2, -9, 3, 0, 0], [0.27, -4, -15, 5, 0, 0], [0.33, -4, -15, 5, 0, 0], [0.4, -4, 0, 0, 0.6, 0.2], [0.48, -3, 8, -3, 0.8, 0.3], [0.52, -3, 8, -3, 1, 0.4],
-      [0.56, -8, 0, 0, 2.4, 1], [0.6, 15, 0, 0, -1.4, -0.7], [0.64, 13, 0, 0, -1, -0.6], [0.69, -3, 0, 0, 2.4, 0.9], [0.74, -2, 0, 1, 2, 0.7], [0.78, -2, 0, -1, 2.4, 0.9], [0.9, -2, -9, 3, 0, 0]]);
-    strike(r, 'm', POSE, act({ nod: nod + 0.7 * breath, turn, tip, chest: chest + 0.8 * breath, lift: lift + 0.25 * breath }));
+    // In seconds. He follows it, chuckles, eyes the feather, puffs, blows, and wriggles down into his seat again.
+    const [nod, turn, tip, chest, lift, rise, shift] = play([
+      [0, -2, -9, 3, 0, 0, 0, 0], [0.5, -2, -9, 3, 0, 0, 0, 0], [0.9, -4, -15, 5, 0, 0, 0, 0], [1.6, -4, -15, 5, 0, 0, 0, 0], [2.4, -4, 0, 0, 0.6, 0.2, 0, 0], [3.4, -3, 8, -3, 0.8, 0.3, 0, 0], [3.9, -3, 8, -3, 1, 0.4, 0, 0],
+      [4.3, -8, 0, 0, 2.6, 1.1, 0.6, 0], [4.65, 13, 0, 0, -1.4, -0.7, 0, 0], [4.95, 6, 0, 1, 1.2, 0.5, 0.4, 0], [5.25, 15, 0, 0, -1.4, -0.7, 0, 0], [5.75, -4, 1, 0, 1.6, 0.6, 0, 0], [6.1, 1, 4, -4, 0.4, 0, 0, 0],
+      [6.7, 1, 4, -4, 0.4, 0, 0, 0], [6.9, -1, 4, -4, 1.4, 0.5, 0, 0], [7.1, 3, 5, -5, -0.4, -0.2, 0, 0], [7.7, 1, 5, -5, 0.2, 0, 0, 0], [8.15, -5, 6, -6, 3.4, 1.4, 0.8, 0], [8.35, -5, 6, -6, 3.6, 1.4, 0.8, 0], [8.55, 5, 7, -7, -1.6, -0.8, 0, 0],
+      [8.95, 0, 2, -2, -1, -0.5, 0, 0], [9.3, -4, 0, 0, 2.4, 1.5, 3.4, -1.3], [9.6, 0, 0, 0, 1.6, 0.9, 1.8, 1.4], [9.9, 5, -2, 0, -1, -0.8, -0.6, 0], [10.3, -5, -6, 2, 1.4, 0.6, 0, 0], [10.9, -2, -9, 3, 0, 0, 0, 0]]);
+    r.move('m', shift, rise, 0); strike(r, 'm', POSE, act({ nod: nod + 0.7 * breath, turn, tip, chest: chest + 0.8 * breath, lift: lift + 0.25 * breath, rise, shift }));
     r.scale('gown', 1 + 0.008 * breath); for (const s of ['L', 'R']) { r.show(`m.leg${s}.s`, false); r.show(`m.shin${s}.s`, false); r.scale(`m.foot${s}.s`, 0.84); }
-    const shut = [0.08, 0.17, 0.83, 0.94].some((a) => Math.abs(t - a) < 0.009) || (t > 0.545 && t < 0.675); r.show('m.blink', shut); r.show('m.face', !shut); r.show('lids', !shut);
-    look(r, 'm', t > 0.24 && t < 0.35 ? -1 : t > 0.42 && t < 0.545 ? 1 : 0, shut);
-    const late = keys(((t - 0.012) % 1 + 1) % 1, [[0, 0], [0.54, 0], [0.57, 0.5], [0.605, -1], [0.65, 0.4], [0.69, 0.8], [0.73, -0.2], [0.78, 0]])[0];
-    [0, 1, 2].forEach((i) => r.turn(`quill${i}`, 0, 0, 2.4 * wave(t, 3, i * 0.17) - (9 - 2 * i) * late));
-    r.turn('m.footL', -5 * Math.max(0, wave(t, 8)) * clamp(1 - Math.abs(t - 0.78) / 0.1), 0, 0);
+    const blow = during(6.88, 7.13) || during(8, 8.76), shut = [0.25, 2.1, 7.38, 10.5].some((a) => during(a, a + 0.13)) || during(4.5, 5.63) || during(8.5, 8.76) || during(9.13, 9.63);
+    r.show('m.blink', shut); r.show('m.face', !shut); r.show('lids', !shut); r.show('blow', blow); r.show('smile', !blow);
+    look(r, 'm', during(0.75, 1.9) ? -1 : during(2.8, 4.1) || during(5.9, 8.5) ? 1 : 0, shut);
+    // The feather nods with him, slips forward, lifts at the first puff, is blown right over, and springs back.
+    const down = during(5.88, 8.5), [flap] = play([[5.88, -22], [6.1, 5], [6.35, -2], [6.6, 0], [6.9, 0], [7, -34], [7.2, -26], [7.42, 6], [7.65, 0], [8.35, 0], [8.49, -60]]);
+    const [bob, fall] = play([[0, 0, 0], [4.3, 0, 0], [4.55, 0.6, 0], [4.8, -1.4, 0], [5.1, 0.6, 0], [5.4, -2.2, 0], [5.6, -1.6, 0.3], [5.87, -1, 1], [8.5, 4, 0], [8.7, 4.4, 0], [9.05, -2, 0], [9.4, 1.4, 0], [9.75, -0.8, 0], [10.2, 0.3, 0], [10.6, 0, 0]]);
+    r.show('flop', down); r.turn('flop', flap + 1.5 * wave(t, 6), 0, 0);
+    [0, 1, 2].forEach((i) => { r.show(`quill${i}`, !down); r.turn(`quill${i}`, 0, -60 * fall, 2.4 * wave(t, 3, i * 0.17) + (9 - 2 * i) * bob); });
+    // One shoe keeps time, well pleased.
+    r.turn('m.footL', during(10.7, 12) || during(0, 0.7) ? -7 * Math.max(0, wave(t, 18)) : 0, 0, 0);
     [0, 1, 2, 3].forEach((i) => r.move(`sky${i}`, 22 * wave(time, 1, i * 0.27), 0));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
-  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.3 }, { type: 'strings', gain: 0.12, tone: 0.4 }], events: [{ type: 'glass', gain: 0.2, at: Array.from({ length: 9 }, (_, i) => 0.255 + (i * 3) / 112) }, { type: 'sigh', gain: 0.23, at: 0.69 }] },
+  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.3 }, { type: 'strings', gain: 0.12, tone: 0.4 }], events: [{ type: 'glass', gain: 0.2, at: Array.from({ length: 9 }, (_, i) => START + 0.006 + (i * 3) / DRAWINGS) }, { type: 'sigh', gain: 0.23, at: 8.4 / LOOP }] },
 });

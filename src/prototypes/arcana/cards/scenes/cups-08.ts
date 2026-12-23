@@ -1,5 +1,6 @@
 /**
  * Eight of Cups. At night, with the moon lowering its eyes, he leaves what he has built and climbs away.
+ * His staff finds the next hold and he heaves himself half up; then he falters, looks round once more, and goes on.
  * Kept from Smith's card: the red cloak from behind, bowed over a staff; red boots; eight gold cups
  * stacked with a gap where one is missing; the eclipse with a sleeping face; still water among black
  * rocks, green mountains, tan stones like steps up the slope.
@@ -11,7 +12,7 @@ import { cloud } from '../../models/nature';
 import { person, reach, SKIN, spot, strike, type Place, type Pose } from '../../models/people';
 import { cup, type CupOpts } from '../../models/regalia';
 
-const LOOP = 12, DRAWINGS = 96, TILT = 4, SEA = 42;
+const LOOP = 10, DRAWINGS = 80, TILT = 4, SEA = 42;
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const RAD = Math.PI / 180, EYE = [183 + 760 * Math.sin(TILT * RAD), 760 * Math.cos(TILT * RAD)];
 /** Where the line of sight through (X, Y) of the card's picture is at depth z … */
@@ -43,14 +44,16 @@ const PLACE: Place = { at: [37, 69, -130], rot: [0, 138, 0], scale: 1.25 };
 const sole = (x: number, z: number, y = 0): V3 => [x, head(x, z) + 6.6 + y, z];
 const LOW = sole(22, -124), HIGH = sole(45, -146, 5), BACK = sole(37, -136);
 const STAFF: V3 = [90, head(90, -140) - 2, -140], LEN = Math.hypot(...on(78, 190, -138).map((v, i) => v - STAFF[i]));
-/** One drawing: `up` 1 = standing on the stone, 0 = stepped back down; `look` 1 = turned back to the cups. */
-const climb = ({ up, look, lift, bow, lean }: { up: number; look: number; lift: number; bow: number; lean: number }): { place: Place; pose: Pose; staff: V3 } => {
-  const at = PLACE.at!, place: Place = { ...PLACE, at: [at[0] - 7 * (1 - up), at[1] - 4 * (1 - up), at[2] + 5 * (1 - up)] };
-  const d: V3 = [0.03 - 0.1 * (1 - up), 1, 0.02 + 0.04 * (1 - up)], l = Math.hypot(...d), staff: V3 = [d[0] / l, d[1] / l, d[2] / l];
+/** Up the slope, the way he faces, and where his staff finds its next hold. */
+const AHEAD: V3 = [0.67, 0.42, -0.74], HOLD: V3 = [13, head(103, -154.4) - head(90, -140), -14.4];
+interface Now { /** 1 = standing on the stone, 0 = stepped back down. */ up: number; /** 1 = turned back to the cups. */ look: number; lift: number; bow: number; lean: number; /** The staff: 0 = where it stands, 1 = at the next hold; and off the ground. */ on?: number; poke?: number; /** Weight over the front foot, and the other one off the ground. */ heave?: number }
+const climb = ({ up, look, lift, bow, lean, on: next = 0, poke = 0, heave = 0 }: Now): { place: Place; pose: Pose; staff: V3; foot: V3 } => {
+  const at = PLACE.at!, place: Place = { ...PLACE, at: [at[0] - 7 * (1 - up) + AHEAD[0] * 9 * heave, at[1] - 4 * (1 - up) + 7 * heave, at[2] + 5 * (1 - up) + AHEAD[2] * 9 * heave] };
+  const foot: V3 = [HOLD[0] * next, HOLD[1] * next + 11 * poke, HOLD[2] * next], d: V3 = [0.03 - 0.1 * (1 - up) - (0.5 * foot[0]) / LEN, 1, 0.02 + 0.04 * (1 - up) - (0.5 * foot[2]) / LEN], l = Math.hypot(...d), staff: V3 = [d[0] / l, d[1] / l, d[2] / l];
   let p: Pose = { hips: [6 * up, 0, 0], body: [25 - 16 * look + lean, -34 * look, 0], head: [22 - 9 * look + bow, -74 * look, 0], armL: [-4, 0, 6], foreL: [-24, 0, 0], footL: [10, 0, 0] };
-  const high: V3 = [0, 1, 2].map((i) => BACK[i] + (HIGH[i] - BACK[i]) * up + (i === 1 ? 12 * lift : 0)) as unknown as V3;
-  p = reach(reach(p, place, 'footL', LOW), place, 'footR', high);
-  return { place, staff, pose: reach(p, place, 'handR', [0, 1, 2].map((i) => STAFF[i] + staff[i] * LEN) as unknown as V3, { grip: staff, bend: [0.35, -0.5, 0.8] }) };
+  const high: V3 = [0, 1, 2].map((i) => BACK[i] + (HIGH[i] - BACK[i]) * up + (i === 1 ? 12 * lift : 0)) as unknown as V3, h = Math.max(0, heave);
+  p = reach(reach(p, place, 'footL', [LOW[0] + 9 * h, LOW[1] + 15 * h, LOW[2] - 9 * h]), place, 'footR', high);
+  return { place, staff, foot, pose: reach(p, place, 'handR', [0, 1, 2].map((i) => STAFF[i] + foot[i] + staff[i] * LEN) as unknown as V3, { grip: staff, bend: [0.35, -0.5, 0.8] }) };
 };
 /** Elbow in the scene; shoulder and wrist as seen from it, in the body's own units. */
 const arm = (place: Place, pose: Pose) => {
@@ -152,22 +155,30 @@ export default defineScene({
     k.clay('staff', { at: STAFF, group: 'staff', res: 1.4 }, (c) => c.plate([[0, 1.5, 1.5], [LEN, 2, 2], [LEN + 11, 2.3, 2.3]], 0xe2c27e, { n: 6 }));
   },
   tick(r, time) {
-    const t = held(time, DRAWINGS), breath = wave(t, 4), cloth = wave(t, 3, 0.2);
-    // He falters, steps back down and looks round at what he leaves. Then he bows his head and climbs on.
-    const [up, look, lift, bow, lean] = keys(t, [[0, 1, 0, 0, 0, 0], [0.24, 1, 0, 0, 0, 0], [0.31, 1, 0, 0, -8, -4], [0.35, 0.5, 0.05, 1, -8, -4], [0.39, 0, 0.1, 0, -4, -2], [0.48, 0, 1, 0, 0, 0], [0.64, 0, 1, 0, 3, 0], [0.71, 0, 0, 0, 8, 4], [0.75, 0, 0, 0, 10, 8], [0.79, 0.45, 0, 1, 8, 12], [0.83, 0.9, 0, 0, 6, 9], [0.92, 1, 0, 0, 0, 0]]);
-    const now = climb({ up, look, lift, bow: bow + breath, lean: lean + 0.8 * breath }), at = PLACE.at!, to = now.place.at!;
+    const t = held(time, DRAWINGS), now = t * LOOP, breath = wave(t, 4), cloth = wave(t, 3, 0.2), play = (rows: readonly (readonly number[])[]) => keys(t, rows.map(([s, ...v]) => [s / LOOP, ...v]));
+    // In seconds. The staff finds a hold, he heaves himself half up, and his heart is not in it: he sinks, steps back down
+    // and looks round at what he leaves. A long breath. Then he bows his head and climbs, and the staff comes down hard.
+    const [up, look, lift, bow, lean] = play([
+      [0, 1, 0, 0, 0, 0], [0.4, 1, 0, 0, 2, 1], [0.9, 1, 0, 0, -5, -3], [1.5, 1, 0, 0, -2, 4], [1.9, 1, 0, 0, 6, 9], [2.35, 1, 0, 0, 2, 8], [2.7, 1, 0, 0, 5, 10], [3.1, 1, 0, 0, 12, 7],
+      [3.5, 0.95, 0, 0.1, 2, 0], [3.75, 0.4, 0.05, 1, -6, -4], [4, 0, 0.1, 0, -4, -2], [4.6, 0, 0.92, 0, -2, 0], [5, 0, 1, 0, 0, 0], [5.4, 0, 1, 0, -5, -4], [5.9, 0, 0.96, 0, 7, 5], [6.5, 0, 1.06, 0, 1, 1], [6.8, 0, 1.04, 0, 1, 1],
+      [7.3, 0, 0.1, 0, 8, 4], [7.6, 0, 0, 0, 14, 11], [7.85, 0.4, 0, 1, 10, 14], [8.1, 1.04, 0, 0.1, 4, 8], [8.5, 1, 0, 0, -4, -5], [9, 1, 0, 0, 5, 4], [9.5, 1, 0, 0, 0, 0]]);
+    const [next, poke, heave, drag, side] = play([
+      [0, 0, 0, 0, 0, 0], [0.7, 0, 0, -0.15, 0, 0], [1.05, 0.35, 1, -0.05, -2, 0], [1.35, 1, 0.7, 0, -1, 0], [1.5, 1, 0, 0.1, 1, 0], [1.9, 1, 0, 0.2, 2, 0], [2.3, 1, 0, 0.95, 9, -3], [2.6, 1, 0, 0.8, 3, 1], [2.85, 1, 0, 0.9, -3, 2],
+      [3.2, 1, 0.1, 0.1, -9, 3], [3.5, 0.5, 0.6, -0.1, -4, 0], [3.8, 0, 0, 0, -8, 2], [4.2, 0, 0, 0, 4, 7], [4.6, 0, 0, 0, 1, 9], [5.1, 0, 0, 0, 0, -3], [5.6, 0, 0, 0, 0, 1], [6.8, 0, 0, 0, 0, 0],
+      [7.3, 0, 0, 0, -2, -7], [7.7, 0, 0, -0.1, -3, -3], [8.05, 0, 0.2, 0, 12, -2], [8.35, 0, 1.1, 0.15, 6, 0], [8.62, 0, 0, 0, -7, 1], [9, 0, 0, 0.12, 3, 0], [9.4, 0, 0, 0, -1, 0], [9.8, 0, 0, 0, 0, 0]]);
+    const pose = climb({ up, look, lift, bow: bow + breath, lean: lean + 0.8 * breath, on: next, poke, heave }), at = PLACE.at!, to = pose.place.at!;
     r.move('m', to[0] - at[0], to[1] - at[1], to[2] - at[2]);
-    strike(r, 'm', POSE, now.pose);
-    const { elbow, yaw } = arm(now.place, now.pose);
-    ARMS.forEach((A, i) => { const n = `drape${i}`; r.show(n, look > 0.5 === !!i); r.move(n, elbow[0] - A.elbow[0], elbow[1] - A.elbow[1], elbow[2] - A.elbow[2]); r.turn(n, 0, yaw - A.yaw, 2 * cloth); });
-    r.turn('staff', Math.atan2(now.staff[2], now.staff[1]) / RAD, 0, -Math.asin(now.staff[0]) / RAD);
-    r.turn('m.cloak', 1.5 * cloth, 0, 1.2 * cloth);
+    strike(r, 'm', POSE, pose.pose);
+    const { elbow, yaw } = arm(pose.place, pose.pose);
+    ARMS.forEach((A, i) => { const n = `drape${i}`; r.show(n, look > 0.5 === !!i); r.move(n, elbow[0] - A.elbow[0], elbow[1] - A.elbow[1], elbow[2] - A.elbow[2]); r.turn(n, 0, yaw - A.yaw, 2 * cloth + 0.8 * drag); });
+    r.move('staff', ...pose.foot); r.turn('staff', Math.atan2(pose.staff[2], pose.staff[1]) / RAD, 0, -Math.asin(pose.staff[0]) / RAD);
+    r.turn('m.cloak', 1.5 * cloth + drag, 0, 1.2 * cloth + side); // it follows him, a little late
     for (let i = 0; i < 5; i++) r.scale(`glint${i}`, 0.8 + 0.25 * wave(t, 6 + (i % 2), i * 0.37));
     [0, 1, 2].forEach((i) => r.move(`wisp${i}`, 26 * wave(time, 1, i * 0.3), 0));
     // The moon opens its eyes while he looks back.
-    const awake = t > 0.47 && t < 0.68;
+    const awake = now > 4.9 && now < 7.1;
     r.show('awake', awake); r.show('asleep', !awake);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -14 * look);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.6, layers: [{ type: 'night', gain: 0.45 }, { type: 'sea', gain: 0.3, rate: 0.6 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'footstep', gain: 0.42, at: [0.39, 0.83, 0.92] }, { type: 'owl', gain: 0.42, every: 17 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.6, layers: [{ type: 'night', gain: 0.45 }, { type: 'sea', gain: 0.3, rate: 0.6 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'footstep', gain: 0.42, at: [1.5, 4, 8.1, 8.62].map((s) => s / LOOP) }, { type: 'owl', gain: 0.42, every: 17 }] },
 });

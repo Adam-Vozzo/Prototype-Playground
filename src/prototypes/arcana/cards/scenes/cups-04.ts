@@ -1,11 +1,12 @@
 /**
  * Four of Cups. Three cups stand before him and he will not look up; a hand comes out of a cloud with a fourth,
- * holds it under his nose, shakes it a little, and he turns his face away.
+ * holds it under his nose, shakes it a little, and he turns his face away. A leaf comes down on his hair; he lets that
+ * be, too, until the wind takes it out of the picture.
  * Kept from Smith's card: the lad cross-legged on his knoll with folded arms and shaggy black hair, grey-green
  * jerkin over red, blue hose, dark boots, the scored tree with its bunches of leaves hanging into the
  * picture, the little tan cloud, three cups in a row in the grass, the bush and the far hill.
  */
-import { facet, poly, type Clay, type P2, type V3 } from '../../engine/clay';
+import { facet, poly, curve, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { aceCloud, type Billow } from '../../models/aces';
@@ -75,6 +76,10 @@ const bunch = (c: Clay, [X, top, tip, w, z]: Bunch, size: number, seed: number, 
     }
   }
 };
+
+/** One leaf comes off: down to his hair, and from there with the wind, past the cloud and behind the knoll. [x, y] in the picture, depth. */
+const DOWN: readonly V3[] = [[67, 266, 10], [80, 250, 24], [58, 237, 30], [66, 224, 18]], AWAY: readonly V3[] = [[36, 236, 18], [6, 226, 44], [-34, 238, 56], [-84, 226, 40], [-160, 250, -20], [-260, 236, -120], [-360, 130, -230], [-420, 10, -300]];
+const OFF = 0.39, LANDS = 0.5, GOES = 0.665, GONE = 0.86, crown = (p: Pose): V3 => spot(p, PLACE, 'head', [1.6, 21, 2]);
 
 // ---- the offer
 const CUP = on(-21, 179, 26), q = 0.2984;
@@ -164,8 +169,7 @@ export default defineScene({
     // ---- far off, and high up
     k.clay('bush', { res: 1, turn: 0.1, shade: 0.8 }, (c) => { for (const [i, [X, Y, z, r]] of ([[-57, 100, -100, 9], [-46, 99, -108, 11], [-38, 104, -112, 9], [-52, 110, -104, 8], [-64, 95, -98, 6]] as const).entries()) lump(c, on(X, Y, z), [r, r * 0.9, r], (ring, side) => ((ring * 3 + side) % 4 ? 0x5f8a4c : 0x456b42), 8, 4, i); });
     ([[-190, 470, 340, 3], [230, 330, 300, 9], [-330, 330, 320, 7]] as const).forEach(([X, Y, w, seed], i) => cloud(k, `sky${i}`, { at: on(X, Y, -1000), w, h: w * 0.34, seed, colors: 'fair', curls: 0 }));
-    // One leaf comes down.
-    k.clay('leaf', { res: 2, shadow: false, turn: -0.4 }, (c) => leaf(c, grow([0, -5, 0], [0, 1, 0], [0, 0, 1]), OAK, 11, LEAVES[0], { edge: LEAVES[3], line: 0.8, vein: LEAVES[2] }));
+    k.clay('leaf', { res: 2, shadow: false, turn: -0.4 }, (c) => leaf(c, grow([0, -6, 0], [0, 1, 0], [0, 0, 1]), OAK, 13, LEAVES[0], { edge: LEAVES[3], line: 0.8, vein: LEAVES[2] }));
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), breath = wave(t, 3);
@@ -177,7 +181,12 @@ export default defineScene({
     for (const s of ['L', 'R'] as const) r.turn(`m.arm${s}`, -1.4 * sigh, 0, (s === 'L' ? 1 : -1) * (0.5 * breath + 1.6 * sigh));
     // Lids down over the cups; a look at the new one when it comes; eyes shut while he turns.
     const shut = [0.06, 0.345, 0.5, 0.835, 0.95].some((a) => Math.abs(t - a) < 0.012); r.show('m.blink', shut); r.show('m.face', !shut); r.show('lids', !shut && t > 0.36 ? away < 0.3 : !shut && !(t > 0.2 && t < 0.335)); look(r, 'm', t > 0.2 && t < 0.335 ? -1 : t > 0.56 && t < 0.66 ? -1 : away > 0.6 ? 1 : 0, shut);
-    const u = Math.min(1, Math.max(0, (t - 0.42) / 0.36)), S = Math.sin(u * 15); r.show('leaf', u > 0 && u < 1); const p = on(-20, 330, 30), g = on(-30, 30, 78); r.move('leaf', p[0] + (g[0] - p[0]) * u + 13 * S, p[1] + (g[1] - p[1]) * u - 5 * Math.abs(S), p[2] + (g[2] - p[2]) * u); r.turn('leaf', 40 * Math.cos(u * 15), 70 * u, 50 * Math.cos(u * 15));
+    // The leaf: trembles on its twig, comes down in two swings, lies on his hair, is blown away; and a new one opens.
+    const B = POSE.body as V3, N = POSE.head as V3, hair = crown({ ...POSE, body: [B[0] + 1.2 * breath - 3 * sigh, B[1] + 7 * away, B[2] - 2 * away], head: [N[0] - 0.8 * breath - 13 * away + 3 * sigh, N[1] + 46 * away, N[2] - 9 * away] }), fresh = t > GONE;
+    const fall = (t - OFF) / (LANDS - OFF), fly = (t - GOES) / (GONE - GOES), hung = fall <= 0 || fresh, lies = fall >= 1 && fly <= 0, by = (P: readonly V3[], u: number) => curve(P, u * (P.length - 1));
+    const at = hung ? on(...DOWN[0]) : lies ? hair : fall < 1 ? by([...DOWN.map((q) => on(...q)), hair], fall ** 1.15) : by([hair, ...AWAY.map((q) => on(...q))], Math.min(1, fly ** 1.2)), rock = Math.sin(fall * 9.4), tremble = t > 0.33 ? wave(t, 32) : 0.3 * wave(t, 5);
+    r.move('leaf', ...at); r.scale('leaf', fresh ? 0.1 + 0.9 * smooth(GONE + 0.02, 0.97, t) : 1);
+    if (hung) r.turn('leaf', 14, 0, 186 + 12 * tremble); else if (lies) r.turn('leaf', -38 + 6 * wave(t, 20), 0, 62 + 24 * away); else if (fall < 1) r.turn('leaf', -50 - 24 * rock, 40 * rock, 186 - 90 * fall); else r.turn('leaf', -34 * Math.cos(fly * 16), 40 * Math.sin(fly * 13), 80 + 620 * fly);
     [0, 1, 2].forEach((i) => r.move(`sky${i}`, 24 * wave(time, 1, i * 0.27), 3 * wave(time, 1, i * 0.4)));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
