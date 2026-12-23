@@ -460,7 +460,6 @@ export const SOUTH: Part = {
   ],
   cars: [[-183.6, 14, 0, '#4d5b56', 'hatch'], [-183.7, 16.7, 180, '#eceae4', 'hatch'], [-183.5, 21.4, 0, '#4b5058', 'wagon'], [-183.6, 24, 180, '#8b9299', 'hatch']],
   open: [[[-187, 0], [-176.6, 0], [-176.2, 33], [-187, 33]], [[-201, -9], [-150, -9], [-150, 0.5], [-201, 0.5]], [[-152, -11], [-125, -11], [-125, 32], [-152, 32]], [[-201, 0], [-198, 0], [-198, 33], [-201, 33]], [[-125.6, -13], [-109, -13], [-109, -3], [-125.6, -3]]],
-  places: [{ name: 'The London Hotel', note: 'Sandstone pub on the corner of Jane Street', x: -149.7, z: -14.7, look: [-138.4, -7.6] }],
   marks: [
     { x: -138.6, z: -8, at: 'the London Hotel' }, { x: -128.6, z: -8, at: 'the London Hotel' }, { x: -156, z: -7.8, at: '236 Darling Street' }, { x: -171.9, z: -8, at: '238 Darling Street' },
     { x: -180.6, z: -7.6, at: '240 Darling Street' }, { x: -192, z: -7, at: '242 Darling Street' },

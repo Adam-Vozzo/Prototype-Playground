@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { covered, type Chunks } from './buildings';
-import { ground, joined, verge } from './land';
+import { ground, verge } from './land';
 import { hex, mixHex, rng, type RGB, type V3 } from './mesher';
 import { M } from './shaders';
 import type { Job, Section } from './section';
@@ -54,7 +54,7 @@ const HABITS: Record<Exclude<TreeKind, 'palm' | 'shrub'>, Habit> = {
 };
 
 export function* plant(chunks: Chunks, leaves: Leaves, dense: number, sec: Section): Job<{ trunks: [number, number, number][] }> {
-  const trunks: [number, number, number][] = [], from = joined.indexOf(sec) * 1000;
+  const trunks: [number, number, number][] = [], from = sec.n * 1000;
   for (const [n, [cx, cz, r, kind, rootX = cx, rootZ = cz]] of sec.trees.entries()) {
     const i = from + n;
     if (r <= 0) continue;

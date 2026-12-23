@@ -1,38 +1,58 @@
 import * as THREE from 'three';
 import { Mesher, type V3 } from './mesher';
 import { M } from './shaders';
-import { SEAM, TOWN, type Job, type P2, type Section, type Survey } from './section';
+import { REACHES } from './reaches';
+import { TOWN, type Deck, type Job, type P2, type Section, type Survey } from './section';
 import { CENTRE, POOLS, ZEBRA } from './town';
 
 type Road = { name: string; p: P2[] };
+type Boxed<T> = T & { box: [x0: number, z0: number, x1: number, z1: number] };
+const boxed = <T extends { p: P2[] }>(t: T): Boxed<T> => {
+  const xs = t.p.map((q) => q[0]), zs = t.p.map((q) => q[1]);
+  return { ...t, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
+};
+const within = <T extends { p: P2[] }>({ p, box: [x0, z0, x1, z1] }: Boxed<T>, x: number, z: number) => x >= x0 && x <= x1 && z >= z0 && z <= z1 && inside(p, x, z);
+
+/** Whether a spot is inside any of these shapes. Quicker than asking each in turn. */
+export function among(shapes: P2[][]) {
+  const all = shapes.map((p) => boxed({ p }));
+  return (x: number, z: number, but?: P2[]) => all.some((b) => b.p !== but && within(b, x, z));
+}
+
 const FIRST = TOWN.survey.ground, BASE = FIRST.cm[(FIRST.cm.length - 1) / 2];
-/** What has been put down so far. The first part of town is always there; `join` adds the rest. */
+const CLAIMS = REACHES.map((r) => boxed({ p: r.claim }));
+/** Whose ground a spot is: a stretch's number, or 0 for the first part of town. */
+export const owner = (x: number, z: number) => CLAIMS.findIndex((c) => within(c, x, z)) + 1;
+/** The stretch that will draw a spot better than the first part of town does, or 0. The west starts a little way inside it, at `from`. */
+export const heir = (x: number, z: number, from = -200) => owner(x, z) || (x < from && away(REACHES[0].path, x, z) < 78 ? 1 : 0);
+
+/** Every stretch whose tables have been read. The first part of town is always there; `join` adds the rest. */
 export const joined: Section[] = [TOWN];
-/** The parts you can walk about in: a section counts once it's painted. */
+/** The stretches you can walk about in: one counts once it's painted. */
 export const walked: Section[] = [TOWN];
-let roads: Road[] = TOWN.roads;
+const known: { roads: Boxed<Road>[]; decks: Boxed<Deck>[] }[] = [];
+const learn = (s: Section) => { known[s.n] = { roads: s.roads.map(boxed), decks: s.decks.map(boxed) }; };
+learn(TOWN);
 
 /** Back to the first part of town alone. */
 export function clear() {
-  joined.length = walked.length = 1;
-  roads = TOWN.roads;
+  joined.length = walked.length = known.length = 1;
 }
-/** Adds a section's streets and slopes to the town. Its roads take over west of the seam. */
+/** Adds a stretch's streets and slopes to the town. */
 export function join(s: Section) {
   if (joined.includes(s)) return;
   joined.push(s);
-  const cut = (p: P2[]) => p.flatMap((a, i): P2[] => {
-    const b = p[(i + 1) % p.length], out: P2[] = a[0] >= SEAM ? [a] : [];
-    if (a[0] >= SEAM !== b[0] >= SEAM) out.push([SEAM, a[1] + ((b[1] - a[1]) * (SEAM - a[0])) / (b[0] - a[0])]);
-    return out;
-  });
-  roads = [...TOWN.roads.map((r) => ({ name: r.name, p: cut(r.p) })), ...joined.slice(1).flatMap((q) => q.roads)];
+  learn(s);
 }
 
-/** The bare hill, in metres relative to number 200, from the LiDAR grid through a quadratic B-spline. */
+/** The bare hill, in metres relative to number 200, from the LiDAR grid through a quadratic B-spline. The stretches' grids agree wherever they overlap. */
 export function land(x: number, z: number): number {
-  let G: Survey['ground'] = FIRST;
-  if (x < -148) for (let i = 1; i < joined.length; i++) G = joined[i].survey.ground;
+  let G: Survey['ground'] = FIRST, least = Infinity;
+  for (const { survey: { ground: g } } of joined) {
+    const u = (x - g.x) / g.step, v = (z - g.z) / g.step, over = Math.max(1 - u, u - g.nx + 2, 1 - v, v - g.nz + 2);
+    if (over < least) { least = over; G = g; }
+    if (over <= 0) break;
+  }
   const cm = (i: number, j: number) => G.cm[Math.min(Math.max(j, 0), G.nz - 1) * G.nx + Math.min(Math.max(i, 0), G.nx - 1)];
   const u = (x - G.x) / G.step, v = (z - G.z) / G.step;
   const i = Math.round(u), j = Math.round(v), a = u - i, b = v - j;
@@ -44,20 +64,20 @@ export function land(x: number, z: number): number {
 
 /** How far a raised footpath stands above the hill here. */
 function rise(x: number, z: number): number {
-  for (let i = 1; i < joined.length; i++) for (const d of joined[i].decks) {
-    if (!inside(d.p, x, z)) continue;
+  for (const k of known) for (const d of k?.decks ?? []) {
+    if (!within(d, x, z)) continue;
     let best = Infinity, up = 0;
     for (let k = 0; k + 1 < d.line.length; k++) {
       const [ax, az, a] = d.line[k], [bx, bz, b] = d.line[k + 1], ux = bx - ax, uz = bz - az;
       const t = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))), q = Math.hypot(x - ax - ux * t, z - az - uz * t);
       if (q < best) { best = q; up = a + (b - a) * t; }
     }
-    return up;
+    return d.level ? up - land(x, z) : up;
   }
   return 0;
 }
 /** What you stand on: the hill, or the footpath built up over it. */
-export const ground = (x: number, z: number): number => land(x, z) + (joined.length > 1 && x < -90 ? rise(x, z) : 0);
+export const ground = (x: number, z: number): number => land(x, z) + rise(x, z);
 
 export function inside(p: [number, number][], x: number, z: number) {
   let hit = false;
@@ -67,7 +87,13 @@ export function inside(p: [number, number][], x: number, z: number) {
   }
   return hit;
 }
-export const roadAt = (x: number, z: number) => roads.find((r) => inside(r.p, x, z));
+/** The road at a spot, as whoever owns the ground has it; until they're here, as anyone else does. */
+export function roadAt(x: number, z: number): Road | undefined {
+  const mine = known[owner(x, z)];
+  if (mine) return mine.roads.find((r) => within(r, x, z));
+  for (const k of known) { const r = k?.roads.find((q) => within(q, x, z)); if (r) return r; }
+  return undefined;
+}
 
 /** Nearest place to stand something `room` metres clear of every carriageway, and wherever else `taken` says no. */
 export function verge(x: number, z: number, room: number, taken: (x: number, z: number) => unknown = () => false): [number, number] {
@@ -79,25 +105,28 @@ export function verge(x: number, z: number, room: number, taken: (x: number, z: 
   return [x, z];
 }
 
-export const SPAN = 280;
-
-/** The middle of the square of ground that a section's mask covers. */
-export const middle = (s: Section): P2 => (s === TOWN ? [0, 0] : [SEAM + 5 - SPAN / 2, -50]);
+/** The rectangle of ground a section's mask covers: its middle, then how wide and deep. */
+export function sheet(s: Section): [x: number, z: number, w: number, d: number] {
+  if (s === TOWN) return [0, 0, 280, 280];
+  const { box } = CLAIMS[s.n - 1], out = s.paint + 6, side = (k: 0 | 1, sign: 1 | -1) => sign * Math.min(Math.max(...s.path.map((p) => p[k] * sign)) + out, box[k + (sign > 0 ? 2 : 0)] * sign + 14);
+  const x0 = side(0, -1), z0 = side(1, -1), x1 = side(0, 1), z1 = side(1, 1);
+  return [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
+}
 
 /** Which wash goes where: red is road, green is garden, blue is gravel, black is path. */
 export function* groundMask(s: Section): Job<THREE.Texture> {
-  const size = 2048;
+  const [mx, mz, w, d] = sheet(s), k = Math.min(7.3, 3072 / Math.max(w, d));
   const c = document.createElement('canvas');
-  c.width = c.height = size;
+  c.width = Math.round(w * k);
+  c.height = Math.round(d * k);
   const g = c.getContext('2d')!;
-  const k = size / SPAN, [mx, mz] = middle(s), all = s === TOWN ? [TOWN] : joined;
   const shape = (p: ArrayLike<number>) => {
     g.beginPath();
-    for (let i = 0; i < p.length; i += 2) g.lineTo((p[i] - mx + SPAN / 2) * k, (p[i + 1] - mz + SPAN / 2) * k);
+    for (let i = 0; i < p.length; i += 2) g.lineTo((p[i] - mx + w / 2) * k, (p[i + 1] - mz + d / 2) * k);
     g.closePath();
   };
   g.fillStyle = '#000';
-  g.fillRect(0, 0, size, size);
+  g.fillRect(0, 0, c.width, c.height);
   g.filter = 'blur(1.6px)'; // Safari ignores this and gets slightly crisper edges
   g.fillStyle = '#0f0';
   for (const l of s.survey.lots) {
@@ -105,7 +134,7 @@ export function* groundMask(s: Section): Job<THREE.Texture> {
     shape(l);
     g.fill();
   }
-  for (const q of all) for (const p of q.patches) {
+  for (const p of s.patches) {
     yield;
     shape(p.p.flat());
     g.fillStyle = p.k === 'gravel' ? '#00f' : p.k === 'grass' ? '#0f0' : '#000';
@@ -113,13 +142,13 @@ export function* groundMask(s: Section): Job<THREE.Texture> {
   }
   // Shops open straight onto the footpath.
   g.fillStyle = '#000';
-  for (const q of all) for (const h of q.houses) if (h.shop || h.awn || (h.special && h.special !== 'watchhouse')) {
+  for (const h of s.houses) if (h.shop || h.awn || (h.special && h.special !== 'watchhouse')) {
     const [ax, az, bx, bz] = h.f, l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * 5, nz = ((bx - ax) / l) * 5;
     shape([ax, az, bx, bz, bx + nx, bz + nz, ax + nx, az + nz]);
     g.fill();
   }
   g.fillStyle = '#f00';
-  for (const r of s === TOWN ? TOWN.roads : roads) {
+  for (const r of s.roads) {
     yield;
     shape(r.p.flat());
     g.fill();
@@ -134,32 +163,25 @@ export function* groundMask(s: Section): Job<THREE.Texture> {
 }
 
 const CELL = 1.45, R = 152;
-const surface = (pos: number[], nor: number[], idx: number[]) => {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  return g;
-};
+const UP = new THREE.Vector3(0, 1, 0);
 const tilt = (x: number, z: number) => new THREE.Vector3(land(x - 1, z) - land(x + 1, z), 2, land(x, z - 1) - land(x, z + 1)).normalize();
+/** Whether a stretch's ground reaches a spot. */
+const spans = (n: number, x: number, z: number) => (n ? away(REACHES[n - 1].path, x, z) < REACHES[n - 1].paint + 24 : Math.hypot(x, z) < R - 1);
 
-/** The first part of town gives up its ground west of the seam. */
-export function cede(g: THREE.BufferGeometry) {
-  const p = g.getAttribute('position'), i = g.getIndex()!, keep: number[] = [];
-  for (let k = 0; k < i.count; k += 3) {
-    const t = [i.getX(k), i.getX(k + 1), i.getX(k + 2)];
-    if (t.every((v) => p.getX(v) > SEAM - 0.1)) keep.push(...t);
-  }
-  g.setIndex(keep);
+/** The ground under a stretch. One lattice runs through the whole town, so any square of it can be drawn by whichever stretch is about. */
+export interface Floor {
+  geometry: THREE.BufferGeometry;
+  /** Six corners to a square; then who else could draw it, a bit for each, and in the top four who owns it. */
+  squares: Uint32Array;
+  who: Uint16Array;
+  /** Footpaths that stand above the lattice. */
+  raised: number[];
 }
-
-/** Ground for a later section: the same lattice carried on past the seam, and the footpaths that stand above it. */
-export function* sectionGround(s: Section): Job<THREE.BufferGeometry> {
-  const pos: number[] = [], nor: number[] = [], idx: number[] = [], id = new Map<string, number>();
-  const out = s.paint + 24, x0 = Math.min(...s.path.map((p) => p[0])) - out, z0 = Math.min(...s.path.map((p) => p[1])) - out, z1 = Math.max(96, Math.max(...s.path.map((p) => p[1])) + out);
-  const wanted = (x: number, z: number) => away(s.path, x, z) < out || Math.hypot(x, z) < R;
+export function* floor(s: Section): Job<Floor> {
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [], who: number[] = [], raised: number[] = [], id = new Map<number, number>();
+  const out = s.n ? s.paint + 24 : R, line = (v: number) => Math.floor((v + R) / CELL), edge = (k: 0 | 1, sign: 1 | -1) => line(sign * Math.max(...s.path.map((p) => p[k] * sign)) + sign * out);
   const at = (i: number, j: number) => {
-    const k = `${i},${j}`, was = id.get(k);
+    const k = i * 10000 + j, was = id.get(k);
     if (was !== undefined) return was;
     const x = -R + i * CELL, z = -R + j * CELL, v = tilt(x, z);
     id.set(k, pos.length / 3);
@@ -167,17 +189,20 @@ export function* sectionGround(s: Section): Job<THREE.BufferGeometry> {
     nor.push(v.x, v.y, v.z);
     return pos.length / 3 - 1;
   };
-  for (let i = Math.floor((x0 + R) / CELL); i < Math.round((SEAM + R) / CELL); i++) {
+  for (let i = edge(0, -1), i1 = edge(0, 1), j0 = edge(1, -1), j1 = edge(1, 1); i <= i1; i++) {
     yield;
-    for (let j = Math.floor((z0 + R) / CELL); j <= Math.ceil((z1 + R) / CELL); j++) {
+    for (let j = j0; j <= j1; j++) {
       const x = -R + (i + 0.5) * CELL, z = -R + (j + 0.5) * CELL;
-      if (!wanted(x, z)) continue;
+      if (!spans(s.n, x, z)) continue;
       const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
       idx.push(a, c, b, b, c, d);
+      let bits = owner(x, z) << 12;
+      for (let n = 0; n <= REACHES.length; n++) if (spans(n, x, z)) bits |= 1 << n;
+      who.push(bits);
     }
   }
   // Raised footpaths, cut into metre squares so they follow the hill.
-  for (const { p } of s.decks) {
+  for (const { p, level } of s.decks) {
     const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
     for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) for (let z = (yield, Math.floor(Math.min(...zs))); z < Math.max(...zs); z++) {
       let q = p;
@@ -189,38 +214,39 @@ export function* sectionGround(s: Section): Job<THREE.BufferGeometry> {
       const base = pos.length / 3, mx = q.reduce((t, v) => t + v[0], 0) / q.length, mz = q.reduce((t, v) => t + v[1], 0) / q.length;
       for (const [u, v] of q) {
         // Just inside the edge, where the height is the footpath's and not the road's.
-        const iu = u + (mx - u) * 0.02, iv = v + (mz - v) * 0.02, n = tilt(u, v);
+        const iu = u + (mx - u) * 0.02, iv = v + (mz - v) * 0.02, n = level ? UP : tilt(u, v);
         pos.push(u, ground(iu, iv) + 0.02, v);
         nor.push(n.x, n.y, n.z);
       }
       for (const t of THREE.ShapeUtils.triangulateShape(q.map(([u, v]) => new THREE.Vector2(u, v)), [])) {
         const [a, b, c] = t.map((i) => q[i]), up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0;
-        idx.push(base + t[0], base + t[up ? 1 : 2], base + t[up ? 2 : 1]);
+        raised.push(base + t[0], base + t[up ? 1 : 2], base + t[up ? 2 : 1]);
       }
     }
   }
-  return surface(pos, nor, idx);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(idx.length + raised.length), 1).setUsage(THREE.DynamicDrawUsage));
+  return { geometry, squares: Uint32Array.from(idx), who: Uint16Array.from(who), raised };
 }
 
-export function groundGeometry(): THREE.BufferGeometry {
-  const step = CELL, n = Math.ceil((R * 2) / step) + 1;
-  const pos: number[] = [], nor: number[] = [], idx: number[] = [], id = new Int32Array(n * n).fill(-1);
-  for (let j = 0; j < n; j++)
-    for (let i = 0; i < n; i++) {
-      const x = -R + i * step, z = -R + j * step;
-      if (Math.hypot(x, z) > R) continue;
-      id[j * n + i] = pos.length / 3;
-      pos.push(x, ground(x, z), z);
-      const v = new THREE.Vector3(ground(x - 1, z) - ground(x + 1, z), 2, ground(x, z - 1) - ground(x, z + 1)).normalize();
-      nor.push(v.x, v.y, v.z);
+/** Shares the ground out: each square goes to its owner, or while they're away to the first who has it. */
+export function share(floors: Map<number, Floor>) {
+  let about = 0;
+  for (const n of floors.keys()) about |= 1 << n;
+  for (const [n, { geometry, squares, who, raised }] of floors) {
+    const index = geometry.getIndex()!, to = index.array as Uint32Array;
+    let k = 0;
+    for (let i = 0; i < who.length; i++) {
+      const can = who[i] & about, own = 1 << (who[i] >> 12);
+      if ((can & own || can & -can) !== 1 << n) continue;
+      for (let q = 0; q < 6; q++) to[k++] = squares[i * 6 + q];
     }
-  for (let j = 0; j < n - 1; j++)
-    for (let i = 0; i < n - 1; i++) {
-      const a = id[j * n + i], b = id[j * n + i + 1], c = id[(j + 1) * n + i], d = id[(j + 1) * n + i + 1];
-      if (a >= 0 && b >= 0 && c >= 0) idx.push(a, c, b);
-      if (b >= 0 && c >= 0 && d >= 0) idx.push(b, c, d);
-    }
-  return surface(pos, nor, idx);
+    to.set(raised, k);
+    geometry.setDrawRange(0, k + raised.length);
+    index.needsUpdate = true;
+  }
 }
 
 /** Lies a strip on the ground, in short pieces so it follows the slope. */
@@ -254,6 +280,8 @@ export function onto(path: P2[], x: number, z: number): P2 {
   }
   return out;
 }
+/** The nearest point on any of several lines. */
+export const nearest = (lines: P2[][], x: number, z: number): P2 => lines.map((l) => onto(l, x, z)).reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
 /** How far past the edge of the walkable town a point is; 0 or less is inside. */
 export const beyond = (x: number, z: number) => Math.min(...walked.map((s) => away(s.path, x, z) - s.walk));
 /** Brings a point back to the edge of the walkable town. */
@@ -272,7 +300,7 @@ const PAINT = '#f3f0e6', STONE = '#cdbfa4';
 /** Sandstone kerbs, lane paint, the zebra crossing and backyard pools. */
 export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section): Job {
   const first = sec === TOWN;
-  for (const r of first ? TOWN.roads : roads)
+  for (const r of sec.roads)
     for (let i = 0; i < r.p.length; i++) {
       yield;
       const [ax, az] = r.p[i], [bx, bz] = r.p[(i + 1) % r.p.length];
@@ -292,7 +320,7 @@ export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section)
       for (let k = 0; k + 1 < cut.length; k++) {
         const x0 = ax + (bx - ax) * cut[k], z0 = az + (bz - az) * cut[k], x1 = ax + (bx - ax) * cut[k + 1], z1 = az + (bz - az) * cut[k + 1];
         const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, px = -(bz - az) / l, pz = (bx - ax) / l;
-        if (first ? Math.hypot(mx, mz) > 134 : mx > SEAM || away(sec.path, mx, mz) > sec.paint + 8) continue;
+        if (first ? Math.hypot(mx, mz) > 134 : owner(mx, mz) !== sec.n || away(sec.path, mx, mz) > sec.paint + 8) continue;
         const left = !!roadAt(mx + px * 0.4, mz + pz * 0.4), right = !!roadAt(mx - px * 0.4, mz - pz * 0.4);
         if (left === right) continue;
         const s = left ? -1 : 1; // kerb sits on the side that isn't road

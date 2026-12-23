@@ -13,7 +13,7 @@ national address file): x runs east, z runs south, heights are relative to the g
 | Lot boundaries and street numbers (fences, gardens) | NSW property cadastre, same source | CC BY 4.0 |
 | Ground height | 2025 LiDAR 5 m ground model, [Geoscience Australia](https://elevation.fsdf.org.au/) | CC BY 4.0 |
 | Street names, shops | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
-| Buildings beyond the detailed circle | [Overture Maps](https://overturemaps.org/) | ODbL |
+| Buildings beyond the detailed circle, the harbour's edge | [Overture Maps](https://overturemaps.org/) | ODbL |
 | Watch House, 177 Darling Street, old post office | Walking-tour photographs and notes, [Balmain Association](https://balmainassociation.org.au/) | Looked at for reference; nothing copied |
 | House fronts along the filmed streets (below) | The owner's screen recordings of walks through Apple Look Around | Looked at for reference; nothing copied |
 | Age, materials and styles of the terraces | Inner West Council heritage conservation area studies | Looked at for reference |
@@ -37,28 +37,57 @@ fences and street furniture along
 - Ann Street from Darling to Gladstone, with the flats on the south-west corner;
 - Colgate Avenue, both sides, from Darling Street down to the edge of the circle, with the Duncan Street corner;
 - Waterview Street, both sides, from Queens Place to the edge of the circle;
-- Queens Place, with the old post office and the side of 201 Darling Street.
+- Queens Place, with the old post office and the side of 201 Darling Street;
+- Darling Street from Booth Street to the Birchgrove Road roundabout, both sides: Loyalty Square, the Unity Hall
+  Hotel, the shops, the Institute Arcade, the Post Office and Court House, the Town Hall and the Fire Station;
+- Darling Street from St John Street down to the ferry wharf, both sides: number 145, the bowling club, St Mary's,
+  the East Village Hotel, Oddfellows Hall, Thornton Park and the wharf;
+- Colgate Avenue from the edge of the circle to the old Palmolive factory, and Cooper Street.
 
-Sizes of openings and the pattern of the ironwork are still by eye. People, number plates and
+Sizes of openings and the pattern of the ironwork are still by eye. People, number plates, phone numbers and
 temporary banners in the footage were left out on purpose.
 
-**Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else: Waite
-Avenue, Duncan and Fawcett Streets, Curtis Road, Campbell, Jane, Eaton and McDonald Streets, Hoffmans Lane
-(beyond what shows from Darling Street), Darling Street beyond the stretch above, Ann and
-Stephen Streets south of Gladstone, and all the backs. Storeys there were judged from shadows and roof
-steps, then compared with Overture's machine-estimated heights, which are rough.
+**Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else. That is nearly every
+side street, once you're past the houses on its corners, and all the backs. Storeys there were judged from shadows
+and roof steps, then compared with Overture's machine-estimated heights, which are rough.
 
-In the west, these are guesses too: the fronts of 229 to 237, the church tower's street-side details and hall, the
-height of the figs in Gladstone Park, its benches and lamps, and building heights to about half a metre. The church
-tower is drawn as it stands in the latest aerial photograph, cut off flat; older pictures show a spire on it.
+Guesses on the filmed streets themselves, where the footage was blurred, blocked or facing the other way:
 
-## The west
+| Stretch | Guessed |
+| --- | --- |
+| `west/` | The fronts of 229 to 237, the church tower's street-side details and hall, the height of the figs in Gladstone Park, its benches and lamps. The tower is cut off flat, as in the latest aerial photograph; older pictures show a spire. |
+| `townhall/` | The middle of the Town Hall's front, 385 to 387, 392 to 400, 427 to 429, the names on 379 and 382, and the houses in North, King and Jacques Streets and Birchgrove Road |
+| `ewenton/` | Street numbers 138, 140 and 163, and those in Ewenton and Cooper Streets |
+| `church/` | Several fronts near St Mary's, and the shape of 109 |
+| `wharf/` | 43 to 47, mostly hidden by trees; window counts on 16, 18, 22, 24, 36 and 38; the ferry's name, the moored boats, and the park's sign and lamps |
+| `colgate/` | The east end of Walumil Street, and parts of Cooper Street. The jetty at 7A Cooper Street is left out. |
 
-Everything past number 201 is a section of its own in `west/`, fetched when you come within about 110 metres, open the
-map or go up for the bird's eye view. `section.ts` says what a section is made of: tables like those in `town.ts`, plus
-`build` functions for what the tables can't say. `build` runs between frames, so it `yield`s after every few
-milliseconds of work. `street.ts` has the roads, footpaths, signs and cars; `north.ts`, `south.ts`, `church.ts` and
-`park.ts` have what stands beside them.
+Building heights are good to about half a metre.
+
+## Stretches
+
+The first 100 metres around number 200 are `town.ts` and `survey.json`, and are always there first. The rest of the
+street is cut into stretches, each a folder of its own:
+
+| Folder | From | To |
+| --- | --- | --- |
+| `townhall/` | Birchgrove Road roundabout | Rowntree Street |
+| `village/` | Rowntree Street | Mort Street |
+| `loyalty/` | Mort Street | Booth Street, by Loyalty Square |
+| `west/` | Booth Street | number 201, past Gladstone Park and the London Hotel |
+| `colgate/` | Colgate Avenue | the old Palmolive factory, and back by Cooper Street |
+| `ewenton/` | St John Street | past the bowling club and Ewenton Street |
+| `church/` | St Mary's | Union Street |
+| `wharf/` | Union Street | the Balmain East ferry wharf |
+
+- `reaches.ts` has every stretch's line, how far you can wander from it, how wide it's painted, and its claim: the ground
+  it alone draws. Claims meet along kerbs and lot lines, so nothing is drawn twice.
+- `section.ts` says what a stretch is made of: tables like those in `town.ts`, plus `build` functions for what the tables
+  can't say. `build` runs between frames, so it `yield`s after every few milliseconds of work.
+- `stretches.ts` fetches and builds a stretch as you come near, a little each frame, paints it in, and clears it away once
+  it's far behind. The first part of town keeps plain shapes standing in for a neighbour until that neighbour comes.
+- `parade.ts` builds ordinary shops from a short description. Landmarks have files of their own.
+- `harbour.ts` draws the water, from the shoreline in `harbour.json`. The surface is 20.9 metres below number 200.
 
 ## Correcting a house
 
@@ -89,6 +118,8 @@ anything new that stands on the ground.
 node tools/darling-street/dump.mjs > town.json
 python3 tools/darling-street/bake.py town.json overture_buildings.json   # numpy, pillow, shapely
 python3 tools/darling-street/bake.py west overture_buildings.json        # west/survey.json, after the first
+# Every other stretch and harbour.json, after those two. Add names, such as `church wharf`, to do only those.
+python3 tools/darling-street/bake.py rest town.json overture_buildings.json overture_water.json
 ```
 
 Run it again after moving buildings or roads, since fences are clipped against them. The second
