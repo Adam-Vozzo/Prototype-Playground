@@ -87,8 +87,8 @@ const STROKES = [[-0.95, 196, 60, -0.05], [-0.78, 150, 30, 0.06], [-0.3, 128, 74
 const SIZE = 2.38, FEET = at(-4, 25, 0), GLOVE = at(50, 256, 24), STROKE = 4;
 /** `s` carries her right hand from the coin (0) to the breast of the bird (1), `rub` strokes, `turn`, `nod`, `tilt` her head, `lift` the glove. */
 const act = (s: number, rub: number, turn: number, nod: number, tilt: number, lift: number, away = 0): [Pose, Place, V3] => {
-  const place: Place = { at: FEET, scale: SIZE, sex: 'woman' }, g = mixV(GLOVE, at(47, 253, 30), s), glove: V3 = [g[0], g[1] + 5 * lift, g[2]];
-  let p: Pose = { hips: [0, -4, 0], body: [1 - 2 * away, 2 + 7 * s, -1.5 + 2.6 * away], head: [4 + nod, turn, tilt] };
+  const place: Place = { at: FEET, scale: SIZE, sex: 'woman' }, g = mixV(GLOVE, at(47, 253, 30), s), glove: V3 = [g[0] + 6 * away, g[1] + 5 * lift, g[2]];
+  let p: Pose = { hips: [0, -4, 0], body: [1 - 2 * away, 2 + 7 * s, -1.5 + 3.4 * away], head: [4 + nod, turn, tilt] };
   const rest = at(-66, 163.5, -2), over = at(-26, 214, 58), there = at(33, 274, 40), hand = mixV(mixV(rest, over, s), mixV(over, there, s), s);
   p = offer(p, place, 'handR', [hand[0] - 0.5 * rub, hand[1] + rub, hand[2]], { fingers: s < 0.5 ? [lerp(-0.92, 0.3, s * 2), lerp(-0.25, 0.7, s * 2), 0.25] : [lerp(0.3, 0.75, s * 2 - 1), lerp(0.7, 0.62, s * 2 - 1), lerp(0.25, -0.15, s * 2 - 1)], palm: mixV([0, -1, 0.1], [0.5, -0.3, -0.8], s), bend: mixV([-1, -0.2, -0.3], [-0.5, -1, 0.35], s) });
   p = offer(p, place, 'handL', glove, { fingers: [-0.94, -0.12, 0.34], palm: [-0.1, -0.86, -0.5], bend: [0.5, -1, 0.1] });
@@ -234,7 +234,7 @@ export default defineScene({
     for (let n = 0; n <= STROKE; n++) { r.show(`sleeve${n}`, n === step); if (n === step) r.move(`sleeve${n}`, -0.4 * rub, 0.8 * rub, 0); }
     r.move('perch', glove[0] - HELD[0], glove[1] - HELD[1], glove[2] - HELD[2]);
     // It leans into her hand, then throws its wings wide.
-    r.turn('bird', 0, 44 * face, step === STROKE ? 5 + 0.8 * rub : 0); moveFalcon(r, 'falcon', t, { from: 0.5, to: 0.72 });
+    r.turn('bird', 0, 26 * face, step === STROKE ? 5 + 0.8 * rub : 0); moveFalcon(r, 'falcon', t, { from: 0.5, to: 0.72 });
     const [out] = keys(t, [[0, 0], [0.485, 0], [0.505, 0.35], [0.535, 1.15], [0.565, 0.72], [0.6, 1.1], [0.63, 0.8], [0.665, 1], [0.7, 0.4], [0.72, 0], [1, 0]]);
     for (const [q, e] of [['r', 1], ['l', -1]] as const) { const on = out > 0.12; r.show(`falcon.shut${q}`, !on); r.show(`falcon.open${q}`, on); r.show(`falcon.open${q}.arm`, on); r.turn(`falcon.wing${q}`, e * 10 * (1 - out), e * lerp(20, 78, clamp(out)), lerp(112, 48, out)); r.scale(`falcon.wing${q}`, lerp(0.7, 1.08, clamp(out))); }
     r.turn('bell', 0, 0, 9 * wave(t, 4) * (0.3 + lift));
