@@ -250,5 +250,5 @@ export default defineScene({
     r.move('moon', 0, 1.2 * wave(t, 2), 0); r.lamp(0, 1 + 0.3 * wave(time, 2) + bump(t, 0.4, 0.62));
     r.camera(5 * wave(time, 1) + 7 * bump(t, 0.24, 0.72), 2 * wave(time, 1, 0.3), -14 * bump(t, 0.22, 0.76));
   },
-  audio: { root: 'A2', scale: 'minor', space: 0.85, layers: [{ type: 'sea', gain: 0.4, rate: 0.6 }, { type: 'choir', gain: 0.28, tone: 0.4 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'chime', gain: 0.36, at: 0.1 }, { type: 'whoosh', gain: 0.24, at: [0.24, 0.6] }, { type: 'page', gain: 0.2, at: 0.42 }, { type: 'sparkle', gain: 0.2, at: 0.53 }] },
+  audio: { root: 'A2', scale: 'minor', space: 0.85, layers: [{ type: 'sea', gain: 0.4, rate: 0.6 }, { type: 'choir', gain: 0.28, tone: 0.4 }, { type: 'pad', gain: 0.2, tone: 0.3 }, { type: 'stream', gain: 0.16, tone: 0.2 }], events: [{ type: 'chime', gain: 0.36, at: 0.1 }, { type: 'whoosh', gain: 0.24, at: [0.252, 0.562] }, { type: 'page', gain: 0.2, at: 0.42 }, { type: 'sparkle', gain: 0.2, at: 0.53 }] },
 });

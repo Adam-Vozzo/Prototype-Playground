@@ -95,4 +95,6 @@ Be your own harshest critic. The question is never "is it done" but "would someo
 
 ## House rules
 Pure code in models and scenes (they run in a worker): no DOM, no three.js. Compact, readable TypeScript in the style of the files around you, with short comments that say why.
-Everybody on the cards is dressed, in simple draped cloth where the 1909 drawing has them unclothed (Lovers, Devil, Star, Sun, Judgement, World).
+Adults who are bare on the 1909 cards (Lovers, Devil, Star, Judgement, World) are bare here too: no gowns or tunics the drawing doesn't have. They are calm,
+classical figures. Chest and hips are covered by things that belong to the card (long hair, leaves, the scarf, a shroud, a raised knee), from every angle and
+at every moment of the loop, and no intimate detail is modelled or painted. Children (Sun, Judgement) are always fully clothed.

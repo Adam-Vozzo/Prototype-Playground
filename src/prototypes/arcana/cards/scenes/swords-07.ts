@@ -182,5 +182,5 @@ export default defineScene({
     'abcdefgh'.split('').forEach((n, i) => waveFlag(r, n, t, 5 + (i % 3), i * 0.37));
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -6 * stir);
   },
-  audio: { root: 'G3', scale: 'mixolydian', space: 0.25, layers: [{ type: 'breeze', gain: 0.32 }, { type: 'cloth', gain: 0.2 }, { type: 'fire', gain: 0.06 }, { type: 'pad', gain: 0.1, tone: 0.5 }], events: [{ type: 'footstep', gain: 0.24, at: [0.355, 0.415, 0.695] }, { type: 'creak', gain: 0.5, at: 0.43 }, { type: 'swordRing', gain: 0.11, at: 0.46 }, { type: 'laugh', gain: 0.1, at: 0.765 }] },
+  audio: { root: 'G3', scale: 'mixolydian', space: 0.25, layers: [{ type: 'breeze', gain: 0.32 }, { type: 'cloth', gain: 0.2 }, { type: 'fire', gain: 0.06 }, { type: 'pad', gain: 0.1, tone: 0.5 }], events: [{ type: 'footstep', gain: 0.24, at: [0.355, 0.415, 0.695] }, { type: 'creak', gain: 0.6, at: 0.43 }, { type: 'swordRing', gain: 0.11, at: 0.46 }, { type: 'laugh', gain: 0.1, at: 0.765 }] },
 });

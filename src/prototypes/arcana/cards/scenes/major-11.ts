@@ -148,5 +148,5 @@ export default defineScene({
     const n = Math.round((t - RISE - 0.02) * DRAWINGS), stir = n < 0 || n > 20 ? -1 : n < 2 || n > 18 ? 0 : 1 + (n % 6); r.show('veil.cloth', stir < 0); for (let i = 0; i < STIR.length; i++) r.show(`veil${i}`, stir === i);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.18 }, { type: 'bell', gain: 0.3, at: 0.56 }, { type: 'swordRing', gain: 0.26, at: 0.72 }] },
+  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.18 }, { type: 'bell', gain: 0.27, at: 0.56 }, { type: 'swordRing', gain: 0.26, at: 0.694 }] },
 });

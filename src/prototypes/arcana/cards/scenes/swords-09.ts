@@ -140,5 +140,5 @@ export default defineScene({
     SWORDS.forEach((_, i) => { const u = ((time * 1 - 0.05 - i * 0.045) % 1 + 1) % 1 / 0.2; r.show(`s${i}.glint`, u < 1); r.move(`s${i}.glint`, 0, Math.min(1, u) * 176 + 14); });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -16 * bow);
   },
-  audio: { root: 'C2', scale: 'phrygian', space: 0.5, layers: [{ type: 'heartbeat', gain: 0.4, rate: 0.9 }, { type: 'clock', gain: 0.25 }, { type: 'drone', gain: 0.25, tone: 0.2 }, { type: 'night', gain: 0.12 }], events: [{ type: 'sigh', gain: 0.2, at: 0.29 }, { type: 'creak', gain: 0.08, at: 0.7 }, { type: 'swordRing', gain: 0.1, at: 0.06 }] },
+  audio: { root: 'C2', scale: 'phrygian', space: 0.5, layers: [{ type: 'heartbeat', gain: 0.4, rate: 0.9, tone: 1 }, { type: 'clock', gain: 0.8 }, { type: 'drone', gain: 0.45, tone: 0.6 }, { type: 'night', gain: 0.3 }], events: [{ type: 'sigh', gain: 0.3, at: 0.29 }, { type: 'creak', gain: 0.08, at: 0.7 }, { type: 'swordRing', gain: 0.1, at: 0.06 }] },
 });

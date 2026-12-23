@@ -93,8 +93,8 @@ const landing: Make = (sr) =>
   level([0, 1].map(() => {
     const x = buffer(sr, 1.1);
     sine(x, sr, { f: (t) => 46 + 46 * Math.exp(-t / 0.04), amp: pluckEnv(0.004, 0.105), harmonics: [1, 0.36, 0.16] });
-    modes(x, sr, [{ f: 158, a: 0.46, d: 0.18 }, { f: 243, a: 0.4, d: 0.14 }, { f: 391, a: 0.3, d: 0.1 }, { f: 620, a: 0.18, d: 0.07 }], 0.002);
-    mix(x, svf(noise(sr, 0.2, pluckEnv(0.003, 0.03)), sr, 'lp', 1300, 0.7), sr, 0, 1.7);
+    modes(x, sr, [{ f: 158, a: 0.46, d: 0.18 }, { f: 243, a: 0.4, d: 0.14 }, { f: 391, a: 0.7, d: 0.1 }, { f: 620, a: 0.55, d: 0.07 }], 0.002);
+    mix(x, svf(noise(sr, 0.2, pluckEnv(0.003, 0.03)), sr, 'lp', 1300, 0.7), sr, 0, 2.6);
     // Felt under it, foil settling over it.
     for (let n = 0; n < 60; n++) {
       const t = 0.004 + 0.5 * Math.random() ** 2.4;
@@ -457,10 +457,10 @@ export class Sfx implements SfxApi {
     this.play(this.any('lift', 2, lift), this.room, 0, { gain: 0.42, rate: rr(0.96, 1.05) });
   }
   packWhoosh(): void {
-    this.play(this.print('flight', 0, flight), this.room, 0, { gain: 0.5, rate: rr(0.95, 1.05) });
+    this.play(this.print('flight', 0, flight), this.room, 0, { gain: 0.38, rate: rr(0.95, 1.05) });
   }
   packLand(): void {
-    this.play(this.print('landing', 0, landing), this.room, 0, { gain: 0.95, rate: rr(0.98, 1.02) });
+    this.play(this.print('landing', 0, landing), this.room, 0, { gain: 1.25, rate: rr(0.98, 1.02) });
     this.stars([86, 93, 88, 98, 90, 95, 100], 0.09, 0.062, 0.085);
     this.glow(86, 0.05, 0.07);
     this.play(dust(this.kit), this.hall, 0.05, { gain: 0.1, dur: 0.6, offset: rr(0, 4) });
@@ -480,7 +480,7 @@ export class Sfx implements SfxApi {
   }
   cardOut(): void {
     this.sliding.drive(1, 0);
-    this.play(this.any('slip', 2, slip), this.room, 0, { gain: 0.52, rate: rr(0.95, 1.05) });
+    this.play(this.any('slip', 2, slip), this.room, 0, { gain: 0.36, rate: rr(0.95, 1.05) });
     this.glow(93, 0.09, 0.045);
   }
   flip(): void {
@@ -502,10 +502,10 @@ export class Sfx implements SfxApi {
     });
   }
   surface(): void {
-    this.play(this.kit.print('surface', (sr) => plunge(sr, true), true), this.room, 0, { gain: 0.7, lp: 10500 });
-    this.stars([74, 81, 86, 93, 98], 0.75, 0.09, 0.09);
-    this.glow(86, 0.8, 0.14);
-    this.glow(93, 0.95, 0.1);
+    this.play(this.kit.print('surface', (sr) => plunge(sr, true), true), this.room, 0, { gain: 0.42, lp: 10500 });
+    this.stars([74, 81, 86, 93, 98], 0.75, 0.09, 0.065);
+    this.glow(86, 0.8, 0.1);
+    this.glow(93, 0.95, 0.07);
   }
 
   reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit): void {
@@ -528,16 +528,16 @@ export class Sfx implements SfxApi {
   private major(reversed: boolean): void {
     const { kit } = this;
     const t = kit.now;
-    const bowlSrc = this.play(this.print('bowl', 0, bowl), this.hall, 0, { gain: 0.5, rate: reversed ? semis(1) : 1 });
+    const bowlSrc = this.play(this.print('bowl', 0, bowl), this.hall, 0, { gain: 0.38, rate: reversed ? semis(1) : 1 });
     this.bend(bowlSrc, reversed, 0.1, 2.6, 3);
     const { buf, rate } = bellAt(kit, reversed ? D - 4 : D);
-    this.bend(this.play(buf, this.hall, 0.012, { gain: reversed ? 0.2 : 0.26, rate }), reversed, 0.3, 2.8, 2);
-    this.play(drumPrint(kit), this.room, 0, { gain: 0.5, rate: 0.62 });
+    this.bend(this.play(buf, this.hall, 0.012, { gain: reversed ? 0.15 : 0.2, rate }), reversed, 0.3, 2.8, 2);
+    this.play(drumPrint(kit), this.room, 0, { gain: 0.4, rate: 0.62 });
 
     // The choir opens behind it.
     const s = new Scope(kit, t);
     this.scopes.add(s);
-    const g = kit.gain(reversed ? 0.75 : 0.85, this.bus);
+    const g = kit.gain(reversed ? 0.56 : 0.64, this.bus);
     g.connect(kit.gain(0.6, kit.hall));
     s.out.connect(g);
     const mouth = choirMouth(s, reversed ? 0.6 : 1.15);

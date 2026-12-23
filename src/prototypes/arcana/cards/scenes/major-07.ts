@@ -280,5 +280,5 @@ export default defineScene({
     // When the wand goes up, light runs outward over the stars.
     turnSky(r, time, (R) => 0.75 * Math.exp(-(((time - 0.6 - R * 0.0009) / 0.028) ** 2)));
   },
-  audio: { root: 'D3', scale: 'major', space: 0.5, layers: [{ type: 'march', gain: 0.24 }, { type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.2 }], events: [{ type: 'lion', gain: 0.42, at: [0.115, 0.285] }, { type: 'creak', gain: 0.6, at: [0.115, 0.285, 0.475] }, { type: 'sparkle', gain: 0.23, at: 0.59 }, { type: 'trumpet', gain: 0.24, at: 0.6 }, { type: 'thud', gain: 0.24, at: 0.68 }, { type: 'knock', gain: 0.16, at: 0.68 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.5, layers: [{ type: 'march', gain: 0.24 }, { type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.2 }], events: [{ type: 'lion', gain: 0.42, at: [0.115, 0.285] }, { type: 'creak', gain: 0.66, at: [0.115, 0.285, 0.475] }, { type: 'sparkle', gain: 0.23, at: 0.59 }, { type: 'trumpet', gain: 0.24, at: 0.6 }, { type: 'thud', gain: 0.3, at: 0.68 }, { type: 'knock', gain: 0.22, at: 0.68 }] },
 });

@@ -192,5 +192,5 @@ export default defineScene({
     r.move('c0', 14 * wave(time, 1), 0); r.move('c1', 18 * wave(time, 1, 0.3), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'crowd', gain: 0.3 }, { type: 'birdsong', gain: 0.2 }, { type: 'breeze', gain: 0.2 }, { type: 'harp', gain: 0.25 }], events: [{ type: 'bell', gain: 0.25, at: [0.05, 0.55] }, { type: 'laugh', gain: 0.3, at: MEET.map((m) => m + 0.02) }, { type: 'sparkle', gain: 0.25, at: MEET }, { type: 'laugh', gain: 0.42, every: 13 }] },
+  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'crowd', gain: 0.3 }, { type: 'birdsong', gain: 0.2 }, { type: 'breeze', gain: 0.2 }, { type: 'harp', gain: 0.25 }], events: [{ type: 'bell', gain: 0.2, at: [0.05, 0.55] }, { type: 'laugh', gain: 0.3, at: MEET.map((m) => m + 0.02) }, { type: 'sparkle', gain: 0.25, at: MEET }, { type: 'laugh', gain: 0.42, every: 13 }] },
 });

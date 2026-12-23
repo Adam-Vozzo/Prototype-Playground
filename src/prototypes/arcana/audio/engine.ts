@@ -66,7 +66,7 @@ export class Engine {
   private startCosmos(): Scope {
     const { kit } = this;
     const s = new Scope(kit, kit.now);
-    s.out.gain.value = 0.22;
+    s.out.gain.value = 0.36;
     s.out.connect(this.cosmosBus.node);
     const key = new Key('D3', 'lydian');
     // The hush under a dome.
