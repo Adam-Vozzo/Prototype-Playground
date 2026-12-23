@@ -225,6 +225,16 @@ export class Skin {
       nrm[b] += x; nrm[b + 1] += y; nrm[b + 2] += z;
       nrm[c] += x; nrm[c + 1] += y; nrm[c + 2] += z;
     }
+    // where an ear meets the head it's shaded as the head, so the join doesn't show
+    const { foot, footWeights: fw } = this.data;
+    for (let i = 0; i < foot.length; i += 4) {
+      const e = foot[i] * 3, k = fw[i] / 255, own = (1 - k) / (Math.hypot(nrm[e], nrm[e + 1], nrm[e + 2]) || 1);
+      for (let c = 0; c < 3; c++) nrm[e + c] *= own;
+      for (let j = 1; j < 4; j++) {
+        const h = foot[i + j] * 3, w = (k * fw[i + j]) / 255 / (Math.hypot(nrm[h], nrm[h + 1], nrm[h + 2]) || 1);
+        for (let c = 0; c < 3; c++) nrm[e + c] += nrm[h + c] * w;
+      }
+    }
   }
 
   private upload() {

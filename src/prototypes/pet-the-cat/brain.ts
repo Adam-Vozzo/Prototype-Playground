@@ -5,7 +5,7 @@
 import { Vector3 } from 'three';
 import type { Body, PoseName } from './body';
 import type { Breed } from './breeds';
-import { LEG, LEGS, POS, POSE_SIZE, TAIL, type Extra, type Pose } from './rig';
+import { LEG, LEGS, POS, POSE_SIZE, ROT, TAIL, type Extra, type Pose } from './rig.ts';
 import type { Hit } from './skin';
 
 export type Zone = 'chin' | 'cheek' | 'ear' | 'forehead' | 'nose' | 'neck' | 'back' | 'rump' | 'flank' | 'chest' | 'belly' | 'paw' | 'leg' | 'tail';
@@ -52,6 +52,18 @@ const pick = <T>(o: [T, number][]) => {
   return o[0][0];
 };
 
+/** Moves the way a muscle does rather than a servo: it eases off, eases in, and never snaps back. */
+class Spring {
+  x = 0;
+  private v = 0;
+  to(goal: number, quick: number, dt: number) {
+    const d = this.x - goal, e = Math.exp(-quick * dt), t = (this.v + quick * d) * dt;
+    this.x = goal + (d + t) * e;
+    this.v = (this.v - quick * t) * e;
+    return this.x;
+  }
+}
+
 export class Brain {
   readonly extra = { ears: [0, 0, 0, 0, 0, 0], tail: 1, turn: new Float32Array(21) } satisfies Extra;
   readonly pose: Pose = new Float32Array(POSE_SIZE);
@@ -62,8 +74,6 @@ export class Brain {
   pupil = 0.45;
   jaw = 0;
   breath = 0;
-  /** −1…1, in with + and out with −. */
-  breathing = 0;
   rate = 0.42;
 
   joy = 0;
@@ -71,7 +81,15 @@ export class Brain {
   purr = 0;
   zone: Zone | null = null;
   /** Seconds since anyone last touched it. */
-  alone = 0;
+  alone = 99;
+  /**
+   * Strokes come one after another with the finger lifting in between. To a cat that's one long
+   * fuss, not a string of surprises, so the hand stays with it for a moment after it leaves.
+   */
+  private hand = 0;
+  /** Seconds this fuss has been going on, lifted fingers and all. */
+  private fuss = 0;
+  private felt: Zone | null = null;
 
   say?: (v: Voice, seconds: number) => void;
 
@@ -86,8 +104,10 @@ export class Brain {
   private glance = new Vector3(0, 30, 120);
   private glanceUntil = 0;
   private atCamera = true;
-  private yaw = 0;
-  private pitch = 0;
+  private yaw = new Spring();
+  private pitch = new Spring();
+  private leaning = Array.from({ length: 6 }, () => new Spring());
+  private guard = [0, 0]; // each eye, closing as fingers come near
   private lean = new Float32Array(6); // head pitch, yaw, roll; neck roll; body arch; rump lift
   private side = 0;
   private ears = [0, 0]; // −1 pinned back … 1 pricked
@@ -106,12 +126,18 @@ export class Brain {
   private stood = 0;
   private headAt = new Vector3(0, 30, 12);
 
-  constructor(private body: Body) {}
+  private body: Body;
+
+  constructor(body: Body) {
+    this.body = body;
+  }
 
   /** A different cat walks in. */
   become(b: Breed) {
     this.breed = b;
-    this.joy = this.anger = this.purr = this.petted = 0;
+    this.joy = this.anger = this.purr = this.petted = this.hand = this.fuss = 0;
+    this.alone = 99;
+    this.felt = null;
     this.nextThought = 12 + Math.random() * 8;
     this.nextVoice = 9 + Math.random() * 10;
     this.voice = null;
@@ -120,10 +146,11 @@ export class Brain {
   /** A quick tap rather than a stroke. */
   pat(zone: Zone) {
     const like = LIKE[zone];
-    this.startle = Math.min(1, this.startle + (HEAD_ZONES.has(zone) ? 0.55 : 0.3));
+    // the first tap is a surprise; the ones after it aren't
+    this.startle = Math.min(1, this.startle + (HEAD_ZONES.has(zone) ? 0.5 : 0.3) * (1 - 0.8 * ss(0, 2.5, this.fuss)));
     this.joy = clamp(this.joy + like * 0.07, 0, 1);
     if (like < 0) this.anger = clamp(this.anger - (like * 0.22) / this.breed.mood.patience, 0, 1.2);
-    if (zone === 'rump') this.lean[5] = Math.min(1, this.lean[5] + 0.45);
+    if (zone === 'rump') this.leaning[5].x = Math.min(1, this.leaning[5].x + 0.3);
     if (HEAD_ZONES.has(zone)) this.blink(0.22);
     this.earTwitch[this.side > 0 ? 0 : 1] = 1;
   }
@@ -161,6 +188,13 @@ export class Brain {
     const near = (a: number, b: number, rate: number) => a + (b - a) * (1 - Math.exp(-dt * rate));
     const stand = body.mix.stand, lying = body.mix.side, low = body.mix.loaf + body.mix.sphinx + lying;
 
+    // ---- the hand
+    const newcomer = !!touch && !this.fuss;
+    if (touch) { this.fuss += dt; this.felt = zone ?? this.felt; }
+    else if (this.alone > 2.6) { this.fuss = 0; this.felt = null; }
+    this.hand = touch ? near(this.hand, 1, 4) : near(this.hand, this.alone < 1.1 ? 0.8 : 0, 1.8);
+    const { hand, felt } = this;
+
     // ---- feelings
     let likes = 0;
     if (touch && zone) {
@@ -184,7 +218,10 @@ export class Brain {
       this.petted = Math.max(0, this.petted - dt * 0.4);
       this.liked = near(this.liked, 0, 2);
     }
-    this.purr = near(this.purr, body.walking ? 0 : ss(0.16, 0.5, this.joy) * (1 - ss(0.2, 0.5, this.anger)), 1.2);
+    // a purr builds slowly, carries on for a few seconds after the last stroke, then dies away
+    const purr = body.walking ? 0 : ss(0.16, 0.5, this.joy) * (1 - ss(0.2, 0.5, this.anger)) * (1 - ss(1.5, 5.5, this.alone));
+    this.purr = near(this.purr, purr, purr > this.purr ? 0.7 : body.walking ? 2 : 1.1);
+    if (!purr && this.purr < 0.01) this.purr = 0;
     this.startle = Math.max(0, this.startle - dt * 2.6);
     if (!body.walking) this.decide(dt, zone);
 
@@ -192,56 +229,62 @@ export class Brain {
     this.rate = near(this.rate, 0.34 + this.anger * 0.5 + (body.walking ? 0.5 : 0) + this.startle * 0.3, 0.8);
     this.phase += dt * this.rate;
     const p = this.phase % 1; // in for 45% of the cycle, out for the rest
-    this.breathing = p < 0.45 ? Math.sin((p / 0.45) * Math.PI) : -Math.sin(((p - 0.45) / 0.55) * Math.PI);
     const full = p < 0.45 ? ss(0, 0.45, p) : 1 - ss(0.45, 1, p);
     this.breath = full * 0.34;
 
     // ---- reactions to the hand, in the cat's own frame
     const want = [0, 0, 0, 0, 0, 0];
     const joy = ss(0.05, 0.4, this.joy) * (1 - ss(0.25, 0.6, this.anger));
-    if (touch && zone) {
-      const h = touch.hit, dx = h.x - this.headAt.x, s = Math.sign(dx || 1);
-      this.side = near(this.side, s, 6);
-      const k = 0.35 + 0.65 * joy, on = ss(0, 0.35, touch.held) * k, S = this.side;
+    if (touch) this.side = near(this.side, clamp((touch.hit.x - this.headAt.x) / 1.4, -1, 1), 2.6);
+    if (felt) {
+      const zone = felt, on = hand * ss(0, 0.5, this.fuss) * (0.35 + 0.65 * joy), S = this.side;
+      if (touch) this.along = near(this.along, touch.hit.rz, 5);
       if (zone === 'chin') { want[0] = -24 * on; want[2] = 5 * S * on; }
       else if (zone === 'cheek') { want[0] = -5 * on; want[1] = -9 * S * on; want[2] = 17 * S * on; want[3] = -8 * S * on; }
       else if (zone === 'ear') { want[0] = 5 * on; want[2] = 14 * S * on; want[3] = -6 * S * on; }
       else if (zone === 'forehead') { want[0] = -11 * on; want[3] = -2 * S * on; }
       else if (zone === 'nose') { want[0] = 8 * on; want[1] = -6 * S * on; }
       else if (zone === 'neck') { want[0] = -6 * on; want[3] = -5 * S * on; want[4] = 0.3 * on; }
-      else if (zone === 'back' || zone === 'flank') { want[4] = (zone === 'back' ? 1 : 0.4) * on * ss(10, -6, h.rz); want[5] = on * ss(-1, -10, h.rz) * 0.7; want[0] = -5 * on; }
+      else if (zone === 'back' || zone === 'flank') { want[4] = (zone === 'back' ? 1 : 0.4) * on * ss(10, -6, this.along); want[5] = on * ss(-1, -10, this.along) * 0.7; want[0] = -5 * on; }
       else if (zone === 'rump') { want[5] = on; want[0] = -8 * on; }
     }
     const melt = calm ? 0.7 : 1;
-    for (let i = 0; i < 6; i++) lean[i] = near(lean[i], want[i] * melt, i < 4 ? 5 : 4);
+    for (let i = 0; i < 6; i++) lean[i] = this.leaning[i].to(want[i] * melt, i < 4 ? 4.6 : 4, dt);
 
     // ---- where it's looking
-    this.nextLook(eye, pointer, touch);
+    this.nextLook(eye, pointer, touch, newcomer);
     const g = this.glance;
     this.look.x = near(this.look.x, g.x, 14);
     this.look.y = near(this.look.y, g.y, 14);
     this.look.z = near(this.look.z, g.z, 14);
     const lx = g.x - this.headAt.x, ly = g.y - this.headAt.y, lz = g.z - this.headAt.z;
-    const bliss = ss(0.35, 0.75, this.joy) * (touch ? 1 : 0.4) * (1 - this.anger);
-    let yaw = clamp((Math.atan2(lx, lz) * 180) / Math.PI, -72, 72), pitch = clamp((-Math.atan2(ly, Math.hypot(lx, lz)) * 180) / Math.PI, -34, 30);
-    if (Math.abs(Math.atan2(lx, lz)) > 2.4) yaw = 0; // can't look straight behind
-    const heed = (1 - bliss * 0.75) * (1 - lying * 0.72) * (body.walking ? 0.55 : 1);
-    this.yaw = near(this.yaw, yaw * heed, body.walking ? 3 : 4.2);
-    this.pitch = near(this.pitch, pitch * heed * 0.8, 4.2);
+    const bliss = ss(0.35, 0.75, this.joy) * (0.4 + 0.6 * hand) * (1 - this.anger);
+    const behind = Math.abs(Math.atan2(lx, lz)); // can't look straight behind
+    const over = this.regarding > 0 ? 92 : 72; // though for a look back over the shoulder it'll make an effort
+    const yaw = clamp((Math.atan2(lx, lz) * 180) / Math.PI, -over, over) * (over > 72 ? 1 : 1 - ss(1.95, 2.5, behind)), pitch = clamp((-Math.atan2(ly, Math.hypot(lx, lz)) * 180) / Math.PI, -34, 30);
+    // while it's being stroked it can't be bothered to look round at every little thing
+    const heed = (1 - bliss * 0.75) * (1 - lying * 0.72) * (1 - hand * 0.35) * (body.walking ? (this.regarding > 0 ? 1 : 0.3) : 1);
+    this.regarding = Math.max(0, this.regarding - dt);
+    const quick = this.startle > 0.4 || this.anger > 0.5 ? 8 : body.walking ? (this.regarding > 0 ? 4.5 : 2.8) : 4.4 - 1.6 * Math.max(bliss, hand * 0.6);
+    this.yaw.to(yaw * heed, quick, dt);
+    this.pitch.to(pitch * heed * 0.8, quick, dt);
     const drift = (f: number, o: number) => Math.sin(this.time * f + o) * Math.sin(this.time * f * 0.37 + o * 2);
 
     const T = extra.turn;
     const { chest, hip } = body.bend, D = 180 / Math.PI, cb = clamp(chest * D, -58, 58), hb = clamp(hip * D, -50, 50);
     const arch = lean[4], lift = lean[5] * stand;
     const put = (i: number, p: number, y: number, r: number) => { T[i * 3] = p; T[i * 3 + 1] = y; T[i * 3 + 2] = r; };
-    const headPitch = this.pitch + lean[0] + this.startle * 9 + drift(0.7, 1) * 1.6, headYaw = this.yaw + lean[1] + drift(0.5, 4) * 2.4, headRoll = lean[2] + drift(0.4, 2) * 1.6;
-    put(0, -5 * arch * stand + 9 * lift, hb * 0.55, 0);
-    put(1, -2 * arch, -hb * 0.3 + cb * 0.1, -lean[3] * 0.15);
-    put(2, 5 * arch * stand - 6 * lift, -hb * 0.25 + cb * 0.25, -lean[3] * 0.15);
-    put(3, 3 * arch * stand - 3 * lift, cb * 0.3, lean[3] * 0.2);
-    put(4, headPitch * 0.22, headYaw * 0.26 + cb * 0.2, lean[3] * 0.6 + headRoll * 0.1);
-    put(5, headPitch * 0.28, headYaw * 0.30, lean[3] * 0.5 + headRoll * 0.25);
-    put(6, headPitch * 0.50, headYaw * 0.44, headRoll * 0.65);
+    // on the move the head rides low, level and still while everything behind it sways
+    this.stroll = near(this.stroll, body.walking ? ss(4, 40, body.speed) : 0, 3);
+    const w = this.stroll, sc = body.sway.chest * D, sh = body.sway.hip * D, tilt = (body.pose[ROT + 2] - body.lib.stand[ROT + 2]) * stand;
+    const headPitch = this.pitch.x + lean[0] + this.startle * 7 + drift(0.7, 1) * 1.6 - 3 * w, headYaw = this.yaw.x + lean[1] + drift(0.5, 4) * 2.4 - sc * 0.75, headRoll = lean[2] + drift(0.4, 2) * 1.6 - tilt;
+    put(0, -5 * arch * stand + 9 * lift, hb * 0.55 + sh * 0.6, 0);
+    put(1, -2 * arch, -hb * 0.3 + cb * 0.1 - sh * 0.35, -lean[3] * 0.15);
+    put(2, 5 * arch * stand - 6 * lift, -hb * 0.25 + cb * 0.25 - sh * 0.25 + sc * 0.35, -lean[3] * 0.15 - tilt * 0.5);
+    put(3, 3 * arch * stand - 3 * lift, cb * 0.3 + sc * 0.4, lean[3] * 0.2 - tilt * 0.6);
+    put(4, headPitch * 0.22 + 13 * w, headYaw * 0.26 + cb * 0.2, lean[3] * 0.6 + headRoll * 0.1);
+    put(5, headPitch * 0.28 + 6 * w, headYaw * 0.30, lean[3] * 0.5 + headRoll * 0.25);
+    put(6, headPitch * 0.50 - 17 * w, headYaw * 0.44, headRoll * 0.65);
 
     // ---- legs, hips and tail, on top of the body's own pose
     const P = this.pose;
@@ -264,12 +307,12 @@ export class Brain {
     }
     const cross = ss(0.25, 0.8, this.anger);
     this.flick = Math.max(0, this.flick - dt * 1.5);
-    this.tailUp = near(this.tailUp, body.walking ? (this.leaving ? 0.12 : 0.9) : Math.max(lift * 0.9, joy * stand * 0.7), 2.5);
-    this.tailPhase += dt * (1.3 + cross * 7 + (body.walking ? 2.5 : 0));
+    this.tailUp = near(this.tailUp, body.walking ? (this.leaving ? 0.62 : 0.86) : Math.max(lift * 0.9, joy * stand * 0.7), 2.5);
+    this.tailPhase += dt * (1.3 + cross * 7 + w * 0.7);
     for (let i = 0; i < 9; i++) {
       const o = TAIL + i * 3, tip = (i / 8) ** 1.5;
       const wave = Math.sin(this.tailPhase - i * 0.55);
-      P[o + 1] += wave * (1.1 + cross * 9) * stand * (0.3 + tip) + (1 - stand) * tip * (wave * (1.5 + cross * 15) + this.flick * 26 * Math.sin(this.time * 11 - i * 0.7));
+      P[o + 1] += wave * (1.1 + cross * 9 + w * 2.2) * stand * (0.3 + tip) - (sh * 0.5 * stand) / (1 + i) + (1 - stand) * tip * (wave * (1.5 + cross * 15) + this.flick * 26 * Math.sin(this.time * 11 - i * 0.7));
       P[o] += this.tailUp * stand * [74, 24, 6, -4, -9, -13, -16, -18, -18][i] + (1 - stand) * tip * (this.flick * 9 + cross * 5 * Math.max(0, wave));
     }
 
@@ -285,8 +328,8 @@ export class Brain {
     for (const e of [0, 1]) {
       const s = e ? -1 : 1;
       const touched = zone === 'ear' && Math.sign(this.side || 1) === s && touch ? 1 : 0;
-      const goal = -ss(0.2, 0.75, this.anger) - 0.35 * joy * (touch ? 1 : 0.5) - (zone === 'forehead' && touch ? 0.35 : 0) + (1 - joy) * 0.25;
-      this.ears[e] = near(this.ears[e], clamp(goal - touched * 0.25, -1, 1), 5);
+      const goal = -ss(0.2, 0.75, this.anger) - 0.35 * joy * (0.5 + 0.5 * hand) - (felt === 'forehead' ? 0.35 * hand : 0) + (1 - joy) * 0.25;
+      this.ears[e] = near(this.ears[e], clamp(goal - touched * 0.25, -1, 1), 3.5);
       this.earTwitch[e] = Math.max(0, this.earTwitch[e] - dt * 4.5);
       if (touched && touch!.speed > 3 && Math.random() < dt * 1.6) this.earTwitch[e] = 1;
       const back = Math.max(0, -this.ears[e]), up = Math.max(0, this.ears[e]), tw = Math.sin(this.earTwitch[e] * 14) * this.earTwitch[e];
@@ -312,15 +355,18 @@ export class Brain {
     }
     const shut = this.voice?.kind === 'yawn' ? ss(0.15, 0.4, this.voice.t / this.voice.len) * (1 - ss(0.8, 1, this.voice.t / this.voice.len)) : 0;
     const relaxed = 0.10 + 0.22 * low * (1 - Math.min(1, this.startle * 2));
-    const pleasure = bliss * (HEAD_ZONES.has(zone ?? 'back') && touch ? 0.96 : 0.62);
-    this.squint = near(this.squint, clamp(Math.max(relaxed + pleasure, zone === 'nose' ? 0.7 : 0) - cross * 0.25 - this.startle * 0.2, 0, 1), 3.2);
+    const pleasure = bliss * (0.62 + (felt && HEAD_ZONES.has(felt) ? 0.34 * hand : 0));
+    this.squint = near(this.squint, clamp(Math.max(relaxed + pleasure, felt === 'nose' ? 0.7 * hand : 0) - cross * 0.25 - this.startle * 0.2, 0, 1), 3.2);
     this.blinkL = this.blinkR = Math.max(lid, this.squint, shut);
-    // an eye closes when fingers come close to it
+    // an eye closes when fingers come close to it, and takes its time opening again
+    const shy = [0, 0];
     if (touch && zone && (zone === 'cheek' || zone === 'forehead')) {
       const hx = touch.hit.rx, hy = touch.hit.ry - 29.2, d = Math.hypot(Math.abs(hx) - 1.9, hy);
-      const c = ss(2.6, 1.2, d);
-      if (hx > 0) this.blinkL = Math.max(this.blinkL, c); else this.blinkR = Math.max(this.blinkR, c);
+      shy[hx > 0 ? 0 : 1] = ss(2.6, 1.2, d);
     }
+    for (const e of [0, 1]) this.guard[e] = near(this.guard[e], shy[e], shy[e] > this.guard[e] ? 16 : 2.4);
+    this.blinkL = Math.max(this.blinkL, this.guard[0]);
+    this.blinkR = Math.max(this.blinkR, this.guard[1]);
     this.pupil = near(this.pupil, clamp(0.40 + cross * 0.45 + this.startle * 0.4 + this.joy * 0.12 + drift(0.23, 7) * 0.06, 0.2, 1), 3);
 
     // ---- voice
@@ -340,31 +386,42 @@ export class Brain {
     if (jaw > 0.9) T[18] -= (jaw - 0.9) * 26; // the head tips back into a yawn
   }
   private withdraw = 0;
+  private stroll = 0;
+  private along = 0;
+  private regarding = 0;
   leaving = false;
+
+  /** Spare whoever's watching a look, for a moment. */
+  regard(seconds: number) {
+    this.regarding = seconds;
+    this.atCamera = true;
+    this.glanceUntil = this.time + seconds;
+  }
 
   /** Where the head was last frame, so looking and leaning start from the right place. */
   head(x: number, y: number, z: number) {
     this.headAt.set(x, y, z);
   }
 
-  private nextLook(eye: Vector3, pointer: Vector3 | null, touch: Touch | null) {
-    const wary = this.anger > 0.35 || this.startle > 0.4;
-    if (touch && (wary || touch.held < 0.5) && !HEAD_ZONES.has(this.zone ?? 'chin')) {
+  private nextLook(eye: Vector3, pointer: Vector3 | null, touch: Touch | null, newcomer: boolean) {
+    // it turns to see whose hand it is once, not at every stroke; after that only if it minds
+    const wary = this.anger > 0.4 && this.time > this.glanceUntil;
+    if (touch && (newcomer || wary) && !HEAD_ZONES.has(this.zone ?? 'chin')) {
       this.glance.set(touch.hit.x + touch.hit.nx * 6, touch.hit.y + touch.hit.ny * 6, touch.hit.z + touch.hit.nz * 6);
       this.atCamera = false;
-      this.glanceUntil = this.time + 0.4;
+      this.glanceUntil = this.time + 1.1 + Math.random() * 0.6;
       return;
     }
     if (this.time > this.glanceUntil) {
-      this.glanceUntil = this.time + 1.6 + Math.random() * 4.5;
+      this.glanceUntil = this.time + (this.fuss ? 4 : 1.8) + Math.random() * 4.5;
       this.atCamera = Math.random() < (this.joy > 0.25 ? 0.8 : 0.58);
       if (!this.atCamera) {
         const a = (Math.random() - 0.5) * 2.1, up = Math.random();
         this.glance.set(Math.sin(a) * 160, up < 0.35 ? 2 : 25 + up * 45, Math.cos(a) * 160);
       }
-      if (Math.random() < 0.3) this.earTwitch[Math.random() < 0.5 ? 0 : 1] = 0.8;
+      if (!this.fuss && Math.random() < 0.3) this.earTwitch[Math.random() < 0.5 ? 0 : 1] = 0.8;
     }
-    if (pointer && !touch) this.glance.copy(pointer);
+    if (pointer && !this.fuss) this.glance.copy(pointer);
     else if (this.atCamera) this.glance.copy(eye);
   }
 

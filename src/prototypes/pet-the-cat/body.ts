@@ -85,13 +85,16 @@ export class Body {
   readonly mix: Record<PoseName, number> = { stand: 0, sit: 1, loaf: 0, sphinx: 0, side: 0 };
   /** Spine bend while turning: hips, chest (radians). */
   bend = { hip: 0, chest: 0 };
+  /** The slow swing of hips against shoulders with every stride (radians). */
+  sway = { hip: 0, chest: 0 };
   speed = 0;
   /** Cycles through one stride. */
   phase = 0;
   /** Called as each paw lands. */
   onStep?: (speed: number) => void;
 
-  private lib: Record<PoseName, Pose>;
+  /** The resting poses themselves. */
+  readonly lib: Record<PoseName, Pose>;
   private from: Pose = new Float32Array(POSE_SIZE);
   private fromMix: Record<PoseName, number> = { ...this.mix };
   private queue: PoseName[] = [];
@@ -99,6 +102,7 @@ export class Body {
   private dur = 1;
   private to: PoseName = 'sit';
   private walk: { path: Path; s: number; cruise: number; stop: boolean; done?: () => void } | null = null;
+  private hold = 0;
   private feet = [0, 1, 2, 3].map(() => ({ x: 0, z: 0, fx: 0, fz: 0, swing: false }));
 
   constructor(data: CatData) {
@@ -155,6 +159,7 @@ export class Body {
   follow(path: Path, cruise: number, stop: boolean, done?: () => void) {
     this.walk = { path, s: 0, cruise, stop, done };
     this.phase = 0;
+    this.hold = 0;
     this.queue = [];
     this.t = 1;
     this.to = 'stand';
@@ -167,13 +172,17 @@ export class Body {
       f.swing = false;
     });
   }
+  /** Stop for a moment part-way, one paw still raised if that's how it falls. */
+  pause(seconds: number) {
+    this.hold = seconds;
+  }
   /** Drop the cat somewhere out of sight, standing. */
   place(x: number, z: number, heading: number) {
     this.set('stand');
     this.x = x;
     this.z = z;
     this.heading = heading;
-    this.bend.hip = this.bend.chest = this.speed = 0;
+    this.bend.hip = this.bend.chest = this.sway.hip = this.sway.chest = this.speed = 0;
   }
   get travelled() {
     return this.walk ? this.walk.s / this.walk.path.length : 1;
@@ -183,8 +192,7 @@ export class Body {
     if (this.walk) return this.stride(dt);
     this.speed = 0;
     const ease = 1 - Math.exp(-dt * 7);
-    this.bend.hip -= this.bend.hip * ease;
-    this.bend.chest -= this.bend.chest * ease;
+    for (const b of [this.bend, this.sway]) { b.hip -= b.hip * ease; b.chest -= b.chest * ease; }
     if (this.t >= 1) return;
     this.t = Math.min(1, this.t + dt / this.dur);
     const { t, from, pose } = this, goal = this.lib[this.to], k = smooth(t);
@@ -205,14 +213,19 @@ export class Body {
   private stride(dt: number) {
     const w = this.walk!, { path, stop } = w, { size, pose, feet } = this, stand = this.lib.stand;
     const left = path.length - w.s;
-    const want = stop ? Math.min(w.cruise, Math.sqrt(2 * 95 * Math.max(0, left)) + 4) : w.cruise;
-    this.speed += Math.max(-420 * dt, Math.min(170 * dt, want - this.speed));
+    // nothing sudden: a cat in no hurry eases into its walk and eases out of it
+    const hurry = Math.max(0, w.cruise - 85);
+    let want = stop ? Math.min(w.cruise, Math.sqrt(2 * (34 + hurry) * Math.max(0, left)) + 5) : w.cruise;
+    if (this.hold > 0) { this.hold -= dt; want = 0; }
+    this.speed += Math.max(-(90 + hurry * 4) * dt, Math.min((58 + hurry * 2) * dt, want - this.speed));
     const ds = Math.min(this.speed * dt, left);
     w.s += ds;
-    const run = smooth((this.speed / size - 75) / 70);
+    const run = smooth((this.speed / size - 88) / 60);
     const bolt = Math.max(0, this.speed / size - 145);
-    const cycle = (lerp(24, 44, run) + bolt * 0.26) * size * lerp(0.62, 1, Math.min(1, this.speed / 45));
-    const duty = lerp(0.66, 0.46, run) - Math.min(0.1, bolt * 0.0012);
+    // long, slow strides: the faster ones come from reaching further, not from scurrying (and the
+    // first few are short, because every paw starts out under the body)
+    const cycle = (lerp(34, 48, run) + bolt * 0.2) * size * Math.min(lerp(0.6, 1, smooth(this.speed / 55)), lerp(0.4, 1, smooth(w.s / 50)));
+    const duty = lerp(0.65, 0.46, run) - Math.min(0.1, bolt * 0.0012);
     const was = this.phase;
     this.phase += ds / cycle;
 
@@ -228,15 +241,20 @@ export class Body {
     for (let i = 0; i < LEGS; i++) pose[i] = lerp(pose[i], stand[i], k);
     for (const n of POSES) this.mix[n] = lerp(this.mix[n], n === 'stand' ? 1 : 0, k);
     const beat = this.phase * Math.PI * 2;
-    pose[POS + 1] = lerp(pose[POS + 1], stand[POS + 1] - 0.5 - run * 0.8 + Math.cos(beat * 2) * lerp(0.25, 0.75, run), k);
-    pose[ROT + 2] = Math.sin(beat) * lerp(2.2, 1.2, run);
-    pose[ROT] = Math.cos(beat * 2 + 0.6) * lerp(0.6, 1.8, run);
+    const go = smooth(this.speed / 40), over = Math.cos(beat - 2.0) * go; // +1 when the weight is over the left hind leg
+    pose[POS + 1] = lerp(pose[POS + 1], stand[POS + 1] - lerp(1.7, 1.9, run) * go + Math.cos(beat * 2) * lerp(0.2, 0.75, run) * go, k);
+    pose[POS] = stand[POS] + over * lerp(0.75, 0.2, run);
+    pose[ROT + 2] = over * lerp(3.0, 1.2, run);
+    pose[ROT] = Math.cos(beat * 2 + 0.6) * lerp(0.5, 1.8, run) * go;
+    this.sway.hip = -Math.cos(beat) * lerp(0.12, 0.04, run) * go;
+    this.sway.chest = -Math.cos(beat - Math.PI / 2) * lerp(0.085, 0.03, run) * go;
 
     for (let i = 0; i < 4; i++) {
       const f = feet[i], o = LEGS + i * LEG, front = i < 2;
       const off = lerp(WALK[i], TROT[i], run);
       const ph = frac(this.phase - off), swing = ph > duty;
-      const hx = stand[o] * lerp(0.86, 0.72, run), hz = stand[o + 2] - (front ? CHEST : HIP);
+      const hx = stand[o] * lerp(0.46, 0.6, run), // a cat sets its paws down almost in one line
+        hz = stand[o + 2] - (front ? CHEST + lerp(2.5, 2.2, run) * go : HIP);
       let y = stand[o + 1], u = 0;
       if (swing) {
         u = (ph - duty) / (1 - duty);
@@ -246,9 +264,12 @@ export class Body {
         const p = path.at(Math.min(w.s + ahead, stop ? path.length : 1e9) - (front ? 0 : REACH * size));
         const tx = p.x + (Math.cos(p.a) * hx + Math.sin(p.a) * hz) * size, tz = p.z + (-Math.sin(p.a) * hx + Math.cos(p.a) * hz) * size;
         const e = smooth(u);
-        f.x = lerp(f.fx, tx, e);
-        f.z = lerp(f.fz, tz, e);
-        y += Math.sin(Math.PI * Math.min(1, u * 1.08)) * lerp(front ? 2.6 : 2.0, front ? 4.6 : 3.8, run);
+        // …so the moving leg swings out a little to pass the standing one
+        const out = Math.sin(Math.PI * u) * Math.sin(Math.PI * u) * lerp(1.5, 0.4, run) * size * (i % 2 ? -1 : 1);
+        f.x = lerp(f.fx, tx, e) + Math.cos(a) * out;
+        f.z = lerp(f.fz, tz, e) - Math.sin(a) * out;
+        // picked up early, carried low, and set down softly
+        y += Math.sin(Math.PI * Math.min(1, u * 1.04) ** lerp(0.72, 0.95, run)) * lerp(front ? 2.5 : 1.7, front ? 4.6 : 3.8, run);
       } else if (f.swing) {
         f.swing = false;
         if (was !== this.phase) this.onStep?.(this.speed);
@@ -258,11 +279,14 @@ export class Body {
       pose[o + BALL + 1] = y + (groundAt(f.x, f.z) - groundAt(this.x, this.z)) / size;
       pose[o + BALL + 2] = dx * s + dz * c;
       // wrist and ankle roll over the toes, then fold through the swing
-      const roll = swing ? Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.12)) * (front ? 62 : 34) : smooth((ph / duty - 0.55) / 0.45) * (front ? 22 : 20);
+      const roll = swing ? Math.sin(Math.PI * Math.min(1, u * 1.35 + 0.08) ** 0.9) * (front ? lerp(74, 62, run) : 36) : smooth((ph / duty - 0.5) / 0.5) * (front ? 34 : 22);
       const fold = 1 - Math.exp(-dt * 30);
       pose[o + FOOT] = lerp(pose[o + FOOT], stand[o + FOOT] + roll, fold);
       pose[o + TOE] = lerp(pose[o + TOE], stand[o + TOE] + (swing ? roll * 1.15 : 0), fold);
-      if (front) pose[o + SCAP] = stand[o + SCAP] + (pose[o + 2] - stand[o + 2]) * -1.4;
+      if (front) {
+        const d = pose[o + 2] - stand[o + 2];
+        pose[o + SCAP] = stand[o + SCAP] - d * (d > 0 ? 1.2 : 2.4); // the shoulder blade slides to lengthen the reach
+      }
     }
     if (left - ds <= 0.02) {
       this.walk = null;
@@ -270,7 +294,7 @@ export class Body {
       this.to = 'sit';
       this.queue = ['stand'];
       this.next();
-      this.dur = 0.55;
+      this.dur = 0.9;
       w.done?.();
     }
   }

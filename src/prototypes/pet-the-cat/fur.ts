@@ -48,7 +48,7 @@ const SHELL_FRAG = /* glsl */ `
   uniform vec3 cameraPosition;
   uniform vec4 uGrain;     // strand tiling, tick, tipping, waviness
   uniform vec4 uLen;
-  uniform float uAspect, uNaked;
+  uniform float uAspect, uNaked, uUnder;
   out vec4 o;
   ${LIGHT}
   ${FUR_LIGHT}
@@ -76,9 +76,11 @@ const SHELL_FRAG = /* glsl */ `
     }
     vec4 root = texture(uRoot, vUv);
     vec3 cTip = tip.rgb * tip.rgb, cRoot = root.rgb * root.rgb;
-    float ao = mix(0.30, 1.0, vAo);
+    // an ear is a deep cup: very little light finds its way to the bottom
+    float inEar = smoothstep(0.4, 0.8, vEar), depths = mix(1.0, smoothstep(-0.30, 0.60, vAo), inEar);
+    float ao = mix(0.30, 1.0, vAo) * mix(1.0, depths, 0.45);
     float sun = windowSun(vWorld);
-    if (sun > 0.0) sun *= catShadow(vWorld + n * 0.25, 0.0022);
+    if (sun > 0.0) sun *= catShadow(vWorld + n * (0.25 + vL * max(0.0, 0.42 / uUnder - vH)), 0.0022);
     vec3 col;
     float bare = max(uNaked, max(1.0 - tip.a, 1.0 - smoothstep(0.03, 0.16, vL)));
     if (vH == 0.0 && bare > 0.02) {
@@ -123,7 +125,10 @@ const SHELL_FRAG = /* glsl */ `
       col = hairLight(vWorld, nb, t, v, a, hh, ao * (1.0 - 0.12 * clamp(g.z, 0.0, 1.0)), sun);
     }
     // sunlight glowing through the thin skin of the ears
-    if (vEar > 0.4) col += vec3(1.0, 0.46, 0.32) * cRoot * windowSun(vWorld) * max(0.0, -dot(n, SUN)) * 1.5 * smoothstep(0.4, 0.8, vEar) * (1.0 - vH);
+    if (vEar > 0.4) {
+      col += vec3(1.0, 0.50, 0.38) * cRoot * windowSun(vWorld) * max(0.0, -dot(n, SUN)) * 0.85 * inEar * depths * depths * (1.0 - vH);
+      col *= mix(vec3(0.50, 0.34, 0.31), vec3(1.0), depths);
+    }
     o = vec4(grade(col), alpha);
   }`;
 
@@ -132,7 +137,7 @@ const GUARD_VERT = HEAD_VERT + HAIR + /* glsl */ `
   in vec3 iTri; in vec2 iBary; in vec4 iRnd; in vec2 iLen; in vec3 iUv;
   uniform vec3 cameraPosition;
   uniform vec4 uGuard;              // extra length, width, pixel size at 1 cm, stray
-  out vec2 vUv; out vec3 vWorld, vN, vT; out float vH, vAo, vA, vId, vIn, vRuffle;
+  out vec2 vUv; out vec3 vWorld, vN, vT; out float vH, vAo, vA, vId, vIn, vRuffle, vClear;
   void main() {
     ivec2 a = cell(int(iTri.x)), b = cell(int(iTri.y)), c = cell(int(iTri.z));
     vec3 k = vec3(1.0 - iBary.x - iBary.y, iBary);
@@ -157,12 +162,13 @@ const GUARD_VERT = HEAD_VERT + HAIR + /* glsl */ `
     vA = clamp(px / 1.3, 0.0, 1.0);
     w.xyz += side * position.x * 0.5 * max(width, 1.3 * dist * uGuard.z);
     vWorld = w.xyz; vN = normalize(m * n); vT = wd; vH = h; vAo = mix(P.w, 1.0, inner); vUv = iUv.xy; vId = iRnd.w; vIn = inner; vRuffle = length(g.xy) + max(0.0, -g.z) * 0.8;
+    vClear = 0.25 + len * max(0.0, 0.42 - h) * (1.0 - inner);   // out from under the coat's own shadow
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 
 const GUARD_FRAG = /* glsl */ `
   precision highp float; precision highp int; precision highp sampler2DShadow;
-  in vec2 vUv; in vec3 vWorld, vN, vT; in float vH, vAo, vA, vId, vIn, vRuffle;
+  in vec2 vUv; in vec3 vWorld, vN, vT; in float vH, vAo, vA, vId, vIn, vRuffle, vClear;
   uniform sampler2D uTip, uRoot;
   uniform vec3 cameraPosition;
   uniform vec4 uGrain;
@@ -181,7 +187,7 @@ const GUARD_FRAG = /* glsl */ `
     a = mix(a, vec3(0.80, 0.83, 0.88), smoothstep(0.6, 0.95, vH) * uGrain.z * (0.35 + 0.65 * vId));
     a = mix(a, mix(vec3(0.84, 0.80, 0.75), cTip, 0.2), vIn);
     float sun = windowSun(vWorld);
-    if (sun > 0.0) sun *= catShadow(vWorld + n * 0.25, 0.0022);
+    if (sun > 0.0) sun *= catShadow(vWorld + n * vClear, 0.0022);
     vec3 col = hairLight(vWorld, n, normalize(vT), v, a, (0.35 + 0.65 * vH) * (1.0 - 0.10 * ruffle), mix(0.30, 1.0, vAo), sun);
     o = vec4(grade(col), vA * (1.0 - smoothstep(0.75, 1.0, vH) * 0.6));
   }`;
@@ -307,7 +313,7 @@ export class Fur {
       }
       const inEar = kind[a * 4 + 3] > 150;
       const bare = kind[a * 4] + kind[b * 4] + kind[c * 4] > 200;
-      total += area[f] = bare ? 0 : s * (inEar ? 1.6 : onHead ? 2.6 : y < 5 ? 1.4 : 1);
+      total += area[f] = bare ? 0 : s * (inEar ? 3.2 : onHead ? 2.6 : y < 5 ? 1.4 : 1);
     }
     this.uvPerCm = Math.sqrt(areaUv / area3);
     this.maxGuards = guards;
@@ -340,7 +346,7 @@ export class Fur {
         inside += (kind[v * 4 + 3] / 255) * w[k];
       }
       // long pale wisps guard the inner front edge of the ears
-      guv[o * 3 + 2] = inside > 0.62 && r() < 0.55 ? 1 : 0;
+      guv[o * 3 + 2] = inside > 0.55 && r() < 0.8 ? 1 : 0;
       for (let k = 0; k < 4; k++) rnd[o * 4 + k] = r() * 256;
     }
     const seg = 4;
