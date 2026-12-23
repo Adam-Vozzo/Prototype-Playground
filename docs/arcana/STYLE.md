@@ -1,20 +1,15 @@
 # Arcana: how the card worlds look, and how to build them
 
-The owner has approved this look. `cards/scenes/swords-12.ts` (Knight of Swords) is the reference for
-everything, and `major-09.ts` (The Hermit) and `swords-02.ts` (seated, sea, arms placed by hand) show quiet cards built from `people.ts`: open all three, read them, and hold your card against them. A new card must look like the next page
-of the same book.
+`cards/scenes/swords-12.ts` (Knight of Swords) is the reference for everything, and `major-09.ts` (The Hermit) and `swords-02.ts`
+(seated, sea, arms placed by hand) show quiet cards built from `people.ts`: open all three, read them, and hold your card against them.
+A new card must look like the next page of the same book.
 
-## What the owner said (binding)
-- "I actually really liked the style of the sprite stacking." → pixel art with real depth.
-- "Take a look at the game Sable... use that as a bit of art direction and animation direction too."
-- "Make sure you don't project Sable's like environment onto all the cards as well. Like, it looks like you're kind of putting him in the Sable Desert, which is not the idea."
-- "I think his face looks like kind of silly, so you should fix that. Make sure his armor and stuff matches the visual language of the Knight of Swords and all the other cards when they are put in. Right now he looks a little bubbly and funny."
-- "Keep the motifs, but try to use like Sable's level of detail."
-- Earlier: "polished and expensive and pristine"; cohesive models with proper depth; never "janky", "cheap", "chopped together"; not "voxely".
-- "They have a lot of meaning embedded in them, in all the little details."
-
-**So: the card gives you the place, the people, the clothes, the colours, the symbols and the composition.
-Sable gives you only the way of drawing: flat colour, hard light, thin lines, few marks, held poses.**
+## Direction
+- Pixel art with real depth, as in sprite stacking, but not blocky: no voxel look.
+- Drawing and movement take their level of detail from the game Sable: flat colour, hard light, thin lines, few marks, held poses. Its desert and its costumes stay out of the cards.
+- The place, the people, the clothes, the colours, the symbols and the composition come from the 1909 card. Its small details carry meaning, so every motif is kept.
+- Armour, dress and faces match the card's own visual language: sober and well proportioned, never bubbly or comic.
+- Polished, expensive, pristine: whole models with proper depth, never cut-outs, nothing that looks chopped together.
 
 ## The look in ten rules
 1. **Match the card at a glance.** Same crop, same horizon height, same size and place of the figure, same sky
@@ -62,9 +57,10 @@ so choose it for a phone (tall and narrow) first and check wide after.
 
 ## Tools (their header comments are the manual; read them)
 - `engine/clay.ts` sculpting · `engine/kit.ts` scenes, light, land, water, particles, trails, animation helpers · `engine/color.ts` colour and loopable noise.
-- `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `horse.ts`, `beasts.ts`, `nature.ts` (clouds, land forms, plants),
-  `places.ts` (architecture, furniture, boats), `regalia.ts` (suit emblems, crowns, instruments, flags). **Use them; don't re-model what exists.** Need a variant? Add an option to the
-  model if it is yours, or ask its owner (say who needs what in your report). Something only your card has goes in your scene file.
+- `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `cloth.ts` (robes and drapes), `gaze.ts` (eyelids and looks), `crowns.ts`, `trappings.ts` (what
+  people wear and carry), `regalia.ts` and `aces.ts` (suit emblems, the hands from the clouds), `horse.ts`, `riders.ts`, `beasts.ts`, `creatures.ts`, `guardians.ts` (sphinxes and the like), `wings.ts`,
+  `nature.ts`, `plants.ts`, `weather.ts`, `fire.ts`, `places.ts` (architecture), `towns.ts`, `furniture.ts`, `thrones.ts`, `vehicles.ts`. **Use them; don't re-model what exists.** Need a variant? Add
+  an option that leaves the other cards as they are. Something only your card has goes in your scene file.
 - **Hands and props:** never guess. `reach(pose, place, 'handR', [x, y, z], { grip })` returns the pose with that hand exactly there, gripping a shaft that runs in the `grip` direction (see `swords-02.ts`); feet too. `level(name, pose, opts, 'handR')` gives parent, place and rotation for something that hangs or stands upright in a fist; `spot(pose, opts, 'handL', …)` tells you
   where a hand is in the scene, so a staff can run through it down to the ground. Keep `POSE` and `PLACE` as constants and pass them to both.
 - **Eyes:** `face: { gaze: true }`, then `look(r, name, -1 | 0 | 1)` (or `idle(…, { gaze })`) every frame: to their right, ahead, to their left. A glance acts more than a turn of the head.
@@ -87,18 +83,16 @@ nearly free since the mesher merges them; curved, wavy or finely painted ones co
 bodies, 0.5–1 for props, 0.25–0.5 for sheets, clouds and far things. Use `k.copy` for repeats, `k.again` for a whole sub-tree (`tree.leaves` comes out as `tree2.leaves`; a child whose name doesn't start with the model's comes out as `tree2/leaves`), and `back: false` for things nobody can walk around.
 
 ## Checking your work
-The bench server runs on port 5199. Don't restart it. `S=/tmp/claude-0/s/716536962901/scratchpad`
-- **A card:** `$S/rev.sh <id> [t0 t1 t2 t3]` → `$S/shots/<id>.png`, about 6 s: the original scan, the card at four moments, two tilts, the phone world, looking left and right, the wide
-  world and a close-up. Look at it with Read **every time**. Exact frames: `node $S/peek.mjs <id> <out prefix> spec…` (`c:t[:yaw:pitch]` card, `w:W:H:t[:lookx:looky]` world).
-- **A model:** `$S/st.sh src/prototypes/arcana/models/<file>.ts --name <exported studio> --at x,y,z --fit w,h --views yaw:pitch,… --cell 460x460 --zoom 2 [--motion 8] --out $S/shots/<name>.png`.
-- **The loop:** `$S/go.sh <id> --only world` prints a warning if the seam jumps.
-- **The scan, full size:** `$S/ref/png/<id>.png`. Crop and enlarge it to see what is really there (`$S/venv/bin/python` has Pillow).
-- `npx tsc --noEmit` must be clean for your files.
+Start the bench once with `npx vite --config tools/arcana/vite.config.ts` (port 5199, no hot reload), then:
+- **A card:** `node tools/arcana/shot.mjs <id> --scans <folder with scans> --out <folder>` makes a sheet of the card (scan, front, tilts) and one of its world; `--motion` adds eight frames of the
+  loop. It prints triangles and build time, and warns if the seam jumps. Look at the sheets **every time**.
+- **A model:** `node tools/arcana/studio.mjs src/prototypes/arcana/models/<file>.ts --name <exported studio> --out sheet.png` turns it round; the options are in the file's header.
+- **The tilt:** the app tips a card up to 35° in every direction. Check all four extremes for cut-open ground and gaps; `k.low(y)` sets how low the eye may go.
+- `npx tsc --noEmit` must be clean.
 
 Expect 6–10 rounds per card: composition against the scan first, then silhouettes, then colour, then motifs, then motion, then the world beyond the frame. Zoom in on faces and hands.
 Be your own harshest critic. The question is never "is it done" but "would someone pay for this deck because of this card".
 
 ## House rules
 Pure code in models and scenes (they run in a worker): no DOM, no three.js. Compact, readable TypeScript in the style of the files around you, with short comments that say why.
-Only touch files you own. Don't commit or push. Temporary files go in your own folder in the scratchpad. Four cores are shared by everyone: one render at a time each, the scripts queue for you. Never stop
-servers or browsers you didn't start. Everybody on the cards is dressed, in simple draped cloth where the 1909 drawing has them unclothed (Lovers, Devil, Star, Sun, Judgement, World).
+Everybody on the cards is dressed, in simple draped cloth where the 1909 drawing has them unclothed (Lovers, Devil, Star, Sun, Judgement, World).

@@ -1,4 +1,4 @@
-# Arcana: the brief everyone works from
+# Arcana: the brief
 
 A tarot pull that feels like opening an expensive foil pack, then falling into the card.
 
@@ -16,7 +16,7 @@ sound → come back out.
 2. *Inside the cards* is pixel art with real depth: solid models drawn in two flat tones with thin lines and few
    marks, moving in held poses, set in each card's own Rider-Waite world. One shared style for all 78. See `STYLE.md`.
 
-**The motifs must survive, the drawing may change (owner's rule).** Every symbol on the 1909 card has a
+**The motifs must survive, the drawing may change.** Every symbol on the 1909 card has a
 meaning, so each one is present and readable, in a composition that still says "that card" at a glance.
 The bar is "polished, expensive, pristine".
 
@@ -33,9 +33,5 @@ held in the hand. Haptic ticks (`src/lib/haptics.ts`) at contact moments. Nothin
 Everything cleans up on unmount via `signal` or the cleanup function. No network requests at runtime
 outside our own bundle.
 
-**Testing here.** There is no GPU: Chromium + Playwright are preinstalled (`require('playwright')`)
-and WebGL runs on SwiftShader, slowly. The machine has 4 cores shared by several agents: use
-390×844 at deviceScaleFactor 1, one browser at a time, close it when done, and never `pkill` browsers
-or servers you did not start. Start your own Vite dev server on your own port with
-`npx vite --port <port> --strictPort`. Temporary files go in your scratchpad folder, not the repo.
-Do not commit or push; the lead does that. Only edit files you own.
+**Testing.** `tools/arcana` renders cards, worlds and single models in a headless browser (see "Checking your work" in `STYLE.md`).
+Add `?debug` to the page's address to drive the flow from a script.
