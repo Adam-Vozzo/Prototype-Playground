@@ -4,10 +4,11 @@
  * triangle in its square, irises, the path between two blue peaks to a crown of light.
  */
 import { hash, noise } from '../../engine/color';
-import type { P2, V3 } from '../../engine/clay';
-import { defineScene, held, keys, wave } from '../../engine/kit';
+import { curve, facet, type P2, type V3 } from '../../engine/clay';
+import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
+import { pen, pleat } from '../../models/cloth';
 import { boulders, hills, ridge, turf, tuft, winding, withPath } from '../../models/nature';
-import { idle, person, POSES, reach, SKIN, spot, strike, type Place, type Pose } from '../../models/people';
+import { idle, level, person, POSES, reach, SKIN, spot, strike, type Place, type Pose } from '../../models/people';
 import { cup } from '../../models/regalia';
 import { beatWings, wings } from '../../models/wings';
 
@@ -25,6 +26,48 @@ const pour = (up: number, breath: number): Pose => {
 const POSE = pour(0, 0);
 /** Where the water leaves one cup and enters the other. */
 const lips = (p: Pose): [V3, V3] => { const a = spot(p, PLACE, 'handL', [0, -4.6, 0]), b = spot(p, PLACE, 'handR', [0, -4.6, 0]), f = H * 0.44 * 2.24; return [[a[0] + HIGH[0] * f, a[1] + HIGH[1] * f - 3, a[2] + HIGH[2] * f + 2], [b[0] + LOW[0] * f, b[1] + LOW[1] * f, b[2] + LOW[2] * f + 2]]; };
+
+// ---- the robe: one piece from the breast to the shins, in Smith's long pleats
+const WHITE = 0xf6f2ef, COOL = 0xd6ccd8, DEEP = 0xb9adc2, INK = 0x3a2c40, S = PLACE.scale!, TOP = 224;
+/** Down a table of [y, value], straight from one to the next. */
+const down = (t: readonly P2[], y: number): number => { let i = 0; while (i < t.length - 2 && y < t[i + 1][0]) i++; const [a, b] = [t[i], t[i + 1]], u = Math.max(0, Math.min(1, (a[0] - y) / (a[0] - b[0]))); return a[1] + (b[1] - a[1]) * u; };
+const LEFT: readonly P2[] = [[224, -25], [196, -26], [160, -29.5], [130, -31], [105, -33], [80, -37.6], [62, -40]], RIGHT: readonly P2[] = [[224, 17.6], [196, 21], [160, 28], [130, 33], [105, 37], [80, 42], [62, 44.6]], FRONT: readonly P2[] = [[224, 21.8], [196, 23], [160, 25], [130, 28], [105, 30], [62, 34]], BACK: readonly P2[] = [[224, 16], [196, 17], [130, 21], [62, 27]];
+/** The pleats in front, traced from the card, left to right: x at 224, 196, 160, 130, 105, 80 and 60; where the pen sets in and lifts; the cloth to the right of the line, above and below 118. */
+const TRACED: readonly (readonly [readonly number[], number, number, number, number])[] = [
+  [[-23.6, -24.6, -27, -28, -29.5, -32, -33.6], 200, 40, COOL, WHITE], [[-20.8, -21.6, -23.5, -23.2, -23, -23.4, -24], 230, 40, COOL, COOL], [[-17.6, -18, -19, -18.8, -17.6, -17.3, -15], 215, 40, WHITE, WHITE], [[-13.6, -13.6, -13, -12.8, -12.5, -12.4, -11], 230, 141, COOL, WHITE],
+  [[-9.8, -9.6, -9, -8.9, -8, -7, -6], 230, 63, COOL, COOL], [[-5.4, -4.8, -3, -2.5, -1.5, -1, 0], 210, 40, COOL, DEEP], [[-1.6, -1, 1, 2, 2.6, 3.6, 5.5], 230, 40, WHITE, WHITE], [[2.4, 3.4, 6, 7.2, 7.8, 8.6, 9.5], 205, 121, COOL, WHITE],
+  [[6.4, 8, 10.8, 11.6, 12.4, 13.6, 15.4], 230, 40, COOL, COOL], [[10, 12, 15.6, 17, 18, 18.6, 20], 230, 93, DEEP, COOL], [[13, 16.2, 20.6, 22.4, 24, 26, 28], 215, 40, WHITE, WHITE], [[15.4, 18.8, 24.6, 27.6, 30, 33, 35.4], 146, 69, COOL, COOL], [[16.8, 20.4, 27, 31.4, 34.6, 39, 41.6], 112, 78, DEEP, COOL],
+];
+const FRONTS = TRACED.length, FOLDS = FRONTS + 13, AT = [224, 196, 160, 130, 105, 80, 60], CUTS = [0, 0.14, 0.3, 0.42, 0.52, 0.63, 0.74, 0.86, 0.95, 1];
+/** How far down the robe comes: a wavy line, highest at the sides, lowest over the shin in the water. */
+const HEM: readonly P2[] = [[46, 77], [40, 74], [34, 68.5], [27, 62], [16, 59.4], [6, 59], [-3, 61.4], [-9, 59.6], [-14, 57.6], [-20, 61], [-24, 63], [-30, 64], [-31.5, 71], [-40, 75]];
+/** Pleat q (whole = its root), v down the robe: a point of the card. */
+const robe = (q: number, v: number): V3 => {
+  const i = Math.floor(q + 1e-6) % FOLDS, out = q - Math.floor(q + 1e-6), B = 1.7, box = (y: number) => { const l = down(LEFT, y), r = down(RIGHT, y); return [(l + r) / 2, (r - l) / 2]; };
+  const line = (n: number, y: number): number => { if (n < FRONTS) { const [c, w] = box(y), x = down(AT.map((Y, m): P2 => [Y, TRACED[n][0][m]]), y) - c; return Math.acos(Math.max(-0.999, Math.min(0.999, Math.sign(x) * Math.abs(x / w) ** B))); } const a = line(FRONTS - 1, y), b = line(0, y) - 2 * Math.PI; return a + ((b - a) * (n - FRONTS + 1 + 0.35 * (hash(n, 3) - 0.5))) / (FOLDS - FRONTS + 1); };
+  const turn = (y: number) => { const a = line(i, y); return a + ((i + 1 < FOLDS ? line(i + 1, y) : line(0, y) - 2 * Math.PI) - a) * out; }, to = (a: number, y: number): [number, number] => { const [c, w] = box(y), C = Math.cos(a), N = Math.sin(a); return [c + Math.sign(C) * Math.abs(C) ** (1 / B) * w, Math.sign(N) * Math.abs(N) ** (1 / B) * down(N > 0 ? FRONT : BACK, y)]; };
+  // Every pleat turns its inked edge to the viewer, left and right of the middle; at the sides they lie flat.
+  const low = turn(62), hem = Math.sin(low) > 0 ? down(HEM, to(low, 62)[0]) : 74 + 3 * hash(i, 9), y = TOP - v * (TOP - hem), a = turn(y), [x, z] = to(a, y), C = Math.cos(a), N = Math.sin(a), side = Math.cos(line(i, 110)) > 0 ? 1 : -1;
+  const d = (out > 0 ? side : -side) * (0.2 + 1.3 * v) * (0.6 + 0.8 * hash(i, 4)) * (1 - 0.6 * Math.abs(C));
+  return [x + C * d, y + Math.max(0, v - 0.9) * 10 * (out > 0 ? -0.5 : 0.5), z + N * d];
+};
+/** Where along pleat i the pen touches it. */
+const stroke = (i: number): P2 => { const [a, b] = i < FRONTS ? [TRACED[i][1], TRACED[i][2]] : [120 + 50 * hash(i, 1), hash(i, 2) < 0.6 ? 40 : 90]; return [(TOP - a) / 164, (TOP - b) / 164]; };
+/** The colour of pleat i, v down the robe: each changes at a height of its own. */
+const dye = (i: number, v: number): number => (i < FRONTS ? TRACED[i][v < 0.4 + 0.44 * hash(i, 6) ? 3 : 4] : [WHITE, COOL, WHITE, COOL, DEEP][i % 5]);
+// ---- what the pen adds on the breast and the loose sleeves (in the joint's own space)
+/** The pleats go on up to the yoke; over the seal the Name, read from the right: yod, he, vav, he. */
+const ROOTS = TRACED.map(([x]) => (x[0] - PLACE.at![0]) / S), YOKE = [26.4, 28, 27, 23.4, 23.4, 23.4, 23.4, 23.4, 23.8, 28.4, 27, 25.6, 25];
+const BREAST = pen([
+  ...[0, 1, 2, 8, 9, 10].map((i) => ({ p: [[ROOTS[i] * 0.97, YOKE[i]], [ROOTS[i], 19]] as P2[], w: 0.27 })),
+  ...[[4.2, 26.7, 4.2, 25.7], [2.6, 26.8, 0.8, 26.8], [2.6, 26.8, 2.6, 24.5], [0.9, 25.8, 0.9, 24.5], [-0.9, 26.8, -0.9, 24.5], [-2.5, 26.8, -4.3, 26.8], [-2.5, 26.8, -2.5, 24.5], [-4.2, 25.8, -4.2, 24.5]].map(([a, b, c, d]) => ({ p: [[a, b], [c, d]] as P2[], w: 0.27 })),
+]);
+const breast = (x: number, y: number, z: number): number => { if (y < 19 || z < 0) return WHITE; if (BREAST(x, y)) return INK; let i = -1; while (i < FRONTS - 1 && x > ROOTS[i + 1]) i++; return i >= 0 && y < YOKE[i] - 0.4 ? dye(i, 0) : WHITE; };
+/** Gathers round a sleeve: `s` = the way round it (36 to the turn), y down the arm; short curved strokes, no two alike. */
+const gathers = (seed: number, rows: readonly number[], long: readonly P2[]): ((s: number, y: number) => number) => {
+  const f = pen([...rows.flatMap((y, i) => [0, 12, 24].map((o, j) => { const a = o - 18 + 7 * hash(i, j, seed), l = 6 + 3.6 * hash(i, j, seed + 1), b = 1 + 0.8 * hash(i, j, seed + 2), e = y + 0.8 * hash(i, j, seed + 3); return { p: [[a, e], [a + l * 0.3, e - b * 0.8], [a + l * 0.65, e - b], [a + l, e - 0.5 * b]] as P2[], w: 0.34 }; })), ...long.map(([a, y], i) => ({ p: [[a, y], [a + 0.8, y - 2.6], [a + 0.7, y - 5 - 2 * hash(i, seed)]] as P2[], w: 0.34 }))]);
+  return (s, y) => (f(s, y) || f(s + 36, y) || f(s - 36, y) ? INK : WHITE);
+};
 
 const shore = (x: number) => -112 + 118 / (1 + Math.exp((26 - x) / 9)) + 26 / (1 + Math.exp((150 - x) / 30)) + 7 * Math.sin(x / 27);
 const land = (x: number, z: number) => { const d = shore(x) - z; return WATER - 9 + 21 * Math.min(1, Math.max(0, (d + 9) / 24)) + 5 * noise(x / 60, z / 50) * Math.min(1, Math.max(0, d / 60)); };
@@ -73,9 +116,23 @@ export default defineScene({
 
     person(k, 'a', POSE, {
       ...PLACE, age: 'young', skin: SKIN.warm, face: { mood: 'sleep' }, hair: { style: 'curls', color: 0xf0cb48 },
-      top: { color: 0xf3efec, sleeves: 'wide', drop: 0.35, cuff: SKIN.warm, neck: 'round' }, skirt: { color: 0xf3efec, len: 48, flare: 0.95, folds: 11, sway: [1.6, 0, 1.2], paint: (u) => (Math.floor(u * 22 + 0.5) % 2 ? 0xf6f2ef : 0xdcd3dc) },
+      top: { color: WHITE, sleeves: 'rolled', neck: 'round', paint: breast },
       legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
     });
+    // The robe hangs from her breast and is one long fall of pleats; the hem stirs.
+    const O = spot(POSE, PLACE, 'body');
+    k.pivot('robe', { parent: 'a.body', rot: level('a', POSE, PLACE, 'body').rot, group: 'a' });
+    k.clay('pleats', { parent: 'robe', group: 'a', res: 1.6, turn: 0.2, shade: 0.6, wave: { from: [0, 0, 0], along: [0, -52, 0], amp: [1.4, 0, 1], cycles: 1, waves: 0.6 } }, (c) => pleat(c, FOLDS, CUTS, 0.6, (q, v) => { const p = robe(q, v), w = onCard(p[0], p[1], p[2], 341, 2); return [(w[0] - O[0]) / S, (w[1] - O[1]) / S, (w[2] - O[2]) / S]; },
+      (i) => { const [a, b] = stroke(i); return [[a, b, i > 0 && i < FRONTS - 3 ? 0.17 : 0.1]]; },
+      (i, crease, v, face) => (face > 0 ? 0x8d7f9c : crease && v > stroke(i)[0] + 0.05 && v < stroke(i)[1] ? INK : dye(i, v))));
+    // Loose sleeves, gathered above the wrist.
+    for (const [n, seed] of [['L', 5], ['R', 11]] as const) {
+      const g = gathers(seed, [-13.4, -17], [[-14, -4], [-5, -6], [4, -3], [12, -5]]), h = gathers(seed + 2, [1.6, -3.6, -7.4], []);
+      k.clay(`upper${n}`, { parent: `a.arm${n}`, group: 'a', res: 2.7, soft: 0.6 }, (c) => c.plate([[-23.4, 2, 2], [-21.6, 4.6, 4.8], [-18, 5.6, 5.8], [-11, 5, 5.2], [-4, 4.2, 4.6], [-0.4, 3.8, 4.2], [2, 1.8, 2.6]], (x, y, z) => g((Math.atan2(x, z) * 18) / Math.PI, y), { n: 9 }));
+      k.clay(`lower${n}`, { parent: `a.fore${n}`, group: 'a', res: 2.7, turn: 0.2 }, (c) => { const cut = (w: number) => curve([[0.4, 4, 0], [5, 0, 0], [5.9, -4, 0], [5.6, -8, 0], [4.1, -10.6, 0]] as V3[], w * 4); c.sheet(facet((u, w) => { const a = u * 2 * Math.PI, [r, y] = cut(w), f = 1 + (Math.round(u * 14) & 1 ? 0.07 : -0.03) * w; return [Math.sin(a) * r * f, y, Math.cos(a) * r * f]; }, 14, 7), 0.7, (u, w, side) => (side > 0 ? 0x8d7f9c : h(u * 36 - (u > 0.5 ? 36 : 0), cut(w)[1]))); });
+    }
+    // Her left foot stands in the robe's shade; it stays the colour of skin.
+    for (const n of k.data.nodes) if (/^a\.(shin|foot)L/.test(n.name)) n.shade = 0.4;
     wings(k, 'w', { parent: 'a.body', at: [0, 27, -7.5], span: 236, fold: 0.42, colors: 'red', group: 'w' });
     // On her breast the triangle of fire within the square of earth; over it, the Name.
     k.clay('seal', { parent: 'a.body', at: [0, 17.6, 9.4], rot: [-7, 0, 0], group: 'seal', res: 2.4 }, (c) => { c.box(0, 0, 0, 9.4, 9.4, 1.8, 0, 0xfdfaf2); c.prism([[-3.4, -3], [0, 3.4], [3.4, -3]], 'z', 0.4, 1.8, 0xee8434); });

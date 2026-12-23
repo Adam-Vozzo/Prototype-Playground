@@ -12,6 +12,7 @@ import { bump, defineScene, ease, held, keys, onCard, wave } from '../../engine/
 import { cloth, pen, pin } from '../../models/cloth';
 import { crown } from '../../models/crowns';
 import { lids, lower } from '../../models/gaze';
+import { fingers } from '../../models/hands';
 import { boulders, cloud } from '../../models/nature';
 import { blend, idle, offer, person, POSES, reach, strike, type Place, type Pose } from '../../models/people';
 import { cup, stir } from '../../models/regalia';
@@ -150,9 +151,7 @@ export default defineScene({
     }
 
     // The lines between her fingers, on the backs of both hands.
-    for (const [q, s, curl] of [['L', 1, 4], ['R', -1, 16]] as const) k.clay(`lines${q}`, { parent: `q.hand${q}`, scale: 0.88, res: 3, ink: false, shadow: false }, (c) => {
-      for (let i = 0; i < 3; i++) { const z = 1.525 - i * 1.55, a = (curl * (0.48 + i * 0.16) * Math.PI) / 180, b = a + (curl * Math.PI) / 180, lean = (0.9 - i) * 0.044, p = (l: number, m: number): V3 => [s * (0.2 - l * Math.sin(a) - m * Math.sin(b) + 0.82 * Math.cos(m ? b : a)), -4.6 - l * Math.cos(a) - m * Math.cos(b) - 0.82 * Math.sin(m ? b : a), z + (l + m) * lean]; c.tube([p(-0.9, 0), p(1, 0), p(2.9, 0), p(2.9, 1.4), p(2.9, 2.6)], [0.14, 0.26, 0.26, 0.24, 0.16], 0x9a5442); }
-    });
+    fingers(k, 'q', 'L', 'flat', { skin: SKIN, woman: true, color: 0x9a5442 }); fingers(k, 'q', 'R', 'palm', { skin: SKIN, woman: true, color: 0x9a5442 });
 
     // Gown.
     const gown = (f: (x: number, y: number) => boolean) => (x: number, y: number) => (f(x, y) ? INK : COOL(x, y) ? 0xc6dfea : WHITE);

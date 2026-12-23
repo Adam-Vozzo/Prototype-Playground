@@ -51,27 +51,27 @@ export const pin = ({ pose, place, joint, at }: Wearer): ((x: number, y: number,
 export interface ClothOpts {
   /** Facets across and down. */
   nu?: number; nv?: number;
-  /** How deep the pleats stand out, in card units; they open toward the hem. */
-  fold?: number;
+  /** How deep the pleats stand out, in card units; they open toward the hem. As a function of u: say, none at the sides, where the cloth is seen edge on. */
+  fold?: number | ((u: number) => number);
   /** Cuts the hem into points or tongues: how far every other fold hangs lower, in card units; no two alike. */
   hem?: number;
   /** Colour of the other side, and thickness in figure units. */
   back?: number; th?: number;
   /** A breath of wind: how far the hem swings, in figure units. */
   amp?: V3;
-  res?: number; turn?: number; group?: string;
+  res?: number; turn?: number; shade?: number; group?: string;
   /** The cloth goes on round behind the wearer: `paint` is for the outside, judged where the rows begin. Start them in front. */
   round?: boolean;
 }
 /** Makes the pivot `name` (turn it to stir the cloth about its top edge) and the part `name.cloth`. `paint` gets x, y of the card, then u and v on the cloth. */
 export function cloth(k: Kit, name: string, { who, pose, place, joint, at }: Wearer, rows: readonly (readonly V3[])[], paint: (x: number, y: number, u: number, v: number) => number, o: ClothOpts = {}): void {
-  const { nu = 16, nv = 6, fold = 1.6, hem = 0, back = 0x8a6a2c, th = 1, res = 1.9, turn = 0.2, group = who, amp, round } = o, S = place.scale ?? 1, B = spot(pose, place, joint);
+  const { nu = 16, nv = 6, fold = 1.6, hem = 0, back = 0x8a6a2c, th = 1, res = 1.9, turn = 0.2, shade, group = who, amp, round } = o, S = place.scale ?? 1, B = spot(pose, place, joint);
   const card = (u: number, v: number): V3 => { const col = rows.map((r) => curve(r, u * (r.length - 1))); return curve(col, v * (col.length - 1)); };
   const mid = round ? 0.06 : 0.5, front = card(mid + 0.02, 0.5)[0] > card(mid - 0.02, 0.5)[0] ? -1 : 1, top = at(...card(0.5, 0));
   k.pivot(name, { parent: `${who}.${joint}`, at: [0, 0, 0], rot: level(who, pose, place, joint).rot, group });
   // Fold for fold: the pleat's own depth never changes, whatever row it passes.
-  k.clay(`${name}.cloth`, { parent: name, at: [(top[0] - B[0]) / S, (top[1] - B[1]) / S, (top[2] - B[2]) / S], group, res, turn, ...(amp && { wave: { from: [0, 0, 0] as V3, along: [0, -30, 0] as V3, amp, cycles: 3, waves: 0.6 } }) }, (c) => c.sheet(facet((u, v) => {
-    const p = card(u, v), i = Math.round(u * nu), q = at(p[0], p[1] - (hem && i & 1 && v > 0.99 ? hem * (0.65 + 0.7 * hash(i, 7)) : 0), p[2] + (i & 1 ? 1 : -1) * fold * (0.25 + v) * (0.6 + 0.7 * hash(i, 4)));
+  k.clay(`${name}.cloth`, { parent: name, at: [(top[0] - B[0]) / S, (top[1] - B[1]) / S, (top[2] - B[2]) / S], group, res, turn, shade, ...(amp && { wave: { from: [0, 0, 0] as V3, along: [0, -30, 0] as V3, amp, cycles: 3, waves: 0.6 } }) }, (c) => c.sheet(facet((u, v) => {
+    const p = card(u, v), i = Math.round(u * nu), q = at(p[0], p[1] - (hem && i & 1 && v > 0.99 ? hem * (0.65 + 0.7 * hash(i, 7)) : 0), p[2] + (i & 1 ? 1 : -1) * (typeof fold === 'number' ? fold : fold(i / nu)) * (0.25 + v) * (0.6 + 0.7 * hash(i, 4)));
     return [(q[0] - top[0]) / S, (q[1] - top[1]) / S, (q[2] - top[2]) / S];
   }, nu, nv), th, (u, v, side) => { if (side !== front) return back; const p = card(u, v); return paint(p[0], p[1], u, v); }));
 }
