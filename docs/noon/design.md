@@ -42,7 +42,11 @@ can only walk there if you have walked the whole of today.
 - **You, elsewhere.** After the first moment, someone enormous stands on today's southern horizon wearing your
   shadow (`colossus.ts`). It walks when you walk, turns when you turn, and is nearer with every moment. Tomorrow
   there is a statue of you beside each place you found today (`statues.ts`).
-- **Yesterday's other switches** (`places/seeds.ts`): a buoy that today is a lighthouse, a boat, an egg.
+- **Three acts** (`places/seeds.ts`, `places/tomorrow.ts`). Touch the boat, the buoy or the egg yesterday, find what
+  became of it today, and tomorrow it comes back for you: a boat that lands when you stand still and can be ridden, a
+  lighthouse whose beam is a ramp, a bird the size of a house. Solids that move carry you (`carry` in `types.ts`).
+- **A rehearsal.** What you do on the Theatre's stage yesterday, its wall plays back today.
+- **Room for the rest.** The day after leaves a dashed plot, with its hour written in it, for each moment not found.
 - **Odd things** with no score attached, because an open world should have those.
 
 ## How it looks
@@ -144,8 +148,12 @@ west, −π/2 east, π south. `&manual` stops the clock so scripts can step it; 
 which is much faster for walking.
 
 `node scripts/test-noon.mjs` (with the dev server running) finds all thirteen moments by standing or walking where
-a player would, then walks through every day to the end. `ONLY=well,dial` or `ONLY=walk` runs a part. It draws in
+a player would, then walks through every day to the end. `ONLY=odd` checks the doors, the
+long climb and the moving sun; `ONLY=well,dial` or `ONLY=walk` runs a part. It draws in
 software, so run no more than two at a time on a small machine.
 
 The world is bent in the vertex shader, so three.js can't cull it. `world.ts` culls whole places instead: by the
 bent view for the picture, and by each shadow map's own square for the shadows.
+
+Look at the production build too (`npm run build`, `npx vite preview`), not only the dev server. The CSS minifier
+drops `translate`, `scale` and `rotate` from any rule that also sets `transform`, so do not use both in one rule.
