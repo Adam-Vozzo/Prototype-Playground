@@ -127,7 +127,11 @@ export type EventType =
   | 'horse' | 'lion' | 'swordRing' | 'swordClash' | 'trumpet' | 'coin' | 'splash' | 'fish'
   | 'whoosh' | 'crack' | 'creak' | 'laugh' | 'sigh' | 'glass' | 'page' | 'sparkle' | 'footstep' | 'drum'
   /** For `at`: one hoof put down, one stride of a gallop, hammer on chisel, wood on wood, something heavy coming down. */
-  | 'hoof' | 'stride' | 'hammer' | 'knock' | 'thud';
+  | 'hoof' | 'stride' | 'hammer' | 'knock' | 'thud'
+  /** Iron links, let go. */
+  | 'chain'
+  /** One beat of a heart, lub-dub. */
+  | 'heart';
 /** `cue` is told on every frame where the picture is in its loop (0–1), and plays what is due. */
 export interface PlayingWorld { cue(phase: number): void; stop(): void }
 export interface SoundEvent {

@@ -298,7 +298,7 @@ const flaps = variants('flap', 6, (sr, i) => {
   return level([fade(svf(x, sr, 'hp', 70), sr, 0, 0.05)]);
 });
 
-const heart = variants('heart', 2, (sr, i) => {
+export const heart = variants('heart', 2, (sr, i) => {
   const x = buffer(sr, 0.42);
   const f = i ? 58 : 47;
   sine(x, sr, { f: (t) => f + (i ? 34 : 28) * Math.exp(-t / 0.05), amp: points([0, 0], [0.018, 1], [0.05, 0.75], [i ? 0.2 : 0.32, 0]), harmonics: [1, 0.3, 0.12] });

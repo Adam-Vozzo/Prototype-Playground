@@ -4,7 +4,7 @@
  */
 import type { EventType } from '../contracts';
 import { type Mode, type Samples, additive, bubble, buffer, clamp, drive, fade, lerp, level, mix, modes, noise, pluckEnv, points, rr, semis, shape, sine, svf, voice } from './dsp';
-import { glassTone, hammers, hooves, jingles, pant, thunderRoll, tine } from './layers';
+import { glassTone, hammers, heart, hooves, jingles, pant, thunderRoll, tine } from './layers';
 import type { Kit, ShotOptions } from './kit';
 import { type Key, hz } from './music';
 
@@ -648,6 +648,12 @@ export const EVENTS: Record<EventType, EventDef> = {
     },
   },
   hammer: { trim: 0.75, wet: 0.3, play: (e) => e.play(any(hammers)(e.kit), 0, { rate: rr(0.985, 1.015), gain: rr(0.85, 1) }) },
+  heart: { trim: 0.62, wet: 0.2, play(e) { e.play(heart[0]!(e.kit), 0); e.play(heart[1]!(e.kit), 0.27, { gain: 0.62 }); } },
+  chain: {
+    trim: 0.5,
+    wet: 0.4,
+    play(e) { for (let i = 0; i < 6; i++) e.play(any(jingles)(e.kit), i * 0.055 + rr(0, 0.03), { rate: rr(0.42, 0.62), gain: (1 - i * 0.12) * rr(0.7, 1), pan: rr(-0.2, 0.2) }); },
+  },
   knock: once({ trim: 1.1, wet: 0.35 }, 'knock', 4, knock, 0.05),
   thud: once({ trim: 0.8, wet: 0.25 }, 'thud', 3, thud, 0.05),
   drum: {
