@@ -2,10 +2,11 @@
  * XVII The Star. By night a woman kneels at a pool, one foot on the water, and pours two jugs out at once, one into the pool and one
  * over the land; it never runs dry. She looks up, once, to the great star, and it turns its points for her. Kept from Smith's card:
  * the eight stars of eight points, the rings on the pool, the five rills from the second jug, the hill with the little tree and the
- * ibis on it, the violet mountain. Here she wears a white gown.
+ * ibis on it, the violet mountain. She is bare, as on the card: her long hair falls forward over the breast, and a light cloth lies
+ * round the hips and over the thigh she kneels on, its end in the water. Both cover her from every side, since we can walk round her.
  */
-import { poly, type Clay, type P2, type V3 } from '../../engine/clay';
-import { hash, noise } from '../../engine/color';
+import { facet, poly, type Clay, type P2, type V3 } from '../../engine/clay';
+import { hash, mix, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { ibis, moveIbis } from '../../models/creatures';
 import { ridge, winding } from '../../models/nature';
@@ -66,42 +67,72 @@ const pose = (up: number, breath: number): Pose => {
 const POSE = pose(0, 0);
 /** When she looks up. */
 const HEAD = [[0, 0], [0.24, 0], [0.3, -0.12], [0.4, 1], [0.45, 0.94], [0.68, 0.94], [0.8, 0]] as const;
-const WHITE = 0xf6f3ee;
-/** Creases drawn on the gown: from u to u, from v to v, half width. */
-const FOLDS = [[0.1, 0.17, 0.2, 0.5, 0.008], [0.14, 0.23, 0.26, 0.86, 0.01], [0.34, 0.3, 0.3, 0.94, 0.009], [0.25, 0.235, 0.62, 0.99, 0.008]] as const;
-/** Knees seen from the hips, in her own measure. */
-const KNEE = (['shinR', 'shinL'] as const).map((j) => { const [x, y, z] = joint(POSE, { sex: 'woman' }, j); return [x, y - 62, z] as V3; });
-const gown = (() => {
-  const [[ax, ay, az], [bx, by, bz]] = KNEE, A = (x: number, y: number, z: number): V3 => [ax + x, ay + y, az + z], B = (x: number, y: number, z: number): V3 => [bx + x, by + y, bz + z];
-  // Belt, hip, over the thigh, below the knee, hem; from the raised knee round her left side (ours), the back, and her far side.
+const WHITE = 0xf6f3ee, SKIN_TONE = SKIN.fair, BLOND = [0xfbe48c, 0xf0cb58, 0xcf9c3c] as const;
+
+// ---- the cloth, in her own measure from the hips
+/** Middle of either thigh at f of its length, and a point on its skin: `a` degrees round it, `o` outside it. */
+const [KR, KL] = (['shinR', 'shinL'] as const).map((j) => { const [x, y, z] = joint(POSE, { sex: 'woman' }, j); return [x, y - 62, z] as V3; });
+const thigh = (f: number, o: number) => 6.2 - 1.8 * f + o;
+/** The raised one: 0 on top, 90 inside, 180 below. */
+const R = (f: number, a: number, o = 1.2): V3 => { const q = (a * Math.PI) / 180, r = thigh(f, o), C = Math.cos(q) * r, S = Math.sin(q) * r; return [-5 + (KR[0] + 5) * f + 0.91 * S - 0.08 * C, KR[1] * f + 0.98 * C, KR[2] * f + 0.41 * S + 0.18 * C]; };
+/** The one she kneels on: 0 in front, 90 outside, 180 behind. */
+const L = (f: number, a: number, o = 1.2): V3 => { const q = (a * Math.PI) / 180, r = thigh(f, o); return [5 + (KL[0] - 5) * f + Math.sin(q) * r, KL[1] * f, KL[2] * f + Math.cos(q) * r]; };
+const cloth = (() => {
+  // Upper edge, hip, thigh, below, hem: from the top of the raised thigh inward, over the other one, round the back and home.
   const T: V3[][] = [
-    [[-2, 2.6, 9], [-5, 7.4, 13], A(0, 7.4, 0), A(0, 2, 7.4), A(0.4, -7, 7)],
-    [[3, 2.6, 8.6], [0.6, 6.4, 13.4], A(6.4, 4, 0), A(6.8, -1, 3.6), A(6.6, -10, 3)],
-    [[7, 3.4, 6], [6, 4, 12], [ax * 0.5 + 5.6, ay * 0.6 + 1, az * 0.74], [ax * 0.45 + 3.4, -11, az * 0.64], [ax * 0.4 + 5, -20, az * 0.62]],
-    [[9, 4.4, 2.4], [11, 1, 8.6], [bx + 8.6, -10, 11], [bx + 9.8, -20, 12], B(10.8, -4, 13)],
-    [[9.4, 5, -1.4], [12.8, 0, 2], [bx + 10.4, -11, 3], [bx + 11.8, -21, 4], B(13, -4.4, 5)],
-    [[8, 5, -5], [11, 0, -6], [bx + 6.4, -12, -7], [bx + 7, -22, -8], B(8, -3, -11)],
-    [[2, 5, -7], [4.6, 0, -11.6], [4, -12, -12], [4, -20, -14], B(1, 2, -18)],
-    [[-5, 5, -6], [-6.4, -1, -10.6], [-6, -12, -9], [-6, -21, -9], B(-9, -3, -12)],
-    [[-9, 5, 0], [-13, 0, 0], [-13.6, -9, 3], [-13, -18, 5], [-12, -26, 7]],
-    [[-8, 5, 4], [-12.4, 5, 9], [ax * 0.8 - 7, ay * 0.7 - 2, az * 0.7], [ax * 0.8 - 7.4, -12, az * 0.7], [ax * 0.8 - 7, -22, az * 0.7]],
-    [[-5, 5.4, 7], [-9, 8.4, 13], A(-6.6, 3, 1), A(-6.8, -2, 5), A(-6.6, -14, 4)],
+    [[-4, 4, 8.6], R(0.34, 0), R(0.42, 0), R(0.5, 0), R(0.57, 0)],
+    [[-1.4, 3, 9.4], R(0.34, 62), R(0.42, 80), [-3, -9, 13.4], [-4.4, -15, 13.8]],
+    [[2.4, 2.6, 9.6], [1.6, 0.6, 11.4], [0.6, -7, 12.2], [-0.6, -21, 13], [-1, -39.6, 14]],
+    [[6.2, 3, 8.4], [7, -1, 9.6], [6, -9, 9.4], [4.8, -18, 9], [5, -29, 9.6]],
+    [[9, 3.8, 4.4], [11.4, -1, 5.4], L(0.34, 52), L(0.6, 44), L(0.86, 40)],
+    [[10.4, 4.4, 0], [12.4, -0.6, 0], L(0.28, 90), L(0.5, 90), L(0.7, 90)],
+    [[8, 5, -4.6], [10.2, -0.4, -6.4], L(0.25, 140), L(0.42, 140), L(0.58, 140)],
+    [[2, 6.6, -6], [3, 0, -10.8], [3, -6, -10.4], [2.6, -11, -9], [2, -15.6, -8]],
+    [[-5, 7.6, -5], [-6.6, 0.6, -9.8], [-6.4, -6, -8.6], [-6.4, -10, -5.4], [-6, -12.6, -3]],
+    [[-9, 7.4, -0.6], [-12.6, 2, -1.2], R(0.14, 236), R(0.28, 226), R(0.4, 220)],
+    [[-7.6, 6.8, 4.4], R(0.17, 318, 1.6), R(0.32, 302), R(0.42, 298), R(0.5, 296)],
   ];
   const n = T.length, cat = (p: number[], t: number) => 0.5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t * t * t);
   return (u: number, v: number): V3 => {
-    const q = (u % 1) * n, i = Math.floor(q), f = q - i, w = Math.min(3.9999, v * 4), j = Math.floor(w), g = w - j;
+    const q = (((u % 1) + 1) % 1) * n, i = Math.floor(q), f = q - i, w = Math.min(3.9999, v * 4), j = Math.floor(w), g = w - j;
     const at = (m: number): V3 => { const a = T[(m + n) % n]; return [0, 1, 2].map((c) => cat([a[Math.max(0, j - 1)][c], a[j][c], a[j + 1][c], a[Math.min(4, j + 2)][c]], g)) as unknown as V3; };
     const P = [at(i - 1), at(i), at(i + 1), at(i + 2)], o = [0, 1, 2].map((c) => cat(P.map((p) => p[c]), f)) as unknown as V3;
-    // Folds: every other thread stands out, more toward the hem.
-    const fold = Math.cos(u * Math.PI * 2 * 9 + 0.7 * Math.sin(u * 19)), d = fold * 1.7 * smooth(0.1, 0.9, v) * smooth(0.06, 0.24, Math.min(u, 1 - u)), cx = ax * 0.35 + 2, cz = 10, L = Math.hypot(o[0] - cx, o[2] - cz) || 1;
-    return [o[0] + ((o[0] - cx) / L) * d, o[1] + fold * 0.8 * v * v, o[2] + ((o[2] - cz) / L) * d];
+    // Folds fall from the hips; only outward, so that the thighs never come through.
+    const fold = 0.6 + 0.6 * Math.cos(u * Math.PI * 2 * 10 + 0.8 * Math.sin(u * 19)), d = fold * 1.1 * smooth(0.05, 0.8, v), X = o[0] + 1, Z = o[2] - 3, l = Math.hypot(X, Z) || 1;
+    return [o[0] + (X / l) * d, o[1], o[2] + (Z / l) * d];
   };
 })();
+/** Creases drawn on it: from u to u, from v to v, half width. */
+const FOLDS = [[0.16, 0.2, 0.12, 0.9, 0.01], [0.24, 0.235, 0.3, 0.98, 0.009], [0.3, 0.33, 0.1, 0.62, 0.009], [0.41, 0.37, 0.16, 0.9, 0.009], [0.5, 0.49, 0.2, 0.86, 0.008], [0.64, 0.6, 0.14, 0.8, 0.009], [0.75, 0.78, 0.2, 0.9, 0.008]] as const;
+
+// ---- the hair over her breast, on the body: degrees from straight ahead toward her left, height
+/** How far out it lies there: over the ribs and the breast as one round, and below that straight down, not in again. */
+const front = (deg: number, y: number): number => {
+  const h = (a: number) => { const S1 = Math.sin(a), C = Math.cos(a), t = Math.max(0, Math.min(1, (y - 27) / 8)), b = Math.sqrt(Math.max(0, 1 - (Math.max(0, y - 17.6) / 9) ** 2)); return Math.max(Math.hypot((9.8 - 5.4 * t ) * S1, (7.6 - 3 * t) * C), 4.1 * Math.abs(S1) + 5.2 * C + 4.6 * b); };
+  let r = 99; for (let q = -60; q <= 60; q += 10) r = Math.min(r, h(((deg + q) * Math.PI) / 180) / Math.cos((q * Math.PI) / 180)); return r;
+};
+const lying = (deg: number, y: number, out: number, hang = 0): V3 => { const r = front(deg, y) + out, a = (deg * Math.PI) / 180; return [Math.sin(a) * r, y, Math.cos(a) * r + hang]; };
+/** Upper edge of the hair: open at the throat, high at the neck. And the lower one, below the breast, in points. */
+const TOP = (d: number) => 24.6 + 9 * smooth(8, 52, Math.abs(d - 6)), HEM = (u: number) => 10.6 + 2.2 * Math.abs(((u * 8) % 1) * 2 - 1);
+/** The way the earth pulls, for something on her bent body. */
+const DOWN = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as V3[]).map((e) => joint(POSE, { sex: 'woman' }, 'body')[1] - joint(POSE, { sex: 'woman' }, 'body', e)[1]) as unknown as V3;
+/** Locks that lie on it and then hang free: from degrees, height; through; where they leave the body; how far they hang; breadth, tone. */
+const TRESS: readonly (readonly [number, number, number, number, number, number, number, number, 0 | 1 | 2])[] = [
+  [-54, 33, -68, 23, -58, 13.4, 4, 2, 2], [-42, 33, -50, 23, -42, 13, 7, 2.2, 1], [-28, 30, -30, 21, -24, 13, 8, 2.2, 2], [-36, 31, -40, 22, -33, 13, 6, 0.8, 0],
+  [78, 32, 82, 22, 68, 13.4, 2.6, 2, 2], [66, 33, 70, 22, 55, 13, 4, 2.1, 1], [54, 33, 54, 22, 42, 12.8, 7, 2.1, 2], [42, 32, 38, 21, 28, 12.8, 12.6, 2.2, 1], [27, 29, 22, 20, 14, 12.8, 9, 2.1, 2], [8, 25.6, 2, 19, -4, 13, 10.4, 2, 1],
+  [60, 32, 62, 22, 49, 13, 7, 0.9, 0], [35, 31, 30, 21, 21, 13, 11, 0.95, 0], [20, 27, 12, 19, 5, 13, 8, 0.8, 0]];
+const tress = ([d0, y0, d1, y1, d2, y2, hang, , tone]: (typeof TRESS)[number], n: number): V3[] => {
+  const up = tone ? 1.7 : 2.9, sway = (t: number) => 6 * Math.sin(t * 7 + d0), a = Array.from({ length: 6 }, (_, i) => { const t = i / 5, q = (p: number, m: number, e: number) => p * (1 - t) ** 2 + 2 * m * t * (1 - t) + e * t * t; return lying(q(d0, d1, d2) + sway(t) * t * 0.6, q(y0, y1, y2), up - 0.8 * (1 - t)); });
+  const [p, e] = [a[4], a[5]], b = Array.from({ length: n }, (_, i): V3 => { const s = (i + 1) / n, l = hang * s, w = 1.5 * s * Math.sin(s * 5.4 + d0), run = 0.8 * (1 - Math.exp(-l / 1.6)); return [0, 1, 2].map((c) => e[c] + (e[c] - p[c]) * run * 0.7 * (1 - 0.4 * s) + DOWN[c] * l + [0.96, 0, 0.28][c] * w) as unknown as V3; });
+  return [...a, ...b];
+};
+const SHADED = 0xb4acc8;
+/** The few lines Smith draws on a body: the hollow down the back and the edge of a shoulder blade. */
+const lines = (x: number, y: number, z: number): boolean => z < 0 && ((Math.abs(x) < 0.5 - 0.02 * Math.abs(y - 10) && y > 3 && y < 29) || (Math.abs(Math.abs(x) - 3.4 - 0.32 * (27 - y)) < 0.4 && y > 19.5 && y < 26));
 const HAND = (p: Pose, h: 'handL' | 'handR') => joint(p, PLACE, h, [0, -4.6, 0]);
 const LIP_R = 15, LIP_L = 14, R0 = HAND(POSE, 'handR'), L0 = HAND(POSE, 'handL');
 
 // ---- her head
-const SKIN_TONE = SKIN.fair, BLOND = [0xfbe48c, 0xf0cb58, 0xcf9c3c] as const;
 /** From the side [z, y], from the front and from above (halves): a round brow, a small nose, full lips, a round chin. */
 const SIDE: P2[] = [[4.9, 15], [6.1, 12.6], [6.0, 10.8], [5.6, 9.4], [5.7, 6.4], [6.3, 5.3], [6.0, 4.6], [6.3, 3.9], [5.4, 3.0], [5.9, 1.9], [5.6, 0.7], [4.2, 0], [0.2, 2.2], [-2.4, 3.4], [-6.8, 7], [-7.5, 12], [-5, 16.6], [0, 18.2], [3.2, 17.2]];
 const FRONT: P2[] = [[0, 18.2], [3.2, 17.6], [5.0, 15], [5.4, 11], [5.1, 7.6], [4.3, 4.2], [2.4, 0.8], [1.1, 0], [0, 0]], PLAN: P2[] = [[0, 7], [1.9, 6.5], [3.6, 4.9], [5.0, 2.2], [5.4, -1], [5.0, -5], [2.6, -7.6], [0, -7.7]];
@@ -173,18 +204,21 @@ export default defineScene({
     ibis(k, 'bird', { at: [T[0] - 12, T[1] + 46, T[2]], rot: [0, 180, 0], scale: 0.72 });
 
     person(k, 'f', POSE, {
-      ...PLACE, age: 'young', skin: SKIN.fair, face: { mood: 'sleep' }, hair: { style: 'none', color: 0xf0cd58 },
-      top: { color: 0xf6f3ee, sleeves: 'none', neck: 'round', belt: 0xd9b25a }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
+      ...PLACE, skin: SKIN.fair, face: { mood: 'sleep' }, hair: { style: 'none', color: 0xf0cd58 },
+      top: { color: SKIN_TONE, sleeves: 'none', neck: 'none', paint: (x, y, z) => (y < 1 ? SHADED : z > 0 && x < z * 2.6 && y > 11 && y < 25 ? BLOND[2] : lines(x, y, z) ? mix(SKIN_TONE, 0x9a5a4a, 0.36) : SKIN_TONE) }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
     });
     // Her face, drawn for this card: a soft profile, lids lowered over the water; and the same looking up, with the beginning of a smile.
     for (const up of [0, 1]) k.clay(`face${up}`, { parent: 'f.skull', group: 'f', res: 2.4, soft: 0.6, turn: -1 }, (c) => c.glow(1, () => visage(c, up)));
     // Her hair: parted over the ear, a close cap, and long loose waves in three tones that hang as the earth pulls them. Each bunch swings by itself.
     k.clay('cap', { parent: 'f.skull', group: 'hair', res: 2, soft: 0.5, turn: 0.1 }, cap);
     BUNCH.forEach(({ at: p, locks }, b) => { k.pivot(`bunch${b}`, { ...level('f', POSE, PLACE, 'head', p) }); k.clay(`waves${b}`, { parent: `bunch${b}`, group: 'hair', res: 1.8, soft: 0.4, turn: 0.1 }, (c) => locks.forEach(([pts, w, tone]) => c.tube(pts, [w * 0.5, w * 0.9, w * 1.05, w, w * 0.95, w * 0.7, 0.15], BLOND[tone], 0.8))); });
-    // Her gown: threads from the belt over the hips and knees to the hem, drawn tight over the raised thigh, resting on the ground behind.
-    k.clay('gown', { parent: 'f.hips', group: 'f', res: 1.5, turn: 0.25 }, (c) => c.sheet(gown, 1.2, (u, v, side) => (side > 0 ? 0xb4acc8 : FOLDS.some(([a, b, v0, v1, w]) => { const q = (v - v0) / (v1 - v0); return q > 0 && q < 1 && Math.abs(u - a - (b - a) * q) < w * Math.sin(Math.PI * Math.min(1, q + 0.12)); }) ? 0xbdb4d2 : WHITE)));
-    // One long fold falls from her hip to the ground, through light and shade alike.
-    k.clay('fall', { parent: 'f.hips', group: 'f', res: 2, ink: false, shadow: false }, (c) => c.glow(1, () => c.sheet((s, t) => { const v = 0.1 + 0.9 * t, [x, y, z] = gown(0.372 + 0.05 * t + 0.012 * Math.sin(t * 5) + (s - 0.5) * 0.034 * Math.sin(Math.PI * Math.min(0.72, t * 0.9 + 0.02)), v); return [x + 0.9, y, z + 0.9]; }, 0.5, 0x8679a8)));
+    // The cloth: threads from the hips over the thighs to the hem, long in front, where it hangs into the pool.
+    k.clay('cloth', { parent: 'f.hips', group: 'cloth', res: 1.6, turn: 0.25 }, (c) => c.sheet(Object.assign(cloth, { grid: [66, 14] as const }), 1, (u, v, side) => (side > 0 ? SHADED : v < 0.045 || v > 0.972 || FOLDS.some(([a, b, v0, v1, w]) => { const q = (v - v0) / (v1 - v0); return q > 0 && q < 1 && Math.abs(u - a - (b - a) * q) < w * Math.sin(Math.PI * Math.min(1, q + 0.12)); }) ? 0xbdb4d2 : WHITE)));
+    // Her hair lies over the breast from one arm to the other: a thick layer, and long locks on it.
+    k.clay('tresses', { parent: 'f.body', group: 'hair', res: 1.9, soft: 0.4, turn: 0.15 }, (c) => {
+      c.sheet(facet((u, v) => { const d = -74 + 158 * u, a = TOP(d), y = a + (HEM(u) - a) * v; return lying(d, y, 0.9 + 0.5 * v, 1.2 * v * v); }, 36, 8), 1.2, (u, v) => BLOND[(u * 24 + Math.sin(v * 7 + u * 9) * 0.6) % 1 < 0.3 ? 2 : 1]);
+      for (const T of TRESS) { const w = T[7]; c.tube(tress(T, 5), [w * 0.5, w * 0.85, w, w * 1.05, w, w * 1.04, w * 1.02, w * 0.94, w * 0.8, w * 0.5, 0.15], BLOND[T[8]], 0.66); }
+    });
     // The pool throws its light up on her shin: a bright edge in front.
     k.clay('edge', { parent: 'f.shinR', group: 'f', res: 1.8, ink: false, shadow: false }, (c) => c.glow(1, () => c.tube([[1.3, -2, 3], [1.7, -9, 3.3], [1.2, -19, 2.5], [0.9, -26.4, 1.9]], [0.6, 1.3, 1.1, 0.7], SKIN_TONE)));
     // Two jugs of red clay.
