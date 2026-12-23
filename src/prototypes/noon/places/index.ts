@@ -20,5 +20,6 @@ import { voice } from './voice';
 import { thirdActs } from './tomorrow';
 import { vase } from './vase';
 import { well } from './well';
+import { moonPath, stars } from './yesterday';
 
-export const PLACES: PlaceSpec[] = [dial, ...midnight, ...GIANTS, ship, lighthouse, egg, ...thirdActs, levelStair, harp, well, sleeper, spire, vase, orchard, stair, parts, arcade, ...odd, theatre, crowd, voice, nowhere, far, after];
+export const PLACES: PlaceSpec[] = [dial, ...midnight, ...GIANTS, ship, lighthouse, egg, ...thirdActs, stars, moonPath, levelStair, harp, well, sleeper, spire, vase, orchard, stair, parts, arcade, ...odd, theatre, crowd, voice, nowhere, far, after];

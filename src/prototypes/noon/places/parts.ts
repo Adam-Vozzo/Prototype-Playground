@@ -2,11 +2,15 @@
  * Loose Parts. Coloured slices hang about the sky in front of a blank wall, at
  * no two distances. Their shadows slide along it as you walk. Stand where it is
  * twelve minutes past three and the shadows are one perfect disc.
+ *
+ * Whole again, the disc is exactly as big as the sun from somewhere. Once the
+ * hours move, that somewhere is wherever you stand: every afternoon, soon after
+ * three, it sails up and covers the sun. Walk west and it stays covered.
  */
-import { Box3, BufferAttribute, BufferGeometry, Mesh, Vector2, Vector3, Vector4 } from 'three';
-import type { Kit } from '../kit';
-import { mat } from '../materials';
-import { sunDir } from '../time';
+import { Box3, BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, Vector2, Vector3, Vector4 } from 'three';
+import { dress, type Kit } from '../kit';
+import { mat, U } from '../materials';
+import { clock, smooth, sunDir } from '../time';
 import type { PlaceSpec } from '../types';
 import { ease, V, type P2 } from './shapes';
 
@@ -66,20 +70,26 @@ export const parts: PlaceSpec = {
     // From a point on the wall towards the sun at the right minute, per metre out from the wall.
     const s = sunDir(HOURS), along = new Vector3(s.x / s.z, s.y / s.z, 1);
     const u = { uJoin: { value: found || day !== 1 ? 1 : 0 }, uAlong: { value: along }, uAt: { value: V(0, y + UP, WALL + 0.1) }, uSpin: { value: 0 }, uFar: { value: 9 } };
+    // Where it hangs in the sky, and which way round, while it covers the sun.
+    const sky = { uFly: { value: 0 }, uTotal: { value: 0 }, uBead: { value: 0 }, uC: { value: V(0, 0, 0) }, uRt: { value: V(1, 0, 0) }, uUp: { value: V(0, 1, 0) }, uFw: { value: V(0, 0, 1) } };
     const look = mat({
-      uniforms: { uJoin: u.uJoin, uAlong: u.uAlong, uAt: u.uAt, uSpin: u.uSpin, uPlane: u.uFar },
+      uniforms: { uJoin: u.uJoin, uAlong: u.uAlong, uAt: u.uAt, uSpin: u.uSpin, uPlane: u.uFar, ...sky },
       head: `
 #ifdef attribute
-in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
-#endif`,
+in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt,uC,uRt,uUp,uFw;
+#endif
+uniform float uFly;`,
       vertex: `{float w=clamp(uJoin*1.7-aFar*.035,0.,1.);w=w*w*(3.-2.*w);
         vec3 q=vec3(p.x-${X.toFixed(1)},p.y,p.z);float a=uSpin;
         q.xy=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));n.xy=vec2(n.x*cos(a)-n.y*sin(a),n.x*sin(a)+n.y*cos(a));
-        p=q+vec3(${X.toFixed(1)},0.,0.)+uAt+uAlong*mix(aFar,uPlane,w);}`,
+        p=q+vec3(${X.toFixed(1)},0.,0.)+uAt+uAlong*mix(aFar,uPlane,w);
+        if(uFly>0.)p=mix(p,uC+uRt*q.x+uUp*q.y+uFw*q.z,uFly);}`,
+      after: 'c=mix(c,vec3(.002,.003,.012),smoothstep(.55,1.,uFly));',
     });
     const { geometry, list } = slices(b.rand, b.kit);
     const cloud = new Mesh(geometry, look);
-    cloud.geometry.boundingBox = new Box3(V(X - 48, y, WALL), V(X + 12, y + 60, WALL + 24));
+    // It leaves for the sky, so it must not be culled with the wall.
+    cloud.geometry.boundingBox = day === 1 ? new Box3(V(X - 420, y, Z - 420), V(X + 420, y + 200, Z + 420)) : new Box3(V(X - 48, y, WALL), V(X + 12, y + 60, WALL + 24));
     b.add(cloud);
 
     // The shadow maps are too coarse from across the square, and this shadow has to be perfect:
@@ -96,15 +106,15 @@ in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
     };
     slip(HOURS);
     const wall = mat({
-      uniforms: { uCut: cut, uSlide: slide },
-      head: `uniform vec4 uCut[${list.length}];uniform vec2 uSlide[${list.length}];`,
+      uniforms: { uCut: cut, uSlide: slide, uFly: sky.uFly },
+      head: `uniform vec4 uCut[${list.length}];uniform vec2 uSlide[${list.length}];uniform float uFly;`,
       fragment: `float dark=0.;if(N.z>.5&&P.z>${(WALL - 0.5).toFixed(1)}&&P.y>${(y + 0.5).toFixed(2)}){
         vec2 q=vec2(P.x-${X.toFixed(1)},P.y-${(y + UP).toFixed(3)});float R=${R.toFixed(2)},v=(q.y+R)/(2.*R)*${ROWS.toFixed(1)},w=fwidth(q.x)*.75+1e-4;
         if(v>0.&&v<${ROWS.toFixed(1)}){float hw=sqrt(max(R*R-q.y*q.y,0.)),f=fract(v),row=floor(v);
           for(int i=0;i<${list.length};i++){if(abs(uSlide[i].x-row)>.1)continue;float x=q.x-uSlide[i].y;
             float a=max(-hw,mix(uCut[i].x,uCut[i].y,f)-.09),b=min(hw,mix(uCut[i].z,uCut[i].w,f)+.09);
             dark=max(dark,smoothstep(-w,w,x-a)*smoothstep(-w,w,b-x));}}
-        dark*=uSunOn;}`,
+        dark*=uSunOn*(1.-smoothstep(0.,.35,uFly));}`,
       after: `{float h=hourAt(P.x);vec3 shade=alb*mix(pal(BNC,h),pal(AMB,h),N.y*.5+.5)*.62;c=mix(c,min(c,shade),dark);}`,
     });
 
@@ -136,6 +146,51 @@ in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
       return { update: (f) => { u.uFar.value = 7 + Math.sin(f.time * 0.3) * 2; u.uSpin.value = f.time * 0.12; } };
     }
 
+    // The light that is left round the edge.
+    const corona = new Mesh(dress(new PlaneGeometry(2, 2), '#ffffff'), mat({
+      uniforms: sky, transparent: true, additive: true,
+      head: 'uniform float uTotal,uBead;uniform vec3 uC,uRt,uUp,uFw;',
+      vertex: `p=uC+uFw*2.+(uRt*p.x+uUp*p.y)*${(R * 5).toFixed(1)};`,
+      fragment: `vec2 q=vL.xy*5.;float r=length(q),a=atan(q.y,q.x);
+        float ray=.55+.28*sin(a*5.+1.)+.2*sin(a*11.+2.)+.12*sin(a*23.);
+        alpha=(exp(-max(r-1.,0.)*(1.5+1.6*(1.-ray)))*.75+exp(-max(r-1.,0.)*16.)*.7)*uTotal;
+        alpha+=exp(-distance(q,vec2(sign(uBead),0.))*2.4)*abs(uBead);
+        alpha*=smoothstep(5.,3.6,r);`,
+      after: 'c=vec3(1.,.93,.82)*1.2;',
+    }));
+    corona.userData.noShadow = true;
+    corona.visible = false;
+    corona.geometry.boundingBox = new Box3(V(X - 10, y, WALL), V(X + 10, y + 10, WALL + 10));
+    b.add(corona);
+    let dim = 0, said = false;
+    const eclipse = (hour: number, near: number) => {
+      const here = clock.shift > 0 && touched && join >= 1 ? smooth(430, 300, near) : 0, MID = 15.4;
+      const fly = here * smooth(13.9, 14.6, hour) * (1 - smooth(16.2, 16.9, hour));
+      sky.uFly.value = fly;
+      const was = dim;
+      dim = here * smooth(14.66, 14.92, hour) * (1 - smooth(15.88, 16.14, hour));
+      corona.visible = fly > 0 && dim > 0.02;
+      if (!fly) return;
+      // As far off as it has to be to fit, allowing for the bend of the world.
+      const cam = U.uCam.value, D = R / 0.0695, off = (hour < MID ? smooth(14.96, 14.45, hour) : -smooth(15.84, 16.35, hour)) * R * 3.4;
+      sunDir(hour, sky.uFw.value);
+      sky.uRt.value.crossVectors(sky.uFw.value, V(0, 1, 0)).normalize();
+      sky.uUp.value.crossVectors(sky.uRt.value, sky.uFw.value);
+      const at = sky.uC.value.copy(sky.uFw.value).multiplyScalar(D).addScaledVector(sky.uRt.value, -off), big = 1 / U.uCurl.value;
+      at.y += cam.y;
+      const r = Math.hypot(at.x, at.y + big);
+      at.set(cam.x + Math.atan2(at.x, at.y + big) * big, r - big, at.z + cam.z);
+      // The day goes out with it: the colours run on to night and come back.
+      U.uHour.value += (20.9 - hour) * dim;
+      U.uShift.value += (20.9 - MID) * dim;
+      U.uSunOn.value *= 1 - dim;
+      sky.uTotal.value = dim ** 3;
+      sky.uBead.value = 1.5 * Math.max(0, 1 - Math.abs(hour - 14.9) / 0.09) - 1.5 * Math.max(0, 1 - Math.abs(hour - 15.9) / 0.09);
+      if (was < 0.02 && dim >= 0.02) b.sound('wind', cam.x, cam.y + 20, cam.z, 0.8, 0.7);
+      if (was < 0.97 && dim >= 0.97) b.sound('bell', cam.x - 20, cam.y + 30, cam.z + 10, 0.9, 0.5);
+      if (was > 0.5 && dim <= 0.5) b.sound('chord', cam.x, cam.y + 30, cam.z, 0.7);
+    };
+
     let join = found ? 1 : 0, touched = found, grow = 0, drop = -1, told = false;
     const FACE = WALL + 0.2, y0 = y + UP, rest = y + 0.95;
     const orb = found ? null : b.orb({
@@ -148,8 +203,14 @@ in float aFar;uniform float uJoin,uSpin,uPlane;uniform vec3 uAlong,uAt;
     });
     if (orb) orb.visible = false;
     return {
+      reach: 440,
       update(f) {
         if (f.near < 340) slip(f.hour);
+        eclipse(f.hour, f.near);
+        if (!said && clock.shift > 0 && touched && f.near < 50 && f.still > 1 && dim === 0) {
+          said = true;
+          b.say('It covers the sun, soon after three.');
+        }
         if (touched && join < 1) u.uJoin.value = join = Math.min(1, join + f.dt / 4);
         if (!orb || orb.found) return;
         if (drop < 0) {

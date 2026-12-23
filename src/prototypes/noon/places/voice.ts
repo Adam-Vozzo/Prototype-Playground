@@ -7,7 +7,7 @@
 import { InstancedMesh, LatheGeometry, Matrix4, Mesh, Quaternion, SphereGeometry, Vector2, Vector3 } from 'three';
 import { Kit } from '../kit';
 import { mat } from '../materials';
-import { clamp, smooth } from '../time';
+import { clamp, clock, smooth } from '../time';
 import type { PlaceSpec } from '../types';
 
 const X = 220, Z = -150, RING = 13.5, N = 9;
@@ -39,11 +39,20 @@ export const voice: PlaceSpec = {
       after: 'if(dark>.5)c=skyCol(way,uHour);',
     });
     const im = new InstancedMesh(giant(), m, N), at = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0);
+    /** By day, once there is a day here, they all face `sun`; 0 leaves them facing the lamp. */
+    const face = (sun: number, by: number) => {
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + 0.35, home = a + (day === 2 ? 0 : Math.PI), d = sun - home;
+        at.compose(new Vector3(X + Math.sin(a) * RING, y - 0.05, Z + Math.cos(a) * RING), q.setFromAxisAngle(up, home + Math.atan2(Math.sin(d), Math.cos(d)) * by), new Vector3(1, 1 + 0.07 * Math.sin(i * 2.4), 1));
+        im.setMatrixAt(i, at);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    };
+    // Tomorrow they have turned round, and look out.
+    face(0, 0);
+    let facing = 0, lean = -0.4;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + 0.35, x = X + Math.sin(a) * RING, z = Z + Math.cos(a) * RING;
-      // Tomorrow they have turned round, and look out.
-      at.compose(new Vector3(x, y - 0.05, z), q.setFromAxisAngle(up, a + (day === 2 ? 0 : Math.PI)), new Vector3(1, 1 + 0.07 * Math.sin(i * 2.4), 1));
-      im.setMatrixAt(i, at);
       if (day !== 1 || done) b.solid({ kind: 'cyl', x, z, r: 3.1, y0: y, y1: y + 12 });
     }
     b.add(im);
@@ -107,6 +116,13 @@ export const voice: PlaceSpec = {
             lit = Math.min(1, lit + f.dt);
             bow.value = 1 - 1.4 * smooth(0.6, 7, t);
           } else bow.value = (day === 2 ? -0.55 : -0.4) + 0.03 * Math.sin(f.time * 0.8);
+          if (day === 1 && clock.shift > 0 && (t < 0 || t > 9)) {
+            // Sunflowers: they lean after the sun all day, and bend over the lamp again at night.
+            const light = smooth(5, 6.6, f.hour) * (1 - smooth(18.6, 20.4, f.hour));
+            if (light > 0 || facing > 0) face(Math.atan2(f.sun.x, f.sun.z), (facing = light));
+            lean += (1 - 0.35 * light - lean) * (1 - Math.exp(-f.dt * 0.7));
+            bow.value = lean + 0.03 * Math.sin(f.time * 0.8);
+          }
         }
         set(f.time);
       },

@@ -2,11 +2,14 @@
  * The Crowd. Three hundred tall blades standing about in the dusk with scraps
  * of light on them. They are all carrying the same picture, and there is one
  * place to see it from: the sun that went down an hour ago, whole again.
+ *
+ * Once the hours move, that is where it sleeps: all day the ring is empty, and
+ * when the real one goes down theirs comes up.
  */
 import { BoxGeometry, InstancedMesh, Matrix4, Quaternion, Vector3, Color } from 'three';
 import { dress } from '../kit';
 import { mat } from '../materials';
-import { clamp, smooth } from '../time';
+import { clamp, clock, smooth } from '../time';
 import type { PlaceSpec } from '../types';
 
 /** The place to stand, and the middle of the picture, sixty metres west and high up. */
@@ -43,20 +46,20 @@ export const crowd: PlaceSpec = {
       if (Math.abs(t * d) < 58) put(t, d, 0.006 + 0.012 * b.rand(), 0.1 + 0.34 * b.rand() ** 1.5);
     }
 
-    const open = { value: done || day === 2 ? 1 : 0 }, eye = new Vector3(SX, y + EYE, SZ), mid = new Vector3(SX - DEEP, y + EYE + RISE * DEEP, SZ), near = { value: 0 };
+    const open = { value: done || day === 2 ? 1 : 0 }, eye = new Vector3(SX, y + EYE, SZ), mid = new Vector3(SX - DEEP, y + EYE + RISE * DEEP, SZ), near = { value: 0 }, rise = { value: 0 };
     const m = mat({
-      head: 'uniform vec3 uEye,uMid;uniform float uWhole,uNear;',
-      uniforms: { uEye: { value: eye }, uMid: { value: mid }, uWhole: open, uNear: near },
+      head: 'uniform vec3 uEye,uMid;uniform float uWhole,uNear,uRise;',
+      uniforms: { uEye: { value: eye }, uMid: { value: mid }, uWhole: open, uNear: near, uRise: rise },
       // Paint thrown from one eye: it lands wherever a blade is in the way.
       fragment: `alb*=1.-.35*smoothstep(0.,7.,P.y-uMid.y+22.);
         {vec3 f=uMid-uEye;float L=length(f);f/=L;vec3 r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r);
         /* the world bends, so the paint has to go the way the light does */
         vec3 d=P-uEye;if(abs(uCurl)>1e-7){float RR=1./uCurl,a=d.x*uCurl;d=vec3((RR+P.y)*sin(a),(RR+P.y)*cos(a)-RR-uEye.y-(uCurl>0.?d.z*d.z*uCurl*.5:0.),d.z);}
         float dd=dot(d,f);if(dd>1.){vec2 q=vec2(dot(d,r),dot(d,u))/dd*L/${(Math.hypot(DEEP, RISE * DEEP)).toFixed(2)};float R=length(q),a=fwidth(R)*.8+1e-5;
-        float disc=1.-smoothstep(${DISC.toFixed(3)}-a,${DISC.toFixed(3)}+a,R),ring=1.-smoothstep(.0075-a*.5,.0075+a,abs(R-${RING.toFixed(3)}));
+        float disc=1.-smoothstep(${DISC.toFixed(3)}-a,${DISC.toFixed(3)}+a,length(q-vec2(0.,uRise))),ring=1.-smoothstep(.0075-a*.5,.0075+a,abs(R-${RING.toFixed(3)}));
         float on=max(disc,ring*.8)*step(-.3,dot(N,normalize(uEye-P)));
         ${day === 0 ? 'on*=0.;' : ''}
-        vec3 light=mix(vec3(1.,.55,.34),vec3(1.,.86,.62),smoothstep(-.2,.2,q.y));
+        vec3 light=mix(vec3(1.,.55,.34),vec3(1.,.86,.62),smoothstep(-.2,.2,q.y));light=mix(light,vec3(1.,.60,.30),smoothstep(0.,-.45,uRise)*disc);
         alb=mix(alb,light,on);emi+=light*on*(.50+.32*uNear+.2*uWhole);}}`,
     });
     const im = new InstancedMesh(dress(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), '#ffffff'), m, blades.length);
@@ -106,6 +109,8 @@ export const crowd: PlaceSpec = {
         near.value = 1 - smooth(0.5, 16, off);
         const free = done || orb.found || day === 2;
         if (free) {
+          // Up at dusk, down again at dawn; behind the horizon all day.
+          if (clock.shift > 0) rise.value = -0.78 * (f.hour > 12 ? 1 - smooth(18.4, 20.7, f.hour) : smooth(4.1, 6.4, f.hour));
           // From now on they keep it whole for you, wherever you are.
           eye.lerp(p.set(f.x, (Number.isFinite(f.y) ? f.y : y) + EYE, f.z), 1 - Math.exp(-f.dt * 4));
           open.value = smooth(8, 20, Math.hypot(f.x - mid.x, f.z - mid.z));

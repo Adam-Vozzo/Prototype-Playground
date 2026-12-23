@@ -3,7 +3,7 @@
  * the sea with a red ball in it; touch it, and today has something it did not.
  * What becomes of each of them the day after that is in tomorrow.ts.
  */
-import { AdditiveBlending, ConeGeometry, Group, Mesh } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Box3, ConeGeometry, Group, Mesh, Vector3 } from 'three';
 import { dress, Kit, type Look } from '../kit';
 import { mat, plaster } from '../materials';
 import { SEA, smooth } from '../time';
@@ -142,42 +142,47 @@ export const egg: PlaceSpec = {
     // Hatched: a shell you can stand in, and whatever was in it has only just left.
     const shell = (look: Look, inner: Look, teeth: number, h0: number, flip: boolean) => {
       const k = new Kit(), R = 13, H = 34, seg = 64;
+      // Gathered first and added in one go: thousands of single triangles are slow to add.
+      type P3 = [number, number, number];
+      const skins = [look, inner].map((paint) => ({ paint, pos: [] as number[], nor: [] as number[] }));
+      const tri = (side: number, p: P3[], n: P3[]) => {
+        for (const q of p) skins[side].pos.push(q[0], q[1], q[2]);
+        for (const q of n) skins[side].nor.push(q[0], q[1], q[2]);
+      };
       const prof = (v: number): [number, number] => {
         const a = v * Math.PI;
         return [Math.sin(a) * R * (1 - 0.16 * Math.cos(a) * -1), (1 - Math.cos(a)) * 0.5 * H];
       };
       const rim = (i: number) => h0 + (((i * 7) % 5) / 5) * teeth * (i % 2 ? 1 : 0.25);
-      for (let i = 0; i < seg; i++) {
-        const n = 14;
+      // Every point once, outside and in, then the triangles between them.
+      const n = 12, grid = Array.from({ length: seg + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => {
+        const u = j / n, m = i % seg, [q, hh] = prof(flip ? 1 - (1 - rim(m)) * u : rim(m) * u), a = (i / seg) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a);
+        const e = [(c * q) / (R * R), (hh - H / 2) / ((H * H) / 4), (d * q) / (R * R)], l = Math.hypot(e[0], e[1], e[2]) || 1;
+        return { p: [c * q, hh, d * q] as P3, n: [e[0] / l, e[1] / l, e[2] / l] as P3, ip: [c * q * 0.96, hh, d * q * 0.96] as P3, in: [-e[0] / l, -e[1] / l, -e[2] / l] as P3 };
+      }));
+      for (let i = 0; i < seg; i++)
         for (let j = 0; j < n; j++) {
-          const v = (e: number, u: number) => (flip ? 1 - (1 - rim(e % seg)) * u : rim(e % seg) * u);
-          const P = (e: number, u: number, r = 1): [number, number, number] => {
-            const [q, hh] = prof(v(e, u)), a = (e / seg) * Math.PI * 2;
-            return [Math.cos(a) * q * r, hh, Math.sin(a) * q * r];
-          };
-          const A = P(i, j / n), B = P(i + 1, j / n), C = P(i + 1, (j + 1) / n), D = P(i, (j + 1) / n);
-          const N = (q: [number, number, number], m: number): [number, number, number] => {
-            const v = [q[0] / (R * R), (q[1] - H / 2) / ((H * H) / 4), q[2] / (R * R)], l = Math.hypot(v[0], v[1], v[2]) || 1;
-            return [(v[0] / l) * m, (v[1] / l) * m, (v[2] / l) * m];
-          };
-          k.triangle(look, [A, C, B], [N(A, 1), N(C, 1), N(B, 1)]).triangle(look, [A, D, C], [N(A, 1), N(D, 1), N(C, 1)]);
-          const a = P(i, j / n, 0.96), c = P(i + 1, j / n, 0.96), d = P(i + 1, (j + 1) / n, 0.96), e = P(i, (j + 1) / n, 0.96);
-          k.triangle(inner, [a, c, d], [N(a, -1), N(c, -1), N(d, -1)]).triangle(inner, [a, d, e], [N(a, -1), N(d, -1), N(e, -1)]);
+          const A = grid[i][j], B = grid[i + 1][j], C = grid[i + 1][j + 1], D = grid[i][j + 1];
+          tri(0, [A.p, C.p, B.p], [A.n, C.n, B.n]);
+          tri(0, [A.p, D.p, C.p], [A.n, D.n, C.n]);
+          tri(1, [A.ip, B.ip, C.ip], [A.in, B.in, C.in]);
+          tri(1, [A.ip, C.ip, D.ip], [A.in, C.in, D.in]);
         }
+      for (const { paint, pos, nor } of skins) {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+        g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+        k.geo(g, paint);
       }
       return new Mesh(k.build(), plaster);
     };
-    const low = shell('#fbf2e2', '#e9a13c', 0.09, 0.3, false), cap = shell('#fbf2e2', '#e9a13c', 0.09, 0.42, true);
+    const low = shell('#fbf2e2', '#e9a13c', 0.09, 0.3, false);
     low.position.set(x, y - 4.6, z);
-    if (b.day === 2) {
-      low.position.y = y + 3;
-      cap.position.set(x, y + 14, z);
-    } else {
-      cap.position.set(x - 25, y - 9, z + 18);
-      cap.rotation.set(0.5, 0.4, 1.35);
-    }
+    if (b.day === 2) low.position.y = y + 3;
+    // The bound has to hold the other half as well, which is made a frame later.
+    low.geometry.boundingBox = new Box3(new Vector3(-48, -12, -22), new Vector3(24, 56, 44));
     b.add(low);
-    b.add(cap);
+    let cap: Mesh | null = null;
     // Footprints: three toes, each as long as a car, going away and up.
     const f = b.kit();
     for (let i = 0; i < 9; i++) {
@@ -191,5 +196,19 @@ export const egg: PlaceSpec = {
       const a = (i / 20) * Math.PI * 2;
       if (i > 3 && b.day === 1) b.solid({ kind: 'cyl', x: x + Math.cos(a) * 11.6, z: z + Math.sin(a) * 11.6, r: 1.2, y0: y - 1, y1: y + 5 });
     }
+    return {
+      reach: 1e6,
+      update() {
+        if (cap) return;
+        cap = shell('#fbf2e2', '#e9a13c', 0.09, 0.42, true);
+        cap.frustumCulled = false;
+        if (b.day === 2) cap.position.set(x, y + 14, z);
+        else {
+          cap.position.set(x - 25, y - 9, z + 18);
+          cap.rotation.set(0.5, 0.4, 1.35);
+        }
+        b.add(cap);
+      },
+    };
   },
 };

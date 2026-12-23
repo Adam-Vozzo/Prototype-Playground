@@ -6,6 +6,7 @@
 import { OctahedronGeometry, InstancedMesh, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
 import { dress } from '../kit';
 import { plaster } from '../materials';
+import { clock, smooth } from '../time';
 import type { PlaceSpec } from '../types';
 import { crisp, ease, pipe, type P2 } from './shapes';
 
@@ -166,7 +167,14 @@ export const orchard: PlaceSpec = {
       flowers.boundingBox!.expandByScalar(1);
       flowers.visible = t > 0;
       b.add(flowers);
-      if (t > 0) return;
+      let was = t;
+      /** Once there are nights here they shut for them, and open again every morning, from the top down. */
+      const keep = (hour: number, dt: number) => {
+        const now = clock.shift <= 0 ? 8 : hour < 12 ? smooth(5.2, 8, hour) * 5 : 5 * (1 - smooth(18.2, 20.4, hour));
+        const next = Math.abs(now - was) > 0.004 ? (was > 8 ? 8 : was) + Math.max(-1.6 * dt, Math.min(1.6 * dt, now - was)) : was;
+        if (next !== was) show((was = next));
+      };
+      if (t > 0) return { update: (f) => keep(f.hour, f.dt) };
       b.orb({
         id: 'orchard', x: X, y: y + TOPH + 1.25, z: Z,
         onTouch() {
@@ -177,9 +185,10 @@ export const orchard: PlaceSpec = {
       });
       return {
         update(f) {
-          if (t < 0 || t > 8) return;
+          if (t < 0) return;
+          if (t > 8) return keep(f.hour, f.dt);
           t += f.dt;
-          show(t);
+          show((was = t));
         },
       };
     }

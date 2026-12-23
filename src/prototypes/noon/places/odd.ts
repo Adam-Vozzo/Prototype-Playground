@@ -162,11 +162,11 @@ const curtain: PlaceSpec = {
     dress(g, '#ffffff');
     const half = CW / 2;
     g.boundingBox = new Box3(V(CX - half - 4, y0, CZ - 4), V(CX + half + 4, y0 + CH, CZ + 4));
-    const u = { uOpen: { value: 0 }, uLift: { value: 0 } };
+    const u = { uOpen: { value: 0 }, uLift: { value: 0 }, uNear: { value: 0 } };
     const cloth = mat({
       side: DoubleSide,
       uniforms: u,
-      head: `
+      head: `uniform float uNear;
 #ifdef attribute
 uniform float uOpen,uLift;
 vec3 hang(float s,float v,float side){
@@ -184,7 +184,13 @@ vec3 hang(float s,float v,float side){
         vec3 a=hang(s,v,sd),dx=hang(s+e,v,sd)-a,dy=hang(s,v+.01,sd)-a;
         n=normalize(cross(dx,dy))*sd;p=a;col=vec3(1.);}`,
       fragment: `alb=gl_FrontFacing?vec3(.86,.24,.46):vec3(.02,.21,.26);
-        float hem=1.-smoothstep(.035,.037,vL.y);alb=mix(alb,vec3(.95,.88,.72),hem);`,
+        float hem=1.-smoothstep(.035,.037,vL.y);alb=mix(alb,vec3(.95,.88,.72),hem);
+        /* seen from the shaded side the sun comes through it, and something round and bright is standing behind */
+        {float h=hourAt(P.x),side=dot(N,sunDirAt(h));if(!gl_FrontFacing){
+          float thin=pow(abs(N.z),1.5);vec2 q=vec2(P.x-${CX.toFixed(1)},P.y-${(y0 + 11.5).toFixed(1)});float r=length(q),w=fwidth(r)+.02;
+          vec3 through=mix(vec3(.62,.05,.17),vec3(1.,.30,.16),thin*.8)*(.22+.62*thin);
+          through+=vec3(1.,.66,.30)*(1.-smoothstep(8.2-w,8.2+w,r))*(.45+.55*thin)*(.75+.25*uNear);
+          alb=mix(alb,vec3(.30,.04,.12),.8*(1.-hem));emi+=through*uSunOn*(1.-hem*.6)*max(.34,smoothstep(.05,-.12,side));}}`,
     });
     b.add(new Mesh(g, cloth));
     let open = 0, last = 1;
@@ -193,6 +199,7 @@ vec3 hang(float s,float v,float side){
         const d = Math.hypot(f.x - CX, (f.z - CZ) * 1.0), want = b.day === 2 ? 0.35 : Math.max(0, Math.min(1, (24 - d) / 13));
         if (want > 0.05 && last <= 0.05 && b.day < 2) b.sound('curtain', CX, y0 + 6, CZ);
         last = want;
+        u.uNear.value = 1 - Math.min(1, d / 70);
         if (Number.isFinite(d)) open += (want - open) * (1 - Math.exp(-f.dt * 1.6));
         u.uOpen.value = open;
         u.uLift.value = b.day === 2 ? 1 : 0;

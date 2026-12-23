@@ -154,6 +154,14 @@ export function createPlayer(o: ControlsOptions): Player {
       if (!Number.isNaN(p.y)) return;
       p.y = world.floor(p.x, p.z, 1e3)?.y ?? 0;
       safe = { x: p.x, y: p.y, z: p.z };
+      if (!world.land.inPit(p.x, p.z, 1.6)) return;
+      // Arrived over a pit, on a shadow or on the night. That floor can leave, so be put back at the nearest edge.
+      for (let r = 2; r < 60; r += 2) for (let i = 0; i < 16; i++) {
+        const x = p.x + Math.cos((i * Math.PI) / 8) * r, z = p.z + Math.sin((i * Math.PI) / 8) * r;
+        if (world.land.inPit(x, z, 1.6)) continue;
+        safe = { x, y: world.floor(x, z, p.y + 3)?.y ?? p.y, z };
+        return;
+      }
     },
     update(dt, world) {
       p.settle(world);

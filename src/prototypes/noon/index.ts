@@ -270,7 +270,7 @@ export const mount: MountFn = async (root, { signal }) => {
   }
   async function reopen(next: Save) {
     save = next;
-    freed = save.found.length === MOMENTS.length ? 60 : 0;
+    freed = save.found.length === MOMENTS.length ? 40 : 0;
     sunClock.shift = save.shift ?? 0;
     for (const x of [walkers, litter, statues, colossus]) x.dispose();
     world.dispose();
@@ -472,7 +472,7 @@ export const mount: MountFn = async (root, { signal }) => {
    * goes at walking pace, so walking west keeps the light as it is.
    */
   const PACE = 0.07;
-  let freed = save.found.length === MOMENTS.length ? 60 : 0;
+  let freed = save.found.length === MOMENTS.length ? 40 : 0;
   function runClock(dt: number) {
     if (save.found.length < MOMENTS.length) freed = sunClock.shift = 0;
     else if (dt && world.day !== 3) {
@@ -486,6 +486,10 @@ export const mount: MountFn = async (root, { signal }) => {
       if (freed > 48 && world.day === 1 && !save.flags.includes('tip:keep') && sayTimer <= 0) {
         save.flags.push('tip:keep');
         caption('Walk west, and you can keep this light.', 8);
+      }
+      if (freed > 85 && world.day === 1 && !save.flags.includes('tip:three') && sayTimer <= 0) {
+        save.flags.push('tip:three');
+        caption('Be near Loose Parts, soon after three.', 9);
       }
     }
     sunClock.shift = save.shift ? save.shift % 24 || 1e-4 : 0;

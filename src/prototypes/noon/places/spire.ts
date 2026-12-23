@@ -2,12 +2,16 @@
  * The Long Shadow. A crater, an island in the middle of it, and on the western
  * rim a slab whose shadow only reaches half way. But the shadow is as long as
  * the hour is late, and walking out along it makes it later.
+ *
+ * Once the hours move, the shadow leaves without you. After sunset there is
+ * nothing but shadow, and you can walk over from any side.
  */
 import { Matrix4, Mesh, TorusGeometry } from 'three';
 import { boxHull } from '../kit';
 import { mat, plaster } from '../materials';
 import { clamp, hourAngle } from '../time';
 import type { PlaceSpec } from '../types';
+import { nightfall } from './nightfall';
 import { crisp, settle, V } from './shapes';
 
 const X = 1830, Z = -150, R = 45;
@@ -111,6 +115,7 @@ export const spire: PlaceSpec = {
       fragment: `float lit=smoothstep(-.25,.25,vP.x-uTip);float up=smoothstep(${(y - 5).toFixed(1)},${(y + 0.6).toFixed(1)},vP.y);alb=mix(vec3(.05,.02,.10),alb,lit);emi+=vec3(1.,.78,.5)*lit*up*.75;`,
     }));
     let count = -1;
+    const night = nightfall(b, { shape: 'circle', x: X, z: Z, r: R }, 31);
 
     let t = done ? -1 : -2;
     height(done ? HIGH : H);
@@ -125,6 +130,7 @@ export const spire: PlaceSpec = {
       });
     return {
       update(f) {
+        night(f.hour);
         const h = hull.reduce((m, p) => Math.max(m, p.y), 0) - y;
         tip.value = SX + h * 1.1547 * Math.tan(Math.min(1.55, hourAngle(Math.max(12, f.hour))));
         const n = Math.floor(clamp((tip.value - SX - 9) / 1.9, 0, 19));

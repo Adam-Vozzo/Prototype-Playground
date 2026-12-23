@@ -3,10 +3,14 @@
  * its side. The ball lies on the lower eyelid. A sheet runs up out of the land
  * towards the face; from its last crest, at dawn, your shadow is long enough
  * to stroke the eye.
+ *
+ * Once the hours move it keeps them: awake from sunrise, watching the sun go
+ * over (or you, if you come close), and asleep again when it is dark.
  */
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { dress } from '../kit';
 import { mat, plasterTwoSided } from '../materials';
+import { clock, smooth } from '../time';
 import type { PlaceSpec } from '../types';
 import { ease, V, type P2 } from './shapes';
 
@@ -245,7 +249,7 @@ export const sleeper: PlaceSpec = {
       b.solid({ kind: 'cyl', x: c.x, z: c.z, r: s ? 6.2 : 8.6, y0: y - 1, y1: y + 15 });
     }
 
-    let t = b.found('sleeper') ? 1 : 0, wake = t > 0;
+    let t = b.found('sleeper') ? 1 : 0, wake = t > 0, up = 1;
     head.open(t);
     if (!wake) {
       // Under the lower eye, where a tear would be.
@@ -269,10 +273,18 @@ export const sleeper: PlaceSpec = {
           return;
         }
         if (t < 1) t = Math.min(1, t + f.dt / 5.5);
+        up += ((clock.shift > 0 ? smooth(5.3, 6.5, f.hour) * (1 - smooth(18.9, 20.6, f.hour)) : 1) - up) * (1 - Math.exp(-f.dt * 1.5));
+        if (up < 0.03) {
+          const c = f.time % 9.5;
+          head.group.scale.setScalar(S * (1 + 0.006 * Math.sin((c / 9.5) * Math.PI * 2)));
+          if (c < f.dt && f.near < 90) b.sound('breath', X, y + 8, Z, 0.5, 0.75);
+        }
         // It blinks now and then, both eyes, slowly.
         const c = f.time % 13, blink = t < 1 ? 0 : Math.max(0, 1 - Math.abs(c - 6) / 0.22);
-        head.open(ease(t) * (1 - 0.95 * blink));
-        head.gaze(top.set(f.x, f.y + 1.7, f.z), t < 1 ? 0.03 : 0.12);
+        head.open(ease(t) * up * (1 - 0.95 * blink));
+        const you = clock.shift > 0 ? smooth(75, 40, f.near) : 1;
+        top.copy(f.sun).multiplyScalar(400).lerp(eyeAt.set(f.x - X, f.y + 1.7 - y - 7, f.z - Z), you);
+        head.gaze(top.add(eyeAt.set(X, y + 7, Z)), t < 1 ? 0.03 : you > 0 && you < 1 ? 0.05 : 0.12);
       },
     };
   },

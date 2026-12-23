@@ -7,6 +7,7 @@ import { InstancedMesh, Matrix4 } from 'three';
 import { boxHull, type Kit } from '../kit';
 import { plaster } from '../materials';
 import type { PlaceSpec } from '../types';
+import { nightfall } from './nightfall';
 import { crisp, V, type P2 } from './shapes';
 
 const X = 1560, Z = -250;
@@ -99,6 +100,7 @@ export const arcade: PlaceSpec = {
       b.caster(boxHull(WX, y, z, THICK, HIGH, GAP - OPEN));
     }
     b.caster(boxHull(WX, y + HEAD, Z, THICK, HIGH - HEAD + 0.6, half * 2 + 3.6));
+    const night = nightfall(b, { shape: 'box', x: TRENCH.x, z: Z, hw: TRENCH.hw, hd: TRENCH.hd }, 12.5);
     const turn = (a: number): P2 => [Math.cos(a) * r, HEAD - r + Math.sin(a) * r];
     for (let i = 0; i < N; i++)
       for (const s of [-1, 1])
@@ -107,5 +109,6 @@ export const arcade: PlaceSpec = {
           const flat: P2[] = [p, q, [q[0], HEAD], [r, HEAD], [r, p[1]]];
           b.caster(flat.flatMap(([a, h]) => [-1, 1].map((t) => V(WX + (t * THICK) / 2, y + h, at(i) + s * a))));
         }
+    return { update: (f) => night(f.hour) };
   },
 };
