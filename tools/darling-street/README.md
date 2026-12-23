@@ -28,7 +28,8 @@ lot lines; the bearings and heights of the landmarks on the skyline.
 
 **Checked against street-level imagery:** wall colours, openings, balconies, parapets, gables, front
 fences and street furniture along
-- Darling Street, both sides, from about number 218 (Queens Place) to the Watch House and 186;
+- Darling Street, both sides, from about number 218 (Queens Place) to the Watch House and 186, with the
+  crossing, the bus stop and the open reserve beside the Watch House;
 - Stephen Street from Darling to Gladstone, with the two corner houses south of it;
 - Gladstone Street from Stephen to Ann, both sides;
 - Ann Street from Darling to Gladstone, with the flats on the south-west corner.
@@ -51,7 +52,15 @@ Edit its line in `town.ts`; every field is described at the top of the file. Thr
 3. `special`: a front of its own in `fronts.ts`, built from the pieces in `kit.ts` (arches, Dutch gables,
    balconies that turn corners, crests, railings).
 
-Front fences that have been seen go in `FENCES`, and replace the invented one on that lot line.
+Front fences that have been seen go in `FENCES`, and replace the invented one on that lot line. Lots that
+are open in life go in `OPEN`, which leaves the surveyed line unfenced.
+
+## Trees
+
+`TREES` holds the canopy as seen from above. A street tree leans over the road, so the middle of its
+canopy is often not where it stands: give the trunk's own position as the last two numbers when it is
+known. Whatever the numbers say, `verge` in `land.ts` moves any trunk to the nearest spot off the road
+and out of the buildings.
 
 ## Rebuilding `survey.json`
 
