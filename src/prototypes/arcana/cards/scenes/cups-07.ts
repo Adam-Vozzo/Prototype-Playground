@@ -2,7 +2,7 @@
  * Seven of Cups. Seven wishes, and he would have them all. The jewels run over and through his fingers; the snake strikes
  * when he looks up; a head opens its eyes and smiles until he almost touches it; a laurel comes to crown him, and the cup
  * it left has a skull; the dragon spits a spark; lights go on in the castle. While he scratches his head over that one,
- * the veiled figure behind his back opens its arms in a blaze of light, and he does not see it.
+ * the veiled figure behind him rises and spreads its cloth in a blaze of light: the head looks, the snake takes cover, he does not see it.
  * Kept from Smith's card: the dark man from behind with his hand held out, the seven cups on the grey curled bank with
  * plain blue above and below, and what stands in each: blue head, castle and dragon, white veil in a red glory,
  * yellow snake over the brim, jewels with their chain, the laurel over the skull.
@@ -12,7 +12,7 @@ import { hash, mix, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave, type Rig } from '../../engine/kit';
 import { moveSerpent, serpent, type SerpentOpts } from '../../models/creatures';
 import { cloud } from '../../models/nature';
-import { offer, person, strike, type Place, type Pose } from '../../models/people';
+import { carve, offer, person, strike, type Place, type Pose } from '../../models/people';
 import { kite } from '../../models/places';
 import { leaf, lump, SHAPE, spot as grow } from '../../models/plants';
 import { cup } from '../../models/regalia';
@@ -20,7 +20,7 @@ import { slot, tower } from '../../models/towns';
 
 const LOOP = 18, DRAWINGS = 144;
 const COAT = 0x292140, FOLD = 0x443962, EDGE = 0x8579b8, FRONT = 0x6a5f98, DARK = 0x211a30, SKIN = 0x54405c;
-const GREY = [0xd3c7cd, 0xb0a1af, 0x75667f] as const, DREAM = 0xa6d0e2, DEEP = 0x5f9cbe, NIGHT = 0x2f5c7e, WHITE = 0xf8f3f4;
+const GREY = [0xd3c7cd, 0xb0a1af, 0x75667f] as const, DREAM = 0xa6d0e2, DEEP = 0x5f9cbe, NIGHT = 0x2f5c7e, WHITE = 0xf8f3f4, INK = 0x54405f, RED = 0xe0402e;
 const on = (x: number, y: number, z: number) => onCard(x, y, z), clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const far = (z: number) => (760 - z) / 760;
@@ -61,9 +61,58 @@ const blend = (a: readonly V3[], b: readonly V3[], u: number): V3[] => a.map((p,
 const SNAKE: SerpentOpts = { shadow: false, path: LIES, r: 2.5, joints: 16, colors: [0xf0d44e, 0x6a4a24, 0xc8342c] };
 
 /** Cloth round a body: rows [y, half width, half depth, forward], n folds this deep at the hem. u = 0 behind. */
-const round = (rows: readonly (readonly number[])[], n: number, deep: number) => { const m = rows.length - 1; return facet((u, v): V3 => { const i = Math.round(u * n) % n, j = Math.round(v * m), a = (i / n) * 2 * Math.PI, [y, x, z, o = 0] = rows[j], e = 1 + (i % 2 ? 1 : -1) * deep * (j / m) ** 0.8; return [-Math.sin(a) * x * e, y, o - Math.cos(a) * z * e]; }, n, m); };
+const round = (rows: readonly (readonly number[])[], n: number, deep: number) => { const m = rows.length - 1; return Object.assign(facet((u, v): V3 => { const i = Math.round(u * n) % n, j = Math.round(v * m), a = (i / n) * 2 * Math.PI, [y, x, z, o = 0] = rows[j], e = 1 + (i % 2 ? 1 : -1) * deep * (j / m) ** 0.8; return [-Math.sin(a) * x * e, y, o - Math.cos(a) * z * e]; }, n, m), { exact: true }); };
 /** He stands before the light: dark behind, a bright edge, bright in front. */
 const lit = (u: number, fold: boolean) => { const b = Math.abs(((u + 0.5) % 1) - 0.5); return b > 0.29 ? FRONT : b > 0.225 ? EDGE : fold ? FOLD : COAT; };
+// ---- the veiled one: a single cloth over a head and two outstretched arms. Units of the picture from the middle of the brim.
+/** Its outline over head, shoulder, arm and wrist, and the middle of its front, at rest (as printed) and with the arms lifted; and how far it stands out. */
+const LOW: readonly P2[] = [[0, 48.6], [3.6, 47.4], [6.3, 44.2], [7, 39.8], [8.6, 35.6], [13.4, 31.2], [18.4, 25.4], [24.6, 19.4], [31, 14.6]], HIGH: readonly P2[] = [[0, 50.6], [3.6, 49.4], [6.3, 46.2], [7, 41.8], [9.8, 37.8], [17.4, 35.2], [25, 35], [32.4, 37.4], [38.6, 42]];
+const MID_LOW = [48.6, 47.4, 44.2, 38.6, 32.6, 25.8, 18.6, 11, 3.4], MID_HIGH = [50.6, 49.4, 46.2, 41, 34.6, 26.8, 18.4, 10, 1.4], STANDS = [0, 4.2, 6.9, 5.9, 6.6, 8.6, 11, 13.4, 15.2];
+interface Lift { arm: number; hem: number }
+const mid = (a: number, b: number, u: number) => a + (b - a) * u;
+/** A point of the cloth: `a` degrees round it (−90 one wrist, 0 the front, 90 the other), row 0 the crown … 8 the hem. The hem follows the arms a beat late. */
+const veil = ({ arm, hem }: Lift, a: number, row: number, out = 0): V3 => {
+  const j = Math.min(7, Math.floor(row)), f = row - j, of = (t: readonly number[]) => mid(t[j], t[j + 1], f), low = (row / 8) ** 2, sn = Math.sin(a / 57.3), cs = Math.cos(a / 57.3), q = Math.abs(sn);
+  const X = mid(of(LOW.map((p) => p[0])), of(HIGH.map((p) => p[0])), arm), E = mid(of(LOW.map((p) => p[1])), of(HIGH.map((p) => p[1])), arm), M = mid(of(MID_LOW), of(MID_HIGH), hem), Z = of(STANDS) * (1 + 0.12 * hem * low);
+  const waves = low ** 2 * (1 - q ** 6) * (1.5 * Math.sin(a * 0.21 + 1) + 1.1 * Math.sin(a * 0.093 + 4 * hem));
+  return [Math.sign(sn) * (X + out) * q ** mid(1, 0.8, hem * low), M + (E - M) * q ** mid(1.7, mid(2.3, 3.4, hem), low) - waves, (Z + out) * cs * (cs < 0 ? 0.6 : 1)];
+};
+/** Folds as pen strokes: [from, to] each [degrees, row]; breadth. They run out from the head, and from both hands round to the front. */
+const FOLDS: readonly (readonly [P2, P2, number])[] = [[[-50, 3.9], [-58, 6.9], 1], [[-26, 3.8], [-27, 7.3], 1.2], [[-9, 4.1], [-5, 7.1], 1.1], [[20, 4], [26, 6.2], 0.9], [[45, 3.9], [49, 6.7], 1.1], [[80, 7.2], [6, 7.55], 1.3], [[72, 6.2], [38, 7], 0.9], [[-80, 7.3], [-14, 7.5], 1.2], [[-70, 6.5], [-40, 7.05], 0.9]];
+const drape = (c: Clay, L: Lift) => {
+  const n = 28, back = 12, N = n + back, turn = (i: number) => (i <= n ? -90 + (i * 180) / n : 90 + ((i - n) * 180) / back);
+  c.sheet(Object.assign(facet((u, v): V3 => { const i = Math.round(u * N), j = Math.round(v * 8), a = turn(i % N); return veil(L, a, j, (i % 2 ? 1 : -1) * (0.2 + 1.1 * (j / 8) ** 1.5) * (j && Math.abs(Math.sin(a / 57.3)) < 0.98 ? 1 : 0)); }, N, 8), { exact: true }), 1e-7, (u, v, side) => (side > 0 ? 0xa594b0 : v > 0.36 && [4, 5, 12, 18, 19, 24].includes(Math.floor(u * N)) ? 0xdccfde : WHITE));
+  for (const [[a0, r0], [a1, r1], w] of FOLDS) c.sheet(Object.assign((u: number, v: number): V3 => {
+    const P = (q: number) => veil(L, mid(a0, a1, q), mid(r0, r1, q), 1.5), p = P(u), b = P(Math.min(1, u + 0.02)), d = P(Math.max(0, u - 0.02)), l = Math.hypot(b[0] - d[0], b[1] - d[1]) || 1, h = (v - 0.5) * w * 1.5 * Math.sin(Math.PI * (0.06 + 0.84 * u) ** 0.8);
+    return [p[0] - ((b[1] - d[1]) / l) * h, p[1] + ((b[0] - d[0]) / l) * h, p[2]];
+  }, { grid: [7, 1] as const, exact: true }), 1e-7, INK);
+};
+/** The outline of cloth and hands, walked in even steps from the brim round the head to the brim: point and outward normal. */
+const outline = (L: Lift): readonly (readonly [number, number, number, number])[] => {
+  const half: P2[] = [];
+  for (const a of [32, 44, 56, 68, 78, 85]) { const p = veil(L, a, 8); half.push([p[0], p[1]]); }
+  const w = veil(L, 90, 8), e = veil(L, 90, 7), l = Math.hypot(w[0] - e[0], w[1] - e[1]), D: P2 = [(w[0] - e[0]) / l, (w[1] - e[1]) / l]; for (const [f, g] of [[2, -2.6], [6.5, -2.4], [8.6, 0], [6.5, 2.4], [1, 2]]) half.push([w[0] + D[0] * f - D[1] * g, w[1] + D[1] * f + D[0] * g]);
+  for (let j = 7; j > 0; j--) { const p = veil(L, 90, j); half.push([p[0], p[1]]); }
+  const all: P2[] = [...half, [0, veil(L, 90, 0)[1] + 0.4], ...half.slice().reverse().map(([x, y]): P2 => [-x, y])], out: P2[] = [], step = 1.45;
+  for (let i = 0, s = 0; i < all.length - 1; i++) { const [a, b] = [all[i], all[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; s < d; s += step) out.push([a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d]); s -= d; }
+  return out.map((p, i) => { const a = out[Math.max(0, i - 3)], b = out[Math.min(out.length - 1, i + 3)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0], p[1], (b[1] - a[1]) / d, -(b[0] - a[0]) / d] as const; });
+};
+/** The glory: a narrow band of red close to the cloth, and short separate rays all round, dark and red by turns. */
+const glory = (c: Clay, L: Lift, set: number, long: number) => {
+  const R = outline(L), n = R.length - 1;
+  c.sheet(Object.assign((u: number, v: number): V3 => { const i = Math.round(u * n), [x, y, a, b] = R[i], o = v < 0.5 ? -3 : 2.8 + 0.7 * hash(i, set, 5); return [x + a * o, y + b * o, 0]; }, { grid: [n, 1] as const, exact: true }), 1e-7, RED);
+  R.forEach(([x, y, a, b], i) => {
+    // In a hollow the rays would run into each other: there they are short.
+    const [x1, y1, a1, b1] = R[Math.min(n, i + 1)], room = Math.max(0.3, Math.min(1, Math.hypot(x1 + 9 * a1 - x - 9 * a, y1 + 9 * b1 - y - 9 * b) / 1.2));
+    const dark = i % 2 === 0, from = dark ? 1.6 : 2.4, to = 2.2 + ((dark ? 7.2 : 5.6) * long + 3 * hash(i, set, 9) - 1.5) * room, lean = (hash(i, set, 3) - 0.5) * 0.24, w = dark ? 0.5 : 0.8, z = dark ? 0.5 : 0.25;
+    c.sheet(Object.assign((u: number, v: number): V3 => { const o = mid(from, to, v), h = (u - 0.5) * 2 * w * (1 - 0.65 * v); return [x + a * o - b * (h + lean * o), y + b * o + a * (h + lean * o), z]; }, { grid: [1, 1] as const, exact: true }), 1e-7, dark ? 0x4e1428 : RED);
+  });
+};
+/** Its drawings: at rest; the breath before; arms up with the hem still hanging; the hem swings after; the long hold (two); and down again, the hem last. */
+const LIFTS: readonly Lift[] = [{ arm: 0, hem: 0 }, { arm: -0.16, hem: 0.06 }, { arm: 0.34, hem: -0.06 }, { arm: 0.8, hem: 0.16 }, { arm: 1.08, hem: 0.6 }, { arm: 1, hem: 1.08 }, { arm: 1.03, hem: 0.94 }, { arm: 0.55, hem: 0.95 }, { arm: 0.12, hem: 0.5 }];
+/** Which drawing from when on, in seconds. */
+const OPENING = [[0, 0], [12.25, 1], [12.62, 2], [12.75, 3], [12.88, 4], [13, 5], [13.5, 6], [14, 5], [14.5, 6], [15, 7], [15.13, 8], [15.26, 0]] as const;
+
 const JEWELS = [0xe0342c, 0xf8f3f4, 0x3f9fd4, 0xf2c23e, 0xf8f3f4, 0xc42a3a] as const;
 
 export default defineScene({
@@ -81,8 +130,8 @@ export default defineScene({
     puff('back0', 84, 214, -196, 124, 82, 3, { base: 'flat', curls: 3, res: 0.55 }); puff('back2', -22, 188, -184, 130, 72, 5, { base: 'flat', curls: 3, res: 0.55 }); puff('mid0', 14, 130, -96, 140, 84, 24, { base: 'flat', curls: 3, res: 0.55, flip: true }); puff('mid2', -70, 116, -90, 140, 78, 12, { base: 'round', curls: 3, res: 0.55 });
     same('back1', 'back0', -106, 206, -194, 0.92); same('back3', 'back2', 54, 180, -180, 1); same('back4', 'mid0', 130, 172, -176, 1); same('back5', 'mid2', -96, 160, -172, 1.16); same('mid1', 'back0', 106, 124, -92, 0.98); same('mid3', 'mid2', 52, 106, -84, 1.02); same('mid4', 'mid2', -22, 97, -80, 0.86);
     // What lies between the rows, for the eye that looks down on them.
-    k.clay('fill', { res: 0.13, turn: -1, ink: false, shade: 0.4 }, (c) => c.sheet(facet((u, v): V3 => { const x = (u - 0.5) * (210 + 90 * v), z = -38 - 162 * v; return [x, 92 + (z > -90 ? (-16 - z) * 0.58 : 43 + (-90 - z) * 0.8) - 2 + 5 * Math.sin(u * 40) * (1 - v), z]; }, 16, 8), 1, mix(GREY[0], GREY[1], 0.35)));
-    puff('front0', 100, 74, -12, 96, 78, 4, { curls: 3 }); puff('front1', 34, 88, -8, 100, 48, 9, { curls: 3 }); puff('front2', -34, 94, -12, 92, 46, 2, { curls: 2 }); puff('front3', -104, 92, -10, 80, 60, 7, { curls: 2 });
+    k.clay('fill', { res: 0.5, turn: -1, ink: false, shade: 0.4 }, (c) => c.sheet(Object.assign(facet((u, v): V3 => { const x = (u - 0.5) * (210 + 90 * v), z = -38 - 162 * v; return [x, 92 + (z > -90 ? (-16 - z) * 0.58 : 43 + (-90 - z) * 0.8) - 2 + 5 * Math.sin(u * 40) * (1 - v), z]; }, 16, 8), { exact: true }), 1, mix(GREY[0], GREY[1], 0.35)));
+    puff('front0', 100, 74, -12, 96, 78, 4, { curls: 3 }); puff('front1', 34, 88, -8, 100, 48, 9, { curls: 3 }); same('front2', 'front1', -36, 93, -13, 0.95); same('front3', 'front0', -108, 92, -10, 0.8);
     puff('side0', 214, 120, -130, 190, 120, 14, { curls: 2 }); same('side1', 'side0', -216, 124, -130, 0.94);
     for (const [i, [X, Y, z, w]] of [[-120, 520, -700, 220], [130, 455, -560, 180], [-330, 380, -800, 260], [340, 350, -800, 240]].entries()) if (i > 1) k.copy(`sky${i}`, `sky${i - 2}`, { at: on(X, Y, z), scale: 1.3 }); else cloud(k, `sky${i}`, { at: on(X, Y, z), w: w * 1.6, h: w * 0.5, seed: i + 31, res: 0.3, colors: [0xf3f7f8, 0xcbdfe8, 0x9cc2d6] });
     for (const [i, [x, y, z, w]] of [[-240, -430, -520, 620], [260, -470, -420, 560], [20, -560, -160, 640], [-520, -420, -900, 760], [560, -400, -960, 760], [0, -430, -1200, 900]].entries()) if (i > 1) k.copy(`deep${i}`, `deep${i % 2}`, { at: [x, y, z], scale: w / (i % 2 ? 560 : 620) }); else cloud(k, `deep${i}`, { at: [x, y, z], w, h: w * 0.24, kind: 'bank', layers: 1, base: 'round', res: 0.17, seed: i + 51, colors: [0xe6eef2, 0xbfd6e2, 0x93b6cc] });
@@ -99,28 +148,39 @@ export default defineScene({
     const HL = (CUPS.laurel[2] * far(CUPS.laurel[3])) / Math.cos(LEAN / 57.3), bone = (c: Clay, col: number, eye: number) => { const s: P2[] = [[-6.6, 3], [-6, 8], [0, 10.6], [6, 8], [6.6, 3], [4.4, -0.6], [3.6, -5], [-3.6, -5], [-4.4, -0.6]]; c.prism(s, 'z', 0, 0.7, col, 0.3); for (const e of [-1, 1]) lump(c, [e * 2.9, 2.8, 0.7], [1.9, 1.7, 0.5], eye, 6, 3); kite(c, [-0.8, -0.8, 1], [0.8, -0.8, 1], [0, 1, 1], [0, 1, 1], eye); for (const x of [-2.2, 0, 2.2]) kite(c, [x - 0.3, -4.8, 1], [x + 0.3, -4.8, 1], [x - 0.3, -2.2, 1], [x + 0.3, -2.2, 1], eye); };
     k.pivot('skull', { parent: 'c.laurel', at: [0, 0.285 * HL, 0.172 * HL], rot: [23, 0, 0] }); k.clay('skull.dim', { parent: 'skull', group: 'c.laurel', res: 2, shadow: false }, (c) => { c.glow(1, () => bone(c, 0xe9cf8e, 0x3a2030)); }); k.clay('skull.lit', { parent: 'skull', group: 'c.laurel', res: 2, shadow: false }, (c) => { c.glow(3, () => bone(c, 0xfdf6dc, 0x2a1424)); });
 
-    // ---- the veiled one: arms spread under a white cloth, in a red glory
-    k.pivot('lady.s', { parent: 'w.veil', at: [0, -1, 0], scale: 0.5, group: 'lady' });
-    person(k, 'lady', { armL: [0, 0, 58], armR: [0, 0, -58], foreL: [-6, 0, 0], foreR: [-6, 0, 0], head: [6, 0, 0] }, { at: [0, -62 * 1.62, 0], rot: [0, 0, 0], scale: 1.62, parent: 'lady.s', group: 'lady', sex: 'woman', skin: DREAM, face: { mood: 'glad', brow: 0x47799c, lips: 0x7a7fae }, hair: { style: 'none', color: DEEP }, top: { color: WHITE, sleeves: 'tight' }, legs: { shoe: 'none' }, hands: { L: 'open', R: 'open' } });
-    k.clay('lady.veil', { shadow: false, parent: 'lady.body', group: 'lady', res: 1.35, turn: 0.2 }, (c) => c.sheet(round([[59, 1.4, 1.6, 1], [57, 5, 6, 1], [51, 8.2, 9.6, 1], [43, 10.4, 10, 1], [34, 12.4, 10.6, 0.6], [22, 14.6, 11.6], [8, 16.6, 12.6], [-6, 17.6, 13]], 18, 0.07), 1, (u, _v, side) => (side > 0 ? 0xb9a9bd : Math.round(u * 18) % 4 === 2 ? 0xc3b3c8 : WHITE)));
-    for (const [s, e] of [['L', 1], ['R', -1]] as const) k.clay(`lady.wing${s}`, { shadow: false, parent: `lady.arm${s}`, group: 'lady', res: 1.6, turn: 0.2 }, (c) => c.sheet(facet((u, q): V3 => { const i = Math.round(q * 8), D = 31 - 24 * q + (i % 2 ? 0.8 : -0.8), a = Math.abs(u - 0.5) * 2, T = 4.4 + 4 * (1 - q) ** 2; return [e * (T - (D + T) * a ** 1.2), 8 - 43 * q, (u < 0.5 ? 1 : -1) * (4.6 * Math.min(1, a * 2.6) + 1.6 * (i % 2) * a)]; }, 8, 8), 1, (_u, q, side) => (side * e > 0 ? 0xb9a9bd : Math.round(q * 8) % 3 === 1 ? 0xc3b3c8 : WHITE)));
-    const GLORY = ([[455, 520], [470, 440], [560, 372], [640, 300], [690, 210], [760, 172], [832, 210], [882, 300], [985, 380], [1066, 440], [1084, 512], [1000, 548], [900, 530], [640, 530], [540, 556]] as const).map(([x, y]): P2 => [(x / 2 + 20 - 383.5) * 0.2984 - 6, (1235 - y / 2) * 0.2984 - 289]);
-    k.clay('glory', { parent: 'w.veil', at: [0, 0, -9], group: 'glory', res: 1, shadow: false, ink: 'soft' }, (c) => c.glow(2, () => c.prism(GLORY, 'z', -0.8, 0, 0xe0402e, 0.4)));
-    for (const w of [0, 1]) k.clay(`rays${w}`, { parent: 'w.veil', at: [0, 0, -8.6], group: 'glory', res: 1, shadow: false, ink: false }, (c) => c.glow(2, () => { GLORY.forEach((a, i) => { const b = GLORY[(i + 1) % GLORY.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 3.4), N: P2 = [(b[1] - a[1]) / -L, (b[0] - a[0]) / L]; for (let j = 0; j < n; j++) { const u = (j + 0.25 + 0.5 * w) / n, l = 5 + 3.5 * hash(i, j, w), x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, q = 0.75, D: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; kite(c, [x - D[0] * q - N[0] * 3, y - D[1] * q - N[1] * 3, 0.4], [x + D[0] * q - N[0] * 3, y + D[1] * q - N[1] * 3, 0.4], [x + N[0] * l, y + N[1] * l, 0.4], [x + N[0] * l, y + N[1] * l, 0.4], j % 2 ? 0x5a1426 : 0xe0402e); } }); }));
+    // ---- the veiled one, one drawing for every step of its opening; a pleated gown below, standing in the cup
+    k.pivot('veil', { parent: 'w.veil', at: [-1, 0, 0], group: 'veil' });
+    LIFTS.forEach((L, i) => {
+      k.pivot(`veil${i}`, { parent: 'veil', group: 'veil' });
+      k.clay(`veil${i}.s`, { parent: `veil${i}`, group: 'veil', res: 2, shadow: false, turn: 0.3, wave: { from: [0, 34, 0], along: [0, -28, 0], amp: [0.5, 0, i > 4 ? 1.8 : 0.9], cycles: 9, waves: 0.6 } }, (c) => drape(c, L));
+      for (const [q, e] of [['L', 1], ['R', -1]] as const) {
+        const w = veil(L, 90 * e, 8), n = veil(L, 90 * e, 7), o = { parent: `veil${i}`, group: 'veil', at: [w[0], w[1], 3] as V3, rot: [0, 0, Math.atan2(w[1] - n[1], w[0] - n[0]) * 57.3 + e * 10] as V3 };
+        if (i) k.copy(`veil${i}.hand${q}`, `veil0.hand${q}`, o); else k.clay(`veil0.hand${q}`, { ...o, res: 2, shadow: false }, (c) => { c.limb([-3, 0, 0], [2, 0, 0], 1.5, 1.4, 0xf4e6e4); c.ball(3.4, 0, 0, [2.2, 1.9, 1.2], 0xf4e6e4); for (const f of [-1.5, -0.5, 0.5, 1.5]) c.limb([4.6, f * 0.8, 0.3], [8.4 - Math.abs(f) * 0.7, f * 1.5 - e * 0.6, 0.8], 0.62, 0.42, 0xf4e6e4); c.limb([2.4, e * 1.4, 0.6], [5, e * 3.2, 1.4], 0.7, 0.45, 0xf4e6e4); });
+      }
+      for (const w of i === 0 || i === 5 ? [0, 1] : [0]) k.clay(`glory${i}.${w}`, { parent: `veil${i}`, at: [0, 0, -7], group: 'glory', res: 2, shadow: false, ink: false }, (c) => c.glow(2, () => glory(c, L, w + 2 * i, i > 2 && i < 7 ? 1.55 : 1.15)));
+    });
+    k.clay('gown', { parent: 'w.veil', at: [-1, 0, 0], group: 'veil', res: 2, shadow: false }, (c) => c.sheet(Object.assign(facet((u, v): V3 => { const i = Math.round(u * 24), a = (i / 24) * 6.2832, r = i % 2 ? 1.08 : 0.92; return [Math.sin(a) * mid(9.6, 5, v) * r, 12 - 32 * v, mid(2, -6, v) + Math.cos(a) * mid(9, 5, v) * r]; }, 24, 1), { exact: true }), 1e-7, (u) => (Math.floor(u * 24) % 4 === 1 ? INK : 0xe6dbe6)));
+    // The long rays of the moment it opens.
+    for (const w of [0, 1]) k.clay(`awe${w}`, { parent: 'w.veil', at: [-1, 30, -42], group: 'glory', res: 1, shadow: false, ink: false }, (c) => c.glow(3, () => { for (let i = 0; i < 27; i++) { const a = -0.5 + ((i + 0.5 * w) / 26.5) * (Math.PI + 1), r = 47 + 4 * hash(i, w), l = 13 + 16 * hash(i, w, 3), C = Math.cos(a) * 1.2, D = Math.sin(a) * 0.86; c.sheet(Object.assign((u: number, v: number): V3 => { const o = r + l * v, h = (u - 0.5) * (1.5 - 1.1 * v); return [C * o - D * h, D * o + C * h, 0]; }, { grid: [1, 1] as const, exact: true }), 1e-7, i % 3 === 1 ? 0xf59a7c : 0xfff0c4); } }));
 
-    // ---- the head: the same face, asleep among blue curls
+    // ---- the head: a face asleep among blue curls
     k.pivot('dream', { parent: 'w.head', at: [0, 1, 2], rot: [4, -4, -3], group: 'dream' });
-    for (const q of ['face', 'blink']) k.copy(`dream.${q}`, `lady.${q}`, { parent: 'dream', group: 'dream', at: [0, -1.6, 1], scale: 1.84, shade: 0.4 });
+    for (const awake of [true, false]) k.clay(awake ? 'dream.face' : 'dream.blink', { parent: 'dream', group: 'dream', at: [0, -1.6, 1], scale: 1.84, res: 3.4, soft: 0.8, shade: 0.4, shadow: false }, (c) => {
+      const patch = (p: P2[], col: number) => c.mirror(() => c.prism(p, 'z', 2, 12, col));
+      carve(c, [[5, 15], [5.9, 12], [5.6, 9.8], [5.9, 6.2], [6.3, 5.2], [6.1, 4.4], [6.2, 3.7], [5.5, 2.7], [5.8, 1.2], [4.6, -0.2], [0.2, 2.2], [-6, 7], [-7, 12], [-5, 16.6], [0, 18], [3.2, 17]], [[0, 18], [3.2, 17.4], [5.2, 14.6], [5.5, 11], [5.1, 7.4], [3.9, 3.6], [1.9, 0.4], [0.9, -0.2], [0, -0.2]], [[0, 7], [1.9, 6.6], [3.8, 5], [5.2, 2.2], [5.5, -1], [5, -5], [0, -7.7]], DREAM);
+      carve(c, [[5, 10], [6, 9.6], [7.6, 6.7], [7.2, 6], [5, 5.9]], [[0.4, 10], [0.5, 8.2], [0.95, 6.8], [0.8, 5.9]], [[0, 9], [1.4, 9], [1.4, 4], [0, 4]], DREAM);
+      c.tint(() => {
+        patch([[1.2, 10.7], [2.2, 11.35], [3.3, 11.6], [5.2, 10.9], [3.3, 11.05], [2.2, 10.8]], DEEP);
+        if (awake) { patch([[1.2, 8.1], [2, 9.2], [3, 9.6], [4, 9.35], [4.9, 8.5], [3.8, 7.6], [2.6, 7.4]], 0xf4f9fa); c.mirror(() => { c.ball(3.05, 8.5, 6, [0.98, 1.02, 6], DEEP); c.ball(3.05, 8.5, 6, [0.5, 0.55, 6], NIGHT); }); for (const x of [-3.4, 2.7]) c.ball(x, 8.95, 6, [0.36, 0.36, 6], 0xffffff); patch([[1.1, 8.2], [2, 9.5], [3, 9.95], [4.1, 9.7], [5.5, 8.7], [5.1, 8.4], [4, 9.2], [3, 9.45], [2, 9]], NIGHT); }
+        else patch([[1.4, 8.5], [2.8, 7.75], [4.6, 8.6], [5.1, 8.5], [4, 7.5], [2.8, 7.25], [1.8, 7.7]], NIGHT);
+        patch([[0, 4.6], [0.6, 4.85], [1.6, 4.45], [1, 3.3], [0, 3.1]], 0x9a8fbe); patch([[0, 4.15], [1.1, 4.1], [2, 4.55], [2.5, 5.05], [2.6, 4.8], [2.1, 4.1], [1.1, 3.72], [0, 3.75]], NIGHT);
+      });
+    });
     k.clay('dream.curls', { shadow: false, parent: 'dream', group: 'dream', res: 1.5, turn: 0.1 }, (c) => {
       c.ball(0, 19, -4, [12.6, 13, 12], NIGHT);
       for (let i = 0; i < 34; i++) { const a = i * 2.4, y = 1 - (i / 34) * 1.25, R = Math.sqrt(1 - Math.min(1, y * y)), x = Math.sin(a) * R * 14.5, z = -3 + Math.cos(a) * R * 13.5, Y = 19 + y * 14.5; if (z > 4 && Y < 25) continue; lump(c, [x, Y, z], [4.3, 4, 4.1], (ring, s) => (ring + s + i) % 4 === 0 ? 0x8fbdd6 : [DEEP, 0x4a86ac, 0x74adcb][i % 3], 6, 3); }
       for (const e of [-1, 1]) for (const [x, Y, z] of [[12, 24.6, 8], [12.6, 18.4, 6.6], [13, 12, 5], [11.8, 5.8, 4.4], [7.6, 28.4, 9.4], [2.6, 27.6, 11.4]] as const) lump(c, [e * x + 0.6, Y, z], [3.9, 3.7, 3.8], e * Y > 0 === Y % 1 > 0.45 ? DEEP : 0x74adcb, 6, 3);
     });
-
-    // Lids shut on long lashes, and a smile that knows something.
-    k.clay('dream.lash', { parent: 'dream', group: 'dream', res: 3, shadow: false }, (c) => c.mirror(() => c.tube([[2.5, 14.4, 11.9], [4.9, 13.3, 11.9], [7.4, 14.7, 10.2]], [0.35, 0.6, 0.3], NIGHT)));
-    k.clay('dream.smile', { parent: 'dream', group: 'dream', res: 3, shadow: false }, (c) => c.mirror(() => c.tube([[0, 4.9, 13.4], [2.2, 5.3, 12.9], [4.6, 7, 11.4]], [0.6, 0.5, 0.35], NIGHT)));
-    k.clay('dream.grin', { parent: 'dream', group: 'dream', res: 3, shadow: false }, (c) => c.mirror(() => c.tube([[2.6, 5.6, 13], [4, 6.2, 12.2], [5.2, 7.6, 11]], [0.4, 0.5, 0.35], NIGHT)));
 
     // ---- the snake
     serpent(k, 'snake', { ...SNAKE, parent: 'w.snake', group: 'snake' });
@@ -177,7 +237,7 @@ export default defineScene({
 
     // ---- him, dark against all of it
     person(k, 'm', BUILT, { ...MAN, skin: SKIN, face: { mood: 'calm', brow: DARK }, hair: { style: 'none', color: DARK }, top: { color: COAT, sleeves: 'tight', neck: 'high' }, legs: { color: 0x3a3154, shoe: 'boot', shoeColor: 0x2a2238 }, hands: { L: 'fist', R: 'open' }, apart: ['R'] });
-    k.clay('m.mop', { parent: 'm.skull', group: 'm.hair', res: 1.7, turn: 0.1, soft: 1 }, (c) => {
+    k.clay('m.mop', { parent: 'm.skull', group: 'm.hair', res: 1.4, turn: 0.1, soft: 1 }, (c) => {
       c.ball(0, 11, -1.6, [9.6, 9.8, 9.8], DARK); for (let i = 0; i < 14; i++) { const a = i * 2.4, y = 18 - (i / 14) * 14, x = Math.sin(a) * 7.8, z = -2.2 + Math.cos(a) * 7.8; c.at([x, y, z], [a * 30, a * 57, 0], () => c.ball(0, 0, 0, [4, 3.6, 3], z > 1 ? 0x574b78 : i % 4 === 1 ? 0x352b4c : DARK)); }
       c.cut(() => c.ball(0, 6.4, 11, [6, 7.8, 7], DARK));
     });
@@ -195,7 +255,6 @@ export default defineScene({
     const t = held(time, DRAWINGS), s = t * LOOP, breath = wave(t, 5), K = (rows: readonly (readonly number[])[]) => keys(t, rows.map(([a, ...v]) => [a / LOOP, ...v]) as never) as unknown as number[];
     const now = at(t), scratch = s > 12.7 && s < 14.1 ? Math.sin((s - 12.7) * 15) : 0; now.body = [now.body[0] + 0.6 * breath, now.body[1], now.body[2]]; now.hand = [now.hand[0] + 1.6 * scratch, now.hand[1] + 1.2 * scratch, now.hand[2]];
     const pose = act(now); strike(r, 'm', BUILT, pose); r.show('m.blink', false);
-    for (const q of ['legL', 'legR', 'shinL', 'shinR']) r.show(`lady.${q}.s`, false);
 
     // How each wish stands: size; it falls back into its cup at `gone` and grows again from `back` on. Mist hides the change.
     const wish = (w: Wish, swell: readonly (readonly [number, number])[], gone: number, back: number) => {
@@ -211,23 +270,25 @@ export default defineScene({
       if (on_) { r.move(`gem${i}`, x, y, z); r.turn(`gem${i}`, 300 * u + i * 40, 200 * u, 0); r.scale(`gem${i}`, u > 0.72 ? Math.max(0.05, (1 - u) / 0.28) : 1.15); }
     }
     // 2. The snake: draws itself up, strikes, and is gone into the cup.
-    const [rear, hit, hide] = K([[0, 0, 0, 0], [3.1, 0, 0, 0], [3.8, 1, 0, 0], [4.14, 1.12, 0, 0], [4.26, 1, 1, 0], [4.5, 1, 0.94, 0], [4.9, 1, 0, 0], [5.3, 0.6, 0, 0.5], [5.7, 0, 0, 1], [8.9, 0, 0, 1], [10.6, 0, 0, 0], [LOOP, 0, 0, 0]]);
+    const [rear, hit, hide] = K([[0, 0, 0, 0], [3.1, 0, 0, 0], [3.8, 1, 0, 0], [4.14, 1.12, 0, 0], [4.26, 1, 1, 0], [4.5, 1, 0.94, 0], [4.9, 1, 0, 0], [5.3, 0.6, 0, 0.5], [5.7, 0, 0, 1], [8.9, 0, 0, 1], [10.6, 0, 0, 0], [12.75, 0, 0, 0], [13.05, 0, 0, 0.62], [15.1, 0, 0, 0.58], [16.4, 0, 0, 0], [LOOP, 0, 0, 0]]);
     let lies = LIES.map((p, i) => [p[0] + (i / 9) ** 2 * 2.4 * wave(t, 4, i * 0.09), p[1], p[2]] as V3); lies = blend(lies, REARS, rear); lies = blend(lies, STRIKES, hit); if (hide > 0) lies = drawn(lies, hide); moveSerpent(r, 'snake', t, SNAKE, { to: lies }); r.show('w.snake', hide < 0.98); const mist3 = K([[0, 0], [5.2, 0], [5.6, 0.8], [6.4, 0], [LOOP, 0]])[0]; r.show('mist.snake', mist3 > 0.05); r.scale('mist.snake', Math.max(0.05, mist3));
     // 3. The head wakes, looks at him and smiles.
-    wish('head', [[5.1, 1], [5.8, 1.12], [7.2, 1.16]], 7.25, 10.2); const awake = s > 5.4 && s < 7.6 && !(s > 6.5 && s < 6.62); r.show('dream.face', awake); r.show('dream.blink', !awake); r.show('dream.lash', !awake); r.show('dream.smile', !awake); r.show('dream.grin', awake); const [nod, turn] = K([[0, 0, 0], [5.1, 0, 0], [5.35, -8, 0], [5.8, 10, 12], [7.2, 14, 12], [8, 0, 0], [LOOP, 0, 0]]); r.turn('dream', nod + 1.4 * breath, turn, 4 * wave(t, 2)); r.move('dream', 0, 0.8 * breath, 0);
+    wish('head', [[5.1, 1], [5.8, 1.12], [7.2, 1.16]], 7.25, 10.2); const awake = (s > 5.4 && s < 7.6 && !(s > 6.5 && s < 6.62)) || (s > 13.1 && s < 15 && !(s > 14.1 && s < 14.24)); r.show('dream.face', awake); r.show('dream.blink', !awake);
+    const [nod, turn] = K([[0, 0, 0], [5.1, 0, 0], [5.35, -8, 0], [5.8, 3, 1], [7.2, 5, 1], [8, 0, 0], [12.9, 0, 0], [13.2, 0, 15], [14.9, 0, 15], [15.5, 0, 0], [LOOP, 0, 0]]); r.turn('dream', nod + 1.4 * breath, turn, 4 * wave(t, 2)); r.move('dream', 0, 0.8 * breath, 0);
     // 4. The laurel floats over to crown him; behind it the skull lights up.
     wish('laurel', [[7.1, 1], [7.7, 1.15], [8.8, 1.1]], 9.1, 11.6); const [fly, spin] = K([[0, 0, 0], [7.0, 0, 0], [8.4, 1, 1], [9.1, 1.05, 1], [9.7, 1.05, 1], [9.75, 0, 0], [LOOP, 0, 0]]); r.move('crown', -64 * fly, 10 * Math.sin(Math.PI * Math.min(1, fly)) - 13 * fly + 0.7 * breath, 66 * fly); r.turn('crown', -58 * fly, 5 * wave(t, 3), 360 * spin);
     r.move('mist.laurel', s > 8.9 && s < 11 ? -62 : 0, s > 8.9 && s < 11 ? -2 + 8 * smooth(9.1, 10.4, s) : 2, s > 8.9 && s < 11 ? 76 : 0); const melt = s > 8.8 && s < 9.8; if (melt) { r.scale('crown', Math.max(0.05, K([[0, 1], [9.1, 1], [9.42, 0.1], [LOOP, 0.1]])[0])); r.scale('w.laurel', 1.1); r.move('w.laurel', 0, 0, 0); } else r.scale('crown', 1); const grin = s > 8.45 && s < 11.4 && !(s > 8.55 && s < 8.65); r.show('skull.lit', grin); r.show('skull.dim', !grin);
     // 5. The dragon breathes in, and spits a spark.
-    const grown = Math.min(1, wish('dragon', [[9.1, 1], [9.7, 1.12], [11, 1.1]], 11.2, 13.8)); r.move('w.dragon', 0, 74 * grown * (1 - grown), 0); const [neck, jaw, wing] = K([[0, 0, 0, 0], [9.2, 0, 0, 0], [9.6, -8, 0, 40], [10.1, -20, 6, 52], [10.2, -20, 6, 52], [10.3, 26, 34, -14], [10.75, 22, 28, 0], [11.1, 4, 0, 10], [12, 0, 0, 0], [LOOP, 0, 0, 0]]); r.turn('worm.neck', 0, 0, neck + 3 * wave(t, 3)); r.turn('worm.head', 0, 0, -neck * 0.5 - 2 * wave(t, 3, 0.2)); r.turn('worm.jaw', 0, 0, jaw); for (const [q, e] of [['L', -1], ['R', 1]] as const) r.turn(`worm.wing${q}`, 0, 0, e * (wing + 6 * wave(t, 6)));
+    const grown = Math.min(1, wish('dragon', [[9.1, 1], [9.7, 1.12], [11, 1.1]], 11.2, 13.8)); r.move('w.dragon', 0, 74 * grown * (1 - grown), 24 * (1 - grown)); const [neck, jaw, wing] = K([[0, 0, 0, 0], [9.2, 0, 0, 0], [9.6, -8, 0, 40], [10.1, -20, 6, 52], [10.2, -20, 6, 52], [10.3, 26, 34, -14], [10.75, 22, 28, 0], [11.1, 4, 0, 10], [12, 0, 0, 0], [LOOP, 0, 0, 0]]); r.turn('worm.neck', 0, 0, neck + 3 * wave(t, 3)); r.turn('worm.head', 0, 0, -neck * 0.5 - 2 * wave(t, 3, 0.2)); r.turn('worm.jaw', 0, 0, jaw); for (const [q, e] of [['L', -1], ['R', 1]] as const) r.turn(`worm.wing${q}`, 0, 0, e * (wing + 6 * wave(t, 6)));
     const burn = s > 10.26 && s < 10.8, flick = Math.round(t * DRAWINGS) % 2; r.show('fire0', burn && !flick); r.show('fire1', burn && !!flick); if (burn) for (const q of [0, 1]) r.scale(`fire${q}`, 0.7 + 1.1 * Math.sin(Math.PI * clamp((s - 10.2) / 0.64)));
     for (let i = 0; i < 5; i++) { const u = (s - 10.32 - i * 0.07) / 0.8; r.show(`spark${i}`, u > 0 && u < 1); r.move(`spark${i}`, -20 - (46 + 12 * i) * u, 26 - (4 + 7 * i) * u - 30 * u * u, 16 + 40 * u); r.scale(`spark${i}`, Math.max(0.05, 1.3 * (1 - u))); r.turn(`spark${i}`, 0, 0, 400 * u); }
     // 6. Lights go on in the castle, one by one.
     wish('castle', [[10.9, 1], [11.7, 1.18], [13.2, 1.2]], 13.5, 15.1); WIN_ON.forEach((a, i) => r.show(`fort.w${i}`, s > a && s < 13.8)); r.turn('fort.flag', 0, 18 * wave(t, 18), 0);
-    // 7. And the veiled one opens its arms, while he is thinking.
-    const [open] = K([[0, 0], [12.3, 0], [13.2, 1], [14.7, 1], [15.4, 0], [LOOP, 0]]), g = 1 + 0.03 * wave(t, 6) + 0.2 * open; for (const [q, e] of [['L', 1], ['R', -1]] as const) r.turn(`lady.arm${q}`, 0, 0, e * (1.5 * breath + 32 * open)); r.move('w.veil', 0, 5 * open + 0.6 * breath, 0); r.turn('lady.head', -14 * open, 0, 0);
-    for (const n of ['glory', 'rays0', 'rays1']) { r.scale(n, g); r.move(n, 0, 6 * open, 0); } const beat = Math.floor(t * LOOP * (open > 0.5 ? 6 : 3)) % 2; r.show('rays0', open > 0.5 || beat === 0); r.show('rays1', open > 0.5 ? beat === 0 : beat === 1); r.show('mist.veil', false);
-    r.lamp(0, 0.05 + 0.2 * open); r.lamp(1, WIN_ON.filter((a) => s > a && s < 13.7).length * 0.012); r.lamp(2, burn ? 0.36 + 0.14 * flick : 0);
+    // 7. And the veiled one opens its arms, while he is thinking. Head and snake look, he does not.
+    let step = 0; for (const [from, n] of OPENING) if (s >= from) step = n; const open = K([[0, 0], [12.62, 0], [13, 1], [15, 1], [15.4, 0], [LOOP, 0]])[0], beat = Math.floor(s * (open ? 4 : 2)) % 2;
+    LIFTS.forEach((_, i) => r.show(`veil${i}`, i === step)); for (const i of [0, 5]) for (const w of [0, 1]) r.show(`glory${i}.${w}`, i === step && beat === w); r.show('mist.veil', false); r.move('w.veil', 0, 0.5 * breath + 6 * open, 0);
+    for (const w of [0, 1]) { r.show(`awe${w}`, open > 0.9 && beat === w); r.scale(`awe${w}`, K([[0, 0.8], [12.9, 0.8], [13.3, 1], [15, 1.12], [LOOP, 0.8]])[0]); }
+    r.lamp(0, 0.04 + 0.15 * open); r.lamp(1, WIN_ON.filter((a) => s > a && s < 13.7).length * 0.012); r.lamp(2, burn ? 0.36 + 0.14 * flick : 0);
 
     ['front0', 'front1', 'front2', 'front3'].forEach((n, i) => r.move(n, 2.4 * wave(time, 1, i * 0.21), 1.2 * wave(time, 2, i * 0.37), 0)); for (let i = 0; i < 4; i++) r.move(`sky${i}`, 22 * wave(time, 1, i * 0.27), 0); for (let i = 0; i < 6; i++) r.move(`deep${i}`, 30 * wave(time, 1, i * 0.17), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
