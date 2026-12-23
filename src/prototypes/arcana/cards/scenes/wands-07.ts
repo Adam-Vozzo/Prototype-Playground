@@ -4,7 +4,7 @@
  * tunic over yellow sleeves, the staff held slantwise across him, the frown, and six sprouting staves
  * that come up from below, held by people we never see. They stab, he parries, they come again.
  */
-import type { P2, V3 } from '../../engine/clay';
+import type { V3 } from '../../engine/clay';
 import { hash, mix, noise } from '../../engine/color';
 import { bump, defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { cloud, ridge } from '../../models/nature';
@@ -20,6 +20,14 @@ const line = (v: number, p: readonly (readonly [number, number])[]) => { let i =
 const CREST = [[-440, -330], [-300, -120], [-220, -44], [-150, 2], [-104, 24], [-80, 29], [-60, 38], [-40, 45], [-14, 46], [6, 49], [22, 47], [44, 38], [66, 34], [86, 30], [106, 22], [160, -4], [240, -60], [330, -160], [460, -340]] as const;
 const EDGE = [[-440, 10], [-120, 14], [-74, 26], [-44, 46], [0, 64], [60, 68], [110, 60], [190, 44], [440, 10]] as const;
 const top = (x: number, z: number) => line(x, CREST) - 0.17 * Math.max(0, z - 10) - 0.0075 * Math.max(0, -z - 4) ** 1.7 + 4 * (noise(x / 40 + 9, z / 34) - 0.5) * smooth(14, 40, z);
+
+/** The broken cliff: where its faces meet [x at the turf, how far that edge stands out], how far down they break, and the cracks [edge, length, width]. */
+const CLIFF = [[-440, 0], [-330, 24], [-236, -14], [-150, 20], [-108, -12], [-70, 13], [-48, -9], [-8, 14], [30, -12], [52, 9], [92, -8], [150, 14], [206, -12], [296, 18], [440, 0]] as const, DROPS = [0, 52, 120, 226, 470];
+const CRACKS = [[2, 48, 3], [4, 50, 2.6], [6, 50, 2.6], [8, 48, 2.6], [10, 40, 2]] as const;
+const corner = (i: number, j: number): V3 => {
+  const [x, out] = CLIFF[i], e = line(x, EDGE), d = DROPS[j] * (j ? 0.72 + 0.56 * hash(i, j) : 1), h = (n: number) => (j ? hash(i, j, n) - 0.5 : 0);
+  return [x * (1 + d * 0.0007) + d * 0.12 + 26 * h(3), top(x, e) - 2 - d, e + 7 + (j ? 13 + out * (0.9 + 0.35 * j) + (j & 1 ? 6 : -9) * (i % 3 ? 1 : -1.2) + d * 0.12 + 8 * h(5) : Math.max(0, out * 0.3))];
+};
 
 // ---- the man and his staff
 const PLACE: Place = { at: [-19, 15, 0], rot: [0, 6, 0], scale: 2.13 };
@@ -88,19 +96,26 @@ export default defineScene({
 
     // The crag: turf on top, pale broken rock below it, down into the valley.
     k.land({ rect: [-440, -240, 440, 90], cell: 5, texel: 1, height: (x, z) => (z > line(x, EDGE) + 1 ? -460 : top(x, z)), color: (x, z) => {
-      if (z > 5 * Math.floor((Math.min(line(x - 5, EDGE), line(x + 5, EDGE)) + 1) / 5) + 0.5) return STONE; // the wall between the pillars
+      if (z > 5 * Math.floor((Math.min(line(x - 5, EDGE), line(x + 5, EDGE)) + 1) / 5) + 0.5) return STONE; // the drop, hidden behind the rock
       const n = noise(x / 90 + 2, z / 26 + 7) * 0.75 + noise(x / 30, z / 11) * 0.25;
       return n > 0.6 ? TURF[1] : n < 0.33 ? TURF[2] : TURF[0];
     } });
-    k.clay('rock', { res: 0.7, soft: 0.5, turn: 0.4 }, (c) => {
-      // Upright pillars, broken off at all heights: a wall under the turf, and a second, lower row before it.
-      for (const row of [0, 1]) for (let x0 = -430, i = row * 50; x0 < 430; i++) {
-        const w = (row ? 18 : 14) + (row ? 30 : 20) * hash(i, 4), x1 = x0 + w, m = x0 + w / 2, z = line(m, EDGE) + 3 + 4 * hash(i, 6) + row * (5 + 11 * hash(i, 7)), y = top(m, line(m, EDGE)) - (row ? 40 + 130 * hash(i, 8) ** 1.3 : i % 3 === 1 ? 10 + 22 * hash(i, 8) : 1 + 3 * hash(i, 8)), b = Math.min(9, w * 0.4), p = x0 + w * (0.3 + 0.4 * hash(i, 2)), col = i % 4 === 1 ? STEEL : STONE, low = -460;
-        const P: P2[] = [[x0, z - 60], [x0, z - b], [p, z], [x1, z - b * 0.8], [x1, z - 60]];
-        for (let j = 0; j < 4; j++) { const [q, s] = [P[j], P[j + 1]]; face4(c, [q[0], y, q[1]], [s[0], y, s[1]], [q[0], low, q[1]], [s[0], low, s[1]], col, [s[1] - q[1], 0, 0].map((_, n) => (n === 0 ? -(s[1] - q[1]) : n === 1 ? 0 : s[0] - q[0])) as unknown as V3); }
-        face4(c, [x0, y, z - 60], [x1, y, z - 60], [x0, y, z - b], [x1, y, z - b * 0.8], TURF[0], [0, 1, 0]); face4(c, [x0, y, z - b], [x1, y, z - b * 0.8], [p, y, z], [p, y, z], TURF[0], [0, 1, 0]);
-        x0 = x1;
+    k.clay('rock', { res: 0.4, soft: 0.5, turn: 0.5, shadow: false }, (c) => {
+      // Few faces, each tilted its own way, cracked where they meet.
+      for (let i = 0; i < CLIFF.length - 1; i++) for (let j = 0; j < DROPS.length - 1; j++) {
+        const A = corner(i, j), B = corner(i + 1, j), C = corner(i, j + 1), D = corner(i + 1, j + 1), n = hash(i, j, 7), green = A[0] > 60 && j < 2, a = green ? TURF[n > 0.5 ? 2 : 0] : n > 0.86 ? STEEL : STONE, b = green && j ? STONE : a;
+        if ((i + j) & 1) { face4(c, A, B, C, C, a); face4(c, B, D, C, C, b); } else { face4(c, A, B, D, D, a); face4(c, A, D, C, C, b); }
       }
+      for (const [i, l, w] of CRACKS) { const A = corner(i, 0), B = corner(i, 1), q = l / (A[1] - B[1]), E: V3 = [A[0] + (B[0] - A[0]) * q, A[1] - l, A[2] + (B[2] - A[2]) * q + 1]; face4(c, [A[0] - w, A[1], A[2] + 0.8], [A[0] + w, A[1], A[2] + 0.8], E, E, 0x5f5368); }
+    });
+    // The turf laps over the edge and hangs in tongues.
+    k.clay('lip', { res: 0.4, soft: 0.5, turn: 0.3, ink: false, shadow: false }, (c) => {
+      const lip: V3[][] = [];
+      for (let x = -430, i = 0; x < 430; x += 7 + 11 * hash(i, 21), i++) {
+        const e = line(x, EDGE), y = top(x, e), drop = (i & 1 ? 2 + 3 * hash(i, 22) : 6 + 12 * hash(i, 22) ** 1.5) * (1 + 2.4 * smooth(50, 130, x)), n = Math.max(0, CLIFF.findIndex((q) => q[0] > x) - 1), A = corner(n, 0), B = corner(n + 1, 0), C = corner(n, 1), D = corner(n + 1, 1), u = (x - A[0]) / (B[0] - A[0]), v = (drop + 2) / 52;
+        lip.push([[x, top(x, e - 5) + 0.6, e - 5], [x, y - 0.6, Math.max(e + 8.4, A[2] + (B[2] - A[2]) * u + 1.4)], [x + drop * 0.25, y - drop, (A[2] + (B[2] - A[2]) * u) * (1 - v) + (C[2] + (D[2] - C[2]) * u) * v + 2.4]]);
+      }
+      for (let i = 0; i < lip.length - 1; i++) { const [P, Q] = [lip[i], lip[i + 1]]; face4(c, P[0], Q[0], P[1], Q[1], TURF[0], [0, 1, 0]); face4(c, P[1], Q[1], P[2], Q[2], TURF[i % 3 ? 0 : 2]); }
     });
     // The country far below, in haze, its horizon just hidden behind the crag.
     const FAR = -2700, y0 = onCard(0, 8, FAR, 366, TILT)[1];
@@ -166,5 +181,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`c${i}`, 16 * wave(time, 1, i * 0.3), 0);
     r.camera(4 * wave(time, 1) , 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.3, layers: [{ type: 'gale', gain: 0.35 }, { type: 'cloth', gain: 0.2 }, { type: 'drone', gain: 0.2, tone: 0.3 }], events: [{ type: 'crack', gain: 0.5, every: 4 }, { type: 'footstep', gain: 0.35, every: 6 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.3, layers: [{ type: 'gale', gain: 0.35 }, { type: 'cloth', gain: 0.2 }, { type: 'drone', gain: 0.2, tone: 0.3 }], events: [{ type: 'knock', gain: 0.75, at: HITS.map(([at]) => at) }, { type: 'whoosh', gain: 0.3, at: [...HITS.map(([at]) => at - 0.04), 0.74] }] },
 });

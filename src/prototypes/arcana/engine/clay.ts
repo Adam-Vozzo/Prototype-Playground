@@ -72,11 +72,15 @@ export const poly = (p: readonly P2[]) => (x: number, y: number) => {
 /** Points of a surface for u, v = 0…1. `grid` = its natural squares, if it has any. */
 export type Surface = ((u: number, v: number) => V3) & { grid?: readonly [number, number] };
 /** Turns a smooth surface for `sheet` into flat planes, nu × nv folds each cut in two: stiff cloth, paper, wings. */
-export const facet = (f: Surface, nu: number, nv: number): Surface => Object.assign((u: number, v: number): V3 => {
-  const x = Math.min(u * nu, nu - 1e-6), y = Math.min(v * nv, nv - 1e-6), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = (s: number, t: number) => f((i + s) / nu, (j + t) / nv), up = (i + j) % 2 === 0;
-  const [A, B, C, U, V] = up ? (a + b < 1 ? [p(0, 0), p(1, 0), p(0, 1), a, b] : [p(1, 1), p(0, 1), p(1, 0), 1 - a, 1 - b]) as [V3, V3, V3, number, number] : (a > b ? [p(1, 0), p(0, 0), p(1, 1), 1 - a, b] : [p(0, 1), p(1, 1), p(0, 0), a, 1 - b]) as [V3, V3, V3, number, number];
-  return [0, 1, 2].map((q) => A[q] + (B[q] - A[q]) * U + (C[q] - A[q]) * V) as unknown as V3;
-}, { grid: [nu, nv] as const });
+export const facet = (f: Surface, nu: number, nv: number): Surface => {
+  // Every sample in a square asks for the same corners: work each out once.
+  const seen: (V3 | undefined)[] = [], p = (i: number, j: number): V3 => (seen[j * (nu + 1) + i] ??= f(i / nu, j / nv));
+  return Object.assign((u: number, v: number): V3 => {
+    const x = Math.min(u * nu, nu - 1e-6), y = Math.min(v * nv, nv - 1e-6), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, up = (i + j) % 2 === 0;
+    const [A, B, C, U, V] = (up ? (a + b < 1 ? [p(i, j), p(i + 1, j), p(i, j + 1), a, b] : [p(i + 1, j + 1), p(i, j + 1), p(i + 1, j), 1 - a, 1 - b]) : a > b ? [p(i + 1, j), p(i, j), p(i + 1, j + 1), 1 - a, b] : [p(i, j + 1), p(i + 1, j + 1), p(i, j), a, 1 - b]) as [V3, V3, V3, number, number];
+    return [0, 1, 2].map((q) => A[q] + (B[q] - A[q]) * U + (C[q] - A[q]) * V) as unknown as V3;
+  }, { grid: [nu, nv] as const });
+};
 
 export class Clay {
   private ops: Op[] = [];
