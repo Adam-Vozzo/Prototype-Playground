@@ -57,7 +57,7 @@ so choose it for a phone (tall and narrow) first and check wide after.
 
 ## Tools (their header comments are the manual; read them)
 - `engine/clay.ts` sculpting · `engine/kit.ts` scenes, light, land, water, particles, trails, animation helpers · `engine/color.ts` colour and loopable noise.
-- `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `cloth.ts` (robes and drapes), `drawn.ts` (folds, seams and laces drawn on people), `inlay.ts` (clean-edged patterns of flat shapes on a veil, a banner, a wall), `hands.ts` (`fingers()`: the lines between the fingers of an open hand that is looked at), `gaze.ts` (eyelids and looks), `crowns.ts`, `trappings.ts` (what
+- `models/`: `people.ts` (everyone who isn't in plate armour), `knight.ts` (plate armour), `cloth.ts` (robes and drapes), `drawn.ts` (folds, seams and laces drawn on people), `inlay.ts` (clean-edged patterns of flat shapes on a veil, a banner, a wall), `hands.ts` (`fingers()`: the lines between the fingers of an open hand that is looked at), `visage.ts` (a face drawn stroke by stroke, for the few people we look at from close by), `gaze.ts` (eyelids and looks), `crowns.ts`, `trappings.ts` (what
   people wear and carry), `regalia.ts` and `aces.ts` (suit emblems, the hands from the clouds), `horse.ts`, `riders.ts`, `beasts.ts`, `creatures.ts`, `guardians.ts` (sphinxes and the like), `wings.ts`,
   `nature.ts`, `plants.ts`, `weather.ts`, `fire.ts`, `places.ts` (architecture), `towns.ts`, `furniture.ts`, `thrones.ts`, `vehicles.ts`. **Use them; don't re-model what exists.** Need a variant? Add
   an option that leaves the other cards as they are. Something only your card has goes in your scene file.

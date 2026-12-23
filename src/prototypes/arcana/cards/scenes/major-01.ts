@@ -5,9 +5,10 @@
  * head, white band, snake for a belt, red mantle over white; cup, coin, sword and staff on the carved table;
  * roses hanging above, roses and lilies below, the yellow air.
  */
-import { curve, facet, poly, type Clay, type P2, type V3 } from '../../engine/clay';
+import { curve, facet, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, mix } from '../../engine/color';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit } from '../../engine/kit';
+import { HIS, pencil, type Head } from '../../models/visage';
 import { drawnOn } from '../../models/drawn';
 import { table } from '../../models/furniture';
 import { turf } from '../../models/nature';
@@ -92,18 +93,7 @@ const drape = (k: Kit, name: string, joint: Joint, rows: readonly (readonly V3[]
 };
 
 // ---- his face, drawn: a head of a few planes, and thin strokes laid on it
-const HEAD = {
-  side: [[4.9, 15], [6.1, 11.8], [5.5, 9.7], [5.9, 6], [6.4, 5], [6.1, 4.2], [6.2, 3.4], [5.6, 2.4], [6, 0.8], [4.8, -0.9], [0.2, 1.6], [-2.4, 3], [-7, 7], [-7.7, 12], [-5, 16.6], [0, 18.2], [3.2, 17.2]],
-  front: [[0, 18.2], [3.2, 17.6], [5.2, 15], [5.6, 11], [5.3, 7.4], [4.5, 3.4], [2.5, -0.2], [1.3, -0.9], [0, -0.9]], plan: [[0, 7.4], [1.9, 6.9], [3.7, 5], [5.2, 2.2], [5.7, -1], [5.2, -5], [2.6, -7.8], [0, -7.9]],
-  nose: [[4.8, 11], [6, 10.6], [8.2, 6.8], [7.8, 5.9], [4.8, 5.6]], noseW: [[0.45, 11], [0.6, 8.6], [1.1, 6.6], [0.85, 5.6]],
-} satisfies Record<string, P2[]>;
-/** Puts strokes on a head, full in the middle and thin at the ends; or, with `low`, fills the field between two lines (`w` then lifts it over the one before). */
-const pencil = (c: Clay, h: typeof HEAD) => {
-  const whole = (p: P2[]) => poly([[-2, p[0][1]], ...p, [-2, p[p.length - 1][1]]]), S = poly(h.side), F = whole(h.front), P = whole(h.plan), N = poly(h.nose), W = whole(h.noseW);
-  const skin = (x: number, y: number, d: number): V3 => { const X = Math.abs(x); let z = 9; while (z > 0 && Math.min(Math.max(S(z, y), F(X, y), P(X, z)), Math.max(N(z, y), W(X, y))) > 0) z -= 0.08; return [x, y, z + d]; };
-  const at = (q: readonly P2[], v: number) => curve(q.map(([x, y]): V3 => [x, y, 0]), v * (q.length - 1));
-  return (col: number, w: number, p: readonly P2[], low?: readonly P2[]): void => { c.sheet(Object.assign((u: number, v: number): V3 => { const a = at(p, v), b = low && at(low, v), t = at(p, Math.min(1, v + 0.02)), q = at(p, Math.max(0, v - 0.02)), l = Math.hypot(t[0] - q[0], t[1] - q[1]) || 1, r = ((1 - 2 * u) * w * (0.35 + 0.65 * Math.sin(Math.PI * (0.1 + 0.8 * v)))) / l; return b ? skin(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0.12 + w) : skin(a[0] - r * (t[1] - q[1]), a[1] + r * (t[0] - q[0]), 0.24); }, { grid: [low ? 3 : 1, 10] as const, exact: true }), 0.12, col); };
-};
+const HEAD: Head = { ...HIS, front: [[0, 18.2], [3.2, 17.6], [5.2, 15], [5.6, 11], [5.3, 7.4], [4.5, 3.4], [2.5, -0.2], [1.3, -0.9], [0, -0.9]], noseW: [[0.45, 11], [0.6, 8.6], [1.1, 6.6], [0.85, 5.6]] };
 /** Awake he looks straight at us, brows level, sure of what he is about to do. One side of the face lies in shade. */
 const SKIN = 0xf0b48a, DIM = 0xbf7d66, LASH = 0x2e1c28;
 const visage = (shut: boolean) => (c: Clay): void => {
