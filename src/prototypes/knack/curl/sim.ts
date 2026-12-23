@@ -1,10 +1,9 @@
 /**
- * Curl: a springy creature whose only muscle is "how curled am I".
+ * Curl: a soft creature with a sticky foot at each end.
  *
- * The body is a chain of beads. One number, `curl` (-1 … 1), sets the angle every
- * joint is trying to reach: 0 is straight, ±1 closes the body into a wheel.
- * The muscle has limited strength, so gravity, momentum and the ground push back.
- * Everything else (rocking, rolling, hooking, wedging, leaping) is just contact.
+ * The body is a chain of beads. You drag one end; the other holds whatever it is stuck to.
+ * Let go and the end you were dragging sticks to any surface it is touching. Let go in the
+ * middle of a flick and both ends come loose, so the whole body leaps that way.
  *
  * No runtime imports, so Node can run this file directly.
  */
@@ -28,19 +27,27 @@ export const LENGTH = (BEADS - 1) * LINK;
 /** Feel. Change these first. */
 export const feel = {
   gravity: 13,
-  strength: 230,
-  stiffness: 1500,
-  damping: 4,
+  /** Just enough muscle to hold a gentle arch. */
+  strength: 90,
+  stiffness: 420,
+  damping: 5,
+  /** Joint angle of that arch. */
+  arch: 0.15,
+  /** How quickly the dragged end follows the finger, and its top speed. */
+  follow: 34,
+  quickest: 22,
+  /** Drag on the body while an end is holding, so it hangs instead of thrashing. */
+  calm: 4,
+  /** How near a surface an end has to be to stick when you let go. */
+  sticky: 0.24,
+  /** Flick speed that turns letting go into a leap, how much of it you keep, and the most you get. */
+  flick: 7,
+  spring: 0.62,
+  leap: 10.5,
   friction: 1,
   /** Polished chutes. */
   slick: 0.03,
   headMass: 1.7,
-  /** Joint angle at full curl. 2π / BEADS would close the ring exactly. */
-  maxBend: 0.405,
-  /** How much of that a full sideways lean asks for. */
-  leanBend: 0.75,
-  /** Leaning also arches the body a little, so a plain sideways flick pushes off the ground. */
-  tiptoe: 0.6,
 };
 
 const SUBSTEPS = 7;
@@ -61,17 +68,20 @@ export class Creature {
   readonly vy = new Float64Array(BEADS);
   /** 1 while a bead is touching something, for drawing and sound. */
   readonly touching = new Uint8Array(BEADS);
-  /** What the player is asking for, each -1 … 1. */
-  curl = 0;
-  lean = 0;
+  /** Where each end is stuck: tail, then head. */
+  readonly stuck: [Point | null, Point | null] = [null, null];
+  /** The end being dragged (0 tail, 1 head), or -1, and where to. */
+  pulled = -1;
+  toX = 0;
+  toY = 0;
   time = 0;
   /** Hardest knock since it was last read. */
   knock = 0;
 
-  /** Which way the head points: 1 right, -1 left. */
-  facing = 1;
+  private arch = feel.arch;
+  /** Seconds before each end may stick again. */
+  private readonly wait = [0, 0];
   private readonly was = new Float64Array(BEADS);
-  private readonly goal = new Float64Array(BEADS);
   private readonly px = new Float64Array(BEADS);
   private readonly py = new Float64Array(BEADS);
   private readonly w = new Float64Array(BEADS);
@@ -100,12 +110,14 @@ export class Creature {
         this.edges.push({ ax, ay, bx, by, tx, ty, nx: ty, ny: -tx, length, grip });
       });
     }
-    for (let i = 0; i < BEADS; i++) this.w[i] = 1 / (i >= BEADS - 3 ? feel.headMass : 1);
     this.place(here.start);
   }
 
   /** Lie straight, centred on `start`, head to the right. */
   place([sx, sy]: Point) {
+    this.pulled = -1;
+    this.stuck[0] = this.stuck[1] = null;
+    this.wait[0] = this.wait[1] = 0.25;
     for (let i = 0; i < BEADS; i++) {
       this.x[i] = sx + (i - (BEADS - 1) / 2) * LINK;
       this.y[i] = sy;
@@ -116,8 +128,7 @@ export class Creature {
   get centre(): Point {
     let sx = 0, sy = 0, sm = 0;
     for (let i = 0; i < BEADS; i++) {
-      const m = 1 / this.w[i];
-      sx += this.x[i] * m; sy += this.y[i] * m; sm += m;
+      sx += this.x[i]; sy += this.y[i]; sm++;
     }
     return [sx / sm, sy / sm];
   }
@@ -127,16 +138,88 @@ export class Creature {
     return this.x.some((x, i) => Math.hypot(x - gx, this.y[i] - gy) < r);
   }
 
+  /** The bead at an end: 0 tail, 1 head. */
+  end(which: number) { return which ? BEADS - 1 : 0; }
+
+  /** The spot an end would stick to, if one is close enough. */
+  hold(which: number, reach = feel.sticky): Point | null {
+    const x = this.x[this.end(which)], y = this.y[this.end(which)];
+    let best = RADIUS + reach, spot: Point | null = null;
+    for (const e of this.edges) {
+      if (e.grip < 0.5) continue;
+      const rx = x - e.ax, ry = y - e.ay, along = Math.max(0, Math.min(e.length, rx * e.tx + ry * e.ty));
+      const qx = rx - e.tx * along, qy = ry - e.ty * along, d = Math.hypot(qx, qy), out = qx * e.nx + qy * e.ny;
+      if (d >= best || out < -0.02) continue;
+      best = d;
+      const flat = along > 0 && along < e.length, nx = flat || d < 1e-6 ? e.nx : qx / d, ny = flat || d < 1e-6 ? e.ny : qy / d;
+      spot = [e.ax + e.tx * along + nx * RADIUS, e.ay + e.ty * along + ny * RADIUS];
+    }
+    return spot;
+  }
+
+  /** Start dragging an end. */
+  grab(which: number) {
+    this.pulled = which;
+    this.stuck[which] = null;
+    this.stuck[1 - which] ??= this.hold(1 - which, 0.12);
+    this.toX = this.x[this.end(which)];
+    this.toY = this.y[this.end(which)];
+  }
+
+  drag(dx: number, dy: number) {
+    if (this.pulled < 0) return;
+    // Never ask for more than the body can stretch, so turning back always answers at once.
+    const o = this.end(1 - this.pulled), ax = this.x[o], ay = this.y[o];
+    const rx = this.toX + dx - ax, ry = this.toY + dy - ay, far = Math.max(1, Math.hypot(rx, ry) / LENGTH);
+    this.toX = ax + rx / far;
+    this.toY = ay + ry / far;
+  }
+
+  /** Let go, with the finger moving at (u, v). */
+  release(u: number, v: number): 'stick' | 'leap' | 'dangle' {
+    const which = this.pulled;
+    if (which < 0) return 'dangle';
+    this.pulled = -1;
+    const speed = Math.hypot(u, v);
+    if (speed < feel.flick * 2 && (this.stuck[which] = this.hold(which))) return 'stick';
+    if (speed < feel.flick || !(this.stuck[1 - which] || this.touching.some(Boolean))) return 'dangle';
+    const k = Math.min(feel.spring, feel.leap / speed);
+    this.stuck[0] = this.stuck[1] = null;
+    this.wait[0] = this.wait[1] = 0.14;
+    this.vx.fill(u * k);
+    this.vy.fill(v * k);
+    return 'leap';
+  }
+
   /** One fixed 1/120 s step. */
   step() {
     const h = STEP / SUBSTEPS;
+    // Without something to hold on to, there is nothing to pull against.
+    const other = this.stuck[1 - this.pulled], pulling = this.pulled >= 0 && (!!other || this.touching.some(Boolean));
     this.touching.fill(0);
+    this.w.fill(1);
+    for (const e of [0, 1]) {
+      const spot = this.stuck[e], i = this.end(e);
+      this.wait[e] -= STEP;
+      if (!spot) continue;
+      this.w[i] = 0;
+      this.x[i] += (spot[0] - this.x[i]) * 0.3;
+      this.y[i] += (spot[1] - this.y[i]) * 0.3;
+      this.vx[i] = this.vy[i] = 0;
+      this.touching[i] = 1;
+    }
+    if (pulling) this.w[this.end(this.pulled)] = 0.12;
     const [cx, cy] = this.centre;
     const near = this.edges.filter((e) =>
       Math.min(e.ax, e.bx) < cx + 2.6 && Math.max(e.ax, e.bx) > cx - 2.6 &&
       Math.min(e.ay, e.by) < cy + 2.6 && Math.max(e.ay, e.by) > cy - 2.6);
-    this.aim();
-    for (let s = 0; s < SUBSTEPS; s++) this.substep(h, near);
+    // The back goes up, whichever way it is facing. Turning round is gradual, so it never snaps.
+    const across = this.x[BEADS - 1] - this.x[0];
+    if (Math.abs(across) > 0.5) this.arch += (Math.sign(across) * feel.arch - this.arch) * 0.05;
+    for (let s = 0; s < SUBSTEPS; s++) this.substep(h, near, pulling ? this.end(this.pulled) : -1);
+    for (const e of [0, 1]) {
+      if (e !== this.pulled && !this.stuck[e] && this.wait[e] <= 0 && this.touching[this.end(e)]) this.stuck[e] = this.hold(e, 0.04);
+    }
     this.time += STEP;
     const { burrow, start } = this.here;
     if (burrow && this.near(burrow, 0.5)) {
@@ -146,24 +229,17 @@ export class Creature {
     }
   }
 
-  /** Turn the two inputs into an angle for every joint. */
-  private aim() {
-    // "Up" means the ends go up on screen, whichever way the body has landed. It is
-    // decided while the body is nearly straight, so it never flips mid-curl.
-    const last = BEADS - 1;
-    const across = this.x[last] - this.x[0], up = this.y[last] - this.y[0];
-    if (Math.abs(this.curl) < 0.12 && Math.abs(across) > 0.6 * Math.hypot(across, up)) this.facing = Math.sign(across);
-    for (let i = 1; i < last; i++) {
-      const side = Math.tanh((3 * (2 * i - last)) / last);
-      const bend = (this.curl - feel.tiptoe * Math.abs(this.lean)) * this.facing + this.lean * feel.leanBend * side;
-      this.goal[i] = -Math.max(-1, Math.min(1, bend)) * feel.maxBend;
-    }
-  }
-
-  private substep(h: number, near: Edge[]) {
+  private substep(h: number, near: Edge[], led: number) {
     const { x, y, vx, vy, px, py, w } = this;
     for (let i = 0; i < BEADS; i++) {
       px[i] = x[i]; py[i] = y[i];
+      if (!w[i]) continue;
+      if (i === led) {
+        const dx = this.toX - x[i], dy = this.toY - y[i], d = Math.hypot(dx, dy) || 1e-9;
+        const go = Math.min(1 - Math.exp(-feel.follow * h), (feel.quickest * h) / d);
+        x[i] += dx * go; y[i] += dy * go;
+        continue;
+      }
       vy[i] += feel.gravity * h;
       x[i] += vx[i] * h; y[i] += vy[i] * h;
     }
@@ -177,7 +253,7 @@ export class Creature {
       const bend = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
       const turned = bend - this.was[i];
       this.was[i] = bend;
-      const c = bend - this.goal[i];
+      const c = bend - this.arch;
       const g0x = -ay / la, g0y = ax / la, g2x = -by / lb, g2y = bx / lb;
       const g1x = -g0x - g2x, g1y = -g0y - g2y;
       const inertia = w[i - 1] * (g0x * g0x + g0y * g0y) + w[i] * (g1x * g1x + g1y * g1y) + w[i + 1] * (g2x * g2x + g2y * g2y);
@@ -188,7 +264,7 @@ export class Creature {
       x[i + 1] += w[i + 1] * lambda * g2x; y[i + 1] += w[i + 1] * lambda * g2y;
     }
 
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       for (let i = 0; i < BEADS - 1; i++) {
         const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i];
         const d = Math.hypot(dx, dy) || 1e-9;
@@ -205,19 +281,22 @@ export class Creature {
         const d2 = dx * dx + dy * dy, gap = RADIUS * 1.8;
         if (d2 >= gap * gap || d2 < 1e-12) continue;
         const d = Math.sqrt(d2), push = ((gap - d) / d) * 0.5;
-        x[i] -= dx * push; y[i] -= dy * push; x[j] += dx * push; y[j] += dy * push;
+        if (w[i]) { x[i] -= dx * push; y[i] -= dy * push; }
+        if (w[j]) { x[j] += dx * push; y[j] += dy * push; }
       }
     }
 
-    for (let i = 0; i < BEADS; i++) this.collide(i, near, h);
+    for (let i = 0; i < BEADS; i++) if (w[i]) this.collide(i, near, h, i === led);
+
+    const keep = 1 - (this.stuck[0] || this.stuck[1] ? feel.calm : 0.1) * h;
 
     for (let i = 0; i < BEADS; i++) {
-      vx[i] = (x[i] - px[i]) / h;
-      vy[i] = (y[i] - py[i]) / h;
+      vx[i] = ((x[i] - px[i]) / h) * keep;
+      vy[i] = ((y[i] - py[i]) / h) * keep;
     }
   }
 
-  private collide(i: number, near: Edge[], h: number) {
+  private collide(i: number, near: Edge[], h: number, free: boolean) {
     const { x, y, px, py } = this;
     let best = RADIUS, nx = 0, ny = 0, hold = 0;
     for (const e of near) {
@@ -241,7 +320,7 @@ export class Creature {
     // Coulomb friction: cancel sideways movement, up to what the push allows.
     const mx = x[i] - px[i], my = y[i] - py[i];
     const slide = mx * -ny + my * nx;
-    const grip = hold * depth;
+    const grip = free ? 0 : hold * depth;
     const stop = Math.max(-grip, Math.min(grip, slide));
     x[i] -= -ny * stop; y[i] -= nx * stop;
   }

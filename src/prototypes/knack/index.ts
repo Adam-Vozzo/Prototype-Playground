@@ -3,16 +3,18 @@ import { h, useStyles } from '../../lib/dom';
 import { icon } from '../../lib/icon';
 import type { MountFn } from '../../types';
 import { curl } from './curl/view';
+import { digger } from './digger/view';
 import { doomscroll } from './doomscroll/view';
 import { globe } from './globe/view';
 import { paddle } from './paddle/view';
 import { rug } from './rug/view';
+import { sloth } from './sloth/view';
 import { Sound } from './sound';
 import css from './style.css?inline';
 import type { Finger, Run, Toy } from './toy';
 
 /** The games on the menu. To add one, write a Toy (see toy.ts) and list it here. */
-const toys: Toy[] = [doomscroll, rug, globe, paddle, curl];
+const toys: Toy[] = [digger, sloth, curl, doomscroll, rug, globe, paddle];
 
 const STEP = 1 / 120;
 const recall = (key: string) => { try { return localStorage.getItem(`knack:${key}`); } catch { return null; } };
