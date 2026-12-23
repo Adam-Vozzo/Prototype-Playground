@@ -134,7 +134,9 @@ export default defineScene({
     });
     const h = keys(t, [[0, 0, 0, 0, 0, 0, 0], [0.63, 0, 0, 0, 0, 0, 0], [0.7, -2, -11, 9, -3, -15, 4], [0.74, -2, -12, 10, -3, -16, 4], [HOIST, 1, 1, -9, 2, 13, -4], [0.775, 1, 1, -8, 2, 11, -3], [CATCH, 0, -6, 4, 1, -7, 2], [0.86, 0, 0, 0, 0, 0, 0]]), breath = wave(t, 6);
     a[0] += h[0]; a[1] += h[1]; a[2] += h[2] + 0.8 * breath; a[5] += h[3]; a[6] += h[4] + 0.8 * breath; a[7] += h[5];
-    strike(r, 'm', POSE, solve(a, walk)); r.move('m', a[0], a[1], 0); r.turn('m.skirt', 3 * wave(t, 6, 0.2) - 5 * a[1] * 0.2, 0, 0);
+    // The smock kicks out behind when he comes down, and swings forward with whichever thigh is lifted.
+    const pose = solve(a, walk), knee = Math.max(0, POSE.legL![0] - pose.legL![0], -13 - pose.legR![0]);
+    strike(r, 'm', POSE, pose); r.move('m', a[0], a[1], 0); r.turn('m.skirt', 3 * wave(t, 6, 0.2) - a[1] * (a[1] < 0 ? 0.3 : 1) - 1.2 * knee, 0, 0);
     r.move('load', a[5], a[6], 0); r.turn('load', 0, 0, a[7]);
     r.move('ground', -STEP * walk, 0, 0);
     // The staves knock together whenever the weight comes down, and splay as it flies up.
@@ -146,7 +148,7 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`c${i}`, 16 * wave(time, 1, i * 0.3), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'A2', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.3 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'footstep', gain: 0.5, at: STEPS.map(([, to]) => to) }, { type: 'creak', gain: 0.36, at: [0.09, 0.24, 0.4, 0.56, HOIST - 0.02] }, { type: 'thud', gain: 0.42, at: CATCH }, { type: 'knock', gain: 0.3, at: CATCH + 0.004 }, { type: 'knock', gain: 0.12, at: STEPS.map(([, to]) => to + 0.011) }] },
+  audio: { root: 'A2', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.3 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'footstep', gain: 0.36, at: STEPS.map(([, to]) => to) }, { type: 'creak', gain: 0.36, at: [0.09, 0.24, 0.4, 0.56, HOIST - 0.02] }, { type: 'thud', gain: 0.32, at: CATCH }, { type: 'knock', gain: 0.3, at: CATCH + 0.004 }, { type: 'knock', gain: 0.12, at: STEPS.map(([, to]) => to + 0.011) }] },
 });
 
 /** Smith's garden trees: pointed lumps leaning together. */

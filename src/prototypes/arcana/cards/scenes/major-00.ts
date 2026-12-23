@@ -17,7 +17,7 @@ const HAND: V3 = [-86, 209, 14], ALONG: V3 = [0.80, 0.52, -0.29], ROSE: V3 = [78
 /** `step`: his front foot, 0 planted, 1 out over nothing. `lean`: how far he sways back from it. */
 const stand = (step: number, lift: number, lean: number, breath: number): Pose => {
   let p: Pose = { ...POSES.stand, hips: [0, 0, 0], body: [-5 - 4 * lean, 6, 5 + 3 * lean], head: [-20 + breath, -46, -4 - 4 * lean] };
-  p = { ...reach(p, PLACE, 'footR', [-12 - 40 * step, TOP + 12 + 11 * lift, 14 + 6 * step], { bend: [-0.8, 0.2, 0.6] }), footR: [4 - 20 * lift, 0, 0] };
+  p = { ...reach(p, PLACE, 'footR', [-12 - 40 * step, TOP + 12 + 13 * lift, 14 + 6 * step], { bend: [-0.8, 0.2, 0.6] }), footR: [4 - 20 * lift * (0.25 + 0.75 * step), 0, 0] };
   p = { ...reach(p, PLACE, 'footL', [47, TOP + 30, -14], { bend: [-0.75, 0.1, 0.6] }), footL: [46, 0, 0] };
   p = reach(p, PLACE, 'handR', [HAND[0], HAND[1] + breath + 5 * lean, HAND[2]], { grip: ALONG, bend: [-0.2, -1, -0.4] });
   return reach(p, PLACE, 'handL', [ROSE[0], ROSE[1] + breath * 1.4 + 7 * lean, ROSE[2]], { grip: [-0.12, 1, 0.1], bend: [0.3, -1, -0.3] });
@@ -103,14 +103,14 @@ export default defineScene({
   tick(r, time) {
     const t = held(time, DRAWINGS);
     // The foot goes out over the drop, hangs there as if there were ground, and comes home.
-    const [step, lift, lean] = keys(t, [[0, 0, 0, 0], [0.34, 0, 0, 0], [0.44, 0.1, 1, 0.5], [0.52, 1, 0.8, 1], [0.7, 0.96, 0.7, 0.9], [0.8, 0.2, 0.8, 0.4], [0.88, 0, 0, 0]]), breath = wave(t, 2);
+    const [step, lift, lean] = keys(t, [[0, 0, 0, 0], [0.34, 0, 0, 0], [0.44, 0.1, 1, 0.5], [0.52, 1, 0.8, 1], [0.7, 0.96, 0.7, 0.9], [0.77, 0.6, 1, 0.6], [0.84, 0, 0.6, 0.25], [0.875, 0, 0, 0]]), breath = wave(t, 2);
     idle(r, 'p', t, { calm: 0.4, beats: 2 });
     strike(r, 'p', POSE, stand(step, lift, lean, 1.2 * breath));
-    r.turn('p.skirt', 0, 0, -10 * step - 3 * lift);
+    r.turn('p.skirt', -10 * lift, 0, -10 * step - 3 * lift);
     moveDog(r, 'dog', t, { kind: 'fool', pose: 'leap', act: 'bark', calls: 2, phase: 0.08 });
     r.turn('tie', 0, 0, 5 * wave(t, 2, 0.1) + 9 * wave(t, 1, 0.1) * lean);
     r.turn('rays', 0, 0, (time * 360) / 13);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'G4', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.45 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'dog', gain: 0.35, at: [0.2, 0.7] }, { type: 'footstep', gain: 0.3, at: 0.875 }, { type: 'chime', gain: 0.22, every: 9 }] },
+  audio: { root: 'G4', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.45 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'dog', gain: 0.35, at: [0.2, 0.7] }, { type: 'footstep', gain: 0.3, at: 0.844 }, { type: 'chime', gain: 0.22, every: 9 }] },
 });

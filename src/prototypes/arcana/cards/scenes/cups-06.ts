@@ -145,7 +145,7 @@ export default defineScene({
     const [hers, chin, hide] = keys(t, [[0, -2, -24, 0], [S - 0.02, -1, -23, 0], [S, 0, -23, 0], [S + 0.018, -11, -16, 0.5], [0.33, -10, -14, 0.5], [0.4, -1, -8, 1], [0.54, 0, -8, 1], [0.6, 6, -6, 0.2], [0.655, 12, 12, 0], [0.78, 12, 12, 0], [0.86, 0, -14, 0], [0.93, -2, -24, 0], [1, -2, -24, 0]]);
     const giggle = t > 0.37 && t < 0.56 ? Math.sin((t - 0.37) * 2 * Math.PI * 34) * smooth(0.37, 0.39, t) * smooth(0.56, 0.52, t) : 0;
     const now = act({ bow: bow + 0.7 * breath, nod, cx, cy, lean, hers: hers + 2.4 * giggle, chin: chin + 2 * giggle, hide });
-    strike(r, 'b', BUILT.b, now.b); strike(r, 'g', BUILT.g, now.g);
+    strike(r, 'b', BUILT.b, now.b); strike(r, 'g', BUILT.g, now.g); r.turn('g.skirt', 0.75 * (hers + 2), 0, 0); // Her skirt goes with her coat.
     r.move('his', now.at[0] - CUP[0], now.at[1] - CUP[1], 0); r.turn('his', 0, 0, -lean);
     const eyes = (n: string, shut: boolean) => { r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); };
     eyes('b', (t > 0.215 && t < 0.35) || [0.07, 0.44, 0.7, 0.93].some((a) => Math.abs(t - a) < 0.009)); eyes('g', (t > 0.655 && t < 0.775) || (t > S && t < S + 0.03) || (t > 0.4 && t < 0.52) || [0.04, 0.18, 0.88].some((a) => Math.abs(t - a) < 0.009));
@@ -153,9 +153,10 @@ export default defineScene({
     const gust = (late: number) => { const u = (((t - S - late) % 1) + 1) % 1; return u > 0.3 ? 0 : Math.sin(u * 72) * Math.exp(-u * 15) * smooth(0, 0.006, u); };
     ([['his', 0.004, 1, 0], ['row2', 0.012, 1.1, 0.3], ['row1', 0.026, 0.8, 0.5], ['row3', 0.024, 0.8, 0.1], ['row0', 0.042, 0.6, 0.7], ['tall.p', 0.056, 0.45, 0.4]] as const).forEach(([n, late, q, ph], i) => { const g = gust(late) * q, s = (i % 2 ? 1 : -1) * 3 * wave(t, 2, ph), root = n === 'tall.p' ? n : `${n}.posy`; r.turn(root, 14 * g, 0, -10 * g); r.turn(n === 'tall.p' ? 'tall.p/his.head' : `${n}.head`, 26 * g + s, 12 * g, -22 * g + s); });
     // The watchman paces off, starts, looks round, comes back a little to see, and takes up his round again.
-    const [walk, jump, round_, legs, peer] = keys(t, [[0, 0, 0, 0, 1, 0], [S - 0.01, 36, 0, 0, 1, 0], [S + 0.006, 37, 9, 0, 0, 0], [S + 0.022, 37, 0, 20, 0, 60], [0.34, 37, 0, 150, 0, 20], [0.4, 37, 0, 168, 0, 0], [0.42, 37, 0, 168, 1, 0], [0.6, 6, 0, 168, 1, 0], [0.62, 4, 0, 168, 0, 0], [0.7, 4, 0, 168, 0, 14], [0.76, 4, 0, 20, 0, 0], [0.8, 0, 0, 0, 0, 0], [0.84, -8, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0]]);
-    const step = wave(t, 14) * legs; r.move('w', walk * 0.1, jump, -walk); r.turn('w', 0, -round_, 0);
-    for (const [s, e] of [['L', 1], ['R', -1]] as const) { r.turn(`w.leg${s}`, 24 * step * e, 0, 0); r.turn(`w.shin${s}`, 14 * legs * (1 - e * step), 0, 0); } r.turn('w.armL', -18 * step, 0, 0); r.turn('w.head', 0, -peer, 0);
+    const round = (t: number) => keys(t, [[0, 0, 0, 0, 1, 0], [S - 0.01, 36, 0, 0, 1, 0], [S + 0.006, 37, 9, 0, 0, 0], [S + 0.022, 37, 0, 20, 0, 60], [0.34, 37, 0, 150, 0, 20], [0.4, 37, 0, 168, 0, 0], [0.42, 37, 0, 168, 1, 0], [0.6, 6, 0, 168, 1, 0], [0.62, 4, 0, 168, 0, 0], [0.7, 4, 0, 168, 0, 14], [0.76, 4, 0, 20, 0, 0], [0.8, 0, 0, 0, 0, 0], [0.84, -8, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0]]), [walk, jump, round_, legs, peer] = round(t), pace = Math.max(-1, Math.min(1, (round(Math.min(1, t + 0.004))[0] - round(Math.max(0, t - 0.004))[0]) / 1.2));
+    // One full stride to every twenty he walks, whichever way he goes, so his feet hold the ground; small steps on the spot while he turns.
+    const step = Math.sin((walk / 20) * 2 * Math.PI) * legs, turning = Math.sin(t * 2 * Math.PI * 28) * (1 - legs) * (smooth(0.28, 0.29, t) * smooth(0.39, 0.38, t) + smooth(0.7, 0.71, t) * smooth(0.81, 0.8, t)); r.move('w', walk * 0.1, jump, -walk); r.turn('w', 0, -round_, 0);
+    for (const [s, e] of [['L', 1], ['R', -1]] as const) { const up = Math.max(0, turning * e, -0.7 * e * legs * pace * Math.cos((walk / 20) * 2 * Math.PI)); r.turn(`w.leg${s}`, 11 * step * e - 16 * up, 0, 0); r.turn(`w.shin${s}`, 14 * legs * (1 - e * step) + 30 * up, 0, 0); } r.turn('w.armL', -14 * step, 0, 0); r.turn('w.head', 0, -peer, 0);
     for (let i = 0; i < 4; i++) r.move(`sky${i}`, 24 * wave(time, 1, i * 0.27), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },

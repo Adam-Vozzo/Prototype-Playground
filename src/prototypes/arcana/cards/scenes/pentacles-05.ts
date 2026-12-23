@@ -28,6 +28,10 @@ const SWINGS = 5, PACE = BAY / SWINGS, SET = 0.17, STOP = 0.85;
 const way = (t: number): number => { const u = Math.max(0, Math.min(1, (t - SET) / (STOP - SET))), w = 0.09, k = 1 / (1 - w); return SWINGS * (u < w ? (k * u * u) / (2 * w) : u > 1 - w ? 1 - (k * (1 - u) ** 2) / (2 * w) : k * (u - w / 2)); };
 /** Something that stands still and then goes one pace, between a and b of every swing. */
 const step = (q: number, a: number, b: number): number => { const n = Math.floor(q + 1e-6); return n + ease((q - n - a) / (b - a)); };
+/** The crutches go half a pace ahead of him and are passed by half a pace, so they stay at his sides; when he stops they come up level. */
+const prop = (q: number, a: number, b: number): number => { const n = Math.min(SWINGS - 1, Math.floor(q + 1e-6)), e = ease((q - n - a) / (b - a)), c = SWINGS - 0.2 + a; return (n ? n - 0.5 + e : 0.5 * e) + 0.5 * ease((q - c) / (SWINGS - c)); };
+/** How far out the right one is set while he goes, clear of his skirts. */
+const WIDE = 14;
 const lift = (q: number, a: number, b: number): number => { const p = q - Math.floor(q); return p <= a || p >= b ? 0 : Math.sin((Math.PI * (p - a)) / (b - a)); };
 
 // ---- him
@@ -153,32 +157,35 @@ export default defineScene({
     // Tracks: what they have already trodden, and one more set for every pace to come.
     const mark = (x: number, z: number, w: number, d: number, n: string) => { k.clay(n, { parent: 'road', ink: false, shadow: false, res: 1 }, (c) => tread(c, x, z, w, d)); };
     const tread = (c: Parameters<typeof kite>[0], x: number, z: number, w: number, d: number) => { const y = ground(z) + 0.5; kite(c, [x - w, y, z], [x, y, z + d], [x, y, z - d], [x + w, y, z], PRINT); };
-    k.clay('tracks', { parent: 'road', ink: false, shadow: false, res: 0.4 }, (c) => { for (let i = 0; i < 16; i++) for (const m of MARKS) tread(c, m[0] - i * PACE, m[1], m[2], m[3]); });
-    for (let i = 1; i <= SWINGS; i++) for (const [j, m] of MARKS.entries()) mark(m[0] + i * PACE, m[1], m[2], m[3], `mark${i}.${j}`);
+    k.clay('tracks', { parent: 'road', ink: false, shadow: false, res: 0.4 }, (c) => { for (let i = 0; i < 16; i++) for (const [j, m] of MARKS.entries()) tread(c, m[0] - (i && TIP(j) ? i - 0.5 : i) * PACE, m[1] + (i && j === 1 ? WIDE : 0), m[2], m[3]); });
+    for (let i = 1; i <= SWINGS; i++) for (const [j, m] of MARKS.entries()) mark(m[0] + (TIP(j) ? i - 0.5 : i) * PACE, m[1] + (j === 1 ? WIDE : 0), m[2], m[3], `mark${i}.${j}`);
+    for (const j of [1, 2]) mark(MARKS[j][0] + SWINGS * PACE, MARKS[j][1], MARKS[j][2], MARKS[j][3], `last${j}`);
     snow(k, { at: [0, 200, 20], w: 620, h: 520, d: 300, n: 1500, wind: -26, speed: 40, glow: 1 });
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), q = way(time), body = step(q, 0.26, 0.86), road = PACE * (0.5 * q + 0.5 * body), him = PACE * body - road, her = PACE * q - road;
     r.move('road', -road, 0, 0);
     // Tips first, then he lets himself fall forward between them and catches up with the good foot.
-    const p = q - Math.floor(q + 1e-6), sway = bump(p, 0.24, 0.9), sink = -4 * bump(p, 0.02, 0.5) + 5 * bump(p, 0.45, 0.85), breath = wave(t, 4);
-    const from = (e: V3, a: number, b: number, h: number): V3 => [e[0] + PACE * step(q, a, b) - road - him, e[1] + h * lift(q, a, b) - sink, e[2]];
-    const tips = { R: from(TIPS.R, 0.02, 0.32, 9), L: from(TIPS.L, 0.05, 0.36, 9) }, pose = swinging(from(FOOT, 0.42, 0.84, 9), tips, 8 * sway - 1.2 * breath, 6 * sway);
+    const p = q - Math.floor(q + 1e-6), sway = bump(p, 0.24, 0.9), sink = -4 * bump(p, 0.02, 0.5) + 2 * bump(p, 0.45, 0.85), breath = wave(t, 4);
+    const from = (e: V3, a: number, b: number, h: number, go = step, wide = 0): V3 => [e[0] + PACE * go(q, a, b) - road - him, e[1] + h * (lift(q, a, b) + (go === prop ? 0.5 * bump(q, SWINGS - 0.2 + a, SWINGS) : 0)) - sink, e[2] + wide * ease((q - a) / (b - a)) * (1 - ease((q - SWINGS + 0.2 - a) / (0.2 - a)))];
+    const tips = { R: from(TIPS.R, 0.02, 0.32, 9, prop, WIDE), L: from(TIPS.L, 0.05, 0.36, 9, prop) }, pose = swinging(from(FOOT, 0.42, 0.84, 9), tips, 8 * sway - 1.2 * breath, 6 * sway);
     r.move('m', him, sink, 0); strike(r, 'm', MAN, pose);
-    for (const s of ['R', 'L'] as const) { const a = LEAN(s, TIPS[s]), b = LEAN(s, tips[s]), n = `crutch${s}`; r.move(n, tips[s][0] + him - TIPS[s][0], tips[s][1] + sink - TIPS[s][1], 0); r.turn(n, b[0] - a[0], b[1] - a[1], b[2] - a[2]); }
+    for (const s of ['R', 'L'] as const) { const a = LEAN(s, TIPS[s]), b = LEAN(s, tips[s]), n = `crutch${s}`; r.move(n, tips[s][0] + him - TIPS[s][0], tips[s][1] + sink - TIPS[s][1], tips[s][2] - TIPS[s][2]); r.turn(n, b[0] - a[0], b[1] - a[1], b[2] - a[2]); }
     const going = Math.min(1, Math.max(0, (time - SET) / 0.03)) * Math.min(1, Math.max(0, (STOP + 0.07 - time) / 0.1));
     r.turn('cord', 7 * going * Math.sin(p * 6.2832 * 2 + 1), 0, 16 * going * Math.sin(p * 6.2832 * 2));
     // She walks evenly, two short steps to his one.
     const x = { L: TOES.L[0] + PACE * step(q, 0.04, 0.46) - road - her, R: TOES.R[0] + PACE * step(q, 0.54, 0.96) - road - her }, up = { L: 6 * lift(q, 0.04, 0.46), R: 6 * lift(q, 0.54, 0.96) }, dip = -1.6 * Math.abs(Math.sin(p * 6.2832)) * going;
     const f = toes(x, up); for (const s of ['L', 'R'] as const) f[s] = [f[s][0], f[s][1] - dip, f[s][2]];
     strike(r, 'w', WOMAN, treading(f, { L: heel(x.L), R: heel(x.R) }, 1.5 * breath * (1 - going) + 2 * going)); r.move('w', her, dip, 0);
-    const gust = 4 * wave(t, 6) + 3 * wave(t, 11, 0.3); r.turn('green', 0, 0, -0.5 * gust); r.turn('shawl', 0, 0, -0.35 * gust); r.turn('blue', 0, 0, -0.4 * gust);
+    const gust = 4 * wave(t, 6) + 3 * wave(t, 11, 0.3); /* The leg she leaves behind her carries the skirt with it. */ const push = going * (bump(p, 0.36, 0.86) + 0.8 * bump(p, 0.9, 1.3) + 0.8 * bump(p, -0.1, 0.3)); r.turn('green', -5 * push, 0, -0.5 * gust - 3 * push); r.turn('shawl', 0, 0, -0.35 * gust); r.turn('blue', 0, 0, -0.4 * gust);
     for (const [n, m] of [['m', 0.09], ['w', 0.05], ['m', 0.52], ['w', 0.6], ['m', 0.93]] as const) { const shut = Math.abs(t - m) < 0.011; if (shut || m < 0.1) { r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); } }
     for (let i = 1; i <= SWINGS; i++) for (const j of MARKS.keys()) r.show(`mark${i}.${j}`, q >= i - 1 + MARKS[j][4]);
+    for (const j of [1, 2]) r.show(`last${j}`, q >= SWINGS - 0.005);
     for (const [n, a] of [['m', 0.02], ['w', 0.08], ['m', 0.94], ['w', 0.97]] as const) { const p = saw(t - a + 0.05, 1) / 0.055; if (a < 0.5 || p < 1) { const on = p < 1; r.show(`${n}.breath`, on); if (on) { r.scale(`${n}.breath`, 0.5 + 0.9 * p); r.move(`${n}.breath`, 9 * p, 3 * p, 2 * p); } } }
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'D2', scale: 'minor', space: 0.6, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.35, tone: 0.3 }], events: [{ type: 'bell', gain: 0.12, at: [0.278, 0.402, 0.5255, 0.649, 0.773] }, { type: 'footstep', gain: 0.3, at: [0.305, 0.4285, 0.552, 0.676, 0.801] }, { type: 'knock', gain: 0.1, at: [0.2425, 0.3665, 0.49, 0.614, 0.7375] }] },
+  audio: { root: 'D2', scale: 'minor', space: 0.6, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.35, tone: 0.3 }], events: [{ type: 'bell', gain: 0.12, at: [0.278, 0.402, 0.5255, 0.649, 0.773] }, { type: 'footstep', gain: 0.3, at: [0.305, 0.4285, 0.552, 0.676, 0.801] }, { type: 'knock', gain: 0.14, at: [0.2425, 0.3665, 0.49, 0.614, 0.7375, 0.84] }] },
 });
 /** What they leave in the snow at every pace: x, z, half its length and breadth, and when in the pace it is there. */
+const TIP = (j: number): boolean => j === 1 || j === 2;
 const MARKS: readonly (readonly number[])[] = [[-26, 34, 8, 3.4, 0.84], [-80, 38, 3, 2.4, 0.32], [-17, -26, 3, 2.4, 0.36], [8, -24, 7.4, 3, 0.46], [36, -10, 7.4, 3, 0.96]];

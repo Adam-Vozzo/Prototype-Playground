@@ -11,7 +11,7 @@ import { cloud } from '../../models/nature';
 import { person, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
 import { cup } from '../../models/regalia';
 
-const LOOP = 12, DRAWINGS = 96, TILT = 3;
+const LOOP = 12, DRAWINGS = 96, TILT = 3, STEPS = 24;
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const RAD = Math.PI / 180, on = (X: number, Y: number, z: number): V3 => onCard(X, Y, z, 366, TILT);
 
@@ -37,16 +37,23 @@ const TAN: Dancer = {
 WHITE.pose = reach(WHITE.pose, WHITE.place, 'handR', loc(-70, 158, 4), { grip: [1, 0, 0.6], bend: [-1, -0.2, -0.4] });
 TAN.pose = reach(TAN.pose, TAN.place, 'handL', loc(91, 176, -42), { grip: [0.3, 0, 1], bend: [0.6, -0.4, -1] });
 const RING = [RED, WHITE, TAN] as const;
-const lifted = ([x, y, z]: V3, step: number): V3 => [x, y + 9 * Math.max(0, step), z];
-/** One drawing of one dancer: `toast` brings the cups together, `sway` and `step` are the dance. */
-const dance = (d: Dancer, toast: number, sway: number, step: number): { place: Place; pose: Pose; cup: V3 } => {
-  const at = d.place.at!, up = 3 * Math.abs(step), place: Place = { ...d.place, at: [at[0], at[1] + up, at[2]] }, c = [0, 1, 2].map((i) => d.cup[i] + (d.clink[i] - d.cup[i]) * toast + (i === 1 ? up * 0.7 : 0)) as unknown as V3;
+/** A foot on the ground while the ring turns over it: [degrees it lags or leads the ring, lift]. */
+type Tread = readonly [number, number];
+const STILL: Tread = [0, 0];
+const tread = ([x, y, z]: V3, [a, up]: Tread): V3 => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return [x * c + z * s, y + up, z * c - x * s]; };
+/** One drawing of one dancer: `toast` brings the cups together, `sway` and `step` are the dance, `left` and `right` where her feet are. */
+const dance = (d: Dancer, toast: number, sway: number, step: number, left = STILL, right = STILL): { place: Place; pose: Pose; cup: V3 } => {
+  const at = d.place.at!, wide = Math.min(1, Math.max(Math.abs(left[0]), Math.abs(right[0])) / 14), up = 3 * Math.abs(step) - (d.feet ? 3 * wide * wide : 0), place: Place = { ...d.place, at: [at[0], at[1] + up, at[2]] }, c = [0, 1, 2].map((i) => d.cup[i] + (d.clink[i] - d.cup[i]) * toast + (i === 1 ? up * 0.7 : 0)) as unknown as V3;
   const [bx, by, bz] = d.pose.body ?? [0, 0, 0], [hx, hy, hz] = d.pose.head ?? [0, 0, 0], [px, py, pz] = d.pose.hips ?? [0, 0, 0];
   let p: Pose = { ...d.pose, hips: [px, py + 5 * sway, pz + 2 * sway], body: [bx - 3 * toast, by, bz - 4 * sway], head: [hx - 7 * toast, hy, hz + 3 * sway] };
-  if (d.feet) p = reach(reach(p, place, 'footL', lifted(d.feet[0], step)), place, 'footR', lifted(d.feet[1], -step));
+  if (d.feet) p = reach(reach(p, place, 'footL', tread(d.feet[0], left)), place, 'footR', tread(d.feet[1], right));
   return { place, cup: c, pose: reach(p, place, d.hand, c, { grip: [0, 1, 0], bend: d.bend }) };
 };
 const REST = RING.map((d) => dance(d, 0, 0, 0));
+/** How far round the ring is: a little back to gather, then once round, and it stops where it began. */
+const spin = (t: number) => keys(Math.max(0, Math.min(0.9999, t)), [[0, 0], [0.4, 0], [0.45, 9], [0.76, -367], [0.81, -360], [0.9999, -360]])[0];
+/** Fifteen quick steps to the round. A foot stays where she put it until its next step, and is put down where she will be halfway through standing on it. */
+const foot = (t: number, off: number, mid: number): Tread => { const q = t * STEPS + off, n = Math.floor(q), u = Math.min(1, (q - n) * 2), a = spin((n - 1 + mid - off) / STEPS), b = spin((n + mid - off) / STEPS); return [a + (b - a) * smooth(0, 1, u) - spin(t), 6 * Math.sin(Math.PI * u) * Math.min(1, Math.abs(b - a) / 10)]; };
 
 const GRAPE = 0x4a3a78, LEAF = 0x6ba24a, DEEP = 0x3f7046;
 const LOBES: P2[] = [[0, -1], [0.35, -0.55], [0.95, -0.6], [0.6, -0.05], [1, 0.45], [0.42, 0.42], [0, 1.1], [-0.42, 0.42], [-1, 0.45], [-0.6, -0.05], [-0.95, -0.6], [-0.35, -0.55]];
@@ -145,24 +152,23 @@ c.tube([[-12, 3, 0], [-19, 7, 2], [-23, 3, 3], [-27, 1.2, 2], [-32, 5.4, 0], [-3
   tick(r, time) {
     const t = held(time, DRAWINGS);
     // The cups meet over their heads; then the ring goes once round, and stops where it began.
-    const spin = (q: number) => keys(q, [[0, 0], [0.4, 0], [0.45, 9], [0.76, -367], [0.81, -360], [0.9999, -360]])[0];
     const [toast] = keys(t, [[0, 0], [0.09, 0], [0.14, -0.3], [0.175, 1], [0.3, 1], [0.37, 0]]), fast = Math.max(0, Math.min(1, (spin(t) - spin(Math.min(0.9999, t + 1 / DRAWINGS))) / 14));
-    const beat = wave(t, 6), step = fast * wave(t, 16);
+    const beat = wave(t, 6), step = fast * wave(t, STEPS);
     r.turn('ring', 0, spin(t), 0);
     r.show('red.footL.s', false); r.show('red.footR.s', false);
     RING.forEach((d, i) => {
-      const now = dance(d, toast, 0.5 * beat * (1 - Math.max(0, toast)), step), a = d.place.at!, b = now.place.at!, lean = 13 * Math.max(0, toast), blink = Math.abs(t - [0.33, 0.06, 0.9][i]) < 0.012;
+      const now = dance(d, toast, 0.5 * beat * (1 - Math.max(0, toast)), step, foot(t, 0, 0.6), foot(t, 0.5, 0.85)), a = d.place.at!, b = now.place.at!, lean = 13 * Math.max(0, toast), blink = Math.abs(t - [0.33, 0.06, 0.9][i]) < 0.012;
       r.move(d.n, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       strike(r, d.n, REST[i].pose, now.pose);
       r.move(`cup${i}`, now.cup[0] - d.cup[0], now.cup[1] - d.cup[1], now.cup[2] - d.cup[2]);
       // Tipped toward each other; swung out by the turn.
       r.turn(`cup${i}`, (d.clink[2] > 9 ? -1 : 1) * lean * 0.5, 0, Math.sign(d.clink[0]) * lean);
-      r.turn(`${d.n}.skirt`, 0, 14 * fast, 0); r.show(`${d.n}.blink`, blink); r.show(`${d.n}.face`, !blink);
+      r.turn(`${d.n}.skirt`, 0, d.feet ? 0 : 14 * fast, 0); r.show(`${d.n}.blink`, blink); r.show(`${d.n}.face`, !blink);
     });
     const u = (t - 0.177) / 0.075;
     DROPS.forEach(([x, y, z], i) => { r.show(`drop${i}`, u >= 0 && u < 1); r.move(`drop${i}`, x * u, 292 + y * 4 * u * (1 - u) - 34 * u, z * u); });
     [0, 1, 2, 3].forEach((i) => r.move(`c${i}`, 24 * wave(time, 1, i * 0.27), 3 * wave(time, 1, i * 0.4)));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3) + 4 * Math.max(0, toast), -16 * Math.max(0, toast));
   },
-  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'strings', gain: 0.3 }, { type: 'harp', gain: 0.25 }, { type: 'breeze', gain: 0.25 }], events: [{ type: 'glass', gain: 0.4, at: 0.175 }, { type: 'laugh', gain: 0.3, at: 0.23 }, { type: 'whoosh', gain: 0.24, at: 0.57 }, { type: 'footstep', gain: 0.16, at: Array.from({ length: 10 }, (_, i) => (i + 15) / 32) }] },
+  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'strings', gain: 0.3 }, { type: 'harp', gain: 0.25 }, { type: 'breeze', gain: 0.25 }], events: [{ type: 'glass', gain: 0.4, at: 0.175 }, { type: 'laugh', gain: 0.3, at: 0.23 }, { type: 'whoosh', gain: 0.24, at: 0.57 }, { type: 'footstep', gain: 0.16, at: Array.from({ length: 15 }, (_, i) => (i + 23) / 48) }] },
 });

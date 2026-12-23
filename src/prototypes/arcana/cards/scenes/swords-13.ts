@@ -178,10 +178,10 @@ export default defineScene({
     // The bird goes over; the feather is the wind's.
     const fly = smooth(0.1, 0.34, t), back = smooth(0.8, 1, t);
     r.move('bird', t < 0.6 ? 190 * fly : -170 * (1 - back), t < 0.6 ? 34 * bump(t, 0.1, 0.36) + 60 * fly : 40 * (1 - back), 0); flapBirds(r, 'bird', t, { n: 1, beats: 26, drift: 1 });
-    const from = at(-30, 278, 30), edge = at(23, 262, 34), CUT = 0.37, u = clamp((t - 0.13) / 0.2), v = clamp((t - CUT) / 0.15), away = clamp((t - 0.675) / 0.16), loose = clamp((t - CUT) / 0.24);
-    const seen = t >= 0.13, tip = -8 + 24 * Math.sin(u * Math.PI * 4) * (1 - u);
+    const from = at(-26, 292, -58), edge = at(23, 262, 34), CUT = 0.37, u = clamp((t - 0.13) / 0.2), v = clamp((t - CUT) / 0.15), away = clamp((t - 0.675) / 0.16), loose = clamp((t - CUT) / 0.24);
+    const seen = t >= 0.13, tip = -8 + 24 * Math.sin(u * Math.PI * 4) * (1 - u), near = lerp(0.12, 1, smooth(0, 0.5, u)); // It leaves the bird as small as the bird is, and grows as it comes down to her.
     r.show('up.s', seen && loose < 1); r.show('low.s', seen && away < 1);
-    if (t < CUT) for (const n of ['up', 'low']) { r.move(n, lerp(from[0], edge[0], u), lerp(from[1], edge[1], u) - 9 * Math.sin(u * Math.PI * 2) * (1 - u * 0.5), lerp(from[2], edge[2], u)); r.turn(n, 0, 0, tip); }
+    if (t < CUT) for (const n of ['up', 'low']) { r.move(n, lerp(from[0], edge[0], u), lerp(from[1], edge[1], u) - 9 * Math.sin(u * Math.PI * 2) * (1 - u * 0.5), lerp(from[2], edge[2], smooth(0, 0.5, u))); r.turn(n, 0, 0, tip); r.scale(n, near); }
     else {
       r.move('up', edge[0] + 130 * loose ** 1.3, edge[1] + 5 * smooth(0, 0.12, loose) + 14 * Math.sin(loose * 3) - 24 * loose * loose, edge[2] - 60 * loose); r.turn('up', 50 * loose, 0, -8 + 70 * loose);
       // Its quill ends between her fingers and her thumb; she holds it up like a pen.
