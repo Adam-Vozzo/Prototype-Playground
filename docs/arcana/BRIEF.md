@@ -1,0 +1,37 @@
+# Arcana: the brief
+
+A tarot pull that feels like opening an expensive foil pack, then falling into the card.
+
+**Flow.** Choose pack size (1–4) and deck (full 78 / major arcana) → run a finger along the tops of a
+long rack of packs, they ripple and tick under it → stop on one, pull it up and out → it flies to
+the middle and *lands* → drag across the top to tear the foil → draw the cards out one by one →
+turn each over (some are reversed) → look at a card: drag to tilt it and see real depth, read or hide
+its meaning → tap it and the frame rushes past you into that card's living world, full screen, with
+sound → come back out.
+
+**Two materials, on purpose.**
+1. *Outside the cards* is dark, high-resolution and quiet: a midnight planetarium. Ink-blue black,
+   aged gold line-work like an engraved star atlas, bone white, one accent of oxidised verdigris.
+   Real constellations drawn in fine gold lines. No purple-pink "AI galaxy" gradients.
+2. *Inside the cards* is pixel art with real depth: solid models drawn in two flat tones with thin lines and few
+   marks, moving in held poses, set in each card's own Rider-Waite world. One shared style for all 78. See `STYLE.md`.
+
+**The motifs must survive, the drawing may change.** Every symbol on the 1909 card has a
+meaning, so each one is present and readable, in a composition that still says "that card" at a glance.
+The bar is "polished, expensive, pristine".
+
+**Palette outside:** ink `#070a14`, deep `#0d1526`, gold `#c9a35a`, pale gold `#ecd9a6`,
+bone `#efe6d2`, verdigris `#5fa394`, oxblood `#7a2430`.
+**Type:** IM Fell English / SC (letterpress, 17th-century) for titles and meanings; Alegreya Sans for
+controls. Both self-hosted from `@fontsource/*` (OFL). Latin subset woff2 only.
+
+**Feel.** Everything you touch has weight, resistance and a sound. Springs, not tweens, for things
+held in the hand. Haptic ticks (`src/lib/haptics.ts`) at contact moments. Nothing blocks input.
+
+**Rules.** `DESIGN.md` at the repo root applies in full (targets ≥ 40 px, Lucide icons via
+`src/lib/icon.ts`, visible labels, focus, busy states, reduced motion, 320 px wide, safe areas).
+Everything cleans up on unmount via `signal` or the cleanup function. No network requests at runtime
+outside our own bundle.
+
+**Testing.** `tools/arcana` renders cards, worlds and single models in a headless browser (see "Checking your work" in `STYLE.md`).
+Add `?debug` to the page's address to drive the flow from a script.
