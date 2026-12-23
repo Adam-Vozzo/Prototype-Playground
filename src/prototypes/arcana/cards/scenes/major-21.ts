@@ -1,16 +1,18 @@
 /**
  * XXI The World. She holds the pose of the card, winds up, turns once round on her toes within the wreath and finds her balance again;
  * the long scarf comes after her. Kept from Smith's card: the oval of laurel with its two red bows, the crossed leg, the white
- * wands, the violet scarf, and in the corners the man, the eagle, the bull and the lion among curling clouds.
+ * wands, and in the corners the man, the eagle, the bull and the lion among curling clouds. The violet scarf is all she wears, as on
+ * the card: one long ribbon of one breadth, falling at one slant from her left shoulder to her right hip. Shoulder, waist and thighs
+ * stay bare between its turns; over breast and hips it lies double, since we see her from every side.
  */
 import type { Clay, V3 } from '../../engine/clay';
 import { curve, facet } from '../../engine/clay';
-import { mix } from '../../engine/color';
+import { hash, mix } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { wreath } from '../../models/crowns';
 import { head, moveHead, type Who } from '../../models/guardians';
 import { cloud } from '../../models/nature';
-import { blend, idle, level, person, POSES, reach, SKIN, strike, type Place, type Pose } from '../../models/people';
+import { blend, idle, level, person, POSES, reach, SKIN, spot, strike, type Place, type Pose } from '../../models/people';
 import { face4 } from '../../models/regalia';
 
 const LOOP = 10, DRAWINGS = 80, H = 341, S = 1.64;
@@ -45,8 +47,60 @@ const strip = (c: Clay, line: readonly V3[], across: readonly V3[], w: readonly 
   const m = line.length - 1, W = w.map((v): V3 => [v, 0, 0]);
   c.sheet(facet((u, v) => { const p = curve(line, v * m), a = curve(across, v * (across.length - 1)), k = curve(W, v * (w.length - 1))[0] * (u - 0.5), l = Math.hypot(...a) || 1; return [p[0] + (a[0] / l) * k, p[1] + (a[1] / l) * k, p[2] + (a[2] / l) * k]; }, 2, n), th, paint);
 };
-const DRESS = 0xf4e3c8, VIOLET = 0xb48fae, DEEP = 0x7c4f78, SCARF = (u: number, v: number, side: 1 | -1) => (u < 0.13 || u > 0.87 ? DEEP : side < 0 ? mix(VIOLET, DEEP, 0.45) : u < 0.34 && (v * 26) % 1 < 0.32 ? DEEP : VIOLET);
+/** The scarf's own colours, the same from end to end: a dark line along its lower edge with a row of short pen strokes above it, a thin light one along the upper. `n` strokes in all. */
+const VIOLET = 0x8d7296, DEEP = 0x4a3754, LIGHT = 0xb7a2c0, SCARF = (n: number) => (u: number, v: number, side: 1 | -1): number => {
+  if (u < 0.1) return DEEP;
+  if (side < 0) return mix(VIOLET, DEEP, 0.5);
+  const q = v * n, i = Math.floor(q); return u > 0.94 ? LIGHT : q - i < 0.3 && u < 0.22 + 0.12 * hash(i, n) ? DEEP : VIOLET;
+};
 
+// ---- the scarf wound round her, in her own measure from the hips; angles in degrees from straight ahead toward her left
+const FLESH = SKIN.warm, KNEES = (['shinL', 'shinR'] as const).map((j) => { const [x, y, z] = spot(POSE, { sex: 'woman' }, j); return [x, y - 62, z] as V3; });
+/** How far out taut cloth lies at each height and angle: round trunk, breast and thighs together, never into a hollow; from the thighs it runs into the waist in one curve. */
+const TAUT = (() => {
+  const Y0 = -30, STEP = 1.5, ROWS = 45, N = 72, RINGS = [[-9, 8.4, 6.8, 0], [-6, 9.4, 7.4, 0], [2, 6.8, 6.2, 0], [9, 7.2, 6.6, 0], [19, 9.8, 7.6, 0.6], [27, 10.1, 6.4, -0.2], [31.4, 7.2, 5.4, -0.6], [36, 4, 4.2, -0.6]];
+  const round = (y: number): number[][] => {
+    const out: number[][] = [], i = Math.max(1, RINGS.findIndex((r) => r[0] >= y)), [a, b] = [RINGS[i - 1], RINGS[i]], f = (y - a[0]) / (b[0] - a[0]);
+    if (y > -9) out.push([0, a[3] + (b[3] - a[3]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
+    const q = 1 - ((y - 18.4) / 7) ** 2; if (q > 0) for (const e of [-1, 1]) out.push([e * 4.1, 5.4, 4.4 * Math.sqrt(q), 4.6 * Math.sqrt(q)]);
+    if (y < 10) KNEES.forEach(([x, k, z], e) => { const t = Math.max(0, y / k), g = 1 - 0.36 * Math.max(0, (y - 1) / 7.5) ** 1.5, r = (6.2 - 1.7 * Math.min(1, t * 1.3)) * g, h = (e ? -4.97 : 4.97) * g; if (t < 1) out.push([h + (x - h) * t, z * t, r, r + 0.4]); });
+    return out;
+  };
+  const rows = Array.from({ length: ROWS }, (_, j) => {
+    const O = round(Y0 + j * STEP), h = Array.from({ length: N }, (_, i) => { const a = (i / N) * 2 * Math.PI, S = Math.sin(a), C = Math.cos(a); return Math.max(...O.map(([x, z, w, d]) => x * S + z * C + Math.hypot(w * S, d * C))); });
+    return h.map((_, i) => { let r = 99; for (let q = -16; q <= 16; q++) r = Math.min(r, h[(i + q + N) % N] / Math.cos((q / N) * 2 * Math.PI)); return r; });
+  });
+  return (deg: number, y: number): number => { const u = (((deg / 360) % 1) + 1) % 1 * N, v = Math.max(0, Math.min(ROWS - 1.001, (y - Y0) / STEP)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (m: number, n: number) => rows[n][m % N]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; };
+})();
+/** The way of the scarf round her: [angle, height, how far out, how far out its upper edge]. On the front every turn falls at one steep slant from her left to her right: height = c + m times how far she is to the left there. */
+type Turn = readonly [deg: number, y: number, out: number, edge?: number];
+const WIDE = 11.4, slant = (c: number, m: number, out: number, degs: readonly number[], edge?: number): Turn[] => degs.map((d) => { const s = Math.sin((d * Math.PI) / 180); return [d, c + m * s * TAUT(d, c + m * 9 * s), out, edge]; });
+/** Across the breast, round the ribs and down across the back to the left hip; then across the hips, once round and across them again, and away behind the right thigh. */
+const CHEST: readonly Turn[] = [...slant(20.4, 0.78, 1.6, [50, 25, 0, -25, -50, -75]), [-100, 11.8, 1.2], [-140, 7.8, 1.2], [-180, 5.3, 1.8], [-220, 3.6, 2.2], [-255, 2.6, 2.2], [-290, 1.4, 2]];
+const HIP: readonly Turn[] = [[-255, 2.6, 2.4], ...slant(-4.4, 0.8, 2.2, [-280, -310, -340, -370, -400, -430]), [-460, -10.2, 1.8], [-500, -6.4, 1.4], [-540, -4.9, 1.4], [-580, -3.1, 1.4], [-615, -1.7, 1.4], ...slant(-9.2, 0.88, 1.3, [-640, -670, -700, -730, -760, -785]), [-815, -19, 1.2], [-855, -20.6, 1.2]];
+/** A ribbon of one breadth along such a way, `low` = how far a second layer peeps out below. Its upper edge lies close to the skin. */
+const wound = (T: readonly Turn[], u: number, v: number, low = 0): V3 => {
+  const k = T.length - 1, at = (t: number): V3 => curve(T.map(([d, h, o]): V3 => [d, h, o]), Math.max(0, Math.min(1, t)) * k), hug = curve(T.map((t): V3 => [t[3] ?? 0.3, 0, 0]), v * k)[0], on = ([a, y, o]: V3): V3 => { const r = TAUT(a, y) + o, q = (a * Math.PI) / 180; return [Math.sin(q) * r, y, Math.cos(q) * r]; };
+  const m = at(v), p = at(v - 0.004), q = at(v + 0.004), P = on(p), Q = on(q), run = Math.hypot(Q[0] - P[0], Q[2] - P[2]), rise = q[1] - p[1], l = Math.hypot(run, rise), b = (u - 0.5) * WIDE;
+  return on([m[0] + (b * rise * Math.abs(q[0] - p[0])) / (l * run), m[1] - low + (b * run) / l, u > 0.7 ? m[2] + (hug - m[2]) * ((u - 0.7) / 0.3) ** 2 : low && u < 0.4 ? m[2] - 0.4 * (1 - u / 0.4) : m[2]]);
+};
+/** Before that it lies over the left shoulder: its outer and its inner edge, from behind the neck. */
+const OUTER: V3[] = [[3, 33.4, -5.8], [9.4, 33.6, -5.4], [13, 31.4, -0.8], [13.4, 26.8, 4.4]], INNER: V3[] = [[2, 36.8, -3.6], [5.4, 36.8, -3], [6.8, 34.8, 0.4], [6.9, 34.2, 3.2]], OVER = 0.2;
+const breast = (u: number, v: number, low = 0): V3 => {
+  const w = (e: number, t: number) => wound(CHEST, e, t, low * Math.sin(Math.PI * Math.min(1, t * 1.2 + 0.5)));
+  if (v >= OVER) return w(u, (v - OVER) / (1 - OVER));
+  const at = (E: V3[], e: number) => curve([...E, w(e, 0), w(e, 0.05)], (v / OVER) * 4), a = at(OUTER, 0), b = at(INNER, 1), up = 0.9 * Math.sin(Math.PI * u) * (1 - v / OVER); return [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * u + (i === 1 ? up : 0)) as unknown as V3;
+};
+/** Where the scarf lies double, a second layer shows below the first: on the breast, and behind on the hips. */
+const inner = (p: V3): V3 => { const k = 1 - 0.7 / Math.hypot(p[0], p[2]); return [p[0] * k, p[1], p[2] * k]; };
+const LAPS = { body: (u: number, v: number) => inner(breast(u, v, 6.8)), hips: (u: number, v: number) => inner(wound(HIP, u, 0.32 + 0.4 * v, 3.8 * Math.sin(Math.PI * v ** 0.8))) } as const;
+/** What lies under the scarf is cloth too, so nothing shows if it lifts: for each degree the heights it covers, in half units from -30. */
+const UNDER = (() => { const m = new Uint8Array(360 * 140); for (const [f, n, from] of [[breast, 500, 0.12], [LAPS.body, 500, 0.36], [LAPS.hips, 500, 0.12], [(u: number, v: number) => wound(HIP, u, v), 900, 0.12]] as const) for (let i = 0; i <= n; i++) for (let j = 1; j < 24; j++) { const p = f(from + (j / 24) * (0.82 - from), i / n), a = (Math.round((Math.atan2(p[0], p[2]) * 180) / Math.PI) + 360) % 360, h = Math.round((p[1] + 30) * 2); for (const d of [0, 1]) if (h >= 0 && h < 140) m[((a + d) % 360) * 140 + h] = 1; } return m; })();
+/** (The breast is a part with a measure of its own, from its middle.) */
+const under = (x: number, y: number, z: number): boolean => { if (y < 6 && Math.hypot(x, z) < 5.4) return y < 0.3; const h = Math.round((y + 30) * 2); return h >= 0 && h < 140 && UNDER[((Math.round((Math.atan2(x, z) * 180) / Math.PI) + 360) % 360) * 140 + h] > 0; };
+
+/** The few lines Smith draws on a body: collarbones, and the hollow down the back. */
+const bones = (x: number, y: number, z: number): boolean => { const a = Math.abs(x); return z > 0 ? a > 1.6 && a < 7 && Math.abs(y - 31 - 0.16 * a) < 0.42 : a < 0.45 - 0.02 * Math.abs(y - 8) && y > 3 && y < 29; };
 /** The four: middle of the head on the card, depth, which way it looks, size, when it moves. */
 const FOUR: Record<Who, { p: V3; turn: number; tip?: number; s: number; phase: number; look: number }> = {
   man: { p: [-86, 293, 8], turn: 82, s: 1.8, phase: 0.1, look: -1 }, eagle: { p: [73, 317, 8], turn: 184, tip: -13, s: 1.38, phase: 0.55, look: 1 },
@@ -88,22 +142,23 @@ export default defineScene({
     // The dancer.
     k.pivot('turn', { at: [X, 0, 0] });
     person(k, 'a', POSE, {
-      ...PLACE, parent: 'turn', skin: SKIN.warm, face: { mood: 'calm', lips: 0xb8403a }, hair: { style: 'curls', color: 0xa85a2c },
-      top: { color: DRESS, sleeves: 'none', neck: 'v' }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
+      ...PLACE, parent: 'turn', skin: FLESH, face: { mood: 'calm', lips: 0xb8403a }, hair: { style: 'curls', color: 0xa85a2c },
+      top: { color: FLESH, sleeves: 'none', neck: 'none', paint: (x, y, z) => (under(x, y, z) ? DEEP : bones(x, y, z) ? mix(FLESH, 0x8a4a4a, 0.34) : FLESH) }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
     });
-    // Her short dress from the waist down: a few soft folds, the hem on the slant.
-    k.clay('kilt', { parent: 'turn', group: 'a', res: 1, turn: 0.2 }, (c) => c.sheet((u, v) => {
-      const a = u * Math.PI * 2, f = 1 + 0.055 * v * Math.cos(6 * a + 0.6), R = curve([[13.6, 10, 0], [19.4, 13.2, 0], [20.4, 14, 0], [21.6, 14.6, 1]], v * 3), y = 189 - v * (48 + 5 * Math.cos(a - 0.5));
-      const knee = v * Math.max(0, Math.cos(a - 0.35)) ** 2; // the cloth lies over the lifted knee
-      return [HIPS[0] + 2.4 * v + Math.cos(a) * R[0] * f + 9 * knee, y, Math.sin(a) * R[1] * f - 0.6 + 7 * knee];
-    }, 1.2, (_u, v, side) => (v > 0.94 ? VIOLET : side > 0 ? DRESS : mix(DRESS, VIOLET, 0.5))));
     wreath(k, 'garland', { parent: 'a.skull', group: 'a', flower: 0xf4dc84, leaf: 0x7fa650, grow: 1.02, shadow: false });
-    // The scarf: a band from the left shoulder across the body to the right hip; one end flies from the neck, the other from behind the knee.
-    const onBody = { parent: 'a.body', at: [-HIPS[0] / S, -HIPS[1] / S, 0] as V3, scale: 1 / S };
-    k.clay('band', { ...onBody, group: 'scarf', res: 1.2, turn: 0.25 }, (c) => strip(c, [[4, 231, -11], [15, 227, -5], [19.4, 217, 6], [18.6, 202, 14], [12, 185, 15.4], [1, 169, 16.4], [-13, 156, 14.4], [-22.6, 147, 3], [-19, 140, -12], [-2, 136, -18]], [[-0.3, 1, 0.3], [-0.6, 0.6, 0.2], [-1, 0.3, 0.4], [-0.9, 0.6, 0.1], [-0.6, 1, 0], [-0.3, 1, 0], [-0.1, 1, 0]], [7, 9, 11, 15, 20, 17, 13], 22, SCARF));
-    const fly = (n: string, at: V3, w: object, line: V3[], across: V3[], width: number[], m: number) => { k.pivot(n, { parent: 'turn', at }); k.clay(`${n}.s`, { parent: n, group: n, res: 1.1, turn: 0.25, wave: w as never }, (c) => c.at([-at[0], -at[1], -at[2]], 0, () => strip(c, line, across, width, m, SCARF))); };
-    fly('endA', [0, 231, -10], { from: [0, 0, 0], along: [-70, 0, 0], amp: [0, 3.6, 5], cycles: 4, waves: 0.9 }, [[6, 231, -11], [-8, 227, -10], [-22, 216, -5], [-36, 212, 3], [-46, 219, 6], [-45, 232, 0], [-53, 237, -2], [-63, 232, 3], [-73, 223, 7]], [[0, 1, 0.2], [0, 1, 0.3], [0.2, 1, 0.5], [0.7, 0.7, 0.6], [0.5, 0.8, 0.4], [0, 1, 0]], [8, 13, 17, 17, 15, 12, 4], 24);
-    fly('endB', [4, 134, -14], { from: [0, 0, 0], along: [0, -80, 0], amp: [3, 0, 5], cycles: 4, waves: 0.7 }, [[-6, 136, -18], [13, 134, -19], [30, 126, -13], [40, 112, -4], [39, 96, 0], [27, 83, 2], [8, 76, 0], [-14, 73, 4], [-30, 66, 8], [-20, 60, 6], [-4, 57, 4]], [[0.2, 1, 0], [-0.6, 1, 0], [-1, 0.3, 0.3], [-0.8, -0.5, 0.5], [-0.3, -1, 0.4], [0, -1, 0.6], [0, -1, 0.2]], [11, 15, 17, 17, 15, 11, 4], 28);
+    // The scarf, one long ribbon: over the left shoulder, across the breast, round the back, round the hips and away behind the thighs. One end flies from the neck, the other from behind the knee.
+    const wind = (n: string, joint: 'body' | 'hips', f: (u: number, v: number) => V3, m: number, strokes: number) => k.clay(n, { parent: `a.${joint}`, group: 'scarf', res: 2, turn: 0.3 }, (c) => c.sheet(facet(f, 5, m), 0.8, SCARF(strokes)));
+    for (const j of ['body', 'hips'] as const) wind(`lap.${j}`, j, LAPS[j], j === 'body' ? 50 : 24, j === 'body' ? 40 : 17); wind('breast', 'body', breast, 50, 40); wind('loin', 'hips', (u, v) => wound(HIP, u, v), 72, 74);
+    // Her waist runs into the hips in one smooth line where the scarf leaves them bare.
+    k.clay('flank', { parent: 'a.hips', group: 'a', res: 1.6 }, (c) => { const at = (u: number, v: number): V3 => { const q = u * 2 * Math.PI, y = -9 + 18 * v, l = TAUT(u * 360, y) - 0.5; return [Math.sin(q) * l, y, Math.cos(q) * l]; }; c.sheet(Object.assign(at, { grid: [30, 9] as const }), 0.7, (u, v) => (under(...at(u, v)) ? DEEP : FLESH)); });
+    // It closes below as well, at the slant of the hem.
+    k.clay('gusset', { parent: 'a.hips', group: 'scarf', res: 1.4, turn: 0.25 }, (c) => c.sheet(Object.assign((u: number, v: number): V3 => { const q = u * 2 * Math.PI, y = -9 + 2.8 * Math.sin(q), r = v * (TAUT(u * 360, y) + 0.6); return [Math.sin(q) * r, -9 + 2.8 * Math.sin(q) * v, Math.cos(q) * r]; }, { grid: [24, 1] as const }), 0.8, DEEP));
+    const fly = (n: string, at: V3, w: object, line: V3[], across: V3[], width: number[], m: number) => { k.pivot(n, { parent: 'turn', at }); k.clay(`${n}.s`, { parent: n, group: n, res: 1.1, turn: 0.25, wave: w as never }, (c) => c.at([-at[0], -at[1], -at[2]], 0, () => strip(c, line, across, width, m, SCARF(m)))); };
+    fly('endA', [0, 231, -10], { from: [0, 0, 0], along: [-70, 0, 0], amp: [0, 3.6, 5], cycles: 4, waves: 0.9 }, [[6, 231, -11], [-8, 227, -10], [-22, 216, -5], [-36, 212, 3], [-46, 219, 6], [-45, 232, 0], [-53, 237, -2], [-63, 232, 3], [-73, 223, 7]], [[0, 1, 0.2], [0, 1, 0.3], [0.2, 1, 0.5], [0.7, 0.7, 0.6], [0.5, 0.8, 0.4], [0, 1, 0]], [9, 14.5, 18.6, 18.6, 16.5, 13, 4], 24);
+    // The other end is held behind the thighs; from beside the knee, where it is gathered, it flies free.
+    const tail = [0.95, 0.99].map((v): V3 => { const p = wound(HIP, 0.5, v); return [HIPS[0] + p[0] * S, HIPS[1] + p[1] * S, p[2] * S - 1]; });
+    k.clay('held', { parent: 'turn', group: 'endB', res: 1.1, turn: 0.25 }, (c) => strip(c, [...tail, [14, 131, -23], [31.6, 125, -15.4]], [[0.5, 1, 0], [0.2, 1, 0], [-0.4, 1, 0.1], [-0.8, 0.7, 0.2]], [17, 18, 15, 6.6], 14, SCARF(9)));
+    fly('endB', [31, 126, -16], { from: [0, 0, 0], along: [0, -72, 0], amp: [3, 0, 5], cycles: 4, waves: 0.7 }, [[30, 126.6, -16.8], [37, 118, -9], [40.4, 109, -3], [39, 96, 0], [27, 83, 2], [8, 76, 0], [-14, 73, 4], [-30, 66, 8], [-20, 60, 6], [-4, 57, 4]], [[-0.6, 0.85, 0.1], [-0.8, 0.7, 0.2], [-1, 0.3, 0.3], [-0.8, -0.5, 0.5], [-0.3, -1, 0.4], [0, -1, 0.6], [0, -1, 0.2]], [6.6, 12, 16.5, 18.6, 17.6, 16.4, 12, 4], 28);
     // White wands, a bud at either end.
     for (const [side, lean] of [['R', -8], ['L', 9]] as const) { const j = level('a', POSE, PLACE, `hand${side}`, [0, -4.6, 0], [0, 0, lean]); k.pivot(`grip${side}`, j); k.clay(`wand${side}`, { parent: `grip${side}`, group: `wand${side}`, scale: 1 / S, res: 1.6 }, (c) => { c.limb([0, -27, 0], [0, 27, 0], 1.9, 1.9, 0xfbf7ee); for (const e of [1, -1]) c.at([0, 27 * e, 0], [e > 0 ? 0 : 180, 0, 0], () => { c.lathe(0, 0, 0, [[-1.4, 2.6], [0, 2.6], [0.2, 1.4], [2.6, 3], [5, 2.6], [9, 0.2]], (_x, y) => (y < 0.2 ? 0x8f8494 : 0xfbf7ee)); }); }); }
 
@@ -126,7 +181,7 @@ export default defineScene({
     const sway = wave(t, 2);
     r.turn('turn', 0, angle, 1.2 * sway); r.move('turn', 0, 2.4 * high - 3 * wound + 0.8 * sway, 0);
     idle(r, 'a', t, { calm: 0.7 }); strike(r, 'a', POSE, blend(blend(POSE, WOUND, wound), HIGH, high));
-    r.turn('endA', 0, lag + 4 * sway, 0.24 * Math.abs(lag)); r.turn('endB', 0, lag * 0.8 - 4 * sway, 0);
+    r.turn('endA', 0, lag + 4 * sway, 0.24 * Math.abs(lag)); r.turn('endB', 0, lag * 0.6 - 4 * sway, 0);
     r.turn('gripR', 0, 0, twirl); r.turn('gripL', 0, 0, -twirl);
     // The leaves rustle from the lower bow upward, more in the wind of her turn.
     const gust = 1.2 + 2.6 * high;
