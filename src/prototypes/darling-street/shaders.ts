@@ -6,6 +6,9 @@ export const M = {
   PALING: 10, STRIPE: 11, SHOP: 12, FROND: 13, PICKET: 14, MARK: 15, WATER: 16, HULL: 17, BARS: 18, LATTICE: 19,
 } as const;
 
+/** How many lines the painted area can be made of. */
+export const REACHES = 4;
+
 /** Uniforms every material shares; change one and the whole picture follows. */
 export const shared = {
   uTime: { value: 0 },
@@ -14,8 +17,9 @@ export const shared = {
   uShade: { value: new THREE.Vector3(0.6, 0.6, 0.78) },
   uHaze: { value: new THREE.Vector3(0.9, 0.93, 0.95) },
   uGlow: { value: 0 },
-  /** Where the painting runs out into bare paper: centre x, z and radius. */
-  uReach: { value: new THREE.Vector3(0, 0, 0) },
+  /** Where the painting runs out into bare paper: lines between two points, and how far either side of them it is painted. */
+  uPath: { value: Array.from({ length: REACHES }, () => new THREE.Vector4()) },
+  uWide: { value: new Array<number>(REACHES).fill(-1e4) },
   tShadow: { value: null as THREE.Texture | null },
   uShadowMat: { value: new THREE.Matrix4() },
   uShadowPx: { value: 1 / 2048 },
@@ -43,7 +47,9 @@ float fbm(vec2 p) { return vnoise(p) * 0.52 + vnoise(p * 2.03 + 17.0) * 0.3 + vn
 
 /** Shared by everything standing in the scene: washes of light, cool shadow, and the paper edge. */
 export const WASH = /* glsl */ `
-uniform vec3 uSun, uLight, uShade, uHaze, uReach;
+uniform vec3 uSun, uLight, uShade, uHaze;
+uniform vec4 uPath[${REACHES}];
+uniform float uWide[${REACHES}];
 uniform float uGlow, uTime, uAir;
 uniform sampler2D tShadow;
 uniform mat4 uShadowMat;
@@ -79,10 +85,14 @@ vec3 paint(vec3 base, vec3 n, vec3 wp, float sh) {
 }
 /** 0 inside the picture, 1 on bare paper. */
 float bare(vec3 wp) {
-  float d = distance(wp.xz, uReach.xy);
-  if (d < uReach.z - 34.0) return 0.0;
+  float d = 1e4;
+  for (int i = 0; i < ${REACHES}; i++) {
+    vec2 a = wp.xz - uPath[i].xy, b = uPath[i].zw - uPath[i].xy;
+    d = min(d, length(a - b * clamp(dot(a, b) / max(dot(b, b), 0.001), 0.0, 1.0)) - uWide[i]);
+  }
+  if (d < -34.0) return 0.0;
   d += (fbm(wp.xz * 0.09 + wp.y * 0.06) - 0.5) * 30.0 + (vnoise(wp.xz * 0.7 + wp.y) - 0.5) * 4.0;
-  return smoothstep(uReach.z - 14.0, uReach.z + 4.0, d);
+  return smoothstep(-14.0, 4.0, d);
 }
 vec3 finish(vec3 c, vec3 wp, float dist, float edge) {
   c = mix(c, uHaze, 1.0 - exp(-dist * 0.0036 * uAir));
@@ -251,17 +261,17 @@ export function worldDepthMaterial() {
 }
 
 // ── Ground ──────────────────────────────────────────────────────────────────
-export function groundMaterial(mask: THREE.Texture, span: number) {
+export function groundMaterial(mask: THREE.Texture, span: number, [x, z]: [number, number]) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...shared, tMask: { value: mask }, uSpan: { value: span } },
+    uniforms: { ...shared, tMask: { value: mask }, uSpan: { value: span }, uMid: { value: new THREE.Vector2(x, z) } },
     vertexShader: /* glsl */ `
 out vec3 vWorld, vNormal2; out float vDist;
 void main() { vWorld = position; vNormal2 = normal; vec4 v = viewMatrix * vec4(position, 1.0); vDist = length(v.xyz); gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
 precision highp float;
 in vec3 vWorld, vNormal2; in float vDist;
-uniform sampler2D tMask; uniform float uSpan; uniform vec4 uWho; uniform vec3 uDog, uGoal; uniform float uBig;
+uniform sampler2D tMask; uniform float uSpan; uniform vec2 uMid; uniform vec4 uWho; uniform vec3 uDog, uGoal; uniform float uBig;
 ${NOISE}${WASH}${OUT}
 /** A soft puddle of shade stretching away from the sun. */
 float puddle(vec3 at, float r) {
@@ -274,7 +284,7 @@ void main() {
   if (edge > 0.985) discard;
   vec2 p = vWorld.xz;
   vec2 wob = (vec2(vnoise(p * 1.3), vnoise(p * 1.3 + 31.0)) - 0.5) * 0.22;
-  vec4 m = texture(tMask, (p + wob) / uSpan + 0.5);
+  vec4 m = texture(tMask, (p + wob - uMid) / uSpan + 0.5);
   float road = smoothstep(0.42, 0.58, m.r), green = smoothstep(0.42, 0.58, m.g), dirt = smoothstep(0.42, 0.58, m.b);
   float a = fbm(p * 0.3), b = vnoise(p * 2.6), s = vnoise(p * 9.0);
   // Footpath: pale asphalt with the odd slab line.

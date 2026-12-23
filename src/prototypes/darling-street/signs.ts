@@ -14,7 +14,9 @@ export class Signs {
   }
 
   build(): { geometry: THREE.BufferGeometry; atlas: THREE.CanvasTexture } {
-    const W = 2048, H = 1024, c = document.createElement('canvas');
+    // Four boards to a row; a street with a great many shops needs a taller sheet.
+    const rows = Math.ceil(new Set(this.list.filter((s) => !s.small).map((s) => `${s.text}|${s.bg}|${s.fg}`)).size / 4);
+    const W = 2048, H = rows > 11 ? 2048 : 1024, c = document.createElement('canvas');
     c.width = W;
     c.height = H;
     const g = c.getContext('2d')!;

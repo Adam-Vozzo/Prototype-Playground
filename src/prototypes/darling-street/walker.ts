@@ -1,7 +1,7 @@
 import type { Solid } from './buildings';
-import { ground, inside } from './land';
+import { confine, ground, inside } from './land';
 import type { Seg } from './props';
-import { PLACES, RADIUS } from './town';
+import { PLACES } from './town';
 
 const CELL = 6, RAD = 0.3;
 type Near = { solids: Solid[]; segs: Seg[]; discs: [number, number, number][] };
@@ -21,7 +21,9 @@ export class Walker {
   private stuck = 0;
   private cells = new Map<number, Near>();
 
-  constructor(solids: Solid[], segs: Seg[], discs: [number, number, number][]) {
+  constructor() { this.y = ground(this.x, this.z); }
+  /** Puts more things in the way. */
+  add(solids: Solid[], segs: Seg[], discs: [number, number, number][]) {
     const put = (x0: number, z0: number, x1: number, z1: number, f: (n: Near) => void) => {
       for (let i = Math.floor((x0 - 1) / CELL); i <= Math.floor((x1 + 1) / CELL); i++)
         for (let j = Math.floor((z0 - 1) / CELL); j <= Math.floor((z1 + 1) / CELL); j++) {
@@ -37,7 +39,6 @@ export class Walker {
     }
     for (const s of segs) put(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), (n) => n.segs.push(s));
     for (const d of discs) put(d[0] - d[2], d[1] - d[2], d[0] + d[2], d[1] + d[2], (n) => n.discs.push(d));
-    this.y = ground(this.x, this.z);
   }
   private near(x: number, z: number) {
     return this.cells.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL));
@@ -67,8 +68,7 @@ export class Walker {
       for (const s of n.segs) from(...closest(x, z, ...s), r);
       for (const [dx, dz, dr] of n.discs) from(dx, dz, dr + r);
     }
-    const d = Math.hypot(x, z);
-    return d > RADIUS ? [(x / d) * RADIUS, (z / d) * RADIUS] : [x, z];
+    return confine(x, z);
   }
 
   jump(x: number, z: number, face: number) {

@@ -1,18 +1,21 @@
 import { Bird, EyeOff, Footprints, Info, Map as MapIcon, MapPin, Sun, User, X } from 'lucide';
 import * as THREE from 'three';
 import { h, useStyles } from '../../lib/dom';
+import { setBusy } from '../../lib/feedback';
 import { icon, setIcon } from '../../lib/icon';
 import type { MountFn } from '../../types';
-import { buildings, Chunks, PRINTS } from './buildings';
-import { ground, groundGeometry, groundMask, roadAt, SPAN, streetworks } from './land';
+import { buildings, Chunks, distance, prints, type Label } from './buildings';
+import { away, beyond, cede, clear, ground, groundGeometry, groundMask, inside, join, middle, roadAt, sectionGround, SPAN, streetworks, walked } from './land';
+import { rng, type Mesher } from './mesher';
 import { Birds, Dog, Painter } from './people';
-import { furnish } from './props';
+import { doorsteps, furnish, kerbside, planting } from './props';
+import { finish, SEAM, TOWN, WEST, type Brush, type Job, type Section } from './section';
 import { groundMaterial, leafDepthMaterial, leafMaterial, pictureMaterial, shared, signMaterial, skyMaterial, washMaterial, worldDepthMaterial, worldMaterial } from './shaders';
 import { Signs } from './signs';
 import { horizon, LIGHTS, type LightName } from './sky';
 import css from './style.css?inline';
 import { TownMap } from './map';
-import { PLACES, POLES, WIRES, RADIUS } from './town';
+import { PLACES, POLES, WIRES, type Place } from './town';
 import { Leaves, plant } from './trees';
 import { Walker } from './walker';
 
@@ -51,16 +54,17 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     close.addEventListener('click', () => show(null));
     return el;
   };
-  const plan = h('canvas', { class: 'ds-plan', role: 'img', 'aria-label': 'Plan of the streets around 200 Darling Street, north at the top' });
+  const plan = h('canvas', { class: 'ds-plan', role: 'img', 'aria-label': 'Plan of the streets around 200 Darling Street, north at the top. The list of places beside it goes to the same spots.' });
   const list = h('ul', { class: 'ds-places' });
-  const pMap = panel('ds-map', 'Map', plan, list);
+  const PAN = 'Drag the map to look along the street', news = h('p', { class: 'ds-news', role: 'status' }, PAN);
+  const pMap = panel('ds-map', 'Map', h('div', {}, plan, news), list);
   const lights = h('fieldset', { class: 'ds-seg' }, h('legend', {}, 'Time of day'));
   const pLight = panel('ds-light', 'Light', lights);
   const a = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   const pAbout = panel('ds-about', 'About this painting',
-    h('p', {}, 'Everything within about 100 metres of 200 Darling Street, Balmain, at true size. Footprints, roofs, trees and even the parked cars were traced from 6 cm aerial photography, set on the real slope of the hill.'),
-    h('p', {}, 'House fronts were checked against street-level imagery along Darling Street from Queens Place to the Watch House, around the block by Stephen, Gladstone and Ann Streets, and along Colgate Avenue, Waterview Street and Queens Place.'),
-    h('p', {}, 'Other fronts are informed guesses: Duncan, Fawcett and Waite, the two ends of Darling Street, and Ann and Stephen Streets south of Gladstone. There the roof and width are real, but doors, windows and wall colours are not. Shop names may have changed.'),
+    h('p', {}, 'Everything within about 100 metres of 200 Darling Street, Balmain, and along the street west to Gladstone Park, at true size. Footprints, roofs, trees and even the parked cars were traced from 6 cm aerial photography, set on the real slope of the hill.'),
+    h('p', {}, 'House fronts were checked against street-level imagery along Darling Street from Gladstone Park to the Watch House, around the block by Stephen, Gladstone and Ann Streets, and along Colgate Avenue, Waterview Street and Queens Place.'),
+    h('p', {}, 'Other fronts are informed guesses: Duncan, Fawcett and Waite, the side streets west of Queens Place, the far ends of Darling Street, and Ann and Stephen Streets south of Gladstone. There the roof and width are real, but doors, windows and wall colours are not. Shop names may have changed.'),
     h('h3', {}, 'Getting around'),
     h('ul', {}, ...(touch
       ? ['Drag on the left third of the picture to walk; push further to run.', 'Drag anywhere else to look around, and pinch to zoom.', 'Tap a spot to walk there.', 'Tap with three fingers to hide or show the controls.']
@@ -129,38 +133,54 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   const small = Math.min(innerWidth, innerHeight) < 600;
 
   // ── The town ──────────────────────────────────────────────────────────────
-  const chunks = new Chunks(), signs = new Signs(), leaves = new Leaves();
-  const { solids, labels } = buildings(chunks, signs);
-  streetworks(chunks.at(1, -25));
-  const { trunks } = plant(chunks, leaves, small ? 0.62 : 0.9);
-  const props = furnish(chunks, leaves, signs, PRINTS);
+  clear();
+  const labels: Label[] = [], dense = small ? 0.62 : 0.9;
+  const fresh = (): Brush => ({ chunks: new Chunks(), leaves: new Leaves(), signs: new Signs(), rand: rng(77), solids: [], segs: [], discs: [] });
+  // Whatever a later section will draw better stands in chunks of its own until then.
+  const brush = fresh(), stand = new Chunks(), { chunks, signs, leaves } = brush;
+  {
+    const b = finish(buildings(chunks, signs, TOWN));
+    brush.solids.push(...b.solids);
+    labels.push(...b.labels);
+    finish(distance(chunks, stand, TOWN, brush.solids));
+    const street = chunks.at(1, -25);
+    finish(streetworks((x, z) => (x < SEAM ? stand.at(x, z) : street), TOWN));
+    brush.discs.push(...finish(plant(chunks, leaves, dense, TOWN)).trunks);
+    furnish(brush, stand, prints(TOWN));
+  }
   await frame();
   if (signal.aborted) return renderer.dispose();
 
   const scene = new THREE.Scene(), world = worldMaterial(), skin = worldMaterial(1), feather = worldMaterial(2);
   const casters: THREE.Mesh[] = [];
   let tris = 0;
-  for (const m of chunks.all()) {
+  const hang = (m: Mesher) => {
     tris += m.triangles;
     const mesh = new THREE.Mesh(m.geometry(), world);
     casters.push(mesh);
     scene.add(mesh);
-  }
-  const foliage = new THREE.Mesh(leaves.geometry(), leafMaterial(1));
-  foliage.frustumCulled = false;
-  scene.add(foliage);
-  const mask = groundMask(), land = new THREE.Mesh(groundGeometry(), groundMaterial(mask, SPAN));
+    return mesh;
+  };
+  for (const m of chunks.all()) hang(m);
+  const standins = [...stand.all()].map(hang);
+  const leafy = leafMaterial(1), foliage: THREE.Mesh[] = [];
+  foliage.push(new THREE.Mesh(leaves.geometry(), leafy));
+  scene.add(foliage[0]);
+  const mask = finish(groundMask(TOWN)), land = new THREE.Mesh(groundGeometry(), groundMaterial(mask, SPAN, middle(TOWN)));
   land.frustumCulled = false;
   scene.add(land);
   const lettering = signs.build(), boards = new THREE.Mesh(lettering.geometry, signMaterial(lettering.atlas));
   boards.frustumCulled = false;
   scene.add(boards);
+  // Everything that takes shadows but casts none, and textures to throw away at the end.
+  const flats: THREE.Object3D[] = [land, boards], sheets: THREE.Texture[] = [mask, lettering.atlas];
   const skyline = horizon(), sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), skyMaterial(skyline));
   sky.frustumCulled = false;
   sky.renderOrder = 10;
   scene.add(sky);
 
-  const walker = new Walker([...solids, ...props.solids], props.segs, trunks);
+  const walker = new Walker();
+  walker.add(brush.solids, brush.segs, brush.discs);
   const painter = new Painter(skin), dog = new Dog(skin);
   const wire = (i: number, t: number, side: number) => {
     const [p, q] = WIRES[i], [ax, az] = POLES[p], [bx, bz] = POLES[q], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
@@ -171,28 +191,60 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   const onGround = (x: number, z: number, yaw: number) => ({ p: [x, ground(x, z), z] as [number, number, number], ibis: true, yaw });
   const birds = new Birds(feather, [wire(3, 0.3, 0.4), wire(3, 0.325, 0.4), wire(3, 0.39, 0.4), wire(2, 0.5, 0.4), wire(2, 0.53, 0.4), wire(5, 0.4, 0.4), onGround(-14, -65.6, 0.6), onGround(-15.6, -67.4, 2.2), onGround(27.6, -38.4, 1), onGround(33.4, -39.6, 4), onGround(-79.4, -39, 2.6)]);
   scene.add(painter.root, dog.root, birds.root);
-  shared.uReach.value.set(0, 0, 130);
+  shared.uWide.value.fill(-1e4);
+  shared.uPath.value[0].set(0, 0, 0, 0);
+  shared.uWide.value[0] = TOWN.paint;
 
-  // ── Shadows, painted once per time of day ─────────────────────────────────
+  // ── Shadows, painted once per time of day and again as you move on ────────
   const maxSize = Math.min(renderer.capabilities.maxTextureSize, small ? 3072 : 4096);
   const shadowRT = new THREE.WebGLRenderTarget(maxSize, maxSize, { depthTexture: new THREE.DepthTexture(maxSize, maxSize), generateMipmaps: false, format: THREE.RedFormat });
   const depthWorld = worldDepthMaterial(), depthLeaf = leafDepthMaterial();
-  const sunCam = new THREE.OrthographicCamera(-128, 128, 128, -128, 1, 300);
-  function castShadows() {
-    const others = [land, boards, sky, painter.root, dog.root, birds.root];
-    others.forEach((o) => (o.visible = false));
-    casters.forEach((c) => (c.material = depthWorld));
-    const leafy = foliage.material;
-    foliage.material = depthLeaf;
-    sunCam.position.copy(shared.uSun.value).multiplyScalar(150);
+  const sunCam = new THREE.OrthographicCamera(-128, 128, 128, -128, 1, 300), across = new THREE.Vector3(), upward = new THREE.Vector3(), spot = new THREE.Vector3(), probe = new THREE.Vector3();
+  /** Where shadows were last cast about, and whether over the whole town at once, as it's seen from the air. */
+  const cast = { x: 0, z: 0, wide: false };
+  function castShadows(wide = cast.wide) {
+    const all = walked.length === 1;
+    // The first part of town fits in one box. With more, the box comes along with you.
+    Object.assign(cast, { x: all ? 0 : walker.x, z: all ? 0 : walker.z, wide });
+    spot.set(cast.x, all ? 0 : walker.y, cast.z);
+    const sun = shared.uSun.value;
+    let back = 150, l = -128, r = 128, b = -128, t = 128, far = 300;
+    sunCam.position.copy(sun);
     sunCam.lookAt(0, 0, 0);
     sunCam.updateMatrixWorld();
+    across.setFromMatrixColumn(sunCam.matrixWorld, 0);
+    upward.setFromMatrixColumn(sunCam.matrixWorld, 1);
+    if (wide && !all) {
+      l = b = Infinity;
+      r = t = -Infinity;
+      let deep = 0;
+      spot.set(0, 0, 0);
+      for (const s of walked) for (const [x, z] of s.path) for (let k = 0; k < 12; k++) {
+        const p = probe.set(x + Math.cos(k * 0.5236) * s.paint, 0, z + Math.sin(k * 0.5236) * s.paint), u = p.dot(across), v = p.dot(upward);
+        l = Math.min(l, u - 12); r = Math.max(r, u + 12); b = Math.min(b, v - 24); t = Math.max(t, v + 24);
+        deep = Math.max(deep, Math.abs(p.dot(sun)) + 40);
+      }
+      back = deep;
+      far = deep * 2;
+    } else {
+      // Moving by whole texels keeps the edges of shadows from crawling.
+      const texel = 256 / maxSize, u = spot.dot(across), v = spot.dot(upward);
+      spot.addScaledVector(across, Math.round(u / texel) * texel - u).addScaledVector(upward, Math.round(v / texel) * texel - v);
+    }
+    Object.assign(sunCam, { left: l, right: r, bottom: b, top: t, far });
+    sunCam.updateProjectionMatrix();
+    sunCam.position.copy(sun).multiplyScalar(back).add(spot);
+    sunCam.updateMatrixWorld();
+    const others = [...flats, sky, painter.root, dog.root, birds.root];
+    others.forEach((o) => (o.visible = false));
+    casters.forEach((c) => (c.material = depthWorld));
+    foliage.forEach((f) => (f.material = depthLeaf));
     renderer.setRenderTarget(shadowRT);
     renderer.clear();
     renderer.render(scene, sunCam);
     renderer.setRenderTarget(null);
     casters.forEach((c) => (c.material = world));
-    foliage.material = leafy;
+    foliage.forEach((f) => (f.material = leafy));
     others.forEach((o) => (o.visible = true));
     shared.uShadowMat.value.multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse);
     shared.uShadowPx.value = 1 / maxSize;
@@ -258,6 +310,103 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     renderer.render(quadScene, flat);
   }
 
+  // ── More of the town ──────────────────────────────────────────────────────
+  /** Left as it is, a job runs on into the next few milliseconds; `REST` puts off what follows to the next frame. */
+  const REST = 1;
+  /** Sends a mesh and its textures to the graphics card before it's needed. The picture is wiped before it's next drawn. */
+  const loft = new THREE.Scene();
+  function warm(m: THREE.Mesh) {
+    m.frustumCulled = false;
+    loft.add(m);
+    renderer.setRenderTarget(main);
+    renderer.render(loft, camera);
+    renderer.setRenderTarget(null);
+    m.frustumCulled = true;
+    m.visible = false;
+    return m;
+  }
+  /** Builds a section out of sight, then puts it all in place at once. */
+  function* raise(sec: Section): Job {
+    join(sec);
+    const b = fresh(), put = (x: number, z: number) => b.chunks.at(x, z), built = yield* buildings(b.chunks, b.signs, sec);
+    b.solids.push(...built.solids);
+    for (const f of sec.builds) { yield; yield* f(b) ?? []; }
+    yield* distance(b.chunks, b.chunks, sec, [...brush.solids, ...b.solids]);
+    const homes = [...prints(TOWN), ...b.solids.filter((s) => s.top > ground(...s.p[0]) + 2.2).map((s) => s.p)];
+    yield* streetworks(put, sec);
+    b.discs.push(...(yield* plant(b.chunks, b.leaves, dense, sec)).trunks);
+    yield* kerbside(b, sec, homes);
+    yield* planting(b, sec);
+    yield;
+    doorsteps(b, sec, homes);
+
+    const solid: THREE.Mesh[] = [];
+    for (const m of b.chunks.all()) {
+      yield REST;
+      solid.push(warm(new THREE.Mesh(m.geometry(), world)));
+      tris += m.triangles;
+    }
+    yield REST;
+    const leafage = warm(new THREE.Mesh(b.leaves.geometry(), leafy));
+    yield REST;
+    const { geometry, atlas } = b.signs.build();
+    sheets.push(atlas);
+    yield REST;
+    const boards = warm(new THREE.Mesh(geometry, signMaterial(atlas)));
+    const sheet = yield* groundMask(sec), soil = yield* sectionGround(sec);
+    sheets.push(sheet);
+    yield REST;
+    const floor = warm(new THREE.Mesh(soil, groundMaterial(sheet, SPAN, middle(sec))));
+    yield REST;
+
+    for (const m of standins.splice(0)) { scene.remove(m); m.geometry.dispose(); casters.splice(casters.indexOf(m), 1); }
+    cede(land.geometry);
+    casters.push(...solid);
+    foliage.push(leafage);
+    flats.push(boards, floor);
+    for (const m of [...solid, leafage, boards, floor]) { m.visible = true; scene.add(m); }
+    labels.push(...built.labels, ...sec.marks);
+    walker.add(b.solids, b.segs, b.discs);
+    brush.solids.push(...b.solids);
+    brush.discs.push(...b.discs);
+    walked.push(sec);
+    unroll(0);
+    castShadows();
+  }
+
+  /** How far the west has been painted in: 0 is hidden under what was there already, 1 is all of it. */
+  let rolled = 0;
+  function unroll(t: number) {
+    rolled = t;
+    const { path, paint } = WEST, e = 1 - (1 - t) ** 2, long = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+    let left = e * long.reduce((s, l) => s + l, 0);
+    long.forEach((l, i) => {
+      const [ax, az] = path[i], [bx, bz] = path[i + 1], u = clamp(left / l, 0, 1);
+      shared.uPath.value[i + 1].set(ax, az, ax + (bx - ax) * u, az + (bz - az) * u);
+      shared.uWide.value[i + 1] = i && !u ? -1e4 : 20 + (paint - 20) * Math.min(1, e * 2.5);
+      left -= l;
+    });
+  }
+
+  /** Milliseconds of each frame that go on building. */
+  const EASY = 5, HASTE = 24;
+  let gone = false, spend = EASY, building = false;
+  let fetched: Promise<Section> | undefined, coming: Promise<void> | undefined;
+  /** The west's tables, which are all the map and the list of places need. */
+  const fetchWest = () => (fetched ??= import('./west').then(({ default: sec }) => { if (!gone) enlist(sec); return sec; }, (e) => { fetched = undefined; throw e; }));
+  /** Fetches the west and builds it between frames, a little at a time so that walking stays smooth, or faster while someone waits. */
+  const load = () => (coming ??= fetchWest().then(async (sec) => {
+    building = true;
+    for (const job = raise(sec); ;) {
+      await frame();
+      if (gone) return;
+      const until = performance.now() + spend;
+      let r;
+      do r = job.next(); while (!r.done && (spend > EASY || r.value !== REST) && performance.now() < until);
+      if (r.done) return;
+    }
+  }).catch((e) => { coming = undefined; throw e; }).finally(() => (building = false)));
+
   // ── Time of day ───────────────────────────────────────────────────────────
   const KEY = `${slug}:light`;
   let light: LightName = 'Morning';
@@ -290,8 +439,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   let yaw = 0, pitch = 0.17, dist = 4.6, reach = 4.6, view = FOLLOW, eyeMix = 0, birdMix = 0, tilt = 0.9, zoom = 1, looked = -9, clock = 0, moved = false, goalAge = 1, camY = walker.y, tick = 1;
   const keys = new Set<string>();
   const stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0, far: 0 };
-  const visit = (i: number) => {
-    const p = PLACES[i];
+  const visit = (p: Place) => {
     yaw = Math.atan2(p.look[0] - p.x, p.look[1] - p.z);
     pitch = 0.17;
     walker.jump(p.x, p.z, yaw);
@@ -301,12 +449,43 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     tick = 1;
     if (!calm) { root.classList.remove('is-arriving'); void root.offsetWidth; root.classList.add('is-arriving'); }
   };
-  PLACES.forEach((p, i) => {
-    const b = h('button', { type: 'button', class: 'ds-place' }, h('strong', {}, p.name), h('span', {}, p.note));
-    b.addEventListener('click', () => { visit(i); if (cssW < 720) show(null); });
-    list.append(h('li', {}, b));
-  });
-  visit(0);
+  const rows = new Map<Place, HTMLButtonElement>();
+  let chosen: Place | undefined;
+  /** Goes to a place, painting the way there first if need be. */
+  async function go(p: Place) {
+    chosen = p;
+    if (beyond(p.x, p.z) > 0) {
+      const b = rows.get(p)!, held = document.activeElement === b;
+      setBusy(b, true);
+      news.textContent = 'Painting the way there…';
+      spend = HASTE;
+      try {
+        await load();
+        news.textContent = PAN;
+      } catch {
+        news.textContent = 'That part of the street couldn’t be painted. Reload the page to try again.';
+        return;
+      } finally {
+        spend = EASY;
+        setBusy(b, false);
+        if (held && open === pMap) b.focus({ preventScroll: true });
+      }
+      if (gone || chosen !== p) return;
+      unroll(1);
+    }
+    visit(p);
+    if (cssW < 720) show(null);
+  }
+  const addPlaces = (more: Place[]) => {
+    for (const p of more) {
+      const b = h('button', { type: 'button', class: 'ds-place' }, h('strong', {}, p.name), h('span', {}, p.note));
+      b.addEventListener('click', () => go(p));
+      rows.set(p, b);
+      list.append(h('li', {}, b));
+    }
+  };
+  addPlaces(PLACES);
+  visit(PLACES[0]);
   const started = () => { if (!moved) { moved = true; hint.classList.add('is-gone'); } };
 
   const map: Record<string, string> = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyQ: 'q', KeyE: 'e', ShiftLeft: 'run', ShiftRight: 'run' };
@@ -341,7 +520,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   let pinch = 0;
   const spread = () => { const [p, q] = [...fingers.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
   const zoomBy = (r: number) => {
-    if (view === BIRD) zoom = clamp(zoom * r, 0.2, 1.2);
+    if (view === BIRD) zoom = clamp(zoom * r, 0.2, walked.length > 1 ? 1.9 : 1.2);
     else if (view === FOLLOW) dist = clamp(dist * r, 2.4, 11);
   };
   canvas.addEventListener('pointerdown', (e) => {
@@ -395,7 +574,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     for (let t = from; t < from + 90; t += 0.15) {
       const x = camera.position.x + ray.x * t, z = camera.position.z + ray.z * t;
       if (camera.position.y + ray.y * t > ground(x, z)) continue;
-      if (Math.hypot(x, z) > RADIUS) break;
+      if (beyond(x, z) > 0) break;
       walker.goal = [x, z];
       shared.uGoal.value.set(x, z, 0);
       goalAge = 0;
@@ -469,6 +648,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       if (s < best && d < 17) { best = s; at = l.at; }
     }
     let road = roadAt(x, z)?.name;
+    if (!road && !at) at = walked.flatMap((s) => s.grounds).find((g) => inside(g.p, x, z))?.at ?? '';
     for (let r = 2; !road && r < 16; r += 2) for (let k = 0; k < 12 && !road; k++) road = roadAt(x + Math.cos((k / 12) * TAU) * r, z + Math.sin((k / 12) * TAU) * r)?.name;
     const next = `${at}|${road ?? ''}`;
     if (next === lastWhere) return;
@@ -477,17 +657,57 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     where.textContent = title;
     street.textContent = at ? (road && !at.includes(road) ? `On ${road}` : 'Balmain') : road ? 'Balmain' : 'Behind the houses';
   }
-  const townMap = new TownMap(plan, 260);
-  plan.addEventListener('click', (e) => {
+  const townMap = new TownMap(plan, 260), redraw = () => townMap.draw(walker.x, walker.z, yaw);
+  /** A section's streets go on the map, and its places in the list, before it's built. */
+  function enlist(sec: Section) {
+    townMap.paint([TOWN, sec]);
+    addPlaces(sec.places);
+    redraw();
+  }
+  const placeAt = (e: MouseEvent) => {
     const [x, z] = townMap.at(e);
-    let near = -1, d = 14;
-    PLACES.forEach((p, i) => { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; near = i; } });
-    if (near >= 0) visit(near);
+    let near: Place | undefined, d = 14;
+    for (const p of rows.keys()) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; near = p; } }
+    return near;
+  };
+  // Drag the plan along the street, or tap a dot to go there.
+  let hold: { id: number; x: number; y: number; far: number } | undefined;
+  plan.addEventListener('pointerdown', (e) => {
+    if (hold) return;
+    plan.setPointerCapture(e.pointerId);
+    hold = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
   });
+  plan.addEventListener('pointermove', (e) => {
+    if (!hold) plan.classList.toggle('is-dot', !!placeAt(e));
+    if (e.pointerId !== hold?.id) return;
+    const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
+    if ((hold.far = Math.max(hold.far, Math.hypot(dx, dy))) <= 6) return;
+    plan.classList.add('is-held');
+    hold.x = e.clientX;
+    hold.y = e.clientY;
+    townMap.pan(dx, dy);
+    redraw();
+  });
+  const drop = (e: PointerEvent) => {
+    if (e.pointerId !== hold?.id) return;
+    const near = e.type === 'pointerup' && hold.far <= 6 && placeAt(e);
+    hold = undefined;
+    plan.classList.remove('is-held');
+    if (near) go(near);
+  };
+  plan.addEventListener('pointerup', drop);
+  plan.addEventListener('pointercancel', drop);
 
   // ── The loop ──────────────────────────────────────────────────────────────
   const hub = new THREE.Vector3(), perch = new THREE.Vector3(), to = new THREE.Vector3(), dir = new THREE.Vector3(), aim = new THREE.Vector3();
-  let slow = 0, frames = 0;
+  let slow = 0, frames = 0, again = 0;
+  /** Sets the west going in the background. If the connection fails, it's tried again a little later. */
+  function beckon() {
+    load().then(() => (news.textContent = PAN), () => {
+      again = clock + 20;
+      if (!gone) news.textContent = 'The rest of the street couldn’t be fetched. Check your connection; it will be tried again shortly.';
+    });
+  }
   function step(dt: number) {
     clock += dt;
     if (keys.has('q')) { yaw += dt * 1.9; looked = clock; }
@@ -521,20 +741,24 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       const mine = 1 - 0.85 * clamp((zoom - 0.35) / 0.65, 0, 1), flatly = Math.cos(tilt) * high;
       // Things further off look smaller, so aim a little short of the middle.
       const short = 0.13 * flatly * (1 - mine);
-      hub.set(walker.x * mine - s * short, camY, walker.z * mine - c * short);
+      // Its middle moves along the street as you go west; from higher still, it's the middle of everything.
+      const west = walked.length > 1 ? THREE.MathUtils.smoothstep(-walker.x, 60, 150) : 0, above = clamp((zoom - 1.2) / 0.7, 0, 1);
+      const hx = -190 * west + (190 * west - 105) * above, hz = -28 * west + (28 * west - 14) * above;
+      hub.set(hx + (walker.x - hx) * mine - s * short, camY, hz + (walker.z - hz) * mine - c * short);
       perch.set(hub.x - s * flatly, hub.y + Math.sin(tilt) * high, hub.z - c * flatly);
       camera.position.lerp(perch, k);
       to.lerp(hub, k);
     }
     camera.lookAt(to);
-    const near = 0.12 + k * k * high * 0.08;
-    if (near !== camera.near) {
+    const near = 0.12 + k * k * high * 0.08, far = 700 + Math.max(0, high * k - 420) * 2;
+    if (near !== camera.near || far !== camera.far) {
       camera.near = picture.uniforms.uNear.value = near;
+      camera.far = picture.uniforms.uFar.value = far;
       camera.updateProjectionMatrix();
     }
     const big = 1 + k * Math.max(0, high / 36 - 1);
     shared.uBig.value = big;
-    shared.uAir.value = 1 - 0.86 * k;
+    shared.uAir.value = (1 - 0.86 * k) / (1 + k * Math.max(0, zoom / 1.2 - 1));
     walker.pace = 1 + k * 1.4;
 
     pin.classList.toggle('is-on', birdMix > 0.6);
@@ -542,6 +766,12 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       camera.updateMatrixWorld();
       hub.set(walker.x, walker.y + 1.35 * big, walker.z).project(camera);
       pin.style.transform = `translate(${((hub.x * 0.5 + 0.5) * cssW).toFixed(1)}px, ${((0.5 - hub.y * 0.5) * cssH).toFixed(1)}px)`;
+    }
+
+    if (walked.length > 1) {
+      if (rolled < 1) unroll(calm ? 1 : Math.min(1, rolled + dt / 1.6));
+      const wide = birdMix > (view === BIRD ? 0 : 0.35);
+      if (wide !== cast.wide || (!wide && Math.hypot(walker.x - cast.x, walker.z - cast.z) > 45)) castShadows(wide);
     }
 
     const seen = reach > 0.9 || k > 0.1;
@@ -562,7 +792,8 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     if ((tick += dt) > 0.2) {
       tick = 0;
       locate();
-      if (open === pMap) townMap.draw(walker.x, walker.z, yaw);
+      if (open === pMap) redraw();
+      if (!coming && clock > again && (open === pMap || view === BIRD || (moved && away(WEST.path, walker.x, walker.z) < 110))) beckon();
     }
   }
 
@@ -573,8 +804,8 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     const ms = now - last;
     last = now;
     step(Math.min(ms / 1000, 0.05));
-    // Trade sharpness for smoothness on slower devices.
-    if (ms < 250) { slow += ms; frames++; }
+    // Trade sharpness for smoothness on slower devices, but not for the sake of a few busy seconds.
+    if (ms < 250 && !building) { slow += ms; frames++; }
     if (frames === 45) {
       const mean = slow / frames;
       slow = frames = 0;
@@ -588,20 +819,20 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   locate();
   step(0.016);
   draw();
-  bMap.addEventListener('click', () => townMap.draw(walker.x, walker.z, yaw));
+  bMap.addEventListener('click', () => { townMap.recentre(); redraw(); beckon(); });
   root.classList.add('is-ready');
   cover.setAttribute('aria-hidden', 'true');
   raf = requestAnimationFrame((t) => { last = t; loop(t); });
-  if (query.has('debug')) Object.assign(window, { __darling: { walker, solids, trunks, visit, step, draw, setLight, renderer, tris, leaves: leaves.col.length / 3, view: (x: number, z: number, y: number, p = pitch, d = dist) => { walker.jump(x, z, y); camY = walker.y; dog.place(walker.x + Math.cos(y), walker.z - Math.sin(y), y); yaw = y; pitch = p; dist = reach = d; looked = clock + 1e6; }, stop: () => { dead = true; cancelAnimationFrame(raf); }, camera, eye: (v: boolean) => { setView(v ? EYE : FOLLOW); eyeMix = v ? 1 : 0; birdMix = 0; }, bird: (z?: number, t?: number) => { setView(BIRD); eyeMix = 0; birdMix = 1; zoom = z ?? zoom; tilt = t ?? tilt; }, state: () => ({ view, yaw, pitch, tilt, zoom, dist, stick: { ...stick }, birdMix, near: camera.near, goal: walker.goal }) } });
+  if (query.has('debug')) Object.assign(window, { __darling: { walker, solids: brush.solids, trunks: brush.discs, all: async () => { spend = Infinity; await load(); unroll(1); castShadows(); }, walked: () => walked.length, unroll, places: () => rows.size, visit: (i: number) => visit([...rows.keys()][i]), go: (i: number) => go([...rows.keys()][i]), step, draw, setLight, renderer, get tris() { return tris; }, get leaves() { return foliage.reduce((n, f) => n + (f.geometry as THREE.InstancedBufferGeometry).instanceCount, 0); }, view: (x: number, z: number, y: number, p = pitch, d = dist) => { walker.jump(x, z, y); camY = walker.y; dog.place(walker.x + Math.cos(y), walker.z - Math.sin(y), y); yaw = y; pitch = p; dist = reach = d; looked = clock + 1e6; }, stop: () => { dead = true; cancelAnimationFrame(raf); }, camera, eye: (v: boolean) => { setView(v ? EYE : FOLLOW); eyeMix = v ? 1 : 0; birdMix = 0; }, bird: (z?: number, t?: number) => { setView(BIRD); eyeMix = 0; birdMix = 1; zoom = z ?? zoom; tilt = t ?? tilt; }, state: () => ({ view, yaw, pitch, tilt, zoom, dist, stick: { ...stick }, birdMix, near: camera.near, goal: walker.goal }) } });
 
   return () => {
-    dead = true;
+    dead = gone = true;
     clearTimeout(fade);
     cancelAnimationFrame(raf);
     watch.disconnect();
-    scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose?.(); });
+    for (const s of [scene, loft]) s.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose?.(); });
     quad.geometry.dispose();
-    for (const x of [depthWorld, depthLeaf, wash, picture, mask, skyline, lettering.atlas, shadowRT, shadowRT.depthTexture, main, main.depthTexture, washRT]) x?.dispose();
+    for (const x of [depthWorld, depthLeaf, wash, picture, leafy, ...sheets, skyline, shadowRT, shadowRT.depthTexture, main, main.depthTexture, washRT]) x?.dispose();
     shared.tShadow.value = null;
     renderer.dispose();
     renderer.forceContextLoss();

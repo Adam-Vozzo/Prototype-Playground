@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { covered, type Chunks } from './buildings';
-import { ground, verge } from './land';
+import { ground, joined, verge } from './land';
 import { hex, mixHex, rng, type RGB, type V3 } from './mesher';
 import { M } from './shaders';
-import { LAMPS, POLES, TREES, type TreeKind } from './town';
+import type { Job, Section } from './section';
+import type { TreeKind } from './town';
 
 /** Billboarded brush dabs, gathered into one instanced draw. */
 export class Leaves {
@@ -31,6 +32,9 @@ export class Leaves {
     g.setAttribute('aLeaf', new THREE.InstancedBufferAttribute(new Float32Array(this.leaf), 4));
     g.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Uint8Array(this.col), 3, true));
     g.instanceCount = this.col.length / 3;
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (let i = 0; i < this.place.length; i += 4) box.expandByPoint(v.fromArray(this.place, i));
+    g.boundingSphere = box.expandByScalar(2).getBoundingSphere(new THREE.Sphere());
     return g;
   }
 }
@@ -49,10 +53,12 @@ const HABITS: Record<Exclude<TreeKind, 'palm' | 'shrub'>, Habit> = {
   magnolia: { tones: ['#55724e', '#668257', '#47634a', '#7a9162', '#55724e', '#f3ead9'], bark: '#8d7f70', tall: (r) => 3 + r * 1.3, clear: () => 1.6, lobes: 5, leaf: 0.86, dense: 8.2, flat: 0.92, trunk: 0.06 },
 };
 
-export function plant(chunks: Chunks, leaves: Leaves, dense: number): { trunks: [number, number, number][] } {
-  const trunks: [number, number, number][] = [];
-  TREES.forEach(([cx, cz, r, kind, rootX = cx, rootZ = cz], i) => {
-    if (r <= 0) return;
+export function* plant(chunks: Chunks, leaves: Leaves, dense: number, sec: Section): Job<{ trunks: [number, number, number][] }> {
+  const trunks: [number, number, number][] = [], from = joined.indexOf(sec) * 1000;
+  for (const [n, [cx, cz, r, kind, rootX = cx, rootZ = cz]] of sec.trees.entries()) {
+    const i = from + n;
+    if (r <= 0) continue;
+    yield;
     // Nothing grows out of the road: a trunk mapped there steps to the nearest verge and leans back out.
     const small = kind === 'palm' || kind === 'shrub', [bx, bz] = verge(rootX, rootZ, kind === 'shrub' ? Math.min(r, 2.2) * 0.7 : 0.55, covered);
     const x = small ? bx : cx, z = small ? bz : cz;
@@ -75,7 +81,7 @@ export function plant(chunks: Chunks, leaves: Leaves, dense: number): { trunks: 
         }
       }
       trunks.push([x, z, 0.3]);
-      return;
+      continue;
     }
     if (kind === 'shrub') {
       const s = Math.min(r, 2.2), c: V3 = [x, y + s * 0.55, z], tones = ['#7d9a5e', '#8fa966', '#6d8b58', '#a4b673'].map(hex);
@@ -83,7 +89,7 @@ export function plant(chunks: Chunks, leaves: Leaves, dense: number): { trunks: 
       leaves.clump(c, [s, s * 0.8, s], Math.round((14 + s * s * 9) * dense), 0.62, tones, rand, 0.5);
       if (rand() < 0.4) leaves.clump(c, [s * 1.02, s * 0.83, s * 1.02], 7, 0.26, [hex(rand() < 0.5 ? '#e08a9b' : '#f4e6c4')], rand, 0);
       trunks.push([x, z, s * 0.6]);
-      return;
+      continue;
     }
     const q = HABITS[kind], tones = q.tones.map(hex), top = q.tall(r), clear = Math.min(q.clear(r), top * 0.55);
     const tr = Math.max(0.12, r * q.trunk), fork = clear + (top - clear) * 0.12;
@@ -104,13 +110,14 @@ export function plant(chunks: Chunks, leaves: Leaves, dense: number): { trunks: 
       const a = (k / q.lobes) * 6.283 + rand() * 0.7, s = r * (0.4 + rand() * 0.14), up = (rand() - 0.55) * half * 0.75;
       lobes.push([[x + lean + Math.cos(a) * (r - s) * 1.02, y + mid + up, z + Math.sin(a) * (r - s) * 1.02], [s, Math.max(s * q.flat, half * 0.42), s]]);
     }
-    lobes.forEach(([c, e], k) => {
+    for (const [k, [c, e]] of lobes.entries()) {
+      yield;
       const core = airy ? 0.6 : 0.76;
       m.blob(c, [e[0] * core, e[1] * core * 0.95, e[2] * core], shade, i * 31 + k, 0.3, k ? 6 : 8, M.HULL);
       const size = q.leaf * (0.72 + Math.min(r, 6) * 0.075);
       leaves.clump(c, e, Math.round((8 + e[0] * (e[1] + e[0]) * 0.5 * q.dense * 1.45) * dense), size, tones, rand, 0.86);
       if (k && k < (airy ? 8 : 5)) m.rod([fx, y + fork - 0.2, fz], [c[0] * 0.8 + (x + lean) * 0.2, c[1] - e[1] * (airy ? 0.1 : 0.35), c[2] * 0.8 + z * 0.2], tr * (airy ? 0.5 : 0.62), tr * 0.2, q.bark, 5, M.RENDER);
-    });
+    }
     // Fallen petals and leaves underneath.
     const litter = kind === 'jac' ? 46 : kind === 'autumn' ? 22 : kind === 'fig' ? 16 : 7;
     for (let k = 0; k < litter * dense; k++) {
@@ -118,7 +125,7 @@ export function plant(chunks: Chunks, leaves: Leaves, dense: number): { trunks: 
       leaves.add(px, ground(px, pz) + 0.05, pz, 0.2 + rand() * 0.22, [0, 1, 0], -(0.01 + rand() * 0.9), hex(kind === 'jac' ? (k % 3 ? '#bda8e0' : '#d3c4ee') : kind === 'fig' ? '#8d6f4a' : q.tones[k % 3]));
     }
     trunks.push([bx, bz, tr * 1.3 + (kind === 'fig' ? 0.3 : 0)]);
-  });
-  for (const [x, z] of [...POLES, ...LAMPS]) trunks.push([x, z, 0.2]);
+  }
+  for (const [x, z] of [...sec.poles, ...sec.lamps]) trunks.push([x, z, 0.2]);
   return { trunks };
 }

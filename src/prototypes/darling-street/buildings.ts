@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { ground, inside } from './land';
+import { away, ground, inside, joined } from './land';
 import { Frame, Mesher, mixHex, rng, type V3 } from './mesher';
 import { M } from './shaders';
 import { corner, FACES, WHOLE } from './fronts';
 import { arched, awning, balcony, bays, chimney, crest, door, dormer, gable, glass, hip, hood, PLINTH, railing, ROOFS, sash, shopfront, skillion, STOREY, turn, verandah, WALLS, wing, type RoofSpec } from './kit';
 import type { Signs } from './signs';
-import survey from './survey.json';
-import { BLOCKS, HOUSES, type Block, type House, type Special } from './town';
+import { TOWN, WEST, type Job, type P2, type Section } from './section';
+import type { Block, House, Special } from './town';
 
 /** Something you can't walk through, and how high it stands. */
 export interface Solid { p: [number, number][]; top: number }
@@ -28,25 +28,31 @@ const footprint = (h: House): [number, number][] => {
   const [ax, az, bx, bz] = h.f, l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
   return corner(l, h.d, h.cut).map(([x, z]): [number, number] => [ax + ux * x - uz * z, az + uz * x + ux * z]);
 };
-export const PRINTS = HOUSES.map(footprint);
+const drawn = new WeakMap<Section, P2[][]>();
+/** The outline of every house in a section, in step with its `houses`. */
+export function prints(s: Section): P2[][] {
+  let p = drawn.get(s);
+  if (!p) drawn.set(s, (p = s.houses.map(footprint)));
+  return p;
+}
 /** Fronts that hide the roof behind a gable or parapet of their own. */
 const SHAPED = new Set<Special>(['scroll', 'glazed', 'halfround', 'darkglass']);
-export const covered = (x: number, z: number, self = -1) =>
-  PRINTS.some((p, i) => i !== self && inside(p, x, z)) || BLOCKS.some((b) => !b.awning && inside(b.p, x, z));
+export const covered = (x: number, z: number, self?: P2[]) =>
+  joined.some((s) => prints(s).some((p) => p !== self && inside(p, x, z)) || s.blocks.some((b) => !b.awning && inside(b.p, x, z)));
 
 // ── A house ─────────────────────────────────────────────────────────────────
 function numberOf(at?: string) {
   return at?.match(/^(\d+[A-Z]?)/)?.[1];
 }
 
-function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
+function house(m: Mesher, h: House, i: number, signs: Signs, P: P2[]): Solid {
   const [ax, az, bx, bz] = h.f, w = Math.hypot(bx - ax, bz - az), d = h.d, r = rng(i * 7919 + 13);
   const probe = Frame.wall(ax, az, bx, bz, 0), g = (x: number, z: number) => { const p = probe.at(x, 0, z); return ground(p[0], p[2]); };
   const front = [0, 0.25, 0.5, 0.75, 1].map((t) => g(w * t, 0.4)), all = [...front, g(0, -d), g(w, -d), g(0, -d / 2), g(w, -d / 2)];
   const shop = !!h.shop, base = h.floor ?? Math.max(...front) + (shop ? 0.06 : h.plain ? 0.1 : 0.28);
   const f = Frame.wall(ax, az, bx, bz, base), lo = Math.min(...all) - base - 0.35;
   const storeys = h.s > 5 ? 1 : h.s, eave = h.eave ?? (h.s > 5 ? h.s : h.s * STOREY + (h.plain ? -0.2 : 0.25));
-  const trim = h.trim ?? '#f1ebdc', wk = WALLS[h.wall], P = PRINTS[i];
+  const trim = h.trim ?? '#f1ebdc', wk = WALLS[h.wall];
   // The raised verandahs along Colgate Avenue are as solid as the houses behind them.
   const apron = h.special === 'row' ? corner(w, d + 1.9).map(([x, z]): [number, number] => { const p = f.at(x, 0, z + 1.9); return [p[0], p[2]]; }) : P;
   const out = (p: V3): Solid => ({ p: apron, top: p[1] });
@@ -129,12 +135,12 @@ function house(m: Mesher, h: House, i: number, signs: Signs): Solid {
   const side = (sf: Frame, len: number, blank: number, paint?: string) => {
     if (paint) m.box(sf, 0.02, lo, 0, len, eave, 0.02, paint, M.RENDER, 'bdt');
     const mid = sf.at(len / 2, 0, 0.9), q = sf.at(len * 0.2, 0, 0.9), e = sf.at(len * 0.8, 0, 0.9);
-    if ([mid, q, e].filter((p) => covered(p[0], p[2], i)).length > 1) return;
+    if ([mid, q, e].filter((p) => covered(p[0], p[2], P)).length > 1) return;
     const n = Math.max(1, Math.floor(len / 3.1));
     for (let s = 0; s < storeys; s++)
       for (let k = 0; k < n; k++) {
         const x = (len * (k + 0.5)) / n, p = sf.at(x, 0, 0.5), y = s * Math.min(rise, STOREY) + 1;
-        if (r() < blank || covered(p[0], p[2], i) || ground(p[0], p[2]) > base + y - 0.4) continue;
+        if (r() < blank || covered(p[0], p[2], P) || ground(p[0], p[2]) > base + y - 0.4) continue;
         sash(m, sf, x, y, 0.85 + r() * 0.25, 1.35, 0, trim, { shutters: r() < 0.12 ? mixHex(h.rc, '#4a5a58', 0.5) : undefined });
       }
   };
@@ -350,31 +356,43 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
 }
 
 /** Everything beyond the survey, as plain masses fading into the paper. */
-function backdrop(chunks: Chunks) {
+function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: Solid[]): Job {
   const tones = ['#e4d8c4', '#d8c9c0', '#cfd3d0', '#dfc9b2'], roofs = ['#b98a72', '#a9aeb4', '#c4beb4', '#8c7f7c'];
-  survey.far.forEach((b, i) => {
+  // The middle of everything tall that's been surveyed.
+  const done = sec === TOWN ? [] : solids.filter((s) => s.top > ground(...s.p[0]) + 2.2).map(({ p }) => ({ p, x: p.reduce((t, q) => t + q[0], 0) / p.length, z: p.reduce((t, q) => t + q[1], 0) / p.length }));
+  for (const [i, b] of sec.survey.far.entries()) {
+    yield;
     const p = [0, 1, 2, 3].map((k): [number, number] => [b[k * 2], b[k * 2 + 1]]);
     let area = 0;
     p.forEach(([x, z], k) => { const [u, v] = p[(k + 1) % 4]; area += x * v - u * z; });
-    if (area > 0) p.reverse(); // so each edge, read backwards, runs left to right from outside
-    const cx = p.reduce((s, q) => s + q[0], 0) / 4, cz = p.reduce((s, q) => s + q[1], 0) / 4, m = chunks.at(cx, cz);
-    const y = ground(cx, cz), h = Math.max(3.2, Math.min(b[8], 9));
+    if (area < 0) p.reverse(); // so each edge, read backwards, runs left to right from outside
+    const cx = p.reduce((s, q) => s + q[0], 0) / 4, cz = p.reduce((s, q) => s + q[1], 0) / 4;
+    // Something surveyed properly stands here already.
+    if (offPaper(sec, cx, cz) || done.some((s) => inside(s.p, cx, cz) || p.some((q) => inside(s.p, cx + (q[0] - cx) * 0.8, cz + (q[1] - cz) * 0.8)) || inside(p, s.x, s.z))) continue;
+    const m = at(cx, cz), y = ground(cx, cz), h = Math.max(3.2, Math.min(b[8], 9));
     const [a, e] = [p[1], p[0]], f = Frame.wall(a[0], a[1], e[0], e[1], y), w = Math.hypot(a[0] - e[0], a[1] - e[1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
     m.box(f, 0, -3, -d, w, h, 0, tones[i % 4], M.RENDER, 'td');
     const s: RoofSpec = { c: roofs[i % 4], kind: M.IRON, trim: '#efe8d8', wall: tones[i % 4], wallKind: M.RENDER, over: 0.3, side: 0.3 }, pit = Math.min(0.5, 2.6 / (Math.min(w, d) / 2));
     if (w >= d) hip(m, f, w, d, h, pit, s);
     else hip(m, turn(f, w), d, w, h, pit, s);
-  });
+  }
 }
 
-export function buildings(chunks: Chunks, signs: Signs): { solids: Solid[]; labels: Label[] } {
-  const solids: Solid[] = [], labels: Label[] = [];
-  HOUSES.forEach((h, i) => {
-    const p = PRINTS[i], cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2;
-    solids.push(house(chunks.at(cx, cz), h, i, signs));
+/** Too far past the painted edge to show as more than a scrap of roof. */
+const offPaper = (sec: Section, x: number, z: number) => sec !== TOWN && away(sec.path, x, z) > sec.paint + 8 && Math.hypot(x, z) > TOWN.paint + 8;
+
+/** Houses and corner buildings, whose number seeds what's guessed about them. */
+export function* buildings(chunks: Chunks, signs: Signs, sec: Section): Job<{ solids: Solid[]; labels: Label[] }> {
+  const solids: Solid[] = [], labels: Label[] = [], from = joined.indexOf(sec) * 1000;
+  for (const [i, h] of sec.houses.entries()) {
+    yield;
+    const p = prints(sec)[i], cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2;
+    if (offPaper(sec, cx, cz)) continue;
+    solids.push(house(chunks.at(cx, cz), h, from + i, signs, p));
     if (h.at) labels.push({ x: (h.f[0] + h.f[2]) / 2, z: (h.f[1] + h.f[3]) / 2, at: h.at });
-  });
-  for (const b of BLOCKS) {
+  }
+  for (const b of sec.blocks) {
+    yield;
     const s = block(chunks.at(b.p[0][0], b.p[0][1]), b, signs);
     if (b.awning) continue;
     solids.push(s);
@@ -383,6 +401,10 @@ export function buildings(chunks: Chunks, signs: Signs): { solids: Solid[]; labe
       labels.push({ x: (ax + bx) / 2, z: (az + bz) / 2, at: b.at });
     }
   }
-  backdrop(chunks);
   return { solids, labels };
+}
+
+/** Plain masses beyond the survey. Those `stand`ing in for a section to come go in chunks of their own, so they can be cleared away. */
+export function* distance(chunks: Chunks, stand: Chunks, sec: Section, solids: Solid[]): Job {
+  yield* backdrop((x, z) => (sec === TOWN && x < -94 && away(WEST.path, x, z) < 78 ? stand : chunks).at(x, z), sec, solids);
 }
