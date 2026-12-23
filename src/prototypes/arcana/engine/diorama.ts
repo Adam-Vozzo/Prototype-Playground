@@ -257,9 +257,10 @@ export class CardDiorama implements Diorama {
 
   private drawShadow(r: WebGLRenderer): void {
     if (!this.u.uShadowOn.value) return;
-    // Thirty a second is plenty for shadows, and saves drawing everything twice each frame.
-    if (Math.abs(this.now - this.shadowAt) < 0.03) return;
-    this.shadowAt = this.now;
+    // Shadows change when the drawing does, eight or ten times a second; a world that moves smoothly gets thirty.
+    const hold = this.data.hold, beat = Math.floor(hold ? this.tick * hold + 1e-3 : this.now * 30);
+    if (beat === this.shadowAt) return;
+    this.shadowAt = beat;
     const A = this.data.light.area, c = A ? v3(A.at) : new Vector3(0, this.size.h / 2, -40), R = A?.r ?? 300, s = this.sun;
     s.left = s.bottom = -R; s.right = s.top = R; s.near = 1; s.far = 1400;
     s.position.copy(c).addScaledVector(this.u.uSun.value, 700);
