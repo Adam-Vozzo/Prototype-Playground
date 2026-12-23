@@ -1,12 +1,12 @@
 /**
  * VEHICLES: boats, the Chariot and the Wheel of Fortune. All of flat planes, so they are cheap and crisp at any size.
  *
- *   punt(k, n)          swords-06, in figure units (person 120): 200 long, 48 wide, bow to +x, waterline at y = 0. Its floor is at y 3; mounts
- *                       `.stand` (on the stern deck, x −82), `.seat` (hips of who sits on the middle board), `.bow` (floor before the bow, for the swords).
+ *   punt(k, n)          swords-06, in figure units (person 120): 200 long, 48 wide, bow to +x, waterline at y = 0. Its floor is at y 5; mounts
+ *                       `.stand` (on the stern deck, x −82), `.seat` (top of the middle board), `.bow` (floor before the bow, for the swords).
  *                       On the card it points up and away to the right: rot about [0, 32, 0], scale about 1.6
  *   ship(k, n, {kind})  'river' major-13: low dark boat with one billowing sail, 62 × 58 · 'tall' cups-14: three masts, red sails, 96 × 104 ·
  *                       'cog' any small trader, 52 × 58. Bow to +x, waterline at y = 0. `sail`, `hull` = colours
- *   rockBoat(r, n, t)   any of them on a swell, `beats` times a loop
+ *   rockBoat(r, n, t)   any of them on a swell, `beats` times a loop. The punt is long: `amp` 1 at most, or its stern goes under
  *   chariot(k, n)       major-07, in figure units (scale 2.2): the car 56 × 63, four posts, starred canopy up to y 141, winged disc and shield,
  *                       wheels 68 high outside. Stand the charioteer on `.stand` (floor at y 9): he shows from the hips up, his hands
  *                       rest on the rail at y 63, z 16. Parts `.wheelL .wheelR .drapeL .drapeR .back .swag`
@@ -36,26 +36,26 @@ export function punt(k: Kit, name: string, o: Named & { wood?: Stone } = {}): st
     for (const s of [1, -1]) {
       const out = side(s), inn = side(s, 3.4);
       cloth(c, (u, v) => out(u, [0, 0.42, 0.8, 0.86, 1][Math.round(v * 4)]), N, 4, (_i, j) => [mix(S.base, S.line, 0.5), S.base, S.line, mix(S.base, S.top, 0.35)][j]);
-      cloth(c, (u, v) => inn(u, 0.3 + 0.7 * v), N, 2, (_i, j) => (j ? mix(S.dark, S.line, 0.45) : S.dark));
+      cloth(c, (u, v) => inn(u, 0.42 + 0.58 * v), N, 2, (_i, j) => (j ? mix(S.dark, S.line, 0.45) : S.dark));
       cloth(c, (u, v) => (v ? inn(u, 1) : out(u, 1)), N, 1, S.top);
       // Nail strokes under the gunwale, thinning out toward the bow.
       for (let i = 0; i < 26; i++) { const t = 0.03 + i * 0.03, a = out(t, 0.78), b = out(t, 0.78 - 0.1 - 0.12 * hash(i, 3)); kite(c, [a[0], a[1], a[2] + s * 0.25], [a[0] + 0.9, a[1], a[2] + s * 0.25], [b[0], b[1], b[2] + s * 0.25], [b[0] + 0.9, b[1], b[2] + s * 0.25], S.line); }
     }
     for (const t of [0, 1]) { const a = side(1)(t, 1), b = side(1)(t, 0); kite(c, [b[0], b[1], -b[2]], b, [a[0], a[1], -a[2]], a, mix(S.base, S.line, 0.25)); }
-    cloth(c, (u, v) => side(v ? 1 : -1, 3)(u, 0.3), N, 1, S.dark);
+    cloth(c, (u, v) => side(v ? 1 : -1, 3)(u, 0.42), N, 1, S.dark);
     // The floor boards over the dark bilge, with a gap between each.
-    for (const z of [-11, 0, 11]) cloth(c, (u, v) => { const x = -66 + 146 * u; return [x, -4 + (top((x + L) / (2 * L)) + 4) * 0.3 + 0.9, z + (v - 0.5) * (9.6 - u * 1.4)]; }, 6, 1, mix(S.base, S.dark, 0.35));
+    for (const z of [-11, 0, 11]) cloth(c, (u, v) => { const x = -66 + 146 * u; return [x, -4 + (top((x + L) / (2 * L)) + 4) * 0.42 + 0.9, z + (v - 0.5) * (9.6 - u * 1.4)]; }, 6, 1, mix(S.base, S.dark, 0.35));
   });
   k.clay(`${name}.boards`, { parent: name, res: 1 }, (c) => {
     const board = (x0: number, x1: number, drop = 1, thick = 2.4) => {
-      const P = (x: number, s: number, d: number): V3 => { const t = (x + L) / (2 * L); return [x, top(t) - drop - d, s * (half(t) - 2.6)]; };
+      const P = (x: number, s: number, d: number): V3 => { const t = Math.max(0, Math.min(1, (x + L) / (2 * L))); return [x, top(t) - drop - d, s * (half(t) - 2.6)]; };
       kite(c, P(x0, -1, 0), P(x0, 1, 0), P(x1, -1, 0), P(x1, 1, 0), S.top);
       for (const x of [x0, x1]) kite(c, P(x, -1, 0), P(x, 1, 0), P(x, -1, thick), P(x, 1, thick), S.line);
       for (let i = 0; i < 2; i++) { const z = (i ? 0.45 : -0.3) * half((x0 + L) / (2 * L)); kite(c, [x0 + 2, P(x0, 1, 0)[1] + 0.2, z], [x0 + 2, P(x0, 1, 0)[1] + 0.2, z + 0.7], [x1 - 3, P(x1, 1, 0)[1] + 0.2, z], [x1 - 3, P(x1, 1, 0)[1] + 0.2, z + 0.7], S.base); }
     };
-    board(-99, -72, 0.4, 5); board(-60, -48, 3); board(-36, -22, 3); board(-4, 14, 3); board(84, 99, 0.4, 4);
+    board(-103, -72, 0.4, 5); board(-60, -48, 3); board(-36, -22, 3); board(-4, 14, 3); board(84, 103, 0.4, 4);
   });
-  k.pivot(`${name}.stand`, { parent: name, at: [-82, 14.6, 0] }); k.pivot(`${name}.seat`, { parent: name, at: [5, 18, 0] }); k.pivot(`${name}.bow`, { parent: name, at: [52, 3, 0] });
+  k.pivot(`${name}.stand`, { parent: name, at: [-82, 14.6, 0] }); k.pivot(`${name}.seat`, { parent: name, at: [5, 18, 0] }); k.pivot(`${name}.bow`, { parent: name, at: [52, 7.3, 0] });
   return name;
 }
 interface Mast { x: number; h: number; rake?: number; /** Sails from below: [foot, head, width at the foot, width at the head]. */ sails: readonly (readonly [number, number, number, number])[]; pennant?: boolean; nest?: boolean }
@@ -152,11 +152,12 @@ export function chariot(k: Kit, name: string, o: Named & { stone?: Stone; gold?:
   k.clay(`${name}.arms`, { parent: name, at: [0, 0, D], res: 1 }, (c) => { c.at([0, 51, 0], [0, 0, 0], () => wingedDisc(c, 0.7)); c.at([0, 47, 0], [0, 0, 0], () => chariotShield(c, 2.4)); });
   k.clay(`${name}.posts`, { parent: name, res: 1 }, (c) => {
     for (const s of [-1, 1]) for (const [x, z, w] of [[W - 2.4, D - 3.4, 4.6], [W - 6.4, -D + 2.6, 4.2]]) { crate(c, s * x, H, z, w, TOP - H - 2, w, S); crate(c, s * x, H, z, w + 2, 2.4, w + 2, S); crate(c, s * x, TOP - 26, z, w + 1.6, 1.8, w + 1.6, S); }
-    crate(c, 0, TOP - 2.4, -1, W * 2 + 3, 2.4, D * 2 + 3, { base: NIGHT.line, top: NIGHT.base, line: INK, dark: 0x1e2238 });
   });
+  // Nothing of the cloth in front throws a shadow, or the charioteer's face would lie in the dark.
+  k.clay(`${name}.roof`, { parent: name, res: 1, shadow: false }, (c) => crate(c, 0, TOP - 2.4, -1, W * 2 + 3, 2.4, D * 2 + 3, { base: NIGHT.line, top: NIGHT.base, line: INK, dark: 0x1e2238 }));
   // The front of the canopy: two swags drawn apart from the middle, and the rest of the pelmet round the sides.
   const pleat = (u: number, n: number, a: number) => (Math.round(u * n) % 2 ? a : -a), front = D + 1.4;
-  k.clay(`${name}.swag`, { parent: name, at: [0, TOP, 0], res: 1 }, (c) => {
+  k.clay(`${name}.swag`, { parent: name, at: [0, TOP, 0], res: 1, shadow: false }, (c) => {
     for (const s of [-1, 1]) {
       const low = (u: number) => -2.6 - 13.4 * (1 - (1 - u) ** 2.2), f = (u: number, v: number): V3 => [s * (0.2 + u * (W + 2.2)), low(u) * v + (1 - v) * 0.4, front + 0.6 * Math.sin(v * Math.PI) * 2 + pleat(v, 3, 0.35)];
       starry(c, f, 8, 3, W + 2, 13, s > 0 ? 3 : 8, [0, 0, 0.5], (u, v) => -low(u) < 5 || v < 0.1);
@@ -166,14 +167,14 @@ export function chariot(k: Kit, name: string, o: Named & { stone?: Stone; gold?:
     }
     cloth(c, (u, v) => [(u - 0.5) * W * 2.1, -9 * v, -D - 1 + pleat(u, 8, 0.4)], 8, 1, NIGHT.base);
   });
-  for (const s of [-1, 1]) k.clay(`${name}.drape${s > 0 ? 'R' : 'L'}`, { parent: name, at: [s * (W + 0.4), TOP - 15.4, D - 1], res: 1 }, (c) => {
+  for (const s of [-1, 1]) k.clay(`${name}.drape${s > 0 ? 'R' : 'L'}`, { parent: name, at: [s * (W + 0.4), TOP - 15.4, D - 1], res: 1, shadow: false }, (c) => {
     // Gathered in a cord, then falling open.
     const f = (u: number, v: number): V3 => { const a = (u - 0.5) * 2, w = 2.2 + 3.6 * v ** 0.7, i = Math.round(u * 8); return [a * w + s * v * 1.6, -v * (18 + (i % 2 ? 2.2 : 0)), 2.6 + Math.cos(a * 1.4) * 2 + (i % 2 ? 1 : -0.7) * (0.5 + v)]; };
     starry(c, f, 8, 3, 11, 17, s > 0 ? 21 : 34, [0, 0, 0.7]); cloth(c, (u, v) => { const p = f(u, v); return [p[0], p[1], 0.6 - p[2] * 0.4]; }, 4, 1, NIGHT.line);
     kite(c, [-3.2, 0.6, 4.6], [3.2, 0.6, 4.6], [-3, -1.6, 4.8], [3, -1.6, 4.8], G.base);
   });
-  k.clay(`${name}.back`, { parent: name, at: [0, TOP - 2, -D + 1], res: 1 }, (c) => starry(c, (u, v) => [(u - 0.5) * 38, -v * 74, pleat(u, 14, 0.8)], 14, 1, 38, 74, 55, [0, 0, 1]));
-  for (const s of [-1, 1]) k.clay(`${name}.wheel${s > 0 ? 'R' : 'L'}`, { parent: name, at: [s * (W + 7.5), 34, 0], rot: [0, 0, 90], res: 1 }, (c) => {
+  k.clay(`${name}.back`, { parent: name, at: [0, TOP - 2, -D + 1], res: 1 }, (c) => starry(c, (u, v) => [(u - 0.5) * 38, -v * 74, pleat(u, 14, 1.25)], 14, 1, 38, 74, 55, [0, 0, 0.8]));
+  for (const s of [-1, 1]) k.clay(`${name}.wheel${s > 0 ? 'R' : 'L'}`, { parent: k.pivot(`${name}.axle${s > 0 ? 'R' : 'L'}`, { parent: name, at: [s * (W + 7.5), 34, 0], rot: [0, 0, 90] }), res: 1 }, (c) => {
     // A lathe about its axle (y). Broad tread, as on the card, where it is all one sees of it.
     const R = 34, T = 4.4, side = (_i: number, j: number) => [G.top, G.base, G.line, G.base][j];
     turned(c, [[-T, R - 6], [-T, R], [T, R], [T, R - 6], [-T, R - 6]], 28, (i, j) => (j === 1 ? (i % 7 ? G.top : G.line) : j === 3 ? G.line : side(i, 1)));
@@ -186,9 +187,9 @@ export function chariot(k: Kit, name: string, o: Named & { stone?: Stone; gold?:
 }
 export function driveChariot(r: Rig, name: string, t: number, o: { turns?: number; sway?: number; jolt?: number } = {}): void {
   const { turns = 0, sway = 4, jolt = 0 } = o;
-  for (const q of ['L', 'R']) r.turn(`${name}.wheel${q}`, 0, 360 * turns * t, 0);
+  for (const q of ['L', 'R']) r.turn(`${name}.wheel${q}`, 0, -360 * turns * t, 0);
   if (jolt) r.move(name, 0, jolt * Math.abs(wave(t, 5)), 0);
-  r.turn(`${name}.drapeL`, sway * wave(t, 2, 0.1), 0, sway * wave(t, 2)); r.turn(`${name}.drapeR`, sway * wave(t, 2, 0.4), 0, sway * wave(t, 2, 0.2)); r.turn(`${name}.swag`, sway * 0.25 * wave(t, 2, 0.6), 0, 0); r.turn(`${name}.back`, sway * 0.4 * wave(t, 1, 0.3), 0, 0);
+  r.turn(`${name}.drapeL`, sway * wave(t, 2, 0.1), 0, sway * wave(t, 2)); r.turn(`${name}.drapeR`, sway * wave(t, 2, 0.4), 0, sway * wave(t, 2, 0.2)); r.turn(`${name}.swag`, sway * 0.25 * wave(t, 2, 0.6), 0, 0); r.turn(`${name}.back`, sway * 0.15 * wave(t, 1, 0.3), 0, 0);
 }
 
 // ================================================================= the Wheel of Fortune
@@ -200,7 +201,7 @@ const O8 = (cx: number, cy: number, rx: number, ry = rx): P2[] => arc(cx, cy, rx
   R: [[0.44, [[-0.42, -0.9], [-0.42, 0.9]]], [0.24, [[-0.76, 0.88], [0.1, 0.88]]], [0.24, [[-0.76, -0.88], [-0.1, -0.88]]], [0.34, [[0.05, 0.84], [0.42, 0.72], [0.56, 0.44], [0.42, 0.16], [0.05, 0.02], [-0.3, 0.02]]], [0.42, [[0.06, 0.02], [0.72, -0.9]]]],
   O: [[0.38, O8(0, 0, 0.66, 0.76)]],
   // Hebrew, read with the hub below: the foot of each letter points inward.
-  yod: [[0.44, [[-0.34, 0.74], [0.1, 0.56], [0.24, 0.24]]], [0.26, [[0.24, 0.3], [0.1, -0.12]]]],
+  yod: [[0.5, [[-0.5, 0.66], [0.06, 0.52], [0.28, 0.14]]], [0.34, [[0.28, 0.24], [0.04, -0.44]]]],
   he: [[0.44, [[-0.72, 0.62], [0.6, 0.62]]], [0.4, [[0.52, 0.7], [0.5, -0.86]]], [0.36, [[-0.48, 0.12], [-0.54, -0.86]]]],
   vav: [[0.44, [[-0.36, 0.7], [0.16, 0.6]]], [0.36, [[0.16, 0.72], [0.18, 0], [0.1, -0.9]]]],
 };
@@ -216,16 +217,16 @@ export function fortuneWheel(k: Kit, name: string, o: Named & { r?: number; colo
   // Built lying on its back and stood up: `turned` makes rings about y.
   k.clay(`${name}.rim`, { parent: name, rot: [90, 0, 0], res: 1 }, (c) => {
     turned(c, [[-4.5, 0], [-4.5, 68]], N / 2, deep); turned(c, [[-4.5, 71.6], [4.5, 71.6]], N, deep); turned(c, [[-4.5, 68], [-4.5, 71.6]], N, line);
-    turned(c, [[4.5, 71.6], [4.5, 69.2]], N, line); turned(c, [[4.5, 69.2], [4.5, 48.6]], N, color); turned(c, [[4.5, 48.6], [4.5, 46.2]], N, line); turned(c, [[4.5, 46.2], [2.7, 46.2]], N, deep); turned(c, [[2.7, 46.2], [2.7, 0]], N / 2, pale);
-    turned(c, [[2.7, 16.4], [3.6, 16.4], [3.6, 14], [2.7, 14]], 24, line); turned(c, [[2.7, 3], [4, 3], [4, 0]], 8, line);
+    turned(c, [[4.5, 71.6], [4.5, 69.2]], N, line); turned(c, [[4.5, 69.2], [4.5, 48.6]], N, color); turned(c, [[4.5, 48.6], [4.5, 46.2]], N, line); turned(c, [[4.5, 46.2], [4.3, 46.2]], N, line); turned(c, [[4.3, 46.4], [4.3, 0]], N / 2, pale);
+    turned(c, [[4.5, 16.4], [4.5, 14]], 24, line); turned(c, [[4.3, 3], [6, 3], [6, 0]], 8, line);
   });
   k.clay(`${name}.signs`, { parent: name, res: 1 }, (c) => {
     const draw = (b: readonly Brush[], y: number, q: number, w = q) => (z: number) => { for (const [t, p] of b) ribbon(c, p.map(([a, h]): P2 => [a * w, y + h * q]), t * q, z, line); };
     const ring = ['T', 'yod', 'A', 'he', 'R', 'vav', 'O', 'he'], signs = ['mercury', 'sulphur', 'water', 'salt'] as const;
     for (let i = 0; i < 8; i++) c.at([0, 0, 0], [0, 0, -45 * i], () => {
       draw(LETTERS[ring[i]], 58.8, i % 2 ? 6.4 : 7.4)(4.9);
-      ribbon(c, [[0, 2], [0, 41.6]], i % 2 ? 1.6 : 1.7, 3.1, line); ribbon(c, [[-2.6, 42], [2.6, 42]], 1.7, 3.1, line);
-      if (i % 2 === 0) draw(SIGNS[signs[i / 2]], 29, 9, 9)(3.3);
+      ribbon(c, [[0, 2], [0, 41.6]], i % 2 ? 1.6 : 1.7, 4.6, line); ribbon(c, [[-2.6, 42], [2.6, 42]], 1.7, 4.6, line);
+      if (i % 2 === 0) draw(SIGNS[signs[i / 2]], 29, 9, 9)(4.7);
     });
   });
   return name;
@@ -244,7 +245,7 @@ const room = (sky: number, land: number, build: (k: Kit) => void, tick?: (r: Rig
   k.land({ rect: [-500, -400, 500, 500], color: land });
   build(k);
 }, tick: tick && ((r, t) => tick(r, t)), audio: { layers: [] } });
-export const boats = room(0xd8cfd0, 0x6fb0cc, (k) => punt(k, 'p'), (r, t) => rockBoat(r, 'p', t));
+export const boats = room(0xd8cfd0, 0x6fb0cc, (k) => punt(k, 'p'), (r, t) => rockBoat(r, 'p', t, { amp: 1, lift: 1 }));
 export const fleet = room(0xbfd8e0, 0x4f8fae, (k) => { ship(k, 'a', { kind: 'river', at: [-90, 0, 0] }); ship(k, 'b', { kind: 'tall' }); ship(k, 'c', { at: [84, 0, 0], sail: 0xe2c04a }); }, (r, t) => { for (const [i, n] of ['a', 'b', 'c'].entries()) rockBoat(r, n, t, { phase: i * 0.3 }); });
 export const car = room(0xf2dc54, 0x8fae5c, (k) => chariot(k, 'c'), (r, t) => driveChariot(r, 'c', t, { turns: 1 }));
 export const asMajor07 = room(0xf2dc54, 0x8fae5c, (k) => { chariot(k, 'c'); person(k, 'p', POSES.stand, { parent: 'c.stand', skirt: { len: 40, color: 0x2c3a5c }, top: { color: 0x7fb4cc } }); });

@@ -26,7 +26,8 @@
 import { curve, type Clay, type P2, type V3 } from '../engine/clay';
 import { mix } from '../engine/color';
 import { defineScene, held, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { bead, cutout, dot } from './crowns';
+import { bead, crown, cutout, dot } from './crowns';
+import { level, person, POSES, reach, SKIN, type Look, type Place, type Pose } from './people';
 import { BRONZE, face4, gem, GOLD, polish, stroke } from './regalia';
 import { beatWings, wings } from './wings';
 
@@ -261,4 +262,20 @@ export const hands = field((k) => {
 }, (r, t) => { const u = held(t, 48); weigh(r, 'just', 10 * settle(u * 1.6), 2 * wave(u, 2)); weigh(r, 'merch', -10 * settle(u * 1.6), 0); });
 export const lionStaff = field((k) => caduceus(k, 'c', { at: [0, -60, 0] }), (r, t) => beatWings(r, 'c.wings', held(t, 48), { beats: 2, amp: 5 }), 0x9fd0e2);
 export const flags = field((k) => { trumpet(k, 't', { at: [-96, 80, 0], rot: [0, 0, 12] }); flag(k, 'd', { kind: 'death', at: [-44, 90, 0], staff: [8, 60] }); streamer(k, 's', { at: [102, -30, 0], scale: 0.72 }); }, undefined, 0x9fd0e2);
+/** In a fist, as on the cards. */
+export const inHands = field((k) => {
+  const make = (n: string, x: number, R: V3, L: V3 | undefined, look: Look): [Pose, Place] => {
+    const place: Place = { at: [x, -110, 0], scale: 1.5, sex: look.sex };
+    let pose: Pose = reach(POSES.stand, place, 'handR', [x + R[0], R[1], R[2]], { grip: [0, 1, 0] });
+    if (L) pose = reach(pose, place, 'handL', [x + L[0], L[1], L[2]], { grip: [0, 0, 1] });
+    person(k, n, pose, { ...place, ...look, hands: { R: 'fist', L: L ? 'fist' : 'flat' } });
+    return [pose, place];
+  };
+  const [a, A] = make('a', -100, [-34, -8, 24], undefined, { skin: SKIN.warm, beard: { style: 'long', color: 0xe6e2dc }, hair: { style: 'long', color: 0xe6e2dc }, top: { color: 0xb8323a }, skirt: { color: 0x5a4660, len: 56 } });
+  crown(k, 'ac', { kind: 'emperor', parent: 'a.skull' }); sceptre(k, 'as', { kind: 'ankh', ...level('a', a, A, 'handR') });
+  const [b, B] = make('b', 0, [-34, -4, 24], [36, 10, 22], { skin: SKIN.fair, hair: { style: 'bob', color: 0xe0b860 }, top: { color: 0xb8323a }, skirt: { color: 0x5a4660, len: 56 } });
+  crown(k, 'bc', { kind: 'justice', parent: 'b.skull' }); scales(k, 'bs', { kind: 'justice', ...level('b', b, B, 'handL') }); papalCross(k, 'bp', { ...level('b', b, B, 'handR') });
+  const [c, C] = make('c', 112, [-34, -8, 24], undefined, { skin: SKIN.warm, hair: { style: 'bob', color: 0x4a2c20 }, top: { color: 0x4a5a86 }, skirt: { color: 0x5a4660, len: 56 } });
+  crown(k, 'cc', { kind: 'kingPentacles', parent: 'c.skull' }); sceptre(k, 'cs', { kind: 'mace', ...level('c', c, C, 'handR') });
+}, (r, t) => { for (const n of ['a', 'b', 'c']) r.show(`${n}.blink`, false); weigh(r, 'bs', 7 * wave(held(t, 48), 1)); });
 export const studio = hands;

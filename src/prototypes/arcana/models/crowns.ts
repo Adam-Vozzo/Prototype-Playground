@@ -235,7 +235,7 @@ export interface CrownOpts extends NodeOpts {
   kind?: CrownKind;
   /** Height of its rim over the base of the skull (12.6), and how far it is pushed back or forward (−0.6). */
   y?: number; z?: number;
-  /** Degrees it leans back (4). */
+  /** Degrees it leans back (4). ace: degrees it tips toward us (13); −18 shows its underside, as on the card. */
   lean?: number;
   /** Wider or narrower round the head, 1.1 over a hood. */
   grow?: number;
@@ -291,10 +291,10 @@ export function oliveBranch(k: Kit, n: string, o: BranchOpts = {}): string {
 }
 /** The crown over the ace of swords: rim at the origin, 60 wide, tipped toward us so its ring shows. `.palm` hangs on the right, `.olive` on the left. */
 function aceCrown(k: Kit, n: string, o: CrownOpts): string {
-  const { gold: g = GOLD, res = 2, kind: _k, y: _y, z: _z, lean: _n, grow: _g, lappets: _l, group = n, ...node } = o, W: Seat = { rx: 28, rz: 17, flare: 0.012 };
+  const { gold: g = GOLD, res = 2, kind: _k, y: _y, z: _z, lean = 13, shadow, grow: _g, lappets: _l, group = n, ...node } = o, W: Seat = { rx: 28, rz: 17, flare: 0.012 }, cast: NodeOpts = shadow === undefined ? {} : { shadow };
   k.pivot(n, { ...node, group });
-  k.pivot(`${n}.ring`, { parent: n, rot: [13, 0, 0] });
-  k.clay(`${n}.gold`, { parent: `${n}.ring`, group, res, turn: -0.1 }, (c) => {
+  k.pivot(`${n}.ring`, { parent: n, rot: [lean, 0, 0] });
+  k.clay(`${n}.gold`, { parent: `${n}.ring`, group, res, turn: -0.1, ...cast }, (c) => {
     polish(() => {
       panel(c, W, [[0, -180, 180], [7.6, -180, 180]], 20, g, { inner: INNER }); rim(c, W, 1.7, g, 0.8); c.at([0, 6.2, 0], 0, () => panel(c, W, [[0, -180, 180], [1.6, -180, 180]], 20, g, { lift: 0.9, inner: INNER }));
       // Eight points, each a round clover on a waisted stem.
@@ -303,9 +303,9 @@ function aceCrown(k: Kit, n: string, o: CrownOpts): string {
     for (let i = 0; i < 8; i++) { face(c, W, i * 45, 3.9, 0.3, () => stone(c, 0, 0, 1.7, RED)); face(c, W, i * 45 + 22.5, 7.4, 0.25, () => dot(c, 0, 5.6, 0, 1, BRONZE)); }
   });
   // Two short chains with a drop.
-  for (const [id, s] of [['L', 1], ['R', -1]] as const) k.clay(`${n}.chain${id}`, { parent: `${n}.ring`, at: [s * 14, 0.4, 14.6], group: `${group}.chain`, res }, (c) => polish(() => { for (let i = 0; i < 3; i++) { stroke(c, [0, -i * 3.2], [0, -i * 3.2 - 3], 1.5, 0.9, 0, g); } gem(c, [[-15.4, 0], [-13, 1.6], [-9.4, 0.4], [-9.4, 0]], 6, g); }));
-  oliveBranch(k, `${n}.olive`, { parent: n, at: [-28, 4, 4], group: `${group}.olive`, length: 98, side: -1, res });
-  palmFrond(k, `${n}.palm`, { parent: n, at: [28, 9, 4], group: `${group}.palm`, length: 128, side: 1, res });
+  for (const [id, s] of [['L', 1], ['R', -1]] as const) k.clay(`${n}.chain${id}`, { parent: `${n}.ring`, at: [s * 14, 0.4, 14.6], rot: [-lean, 0, 0], group: `${group}.chain`, res, ...cast }, (c) => polish(() => { for (let i = 0; i < 3; i++) { stroke(c, [0, -i * 3.2], [0, -i * 3.2 - 3], 1.5, 0.9, 0, g); } gem(c, [[-15.4, 0], [-13, 1.6], [-9.4, 0.4], [-9.4, 0]], 6, g); }));
+  oliveBranch(k, `${n}.olive`, { parent: n, at: [-28, 4, 4], group: `${group}.olive`, length: 98, side: -1, res, ...cast });
+  palmFrond(k, `${n}.palm`, { parent: n, at: [28, 9, 4], group: `${group}.palm`, length: 128, side: 1, res, ...cast });
   return n;
 }
 /** Palm, olive and chains swing a little, each in its own time. */

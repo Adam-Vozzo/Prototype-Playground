@@ -141,7 +141,8 @@ export function meshGrid(g: Grid, soft = 1, back = true): SurfaceMesh {
         if (gone(i, j)) continue;
         const rgb = paint(i, j, side), a = v(i, j, rgb), b = v(i + 1, j, rgb), c = v(i + 1, j + 1, rgb), d = v(i, j + 1, rgb);
         if (side > 0) pen.quad(a, b, c, d); else pen.quad(d, c, b, a);
-        if (side < 0) continue;
+        // The rim that closes a sheet with some thickness; a flat one has none to show.
+        if (side < 0 || th[j * W + i] < 1e-6) continue;
         for (const [x, y, i0, j0, i1, j1] of [[i - 1, j, i, j + 1, i, j], [i + 1, j, i + 1, j, i + 1, j + 1], [i, j - 1, i, j, i + 1, j], [i, j + 1, i + 1, j + 1, i, j + 1]]) {
           if (!gone(x, y)) continue;
           const o = (j0 * W + i0) * 3, q = (j1 * W + i1) * 3, e = [p[q] - p[o], p[q + 1] - p[o + 1], p[q + 2] - p[o + 2]], N = [e[1] * n[o + 2] - e[2] * n[o + 1], e[2] * n[o] - e[0] * n[o + 2], e[0] * n[o + 1] - e[1] * n[o]], L = Math.hypot(...N) || 1, E = N.map((t) => t / L);

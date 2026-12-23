@@ -1,7 +1,7 @@
 /**
  * TOWNS: castles, cities and bridges in the distance, one for each card that has any; every outline is Smith's own.
  *
- * All of flat planes (two triangles each), so a whole castle is 300 to 1500 triangles and stays sharp however small it is seen.
+ * All of flat planes, so a whole castle is 500 to 3000 triangles and stays sharp however small it is seen.
  * They stand on y = 0, centred on x = 0, front near z = 0 and going back; about 100 wide, so choose `scale` by the scan.
  * What reaches below its foot (hills, water, trees) is yours. Give far ones `shade: 0.5` and `ink: 'soft'` if they come forward too much.
  *
@@ -21,7 +21,7 @@
  *   twinTower   major-13 and major-18: one tapering tower with a single window, 44 × 150; put two up, `turn` one away
  *   bridge      cups-05: humped, two arches, 130 × 36
  *   archway     pentacles-10: the great dark gate, 208 × 260, opening to the right; arms, tapestry and chequered border
- *   studios     near, far, gate
+ *   studios     far1 far2 far3 (all of them in rows), near, feast, gate
  * Tools: tower house rampart slot plank, for a castle of your own.
  */
 import type { Clay, P2 } from '../engine/clay';
@@ -58,7 +58,7 @@ export function tower(c: Clay, x: number, z: number, w: number, h: number, o: To
     if (top === 'teeth') {
       const q = r * 1.1; turned(c, [[h - t * 1.2, r], [h - t * 0.6, q], [h + t * 0.4, q], [h + t * 0.4, 0]], n, (_i, j) => (j === 2 ? S.line : j === 1 ? S.base : S.line));
       const m = n > 5 ? 1 : 5, P = (i: number, j: number): P2 => { const a = ((i - 0.5) / n) * 6.28319, b = ((i + 0.5) / n) * 6.28319, u = j / m; return [q * (Math.sin(a) * (1 - u) + Math.sin(b) * u), q * (Math.cos(a) * (1 - u) + Math.cos(b) * u)]; };
-      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if ((n > 5 ? i : j) % 2 === 0) { const A = P(i, j), B = P(i, j + 1), y1 = h + t * 1.6; plank(c, A, B, h, y1, S.base); kite(c, [A[0], y1, A[1]], [B[0], y1, B[1]], [A[0] * 0.8, y1, A[1] * 0.8], [B[0] * 0.8, y1, B[1] * 0.8], S.top); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if ((n > 5 ? i : j) % 2 === 0) { const A = P(i, j), B = P(i, j + 1), y1 = h + t * 1.6; plank(c, A, B, h, y1, S.base); if (w > 20) kite(c, [A[0], y1, A[1]], [B[0], y1, B[1]], [A[0] * 0.8, y1, A[1] * 0.8], [B[0] * 0.8, y1, B[1] * 0.8], S.top); }
     } else if (top === 'flat') turned(c, [[h - t * 0.5, r * 1.06], [h, r * 1.06], [h, 0]], n, (_i, j) => (j ? S.top : S.base));
     else if (top === 'dome') turned(c, [[h, r * 1.06], [h + roof * 0.35, r * 1.02], [h + roof * 0.7, r * 0.66], [h + roof, 0]], n, color);
     else { const e = Math.min(roof * 0.12, 3); turned(c, [[h, r * 0.9], [h - e, r * eave]], n, S.dark); turned(c, [[h - e, r * eave], [h + roof * 0.3, r * 0.68], [h + roof, 0]], n, color); }
@@ -144,8 +144,8 @@ const CASTLES = {
   'pentacles-04L': [
     (c) => { tower(c, -44, -26, 13, 50, { win: [[-0.5, 0.7], [0.5, 0.7], [0, 0.5]] }); tower(c, -7, -28, 12, 60, { top: 'flat', win: [[0, 0.86], [0, 0.7], [0, 0.54]] }); tower(c, 24, -28, 12, 48, { top: 'flat', win: [[0, 0.84], [0, 0.68]] }); },
     (c) => { tower(c, -24, -24, 9, 42, { top: 'flat', win: [[0, 0.84]] }); tower(c, 13, -22, 8, 38, { top: 'flat', win: [[0, 0.84]] }); tower(c, -36, -20, 7, 34, { S: G, top: 'flat', pole: 24, flag: INK }); house(c, 10, -20, 14, 10, 24, 9, { S: G, color: Y.base }); },
-    (c) => { tower(c, -32, -8, 22, 21, { S: Y, n: 10, top: 'cone', roof: 13, eave: 1.34, pole: 4, win: [[-0.3, 0.6], [0.7, 0.6]] }); tower(c, -7, -14, 15, 28, { S: Y, n: 10, top: 'cone', roof: 10, eave: 1.3 }); tower(c, -51, -8, 12, 27, { S: G }); },
-    (c) => { house(c, 8, -4, 30, 14, 16, 10, { win: [[-0.6, 0.45], [0, 0.45]] }); tower(c, 34, -7, 15, 21, { n: 10, top: 'cone', roof: 12, eave: 1.3, pole: 4, win: [[0, 0.6]] }); rampart(c, [[-54, 0, 11], [-44, 1, 11]], Y, 0); },
+    (c) => { tower(c, -32, -8, 22, 21, { S: Y, n: 8, top: 'cone', roof: 13, eave: 1.34, pole: 4, win: [[-0.3, 0.6], [0.7, 0.6]] }); tower(c, -7, -14, 15, 28, { S: Y, n: 8, top: 'cone', roof: 10, eave: 1.3 }); tower(c, -51, -8, 12, 27, { S: G }); },
+    (c) => { house(c, 8, -4, 30, 14, 16, 10, { win: [[-0.6, 0.45], [0, 0.45]] }); tower(c, 34, -7, 15, 21, { n: 8, top: 'cone', roof: 12, eave: 1.3, pole: 4, win: [[0, 0.6]] }); rampart(c, [[-54, 0, 11], [-44, 1, 11]], Y, 0); },
   ],
   'pentacles-04R': [
     (c) => { tower(c, -30, -24, 12, 48, { S: Y, top: 'flat', win: [[-0.4, 0.82], [0.4, 0.82]] }); tower(c, -7, -26, 14, 72, { S: Y, top: 'dome', roof: 9, eave: 1.1, pole: 6, win: [[0, 0.84, 1.3], [-0.5, 0.6], [0.5, 0.46]] }); tower(c, 22, -24, 13, 58, { S: Y, top: 'flat', win: [[0, 0.88], [0, 0.7], [-0.4, 0.55]] }); },

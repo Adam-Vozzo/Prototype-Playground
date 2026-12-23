@@ -20,10 +20,9 @@
  *   cloudHand the aces' great hand, wrist → fingertip ~140 at scale 1 (aces 1; cups-04 about 0.24 with a skin colour). Always a right hand.
  *             pose 'grip' (origin = axis of a shaft up +y, best radius 7.6 / scale; thumb 'up' for the wand, 'over' for the sword) ·
  *             'palm' (origin = where a cup's foot stands) · 'offer' (origin = where the rim of an r 50 coin rests; use pentacle hold 'rim').
- *             from 'left' | 'right' = side its arm comes from. The arm ends ~100 units out from the origin: bury it in the cloud
+ *             from 'left' | 'right' = side its arm comes from. The arm ends ~100 units out from the origin: bury it in the cloud (aces.ts)
  *             (`cuff: true` puts a white cuff on it). ~7k.
  *             Light round it: parts `.rays0 .rays1`, call `radiate(r, name, t)` every frame, or rays: false.
- *   aceCloud  the cloud it comes out of, billow by billow from the scan: aceCloud(k, 'c', [[x, y, r, z, turns, from], …])
  * JEWELLER'S TOOLS (for things of your own that must match)
  *   gem       lathe with flat facets, `face4` one facet, `stroke` a drawn line, `blade` a leaf; inside `polish(() => …)` gold flashes toward the sun
  *             and goes amber away from it. Use `polish`, not `c.metal`, for gold: metal turns olive in the shade.
@@ -31,7 +30,6 @@
 import type { Clay, P2, V3 } from '../engine/clay';
 import { hash, mix } from '../engine/color';
 import { defineScene, held, wave, type Kit, type NodeOpts, type Rig } from '../engine/kit';
-import { stroke as brush } from './nature';
 
 /** Metals and marks every emblem shares. GOLD is the deck's yellow; BRONZE is the line drawn on it. */
 export const GOLD = 0xf4c540, BRONZE = 0x6e3522, STEEL = 0xc4d2dc, WOOD = 0xb84f2d, LEAF = 0x63a040;
@@ -436,7 +434,7 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
   k.pivot(n, { shade: 0.62, ...node });
   k.pivot(`${n}.side`, { parent: n, rot: [0, yaw, 0] });
   const seat: NodeOpts = { parent: `${n}.side`, rot: up ? [0, 0, 90] : [-90, 0, 90], at: up ? [hold[1], -hold[0], -hold[2]] : [hold[1], -hold[2], hold[0]] };
-  k.clay(`${n}.skin`, { ...seat, res, soft: 4, turn: 0.16 }, (c) => c.shape([-44, -40, -26, 80, 146, 72], probe, (x, y, z) => [skin, line, mix(skin, 0xe9b9a6, 0.3)][mark(x, y, z)]));
+  k.clay(`${n}.skin`, { ...seat, ...(node.shadow === false ? { shadow: false } : {}), res, soft: 4, turn: 0.16 }, (c) => c.shape([-44, -40, -26, 80, 146, 72], probe, (x, y, z) => [skin, line, mix(skin, 0xe9b9a6, 0.3)][mark(x, y, z)]));
   // A turned-back cuff with a gold hem; the cloud closes round its open end.
   if (cuff) k.clay(`${n}.cuff`, { ...seat, res: 2, turn: 0 }, (c) => {
     const hem = [[-46, 24.5, 20.5, 0, -1], [-27, 21.5, 17.5, 0, -1]];
@@ -470,28 +468,6 @@ export function cloudHand(k: Kit, n: string, o: HandOpts = {}): string {
 }
 /** The light round the hand: call every frame. `beats` changes per loop, about one a second. */
 export function radiate(r: Rig, n: string, t: number, beats = 6): void { const f = Math.floor(t * beats) % 2; r.show(`${n}.rays0`, f === 0); r.show(`${n}.rays1`, f === 1); }
-
-/** One billow of a drawn cloud: [x, y, radius, z, whole turns of the curl drawn on it (− = the other way round, 0 = only a line along its rim), degrees where that line leaves the rim]. */
-export type Billow = readonly [x: number, y: number, r: number, z: number, turns?: number, from?: number];
-/**
- * The cloud an ace's hand comes out of, traced billow by billow from the scan. Same make as the clouds in nature.ts (flat boards with
- * round rims, light above, shade gathered below), but every billow and every curl is where Smith put it. `colors` = [body, shade, lines].
- */
-export function aceCloud(k: Kit, n: string, billows: readonly Billow[], o: NodeOpts & { colors?: readonly [number, number, number]; res?: number; thick?: number } = {}): string {
-  const { colors: [lit, dim, dark] = [0xb9aaad, 0x93848f, 0x43364a], res = 1, thick = 15, ...node } = o, line = 1.35 / res, round = 0.8 / res;
-  const curls = billows.map(([x, y, r, , turns = 1, from = -30]) => {
-    const T = Math.abs(turns), s = Math.sign(turns), pts = Array.from({ length: 25 }, (_, i): P2 => { const t = i / 24, a = (from / 180) * Math.PI + s * t * (T || 0.24) * 6.2832, R = T ? r * (0.97 - 0.84 * t ** 0.75) : r * 0.8, slip = T ? 0.16 * r * t : 0; return [x + Math.cos(a) * R + slip, y + Math.sin(a) * R - slip]; });
-    return brush(pts, T ? [line * 0.8, line * 1.5, line * 0.8] : [line * 0.7, line * 1.4, line * 0.5]);
-  });
-  return k.clay(n, { shade: 0.5, turn: -1, ink: 'soft', shadow: false, ...node, res, soft: 1, back: false }, (c) => billows.forEach(([x, y, r, z], i) => {
-    const over = billows.filter((b) => b[3] > z + 0.5 && Math.hypot(b[0] - x, b[1] - y) < b[2] + r), cast = Math.max(2.4, r * 0.1);
-    c.shape([x - r, y - r, z - thick, x + r, y + r, z], (X, Y, Z) => { const q = Math.hypot(X - x, Y - y) - r + round, e = Math.abs(Z - z + thick / 2) - thick / 2 + round; return (q > 0 && e > 0 ? Math.hypot(q, e) : Math.max(q, e)) - round; }, (X, Y, Z) => {
-      const shade = Math.hypot(X - x + 0.17 * r, Y - y - 0.24 * r) > r;
-      if (Z < z - round * 1.4) return X - x + (y - Y) * 1.2 > r * 0.5 ? dim : lit;
-      return curls[i](X, Y) ? dark : shade || over.some((b) => Math.hypot(X - b[0] - cast * 0.5, Y - b[1] + cast) < b[2]) ? dim : lit;
-    });
-  }));
-}
 
 // ================================================================= studio
 /** The pale field of the aces, lit like the Knight. */

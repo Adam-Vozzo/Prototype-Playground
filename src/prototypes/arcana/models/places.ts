@@ -106,13 +106,13 @@ export const courses = (len: number, h: number, seed = 0, keep = 0.35) => (u: nu
 const part = (k: Kit, name: string, n: string, res: number, draw: (c: Clay) => void, o: NodeOpts & { back?: boolean } = {}) => k.clay(`${name}.${n}`, { parent: name, res, soft: 0.5, ...o }, draw);
 const start = (k: Kit, name: string, o: NodeOpts) => k.pivot(name, node(o));
 
-/** One leaf or petal of two flat triangles: from its foot A by its sides B and C to its tip D. It costs next to nothing, so a hedge can have a thousand. */
+/** One leaf, petal or flat plane: from its foot A by its sides B and C to its tip D. Cheap (the engine counts 12 triangles: two in front, two behind, an empty rim), so a hedge can have a thousand. */
 export function kite(c: Clay, A: V3, B: V3, C: V3, D: V3, col: number): void {
   const at = (P: V3, Q: V3, t: number): V3 => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t, P[2] + (Q[2] - P[2]) * t];
   // No thickness; only the first cell is kept, and a grid below zero asks the mesher for no more.
   c.sheet(Object.assign((u: number, v: number) => { const s = Math.min(1, u * 2); return at(at(A, B, s), at(C, D, s), Math.min(1, v * 2)); }, { grid: [-1e6, -1e6] as const }), 1e-9, (u, v) => (u < 0.5 && v < 0.5 ? col : -1));
 }
-/** A flat strip along points in the plane z: the line of a carving, two triangles a piece. `w` may change along it. */
+/** A flat strip along points in the plane z: the line of a carving, a plane a piece. `w` may change along it. */
 export function ribbon(c: Clay, p: readonly P2[], w: number | readonly number[], z: number, col: number): void {
   const W = (i: number) => (typeof w === 'number' ? w : w[Math.min(i, w.length - 1)]) / 2, loop = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1e-6;
   const side = (i: number, s: number): V3 => { const n = p.length, a = p[i > 0 ? i - 1 : loop ? n - 2 : 0], b = p[i < n - 1 ? i + 1 : loop ? 1 : n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[i][0] - ((b[1] - a[1]) / l) * W(i) * s, p[i][1] + ((b[0] - a[0]) / l) * W(i) * s, z]; };
@@ -123,7 +123,7 @@ export function turned(c: Clay, rings: readonly P2[], n: number, col: number | (
   const P = (i: number, j: number): V3 => { const a = ((i - 0.5) / n) * 6.28319; return [x + Math.sin(a) * rings[j][1], rings[j][0], z + Math.cos(a) * rings[j][1]]; };
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < n; i++) kite(c, P(i, j), P(i + 1, j), P(i, j + 1), P(i + 1, j + 1), typeof col === 'number' ? col : col(i, j));
 }
-/** A box of flat planes, 12 triangles: centre x, bottom y, centre z. Lighter top, and the same light on its upper front edge if `lip` is given. */
+/** A box of six flat planes: centre x, bottom y, centre z. Lighter top, and the same light on its upper front edge if `lip` is given. */
 export function crate(c: Clay, x: number, y: number, z: number, w: number, h: number, d: number, S: Stone, lip = 0): void {
   const X0 = x - w / 2, X1 = x + w / 2, Y1 = y + h, Z0 = z - d / 2, Z1 = z + d / 2, wall = (a: P2, b: P2) => { kite(c, [a[0], y, a[1]], [b[0], y, b[1]], [a[0], Y1 - lip, a[1]], [b[0], Y1 - lip, b[1]], S.base); if (lip) kite(c, [a[0], Y1 - lip, a[1]], [b[0], Y1 - lip, b[1]], [a[0], Y1, a[1]], [b[0], Y1, b[1]], S.top); };
   wall([X0, Z1], [X1, Z1]); wall([X1, Z1], [X1, Z0]); wall([X1, Z0], [X0, Z0]); wall([X0, Z0], [X0, Z1]);
@@ -542,6 +542,7 @@ export const castleWall = room(0xb8d8e2, 0xcfc4c2, 2, (k) => { parapet(k, 'w', {
 export const asMajor05 = room(0xcfc6c6, 0x9a8c92, 1.7, (k) => {
   for (const s of [-1, 1]) column(k, `c${s}`, { ...P, kind: 'cushion', at: [s * 54, 0, -4], cap: 140, h: 210 });
   steps(k, 's', { ...P, at: [0, 0, 76], n: 3, w: 150, landing: 90, carpet: { w: 54, color: 0xb8322e, edge: 0xf0c24a } });
+  crossedKeys(k, 'keys', { ...P, at: [0, 30, 40], rot: [-62, 0, 0] });
 });
 export const asMajor11 = room(0xf0dc58, 0xbdb0b2, 1.8, (k) => {
   for (const s of [-1, 1]) column(k, `c${s}`, { ...P, kind: 'pier', r: 9, h: 230, at: [s * 48, 0, 0] });
