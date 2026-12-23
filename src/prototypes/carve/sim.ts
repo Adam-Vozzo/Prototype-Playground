@@ -37,6 +37,8 @@ export interface State {
   safe: number;
   done: boolean; doneTime: number;
   time: number;
+  /** Speed limit for a first run, 0 for none. */
+  cap: number;
   score: number; chain: number;
   turns: number; topSpeed: number; bestAir: number; bestTrick: string; bestTrickPoints: number; falls: number;
 }
@@ -48,7 +50,7 @@ const TURN = 1.02; // radians of heading at full lean
 export const newState = (s = 6): State => ({
   x: centre(s), s, y: ground(centre(s), s), vx: 0, vs: 2, vy: 0, heading: 0, turnRate: 0, edge: 0, crouch: 0, squash: 0,
   air: false, airTime: 0, airY: 0, spin: 0, spinRate: 0, grab: 0, grabTime: 0, slip: 0, tumble: 0, safe: 0, done: false, doneTime: 0,
-  time: 0, score: 0, chain: 0, turns: 0, topSpeed: 0, bestAir: 0, bestTrick: '', bestTrickPoints: 0, falls: 0,
+  time: 0, cap: 0, score: 0, chain: 0, turns: 0, topSpeed: 0, bestAir: 0, bestTrick: '', bestTrickPoints: 0, falls: 0,
 });
 /** How far from the middle you can go before the valley turns you back. */
 const edgeOf = (s: number) => lerp(46, 11.5, biome(s).ice);
@@ -118,6 +120,7 @@ export function createSim(mountain: Mountain, regular: () => boolean) {
       along -= along * Math.abs(along) * (lerp(0.0066, 0.0042, tuck) + off * 0.010) * dt;
       if (a.done) along -= Math.sign(along) * Math.min(Math.abs(along), 6.5 * dt);
       else if (along < 5) along += 4.5 * dt;
+      if (a.cap && along > a.cap) along += (a.cap - along) * Math.min(1, dt * 4);
       a.vx = along * fx + across * fs;
       a.vs = along * fs - across * fx;
     } else {

@@ -47,6 +47,8 @@ export async function startTracker(video: HTMLVideoElement, signal: AbortSignal,
   };
   signal.addEventListener('abort', stop, { once: true });
   await new Promise<void>((resolve, reject) => {
+    // Leaving while it downloads has to end the wait too, or the button that started it spins for ever.
+    signal.addEventListener('abort', () => reject(new CameraError('tracker')), { once: true });
     worker.onerror = (e) => {
       e.preventDefault();
       stop();

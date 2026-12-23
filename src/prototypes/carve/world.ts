@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createAtmosphere } from './atmosphere';
+import { createFlags, type Flags } from './flags';
 import { createForest } from './forest';
 import { material, shared, uploadMountain } from './glsl';
 import { createIce } from './ice';
@@ -25,6 +26,7 @@ export interface World {
   readonly camera: THREE.PerspectiveCamera;
   readonly rider: Awaited<ReturnType<typeof createRider>>;
   readonly powder: ReturnType<typeof createPowder>;
+  readonly flags: Flags;
   readonly look: ReturnType<typeof createAtmosphere>['look'];
   resize(w: number, h: number, scale: number): void;
   setTier(t: number): void;
@@ -126,7 +128,8 @@ export async function createWorld(canvas: HTMLCanvasElement, assets: Assets, o: 
   const snow = createSnow(scene, o.high);
   const powder = createPowder(scene, atmosphere.air, atmosphere.depthUniform, o.calm);
   const props = createProps(scene, farScene);
-  bin.push(() => ice.dispose(), () => snow.dispose(), () => powder.dispose(), props);
+  const flags = createFlags(scene, farScene);
+  bin.push(() => ice.dispose(), () => snow.dispose(), () => powder.dispose(), props, () => flags.dispose());
   o.onProgress(0.92);
 
   const setLight = (s: number) => {
@@ -163,6 +166,7 @@ export async function createWorld(canvas: HTMLCanvasElement, assets: Assets, o: 
     camera,
     rider,
     powder,
+    flags,
     look: atmosphere.look,
     resize(w, h, scale) {
       renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);

@@ -30,6 +30,8 @@ export interface RiderPose {
   /** World velocity, for the scarf and the wind in the clothes. */
   velocity: V3;
   limp: number;
+  /** Moves the hips from where `crouch` puts them, in the rider's own space. The instructor uses this for exact shapes. */
+  hips?: V3;
 }
 
 interface Head { verts: number; tris: number; lo: number[]; hi: number[]; bones: string[]; heads: number[][]; joints: Record<string, number[]> }
@@ -334,6 +336,7 @@ export async function createRider(scene: THREE.Scene, shadowScenes: THREE.Scene[
     const c = clamp(p.crouch, -0.35, 1);
     const tip = p.tip + 0.16 + Math.max(0, c) * 0.62;
     const pelvis = rest.pelvis.clone().add(v3(-0.10 * Math.max(0, c) - 0.02, -0.33 * c, -0.02 * m));
+    if (p.hips) pelvis.add(p.hips);
     // Rotations about the chest's own axes, shared out along the spine.
     const spineRot = (k: number) => q(Y, p.twist * m * k * k).multiply(q(X, p.bend * k)).multiply(q(Z, -(tip - 0.16) * k));
     const r0 = spineRot(0.35);

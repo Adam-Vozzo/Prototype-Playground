@@ -30,6 +30,8 @@ lot lines; the bearings and heights of the landmarks on the skyline.
 fences and street furniture along
 - Darling Street, both sides, from about number 224 (Queens Place) to the Watch House and 186, with the
   crossing, the bus stop and the open reserve beside the Watch House;
+- Darling Street west of there: 201 to 215A, the London Hotel and 226 to 242 with their raised footpath, the
+  roundabout, St Andrew's Church, Gladstone Park's wall, stairs and corner, the bus stops, and 225 to 241;
 - Stephen Street from Darling to Gladstone, with the two corner houses south of it;
 - Gladstone Street from Stephen to Ann, both sides;
 - Ann Street from Darling to Gladstone, with the flats on the south-west corner;
@@ -41,9 +43,22 @@ Sizes of openings and the pattern of the ironwork are still by eye. People, numb
 temporary banners in the footage were left out on purpose.
 
 **Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else: Waite
-Avenue, Duncan and Fawcett Streets, Darling Street beyond the stretch above, Ann and
+Avenue, Duncan and Fawcett Streets, Curtis Road, Campbell, Jane, Eaton and McDonald Streets, Hoffmans Lane
+(beyond what shows from Darling Street), Darling Street beyond the stretch above, Ann and
 Stephen Streets south of Gladstone, and all the backs. Storeys there were judged from shadows and roof
 steps, then compared with Overture's machine-estimated heights, which are rough.
+
+In the west, these are guesses too: the fronts of 229 to 237, the church tower's street-side details and hall, the
+height of the figs in Gladstone Park, its benches and lamps, and building heights to about half a metre. The church
+tower is drawn as it stands in the latest aerial photograph, cut off flat; older pictures show a spire on it.
+
+## The west
+
+Everything past number 201 is a section of its own in `west/`, fetched when you come within about 110 metres, open the
+map or go up for the bird's eye view. `section.ts` says what a section is made of: tables like those in `town.ts`, plus
+`build` functions for what the tables can't say. `build` runs between frames, so it `yield`s after every few
+milliseconds of work. `street.ts` has the roads, footpaths, signs and cars; `north.ts`, `south.ts`, `church.ts` and
+`park.ts` have what stands beside them.
 
 ## Correcting a house
 
@@ -73,6 +88,7 @@ anything new that stands on the ground.
 ```bash
 node tools/darling-street/dump.mjs > town.json
 python3 tools/darling-street/bake.py town.json overture_buildings.json   # numpy, pillow, shapely
+python3 tools/darling-street/bake.py west overture_buildings.json        # west/survey.json, after the first
 ```
 
 Run it again after moving buildings or roads, since fences are clipped against them. The second

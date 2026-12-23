@@ -7,7 +7,8 @@
  * from there. Heights come from LiDAR and shadows. Fronts along Darling Street between Queens Place and
  * the Watch House, and around the block through Stephen, Gladstone and Ann Streets, were checked against
  * the owner's screen recordings of street-level imagery (a `special`, or a `dn`/`up` pattern of openings);
- * the rest are informed guesses. See tools/darling-street/README.md.
+ * the rest are informed guesses. The street west of number 201 is in `west/`, which loads as you come near it.
+ * See tools/darling-street/README.md.
  */
 export type Roof = 'gable' | 'gableF' | 'hip' | 'hipF' | 'skillion' | 'flat';
 export type Wall = 'render' | 'brick' | 'board' | 'stone';
@@ -122,7 +123,7 @@ export const HOUSES: House[] = [
   { f: [-73.8, -13.7, -80.8, -13.4], d: 20.6, s: 2, roof: 'hipF', rc: '#b3b4ae', rk: 'iron', wall: 'render', wc: '#f3f1ec', trim: '#f7f6f1', door: '#3e4448', at: '218 Darling Street', sign: 'Thai Massage', shop: '#33373c', awn: { d: 1.5, c: '#33373c', lip: '#33373c' }, up: 'HH', chim: [[0.96, 0.12]] },
   { f: [-81.4, -14, -87.8, -13.7], d: 16.4, s: 2, roof: 'gable', rc: '#ece9e6', rk: 'iron', wall: 'stone', wc: '#cbb390', trim: '#7d5f9e', door: '#8f2f3c', at: '220 Darling Street', shop: '#7d5f9e', pitch: 0.36, dorm: 1, big: true, deck: { d: 1.2, c: '#7d5f9e', railc: '#f3f1ea', roof: '#e4e2e0' }, dark: '#6b4f3f', up: 'fff' },
   { f: [-89.3, -13.6, -98.4, -13.1], d: 13, s: 2, roof: 'hip', rc: '#5f8272', rk: 'iron', wall: 'stone', wc: '#c2a183', trim: '#4b4642', door: '#3a3d3f', at: '222 Darling Street', sign: 'McGrath', shop: '#3a3d3f', deck: { d: 1.4, c: '#3a3d3f', railc: '#f3f1ea', roof: '#6a8a7c' }, dark: '#4b4642', up: 'fwwf', chim: [[0.02, 0.2]] },
-  { f: [-100.2, -12.2, -109.8, -11.7], d: 9.2, s: 2, eave: 5.6, roof: 'hip', rc: '#bd8f7c', rk: 'iron', wall: 'render', wc: '#dba980', trim: C.cream, door: '#54443c', at: '224 Darling Street', sign: 'Aroma Ki', shop: '#54443c', deck: { d: 1.5, c: '#e9e4d8', railc: '#f3f1ea', roof: '#c9a392' }, up: 'fwf', chim: [[0.72, 0.5]] },
+  { f: [-100.2, -12.2, -107.4, -11.8], d: 9.2, s: 2, eave: 5.6, roof: 'hip', rc: '#bd8f7c', rk: 'iron', wall: 'render', wc: '#dba980', trim: C.cream, door: '#54443c', at: '224 Darling Street', sign: 'Aroma Ki', shop: '#54443c', deck: { d: 1.5, c: '#e9e4d8', railc: '#f3f1ea', roof: '#c9a392' }, up: 'fwf', chim: [[0.72, 0.5]] },
   { f: [-100.6, -3, -104, -2.8], d: 5, s: 1, roof: 'gableF', rc: C.iron, rk: 'iron', wall: 'brick', wc: C.brick, plain: true },
   // ── Darling Street, south side, east of Stephen Street ───────────────────
   { f: [40.2, -15.5, 30.1, -15], d: 29.8, s: 3, eave: 8, roof: 'hipF', rc: '#b4553f', rk: 'tile', wall: 'brick', wc: '#b85c42', trim: '#ece7da', door: '#4a3630', at: '190–194 Darling Street', special: 'garages' },
@@ -330,6 +331,13 @@ export const HOUSES: House[] = [
   { f: [-87.4, 57, -86.9, 64], d: 8.6, s: 1, roof: 'gable', rc: C.brown, rk: 'iron', wall: 'board', wc: C.putty, trim: C.white, door: '#5b3a34', at: '4 Fawcett Street', chim: [[0.5, 0.5]], n: 2 },
   { f: [-87.3, 66.6, -86.8, 77.6], d: 14, s: 1, roof: 'gable', rc: C.white, rk: 'iron', wall: 'render', wc: C.white, trim: C.grey, door: '#a34b3a', at: '6 Fawcett Street', n: 3 },
   { f: [-86.7, 79.6, -86.3, 88.4], d: 16.4, s: 1, roof: 'hipF', rc: C.grey, rk: 'iron', wall: 'board', wc: C.mint, trim: C.white, door: '#4a5873', at: '8 Fawcett Street', n: 2 },
+  // 201's front on Darling Street, thin over the blocks behind; west/north.ts paints the detail on it from close up.
+  { f: [-110.1, -31.25, -103.6, -31.25], d: 0.35, s: 2, eave: 7.3, floor: 8, roof: 'flat', rc: '#55575f', rk: 'flat', wall: 'render', wc: '#6d6f7c', trim: '#2b2d32', dark: '#2b2d32', plain: true, blank: true, dn: '.v.', up: '.v.' },
+  { f: [-103.6, -31.25, -93.7, -31.25], d: 0.35, s: 2, eave: 7.3, floor: 7.4, roof: 'flat', rc: '#55575f', rk: 'flat', wall: 'render', wc: '#6d6f7c', trim: '#2b2d32', dark: '#2b2d32', plain: true, blank: true, dn: '.v..v.', up: '.pp.ww.' },
+  { f: [-124.2, -31.15, -114, -31.15], d: 0.35, s: 2, eave: 5.7, floor: 8.9, roof: 'flat', rc: '#d8d6cc', rk: 'flat', wall: 'render', wc: '#eceae6', trim: '#33353a', dark: '#33353a', plain: true, blank: true, dn: '.vv...', up: '.p.p.v.v.' },
+  { f: [-115.2, -33.6, -112, -33.6], d: 3.4, s: 2, eave: 10, floor: 7.8, roof: 'flat', rc: '#b9b3a8', rk: 'flat', wall: 'render', wc: '#b3ada2', plain: true, blank: true },
+  // The slim green shop between 224 and 226.
+  { f: [-107.5, -11.8, -110.1, -11.6], d: 9.4, s: 2, eave: 5.9, roof: 'hip', rc: '#aab3b8', rk: 'iron', wall: 'render', wc: '#8fbf8a', trim: '#dfe9d6', door: '#3d5a48', dark: '#3d5a48', at: '224A Darling Street', shop: '#3d5a48', awn: { d: 2.6, c: '#eceae4' }, par: 0.8, ped: 'arch', up: 'f', blank: true },
 ];
 
 /** Buildings whose plan isn't a rectangle. Points run clockwise seen from above. */
@@ -380,8 +388,14 @@ export const BLOCKS: Block[] = [
   // 193: the wedge at the corner of Queens Place.
   { p: [[-69.8, -31.4], [-74.5, -34.7], [-68, -41.6], [-66.6, -41.4], [-66.6, -31.5]], h: 6.6, wall: 'render', wc: '#6d7278', rc: C.charcoal, trim: '#3a3f45', storeys: 2, at: '193 Darling Street', shopEdges: [0, 4], shop: '#2f3338' },
   // 201: the flatiron with shops below and apartments above.
-  { p: [[-128, -31], [-128, -48], [-112, -53.6], [-91.8, -34], [-93.6, -31.2]], h: 9.6, wall: 'render', wc: '#777987', rc: '#d8d6cc', trim: '#55575f', storeys: 3, at: '201 Darling Street', decks: [[4, 0.76, 0.99, '#3b3c42']], shopEdges: [4, 3], signs: [[4, 0.8, 'LJ Hooker']] },
-  { p: [[-93.4, -28.6], [-93.4, -31.4], [-128, -31.2], [-128, -28.2]], h: 0.3, y: 3.1, wall: 'render', wc: C.charcoal, rc: C.charcoal, awning: true, shopEdges: [1] },
+  { p: [[-110.1, -31.6], [-110.1, -36.5], [-121.6, -36.5], [-119.7, -41], [-112.3, -48.4], [-112, -53.6], [-91.8, -34], [-93.6, -31.6]], h: 8.1, wall: 'render', wc: '#6d6f7c', rc: '#d8d6cc', trim: '#55575f', storeys: 2, at: '201 Darling Street', decks: [[6, 0.03, 0.97, '#3b3c42']], shopEdges: [6, 7], fronts: { 6: [[0, 1, '#2b2d32']], 7: [] } },
+  // Up the hill, past a pierced metal screen, the white half of it; and the flat on the roof.
+  { p: [[-124.1, -31.5], [-121.2, -37.6], [-114, -37.6], [-114, -31.5]], h: 5.5, wall: 'render', wc: '#eceae6', rc: '#d8d6cc', trim: '#dcdad4', storeys: 2, at: '201 Darling Street', shopEdges: [3], fronts: { 3: [] } },
+  { p: [[-122, -36.3], [-120.4, -41.3], [-112.2, -48.2], [-104.2, -40.3], [-104.2, -36], [-108.3, -36], [-108.6, -37.7], [-113.8, -39.6], [-115.6, -34.6]], h: 8.2, wall: 'render', wc: '#8b8d96', rc: '#efeee8', trim: '#6a6c74', storeys: 3 },
+  // Two awnings stepping down the hill, and the white building's own.
+  { p: [[-109, -28.4], [-109, -31.3], [-103.7, -31.3], [-103.7, -28.4]], h: 0.34, y: 4.45, wall: 'render', wc: '#3b3d44', rc: '#4a4c54', awning: true, shopEdges: [1] },
+  { p: [[-103.1, -28.4], [-103.1, -31.3], [-94.3, -31.3], [-94.3, -28.4]], h: 0.34, y: 4.05, wall: 'render', wc: '#3b3d44', rc: '#4a4c54', awning: true, shopEdges: [1] },
+  { p: [[-123.4, -28.7], [-123.4, -31.2], [-113.9, -31.2], [-113.9, -28.7]], h: 0.3, y: 2.75, wall: 'render', wc: '#33353a', rc: '#44464c', awning: true, shopEdges: [1] },
 ];
 
 /** Carriageways, kerb to kerb. */
@@ -601,7 +615,7 @@ export const ARROWS: [number, number, number][] = [[45.9, -61.9, -0.78], [91.2, 
 
 export interface Place { name: string; note: string; x: number; z: number; look: [number, number] }
 export const PLACES: Place[] = [
-  { name: '200 Darling Street', note: 'Where the map is centred', x: 0.4, z: -26.4, look: [-0.4, -13] },
+  { name: '200 Darling Street', note: 'Where the walk begins', x: 0.4, z: -26.4, look: [-0.4, -13] },
   { name: 'Ciao Thyme corner', note: 'Darling and Ann Streets', x: -45.6, z: -22.8, look: [-37, -14] },
   { name: 'The Watch House', note: 'Sandstone lock-up, 1854', x: 57.6, z: -29.4, look: [54.4, -39] },
   { name: 'Stephen Street planes', note: 'A tunnel of leaves', x: 22.4, z: 72, look: [22, 20] },
@@ -611,3 +625,9 @@ export const PLACES: Place[] = [
 ];
 
 export const RADIUS = 102;
+
+/** Street names on the map: text, x, z, angle. */
+export const NAMES: [string, number, number, number][] = [
+  ['Darling St', -24, -24.4, -0.04], ['Ann St', -43.6, 66, Math.PI / 2], ['Stephen St', 23.6, 48, Math.PI / 2], ['Gladstone St', 60, 22.4, -0.04],
+  ['Colgate Ave', 50, -69, 0.79], ['Waterview St', -52, -77, -0.8],
+];
