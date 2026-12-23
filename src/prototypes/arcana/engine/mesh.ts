@@ -66,11 +66,11 @@ function blur(a: Float32Array, nx: number, ny: number, nz: number, r: number): F
  * soft: how far around each point the surface direction is read, in cells. 0.5 keeps every edge, 2 rounds light over small bumps.
  */
 export function meshGrid(g: Grid, soft = 1, back = true): SurfaceMesh {
-  const { nx, ny, nz, col, flag, dist } = g, pen = new Pen(), S = [1, nx, nx * ny];
+  const { nx, ny, nz, col, flag, busy, dist } = g, pen = new Pen(), S = [1, nx, nx * ny], KX = Math.ceil(nx / 4), KY = Math.ceil(ny / 4), blockOf = (x: number, y: number, z: number) => busy[((z >> 2) * KY + (y >> 2)) * KX + (x >> 2)];
   if (dist.length) {
     // Occlusion: how full the neighbourhood is, on a half-size copy.
     const hx = (nx >> 1) + 5, hy = (ny >> 1) + 5, hz = (nz >> 1) + 5, occ = new Float32Array(hx * hy * hz);
-    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0, i = (z * ny + y) * nx; x < nx; x++, i++) if (dist[i] <= 0) occ[(((z >> 1) + 2) * hy + (y >> 1) + 2) * hx + (x >> 1) + 2] += 0.125;
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0, i = (z * ny + y) * nx; x < nx; x++, i++) if (!(x & 3) && !blockOf(x, y, z)) { x += 3; i += 3; } else if (dist[i] <= 0) occ[(((z >> 1) + 2) * hy + (y >> 1) + 2) * hx + (x >> 1) + 2] += 0.125;
     blur(occ, hx, hy, hz, 2);
     const at = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz ? 2 : dist[(z * ny + y) * nx + x]);
     const D = (x: number, y: number, z: number) => {
@@ -104,6 +104,7 @@ export function meshGrid(g: Grid, soft = 1, back = true): SurfaceMesh {
     };
     const c = [0, 0, 0], q = [0, 0, 0];
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      if (!(x & 3) && blockOf(x, y, z) !== 1) { x += 3; continue; }
       const i = (z * ny + y) * nx + x;
       if (!(dist[i] <= 0) || !col[i]) continue;
       const rgb = col[i] - 1, fl = flag[i], tk = rgb * 256 + fl;
