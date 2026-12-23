@@ -446,7 +446,7 @@ export function person(k: Kit, n: string, pose: Pose, o: NodeOpts & { seated?: b
   k.clay(`${n}.body.s`, { ...base, res: (o.top ? 2.3 : 1.7) * size, soft: she ? 1.6 : 0.8, parent: `${n}.body` }, (c) => {
     const T = o.top, p: Paint = T ? T.paint ?? T.color : skin, w = she ? 0.9 : 1, e = T ? 1 : 0.92;
     c.plate([[-6, 9.4 * e, 7.4 * e], [2, (she ? 6.8 : 8.0) * e, 6.2 * e], [9, (she ? 7.2 : 8.8) * e, 6.6 * e], [19, 10.9 * w * e, 7.6 * e, 0, 0.6], [27, 11.2 * w * e, 6.4 * e, 0, -0.2], [31.4, 8 * w, 5.4, 0, -0.6], [34, 4.0, 4.2, 0, -0.6]], p, { n: 10, turn: 18 });
-    if (she) c.soft(2, () => c.mirror(() => c.at([4.1, 18.6, 5.6], [16, 10, 0], () => c.plate([[-4.4, 2.6, 2.4], [-1.2, 4.2, 4.0], [4.6, 2.2, 1.4]], p, { n: 8 }))));
+    if (she) c.soft(2, () => c.mirror(() => c.at([4.1, 18.6, 5.6], [16, 10, 0], () => c.plate([T ? [-10, 2.4, 0.6] : [-4.4, 2.6, 2.4], [-1.2, 4.2, 4.0], [4.6, 2.2, 1.4]], p, { n: 8 }))));
     c.plate([[28, 3.6 * w, 3.7, 0, -0.8], [38, 3.1 * w, 3.3, 0, -0.4]], T?.neck === 'high' ? T.color : skin, { n: 8 });
     c.tint(() => {
       if (T && T.neck !== 'high' && T.neck !== 'none') { const deep = T.neck === 'v' ? 12 : 5, f = poly([[-6.4, 36], [6.4, 36], [T.neck === 'v' ? 3.4 : 5.4, 30.5], [0, 33 - deep], [T.neck === 'v' ? -3.4 : -5.4, 30.5]]); if (T.trim !== undefined) c.shape([-9, 18, 0, 9, 38, 12], (x, y) => f(x, y) - 1.6, T.trim); c.shape([-7, 18, 0, 7, 38, 12], (x, y) => f(x, y), skin); }

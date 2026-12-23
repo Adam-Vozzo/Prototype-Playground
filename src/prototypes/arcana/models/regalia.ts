@@ -404,12 +404,12 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
     let near = 1e9; body = a = b = 1e9; who = -1; joint = 0;
     for (let i = 0; i < palm.length; i++) if (near0[i](x, y, z) < body + 11) body = melt(body, boneAt(palm[i], x, y, z), 11);
     groups.forEach((f, i) => {
-      if (near1[i](x, y, z) > Math.min(a, body) + 7) return;
+      if (near1[i](x, y, z) > Math.min(a, body) + 12) return;
       let d = 1e9, j = 0, min = 1e9;
       f.forEach((m, n) => { const e = boneAt(m, x, y, z); if (n === 0) near = Math.min(near, e); if (e < min) { min = e; j = n; } d = melt(d, e, 3); });
       if (d < a) { b = a; a = d; who = i; joint = j; } else b = Math.min(b, d);
     });
-    last = Math.min(melt(body, near, 6), a);
+    last = Math.min(melt(body, near, pose === 'palm' ? 12 : 6), a);
     return last;
   };
   /** What is drawn here: 0 nothing, 1 a line, 2 a nail. */
@@ -417,13 +417,15 @@ function handForm(pose: HandPose, thumb: 'up' | 'over', ink: number) {
     probe(x, y, z);
     const p: V3 = [x, y, z];
     let mark = 0;
-    const free = pose !== 'palm' || y > 64;
-    if (free && a < 1.2 && b - a < (pose === 'palm' ? 1.9 : 1.3) * ink) mark = 1;
-    if (free && a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
+    const flat = pose === 'palm';
+    if (!flat && a < 1.2 && b - a < 1.3 * ink) mark = 1;
+    if (!flat && a < 1.2 && joint > 0 && Math.abs(body - a) < 0.9 * ink) mark = 1;
     // The line of life, from under the forefinger round the ball of the thumb.
     if (pose === 'grip' && a > 3 && z > 2 && x < 24 && y < 46 && Math.abs(Math.hypot(x - 27, y - 14) - 27) < 0.6 * ink && y > 10) mark = 1;
     // Smith's few strokes on the back of the fist: between the knuckles, along the thumb, one crease at the wrist.
     if (thumb === 'over' && z < 2 && a > 1.5 && BACK.some(([x0, y0, x1, y1]) => { const ex = x1 - x0, ey = y1 - y0, t = ((x - x0) * ex + (y - y0) * ey) / (ex * ex + ey * ey); return t > 0 && t < 1 && Math.hypot(x - x0 - ex * t, y - y0 - ey * t) < (0.35 + 0.55 * t) * ink; })) mark = 1;
+    // An open hand is seen edge-on, finger behind finger: each is parted from the one behind it by a line along its far edge.
+    if (flat && who > 0 && who < 4 && a < body) { const m = groups[who][joint], q = add(p, m.o, -1), X = dot(q, m.x) / m.w0; if (X > 0.12 && X < 0.8 && dot(q, m.z) > 0 && (joint < 2 || dot(q, m.y) < m.l * 0.5)) mark = 1; }
     if (who >= 0 && a < body) {
       const f = groups[who], m = f[f.length - 1], q = add(p, m.o, -1), X = Math.abs(dot(q, m.x)), Y = dot(q, m.y), Z = dot(q, m.z), w = m.w1 * 0.86;
       // One crease on the back of the knuckle.

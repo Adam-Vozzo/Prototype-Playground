@@ -494,7 +494,7 @@ export function waterLily(k: Kit, name: string, o: PlantOpts & { n?: number; flo
   return name;
 }
 /** Small flowers and blades strewn over ground: `n` of each kind in a rect [x0, z0, x1, z1] on `ground`. One mesh, a few triangles each. */
-export function meadow(k: Kit, name: string, o: PlantOpts & { rect?: readonly [number, number, number, number]; n?: number; blades?: number; colors?: readonly number[]; size?: number; ground?: (x: number, z: number) => number; /** Where nothing grows. */ keep?: (x: number, z: number) => boolean } = {}): string {
+export function meadow(k: Kit, name: string, o: PlantOpts & { rect?: readonly [number, number, number, number]; n?: number; blades?: number; colors?: readonly number[]; size?: number; ground?: (x: number, z: number) => number; /** Where they may grow. */ keep?: (x: number, z: number) => boolean } = {}): string {
   const { seed = 1, rect: [x0, z0, x1, z1] = [-100, -60, 100, 40], n = 30, blades = 30, colors = [0xfffaf0, 0xf4c83e, 0xdc3a32], size = 3, ground: g = () => 0, keep = () => true, greens: G = GREENS.leaf, wind = 1, res = 1 } = o, R = (i: number, q: number) => hash(i, q, seed);
   return k.clay(name, { ...split(o), group: o.group ?? name, res, turn: -0.3, shadow: false, ink: false, ...(wind ? { wave: { from: [0, 0, 0], along: [(x1 - x0) * 2, size * 2, 0], amp: [size * 0.22 * wind, 0, 0], cycles: 2, waves: 4 } } : {}) }, (c) => {
     for (let i = 0; i < n + blades; i++) {
