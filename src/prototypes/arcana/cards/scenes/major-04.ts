@@ -1,6 +1,7 @@
 /**
- * IV The Emperor. He has sat here so long that he is part of the stone. Only the eyes travel, along the edge of his land and
- * back; then the fist shifts its grip, the sceptre comes down on the rock, and dust runs from the horns of the rams.
+ * IV The Emperor. He has sat here so long that he is part of the stone. The hot wind of his desert leans on him, tears at beard
+ * and mantle and pushes the sceptre over; it comes back harder; he does not give way. Then the fist lifts the sceptre and brings
+ * it down on the rock, and the wind is gone: dust runs from the horns of the rams and light climbs his armour up to the crown.
  * Kept from Smith's card: four rams' heads on a grey throne, the closed crown with its round stones, a white beard to the
  * breast, ankh and golden orb, armour from the elbow and from the knee, a dark mantle wound over a red robe with the ram's
  * sign on his left shoulder, and behind him bare mountains, yellow on one side and orange on the other, with one thin river.
@@ -14,7 +15,7 @@ import { kite } from '../../models/places';
 import { emperorThrone } from '../../models/thrones';
 import { orb, sceptre } from '../../models/trappings';
 
-const LOOP = 12, DRAWINGS = 96, H = 341, FLOOR = 33;
+const LOOP = 10, DRAWINGS = 80, H = 341, FLOOR = 33;
 const at = (x: number, y: number, z: number): V3 => onCard(x, y, z, H);
 const RED = 0xd83a2c, FOLD = 0xa42626, DEEP = 0x7c1c2a, MANTLE = 0x8c2632, SHADOW = 0x611a2a, NIGHT = 0x2a1624, STEEL = 0x9fc6d8, DARK = 0x2b2f42, WHITE = 0xf3efea, SAND = 0xf6d79a;
 
@@ -25,6 +26,13 @@ const PALM: V3 = at(70, 160, 16);
 /** `up` lifts the fist off the stone. */
 const grip = (p: Pose, up: number): Pose => reach(p, PLACE, 'handR', at(-75, 160 + up, 26), { grip: [-0.04, 1, 0], bend: [-0.4, -1, -0.5] });
 const POSE = grip(offer(SIT, PLACE, 'handL', PALM, { fingers: [-0.45, 0.35, 1], palm: [0, 1, -0.3], bend: [0.7, -1, -0.4] }), 0);
+
+/**
+ * What the wind does to cloth and beard, drawing by drawing: how hard it blows, and where the ripple is. First the printed card,
+ * then half a gust, then two drawings of a full one that take turns.
+ */
+type Blow = readonly [force: number, ripple: number];
+const CALM: Blow = [0, 0], BLOWS: readonly Blow[] = [CALM, [0.5, 0.15], [1, 0], [1, 0.5]], ripple = (q: number) => Math.sin(q * 6.2832);
 
 const mix3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const along = (P: readonly V3[], w: number): V3 => { const i = Math.max(0, Math.min(P.length - 2, Math.floor(w))); return mix3(P[i], P[i + 1], w - i); };
@@ -46,12 +54,14 @@ const WIND: readonly (readonly [number, readonly V3[]])[] = [
 const ENDS = [0.1, 0.3, 0.42, 0.62, 0.82, 1], ROWS = [0, 0.05, 0.1, ...ENDS.slice(1).flatMap((b, i) => [0.4, 0.8, 1].map((p) => ENDS[i] + (b - ENDS[i]) * p))];
 /** Which fold s lies in, and how far down it. */
 const foldAt = (s: number): [number, number] => { let i = 0; while (i < ENDS.length - 2 && ENDS[i + 1] < s) i++; return [i, (s - ENDS[i]) / (ENDS[i + 1] - ENDS[i])]; };
-const mantle = (e: number, s: number, full = 1): V3 => {
+const mantle = (e: number, s: number, full = 1, [b, f0]: Blow = CALM): V3 => {
   let i = 1; while (i < WIND.length - 1 && WIND[i][0] < s) i++;
   const t = (s - WIND[i - 1][0]) / (WIND[i][0] - WIND[i - 1][0]), w = e * 4, q = Math.min(3, Math.floor(w)), P = (j: number) => mix3(WIND[i - 1][1][j], WIND[i][1][j], t), [f, down] = foldAt(s), d = s < 0.1 ? 0 : swell(down) * [1.6, 1.1, 1.8, 1.7, 1.2][f] * Math.min(1, e * 5, (1 - e) * 5) * full;
   // A curve through the points, not a chain of straight pieces.
   const p0 = P(Math.max(0, q - 1)), p1 = P(q), p2 = P(q + 1), p3 = P(Math.min(4, q + 2)), u = w - q, c = (a: 0 | 1 | 2) => 0.5 * (2 * p1[a] + (p2[a] - p0[a]) * u + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * u * u + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * u * u * u);
-  return [c(0), c(1) - 0.4 * d, c(2) + d];
+  // Pressed to his breast on the side the wind comes from, off his arm and flapping on the other. The collar holds.
+  const g = b * s ** 1.2, lee = e ** 3, r = ripple(e * 1.4 + s * 0.3 - f0);
+  return [c(0) + g * (1.4 + 6 * lee + 1.2 * lee * r), c(1) - 0.4 * d + g * (3.4 * lee + (0.5 + 1.8 * e * e) * r), c(2) + d + g * (1.5 * r - 0.8 * (1 - e) + 1.5 * lee)];
 };
 const mantleRow = (v: number) => { const w = v * (ROWS.length - 1), i = Math.min(ROWS.length - 2, Math.floor(w)); return ROWS[i] + (ROWS[i + 1] - ROWS[i]) * (w - i); };
 /** The ram's sign: a long face between two curled horns. */
@@ -92,10 +102,12 @@ function emperor(k: Kit): void {
   crown(k, 'crown', { kind: 'emperor', parent: 'p.skull', grow: 1.12, y: 13.4 });
   // A beard of long locks, down over the mantle to the breast: five of them, each hanging over the next.
   k.pivot('chin', { parent: 'p.skull', at: [0, 1.4, 5] });
-  k.clay('beard', { parent: 'chin', group: 'beard', res: 2.2, soft: 0.4, turn: 0.2 }, (c) => {
-    c.plate([[-22, 1.6, 0.8, 0, 11.6], [-14, 3.6, 1.8, 0, 9.6], [-7, 5, 2.4, 0, 5.6], [-1, 5.6, 3.2, 0, 1], [1.8, 5.2, 2.6, 0, -1.2]], WHITE, { n: 9 });
-    for (const [x, w, y] of LOCKS) c.tube([[x * 1.05, 0.6, 2.6 - Math.abs(x) * 0.3], [x * 1.2, y * 0.42, 7.4 - Math.abs(x) * 0.3], [x * 0.86, y * 0.8, 11.4 - Math.abs(x) * 0.3], [x * 0.5, y, 13 - Math.abs(x) * 0.3]], [w * 0.8, w * 1.2, w, 0.3], WHITE);
-    c.tint(() => { for (const [x, a, b] of [[-3.5, -3, -15], [-1.3, -5, -21], [1.3, -3, -19], [3.7, -4, -14]]) c.tube([[x, a, 5], [x * 1.1, (a + b) / 2, 10.4], [x * 0.7, b, 13]], [0.3, 0.8, 0.3], 0xb3a8bc); });
+  for (const [i, [b, f]] of BLOWS.entries()) k.clay(`beard${i}`, { parent: 'chin', group: 'beard', res: 2.2, soft: 0.4, turn: 0.2 }, (c) => {
+    // The wind lays it over to one side, more and more toward its tip.
+    const lay = ([x, y, z]: V3): V3 => { const q = Math.max(0, -y) / 27; return [x + b * (11 * q ** 1.6 + 2 * q * ripple(0.9 * q - f)), y + b * 4 * q * q, z - b * 1.5 * q]; };
+    c.plate(([[-22, 1.6, 0.8, 0, 11.6], [-14, 3.6, 1.8, 0, 9.6], [-7, 5, 2.4, 0, 5.6], [-1, 5.6, 3.2, 0, 1], [1.8, 5.2, 2.6, 0, -1.2]] as const).map(([y, w, d, x, z]) => { const p = lay([x, y, z]); return [p[1], w, d, p[0], p[2]]; }), WHITE, { n: 9 });
+    for (const [x, w, y] of LOCKS) c.tube(([[x * 1.05, 0.6, 2.6 - Math.abs(x) * 0.3], [x * 1.2, y * 0.42, 7.4 - Math.abs(x) * 0.3], [x * 0.86, y * 0.8, 11.4 - Math.abs(x) * 0.3], [x * 0.5, y, 13 - Math.abs(x) * 0.3]] as V3[]).map(lay), [w * 0.8, w * 1.2, w, 0.3], WHITE);
+    c.tint(() => { for (const [x, a, e] of [[-3.5, -3, -15], [-1.3, -5, -21], [1.3, -3, -19], [3.7, -4, -14]]) c.tube(([[x, a, 5], [x * 1.1, (a + e) / 2, 10.4], [x * 0.7, e, 13]] as V3[]).map(lay), [0.3, 0.8, 0.3], 0xb3a8bc); });
   });
   for (const s of ['L', 'R']) { k.clay(`greave${s}`, { parent: `p.shin${s}`, group: `leg${s}`, res: 1.8, soft: 0.5 }, (c) => greave(c, s === 'L')); k.clay(`shoe${s}`, { parent: `p.foot${s}`, group: `leg${s}`, res: 2, soft: 0.5 }, sabaton); }
   // Vambraces, with a flared cuff, and a cop on the right elbow.
@@ -116,8 +128,10 @@ function emperor(k: Kit): void {
   k.clay('fingers', { parent: 'p.handR', group: 'armR', res: 3, soft: 0.5 }, (c) => { for (const z of [-2.7, -0.9, 0.9, 2.6]) c.tube([[-1.6, -6.4, z], [0.8, -7, z], [2.9, -5.6, z], [2.9, -3.6, z]], [0.95, 1, 1, 0.8], 0xe8a878); c.tint(() => { for (const z of [-1.8, 0, 1.75]) c.box(1.4, -5, z, 4.4, 6, 0.44, 0, 0x9a5a44); }); });
   // The skirt of it behind his legs, down from the seat in one long curve.
   k.clay('train', { group: 'train', res: 0.7, turn: 0.3 }, (c) => c.sheet(facet((u, v) => { const e = u * 2 - 1, i = Math.round(u * 14), m = i & 1 ? 1 : -1, top = 118, low = 60 + 40 * Math.abs(e) ** 2.4; return [5 + e * 50, top + (low - top) * v, 23 + 4 * v * (1 - e * e) + m * 1.5 * v]; }, 14, 3), 1.4, (_u, v, side) => (side > 0 ? DEEP : v > 0.93 ? RED : FOLD)));
+  for (const [i, blow] of BLOWS.entries()) {
+  k.pivot(`cape${i}`, { parent: 'p.body' }); const cape = { parent: `cape${i}`, group: 'mantle' };
   // The mantle: front in heavy swags, back in one fall.
-  k.clay('mantle', { parent: 'p.body', group: 'mantle', res: 1.6, turn: 0.1 }, (c) => c.sheet(facet((u, v) => mantle(u, mantleRow(v)), 20, ROWS.length - 1), 1.3, (u, v, side) => {
+  k.clay(`mantle${i}`, { ...cape, res: 1.6, turn: 0.1 }, (c) => c.sheet(facet((u, v) => mantle(u, mantleRow(v), 1, blow), 20, ROWS.length - 1), 1.3, (u, v, side) => {
     const s = mantleRow(v), [f, p] = foldAt(s), a = Math.abs(u * 2 - 1 - 0.14 * Math.sin(f * 2.3));
     if (side > 0) return NIGHT;
     // Its border: a broad dark band between two lines.
@@ -125,10 +139,11 @@ function emperor(k: Kit): void {
     return f > 0 && s > 0.1 && p < 0.44 * (1 - a ** 3) ? SHADOW : f < 4 && p > 0.93 && a < 0.8 ? SHADOW : MANTLE;
   }));
   // The sign on his left shoulder, on a finer piece of the same surface.
-  k.clay('sign', { parent: 'p.body', group: 'mantle', res: 3.2, turn: 0.1, shadow: false }, (c) => c.sheet((u, v) => { const p = mantle(0.56 + 0.42 * u, 0.08 + 0.5 * v, 0.4); return [p[0] + 0.3, p[1] + 0.3, p[2] + 1.5]; }, 0.5, (u, v) => { const [x, y] = mantle(0.56 + 0.42 * u, 0.08 + 0.5 * v, 0), X = x - 14.4, Y = y - 25.6, r = Math.hypot(X, Y); return r > 7.8 ? -1 : r > 7 || (r > 5.9 && r < 6.4) ? MANTLE : sign(X * 1.04, Y * 1.04) ? 0xe84a34 : NIGHT; }));
-  k.clay('back', { parent: 'p.body', group: 'mantle', res: 0.8, turn: 0.3 }, (c) => c.sheet(facet((u, v) => {
-    const A = mantle(0, 0.05 + 0.95 * v), B = mantle(1, 0.05 + 0.95 * v), i = Math.round(u * 16), q = Math.sin(u * Math.PI), m = (i & 1 ? 1 : -1) * 0.9 * v; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u - q * v * 5, A[2] + (B[2] - A[2]) * u - q * (7 + 6 * Math.min(1, v * 2)) + m];
+  k.clay(`sign${i}`, { ...cape, res: 3.2, turn: 0.1, shadow: false }, (c) => c.sheet((u, v) => { const p = mantle(0.56 + 0.42 * u, 0.08 + 0.5 * v, 0.4, blow); return [p[0] + 0.3, p[1] + 0.3, p[2] + 1.5]; }, 0.5, (u, v) => { const [x, y] = mantle(0.56 + 0.42 * u, 0.08 + 0.5 * v, 0), X = x - 14.4, Y = y - 25.6, r = Math.hypot(X, Y); return r > 7.8 ? -1 : r > 7 || (r > 5.9 && r < 6.4) ? MANTLE : sign(X * 1.04, Y * 1.04) ? 0xe84a34 : NIGHT; }));
+  k.clay(`back${i}`, { ...cape, res: 0.8, turn: 0.3 }, (c) => c.sheet(facet((u, v) => {
+    const A = mantle(0, 0.05 + 0.95 * v, 1, blow), B = mantle(1, 0.05 + 0.95 * v, 1, blow), n = Math.round(u * 16), q = Math.sin(u * Math.PI), m = (n & 1 ? 1 : -1) * 0.9 * v; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u - q * v * 5, A[2] + (B[2] - A[2]) * u - q * (7 + 6 * Math.min(1, v * 2)) + m];
   }, 16, 4), 1.3, (_u, _v, side) => (side > 0 ? MANTLE : NIGHT)));
+  }
   k.pivot('hold', { ...level('p', POSE, PLACE, 'handR', [0, -4.6, 0], [0, 0, 2.4]) });
   sceptre(k, 'sceptre', { parent: 'hold', kind: 'ankh', scale: 0.88, group: 'sceptre', res: 3 });
   k.pivot('palm', { ...level('p', POSE, PLACE, 'handL', [1.4, -4.4, 0.4]) });
@@ -156,6 +171,17 @@ const ground = (_x: number, z: number) => 20 - 17 * ease(Math.max(0, Math.min(1,
 const STREAKS = [[-330, 545, 330], [300, 640, 400], [-90, 760, 300], [430, 880, 380], [-520, 980, 420], [60, 1110, 360]] as const;
 /** Front faces of the throne: arms, back, step. */
 const PIT = [34.3, -57, 41.4];
+/** Sand on the wind, in swarms: behind the throne at every height, before it only low over the step and his feet. */
+const SWARMS = 20, NEAR = 7, CHIPS = 9, lane = (i: number): V3 => (i < NEAR ? [0, 36 + 11 * ((i * 3) % NEAR), 60 + 5 * i] : [0, 64 + 250 * ((((i - NEAR) * 5) % (SWARMS - NEAR)) / (SWARMS - NEAR)), -95 - 40 * hash(i, 53)]);
+/** When the swarms set out in each of the two gusts, and how long one takes to cross. */
+const GUSTS = [[0.045, 0.16], [0.375, 0.21]] as const, CROSS = 0.1;
+/**
+ * The light on his armour: a streak that climbs one shin, then the other, then both forearms. For each plate its shape as
+ * `greave` and the vambrace have it, the joint it sits on, where on it the streak stands, and from which drawing after the blow.
+ */
+const PALE = 0xdcebf4, GREAVE = { rings: [[-28, 2.9, 3.2, 0], [-21, 3.5, 3.9, 0], [-9, 4.9, 5.5, -0.4], [-2, 4.6, 5, 0]], n: 8, turn: 30 }, BRACE = { rings: [[-16.4, 3.1, 3.4, 0], [-9, 3.9, 4.2, 0], [0.6, 4.5, 4.7, 0]], n: 7, turn: 0 };
+const GLINTS = [{ on: 'shinR', plate: GREAVE, ys: [-25.4, -23.4, -21.4], from: 2 }, { on: 'shinL', plate: GREAVE, ys: [-24, -19.8, -15.6, -11.4, -7.4], from: 5 }, { on: 'foreR', plate: BRACE, ys: [-11, -6], from: 11 }, { on: 'foreL', plate: BRACE, ys: [-11, -6], from: 12 }] as const;
+const KNEE = 10, CROWN = 13;
 const GRAINS = 20, PUFFS = 4, HORNS: readonly V3[] = [[-72, 268, -56], [78, 268, -56], [-88, 124, 34], [94, 124, 34]];
 
 export default defineScene({
@@ -189,25 +215,58 @@ export default defineScene({
     emperor(k);
 
     // Dust from the horns when the sceptre comes down, and the dust that is always in this wind.
-    for (let i = 0; i < HORNS.length * GRAINS; i++) k.clay(`grain${i}`, { group: 'dust', ink: false, shadow: false, res: 2 }, (c) => c.glow(3, () => { const l = 1.4 + 2.6 * hash(i, 5), w = 0.7 + 0.8 * hash(i, 6); kite(c, [-w, -l, 0], [w, -l, 0], [w * 0.6, l, 0], [-w * 0.6, l, 0], i % 3 ? SAND : 0xfff0c8); }));
+    for (let i = 0; i < HORNS.length * GRAINS; i++) k.clay(`grain${i}`, { group: 'dust', ink: false, shadow: false, res: 2 }, (c) => c.glow(3, () => { const l = 2.4 + 3.6 * hash(i, 5), w = 1.2 + 1 * hash(i, 6); kite(c, [-w, -l, 0], [w, -l, 0], [w * 0.6, l, 0], [-w * 0.6, l, 0], i % 3 ? SAND : 0xfff0c8); }));
     for (let i = 0; i < HORNS.length * PUFFS; i++) k.clay(`puff${i}`, { group: 'dust', ink: false, shadow: false, res: 1 }, (c) => c.glow(2.4, () => { const w = 6 + 4 * hash(i, 7), col = i & 1 ? SAND : 0xf9dfac; kite(c, [-w, 0, 0], [w, 0, 0], [w * 0.7, 3.4, 0], [-w * 0.6, 4.2, 0], col); kite(c, [-w * 0.5, 4, 0.1], [w * 0.6, 3.2, 0.1], [w * 0.3, 6, 0.1], [-w * 0.2, 6.6, 0.1], col); }));
     // High streaks of dust, one thin layer over another.
     for (const [i, [x, y, w]] of STREAKS.entries()) k.clay(`streak${i}`, { at: [x, y, -1100 - i * 6], ink: false, shadow: false, res: 0.1, back: false }, (c) => c.glow(4, () => { kite(c, [-w, 0, 0], [w * 0.2, -13, 0], [-w * 0.3, 15, 0], [w, 4, 0], 0xe8683a); kite(c, [-w * 0.3, 16, 1], [w * 0.7, 12, 1], [w * 0.1, 27, 1], [w * 1.25, 24, 1], 0xe25a34); }));
     k.particles({ count: 90, colors: [0xffe2a0, 0xf8c878], center: [0, 120, 0], box: [520, 300, 420], velocity: [34, -3, 0], sway: 8, size: 1, glow: 0.4 });
-    const g = 2.6; for (const s of ['L', 'R']) k.clay(`flash${s}`, { parent: `p.shin${s}`, group: `flash${s}`, ink: false, shadow: false, res: 3 }, (c) => c.glow(7, () => kite(c, [-g, -1.6, 5.7], [g, 0.2, 5.7], [g, 1.5, 5.7], [-g, -0.3, 5.7], 0xffffff)));
+    // One swarm: a few long strands that thin out at both ends, and grit flying with them.
+    for (let i = 0; i < SWARMS; i++) k.clay(`swarm${i}`, { ink: false, shadow: false, res: 1, back: false }, (c) => c.glow(2.6, () => {
+      for (let j = 0; j < 5; j++) { const l = 22 + 34 * hash(i, j, 41), w = 0.8 + 0.8 * hash(i, j, 42), x = (j - 2) * 34 + 30 * (hash(i, j, 43) - 0.5), y = 26 * (((j * 2) % 5) / 4 - 0.5) + 5 * hash(i, j, 44), b = 3 * (hash(i, j, 45) - 0.5), col = j % 2 ? SAND : 0xffefc4; kite(c, [x - l, y - b, 0], [x, y - w, 0], [x - l, y - b + 0.3, 0], [x + 6, y + w, 0], col); kite(c, [x, y - w, 0], [x + l, y + b, 0], [x + 6, y + w, 0], [x + l, y + b + 0.3, 0], col); }
+      for (let j = 0; j < 16; j++) { const x = 210 * (hash(i, j, 46) - 0.5), y = 40 * (hash(i, j, 47) - 0.5), w = 1 + 2.2 * hash(i, j, 48), h = 0.7 + 0.5 * hash(i, j, 49); kite(c, [x - w, y - h, 0], [x + w, y - h * 0.6, 0], [x - w, y + h * 0.6, 0], [x + w, y + h, 0], j % 3 ? SAND : 0xffefc4); }
+    }));
+    for (let i = 0; i < CHIPS; i++) k.clay(`chip${i}`, { group: 'dust', ink: false, shadow: false, res: 1 }, (c) => c.glow(3, () => { const w = 1.6 + 1.2 * hash(i, 46); kite(c, [-w, -w, 0], [w, -w * 0.7, 0], [-w * 0.8, w * 0.8, 0], [w, w, 0], i % 2 ? SAND : 0xfff0c8); }));
+    // One narrow streak, slanting, white only at its heart, and a hair of light behind it. They lie on the plate, on the side we see, and end before its edges.
+    for (const { on, plate: { rings, n, turn }, ys } of GLINTS) for (const [i, y0] of ys.entries()) k.clay(`glint.${on}${i}`, { parent: `p.${on}`, group: 'glint', ink: false, shadow: false, res: 3 }, (c) => {
+      const m = J[on], mid = Math.atan2(m[8], m[10]);
+      const lie = (u: number, y: number, off: number): V3 => {
+        const a = mid + (u - 0.5) * 1.5, X = Math.sin(a), Z = Math.cos(a); let i = 1; while (i < rings.length - 1 && rings[i][0] < y) i++;
+        const [p, q] = [rings[i - 1], rings[i]], t = (y - p[0]) / (q[0] - p[0]), [w, d, z] = [1, 2, 3].map((j) => p[j] + (q[j] - p[j]) * t);
+        let e = 0; for (let j = 0; j < n; j++) { const b = (turn / 180 + (j * 2) / n) * Math.PI; e = Math.max(e, (Math.cos(b) * X) / w + (Math.sin(b) * Z) / d); }
+        return [X * (1 / e + off), y, Z * (1 / e + off) + z];
+      };
+      const streak = (y: number, half: number, u0: number, u1: number, off: number, col: number) => { const N = 8, h = (j: number) => half * Math.sin((Math.PI * j) / N) ** 0.7; for (let j = 0; j < N; j++) { const [u, U] = [u0 + ((u1 - u0) * j) / N, u0 + ((u1 - u0) * (j + 1)) / N], [v, V] = [y0 + y + (u - 0.5) * 4.4, y0 + y + (U - 0.5) * 4.4]; kite(c, lie(u, v - h(j), off), lie(U, V - h(j + 1), off), lie(u, v + h(j), off), lie(U, V + h(j + 1), off), col); } };
+      c.glow(2, () => { streak(0, 1, 0, 1, 0.6, PALE); streak(-2.7, 0.42, 0.14, 0.8, 0.6, PALE); }); c.glow(5, () => streak(0, 0.45, 0.2, 0.84, 0.75, 0xffffff));
+    });
+    // Where it meets a round thing it flashes: on the knee, then on the crown.
+    const star = (c: Clay, L: number) => c.glow(8, () => { for (const a of [0, 90]) c.at([0, 0, 0], [0, 0, a + 8], () => { const l = a ? L * 0.74 : L; kite(c, [-l, 0, 0], [0, -0.11 * L, 0], [0, 0.11 * L, 0], [l, 0, 0], 0xffffff); }); });
+    k.clay('cop', { parent: 'p.shinL', at: [-1.4, 3, 10], ink: false, shadow: false, res: 3 }, (c) => star(c, 6.4));
+    k.clay('star', { parent: 'crown', at: [0, 4.6, 10.4], ink: false, shadow: false, res: 3 }, (c) => star(c, 7.6));
   },
   tick(r, time) {
-    const t = held(time, DRAWINGS), HIT = 0.67;
-    // Eyes: to the west, back, to the east, back. Nothing else in him moves until the hand does.
-    const gaze = t > 0.14 && t < 0.27 ? -1 : t > 0.36 && t < 0.5 ? 1 : 0, shut = [0.05, 0.27, 0.5, 0.8].some((b) => Math.abs(t - b) < 0.011);
+    const t = held(time, DRAWINGS), HIT = 0.66, n0 = Math.round((t - HIT) * DRAWINGS);
+    // Two gusts, the second harder and longer. It ends with the blow.
+    const [g] = keys(t, [[0, 0], [0.05, 0], [0.1, 0.8], [0.23, 0.8], [0.29, 0], [0.37, 0], [0.42, 1], [0.64, 1], [0.675, 0], [1, 0]]), shake = g * wave(t, 20);
+    // He looks into the wind, not away from it; once it is gone he looks after it.
+    const gaze = (t > 0.06 && t < 0.24) || (t > 0.4 && t < 0.54) ? -1 : t > 0.8 && t < 0.92 ? 1 : 0, shut = [[0.24, 0.265], [0.44, 0.485], [0.79, 0.81], [0.915, 0.94]].some(([a, b]) => t >= a && t < b);
     r.show('p.blink', shut); r.show('p.face', !shut); look(r, 'p', gaze, shut);
-    const breath = wave(t, 3), [up] = keys(t, [[0, 0], [0.57, 0], [0.63, 5], [0.655, 5], [HIT, 0], [1, 0]]);
-    strike(r, 'p', POSE, up > 0 ? grip(POSE, up) : POSE);
-    r.turn('p.body', 0.5 * breath, 0, 0); r.turn('p.head', -0.5 * breath, 0, 0);
-    // The hot wind has only the beard and the hem to play with.
-    r.turn('chin', 0, 0, 2 * wave(t, 2) + 1 * wave(t, 5, 0.3)); r.turn('p.hair', 0, 0, 0.6 * wave(t, 2, 0.2));
-    r.turn('train', 0, 0, 0.6 * wave(t, 2, 0.35));
-    const jolt = t >= HIT && t < HIT + 0.05 ? (t < HIT + 0.02 ? -1.6 : 0.8) : 0; r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25) + jolt, 0);
+    // The fist: pushed over, back upright, up, and down on the rock.
+    const breath = wave(t, 3), [up, tip, yaw] = keys(t, [[0, 0, 0, 0], [0.05, 0, 0, 0], [0.11, 0, 5, -5], [0.22, 0, 4, -5], [0.27, 0, -1, 0], [0.3, 0, 0, 0], [0.37, 0, 0, 0], [0.43, 0, 9, -6], [0.54, 0, 8, -6], [0.575, 0, 0, 0], [0.615, 11, -4, 0], [0.645, 12, -4, 0], [HIT, 0, 0, 0], [0.8, 0, 0, 0], [0.84, 0, 0, 4], [0.9, 0, 0, 4], [0.94, 0, 0, 0], [1, 0, 0, 0]]);
+    strike(r, 'p', POSE, up > 0.01 ? grip(POSE, up) : POSE);
+    r.turn('p.body', 0.5 * breath, 0, 0); r.turn('p.head', -0.5 * breath + (n0 >= 0 && n0 < 2 ? 2 : 0), yaw, 0);
+    r.turn('hold', 0, 0, -tip - (tip > 2 ? 1.4 * shake : 0));
+    const blow = g < 0.15 ? 0 : g < 0.6 ? 1 : Math.round(t * DRAWINGS) % 3 ? 2 : 3, since = t - HIT - 0.01, rest = since > 0 && since < 0.2 ? -7 * Math.exp(-since * 16) * Math.sin(since * 60) : 0;
+    for (let i = 0; i < BLOWS.length; i++) { r.show(`cape${i}`, i === blow); r.show(`beard${i}`, i === blow); }
+    r.turn('chin', 0, 0, 1.4 * wave(t, 2) + 3 * g + 2 * shake + rest); r.turn('p.hair', 0, 0, 0.6 * wave(t, 2, 0.2) + 4 * g + 1.5 * shake + 0.3 * rest);
+    r.turn('train', 0, 0, 0.6 * wave(t, 2, 0.35) + 1.5 * g + shake); r.turn('leg', 0, 0, 3 * g + 1.6 * shake);
+    // The land shakes a little under the blow.
+    const jolt = n0 >= 0 && n0 < 4 ? [-1.6, 0.8, -0.8, 0.4][n0] : 0; r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25) + jolt, 0);
+    for (let i = 0; i < SWARMS; i++) {
+      const [x, y, z] = lane(i), n = `swarm${i}`, late = (i * 0.618) % 1, s = Math.max(...GUSTS.map(([a, d]) => { const u = (time - a - d * late) / CROSS; return u > 0 && u < 1 ? u : 0; })); r.show(n, s > 0); if (!s) continue;
+      r.move(n, x - 330 + 660 * s, y + 9 * Math.sin(s * 5 + i), z); r.scale(n, Math.min(1, s * 7, (1 - s) * 7));
+    }
+    // Chips of stone and dust where the sceptre comes down.
+    for (let i = 0; i < CHIPS; i++) { const s = (time - HIT) / (0.05 + 0.03 * hash(i, 61)), n = `chip${i}`, a = (i / (CHIPS - 1) - 0.5) * 2; r.show(n, s > 0 && s < 1); r.move(n, -76 + a * (12 + 26 * s), 139 + (30 - 16 * a * a) * 4 * s * (1 - s) * (0.7 + 0.6 * hash(i, 62)) - 20 * s * s, 40); }
     // Under the upper rams it falls on the arms of the throne, under the lower ones on the step.
     const land = (h: number): number => (h < 2 ? 137 : FLOOR), wind = 14;
     for (let i = 0; i < HORNS.length * GRAINS; i++) {
@@ -219,7 +278,10 @@ export default defineScene({
       r.move(n, q[0] + wind + (hash(i, 3) - 0.5) * 16 + 18 * s, land(h) + 5 * s, q[2] + 6); r.scale(n, 0.25 + 1.1 * Math.sin(Math.sqrt(s) * Math.PI));
     }
     for (const [i, [x, y]] of STREAKS.entries()) r.move(`streak${i}`, x + (18 + 6 * i) * wave(time, 1, 0.13 * i), y, -1100 - i * 6);
-    for (const [i, s] of ['R', 'L'].entries()) { const u = (time - HIT - 0.03 - 0.02 * i) / 0.05; r.show(`flash${s}`, u > 0 && u < 1); r.move(`flash${s}`, 0, -4 - 20 * u, 0); }
+    // Light climbs the armour, one plate after another, and flashes on the knee and on the crown.
+    for (const { on, ys, from } of GLINTS) for (let i = 0; i < ys.length; i++) r.show(`glint.${on}${i}`, n0 === from + i);
+    r.show('cop', n0 === KNEE || n0 === KNEE + 1);
+    const q = n0 - CROWN; r.show('star', q >= 0 && q < 5); r.scale('star', [0.6, 1.25, 1, 0.8, 0.4][q] ?? 1); r.turn('star', 0, 0, q * 9);
   },
-  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.4, tone: 0.3 }, { type: 'wind', gain: 0.3, tone: 0.4 }], events: [{ type: 'thud', gain: 0.45, at: 0.67 }, { type: 'hammer', gain: 0.25, at: 0.67 }] },
+  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.4, tone: 0.3 }, { type: 'wind', gain: 0.3, tone: 0.4 }], events: [{ type: 'thud', gain: 0.45, at: 0.66 }, { type: 'hammer', gain: 0.25, at: 0.66 }] },
 });
