@@ -1,20 +1,25 @@
 /**
  * XI Justice. Everything here stands still and square, like a verdict; only the scales have to find it. A drop of light
- * falls into one pan, the beam swings, she follows it, it comes to rest dead level, and she looks at you while the light runs up
- * the sword. Kept from Smith's card: yellow sky, two square piers with the crimson veil slung between them, the walled
+ * falls into one pan, the beam goes right down and swings and swings, until the light is shared out and it stands dead level.
+ * She has followed it; now she looks at you, the light runs up the sword, and the veil stirs behind her. Kept from Smith's card: yellow sky, two square piers with the crimson veil slung between them, the walled
  * crown with one square stone, green mantle with its square clasp, two green bands down over the knees, sword upright in her
  * right hand, gold scales in her left, and the tip of one white shoe.
  */
 import { type Clay, facet, type P2, type V3 } from '../../engine/clay';
+import { hash, mix } from '../../engine/color';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit } from '../../engine/kit';
 import { crown } from '../../models/crowns';
 import { joints, level, look, offer, person, POSES, reach, SKIN, spot, type Place, type Pose } from '../../models/people';
 import { checkers, column, hanging, kite, STONE } from '../../models/places';
 import { sword } from '../../models/regalia';
 import { justiceSeat } from '../../models/thrones';
-import { scales, settle, weigh } from '../../models/trappings';
+import { scales, weigh } from '../../models/trappings';
 
-const LOOP = 10, DRAWINGS = 80, H = 341, FLOOR = 38;
+const LOOP = 9, DRAWINGS = 72, H = 341, FLOOR = 38;
+/** The drop lands, the beam stands level, the light sets out up the sword. */
+const HIT = 0.18, LEVEL = 0.56, RISE = 0.625, SWINGS = 3.5, SPARKS = 9;
+/** Drawings of the veil with air in it: how much, and where the ripple is. The first comes before and after the others. */
+const STIR = [[0.45, 0.2], ...Array.from({ length: 6 }, (_, i) => [1, i / 6] as const)] as const;
 const at = (x: number, y: number, z: number): V3 => onCard(x, y, z, H);
 const RED = 0xd63a2e, DARK = 0x9c2234, GREEN = 0x86a552, LEAF = 0x4d6f3c, VEIL = 0x9a3352, YELLOW = 0xf5db58, WHITE = 0xf7f0e4;
 
@@ -100,30 +105,48 @@ export default defineScene({
     k.clay('lintel', { at: [0, FLOOR + 453, -95], group: 'lintel', res: 0.4, soft: 0.5 }, (c) => c.box(0, 5, 0, 680, 10, 46, 0, S.top).box(0, 30, 0, 672, 42, 40, 0, S.base).box(0, 56, 0, 690, 10, 52, 0, S.top));
     k.copy('lintel2', 'lintel', { at: [0, FLOOR + 453, -250] }); for (const s of [-1, 1]) k.copy(`lintel${s}`, 'lintel', { at: [s * 317, FLOOR + 453, -150], rot: [0, 90, 0], scale: 0.62 });
     hanging(k, 'veil', { at: [0, FLOOR, -103], w: 85, h: 161, sag: 15, sway: 4, scale: 1.9, color: VEIL, res: 0.8 });
+    // The same cloth again, drawn with air in it: its upper edge lifts, and the folds run sideways between the corners that hold it.
+    const deep = mix(VEIL, 0x2e1238, 0.42);
+    for (const [i, [b, f]] of STIR.entries()) k.clay(`veil${i}`, { at: [0, FLOOR, -103], scale: 1.9, group: 'veil', res: 0.8, soft: 0.5, turn: 0.02 }, (c) => c.sheet((u, v) => {
+      const a = u * 2 - 1, free = 1 - a * a; return [a * 42.5 + b * 8 * free ** 0.7 * Math.min(1, 0.4 + v * 3) * Math.sin(6.2832 * (v * 1.3 + 0.3 * a - f)), (161 - free * (15 - b * (6 + 3 * Math.sin(6.2832 * f)))) * (1 - v), 3 * b * free * Math.sin(6.2832 * (v * 1.3 - f))];
+    }, 1.6, (u, v) => {
+      const a = u * 2 - 1, d = (161 - 15 * (1 - a * a)) * v, q = ((1 - Math.abs(a)) / Math.min(1, (d + 1) / 110) ** 0.62) * 4, t = d / (1 - a * a * 0.9);
+      return (q < 4 ? q - Math.floor(q) > 0.56 && d > 10 : (t > 13 && t < 19) || (t > 34 && t < 42) || (t > 60 && t < 66)) ? deep : VEIL;
+    }));
 
     justiceSeat(k, 'seat', { at: [0, FLOOR, -72], scale: 2.3, w: 54, arms: 43, seat: 36, base: [50, 0.5, 30], step: 2, res: 1.6 });
     justice(k);
 
     // The light: a drop for the pan, a flash for the blade, a star for its point.
     k.lamp({ at: [0, 30, 14], parent: 'grip', color: 0xfff3c4, radius: 46, power: 0.5 });
-    k.clay('drop', { at: PAN, group: 'drop', ink: false, shadow: false, res: 2 }, (c) => c.glow(6, () => c.plate([[-4.4, 0, 0], [-1.4, 3, 3], [1, 2.6, 2.6], [8, 0, 0]], 0xfff2b8, { n: 6 })));
-    const g = SIZE; k.clay('flash', { parent: 'grip', group: 'flash', ink: false, shadow: false, res: 3 }, (c) => c.glow(7, () => { for (const z of [1.1, -1.1]) kite(c, [-2.7 * g, -3, z * g], [2.7 * g, 1, z * g], [2.7 * g, 7, z * g], [-2.7 * g, 3, z * g], 0xffffff); }));
-    k.clay('star', { parent: 'grip', at: [0, (8 + BLADE) * SIZE - 1, 1.4], group: 'star', ink: false, shadow: false, res: 2.4 }, (c) => c.glow(7, () => c.prism(Array.from({ length: 8 }, (_, i): P2 => { const a = (i / 8) * 6.2832, r = i & 1 ? 0.9 : i % 4 ? 6 : 11; return [Math.cos(a) * r, Math.sin(a) * r]; }), 'z', 0, 0.6, 0xfffdf0)));
+    k.clay('drop', { at: PAN, group: 'drop', ink: false, shadow: false, res: 2 }, (c) => c.glow(6, () => c.plate([[-7, 1.6, 1.6], [-4.6, 5, 5], [-0.6, 5.6, 5.6], [5, 2.8, 2.8], [15, 0.2, 0.2]], (x) => (x < -1.4 ? 0xffffff : 0xffe88a), { n: 8 })));
+    k.clay('wake', { at: PAN, group: 'drop', ink: false, shadow: false, res: 2 }, (c) => c.glow(5, () => { for (const [x, a, b] of [[0, 18, 62], [-4, 12, 34], [4, 14, 42]]) kite(c, [x - 0.9, a, 0], [x + 0.9, a, 0], [x - 0.2, b, 0], [x + 0.2, b, 0], 0xffe88a); }));
+    for (let i = 0; i < SPARKS; i++) k.clay(`spark${i}`, { at: PAN, group: 'drop', ink: false, shadow: false, res: 2 }, (c) => c.glow(6, () => { const w = 1.5 + hash(i, 1); kite(c, [-w, 0, 0], [0, -w, 0], [0, w, 0], [w, 0, 0], i % 2 ? 0xffe88a : 0xffffff); }));
+    for (const n of ['L', 'R']) k.clay(`light${n}`, { parent: `scales.pan${n}`, at: [0, -DROP - 0.4, 0], group: 'scales', shadow: false, res: 2.6 }, (c) => c.glow(6, () => c.plate([[-0.6, 4, 4], [1.6, 4.3, 4.3], [4.6, 2.6, 2.6], [7, 0.4, 0.4]], 0xfff0a8, { n: 8 })));
+    const g = SIZE; k.clay('flash', { parent: 'grip', group: 'flash', ink: false, shadow: false, res: 3 }, (c) => c.glow(7, () => { for (const z of [1.1, -1.1]) { const bar = (y: number, h: number) => kite(c, [-2.8 * g, y - 1.6, z * g], [2.8 * g, y + 1.6, z * g], [2.8 * g, y + h + 1.6, z * g], [-2.8 * g, y + h - 1.6, z * g], 0xffffff); bar(-2, 13); bar(-9, 3); const q = z * g * 1.5; kite(c, [-11, 5, q], [0, 3.6, q], [0, 6.4, q], [11, 5, q], 0xffffff); } }));
+    k.clay('star', { parent: 'grip', at: [0, (8 + BLADE) * SIZE - 5, 1.4], group: 'star', ink: false, shadow: false, res: 2.4 }, (c) => c.glow(7, () => c.prism(Array.from({ length: 8 }, (_, i): P2 => { const a = (i / 8) * 6.2832, r = i & 1 ? 1.4 : i % 4 ? 10 : 17; return [Math.cos(a) * r, Math.sin(a) * r]; }), 'z', 0, 0.6, 0xfffdf0)));
   },
   tick(r, time) {
     const t = held(time, DRAWINGS);
-    // She sits like a statue. Only the eyes, and one breath of the head, take part.
-    const [eyes, nod] = keys(t, [[0, 0, 0], [0.24, 0, 0], [0.27, 1, 0.3], [0.33, 1, 1], [0.6, 1, 1], [0.64, 0, 0.4], [0.7, 0, 0], [1, 0, 0]]), shut = Math.abs(t - 0.625) < 0.013 || Math.abs(t - 0.08) < 0.013;
-    r.turn('p.head', 3 * nod, 7 * nod, 0); r.show('p.blink', shut); r.show('p.face', !shut); look(r, 'p', eyes > 0.5 ? 1 : 0, shut);
-    // The drop falls into the pan on our left, the beam dips, swings and finds its level.
-    const fall = ease((time - 0.2) / 0.1) ** 1.5; r.show('drop', time > 0.2 && time < 0.305); r.move('drop', 0, 190 * (1 - fall), 0);
-    const u = (t - 0.33) / 0.29, tip = t < 0.3 ? 0 : t < 0.33 ? ease((t - 0.3) / 0.03) : 1 - settle(u, 3.5);
-    weigh(r, 'scales', -13 * tip, 7 * tip * wave(t, 8));
-    // Then the light goes up the blade, once, and stands for a moment on its point.
-    const up = ease((time - 0.66) / 0.13), on = time > 0.66 && time < 0.79; r.show('flash', on); r.move('flash', 0, 9 * SIZE + (BLADE - 9) * SIZE * up, 0);
-    const spark = bump(time, 0.775, 0.875); r.show('star', spark > 0.02); r.scale('star', Math.max(0.05, spark)); r.turn('star', 0, 0, 40 * spark);
+    // She sits like a statue. Only the eyes and the turn of her head take part: they follow the light down, and come back to you.
+    const [eyes, nod] = keys(t, [[0, 0, 0], [0.07, 0, 0], [0.1, 1, 0.5], [HIT, 1, 0.6], [HIT + 0.04, 1, 1], [LEVEL, 1, 0.9], [LEVEL + 0.05, 0, 0], [1, 0, 0]]), shut = Math.abs(t - LEVEL - 0.025) < 0.016 || Math.abs(t - 0.93) < 0.01;
+    r.turn('p.head', 5 * nod * (t < HIT ? -0.3 : 1), 12 * nod, 0); r.show('p.blink', shut); r.show('p.face', !shut); look(r, 'p', eyes > 0.5 ? 1 : 0, shut);
+    // The drop swells under the edge of the veil, lets go, and falls into the pan on our left.
+    const swell = ease((time - 0.05) / 0.05), fall = Math.max(0, time - 0.115) / (HIT - 0.115), down = 178 * (1 - Math.min(1, fall) ** 2);
+    r.show('drop', time > 0.05 && time < HIT); r.move('drop', 0, down, 0); r.scale('drop', 0.15 + 1.05 * swell); r.show('wake', fall > 0.25 && fall < 1); r.move('wake', 0, down, 0);
+    for (let i = 0; i < SPARKS; i++) { const u = (time - HIT) / (0.055 + 0.03 * hash(i, 3)), a = (i / (SPARKS - 1)) * 2 - 1, n = `spark${i}`; r.show(n, u > 0 && u < 1); r.move(n, a * (5 + 26 * u), (52 - 26 * a * a) * 4 * u * (1 - u) * (0.7 + 0.5 * hash(i, 4)) - 16 * u * u, 6); r.scale(n, 1.1 - 0.5 * u); }
+    // The beam goes right down with it, swings back past the level, less each time, and stands.
+    const u = (t - HIT - 0.012) / (LEVEL - HIT), fade = u > 0 && u < 1 ? (1 - u) ** 1.1 * Math.exp(-1.4 * u) : 0, turn = u * SWINGS * 6.2832;
+    weigh(r, 'scales', t < HIT ? 0 : u <= 0 ? -20 : -31 * fade * Math.cos(turn), 17 * fade * Math.sin(turn - 0.5)); r.turn('hang', 0, 0, 5 * fade * Math.sin(turn + 0.4)); r.move('hang', 0, t >= HIT && u < 0.05 ? -2 : 0, 0);
+    // While it swings, the light shares itself out between the two pans. When they are even it is gone, into the sword.
+    const share = ease(u / 0.85), gone = ease((time - LEVEL - 0.03) / 0.03); for (const [n, q] of [['R', 1 - 0.4 * share], ['L', 0.6 * share]] as const) { r.show(`light${n}`, t >= HIT && gone < 1 && q > 0.12); r.scale(`light${n}`, q * (1 - gone) + 0.02); }
+    // It goes up the blade, once, and stands for a moment on its point.
+    const up = ease((time - RISE) / 0.1), on = time > RISE && time < RISE + 0.1; r.show('flash', on); r.move('flash', 0, 6 * SIZE + (BLADE - 14) * SIZE * up, 0);
+    const spark = bump(time, RISE + 0.075, RISE + 0.23); r.show('star', spark > 0.02); r.scale('star', 0.3 + 0.7 * spark); r.turn('star', 0, 0, 40 * spark);
     r.lamp(0, on ? 0.8 : 0.9 * spark);
+    // And the veil stirs with it.
+    const n = Math.round((t - RISE - 0.02) * DRAWINGS), stir = n < 0 || n > 20 ? -1 : n < 2 || n > 18 ? 0 : 1 + (n % 6); r.show('veil.cloth', stir < 0); for (let i = 0; i < STIR.length; i++) r.show(`veil${i}`, stir === i);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.3 }, { type: 'bell', gain: 0.3, at: 0.62 }, { type: 'swordRing', gain: 0.26, at: 0.78 }] },
+  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.18 }, { type: 'bell', gain: 0.3, at: 0.56 }, { type: 'swordRing', gain: 0.26, at: 0.72 }] },
 });

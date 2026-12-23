@@ -1,12 +1,13 @@
 /**
  * Four of Pentacles. The merchant who holds on. He sits before his city with a coin on his crown, one hugged
- * to his chest and one pinned under each foot. His eyes dart left, then right; he hugs tighter, pulls up his
- * shoulders and treads down on the coins, and just that makes the one on his crown totter. He freezes until it stands.
+ * to his chest and one pinned under each foot. He starts to one side, then to the other: nobody. He squeezes his eyes shut,
+ * hugs tighter, vanishes into his fur and drags the coins under his feet closer, and just that tips the one on his crown.
+ * It leans, slides, is off the edge: with a jerk of the head he is under it again, and does not dare to breathe until it stands.
  * Kept from Smith's card: the crown like a turret with the coin on it, dark curls, black fur mantle with the red
  * spotted lining, crimson sleeves crossed round the coin, crimson robe with its blue hem, red boots on two coins,
  * the stone block, the terrace edge, towers and red roofs low on either side, an empty sky.
  */
-import { facet, type Clay, type V3 } from '../../engine/clay';
+import { facet, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { crown } from '../../models/crowns';
@@ -17,7 +18,7 @@ import { bush, leaf, roundTree, SHAPE, spot as grow } from '../../models/plants'
 import { pentacle } from '../../models/regalia';
 import { castle } from '../../models/towns';
 
-const LOOP = 12, DRAWINGS = 96, H = 366, LEAN = 3;
+const LOOP = 10, DRAWINGS = 80, H = 366, LEAN = 3;
 const FUR = [0x4c4056, 0x342b3c, 0x261e2c] as const, WINE = 0x92233a, DEEP = 0x5a1628, SKY = 0x82c0d4, BOOT = 0xd8452e, STONE = 0xc9bcc2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -33,12 +34,14 @@ const land = (x: number, z: number) => at(0, line(HILLS, (x * 760) / (760 - LAND
 
 // ---- the man
 const SIZE = 2.05, HIPS = at(-5, 124, -8), COIN = at(-3, 168, 39), R = 19.2;
-/** `hug` 0…1 pulls the coin in and his shoulders up, `turn` his head, `duck` his chin. */
-const act = (hug: number, turn: number, duck: number, breath: number): [Pose, Place, V3] => {
-  const place: Place = { at: [HIPS[0], HIPS[1] - 1.6 * hug, HIPS[2]], scale: SIZE, seated: true }, c: V3 = [COIN[0], COIN[1] + 1.2 * hug + 0.8 * breath, COIN[2] - 1.5 * hug];
-  let p: Pose = { body: [5 + 5 * hug - 1.4 * breath, 0, -1], head: [-5 - 4 * hug + duck, turn, 2] };
-  p = reach(p, place, 'footR', at(-25 + 1.6 * hug, 66, 48), { bend: [-0.1, 0.5, 1] });
-  p = reach(p, place, 'footL', at(12 - 1.6 * hug, 66, 48), { bend: [0.1, 0.5, 1] });
+/** How far his feet drag the two coins together. */
+const PULL = 4;
+/** `hug` 0…1 pulls the coin in and makes him small, `turn` his head, `duck` his chin, `roll` tips the head to our right. */
+const act = (hug: number, turn: number, duck: number, breath: number, roll = 0): [Pose, Place, V3] => {
+  const place: Place = { at: [HIPS[0] + 0.15 * roll, HIPS[1] - 4 * hug, HIPS[2]], scale: SIZE, seated: true }, c: V3 = [COIN[0] + 0.15 * roll, COIN[1] + 1.6 * hug + 0.8 * breath, COIN[2] - 2 * hug];
+  let p: Pose = { body: [5 + 7 * hug - 1.4 * breath, 0.2 * turn, -1 - 0.3 * roll], head: [-5 - 6 * hug + duck, 0.8 * turn, 2 - 0.7 * roll] };
+  p = reach(p, place, 'footR', at(-25 + PULL * hug, 66, 48), { bend: [-0.1, 0.5, 1] });
+  p = reach(p, place, 'footL', at(12 - PULL * hug, 66, 48), { bend: [0.1, 0.5, 1] });
   // The coin is in front of him: one hand comes over the top edge, the other round the lower right one, and only the fingers lie on it. `a` is the place on the rim.
   const rim = (a: number, z: number, off: number): V3 => [c[0] + Math.cos(a) * (R + off), c[1] + Math.sin(a) * (R + off), c[2] + z], A = 1.95 + 0.2 * hug, B = -0.72 + 0.16 * hug;
   p = offer(p, place, 'handR', rim(B, -3, 5 - 0.8 * hug), { fingers: [-Math.sin(B) * 0.9, Math.cos(B), 0.14], palm: [-Math.cos(B), -Math.sin(B), -0.35], bend: [-1, -0.7, -0.2] });
@@ -58,8 +61,8 @@ const DRAPE = [[-52, 117], [-40, 121], [-26, 121], [-11, 112], [12, 100], [25, 9
 const MUTED = [0xa3bb86, 0x7f9d70, 0x5f7f5c, 0x3e5a4a] as const;
 /** Short strokes of shade across his sleeves, in rows round the arm. */
 const hatch = (x: number, y: number, z: number): number => { const a = Math.atan2(x, z) / 1.0472 + 9, n = Math.floor(a), i = Math.floor((y + 30) / 1.9), l = 0.16 + 0.3 * hash(i, n, 7); return (y + 30) / 1.9 - i < 0.34 && Math.abs(a - n - 0.5) < l && hash(i, n, 3) > 0.25 ? DEEP : WINE; };
-/** When he clutches, and the coin on his crown begins to totter. */
-const CLUTCH = 0.45;
+/** He clutches; the coin on his crown is caught. */
+const CLUTCH = 0.375, CATCH = 0.525;
 
 export default defineScene({
   loop: LOOP,
@@ -163,6 +166,13 @@ export default defineScene({
       c.cut(() => c.shape([-5, 0, 1.4, 5, 13.6, 12], (x, y, z) => Math.max(Math.hypot(x / 5, (y - 7.4) / 6.2) - 1, (1.6 - z) / 5) * 5, 0x1e151c));
       for (let i = 0; i < 70; i++) { const v = 1 - ((i + 0.5) / 70) * 1.86, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - v * v)), low = v < 0 ? 1.25 : 1, x = Math.sin(a) * q * 7 * low, z = -2 + Math.cos(a) * q * 7, y = 11 + v * 8.4; if ((z > 2 && y < 13.4) || (z > 0.6 && Math.abs(x) < 5.4 && y < 12) || y > 16) continue; c.ball(x, y, z, 1.4 + 0.5 * hash(i, 3), hash(i, 9) < 0.3 ? 0x50404c : 0x2c2028); }
     });
+    // Eyes for the big moments, over the heavy lids he has otherwise: to his right, to his left, up to the coin (open as they go), and squeezed shut.
+    const INK = 0x2a1c24, eyes = (n: string, draw: (c: Clay, q: (p: readonly P2[]) => P2[], s: number) => void) => k.clay(n, { parent: 'm.skull', group: 'm', res: 4.5, shadow: false }, (c) => { for (const s of [-1, 1]) c.at([s * 3, 8.7, 5.5], [0, s * 20, 0], () => draw(c, (p) => p.map(([x, y]): P2 => [x * s, y]), s)); });
+    for (const [n, dx, dy, h] of [['wideR', -0.85, 0, 1], ['wideL', 0.85, 0, 1], ['wideU', 0, 0.45, 1.3]] as const) eyes(n, (c, q) => {
+      c.prism(q([[-2.3, -0.4], [-1.9, 0.75 * h], [0.5, 1.75 * h], [2.5, 0.95 * h], [1.5, -0.85 * h], [-1, -1.05 * h]]), 'z', 0, 0.9, INK); c.prism(q([[-1.85, -0.2], [-1.3, 0.45 * h], [0.4, 1.05 * h], [1.95, 0.45 * h], [1.2, -0.7 * h], [-0.9, -0.85 * h]]), 'z', 0, 1.15, 0xfbeee0);
+      c.prism([[-0.9, -0.5], [-0.5, -0.9], [0.5, -0.9], [0.9, -0.5], [0.9, 0.6], [0.5, 1], [-0.5, 1], [-0.9, 0.6]].map(([x, y]): P2 => [x * (dx ? 1 : 0.8) + dx, y * (dx ? 0.95 : 0.8) + dy]), 'z', 0, 1.4, INK);
+    });
+    eyes('tight', (c, q) => { c.prism(q([[-2.1, 0.1], [1.9, 1.2], [2.1, 0.5], [-1, -0.2], [1.9, -1], [1.6, -1.6], [-2.1, -0.5]]), 'z', 0, 1.1, INK); });
     crown(k, 'crown', { kind: 'merchant', parent: 'm.skull', group: 'crown', lean: 2 });
 
     for (const [i, [X, Y, z, w]] of [[40, 452, -900, 420], [-230, 400, -1100, 480], [300, 380, -1000, 480]].entries()) cloud(k, `cl${i}`, { kind: 'wisp', at: at(X, Y, z), w, h: 60, seed: i + 23, colors: [0xf8eee8, 0xe4d6d6, 0xcbbfcc], ink: 'soft' });
@@ -170,17 +180,20 @@ export default defineScene({
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), breath = wave(t, 3);
-    const [hug, turn, duck] = keys(t, [[0, 0, 0, 0], [0.13, 0, 0, 0], [0.17, 0.1, -9, 0], [0.24, 0.1, -9, 0], [0.28, 0.2, 10, 1], [0.36, 0.2, 10, 1], [0.4, 0.3, 0, 2], [CLUTCH, 1, 0, 3], [0.74, 1, 0, 1], [0.84, 0, 0, 0], [1, 0, 0, 0]]);
-    // The more he clutches, the less safe it stands.
-    const s = t - CLUTCH, sway = s > 0 && s < 0.3 ? Math.exp(-s * 9) * Math.sin(s * 74) : 0;
-    const [now, place, c] = act(hug, turn, duck, breath * (1 - hug));
+    const [hug, turn, duck, roll] = keys(t, [[0, 0, 0, 0, 0], [0.05, 0, 0, 0, 0], [0.08, 0.1, -27, 2, 0], [0.17, 0.1, -27, 2, 0], [0.205, 0.1, 28, 2, 0], [0.3, 0.1, 28, 2, 0], [0.335, -0.2, 0, -3, 0], [CLUTCH - 0.012, -0.2, 0, -3, 0], [CLUTCH + 0.013, 1, 0, 5, 0], [0.44, 1, 0, 3, 0], [0.485, 1, 6, 0, -3], [0.51, 1, 4, 0, 18], [CATCH + 0.005, 0.9, 0, 0, 17], [0.565, 0.95, 0, 0, -9], [0.605, 1, 0, 0, 5], [0.645, 1, 0, 0, -2], [0.68, 1, 0, 0, 0], [0.735, 1, 0, 0, 0], [0.8, -0.1, 0, 4, 0], [0.86, 0, 0, 0, 0], [1, 0, 0, 0, 0]]);
+    // The coin: how far it leans to our right, how far it has slid over the edge, how high it jumps. It leans faster and faster.
+    const [lean, slide, jump] = keys(t, [[0, 0, 0, 0], [CLUTCH, 0, 0, 0], [0.39, -9, 0, 0], [0.41, 7, 0, 0], [0.425, 5, 0, 0], [0.45, 12, 0.6, 0], [0.47, 24, 2, 0], [0.4875, 42, 4.4, 0], [0.5, 47, 6, 2], [0.5125, 26, 5, 6], [CATCH, -4, 1, 2.4], [CATCH + 0.0125, -20, 0, 0], [0.575, 15, 0, 0], [0.61, -9, 0, 0], [0.64, 5, 0, 0], [0.665, -2, 0, 0], [0.69, 0, 0, 0], [1, 0, 0, 0]]);
+    const [now, place, c] = act(hug, turn, duck, breath * (1 - Math.max(0, hug)), roll), s = t - CLUTCH, shock = s > 0 && s < 0.3 ? Math.exp(-s * 12) * Math.sin(s * 80) : 0;
     strike(r, 'm', POSE, now);
     r.move('m', place.at![0] - PLACE.at![0], place.at![1] - PLACE.at![1], place.at![2] - PLACE.at![2]);
-    r.move('hugged', c[0] - COIN[0], c[1] - COIN[1], c[2] - COIN[2]); r.turn('hugged', 0, 0, -7 * hug);
-    r.turn('crown.coinrest', 0, 6 * sway, 24 * sway); r.scale('crown.coin', 1.26);
-    r.turn('underR', 5 * hug + 2 * sway, 0, 3 * hug); r.turn('underL', 5 * hug - 2 * sway, 0, -3 * hug);
-    const shut = [0.06, 0.262, 0.385, 0.79, 0.93].some((a) => Math.abs(t - a) < 0.007), to = t > 0.135 && t < 0.255 ? -1 : t > 0.265 && t < 0.375 ? 1 : t > 0.5 && t < 0.54 ? -1 : t > 0.56 && t < 0.6 ? 1 : 0;
-    r.show('m.blink', shut); r.show('m.face', !shut); look(r, 'm', to, shut);
+    // His fur comes up round his ears.
+    for (const n of ['mantle', 'fur']) r.scale(n, 1 + 0.085 * hug);
+    r.move('hugged', c[0] - COIN[0], c[1] - COIN[1], c[2] - COIN[2]); r.turn('hugged', 0, 0, -12 * hug);
+    r.move('crown.coinrest', slide, jump, 0); r.turn('crown.coinrest', 0, 0.25 * lean, 0.7 * roll - lean); r.scale('crown.coin', 1.26);
+    r.move('underR', PULL * hug, 0, 0); r.move('underL', -PULL * hug, 0, 0); r.turn('underR', 6 * hug + 4 * shock, 0, 5 * hug); r.turn('underL', 6 * hug - 4 * shock, 0, -5 * hug); r.turn('tassel', 0, 0, 22 * shock + 2 * wave(t, 3, 0.2));
+    // Eyes: right, left, shut tight; then after the coin, and up at it until it stands. Between them he is only tired and cross.
+    const shut = [[0.03, 0.045], [0.18, 0.195], [0.335, 0.4], [0.75, 0.805], [0.93, 0.945]].some(([a, b]) => t >= a - 0.001 && t < b), wide = shut ? '' : t > 0.06 && t < 0.18 ? 'wideR' : (t > 0.18 && t < 0.32) || (t > 0.42 && t < 0.505) ? 'wideL' : t > 0.5 && t < 0.7 ? 'wideU' : '';
+    r.show('m.blink', shut); r.show('m.face', !shut); look(r, 'm', 0, shut); r.show('tight', shut && t > 0.3 && t < 0.45); for (const n of ['wideR', 'wideL', 'wideU']) r.show(n, n === wide);
     // The pigeon: a look with one eye, a look with the other, a step, a peck at the coin that rings a little. Nobody else has noticed.
     const [walk, dip, side] = keys(t, [[0, 0, 0, 0], [0.1, 0, 0, 30], [0.16, 0, 0, 30], [0.19, 0, 0, -26], [0.28, 0, 0, -26], [0.31, 1, 0, 0], [0.62, 1, 0, 20], [0.655, 1, 1, 0], [0.675, 1, 0.5, 0], [0.695, 1, 1, 0], [0.73, 1, 0, 0], [0.8, 1, 0, -30], [0.88, 0, 0, 0], [1, 0, 0, 0]]);
     r.move('pigeon', -5.6 * walk, 0, -1.5 * walk); r.turn('pigeon.body', 0, 0, -24 * dip + 2 * wave(t, 6)); r.turn('pigeon.neck', side * 0.5, side, -62 * dip + (walk > 0.02 && walk < 0.98 ? 12 * Math.sin(walk * 18) : 0));
@@ -189,5 +202,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.35, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crowd', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.4 }], events: [{ type: 'thud', gain: 0.24, at: CLUTCH - 0.01 }, { type: 'coin', gain: 0.26, at: [0.021, 0.064, 0.106].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.12, at: [0.149, 0.19].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.06, at: [0.656, 0.697] }, { type: 'sigh', gain: 0.4, at: 0.75 }] },
+  audio: { root: 'D3', scale: 'minor', space: 0.35, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crowd', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.4 }], events: [{ type: 'thud', gain: 0.24, at: CLUTCH }, { type: 'coin', gain: 0.26, at: [0.012, 0.05, 0.085].map((s) => CATCH + s) }, { type: 'coin', gain: 0.12, at: [0.115, 0.14].map((s) => CATCH + s) }, { type: 'coin', gain: 0.06, at: [0.656, 0.697] }, { type: 'sigh', gain: 0.4, at: 0.75 }] },
 });

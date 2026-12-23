@@ -4,11 +4,12 @@
  * tunic over yellow sleeves, the staff held slantwise across him, the frown, and six sprouting staves
  * that come up from below, held by people we never see. They stab, he parries, they come again.
  */
-import type { V3 } from '../../engine/clay';
-import { hash, mix, noise } from '../../engine/color';
+import type { Clay, P2, V3 } from '../../engine/clay';
+import { hash, noise } from '../../engine/color';
 import { bump, defineScene, held, keys, onCard, wave } from '../../engine/kit';
+import { pen, pleat, type Line } from '../../models/cloth';
 import { cloud, ridge } from '../../models/nature';
-import { person, reach, SKIN, strike, look, type Place, type Pose } from '../../models/people';
+import { joints, person, reach, SKIN, strike, look, type Place, type Pose } from '../../models/people';
 import { face4, rustle, wand } from '../../models/regalia';
 
 const LOOP = 10, DRAWINGS = 80, TILT = 4, WOOD = 0xb0502f, DEG = Math.PI / 180;
@@ -64,7 +65,6 @@ const FIGHT = [
   [0.71, -55, 179, 41, 76, -8, 104, -17, -9, 5, 14, -17, 3, 4, -26, -8, 9],
   [0.8, -43, 271, 18, 35, -10, 164, -2, 1, -1, 1, 4, -16, 2, -14, 5, 0], // up again, a breath too far
   [0.86, ...GUARD]];
-const FOLDS: [V3[], number[]][] = [[[[6, 1.5, 8.6], [3.4, 7.4, 8.3], [-0.8, 13.6, 8.4]], [0.7, 0.6, 0.15]], [[[8, 6, 6.6], [6.8, 12, 6.8], [5.8, 17.4, 7.6]], [0.55, 0.5, 0.15]], [[[-8.4, 24, 6.4], [-6, 19, 8.2], [-4.6, 14, 8.4]], [0.15, 0.6, 0.15]]];
 const HEAD = 42, LENGTH = 263, TAIL = 330;
 
 /** The others: [head on the card, foot on the card, depth of the head, thickness, seed, sprigs [how far down from the head, side]]. They lean in toward him. */
@@ -84,6 +84,34 @@ const JABS: number[][][] = [
 const HITS: [number, V3][] = [[0.262, [29, 186, 52]], [0.54, [-74, 206, 48]]];
 
 const GREEN = 0x7fa04a, SLEEVE = 0xe0c258, HOSE = 0xe58545, HAIR = 0x33232c, STONE = 0xd2c6d2, STEEL = 0x9fb4c4, TURF = [0x86a74e, 0x9cb85c, 0x6f8f42];
+
+// ---- his clothes, with Smith's own strokes on them
+const INK = 0x2f4428, SEAM = 0x8f3f28;
+/** A stroke of the pen that swells and thins out again. */
+const swept = (w: number, ...p: P2[]): Line[] => p.slice(1).map((q, i) => ({ p: [p[i], q], w: w * (0.6 + 0.4 * Math.sin((Math.PI * (i + 0.5)) / (p.length - 1))) }));
+/** Strokes on something round: x runs along its girth, `r` its radius, 0 in front. */
+const round = (r: number, lines: Line[]): ((x: number, y: number, z: number) => boolean) => { const on = pen(lines); return (x, y, z) => on(Math.atan2(x, z) * r, y); };
+/** The tunic, on his chest: long folds down from the raised arm, short ones under the other, and those that gather at the belt on his left. */
+const FOLDS = pen([
+  ...swept(0.78, [-10.6, 28], [-9.4, 22], [-8.6, 15.6], [-8.7, 9.6], [-9.6, 4.6]), ...swept(0.68, [-7.4, 29], [-6.5, 23.4], [-6.3, 18], [-7, 13]),
+  ...swept(0.78, [9.6, 14.6], [9, 10.4], [7.4, 6.2], [4.6, 2.8], [1, 0.4]), ...swept(0.68, [6.2, 12], [5.4, 8.4], [3, 5.6], [-0.6, 3.8]), ...swept(0.6, [-6.6, 6], [-5.4, 3], [-5.2, -0.4]),
+  ...swept(0.62, [9.8, 25.4], [8, 22.4], [7.2, 18.4])]);
+const tunic = (x: number, y: number, z: number): number => (z > 0 && FOLDS(x, y) ? INK : GREEN);
+/** The short sleeve: folds from the shoulder, a crease or two across, and the stitched hem. */
+const CAP = round(6.2, [...[-15, -8.6, -2.4, 3.4, 9.6, 15].flatMap((x, i) => swept(0.5, [x * 0.7, 2.4 - (i % 2)], [x * 0.9, -2.4], [x + (i % 2 ? 0.8 : -0.8), -6.4 - (i % 3)])), ...[-12, -5, 6, 13].flatMap((x, i) => swept(0.42, [x - 3, -7.4 - (i % 2) * 0.6], [x, -8.6], [x + 3.2, -8]))]);
+/** Hose: they drag at the knee and lie in rings above the shoe. */
+const THIGHS = round(5.4, [...swept(0.45, [-5, -14], [-1.4, -15.8], [2.6, -15.4]), ...swept(0.4, [-3.4, -17.6], [0.4, -18.6], [4, -17.4]), ...swept(0.42, [4.8, -5], [3.4, -9], [3.6, -12.6]), ...swept(0.42, [-6.4, -5], [-5, -8.4], [-5.4, -11.6])]);
+const SHINS = round(3.9, [...swept(0.42, [-3.6, -1.6], [0, -3], [3.6, -2]), ...swept(0.38, [-2.4, -4.6], [0.8, -5.6], [4.4, -4.6]), ...swept(0.36, [-4.4, -15.4], [-1, -16.6], [2.8, -15.6]), ...swept(0.36, [-3, -18.4], [0.4, -19.4], [4, -18.2])]);
+/** The yellow sleeves crumple on both sides of the elbow. */
+const ARMS = round(3.7, [-9, -3, 3, 9].flatMap((x, i) => swept(0.42, [x - 1.6, -17 + (i % 2) * 1.4], [x + 0.4, -15.8 + (i % 2) * 1.4], [x + 2.6, -16.4 + (i % 2) * 1.4]))), FORES = round(3.5, [-8, -2.4, 3.2, 8.8].flatMap((x, i) => swept(0.42, [x - 1.8, -4 - (i % 2) * 2], [x + 0.2, -5.2 - (i % 2) * 2], [x + 2.2, -4.4 - (i % 2) * 2])));
+/** The skirt of the tunic: pleats that lie out over each thigh and sink between them, drawn down to his right as he twists. Its hem bows up over the legs. */
+const PLEATS = 17, HEM = [0, 0.16, 0.36, 0.58, 0.79, 0.86, 0.915, 1], HIP = joints({ ...POSE, hips: [0, 0, 0] });
+const skirt = (q: number, v: number, i: number): V3 => {
+  const a = ((q + 0.35 * (hash(i, 31) - 0.5) * (Number.isInteger(q) ? 1 : 0)) / PLEATS) * 6.2832 - 0.34 * v, X = Math.sin(a), Z = Math.cos(a), out = (Math.round(q * 2) & 1 ? 1 : -1) * (0.15 + 1.05 * v) * (0.7 + 0.6 * hash(i, 33)), bow = Math.exp(-(((Math.abs(a > Math.PI ? a - 6.2832 : a) - 0.95) / 0.5) ** 2)), y = 1.4 - v * (16.2 - 5 * bow + 0.9 * hash(i, 32));
+  let r = 1 / Math.hypot(X / (9.6 + 3.4 * v), Z / (7.8 + 2.6 * v));
+  if (y < -1) for (const s of ['L', 'R'] as const) { const A = HIP[`leg${s}`], B = HIP[`shin${s}`], t = Math.max(0, Math.min(1, (y - A[7]) / (B[7] - A[7]))), x = A[3] + (B[3] - A[3]) * t, z = A[11] + (B[11] - A[11]) * t, side = x * Z - z * X, R = (s === 'R' ? 11.8 : 11) - 1.4 * t; if (Math.abs(side) < R) r = Math.max(r, x * X + z * Z + Math.sqrt(R * R - side * side)); }
+  return [X * (r + out), y, Z * (r + out)];
+};
 
 export default defineScene({
   loop: LOOP,
@@ -137,8 +165,7 @@ export default defineScene({
     // Him.
     person(k, 'm', POSE, {
       ...PLACE, skin: SKIN.fair, face: { mood: 'stern', gaze: true }, hair: { style: 'short', color: HAIR },
-      top: { color: GREEN, sleeve: SLEEVE, sleeves: 'tight', cuff: 0xf0dc8c, neck: 'v', trim: 0xefd877 },
-      skirt: { color: GREEN, len: 14, pleats: 11, flare: 2.4, lining: 0x3f5630 },
+      top: { color: GREEN, paint: tunic, sleeve: SLEEVE, sleeves: 'tight', cuff: 0xf0dc8c, neck: 'v', trim: 0xefd877 },
       legs: { color: HOSE, shoe: 'shoe', shoeColor: 0xb8402f }, hands: { L: 'fist', R: 'fist' },
     });
     // Dark curls to the jaw, blown to one side.
@@ -152,13 +179,27 @@ export default defineScene({
     k.clay('boot', { parent: 'm.shinL', group: 'm', res: 2, soft: 0.5 }, (c) => { c.plate([[-29, 3.4, 4], [-22, 3.9, 4.5, 0, -0.5], [-17, 4.6, 5.2, 0, -0.5]], 0x8e352c, { n: 8 }); c.plate([[-20, 5.4, 6, 0, -0.5], [-16.4, 5, 5.6, 0, -0.5]], 0x6f2a2a, { n: 7, turn: 10 }); });
     k.clay('bootfoot', { parent: 'm.footL', group: 'm', res: 1.8, soft: 0.5 }, (c) => c.profile([[-4.6, -5.6], [-4.4, 3], [2.8, 3.4], [7.4, -1.4], [15.4, -4], [16, -5.6]], (x, z) => Math.abs(x) - 3.7 + Math.max(0, z - 4) * 0.2, 0x8e352c));
     // Short sleeves of the tunic, dark inside.
-    for (const [s, x] of [['L', 1], ['R', -1]] as const) k.clay(`cap${s}`, { parent: `m.arm${s}`, group: 'm', res: 1.8, soft: 0.5 }, (c) => {
-      c.plate([[-12.6, 6.6, 6.9, x * 0.4], [-8, 6.3, 6.6, x * 0.4], [-1, 5.4, 5.8], [2.8, 3.6, 4.4], [4.6, 1.4, 2.4]], (_x, y) => (y < -10.4 ? 0x4f6a35 : GREEN), { n: 7 });
+    for (const [s, x] of [['L', 1], ['R', -1]] as const) k.clay(`cap${s}`, { parent: `m.arm${s}`, group: 'm', res: 2.6, soft: 0.5 }, (c) => {
+      c.plate([[-12.6, 7, 7.3, x * 0.4], [-10.6, 6.7, 7, x * 0.4], [-7, 6.1, 6.4, x * 0.4], [-1, 5.4, 5.8], [2.8, 3.6, 4.4], [4.6, 1.4, 2.4]], (X, y, z) => (y < -12.2 ? 0x3f5630 : (y > -11.2 && y < -10.2) || CAP(X, y, z) ? INK : GREEN), { n: 9 });
     });
-    for (const [s, x] of [['L', 1], ['R', -1]] as const) k.clay(`hip${s}`, { parent: `m.leg${s}`, group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-16.4, 6.6, 7.4], [-4, 8, 8.6, x * 0.8], [3, 6.8, 7.6], [6, 4, 5]], GREEN, { n: 8 }));
-    k.clay('blouse', { parent: 'm.body', group: 'm', res: 1.6, soft: 0.5 }, (c) => c.plate([[-1.4, 9.6, 7.8], [1.4, 11.2, 9.2], [6, 10, 8.2], [11, 8.8, 7]], GREEN, { n: 10, turn: 18 }));
-    // Three drawn folds: the cloth pulls from his belt to the raised arm.
-    k.clay('folds', { parent: 'm.body', group: 'm', res: 2, soft: 0.5 }, (c) => { for (const [p, w] of FOLDS) c.tube(p, w, mix(GREEN, 0x1e3a2a, 0.5)); });
+    for (const [s, x] of [['L', 1], ['R', -1]] as const) k.clay(`hip${s}`, { parent: `m.leg${s}`, group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-15.4, 6.6 - 0.2 * x, 7.3 - 0.3 * x], [-4, 7.3 - 0.4 * x, 7.7 - 0.7 * x, x * 0.6], [3, 6.4, 7], [6, 4, 5]], (_x, y) => (y < -13.6 ? INK : GREEN), { n: 8 }));
+    // It bags over the belt; under it the skirt stands out.
+    k.clay('blouse', { parent: 'm.body', group: 'm', res: 2.6, soft: 0.5 }, (c) => c.plate([[-1.6, 10.2, 8.4], [1.2, 11.5, 9.5], [6, 9.9, 8.1], [11, 8.9, 7]], (x, y, z) => (y < -0.7 ? INK : tunic(x, y, z)), { n: 10, turn: 18 }));
+    k.clay('skirt', { parent: 'm.hips', group: 'm', res: 2, turn: 0.2 }, (c) => pleat(c, PLEATS, HEM, 1.1, skirt, (i) => [[[0.02, 0.86, 0.34], [0.3, 0.86, 0.26], [0, 0.6, 0.3]][i % 3] as [number, number, number]], (_i, crease, v, face) => (face > 0 ? 0x3f5630 : v > 0.86 && v < 0.915 ? INK : crease && v < 0.86 ? INK : GREEN)));
+    // The slit at his throat is laced, in haste: two crossings and the ends left hanging.
+    k.clay('lace', { parent: 'm.body', group: 'm', res: 3, soft: 0.5 }, (c) => {
+      const w = (y: number) => 0.9 + ((y - 21) / 9.5) * 3.4, z = (y: number) => 9 - 0.36 * (y - 20), cord = (...p: V3[]) => c.tube(p, p.map(() => 0.5), 0x7a3a2a);
+      for (const [y, Y] of [[22.4, 25.2], [25.2, 28.2]]) for (const s of [-1, 1]) cord([s * w(y), y, z(y)], [-s * w(Y), Y, z(Y)]);
+      cord([-0.9, 22.4, z(22.4)], [-2, 19.4, 9.1], [-1.8, 15.4, 9]); cord([0.9, 22.4, z(22.4)], [0.4, 18.6, 9.3], [1.2, 14.4, 8.9]);
+      for (const [x, y] of [[-1.8, 15], [1.2, 14]]) c.ball(x, y, 9, 0.8, 0xefd877);
+    });
+    // The same strokes on hose and sleeves, on a skin of their own.
+    const skin = (n: string, parent: string, rings: number[][], on: (x: number, y: number, z: number) => boolean, col: number, ink: number, sides: number) => k.clay(n, { parent, group: 'm', res: 2.6, soft: 0.5 }, (c: Clay) => c.plate(rings, (x, y, z) => (on(x, y, z) ? ink : col), { n: sides }));
+    for (const s of ['L', 'R']) {
+      skin(`thigh${s}`, `m.leg${s}`, [[-20, 4.8, 5.2, 0, 0.4], [-6, 6.2, 6.6], [-3, 6, 6.4]], THIGHS, HOSE, SEAM, 8);
+      skin(`calf${s}`, `m.shin${s}`, [[-21, 3, 3.4, 0, -0.5], [-19, 3.2, 3.7, 0, -0.6], [-9, 4.2, 4.7, 0, -1], [-1, 3.7, 3.9], [2.4, 3, 3.2]], SHINS, HOSE, SEAM, 8);
+      skin(`crook${s}`, `m.arm${s}`, [[-18, 3.3, 3.6], [-12, 3.8, 4.3]], ARMS, SLEEVE, 0x96702c, 7); skin(`wrist${s}`, `m.fore${s}`, [[-12, 3.05, 3.55], [-3, 3.75, 4.1], [-1, 3.6, 4]], FORES, SLEEVE, 0x96702c, 7);
+    }
     for (const h of [0, 1]) for (let i = 0; i < 6; i++) k.clay(`chip${h}${i}`, { res: 1.6, soft: 0.5 }, (c) => c.box(0, 0, 0, 1.6, 4 + 3 * hash(i, h), 1.4, 0, i % 2 ? 0xe9b777 : WOOD));
     cloud(k, 'c0', { kind: 'wisp', at: [-190, 640, -900], w: 520, seed: 3 }); cloud(k, 'c1', { kind: 'wisp', at: [420, 1080, -1000], w: 640, seed: 7 }); cloud(k, 'c2', { kind: 'wisp', at: [980, 430, -1100], w: 520, seed: 4 });
   },
@@ -166,7 +207,7 @@ export default defineScene({
     const t = held(time, DRAWINGS), a = keys(t, FIGHT), quiet = bump(t, 0.8, 1) + bump(t, 0, 0.16), breath = wave(t, 5);
     a[9] += 1.3 * breath; a[1] += 0.9 * breath * quiet; a[12] -= 1.2 * breath;
     strike(r, 'm', POSE, solve(a)); r.move('m', a[6], a[7], a[8]); // his skirt flies out as he throws himself about
-    r.scale('m.skirt', 1 + 0.011 * Math.abs(a[6])); r.turn('m.skirt', 0, 0, 0.35 * Math.abs(a[6]));
+    r.scale('skirt', 1 + 0.011 * Math.abs(a[6])); r.turn('skirt', 0, 0, 0.35 * Math.abs(a[6]));
     const low = along(a, -(LENGTH - HEAD)), g = along(GUARD, -(LENGTH - HEAD));
     r.move('staff', a[0] + low[0] - GUARD[0] - g[0], a[1] + low[1] - GUARD[1] - g[1], a[2] + low[2] - GUARD[2] - g[2]); r.turn('staff', a[4] - GUARD[4], 0, a[3] - GUARD[3]);
     // Eyes first: they find the next staff before he moves.
