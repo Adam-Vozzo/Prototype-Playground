@@ -12,6 +12,7 @@
  *             The shaft runs dead straight through the origin. Parts `.leaf0…`. Move with `rustle(r, name, t)`. ~1.9k triangles.
  *   cup       chalice. h 26 in a person's hand, origin just under the knop, foot 0.52 h below, lip 0.48 h above; `stand: true` = origin under the foot.
  *             water 0–1, wide 1 (breadth). kind 'plain' (all minors) · 'ace' (h 111, letter, lip radius 0.29 h) · 'queen' (cups-13: lidded, angels on its arms; h 60). ~1–2k.
+ *             queen with `alive: true`: angels and wings on parts of their own, light within; stir(r, 'cup', { light, lift }) every frame.
  *   pentacle  coin facing +z, both sides alike. r 10–14 in patterns, 18 held, 50 the ace. hold 'middle' (default) or 'rim'. ~1k, 5k at r > 30.
  *   sword     blade up +y, flat to +z. size 1 = 96 long. kind 'arming' (gold curved hilt, the Knight's) · 'plain' (steel, all minors) ·
  *             'ace' (size 2.65; tip 90, pommel −15 before size) · 'great' (swords-13) · 'justice' (major-11, gold cross). ~1k.
@@ -159,6 +160,8 @@ export interface CupOpts extends NodeOpts {
   wide?: number;
   /** Origin at the hand, just under the knop (default), or under the foot. */
   stand?: boolean;
+  /** For the queen's cup when it is the hero (h 60 and more): real angels on parts of their own, and light within. Then call `stir` in every tick. */
+  alive?: boolean;
   /** How full, 0–1 (nothing drawn at 0). */
   water?: number;
   gold?: number; liquid?: number; res?: number;
@@ -168,7 +171,8 @@ const LETTER = [[-0.72, -1, -0.76, 1, 0.42], [-0.62, -0.18, 0.05, 0.62, 0.2], [0
 export function cup(k: Kit, n: string, o: CupOpts = {}): string {
   const { kind = 'plain', h = kind === 'plain' ? 26 : kind === 'ace' ? 111 : 60, wide = 1, stand, water = 0, gold = GOLD, liquid = WATER, res = 2, ...node } = o;
   const S = (p: Rings) => p.map(([y, r]) => [y * h, r * h * wide, r * h * wide]), T = Math.max(0.7, 0.02 * h) / h;
-  return k.clay(n, { ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
+  const alive = kind === 'queen' && o.alive;
+  k.clay(n, { ...node, res }, (c) => c.at([0, stand ? h * 0.52 : 0, 0], 0, () => {
     /** The lip, the dark within, and what it holds. `bowl` = outside rings, lowest first. */
     const inside = (bowl: Rings, sides: number, spin: number) => {
       const [top, r] = bowl[bowl.length - 1], well = [[bowl[0][0] + 0.05, 0], ...bowl.slice(1).map(([y, q]) => [y, Math.min(q, r - 0.02) - T])];
@@ -210,21 +214,67 @@ export function cup(k: Kit, n: string, o: CupOpts = {}): string {
         gem(c, S([[-0.32, 0.04], [-0.29, 0.075], [-0.26, 0.04], [-0.15, 0.04]]), 8, gold, 22.5);
         gem(c, S([[-0.18, 0.045], [-0.15, 0.08], [-0.08, 0.08], [-0.05, 0.05]]), 8, gold, 22.5);
         gem(c, S([[-0.05, 0.05], [0.0, 0.13], [0.0, 0.165], [0.02, 0.165], [0.02, drum], [0.145, drum], [0.145, 0.17], [0.17, 0.17], [0.265, 0.065]]), 8, gold, 22.5);
-        for (const [y, q] of [[0.265, 0.058], [0.305, 0.046], [0.338, 0.034]]) gem(c, S([[y - 0.004, q * 0.6], [y + 0.018, q], [y + 0.042, q * 0.6]]), 8, gold, 22.5);
+        for (const [y, q] of [[0.265, 0.058], [0.305, 0.046], [0.338, 0.034]]) gem(c, S([[y - 0.004, q * 0.6], [y + 0.018, q], [y + 0.042, q * 0.6]]), alive ? 12 : 8, alive ? (i: number) => (i & 1 ? mix(gold, 0x7a3a1c, 0.55) : mix(gold, 0xfff4d0, 0.4)) : gold, 22.5);
         gem(c, S([[0.37, 0.018], [0.41, 0.014], [0.41, 0]]), 6, gold);
         c.box(0, 0.445 * h, 0, 0.026 * h, 0.09 * h, 0.026 * h, 0, gold); c.box(0, 0.452 * h, 0, 0.082 * h, 0.026 * h, 0.026 * h, 0, gold);
         c.mirror(() => {
           c.box(0.17 * h, -0.115 * h, 0, 0.21 * h, 0.032 * h, 0.036 * h, 0, gold); c.box(0.262 * h, -0.085 * h, 0, 0.034 * h, 0.09 * h, 0.036 * h, 0, gold);
-          c.at([0.262 * h, -0.045 * h, 0], 0, () => gem(c, S([[0, 0], [0, 0.05], [0.016, 0.05], [0.016, 0.042], [0.09, 0.026], [0.125, 0.014], [0.125, 0]]), 6, gold));
-          c.ball(0.255 * h, 0.1 * h, 0, 0.022 * h, gold);
+          c.at([0.262 * h, -0.045 * h, 0], 0, () => gem(c, S(alive ? [[0, 0], [0, 0.05], [0.022, 0.056], [0.03, 0.05], [0.03, 0]] : [[0, 0], [0, 0.05], [0.016, 0.05], [0.016, 0.042], [0.09, 0.026], [0.125, 0.014], [0.125, 0]]), 6, gold));
+          if (!alive) c.ball(0.255 * h, 0.1 * h, 0, 0.022 * h, gold);
         });
       });
+      if (alive) { roofs(c, h, 0.25, 1.5, 0x8a5220); roofs(c, h, 0.45, 1, mix(gold, 0xfff4d0, 0.45)); }
       for (let i = 0; i < 8; i++) { const d = 0.034; face4(c, side(i, 0.035, -d), side(i, 0.035, d), side(i, 0.1, -d), side(i, 0.1, d), HOLLOW); face4(c, side(i, 0.1, -d), side(i, 0.1, d), side(i, 0.13, 0), side(i, 0.13, 0), HOLLOW); }
       c.gloss(() => c.at([0, -0.115 * h, 0.074 * h], [90, 0, 0], () => gem(c, S([[0, 0.028], [0.018, 0.012], [0.018, 0]]), 6, RUBY, 30)));
       // The angels' wings, one to each arm, folded up like a new moon.
-      c.mirror(() => { const w: P2[] = [[0.268, 0.03], [0.3, -0.005], [0.345, 0.06], [0.355, 0.15], [0.31, 0.24]], e: P2[] = [[0.268, 0.03], [0.284, 0.045], [0.304, 0.08], [0.314, 0.14], [0.31, 0.24]]; for (let i = 0; i < 4; i++) for (const z of [0.008, -0.008]) face4(c, [e[i][0] * h, e[i][1] * h, z * h], [w[i][0] * h, w[i][1] * h, z * h * 0.7], [e[i + 1][0] * h, e[i + 1][1] * h, z * h], [w[i + 1][0] * h, w[i + 1][1] * h, z * h * 0.7], i & 1 ? 0xf3e2bd : 0xe2c78e); });
+      if (!alive) c.mirror(() => { const w: P2[] = [[0.268, 0.03], [0.3, -0.005], [0.345, 0.06], [0.355, 0.15], [0.31, 0.24]], e: P2[] = [[0.268, 0.03], [0.284, 0.045], [0.304, 0.08], [0.314, 0.14], [0.31, 0.24]]; for (let i = 0; i < 4; i++) for (const z of [0.008, -0.008]) face4(c, [e[i][0] * h, e[i][1] * h, z * h], [w[i][0] * h, w[i][1] * h, z * h * 0.7], [e[i + 1][0] * h, e[i + 1][1] * h, z * h], [w[i + 1][0] * h, w[i + 1][1] * h, z * h * 0.7], i & 1 ? 0xf3e2bd : 0xe2c78e); });
     }
   }));
+  if (alive) angels(k, n, h, stand ? h * 0.52 : 0, gold, res);
+  return n;
+}
+
+/** The roof of the covered cup: a triangle in each of its eight faces, `out` in front of the metal. */
+function roofs(c: Clay, h: number, out: number, grow: number, col: number): void {
+  const K = Math.cos(Math.PI / 8), slope = (y: number) => 0.17 + ((0.065 - 0.17) * (y - 0.17)) / 0.095, lo = 0.19 - 0.006 * grow, hi = 0.238 + 0.006 * grow;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, p = (x: number, y: number): V3 => { const q = slope(y) * K * h + out; return [Math.sin(a) * q + Math.cos(a) * x * h, y * h, Math.cos(a) * q - Math.sin(a) * x * h]; };
+    face4(c, p(-0.034 * grow, lo), p(0.034 * grow, lo), p(-0.006, hi), p(0.006, hi), col);
+  }
+}
+/** Panes of the covered cup, all round: the pointed windows of the drum and the roof above them, `out` in front of the metal. */
+function panes(c: Clay, h: number, out: number, grow: number, col: number, roof = col): void {
+  const K = Math.cos(Math.PI / 8), d = 0.034 * grow;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, p = (x: number, y: number): V3 => { const q = 0.15 * K * h + out; return [Math.sin(a) * q + Math.cos(a) * x * h, y * h, Math.cos(a) * q - Math.sin(a) * x * h]; };
+    face4(c, p(-d, 0.035), p(d, 0.035), p(-d, 0.1), p(d, 0.1), col); face4(c, p(-d, 0.1), p(d, 0.1), p(0, 0.13), p(0, 0.13), col);
+  }
+  roofs(c, h, out + 0.25, grow, roof);
+}
+/** Two small angels that watch over the lid, hands folded, wings folded up like a new moon; and the light in its windows, in two strengths. */
+function angels(k: Kit, n: string, h: number, y0: number, gold: number, res: number): void {
+  const dark = mix(gold, 0x7a3a1c, 0.5), pale = mix(gold, 0xfff4d0, 0.55);
+  for (const [q, s] of [['L', -1], ['R', 1]] as const) {
+    k.clay(`${n}.angel${q}`, { parent: n, group: n, at: [s * 0.262 * h, y0 - 0.02 * h, 0], rot: [0, -s * 50, 0], res: Math.max(res, 3) }, (c) => {
+      gem(c, [[0, 0.046], [0.03, 0.036], [0.066, 0.026], [0.088, 0.031], [0.1, 0.014]].map(([y, r]) => [y * h, r * h, r * h * 0.82]), 7, (i, j) => (j < 2 && i % 2 ? dark : gold), 20);
+      // Folded hands, and a bowed head with short curls.
+      c.mirror(() => c.limb([0.028 * h, 0.082 * h, 0.004 * h], [0.004 * h, 0.066 * h, 0.036 * h], 0.011 * h, 0.009 * h, pale));
+      c.ball(0, 0.122 * h, 0.006 * h, 0.0235 * h, pale); c.ball(0, 0.131 * h, -0.004 * h, 0.024 * h, dark);
+    });
+    for (const [i, z, turn] of [[0, -0.014, 9], [1, 0.01, 0]] as const) k.clay(`${n}.wing${q}${i}`, { parent: n, group: n, at: [s * 0.272 * h, y0 + 0.055 * h, z * h], rot: [0, 0, s * turn], res: Math.max(res, 3) }, (c) => {
+      // Three feathers, the outer the longest, all bent the same way.
+      for (const [j, len, wide, lift] of [[0, 1, 1, 0], [1, 0.82, 0.86, 0.008], [2, 0.64, 0.7, 0.016]] as const) {
+        const p = ([[0, -0.012], [0.05, -0.012], [0.086, 0.04], [0.094, 0.1], [0.07, 0.156], [0.024, 0.186], [0.052, 0.14], [0.06, 0.09], [0.044, 0.042], [0.018, 0.02]] as const).map(([x, y]): P2 => [s * x * wide * h, (y * len + lift) * h]);
+        c.prism(p, 'z', (-0.005 + 0.004 * j) * h, (0.003 + 0.004 * j) * h, [dark, gold, pale][j]);
+      }
+    });
+  }
+  for (const [i, glow, col, roof] of [[0, 4, 0xe88a2c, 0xf3b23c], [1, 6, 0xfff4c4, 0xfffbe2]] as const) k.clay(`${n}.light${i}`, { parent: n, group: n, res, ink: false, shadow: false }, (c) => c.at([0, y0, 0], 0, () => c.glow(glow, () => { if (i) panes(c, h, 0.35, 1.45, 0xd96f1c); panes(c, h, 0.7, 1.05, col, roof); })));
+}
+/** The covered cup with its angels: `light` 0–1 behind the openwork, `lift` 0–1 how far they raise their wings. Every frame. */
+export function stir(r: Rig, n: string, o: { light?: number; lift?: number } = {}): void {
+  const { light = 0, lift = light } = o; r.show(`${n}.light0`, light > 0.12 && light <= 0.6); r.show(`${n}.light1`, light > 0.6);
+  for (const [q, s] of [['L', 1], ['R', -1]] as const) { r.turn(`${n}.wing${q}0`, 0, 0, s * 26 * lift); r.turn(`${n}.wing${q}1`, 0, 0, s * 15 * lift); r.turn(`${n}.angel${q}`, 0, 0, s * 2 * lift); }
 }
 
 // ================================================================= pentacles

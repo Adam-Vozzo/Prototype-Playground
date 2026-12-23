@@ -27,7 +27,8 @@ import { curve, facet, poly, type Clay, type P2, type Paint, type V3 } from '../
 import { mix } from '../engine/color';
 import { defineScene, type Kit, type NodeOpts } from '../engine/kit';
 import { person, POSES } from './people';
-import { arc, block, bloom, carve, disc, E, flat, minus, node, petals, put, slab, STONE, stroke, union, type Flat, type Stone } from './places';
+import { arc, block, bloom, carve, disc, E, flat, kite, minus, node, petals, put, slab, STONE, stroke, union, type Flat, type Stone } from './places';
+import { leaf, SHAPE, spot as grow, stem } from './plants';
 
 export interface ThroneOpts extends NodeOpts {
   stone?: Stone;
@@ -161,16 +162,21 @@ function goatHead(c: Clay, S: Stone): void {
   });
 }
 /** A sea child, 26 long: curls, a grave face, one arm to lean on, scales and a split tail. Lies along −y from its chin at the origin; +x is where it leans. */
-function merchild(c: Clay, S: Stone): void {
-  c.plate([[-3.4, 1.4, 1.6, 0, 1], [-0.6, 2.9, 2.9], [3, 3.5, 3.5], [6, 2.6, 2.8]], S.base, { n: 8, turn: 22.5 });
-  // Curls: a cap of facets round the brow.
-  for (const [x, y, z, r] of [[-3.2, 3.2, 0.4, 1.7], [3.2, 3.2, 0.4, 1.7], [-2.4, 5.8, 1, 1.9], [2.4, 5.8, 1, 1.9], [0, 6.8, 1, 2], [0, 5, -2, 3.2], [0, 1.4, -2, 2.6]]) c.plate([[y - r, r * 0.6, r * 0.6, x, z], [y, r, r, x, z], [y + r, r * 0.5, r * 0.5, x, z]], S.top, { n: 6 });
-  c.tint(() => { c.mirror(() => { c.prism([[0.7, 1.7], [2.6, 1.9], [2.6, 2.5], [0.7, 2.4]], 'z', 1, 5, S.dark); }); c.box(0, -1.3, 3, 1.5, 0.5, 3, 0, S.line); });
+function merchild(c: Clay, S: Stone, look: V3 = [0, 0, 0]): void {
+  // A round child's head: full cheeks, wide eyes, a small smile, curls blown back from the brow.
+  const skin = mix(S.base, S.top, 0.45), hair = mix(S.base, S.line, 0.4);
+  c.at([0, -2, 0], look, () => c.at([0, 2, 0], 0, () => {
+  c.plate([[-3.2, 1.8, 1.8, 0, 0.8], [-1.4, 3.6, 3.4, 0, 0.4], [1.4, 4.1, 3.8], [4.2, 3.7, 3.7], [6.4, 2.4, 2.8]], skin, { n: 10, turn: 18 }); c.ball(0, 0.6, 3.8, 0.8, skin);
+  for (const [x, y, z, r] of [[-3.9, 2.6, -0.6, 1.8], [3.9, 2.6, -0.6, 1.8], [-3.4, 5.4, 0.6, 2], [3.4, 5.4, 0.6, 2], [-1.4, 7, 1.8, 1.9], [1.8, 6.9, 1.6, 2], [0, 5.4, -2.6, 3.8], [-2.6, 0.4, -2, 2], [2.6, 0.4, -2, 2]]) c.plate([[y - r, r * 0.6, r * 0.6, x, z], [y, r, r, x, z], [y + r, r * 0.5, r * 0.5, x, z]], hair, { n: 7 });
+  c.tint(() => { c.mirror(() => { c.prism([[1, 1.5], [2.3, 1.5], [2.1, 2.6], [1.2, 2.6]], 'z', 1, 6, S.dark); c.prism([[0.8, 3.6], [2.6, 3.4], [2.5, 3.9], [0.9, 4.2]], 'z', 1, 6, S.line); }); c.prism([[-1.1, -0.9], [0, -1.4], [1.1, -0.9], [0, -1.9]], 'z', 1, 6, S.dark); });
+  }));
   c.plate([[-14, 2.6, 2.2, -1, -2], [-8, 3, 2.4, -0.6, -1.6], [-4.2, 4.6, 2.6, 0, -1.4], [-2.6, 2.2, 1.8, 0, -0.8]], S.base, { n: 8, turn: 22.5 });
+  // A cloth round the hips, one end over the shoulder.
+  const cloth = mix(S.top, 0xffffff, 0.12); c.plate([[-15, 3.4, 3, -1, -2], [-11.6, 3.6, 3, -0.8, -1.8], [-9.4, 3.3, 2.8, -0.7, -1.7]], cloth, { n: 8, turn: 22.5 }); c.tube([[-3, -10, 0.8], [0.4, -7, 1.4], [3.4, -4.4, 0.6], [4, -4, -2]], [1.3, 1.2, 1.3, 1.1], cloth);
   c.limb([3.6, -5, -0.6], [7.6, -8.4, 2], 1.7, 1.4, S.base); c.limb([7.6, -8.4, 2], [3, -4.4, 3.6], 1.3, 1.2, S.base);
   c.limb([-3.8, -5, -0.6], [-5.4, -10, 1], 1.6, 1.3, S.base);
-  c.tube([[-1, -13, -2], [-1.6, -18, -1.6], [1.6, -22, -0.6], [6, -21, 0.4]], [2.9, 2.6, 1.9, 1], (x, y) => ((((y + Math.abs(((x / 2.4) % 1 + 1) % 1 - 0.5) * 2) / 2.6) % 1 + 1) % 1 < 0.28 ? S.line : S.base));
-  c.at([6, -21, 0.4], [0, 0, 20], () => c.prism([[-0.6, -0.8], [3.4, -4.4], [3, -0.6], [5.4, 2.8], [0, 1]], 'z', -0.8, 0.8, S.top));
+  c.tube([[-1, -13, -2], [-2, -17.6, -1.6], [0.4, -21, -0.6], [4.4, -20, 0.4], [5.6, -16.6, 0.8]], [2.9, 2.6, 2, 1.4, 0.9], (x, y) => ((((y + Math.abs(((x / 2.4) % 1 + 1) % 1 - 0.5) * 2) / 2.6) % 1 + 1) % 1 < 0.28 ? S.line : S.base));
+  c.at([5.6, -16.6, 0.8], [0, 0, 84], () => c.prism([[-0.6, -0.8], [3.2, -3.6], [2.6, -0.4], [4, 2.8], [0, 1]], 'z', -0.8, 0.8, S.top));
 }
 
 // ================================================================= one for each card
@@ -282,8 +288,8 @@ export const justiceSeat: Seat = (k, name, o = {}) => {
 };
 /** Queen of Cups: rose stone, a scallop shell in an arched head with a merchild leaning on each side, another carved on the flank. Seen half from the side. */
 export const shellThrone: Seat = (k, name, o = {}) => {
-  const S = o.stone ?? STONE.rose, w = o.w ?? 66, h = w / 2, H = 106, R = h - 2.4, zb = -16;
-  throne(k, name, { w, arms: 0, back: 0, d: 34, seatW: w - 13, ...o, stone: S });
+  const S = o.stone ?? STONE.rose, w = o.w ?? 66, h = w / 2, H = 106, R = h - 2.4, zb = -16, A = (o.arms ?? 46) - 46;
+  throne(k, name, { w, back: 0, d: 34, seatW: w - 13, ...o, arms: 0, stone: S });
   extra(k, name, 'head', 1.7, (c) => {
     // Back wall, dark, and the hood with its shell.
     c.box(0, H / 2, zb - 5, w - 10, H, 5, 0, (_x, _y, z) => (z > zb - 3.4 ? S.dark : S.base));
@@ -291,22 +297,25 @@ export const shellThrone: Seat = (k, name, o = {}) => {
     c.shape([-R + 4, H, zb - 2, R - 4, H + R - 4, zb + 5], (x, y, z) => {
       const X = x / (R - 8), Y = (y - H) / (R - 7), q = Math.hypot(X, Y), a = Math.atan2(X, Y + 0.05), rib = 0.5 + 0.5 * Math.cos(a * 14);
       return Math.max((q - 0.93 - 0.07 * rib) * R * 0.7, z - (zb - 0.8 + 3.4 * q * q * (0.55 + 0.45 * rib)), zb - 2 - z, H - y) * 0.6;
-    }, (x, y) => { const a = Math.atan2(x / (R - 8), (y - H) / (R - 7) + 0.05), rib = 0.5 + 0.5 * Math.cos(a * 14); return rib < 0.2 ? S.dark : S.top; });
+    }, (x, y) => { const a = Math.atan2(x / (R - 8), (y - H) / (R - 7) + 0.05), rib = 0.5 + 0.5 * Math.cos(a * 14); return rib < 0.16 ? S.dark : rib > 0.93 ? S.top : mix(S.dark, S.line, 0.3); });
     block(c, 0, H - 6, zb + 0.5, w - 14, 6, 8, S);
   });
   // Flank: a dark panel under the sweep of the arm, then the plain post.
-  const wall: P2[] = [[-21, 0], [18, 0], [18, 40], [21, 42], [21, 46], [12, 48], [2, 53], [-6, 61], [-10, 68], [-12, 78], [-12, H - 5], [-21, H - 5]], panel: P2[] = [[-18, 3], [15, 3], [15, 42.4], [11, 45], [0.6, 50.4], [-7.6, 58.6], [-12, 65], [-18, 65]];
+  const up = (p: readonly P2[]): P2[] => p.map(([x, y]) => [x, y > 30 && y < 90 ? y + A : y]), wall = up([[-21, 0], [18, 0], [18, 40], [21, 42], [21, 46], [12, 48], [2, 53], [-6, 61], [-10, 68], [-12, 78], [-12, H - 5], [-21, H - 5]]), panel = up([[-18, 3], [15, 3], [15, 42.4], [11, 45], [0.6, 50.4], [-7.6, 58.6], [-12, 65], [-18, 65]]);
   const tail = ([[-3, 13, 3.4], [-4.4, 9.6, 3], [-3, 6.4, 2.6], [0, 4.8, 2.2], [3.4, 5.6, 1.8], [6, 8, 1.4], [7.4, 10.6, 1.1]] as const).map(([x, y, r]) => disc(x, y, r));
   const child = union(disc(0, 31, 3.5, 4.1), disc(-2.4, 33.8, 2.2), disc(1, 35, 2.4), disc(3, 32.6, 1.7), poly([[-1.4, 28], [1.4, 28], [1.8, 26], [5.4, 24.6], [3, 19], [0.4, 14], [-6, 13], [-5.4, 19], [-6.4, 24.4], [-1.8, 26]]), stroke([[4.4, 24], [9, 28], [9.4, 36]], 2.4), disc(9.6, 37.6, 1.7), stroke([[-5.2, 23.6], [-7.6, 18.6], [-1, 17.4]], 2), ...tail, poly([[6.6, 10], [4.6, 15.4], [8, 13.6], [11.6, 15.8], [9, 10]]));
   const marks = union(stroke([[-2.4, 31.2], [-0.8, 31.3]], 0.6), stroke([[0.8, 31.3], [2.4, 31.2]], 0.6), stroke([[-0.7, 28.9], [0.8, 28.9]], 0.5), stroke([[-6, 18.4], [-1, 19.4], [2.4, 18.6], [3.6, 20.6]], 0.6), ...[0, 1, 2].map((i) => stroke(arc(-4 + i * 1.6, 11 - i * 2.4, 2, 1.6, 200, 340, 4), 0.55)));
+  // She wears a cloth over one shoulder, knotted at the hip.
+  const wrap = put(union(poly([[-6.4, 12.4], [1.2, 13.6], [2, 17], [-1.6, 18.4], [-6, 17]]), poly([[-3.4, 17], [0.6, 17], [5.4, 24.4], [2.4, 26.4]]), poly([[0.4, 13.8], [3.4, 15.4], [5.6, 10.8], [3.4, 11.6], [2.4, 9.6]])), -5, 2, 1.04), WEAR: Stone = { base: mix(S.top, 0xffffff, 0.3), top: mix(S.top, 0xffffff, 0.6), line: S.line, dark: S.dark };
   for (const [q, s] of [['L', 1], ['R', -1]] as const) {
     extra(k, name, `side${q}`, 1.7, (c) => {
-      flank(c, s, h - 7, h, wall, S, { panel, sink: 1.8, ground: S.dark }, far(o, s) ? undefined : put(child, -2, 4, 1.12), put(marks, -2, 4, 1.12));
+      if (!far(o, s)) c.at([0, 0, 0], [0, s * 90, 0], () => carve(c, (x, y) => wrap(-s * x, y), s > 0 ? [-8, 12, 14, 40] : [-14, 12, 8, 40], h - 2, h + 0.9, WEAR));
+      flank(c, s, h - 7, h, wall, S, { panel, sink: 1.8, ground: S.dark }, far(o, s) ? undefined : put(child, -5, 2, 1.04), put(marks, -5, 2, 1.04));
       block(c, s * (h - 4), H - 5, zb - 1, 12, 5, 13, S);
     });
   }
   // Two more lean on the rim of the shell, chin on arm.
-  extra(k, name, 'children', 1.4, (c) => c.mirror(() => c.at([-R + 3.4, H + 19, zb + 5.4], [0, 14, -14], () => merchild(c, S))));
+  extra(k, name, 'children', 1.4, (c) => { let i = 0; c.mirror(() => c.at([-R + 7.4, H + 17.2, zb + 6], [0, 16, -20], () => merchild(c, S, i++ ? [8, -4, 6] : [2, 30, -10]))); });
   return name;
 };
 /** King of Cups: a plain shell-like fan with rolled ends, arms like lotus pillars, on a slab the sea runs round. */
@@ -329,23 +338,98 @@ export const seaThrone: Seat = (k, name, o = {}) => {
   });
   return name;
 };
-/** Vine leaf, 9 wide, its stalk up; apple, pear and a bunch of grapes about 8 to 11 tall. */
+/** Vine leaf, 9 wide, its stalk up; a bunch of grapes 8 tall. */
 const LEAF = union(poly([[0, 2.4], [1.6, 4], [4.6, 3.4], [3.8, 1.2], [5, -1.2], [2.4, -1.6], [0, -5], [-2.4, -1.6], [-5, -1.2], [-3.8, 1.2], [-4.6, 3.4], [-1.6, 4]]), stroke([[0, 2], [0.6, 5.6]], 0.8));
 const LEAF_VEINS = union(stroke([[0, 2.2], [0, -3]], 0.55), stroke([[0, 1.6], [2.8, 2.4]], 0.5), stroke([[0, 1.6], [-2.8, 2.4]], 0.5));
-const APPLE = union(poly([[0, 3], [2, 3.9], [4, 3.2], [4.8, 0.8], [3.8, -2.6], [1.8, -4.2], [0, -3.7], [-1.8, -4.2], [-3.8, -2.6], [-4.8, 0.8], [-4, 3.2], [-2, 3.9]]), stroke([[0, 3], [0.7, 6]], 0.8), put(disc(0, 0, 2.2, 0.9), 2.6, 5.8, 1, 24));
-const PEAR = union(disc(0, -1.8, 4, 3.8), disc(0.2, 2.4, 2.3, 3), stroke([[0.2, 4], [0.8, 7]], 0.8)), GRAPES = union(...[[-3.5, 3], [0, 3.4], [3.5, 3], [-1.8, 0], [1.8, 0], [0, -3]].map(([x, y]) => disc(x, y, 1.5)), stroke([[0, 4.6], [0, 7]], 0.8), stroke([[-3.5, 4.8], [3.5, 4.8]], 0.7));
-/** Queen of Pentacles: a round-headed back full of fruit, sweeping arms that end in goats' heads, a pear on each flank. */
+const GRAPES = union(...[[-3.5, 3], [0, 3.4], [3.5, 3], [-1.8, 0], [1.8, 0], [0, -3]].map(([x, y]) => disc(x, y, 1.5)), stroke([[0, 4.6], [0, 7]], 0.8), stroke([[-3.5, 4.8], [3.5, 4.8]], 0.7));
+// The orchard of the Queen of Pentacles. All flat stone is cut from planes; cells are spent on the child's head alone.
+/** Fruit turned from rows of [height, radius] that stands half out of the wall, its stalk up. */
+const FRUIT = {
+  pear: [[-5.2, 1], [-4.6, 3], [-2.6, 4.2], [-0.2, 3.9], [2, 2.7], [4.2, 1.9], [5.8, 1.6], [6.5, 0.5]], apple: [[-3.9, 1.1], [-3.2, 3.1], [-1, 4.4], [1.4, 4.5], [3.1, 3.3], [3.5, 1.2]], cherry: [[-1.9, 0.5], [-1.2, 1.7], [0.3, 2], [1.6, 1.3], [2, 0.3]],
+} satisfies Record<string, P2[]>;
+type Growth = readonly [kind: keyof typeof FRUIT | 'leaf' | 'vine' | 'grapes' | 'rose', x: number, y: number, z: number, turn: number, size: number];
+/** The third tone, for leaves and hair: behind the fruit, before the ground. */
+const deep = (T: Stone): number => mix(T.base, T.line, 0.36);
+/** Draws them on a wall that faces +z. `T` = its tones; every piece has a dark line behind it, so that what overlaps stays apart. */
+const growth = (c: Clay, all: readonly Growth[], T: Stone): void => {
+  const half = (rows: readonly P2[], n: number, grow: number, round: number, z: number, col: number) => { const P = (i: number, j: number): V3 => { const a = (i / n - 0.5) * Math.PI, y = rows[j][0]; return [Math.sin(a) * (rows[j][1] + grow), y + (grow && Math.sign(y) * grow * (j === 0 || j === rows.length - 1 ? 1 : 0.4)), z + Math.cos(a) * rows[j][1] * round]; }; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) kite(c, P(i, j), P(i + 1, j), P(i, j + 1), P(i + 1, j + 1), col); };
+  const berry = (r: number, col: number) => half([[-r, 0.2], [-r * 0.5, r * 0.88], [r * 0.5, r * 0.88], [r, 0.2]] as const, 4, 0, 0.8, 0, col);
+  for (const [kind, x, y, z, turn, size] of all) c.at([x, y, kind === 'leaf' || kind === 'vine' ? z : z + 1.1], [0, 0, -turn], () => {
+    if (kind === 'leaf' || kind === 'vine') { const v = kind === 'vine'; leaf(c, grow([0, 0, 0.6], [0, 1, 0.07], [0, 0, 1]), SHAPE[kind], 9, deep(T), { edge: T.dark, line: 0.8, vein: T.line, wide: v ? 0.95 : 1.15, fold: v ? 0.07 : 0.24, droop: 0.12 }); return; }
+    if (kind === 'grapes') { for (const [i, w] of [3, 4, 3, 2, 1].entries()) for (let m = 0; m < w; m++) c.at([(m - (w - 1) / 2) * 2.5, 4.4 - i * 2.2, 1 + (m % 2) * 0.4 - i * 0.1], 0, () => { berry(1.55, (i + m) % 3 ? T.base : T.top); }); return; }
+    if (kind === 'rose') { for (const [n, r, lift, col] of [[5, 4.4, 0.4, T.base], [5, 2.8, 1.2, T.top], [3, 1.5, 1.8, T.base]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 360 + r * 20; c.at([0, 0, lift], [0, 0, a], () => leaf(c, grow([0, 0, 0], [0, 1, 0.16], [0, 0, 1]), SHAPE.petal, r, col, { edge: T.dark, line: 0.5, wide: 1.35, fold: 0.1, droop: 0.05 })); } return; }
+    half(FRUIT[kind], 6, 0.8, 0, -0.2, T.dark); half(FRUIT[kind], 6, 0, 0.8, 0, T.base);
+    if (kind !== 'cherry') { const top = FRUIT[kind][FRUIT[kind].length - 1][0]; kite(c, [-0.5, top - 0.6, 1.4], [0.5, top - 0.6, 1.4], [0.9, top + 2.6, 1.6], [1.8, top + 2.4, 1.6], T.line); }
+    // One light plane, where the cutter let the stone shine.
+    if (kind === 'pear') kite(c, [-2.6, -3.2, 2.85], [-1.1, -3.4, 3.35], [-2.3, -0.4, 2.8], [-1.2, 0.2, 3.15], T.top); if (kind === 'apple') kite(c, [-2.9, -0.6, 2.9], [-1.2, -0.8, 3.55], [-2.4, 1.6, 3.05], [-1.2, 1.8, 3.45], T.top);
+  }, size);
+};
+/** The child that looks after it: round cheeks, eyes shut, curls all round. 14 wide, 15 high, its middle at the origin. */
+const cherub = (c: Clay, T: Stone): void => {
+  const skin = mix(T.base, T.top, 0.75), hair = deep(T), line = (p: readonly V3[], r: number, col: number) => c.tube(p, r, col);
+  c.plate([[-5.8, 1.3, 1.6, 0, 1.6], [-4.6, 3, 2.8, 0, 1], [-1.8, 5, 4], [1.4, 5, 4.4], [4.6, 3.9, 3.8], [6, 2.2, 2.6]], skin, { n: 16 });
+  c.soft(1.4, () => { c.mirror(() => c.ball(2.9, -1.9, 2.4, [2, 1.8, 1.8], skin)); c.ball(0, -0.6, 4.4, [0.95, 0.9, 1], skin); });
+  // A thick wreath of curls, each with its own turn cut in.
+  const curl = (x: number, y: number, z: number, q: number) => { c.ball(x, y, z, [q, q, q * 0.95], hair); c.tint(() => c.tube([[x - q * 0.42, y - q * 0.1, z + q], [x, y + q * 0.42, z + q], [x + q * 0.42, y, z + q], [x + q * 0.05, y - q * 0.3, z + q]], 0.36, T.line)); };
+  for (let i = 0; i < 10; i++) { const a = ((i / 9 - 0.5) * 226 * Math.PI) / 180; curl(Math.sin(a) * 5.7, 1 + Math.cos(a) * 5.4, 1.4, i % 2 ? 1.9 : 2.15); }
+  for (const [x, y, q] of [[-2.4, 5, 1.7], [0.6, 5.2, 1.8], [3.1, 4.4, 1.5]] as const) curl(x, y, 3, q);
+  c.mirror(() => { line([[1.1, 0.8, 4.3], [2, 0.2, 4.25], [3, 0.3, 3.75], [3.8, 1, 3.1]], 0.42, T.dark); line([[1.2, 2.5, 4.1], [2.5, 2.9, 3.7], [3.7, 2.5, 3.1]], 0.3, T.line); });
+  line([[-1, -2.7, 3.7], [0, -3.05, 3.8], [1, -2.7, 3.7]], 0.4, T.dark);
+};
+/** Its wings, folded under the chin: long feathers behind, short ones over them. */
+const wings = (c: Clay, T: Stone): void => { for (const s of [1, -1]) for (const [row, n, l, col] of [[0, 4, 12.6, T.base], [1, 3, 7.6, T.top]] as const) for (let i = 0; i < n; i++) { const a = (12 - i * 19) / 57.3; leaf(c, grow([s * (0.8 + i * 0.3), -6.2 - i * 0.5, 1 + row * 1.6 - i * 0.5], [s * Math.cos(a), Math.sin(a), 0.08], [0, 0, 1]), SHAPE.petal, l - i * 1.5, col, { edge: T.dark, line: 0.6, wide: 0.66, fold: 0.12, droop: 0.06 }); } };
+/** Queen of Pentacles: a round-headed back, 52 wide and 112 high, full of fruit about a sleeping cherub; sweeping arms that end in goats' heads, a pear on each flank. Takes w, d, seat, seatW, base, stone, near. */
 export const orchardThrone: Seat = (k, name, o = {}) => {
-  const S = o.stone ?? STONE.mauve, w = o.w ?? 64, h = w / 2, zf = -17.6;
-  throne(k, name, { w, backW: 52, back: 112, rim: 3.4, sink: 1.6, arms: 0, thick: 10, seatW: w - 17, ...o, stone: S, outline: [[-26, 0], [26, 0], [26, 84], ...arc(0, 84, 26, 28, 0, 180, 22), [-26, 84]], ground: (_x, y) => (y > 82 && y < 85.4 ? S.base : S.dark) });
-  extra(k, name, 'carving', 1.2, (c) => {
-    const f = union(put(FACE, 0, 97.4, 0.82), ...[-1, 1].flatMap((s) => [put(PEAR, s * 11, 93, 0.9, s * -30), put(LEAF, s * 17.4, 90, 0.8, s * -40), put(APPLE, s * 15.6, 74, 1.05), put(LEAF, s * 8, 77, 0.8, s * 20), put(PEAR, s * 16, 60, 1.05, s * 12), put(GRAPES, s * 15.6, 45, 1.1)]));
-    carve(c, f, [-24, 38, 24, 110], zf - 0.6, zf + 1.4, S, put(FEATURES, 0, 97.4, 0.82));
+  const S = o.stone ?? STONE.mauve, w = o.w ?? 64, h = w / 2, d = o.d ?? 32, seat = o.seat ?? 36, sw = o.seatW ?? w - 17, zf = -d / 2, zb = zf - 10, W = 26, Y0 = 84, R = 28;
+  // On the relief the stone is a little nearer to its shadow: it must not outshine who sits before it.
+  const T: Stone = { base: mix(S.base, S.line, 0.12), top: mix(S.base, S.top, 0.55), line: S.line, dark: S.dark }, field = mix(S.dark, S.line, 0.18);
+  k.pivot(name, node(o)); k.pivot(`${name}.floor`, { parent: name, at: [0, o.base?.[1] ?? 0, 0] }); k.pivot(`${name}.seat`, { parent: `${name}.floor`, at: [0, seat + 6, zf + 9] });
+  for (const [q, s] of [['L', 1], ['R', -1]] as const) k.pivot(`${name}.hand${q}`, { parent: `${name}.floor`, at: [s * (h - 5.5), seat, d / 2] });
+  /** The outline of the back, `e` inside its edge: up her right, over the arch, down her left. */
+  const line = (e: number): P2[] => [[-W + e, 0], ...arc(0, Y0, W - e, R - e, 180, 0, 24), [W - e, 0]];
+  const strip = (c: Clay, a: readonly P2[], za: number, b: readonly P2[], z: number, col: number) => { for (let i = 0; i < a.length - 1; i++) kite(c, [a[i][0], a[i][1], za], [a[i + 1][0], a[i + 1][1], za], [b[i][0], b[i][1], z], [b[i + 1][0], b[i + 1][1], z], col); };
+  const fill = (c: Clay, a: readonly P2[], z: number, col: number) => { for (let i = 0, j = a.length - 1; i < j - 1; i++, j--) kite(c, [a[i][0], a[i][1], z], [a[j][0], a[j][1], z], [a[i + 1][0], a[i + 1][1], z], [a[j - 1][0], a[j - 1][1], z], col); };
+  const sunk = zf - 1.8;
+  extra(k, name, 'back', 2, (c) => {
+    strip(c, line(0), zb, line(0), zf, S.base); fill(c, line(0), zb, S.base);
+    // Its frame: a light edge, a broad band, a groove, a thin bead.
+    for (const [a, b, col] of [[0, 0.8, S.top], [0.8, 2.5, S.base], [2.5, 3, S.line], [3, 3.9, S.top]] as const) strip(c, line(a), zf, line(b), zf, col);
+    strip(c, line(3.9), zf, line(4.3), sunk, S.line); fill(c, line(4.3), sunk, field);
+    // The rail between the arch and the field, with a row of beads.
+    const X = W - 4; for (const [y0, y1, z0, z1, col] of [[79.4, 80, sunk, zf, S.line], [80, 81, zf, zf, S.top], [81, 84, zf, zf - 0.6, field], [84, 85, zf, zf, S.top], [85, 85.6, zf, sunk, S.base]] as const) kite(c, [-X, y0, z0], [X, y0, z0], [-X, y1, z1], [X, y1, z1], col);
+    for (let i = 0; i < 15; i++) { const x = (i - 7) * 2.9; kite(c, [x - 0.8, 82.5, zf], [x, 81.6, zf], [x, 83.4, zf], [x + 0.8, 82.5, zf], S.top); }
   });
-  const wall: P2[] = [[-17, 0], [18, 0], [18, 41], [12, 43], [2, 47], [-8, 55], [-13, 66], [-17, 72]];
-  for (const [q, s] of [['L', 1], ['R', -1]] as const) extra(k, name, `side${q}`, 1.6, (c) => {
-    flank(c, s, h - 9, h, wall, S, { rim: 4, sink: 1.8, ground: S.dark }, far(o, s) ? undefined : union(put(PEAR, 1, 19, 1.7), put(LEAF, 8.6, 31, 0.9, -40), put(LEAF, -6.4, 31, 0.9, 40)));
-    c.tint(() => { for (let i = 0; i < 6; i++) c.box(s * (h - 4.5), 5 + i * 5, 18, 6, 0.6, 2, 0, S.line); });
+  const both = (all: readonly Growth[]): Growth[] => all.flatMap((q) => [q, [q[0], -q[1], q[2], q[3], -q[4], q[5]] as Growth]);
+  extra(k, name, 'fruit', 2, (c) => {
+    c.at([0, 0, sunk + 0.4], 0, () => growth(c, both([
+      ['leaf', 5.6, 102, 0, 34, 0.8], ['leaf', 9.6, 99.6, 0.3, 62, 0.86], ['leaf', 5, 90.4, 0, 100, 0.72], ['vine', 17.4, 91.4, 0.2, 10, 0.8], ['pear', 13.8, 95, 0.6, 28, 0.74], ['cherry', 8.6, 104.4, 0.4, 0, 0.8], ['cherry', 19.8, 88, 0.6, 0, 0.9], ['apple', 14.6, 88.6, 0.6, -10, 0.56], ['cherry', 10.4, 87.4, 0.8, 0, 0.8],
+      // Down the field: two vines heavy with it.
+      ['vine', 8, 75, 0, -50, 0.95], ['vine', 17.4, 72.6, 0, 130, 0.9], ['leaf', 5, 66, 0, 200, 0.9], ['apple', 14.6, 72.4, 0.6, 12, 1.02], ['cherry', 7.6, 72.6, 0.6, 0, 1], ['cherry', 19.6, 65, 0.6, 0, 0.9],
+      ['leaf', 18.6, 59.6, 0, 20, 0.9], ['vine', 5.6, 57, 0, -70, 0.9], ['pear', 13, 57.6, 0.6, -24, 1.05], ['leaf', 8, 49.6, 0, 215, 0.9], ['cherry', 19.4, 51.6, 0.6, 0, 1], ['vine', 18, 46, 0, 120, 0.8], ['grapes', 13.8, 43.6, 0.6, 0, 0.94],
+    ]), T));
+    c.at([0, 0, sunk + 0.5], 0, () => { for (const s of [1, -1]) stem(c, [[s * 3, 38, 0], [s * 8.6, 47, 0.3], [s * 6.4, 60, 0], [s * 9.4, 70, 0.3], [s * 6, 78, 0]], [0.9, 0.8, 0.8, 0.7, 0.5], T.line, { n: 4, steps: 2 }); growth(c, [['vine', 0, 72, 0, 0, 1], ['rose', 0, 64, 0.4, 0, 1.1], ['vine', 0, 54, 0, 180, 1], ['grapes', 0, 50, 0.5, 0, 0.9]], T); });
+    c.at([0, 98, sunk], 0, () => wings(c, T));
+  }, { turn: -0.1 });
+  extra(k, name, 'child', 2.3, (c) => cherub(c, T), { at: [0, 99.6, sunk + 1.6], rot: [5, 0, -5] });
+  extra(k, name, 'bench', 2, (c) => {
+    const F = d / 2; c.slab([-sw / 2 + 1.5, 0, zf], [sw / 2 - 1.5, seat - 5, F - 3], [1, 1, 1], () => S.base); c.slab([-sw / 2, seat - 5, zf], [sw / 2, seat, F], [1, 1, 1], (_x, y) => (y > seat - 0.1 ? S.top : S.base));
+    kite(c, [-sw / 2, seat - 0.8, F + 0.1], [sw / 2, seat - 0.8, F + 0.1], [-sw / 2, seat, F + 0.1], [sw / 2, seat, F + 0.1], S.top);
+    c.at([0, 0, F - 2.7], 0, () => { for (const s of [1, -1]) { const X = (a: number) => s * a; kite(c, [X(4), 4, 0], [X(20.6), 4, 0], [X(4), seat - 8, 0], [X(20.6), seat - 8, 0], field); } growth(c, both([['vine', 9, 20, 0.2, -60, 0.8], ['leaf', 17, 9, 0.2, 150, 0.8], ['apple', 15.4, 21.4, 0.4, 14, 0.86], ['pear', 11.6, 11.4, 0.4, -20, 0.86]]), T); });
+    if (o.base) { const [bw, bh, bd] = o.base, P = o.plinth ?? S, z = d / 2 + (o.step ?? 22); c.slab([-bw / 2, -bh, z - bd], [bw / 2, 0, z], [1, 1, 1], (_x, y) => (y > -0.1 ? P.top : P.base)); }
+  });
+  // The flanks: a panel under the sweep of the arm, the edge of which is fluted, and a grooved post before it.
+  const sweep: P2[] = [[-17, 72], [-15, 69.4], [-13, 66], [-10.6, 60], [-8, 55], [-3.4, 50.4], [2, 47], [7, 44.6], [12, 43], [18, 41]], over = (z: number) => { let i = 0; while (i < sweep.length - 2 && z > sweep[i + 1][0]) i++; const [a, b] = [sweep[i], sweep[i + 1]]; return a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]); };
+  for (const [q, s] of [['L', 1], ['R', -1]] as const) extra(k, name, `side${q}`, 1.8, (c) => {
+    // Drawn in z, y; x runs outward.
+    const P = (z: number, y: number, x: number): V3 => [s * x, y, z], quad = (z0: number, z1: number, a0: number, a1: number, b0: number, b1: number, x: number, col: number) => kite(c, P(z0, a0, x), P(z1, a1, x), P(z0, b0, x), P(z1, b1, x), col), i0 = h - 9, y1 = 33.4;
+    for (let i = 0; i < sweep.length - 1; i++) { const [a, b] = [sweep[i], sweep[i + 1]]; quad(a[0], b[0], y1, y1, a[1], b[1], h, S.base); quad(a[0], b[0], 0, 0, a[1], b[1], i0, S.base); kite(c, P(a[0], a[1], i0), P(b[0], b[1], i0), P(a[0], a[1], h), P(b[0], b[1], h), S.top); quad(a[0], b[0], a[1] - 2.2, b[1] - 2.2, a[1], b[1], h + 0.15, S.top); }
+    quad(-17, -12, 0, 0, y1, y1, h, S.base); quad(13, 18, 0, 0, y1, y1, h, S.base); quad(-12, 13, 0, 0, 5, 5, h, S.base); quad(-12, 13, 5, 5, y1, y1, h - 1.8, field);
+    for (const [z0, z1, a, b] of [[-12, -11.6, 5, y1], [13, 12.6, 5, y1]] as const) kite(c, P(z0, a, h), P(z1, a, h - 1.8), P(z0, b, h), P(z1, b, h - 1.8), S.line); kite(c, P(-12, 5, h), P(13, 5, h), P(-12, 5.5, h - 1.8), P(13, 5.5, h - 1.8), S.top); kite(c, P(-12, y1, h), P(13, y1, h), P(-12, y1, h - 1.8), P(13, y1, h - 1.8), S.line);
+    for (const [z0, z1, a, b] of [[-13.4, -12.7, 4, y1 + 1], [13.7, 14.4, 4, y1 + 1], [-13.4, 14.4, 3.6, 4.3], [-13.4, 14.4, y1 + 0.7, y1 + 1.4]] as const) quad(z0, z1, a, a, b, b, h + 0.15, S.top);
+    for (let i = 0; i < 17; i++) { const z = -14.4 + i * 1.75, t = over(z) - 3.2, l = Math.min(3.2 + 5 * Math.max(0, (3 - i) / 3), t - y1 - 2.6); if (l > 1) kite(c, P(z - 0.9, t - l, h + 0.15), P(z - 0.3, t - l, h + 0.15), P(z, t, h + 0.15), P(z + 0.75, t, h + 0.15), S.line); }
+    const N = 18; kite(c, P(N, 0, i0), P(N, 0, h), P(N, 41, i0), P(N, 41, h), S.base); kite(c, P(-17, 0, i0), P(-17, 0, h), P(-17, 72, i0), P(-17, 72, h), S.base); kite(c, P(N + 0.1, 0, h - 0.7), P(N + 0.1, 0, h), P(N + 0.1, 41, h - 0.7), P(N + 0.1, 41, h), S.top);
+    for (let i = 0; i < 9; i++) kite(c, P(N + 0.1, 3 + i * 2.7, i0 + 1), P(N + 0.1, 2.6 + i * 2.7, h - 1.4), P(N + 0.1, 3.7 + i * 2.7, i0 + 1), P(N + 0.1, 3.3 + i * 2.7, h - 1.4), S.line);
+    if (!far(o, s)) c.at([s * (h - 1.6), 0, 0], [0, s * 90, 0], () => growth(c, ([['vine', 1.6, 20.4, 0, 44, 1.5], ['vine', -4, 14, 0, -118, 1.15], ['leaf', -2.6, 25, 0.1, -8, 0.9], ['leaf', 4.6, 8.4, 0, 98, 0.9], ['grapes', -7.4, 11.4, 0.3, -8, 0.98], ['apple', -7, 26.4, 0.5, -16, 0.92], ['cherry', 9.6, 20, 0.5, 0, 1.05], ['cherry', 10, 15.6, 0.3, 0, 0.9], ['pear', 2.4, 13.8, 0.9, -48, 1.36]] as const).map(([n, x, y, z, a, m]): Growth => [n, -s * x, y, z, -s * a, m]), T));
     c.at([s * (h - 4.5), 40, 15.6], [16, 0, 0], () => goatHead(c, S), 1.05);
   });
   return name;
