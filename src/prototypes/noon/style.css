@@ -128,6 +128,15 @@
 .nn-end { justify-content: safe center; }
 .nn-end .nn-d { flex: none; overflow: visible; }
 .nn-end .nn-d-go { display: none; }
+.nn-end .nn-row { justify-content: center; }
+/* On a phone held sideways, the drawing stands beside the words. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .nn-end { display: grid; grid-template-columns: auto minmax(0, 25em); grid-template-rows: 1fr auto auto 1fr; justify-content: center; gap: 0 32px; padding: 20px max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left)); text-align: left; }
+  .nn-end .nn-d { grid-area: 1 / 1 / 5 / 2; align-self: center; width: auto; }
+  .nn-endtext { grid-area: 2 / 2; font-size: 17px; line-height: 1.4; }
+  .nn-endtext p { margin: 8px 0; }
+  .nn-end .nn-row { grid-area: 3 / 2; justify-content: flex-start; gap: 4px 10px; padding-top: 6px; }
+}
 @media (pointer: coarse) { .nn-d-chip { min-height: var(--tap-lg); } }
 @media (max-width: 620px) { .nn-d-list { justify-content: flex-start; } .nn-d-list p { width: 100%; } }
 /* A phone on its side. */

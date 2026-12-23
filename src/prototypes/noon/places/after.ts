@@ -3,7 +3,7 @@
  * things standing are the ones you found, in white. As you walk, the last sun
  * goes over and down behind you, and your shadow runs out ahead. Then it gets up.
  */
-import { DoubleSide, Group, Mesh, PlaneGeometry, type Object3D } from 'three';
+import { DoubleSide, Group, Mesh, PlaneGeometry, type Object3D, type ShaderMaterial } from 'three';
 import { figureKit } from '../figure';
 import { dress, Kit } from '../kit';
 import { mat } from '../materials';
@@ -81,7 +81,10 @@ export const after: PlaceSpec = {
         const c = Math.cos((e * Math.PI) / 2), q = Math.sin((e * Math.PI) / 2);
         plots.box(PENCIL, x + c * r + q * o, 0, z + q * r + c * o, e % 2 ? 1.25 : 0.09, 0.025, e % 2 ? 0.09 : 1.25);
       }
-      way.add(b.words(`${wordClock(m.hour).replace(' past ', '\npast ').replace(' to ', '\nto ')}${m.day === 0 || m.day === 2 ? `,\n${DAY_NAMES[m.day]}` : ''}`, { x, y: 1.5, z, rot: -Math.PI / 2, size: 0.82, ink: '#4d476b' }));
+      const hour = b.words(`${wordClock(m.hour).replace(' past ', '\npast ').replace(' to ', '\nto ')}${m.day === 0 || m.day === 2 ? `,\n${DAY_NAMES[m.day]}` : ''}`, { x, y: 1.5, z, rot: -Math.PI / 2, size: 0.82, ink: '#4d476b' }), ink = (hour as Mesh).material as ShaderMaterial;
+      // The hours come up as you get near, so that the far ones never crowd each other.
+      ink.fragmentShader = ink.fragmentShader.replace('alpha*=.92;', 'alpha*=.92*(1.-smoothstep(24.,40.,distance(cameraPosition,P)));');
+      way.add(hour);
       at.push({ x, id: m.id, sung: false, z });
     });
     if (!plots.empty) way.add(new Mesh(plots.build(), mat()));

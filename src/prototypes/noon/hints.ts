@@ -2,7 +2,7 @@
  * A nudge, for anyone who wants one. Under the map, each place you have been to
  * and not finished with can be asked about: one plain sentence, only when pressed.
  */
-import { MessageCircleQuestionMark } from 'lucide';
+import { ArrowDown, MessageCircleQuestionMark } from 'lucide';
 import { h } from '../../lib/dom';
 import { icon } from '../../lib/icon';
 import { MOMENTS } from './moments';
@@ -30,11 +30,32 @@ const IDLE = 'Each of these still has something. Press one for a hint.';
 export function createHints(signal: AbortSignal) {
   const list = h('div', { class: 'nn-d-list' }), says = h('p', { class: 'nn-ask-says', 'aria-live': 'polite' });
   const el = h('section', { class: 'nn-ask', 'aria-label': 'Places that still have something' }, list, says);
+  // On most screens the questions are below the fold. This says so, until you are down there.
+  const count = h('span');
+  const jump = h('button', { type: 'button', class: 'nn-btn nn-chip', hidden: true, style: 'position:sticky;bottom:0;z-index:4;flex:none' }, icon(MessageCircleQuestionMark, 18), count, icon(ArrowDown, 18));
+  const look = () => {
+    const box = el.parentElement;
+    jump.hidden = !box?.closest('.nn-map') || !el.offsetHeight || el.getBoundingClientRect().top < box.getBoundingClientRect().bottom - 60;
+  };
+  jump.addEventListener('click', () => {
+    el.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    list.querySelector('button')?.focus({ preventScroll: true });
+  }, { signal });
+  const watch = new ResizeObserver(look);
+  watch.observe(el);
+  signal.addEventListener('abort', () => watch.disconnect(), { once: true });
+  let box: HTMLElement | null = null;
   return {
     el,
     update(save: Save) {
       const open = MOMENTS.filter((m) => !save.found.some((f) => f.id === m.id) && save.seen.some((s) => [m.id, MET[m.id]?.id].includes(s.split(':')[1])));
       el.hidden = !open.length;
+      if (el.parentElement !== box) {
+        box = el.parentElement;
+        el.before(jump);
+        box?.addEventListener('scroll', look, { signal, passive: true });
+      }
+      count.textContent = open.length > 1 ? `Ask about ${open.length} places` : 'Ask about one place';
       says.textContent = IDLE;
       const chips = open.map((m) => {
         const b = h('button', { type: 'button', class: 'nn-btn nn-d-chip', 'aria-pressed': 'false' }, icon(MessageCircleQuestionMark, 18), h('span', {}, MET[m.id] && !save.seen.includes(`${m.day}:${m.id}`) ? MET[m.id].name : m.name));

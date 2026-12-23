@@ -152,12 +152,14 @@ export const mount: MountFn = async (root, { signal }) => {
           world.figure.grow(id);
           sound.moment(id);
           hapticTick();
-          showCard(m.name, m.line, `${save.found.length} of ${MOMENTS.length} moments. This one is ${wordClock(m.hour)}.`, 8);
+          showCard(m.name, m.line, `${save.found.length} of ${MOMENTS.length} moments. This one is ${wordClock(world.hour)}.`, 8);
           if (save.found.length === 1) setTimeout(() => !signal.aborted && caption(id === 'midnight' || id === 'voice' ? 'You have changed a little. Look at your shadow, when you have one.' : 'You have changed a little. Look at your shadow.', 6), 6500);
           store(save);
         },
         arrive(spec, day) {
-          if (view === 'walk') showCard(spec.name, lineFor(spec.id, spec.line, day), '', 4.5);
+          // Two doors, one place: it says its name once a day.
+          const told = ALL.some((p) => p.id !== spec.id && p.name === spec.name && save.seen.includes(`${day}:${p.id}`));
+          if (view === 'walk' && !told) showCard(spec.name, lineFor(spec.id, spec.line, day), '', 4.5);
           store(save);
         },
         finish: () => show('end'),
@@ -406,7 +408,8 @@ export const mount: MountFn = async (root, { signal }) => {
     save.far = Math.max(save.far, to) as Day;
     void world.enter(to, player.x, player.z).then(() => !dead && !manual && world.warm(renderer));
     sound.cross(to);
-    showCard(cap(DAY_NAMES[to]), '', '', 4);
+    // A moment found on the line keeps its card: the clock already says which day it is.
+    if (!(cardTimer > 1 && card.querySelector('small'))) showCard(cap(DAY_NAMES[to]), '', '', 4);
   }
 
   /** Said once each, the first time they are true. */

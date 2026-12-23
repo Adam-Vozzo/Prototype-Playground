@@ -5,7 +5,7 @@
  *
  *   npx vite --port 5173 &   node scripts/test-noon.mjs
  *
- * Needs Playwright with Chromium. PORT changes the port; ONLY=well,dial, ONLY=walk or ONLY=odd runs a part.
+ * Needs Playwright with Chromium. PORT changes the port; ONLY=well,dial, ONLY=walk, ONLY=odd or ONLY=traps runs a part.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -202,6 +202,48 @@ if (!process.env.ONLY || process.env.ONLY.split(',').includes('odd')) tests.push
   assert.ok(sun.later > 2, `then it moves (${sun.later.toFixed(2)} hours in a minute)`);
   assert.ok(Math.abs(sun.drift) < 0.1, `and walking west keeps the light (${sun.drift.toFixed(2)})`);
   results.odd = { at: true, top: Math.round(up.top), hoursInAMinute: +sun.later.toFixed(2), driftWalkingWest: +sun.drift.toFixed(3) };
+  await page.close();
+});
+
+if (!process.env.ONLY || process.env.ONLY.split(',').includes('traps')) tests.push(async () => {
+  const all = Object.keys(MOMENTS).map((id) => ({ id, at: 1, x: 1200, y: 60, z: 0 }));
+  const page = await open(saved({ found: all }));
+  // Something touched yesterday, then midnight: today must still be there.
+  for (const flag of ['boat', 'buoy', 'egg', 'seed']) {
+    const at = await page.evaluate(async (flag) => {
+      const N = window.__noon, p = N.player;
+      await N.go(0, 2392, 100, -Math.PI / 2);
+      N.save.flags.push(flag);
+      p.drive.y = 1;
+      for (let i = 0; i < 400 && N.world.day === 0; i++) N.tick(1);
+      p.drive.y = 0;
+      for (let i = 0; i < 300 && (N.world.busy() || i < 10); i++) {
+        N.tick(2);
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      return { day: N.world.day, y: p.y, curl: N.U.uCurl.value, far: N.U.uFar.value };
+    }, flag);
+    assert.equal(at.day, 1);
+    assert.ok(Number.isFinite(at.y + at.curl + at.far), `today survives "${flag}" (${JSON.stringify(at)})`);
+  }
+  // Come back to a pit that is full of night, and wait for the morning: one fall, not one after another.
+  const falls = await page.evaluate(async () => {
+    const N = window.__noon, p = N.player;
+    N.save.shift = (21 - 15.6 + 24) % 24;
+    await N.go(1, 1560, -250);
+    const over = !!N.world.land.inPit(p.x, p.z);
+    let n = 0, was = false;
+    for (let i = 0; i < 60 * 220; i++) {
+      N.tick(1);
+      if (p.caught > 0 && !was) n++;
+      was = p.caught > 0;
+      if (i % 600 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    return { over, n, on: p.on };
+  });
+  assert.ok(falls.over, 'the arcade trench is a pit');
+  assert.ok(falls.n === 1 && falls.on !== 'air', `the night floor lets you down once (${JSON.stringify(falls)})`);
+  results.traps = { at: true, ...falls };
   await page.close();
 });
 

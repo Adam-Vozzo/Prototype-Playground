@@ -111,7 +111,12 @@ export class Engine {
     ceil.curve = curve;
     const sum = g(0.86);
     for (const b of [this.music, this.feet, this.world, this.bedBus, this.big]) b.connect(sum);
-    sum.connect(glue).connect(limit).connect(ceil).connect(this.master).connect(ctx.destination);
+    // Less of the lowest octave, which few speakers play and which would otherwise lean on the limiter.
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowshelf';
+    low.frequency.value = 95;
+    low.gain.value = -6;
+    sum.connect(low).connect(glue).connect(limit).connect(ceil).connect(this.master).connect(ctx.destination);
     this.hall = ctx.createConvolver();
     this.hall.normalize = false;
     this.wet.connect(this.hall).connect(sum);
@@ -218,6 +223,10 @@ export class Engine {
       out.disconnect();
     };
     src.start(at);
+  }
+  /** The more is sounding already, the softer the next note, so a full passage stays clear of the limiter. */
+  private ease() {
+    return 1 - 0.42 * smooth(9, 32, this.live);
   }
   /** Play a MIDI note on an instrument, choosing the nearest recording. */
   note(inst: Inst, midi: number, o: PlayOptions): void {
@@ -363,7 +372,7 @@ export class Engine {
     this.x = to;
     if (Number.isNaN(from) || f.day === 3 || from === to || Math.abs(to - from) > 4) return;
     const t = this.ctx.currentTime, a = Math.min(from, to), b = Math.max(from, to), n = f.found.length;
-    const east = Math.sin(f.yaw), here = this.presence(to), quick = (b - a) / Math.max(f.dt, 1e-3) > 9.4, hush = 1 - this.things.door(f).k, back = this.things.echo(f);
+    const ease = this.ease(), east = Math.sin(f.yaw), here = this.presence(to), quick = (b - a) / Math.max(f.dt, 1e-3) > 9.4, hush = 1 - this.things.door(f).k, back = this.things.echo(f);
     let lo = 0, hi = this.notes.length;
     while (lo < hi) {
       const m = (lo + hi) >> 1;
@@ -396,7 +405,7 @@ export class Engine {
       const night = 1 - smooth(4.5, 7, f.hour) * (1 - smooth(18, 21, f.hour));
       const day = f.day === 0 ? 0.6 : f.day === 2 ? 1.3 : 1;
       this.note(q.inst, q.midi + (f.day === 2 && q.inst === 'felt' && !q.of ? 12 : 0), {
-        gain: g * 0.34 * (0.9 + 0.2 * Math.random()), pan: (q.side > 0 ? -1 : 1) * -east * 0.55, wet: q.wet * (q.bare && here < 0.2 ? 1.5 : 1), dark: lerp(5200, 1500, night) * day * (0.6 + 0.6 * here),
+        gain: g * 0.34 * ease * (0.9 + 0.2 * Math.random()), pan: (q.side > 0 ? -1 : 1) * -east * 0.55, wet: q.wet * (q.bare && here < 0.2 ? 1.5 : 1), dark: lerp(5200, 1500, night) * day * (0.6 + 0.6 * here),
         at: t + Math.random() * 0.012,
       });
       if (back) this.note(q.inst, q.midi, { gain: g * 0.3 * back.gain, wet: 0.7, dark: 2200, at: t + back.wait, bus: back.bus });
@@ -408,7 +417,7 @@ export class Engine {
       const hit = m.hour === 0 ? a < 1.5 && b >= 1.5 : a < line && b >= line;
       if (!hit || t - (this.belled.get(m.id) ?? -9) < 1.5) continue;
       this.belled.set(m.id, t);
-      this.bell(m.id, 0.5);
+      this.bell(m.id, 0.5 * ease * (1 - 0.018 * n));
     }
   }
   private bell(id: string, gain: number, at = this.ctx.currentTime, bus?: AudioNode) {
@@ -598,11 +607,12 @@ export class Engine {
   /** The Harp's rods and the Level Stair's rungs: the nth note of whatever hour it is. Richer the more you have found. */
   private pluck(rod: boolean, n: number, x: number, y: number, z: number, gain: number) {
     const h = hourAt(this.hour * 100), m = degree(h, n, rod ? 36 : 48), k = this.found.size, t = this.ctx.currentTime, bus = this.spot(x, y, z, rod ? 24 : 16);
-    const g = gain * (m < 48 ? 0.8 : m > 84 ? 0.7 : 1) * (1 - 0.022 * k);
+    const g = gain * (m < 48 ? 0.8 : m > 84 ? 0.7 : 1) * (1 - 0.022 * k) * this.ease(), busy = this.live;
     this.note(rod ? 'harp' : 'kalimba', m, { gain: g * 0.4, wet: 0.35 + k * 0.03, at: t, bus });
-    if (k >= 3) this.note(rod ? 'tube' : 'box', m < 78 ? m + 12 : m, { gain: g * 0.13, wet: 0.7, at: t + 0.012, bus });
-    if (k >= 7) this.note('choir', m < 55 ? m + 12 : m > 79 ? m - 12 : m, { gain: g * 0.12, wet: 0.9, at: t + 0.03, bus });
-    if (k >= 10) this.note('glass', m < 72 ? m + 24 : m + 12, { gain: g * 0.1, wet: 1, at: t + 0.16, bus });
+    // The extra layers only while there is room: a slow walk past is rich, a fast one is clear.
+    if (k >= 3 && busy < 32) this.note(rod ? 'tube' : 'box', m < 78 ? m + 12 : m, { gain: g * 0.13, wet: 0.7, at: t + 0.012, bus });
+    if (k >= 7 && busy < 22) this.note('choir', m < 55 ? m + 12 : m > 79 ? m - 12 : m, { gain: g * 0.12, wet: 0.9, at: t + 0.03, bus });
+    if (k >= 10 && busy < 27) this.note('glass', m < 72 ? m + 24 : m + 12, { gain: g * 0.1, wet: 1, at: t + 0.16, bus });
   }
   /** A place's own phrase and nothing else, for remembering it by. */
   private phrase(id: string, gain: number) {

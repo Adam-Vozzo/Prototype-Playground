@@ -361,6 +361,8 @@ export const WILDS: PlaceSpec[] = [
   wild('lamps3', 2160, 200, 26, lampRow(4, 18, 6)),
   wild('ripples2', 2130, -290, 26, ripples(['#3c3a78', '#7a6cb0'])),
   wild('lamps4', 150, 160, 26, lampRow(4, 20, -8, '#a8c8ff')),
+  // From the Midnight gate to the lights of the Theatre, so that nobody arrives in the dark with nowhere to go.
+  ...([[2340, -316], [2290, -254], [2240, -192]] as const).map(([x, z], i) => wild(`lamps5${'abc'[i]}`, x, z, 22, lampRow(2, -25, 31))),
   ...door('a', [1240, 70, 0.5], [470, 20, 1.2], '#f3e3c4'),
   ...door('b', [1660, -340, 0.2], [2130, 300, -0.4], '#e8c48c'),
 ];

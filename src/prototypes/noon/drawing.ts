@@ -448,7 +448,9 @@ export function createDrawing(signal: AbortSignal, go: (momentId: string) => voi
     const [save, at] = last;
     const box = el.parentElement!.getBoundingClientRect();
     if (el.closest('.nn-end')) {
-      const S = Math.min(el.clientWidth, Math.max(300, innerHeight * 0.54)), dpr = Math.min(3, devicePixelRatio || 1);
+      // Held sideways, it has the whole height of the screen, beside the words.
+      const beside = matchMedia('(max-height: 480px) and (orientation: landscape)').matches;
+      const S = beside ? Math.max(230, box.height - 40) : Math.min(el.clientWidth, Math.max(300, innerHeight * 0.54)), dpr = Math.min(3, devicePixelRatio || 1);
       sheet.style.width = sheet.style.height = `${S}px`;
       canvas.width = canvas.height = layer.width = layer.height = Math.round(S * dpr);
       const g = canvas.getContext('2d')!;
@@ -543,13 +545,27 @@ export function createDrawing(signal: AbortSignal, go: (momentId: string) => voi
       return { ...q, x, y: yy };
     });
     for (const s of spots) taken.push({ x: s.x - 18, y: s.y - 18, w: 36, h: 36 });
+    for (const q of heads) taken.push({ x: 0, y: q.y, w: 90, h: TOP - 2 });
+    // Nor may a name cover the sign of a place you have only been to.
+    for (const p of PLACES) for (const b of bands) {
+      if (!save.seen.includes(`${b.day}:${p.id}`) || p.x < b.x0 || p.x >= b.x1 || spots.some((s) => s.f.id === p.id && homeDay(p.id) === b.day)) continue;
+      const [x, yy] = b.spot(p.x, p.z), r = b.sign * 0.86;
+      taken.push({ x: x - r, y: yy - r, w: r * 2, h: r * 2 });
+    }
     g.font = `500 14px ${FONT}`;
     for (const s of spots) {
       const w = g.measureText(s.m!.name).width + 10;
-      const sides = { right: { x: s.x + 20, y: s.y - 11 }, left: { x: s.x - 20 - w, y: s.y - 11 }, below: { x: s.x - w / 2, y: s.y + 19 }, above: { x: s.x - w / 2, y: s.y - 41 } };
+      // Above or below, a name near the end of the day slides in to stay on the paper.
+      const mid = Math.max(0, Math.min(W - w, s.x - w / 2));
+      const sides = { right: { x: s.x + 20, y: s.y - 11 }, left: { x: s.x - 20 - w, y: s.y - 11 }, below: { x: mid, y: s.y + 19 }, above: { x: mid, y: s.y - 41 } };
       const side = (Object.keys(sides) as (keyof typeof sides)[]).find((k) => !clash({ ...sides[k], w, h: 22 }));
       if (side) taken.push({ ...sides[side], w, h: 22 });
-      const btn = goButton(s.f.id, `nn-d-sun ${side ? `is-${side}` : 'is-bare'}`, h('span', {}, s.m!.name));
+      const name = h('span', {}, s.m!.name);
+      if ((side === 'below' || side === 'above') && mid !== s.x - w / 2) {
+        name.style.left = `${mid - s.x + 20}px`;
+        name.style.transform = 'none';
+      }
+      const btn = goButton(s.f.id, `nn-d-sun ${side ? `is-${side}` : 'is-bare'}`, name);
       btn.style.left = `${s.x}px`;
       btn.style.top = `${s.y}px`;
       over.append(btn);

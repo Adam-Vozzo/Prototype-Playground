@@ -38,7 +38,8 @@ can only walk there if you have walked the whole of today.
 - **Tomorrow itself**, which is a map of your curiosity made of land. Every detour today is a place to stand.
 - **The sun moves.** The thirteen are the moments missing from the day. Put the last one back and time starts: the
   hours drift across the land at walking pace (`runClock` in `index.ts`, `uShift`, `hourOf`), noon is no longer a
-  place, and walking west keeps the light as it is. Everything that moved only while you walked now moves by itself. Always ask `hourOf(x)` / GLSL `hourAt(x)` for the time.
+  place, and walking west keeps the light as it is. Everything that moved only while you walked now moves by itself.
+  Some things can only be seen then: the disc at Loose Parts eclipses the sun soon after three, the pits fill with night. Always ask `hourOf(x)` / GLSL `hourAt(x)` for the time.
 - **You, elsewhere.** After the first moment, someone enormous stands on today's southern horizon wearing your
   shadow (`colossus.ts`). It walks when you walk, turns when you turn, and is nearer with every moment. Tomorrow
   there is a statue of you beside each place you found today (`statues.ts`).
@@ -47,6 +48,7 @@ can only walk there if you have walked the whole of today.
   lighthouse whose beam is a ramp, a bird the size of a house. Solids that move carry you (`carry` in `types.ts`).
 - **A rehearsal.** What you do on the Theatre's stage yesterday, its wall plays back today.
 - **Room for the rest.** The day after leaves a dashed plot, with its hour written in it, for each moment not found.
+- **Yesterday's night sea** (`places/yesterday.ts`) has the stars that have not been put up yet, and a path of moonlight.
 - **Odd things** with no score attached, because an open world should have those.
 
 ## How it looks
@@ -149,7 +151,7 @@ which is much faster for walking.
 
 `node scripts/test-noon.mjs` (with the dev server running) finds all thirteen moments by standing or walking where
 a player would, then walks through every day to the end. `ONLY=odd` checks the doors, the
-long climb and the moving sun; `ONLY=well,dial` or `ONLY=walk` runs a part. It draws in
+long climb and the moving sun; `ONLY=traps` checks two ways the world once broke; `ONLY=well,dial` or `ONLY=walk` runs a part. It draws in
 software, so run no more than two at a time on a small machine.
 
 The world is bent in the vertex shader, so three.js can't cull it. `world.ts` culls whole places instead: by the
