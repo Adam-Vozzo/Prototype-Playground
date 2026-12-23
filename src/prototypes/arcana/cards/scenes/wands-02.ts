@@ -173,7 +173,7 @@ export default defineScene({
       c.at([0, -NAPE, 0], 0, () => c.sheet(f, 1.3, (_u, _v, s) => (s > 0 ? LINING : MANTLE)));
     });
     k.clay('scarf', { ...cloth, res: 1.6 }, (c) => {
-      c.at([0, 31, 0], [-13, 0, 0], () => c.plate([[-4, 13.4, 11.4, 0, 0.2], [0.4, 11.8, 10.6, 0, -0.2], [3.4, 9, 9, 0, -0.6], [5.6, 8.8, 9, 0, -1], [6.8, 7, 7.4, 0, -1.2]], (x, y, z) => { const a = Math.atan2(x, z) * 2.6 + y * 0.24, q = a - Math.floor(a); return y > -3 + 3 * hash(Math.floor(a), 3) && y < 5.2 && q < 0.13 ? 0x561830 : SCARF; }, { n: 10, turn: 18 }));
+      c.at([0, 31, -0.4], [1, 0, 0], () => c.plate([[-4, 13.4, 11.4, 0, 0.2], [0.4, 11.8, 10.8, 0, -0.1], [3.2, 9.6, 9.6, 0, -0.5], [5.2, 9.2, 9.2, 0, -0.9], [6.4, 7.4, 7.6, 0, -1.2]], (x, y, z) => { const a = Math.atan2(x, z) * 2.6 + y * 0.24, q = a - Math.floor(a); return y > -3 + 3 * hash(Math.floor(a), 3) && y < 5.2 && q < 0.13 ? 0x561830 : SCARF; }, { n: 10, turn: 18 }));
       // Its end, thrown over the shoulder.
       c.sheet(facet((u, v) => drape(104 + 26 * u - 14 * v, 33 - 21 * v - (v > 0.8 ? 3 * Math.sin(u * Math.PI) : 0), 2.4), 4, 5), 1.4, (u, v) => (v > 0.3 && Math.abs(u - 0.5) < 0.05 ? 0x5c1a30 : SCARF));
     });

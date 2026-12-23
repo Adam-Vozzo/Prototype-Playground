@@ -35,13 +35,15 @@ export interface ThroneOpts extends NodeOpts {
   w?: number; seat?: number; d?: number;
   /** Width of the seat itself, if it is not all that is left between the arms. */
   seatW?: number;
-  /** The back: its width, height above the floor, thickness, width of its raised border (0 = plain), depth and paint of the field inside it. */
+  /** The back: its width, height above the floor (0 = none, and none of its picture or cap: for a scene that draws its own), thickness, width of its raised border (0 = plain), depth and paint of the field inside it. */
   backW?: number; back?: number; thick?: number; rim?: number; sink?: number; ground?: Paint;
   outline?: 'square' | 'round' | 'gable' | readonly P2[];
   /** Height of the arms above the floor, 0 = none, and their thickness. */
   arms?: number; armW?: number;
   /** Platform: [width, height, depth]. Its front edge is `step` in front of the seat. */
   base?: readonly [number, number, number]; step?: number; plinth?: Stone;
+  /** Colour of the hollow under the seat, where the card shows one. */
+  under?: number;
   res?: number;
   /** For thrones seen from the side: 1 = her left flank is the one in view, −1 her right. The other is left uncarved, which saves a third of the triangles. */
   near?: 1 | -1;
@@ -59,7 +61,7 @@ export function throne(k: Kit, name: string, o: ThroneOpts = {}): string {
   k.pivot(`${name}.floor`, { parent: name, at: [0, y0, 0] });
   const part = (n: string, draw: (c: Clay) => void) => k.clay(`${name}.${n}.s`, { parent: `${name}.floor`, res, soft: 0.5 }, draw);
   if (back) part('back', (c) => slab(c, typeof o.outline === 'object' ? o.outline : OUTLINES[o.outline ?? 'square'](backW, back), -d / 2 - thick, -d / 2, S, { rim, sink, ground, foot: seat }));
-  part('seat', (c) => { block(c, 0, 0, -1.5, sw - 3, seat - 5, d - 3, S); block(c, 0, seat - 5, 0, sw, 5, d, S); });
+  part('seat', (c) => { block(c, 0, 0, -1.5, sw - 3, seat - 5, d - 3, o.under === undefined ? S : { base: o.under, top: o.under, line: o.under, dark: o.under }); block(c, 0, seat - 5, 0, sw, 5, d, S); });
   for (const [q, s] of [['L', 1], ['R', -1]] as const) {
     const x = s * (w / 2 - armW / 2);
     if (arms) part(`arm${q}`, (c) => block(c, x, 0, 3, armW, arms, d + 6, S));
@@ -77,6 +79,8 @@ const LION = minus(poly(flat([10, 7.1, 9.6, 7.5, 9.3, 7.4, 8.8, 6.4, 7.3, 7, 8.4
   poly(flat([-8.9, 9.4, -8.1, 10.3, -6, 10.6, -1.3, 8.9, 0.5, 9, 2, 10.1, 2.4, 9.1, 1.2, 8.1, -1.8, 8.9, -3.5, 8.8, -5.6, 9.2, -7.8, 7.9])));
 const SALAMANDER = minus(poly(flat([-7.4, 12.3, -7.3, 11.7, -8, 11.4, -8, 10.5, -7.4, 10.2, -6.9, 10.6, -5.4, 9.3, -3.9, 9.2, -4.5, 8.8, -4.5, 7.2, -3.5, 5.1, -2.5, 4.3, -3.3, 3.4, -2.2, 2.1, 0.4, 1.7, -0.3, 0.8, 0.5, 0, 1.5, 0.4, 1, 2.4, 3.3, 2.2, 4.6, 2.5, 6.8, 3.8, 7.6, 5.3, 8, 7.3, 7.2, 10.7, 5.6, 12.7, 4.2, 13.7, 1.5, 14.1, 0.1, 13.7, -0.4, 13, -1.7, 13.2, -3.3, 11.9, -4.3, 11.9, -5.5, 10.7, -6.3, 11.4, -6.4, 12.7])),
   poly(flat([0.4, 12.8, 3, 12.9, 4.8, 11.7, 5.4, 11.7, 5.2, 11.1, 6, 7, 5.6, 6, 3.8, 4.7, 2, 4.4, 0.8, 5.3, 0.9, 5.5, 2.5, 5.5, 3.8, 6.2, 4.1, 6.8, 3.3, 7.7, 2.8, 7.5, 2, 8, 1.9, 6.4, -0.6, 7.1, -1, 6.1, -1.4, 6.4, -1.8, 8.4, -0.5, 7.7, 0.8, 9.2, 2.3, 9.6, 1.8, 10.1, 2, 10.5, 1.4, 10.8, 1.2, 11.3, 0.4, 10.6, -0.4, 10.8, 0, 10.2, -0.4, 9, -0.8, 8.8, -1.9, 9.6, -1.7, 10.8, -0.5, 11.5])));
+/** The same two for a scene that paints its own panel. */
+export const WANDS_LION: Flat = LION, WANDS_SALAMANDER: Flat = SALAMANDER;
 /** The Queen of Wands' lion, up on its hind legs, 13 × 25, facing −x. Its tail is a line with a red flame on the end. */
 const RAMPANT = poly(flat([0.6, 24.6, -1.4, 24.8, -3.4, 23.6, -5, 23.2, -5.2, 22.2, -3.2, 21.8, -4.4, 20.6, -3.6, 19.8, -1.6, 20, -2, 18, -4.4, 18.4, -6.6, 19, -7.2, 17.4, -6.4, 16.4, -4, 16.4, -5.6, 14.6, -5.2, 13.4, -4, 13.6, -1.8, 15, -1, 12.4, -1.2, 9.6, -3.8, 9.2, -5.6, 7.4, -5.2, 6.2, -3.6, 6.8, -1.8, 6.4, -1.4, 3.6, -2.8, 1.4, -2.6, 0, 0.2, 0, 1, 1.4, 1.2, 4.4, 2.6, 6.2, 4.6, 3.4, 3.2, 1.4, 3.6, 0.2, 6.2, 0.6, 7, 3, 5.4, 5.8, 4.2, 8.6, 4, 12, 3.2, 15.6, 3.8, 19, 3.6, 22]));
 const RAMPANT_TAIL: P2[] = [[4, 9.4], [6.6, 9.2], [7.6, 11.6], [6.2, 16], [6.6, 20], [8.2, 21.4]];
@@ -99,28 +103,43 @@ function bullHead(c: Clay, S: Stone, horn = S.top): void {
   // The curly poll: three hanging locks.
   for (const x of [-3, 0, 3]) c.plate([[2.4 + Math.abs(x) * 0.3, 0.4, 0.8, x, 6.6 - Math.abs(x) * 0.4], [7.4, 1.6, 2.2, x, 4]], S.base, { n: 6 });
 }
-/** A lion for an arm: head in profile along +z, mouth open, long locks that hang down into the leg. In three parts, so that ink runs between the locks. */
+/**
+ * A lion for an arm: a broad square muzzle under a heavy brow, small round ears, and a mane that stands round the whole face like the
+ * rays of a sun, long at the throat. Locks in two parts, so that ink runs between them. 21 wide, 21 high and 20 below.
+ */
 function lionHead(k: Kit, name: string, S: Stone, o: NodeOpts): void {
-  const deep = mix(S.base, S.line, 0.4), res = 1;
+  const deep = mix(S.base, S.line, 0.42);
   k.pivot(name, o);
-  k.clay(`${name}.face`, { parent: name, res: 1.7, soft: 0.5 }, (c) => {
-    const wide = (_x: number, z: number) => Math.abs(_x) - 4.8 + Math.max(0, z - 5) * 0.26;
-    // Brow, a straight nose, the square muzzle, then the jaw dropped open.
-    c.profile([[-3, 7], [3, 8], [5.8, 6.8], [6.4, 5], [11, 3], [12, 1.6], [11.4, -1], [10.4, -2], [5, -1.4], [4.6, -3], [8.6, -4.6], [9.2, -6.4], [7.4, -7.8], [2, -7.4], [-3, -4]], wide, S.base);
-    c.tint(() => {
-      c.profile([[3, 8.4], [6.2, 7], [7, 5], [11.4, 3.2], [11, 2], [6, 3.8], [5, 6]], (x) => Math.abs(x) - 1.7, S.top, 0);
-      c.prism([[4.2, 5.4], [8.6, 2.6], [5.2, 2.4]].map(([z, y]): P2 => [z, y]), 'x', -9, 9, S.dark);
-      c.profile([[9.6, 4], [13, 3.4], [13, 0.6], [11, 1]], (x) => Math.abs(x) - 4, S.dark, 0);
-      c.profile([[4, -1], [11, -1.8], [9, -4.8], [4, -3.2]], (x) => Math.abs(x) - 3.4, S.dark, 0);
+  k.clay(`${name}.face`, { parent: name, res: 1.8, soft: 0.5 }, (c) => {
+    // The mask, then the muzzle: as wide as it is deep, cut off square, and the jaw dropped open under it.
+    c.profile([[-2, 8.4], [3, 8.6], [5.4, 7], [5.8, 4.6], [4.6, -3], [3, -6.6], [-2, -6.4]], (x, z) => Math.abs(x) - 6.2 + Math.max(0, z - 2) * 0.3, S.base);
+    c.box(0, -4, 3.6, 6, 4.4, 6.4, 0.4, S.dark);
+    c.at([0, 0, 0], [90, 0, 0], () => {
+      c.plate([[1, 5.4, 4.4, 0, -0.6], [6.4, 4.9, 4, 0, -0.5], [9.4, 4.3, 3.2, 0, -0.3], [10.6, 3.2, 2.2, 0, -0.1]], S.base, { n: 8, turn: 22.5 });
+      c.plate([[0, 4, 1.9, 0, 6.6], [6, 3.6, 1.8, 0, 6.6], [8.8, 2.6, 1.3, 0, 6.5]], S.base, { n: 8, turn: 22.5 });
     });
-    c.mirror(() => c.plate([[6.4, 1.8, 1.4, 4.4, 1], [8.6, 1.9, 1.3, 5.2, 0.4], [10.2, 0.6, 0.6, 5.4, 0]], S.base, { n: 6 }));
+    c.limb([0, -7.6, 6], [0, -12.4, 3.6], 2.2, 0.3, S.base);
+    // The brow hangs over the eyes.
+    c.mirror(() => c.limb([1.4, 6, 5.4], [5, 7.3, 3.4], 1.35, 1, S.top));
+    c.tint(() => {
+      c.profile([[4, 9], [6.6, 4.4], [10, 2.8], [9.6, 1.8], [6, 3.4]], (x) => Math.abs(x) - 1.6, S.top, 0);
+      c.mirror(() => { c.prism([[1.7, 4], [4.9, 5.3], [5, 3.9], [2.6, 3.1]], 'z', 2, 9, S.dark); });
+      c.prism([[-2.7, 3.4], [2.7, 3.4], [1.6, 0.6], [0.5, 0], [0.4, -4], [-0.4, -4], [-0.5, 0], [-1.6, 0.6]], 'z', 8.6, 13, S.dark);
+    });
   });
-  const locks: [V3[], number[]][] = [
-    [[[1, 7.6, 0], [2.6, 10, -3.4], [3.6, 7, -7]], [1.6, 2.8, 0.3]], [[[4, 6, 1], [6.2, 4.4, -2.6], [6.4, -4, -5]], [1.8, 3, 0.3]], [[[4.6, 1, 1.6], [6.8, -3.4, -0.6], [6, -13, -2.4]], [1.8, 3.1, 0.3]],
-    [[[4.2, -3.6, 2.6], [5.8, -9.4, 1.6], [3.4, -19, 0.6]], [1.7, 3, 0.3]], [[[2.2, -7, 3.6], [2.6, -13, 3.8], [0.8, -24, 1.4]], [1.6, 3, 0.3]],
-  ];
-  k.clay(`${name}.mane`, { parent: name, res: 0.8, soft: 0.5 }, (c) => { c.plate([[-14, 3, 3, 0, -1], [-6, 5.4, 4, 0, -1.4], [4, 6, 4.4, 0, -2], [8.6, 3.6, 3.4, 0, -2.4]], S.line, { n: 8 }); });
-  for (const q of [0, 1]) k.clay(`${name}.locks${q}`, { parent: name, res, soft: 0.5 }, (c) => c.mirror(() => locks.forEach(([p, r], i) => { if ((i & 1) === q) c.tube(p, r, q ? S.base : deep); })));
+  k.clay(`${name}.ears`, { parent: name, res: 1.8, soft: 0.5 }, (c) => c.mirror(() => { c.at([6.6, 9.6, 1.2], [0, 24, -34], () => { c.plate([[-1.4, 1.7, 1], [0.6, 2.4, 1.1], [2.6, 1.3, 0.7]], S.base, { n: 8 }); c.tint(() => c.ball(0, 0.7, 1.2, [1.2, 1.4, 1], S.dark)); }); }));
+  k.clay(`${name}.mane`, { parent: name, res: 0.8, soft: 0.5 }, (c) => { c.at([0, 0.4, -3], [90, 0, 0], () => c.plate([[-6, 6, 6], [-2, 9, 9.2], [3.4, 7.4, 7.6]], mix(S.line, S.dark, 0.5), { n: 12 })); });
+  // Round the face: [degrees from the crown, length, thickness]; the two halves differ a little.
+  const ray: readonly P2[] = [[0, 5.4], [26, 6.2], [50, 6.8], [74, 7.4], [98, 8.4], [122, 11], [146, 14.4], [170, 17]];
+  for (const q of [0, 1]) k.clay(`${name}.locks${q}`, { parent: name, res: 1, soft: 0.5 }, (c) => {
+    for (const s of [1, -1]) ray.forEach(([a, l], i) => {
+      if ((i & 1) !== q || (!i && s < 0)) return;
+      const w = ((a + (s < 0 ? 4 : 0)) * Math.PI) / 180, X = Math.sin(w) * s, Y = Math.cos(w), hang = Math.max(0, -Y), p = (r: number, z: number, d = 0): V3 => [X * r * (1 - 0.34 * hang * d), 0.4 + Y * r - d * 1.6, z];
+      c.tube([p(5.4, 3.2), p(8, 1.8), p(8.4 + l * 0.34, -1.6, 0.4), p(6.4 + l, -3.4 + 2.4 * hang, 1)], [1.2, 2.05, 1.9, 0.25], q ? S.base : deep);
+      // A second row behind, in the gaps.
+      if (i < 6) c.tube([p(6, -2.4), p(9.4, -4.6), p(8.6 + l * 0.4, -8, 0.4)], [1.4, 1.9, 0.3], q ? deep : S.line);
+    });
+  });
 }
 /** Straight long face between two heavy horns that curl once round the ears. About 19 wide, 18 high. */
 function ramHead(c: Clay, S: Stone): void {
@@ -158,11 +177,11 @@ function merchild(c: Clay, S: Stone): void {
 type Seat = (k: Kit, name: string, o?: ThroneOpts) => string;
 /** The Emperor (major-04): four rams' heads, on the shoulders of the back looking out to the sides and on the ends of the arms. */
 export const emperorThrone: Seat = (k, name, o = {}) => {
-  const { base = [112, 9, 82] } = o;
+  const { base = [112, 9, 82], w = 68, arms = 52, back = 107, backW = 51 } = o;
   throne(k, name, { ...o, base });
   extra(k, name, 'foot', 2, (c) => c.prism([[-23, 14], [23, 14], ...arc(0, 22, 23, 15, 0, 180, 14)], 'y', 0, 3, (_x, y) => (y > 3 - E ? STONE.grey.top : STONE.grey.base)));
   const S = o.stone ?? STONE.grey, ram = (q: number, at: V3, rot: V3, scale: number) => extra(k, name, `ram${q}`, 1.5, (c) => ramHead(c, S), { at, rot, scale });
-  for (const s of [-1, 1]) { ram(s > 0 ? 1 : 0, [s * 25.4, 104, -19.4], [6, s * 62, 0], 1.16); ram(s > 0 ? 3 : 2, [s * 28.5, 47.4, 20.6], [4, 0, 0], 1); }
+  for (const s of [-1, 1]) { ram(s > 0 ? 1 : 0, [s * (backW / 2 - 0.1), back - 3, -19.4], [6, s * 62, 0], 1.16); ram(s > 0 ? 3 : 2, [s * (w / 2 - 5.5), arms - 4.6, 20.6], [4, 0, 0], 1); }
   return name;
 };
 /** Queen of Wands: a tall terracotta panel with red lions and sunflowers; two gold lions carry the arms. */
@@ -171,8 +190,9 @@ export const lionThrone: Seat = (k, name, o = {}) => {
   const each = (f: (s: 1 | -1) => Flat): Flat => union(f(1), f(-1)), suns = [[-11.6, 80], [11.6, 80], [0, 133]] as const;
   const reds = union(each((s) => put(RAMPANT, s * 9.4, 94, L, 0, s)), each((s) => put(FLAME, s * 9.4, 94, L, 0, s)), ...suns.map(([x, y]) => disc(x, y, 3.6)));
   const petals = union(...suns.map(([x, y]) => put(bloom(7.6, 11, 0.42), x, y))), lines = union(put(SPRIG, 0, 98, 1.1), each((s) => put(stroke(RAMPANT_TAIL, 1), s * 9.4, 94, L, 0, s)));
-  throne(k, name, { w: 70, backW: 46, back: 150, rim: 2.6, sink: 1.2, arms: 0, base: [100, 9, 74], plinth: STONE.grey, ...o, stone: S, ground: (x, y) => (reds(x, y) < 0 ? red : lines(x, y) < 0 ? ink : petals(x, y) < 0 ? 0xf8c860 : petals(x, y) < 0.9 ? ink : 0xe89a62) });
-  extra(k, name, 'cap', 2, (c) => block(c, 0, 150, -20.5, 50, 4, 13, S));
+  const back = o.back ?? 150, backW = o.backW ?? 46;
+  throne(k, name, { w: 70, rim: 2.6, sink: 1.2, arms: 0, base: [100, 9, 74], plinth: STONE.grey, ...o, back, backW, stone: S, ground: (x, y) => (reds(x, y) < 0 ? red : lines(x, y) < 0 ? ink : petals(x, y) < 0 ? 0xf8c860 : petals(x, y) < 0.9 ? ink : 0xe89a62) });
+  if (back) extra(k, name, 'cap', 2, (c) => block(c, 0, back, -20.5, backW + 4, 4, 13, S));
   for (const [q, s] of [['L', 1], ['R', -1]] as const) extra(k, name, `lion${q}`, 2.2, (c) => {
     block(c, s * 27, 0, -3, 9, 45, 26, S);
     block(c, s * 28, 45, 3, 14, 7, 38, G, (u) => ((u % 3) + 3) % 3 < 0.7);
@@ -180,15 +200,16 @@ export const lionThrone: Seat = (k, name, o = {}) => {
     c.plate([[2, 3.6, 4.2, s * 28, 14], [12, 3, 3.6, s * 27.4, 12.6], [26, 4.4, 5, s * 27.4, 13]], G.base, { n: 8, turn: 22.5 });
     c.at([s * 28, 0, 15], [0, s * 38, 0], () => { c.plate([[0, 5, 7.4, 0, 3], [2.6, 4.8, 6.6, 0, 2.6], [5, 3.4, 3.6, 0, 0]], G.base, { n: 8, turn: 22.5 }); c.tint(() => { for (const x of [-1.8, 1.8]) c.box(x, 1.4, 9, 0.7, 3.6, 7, 0, G.line); }); });
   });
-  for (const [q, s] of [['L', 1], ['R', -1]] as const) lionHead(k, `${name}.head${q}`, G, { parent: `${name}.floor`, at: [s * 26.4, 34.6, 15], rot: [0, s * 78, 0], scale: 1.02 });
+  for (const [q, s] of [['L', 1], ['R', -1]] as const) lionHead(k, `${name}.head${q}`, G, { parent: `${name}.floor`, at: [s * 26.4, 33.8, 15], rot: [0, s * 54, 0], scale: 0.98 });
   return name;
 };
 /** King of Wands: a tall orange panel with black lions and salamanders biting their tails. */
 export const salamanderThrone: Seat = (k, name, o = {}) => {
   const S = o.stone ?? STONE.clay, ink = 0x2f2232;
   const beasts = union(put(SALAMANDER, -8, 131, 0.8), put(SALAMANDER, 8, 131, 0.8, 0, -1), put(LION, 0, 110, 1.24), put(SALAMANDER, 0, 90, 1.25), put(LION, 0, 67, 1.24, 0, -1), put(SALAMANDER, 0, 47, 1.25, 0, -1));
-  throne(k, name, { w: 58, backW: 44, back: 150, rim: 4, sink: 1.2, arms: 0, base: [100, 9, 80], plinth: STONE.grey, ...o, stone: S, ground: (x, y) => (beasts(x, y) < 0 ? ink : 0xf0a04a) });
-  extra(k, name, 'cap', 2, (c) => block(c, 0, 150, -20.5, 48, 4, 13, S));
+  const back = o.back ?? 150, backW = o.backW ?? 44;
+  throne(k, name, { w: 58, rim: 4, sink: 1.2, arms: 0, base: [100, 9, 80], plinth: STONE.grey, ...o, back, backW, stone: S, ground: (x, y) => (beasts(x, y) < 0 ? ink : 0xf0a04a) });
+  if (back) extra(k, name, 'cap', 2, (c) => block(c, 0, back, -20.5, backW + 4, 4, 13, S));
   return name;
 };
 /** A wall beside the seat, drawn in z, y and facing out to one side (s = 1 her left). `inside` = how far its face is from the middle. */

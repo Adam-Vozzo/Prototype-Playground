@@ -211,10 +211,10 @@ export function opening(w: number, h: number, kind: 'gothic' | 'round' | 'square
   const R = w * 0.92, y = h - Math.sqrt(R * R - (R - a) ** 2), top = (Math.acos((R - a) / R) * 180) / Math.PI;
   return [[-a, foot], [a, foot], ...arc(a - R, y, R, R, 0, top, n), ...arc(R - a, y, R, R, 180 - top, 180, n)];
 }
-export interface WallOpts extends NodeOpts { w?: number; h?: number; d?: number; stone?: Stone; /** How many joints are drawn, 0 … 1. */ joints?: number; seed?: number; /** Teeth along the top: width of each. */ teeth?: number; /** Anything drawn here is a hole through the wall. x from its middle, y from the floor. */ hole?: Flat; res?: number; back?: boolean }
+export interface WallOpts extends NodeOpts { w?: number; h?: number; d?: number; stone?: Stone; /** How many joints are drawn, 0 … 1. */ joints?: number; /** Length and height of a block. */ course?: readonly [number, number]; seed?: number; /** Teeth along the top: width of each. */ teeth?: number; /** Anything drawn here is a hole through the wall. x from its middle, y from the floor. */ hole?: Flat; res?: number; back?: boolean }
 /** Plain masonry with a few drawn courses. Stands on y = 0, front face at z = d / 2. */
 export function wall(k: Kit, name: string, o: WallOpts = {}): string {
-  const { w = 160, h = 90, d = 12, stone: S = STONE.grey, joints = 0.3, seed = 1, teeth = 0, hole, res = 1.4 } = o, J = courses(24, 10, seed, joints), t = teeth * 0.9, e = Math.max(E, 1 / res);
+  const { w = 160, h = 90, d = 12, stone: S = STONE.grey, joints = 0.3, seed = 1, teeth = 0, hole, course = [24, 10], res = 1.4 } = o, J = courses(course[0], course[1], seed, joints), t = teeth * 0.9, e = Math.max(E, 1 / res);
   // Teeth in whole numbers, one at each end.
   const N = teeth && Math.max(1, Math.round((w / teeth - 1) / 2)), pitch = teeth && w / (N * 2 + 1), rise = (x: number) => (teeth && (Math.floor((x + w / 2) / pitch) & 1) === 0 ? h + t : h);
   start(k, name, o);
@@ -381,8 +381,8 @@ export function stainedGlass(k: Kit, name: string, o: WindowOpts = {}): string {
  * The mason's great arch (pentacles-03): opening 150 wide, 192 high, two lancets on a clustered pier, and over them the
  * curved triangle with three pentacles and a carved rose below it. Stone faces z = +4; the hollows are dark.
  */
-export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dark?: number; res?: number; /** Leave the frame of the great arch out. */ frame?: boolean } = {}): string {
-  const { stone: S = STONE.grey, dark = 0x2a2236, res = 1.1 } = o, great = poly(opening(150, 192, 'gothic', -20, 7)), lancet = poly(opening(63, 133, 'gothic', -20, 6));
+export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dark?: number; res?: number; /** Leave the frame of the great arch out. */ frame?: boolean; /** The pier goes this far below y = 0. */ foot?: number } = {}): string {
+  const { stone: S = STONE.grey, dark = 0x2a2236, res = 1.1, foot = 0 } = o, great = poly(opening(150, 192, 'gothic', -20, 7)), lancet = poly(opening(63, 133, 'gothic', -20, 6));
   start(k, name, o);
   const bend = (a: P2, m: P2, b: P2, n = 9): P2[] => Array.from({ length: n }, (_, i) => { const t = i / n, u = 1 - t; return [a[0] * u * u + 2 * m[0] * u * t + b[0] * t * t, a[1] * u * u + 2 * m[1] * u * t + b[1] * t * t]; });
   const field = poly([...bend([-37, 137], [0, 125], [37, 137]), ...bend([37, 137], [28, 165], [0, 185]), ...bend([0, 185], [-28, 165], [-37, 137])]);
@@ -396,15 +396,15 @@ export function tracery(k: Kit, name: string, o: NodeOpts & { stone?: Stone; dar
     });
     c.cut(() => c.shape([-40, 96, 0, 40, 188, 5], (x, y, z) => Math.max(inside(x, y), -z), dark));
     c.tint(() => c.shape([-40, 96, -2, 40, 188, 1], (x, y, z) => Math.max(inside(x, y), z - 1, -2 - z), dark));
-    for (const [x, y] of rings) { ribbon(c, arc(x, y, 9.9, 9.9, 90, 450, 20), 2.3, 2.8, S.top); ribbon(c, [0, 2, 4, 1, 3, 0].map((i): P2 => [x + Math.sin(i * 1.25664) * 9.4, y + Math.cos(i * 1.25664) * 9.4]), 1.9, 2.6, S.top); }
+    for (const [x, y] of rings) { ribbon(c, arc(x, y, 9.9, 9.9, 90, 450, 20), 2.3, 2.8, S.top); ribbon(c, [0, 2, 4, 1, 3, 0].map((i): P2 => [x + Math.sin(i * 1.25664) * 9.4, y + Math.cos(i * 1.25664) * 9.4]), 2.2, 2.6, S.top); }
     ribbon(c, arc(0, 147.6, 3.3, 3.3, 90, 450, 10), 1.3, 2.9, S.top);
     for (const [p, w] of [[[[0, 144.4], [0, 150.8]], 0.9], [[[-3.2, 147.6], [3.2, 147.6]], 0.9], [[[0, 144], [0, 132]], 1.6], [[[0, 113], [0, 101]], 1.1], ...[-1, 1].flatMap((s) => [[[[s * 23.6, 140.6], [s * 30, 138.6]], 1.4], [[[s * 8.6, 155.6], [s * 11.4, 153.4]], 2]])] as [P2[], number][]) ribbon(c, p, w, 2.2, S.top);
     // The rose under them: five petals, a dark eye, two leaves.
     for (let i = 0; i < 5; i++) { const t = i * 1.25664, P = (d: number, e: number): V3 => [Math.sin(t + e) * d, 118.6 + Math.cos(t + e) * d, 2.4]; kite(c, P(1.7, 0), P(5.4, 0.62), P(5.4, -0.62), P(6.6, 0), S.top); }
     for (const s of [-1, 1]) kite(c, [s * 5, 120, 2], [s * 9.6, 120.4, 2], [s * 8.4, 123.4, 2], [s * 13.6, 124.6, 2], S.top);
   });
-  column(k, `${name}.pier`, { parent: name, kind: 'cluster', h: 80, r: 5.4, stone: S });
-  if (o.frame !== false) arch(k, `${name}.arch`, { parent: name, w: 150, h: 192, rim: 11, d: 18, stone: S, res: 0.6 });
+  column(k, `${name}.pier`, { parent: name, at: [0, -foot, 0], kind: 'cluster', h: 80 + foot, r: 5.4, stone: S });
+  if (o.frame !== false) arch(k, `${name}.arch`, { parent: name, w: 150, h: 192, rim: 11, d: 18, stone: S, res: 0.85 });
   return name;
 }
 /** A flower of n petals. */
