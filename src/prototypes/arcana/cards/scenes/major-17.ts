@@ -151,7 +151,7 @@ const BUNCH: readonly { at: V3; locks: readonly Lock[] }[] = [
 export default defineScene({
   loop: LOOP,
   build(k) {
-    k.tilt(TILT);
+    k.tilt(TILT); k.low(125);
     k.hold(DRAWINGS);
     k.sky({ stops: [[-0.2, 0xa8d6e4], [0.03, 0x93cbe0], [0.22, 0x74b6d6], [0.34, 0x4a8dbf], [0.5, 0x2d5c99], [0.8, 0x1d3166]], stars: 0.7, starColor: 0xffffff });
     k.light({ dir: [-0.45, 0.72, 0.55], tones: [[0.27, 0.24, 0.46], [0.54, 0.50, 0.70], [0.98, 0.99, 1]], ink: 0.6, area: { r: 220, at: [0, 110, 0] }, fog: { color: 0x93cbe0, near: 1000, far: 2600, max: 0.6 } });
@@ -174,7 +174,7 @@ export default defineScene({
 
     person(k, 'f', POSE, {
       ...PLACE, age: 'young', skin: SKIN.fair, face: { mood: 'sleep' }, hair: { style: 'none', color: 0xf0cd58 },
-      top: { color: 0xf6f3ee, sleeves: 'none', neck: 'v', belt: 0xd9b25a }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
+      top: { color: 0xf6f3ee, sleeves: 'none', neck: 'round', belt: 0xd9b25a }, legs: { shoe: 'bare' }, hands: { L: 'fist', R: 'fist' },
     });
     // Her face, drawn for this card: a soft profile, lids lowered over the water; and the same looking up, with the beginning of a smile.
     for (const up of [0, 1]) k.clay(`face${up}`, { parent: 'f.skull', group: 'f', res: 2.4, soft: 0.6, turn: -1 }, (c) => c.glow(1, () => visage(c, up)));
@@ -185,9 +185,8 @@ export default defineScene({
     k.clay('gown', { parent: 'f.hips', group: 'f', res: 1.5, turn: 0.25 }, (c) => c.sheet(gown, 1.2, (u, v, side) => (side > 0 ? 0xb4acc8 : FOLDS.some(([a, b, v0, v1, w]) => { const q = (v - v0) / (v1 - v0); return q > 0 && q < 1 && Math.abs(u - a - (b - a) * q) < w * Math.sin(Math.PI * Math.min(1, q + 0.12)); }) ? 0xbdb4d2 : WHITE)));
     // One long fold falls from her hip to the ground, through light and shade alike.
     k.clay('fall', { parent: 'f.hips', group: 'f', res: 2, ink: false, shadow: false }, (c) => c.glow(1, () => c.sheet((s, t) => { const v = 0.1 + 0.9 * t, [x, y, z] = gown(0.372 + 0.05 * t + 0.012 * Math.sin(t * 5) + (s - 0.5) * 0.034 * Math.sin(Math.PI * Math.min(0.72, t * 0.9 + 0.02)), v); return [x + 0.9, y, z + 0.9]; }, 0.5, 0x8679a8)));
-    // The pool throws its light up on her shin: a bright edge in front, and small broken gleams that run on it.
+    // The pool throws its light up on her shin: a bright edge in front.
     k.clay('edge', { parent: 'f.shinR', group: 'f', res: 1.8, ink: false, shadow: false }, (c) => c.glow(1, () => c.tube([[1.3, -2, 3], [1.7, -9, 3.3], [1.2, -19, 2.5], [0.9, -26.4, 1.9]], [0.6, 1.3, 1.1, 0.7], SKIN_TONE)));
-    for (let i = 0; i < 4; i++) k.clay(`gleam${i}`, { parent: 'f.shinR', group: 'f', at: [2.9, -13 - i * 3.7, 1.4], rot: [0, 40, i % 2 ? 8 : -10], res: 2, ink: false, shadow: false }, (c) => c.glow(1, () => c.tube([[-2.2, 0, 0.5], [-0.6, 0.6, 0.9], [0.8, -0.2, 0.7], [2, 0.5, 0]], [0.1, 0.45, 0.5, 0.1], i % 2 ? 0xd9f0f0 : 0xf3cfae)));
     // Two jugs of red clay.
     const jug = (name: string, hand: 'handL' | 'handR', dir: V3, s: number) => {
       const y = Math.asin(Math.max(-1, Math.min(1, dir[1] / Math.hypot(...dir)))), roll = Math.atan2(-dir[0], dir[1]) * 57.3;
@@ -229,7 +228,6 @@ export default defineScene({
     pour(r, 'w', time, { beats: 18 }); pour(r, 'v', time, { beats: 18, phase: 0.4 }); pour(r, 'wf', time, { beats: 18, phase: 0.1 }); pour(r, 'vf', time, { beats: 18, phase: 0.6 });
     for (let i = 0; i < RINGS; i++) { const u = (3 * t + i / RINGS) % 1; r.scale(`ring${i}`, 0.12 + 1.5 * u ** 0.85); r.move(`ring${i}`, 0, -2.6 * Math.max(0, u - 0.66) / 0.34, 0); }
     for (let i = 0; i < 2; i++) { const u = (4 * t + i / 2) % 1; r.scale(`step${i}`, 0.14 + 0.32 * u); r.move(`step${i}`, 0, 0.3 - 1.4 * Math.max(0, u - 0.5), 0); }
-    for (let i = 0; i < 4; i++) { const u = (3 * t + i * 0.37) % 1; r.move(`gleam${i}`, 0.8 * wave(t, 6, i * 0.3), 3.4 * (u - 0.5), 0); r.scale(`gleam${i}`, 0.35 + 0.75 * Math.sin(Math.PI * u)); }
     twinkle(r, ['s0', 's1', 's2', 's3', 's5', 's4', 's6'], time);
     r.turn('big', 0, 0, 45 * spin); r.scale('big', 1 + 0.02 * wave(time, 3) + 0.07 * Math.max(0, up));
     moveIbis(r, 'bird', t, { phase: 0.86 });

@@ -173,6 +173,8 @@ export interface SceneData {
   world: WorldCam;
   /** Degrees the card's picture is seen from above. */
   tilt: number;
+  /** The lowest the eye may go when the card is tipped, units. */
+  low: number;
   faces: number;
 }
 
@@ -189,7 +191,7 @@ export const onCard = (x: number, y: number, z: number, h = 366, tilt = 0): V3 =
 
 export class Kit {
   readonly data: SceneData = {
-    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], trails: [], hold: 0, faces: 0, tilt: 0,
+    nodes: [], meshes: [], lamps: [], water: [], land: [], particles: [], trails: [], hold: 0, faces: 0, tilt: 0, low: 60,
     sky: { stops: [[0, 0x8ccbe4]] }, light: {},
     world: { eye: [0, 170, 560], at: [0, 170, 0], fit: [200, 330] },
   };
@@ -290,6 +292,8 @@ export class Kit {
   world(w: WorldCam): void { this.data.world = w; }
   /** See the card's picture from a little above, in degrees, so tops, ground and shadows show. */
   tilt(degrees: number): void { this.data.tilt = degrees; }
+  /** How low the eye may go when the card is tipped back: above the ground in front (default 60). Pictures in the air can take -400. */
+  low(y: number): void { this.data.low = y; }
 }
 
 /** Every colour comes flat, lit or in shade; `deep` is only for the insides of folds. Shade is rich and tinted, never grey. */

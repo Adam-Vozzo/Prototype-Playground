@@ -18,7 +18,7 @@ POSE = { ...POSE, armR: [-47.7, 74, -34.7], foreR: [-82.4, 0, 0], handR: [70.4, 
 export default defineScene({
   loop: LOOP,
   build(k) {
-    k.tilt(3);
+    k.tilt(3); k.low(110);
     k.hold(DRAWINGS);
     k.sky({ stops: [[-0.3, 0xa9cfd2], [0.02, 0x9cc9cf], [0.2, 0x7fb4bf], [0.5, 0x558fa5], [1, 0x2c5876]], stars: 0.35 });
     k.light({ dir: [0.5, 0.72, 0.55], tones: [[0.33, 0.30, 0.48], [0.58, 0.54, 0.72], [1, 1, 1]], ink: 0.5, area: { r: 210, at: [0, 140, 0] }, fog: { color: 0x9cc9cf, near: 1000, far: 4200, max: 0.55 } });

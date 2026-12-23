@@ -330,6 +330,7 @@ export class CardDiorama implements Diorama {
       const win = windowFor(kindOf(this.id)), k = WINDOW_VOXELS / win.w, H = this.size.h, m = PORTAL_MARGIN * k;
       const e = new Vector3((eye.x - win.x) * k, H / 2 + (eye.y - win.y) * k, Math.max(60, eye.z * k));
       this.pose(time, 0);
+      this.keepAbove(e);
       this.frustum(e, -104 - m, 104 + m, -m, H + m);
       const n = Math.max(1, target.width / ((208 + 2 * m) * CARD_PX)), w = Math.round(target.width / n), h = Math.round(target.height / n), sx = w / (208 + 2 * m), sy = h / (H + 2 * m);
       this.u.uPortal.value = 1;
@@ -337,6 +338,12 @@ export class CardDiorama implements Diorama {
       this.settle();
       this.draw(r, w, h, target, new Vector2(target.width / w, target.height / h));
     });
+  }
+
+  /** Tipping the card must not take the eye under the ground: it slows down and stops at the scene's `low`. */
+  private keepAbove(e: Vector3): void {
+    const c = Math.cos(this.lean), s = Math.sin(this.lean), down = this.size.h / 2 - e.y, room = (this.size.h / 2 + e.z * s - this.data.low) / c;
+    if (down > 0 && room > 0) e.y = this.size.h / 2 - room * Math.tanh(down / room);
   }
 
   /** Off-axis projection through a rectangle on the card plane (z = 0). */

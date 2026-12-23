@@ -57,6 +57,7 @@ where the head, hands, feet, horizon and main symbols are (x from −104 to 104,
 **The horizon.** The eye sits at the window's middle, so far things drift toward y ≈ 170 as they recede. For a low horizon the far land must lie lower and lower: to show at height
 `h` from depth `z`, put it at y = 170 − (170 − h) × (760 − z) / 760. (Peaks 330 back that should show at 40: y = −16.)
 `k.tilt(0–8)` tips the scene toward the viewer: 0–2 for a low heroic horizon, more to show ground. `k.world({ eye, at, fit, yaw, pitch })` is the camera inside: `fit` is what must stay on screen,
+`k.low(60)` is the lowest the eye may go when the card is tipped back, so nobody sees under the ground. Raise it when the ground in front is higher than y = 0 (a bank, a quay); set it to −400 for pictures in the air. Look at every card tipped both ways, `c:0:0:-34` and `c:0:0:34`, and sideways at 34°: that is as far as the hand can turn it.
 so choose it for a phone (tall and narrow) first and check wide after.
 
 ## Tools (their header comments are the manual; read them)

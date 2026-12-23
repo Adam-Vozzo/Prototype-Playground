@@ -6,7 +6,7 @@
  *   rabbit(k, name, {coat, mark})                  Sits on its long feet, ears up. 32 long, 32 high to the ear tips; 4k triangles.
  *   moveRabbit(r, name, t, {act, u, way, hops})    'sit': breathes, turns an ear. 'bound': u 0 → 1 brings it `way` units in `hops` leaps to its place.
  *   cat(k, name, {coat, eyes})                     The black cat, sitting upright, tail along the ground. 32 high; 4k.
- *   moveCat(r, name, t)                            Breathes, turns its head once, flicks the end of its tail.
+ *   moveCat(r, name, t, {look, paw, blink, …})     Breathes, blinks, glances aside, flicks the end of its tail; or looks, strikes and blinks when told.
  *   falcon(k, name, {plumage, hood, open})         Hooded; the origin is under its feet (put it on the glove), its tail hangs 5 lower. 35 high; 2.5k,
  *                                                  and 2k more for each wing it can open: 'right' (+z), 'left', 'both'.
  *   moveFalcon(r, name, t, {open, from, to})       Shifts on the fist, throws the wing out between `from` and `to`. Same `open` as built.
@@ -111,17 +111,37 @@ export function cat(k: Kit, name: string, o: CatOpts = {}): void {
     for (const a of [10, -4, -18]) c.limb([9.6, -2.8, 3], [8.6, -2.8 + Math.sin(a * RAD) * 12, 3 + Math.cos(a * RAD) * 12], 0.36, 0.3, 0x15121c);
   }));
   k.clay(n('nose'), { ...base, parent: n('poll') }, (c) => c.prism([[-1.3, -1.6], [1.3, -1.6], [0.4, -3.4], [0.3, -5.6], [-0.3, -5.6], [-0.4, -3.4]], 'x', 11.4, 14.4, 0xc8482f, 0.3));
+  // Her eyelids: the coat drawn over both eyes, and one slanting line where they meet. `moveCat` shows them when she blinks.
+  k.clay(n('lids'), { ...base, parent: n('poll') }, (c) => c.mirrorZ(() => { c.prism([[0.2, -0.4], [1.8, 4], [8, 6.2], [7.4, 1.2], [3.8, -0.8]], 'x', 2, 11.4, coat, 0.3); c.tint(() => c.prism([[1.2, 0.8], [4, 0.9], [7.4, 2.7], [7.4, 3.9], [4, 2.3], [1.2, 2]], 'x', 6, 13, mix(coat, eyes, 0.36))); }));
   // The tail lies along the ground and turns up at its end.
   const T: V3[] = [[0, 0, 0], [-9, -7, 5], [-10, -10, 16], [-4, -10.6, 25]];
   k.clay(n('tail'), { ...base, parent: n('tailroot'), res: 1.3 }, (c) => c.tube(T, [4, 3.4, 3, 2.8], coat));
   k.clay(n('tip'), { ...base, parent: n('tail'), at: T[3], res: 1.3 }, (c) => c.tube([[0, 0, 0], [3, 0.6, 6], [5, 6, 11], [5.6, 13, 12.4]], [2.8, 2.7, 2.4, 0.3], coat));
 }
-/** Breathes, blinks once or twice, flicks the end of its tail. Pass the same name; the lids need nothing. */
-export function moveCat(r: Rig, name: string, t: number, o: { phase?: number } = {}): void {
-  const n = (q: string) => `${name}.${q}`, u = t + (o.phase ?? 0), [flick, look] = keys(u, [[0, 0, 0], [0.12, 0, 0], [0.18, 1, 0], [0.25, -0.5, 0], [0.32, 0.8, 0], [0.42, 0, 0], [0.5, 0, 1], [0.72, 0, 1], [0.8, 0, 0]]);
-  moveBody(r, name, CAT, CAT_SIT, { y: 0.35 * wave(u, 4), head: 0.8 * wave(u, 4, -0.2) - 3 * look, yaw: 22 * look });
+export interface CatAct {
+  phase?: number;
+  /** Eyes shut now? Left out, she blinks by herself, twice a loop. */
+  blink?: boolean;
+  /** 0–1: her left forepaw up and out, for a blow or a wave; a little over 1 reaches further. `paw` 1 for one or two drawings is a swat. */
+  paw?: number;
+  /** Where she looks, in degrees: to her left, up. Left out, she glances aside once a loop. */
+  look?: P2;
+  /** −1…1: the end of the tail thrown to one side. Left out, it flicks by itself. */
+  flick?: number;
+  /** 0–1: ears turned to what she hears. */
+  ears?: number;
+}
+/** Breathes, blinks, glances aside, flicks the end of her tail; whatever you say in `o` she does instead of her own. */
+export function moveCat(r: Rig, name: string, t: number, o: CatAct = {}): void {
+  const n = (q: string) => `${name}.${q}`, u = t + (o.phase ?? 0), [tail, side] = keys(u, [[0, 0, 0], [0.12, 0, 0], [0.18, 1, 0], [0.25, -0.5, 0], [0.32, 0.8, 0], [0.42, 0, 0], [0.5, 0, 1], [0.72, 0, 1], [0.8, 0, 0]]);
+  const { flick = tail, look, paw = 0 } = o, ears = o.ears ?? (look ? 0 : side), v = ((u % 1) + 1) % 1;
+  moveBody(r, name, CAT, CAT_SIT, { y: 0.35 * wave(u, 4), head: 0.8 * wave(u, 4, -0.2) - (look ? 0 : 3 * side), yaw: look ? 0 : 22 * side });
+  // The neck takes a third of a look, the head the rest; she leans back a little to strike.
+  if (look) { r.turn(n('nape'), 0, look[0] * 0.35, look[1] * 0.25); r.turn(n('poll'), 0, look[0] * 0.65, look[1] * 0.75); }
+  if (paw) { r.turn(n('fl1'), 0, 50 * paw, 126 * paw); r.turn(n('fl2'), 0, 0, -14 * paw); r.turn(n('fl3'), 0, 0, -20 * paw); r.turn(n('body'), 0, 0, -3 * paw); r.turn(n('nape'), 0, 0, -5 * paw); }
   r.turn(n('tip'), 0, -34 * flick, 0); r.turn(n('tail'), 0, -4 * flick, 0);
-  r.turn(n('earr'), 0, 0, -10 * look); r.turn(n('earl'), 0, 12 * look, 0);
+  r.turn(n('earr'), 0, 0, -10 * ears); r.turn(n('earl'), 0, 12 * ears, 0);
+  r.show(n('lids'), o.blink ?? (Math.abs(v - 0.46) < 0.012 || Math.abs(v - 0.9) < 0.012));
 }
 
 // ================================================================= birds
