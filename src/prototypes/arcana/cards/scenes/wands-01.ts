@@ -102,5 +102,5 @@ export default defineScene({
     for (const [n, a, p] of [['c0', 10, 0], ['c1', 14, 0.3], ['c2', 12, 0.6], ['c3', 12, 0.1], ['c4', 18, 0.4]] as const) r.move(n, a * wave(time, 1, p), 0);
     r.camera(4 * wave(time, 1), 3 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.45, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'forest', gain: 0.18 }, { type: 'pad', gain: 0.24, tone: 0.6 }, { type: 'shimmer', gain: 0.16 }], events: [{ type: 'creak', gain: 0.12, at: 0.57 }, { type: 'whoosh', gain: 0.3, at: 0.63 }, { type: 'sparkle', gain: 0.26, at: 0.69 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.45, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'forest', gain: 0.18 }, { type: 'pad', gain: 0.24, tone: 0.6 }, { type: 'shimmer', gain: 0.16 }], events: [{ type: 'creak', gain: 0.6, at: 0.57 }, { type: 'whoosh', gain: 0.3, at: 0.63 }, { type: 'sparkle', gain: 0.26, at: 0.69 }] },
 });

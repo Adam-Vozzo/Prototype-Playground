@@ -134,5 +134,5 @@ export default defineScene({
     for (const who of WHO) moveHead(r, who, who, t, { phase: FOUR[who].phase, look: FOUR[who].look });
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'C4', scale: 'major', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'shimmer', gain: 0.26 }, { type: 'breeze', gain: 0.24 }], events: [{ type: 'whoosh', gain: 0.2, at: 0.52 }, { type: 'sparkle', gain: 0.2, at: 0.68 }, { type: 'chime', gain: 0.1, every: 9 }] },
+  audio: { root: 'C4', scale: 'major', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'shimmer', gain: 0.26 }, { type: 'breeze', gain: 0.24 }], events: [{ type: 'whoosh', gain: 0.24, at: 0.51 }, { type: 'sparkle', gain: 0.2, at: 0.68 }, { type: 'chime', gain: 0.34, every: 9 }] },
 });

@@ -121,5 +121,5 @@ export default defineScene({
     pour(r, 'fall', t, { beats: 14 });
     r.camera(5 * wave(time, 1), 3 * wave(time, 1, 0.25) + 5 * bump(t, 0.24, 0.8), 0);
   },
-  audio: { root: 'F3', scale: 'major', space: 0.4, layers: [{ type: 'stream', gain: 0.45 }, { type: 'breeze', gain: 0.4 }, { type: 'birdsong', gain: 0.35 }, { type: 'harp', gain: 0.2 }, { type: 'bees', gain: 0.1 }], events: [{ type: 'dove', gain: 0.15, every: 13 }, { type: 'chime', gain: 0.16, at: 0.47 }] },
+  audio: { root: 'F3', scale: 'major', space: 0.4, layers: [{ type: 'stream', gain: 0.45 }, { type: 'breeze', gain: 0.4 }, { type: 'birdsong', gain: 0.35 }, { type: 'harp', gain: 0.2 }, { type: 'bees', gain: 0.1 }], events: [{ type: 'dove', gain: 0.45, every: 13 }, { type: 'chime', gain: 0.16, at: 0.47 }] },
 });

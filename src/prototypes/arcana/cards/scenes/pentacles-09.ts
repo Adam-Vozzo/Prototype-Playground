@@ -244,5 +244,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'bees', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.55 }], events: [{ type: 'whoosh', gain: 0.3, at: [0.48, 0.52] }, { type: 'hawk', gain: 0.18, at: 0.56 }, { type: 'chime', gain: 0.12, at: [0.51, 0.54, 0.71] }, { type: 'coin', gain: 0.16, at: 0.605 }] },
+  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'bees', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.55 }], events: [{ type: 'whoosh', gain: 0.3, at: [0.489, 0.549] }, { type: 'hawk', gain: 0.38, at: 0.56 }, { type: 'chime', gain: 0.12, at: [0.51, 0.54, 0.71] }, { type: 'coin', gain: 0.25, at: 0.605 }] },
 });

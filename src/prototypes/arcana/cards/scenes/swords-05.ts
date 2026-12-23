@@ -203,5 +203,5 @@ export default defineScene({
     BELTS.forEach((b, j) => r.move(`belt${j}`, ((760 - b.z) / 760) * b.run * ((b.laps * t) % 1), 0, 0));
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), -6 * us);
   },
-  audio: { root: 'E3', scale: 'phrygian', space: 0.4, layers: [{ type: 'gale', gain: 0.34 }, { type: 'sea', gain: 0.16 }, { type: 'cloth', gain: 0.14 }, { type: 'drone', gain: 0.12, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.14, at: 0.27 }, { type: 'thud', gain: 0.3, at: 0.345 }, { type: 'laugh', gain: 0.1, at: 0.43 }, { type: 'footstep', gain: 0.07, at: [0.07, 0.13, 0.185, 0.715, 0.77, 0.82] }, { type: 'crow', gain: 0.16, every: 11 }] },
+  audio: { root: 'E3', scale: 'phrygian', space: 0.4, layers: [{ type: 'gale', gain: 0.34 }, { type: 'sea', gain: 0.16 }, { type: 'cloth', gain: 0.14 }, { type: 'drone', gain: 0.12, tone: 0.3 }], events: [{ type: 'swordRing', gain: 0.14, at: 0.247 }, { type: 'thud', gain: 0.34, at: 0.35 }, { type: 'hammer', gain: 0.12, at: 0.35 }, { type: 'laugh', gain: 0.3, at: 0.43 }, { type: 'footstep', gain: 0.4, at: [0.07, 0.13, 0.185, 0.715, 0.77, 0.82] }, { type: 'crow', gain: 0.4, every: 11 }] },
 });

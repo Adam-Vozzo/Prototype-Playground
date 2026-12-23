@@ -159,5 +159,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`sky${i}`, 24 * wave(time, 1, i * 0.27), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
-  audio: { root: 'F3', scale: 'major', space: 0.35, layers: [{ type: 'birdsong', gain: 0.3 }, { type: 'breeze', gain: 0.2 }, { type: 'musicbox', gain: 0.24 }], events: [{ type: 'sigh', gain: 0.22, at: 0.2 }, { type: 'whoosh', gain: 0.45, at: SNEEZE + 0.004 }, { type: 'laugh', gain: 0.2, at: 0.4 }, { type: 'dove', gain: 0.2, at: [0.1, 0.8] }] },
+  audio: { root: 'F3', scale: 'major', space: 0.35, layers: [{ type: 'birdsong', gain: 0.3 }, { type: 'breeze', gain: 0.2 }, { type: 'musicbox', gain: 0.24 }], events: [{ type: 'sigh', gain: 0.6, at: 0.2 }, { type: 'whoosh', gain: 0.45, at: SNEEZE - 0.025 }, { type: 'laugh', gain: 0.2, at: 0.4 }, { type: 'dove', gain: 0.2, at: [0.1, 0.8] }] },
 });

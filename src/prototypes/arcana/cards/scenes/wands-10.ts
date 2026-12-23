@@ -146,7 +146,7 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`c${i}`, 16 * wave(time, 1, i * 0.3), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'A2', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.3 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'footstep', gain: 0.7, at: STEPS.map(([, to]) => to) }, { type: 'creak', gain: 0.3, at: [0.09, 0.24, 0.4, 0.56, HOIST - 0.02] }, { type: 'thud', gain: 0.6, at: CATCH }] },
+  audio: { root: 'A2', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.3 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'footstep', gain: 0.5, at: STEPS.map(([, to]) => to) }, { type: 'creak', gain: 0.36, at: [0.09, 0.24, 0.4, 0.56, HOIST - 0.02] }, { type: 'thud', gain: 0.42, at: CATCH }, { type: 'knock', gain: 0.3, at: CATCH + 0.004 }, { type: 'knock', gain: 0.12, at: STEPS.map(([, to]) => to + 0.011) }] },
 });
 
 /** Smith's garden trees: pointed lumps leaning together. */

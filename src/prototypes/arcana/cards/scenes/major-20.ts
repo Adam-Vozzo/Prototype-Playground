@@ -129,5 +129,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`c${i}`, 2 * wave(t, 1, i * 0.3), 1.5 * wave(t, 1, i * 0.4), 0);
     r.camera(4 * wave(time, 1) + 0.6 * shiver, 3 * wave(time, 1, 0.3) + 7 * bump(t, 0.42, 0.9), 0);
   },
-  audio: { root: 'D3', scale: 'mixolydian', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'sea', gain: 0.3 }, { type: 'wind', gain: 0.2 }], events: [{ type: 'trumpet', gain: 0.6, at: 0.42 }, { type: 'bell', gain: 0.1, every: 17 }] },
+  audio: { root: 'D3', scale: 'mixolydian', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'sea', gain: 0.3 }, { type: 'wind', gain: 0.2 }], events: [{ type: 'trumpet', gain: 0.6, at: [0.42, 0.6] }, { type: 'bell', gain: 0.22, every: 17 }] },
 });

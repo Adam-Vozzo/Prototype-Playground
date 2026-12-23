@@ -104,5 +104,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.turn(`f${i}`, 0, 0, 2 * wave(t, 2, 0.2 + i * 0.3));
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'F4', scale: 'pentatonic', space: 0.55, layers: [{ type: 'stream', gain: 0.5 }, { type: 'harp', gain: 0.26 }, { type: 'birdsong', gain: 0.16 }], events: [{ type: 'chime', gain: 0.12, every: 8 }, { type: 'splash', gain: 0.08, every: 7 }] },
+  audio: { root: 'F4', scale: 'pentatonic', space: 0.55, layers: [{ type: 'stream', gain: 0.5 }, { type: 'harp', gain: 0.26 }, { type: 'birdsong', gain: 0.16 }], events: [{ type: 'chime', gain: 0.36, every: 8 }, { type: 'splash', gain: 0.08, every: 7 }] },
 });

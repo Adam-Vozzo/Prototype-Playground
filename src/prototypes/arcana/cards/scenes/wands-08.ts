@@ -123,6 +123,6 @@ export default defineScene({
     }
     const [hit] = keys(time, [[0, 0], [0.36, 0], [0.4, 1], [0.5, 0.1], [0.56, 0.4], [0.64, 1], [0.8, 0], [0.999, 0]]); r.camera(5 * hit + 3 * wave(time, 1), 2 * wave(time, 1, 0.3) - 2 * hit, 0);
   },
-  audio: { root: 'A3', scale: 'major', space: 0.4, layers: [{ type: 'wind', gain: 0.34 }, { type: 'pad', gain: 0.14 }, { type: 'stream', gain: 0.08 }], events: [{ type: 'whoosh', gain: 0.3, at: [0.37, 0.41, 0.53, 0.58, 0.62] }] },
+  audio: { root: 'A3', scale: 'major', space: 0.4, layers: [{ type: 'wind', gain: 0.34 }, { type: 'pad', gain: 0.14 }, { type: 'stream', gain: 0.08 }], events: [{ type: 'whoosh', gain: 0.3, at: [0.37, 0.41, 0.445, 0.495, 0.54, 0.58] }] },
 });
 const spotOf = ([[-60, 1], [-38, 4.4], [-22, 4.4], [70, 6], [-94, 4]] as const).map(([x, y]) => spot(x, y));

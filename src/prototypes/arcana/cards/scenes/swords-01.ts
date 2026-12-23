@@ -92,5 +92,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`mist${i}`, 90 * wave(time, 1, i * 0.27), 3 * wave(time, 2, i * 0.4));
     r.camera(4 * wave(time, 1), 3 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'E3', scale: 'dorian', space: 0.5, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.3 }, { type: 'pad', gain: 0.2, tone: 0.35 }, { type: 'shimmer', gain: 0.14 }], events: [{ type: 'whoosh', gain: 0.32, at: 0.63 }, { type: 'swordRing', gain: 0.45, at: 0.685 }, { type: 'chime', gain: 0.2, at: 0.71 }, { type: 'sparkle', gain: 0.16, at: [0.31, 0.79] }] },
+  audio: { root: 'E3', scale: 'dorian', space: 0.5, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.3 }, { type: 'pad', gain: 0.2, tone: 0.35 }, { type: 'shimmer', gain: 0.14 }], events: [{ type: 'whoosh', gain: 0.32, at: 0.62 }, { type: 'swordRing', gain: 0.45, at: 0.665 }, { type: 'chime', gain: 0.2, at: 0.71 }, { type: 'sparkle', gain: 0.16, at: [0.31, 0.79] }] },
 });

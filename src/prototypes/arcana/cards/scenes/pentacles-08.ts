@@ -183,5 +183,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2) - 1.4 * hit, 0);
   },
-  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'pad', gain: 0.16, tone: 0.5 }], events: [{ type: 'hammer', gain: 0.6, at: BLOWS }, { type: 'coin', gain: 0.1, at: BLOWS.map((b) => b + 0.012) }, { type: 'sigh', gain: 0.16, at: 0.725 }] },
+  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'pad', gain: 0.16, tone: 0.5 }], events: [{ type: 'hammer', gain: 0.6, at: BLOWS }, { type: 'coin', gain: 0.19, at: BLOWS.map((b) => b + 0.012) }, { type: 'sigh', gain: 0.4, at: 0.725 }] },
 });

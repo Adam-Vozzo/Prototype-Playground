@@ -254,5 +254,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crowd', gain: 0.12 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'coin', gain: 0.34, at: DROPS.map((d) => (d + FALL) % 1) }, { type: 'coin', gain: 0.16, at: TOSS - 0.012 }, { type: 'coin', gain: 0.4, at: TOSS + FLIGHT }, { type: 'creak', gain: 0.08, at: 0.52 }, { type: 'sigh', gain: 0.14, at: 0.6 }] },
+  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crowd', gain: 0.12 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'coin', gain: 0.34, at: DROPS.map((d) => (d + FALL) % 1) }, { type: 'coin', gain: 0.16, at: TOSS - 0.012 }, { type: 'coin', gain: 0.4, at: TOSS + FLIGHT }, { type: 'creak', gain: 0.3, at: 0.52 }, { type: 'sigh', gain: 0.35, at: 0.6 }] },
 });

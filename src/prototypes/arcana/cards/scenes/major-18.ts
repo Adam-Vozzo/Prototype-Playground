@@ -136,5 +136,5 @@ export default defineScene({
     for (let i = 0; i < 9; i++) { r.move(`glint${i}`, 7 * wave(t, 2, i * 0.31), 0, 0); r.scale(`glint${i}`, 0.85 + 0.3 * wave(t, 3, i * 0.43)); }
     r.camera(4 * wave(time, 1), 2.5 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'phrygian', space: 0.75, layers: [{ type: 'night', gain: 0.5 }, { type: 'pad', gain: 0.22 }, { type: 'stream', gain: 0.12 }, { type: 'wind', gain: 0.18 }], events: [{ type: 'wolf', gain: 0.5, at: [0.235, 0.735] }, { type: 'wolf', gain: 0.3, at: [0.365, 0.865] }, { type: 'splash', gain: 0.3, at: 0.645 }, { type: 'sparkle', gain: 0.06, every: 11 }] },
+  audio: { root: 'D3', scale: 'phrygian', space: 0.75, layers: [{ type: 'night', gain: 0.5 }, { type: 'pad', gain: 0.22 }, { type: 'stream', gain: 0.12 }, { type: 'wind', gain: 0.18 }], events: [{ type: 'wolf', gain: 0.5, at: [0.235, 0.735] }, { type: 'wolf', gain: 0.3, at: [0.365, 0.865] }, { type: 'splash', gain: 0.3, at: 0.645 }, { type: 'sparkle', gain: 0.14, every: 11 }] },
 });

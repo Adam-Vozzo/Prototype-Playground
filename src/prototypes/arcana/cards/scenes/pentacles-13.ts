@@ -194,7 +194,7 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 20 * wave(time, 1, i * 0.23), 0, 0);
     r.show('lids', see < 0.3); r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.25) - 12 * bump(t, 0.3, 0.8), -16 * bump(t, 0.3, 0.8));
   },
-  audio: { root: 'D3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.4 }, { type: 'bees', gain: 0.2 }, { type: 'breeze', gain: 0.3 }, { type: 'pad', gain: 0.14, tone: 0.6 }], events: [{ type: 'chime', gain: 0.2, at: 0.1 }, { type: 'sparkle', gain: 0.16, at: [0.16, 0.24] }, { type: 'footstep', gain: 0.1, at: [0.355, 0.41, 0.465, 0.79, 0.835, 0.88] }] },
+  audio: { root: 'D3', scale: 'major', space: 0.3, layers: [{ type: 'birdsong', gain: 0.4 }, { type: 'bees', gain: 0.2 }, { type: 'breeze', gain: 0.3 }, { type: 'pad', gain: 0.14, tone: 0.6 }], events: [{ type: 'chime', gain: 0.2, at: 0.1 }, { type: 'sparkle', gain: 0.24, at: [0.16, 0.24] }, { type: 'footstep', gain: 0.26, at: [0.359, 0.397, 0.438, 0.79, 0.82, 0.854] }] },
 });
 const BED: readonly (readonly [number, number, 'rose' | 'daisy' | 'poppy' | 'star', number, number])[] = [[-91, 20, 'poppy', 26, 6.4], [-82, 25, 'poppy', 18, 5], [-88, 33, 'daisy', 15, 4.4], [-57, 41, 'daisy', 20, 5.6], [-49, 35, 'star', 16, 5], [-28, 46, 'rose', 16, 5], [-21, 37, 'rose', 24, 6.6], [-13, 31, 'daisy', 15, 4.6], [3, 35, 'rose', 21, 6.4], [47, 20, 'star', 25, 6.4], [55, 26, 'star', 17, 5], [40, 28, 'poppy', 15, 4.6]];
 const SNACK = 8;

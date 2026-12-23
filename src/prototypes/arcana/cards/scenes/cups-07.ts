@@ -294,7 +294,7 @@ export default defineScene({
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
   audio: { root: 'E3', scale: 'lydian', space: 0.7, layers: [{ type: 'shimmer', gain: 0.24 }, { type: 'pad', gain: 0.2, tone: 0.45 }, { type: 'breeze', gain: 0.25 }], events: [
-    { type: 'coin', gain: 0.25, at: [1.8 / LOOP, 2.3 / LOOP, 2.8 / LOOP, 14.3 / LOOP] }, { type: 'whoosh', gain: 0.35, at: 4.2 / LOOP }, { type: 'sigh', gain: 0.2, at: 5.6 / LOOP }, { type: 'sparkle', gain: 0.2, at: 7.4 / LOOP }, { type: 'creak', gain: 0.18, at: 8.5 / LOOP }, { type: 'whoosh', gain: 0.4, at: 10.26 / LOOP }, { type: 'bell', gain: 0.14, at: [10.95 / LOOP, 11.45 / LOOP] }, { type: 'chime', gain: 0.3, at: 12.6 / LOOP },
+    { type: 'coin', gain: 0.25, at: [1.8 / LOOP, 2.3 / LOOP, 2.8 / LOOP, 14.3 / LOOP] }, { type: 'whoosh', gain: 0.35, at: 3.8 / LOOP }, { type: 'sigh', gain: 0.42, at: 5.6 / LOOP }, { type: 'sparkle', gain: 0.2, at: 7.4 / LOOP }, { type: 'creak', gain: 0.36, at: 8.5 / LOOP }, { type: 'whoosh', gain: 0.4, at: 9.98 / LOOP }, { type: 'bell', gain: 0.12, at: [10.95 / LOOP, 11.45 / LOOP] }, { type: 'chime', gain: 0.3, at: 12.6 / LOOP },
   ] },
 });
 /** When each window lights up. */

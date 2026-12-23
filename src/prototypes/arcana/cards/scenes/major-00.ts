@@ -112,5 +112,5 @@ export default defineScene({
     r.turn('rays', 0, 0, (time * 360) / 13);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'G4', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.45 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'dog', gain: 0.35, at: [0.2, 0.7] }, { type: 'chime', gain: 0.12, every: 9 }] },
+  audio: { root: 'G4', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.45 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'dog', gain: 0.35, at: [0.2, 0.7] }, { type: 'footstep', gain: 0.3, at: 0.875 }, { type: 'chime', gain: 0.22, every: 9 }] },
 });

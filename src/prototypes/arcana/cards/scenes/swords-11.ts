@@ -74,5 +74,5 @@ export default defineScene({
     for (let i = 0; i < 7; i++) r.move(`c${i}`, (12 + i * 3) * wave(time, 1, i * 0.17), 3 * wave(time, 1, i * 0.29), 0);
     r.camera(4 * wave(time, 1) + 14 * turn, 2 * wave(time, 2, 0.2), -20 * Math.abs(turn));
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.3, layers: [{ type: 'gale', gain: 0.6 }, { type: 'cloth', gain: 0.3 }, { type: 'drone', gain: 0.15, tone: 0.5 }], events: [{ type: 'whoosh', gain: 0.5, at: 0.4 }, { type: 'crow', gain: 0.25, every: 9 }, { type: 'swordRing', gain: 0.25, at: 0.47 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.3, layers: [{ type: 'gale', gain: 0.6 }, { type: 'cloth', gain: 0.3 }, { type: 'drone', gain: 0.15, tone: 0.5 }], events: [{ type: 'whoosh', gain: 0.5, at: 0.4 }, { type: 'crow', gain: 0.5, every: 9 }, { type: 'swordRing', gain: 0.25, at: 0.447 }] },
 });

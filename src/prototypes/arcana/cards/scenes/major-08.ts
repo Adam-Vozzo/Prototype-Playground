@@ -115,5 +115,5 @@ export default defineScene({
     r.turn('ever', 26 * wave(t, 1), 0, 3 * wave(t, 1, 0.25)); r.move('ever', 0, 2 * wave(t, 2), 0);
     for (let i = 0; i < 4; i++) r.move(`c${i}`, 20 * wave(time, 1, i * 0.3), 0, 0);
   },
-  audio: { root: 'D4', scale: 'major', space: 0.5, layers: [{ type: 'strings', gain: 0.3 }, { type: 'breeze', gain: 0.3 }, { type: 'birdsong', gain: 0.14 }], events: [{ type: 'lion', gain: 0.32, at: 0.24 }, { type: 'sigh', gain: 0.16, at: 0.5 }, { type: 'sparkle', gain: 0.1, at: 0.72 }] },
+  audio: { root: 'D4', scale: 'major', space: 0.5, layers: [{ type: 'strings', gain: 0.3 }, { type: 'breeze', gain: 0.3 }, { type: 'birdsong', gain: 0.14 }], events: [{ type: 'lion', gain: 0.5, at: 0.24 }, { type: 'sigh', gain: 0.5, at: 0.5 }, { type: 'sparkle', gain: 0.1, at: 0.72 }] },
 });

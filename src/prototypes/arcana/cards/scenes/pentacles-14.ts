@@ -207,7 +207,7 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 20 * wave(time, 1, i * 0.23), 0, 0);
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.25) - 10 * bump(t, 0.42, 0.84), -16 * bump(t, 0.42, 0.84));
   },
-  audio: { root: 'C3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.26 }, { type: 'bees', gain: 0.24 }, { type: 'birdsong', gain: 0.22 }, { type: 'breeze', gain: 0.22 }], events: [{ type: 'coin', gain: 0.3, at: 0.135 }, { type: 'sparkle', gain: 0.2, at: [0.2, 0.28, 0.36] }, { type: 'creak', gain: 0.14, at: 0.5 }, { type: 'knock', gain: 0.1, at: [0.59, 0.62] }, { type: 'thud', gain: 0.4, at: 0.745 }, { type: 'footstep', gain: 0.1, at: [0.885, 0.91, 0.95] }] },
+  audio: { root: 'C3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.26 }, { type: 'bees', gain: 0.24 }, { type: 'birdsong', gain: 0.22 }, { type: 'breeze', gain: 0.22 }], events: [{ type: 'coin', gain: 0.3, at: 0.135 }, { type: 'sparkle', gain: 0.3, at: [0.2, 0.28, 0.36] }, { type: 'creak', gain: 0.7, at: 0.485 }, { type: 'knock', gain: 0.1, at: [0.59, 0.62] }, { type: 'thud', gain: 0.36, at: 0.745 }, { type: 'knock', gain: 0.2, at: 0.745 }, { type: 'footstep', gain: 0.32, at: [0.891, 0.911, 0.952, 0.978] }] },
 });
 
 /** A boar lying on the flags, its head on the ground: once in stone, and its head once more in bristles. */

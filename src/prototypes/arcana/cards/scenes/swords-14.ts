@@ -152,5 +152,5 @@ export default defineScene({
     BANKS.forEach((_, i) => { r.move(`bank${i}`, [7, -5, 5][i] * wave(time, 1, i * 0.21), 3 * wave(time, 1, 0.1 + i * 0.3), 0); });
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25), -12 * bump(t, 0.4, 0.8));
   },
-  audio: { root: 'D3', scale: 'dorian', space: 0.4, layers: [{ type: 'wind', gain: 0.3 }, { type: 'drone', gain: 0.18 }, { type: 'cloth', gain: 0.07 }], events: [{ type: 'swordRing', gain: 0.1, at: 0.6 }] },
+  audio: { root: 'D3', scale: 'dorian', space: 0.4, layers: [{ type: 'wind', gain: 0.3 }, { type: 'drone', gain: 0.18 }, { type: 'cloth', gain: 0.07 }], events: [{ type: 'swordRing', gain: 0.07, at: 0.318 }, { type: 'swordRing', gain: 0.12, at: 0.578 }] },
 });

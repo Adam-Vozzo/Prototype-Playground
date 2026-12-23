@@ -114,5 +114,5 @@ export default defineScene({
     r.move('moon', 0, 1.4 * breath, 0); r.lamp(0, 0.32 + 0.09 * wave(time, 2));
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'A2', scale: 'minor', space: 0.85, layers: [{ type: 'sea', gain: 0.4, rate: 0.6 }, { type: 'choir', gain: 0.28, tone: 0.4 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'chime', gain: 0.14, every: 10 }] },
+  audio: { root: 'A2', scale: 'minor', space: 0.85, layers: [{ type: 'sea', gain: 0.4, rate: 0.6 }, { type: 'choir', gain: 0.28, tone: 0.4 }, { type: 'pad', gain: 0.2, tone: 0.3 }], events: [{ type: 'whoosh', gain: 0.24, at: 0.32 }, { type: 'chime', gain: 0.36, every: 10 }] },
 });

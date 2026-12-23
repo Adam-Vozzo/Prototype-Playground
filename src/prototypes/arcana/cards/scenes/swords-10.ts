@@ -119,5 +119,5 @@ export default defineScene({
     GLINTS.forEach(([x], i) => { r.scale(`g${i}`, 0.45 + 0.55 * up); r.move(`g${i}`, 5 * wave(t, 2, i * 0.3 + x * 0.01), 0); });
     r.camera(5 * wave(t, 1), 6 * up, -14 * up);
   },
-  audio: { root: 'D2', scale: 'minor', space: 0.7, layers: [{ type: 'sea', gain: 0.45, rate: 0.6 }, { type: 'drone', gain: 0.35, tone: 0.25 }, { type: 'pad', gain: 0.2, tone: 0.5 }], events: [{ type: 'crow', gain: 0.18, every: 12 }] },
+  audio: { root: 'D2', scale: 'minor', space: 0.7, layers: [{ type: 'sea', gain: 0.45, rate: 0.6 }, { type: 'drone', gain: 0.35, tone: 0.25 }, { type: 'pad', gain: 0.2, tone: 0.5 }], events: [{ type: 'crow', gain: 0.45, every: 12 }] },
 });

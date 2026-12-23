@@ -213,7 +213,7 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 22 * wave(time, 1, i * 0.23), 0, 0);
     r.camera(4 * wave(time, 1) - 10 * bump(t, 0.3, 0.6), 2 * wave(time, 1, 0.25), -14 * bump(t, 0.3, 0.7));
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.3, layers: [{ type: 'fire', gain: 0.3 }, { type: 'wind', gain: 0.2 }, { type: 'drone', gain: 0.2, tone: 0.4 }], events: [{ type: 'whoosh', gain: 0.22, at: 0.38 }, { type: 'whoosh', gain: 0.16, at: 0.52 }, { type: 'gong', gain: 0.12, at: 0.6 }] },
+  audio: { root: 'D3', scale: 'minor', space: 0.3, layers: [{ type: 'fire', gain: 0.3 }, { type: 'wind', gain: 0.2 }, { type: 'drone', gain: 0.2, tone: 0.4 }], events: [{ type: 'whoosh', gain: 0.22, at: 0.38 }, { type: 'whoosh', gain: 0.16, at: 0.52 }, { type: 'gong', gain: 0.24, at: 0.6 }] },
 });
 /** A smooth line through points, by its length 0–1. */
 function curveOf(p: readonly V3[]): (u: number) => V3 { return (u) => curve(p, u * (p.length - 1)); }

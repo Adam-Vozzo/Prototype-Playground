@@ -167,6 +167,6 @@ export default defineScene({
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.3), -5 * wave(time, 1, 0.1));
   },
   audio: { root: 'D3', scale: 'phrygian', space: 0.5, layers: [{ type: 'rain', gain: 0.44 }, { type: 'drone', gain: 0.14, tone: 0.3 }, { type: 'drip', gain: 0.08 }], events: [
-    { type: 'heart', gain: 0.4, at: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.9] },
-    { type: 'thunder', gain: 0.4, at: 0.735 }, { type: 'heart', gain: 0.8, at: 0.8 }, { type: 'swordRing', gain: 0.1, at: 0.808 }] },
+    { type: 'heart', gain: 0.4, at: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.9].map((b) => b + 0.006) },
+    { type: 'thunder', gain: 0.4, at: 0.73 }, { type: 'heart', gain: 0.8, at: 0.806 }, { type: 'swordRing', gain: 0.2, at: 0.79 }] },
 });

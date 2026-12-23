@@ -186,5 +186,5 @@ export default defineScene({
     r.turn('hoist', 0, 0, 1.6 * wave(t, 2)); r.turn('hoist.block', 0, 24 * wave(t, 1), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'D2', scale: 'dorian', space: 0.8, layers: [{ type: 'choir', gain: 0.2 }, { type: 'pad', gain: 0.25, tone: 0.4 }], events: [{ type: 'hammer', gain: 0.45, at: BLOWS }, { type: 'bell', gain: 0.2, at: LIT }] },
+  audio: { root: 'D2', scale: 'dorian', space: 0.8, layers: [{ type: 'choir', gain: 0.2 }, { type: 'pad', gain: 0.25, tone: 0.4 }], events: [{ type: 'hammer', gain: 0.45, at: BLOWS }, { type: 'bell', gain: 0.2, at: LIT.map((q) => q + 0.012) }] },
 });

@@ -221,5 +221,5 @@ export default defineScene({
     r.move('c0', 14 * wave(time, 1), 0); r.move('c1', 18 * wave(time, 1, 0.3), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'E3', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crowd', gain: 0.25 }, { type: 'drone', gain: 0.15, tone: 0.4 }], events: [{ type: 'knock', gain: 0.7, at: BLOWS.map(([at]) => at / DRAWINGS) }, { type: 'whoosh', gain: 0.2, at: BLOWS.slice(0, 6).map(([at]) => at / DRAWINGS - 0.045) }, { type: 'footstep', gain: 0.35, at: BLOWS.filter((b) => b[3] >= 1).map(([at]) => at / DRAWINGS + 0.008) }] },
+  audio: { root: 'E3', scale: 'dorian', space: 0.25, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crowd', gain: 0.25 }, { type: 'drone', gain: 0.15, tone: 0.4 }], events: [{ type: 'knock', gain: 0.7, at: BLOWS.map(([at]) => at / DRAWINGS) }, { type: 'whoosh', gain: 0.2, at: BLOWS.slice(0, 6).map(([at]) => at / DRAWINGS - 0.045) }, { type: 'footstep', gain: 0.28, at: BLOWS.filter((b) => b[3] >= 1).map(([at]) => at / DRAWINGS + 0.008) }] },
 });

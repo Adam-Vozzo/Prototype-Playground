@@ -234,7 +234,7 @@ export default defineScene({
     r.move('c0', 14 * wave(time, 1), 0); r.move('c1', 18 * wave(time, 1, 0.3), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'lydian', space: 0.45, layers: [{ type: 'sea', gain: 0.35, rate: 0.6 }, { type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.45 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'bell', gain: 0.08, every: 16 }, { type: 'whoosh', gain: 0.16, at: 0.5 }] },
+  audio: { root: 'D3', scale: 'lydian', space: 0.45, layers: [{ type: 'sea', gain: 0.35, rate: 0.6 }, { type: 'breeze', gain: 0.4 }, { type: 'drone', gain: 0.22, tone: 0.45 }, { type: 'birdsong', gain: 0.1 }], events: [{ type: 'bell', gain: 0.08, every: 16 }, { type: 'whoosh', gain: 0.3, at: 0.56 }] },
 });
 /** Sails on the bay: [x, z, how far in a loop, way, size, how far along it is at the start]. The first comes out from behind his staff as he looks up. */
 const SHIPS = [[-300, -2150, 300, -1, 1.15, 0], [-250, -2560, 190, 1, 1, 0.42], [-620, -2700, 260, -1, 1.1, 0.3], [-1050, -2350, 300, 1, 1.3, 0.55], [-1500, -2600, 300, 1, 1.2, 0.8]] as const;

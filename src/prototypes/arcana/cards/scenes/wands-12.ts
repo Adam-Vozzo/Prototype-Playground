@@ -201,5 +201,5 @@ export default defineScene({
     for (let i = 0; i < 9; i++) { const u = (t - 0.655) / (0.1 + 0.012 * (i % 4)), on = u > 0 && u < 1, a = (i / 8) * Math.PI; r.show(`dust${i}`, on); if (on) { const out = 1 - (1 - u) ** 2; r.move(`dust${i}`, 88 - Math.cos(a) * (14 + 46 * out), FLOOR + 3 + Math.sin(a * 1.3) * 22 * out, 10 + 16 * Math.sin(i * 2.1)); r.scale(`dust${i}`, (0.5 + 0.8 * out) * (1 - u ** 2.4)); } }
     const [jolt] = keys(time, [[0, 0], [0.655, 0], [0.67, 1], [0.72, 0], [1, 0]]); r.camera(0, -3 * jolt * Math.cos(time * 400), 0, 0.6 * jolt);
   },
-  audio: { root: 'D3', scale: 'mixolydian', space: 0.3, layers: [{ type: 'wind', gain: 0.35 }, { type: 'cloth', gain: 0.3 }, { type: 'fire', gain: 0.2 }, { type: 'drone', gain: 0.18, tone: 0.4 }], events: [{ type: 'whoosh', gain: 0.4, at: 0.29 }, { type: 'horse', gain: 0.5, at: 0.35 }, { type: 'thud', gain: 0.35, at: 0.665 }, { type: 'hoof', gain: 0.5, at: [0.665, 0.7] }] },
+  audio: { root: 'D3', scale: 'mixolydian', space: 0.3, layers: [{ type: 'wind', gain: 0.35 }, { type: 'cloth', gain: 0.3 }, { type: 'fire', gain: 0.2 }, { type: 'drone', gain: 0.18, tone: 0.4 }], events: [{ type: 'whoosh', gain: 0.4, at: 0.265 }, { type: 'horse', gain: 0.5, at: 0.35 }, { type: 'thud', gain: 0.35, at: 0.66 }, { type: 'hoof', gain: 0.5, at: [0.66, 0.7] }] },
 });

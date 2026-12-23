@@ -196,5 +196,5 @@ export default defineScene({
     r.move('cl0', 16 * wave(time, 1), 0); r.move('cl1', 20 * wave(time, 1, 0.3), 0);
     r.camera(4 * wave(time, 1), 3 * wave(time, 2, 0.2), 0, 0.5 * wave(time, 1, 0.1));
   },
-  audio: { root: 'G3', scale: 'mixolydian', space: 0.3, layers: [{ type: 'sea', gain: 0.6 }, { type: 'breeze', gain: 0.25 }, { type: 'musicbox', gain: 0.25, rate: 1.2 }], events: [{ type: 'coin', gain: 0.35, every: 4 }, { type: 'creak', gain: 0.2, every: 7 }] },
+  audio: { root: 'G3', scale: 'mixolydian', space: 0.3, layers: [{ type: 'sea', gain: 0.45 }, { type: 'breeze', gain: 0.25 }, { type: 'musicbox', gain: 0.34, rate: 1.2 }], events: [{ type: 'coin', gain: 0.34, at: [0.485, 0.525, 0.805, 0.845] }, { type: 'footstep', gain: 0.26, at: [0.46, 0.78] }, { type: 'creak', gain: 0.5, every: 7 }] },
 });

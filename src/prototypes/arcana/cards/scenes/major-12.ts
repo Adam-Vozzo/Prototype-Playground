@@ -99,5 +99,5 @@ export default defineScene({
     for (let i = 0; i < 8; i++) r.move(`c${i}`, 16 * wave(time, 1, i * 0.3), 0, 0);
     r.camera(5 * wave(time, 1, 0.25), 2 * wave(time, 1), 0);
   },
-  audio: { root: 'D3', scale: 'lydian', space: 0.75, layers: [{ type: 'breeze', gain: 0.3, rate: 0.7 }, { type: 'pad', gain: 0.3, tone: 0.4 }, { type: 'shimmer', gain: 0.12 }], events: [{ type: 'creak', gain: 0.3, every: 6 }, { type: 'bell', gain: 0.1, every: 14 }] },
+  audio: { root: 'D3', scale: 'lydian', space: 0.75, layers: [{ type: 'breeze', gain: 0.3, rate: 0.7 }, { type: 'pad', gain: 0.3, tone: 0.4 }, { type: 'shimmer', gain: 0.12 }], events: [{ type: 'creak', gain: 0.34, at: [0.2, 0.7] }, { type: 'bell', gain: 0.14, every: 14 }] },
 });

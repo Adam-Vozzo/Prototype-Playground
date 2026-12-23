@@ -196,5 +196,5 @@ export default defineScene({
     BANKS.forEach((_, i) => { r.move(`bank${i}`, [6, -5, 5, -4, 4, 6, -5][i] * wave(time, 1, i * 0.17), 5 * wave(time, 1, 0.1 + i * 0.23), 0); r.scale(`bank${i}`, 1 + 0.035 * (1 - Math.cos(time * 2 * Math.PI + i * 0.9)) / 2); });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.25), -8 * bump(t, 0.4, 0.74));
   },
-  audio: { root: 'A3', scale: 'dorian', space: 0.4, layers: [{ type: 'wind', gain: 0.34 }, { type: 'strings', gain: 0.16, tone: 0.4 }, { type: 'cloth', gain: 0.06 }], events: [{ type: 'crow', gain: 0.12, at: 0.11 }, { type: 'swordRing', gain: 0.16, at: 0.335 }] },
+  audio: { root: 'A3', scale: 'dorian', space: 0.4, layers: [{ type: 'wind', gain: 0.34 }, { type: 'strings', gain: 0.16, tone: 0.4 }, { type: 'cloth', gain: 0.06 }], events: [{ type: 'crow', gain: 0.34, at: 0.11 }, { type: 'swordRing', gain: 0.16, at: 0.352 }] },
 });

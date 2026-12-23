@@ -178,7 +178,7 @@ export default defineScene({
     for (const [n, a] of [['m', 0.02], ['w', 0.08], ['m', 0.94], ['w', 0.97]] as const) { const p = saw(t - a + 0.05, 1) / 0.055; if (a < 0.5 || p < 1) { const on = p < 1; r.show(`${n}.breath`, on); if (on) { r.scale(`${n}.breath`, 0.5 + 0.9 * p); r.move(`${n}.breath`, 9 * p, 3 * p, 2 * p); } } }
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'D2', scale: 'minor', space: 0.6, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.35, tone: 0.3 }], events: [{ type: 'bell', gain: 0.12, at: [0.25, 0.38, 0.51, 0.64, 0.77] }] },
+  audio: { root: 'D2', scale: 'minor', space: 0.6, layers: [{ type: 'gale', gain: 0.4 }, { type: 'wind', gain: 0.35, tone: 0.3 }], events: [{ type: 'bell', gain: 0.12, at: [0.278, 0.402, 0.5255, 0.649, 0.773] }, { type: 'footstep', gain: 0.3, at: [0.305, 0.4285, 0.552, 0.676, 0.801] }, { type: 'knock', gain: 0.1, at: [0.2425, 0.3665, 0.49, 0.614, 0.7375] }] },
 });
 /** What they leave in the snow at every pace: x, z, half its length and breadth, and when in the pace it is there. */
 const MARKS: readonly (readonly number[])[] = [[-26, 34, 8, 3.4, 0.84], [-80, 38, 3, 2.4, 0.32], [-17, -26, 3, 2.4, 0.36], [8, -24, 7.4, 3, 0.46], [36, -10, 7.4, 3, 0.96]];

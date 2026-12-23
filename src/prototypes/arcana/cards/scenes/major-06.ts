@@ -129,5 +129,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) { r.move(`mist${i}`, 24 * wave(time, 1, i * 0.33), 0, 0); r.show(`shaft${i}`, open > 0.35 + i * 0.2); }
     r.camera(4 * wave(time, 1), 3 * wave(time, 1, 0.25) + 4 * open, 0);
   },
-  audio: { root: 'D3', scale: 'lydian', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'fire', gain: 0.16 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'whoosh', gain: 0.3, at: 0.14 }, { type: 'chime', gain: 0.35, at: 0.34 }, { type: 'dove', gain: 0.14, every: 14 }] },
+  audio: { root: 'D3', scale: 'lydian', space: 0.7, layers: [{ type: 'choir', gain: 0.4 }, { type: 'birdsong', gain: 0.35 }, { type: 'breeze', gain: 0.35 }, { type: 'fire', gain: 0.16 }, { type: 'harp', gain: 0.18 }], events: [{ type: 'whoosh', gain: 0.3, at: 0.197 }, { type: 'chime', gain: 0.35, at: 0.34 }, { type: 'dove', gain: 0.4, every: 14 }] },
 });

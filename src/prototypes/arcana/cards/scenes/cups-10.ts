@@ -132,5 +132,5 @@ export default defineScene({
     shimmer(r, 'bow', time, { beats: 8 });
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'F4', scale: 'major', space: 0.45, layers: [{ type: 'birdsong', gain: 0.32 }, { type: 'stream', gain: 0.12 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.16 }], events: [{ type: 'chime', gain: 0.2, at: [0.38, 0.44, 0.5, 0.56] }, { type: 'sparkle', gain: 0.14, at: 0.4 }] },
+  audio: { root: 'F4', scale: 'major', space: 0.45, layers: [{ type: 'birdsong', gain: 0.32 }, { type: 'stream', gain: 0.12 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.16 }], events: [{ type: 'chime', gain: 0.2, at: [0.38, 0.44, 0.5, 0.56] }, { type: 'sparkle', gain: 0.28, at: 0.4 }, { type: 'laugh', gain: 0.24, at: 0.47 }] },
 });

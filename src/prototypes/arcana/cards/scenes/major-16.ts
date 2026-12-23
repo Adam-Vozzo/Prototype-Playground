@@ -140,5 +140,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`c${i}`, 3 * wave(t, 1, i * 0.27), 0, 0);
     r.camera(3 * wave(time, 1) + 5 * shake, 2 * wave(time, 1, 0.3) + 4 * jolt * wave(t, 18), 0, 0.8 * shake);
   },
-  audio: { root: 'C2', scale: 'phrygian', space: 0.7, layers: [{ type: 'storm', gain: 0.5 }, { type: 'fire', gain: 0.34 }, { type: 'drone', gain: 0.3 }], events: [{ type: 'thunder', gain: 0.8, at: HIT - 0.034 }, { type: 'crack', gain: 0.3, at: HIT + 0.01 }] },
+  audio: { root: 'C2', scale: 'phrygian', space: 0.7, layers: [{ type: 'storm', gain: 0.5 }, { type: 'fire', gain: 0.34 }, { type: 'drone', gain: 0.3 }], events: [{ type: 'thunder', gain: 0.8, at: HIT + 0.0055 }, { type: 'crack', gain: 0.3, at: HIT + 0.01 }] },
 });

@@ -142,5 +142,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`sky${i}`, 22 * wave(time, 1, i * 0.27), 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.4, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'harp', gain: 0.28 }, { type: 'pad', gain: 0.14, tone: 0.5 }], events: [{ type: 'glass', gain: 0.4, at: 0.232 }, { type: 'whoosh', gain: 0.25, at: [0.27, 0.32] }, { type: 'splash', gain: 0.06, at: 0.47 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.4, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'harp', gain: 0.28 }, { type: 'pad', gain: 0.14, tone: 0.5 }], events: [{ type: 'glass', gain: 0.4, at: 0.232 }, { type: 'whoosh', gain: 0.34, at: [0.256, 0.326] }, { type: 'splash', gain: 0.1, at: 0.47 }] },
 });

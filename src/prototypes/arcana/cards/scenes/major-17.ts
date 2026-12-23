@@ -233,5 +233,5 @@ export default defineScene({
     moveIbis(r, 'bird', t, { phase: 0.86 });
     r.camera(4 * wave(time, 1), 2.5 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'A3', scale: 'pentatonic', space: 0.7, layers: [{ type: 'fountain', gain: 0.34 }, { type: 'night', gain: 0.22 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.16 }], events: [{ type: 'chime', gain: 0.16, at: 0.36 }, { type: 'splash', gain: 0.07, at: [0.09, 0.4, 0.82] }, { type: 'sparkle', gain: 0.07, every: 7 }] },
+  audio: { root: 'A3', scale: 'pentatonic', space: 0.7, layers: [{ type: 'fountain', gain: 0.34 }, { type: 'night', gain: 0.22 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.16 }], events: [{ type: 'chime', gain: 0.24, at: 0.36 }, { type: 'splash', gain: 0.22, at: [0.111, 0.389, 0.833] }, { type: 'sparkle', gain: 0.18, every: 7 }] },
 });

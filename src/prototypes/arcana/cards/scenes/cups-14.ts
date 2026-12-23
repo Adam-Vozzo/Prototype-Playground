@@ -185,5 +185,5 @@ export default defineScene({
     flapBirds(r, 'gulls', time, { n: 4, beats: 10 });
     r.camera(3 * wave(time, 1), 3 * wave(time, LAPS, 0.2), 0, 1.2 * wave(time, LAPS, 0.4));
   },
-  audio: { root: 'D2', scale: 'dorian', space: 0.4, layers: [{ type: 'sea', gain: 0.45 }, { type: 'drone', gain: 0.22, tone: 0.4 }, { type: 'wind', gain: 0.14 }], events: [{ type: 'splash', gain: 0.3, at: [0.075, 0.55, 0.78] }, { type: 'creak', gain: 0.14, at: [0.3, 0.8] }] },
+  audio: { root: 'D2', scale: 'dorian', space: 0.4, layers: [{ type: 'sea', gain: 0.45 }, { type: 'drone', gain: 0.22, tone: 0.4 }, { type: 'wind', gain: 0.14 }], events: [{ type: 'splash', gain: 0.3, at: [0.075, 0.55, 0.78] }, { type: 'splash', gain: 0.2, at: [0.915, 0.41, 0.62] }, { type: 'creak', gain: 0.6, at: [0.3, 0.8] }] },
 });

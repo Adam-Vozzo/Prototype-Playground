@@ -181,5 +181,5 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 22 * wave(time, 1, i * 0.23), 0, 0);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.25) - 10 * bump(t, 0.26, 0.6), -18 * bump(t, 0.24, 0.62));
   },
-  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crickets', gain: 0.25 }, { type: 'bees', gain: 0.16 }, { type: 'pad', gain: 0.14, tone: 0.6 }], events: [{ type: 'whoosh', gain: 0.14, at: [0.375, 0.415] }, { type: 'footstep', gain: 0.12, at: 0.5 }, { type: 'chime', gain: 0.16, at: 0.62 }] },
+  audio: { root: 'G3', scale: 'major', space: 0.3, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crickets', gain: 0.25 }, { type: 'bees', gain: 0.16 }, { type: 'pad', gain: 0.14, tone: 0.6 }], events: [{ type: 'whoosh', gain: 0.34, at: [0.375, 0.415] }, { type: 'footstep', gain: 0.25, at: 0.5 }, { type: 'chime', gain: 0.16, at: 0.62 }] },
 });

@@ -140,5 +140,5 @@ export default defineScene({
     r.move('c0', 14 * wave(time, 1), 0); r.move('c1', 18 * wave(time, 1, 0.3), 0);
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'G3', scale: 'mixolydian', space: 0.4, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'sea', gain: 0.4, rate: 0.7 }, { type: 'cloth', gain: 0.15 }, { type: 'pad', gain: 0.22, tone: 0.5 }], events: [{ type: 'hawk', gain: 0.14, every: 13 }] },
+  audio: { root: 'G3', scale: 'mixolydian', space: 0.4, layers: [{ type: 'breeze', gain: 0.5 }, { type: 'sea', gain: 0.4, rate: 0.7 }, { type: 'cloth', gain: 0.15 }, { type: 'pad', gain: 0.22, tone: 0.5 }], events: [{ type: 'hawk', gain: 0.6, every: 13 }] },
 });

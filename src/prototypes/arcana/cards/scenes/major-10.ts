@@ -67,5 +67,5 @@ export default defineScene({
     r.camera(3 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
   // Every notch: the axle groans, the wheel falls into its place; and each of the four turns a page.
-  audio: { root: 'D4', scale: 'dorian', space: 0.6, layers: [{ type: 'clock', gain: 0.36 }, { type: 'shimmer', gain: 0.26 }, { type: 'breeze', gain: 0.3 }], events: [{ type: 'creak', gain: 0.24, at: [0.02, 0.27, 0.52, 0.77] }, { type: 'knock', gain: 0.4, at: [0.075, 0.325, 0.575, 0.825] }, { type: 'page', gain: 0.24, at: WHO.map((w) => FOUR[w].page) }] },
+  audio: { root: 'D4', scale: 'dorian', space: 0.6, layers: [{ type: 'clock', gain: 0.4 }, { type: 'shimmer', gain: 0.4 }, { type: 'breeze', gain: 0.45 }, { type: 'pad', gain: 0.2, tone: 0.4 }], events: [{ type: 'creak', gain: 0.42, at: [0.02, 0.27, 0.52, 0.77] }, { type: 'knock', gain: 0.4, at: [0.075, 0.325, 0.575, 0.825] }, { type: 'page', gain: 0.36, at: WHO.map((w) => FOUR[w].page + 0.03) }] },
 });

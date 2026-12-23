@@ -123,5 +123,5 @@ export default defineScene({
     r.move('c0', 16 * wave(time, 1), 0); r.move('c1', 16 * wave(time, 1, 0.4), 0); r.move('c2', 20 * wave(time, 1, 0.2), 0);
     r.camera(4 * wave(time, 1), 3 * wave(time, 1, 0.3), 0); void ease;
   },
-  audio: { root: 'F3', scale: 'lydian', space: 0.45, layers: [{ type: 'fountain', gain: 0.4 }, { type: 'birdsong', gain: 0.18 }, { type: 'choir', gain: 0.16 }, { type: 'shimmer', gain: 0.12 }], events: [{ type: 'dove', gain: 0.22, at: 0.15 }, { type: 'whoosh', gain: 0.2, at: 0.56 }, { type: 'splash', gain: 0.32, at: 0.635 }, { type: 'chime', gain: 0.24, at: 0.655 }] },
+  audio: { root: 'F3', scale: 'lydian', space: 0.45, layers: [{ type: 'fountain', gain: 0.4 }, { type: 'birdsong', gain: 0.18 }, { type: 'choir', gain: 0.16 }, { type: 'shimmer', gain: 0.12 }], events: [{ type: 'dove', gain: 0.22, at: 0.15 }, { type: 'whoosh', gain: 0.32, at: 0.56 }, { type: 'splash', gain: 0.32, at: 0.643 }, { type: 'chime', gain: 0.24, at: 0.655 }] },
 });

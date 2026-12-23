@@ -241,7 +241,7 @@ const next = ease((t - 0.42) / 0.42); r.show('sea.1', next > 0); r.show('ink.1',
     const [lean] = keys(t, [[0, 0], [0.34, 0], [0.44, 1], [0.7, 1], [0.86, 0]]), [bent] = keys(t, [[0, 0], [0.42, 0], [0.54, 1], [0.72, 1], [0.92, 0]]);
     r.turn('kid', 0, 0, -9 * lean); r.turn('h', 0, 0, 9 * bent); r.turn('w', 0, 0, 1.6 * bent + 0.5 * rough * wave(t, 4, 0.15));
   },
-  audio: { layers: [{ type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.1 }], events: [{ type: 'creak', gain: 0.2, at: [0.05, 0.86] }, { type: 'splash', gain: 0.34, at: DIVE }, { type: 'splash', gain: 0.1, at: 0.27 }] },
+  audio: { layers: [{ type: 'stream', gain: 0.3 }, { type: 'breeze', gain: 0.1 }], events: [{ type: 'creak', gain: 0.33, at: [0.05, 0.86] }, { type: 'splash', gain: 0.34, at: DIVE }, { type: 'splash', gain: 0.19, at: 0.27 }] },
 });
 
 // ================================================================= rough water, in bands: wind on the river

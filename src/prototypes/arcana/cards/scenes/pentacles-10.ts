@@ -271,5 +271,5 @@ const flag = (x: number, z: number): number => {
     for (let i = 0; i < 4; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.25 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'dog', gain: 0.3, at: BARK }, { type: 'laugh', gain: 0.22, at: 0.3 }, { type: 'dove', gain: 0.14, every: 9 }, { type: 'sigh', gain: 0.1, at: 0.9 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.25 }, { type: 'birdsong', gain: 0.3 }, { type: 'harp', gain: 0.24 }, { type: 'pad', gain: 0.18, tone: 0.5 }], events: [{ type: 'dog', gain: 0.3, at: BARK }, { type: 'laugh', gain: 0.28, at: 0.3 }, { type: 'footstep', gain: 0.2, at: [0.283, 0.302, 0.32, 0.339, 0.357, 0.664, 0.688, 0.711, 0.735, 0.759] }, { type: 'dove', gain: 0.34, every: 9 }, { type: 'sigh', gain: 0.5, at: 0.9 }] },
 });

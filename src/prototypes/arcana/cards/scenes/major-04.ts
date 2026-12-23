@@ -221,5 +221,5 @@ export default defineScene({
     for (const [i, [x, y]] of STREAKS.entries()) r.move(`streak${i}`, x + (18 + 6 * i) * wave(time, 1, 0.13 * i), y, -1100 - i * 6);
     for (const [i, s] of ['R', 'L'].entries()) { const u = (time - HIT - 0.03 - 0.02 * i) / 0.05; r.show(`flash${s}`, u > 0 && u < 1); r.move(`flash${s}`, 0, -4 - 20 * u, 0); }
   },
-  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.4, tone: 0.3 }, { type: 'wind', gain: 0.3, tone: 0.4 }], events: [{ type: 'thud', gain: 0.5, at: 0.67 }] },
+  audio: { root: 'D1', scale: 'phrygian', space: 0.7, layers: [{ type: 'drone', gain: 0.4, tone: 0.3 }, { type: 'wind', gain: 0.3, tone: 0.4 }], events: [{ type: 'thud', gain: 0.45, at: 0.67 }, { type: 'hammer', gain: 0.25, at: 0.67 }] },
 });

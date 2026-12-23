@@ -125,5 +125,5 @@ export default defineScene({
     r.lamp(0, on ? 0.8 : 0.9 * spark);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.25), 0);
   },
-  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.3 }, { type: 'bell', gain: 0.36, at: 0.62 }, { type: 'swordRing', gain: 0.26, at: 0.78 }] },
+  audio: { root: 'A2', scale: 'dorian', space: 0.8, layers: [{ type: 'drone', gain: 0.34, tone: 0.4 }, { type: 'choir', gain: 0.14, tone: 0.3 }, { type: 'cloth', gain: 0.14, rate: 0.5 }], events: [{ type: 'coin', gain: 0.2, at: 0.3 }, { type: 'bell', gain: 0.3, at: 0.62 }, { type: 'swordRing', gain: 0.26, at: 0.78 }] },
 });

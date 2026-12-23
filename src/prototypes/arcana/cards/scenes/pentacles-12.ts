@@ -180,5 +180,5 @@ export default defineScene({
     for (let i = 0; i < 8; i++) { const u = (t - STAMP) / (0.09 + 0.01 * (i % 3)), ok = u > 0 && u < 1, a = -0.5 + (i / 7) * 4.1; r.show(`clod${i}`, ok); if (ok) { r.move(`clod${i}`, 26 + Math.cos(a) * (6 + 26 * u), 2 + 64 * u * (1 - u) * (0.6 + 0.5 * Math.sin(i * 2.3)), 22 + 10 * Math.sin(i * 1.7) * u); r.turn(`clod${i}`, 200 * u, 90 * i, 160 * u); r.scale(`clod${i}`, 1.3 - 0.4 * u); } }
     const [jolt] = keys(time, [[0, 0], [STAMP, 0], [STAMP + 0.012, 1], [0.5, 0], [1, 0]]); r.camera(3 * wave(time, 1), -3 * jolt * Math.cos(time * 400), 0, 0.5 * jolt);
   },
-  audio: { root: 'D3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crickets', gain: 0.3 }, { type: 'drone', gain: 0.16, tone: 0.3 }], events: [{ type: 'horse', gain: 0.22, at: 0.36 }, { type: 'thud', gain: 0.6, at: 0.445 }, { type: 'crow', gain: 0.25, at: 0.47 }, { type: 'coin', gain: 0.25, at: 0.56 }] },
+  audio: { root: 'D3', scale: 'major', space: 0.35, layers: [{ type: 'breeze', gain: 0.35 }, { type: 'crickets', gain: 0.3 }, { type: 'drone', gain: 0.16, tone: 0.3 }], events: [{ type: 'horse', gain: 0.55, at: 0.36 }, { type: 'thud', gain: 0.42, at: 0.445 }, { type: 'hoof', gain: 0.45, at: 0.445 }, { type: 'crow', gain: 0.25, at: 0.47 }, { type: 'coin', gain: 0.25, at: 0.56 }] },
 });

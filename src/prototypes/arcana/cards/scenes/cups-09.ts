@@ -185,5 +185,5 @@ export default defineScene({
     [0, 1, 2, 3].forEach((i) => r.move(`sky${i}`, 22 * wave(time, 1, i * 0.27), 0));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3), 0);
   },
-  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.3 }, { type: 'strings', gain: 0.12, tone: 0.4 }], events: [{ type: 'glass', gain: 0.2, at: Array.from({ length: 9 }, (_, i) => 0.255 + (i * 3) / 112) }, { type: 'sigh', gain: 0.18, at: 0.69 }] },
+  audio: { root: 'F3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.3 }, { type: 'strings', gain: 0.12, tone: 0.4 }], events: [{ type: 'glass', gain: 0.2, at: Array.from({ length: 9 }, (_, i) => 0.255 + (i * 3) / 112) }, { type: 'sigh', gain: 0.23, at: 0.69 }] },
 });

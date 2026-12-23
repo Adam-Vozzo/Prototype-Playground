@@ -189,5 +189,5 @@ export default defineScene({
     for (let i = 0; i < 3; i++) r.move(`cl${i}`, (12 + i * 3) * wave(time, 1, i * 0.21), 0);
     r.camera(3 * wave(time, 1), 2 * wave(time, 2, 0.2), 0);
   },
-  audio: { root: 'D3', scale: 'minor', space: 0.35, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crowd', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.4 }], events: [{ type: 'thud', gain: 0.18, at: CLUTCH - 0.01 }, { type: 'coin', gain: 0.26, at: [0.021, 0.064, 0.106].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.12, at: [0.149, 0.19].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.06, at: [0.656, 0.697] }, { type: 'sigh', gain: 0.18, at: 0.75 }] },
+  audio: { root: 'D3', scale: 'minor', space: 0.35, layers: [{ type: 'breeze', gain: 0.4 }, { type: 'crowd', gain: 0.1 }, { type: 'pad', gain: 0.18, tone: 0.4 }], events: [{ type: 'thud', gain: 0.24, at: CLUTCH - 0.01 }, { type: 'coin', gain: 0.26, at: [0.021, 0.064, 0.106].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.12, at: [0.149, 0.19].map((s) => CLUTCH + s) }, { type: 'coin', gain: 0.06, at: [0.656, 0.697] }, { type: 'sigh', gain: 0.4, at: 0.75 }] },
 });

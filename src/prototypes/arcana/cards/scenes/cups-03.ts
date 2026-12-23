@@ -164,5 +164,5 @@ c.tube([[-12, 3, 0], [-19, 7, 2], [-23, 3, 3], [-27, 1.2, 2], [-32, 5.4, 0], [-3
     [0, 1, 2, 3].forEach((i) => r.move(`c${i}`, 24 * wave(time, 1, i * 0.27), 3 * wave(time, 1, i * 0.4)));
     r.camera(4 * wave(time, 1), 2 * wave(time, 2, 0.3) + 4 * Math.max(0, toast), -16 * Math.max(0, toast));
   },
-  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'strings', gain: 0.3 }, { type: 'harp', gain: 0.25 }, { type: 'breeze', gain: 0.25 }], events: [{ type: 'glass', gain: 0.4, at: 0.175 }, { type: 'laugh', gain: 0.3, at: 0.23 }] },
+  audio: { root: 'G3', scale: 'major', space: 0.35, layers: [{ type: 'strings', gain: 0.3 }, { type: 'harp', gain: 0.25 }, { type: 'breeze', gain: 0.25 }], events: [{ type: 'glass', gain: 0.4, at: 0.175 }, { type: 'laugh', gain: 0.3, at: 0.23 }, { type: 'whoosh', gain: 0.24, at: 0.57 }, { type: 'footstep', gain: 0.16, at: Array.from({ length: 10 }, (_, i) => (i + 15) / 32) }] },
 });

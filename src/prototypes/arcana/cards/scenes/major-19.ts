@@ -183,5 +183,5 @@ export default defineScene({
     shine(r, 'sun', time, { rays: 10, open: false }); r.show('sun.lids', t > 0.2 && t < 0.31);
     r.camera(4 * wave(time, 1), 2 * wave(time, 1, 0.3), 0);
   },
-  audio: { root: 'D4', scale: 'major', space: 0.4, layers: [{ type: 'birdsong', gain: 0.3 }, { type: 'wind', gain: 0.14 }, { type: 'pad', gain: 0.18 }, { type: 'harp', gain: 0.2 }], events: [{ type: 'chime', gain: 0.18, at: 0.31 }, { type: 'sparkle', gain: 0.14, at: 0.42 }] },
+  audio: { root: 'D4', scale: 'major', space: 0.4, layers: [{ type: 'birdsong', gain: 0.3 }, { type: 'wind', gain: 0.14 }, { type: 'pad', gain: 0.18 }, { type: 'harp', gain: 0.2 }], events: [{ type: 'chime', gain: 0.18, at: 0.31 }, { type: 'whoosh', gain: 0.26, at: 0.35 }, { type: 'sparkle', gain: 0.2, at: 0.42 }, { type: 'hoof', gain: 0.22, at: [0.45, 0.5, 0.5375, 0.6125] }] },
 });
