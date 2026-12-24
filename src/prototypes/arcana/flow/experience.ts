@@ -145,7 +145,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   /** Hand a finished world to its card, whichever of the two is ready last. */
   const settleWorld = (i: number) => {
     const v = cards[i], w = worlds[i];
-    if (!v || !w) return;
+    if (!v || !w || (close && i === focusCard)) return; // nobody takes the picture away from someone looking at it
     if (typeof w === 'string') v.failed = w;
     else if (v.diorama !== w) v.attach(w);
     retell(i);
@@ -260,12 +260,14 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const peek = { x: 0, t: 0, tapped: 9 };
   /** Seconds into the spin when a card is read the other way up (`spin`) or turned to its original (`over`); −1 when still. */
   let spin = -1, over = -1, goIn = false;
+  /** The original is held up close: the card fills the screen and everything else has stepped aside. */
+  let close = false;
   let rock = 0, lastTurn = -9, glinted = false, rested = 0, againReady = false;
   let leanTo = 0, sideTo = 0, leanGoal = 0, sideGoal = 0;
   let flipDrag = -1, flipAt: number[] = [];
   let focusCard = 0;
   const tilt = { x: 0, y: 0, on: false };
-  const dive = { t: 0, from: 0, x0: 0, y0: 0, enter: 0, mix: 0, whispered: false, roll: 0 };
+  const dive = { t: 0, from: 0, x0: 0, y0: 0, enter: 0, mix: 0, open: 0, whispered: false, roll: 0 };
   const look = { x: new Spring(0, 1.1, 1), y: new Spring(0, 1.1, 1), rest: 0 };
   const lookV = new Vector2(), flightEye = new Vector3();
   let world: PlayingWorld | null = null;
@@ -311,14 +313,14 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const packScale = () => Math.min(1.24, (view.W * 0.7) / PACK_W, ((view.h - inset.top - inset.bottom - 40) * view.upp) / PACK_H);
   const mouthY = () => wy(view.h - inset.bottom) + Math.min(0.62, (view.h - inset.bottom - inset.top) * view.upp * 0.2);
   const inspectPose = () => {
-    const w = (view.w - inset.left - inset.right) * view.upp - 0.24, hh = (view.h - inset.top - inset.bottom) * view.upp - 0.16;
-    return { x: wx((view.w + inset.left - inset.right) / 2), y: (wy(inset.top) + wy(view.h - inset.bottom)) / 2, s: Math.min(w / (CARD_W + 0.04), hh / CARD_H, 2.5) };
+    const w = (view.w - inset.left - inset.right) * view.upp - (close ? 0.02 : 0.24), hh = (view.h - inset.top - inset.bottom) * view.upp - (close ? 0 : 0.16);
+    return { x: wx((view.w + inset.left - inset.right) / 2), y: (wy(inset.top) + wy(view.h - inset.bottom)) / 2, s: Math.min(w / (CARD_W + 0.04), hh / CARD_H, close ? 9 : 2.5) };
   };
   const relayout = () => {
     const s = machine.state;
     // Coming back from a world, the card heads for its place beside the panel before that is shown.
     inset = s === 'surface' ? reading : ui.insets();
-    if (s === 'inspect') reading = inset;
+    if (s === 'inspect' && !close) reading = inset;
     if (s === 'rack' || s === 'loading') {
       // Tray on the floor, words and constellation in the sky above it.
       const floor = wy(view.h - inset.bottom), top = wy(0), headPx = ui.headHeight();
@@ -331,7 +333,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       sky.at.x.to = 0;
       sky.at.y.to = 1 - ((skyTop + headY) / 2 / view.h) * 2;
       sky.at.scale.to = Math.min(room / view.h, wide() ? 0.34 : 0.3);
-      sky.at.alpha.to = 1;
+      sky.at.alpha.to = headY - skyTop < 50 ? 0 : 1; // no room above the name: the pack wears it too
       sky.centre.y.to = sky.at.y.to;
       sky.rings.to = 1;
       ui.placeHint(view.h - inset.bottom - 34);
@@ -353,8 +355,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       slots = grid(pulls.length, 0, top - band / 2, Math.min(view.W - 0.3, 4), band, 0, 0.6);
       ui.placeHint(inset.top + 4);
     } else if (s === 'spread') {
-      // The cards and their names in the middle of the screen; a line of words halfway from them to either end of it.
-      const edge = Math.max(inset.top, inset.bottom) + clamp(view.h * 0.085, 48, 92), a = wy(edge), b = wy(view.h - edge);
+      // The cards and their names in the middle of the screen, a line of words halfway from them to its top, the way out in the corner below.
+      const edge = Math.max(inset.top, inset.bottom) + clamp(view.h * 0.085, wide() ? 54 : 64, 92), a = wy(edge), b = wy(view.h - edge);
       let label = 58;
       const lay = () => {
         slots = grid(pulls.length, 0, 0, Math.min(view.W - 0.24, 7), a - b, label * view.upp, 1.75);
@@ -367,10 +369,13 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       }
       const half = slots.length ? (CARD_H / 2) * slots[0].s : 0, yOf = (y: number) => view.h / 2 - y / view.upp;
       ui.placeHint((inset.top + yOf(Math.max(...slots.map((t) => t.y)) + half)) / 2, true);
-      ui.placeFoot(yOf(Math.min(...slots.map((t) => t.y)) - half) + label - 8);
       sky.at.alpha.to = 0.16;
       sky.rings.to = 0.8;
     } else if (s === 'inspect' || s === 'surface') {
+      if (s === 'inspect' && !close) {
+        const t = inspectPose(), k = t.s / view.upp, p = toPx(t.x, t.y, 0);
+        ui.placeCloser(p.x - (CARD_W * k) / 2, p.y - (CARD_H * k) / 2, CARD_W * k, CARD_H * k);
+      }
       sky.at.alpha.to = 0.1;
       sky.rings.to = 0.55;
     }
@@ -545,7 +550,11 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         spin = 0;
         sky.pulse(c.pose.x.x / (UNITS / 2), c.pose.y.x / (UNITS / 2));
       }
-    } else if (s === 'world') ui.opened < 0 ? tellWay(true) : note(ui.opened);
+    } else if (s === 'world') {
+      dive.whispered = true;
+      if (ui.opened < 0) tellWay(true);
+      else note(ui.opened);
+    }
   };
   /** Bring the scan of the printed card, once, and hand it to the graphics card. */
   const fetchOriginal = (c: CardView) => (fetching[cards.indexOf(c)] ??= loadOriginal(c.pull.card.id, stopLoads.signal).then((t) => {
@@ -615,6 +624,31 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     else if (ui.opened >= 0) ui.hush();
     else ui.glint();
   };
+  /** Whether the card in the hand shows its original: turned over to it, or while it stands in for the world. */
+  const showsOriginal = () => !!cards[focusCard] && (cards[focusCard].turnedOver || cards[focusCard].standsIn);
+  /** Hold the original up close, or put it back beside its words. */
+  const lookClose = (v: boolean) => {
+    const c = cards[focusCard];
+    if (machine.state !== 'inspect' || v === close || (v && !showsOriginal())) return;
+    close = v;
+    tilt.on = false;
+    tilt.x = tilt.y = 0;
+    ui.close(v);
+    c.pose.tune(v ? 1.35 : 1.6, 0.92);
+    relayout();
+    if (calm) {
+      c.pose.snap();
+      ui.blink();
+    }
+    sound.sfx.ui();
+    ui.say(v ? `${c.pull.card.name}, the original card, filling the screen` : 'Back at the card');
+    if (v) stepIn();
+    else {
+      stepOut();
+      settleWorld(focusCard);
+    }
+    if (performance.now() - lastKey < 6000) ui.focus(v ? 'unclose' : 'closer');
+  };
   const tellWorld = () => {
     const c = cards[focusCard], w = worlds[focusCard];
     if (c) ui.world(c.diorama ? 'ready' : typeof w === 'string' ? w : asked[focusCard] ? 'again' : 'loading', c.standsIn);
@@ -654,6 +688,17 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
   /** What a keyboard or a screen reader does with the pack in the hand. */
   const usePack = () => (machine.state === 'pull' ? drawCard() : autoTear());
+  /** The phone's own way back leads out of a world, or away from the close look, and not out of Arcana. */
+  const stepIn = () => {
+    if (pushed) return;
+    history.pushState({ arcana: 'in' }, '');
+    pushed = true;
+  };
+  const stepOut = () => {
+    if (!pushed) return;
+    pushed = false;
+    history.back();
+  };
   const enterWorld = () => {
     const c = cards[focusCard];
     if (machine.state !== 'inspect' || !c?.diorama) return;
@@ -671,14 +716,12 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
   const leaveWorld = () => {
     if (machine.state !== 'world' && machine.state !== 'dive') return;
-    if (pushed) {
-      pushed = false;
-      history.back();
-    }
+    stepOut();
     machine.go('surface');
   };
 
   machine.on((s, prev) => {
+    close = false;
     ui.show(s);
     if (s === 'rack') {
       clearCards();
@@ -739,16 +782,13 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       c.rollHome();
       glinted = false;
       ui.marks(c.diorama!.notes.notes);
-      Object.assign(dive, { t: 0, mix: 0, enter: 0, whispered: false, from: DIST - c.pose.z.x, x0: c.pose.x.x, y0: c.pose.y.x, roll: c.roll.x });
+      Object.assign(dive, { t: 0, mix: 0, enter: 0, open: 0, whispered: false, from: DIST - c.pose.z.x, x0: c.pose.x.x, y0: c.pose.y.x, roll: c.roll.x });
       look.x.snap(0);
       look.y.snap(0);
       sound.sfx.dive();
       sound.cosmos(0);
       buzz(0);
-      if (!pushed) {
-        history.pushState({ arcana: 'world' }, '');
-        pushed = true;
-      }
+      stepIn();
       ui.say(`Stepping into ${c.pull.card.name}`);
     } else if (s === 'surface') {
       world?.stop();
@@ -933,7 +973,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       if (s === 'spread' && flipAt[i] >= 0) turning(c, i, h);
       else c.rays = ease(c.rays, 0, 5, h);
       if (s === 'inspect' && i === focusCard) {
-        const t = time.value, sway = calm || tilt.on ? 0 : 1;
+        const t = time.value, sway = calm || tilt.on ? 0 : close ? 0.3 : 1;
         c.pose.ry.to = tilt.x * MAX_TILT + sway * Math.sin(t * 0.62) * 0.085;
         c.pose.rx.to = tilt.y * MAX_TILT + sway * Math.sin(t * 0.47 + 1.3) * 0.055;
         c.pose.z.to = sway * Math.sin(t * 0.8) * 0.03;
@@ -1010,11 +1050,14 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }
     if (s === 'world') {
       dive.enter = calm ? 1 : Math.min(1, dive.enter + dt / 1.9);
-      if (!dive.whispered && dive.enter > 0.35) {
+      // One thing at a time: the world opens and comes to rest, then its name settles, then its line, then what can be touched.
+      if (dive.enter >= 1) dive.open += dt;
+      if (dive.open > 0.1) ui.title(true);
+      if (!dive.whispered && dive.open > 0.9) {
         dive.whispered = true;
         tellWay();
       }
-      if (!glinted && dive.enter >= 1) {
+      if (!glinted && dive.open > 2.1) {
         glinted = true;
         if (ui.opened < 0) ui.glint();
       }
@@ -1075,7 +1118,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     if (s === 'landing' || s === 'world') return;
     if (s === 'inspect' || s === 'dive' || s === 'surface') {
       const c = cards[focusCard];
-      if (!c?.diorama) return;
+      if (!c?.diorama || close) return; // its living side is out of sight
       if (!c.diorama.warm(renderer)) return;
       const eye = c.eyeFrom(camera);
       if (eyeMix > 0) eye.lerp(flightEye.set(c.win.x, c.win.y, WORLD_EYE), eyeMix);
@@ -1100,7 +1143,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     c?.renderWindow(renderer, c.eyeFrom(camera), time.value, density(c));
   };
 
-  let hint2 = false, said = 0;
+  let said = 0;
   const frame = (dt: number, draw = true) => {
     const s = machine.state;
     time.value += dt;
@@ -1120,10 +1163,6 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       if (rack.present > 0.92 && grip !== 'pull') prepare(rack.selected);
       ui.packReady(rack.present > 0.4);
       ui.headFade(1 - smooth(0.08, 0.3, rack.pull));
-      if (!hint2 && rack.present > 0.85 && rack.touched) {
-        hint2 = true;
-        Object.assign(tip, { text: opt.coarse ? 'Pull it up to take it' : 'Click it, or pull it up, to take it', wait: 1.6 });
-      }
     }
     if (s === 'tear' && !tear.dir) {
       // One corner starts to give, twice, and closes again: this is where it tears. Then the other corner.
@@ -1269,7 +1308,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const skyTouch = (x: number, y: number, on = true) => sky.touch(wx(x) / (UNITS / 2), wy(y) / (UNITS / 2), on);
   const cursor = (x: number, y: number) => {
     const s = machine.state;
-    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (againReady || hitCard(x, y, NAME) >= 0 ? 'pointer' : '') : s === 'inspect' && hitCard(x, y) === focusCard && (cards[focusCard].diorama || cards[focusCard].turnedOver) ? 'pointer' : '';
+    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (againReady || hitCard(x, y, NAME) >= 0 ? 'pointer' : '') : s === 'inspect' && (close || (hitCard(x, y) === focusCard && (cards[focusCard].diorama || showsOriginal()))) ? 'pointer' : '';
     if (canvas.style.cursor !== c) canvas.style.cursor = c;
   };
 
@@ -1449,7 +1488,9 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       } else if (tap) inspect(i);
     } else if (s === 'inspect') {
       const dx = f.x - f.sx;
-      if (g === 'tilt' && tap) cards[focusCard].turnedOver ? showOriginal(false) : enterWorld();
+      if (close) {
+        if (tap) lookClose(false);
+      } else if (g === 'tilt' && tap) showsOriginal() ? lookClose(true) : enterWorld();
       else if (g === 'swipe' && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(f.y - f.sy) * 1.5) inspect(focusCard + (dx < 0 ? 1 : -1));
     }
   };
@@ -1479,7 +1520,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       leaveWorld();
     } else if (e.key === 'Escape' && s === 'inspect') {
       e.preventDefault();
-      if (cards[focusCard]?.turnedOver) showOriginal(false);
+      if (close) lookClose(false);
+      else if (cards[focusCard]?.turnedOver) showOriginal(false);
       else machine.go('spread');
     } else if (s === 'world' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const d = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, 0.25], ArrowDown: [0, -0.25] }[e.key];
@@ -1493,7 +1535,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   addEventListener('popstate', () => {
     if (!pushed) return;
     pushed = false;
-    if (machine.state === 'world' || machine.state === 'dive') machine.go('surface');
+    if (close) lookClose(false);
+    else if (machine.state === 'world' || machine.state === 'dive') machine.go('surface');
   }, { signal });
 
   // ------------------------------------------------------------ size, quality, loop
@@ -1631,7 +1674,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
 
   const debug = {
     /** The same calls the controls make. */
-    act: { take, autoTear, drawCard, turnNext, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack },
+    act: { take, autoTear, drawCard, turnNext, inspect, enterWorld, leaveWorld, setWay, showOriginal, lookClose, note, backToRack },
     get state() { return machine.state; },
     get cards() { return cards; },
     get pulls() { return pulls.map((p) => [p.card.id, p.reversed]); },
@@ -1699,7 +1742,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
 
   return {
-    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack, relayout,
+    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, showOriginal, lookClose, note, backToRack, relayout,
     toSpread() { machine.go('spread'); },
     putBack() { if (!tear.dir) machine.go('rack'); },
     step(n: number) { inspect(focusCard + n); },

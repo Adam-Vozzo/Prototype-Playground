@@ -103,7 +103,7 @@ export function createRack(art: DataArrayTexture, shared: FoilShared, opts: { co
   let focus = 0, vel = 0, present = 0, amp = 0, ampTo = 0, held = false, pulling = 0, swing = 0, sideways = 0;
   const sink = new Spring(1, 1.35, 0.95); // 0 up, 1 below the screen
   const pullY = new Spring(0, 5.5, 0.62), pullX = new Spring(0, 5, 0.7), pullR = new Spring(0, 2.6, 0.32);
-  let touched = false, ticked = 0, hidden = NaN, clock = 0, idle = 0, still = 0;
+  let ticked = 0, hidden = NaN, clock = 0, idle = 0, still = 0;
   const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), p3 = new Vector3(), s3 = new Vector3();
 
   const arc = (d: number) => (d * step) / RADIUS;
@@ -150,7 +150,6 @@ export function createRack(art: DataArrayTexture, shared: FoilShared, opts: { co
     get selected() { return sel(); },
     get present() { return present; },
     /** Has anyone run a finger along it yet? */
-    get touched() { return touched; },
     get pull() { return pullY.x; },
     get speed() { return Math.abs(vel); },
     get packHeight() { return PACK_H * scale; },
@@ -179,7 +178,7 @@ export function createRack(art: DataArrayTexture, shared: FoilShared, opts: { co
       // Near the edge of the screen the tray keeps coming.
       const n = (x - base.x) / (width / 2), edge = Math.sign(n) * Math.max(0, Math.abs(n) - 0.62) / 0.38;
       if (edge) { scroll.x += edge * 9 * dt; scroll.to = scroll.x; }
-      ampTo = 1; held = true; idle = -4; touched = true;
+      ampTo = 1; held = true; idle = -4;
     },
     /** Lift the finger: carry on in the same direction, then settle on a pack. */
     release(fling = true) {

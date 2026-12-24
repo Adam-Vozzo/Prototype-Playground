@@ -52,6 +52,7 @@ export const mount: MountFn = async (root, { signal }) => {
     retry: () => x?.retry(),
     way: (reversed) => x?.setWay(reversed),
     original: (v) => x?.showOriginal(v),
+    close: (v) => x?.lookClose(v),
     note: (i) => x?.note(i),
     rackMove: (n) => x?.rackMove(n),
     resized: () => x?.relayout(),
