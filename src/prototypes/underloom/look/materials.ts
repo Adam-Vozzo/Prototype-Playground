@@ -1,75 +1,80 @@
 import * as T from 'three';
-import type { Matter, Palette, V3 } from '../game/types';
+import type { Matter, V3 } from '../game/types';
+import { air, calm, fogPars, LIVE } from './air';
 import type { Light } from './light';
 
-/** Uniforms every surface in the scene shares, so an area change or the Beat recolours everything at once. */
-export const air = {
-  uFog: { value: new T.Color(0x8fac88) },
-  uFogHigh: { value: new T.Color(0x4f7464) },
-  uFogRange: { value: new T.Vector2(8, 80) },
-  uTime: { value: 0 },
-  /** 0..1 the Beat: everything goes dark and shakes. */
-  uBeat: { value: 0 },
-  /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
-  uLens: { value: 0 },
-};
-export function setAir(p: Palette) {
-  air.uFog.value.setHex(p.fog);
-  air.uFogHigh.value.setHex(p.skyTop);
-  air.uFogRange.value.set(p.fogNear, p.fogFar);
-}
+export { air, setAir, fogPars } from './air';
 
-const fogPars = /* glsl */ `
-  uniform vec3 uFog, uFogHigh;
-  uniform vec2 uFogRange;
-  uniform float uTime, uBeat, uLens;
-  varying vec3 vWorld;
-  vec3 airy(vec3 c){
-    float d = distance(vWorld, cameraPosition);
-    float f = 1. - exp(-pow(max(0., d - uFogRange.x) / (uFogRange.y - uFogRange.x) * 1.7, 1.25));
-    float up = clamp((vWorld.y - cameraPosition.y) / (d + 1.) * 1.3, 0., 1.);
-    vec3 fog = mix(uFog, uFogHigh, up * up);
-    c = mix(c, fog, f);
-    float l = dot(c, vec3(.3, .59, .11));
-    c = mix(c, vec3(l) * vec3(.55, .78, .86) * .8, uLens * .8);
-    c *= 1. - uBeat * .35;
-    return c;
+/** Holes stay the right size far away: a mip's faded alpha is sharpened by how far down the chain it came from. */
+const cutPars = /* glsl */ `
+  float holes(float a){
+    vec2 px = vUv * vec2(textureSize(map, 0));
+    float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
+    return a * (1. + lod * .3);
   }`;
 
 /** Painted, vertex-lit scenery. `map` alpha is a hard cutout. */
 export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; double?: boolean; sway?: boolean } = {}) {
   return new T.ShaderMaterial({
     uniforms: { ...air, map: { value: map } },
-    defines: { ...(map && { MAP: 1 }), ...(opts.glow && { GLOW: 1 }), ...(opts.sway && { SWAY: 1 }) },
+    defines: { ...(map && { MAP: 1 }), ...(opts.glow && { GLOW: 1 }), ...(opts.sway && { SWAY: 1 }), ...(opts.double && { HOLES: 1 }) },
     side: opts.double ? T.DoubleSide : T.FrontSide,
     vertexColors: true,
     vertexShader: /* glsl */ `
-      varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld;
-      uniform float uTime;
+      varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
+      uniform float uTime, uBeat;
       void main(){
         vCol = color; vUv = uv;
+        vN = mat3(modelMatrix) * normal;
         vec4 w = modelMatrix * vec4(position, 1.);
         #ifdef SWAY
-          float k = uv.y; // roots stay put
-          w.x += sin(uTime * 1.3 + w.x * .7 + w.z) * .06 * k;
-          w.z += cos(uTime * 1.1 + w.z * .8) * .05 * k;
+          // Roots stay put. A slow lean for the wind, a quick shiver for the leaf, and the Beat flattens everything.
+          float k = uv.y * uv.y, a = uTime * 1.1 + w.x * .5 + w.z * .33;
+          float gust = .5 + .5 * sin(uTime * .37 + w.x * .06 - w.z * .05);
+          w.x += (sin(a) * .07 * gust + sin(uTime * 5.3 + w.z * 3.1) * .012) * k;
+          w.z += (cos(a * .83 + 1.) * .055 * gust + uBeat * .12) * k;
+          w.y -= uBeat * .16 * k;
         #endif
         vWorld = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vCol; varying vec2 vUv;
+      varying vec3 vCol; varying vec2 vUv; varying vec3 vN;
       uniform sampler2D map;
+      uniform vec4 uLive[${LIVE}];
+      uniform vec3 uLiveTone[${LIVE}];
       ${fogPars}
+      #ifdef MAP
+        ${cutPars}
+      #endif
       void main(){
-        vec3 c = vCol;
+        vec3 lit = vCol, own = vec3(1.);
         #ifdef MAP
           vec4 t = texture2D(map, vUv);
-          if(t.a < .5) discard;
-          c *= t.rgb;
+          #ifdef HOLES
+            if(holes(t.a) < .5) discard;
+          #endif
+          own = t.rgb;
+          #ifndef HOLES
+            // Weather in patches bigger than any sheet of texture, so a tall wall never shows its repeat.
+            vec2 where = vec2(vWorld.x + vWorld.z * .8, vWorld.y * .8 + vWorld.x * .3 - vWorld.z * .4);
+            float worn = airNoise(where * .13) * .6 + airNoise(where * .41 + 7.) * .4;
+            own *= .84 + .32 * worn;
+          #endif
         #endif
-        c = airy(c);
-        gl_FragColor = vec4(c, 1.);
+        vec3 c = own * lit;
+        // Fires started since the walls were painted. Slots fill from the front, so the first empty one ends it.
+        for(int i = 0; i < ${LIVE}; i++){
+          if(uLive[i].w <= 0.) break;
+          vec3 to = uLive[i].xyz - vWorld;
+          float d = length(to), k = max(0., 1. - d / uLive[i].w);
+          if(k <= 0.) continue;
+          float face = max(0., dot(vN / max(length(vN), .001) * (gl_FrontFacing ? 1. : -1.), to / max(d, .01)) * .75 + .25);
+          // The wall's own colour isn't kept apart from its light; near enough comes from its share of it.
+          vec3 matter = own * mix(vec3(.42), lit / max(.08, max(lit.r, max(lit.g, lit.b))), .6) * .6;
+          c += matter * uLiveTone[i] * k * k * face * (.7 + 1.1 / (1. + d * d * .5));
+        }
+        gl_FragColor = vec4(airy(c), 1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -84,7 +89,13 @@ export class Skin {
     uFlash: { value: 0 },
     uWet: { value: 0 },
     uHeat: { value: 0 },
+    uCharge: { value: 0 },
+    uSnare: { value: 0 },
     uFade: { value: 1 },
+    /** Multiplies the paint: small differences between individuals. */
+    uTint: { value: new T.Color(1, 1, 1) },
+    /** How much more light than its surroundings it catches, so it stands off the floor. More for whoever matters most. */
+    uLift: { value: 1.12 },
     /** Lens highlight colour; alpha is strength. */
     uMark: { value: new T.Vector4(0, 0, 0, 0) },
   };
@@ -92,6 +103,7 @@ export class Skin {
   private k = new T.Color();
   private d = new T.Vector3();
   private clock = Math.random() * 0.1;
+  private fresh = true;
   materials: T.ShaderMaterial[] = [];
 
   material(map: T.Texture | null, opts: { double?: boolean; glow?: number } = {}) {
@@ -100,55 +112,79 @@ export class Skin {
       defines: map ? { MAP: 1 } : {},
       side: opts.double === false ? T.FrontSide : T.DoubleSide,
       vertexColors: true,
-      vertexShader: /* glsl */ `
-        varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
-        void main(){
-          vCol = vec3(1.);
-          #ifdef USE_COLOR
-            vCol = color.rgb;
-          #endif
-          #ifdef USE_COLOR_ALPHA
-            vCol = color.rgb;
-          #endif
-          vUv = uv;
-          vec4 w = modelMatrix * vec4(position, 1.);
-          vWorld = w.xyz;
-          vN = mat3(modelMatrix) * normal;
-          gl_Position = projectionMatrix * viewMatrix * w;
-        }`,
+      vertexShader: skinVertex,
       fragmentShader: /* glsl */ `
-        varying vec3 vCol; varying vec2 vUv; varying vec3 vN;
+        varying vec3 vCol; varying vec2 vUv; varying vec3 vN; varying vec3 vOwn;
         uniform sampler2D map;
-        uniform vec3 uAmbient, uKey, uKeyDir;
+        uniform vec3 uAmbient, uKey, uKeyDir, uTint;
         uniform vec4 uMark;
-        uniform float uFlash, uWet, uHeat, uGlow, uFade;
+        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift;
         ${fogPars}
+        #ifdef MAP
+          ${cutPars}
+        #endif
         void main(){
-          vec3 c = vCol;
+          vec3 c = vCol * uTint;
           #ifdef MAP
             vec4 t = texture2D(map, vUv);
-            if(t.a < .5) discard;
+            if(holes(t.a) < .5) discard;
             c *= t.rgb;
           #endif
           if(uFade < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))) > uFade) discard;
-          vec3 n = normalize(vN);
+          vec3 n = vN / max(length(vN), .001); // a model without normals still draws
           if(!gl_FrontFacing) n = -n;
-          float k = smoothstep(-.35, .9, dot(n, uKeyDir));
-          vec3 lit = uAmbient * (.72 + .28 * n.y) + uKey * k;
+          vec3 v = normalize(cameraPosition - vWorld);
+          float edge = 1. - max(0., dot(n, v));
+          vec3 lit = uAmbient * (.74 + .3 * n.y) + uKey * smoothstep(-.3, .85, dot(n, uKeyDir));
+          // Sky catches the upper edges: a thin pale line between a dark coat and a dark floor.
+          lit += mix(uFog, uSkyLow, .5) * edge * edge * edge * (.16 + .34 * max(0., n.y));
+          lit *= uLift;
           vec3 raw = c;
+
+          float wet = 0.;
+          if(uWet > .01){
+            // Soaked: deeper and cooler, a hard shine where it faces the light, and beads that run.
+            c = mix(c, c * vec3(.42, .5, .56), uWet);
+            float shine = pow(max(0., dot(n, normalize(uKeyDir + v))), 26.), run = airNoise(vec2(vOwn.x * 30. + vOwn.z * 24., vOwn.y * 7. + uTime * 1.8));
+            // Broken up, or a whole flat facet would light at once.
+            shine *= smoothstep(.42, .62, airNoise(vec2(vOwn.x + vOwn.z * .8, vOwn.y * 1.6) * 27.));
+            wet = uWet * (step(.3, shine) * .3 + smoothstep(.76, .8, run) * .42 + edge * edge * .3);
+          }
+          float char_ = 0., ember = 0.;
+          if(uHeat > .01){
+            // Fire eats in from the edges of a slow noise: black first, then a bright rim that crawls.
+            float q = airNoise(vec2(vOwn.x * 9. + vOwn.z * 7., vOwn.y * 9. - uTime * .7)) * .7 + airNoise(vOwn.xy * 31. + uTime * .9) * .3;
+            char_ = smoothstep(uHeat * .95, uHeat * .55, q);
+            ember = (1. - smoothstep(0., .09, abs(q - uHeat * .68))) * uHeat;
+            c = mix(c, c * .22, char_ * .85);
+          }
+          if(uSnare > .01){
+            // Wound in thread: two sets of turns, pale over dark.
+            float a = fract((vOwn.y + vOwn.x * .5) * 15.), b = fract((vOwn.y - vOwn.z * .7) * 11. + .3);
+            float turns = max(step(a, .2), step(b, .17)) * step(airNoise(vOwn.yx * 5.), uSnare * 1.1);
+            c = mix(c, vec3(.74, .67, .5), turns);
+            c *= 1. - .5 * step(.2, a) * step(a, .34) * uSnare;
+          }
+          raw = mix(raw, c, max(uWet, uHeat));
           c *= lit;
           c = mix(c, raw * 1.15, uGlow);
-          c = mix(c, c * vec3(.62, .7, .78), uWet * .7);
-          c += vec3(1., .32, .06) * uHeat * (.35 + .25 * sin(uTime * 19. + vWorld.y * 9.));
-          vec3 v = normalize(cameraPosition - vWorld);
-          float rim = pow(1. - max(0., dot(n, v)), 2.5);
+          c += uSkyLow * wet * (.35 + lit * .5);
+          c = mix(c, vec3(1.35, .3, .035), min(1., ember * 1.2) * .92) + vec3(.5, .16, .01) * ember * (.8 + .4 * sin(uTime * 17. + vOwn.y * 20.));
+          if(uCharge > .01){
+            // A crawling hair of light, redrawn a dozen times a second.
+            float tick = floor(uTime * 13.);
+            float z = airNoise(vec2(vOwn.x + vOwn.z, vOwn.y) * 9. + tick * 7.31);
+            c = mix(c, vec3(.5, 1.15, .95), (1. - smoothstep(.0, .045, abs(z - .5))) * uCharge);
+          }
           c = airy(c);
-          c = mix(c, uMark.rgb * (.55 + .6 * rim), uMark.a);
-          c = mix(c, vec3(1., .97, .88), uFlash);
+          c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
+          // All or nothing: holds, then is gone.
+          c = mix(c, vec3(1., .97, .88), smoothstep(.22, .55, uFlash) * ${calm ? '.45' : '1.'});
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`,
     });
+    m.userData.skin = this;
     this.materials.push(m);
     return m;
   }
@@ -178,12 +214,14 @@ export class Skin {
     if ((this.clock -= dt) < 0) {
       this.clock = 0.12;
       light.at(at, this.a, this.k, this.d);
+      if (this.fresh) dt = 9;
+      this.fresh = false;
     }
     const s = 1 - Math.exp(-dt * 9);
     this.uniforms.uAmbient.value.lerp(this.a, s);
     this.uniforms.uKey.value.lerp(this.k, s);
     this.uniforms.uKeyDir.value.lerp(this.d, s).normalize();
-    this.uniforms.uFlash.value *= Math.exp(-dt * 14);
+    if (dt < 1) this.uniforms.uFlash.value *= Math.exp(-dt * 13);
   }
   flash(v = 1) {
     this.uniforms.uFlash.value = Math.max(this.uniforms.uFlash.value, v);
@@ -191,6 +229,8 @@ export class Skin {
   matter(m: Matter) {
     this.uniforms.uWet.value = m.wet;
     this.uniforms.uHeat.value = m.heat >= 1 ? 1 : m.heat * 0.3;
+    this.uniforms.uCharge.value = m.charge;
+    this.uniforms.uSnare.value = m.snared;
   }
   mark(color: number, strength: number) {
     const c = new T.Color(color);
@@ -200,3 +240,29 @@ export class Skin {
     this.materials.forEach((m) => m.dispose());
   }
 }
+
+/** Shared with the Lens's see-through pass (look/post.ts), which must put every vertex in exactly the same place. */
+export const skinVertex = /* glsl */ `
+  #include <skinning_pars_vertex>
+  varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN; varying vec3 vOwn;
+  void main(){
+    // Skinned when the mesh is (a whole character fused into one draw call); nothing otherwise.
+    vec3 transformed = position;
+    vec3 objectNormal = normal;
+    vOwn = position;
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <skinning_vertex>
+    vCol = vec3(1.);
+    #ifdef USE_COLOR
+      vCol = color.rgb;
+    #endif
+    #ifdef USE_COLOR_ALPHA
+      vCol = color.rgb;
+    #endif
+    vUv = uv;
+    vec4 w = modelMatrix * vec4(transformed, 1.);
+    vWorld = w.xyz;
+    vN = mat3(modelMatrix) * objectNormal;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;

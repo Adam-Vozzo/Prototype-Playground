@@ -16,7 +16,7 @@ import { Mover, type Bar, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 import { sphere, type Lamp, type Light } from '../look/light';
 import { Skin, worldMaterial } from '../look/materials';
-import { cutouts, texture, type TextureName } from '../look/paint';
+import { cutouts, metres, texture, type TextureName } from '../look/paint';
 
 export type P = [number, number, number];
 export interface Coat {
@@ -25,7 +25,7 @@ export interface Coat {
   tint?: number;
   /** What it is to touch, or false for decoration you pass through. Default 'stone', cutout cards false. */
   solid?: SurfaceName | false;
-  /** Metres one texture tile covers. Default 3 (about 43 texels/m for a 128 px sheet). */
+  /** Metres one texture tile covers. Default: the size it was painted for (`metres` in look/paint.ts). */
   uv?: number;
   /** Lighting cell, metres. */
   cell?: number;
@@ -125,7 +125,7 @@ export class Mason {
     const flat = Math.abs(n.y) > 0.9;
     const u = flat ? new T.Vector3(1, 0, 0) : new T.Vector3(n.z, 0, -n.x).normalize();
     const v = flat ? new T.Vector3(0, 0, -1) : n.clone().cross(u).normalize();
-    const size = coat.uv ?? 3;
+    const size = coat.uv ?? metres[coat.tex ?? ''] ?? 3;
     const nw = n.clone().transformDirection(this.frame);
     const cell = coat.cell ?? 2;
     const lu = Math.max(e1.length(), L[2].distanceTo(L[3])),
