@@ -475,27 +475,52 @@ export function primeWorlds(r: WebGLRenderer): { dispose(): void } {
   return d;
 }
 
+/** A world whose files did not arrive, as against one that could not be built. Asking again may well help. */
+export class NotLoaded extends Error {}
+/** Seconds after which files on their way, or a builder at work, are given up on. */
+const PATIENCE = 25;
+const within = <T>(p: Promise<T>): Promise<T> => new Promise((ok, no) => {
+  const t = setTimeout(() => no(new NotLoaded('Took too long')), PATIENCE * 1000);
+  p.then(ok, no).finally(() => clearTimeout(t));
+});
+
 /** Builders off the main thread: one, or two where there are cores to spare. Each gets its next card when it has finished the last, so cards nobody wants any more are never begun. */
 interface Task { id: string; ok: (b: SceneData) => void; no: (e: Error) => void }
-interface Builder { worker: Worker; now: Task | null }
+interface Builder { worker: Worker; now: Task | null; bell: number }
 let builders: Builder[] = [], queue: Task[] = [];
 const crew = (): number => ((navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1);
+/** Let a builder go that can't be trusted any more: a browser may remember that a file was missing for as long as the worker lives. */
+function dismiss(b: Builder, why: Error): void {
+  const w = b.now;
+  b.now = null;
+  clearTimeout(b.bell);
+  b.worker.terminate();
+  builders = builders.filter((x) => x !== b);
+  next();
+  w?.no(why);
+}
 function hire(): void {
-  const b: Builder = { worker: new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' }), now: null };
-  b.worker.onmessage = (e: MessageEvent<{ built?: SceneData; error?: string }>) => {
+  const b: Builder = { worker: new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' }), now: null, bell: 0 };
+  b.worker.onmessage = (e: MessageEvent<{ built?: SceneData; error?: string; missing?: boolean }>) => {
+    if (e.data.missing) return dismiss(b, new NotLoaded(e.data.error));
     const w = b.now;
     b.now = null;
+    clearTimeout(b.bell);
     next();
     if (e.data.built) w?.ok(e.data.built);
     else w?.no(new Error(e.data.error ?? 'Could not build this card'));
   };
-  b.worker.onerror = () => { builders = builders.filter((x) => x !== b); b.now?.no(new Error('The card builder stopped')); b.worker.terminate(); next(); };
+  b.worker.onerror = () => dismiss(b, new NotLoaded('The card builder stopped'));
   builders.push(b);
 }
 /** Work for whoever is free. */
 function next(): void {
   if (queue.length && !builders.some((b) => !b.now) && builders.length < crew()) hire();
-  for (const b of builders) if (!b.now && queue.length) { b.now = queue.shift()!; b.worker.postMessage({ job: 0, id: b.now.id }); }
+  for (const b of builders) if (!b.now && queue.length) {
+    b.now = queue.shift()!;
+    b.bell = window.setTimeout(() => dismiss(b, new NotLoaded('The card builder did not answer')), PATIENCE * 1000);
+    b.worker.postMessage({ job: 0, id: b.now.id });
+  }
 }
 function build(id: string, signal?: AbortSignal): Promise<SceneData> {
   return new Promise((ok, no) => {
@@ -506,14 +531,18 @@ function build(id: string, signal?: AbortSignal): Promise<SceneData> {
   });
 }
 /** Stop the background builders (on unmount). */
-export function stopBuilder(): void { for (const b of builders) b.worker.terminate(); builders = []; queue = []; }
+export function stopBuilder(): void { for (const b of builders) { clearTimeout(b.bell); b.worker.terminate(); } builders = []; queue = []; }
 
 const height = (id: string) => (WINDOW_VOXELS * windowFor(kindOf(id)).h) / windowFor(kindOf(id)).w;
 export const loadDiorama: LoadDiorama = async (id, signal) => {
-  const load = find(defs, id);
+  const load = find(defs, id), words = find(texts, id);
   if (!load) throw new Error(`No world for ${id} yet`);
   // A world without its notes is still a world.
-  const [def, data, notes] = await Promise.all([load(), build(id, signal), find(texts, id)?.().catch(() => undefined)]);
+  const [def, data, notes] = await Promise.all([
+    within(load()).catch((e: Error) => { throw new NotLoaded(e.message); }),
+    build(id, signal),
+    words && within(words()).catch(() => undefined),
+  ]);
   return new CardDiorama(id, data, def, { w: WINDOW_VOXELS, h: height(id) }, notes);
 };
 

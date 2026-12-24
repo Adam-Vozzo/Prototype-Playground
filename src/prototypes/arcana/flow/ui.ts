@@ -1,10 +1,11 @@
 /** The HTML layer: controls, words and everything a keyboard or screen reader needs. */
-import { ArrowDown, ArrowLeft, ArrowRight, Crown, DoorOpen, type IconNode, Image, Layers, LayoutGrid, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide';
+import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CircleAlert, type IconNode, RotateCcw, Volume2, VolumeX } from 'lucide';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
 import type { DeckChoice, Note, PackSize, Pull } from '../contracts';
 import type { State } from './state';
+import type { Trouble } from './trouble';
 
 /** A card and which way up it is read. Lucide has no such thing, so: its playing card and its up-down arrows, on its grid. */
 const CardFlip: IconNode = [
@@ -12,6 +13,23 @@ const CardFlip: IconNode = [
   ['path', { d: 'M9.5 15.5v-7' }], ['path', { d: 'm7.7 10.3 1.8-1.9 1.8 1.9' }],
   ['path', { d: 'M14.5 8.5v7' }], ['path', { d: 'm12.7 13.7 1.8 1.9 1.8-1.9' }],
 ];
+/** The whole deck: cards on cards. And its major arcana: the one with a star on it. Drawn on Lucide's grid too, as a pair. */
+const FullDeck: IconNode = [
+  ['rect', { x: '3', y: '8', width: '11', height: '14', rx: '2' }],
+  ['path', { d: 'M6.8 5H15a2 2 0 0 1 2 2v11.2' }], ['path', { d: 'M10.6 2H19a2 2 0 0 1 2 2v10.4' }],
+];
+const MajorCard: IconNode = [
+  ['rect', { x: '5', y: '2', width: '14', height: '20', rx: '2' }],
+  ['path', { d: 'm12 7.4 1.35 2.95 3.15.4-2.3 2.2.6 3.15L12 14.55 9.2 16.1l.6-3.15-2.3-2.2 3.15-.4Z' }],
+];
+/** What to say when a card's world is not here, and whether a reload is what helps. */
+const TROUBLES: Record<Trouble, { text: string; reload?: true }> = {
+  offline: { text: 'You’re offline, so its world can’t load. It will open by itself when you’re back.' },
+  updated: { text: 'Arcana was updated while you had it open. Reload to bring this card to life. Your reading will still be here.', reload: true },
+  lost: { text: 'Its world didn’t load. Check your connection, then try again.' },
+  broken: { text: 'Something went wrong while its world was being built. Trying again often helps.' },
+  stuck: { text: 'It still won’t open. Reloading may help, and your reading will still be here.', reload: true },
+};
 /** Px that words keep between themselves and the thing they are about, and leave free at the top for the buttons. */
 const RING = 36, HEADROOM = 64;
 
@@ -37,16 +55,19 @@ export interface UIHandlers {
   /** Something in the card's world, by keyboard or screen reader. */
   note(i: number): void;
   rackMove(n: number): void;
+  /** The words under the card take more room, or less. */
+  resized(): void;
   reload(): void;
 }
 
+const ORIGINAL = 'View original artwork';
 /** Room to read beside the card rather than under it. Same query as style.css. */
 const BESIDE = '(min-width: 860px), (orientation: landscape) and (min-width: 640px)';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers, init: { count: PackSize; deck: DeckChoice; sound: boolean; coarse: boolean }) {
-  const btn = (label: string, node: IconNode, cls: string, fn: () => void, size = 18) => {
-    const b = h('button', { type: 'button', class: `ar-btn ${cls}`.trim() }, icon(node, size), h('span', {}, label));
+  const btn = (label: string, node: IconNode | null, cls: string, fn: () => void, size = 18) => {
+    const b = h('button', { type: 'button', class: `ar-btn ${cls}`.trim() }, node && icon(node, size), h('span', {}, label));
     b.addEventListener('click', fn, { signal });
     return b;
   };
@@ -56,6 +77,15 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
     return b;
   };
   const relabel = (b: HTMLElement, label: string) => { const s = b.querySelector('span')!; if (s.textContent !== label) s.textContent = label; };
+  /** A busy button lets go of the keyboard; it gets it back afterwards. */
+  let held: HTMLElement | null = null;
+  const busy = (b: HTMLButtonElement, v: boolean) => {
+    if (v && document.activeElement === b) held = b;
+    setBusy(b, v);
+    if (v || held !== b) return;
+    held = null;
+    b.focus({ preventScroll: true });
+  };
   const seg = <T extends string | number>(name: string, legend: string, options: [T, string, IconNode?][], value: T, fn: (v: T) => void) => {
     const inputs: HTMLInputElement[] = [];
     const set = h('fieldset', { class: 'ar-seg', id: `ar-${name}` }, h('legend', { class: 'ar-sr' }, legend));
@@ -75,9 +105,8 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const veil = h('div', { class: 'ar-veil', 'aria-hidden': 'true' });
 
   // Top bar.
-  const sound = iconBtn('Sound', init.sound ? Volume2 : VolumeX, 'ar-quiet ar-sound', () => on.sound(sound.getAttribute('aria-pressed') !== 'true'));
+  const sound = iconBtn('Sound', init.sound ? Volume2 : VolumeX, 'ar-sound', () => on.sound(sound.getAttribute('aria-pressed') !== 'true'));
   sound.setAttribute('aria-pressed', String(init.sound));
-  const all = btn('All cards', LayoutGrid, 'ar-quiet', on.back);
   const putBack = btn('Put it back', ArrowDown, 'ar-quiet', on.putBack);
   const leave = iconBtn('Return', ArrowLeft, 'ar-solid', on.leave, 22);
   // Turns the reading over and says for a moment which way it now is.
@@ -86,7 +115,9 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   swap.append(said);
   const inside = h('div', { class: 'ar-inside' }, leave, swap);
   const wName = h('h2', { class: 'ar-wname' });
-  const top = h('div', { class: 'ar-top' }, h('div', { class: 'ar-top-l' }, all, putBack, inside), wName, sound);
+  const top = h('div', { class: 'ar-top' }, putBack, wName, sound);
+  /** As big as the part of the screen that nothing is cut out of. */
+  const safe = h('div', { class: 'ar-safe', 'aria-hidden': 'true' });
 
   // Words over the scene.
   const name = h('h2', { class: 'ar-name' });
@@ -114,12 +145,11 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   stage.addEventListener('click', () => on.pack(), { signal });
 
   // Docks, for the steps that have one.
-  const ASK = 'How many do you want to draw?';
-  const cards = seg<PackSize>('cards', ASK, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
-  const deck = seg<DeckChoice>('deck', 'Draw from', [['full', 'Full deck', Layers], ['major', 'Major arcana', Crown]], init.deck, on.deck);
-  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('p', { class: 'ar-ask', 'aria-hidden': 'true' }, ASK), h('div', { class: 'ar-opts' }, cards.el, deck.el));
+  const cards = seg<PackSize>('cards', 'Your reading: how many cards to draw', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
+  const deck = seg<DeckChoice>('deck', 'Draw from', [['full', 'Full deck', FullDeck], ['major', 'Major arcana', MajorCard]], init.deck, on.deck);
+  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('p', { class: 'ar-ask', 'aria-hidden': 'true' }, 'Your Reading:'), h('div', { class: 'ar-opts' }, cards.el, deck.el));
 
-  const again = h('button', { type: 'button', class: 'ar-again' }, h('span', {}, init.coarse ? 'Tap to get another reading' : 'Get another reading'));
+  const again = h('button', { type: 'button', class: 'ar-again' }, h('span', {}, 'Finish reading'));
   again.addEventListener('click', () => on.another(), { signal });
   const dSpread = h('div', { class: 'ar-dock ar-dock-spread' }, again);
   const cardBtns: HTMLButtonElement[] = [];
@@ -128,7 +158,7 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   // Reading a card.
   const pName = h('h2', { class: 'ar-pname' });
   const pWay = h('p', { class: 'ar-pway' });
-  const pKeys = h('p', { class: 'ar-pkeys' });
+  const pKeys = h('ul', { class: 'ar-tags', 'aria-label': 'Keywords' });
   const pText = h('p', { class: 'ar-ptext' });
   let shownPull: Pull | null = null;
   const side = seg<'up' | 'rev'>('side', 'Meaning', [['up', 'Upright'], ['rev', 'Reversed']], 'up', (v) => on.way(v === 'rev'));
@@ -136,37 +166,60 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const write = (v: 'up' | 'rev') => {
     if (!shownPull) return;
     const m = v === 'up' ? shownPull.card.upright : shownPull.card.reversed;
-    pKeys.textContent = cap(m.keywords.join(', '));
+    pKeys.replaceChildren(...m.keywords.map((k) => h('li', {}, cap(k))));
     pText.textContent = m.text;
     body.scrollTop = 0;
     more();
   };
   const more = () => body.classList.toggle('is-more', body.scrollHeight - body.scrollTop - body.clientHeight > 6);
-  const body = h('div', { class: 'ar-pbody', tabindex: '0', role: 'group', 'aria-label': 'Meaning' }, pKeys, pText);
+  const body = h('div', { class: 'ar-pbody', tabindex: '0', role: 'group', 'aria-label': 'Meaning' }, pText);
   body.addEventListener('scroll', more, { signal, passive: true });
-  const panel = h('section', { class: 'ar-panel', 'aria-label': 'Meaning of this card' }, h('div', { class: 'ar-phead' }, h('div', {}, pName, pWay), side.el), body);
-  const enter = btn('Step inside', DoorOpen, 'ar-primary', on.enter, 20);
-  const retry = btn('Try again', RotateCcw, 'ar-primary', on.retry, 20);
-  const orig = btn('View original', Image, 'ar-solid', () => on.original(!origNow), 20);
-  let origNow = false, origHeld = false;
+  // Under a card held upright the text is one line until someone wants it, so that the card can be large.
+  let unfolded = false;
+  const fold = btn('More', ChevronDown, 'ar-fold', () => unfold(!unfolded, true));
+  const read = h('div', { class: 'ar-read' }, body, fold);
+  read.addEventListener('click', (e) => { if (!unfolded && fold.offsetParent && !fold.contains(e.target as Node)) unfold(true, true); }, { signal });
+  const unfold = (v: boolean, moved = false) => {
+    if (v === unfolded) return;
+    const was = panel.offsetHeight;
+    unfolded = v;
+    panel.classList.toggle('is-open', v);
+    relabel(fold, v ? 'Less' : 'More');
+    setIcon(fold, v ? ChevronUp : ChevronDown);
+    body.scrollTop = 0;
+    more();
+    if (!moved) return;
+    on.resized();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) panel.animate([{ height: `${was}px` }, { height: `${panel.offsetHeight}px` }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }).finished.then(on.resized, () => {});
+  };
+  const panel = h('section', { class: 'ar-panel', 'aria-label': 'Meaning of this card' }, h('div', { class: 'ar-phead' }, h('div', {}, pName, pWay), side.el), pKeys, read);
+  const enter = btn('Step inside', null, 'ar-primary', on.enter);
+  let mend = on.retry;
+  const retry = btn('Try again', null, 'ar-primary', () => mend());
+  const orig = btn(ORIGINAL, null, 'ar-solid', () => on.original(!origNow));
+  let origNow = false;
   const prev = btn('Previous', ArrowLeft, 'ar-solid', () => on.step(-1));
   const next = h('button', { type: 'button', class: 'ar-btn ar-solid' }, h('span', {}, 'Next'), icon(ArrowRight));
   next.addEventListener('click', () => on.step(1), { signal });
-  const place = h('p', { class: 'ar-place' });
-  const trouble = h('p', { class: 'ar-trouble', role: 'alert' });
-  const wrong = { world: '', original: '' };
-  const tell = (what: keyof typeof wrong, why: string) => {
-    wrong[what] = why;
-    trouble.textContent = wrong.world || wrong.original;
-    trouble.hidden = !trouble.textContent;
+  const viewAll = btn('View all', null, 'ar-solid ar-all', on.back);
+  // What went wrong, and what to do about it.
+  const tTitle = h('b', {}), tText = h('span', {});
+  const trouble = h('div', { class: 'ar-trouble', role: 'alert' }, icon(CircleAlert, 20), h('p', {}, tTitle, tText));
+  const wrong: { world?: [string, string]; original?: [string, string] } = {};
+  const tell = (what: keyof typeof wrong, title?: string, text = '') => {
+    wrong[what] = title ? [title, text] : undefined;
+    const [a, b] = wrong.world ?? wrong.original ?? ['', ''];
+    trouble.hidden = !a;
+    if (tTitle.textContent !== a) tTitle.textContent = a;
+    if (tText.textContent !== b) tText.textContent = b;
   };
-  const nav = h('div', { class: 'ar-nav' }, prev, place, next);
+  const nav = h('div', { class: 'ar-nav' }, prev, viewAll, next);
   const dInspect = h('div', { class: 'ar-dock ar-dock-inspect' }, panel, trouble, h('div', { class: 'ar-row' }, enter, retry, orig), nav);
 
   const failText = h('p', {});
   const fail = h('section', { class: 'ar-fail', role: 'alert', hidden: true }, h('h2', {}, 'The stars went out'), failText, btn('Reload', RotateCcw, 'ar-primary', on.reload, 20));
 
-  const layer = h('div', { class: 'ar-ui' }, top, head, rack, stage, cardLayer, marks, hint, whisper, dRack, dSpread, dInspect, status);
+  const layer = h('div', { class: 'ar-ui' }, safe, top, head, rack, stage, cardLayer, marks, hint, whisper, inside, dRack, dSpread, dInspect, status);
   const el = h('div', { class: 'ar', 'data-state': 'loading' }, canvas, h('p', { class: 'ar-loading' }, 'Setting out the packs…'), veil, layer, fail);
   root.append(el);
 
@@ -184,7 +237,8 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       set(head, s === 'rack');
       set(cardLayer, s === 'spread');
       set(stage, s === 'tear' || s === 'pull');
-      set(all, s === 'inspect');
+      set(sound, s === 'rack');
+      if (s === 'spread') unfold(false);
       set(putBack, s === 'landing' || s === 'tear');
       set(inside, s === 'world' || s === 'dive');
       set(wName, s === 'world' || s === 'dive');
@@ -263,28 +317,33 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       pName.textContent = wName.textContent = p.card.name;
       pWay.textContent = p.reversed ? 'Drawn reversed' : 'Drawn upright';
       ui.way(reversed);
-      nav.hidden = n < 2;
-      place.textContent = `${i + 1} of ${n}`;
+      prev.hidden = next.hidden = n < 2;
+      relabel(viewAll, n < 2 ? 'Back' : 'View all');
       prev.disabled = i === 0;
       next.disabled = i === n - 1;
     },
     /** The button that turns the card over to its original and back. */
     original(is: 'away' | 'loading' | 'shown' | 'failed') {
       origNow = is === 'shown';
-      if (is === 'loading') origHeld = document.activeElement === orig; // a busy button lets go of the keyboard
-      setBusy(orig, is === 'loading');
-      if (is !== 'loading' && origHeld) orig.focus({ preventScroll: true });
-      if (is !== 'loading') origHeld = false;
-      relabel(orig, is === 'loading' ? 'Loading it…' : origNow ? 'Flip back' : 'View original');
-      if (is !== 'loading') setIcon(orig, origNow ? Undo2 : Image, 20);
-      tell('original', is === 'failed' ? 'The original card didn’t load. Please try again.' : '');
+      busy(orig, is === 'loading');
+      relabel(orig, is === 'loading' ? 'Loading it…' : origNow ? 'Flip back' : ORIGINAL);
+      tell('original', is === 'failed' ? 'The original didn’t load' : undefined, 'Check your connection, then try it again.');
     },
-    world(is: 'loading' | 'ready' | 'failed', why = '') {
-      setBusy(enter, is === 'loading');
-      enter.hidden = is === 'failed';
-      retry.hidden = is !== 'failed';
+    /** How the card's world is doing; `standsIn` if the original is what its front shows meanwhile. */
+    world(is: 'loading' | 'ready' | 'again' | Trouble, standsIn = false) {
+      const why = is in TROUBLES ? TROUBLES[is as Trouble] : null, ill = !!why || is === 'again';
+      busy(enter, is === 'loading');
       relabel(enter, is === 'loading' ? 'Getting ready…' : 'Step inside');
-      tell('world', why);
+      enter.hidden = ill;
+      retry.hidden = !ill;
+      busy(retry, is === 'again');
+      orig.hidden = (standsIn || ill) && !origNow; // it is there to be seen already, or can't be had either
+      if (is === 'again') relabel(retry, 'Trying again…');
+      else if (why) {
+        relabel(retry, why.reload ? 'Reload' : 'Try again');
+        mend = why.reload ? on.reload : on.retry;
+        tell('world', standsIn ? 'Showing the original card' : 'This card hasn’t opened', why.text);
+      } else tell('world');
     },
     /** A line over the world, with a small heading if it is about one thing. `stay` in seconds; the words keep off `clear`, a point in px. */
     whisper(text: string, title = '', stay = 5.2, clear?: { x: number; y: number }) {
@@ -350,25 +409,29 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       sound.setAttribute('aria-pressed', String(v));
       setIcon(sound, v ? Volume2 : VolumeX, 20);
     },
-    focus(which: 'rack' | 'stage' | 'enter' | 'leave') { ({ rack, stage, enter, leave })[which].focus({ preventScroll: true }); },
+    focus(which: 'rack' | 'stage' | 'enter' | 'leave') { ({ rack, stage, enter: enter.hidden ? retry : enter, leave })[which].focus({ preventScroll: true }); },
     focusCard(i: number) { cardBtns[i]?.focus({ preventScroll: true }); },
     /** Pixels the current step's controls take from each side of the stage. */
     insets(): { top: number; bottom: number; left: number; right: number } {
-      const box = el.getBoundingClientRect(), d = docks[state];
-      if (!d) return { top: 56, bottom: state === 'pull' ? 72 : 40, left: 0, right: 0 };
-      const r = d.getBoundingClientRect(), t = top.getBoundingClientRect();
-      if (state === 'inspect') more();
-      if (state === 'inspect' && matchMedia(BESIDE).matches) {
-        const low = box.height < 520; // the "All cards" button would sit on the card
-        return { top: low ? 12 : 24, bottom: low ? 12 : 24, left: low ? all.getBoundingClientRect().right - box.left : 0, right: box.right - r.left };
-      }
-      return { top: t.bottom - box.top + 4, bottom: box.bottom - r.top, left: 0, right: 0 };
+      const box = el.getBoundingClientRect(), d = docks[state], s = safe.getBoundingClientRect(), up = s.top - box.top;
+      if (state === 'spread') return { top: up, bottom: box.bottom - s.bottom, left: 0, right: 0 };
+      if (!d) return { top: 56 + up, bottom: state === 'pull' ? 72 : 40, left: 0, right: 0 };
+      const r = d.getBoundingClientRect();
+      if (state !== 'inspect') return { top: 56 + up, bottom: box.bottom - r.top, left: 0, right: 0 };
+      more();
+      const air = box.height < 520 ? 12 : 24;
+      if (matchMedia(BESIDE).matches) return { top: air, bottom: air, left: 0, right: box.right - r.left };
+      // On a very small screen the opened text lies over the foot of the card rather than squeeze it to a stamp.
+      return { top: up + 14, bottom: Math.min(box.bottom - r.top, box.height * 0.7 - up - 14), left: 0, right: 0 };
     },
     headHeight() { return head.getBoundingClientRect().height; },
     placeHead(y: number) { head.style.transform = `translateY(${y.toFixed(1)}px)`; },
     /** The words step aside as the pack rises through them. */
     headFade(v: number) { const o = v > 0.99 ? '' : v.toFixed(2); if (name.style.opacity !== o) name.style.opacity = epithet.style.opacity = o; },
-    placeHint(y: number) { hint.style.top = `${y.toFixed(1)}px`; },
+    /** Where the line of words goes: its top, or its middle. */
+    placeHint(y: number, middle = false) { hint.style.top = `${y.toFixed(1)}px`; hint.style.translate = middle ? '0 -50%' : ''; },
+    /** Everything under `y` ends the reading. */
+    placeFoot(y: number) { dSpread.style.top = `${y.toFixed(1)}px`; },
     /** Short fade used instead of flights when motion is reduced. */
     blink() { veil.classList.add('is-on'); void veil.offsetWidth; requestAnimationFrame(() => veil.classList.remove('is-on')); },
     ready() { el.classList.add('is-ready'); },

@@ -3,6 +3,7 @@ import type { MountFn } from '../../types';
 import type { DeckChoice, PackSize } from './contracts';
 import { createExperience, type Experience } from './flow/experience';
 import { loadFonts } from './flow/fonts';
+import { keptReading } from './flow/trouble';
 import { createUI } from './flow/ui';
 import css from './style.css?inline';
 
@@ -53,13 +54,14 @@ export const mount: MountFn = async (root, { signal }) => {
     original: (v) => x?.showOriginal(v),
     note: (i) => x?.note(i),
     rackMove: (n) => x?.rackMove(n),
-    reload: () => location.reload(),
+    resized: () => x?.relayout(),
+    reload() { x?.keep(); location.reload(); },
   }, { count, deck, sound: soundOn, coarse });
 
   await loadFonts(signal);
   if (signal.aborted) return () => ui.dispose();
   try {
-    x = createExperience(ui, signal, { calm, coarse, debug, count, deck, soundOn }, (why) => ui.fail(why));
+    x = createExperience(ui, signal, { calm, coarse, debug, count, deck, soundOn, kept: keptReading() }, (why) => ui.fail(why));
     x.start();
   } catch (e) {
     console.error(e);

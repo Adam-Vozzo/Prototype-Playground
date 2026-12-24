@@ -49,6 +49,7 @@
 .ar-veil.is-on { opacity: 1; transition: none; }
 .ar-ui { position: absolute; inset: 0; pointer-events: none; }
 .ar-ui[inert] { visibility: hidden; }
+.ar-safe { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); visibility: hidden; }
 
 /* ---- controls ---- */
 .ar-btn {
@@ -79,7 +80,6 @@
 .ar-quiet { min-height: 44px; padding: 0 12px; background: rgb(7 10 20 / 0.55); color: var(--dim); }
 .ar-quiet:not(:disabled):active { background: #1c2438; }
 .ar-icon { flex: none; width: 44px; min-height: 44px; padding: 0; }
-.ar-sound[aria-pressed='true'] { color: var(--pale); border-color: var(--hair); }
 @media (hover: hover) {
   .ar-primary:not(:disabled):hover { background: #e6c483; }
   .ar-solid:not(:disabled):hover { border-color: var(--gold); background: #131b30; }
@@ -108,22 +108,33 @@
 /* ---- top bar ---- */
 .ar-top {
   position: absolute;
-  inset: 8px max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left));
+  inset: calc(8px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left));
+  display: flex;
+  z-index: 3;
+}
+/* Only a quiet mark in the corner: no box, half there until it is wanted. */
+.ar-sound { margin-left: auto; }
+.ar-top > .ar-sound.is-on { opacity: 0.5; }
+.ar-top > .ar-sound.is-on:is(:active, :focus-visible) { opacity: 1; }
+@media (hover: hover) { .ar-top > .ar-sound.is-on:hover { opacity: 0.9; } }
+
+/* Inside a card: the way out under one thumb, the other reading under the other. */
+.ar-inside {
+  position: absolute;
+  inset: auto max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   display: flex;
   justify-content: space-between;
   z-index: 3;
 }
-.ar-top-l { display: grid; }
-.ar-top-l > * { grid-area: 1 / 1; justify-self: start; min-height: 44px; }
-.ar-inside { display: flex; gap: 8px; }
+.ar-inside .ar-btn { width: 48px; min-height: 48px; }
 .ar-swap { position: relative; }
 .ar-swap .icon { rotate: var(--turn, 0deg); transition: rotate 460ms var(--ease-out); }
 .ar-swap.is-reversed { color: #ffdf97; border-color: var(--gold); }
-/* Which way up it is now: said once, under the button, and gone again. */
+/* Which way up it is now: said once, over the button, and gone again. */
 .ar-said {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  bottom: calc(100% + 8px);
+  right: 0;
   padding: 5px 11px 6px;
   border: 1px solid var(--hair);
   border-radius: 7px;
@@ -133,7 +144,7 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  translate: 0 -4px;
+  translate: 0 4px;
   transition: opacity 420ms var(--ease-in), translate 420ms var(--ease-in);
 }
 .ar-said.is-on { opacity: 1; translate: 0 0; transition: opacity 160ms var(--ease-out), translate 220ms var(--ease-out); }
@@ -145,7 +156,7 @@
   display: grid;
   align-items: center;
   width: max-content;
-  max-width: calc(100% - 232px);
+  max-width: calc(100% - 16px);
   min-height: 44px;
   margin: 0;
   padding: 0 14px 2px;
@@ -153,17 +164,13 @@
   background: rgb(7 10 20 / 0.62);
   text-align: center;
   text-wrap: balance;
-  font: 400 clamp(17px, 4.7vw, 25px)/1.02 'Arcana SC', Georgia, serif;
+  font: 400 clamp(19px, 5.4vw, 25px)/1.02 'Arcana SC', Georgia, serif;
   letter-spacing: 0.03em;
   color: #fbeecb;
   pointer-events: none;
 }
-/* Too narrow for the middle: the name takes what the buttons leave. */
-@media (max-width: 374px) {
-  .ar-wname { left: 104px; right: 52px; translate: none; width: auto; max-width: none; padding-inline: 6px; }
-}
-.ar-top-l > *, .ar-wname, .ar-dock, .ar-head, .ar-whisper, .ar-again { opacity: 0; visibility: hidden; transition: opacity var(--dur-3) var(--ease-in), visibility 0s var(--dur-3); }
-.ar-top-l > .is-on, .ar-wname.is-on, .ar-dock.is-on, .ar-head.is-on, .ar-again.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-4) var(--ease-out), visibility 0s; }
+.ar-top > *, .ar-inside, .ar-dock, .ar-head, .ar-whisper, .ar-again { opacity: 0; visibility: hidden; transition: opacity var(--dur-3) var(--ease-in), visibility 0s var(--dur-3); }
+.ar-top > .is-on, .ar-inside.is-on, .ar-dock.is-on, .ar-head.is-on, .ar-again.is-on { opacity: 1; visibility: visible; transition: opacity var(--dur-4) var(--ease-out), visibility 0s; }
 
 /* ---- words ---- */
 .ar-head { position: absolute; inset: 0 var(--pad) auto; text-align: center; text-shadow: 0 0 14px var(--ink), 0 0 4px var(--ink); }
@@ -187,7 +194,7 @@
 @keyframes ar-fade { from { opacity: 0; } }
 .ar-whisper {
   position: absolute;
-  inset: auto 24px calc(96px + env(safe-area-inset-bottom));
+  inset: auto 24px calc(116px + env(safe-area-inset-bottom));
   isolation: isolate; /* keeps the dark patch behind the words in front of the picture */
   margin: 0 auto;
   max-width: 24em;
@@ -252,13 +259,12 @@
 .ar-opts > :first-child { flex: 1 1 auto; }
 .ar-opts .ar-seg label { min-width: 48px; }
 .ar-opts .ar-seg span { min-height: 48px; }
-/* The whole foot of the screen, and not much of a button to look at. */
-.ar-dock-spread { padding: 0; }
+/* The whole foot of the screen, and not much of a button to look at: the words are halfway from the cards to the edge. */
+.ar-dock-spread { padding: 0; grid-template-rows: minmax(0, 1fr); }
 .ar-again {
   pointer-events: auto;
   width: 100%;
-  min-height: calc(64px + env(safe-area-inset-bottom));
-  padding: 10px var(--pad) calc(16px + env(safe-area-inset-bottom));
+  padding: 0 var(--pad) env(safe-area-inset-bottom);
   border: 0;
   background: none;
   font: italic 400 20px/1.3 'Arcana Fell', Georgia, serif;
@@ -293,6 +299,7 @@
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: rgb(9 14 27 / 0.94);
+  overflow: clip; /* while it folds */
 }
 .ar-phead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ar-phead > :first-child { min-width: 0; }
@@ -300,16 +307,29 @@
 .ar-pname { margin: 0; font: 400 22px/1.05 'Arcana SC', Georgia, serif; letter-spacing: 0.02em; color: var(--pale); text-wrap: balance; }
 .ar-pway { margin: 3px 0 0; font: italic 400 16px/1.2 'Arcana Fell', Georgia, serif; color: var(--dim); }
 .ar-phead .ar-seg span { padding: 0 10px; font-size: 15px; min-height: 40px; }
-.ar-pbody { margin: 8px 0 -6px; padding-bottom: 6px; max-height: min(25vh, 196px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; border-radius: 4px; }
+.ar-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ar-tags li { padding: 3px 8px 4px; border: 1px solid rgb(201 163 90 / 0.42); border-radius: 6px; background: rgb(201 163 90 / 0.13); color: var(--pale); font-size: 14px; line-height: 1.2; }
+/* The text: one line of it under a card held upright, all of it on request. */
+.ar-read { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 6px 0 -6px; cursor: pointer; }
+.ar-ptext { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 18px/1.34 'Arcana Fell', Georgia, serif; color: var(--bone); }
+.ar-fold { flex-direction: row-reverse; gap: 4px; min-height: 40px; margin-right: -8px; padding: 0 8px 0 12px; color: var(--gold); font-size: 15px; }
+.ar-fold:active { background: rgb(201 163 90 / 0.16); }
+@media (hover: hover) { .ar-fold:hover, .ar-read:hover .ar-fold { color: var(--pale); } }
+.ar-panel.is-open .ar-read { display: block; margin-top: 12px; cursor: auto; }
+.ar-panel.is-open .ar-ptext { white-space: normal; user-select: text; -webkit-user-select: text; }
+.ar-panel.is-open .ar-fold { display: flex; margin-left: auto; }
+.ar-pbody { max-height: min(30vh, 240px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--hair) transparent; border-radius: 4px; }
 .ar-pbody.is-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
-.ar-pkeys { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
-.ar-ptext { margin: 0; font: 400 18px/1.34 'Arcana Fell', Georgia, serif; color: var(--bone); user-select: text; -webkit-user-select: text; }
-.ar-nav { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 460px; }
-.ar-nav .ar-btn { min-height: 44px; min-width: 116px; }
-.ar-place { margin: 0; min-width: 52px; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ar-nav { display: flex; gap: 10px; width: 100%; max-width: 460px; }
+.ar-nav .ar-btn { min-height: 44px; padding: 0 14px; }
+.ar-nav .ar-all { flex: 1; }
 .ar-dock-inspect .ar-row { width: 100%; max-width: 460px; }
-.ar-dock-inspect .ar-row .ar-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
-.ar-trouble { margin: 0; color: #f0c4b4; font-size: 16px; text-align: center; }
+.ar-dock-inspect .ar-row .ar-btn { flex: 1 1 auto; min-width: 0; padding: 0 10px; }
+/* What went wrong, over the buttons that help. */
+.ar-trouble { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; width: 100%; max-width: 460px; padding: 10px 14px 11px; border: 1px solid rgb(236 176 150 / 0.45); border-radius: 10px; background: rgb(38 19 19 / 0.94); }
+.ar-trouble .icon { margin-top: 1px; color: #f3b79d; }
+.ar-trouble p { margin: 0; font-size: 15px; line-height: 1.32; color: #ecd6cb; text-wrap: pretty; }
+.ar-trouble b { display: block; color: #ffe3d6; font-weight: 700; }
 
 .ar-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--ink); z-index: 5; }
 .ar-fail h2 { margin: 0; font: 400 30px/1.1 'Arcana SC', Georgia, serif; color: var(--pale); }
@@ -324,15 +344,15 @@
   .ar-card-label b { font-size: 17px; }
   .ar-pname { font-size: 22px; }
   .ar-phead .ar-seg span { padding: 0 7px; }
-  .ar-row .ar-btn { padding: 0 14px; }
-  .ar-dock-inspect .ar-row { gap: 8px; }
-  .ar-dock-inspect .ar-row .ar-btn { padding: 0 4px; gap: 6px; }
+  .ar-dock-inspect .ar-row, .ar-nav { gap: 8px; }
+  .ar-dock-inspect .ar-row .ar-btn { padding: 0 6px; gap: 6px; }
+  .ar-nav .ar-btn { padding: 0 10px; gap: 6px; }
 }
 @media (max-height: 640px) {
   .ar-dock { gap: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   .ar-name { font-size: 28px; }
   .ar-epithet, .ar-hint { font-size: 17px; }
-  .ar-pbody { max-height: 112px; }
+  .ar-pbody { max-height: 128px; }
 }
 @media (min-width: 860px), (orientation: landscape) and (min-width: 640px) {
   .ar-dock { padding-bottom: 28px; }
@@ -342,13 +362,18 @@
   .ar-seg span { padding: 0 16px; }
   .ar-name { font-size: 42px; }
   .ar-epithet, .ar-hint { font-size: 21px; }
-  .ar-dock-inspect { inset: 64px max(40px, 7vw) 24px auto; width: 420px; padding: 0; align-content: center; gap: 14px; }
+  .ar-dock-inspect { inset: 24px max(40px, 7vw) 24px auto; width: 420px; padding: 0; align-content: center; gap: 14px; }
   .ar-panel { padding: 20px 22px; }
   .ar-phead { display: grid; gap: 14px; justify-content: stretch; }
   .ar-pname { font-size: 34px; }
   .ar-pway { font-size: 18px; }
-  .ar-pbody { max-height: 40vh; margin-top: 14px; }
-  .ar-ptext { font-size: 20px; }
+  .ar-tags { margin-top: 16px; gap: 6px; }
+  .ar-tags li { padding: 4px 10px 5px; font-size: 15px; }
+  /* Beside the card there is room for all of it. */
+  .ar-read, .ar-panel.is-open .ar-read { display: block; margin: 14px 0 0; cursor: auto; }
+  .ar-fold, .ar-panel.is-open .ar-fold { display: none; }
+  .ar-ptext { font-size: 20px; white-space: normal; user-select: text; -webkit-user-select: text; }
+  .ar-pbody { max-height: 40vh; }
 }
 /* A phone on its side: everything on one row, reading beside the card. */
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 560px) {
@@ -360,14 +385,17 @@
   .ar-epithet, .ar-hint { font-size: 17px; }
   .ar-whisper { bottom: calc(22px + env(safe-area-inset-bottom)); max-width: 32em; }
   .ar-whisper, .ar-whisper.is-note { font-size: 20px; }
-  .ar-wname { left: 104px; translate: none; } /* the middle belongs to whoever stands there */
-  .ar-dock-inspect { inset: 8px 112px 8px auto; width: min(400px, 48vw); gap: 8px; }
+  .ar-wname { left: 8px; translate: none; font-size: 22px; } /* the middle belongs to whoever stands there */
+  .ar-dock-inspect { inset: 8px max(24px, env(safe-area-inset-right)) 8px auto; width: min(400px, 48vw); gap: 8px; }
   .ar-panel { padding: 10px 14px; }
   .ar-phead { display: flex; justify-content: space-between; }
   .ar-pname { font-size: 22px; }
   .ar-pway { font-size: 16px; }
   .ar-ptext { font-size: 18px; }
-  .ar-pbody { max-height: max(72px, calc(100vh - 280px)); margin-top: 6px; }
+  .ar-tags { margin-top: 8px; gap: 5px; }
+  .ar-tags li { padding: 2px 7px 3px; font-size: 14px; }
+  .ar-read, .ar-panel.is-open .ar-read { margin-top: 8px; }
+  .ar-pbody { max-height: max(72px, calc(100vh - 290px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ar-head.is-new .ar-name, .ar-head.is-new .ar-epithet, .ar-hint.is-on { animation: none; }

@@ -8,19 +8,29 @@ the middle and *lands* → drag across the top to tear the foil → draw the car
 turn each over (some are reversed) → look at a card: drag to tilt it and see real depth, read its meaning
 upright or reversed (the card spins round to match) → tap it and the frame rushes past you into that card's
 living world, full screen, with sound → touch anything in there to hear what it is and what it stands for →
-come back out → touch anywhere that isn't a card for another reading.
+come back out → "Finish reading", or touch anywhere that isn't a card, for the next pack.
 
 **No buttons for what hands can do.** Tearing, drawing and turning have no buttons and no counters. The pack shows
 the way instead: its corner starts to tear and settles back, the waiting card peeks out and sinks in again, a
 face-down card rocks. Keyboards and screen readers get the same steps as invisible, labelled controls.
 
 **A world is always the right way up.** A reversed card is turned upright once you are inside, and its line and notes
-are the reversed ones. Inside, Return and the card with arrows beside it (which swaps between the two) are icons only; the swap says
-"Upright" or "Reversed" for a moment after a tap. The card's title stands at the top.
+are the reversed ones. Inside, Return (bottom left) and the card with arrows (bottom right, which swaps between the two) are icons only;
+the swap says "Upright" or "Reversed" for a moment after a tap. The card's title stands at the top.
 
-**The original is on the back.** Beside "Step inside", "View original" spins the card round to a scan of the 1909 card from the owner's own
+**The card comes first.** On the table the cards stand in the middle of the screen, with a line of words halfway from them to either edge.
+In the hand the card gets all the height the words leave it: held upright, a phone shows one line of the meaning, and "More" opens the rest.
+The sound button is on the first screen only, and only half there. The sky behind it all turns, about as fast as the hand of a clock.
+
+**The original is on the back.** Beside "Step inside", "View original artwork" spins the card round to a scan of the 1909 card from the owner's own
 deck; "Flip back" (or a tap on the card) turns it again. The scans are `cards/originals/<id>.webp`, 840 × 1400, and only the one asked for
 is loaded. Until then the back is our own foil back.
+
+**No card is ever blank for long.** If a world is slow (5 s) or doesn't come, the scan stands in on the front until it does. Lost files are
+quietly asked for twice more, again when the network or the app comes back, and whenever someone taps "Try again". The card then says why
+in plain words (`flow/trouble.ts`): offline, updated while it was open, or lost on the way. Where a reload is what helps, the button says
+so, and the reading is still there afterwards. Every deploy renames the card files, so `scripts/keep-assets.mjs` keeps the old ones on the
+site for four days: a page that is already open goes on working.
 
 **Sound.** Major arcana cards ring a small, quiet chime as they are drawn. Insects outdoors come by now and then and leave again: nothing buzzes
 all the time.
