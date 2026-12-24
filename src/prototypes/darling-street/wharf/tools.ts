@@ -1,6 +1,7 @@
 import { glass, plate } from '../kit';
 import { ground } from '../land';
 import { Frame, mixHex, type Mesher, type V3 } from '../mesher';
+import { bench } from '../props';
 import type { Brush, P2 } from '../section';
 import { M } from '../shaders';
 import type { House } from '../town';
@@ -100,22 +101,31 @@ export function rail(b: Brush, p: P2[], o: { h?: number; c?: string; rails?: num
     if (o.seg !== false) b.segs.push([a[0], a[1], q[0], q[1]]);
   });
 }
-/** A wall of one thickness along a line, its top following the ground or at a true height. */
-export function kerbWall(b: Brush, p: P2[], o: { h: number; lo?: number; t?: number; c: string; cap?: string; kind?: number; level?: (x: number, z: number) => number; seg?: boolean }) {
-  const T = (o.t ?? 0.24) / 2, level = o.level ?? ground, lo = o.lo ?? 0.4;
+/** A wall of one thickness along a line, its corners mitred, its top following the ground or at a true height. `c2` colours every other length. */
+export function kerbWall(b: Brush, p: P2[], o: { h: number; lo?: number; t?: number; c: string; c2?: string; cap?: string; kind?: number; level?: (x: number, z: number) => number; seg?: boolean }) {
+  const T = (o.t ?? 0.24) / 2, level = o.level ?? ground, lo = o.lo ?? 0.4, kind = o.kind ?? M.RENDER;
+  const out = p.slice(1).map(([x, z], i): P2 => { const l = long(p[i], [x, z]); return [-(z - p[i][1]) / l, (x - p[i][0]) / l]; });
+  const miter = p.map((_, i): P2 => { const a = out[Math.max(0, i - 1)], c = out[Math.min(out.length - 1, i)], k = 1 / Math.max(0.6, 1 + a[0] * c[0] + a[1] * c[1]); return [(a[0] + c[0]) * k, (a[1] + c[1]) * k]; });
   p.slice(1).forEach((q, i) => {
-    const a = p[i], l = long(a, q), n = Math.max(1, Math.round(l / 2.4)), nx = (-(q[1] - a[1]) / l) * T, nz = ((q[0] - a[0]) / l) * T;
+    const a = p[i], l = long(a, q), n = Math.max(1, Math.round(l / 2.4)), c = i % 2 && o.c2 ? o.c2 : o.c;
+    const at = (k: number) => { const t = k / n, x = a[0] + (q[0] - a[0]) * t, z = a[1] + (q[1] - a[1]) * t, y = level(x, z), [u, v] = k ? k === n ? miter[i + 1] : out[i] : miter[i]; return (s: number, h: number): V3 => [x + u * T * s, y + h, z + v * T * s]; };
     for (let k = 0; k < n; k++) {
-      const e = (t: number): P2 => [a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], A = e(k / n), B = e((k + 1) / n), m = b.chunks.at(...A), ya = level(...A), yb = level(...B);
-      const V = ([x, z]: P2, s: number, y: number): V3 => [x + nx * s, y, z + nz * s], kind = o.kind ?? M.RENDER, w = l / n;
-      m.poly([V(A, 1, ya - lo), V(B, 1, yb - lo), V(B, 1, yb + o.h), V(A, 1, ya + o.h)], o.c, kind, [0, 0, w, 0, w, o.h + lo, 0, o.h + lo]);
-      m.poly([V(B, -1, yb - lo), V(A, -1, ya - lo), V(A, -1, ya + o.h), V(B, -1, yb + o.h)], o.c, kind, [0, 0, w, 0, w, o.h + lo, 0, o.h + lo]);
-      m.poly([V(A, 1.25, ya + o.h), V(B, 1.25, yb + o.h), V(B, -1.25, yb + o.h), V(A, -1.25, ya + o.h)], o.cap ?? mixHex(o.c, '#ffffff', 0.3), M.RENDER);
-      if (!i && !k) m.poly([V(A, -1, ya - lo), V(A, 1, ya - lo), V(A, 1, ya + o.h), V(A, -1, ya + o.h)], o.c, kind);
-      if (i === p.length - 2 && k === n - 1) m.poly([V(B, 1, yb - lo), V(B, -1, yb - lo), V(B, -1, yb + o.h), V(B, 1, yb + o.h)], o.c, kind);
+      const m = b.chunks.at(a[0] + ((q[0] - a[0]) * k) / n, a[1] + ((q[1] - a[1]) * k) / n), A = at(k), B = at(k + 1), w = l / n, uv = [0, 0, w, 0, w, o.h + lo, 0, o.h + lo];
+      m.poly([A(1, -lo), B(1, -lo), B(1, o.h), A(1, o.h)], c, kind, uv);
+      m.poly([B(-1, -lo), A(-1, -lo), A(-1, o.h), B(-1, o.h)], c, kind, uv);
+      m.poly([A(1.25, o.h), B(1.25, o.h), B(-1.25, o.h), A(-1.25, o.h)], o.cap ?? mixHex(o.c, '#ffffff', 0.3), M.RENDER);
+      if (!i && !k) m.poly([A(-1, -lo), A(1, -lo), A(1, o.h), A(-1, o.h)], c, kind);
+      if (i === p.length - 2 && k === n - 1) m.poly([B(1, -lo), B(-1, -lo), B(-1, o.h), B(1, o.h)], c, kind);
     }
     if (o.seg !== false) b.segs.push([a[0], a[1], q[0], q[1]]);
   });
+}
+/** Benches end to end from `p` to `q`. Whoever sits there looks the way a wall from `p` to `q` faces. */
+export function benches(b: Brush, p: P2, q: P2, slat = '#b99a72', leg = '#3f4144') {
+  const l = long(p, q), n = Math.max(1, Math.round(l / 1.95)), ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, a = Math.atan2(ux, -uz);
+  for (let k = 0; k < n; k++) { const t = (l * (k + 0.5)) / n, x = p[0] + ux * t, z = p[1] + uz * t; bench(b.chunks.at(x, z), x, z, a, l / n - 0.06, slat, leg); }
+  const P = (s: number, d: number): P2 => [p[0] + ux * s - uz * d, p[1] + uz * s + ux * d];
+  b.solids.push({ p: [P(0, 0.26), P(l, 0.26), P(l, -0.32), P(0, -0.32)], top: ground((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) + 0.9 });
 }
 /** The points of a shape in the order that faces it upwards. */
 export const upward = (p: P2[]) => (p.reduce((s, [x, z], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * z; }, 0) < 0 ? p : [...p].reverse());

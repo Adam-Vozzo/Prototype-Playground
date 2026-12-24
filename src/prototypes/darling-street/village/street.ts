@@ -53,32 +53,22 @@ const beds: Part['beds'] = [
 const [WHITE, SILVER, GREY, COAL, NAVY, RED, BLUE] = ['#f1efe8', '#c3c7c8', '#8b9196', '#4a4e55', '#46566e', '#b0483f', '#5674a6'];
 const E1 = 34.9, E2 = 13.6, E3 = 12.2;
 const cars: Part['cars'] = [
-  // Darling Street: nose to tail along the south kerb, then the north
-  [-542, -149.4, E1 + 180, WHITE, 'hatch'], [-536.8, -145.8, E1 + 180, WHITE, 'hatch'], [-531.4, -141.8, E1 + 180, COAL, 'hatch'], [-526.4, -138.4, E1 + 180, COAL, 'hatch'], [-521.6, -134.8, E1 + 180, COAL, 'wagon'], [-516.7, -131.4, E1 + 180, RED, 'hatch'],
-  [-512.1, -128.1, E1 + 180, WHITE, 'hatch'], [-507.5, -124.9, E1 + 180, WHITE, 'hatch'], [-502.5, -121, E1 + 180, SILVER, 'ute'], [-497.8, -117.4, E1 + 180, WHITE, 'wagon'],
-  [-642.1, -191, E2 + 180, WHITE, 'hatch'], [-635.9, -189.6, E2 + 180, WHITE, 'ute'], [-630, -188.2, E2 + 180, WHITE, 'hatch'], [-624.4, -187, E2 + 180, GREY, 'wagon'], [-618.8, -185.7, E2 + 180, COAL, 'hatch'], [-613.5, -184.4, E2 + 180, SILVER, 'wagon'], [-602, -181.9, E2 + 180, WHITE, 'hatch'],
-  [-671.5, -197.4, E3 + 180, WHITE, 'hatch'], [-678.1, -198.9, E3 + 180, COAL, 'wagon'], [-684.4, -200.3, E3 + 180, WHITE, 'hatch'], [-690.7, -201.7, E3 + 180, WHITE, 'hatch'],
-  [-547.5, -164.3, E1, COAL, 'wagon'], [-552.5, -167.9, E1, COAL, 'hatch'], [-557.6, -171.6, E1, NAVY, 'hatch'], [-518.9, -144.9, E1, RED, 'hatch'], [-513.5, -140.9, E1, GREY, 'hatch'],
-  [-616.5, -195.1, E2, GREY, 'wagon'], [-610.5, -193.8, E2, COAL, 'hatch'], [-604.3, -192.3, E2, COAL, 'wagon'], [-598.5, -191.1, E2, GREY, 'hatch'],
-  [-714.1, -216.7, E3, BLUE, 'ute'], [-707.3, -215.2, E3, WHITE, 'hatch'], [-701.8, -214, E3, SILVER, 'hatch'], [-696.5, -212.8, E3, COAL, 'hatch'], [-690.2, -211.5, E3, COAL, 'wagon'], [-664, -205.7, E3, WHITE, 'wagon'],
-  // College Street
-  [-521, -178.2, -62, RED, 'hatch'], [-526.3, -167.8, -62, WHITE, 'van'], [-515.4, -179.2, 118, COAL, 'wagon'], [-512.3, -185.1, 118, COAL, 'hatch'], [-509.1, -191.2, 118, SILVER, 'hatch'],
-  // Church Street
-  [-572.6, -205, -62, WHITE, 'hatch'], [-566.7, -216.8, -62, WHITE, 'wagon'], [-563.6, -223, -65, COAL, 'hatch'], [-561, -228.6, -66, WHITE, 'hatch'], [-558.4, -234.4, -66, SILVER, 'hatch'], [-556, -240, -66, COAL, 'hatch'],
-  [-565.6, -202.6, 118, BLUE, 'hatch'], [-555.2, -222.2, 117, SILVER, 'ute'], [-551.8, -229, 117, WHITE, 'hatch'], [-547.4, -238, 117, WHITE, 'van'],
+  // Darling Street: along the south kerb, then the north, a pair here and a gap there
+  [-536.8, -145.8, E1 + 180, WHITE, 'hatch'], [-531.4, -141.8, E1 + 180, COAL, 'hatch'], [-516.7, -131.4, E1 + 180, RED, 'hatch'], [-497.8, -117.4, E1 + 180, WHITE, 'wagon'],
+  [-630, -188.2, E2 + 180, WHITE, 'hatch'], [-624.4, -187, E2 + 180, GREY, 'wagon'], [-671.5, -197.4, E3 + 180, WHITE, 'hatch'], [-690.7, -201.7, E3 + 180, WHITE, 'ute'],
+  [-557.6, -171.6, E1, NAVY, 'hatch'], [-518.9, -144.9, E1, SILVER, 'hatch'], [-616.5, -195.1, E2, GREY, 'wagon'], [-598.5, -191.1, E2, BLUE, 'hatch'],
+  [-707.3, -215.2, E3, WHITE, 'hatch'], [-701.8, -214, E3, SILVER, 'hatch'], [-690.2, -211.5, E3, COAL, 'wagon'],
+  // College and Church Streets
+  [-521, -178.2, -62, RED, 'hatch'], [-512.3, -185.1, 118, COAL, 'hatch'],
+  [-566.7, -216.8, -62, WHITE, 'wagon'], [-558.4, -234.4, -66, SILVER, 'hatch'], [-555.2, -222.2, 117, SILVER, 'ute'], [-551.8, -229, 117, WHITE, 'hatch'],
   // Phillip and Short Streets
-  [-621.6, -212.4, 113.4, COAL, 'hatch'], [-618.8, -219, 113.4, SILVER, 'hatch'], [-615.6, -226.4, 113.4, WHITE, 'wagon'], [-622.2, -221.4, -66.6, WHITE, 'hatch'], [-619.2, -228.4, -66.6, COAL, 'hatch'], [-625, -214.8, -66.6, COAL, 'wagon'], [-612.6, -233.2, 113.4, GREY, 'hatch'],
-  [-675.4, -223.4, -73, COAL, 'wagon'], [-673.7, -229.2, -73, COAL, 'hatch'], [-671.9, -235, -73, SILVER, 'hatch'], [-670.6, -223.6, 107, COAL, 'hatch'], [-668.8, -229.4, 107, WHITE, 'hatch'], [-667, -235.2, 107, WHITE, 'wagon'],
-  // Little Darling Street and the lane
-  [-583.6, -164, 100, WHITE, 'hatch'], [-589.4, -158, -80, COAL, 'hatch'], [-590.6, -151.6, -80, COAL, 'wagon'], [-616.8, -147.6, 8.4, WHITE, 'ute'],
-  [-734.2, -162.6, 188.5, WHITE, 'hatch'], [-728.2, -161.6, 188.5, COAL, 'wagon'], [-722.3, -160.7, 188.5, SILVER, 'hatch'], [-674.6, -153.5, 188.4, WHITE, 'van'],
-  // In the car park, and the yards
-  ...([[-105.7, RED], [-103, RED], [-97.8, SILVER], [-90.6, COAL], [-88, WHITE], [-83.2, WHITE], [-80.6, WHITE], [-77.7, NAVY]] as [number, string][]).map(([z, c], i): [number, number, number, string, 'hatch' | 'wagon'] => [-564.6, z, 0, c, i % 3 ? 'hatch' : 'wagon']),
-  ...([[-103, WHITE], [-100.4, SILVER], [-98, WHITE], [-85.3, WHITE], [-83, SILVER], [-80.4, COAL]] as [number, string][]).map(([z, c], i): [number, number, number, string, 'hatch' | 'wagon'] => [-552.6, z, 180, c, i % 3 ? 'wagon' : 'hatch']),
-  [-562.5, -128.7, 0, WHITE, 'hatch'], [-563.4, -118.6, 3, SILVER, 'wagon'], [-563.4, -112.5, 3, COAL, 'hatch'],
-  [-705.7, -166, 102, SILVER, 'hatch'], [-702.8, -165.4, 102, RED, 'hatch'], [-700.5, -164.9, 102, WHITE, 'wagon'], [-682, -168.6, 102, COAL, 'hatch'], [-679.4, -168.4, 102, WHITE, 'hatch'],
+  [-618.8, -219, 113.4, SILVER, 'hatch'], [-612.6, -233.2, 113.4, WHITE, 'wagon'], [-622.2, -221.4, -66.6, COAL, 'hatch'], [-673.7, -229.2, -73, COAL, 'hatch'], [-667, -235.2, 107, WHITE, 'wagon'],
+  // Little Darling Street, the car park and the yards
+  [-589.4, -158, -80, COAL, 'hatch'], [-728.2, -161.6, 188.5, COAL, 'wagon'],
+  [-564.6, -105.7, 0, RED, 'hatch'], [-564.6, -97.8, 0, SILVER, 'wagon'], [-564.6, -83.2, 0, WHITE, 'hatch'], [-552.6, -100.4, 180, WHITE, 'wagon'], [-552.6, -80.4, 180, COAL, 'hatch'],
+  [-562.5, -128.7, 0, WHITE, 'hatch'], [-705.7, -166, 102, SILVER, 'hatch'], [-682, -168.6, 102, COAL, 'hatch'],
   // Beattie Street
-  [-509.2, -70.8, -13, WHITE, 'hatch'], [-503.4, -72.1, -13, WHITE, 'van'], [-527.2, -66.9, -12, SILVER, 'hatch'], [-516.2, -63.6, 167, WHITE, 'wagon'], [-521.4, -62.5, 167, WHITE, 'hatch'], [-541.2, -57.9, 167, SILVER, 'hatch'],
+  [-509.2, -70.8, -13, WHITE, 'hatch'], [-527.2, -66.9, -12, SILVER, 'hatch'], [-516.2, -63.6, 167, WHITE, 'wagon'],
 ];
 
 const poles: Part['poles'] = [
@@ -143,7 +133,7 @@ function* paint(b: Brush) {
   // Bays: a short line out from the kerb between one car and the next.
   for (const [ax, az, bx, bz, n, s] of [[-545.5, -146.8, -495.4, -111, 11, 1], [-645.6, -188.1, -594.6, -176.8, 9, 1], [-699.6, -200.2, -668.4, -193.4, 6, 1], [-492.8, -130.8, -520.8, -150.4, 7, 1], [-594.4, -194.4, -619.6, -200.1, 5, 1], [-685, -214.6, -716.8, -221.4, 6, 1]]) {
     const l = Math.hypot(bx - ax, bz - az), u = (bx - ax) / l, v = (bz - az) / l;
-    for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / (n - 1), z = az + ((bz - az) * k) / (n - 1), at = (q: number): P2 => [x + v * q * s, z - u * q * s]; line(b, [at(3.2), at(5)], 0.09); }
+    for (let k = 0; k < n; k++) { const x = ax + ((bx - ax) * k) / (n - 1), z = az + ((bz - az) * k) / (n - 1), at = (q: number): P2 => [x + v * q * s, z - u * q * s]; line(b, [at(3.2), at(5)], 0.17); }
   }
   forty(b, -661.1, -201.8, 0.21); forty(b, -494.6, -120, 3.75);
 }
@@ -192,7 +182,7 @@ function* crossing(b: Brush) {
 }
 
 const PINK = '#b0446e', LEAF = ['#6f8f58', '#86a566', '#5b7a4b'];
-/** Tables outside the Punch gallery: the parking lane closed off with painted concrete barriers, white umbrellas, and shrubs in tubs. */
+/** Tables in front of the Cottage: the parking lane closed off with painted concrete barriers, white umbrellas, and shrubs in tubs. */
 function* cafe(b: Brush) {
   const A: P2 = [-649.6, -194.05], B: P2 = [-659.7, -196.25], m = b.chunks.at(-655, -194), dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
   /** `t` metres west along the outer edge, `q` in towards the shops. */
@@ -217,8 +207,8 @@ function* cafe(b: Brush) {
   barrier(A, B); yield;
   barrier(B, at(L + 0.1, 2.35), 'INNER WEST'); barrier(at(0, 2.35), A, 'INNER WEST');
   yield;
-  for (const t of [2.9, 7]) {
-    const [x, z] = at(t, 1.7), y = ground(x, z), R = 1.75, top = y + 2.95, rim = y + 2.35;
+  for (const t of [1.7, 8.7]) {
+    const [x, z] = at(t, 1.5), y = ground(x, z), R = 1.45, top = y + 2.95, rim = y + 2.35;
     m.rod([x, y, z], [x, top, z], 0.035, 0.03, '#8d8a84', 6);
     for (let k = 0; k < 8; k++) {
       const p = (j: number, r: number, h: number): V3 => [x + Math.cos(j * 0.785) * r, h, z + Math.sin(j * 0.785) * r];
@@ -227,7 +217,7 @@ function* cafe(b: Brush) {
     }
     yield;
   }
-  for (const [t, q, r] of [[1.6, 1.4, 0], [4.2, 1.5, 0.5], [5.8, 1.2, 0.2], [8.6, 1.4, 0.4], [3, 2.7, 0.9], [7.2, 2.8, 0.1]]) { const [x, z] = at(t, q); cafeTable(m, x, z, { top: '#3d3b3c', chairs: [r, r + 3.14], tone: '#4b4440', r: 0.38 }); b.discs.push([x, z, 0.55]); yield; }
+  for (const [t, q, r] of [[1.6, 1.4, 0], [3.7, 1.5, 0.5], [6.6, 1.3, 0.2], [8.7, 1.4, 0.4]]) { const [x, z] = at(t, q); cafeTable(m, x, z, { top: '#3d3b3c', chairs: [r, r + 3.14], tone: '#4b4440', r: 0.38 }); b.discs.push([x, z, 0.55]); yield; }
   for (const t of [0.6, 2.4, 4.4, 6.3, 8.2, 9.9]) { const [x, z] = at(t, 0.62), y = ground(x, z); m.rod([x, y, z], [x, y + 0.42, z], 0.24, 0.3, '#4a4a4c', 8); spill(b, x, z, 1.05, [0.55, 0.62, 0.5], LEAF, 26, 0.32); b.discs.push([x, z, 0.35]); }
 }
 
@@ -275,7 +265,7 @@ function* furniture(b: Brush) {
   // Parking plates.
   for (const [x, z, r] of [[-539.6, -143.6, 0.61], [-548.6, -150.2, 0.61], [-600.4, -178.8, 0.24], [-638.4, -187.9, 0.22], [-685.4, -198, 0.21], [-711.6, -203.6, 0.21]]) {
     const [p, q] = kerb(x, z, 0.35), m = b.chunks.at(p, q), y = postSign(m, p, q, 2.5);
-    for (const s of [0, Math.PI]) { const f = new Frame(p, y, q, Math.cos(r + Math.PI / 2 + s), Math.sin(r + Math.PI / 2 + s)); m.box(f, -0.16, 2, 0.045, 0.16, 2.45, 0.06, '#f1efe6'); b.signs.add(f, 0, 2.04, 0.065, 0.28, 0.32, '2P', '#f1efe6', '#3f7d58', true); }
+    for (const s of [0, Math.PI]) { const f = new Frame(p, y, q, Math.cos(r + Math.PI / 2 + s), Math.sin(r + Math.PI / 2 + s)); m.box(f, -0.16, 2, 0.045, 0.16, 2.45, 0.06, '#f1efe6'); b.signs.add(f, 0, 2.04, 0.074, 0.28, 0.32, '2P', '#f1efe6', '#3f7d58', true); }
   }
   yield;
   // The lights at Montague Street: the corners on this side of it.

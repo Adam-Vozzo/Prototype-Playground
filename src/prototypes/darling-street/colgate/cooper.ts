@@ -1,7 +1,7 @@
-import { arched, gable, hipOver, railing, sash } from '../kit';
+import { arched, bays, gable, hipOver, railing, sash } from '../kit';
 import { ground } from '../land';
 import { Frame, mixHex, type V3 } from '../mesher';
-import { hedge, spill, wheelieBin } from '../props';
+import { block, hedge, spill, wheelieBin } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
 import { bar, lid, lights, long, louvre, pipes, shell, wall } from './bits';
@@ -19,7 +19,7 @@ function* row(b: Brush) {
     // Garages in shadow, then the edge of the deck
     m.box(f, x0, g - 1, -1.35, x1, y - 0.5, -1.3, '#8d9699', M.RENDER, 'btdlr');
     louvre(m, f, x0 + 0.5, x0 + 3, g + 0.25, y - 0.85, '#6d7476', -1.3); m.box(f, x0 + 3.5, g - 0.2, -1.3, x0 + 4.5, g + 2.05, -1.24, '#59666a', M.PLAIN, 'bd');
-    m.box(f, x0, y - 0.62, -1.5, x1, y + 0.32, 0.02, '#c1ccc8', M.RENDER, 't'); m.box(f, x0, y + 0.05, 0.02, x1, y + 0.13, 0.05, '#8f9d9b', M.PLAIN, 'btdlr'); m.box(f, x0, y - 0.28, 0.02, x1, y - 0.18, 0.05, '#8f9d9b', M.PLAIN, 'btdlr');
+    m.box(f, x0, y - 0.62, -1.5, x1, y + 0.32, 0.02, '#c1ccc8', M.RENDER, 'tlr'); m.box(f, x0, y + 0.05, 0.02, x1, y + 0.13, 0.05, '#8f9d9b', M.PLAIN, 'btdlr'); m.box(f, x0, y - 0.28, 0.02, x1, y - 0.18, 0.05, '#8f9d9b', M.PLAIN, 'btdlr');
     m.poly([f.at(x0, y, 0), f.at(x1, y, 0), f.at(x1, y, -2.7), f.at(x0, y, -2.7)], '#cdbfa8', M.RENDER);
     for (let k = 0; k < 6; k++) { const p = f.at(x0 + (w * (k + 0.5)) / 6, y + 0.42, -0.36); b.leaves.clump(p, [0.55, 0.36, 0.34], 17, 0.34, [[146, 172, 96], [118, 148, 84], [178, 190, 116]], b.rand, 0.6); }
     // Glass and doors behind piers, a timber balcony above
@@ -27,9 +27,9 @@ function* row(b: Brush) {
     lights(m, f, x0 + 1.9, y + 0.05, 2.9, 2.25, 3, DARK, -2.6); m.box(f, x1 - 1.55, y, -2.6, x1 - 0.65, y + 2.15, -2.53, i % 3 === 1 ? '#8d3b41' : '#5d6a6c', M.PLAIN, 'bd');
     lights(m, f, x0 + 2.1, up + 0.05, 3.1, 2.2, 3, DARK, -2.6);
     m.box(f, x0 + 0.2, up - 0.3, -2.6, x1 - 0.2, up + 0.04, -0.95, mixHex(c, '#8f8b84', 0.25), M.RENDER, 'b');
-    m.box(f, x0 + 0.4, up + 0.04, -1.02, x1 - 0.4, up + 0.95, -0.96, TIMBER, M.BOARD, 'd');
+    m.box(f, x0 + 0.4, up + 0.04, -1.02, x1 - 0.4, up + 0.95, -0.96, TIMBER, M.BOARD, 'dl');
     m.box(f, x1 - 1.6, up + 0.04, -2.55, x1 - 1.2, eave, -1, mixHex(TIMBER, '#4a3a36', 0.2), M.BOARD, 'bd');
-    m.box(f, x0, y, -2.6, x0 + 0.4, eave, -0.75, c, M.RENDER, 'bd'); m.box(f, x1 - 0.12, y, -2.6, x1, eave, -0.75, c, M.RENDER, 'bd');
+    m.box(f, x0, y, -2.6, x0 + 0.4, eave, -0.75, c, M.RENDER, i ? 'bd' : 'bdl'); m.box(f, x1 - 0.12, y, -2.6, x1, eave, -0.75, c, M.RENDER, i < 5 ? 'bd' : 'bdr');
     m.box(f, x0 + 0.4, y, -1.15, x0 + 0.8, eave, -0.8, i % 2 ? '#6d5a52' : c, M.RENDER, 'd');
     // Raked box windows, one to the front and one behind
     for (const [z, back] of [[-3.4, -6], [-9.4, -12]]) {
@@ -115,7 +115,27 @@ function salmon(b: Brush) {
   for (const [x, w] of [[3.4, 3.4], [11.9, 3]]) { const o = f.at(x - w / 2, 0, 0.7), g = new Frame(o[0], o[1], o[2], f.ux, f.uz); m.box(g, 0, y + 3.4, -0.7, w, top - 0.7, 0, c, M.RENDER, 'bt'); m.poly([g.at(0, top - 0.7, 0), g.at(w, top - 0.7, 0), g.at(w / 2, top + 0.5, 0)], c, M.RENDER); for (const [a, e] of [[-0.3, w / 2], [w + 0.3, w / 2]]) m.poly(a < e ? [g.at(a, top - 0.85, 0.3), g.at(e, top + 0.55, 0.3), g.at(e, top + 0.55, -3), g.at(a, top - 0.85, -3)] : [g.at(e, top + 0.55, 0.3), g.at(a, top - 0.85, 0.3), g.at(a, top - 0.85, -3), g.at(e, top + 0.55, -3)], '#6b5b56', M.TILE); sash(m, g, w / 2, y + 4.2, 1.2, 1.4, 0, '#7a4a42', { sill: trim }); }
   const t = f.at(7.9, 0, 0.3), R = 1.7, ring = Array.from({ length: 8 }, (_, i): P2 => [t[0] + Math.cos(-i * 0.7854) * R, t[2] + Math.sin(-i * 0.7854) * R]), hi = top + 2;
   const loop = [...ring].reverse(); shell(m, loop, y - 1, hi, c); loop.forEach((a, i) => { const e = loop[(i + 1) % 8], g = wall(a, e), w = long(a, e); for (const q of [1.2, 4.4, 7.6]) lights(m, g, w / 2, y + q, 0.62, 1.05, 1, '#7a4a42'); m.box(g, -0.15, hi, -0.2, w + 0.15, hi + 0.16, 0.16, trim, M.PLAIN); m.poly([[a[0], hi + 0.16, a[1]], [e[0], hi + 0.16, e[1]], [t[0], hi + 1.4, t[2]]], '#b9d0d2', M.PLAIN); });
-  b.solids.push({ p, top });
+  // Towards Hart Street: the same salmon walls, two rows of windows and a door
+  { const e = wall(p[2], p[3]), L = long(p[2], p[3]), g = b.chunks.at(...p[2]), u = Math.max(low(e, 2), low(e, L - 2)) + 0.25; for (const x of [1.6, 4.4, 9.6, 12.4]) { sash(g, e, x, u + 0.8, 1.15, 1.5, 0, '#7a4a42', { sill: trim }); if (u + 5.2 < top) sash(g, e, x, u + 3.5, 1.15, 1.4, 0, '#7a4a42', { sill: trim }); } g.box(e, 6.3, u - 0.6, 0, 7.7, u + 2.3, 0.08, trim, M.RENDER, 'bd'); g.box(e, 6.5, u, 0.08, 7.5, u + 2.12, 0.12, '#6b4640', M.BOARD, 'bd'); g.box(e, 6, u + 2.45, 0, 8, u + 2.6, 0.9, trim, M.PLAIN, 'b'); }
+  const q = (x: number, z: number): P2 => { const v = f.at(x, 0, z); return [v[0], v[2]]; };
+  b.solids.push({ p, top }, { p: loop, top: hi }, { p: [q(1.7, 0), q(5.1, 0), q(5.1, 0.7), q(1.7, 0.7)], top }, { p: [q(10.4, 0), q(13.4, 0), q(13.4, 0.7), q(10.4, 0.7)], top });
+}
+
+/** The street fronts of 2 to 12 Hart Street, whose backs are what Cooper Street sees: rendered walls, wide windows, a door under a hood, each standing on its own bit of garden. */
+function* hart(b: Brush) {
+  // The front each has on Cooper Street in the table below, how deep the house is, and what faces Hart Street
+  const rows: [f: [number, number, number, number], d: number, dn: string, up: string, c: string, dark: string, hood: string][] = [
+    [[236.6, -134.2, 236, -124.8], 15, 'vdv', 'vfv', '#eceae3', DARK, '#8d9598'], [[229.8, -123, 229.4, -115.6], 17.4, 'gd', 'ff', '#e6e7e2', '#5d676b', '#c4c9c9'], [[234.6, -115.4, 234.2, -106.8], 13, 'wdg', 'ww.', '#dfe0db', '#5d676b', '#9ba7ad'],
+    [[235, -105.4, 234.7, -99], 11.4, 'dW', 'ff', '#eceae3', DARK, '#c4c9c9'], [[232.8, -97.9, 232.5, -88.7], 13, 'Wdw', 'www', '#efeee8', '#6d757b', '#c9ceca'], [[232.2, -87.8, 231.9, -80.6], 10, 'dv', 'ww', '#efeee8', '#6d757b', '#c9ceca'],
+  ];
+  for (const [[ax, az, bx, bz], d, dn, up, c, dark, porch] of rows) {
+    const t = Frame.wall(ax, az, bx, bz, 0), L = long([ax, az], [bx, bz]), P = (x: number): P2 => { const p = t.at(x, 0, -d); return [p[0], p[2]]; }, l = P(L), r = P(0);
+    const f0 = wall(l, r), w = L, y = Math.max(low(f0, 0.6), low(f0, w / 2), low(f0, w - 0.6)) + 0.22, f = wall(l, r, y), m = b.chunks.at(...l), o = { trim: '#f4f2ea', door: '#5d4a44', dark, sill: '#f4f2ea' };
+    bays(m, f, 0.2, w - 0.2, 0, dn, { ...o, lift: (x) => (dn[Math.min(dn.length - 1, Math.floor((x / w) * dn.length))] === 'g' ? -0.18 : 0) }); bays(m, f, 0.2, w - 0.2, 2.62, up, { ...o, up: true, high: 1.5 });
+    m.box(f, 0.02, 2.52, 0, w - 0.02, 2.68, 0.115, mixHex(c, '#8f8b84', 0.2), M.PLAIN, 'b');
+    const at = dn.indexOf('d'), x = 0.2 + ((w - 0.4) * (at + 0.5)) / dn.length; m.box(f, x - 0.95, 2.5, 0.115, x + 0.95, 2.64, 1.15, porch, M.PLAIN, 'b'); m.box(f, x - 0.8, -0.8, 0, x + 0.8, -0.02, 0.95, '#cfc8b8', M.STONE, 'bd');
+    yield;
+  }
 }
 
 /** The yard behind 139 Darling Street: a rusty iron barn, stacks of logs, and a lean-to on posts. */
@@ -139,7 +159,7 @@ function yard(b: Brush) {
 
 function* build(b: Brush) {
   const { chunks, leaves, rand } = b;
-  yield* row(b); twelve(b); yield; eight(b); yield; yield* trio(b); salmon(b); yield; yard(b); yield;
+  yield* row(b); twelve(b); yield; eight(b); yield; yield* trio(b); salmon(b); yield; yard(b); yield; yield* hart(b);
   // 10 Cooper Street: its pergola on the street, and what grows on it
   const m = chunks.at(209, -98), y = ground(208, -98);
   for (const x of [207.6, 210.8]) for (const z of [-96.2, -98.4, -100.8]) m.rod([x, y - 0.5, z], [x, y + 2.6, z], 0.06, 0.06, '#5c6166', 4);
@@ -155,7 +175,7 @@ function* build(b: Brush) {
   yield;
   // The verge below them: hedges, an electricity box, bins
   hedge(b, 223.6, -98.4, 222.9, -91.6, 2.3, ['#8a9552', '#a3a75e', '#6f8248']); hedge(b, 222.6, -106.4, 219.6, -106.8, 1, ['#9cb35f', '#b3c46f', '#7f9c50']); hedge(b, 224.4, -114, 223.2, -108.4, 1.6, ['#86a05c', '#9fb46a', '#6d8a50']);
-  const e = chunks.at(223, -90), h = ground(222.8, -90); e.box(new Frame(222.7, h, -90.9, 0.1, 0.995), 0, 0, -0.6, 2, 1.5, 0.6, '#7f9d84', M.PLAIN, 'd'); for (const x of [0.62, 1.3]) e.box(new Frame(222.7, h, -90.9, -0.1, 0.995), x, 0.1, 0.55, x + 0.04, 1.4, 0.68, '#5f7a66', M.PLAIN, 'btd');
+  const e = chunks.at(223, -90), h = ground(222.8, -90); e.box(new Frame(222.7, h, -90.9, 0.1, 0.995), 0, 0, -0.6, 2, 1.5, 0.6, '#7f9d84', M.PLAIN, 'd'); for (const x of [0.62, 1.3]) e.box(new Frame(222.7, h, -90.9, -0.1, 0.995), x, 0.1, 0.55, x + 0.04, 1.4, 0.68, '#5f7a66', M.PLAIN, 'btd'); block(b, 222.8, -89.9, 0.65, 1.05, 1.5);
   wheelieBin(chunks.at(225, -104), 224, -104.4, '#a8443e', Math.PI / 2 + 0.1); wheelieBin(chunks.at(225, -104), 224.1, -105.1, '#c9a53e', Math.PI / 2 + 0.1);
   // Gates and a bluestone wall where the street ends at the boatyard
   const G = chunks.at(228, -150), stone = '#8d9294', P = (x: number, z: number): V3 => [x, ground(x, z), z];
@@ -194,12 +214,12 @@ export const COOPER: Part = {
     { ...plain, f: [188.4, -81.9, 188.6, -88.6], d: 7, s: 2, roof: 'flat', rk: 'flat', rc: '#dfe1dd', wc: '#e4e3dc', solar: true }, { ...plain, f: [187.4, -75.3, 187.6, -81.6], d: 7.4, s: 2, roof: 'flat', rk: 'flat', rc: '#e2e3df', wc: '#e4e3dc' }, { ...plain, f: [186.8, -69.4, 186.9, -75], d: 7, s: 2, roof: 'flat', rk: 'flat', rc: '#dfe1dd', wc: '#e4e3dc' },
     // East side, behind the verge
     { ...plain, f: [229.2, -141, 228.6, -136.2], d: 7.4, s: 1, eave: 2.6, roof: 'gable', rk: 'tile', rc: '#a8735c', wall: 'brick', wc: '#cf9a80', dark: '#d9c9b4', at: '14 Hart Street', dn: 'g' },
-    { ...plain, f: [228.8, -131, 228.2, -123.4], d: 5.4, s: 1, eave: 2.9, roof: 'skillion', rc: '#a9b0b2', wc: '#d4d6d2', dark: '#a9adac', dn: 'gd' }, { f: [236.6, -134.2, 236, -124.8], d: 15, s: 2, roof: 'flat', rc: '#e9eae6', rk: 'flat', wall: 'render', wc: '#eceae3', trim: '#c4c9c9', door: DARK, at: '12 Hart Street', solar: true, modern: true },
-    { f: [229.8, -123, 229.4, -115.6], d: 17.4, s: 2, roof: 'gableF', rc: '#e2e5e4', rk: 'iron', wall: 'render', wc: '#e6e7e2', trim: '#c4c9c9', door: DARK, dark: DARK, at: '10 Hart Street', deck: { d: 1.4, c: '#8d9598' }, dn: 'ff', up: 'fv' },
-    { ...plain, f: [227.2, -114.8, 226.8, -107.6], d: 6, s: 1, eave: 2.8, roof: 'skillion', rc: '#a9b0b2', wc: '#d9d6cc', dark: '#b4ab9c', dn: 'g.' }, { f: [234.6, -115.4, 234.2, -106.8], d: 13, s: 2, roof: 'gable', rc: '#9ba7ad', rk: 'iron', wall: 'render', wc: '#dfe0db', trim: '#f0eee6', door: DARK, dark: DARK, at: '8 Hart Street', dn: 'vd', up: 'ww' },
-    { ...plain, f: [225, -103.4, 224.7, -98.8], d: 6.6, s: 1, eave: 2.6, roof: 'hip', rk: 'tile', rc: '#b06a50', wall: 'brick', wc: '#a87862', dark: '#8a6a55', dn: 'g' }, { f: [235, -105.4, 234.7, -99], d: 11.4, s: 2, roof: 'gableF', rc: '#e4e6e4', rk: 'iron', wall: 'render', wc: '#eceae3', trim: '#c4c9c9', door: DARK, dark: DARK, at: '6 Hart Street', dn: 'vd', up: 'vw' },
-    { ...plain, f: [232.8, -97.9, 232.5, -88.7], d: 13, s: 2, eave: 5.6, roof: 'gableF', rc: '#e6e8e6', wc: '#efeee8', at: '4 Hart Street', blank: true }, { ...plain, f: [232.2, -87.8, 231.9, -80.6], d: 10, s: 2, eave: 5.6, roof: 'gableF', rc: '#e6e8e6', wc: '#efeee8', at: '2 Hart Street', blank: true },
-    { f: [235, -79, 235, -68.4], d: 7.6, s: 2, eave: 5.4, roof: 'hip', rc: '#a9b1b4', rk: 'iron', wall: 'render', wc: '#e6dcc4', trim: '#f4f0e4', door: '#6d5a4c', dark: '#eae6da', gab: [{ at: 0.6, w: 4.2, out: 1.4 }, { at: 6.2, w: 3.4, out: 0.9 }], dn: 'fdf', up: 'f.f' },
+    { ...plain, f: [228.8, -131, 228.2, -123.4], d: 5.4, s: 1, eave: 2.9, roof: 'skillion', rc: '#a9b0b2', wc: '#d4d6d2', dark: '#a9adac', dn: 'gd' }, { f: [236.6, -134.2, 236, -124.8], d: 15, s: 2, roof: 'flat', rc: '#e9eae6', rk: 'flat', wall: 'render', wc: '#eceae3', trim: '#c4c9c9', door: DARK, at: '12 Hart Street', blank: true, solar: true, modern: true },
+    { f: [229.8, -123, 229.4, -115.6], d: 17.4, s: 2, roof: 'gableF', rc: '#e2e5e4', rk: 'iron', wall: 'render', wc: '#e6e7e2', trim: '#c4c9c9', door: DARK, dark: DARK, at: '10 Hart Street', blank: true, deck: { d: 1.4, c: '#8d9598' }, dn: 'ff', up: 'fv' },
+    { ...plain, f: [227.2, -114.8, 226.8, -107.6], d: 6, s: 1, eave: 2.8, roof: 'skillion', rc: '#a9b0b2', wc: '#d9d6cc', dark: '#b4ab9c', dn: 'g.' }, { f: [234.6, -115.4, 234.2, -106.8], d: 13, s: 2, roof: 'gable', rc: '#9ba7ad', rk: 'iron', wall: 'render', wc: '#dfe0db', trim: '#f0eee6', door: DARK, dark: DARK, at: '8 Hart Street', blank: true, dn: 'vd', up: 'ww' },
+    { ...plain, f: [225, -103.4, 224.7, -98.8], d: 6.6, s: 1, eave: 2.6, roof: 'hip', rk: 'tile', rc: '#b06a50', wall: 'brick', wc: '#a87862', dark: '#8a6a55', dn: 'g' }, { f: [235, -105.4, 234.7, -99], d: 11.4, s: 2, roof: 'gableF', rc: '#e4e6e4', rk: 'iron', wall: 'render', wc: '#eceae3', trim: '#c4c9c9', door: DARK, dark: DARK, at: '6 Hart Street', blank: true, dn: 'vd', up: 'vw' },
+    { ...plain, f: [232.8, -97.9, 232.5, -88.7], d: 13, s: 2, eave: 5.6, roof: 'gableF', rc: '#e6e8e6', wc: '#efeee8', at: '4 Hart Street', blank: true, dn: '..' }, { ...plain, f: [232.2, -87.8, 231.9, -80.6], d: 10, s: 2, eave: 5.6, roof: 'gableF', rc: '#e6e8e6', wc: '#efeee8', at: '2 Hart Street', blank: true, dn: '..' },
+    { f: [235, -79, 235, -68.4], d: 7.6, s: 2, eave: 5.4, roof: 'hip', rc: '#a9b1b4', rk: 'iron', wall: 'render', wc: '#e6dcc4', trim: '#f4f0e4', door: '#6d5a4c', dark: '#eae6da', gab: [{ at: 0.6, w: 4.2, out: 1.4 }, { at: 6.6, w: 3.7, out: 0.9 }], dn: 'fdf', up: 'f.f' },
   ],
   blocks: [
     { p: [[241.2, -184.8], [255.6, -183.2], [255.2, -177], [245.8, -177.2], [246, -174.4], [255, -171.8], [254.2, -158.2], [252, -158.6], [251.4, -154.8], [244.8, -155.4], [244.4, -151.8], [238.2, -152.6]], h: 4.8, wall: 'render', rc: '#eceeec', wc: '#dfe0db', trim: '#c4c9c9', storeys: 1, at: '7 Cooper Street' },

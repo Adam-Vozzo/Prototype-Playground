@@ -1,9 +1,10 @@
 import { arched, balcony, bays, hipOver, plate, prism, railing, sash, voussoirs } from '../kit';
 import { ground } from '../land';
 import { Frame, mixHex, type Mesher, type V3 } from '../mesher';
-import { balustrade, cover, front, panes, urn } from '../parade';
+import { balustrade, cover, front, panes, urn, type Fit } from '../parade';
 import { cafeTable, pot, spill } from '../props';
-import type { Brush, P2, Part } from '../section';
+import type { Brush, Deck, P2, Part } from '../section';
+import { way } from './north-kit';
 import { M } from '../shaders';
 
 const LEAF = ['#7f9c5c', '#93ab62', '#6c8a55'];
@@ -16,6 +17,9 @@ const lid = (m: Mesher, f: Frame, plan: P2[], y: number, c: string, kind: number
 
 // ── 332: the Institute Arcade ───────────────────────────────────────────────
 const A332: P2 = [-598.6, -175.6], E332: P2 = [-619.5, -180.2];
+/** Its way in: the true height of the doorstep, and the slope under the five steps to it, which keeps just below them. */
+const DOOR = 15.69, U332 = way(A332, E332), step = (t: number, z: number): P2 => [A332[0] + U332[0] * t - U332[1] * z, A332[1] + U332[1] * t + U332[0] * z];
+const STEPS: Deck = { level: 1, p: [step(8.1, 1.65), step(8.1, 0), step(11.9, 0), step(11.9, 1.65)], line: [[...step(10, 1.65), DOOR - 0.88], [...step(10, 0.53), DOOR - 0.22], [...step(10, 0.36), DOOR - 0.02]] };
 const BODY = '#ece2c9', PALE = '#f8f1df', SHADE = '#ddcfb0', WINE = '#8c4a4a', GREEN = '#4d6a58';
 /** All swags, pilasters and pediments, with a lane of shops through the middle. */
 function* arcade(b: Brush) {
@@ -30,7 +34,7 @@ function* arcade(b: Brush) {
   yield;
   // Along the front: a pavilion, two bays, the entrance, two wider bays, a pavilion.
   const cut = [0, 3.6, 8, 12, 17.2, W], out = [0.16, 0, 0.22, 0, 0.16];
-  const strip = (x0: number, x1: number, y0: number, y1: number, z: number, c: string, kind: number = M.PLAIN) => m.box(f, x0, y0, 0, x1, y1, z, c, kind, 'b');
+  const strip = (x0: number, x1: number, y0: number, y1: number, z: number, c: string, kind: number = M.PLAIN) => m.box(f, x0, y0, 0, x1, y1, z, c, kind, y0 < 0 ? 'bd' : 'b');
   for (const i of [0, 2, 4]) strip(cut[i], cut[i + 1], -1.5, 10, out[i], BODY, M.RENDER);
   for (let i = 0; i < 5; i++) {
     const [x0, x1, o] = [cut[i], cut[i + 1], out[i]], e = i % 2 ? 0 : 0.05;
@@ -42,8 +46,8 @@ function* arcade(b: Brush) {
   yield;
   // Banded piers at every change of plane, with a diamond on each at the spring of the arches.
   const pier = (x: number, o: number) => {
-    for (let y = 0.92, k = 0; y < 4.85; y += 0.42, k++) m.box(f, x - (k % 2 ? 0.27 : 0.34), y, 0, x + (k % 2 ? 0.27 : 0.34), y + 0.37, o + 0.14, k % 2 ? BODY : PALE, M.RENDER, 'b');
-    for (const [y0, y1, w, p] of [[5.6, 5.95, 0.36, 0.2], [5.95, 8.85, 0.27, 0.12], [8.85, 9.35, 0.37, 0.24]]) m.box(f, x - w, y0, 0, x + w, y1, o + p, PALE, M.RENDER, 'b');
+    for (let y = 0.92, k = 0; y < 4.85; y += 0.42, k++) m.box(f, x - (k % 2 ? 0.27 : 0.32), y, 0, x + (k % 2 ? 0.27 : 0.32), y + 0.37, o + 0.14, k % 2 ? BODY : PALE, M.RENDER, 'b');
+    for (const [y0, y1, w, p] of [[5.6, 5.95, 0.325, 0.2], [5.95, 8.85, 0.27, 0.12], [8.85, 9.35, 0.33, 0.24]]) m.box(f, x - w, y0, 0, x + w, y1, o + p, PALE, M.RENDER, 'b');
     m.poly([f.at(x, 3.05, o + 0.17), f.at(x + 0.24, 3.36, o + 0.17), f.at(x, 3.67, o + 0.17), f.at(x - 0.24, 3.36, o + 0.17)], '#c98f5f', M.PLAIN);
     for (const y of [6.4, 7.1, 7.8]) m.box(f, x - 0.13, y, 0, x + 0.13, y + 0.45, o + 0.15, SHADE, M.PLAIN, 'b');
   };
@@ -71,9 +75,9 @@ function* arcade(b: Brush) {
   balustrade(m, f, X - 1.2, X + 1.2, 5.62, 0.75, 0.5, PALE); m.box(f, X - 1.4, 8.75, 0.16, X + 1.4, 8.92, 0.5, PALE, M.PLAIN, 'b'); plate(m, f, [[X - 1.4, 8.92], [X + 1.4, 8.92], [X, 9.45]], 0.16, 0.42, PALE);
   yield;
   // The way in: red doors under a fanlight, dressed stones, and its name bent round the arch.
-  const C = 10, S = 3.05, R = 1.2;
-  arched(m, f, C, 0.62, R * 2, 2.43 + R, 0.24, PALE, { door: '#a03c40', edge: 0.1, bars: 4 });
-  voussoirs(m, f, C, 0.62, R * 2 + 0.16, 2.43 + R + 0.08, 0.3, PALE, 0.22);
+  const C = 10, S = 3.05, R = 1.2, SILL = DOOR - f.oy;
+  arched(m, f, C, SILL, R * 2, S - SILL + R, 0.24, PALE, { door: '#a03c40', edge: 0.1, bars: 4 });
+  voussoirs(m, f, C, SILL, R * 2 + 0.16, S - SILL + R + 0.08, 0.3, PALE, 0.22);
   const band = arc(C, S, R + 0.72, R + 0.72, 24, 156, 14), inner = arc(C, S, R + 0.3, R + 0.3, 24, 156, 14);
   for (let i = 0; i < 14; i++) m.poly([f.at(...inner[i], 0.41), f.at(...band[i], 0.41), f.at(...band[i + 1], 0.41), f.at(...inner[i + 1], 0.41)], '#f3e9d0', M.PLAIN);
   for (let i = 0; i < 14; i++) m.rod(f.at(...band[i], 0.38), f.at(...band[i + 1], 0.38), 0.07, 0.07, PALE, 5);
@@ -83,7 +87,7 @@ function* arcade(b: Brush) {
     const tilt: Frame = Object.create(f, { at: { value: (x: number, y: number, z: number): V3 => f.at(cx + x * u - y * v, cy + x * v + y * u, z) } });
     b.signs.add(tilt, 0, -0.17, 0.425, 0.24, 0.34, ch, '#f3e9d0', '#7d3b3b', true);
   });
-  for (let k = 0; k < 4; k++) m.box(f, C - 1.9 + k * 0.05, -1.5, 0.2, C + 1.9 - k * 0.05, 0.15 + k * 0.155, 1.5 - k * 0.32, mixHex(WINE, '#c08a80', 0.25 + (k % 2) * 0.1), M.RENDER, 'bd');
+  for (let k = 0; k < 5; k++) m.box(f, C - 1.9 + k * 0.05, -1.5, 0.2, C + 1.9 - k * 0.05, SILL - (4 - k) * 0.164, 1.65 - k * 0.28, mixHex(WINE, '#c08a80', 0.25 + (k % 2) * 0.1), M.RENDER, 'bd');
   yield;
   // Over it a round-headed window behind balusters, a pediment on brackets, and a broken one on the skyline.
   arched(m, f, C, 6.5, 1.3, 2.3, 0.24, GREEN, { bars: 2, edge: 0.06 }); voussoirs(m, f, C, 6.5, 1.42, 2.36, 0.3, PALE, 0.2);
@@ -117,8 +121,8 @@ function* atrium(b: Brush) {
   yield;
   // Shops on the ground floor either side of the way in, a gallery at the west end.
   m.box(f, 0, -0.6, 0, W, 3.7, 0.03, '#c9cbc6', M.RENDER, 'bd');
-  for (const [p, q, c, d] of [[0.02, 0.2, '#2f3238', 0.9], [0.22, 0.4, '#3a4048', 0.1], [0.62, 0.78, '#2f3238', 0.9]] as [number, number, string, number][]) front(m, f, p * W, q * W, { c, door: d, stall: '#59636d' });
-  front(m, f, 0.8 * W, 0.93 * W, { c: '#a9473f', door: -1, stall: '#a9473f' }); bays(m, f, 0.93 * W, W - 0.05, 0, 'd', { trim: '#a9473f', door: '#c04a42' });
+  for (const [p, q, c, door, fit] of [[0.02, 0.2, '#2f3238', 0.9, 'clothes'], [0.22, 0.4, '#3a4048', 0.1, 'glasses'], [0.62, 0.78, '#2f3238', 0.9, 'homewares']] as [number, number, string, number, Fit][]) front(m, f, p * W, q * W, { c, door, fit, stall: '#59636d' });
+  front(m, f, 0.8 * W, 0.93 * W, { c: '#a9473f', door: -1, fit: 'homewares', stall: '#a9473f' }); bays(m, f, 0.93 * W, W - 0.05, 0, 'd', { trim: '#a9473f', door: '#c04a42' });
   arched(m, f, mid + 0.2, 0.02, 2.3, 3.1, 0.05, '#eceade', { edge: 0.14, bars: 4, kind: M.SHOP }); b.signs.add(f, mid + 0.2, 3.2, 0.12, 3.8, 0.34, 'THE ATRIUM  Business Centre', '#4f5b69', '#f1ede2');
   bays(m, f, 0.4, W - 0.4, 4.15, 'ffwffwff', { trim: '#eceade', door: '#4f5b69', dark: '#4f5b69', up: true });
   yield;
@@ -146,38 +150,30 @@ function* atrium(b: Brush) {
   for (const x of [3.2, 15]) { const p = f.at(x, 0, 1.5); cafeTable(m, p[0], p[2], { top: '#4c5058', chairs: [0.4, 3.5], tone: '#4c5058' }); b.discs.push([p[0], p[2], 0.55]); }
 }
 
-// ── 342–344: a pair of terraces behind a garden ─────────────────────────────
+// ── 344: a terrace behind a garden ──────────────────────────────────────────
+const YARD = 18.62, A344: P2 = [-658.9, -189], E344: P2 = [-668.2, -191.1];
 /** Pickets on a sandstone wall, steps up through it, and a frangipani leaning over. */
 function* garden(b: Brush) {
-  const [f, W] = facing([-649.2, -186.85], [-668, -191.05]), m = b.chunks.at(-658, -188), T = 1.2, S0 = 13, S1 = 14.5, WHITE = '#f1efe6';
-  for (const [x0, x1, bars] of [[0, 5.4, 1], [5.4, S0, 0], [S1, W, 0]]) {
-    const n = Math.ceil((x1 - x0) / 2.4); // the wall steps along with the footpath
-    for (let k = 0; k < n; k++) { const a = x0 + ((x1 - x0) * k) / n, e = x0 + ((x1 - x0) * (k + 1)) / n; m.box(f, a, -1.4, -0.42, e, T, 0, k % 2 ? '#d3b98f' : '#cdb084', M.STONE, 'd'); m.box(f, a - 0.02, T, -0.46, e + 0.02, T + 0.1, 0.05, '#dcc7a2', M.RENDER); }
-    const y = T + 0.1, h = bars ? 1.25 : 0.95;
-    railing(m, f.at(x0 + 0.08, y, -0.2), f.at(x1 - 0.08, y, -0.2), h, bars ? '#3a3c42' : WHITE, bars ? M.BARS : M.PICKET);
-    for (let x = x0 + 0.08; x <= x1; x += (x1 - x0 - 0.16) / Math.max(1, Math.round((x1 - x0) / 2.4))) m.box(f, x - 0.06, y, -0.26, x + 0.06, y + h + 0.14, -0.14, bars ? '#3a3c42' : WHITE, M.PLAIN, 'd');
-    const p = f.at(x0, 0, -0.2), q = f.at(x1, 0, -0.2); b.segs.push([p[0], p[2], q[0], q[2]]);
+  const f = Frame.wall(...A344, ...E344, YARD), W = Math.hypot(E344[0] - A344[0], E344[1] - A344[1]), m = b.chunks.at(-664, -188), S0 = 3, S1 = 4.5, WHITE = '#f1efe6';
+  for (const [x0, x1] of [[0.12, S0 - 0.24], [S1 + 0.24, W]]) {
+    m.box(f, x0, -1.7, -0.42, x1, 0, 0, '#d0b58a', M.STONE, 'd'); m.box(f, x0 - 0.02, 0, -0.46, x1 + 0.02, 0.1, 0.05, '#dcc7a2', M.RENDER);
+    railing(m, f.at(x0 + 0.08, 0.1, -0.2), f.at(x1 - 0.08, 0.1, -0.2), 0.95, WHITE, M.PICKET);
+    for (let x = x0 + 0.08; x <= x1; x += (x1 - x0 - 0.16) / Math.max(1, Math.round((x1 - x0) / 2.4))) m.box(f, x - 0.06, 0.1, -0.26, x + 0.06, 1.19, -0.14, WHITE, M.PLAIN, 'd');
+    solid(b, f, [[x0, 0], [x1, 0], [x1, -0.42], [x0, -0.42]], 0.1);
   }
   yield;
-  for (let k = 0; k < 7; k++) m.box(f, S0, -1.4, -2.6, S1, 0.02 + k * 0.19, -k * 0.34, k % 2 ? '#d8c39c' : '#cbb287', M.RENDER, 'bd');
-  for (const x of [S0, S1]) { m.box(f, x - 0.2, -1.2, -0.5, x + 0.2, T + 1.2, 0.05, '#d3b98f', M.STONE, 'd'); m.box(f, x - 0.27, T + 1.2, -0.57, x + 0.27, T + 1.34, 0.12, '#e3d2b2', M.RENDER); }
-  { const p = f.at(S0, 0, -0.6), q = f.at(S1, 0, -0.6); b.segs.push([p[0], p[2], q[0], q[2]]); }
+  for (let k = 0; k < 6; k++) m.box(f, S0, -1.7, -2.1, S1, 0.02 - (5 - k) * 0.17, -k * 0.34, k % 2 ? '#d8c39c' : '#cbb287', M.RENDER, 'bdlr');
+  for (const x of [S0, S1]) { const o = x === S0 ? -0.24 : 0.24; m.box(f, Math.min(x, x + o), -1.7, -2.1, Math.max(x, x + o), 0.02, -0.5, '#cdb184', M.STONE, 'd'); m.box(f, x + o / 2 - 0.22, -1.7, -0.52, x + o / 2 + 0.22, 1.2, 0.07, '#d3b98f', M.STONE, 'd'); m.box(f, x + o / 2 - 0.29, 1.2, -0.59, x + o / 2 + 0.29, 1.34, 0.14, '#e3d2b2', M.RENDER); }
+  railing(m, f.at(S0, -0.32, -0.76), f.at(S1, -0.32, -0.76), 1.1, WHITE, M.PICKET); { const p = f.at(S0, 0, -0.6), q = f.at(S1, 0, -0.6); b.segs.push([p[0], p[2], q[0], q[2]]); }
   yield;
-  // Frangipanis: bare grey elbows, a mop of leaves, white flowers with yellow hearts.
-  for (const [x, z, s] of [[8.6, -1.6, 1], [17.4, -1.5, 0.72]]) {
-    const p = f.at(x, 0, z), y = Math.max(ground(p[0], p[2]), f.oy + T - 0.2);
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.047 + 0.3, r = (0.7 + (i % 3) * 0.25) * s, j: V3 = [p[0] + Math.cos(a) * r * 0.6, y + 1.35 * s, p[2] + Math.sin(a) * r * 0.6], k: V3 = [p[0] + Math.cos(a) * r * 1.5, y + (2.3 + (i % 2) * 0.5) * s, p[2] + Math.sin(a) * r * 1.5];
-      m.rod([p[0], y - 0.4, p[2]], j, 0.12 * s, 0.08 * s, '#a59c90', 5); m.rod(j, k, 0.08 * s, 0.05 * s, '#ada498', 5);
-      b.leaves.clump([k[0], k[1] + 0.35 * s, k[2]], [0.95 * s, 0.5 * s, 0.95 * s], 26, 0.42, [[126, 160, 88], [148, 176, 96], [104, 142, 78]], b.rand, 0.7);
-      b.leaves.clump([k[0], k[1] + 0.62 * s, k[2]], [0.85 * s, 0.32 * s, 0.85 * s], 9, 0.2, [[250, 244, 224], [246, 226, 150]], b.rand, 0.7);
-    }
-    yield;
+  // Bare grey elbows, a mop of leaves, white flowers with yellow hearts.
+  const s = 0.72, p = f.at(7.4, 0, -1.5), y = YARD;
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.047 + 0.3, r = (0.7 + (i % 3) * 0.25) * s, j: V3 = [p[0] + Math.cos(a) * r * 0.6, y + 1.35 * s, p[2] + Math.sin(a) * r * 0.6], k: V3 = [p[0] + Math.cos(a) * r * 1.5, y + (2.3 + (i % 2) * 0.5) * s, p[2] + Math.sin(a) * r * 1.5];
+    m.rod([p[0], y - 0.4, p[2]], j, 0.12 * s, 0.08 * s, '#a59c90', 5); m.rod(j, k, 0.08 * s, 0.05 * s, '#ada498', 5);
+    b.leaves.clump([k[0], k[1] + 0.35 * s, k[2]], [0.95 * s, 0.5 * s, 0.95 * s], 26, 0.42, [[126, 160, 88], [148, 176, 96], [104, 142, 78]], b.rand, 0.7);
+    b.leaves.clump([k[0], k[1] + 0.62 * s, k[2]], [0.85 * s, 0.32 * s, 0.85 * s], 9, 0.2, [[250, 244, 224], [246, 226, 150]], b.rand, 0.7);
   }
-  // Tables under one white umbrella at the gallery end.
-  const p = f.at(2.6, 0, -2.6), y = ground(p[0], p[2]), R = 1.5, at = (j: number, r: number, h: number): V3 => [p[0] + Math.cos(j * 0.785) * r, y + h, p[2] + Math.sin(j * 0.785) * r];
-  m.rod([p[0], y, p[2]], [p[0], y + 3.3, p[2]], 0.035, 0.03, '#8d8a84', 6); for (let k = 0; k < 8; k++) { m.poly([at(k + 1, R, 2.75), at(k, R, 2.75), at(0, 0, 3.35)], k % 2 ? '#f1eee6' : '#e8e4da', M.PLAIN); m.poly([at(k, R, 2.75), at(k + 1, R, 2.75), at(0, 0, 3.3)], '#d2cec3', M.PLAIN); }
-  b.signs.add(f, 1.4, 1.42, 0.02, 1.7, 0.7, 'PUNCH', '#8d3f63', '#f5e6ea');
 }
 
 // ── 366: the corner of Montague Street ──────────────────────────────────────
@@ -215,6 +211,7 @@ function* hotel(b: Brush) {
 }
 
 export const ARCADE: Part = {
+  decks: [STEPS, { level: 1, p: [[-658.8, -188.6], [-668.1, -190.7], [-669.8, -183.4], [-660.6, -181.4]], line: [[...A344, YARD], [...E344, YARD]] }],
   marks: [{ x: -609, z: -177.9, at: 'The Institute Arcade' }, { x: -639, z: -184.6, at: '338–340 Darling Street' }, { x: -722.8, z: -203.3, at: '366 Darling Street' }],
   plans: [
     { p: [A332, E332, [-623.4, -162.6], [-602.5, -158]], c: '#c0c5c4' },

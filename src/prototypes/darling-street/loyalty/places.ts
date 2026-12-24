@@ -4,5 +4,6 @@ import type { Place } from '../town';
 export const PLACES: Place[] = [
   { name: 'Loyalty Square', note: 'A monument, a fig and a wall of vines', x: -422.8, z: -96.5, look: [-436, -86.4] },
   { name: 'Unity Hall Hotel', note: 'The pub on the point at Beattie Street', x: -454.4, z: -95.2, look: [-468, -88.6] },
-  { name: 'The Gables', note: 'Shaped fronts, lace and an old bank', x: -390, z: -95.1, look: [-388, -77] },
+  { name: 'Balmain Village Arcade', note: 'Little shops under a barrel of glass', x: -416.2, z: -101, look: [-409.6, -115.9] },
+  { name: 'The Gables', note: 'Shaped fronts, lace and an old bank', x: -389.7, z: -92.4, look: [-388, -77] },
 ];

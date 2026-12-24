@@ -1,6 +1,7 @@
 import { ground } from '../land';
 import { arched, bays, chimney, gable, glass, hip, lean, plate, railing, sash, turn, voussoirs, type RoofSpec } from '../kit';
 import { Frame, hex, mixHex, type Mesher, type V3 } from '../mesher';
+import { front } from '../parade';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
 
@@ -57,7 +58,7 @@ function hotel({ chunks, signs, solids, leaves, rand }: Brush) {
     m.box(f, -0.16, CORNICE - 0.06, -0.3, w + 0.16, CORNICE + 0.12, 0.42, white, M.PLAIN);
     m.box(f, -0.18, CORNICE + 0.12, -0.3, w + 0.18, CORNICE + 0.22, 0.48, MAROON, M.PLAIN);
     m.box(f, -0.04, CORNICE + 0.2, -0.26, w + 0.04, TOP, 0.04, white, M.RENDER, 'd');
-    m.box(f, -0.1, TOP, -0.32, w + 0.1, TOP + 0.13, 0.12, MAROON, M.PLAIN);
+    m.box(f, -0.1, TOP, -0.36, w + 0.1, TOP + 0.13, 0.14, MAROON, M.PLAIN);
   }
   // The crests: a square shoulder, an arch in maroon, three teeth under it.
   const crown = (f: Frame, x: number, w: number, tall: number, name: boolean) => {
@@ -133,7 +134,7 @@ function hotel({ chunks, signs, solids, leaves, rand }: Brush) {
 
   // The terrace on the Darling Street side: a rendered wall, and a barrier of maroon lace.
   const T0: P2 = [-125.7, -11.2], T1: P2 = [-135.4, -11.2], lipF = wall(T0, T1, y), tw = 9.7, foot = Math.min(ground(-126, -11.6), ground(-135, -11.6)) - y - 0.4;
-  m.box(lipF, 0, foot, -3.2, tw, 0.02, 0, '#cbc9c4', M.RENDER, 'btd'); m.box(lipF, 0, -0.05, -3.2, tw, 0.03, 0, '#9d6a54', M.TILE, 'fbd');
+  m.box(lipF, 0, foot, -3.2, tw, 0.02, 0, '#cbc9c4', M.RENDER, 'btd'); m.box(lipF, 0, 0.02, -3.2, tw, 0.03, 0, '#9d6a54', M.TILE, 'fbd');
   m.box(lipF, -0.02, 0, -0.16, tw + 0.02, 0.14, 0.03, '#dad8d2', M.RENDER, 'd');
   m.box(lipF, tw - 0.35, foot, -0.7, tw + 0.04, 0.45, 0.04, '#d6d3cc', M.RENDER, 'd');
   const n = 7;
@@ -257,7 +258,7 @@ function store({ chunks, solids }: Brush) {
   for (const [a, b] of [[1, 3.7], [6.5, 8.9]]) { m.box(f, a, 0.02, 0, b, 0.6, 0.1, '#cdb99f', M.STONE, 'b'); m.box(f, a, 0.55, 0.03, b, 0.68, 0.14, dark, M.PLAIN, 'b'); const c = (a + b) / 2; for (const [p, q] of [[a + 0.05, c - 0.04], [c + 0.04, b - 0.05]]) { glass(m, f, p, 0.7, q, 1.95, 0.06, M.SHOP); glass(m, f, p, 2.03, q, 2.92, 0.06); } }
   for (const x of [3.95, 6.25]) m.rod(f.at(x, 0.02, 0.16), f.at(x, 2.95, 0.16), 0.1, 0.09, '#dcc88f', 8);
   for (const e of [0, 1]) { m.box(f, 4.3 + e * 0.6, 0.02, 0.02, 4.86 + e * 0.6, 2.3, 0.07, '#4f5a63', M.PLAIN, 'b'); glass(m, f, 4.38 + e * 0.6, 1.05, 4.78 + e * 0.6, 2.15, 0.08); }
-  m.box(f, 3.8, -1.4, 0, 6.4, 0.02, 0.3, '#a8655c', M.RENDER, 'bd'); m.box(f, 3.6, -1.4, 0, 6.6, -0.16, 0.62, '#cdb99f', M.STONE, 'bd'); m.box(f, 3.4, -1.4, 0, 6.8, -0.34, 0.94, '#cdb99f', M.STONE, 'bd');
+  m.box(f, 3.8, -1.4, 0, 6.4, 0.04, 0.3, '#a8655c', M.RENDER, 'bd'); m.box(f, 3.6, -1.4, 0, 6.6, -0.16, 0.62, '#cdb99f', M.STONE, 'bd'); m.box(f, 3.4, -1.4, 0, 6.8, -0.34, 0.94, '#cdb99f', M.STONE, 'bd');
 
   // The white bay with the arched passage, and the iron gates that close the gap to 238.
   const w0: P2 = [-161, -7.75], w1: P2 = [-163.4, -7.75], g = wall(w0, w1, y), k = chunks.at(-162, -2);
@@ -271,8 +272,8 @@ function store({ chunks, solids }: Brush) {
   // The awning, purple-brown, right across both.
   const n = 8, wide = 12.4, d = 3.1, ay = 3.62;
   lean(m, f, -0.35, wide, ay + 0.28, d, 0.16, '#a9a3a6', '#7a5a68');
-  m.box(f, -0.38, ay - 0.05, d - 0.05, wide + 0.02, ay + 0.3, d + 0.06, '#8a6877', M.PLAIN); m.box(f, -0.4, ay + 0.3, d - 0.12, wide + 0.04, ay + 0.36, d + 0.1, '#d9cfd4', M.PLAIN);
-  m.box(f, -0.4, ay - 0.02, 0, -0.32, ay + 0.3, d, '#8a6877', M.PLAIN); m.box(f, wide - 0.05, ay - 0.02, 0.1, wide + 0.03, ay + 0.3, d, '#8a6877', M.PLAIN);
+  m.box(f, -0.38, ay - 0.05, d - 0.07, wide + 0.02, ay + 0.3, d + 0.07, '#8a6877', M.PLAIN); m.box(f, -0.4, ay + 0.3, d - 0.12, wide + 0.04, ay + 0.36, d + 0.1, '#d9cfd4', M.PLAIN);
+  m.box(f, -0.4, ay - 0.02, 0, -0.32, ay + 0.3, d - 0.07, '#8a6877', M.PLAIN); m.box(f, wide - 0.05, ay - 0.02, 0.1, wide + 0.03, ay + 0.3, d, '#8a6877', M.PLAIN);
   for (let i = 0; i <= n; i++) {
     const x = 0.1 + ((wide - 0.6) * i) / n;
     m.rod(f.at(x, ay - 0.1, 0.05), f.at(x, ay, d - 0.05), 0.035, 0.035, '#4e3d42', 4); m.rod(f.at(x, ay - 0.45, 0.05), f.at(x, ay - 0.02, d * 0.75), 0.03, 0.03, '#4e3d42', 4);
@@ -287,7 +288,7 @@ function bank({ chunks, solids, leaves, rand }: Brush) {
   const y = Math.max(ground(-168, -8.6), ground(-176, -8.6)) + 0.05, f = wall(A, B, y), cream = '#e6dcc6', white = '#efebdf', TOP = 6.95;
   shell(m, [A, B, C, D], y, TOP, '#dac5ab', M.STONE); lid(m, [A, B, C, D], y + TOP + 0.2, '#cfc6b6');
   m.box(f, 0, -2, 0, W, 3.45, 0.05, cream, M.RENDER, 'b');
-  for (let q = 0.45; q < 3.2; q += 0.42) m.box(f, 0, q, 0.045, W, q + 0.035, 0.055, '#c6b99f', M.PLAIN, 'btd');
+  for (let q = 0.45; q < 3.2; q += 0.42) m.box(f, 0, q, 0.045, W, q + 0.035, 0.065, '#c6b99f', M.PLAIN, 'btd');
   const n = 6, bay = W / n;
   for (let k = 0; k < n; k++) { const x = bay * (k + 0.5); arched(m, f, x, k === 1 ? 0.02 : 0.45, 0.98, k === 1 ? 2.75 : 2.32, 0.05, '#f0eadb', { bars: 2, edge: 0.08 }); voussoirs(m, f, x, 0.3, 1.14, 2.55, 0.125, '#f3ecdc', 0.2); }
   m.box(f, -0.06, 3.42, 0, W + 0.06, 3.66, 0.2, '#efe6d2', M.PLAIN, 'b');
@@ -331,17 +332,17 @@ function deco({ chunks, solids }: Brush) {
 }
 
 // ── 242: the blue corner ────────────────────────────────────────────────────
-function corner242({ chunks, solids, segs }: Brush) {
+function corner242(brush: Brush) {
+  const { chunks, solids, segs } = brush;
   const m = chunks.at(-192, -3), y = ground(-196, -8) + 0.06, blue = '#6f859c', deep = '#2f3338', white = '#eceeee';
   const A: P2 = [-184.4, -7.3], B: P2 = [-196, -6.8], C: P2 = [-199.3, -3.6], D: P2 = [-199.3, 0.3], E: P2 = [-184.4, 0.3];
   const f = wall(A, B, y), nose = wall(B, C, y), side = wall(C, D, y), W = long(A, B), N = long(B, C), S = 3.9, BLUE = 9.9, TOP = 12.4;
   shell(m, [A, B, C, D, E], y, BLUE, blue, M.RENDER);
   // Shops: charcoal below a thin steel canopy.
   for (const [g, w] of [[f, W], [nose, N], [side, S]] as const) m.box(g, 0, -3, 0, w, 3.35, 0.03, deep, M.RENDER, 'b');
-  const pane = (g: Frame, x0: number, x1: number, c: string, lo = 0.55, hi = 2.55) => { m.box(g, x0 - 0.06, lo - 0.08, 0.03, x1 + 0.06, hi + 0.08, 0.07, c, M.PLAIN, 'b'); const n = Math.max(1, Math.round((x1 - x0) / 1.3)); for (let k = 0; k < n; k++) glass(m, g, x0 + ((x1 - x0) * k) / n + 0.03, lo, x0 + ((x1 - x0) * (k + 1)) / n - 0.03, hi, 0.085, M.SHOP); };
-  const doorway = (g: Frame, x: number, c: string) => { m.box(g, x - 0.55, -0.1, 0.03, x + 0.55, 2.6, 0.07, c, M.PLAIN, 'bd'); glass(m, g, x - 0.42, 0.15, x + 0.42, 2.1, 0.085, M.SHOP); glass(m, g, x - 0.42, 2.18, x + 0.42, 2.5, 0.085); };
-  pane(f, 0.5, 2.2, white, 0.4, 2.5); doorway(f, 2.95, white); pane(f, 4.7, 6.7, '#4a4f55'); doorway(f, 7.5, '#4a4f55'); pane(f, 9.4, 11.4, '#8a3350', 0.6);
-  pane(nose, 0.2, 3, '#4a4f55', 0.6); doorway(nose, 3.85, '#4a4f55');
+  const over: [number, number] = [3.3, 1.5];
+  front(m, f, 0.4, 3.5, { c: white, door: 0.9, top: 2.6, fit: 'homewares', tiles: ['#e4e6e2', '#6f859c'] }, 0, brush, { over }); front(m, f, 4.6, 8.1, { c: '#5d646b', door: 0.9, top: 2.6, fit: 'hair', form: 'recess' }, 0, brush, { over });
+  front(m, f, 9.3, 11.4, { c: '#8a3350', door: -1, top: 2.6, fit: 'clothes', stall: '#a5566f' }, 0, brush, { over }); front(m, nose, 0.15, 4.45, { c: '#4a4f55', door: 0.95, top: 2.55, fit: 'flowers', goods: ['buckets'] }, 0, brush);
   m.box(f, -0.05, 3.3, 0, W + 0.1, 3.42, 1.5, '#4b5259', M.PLAIN); m.box(nose, 0, 3.36, 0, N, 3.46, 0.95, '#5c6b7a', M.PLAIN); m.box(side, 0, 3.36, 0, 0.6, 3.46, 0.5, '#5c6b7a', M.PLAIN);
   for (const x of [1, 3.8, 6.6]) m.rod(f.at(x, 4.8, 0.05), f.at(x, 3.42, 1.4), 0.015, 0.015, '#98a0a6', 4);
   { // a pink canvas blind over the corner shop, its lettering long gone
@@ -359,7 +360,7 @@ function corner242({ chunks, solids, segs }: Brush) {
     for (const c of cuts) railing(m, g.at(c - 0.85, BLUE + 0.02, -0.08), g.at(c + 0.85, BLUE + 0.02, -0.08), 0.95, '#34404c', M.BARS);
   };
   top(f, W, [1.5, 10.1]); top(nose, N, []); top(side, S, []);
-  const back = (p: P2, d: number): P2 => [p[0], p[1] + d], a: P2 = [-184.7, -6.6], b: P2 = [-195.6, -6.1], c: P2 = [-198.6, -3.2], d: P2 = [-198.6, 0.3], e = back(E, 0), up = [a, b, c, d, e];
+  const back = (p: P2, d: number): P2 => [p[0], p[1] + d], a: P2 = [-184.7, -6.6], b: P2 = [-195.6, -6.1], c: P2 = [-198.6, -3.2], d: P2 = [-198.6, 0.27], e = back(E, -0.03), up = [a, b, c, d, e];
   shell(m, up, y, TOP, white, M.RENDER, BLUE - 0.1); lid(m, [A, B, C, D, E], y + BLUE, '#a9aeb0');
   const uf = wall(a, b, y); for (const x of [1.2, 9.8]) slider(m, uf, x, BLUE + 0.15, 1.5, 1.9); slider(m, uf, 5.5, BLUE + 1.35, 1.5, 0.8);
   slider(m, wall(b, c, y), 2.1, BLUE + 1.3, 1.4, 0.85);
@@ -412,7 +413,7 @@ function terraces({ chunks, signs }: Brush) {
   }
   { // 230's square black hood over the door
     const [m, f] = at(F230);
-    m.box(f, 2.1, 2.72, 0, 4.2, 3.05, 1, '#2d3036', M.PLAIN); m.box(f, 4.05, 2.72, 0.98, 4.2, 3.05, 1.02, '#e3b945', M.PLAIN);
+    m.box(f, 2.1, 2.72, 0, 4.2, 3.05, 1, '#2d3036', M.PLAIN); m.box(f, 4.05, 2.72, 0.98, 4.22, 3.05, 1.02, '#e3b945', M.PLAIN);
   }
 }
 const F226: [number, number, number, number] = [-110.9, -11.5, -116.1, -11.35], F228: [number, number, number, number] = [-116.2, -11.3, -120.85, -11.15], F230: [number, number, number, number] = [-120.95, -11.1, -125.4, -10.95];
@@ -458,7 +459,7 @@ export const SOUTH: Part = {
     [-123.6, 7.4, 1.4, 'shrub'], [-123.6, 11.4, 1.6, 'leafy'], [-117.8, 9.8, 1.8, 'leafy'], [-112.4, 9.4, 1.3, 'shrub'], [-114, 14.6, 1.2, 'shrub'],
     [-126.6, 19.4, 1.4, 'leafy'], [-140.4, 38.8, 3, 'gum'],
   ],
-  cars: [[-183.6, 14, 0, '#4d5b56', 'hatch'], [-183.7, 16.7, 180, '#eceae4', 'hatch'], [-183.5, 21.4, 0, '#4b5058', 'wagon'], [-183.6, 24, 180, '#8b9299', 'hatch']],
+  cars: [[-183.6, 14, 0, '#4d5b56', 'hatch'], [-183.6, 24, 180, '#8b9299', 'hatch']],
   open: [[[-187, 0], [-176.6, 0], [-176.2, 33], [-187, 33]], [[-201, -9], [-150, -9], [-150, 0.5], [-201, 0.5]], [[-152, -11], [-125, -11], [-125, 32], [-152, 32]], [[-201, 0], [-198, 0], [-198, 33], [-201, 33]], [[-125.6, -13], [-109, -13], [-109, -3], [-125.6, -3]]],
   marks: [
     { x: -138.6, z: -8, at: 'the London Hotel' }, { x: -128.6, z: -8, at: 'the London Hotel' }, { x: -156, z: -7.8, at: '236 Darling Street' }, { x: -171.9, z: -8, at: '238 Darling Street' },

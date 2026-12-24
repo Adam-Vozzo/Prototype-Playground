@@ -72,7 +72,7 @@ function church(b: Brush) {
   for (const [x, flip] of [[a, false], [e, true]] as const) {
     const q = [f.at(x, -3, -0.4), f.at(x, -3, Z), f.at(x, shoulder, Z), f.at(x, shoulder, -0.4)];
     m.poly(flip ? q.reverse() : q, STONE, M.STONE);
-    m.box(f, x - 0.24, shoulder - 0.4, -0.4, x + 0.24, shoulder + 0.16, Z + 0.14, DRESSED, M.STONE);
+    m.box(f, x - 0.24, shoulder - 0.4, -0.44, x + 0.24, shoulder + 0.16, Z + 0.14, DRESSED, M.STONE);
     rake(x, shoulder + 0.14, mid, peak + 0.14, Z - 0.16);
     m.poly(flip ? [f.at(x, shoulder, Z), f.at(x, shoulder, -0.4), f.at(mid, peak, -0.4), f.at(mid, peak, Z)] : [f.at(x, shoulder, -0.4), f.at(x, shoulder, Z), f.at(mid, peak, Z), f.at(mid, peak, -0.4)], DRESSED, M.STONE);
   }
@@ -105,7 +105,7 @@ function church(b: Brush) {
     }
   }
   const plan = (x0: number, x1: number, z0: number, z1: number) => [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]): P2 => { const p = f.at(x, 0, z); return [p[0], p[2]]; });
-  solids.push({ p: plan(-0.3, WIDE + 0.4, -DEEP, 0.7), top: base + EAVE }, { p: plan(a - 0.3, e + 0.3, 0.6, 1.5), top: base + 4 });
+  solids.push({ p: plan(-0.85, WIDE + 0.85, -DEEP, 0.95), top: base + EAVE }, { p: plan(a - 0.3, e + 0.3, 0.6, 1.5), top: base + 4 });
 }
 
 /** The big hipped house that has grown on to the back of the church, all under grey iron. */

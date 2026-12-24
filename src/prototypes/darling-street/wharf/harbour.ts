@@ -1,17 +1,21 @@
 import { ground, roadAt, strip } from '../land';
 import { Frame, type Mesher, type V3 } from '../mesher';
-import { bench, disc, hedge, kerb, postSign, spill } from '../props';
+import { disc, hedge, kerb, postSign, spill } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
-import { buoy, circle, kerbWall, lid, long, rail, upward, wall } from './tools';
+import { benches, buoy, circle, kerbWall, lid, long, rail, upward, wall } from './tools';
 
-const SEA = -20.9, STONE = '#d3c3a2', PALE = '#d8d5cc', STEEL = '#c6cdce';
+const SEA = -20.9, STONE = '#d3c3a2', PALE = '#d8d5cc', STEEL = '#c6cdce', LIME = ['#a9b74f', '#bcc65e', '#93a648'];
 /** The edge of the seawall, north to south, and how high the walk along it stands. */
 const EDGE: P2[] = [[887.5, -219.6], [893.4, -208.6], [900, -196.4], [906.4, -181.4], [912.1, -167.9], [913.6, -161], [914.5, -155.6]];
 const EDGE2: P2[] = [[914.9, -151.8], [916.8, -150.4], [920.7, -139.3], [925, -122.4], [929.3, -105.7]];
 const NORTH = -19.22, LANDING = -18.72;
 const WALK: [x: number, z: number, y: number][] = [[884, -218, NORTH], [908.6, -167, NORTH], [911.6, -159, -19], [913.4, -154.6, LANDING], [914, -151, LANDING]];
 const SOUTH: [x: number, z: number, y: number][] = [[914, -151, LANDING], [917, -145, -18.8], [928.6, -105.5, -19.1]];
+/** The landward side of the walk, by the planting below the turning circle and then south of the jetty, and where the bank of the park comes down to its level. */
+const BANK: P2[] = [[905.3, -168.2], [907.6, -163], [911.4, -156.6], [912.6, -152.6]];
+const BANK2: P2[] = [[914.2, -148], [915.2, -144], [916.6, -138], [919, -132], [923.6, -120.6], [927.9, -105]];
+const FOOT: P2[] = [[881.4, -213.6], [882.4, -209.6], [884.4, -203.8], [887, -200.4], [889.2, -197], [891.7, -192.8], [894.1, -189.3], [896, -185.8], [897.5, -182.2], [899, -178.4], [900.4, -174.4], [901.8, -171]];
 /** How high the walk stands beside a point on the seawall. */
 const walk = (_: number, z: number) => { const l = [...WALK, ...SOUTH.slice(1)], i = Math.min(l.length - 2, l.filter((p) => p[1] < z).length - 1), [, a, y] = l[Math.max(0, i)], [, c, w] = l[Math.max(0, i) + 1]; return y + (w - y) * Math.min(1, Math.max(0, (z - a) / (c - a))); };
 
@@ -38,12 +42,12 @@ export const HARBOUR: Part = {
     { level: 1, p: [on(0, 0), on(LEN, 0), on(LEN, WID), on(0, WID)], line: [[...on(0, 4), DECK], [...on(LEN, 4), DECK]] },
     { level: 1, p: [by(0, 0), by(JL, 0), by(JL, -JW), by(0, -JW)], line: [[...by(0, -1.8), LANDING], [...by(3, -1.8), JETTY], [...by(JL, -1.8), JETTY]] },
     ...FLIGHTS.map(({ p: [a, b, c, d], from, to }) => ({ level: 1 as const, p: [a, b, c, d], line: [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, from], [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2, to]] as [number, number, number][] })),
-    // the walk along the seawall, the landing at the foot of the jetty, and the walk south
-    { level: 1, p: [[880, -216.4], ...EDGE, [914.9, -151.8], [913, -150], [912.6, -152.6], [911.4, -156.6], [907.6, -163], [905.3, -168.2], [902.3, -173.7], [898, -181.6], [893.6, -189.4], [888.5, -203]], line: WALK },
+    // the walk along the seawall with the flat of the lawn beside it, the landing at the foot of the jetty, and the walk south
+    { level: 1, p: [[879.4, -217.6], ...EDGE, [914.9, -151.8], [913, -150], ...[...BANK].reverse(), [903.4, -168], ...[...FOOT].reverse()], line: WALK },
     { level: 1, p: [[913, -150], [914.9, -151.8], ...EDGE2.slice(1), [927.9, -105], [923.6, -120.6], [919, -132], [916.6, -138], [915.2, -144], [914.2, -148]], line: SOUTH },
   ],
   fences: [
-    { p: [927.9, -105, 923.6, -120.6, 919, -132, 916.6, -138, 915.2, -141.8], h: 0.45, c: '#cfc6b2', k: 'stone' },
+    { p: [927.82, -105.3, 923.6, -120.6, 919, -132, 916.6, -138, 915.2, -141.8], h: 0.45, c: '#cfc6b2', k: 'stone' },
   ],
   grounds: [
     { at: 'Thornton Park', p: [[847.5, -154], [894, -163], [903, -165], [908, -166.5], [912.1, -167.9], [900, -196.4], [887.5, -219.6], [846, -219]] },
@@ -63,8 +67,6 @@ export const HARBOUR: Part = {
   },
 };
 
-const BANK: P2[] = [[880, -216.4], [888.5, -203], [893.6, -189.4], [898, -181.6], [902.3, -173.7], [905.3, -168.2], [907.6, -163], [911.4, -156.6], [912.6, -152.6]];
-const BANK2: P2[] = [[914.2, -148], [915.2, -144], [916.6, -138], [919, -132], [923.6, -120.6], [927.9, -105]];
 
 /** Treads down a slope, from the edge `a`–`b` to the edge `d`–`c`. */
 function flight(b: Brush, [p, q, r, s]: [P2, P2, P2, P2], from: number, to: number, n: number, c = PALE) {
@@ -82,22 +84,21 @@ function flight(b: Brush, [p, q, r, s]: [P2, P2, P2, P2], from: number, to: numb
 
 function* seawall(b: Brush) {
   // Sandstone down into the water, with a broad coping.
-  for (const run of [EDGE, EDGE2]) for (let i = 0; i + 1 < run.length; i++) {
-    kerbWall(b, [run[i], run[i + 1]], { h: 0.1, lo: 3.4, t: 0.62, c: i % 2 ? STONE : '#cdbb98', cap: '#e2d8c0', kind: M.STONE, level: walk });
-    yield;
-  }
+  for (const run of [EDGE, EDGE2]) { kerbWall(b, run, { h: 0.1, lo: 3.4, t: 0.62, c: '#cdbb98', c2: STONE, cap: '#e2d8c0', kind: M.STONE, level: walk }); yield; }
+  // The end of the park: a pale wall over the neighbour's slip.
+  kerbWall(b, [[872, -215.5], [879.4, -217.7], [887.4, -219.9]], { h: 0.85, lo: 3.6, t: 0.26, c: PALE, cap: '#e8e4d8', level: (x, z) => Math.max(NORTH, ground(x, z)) }); yield;
   // A stone edge on the landward side, where the bank falls short of the paving.
   kerbWall(b, BANK, { h: 0.03, lo: 0.9, t: 0.34, c: STONE, cap: '#ddd3bd', kind: M.STONE, level: walk, seg: false }); yield;
   kerbWall(b, BANK2, { h: 0.03, lo: 2.8, t: 0.34, c: STONE, cap: '#ddd3bd', kind: M.STONE, level: walk, seg: false }); yield;
-  // Squared blocks to sit on, and a ladder for swimmers.
+  // Long squared blocks along its edge, and a ladder for swimmers.
   for (let i = 0; i < 4; i++) {
-    const f = wall(EDGE[i + 1], EDGE[i], 0), l = long(EDGE[i], EDGE[i + 1]), m = b.chunks.at(...EDGE[i]);
-    for (let x = 1.6; x < l - 1.6; x += 4.6) { const p = f.at(x, 0, 0.9), y = NORTH; m.box(new Frame(p[0], y, p[2], f.ux, f.uz), -0.75, 0, -0.25, 0.75, 0.44, 0.27, '#d9c49c', M.STONE, 'd'); b.discs.push([p[0], p[2], 0.6]); }
+    const f = wall(EDGE[i + 1], EDGE[i], NORTH), l = long(EDGE[i], EDGE[i + 1]), n = Math.round(l / 3.5), m = b.chunks.at(...EDGE[i]);
+    for (let k = i === 3 ? 2 : 0; k < n; k++) { const x = (l * (k + 0.5)) / n, r = 1.05 + ((k * 7 + i * 3) % 4) * 0.12; m.box(f, x - r, 0.09, -0.3, x + r, 0.42, 0.24, k % 2 ? '#d9c49c' : '#cfb88e', M.STONE, 'd'); }
     yield;
   }
   { const m = b.chunks.at(909, -175.2); for (const s of [0, 0.5]) { const x = 909.1 + s * 0.4, z = -175.2 + s * 0.92; m.rod([x, NORTH - 2.4, z], [x, NORTH + 0.95, z], 0.03, 0.03, STEEL, 5); m.rod([x, NORTH + 0.95, z], [x - 0.6, NORTH + 0.8, z - 0.25], 0.03, 0.03, STEEL, 5); } for (let k = 0; k < 6; k++) m.rod([909.1, NORTH - 0.3 - k * 0.32, -175.2], [909.3, NORTH - 0.3 - k * 0.32, -174.74], 0.022, 0.022, STEEL, 4); }
-  // Two benches back to back, with black legs, every dozen metres.
-  for (const [x, z] of [[886.4, -213], [891.4, -201.8], [897.2, -188.4], [902.6, -177]]) for (const s of [0, 1]) bench(b.chunks.at(x, z), x - 0.32 + s * 0.64, z - 0.14 + s * 0.28, -1.98 + s * Math.PI, 2.2, '#b99a72', '#3f4144');
+  // Long slatted benches where the lawn meets the walk, looking out over the water.
+  for (const [p, q] of [[[887.4, -210.1], [884.9, -215.2]], [[892.9, -198.5], [890.5, -203.3]], [[898.9, -185.4], [896.4, -191.2]], [[903.1, -175.9], [901.4, -179.8]]] as [P2, P2][]) benches(b, p, q);
   yield;
   // Pipe rails south of the jetty, where people fish.
   rail(b, [EDGE2[0], ...EDGE2.slice(1)], { h: 1.12, c: STEEL, rails: [1, 0.78, 0.56, 0.34, 0.14], at: (x, z) => ground(x - 0.5, z) + 0.02 });
@@ -132,11 +133,11 @@ function* forecourt(b: Brush) {
   for (const [p, q] of [[[913.2, -143.2], [915.4, -143.8]], [[913.7, -141.2], [915.9, -141.8]], [[902.1, -167.7], [904.2, -168.6]]] as [P2, P2][]) rail(b, [p, q], { h: 0.95, c: STEEL, rails: [1, 0.55], every: 1.2 });
   yield;
   // The ramp: down the bank from the park, round by the hedge, then beside the wall to the jetty.
-  rail(b, [[888.6, -176.3], [896.2, -167.2], [902.1, -167.7]], { h: 1, c: STEEL, mesh: '#b9c0c0', every: 1.7 });
+  rail(b, [[891.4, -175.9], [895.8, -167], [902.1, -167.9]], { h: 1, c: STEEL, mesh: '#b9c0c0', every: 1.7 });
   rail(b, [[887.2, -175.1], [895.2, -165.6], [899.8, -165]], { h: 1, c: STEEL, mesh: '#b9c0c0', every: 1.7 });
   yield;
   rail(b, [[905.7, -164.2], [908.2, -160.4], [911.2, -154.6]], { h: 1, c: STEEL, mesh: '#b9c0c0', every: 1.7 });
-  hedge(b, 890.6, -177.2, 896, -168.6, 0.9, ['#a9b74f', '#bcc65e', '#93a648']); hedge(b, 896, -168.6, 903, -170, 0.9, ['#a9b74f', '#bcc65e', '#93a648']);
+  for (const [ax, az, bx, bz] of [[892.6, -175.6, 895.9, -169.4], [896.4, -168.8, 902.2, -169.4], [902.2, -169.4, 905.4, -169.8]]) hedge(b, ax, az, bx, bz, 0.85, LIME);
   yield;
   // Strappy planting in the beds on both sides of the wall.
   for (const [x, z] of [[901.6, -160.7], [903.6, -159.4], [905, -157], [906.2, -154.6], [907.4, -152], [908.6, -149.6], [908, -162], [909.4, -159.4], [905.8, -138.4], [902.8, -136], [900.2, -133.4], [896.6, -131.6], [893.4, -131]]) {
@@ -151,7 +152,7 @@ function* forecourt(b: Brush) {
   // Bricks underfoot, and the bus shelter, on the island.
   for (let v = 0; v < 6; v++) for (let u = 0; u < 20; u++) {
     const x = 885.6 + u * 0.447 - (v + 0.5) * 0.447, z = -149.3 + u * 0.224 + (v + 0.5) * 0.894;
-    if (x > 886.6 && !roadAt(x, z) && !roadAt(x + 0.5, z - 0.5) && !roadAt(x + 0.6, z + 0.2)) strip(b.chunks.at(x, z), x - 0.23, z - 0.115, x + 0.23, z + 0.115, 1, u % 7 === 3 ? '#8d8580' : '#b58a7c', M.BRICK, 0.02);
+    if (x > 886.6 && !roadAt(x, z) && !roadAt(x + 0.5, z - 0.5) && !roadAt(x + 0.6, z + 0.2)) strip(b.chunks.at(x, z), x - 0.23, z - 0.115, x + 0.23, z + 0.115, 1, u % 7 === 3 ? '#8d8580' : '#b58a7c', M.BRICK, u % 7 === 3 ? 0.036 : 0.02);
   }
   yield;
   const s: P2 = [887.5, -145.8], e: P2 = [888.6, -140.9], f = wall(e, s, ground(889, -143.4) + 0.06), l = long(s, e), m = b.chunks.at(...s), G = '#3f6b57';
@@ -295,23 +296,27 @@ function* park(b: Brush) {
     yield;
   }
   { const [x, w] = [878.4, -160.6], m = b.chunks.at(x, w), g = new Frame(x + 2.2, ground(x, w), w + 0.3, f.ux, f.uz); for (const s of [-0.85, 0.85]) m.box(g, s - 0.05, -0.2, -0.05, s + 0.05, 1.5, 0.05, '#6b5d4e'); m.box(g, -1, 0.75, 0.05, 1, 1.4, 0.1, '#5a7a5c'); b.signs.add(g, 0, 0.8, 0.115, 1.9, 0.52, 'Thornton Park', '#5a7a5c', '#f4f1e6'); b.discs.push([g.ox, g.oz, 0.9]); }
-  // The rose bed: a clipped ring, then roses.
-  for (const [r, n] of [[5, 22], [3, 12]]) for (const [i, [x, w]] of circle(866, -181.8, r, n).entries()) { spill(b, x, w, 0.42, [0.62, 0.46, 0.62], i % 2 ? ['#d88a94', '#e7aeb0', '#6f8f52'] : ['#e9d9c4', '#d3667a', '#7f9c5c'], 20, 0.3); if (i % 8 === 7) yield; }
-  hedge(b, 865.4, -181.8, 866.8, -181.8, 1.1);
-  b.discs.push([866, -181.8, 5.7]);
+  // The rose bed: rows of roses either side of a path, and a seat among them.
+  const [rx, rz] = [866.1, -182.4], aside = (x: number, z: number) => (x - 863.5) * 0.919 - (z + 189.1) * 0.394;
+  for (const [r, n] of [[5.7, 24], [4.2, 16], [2.7, 9]]) for (const [i, [x, w]] of circle(rx, rz, r, n).entries()) { if (Math.abs(aside(x, w)) < 1.15 || (Math.abs(aside(x, w) + 1.2) < 1 && Math.abs(w + 181.8) < 1.7)) continue; spill(b, x, w, 0.42, [0.5, 0.44, 0.5], (i + n) % 3 ? ['#d88a94', '#e7aeb0', '#6f8f52', '#7f9c5c'] : ['#ecdcc6', '#d3667a', '#7f9c5c', '#6f8f52'], 26, 0.3); if (i % 8 === 7) yield; }
+  benches(b, [865.2, -180.7], [864.4, -182.6], '#b7814d', '#4a5a50');
+  for (const [i, p] of circle(rx, rz, 6.2, 18).entries()) { const q = circle(rx, rz, 6.2, 18)[(i + 1) % 18]; if (Math.abs(aside((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) > 1.3) b.segs.push([...p, ...q]); }
   yield;
-  // A round lookout with a table, and seats that watch the water.
-  const [x, w] = [882, -189.3], m = b.chunks.at(x, w), y = ground(x, w);
-  { const ring = circle(x, w, 3.5, 14); for (let i = 0; i < 9; i++) kerbWall(b, [ring[(i + 10) % 14], ring[(i + 11) % 14]], { h: 0.42, t: 0.42, c: STONE, cap: '#e2d8c0', kind: M.STONE }); }
-  m.rod([x, y, w], [x, y + 0.7, w], 0.16, 0.16, '#a9a498', 8); m.rod([x, y + 0.7, w], [x, y + 0.78, w], 0.75, 0.75, '#c9c1b0', 14); b.discs.push([x, w, 0.8]);
-  for (const k of [0, 1, 2]) { const u = x + Math.cos(k * 2.09 + 0.5) * 1.25, v = w + Math.sin(k * 2.09 + 0.5) * 1.25; m.rod([u, y, v], [u, y + 0.44, v], 0.2, 0.22, '#c9c1b0', 9); b.discs.push([u, v, 0.25]); }
+  // A round lookout with a picnic table, a seat wall on the harbour side and a kerb to the lawn.
+  const [x, w] = [882.2, -189.3], m = b.chunks.at(x, w), y = ground(883.6, -189.6), arc = (from: number, to: number, n = 9) => Array.from({ length: n }, (_, i): P2 => { const a = ((from + ((to - from) * i) / (n - 1)) * Math.PI) / 180; return [x + Math.cos(a) * 3.6, w + Math.sin(a) * 3.6]; });
+  kerbWall(b, arc(278, 404), { h: 0.42, t: 0.42, lo: 0.9, c: STONE, cap: '#e2d8c0', kind: M.STONE }); kerbWall(b, arc(82, 242), { h: 0.1, t: 0.24, c: STONE, cap: '#d9d0bd', kind: M.STONE, seg: false });
+  { const g = new Frame(883.6, y, -189.6, -0.39, -0.92), T = '#b7814d', L = '#5c625f'; for (let k = 0; k < 4; k++) m.box(g, -0.95, 0.72, -0.38 + k * 0.2, 0.95, 0.77, -0.21 + k * 0.2, T); for (const e of [-1, 1]) for (const k of [0, 1]) m.box(g, -0.95, 0.42, e * 0.72 - 0.17 + k * 0.18, 0.95, 0.46, e * 0.72 - 0.01 + k * 0.18, T); for (const s of [-0.62, 0.62]) { m.box(g, s - 0.05, 0, -0.06, s + 0.05, 0.72, 0.06, L); m.box(g, s - 0.04, 0.34, -0.85, s + 0.04, 0.42, 0.85, L); for (const e of [-0.72, 0.72]) m.box(g, s - 0.04, 0, e - 0.05, s + 0.04, 0.34, e + 0.05, L); } b.discs.push([883.6, -189.6, 1.05]); }
   yield;
-  for (const [u, v, q] of [[872.6, -164.8, -2.7], [880, -178, 1.2], [874.6, -196.6, 1.2], [858, -170, 1.6], [889.4, -169, 1.1], [873.4, -207.4, 1.2]]) bench(b.chunks.at(u, v), u, v, q, 1.9, '#b7814d', '#4a5a50');
-  hedge(b, 875.4, -209.6, 875, -214, 0.9, ['#a9b74f', '#bcc65e', '#93a648']); hedge(b, 875, -214.4, 883.6, -217.8, 0.9, ['#a9b74f', '#bcc65e', '#93a648']);
-  lamp(b, 874.2, -170.8, 4.6); lamp(b, 886.6, -183.4, 4.6); lamp(b, 893.8, -164.2);
+  // The lawn's other seats: one on a slab behind the ramp's hedge, two on the terraces under the path. Everyone looks at the water.
+  for (const [p, q] of [[[895.1, -171.7], [894.1, -173.7]], [[888.4, -182.3], [887.2, -185.3]], [[882.6, -194.9], [881.8, -196.8]]] as [P2, P2][]) { strip(b.chunks.at(...p), p[0] + 0.12, p[1] + 0.2, q[0] - 0.12, q[1] - 0.2, 1.3, '#d5d0c4', M.RENDER, 0.03); benches(b, p, q, '#b7814d', '#4a5a50'); }
+  // Low sandstone along the path's edge, clipped hedges, and full beds between them and the lawn.
+  kerbWall(b, [[877.2, -206.6], [878.7, -201.6], [881, -194.2]], { h: 0.16, lo: 0.6, t: 0.3, c: STONE, cap: '#ddd3bd', kind: M.STONE, seg: false }); kerbWall(b, [[885, -185.9], [889.2, -177.6]], { h: 0.16, lo: 0.6, t: 0.3, c: STONE, cap: '#ddd3bd', kind: M.STONE, seg: false });
+  { const c: P2[] = [[883, -194.5], [885.6, -193.6], [887.2, -191.4], [887.5, -188.9], [886.8, -186.6]]; for (let i = 0; i + 1 < c.length; i++) hedge(b, ...c[i], ...c[i + 1], 0.75, LIME); }
   yield;
-  // Leaves and strappy tufts along the foot of the bank.
-  for (const [u, v] of [[899.6, -177], [896, -183.6], [892, -191], [889, -198], [886.4, -204.6], [893.6, -172.4], [897.6, -171.4]]) { spill(b, u, v, 0.4, [1.2, 0.5, 1.2], ['#7f9c56', '#94ad62', '#a9b76a', '#c2b877'], 28, 0.42); }
+  for (const [p, q, n] of [[[878.6, -205.8], [880.8, -198.6], 7], [[884.6, -192.6], [886.2, -188.2], 5], [[888.4, -180.9], [890.6, -176.8], 5]] as [P2, P2, number][]) for (let k = 0; k < n; k++) { const t = k / (n - 1); spill(b, p[0] + (q[0] - p[0]) * t + (k % 2) * 0.3, p[1] + (q[1] - p[1]) * t, 0.32, [0.72, 0.42, 0.72], k % 3 ? ['#7f9c56', '#94ad62', '#6d8a4e'] : ['#94ad62', '#a9b76a', '#c2b877'], 24, 0.38); }
+  yield;
+  hedge(b, 875.3, -207.6, 874.8, -213.4, 0.9, LIME); hedge(b, 874.9, -213.9, 884.2, -217.4, 0.9, LIME);
+  lamp(b, 874.2, -170.8, 4.6); lamp(b, 879.4, -186.2, 4.6); lamp(b, 893.8, -164.2);
 }
 
 /** Yachts on moorings off the wharf, and a tender tied up by the steps. */
@@ -320,7 +325,7 @@ function boats(b: Brush) {
     const m = b.chunks.at(x, z), ux = Math.cos(a), uz = Math.sin(a), P = (l: number, h: number, s: number): V3 => [x + ux * l - uz * s, SEA + h, z + uz * l + ux * s], w = L * 0.16;
     const o: Outline = [[-L / 2, -w * 0.72], [0, -w], [L * 0.3, -w * 0.62], [L / 2, 0], [L * 0.3, w * 0.62], [0, w], [-L / 2, w * 0.72]];
     sides(m, P, o, -0.3, 0.85, c, M.PLAIN, 0.86); sides(m, P, o, 0.85, 0.95, '#c9a468'); flat(m, P, o, 0.92, '#e6dcc6');
-    const cab: Outline = [[-L * 0.12, -w * 0.6], [L * 0.18, -w * 0.5], [L * 0.26, 0], [L * 0.18, w * 0.5], [-L * 0.12, w * 0.6]]; sides(m, P, cab, 0.92, 1.4, '#f4f2ea'); sides(m, P, cab.map(([l, s]): [number, number] => [l * 1.01, s * 1.02]), 1.06, 1.26, '#5f7078', M.GLASS); flat(m, P, cab, 1.4, '#f4f2ea');
+    const cab: Outline = [[-L * 0.12, -w * 0.6], [L * 0.18, -w * 0.5], [L * 0.26, 0], [L * 0.18, w * 0.5], [-L * 0.12, w * 0.6]]; sides(m, P, cab, 0.92, 1.4, '#f4f2ea'); sides(m, P, cab.map(([l, s]): [number, number] => [l * 1.05, s * 1.06]), 1.06, 1.26, '#5f7078', M.GLASS); flat(m, P, cab, 1.4, '#f4f2ea');
     if (L < 6) continue;
     m.rod(P(L * 0.12, 0.9, 0), P(L * 0.12, L * 1.25, 0), 0.07, 0.04, '#e4e6e4', 6); m.rod(P(L * 0.12, 1.9, 0), P(-L * 0.36, 1.85, 0), 0.05, 0.05, '#e4e6e4', 5); m.rod(P(L * 0.1, 2.02, 0), P(-L * 0.34, 1.97, 0), 0.13, 0.1, '#4f6f95', 6);
     for (const [l, s] of [[L / 2, 0], [-L / 2, 0], [L * 0.1, w * 0.9], [L * 0.1, -w * 0.9]]) m.rod(P(l, 0.9, s), P(L * 0.12, L * 1.24, 0), 0.012, 0.012, '#b9bcbb', 3);

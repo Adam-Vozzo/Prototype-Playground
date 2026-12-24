@@ -41,6 +41,8 @@ function bayHouse(b: Brush, q: Bay) {
   const n = Math.max(1, Math.round((y - ground(p[0], p[2])) / 0.17));
   for (let k = 0; k < n; k++) m.box(f, 0.1, -2.4, 0, x0 - 0.04, -k * 0.17, 0.5 + k * 0.29, '#cfc8b8', M.STONE, 'bd');
   if (n > 3) { m.box(f, -0.16, -2.6, 0, 0.1, 0.1, 0.6 + n * 0.29, q.c, M.RENDER, 'bd'); m.rod(f.at(0.16, 0.9, 0.3), f.at(0.16, 0.9 - n * 0.17, 0.4 + n * 0.29), 0.03, 0.03, '#b79d7c', 5); }
+  const deep = 0.5 + (n - 1) * 0.29, spot = (x: number, z: number): P2 => { const v = f.at(x, 0, z); return [v[0], v[2]]; };
+  b.solids.push({ p: plan.map(([x, z]) => spot(x, z)), top: y + TOP }, { p: [spot(-0.16, 0), spot(x0 - 0.04, 0), spot(x0 - 0.04, deep), spot(-0.16, deep)], top: y });
   // A window in the roof behind the parapet, under a flap, with pots along the ledge
   const pitch = 3.05 / (DEEP / 2), xd = (x0 + x1) / 2;
   dormer(m, f, xd, -0.55, -3, EAVE + 0.75, { c: '#5b616a', kind: M.SLATE, trim: q.no === 5 ? q.c : CREAM, wall: CREAM, wallKind: M.BOARD, over: 0.1, side: 0.1 }, 1.7);
@@ -54,8 +56,18 @@ function bayHouse(b: Brush, q: Bay) {
   chimney(m, f, w - 0.3, -DEEP * 0.33, EAVE + 1.6, EAVE + pitch * DEEP * 0.5 + 1.5, mixHex(q.c, CREAM, q.no === 5 ? 0 : 0.35), M.RENDER);
 }
 
+/** Verandahs that stand up off the hill, and the walls that carry balconies out between houses, are as solid as what's behind them. */
+function porches(b: Brush) {
+  for (const [l, r, d, whole] of [[[120.9, -142.1], [129.2, -151], 1.7, 1], [[129.3, -151.1], [133.4, -155.5], 1.5, 1], [[109.8, -130.5], [113.6, -134.6], 1.5, 0], [[111.6, -86.6], [110.8, -82], 1.5, 0], [[110.7, -81.6], [109.9, -77.1], 1.5, 0], [[155.6, -120], [156.3, -125.2], 1.5, 0]] as [P2, P2, number, number][]) {
+    const f = wall(l, r), w = Math.hypot(r[0] - l[0], r[1] - l[1]), at = (x: number, z: number): P2 => { const v = f.at(x, 0, z); return [v[0], v[2]]; };
+    if (whole) b.solids.push({ p: [at(0, 0), at(w, 0), at(w, d), at(0, d)], top: Math.max(ground(...at(0, 0.4)), ground(...at(w, 0.4))) + 0.28 });
+    else for (const x of [0.1, w - 0.1]) bar(b, at(x, 0), at(x, d));
+  }
+}
+
 function* build(b: Brush) {
   const { chunks, leaves, rand } = b;
+  porches(b);
   for (const q of BAYS) { bayHouse(b, q); yield; }
   // Number 5's long pink flank on St John Street: a pipe, a dish, and the green box on the corner
   const side = wall([113.2, -106.7], [115.4, -121.6]), m = chunks.at(114, -115);
@@ -64,7 +76,7 @@ function* build(b: Brush) {
   for (let s = 0.6; s < 14.6; s += 0.8) { const p = side.at(s, 0, 0.5); spill(b, p[0], p[2], 0.18, [0.4, 0.2, 0.3], ['#9a8a62', '#7f8a5c', '#a7745a'], 7, 0.26); }
   // 7 St John Street's garage: a flat black box with a pale lintel
   const g = wall([113.4, -106.1], [112.5, -99.9]), gy = ground(112.6, -103), gm = chunks.at(114, -103);
-  gm.box(g, 0, gy - 1, -6.5, 6.25, gy + 3.1, 0, '#54585d', M.RENDER, 'd'); gm.box(g, 1, gy - 0.4, 0, 5.8, gy + 2.55, 0.05, '#6b6e74', M.BOARD, 'bd'); gm.box(g, 0.6, gy + 2.55, -0.1, 6.25, gy + 3.2, 0.14, '#a4abb2', M.RENDER, 'b');
+  gm.box(g, 0, gy - 1, -6.5, 6.25, gy + 3.1, 0, '#54585d', M.RENDER, 'd'); gm.box(g, 1, gy - 0.4, 0, 5.8, gy + 2.55, 0.05, '#6b6e74', M.BOARD, 'bd'); gm.box(g, 0.6, gy + 2.55, -0.1, 6.29, gy + 3.2, 0.14, '#a4abb2', M.RENDER, 'b');
   b.solids.push({ p: [[113.4, -106.1], [112.5, -99.9], [118.9, -99], [119.8, -105.2]], top: gy + 3.1 }); yield;
 
   // Gardens on the high side
@@ -115,7 +127,7 @@ export const AVENUE: Part = {
     }),
     // ── Townhouses where the hill turns down to the works ─────────────────────
     { f: [143.2, -147.3, 139, -146.9], d: 7, s: 2, floor: -13.7, eave: 5.7, roof: 'hip', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e8c9a6', trim: '#8f9490', dark: '#574a42', door: '#574a42', dn: 'W', up: 'W' },
-    { f: [147.6, -150.6, 143, -150.2], d: 10.6, s: 2, floor: -13.9, eave: 5.9, roof: 'hip', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e8c9a6', trim: '#8f9490', dark: '#574a42', door: '#574a42', at: '15 Colgate Avenue', dn: 'dv', up: 'Ww' },
+    { f: [147.35, -150.6, 143, -150.2], d: 10.6, s: 2, floor: -13.9, eave: 5.9, roof: 'hip', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e8c9a6', trim: '#8f9490', dark: '#574a42', door: '#574a42', at: '15 Colgate Avenue', dn: 'dv', up: 'Ww' },
     { f: [153.4, -151.9, 147.5, -151.4], d: 11.4, s: 2, floor: -14.2, eave: 6.2, roof: 'hip', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e4c39d', trim: '#8f9490', dark: '#574a42', door: '#574a42', at: '17 Colgate Avenue', gab: [{ at: 1, w: 2.6, out: 0.9, low: 0.4, dn: 'v' }], dn: '.a', up: 'fw' },
     { f: [158.4, -152.3, 153.3, -151.9], d: 11.6, s: 2, floor: -14.4, eave: 6.2, roof: 'hip', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e8c9a6', trim: '#8f9490', dark: '#574a42', door: '#574a42', at: '18 St Andrew Street', gab: [{ at: 1, w: 2.6, out: 0.9, low: 0.4, dn: 'v' }], dn: '.d', up: 'fw' },
     { f: [160, -148.6, 158.4, -148.4], d: 6, s: 1, floor: -14.4, eave: 3.4, roof: 'skillion', rc: '#84918f', rk: 'iron', wall: 'render', wc: '#e8c9a6', trim: '#8f9490', plain: true },

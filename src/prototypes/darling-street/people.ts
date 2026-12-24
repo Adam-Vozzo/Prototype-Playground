@@ -4,6 +4,18 @@ import { Frame, Mesher, type V3 } from './mesher';
 
 type Part = THREE.Mesh;
 
+/** Turns an outline of radii and heights round an upright line, shaded as one smooth surface. `deep` is how far it goes back for each metre across. */
+function lathe(m: Mesher, line: [r: number, y: number][], c: string, deep = 1, sides = 24, ripple = 0) {
+  const at = ([r, y]: [number, number], i: number): V3 => { const a = (i / sides) * Math.PI * 2; return [Math.sin(a) * r, y + Math.sin(a * 5) * ripple * r, Math.cos(a) * r * deep]; };
+  const lean = line.map((_, k): [number, number] => {
+    const [r0, y0] = line[Math.max(0, k - 1)], [r1, y1] = line[Math.min(line.length - 1, k + 1)], l = Math.hypot(r1 - r0, y1 - y0) || 1;
+    return [(y1 - y0) / l, (r0 - r1) / l];
+  });
+  const out = ([n, y]: [number, number], i: number): V3 => { const a = (i / sides) * Math.PI * 2; return [Math.sin(a) * n, y, Math.cos(a) * n]; };
+  for (let k = 0; k + 1 < line.length; k++) for (let i = 0; i < sides; i++)
+    m.poly([at(line[k], i), at(line[k], i + 1), at(line[k + 1], i + 1), at(line[k + 1], i)], c, undefined, [0, 0, 1, 0, 1, 1, 0, 1], [out(lean[k], i), out(lean[k], i + 1), out(lean[k + 1], i + 1), out(lean[k + 1], i)]);
+}
+
 /** A painter out for a walk: straw hat, blue smock, satchel, and a brush in one hand. */
 export class Painter {
   readonly root = new THREE.Group();
@@ -28,10 +40,8 @@ export class Painter {
     this.root.add(this.body);
     part((m) => {
       // Smock: a bell that flares at the hem. Facing is +z.
-      const rings: [number, number, number][] = [[0.36, 0.235, 0.2], [0.5, 0.2, 0.165], [0.72, 0.155, 0.125], [0.86, 0.12, 0.1]];
-      const at = (r: [number, number, number], i: number): V3 => [Math.sin((i / 12) * 6.283) * r[1], r[0], Math.cos((i / 12) * 6.283) * r[2]];
-      for (let k = 0; k < 3; k++) for (let i = 0; i < 12; i++) m.poly([at(rings[k], i), at(rings[k], i + 1), at(rings[k + 1], i + 1), at(rings[k + 1], i)], smock);
-      m.blob([0, 0.86, 0], [0.135, 0.055, 0.115], '#d8574a', 1, 0, 10); // scarf
+      lathe(m, [[0.238, 0.36], [0.2, 0.5], [0.155, 0.72], [0.12, 0.86]], smock, 0.83, 20);
+      m.blob([0, 0.86, 0], [0.135, 0.055, 0.115], '#d8574a', 1, 0, 16); // scarf
       m.rod([0.05, 0.86, 0.1], [0.09, 0.7, 0.16], 0.035, 0.05, '#d8574a', 6);
       m.box(new Frame(0, 0, 0, 1, 0), -0.27, 0.4, -0.13, -0.17, 0.62, 0.13, '#a9714a'); // satchel
       m.rod([-0.2, 0.6, 0], [0.12, 0.85, 0.05], 0.016, 0.016, '#8d5b3c', 4);
@@ -39,22 +49,21 @@ export class Painter {
       m.rod([0.0, 0.75, -0.17], [0.02, 0.765, -0.17], 0.052, 0.052, '#d8574a', 8);
     }, [0, 0, 0], this.body);
     this.head = part((m) => {
-      m.blob([0, 0.16, 0], [0.168, 0.175, 0.16], skin, 1, 0, 14);
-      m.blob([0, 0.19, -0.035], [0.182, 0.185, 0.16], hair, 3, 0.06, 12);
-      m.blob([0.13, 0.05, -0.05], [0.06, 0.11, 0.06], hair, 4, 0.1, 7);
-      m.blob([-0.13, 0.05, -0.05], [0.06, 0.11, 0.06], hair, 5, 0.1, 7);
+      m.blob([0, 0.16, 0], [0.168, 0.172, 0.16], skin, 1, 0, 24);
+      m.blob([0, 0.168, -0.034], [0.18, 0.176, 0.152], hair, 3, 0, 22);
+      m.blob([0.128, 0.055, -0.05], [0.058, 0.11, 0.06], hair, 4, 0, 12);
+      m.blob([-0.128, 0.055, -0.05], [0.058, 0.11, 0.06], hair, 5, 0, 12);
       for (const s of [-1, 1]) {
         m.blob([s * 0.062, 0.165, 0.151], [0.017, 0.026, 0.012], '#33282b', 1, 0, 6);
         m.blob([s * 0.1, 0.112, 0.128], [0.03, 0.02, 0.015], '#eb9a86', 1, 0, 6);
       }
       m.blob([0, 0.13, 0.163], [0.018, 0.015, 0.016], '#e8ab88', 1, 0, 6);
       m.rod([-0.024, 0.088, 0.152], [0.024, 0.088, 0.152], 0.006, 0.006, '#a8554a', 4);
-      const brim: V3[] = Array.from({ length: 18 }, (_, i) => [Math.sin((i / 18) * 6.283) * 0.34, 0.255 + Math.sin(i * 1.4) * 0.012, Math.cos((i / 18) * 6.283) * 0.33]);
-      const inner: V3[] = Array.from({ length: 18 }, (_, i) => [Math.sin((i / 18) * 6.283) * 0.165, 0.285, Math.cos((i / 18) * 6.283) * 0.16]);
-      for (let i = 0; i < 18; i++) m.poly([brim[i], brim[(i + 1) % 18], inner[(i + 1) % 18], inner[i]], straw);
-      m.rod([0, 0.28, 0], [0, 0.325, 0], 0.168, 0.165, '#d8574a', 14);
-      m.rod([0, 0.325, 0], [0, 0.4, 0], 0.163, 0.135, straw, 14);
-      m.blob([0, 0.4, 0], [0.135, 0.035, 0.135], straw, 1, 0, 14);
+      // The hat: a brim with a wave in it, lined in shaded straw so there's nothing to see up inside the crown.
+      lathe(m, [[0.34, 0.25], [0.27, 0.268], [0.2, 0.281], [0.166, 0.287]], straw, 0.97, 32, 0.03);
+      lathe(m, [[0.001, 0.274], [0.172, 0.274], [0.2, 0.275]], '#cda95f', 0.97, 32, 0.03);
+      m.rod([0, 0.28, 0], [0, 0.326, 0], 0.17, 0.166, '#d8574a', 24);
+      lathe(m, [[0.164, 0.326], [0.156, 0.372], [0.138, 0.402], [0.095, 0.42], [0.04, 0.428], [0.001, 0.43]], straw, 1, 24);
     }, [0, 0.86, 0], this.body);
     const arm = (s: number) => part((m) => {
       m.rod([0, 0, 0], [s * 0.05, -0.27, 0.02], 0.05, 0.062, smock, 7);
@@ -115,13 +124,13 @@ export class Dog {
     const fur = '#f6eedd', tan = '#c98d5a';
     this.root.add(this.body);
     part((m) => {
-      m.blob([0, 0.26, 0], [0.115, 0.115, 0.22], fur, 4, 0.12, 10);
-      m.blob([0.03, 0.31, -0.08], [0.09, 0.075, 0.1], tan, 5, 0.1, 8);
+      m.blob([0, 0.26, 0], [0.115, 0.115, 0.22], fur, 4, 0.08, 16, undefined, true);
+      m.blob([0.03, 0.31, -0.08], [0.09, 0.075, 0.1], tan, 5, 0.06, 12, undefined, true);
       m.rod([0, 0.3, 0.13], [0, 0.35, 0.19], 0.082, 0.075, '#4f8f8c', 9);
     }, [0, 0, 0], this.body);
     this.head = part((m) => {
-      m.blob([0, 0.06, 0.03], [0.098, 0.095, 0.1], fur, 7, 0.08, 10);
-      m.blob([0, 0.025, 0.13], [0.052, 0.045, 0.06], fur, 8, 0.05, 8);
+      m.blob([0, 0.06, 0.03], [0.098, 0.095, 0.1], fur, 7, 0.05, 16, undefined, true);
+      m.blob([0, 0.025, 0.13], [0.052, 0.045, 0.06], fur, 8, 0.03, 12, undefined, true);
       m.blob([0, 0.045, 0.187], [0.02, 0.016, 0.014], '#33282b', 1, 0, 6);
       for (const s of [-1, 1]) {
         m.blob([s * 0.042, 0.08, 0.118], [0.013, 0.016, 0.01], '#33282b', 1, 0, 6);

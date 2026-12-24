@@ -73,14 +73,14 @@ export function archivolt(m: Mesher, f: Frame, x: number, spring: number, w: num
 /** A triangular gable standing on a cornice: a sunken field between raking mouldings. */
 export function gablet(m: Mesher, f: Frame, x: number, y: number, w: number, h: number, z0: number, z1: number, c: string, trim: string, out = 0.26, thick = 0.2) {
   const H = w / 2, e = (thick * H) / h;
-  plate(m, f, [[x - H, y], [x + H, y], [x, y + h]], z0, z1, c, M.RENDER);
-  plate(m, f, [[x + H - e, y], [x + H + 0.12, y], [x, y + h + 0.06], [x, y + h - thick]], z0, z1 + out, trim);
-  plate(m, f, [[x - H - 0.12, y], [x - H + e, y], [x, y + h - thick], [x, y + h + 0.06]], z0, z1 + out, trim);
+  plate(m, f, [[x - H, y + 0.02], [x + H, y + 0.02], [x, y + h]], z0, z1, c, M.RENDER);
+  plate(m, f, [[x + H - e, y], [x + H + 0.12, y], [x, y + h + 0.06], [x, y + h - thick]], z0 - 0.03, z1 + out, trim);
+  plate(m, f, [[x - H - 0.12, y], [x - H + e, y], [x, y + h - thick], [x, y + h + 0.06]], z0 - 0.03, z1 + out, trim);
 }
 /** The same with a curved top. */
 export function segment(m: Mesher, f: Frame, x: number, y: number, w: number, h: number, z0: number, z1: number, c: string, trim: string, out = 0.3, thick = 0.3, n = 12) {
   const H = w / 2, a = arc(x, y, H, h, 0, 180, n), b = arc(x, y, H - thick, h - thick, 0, 180, n);
-  plate(m, f, [[x, y], ...a], z0, z1, c, M.RENDER);
+  plate(m, f, [[x, y + 0.02], ...arc(x, y + 0.02, H - 0.03, h - 0.04, 0, 180, n)], z0, z1, c, M.RENDER);
   for (let i = 0; i < n; i++) plate(m, f, [b[i], a[i], a[i + 1], b[i + 1]], z1 - 0.1, z1 + out, trim);
 }
 /** Something turned: rings of radius r at height y, from the bottom up. */
@@ -95,7 +95,7 @@ export function turned(m: Mesher, x: number, z: number, prof: P2[], seg: number,
 /** Steps down from a floor to the ground: x0 to x1, the top one ending at z. */
 export function stair(m: Mesher, f: Frame, x0: number, x1: number, z: number, drop: number, c: string, tread = 0.32) {
   const n = Math.max(1, Math.round(drop / 0.17));
-  for (let i = 0; i < n; i++) m.box(f, x0, -drop - 0.4, z - 0.1, x1, (-drop * i) / n, z + tread * (i + 1), i % 2 ? c : mixHex(c, '#ffffff', 0.12), M.STONE, 'bd');
+  for (let i = 0; i < n; i++) m.box(f, x0, -drop - 0.4, i ? z + tread * i : z - 0.1, x1, (-drop * i) / n, z + tread * (i + 1), i % 2 ? c : mixHex(c, '#ffffff', 0.12), M.STONE, 'bd');
   return z + tread * n;
 }
 /** A sash in a moulded surround, with a cornice, a gable or an arch for a hat. */

@@ -94,22 +94,21 @@ const trees: Part['trees'] = [
 const [WHITE, SILVER, GREY, COAL, NAVY, RED, BLUE] = ['#f1efe8', '#c3c7c8', '#8b9196', '#4a4e55', '#46566e', '#a8483f', '#5f84a6'];
 const cars: Part['cars'] = [
   // Darling Street below the roundabout
-  [-119.5, -26.6, 1, SILVER, 'wagon'], [-139.3, -26.9, 0, COAL, 'wagon'], [-144.9, -26.9, 1, WHITE, 'hatch'], [-150, -26.9, 0, COAL, 'wagon'],
-  [-120.5, -14.7, 178, GREY, 'hatch'], [-125.4, -14.4, 178, RED, 'wagon'], [-135, -14.2, 179, COAL, 'wagon'], [-140.6, -14.1, 179, SILVER, 'wagon'],
-  // and above the park
+  [-119.5, -26.6, 1, SILVER, 'wagon'], [-144.9, -26.9, 1, WHITE, 'hatch'],
+  [-125.4, -14.4, 178, RED, 'wagon'],
   // Eaton Street
-  [-208.1, -1, -90, WHITE, 'wagon'], [-207.7, 9.7, -91, COAL, 'wagon'], [-207.3, 25.5, -90, GREY, 'hatch'], [-202.1, -1.6, -89, WHITE, 'hatch'], [-201.9, 4.2, -90, SILVER, 'hatch'], [-201.2, 23.6, -90, RED, 'hatch'],
+  [-207.7, 9.7, -91, COAL, 'wagon'], [-201.2, 23.6, -90, RED, 'hatch'],
   // Jane Street
-  [-148.4, 1.6, -90, SILVER, 'wagon'], [-148.1, 6.8, -89, RED, 'hatch'], [-147.9, 11.6, -90, WHITE, 'hatch'], [-147.6, 24, -90, WHITE, 'van'],
-  [-142.6, 0, 90, COAL, 'wagon'], [-142.2, 5.8, 91, GREY, 'hatch'], [-142, 11.7, 90, WHITE, 'wagon'], [-141.7, 20, 90, NAVY, 'hatch'],
+  [-148.1, 6.8, -89, RED, 'hatch'], [-147.9, 11.6, -90, WHITE, 'hatch'],
+  [-141.7, 20, 90, NAVY, 'hatch'],
   // Booth Street
-  [-304.8, -50, 140, COAL, 'wagon'], [-309, -46.6, 141, WHITE, 'hatch'], [-313.4, -43, 142, SILVER, 'wagon'], [-318.1, -39.2, 142, WHITE, 'wagon'], [-322.6, -35.7, 143, GREY, 'hatch'], [-326.8, -32.5, 142, WHITE, 'hatch'], [-333.4, -36.8, -41, COAL, 'hatch'],
+  [-309, -46.6, 141, WHITE, 'hatch'], [-313.4, -43, 142, SILVER, 'wagon'], [-326.8, -32.5, 142, WHITE, 'hatch'],
   // McDonald Street
-  [-293, -84.4, -63, WHITE, 'hatch'], [-288.6, -92.6, -61, SILVER, 'wagon'], [-285.3, -86, 122, COAL, 'hatch'], [-280, -93.6, 119, GREY, 'hatch'], [-277, -99, 118, RED, 'hatch'],
+  [-288.6, -92.6, -61, SILVER, 'wagon'], [-280, -93.6, 119, GREY, 'hatch'],
   // Curtis Road and Campbell Street
-  [-204.6, -70.6, -124, BLUE, 'hatch'], [-208.4, -75.8, -126, WHITE, 'hatch'], [-211.8, -81.1, -125, WHITE, 'wagon'], [-219.4, -92, -122, COAL, 'hatch'], [-222.6, -97, -120, WHITE, 'wagon'], [-228.6, -107.6, -119, BLUE, 'hatch'],
-  [-206.2, -85, 53, SILVER, 'hatch'], [-210.4, -91, 55, WHITE, 'hatch'], [-213.6, -95.6, 57, COAL, 'hatch'], [-217, -101.4, 60, WHITE, 'wagon'],
-  [-187.4, -86.4, -46, RED, 'hatch'], [-179.2, -94.8, -46, BLUE, 'wagon'], [-175.2, -98.9, -46, WHITE, 'hatch'], [-185.4, -81.6, 136, WHITE, 'wagon'], [-181.2, -85.6, 137, COAL, 'hatch'], [-174, -92.8, 137, GREY, 'hatch'],
+  [-204.6, -70.6, -124, BLUE, 'hatch'], [-211.8, -81.1, -125, WHITE, 'wagon'], [-222.6, -97, -120, WHITE, 'wagon'],
+  [-213.6, -95.6, 57, COAL, 'hatch'],
+  [-179.2, -94.8, -46, BLUE, 'wagon'], [-185.4, -81.6, 136, WHITE, 'wagon'],
 ];
 
 const poles: Part['poles'] = [
@@ -262,11 +261,11 @@ function splitters(b: Brush) {
 function giveWay(b: Brush, x: number, z: number, a: number) {
   const m = b.chunks.at(x, z), y = postSign(m, x, z, 2.15), f = disc(m, x, z, a, y + 2.2, 0.5, '#c0443d', '#f4f1e6', 3, -Math.PI / 2);
   for (const s of [1, -1]) {
-    const q = [-1, 1 / 3, 5 / 3].map((t) => f.at(Math.cos(t * Math.PI / 2) * 0.33 * s, Math.sin(t * Math.PI / 2) * 0.33, 0.045 * s));
+    const q = [-1, 1 / 3, 5 / 3].map((t) => f.at(Math.cos(t * Math.PI / 2) * 0.33 * s, Math.sin(t * Math.PI / 2) * 0.33, 0.054 * s));
     m.poly(q, '#f4f1e6');
   }
   for (const s of [1, -1]) for (let k = 0; k < 3; k++) {
-    const p = (t: number, r: number): V3 => f.at(Math.cos(t) * r, 0.02 + Math.sin(t) * r, 0.055 * s), t0 = k * 2.094 + 0.4, q: V3[] = [];
+    const p = (t: number, r: number): V3 => f.at(Math.cos(t) * r, 0.02 + Math.sin(t) * r, 0.064 * s), t0 = k * 2.094 + 0.4, q: V3[] = [];
     for (let i = 0; i <= 4; i++) q.push(p(t0 + i * 0.36, 0.115));
     for (let i = 0; i < 4; i++) m.rod(q[i], q[i + 1], 0.02, 0.02, '#3a3a3d', 4);
   }
@@ -315,7 +314,7 @@ function* paint(b: Brush) {
 /** A big 40 on the road, read by whoever drives along `a`; on a yellow patch if `c` says so. */
 function forty(b: Brush, x: number, z: number, a: number, c: string) {
   const m = b.chunks.at(x, z), u = Math.cos(a), v = Math.sin(a), at = (r: number, f: number): P2 => [x + f * u - r * v, z + f * v + r * u];
-  if (c) { for (const o of [-1.5, 1.5]) { strip(m, ...at(o, -1.55), ...at(o, 1.55), 0.12, PAINT, M.MARK, 0.045); strip(m, ...at(-1.55, o), ...at(1.55, o), 0.12, PAINT, M.MARK, 0.045); } for (const o of [-0.97, 0, 0.97]) strip(m, ...at(o, -1.45), ...at(o, 1.45), 0.98, c, M.MARK, 0.042); }
+  if (c) { for (const o of [-1.5, 1.5]) { strip(m, ...at(o, -1.55), ...at(o, 1.55), 0.12, PAINT, M.MARK, 0.045); strip(m, ...at(-1.55, o), ...at(1.55, o), 0.12, PAINT, M.MARK, 0.045); } for (const o of [-0.95, 0, 0.95]) strip(m, ...at(o, -1.42), ...at(o, 1.42), 0.95, c, M.MARK, 0.045); }
   const ink = c ? '#6a5a3c' : PAINT, bar = (p: P2, q: P2) => strip(m, ...at(...p), ...at(...q), 0.19, ink, M.MARK, 0.07);
   bar([-0.35, -1], [-0.35, 1]); bar([-0.35, 1], [-1, -0.35]); bar([-1.05, -0.35], [-0.1, -0.35]);
   bar([0.25, -0.9], [0.25, 0.9]); bar([0.95, -0.9], [0.95, 0.9]); bar([0.17, 0.95], [1.03, 0.95]); bar([0.17, -0.95], [1.03, -0.95]);
@@ -438,7 +437,7 @@ function bus(b: Brush) {
     for (const q of [[P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], [P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0)], [P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1)], [P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0)], [P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0)]]) m.poly(q, c, kind);
   };
   const SKY = '#8fbcd4', GLASS = '#4c5c6a';
-  box(-L, 0.32, -W, L, 1.2, W, SKY); box(-L, 1.2, -W, L, 2.3, W, '#f0efe8'); box(-L, 2.3, -W, L, 2.85, W, '#f0efe8'); box(-L + 0.5, 2.85, -W + 0.2, L - 1.6, 3.05, W - 0.2, '#dcdfdd');
+  box(-L, 0.44, -W, L, 1.2, W, SKY); box(-L, 1.2, -W, L, 2.3, W, '#f0efe8'); box(-L, 2.3, -W, L, 2.85, W, '#f0efe8'); box(-L + 0.5, 2.85, -W + 0.2, L - 1.6, 3.05, W - 0.2, '#dcdfdd');
   for (let k = 0; k < 7; k++) { const p = -5.4 + k * 1.52; box(p, 1.25, -W - 0.015, p + 1.4, 2.25, W + 0.015, GLASS); }
   box(L - 0.02, 1.05, -W + 0.12, L + 0.02, 2.4, W - 0.12, GLASS); box(-L - 0.02, 1.4, -W + 0.25, -L + 0.02, 2.3, W - 0.25, GLASS); box(L - 0.01, 2.48, -0.8, L + 0.03, 2.75, 0.8, '#3a3f45');
   for (const p of [4.35, 1.1]) box(p, 0.42, -W - 0.025, p + 1.15, 2.28, -W + 0.02, '#5b6d7b'); // the doors, on the kerb side

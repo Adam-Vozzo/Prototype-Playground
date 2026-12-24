@@ -1,5 +1,6 @@
 import { prints } from './buildings';
-import { nearest } from './land';
+import { SEA } from './harbour';
+import { ground, nearest } from './land';
 import { REACHES, ROUTE } from './reaches';
 import { TOWN, type P2, type Section } from './section';
 import type { Place } from './town';
@@ -61,6 +62,10 @@ export class TownMap {
     g.globalCompositeOperation = 'source-atop';
     this.band(g, s, '#d5d9b6');
     const shape = (p: P2[], c: string) => { g.fillStyle = c; g.beginPath(); p.forEach((q) => g.lineTo(...q)); g.closePath(); g.fill(); };
+    // The harbour, wherever the land dips under it.
+    g.fillStyle = '#b7d2d6';
+    const reach = wide(s) + 24, xs = s.path.map((p) => p[0]), zs = s.path.map((p) => p[1]), step = 1.5;
+    for (let x = Math.min(...xs) - reach; x < Math.max(...xs) + reach; x += step) for (let z = Math.min(...zs) - reach; z < Math.max(...zs) + reach; z += step) if (ground(x, z) < SEA - 0.1) g.fillRect(x - step / 2, z - step / 2, step + 0.4, step + 0.4);
     for (const p of s.patches) shape(p.p, p.k === 'gravel' ? '#e3d2ae' : p.k === 'pave' ? '#ddd8cb' : '#c5cf9c');
     for (const r of s.roads) shape(r.p, '#f7f2e4');
     g.strokeStyle = 'rgb(60 50 70 / 0.35)';

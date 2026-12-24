@@ -77,13 +77,13 @@ function* courts(b: Brush) {
   for (const [x, z] of [[272.4, -19.6], [271.4, -14.4], [270.1, -8.4], [268.8, -2.6]]) tuft(b, [x, ground(x, z) + 0.45, z], [0.4, 0.5, 0.7], 26, 0.32, GREEN);
 }
 
-const row = (z0: number, z1: number): [number, number, number, number] => { const x = (z: number) => 275.6 - (z + 24.2) * 0.221; return [x(z0), z0, x(z1), z1]; };
+const row = (z0: number, z1: number, out = 0): [number, number, number, number] => { const x = (z: number) => 275.6 - out - (z + 24.2) * 0.221; return [x(z0), z0, x(z1), z1]; };
 /** The south side from Ewenton Street to 136. */
 export const SOUTH: Part = {
   houses: [
     { f: row(-24.2, -17.2), d: 8.4, s: 1, roof: 'gable', rc: '#dfe2e1', rk: 'iron', wall: 'board', wc: CREAM, trim: '#f6f2e8', door: '#56605e', dn: 'WdW', ver: { d: 1.4, c: '#dfe2e1' }, dorm: 1, at: '2 Ewenton Street' },
     { f: row(-17, -10.8), d: 8.7, s: 2, roof: 'gable', rc: '#dfe2e1', rk: 'iron', wall: 'render', wc: CREAM, trim: '#f6f2e8', door: '#4e5d6a', dn: 'Wd', up: 'WW', gab: [{ at: 0.3, w: 3, out: 0.6, c: '#f1ebdc' }], at: '4 Ewenton Street' },
-    { f: row(-10.8, -4.6), d: 8.7, s: 2, roof: 'gable', rc: '#dfe2e1', rk: 'iron', wall: 'render', wc: '#e8ddc8', trim: '#f6f2e8', door: '#6b4a44', dn: 'Wd', up: 'WW', gab: [{ at: 0.3, w: 3, out: 0.6, c: '#efe6d3' }], at: '4 Ewenton Street' },
+    { f: row(-10.74, -4.66, 0.07), d: 8.6, s: 2, roof: 'gable', rc: '#dfe2e1', rk: 'iron', wall: 'render', wc: '#e8ddc8', trim: '#f6f2e8', door: '#6b4a44', dn: 'Wd', up: 'WW', gab: [{ at: 0.3, w: 3, out: 0.6, c: '#efe6d3' }], at: '4 Ewenton Street' },
     { f: row(-4.6, 1.6), d: 8.7, s: 2, roof: 'gable', rc: '#dfe2e1', rk: 'iron', wall: 'render', wc: CREAM, trim: '#f6f2e8', door: '#56605e', dn: 'Wd', up: 'WW', gab: [{ at: 0.3, w: 3, out: 0.6, c: '#f1ebdc' }], at: '6 Ewenton Street' },
     { f: [297.2, -33.6, 290.6, -32.3], d: 7.4, s: 2, roof: 'gable', rc: '#d9dedd', rk: 'iron', wall: 'board', wc: '#eee7d8', trim: '#f6f2e8', door: '#5a6a74', dn: 'WdW', up: 'www', chim: [[0.9, 0.5]], at: '152 Darling Street' },
     { f: [290.2, -31.6, 283.4, -30.3], d: 7, s: 2, roof: 'gable', rc: '#d9dedd', rk: 'iron', wall: 'render', wc: CREAM, trim: '#f6f2e8', door: '#6b4a44', dn: 'WdW', up: 'www', at: '154 Darling Street' },

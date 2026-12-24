@@ -1,6 +1,6 @@
 import { ground, strip } from '../land';
 import { Frame, hex } from '../mesher';
-import { disc, kerb, postSign, streetSign } from '../props';
+import { kerb, postSign, streetSign } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
 import { LIE, mid, north, south } from './bits';
@@ -84,17 +84,12 @@ type Car = NonNullable<Part['cars']>[number];
 const n = (x: number, c: string, kind: Car[4] = 'wagon'): Car => [...north(x, -1.2), -10.4, c, kind];
 const s = (x: number, c: string, kind: Car[4] = 'wagon'): Car => [...south(x, -1.2), 169.6, c, kind];
 const cars: Car[] = [
-  n(395.6, NAVY, 'hatch'), n(401.6, GREY), n(407.6, NAVY), n(447.4, COAL, 'hatch'), n(453.8, WHITE), n(461.2, SILVER, 'hatch'), n(472.2, COAL), n(484.6, COAL),
-  n(511.8, WHITE, 'hatch'), n(517.6, WHITE), n(533, COAL), n(541.8, RED, 'hatch'), n(563.4, COAL), n(610.4, NAVY, 'hatch'),
-  s(378.2, WHITE), s(383.6, RED, 'hatch'), s(405, BLUE, 'hatch'), s(441, COAL), s(447.4, WHITE, 'ute'), s(435, BLUE, 'hatch'), s(456, WHITE, 'hatch'), s(487.8, COAL), s(493.4, COAL, 'hatch'),
-  s(507, WHITE, 'hatch'), s(516.6, SKY), s(523, NAVY, 'hatch'), s(529.4, WHITE), s(535, SILVER, 'hatch'), s(541, WHITE, 'hatch'), s(565.6, WHITE), s(571.6, COAL, 'hatch'), s(577.4, SILVER), s(583.6, COAL), s(589.6, GREY, 'hatch'), s(596.4, GREY, 'hatch'),
+  n(401.6, GREY), n(407.6, NAVY), n(453.8, WHITE), n(472.2, COAL), n(563.4, COAL),
+  s(378.2, WHITE), s(435, BLUE, 'hatch'), s(441, COAL), s(487.8, COAL), s(516.6, SKY), s(523, NAVY, 'hatch'), s(541, WHITE, 'hatch'), s(571.6, COAL, 'hatch'), s(577.4, SILVER),
   // Nose-in down The Avenue, and along its west side
-  [428.4, -82.6, -32, RED, 'hatch'], [427.2, -85.6, -32, COAL, 'hatch'], [426, -88.6, -32, SILVER, 'wagon'], [421.8, -97.2, -34, WHITE, 'van'], [420.6, -100.2, -34, SILVER, 'hatch'], [419.4, -103.2, -34, COAL, 'wagon'], [418, -106.2, -34, WHITE, 'hatch'],
-  [418.2, -84, 65, WHITE, 'hatch'], [413.6, -94, 66, SILVER, 'wagon'], [407.9, -108, 66, WHITE, 'hatch'], [404.4, -116, 66, COAL, 'wagon'], [410.4, -128.6, -114, WHITE, 'wagon'],
-  // Drives and lanes
-  [476.4, -89.6, -24, WHITE, 'hatch'], [482.4, -87.9, 72, COAL, 'hatch'], [485, -88.3, 72, WHITE, 'hatch'], [494.6, -70.8, 80, COAL, 'hatch'], [522.6, -112.2, -5, COAL, 'wagon'], [523.6, -108.8, 0, WHITE, 'ute'],
-  [405, -53.8, 84, WHITE, 'hatch'], [560, -72.6, 78, WHITE, 'hatch'], [562.6, -60.6, 78, GREY, 'hatch'],
-  [574.6, -129.9, 58, COAL, 'wagon'], [577.8, -124.9, 58, WHITE, 'hatch'], [566.2, -143.8, 60, SILVER, 'hatch'], [563.2, -149, 60, WHITE, 'hatch'],
+  [427.2, -85.6, -32, COAL, 'hatch'], [421.8, -97.2, -34, WHITE, 'van'], [418, -106.2, -34, RED, 'hatch'], [413.6, -94, 66, SILVER, 'wagon'], [404.4, -116, 66, COAL, 'wagon'],
+  // The church's car park, and two lanes
+  [522.6, -112.2, -5, COAL, 'wagon'], [562.6, -60.6, 78, GREY, 'hatch'], [574.6, -129.9, 58, COAL, 'wagon'], [566.2, -143.8, 60, SILVER, 'hatch'],
 ];
 
 /** The wires keep to the south footpath as far as Datchett Street, then cross. */
@@ -141,17 +136,27 @@ function* furniture(b: Brush) {
   for (const x of [404.5, 451, 470.6, 520, 545, 604.8]) { const [px, pz] = north(x, 0.45); const m = on(px, pz), y = postSign(m, px, pz, 2.35), f = new Frame(px, y, pz, Math.sin(-LIE), Math.cos(LIE)); m.box(f, -0.13, 1.85, -0.015, 0.13, 2.3, 0.015, '#eceae0'); m.box(f, -0.09, 2.1, -0.02, 0.09, 2.24, 0.02, '#5d9a6a'); }
   for (const x of [437, 470.4, 525.4, 575]) { const [px, pz] = south(x, 0.45); const m = on(px, pz), y = postSign(m, px, pz, 2.35), f = new Frame(px, y, pz, Math.sin(-LIE), Math.cos(LIE)); m.box(f, -0.13, 1.85, -0.015, 0.13, 2.3, 0.015, '#eceae0'); m.box(f, -0.09, 2.1, -0.02, 0.09, 2.24, 0.02, '#b8544a'); }
   yield;
-  // Street-library box and rushes by the picket fence of 108
-  { const [x, z] = south(472.6, 1.6), y = ground(x, z), f = new Frame(x, y, z, -Math.cos(LIE), -Math.sin(LIE)), m = on(x, z); m.rod([x, y - 0.1, z], [x, y + 1, z], 0.05, 0.05, '#7c6650', 5); m.box(f, -0.24, 1, -0.18, 0.24, 1.55, 0.18, '#a8483f'); m.box(f, -0.17, 1.08, 0.17, 0.17, 1.47, 0.2, '#8fb4c4', M.GLASS); m.box(f, -0.3, 1.55, -0.24, 0.3, 1.61, 0.26, '#6a3a36'); }
-  for (const [x, back] of [[469.6, 0.8], [474.4, 0.8], [476.2, 1]] as P2[]) { const [px, pz] = south(x, back); leaves.clump([px, ground(px, pz) + 0.25, pz], [0.4, 0.42, 0.4], 14, 0.4, ['#8ea05e', '#a5b06c', '#7b8f55'].map(hex), rand, 0.4); }
-  disc(on(613, -98.6), 612.9, -98.4, LIE, ground(612.9, -98.4) + 0.9, 0.16, '#c8584a', '#f1efe6');
+  { // The street library: a little red house hung on 108's pickets, its door over the footpath
+    const x = 472.6, z = -52.5 - 0.1845 * (x - 387.2) + 0.03, y = ground(x, z), f = new Frame(x, y, z, -Math.cos(LIE), -Math.sin(LIE)), m = on(x, z), RED = '#a8483f', DARK = '#6a3a36';
+    for (const u of [-0.24, 0.24]) m.box(f, u - 0.03, 0.42, 0.012, u + 0.03, 1.1, 0.06, '#f3f0e6', M.PLAIN);
+    m.box(f, -0.32, 0.86, 0.06, 0.32, 1.42, 0.36, RED, M.BOARD); m.box(f, -0.36, 0.82, 0.06, 0.36, 0.86, 0.4, DARK, M.PLAIN);
+    m.box(f, -0.25, 0.92, 0.36, 0.25, 1.36, 0.375, '#f1ebdd', M.PLAIN, 'b'); m.box(f, -0.2, 0.97, 0.375, 0.2, 1.31, 0.39, '#6b5148', M.PLAIN, 'b');
+    ['#d9b45c', '#5f8a8f', '#c8685a', '#e9dfc6', '#7a8f5c', '#4f6b8f', '#d99a6a'].forEach((c, k) => m.box(f, -0.185 + k * 0.053, 0.97, 0.39, -0.14 + k * 0.053, 1.19 + (k % 3) * 0.035, 0.403, c, M.PLAIN, 'b'));
+    m.box(f, 0.215, 1.1, 0.375, 0.235, 1.18, 0.405, DARK, M.PLAIN);
+    // its roof falls both ways, a gable to the street
+    for (const e of [-1, 1]) { const v = [f.at(0, 1.66, 0.46), f.at(0, 1.66, 0), f.at(e * 0.42, 1.38, 0), f.at(e * 0.42, 1.38, 0.46)]; m.poly(e > 0 ? v.reverse() : v, DARK, M.SLATE); m.poly(e > 0 ? [...v].reverse().map(([a, h, c]) => [a, h - 0.025, c] as [number, number, number]) : [...v].reverse().map(([a, h, c]) => [a, h - 0.025, c] as [number, number, number]), DARK, M.PLAIN); }
+    m.poly([f.at(-0.32, 1.42, 0.355), f.at(0.32, 1.42, 0.355), f.at(0, 1.63, 0.355)], RED, M.PLAIN);
+    signs.add(f, 0, 1.4, 0.37, 0.34, 0.1, 'BOOKS', RED, '#f1ebdd', true);
+  }
+  // Rushes in the garden, leaning through the pickets either side of it
+  for (const [x, back] of [[469.8, 0.5], [471.3, 0.45], [474.2, 0.5], [475.8, 0.45]] as P2[]) { const pz = -52.5 - 0.1845 * (x - 387.2) + back; leaves.clump([x, ground(x, pz) + 0.5, pz], [0.5, 0.6, 0.3], 18, 0.36, ['#8ea05e', '#a5b06c', '#7b8f55'].map(hex), rand, 0.4); }
 }
 
 export const STREET: Part = {
   roads, patches, beds, trees: trees.filter((t) => t[2] > 0), cars, poles, wires,
   lamps: [north(436.5, 0.8), north(576, 0.9)],
   slabs: [
-    [394.9, -58.5, 394.2, -54.2, 4.6, '#d6d2c8'], [481.4, -74, 480.8, -65.4, 4.7, '#d3cfc4'], [525.8, -94.6, 525.2, -97, 4.4, '#d3cfc4'], [494.9, -76.4, 494.4, -72.4, 4.2, '#d3cfc4'], [474.6, -83.6, 474.2, -86, 5, '#d8cdb6'],
+    [394.9, -58.5, 394.2, -54.2, 4.6, '#d6d2c8'], [481.4, -74, 480.8, -65.4, 4.7, '#d3cfc4'], [525.8, -94.6, 525.2, -97, 4.4, '#d3cfc4'], [494.9, -76.4, 494.4, -72.4, 4.2, '#d3cfc4'], [474.6, -83.6, 474.2, -86, 5, '#d8cdb6'], [482.9, -92.9, 483.5, -87.1, 4.6, '#d3cfc4'],
   ],
   bikes: [[425.9, mid(425.9, -1.6), LIE], [595.2, mid(595.2, -1.3), LIE], [426.4, mid(426.4, 1.5), LIE + Math.PI], [595.8, mid(595.8, 1.3), LIE + Math.PI], [382.7, mid(382.7, -1.5), LIE], [383, mid(383, 1.5), LIE + Math.PI]],
   names: [['Darling St', 452, mid(452), LIE], ['Darling St', 530, mid(530), LIE], ['The Avenue', 410, -109, 1.16], ['Stack St', 494.4, -108, 1.24], ['Ternen St', 501.8, -58, 1.42], ['Datchett St', 559.4, -70, 1.34], ['Duke St', 577.4, -123.4, 1.03]],

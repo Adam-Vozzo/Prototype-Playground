@@ -1,4 +1,4 @@
-import { ground, strip } from '../land';
+import { ground, lay, roadAt, strip } from '../land';
 import { Frame, hex, mixHex, type V3 } from '../mesher';
 import { bench, disc, kerb, postSign, streetSign } from '../props';
 import type { Brush, P2, Part } from '../section';
@@ -46,19 +46,12 @@ const beds: Part['beds'] = [
 const [WHITE, SILVER, GREY, COAL, NAVY, RED, BLUE, SAGE, MILK] = ['#f1efe8', '#c3c7c8', '#8b9196', '#4a4e55', '#46566e', '#b0424c', '#5f84a6', '#b2cd9f', '#b6b2a4'];
 const cars: Part['cars'] = [
   // Darling Street, north side
-  [-314, -76.5, 14, GREY, 'hatch'], [-319.8, -77.9, 13, COAL, 'wagon'], [-325.8, -79.2, 13, SAGE, 'hatch'],
-  [-380.8, -91.3, 11, RED, 'wagon'], [-386.8, -92.5, 11, COAL, 'hatch'], [-393.2, -93.8, 11, MILK, 'van'], [-399.4, -95, 12, WHITE, 'hatch'], [-405.4, -96.3, 12, NAVY, 'wagon'], [-411.2, -97.6, 12, SILVER, 'hatch'],
-  [-435, -103.2, 13, GREY, 'hatch'], [-440.8, -104.5, 13, WHITE, 'hatch'], [-446.6, -105.7, 12, COAL, 'ute'], [-452.6, -107, 13, SILVER, 'wagon'], [-458.6, -108.5, 14, WHITE, 'wagon'], [-464.6, -110.1, 17, WHITE, 'wagon'], [-474.2, -114.8, 29, SILVER, 'hatch'],
+  [-319.8, -77.9, 13, COAL, 'wagon'], [-325.8, -79.2, 13, SAGE, 'hatch'], [-386.8, -92.5, 11, NAVY, 'hatch'], [-399.4, -95, 12, MILK, 'hatch'],
+  [-446.6, -105.7, 12, COAL, 'ute'], [-452.6, -107, 13, SILVER, 'wagon'], [-464.6, -110.1, 17, RED, 'hatch'],
   // south side
-  [-319, -66.6, 193, WHITE, 'van'], [-325, -68, 192, GREY, 'wagon'], [-330.6, -69.2, 193, COAL, 'hatch'], [-336.4, -70.4, 192, WHITE, 'hatch'], [-342.4, -71.5, 192, GREY, 'wagon'], [-348.4, -72.7, 193, COAL, 'wagon'], [-354.2, -74, 193, WHITE, 'wagon'],
-  [-360.4, -75.3, 193, WHITE, 'hatch'], [-372, -77.8, 193, NAVY, 'wagon'], [-377.8, -79.1, 194, COAL, 'wagon'], [-383.6, -80.5, 194, WHITE, 'wagon'], [-389.6, -82, 193, COAL, 'hatch'], [-395.4, -83.4, 192, WHITE, 'hatch'], [-407.4, -85.9, 192, COAL, 'wagon'],
-  [-489.6, -111.3, 216, COAL, 'van'],
-  // Ford Street
-  [-361.7, -103, -64, WHITE, 'hatch'], [-359.3, -108, -64, COAL, 'hatch'], [-356.9, -113, -64, SILVER, 'wagon'], [-355.2, -104.6, 116, WHITE, 'ute'], [-352.7, -109.8, 116, GREY, 'hatch'], [-346.8, -122, 116, COAL, 'wagon'],
-  // Mort Street
-  [-479, -146.6, -62, WHITE, 'hatch'], [-481.8, -141.3, -62, WHITE, 'wagon'], [-484.6, -136.2, -62, COAL, 'wagon'], [-471.7, -145.6, 118, COAL, 'hatch'], [-474.4, -140, 118, BLUE, 'hatch'], [-477, -134.9, 117, NAVY, 'wagon'],
-  // Beattie and Palmer Streets
-  [-474.6, -79.4, -12, WHITE, 'wagon'], [-480.8, -78, -12, NAVY, 'hatch'], [-487.4, -76.6, -12, SILVER, 'hatch'], [-483, -53.8, -66, COAL, 'hatch'], [-485.3, -48.4, -67, WHITE, 'wagon'],
+  [-325, -68, 192, GREY, 'wagon'], [-342.4, -71.5, 192, BLUE, 'hatch'], [-348.4, -72.7, 193, WHITE, 'wagon'], [-372, -77.8, 193, SILVER, 'wagon'], [-389.6, -82, 193, COAL, 'hatch'],
+  // Ford, Mort, Beattie and Palmer Streets
+  [-356.9, -113, -64, WHITE, 'wagon'], [-346.8, -122, 116, COAL, 'wagon'], [-481.8, -141.3, -62, MILK, 'wagon'], [-474.4, -140, 118, BLUE, 'hatch'], [-480.8, -78, -12, NAVY, 'hatch'], [-485.3, -48.4, -67, WHITE, 'wagon'],
 ];
 
 const trees: Part['trees'] = [
@@ -82,14 +75,14 @@ export const STREET: Part = {
   roads, beds, trees, cars, poles, wires,
   // Shops stand straight on the footpath, so the lot lines along these streets carry no fence.
   open: [[[-305, -83], [-325, -87.5], [-349, -93], [-341, -110], [-330, -133], [-347, -137], [-360, -117], [-372, -101], [-388, -102], [-424, -110], [-457, -117.5], [-466, -121], [-452, -146], [-470, -153], [-486, -137], [-500, -140],
-    [-512, -112], [-497, -103], [-500, -74], [-480, -58], [-474, -46], [-466, -62], [-461, -67], [-424, -75], [-409, -76], [-380, -69], [-340, -60.5], [-336, -44], [-346, -33], [-340, -30], [-300, -60]]],
+    [-512, -112], [-497, -103], [-500, -74], [-480, -58], [-474, -46], [-466, -62], [-461, -67], [-435.5, -72], [-424.2, -74.5], [-433.6, -32.5], [-430, -31.5], [-420.6, -72], [-409, -74], [-380, -69], [-340, -60.5], [-336, -44], [-346, -33], [-340, -30], [-300, -60]]],
   patches: [{ k: 'pave', p: [[-311, -59.9], [-314.4, -61], [-316, -57], [-341, -37], [-343.6, -33.4], [-334.9, -40.2]] }, { k: 'pave', p: [[-359.3, -90.1], [-355.6, -89], [-348, -106], [-350.6, -108.4]] }, { k: 'pave', p: [[-420.6, -77.6], [-409, -77], [-405, -66], [-407, -52], [-424, -48]] }],
   lamps: [[-336.2, -68], [-404.4, -83.2], [-447.6, -96.2]],
   slabs: [
     [[-311.4, -75.5], [-328.7, -79.4], [-350, -84.3], [-358, -86]], [[-378, -90.4], [-396, -94.1], [-416, -98.3]], [[-432, -102.3], [-450.5, -106.4], [-463, -109.4], [-469.4, -112], [-477.6, -116.8]],
     [[-318.6, -66.7], [-335.4, -70.4], [-347, -72.6], [-376.8, -79], [-395.7, -83.6], [-411, -86.8]], [[-481, -104.9], [-491, -112], [-498, -117]],
   ].flatMap((p) => concrete(p as P2[])),
-  bikes: [[-418.4, -92.4, 0.21], [-430.6, -98.2, 0.21], [-466.4, -103.4, 0.24], [-482, -114.8, Math.PI + 0.6], [-482.6, -134.6, 2.05], [-479.6, -133, -1.1], [-484, -73.6, -0.22], [-472.6, -64.4, 2]],
+  bikes: [[-412.6, -90.6, 0.21], [-433.6, -99, 0.21], [-466.4, -103.4, 0.24], [-482, -114.8, Math.PI + 0.6], [-482.6, -134.6, 2.05], [-479.6, -133, -1.1], [-484, -73.6, -0.22], [-472.6, -64.4, 2]],
   names: [['Darling St', -338, -76.6, 0.22], ['Darling St', -398, -90, 0.21], ['Darling St', -468, -106, 0.35], ['Ford St', -356, -106, -1.11], ['Mort St', -473, -152, -1.1], ['Beattie St', -484, -74, -0.22], ['Palmer St', -480, -57, -1.15], ['Trivetts La', -446, -141.6, 0.43]],
   *build(b) {
     yield* paint(b); yield;
@@ -107,18 +100,24 @@ function dashes(b: Brush, p: P2, q: P2, on: number, off: number, w: number) {
 }
 const double = (b: Brush, p: P2[]) => { for (const s of [-0.14, 0.14]) line(b, p.map(([x, z], i): P2 => { const [u, v] = p[Math.max(0, i - 1)], [r, t] = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(r - u, t - v); return [x - ((t - v) / l) * s, z + ((r - u) / l) * s]; }), 0.1); };
 
+/** The middle of Darling Street, from Booth Street to the crossing, and on past the hotel. */
+const MIDDLE: P2[][] = [[[-317.2, -71.2], [-367, -82.6], [-370.5, -83.4], [-396.7, -89], [-418.2, -93.7]], [[-428.6, -96.2], [-446.7, -100.2], [-466.6, -104.6], [-480, -112.2]]];
+/** The part of a line from `x0` to `x1`, a point every `step` metres. */
+function along(p: P2[], x0: number, x1: number, step = 99): P2[] {
+  const at = (x: number): P2 => { const i = Math.max(1, p.findIndex((q) => q[0] <= x)), [a, c] = [p[i - 1], p[i]]; return [x, a[1] + ((c[1] - a[1]) * (x - a[0])) / (c[0] - a[0])]; };
+  const n = Math.max(1, Math.round(Math.abs(x1 - x0) / step)); return Array.from({ length: n + 1 }, (_, i) => at(x0 + ((x1 - x0) * i) / n));
+}
+/** A zigzag down the middle of a lane, `off` metres to the south of the centre line. */
+const zigzag = (b: Brush, p: P2[], off: number) => line(b, p.map(([x, z], i): P2 => [x, z + off + (i % 2 ? 0.42 : -0.42)]), 0.12);
+
 function* paint(b: Brush) {
-  // Zigzags on the way to the crossings, corner by corner.
-  for (const p of [
-    [[-313.2, -71.4], [-316, -73.2], [-320, -72.9], [-323.2, -74.8], [-326.8, -74.5], [-330, -76.3], [-333.6, -76.1], [-336.8, -77.7], [-340, -77.5], [-343.6, -79.1], [-346.8, -79], [-350, -80.9], [-353.6, -80.7], [-356.4, -82.5], [-360, -82], [-364, -83.8]],
-    [[-343.6, -76.8], [-347.5, -76.4], [-350.7, -78.2], [-354.3, -78], [-357.9, -80], [-361, -79.8], [-363.9, -81.4], [-367.9, -81.1], [-370.7, -82.9], [-373.9, -82.6], [-376.4, -84.3], [-379.3, -83.9], [-382.5, -85.7], [-386.4, -85.4], [-389.6, -87.1], [-394.6, -86.8], [-397.9, -88.6], [-400.4, -88.6]],
-    [[-448, -103.4], [-452, -103], [-456, -104.8], [-460, -104.9], [-464.6, -105], [-468.6, -107.1], [-471, -108.3], [-475, -110.6], [-478.2, -110.7], [-480.7, -114.6], [-484.6, -115.4], [-485.7, -118.9], [-489.4, -119.4]],
-    [[-512, -69.3], [-507.8, -71], [-503.7, -70.8], [-497.8, -72.7], [-494, -72.3], [-490.5, -74], [-487, -73.7], [-484.3, -75.5], [-481.5, -75.4]],
-  ] as P2[][]) line(b, p, 0.11);
+  // Zigzags warn of the crossings, one to a lane and well clear of the line down the middle.
+  zigzag(b, along(MIDDLE[0], -324, -352, 3.5), -1.75); zigzag(b, along(MIDDLE[0], -371, -399, 3.5), 1.75); zigzag(b, along(MIDDLE[1], -450, -471, 3.5), -1.75);
+  line(b, [[-507.8, -71], [-503.7, -70.8], [-497.8, -72.7], [-494, -72.3], [-490.5, -74], [-487, -73.7]], 0.12);
   yield;
-  double(b, [[-370.5, -83.4], [-396.7, -89], [-419.6, -94]]); double(b, [[-427.2, -95.9], [-436, -97.8], [-446.7, -100.2]]);
-  double(b, [[-454, -91.6], [-454.4, -86.7], [-456.2, -83.6], [-458.9, -81.6], [-463.5, -79.4], [-470.7, -77]]);
-  dashes(b, [-317.2, -71.2], [-367, -82.6], 2.9, 8.4, 0.12); dashes(b, [-466.6, -104.6], [-480, -112.2], 2.9, 6, 0.12); dashes(b, [-480.6, -126.8], [-466, -156], 2.8, 5, 0.12); dashes(b, [-360, -98.6], [-344, -132], 2.8, 5, 0.1);
+  const [east, west] = MIDDLE;
+  double(b, along(east, -371, -418.2, 24)); double(b, along(west, -428.6, -446.7)); double(b, [[-454.6, -86], [-456.2, -83.6], [-458.9, -81.6], [-463.5, -79.4], [-466.4, -78.4]]);
+  dashes(b, east[0], east[1], 2.9, 8.4, 0.12); dashes(b, west[2], west[3], 2.9, 6, 0.12); dashes(b, [-480.6, -126.8], [-466, -156], 2.8, 5, 0.12); dashes(b, [-360, -98.6], [-344, -132], 2.8, 5, 0.12);
   yield;
   // Give way: the broken lines across the mouths of the side streets, and one behind each parking lane.
   for (const [p, q] of [[[-359.8, -90.7], [-364.4, -91.6]], [[-483.9, -123.4], [-488.8, -131.6]], [[-477.6, -68.2], [-470, -69.6]]] as [P2, P2][]) dashes(b, p, q, 0.6, 0.6, 0.28);
@@ -131,7 +130,7 @@ function* paint(b: Brush) {
     const m = b.chunks.at(x, z), u = Math.cos(a), v = Math.sin(a), at = (r: number, f: number): P2 => [x + f * u - r * v, z + f * v + r * u], bar = (p: P2, q: P2) => strip(m, ...at(...p), ...at(...q), 0.19, PAINT, M.MARK, 0.05);
     bar([-0.35, -1], [-0.35, 1]); bar([-0.35, 1], [-1, -0.35]); bar([-1.05, -0.35], [-0.1, -0.35]); bar([0.25, -0.9], [0.25, 0.9]); bar([0.95, -0.9], [0.95, 0.9]); bar([0.17, 0.95], [1.03, 0.95]); bar([0.17, -0.95], [1.03, -0.95]);
   };
-  forty(-483.8, -111.8, -2.5); forty(-308.6, -69.4, 0.2);
+  forty(-483.8, -111.8, -2.5); forty(-310.6, -71.8, 0.2);
 }
 
 /** Zebra bars from `n` to `s`, with piano keys on the ramps before and after. `a` is the way the street runs. */
@@ -139,8 +138,8 @@ function zebra(b: Brush, n: P2, s: P2, a: number, bars: number) {
   const u = Math.cos(a), v = Math.sin(a), l = Math.hypot(s[0] - n[0], s[1] - n[1]), at = (t: number, o: number): P2 => { const [x, z] = between(n, s, t); return [x + u * o, z + v * o]; }, m = b.chunks.at(...n);
   for (let i = 0; i < bars; i++) { const t = (i + 0.5) / bars; strip(m, ...at(t, -1.65), ...at(t, 1.65), 0.56, PAINT, M.MARK, 0.034); }
   for (const w of [-1, 1]) {
-    strip(m, ...at(0, w * 3.55), ...at(1, w * 3.55), 0.18, PAINT, M.MARK, 0.036);
-    for (let t = 0.25 / l, k = 0; t < 1; t += 0.5 / l, k++) strip(m, ...at(t, w * 3.5), ...at(t, w * (k % 2 ? 2.8 : 2.1)), 0.22, PAINT, M.MARK, 0.036);
+    strip(m, ...at(0.01, w * 3.55), ...at(0.99, w * 3.55), 0.18, PAINT, M.MARK, 0.036);
+    for (let n = Math.round(l / 0.84), k = 0; k < n; k++) strip(m, ...at((k + 0.5) / n, w * 3.46), ...at((k + 0.5) / n, w * (k % 2 ? 2.85 : 2.25)), 0.3, PAINT, M.MARK, 0.036);
   }
 }
 /** The yellow disc with a pair of legs. `a` is the way its face runs. */
@@ -161,13 +160,16 @@ function* crossings(b: Brush) {
   zebra(b, [-421.8, -100.7], [-423.7, -92.3], A, 8); zebra(b, [-476.2, -68.6], [-468, -70.2], 1.98, 7);
   walk(b, -418.4, -100.4, F, 2.35, true); walk(b, -427.4, -102.1, F, 2.35, true); walk(b, -420.6, -88.4, F, 2.35); walk(b, -425.4, -91.8, F, 2.35); chevron(b, -429.4, -102.4, F + Math.PI, -1); chevron(b, -373.6, -90, F, 1);
   yield;
-  // The mouth of Beattie Street: a red table with white bars, between two concrete ramps.
+  // The mouth of Beattie Street: a red table with white bars between two concrete ramps, each cut to the kerbs.
   const m = b.chunks.at(-456, -96), E: P2 = [-450.1, -94.2], W: P2 = [-461.1, -96], l = Math.hypot(W[0] - E[0], W[1] - E[1]), n: P2 = [(W[1] - E[1]) / l, -(W[0] - E[0]) / l]; // n points south
   const at = (t: number, o: number): P2 => { const [x, z] = between(E, W, t); return [x + n[0] * o, z + n[1] * o]; };
-  const band = (o: number, w: number, c: string, lift: number, t0 = 0, t1 = 1) => strip(m, ...at(t0, o), ...at(t1, o), w, c, M.RENDER, lift);
-  band(-3.4, 2.4, '#d2cdc0', 0.026, -0.02, 1.16); band(3.4, 2.2, '#d2cdc0', 0.026, 0.02, 0.99); band(0, 4.7, '#bd675f', 0.03, 0, 1.01);
-  for (let i = 0; i < 8; i++) strip(m, ...at((i + 0.7) / 8.4, -1.7), ...at((i + 0.7) / 8.4, 1.7), 0.62, PAINT, M.MARK, 0.045);
-  for (let i = 0; i < 17; i++) for (const s of [-1, 1]) strip(m, ...at((i + 0.8) / 17.6, s * 4.3), ...at((i + 0.8) / 17.6, s * (i % 2 ? 3.5 : 2.9)), 0.2, PAINT, M.MARK, 0.045);
+  /** How far a line across the street runs before it meets a kerb, or as far as the crossing goes where the road opens out. */
+  const reach = (o: number, way: 1 | -1) => { let t = 0.5; while (t > -0.02 && t < 1.05 && roadAt(...at(t + way * 0.014, o))) t += way * 0.006; return t; };
+  const carpet = (o0: number, o1: number, c: string, lift: number) => { const k = 3; for (let i = 0; i < k; i++) { const p = o0 + ((o1 - o0) * i) / k, q = o0 + ((o1 - o0) * (i + 1)) / k; lay(m, [at(reach(p, -1), p), at(reach(p, 1), p), at(reach(q, 1), q), at(reach(q, -1), q)], c, M.RENDER, lift); } };
+  carpet(-4.5, -2.35, '#d2cdc0', 0.026); carpet(-2.35, 2.35, '#bd675f', 0.03); carpet(2.35, 4.5, '#d2cdc0', 0.026);
+  const bar = (t: number, o0: number, o1: number, w: number) => { const e = (w / 2 + 0.12) / l; if ([o0, o1].every((o) => t - e > reach(o, -1) && t + e < reach(o, 1))) strip(m, ...at(t, o0), ...at(t, o1), w, PAINT, M.MARK, 0.045); };
+  for (let i = 0; i < 9; i++) bar((i + 0.5) / 9, -1.75, 1.75, 0.6);
+  for (let i = 0; i < 13; i++) for (const s of [-1, 1]) bar((i + 0.5) / 13, s * 4.3, s * (i % 2 ? 3.55 : 2.95), 0.3);
   yield;
   walk(b, -449.2, -92, 0.17, 2.3); walk(b, -463.2, -95.9, 0.17, 2.3); walk(b, -449.4, -98.6 + 1.4, 0.17, 2.3);
   walk(b, -465.3, -70.5, 1.98 + 1.57, 2.3); walk(b, -478.9, -69.2, 1.98 + 1.57, 2.3);

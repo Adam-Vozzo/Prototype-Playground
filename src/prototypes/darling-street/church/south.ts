@@ -20,7 +20,7 @@ const houses: House[] = [
   { f: [408.2, -52.7, 404.3, -52], d: 12, s: 2, roof: 'gableF', rc: '#8d9294', rk: 'iron', wall: 'render', wc: '#ecd195', trim: '#f6efdc', door: '#5c6a5e', at: '132A Darling Street', dn: 'dw', up: 'w', pitch: 0.75 },
   { f: [404.3, -50, 400.8, -49.4], d: 10, s: 2, roof: 'skillion', rc: '#8d9294', rk: 'iron', wall: 'render', wc: '#ecd195', trim: '#f6efdc', door: '#5c6a5e', at: '132B Darling Street', dn: 'wd', up: 'w' },
   // 130 is hardly to be seen under its figs
-  { f: [424.2, -50.8, 411.8, -48.5], d: 8.6, s: 1, roof: 'hip', rc: '#8fb19c', rk: 'iron', wall: 'board', wc: '#e4decb', trim: '#f4eedd', door: '#4f6a5c', at: '130 Darling Street', dn: 'wWdWw', gab: [{ at: 0.4, w: 4, out: 1.6 }], ver: { d: 1.6, c: '#a3c0ad' } },
+  { f: [424.2, -50.8, 411.8, -48.5], d: 8.6, s: 1, roof: 'hip', rc: '#8fb19c', rk: 'iron', wall: 'board', wc: '#e4decb', trim: '#f4eedd', door: '#4f6a5c', at: '130 Darling Street', dn: 'wWdWw', gab: [{ at: 0.4, w: 4, out: 1.63 }], ver: { d: 1.6, c: '#a3c0ad' } },
   { f: [419.4, -25.2, 409.4, -22.4], d: 9, s: 1, roof: 'hip', rc: '#b87a58', rk: 'tile', wall: 'brick', wc: '#a8705a', at: '2 Broadside Street', plain: true },
   { f: [398, -26.4, 388.8, -24.6], d: 11, s: 2, roof: 'flat', rc: '#a9adb4', rk: 'flat', wall: 'render', wc: '#dcdad4', plain: true },
   { f: [439.6, -49.4, 433.2, -48.2], d: 11, s: 1, roof: 'gableF', rc: '#6d655f', rk: 'tile', wall: 'board', wc: '#dfd7c4', plain: true },
@@ -80,7 +80,8 @@ function cottage(b: Brush) {
   for (let k = 0; k <= 4; k++) { const x = 0.1 + ((w - 0.2) * k) / 4; m.box(f, x - 0.06, 0, 1.68, x + 0.06, 2.16, 1.8, W, M.PLAIN, 'td'); }
   bays(m, f, 0.2, w - 0.2, -0.15, 'wWdw', { trim: W, door: '#5b4a40', high: 1.55 });
   m.box(f, -0.55, -2, -D / 2 - 0.55, 0.05, 6.6, -D / 2 + 0.55, '#c9b594', M.STONE, 'd'); m.box(f, -0.62, 6.6, -D / 2 - 0.62, 0.12, 6.78, -D / 2 + 0.62, '#ddcdb0', M.RENDER);
-  b.solids.push({ p, top: y + 2.9 });
+  const st = (x: number, z: number): P2 => { const [u, , t] = f.at(x, 0, z); return [u, t]; };
+  b.solids.push({ p, top: y + 2.9 }, { p: [st(-0.55, -D / 2 + 0.55), st(0.1, -D / 2 + 0.55), st(0.1, -D / 2 - 0.55), st(-0.55, -D / 2 - 0.55)], top: y + 6.6 });
 }
 
 /** 96 and 98: a tall white pair under one slate hip, two floors of verandah looking over a hedge. */
@@ -89,12 +90,13 @@ function* tall(b: Brush) {
   shell(m, p, y, 6.9, W, M.RENDER, -4); hipOver(m, new Frame(0, 0, 0, 1, 0), p, y + 6.9, 0.62, 0.45, '#625c5c', M.SLATE, '#f6f2e8');
   m.box(f, 0, 6.5, 0, w, 6.7, 0.12, '#dcd6c8', M.PLAIN, 'b'); yield;
   for (const x of [0, w / 2]) { bays(m, f, x + 0.3, x + w / 2 - 0.3, 0, x ? 'WWd' : 'dWW', { trim: W, door: '#4a5a62' }); bays(m, f, x + 0.3, x + w / 2 - 0.3, 3.55, 'fff', { trim: W, door: '#565d60', dark: '#666f72' }); }
-  m.box(f, w / 2 - 0.13, -1, 0, w / 2 + 0.13, 6.4, 2.05, W, M.RENDER, 'bd'); m.box(f, 0, -2, 0, w, -0.02, 2.05, '#cbb893', M.STONE, 'bd');
+  m.box(f, w / 2 - 0.13, -0.02, 0, w / 2 + 0.13, 6.4, 2.03, W, M.RENDER, 'bd'); m.box(f, 0, -2, 0, w, -0.02, 2.05, '#cbb893', M.STONE, 'bd');
   balcony(m, f, [[0, 0], [w, 0]], { d: 2.1, y: 3.55, iron: IRON, edge: '#dad7cd', fascia: 0.3, foot: -0.2, lace: true, every: 3.2, roof: { c: '#d3d7d5', kind: M.IRON, y: 6.75, drop: 0.55 } }); yield;
   const r = wall(p[1], p[2], y), l = wall(p[3], p[0], y);
   for (const [x, h] of [[2.6, 4.3], [7.6, 4.3], [5.2, 1.1]]) { sash(m, r, x, h, 0.85, 1.6, 0, '#dfd9cb', { panes: 2, hood: true }); if (h > 4) sash(m, l, x, h, 0.85, 1.6, 0, '#dfd9cb', { panes: 2, hood: true }); }
   for (const [x, z] of [[0.6, -6], [w / 2 - 0.4, -3], [w / 2 + 0.6, -8], [w - 0.6, -6]]) chimney(m, f, x, z, 6.6, 11.2, '#d9c3a0', M.STONE);
-  b.solids.push({ p, top: y + 6.9 });
+  const v = (x: number, z: number): P2 => { const [u, , t] = f.at(x, 0, z); return [u, t]; };
+  b.solids.push({ p, top: y + 6.9 }, { p: [v(0, 2.1), v(w, 2.1), v(w, -0.1), v(0, -0.1)], top: y });
 }
 
 /** The white pergola over the parking in front of 132. */

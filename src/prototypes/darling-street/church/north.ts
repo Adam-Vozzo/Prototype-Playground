@@ -66,7 +66,7 @@ const S111: Shop = {
 /** Biscuit pink; its corner is cut to the angle of the street. */
 const S109: Shop = {
   at: '109 Darling Street', p: [lot(436.3, 0.2), lot(440.8, 0.2), [435, -92.9], [430.6, -92]], h: 6.5, wc: '#e0c5ad', trim: '#d2b299', roof: 'hip', rk: 'slate', rc: '#565a60', pitch: 0.6, up: { code: 'ww', y: 3.7, high: 1.8, trim: '#4c5a55' }, heads: 'flat',
-  bands: [[3.3, 0.2], [0.55, 0.12], [6.1, 0.12]], quoins: '#d2b299', fronts: [{ from: 0.06, to: 0.94, c: '#4c5a55', kind: 'sash', code: 'dw' }], chim: [[0.9, 8]],
+  bands: [[3.3, 0.2], [6.1, 0.12]], quoins: '#d2b299', fronts: [{ from: 0.06, to: 0.94, c: '#4c5a55', kind: 'sash', code: 'dw', goods: ['pots', 'mat'] }], chim: [[0.9, 8]],
 };
 function corners(b: Brush) {
   {
@@ -77,9 +77,10 @@ function corners(b: Brush) {
     m.box(r, 0, -2.6, 0, 16.6, 0.35, 0.08, '#cfcbc8', M.RENDER, 'bd');
   }
   {
-    const { m, l } = shop(b, S109), len = 15.2, k = '#4c5a55';
+    const { m, l, f, w } = shop(b, S109), len = 15.2, k = '#4c5a55';
     for (const [y, out] of [[3.3, 0.2], [6.1, 0.12]]) m.box(l, 0, y, 0, len, y + 0.17, out, '#d2b299', M.PLAIN, 'b');
     m.box(l, 0, -2.6, 0, len, 0.6, 0.12, '#d2b299', M.RENDER, 'bd');
+    for (const [x0, x1] of [[0.02, 0.62], [2, w - 0.02]]) m.box(f, x0, 0.55, 0, x1, 0.67, 0.12, '#d2b299', M.PLAIN, 'b');
     for (const x of [2.4, 6.2, 9.8, 13.2]) { sash(m, l, x, 4.25, 1.05, 1.75, 0, k, { panes: 1, sill: '#d2b299', hood: true }); if (x !== 6.2) sash(m, l, x, 0.95, 1.05, 1.85, 0, k, { sill: '#d2b299', hood: true }); }
   }
 }
@@ -130,7 +131,7 @@ export const NORTH: Part = {
   marks: [mark(S111), mark(S109), { x: 458.4, z: -85.6, at: '101 Darling Street' }],
   *build(b) {
     corners(b); yield; white(b); yield; gate(b); yield;
-    for (const [x0, x1, h] of [[455, 462.6, 1.2], [479.6, 494.6, 1.1]]) { hedge(b, ...lot(x0, 0.9), ...lot(x1, 0.9), h); yield; }
+    for (const [x0, x1, h] of [[455, 462.6, 1.2], [485.9, 494.6, 1.1]]) { hedge(b, ...lot(x0, 0.9), ...lot(x1, 0.9), h); yield; }
     spill(b, 456.4, lot(456.4, 0.6)[1], 1.5, [1.3, 0.6, 0.5], ['#8a9a6a', '#7b8d5e', '#a3ad78'], 34, 0.4);
   },
 };

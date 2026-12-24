@@ -26,7 +26,7 @@ function* face(b: Brush, a: P2, e: P2, n: number, s: Skin, o: { arch?: number[];
     m.box(f, x0, BAND - 0.5, -0.02, x1, EAVE, 0, s.wall, M.RENDER, 'btdlr');
     m.box(f, x0 + l, -23, 0, x1 + r, BAND - 0.34, 0.13, s.base, M.RENDER, 'bd');
     m.box(f, x0 + l * 2, BAND - 0.34, 0, x1 + r * 2, BAND, 0.3, s.trim, M.PLAIN, 'b');
-    m.box(f, x0 + l, BAND - 1.2, 0, x1 + r, BAND - 1.06, 0.2, s.trim, M.PLAIN, 'b');
+    m.box(f, x0 + l * 1.45, BAND - 1.2, 0, x1 + r * 1.45, BAND - 1.06, 0.2, s.trim, M.PLAIN, 'b');
     // Cornice and parapet
     m.box(f, x0 + l, EAVE - 0.5, 0, x1 + r, EAVE - 0.34, 0.16, s.trim, M.PLAIN, 'b');
     m.box(f, x0 + l * 2.4, EAVE, -0.3, x1 + r * 2.4, EAVE + 0.32, 0.34, s.trim, M.PLAIN, 'b');
@@ -34,19 +34,19 @@ function* face(b: Brush, a: P2, e: P2, n: number, s: Skin, o: { arch?: number[];
     m.box(f, x0, EAVE + 0.58, -0.3, x1, EAVE + 1.2, 0.06, s.pier, M.RENDER, 'd');
     // A pier on each side of the bay, and grooves in the base at the corners
     m.box(f, x0 + l, BAND, 0, x0 + 0.5, EAVE - 0.5, 0.16, s.pier, M.RENDER, 'bdt'); m.box(f, x1 - 0.5, BAND, 0, x1 + r, EAVE - 0.5, 0.16, s.pier, M.RENDER, 'bdt');
-    if (o.ends !== false && (!i || i === n - 1)) for (let y = -19.4; y < BAND - 1.3; y += 0.62) m.box(f, i ? x1 - 1.7 : x0 + l, y, 0.13, i ? x1 + r : x0 + 1.7, y + 0.06, 0.145, dark, M.PLAIN, 'btdlr');
+    if (o.ends !== false && (!i || i === n - 1)) for (let y = -19.4; y < BAND - 1.3; y += 0.62) m.box(f, i ? x1 - 1.7 : x0 + l, y, 0.13, i ? x1 + r : x0 + 1.7, y + 0.06, 0.158, dark, M.PLAIN, 'btdlr');
     const iw = bay - 1.5;
     FLOORS.forEach((y, k) => {
       if (o.blank?.includes(i)) { if (k) panes(m, f, x - 0.55, y + 0.55, x + 0.55, y + 2.7, 2, 2, s.frame); return; }
-      if (o.stack?.includes(i)) { lights(m, f, x, y + 0.12, iw * 0.92, 2.6, 4, s.frame, 0, 0.78); return; }
+      if (o.stack?.includes(i)) { lights(m, f, x, y + 0.12, iw * 0.92, 2.6, 4, s.frame, 0.03, 0.78); return; }
       if (o.pair?.includes(i)) { for (const q of [-1.45, 1.45]) { panes(m, f, x + q - 0.72, y + 0.55, x + q + 0.72, y + 2.7, 3, 2, s.frame); m.box(f, x + q - 0.88, y + 0.36, 0, x + q + 0.88, y + 0.48, 0.12, s.trim, M.PLAIN, 'blr'); } return; }
       if (o.arch?.includes(i) && k === 2) for (const q of [-1, 0, 1]) arched(m, f, x + (q * iw) / 3, y + 0.55, iw / 3 - 0.3, q ? 2.05 : 2.4, 0, s.frame, { bars: 2, rise: q ? 0.35 : 0.5 });
       else for (const q of [-1, 0, 1]) panes(m, f, x + (q * iw) / 3 - iw / 6 + 0.16, y + 0.55, x + (q * iw) / 3 + iw / 6 - 0.16, y + 2.75, 2, 2, s.frame);
       m.box(f, x0 + 0.6, y + 0.32, 0, x1 - 0.6, y + 0.46, 0.13, s.trim, M.PLAIN, 'blr');
     });
     if (o.stack?.includes(i)) for (const y of FLOORS.slice(1)) {
-      const g = new Frame(...f.at(x - bay * 0.36, 0, 0), f.ux, f.uz);
-      balcony(m, g, [[0, 0], [bay * 0.72, 0]], { d: 1.25, y: y + 0.08, iron: STEEL, rail: M.BARS, high: 1.02, edge: STEEL, fascia: 0.2 });
+      const g = new Frame(...f.at(x - bay * 0.37, 0, 0), f.ux, f.uz);
+      balcony(m, g, [[0, 0], [bay * 0.74, 0]], { d: 1.25, y: y + 0.08, iron: STEEL, rail: M.BARS, high: 1.02, edge: STEEL, fascia: 0.2 });
     }
     yield;
   }
@@ -73,11 +73,12 @@ function foot(b: Brush, a: P2, e: P2, n: number, kinds: string[], s: Skin) {
       for (const q of [-1.55, 1.55]) pipes(m, f.at(x + q, u, z + 0.3), f.at(x + q, y + 0.05, z + 1.55), 0.95, STEEL, 1);
       m.box(f, x - 2.2, u + 3, 0, x + 2.2, u + 3.3, 1.75, kind === 'c' ? '#7f8b89' : '#a9b3ad', M.PLAIN);
       for (const q of [-2.4, 2.4]) panes(m, f, x + q - 0.4, top - 2.1, x + q + 0.4, top - 0.1, 1, 2, '#dfe2de', M.GLASS, z);
-      b.solids.push({ top: u, p: [f.at(x - 1.6, 0, 0), f.at(x + 1.6, 0, 0), f.at(x + 1.6, 0, 1.3), f.at(x - 1.6, 0, 1.3)].map((v): P2 => [v[0], v[2]]) });
+      b.solids.push({ top: u, p: [f.at(x - 1.65, 0, 0), f.at(x + 1.65, 0, 0), f.at(x + 1.65, 0, 1.6), f.at(x - 1.65, 0, 1.6)].map((v): P2 => [v[0], v[2]]) });
     } else if (kind === 'p') { // French windows over a planter
       for (const q of [-1.3, 1.3]) lights(m, f, x + q, y + 0.7, 1.7, top - y - 0.9, 3, '#7a7d80', z, 0.78);
       m.box(f, x - 2.4, y - 0.4, z, x + 2.4, y + 0.75, z + 0.75, s.base, M.RENDER, 'bd');
       for (let q = -2; q < 2.3; q += 0.8) { const v = f.at(x + q, 0, 0.62); spill(b, v[0], v[2], 0.85, [0.42, 0.24, 0.24], ['#8aa06a', '#6f8a5c', '#a8b27a'], 9, 0.28); }
+      b.solids.push({ top: y + 0.75, p: [f.at(x - 2.4, 0, 0), f.at(x + 2.4, 0, 0), f.at(x + 2.4, 0, 0.88), f.at(x - 2.4, 0, 0.88)].map((v): P2 => [v[0], v[2]]) });
     }
     if (h > 5.4 && kind !== 'g' && kind !== 'd') m.box(f, x - bay / 2 + 0.7, top + 0.02, z, x + bay / 2 - 0.7, top + 0.08, z + 0.03, mixHex(s.base, '#5b5a5c', 0.3), M.PLAIN, 'blr');
   });
@@ -97,7 +98,7 @@ function palmolive(b: Brush) {
   b.signs.add(f, x, y + 3.66, 0.44, 2.9, 0.6, 'PALMOLIVE', '#dfe3e2', '#7d8791');
   for (let k = 0; k < 6; k++) m.box(f, x - 1.5, y - 1.8, 0.2, x + 1.5, y - k * 0.16, 0.8 + k * 0.22, '#cdcac3', M.STONE, 'bd');
   for (const q of [-1.75, 1.75]) { m.box(f, x + q - 0.2, y - 2.6, 0, x + q + 0.2, y - 0.35, 1.9, '#b6b2ab', M.RENDER, 'bd'); pipes(m, f.at(x + q, y - 0.35, 0.3), f.at(x + q, y - 0.7, 1.8), 0.85, STEEL); }
-  b.solids.push({ top: y, p: [f.at(x - 1.95, 0, 0), f.at(x + 1.95, 0, 0), f.at(x + 1.95, 0, 1.75), f.at(x - 1.95, 0, 1.75)].map((v): P2 => [v[0], v[2]]) });
+  b.solids.push({ top: y, p: [f.at(x - 1.95, 0, 0), f.at(x + 1.95, 0, 0), f.at(x + 1.95, 0, 1.92), f.at(x - 1.95, 0, 1.92)].map((v): P2 => [v[0], v[2]]) });
 }
 
 /** Two floors of corridor over the street, COLGATE above PALMOLIVE in raised letters between strips of window. */
@@ -204,16 +205,9 @@ function podium(b: Brush) {
   b.solids.push({ p: rim, top: y + 0.7 });
 }
 
-/** The lawn, the gravel promenade and the sea wall between the works and the harbour. */
+/** The lawn between the works and the harbour, and the children's corner. */
 function* shore(b: Brush) {
-  const { chunks, leaves, rand } = b, line: P2[] = [[230.6, -208.6], [232.2, -212.5], [200.6, -243.4], [197.2, -239.5], [178.8, -253.9]];
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], e = line[i], f = wall(a, e), L = long(a, e), n = Math.ceil(L / 8.7), m = chunks.at((a[0] + e[0]) / 2, (a[1] + e[1]) / 2);
-    m.box(f, 0, -23, -0.5, L, -20.02, 0, '#c9b48e', M.STONE, 'd'); m.box(f, 0, -20.02, -0.62, L, -19.86, 0.06, '#dccfb0', M.RENDER, 'd');
-    if (L > 20) for (let k = 0; k < n; k++) { const p = f.at((L * (k + 0.5)) / n, -19.9, -0.35); m.box(new Frame(...p, f.ux, f.uz), -0.22, 0, -0.18, 0.22, 0.34, 0.18, '#8a7f70', M.PLAIN, 'd'); }
-    bar(b, a, e);
-  }
-  yield;
+  const { chunks, leaves, rand } = b;
   // Brick paving where the street gives out
   const m = chunks.at(202, -222); strip(m, 196.8, -217.4, 206.4, -228.2, 7.4, '#b98a76', M.BRICK, 0.03);
   for (const [x, z, a] of [[210.6, -223.4, -0.8], [219.4, -214.6, -0.8], [192.6, -238.6, -0.8]] as const) { bench(chunks.at(x, z), x, z, a, 1.8, '#b98f62', '#5a5f62'); block(b, x, z, 0.8, 0.8); }
@@ -244,8 +238,8 @@ function signs(b: Brush) {
   }
   const m = chunks.at(164, -182);
   strip(m, 153.9, -170.5, 157.8, -167.1, 3.4, '#b99584', M.BRICK, 0.028);
-  for (const s of [31, 34, 47, 50, 63]) for (let k = 0; k < 4; k++) { const t = wall(W.s, W.e).at(s, 0, 2.7 + k * 0.85); strip(chunks.at(t[0], t[2]), t[0], t[2], t[0] + 0.55, t[2] - 0.62, 0.42, '#f3f0e6', M.MARK, 0.034); }
-  strip(m, 167.4, -186.2, 170.7, -183.2, 0.18, '#f3f0e6', M.MARK, 0.034); strip(m, 169.5, -188.5, 172.8, -185.5, 0.18, '#f3f0e6', M.MARK, 0.034);
+  for (const s of [31, 34, 47, 50, 63]) for (let k = 0; k < 4; k++) { const t = wall(W.s, W.e).at(s, 0, 2.7 + k * 0.85); strip(chunks.at(t[0], t[2]), t[0], t[2], t[0] + 0.55, t[2] - 0.62, 0.42, '#f3f0e6', M.MARK, 0.045); }
+  strip(m, 167.4, -186.2, 170.7, -183.2, 0.18, '#f3f0e6', M.MARK, 0.045); strip(m, 169.5, -188.5, 172.8, -185.5, 0.18, '#f3f0e6', M.MARK, 0.045);
 }
 
 export const FACTORY: Part = {
@@ -255,22 +249,16 @@ export const FACTORY: Part = {
   ],
   plans: [{ p: [W.s, W.e, W.n, W.w], c: '#dcd6c8' }, { p: [E.w, E.s, E.e, E.n], c: '#e3e6e4' }],
   grounds: [{ at: 'Colgate foreshore', p: [[193, -219], [200, -212], [219, -194], [222, -165], [229, -170], [229, -206], [232, -212.5], [200.6, -243.4], [178.8, -253.9], [166, -243], [178, -232]] }],
-  // Level all along the sea wall, whatever the shore does behind it
-  decks: [
-    { level: 1, p: [[178.8, -253.9], [197.2, -239.5], [200.6, -243.4], [232.2, -212.5], [230.5, -211], [227.7, -213.8], [221.6, -219.1], [218.7, -221.9], [215.4, -224.2], [211.8, -226.3], [208.1, -228.2], [204.5, -230.2], [201.1, -232.4], [197.6, -234.5], [194.6, -237.3], [192.3, -238.7], [188.7, -240.5], [186.1, -243.7], [183.4, -246.8], [180.5, -249.4], [177.8, -252.6]], line: [[178, -252, -19.93], [232, -210, -19.93]] },
-  ],
   patches: [
-    { k: 'grass', p: [[196, -219.6], [204, -229.4], [196, -238], [178, -253], [156, -231], [147.8, -206.4], [154, -206.6], [177.6, -232.6], [192.8, -218.6]] },
     { k: 'grass', p: [[200.8, -214], [208.8, -225.6], [220.7, -215], [225, -203], [224, -186], [219, -157], [196, -160.2], [194, -165], [219.4, -193.6]] },
-    { k: 'gravel', p: [[178.8, -253.9], [197.2, -239.5], [200.6, -243.4], [232.2, -212.5], [230.4, -207], [227.4, -200], [226.4, -188], [224.6, -176], [223, -165], [221, -165.4], [222.4, -177], [224, -190], [224.6, -204], [220.7, -214], [214.5, -221.4], [204.6, -230.2], [196, -238.4], [177.2, -253]] },
     { k: 'pave', p: [[145.9, -165.5], [192.4, -217.7], [196, -219.8], [201, -215], [199.7, -210.2], [173.6, -182.8], [170.4, -180.4], [150, -160]] },
     { k: 'pave', p: [[173.6, -182.8], [192.4, -165.4], [194.6, -160.4], [190, -162.6], [171, -180.6]] },
   ],
   trees: [
     [172.6, -181.4, 3.6, 'leafy', 174, -179.8], [180.8, -174.6, 2.6, 'leafy', 182, -173.6], [188.8, -166.8, 2.4, 'leafy', 190.4, -166], [163.4, -176, 2.8, 'leafy', 164.6, -173.6], [170.4, -172, 2.8, 'leafy', 171.6, -170.4], [178, -164.4, 2, 'leafy', 178.6, -163],
     // the foreshore
-    [173.6, -235.4, 3, 'palm'], [164, -224.4, 2.6, 'palm'], [160, -216, 2.4, 'palm'], [186.4, -229.4, 2.2, 'palm'], [196.4, -223, 2, 'palm'], [202.4, -215.8, 1.9, 'palm'], [154.6, -227.4, 5, 'fig'], [163.4, -238, 4.4, 'leafy'], [171.6, -245.6, 4.6, 'leafy'], [148.4, -211.4, 3.4, 'leafy'],
-    [208.6, -223.8, 1.1, 'shrub'], [221.6, -210.6, 1.2, 'shrub'], [222.6, -205.4, 1.1, 'shrub'], [229.8, -199, 2.6, 'leafy'], [235, -203.4, 4.6, 'fig'], [240, -199.6, 3.8, 'leafy'], [221.6, -181, 2.8, 'leafy'], [220.8, -173.6, 3.4, 'gum'], [220.6, -167.4, 3, 'leafy'], [228.4, -188, 2, 'leafy'], [228, -181, 2, 'leafy'], [227.4, -174.6, 2, 'leafy'], [226.6, -167.6, 2.2, 'leafy'], [226, -160.6, 2, 'leafy'], [212, -163, 2.4, 'leafy'], [204, -164, 2.4, 'leafy'],
+    [173.6, -235.4, 3, 'palm'], [164, -224.4, 2.6, 'palm'], [160, -216, 2.4, 'palm'], [186.4, -229.4, 2.2, 'palm'], [196.4, -223, 2, 'palm'], [202.4, -215.8, 1.9, 'palm'],
+    [208.6, -223.8, 1.1, 'shrub'], [221.6, -210.6, 1.2, 'shrub'], [222.6, -205.4, 1.1, 'shrub'], [229.8, -199, 2.6, 'leafy'], [221.6, -181, 2.8, 'leafy'], [220.8, -173.6, 3.4, 'gum'], [220.6, -167.4, 3, 'leafy'], [228.4, -188, 2, 'leafy'], [228, -181, 2, 'leafy'], [227.4, -174.6, 2, 'leafy'], [226.6, -167.6, 2.2, 'leafy'], [226, -160.6, 2, 'leafy'], [212, -163, 2.4, 'leafy'], [204, -164, 2.4, 'leafy'],
   ],
   *build(b) {
     const w = [W.s, W.e, W.n, W.w], e = [E.w, E.s, E.e, E.n];

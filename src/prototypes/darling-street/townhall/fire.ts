@@ -21,7 +21,7 @@ function station({ chunks, signs, solids }: Brush) {
   m.box(f, -0.04, 8.68, 0, W + 0.04, 8.82, 0.16, PALE, M.PLAIN, 'b'); m.box(f, -0.04, 9.42, 0, W + 0.04, 9.54, 0.16, PALE, M.PLAIN, 'b');
   signs.add(f, W / 2, 8.85, 0.07, W - 0.7, 0.55, 'BALMAIN FIRE STATION', BUTTER, INK);
   dentils(m, f, 0, W, 9.54, 0.26, 0.24, TAN, 0.34, 0.05); m.box(f, -0.14, 9.8, -0.3, W + 0.14, 10.0, 0.42, PALE, M.PLAIN);
-  m.box(f, 0, 10.0, -0.28, W, PAR, 0.04, BUTTER, M.RENDER, 'd'); m.box(f, -0.06, PAR, -0.34, W + 0.06, PAR + 0.13, 0.12, PALE, M.PLAIN); dentils(m, f, 0.1, W - 0.1, PAR - 0.17, 0.17, 0.1, TAN, 0.34, 0.04);
+  m.box(f, 0, 10.0, -0.28, W, PAR, 0.04, BUTTER, M.RENDER, 'd'); m.box(f, -0.06, PAR, -0.34, W + 0.06, PAR + 0.13, 0.12, PALE, M.PLAIN); dentils(m, f, 0.1, W - 0.1, PAR - 0.17, 0.17, 0.08, TAN, 0.34, 0.04);
   { // The crest: a square shoulder, an arch, and the date.
     const x = W / 2, H = 1.85, q = 10.0;
     plate(m, f, [[x - H, q], [x + H, q], [x + H, 11.1], [x - H, 11.1]], -0.3, 0.14, BUTTER, M.RENDER); plate(m, f, [[x, 11.1], ...arc(x, 11.1, 1.62, 1.35, 0, 180, 12)], -0.3, 0.14, BUTTER, M.RENDER);
@@ -67,7 +67,6 @@ function station({ chunks, signs, solids }: Brush) {
 export const FIRE: Part = {
   houses: [{ f: [-817, -285.6, -816, -282.4], d: 5.2, s: 1, roof: 'flat', rc: '#e6e4dc', rk: 'flat', wall: 'render', wc: '#dcd6c6', plain: true }],
   patches: [{ k: 'pave', p: [[-829.4, -283.4], [-817.6, -279.6], [-811, -301], [-823.6, -304.6]] }],
-  cars: [[-817.7, -294, 100, '#4a4e55', 'wagon']],
   // The lane beside it runs open from the street to the yard.
   open: [[[-835.6, -268], [-837, -262], [-820, -256.6], [-806, -303.6], [-822.6, -304], [-828.6, -284]]],
   build(b) { station(b); },

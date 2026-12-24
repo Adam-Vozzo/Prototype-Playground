@@ -57,16 +57,16 @@ function* parade(b: Brush) {
   b.solids.push({ p: plan, top: 30 });
   yield;
   // Ground floor.
-  const on = (i: number, x0: number, x1: number, o: Parameters<typeof front>[4], tile?: string) => { const q = FACES[i], w = long(q.a, q.e), f = Frame.wall(...q.a, ...q.e, q.y), n = b.chunks.at(...q.a); if (tile) n.box(f, 0, -0.6, 0, w, 3.7, 0.03, tile, M.RENDER, 'bd'); front(n, f, x0 * w, x1 * w, o); return { f, w, n }; };
-  on(0, 0.55, 0.8, { c: '#8b8d8f', kind: 'sash', code: 'w' }, '#55585d'); on(1, 0.35, 0.95, { c: '#2f3237', door: -1 }, '#55585d'); on(2, 0.05, 0.95, { c: '#2f3237', door: 0 }, '#55585d');
-  on(3, 0.03, 0.47, { c: '#4b4f53', stall: '#5d6165' }, '#6d6f72'); on(3, 0.53, 0.97, { c: '#58706a', stall: '#6d827b', door: 0.2 });
+  const on = (i: number, x0: number, x1: number, o: Parameters<typeof front>[4], tile?: string) => { const q = FACES[i], w = long(q.a, q.e), f = Frame.wall(...q.a, ...q.e, q.y), n = b.chunks.at(...q.a); if (tile) n.box(f, 0, -0.6, 0, w, 3.7, 0.03, tile, M.RENDER, 'bd'); front(n, f, x0 * w, x1 * w, o, 0, b); return { f, w, n }; };
+  on(0, 0.55, 0.8, { c: '#8b8d8f', kind: 'sash', code: 'w' }, '#55585d'); on(1, 0.35, 0.95, { c: '#2f3237', door: -1, fit: 'office' }, '#55585d'); on(2, 0.05, 0.95, { c: '#2f3237', door: 0, fit: 'cards' }, '#55585d');
+  on(3, 0.03, 0.47, { c: '#4b4f53', stall: '#5d6165', fit: 'cafe', form: 'counter', goods: ['stools'] }, '#6d6f72'); on(3, 0.53, 0.97, { c: '#58706a', stall: '#6d827b', door: 0.2, fit: 'clothes', form: 'recess', goods: ['rack'] });
   yield;
-  on(4, 0.03, 0.97, { c: '#3a3636', kind: 'fold', top: 2.9 }, '#4a4546'); on(5, 0.03, 0.42, { c: '#3a3636', kind: 'fold', top: 2.9 }, COAL); on(5, 0.47, 0.55, { c: '#33363b', door: 0 }); on(5, 0.6, 0.97, { c: '#2f3237', kind: 'fold', top: 2.5 });
-  const { f, w, n } = on(6, 0.04, 0.44, { c: '#2f3237', kind: 'fold', top: 2.4 }, '#36383d'); front(n, f, w * 0.52, w * 0.96, { c: '#2f3237', kind: 'fold', top: 2.4 });
+  on(4, 0.03, 0.97, { c: '#3a3636', kind: 'fold', top: 2.9, fit: 'bar' }, '#4a4546'); on(5, 0.03, 0.42, { c: '#7a4a3c', kind: 'fold', top: 2.9, fit: 'cafe' }, COAL); on(5, 0.47, 0.55, { c: '#33363b', door: 0 }); on(5, 0.6, 0.97, { c: '#2f3237', kind: 'fold', top: 2.5, fit: 'cafe' });
+  const { f, w, n } = on(6, 0.04, 0.44, { c: '#2f3237', kind: 'fold', top: 2.4, fit: 'fish' }, '#36383d'); front(n, f, w * 0.52, w * 0.96, { c: '#5b4a40', kind: 'fold', top: 2.4, fit: 'bar' });
   b.signs.add(f, w * 0.27, 2.62, 0.08, 2.6, 0.46, 'MARINA', '#36383d', '#e4e1d8'); b.signs.add(f, w * 0.73, 2.62, 0.08, 2.4, 0.46, 'LUNGA', '#36383d', '#e4e1d8');
   { const c = f.at(w / 2, 2.85, 0.08), r = Array.from({ length: 14 }, (_, k) => f.at(w / 2 + Math.cos(k * 0.449) * 0.3, 2.85 + Math.sin(k * 0.449) * 0.3, 0.08)); for (let k = 0; k < 14; k++) n.rod(r[k], r[(k + 1) % 14], 0.025, 0.025, '#e4e1d8', 4); n.blob(c, [0.1, 0.12, 0.04], '#e4e1d8', 1, 0, 6); }
   { const g = Frame.wall(...FACES[5].a, ...FACES[5].e, FACES[5].y), W = long(FACES[5].a, FACES[5].e); n.poly([g.at(W * 0.6, 2.55, 0.8), g.at(W * 0.97, 2.55, 0.8), g.at(W * 0.97, 3, 0.05), g.at(W * 0.6, 3, 0.05)], '#e4e1d8', M.STRIPE); n.poly([g.at(W * 0.6, 2.3, 0.8), g.at(W * 0.97, 2.3, 0.8), g.at(W * 0.97, 2.55, 0.8), g.at(W * 0.6, 2.55, 0.8)], '#5b5d61', M.STRIPE); }
-  for (const [i, d] of [[7, 0.5], [8, 0.5], [9, 0.2]]) on(i, 0.06, 0.94, { c: '#dedcd6', stall: '#e9e7e1', door: d });
+  on(7, 0.06, 0.94, { c: '#dedcd6', stall: '#e9e7e1', door: 0.5, fit: 'chemist' }); on(8, 0.06, 0.94, { c: '#8a9ba0', door: 0.5, fit: 'glasses', form: 'split' }); on(9, 0.06, 0.94, { c: '#6f8a72', stall: '#e9e7e1', door: 0.2, fit: 'flowers', form: 'bay', goods: ['buckets'] });
   yield;
   // One dark awning all the way round.
   const run = [FACES[1].a, ...FACES.slice(2).map((q) => q.a), BEND[4]], ys = [22.23, 22.28, ...FACES.slice(3).map((q, i) => (q.y + FACES[i + 2].y) / 2), 20.48].map((y) => y + 3.12);
@@ -99,7 +99,7 @@ function* tower(b: Brush) {
     for (let j = 0; j < 3; j++) panes(m, f, x - 0.5, 4.9 + j * 2.5, x + 0.5, 7 + j * 2.5, 1, 2, DARK, M.GLASS, 0.04);
     for (const s of [-0.85, 0.85]) m.box(f, x + s - 0.13, 4.4, 0, x + s + 0.13, 12.8, 0.42, '#f1efec', M.RENDER, 'b');
   }
-  for (let k = 0; k < 4; k++) front(m, f, 0.8 + k * 6.3, 6.3 + k * 6.3, { c: '#5a5f64', door: k % 2 ? 0 : 0.9, top: 2.9 });
+  for (let k = 0; k < 4; k++) front(m, f, 0.8 + k * 6.3, 6.3 + k * 6.3, { c: ['#5a5f64', '#7b5a4c', '#5a5f64', '#4f6672'][k], door: k % 2 ? 0 : 0.9, top: 2.9, fit: (['office', 'homewares', 'papered', 'toys'] as const)[k], goods: k === 1 ? ['pots'] : undefined }, 0, b);
   skirt(b, [S, N], [y + 3.3, y + 3.1], 1.9, 0.4, '#8e9497', COAL, 0);
   b.solids.push({ p: [S, N, NW, SW], top: y + H });
   yield;
@@ -114,9 +114,9 @@ function* tower(b: Brush) {
 // ── North Street to the lane beside the Fire Station ────────────────────────
 const LOW: Shop[] = [
   { at: '379 Darling Street', p: [[-801.3, -251.5], [-793.8, -248.6], [-784.5, -277.6], [-792, -280.5]], h: 3.9, wc: '#e08b66', trim: '#efe9dc', rc: '#eceae5', sc: [undefined, '#e6e1d8'], tile: '#eae6dc', par: { h: 1.75 },
-    fronts: [{ from: 0.05, to: 0.31, c: '#e9e5da', kind: 'fold', top: 2.6 }, { from: 0.38, to: 0.62, c: '#e9e5da', kind: 'fold', top: 2.6 }, { from: 0.69, to: 0.95, c: '#e9e5da', kind: 'fold', top: 2.6 }],
+    fronts: [{ from: 0.05, to: 0.31, c: '#e9e5da', kind: 'fold', top: 2.6, fit: 'bar' }, { from: 0.38, to: 0.62, c: '#e9e5da', kind: 'fold', top: 2.6, fit: 'cafe' }, { from: 0.69, to: 0.95, c: '#e9e5da', kind: 'fold', top: 2.6, fit: 'cafe', goods: ['pots'] }],
     awn: { d: 2.6, c: '#6d7073', edge: '#3a3c40', deep: 0.5, right: 3, text: 'Forli', fg: '#e4e1d8' }, right: ['V..w.d..w..', '', 1, 29] },
-  { at: '381 Darling Street', p: [[-806, -253.4], [-801.3, -251.5], [-792, -280.5], [-796.8, -282.4]], h: 3.9, wc: '#5b5a5c', trim: '#6f6e70', rc: '#e4e2dd', tile: '#3f4044', par: { h: 1.6 }, fronts: [{ from: 0.06, to: 0.94, c: '#35373b', stall: '#2f3135', door: 0.6 }],
+  { at: '381 Darling Street', p: [[-806, -253.4], [-801.3, -251.5], [-792, -280.5], [-796.8, -282.4]], h: 3.9, wc: '#5b5a5c', trim: '#6f6e70', rc: '#e4e2dd', tile: '#3f4044', par: { h: 1.6 }, fronts: [{ from: 0.06, to: 0.94, c: '#35373b', door: 0.6, fit: 'cards', form: 'recess', tiles: ['#4a4d52', '#b0574a'], hang: ['TATTOO', '#2f3135', '#e39a4c'] }],
     awn: { d: 2.6, c: '#77797c', edge: '#2f3135', deep: 0.62, text: 'TATTOO', fg: '#e39a4c' } },
 ];
 /** 383A: a pair of old brick shops with flats in dark boxes stacked behind them, and grass on top. */
@@ -125,7 +125,7 @@ function* boxes(b: Brush) {
   const brick = '#d3c4b2', D = 3.4, mid = w / 2, green = '#4a5f55';
   for (const [x0, x1, high, col] of [[0, mid, 3.75, '#f0eee8'], [mid, w, 3.05, '#e2e1dc']] as [number, number, number, string][]) {
     shop(b, { p: [at(x0, 0), at(x1, 0), at(x1, -D), at(x0, -D)], h: 4.6, floor: y, wall: 'brick', wc: brick, trim: '#e6ddcf', rc: '#cfccc4', par: { h: 1.3, tops: 'pier' }, bands: [[4.15, 0.1]],
-      fronts: x0 ? [{ from: 0.05, to: 0.4, c: green, kind: 'fold', top: 2.5 }, { from: 0.46, to: 0.62, c: green, door: 0, top: 2.5 }, { from: 0.68, to: 0.95, c: green, kind: 'fold', top: 2.5 }] : [{ from: 0.04, to: 0.96, c: '#3b3e42', kind: 'fold', top: 2.9 }],
+      fronts: x0 ? [{ from: 0.05, to: 0.4, c: green, kind: 'fold', top: 2.5, fit: 'bread', goods: ['bench'] }, { from: 0.46, to: 0.62, c: green, door: 0, top: 2.5 }, { from: 0.68, to: 0.95, c: green, kind: 'fold', top: 2.5, fit: 'cafe' }] : [{ from: 0.04, to: 0.96, c: '#3b3e42', kind: 'fold', top: 2.9, fit: 'bar', goods: ['barrel'] }],
       awn: { d: 2.6, c: '#d9d8d3', edge: col, deep: 0.4, y: high } });
   }
   yield;
@@ -172,17 +172,17 @@ const flats: Mass[] = [
 ];
 const PINK = '#ecc9cd', END: Shop[] = [
   { at: '401 Darling Street', p: [[-895.7, -274.3], [-885.7, -272.8], [-883.9, -286.4], [-893.8, -287.8]], h: 6.4, wc: '#8d8475', trim: '#b9b1a2', rc: '#a3adb3', rk: 'iron', tile: '#55534f', par: { h: 0.6 },
-    fronts: [{ from: 0.03, to: 0.3, c: '#3c3f43' }, { from: 0.36, to: 0.6, c: '#3c3f43', door: 0 }, { from: 0.66, to: 0.97, c: '#5b5f62', kind: 'fold', top: 2.6 }], awn: { d: 2.6, c: '#c9c6bd', edge: '#e9a04a', deep: 0.5 } },
+    fronts: [{ from: 0.03, to: 0.3, c: '#3c3f43', fit: 'bottles', tiles: ['#d9893f'] }, { from: 0.36, to: 0.6, c: '#3c3f43', door: 0, fit: 'office' }, { from: 0.66, to: 0.97, c: '#5b5f62', kind: 'fold', top: 2.6, fit: 'cafe', goods: ['stools'] }], awn: { d: 2.6, c: '#c9c6bd', edge: '#e9a04a', deep: 0.5 } },
   { at: '403–405 Darling Street', p: [[-903.8, -275.5], [-895.7, -274.3], [-893.7, -288], [-901.8, -289.2]], h: 7, wc: '#a5abae', trim: '#efede7', rc: '#b9bdbe', sc: ['#d9d8d3', undefined], up: { code: 'www', high: 1.9, y: 3.95 }, heads: 'flat', bands: [[6.65, 0.14]], par: { h: 0.75 }, tile: '#54585c',
-    fronts: [{ from: 0.04, to: 0.62, c: '#35383c', door: 0.5 }, { from: 0.68, to: 0.97, c: '#35383c', door: 0 }], awn: { d: 2.6, c: '#8b9093', edge: '#3a3d42', deep: 0.6, text: 'BLOKES' } },
-  { at: '407 Darling Street', p: [[-908.9, -276.3], [-903.8, -275.5], [-901.8, -289.2], [-906.6, -293]], h: 3.7, wc: '#f0e4cb', trim: '#e3d3b3', rc: '#dcdad4', tile: '#5d6165', par: { h: 1.7, tops: 'pier' }, fronts: [{ from: 0.05, to: 0.95, c: '#44484c', stall: '#5d6165', door: 0.72 }], awn: { d: 2.6, c: '#8b9093', edge: '#44474c', deep: 0.62, text: 'Burrow & Be' } },
-  { at: '409 Darling Street', p: [[-913.9, -277.1], [-908.9, -276.3], [-906.6, -293], [-911, -290]], h: 3.7, wc: PINK, trim: '#f3e2e2', rc: '#e6e4df', tile: '#ead5d5', par: { h: 1.25, ped: 'arch', w: 2.6, tops: 'pier' }, fronts: [{ from: 0.05, to: 0.95, c: '#ecdcd9', stall: PINK, door: 0.7 }], awn: { d: 2.6, c: '#dcdad4', edge: '#efece4', deep: 0.44, text: 'ANGEL AROMATICS', fg: '#6b6a68' } },
-  { at: '411 Darling Street', p: [[-919, -277.8], [-913.9, -277.1], [-911, -290], [-917.2, -287.9]], h: 3.7, wc: '#5d6064', trim: '#75787c', rc: '#dcdad4', tile: '#3c3e42', par: { h: 1.25, ped: 'curl', w: 1.9, tops: 'ball' }, fronts: [{ from: 0.04, to: 0.96, c: '#35373b', stall: '#33353a', door: 0.75 }], awn: { d: 2.6, c: '#77797c', edge: '#33353a', deep: 0.62, text: 'HUNGRY BULL COFFEE', fg: '#e9e6de' } },
+    fronts: [{ from: 0.04, to: 0.62, c: '#35383c', door: 0.5, fit: 'hair', form: 'recess', tiles: ['#e3e2dc', '#4a4f55'], goods: ['bench'] }, { from: 0.68, to: 0.97, c: '#5d6f78', door: 0, fit: 'clothes' }], awn: { d: 2.6, c: '#8b9093', edge: '#3a3d42', deep: 0.6, text: 'BLOKES' } },
+  { at: '407 Darling Street', p: [[-908.9, -276.3], [-903.8, -275.5], [-901.8, -289.2], [-906.6, -293]], h: 3.7, wc: '#f0e4cb', trim: '#e3d3b3', rc: '#dcdad4', tile: '#5d6165', par: { h: 1.7, tops: 'pier' }, fronts: [{ from: 0.05, to: 0.95, c: '#5d6e62', stall: '#8c9a86', door: 0.72, fit: 'homewares', form: 'bay', goods: ['pots'] }], awn: { d: 2.6, c: '#8b9093', edge: '#44474c', deep: 0.62, text: 'Burrow & Be' } },
+  { at: '409 Darling Street', p: [[-913.9, -277.1], [-908.9, -276.3], [-906.6, -293], [-911, -290]], h: 3.7, wc: PINK, trim: '#f3e2e2', rc: '#e6e4df', tile: '#ead5d5', par: { h: 1.25, ped: 'arch', w: 2.6, tops: 'pier' }, fronts: [{ from: 0.05, to: 0.95, c: '#ecdcd9', stall: PINK, door: 0.7, fit: 'bottles', lead: '#cf93a4', goods: ['pots', 'mat'] }], awn: { d: 2.6, c: '#dcdad4', edge: '#efece4', deep: 0.44, text: 'ANGEL AROMATICS', fg: '#6b6a68' } },
+  { at: '411 Darling Street', p: [[-919, -277.8], [-913.9, -277.1], [-911, -290], [-917.2, -287.9]], h: 3.7, wc: '#5d6064', trim: '#75787c', rc: '#dcdad4', tile: '#3c3e42', par: { h: 1.25, ped: 'curl', w: 1.9, tops: 'ball' }, fronts: [{ from: 0.04, to: 0.96, c: '#35373b', stall: '#33353a', door: 0.75, fit: 'cafe', form: 'counter' }], awn: { d: 2.6, c: '#77797c', edge: '#33353a', deep: 0.62, text: 'HUNGRY BULL COFFEE', fg: '#e9e6de' } },
 ];
 /** 413: a dark shop scribbled over in white, filling the sharp corner of King Street. */
 function* wedge(b: Brush) {
   const A: P2 = [-925.9, -278.9], E: P2 = [-919, -277.8], S: P2 = [-917.4, -287.8], K: P2 = [-926.2, -280.3], y = 21.33, dark = '#404247';
-  const { f, w, m, l } = shop(b, { p: [A, E, S, K], h: 3.7, floor: y, wc: '#5a5c61', trim: '#74777b', rc: '#d9a79b', tile: dark, par: { h: 1.25, tops: 'ball' }, fronts: [{ from: 0.03, to: 0.97, c: '#2f3135', kind: 'fold', top: 2.6 }] });
+  const { f, w, m, l } = shop(b, { p: [A, E, S, K], h: 3.7, floor: y, wc: '#5a5c61', trim: '#74777b', rc: '#d9a79b', tile: dark, par: { h: 1.25, tops: 'ball' }, fronts: [{ from: 0.03, to: 0.97, c: '#2f3135', kind: 'fold', top: 2.6, fit: 'bar' }] });
   const k = Frame.wall(...S, ...K, y), kw = long(S, K);
   m.box(k, 0, -0.5, 0, kw, 3.3, 0.03, dark, M.RENDER, 'bd'); m.box(k, -0.03, 3.7, -0.2, kw + 0.03, 4.95, 0.02, '#5a5c61', M.RENDER); m.box(k, -0.05, 4.95, -0.26, kw + 0.05, 5.07, 0.1, '#74777b'); m.box(l, 0, 3.7, -0.2, long(K, A), 4.95, 0.02, '#5a5c61', M.RENDER); m.box(l, -0.05, 4.95, -0.26, long(K, A) + 0.05, 5.07, 0.1, '#74777b');
   for (const x of [0.12, 0.5, 0.88]) { dot(m, f, x * w, 4.45, 0.05, 0.24, '#8b8e91'); }

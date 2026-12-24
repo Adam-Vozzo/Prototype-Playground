@@ -6,4 +6,5 @@ export const PLACES: Place[] = [
   { name: 'The roundabout', note: 'Where Curtis Road meets Darling Street', x: -159, z: -13.6, look: [-176, -24] },
   { name: 'St Andrew’s Church', note: 'Sandstone church and its shady grounds', x: -199.4, z: -11.6, look: [-213.4, -56.5] },
   { name: 'Gladstone Park', note: 'Sandstone stairs up under the fig trees', x: -211.6, z: -16.2, look: [-218, -13.4] },
+  { name: 'The fig lawn', note: 'Great trees and palms, deeper in Gladstone Park', x: -300, z: -4, look: [-286, -19] },
 ];

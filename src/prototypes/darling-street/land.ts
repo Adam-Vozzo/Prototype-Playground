@@ -249,15 +249,55 @@ export function share(floors: Map<number, Floor>) {
   }
 }
 
-/** Lies a strip on the ground, in short pieces so it follows the slope. */
-export function strip(m: Mesher, ax: number, az: number, bx: number, bz: number, w: number, c: string, kind: number, lift = 0.03) {
-  const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.5));
-  const px = (-(bz - az) / l) * (w / 2), pz = ((bx - ax) / l) * (w / 2);
-  const at = (t: number, s: number): V3 => {
-    const x = ax + (bx - ax) * t + px * s, z = az + (bz - az) * t + pz * s;
-    return [x, ground(x, z) + lift, z];
+/** Height of the ground as it's drawn: flat between the corners of the lattice, each square split from its near right corner to its far left. */
+function drawn(x: number, z: number) {
+  const u = (x + R) / CELL, v = (z + R) / CELL, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, L = (p: number, q: number) => land(-R + p * CELL, -R + q * CELL);
+  const B = L(i + 1, j), C = L(i, j + 1);
+  return a + b < 1 ? B * a + C * b + L(i, j) * (1 - a - b) : B * (1 - b) + C * (1 - a) + L(i + 1, j + 1) * (a + b - 1);
+}
+/** Keeps what's on one side of a line, where `side` is positive. */
+const clip = (p: P2[], side: (q: P2) => number) => p.flatMap((a, i): P2[] => {
+  const b = p[(i + 1) % p.length], da = side(a), db = side(b), t = da / (da - db);
+  return [...(da >= 0 ? [a] : []), ...(da >= 0 !== db >= 0 ? [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as P2] : [])];
+});
+const big = (p: P2[]) => Math.abs(p.reduce((s, [x, z], i) => { const q = p[(i + 1) % p.length]; return s + x * q[1] - q[0] * z; }, 0)) > 1e-4;
+/** Lays a flat shape with no dents on the ground, folded wherever the ground is, so that it's `lift` above it all over. Measures its pattern in metres along `way`, and in `across`es the other way. */
+export function lay(m: Mesher, p: P2[], c: string, kind: number, lift = 0.03, way: P2 = [1, 0], across = 1) {
+  const turn = p.reduce((s, [x, z], i) => { const q = p[(i + 1) % p.length]; return s + x * q[1] - q[0] * z; }, 0), [ox, oz] = p[0];
+  const put = (q: P2[], y: (x: number, z: number) => number) => {
+    if (q.length < 3 || !big(q)) return;
+    const o = turn > 0 ? [...q].reverse() : q;
+    m.poly(o.map(([x, z]): V3 => [x, y(x, z) + lift, z]), c, kind, o.flatMap(([x, z]) => [(x - ox) * way[0] + (z - oz) * way[1], ((z - oz) * way[0] - (x - ox) * way[1]) / across]));
   };
-  for (let i = 0; i < n; i++) m.poly([at(i / n, 1), at((i + 1) / n, 1), at((i + 1) / n, -1), at(i / n, -1)], c, kind);
+  const mid: P2 = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+  if (rise(...mid)) {
+    // Raised footpaths are drawn in metre squares, a little over their true height.
+    const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+    for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z++)
+      put([(q: P2) => q[0] - x, (q: P2) => x + 1 - q[0], (q: P2) => q[1] - z, (q: P2) => z + 1 - q[1]].reduce(clip, p), (u, v) => ground(u, v) + 0.02);
+    return;
+  }
+  const L = (i: number, j: number) => land(-R + i * CELL, -R + j * CELL);
+  /** Squares i0 to i1 and j0 to j1, cut in two until each piece is as good as flat. */
+  const split = (q: P2[], i0: number, j0: number, i1: number, j1: number) => {
+    if (q.length < 3) return;
+    const h = L(i0, j0), du = (L(i1, j0) - h) / (i1 - i0), dv = (L(i0, j1) - h) / (j1 - j0);
+    let flat = true;
+    for (let i = i0; flat && i <= i1; i++) for (let j = j0; flat && j <= j1; j++) flat = Math.abs(L(i, j) - h - du * (i - i0) - dv * (j - j0)) < 0.004;
+    if (flat) return put(q, drawn);
+    if (i1 - i0 > 1 && i1 - i0 >= j1 - j0) { const k = (i0 + i1) >> 1, x = -R + k * CELL; split(clip(q, (a) => x - a[0]), i0, j0, k, j1); split(clip(q, (a) => a[0] - x), k, j0, i1, j1); }
+    else if (j1 - j0 > 1) { const k = (j0 + j1) >> 1, z = -R + k * CELL; split(clip(q, (a) => z - a[1]), i0, j0, i1, k); split(clip(q, (a) => a[1] - z), i0, k, i1, j1); }
+    else { const over = (a: P2) => (a[0] + a[1] + 2 * R) / CELL - i0 - j0 - 1; put(clip(q, (a) => -over(a)), drawn); put(clip(q, over), drawn); }
+  };
+  const cell = (k: 0 | 1, f: (...v: number[]) => number) => (f(...p.map((q) => q[k])) + R) / CELL;
+  split(p, Math.floor(cell(0, Math.min)), Math.floor(cell(1, Math.min)), Math.ceil(cell(0, Math.max) + 1e-6), Math.ceil(cell(1, Math.max) + 1e-6));
+}
+/** Lays a strip on the ground from one spot to another. */
+export function strip(m: Mesher, ax: number, az: number, bx: number, bz: number, w: number, c: string, kind: number, lift = 0.03) {
+  const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, px = -uz * (w / 2), pz = ux * (w / 2);
+  // In lengths, so that one that steps onto a raised footpath does so near its edge.
+  const n = Math.max(1, Math.round(l / 3)), at = (k: number, s: number): P2 => [ax + ((bx - ax) * k) / n + px * s, az + ((bz - az) * k) / n + pz * s];
+  for (let i = 0; i < n; i++) lay(m, [at(i, 1), at(i + 1, 1), at(i + 1, -1), at(i, -1)], c, kind, lift, [ux, uz], kind === M.MARK ? w : 1);
 }
 
 /** Metres from a line of points. */
@@ -300,11 +340,14 @@ const PAINT = '#f3f0e6', STONE = '#cdbfa4';
 /** Sandstone kerbs, lane paint, the zebra crossing and backyard pools. */
 export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section): Job {
   const first = sec === TOWN;
+  /** A length of kerb along the road's edge: both ends, and which way the footpath is. */
+  const kerbs: { a: P2; b: P2; n: P2 }[] = [];
   for (const r of sec.roads)
     for (let i = 0; i < r.p.length; i++) {
       yield;
       const [ax, az] = r.p[i], [bx, bz] = r.p[(i + 1) % r.p.length];
       const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.7));
+      if (l < 0.05) continue;
       const cut = Array.from({ length: n + 1 }, (_, k) => k / n), where = (t: number) => {
         const x = ax + (bx - ax) * t, z = az + (bz - az) * t, px = (-(bz - az) / l) * 0.4, pz = ((bx - ax) / l) * 0.4;
         return (roadAt(x + px, z + pz) ? 1 : 0) + (roadAt(x - px, z - pz) ? 2 : 0);
@@ -314,24 +357,45 @@ export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section)
         let a = cut[k - 1], b = cut[k];
         const from = where(a + 1e-4);
         if (from === where(b - 1e-4)) continue;
-        for (let q = 0; q < 7; q++) { const t = (a + b) / 2; if (where(t) === from) a = t; else b = t; }
+        for (let q = 0; q < 9; q++) { const t = (a + b) / 2; if (where(t) === from) a = t; else b = t; }
         if (b - cut[k - 1] > 0.02 / l && cut[k] - b > 0.02 / l) cut.splice(k, 0, b);
       }
       for (let k = 0; k + 1 < cut.length; k++) {
-        const x0 = ax + (bx - ax) * cut[k], z0 = az + (bz - az) * cut[k], x1 = ax + (bx - ax) * cut[k + 1], z1 = az + (bz - az) * cut[k + 1];
-        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, px = -(bz - az) / l, pz = (bx - ax) / l;
-        if (first ? Math.hypot(mx, mz) > 134 : owner(mx, mz) !== sec.n || away(sec.path, mx, mz) > sec.paint + 8) continue;
+        const at = (t: number): P2 => [ax + (bx - ax) * t, az + (bz - az) * t], [mx, mz] = at((cut[k] + cut[k + 1]) / 2), px = -(bz - az) / l, pz = (bx - ax) / l;
         const left = !!roadAt(mx + px * 0.4, mz + pz * 0.4), right = !!roadAt(mx - px * 0.4, mz - pz * 0.4);
-        if (left === right) continue;
-        const s = left ? -1 : 1; // kerb sits on the side that isn't road
-        const P = (x: number, z: number, o: number, y: number): V3 => [x + px * o * s, land(x, z) + y, z + pz * o * s];
-        const top = [P(x0, z0, 0, 0.12), P(x1, z1, 0, 0.12), P(x1, z1, 0.26, 0.12), P(x0, z0, 0.26, 0.12)];
-        const face = [P(x0, z0, 0, -0.05), P(x1, z1, 0, -0.05), P(x1, z1, 0, 0.12), P(x0, z0, 0, 0.12)];
-        const back = [P(x0, z0, 0.26, 0.12), P(x1, z1, 0.26, 0.12), P(x1, z1, 0.26, -0.05), P(x0, z0, 0.26, -0.05)];
-        const col = (Math.floor(mx * 0.6) + Math.floor(mz * 0.6)) % 3 ? STONE : '#bfae92';
-        for (const q of [top, face, back]) on(mx, mz).poly(s > 0 ? q.reverse() : q, col, M.RENDER);
+        if (left !== right) kerbs.push({ a: at(cut[k]), b: at(cut[k + 1]), n: left ? [-px, -pz] : [px, pz] });
       }
     }
+  const ends = new Map<string, { k: number; p: P2 }[]>(), key = (x: number, z: number) => `${Math.round(x)},${Math.round(z)}`;
+  kerbs.forEach(({ a, b }, k) => { for (const p of [a, b]) { const q = key(...p); ends.set(q, [...(ends.get(q) ?? []), { k, p }]); } });
+  /** The kerb that carries on from an end of this one. Where two roads were drawn over each other they can miss by the width of a hand. */
+  const mate = (k: number, [x, z]: P2) => {
+    let best = 0.5, out: { k: number; p: P2 } | undefined;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const e of ends.get(key(x + i, z + j)) ?? []) {
+      const d = Math.hypot(e.p[0] - x, e.p[1] - z);
+      if (e.k !== k && d < best) { best = d; out = e; }
+    }
+    return out;
+  };
+  for (const [k, { a, b, n }] of kerbs.entries()) {
+    if (!(k % 24)) yield;
+    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    if (first ? Math.hypot(mx, mz) > 134 : owner(mx, mz) !== sec.n || away(sec.path, mx, mz) > sec.paint + 8) continue;
+    // Both kerbs at a corner meet on the line that halves it.
+    const end = (p: P2) => {
+      const o = mate(k, p), q = o && kerbs[o.k].n, dot = q ? n[0] * q[0] + n[1] * q[1] : -1;
+      if (!o || !q || dot < -0.6) return { p, out: [p[0] + n[0] * 0.26, p[1] + n[1] * 0.26] as P2, open: true };
+      const j: P2 = [(p[0] + o.p[0]) / 2, (p[1] + o.p[1]) / 2], s = 0.26 / (1 + dot);
+      return { p: j, out: [j[0] + (n[0] + q[0]) * s, j[1] + (n[1] + q[1]) * s] as P2, open: false };
+    };
+    const A = end(a), B = end(b), m = on(mx, mz), P = ([x, z]: P2, y: number): V3 => [x, drawn(x, z) + y, z], ahead = (b[0] - a[0]) * n[1] - (b[1] - a[1]) * n[0] < 0;
+    const col = (Math.floor(mx * 0.6) + Math.floor(mz * 0.6)) % 3 ? STONE : '#c4b498', top = col === STONE ? 0.12 : 0.128, face = (q: V3[]) => m.poly(ahead ? q : q.reverse(), col, M.RENDER);
+    face([P(A.p, top), P(B.p, top), P(B.out, top), P(A.out, top)]);
+    face([P(A.p, -0.05), P(B.p, -0.05), P(B.p, top), P(A.p, top)]);
+    face([P(A.out, top), P(B.out, top), P(B.out, -0.05), P(A.out, -0.05)]);
+    if (A.open) face([P(A.out, -0.05), P(A.p, -0.05), P(A.p, top), P(A.out, top)]);
+    if (B.open) face([P(B.p, -0.05), P(B.out, -0.05), P(B.out, top), P(B.p, top)]);
+  }
   yield;
   for (const [ax, az, bx, bz, w, c] of sec.slabs) strip(on(ax, az), ax, az, bx, bz, w, c, M.RENDER, 0.022);
   // A bicycle painted in each lane, standing upright to whoever rides up to it.
@@ -346,7 +410,7 @@ export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section)
   for (const [x, z, way] of sec.arrows) {
     const m = on(x, z), c = Math.cos(way), s = Math.sin(way), at = (u: number, v: number): [number, number] => [x + v * c - u * s, z + v * s + u * c];
     strip(m, ...at(0, -1.7), ...at(0, 0.5), 0.16, PAINT, M.MARK, 0.034);
-    m.poly([at(-0.36, 0.45), at(0, 1.8), at(0.36, 0.45)].map(([a, b]): V3 => [a, ground(a, b) + 0.036, b]).reverse(), PAINT, M.MARK);
+    lay(m, [at(-0.36, 0.45), at(0, 1.8), at(0.36, 0.45)], PAINT, M.MARK, 0.04);
   }
   // Beds that step out from the kerb on each corner of the crossing, inside a sandstone edge.
   for (const { p } of sec.beds) {

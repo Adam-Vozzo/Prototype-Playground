@@ -109,7 +109,7 @@ function* arcade(b: Brush, f: Frame) {
     const F = shift(f, 0, 0, FRONT);
     // Each pier: a flat pilaster on a base, with a moulding where the arches spring.
     m.box(F, x0 - 0.17, 0.2, 0, x0 + 0.17, LOGGIA - 1.05, 0.07, TRIM, M.RENDER, 'bd'); m.box(F, x0 - 0.36, 0, 0, x0 + 0.36, 0.26, 0.12, TRIM, M.PLAIN, 'b');
-    for (const [a, e] of [[x0, x0 + (BAY - w) / 2 + 0.04], [x1 - (BAY - w) / 2 - 0.04, x1]]) m.box(F, a, spring - 0.12, -0.5, e, spring + 0.03, 0.11, TRIM, M.PLAIN);
+    for (const [a, e] of [[x0, x0 + (BAY - w) / 2 + 0.04], [x1 - (BAY - w) / 2 - 0.04, x1]]) m.box(F, a, spring - 0.12, -0.52, e, spring + 0.03, 0.11, TRIM, M.PLAIN);
     m.box(g, x0, 0, -0.05, x1, LOGGIA, 0, SHADE, M.RENDER, 'btdlr');
     if (k % 3 === 2 || k === 0) arched(m, g, x, 0, 1.2, 3.35, 0.01, '#e2d5b0', { door: GREEN_DOOR, edge: 0.14 }); else { arched(m, g, x, 0.95, 1.05, 2.35, 0.01, '#e2d5b0', { bars: 2, sill: TRIM, edge: 0.14 }); }
     m.poly([f.at(x0, 0, FRONT), f.at(x1, 0, FRONT), f.at(x1, 0, BACK), f.at(x0, 0, BACK)], '#b99a7c', M.TILE, undefined, [0, 1, 0]);
@@ -193,12 +193,12 @@ function* dome({ chunks, signs }: Brush, f: Frame) {
   for (const [s, [q, l]] of [[0, sides(f, L0, L1, back, Z)[3]], [1, sides(f, L0, L1, back, Z)[1]]] as [number, [Frame, number]][]) {
     joints(m, q, 0, l, 0.9, CAP - 0.6, JOINT);
     const c = l / 2;
-    for (const x of [0, l - 0.95]) { m.box(q, x, 0.9, 0, x + 0.95, CAP, 0.2, TRIM, M.RENDER, 'bd'); m.box(q, x - 0.08, CAP - 0.55, 0, x + 1.03, CAP, 0.32, TRIM, M.PLAIN, 'b'); }
+    for (const x of [0, l - 0.95]) { m.box(q, x, 0.9, 0, x + 0.95, CAP - 0.3, 0.2, TRIM, M.RENDER, 'bd'); m.box(q, x - 0.08, CAP - 0.55, 0, x + 1.03, CAP, 0.32, TRIM, M.PLAIN, 'b'); }
     dressed(m, q, c, 5.9, 1.05, 1.7, DARK, TRIM, 'flat'); m.box(q, 0, 4.3, 0, l, 4.5, 0.12, TRIM, M.PLAIN, 'b');
     if (s) dressed(m, q, c, 1.4, 1.1, 2.1, DARK, TRIM, 'arch');
   }
   // Pedestals and columns: a pair at each corner of the front.
-  m.box(f, L0 - 0.1, -3, back, L1 + 0.1, 0.9, Z - 0.02, PLINTH, M.RENDER, 'ftd');
+  m.box(f, L0 - 0.1, -3, back - 0.1, L1 + 0.1, 0.9, Z - 0.02, PLINTH, M.RENDER, 'ftd');
   for (const [a, e] of [[x0, x0 + 2.35], [x1 - 2.35, x1]]) {
     m.box(f, a, -3, Z, e, 0.82, -0.05, CREAM, M.RENDER, 'bd'); m.box(f, a - 0.07, 0.82, Z, e + 0.07, 1, 0.03, TRIM, M.PLAIN, 'b'); m.box(f, a - 0.07, -3, Z, e + 0.07, low + 0.42, 0.03, PLINTH, M.RENDER, 'bd');
     for (const x of [a + 0.58, e - 0.58]) { column(m, f, x, -0.68, 1, CAP, 0.42, TRIM, TRIM, 14); m.box(f, x - 0.4, 1, Z, x + 0.4, CAP, Z + 0.16, TRIM, M.RENDER, 'bd'); }
@@ -231,7 +231,7 @@ function rear(m: Mesher, f: Frame) {
   const mass = (x0: number, x1: number, z0: number, z1: number, h: number, c = CREAM) => m.box(f, x0, -3, z0, x1, h, z1, c, M.RENDER, 'td');
   mass(3.6, 21, -14.2, BACK - 0.4, 9.2); mass(21, A1 + 0.2, -12.6, BACK - 0.4, 9.2);
   hip(m, shift(f, 4, 0, BACK - 0.6), 16.8, 7.4, 9.2, 0.42, { ...slate, over: 0.1 });
-  m.box(f, 21, 9.1, -12.6, A1 + 0.2, 9.2, BACK - 0.4, '#d9cda6', M.RENDER, 'fbd');
+  m.box(f, 21, 9.2, -12.6, A1 + 0.2, 9.215, BACK - 0.4, '#d9cda6', M.RENDER, 'fbd');
   for (const [x, z] of [[8, -10], [17.5, -11], [24, -9.6], [30, -10.4]]) chimney(m, f, x, z, 9, 12, '#e6dab6', M.RENDER);
   m.box(f, 27.4, 9.2, -10.6, 30.8, 10.3, -8.4, '#b9bcb8', M.IRON, 'd');
   // The court itself

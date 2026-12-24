@@ -1,6 +1,7 @@
 import { arched, door, gable, glass, lean, plate, sash, shopfront, turn, voussoirs, type RoofSpec } from '../kit';
 import { ground } from '../land';
 import { Frame, mixHex, hex, type Mesher, type V3 } from '../mesher';
+import { front as fitted, type Front } from '../parade';
 import { bench, chair, cafeTable } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
@@ -198,12 +199,12 @@ const FLAT = '#b9bdbc';
 const shop = (s0: number, s1: number, t1: number, h: number, wc: string, rc: string, trim: string, no: string, c?: string): Block =>
   ({ at: `${no} Darling Street`, p: lot(s0, s1, 0, t1), h, storeys: h > 5 ? 2 : 1, gf: h > 5 ? 3.5 : undefined, wall: 'render', wc, rc, trim, shopEdges: [3], fronts: { 3: c ? [[0, 1, c]] : [] } });
 const GIGI: Block = { ...shop(1.3, 6.8, 11.5, 6.9, '#8b9cba', FLAT, '#56606f', '239'), shopEdges: [3, 0], fronts: { 3: [], 0: [] } };
-const S237 = shop(6.8, 12.4, 22, 6.2, '#d6d0c2', '#e8e7e1', '#8d8a84', '237', '#4a4038');
+const S237 = shop(6.8, 12.4, 22, 6.2, '#d6d0c2', '#e8e7e1', '#8d8a84', '237');
 const PHAMOUS = shop(12.4, 17.9, 25, 5.9, '#6b6a6b', '#9fb0b6', '#3d3c3e', '235');
-const S233 = shop(17.9, 22.6, 17, 6, '#ddd3bf', '#a3b3b8', '#efe8d8', '233', '#2f2e30');
+const S233 = shop(17.9, 22.6, 17, 6, '#ddd3bf', '#a3b3b8', '#efe8d8', '233');
 const PILASTERS = shop(22.6, 26.8, 17, 6.7, '#cfa68f', '#a3b3b8', '#efe8d8', '231');
-const S229 = shop(26.8, 31.4, 17, 6.1, '#e2d8c4', FLAT, '#efe8d8', '229', '#39434a');
-const S225: Block = { at: '225–227 Darling Street', p: [[-260, -62], [-254, -72], [-247.2, -68.1], [-252.2, -57.7]], h: 5, storeys: 1, wall: 'render', wc: '#4a4b50', rc: '#eceae4', trim: '#5d5e63', shopEdges: [3, 2], fronts: { 3: [[0, 0.5, '#2f3033'], [0.5, 1, '#2f3033']], 2: [] } };
+const S229 = shop(26.8, 31.4, 17, 6.1, '#e2d8c4', FLAT, '#efe8d8', '229');
+const S225: Block = { at: '225–227 Darling Street', p: [[-260, -62], [-254, -72], [-247.2, -68.1], [-252.2, -57.7]], h: 5, storeys: 1, wall: 'render', wc: '#4a4b50', rc: '#eceae4', trim: '#5d5e63', shopEdges: [3, 2], fronts: { 3: [], 2: [] } };
 const S241: Block = { at: '241 Darling Street', p: [[-308.4, -78.9], west(-308.4, -78.9, 32), [-284.4, -104.4], [-301.1, -76.9]], h: 6.5, storeys: 1, wall: 'render', wc: '#8a929d', rc: '#c6c8c3', trim: '#93b58c', shopEdges: [3, 2], fronts: { 3: [], 2: [] } };
 /** The frame a block’s own shopfront is drawn in, so that what is added by hand sits level with it. */
 const front = (b: Block, e = 3) => {
@@ -214,14 +215,22 @@ const front = (b: Block, e = 3) => {
 /** A flat awning hung off the front on rods, with a deep fascia. */
 function canopy({ chunks, signs }: Brush, b: Block, d: number, c: string, name?: string, fg = '#f3eee0', x0 = 0) {
   const [f, w] = front(b), m = chunks.at(f.ox, f.oz);
-  m.box(f, x0, 3.12, 0, w, 3.24, d, mixHex(c, '#ffffff', 0.35), M.RENDER); m.box(f, x0, 3, d - 0.05, w, 3.46, d + 0.05, c);
-  for (const x of [x0, w]) m.box(f, x - 0.04, 3, 0, x + 0.04, 3.4, d, c);
+  m.box(f, x0 + 0.05, 3.12, 0, w - 0.05, 3.24, d, mixHex(c, '#ffffff', 0.35), M.RENDER); m.box(f, x0 + 0.02, 3, d - 0.05, w - 0.02, 3.46, d + 0.05, c);
+  for (const x of [x0 + 0.02, w - 0.1]) m.box(f, x, 3, 0, x + 0.08, 3.4, d, c);
   for (const x of [x0 + 0.5, w - 0.5]) m.rod(f.at(x, 3.4, d - 0.2), f.at(x, 4.5, 0.02), 0.02, 0.02, '#8d8a86', 4);
   if (name) signs.add(f, (x0 + w) / 2, 3.05, d + 0.06, Math.min(w - 0.4, 4.6), 0.36, name, c, fg);
 }
 
+/** A glazed shopfront across part of a front that has nothing of its own. */
+function dress(b: Brush, s: Block, x0: number, x1: number, o: Omit<Front, 'from' | 'to'>) { const [f, w] = front(s); fitted(b.chunks.at(f.ox, f.oz), f, x0 * w, x1 * w, o, 0, b, { over: [3, 2] }); }
+
 function shops(b: Brush) {
   const { chunks } = b;
+  dress(b, S237, 0.05, 0.95, { c: '#4a4038', door: 0.9, fit: 'homewares', form: 'bay', lead: '#c98f4e', goods: ['pots'] });
+  dress(b, S233, 0.06, 0.94, { c: '#2f2e30', door: 0.5, fit: 'bottles', form: 'recess', tiles: ['#56756a', '#d8cfb8'], goods: ['barrel'] });
+  dress(b, S229, 0.06, 0.94, { c: '#39434a', door: 0.1, fit: 'clothes', stall: '#8fa0a3', goods: ['rack'] });
+  dress(b, S225, 0.04, 0.48, { c: '#5a5d63', door: 0.9, fit: 'office' });
+  dress(b, S225, 0.54, 0.96, { c: '#7c5a48', door: 0.1, fit: 'books', form: 'recess', goods: ['rack'] });
   { // Gigi’s: black brick and red joinery on the corner, blue down McDonald Street
     const [f, w] = front(GIGI), m = chunks.at(f.ox, f.oz), red = '#a5403b', black = '#3b3839';
     m.box(f, 0, -0.6, 0, w, 3.3, 0.1, black, M.BRICK, 'bd'); m.box(f, 0, 3.3, 0, w, 6.6, 0.05, '#d5d6d2', M.RENDER, 'bd');
@@ -254,7 +263,7 @@ function shops(b: Brush) {
       m.box(f, i * bw + 0.2, -0.2, 0, (i + 1) * bw - 0.2, 2.8, 0.06, '#2f2e30', M.PLAIN, 'bd');
       glass(m, f, i * bw + 0.3, 0.25, (i + 1) * bw - 0.3, 2.65, 0.08, M.SHOP);
       const x = (i + 0.5) * bw, ring = (r: number, z: number, c: string) => m.poly(Array.from({ length: 16 }, (_, k): V3 => f.at(x + Math.cos(k * 0.3927) * r, 1.75 + Math.sin(k * 0.3927) * r, z)), c);
-      ring(0.36, 0.1, '#eceae2'); ring(0.32, 0.105, '#2f2e30'); for (const [k, y] of [[0.13, 1.88], [0.22, 1.74], [0.1, 1.62]]) m.box(f, x - k, y, 0.1, x + k, y + 0.045, 0.115, '#eceae2', M.PLAIN, 'b');
+      ring(0.36, 0.1, '#eceae2'); ring(0.32, 0.116, '#2f2e30'); for (const [k, y] of [[0.13, 1.88], [0.22, 1.74], [0.1, 1.62]]) m.box(f, x - k, y, 0.1, x + k, y + 0.045, 0.135, '#eceae2', M.PLAIN, 'b');
     }
     m.box(f, 0, 2.8, 0, w, 3.15, 0.24, white, M.RENDER, 'b'); m.rod(f.at(0.1, 3.3, 0.35), f.at(w - 0.1, 3.3, 0.35), 0.16, 0.16, '#e9dfc4', 8);
     lean(m, f, 0.1, w - 0.1, 3.42, 1, 0.45, '#ece3ca', '#d9cdb0');
