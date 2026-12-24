@@ -135,7 +135,7 @@ function room(y: Yard, a: number, lo: number, hi: number, z: number) {
   m.quad([-a, hi, back], [a, hi, back], [a, hi, z], [-a, hi, z], inside);
   m.quad([-a, lo, back], [a, lo, back], [a, hi, back], [-a, hi, back], inside);
   m.box(0, lo - 0.3, z + 0.35, 2.6, 0.3, 1.3, { tex: 'sm-wall', tint: 0xc9c2cc, uv: 8, cell: 1.5 });
-  for (const s of [-1, 1]) m.box(s * 1.05, lo, z + 0.12, 0.3, hi - lo + 0.3, 0.35, { tex: 'timbered', tint: 0x9a8f98, uv: 4, solid: 'wood', cell: 2 }, 'b');
+  for (const s of [-1, 1]) m.box(s * 1.05, lo, z + 0.12, 0.3, hi - lo + 0.3, 0.35, { tex: 'plank', tint: 0x9a8f98, uv: 4, solid: 'wood', cell: 2 }, 'b');
   m.box(0, hi, z + 0.12, 2.4, 0.3, 0.5, { tex: 'plank', tint: 0x6b5f68, solid: 'wood', cell: 2 });
   // Somebody's chair, somebody's cup.
   m.box(0.45, lo, back + 0.5, 0.45, 0.45, 0.45, { tex: 'plank', tint: 0x7b6250, solid: 'wood', cell: 1 }, 'b');

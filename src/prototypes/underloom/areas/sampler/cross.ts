@@ -1,7 +1,9 @@
 /** Cross Stitch: the pit. Strike a bell on the rim, and what it is named for arrives. */
+import * as T from 'three';
 import type { Entity, Species } from '../../game/types';
 import type { Coat, P } from '../mason';
 import { spawn } from '../../fauna/fauna';
+import { random } from '../../look/paint';
 import { prop } from '../../sim/props';
 import { lettersWide } from './cloth';
 import { banner, bell, facing, floorWord, hang, hue, rail, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
@@ -28,14 +30,15 @@ export function cross(y: Yard) {
     m.quad(p(i + 1, ri, c.pit), p(i, ri, c.pit), p(i, ri, 0), p(i + 1, ri, 0), { ...side, tint: 0x9b93a4 });
     m.quad(p(i + 1, ro, -9), p(i, ro, -9), [c.x, -9, c.z], [c.x, -9, c.z], { tex: 'sm-wall', tint: hue.under, uv: 8, cell: 9, solid: false });
     // Pale lips, in and out.
-    for (const [r, s] of [[ri, 1], [ro, -1]]) m.quad(p(i, r + s * 0.1 * k, 0.012), p(i, r, 0.012), p(i + 1, r, 0.012), p(i + 1, r + s * 0.1 * k, 0.012), { tint: hue.lip, solid: false, cell: 5, double: true });
+    for (const [r, s] of [[ri, 1], [ro, -1]]) m.quad(p(i, r + s * 0.1 * k, 0.012), p(i, r, 0.012), p(i + 1, r, 0.012), p(i + 1, r + s * 0.1 * k, 0.012), { tex: 'cloth', tint: hue.lip, uv: 1.5, solid: false, cell: 5, double: true });
   }
   // Floor: planks sprung on felt, dyed where it has been needed.
-  m.poly(Array.from({ length: SIDES }, (_, i) => p(i, ri, c.pit)), { tex: 'plank', tint: 0xa8949a, uv: 3, cell: 3, solid: 'wood' });
+  m.poly(Array.from({ length: SIDES }, (_, i) => p(i, ri, c.pit)), { tex: 'plank', tint: 0xb7a4a4, uv: 3, cell: 3, solid: 'wood' });
   for (const s of [-1, 1])
     m.at(c.x, c.pit + 0.014, c.z, (s * Math.PI) / 4, () =>
       m.quad([-0.45, 0, 7.6], [0.45, 0, 7.6], [0.45, 0, -7.6], [-0.45, 0, -7.6], { tex: 'cloth', tint: s > 0 ? hue.ox : 0x5a5470, uv: 1.5, solid: false, cell: 3 }),
     );
+  house(y, p, ri);
   y.spawns.cross = { pos: v3(c.x + 2.4, 0.1, c.z + 13.4), yaw: Math.PI };
 
   // Stair down on the east, cut into the gallery's inner wall; a jumpable stack of blocks on the west.
@@ -115,6 +118,87 @@ export function cross(y: Yard) {
   });
   y.off.push(() => (out = []));
   floorWord(m, 'STRIKE ONE', c.x, 0, c.z + c.outer - 0.95, 0.5, Math.PI, hue.ox);
+}
+/**
+ * The north side of the pit, which is what a fight is seen against: three stretched canvases, pale and empty; pennants
+ * at the corners; and along the top a padded rail with a house that has already sat down.
+ */
+function house(y: Yard, p: (i: number, r: number, h: number) => P, ri: number) {
+  const { m } = y,
+    c = plan.cross,
+    r = random(61),
+    dyes = [hue.ox, 0xd9cdb8, 0x6d6688, 0x5d7f7a];
+  const wood: Coat = { tex: 'plank', tint: hue.timber, uv: 2, cell: 3, solid: false };
+  for (const i of [2, 3, 4]) {
+    const [a, b] = [p(i + 1, ri, 0), p(i, ri, 0)],
+      long = Math.hypot(b[0] - a[0], b[2] - a[2]),
+      yaw = Math.atan2(c.x - (a[0] + b[0]) / 2, c.z - (a[2] + b[2]) / 2);
+    // Local x runs along the wall, z out of it into the pit.
+    m.at((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, yaw, () => {
+      const [w, lo, hi] = [long - 2.1, c.pit + 0.35, -0.75];
+      m.quad([-w / 2, lo, 0.07], [w / 2, lo, 0.07], [w / 2, hi, 0.07], [-w / 2, hi, 0.07], { tex: 'cloth', tint: 0xf3eadb, uv: 1.5, cell: 1.6, foot: 0.3, solid: false });
+      for (const s of [-1, 1]) m.box((s * w) / 2, lo - 0.1, 0.07, 0.16, hi - lo + 0.2, 0.14, wood);
+      m.box(0, lo - 0.12, 0.07, w + 0.3, 0.16, 0.16, wood);
+      m.box(0, hi, 0.07, w + 0.3, 0.16, 0.16, wood);
+      // Laced to its frame at the top, tight.
+      const n = 26;
+      thread(m, Array.from({ length: n + 1 }, (_, k) => v3((k / n - 0.5) * (w - 0.2), hi + (k % 2 ? 0.13 : -0.2), 0.17)), 0.028, { tint: hue.dye }, 3);
+      // Footlights, shaded from the house.
+      for (const s of [-1, 1]) m.lamp(s * w * 0.25, c.pit + 1.6, 2.3, 0xffe9cc, 6.5, 0.75);
+      // A bolster to lean on, and a swag of flags under it. The middle is left open for whoever jumps in from there.
+      const half = long / 2;
+      for (const [q0, q1] of i === 3 ? [[-half + 0.2, -1.5], [1.5, half - 0.2]] : [[-half + 0.2, half - 0.2]]) {
+        thread(m, [v3(q0, 0.62, -0.25), v3((q0 + q1) / 2, 0.58, -0.22), v3(q1, 0.62, -0.25)], 0.15, { tint: hue.dye, solid: false }, 6);
+        const flags = Math.round((q1 - q0) / 0.62);
+        for (let k = 0; k <= Math.round((q1 - q0) / 2.2); k++) m.box(q0 + 0.1 + ((q1 - q0 - 0.2) * k) / Math.round((q1 - q0) / 2.2), 0, -0.25, 0.12, 0.6, 0.12, wood, 'b');
+        for (let k = 0; k < flags; k++) {
+          const x = q0 + ((k + 0.5) * (q1 - q0)) / flags,
+            d = 0.42 + 0.1 * Math.sin(k * 1.9 + i);
+          m.tri([x - 0.24, -0.02, 0.05], [x, -0.02 - d, 0.1], [x + 0.24, -0.02, 0.05], { tex: 'cloth', tint: dyes[(k + i) % 4], uv: 1.5, cell: 2, solid: false, double: true });
+        }
+        for (let x = q0 + 0.55; x < q1 - 0.3; x += 0.85 + r() * 0.7) spectator(m, x, -0.62 - r() * 0.2, r);
+      }
+    });
+  }
+  // Pennants, hung where two walls meet.
+  for (const i of [2, 3, 4, 5]) {
+    const at = p(i, ri, 0),
+      yaw = Math.atan2(c.x - at[0], c.z - at[2]);
+    m.at(at[0], 0, at[2], yaw, () => {
+      const [w, h, tint] = [0.62, 3.5, i % 3 === 2 ? hue.ox : 0x5f587c],
+        bend = (t: number) => 0.5 + 0.12 * Math.sin(t * 5);
+      for (let k = 0; k < 4; k++) {
+        const [t0, t1] = [(k + 1) / 4, k / 4];
+        m.quad([-w, -0.2 - h * t0, bend(t0)], [w, -0.2 - h * t0, bend(t0)], [w, -0.2 - h * t1, bend(t1)], [-w, -0.2 - h * t1, bend(t1)], { tex: 'cloth', tint, uv: 1.5, cell: 2, solid: false, double: true });
+      }
+      const y1 = -0.2 - h,
+        z1 = bend(1);
+      for (const [a, b, tip] of [[0, -w, -w * 0.8], [w, 0, w * 0.8]]) m.tri([a, y1, z1], [b, y1, z1], [tip, y1 - 0.75, z1], { tex: 'cloth', tint, uv: 1.5, cell: 2, solid: false, double: true });
+      // One stitch on each: the cross again.
+      for (const s of [-1, 1]) m.bar([-0.34 * s, -2.25, bend(0.66) + 0.09], [0.34 * s, -1.45, bend(0.4) + 0.09], 0.06, { tex: 'cloth', tint: hue.bone, uv: 1.5, solid: false }, 4);
+      m.bar([-w - 0.15, -0.18, bend(0)], [w + 0.15, -0.18, bend(0)], 0.06, wood, 5);
+      m.bar([0, -0.18, bend(0)], [0, 0.1, -0.05], 0.05, wood, 4);
+    });
+  }
+}
+/** Somebody stuffed, watching. They never miss a bout and have never been seen to arrive. */
+function spectator(m: Yard['m'], x: number, z: number, r: () => number) {
+  const tints = [0x8d6a66, 0xb7a98e, 0x6f6885, 0x5f7d76, 0x9c8f86, 0x7c4650],
+    of = <A>(a: A[]) => a[Math.floor(r() * a.length)];
+  const [tall, wide, body, head] = [0.5 + r() * 0.35, 0.2 + r() * 0.12, of(tints), of(tints)],
+    soft: Coat = { tex: r() < 0.5 ? 'felt' : 'cloth', uv: 1.2, cell: 3, solid: false };
+  m.with(new T.Matrix4().makeRotationFromEuler(new T.Euler(0.05 + r() * 0.2, (r() - 0.5) * 0.7, (r() - 0.5) * 0.3)).setPosition(x, 0, z), () => {
+    m.lathe(0, 0, 0, [[0, wide * 0.9], [tall * 0.35, wide * 1.15], [tall * 0.8, wide * 0.75], [tall, wide * 0.3]], 6, { ...soft, tint: body }, false);
+    const q = 0.15 + r() * 0.07;
+    m.lathe(0, tall - 0.03, 0.03, [[0, q * 0.6], [q * 0.7, q], [q * 1.4, q * 0.85], [q * 1.9, q * 0.3]], 6, { ...soft, tint: head });
+    for (const s of [-1, 1]) m.box(s * q * 0.42, tall + q * 0.62, q * 0.94, 0.06, 0.06, 0.05, { tint: 0x1d1924, solid: false, cell: 9 }, 'nb');
+    // Hands on the rail.
+    for (const s of [-1, 1]) m.bar([s * wide * 0.8, tall * 0.72, 0.05], [s * (wide * 0.7 + 0.06), 0.72, 0.4], 0.055, { ...soft, tint: body }, 4, 0.045);
+    const hat = r();
+    if (hat < 0.3) m.lathe(0, tall + q * 1.45, 0.03, [[0, q * 1.15], [q * 1.1, q * 0.75], [q * 1.3, q * 0.3]], 7, { tex: 'brass', tint: 0xa8946f, uv: 1, solid: false, cell: 3 });
+    else if (hat < 0.5) m.lathe(0, tall + q * 1.6, 0.03, [[0, q * 1.7], [0.05, q * 1.7], [0.05, q * 0.8], [q * 1.1, q * 0.7]], 7, { ...soft, tint: of(tints) });
+    else if (hat < 0.65) m.bar([0, tall + q, 0], [0.12, tall + q * 3.4, -0.06], 0.012, { tex: 'sm-steel', solid: false }, 4);
+  });
 }
 /** A post with an arm to hang a small bell from, and a bone tag that says whose it is. */
 function stand(y: Yard, x: number, z: number, yaw: number, name: string, ink = hue.ink) {

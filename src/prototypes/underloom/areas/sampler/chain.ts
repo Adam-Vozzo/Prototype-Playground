@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Coat } from '../mason';
 import { prop } from '../../sim/props';
-import { banner, facing, floorWord, hang, hue, seam, slab, thread, v3, type Yard } from './kit';
+import { banner, facing, floorWord, hang, hue, marked, seam, slab, thread, v3, type Yard } from './kit';
 import { nest } from './ladder';
 import * as plan from './plan';
 
@@ -17,6 +17,7 @@ export function chain(y: Yard) {
   slab(m, c.x, c.y, c.z, c.w, c.d, { h: 5 });
   hang(m, [[c.x - 4, c.y, c.z - 4], [c.x + 4, c.y, c.z - 4], [c.x + 0.6, c.y, c.z + 4]]);
   y.spawns.chain = { pos: v3(c.x - 2.6, c.y + 0.1, c.z + 2.6), yaw: facing(c.x, c.z, rings[0].x, rings[0].z) };
+  marked(m, c.y, [['rub', c.x + 3.2, c.z + 1.6, 1.2, 2], ['skid', c.x + 2.6, c.z - 2.6, 1.5, 1.6], ['curl', c.x - 1.6, c.z - 1.4, 0.5, 1.3], ['dash', c.x + 0.4, c.z + 1.8, 1.5, 1.7]]);
   floorWord(m, 'LINE', c.x + 2.8, c.y, c.z - 0.4, 0.7, Math.PI / 2, hue.ox);
   banner(m, 'chain', c.x - 2, c.y + 4, c.z - 4.4, 5.6, facing(c.x, c.z, 0, 40), 4);
 
@@ -30,6 +31,7 @@ export function chain(y: Yard) {
 
   slab(m, e.x, e.y, e.z, e.w, e.d, { h: 5 });
   hang(m, [[e.x + 4.5, e.y, e.z - 4.5], [e.x + 4.5, e.y, e.z + 4.5]]);
+  marked(m, e.y, [['skid', e.x - 3.6, e.z + 1.8, 1.4, 1.9], ['heel', e.x - 2.2, e.z - 2.2, 1.2, 1.3], ['snips', e.x + 2.6, e.z - 2.4, 0.3], ['tally', e.x + 1.4, e.z + 1.9, 1.5, 1.4]]);
   floorWord(m, 'WELL DONE', e.x - 2.2, e.y, e.z, 0.62, Math.PI / 2);
 
   // Zip chain: three rings in a climbing line back over the needle, each a tap apart.

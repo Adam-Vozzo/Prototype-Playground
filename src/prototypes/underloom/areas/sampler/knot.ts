@@ -32,7 +32,7 @@ export function knot(y: Yard) {
     last = tie[tie.length - 1];
   thread(m, curve([[K.x + 0.4, 95, K.z], [K.x + 0.4, 40, K.z], [K.x + 0.5, 24, K.z + 0.4], [first[0] + 0.6, first[1] + 2.4, first[2] + 0.3], ...tie, [last[0] - 0.6, last[1] - 2.6, last[2]], [K.x - 0.4, 6.4, K.z + 0.2], [K.x - 0.7, 3, K.z]], 96), 0.74, { tint: 0x6f9a92, cell: 40 }, 7);
   for (let i = 0; i < 7; i++) m.card(K.x - 0.7 + Math.sin(i * 2) * 0.3, -1.6, K.z + Math.cos(i * 2) * 0.3, 1.1, 4.8, i * 0.9, { tex: 'threads', tint: 0x6f9a92 });
-  banner(m, 'knot', k.x - 13.8, f + 3.6, k.z + 9.6, 4.6, facing(-11, -23, 0, 44), 3.6, true);
+  banner(m, 'knot', k.x - 13.8, f + 3.6, k.z + 9.6, 4.6, facing(-11, -23, 0, 44), 3.6);
 
   // Beds. Low hedges of felt, crossing over and under one another like a knot drawn in a book.
   const felt: Coat = { tex: 'felt', tint: 0x6f8a74, uv: 1.4, cell: 2.5, solid: 'cloth', foot: 0.35 };

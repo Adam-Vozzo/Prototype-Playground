@@ -215,7 +215,7 @@ export function rail(m: Mason, pts: P[], h = 0.95, solid = true) {
  * A station's sampler, hung on a mast. (x,y,z) is the middle of the bottom hem; `w` its width in metres (height is 1.39 w).
  * With `mast`, a post stands on the ground `y - mast` below on each side. `lined` reads from behind as well.
  */
-export function banner(m: Mason, id: string, x: number, y: number, z: number, w: number, yaw: number, mast = 0, lined = false) {
+export function banner(m: Mason, id: string, x: number, y: number, z: number, w: number, yaw: number, mast = 0, lined = true) {
   const h = w * (92 / 66);
   m.at(x, y, z, yaw, () => {
     const n = 4;

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Coat, P } from '../mason';
 import { pickup } from '../../sim/props';
-import { banner, curve, facing, floorWord, hang, hue, seam, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
+import { banner, curve, facing, floorWord, hang, hue, marked, seam, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
 /** Top of the nest: the long cable starts here. */
@@ -15,6 +15,11 @@ export function ladder(y: Yard) {
   slab(m, l.x, 0, l.z, l.w, l.d, { h: 5, cell: 4 });
   seam(m, [plan.dashes.x + 0.8, 0, plan.dashesEnd - 4.4], [plan.dashes.x + 0.8, 0, l.z + l.d / 2], 3);
   y.spawns.ladder = { pos: v3(-30.5, 0.1, -47), yaw: Math.PI };
+  marked(m, 0, [
+    ['arrow', -39.6, -49.2, Math.PI, 1.6], ['boots', -41.4, -50.4, 0.3, 1.6], ['rub', -29.9, -50.2, 0.2, 2.1],
+    ['plan', -34.8, -48.2, Math.PI, 1.7], ['snips', -26, -47.4, 1], ['spot', -20.6, -50.6, 0, 0.9],
+    ['heel', -21.6, -49.2, 2.8, 1.2], ['tail', -17.2, -48.4, 0.6, 1.3], ['tally', -23.8, -51.2, Math.PI, 1.2],
+  ]);
   const wall: Coat = { tex: 'sm-wall', tint: 0xb0a9b7, uv: 8, cell: 3.5, foot: 0.4 };
 
   // The tower. Its south face has ledges, its west side is half a chimney, its east side is web and lattice.

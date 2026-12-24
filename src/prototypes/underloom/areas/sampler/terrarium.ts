@@ -18,9 +18,11 @@ const t = plan.terrarium,
   z0 = t.z - t.d / 2 + rim,
   z1 = t.z + t.d / 2 - rim;
 const pond = { x: 46.5, z: -9.5, rx: 8, rz: 7.5, y: t.floor - 0.35 };
-/** The Heddle's round. */
-const walk = Array.from({ length: 10 }, (_, i) => {
+/** The Heddle's round. Nothing stands within a stride of it: on the west side it bends in to pass the thimble's mouth. */
+export const walk = Array.from({ length: 10 }, (_, i) => {
   const a = (i / 10) * Math.PI * 2;
+  if (i === 6) return v3(33.8, t.floor, -4.8);
+  if (i === 7) return v3(31, t.floor, 2.8);
   return v3(t.x - 2.2 + Math.sin(a) * 9.5, t.floor, t.z + 3.5 + Math.cos(a) * 12);
 });
 const smooth = (a: number, b: number, v: number) => {
@@ -38,10 +40,10 @@ const offWalk = (x: number, z: number) => {
   }
   return d;
 };
-/** How far from a cave, or from the seven metres of level ground before its mouth. */
+/** How far from a cave or the thimble, or from the level ground before its mouth. */
 const offCaves = (x: number, z: number) =>
   Math.min(
-    ...dens.shuttlejaw.map(([cx, cz, yaw]) => {
+    ...[...dens.shuttlejaw, [thimble.x, thimble.z, thimble.yaw]].map(([cx, cz, yaw]) => {
       const [dx, dz] = [x - cx, z - cz],
         k = Math.min(7, Math.max(0, dx * Math.sin(yaw) + dz * Math.cos(yaw)));
       return Math.hypot(dx - Math.sin(yaw) * k, dz - Math.cos(yaw) * k);
@@ -140,12 +142,12 @@ function land({ m }: Yard) {
     for (let i = 0; i < NX; i++) m.quad(knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j), knot(i, j), { tex: 'earth', tint: 0x82796e, uv: 4, solid: 'earth', cell: 3 });
   const grain = (x: number, z: number, n: number, seed: number) => field((x - x0) / (x1 - x0), (z - z0) / (z1 - z0), n, Math.round(n * 1.2), seed) - 0.5;
   const moss = (x: number, z: number) => {
-    const k = field((x - x0) / (x1 - x0), (z - z0) / (z1 - z0), 6, 7, 5) - 0.41 + grain(x, z, 21, 9) * 0.16;
+    const k = field((x - x0) / (x1 - x0), (z - z0) / (z1 - z0), 6, 7, 5) - 0.28 + grain(x, z, 21, 9) * 0.16;
     // Not on the Heddle's round, nor down in the wet.
-    return Math.min(k, (offWalk(x, z) - 1.5) * 0.14 + grain(x, z, 16, 4) * 0.1, (ground(x, z) - pond.y - 0.2) * 0.4);
+    return Math.min(k, (offWalk(x, z) - 1.2) * 0.16 + grain(x, z, 16, 4) * 0.1, (ground(x, z) - pond.y - 0.2) * 0.4);
   };
   carpet(m, moss, 0x7d9670, 0.02);
-  carpet(m, (x, z) => Math.min(moss(x, z) - 0.17, grain(x, z, 9, 12) * 0.5 + 0.1), 0x97ac78, 0.045);
+  carpet(m, (x, z) => Math.min(moss(x, z) - 0.12, grain(x, z, 9, 12) * 0.5 + 0.04), 0x97ac78, 0.045);
 }
 /**
  * A carpet over the ground wherever `f` is above zero. Its border follows the zero line, not the grid; the ragged edge is
@@ -450,7 +452,7 @@ function litter(y: Yard) {
 export const thimble = { x: 27.2, z: -4.5, yaw: 1.15 };
 /** Doorsteps: x, z and which way they face; for Snips x, y, z. */
 export const dens = {
-  nib: [[30.2, 14.6, 2.6], [41.5, 13, 3.4], [37.6, -3.2, 0.6], [51.8, 11.8, -1.8]] as [number, number, number][],
+  nib: [[26, 16.2, 2.4], [44.2, 18.2, 3.5], [37.6, -3.2, 0.6], [51.8, 11.8, -1.8]] as [number, number, number][],
   shuttlejaw: [[24.6, -16.2, 0.7], [51.6, 18, -2.5]] as [number, number, number][],
   snips: [[x1 - 1.4, -5.2, 2], [x0 + 8, -4.6, z0 + 1.1]] as [number, number, number][],
 };

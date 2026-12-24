@@ -460,7 +460,7 @@ recipe('sm-moss-lip', () => {
       y = 45 + r() * 19;
     if (y > 60 - jag(x, 8) * 15) cushion(x, y, 1.8 + r() * 2, 45, 64);
   }
-  return e.relief(0.1, 0.07).level(0.52, 0.11).done(ramps.moss, ramps.rust);
+  return e.relief(0.08, 0.03).level(0.56, 0.11).done(ramps.moss, ramps.rust);
 });
 
 /** Marks people leave on a floor they practise on: chalk, scuffs, thread ends. Sixteen, 1.5 m square each. */

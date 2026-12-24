@@ -377,6 +377,7 @@ g.bus.on('bell', (b) => heard.add(b.source?.name));
 const named = (id) => [...g.things.all].find((t) => t.name === id && !t.gone);
 const ring = (id) => {
   const e = named(id);
+  heard.delete(e.name);
   for (let k = 0; k < 4 && !heard.has(e.name); k++) {
     face(e.pos.x, e.pos.z);
     p.yaw = g.rigging.yaw;
@@ -568,7 +569,6 @@ const G = plan.knot,
 const inBed = (id, kind) => [...g.things.all].filter((e) => !e.gone && e.kind === kind && !e.carriedBy && Math.abs(e.pos.x - beds[id][0]) < 5 && Math.abs(e.pos.z - beds[id][1]) < 4.6);
 const lit = (e) => !e.gone && e.matter.heat >= 1;
 const tidy = () => {
-  heard.delete('garden-reset');
   beside('garden-reset');
   ring('garden-reset');
   Object.assign(p.matter, { wet: 0, heat: 0, charge: 0, snared: 0 });
@@ -764,7 +764,7 @@ await course('garden: a taut line is a wire', (name) => {
   const [loose, tied] = [hurt(false), hurt(true)];
   check(name, loose === 0 && tied === 1, `lost ${loose} without the line, ${tied} with it`);
 });
-await course('garden: thread sticks to a Nib, pins to wood and not to iron, and fire frees what is tangled', async (name) => {
+await course('garden: thread tangles a Nib', async (name) => {
   tidy();
   const { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
   const nib = await spawn(g, 'nib', new V(beds.metal[0], G.y + 0.05, G.z), {});
@@ -773,6 +773,10 @@ await course('garden: thread sticks to a Nib, pins to wood and not to iron, and 
   tap('line', 0.05);
   const caught = until(0.8, () => nib.matter.snared > 0.2) < 0.8;
   nib.gone = true;
+  check(name, caught, `tangled ${caught}`);
+});
+await course('garden: pins stick in wood and not in iron, and fire frees what is tangled', (name) => {
+  tidy();
   const stuck = (id, dx, dz, at) => {
     spot(id, dx, dz, at.x - beds[id][0], at.z - beds[id][1]);
     p.pins = Math.max(1, p.pins);
@@ -793,7 +797,7 @@ await course('garden: thread sticks to a Nib, pins to wood and not to iron, and 
   tap('strike');
   const log = burnt(1.5);
   const freed = tangled > 0.8 && cloth.matter.snared === 0 && log.some((l) => l.what === cloth);
-  check(name, caught && wood && !iron && freed, `Nib tangled ${caught}; pin holds in the frame ${wood}, in the iron ${iron}; tangled cloth burnt free ${freed}`);
+  check(name, wood && !iron && freed, `pin holds in the frame ${wood}, in the iron ${iron}; tangled cloth burnt free ${freed}`);
 });
 await course('garden: a waxed dash puts you out', async (name) => {
   tidy();

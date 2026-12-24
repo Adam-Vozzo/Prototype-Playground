@@ -27,7 +27,7 @@ export function beat(y: Yard) {
   }
   for (const c of [-1, 1]) m.box(x, 7, z + c * 1.1, 4.4, 0.36, 0.36, wood);
   m.box(x, 7.3, z, 0.5, 0.5, 3.2, wood);
-  m.box(x, 7.8, z, 5, 0.16, 4.2, { tex: 'shingle', tint: 0x7f7488, uv: 3, cell: 3, solid: 'wood' });
+  m.box(x, 7.8, z, 5, 0.16, 4.2, { ...wood, tint: 0x7f7488, cell: 3 });
   m.lathe(x, 7.96, z, [[0, 1.5], [0.9, 0.5], [1.3, 0.12], [2.2, 0.04]], 6, { tex: 'verdigris', tint: 0x7fa598, uv: 2, solid: 'metal' });
   m.bar([x, 7.2, z], [x, 5.1, z], 0.09, { tex: 'sm-twist', tint: hue.dye, uv: 0.5 }, 5);
   bell(y, v3(x, 5.2, z), { id: 'beat-bell', size: 3.3, pitch: 0.02, yaw: 0.4, drop: 0.1 }, () => {

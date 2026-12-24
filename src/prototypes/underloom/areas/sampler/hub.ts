@@ -238,14 +238,14 @@ const wares: Record<string, (y: Yard, tint: number) => void> = {
   felt: ({ m }, tint) => {
     for (const s of [-1, 1])
       m.with(new T.Matrix4().makeRotationZ(s * 0.12).setPosition(s * 0.2, 0.16, 0.06), () =>
-        m.poly([[-0.09, 0, 0], [0.09, 0, 0], [0.12, 0.2, 0], [0.09, 0.38, 0], [0.13, 0.58, 0], [0.05, 0.72, 0], [-0.06, 0.72, 0], [-0.13, 0.56, 0], [-0.09, 0.38, 0], [-0.11, 0.2, 0]], { tex: 'felt', tint, uv: 1, solid: false, double: true }),
+        m.poly([[-0.09, 0, 0], [0.09, 0, 0], [0.12, 0.2, 0], [0.09, 0.38, 0], [0.13, 0.58, 0], [0.05, 0.72, 0], [-0.06, 0.72, 0], [-0.13, 0.56, 0], [-0.09, 0.38, 0], [-0.11, 0.2, 0]], { tex: 'cloth', tint, uv: 1, solid: false, double: true }),
       );
   },
   wax: ({ m }, tint) => {
     m.box(0, 0.26, 0.18, 0.62, 0.42, 0.24, { tex: 'bone', tint, uv: 1, solid: false });
     for (const a of [-0.18, 0, 0.18]) m.box(a, 0.26, 0.31, 0.03, 0.42, 0.01, { tint: 0x7c5a30, solid: false });
   },
-  chalk: ({ m }, tint) => m.poly([[-0.34, 0.18, 0.1], [0.34, 0.18, 0.1], [0, 0.8, 0.1]], { tex: 'bone', tint, uv: 1, solid: false, double: true }),
+  chalk: ({ m }, tint) => m.poly([[-0.34, 0.18, 0.1], [0.34, 0.18, 0.1], [0, 0.8, 0.1]], { tex: 'cloth', tint, uv: 1, solid: false, double: true }),
   pinch: ({ m }) => {
     disc(m, 0, 0.46, 0.05, 0.3, 0.2, 10, { tex: 'iron', tint: 0xb04a50, uv: 1 });
     disc(m, 0, 0.46, 0.25, 0.22, 0.03, 10, { tex: 'brass', tint: 0xc8b080, uv: 1 });

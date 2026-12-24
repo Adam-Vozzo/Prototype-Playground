@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Coat } from '../mason';
 import type { SurfaceName } from '../../game/types';
-import { banner, curve, facing, floorRuler, floorWord, hang, hue, seam, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
+import { banner, curve, facing, floorRuler, floorWord, hang, hue, marked, seam, slab, thread, v3, wallRuler, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
 export function running(y: Yard) {
@@ -14,7 +14,7 @@ export function running(y: Yard) {
 }
 
 const surfaces: [SurfaceName, Coat][] = [
-  ['stone', { tex: 'slab', tint: 0xb6aebc, uv: 4 }],
+  ['stone', { tex: 'stone', tint: 0xb6aebc, uv: 3 }],
   ['metal', { tex: 'iron', tint: 0x9a93a4, uv: 3 }],
   ['wood', { tex: 'plank', tint: 0xa58c78, uv: 3 }],
   ['cloth', { tex: 'cloth', tint: 0xb59a94, uv: 1.5 }],
@@ -62,6 +62,13 @@ function apron(y: Yard) {
     } else m.box(x, 0, z, 2.4, 0.03, 2.4, { ...coat, solid: name, cell: 3 }, 'b');
     floorWord(m, name.toUpperCase(), x, 0.01, z - 1.62, 0.3, Math.PI);
   });
+  // What practice leaves behind: arrows for the next in line, scuffs where they set off, ends of thread.
+  marked(m, 0, [
+    ['arrow', -45.4, 30.4, Math.PI, 1.7], ['rub', -46.2, 27.4, 0, 2.2], ['feet', -46.6, 29, Math.PI, 1.2],
+    ['tally', -43.2, 28, Math.PI, 1.3], ['snips', -39.5, 33.4, 0.4], ['tail', -33, 27.6, 1.2, 1.3],
+    ['boots', -34.6, 36.4, 2.2, 1.7], ['ring', -48.2, 41.2, 0.7, 1.5], ['cross', -37.8, 40.6, 0.2, 1.1],
+    ['drag', -42.6, 37, 1.9, 1.9], ['curl', -50.2, 32.6, 2, 1.2], ['skid', -31.8, 31.6, 1.4, 1.6],
+  ]);
   banner(m, 'running', -36, 5.5, 27.2, 7.5, facing(-36, 27, 0, 47), 5.5);
 }
 
