@@ -249,7 +249,7 @@ vec3 surface(vec3 c, vec3 wp, inout vec3 n, out float glow) {
 }
 void main() {
   if (cut(vKind, vUv2)) discard;
-  if (vKind == 17.0 && hash(gl_FragCoord.xy) > clearOf(vWorld)) discard;
+  if (vKind == 17.0 && hash(gl_FragCoord.xy) > smoothstep(0.6, 0.98, clearOf(vWorld))) discard;
   // Wires clear away close by, and wherever you look down through them at the street.
   if (vKind == 20.0 && hash(gl_FragCoord.xy) > smoothstep(3.0, 7.0, vDist) * (1.0 - smoothstep(-0.5, 1.0, cameraPosition.y - vWorld.y) * (1.0 - smoothstep(18.0, 34.0, vDist)))) discard;
   vec3 n = normalize(vNormal2); if (!gl_FrontFacing) n = -n;

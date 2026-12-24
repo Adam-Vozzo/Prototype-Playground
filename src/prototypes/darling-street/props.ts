@@ -97,7 +97,7 @@ export function fence(m: Mesher, q: Fence, ax: number, az: number, bx: number, b
 }
 
 /** A sign or two on a galvanised pole. */
-export function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.033, 0.033, c, 6); return y; }
+export function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.028, 0.028, c, 6); return y; }
 
 /** A bentwood café chair. `a` is the way its sitter looks: 0 is east, a quarter turn is south. */
 export function chair(m: Mesher, x: number, z: number, a: number, c: string) {
@@ -209,7 +209,7 @@ export function pot({ chunks, leaves, rand }: Brush, x: number, y: number, z: nu
 export function disc(m: Mesher, x: number, z: number, a: number, y: number, r: number, c: string, rim: string, sides = 18, spin = 0) {
   const f = new Frame(x, y, z, Math.cos(a), Math.sin(a));
   const ring = (q: number, s: number, d: number): V3[] => Array.from({ length: sides }, (_, i) => { const t = spin + (i / sides) * Math.PI * 2; return f.at(Math.cos(t) * q * s, Math.sin(t) * q, d * s); });
-  for (const s of [1, -1]) { m.poly(ring(r, s, 0.035), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.041), c, M.PLAIN); }
+  for (const s of [1, -1]) { m.poly(ring(r, s, 0.03), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.04), c, M.PLAIN); }
   return f;
 }
 /** Something solid but low, `u` by `v` metres either side of a point. */

@@ -389,12 +389,12 @@ export function* streetworks(on: (x: number, z: number) => Mesher, sec: Section)
       return { p: j, out: [j[0] + (n[0] + q[0]) * s, j[1] + (n[1] + q[1]) * s] as P2, open: false };
     };
     const A = end(a), B = end(b), m = on(mx, mz), P = ([x, z]: P2, y: number): V3 => [x, drawn(x, z) + y, z], ahead = (b[0] - a[0]) * n[1] - (b[1] - a[1]) * n[0] < 0;
-    const col = (Math.floor(mx * 0.6) + Math.floor(mz * 0.6)) % 3 ? STONE : '#c4b498', face = (q: V3[]) => m.poly(ahead ? q : q.reverse(), col, M.RENDER);
-    face([P(A.p, 0.12), P(B.p, 0.12), P(B.out, 0.12), P(A.out, 0.12)]);
-    face([P(A.p, -0.05), P(B.p, -0.05), P(B.p, 0.12), P(A.p, 0.12)]);
-    face([P(A.out, 0.12), P(B.out, 0.12), P(B.out, -0.05), P(A.out, -0.05)]);
-    if (A.open) face([P(A.out, -0.05), P(A.p, -0.05), P(A.p, 0.12), P(A.out, 0.12)]);
-    if (B.open) face([P(B.p, -0.05), P(B.out, -0.05), P(B.out, 0.12), P(B.p, 0.12)]);
+    const col = (Math.floor(mx * 0.6) + Math.floor(mz * 0.6)) % 3 ? STONE : '#c4b498', top = col === STONE ? 0.12 : 0.128, face = (q: V3[]) => m.poly(ahead ? q : q.reverse(), col, M.RENDER);
+    face([P(A.p, top), P(B.p, top), P(B.out, top), P(A.out, top)]);
+    face([P(A.p, -0.05), P(B.p, -0.05), P(B.p, top), P(A.p, top)]);
+    face([P(A.out, top), P(B.out, top), P(B.out, -0.05), P(A.out, -0.05)]);
+    if (A.open) face([P(A.out, -0.05), P(A.p, -0.05), P(A.p, top), P(A.out, top)]);
+    if (B.open) face([P(B.p, -0.05), P(B.out, -0.05), P(B.out, top), P(B.p, top)]);
   }
   yield;
   for (const [ax, az, bx, bz, w, c] of sec.slabs) strip(on(ax, az), ax, az, bx, bz, w, c, M.RENDER, 0.022);
