@@ -14,7 +14,7 @@ export const palettes: Record<AreaId | 'shaft', Palette> = {
     sun: 0xf6dfba,
     sunDir: [-0.55, 0.62, 0.45],
     sunPower: 0.94,
-    ambient: 0x9da598,
+    ambient: 0xa7afa1,
     ground: 0x555447,
     shadow: 0x222826,
     accent: 0x2f6b5e,
