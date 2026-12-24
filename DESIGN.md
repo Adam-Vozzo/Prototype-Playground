@@ -422,3 +422,31 @@ Quick target audit, pasted into the DevTools console:
 Native radios and checkboxes used as visually-hidden inputs inside a larger
 `<label>` are measured by their label. Check that the label is the 40 px
 target.
+
+---
+
+## 12. Character models
+
+Building, changing or reviewing a 3D character or creature, in any prototype?
+**Read the character guide first:**
+[`.claude/skills/character-models/SKILL.md`](.claude/skills/character-models/SKILL.md).
+Claude Code loads it as the `character-models` skill. Any other agent can read
+it as plain Markdown.
+
+It covers the build and review loop, and links to a file for each stage: pose
+and symmetry, construction and hair, hands, close-up review, and export to the
+viewer. The rules that matter most:
+
+- **It must hold up from every angle.** A match from the reference camera alone
+  is a fail. Check a full turn, the crown, the underarms and the soles.
+- **Build a neutral T-pose with open hands first,** then pose that same
+  character. Never stretch a limb or finger to make a pose fit.
+- **Paired parts share one design.** Mirror one neutral mesh. A far limb that
+  looks smaller is perspective, not a smaller limb, unless the design clearly
+  says otherwise.
+- **Review the exported GLB in the real viewer,** in colour and in side-lit
+  clay, with close-ups beside the reference.
+- **Report what's still wrong,** what was guessed and what wasn't checked.
+
+The finished characters, their Blender sources and build commands are in
+[`tools/characters/`](tools/characters/README.md).
