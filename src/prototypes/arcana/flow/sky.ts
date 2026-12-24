@@ -1,6 +1,7 @@
 /**
  * The planetarium: a deep ink dome with engraved atlas circles, three depths of stars, and one
- * constellation whose stars regroup into whichever pack is under your hand.
+ * constellation whose stars regroup into whichever pack is under your hand. All of it moves, about as
+ * fast as the hand of a clock: the graduated ring one way, the hours the other, planets on their circles.
  *
  * Sky units: y −1…1 is the full height of the stage, x uses the same scale.
  */
@@ -18,6 +19,13 @@ const BACKDROP = /* glsl */ `
 ${OUT}
 varying vec2 vN; uniform float uAspect, uTime, uRings, uDim; uniform vec2 uCentre, uPan; uniform vec4 uPulse; uniform sampler2D uDust;
 float ln(float d, float w, float aa){ return smoothstep(w+aa, w, abs(d)); }
+vec2 spun(vec2 v, float t){ float c = cos(t), s = sin(t); return mat2(c,s,-s,c)*v; }
+/** A planet on its circle: a small disc, open or filled, in a breath of light. It leaves a gap in the line it runs on. */
+float planet(vec2 q, float R, float t, float size, float open, float px, inout float line){
+  float d = length(q-R*vec2(cos(t),sin(t))), aa = px*1.1;
+  line *= smoothstep(size+px*2., size+px*4., d);
+  return smoothstep(size+aa,size,d)*(1.-open*smoothstep(size-px*1.1,size-px*2.2,d)) + exp(-d*d/(size*size*9.))*.16;
+}
 void main(){
   vec2 p = vec2(vN.x*uAspect, vN.y);
   float px = fwidth(p.y);
@@ -30,7 +38,7 @@ void main(){
   float along = p.y*.86-p.x*.50-.25;
   c += vec3(.0100,.0135,.0190)*dust*exp(-along*along*5.5);
   // Atlas circles.
-  vec2 r2 = p-uCentre; float r = length(r2), a = atan(r2.y,r2.x)/6.2831853+uTime*.00045;
+  vec2 r2 = p-uCentre; float r = length(r2), a0 = atan(r2.y,r2.x)/6.2831853, a = a0-uTime*.0032;
   float g = 0., aa = px*1.1, w = px*.38;
   g += ln(r-.640,w,aa)*.8 + ln(r-.664,w,aa)*.55 + ln(r-.700,w,aa)*.4;
   float deg = abs(fract(a*360.)-.5)/360.*6.2831853*r, five = abs(fract(a*72.)-.5)/72.*6.2831853*r;
@@ -38,13 +46,15 @@ void main(){
   g += smoothstep(px*1.2,px*.3,abs(five))*step(.664,r)*step(r,.700)*.8;
   g += ln(r-1.120,w,aa)*.6 + ln(r-1.134,w,aa)*.35 + ln(r-1.62,w,aa)*.4;
   // Hour lines, leaving the middle quiet.
-  float hr = abs(fract(a*12.)-.5)/12.*6.2831853*r;
+  float hr = abs(fract((a0+uTime*.0011)*12.)-.5)/12.*6.2831853*r;
   g += smoothstep(px*1.1,px*.2,abs(hr))*smoothstep(.70,.74,r)*.26;
-  // The ecliptic and its twin, off-centre and dashed.
-  vec2 e = p-uCentre-vec2(.34,-.30); float er = length(e), ea = atan(e.y,e.x)/6.2831853;
-  g += ln(er-1.02,w,aa)*step(.35,fract(ea*110.))*.75;
-  e = p-uCentre-vec2(-.52,.42); er = length(e);
-  g += ln(er-1.30,w,aa)*.32;
+  // The ecliptic and its twin, off-centre and dashed. Their middles go round the middle.
+  vec2 e = r2-spun(vec2(.34,-.30),uTime*.011), e2 = r2-spun(vec2(-.52,.42),-uTime*.007); float er = length(e), ea = atan(e.y,e.x)/6.2831853;
+  float l1 = ln(er-1.02,w,aa)*step(.35,fract((ea+uTime*.0014)*110.))*.75, l2 = ln(length(e2)-1.30,w,aa)*.32, l3 = ln(r-.452,w,aa)*.34, b = 0.;
+  b += planet(r2,.452,uTime*.030+2.2,.0085,0.,px,l3) + planet(r2,.452,uTime*.030+4.9,.0060,1.,px,l3);
+  b += planet(e,1.02,uTime*.021+2.7,.0100,1.,px,l1) + planet(e,1.02,uTime*.021+4.4,.0070,0.,px,l1);
+  b += planet(e2,1.30,-uTime*.016-.9,.0090,0.,px,l2);
+  g += l1 + l2 + l3 + b*2.6;
   c += vec3(.79,.60,.30)*g*.062*uRings*(1.-.55*smoothstep(.6,1.4,abs(p.y)));
   // The ring that runs out across the floor when a pack lands.
   float pr = length((p-uPulse.zw)*vec2(1.,1.12))-uPulse.x;
@@ -62,9 +72,11 @@ void main(){
   vec2 q = fract(aS.xy + vec2(uTime*.00055*d,0.) + uPan*d*.035)*2.-1.;
   q *= 1.03;
   float m = aS.w;
-  float tw = 1.-uTwinkle*.45*(.5+.5*sin(uTime*(.6+aT.x*1.9)+aT.x*60.))*(.4+.6*m);
-  vA = (.16+.84*m*m)*tw*uStars; vWarm = aT.y; vBig = m;
-  gl_PointSize = uDpr*(1.15+2.6*m*m+ (m>.93 ? 5.5 : 0.));
+  float tw = 1.-uTwinkle*.62*(.5+.5*sin(uTime*(.5+aT.x*1.5)+aT.x*60.))*(.4+.6*m);
+  // Now and then one of the faint ones catches the eye, and is gone again.
+  float glint = uTwinkle*step(.62,fract(aT.x*37.))*pow(max(0.,sin(uTime*(.16+.20*aT.y)+aT.x*251.)),40.);
+  vA = ((.16+.84*m*m)*tw + .42*glint)*uStars; vWarm = aT.y; vBig = m;
+  gl_PointSize = uDpr*(1.15+2.6*m*m+ (m>.93 ? 5.5 : 0.) + 1.1*glint);
   gl_Position = vec4(q, 1., 1.);
 }`;
 const STAR_FRAG = /* glsl */ `
@@ -108,7 +120,7 @@ varying float vB; varying float vA;
 void main(){
   vec3 pl = aPlace.z>0. ? aPlace.xyz : uAt.xyz;
   vec2 p = pl.xy+aN.xy*pl.z;
-  vB = aN.z; vA = (aPlace.z>0. ? .30+.70*uLit[int(aPlace.w)] : 1.)*step(.001,aN.z);
+  vB = aN.z; vA = (aPlace.z>0. ? .30+.70*uLit[int(aPlace.w)] : 1.)*step(.001,aN.z)*(.88+.12*sin(uTime*(.7+aN.z)+aN.x*19.+aN.y*31.));
   gl_PointSize = uDpr*(aPlace.z>0. ? 7.+7.*aN.z : (9.+17.*aN.z)*uSize);
   gl_Position = vec4(p.x/uAspect, p.y, 1., 1.);
 }`;
@@ -187,10 +199,11 @@ export function createSky(renderer: WebGLRenderer, time: IUniform<number>, calm:
     m.dispose();
   }
 
+  const still = calm ? { value: 0 } : time; // for whoever asked for less motion, the heavens stand still
   const aspect = { value: 1 }, px = { value: 0.002 }, dpr = { value: 1 }, pan = { value: new Vector2() };
   const back = new ShaderMaterial({
     depthTest: false, depthWrite: false, vertexShader: SKY_VERT, fragmentShader: BACKDROP,
-    uniforms: { uAspect: aspect, uTime: time, uRings: { value: 1 }, uDim: { value: 1 }, uCentre: { value: new Vector2(0, 0.3) }, uPan: pan, uPulse: { value: new Vector4(0, 0, 0, 0) }, uDust: { value: dust.texture } },
+    uniforms: { uAspect: aspect, uTime: still, uRings: { value: 1 }, uDim: { value: 1 }, uCentre: { value: new Vector2(0, 0.3) }, uPan: pan, uPulse: { value: new Vector4(0, 0, 0, 0) }, uDust: { value: dust.texture } },
   });
   const backMesh = new Mesh(new PlaneGeometry(1, 1), back);
   backMesh.renderOrder = -100;
@@ -208,7 +221,7 @@ export function createSky(renderer: WebGLRenderer, time: IUniform<number>, calm:
   starGeo.setAttribute('aT', new BufferAttribute(t2, 2));
   const starMat = new ShaderMaterial({
     depthWrite: false, transparent: true, blending: AdditiveBlending, vertexShader: STAR_VERT, fragmentShader: STAR_FRAG,
-    uniforms: { uTime: time, uDpr: dpr, uAspect: aspect, uTwinkle: { value: calm ? 0 : 1 }, uStars: { value: 1 }, uPan: pan },
+    uniforms: { uTime: still, uDpr: dpr, uAspect: aspect, uTwinkle: { value: calm ? 0 : 1 }, uStars: { value: 1 }, uPan: pan },
   });
   const stars = new Points(starGeo, starMat);
   stars.renderOrder = -99;
@@ -226,7 +239,7 @@ export function createSky(renderer: WebGLRenderer, time: IUniform<number>, calm:
   nodeGeo.setAttribute('position', new BufferAttribute(new Float32Array(MAX_STARS * 3), 3));
   nodeGeo.setAttribute('aN', nodes);
   nodeGeo.setAttribute('aPlace', new BufferAttribute(new Float32Array(MAX_STARS * 4), 4));
-  const nu = { uAspect: aspect, uPx: px, uDpr: dpr, uSize: { value: 1 }, uTime: time, uAt: hu.uAt, uLit: { value: lit }, uAlpha: hu.uAlpha };
+  const nu = { uAspect: aspect, uPx: px, uDpr: dpr, uSize: { value: 1 }, uTime: still, uAt: hu.uAt, uLit: { value: lit }, uAlpha: hu.uAlpha };
   const nodeMat = new ShaderMaterial({ ...add, vertexShader: NODE_VERT, fragmentShader: NODE_FRAG, uniforms: nu });
   const heroNodes = new Points(nodeGeo, nodeMat);
 

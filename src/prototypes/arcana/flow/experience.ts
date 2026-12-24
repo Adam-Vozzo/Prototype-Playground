@@ -17,6 +17,7 @@ import { createRack, lookOf } from './rack';
 import { createSky } from './sky';
 import { clamp, ease, H, hash, mix, Pose, type PoseValues, smooth, Spring } from './spring';
 import { createMachine, type State } from './state';
+import { type Kept, keepReading, type Trouble, whyNot } from './trouble';
 import type { UI } from './ui';
 
 const DIST = 7.5, UNITS = 4.4;
@@ -27,7 +28,7 @@ const MAX_TILT = (35 * Math.PI) / 180;
 const TEASE = 0.26, NAME = 54;
 const FLECKS = [new Color(0.3, 0.42, 0.72), new Color(0.28, 0.6, 0.52), new Color(0.72, 0.2, 0.2), new Color(1, 0.72, 0.32), new Color(0.95, 0.88, 0.74)];
 
-export interface Options { calm: boolean; coarse: boolean; debug: boolean; count: PackSize; deck: DeckChoice; soundOn: boolean }
+export interface Options { calm: boolean; coarse: boolean; debug: boolean; count: PackSize; deck: DeckChoice; soundOn: boolean; kept: Kept | null }
 interface Finger { id: number; x: number; y: number; sx: number; sy: number; vx: number; vy: number; t: number; at: number; far: number }
 type Grip = '' | 'press' | 'riffle' | 'pull' | 'tear' | 'tilt-pack' | 'card' | 'flip' | 'tilt' | 'swipe' | 'look' | 'away';
 
@@ -138,35 +139,76 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   let forced: Pull[] | null = null;
   const jobs: (() => void)[] = [];
   let run = 0; // bumps with every new pack, so late loads know they are stale
-  let worlds: (Diorama | string | null)[] = []; // ready, why it failed, or still building
+  let worlds: (Diorama | Trouble | null)[] = []; // ready, why it isn't, or on its way
+  /** When someone last asked for a world again, by place, ms. */
+  let asked: number[] = [];
   /** Hand a finished world to its card, whichever of the two is ready last. */
   const settleWorld = (i: number) => {
     const v = cards[i], w = worlds[i];
     if (!v || !w) return;
     if (typeof w === 'string') v.failed = w;
     else if (v.diorama !== w) v.attach(w);
-    if (machine.state === 'inspect') tellWorld();
+    retell(i);
+  };
+  /** A card has news: say so, and make room for the words if it is the one in the hand. */
+  const retell = (i: number) => {
+    if (machine.state === 'spread' && allUp()) tellSpread();
+    if (machine.state !== 'inspect' || i !== focusCard) return;
+    tellWorld();
+    relayout();
+  };
+  /** Seconds a card lies face up without its world before the printed card is shown meanwhile. */
+  const SLOW = 5;
+  /** Let the printed card stand in for a world that didn't come. */
+  const standIn = (i: number) => {
+    const c = cards[i];
+    if (!c) return; // not printed yet; its turn comes when it is
+    c.lost = true;
+    fetchOriginal(c).then(() => retell(i), () => forgetFetch(c));
   };
   let stopLoads = new AbortController();
-  const load = (i: number) => {
-    const id = run, card = pulls[i].card.id;
+  /** Seconds before a world that got lost is quietly sent for again. */
+  const AGAIN = [1.2, 4];
+  const lost: boolean[] = [];
+  const load = (i: number, tries = 0) => {
+    const id = run, since = performance.now(), card = pulls[i].card.id, stale = () => signal.aborted || id !== run;
     worlds[i] = null;
     if (cards[i]) cards[i].failed = null;
     loadDiorama(card, stopLoads.signal).then(
       (d) => {
-        if (signal.aborted || id !== run) return d.dispose();
+        if (stale()) return d.dispose();
         worlds[i] = d;
+        lost[i] = false;
+        delete asked[i];
         sound.prepare(d.audio);
         settleWorld(i);
       },
-      (e: unknown) => {
-        if (signal.aborted || id !== run) return;
-        worlds[i] = e instanceof Error ? e.message : String(e);
-        if (opt.debug) console.error(`${card}: ${worlds[i]}`);
+      async (e: unknown) => {
+        if (stale()) return;
+        lost[i] = true;
+        standIn(i);
+        if (opt.debug) console.error(`${card}: ${e instanceof Error ? e.message : String(e)}`);
+        let why = await whyNot(e);
+        const again = why === 'lost' && tries < AGAIN.length && performance.now() - since < 12000; // not if it took ages to fail
+        if (again) await pause(AGAIN[tries]);
+        else if (asked[i]) {
+          await pause(0.8 - (performance.now() - asked[i]) / 1000); // long enough to see that it was tried
+          if (why === 'lost' || why === 'broken') why = 'stuck';
+        }
+        if (stale() || worlds[i]) return;
+        if (again) return load(i, tries + 1);
+        worlds[i] = why;
         settleWorld(i);
       },
     );
   };
+  const pause = (sec: number) => new Promise((r) => setTimeout(r, Math.max(0, sec) * 1000));
+  /** Back on the network, or back from another app: send again for whatever got lost. */
+  const loadLost = () => {
+    if (!document.hidden && navigator.onLine) worlds.forEach((w, i) => { if (w === 'offline' || w === 'lost' || w === 'stuck') { load(i); retell(i); } });
+  };
+  addEventListener('online', loadLost, { signal });
+  document.addEventListener('visibilitychange', loadLost, { signal });
   const clearCards = () => {
     run++;
     dealt = '';
@@ -177,6 +219,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     for (const c of cards) c?.dispose();
     fetching = [];
     worlds = [];
+    asked = [];
+    lost.length = 0;
     cards = [];
     pulls = [];
   };
@@ -197,6 +241,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         cards[i] = v;
         scene.add(v.group);
         settleWorld(i);
+        if (lost[i]) standIn(i);
       }, () => cards[i]?.upload(renderer));
     });
   };
@@ -267,7 +312,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const mouthY = () => wy(view.h - inset.bottom) + Math.min(0.62, (view.h - inset.bottom - inset.top) * view.upp * 0.2);
   const inspectPose = () => {
     const w = (view.w - inset.left - inset.right) * view.upp - 0.24, hh = (view.h - inset.top - inset.bottom) * view.upp - 0.16;
-    return { x: wx((view.w + inset.left - inset.right) / 2), y: (wy(inset.top) + wy(view.h - inset.bottom)) / 2, s: Math.min(w / (CARD_W + 0.04), hh / CARD_H, 2.05) };
+    return { x: wx((view.w + inset.left - inset.right) / 2), y: (wy(inset.top) + wy(view.h - inset.bottom)) / 2, s: Math.min(w / (CARD_W + 0.04), hh / CARD_H, 2.5) };
   };
   const relayout = () => {
     const s = machine.state;
@@ -308,16 +353,23 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       slots = grid(pulls.length, 0, top - band / 2, Math.min(view.W - 0.3, 4), band, 0, 0.6);
       ui.placeHint(inset.top + 4);
     } else if (s === 'spread') {
-      const line = 34, a = wy(inset.top + line), b = wy(view.h - inset.bottom);
-      const lay = (label: number) => {
-        slots = grid(pulls.length, 0, (a + b) / 2, Math.min(view.W - 0.24, 7), a - b, label * view.upp, 1.75);
+      // The cards and their names in the middle of the screen; a line of words halfway from them to either end of it.
+      const edge = Math.max(inset.top, inset.bottom) + clamp(view.h * 0.085, 48, 92), a = wy(edge), b = wy(view.h - edge);
+      let label = 58;
+      const lay = () => {
+        slots = grid(pulls.length, 0, 0, Math.min(view.W - 0.24, 7), a - b, label * view.upp, 1.75);
         nameRoom = (slots.length > 1 ? slots[1].x - slots[0].x : view.W * 0.9) / view.upp - 6;
       };
-      lay(58);
-      if (nameRoom < 172) lay(76); // long names take two lines
+      lay();
+      if (nameRoom < 172) { // long names take two lines
+        label = 76;
+        lay();
+      }
+      const half = slots.length ? (CARD_H / 2) * slots[0].s : 0, yOf = (y: number) => view.h / 2 - y / view.upp;
+      ui.placeHint((inset.top + yOf(Math.max(...slots.map((t) => t.y)) + half)) / 2, true);
+      ui.placeFoot(yOf(Math.min(...slots.map((t) => t.y)) - half) + label - 8);
       sky.at.alpha.to = 0.16;
       sky.rings.to = 0.8;
-      ui.placeHint(inset.top + 2);
     } else if (s === 'inspect' || s === 'surface') {
       sky.at.alpha.to = 0.1;
       sky.rings.to = 0.55;
@@ -335,7 +387,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       } else if (s === 'inspect' || s === 'surface') {
         const t = inspectPose(), d = Math.sign(i - focusCard);
         if (!d) c.pose.to({ x: t.x, y: t.y, z: 0, s: t.s, rz: 0 });
-        else c.pose.to({ x: d * (view.W / 2 + t.s * 0.95) + t.x * 0.3, y: t.y - 0.1, z: -0.4, s: t.s * 0.86, rx: 0, ry: -d * 0.5, rz: 0 });
+        else c.pose.to({ x: d * (view.W / 2 + t.s * 0.95), y: t.y - 0.1, z: -0.4, s: t.s * 0.86, rx: 0, ry: -d * 0.5, rz: 0 });
       }
     });
   };
@@ -435,8 +487,12 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const tellSpread = () => {
     ui.spread(pulls, cards.map((c) => c.faceUp), cards.map((c) => c.named));
     const n = pulls.length, left = n - cards.filter((c) => c.faceUp).length;
-    noHint();
-    if (left === 0) ui.hint(n === 1 ? 'Tap the card to look closer' : 'Tap a card to look closer', false);
+    if (left) noHint();
+    tip.text = '';
+    // Cards with neither their world nor their original to show are blank: say why, rather than what to tap.
+    const blank = cards.find((c) => c.failed && !c.standsIn);
+    if (left === 0 && blank) ui.hint(blank.failed === 'offline' ? 'You’re offline. The cards will open when you’re back.' : n === 1 ? 'The card hasn’t loaded. Tap it to see why.' : 'Some cards haven’t loaded. Tap one to see why.');
+    else if (left === 0) ui.hint(n === 1 ? 'Tap the card to look closer' : 'Tap a card to look closer', false);
     else if (left === n) hintLater(n === 1 ? 'Tap the card to turn it over' : 'Tap a card to turn it over');
   };
   const turnOver = (i: number, dir = 1) => {
@@ -560,8 +616,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     else ui.glint();
   };
   const tellWorld = () => {
-    const c = cards[focusCard];
-    if (c) ui.world(c.diorama ? 'ready' : c.failed ? 'failed' : 'loading', c.failed ? 'This card’s world didn’t open' : '');
+    const c = cards[focusCard], w = worlds[focusCard];
+    if (c) ui.world(c.diorama ? 'ready' : typeof w === 'string' ? w : asked[focusCard] ? 'again' : 'loading', c.standsIn);
   };
   const tellCard = () => {
     const c = cards[focusCard];
@@ -903,6 +959,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         c.dip = ease(c.dip, clamp(DIST * ((CARD_H * c.pose.s.x) / room - 1), 0.7, 4), 9, h);
       } else c.dip = ease(c.dip, 0, 9, h);
       c.shine = ease(c.shine, 0, 3.2, h);
+      if (c.faceUp && !c.diorama && !c.lost && (c.waited += h) > SLOW) standIn(i);
       if (!flying) c.step(h);
       if (goIn && i === focusCard && s === 'inspect' && Math.abs(c.flip.x) < 1.012) {
         goIn = false;
@@ -1212,7 +1269,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const skyTouch = (x: number, y: number, on = true) => sky.touch(wx(x) / (UNITS / 2), wy(y) / (UNITS / 2), on);
   const cursor = (x: number, y: number) => {
     const s = machine.state;
-    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (againReady || hitCard(x, y, NAME) >= 0 ? 'pointer' : '') : s === 'inspect' && hitCard(x, y) === focusCard ? 'pointer' : '';
+    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (againReady || hitCard(x, y, NAME) >= 0 ? 'pointer' : '') : s === 'inspect' && hitCard(x, y) === focusCard && (cards[focusCard].diorama || cards[focusCard].turnedOver) ? 'pointer' : '';
     if (canvas.style.cursor !== c) canvas.style.cursor = c;
   };
 
@@ -1511,6 +1568,27 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     motes.update(0.1);
     worldsReady = primeWorlds(renderer);
   };
+  /** Lay out a reading that was put by. */
+  const resume = (k: Kept) => {
+    const was = k.cards.flatMap(([id, reversed]) => { const card = DECK.find((c) => c.id === id); return card ? [{ card, reversed }] : []; });
+    if (was.length !== k.cards.length) return;
+    forced = was;
+    deal(rack.selected);
+    flush();
+    rack.lower(true);
+    drawing = pulls.length;
+    free = pulls.map(() => true);
+    flipAt = pulls.map(() => -1);
+    cards.forEach((c, i) => {
+      c.group.visible = true;
+      c.faceUp = c.named = k.cards[i][2];
+      c.flip.to = c.faceUp ? 1 : 0;
+      c.flip.snap();
+    });
+    machine.force('spread');
+    if (cards[k.at]?.faceUp) inspect(k.at);
+    for (const c of cards) c.pose.snap();
+  };
   const rehearsed: Object3D[] = [];
   let worldsReady: { dispose(): void } | null = null;
   const start = () => {
@@ -1526,6 +1604,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       if (signal.aborted || machine.state !== 'loading') return;
       rehearse();
       machine.go('rack');
+      if (opt.kept) resume(opt.kept);
       sizer.observe(ui.el);
       raf = requestAnimationFrame(loop);
       ui.ready();
@@ -1620,14 +1699,19 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
 
   return {
-    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack,
+    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack, relayout,
     toSpread() { machine.go('spread'); },
     putBack() { if (!tear.dir) machine.go('rack'); },
     step(n: number) { inspect(focusCard + n); },
     retry() {
       if (!cards[focusCard]) return;
-      load(focusCard);
+      asked[focusCard] = performance.now();
+      load(focusCard, 1);
       tellWorld();
+    },
+    /** Put the reading by, so that it is still here after a reload. */
+    keep() {
+      if (['spread', 'inspect', 'dive', 'world', 'surface'].includes(machine.state)) keepReading({ cards: cards.map((c) => [c.pull.card.id, c.pull.reversed, c.faceUp]), at: machine.state === 'spread' ? -1 : focusCard });
     },
     setCount(n: PackSize) {
       count = n;

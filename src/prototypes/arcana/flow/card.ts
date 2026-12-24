@@ -3,7 +3,8 @@
  * frame, and a window whose picture is re-rendered every frame from where you are looking.
  *
  * Nothing here tints, covers or lights the picture: foil belongs to the frame, the edges and the back.
- * While a card is read, its back can carry the scan of the printed card instead of the foil.
+ * While a card is read, its back can carry the scan of the printed card instead of the foil. If its world
+ * can't be had, the scan takes the place of the whole front until it can.
  */
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DoubleSide, Group, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry,
@@ -12,7 +13,7 @@ import {
 import { CARD_H, CARD_W, type Diorama, hasTitle, PORTAL_MARGIN, type Pull, TITLE_STRIP, WINDOW_VOXELS, windowFor, type WindowRect } from '../contracts';
 import { BEAD, drawCardBack, drawCardFace, RIM } from './art';
 import { NOISE, OUT, ROOM } from './glsl';
-import { Pose, Spring } from './spring';
+import { clamp, Pose, Spring } from './spring';
 
 export const CARD_T = 0.02;
 const f = (n: number) => n.toFixed(5);
@@ -66,12 +67,18 @@ ${NOISE}${ROOM}${OUT}
 #define RIM ${f(RIM)}
 #define BEAD ${f(BEAD)}
 uniform sampler2D uFace, uBack, uPrint; uniform vec4 uWin, uStrip; uniform vec3 uStock;
-uniform float uShade, uTime, uShine, uGold, uPrinted;
+uniform float uShade, uTime, uShine, uGold, uPrinted, uFront;
 varying vec3 vP; varying vec3 vN; varying vec3 vW; varying mat3 vM; flat varying float vPart;
 float box(vec2 p, vec4 r){ vec2 d = abs(p-r.xy)-r.zw*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
 float edge(vec2 p){ vec2 d = abs(p)-vec2(CW,CH)*.5+.052; return length(max(d,0.))+min(max(d.x,d.y),0.)-.052; }
 const vec3 GOLD = vec3(1.,.705,.310);
 const float TAU = 6.2831853;
+/** The printed card, just as it was scanned: only a thin gloss slides over it as it tips. */
+vec3 print(vec2 uv, float side, vec3 V){
+  vec3 N = normalize(vM*vec3(0.,0.,side));
+  vec3 ink = texture2D(uPrint, vec2(uv.x, .5-(uv.y-.5)*${f((CARD_H / CARD_W) * (840 / 1400))})).rgb;
+  return ink*mix(.6,1.,smoothstep(.0,.6,dot(N,V))) + room(reflect(-V,N),.10)*.035;
+}
 void main(){
   vec3 V = normalize(cameraPosition-vW);
   vec3 L1 = normalize(vec3(-.45,.62,.70));
@@ -84,12 +91,8 @@ void main(){
   } else {
     float side = vPart>.5 ? 1. : -1.;
     vec2 p = vP.xy, uv = vec2(side*p.x, p.y)/vec2(CW,CH)+.5;
-    if(side<0. && uPrinted>.5){
-      // The printed card, just as it was scanned: only a thin gloss slides over it as it tips.
-      vec3 N = normalize(vM*vec3(0.,0.,-1.));
-      vec3 ink = texture2D(uPrint, vec2(uv.x, .5-(uv.y-.5)*${f((CARD_H / CARD_W) * (840 / 1400))})).rgb;
-      ink = ink*mix(.6,1.,smoothstep(.0,.6,dot(N,V))) + room(reflect(-V,N),.10)*.035;
-      gl_FragColor = vec4(ink*uShade,1.);
+    if(side<0. ? uPrinted>.5 : uFront>.999){
+      gl_FragColor = vec4(print(uv,side,V)*uShade,1.);
       return;
     }
     const vec2 e = vec2(1.3/1024., 1.3/1761.);
@@ -171,7 +174,9 @@ void main(){
       if(box(p,uWin)<0.) c = vec3(.004,.005,.010);
     }
   }
-  gl_FragColor = vec4(finish(c)*uShade+dither(gl_FragCoord.xy),1.);
+  c = finish(c);
+  if(vPart>.5 && vPart<1.5 && uFront>0.) c = mix(c, print(vP.xy/vec2(CW,CH)+.5,1.,V), uFront);
+  gl_FragColor = vec4(c*uShade+dither(gl_FragCoord.xy),1.);
 }`;
 
 const PORTAL_VERT = /* glsl */ `
@@ -274,6 +279,10 @@ export class CardView {
   named = false;
   diorama: Diorama | null = null;
   failed: string | null = null;
+  /** Its world didn't come, or is slow about it: the scan stands in for the picture, frame and all, as soon as it is here. */
+  lost = false;
+  /** Seconds it has lain face up without a world. */
+  waited = 0;
   /** The scan of the printed card, once it is here. */
   original: Texture | null = null;
   target: WebGLRenderTarget | null = null;
@@ -292,6 +301,7 @@ export class CardView {
   private readonly face: CanvasTexture;
   private readonly eye = new Vector3();
   private ready = 0;
+  private front = 0;
 
   constructor(readonly pull: Pull, kit: CardKit, artWidth = kit.artWidth) {
     const { card, reversed } = pull;
@@ -307,7 +317,7 @@ export class CardView {
       uniforms: {
         uFace: { value: this.face }, uBack: { value: card.arcana === 'major' ? kit.gold : kit.back }, uGold: { value: card.arcana === 'major' ? 1 : 0 },
         uWin: { value: win }, uStrip: { value: strip }, uStock: { value: STOCK[card.suit ?? 'major'] }, uShade: { value: 1 }, uShine: { value: 0 }, uTime: kit.time, uSweep: kit.sweep,
-        uPrint: { value: null }, uPrinted: { value: 0 },
+        uPrint: { value: null }, uPrinted: { value: 0 }, uFront: { value: 0 },
       },
     });
     this.body = new Mesh(kit.geo, this.mat);
@@ -360,9 +370,13 @@ export class CardView {
     this.portal.visible = this.rayMesh.visible = true;
   }
 
+  /** The scan is what its front shows. */
+  get standsIn() { return this.lost && !!this.original; }
+
   attach(d: Diorama) {
     this.diorama = d;
     this.failed = null;
+    this.lost = false;
   }
 
   step(h: number) {
@@ -389,18 +403,20 @@ export class CardView {
       this.group.rotation.x -= 0.1 * side;
     }
     // The foil gives way to the scan while nobody can see that side.
-    if (this.original && !u.uPrinted.value && Math.abs(turned - 1) < 0.3) {
-      u.uPrint.value = this.original;
-      u.uPrinted.value = 1;
-    }
+    if (this.original) u.uPrint.value = this.original;
+    if (this.original && Math.abs(turned - 1) < 0.3) u.uPrinted.value = 1;
     if (this.diorama && this.ready < 1 && this.target) this.ready = Math.min(1, this.ready + dt * 2.2);
     if (!this.diorama) this.ready = 0;
     const k = this.ready * this.ready * (3 - 2 * this.ready);
     p.uReady.value = k;
-    p.uAlpha.value = this.alpha;
+    // The scan comes up over the empty window, and stays until the living picture has been drawn behind it.
+    this.front = clamp(this.front + (this.standsIn ? dt * 2.5 : k > 0 ? -dt * 1.6 : 0));
+    const front = this.front * this.front * (3 - 2 * this.front);
+    u.uFront.value = front;
+    p.uAlpha.value = this.alpha * (1 - front);
     u.uShade.value = p.uShade.value = this.shade;
     u.uShine.value = this.shine;
-    this.portal.visible = turned > 0.45 && turned < 1.55 && this.alpha > 0.001;
+    this.portal.visible = turned > 0.45 && turned < 1.55 && this.alpha > 0.001 && front < 0.999;
     this.rayMesh.visible = this.rays > 0.001;
     if (this.rayMesh.visible) {
       this.rayMat.uniforms.uT.value = Math.min(1, 0.4 + this.rays);

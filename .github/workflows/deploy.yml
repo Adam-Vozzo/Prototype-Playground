@@ -32,6 +32,14 @@ jobs:
           STILLWATER_MATERIAL_KEY: ${{ secrets.STILLWATER_MATERIAL_KEY }}
         run: node scripts/stillwater-materials.mjs restore
       - run: npm run build
+      # A build gives changed files new names. Pages that are still open, or that a browser kept, go on asking for the
+      # old ones, so those stay on the site for a few days.
+      - uses: actions/cache@v4
+        with:
+          path: .kept-assets
+          key: kept-assets-${{ github.run_id }}
+          restore-keys: kept-assets-
+      - run: node scripts/keep-assets.mjs dist/assets .kept-assets
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
