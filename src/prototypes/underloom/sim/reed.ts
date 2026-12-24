@@ -185,8 +185,8 @@ export class Reed {
       let up = this.ref + this.y - this.vy * (0.02 + t.seed * 0.12) + (t.seed - 0.5) * 1.6 + gather * gather * 3.6 + t.short;
       if (!still) up += Math.sin(g.time * 47 + t.seed * 50) * 0.07 * gather;
       up = Math.max(up, t.land + 1.4 + t.short);
-      // Under your nose first and a breath later further off, so it goes outward like a wave.
-      const late = far * 0.0016,
+      // Those round the hero on the stroke, those further off a breath later, so it goes outward like a wave.
+      const late = Math.max(0, far - 14) * 0.0018,
         to = Math.max(0, till + late),
         from = since - late;
       let s = 0;
