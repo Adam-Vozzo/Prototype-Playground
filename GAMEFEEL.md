@@ -241,6 +241,63 @@ the exception, because they spread.
   try is juice, and needs no particles. Text games do it with nothing else: a fun,
   unique reply to as many commands as possible. [S]
 
+### Disney's twelve principles
+
+All twelve [D], in the book's order, with what each means when someone is playing
+rather than watching. The biggest difference: a film can make people wait and a
+toy can't, so the player's own action answers first and performs second.
+
+1. **Squash and stretch.** Living things change shape as they move; only rigid
+   things don't. Volume stays the same. How much something squashes tells people
+   what it's made of, so a stone gets none and a slime gets a lot. (Above; bounces
+   in §5.)
+2. **Anticipation.** A small move announces the big one, usually in the opposite
+   direction. It also makes surprises work, because a surprise needs an
+   expectation to break. Use it on everything except the player's own action (§4).
+3. **Staging.** Present one idea at a time so nobody can miss it: clear outline,
+   nothing in front, and the camera at the right distance. If the feet matter,
+   show the feet. (Silhouette test in §10, framing in §8.)
+4. **Straight ahead and pose to pose.** Two ways to make movement. *Straight
+   ahead* works forward from the first drawing and finds out where it ends up:
+   lively and surprising, but hard to land on a mark. *Pose to pose* fixes the key
+   drawings first and fills the gaps: clear and controlled, but wooden if the
+   poses don't relate. In code, that's simulation against keyframes:
+   - Simulate what's loose or poked: cloth, hair, debris, water, ragdolls.
+   - Set poses for what must read or land exactly: a wind-up, a grab, a reaction,
+     a victory.
+   - Best is both. Plan the poses, then let the loose parts simulate on top.
+5. **Follow through and overlapping action.** Parts stop at different times, soft
+   parts drag behind hard ones, and a held pose keeps drifting. The ending says
+   the most. (Above; aftermath and long stops in §5.)
+6. **Slow in and slow out.** Most of the time goes to the poses, with a quick
+   passage between. Do it to everything and it turns mechanical, so match the
+   curve to the cause. (Above.)
+7. **Arcs.** Swings, turns, nods and steps curve. Straight paths are for machines
+   and for the blow itself. (Above.)
+8. **Secondary action.** A second, smaller action that supports the first: someone
+   sad wipes away a tear while turning to go. If it's more interesting than the
+   main action, it's the wrong one. Get the main action right on its own, then
+   add this in a second pass. (Above.)
+9. **Timing.** The number of frames between two poses decides what they mean, and
+   shows mood: the same turn of the head can be nervous, relaxed or lethargic.
+   (Table above.)
+10. **Exaggeration.** Find the essence and push that: if it's sad, make it sadder;
+    if it's heavy, heavier. It doesn't mean distorting everything, and it stops
+    where people stop believing it. (How far to push: §2.)
+11. **Solid drawing.** Things need weight, depth and balance from every angle. In
+    2D, let light, overlap and shadow agree on one form. In 3D, check it from the
+    angles the player can reach, not only the best one. Avoid *twins*, where left
+    and right match exactly: shift the weight, tilt the head, offset one arm. Prefer
+    shapes that look ready to move, one side straighter and the other fuller.
+12. **Appeal.** People should enjoy looking at it. That isn't the same as cute:
+    villains need it just as much. It comes from charm, simple shapes and a clear
+    design, and it's lost to clutter, clumsy shapes and awkward moves. Test it
+    standing still with every effect off. If nobody wants to touch it, no amount of
+    juice will help.
+
+For building characters, use the `character-models` skill. It covers proportions,
+posing and review; 4, 11 and 12 apply there too.
+
 ---
 
 ## 7. Sound & haptics
@@ -478,6 +535,7 @@ Run before merging anything with a play surface, along with DESIGN.md §11.
 - [ ] Small, medium and big moments are clearly different sizes.
 - [ ] Bursts are at full size on their first frame.
 - [ ] Nothing changes speed or direction without a visible cause.
+- [ ] It has appeal: you'd want to touch it standing still, with every effect off.
 - [ ] Repeated sounds and effects vary; nothing plays identically twice in a row.
 - [ ] The camera shows what's coming, and controls stay still when it shakes.
 - [ ] Something is left behind after a minute of play.
@@ -513,10 +571,8 @@ Run before merging anything with a play surface, along with DESIGN.md §11.
   and a face.
 
 - **[D]** Disney's twelve principles of animation, from chapter 3 of *The Illusion
-  of Life* by Frank Thomas and Ollie Johnston, 1981. Squash and stretch,
-  anticipation, staging, straight ahead and pose to pose, follow through and
-  overlapping action, slow in and slow out, arcs, secondary action, timing,
-  exaggeration, solid drawing, appeal. It's a book, so it isn't copied here.
+  of Life* by Frank Thomas and Ollie Johnston, 1981. All twelve are listed in §6,
+  in our own words. It's a book, so the pages aren't copied here.
 - **[P]** Robert Penner, [Easing functions](https://robertpenner.com/easing/). The
   curves most tools use, and
   [the chapter that explains them](https://robertpenner.com/easing/penner_chapter7_tweening.pdf)
