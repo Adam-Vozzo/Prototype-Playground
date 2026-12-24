@@ -146,7 +146,7 @@ class Turning implements Cycle {
     p.set(at.x + Math.sin(a) * far, at.y + 14, at.z + Math.cos(a) * far);
     g.sound.play('toll', p, { gain: 0.55 + near * 0.45, pitch: this.bells % 2 ? 1 : 0.84 });
     this.jog(0.25 + near * 0.6);
-    if (!this.still) g.shake(0.1 + near * 0.18);
+    if (!this.still) g.shake(0.3 + near * 0.3);
     this.sift(4 + Math.round(near * 8));
   }
   /** Everything on a thread takes the shock. */

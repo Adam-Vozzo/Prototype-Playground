@@ -426,7 +426,7 @@ export function makeCombat(
     g.hitstop(0.09 + 0.02 * dmg);
     g.rigging.kick(hit.dir, 0.7 + 0.15 * dmg);
     g.shake(0.6 + 0.12 * dmg);
-    p.skin?.flash(1);
+    p.skin?.flash(0.62); // held white by the pause that follows, so it starts nearly spent
     me.noise(6, 'hurt');
     if (p.hp <= 0) {
       if (p.seizedBy) free(false);

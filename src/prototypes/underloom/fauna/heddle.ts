@@ -140,7 +140,7 @@ export const heddle: Nature = {
     const stomp = (at: V3) => {
       game.sound.play('heddle-step', at);
       game.bus.emit('noise', { at: at.clone(), radius: 9, source: c, kind: 'tread' });
-      game.shake(0.12, at);
+      game.shake(0.35, at);
       game.fx.burst('dust', at, { count: 5, speed: 1 });
       for (const e of game.things.near(at, 0.34)) {
         if (e === c || e.carriedBy || !e.hit || e.pos.y > at.y + 0.8 || e.kind === 'lint') continue;

@@ -281,7 +281,7 @@ class Chemistry {
     }
     g.fx.burst('spark', at, { count: 26, speed: 5 });
     g.sound.play('shock', at);
-    g.shake(0.25, at);
+    g.shake(0.5, at);
   }
 
   /* ---- harm ---- */

@@ -3,6 +3,7 @@ import type { Entity } from '../game/types';
 import type { Bar } from '../game/solids';
 import { focusOf } from '../game/registry';
 import { worldMaterial } from '../look/materials';
+import { applyElement } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
 import type { Eyes } from './eyes';
@@ -349,7 +350,9 @@ export function makeLine(
 
   function yank(e: Entity) {
     if (e.tags.has('creature') && e.hit) {
-      const r = e.hit({ kind: 'strike', damage: 1, from: p, at: tip.clone(), dir: q.copy(p.pos).sub(e.pos).normalize().clone(), knock: 0, element: 'snared' }, g);
+      const r = e.hit({ kind: 'strike', damage: 1, from: p, at: tip.clone(), dir: q.copy(p.pos).sub(e.pos).normalize().clone(), knock: 0 }, g);
+      // The thread stays round its legs a while.
+      if (r === 'hurt' || r === 'clink') applyElement(e, 'snared', 1, g, p);
       if (r === 'hurt' || r === 'dead') refund();
     } else refund();
     set('yank');

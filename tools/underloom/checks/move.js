@@ -6,6 +6,8 @@ const p = g.player,
   i = g.input,
   V = p.pos.constructor,
   out = [];
+const { thing } = await import(src + 'game/registry.ts');
+const Node = g.scene.constructor;
 const check = (name, value, lo, hi) => out.push({ name, value: typeof value === 'number' ? +value.toFixed(3) : value, lo, hi, ok: value >= lo && value <= hi });
 
 /* a course with nothing alive in it */
@@ -410,6 +412,30 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   g.things.tagged('pin').forEach((e) => e.recall());
   g.run(1.5);
 
+  // A pin left lying can be stolen, and still comes when it is called.
+  at(18.2, 0, 0, Math.PI / 2);
+  i.press('aim');
+  g.run(0.4);
+  i.press('aim', false);
+  g.run(0.6);
+  const taken = g.things.tagged('pin')[0];
+  check('a stuck pin can be carried off', taken?.carry ? 1 : 0, 1, 1);
+  if (taken) {
+    g.run(0.3);
+    check('but the hero is offered it back, not to lift it', p.using === taken && /back/i.test(taken.interact.label) ? 1 : 0, 1, 1);
+    const thief = { ...taken, id: -1, kind: 'thief', tags: new Set(['creature']), pos: new V(12, 0, 0), vel: new V(), yaw: 0 };
+    taken.carriedBy = thief;
+    taken.pos.set(12, 0.8, 0);
+    g.run(0.2);
+    check('it leaves the wall in their claws, m off', taken.node.position.distanceTo(new V(12, 0.8, 0)), 0, 0.6);
+    check('and is no longer a pole', taken.bar ? 1 : 0, 0, 0);
+    check('nor offered', p.using === taken ? 1 : 0, 0, 0);
+    taken.recall();
+    g.run(2);
+    check('called, it comes out of them', p.pins === 3 && !taken.carriedBy ? 1 : 0, 1, 1);
+  }
+  g.run(1.5);
+
   // Swing on the rail from 5 m away: a pendulum keeps its energy.
   g.solids.bars.clear();
   m.hold([-3, 14, -60 + 30], [3, 14, -60 + 30], 'cable');
@@ -489,8 +515,6 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
 }
 /* ---- hands, hurts and things ---- */
 {
-  const { thing } = await import(src + 'game/registry.ts');
-  const Node = g.scene.constructor;
   const make = (kind, tags, x, y, z, more = {}) => {
     const e = { ...thing(kind, new Node(), tags, new V(x, y, z)), took: [], ...more };
     e.update ??= () => e.node.position.copy(e.pos);
@@ -531,6 +555,27 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   }
   check('presses to struggle free', mashed, 5, 12);
   check('and hurts the jaw doing it', jaw.took.length, 1, 1);
+  // However they fight it, it ends: soon with quick hands, later with slow ones, and badly with none.
+  const heldFor = (each, bite = 0) => {
+    at(0, 0, -40);
+    g.run(1.6);
+    if (!p.seize(jaw, mouth)) return 99;
+    let t = 0;
+    while (t < 15 && p.seizedBy && p.hp > 0) {
+      each?.(Math.round(t * 60));
+      if (bite && Math.round(t * 60) % 90 === 89) hurt(bite, 0);
+      g.run(1 / 60);
+      t += 1 / 60;
+    }
+    stop();
+    return t;
+  };
+  const press = (every) => (n) => i.press('jump', n % every < 3);
+  check('caught, two presses a second: free after, s', heldFor(press(30)), 3, 5);
+  check('five a second, s', heldFor(press(12)), 1.2, 2.5);
+  check('throwing the stick about, s', heldFor((n) => (i.virtual.x = n % 24 < 12 ? 1 : -1)), 1, 3.5);
+  check('doing nothing: dead after, s', heldFor(null, 1), 5, 10);
+  check('and not before', p.hp, 0, 0);
   jaw.gone = true;
   mouth.removeFromParent();
 
@@ -736,7 +781,7 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
 {
   at(40, 0, -50, 0, 0);
   g.run(2);
-  check('floats with the head out: depth of feet, m', 3 - p.pos.y, 0.85, 1.05);
+  check('floats with the head out: depth of feet, m', 3 - p.pos.y, 0.74, 0.86);
   i.virtual.y = 1;
   g.run(1);
   check('swim speed, m/s', Math.hypot(p.vel.x, p.vel.z), 3.8, 5);
@@ -798,6 +843,97 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   i.virtual.x = i.virtual.y = 0;
   check('camera never nearer a wall than, m', worst, 0.12, 9);
   check('steps the hero was behind a wall, of ' + n, blind, 0, 0);
+
+  // Two in a picture. Everything here is a share of the screen, from its middle: -1 left or bottom, 1 right or top.
+  g.run(0.1);
+  const frame = (e, wide) => {
+    const lo = new V(9, 9, 0),
+      hi = new V(-9, -9, 0),
+      v = new V();
+    for (let k = 0; k < 16; k++) {
+      v.set(e.pos.x + Math.cos(k * 0.785) * wide, e.pos.y + (k < 8 ? 0 : e.height), e.pos.z + Math.sin(k * 0.785) * wide).project(g.camera);
+      lo.min(v);
+      hi.max(v);
+    }
+    return { lo, hi };
+  };
+  /** How much of `a` lies clear of `b`, side to side. */
+  const clear = (a, b) => 1 - Math.max(0, Math.min(a.hi.x, b.hi.x) - Math.max(a.lo.x, b.lo.x)) / (a.hi.x - a.lo.x);
+  const beast = (x, z, more) => {
+    const e = { ...thing('beast', new Node(), ['creature'], new V(x, 0, z)), radius: 0.45, height: 0.75, lockable: true, hp: 20, target: null, menace: 0, ...more };
+    e.update = () => e.node.position.copy(e.pos);
+    e.hit = () => 'hurt';
+    return g.things.add(e);
+  };
+  const plain = 0.75 / (2 * 6.6 * Math.tan(Math.PI / 6)); // its share of the picture's height from the walking camera
+  let hid = 1,
+    small = 9,
+    off = 0;
+  for (const gap of [1.6, 2.5, 4, 7])
+    for (const from of [0, 0.4, -0.4]) {
+      const e = beast(0, -40 + gap);
+      at(0, 0, -40, from);
+      p.lock = e;
+      g.run(1.2);
+      const it = frame(e, e.radius),
+        me = frame(p, 0.3);
+      hid = Math.min(hid, clear(it, me));
+      if (gap < 3) small = Math.min(small, (it.hi.y - it.lo.y) / 2);
+      off = Math.max(off, Math.abs(it.lo.x), Math.abs(it.hi.x), Math.abs(it.hi.y), Math.abs(me.lo.x), Math.abs(me.lo.y), Math.abs(me.hi.y));
+      e.gone = true;
+      p.lock = null;
+    }
+  check('locked on, the least of a foe clear of the hero', hid, 0.8, 1);
+  check('its height on screen close by', small, plain * 1.6, 1);
+  check('the furthest either gets from the middle', off, 0, 0.95);
+  {
+    // Coming for the hero, and not yet noticed.
+    const e = beast(0, -36);
+    at(0, 0, -40);
+    const was = g.camera.position.distanceTo(p.pos),
+      wide = g.camera.fov;
+    const before = clear(frame(e, 0.45), frame(p, 0.3));
+    e.target = p;
+    e.menace = 0.6;
+    g.run(2.5);
+    check('a threat draws the camera in, m', was - g.camera.position.distanceTo(p.pos), 0.3, 1.5);
+    check('and narrows it, degrees', wide - g.camera.fov, 3, 7);
+    check('and it steps out from behind the hero', clear(frame(e, 0.45), frame(p, 0.3)) - before, 0.2, 1);
+    e.gone = true;
+  }
+  {
+    // Up is toward the foe and sideways goes round it, wherever the camera stands.
+    const e = beast(0, -35);
+    at(0, 0, -40);
+    p.lock = e;
+    g.run(1);
+    i.virtual.y = 1;
+    g.run(0.3);
+    check('up walks at a foe, degrees off', Math.abs(Math.atan2(p.vel.x, p.vel.z)) * 57.3, 0, 8);
+    e.gone = true;
+    p.lock = null;
+    stop();
+  }
+  {
+    // Shoved along a blow at once, and still again within a third of a second.
+    at(0, 0, -40);
+    g.run(1);
+    const rest = g.camera.position.clone(),
+      way = g.camera.getWorldDirection(new V()),
+      now = new V();
+    const shaken = () => Math.max(g.camera.position.distanceTo(rest) / 4, g.camera.getWorldDirection(now).angleTo(way)) / (2 * Math.tan(g.camera.fov * 0.00873));
+    g.rigging.kick(new V(1, 0, 0), 1);
+    g.shake(1);
+    let most = 0;
+    for (let k = 0; k < 6; k++) {
+      g.run(1 / 60);
+      if (!k) check('a blow shoves the camera on the same step, m', g.camera.position.x - rest.x, 0.03, 0.08);
+      most = Math.max(most, shaken());
+    }
+    check('the hardest shake, share of the short side', most, 0.005, 0.03);
+    g.run(0.25);
+    check('gone after 0.35 s', shaken(), 0, 0.002);
+  }
 }
 stop();
 return out;
