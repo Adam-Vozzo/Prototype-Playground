@@ -94,7 +94,8 @@ export class Stretches {
     if (here) here.going = false;
     if (here) return Promise.resolve();
     if (was) return was.done;
-    if (!n) { this.hang(this.first); this.settle(); return Promise.resolve(); }
+    // The first part of town is kept when it's put away, still marked as on its way out.
+    if (!n) { this.turn(this.first, this.at.walker.x, this.at.walker.z, false); this.hang(this.first); this.settle(); return Promise.resolve(); }
     const e: Errand = { done: Promise.resolve() };
     this.coming.set(n, e);
     return (e.done = this.read(n).then((s) => new Promise<void>((ok, fail) => { if (!this.gone) Object.assign(e, { ok, fail, job: this.raise(s) }); })).catch((err) => { this.coming.delete(n); throw err; }));
