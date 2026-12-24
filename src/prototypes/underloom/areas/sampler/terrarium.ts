@@ -332,7 +332,10 @@ function ways(y: Yard) {
   m.bar([cx - 1.7, foot, pz], [cx - 1.7, 1.6, pz], 0.08, { tex: 'brass', tint: 0xc0a878, uv: 1.5, cell: 6, solid: false }, 6);
   m.hold([cx - 1.7, foot + 0.3, pz], [cx - 1.7, 1.5, pz]);
   // The Hoop's side.
-  banner(m, 'terrarium', x0 - rim + 0.6, 4.2, 14, 5.4, facing(19, 14, 0, 44), 4.2);
+  // Wider than the ledge, so its feet stand on a beam run through it.
+  const turn = facing(19, 14, 0, 44);
+  banner(m, 'terrarium', x0 - rim + 0.6, 4.2, 14, 5.4, turn, 4.7);
+  m.at(x0 - rim + 0.6, -0.34, 14, turn, () => m.box(0, 0, -0.1, 7, 0.36, 0.42, { tex: 'plank', tint: hue.timber, uv: 2, cell: 6, solid: false }));
   rail(m, [[x0 - 0.12, 0, z1 - 4], [x0 - 0.12, 0, z0 + 6]]);
   rail(m, [[x1 + 0.12, 0, z0 + 2], [x1 + 0.12, 0, z1 - 2]]);
 }
