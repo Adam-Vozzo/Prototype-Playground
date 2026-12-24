@@ -1,40 +1,436 @@
+/** Puts the interface together: who has the controls, what's on the glass, and every panel over the game. */
+import * as T from 'three';
 import { h } from '../../../lib/dom';
-import type { Game, Ui } from '../game/types';
+import type { Entity, Game, Ui } from '../game/types';
+import type { Loom } from '../game/game';
+import { makeBench } from './bench';
+import { choose } from './choose';
+import { fontCss } from './fonts';
+import { makeGlass } from './glass';
+import { makeHints } from './hints';
+import { makeHud } from './hud';
+import { makeLens } from './lens';
+import { makeMenu } from './menu';
+import { cap, nameOf, padHeld, padNav, steer, type Desk, type Layer, type Nav } from './parts';
+import { ink, surfaces } from './pix';
+import { makeStart, makeWait } from './start';
+import { makeTalk } from './talk';
+import { makeTouch } from './touch';
 
-/** STAND-IN interface: a status line. The UI agent owns ui/ and style.css. */
-export function makeUi(root: HTMLElement, _game: Game): Ui {
-  const line = h('div', { class: 'ul-line', role: 'status' });
-  root.append(line);
-  let left = 0;
-  return {
-    busy: false,
-    toast(text) {
-      line.textContent = text;
-      left = 3;
+/** Test pages and direct links to a place skip the first screen. */
+function straightIn() {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? location.search);
+  return !q.has('title') && (q.has('debug') || q.has('area'));
+}
+
+export function makeUi(root: HTMLElement, game: Game): Ui {
+  const { input } = game,
+    loom = game as Loom;
+  root.append(h('style', {}, fontCss));
+  for (const [k, v] of Object.entries(surfaces())) root.style.setProperty(k, v);
+
+  /* ---------- the sheets, back to front ---------- */
+  const glass = makeGlass(),
+    hud = makeHud();
+  const lensBox = h('div', { class: 'ul-lens-box' }),
+    prompt = h('button', { type: 'button', class: 'ul-prompt', tabindex: '-1' }),
+    lockName = h('p', { class: 'ul-lockname', 'aria-hidden': 'true' }),
+    carry = h('p', { class: 'ul-carry', role: 'status' }),
+    notes = h('div', { class: 'ul-notes' }),
+    toasts = h('div', { class: 'ul-toasts', role: 'status' }),
+    grab = h('p', { class: 'ul-grab' }, 'Click to look round with the mouse. Esc gives it back.'),
+    card = h('div', { class: 'ul-title', role: 'status' }),
+    panels = h('div', { class: 'ul-panels' }),
+    curtain = h('div', { class: 'ul-fade' });
+  root.append(glass.canvas, lensBox, hud.el, prompt, lockName, carry, card);
+  const touch = makeTouch(
+    root,
+    game,
+    () => !layers.length && menu.show(),
+    () => bench.show(),
+  );
+  const bench = makeBench(root, game, (open) => {
+    root.classList.toggle('has-bench', open);
+    if (open) letMouseGo();
+    else if (input.device === 'keys' && !layers.length) input.grab();
+  });
+  root.append(notes, panels, curtain);
+  notes.append(toasts);
+  const hints = makeHints(notes, game);
+  notes.append(grab);
+  const wait = makeWait(root);
+
+  /* ---------- who has the controls ---------- */
+  const layers: Layer[] = [];
+  const back: (Element | null)[] = [];
+  /** Keys pressed while a panel was open. The game hears nothing until they're let go, so the press that closes a menu doesn't also jump. */
+  const stale = new Set<string>();
+  let freeing = false,
+    ateMenu = false,
+    fading = 0;
+  function letMouseGo() {
+    freeing = true;
+    input.release();
+  }
+  const desk: Desk = {
+    open(layer) {
+      layers.at(-1)?.el.setAttribute('inert', '');
+      if (!layers.length) letMouseGo();
+      layers.push(layer);
+      back.push(document.activeElement);
+      input.blocked = true;
+      root.classList.add('is-busy');
+      touch.letGo();
+      layer.first?.()?.focus({ preventScroll: true });
     },
-    title(a, b) {
-      line.textContent = `${a} · ${b}`;
-      left = 4;
-    },
-    async talk(_who, lines) {
-      for (const l of lines) {
-        line.textContent = `${l.who}: ${l.text}`;
-        left = 4;
-        await new Promise((r) => setTimeout(r, 1500));
+    close(layer) {
+      const i = layers.indexOf(layer);
+      if (i < 0) return;
+      layers.splice(i, 1);
+      const to = back.splice(i, 1)[0];
+      // choose() wraps its panel; the wrapper goes too, once it has faded
+      const el = layer.el.closest('.ul-veil') ?? layer.el;
+      el.classList.add('is-out');
+      layer.el.setAttribute('inert', '');
+      setTimeout(() => {
+        if (layers.includes(layer)) return;
+        el.remove();
+        el.classList.remove('is-out');
+        layer.el.removeAttribute('inert');
+      }, 200);
+      const under = layers.at(-1);
+      if (under) {
+        under.el.removeAttribute('inert');
+        if (to instanceof HTMLElement && under.el.contains(to)) to.focus({ preventScroll: true });
+        else under.first?.()?.focus({ preventScroll: true });
+        return;
       }
-    },
-    async choose(_title, options) {
-      return options[0]?.id ?? null;
-    },
-    async fade(mid) {
-      await mid();
-    },
-    hint() {},
-    update(dt) {
-      if (left > 0 && (left -= dt) <= 0) line.textContent = '';
-    },
-    dispose() {
-      line.remove();
+      root.classList.remove('is-busy');
+      ateMenu = true;
+      loom.renderer.domElement.focus({ preventScroll: true });
+      if (input.device === 'keys' && !bench.open) input.grab();
     },
   };
+
+  const move = (n: Nav) => {
+    const top = layers.at(-1);
+    if (!top) return;
+    if (top.nav?.(n)) return;
+    const on = document.activeElement as HTMLElement | null;
+    if (n === 'back') top.back();
+    else if (n === 'ok') {
+      if (on && top.el.contains(on)) on.click();
+      else steer(top.el, 'down');
+    } else if (n === 'prev' || n === 'next') return;
+    else {
+      // a slider keeps left and right for itself
+      if (on instanceof HTMLInputElement && on.type === 'range' && (n === 'left' || n === 'right')) {
+        on.value = String(+on.value + (n === 'left' ? -1 : 1) * Math.max(+on.step, (+on.max - +on.min) / 20));
+        on.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      steer(top.el, n);
+      game.sound.play('ui-move', null, { gain: 0.6 });
+    }
+  };
+  addEventListener(
+    'keydown',
+    (e) => {
+      const top = layers.at(-1);
+      if (!top) return;
+      stale.add(e.code);
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (top.key?.(e)) {
+        e.preventDefault();
+        return;
+      }
+      if (e.code === 'Escape' || (e.code === 'KeyP' && !!top.pause)) {
+        e.preventDefault();
+        if (!e.repeat) top.back();
+        return;
+      }
+      const n = ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' } as Record<string, Nav>)[e.code];
+      const on = e.target as HTMLElement;
+      const native = on instanceof HTMLInputElement && (on.type === 'range' ? n === 'left' || n === 'right' : on.type === 'radio');
+      if (n && !native) {
+        e.preventDefault();
+        move(n);
+      } else if (e.code === 'Tab') {
+        // keep Tab inside the panel that's open
+        const all = [...top.el.querySelectorAll<HTMLElement>('button, a[href], input')].filter((q) => !q.closest('[inert]') && q.getClientRects().length && !(q as HTMLButtonElement).disabled && !(q instanceof HTMLInputElement && q.type === 'radio' && !q.checked));
+        if (!all.length) return;
+        const first = all[0],
+          last = all[all.length - 1];
+        if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
+    },
+    { signal: game.signal, capture: true },
+  );
+  addEventListener('keyup', (e) => stale.delete(e.code), { signal: game.signal });
+  addEventListener('blur', () => stale.clear(), { signal: game.signal });
+  // The browser's own Esc takes the mouse back without telling us which key it was: treat it as opening the menu.
+  document.addEventListener(
+    'pointerlockchange',
+    () => {
+      if (document.pointerLockElement) return void (freeing = false);
+      const ours = freeing;
+      freeing = false;
+      if (!ours && !layers.length && !bench.open && !fading && game.area) menu.show();
+    },
+    { signal: game.signal },
+  );
+  addEventListener('pointerdown', (e) => e.pointerType === 'touch' && (input.device = 'touch'), { signal: game.signal, capture: true });
+  if (matchMedia('(pointer: coarse) and (hover: none)').matches) input.device = 'touch';
+
+  const menu = makeMenu(panels, game, desk),
+    talk = makeTalk(panels, game, desk),
+    lens = makeLens(glass, lensBox),
+    pad = padNav();
+  const start = makeStart(panels, game, desk, () => ui.title(game.area.title, game.area.subtitle));
+
+  /* ---------- size ---------- */
+  function fit() {
+    const w = root.clientWidth || 2,
+      t = root.clientHeight || 2,
+      dpr = devicePixelRatio || 1;
+    // whole screen pixels per texel, so nothing painted by hand ever smears
+    const want = Math.max(1, Math.min(3, Math.min(w / 600, t / 340)));
+    const px = Math.max(1, Math.round(want * dpr)) / dpr;
+    root.style.setProperty('--px', px + 'px');
+    glass.size(w, t, px);
+    hud.scale(px);
+    talk.size(Math.min(px, w < 560 || t < 480 ? Math.max(1, Math.round(1.2 * dpr) / dpr) : px));
+  }
+  const watch = new ResizeObserver(fit);
+  watch.observe(root);
+  fit();
+
+  /* ---------- words that come and go ---------- */
+  let cardLeft = 0,
+    first = true;
+  const live: { el: HTMLElement; left: number }[] = [];
+  wait.show(true);
+  loom.onProgress = (text, done) => wait.say(text, done);
+
+  /* ---------- the prompt that hangs on things ---------- */
+  let asked = '',
+    using: Entity | null = null,
+    carried = '',
+    clock = 0,
+    unheld = 0,
+    lockT = 0,
+    lockWas: Entity | null = null,
+    near = false,
+    look = 0;
+  prompt.addEventListener('click', () => touch.tap('use'));
+  const at = new T.Vector3();
+
+  function hang(show: boolean) {
+    const e = show ? using : null,
+      label = e?.interact?.label ?? (e ? (e.carry ? 'Pick up' : 'Use') : '');
+    const key = e ? `${e.id}|${label}|${input.device}` : '';
+    if (key !== asked) {
+      asked = key;
+      prompt.classList.toggle('is-in', !!key);
+      if (key) prompt.replaceChildren(cap('use', input), h('span', {}, label));
+    }
+    if (!e) return;
+    const s = glass.project(at.copy(e.pos).setY(e.pos.y + e.height + 0.12), game.camera);
+    const w = root.clientWidth,
+      t = root.clientHeight,
+      half = prompt.offsetWidth / 2 + 10;
+    const x = Math.max(half, Math.min(w - half, s.depth > 0 ? s.x * glass.px : w / 2)),
+      y = Math.max(t * 0.16, Math.min(t * 0.72, s.depth > 0 ? s.y * glass.px : t * 0.6));
+    prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+  }
+
+  const ui: Ui = {
+    get busy() {
+      return layers.length > 0 || fading > 0;
+    },
+    get talking() {
+      return talk.talking;
+    },
+    get act() {
+      return talk.act;
+    },
+    toast(text, kind = 'plain') {
+      // the same thing twice just stays up longer
+      const same = live.find((l) => l.el.textContent === text);
+      const left = 2.2 + Math.min(6, text.length * 0.045);
+      if (same) {
+        same.left = left;
+        return;
+      }
+      const el = h('p', { class: `ul-toast is-${kind}` }, text);
+      toasts.append(el);
+      void el.offsetWidth;
+      el.classList.add('is-in');
+      live.push({ el, left });
+      while (live.length > 3) live[0].left = 0, drop(live.shift()!.el);
+    },
+    title(title, subtitle) {
+      if (first) {
+        // the first place is ready
+        first = false;
+        wait.show(false);
+        if (!straightIn()) return start.show();
+      }
+      card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));
+      card.classList.remove('is-in');
+      void card.offsetWidth;
+      card.classList.add('is-in');
+      cardLeft = 3.6;
+    },
+    talk: (e, lines) => talk.talk(e, lines),
+    choose: (title, options, note) => choose(panels, game, desk, title, options, note),
+    async fade(mid, seconds = 0.4) {
+      const ms = seconds * 1000;
+      fading++;
+      input.blocked = true;
+      curtain.style.transitionDuration = ms + 'ms';
+      curtain.classList.add('is-in');
+      await new Promise((r) => setTimeout(r, ms));
+      const slow = setTimeout(() => wait.show(true), 180);
+      try {
+        await mid();
+      } finally {
+        clearTimeout(slow);
+        wait.show(false);
+        curtain.classList.remove('is-in');
+        fading--;
+      }
+      await new Promise((r) => setTimeout(r, ms * 0.6));
+    },
+    hint: (id, text, action) => hints.show(id, text, action),
+    bench: () => bench.show(),
+    view(camera) {
+      start.view(camera);
+    },
+
+    update(dt) {
+      clock += dt;
+      const p = game.player,
+        top = layers.at(-1),
+        busy = ui.busy;
+      const n = top ? pad(dt) : null;
+      if (n) {
+        input.device = 'pad';
+        move(n);
+      }
+      // give the controls back only when whatever closed the panel has been let go
+      if (!busy && input.blocked && !stale.size && !padHeld()) input.blocked = false;
+      if (busy) input.blocked = true;
+      if (!input.held('menu')) ateMenu = false;
+      if (input.pressed('menu') && !ateMenu) {
+        if (!layers.length) {
+          if (bench.open) bench.close(true);
+          else if (!fading) menu.show();
+        } else if (top?.pause && input.device === 'pad') top.back();
+      }
+      if (input.pressed('bench') && !busy) bench.show();
+      if (top?.pause) game.hitstop(0.03);
+      root.dataset.device = input.device;
+
+      start.update(dt);
+      talk.update(dt, top?.el !== undefined && !!talk.talking && !top.el.classList.contains('ul-talk'));
+      if ((look -= dt) < 0) {
+        look = 0.3;
+        near = game.things.all.some((e) => e.lockable && !e.gone && e !== p && e.pos.distanceToSquared(p.pos) < 196);
+      }
+      touch.update(busy, near);
+      bench.update(dt);
+      const quiet = busy || p.move === 'dead';
+      root.classList.toggle('is-quiet', quiet);
+      hud.update(dt, game);
+      lens.update(dt, game, !busy);
+      hints.update(dt, quiet || cardLeft > 0.6 || lens.up);
+
+      using = p.using && p.using !== p.carrying ? p.using : null;
+      const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';
+      const key = what && what + input.device;
+      if (key !== carried) {
+        carried = key;
+        carry.classList.toggle('is-in', !!what);
+        if (what) {
+          const own = p.carrying!.interact?.label;
+          carry.replaceChildren(
+            h('span', {}, what),
+            h('span', { class: 'ul-carry-how' }, cap('strike', input), 'throw'),
+            h('span', { class: 'ul-carry-how' }, cap('use', input), own ? own.replace(/^./, (c) => c.toLowerCase()) : 'put down'),
+          );
+        }
+      }
+      if (p.lock !== lockWas) {
+        lockWas = p.lock;
+        lockT = 0;
+        const c = p.lock?.scan?.();
+        lockName.textContent = c && game.save.log[c.id] ? c.title : '';
+      }
+      lockT = Math.min(1, lockT + dt * 6);
+
+      for (let i = live.length; i--; )
+        if ((live[i].left -= dt) <= 0) {
+          drop(live[i].el);
+          live.splice(i, 1);
+        }
+      if (cardLeft > 0 && (cardLeft -= dt) <= 0) card.classList.remove('is-in');
+      unheld = input.device === 'keys' && !input.locked && !busy && !bench.open ? unheld + dt : 0;
+      grab.classList.toggle('is-in', unheld > 2.5 && unheld < 9);
+    },
+
+    overlay(renderer) {
+      const p = game.player,
+        cam = game.camera;
+      glass.begin();
+      const clear = !ui.busy;
+      if (clear) {
+        lens.draw(game);
+        if (!p.lens) {
+          if (p.lock && !p.lock.gone) {
+            const s = glass.focus(p.lock, cam);
+            if (s.seen) {
+              const rw = Math.max(7, p.lock.radius * 1.25 * s.size),
+                rh = Math.max(8, p.lock.height * 0.56 * s.size);
+              glass.corners(s.x, s.y, rw, rh, ink.bone, lockT * (2 - lockT));
+              lockName.style.transform = `translate(${Math.round(s.x * glass.px)}px, ${Math.round((s.y + rh + 5) * glass.px)}px) translate(-50%, 0)`;
+            }
+            lockName.classList.toggle('is-in', s.seen && !!lockName.textContent);
+          }
+          if (p.reach && !p.line) {
+            const s = glass.project(p.reach.at, cam);
+            if (s.seen) glass.eyelet(s.x, s.y, 4 + Math.sin(clock * 5) * 0.5, clock * 1.4);
+          }
+          if (p.aiming) {
+            const s = glass.project(p.aim, cam);
+            glass.reticle(s.seen ? s.x : glass.w / 2, s.seen ? s.y : glass.h / 2, { aiming: true, sticks: !!p.sticks, pins: p.pins > 0 });
+          }
+        }
+      }
+      if (!clear || p.lens || !p.lock) lockName.classList.remove('is-in');
+      glass.end();
+      hang(clear && !p.lens);
+      talk.portrait(renderer);
+      bench.frame(renderer);
+    },
+
+    dispose() {
+      watch.disconnect();
+      input.release();
+      hints.dispose();
+      talk.dispose();
+      bench.dispose();
+      touch.dispose();
+      loom.onProgress = null;
+      for (const el of [glass.canvas, lensBox, hud.el, prompt, lockName, carry, card, notes, panels, curtain, wait.el]) el.remove();
+    },
+  };
+  function drop(el: HTMLElement) {
+    el.classList.remove('is-in');
+    setTimeout(() => el.remove(), 260);
+  }
+  return ui;
 }

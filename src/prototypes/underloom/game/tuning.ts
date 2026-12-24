@@ -14,6 +14,9 @@ export const makeTuning = () =>
       brake: 70,
       airAccel: 26,
       turn: 16, // how fast the body turns to the wish, 1/s
+      overrun: 3.5, // speed above the cap lost per second in the air
+      climb: 3.3,
+      swim: 4.4,
       coyote: 0.12,
       buffer: 0.13,
     },
@@ -27,13 +30,16 @@ export const makeTuning = () =>
       air: 0, // extra air jumps (notions add to this)
       wall: 7.5, // push off a wall
       wallUp: 11.5,
+      skid: 2.5, // slide down a wall
+      again: 10, // speed of an air jump
       pogo: 12.5,
       glide: 2.6, // fall speed under the bell
     },
     dash: { speed: 19, time: 0.15, cool: 0.42, slide: 11, slideTime: 0.55 },
-    line: { range: 17, reel: 20, swing: 24, cost: 1 },
+    line: { range: 17, reel: 20, swing: 17, cost: 1, shot: 75, winch: 7, weight: 22 }, // weight: gravity on the rope
+    pin: { speed: 44, drop: 5, out: 1.15, damage: 4 }, // out: metres of pole left standing
     combat: { reach: 2.1, damage: 5, hitstop: 0.055, knock: 7, mercy: 1.1, threadPerHit: 1, mendCost: 6, mendHeal: 3, mendTime: 1.1 },
-    camera: { back: 5, up: 1.55, side: 0.35, fov: 60, ease: 9, lockRange: 16 },
+    camera: { back: 5, up: 1.55, side: 0.35, fov: 60, ease: 9, lockRange: 16, aimBack: 2.3, aimSide: 0.72, kick: 8 },
     life: { senses: 1, pace: 1, damage: 1 },
     toll: { warn: 40, beat: 22, hush: 12 },
   }) satisfies Tuning;

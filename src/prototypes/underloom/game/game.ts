@@ -11,6 +11,7 @@ import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
 import { makePost, type Post } from '../look/post';
 import { makeFx } from '../look/fx';
+import { disposeTextures } from '../look/paint';
 import { Mason } from '../areas/mason';
 import { areas } from '../areas';
 import { makePlayer } from '../player/player';
@@ -69,7 +70,7 @@ export class Loom implements Game {
     this.things = new Registry(this.scene);
     this.light = new Light(this.solids);
     this.post = makePost(this.renderer);
-    this.fx = makeFx(this.scene);
+    this.fx = makeFx(this.scene, this.light);
     this.scene.add(this.sky.mesh);
     this.cycle = makeCycle(this);
     this.sound = makeSound(this);
@@ -152,6 +153,7 @@ export class Loom implements Game {
     this.sound.update(dt, this);
     this.tremble *= Math.exp(-dt * 7);
     this.rigging.update(dt, this, this.tremble);
+    this.ui.view?.(this.camera, dt);
     this.mason?.lightParts(dt);
     air.uBeat.value = this.cycle.force;
     air.uLens.value += ((this.player.lens ? 1 : 0) - air.uLens.value) * (1 - Math.exp(-dt * 12));
@@ -165,8 +167,10 @@ export class Loom implements Game {
   draw() {
     if (this.moving) return;
     this.sky.update(this.camera);
+    this.light.near(this.camera.position, { at: air.uLive.value, color: air.uLiveTone.value });
     this.drawWire();
     this.post.render(this);
+    this.ui.overlay?.(this.renderer);
   }
   private drawWire() {
     if (this.cheats.showSolids && !this.wire && this.solids.geometry) {
@@ -191,6 +195,7 @@ export class Loom implements Game {
     this.sound.dispose();
     this.fx.dispose();
     this.sky.dispose();
+    disposeTextures();
     this.post.dispose();
     this.renderer.dispose();
   }

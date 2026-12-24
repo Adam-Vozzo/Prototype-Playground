@@ -56,6 +56,8 @@ export interface Zone {
   id?: string;
   /** Turned on or off by switches. */
   on?: boolean;
+  /** Water: what the world looks like with your eyes under it. */
+  color?: number;
 }
 
 /** A solid that moves: lifts, bells, doors. Move `node`, and call nothing: solids.tick() does the rest. */
@@ -104,6 +106,10 @@ export class Mover {
     const was = tmpA.copy(p).applyMatrix4(this.inverse).applyMatrix4(this.previous);
     return out.copy(p).sub(was).divideScalar(this.dt);
   }
+  /** Take a point that was resting on the solid before this tick to where that spot is now. */
+  carry(p: V3): V3 {
+    return p.applyMatrix4(tmpM.copy(this.previous).invert()).applyMatrix4(this.matrix);
+  }
   /** Turn of the solid around Y since last tick, radians. */
   yawStep(): number {
     const a = this.matrix.elements,
@@ -112,7 +118,8 @@ export class Mover {
   }
 }
 
-const tmpA = new T.Vector3(),
+const tmpM = new T.Matrix4(),
+  tmpA = new T.Vector3(),
   tmpB = new T.Vector3(),
   onTri = new T.Vector3(),
   onSeg = new T.Vector3();
@@ -185,8 +192,8 @@ export class Solids {
   }
 
   private best: Deepest = { depth: 0, normal: new T.Vector3(), surface: 0, mover: null };
-  /** Push a capsule out of everything, deepest contact first. Moves `pos`. */
-  private resolve(pos: V3, r: number, h: number, out: MoveResult | null, ignore?: Mover) {
+  /** Push a capsule out of everything, deepest contact first. Moves `pos`. False if there is no room for it. */
+  private resolve(pos: V3, r: number, h: number, out: MoveResult | null, ignore?: Mover): boolean {
     const a = new T.Vector3(),
       b = new T.Vector3(),
       la = new T.Vector3(),
@@ -213,7 +220,7 @@ export class Solids {
           hit = true;
         }
       }
-      if (!hit) break;
+      if (!hit) return true;
       const n = best.normal;
       pos.addScaledVector(n, best.depth);
       if (out) {
@@ -231,6 +238,7 @@ export class Solids {
         }
       }
     }
+    return best.depth < 0.02; // still being pushed to and fro
   }
 
   /** Move an upright capsule whose feet are at `pos`, sliding along what it hits. */
@@ -256,10 +264,15 @@ export class Solids {
         const got = Math.hypot(pos.x - from.x, pos.z - from.z),
           want = Math.hypot(d.x, d.z);
         if (got < want * 0.85) {
-          const t = from.clone();
-          t.y += opts.step;
-          t.x += d.x;
-          t.z += d.z;
+          // From where it touched, up, and on far enough for the feelers in ground() to be over the step,
+          // however slowly it is taken.
+          const t = pos.clone(),
+            on = (want - got) / want,
+            face = (r * 0.24) / (Math.hypot(res.wall.x, res.wall.z) || 1);
+          t.y = from.y + opts.step;
+          // Straight at the riser, not along the way it is walked: winding stairs are met at a slant.
+          t.x += d.x * on - res.wall.x * face;
+          t.z += d.z * on - res.wall.z * face;
           const test: MoveResult = { ...res, ground: new T.Vector3(), wall: null, grounded: false };
           this.resolve(t, r, h, test, opts.ignore);
           const g = Math.hypot(t.x - from.x, t.z - from.z) > got + want * 0.1 ? this.ground(t, r, 0.02, opts.step + 0.1) : null;
@@ -300,6 +313,15 @@ export class Solids {
     return best;
   }
 
+  /** For the light bake: distance to the nearest fixed surface, or -1. Moving solids don't count. `normal` gets its facing. */
+  reach(from: V3, dir: V3, far: number, normal?: V3): number {
+    ray.origin.copy(from);
+    ray.direction.copy(dir);
+    const hit = this.bvh?.raycastFirst(ray, T.DoubleSide, 0, far);
+    if (!hit) return -1;
+    if (normal && normal.copy(hit.face!.normal).dot(dir) > 0) normal.negate();
+    return hit.distance;
+  }
   /** First solid along a ray. `dir` must be unit length. */
   ray(from: V3, dir: V3, far: number, ignore?: Mover): RayHit | null {
     let best: RayHit | null = null;
@@ -337,6 +359,62 @@ export class Solids {
     }
     return best;
   }
+  /** Distance from a point to the nearest solid, or `far` if nothing is that close. */
+  distance(p: V3, far: number): number {
+    let best = far;
+    const q = tmpA,
+      hit = nearest;
+    if (this.bvh && this.bvh.closestPointToPoint(p, hit, 0, best)) best = Math.min(best, hit.distance);
+    for (const m of this.movers) {
+      if (!m.solid || m.bounds.distanceToPoint(p) >= best) continue;
+      if (m.bvh.closestPointToPoint(q.copy(p).applyMatrix4(m.inverse), hit, 0, best)) best = Math.min(best, hit.distance);
+    }
+    return best;
+  }
+  /** How far a ball of radius `r` can go along `dir` (unit) before it touches something, up to `far`. For the camera. */
+  sweep(from: V3, dir: V3, far: number, r: number): number {
+    let best = far;
+    const o = new T.Vector3(),
+      d = new T.Vector3(),
+      p = new T.Vector3(),
+      end = new T.Vector3();
+    const cast = (bvh: MeshBVH) => {
+      seg.start.copy(o);
+      seg.end.copy(end.copy(o).addScaledVector(d, best));
+      box.makeEmpty().expandByPoint(seg.start).expandByPoint(seg.end).expandByScalar(r);
+      bvh.shapecast({
+        intersectsBounds: (cell) => cell.intersectsBox(box),
+        intersectsTriangle: (tri: ExtendedTriangle) => {
+          if (tri.closestPointToSegment(seg, onTri, onSeg) >= r) return;
+          // Step by the free distance until the ball rests on this triangle.
+          let t = 0;
+          for (let i = 0; i < 32 && t < best; i++) {
+            tri.closestPointToPoint(p.copy(o).addScaledVector(d, t), onTri);
+            const free = p.distanceTo(onTri) - r;
+            if (free < 0.002) {
+              // Already touching at the start and leaving it: not in the way.
+              if (t < 0.002 && onSeg.copy(p).sub(onTri).dot(d) > 0) return;
+              break;
+            }
+            t += free;
+          }
+          best = Math.min(best, t);
+        },
+      });
+    };
+    o.copy(from);
+    d.copy(dir);
+    if (this.bvh) cast(this.bvh);
+    for (const m of this.movers) {
+      if (!m.solid) continue;
+      box.makeEmpty().expandByPoint(from).expandByPoint(end.copy(from).addScaledVector(dir, best)).expandByScalar(r);
+      if (!m.bounds.intersectsBox(box)) continue;
+      o.copy(from).applyMatrix4(m.inverse);
+      d.copy(dir).transformDirection(m.inverse);
+      cast(m.bvh);
+    }
+    return best;
+  }
   /** Can `a` see `b`? */
   sight(a: V3, b: V3): boolean {
     const d = b.clone().sub(a),
@@ -346,8 +424,13 @@ export class Solids {
   /** Is there room for a capsule here? */
   fits(pos: V3, r: number, h: number): boolean {
     const p = pos.clone();
-    this.resolve(p, r * 0.96, h, null);
-    return p.distanceToSquared(pos) < 0.0025;
+    return this.resolve(p, r * 0.96, h, null) && p.distanceToSquared(pos) < 0.0025;
+  }
+  /** Move a ball at `p` off whatever it touches. */
+  nudge(p: V3, r: number) {
+    p.y -= r;
+    this.resolve(p, r, 2 * r, null);
+    p.y += r;
   }
   /** Zones of a kind containing a point. */
   zone(kind: Zone['kind'], p: V3): Zone | null {
@@ -369,11 +452,7 @@ export class Solids {
   }
 }
 const tmpC = new T.Vector3();
+const nearest = { point: new T.Vector3(), distance: 0, faceIndex: 0 };
 const down = up.clone().negate();
-const probes = [
-  [0, 0],
-  [0.62, 0],
-  [-0.62, 0],
-  [0, 0.62],
-  [0, -0.62],
-];
+// Four feelers near the rim: turned 45 degrees they would miss a step met square on, so there are eight.
+const probes = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.sin((i * Math.PI) / 4) * 0.8, Math.cos((i * Math.PI) / 4) * 0.8])];

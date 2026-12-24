@@ -1,0 +1,67 @@
+/** A list to pick from: the shop, the board, a gate. One woven panel, one row per choice. */
+import { X } from 'lucide';
+import { h } from '../../../lib/dom';
+import type { ChooseOption, Game } from '../game/types';
+import { button, type Desk, type Layer } from './parts';
+
+export function choose(host: HTMLElement, game: Game, desk: Desk, title: string, options: ChooseOption[], note?: string) {
+  return new Promise<string | null>((resolve) => {
+    let open = true;
+    const end = (id: string | null) => {
+      if (!open) return;
+      open = false;
+      game.sound.play(id === null ? 'ui-close' : 'ui-ok');
+      el.classList.remove('is-in');
+      desk.close(layer);
+      resolve(id);
+    };
+    const rows = options.map((o, i) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'ul-row',
+          style: `--i:${Math.min(i, 7)}`,
+          'aria-disabled': o.disabled ? 'true' : undefined,
+          onclick: () => {
+            if (!o.disabled) return end(o.id);
+            game.sound.play('ui-no');
+          },
+        },
+        h('span', { class: 'ul-row-label' }, o.label),
+        o.cost && h('span', { class: 'ul-row-cost' }, o.cost),
+        o.detail && h('span', { class: 'ul-row-detail' }, o.detail),
+      ),
+    );
+    const list = h('div', { class: 'ul-rows' }, ...rows);
+    const el = h(
+      'section',
+      { class: 'ul-choose', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+      h('div', { class: 'ul-choose-head' }, h('h2', { class: 'ul-h' }, title), button('Close', () => end(null), { icon: X, class: 'is-quiet' })),
+      note && h('p', { class: 'ul-note' }, note),
+      options.length ? list : h('p', { class: 'ul-note' }, 'Nothing here today.'),
+    );
+    const layer: Layer = {
+      el,
+      back: () => end(null),
+      first: () => rows.find((r) => r.getAttribute('aria-disabled') !== 'true') ?? rows[0] ?? el.querySelector('button'),
+      key(e) {
+        const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+        if (n && rows[+n[1] - 1]) {
+          if (!e.repeat) rows[+n[1] - 1].click();
+          return true;
+        }
+        if (e.code === 'KeyF' && !e.repeat && el.contains(document.activeElement)) {
+          (document.activeElement as HTMLElement).click();
+          return true;
+        }
+        return false;
+      },
+    };
+    host.append(h('div', { class: 'ul-veil' }, el));
+    game.sound.play('ui-open');
+    desk.open(layer);
+    void el.offsetWidth;
+    el.classList.add('is-in');
+  });
+}

@@ -130,8 +130,17 @@ export interface Entity {
   /** Middle of the interesting part, for lock-on, looking and the line. Default: half its height. */
   focus?(out: V3): V3;
 
+  /** For the talking portrait: metres from the middle of the face to the edge of the picture. Default from its size. */
+  face?: number;
+
   scan?(): ScanCard;
   interact?: Interact;
+  /** The id an area gave a prop, or a creature's own name. */
+  name?: string;
+  /** Hanging things: sever what holds it up. True if there was something to cut. */
+  cut?(game: Game, by: Entity | null): boolean;
+  /** Grazing: take one mouthful of it. Returns true while there was something left to take. */
+  bite?(game: Game): boolean;
   /** The look of it: hit flash, wet, burning, Lens mark. */
   skin?: Skin;
 
@@ -187,8 +196,20 @@ export interface Rig {
   /** White-hot hit flash, 0..1. */
   flash(v: number): void;
   dispose(): void;
+  /** Call once after making it: feet then plant on real ground and walls instead of a flat floor. */
+  world?(solids: Solids): void;
+  /** Assign to hear footfalls: which foot, where, and how hard (0..1). */
+  onStep?: ((foot: number, at: V3, force: number) => void) | null;
+  /** Feet, at the sole. */
+  feet?: T.Object3D[];
+  /** Where a rider stands (Heddle). Also findable by the name "back". */
+  rider?: T.Object3D;
+  /** Make string `i` ring visibly, and how many strings there are with where to find their middles (Heddle). */
+  pluck?(i: number, strength?: number): void;
+  strings?: T.Object3D[];
 }
-export type RigMaker = () => Promise<Rig>;
+/** The same seed always gives the same individual: size, tint, a torn ear. */
+export type RigMaker = (seed?: number) => Promise<Rig>;
 
 /* ---------- the hero ---------- */
 
@@ -221,15 +242,39 @@ export interface Player extends Entity {
   wallNormal: V3 | null;
   /** Wanted direction on the ground, length 0..1, world space. */
   wish: V3;
+  /** All in seconds: `t` since it began, `hitAt` when the blow first lands, `dur` the whole of it. */
   attack: { kind: AttackKind; t: number; dur: number; hitAt: number } | null;
   aiming: boolean;
   /** World point the camera is aiming at. */
   aim: V3;
   /** Lens up. */
   lens: boolean;
+  /** What `use` would act on this instant; the interface hangs its prompt there. */
+  using?: Entity | null;
+  /** What the line would take if fired this instant, for the reticle. */
+  reach?: { at: V3; target: Entity | null; kind: 'anchor' | 'pin' | 'creature' | 'thing' } | null;
+  /** While aiming: would a pin stick where `aim` is? */
+  sticks?: boolean;
   lock: Entity | null;
-  /** Live line, for drawing. */
-  line: { to: V3; taut: number; target: Entity | null } | null;
+  /**
+   * Live line. `player/line.ts` draws it from the hand to `to`. `mode`: 'fire' the end is still flying out, 'swing' hanging from it,
+   * 'zip' being pulled along it, 'yank' pulling something here, 'back' winding in.
+   */
+  line: { to: V3; taut: number; target: Entity | null; mode?: 'fire' | 'swing' | 'zip' | 'yank' | 'back' } | null;
+  /** While `move` is 'pole'. `stand` on top, `hang` by the hands, `climb` a steep one (facing it). */
+  pole?: { a: V3; b: V3; stance: 'stand' | 'hang' | 'climb'; /** Hanging: turn round the bar, radians, + = feet towards `yaw`. */ turn: number } | null;
+  /** While `move` is 'ledge': where the hands are, and 0..1 through pulling up (0 = hanging still). The hero faces the wall. */
+  ledge?: { lip: V3; climb: number } | null;
+  /** Metres the feet just jumped up a kerb, easing back to 0. Draw the model this much lower so stairs look smooth. */
+  stepped?: number;
+  /** Running flat out (dash held). */
+  sprint?: boolean;
+  /** 0..1 through mending, while standing still for it. */
+  mending?: number;
+  /** Seconds left during which nothing can hurt the hero. */
+  mercy?: number;
+  /** 0..1 how nearly free, while `seizedBy` is set. */
+  struggle?: number;
   carrying: Entity | null;
   crouch: boolean;
   /** 0 hidden .. 1 in plain sight. Creatures use this with distance. */
@@ -293,6 +338,8 @@ export interface Palette {
   ground: number;
   shadow: number;
   accent: number;
+  /** Thick coloured air at the bottom of things: below height `y`, reaching full strength `soften` metres further down. */
+  low?: { y: number; color: number; thickness: number; soften: number };
   /** Screen grade: 0 none .. 1 full. */
   grade?: number;
 }
@@ -317,6 +364,10 @@ export interface Area {
   /** Does the Toll cycle run here? Seconds of calm, or 0 for only when called. */
   calm: number;
   ambience: string;
+  /** Places the pause menu can take you to (the Sampler's stitches). `id` is a key of `spawns`. */
+  stations?: { id: string; label: string; detail?: string }[];
+  /** A composed view for the title screen; the camera drifts slowly around it. */
+  vista?: { pos: V3; look: V3 };
   update?(dt: number, game: Game): void;
   dispose?(): void;
 }
@@ -334,6 +385,14 @@ export interface Fx {
   decal(name: 'splat' | 'scorch' | 'puddle' | 'scuff', at: V3, normal: V3, size: number, color?: number): void;
   /** Slash arc drawn in the air. */
   arc(at: V3, dir: V3, up: V3, radius: number, color?: number): void;
+  /** A ribbon behind `object`, until `stop()`. */
+  trail(object: T.Object3D, color?: number, width?: number): { stop(): void };
+  /** A ring racing out over the ground (or the plane `up` stands on), with dust under it. */
+  shockwave(at: V3, radius: number, color?: number, up?: V3): void;
+  /** Thin lines thrown along `dir`: speed, wind, something passing. */
+  streaks(at: V3, dir: V3, count?: number, color?: number): void;
+  /** One breath of steam. Call it again and again for a leak. */
+  steam(at: V3, dir?: V3, size?: number): void;
   update(dt: number, game: Game): void;
 }
 
@@ -374,6 +433,16 @@ export interface Ui {
   hint(id: string, text: string, action?: string): void;
   /** True while a menu or conversation has the controls. */
   readonly busy: boolean;
+  /** Opens the tuning panel. */
+  bench?(): void;
+  /** Who the hero is talking to, for the camera to frame. */
+  readonly talking?: Entity | null;
+  /** How the current speaker should carry themselves: the line's `act`, and whether they are still talking. */
+  readonly act?: { who: string; act: string; typing: boolean } | null;
+  /** Called after the camera is placed each step; the title screen moves it here. */
+  view?(camera: T.PerspectiveCamera, dt: number): void;
+  /** Called after the frame is drawn, for the speaker's portrait. */
+  overlay?(renderer: T.WebGLRenderer): void;
   update(dt: number, game: Game): void;
   dispose(): void;
 }
@@ -448,7 +517,7 @@ export interface Save {
   lint: number;
   notions: Record<string, number>;
   /** Logbook: scan id -> card seen. */
-  log: Record<string, { title: string; sort: string; text: string; tone: string }>;
+  log: Record<string, { title: string; sort: string; text: string; tone: string; facts?: string[] }>;
   flags: Record<string, number>;
   commissions: Record<string, 'open' | 'done' | 'paid'>;
   settings: { sound: number; music: number; sensitivity: number; invertY: boolean; pixels: number };

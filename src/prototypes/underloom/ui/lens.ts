@@ -1,0 +1,235 @@
+/**
+ * The Lens. Raise it and the world goes quiet; whatever can be read is marked by its tone. Keep one thing in the
+ * middle and a buttonhole is sewn round it, a stitch at a time; when it closes you get its slip of paper.
+ */
+import * as T from 'three';
+import { h } from '../../../lib/dom';
+import type { Entity, Game, ScanCard } from '../game/types';
+import type { Loom } from '../game/game';
+import { focusOf } from '../game/registry';
+import { tones, type Glass } from './glass';
+import { ink } from './pix';
+
+const RANGE = 26;
+interface Found {
+  e: Entity;
+  card: ScanCard;
+  /** Not behind a wall, as of the last look. */
+  clear: boolean;
+  look: number;
+  /** 0..1 how much of its buttonhole is sewn. */
+  sewn: number;
+  near: number;
+}
+
+export function makeLens(glass: Glass, layer: HTMLElement) {
+  const frame = h('canvas', { class: 'ul-lens', 'aria-hidden': 'true' });
+  const sort = h('p', { class: 'ul-slip-sort' }),
+    title = h('h2', { class: 'ul-slip-title' }),
+    text = h('p', { class: 'ul-slip-text' }),
+    facts = h('ul', { class: 'ul-slip-facts' }),
+    foot = h('p', { class: 'ul-slip-foot' });
+  const slip = h(
+    'section',
+    { class: 'ul-slip', role: 'status', 'aria-live': 'polite' },
+    h('span', { class: 'ul-slip-pin', 'aria-hidden': 'true' }),
+    h('div', { class: 'ul-slip-scroll' }, sort, title, text, facts, foot),
+  );
+  const empty = h('p', { class: 'ul-lens-empty' });
+  layer.append(frame, empty, slip);
+
+  let found = new Map<Entity, Found>(),
+    up = false,
+    painted = '',
+    centre: Found | null = null,
+    shown: Found | null = null,
+    linger = 0,
+    refresh = 0,
+    alone = 0,
+    lift = 0;
+  const eye = new T.Vector3(),
+    at = new T.Vector3();
+
+  function read(game: Game, f: Found) {
+    const card = f.e.scan?.() ?? f.card;
+    f.card = card;
+    f.sewn = 1;
+    const first = !game.save.log[card.id];
+    if (first) {
+      game.save.log[card.id] = { title: card.title, sort: card.sort, text: card.text, tone: card.tone, facts: card.facts };
+      (game as Loom).persist?.();
+    }
+    game.bus.emit('scan', { card, first, target: f.e });
+    game.sound.play('scan');
+    show(game, f, first);
+  }
+  function setFacts(list: string[] | undefined) {
+    const want = (list ?? []).join('\n');
+    if (facts.dataset.v === want) return;
+    facts.dataset.v = want;
+    facts.replaceChildren(
+      ...(list ?? []).map((f) => {
+        const i = f.indexOf(':');
+        return i > 0 && i < 24 ? h('li', {}, h('b', {}, f.slice(0, i)), ' ' + f.slice(i + 1).trim()) : h('li', {}, f);
+      }),
+    );
+  }
+  function show(game: Game, f: Found, first: boolean) {
+    const c = f.card;
+    shown = f;
+    slip.dataset.tone = c.tone;
+    sort.textContent = c.sort.toLowerCase();
+    title.textContent = c.title;
+    text.textContent = c.text;
+    delete facts.dataset.v;
+    setFacts(c.facts);
+    const n = Object.keys(game.save.log).length;
+    foot.textContent = first ? `Copied into the logbook, ${n === 1 ? 'the first slip' : `slip ${n}`}.` : 'Already in the logbook.';
+    slip.classList.remove('is-in');
+    void slip.offsetWidth; // restart the slide for a new slip
+    slip.classList.add('is-in');
+    slip.querySelector('.ul-slip-scroll')!.scrollTop = 0;
+    // long enough to finish the sentence after the lens comes down
+    linger = 2.5 + Math.min(9, c.text.length * 0.032);
+    refresh = 0;
+  }
+  function hide() {
+    shown = null;
+    slip.classList.remove('is-in');
+  }
+
+  return {
+    get up() {
+      return up;
+    },
+    /** Entity ids whose cards have been read since the lens was last raised. */
+    update(dt: number, game: Game, canSee: boolean) {
+      const p = game.player,
+        want = p.lens && canSee;
+      if (want !== up) {
+        up = want;
+        layer.classList.toggle('is-lens', up);
+        game.sound.play(up ? 'lens-up' : 'lens-down');
+        if (!up) {
+          for (const f of found.values()) f.e.skin?.uniforms.uMark.value.set(0, 0, 0, 0);
+          centre = null;
+          empty.textContent = '';
+        } else {
+          found = new Map();
+          alone = 0;
+        }
+      }
+      lift = Math.max(0, Math.min(1, lift + (up ? dt : -dt) * 7));
+      if (shown) {
+        // keep the facts true while you read them
+        if ((refresh -= dt) < 0) {
+          refresh = 0.3;
+          if (shown.e.gone) setFacts(shown.card.facts);
+          else setFacts(shown.e.scan?.().facts);
+        }
+        if (!(up && centre === shown) && (linger -= dt) < 0) hide();
+      }
+      if (!up) return;
+
+      const eyes = p.notions.get('button-eye') ?? 0,
+        range = RANGE * (1 + 0.35 * eyes),
+        cam = game.camera;
+      eye.copy(cam.position);
+      // who's about
+      for (const e of game.things.all) {
+        if (!e.scan || e.gone || e === p || found.has(e)) continue;
+        if (e.pos.distanceToSquared(p.pos) < range * range)
+          found.set(e, { e, card: e.scan(), clear: false, look: Math.random() * 0.15, sewn: 0, near: 0 });
+      }
+      let best: Found | null = null,
+        least = Infinity,
+        any = false;
+      for (const [e, f] of found) {
+        const d = e.pos.distanceTo(p.pos);
+        if (e.gone || d > range * 1.1) {
+          e.skin?.uniforms.uMark.value.set(0, 0, 0, 0);
+          found.delete(e);
+          if (centre === f) centre = null;
+          continue;
+        }
+        if ((f.look -= dt) < 0) {
+          f.look = 0.2;
+          focusOf(e, at);
+          f.clear = game.solids.sight(eye, at) || game.solids.sight(eye, at.setY(e.pos.y + e.height * 0.95));
+        }
+        f.near += ((f.clear ? 1 : 0) - f.near) * Math.min(1, dt * 10);
+        const read = !!game.save.log[f.card.id],
+          tone = tones[f.card.tone];
+        const mark = e.skin?.uniforms.uMark.value;
+        if (mark) {
+          const k = tone.hex,
+            s = f.near * lift * (read ? 0.28 : 0.55 + 0.12 * Math.sin(game.time * 4 + e.id));
+          // the shader works in linear light
+          mark.set(((k >> 16) / 255) ** 2.2, (((k >> 8) & 255) / 255) ** 2.2, ((k & 255) / 255) ** 2.2, s);
+        }
+        const s = glass.focus(e, cam);
+        if (!s.seen || !f.clear) continue;
+        any = true;
+        const off = Math.hypot(s.x - glass.w / 2, s.y - glass.h * middle(glass)) / Math.min(glass.w, glass.h),
+          half = (Math.max(e.radius * 2, e.height) * s.size * 0.35) / Math.min(glass.w, glass.h);
+        const miss = Math.max(0, off - Math.min(0.12, half));
+        if (miss > 0.13) continue;
+        const score = miss + d * 0.002 + (read ? 0.05 : 0) - (f === centre ? 0.035 : 0);
+        if (score < least) {
+          least = score;
+          best = f;
+        }
+      }
+      alone = any ? 0 : alone + dt;
+      const say = alone > 0.7 ? 'Nothing here wants reading.' : '';
+      if (empty.textContent !== say) empty.textContent = say;
+
+      if (best !== centre) {
+        centre = best;
+        if (centre && centre !== shown && centre.sewn >= 1) show(game, centre, false);
+      }
+      if (centre && centre.sewn < 1) {
+        const secs = (centre.e.tags.has('creature') || centre.e.tags.has('npc') ? 1.8 : 0.8) / (1 + 0.4 * eyes);
+        const was = centre.sewn;
+        centre.sewn = Math.min(1, was + dt / secs);
+        if (Math.floor(was * 8) !== Math.floor(centre.sewn * 8)) game.sound.play('ui-move', null, { gain: 0.35, pitch: 1 + centre.sewn * 0.6 });
+        if (centre.sewn >= 1) read(game, centre);
+      }
+    },
+    draw(game: Game) {
+      if (!up && lift <= 0) return;
+      const key = `${glass.w}x${glass.h}`;
+      if (key !== painted) {
+        painted = key;
+        glass.drawFrame(frame, glass.w, glass.h);
+        frame.style.width = glass.w * glass.px + 'px';
+        frame.style.height = glass.h * glass.px + 'px';
+      }
+      if (!up) return;
+      const cam = game.camera;
+      for (const f of found.values()) {
+        if (f.near < 0.05) continue;
+        const s = glass.focus(f.e, cam);
+        if (!s.seen) continue;
+        const rh = Math.max(5, Math.min(glass.h * 0.3, f.e.height * 0.56 * s.size)),
+          read = !!game.save.log[f.card.id],
+          tone = tones[f.card.tone];
+        const x = s.x,
+          y = s.y;
+        if (f === centre) {
+          const rw = Math.max(6, Math.min(glass.w * 0.25, Math.max(f.e.radius, 0.2) * 1.25 * s.size));
+          glass.corners(x, y, rw, rh, tone.color, 1);
+          if (f.sewn < 1) glass.buttonhole(x, y, 10, f.sewn, ink.bone);
+          else glass.mark(f.card.tone, x, y - rh - 9, true, 1);
+        } else glass.mark(f.card.tone, x, y - rh - 7, read, f.near * (1 - Math.min(0.5, s.depth / 60)));
+      }
+    },
+    /** The logbook changed under us (start over). */
+    reset() {
+      found.clear();
+      hide();
+    },
+  };
+}
+/** Where the lens's middle sits, as a share of the height: a little high on a tall phone, clear of the thumbs. */
+const middle = (g: Glass) => (g.w > g.h ? 0.5 : 0.44);
