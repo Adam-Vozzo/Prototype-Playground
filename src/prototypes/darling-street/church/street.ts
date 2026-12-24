@@ -136,17 +136,17 @@ function* furniture(b: Brush) {
   for (const x of [404.5, 451, 470.6, 520, 545, 604.8]) { const [px, pz] = north(x, 0.45); const m = on(px, pz), y = postSign(m, px, pz, 2.35), f = new Frame(px, y, pz, Math.sin(-LIE), Math.cos(LIE)); m.box(f, -0.13, 1.85, -0.015, 0.13, 2.3, 0.015, '#eceae0'); m.box(f, -0.09, 2.1, -0.02, 0.09, 2.24, 0.02, '#5d9a6a'); }
   for (const x of [437, 470.4, 525.4, 575]) { const [px, pz] = south(x, 0.45); const m = on(px, pz), y = postSign(m, px, pz, 2.35), f = new Frame(px, y, pz, Math.sin(-LIE), Math.cos(LIE)); m.box(f, -0.13, 1.85, -0.015, 0.13, 2.3, 0.015, '#eceae0'); m.box(f, -0.09, 2.1, -0.02, 0.09, 2.24, 0.02, '#b8544a'); }
   yield;
-  { // The street library: a little red house hung on 108's pickets, its door over the footpath
-    const x = 472.6, z = -52.5 - 0.1845 * (x - 387.2) + 0.03, y = ground(x, z), f = new Frame(x, y, z, -Math.cos(LIE), -Math.sin(LIE)), m = on(x, z), RED = '#a8483f', DARK = '#6a3a36';
+  { // The street library: a little blue box standing against 108's pickets, with an orange-red door and a lean-to roof
+    const x = 472.6, z = -52.5 - 0.1845 * (x - 387.2) + 0.03, y = ground(x, z), f = new Frame(x, y, z, -Math.cos(LIE), -Math.sin(LIE)), m = on(x, z), BLUE = '#5a86ad', RED = '#d4603f', DARK = '#6b7d8c';
     for (const u of [-0.24, 0.24]) m.box(f, u - 0.03, 0.42, 0.012, u + 0.03, 1.1, 0.06, '#f3f0e6', M.PLAIN);
-    m.box(f, -0.32, 0.86, 0.06, 0.32, 1.42, 0.36, RED, M.BOARD); m.box(f, -0.36, 0.82, 0.06, 0.36, 0.86, 0.4, DARK, M.PLAIN);
-    m.box(f, -0.25, 0.92, 0.36, 0.25, 1.36, 0.375, '#f1ebdd', M.PLAIN, 'b'); m.box(f, -0.2, 0.97, 0.375, 0.2, 1.31, 0.39, '#6b5148', M.PLAIN, 'b');
+    m.box(f, -0.32, 0.86, 0.06, 0.32, 1.42, 0.36, BLUE, M.BOARD); m.box(f, -0.36, 0.82, 0.06, 0.36, 0.86, 0.4, DARK, M.PLAIN);
+    m.box(f, -0.25, 0.92, 0.36, 0.25, 1.36, 0.375, RED, M.PLAIN, 'b'); m.box(f, -0.2, 0.97, 0.375, 0.2, 1.31, 0.39, '#6b5148', M.PLAIN, 'b');
     ['#d9b45c', '#5f8a8f', '#c8685a', '#e9dfc6', '#7a8f5c', '#4f6b8f', '#d99a6a'].forEach((c, k) => m.box(f, -0.185 + k * 0.053, 0.97, 0.39, -0.14 + k * 0.053, 1.19 + (k % 3) * 0.035, 0.403, c, M.PLAIN, 'b'));
     m.box(f, 0.215, 1.1, 0.375, 0.235, 1.18, 0.405, DARK, M.PLAIN);
-    // its roof falls both ways, a gable to the street
-    for (const e of [-1, 1]) { const v = [f.at(0, 1.66, 0.46), f.at(0, 1.66, 0), f.at(e * 0.42, 1.38, 0), f.at(e * 0.42, 1.38, 0.46)]; m.poly(e > 0 ? v.reverse() : v, DARK, M.SLATE); m.poly(e > 0 ? [...v].reverse().map(([a, h, c]) => [a, h - 0.025, c] as [number, number, number]) : [...v].reverse().map(([a, h, c]) => [a, h - 0.025, c] as [number, number, number]), DARK, M.PLAIN); }
-    m.poly([f.at(-0.32, 1.42, 0.355), f.at(0.32, 1.42, 0.355), f.at(0, 1.63, 0.355)], RED, M.PLAIN);
-    signs.add(f, 0, 1.4, 0.37, 0.34, 0.1, 'BOOKS', RED, '#f1ebdd', true);
+    // its roof falls to the street
+    m.poly([f.at(-0.4, 1.46, 0.47), f.at(0.4, 1.46, 0.47), f.at(0.4, 1.66, 0), f.at(-0.4, 1.66, 0)], DARK, M.IRON); m.poly([f.at(-0.4, 1.63, 0), f.at(0.4, 1.63, 0), f.at(0.4, 1.43, 0.47), f.at(-0.4, 1.43, 0.47)], DARK, M.PLAIN); m.box(f, -0.4, 1.42, 0.455, 0.4, 1.47, 0.475, RED, M.PLAIN);
+    m.box(f, -0.32, 1.42, 0.06, 0.32, 1.5, 0.3, BLUE, M.BOARD, 'b');
+    signs.add(f, 0, 0.865, 0.375, 0.34, 0.05, 'BOOKS', BLUE, '#f1ebdd', true);
   }
   // Rushes in the garden, leaning through the pickets either side of it
   for (const [x, back] of [[469.8, 0.5], [471.3, 0.45], [474.2, 0.5], [475.8, 0.45]] as P2[]) { const pz = -52.5 - 0.1845 * (x - 387.2) + back; leaves.clump([x, ground(x, pz) + 0.5, pz], [0.5, 0.6, 0.3], 18, 0.36, ['#8ea05e', '#a5b06c', '#7b8f55'].map(hex), rand, 0.4); }

@@ -2,22 +2,24 @@ import { arched, bays } from '../kit';
 import { ground, lay } from '../land';
 import { Frame, hex, type V3 } from '../mesher';
 import { front, mark, plan, shop, type Front, type Shop } from '../parade';
-import { bench, pot } from '../props';
+import { bench, cafeTable, pot } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
 import { doorstep, long, mass, NORTHWARD, wall } from './bits';
 
-/** Balmain Village Arcade, 269 to 271, across the road from the supermarket: two long sheds of little shops, and a tiled way between them under a barrel of tinted glass. */
+/** Balmain Village Arcade, 269 to 271, across the road from the supermarket: two long sheds of little shops, and a tiled way between them under a barrel of smoky glass. */
 const A: P2 = [-424.1, -104.3], Z: P2 = [-409.2, -100.9], L = long(A, Z), U: P2 = [(Z[0] - A[0]) / L, (Z[1] - A[1]) / L];
 /** A spot `s` metres along the front from its left end, `t` metres back. */
 const P = (s: number, t: number): P2 => [A[0] + U[0] * s + NORTHWARD[0] * t, A[1] + U[1] * s + NORTHWARD[1] * t];
 /** The way through, from `W` to `E` along the front; the sheds reach back to `BACK`; `OUT` is how far the glass comes out over the footpath. */
 const W = 6.5, E = 9.5, BACK = 39.4, OUT = 2.15, D = 2.1;
-const CREAM = '#efe9db', IRON = '#5b6b72', MAROON = '#8a4a4c', CLAY = '#b9705a', TILE = '#e7dcc4';
+const CREAM = '#efe9db', IRON = '#5d564f', MAROON = '#8a4a4c', CLAY = '#b9705a', TILE = '#e7dcc4';
 
+const PLUM = '#6a2f42', TEAL = '#2f6270', TIMBER = '#8a5a38';
 const SHOPS: Shop[] = [
-  { at: '271 Darling Street', p: [P(0, 0), P(W, 0), P(W, BACK), P(0, BACK)], h: 4.4, wc: CREAM, trim: '#d5cbb8', rc: '#d3d2cb', rk: 'iron', fronts: [{ from: 0.05, to: 0.47, c: '#5a4a40', door: 0.8, form: 'recess', fit: 'hair', lead: '#a9765a' }, { from: 0.53, to: 0.95, c: '#4c6076', door: 0.2, stall: '#5f7a94', fit: 'clothes' }], awn: { d: D, y: 2.95, c: MAROON, edge: '#7b4143', kind: 'bull', drop: 0.75, deep: 0.36 } },
-  { at: '269 Darling Street', p: [P(E, 0), P(L, 0), P(L, BACK - 2), P(E, BACK - 2)], h: 4.4, wc: CREAM, trim: '#d5cbb8', rc: '#c6c7c2', rk: 'iron', fronts: [{ from: 0.05, to: 0.95, c: '#6b4a38', kind: 'fold', fit: 'bread', goods: ['stools', 'board'] }], awn: { d: D, y: 2.95, c: '#cfc9ba', edge: '#7b5b45', kind: 'lean', drop: 0.5, deep: 0.4, text: 'Taste Baguette', fg: '#f3e6c8' } },
+  // A takeaway behind its glass counter, then a sandwich bar in timber that runs on to the way in.
+  { at: '271 Darling Street', p: [P(0, 0), P(W, 0), P(W, BACK), P(0, BACK)], h: 4.4, wc: CREAM, trim: '#d5cbb8', rc: '#d3d2cb', rk: 'iron', fronts: [{ from: 0.03, to: 0.52, c: '#3b3d42', door: 0.95, form: 'counter', fit: 'fish', tiles: ['#dfe3e0'] }, { from: 0.56, to: 0.97, c: TIMBER, kind: 'fold', fit: 'bread', goods: ['board'] }], awn: { d: D, y: 2.95, c: '#d5d3ca', edge: '#efece3', kind: 'lean', drop: 0.4, deep: 0.3 } },
+  { at: '269 Darling Street', p: [P(E, 0), P(L, 0), P(L, BACK - 2), P(E, BACK - 2)], h: 4.4, wc: CREAM, trim: '#d5cbb8', rc: '#c6c7c2', rk: 'iron', fronts: [{ from: 0.04, to: 0.72, c: TIMBER, door: -1, top: 2.32, fit: 'bread', form: 'counter', tiles: ['#c79a63'], goods: ['board'] }, { from: 0.76, to: 0.97, c: '#e9e6dc', door: 0.5, top: 2.32 }], awn: { d: D, y: 2.95, c: '#d5d3ca', edge: '#efece3', kind: 'lean', drop: 0.4, deep: 0.3 } },
 ];
 
 type Bay = Omit<Front, 'from' | 'to'> & { name?: string; sign?: string };
@@ -60,20 +62,37 @@ function* arcade(b: Brush) {
     for (let j = 0; j + 1 < STEPS.length; j++) o.rod(arc(t, STEPS[j]), arc(t, STEPS[j + 1]), stout, stout, IRON, 4);
     if (i === k) break;
     for (const a of [45, 90, 135]) o.rod(arc(t, a), arc(u, a), 0.028, 0.028, IRON, 3);
-    for (const j of u < 0.4 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 6, 7]) o.poly([arc(t, STEPS[j], R - 0.03), arc(u, STEPS[j], R - 0.03), arc(u, STEPS[j + 1], R - 0.03), arc(t, STEPS[j + 1], R - 0.03)], j % 2 ? '#8fa6b0' : '#7f97a3', M.PLAIN);
+    for (const j of u < 0.4 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 6, 7]) o.poly([arc(t, STEPS[j], R - 0.03), arc(u, STEPS[j], R - 0.03), arc(u, STEPS[j + 1], R - 0.03), arc(t, STEPS[j + 1], R - 0.03)], j % 2 ? '#867c72' : '#776d64', M.PLAIN);
     if (i % 6 === 5) yield;
   }
   for (const s of [W, E]) m.box(wall(P(s, -OUT), P(s, 0), y0), 0, SPRING - 0.16, -0.07, OUT, SPRING + 0.02, 0.07, IRON, M.PLAIN);
   yield;
 
-  // The mouth: cream piers, an arch over them with its spokes, and the name across the street end of the glass.
-  const cream = '#f3eee2', ring = (r: number, h: number, a: number): P2 => [mid - Math.cos((a * Math.PI) / 180) * r, SPRING + Math.sin((a * Math.PI) / 180) * h];
+  // The mouth: cream piers, and the street end of the barrel closed with a fan of smoky glass over a dark beam.
+  const cream = '#f3eee2', BRONZE = '#8b7a58', lip = Frame.wall(...P(W, -OUT), ...P(E, -OUT), y0), fan = (a: number, r: number): P2 => [R - Math.cos((a * Math.PI) / 180) * r, SPRING + Math.sin((a * Math.PI) / 180) * HIGH * (r / R)];
   for (const s of [W, E]) m.box(f, s - 0.24, -0.5, -0.1, s + 0.24, SPRING + 0.1, 0.16, cream, M.RENDER, 'd');
-  for (let j = 0; j + 1 < STEPS.length; j++) m.poly([ring(R - 0.06, HIGH - 0.06, STEPS[j]), ring(R - 0.06, HIGH - 0.06, STEPS[j + 1]), ring(R + 0.2, HIGH + 0.22, STEPS[j + 1]), ring(R + 0.2, HIGH + 0.22, STEPS[j])].map(([x, y]) => f.at(x, y, 0.12)), cream, M.PLAIN);
-  for (const a of [35, 63, 90, 117, 145]) m.rod(f.at(mid, SPRING, 0.06), f.at(...ring(R, HIGH, a), 0.06), 0.03, 0.025, cream, 4);
-  const lip = Frame.wall(...P(W, -OUT), ...P(E, -OUT), y0);
-  m.box(lip, -0.06, SPRING - 0.6, -0.08, E - W + 0.06, SPRING + 0.02, 0.05, MAROON, M.PLAIN); b.signs.add(lip, R, SPRING - 0.54, 0.07, E - W - 0.1, 0.48, 'BALMAIN VILLAGE ARCADE', MAROON, '#f3e6c8');
-  m.box(f, W + 0.24, SPRING - 0.86, -0.06, E - 0.24, SPRING - 0.02, 0.06, cream, M.PLAIN); b.signs.add(f, mid, SPRING - 0.78, 0.08, 2.3, 0.3, 'Douglass Hanly Moir', '#f1efe8', '#476b8f'); b.signs.add(f, mid, SPRING - 0.42, 0.08, 2.3, 0.3, 'Balmain Alterations', '#5f86ad', '#f4f1e6');
+  for (let j = 0; j + 1 < STEPS.length; j++) {
+    const [p, q] = [STEPS[j], STEPS[j + 1]];
+    m.poly([lip.at(...fan(p, 0.02), 0.02), lip.at(...fan(q, 0.02), 0.02), lip.at(...fan(q, R), 0.02), lip.at(...fan(p, R), 0.02)].reverse(), j % 2 ? '#6f665d' : '#7d7368', M.PLAIN); m.poly([lip.at(...fan(p, 0.02), -0.02), lip.at(...fan(q, 0.02), -0.02), lip.at(...fan(q, R), -0.02), lip.at(...fan(p, R), -0.02)], '#a29684', M.PLAIN);
+    m.rod(lip.at(...fan(p, R + 0.02), 0.03), lip.at(...fan(q, R + 0.02), 0.03), 0.055, 0.055, BRONZE, 5);
+    if (j && j % 2 === 0) m.rod(lip.at(R, SPRING, 0.04), lip.at(...fan(p, R), 0.04), 0.028, 0.028, BRONZE, 4);
+  }
+  m.box(lip, -0.08, SPRING - 0.3, -0.08, E - W + 0.08, SPRING + 0.03, 0.06, '#4b443f', M.PLAIN);
+  // Its name on the wall over the way in, where you read it from the crossing.
+  m.box(f, W + 0.24, SPRING - 0.86, -0.06, E - 0.24, SPRING - 0.02, 0.06, cream, M.PLAIN); b.signs.add(f, mid, SPRING - 0.7, 0.08, 2.4, 0.5, 'BALMAIN VILLAGE ARCADE', MAROON, '#f3e6c8');
+  yield;
+  // Boards stood along the edge of the awning, each its own size, and one hung under it.
+  const board = (x0: number, x1: number, y1: number, lines: string[], bg: string, fg: string, o = 0.08) => { m.box(f, x0, 2.93, D - 0.02, x1, y1, D + o - 0.015, bg, M.PLAIN); const h = (y1 - 2.93) / lines.length; lines.forEach((t, i) => b.signs.add(f, (x0 + x1) / 2, y1 - h * (i + 1) + 0.03, D + o, x1 - x0 - 0.12, h - 0.06, t, bg, fg)); };
+  board(0.04, 1.75, 3.72, ['BALMAIN', 'ALTERATIONS'], '#3f628f', '#f0d257'); board(1.82, 3.7, 3.6, ['Douglass Hanly Moir'], '#f3f1ea', '#476b8f'); board(3.77, 5.1, 3.78, ['NEW STAR', 'TAKE AWAY'], '#f1efe6', '#3b3d42'); board(5.17, 6.42, 3.62, ['Shops 1–10'], '#33302f', '#d9c79a');
+  board(6.5, 8.15, 3.7, ['taste', 'baguette'], TEAL, '#eef3ee', 0.14); b.signs.add(f, 3.5, 2.5, 1.06, 1.5, 0.3, 'taste baguette', '#e9e6dc', '#33363c'); m.box(f, 2.73, 2.49, 1, 4.27, 2.81, 1.045, '#e9e6dc', M.PLAIN); for (const x of [2.85, 4.15]) m.rod(f.at(x, 2.8, 1.02), f.at(x, 3.02, 1.02), 0.015, 0.015, IRON, 3);
+  // Corrugated iron along the parapet, and the dentist's sign on it.
+  for (const [x0, x1] of [[0, W - 0.1], [E + 0.1, L]]) { m.box(f, x0, 3.7, 0.02, x1, 4.75, 0.09, '#e3e0d6', M.IRON, 'bd'); m.box(f, x0 - 0.02, 4.75, -0.12, x1 + 0.02, 4.84, 0.14, '#6b6f70', M.PLAIN); }
+  m.box(f, 1.9, 4.05, 0.09, 3.5, 4.95, 0.14, '#3a5f9a', M.PLAIN); b.signs.add(f, 2.7, 4.5, 0.155, 1.5, 0.36, 'DENTIST', '#3a5f9a', '#f4f1e6'); b.signs.add(f, 2.7, 4.12, 0.155, 1.5, 0.32, 'IN ARCADE', '#3a5f9a', '#f4f1e6');
+  // The bakery's plum band under the awning.
+  m.box(f, E + 0.15, 2.48, 0, L - 0.05, 2.93, 0.2, PLUM, M.PLAIN, 'b'); b.signs.add(f, E + 2.1, 2.52, 0.215, 2.6, 0.38, 'Bakers Delight', PLUM, '#f0d9a8');
+  yield;
+  // Tables on the footpath by the sandwich bar.
+  for (const [s, a] of [[4.3, 0.5], [5.75, 1.1]]) { const [x, , z] = f.at(s, 0, 1.3); cafeTable(b.chunks.at(x, z), x, z, { top: '#a5673f', chairs: [a, a + 3.1], tone: '#a5744a' }); b.discs.push([x, z, 0.55]); }
   yield;
 
   // Globes on rods down the middle, a bench, pots by the piers, and a big planter where you turn back.
@@ -99,6 +118,6 @@ function* arcade(b: Brush) {
 
 export const ARCADE: Part = {
   patches: [{ k: 'pave', p: [P(W, -0.4), P(E, -0.4), P(E, BACK), P(W, BACK)] }],
-  marks: SHOPS.map(mark), plans: [...SHOPS.map(plan), { p: [P(W, -OUT), P(E, -OUT), P(E, BACK), P(W, BACK)], c: '#7f97a3' }],
+  marks: SHOPS.map(mark), plans: [...SHOPS.map(plan), { p: [P(W, -OUT), P(E, -OUT), P(E, BACK), P(W, BACK)], c: '#7d7368' }],
   *build(b) { yield* arcade(b); },
 };

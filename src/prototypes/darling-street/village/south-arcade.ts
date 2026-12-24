@@ -2,7 +2,7 @@ import { arched, balcony, bays, hipOver, plate, prism, railing, sash, voussoirs 
 import { ground } from '../land';
 import { Frame, mixHex, type Mesher, type V3 } from '../mesher';
 import { balustrade, cover, front, panes, urn, type Fit } from '../parade';
-import { cafeTable, pot, spill } from '../props';
+import { bench, cafeTable, pot, spill } from '../props';
 import type { Brush, Deck, P2, Part } from '../section';
 import { way } from './north-kit';
 import { M } from '../shaders';
@@ -121,9 +121,16 @@ function* atrium(b: Brush) {
   yield;
   // Shops on the ground floor either side of the way in, a gallery at the west end.
   m.box(f, 0, -0.6, 0, W, 3.7, 0.03, '#c9cbc6', M.RENDER, 'bd');
-  for (const [p, q, c, door, fit] of [[0.02, 0.2, '#2f3238', 0.9, 'clothes'], [0.22, 0.4, '#3a4048', 0.1, 'glasses'], [0.62, 0.78, '#2f3238', 0.9, 'homewares']] as [number, number, string, number, Fit][]) front(m, f, p * W, q * W, { c, door, fit, stall: '#59636d' });
-  front(m, f, 0.8 * W, 0.93 * W, { c: '#a9473f', door: -1, fit: 'homewares', stall: '#a9473f' }); bays(m, f, 0.93 * W, W - 0.05, 0, 'd', { trim: '#a9473f', door: '#c04a42' });
-  arched(m, f, mid + 0.2, 0.02, 2.3, 3.1, 0.05, '#eceade', { edge: 0.14, bars: 4, kind: M.SHOP }); b.signs.add(f, mid + 0.2, 3.2, 0.12, 3.8, 0.34, 'THE ATRIUM  Business Centre', '#4f5b69', '#f1ede2');
+  for (const [p, q, c, door, fit] of [[0.02, 0.2, '#2f3238', 0.9, 'clothes'], [0.22, 0.4, '#3a4048', 0.1, 'glasses'], ] as [number, number, string, number, Fit][]) front(m, f, p * W, q * W, { c, door, fit, stall: '#59636d' });
+  // The gallery: three black windows over a tiled sill and a bench, a smile in two of them, and a red door.
+  front(m, f, 0.62 * W, 0.92 * W, { c: '#26282d', door: -1, fit: 'cards', tiles: ['#3a3d43', '#2b2d32'] }); bays(m, f, 0.935 * W, W - 0.05, 0, 'd', { trim: '#a9473f', door: '#c04a42' });
+  for (const [t, c, ink] of [[0.685, '#ee8a3c', '#4a2f2a'], [0.86, '#d8578f', '#f8e4ec']] as const) {
+    const x = t * W, y = 1.62, z = 0.15, r = 0.42; m.box(f, x - 0.62, 0.98, 0.1, x + 0.62, 2.28, z, c, M.PLAIN); for (const e of [-0.17, 0.17]) m.blob(f.at(x + e, y + 0.13, z + 0.01), [0.05, 0.08, 0.02], ink, 1, 0, 6);
+    for (let i = 0; i < 8; i++) { const a = Math.PI * (1.14 + i * 0.09), n = Math.PI * (1.14 + (i + 1) * 0.09); m.rod(f.at(x + Math.cos(a) * r, y + 0.08 + Math.sin(a) * r * 0.8, z + 0.01), f.at(x + Math.cos(n) * r, y + 0.08 + Math.sin(n) * r * 0.8, z + 0.01), 0.028, 0.028, ink, 4); }
+  }
+  { const p = f.at(0.77 * W, 0, 0.5); bench(m, p[0], p[2], Math.atan2(f.ux, -f.uz), 2.2, '#33363c', '#33363c', false); }
+  arched(m, f, mid + 0.2, 0.02, 2.3, 2.78, 0.05, '#eceade', { edge: 0.14, bars: 4, kind: M.SHOP, door: '#4a4e55' }); m.box(f, mid - 1.85, 2.84, 0.02, mid + 2.25, 3.42, 0.1, '#efe9d6', M.PLAIN); b.signs.add(f, mid + 0.2, 3.1, 0.115, 3.9, 0.3, 'THE ATRIUM BUSINESS CENTRE', '#efe9d6', '#3f4a58'); b.signs.add(f, mid + 0.2, 2.86, 0.115, 3, 0.24, '340 Darling Street Balmain', '#efe9d6', '#3f4a58');
+  for (const s of [-1, 1]) { const x = mid + 0.2 + s * 1.5; m.rod(f.at(x, 2.02, 0.03), f.at(x, 2.02, 0.28), 0.025, 0.025, '#33363c', 4); m.blob(f.at(x, 2.18, 0.28), [0.15, 0.17, 0.15], '#8fc0a0', 1, 0, 8); }
   bays(m, f, 0.4, W - 0.4, 4.15, 'ffwffwff', { trim: '#eceade', door: '#4f5b69', dark: '#4f5b69', up: true });
   yield;
   // The verandah
@@ -143,19 +150,29 @@ function* atrium(b: Brush) {
   for (const x of [-1.5, 0, 1.5]) m.box(f, mid + x - 0.06, base, 3.56, mid + x + 0.06, base + 2.02 * Math.sqrt(1 - (x / 2.73) ** 2), 3.66, TIMBER, M.PLAIN, 'bd');
   m.box(f, mid - H, base - 0.24, 3.3, mid + H, base + 0.04, 3.76, TIMBER, M.PLAIN);
   yield;
-  // Ferns hung along the balcony, and the gallery's flags.
+  // Ferns hung along the balcony, and the gallery's sign on its bracket.
   for (const x of [2.2, 5.1, 13.6, 16.4, 18.6]) { const p = f.at(x, 0, 3.15), y = f.oy + 6.35 - ground(p[0], p[2]); m.rod(f.at(x, 6.5, 3.15), f.at(x, 7.4, 3.15), 0.012, 0.012, '#6b6f70', 3); spill(b, p[0], p[2], y, [0.42, 0.42, 0.36], LEAF, 14, 0.28); }
-  ['#d8554a', '#e8b84a', '#4f8fb0', '#d47aa0', '#6fa06a', '#e08a4a'].forEach((c, i) => { const x = 16.5 + i * 0.6; m.box(f, x, 2.35, 3.0, x + 0.42, 3.4, 3.03, c, M.PLAIN); });
-  b.signs.add(e.g, W * 0.9, 3.58, 0.05, 1.9, 0.38, 'PUNCH', '#f1ede2', '#b0443c');
+  { // read from both ways along the footpath
+    const x = W - 0.75, y = 2.72; m.rod(f.at(x, 3.42, 0.9), f.at(x, 3.42, 2.9), 0.025, 0.025, '#33363c', 5); for (const z of [1.1, 2.7]) m.rod(f.at(x, 3.42, z), f.at(x, y + 0.44, z), 0.014, 0.014, '#33363c', 3);
+    for (const s of [1, -1]) { const p = f.at(x + s * 0.03, 0, s > 0 ? 2.8 : 1), q = f.at(x + s * 0.03, 0, s > 0 ? 1 : 2.8), g = Frame.wall(p[0], p[2], q[0], q[2], f.oy); m.box(g, 0, y, -0.03, 1.8, y + 0.46, 0, '#f4f1e8', M.PLAIN); m.box(g, s > 0 ? 0 : 1.48, y, 0, s > 0 ? 0.32 : 1.8, y + 0.46, 0.012, '#d8578f', M.PLAIN, 'b'); b.signs.add(g, s > 0 ? 1.06 : 0.74, y + 0.04, 0.015, 1.3, 0.38, 'PUNCH', '#f4f1e8', '#26282d'); }
+  }
   for (const x of [3.2, 15]) { const p = f.at(x, 0, 1.5); cafeTable(m, p[0], p[2], { top: '#4c5058', chairs: [0.4, 3.5], tone: '#4c5058' }); b.discs.push([p[0], p[2], 0.55]); }
 }
 
 // ── 344: a terrace behind a garden ──────────────────────────────────────────
 const YARD = 18.62, A344: P2 = [-658.9, -189], E344: P2 = [-668.2, -191.1];
-/** Pickets on a sandstone wall, steps up through it, and a frangipani leaning over. */
+const W344 = Math.hypot(E344[0] - A344[0], E344[1] - A344[1]), S0 = 3.5, S1 = 5, U344 = way(A344, E344);
+/** A spot in the garden: `t` metres west along its front, `d` back from the footpath. */
+const plot344 = (t: number, d: number): P2 => [A344[0] + U344[0] * t + U344[1] * d, A344[1] + U344[1] * t - U344[0] * d];
+const lawn = (...p: P2[]): Deck => ({ level: 1, p: p.map(([t, d]) => plot344(t, d)), line: [[...A344, YARD], [...E344, YARD]] });
+const GARDEN: Deck[] = [
+  lawn([0.05, 0.4], [S0, 0.4], [S0, 7.6], [0.05, 7.6]), lawn([S1, 0.4], [W344 - 0.05, 0.4], [W344 - 0.05, 7.6], [S1, 7.6]), lawn([S0, 1.7], [S1, 1.7], [S1, 7.6], [S0, 7.6]),
+  { level: 1, p: [plot344(S0, 0), plot344(S1, 0), plot344(S1, 1.7), plot344(S0, 1.7)], line: [[...plot344(4.2, 0), YARD - 1.02], [...plot344(4.2, 1.7), YARD - 0.17]] },
+];
+/** The church hall's garden: white pickets on a big-block sandstone wall, and steps up through it between white handrails. */
 function* garden(b: Brush) {
-  const f = Frame.wall(...A344, ...E344, YARD), W = Math.hypot(E344[0] - A344[0], E344[1] - A344[1]), m = b.chunks.at(-664, -188), S0 = 3, S1 = 4.5, WHITE = '#f1efe6';
-  for (const [x0, x1] of [[0.12, S0 - 0.24], [S1 + 0.24, W]]) {
+  const f = Frame.wall(...A344, ...E344, YARD), W = W344, m = b.chunks.at(-664, -188), WHITE = '#f1efe6';
+  for (const [x0, x1] of [[0.12, S0], [S1, W]]) {
     m.box(f, x0, -1.7, -0.42, x1, 0, 0, '#d0b58a', M.STONE, 'd'); m.box(f, x0 - 0.02, 0, -0.46, x1 + 0.02, 0.1, 0.05, '#dcc7a2', M.RENDER);
     railing(m, f.at(x0 + 0.08, 0.1, -0.2), f.at(x1 - 0.08, 0.1, -0.2), 0.95, WHITE, M.PICKET);
     for (let x = x0 + 0.08; x <= x1; x += (x1 - x0 - 0.16) / Math.max(1, Math.round((x1 - x0) / 2.4))) m.box(f, x - 0.06, 0.1, -0.26, x + 0.06, 1.19, -0.14, WHITE, M.PLAIN, 'd');
@@ -163,16 +180,26 @@ function* garden(b: Brush) {
   }
   yield;
   for (let k = 0; k < 6; k++) m.box(f, S0, -1.7, -2.1, S1, 0.02 - (5 - k) * 0.17, -k * 0.34, k % 2 ? '#d8c39c' : '#cbb287', M.RENDER, 'bdlr');
-  for (const x of [S0, S1]) { const o = x === S0 ? -0.24 : 0.24; m.box(f, Math.min(x, x + o), -1.7, -2.1, Math.max(x, x + o), 0.02, -0.5, '#cdb184', M.STONE, 'd'); m.box(f, x + o / 2 - 0.22, -1.7, -0.52, x + o / 2 + 0.22, 1.2, 0.07, '#d3b98f', M.STONE, 'd'); m.box(f, x + o / 2 - 0.29, 1.2, -0.59, x + o / 2 + 0.29, 1.34, 0.14, '#e3d2b2', M.RENDER); }
-  railing(m, f.at(S0, -0.32, -0.76), f.at(S1, -0.32, -0.76), 1.1, WHITE, M.PICKET); { const p = f.at(S0, 0, -0.6), q = f.at(S1, 0, -0.6); b.segs.push([p[0], p[2], q[0], q[2]]); }
+  for (const [x, o] of [[S0, -0.24], [S1, 0.24]]) {
+    m.box(f, Math.min(x, x + o), -1.7, -2.1, Math.max(x, x + o), 0.02, -0.4, '#cdb184', M.STONE, 'd'); b.segs.push([...plot344(x - o * 0.3, 0), ...plot344(x - o * 0.3, 2.1)]);
+    // The pickets turn in beside the steps, and a painted rail runs down to the footpath.
+    railing(m, f.at(x + o / 2, 0.1, -0.2), f.at(x + o / 2, 0.1, -2), 0.95, WHITE, M.PICKET);
+    const h = (d: number, y: number): V3 => f.at(x - o * 0.3, y, -d); m.rod(h(-0.15, 0.02), h(1.85, 0.95), 0.05, 0.05, WHITE, 5); for (const [d, y0, y1] of [[-0.05, -1.05, 0.08], [1.8, 0, 1.02]]) m.box(f, x - o * 0.3 - 0.045, y0, -d - 0.045, x - o * 0.3 + 0.045, y1, -d + 0.045, WHITE, M.PLAIN, 'd');
+  }
+  // A timber plaque on the stones, and the congregation's board on the pickets.
+  m.box(f, 1.75, -0.62, 0, 3.05, -0.2, 0.04, '#6d5a44', M.BOARD, 'b'); m.box(f, 1.82, -0.55, 0.04, 2.98, -0.27, 0.052, '#7f6a50', M.PLAIN, 'b');
+  m.box(f, 5.7, 0.3, -0.17, 7.2, 1.12, -0.12, '#f7f5ee', M.PLAIN); b.signs.add(f, 6.45, 0.6, -0.105, 1.4, 0.24, 'BALMAIN', '#f7f5ee', '#33363c'); b.signs.add(f, 6.45, 0.34, -0.105, 1.4, 0.24, 'UNITING CHURCH', '#f7f5ee', '#33363c'); plate(m, f, arc(6.45, 0.97, 0.11, 0.11, 0, 330, 11), -0.13, -0.105, '#b8433c');
   yield;
-  // Bare grey elbows, a mop of leaves, white flowers with yellow hearts.
-  const s = 0.72, p = f.at(7.4, 0, -1.5), y = YARD;
+  // Tables outside for whoever's in, and a plain white cross on the balcony.
+  for (const [t, d, a] of [[2.2, 3.1, 0.4], [6.3, 2.6, 1.3]]) { const p = plot344(t, d); cafeTable(m, ...p, { top: '#efece2', chairs: [a, a + 2.1, a + 4.2], tone: '#efece2', r: 0.4 }); b.discs.push([...p, 0.6]); }
+  { const g = new Frame(-660.8, 18.9, -181, -0.977, -0.215); m.box(g, 2.85, 3.15, 1.92, 2.97, 4.35, 1.99, '#fbfaf4', M.PLAIN); m.box(g, 2.62, 3.85, 1.92, 3.2, 3.97, 1.985, '#fbfaf4', M.PLAIN); }
+  yield;
+  // A bushy small tree at the west end, all elbows.
+  const s = 0.8, p = f.at(8.1, 0, -1.5), y = YARD; b.discs.push([p[0], p[2], 0.45]);
   for (let i = 0; i < 6; i++) {
     const a = i * 1.047 + 0.3, r = (0.7 + (i % 3) * 0.25) * s, j: V3 = [p[0] + Math.cos(a) * r * 0.6, y + 1.35 * s, p[2] + Math.sin(a) * r * 0.6], k: V3 = [p[0] + Math.cos(a) * r * 1.5, y + (2.3 + (i % 2) * 0.5) * s, p[2] + Math.sin(a) * r * 1.5];
-    m.rod([p[0], y - 0.4, p[2]], j, 0.12 * s, 0.08 * s, '#a59c90', 5); m.rod(j, k, 0.08 * s, 0.05 * s, '#ada498', 5);
-    b.leaves.clump([k[0], k[1] + 0.35 * s, k[2]], [0.95 * s, 0.5 * s, 0.95 * s], 26, 0.42, [[126, 160, 88], [148, 176, 96], [104, 142, 78]], b.rand, 0.7);
-    b.leaves.clump([k[0], k[1] + 0.62 * s, k[2]], [0.85 * s, 0.32 * s, 0.85 * s], 9, 0.2, [[250, 244, 224], [246, 226, 150]], b.rand, 0.7);
+    m.rod([p[0], y - 0.4, p[2]], j, 0.12 * s, 0.08 * s, '#8d8073', 5); m.rod(j, k, 0.08 * s, 0.05 * s, '#968a7c', 5);
+    b.leaves.clump([k[0], k[1] + 0.35 * s, k[2]], [0.95 * s, 0.6 * s, 0.95 * s], 30, 0.4, [[96, 128, 74], [118, 150, 84], [80, 110, 64]], b.rand, 0.7);
   }
 }
 
@@ -211,7 +238,8 @@ function* hotel(b: Brush) {
 }
 
 export const ARCADE: Part = {
-  decks: [STEPS, { level: 1, p: [[-658.8, -188.6], [-668.1, -190.7], [-669.8, -183.4], [-660.6, -181.4]], line: [[...A344, YARD], [...E344, YARD]] }],
+  decks: [STEPS, ...GARDEN],
+  patches: [{ k: 'pave', p: [plot344(S0, 0), plot344(S1, 0), plot344(S1, 6.8), plot344(S0, 6.8)] }],
   marks: [{ x: -609, z: -177.9, at: 'The Institute Arcade' }, { x: -639, z: -184.6, at: '338–340 Darling Street' }, { x: -722.8, z: -203.3, at: '366 Darling Street' }],
   plans: [
     { p: [A332, E332, [-623.4, -162.6], [-602.5, -158]], c: '#c0c5c4' },

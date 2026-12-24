@@ -63,8 +63,8 @@ const S330: Shop = {
 // ── Along from the gum tree to the corner of Montague Street ────────────────
 const S346: Shop = {
   at: '346 Darling Street', p: [[-668.2, -191.1], [-673.5, -192.3], [-676.2, -178.3], [-670.9, -177]], h: 7.6, wc: '#d3d1c7', trim: '#e9e5d9', rc: '#a9aeb0', sc: ['#cfccc1', '#c9c6bb'],
-  up: { code: 'ww', y: 4.1, high: 2.3 }, heads: 'arch', bands: [[3.9, 0.1], [7, 0.14]], fronts: [{ from: 0.06, to: 0.94, c: '#2c2d32', door: 0.99, fit: 'clothes', form: 'recess', tiles: ['#5d716c', '#e8dcc0'] }], names: [['MECQUE', 0.5, 2.82, 1.6, 0.26, '#2c2d32', '#f4f1e6']],
-  awn: { d: 3.4, c: '#efeee9', edge: '#f1efe8', deep: 0.55, fg: '#2c2d32', text: 'MECQUE' },
+  up: { code: 'ww', y: 4.1, high: 2.3 }, heads: 'arch', bands: [[3.9, 0.1], [7, 0.14]], fronts: [{ from: 0.05, to: 0.7, c: '#f3f1ea', door: -1, stall: '#f3f1ea', fit: 'homewares', form: 'bay' }, { from: 0.76, to: 0.95, c: '#2c2d32', door: 0.5, goods: ['board'] }],
+  awn: { d: 3.4, c: '#efeee9', edge: '#f1efe8', deep: 0.6, fg: '#2c2d32', text: 'MECQUE' },
 };
 const S348: Shop = {
   at: '348 Darling Street', p: [[-673.5, -192.3], [-677.8, -193.3], [-681.6, -174.6], [-677.3, -173.6]], h: 6.8, wc: '#d9d3c4', trim: '#efe9dc', rc: '#c9ccc8', roof: 'hip', pitch: 0.5, up: 'ff',
@@ -200,7 +200,10 @@ function corner(b: Brush) {
   for (const y of [1.3, 1.6, 1.9]) m.rod(l.at(L - 0.12, y, 0.14), l.at(L - 0.12, y + 0.2, 0.14), 0.07, 0.07, y === 1.6 ? '#b8453f' : '#4d6794', 6);
 }
 function lace(b: Brush) {
-  shop(b, S346);
+  { // the name again on the end of the awning, over a dark soffit and a dark base to the wall
+    const { f, w, m } = shop(b, S346), p = f.at(-0.06, 0, 0.02), q = f.at(-0.06, 0, 3.4), g = Frame.wall(p[0], p[2], q[0], q[2], f.oy);
+    b.signs.add(g, 1.9, 3.12, 0.02, 2.4, 0.46, 'MECQUE', '#f1efe8', '#2c2d32'); m.poly([f.at(w - 0.06, 3.085, 3.34), f.at(0.06, 3.085, 3.34), f.at(0.06, 3.085, 0.04), f.at(w - 0.06, 3.085, 0.04)], '#3a3c42', M.PLAIN); m.box(f, 0.02, -0.8, 0, w - 0.02, 0.24, 0.07, '#2c2d32', M.RENDER, 'bd');
+  }
   const { f, w, m } = shop(b, S348);
   balcony(m, f, [[0, 0], [w - 0.07, 0]], { d: 3.6, y: 3.7, iron: '#3a3c42', edge: '#d8d4c8', post: '#d8d4c8', fascia: 0.36, foot: 0, lace: true, roof: { c: '#b9bfbf', kind: M.IRON, y: 6.7, drop: 0.5 }, every: 4 });
 }

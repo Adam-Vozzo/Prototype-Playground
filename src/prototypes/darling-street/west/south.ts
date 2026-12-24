@@ -126,10 +126,10 @@ function hotel({ chunks, signs, solids, leaves, rand }: Brush) {
     const a = (deg * Math.PI) / 180, g = new Frame(-137.7 - Math.sin(a) * 3.8, y, -9.2 - Math.cos(a) * 3.8, -Math.cos(a), Math.sin(a));
     signs.add(g, 0, eave - 0.4, 0.06, w, 0.44, word, white, '#8b3a44');
   }
-  { // the round board that hangs from the edge
-    const o = front.at(5, 2.55, 4.75), ring = (r: number, z: number, s: number): V3[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [o[0] + z * s, o[1] + Math.sin(a) * r, o[2] + Math.cos(a) * r * s]; });
+  { // the round board that hangs under the verandah's east end
+    const o = front.at(0.75, 2.62, 3.6), ring = (r: number, z: number, s: number): V3[] => Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [o[0] + z * s, o[1] + Math.sin(a) * r, o[2] + Math.cos(a) * r * s]; });
     for (const s of [1, -1]) { m.poly(ring(0.52, 0.06, s).reverse(), '#a33a3c', M.PLAIN, undefined, [s, 0, 0]); m.poly(ring(0.4, 0.075, s).reverse(), '#e2cf9f', M.PLAIN, undefined, [s, 0, 0]); m.poly(ring(0.2, 0.09, s).reverse(), '#b98d57', M.PLAIN, undefined, [s, 0, 0]); }
-    m.rod([o[0], o[1] + 0.5, o[2]], [o[0], y + eave, o[2]], 0.02, 0.02, BLACK, 4);
+    m.rod([o[0], o[1] + 0.5, o[2]], [o[0], y + eave + 0.11, o[2]], 0.02, 0.02, BLACK, 4);
   }
 
   // The terrace on the Darling Street side: a rendered wall, and a barrier of maroon lace.

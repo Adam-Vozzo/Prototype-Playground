@@ -39,7 +39,8 @@ fences and street furniture along
 - Waterview Street, both sides, from Queens Place to the edge of the circle;
 - Queens Place, with the old post office and the side of 201 Darling Street;
 - Darling Street from Booth Street to the Birchgrove Road roundabout, both sides: Loyalty Square, the Unity Hall
-  Hotel, the shops, the Institute Arcade, the Post Office and Court House, the Town Hall and the Fire Station;
+  Hotel, the shops, the Institute Arcade, the arcade across from the bank, The Cottage, the Post Office and Court
+  House, the Town Hall and the Fire Station;
 - Darling Street from St John Street down to the ferry wharf, both sides: number 145, the bowling club, St Mary's,
   the East Village Hotel, Oddfellows Hall, Thornton Park and the wharf;
 - Colgate Avenue from the edge of the circle to the old Palmolive factory, and Cooper Street.
@@ -57,11 +58,12 @@ Guesses on the filmed streets themselves, where the footage was blurred, blocked
 
 | Stretch | Guessed |
 | --- | --- |
-| `west/` | The fronts of 229 to 237, the church tower's street-side details and hall, the height of the figs in Gladstone Park, its benches, lamps and flowers. The tower is cut off flat, as in the latest aerial photograph; older pictures show a spire. |
+| `west/` | The fronts of 229 to 237, the church tower's street-side details and hall, the height of the figs in Gladstone Park, its benches and lamps, and which flowers are out: the beds are replanted through the year. The tower is cut off flat, as in the latest aerial photograph; the recording, made from older pictures, shows a spire. |
 | `townhall/` | The middle of the Town Hall's front, 385 to 387, 392 to 400, 427 to 429, the names on 379 and 382, and the houses in North, King and Jacques Streets and Birchgrove Road |
-| `loyalty/` | The arcade's mouth, signs and shops, the Woolworths door beside the bank, the names on 256 and 266, and what is in 272. Westpac's lot, 274, and the arcade's, 269 to 271, come from their own listings and the aerial photograph. |
+| `village/` | The Cottage's terrace behind its fence, and everything inside it; the yard of 344 behind its pickets; the pictures on the gallery's banners at 340 |
+| `loyalty/` | The inside of the arcade and the shops along it, the Woolworths door beside the bank (behind scaffolding in the recording), and the names on 256 and 266. Westpac's lot, 274, and the arcade's, 269 to 271, come from their own listings and the aerial photograph. |
 | `ewenton/` | Street numbers 138, 140 and 163, and those in Ewenton and Cooper Streets; the bowling club's deck, shelters, floodlights and signs; the fronts of 2 and 4 Hart Street |
-| `church/` | Several fronts near St Mary's, the shape of 109, and the look of the street library on 108's fence |
+| `church/` | Several fronts near St Mary's, the shape of 109, and what is painted on the East Village Hotel's side wall beyond a sea, sand and birds |
 | `wharf/` | 43 to 47, mostly hidden by trees; window counts on 16, 18, 22, 24, 36 and 38; the ferry's name, the moored boats, and the park's sign and lamps |
 | `colgate/` | The east end of Walumil Street, and parts of Cooper Street. The jetty at 7A Cooper Street is left out. The shipyard's walls and doors, and the ferry on its slip. |
 | `hart/` | Every house front, colour and garden; the height of the wharf's deck and what stands on it; the propellers' exact shapes and the park's sign. Plans, roofs, the wharf's outline, the paths, the trees and where the propellers lie are from the aerial photograph. |
