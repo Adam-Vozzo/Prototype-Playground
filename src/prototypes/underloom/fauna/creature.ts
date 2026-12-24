@@ -26,6 +26,8 @@ export interface SpawnOptions {
   /** Start 'asleep', 'tame' (trusts the hero), or 'caged' (hungry, and never leaves the place it is put). */
   mood?: string;
   name?: string;
+  /** Be this very individual again: the `self` of one there was before. */
+  self?: Self;
   /** It won't leave this box of its own will. */
   home?: T.Box3;
 }
@@ -108,6 +110,8 @@ export class Creature implements Entity {
   readonly rig: Rig;
   readonly senses: Senses;
   readonly self: Self;
+  /** One of Selvage's own. */
+  resident?: boolean;
   opinions = new Map<number, number>();
   needs = { hunger: 0.4, fear: 0, tired: 0.2, wonder: 0 };
   den: V3 | null;
@@ -220,7 +224,7 @@ export class Creature implements Entity {
     this.radius = rig.size.radius;
     this.height = rig.size.height;
     this.society = societyOf(game);
-    this.self = invent(nature.species, this.society.rand, this.society.creatures.map((c) => c.name), opts.name);
+    this.self = opts.self ?? invent(nature.species, this.society.rand, this.society.creatures.map((c) => c.name), opts.name);
     this.name = this.self.name;
     this.hpMax = this.hp = Math.round(nature.hp * (0.88 + 0.24 * this.self.temper.bold));
     this.mass = nature.mass;
@@ -589,7 +593,14 @@ export class Creature implements Entity {
       game.fx.burst('clink', hit.at, { dir: hit.dir, count: 6 });
       return 'clink';
     }
-    const damage = hit.damage * (wild ? WILD : 1) * through,
+    // One of the neighbours. It will not come to harm by your hand, nor forget it in a hurry.
+    const spared = !!this.resident && !!from && from.tags.has('player') && !/burn|shock|beat/.test(hit.kind);
+    if (spared) {
+      opine(this, from!, Math.min(-0.45, -0.25 - opinion(this, from!)));
+      this.fright = { who: from!, until: game.time + 8 };
+      this.needs.fear = 1;
+    }
+    const damage = spared ? 0 : hit.damage * (wild ? WILD : 1) * through,
       escaped = !!from && from === this.hold;
     this.hp -= damage;
     this.rig.flash(1);
@@ -604,8 +615,10 @@ export class Creature implements Entity {
       this.loose = Math.max(this.loose, 0.22);
     }
     if (from) {
+      // Leaving somebody be is an offer, not a promise.
+      if (!escaped) this.wary = 0;
       this.sore = { who: from, when: this.game.time };
-      opine(this, from, -0.18 - (0.5 * damage) / this.hpMax);
+      if (!spared) opine(this, from, -0.18 - (0.5 * damage) / this.hpMax);
       this.senses.told(from, from.pos, 1);
       // Dropping what you carry when somebody bites you is only sensible.
       if (wild && this.hold && this.rand() < 0.35) this.release(1);

@@ -1,4 +1,6 @@
-import type { Entity, Game } from '../game/types';
+import type { Game } from '../game/types';
+import type { Creature } from '../fauna/creature';
+import type { Self } from '../fauna/names';
 import type { Loom } from '../game/game';
 import { giveNotion, notions } from './notions';
 import { spawn } from '../fauna/fauna';
@@ -72,7 +74,7 @@ export const commissions: Commission[] = [
     met: 'You slept in the Sampler and got up again. The Three owe you.',
     mends: 'mend.flag',
   },
-].map((c) => ({ ...c, reward: `${c.lint} lint and a ${notions[c.notion].name}` }));
+].map((c) => ({ ...c, reward: `${c.lint} lint and ${/s$/.test(notions[c.notion].name) ? '' : 'a '}${notions[c.notion].name}` }));
 const byId = new Map(commissions.map((c) => [c.id, c]));
 export const commission = (id: string) => byId.get(id)!;
 
@@ -125,31 +127,32 @@ function countBells(game: Game) {
 }
 
 const inHand = (game: Game) => {
-  const e = game.player.carrying;
+  const e = game.player.carrying as Creature | null;
   return e && !e.gone && e.kind === 'nib' && (e.hp ?? 1) > 0 ? e : null;
 };
-/** Talking to Oakum with a living Nib in hand: it is set down beside her and the job is done. */
+/**
+ * Talking to Oakum with a living Nib in hand: it is set down beside her and the job is done. She pays in the same
+ * breath, so nothing is announced. Not one of Selvage's own: they have homes.
+ */
 export function deliverNib(game: Game): boolean {
   const nib = inHand(game);
-  if (!nib) return false;
-  takeCommission(game, 'live-nib');
-  if (commissionState(game, 'live-nib') !== 'open') return false;
+  if (!nib || nib.resident || !/none|open/.test(commissionState(game, 'live-nib'))) return false;
   nib.carriedBy = null;
   nib.vel.set(0, 1, 0);
   game.player.carrying = null;
-  advance(game, 'live-nib');
+  game.save.flags['job.live-nib'] = 1;
+  set(game, 'live-nib', 'done');
+  game.sound.play('bell-mid', game.player.pos);
   return true;
 }
 
 /** Listens for the things the jobs ask for. Returns the per-step part. */
 export function startCommissions(game: Game): () => void {
-  const read = new Set<string>();
-  // A Nib in the arms on the way through a gate: the old area is thrown away, so it has to be made again.
-  let arms = false,
-    here = game.save.area;
+  // A Nib in the arms when an area is thrown away, at a gate or by leaving the game, has to be made again.
+  let neighbour = '';
   game.bus.on('scan', ({ card }) => {
-    if (commissionState(game, 'three-readings') !== 'open' || read.has(card.id)) return;
-    read.add(card.id);
+    if (commissionState(game, 'three-readings') !== 'open' || game.save.flags['reading:' + card.id]) return;
+    game.save.flags['reading:' + card.id] = 1;
     advance(game, 'three-readings');
   });
   game.bus.on('bell', ({ source }) => {
@@ -161,17 +164,22 @@ export function startCommissions(game: Game): () => void {
   game.bus.on('sleep', ({ ok }) => {
     if (ok && game.area.id === 'sampler') advance(game, 'sleep-beat');
   });
-  game.bus.on('area', ({ id }) => {
-    if (arms && id !== here) void bring(game);
-    here = id;
+  game.bus.on('area', () => {
+    const self = game.save.arms as Self | null | undefined;
+    if (self) void bring(game, self);
+    else if (neighbour) game.ui.toast(`${neighbour} got down at the gate and went home.`);
+    neighbour = '';
   });
   return () => {
-    arms = !!inHand(game);
+    const nib = inHand(game);
+    game.save.arms = nib && !nib.resident ? nib.self : null;
+    neighbour = nib?.resident ? nib.name! : '';
   };
 }
-async function bring(game: Game) {
+async function bring(game: Game, self: Self) {
   const p = game.player,
-    nib: Entity = await spawn(game, 'nib', p.pos.clone(), { mood: 'tame' });
+    nib = (await spawn(game, 'nib', p.pos.clone(), { mood: 'tame', name: self.name })) as Creature;
+  Object.assign(nib.self, self);
   nib.carriedBy = p;
   p.carrying = nib;
 }

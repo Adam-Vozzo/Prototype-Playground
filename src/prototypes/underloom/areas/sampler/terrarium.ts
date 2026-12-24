@@ -7,6 +7,7 @@ import { Glows, shaft } from '../../look/glow';
 import { mist } from '../../look/mist';
 import { water } from '../../look/water';
 import { pickup } from '../../sim/props';
+import { mossLip } from './cloth';
 import { banner, curve, facing, floorWord, hang, hue, rail, seam, slab, thread, v3, wallRuler, type Yard } from './kit';
 import * as plan from './plan';
 
@@ -82,10 +83,10 @@ export async function terrarium(y: Yard) {
   });
   y.off.push(() => warden.dispose());
   y.spawns.terrarium = { pos: v3(24.5, 0.1, 25.6), yaw: facing(24.5, 25.6, t.x, t.z) };
-  water(m, pond.x, pond.y, pond.z, pond.rx * 2.3, pond.rz * 2.3, 3.2, 0x4d5f58, { murk: 0.85 });
+  water(m, pond.x, pond.y, pond.z, pond.rx * 2.3, pond.rz * 2.3, 3.2, 0x4d5f58, { murk: 0.85, mirror: 0x8aa090 });
   // Damp that never gets over the wall: green where it is thick, and thicker still over the pond.
   mist(m, t.x, -17, t.z, t.w - 2 * rim, 14.5, t.d - 2 * rim, 0x8aa090, 0.016);
-  mist(m, pond.x, pond.y - 0.2, pond.z, 19, 2.8, 18, 0xa3b3a4, 0.06);
+  mist(m, pond.x, pond.y - 0.2, pond.z, 19, 2.8, 18, 0xa3b3a4, 0.018);
   // Sun, by way of the missing panes.
   m.group.add(shaft(v3(49, 19, 9), v3(-0.5, -0.9, -0.3), 36, 3.4, 0xe9ecc6, 0.2));
   m.group.add(shaft(v3(41, 24, 13), v3(-0.42, -0.9, -0.3), 40, 2, 0xe9ecc6, 0.16));
@@ -126,30 +127,130 @@ function basin(y: Yard) {
   wallRuler(m, [x0 + 6, -14, z0 + 0.05], [1, 0], 14);
 }
 
-function land(y: Yard) {
-  const { m } = y,
-    nx = 17,
-    nz = 20;
-  const at = (i: number, j: number): P => {
-    const x = x0 + ((x1 - x0) * i) / nx,
-      z = z0 + ((z1 - z0) * j) / nz;
-    return [x, ground(x, z), z];
+const NX = 17,
+  NZ = 20;
+const knot = (i: number, j: number): P => {
+  const x = x0 + ((x1 - x0) * i) / NX,
+    z = z0 + ((z1 - z0) * j) / NZ;
+  return [x, ground(x, z), z];
+};
+/** Bare earth from wall to wall, and moss laid over it in two depths. */
+function land({ m }: Yard) {
+  for (let j = 0; j < NZ; j++)
+    for (let i = 0; i < NX; i++) m.quad(knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j), knot(i, j), { tex: 'earth', tint: 0x82796e, uv: 4, solid: 'earth', cell: 3 });
+  const grain = (x: number, z: number, n: number, seed: number) => field((x - x0) / (x1 - x0), (z - z0) / (z1 - z0), n, Math.round(n * 1.2), seed) - 0.5;
+  const moss = (x: number, z: number) => {
+    const k = field((x - x0) / (x1 - x0), (z - z0) / (z1 - z0), 6, 7, 5) - 0.41 + grain(x, z, 21, 9) * 0.16;
+    // Not on the Heddle's round, nor down in the wet.
+    return Math.min(k, (offWalk(x, z) - 1.5) * 0.14 + grain(x, z, 16, 4) * 0.1, (ground(x, z) - pond.y - 0.2) * 0.4);
   };
-  for (let j = 0; j < nz; j++)
-    for (let i = 0; i < nx; i++) {
-      const c = at(i + 0.5, j + 0.5),
-        path = offWalk(c[0], c[2]) < 1.7,
-        k = field(i / nx, j / nz, 6, 7, 5),
-        low = c[1] < pond.y + 0.3;
-      const coat: Coat = path
-        ? { tex: 'earth', tint: 0x968a80, uv: 4 }
-        : low
-          ? { tex: 'earth', tint: 0x5e5f58, uv: 4 }
-          : k > 0.42
-            ? { tex: 'moss', tint: k > 0.62 ? 0x92a874 : 0x7a9470, uv: 3 }
-            : { tex: 'earth', tint: 0x7a7368, uv: 4 };
-      m.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j), { ...coat, solid: 'earth', cell: 3 });
+  carpet(m, moss, 0x7d9670, 0.02);
+  carpet(m, (x, z) => Math.min(moss(x, z) - 0.17, grain(x, z, 9, 12) * 0.5 + 0.1), 0x97ac78, 0.045);
+}
+/**
+ * A carpet over the ground wherever `f` is above zero. Its border follows the zero line, not the grid; the ragged edge is
+ * a strip laid along it, with a low fringe standing up behind.
+ */
+function carpet(m: Yard['m'], f: (x: number, z: number) => number, tint: number, lift: number) {
+  const N = 3,
+    coat: Coat = { tex: 'moss', tint, uv: 3, solid: false, cell: 3 },
+    edge: Coat = { tex: 'sm-moss-lip', tint, solid: false, cell: 3 };
+  type Q = { p: P; f: number };
+  const laid = (pts: P[]) => {
+    const q = pts.length === 3 ? [...pts, pts[2]] : pts;
+    m.quad(q[0], q[1], q[2], q[3], coat, q.map(([x, , z]): [number, number] => [x / 3, -z / 3]));
+  };
+  /** Border pieces by where they start, moss always on the same hand. */
+  const next = new Map<string, { a: P; b: P }>(),
+    name = (p: P) => `${Math.round(p[0] * 200)},${Math.round(p[2] * 200)}`;
+  const cut = (tri: Q[]) => {
+    const inside: P[] = [];
+    let out: P | null = null,
+      back: P | null = null;
+    tri.forEach((a, k) => {
+      const b = tri[(k + 1) % 3];
+      if (a.f > 0) inside.push(a.p);
+      if (a.f > 0 === b.f > 0) return;
+      // Measured from the same end whichever side it is met from, so that neighbours agree.
+      const [u, v] = a.p[0] < b.p[0] || (a.p[0] === b.p[0] && a.p[2] < b.p[2]) ? [a, b] : [b, a],
+        t = u.f / (u.f - v.f),
+        at = u.p.map((c, n) => c + (v.p[n] - c) * t) as P;
+      inside.push(at);
+      if (a.f > 0) out = at;
+      else back = at;
+    });
+    if (inside.length > 2) laid(inside);
+    if (out && back && name(out) !== name(back)) next.set(name(out), { a: out, b: back });
+  };
+  for (let j = 0; j < NZ; j++)
+    for (let i = 0; i < NX; i++) {
+      const [a, b, c, d] = [knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j), knot(i, j)];
+      // The ground's own two triangles, cut finer without leaving their planes.
+      for (const [o, u, v] of [[a, b, c], [a, c, d]]) {
+        const q = (s: number, t: number): Q => {
+          const p = o.map((n, k) => n + ((u[k] - n) * s + (v[k] - n) * t) / N) as P;
+          p[1] += lift;
+          return { p, f: f(p[0], p[2]) };
+        };
+        const grid = Array.from({ length: N + 1 }, (_, s) => Array.from({ length: N + 1 - s }, (_, t) => q(s, t)));
+        const all = grid.flat();
+        if (all.every((e) => e.f <= 0)) continue;
+        if (all.every((e) => e.f > 0)) laid([grid[0][0].p, grid[N][0].p, grid[0][N].p]);
+        else
+          for (let s = 0; s < N; s++)
+            for (let t = 0; t < N - s; t++) {
+              cut([grid[s][t], grid[s + 1][t], grid[s][t + 1]]);
+              if (s + t < N - 1) cut([grid[s + 1][t], grid[s + 1][t + 1], grid[s][t + 1]]);
+            }
+      }
     }
+  // Follow each border round, dropping the shortest steps.
+  const heads = new Set([...next.values()].map((e) => name(e.b)));
+  const starts = [...next.keys()].sort((a, b) => Number(heads.has(a)) - Number(heads.has(b)));
+  for (const s of starts) {
+    if (!next.has(s)) continue;
+    const line: P[] = [next.get(s)!.a];
+    for (let k = s; next.has(k); ) {
+      const { b } = next.get(k)!;
+      next.delete(k);
+      k = name(b);
+      const l = line[line.length - 1];
+      if (Math.hypot(b[0] - l[0], b[2] - l[2]) > 0.4 || !next.has(k)) line.push(b);
+    }
+    if (line.length > 2) hem(m, line, edge, lift);
+  }
+}
+function hem(m: Yard['m'], line: P[], coat: Coat, lift: number) {
+  const closed = Math.hypot(line[0][0] - line[line.length - 1][0], line[0][2] - line[line.length - 1][2]) < 0.05,
+    n = line.length - 1;
+  const at = (k: number) => line[closed ? (k + n) % n : Math.min(n, Math.max(0, k))];
+  const lay = (p: P, x: number, z: number, o: number, up: number): P => [p[0] + x * o, height(p[0] + x * o, p[2] + z * o) + lift + up, p[2] + z * o];
+  const side = Array.from({ length: n + 1 }, (_, k) => {
+    const [a, b] = [at(k - 1), at(k + 1)],
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    return [-(b[2] - a[2]) / l, (b[0] - a[0]) / l];
+  });
+  const [top, foot] = mossLip.flat,
+    [hi, lo] = mossLip.fringe;
+  let u = 0;
+  for (let k = 0; k < n; k++) {
+    const [a, b] = [line[k], line[k + 1]],
+      [[ax, az], [bx, bz]] = [side[k], side[k + 1]],
+      w = u + Math.hypot(b[0] - a[0], b[2] - a[2]) / mossLip.long;
+    m.quad(lay(a, ax, az, 0.72, 0.012), lay(b, bx, bz, 0.72, 0.012), lay(b, bx, bz, -0.24, 0.02), lay(a, ax, az, -0.24, 0.02), coat, [[u, foot], [w, foot], [w, top], [u, top]]);
+    m.quad(lay(a, ax, az, 0.16, -0.05), lay(b, bx, bz, 0.16, -0.05), lay(b, bx, bz, 0.3, 0.26), lay(a, ax, az, 0.3, 0.26), coat, [[u, lo], [w, lo], [w, hi], [u, hi]]);
+    u = w;
+  }
+}
+/** Height of the ground as built: flat between its corners. */
+function height(x: number, z: number) {
+  const u = Math.min(NX - 1e-6, Math.max(0, ((x - x0) / (x1 - x0)) * NX)),
+    v = Math.min(NZ - 1e-6, Math.max(0, ((z - z0) / (z1 - z0)) * NZ)),
+    [i, j] = [Math.floor(u), Math.floor(v)],
+    s = u - i,
+    t = 1 - (v - j),
+    [a, b, c, d] = [knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j), knot(i, j)].map((p) => p[1]);
+  return s >= t ? a + s * (b - a) + t * (c - b) : a + t * (d - a) + s * (c - d);
 }
 
 /** A glass bell with most of its glass gone. */

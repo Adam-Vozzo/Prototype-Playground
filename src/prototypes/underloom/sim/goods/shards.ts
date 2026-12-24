@@ -12,6 +12,9 @@ interface Bit {
   size: V3;
   floor: number;
   life: number;
+  /** Its colour whole, and 0..1 how far that has gone out of it. */
+  color: T.Color;
+  dead: number;
 }
 /** Broken pottery, splinters and glass. One draw call for all of it. */
 export class Shards {
@@ -54,40 +57,53 @@ export class Shards {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     for (let i = 0; i < MAX; i++) {
-      this.bits.push({ at: new T.Vector3(), v: new T.Vector3(), spin: new T.Vector3(), turn: new T.Euler(), size: new T.Vector3(), floor: 0, life: 0 });
+      this.bits.push({ at: new T.Vector3(), v: new T.Vector3(), spin: new T.Vector3(), turn: new T.Euler(), size: new T.Vector3(), floor: 0, life: 0, color: new T.Color(), dead: 1 });
       this.mesh.setMatrixAt(i, zero);
     }
     this.game.scene.add(this.mesh);
   }
-  /** `long` stretches bits into splinters. */
+  /** They go the way of `push`, end over end. `long` stretches bits into splinters. */
   burst(at: V3, push: V3, colors: number[], n: number, size: number, long = 1) {
     const h = this.game.solids.ray(at, down, 12),
       floor = h ? h.point.y : at.y - 12,
-      r = Math.random;
+      r = Math.random,
+      hard = Math.hypot(push.x, push.z),
+      fling = Math.min(1, 7 / (hard || 1)) * 0.85,
+      loose = hard > 1.5 ? 2.6 : 5;
     this.game.light.at(at, this.ambient, this.key, this.dir);
     for (let i = 0; i < n; i++) {
       const k = this.next++ % MAX,
         b = this.bits[k],
         s = size * (0.5 + r());
       b.at.set(at.x + (r() - 0.5) * size * 2, at.y + (r() - 0.3) * size * 2, at.z + (r() - 0.5) * size * 2);
-      b.v.set((r() - 0.5) * 5, 1.5 + r() * 3.5, (r() - 0.5) * 5).addScaledVector(push, 0.35);
-      b.spin.set((r() - 0.5) * 24, (r() - 0.5) * 24, (r() - 0.5) * 24);
+      const go = fling * (0.45 + r() * 0.9),
+        tumble = hard > 1.5 ? (10 + r() * 12) / hard : 0;
+      b.v.set((r() - 0.5) * loose + push.x * go, 1.5 + r() * 3.5, (r() - 0.5) * loose + push.z * go);
+      b.spin.set((r() - 0.5) * 12 + push.z * tumble, (r() - 0.5) * 20, (r() - 0.5) * 12 - push.x * tumble);
       b.turn.set(r() * 6, r() * 6, r() * 6);
       b.size.set(s, s * 0.35, s * long);
       b.floor = floor + s * 0.12;
       b.life = 4 + r() * 3;
-      tint.setHex(colors[(r() * colors.length) | 0]).multiplyScalar(0.8 + r() * 0.3);
-      this.mesh.setColorAt(k, tint);
+      b.color.setHex(colors[(r() * colors.length) | 0]).multiplyScalar(0.8 + r() * 0.3);
+      b.dead = 0;
+      this.mesh.setColorAt(k, b.color);
     }
     this.mesh.instanceColor!.needsUpdate = true;
   }
   step(dt: number) {
-    let any = false;
+    let any = false,
+      paint = false;
     for (let i = 0; i < MAX; i++) {
       const b = this.bits[i];
       if (b.life <= 0) continue;
       any = true;
       b.life -= dt;
+      // Bright as it breaks, dull by the time it lies still: nobody should try to pick it up.
+      if (b.dead < 1) {
+        b.dead = Math.min(1, b.dead + dt * 1.6);
+        this.mesh.setColorAt(i, tint.copy(b.color).multiplyScalar(1 - 0.55 * b.dead));
+        paint = true;
+      }
       b.v.y -= 26 * dt;
       b.at.addScaledVector(b.v, dt);
       if (b.at.y < b.floor) {
@@ -111,6 +127,7 @@ export class Shards {
     }
     this.mesh.visible = any;
     if (any) this.mesh.instanceMatrix.needsUpdate = true;
+    if (paint) this.mesh.instanceColor!.needsUpdate = true;
   }
   dispose() {
     this.mesh.geometry.dispose();

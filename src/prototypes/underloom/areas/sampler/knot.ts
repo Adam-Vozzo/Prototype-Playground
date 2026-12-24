@@ -97,8 +97,8 @@ export function knot(y: Yard) {
     // Gauze in a row beside a brazier: knock the coals into the first and count. Close enough that each lights the next.
     for (const dz of curtains) put('gauze', bed.fire, 0, 3.08, dz, { drop: 2.6, size: 1.45 });
     put('brazier', bed.fire, 2.3, 0, curtains[0]);
-    put('lint', bed.fire, -0.7, 0, -2.9);
-    put('lint', bed.fire, 0.4, 0, -3.1);
+    put('lint', bed.fire, -0.4, 0, -2.6);
+    put('lint', bed.fire, 0.45, 0, -2.55);
     put('water', bed.fire, 3.1, 0, -2.4);
     put('target', bed.fire, -2.6, 0, -2.4, { size: 0.9, yaw: 0.6 });
     // A pool with two dummies standing in it. The bulbs wait far enough off that spending one doesn't spend the other.
@@ -121,7 +121,7 @@ export function knot(y: Yard) {
     put('spark', bed.metal, -4.4, 0, 2.2);
     put('target', bed.metal, 2.6, 0.62, 0, { yaw: Math.PI });
     put('water', bed.metal, 3.6, 0, 2.3);
-    put('bobbin', bed.metal, 0.6, 0.62, 0);
+    put('bobbin', bed.metal, -1.2, 0.62, 0.3);
     // Three lamps over things that would rather they stayed up.
     for (const dx of [-2.4, 0, 2.4]) put('lamp', bed.lamps, dx, 4.58, -1.2, { drop: 1.5 + Math.abs(dx) * 0.25 });
     pool(bed.lamps, 0, -1.2, 1, 'oil');

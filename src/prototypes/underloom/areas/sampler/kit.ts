@@ -4,7 +4,7 @@ import type { Entity, Game, Spawn, V3 } from '../../game/types';
 import type { Coat, Mason, P } from '../mason';
 import { thing } from '../../game/registry';
 import { prop, type PropOptions } from '../../sim/props';
-import { bannerUv, numeralUv, ruler as rulerSheet, wordUv } from './cloth';
+import { bannerUv, markUv, numeralUv, ruler as rulerSheet, wordUv, type Mark } from './cloth';
 
 /** What every station builder gets. */
 export interface Yard {
@@ -106,6 +106,14 @@ export function floorWord(m: Mason, text: string, x: number, y: number, z: numbe
   m.at(x, y + 0.016, z, yaw + Math.PI, () =>
     m.quad([-w / 2, 0, h / 2], [w / 2, 0, h / 2], [w / 2, 0, -h / 2], [-w / 2, 0, -h / 2], { tex: 'sm-words', tint, solid: false, cell: 6 }, uv),
   );
+}
+/** Chalk, scuffs and thread ends on a floor at height `y`: [which, x, z, yaw, size in metres (1.5)]. */
+export function marked(m: Mason, y: number, list: [Mark, number, number, number, number?][]) {
+  for (const [id, x, z, yaw, size = 1.5] of list)
+    m.at(x, y + 0.014, z, yaw + Math.PI, () => {
+      const s = size / 2;
+      m.quad([-s, 0, s], [s, 0, s], [s, 0, -s], [-s, 0, -s], { tex: 'sm-marks', solid: false, cell: 6 }, markUv(id));
+    });
 }
 /** The same on a wall that faces `yaw`; (x,y,z) is the bottom middle. */
 export function wallWord(m: Mason, text: string, x: number, y: number, z: number, h: number, yaw: number, tint = hue.ink) {

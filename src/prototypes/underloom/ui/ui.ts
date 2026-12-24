@@ -1,6 +1,7 @@
 /** Puts the interface together: who has the controls, what's on the glass, and every panel over the game. */
 import * as T from 'three';
 import { h } from '../../../lib/dom';
+import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
 import { makeBench } from './bench';
@@ -11,7 +12,7 @@ import { makeHints } from './hints';
 import { makeHud } from './hud';
 import { makeLens } from './lens';
 import { makeMenu } from './menu';
-import { cap, nameOf, padHeld, padNav, steer, type Desk, type Layer, type Nav } from './parts';
+import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { makeStart, makeWait } from './start';
 import { makeTalk } from './talk';
@@ -210,8 +211,39 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
   /* ---------- words that come and go ---------- */
   let cardLeft = 0,
+    /** Where the title card ends, px from the top: prompts stay below it while it's up. */
+    cardFoot = 0,
     first = true;
-  const live: { el: HTMLElement; left: number }[] = [];
+  /** Small news, one line at a time. The rest wait their turn. */
+  interface News {
+    text: string;
+    kind: string;
+    /** Seconds waiting, then seconds up. */
+    age: number;
+    el?: HTMLElement;
+  }
+  let news: News | null = null;
+  const waiting: News[] = [];
+  function tellNews(dt: number) {
+    // a passing remark is only worth hearing about now
+    for (let i = waiting.length; i--; ) if ((waiting[i].age += dt) > 4 && waiting[i].kind === 'plain') waiting.splice(i, 1);
+    if (news) {
+      news.age += dt;
+      const read = Math.min(6, news.text.length * 0.045);
+      // up as long as it's comfortable to read, or just long enough if something else is waiting
+      if (news.age < (waiting.length ? 0.9 + read * 0.7 : 2.2 + read)) return;
+      drop(news.el!);
+      news = null;
+    }
+    const next = waiting.shift();
+    if (!next) return;
+    news = next;
+    news.age = 0;
+    news.el = h('p', { class: `ul-toast is-${next.kind}` }, next.text);
+    toasts.replaceChildren(news.el);
+    void news.el.offsetWidth;
+    news.el.classList.add('is-in');
+  }
   wait.show(true);
   loom.onProgress = (text, done) => wait.say(text, done);
 
@@ -243,7 +275,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       t = root.clientHeight,
       half = prompt.offsetWidth / 2 + 10;
     const x = Math.max(half, Math.min(w - half, s.depth > 0 ? s.x * glass.px : w / 2)),
-      y = Math.max(t * 0.16, Math.min(t * 0.72, s.depth > 0 ? s.y * glass.px : t * 0.6));
+      top = cardLeft > -0.5 ? Math.max(t * 0.16, cardFoot + prompt.offsetHeight + 6) : t * 0.16,
+      y = Math.max(top, Math.min(t * 0.72, s.depth > 0 ? s.y * glass.px : t * 0.6));
     prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 
@@ -259,18 +292,8 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
     toast(text, kind = 'plain') {
       // the same thing twice just stays up longer
-      const same = live.find((l) => l.el.textContent === text);
-      const left = 2.2 + Math.min(6, text.length * 0.045);
-      if (same) {
-        same.left = left;
-        return;
-      }
-      const el = h('p', { class: `ul-toast is-${kind}` }, text);
-      toasts.append(el);
-      void el.offsetWidth;
-      el.classList.add('is-in');
-      live.push({ el, left });
-      while (live.length > 3) live[0].left = 0, drop(live.shift()!.el);
+      if (news?.text === text) news.age = 0;
+      else if (!waiting.some((n) => n.text === text)) waiting.push({ text, kind, age: 0 });
     },
     title(title, subtitle) {
       if (first) {
@@ -284,6 +307,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       void card.offsetWidth;
       card.classList.add('is-in');
       cardLeft = 3.6;
+      cardFoot = (card.lastElementChild as HTMLElement).getBoundingClientRect().bottom - root.getBoundingClientRect().top;
     },
     talk: (e, lines) => talk.talk(e, lines),
     choose: (title, options, note) => choose(panels, game, desk, title, options, note),
@@ -351,16 +375,21 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
 
       using = p.using && p.using !== p.carrying ? p.using : null;
       const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';
-      const key = what && what + input.device;
+      // What a tap of Use does with full hands: whatever is near, else the held thing's own use if it's ready, else put it down.
+      const drops = tapDrops(p),
+        own = p.carrying && !using && !drops ? p.carrying.interact!.label : '';
+      const key = what && `${what}|${input.device}|${drops}|${own}`;
       if (key !== carried) {
         carried = key;
         carry.classList.toggle('is-in', !!what);
         if (what) {
-          const own = p.carrying!.interact?.label;
+          const how = (a: Action, text: string, hold = false) =>
+            h('span', { class: 'ul-carry-how' + (hold ? ' is-hold' : '') }, hold && 'hold', cap(a, input), text);
           carry.replaceChildren(
             h('span', {}, what),
-            h('span', { class: 'ul-carry-how' }, cap('strike', input), 'throw'),
-            h('span', { class: 'ul-carry-how' }, cap('use', input), own ? own.replace(/^./, (c) => c.toLowerCase()) : 'put down'),
+            how('strike', 'throw'),
+            ...(own ? [how('use', own.replace(/^./, (c) => c.toLowerCase()))] : []),
+            drops ? how('use', 'put down') : how('use', 'to put down', true),
           );
         }
       }
@@ -372,12 +401,9 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       }
       lockT = Math.min(1, lockT + dt * 6);
 
-      for (let i = live.length; i--; )
-        if ((live[i].left -= dt) <= 0) {
-          drop(live[i].el);
-          live.splice(i, 1);
-        }
-      if (cardLeft > 0 && (cardLeft -= dt) <= 0) card.classList.remove('is-in');
+      tellNews(dt);
+      cardLeft -= dt;
+      if (cardLeft <= 0) card.classList.remove('is-in');
       unheld = input.device === 'keys' && !input.locked && !busy && !bench.open ? unheld + dt : 0;
       grab.classList.toggle('is-in', unheld > 2.5 && unheld < 9);
     },

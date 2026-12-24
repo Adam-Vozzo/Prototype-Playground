@@ -5,10 +5,11 @@
  *   node tools/underloom/shot.mjs --out /tmp/a.png --area selvage
  *   node tools/underloom/shot.mjs --out a.png --area sampler --cam 10,6,20 --look 0,1,0
  *   node tools/underloom/shot.mjs --out a.png --area sampler --run "g.input.virtual.y=1; g.run(2)"
- *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T) => {...}; its return value is printed)
+ *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit) => {...}; its return value is printed)
  *   node tools/underloom/shot.mjs --out sheet.png --area selvage --views "10,6,20>0,1,0 | -8,2,4>0,2,0"   (several cameras, one image)
  *
  * --size 960x540   --spawn name   --lines 540 (internal resolution)   --hud (keep the interface in the picture)
+ * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
  * --page "#/characters?name=Vey" opens another prototype.
  *
  * `g` is the Loom (game/game.ts) with run(seconds) and halt(). The page is started halted: time moves only when you call run().
@@ -80,22 +81,29 @@ try {
     const q = new URLSearchParams({ debug: '1', halt: '1', pixels: String(args.lines ?? h) });
     if (args.area) q.set('area', args.area);
     if (args.spawn) q.set('spawn', args.spawn);
-    await page.goto(`${base}#/underloom?${q}`);
-    await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
-    if (!(await page.evaluate(() => !!window.__loom))) throw new Error('failed to start: ' + (await page.textContent('.host-status')));
-    if (!args.hud) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
-    await page.evaluate(() => {
-      const g = window.__loom;
-      g.run(0.1);
-    });
+    const boot = async () => {
+      await page.goto(`${base}#/underloom?${q}`);
+      await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
+      if (!(await page.evaluate(() => !!window.__loom))) throw new Error('failed to start: ' + (await page.textContent('.host-status')));
+      if (!args.hud) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
+      await page.evaluate(() => {
+        const g = window.__loom;
+        g.run(0.1);
+      });
+    };
+    await boot();
     if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), args.run);
-    if (args.script) {
+    for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
+      if (visit) {
+        await page.reload();
+        await boot();
+      }
       const out = await page.evaluate(
-        async (s) => {
+        async ([s, visit]) => {
           const T = await import('/node_modules/three/build/three.module.js').catch(() => null);
-          return new Function('g', 'T', `return (async()=>{${s}})()`)(window.__loom, T);
+          return new Function('g', 'T', 'visit', `return (async()=>{${s}})()`)(window.__loom, T, visit);
         },
-        readFileSync(args.script, 'utf8'),
+        [readFileSync(args.script, 'utf8'), visit],
       );
       if (out !== undefined) console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 1));
     }

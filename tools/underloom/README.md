@@ -26,6 +26,7 @@ These drive the real game in a headless browser. Start the dev server first (`np
 | `checks/systems.js` | Fire, oil, water, shocks, the Beat, sleep, death, jobs |
 | `checks/ecology.js` | The Terrarium left alone, then how each animal hunts, flees and fights |
 | `checks/people.js` | Every conversation and errand in Selvage |
+| `checks/saves.js` | Health, food, jobs and the Nib in your arms after a reload (`--visits 4`) |
 | `checks/audio.js` | Every sound is audible, doesn't clip, and ends |
 | `ui-check.mjs` | Menus, talk, Lens, bench, touch, gamepad, and four screen sizes |
 

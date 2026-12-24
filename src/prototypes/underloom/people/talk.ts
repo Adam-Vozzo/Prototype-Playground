@@ -20,6 +20,8 @@ export interface Mind {
   been: number;
   /** A living Nib in your arms. */
   nib: boolean;
+  /** Or one of the Nibs that live in Selvage. */
+  neighbour: boolean;
   tolling: boolean;
   /** Has this one been struck by you since you last spoke? */
   sore: boolean;
@@ -78,7 +80,8 @@ function recall(game: Game, who: Who): Mind {
     lint: p.lint,
     deaths: f.deaths ?? 0,
     been: f['been.sampler'] ?? 0,
-    nib: !!held && held.kind === 'nib' && !held.gone && (held.hp ?? 1) > 0,
+    nib: !!held && !held.resident && held.kind === 'nib' && !held.gone && (held.hp ?? 1) > 0,
+    neighbour: !!held?.resident,
     tolling: game.cycle.phase === 'toll' || game.cycle.phase === 'beat',
     sore: (f['hit.' + who] ?? 0) > (f['forgave.' + who] ?? 0),
     later: null,

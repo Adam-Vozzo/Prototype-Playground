@@ -120,7 +120,7 @@ export const shuttlejaw: RigMaker = async (seed) => {
     }
     breath += dt * (asleep ? 1.1 : 2 + s.mood * 4 + speed * 0.7);
     stride += (dt * speed * 5.2) / SIZE;
-    body.rest();
+    body.rest(s.dt);
     pose.clear();
 
     // How fast it is being turned, for leaning into corners: head first, stern last.
@@ -279,7 +279,7 @@ export const shuttlejaw: RigMaker = async (seed) => {
     eye: body.point('Head', 0, 6, 14, 'eye'),
     size: { radius: 0.42 * body.scale, height: 0.58 * body.scale, length: 2.4 * body.scale },
     update,
-    flash: (v) => body.skin.flash(v),
+    flash: (v) => body.struck(v, 0.16),
     dispose: () => body.dispose(),
     world: (solids) => void (legs.solids = solids),
     feet: legs.legs.map((l) => l.spec.foot.o),

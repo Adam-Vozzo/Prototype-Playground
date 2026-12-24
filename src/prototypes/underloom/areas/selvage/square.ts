@@ -17,7 +17,8 @@ export function square(k: Kit) {
   k.lampPost(10.2, 0.05, -21.8, -1.3, { power: 1.2 });
   // Hob's own, cut down to where he likes to read.
   k.lampPost(9.1, 0.05, -26, -Math.PI / 2 - 0.2, { h: 2.1, radius: 7, power: 1.7 });
-  k.lampPost(0.7, 0.05, 13.4, 1.2, { power: 1.1 });
+  // Off the walking line, and taller for it, so that it still frames the square from the street.
+  k.lampPost(-0.9, 0.05, 11.6, 1.2, { h: 4.2, radius: 9, power: 1.2 });
 }
 
 /** The bobbin the shuttle was carrying when it stopped, stood on end in a basin. It used to run with water. */
@@ -71,7 +72,7 @@ function fountain(k: Kit) {
     m.lathe(0, 0.2, 0, [[0, 1.75], [0.3, 1.82], [0.42, 1.7], [0.7, 1.05]], seg, wood);
     m.lathe(
       0, 0.9, 0, [[0, 1.02], [0.25, 1.3], [1.9, 1.42], [3.2, 1.24], [3.9, 1.0]], seg,
-      { tex: 'sv-wound', tint: 0x6fae9c, solid: 'cloth', uv: 1.4, cell: 1.3 }, false
+      { tex: 'sv-wound', tint: 0x6cc0c4, solid: 'cloth', uv: 1.4, cell: 1.3 }, false
     );
     m.lathe(0, 4.75, 0, [[0, 1], [0.24, 1.6], [0.4, 1.78], [0.64, 1.78], [0.75, 1.62]], seg, { ...wood, tint: 0xa88762 });
     m.lathe(
@@ -105,7 +106,7 @@ function stoveHouse(k: Kit) {
     h = 3.9,
     t = 0.35;
   const out: Coat = { tex: 'plaster', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
-    inn: Coat = { tex: 'plaster', tint: 0xa98a68, foot: 0.35, cell: 1.5 };
+    inn: Coat = { tex: 'plaster', tint: 0x84674c, foot: 0.5, cell: 1.5 };
   m.at(x, 0, z, -Math.PI / 2, () => {
     m.at(0, 0, d / 2, 0, () => {
       k.wall(
@@ -145,7 +146,7 @@ function stoveHouse(k: Kit) {
       k.tufts([-5.4, 0, 0.1], [5.4, 0, 0.1], 7, 0.45);
       for (let i = 0; i < 3; i++) k.m.lathe(
         1.2 + i * 0.62, 0, 0.4, [[0, 0.24], [0.9, 0.28], [0.95, 0.2]], 7,
-        { tex: 'rust', tint: tint.rust, solid: 'metal', cell: 9 }
+        { tex: 'iron', tint: 0xa8623e, solid: 'metal', cell: 9 }
       );
     });
     for (const s of [-1, 1]) m.at((s * w) / 2, 0, 0, (s * Math.PI) / 2, () => {
@@ -168,7 +169,7 @@ function stoveHouse(k: Kit) {
       )
     );
     // Inside of the roof: boards and rafters, so the room goes all the way up.
-    const under: Coat = { tex: 'plank', tint: 0x8a6c50, solid: false, cell: 2.4 },
+    const under: Coat = { tex: 'plank', tint: 0x5e4736, solid: false, cell: 2.4 },
       rx = w / 2 - 3.36,
       rz = 0.84,
       W = w / 2 - 0.1,
@@ -214,18 +215,18 @@ function stoveHouse(k: Kit) {
     const arc: P[] = [[0, 1.7, 1.1], [0, 2.9, 0.95], [0, 3.35, 0], [0, 2.9, -0.95], [0, 1.7, -1.1]];
     for (let i = 1; i < arc.length; i++) m.bar(arc[i - 1], arc[i], 0.09, { ...c, tint: 0x55776a, solid: false, cell: 9 }, 5);
     m.hold([0, 3.3, -0.4], [0, 3.3, 0.4], 'rail');
-    m.box(0, -0.6, 0, 2, 0.7, 2, { tex: 'brick', tint: 0x9a7058, foot: 0.4 }, 'b');
+    m.box(0, -0.6, 0, 2, 0.7, 2, { tex: 'stone', tint: 0x9a7058, uv: 1.3, foot: 0.4 }, 'b');
   });
 }
 /** Frame: the stove-house's own, front at +z. Oakum sits at the back, middle. */
 function kitchen(k: Kit, w: number, d: number, h: number) {
   const { m } = k,
     back = -d / 2 + 0.35;
-  m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 1.5);
+  m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
   m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
-  k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, radius: 7, power: 0.9 });
-  k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, radius: 7.5, power: 1.15 });
-  k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, radius: 7, power: 1 });
+  k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, radius: 7, power: 0.4 });
+  k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, radius: 7.5, power: 0.45 });
+  k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, radius: 7, power: 0.4 });
   // Shelves to the ceiling behind her, and one that holds only bowls.
   for (const [x, y, a, b] of [
     [-3.7, 0, 2.6, 2.9],
@@ -275,7 +276,7 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
       { tex: 'sv-cut', solid: 'web', double: true, cell: 9 }, cut('ladder')
     )
   );
-  m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'quilt', tint: 0xb89070, solid: 'cloth', uv: 1.4 }, 'b');
+  m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'quilt', tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
   m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', tint: 0xd8caa8, solid: false }, 'b');
   // Wood, coal, onions.
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) m.bar(
@@ -289,9 +290,9 @@ function kitchen(k: Kit, w: number, d: number, h: number) {
   m.at(-side - 0.02, 0, 0.6, Math.PI / 2, () => {
     k.beam([-2.6, 3.2, 0.08], [2.4, 3.24, 0.08], 0.07, 0.07);
     for (const [x, l, c] of [
-      [-1.75, 2.2, 0xa8745c],
-      [0, 1.9, 0x7f9a8a],
-      [1.55, 2.35, 0xc0a06c],
+      [-1.75, 2.2, 0xc4553f],
+      [0, 1.9, 0x5a9c86],
+      [1.55, 2.35, 0xcfa04a],
     ])
       m.quad(
         [x - 0.72, 3.2 - l, 0.1], [x + 0.72, 3.22 - l, 0.1], [x + 0.75, 3.2, 0.12], [x - 0.75, 3.2, 0.12],

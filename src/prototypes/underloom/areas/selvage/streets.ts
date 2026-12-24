@@ -17,33 +17,36 @@ export function streets(k: Kit) {
   overhead(k);
 }
 
-/** Rows of [z, left, right]: the street wanders, because the houses were here first. */
-const way: [number, number, number][] = [
-  [34, 1.4, 6.6],
-  [29, 0.9, 7.1],
-  [25, 1.3, 6.4],
-  [19, 1.4, 6.2],
-  [14.4, 0.4, 6.6],
-  [10, -5.2, 7.2],
-  [4.6, -5.9, 7.7],
-  [-5, -5.9, 7.7],
-  [-9, -2.2, 7.4],
-  [-15, -2, 7],
-  [-21.5, -2, 7.2],
-  [-25, -3.6, 7.6],
-  [-29.4, -3.6, 7.6],
+/** Rows of [z, left, right, worn]: the street wanders, because the houses were here first. `worn` is where feet go. */
+const way: [number, number, number, number][] = [
+  [34, 1.4, 6.6, 4],
+  [29, 0.9, 7.1, 4],
+  [25, 1.3, 6.4, 3.9],
+  [19, 1.4, 6.2, 3.8],
+  [14.4, 0.4, 6.6, 3.6],
+  [10, -5.2, 7.2, 3.2],
+  [4.6, -5.9, 7.7, 3],
+  [-5, -5.9, 7.7, 2.8],
+  [-9, -2.2, 7.4, 2.6],
+  [-15, -2, 7, 2.5],
+  [-21.5, -2, 7.2, 2.4],
+  [-25, -3.6, 7.6, 2.2],
+  [-29.4, -3.6, 7.6, 2],
 ];
 function paving(k: Kit) {
   const { m } = k,
     y = 0.05,
-    setts: Coat = { tex: 'sv-setts', tint: 0xa3937a, solid: 'stone', cell: 1.7, uv: 3.2 },
+    setts: Coat = { tex: 'sv-setts', tint: 0xa3937a, solid: 'stone', cell: 1.7 },
     slab: Coat = { tex: 'slab', tint: 0xb09f82, solid: 'stone', cell: 1.7 },
     kerb: Coat = { tex: 'stone', tint: tint.pale, solid: 'stone', cell: 9 };
   for (let i = 1; i < way.length; i++) {
-    const [s, l0, r0] = way[i - 1],
-      [n, l1, r1] = way[i],
+    const [s, l0, r0, c0] = way[i - 1],
+      [n, l1, r1, c1] = way[i],
       square = s <= 10 && n >= -9;
-    m.quad([l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], square ? slab : setts);
+    // The picture is a whole street wide, worn smooth down its middle, and bends with the way.
+    const uv = (x: number, c: number, z: number): [number, number] => [(x - c) / 6.4 + 0.5, -z / 3.2];
+    if (square) m.quad([l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], slab);
+    else m.quad([l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], setts, [uv(l0, c0, s), uv(r0, c0, s), uv(r1, c1, n), uv(l1, c1, n)]);
     for (const [a, b] of [
       [l0, l1],
       [r0, r1],
@@ -61,7 +64,7 @@ function paving(k: Kit) {
   // Gutters and grime where people walk least.
   const grime = (x: number, z: number, w: number, d: number, yaw = 0) =>
     m.at(x, 0.066, z, yaw, () =>
-      m.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], { tex: 'stain', tint: 0xe0d2b2, solid: false, cell: 9 }, [
+      m.quad([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, 0, -d / 2], [-w / 2, 0, -d / 2], { tex: 'stain', tint: 0x9c8b70, solid: false, cell: 9 }, [
         [0, 0],
         [1, 0],
         [1, 1],
@@ -218,7 +221,7 @@ function eastRow(k: Kit) {
 }
 function chimney(k: Kit, h: number) {
   const { m } = k;
-  m.box(0, -1.2, 0, 0.8, h + 0.4, 0.7, { tex: 'brick', tint: 0xa07a62, cell: 9, foot: 0.3 }, 'b');
+  m.box(0, -1.2, 0, 0.8, h + 0.4, 0.7, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.box(0, h - 0.8, 0, 0.96, 0.14, 0.86, { tex: 'slab', tint: tint.pale, cell: 9 });
   for (const x of [-0.2, 0.2]) m.lathe(
     x, h - 0.66, 0, [[0, 0.13], [0.42, 0.1], [0.46, 0.14]], 6, { tex: 'earth', tint: tint.rust, solid: false, cell: 9 }
@@ -364,7 +367,7 @@ function dryingHouse(k: Kit) {
     m.lathe(0, 0.5, 0, [[0, 0.74], [0.001, 0.01]], 9, { tint: 0x5d6656, solid: 'cloth', cell: 9 }, false);
     m.lathe(
       0.2, 0.5, 0.1, [[0, 0.32], [0.04, 0.3], [0.05, 0.17], [0.24, 0.13], [0.25, 0.02]], 8,
-      { tex: 'felt', tint: 0x4a3a30, solid: false, cell: 9 }
+      { tex: 'felt', tint: 0x4a3a30, solid: false, double: true, cell: 9 }
     );
   });
   k.beam([10.4, 12.7, -13.4], [10.4, 12.7, -10], 0.14, 0.14, trim);
@@ -383,9 +386,11 @@ function dryingHouse(k: Kit) {
 /** Behind the west houses: washing, beds of moss, the Eye. */
 function yard(k: Kit) {
   const { m } = k;
-  const setts: Coat = { tex: 'sv-setts', tint: 0x94856c, solid: 'stone', cell: 2, uv: 3.2 };
-  m.quad([-7.6, 0.04, 15.2], [0.5, 0.05, 15.2], [0.2, 0.05, 11.8], [-7.6, 0.04, 11.8], setts);
-  m.quad([-16.8, 0.04, 15.2], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-17.4, 0.04, 11.8], setts);
+  const setts: Coat = { tex: 'sv-setts', tint: 0x94856c, solid: 'stone', cell: 2 },
+    // Laid along the alley, so the worn part runs from the street to the Eye.
+    lay = (a: P, b: P, c: P, d: P) => m.quad(a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2]));
+  lay([-7.6, 0.04, 15.2], [0.5, 0.05, 15.2], [0.2, 0.05, 11.8], [-7.6, 0.04, 11.8]);
+  lay([-16.8, 0.04, 15.2], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-17.4, 0.04, 11.8]);
   k.washing([-7.2, 4, 23.6], [-14.2, 3.4, 25.2], 0.45, ['sheet', 'shirt', 'socks', '', 'greensheet', 'apron']);
   k.washing([-7.1, 3.7, 16.2], [-15.6, 3.3, 16.6], 0.5, ['combis', '', 'rustshirt', 'towel', 'sheet', '', 'socks']);
   for (const [x, z, h] of [
@@ -409,7 +414,7 @@ function yard(k: Kit) {
     k.tufts([x - w / 2 + 0.2, 0.44, z], [x + w / 2 - 0.2, 0.44, z], 5, 0.7, 0x858a5a);
   }
   // Hutch for Nibs, who come and go.
-  m.at(-15.6, 0, 13.6, 0.5, () => {
+  m.at(-15.6, 0, 13.6, 0.5, () => m.small(() => {
     m.box(0, 0.12, 0, 2.2, 0.95, 1.3, { tex: 'plank', tint: tint.rust, solid: 'wood', foot: 0.4, cell: 9 }, 'b');
     m.at(
       0, 1.07, 0, 0,
@@ -418,7 +423,7 @@ function yard(k: Kit) {
     for (const x of [-0.55, 0.55]) m.with(new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(
       x, 0.52, 0.66
     ), () => m.lathe(0, 0, 0, [[0, 0.3], [0.05, 0.27]], 9, { tint: 0x1c1512, solid: false, cell: 9 }));
-  });
+  }));
   k.crate(-8.1, 0, 23.2, 0.95);
   k.crate(-8.2, 0.95, 23.1, 0.7);
   k.barrel(-7.4, 0, 18.4, 0.95);

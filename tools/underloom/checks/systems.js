@@ -250,6 +250,8 @@ await stage(() => {
 
 /* death */
 {
+  // The Beat left lint lying about, and some of it could be right here.
+  for (const e of g.things.all) if (e.kind === 'lint') e.gone = true;
   p.lint = 21;
   p.place(V(9, 0.1, 9), 0);
   g.run(1.5);

@@ -208,7 +208,7 @@ export function spark(game: Game, at: V3, opts: PropOptions): Entity {
       mass: 1.4,
       traits: { fragile: 5, conductive: true },
       hit(hit) {
-        pop(hit.from);
+        pop(hit.from, hit.dir.clone().multiplyScalar(5));
         return 'dead';
       },
       scan: () => card('spark', 'Spark Bulb', 'GOODS · CHARGED', 'use', 'A coil in green glass, screwed into a brass cap that fits nothing else. The coil is not hot. It is only very interested in you.', ['Breaks when thrown', 'Leaps to: metal, the wet', 'Range: 4 m']),
@@ -220,11 +220,11 @@ export function spark(game: Game, at: V3, opts: PropOptions): Entity {
     lamp.at.set(e.pos.x, e.pos.y + 0.25, e.pos.z);
     lamp.power = 0.42 + 0.14 * Math.sin(g.time * 3.1 + e.id) + (Math.sin(g.time * 23 + e.id * 3) > 0.93 ? 0.4 : 0);
   };
-  function pop(by: Entity | null = e.body.thrower) {
+  function pop(by: Entity | null = e.body.thrower, push: V3 = e.vel) {
     if (e.gone) return;
     e.gone = true;
     const mid = e.pos.clone().setY(e.pos.y + 0.2 * k);
-    shards(game).burst(mid, e.vel, [0x9fc4a8, 0xc8e0bc, color], 10, 0.05 * k, 1.2);
+    shards(game).burst(mid, push, [0x9fc4a8, 0xc8e0bc, color], 10, 0.05 * k, 1.2);
     game.bus.emit('noise', { at: mid, radius: 14, source: e, kind: 'smash' });
     game.bus.emit('break', { what: e, at: mid });
     discharge(game, mid, 1, by);

@@ -52,10 +52,10 @@ export function makeStart(host: HTMLElement, game: Game, desk: Desk, begin: () =
     device = game.input.device;
     controls.textContent =
       device === 'touch'
-        ? 'Left thumb walks, right thumb looks round. Jump, Strike and the rest are buttons. Sound helps.'
+        ? 'Left thumb walks, right thumb looks round. Jump, Strike and the rest are buttons, and Use appears beside things. Sound helps.'
         : device === 'pad'
-          ? 'Sticks to walk and look, A to jump, B to dash, X to strike. Start shows the rest. Sound helps.'
-          : 'W A S D and mouse, Space to jump, Shift to dash, left-click to strike. Esc shows the rest. Sound helps.';
+          ? 'Sticks to walk and look, A to jump, B to dash, X to strike, Y to talk, take or open. Start shows the rest. Sound helps.'
+          : 'W A S D and mouse, Space to jump, Shift to dash, left-click to strike, F to talk, take or open. Esc shows the rest. Sound helps.';
   }
   function close() {
     if (!open) return;

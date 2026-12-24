@@ -73,6 +73,7 @@ export function makeCombat(
     rung: Bar | null = null,
     hold: T.Object3D | null = null,
     kicked = 9, // seconds since the last kick, while caught
+    jerk = 1, // and the way it threw them
     denied = 0;
   const wag = { x: 0, y: 0 }; // which way the stick was last pushed
 
@@ -91,7 +92,8 @@ export function makeCombat(
     g.bus.emit('hit', { target: e, hit, result: r });
     if (r === 'hurt' || r === 'dead') {
       g.hitstop(t.hitstop * weight * (r === 'dead' ? 1.6 : 1));
-      g.shake(0.1 * weight + (r === 'dead' ? 0.12 : 0), where);
+      g.rigging.kick(hit.dir, 0.35 * weight + (r === 'dead' ? 0.35 : 0));
+      if (r === 'dead') g.shake(0.45, where);
       g.sound.play('hit', where, { pitch: 1.15 - weight * 0.12 });
       g.fx.burst('pinhit', where, { dir: hit.dir, count: 7 + Math.round(weight * 5), speed: 4 });
       if (e.tags.has('creature') || e.kind === 'target') {
@@ -100,6 +102,7 @@ export function makeCombat(
       }
     } else if (r === 'clink' || r === 'parry') {
       g.hitstop(0.035);
+      g.rigging.kick(q.copy(hit.dir).negate(), 0.4);
       g.sound.play('clink', where);
       g.fx.burst('clink', where, { dir: hit.dir.clone().negate(), count: 9, speed: 5 });
       if (kind !== 'pin' && kind !== 'plunge') {
@@ -363,7 +366,7 @@ export function makeCombat(
     const at = p.pos.clone();
     g.sound.play('plunge', at);
     g.fx.burst('dust', at, { count: 18, speed: 3.5 });
-    g.shake(0.16);
+    g.rigging.kick(DOWN, 0.5);
     me.noise(10 * 0.8 ** me.notion('felt'), 'plunge');
     for (const e of g.things.near(at, 1.2)) {
       if (!strikeable(e) || seen.has(e) || e.tags.has('npc')) continue;
@@ -421,7 +424,8 @@ export function makeCombat(
     g.sound.play('hurt', p.pos);
     g.fx.burst('blood', hit.at, { dir: hit.dir, count: 8 + dmg * 3 });
     g.hitstop(0.09 + 0.02 * dmg);
-    g.shake(0.35 + 0.12 * dmg);
+    g.rigging.kick(hit.dir, 0.7 + 0.15 * dmg);
+    g.shake(0.6 + 0.12 * dmg);
     p.skin?.flash(1);
     me.noise(6, 'hurt');
     if (p.hp <= 0) {
@@ -470,7 +474,8 @@ export function makeCombat(
     // The way it is already leaning when they are caught isn't a kick.
     Object.assign(wag, g.input.move);
     me.to('stagger');
-    g.shake(0.5);
+    g.rigging.kick(q.copy(p.pos).sub(by.pos), 0.9);
+    g.shake(0.75);
     g.sound.play('jaw-bite', p.pos);
     return true;
   }
@@ -513,7 +518,8 @@ export function makeCombat(
       struggle += 0.084 + 0.084 * Math.min(kicked, 0.5);
       kicked = 0;
       g.sound.play('swing', p.pos, { pitch: 1.4, gain: 0.5 });
-      g.shake(0.08);
+      jerk = -jerk;
+      g.rigging.kick(q.set(Math.cos(by.yaw) * jerk, 0.3, -Math.sin(by.yaw) * jerk), 0.4);
       me.noise(6, 'struggle');
     } else if (kicked > 0.7) struggle -= dt * 0.2;
     p.struggle = clamp(struggle, 0, 1);

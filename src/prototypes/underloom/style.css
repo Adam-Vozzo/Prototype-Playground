@@ -189,7 +189,7 @@
   bottom: auto;
   top: calc(var(--st) + 66 * var(--px));
 }
-.ul[data-device='touch'] .ul-carry-how {
+.ul[data-device='touch'] .ul-carry-how:not(.is-hold) {
   display: none; /* the Strike and Use buttons say it instead */
 }
 

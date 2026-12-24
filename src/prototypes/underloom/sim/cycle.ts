@@ -5,7 +5,6 @@
 import * as T from 'three';
 import type { Cycle, Entity, Game, V3 } from '../game/types';
 import type { Loom } from '../game/game';
-import { random } from '../look/paint';
 import { chemistry } from './elements';
 import type { Hanging } from './goods/hanging';
 import { pickup, prop } from './props';
@@ -27,6 +26,8 @@ class Turning implements Cycle {
   private game: Loom;
   private reed = new Reed();
   private still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  since = 99;
+  gather = 0;
   /** Seconds into the phase. */
   private t = 0;
   private nextBell = 0;
@@ -34,15 +35,12 @@ class Turning implements Cycle {
   private wave = -1;
   private struck = false;
   private knell = 0;
-  since = 99;
-  gather = 0;
+  /** 0..1 how far the reed has been let down. */
+  private sunk = 0;
   private squashed = new Map<Entity, number>();
-  private rain: { x: number; z: number; w: number; d: number; y: number }[] = [];
 
   constructor(game: Game) {
     this.game = game as Loom;
-    const r = random(77);
-    for (let i = 0; i < 90; i++) this.rain.push({ x: (r() - 0.5) * 44, z: (r() - 0.5) * 44, w: 0.07 + r() ** 3 * 0.5, d: r() * 0.09, y: 0 });
     game.bus.on('area', () => this.enter('calm', false));
     game.signal.addEventListener('abort', () => this.reed.dispose(), { once: true });
   }
@@ -89,13 +87,17 @@ class Turning implements Cycle {
     this.t += dt;
     this.since += dt;
     if (this.left <= 0) this.enter(NEXT[this.phase]);
-    let want = 0;
+    let want = 0,
+      hang = 96,
+      till = 99;
+    this.gather = 0;
     if (this.phase === 'toll') {
       const near = Math.min(1, this.t / g.tuning.toll.warn);
       if (this.t >= this.nextBell) this.toll(near);
       this.knell *= Math.exp(-dt * 1.1);
       want = near * 0.2 + this.knell * 0.14;
-      this.reed.update(dt, true, 62 - near * 30, 0, g.player.pos);
+      // Down a notch for every stroke, out of the fog and into sight.
+      hang = 58 - 46 * this.sunk;
     } else if (this.phase === 'beat') {
       const wave = Math.floor(this.t / WAVE),
         u = this.t - wave * WAVE;
@@ -111,10 +113,13 @@ class Turning implements Cycle {
       // The light goes with the breath in, and all at once with the blow.
       want = u < BLOW ? 0.5 + 0.12 * (u / BLOW) : Math.max(0.55, 1 - (u - BLOW) * 0.9);
       if (this.still) want = 0.6;
-      this.reed.update(dt, true, u < BLOW ? 6 + 30 * Math.sin((u / BLOW) * Math.PI * 0.5) : -6, u < BLOW ? 0 : 1, g.player.pos);
-      this.gather = u < BLOW ? u / BLOW : 0;
+      hang = 9;
+      till = u < BLOW ? BLOW - u : WAVE - u + BLOW;
+      if (this.left - till <= 0.2) till = 99;
+      if (u < BLOW && till < 99) this.gather = u / BLOW;
       this.updraft(u, dt, inside);
-    } else if (this.phase === 'hush' || this.force > 0.001) this.reed.update(dt, false, 0, 0, g.player.pos);
+    }
+    this.reed.update(dt, hang, this.gather, till, this.since, this.still);
     this.force += (want * inside - this.force) * (1 - Math.exp(-dt * (want > this.force && this.phase === 'beat' ? 26 : 2.2)));
     if (this.force < 0.002 && !want) this.force = 0;
     this.paint();
@@ -137,10 +142,11 @@ class Turning implements Cycle {
     this.nextBell = this.t + 5.2 - near * 3.1;
     this.bells++;
     this.knell = 1;
+    this.sunk = Math.min(1, near * 1.1);
     p.set(at.x + Math.sin(a) * far, at.y + 14, at.z + Math.cos(a) * far);
     g.sound.play('toll', p, { gain: 0.55 + near * 0.45, pitch: this.bells % 2 ? 1 : 0.84 });
     this.jog(0.25 + near * 0.6);
-    g.shake((this.still ? 0.03 : 0.1) + (this.still ? 0 : near * 0.18));
+    if (!this.still) g.shake(0.1 + near * 0.18);
     this.sift(4 + Math.round(near * 8));
   }
   /** Everything on a thread takes the shock. */
@@ -172,25 +178,12 @@ class Turning implements Cycle {
       hero = g.player,
       safe = this.covered(hero.pos);
     this.since = 0;
+    g.fx.blow(hero.pos, inside * (safe ? 0.6 : 1));
     g.sound.play('beat', null, { gain: inside * (safe ? 0.75 : 1) });
-    g.shake((safe ? 0.45 : 1.15) * inside * (this.still ? 0.2 : 1));
+    if (!this.still) g.shake((safe ? 0.45 : 1.15) * inside);
     this.jog(inside);
     this.sift(Math.round(10 * inside));
     if (g.area.sheltered) return;
-    // New places for the streaks, on the ground they'll hit.
-    for (const s of this.rain) {
-      s.x = hero.pos.x + (Math.random() - 0.5) * 46;
-      s.z = hero.pos.z + (Math.random() - 0.5) * 46;
-      const h = g.solids.ray(p.set(s.x, hero.pos.y + 26, s.z), down, 60);
-      s.y = h ? h.point.y : -999;
-    }
-    // Where the weight of it lands hardest, the floor shows it.
-    for (let i = 0, made = 0; i < this.rain.length && made < 4; i += 9) {
-      const s = this.rain[i];
-      if (s.y < -900 || Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z) < 3) continue;
-      g.fx.shockwave(p.set(s.x, s.y + 0.05, s.z), 5 + (i % 4), 0xe9e2d6);
-      made++;
-    }
     for (const e of g.things.all) {
       if (e.gone || this.covered(e.pos)) continue;
       const living = e.tags.has('creature') || e.tags.has('player');
@@ -216,27 +209,25 @@ class Turning implements Cycle {
       }
     }
   }
-  /** Streaks coming down and dust going out, for the half second after a blow. */
+  /** The air under each foot has to go somewhere: out along the floor. */
   private paint() {
     if (this.since > 0.95 || this.game.area.sheltered) return;
     const s = chemistry(this.game).strokes,
-      t = this.since;
-    ink.copy(this.game.light.ambient).lerp(white, 0.6);
-    for (let i = 0; i < this.rain.length; i++) {
-      const r = this.rain[i],
-        k = t - r.d;
-      if (r.y < -900 || k < 0) continue;
-      if (k < 0.2) {
-        const tail = 15 * (1 - k * 3.4);
-        s.raw(r.x, r.y + Math.max(0, tail) + 3 * (1 - k / 0.2) + 4, r.z, r.x, r.y, r.z, r.w, 'streak', 0, ink, 0.7 * (1 - k / 0.2), 0.3);
+      feet = this.reed.feet,
+      many = Math.min(12, feet.length / 3),
+      k = this.since,
+      out = 1.1 + 5.2 * (1 - (1 - Math.min(1, k / 0.8)) ** 2),
+      wide = 1.5 + k * 3.4,
+      tall = 1.7 * Math.min(1, k / 0.1) + k * 0.7;
+    ink.copy(this.game.light.ambient).lerp(white, 0.5);
+    for (let i = 0; i < many * 3; i += 3)
+      for (let n = 0; n < 7; n++) {
+        const a = (n / 7) * 6.283 + i * 1.3,
+          r = out * (0.75 + 0.5 * Math.abs(Math.sin(i * 5.1 + n * 2.7))),
+          x = feet[i] + Math.sin(a) * r,
+          z = feet[i + 2] + Math.cos(a) * r;
+        s.raw(x, feet[i + 1] - 0.1, z, x, feet[i + 1] + tall, z, wide, 'puff', i + n, ink, 0.9 * Math.max(0, 1 - k / 0.95), 0);
       }
-      if (i % 3 === 0 && k > 0.02) {
-        // The air has to go somewhere: along the floor.
-        const wide = 1.2 + k * 5.5,
-          tall = 0.28 + k * 0.7;
-        s.raw(r.x, r.y - 0.1, r.z, r.x, r.y + tall, r.z, wide, 'puff', i, ink, 0.6 * Math.max(0, 1 - k / 0.85), 0);
-      }
-    }
   }
 
   /** The combed minute: new lint lies about, wherever the sky could reach. */

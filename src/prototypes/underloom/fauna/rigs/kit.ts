@@ -72,6 +72,7 @@ export class Body {
   private bones = new Map<string, Joint>();
   private heat = 0;
   private flicker = 0;
+  private dent = new Spring();
 
   private constructor(model: T.Object3D, seed: number, reach: number, size: number) {
     this.rand = random(seed * 7919 + 13);
@@ -83,6 +84,8 @@ export class Body {
     // No two from the same dye bath: a little warmer or colder, a little darker or paler.
     const warm = (this.rand() - 0.5) * 0.12,
       pale = 0.93 + this.rand() * 0.1;
+    // Enough to find it by across a misty valley; much more and its facets sparkle as it walks.
+    this.skin.uniforms.uRim.value = 0.3;
     this.skin.uniforms.uTint.value.setRGB(pale + warm, pale + warm * 0.2, pale - warm);
     const mats = new Map<T.Material, T.ShaderMaterial>();
     this.root.traverse((o) => {
@@ -111,8 +114,23 @@ export class Body {
     return j;
   }
   /** Every joint back to its rest pose. Start each frame with this, then add poses. */
-  rest() {
+  rest(dt: number) {
     for (const j of this.bones.values()) j.reset();
+    if (Math.abs(this.dent.x) + Math.abs(this.dent.v) < 1e-3) return;
+    this.dent.to(0, dt, 24, 0.32);
+    this.shape();
+  }
+  /** Hit: white, and flattened by `give` at once, then it wobbles back. Set here rather than in the next pose, which the freeze on a blow holds up. */
+  struck(v: number, give: number) {
+    this.skin.flash(v);
+    this.dent.x = Math.max(this.dent.x, give * v);
+    this.dent.v = 0;
+    this.shape();
+  }
+  /** What it loses in height it gains around the middle. */
+  private shape() {
+    const { x } = this.dent;
+    this.root.scale.set(1 + x * 0.5, 1 - x, 1 + x * 0.5).multiplyScalar(this.scale);
   }
   /** A named point on a joint, in centimetres of the model, for mouths, eyes and saddles. */
   point(joint: string, x = 0, y = 0, z = 0, name = '') {

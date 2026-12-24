@@ -72,9 +72,12 @@ export function gauze(game: Game, at: V3, opts: PropOptions): Entity {
   const screen: Screen = { mid: p.clone().set(at.x, at.y - tall / 2, at.z), yaw: e.yaw, half: wide / 2, tall: tall / 2, thick: 1 };
   chemistry(game).screens.add(screen);
 
+  /** The blow that cut it, across the cloth and through it. */
+  const shove = new T.Vector2();
   let gust = 0,
     fall = 0,
     dropped = false,
+    flung = 0,
     burn = 0,
     floor: number | null = null,
     age = 0;
@@ -99,12 +102,13 @@ export function gauze(game: Game, at: V3, opts: PropOptions): Entity {
     if (hit.kind === 'shock' || hit.kind === 'burn') return 'none';
     gust = 1;
     if (hit.kind === 'throw' || !cuts.has(hit.kind) || hit.kind === 'pin') return 'none';
+    if (!dropped) shove.set(hit.dir.x * c - hit.dir.z * s, hit.dir.x * s + hit.dir.z * c).multiplyScalar(Math.min(1.3, 0.5 + hit.knock * 0.12));
     e.cut!(g, hit.from);
     return 'hurt';
   };
   /** The fire climbs, so the hem is where it burns. */
   const hem = () => -tall * (1 - burn);
-  e.hearth = (v) => (dropped ? v.set(at.x, (floor ?? e.pos.y) + 0.1, at.z) : v.set(at.x + Math.sin(game.time * 5 + seed) * wide * 0.3 * c, at.y + hem(), at.z - Math.sin(game.time * 5 + seed) * wide * 0.3 * s));
+  e.hearth = (v) => (dropped ? v.set(at.x + shove.x * c + shove.y * s, (floor ?? e.pos.y) + 0.1, at.z - shove.x * s + shove.y * c) : v.set(at.x + Math.sin(game.time * 5 + seed) * wide * 0.3 * c, at.y + hem(), at.z - Math.sin(game.time * 5 + seed) * wide * 0.3 * s));
   e.blaze = 1.15;
   e.burnt = (g) => {
     e.gone = true;
@@ -122,7 +126,10 @@ export function gauze(game: Game, at: V3, opts: PropOptions): Entity {
     if (dropped) {
       fall += dt;
       rod.position.y = Math.max((floor ?? -99) - at.y + 0.03, -16 * fall * fall);
-      rod.rotation.x = Math.min(1.2, fall * 3);
+      flung = 1 - Math.exp(-fall * 4);
+      rod.position.x = shove.x * flung;
+      rod.position.z = shove.y * flung;
+      rod.rotation.x = Math.min(1.2, fall * 3) * (shove.y < 0 ? -1 : 1);
       if (fall > 9) {
         skin.uniforms.uFade.value = Math.max(0, 1 - (fall - 9) / 2);
         if (fall > 11) return void (e.gone = true);
@@ -169,6 +176,9 @@ export function gauze(game: Game, at: V3, opts: PropOptions): Entity {
             Z += Math.sin(j * 1.7 + i) * 0.3 * flat + (j / ROWS - 0.5) * 0.7 * flat;
             X += Math.sin(j * 2.3 + seed) * 0.16 * flat;
           }
+          // Off the way it was struck, the top of it furthest.
+          X += shove.x * flung * (1 - 0.35 * v);
+          Z += shove.y * flung * (1 - 0.35 * v);
         }
         pos[k * 3] = X;
         pos[k * 3 + 1] = Y;
@@ -177,7 +187,7 @@ export function gauze(game: Game, at: V3, opts: PropOptions): Entity {
         const deep = 0.78 + 0.22 * Math.sin(i * 2.1 + seed + 0.8),
           foot = 1 - 0.28 * v * v,
           char = lit || burn > 0 ? Math.min(1, Math.max(0, 1 - (v > 1 ? 0 : (1 - v) * tall * (1 - burn) * 2.2))) : 0,
-          m = deep * foot * (1 - 0.86 * char);
+          m = deep * foot * (1 - 0.86 * char) * (1 - 0.35 * flung);
         rgb[k * 3] = color.r * m;
         rgb[k * 3 + 1] = color.g * m;
         rgb[k * 3 + 2] = color.b * m;
@@ -255,7 +265,7 @@ export function lamp(game: Game, at: V3, opts: PropOptions): Entity {
   };
   e.cut = (g, by) => {
     if (body) return false;
-    e.vel.set(v.x * drop * 0.6, 0, v.y * drop * 0.6);
+    e.vel.set(v.x * drop, 0, v.y * drop);
     body = new Body(e, { form: 'round', half: [0.17 * k, H / 2, 0.17 * k], sound: 'clink', knock: (s) => s > e.traits!.fragile! && (smash(), true) });
     body.thrower = by;
     body.spin.set(v.y, 0.4, -v.x);

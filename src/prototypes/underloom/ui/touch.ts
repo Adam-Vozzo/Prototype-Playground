@@ -4,6 +4,7 @@ import { h } from '../../../lib/dom';
 import { icon, type IconNode } from '../../../lib/icon';
 import type { Action } from '../game/input';
 import type { Game } from '../game/types';
+import { tapDrops } from './parts';
 
 const TURN = 0.0062; // radians per pixel of thumb
 const REACH = 50; // stick radius, px
@@ -210,7 +211,7 @@ export function makeTouch(host: HTMLElement, game: Game, onmenu: () => void, onb
       const out = !p.using && !p.carrying && p.pins < p.pinsMax;
       calling = out;
       use.classList.toggle('is-off', !p.using && !p.carrying && !out);
-      const word = out ? 'Recall' : p.carrying && (!p.using || p.using === p.carrying) && !p.carrying.interact ? 'Drop' : 'Use';
+      const word = out ? 'Recall' : tapDrops(p) ? 'Drop' : 'Use';
       if (use.lastElementChild!.textContent !== word) use.lastElementChild!.textContent = word;
       caps.get('strike')!.lastElementChild!.textContent = p.carrying ? 'Throw' : 'Strike';
       lock.classList.toggle('is-off', !near && !p.lock);

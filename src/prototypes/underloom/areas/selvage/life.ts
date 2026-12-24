@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { Entity, Game, V3 } from '../../game/types';
 import { thing } from '../../game/registry';
 import type { Loom } from '../../game/game';
+import type { SpawnOptions } from '../../fauna/creature';
 import { spawn } from '../../fauna/fauna';
 import { air, calm as still, type Mist } from '../../look/air';
 import { person } from '../../people/people';
@@ -11,7 +12,7 @@ import type { Coat, Mason, P } from '../mason';
 import { GATE } from './gates';
 import { bridgeY, gap, SEAT, SUMMIT, TOP, loft } from './heights';
 import { half, wire } from './hull';
-import { tint, trim, type Kit } from './kit';
+import { tint, type Kit } from './kit';
 import { cell } from './paint';
 import { bells, BOBBIN, pull } from './square';
 import { tales } from './tales';
@@ -107,9 +108,7 @@ export async function life(k: Kit, gate: Part, breath: Mist) {
     if (!nib && game.save.flags['mend.nib']) {
       nib = true;
       const at = v([10.6, 0.1, -1.7]);
-      if (!game.things.near(at, 6).some((e) => e.kind === 'nib')) void spawn(
-        game, 'nib', at, { mood: 'tame', den: at, name: 'Supper' }
-      );
+      if (!game.things.near(at, 6).some((e) => e.kind === 'nib')) void neighbour(game, 'Supper', at, { mood: 'tame', den: at });
     }
   };
 }
@@ -177,6 +176,10 @@ function haze(k: Kit) {
 }
 
 /* ---------- people, and a few who aren't ---------- */
+/** A Nib of the town's own. Not for giving away. */
+async function neighbour(game: Game, name: string, at: V3, opts: SpawnOptions) {
+  (await spawn(game, 'nib', at, { ...opts, name })).resident = true;
+}
 async function people(k: Kit, game: Game) {
   const solid = (x: number, y: number, z: number, r: number, h: number) => k.m.clip(x, y, z, r * 1.6, h, r * 1.6, 'cloth');
   solid(7.83, 0.4, 11.65, 0.4, 1.3);
@@ -190,18 +193,9 @@ async function people(k: Kit, game: Game) {
     person(game, 'threes', v([7.83, 0.4, 11.65]), -Math.PI / 2),
     person(game, 'quillon', v([-11.4, TOP + 0.05, -19.6]), -0.25),
     person(game, 'hob', v([6.6, 0, -27.3]), -0.35),
-    spawn(
-      game, 'nib', v([-1.5, 0.3, 5.6]),
-      { ...tame, den: hutch, haunts: [v([-3, 0.2, 5]), v([3, 0.2, 4.8]), v([-14, 0, 15])], name: 'Penny' }
-    ),
-    spawn(
-      game, 'nib', v([-14.2, 0.1, 15.2]),
-      { ...tame, den: hutch, haunts: [v([-14, 0, 16]), v([-10, 0, 12]), v([0, 0.2, 9])], name: 'Tuppence' }
-    ),
-    spawn(
-      game, 'nib', v([-4.4, 0.1, -2.2]),
-      { ...tame, den: stair, haunts: [v([-4.6, 0, -3]), v([-1, 0, -6]), v([3, 0, -12])], name: 'The Tenant' }
-    ),
+    neighbour(game, 'Penny', v([-1.5, 0.3, 5.6]), { ...tame, den: hutch, haunts: [v([-3, 0.2, 5]), v([3, 0.2, 4.8]), v([-14, 0, 15])] }),
+    neighbour(game, 'Tuppence', v([-14.2, 0.1, 15.2]), { ...tame, den: hutch, haunts: [v([-14, 0, 16]), v([-10, 0, 12]), v([0, 0.2, 9])] }),
+    neighbour(game, 'The Tenant', v([-4.4, 0.1, -2.2]), { ...tame, den: stair, haunts: [v([-4.6, 0, -3]), v([-1, 0, -6]), v([3, 0, -12])] }),
   ]);
 }
 
@@ -253,7 +247,7 @@ function belongings(game: Game) {
     [-12.6, -7.4, 19.4, 5], // west net
     [6.4, -7.6, -5, 5], // east net
     [1.7, -7.4, 0.6, 4], // crown of the keel bell
-    [20.2, -3.1, -19.8, 3], // stages
+    [20.3, -2.9, -19.9, 3], // stages
     [11.3, 15, -14.4, 8], // ridge of the drying house
     [13.9, 2.9, 5.6, 5], // Oakum's sleeping shelf
     [-17.2, 0.2, 3, 4], // the alley
@@ -351,17 +345,17 @@ function repairs(k: Kit): Mend[] {
   mend(8.6, 4.75, 14.2, flag('mend.lenses'), () => {
     const n = 14,
       p = (r: number, i: number, d: number): P => [d, Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r],
-      brass: Coat = { tex: 'brass', tint: tint.brass, solid: false, double: true };
+      brass: Coat = { tex: 'sv-town', tint: 0xf0c884, solid: false, double: true };
     for (let i = 0; i < n; i++)
       for (const [a, b, c, d] of [
         [0.62, 0.1, 0.78, 0],
         [0.78, 0, 0.62, -0.1],
       ])
-        m.quad(p(a, i, b), p(c, i, d), p(c, i + 1, d), p(a, i + 1, b), brass);
+        m.quad(p(a, i, b), p(c, i, d), p(c, i + 1, d), p(a, i + 1, b), brass, cell('shutter'));
     const g: Coat = { tex: 'sv-town', solid: false, double: true, glow: 1 };
     m.quad([0, -0.63, -0.63], [0, -0.63, 0.63], [0, 0.63, 0.63], [0, 0.63, -0.63], g, cell('lens'));
     m.bar([0, 0.78, 0], [0, 1.5, 0], 0.025, { ...brass, tint: 0x3a322a }, 4);
-    k.beam([0, 1.5, 0], [2.4, 1.2, 0], 0.09, 0.09, { ...trim, tex: 'brass', tint: 0x6a5238 });
+    m.bar([0, 1.5, 0], [2.4, 1.2, 0], 0.05, { ...brass, tint: 0x6a5238 }, 4);
   }, false, [[dark([8.5, 4.75, 14.2], 0xf6e2b0, 3.4), 0.6]], { at: v([7.9, 4.5, 14.2]), color: 0xf3dcae, radius: 8, power: 0.9 });
 
   // Five small bells on a cord over the lace gate, for luck, or for warning. Hob says it is the same cord.
@@ -383,7 +377,7 @@ function repairs(k: Kit): Mend[] {
 
   // The Three raise their flags. All of the Three wanted a different one.
   mend(11.6, 3.2, 10.4, flag('mend.flag'), () => {
-    m.bar([0, 0, 0], [0, 6.2, 0], 0.09, { tex: 'sv-town', tint: 0x4a3a2c, solid: false }, 5, 0.06);
+    m.bar([0, 0, 0], [0, 6.2, 0], 0.09, { tex: 'sv-town', tint: 0x4a3a2c, solid: false, double: true }, 5, 0.06);
     const flags: [string, number, number, number][] = [
       ['nib', 5.9, 1.1, 2.4],
       ['bell', 4.1, 0.9, 2],

@@ -360,8 +360,8 @@ const cells: Record<string, [Rect, Pen]> = {
   n3: [[456, 92, 24, 24], number(3)],
   n4: [[482, 92, 24, 24], number(4)],
   n5: [[456, 118, 24, 24], number(5)],
-  rugred: [[0, 164, 72, 92], rug('#6b3a2c', '#8a5a40', '#3a2620')],
-  ruggreen: [[74, 164, 72, 92], rug('#48533f', '#74704e', '#2b2c22')],
+  rugred: [[0, 164, 72, 92], rug('#74291f', '#8f4a35', '#32181a')],
+  ruggreen: [[74, 164, 72, 92], rug('#2f6350', '#8a9a62', '#1c2f28')],
   town: [[148, 164, 140, 30], board('selvage', '#e6d6ac', [82, 62, 44])],
   stove: [[148, 196, 104, 28], board('oakum', bone, [98, 52, 38], kettleMark)],
   lenses: [[148, 226, 104, 28], board('tace', bone, [50, 74, 66], lensMark)],
@@ -514,22 +514,25 @@ export function paintSelvage() {
   recipe('sv-town', () => atlas(W, H, cells, 26));
   recipe('sv-cut', () => atlas(256, 256, cuts, 30));
   cutouts.add('sv-cut');
-  /** Setts laid in fans, as if the street had been knitted. */
+  /** Setts laid in fans, as if the street had been knitted. One street wide: down the middle, feet have rubbed them flat. */
   recipe('sv-setts', () =>
-    sheet(128, 128, (c, r) => {
-      box(c, '#6d665a', 0, 0, 128, 128);
+    sheet(256, 128, (c, r) => {
+      const worn = (x: number) => Math.exp(-(((x - 128) / 42) ** 2)),
+        joint = (x: number) => 128 + worn(x) * 32;
+      for (let x = 0; x < 256; x += 4) box(c, shade([joint(x), joint(x) * 0.95, joint(x) * 0.87], 1), x, 0, 4, 128);
       for (let j = -1; j < 9; j++)
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 24; i++) {
           const x = i * 10.67 + (((j % 2) + 2) % 2) * 5.3,
             y = j * 16 + Math.abs((i % 6) - 3) * 4.2,
-            v = 150 + r() * 50 + field(x / 128, 0, 6, 1) * 14;
+            flat = 1 - worn(x + 5) * 0.88,
+            v = 166 + ((r() - 0.5) * 34 + field(x / 128, 0, 6, 1) * 10) * flat + (1 - flat) * 8;
           for (const o of [-128, 0]) {
-            box(c, shade([v, v * 0.97, v * 0.9], 1), x + o, y, 9, 13);
-            box(c, shade([v + 20, v + 17, v + 8], 1), x + o, y, 9, 2);
-            box(c, shade([v - 44, v - 45, v - 46], 1), x + o, y + 11, 9, 2);
+            box(c, shade([v, v * 0.97, v * 0.9], 1), x, y + o, 9, 13);
+            box(c, shade([v + 12 * flat, v * 0.97 + 11 * flat, v * 0.9 + 8 * flat], 1), x, y + o, 9, 2);
+            box(c, shade([v - 26 * flat, v * 0.97 - 26 * flat, v * 0.9 - 26 * flat], 1), x, y + 11 + o, 9, 2);
           }
         }
-      weather(c, 56, 91);
+      weather(c, 40, 91);
     }),
   );
   /** Thread wound on the great bobbin: tight rows with a few crossed. */

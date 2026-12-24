@@ -10,6 +10,8 @@ export interface WaterLook {
   foam?: boolean;
   /** Metres a second it runs, x and z. */
   flow?: [number, number];
+  /** What it mirrors, where the sky's own colour is wrong for it: under trees, indoors. */
+  mirror?: number;
   /** Skip the swimmable zone: a gutter, a trough. */
   shallow?: boolean;
 }
@@ -39,6 +41,8 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
         ...air,
         color: { value: new T.Color(color) },
         lit,
+        // Alpha is how much of the sky it replaces: what is left still moves and brightens with the time.
+        mirror: { value: new T.Vector4(...new T.Color(look.mirror ?? 0).toArray(), look.mirror === undefined ? 0 : 0.85) },
         run: { value: new T.Vector4(flow[0], flow[1], look.murk ?? 0.5, look.foam ? 1 : 0) },
       },
       transparent: true,
@@ -46,7 +50,7 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
       side: T.DoubleSide,
       vertexShader: `varying vec3 vWorld; void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 color, lit; uniform vec4 run;
+        uniform vec3 color, lit; uniform vec4 run, mirror;
         ${fogPars}
         void main(){
           vec3 to = vWorld - cameraPosition;
@@ -62,7 +66,8 @@ export function water(m: Mason, x: number, y: number, z: number, w: number, d: n
           // Reflection comes in patches with drawn edges, not as a gradient.
           float k = graze * 1.25 + (h - .5) * .42;
           float some = smoothstep(.08, .1, k) * .16 + smoothstep(.26, .28, k) * .22 + smoothstep(.5, .53, k) * .3;
-          vec3 sky = skyTone(normalize(vec3(v.x, abs(v.y) + .12, v.z) + vec3(chop - .5, 0., fine - .5) * .3)) * mix(vec3(1.), lit, .6);
+          vec3 sky = skyTone(normalize(vec3(v.x, abs(v.y) + .12, v.z) + vec3(chop - .5, 0., fine - .5) * .3));
+          sky = mix(sky, mirror.rgb, mirror.a) * mix(vec3(1.), lit, .6);
           vec3 deep = color * lit;
           vec3 c = mix(deep * (.62 + .16 * smoothstep(.47, .5, h)), sky, some * (under ? .5 : 1.));
           // Glints: the line where two swells pass through each other.

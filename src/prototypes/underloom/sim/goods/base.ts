@@ -51,6 +51,7 @@ export function goods(game: Game, kind: string, node: T.Object3D, skin: Skin, at
     },
   };
   node.rotation.y = e.yaw;
+  skin.uniforms.uThin.value = 1;
   return e;
 }
 export const card = (id: string, title: string, sort: string, tone: ScanCard['tone'], text: string, facts?: string[]): ScanCard => ({ id, title, sort, tone, text, facts });

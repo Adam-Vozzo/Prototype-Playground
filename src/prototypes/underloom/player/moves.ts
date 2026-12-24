@@ -199,7 +199,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
         me.to('stagger');
         p.vel.multiplyScalar(0.2);
       }
-      g.shake(0.35);
+      g.rigging.kick(DOWN, 0.8);
+      g.shake(0.6);
       g.sound.play('land-hard', at);
       g.fx.burst('dust', at, { count: 22, speed: 4 });
       return;
@@ -875,7 +876,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       g.sound.play('splash', p.pos, { gain: 0.35, pitch: 1.3 });
     }
     if (ready() && i.held('dash')) speed *= 1.35;
-    let up = clamp((top - 0.95 - p.pos.y) * 5, -2, 2.6);
+    let up = clamp((top - 0.8 - p.pos.y) * 5, -2, 2.6);
     if (ready() && i.held('crouch')) up = -3.6;
     else if (ready() && i.held('jump') && !surface) up = 4.2;
     d.copy(p.wish).multiplyScalar(ready() ? speed : 0);

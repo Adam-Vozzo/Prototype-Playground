@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { V3 } from '../../game/types';
 import type { Coat, P } from '../mason';
-import { farCard } from '../../look/horizon';
+import { farCard, giants } from '../../look/horizon';
 import { cell } from './paint';
 import { oak, tint, trim, type Kit } from './kit';
 
@@ -139,7 +139,8 @@ function well(k: Kit) {
     );
   }));
   m.bar([x - 0.3, 3.6, z], [x - 0.3, -5.2, z], 0.035, { tex: 'rope', tint: tint.rope, solid: false }, 4);
-  m.hold([x - 0.3, 3.3, z], [x - 0.3, -5.2, z], 'pole');
+  // You can hang on it as far as the first ledges. Any lower, and dropping to the cradle would mean climbing back out.
+  m.hold([x - 0.3, 3.3, z], [x - 0.3, -1.2, z], 'pole');
   k.lantern(x - 0.9, 3.4, z, { drop: 0.5, radius: 8, power: 1 });
   k.lantern(eye.x0 + 0.5, -2.4, eye.z0 + 0.6, { drop: 0.35, radius: 6.5, power: 1 });
   // Cradle.
@@ -159,7 +160,7 @@ function lodging(k: Kit) {
     z1 = 11,
     y = KEEL + 0.14,
     top = -1.2,
-    inner: Coat = { tex: 'tar', tint: 0x9a8468, solid: 'wood', cell: 2 };
+    inner: Coat = { tex: 'tar', tint: 0x7a6450, solid: 'wood', cell: 1.6 };
   const h = top - y;
   const cx = (x0 + x1) / 2,
     cz = (z0 + z1) / 2;
@@ -181,10 +182,11 @@ function lodging(k: Kit) {
   lay(x0, nook.x0, nook.z0, nook.z1);
   lay(nook.x1, x1, nook.z0, nook.z1);
   for (const x of [x0 + 0.15, -3.2, x1 - 0.15]) k.beam([x, top - 0.1, z0], [x, top - 0.1, z1], 0.2, 0.22, trim, 'tb');
-  k.lantern(-3.4, top - 0.1, 9.9, { drop: 0.3, radius: 8, power: 1.5 });
-  k.lantern(-1.2, top - 0.1, 4.8, { drop: 0.45, radius: 6.5, power: 1.1, size: 0.8 });
+  k.lantern(-3.4, top - 0.1, 9.9, { drop: 0.3, radius: 7, power: 0.5 });
+  // By the tallies, where it is needed.
+  k.lantern(-0.7, top - 0.1, 5.5, { drop: 0.5, radius: 7.5, power: 3.4 });
   // Bed, table for one, washing, and a wall of tallies.
-  m.box(-5.9, y, 4.6, 1.9, 0.34, 1.1, { tex: 'quilt', tint: 0xb08a6a, solid: 'cloth', uv: 1.6 }, 'b');
+  m.box(-5.9, y, 4.6, 1.9, 0.34, 1.1, { tex: 'quilt', tint: 0xc4553f, solid: 'cloth', uv: 1.6 }, 'b');
   m.box(-6.6, y + 0.34, 4.6, 0.42, 0.16, 0.8, { tex: 'cloth', tint: 0xd8caa8, solid: false }, 'b');
   k.table(-0.4, y, 9.8, 1, 0.8, 0, 0.62);
   k.stool(-1.4, y, 9.9, 0.4);
@@ -229,6 +231,28 @@ function cradle(k: Kit, x: number, y: number, z: number, w: number, d: number, u
   );
 }
 
+/** The way back up, lowest last. Each is a jump and a half from the one before. */
+const stages: P[] = [
+  [19.8, -4.7, -16.2],
+  [20.3, -3.1, -19.9],
+  [18.9, -1.6, -22.8],
+];
+function stage(k: Kit, x: number, y: number, z: number) {
+  k.deck(x, y, z, 2.3, 2.3);
+  // On four chains from whatever part of the hull is overhead.
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      const cx = x + a * 1.1,
+        cz = z + b * 1.1,
+        w = half(cz),
+        t = Math.min(1, Math.max(0, (w - cx) / (w * 0.24)));
+      k.m.bar(
+        [cx, y, cz], [Math.min(cx, w + 0.02), -1.2 + t * (KEEL + 1.2), cz], 0.04,
+        { tex: 'iron', tint: 0x6a5e4e, solid: false, cell: 9 }, 4
+      );
+    }
+  k.rail([[x + 1.1, y, z + 1.1], [x + 1.1, y, z - 1.1]], 0.8, 'rope');
+}
 /** Below: nets, planks and the keel bell, stepping round from the Eye to the promenade at the bow. */
 function nets(k: Kit) {
   const { m } = k;
@@ -251,28 +275,10 @@ function nets(k: Kit) {
   k.lantern(3.4, KEEL, 1.6, { drop: 0.9, radius: 7.5, power: 1 });
   net(k, 7.2, -7.9, -5.8, 7.4, 8.4);
   k.lantern(8.4, KEEL, -9.6, { drop: 1.1, radius: 8, power: 1.1 });
-  cradle(k, 13.6, -6.4, -12.2, 2.5, 2.5, -3);
+  // Low enough that there is air to jump in under the hull.
+  cradle(k, 13.9, -7.6, -12.2, 2.5, 2.5, -3);
   // Stages bolted to the outside of the hull, back up to the deck.
-  for (const [x, y, z] of [
-    [17.5, -4.9, -15.5],
-    [20.2, -3.3, -19.8],
-    [18.9, -1.6, -22.8],
-  ]) {
-    k.deck(x, y, z, 2.3, 2.3);
-    // On four chains from whatever part of the hull is overhead.
-    for (const a of [-1, 1])
-      for (const b of [-1, 1]) {
-        const cx = x + a * 1.1,
-          cz = z + b * 1.1,
-          w = half(cz),
-          t = Math.min(1, Math.max(0, (w - cx) / (w * 0.24)));
-        m.bar(
-          [cx, y, cz], [Math.min(cx, w + 0.02), -1.2 + t * (KEEL + 1.2), cz], 0.04,
-          { tex: 'iron', tint: 0x6a5e4e, solid: false, cell: 9 }, 4
-        );
-      }
-    k.rail([[x + 1.1, y, z + 1.1], [x + 1.1, y, z - 1.1]], 0.8, 'rope');
-  }
+  for (const at of stages) stage(k, ...at);
   k.lantern(17.4, -1.1, -19.9, { drop: 0.4, radius: 6, power: 0.9 });
   // Moorings: bells the size of houses, hung from the hull to keep it from drifting.
   for (const [x, y, z, s] of [
@@ -318,10 +324,28 @@ export function heddle(k: Kit, far: number) {
     m.at(x, 0, z, heddleYaw, () => {
       const a = 5,
         b = 10,
-        n = 18,
-        p = (q: number, y = 0): P => [Math.sin((q / n) * 2 * Math.PI) * a, EYE + y - Math.cos((q / n) * 2 * Math.PI) * b, 0];
+        n = i ? 20 : 28,
+        sides = 8,
+        thick = i ? 0.95 : 0.9;
       const coat: Coat = i === 0 ? { ...pale, solid: 'metal', cell: 3 } : pale;
-      for (let q = 0; q < n; q++) m.bar(p(q), p(q + 1), i ? 0.95 : 0.9, coat, 6);
+      // One bent tube. Neighbouring lengths share the ring of corners between them, so there is no joint to see into.
+      const ring = Array.from({ length: n }, (_, q) => {
+        const t = (q / n) * 2 * Math.PI,
+          go = Math.hypot(Math.cos(t) * a, Math.sin(t) * b),
+          [nx, ny] = [(Math.sin(t) * b) / go, (-Math.cos(t) * a) / go];
+        return Array.from({ length: sides }, (_, j): P => {
+          const f = (j / sides) * 2 * Math.PI,
+            out = Math.cos(f) * thick;
+          return [Math.sin(t) * a + nx * out, EYE - Math.cos(t) * b + ny * out, Math.sin(f) * thick];
+        });
+      });
+      for (let q = 0; q < n; q++)
+        for (let j = 0; j < sides; j++) {
+          const here = ring[q],
+            next = ring[(q + 1) % n],
+            up = (j + 1) % sides;
+          m.quad(here[j], next[j], next[up], here[up], coat);
+        }
       // Two strands twisted into one above and below the eye.
       for (const [lo, hi] of [
         [EYE + b, 190],
@@ -398,6 +422,9 @@ export function heddle(k: Kit, far: number) {
     c.fillRect(w * 0.18, h * 0.8, 1, h * 0.2);
     c.fillRect(w * 0.76, h * 0.8, 1, h * 0.2);
   }, 0.02);
+  // Something to look at from the end of the jetty, and from the yard over the washing.
+  add(new T.Vector3(50, -124, 236), 132, 198, mixHex(far, 0xbeab8a, 0.5), giants.bobbin, 0.3, 256);
+  add(new T.Vector3(-215, -40, 6), 120, 165, mixHex(far, 0xbeab8a, 0.5), giants.bell, 0.05, 256);
   // The reed, folded up for now.
   add(new T.Vector3(-150, -60, 170), 260, 210, mixHex(far, 0xbeab8a, 0.5), (c, w, h) => {
     c.fillRect(0, h * 0.1, w, h * 0.05);
@@ -406,4 +433,54 @@ export function heddle(k: Kit, far: number) {
 }
 function mixHex(a: number, b: number, t: number) {
   return new T.Color(a).lerp(new T.Color(b), t).getHex();
+}
+
+/** What the lodger sees through the hole in the floor: another heddle, a long way down. Only worth drawing from below deck. */
+export function depths(k: Kit, far: number) {
+  const card = farCard({ at: new T.Vector3(-4, -190, -190), width: 190, height: 150, color: far, fade: 0.3 }, giants.heddles);
+  k.m.group.add(card);
+  return card;
+}
+/** The first stage up, and the rest of the lodger's things. Built last of all, so as not to shuffle the town above. */
+export function below(k: Kit) {
+  const { m } = k,
+    y = KEEL + 0.14,
+    top = -1.2;
+  stage(k, 17.6, -6.3, -12.5);
+  k.lantern(16.2, -3.9, -12.5, { drop: 0.3, radius: 7, power: 1.1 });
+  // A candle by the bed, a quilt on the wall over it, and pages from someone who writes often.
+  m.lathe(-4.55, y, 4.1, [[0, 0.16], [0.42, 0.13], [0.44, 0.2], [0.5, 0.2]], 7, trim);
+  m.lathe(-4.55, y + 0.5, 4.1, [[0, 0.035], [0.15, 0.03]], 5, { tex: 'cloth', tint: 0xe8dcc0, solid: false, cell: 9 });
+  m.lamp(-4.5, y + 0.95, 4.3, tint.lamp, 4, 1.7);
+  k.halos.add(m.world(-4.55, y + 0.72, 4.1), tint.lamp, 0.7, 0.7);
+  m.at(-5.6, y, 3.42, 0, () => {
+    k.beam([-1.1, 2.72, 0.07], [1.1, 2.74, 0.07], 0.06, 0.06);
+    m.quad([-0.95, 0.95, 0.09], [0.95, 0.98, 0.09], [0.97, 2.72, 0.11], [-0.97, 2.7, 0.11], { tex: 'quilt', tint: 0x5a9c86, solid: false, cell: 1.2 });
+  });
+  k.washing([-6.9, top - 0.3, 6.1], [-4.5, top - 0.3, 6], 0.05, ['greensheet', 'rustshirt'], false);
+  m.at(-6.98, y, 4.7, Math.PI / 2, () => {
+    for (const [q, h, s] of [
+      [-0.5, 1.2, 0.3],
+      [-0.1, 1.45, 0.26],
+      [0.3, 1.15, 0.32],
+      [0.62, 1.5, 0.24],
+    ])
+      k.panel(q, h, s, s * 1.3, 'paper', 0.02);
+  });
+  // Shelf, stove-pipe stove, and what came up in the nets.
+  m.at(-1.9, y, 3.42, 0, () => {
+    m.box(0, 0, 0.2, 1.96, 2.1, 0.4, trim, 'nb');
+    k.panel(0, 0.05, 1.8, 2, 'shelf', 0.41);
+    k.pot(-0.5, 2.1, 0.2, 0.26, 0.13, 0x6f8a7a, false);
+    k.pot(0.4, 2.1, 0.2, 0.36, 0.12, tint.rust);
+  });
+  k.crate(-0.2, y, 7.6, 0.8, 0.2);
+  k.crate(-0.3, y + 0.8, 7.5, 0.5, -0.3);
+  k.barrel(-0.1, y, 8.6, 0.85, 0.32);
+  k.sack(-1, y, 7.9, 0.5);
+  k.bucket(-2.1, y, 6.2);
+  k.boots(-4.9, y, 5.5, 0.4);
+  m.quad([-5.9, y + 0.014, 8.4], [-5.9, y + 0.014, 5.6], [-7, y + 0.014, 5.6], [-7, y + 0.014, 8.4], { tex: 'sv-town', solid: false, cell: 9 }, cell('rugred'));
+  for (let i = 0; i < 5; i++)
+    m.at(-6.6, y + i * 0.12, 9, i * 0.4, () => m.box(0, 0, 0, 0.46, 0.12, 0.34, { tex: 'cloth', tint: [0xb0523c, 0x5a8a76, 0xd2c4a0][i % 3], solid: 'wood', uv: 0.8, cell: 9 }, 'b'));
 }

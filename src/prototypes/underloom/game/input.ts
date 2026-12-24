@@ -83,6 +83,8 @@ export class Input {
   private dx = 0;
   private dy = 0;
   private canvas: HTMLElement;
+  /** The browser wouldn't give us the mouse, so clicks must strike without it. */
+  private refused = false;
 
   constructor(canvas: HTMLElement, signal: AbortSignal) {
     this.canvas = canvas;
@@ -109,7 +111,7 @@ export class Input {
         this.device = 'keys';
         if (!this.locked && !this.blocked) {
           this.grab();
-          if (e.button === 0) return; // the click that takes the mouse isn't an attack
+          if (e.button === 0 && !this.refused) return; // the click that takes the mouse isn't an attack
         }
         this.raw.add('Mouse' + e.button);
       },
@@ -130,6 +132,7 @@ export class Input {
       'pointerlockchange',
       () => {
         this.locked = document.pointerLockElement === canvas;
+        if (this.locked) this.refused = false;
       },
       { signal },
     );
@@ -139,9 +142,9 @@ export class Input {
     if (this.device === 'touch') return;
     try {
       const p = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      p?.catch?.(() => {});
+      p?.catch?.(() => (this.refused = true));
     } catch {
-      /* not allowed here: dragging still turns the camera */
+      this.refused = true; // not allowed here: dragging still turns the camera
     }
   }
   release() {

@@ -2,7 +2,9 @@
  * Everything painted or sewn for the Sampler: calibration concrete, bone rulers, twisted thread, needle steel,
  * and counted cross-stitch, where one stitch is a few pixels and an alphabet is seven stitches tall.
  */
+import { Easel } from '../../look/easel';
 import { cutouts, field, random, recipe, sheet, weather, type Ink } from '../../look/paint';
+import { ramps } from '../../look/pigments';
 import * as plan from './plan';
 import { stations } from './stations';
 
@@ -421,6 +423,107 @@ recipe('sm-steel', () =>
       for (let k = 0; k < 20; k++) c.fillRect((x + (r() - 0.5) * 10) | 0, (y + k * 1.6) | 0, 1 + r() * 3, 2);
     }
     weather(c, 38, 91, true);
+  }),
+);
+/**
+ * The edge of a carpet of moss, 6 m long and tiling along u. The upper part lies flat, whole at the top and down to
+ * stray cushions at the bottom; the lower part is a fringe that stands up along the border.
+ */
+export const mossLip = { flat: [1, 0.36] as const, fringe: [0.3, 0.03] as const, long: 6 };
+cutouts.add('sm-moss-lip');
+recipe('sm-moss-lip', () => {
+  const e = new Easel(256, 64, 311, 0.2).clear(),
+    { w, r } = e;
+  const jag = (x: number, s: number) => field(x / w, 0, 9, 1, s) * 0.65 + field(x / w, 0, 31, 1, s + 1) * 0.35;
+  const cushion = (cx: number, cy: number, s: number, lo: number, hi: number) => {
+    const t = (r() - 0.5) * 0.14;
+    for (let y = -Math.ceil(s); y <= s; y++)
+      for (let x = -Math.ceil(s); x <= s; x++) {
+        const d = Math.hypot(x, y * 1.15) / s,
+          Y = Math.round(cy + y);
+        if (d > 0.85 + r() * 0.3 || Y < lo || Y >= hi) continue;
+        const i = e.at(cx + x, Y),
+          z = Math.sqrt(Math.max(0, 1 - d * d)) * s * 0.3;
+        if (e.solid[i] && z < e.z[i]) continue;
+        e.solid[i] = 1;
+        e.z[i] = z;
+        e.tone[i] = 0.42 + t + (r() - 0.5) * 0.16 + (1 - d) * 0.12;
+      }
+  };
+  for (let n = 0; n < 900; n++) {
+    const x = r() * w,
+      y = r() * 40;
+    if (y < 7 + jag(x, 5) * 27 + (r() < 0.05 ? 8 : 0)) cushion(x, y, 2.2 + r() ** 2 * 3.4, 0, 41);
+  }
+  for (let n = 0; n < 420; n++) {
+    const x = r() * w,
+      y = 45 + r() * 19;
+    if (y > 60 - jag(x, 8) * 15) cushion(x, y, 1.8 + r() * 2, 45, 64);
+  }
+  return e.relief(0.1, 0.07).level(0.52, 0.11).done(ramps.moss, ramps.rust);
+});
+
+/** Marks people leave on a floor they practise on: chalk, scuffs, thread ends. Sixteen, 1.5 m square each. */
+export const marks = ['arrow', 'ring', 'cross', 'tally', 'dash', 'spot', 'skid', 'boots', 'heel', 'drag', 'curl', 'tail', 'snips', 'feet', 'rub', 'plan'] as const;
+export type Mark = (typeof marks)[number];
+export function markUv(id: Mark): Rect {
+  const i = marks.indexOf(id),
+    [x, y] = [i % 4, Math.floor(i / 4)];
+  return rect(x / 4, 1 - (y + 1) / 4, (x + 1) / 4, 1 - y / 4);
+}
+cutouts.add('sm-marks');
+recipe('sm-marks', () =>
+  sheet(288, 288, (c, r) => {
+    const n = 72;
+    // A stroke of dots: chalk skips over the grain, and so does a boot.
+    const dots = (x0: number, y0: number, x1: number, y1: number, wide: number, keep: number, ink: string) => {
+      const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+      c.fillStyle = ink;
+      for (let i = 0; i <= k; i++) for (let j = 0; j < wide; j++) if (r() < keep) c.fillRect(Math.round(x0 + ((x1 - x0) * i) / k + (j - wide / 2) * 0.8), Math.round(y0 + ((y1 - y0) * i) / k + (j - wide / 2) * 0.8), 1, 1);
+    };
+    const chalk = '#f6f1e6',
+      soot = '#75697a',
+      path = (pts: [number, number][], wide: number, keep: number, ink: string) => pts.slice(1).forEach((p, i) => dots(...pts[i], ...p, wide, keep, ink)),
+      round = (x: number, y: number, q: number, from = 0, to = 6.5): [number, number][] => Array.from({ length: 25 }, (_, i) => [x + Math.sin(from + ((to - from) * i) / 24) * q, y - Math.cos(from + ((to - from) * i) / 24) * q]);
+    const wool = (pts: [number, number][], ink: string, under: string) => (path(pts.map(([x, y]) => [x + 1, y + 1]), 2, 1, under), path(pts, 2, 1, ink));
+    const draw: Record<Mark, () => void> = {
+      arrow: () => (path([[36, 66], [35, 8]], 3, 0.72, chalk), path([[21, 24], [35, 7], [51, 25]], 3, 0.72, chalk)),
+      ring: () => (path(round(36, 36, 27), 3, 0.66, chalk), path(round(37, 35, 3), 2, 0.8, chalk)),
+      cross: () => (path([[16, 15], [56, 58]], 3, 0.7, chalk), path([[57, 14], [15, 56]], 3, 0.7, chalk)),
+      tally: () => {
+        for (let k = 0; k < 4; k++) path([[14 + k * 7, 26 + r() * 3], [13 + k * 7, 48 - r() * 3]], 2, 0.74, chalk);
+        path([[8, 45], [41, 29]], 2, 0.74, chalk);
+        for (let k = 0; k < 2; k++) path([[50 + k * 7, 27], [49 + k * 7, 47]], 2, 0.74, chalk);
+      },
+      dash: () => [0, 1, 2, 3].forEach((k) => path([[4 + k * 18, 36], [14 + k * 18, 36 + (k % 2)]], 3, 0.72, chalk)),
+      spot: () => (path([[36, 28], [36, 44]], 2, 0.8, chalk), path([[28, 36], [44, 36]], 2, 0.8, chalk)),
+      skid: () => [0, 1, 2].forEach((k) => path([[28 + k * 8, 4 + k * 6], [27 + k * 8.5, 40 + k * 4], [24 + k * 10, 68]], 4 - k, 0.36, soot)),
+      boots: () => [[22, 20], [34, 38], [44, 14], [50, 52]].forEach(([x, y], k) => path([[x, y], [x + 3 - k, y + 9]], 6, 0.34, soot)),
+      heel: () => [0, 1].forEach((k) => path(round(26 + k * 18, 38 - k * 8, 7, 1.4, 4.9), 3, 0.5, soot)),
+      drag: () => [0, 1].forEach((k) => path([[4, 28 + k * 14], [36, 31 + k * 13], [68, 26 + k * 15]], 2, 0.42, soot)),
+      curl: () => wool([...round(30, 40, 13, 0.4, 5.6), ...round(36, 34, 8, 5.6, 9.4), [58, 20], [64, 26]], '#a23f4d', '#4d3440'),
+      tail: () => wool([[6, 50], [18, 44], [28, 48], [38, 40], [50, 42], [60, 30], [66, 32]], '#8a3440', '#4d3440'),
+      snips: () => [[14, 20, 9], [40, 30, -7], [26, 50, 8], [52, 54, 5], [54, 14, -6]].forEach(([x, y, l], k) => wool([[x, y], [x + l, y + 4 + k]], k % 2 ? '#5d938a' : '#a23f4d', '#443c4c')),
+      feet: () => [[26, 58], [44, 44], [27, 28], [45, 14]].forEach(([x, y]) => (path([[x, y - 5], [x, y]], 5, 0.62, chalk), path([[x, y + 5], [x, y + 6]], 4, 0.62, chalk))),
+      rub: () => {
+        for (let k = 0; k < 420; k++) {
+          const a = r() * 6.3,
+            q = r() * 30;
+          c.fillStyle = r() < 0.75 ? soot : chalk;
+          c.fillRect(Math.round(36 + Math.sin(a) * q), Math.round(36 + Math.cos(a) * q * 0.6), 1 + r() * 3, 1);
+        }
+      },
+      plan: () => (path([[10, 56], [22, 40], [34, 56]], 2, 0.76, chalk), path([[34, 56], [44, 30], [58, 44], [64, 18]], 2, 0.76, chalk), path(round(64, 14, 4), 2, 0.8, chalk)),
+    };
+    marks.forEach((id, i) => {
+      c.save();
+      c.translate((i % 4) * n, Math.floor(i / 4) * n);
+      c.beginPath();
+      c.rect(1, 1, n - 2, n - 2);
+      c.clip();
+      draw[id]();
+      c.restore();
+    });
   }),
 );
 

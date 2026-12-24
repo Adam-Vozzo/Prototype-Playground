@@ -5,7 +5,7 @@ import { Input } from './input';
 import { Registry } from './registry';
 import { Solids } from './solids';
 import { knobs, makeTuning, type Tuned } from './tuning';
-import { load, store } from './save';
+import { fresh, load, store } from './save';
 import { Light } from '../look/light';
 import { air, setAir } from '../look/materials';
 import { makeSky } from '../look/sky';
@@ -58,6 +58,7 @@ export class Loom implements Game {
   private tremble = 0;
   private wire: T.LineSegments | null = null;
   private moving = false;
+  private unpicked = false;
   private systems: (dt: number) => void = () => {};
 
   constructor(root: HTMLElement, canvas: HTMLCanvasElement, signal: AbortSignal) {
@@ -77,11 +78,21 @@ export class Loom implements Game {
     this.sound = makeSound(this);
     this.ui = makeUi(root, this);
     this.rigging = makeCamera(this);
+    // Closing the tab or switching away on a phone gives no other warning.
+    addEventListener('pagehide', () => this.persist(), { signal });
+    document.addEventListener('visibilitychange', () => document.hidden && this.persist(), { signal });
   }
   async start(area?: AreaId, spawn?: string) {
     this.player = await makePlayer(this);
     this.things.add(this.player);
     this.systems = startSystems(this);
+    const { body } = this.save,
+      p = this.player;
+    if (body) {
+      p.hp = Math.min(p.hpMax, body.hp);
+      p.food = Math.min(p.foodMax, body.food);
+      p.thread = Math.min(p.threadMax, body.thread);
+    }
     await this.load(area ?? this.save.area, spawn ?? this.save.spawn);
   }
 
@@ -107,7 +118,7 @@ export class Loom implements Game {
     this.rigging.reset(this);
     this.save.area = id;
     this.save.spawn = spawn;
-    store(this.save);
+    this.persist();
     this.moving = false;
     this.sound.area(this.area.ambience);
     this.bus.emit('area', { id });
@@ -169,6 +180,7 @@ export class Loom implements Game {
   draw() {
     if (this.moving) return;
     this.sky.update(this.camera);
+    air.uHero.value.copy(this.player.pos).y += this.player.height * 0.6;
     this.light.near(this.camera.position, { at: air.uLive.value, color: air.uLiveTone.value });
     this.drawWire();
     this.post.render(this);
@@ -185,9 +197,19 @@ export class Loom implements Game {
     }
   }
   persist() {
+    if (this.unpicked) return;
+    const p = this.player;
+    if (p) this.save.body = { hp: Math.max(1, p.hp), food: p.food, thread: p.thread };
+    store(this.save);
+  }
+  /** Start over: everything but the settings. Nothing is saved after this, so reload. */
+  unpick() {
+    this.unpicked = true;
+    this.save = { ...fresh(), settings: this.save.settings };
     store(this.save);
   }
   dispose() {
+    this.persist();
     this.area?.dispose?.();
     this.things.clear();
     this.mason?.dispose();

@@ -149,11 +149,16 @@ export interface Entity {
   mass?: number; // kg, for shoves and carrying
   /** Hero (or a creature's jaws) can carry and throw it. */
   carry?: boolean;
+  /** Lives in Selvage and has a name there. Not for eating, killing or giving away. */
+  resident?: boolean;
   carriedBy?: Entity | null;
   /** Food value in pips when eaten, 0 = none. */
   nourish?: number;
   hp?: number;
   hpMax?: number;
+  /** What it is after, and how much harm it means, 0..1. The camera leans toward anything that is after the hero. */
+  target?: Entity | null;
+  menace?: number;
 }
 
 /* ---------- creatures ---------- */
@@ -193,7 +198,7 @@ export interface Rig {
   /** Body dimensions, metres. */
   size: { radius: number; height: number; length: number };
   update(s: RigState): void;
-  /** White-hot hit flash, 0..1. */
+  /** Hit: white-hot, 0..1, and the body flattens at once and wobbles back. */
   flash(v: number): void;
   dispose(): void;
   /** Call once after making it: feet then plant on real ground and walls instead of a flat floor. */
@@ -381,6 +386,8 @@ export interface Fx {
   burst(name: string, at: V3, opts?: { dir?: V3; count?: number; color?: number; size?: number; speed?: number }): void;
   /** Floating number or word in the world (hits, "+1"). */
   word(text: string, at: V3, color?: number): void;
+  /** The reed strikes: a flash, and dust closing in on `at` from all sides. */
+  blow(at: V3, power: number): void;
   /** Flat mark on the ground or wall. */
   decal(name: 'splat' | 'scorch' | 'puddle' | 'scuff', at: V3, normal: V3, size: number, color?: number): void;
   /** Slash arc drawn in the air. */
@@ -524,6 +531,10 @@ export interface Save {
   log: Record<string, { title: string; sort: string; text: string; tone: string; facts?: string[] }>;
   flags: Record<string, number>;
   commissions: Record<string, 'open' | 'done' | 'paid'>;
+  /** The state they were in, so that coming back is neither a meal lost nor a wound healed. */
+  body?: { hp: number; food: number; thread: number };
+  /** The Nib in their arms: who it is, so the same one is there after a gate or a reload. */
+  arms?: object | null;
   settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number };
 }
 

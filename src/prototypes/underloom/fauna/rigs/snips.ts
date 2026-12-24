@@ -135,7 +135,7 @@ export const snips: RigMaker = async (seed) => {
       act = a;
     }
     tick += dt;
-    body.rest();
+    body.rest(s.dt);
     pose.clear();
     body.node.updateWorldMatrix(true, false);
     q.setFromRotationMatrix(body.node.matrixWorld);
@@ -278,7 +278,7 @@ export const snips: RigMaker = async (seed) => {
     eye: body.point('Head', 0, 1, 12, 'eye'),
     size: { radius: 0.3 * body.scale, height: 0.5 * body.scale, length: 0.7 * body.scale },
     update,
-    flash: (v) => body.skin.flash(v),
+    flash: (v) => body.struck(v, 0.2),
     dispose: () => body.dispose(),
   };
 };

@@ -45,6 +45,8 @@ interface Batch {
   index: number[];
   tex: string;
   glow: number[];
+  /** Per corner: 0 stays, 1 may thin out, .5 may unless it turns out to lie on something solid. */
+  thin: number[];
   double: boolean;
   sway: boolean;
 }
@@ -87,6 +89,18 @@ export class Mason {
     return new T.Vector3(x, y, z).applyMatrix4(this.frame);
   }
 
+  /**
+   * Decoration thins out by itself when it comes between the camera and the hero; solid things don't, so that no wall
+   * ever opens. Wrap small solid things that stand about (a hutch, a stall) in this to let them do it too.
+   */
+  small(build: () => void) {
+    const was = this.slight;
+    this.slight = true;
+    build();
+    this.slight = was;
+  }
+  private slight = false;
+
   /* ---- faces ---- */
   private batch(coat: Coat) {
     const tex = coat.tex ?? 'plain';
@@ -94,12 +108,16 @@ export class Mason {
     const key = tex + (double ? '|d' : '') + (coat.sway ? '|s' : '');
     const map = this.capture?.batches ?? this.batches;
     let b = map.get(key);
-    if (!b) map.set(key, (b = { pos: [], nor: [], uv: [], rgb: [], index: [], glow: [], tex, double, sway: !!coat.sway }));
+    if (!b) map.set(key, (b = { pos: [], nor: [], uv: [], rgb: [], index: [], glow: [], thin: [], tex, double, sway: !!coat.sway }));
     return b;
   }
   private surfaceOf(coat: Coat): SurfaceName | null {
     if (coat.solid === false) return null;
     return coat.solid ?? (coat.tex && cutouts.has(coat.tex) ? null : 'stone');
+  }
+  private thinness(coat: Coat): number {
+    if (this.slight) return 1;
+    return this.surfaceOf(coat) ? 0 : coat.sway ? 1 : 0.5;
   }
   private collide(pts: V3[], surface: SurfaceName) {
     const c = this.capture ?? { pos: this.cPos, idx: this.cIdx, surf: this.cSurf };
@@ -134,7 +152,9 @@ export class Mason {
       nv = Math.min(24, Math.max(1, Math.ceil(lv / cell - 0.05)));
     const out = this.batch(coat),
       first = out.pos.length / 3;
-    const tint = new T.Color(coat.tint ?? 0xffffff);
+    const tint = new T.Color(coat.tint ?? 0xffffff),
+      // A big blank face is a wall to look at, whatever it is to touch.
+      thin = lu * lv > 5 && !out.double && !this.slight ? 0 : this.thinness(coat);
     const p = new T.Vector3(),
       q = new T.Vector3(),
       w = new T.Vector3();
@@ -156,6 +176,7 @@ export class Mason {
         const shade = !flat && coat.foot ? 1 - coat.foot * (1 - t) ** 2 : 1;
         out.rgb.push(tint.r * shade, tint.g * shade, tint.b * shade);
         out.glow.push(coat.glow ?? 0);
+        out.thin.push(thin);
       }
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
@@ -331,6 +352,7 @@ export class Mason {
       out.uv.push(uv ? uv.getX(i) : a.x / 3, uv ? uv.getY(i) : a.y / 3);
       out.rgb.push(tint.r, tint.g, tint.b);
       out.glow.push(coat.glow ?? 0);
+      out.thin.push(this.thinness(coat));
       out.index.push(first + i);
       face.push(a.clone());
       if (face.length === 3) {
@@ -380,6 +402,7 @@ export class Mason {
     this.capture = outer;
     const node = new T.Group(),
       skin = new Skin();
+    skin.uniforms.uThin.value = solid ? 0 : 1;
     this.skins.push(skin);
     for (const b of cap.batches.values()) {
       const mesh = new T.Mesh(geometry(b, null), skin.material(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, glow: Math.max(...b.glow) }));
@@ -441,6 +464,8 @@ export class Mason {
           this.light.bake(p, n, c, rays);
           memo.set(k, (l = [c.r, c.g, c.b]));
         }
+        // Paint on a wall, a mat, a kerb's pale lip: these belong to what they lie on, and that never opens up.
+        if (b.thin[i] === 0.5) b.thin[i] = this.solids.distance(p, 0.14) < 0.14 ? 0 : 1;
         const g = b.glow[i];
         for (let j = 0; j < 3; j++) rgb[i * 3 + j] = b.rgb[i * 3 + j] * (l[j] * (1 - Math.min(1, g)) + g);
         if (!(++done % 64) && performance.now() - slice > 24) {
@@ -449,10 +474,10 @@ export class Mason {
           slice = performance.now();
         }
       }
-      const mesh = new T.Mesh(
-        geometry(b, rgb),
-        worldMaterial(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, sway: b.sway }),
-      );
+      const geo = geometry(b, rgb),
+        thin = b.thin.some((v) => v > 0);
+      if (thin) geo.setAttribute('thin', new T.Float32BufferAttribute(b.thin, 1));
+      const mesh = new T.Mesh(geo, worldMaterial(b.tex === 'plain' ? null : texture(b.tex), { double: b.double, sway: b.sway, thin }));
       mesh.name = 'scenery:' + b.tex;
       this.group.add(mesh);
     }

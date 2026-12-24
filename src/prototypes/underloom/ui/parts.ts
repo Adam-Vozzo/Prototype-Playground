@@ -2,6 +2,7 @@
 import { h } from '../../../lib/dom';
 import { icon, type IconNode } from '../../../lib/icon';
 import { glyphs, type Action, type Input } from '../game/input';
+import type { Player } from '../game/types';
 
 export type Nav = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'prev' | 'next';
 
@@ -39,6 +40,12 @@ export function button(
   if (opts.pressed !== undefined) b.setAttribute('aria-pressed', String(opts.pressed));
   b.addEventListener('click', onpress);
   return b;
+}
+
+/** With full hands, would a tap of `use` put the thing down? If it would do something else, putting down takes a hold. As player/hands.ts. */
+export function tapDrops(p: Player) {
+  const c = p.carrying;
+  return !!c && (!p.using || p.using === c) && !(c.interact && c.interact.ready?.() !== false);
 }
 
 const touchWords: Record<Action, string> = {

@@ -52,7 +52,7 @@ function terrace(k: Kit) {
   face((s - 9) / 2, 2, 0, -9 - s, () => {
     // The alley behind the pipes. There is a door painted here, with a painted key.
     for (const x of [-3.4, -2.9, 3.9]) k.pipe(x, 4.7, 0.16, x === 3.9);
-    m.bar([-4.6, 3.3, 0.2], [4.8, 3.1, 0.2], 0.1, { tex: 'rust', tint: tint.rust, solid: false }, 6);
+    m.bar([-4.6, 3.3, 0.2], [4.8, 3.1, 0.2], 0.1, { tex: 'iron', tint: 0xa8623e, solid: false }, 6);
     k.panel(0.6, 0, 1.25, 2.3, 'doorround', 0.015, { tint: 0xc8b898 });
     k.drip([-4.8, 4.7, 0.23], [3, 4.7, 0.23], 1.6);
     k.wallLamp(2.2, 2.6, { radius: 6.5, power: 0.85 });
@@ -230,7 +230,7 @@ function tower(k: Kit) {
     { x, z, r, h } = loft,
     w = 2 * r * Math.tan(22.5 * deg),
     out: Coat = { tex: 'plaster', tint: 0xb9a787, foot: 0.5, cell: 2.1 },
-    inn: Coat = { tex: 'plaster', tint: 0xa8926f, foot: 0.3, cell: 1.9 };
+    inn: Coat = { tex: 'plaster', tint: 0x7f6c52, foot: 0.5, cell: 1.9 };
   // One opening in each wall, clockwise from the south: [x, width, sill, height].
   const holes: [number, number, number, number][] = [
     [0, 1.6, 0, 2.6],
@@ -393,9 +393,10 @@ function furnish(k: Kit, r: number) {
     k.strip([p[0], ya, p[1]], [q[0], yb, q[1]], sag, 'papers', 0.62, 4);
   }
   k.beam([-R, 9.3, 0], [R, 9.3, 0], 0.22, 0.26, trim, 'tb');
-  k.lantern(0.2, 9.2, 0, { drop: 4.2, radius: 8.5, power: 1.35, size: 1.3 });
-  k.lantern(1.9, 4.45, -0.7, { drop: 0.35, radius: 7.5, power: 1.1 });
-  k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.7, size: 0.8 });
+  k.lantern(0.2, 9.2, 0, { drop: 4.2, radius: 8.5, power: 0.5, size: 1.3 });
+  // The one he works by.
+  k.lantern(1.9, 4.45, -0.7, { drop: 1.5, radius: 7, power: 2.3 });
+  k.lantern(-1.9, 4.6, 0, { drop: 1.6, radius: 6, power: 0.35, size: 0.8 });
   m.quad(
     [-3.9, 9.95, -3.9], [3.9, 9.95, -3.9], [3.9, 9.95, 3.9], [-3.9, 9.95, 3.9],
     { tex: 'plank', tint: 0x6e5a44, solid: 'wood' }
@@ -514,7 +515,7 @@ function cottage(k: Kit) {
     },
     gable: (side) => k.porthole(0, 0.95, side === 's' ? 0.46 : 0.36),
   });
-  m.box(-6.9, TOP + 2.8, -22, 0.65, 2.6, 0.6, { tex: 'brick', tint: 0xa07a62, cell: 9, foot: 0.3 }, 'b');
+  m.box(-6.9, TOP + 2.8, -22, 0.65, 2.6, 0.6, { tex: 'stone', tint: 0xa07a62, uv: 1.3, cell: 9, foot: 0.3 }, 'b');
   m.lathe(
     -6.9, TOP + 5.4, -22, [[0, 0.18], [0.5, 0.13], [0.54, 0.18]], 6,
     { tex: 'earth', tint: tint.rust, solid: false, cell: 9 }

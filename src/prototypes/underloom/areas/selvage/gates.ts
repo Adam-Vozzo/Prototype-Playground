@@ -176,7 +176,7 @@ export function shaftGate(k: Kit): Mist {
   m.at(-9, 0, -8.7, Math.PI / 2, () => {
     const stone: Coat = { tex: 'stone', tint: 0x8f8a72, foot: 0.55, cell: 1.3 },
       wet: Coat = { tex: 'rubble', tint: 0x66705a, foot: 0.4, cell: 1.8 },
-      rust: Coat = { tex: 'rust', tint: tint.rust, solid: false, cell: 9 },
+      rust: Coat = { tex: 'iron', tint: 0xa8623e, solid: false, cell: 9 },
       w = 3.2,
       h = 3.8;
     m.arch(0, 0, -0.35, 4.6, 5, w, h, 0.7, stone, 8);

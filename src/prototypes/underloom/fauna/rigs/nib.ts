@@ -108,7 +108,7 @@ export const nib: RigMaker = async (seed) => {
     wasGrounded = s.grounded;
     breath += dt * (asleep ? 1.5 : 3 + s.mood * 8 + speed * 1.2);
 
-    body.rest();
+    body.rest(s.dt);
     pose.clear();
     const calm = !running && !air && !dead && !loose;
     // Tiny permanent tremble when frightened.
@@ -264,7 +264,7 @@ export const nib: RigMaker = async (seed) => {
     eye: body.point('Look', 0, 0, 0, 'eye'),
     size: { radius: 0.13 * body.scale, height: 0.35 * body.scale, length: 0.26 * body.scale },
     update,
-    flash: (v) => body.skin.flash(v),
+    flash: (v) => body.struck(v, 0.24),
     dispose: () => body.dispose(),
     world: (solids) => void (legs.solids = solids),
     feet: sides.map(({ s }) => body.point('Foot' + (s > 0 ? 'L' : 'R'), 0, -2, 0)),

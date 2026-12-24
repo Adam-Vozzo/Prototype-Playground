@@ -17,6 +17,8 @@ const q = new T.Quaternion(),
 export const heddle: RigMaker = async (seed) => {
   const body = await Body.make(url, seed, 7),
     { rand } = body;
+  // All legs and strings: it thins to nothing in green air sooner than the rest do.
+  body.skin.uniforms.uRim.value = 0.5;
   const j = (n: string) => body.joint(n);
   const frame = j('Body'),
     head = j('Head'),
@@ -129,7 +131,7 @@ export const heddle: RigMaker = async (seed) => {
       act = a;
     }
     breath += dt * (asleep ? 0.7 : 1.15 + speed * 0.3);
-    body.rest();
+    body.rest(s.dt);
     pose.clear();
     if (speed > 0.1) pose.set({ bow: 0.12, ears: -0.1, y: -0.05 });
     let comb = 0,
@@ -274,7 +276,7 @@ export const heddle: RigMaker = async (seed) => {
     eye: body.point('Head', 0, 0, 14, 'eye'),
     size: { radius: 1.3 * body.scale, height: 6 * body.scale, length: 3.2 * body.scale },
     update,
-    flash: (v) => body.skin.flash(v),
+    flash: (v) => body.struck(v, 0.03),
     dispose: () => body.dispose(),
     world: (solids) => void (legs.solids = solids),
     feet: legs.legs.map((l) => l.spec.foot.o),

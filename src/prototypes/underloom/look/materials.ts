@@ -13,18 +13,43 @@ const cutPars = /* glsl */ `
     return a * (1. + lod * .3);
   }`;
 
-/** Painted, vertex-lit scenery. `map` alpha is a hard cutout. */
-export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; double?: boolean; sway?: boolean } = {}) {
+/**
+ * The camera only stops for solid things, so loose ones (a lamp, reeds, washing) can end up in front of the lens or of
+ * the hero. `unveiled(k)` is true where this pixel of one should give way: near the eye, and in a tube from the eye to
+ * just short of the hero. k is how loose it is, 0..1. Coarse dither, so it stays drawn rather than turning to glass.
+ */
+const veilPars = /* glsl */ `
+  uniform vec3 uHero;
+  float grid2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
+  bool unveiled(float k){
+    if(k < .02) return false;
+    vec3 to = uHero - cameraPosition, q = vWorld - cameraPosition;
+    float len = length(to), along = dot(q, to) / max(len, .01);
+    vec3 off = q - to / max(len, .01) * along;
+    off.y *= .65; // the hero is taller than wide
+    float tube = smoothstep(.5, .3, length(off)) * smoothstep(-.1, .1, along) * smoothstep(len - .85, len - 1.15, along) * step(len, 11.);
+    float gone = k * max(tube * .84, smoothstep(1.15, .6, length(q)));
+    return gone > grid2(gl_FragCoord.xy * .5) * .25 + grid2(gl_FragCoord.xy) + .03;
+  }`;
+
+/** Painted, vertex-lit scenery. `map` alpha is a hard cutout. `thin`: the geometry says, corner by corner, what may give way to the camera. */
+export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; double?: boolean; sway?: boolean; thin?: boolean } = {}) {
   return new T.ShaderMaterial({
     uniforms: { ...air, map: { value: map } },
-    defines: { ...(map && { MAP: 1 }), ...(opts.glow && { GLOW: 1 }), ...(opts.sway && { SWAY: 1 }), ...(opts.double && { HOLES: 1 }) },
+    defines: { ...(map && { MAP: 1 }), ...(opts.glow && { GLOW: 1 }), ...(opts.sway && { SWAY: 1 }), ...(opts.double && { HOLES: 1 }), ...(opts.thin && { THIN: 1 }) },
     side: opts.double ? T.DoubleSide : T.FrontSide,
     vertexColors: true,
     vertexShader: /* glsl */ `
       varying vec3 vCol; varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
       uniform float uTime, uBeat;
+      #ifdef THIN
+        attribute float thin; varying float vThin;
+      #endif
       void main(){
         vCol = color; vUv = uv;
+        #ifdef THIN
+          vThin = thin;
+        #endif
         vN = mat3(modelMatrix) * normal;
         vec4 w = modelMatrix * vec4(position, 1.);
         #ifdef SWAY
@@ -47,7 +72,14 @@ export function worldMaterial(map: T.Texture | null, opts: { glow?: boolean; dou
       #ifdef MAP
         ${cutPars}
       #endif
+      #ifdef THIN
+        varying float vThin;
+        ${veilPars}
+      #endif
       void main(){
+        #ifdef THIN
+          if(unveiled(vThin)) discard;
+        #endif
         vec3 lit = vCol, own = vec3(1.);
         #ifdef MAP
           vec4 t = texture2D(map, vUv);
@@ -92,6 +124,10 @@ export class Skin {
     uCharge: { value: 0 },
     uSnare: { value: 0 },
     uFade: { value: 1 },
+    /** 1 for things that may give way when they come between the camera and the hero: props. Never anyone alive. */
+    uThin: { value: 0 },
+    /** A pale rim that grows with distance, so thin or far animals keep their outline in thick air. */
+    uRim: { value: 0 },
     /** Multiplies the paint: small differences between individuals. */
     uTint: { value: new T.Color(1, 1, 1) },
     /** How much more light than its surroundings it catches, so it stands off the floor. More for whoever matters most. */
@@ -118,8 +154,9 @@ export class Skin {
         uniform sampler2D map;
         uniform vec3 uAmbient, uKey, uKeyDir, uTint;
         uniform vec4 uMark;
-        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift;
+        uniform float uFlash, uWet, uHeat, uCharge, uSnare, uGlow, uFade, uLift, uThin, uRim;
         ${fogPars}
+        ${veilPars}
         #ifdef MAP
           ${cutPars}
         #endif
@@ -130,6 +167,7 @@ export class Skin {
             if(holes(t.a) < .5) discard;
             c *= t.rgb;
           #endif
+          if(unveiled(uThin)) discard;
           if(uFade < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .25))) > uFade) discard;
           vec3 n = vN / max(length(vN), .001); // a model without normals still draws
           if(!gl_FrontFacing) n = -n;
@@ -176,6 +214,7 @@ export class Skin {
             float z = airNoise(vec2(vOwn.x + vOwn.z, vOwn.y) * 9. + tick * 7.31);
             c = mix(c, vec3(.5, 1.15, .95), (1. - smoothstep(.0, .045, abs(z - .5))) * uCharge);
           }
+          c += mix(uSkyLow, vec3(1.), .5) * smoothstep(.15, .85, edge) * uRim * smoothstep(5., 18., distance(vWorld, cameraPosition));
           c = airy(c);
           c = mix(c, uMark.rgb * (.4 + .5 * dot(lit, vec3(.33)) + .7 * edge * edge), uMark.a);
           // All or nothing: holds, then is gone.

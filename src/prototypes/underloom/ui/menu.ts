@@ -4,7 +4,6 @@ import { h } from '../../../lib/dom';
 import { glyphs, type Action } from '../game/input';
 import type { Game, ScanCard } from '../game/types';
 import type { Loom } from '../game/game';
-import { fresh, store } from '../game/save';
 import { notions } from '../sim/notions';
 import { commissions, commissionState, progress } from '../sim/commissions';
 import { button, type Desk, type Layer } from './parts';
@@ -321,9 +320,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk) {
             'div',
             { class: 'ul-start-row is-left' },
             button('Unpick it all', () => {
-              const { settings } = game.save;
-              Object.assign(game.save, fresh(), { settings });
-              store(game.save);
+              (game as Loom).unpick();
               // drop any test address, then begin again from the first screen
               history.replaceState(null, '', location.pathname + '#/underloom');
               location.reload();

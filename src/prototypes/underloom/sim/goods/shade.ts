@@ -4,7 +4,7 @@ import type { Loom } from '../../game/game';
 import type { Mover } from '../../game/solids';
 import { air } from '../../look/materials';
 
-const MAX = 224,
+const MAX = 244,
   FAR = 9;
 /**
  * The dark patch a thing stands in. One draw call for every prop there is, and a thing that hasn't moved costs a
@@ -67,15 +67,26 @@ const none = new T.Matrix4().makeScale(0, 0, 0),
   tilt = new T.Quaternion();
 
 const all = new WeakMap<Game, Shades>();
+const shades = (game: Game) => {
+  let s = all.get(game);
+  if (!s) all.set(game, (s = new Shades(game as Loom)));
+  return s;
+};
+/** One dark patch on its own, `long` by `deep` metres, for something about to come down there. `dark` 0 hides it. */
+export function patch(game: Game) {
+  const home = shades(game),
+    slot = home.free.pop() ?? -1;
+  return (x: number, y: number, z: number, yaw: number, long: number, deep: number, dark: number) => {
+    if (slot >= 0) home.put(slot, dark > 0.01 ? m.compose(from.set(x, y + 0.03, z), tilt.setFromAxisAngle(up, yaw), size.set(long, dark, deep)) : none);
+  };
+}
 export interface Shade {
   /** Lay it under the thing, wherever that is now. `wide` is its size next to the thing's radius. */
   under(e: Entity, wide: number, ignore?: Mover | null): void;
   drop(): void;
 }
 export function shade(game: Game, dark: number): Shade {
-  let pool = all.get(game);
-  if (!pool) all.set(game, (pool = new Shades(game as Loom)));
-  const home = pool,
+  const home = shades(game),
     was: V3 = new T.Vector3(1e6, 0, 0);
   let slot = -1;
   return {

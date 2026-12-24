@@ -56,6 +56,33 @@ const back = new T.Vector3(0, 0, -1),
 /** Fingers and thumb of a hand held up beside the bell. */
 const cup = new T.Vector3(-0.3, 1, 0.1),
   across = new T.Vector3(-1, 0, -0.2);
+/** The snuffer's hood, crown to lip and back up inside: radius, distance down it (metres), colour. A little proud of the brass. */
+const coals: [number, number, string][] = [
+  [0.028, 0.024, '#7d1c10'],
+  [0.069, -0.028, '#a92a17'],
+  [0.126, -0.178, '#d9482b'],
+  [0.194, -0.3, '#ff8a52'],
+  [0.138, -0.276, '#ef5a30'],
+  [0.034, -0.04, '#a92a17'],
+];
+/** Red heat for the snuffer: worn only while a blow is coming, so its size and its reach can be read against a dark wall. */
+function embers(skin: Skin) {
+  const shape = new T.LatheGeometry(
+    coals.map(([r, y]) => new T.Vector2(r, y)),
+    10,
+  );
+  const c = new T.Color(),
+    paint: number[] = [];
+  // LatheGeometry goes round the axis, and up the outline at each stop. Every other stave a shade darker.
+  for (let i = 0; i <= 10; i++) for (const k of coals) c.set(k[2]).multiplyScalar(i % 2 ? 0.86 : 1).toArray(paint, paint.length);
+  shape.setAttribute('color', new T.Float32BufferAttribute(paint, 3));
+  const mesh = new T.Mesh(shape, skin.material(null, { glow: 1 }));
+  // Where tools/underloom/Beadle/build.py hangs the hood on the pole.
+  mesh.position.set(0, 2.03, 0.14);
+  mesh.rotation.x = T.MathUtils.degToRad(-82);
+  mesh.visible = false;
+  return mesh;
+}
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
@@ -68,6 +95,8 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     node.add(o);
     home.set(o, new T.Vector3());
   }
+  const hot = embers(skin);
+  b.pole.add(hot);
   const now: Stance = { ...still },
     want: Stance = { ...still };
   const feet = [new Foot(new T.Vector3(0.15, 0, 0.02), 0.95, 0.14, 0.42), new Foot(new T.Vector3(-0.15, 0, 0.02), 0.95, 0.14, 0.42)];
@@ -79,7 +108,8 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     ropeX = new Spring(46, 2),
     ropeZ = new Spring(46, 2),
     sink = new Spring(120, 13),
-    flap = new Spring(90, 3.5);
+    flap = new Spring(90, 3.5),
+    dent = new Spring(560, 15);
   const was = new T.Vector3(),
     push = new T.Vector3(),
     look = new T.Vector3(),
@@ -353,6 +383,9 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     for (const key of keys) now[key] += (w[key] - now[key]) * k;
   }
 
+  /** Everything above the clogs gives, and swells round the middle. */
+  const squash = (x: number) => b.hips.scale.set(1 + x * 0.5, 1 - x, 1 + x * 0.5);
+
   function fallen(s: RigState) {
     // The bell comes down over all of it, like the end of a long evening.
     const t = s.actTime,
@@ -367,6 +400,7 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     b.bell.rotation.set(-0.07 * k + rock, 0.5 * k, 0.1 * k - rock * 0.7);
     if (cracked) b.shard.rotation.y = shardWay * 0.9;
     b.slit.scale.y = 0.001;
+    hot.visible = false;
     b.rope.rotation.z = -1.1 * k;
     for (const [i, side] of (['L', 'R'] as const).entries()) {
       const x = i ? -1 : 1;
@@ -427,6 +461,7 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
       const open = Math.hypot(local[0].x - local[1].x, local[0].z - local[1].z);
       b.hips.position.set(now.sway + (local[0].x + local[1].x) * 0.3, 0.94 - now.drop - sink.step(dt) - open * open * 0.12, (local[0].z + local[1].z) * 0.3 - now.lean * 0.16);
       b.hips.rotation.set(now.lean * 0.45, now.twist * 0.4, -now.sway * 1.2);
+      squash(dent.step(dt));
       b.chest.rotation.set(now.lean * 0.55, now.twist * 0.6 + now.turn * 0.25, now.sway * 0.8);
       const breath = 1 + Math.sin(s.time * 1.7) * 0.012;
       b.torso.scale.set(breath, 1, breath);
@@ -438,7 +473,10 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
       b.rope.rotation.set(-now.nod + ropeX.step(dt, -swingX.x * 1.4 - push.z), 0, -now.cock + ropeZ.step(dt, -swingZ.x * 1.4));
       b.shard.rotation.y = shardWay * Math.max(0, Math.max(now.shard * 1.25, cracked ? 0.62 : 0) + flap.step(dt) * (cracked || now.shard > 0.1 ? 0.25 : 0));
       const flicker = reduced ? 1 : 0.88 + 0.12 * Math.sin(s.time * 41);
-      b.slit.scale.set(1, Math.max(0.001, now.slit * flicker), 1);
+      // Wider than the slot it burns behind: it has to show round the ring that marks who you are facing.
+      b.slit.scale.set(1.1, Math.max(0.001, now.slit * flicker * 1.7), 1);
+      hot.visible = now.slit > 0.03;
+      hot.material.uniforms.uGlow.value = now.slit * flicker;
 
       for (const [i, side] of (['L', 'R'] as const).entries()) {
         const foot = b['foot' + side],
@@ -492,6 +530,10 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     },
     flash(v) {
       skin.flash(v);
+      // At once, not in the next pose: the freeze on a blow holds that up.
+      dent.x = 0.1 * v;
+      dent.v = 0;
+      squash(dent.x);
       if (v > 0.5) {
         swingX.v += 3.5;
         swingZ.v += (Math.random() - 0.5) * 7;
@@ -500,6 +542,7 @@ export const beadle: RigMaker = async (seed = Math.random() * 1000) => {
     },
     dispose() {
       fig.dispose();
+      hot.geometry.dispose();
       skin.dispose();
     },
   };

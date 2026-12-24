@@ -4,7 +4,7 @@ import { passing } from '../look/horizon';
 import { palettes } from './palettes';
 import { samplerGate, shaftGate } from './selvage/gates';
 import { heights, SEAT, TOP } from './selvage/heights';
-import { heddle, heddleYaw, hull, wire } from './selvage/hull';
+import { below, depths, heddle, heddleYaw, hull, wire } from './selvage/hull';
 import { Kit } from './selvage/kit';
 import { life } from './selvage/life';
 import { paintSelvage } from './selvage/paint';
@@ -27,6 +27,8 @@ export const build: AreaBuilder = async (game, m) => {
   // Dry and warm at Oakum's; and over her kettle, a column of steam that will carry a bell.
   m.zone('shelter', 12.2, 0, 0.6, 8, 5, 10.8, { id: 'oakum' });
   m.zone('updraft', 13.2, 8.6, 0.2, 3.4, 11, 4.2, { force: 44 });
+  below(k);
+  const deep = depths(k, palettes.selvage.far);
   const step = await life(k, gate, breath);
   // One of the others, still running. It comes by behind the heddle and does not slow down.
   const late = passing(at(-330, 46, -210), at(300, 8, -250), 150, palettes.selvage.far, 95);
@@ -60,6 +62,7 @@ export const build: AreaBuilder = async (game, m) => {
     update(dt) {
       step(dt);
       late.update(dt);
+      deep.visible = game.camera.position.y < 0;
     },
   };
   return area;

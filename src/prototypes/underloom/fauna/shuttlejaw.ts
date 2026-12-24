@@ -54,7 +54,7 @@ function lunger(c: Creature) {
       c.menace = 1;
       if (phase === 'open') {
         // It stops following you a moment before it goes: that moment is your chance.
-        if (ghost && c.actTime < 0.4) {
+        if (ghost && c.actTime < 0.24) {
           aim.copy(ghost);
           if (victim) aim.addScaledVector(victim.vel, 0.16);
         }
@@ -472,7 +472,7 @@ function retreat(c: Creature): Behaviour {
 export const shuttlejaw: Nature = {
   species: 'shuttlejaw',
   body: { radius: 0.55, height: 0.95, step: 0.5, up: 2.1, across: 4.2, drop: 8, climb: true, wade: 1.2 },
-  hp: 75,
+  hp: 110,
   mass: 95,
   nourish: 3,
   traits: { flammable: 5 },
@@ -488,10 +488,12 @@ export const shuttlejaw: Nature = {
   voice: { hurt: 'jaw-hiss', death: 'jaw-roar' },
   armour(c, hit: Hit) {
     const along = hit.dir.x * Math.sin(c.yaw) + hit.dir.z * Math.cos(c.yaw);
-    if (along > -0.35 || hit.kind === 'plunge' || hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat') return 1;
+    if (hit.kind === 'plunge' || hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat') return 1;
+    // Lately staggered, it keeps its plates shut: the open mouth is still open.
+    if (along > -0.35) return c.act !== 'stagger' && c.game.time < c.firm ? 0.6 : 1;
     // Straight into the open mouth is the one place it is soft.
     if (palate(c)) return hit.kind === 'pin' ? 2.6 : 1.8;
-    return hit.kind === 'pin' ? 0 : 0.5;
+    return hit.kind === 'pin' ? 0 : 0.35;
   },
   mind(c) {
     const ahead = c.pos.clone();

@@ -111,8 +111,12 @@ export class Limbs {
     g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(this.rest.length), 3));
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3));
+    // A lamp can hang in front of the camera; a door leaf is part of a wall.
+    const thin = new Float32Array(this.rest.length / 3);
+    for (const l of this.limbs) if (!l.open) thin.fill(1, l.first, l.first + l.count);
+    g.setAttribute('thin', new T.BufferAttribute(thin, 1));
     g.setIndex(this.index);
-    this.mesh = new T.Mesh(g, worldMaterial(texture(this.tex), { double: true }));
+    this.mesh = new T.Mesh(g, worldMaterial(texture(this.tex), { double: true, thin: true }));
     this.mesh.frustumCulled = false;
     this.mesh.name = 'limbs:' + this.tex;
     parent.add(this.mesh);
@@ -632,7 +636,7 @@ export class Kit {
       m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.0], [0.002, 0.05 * s]], 6, globe, false);
     }, this.r() * 9);
     m.lamp(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
-    return this.halos.add(m.world(x, y - drop - 0.36 * s, z), color, 2.1 * s, 0.62);
+    return this.halos.add(m.world(x, y - drop - 0.36 * s, z), color, 2.1 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
   }
   /** Iron lamp post: a crochet hook stuck in the deck with a bell on it. */
   lampPost(x: number, y: number, z: number, yaw: number, o: { h?: number; radius?: number; power?: number } = {}) {

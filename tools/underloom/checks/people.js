@@ -142,6 +142,11 @@ hero.hp = 1;
 await round(['oakum'], 4);
 hero.hp = hero.hpMax;
 nib = await spawn(g, 'nib', before(people.oakum, 1), { mood: 'tame' });
+// One of Selvage's own is turned away, and the job stays open.
+nib.resident = true;
+await chat('oakum');
+expect(!nib.gone && commissionState(g, 'live-nib') !== 'paid', "Oakum took one of Selvage's own");
+nib.resident = false;
 await round(['quillon', 'threes', 'hob', 'oakum'], 2);
 expect(commissionState(g, 'live-nib') === 'paid', 'Oakum did not take the Nib');
 for (const j of jobs) if (commissionState(g, j) !== 'paid') g.save.commissions[j] = 'done';

@@ -242,7 +242,7 @@ async function read(game: Game) {
         return {
           id: j.id,
           label: j.title,
-          detail: state === 'none' ? j.ask : state === 'open' ? `${progress(game, j.id)}. ${j.who} pays ${j.reward}.` : state === 'done' ? `Done. Collect ${j.reward}.` : 'Settled, with thanks.',
+          detail: state === 'none' ? `${j.ask} Pays ${j.reward}.` : state === 'open' ? `${progress(game, j.id)}. ${j.who} pays ${j.reward}.` : state === 'done' ? `Done. Collect ${j.reward}.` : 'Settled, with thanks.',
           cost: state === 'none' ? 'Take it' : state === 'done' ? 'Collect' : word[state],
           disabled: state === 'open' || state === 'paid',
         };

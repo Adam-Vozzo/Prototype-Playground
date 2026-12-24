@@ -38,7 +38,7 @@ export const makeTuning = () =>
     dash: { speed: 19, time: 0.15, cool: 0.42, slide: 11, slideTime: 0.55 },
     line: { range: 17, reel: 20, swing: 17, cost: 1, shot: 75, winch: 7, weight: 22 }, // weight: gravity on the rope
     pin: { speed: 44, drop: 5, out: 1.15, damage: 4 }, // out: metres of pole left standing
-    combat: { reach: 2.1, damage: 5, hitstop: 0.055, knock: 7, mercy: 1.1, threadPerHit: 1, mendCost: 6, mendHeal: 3, mendTime: 1.1 },
+    combat: { reach: 2.1, damage: 5, hitstop: 0.06, knock: 7, mercy: 1.1, threadPerHit: 1, mendCost: 6, mendHeal: 3, mendTime: 1.1 },
     camera: { back: 5, up: 1.55, side: 0.35, fov: 60, ease: 9, lockRange: 16, aimBack: 2.3, aimSide: 0.72, kick: 8 },
     life: { senses: 1, pace: 1, damage: 1 },
     toll: { warn: 40, beat: 22, hush: 12 },

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { Fx, Game, Palette, V3 } from '../game/types';
 import { Bits, type Sort } from './fx/bits';
+import { Blast } from './fx/blast';
 import { Marks } from './fx/marks';
 import { Motes } from './fx/motes';
 import { Ribbons } from './fx/ribbons';
@@ -53,7 +54,8 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } 
     sweeps = new Sweeps(scene),
     marks = new Marks(scene),
     ribbons = new Ribbons(scene),
-    motes = new Motes(scene);
+    motes = new Motes(scene),
+    blast = new Blast();
   let game: Game | null = null,
     place: Palette | null = null;
   const c = new T.Color(),
@@ -126,6 +128,12 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } 
     streaks(at, dir, count = 6, color = BONE) {
       bits.throw(streak, at, dir, count, 1, streak.speed, c.setHex(color).multiply(shade(at, 0.6)), at.y - 9);
     },
+    blow(at, power) {
+      // In a sheltered place it all happens outside.
+      if (!game || game.area.sheltered) return;
+      game.camera.getWorldDirection(o);
+      blast.start(at, power, Math.atan2(o.x, o.z));
+    },
     steam(at, dir, size = 1) {
       fling(sorts.steam, at, { dir, size, count: 1 });
     },
@@ -142,6 +150,7 @@ export function makeFx(scene: T.Scene, light?: Light): Fx & { dispose(): void } 
         ribbons.clear();
       }
       motes.update(dt);
+      blast.update(dt);
       bits.update(dt);
       sweeps.update(dt);
       marks.update(dt);

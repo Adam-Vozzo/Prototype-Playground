@@ -28,10 +28,3 @@ export function store(s: Save) {
     /* private mode: play on without saving */
   }
 }
-export function wipe() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* nothing to do */
-  }
-}

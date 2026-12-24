@@ -61,6 +61,15 @@ const oakum: Voice = {
       ],
     },
     {
+      id: 'neighbour',
+      again: true,
+      when: (m) => m.neighbour && job(m, 'live-nib') !== 'paid',
+      say: () => [
+        O('That one already lives here. It has a hole, and a name, and it owes me for a crust.', 'shake'),
+        O('One from the Sampler, I said. One with nobody. Put that down before it gets ideas about being chosen.', 'point'),
+      ],
+    },
+    {
       id: 'beaten',
       when: (m) => m.flag('death.beat') > 0,
       say: () => [
@@ -662,7 +671,11 @@ const threes: Voice = {
   services: [
     {
       ask: 'Show me the tray.',
-      say: () => [T1('Everything has one price. It is a different one each time, but only one at a time.', 'offer', (g) => void openShop(g)), T1('A pleasure. For all of me.', 'nod')],
+      say: () => {
+        const bye = T1('Looking is free. We put it to a vote every morning.', 'nod');
+        const tray = (g: Game) => void openShop(g).then((bought) => bought && (bye.text = set('A pleasure. For all of me.')));
+        return [T1('Everything has one price. It is a different one each time, but only one at a time.', 'offer', tray), bye];
+      },
     },
   ],
 };

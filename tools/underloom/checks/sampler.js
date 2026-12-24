@@ -561,6 +561,265 @@ const beside = (id, d = 1.1) => {
     }
   }
 };
+/* ---- the Knot Garden's pairings ---- */
+const G = plan.knot,
+  beds = { fire: [G.x - 10.3, G.z + 5.6], spark: [G.x + 10.3, G.z + 5.6], oil: [G.x - 10.3, G.z - 5.6], metal: [G.x, G.z - 5.6], lamps: [G.x + 10.3, G.z - 5.6] };
+/** What stands in a bed, by kind. */
+const inBed = (id, kind) => [...g.things.all].filter((e) => !e.gone && e.kind === kind && !e.carriedBy && Math.abs(e.pos.x - beds[id][0]) < 5 && Math.abs(e.pos.z - beds[id][1]) < 4.6);
+const lit = (e) => !e.gone && e.matter.heat >= 1;
+const tidy = () => {
+  heard.delete('garden-reset');
+  beside('garden-reset');
+  ring('garden-reset');
+  Object.assign(p.matter, { wet: 0, heat: 0, charge: 0, snared: 0 });
+  g.run(0.3);
+};
+/** Dummies don't bleed, so nothing announces it: listen at each one. */
+const shocked = (e) => {
+  const hit = e.hit;
+  let n = 0;
+  e.hit = (h, game) => ((n += h.kind === 'shock' ? 1 : 0), hit(h, game));
+  return () => n;
+};
+const spot = (id, dx, dz, tx, tz, wait = 0.2) => put(beds[id][0] + dx, G.y, beds[id][1] + dz, Math.atan2(tx - dx, tz - dz), wait);
+/** Turn until the middle of the view is on a point, the way a mouse does it. */
+const aimAt = (v) => {
+  const d = new V(),
+    w = new V();
+  for (let k = 0; k < 30; k++) {
+    g.camera.getWorldDirection(d);
+    w.copy(v).sub(g.camera.position);
+    g.rigging.yaw += Math.atan2(Math.sin(Math.atan2(w.x, w.z) - Math.atan2(d.x, d.z)), Math.cos(Math.atan2(w.x, w.z) - Math.atan2(d.x, d.z)));
+    g.rigging.pitch += Math.atan2(d.y, Math.hypot(d.x, d.z)) - Math.atan2(w.y, Math.hypot(w.x, w.z));
+    g.run(1 / 60);
+  }
+};
+/** Walk up to a thing, pick it up, come back to a spot and throw it at a point. */
+const lob = (e, id, dx, dz, at, up = 0.02) => {
+  put(e.pos.x + (dx > e.pos.x - beds[id][0] ? 0.55 : -0.55), e.pos.y > G.y + 1 ? G.y : e.pos.y, e.pos.z, 0, 0.05);
+  face(e.pos.x, e.pos.z);
+  p.yaw = g.rigging.yaw;
+  g.run(0.1);
+  if (e.pos.y > G.y + 1) {
+    // On a shelf: jump for it.
+    tap('jump', 0.22);
+  }
+  tap('use', 0.05);
+  if (p.carrying !== e) return false;
+  // Being put somewhere empties the hands, so step across instead.
+  p.pos.set(beds[id][0] + dx, G.y + up, beds[id][1] + dz);
+  p.vel.set(0, 0, 0);
+  g.rigging.yaw = p.yaw = Math.atan2(at.x - p.pos.x, at.z - p.pos.z);
+  g.run(0.2);
+  aimAt(at);
+  tap('strike', 0.05);
+  return true;
+};
+/** Run on, writing down who catches light and when. */
+const burnt = (s, each) => {
+  const log = [],
+    t0 = g.time,
+    off = g.bus.on('ignite', ({ what }) => log.push({ what, t: g.time - t0 }));
+  for (let t = 0; t < s; t += 0.1) {
+    if (each?.(t) === false) break;
+    g.run(0.1);
+  }
+  off();
+  return log;
+};
+const inTurn = (log, all) => {
+  const t = all.map((e) => log.find((l) => l.what === e)?.t ?? Infinity);
+  return { ok: t.every((v, k) => Number.isFinite(v) && (!k || v > t[k - 1])), text: t.map(f1).join(', ') + ' s' };
+};
+await course('garden, fire: knocked coals light four curtains in turn, and the lint', (name) => {
+  tidy();
+  const rows = inBed('fire', 'gauze').sort((a, b) => b.pos.z - a.pos.z),
+    lint = inBed('fire', 'lint');
+  spot('fire', 3.25, 1.9, 0, 1.9);
+  tap('strike');
+  const log = burnt(14),
+    r = inTurn(log, rows);
+  check(name, rows.length === 4 && r.ok && lint.every((l) => log.some((x) => x.what === l)), `${r.text}; ${lint.filter((l) => log.some((x) => x.what === l)).length} of ${lint.length} lint`);
+});
+await course('garden, fire: a jar of water stops it half way', (name) => {
+  tidy();
+  const rows = inBed('fire', 'gauze').sort((a, b) => b.pos.z - a.pos.z),
+    jar = inBed('fire', 'water')[0];
+  spot('fire', 3.25, 1.9, 0, 1.9);
+  tap('strike');
+  g.run(0.6);
+  // The jar goes in beside the third while the first is burning.
+  const threw = lob(jar, 'fire', 3.1, -1.5, rows[2].pos.clone().setY(G.y + 0.9));
+  const log = burnt(12);
+  check(name, threw && !rows[3].gone && !lit(rows[3]) && rows[0].gone, `threw ${threw}; still hanging: ${rows.map((e, k) => (e.gone ? '' : k + 1)).filter(Boolean).join(' and ')}; ${log.length} more caught`);
+});
+await course('garden, oil: a thrown jar lights the gutter, the chests and both jars', (name) => {
+  tidy();
+  const [near, far] = inBed('oil', 'oil').filter((e) => e.pos.x < beds.oil[0]).sort((a, b) => a.pos.z - b.pos.z),
+    spare = inBed('oil', 'oil').find((e) => e.pos.x > beds.oil[0]),
+    pools = inBed('oil', 'slick').sort((a, b) => b.pos.x - a.pos.x),
+    chests = inBed('oil', 'crate'),
+    fire = inBed('oil', 'brazier')[0];
+  const threw = lob(spare, 'oil', 2.6, 1.6, fire.pos.clone().setY(G.y + 0.6));
+  const log = burnt(9),
+    r = inTurn(log, pools),
+    went = (e) => e.gone || log.some((l) => l.what === e);
+  check(name, threw && r.ok && [near, far, ...chests].every(went), `gutter ${r.text}; jars ${went(near)} ${went(far)}; chests ${chests.filter(went).length} of 2`);
+});
+await course('garden, spark: one bulb shocks both dummies in the pool, and the other bulb is still there to do it again', (name) => {
+  tidy();
+  const felt = inBed('spark', 'target').map(shocked),
+    pool = inBed('spark', 'puddle')[0];
+  const says = [];
+  for (let n = 0; n < 2; n++) {
+    const bulb = inBed('spark', 'spark')[0];
+    const threw = bulb && lob(bulb, 'spark', 2, -0.4, pool.pos.clone());
+    g.run(1.6);
+    says.push(!!threw && felt.length === 2 && felt.every((f) => f() === n + 1));
+    if (!n) says.push(inBed('spark', 'spark').length === 1);
+  }
+  check(name, says.every(Boolean), `first ${says[0]}, spare left ${says[1]}, second ${says[2]}`);
+});
+await course('garden, metal: a bulb in the pool reaches the dummy at the far end, and you', (name) => {
+  tidy();
+  const dummy = inBed('metal', 'target')[0],
+    felt = shocked(dummy),
+    pool = inBed('metal', 'puddle')[0];
+  // From the far end of the walk itself, so it comes back to whoever threw it.
+  const threw = lob(inBed('metal', 'spark')[0], 'metal', 1.2, 0, pool.pos.clone(), 0.64);
+  g.run(0.4);
+  const [d, me] = [felt() > 0, p.hp < 5];
+  // Off the iron, on dry slab, it passes you by.
+  tidy();
+  const again = inBed('metal', 'spark')[0];
+  const still = shocked(inBed('metal', 'target')[0]);
+  let where = null;
+  const off = g.bus.on('break', ({ what, at }) => what === again && (where = at.clone()));
+  const wet = inBed('metal', 'puddle')[0].pos.clone();
+  wet.z += 0.9;
+  lob(again, 'metal', -1.4, 3.4, wet);
+  g.run(1.5);
+  off();
+  const inPool = where && Math.hypot(where.x - wet.x, where.z - wet.z + 0.9) < 1.7;
+  check(name, threw && d && me && inPool && still() > 0 && p.hp === 5, `thrown along the walk: dummy ${d}, you on it ${me}; into the pool ${!!inPool}: dummy ${still() > 0}, you beside it ${p.hp < 5}`);
+});
+await course('garden, lamps: a pin cuts one down, and it lands alight', (name) => {
+  tidy();
+  const lamps = inBed('lamps', 'lamp').sort((a, b) => a.pos.x - b.pos.x),
+    lint = inBed('lamps', 'lint')[0],
+    oil = inBed('lamps', 'slick')[0],
+    chests = inBed('lamps', 'crate');
+  const log = [];
+  for (const [k, l] of lamps.entries()) {
+    spot('lamps', l.pos.x - beds.lamps[0], 3, l.pos.x - beds.lamps[0], -1.2);
+    i.press('aim');
+    aimAt(l.pos.clone().setY(l.pos.y + 0.26));
+    i.press('aim', false);
+    log.push(...burnt(k === 1 ? 2 : 3.5));
+  }
+  const went = (e) => e.gone || log.some((x) => x.what === e);
+  check(name, lamps.every((l) => l.gone) && [lint, oil, ...chests].every(went), `lamps down ${lamps.filter((l) => l.gone).length}; lint ${went(lint)}, oil ${went(oil)}, chests ${chests.filter(went).length} of 2`);
+});
+await course('garden: a drum throws you up, and a bobbin too', (name) => {
+  tidy();
+  const drum = inBed('lamps', 'drum').sort((a, b) => b.radius - a.radius)[0];
+  put(drum.pos.x, G.y + 2, drum.pos.z, N, 0);
+  let top = 0;
+  until(0.6, () => p.vel.y > 5);
+  until(1, () => p.vel.y < 0, () => void (top = Math.max(top, p.pos.y - G.y - drum.height)));
+  const bob = inBed('metal', 'bobbin')[0],
+    small = inBed('lamps', 'drum').find((d) => d !== drum);
+  put(small.pos.x - 6, G.y, small.pos.z + 3, 0, 0);
+  bob.pos.set(small.pos.x, G.y + 2.2, small.pos.z);
+  bob.vel.set(0, 0, 0);
+  bob.body.wake();
+  let high = 0,
+    down = false;
+  for (let t = 0; t < 1.6; t += 1 / 60) {
+    g.run(1 / 60);
+    down ||= bob.vel.y > 3;
+    if (down) high = Math.max(high, bob.pos.y - G.y - small.height);
+  }
+  check(name, top > 2.4 && high > 1, `you ${f1(top)} m, the bobbin ${f1(high)} m`);
+});
+
+const rules = await import('/src/prototypes/underloom/sim/elements.ts');
+await course('garden: a taut line is a wire', (name) => {
+  const hurt = (tied) => {
+    tidy();
+    const bulb = inBed('spark', 'spark').sort((a, b) => b.pos.z - a.pos.z)[0];
+    spot('spark', -1.6, 2.9, bulb.pos.x - beds.spark[0], bulb.pos.z - beds.spark[1]);
+    aimAt(bulb.pos.clone().setY(bulb.pos.y + 0.2));
+    if (tied) {
+      i.press('line');
+      const t = until(0.6, () => p.line?.target === bulb && p.line.mode !== 'fire');
+      i.press('line', false);
+      if (t > 0.6) return 'missed';
+    }
+    // The far end takes the shock; does the near one feel it?
+    rules.applyElement(bulb, 'charge', 1, g);
+    g.run(0.25);
+    return 5 - p.hp;
+  };
+  const [loose, tied] = [hurt(false), hurt(true)];
+  check(name, loose === 0 && tied === 1, `lost ${loose} without the line, ${tied} with it`);
+});
+await course('garden: thread sticks to a Nib, pins to wood and not to iron, and fire frees what is tangled', async (name) => {
+  tidy();
+  const { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+  const nib = await spawn(g, 'nib', new V(beds.metal[0], G.y + 0.05, G.z), {});
+  put(beds.metal[0] - 5, G.y, G.z, E, 0.2);
+  aimAt(nib.pos.clone().setY(nib.pos.y + 0.25));
+  tap('line', 0.05);
+  const caught = until(0.8, () => nib.matter.snared > 0.2) < 0.8;
+  nib.gone = true;
+  const stuck = (id, dx, dz, at) => {
+    spot(id, dx, dz, at.x - beds[id][0], at.z - beds[id][1]);
+    p.pins = Math.max(1, p.pins);
+    const old = new Set(g.things.tagged('pin'));
+    i.press('aim');
+    aimAt(at);
+    i.press('aim', false);
+    g.run(0.5);
+    return g.things.tagged('pin').some((e) => !old.has(e) && e.bar);
+  };
+  const wood = stuck('fire', 1.7, 3.4, new V(beds.fire[0] + 1.7, G.y + 1.6, beds.fire[1] + 2));
+  const iron = stuck('metal', 0, 3.4, new V(beds.metal[0], G.y + 0.56, beds.metal[1] + 0.85));
+  const cloth = inBed('fire', 'gauze').sort((a, b) => b.pos.z - a.pos.z)[0];
+  rules.applyElement(cloth, 'snared', 1, g);
+  g.run(0.1);
+  const tangled = cloth.matter.snared;
+  spot('fire', 3.25, 1.9, 0, 1.9);
+  tap('strike');
+  const log = burnt(1.5);
+  const freed = tangled > 0.8 && cloth.matter.snared === 0 && log.some((l) => l.what === cloth);
+  check(name, caught && wood && !iron && freed, `Nib tangled ${caught}; pin holds in the frame ${wood}, in the iron ${iron}; tangled cloth burnt free ${freed}`);
+});
+await course('garden: a waxed dash puts you out', async (name) => {
+  tidy();
+  const { giveNotion } = await import('/src/prototypes/underloom/sim/notions.ts');
+  const after = () => {
+    put(G.x - 6, G.y, G.z, E, 0.1);
+    p.matter.wet = 0;
+    rules.applyElement(p, 'heat', 1, g);
+    g.run(0.2);
+    const before = p.matter.heat >= 1;
+    i.virtual.y = 1;
+    tap('dash', 0.05);
+    stop();
+    g.run(0.2);
+    return before && p.matter.heat < 1;
+  };
+  const plain = after();
+  p.matter.heat = 0;
+  g.run(0.3);
+  giveNotion(g, 'wax', 1, true);
+  const waxed = after();
+  giveNotion(g, 'wax', -1, true);
+  Object.assign(p.matter, { wet: 0, heat: 0 });
+  g.run(0.3);
+  check(name, !plain && waxed, `out after a plain dash ${plain}, after a waxed one ${waxed}`);
+});
 await course('pit bells: five arrive, one bell sends them home', async (name) => {
   const all = ['nib', 'snips', 'shuttlejaw', 'beadle', 'heddle'],
     inPit = () => [...g.things.tagged('creature')].filter((c) => !c.gone && Math.hypot(c.pos.x - plan.cross.x, c.pos.z - plan.cross.z) < plan.cross.inner + 1);

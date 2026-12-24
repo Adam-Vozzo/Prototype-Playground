@@ -217,6 +217,23 @@ export async function makePlayer(game: Game): Promise<Player> {
     g.rigging.reset(g);
   }
 
+  let square = 0;
+  /**
+   * Locked on, the camera stands to one side to show both fighters, so "up" is taken from the foe, not the picture:
+   * forward always closes in, and left and right always circle. Returns how far to turn the camera's yaw for that.
+   */
+  function facing(dt: number): number {
+    const e = p.aiming ? null : p.lock,
+      dx = e ? e.pos.x - p.pos.x : 0,
+      dz = e ? e.pos.z - p.pos.z : 0;
+    const on = e && Math.hypot(dx, dz) > 0.6;
+    square += ((on ? 1 : 0) - square) * damp(10, dt);
+    if (!on) return 0;
+    const off = turnTo(g.rigging.yaw, Math.atan2(dx, dz));
+    // Not while the player has turned the camera right away to look at something else.
+    return off * square * (1 - T.MathUtils.smoothstep(Math.abs(off), 1, 1.6));
+  }
+
   function update(dt: number) {
     const i = g.input;
     p.landed = 0;
@@ -227,7 +244,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     me.regrab = Math.max(0, me.regrab - dt);
 
     /* which way */
-    me.view = g.rigging.yaw;
+    me.view = g.rigging.yaw + facing(dt);
     const { x, y } = i.move,
       sin = Math.sin(me.view),
       cos = Math.cos(me.view);

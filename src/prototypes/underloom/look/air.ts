@@ -4,8 +4,10 @@ import type { Palette } from '../game/types';
 
 export const LIVE = 4;
 const MISTS = 2;
-/** Whoever would rather not be flashed at. */
-export const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wish = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+/** Whoever would rather not be flashed at. Kept current: people change it while they play. */
+export let calm = wish?.matches ?? false;
+wish?.addEventListener('change', (e) => (calm = e.matches));
 
 /** An area change, the Lens or the Beat recolours everything at once through these. */
 export const air = {
@@ -31,8 +33,8 @@ export const air = {
   uBeat: { value: 0 },
   /** The wall of dust a blow throws up (look/fx/blast.ts): where it closes in on, and how far off it still is. */
   uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
-  /** How solid that wall is, how thick the air is once it has arrived, how high it stands. */
-  uDust: { value: new T.Vector3(0, 0, 8) },
+  /** How solid that wall is, how thick the air is once it has arrived, and the heading its pattern is centred on. */
+  uDust: { value: new T.Vector3(0, 0, 0) },
   /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
   uLens: { value: 0 },
   /** The nearest burning things: position and reach, then colour. */
@@ -65,7 +67,7 @@ export function nearAir(eye: T.Vector3) {
 /** Start an area's air afresh, before it is built. */
 export function setAir(p: Palette) {
   mists.length = 0;
-  air.uDust.value.set(0, 0, 8);
+  air.uDust.value.set(0, 0, 0);
   air.uFog.value.setHex(p.fog);
   air.uFogHigh.value.setHex(p.skyTop);
   air.uSkyLow.value.setHex(p.skyLow);
@@ -123,27 +125,34 @@ export const skyPars = /* glsl */ `
   }
   /** The Beat, over a colour d metres away along v: the light goes, then the blow's dust comes in from all sides. */
   vec3 beaten(vec3 c, vec3 v, float d){
-    // The Toll only dims it; the reed drawn up over you takes nearly all of it.
-    c *= 1. - .72 * min(1., uBeat * uBeat * 2.8);
+    c *= 1. - .83 * pow(min(1., uBeat * 1.65), 1.4);
     if(uDust.x + uDust.y < .01) return c;
-    // Where this look leaves a round wall standing about uFront.xyz. The eye is always inside it, or it has passed.
+    vec3 dust = mix(vec3(.5, .41, .29), mix(uFog, uSkyLow, .5), .3);
+    // Where this look leaves a round wall standing about uFront.xyz.
     vec2 o = cameraPosition.xz - uFront.xz;
     float a = max(dot(v.xz, v.xz), 1e-5), b = dot(o, v.xz), h = b * b - a * (dot(o, o) - uFront.w * uFront.w);
-    vec3 pale = mix(uFog, uSkyLow, .5) * .82;
     if(uDust.x > .01 && h > 0.){
-      float t = (sqrt(h) - b) / a;
-      vec2 round_ = (o + v.xz * t) / uFront.w;
-      float y = cameraPosition.y + v.y * t - uFront.y, roll = uTime * 1.9;
-      float big = airNoise(round_ * 5. + vec2(y * .16 - roll * .5, 3.)), small = airNoise(round_ * 17. + vec2(9., y * .55 - roll * 1.6));
-      // Heaped, with drawn edges: three flat tones, darkest underneath, torn along the top.
-      float top = uDust.z * (.45 + .75 * big + .22 * small);
-      float body = smoothstep(top, top - .9, y) * uDust.x * step(0., t);
-      float k = big * .6 + small * .4;
-      vec3 heap = pale * (.5 + .22 * smoothstep(.42, .46, k) + .3 * smoothstep(.56, .6, k)) * (.72 + .28 * smoothstep(-.1, .6, y / uDust.z));
-      c = mix(c, heap, body * smoothstep(t - .4, t + 2.5, d) * .94);
+      float t = (sqrt(h) - b) / a, R = uFront.w;
+      vec2 at = o + v.xz * t;
+      float turn = uDust.z, y = cameraPosition.y + v.y * t - uFront.y;
+      // Round the wall and up it, in lumps that swell as they come. The seam is behind you.
+      vec2 p = vec2(atan(at.x * cos(turn) - at.y * sin(turn), at.x * sin(turn) + at.y * cos(turn)), y / R) * (2.2 * sqrt(R));
+      p.y -= uTime * 1.6;
+      p += (airNoise(p * 2.7) - .5) * .5;
+      // Heads of dust shouldering over each other: which one is in front here, and how high up it we are.
+      float near = 9., up = 0.;
+      for(int i = 0; i < 9; i++){
+        vec2 cell = floor(p) + vec2(i % 3 - 1, i / 3 - 1);
+        vec2 to = cell + .5 + (vec2(airHash(cell), airHash(cell + 41.)) - .5) * .7 - p;
+        float far = dot(to, to);
+        if(far < near){ near = far; up = -to.y; }
+      }
+      float top = 9. * (.3 + .6 * airNoise(vec2(p.x * .5, 3.)) + .35 * (1. - near));
+      vec3 heap = dust * (.17 + .16 * smoothstep(-.3, -.26, up) + .3 * smoothstep(.1, .14, up)) * (.75 + .45 * y / max(top, .1));
+      c = mix(c, heap, smoothstep(top, top - .35, y) * step(0., t) * uDust.x * smoothstep(t - .4, t + 1.5, d) * .96);
     }
     // And then you are in it, though never so far in that you lose the hero.
-    return mix(c, pale * .62, uDust.y * (1. - exp(-max(0., d - 5.) * .13)));
+    return mix(c, dust * .24, uDust.y * (1. - exp(-max(0., d - 5.) * .12)));
   }`;
 
 /** Fog, Lens and Beat for any fragment shader: spread `air` into the uniforms, set `vWorld` in the vertex shader, end with `c = airy(c)`. */

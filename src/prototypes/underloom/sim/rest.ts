@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Area, Game, Spawn, V3 } from '../game/types';
+import type { Area, Entity, Game, Spawn, V3 } from '../game/types';
 import type { Loom } from '../game/game';
 import { dawn } from './cycle';
 import { pickup } from './props';
@@ -20,6 +20,7 @@ interface Bed {
   yaw: number;
 }
 const beds = new WeakMap<Game, Bed>();
+const knots = new WeakMap<Game, Entity>();
 let asleep = false;
 
 const waking = [
@@ -114,6 +115,7 @@ function layKnot(game: Game) {
   for (const e of game.things.all) if (e.name === 'knot') e.gone = true;
   const e = pickup(game, 'lint', new T.Vector3(f['knot.x'], f['knot.y'] + 0.3, f['knot.z']), f['knot.n']);
   e.name = 'knot';
+  knots.set(game, e);
   e.vel.set(0, 1, 0);
 }
 
@@ -173,8 +175,8 @@ export function startRest(game: Game) {
     })();
   });
   // The knot is picked up like any lint; the bag just has to be forgotten.
-  game.bus.on('pickup', ({ kind, count }) => {
-    if (kind === 'lint' && count === game.save.flags['knot.n']) game.save.flags['knot.n'] = 0;
+  game.bus.on('pickup', () => {
+    if (knots.get(game)?.gone) game.save.flags['knot.n'] = 0;
   });
   game.bus.on('area', ({ id }) => {
     const f = game.save.flags;
