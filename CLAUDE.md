@@ -7,6 +7,9 @@
 - Prototype CSS: `import css from './style.css?inline'` + `useStyles(css, signal)`, classes prefixed.
 - **UI work follows `DESIGN.md`** (touch targets ≥ 24px, ideally 40px; visible labels over icon-only
   rows; motion tokens; reduced motion). Run its §11 checklist before merging any UI change.
+- **Anything people play with follows `GAMEFEEL.md`** (a canvas, scene or toy they poke, throw, steer
+  or hit). Read it before building or polishing one: fun with no effects first, then small cues stacked
+  on the same frame. Run its checklist as well. DESIGN.md still covers the UI around it.
 - **Icons are Lucide** (`import { X } from 'lucide'` + `icon()` from `src/lib/icon.ts`), never emoji or
   Unicode symbols in UI chrome. Emoji are only for content (chat text, `meta.ts` card icons).
 - **Feedback is required** (DESIGN.md §5): every control has hover/pressed/focus/selected/busy states,

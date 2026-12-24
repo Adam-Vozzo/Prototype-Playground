@@ -23,7 +23,8 @@ injected into the same document, so use `var(--tap)`, `var(--dur-2)` and
 4. **Design for thumbs, then cursors.** Start at 360 px wide with touch. Hover
    and keyboard are extra layers on top, never something touch users need.
 5. **Motion explains, it doesn't decorate.** Animate to show where something
-   came from, what changed, or that the app heard you (§7).
+   came from, what changed, or that the app heard you (§7). Inside a play
+   surface it also gives things weight and impact (§13).
 6. **Respect the person's settings.** Reduced motion, text size, safe areas and
    their saved preferences all win over our defaults.
 
@@ -296,6 +297,11 @@ Animate only to do one of these:
 
 If an animation does none of these, delete it.
 
+This section is about the interface. On a play surface (the canvas, the scene,
+the toy), overshoot, shake, hit-stop and longer effects are welcome, and
+[`GAMEFEEL.md`](GAMEFEEL.md) sets the rules (§13). The mechanics and reduced
+motion rules below still apply there.
+
 ### Duration
 
 | Token | Value | Use |
@@ -408,6 +414,7 @@ Run before merging any UI change.
 - [ ] Reduced motion checked (DevTools → Rendering → Emulate `prefers-reduced-motion`).
 - [ ] Tab through the whole prototype: logical order, focus always visible.
 - [ ] Empty, loading and error states all exist and offer a next step.
+- [ ] If there's something to play with: the [`GAMEFEEL.md`](GAMEFEEL.md) checklist too (§13).
 
 Quick target audit, pasted into the DevTools console:
 
@@ -450,3 +457,27 @@ viewer. The rules that matter most:
 
 The finished characters, their Blender sources and build commands are in
 [`tools/characters/`](tools/characters/README.md).
+
+---
+
+## 13. Game feel ("juice")
+
+Building or polishing anything people poke, throw, steer, hit or stroke?
+**Read [`GAMEFEEL.md`](GAMEFEEL.md) first.** It covers the play surface; this file
+covers the interface around it. It has the order to work in, starting values for
+each effect, a tested shake and hit-stop recipe, and its own checklist. The rules
+that matter most:
+
+- **The bare action comes first.** It should be fun in an empty room with no
+  score, art or effects. Juice amplifies that and can't replace it.
+- **Double down on the one verb the piece is about.** A smashing game wants kick
+  and debris. A calm one wants a response that follows the finger, texture sounds
+  and marks that stay. Screen shake is not a default.
+- **Stack small cues on the same frame,** all scaled by how hard the hit was:
+  mark, flash, squash, knockback, sound. Save the big ones for big moments.
+- **Sound is the cheapest improvement.** Vary it, give it weight, and make sure
+  the piece still makes sense muted.
+- **Let the place remember.** Debris, footprints and wiped frost stay.
+- **Comfort, readability and 60 fps win over any effect.** Reduced motion removes
+  shake, camera kick and slow motion. Nothing large flashes more than three times
+  a second.
