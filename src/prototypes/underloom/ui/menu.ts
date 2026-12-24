@@ -264,6 +264,10 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk) {
             s.invertY = game.input.invertY = on;
             keep();
           }),
+          toggle('Screen shake', s.shake, (on) => {
+            s.shake = on;
+            keep();
+          }),
           choice('Picture sharpness', [480, 720, 1080].map((n) => ({ value: n, label: n + ' lines' })), s.pixels, (v) => {
             s.pixels = v;
             const c = loom.renderer.domElement;

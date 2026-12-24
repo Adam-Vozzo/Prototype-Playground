@@ -126,7 +126,10 @@ export function makeSound(game: Game): Sound {
       g.connect(f).connect(p);
       p.connect(dry);
       p.connect(s).connect(wet);
-      const dur = r(desk, g, now + 0.002, opts.pitch ?? 1);
+      // Never the same sound twice in a row. Bells are tuned, so they only vary in how hard they are struck.
+      const loose = /^(bell|ui|toll)/.test(name) ? 0 : 0.06;
+      g.gain.value *= 0.88 + Math.random() * 0.24;
+      const dur = r(desk, g, now + 0.002, (opts.pitch ?? 1) * (1 + (Math.random() - 0.5) * 2 * loose));
       voices++;
       setTimeout(
         () => {

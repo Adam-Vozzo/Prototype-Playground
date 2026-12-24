@@ -9,7 +9,7 @@ export const fresh = (): Save => ({
   log: {},
   flags: {},
   commissions: {},
-  settings: { sound: 0.8, music: 0.6, sensitivity: 1, invertY: false, pixels: 720 },
+  settings: { sound: 0.8, music: 0.6, sensitivity: 1, invertY: false, shake: true, pixels: 720 },
 });
 export function load(): Save {
   const base = fresh();

@@ -121,6 +121,7 @@ export class Loom implements Game {
     this.stop = Math.max(this.stop, seconds);
   }
   shake(amount: number, at?: V3) {
+    if (!this.save.settings.shake) return;
     const near = at ? Math.max(0, 1 - at.distanceTo(this.player.pos) / 30) : 1;
     this.tremble = Math.min(1.5, Math.max(this.tremble, amount * near));
   }

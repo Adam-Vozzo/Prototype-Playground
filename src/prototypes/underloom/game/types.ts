@@ -524,7 +524,7 @@ export interface Save {
   log: Record<string, { title: string; sort: string; text: string; tone: string; facts?: string[] }>;
   flags: Record<string, number>;
   commissions: Record<string, 'open' | 'done' | 'paid'>;
-  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; pixels: number };
+  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number };
 }
 
 /* ---------- events ---------- */
