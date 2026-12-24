@@ -18,6 +18,7 @@ import { makePlayer } from '../player/player';
 import { makeCamera, type Rigging } from '../player/camera';
 import { makeCycle } from '../sim/cycle';
 import { startSystems } from '../sim';
+import { disposeModels } from '../fauna/rigs/kit';
 import { makeSound } from '../audio/sound';
 import { makeUi } from '../ui/ui';
 
@@ -196,6 +197,7 @@ export class Loom implements Game {
     this.fx.dispose();
     this.sky.dispose();
     disposeTextures();
+    disposeModels();
     this.post.dispose();
     this.renderer.dispose();
   }

@@ -261,29 +261,29 @@ export class Solids {
       this.resolve(pos, r, h, res, opts.ignore);
       // Walk up kerbs and stairs.
       if (opts.step && res.wall && d.x * d.x + d.z * d.z > 1e-8 && res.wall.x * d.x + res.wall.z * d.z < 0) {
-        const got = Math.hypot(pos.x - from.x, pos.z - from.z),
-          want = Math.hypot(d.x, d.z);
-        if (got < want * 0.85) {
-          // From where it touched, up, and on far enough for the feelers in ground() to be over the step,
-          // however slowly it is taken.
-          const t = pos.clone(),
-            on = (want - got) / want,
-            face = (r * 0.24) / (Math.hypot(res.wall.x, res.wall.z) || 1);
-          t.y = from.y + opts.step;
-          // Straight at the riser, not along the way it is walked: winding stairs are met at a slant.
-          t.x += d.x * on - res.wall.x * face;
-          t.z += d.z * on - res.wall.z * face;
-          const test: MoveResult = { ...res, ground: new T.Vector3(), wall: null, grounded: false };
-          this.resolve(t, r, h, test, opts.ignore);
-          const g = Math.hypot(t.x - from.x, t.z - from.z) > got + want * 0.1 ? this.ground(t, r, 0.02, opts.step + 0.1) : null;
-          if (g && g.y - from.y > 0.01 && g.y - from.y <= opts.step + 0.02 && g.normal.y > 0.8) {
-            pos.set(t.x, g.y, t.z);
-            res.grounded = true;
-            res.ground.copy(g.normal);
-            res.surface = g.surface;
-            res.mover = g.mover;
-            res.wall = null;
-          }
+        const want = Math.hypot(d.x, d.z),
+          rest = Math.max(0, 1 - Math.hypot(pos.x - from.x, pos.z - from.z) / want),
+          flat = Math.hypot(res.wall.x, res.wall.z) || 1,
+          nx = res.wall.x / flat,
+          nz = res.wall.z / flat;
+        // From where it touched, up, on by what is left of the step, and far enough at the riser for the feelers
+        // in ground() to be over it, however slowly it is taken. Straight at the riser, not along the way it is
+        // walked: winding stairs are met at a slant.
+        const t = pos.clone();
+        t.y = from.y + opts.step;
+        t.x += d.x * rest - nx * r * 0.24;
+        t.z += d.z * rest - nz * r * 0.24;
+        const test: MoveResult = { ...res, ground: new T.Vector3(), wall: null, grounded: false };
+        this.resolve(t, r, h, test, opts.ignore);
+        const past = (pos.x - t.x) * nx + (pos.z - t.z) * nz;
+        const g = past > r * 0.12 ? this.ground(t, r, 0.02, opts.step + 0.1) : null;
+        if (g && g.y - from.y > 0.01 && g.y - from.y <= opts.step + 0.02 && g.normal.y > 0.8) {
+          pos.set(t.x, g.y, t.z);
+          res.grounded = true;
+          res.ground.copy(g.normal);
+          res.surface = g.surface;
+          res.mover = g.mover;
+          res.wall = null;
         }
       }
     }
