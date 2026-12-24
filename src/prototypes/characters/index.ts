@@ -11,7 +11,7 @@ import { bindVesperStance } from './pose';
 import { crowns, loadStudy, subjects, type Study, type Subject } from './study';
 import css from './style.css?inline';
 
-const assets = import.meta.glob<string>(['./Noa.glb', './Rin.glb', './Yuki.glb', './Lyra.glb', './Saffron.glb', './Nacre.glb', './Kagari.glb', './Static.glb'], {
+const assets = import.meta.glob<string>(['./Noa.glb', './Rin.glb', './Yuki.glb', './Lyra.glb', './Saffron.glb', './Nacre.glb', './Kagari.glb', './Static.glb', './Vey.glb', './Marrow.glb', './Rook.glb', './Sable.glb', './Wick.glb', './Brine.glb', './Mirren.glb'], {
   eager: true,
   query: '?url',
   import: 'default',
@@ -53,6 +53,7 @@ export const mount: MountFn = async (root, { signal }) => {
   const viewOptions = ['Matched', 'Front', 'Left', 'Right', 'Back', 'Crown', 'Free'];
   const view = h('select', { class: 'ch-angle', 'aria-label': 'Camera view', hidden: true },
     ...viewOptions.map((label) => h('option', { disabled: label === 'Free' }, label)));
+  const motion = h('select', { class: 'ch-angle ch-motion', 'aria-label': 'Animation', hidden: true });
   const neutral = toggle('T-pose'),
     idle = toggle('Idle'),
     spin = toggle('Spin');
@@ -71,7 +72,7 @@ export const mount: MountFn = async (root, { signal }) => {
       { class: 'ch-bar' },
       h('div', { class: 'ch-pick', role: 'group', 'aria-label': 'Character' }, ...picks),
       h('div', { class: 'ch-hint' }, 'Drag to rotate / Right-drag to pan / Wheel to zoom'),
-      h('div', { class: 'ch-controls' }, view, neutral, idle, spin, reset),
+      h('div', { class: 'ch-controls' }, view, motion, neutral, idle, spin, reset),
     ),
     status,
   );
@@ -151,13 +152,13 @@ export const mount: MountFn = async (root, { signal }) => {
       last = 0;
       return;
     }
-    const dt = last ? Math.min(0.1, (time - last) / 1000) : 0;
+    const dt = last ? T.MathUtils.clamp((time - last) / 1000, 0, 0.1) : 0;
     last = time;
     if (spinning) yaw += dt * 0.57;
     blend = T.MathUtils.clamp(blend + (idling ? dt : -dt) / 0.28, 0, 1);
     const active = study ?? (night ? other : model);
     // Advance once per frame so the portrait, figure and wireframe stay in sync.
-    active.animate(dt, T.MathUtils.smoothstep(blend, 0, 1));
+    active.animate(dt, study?.player ? Number(idling) : T.MathUtils.smoothstep(blend, 0, 1));
     renderer.clear();
     if (study) {
       const modes = inspection ? ['raw', 'clay', 'wire'] as const : ['figure', 'portrait', 'wire'] as const;
@@ -224,10 +225,17 @@ export const mount: MountFn = async (root, { signal }) => {
     spin.setAttribute('aria-pressed', String(value));
     request();
   }
+  function labelPlayback() {
+    const playing = idling && !tPose;
+    const label = study?.player ? (playing ? 'Pause' : 'Play') : 'Idle';
+    idle.lastChild!.textContent = label;
+    idle.title = study?.player ? label + ' animation' : 'Relaxed idle animation';
+    idle.setAttribute('aria-pressed', String(playing));
+  }
   function setIdle(value: boolean) {
     if (value && tPose) setTpose(false);
     idling = value;
-    idle.setAttribute('aria-pressed', String(value));
+    labelPlayback();
     if (reduced.matches) blend = Number(value);
     request();
   }
@@ -259,7 +267,7 @@ export const mount: MountFn = async (root, { signal }) => {
     tPose = value;
     study?.setPose(value);
     neutral.setAttribute('aria-pressed', String(value));
-    idle.setAttribute('aria-pressed', String(idling && !value));
+    labelPlayback();
     request();
   }
   async function choose(index: number) {
@@ -288,10 +296,16 @@ export const mount: MountFn = async (root, { signal }) => {
       if (index !== selected) return;
     }
     study = studies.get(name);
+    motion.hidden = !study?.player;
+    if (study?.player) {
+      study.player.select('All');
+      study.player.populate(motion);
+    }
     night = index === 1;
     view.hidden = !study;
     home();
     neutral.hidden = !study?.hasPose;
+    neutral.textContent = name === 'Marrow' ? 'Rest' : 'T-pose';
     sheet.dataset.subject = names[index];
     sheet.classList.toggle('ch-night', night);
     view.options[viewOptions.indexOf('Crown')].hidden = !crowns[name];
@@ -348,6 +362,12 @@ export const mount: MountFn = async (root, { signal }) => {
     }
     resetFraming();
     request();
+  };
+  motion.onchange = () => {
+    const value = motion.value;
+    setTpose(false);
+    study?.player?.select(value);
+    setIdle(true);
   };
   neutral.onclick = () => setTpose(!tPose);
   idle.onclick = () => setIdle(tPose || !idling);

@@ -62,10 +62,10 @@
   border-color: #1719294d;
   background: transparent;
 }
-.ch-sheet:is([data-subject=Noa], [data-subject=Rin], [data-subject=Lyra], [data-subject=Nacre]) .ch-panel:not(:last-child) {
+.ch-sheet:is([data-subject=Noa], [data-subject=Rin], [data-subject=Lyra], [data-subject=Nacre], [data-subject=Vey], [data-subject=Marrow], [data-subject=Rook], [data-subject=Sable]) .ch-panel:not(:last-child) {
   color: #ffecf3;
 }
-.ch-sheet:is([data-subject=Noa], [data-subject=Rin], [data-subject=Lyra], [data-subject=Nacre]) .ch-panel:not(:last-child) span {
+.ch-sheet:is([data-subject=Noa], [data-subject=Rin], [data-subject=Lyra], [data-subject=Nacre], [data-subject=Vey], [data-subject=Marrow], [data-subject=Rook], [data-subject=Sable]) .ch-panel:not(:last-child) span {
   text-shadow: 0 1px 4px #100e24;
 }
 .ch-sheet button[hidden] {
@@ -224,21 +224,25 @@
     border-bottom: 1px solid var(--line);
   }
 }
-@media (max-width: 1690px) {
+@media (max-width: 2180px) {
   .ch-hint { display: none; }
   .ch-bar button { padding-inline: 9px; }
 }
-@media (max-width: 1300px) {
+@media (max-width: 1790px) {
   .ch-sheet .ch-bar { flex-direction: column; align-items: stretch; padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); }
   .ch-bar button { flex: 1; min-height: 40px; padding-inline: 6px; }
   .ch-sheet .ch-angle { position: static; height: 40px; flex: 1; }
 }
-@media (max-width: 710px) {
-  .ch-sheet .ch-pick { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+@media (max-width: 1150px) {
+  .ch-sheet .ch-pick { flex-wrap: wrap; gap: 3px; }
+  .ch-sheet .ch-bar .ch-pick button { flex: 1 1 calc((100% - 24px) / 9); padding-inline: 1px; }
   .ch-sheet .ch-bar button { font-size: 12px; min-width: 0; padding: 0 2px; }
   .ch-sheet .ch-angle { max-width: 86px; font-size: 12px; }
   .ch-sheet .ch-pick .icon-spin { position: absolute; }
   .ch-sheet .ch-pick .is-busy { font-size: 0; }
+}
+@media (max-width: 550px) {
+  .ch-sheet .ch-bar .ch-pick button { flex-basis: calc((100% - 15px) / 6); }
 }
 @media (max-width: 510px) {
   .ch-sheet .ch-controls { flex-wrap: wrap; }
@@ -248,4 +252,14 @@
   .ch-sheet button {
     transition: none;
   }
+}
+
+.ch-sheet .ch-motion:not([hidden]) { max-width: 255px; min-width: 195px; }
+@media (max-width: 2040px) {
+  .ch-bar:has(.ch-motion:not([hidden])) { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 510px) {
+  .ch-sheet .ch-controls:has(.ch-motion:not([hidden])) .ch-angle { flex: 1 1 30%; max-width: none; }
+  .ch-sheet .ch-controls:has(.ch-motion:not([hidden])) .ch-motion:not([hidden]) { flex: 1 0 62%; min-width: 0; }
+  .ch-sheet .ch-controls:has(.ch-motion:not([hidden])) button[aria-pressed] { flex-basis: 21%; }
 }

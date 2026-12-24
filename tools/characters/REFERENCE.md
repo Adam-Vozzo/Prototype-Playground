@@ -11,6 +11,12 @@ Take one supplied image through an iterative Blender build and critique cycle. T
 
 ## Construction and shading checks for every model
 
+**Trace the whole neckline.** Hide the head and hair. Look down through the opening and trace the innermost skin, facing, folded collar and outer garment around the full circumference. Build joins from a shared contour or deliberately nested edges with clearance and a return. If two rings have different segment counts, bridge them explicitly. A closed cap crossing another closed shell leaves a jagged seam even if the front view looks plausible. Restore the head, view upward from the chest and both rear quarters, and check the chin against the top fold through the motion. For a rigid head, allow the neck to enter the hidden interior of the skull. Test exposed cloth separately from that intended overlap.
+
+**Check skin without its framing.** With the hair and headwear hidden, rotate a magnified, textured view past both cheeks, behind the ears, around the nape and below the chin. Compare it with clay. If an apparent hole is solid in clay, inspect the final texels, UV island boundaries, alpha, cap materials and vertex colours before adding geometry. Carry the same skin palette and light gradient across the seam. Check the underside closing faces explicitly.
+
+**Inspect fine attachments at their actual pixel scale.** Compare the base and tip from both sides, edge-on and above in colour and wireframe. For a painted feather shaft, strand or filament, first try a gently folded, two-sided cutout with an opaque root seated in its mounting surface. Add volume only if the silhouette requires it. Avoid doubling a painted detail with a solid rod. Check the painted root stays visible and in contact through the turn and the full range of movement.
+
 **Plan each transition.** Before building details, mark each boundary on the design as continuous material, a deliberate crease, a separate overlapping layer, an opening, or an intentional gap. Name the surface that continues behind it. For a hidden side, start from the visible construction on its partner and check the fit in 3D. A convincing front projection alone is insufficient.
 
 **Test the construction without trim.** Hide piping, straps, hair, props, decals and cuffs in turn. Follow the shoulder into the arm, the elbow into the wrist and the palm through the thumb and finger webs. Continuous anatomy and fabric should share edges across the transition. Remove buried caps, unwelded patches and intersecting cylinders that substitute for a continuous form. Where layers are genuinely separate, give them an inner face or return at visible edges, an intended overlap and room to move. Preserve supported gaps such as Noa's floating wings.
@@ -106,6 +112,8 @@ For Static, open `Static-crown-orbit.png` or **Static → Compare → Crown** fo
 
 Give the reviewer the original, the exported renders and this instruction before sharing build notes.
 
+> Inspect the neckline with the head hidden, then the chin, nape and jaw with the hair hidden. Check the full turn at each extreme of head motion. Trace changes in skin tone into the UVs and compare fine attachments against the painted silhouette at native resolution.
+>
 > Inspect the rear three-quarter views and the undersides of both armholes before the front. Trace both sides of every opening and describe what carries the sleeve, how the edge turns inward, and what you can see underneath. Check each glove web and both ends of each strap. Compare the posed and neutral eight-angle sheets in side-lit clay and colour. Name any visible polygon grid, unexpected hard line, over-smoothed crease or broken join, with side, angle, pose and image. Classify it as geometry, normals, paint or unresolved. Request an unobstructed view where hidden. Report construction and shading separately even if the matched image looks excellent.
 >
 > Inspect the crown directly overhead in both poses, then follow the locks through the rear obliques, profiles and underside. Describe the sweep and overlap order against the references. Flag exposed bases, repeated spikes or lighting bands. Label any unseen construction you had to infer.

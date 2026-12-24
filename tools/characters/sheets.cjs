@@ -229,9 +229,17 @@ module.exports = function compareSheets(details) {
       svg.setAttribute('viewBox', mode === 'wire' ? svg.dataset.wire : svg.dataset.shaded);
     }
   });
+  // Original designs such as Vey have no external reference sheet.
+  const selected = () => Array.from(picks).findIndex((pick) => pick.getAttribute('aria-pressed') === 'true');
+  function syncCompare() {
+    open.hidden = !crops[selected()];
+  }
+  new MutationObserver(syncCompare).observe(sheet, { attributeFilter: ['data-subject'] });
+  syncCompare();
   function show(view) {
-    const current = Array.from(picks).findIndex((pick) => pick.getAttribute('aria-pressed') === 'true');
-    choose(String(Math.max(0, current)));
+    const current = selected();
+    if (!crops[current]) return;
+    choose(String(current));
     detail(view);
     panel.showModal();
     sheet.dispatchEvent(new CustomEvent('ch-compare', { detail: true }));

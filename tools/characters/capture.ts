@@ -5,6 +5,13 @@ import { crowns, loadStudy, type Subject } from '../../src/prototypes/characters
 // camera moves, including when a prop or the far arm crosses the frame.
 type Orbit = { center: [number, number, number]; span: number };
 const shoulders: Record<Subject, [Orbit, Orbit?]> = {
+  Brine: [{ center: [0, 2.83, 0], span: 2.5 }],
+  Wick: [{ center: [0, 5.36, 0], span: 2.83 }],
+  Mirren: [{ center: [0, 4.75, 0], span: 2.73 }],
+  Sable:   [{ center: [0, 5.18, 0], span: 2.28 }],
+  Marrow:  [{ center: [0, 3.97, .64], span: 3.9 }],
+  Rook:    [{ center: [0, 5.06, 0], span: 3.45 }],
+  Vey:     [{ center: [0, 4.04, 0], span: 2.2 }],
   Static:  [{ center: [-.27, 4.53, 0], span: 1.83 }],
   Kagari:  [{ center: [-.07, 4.38, .1], span: 1.86 }],
   Saffron: [{ center: [-.32, 4.06, 0], span: 2.65 }, { center: [0, 4.48, 0], span: 2.33 }],
