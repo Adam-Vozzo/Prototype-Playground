@@ -1,7 +1,8 @@
+import { hapticTick } from '../../../lib/haptics';
 import type { Sound } from '../sound';
 import { clamp, dice, lantern, mix, type Finger, type Run, type Toy } from '../toy';
 import { levels, type CurlLevel } from './levels';
-import { BEADS, Creature, RADIUS, STEP, feel, type Point } from './sim';
+import { BEADS, Creature, RADIUS, STEP, type Point } from './sim';
 
 interface Look { sky: [string, string]; sun: string; hills: [string, string]; earth: string; seam: string; rim: string }
 
@@ -12,8 +13,6 @@ const looks: Look[] = [
   { sky: ['#8f8fbd', '#e79c96'], sun: '#fbe8d2', hills: ['#8b6c9f', '#685488'], earth: '#2c2444', seam: '#3a3056', rim: '#6d4d7d' },
   { sky: ['#39406f', '#d98a93'], sun: '#f8ecda', hills: ['#6c5b92', '#4a4377'], earth: '#241f3d', seam: '#322b51', rim: '#61497a' },
 ];
-
-const PAD = 78;
 
 const inside = (points: readonly Point[], x: number, y: number) => {
   let odd = false;
@@ -54,16 +53,13 @@ class CurlRun implements Run {
   private camY: number;
   private clock = 0;
   private started = false;
-  private originX = 0;
-  private originY = 0;
-  private pad = PAD;
-  private padShown = 0;
-  private held = false;
-  private keyX = 0;
-  private keyY = 0;
+  private scale = 45;
+  private offX = 0;
+  private offY = 0;
+  private last: Finger | null = null;
+  private readonly trail: Finger[] = [];
   private surprise = 0;
   private blink = 2;
-  private lastBend = 0;
   private readonly dust: { x: number; y: number; u: number; v: number; age: number }[] = [];
 
   constructor(level: CurlLevel, look: Look, sound: Sound | null) {
@@ -97,49 +93,33 @@ class CurlRun implements Run {
     return this.level.burrow ? `${falls || 'no'} ${falls === 1 ? 'fall' : 'falls'}` : '';
   }
 
-  keys(x: number, y: number) {
-    this.keyX = x;
-    this.keyY = y;
-  }
-
   step(finger: Finger | null, fresh: boolean) {
-    const { body } = this;
+    const { body, trail, scale } = this;
     if (this.done) finger = null;
+    if (finger && (fresh || !this.last)) {
+      // Take whichever end is nearer. It moves with your finger, so you needn't touch it exactly.
+      const x = (finger.x - this.offX) / scale, y = (finger.y - this.offY) / scale, head = BEADS - 1;
+      body.grab(Math.hypot(body.x[head] - x, body.y[head] - y) < Math.hypot(body.x[0] - x, body.y[0] - y) ? 1 : 0);
+      trail.length = 0;
+      this.started = true;
+      hapticTick();
+    } else if (finger && this.last) body.drag((finger.x - this.last.x) / scale, (finger.y - this.last.y) / scale);
     if (finger) {
-      if (fresh || !this.held) {
-        // Pick up from wherever the body already is, so touching never jerks it.
-        this.originX = finger.x - body.lean * this.pad;
-        this.originY = finger.y + body.curl * this.pad;
+      trail.push(finger);
+      if (trail.length > 14) trail.shift();
+    } else if (this.last) {
+      const span = 7;
+      let u = 0, v = 0;
+      for (let end = trail.length - 1; end >= Math.max(span, trail.length - 5); end--) {
+        const a = (trail[end].x - trail[end - span].x) / (span * STEP * scale), b = (trail[end].y - trail[end - span].y) / (span * STEP * scale);
+        if (Math.hypot(a, b) > Math.hypot(u, v)) { u = a; v = b; }
       }
-      let dx = finger.x - this.originX, dy = finger.y - this.originY;
-      const far = Math.hypot(dx, dy);
-      if (far > this.pad) {
-        // Going too far drags the pad along, so turning back always answers at once.
-        this.originX += dx * (1 - this.pad / far);
-        this.originY += dy * (1 - this.pad / far);
-        dx *= this.pad / far;
-        dy *= this.pad / far;
-      }
-      // Thumbs swing in arcs, so a mostly sideways flick counts as purely sideways.
-      const slope = clamp((Math.abs(dy) / (Math.abs(dx) || 1e-6) - 0.45) / 0.35, 0, 1);
-      this.bend(dx / this.pad, (-dy / this.pad) * slope);
-    } else if (this.keyX || this.keyY) {
-      const to = (now: number, goal: number) => now + clamp(goal - now, -0.09, 0.09);
-      this.bend(to(body.lean, this.keyX), to(body.curl, this.keyY));
-    } else {
-      // Let go and it relaxes. Hanging on takes a held finger.
-      const ease = Math.exp(-STEP * 6);
-      body.lean *= ease;
-      body.curl *= ease;
+      const how = body.release(u, v);
+      if (how === 'stick') { this.sound?.clack(); hapticTick(); }
+      if (how === 'leap') this.sound?.spring(2.5);
     }
-    this.held = !!finger;
+    this.last = finger;
     this.advance();
-  }
-
-  private bend(lean: number, curl: number) {
-    this.started = true;
-    this.body.lean = lean;
-    this.body.curl = curl;
   }
 
   protected advance() {
@@ -151,9 +131,6 @@ class CurlRun implements Run {
       this.sound?.spring(4);
     }
     if (this.started && !this.done) this.time += STEP;
-    const change = Math.hypot(body.curl, body.lean) - this.lastBend;
-    if (Math.abs(change) > 0.05 && Math.random() < 0.25) this.sound?.spring(Math.abs(change) * 12);
-    this.lastBend = Math.hypot(body.curl, body.lean);
     if (body.knock > 3.2) {
       this.sound?.thud(body.knock * 0.4);
       this.surprise = Math.max(this.surprise, clamp(body.knock / 14, 0, 1));
@@ -178,12 +155,14 @@ class CurlRun implements Run {
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, dt: number) {
     const { body, look, level } = this;
     this.clock += dt;
-    this.pad = clamp(Math.min(w, h) * 0.2, 56, PAD);
     const S = clamp(Math.min(w / 8.6, h / 11), 34, 74);
     const [cx, cy] = body.centre, follow = 1 - Math.exp(-dt * 6);
     this.camX += (cx + 0.7 - this.camX) * follow;
     this.camY += (cy - this.camY) * follow;
     const ox = w / 2 - this.camX * S, oy = h * 0.55 - this.camY * S;
+    this.scale = S;
+    this.offX = ox;
+    this.offY = oy;
     const left = -ox / S, top = -oy / S, right = left + w / S, bottom = top + h / S;
 
     this.drawSky(ctx, w, h, S);
@@ -240,8 +219,24 @@ class CurlRun implements Run {
 
     this.drawBody(ctx, dt);
     lantern(ctx, gx, gy, 0.34, this.clock, this.done);
+    this.drawEnds(ctx);
     ctx.restore();
-    this.drawPad(ctx);
+  }
+
+  /** A ring on each end: solid while it holds, dashed while loose, filled when letting go would stick. */
+  private drawEnds(ctx: CanvasRenderingContext2D) {
+    const { body } = this;
+    if (this.done) return;
+    for (const e of [0, 1]) {
+      const i = body.end(e), led = body.pulled === e, ready = led && !!body.hold(e);
+      ctx.globalAlpha = led || !this.started ? 0.95 : 0.5;
+      ctx.strokeStyle = ready ? '#b9ffd0' : '#fffaee';
+      ctx.lineWidth = led ? 0.07 : 0.05;
+      ctx.setLineDash(body.stuck[e] || ready ? [] : [0.13, 0.13]);
+      ctx.beginPath(); ctx.arc(body.x[i], body.y[i], led ? 0.46 : 0.38 + (this.started ? 0 : 0.05 * Math.sin(this.clock * 4)), 0, 7); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   private drawSky(ctx: CanvasRenderingContext2D, w: number, h: number, S: number) {
@@ -385,52 +380,23 @@ class CurlRun implements Run {
     else { const [a, b] = at(0.09, 0.09), [c, d] = at(0.2, 0.06), [m, n] = at(0.16, 0.13); ctx.moveTo(a, b); ctx.quadraticCurveTo(m, n, c, d); ctx.stroke(); }
   }
 
-  /** The bend you're asking for, drawn just above your thumb. */
-  private drawPad(ctx: CanvasRenderingContext2D) {
-    this.padShown += ((this.held ? 1 : 0) - this.padShown) * 0.2;
-    if (this.padShown < 0.03) return;
-    const { body, pad } = this, x = this.originX, y = this.originY;
-    ctx.save();
-    ctx.globalAlpha = this.padShown;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,250,238,.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, y, pad, 0, 7); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,250,238,.4)';
-    ctx.beginPath(); ctx.arc(x + body.lean * pad, y - body.curl * pad, 15, 0, 7); ctx.fill();
-    const points: [number, number][] = [[0, 0]];
-    let angle = 0;
-    const each = 4.6, last = BEADS - 1;
-    const bends = Array.from({ length: last }, (_, i) => -clamp(body.curl + body.lean * feel.leanBend * Math.tanh((3 * (2 * i - last)) / last), -1, 1) * feel.maxBend);
-    for (let i = 0; i < last; i++) {
-      const [px, py] = points[i];
-      points.push([px + Math.cos(angle) * each, py + Math.sin(angle) * each]);
-      angle += bends[i];
-    }
-    const turn = -angle / 2;
-    const spun = points.map(([px, py]) => [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)]);
-    const mx = spun.reduce((s, p) => s + p[0], 0) / spun.length, my = spun.reduce((s, p) => s + p[1], 0) / spun.length;
-    ctx.strokeStyle = 'rgba(255,250,238,.95)';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    spun.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](x + px - mx, y - pad - 34 + py - my));
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 const lawn: CurlLevel = {
-  name: 'Demo', hint: '', start: [0, -0.3], goal: [400, -3], route: [],
+  name: 'Demo', hint: '', start: [0, -0.3], goal: [400, -3],
   solids: [[...Array.from({ length: 110 }, (_, i) => [i - 8, 0.28 * Math.sin(i * 0.62) + 0.16 * Math.sin(i * 0.31)] as const), [102, 14], [-8, 14]]],
 };
 
-/** The menu's caterpillar: a thumb going round in circles, with a leap now and then. */
+/** The menu's caterpillar: head, then tail, then head. */
 class CurlDemo extends CurlRun {
   constructor() { super(lawn, looks[0], null); }
   override step() {
-    const t = this.body.time, a = (2 * Math.PI * t) / 0.9, ease = Math.min(1, t);
-    this.body.lean = -0.8 * Math.sin(a) * ease;
-    this.body.curl = 0.62 * Math.cos(a) * ease;
+    const { body } = this, t = body.time % 1.5, which = t < 0.75 ? 1 : 0, u = (t % 0.75) / 0.55;
+    if (body.time > 0.4) {
+      if (u < 1 && body.pulled !== which) body.grab(which);
+      if (u < 1) body.drag((1.45 / 0.55) * STEP, 5.4 * (u - 0.42) * STEP);
+      else if (body.pulled >= 0) body.release(0, 0);
+    }
     this.advance();
   }
 }
@@ -438,8 +404,8 @@ class CurlDemo extends CurlRun {
 export const curl: Toy = {
   id: 'curl',
   name: 'Curl',
-  how: 'Your thumb bends a springy caterpillar. Up curls it, sideways tips it.',
-  desktop: 'Drag with the mouse, or use the arrow keys.',
+  how: 'Drag either end of a caterpillar. The other end holds on.',
+  desktop: 'Drag with the mouse.',
   levels,
   play: (n, sound) => new CurlRun(levels[n], looks[n], sound),
   demo: () => new CurlDemo(),
