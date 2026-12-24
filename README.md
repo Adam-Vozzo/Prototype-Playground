@@ -58,6 +58,9 @@ motion and a review checklist. UI icons are [Lucide](https://lucide.dev/icons)
 (`icon()` in `src/lib/icon.ts`), never emoji. Shared tokens (`--tap`, `--dur-*`, `--ease-*`)
 live in `src/shell/shell.css` and can be used from any prototype's CSS.
 
+[`GAMEFEEL.md`](GAMEFEEL.md) does the same for the part people play with: impact,
+squash, sound, camera, permanence, and the limits that keep it comfortable.
+
 ## Adding a prototype
 
 ```bash
