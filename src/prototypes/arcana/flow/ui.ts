@@ -1,5 +1,5 @@
 /** The HTML layer: controls, words and everything a keyboard or screen reader needs. */
-import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, ChevronUp, CircleAlert, type IconNode, RotateCcw, Volume2, VolumeX } from 'lucide';
+import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ChevronUp, CircleAlert, type IconNode, RotateCcw, Volume2, VolumeX } from 'lucide';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
@@ -31,7 +31,7 @@ const TROUBLES: Record<Trouble, { text: string; reload?: true }> = {
   stuck: { text: 'It still won’t open. Reloading may help, and your reading will still be here.', reload: true },
 };
 /** Px that words keep between themselves and the thing they are about, and leave free at the top for the buttons. */
-const RING = 36, HEADROOM = 64;
+const RING = 36, HEADROOM = 72;
 
 export interface UIHandlers {
   count(n: PackSize): void;
@@ -52,6 +52,8 @@ export interface UIHandlers {
   way(reversed: boolean): void;
   /** Turn the card over to the picture as it was printed, or back. */
   original(v: boolean): void;
+  /** Hold that picture up so that it fills the screen, or put it back. */
+  close(v: boolean): void;
   /** Something in the card's world, by keyboard or screen reader. */
   note(i: number): void;
   rackMove(n: number): void;
@@ -112,10 +114,9 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   // Turns the reading over and says for a moment which way it now is.
   const said = h('span', { class: 'ar-said', 'aria-hidden': 'true' });
   const swap = iconBtn('Read it reversed', CardFlip, 'ar-solid ar-swap', () => on.way(!wayNow), 24);
-  swap.append(said);
-  const inside = h('div', { class: 'ar-inside' }, leave, swap);
+  const inside = h('div', { class: 'ar-inside' }, leave, swap, said);
   const wName = h('h2', { class: 'ar-wname' });
-  const top = h('div', { class: 'ar-top' }, putBack, wName, sound);
+  const top = h('div', { class: 'ar-top' }, putBack, sound);
   /** As big as the part of the screen that nothing is cut out of. */
   const safe = h('div', { class: 'ar-safe', 'aria-hidden': 'true' });
 
@@ -145,15 +146,22 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   stage.addEventListener('click', () => on.pack(), { signal });
 
   // Docks, for the steps that have one.
-  const cards = seg<PackSize>('cards', 'Your reading: how many cards to draw', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
+  const cards = seg<PackSize>('cards', 'How many cards to draw', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
   const deck = seg<DeckChoice>('deck', 'Draw from', [['full', 'Full deck', FullDeck], ['major', 'Major arcana', MajorCard]], init.deck, on.deck);
-  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('p', { class: 'ar-ask', 'aria-hidden': 'true' }, 'Your Reading:'), h('div', { class: 'ar-opts' }, cards.el, deck.el));
+  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('div', { class: 'ar-opts' }, cards.el, deck.el));
 
-  const again = h('button', { type: 'button', class: 'ar-again' }, h('span', {}, 'Finish reading'));
+  const again = h('button', { type: 'button', class: 'ar-plain ar-again' }, h('span', {}, 'Finish reading'), icon(ChevronRight, 20));
   again.addEventListener('click', () => on.another(), { signal });
   const dSpread = h('div', { class: 'ar-dock ar-dock-spread' }, again);
   const cardBtns: HTMLButtonElement[] = [];
   const cardLayer = h('div', { class: 'ar-cards' });
+
+  // The original, held up close. The card itself is what is tapped; `closer` lies over it, unseen, for those who can't.
+  const closer = h('button', { type: 'button', class: 'ar-closer', 'aria-label': 'See the original fill the screen' });
+  closer.addEventListener('click', () => on.close(true), { signal });
+  const unclose = h('button', { type: 'button', class: 'ar-plain' }, h('span', {}, 'Back'));
+  unclose.addEventListener('click', () => on.close(false), { signal });
+  const dClose = h('div', { class: 'ar-dock ar-dock-close' }, unclose);
 
   // Reading a card.
   const pName = h('h2', { class: 'ar-pname' });
@@ -219,13 +227,13 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const failText = h('p', {});
   const fail = h('section', { class: 'ar-fail', role: 'alert', hidden: true }, h('h2', {}, 'The stars went out'), failText, btn('Reload', RotateCcw, 'ar-primary', on.reload, 20));
 
-  const layer = h('div', { class: 'ar-ui' }, safe, top, head, rack, stage, cardLayer, marks, hint, whisper, inside, dRack, dSpread, dInspect, status);
+  const layer = h('div', { class: 'ar-ui' }, safe, top, head, rack, stage, cardLayer, marks, hint, whisper, wName, inside, dRack, dSpread, closer, dInspect, dClose, status);
   const el = h('div', { class: 'ar', 'data-state': 'loading' }, canvas, h('p', { class: 'ar-loading' }, 'Setting out the packs…'), veil, layer, fail);
   root.append(el);
 
   const docks: Partial<Record<State, HTMLElement>> = { rack: dRack, spread: dSpread, inspect: dInspect };
   const set = (e: HTMLElement, visible: boolean) => { e.classList.toggle('is-on', visible); e.inert = !visible; };
-  let state: State = 'loading', hintText = '', whisperTimer = 0, whisperNext = 0, saidTimer = 0, halfTurns = 0;
+  let state: State = 'loading', near = false, standing = false, hintText = '', whisperTimer = 0, whisperNext = 0, saidTimer = 0, halfTurns = 0;
 
   const ui = {
     el, canvas,
@@ -240,8 +248,12 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       set(sound, s === 'rack');
       if (s === 'spread') unfold(false);
       set(putBack, s === 'landing' || s === 'tear');
-      set(inside, s === 'world' || s === 'dive');
-      set(wName, s === 'world' || s === 'dive');
+      set(inside, s === 'world');
+      set(wName, false); // it comes when the world has settled
+      near = false;
+      set(dClose, false);
+      dInspect.classList.remove('is-late', 'is-quick');
+      ui.closable();
       if (!inside.classList.contains('is-on')) said.classList.remove('is-on');
       set(marks, s === 'world');
       if (s !== 'world') ui.hush();
@@ -296,6 +308,24 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       const b = cardBtns[i];
       if (b) b.style.cssText = `--room:${room.toFixed(0)}px;width:${w.toFixed(1)}px;height:${hh.toFixed(1)}px;transform:translate(${(x - w / 2).toFixed(1)}px,${(y - hh / 2).toFixed(1)}px)`;
     },
+    placeCloser(x: number, y: number, w: number, hh: number) { closer.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w.toFixed(0)}px;height:${hh.toFixed(0)}px`; },
+    /** The name of the world one is in. */
+    title(v: boolean) { if (v !== wName.classList.contains('is-on')) set(wName, v); },
+    /** The original fills the screen: the words and buttons go, and one way back stays. */
+    close(v: boolean) {
+      near = v;
+      dInspect.classList.toggle('is-quick', v); // before the card gets there
+      dInspect.classList.toggle('is-late', !v); // once it is out of the way again
+      set(dInspect, !v);
+      set(dClose, v);
+      ui.closable();
+    },
+    /** Whether there is an original to be held up now. */
+    closable() {
+      const can = state === 'inspect' && !near && (origNow || standing), held = document.activeElement === closer;
+      set(closer, can);
+      if (held && !can && !near) orig.focus({ preventScroll: true });
+    },
     /** Which way up the card is being read: the switch, the words, and the button inside its world. */
     way(reversed: boolean) {
       wayNow = reversed;
@@ -327,6 +357,7 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       origNow = is === 'shown';
       busy(orig, is === 'loading');
       relabel(orig, is === 'loading' ? 'Loading it…' : origNow ? 'Flip back' : ORIGINAL);
+      ui.closable();
       tell('original', is === 'failed' ? 'The original didn’t load' : undefined, 'Check your connection, then try it again.');
     },
     /** How the card's world is doing; `standsIn` if the original is what its front shows meanwhile. */
@@ -337,7 +368,10 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       enter.hidden = ill;
       retry.hidden = !ill;
       busy(retry, is === 'again');
-      orig.hidden = (standsIn || ill) && !origNow; // it is there to be seen already, or can't be had either
+      standing = standsIn;
+      ui.closable();
+      orig.hidden = ill && !origNow; // it is there to be seen already, or can't be had either
+      if (!orig.classList.contains('is-busy')) orig.disabled = standsIn && !origNow; // its place is kept, so that nothing jumps
       if (is === 'again') relabel(retry, 'Trying again…');
       else if (why) {
         relabel(retry, why.reload ? 'Reload' : 'Try again');
@@ -409,13 +443,17 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       sound.setAttribute('aria-pressed', String(v));
       setIcon(sound, v ? Volume2 : VolumeX, 20);
     },
-    focus(which: 'rack' | 'stage' | 'enter' | 'leave') { ({ rack, stage, enter: enter.hidden ? retry : enter, leave })[which].focus({ preventScroll: true }); },
+    focus(which: 'rack' | 'stage' | 'enter' | 'leave' | 'closer' | 'unclose') { ({ rack, stage, enter: enter.hidden ? retry : enter, leave, closer, unclose })[which].focus({ preventScroll: true }); },
     focusCard(i: number) { cardBtns[i]?.focus({ preventScroll: true }); },
     /** Pixels the current step's controls take from each side of the stage. */
     insets(): { top: number; bottom: number; left: number; right: number } {
       const box = el.getBoundingClientRect(), d = docks[state], s = safe.getBoundingClientRect(), up = s.top - box.top;
       if (state === 'spread') return { top: up, bottom: box.bottom - s.bottom, left: 0, right: 0 };
       if (!d) return { top: 56 + up, bottom: state === 'pull' ? 72 : 40, left: 0, right: 0 };
+      if (near) { // all of it, but for the word at the foot; on a wide screen that has the corner to itself
+        const foot = box.bottom - s.bottom, low = matchMedia('(orientation: landscape)').matches ? 8 : box.bottom - unclose.getBoundingClientRect().top + 4;
+        return { top: up + 8, bottom: Math.max(low, foot + 8), left: 0, right: 0 };
+      }
       const r = d.getBoundingClientRect();
       if (state !== 'inspect') return { top: 56 + up, bottom: box.bottom - r.top, left: 0, right: 0 };
       more();
@@ -430,8 +468,6 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
     headFade(v: number) { const o = v > 0.99 ? '' : v.toFixed(2); if (name.style.opacity !== o) name.style.opacity = epithet.style.opacity = o; },
     /** Where the line of words goes: its top, or its middle. */
     placeHint(y: number, middle = false) { hint.style.top = `${y.toFixed(1)}px`; hint.style.translate = middle ? '0 -50%' : ''; },
-    /** Everything under `y` ends the reading. */
-    placeFoot(y: number) { dSpread.style.top = `${y.toFixed(1)}px`; },
     /** Short fade used instead of flights when motion is reduced. */
     blink() { veil.classList.add('is-on'); void veil.offsetWidth; requestAnimationFrame(() => veil.classList.remove('is-on')); },
     ready() { el.classList.add('is-ready'); },
