@@ -197,7 +197,7 @@ function confront(c: Creature, t: Temper): Behaviour {
     },
     leave() {
       phase = 'close';
-      if (c.game.time - began > 3) t.writing = c.game.time + 45 + 45 * c.rand();
+      if (c.game.time - began > 3) t.writing = c.game.time + 80 + 60 * c.rand();
     },
   };
 }

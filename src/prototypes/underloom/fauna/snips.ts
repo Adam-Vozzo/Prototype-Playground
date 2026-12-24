@@ -223,6 +223,7 @@ function meddle(c: Creature): Behaviour {
 /** Small, bright and on the floor means it was left for somebody. */
 function steal(c: Creature): Behaviour {
   let loot: Entity | null = null,
+    eyed = 0,
     bored = 0,
     raid = c.game.time + 30 + 150 * c.rand();
   const nest = () => c.den ?? c.trailhead;
@@ -251,7 +252,10 @@ function steal(c: Creature): Behaviour {
           }
         }
         if (!loot) bored = c.game.time + 2;
+        // Looks at it first with one handle, then the other. That is your chance to pick it up.
+        eyed = c.game.time + 1.5 + 2.5 * (1 - c.self.temper.bold);
       }
+      if (c.game.time < eyed) return 0;
       return loot ? 0.3 + 0.25 * c.self.temper.greedy : 0;
     },
     run() {

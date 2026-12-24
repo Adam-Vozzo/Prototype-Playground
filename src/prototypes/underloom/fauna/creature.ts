@@ -825,6 +825,8 @@ export class Creature implements Entity {
     }
     if (this.rest) this.wish.set(this.rest.x - this.pos.x, 0, this.rest.z - this.pos.z).normalize();
   }
+  /** Normal of the ground underfoot. */
+  private readonly slope = new T.Vector3(0, 1, 0);
   private walking(dt: number) {
     const { solids } = this.game,
       { body } = this,
@@ -875,7 +877,13 @@ export class Creature implements Entity {
     else this.vel.y -= GRAVITY * dt;
     if (this.vel.y < -22) this.vel.y = -22;
     const fall = this.vel.y;
-    const r = solids.move(this.pos, this.takeShove(v.copy(this.vel).multiplyScalar(dt)), body.radius, Math.max(body.height, body.radius * 2), {
+    v.copy(this.vel).multiplyScalar(dt);
+    // Feet planted: walk along the slope. Pushed level into a bank, slow heavy things slide back as fast as they climb.
+    if (this.grounded && !this.afloat && this.loose <= 0 && this.vel.y <= 0) {
+      const n = this.slope;
+      v.y = -(v.x * n.x + v.z * n.z) / n.y - 0.001;
+    }
+    const r = solids.move(this.pos, this.takeShove(v), body.radius, Math.max(body.height, body.radius * 2), {
       step: body.step,
       snap: this.grounded && this.vel.y <= 0 ? 0.35 : 0,
       ...this.ignore,
@@ -889,6 +897,7 @@ export class Creature implements Entity {
         this.pos.addScaledVector(w, dt);
       }
       this.grounded = true;
+      this.slope.copy(r.ground);
       this.up.lerp(r.ground, 1 - Math.exp(-dt * 10)).normalize();
     } else {
       this.grounded = this.afloat;
@@ -1122,7 +1131,7 @@ export class Creature implements Entity {
     // Down the hole and up again.
     if (!this.dead) this.sunk += ((this.tucked ? this.height * 1.25 : 0) - this.sunk) * (1 - Math.exp(-dt * 6));
     node.visible = this.sunk < this.height * 1.2 || this.dead;
-    this.lockable = !this.dead && !this.tucked && this.species !== 'heddle';
+    this.lockable = !this.dead && !this.tucked;
     this.heading(z);
     y.copy(this.up);
     x.crossVectors(y, z);

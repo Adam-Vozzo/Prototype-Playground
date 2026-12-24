@@ -1,9 +1,9 @@
 /**
- * Ten minutes in the Terrarium with nobody interfering, then four questions asked in a bare pen.
+ * Ten minutes in the Terrarium with nobody interfering, then four questions asked in a bare pen. Before that, the pit's own bells.
  *
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/ecology.js
  *
- * Takes about a minute. The hero is a ghost, held far above it all. `ms.animals` is what the animals cost per step.
+ * Takes about two minutes. The hero is a ghost, held far above it all. `ms.animals` is what the animals cost per step.
  */
 const at = (p) => import('/src/prototypes/underloom/' + p + '.ts');
 const [{ Mason }, { spawn }, { ecosystem }, { societyOf }, { prop }] = await Promise.all(['areas/mason', 'fauna/fauna', 'fauna/warden', 'fauna/society', 'sim/props'].map(at));
@@ -28,6 +28,50 @@ const map = society.navFor(null),
   offMap = Object.entries(g.area.spawns).filter(([, s]) => map.nearest(s.pos) < 0).map(([name]) => name);
 expect(!offMap.length, 'no map for animals at ' + offMap.join(', '));
 
+/* ---------- the pit, by its own bells ---------- */
+
+// What would fight in the wild fights when it is called, and stays where it was called to.
+const fighters = new Set(['snips', 'shuttlejaw', 'beadle']),
+  blow = (who, kind = 'strike') => {
+    const hit = { kind, damage: kind === 'strike' ? 5 : 4, from: g.player, at: who.pos.clone(), dir: V(Math.sin(who.yaw), 0.2, Math.cos(who.yaw)).normalize(), knock: 7 };
+    const result = who.hit(hit, g);
+    g.bus.emit('hit', { target: who, hit, result });
+    return result;
+  };
+const pit = {};
+for (const kind of kinds) {
+  const before = new Set(society.creatures),
+    bell = g.things.all.find((e) => e.name === 'pit-' + kind);
+  blow(bell);
+  let c = null;
+  for (let t = 0; t < 40 && !c; t++) {
+    g.run(0.05);
+    await new Promise((r) => setTimeout(r, 20));
+    c = society.creatures.find((o) => !before.has(o) && o.species === kind && o.caged);
+  }
+  if (!c) {
+    failed.push('nothing came to the bell for ' + kind);
+    continue;
+  }
+  const floor = c.pos.y,
+    here = V(0, floor, 6.5);
+  let began = null,
+    strayed = 0;
+  for (let t = 0; t < 30 && !c.dead; t += 0.05) {
+    if (Math.abs(t - 6) < 0.02) blow(c);
+    if (kind === 'beadle' && Math.abs((t % 1.5) - 0.7) < 0.02) g.bus.emit('noise', { at: here, radius: 14, source: g.player, kind: 'strike' });
+    g.run(0.05, () => g.player.pos.distanceTo(here) > 1.5 && g.player.place(here, Math.PI));
+    if (c.target === g.player && /windup|dive/.test(c.act)) began ??= +t.toFixed(1);
+    if (Math.hypot(c.pos.x, c.pos.z - 3) > 12 || c.pos.y > floor + 5) strayed += 0.05;
+  }
+  pit[kind] = { began, strayed: +strayed.toFixed(1) };
+  expect((began !== null) === fighters.has(kind), `called by its bell, the ${kind} ${began === null ? 'never fights' : 'picks a fight'}`);
+  expect(!strayed, `the ${kind} gets out of the pit`);
+  for (const o of society.creatures) if (o.caged) o.gone = true;
+  g.run(0.1);
+}
+g.player.place(away, 0);
+
 /* ---------- ten minutes ---------- */
 
 const MINUTES = 10;
@@ -37,7 +81,13 @@ let samples = 0,
   worst = 0,
   last = performance.now();
 const began = last;
-await run(MINUTES * 60, () => {
+// The Heddle's round: which stops it has stood at, and how long the first full turn took.
+const giant = society.creatures.find((c) => c.species === 'heddle'),
+  stops = new Set();
+let round = null;
+await run(MINUTES * 60, (t) => {
+  for (const p of giant.haunts) if (Math.hypot(p.x - giant.pos.x, p.z - giant.pos.z) < 1.8) stops.add(p);
+  if (round === null && stops.size === giant.haunts.length) round = +(t / 60).toFixed(1);
   const now = performance.now();
   worst = Math.max(worst, (now - last) / 60);
   last = now;
@@ -61,6 +111,7 @@ const terrarium = {
   births: tally.births,
   sleeps: tally.sleeps,
   fellOut: tally.falls,
+  round: { stops: `${stops.size} of ${giant.haunts.length}`, minutes: round },
   stuck: `${tally.stuck.toFixed(0)} s of ${lives} lived, helped ${tally.nudges} times`,
   ms: { step: +((performance.now() - began) / steps).toFixed(3), animals: +(tally.ms / steps).toFixed(3), worstSecond: +worst.toFixed(2) },
   doing: Object.fromEntries(
@@ -70,6 +121,7 @@ const terrarium = {
     }),
   ),
 };
+expect(round !== null, `the Heddle never reaches ${giant.haunts.length - stops.size} of its stops`);
 const eaten = tally.kills['nib by shuttlejaw'] ?? 0;
 expect(heads.low.nib >= 3, 'the Nibs nearly died out');
 expect(heads.high.nib <= 14, 'too many Nibs');
@@ -147,6 +199,22 @@ const dark = await vigil(false),
 expect(dark.taken >= 3, 'Shuttlejaws in the dark leave their dinner');
 expect(fire.taken <= 1, 'a lit brazier does not keep Shuttlejaws off');
 
+// A blow from the hero does a neighbour no harm, and is remembered. Wild ones are not so lucky.
+const struck = {};
+for (const resident of [true, false]) {
+  await pen();
+  const c = await spawn(g, 'nib', V(0, 0, 0), { mood: 'tame' });
+  c.resident = resident;
+  g.player.place(V(0, 0.1, -1), 0);
+  g.run(0.5);
+  blow(c);
+  blow(c, 'pin');
+  g.run(2);
+  struck[resident ? 'resident' : 'wild'] = { dead: c.dead, hp: +c.hp.toFixed(1), away: +flat(c.pos, g.player.pos).toFixed(1), opinion: +(c.opinions.get(g.player.id) ?? 0).toFixed(2) };
+}
+expect(!struck.resident.dead && struck.resident.hp >= 4 && struck.resident.away > 4 && struck.resident.opinion < 0, 'a neighbour is hurt by a strike, or does not mind one');
+expect(struck.wild.dead, 'wild Nibs have become indestructible');
+
 // Everything that can get under cover does, before the reed lands.
 await pen();
 await ecosystem(g, { counts: { nib: 6, shuttlejaw: 1, beadle: 1 }, dens: { nib: [V(14, 0, 15), V(16, 0, 14)], shuttlejaw: [V(15, 0, 16)], beadle: [V(13.5, 0, 16)] }, bounds: g.area.bounds.clone() });
@@ -164,7 +232,7 @@ const beaten = Object.entries(society.tally.kills).filter(([k]) => /beat/.test(k
 expect(were > 0 && under >= were - 2, 'too many were caught in the open by the Beat');
 
 return JSON.stringify(
-  { terrarium, beadleCameWithin: visits, brazier: { dark, fire }, toll: { were, under, beaten }, failed: failed.length ? failed : 'nothing' },
+  { terrarium, beadleCameWithin: visits, brazier: { dark, fire }, pit, struck, toll: { were, under, beaten }, failed: failed.length ? failed : 'nothing' },
   null,
   1,
 ) + '\n' + diary.join('\n');

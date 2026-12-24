@@ -106,6 +106,7 @@ const down = new T.Vector3(0, -1, 0);
 const a = new T.Vector3();
 const b = new T.Vector3();
 const dir = new T.Vector3();
+const sideways = new T.Ray();
 
 export class Nav {
   nodes: Node[] = [];
@@ -210,7 +211,7 @@ export class Nav {
         }
         if (cut.ny > GROUND_Y) {
           if (k > 0 && list[k - 1].y - cut.y < 0.05 && list[k - 1].ny > GROUND_Y) continue;
-          if (above && above.ny > 0) continue;
+          if (above && above.ny > 0 && this.within(x, cut.y + Math.min(0.5, (above.y - cut.y) / 2), z)) continue;
           const head = above ? above.y - cut.y : 60;
           if (head < 0.45) continue;
           a.set(x, cut.y + 0.1, z);
@@ -243,6 +244,18 @@ export class Nav {
     }
   }
 
+  /** Inside something solid? From in there, most ways out are through the back of a wall. A sheet overhead has no walls. */
+  private within(x: number, y: number, z: number) {
+    const tree = this.solids['bvh'];
+    let backs = 0;
+    for (let d = 0; d < 8; d += 2) {
+      sideways.origin.set(x, y, z);
+      sideways.direction.set(DIRS[d][0], 0, DIRS[d][1]).normalize();
+      const hit = tree?.raycastFirst(sideways, T.DoubleSide, 0, 60);
+      if (hit && hit.face!.normal.dot(sideways.direction) > 0) backs++;
+    }
+    return backs >= 3;
+  }
   private column(x: number, z: number) {
     const i = Math.floor((x - this.box.min.x) / this.cell),
       j = Math.floor((z - this.box.min.z) / this.cell);

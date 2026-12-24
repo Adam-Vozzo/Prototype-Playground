@@ -178,8 +178,7 @@ export function startCommissions(game: Game): () => void {
 }
 async function bring(game: Game, self: Self) {
   const p = game.player,
-    nib = (await spawn(game, 'nib', p.pos.clone(), { mood: 'tame', name: self.name })) as Creature;
-  Object.assign(nib.self, self);
+    nib = await spawn(game, 'nib', p.pos.clone(), { mood: 'tame', self });
   nib.carriedBy = p;
   p.carrying = nib;
 }

@@ -70,7 +70,7 @@ export class Senses {
         to.copy(spot).sub(eye);
         const range = sight.range * keen * (c.tucked ? 0.2 : 1),
           d = to.length();
-        if (d > range || (d > 0.9 && (e as Partial<Creature>).tucked)) continue;
+        if (d > range || (e as Partial<Creature>).tucked) continue;
         const r = regard(c, e);
         if (r.bond === 'ignores') continue;
         const old = this.ghosts.get(e.id);

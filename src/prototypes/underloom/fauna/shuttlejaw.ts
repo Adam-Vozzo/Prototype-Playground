@@ -398,7 +398,7 @@ function rivalry(c: Creature): Behaviour {
           c.play('roar', 1.5, true);
           c.busy = 1.5;
           c.say('jaw-roar', 28, 'roar');
-          c.game.shake(0.25, c.pos);
+          c.game.shake(0.5, c.pos);
           c.society.note(`${c.name} roared at ${who.name ?? who.kind}`);
         } else c.play('roar');
         if (!c.over) return;
@@ -472,7 +472,7 @@ function retreat(c: Creature): Behaviour {
 export const shuttlejaw: Nature = {
   species: 'shuttlejaw',
   body: { radius: 0.55, height: 0.95, step: 0.5, up: 2.1, across: 4.2, drop: 8, climb: true, wade: 1.2 },
-  hp: 110,
+  hp: 115,
   mass: 95,
   nourish: 3,
   traits: { flammable: 5 },
