@@ -23,7 +23,7 @@ const STEEL = 0x9cc6dc, RED = 0xc9343a, INK = 0x241a26, COAT = 0x3c1f2a, GLOVE =
 
 // ---- horse and rider
 const RIDE: Ride = { at: [-41, FLOOR, 0], horse: 1.63, size: 1.34, seat: [5.4, 4] };
-const NECK: Carry = { turn: 2, shift: [-2, -6], size: 0.95 }, HEAD = { turn: -27, size: 1.06 };
+const NECK: Carry = { turn: 2, shift: [-2, -6], size: 0.95 }, HEAD = { turn: -27, size: 1.06 }, EARS = 64;
 /** The open hand, and the coin that stands on it. */
 const HAND = on(27, 221, 25), COIN = on(38, 243, 25), R = 20;
 const LEGS: Pose = ([['footL', 1], ['footR', -1]] as const).reduce((p, [f, s]) => reach(p, SEAT, f, inSaddle(s < 0 ? [20, 89, 40] : [10, 93, -40], RIDE), { bend: [0.4 * s, 0.4, 0.9] }), { body: [2, 0, 0], head: [2, 0, 0], footL: [-30, 0, 0], footR: [-30, 0, 0] } as Pose);
@@ -86,7 +86,7 @@ export default defineScene({
     // The model's surcoat ends at the hip here: bare steel from there on.
     const bare = (c: Clay) => { c.cut(() => c.shape([-14, -17, -14, 14, 5, 14], (x, y, z) => Math.max(7.6 - Math.hypot(x, z - 0.3), -16.6 - y, y - 4.6), STEEL)); c.metal(() => c.tint(() => c.box(0, -7, 0, 24, 19, 24, 0, STEEL))); };
     const kit = fitting(k, {
-      ...STOCK('k'), 'h.mane': false, 'h.reins': false, 'k.handR.s': false, 'k.legR.s': bare, 'k.legL.s': bare,
+      ...STOCK('k'), 'h.mane': false, 'h.lock': false, 'h.reins': false, 'k.handR.s': false, 'k.legR.s': bare, 'k.legL.s': bare,
       'h.body': local(4, 84, (c) => { straps(c); gleam(c, [[41, 94, 14, -62], [47, 90, 15, -68], [37, 82, 13, -58], [43, 74, 11, -52], [52, 86, 12, -76]]); }),
       'h.rump': local(-12, 92, (c) => { straps(c); gleam(c, [[-38, 103, 15, -100], [-24, 103, 14, -95], [-20, 98, 15, -92], [-37, 86, 12, -98], [-26, 90, 12, -94], [-44, 98, 14, -104], [-50, 90, 13, -106]]); }),
       'h.h1r': local(-36, 84, straps), 'h.h1l': local(-36, 84, straps), 'h.f3r': feathers, 'h.f3l': feathers, 'h.h3r': feathers, 'h.h3l': feathers,
@@ -163,7 +163,7 @@ export default defineScene({
     for (const s of ['l', 'r']) { r.turn(`h.h1${s}`, 0, 0, -8); r.turn(`h.h4${s}`, 0, 0, 8); }
     r.turn('h.body', 0, 0, 0.7 * lift - 0.5 * hit); r.move('h.body', 0, 0.35 * breath - 0.9 * hit);
     r.turn('h.neck', 0, 0, NECK.turn + 0.9 * breath + 5 * lift - 5 * hit); r.turn('h.poll', 0, 0, HEAD.turn - 0.8 * breath - 7 * lift + 7 * hit);
-    const [ear, ear2] = keys(t, [[0, 0, 0], [0.1, 0, 0], [0.13, 1, 0], [0.17, 0, 0], [0.4, 0.5, 0.8], [0.6, 0, 0], [0.8, 0, 0], [0.83, 0, 1], [0.87, 0, 0], [1, 0, 0]]); r.turn('h.earr', 0, 0, -30 * ear); r.turn('h.earl', 0, 0, -30 * ear2);
+    const [ear, ear2] = keys(t, [[0, 0, 0], [0.1, 0, 0], [0.13, 1, 0], [0.17, 0, 0], [0.4, 0.5, 0.8], [0.6, 0, 0], [0.8, 0, 0], [0.83, 0, 1], [0.87, 0, 0], [1, 0, 0]]); r.turn('h.earr', 0, 0, EARS - 30 * ear); r.turn('h.earl', 0, 0, EARS - 16 - 22 * ear2); r.scale('h.earr', 1.5); r.scale('h.earl', 1.5);
     r.turn('h.tail', 0, 0, 5 * wave(t, 1) + 4 * wave(t, 3)); r.turn('sprig', 0, 0, 3 * wave(t, 3) + 9 * hit * wave(t, 20));
     for (const s of [1, -1]) r.turn(`strap${s}`, 0, 0, 1.5 * wave(t, 2) + 7 * hit * wave(t, 20));
     // He rides it out without a glance. Only the oak on his helm shakes.

@@ -68,7 +68,7 @@ const crag = (k: Kit, rect: [number, number, number, number], list: readonly (re
   const at = (x: number, z: number): [number, number, number] => {
     let m = -1e9, rib = 0, v = 0;
     for (const [px, pz, h, r, n, ph] of peaks) {
-      const dx = x - px, dz = (z - pz) * 1.2, d = Math.hypot(dx, dz) / r, a = Math.atan2(dz, dx), g = Math.abs(Math.sin(a * n + ph + d * 0.9)), y = h * (1 - d ** 0.9 * (0.86 + 0.2 * g) - 0.08 * noise(x / 24, z / 24, ph));
+      const dx = x - px, dz = (z - pz) * 1.2, d = Math.hypot(dx, dz) / r, a = Math.atan2(dz, dx), g = Math.abs(Math.sin(a * n + ph + d * 0.9)), low = h * (1 - 0.96 * d ** 0.9), cut = 0.5 + (g - 0.5) * smooth(-10, 60, low), y = h * (1 - d ** 0.9 * (0.86 + 0.2 * cut) - 0.08 * noise(x / 24, z / 24, ph)); // the flutes run out before the shore
       if (y > m) { m = y; rib = g; v = y / h; }
     }
     // The near mountain breaks off in two steps on its left, and leaves a channel of sea.
@@ -148,10 +148,10 @@ export default defineScene({
     });
     for (const s of ['L', 'R']) k.clay(`boot${s}`, { parent: `m.shin${s}`, group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-29, 2.9, 3.3], [-20, 3.7, 4.2, 0, -0.5], [-15.5, 4.7, 5.2, 0, -0.6]], 0xc42b2a, { n: 8 }));
     // The cloth he has over that arm: one deep fold from shoulder to wrist.
-    ARMS.forEach(({ elbow, a: A, b: B }, i) => k.clay(`drape${i}`, { at: elbow, scale: PLACE.scale, group: 'm.cloth', res: 1.4, turn: 0.25 }, (c) => c.sheet(facet((u, v) => {
+    ARMS.forEach(({ elbow, a: A, b: B }, i) => k.clay(`drape${i}`, { at: elbow, scale: PLACE.scale, group: 'm.cloth', res: 1.4, turn: 0.25 }, (c) => { c.ball(A[0], A[1] - 0.6, A[2], 6.5, 0xd8372c); c.sheet(facet((u, v) => { // the ball shuts it at the shoulder
       const a = u * Math.PI * 2, s = v * 2, P = s < 1 ? A : B, w = Math.abs(1 - s), low = Math.max(0, -Math.cos(a)), R = [6.6, 5.6, 4][Math.round(s)], hang = [7, 15, 25, 21, 7][Math.round(v * 4)], L = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1, o = Math.sin(a) * R * (1 - 0.55 * low);
       return [P[0] * w - ((B[2] - A[2]) / L) * o, P[1] * w + Math.cos(a) * (low ? 1 : R) - low ** 2 * hang, P[2] * w + ((B[0] - A[0]) / L) * o];
-    }, 8, 4), 1.2, (_u, _v, side) => (side < 0 ? 0x8e1f2e : 0xd8372c))));
+    }, 8, 4), 1.2, (_u, _v, side) => (side < 0 ? 0x8e1f2e : 0xd8372c)); }));
     k.clay('staff', { at: STAFF, group: 'staff', res: 1.4 }, (c) => c.plate([[0, 1.5, 1.5], [LEN, 2, 2], [LEN + 11, 2.3, 2.3]], 0xe2c27e, { n: 6 }));
   },
   tick(r, time) {

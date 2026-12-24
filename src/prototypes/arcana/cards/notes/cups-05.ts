@@ -49,7 +49,7 @@ const notes: CardNotes = {
       name: 'The bridge',
       upright: 'Solid stone, over the river and home. You needn’t cross today; it’s only good to know.',
       reversed: 'Nobody pulls this up at night. Cross when you like, and take the two cups with you.',
-      spots: [{ at: [113, 37, -400], r: [37, 13] }],
+      spots: [{ at: [120, 34, -400], r: [40, 17] }],
     },
     {
       name: 'The small keep',
@@ -63,7 +63,7 @@ const notes: CardNotes = {
       reversed: 'It never stopped for this, which felt unkind at first. Now it sounds like company.',
       spots: [
         { at: [-62, -2, -384], r: [32, 10] }, { at: [-149, -2, -314], r: [25, 11] }, { at: [-109, 1, -384], r: [85, 38] }, { at: [134, 22, -196], r: [27, 38] },
-        { at: [-44, 2, -408], r: [39, 44] },
+        { at: [-44, 2, -408], r: [39, 44] }, { at: [92, -2, -380], r: [48, 14] }, { at: [-375, -2, -262], r: [70, 13] },
       ],
     },
     {

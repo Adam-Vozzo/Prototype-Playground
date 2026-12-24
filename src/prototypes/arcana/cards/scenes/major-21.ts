@@ -169,6 +169,9 @@ export default defineScene({
     puff('b0', 102, 262, -34, 76, 84, 8, { curls: 1 }); puff('b1', 108, 222, -38, 62, 64, 12, { curls: 2 }); puff('b2', 58, 320, -40, 74, 42, 10, { curls: 0, flip: true });
     puff('d0', -88, 0, -30, 100, 94, 4, { flip: true, curls: 1 }); puff('d1', -66, -16, 20, 96, 32, 5, { curls: 1 });
     puff('e0', 92, 0, -30, 100, 118, 9, { curls: 1 }); puff('e1', 56, -18, 26, 110, 34, 7, { flip: true, curls: 1 });
+    // The necks of the man, the bull and the eagle end in a cloud of their own, for whoever looks round the edge of the card.
+    puff('a3', -111, 266, 20, 48, 26, 21, { layers: 1, d: 32, curls: 0 });
+    puff('d2', -130, -4, 4, 130, 80, 15, { layers: 1, d: 38, curls: 0 }); puff('b3', 148, 260, 34, 130, 84, 13, { layers: 1, d: 42, curls: 0, flip: true });
     puff('f0', -96, 392, -190, 210, 150, 14, { curls: 1, res: 0.36 }); puff('f1', 120, 418, -230, 230, 150, 17, { curls: 1, res: 0.36, flip: true });
     const more = (n: string, of: string, at: V3, scale: number) => k.copy(n, of, { at, scale });
     more('h0', 'f1', [-90, -190, -150], 1.2); more('h1', 'f0', [110, -210, -120], 1.2); more('h2', 'f1', [0, -350, -60], 1.4);

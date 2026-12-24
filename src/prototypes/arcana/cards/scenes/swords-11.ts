@@ -25,11 +25,14 @@ const STAND = reach(reach({ body: [-3, 0, -7], head: [4, -78, 4], hips: [0, 0, 2
 const POSE = guard({ ...STAND, footR: [0, -34, -6], footL: [0, 8, 0] }, [48, 232, 40], [0.2, 0.96, 0.1]);
 
 // ---- his clothes, as Smith drew them
-const PLUM = 0x9a4660, FOLD = 0x4d1b36, GOLD = 0xe9cf5c, OCHRE = 0x8a6426, HAIR = 0xb06a30, RAD = Math.PI / 180;
+const PLUM = 0x9a4660, FOLD = 0x4d1b36, GOLD = 0xe9cf5c, OCHRE = 0x8a6426, WHITE = 0xf0ebe2, HAIR = 0xb06a30, RAD = Math.PI / 180;
 /** The jerkin: laced down the front, drawn in by the belt. */
 const jerkin = (c: Clay) => {
-  // The white collar with its tail.
-  c.tint(() => { c.tube([[-6.2, 33, -1], [-6, 30.6, 4], [0, 27, 6.6], [6, 30.6, 4], [6.2, 33, -1]], 1.7, 0xf0ebe2, 1.6); c.tube([[0, 27, 7], [0.5, 24.6, 7.3], [0.3, 21.4, 7.6]], [1.5, 0.9, 0.2], 0xf0ebe2); });
+  // His neck, broad in the collar and carried on up into the skull, so that it meets jaw and nape however he turns his head.
+  c.plate([[28.5, 5.2, 4.8, 0, -0.9], [31.4, 4.2, 4.2, 0, -0.8], [35, 3.6, 3.8, 0, -0.5], [39, 3.5, 3.9, 0, -0.3], [43, 3.3, 3.7, 0, -0.3]], SKIN.warm, { n: 10 });
+  // The white collar stands round the base of it, open in front, and runs down to its tail.
+  c.sheet(facet((u, v) => { const a = (32 + 296 * u) * RAD, f = Math.max(0, Math.cos(a)); return [Math.sin(a) * (5.6 - 0.9 * v), 32.2 - 2.2 * f + (4 - 1.6 * f) * v, -0.7 + Math.cos(a) * (5.6 - 0.9 * v)]; }, 12, 1), 0.9, WHITE);
+  c.tint(() => { c.tube([[-6.2, 32, -1], [-5.4, 30.4, 4], [0, 27, 6.6], [5.4, 30.4, 4], [6.2, 32, -1]], 1.7, WHITE, 1.6); c.tube([[0, 27, 7], [0.5, 24.6, 7.3], [0.3, 21.4, 7.6]], [1.5, 0.9, 0.2], WHITE); });
   inkOn(c, 9.6, FOLD, 0.62, [3, 6.7], [1, 13], [3, 18], [2, 21]);
   for (const [y, w, d] of [[8.4, 9, 0.6], [11.4, 14, -0.5], [14.2, 10, 0.8], [17.4, 15, 0.3]]) inkOn(c, 9.6, FOLD, 0.5, [3, y], [3 + w * 0.6, y + d * 0.6], [3 + w, y + d]);
   inkOn(c, 9.6, FOLD, 0.6, [27, 6.7], [29, 12], [34, 19.5]);
@@ -137,14 +140,16 @@ export default defineScene({
 
     windTree(k, 't0', { at: [-104, -6, -120], h: 62, bend: 0.6 }); windTree(k, 't1', { at: [-128, -14, -150], h: 70, bend: 0.7 }); windTree(k, 't2', { at: [236, -80, -160], h: 90, bend: 0.65 });
     for (const [i, [x, z, h]] of [[-92, 60, 1], [70, 46, 0.8], [118, -40, 1.1], [-40, 96, 0.9], [36, 110, 1]].entries()) tuft(k, `g${i}`, { at: [x, hill(x, z) - 1, z], scale: h, color: 0x5d8244 });
-    birds(k, 'b', { at: [-28, 338, -140], n: 9, spread: [66, 22, 40], size: 9 });
+    birds(k, 'b', { at: [-28, 338, -140], n: 10, spread: [84, 24, 10], size: 11, seed: 283 });
 
     const [foreL, armL] = crook(POSE.foreL!), [foreR, armR] = crook(POSE.foreR!);
     person(drawnOn(k, { '+p.body.s': jerkin, '+p.armL.s': upper(armL), '+p.armR.s': upper(armR), '+p.foreL.s': lower(foreL), '+p.foreR.s': lower(foreR), '+p.hair': flying, 'p.legL.s': thigh, 'p.legR.s': thigh, '+p.shinL.s': boot, '+p.shinR.s': boot }, { 'p.body.s': { turn: -0.25 } }), 'p', POSE, {
       ...PLACE, age: 'young', skin: SKIN.warm, face: { mood: 'stern' }, hair: { style: 'short', color: HAIR },
-      top: { color: PLUM, sleeves: 'tight', sleeve: GOLD, trim: 0xf0ebe2, belt: 0x2c2434 },
+      top: { color: PLUM, sleeves: 'tight', sleeve: GOLD, belt: 0x2c2434 },
       legs: { color: 0xe0c468, shoe: 'cuffed', shoeColor: 0xc2392e, sole: 0xd8523f }, hands: { L: 'fist', R: 'fist' },
     });
+    // The underside of the jaw, sloping back into the neck; it turns with the head.
+    k.clay('p.throat', { parent: 'p.skull', group: 'p', res: 3.4, soft: 0.8 }, (c) => c.prism([[4.4, 0.4], [1.6, -2.6], [-1.4, -4.6], [-3.8, -3], [-5.6, 5], [0, 6]], 'x', -2.9, 2.9, SKIN.warm));
     cap(k, 'L', 20); cap(k, 'R', 0);
     k.clay('p.skirt', { parent: 'p.hips', group: 'p', res: 1.6, turn: 0.1, wave: { from: [0, 0, 0], along: [0, -19, 0], amp: [3, 0, 2], cycles: 1, waves: 0.6 } }, skirt);
     k.pivot('grip', { parent: 'p.handL', at: [0, -4.6, -4], rot: [90, 0, 0] });
@@ -157,7 +162,7 @@ export default defineScene({
     const now = guard({ ...STAND, footR: POSE.footR, footL: POSE.footL, body: [-3 + 1.3 * breath + dip, 30 * turn, -7 + 1.2 * gust], head: [4 - breath, -78 - 26 * turn + 3 * wave(t, 2, 0.2), 4] }, [48 + x, 232 + y + 1.6 * breath, 40 + 8 * Math.abs(turn)], [0.2 + a + 0.015 * gust, 0.96, 0.1]);
     strike(r, 'p', POSE, now);
     r.turn('p.hair', 3 * gust, 5 * wave(t, 4, 0.2), 0); r.show('p.blink', Math.abs(t - 0.2) < 0.01 || Math.abs(t - 0.9) < 0.01); r.show('p.face', !(Math.abs(t - 0.2) < 0.01 || Math.abs(t - 0.9) < 0.01));
-    flapBirds(r, 'b', t, { n: 9 });
+    flapBirds(r, 'b', t, { n: 10, drift: 3 });
     for (let i = 0; i < 7; i++) r.move(`c${i}`, (12 + i * 3) * wave(time, 1, i * 0.17), 3 * wave(time, 1, i * 0.29), 0);
     r.camera(4 * wave(time, 1) + 14 * turn, 2 * wave(time, 2, 0.2), -20 * Math.abs(turn));
   },

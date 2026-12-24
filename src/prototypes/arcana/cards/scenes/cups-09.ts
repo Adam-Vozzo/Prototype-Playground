@@ -128,7 +128,7 @@ export default defineScene({
     k.clay('lap', { parent: 'm.hips', group: 'm.lap', res: 1.3, turn: 0.25 }, (c) => c.sheet(SKIRT.f, 1, (u, _v, side) => (side > 0 ? 0x8c7a96 : SKIRT.col(u))));
     // Red stockings, as much of them as shows.
     for (const s of ['L', 'R']) k.clay(`stocking${s}`, { parent: `m.shin${s}`, group: 'm', res: 1.8 }, (c) => c.plate([[-26, 2.2, 2.4], [-22, 2.8, 3.1], [-15, 3.8, 4.2]], 0xd8432f, { n: 8 }));
-    k.clay('belt', { parent: 'm.body', group: 'm', res: 2 }, (c) => c.plate([[2, 14.6, 12.8, 0, 0.8], [5.8, 14.6, 12.6, 0, 0.7]], 0x4a3a52, { n: 18, turn: 10 }));
+    k.clay('belt', { parent: 'm.body', group: 'm', res: 2 }, (c) => c.plate([[2, 14.6, 12.8, 0, 0.8], [6.7, 14.6, 12.6, 0, 0.7]], 0x4a3a52, { n: 18, turn: 10 }));
     // Short folds that fall from his knees.
     k.clay('cross', { parent: 'm.hips', group: 'm.lap', res: 2, ink: false, shadow: false, turn: -1 }, (c) => {
       const P = (x: number, y: number): V3 => { const r = LAP; let i = 0; while (i < 4 && y < r[i + 1][0]) i++; const t = clamp((r[i][0] - y) / (r[i][0] - r[i + 1][0])), m = r[i].map((v, j) => v + (r[i + 1][j] - v) * t); return [x, y, m[3] + (m[2] * 1.06 + 2) * Math.sqrt(Math.max(0, 1 - (x / m[1]) ** 2))]; };

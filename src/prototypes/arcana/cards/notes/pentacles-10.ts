@@ -25,6 +25,12 @@ const notes: CardNotes = {
       spots: [{ at: [38, 89, 111], r: [17, 14] }, { at: [57, 56, 116], r: [25, 30] }, { at: [33, 95, -40], r: [15, 14] }, { at: [68, 74, -42], r: [34, 14] }, { at: [80, 52, -42], r: [18, 18] }],
     },
     {
+      name: 'The scales',
+      upright: 'Set into the gatepost, so that everybody who came to do business had to pass them.',
+      reversed: 'Who got what is still being weighed. It was only ever money, and there was plenty.',
+      spots: [{ at: [-69, 195, -147], r: [17, 12] }, { at: [-67, 210, -148], r: [22, 24] }],
+    },
+    {
       name: 'The old man',
       upright: 'He built all this, and nobody turns round. He doesn’t seem to mind.',
       reversed: 'He still knows what the quarrel was about. Ask him while you can.',
@@ -52,7 +58,7 @@ const notes: CardNotes = {
       name: 'The family arms',
       upright: 'A tower standing over water. Somebody in this house once had a name to live up to.',
       reversed: 'It was one man’s idea, a long time ago. You don’t have to carry it about.',
-      spots: [{ at: [-54, 303, -148], r: [22, 34] }, { at: [-66, 205, -148], r: [22, 30] }],
+      spots: [{ at: [-54, 303, -148], r: [22, 34] }],
     },
     {
       name: 'The woven sea',
@@ -65,12 +71,6 @@ const notes: CardNotes = {
       upright: 'Roof, wall, orchard: it all began with a coin that somebody chose not to spend.',
       reversed: 'The roof leaks. Everybody knows, and they’re all waiting for someone else to say so.',
       spots: [{ at: [68, 256, -437], r: [28, 58] }, { at: [-16, 206, -446], r: [44, 34] }, { at: [158, 180, -360], r: [46, 56] }, { at: [-44, 150, -340], r: [16, 40] }],
-    },
-    {
-      name: 'The courtyard',
-      upright: 'Worn smooth by people going in and out. Most of them weren’t rich.',
-      reversed: 'The way out of an old quarrel goes across here, with your hand held out first.',
-      spots: [{ at: [0, 29, 150], r: [86, 32] }, { at: [110, 28, -100], r: [36, 40] }, { at: [95, 28, 60], r: [30, 30] }],
     },
     {
       name: 'The archway',

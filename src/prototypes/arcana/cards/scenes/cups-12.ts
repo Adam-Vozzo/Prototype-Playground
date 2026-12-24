@@ -94,7 +94,7 @@ export default defineScene({
     const kit = fitting(k, { ...STOCK('k'), 'h.mane': false, 'h.reins': false,
       // The model's surcoat over the thighs gets the waves as well.
       ...Object.fromEntries(['L', 'R'].map((s) => [`k.leg${s}.s`, (c: Clay) => c.tint(() => c.shape([-14, -17, -14, 14, 5, 14], (x, y, z) => Math.max(8.2 - Math.hypot(x, z + 1), y - 4, -16.4 - y), (_x, y, z) => waves(z, y, [])))])) });
-    horse(kit, 'h', { at: RIDE.at, scale: RIDE.horse, gait: 'walk', neck: 'arch', harness: 'plain', wind: 3, coat, mane: [0x2b2733, 0x4a4350, 0x8f828c, 0x5d5462, 0xb9abb0], tack: { strap: BLUE, bridle: BLUE, saddle: 0xc9bcc0, rim: BLUE, heart: 0, low: 62, breast: false } });
+    horse(kit, 'h', { at: RIDE.at, scale: RIDE.horse, gait: 'walk', neck: 'arch', forelock: 'down', lips: 'closed', harness: 'plain', wind: 3, coat, mane: [0x2b2733, 0x4a4350, 0x8f828c, 0x5d5462, 0xb9abb0], tack: { strap: BLUE, bridle: BLUE, saddle: 0xc9bcc0, rim: BLUE, heart: 0, low: 62, breast: false } });
     // Its mane: long heavy locks that fall from the crest, light and dark by turns.
     locks(k, 'h', { colors: [0x4a4350, 0xa59aa2, 0x342e3a, 0x857a84, 0x4a4350, 0xb4a9b0], length: 1.62 });
     // The broad rein hangs from his hand to the bit, a narrow pale one lies along its upper edge.
@@ -153,7 +153,7 @@ export default defineScene({
     k.particles({ count: 12, colors: [0xfffbe0, 0xffe98a], center: [HAND[0], HAND[1] + 66, HAND[2]], box: [40, 34, 24], velocity: [0, 9, 0], sway: 5, size: 1.4, glow: 2, twinkle: true });
 
     // One of the fish from his coat, alive.
-    const pool = flat(70, 7); k.pivot('pool', { at: [pool[0], WATER + 25, pool[2]] });
+    k.pivot('pool', { at: [67, WATER + 25, 10] }); // where the stream is wide enough for the whole leap
     fish(k, 'fish', { parent: 'pool', scale: 0.62, colors: [0xd8433a, 0xb22c30, 0xf0a08a] });
     for (const [i, [x, z, s]] of [[-150, 40, 1.2], [-190, -30, 1], [130, -20, 1.1], [150, 30, 1.2], [-40, 90, 1]].entries()) tuft(k, `g${i}`, { at: [x, land(x, z) - 1, z], scale: s, color: 0x8c9a52, flip: i % 2 > 0 });
     for (const [i, [x, y, w]] of [[-190, 300, 120], [210, 320, 150], [60, 372, 130]].entries()) cloud(k, `wisp${i}`, { at: on(x, y, -520), w, h: 16, kind: 'wisp', seed: 4 + i });

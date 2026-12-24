@@ -36,8 +36,8 @@ const STAND: Pose = (() => {
   let p: Pose = { hips: [0, 0, 1.5], body: [1, 3, -4], head: [8, -30, 13] };
   p = reach(p, PLACE, 'footR', [-27, FLOOR + 13.6, 0], { bend: [-0.6, 0, 1] });
   p = reach(p, PLACE, 'footL', [29, FLOOR + 14, 16], { bend: [0.4, 0, 1] });
-  p = reach(p, PLACE, 'handL', [43, 172, 24], { bend: [1, 0.05, -0.5] });
-  return { ...p, footR: [2, -66, 0], footL: [-1, 36, 0], handL: [10, 0, 40] };
+  p = reach({ ...p, handL: [-7, -18, 9] }, PLACE, 'handL', [35.8, 176, 20.5], { bend: [1, 0.05, -0.5], point: [0, -3.6, 0] }); // his palm on his hip
+  return { ...p, footR: [2, -66, 0], footL: [-1, 36, 0] };
 })();
 interface Now { cup: V3; lean: number; back: number; nod: number; turn: number; tip: number }
 /** One drawing: where the cup is, how he leans, and what his head does. */

@@ -22,7 +22,7 @@ const notes: CardNotes = {
       name: 'The house on the hill',
       upright: 'Somebody lives up there, and they’re about to get a great deal of post.',
       reversed: 'They’ve been at the window all day. One line would do.',
-      spots: [{ at: [-266, 86, -1666], r: [71, 42] }, { at: [-58, 93, 52], r: [11, 9] }],
+      spots: [{ at: [-289, 91, -1666], r: [56, 32] }],
     },
     {
       name: 'The lowest wand',

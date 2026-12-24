@@ -5,9 +5,10 @@
  * head turned from us, calm water, low blue hills, bars of black cloud. No blood.
  */
 import { hash, noise } from '../../engine/color';
-import { facet, type P2, type V3 } from '../../engine/clay';
+import { facet, type Clay, type P2, type V3 } from '../../engine/clay';
 import { defineScene, keys, wave } from '../../engine/kit';
-import { person, reach, SKIN, type Place, type Pose } from '../../models/people';
+import { drawnOn } from '../../models/drawn';
+import { offer, person, SKIN, type Place, type Pose } from '../../models/people';
 import { sword } from '../../models/regalia';
 
 const LOOP = 12, DRAWINGS = 96, TILT = 5, EYE = 760, MID = 183;
@@ -23,7 +24,17 @@ let POSE: Pose = {
   hips: [0, -8, 0], head: [6, 66, 6], armL: [8, 0, 10], foreL: [-6, 0, 0], handR: [0, 118, 0],
   legL: [2, 0, 0], legR: [2, 0, 0], shinL: [4, 0, 0], shinR: [3, 0, 0], footL: [62, 0, 6], footR: [62, 0, -8],
 };
-POSE = reach(POSE, PLACE, 'handR', [-21, 46, 64], { bend: [1, 0.1, 0.9] });
+// The hand lies on its edge with the palm to us, so that its sign can be read.
+POSE = offer(POSE, PLACE, 'handR', [-21, 50, 64], { fingers: [-0.93, 0.34, 0.1], palm: [0.15, 0.2, 1], bend: [1, 0.1, 0.9] });
+/** The sign of blessing: two fingers held out, a little apart, the other two folded into the palm under the thumb. */
+const blessing = (c: Clay) => {
+  const skin = SKIN.warm, dark = 0x8a4a3c;
+  c.plate([[-5, 1.3, 3], [-2, 1.5, 3], [0.8, 1.6, 2.1]], skin, { n: 8, turn: 22.5 });
+  for (const [z, open, l] of [[2.2, -7, 6.2], [0.7, 4, 6.9]]) c.at([-0.1, -4.5, z], [open, 0, 0], () => c.plate([[-l, 0.55, 0.6], [-l * 0.5, 0.9, 0.9], [0.4, 1, 0.95]], skin));
+  for (const [z, l] of [[-0.95, 2.6], [-2.4, 2.1]]) c.tube([[-0.2, -4.4, z], [1.4, -5.6, z], [1.4 + l * 0.5, -4.4, z], [2.6, -2.8, z]], [1, 1, 0.95, 0.8], skin);
+  c.tube([[0.4, -0.9, 2.6], [2.4, -2.2, 2.4], [3.5, -3.6, 0.9], [3.6, -4.3, -0.6]], [1.25, 1.1, 0.95, 0.75], skin);
+  c.tint(() => { c.box(2.4, -4, -1.7, 6, 5, 0.55, 0, dark); c.box(2.4, -4, -0.05, 6, 5, 0.5, 0, dark); c.tube([[1.8, -3.4, 1.7], [3, -4.6, 0.3], [3.4, -5, -0.9]], 0.4, dark); });
+};
 
 /** Pommel and foot of each sword on the card, depth, turn about its own shaft. */
 const SWORDS = [
@@ -86,12 +97,12 @@ export default defineScene({
 
     // Thin grey streaks in the black, as Smith cut them, and longer ones far overhead.
     STREAKS.forEach(([x, y, w], i) => k.clay(`h${i}`, { at: at(x, y, -880), ink: false, shadow: false, res: 0.6, back: false }, (c) => c.glow(1, () => c.prism([[-w, 0], [-w * 0.4, 2], [w * 0.6, 1.6], [w, 0], [w * 0.3, -2], [-w * 0.7, -1.6]], 'z', -1, 1, y > 260 ? 0x332a44 : 0x5c5268))));
-    person(k, 'm', POSE, {
+    person(drawnOn(k, { 'm.handR.s': blessing }), 'm', POSE, {
       ...PLACE, skin: SKIN.warm, face: { mood: 'sleep' }, hair: { style: 'locks', color: 0x3a2226, light: 0x573234 },
       top: { color: 0xc4713a, sleeves: 'tight', sleeve: 0xeae4e2, cuff: 0xd3c8d0 }, legs: { color: 0xa85f36, shoe: 'boot', shoeColor: 0x6a3a34 }, hands: { R: 'bless', L: 'flat' },
     });
     k.clay('puff', { parent: 'm.armR', group: 'm', res: 1.8, soft: 0.5 }, (c) => c.plate([[-20, 4.0, 4.4], [-16, 6.0, 6.2], [-7, 6.2, 6.6], [-3, 5.2, 5.6]], 0xeae4e2, { n: 8 }).plate([[-5, 6.1, 6.5], [0, 5.8, 6.6], [4.6, 3, 4.6]], 0xc4713a, { n: 8 }));
-    k.clay('hem', { parent: 'm.hips', group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-20, 12.6, 7.6], [-3, 12.2, 8.4], [4.5, 9, 7.6]], 0xc4713a, { n: 10, turn: 18 }));
+    k.clay('hem', { parent: 'm.hips', group: 'm', res: 1.4, soft: 0.5 }, (c) => c.plate([[-20, 12.6, 7.6], [-3, 12.2, 8.4], [4.5, 10, 7.8], [13, 9, 6.8]], 0xc4713a, { n: 10, turn: 18 }));
     k.clay('collar', { parent: 'm.body', group: 'm', res: 2, soft: 0.5 }, (c) => c.plate([[31.6, 7.4, 6.2, 0, -0.6], [36.4, 5.4, 5.6, 0, -0.6]], 0xeae4e2, { n: 8 }));
     k.clay('cloak', { group: 'cloak', res: 0.8, turn: 0.58, wave: { from: [-60, 46, 40], along: [0, 0, 50], amp: [0, 3, 1.5], cycles: 3, waves: 0.4 } }, (c) => c.sheet(cloak, 1.6, (_u, _v, side) => (side > 0 ? 0x7e1f30 : 0xd9362b)));
 

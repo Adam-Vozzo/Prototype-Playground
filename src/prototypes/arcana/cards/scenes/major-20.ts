@@ -25,7 +25,7 @@ const BIG = 3.1;
 const ANGEL: Place = { at: [-8, 194, -92], rot: [60, 0, 0], scale: BIG, seated: true };
 const lean = (chest: number, up: number): Pose => ({ body: [-3 * chest, 0, 0], head: [-58 + 2 * chest - 5 * up, 7, 0] });
 /** From his lips, down across the picture and out of it toward us. `up`: how far the bell is lifted. */
-const horn = (up: number, chest = 0): { from: V3; axis: V3 } => { const m = spot(lean(chest, up), ANGEL, 'head', [0.2, 5.4, 9.6]), b: V3 = [21 + 4 * up, 142 + 34 * up, 62 + 26 * up], d: V3 = [m[0] - b[0], m[1] - b[1], m[2] - b[2]], l = Math.hypot(...d); return { from: m, axis: [d[0] / l, d[1] / l, d[2] / l] }; };
+const horn = (up: number, chest = 0): { from: V3; axis: V3 } => { const m = spot(lean(chest, up), ANGEL, 'head', [0.2, 4.1, 8.6]), b: V3 = [21 + 4 * up, 142 + 34 * up, 62 + 26 * up], d: V3 = [m[0] - b[0], m[1] - b[1], m[2] - b[2]], l = Math.hypot(...d); return { from: m, axis: [d[0] / l, d[1] / l, d[2] / l] }; };
 const LIPS = horn(0).from, LONG = Math.hypot(LIPS[0] - 21, LIPS[1] - 142, LIPS[2] - 62);
 const blow = (up: number, chest: number): Pose => {
   const { from, axis } = horn(up, chest), at = (d: number): V3 => [from[0] - axis[0] * d, from[1] - axis[1] * d, from[2] - axis[2] * d];
@@ -34,15 +34,15 @@ const blow = (up: number, chest: number): Pose => {
 const BLOWS = blow(0, 0);
 
 // ---- the dead: how they stand on the card, how they answer the call
-const MAN: Place = { at: [-78, -66, 8], rot: [0, 122, 0], scale: 1.68 }, WOMAN: Place = { at: [80, -47, 0], rot: [0, -86, 0], scale: 1.68, sex: 'woman' }, CHILD: Place = { at: [-3, -44, 22], rot: [0, 180, 0], scale: 1.12, age: 'child' };
+const MAN: Place = { at: [-78, -66, 8], rot: [0, 122, 0], scale: 1.68 }, WOMAN: Place = { at: [80, -47, 0], rot: [0, -86, 0], scale: 1.68, sex: 'woman' }, CHILD: Place = { at: [-3, -53, 22], rot: [0, 180, 0], scale: 1.12, age: 'child' };
 const manAt = (u: number): Pose => { const p: Pose = { body: [-6 - 6 * u, 0, 0], head: [-34 - 8 * u, -8, 0], legL: [0, 0, 3], legR: [0, 0, -3] }; return reach(reach(p, MAN, 'handL', [-42 + 14 * u, 93 + 48 * u, -6 - 14 * u], { bend: [0.3, -1, -0.6] }), MAN, 'handR', [-41 + 6 * u, 93 + 40 * u, 4 + 26 * u], { bend: [0.2, -1, 0.7] }); };
 const womanAt = (u: number): Pose => { const p: Pose = { body: [-4 - 6 * u, 0, 0], head: [-16 - 14 * u, 6, 0], legL: [0, 0, 3], legR: [0, 0, -3] }; return reach(reach(p, WOMAN, 'handR', [22 + 4 * u, 116 + 40 * u, -14 - 12 * u], { bend: [0.1, -1, -0.6] }), WOMAN, 'handL', [20 + 4 * u, 119 + 34 * u, 10 + 18 * u], { bend: [0.1, -1, 0.5] }); };
-const childAt = (u: number): Pose => { const p: Pose = { head: [-14 - 14 * u, 0, 0], legL: [0, 0, 4], legR: [0, 0, -4] }; return reach(reach(p, CHILD, 'handL', [-34 + 6 * u, 74 + 16 * u, 12], { bend: [-0.6, -1, 0.3] }), CHILD, 'handR', [29 - 6 * u, 71 + 18 * u, 12], { bend: [0.6, -1, 0.3] }); };
+const childAt = (u: number): Pose => { const p: Pose = { head: [-14 - 14 * u, 0, 0], legL: [0, 0, 4], legR: [0, 0, -4] }; return reach(reach(p, CHILD, 'handL', [-34 + 6 * u, 65 + 16 * u, 12], { bend: [-0.6, -1, 0.3] }), CHILD, 'handR', [29 - 6 * u, 62 + 18 * u, 12], { bend: [0.6, -1, 0.3] }); };
 const [MAN0, WOMAN0, CHILD0] = [manAt(0), womanAt(0), childAt(0)];
 /** Before the call comes: heads bowed, arms at rest. */
 const REST: Pose = { body: [5, 0, 0], head: [20, 0, 0], armL: [-8, 0, 9], foreL: [-22, 0, 0], armR: [-8, 0, -9], foreR: [-22, 0, 0], legL: [0, 0, 3], legR: [0, 0, -3] };
-/** Far off, the same three again. */
-const FAR: readonly (readonly [string, number, number, number, number, number])[] = [['m', -20, 97, 0.78, 28, 18], ['c', 12, 88, 0.5, 10, 24], ['w', 30, 97, 0.74, -24, 10]];
+/** Far off, the same three again: the man left of the child's head, their own child and the woman right of it. */
+const FAR: readonly (readonly [string, number, number, number, number, number])[] = [['m', -24, 97, 0.78, 28, 18], ['c', 23, 88, 0.5, 10, 24], ['w', 40, 92, 0.74, -24, 10]];
 const CALLED: Pose = { body: [-4, 0, 0], head: [-18, 0, 0], armL: [-28, 0, 128], foreL: [-18, 0, 0], armR: [-28, 0, -128], foreR: [-18, 0, 0], legL: [0, 0, 3], legR: [0, 0, -3] };
 
 // ---- cloth and skin, as Smith drew them
@@ -150,7 +150,7 @@ export default defineScene({
     // Coffins, their lids thrown off.
     coffin(k, 'k0', 88, 150, [-80, 16, -10], 14, 25); coffin(k, 'k1', 96, 104, [-3, 15, 14], 0, 25); coffin(k, 'k2', 92, 150, [78, 16, -14], -14, 25);
     k.clay('lid0', { at: [-124, 6, -38], rot: [0, 14, 54], group: 'lid0', res: 0.9, soft: 0.4 }, (c) => c.box(0, 22, 0, 9, 84, 128, 1, (x) => (Math.abs(x) > 3.4 ? 0xc9babd : STONE))); k.copy('lid1', 'lid0', { at: [124, 6, -44], rot: [0, -14, -54] });
-    coffin(k, 'k3', 78, 46, on(-20, 74, -330), 6, 40); coffin(k, 'k4', 104, 46, on(24, 74, -318), -5, 40);
+    coffin(k, 'k3', 78, 46, on(-24, 74, -330), 6, 40); coffin(k, 'k4', 104, 46, on(24, 74, -318), -5, 40);
 
     // The rest of the linen still lies where they lay, and in a heap about their feet.
     k.clay('trail0', { parent: 'k0', at: [2, -11, -22], group: 'trail0', res: 0.46, turn: 0.3, shadow: false }, (c) => c.sheet(facet((u, v) => { const j = Math.round(v * 11); return [(u - 0.5) * (25 - 5 * hash(j, 2)) + 7 * Math.sin(v * 4.4), 2.4 + 1.7 * zig(j) * (0.5 + hash(j, 4)) + 1.2 * Math.sin(u * 5 + j), 34 - 78 * v + (u - 0.5) * 9 * Math.cos(v * 5)]; }, 3, 11), 1, (u, v) => ((v * 11) % 2 < 0.34 + 0.5 * u ? GREY : WORN)).at([-4.4, 0, 40], [0, 0, 0], () => c.sheet(facet((u, v) => { const i = Math.round(u * 14) % 14, a = u * 2 * Math.PI, q = 4 + 21 * v * (0.8 + 0.35 * hash(i, 5)); return [Math.sin(a + 0.5 * v) * q, [9.5, 8, 3.4, 0.6][Math.round(v * 3)] + zig(i) * (0.4 + 1.2 * hash(i, 6)), Math.cos(a + 0.5 * v) * q]; }, 14, 3), 1, (u, v) => ((u * 14 + v * 0.8) % 2 < 0.5 - 0.3 * v ? GREY : WORN))));
@@ -161,8 +161,8 @@ export default defineScene({
     person(drawnOn(k, { '+c.body.s': smock }, { 'c.body.s': { res: 1.6 } }), 'c', CHILD0, { ...CHILD, skin: DEAD, face: { mood: 'glad' }, hair: { style: 'curls', color: 0x3a2a2a }, top: shirt, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare', color: LINEN } });
     for (const [n, x, y, s, turn] of FAR) { const p = on(x, y, -326); person(drawnOn(k, { '+fw.body.s': (c) => strip(c, SASH, TRUNK, 16, 2, []), '+fc.body.s': smock, 'fm.skirt': scrap(THERE), 'fw.skirt': scrap(HERS) }, { 'fw.body.s': { res: 0.85 } }), `f${n}`, CALLED, { at: [p[0], p[1] - 88 * s, p[2]], rot: [0, turn, 0], scale: s, age: n === 'c' ? 'child' : 'grown', sex: n === 'w' ? 'woman' : 'man', skin: DEAD, face: { mood: 'glad', bold: 1.8 }, hair: { style: n === 'w' ? 'long' : 'short', color: 0x4a3530 }, top: n === 'c' ? shirt : n === 'w' ? { ...bare, paint: under } : undefined, skirt: n === 'c' ? undefined : sheet, hands: { L: 'open', R: 'open' }, legs: { shoe: 'bare', color: n === 'c' ? LINEN : DEAD } }); }
 
-    // The angel.
-    person(drawnOn(k, { '+a.body.s': breast, '+a.armL.s': upper('L'), '+a.armR.s': upper('R'), '+a.foreL.s': lower('L'), '+a.foreR.s': lower('R'), 'a.sleeveL': sleeve('L'), 'a.sleeveR': sleeve('R') }, { 'a.sleeveL': { res: 2 }, 'a.sleeveR': { res: 1.4 }, 'a.body.s': { res: 2.9 }, 'a.armL.s': { res: 3.2 }, 'a.armR.s': { res: 3.2 } }), 'a', BLOWS, {
+    // The angel. No white band across the throat, where the trim of the neckline runs on; and he ends at the waist, or he would hang out of the cloud.
+    person(drawnOn(k, { '+a.body.s': (c) => { breast(c); c.tint(() => c.box(0, 38.4, 0, 14, 5, 14, 0, 0xe89a5c)); c.cut(() => c.box(0, -15, 0, 40, 40, 40, 0, SKY)); }, '+a.armL.s': upper('L'), '+a.armR.s': upper('R'), '+a.foreL.s': lower('L'), '+a.foreR.s': lower('R'), 'a.sleeveL': sleeve('L'), 'a.sleeveR': sleeve('R') }, { 'a.sleeveL': { res: 2 }, 'a.sleeveR': { res: 1.4 }, 'a.body.s': { res: 2.9 }, 'a.armL.s': { res: 3.2 }, 'a.armR.s': { res: 3.2 } }), 'a', BLOWS, {
       ...ANGEL, age: 'young', skin: 0xe89a5c, face: { mood: 'stern', brow: 0x8a4a1c, lips: 0xb8483a }, hair: { style: 'curls', color: 0xf6d548 },
       top: { color: SKY, sleeves: 'wide', neck: 'round', trim: WHITE, cuff: WHITE }, hands: { L: 'fist', R: 'fist' }, apart: ['L', 'R'],
     });

@@ -58,10 +58,16 @@ const notes: CardNotes = {
       spots: [{ at: [-45, 65, -10], r: [32, 42] }, { at: [-48, 205, -20], r: [28, 24] }, { at: [-5, 200, 10], r: [28, 34] }, { at: [32, 140, -22], r: [22, 44] }, { at: [-20, 175, 0], r: [40, 30] }],
     },
     {
+      name: 'The blue mountain',
+      upright: 'Big, and in no hurry to prove it. Real strength tends to keep its voice down.',
+      reversed: 'You’ve stared at it from here so long that it has grown. Go and put a hand on it.',
+      spots: [{ at: [2, 86, 0], r: [32, 24], on: 'mount' }, { at: [285, -100, -690], r: [130, 46] }],
+    },
+    {
       name: 'The green country',
       upright: 'Good, quiet land. None of it was won by force, and look how it grew.',
       reversed: 'There’s grass, and nobody needs you for an hour. Lie down before you fall down.',
-      spots: [{ at: [2, 20, 165], r: [120, 44] }, { at: [0, 28, 90], r: [140, 20] }, { at: [-110, 30, -130], r: [50, 28] }, { at: [110, 30, -60], r: [40, 24] }, { at: [0, 20, -180], r: [600, 42] }, { at: [0, 25, 60], r: [420, 34] }, { at: [-180, -90, -640], r: [110, 60] }, { at: [280, -110, -700], r: [140, 60] }],
+      spots: [{ at: [2, 20, 165], r: [120, 44] }, { at: [0, 28, 90], r: [140, 20] }, { at: [-110, 30, -130], r: [50, 28] }, { at: [110, 30, -60], r: [40, 24] }, { at: [0, 20, -180], r: [600, 42] }, { at: [0, 25, 60], r: [420, 34] }],
     },
     {
       name: 'The clear sky',

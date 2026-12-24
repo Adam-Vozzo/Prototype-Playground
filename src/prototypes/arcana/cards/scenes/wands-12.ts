@@ -37,6 +37,8 @@ const ACT = [[0, 0, 0, 0], [0.2, 0, 0, 0], [0.27, -5, -0.15, 0.2], [0.34, 12, 1,
 const RIDE: V3 = [109, -9, 0], HOOF = { l: 80, r: 100 };
 const spin = (p: P2, a: number): P2 => { const c = Math.cos(a * RAD), s = Math.sin(a * RAD); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }, plus = (a: P2, b: P2): P2 => [a[0] + b[0], a[1] + b[1]], less = (a: P2, b: P2): P2 => [a[0] - b[0], a[1] - b[1]], angle = (p: P2) => Math.atan2(p[1], p[0]) / RAD;
 /** Hip, stifle, hock, fetlock and the two pivots of the trunk, as models/horse.ts builds them. */
+/** The ring of the bit in the neck's own space, the head turned this much from the model's pose; and where the reins meet his hand. */
+const bit = (turn: number): P2 => plus([76, 149], spin([33.6, -5.6], turn - 76)), HAND: P2 = [22, 117];
 const HIP: P2 = [-36, 84], STIFLE: P2 = [-28, 66], HOCK: P2 = [-46, 42], FET: P2 = [-46, 12], TRUNK: P2 = [4, 84], LOIN: P2 = [-12, 92];
 /** Angles of the three joints that bring the fetlock to a point of the haunches' own space (stifle and hock fold together). */
 const fold = (to: P2): [number, number, number] => {
@@ -115,8 +117,14 @@ export default defineScene({
     // The horse turns about its hind hooves.
     k.pivot('ride', { at: RIDE, rot: [0, 184, 0] });
     // His hair in fewer, bigger facets than the model's own: the flames lie over it.
-    const thrift: typeof k = Object.create(k); thrift.clay = (n, o, d) => k.clay(n, n === 'h.mane' ? { ...o, res: 0.74 } : o, d);
-    horse(thrift, 'h', { parent: 'ride', at: [37 * HORSE, 0, 0], scale: HORSE, gait: 'rear', harness: 'plain', neck: 'arch', wind: 5, coat: [0x6e2a20, 0x9a3c28, 0xc4583a, 0xd46e48, 0xe48e62], mane: [0x6a1626, 0x8e2230, 0xb83030, 0xcc4438, 0xe06448], tack: { strap: 0x5a2030, bridle: 0x5a2030, saddle: 0x8e2632, rim: 0x5a2030, heart: 0, low: 78, breast: true, rein } });
+    // This horse carries its head lower than the model does: the reins are made anew below, from the bit where he has it, and the forelock lies on the brow as Smith drew it.
+    const thrift: typeof k = Object.create(k); thrift.clay = (n, o, d) => k.clay(n, n === 'h.mane' ? { ...o, res: 0.74 } : o,
+      n === 'h.reins' ? (c) => { c.tube = () => c; d(c); } : d);
+    horse(thrift, 'h', { parent: 'ride', at: [37 * HORSE, 0, 0], scale: HORSE, gait: 'rear', harness: 'plain', neck: 'arch', forelock: 'down', wind: 5, coat: [0x6e2a20, 0x9a3c28, 0xc4583a, 0xd46e48, 0xe48e62], mane: [0x6a1626, 0x8e2230, 0xb83030, 0xcc4438, 0xe06448], tack: { strap: 0x5a2030, bridle: 0x5a2030, saddle: 0x8e2632, rim: 0x5a2030, heart: 0, low: 78, breast: true, rein } });
+    // The reins, from the hand to the bit; they swing and stretch with the head.
+    k.clay('h.lead', { parent: 'h.neck', group: 'h', at: [HAND[0] - 40, HAND[1] - 100, 0], res: 1 }, (c) => { for (const s of [1, -1]) c.tube(([[...bit(-19), 5.6], [62.7, 106, 8], [48, 104, 14.5], [34, 110, 12.5], [...HAND, 5]] as V3[]).map(([x, y, z]): V3 => [x - HAND[0], y - HAND[1], z * s]), 1, 0x5a2030); });
+    // Its hocks fold further than the model is made for: something to see where the skin parts.
+    for (const s of ['l', 'r'] as const) k.clay(`h.fill${s}`, { parent: `h.h2${s}`, group: 'h', res: 1, soft: 3 }, (c) => c.limb([-13.2, -11.4, 0], [-18, -18.4, 0], 4.3, 4.2, 0xd46e48));
     // Its mane goes up in flames too.
     k.clay('blaze', { parent: 'h.neck', group: 'h', res: 0.64, wave: { from: [0, 20, 0], along: [-30, 26, 0], amp: [2, 5, 3], cycles: 5, waves: 0.7 } }, (c) => {
       for (const [i, [x, y, l, a, z]] of [[-17, 17, 22, 184, 4], [-6, 30, 24, 172, -2], [5, 43, 24, 164, 3], [16, 52, 23, 154, -2], [27, 55, 21, 140, 3], [36, 53, 17, 112, 2], [37, 49, 15, -14, 6]].entries()) {
@@ -184,9 +192,12 @@ export default defineScene({
     const off: P2 = rise > 0 ? [-2.7 * rise, 0.7 * rise] : [-1.2 * rise, 0.9 * rise];
     r.turn('ride', 0, 0, -18 + rise); r.move('ride', off[0], off[1], 0);
     rideHorse(r, 'h', t, 'rear', { strides: 3 });
-    r.turn('h.neck', 0, 0, 0.6 * late - 19); r.turn('h.poll', 0, 0, -9 + 1.1 * late + 4 * whip * wave(t, 20));
+    const nod = -9 + 1.1 * late + 4 * whip * wave(t, 20);
+    r.turn('h.neck', 0, 0, 0.6 * late - 19); r.turn('h.poll', 0, 0, nod);
+    const now = less(bit(nod - 10 + 5 * wave(t * 3, 2, 0.2)), HAND), rest = less(bit(-19), HAND); r.turn('h.lead', 0, 0, angle(now) - angle(rest)); r.scale('h.lead', Math.hypot(...now) / Math.hypot(...rest));
     // The haunches unfold as it climbs, and the hooves stay where they stand.
     for (const s of ['l', 'r'] as const) { stand(t * 3, rise, off, HOOF[s], s === 'l' ? 3 : 15).forEach((a, i) => r.turn(`h.h${i + 1}${s}`, 0, 0, a)); r.turn(`h.f1${s}`, 0, 0, s === 'l' ? 14 : 20); r.turn(`h.f2${s}`, 0, 0, s === 'l' ? 4 : 10); }
+    r.turn('h.f3r', 0, 0, 20); r.turn('h.f4r', 0, 0, -6);
     // Parts of the model this knight has better ones for.
     for (const n of ['k.visor', 'k.armL.s', 'k.foreL.s']) r.show(n, false);
     r.turn('saddle', 18 + 0.85 * rise + 4 * wave(t, 3), 0, 0);

@@ -19,6 +19,8 @@ const CLOUD: readonly Billow[] = ([
   [134, 366, 107, -14, 0, 20], [70, 302, 30, -10, -1, 80], [128, 452, 77, -4, 0, 170], [60, 392, 28, 2, 0, 60], [164, 418, 30, 0, null], [55, 526, 31, 4, 0.9, 100],
   [100, 602, 57, 6, 0, 150], [167, 552, 63, 24, 1.5, 70], [180, 644, 66, 20, 1.3, 160], [132, 730, 77, 4, 0, 130], [242, 712, 50, 0, 0, -20], [214, 786, 38, 10, 0, 230],
   [-10, 440, 70, -8, 1, 40], [-40, 560, 78, 6, 1.2, 60], [10, 690, 66, 10, 0, 200], [-70, 680, 70, 0, 1, -40], [-120, 500, 66, -6, null], [-140, 620, 72, 2, 0, 120], [40, 800, 44, -4, null], [30, 330, 60, -16, null], [-60, 790, 46, -6, 1, 60],
+  // Behind the gaps between them, or the sky shows through the cloud.
+  [66, 618, 70, -14, null], [68, 535, 54, -14, null], [-75, 633, 48, -14, null], [0, 752, 54, -14, null], [110, 531, 42, -7, null],
 ] as const).map(([x, y, r, z, turns, from = 0]) => [...px(x, y), r * PX, z, turns, from]);
 
 const LAWN = -76, GATE: V3 = [80, LAWN, -520];
@@ -51,6 +53,9 @@ export default defineScene({
 
     // ---- the garden
     k.land({ rect: [-900, -1500, 900, 460], cell: 13, texel: 3, height: ground, shade: 0.85, color: withPath(turf([0x7fb054, 0x6d9f4c, 0x9ac463], { size: 130, marks: 0.2, mark: 0x4a7c44, seed: 5 }), PATH, 0xe6c56c, 0xb88f4e, 3) });
+    // The land goes on to both sides and down to the feet of the mountains. Seen only from above, or far to the left and right.
+    const wide = turf([0x7fb054, 0x6d9f4c, 0x9ac463], { size: 260, seed: 5 }), plain = (x: number, z: number) => ground(x, Math.max(-1500, z)) - Math.max(0, -1500 - z) * 0.33;
+    for (const rect of [[-3400, -1500, -896, 460], [896, -1500, 3400, 460], [-3400, -2460, 3400, -1497]] as [number, number, number, number][]) k.land({ rect, cell: 60, texel: 6, height: (x, z) => plain(x, z) - 0.4, shade: 0.85, color: wide });
     hedgeGate(k, 'gate', { at: GATE, w: 44, h: 86, low: 45, thick: 18, span: 1000, roses: 150, seed: 3 });
     const base = (['l0', 'l1', 'l2'] as const).map((n, i) => { flower(k, n, { kind: 'lily', at: [-240 + i * 30, LAWN, -200], h: HEIGHT[i], r: STEEP, lean: LEANS[i], seed: i + 2, face: i === 1 ? [-0.5, 0.45, 0.8] : [0.4, 0.5, 0.8], group: n }); return n; });
     LILIES.forEach(([x, y, z, , i], j) => { const f = 760 / (760 - z), [X, Y] = px(x, y), up = 170 - (170 - Y) / f - LAWN, s = up / HEIGHT[i]; again(k, `n${j}`, base[i], HEIGHT[i], LEANS[i], [(X / f) - HEIGHT[i] * LEANS[i] * s, LAWN, z], s); });

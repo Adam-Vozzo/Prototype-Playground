@@ -36,16 +36,18 @@ const fruit = (x: number, y: number): number => {
   if (Math.hypot(A + 1.5, B + 1.3) < 2.7) return 0x4f8450;
   return B > 2 && B < 4.2 && Math.abs(A) < 0.5 + (B - 2) * 0.35 ? 0xc42f38 : GOWN;
 };
-/** The same on her lap, whose cloth goes waist, hip, knee, floor in four unequal steps. */
+/** The same on her lap. The cloth hangs from eleven threads, close together inside the knees and wide apart over them: how far each lies from the middle at waist, hip, knee, bend and floor, so that every fruit keeps its shape. */
+const THREADS = [[0, 1.8, 3.7, 5.9, 8.2, 11.1], [0, 2.5, 5.2, 8.1, 13, 18.1], [0, 5.4, 11, 12.5, 23.8, 33.2], [0, 5.8, 11.8, 13.5, 24.9, 34.5], [0, 7.3, 15.8, 21.1, 27.1, 39]], DOWN = [0, 3, 30, 36.5, 69];
 const onLap = (u: number, v: number): number => {
-  const j = Math.min(3, Math.floor(v * 4)), t = v * 4 - j, W = [17, 25, 38, 42, 58], L = [0, 7, 34, 41, 68];
-  return fruit((u - 0.5) * (W[j] + (W[j + 1] - W[j]) * t) + 90, L[j] + (L[j + 1] - L[j]) * t);
+  const j = Math.min(3, Math.floor(v * 4)), t = v * 4 - j, e = Math.abs(u - 0.5) * 10, i = Math.min(4, Math.floor(e)), out = (r: readonly number[]) => r[i] + (r[i + 1] - r[i]) * (e - i), a = out(THREADS[j]), b = out(THREADS[j + 1]);
+  // None in the crease under her blouse: seen so flat they are only streaks.
+  const y = DOWN[j] + (DOWN[j + 1] - DOWN[j]) * t; return y < 9.4 ? GOWN : fruit((u < 0.5 ? -1 : 1) * (a + (b - a) * t) + 90, y);
 };
 
 const height = (x: number, z: number): number => {
   // The field in front, her garden behind it, and a rise with the wood on it, which the stream comes down from.
   const rise = ease(Math.max(0, Math.min(1, (-104 - z + 16 * Math.sin(x / 46)) / 92))), side = ease(Math.max(0, Math.min(1, (Math.abs(x) - 260) / 300)));
-  return (z < 24 ? 30 : 30 * (1 - ease(Math.min(1, (z - 24) / 60)))) + rise * (128 + 12 * Math.sin(x / 120 + 1) + 14 * noise(x / 90, z / 90)) * (1 - 0.5 * side);
+  return (z < 24 ? 30 : 30 * (1 - ease(Math.min(1, (z - 24) / 60)))) + rise * Math.max(z < -150 && x > 60 && x < 450 ? 131 : 0, (128 + 12 * Math.sin(x / 120 + 1) + 14 * noise(x / 90, z / 90)) * (1 - 0.5 * side));
 };
 const TOPS = 158, RIVER = winding([[360, -460, 20], [250, -360, 16], [130, -330, 13], [104, -270, 11], [152, -222, 11], [122, -176, 9], [116, -140, 9]]);
 const POOL = winding([[110, -100, 26], [160, -78, 22], [250, -74, 18], [380, -50, 18], [640, -90, 20]]);
@@ -63,8 +65,9 @@ export default defineScene({
     const grass = turf([0x9db24e, 0x7f9a44, 0x647f42], { size: 46 });
     k.land({ rect: [-1100, -900, 1100, 560], cell: 20, height: bed, color: (x, z, h) => (z > 30 && z < 330 && h < 28 ? 0x9a5c34 : z >= 330 ? turf([0xd9ae4a, 0xc99a3e, 0xb58438], { size: 50 })(x, z, h) : grass(x, z, h)) });
     const WATER: [number, number, number] = [0x4f9fc4, 0x86c6da, 0xf0f8f4];
-    k.water({ y: TOPS, rect: [70, -500, 420, -146], colors: WATER, scale: 4, flow: [-0.6, 1] }); k.water({ y: 26, rect: [70, -146, 700, 0], colors: WATER, scale: 4, flow: [1, 0.2], ripples: [[111, -92]] });
-    stream(k, 'fall', [[117, TOPS + 1, -152], [114, TOPS - 4, -130], [112, TOPS - 50, -112], [111, 26, -104]], { w: 19, end: 24, splash: 16, colors: [0x5fabcc, 0xd4f0f4, 0x3f86ae, 0xf4fbfa] });
+    // A sheet of water stands out of any ground that falls away, so it stops where the rise is still level; from there the stream itself runs to the edge.
+    k.water({ y: TOPS, rect: [70, -500, 420, -204], colors: WATER, scale: 4, flow: [-0.6, 1] }); k.water({ y: 26, rect: [70, -146, 700, 0], colors: WATER, scale: 4, flow: [1, 0.2], ripples: [[111, -92]] });
+    stream(k, 'fall', [[156, TOPS - 6, -226], [139, TOPS - 2, -202], [123, TOPS - 1, -176], [117, TOPS + 1, -152], [114, TOPS - 4, -130], [112, TOPS - 50, -112], [111, 26, -104]], { w: 19, end: 24, splash: 16, colors: [0x5fabcc, 0xd4f0f4, 0x3f86ae, 0xf4fbfa] });
     for (const [i, [x, z, w, h]] of [[82, -126, 34, 118], [148, -130, 40, 112], [70, -92, 22, 18], [156, -108, 30, 22], [200, -140, 60, 84]].entries()) boulders(k, `rock${i}`, { at: [x, 22, z], w, h, d: w * 0.8, n: 3, seed: 3 + i, colors: [0xa89a9e, 0x6f6070] });
 
     // The wood: dark firs, and one round tree in front of them.
@@ -87,7 +90,7 @@ export default defineScene({
     k.clay('blouse', { parent: 'e.body', group: 'e', res: 2.1, turn: 0.3 }, (c) => c.sheet(facet((u, v) => {
       const i = Math.round(u * 26), a = ((i + 0.5) / 26) * Math.PI * 2, f = 1 + (i & 1 ? 0.07 : -0.05) * Math.min(1, v * 2.2), q = v < 0.3 ? v / 0.3 : 1, w = (v - 0.3) / 0.7;
       return [Math.sin(a) * f * (6.6 + 5.4 * q + (v > 0.3 ? 0.8 * Math.sin(Math.PI * w) : 0)), 33 - 5 * q - (v > 0.3 ? 25 * w : 0), 0.4 + Math.cos(a) * f * (6 + 3 * q + (v > 0.3 ? 1.2 * Math.sin(Math.PI * w) : 0))];
-    }, 26, 5), 1, (u, v, side) => (side > 0 ? 0xc4b8c4 : fruit(u * 66 + 33, v * 32 + 4))));
+    }, 26, 5), 1, (u, v, side) => (side > 0 ? 0xc4b8c4 : fruit((u > 0.5 ? u - 1 : u) * 66 + 33, v * 32 + 4)))); // the pattern meets at her back, not in the middle of her breast
     // Loose waves over the straight fall of her hair, light where the sun is.
     k.clay('waves', { parent: 'e.skull', group: 'e.hair', res: 2.6, soft: 0.5, turn: 0.15 }, (c) => { for (const s of [1, -1]) for (const [x, z, len, w, light] of [[5.6, 5.2, 17, 1.7, 1], [7.6, 3, 24, 2.1, 0], [8.2, -0.6, 22, 2, 1], [7.4, -4, 26, 2.2, 0]] as const) {
       const p: V3[] = [[s * x * 0.55, 16.6, z * 0.8]]; for (let i = 0; i < 6; i++) p.push([s * (x + (i & 1 ? 1.5 : -0.5) * (0.5 + i * 0.16) + i * 0.35), 13 - (len * i) / 5, z + (i & 1 ? 0.7 : -0.3) + i * 0.35]);

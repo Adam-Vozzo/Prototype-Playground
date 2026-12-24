@@ -25,7 +25,7 @@ const notes: CardNotes = {
       name: 'His dry shoes',
       upright: 'Shoes like fish scales, and not a drop on them. He lives on the water and stays above it.',
       reversed: 'Still dry, and he’s proud of it. Ask him how he is, and he’ll show you the shoes.',
-      spots: [{ at: [-2.2, 10, 11.1], r: [10, 11], on: 'shoe.near' }, { at: [-4.1, 4.7, 17.4], r: [14, 8], on: 'shoe.away' }],
+      spots: [{ at: [-2.2, 10.4, 11.1], r: [10, 16], on: 'shoe.near' }, { at: [-4.1, 4.7, 17.4], r: [14, 8], on: 'shoe.away' }],
     },
     {
       name: 'His crown',

@@ -29,9 +29,9 @@ const notes: CardNotes = {
     },
     {
       name: 'The sword',
-      upright: 'Air: the clear thought, and the cut that makes a job possible. It lies half hidden.',
+      upright: 'Air: the clear thought, and the cut that makes a job possible. It lies within reach.',
       reversed: 'Clever words, kept handy behind everything else in case somebody asks for results.',
-      spots: [{ at: [-10, 111, 12], r: [9, 8] }],
+      spots: [{ at: [-6, 113, 14], r: [10, 8] }, { at: [-28, 112, 11], r: [14, 6] }],
     },
     {
       name: 'The staff',

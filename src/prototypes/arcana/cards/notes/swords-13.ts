@@ -64,10 +64,10 @@ const notes: CardNotes = {
       ],
     },
     {
-      name: 'Moons and a butterfly',
-      upright: 'Two crescents back to back, and a butterfly under them. She knows all about phases.',
+      name: 'Moons and butterflies',
+      upright: 'Two crescents back to back, and butterflies over and under them. She knows all about phases.',
       reversed: 'Change, cut in stone. You settled who you were on a bad day, and left it at that.',
-      spots: [{ at: [-22, 63, 20], r: [26, 19] }, { at: [-19, 33, 20], r: [23, 15] }],
+      spots: [{ at: [-20, 57, 21], r: [27, 14] }, { at: [-20, 77, 21], r: [25, 9] }, { at: [-19, 33, 21], r: [23, 14] }],
     },
     {
       name: 'Her cloak of clouds',

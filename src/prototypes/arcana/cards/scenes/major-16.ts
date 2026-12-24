@@ -37,13 +37,16 @@ const FOOT = 82, TOP = 268, half = (y: number) => 34 - 7.5 * (y / (TOP - FOOT)) 
 const BOLT: P2[] = [[90, 352], [90, 297], [56, 330], [67, 282], [38, 304], [3, 275]];
 const YODS: readonly P2[] = [[83, 284], [77, 271], [93, 268], [64, 259], [83, 253], [63, 245], [97, 242], [46, 239], [82, 238], [46, 225], [-73, 210], [-80, 205], [-90, 199], [-100, 196], [-95, 181], [-101, 175], [-102, 157], [-101, 142], [-98, 128], [-96, 113], [-99, 101], [-75, 82]];
 
+/** Where shadows fall, drawn 400 towards the light: same shadows on tower and people, but none on the sea far below, where the edge of the area would cut them off dead straight. */
+const SHADE_AT: V3 = [-168.6, 338.6, 321.2];
+
 export default defineScene({
   loop: LOOP,
   build(k) {
     k.tilt(-1);
     k.hold(DRAWINGS);
     k.sky({ stops: [[-0.4, 0x2b2338], [0, 0x2a2238], [0.2, 0x1b1629], [0.6, 0x120f1f], [1, 0x0c0a17]] });
-    k.light({ dir: [-0.42, 0.42, 0.8], tones: [[0.30, 0.25, 0.42], [0.56, 0.48, 0.62], [1, 0.98, 0.98]], ink: 0.8, area: { r: 210, at: [0, 170, 0] }, fog: { color: 0x2a2238, near: 520, far: 1900, max: 0.85 } });
+    k.light({ dir: [-0.42, 0.42, 0.8], tones: [[0.30, 0.25, 0.42], [0.56, 0.48, 0.62], [1, 0.98, 0.98]], ink: 0.8, area: { r: 210, at: SHADE_AT }, fog: { color: 0x2a2238, near: 520, far: 1900, max: 0.85 } });
     k.world({ eye: [-46, 120, 540], at: [0, 186, 0], fit: [250, 350], yaw: 42, pitch: [-22, 34] });
     k.lamp({ at: [4, 286, -20], color: 0xffa84a, radius: 90, power: 0.6, flicker: 0.3 });
 

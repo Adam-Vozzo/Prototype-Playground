@@ -485,10 +485,21 @@ export class Sfx implements SfxApi {
   slide(progress: number, velocity: number): void {
     this.sliding.drive(progress, velocity);
   }
-  cardOut(): void {
+  cardOut(kind: 'major' | 'minor' = 'minor'): void {
     this.sliding.drive(1, 0);
     this.play(this.any('slip', 2, slip), this.room, 0, { gain: 0.36, rate: rr(0.95, 1.05) });
     this.glow(93, 0.09, 0.045);
+    if (kind === 'major') this.chime(0.14, 1);
+  }
+  /** The major arcana's own three notes, from a small set of bells a long way up: "oh, one of those". */
+  private chime(delay: number, size: number, astray = false): void {
+    (astray ? [86, 92, 96] : [86, 93, 98]).forEach((m, i) => {
+      const at = delay + i * 0.135, a = size * [0.8, 0.85, 1][i]!, pan = [-0.25, 0.25, 0][i]!;
+      this.play(tine(this.kit, m), this.hall, at, { gain: 0.2 * a, pan });
+      const ring = this.glow(m, at + 0.004, 0.1 * a);
+      if (astray) this.wobble(ring, at + 0.05, 1.6, 0.35, 3);
+    });
+    this.play(tine(this.kit, astray ? 104 : 105), this.hall, delay + 0.5, { gain: 0.05 * size, pan: 0.35, minor: true });
   }
   flip(): void {
     this.play(this.any('flip', 3, cardFlip), this.room, 0, { gain: 0.78, rate: rr(0.96, 1.04) });
@@ -586,6 +597,8 @@ export class Sfx implements SfxApi {
       this.play(buf, this.hall, 0.42, { gain: 0.11 * dark, rate: rate * semis(-11) });
     }
     this.play(drumPrint(kit), this.room, 0, { gain: 0.4, rate: 0.62 - 0.08 * dark });
+    // The chime it came out of the pack with, further off.
+    this.chime(0.62, 0.6, reversed);
 
     // The choir opens behind it.
     const s = new Scope(kit, t);

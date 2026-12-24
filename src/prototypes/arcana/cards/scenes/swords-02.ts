@@ -1,10 +1,10 @@
 /**
  * Two of Swords. Blindfolded, arms crossed over her heart, two long swords in perfect balance: a choice
  * held off. Only the sea behind her moves. Kept from Smith's card: white gown, bandage over the eyes,
- * the swords reaching past the picture on both sides, stone bench, quay, rocks in a still sea, far
- * shore, thin yellow moon.
+ * the swords reaching past the picture on both sides, stone bench, quay, rocks in a still sea, black
+ * rocks and black water in the corners by the quay, far shore, thin yellow moon.
  */
-import { poly, type P2, type V3 } from '../../engine/clay';
+import type { V3 } from '../../engine/clay';
 import { noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { cloth, pen } from '../../models/cloth';
@@ -22,6 +22,7 @@ const at = (x: number, y: number, z: number): V3 => onCard(x, y, z, 366, 3);
 const WHITE = 0xece7e2, COOL = 0xcdc4d2, INK = 0x35283a;
 const LINES = pen([
   // overfold and lap
+  { p: [[-22, 145], [-16, 144.8], [-9.6, 141.6]], w: 0.6 },
   { p: [[17.6, 148], [13.4, 143], [7.4, 138.4]], w: 0.6 }, { p: [[-12, 145], [-6, 140.4], [-1.6, 137]], w: 0.6 }, { p: [[21, 143.6], [19.6, 140], [22, 138]], w: 0.6 },
   { p: [[-25, 135.4], [-18.5, 137], [-13, 138.4], [-7, 136.6], [-2.4, 134], [1, 132], [4, 132.8], [7, 135.4], [10, 136.6]] }, { p: [[-24, 131.4], [-20, 132.6], [-13, 132]] }, { p: [[-20, 128], [-15, 128.6], [-12, 127.4], [-9.6, 125.4]] },
   { p: [[-7, 124], [-2, 121.8], [4, 121], [8, 120.8], [13.4, 121.8]] }, { p: [[8, 127.6], [12, 130], [16, 133], [21, 134], [27, 134], [30, 131]] }, { p: [[20, 126.4], [23, 127], [27, 125], [29, 122], [30, 117]], w: 0.5 },
@@ -35,9 +36,7 @@ const LINES = pen([
 const HOLLOWS = pen([
   { p: [[-19, 125], [-12, 121], [-6, 117], [2, 115.4], [10, 117]], w: 2.6 }, { p: [[-6, 130], [1, 128], [8, 126]], w: 1.4 }, { p: [[-20, 110], [-18, 94], [-15, 76], [-11, 70]], w: 2.2 }, { p: [[1, 90], [3, 80], [7, 71]], w: 1.8 }, { p: [[-1, 104], [3, 101], [9, 98]], w: 1.4 }, { p: [[25, 108], [23, 95], [20, 82]], w: 1.3 }, { p: [[4, 139.6], [10, 143.6], [13.4, 148]], w: 1.2 }, { p: [[-13, 147.6], [-7, 143.4]], w: 1.2 },
 ]);
-/** The end of her yellow girdle, tucked in at the hip. */
-const GIRDLE = poly([[-26, 138.8], [-22, 143.2], [-16.4, 142.8], [-13.4, 140.4], [-17, 138.7]] as P2[]), TUCK = pen([{ p: [[-22, 145], [-16, 144.8], [-9.6, 141.6]], w: 0.6 }]);
-const gown = (x: number, y: number, u: number): number => (u > 0.14 && u < 0.86 && TUCK(x, y) ? INK : u > 0.14 && u < 0.86 && GIRDLE(x, y) < 0 ? 0xdcc56c : u > 0.12 && u < 0.88 && LINES(x, y) ? INK : HOLLOWS(x, y) ? COOL : WHITE);
+const gown = (x: number, y: number, u: number): number => (u > 0.12 && u < 0.88 && LINES(x, y) ? INK : HOLLOWS(x, y) ? COOL : WHITE);
 const BLOUSE = pen([{ p: [[-2.4, 172], [-1.6, 163]], w: 0.6 }, { p: [[-7.8, 167], [-8.8, 153]], w: 0.6 }, { p: [[-11, 164], [-10.6, 160]], w: 0.6 }, { p: [[9, 166], [11, 156], [10, 149]], w: 0.6 }]), DIP = pen([{ p: [[-13, 168], [-13.4, 158], [-10, 150]], w: 1.5 }, { p: [[3, 160], [4, 150], [2, 143]], w: 1.4 }]);
 const SLEEVES = pen([{ p: [[-25, 178], [-22, 184], [-17, 188]] }, { p: [[-22, 172], [-19.6, 179], [-14, 183]] }, { p: [[-17, 169.6], [-13, 174], [-8, 176]], w: 0.6 }, { p: [[27, 179], [24, 185], [19, 189]] }, { p: [[24, 172], [21, 179], [15, 183]] }, { p: [[18, 169.6], [14, 173.6], [9, 176]], w: 0.6 }]);
 const LAP: readonly (readonly V3[])[] = [
@@ -45,6 +44,9 @@ const LAP: readonly (readonly V3[])[] = [
   [[-26, 134, -12], [-27, 134, 34], [-14, 136, 50], [1, 130, 45], [17, 136, 50], [29.4, 136, 34], [25, 136, -12]], [[-24, 125, -10], [-30, 125, 50], [-19, 128, 65], [1, 121.5, 58], [22, 129, 65], [32, 126, 50], [25, 126, -10]],
   [[-23, 113, -8], [-30, 113, 57], [-19, 114, 73], [1, 111, 67], [23, 114, 74], [32.5, 114, 58], [25, 114, -8]], [[-23, 90, -6], [-29.4, 89, 58], [-18, 88, 73], [2, 86, 71], [24, 89, 74], [33.5, 90, 59], [26, 90, -6]], [[-22, 66, -4], [-28, 61, 60], [-16, 58, 75], [3, 55.6, 77], [24, 58.4, 77], [34.6, 60.6, 62], [27, 66, -4]],
 ];
+
+/** Strokes of black water along the quay: x, y on the card, half length. */
+const BLACK = [[-92, 82, 70], [-70, 85, 60], [-60, 88.5, 44], [-96, 92, 60], [-66, 96, 46], [-104, 100, 40], [-82, 104, 34], [-150, 84, 90], [-160, 94, 70], [92, 81.5, 60], [70, 84.5, 40], [104, 87, 50], [82, 91, 34], [150, 84, 80]] as const;
 
 export default defineScene({
   loop: LOOP,
@@ -65,10 +67,14 @@ export default defineScene({
     });
 
     // Rocks the tide goes round, and the far shore.
-    const rock = (name: string, at: readonly [number, number, number], w: number, h: number, seed: number) => k.clay(name, { at, res: 0.45, soft: 0.5, turn: 0.2, back: false }, (c) => {
-      for (let i = 0; i < 4; i++) { const u = (i - 1.5) / 1.5, H = h * (1 - Math.abs(u - 0.2 * Math.sin(seed)) * 0.62); c.at([u * w * 0.34, 0, i % 2 ? 7 : 0], [0, seed * 50 + i * 70, u * -9], () => c.plate([[-12, w * 0.22, 15], [H * 0.55, w * 0.17, 11], [H, w * 0.07, 4]], (_, y) => (y > H * 0.52 ? 0xb8683f : 0x6b4350), { n: 5 + (i % 2) })); }
+    const rock = (name: string, at: readonly [number, number, number], w: number, h: number, seed: number, [top, foot]: readonly number[] = [0xb8683f, 0x6b4350]) => k.clay(name, { at, res: 0.45, soft: 0.5, turn: 0.2, back: false }, (c) => {
+      for (let i = 0; i < 4; i++) { const u = (i - 1.5) / 1.5, H = h * (1 - Math.abs(u - 0.2 * Math.sin(seed)) * 0.62); c.at([u * w * 0.34, 0, i % 2 ? 7 : 0], [0, seed * 50 + i * 70, u * -9], () => c.plate([[-12, w * 0.22, 15], [H * 0.55, w * 0.17, 11], [H, w * 0.07, 4]], (_, y) => (y > H * 0.52 ? top : foot), { n: 5 + (i % 2) })); }
     });
     rock('r0', [-168, 34, -620], 168, 56, 1); rock('r1', [246, 34, -980], 190, 60, 2); rock('r2', [-520, 34, -760], 200, 70, 3); rock('r3', [420, 34, -420], 150, 46, 4); rock('r4', [104, 32, -80], 60, 15, 5); rock('r5', [-250, 32, -96], 90, 22, 6);
+    // In the corners by the quay the rocks are black, and so is the water under them: [x on the card, how high they show there, depth, width], left to right.
+    const black = [0x47525c, 0x262a3c];
+    [[-150, 142, -250, 150], [-104, 128, -170, 86], [-72, 104, -130, 56], [-120, 104, -110, 70], [76, 97, -150, 24], [104, 101, -190, 52], [140, 108, -230, 84], [96, 88, -100, 26]].forEach(([x, y, z, w], i) => { const [X, Y] = at(x, y, z); rock(`n${i}`, [X, 32, z], w, Y - 32, i + 2, black); });
+    BLACK.forEach(([x, y, w], i) => { let z = -240; while (at(x, y, z)[1] > 35.6) z -= 4; k.clay(`deep${i}`, { at: [at(x, y, z)[0], 35.6, z], ink: false, shadow: false, res: 0.4 }, (c) => c.prism([[-w, 0], [-w * 0.4, 9], [w * 0.5, 7], [w, 0], [w * 0.3, -8], [-w * 0.6, -6]], 'y', -4, 0.6, i % 3 ? 0x2f4a66 : 0x262a3c)); });
     k.land({ rect: [-2400, -2900, 2400, -2300], cell: 30, texel: 4, shade: 0.7, height: (x, z) => 20 + (64 + 170 * noise(x / 420 + 3) ** 1.5 + 34 * noise(x / 90, 4)) * Math.max(0, 1 - Math.abs(z + 2600) / 300), color: (x) => (noise(x / 260 + 9) > 0.5 ? 0xb98aa0 : 0xc3a35f) });
 
     // The moon, thin and yellow.
@@ -95,7 +101,9 @@ export default defineScene({
       [[-28.4, 175, -8], [-26.4, 174, 16], [-18, 172.6, 30], [-9, 174.6, 38], [0.6, 178, 41]], [[-24, 168, -6], [-22, 165.4, 11], [-16, 167, 23], [-9, 171, 32], [0, 176.6, 37]],
     ] as V3[][]).map((r) => r.map(([x, y, z]): V3 => [1 + s * -x, y, z + (s > 0 ? 1 : 0)])), (x, y) => (SLEEVES(x, y) ? INK : WHITE), { nu: 10, nv: 5, fold: 0.9, back: 0x9c90ac, res: 1.8, shade: 0.6 });
     k.clay('blind', { parent: 'w.skull', group: 'w', res: 3, soft: 0.5 }, (c) => c.plate([[7.8, 6.6, 7.8, 0, -0.5], [12.2, 6.9, 8.0, 0, -0.5]], 0xf4f1ec, { n: 12, turn: 15 }));
-    for (const [n, s] of [['L', 1], ['R', -1]] as const) { k.pivot(`grip${n}`, { parent: `w.hand${n}`, at: [0, -4.6, 0], rot: [90, 0, 0] }); sword(k, `sword${n}`, { parent: `grip${n}`, rot: [0, 90 + s * 12, 0], size: 1.02, gold: 0xbfd0da, group: `sword${n}`, pop: true }); }
+    for (const [n, s] of [['L', 1], ['R', -1]] as const) { k.pivot(`grip${n}`, { parent: `w.hand${n}`, at: [0, -4.6, 0], rot: [90, 0, 0] }); sword(k, `sword${n}`, { parent: `grip${n}`, rot: [0, 90 + s * 12, 0], size: 1.02, gold: 0xbfd0da, group: `sword${n}`, pop: true });
+      // Plain steel pommels, as on the card: no jewel in them.
+      k.clay(`pommel${n}`, { parent: `sword${n}`, res: 1.6 }, (c) => c.metal(() => c.ball(0, -7.75, 0, [3.05, 3.05, 2.4], 0xbfd0da))); }
   },
   tick(r, time) {
     const t = held(time, DRAWINGS);

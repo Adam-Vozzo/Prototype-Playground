@@ -71,10 +71,10 @@ export default defineScene({
     k.water({ y: LOW, rect: [-2400, -2400, 2400, -780], colors: [0x9fd2e6, 0xbfe4ee, 0x6fb2d0], scale: 26, flow: [2.4, 0], shine: 0.2, swell: 0 });
 
     // Trees like blots on the hills and along the bank, and the little house on top.
-    ([[-89, 50, 9], [-94, 46, 9], [-71, 53, 9], [-66, 50.5, 7], [-99, 44, 8], [-48, 43, 11], [-60, 47, 6], [-55, 37, 8], [-46, 36, 7], [-40, 35, 6], [-99, 23, 8], [-93, 21, 10], [-86, 21, 6], [-74, 26, 8], [-68, 25, 8], [-53, 26, 8], [-46, 28, 6], [-49, 22, 5], [-31, 30, 6], [-18, 32, 5], [78, 34, 8], [95, 33, 9], [100, 33, 9], [64, 27, 4], [-97, 3.5, 9], [-91, 2.5, 6], [-60, 0.5, 11], [-38, 4, 8], [-25, 4.4, 7], [-18, 3.2, 6], [-160, 5, 12], [150, 4, 11], [190, 30, 10], [-150, 40, 10]] as const).forEach(([x, y, s], i) => {
+    ([[-81, 57, 9], [-73, 57.5, 8], [-71, 53, 9], [-66, 50.5, 7], [-99, 44, 8], [-48, 43, 11], [-60, 47, 6], [-55, 37, 8], [-46, 36, 7], [-40, 35, 6], [-99, 23, 8], [-93, 21, 10], [-86, 21, 6], [-74, 26, 8], [-68, 25, 8], [-53, 26, 8], [-46, 28, 6], [-49, 22, 5], [-31, 30, 6], [-18, 32, 5], [78, 34, 8], [95, 33, 9], [100, 33, 9], [64, 27, 4], [-97, 3.5, 9], [-91, 2.5, 6], [-60, 0.5, 11], [-38, 4, 8], [-25, 4.4, 7], [-18, 3.2, 6], [-160, 5, 12], [150, 4, 11], [190, 30, 10], [-150, 40, 10]] as const).forEach(([x, y, s], i) => {
       const p = spot(x, y), size = (s * 1.25 * (760 - p[2])) / 760 / 40; if (i > 2) k.again(`t${i}`, `t${i % 3}`, { at: [p[0], p[1] - 1.5, p[2]], scale: size, rot: [0, 90 * (i % 4), 0] }); else roundTree(k, `t${i}`, { at: [p[0], p[1] - 1.5, p[2]], h: 40, w: 42, scale: size, trunk: 0.12, seed: i + 3, far: true, greens: [0x44694a, 0x33533f, 0x5c8450, 0x22382f] });
     });
-    const home = spot(-80, 56.5); castle(k, 'house', 'wands-10', { at: [home[0], home[1] - 4, home[2]], scale: 0.62 });
+    const home = spot(-89.5, 49.5); castle(k, 'house', 'wands-10', { at: [home[0], home[1] - 4, home[2]], scale: 0.62 });
 
     // ---- what the wind draws on them, by bands from left to right: combed strokes in the grass, streaks on the river
     const strip = (c: Clay, x: number, z: number, len: number, w: number, fall: number, y: (x: number, z: number) => number, col: number, rise: number) => { for (let q = 0; q < 3; q++) { const P = (u: number, s: number): V3 => { const X = x + len * u, Z = z + fall * u, W = w * Math.sin(Math.PI * Math.min(0.94, 0.06 + u * 0.9)); return [X, y(X, Z) + 1.8 + s * W * rise, Z + s * W]; }; kite(c, P(q / 3, -1), P(q / 3, 1), P((q + 1) / 3, -1), P((q + 1) / 3, 1), col); } };

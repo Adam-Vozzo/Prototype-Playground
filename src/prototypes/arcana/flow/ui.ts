@@ -1,11 +1,17 @@
 /** The HTML layer: controls, words and everything a keyboard or screen reader needs. */
-import { ArrowDown, ArrowLeft, ArrowRight, Crown, DoorOpen, type IconNode, Layers, LayoutGrid, RotateCcw, RotateCw, Undo2, Volume2, VolumeX } from 'lucide';
+import { ArrowDown, ArrowLeft, ArrowRight, Crown, DoorOpen, type IconNode, Image, Layers, LayoutGrid, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
 import type { DeckChoice, Note, PackSize, Pull } from '../contracts';
 import type { State } from './state';
 
+/** A card and which way up it is read. Lucide has no such thing, so: its playing card and its up-down arrows, on its grid. */
+const CardFlip: IconNode = [
+  ['rect', { x: '5', y: '2', width: '14', height: '20', rx: '2' }],
+  ['path', { d: 'M9.5 15.5v-7' }], ['path', { d: 'm7.7 10.3 1.8-1.9 1.8 1.9' }],
+  ['path', { d: 'M14.5 8.5v7' }], ['path', { d: 'm12.7 13.7 1.8 1.9 1.8-1.9' }],
+];
 /** Px that words keep between themselves and the thing they are about, and leave free at the top for the buttons. */
 const RING = 36, HEADROOM = 64;
 
@@ -26,6 +32,8 @@ export interface UIHandlers {
   retry(): void;
   /** Read the card the other way up. */
   way(reversed: boolean): void;
+  /** Turn the card over to the picture as it was printed, or back. */
+  original(v: boolean): void;
   /** Something in the card's world, by keyboard or screen reader. */
   note(i: number): void;
   rackMove(n: number): void;
@@ -39,6 +47,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers, init: { count: PackSize; deck: DeckChoice; sound: boolean; coarse: boolean }) {
   const btn = (label: string, node: IconNode, cls: string, fn: () => void, size = 18) => {
     const b = h('button', { type: 'button', class: `ar-btn ${cls}`.trim() }, icon(node, size), h('span', {}, label));
+    b.addEventListener('click', fn, { signal });
+    return b;
+  };
+  const iconBtn = (label: string, node: IconNode, cls: string, fn: () => void, size = 20) => {
+    const b = h('button', { type: 'button', class: `ar-btn ar-icon ${cls}`, 'aria-label': label, title: label }, icon(node, size));
     b.addEventListener('click', fn, { signal });
     return b;
   };
@@ -62,15 +75,18 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const veil = h('div', { class: 'ar-veil', 'aria-hidden': 'true' });
 
   // Top bar.
-  const sound = h('button', { type: 'button', class: 'ar-btn ar-quiet ar-sound', 'aria-label': 'Sound', title: 'Sound', 'aria-pressed': String(init.sound) }, icon(init.sound ? Volume2 : VolumeX, 20));
-  sound.addEventListener('click', () => on.sound(sound.getAttribute('aria-pressed') !== 'true'), { signal });
+  const sound = iconBtn('Sound', init.sound ? Volume2 : VolumeX, 'ar-quiet ar-sound', () => on.sound(sound.getAttribute('aria-pressed') !== 'true'));
+  sound.setAttribute('aria-pressed', String(init.sound));
   const all = btn('All cards', LayoutGrid, 'ar-quiet', on.back);
   const putBack = btn('Put it back', ArrowDown, 'ar-quiet', on.putBack);
-  const leave = btn('Return', Undo2, 'ar-solid', on.leave);
-  // Says which way it turns the reading, so it always names the other one.
-  const swap = btn('Reversed', RotateCw, 'ar-solid', () => on.way(!wayNow));
+  const leave = iconBtn('Return', ArrowLeft, 'ar-solid', on.leave, 22);
+  // Turns the reading over and says for a moment which way it now is.
+  const said = h('span', { class: 'ar-said', 'aria-hidden': 'true' });
+  const swap = iconBtn('Read it reversed', CardFlip, 'ar-solid ar-swap', () => on.way(!wayNow), 24);
+  swap.append(said);
   const inside = h('div', { class: 'ar-inside' }, leave, swap);
-  const top = h('div', { class: 'ar-top' }, h('div', { class: 'ar-top-l' }, all, putBack, inside), sound);
+  const wName = h('h2', { class: 'ar-wname' });
+  const top = h('div', { class: 'ar-top' }, h('div', { class: 'ar-top-l' }, all, putBack, inside), wName, sound);
 
   // Words over the scene.
   const name = h('h2', { class: 'ar-name' });
@@ -131,13 +147,21 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const panel = h('section', { class: 'ar-panel', 'aria-label': 'Meaning of this card' }, h('div', { class: 'ar-phead' }, h('div', {}, pName, pWay), side.el), body);
   const enter = btn('Step inside', DoorOpen, 'ar-primary', on.enter, 20);
   const retry = btn('Try again', RotateCcw, 'ar-primary', on.retry, 20);
+  const orig = btn('View original', Image, 'ar-solid', () => on.original(!origNow), 20);
+  let origNow = false, origHeld = false;
   const prev = btn('Previous', ArrowLeft, 'ar-solid', () => on.step(-1));
   const next = h('button', { type: 'button', class: 'ar-btn ar-solid' }, h('span', {}, 'Next'), icon(ArrowRight));
   next.addEventListener('click', () => on.step(1), { signal });
   const place = h('p', { class: 'ar-place' });
   const trouble = h('p', { class: 'ar-trouble', role: 'alert' });
+  const wrong = { world: '', original: '' };
+  const tell = (what: keyof typeof wrong, why: string) => {
+    wrong[what] = why;
+    trouble.textContent = wrong.world || wrong.original;
+    trouble.hidden = !trouble.textContent;
+  };
   const nav = h('div', { class: 'ar-nav' }, prev, place, next);
-  const dInspect = h('div', { class: 'ar-dock ar-dock-inspect' }, panel, trouble, h('div', { class: 'ar-row' }, enter, retry), nav);
+  const dInspect = h('div', { class: 'ar-dock ar-dock-inspect' }, panel, trouble, h('div', { class: 'ar-row' }, enter, retry, orig), nav);
 
   const failText = h('p', {});
   const fail = h('section', { class: 'ar-fail', role: 'alert', hidden: true }, h('h2', {}, 'The stars went out'), failText, btn('Reload', RotateCcw, 'ar-primary', on.reload, 20));
@@ -148,7 +172,7 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
 
   const docks: Partial<Record<State, HTMLElement>> = { rack: dRack, spread: dSpread, inspect: dInspect };
   const set = (e: HTMLElement, visible: boolean) => { e.classList.toggle('is-on', visible); e.inert = !visible; };
-  let state: State = 'loading', hintText = '', whisperTimer = 0, whisperNext = 0;
+  let state: State = 'loading', hintText = '', whisperTimer = 0, whisperNext = 0, saidTimer = 0, halfTurns = 0;
 
   const ui = {
     el, canvas,
@@ -163,6 +187,8 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       set(all, s === 'inspect');
       set(putBack, s === 'landing' || s === 'tear');
       set(inside, s === 'world' || s === 'dive');
+      set(wName, s === 'world' || s === 'dive');
+      if (!inside.classList.contains('is-on')) said.classList.remove('is-on');
       set(marks, s === 'world');
       if (s !== 'world') ui.hush();
     },
@@ -221,12 +247,20 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       wayNow = reversed;
       side.set(reversed ? 'rev' : 'up');
       write(reversed ? 'rev' : 'up');
-      relabel(swap, reversed ? 'Upright' : 'Reversed');
-      swap.setAttribute('aria-label', reversed ? 'Read it upright' : 'Read it reversed');
+      const label = reversed ? 'Read it upright' : 'Read it reversed';
+      swap.setAttribute('aria-label', label);
+      swap.title = label;
+      swap.classList.toggle('is-reversed', reversed);
+      if (state !== 'world' && state !== 'dive') return;
+      swap.style.setProperty('--turn', `${++halfTurns * 180}deg`);
+      said.textContent = reversed ? 'Reversed' : 'Upright';
+      said.classList.add('is-on');
+      clearTimeout(saidTimer);
+      saidTimer = window.setTimeout(() => said.classList.remove('is-on'), 1800);
     },
     read(p: Pull, reversed: boolean, i: number, n: number) {
       shownPull = p;
-      pName.textContent = p.card.name;
+      pName.textContent = wName.textContent = p.card.name;
       pWay.textContent = p.reversed ? 'Drawn reversed' : 'Drawn upright';
       ui.way(reversed);
       nav.hidden = n < 2;
@@ -234,13 +268,23 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       prev.disabled = i === 0;
       next.disabled = i === n - 1;
     },
+    /** The button that turns the card over to its original and back. */
+    original(is: 'away' | 'loading' | 'shown' | 'failed') {
+      origNow = is === 'shown';
+      if (is === 'loading') origHeld = document.activeElement === orig; // a busy button lets go of the keyboard
+      setBusy(orig, is === 'loading');
+      if (is !== 'loading' && origHeld) orig.focus({ preventScroll: true });
+      if (is !== 'loading') origHeld = false;
+      relabel(orig, is === 'loading' ? 'Loading it…' : origNow ? 'Flip back' : 'View original');
+      if (is !== 'loading') setIcon(orig, origNow ? Undo2 : Image, 20);
+      tell('original', is === 'failed' ? 'The original card didn’t load. Please try again.' : '');
+    },
     world(is: 'loading' | 'ready' | 'failed', why = '') {
       setBusy(enter, is === 'loading');
       enter.hidden = is === 'failed';
       retry.hidden = is !== 'failed';
-      relabel(enter, is === 'loading' ? 'Building its world…' : 'Step inside');
-      trouble.textContent = why;
-      trouble.hidden = !why;
+      relabel(enter, is === 'loading' ? 'Getting ready…' : 'Step inside');
+      tell('world', why);
     },
     /** A line over the world, with a small heading if it is about one thing. `stay` in seconds; the words keep off `clear`, a point in px. */
     whisper(text: string, title = '', stay = 5.2, clear?: { x: number; y: number }) {
@@ -304,7 +348,7 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
     },
     sound(v: boolean) {
       sound.setAttribute('aria-pressed', String(v));
-      setIcon(sound, v ? Volume2 : VolumeX);
+      setIcon(sound, v ? Volume2 : VolumeX, 20);
     },
     focus(which: 'rack' | 'stage' | 'enter' | 'leave') { ({ rack, stage, enter, leave })[which].focus({ preventScroll: true }); },
     focusCard(i: number) { cardBtns[i]?.focus({ preventScroll: true }); },

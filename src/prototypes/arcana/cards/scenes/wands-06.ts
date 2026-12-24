@@ -63,7 +63,7 @@ const FOLK: Walker[] = [
 /** They fall behind by one whole troop in a loop, and step out four times. */
 /** Modelled as small as they are seen, then enlarged: spares half their triangles. */
 const NEAR = 2;
-const TROOP = 252, TROOPS = 3, PACES = 4;
+const TROOP = 276, TROOPS = 3, PACES = 4;
 const placeOf = (w: Walker): Place => ({ at: [seen(w.x, 0, w.z)[0], G, w.z], rot: [0, w.turn, 0], scale: w.size });
 const march = (w: Walker): Pose => {
   const p: Pose = { body: [3, 0, 0], head: w.head ?? [0, 0, 0], armL: [-14, 0, 8], foreL: [-34, 0, 0], legL: [0, 0, 2], legR: [0, 0, -2] };
@@ -106,7 +106,7 @@ export default defineScene({
 
     // The horse, and the cloth that hides all of it but its neck.
     const strap = 0xc8303a, squares = (u: number, v: number) => { const a = (v * 11) % 1, b = (u * 2) % 1; return u < 0.05 || u > 0.95 ? 0x6f7a34 : a > 0.24 && a < 0.76 && b > 0.26 && b < 0.74 ? 0xc8382e : 0xd2d68a; };
-    horse(k, 'h', { at: [HX, G, 0], scale: HORSE, gait: 'walk', neck: 'arch', harness: 'plain', mane: false, tail: false, saddle: false, tack: { strap, bridle: strap, heart: 0, rein: squares } });
+    horse(k, 'h', { at: [HX, G, 0], scale: HORSE, gait: 'walk', neck: 'arch', forelock: 'down', lips: 'closed', harness: 'plain', mane: false, tail: false, saddle: false, tack: { strap, bridle: strap, heart: 0, rein: squares } });
     const cloth = { parent: 'h.body', group: 'cloth', at: [-4, -84, 0] as V3 };
     // The neck is carried lower than the model stands: this fills the breast where it has turned away.
     k.clay('breast', { ...cloth, group: 'h', res: 1.2, soft: 3 }, (c) => c.limb([46, 80, 0], [52.5, 84, 0], 13, 9.5, 0xece5de));

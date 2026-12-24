@@ -13,7 +13,7 @@ const notes: CardNotes = {
       name: 'The pouring water',
       upright: 'It runs at a slant that water never would. Given patience, things that don’t mix will.',
       reversed: 'Poured too fast. A good part of every effort is ending up in the pool.',
-      spots: [{ at: [-13, 200, 55], r: [15, 13] }, { at: [6, 211, 55], r: [16, 13] }],
+      spots: [{ at: [-13, 193, 55], r: [15, 13] }, { at: [6, 203, 55], r: [16, 13] }],
     },
     {
       name: 'The two cups',

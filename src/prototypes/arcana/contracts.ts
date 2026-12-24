@@ -201,7 +201,8 @@ export interface Sound {
     tearDone(): void;
     /** Card sliding out of the pack, continuous like tear(). */
     slide(progress: number, velocity: number): void;
-    cardOut(): void;
+    /** It is out. A major arcana card has a small chime of its own. */
+    cardOut(kind?: 'major' | 'minor'): void;
     flip(): void;
     /** `mood` −1 (the Ten of Swords) … 1 (the Sun), 0 for most: a small fall or lift in the card's motif. */
     reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit, mood?: number): void;

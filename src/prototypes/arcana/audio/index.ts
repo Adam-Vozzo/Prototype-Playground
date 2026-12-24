@@ -140,7 +140,7 @@ export function createSound(signal: AbortSignal): Sound {
       tear: (progress, velocity) => live()?.sfx.tear(progress, velocity),
       tearDone: () => live()?.sfx.tearDone(),
       slide: (progress, velocity) => live()?.sfx.slide(progress, velocity),
-      cardOut: () => live()?.sfx.cardOut(),
+      cardOut: (kind) => live()?.sfx.cardOut(kind),
       flip: () => live()?.sfx.flip(),
       reveal: (kind, reversed, suit, mood) => live()?.sfx.reveal(kind, reversed, suit, mood),
       turn: (reversed) => live()?.sfx.turn(reversed),

@@ -3,7 +3,7 @@
  * wind carries it against the blade, and it falls in two. She has not moved. One half comes down in her open hand; the
  * fingers close on it, look at it, let it go, and beckon: next.
  */
-import { facet, type Clay, type P2, type V3 } from '../../engine/clay';
+import { facet, poly, type Clay, type P2, type V3 } from '../../engine/clay';
 import { hash, noise } from '../../engine/color';
 import { bump, defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { crown } from '../../models/crowns';
@@ -12,6 +12,7 @@ import { birds, flapBirds } from '../../models/nature';
 import { idle, offer, person, reach, spot, type Place, type Pose } from '../../models/people';
 import { cypress } from '../../models/plants';
 import { sword } from '../../models/regalia';
+import { arc, carve, disc, minus, put, STONE as ROCK, stroke, union } from '../../models/places';
 import { butterflyThrone } from '../../models/thrones';
 
 const LOOP = 14, DRAWINGS = 112, H = 341, BIG = 2.45, STONE = 2.3, RAD = Math.PI / 180;
@@ -34,6 +35,16 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Values between rows [v, ...numbers]. */
 const rows = (T: readonly (readonly number[])[], v: number): number[] => { let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const [A, B] = [T[i], T[i + 1]], q = clamp((v - A[0]) / (B[0] - A[0])); return A.slice(1).map((a, n) => lerp(a, B[n + 1], q)); };
 const zig = (i: number) => (i & 1 ? 1 : -1);
+
+// ---- what is carved on the flank of her throne, in the throne's own units: a child's head with wings, two butterflies over two crescents, one below
+const both = <T>(f: (s: 1 | -1) => T[]): T[] => [...f(-1), ...f(1)];
+const WINGS = union(...both((s) => [0, 1, 2, 3].map((i) => put(poly([[0, -1.3], [9, -1.5], [11.4, 0.6], [8, 1.5], [0, 1.3]]), s * 5, -3 + i * 2.7, 1 + i * 0.13, s * (-6 + i * 17), s))));
+/** Round cheeks, a small chin, everything low in the face: a child of five or so. */
+const FACE = union(disc(0, 0.6, 5, 5.2), ...both((s) => [disc(s * 2.5, -1.9, 2.9, 2.7)]), disc(0, -3.6, 2.3, 1.9)), LOCKS: readonly P2[] = [[-5.4, -0.6], [-5.9, 2.2], [-5, 4.9], [-2.9, 6.6], [-0.2, 7.3], [2.6, 6.8], [4.8, 5.1], [5.9, 2.4], [5.4, -0.5], [-2.7, 4.5], [0.4, 4.9], [3, 4.3]];
+const CURLS = union(...LOCKS.map(([x, y]) => disc(x, y, 1.75)));
+const FEATURES = union(...both((s) => [stroke([[s * 1, 0.5], [s * 2, 0.9], [s * 3.3, 0.5]], 0.45), stroke([[s * 0.9, -1.1], [s * 1.7, -0.6], [s * 2.7, -0.6], [s * 3.3, -1.1]], 0.5), disc(s * 2.1, -1.1, 0.55)]), stroke([[0.35, -1.5], [0.55, -2.5], [-0.3, -2.7]], 0.4), stroke([[-1.1, -3.9], [-0.4, -3.6], [0, -3.8], [0.4, -3.6], [1.1, -3.9]], 0.5), stroke([[-0.4, -4.6], [0.4, -4.6]], 0.35));
+const RINGLETS = union(...LOCKS.map(([x, y], i) => stroke(arc(x, y, 0.85, 0.85, i * 70, i * 70 + 250, 6), 0.4)), (x, y) => Math.abs(CURLS(x, y) - 0.15) - 0.2);
+const MOTH = union(disc(-3.9, 2.4, 3.3, 3), disc(3.9, 2.4, 3.3, 3), disc(-2.5, -2.4, 2.3), disc(2.5, -2.4, 2.3), disc(0, 0, 0.8, 4.2)), EYES = union(...both((s) => [stroke(arc(s * 4.2, 2, 1.3, 1.3, 160, 20, 5), 0.7), disc(s * 2.6, -2.6, 0.6), stroke([[s * 0.8, 3.4], [s * 0.8, -4]], 0.45)])), MOON = minus(disc(0, 0, 6.4), disc(3, 0.6, 5.2));
 
 const BLUE = 0x5fa6d0, FLEECE = 0xe9e3e8, DRESS = 0xd9cfd9, FOLD = 0x85758c, HAIR = 0x45222a, ORANGE = 0xdf8a3c, RED = 0xc5392f, SKINS = 0xe8ac7c;
 /** Her cloak is a sky of small clouds. */
@@ -89,7 +100,16 @@ export default defineScene({
     });
     ([[0, 640, 40, -900, 2.6], [5, -620, 30, -900, 2.8], [3, 380, -40, -760, 2.4], [6, -420, -40, -720, 2.2], [1, -200, -60, -860, 3], [2, 900, 20, -700, 2.6], [5, -1000, 40, -640, 2.6]] as const).forEach(([n, x, y, z, s], i) => { k.copy(`far${i}`, `cl${n}`, { at: [x, y, z], scale: s, group: `far${i}` }); });
 
-    butterflyThrone(k, 'throne', { at: THRONE, rot: [0, 90, 0], scale: STONE, near: -1, w: 46 });
+    // The library's throne with this flank left plain (`near`: the other one is the carved one), and Smith's own pictures cut into it.
+    butterflyThrone(k, 'throne', { at: THRONE, rot: [0, 90, 0], scale: STONE, near: 1, w: 46 });
+    k.clay('throne.carving', { parent: 'throne.floor', res: 2.6, soft: 0.5 }, (c) => c.at([0, 0, 0], [0, -90, 0], () => {
+      const S = ROCK.grey, bowl = poly([[-19.4, 49.4], [21, 49.4], [18.2, 47.6], [16.2, 42], [11, 36], [8, 34.6], [-8, 34.6], [-11, 35.6], [-15.8, 43], [-16.8, 48]]), face = put(FACE, 0.8, 41), curls = put(CURLS, 0.8, 41);
+      carve(c, (x, y) => Math.max(minus(put(WINGS, 0.8, 41.6, 0.9), (a, b) => Math.min(face(a, b), curls(a, b)) - 0.8)(x, y), bowl(x, y)), [-20, 34, 21, 50], 20.8, 22.8, S);
+      carve(c, face, [-6, 34.6, 8, 48], 20.8, 23.2, S, put(FEATURES, 0.8, 41));
+      carve(c, (x, y) => Math.max(curls(x, y), y - 49.4), [-8, 36, 10, 49.4], 20.8, 23.8, S, put(RINGLETS, 0.8, 41));
+      const small = both((s) => [[s * 5.1, 26.4] as const]);
+      carve(c, union(...small.map(([x, y]) => put(MOTH, x, y, 0.62)), put(MOON, -5.3, 17.7, 0.76, 0, -1), put(MOON, 5.3, 17.7, 0.76), put(MOTH, 0, 7.4, 0.92)), [-14, 2.4, 14, 30], 20.8, 22.8, S, union(...small.map(([x, y]) => put(EYES, x, y, 0.62)), put(EYES, 0, 7.4, 0.92)));
+    }));
 
     person(k, 'q', POSE, { ...PLACE, skin: SKINS, face: { mood: 'stern', brow: 0x4a2028, lips: 0xa8443a }, hair: { style: 'none', color: HAIR },
       top: { color: DRESS, sleeves: 'tight', neck: 'round', paint: gather }, legs: { color: DRESS, shoe: 'none' }, hands: { R: 'fist', L: 'palm' }, apart: ['R'] });
@@ -110,7 +130,8 @@ export default defineScene({
     // Her cloak, open over the sword arm; its orange border runs from the clasp round the shoulder.
     k.clay('cloak', { parent: 'q.body', group: 'cloak', res: 1.7, turn: 0.2, wave: { from: [0, 28, 0], along: [0, -26, 0], amp: [0.3, 0, 0.5], cycles: 3, waves: 0.5 } }, (c) => c.sheet(facet((u, v) => {
       const [rx, rz, y, g] = rows([[0, 5.6, 5.8, 35.4, 24], [0.12, 8.4, 7.6, 33.6, 36], [0.3, 16.6, 9.6, 29.4, 62], [0.55, 18.6, 11.4, 21, 84], [1, 20, 13, 1, 98]], v), i = Math.round(u * 14), a = (g + (i / 14) * (360 - 2 * g)) * RAD, f = 1 + zig(i) * 0.045 * clamp((v - 0.2) * 2);
-      return [-Math.sin(a) * rx * f, y, Math.cos(a) * rz * f - 0.6];
+      // Behind her it lies against the chair back, and never goes through it.
+      return [-Math.sin(a) * rx * f, y, Math.max(-11.2, Math.cos(a) * rz * f - 0.6)];
     }, 14, 8), 1.2, (u, v, side) => (side < 0 ? 0xb8aebf : u < 0.085 || u > 0.93 || v < 0.05 ? (((v * 44) % 1.6) < 0.45 ? 0xb8622e : ORANGE) : sky(u * 78 + 3, v * 36))));
     // Over the raised arm it lies like a shawl, and falls away behind the hilt.
     k.clay('shawl', { parent: 'q.body', group: 'cloak', res: 1.7, turn: 0.2 }, (c) => c.sheet(facet((u, v) => {
@@ -169,6 +190,8 @@ export default defineScene({
   tick(r, time) {
     const t = held(time, DRAWINGS);
     idle(r, 'q', t, { calm: 0.35, blinks: [0.07, 0.72, 0.93] }); r.show('q.handL.s', false);
+    // The gown hides her shins all round; drawn, they would stick out behind it.
+    r.show('q.shinL.s', false); r.show('q.shinR.s', false);
     // Fingers: rest open; close on the feather; open; beckon twice.
     const [hold, call, nod] = keys(t, [[0, 0, 0, 0], [0.49, 0, 0, 0], [0.525, 1, 0, 1], [0.64, 1, 0, 1], [0.68, 0, 0, 0.4], [0.74, 0, 0, 0], [0.775, 0, 1, 0], [0.8, 0, 0.1, 0], [0.835, 0, 1, 0], [0.87, 0, 0, 0]]);
     for (let i = 0; i < 4; i++) { const c = 34 * hold + 58 * keys(t - 0.004 * (3 - i), [[0, 0], [0.74, 0], [0.775, 1], [0.8, 0.12], [0.835, 1], [0.87, 0]])[0]; r.turn(`f${i}`, 0, 0, -c * 0.8 - 3); r.turn(`g${i}`, 0, 0, -c * 1.1 - 8); }

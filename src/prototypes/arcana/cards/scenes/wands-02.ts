@@ -112,7 +112,7 @@ export default defineScene({
     for (const v of [0, 1]) roundTree(k, `tree${v}`, { h: 62, w: v ? 58 : 48, far: true, seed: 3 + v * 4, wind: 0, greens: v ? [0x8fae44, 0x6c9440, 0x4d7a40, 0x2f5340] : [0x7da044, 0x5a8640, 0x3f6d3e, 0x2a4c3c], group: 'woods', shadow: false });
     const crowns = [0, 1].map((v) => k.data.nodes.filter((n) => n.name.startsWith(`tree${v}.`)).map((n) => n.name.slice(6)));
     WOODS.forEach(([x, z, s], i) => { const n = `t${i}`; k.pivot(n, { at: [x, country(x, z) - 19 * s, z], rot: [0, (i % 5) * 9 - 18, 0], scale: s, group: 'woods' }); for (const p of crowns[i & 1]) k.copy(`${n}.${p}`, `tree${i & 1}.${p}`, { parent: n, group: 'woods', at: k.data.nodes.find((q) => q.name === `tree${i & 1}.${p}`)!.at }); });
-    k.clay('house', { at: [54 * 2.35, country(54 * 2.35, -1020) - 3, -1020], rot: [0, 24, 0], res: 0.8, soft: 0.5, shadow: false }, (c) => house(c, 0, 0, 34, 26, 20, 20, { S: STONE.white, color: 0xd2452e, chimney: 0.5, win: [[-0.4, 0.5], [0.4, 0.5]] }));
+    k.clay('house', { at: [167, country(167, -1085) - 3, -1085], rot: [0, 24, 0], res: 0.8, soft: 0.5, shadow: false }, (c) => house(c, 0, 0, 34, 26, 20, 20, { S: STONE.white, color: 0xd2452e, chimney: 0.5, win: [[-0.4, 0.5], [0.4, 0.5]] }));
 
     // The battlements: a broad low wall to lean on, high blocks between, one of them standing forward on the left.
     k.land({ rect: [-520, WALL - 4, 620, 420], cell: 40, texel: 1, height: () => FLOOR, color: (x, z) => { const a = z + 0.05 * x, j = Math.floor(a / 62), b = Math.abs(a - Math.round(a / 62) * 62), u = x + j * 47, v = Math.abs(u - Math.round(u / 96) * 96); return b < 1 || (v < 1 && hash(j, Math.round(u / 96)) > 0.25) ? 0xa796a0 : hash(j, Math.floor(u / 96 + 0.5)) > 0.7 ? 0xd3c5c2 : 0xdbcecb; } });

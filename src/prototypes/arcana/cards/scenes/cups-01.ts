@@ -35,7 +35,7 @@ const LEAN = 10, TALL = 106, PALM = onCard(1, 156, 0, H, TILT), RIM = 1;
 /** A point of the cup, `u` up its height, in the world: the hand holds it out to us, leaning. */
 const inCup = (x: number, u: number, z: number): V3 => { const c = Math.cos(LEAN / 57.2958), s = Math.sin(LEAN / 57.2958), y = TALL * u; return [PALM[0] + x, PALM[1] + y * c - z * s, PALM[2] + y * s + z * c]; };
 /** Five streams: where each leaves the water in the cup, how high it leaps, where it meets the pond (on the card). */
-const STREAMS = [[-20, 12, 293, -36, 14], [-15, 20, 283, -25.5, 9], [10, -16, 292, 14, 33], [19, -12, 292, 29, 32], [23, 12, 280, 40, 11.5]] as const;
+const STREAMS = [[-20, 12, 293, -36, 14], [-15, 20, 283, -25.5, 9], [10, -16, 292, 14, 36.5], [19, -12, 292, 29, 35.5], [23, 12, 280, 40, 11.5]] as const;
 const FEET = STREAMS.map(([, , , x, y]) => afloat(x, y));
 
 /** Smith's drops, in pixels of the scan: they well over the rim and fall in slow arcs. */

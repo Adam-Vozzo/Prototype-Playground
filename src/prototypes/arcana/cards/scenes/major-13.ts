@@ -111,7 +111,7 @@ export default defineScene({
     });
 
     // The rider.
-    horse(k, 'h', { ...RIDE, gait: 'walk', harness: 'plain', neck: 'arch', tack: { strap: BLACK, bridle: BLACK, saddle: 0xc8606e, rim: 0x3a2f40, heart: 0, low: 66, breast: true, rein: bones } });
+    horse(k, 'h', { ...RIDE, gait: 'walk', harness: 'plain', neck: 'arch', forelock: 'down', lips: 'closed', tack: { strap: BLACK, bridle: BLACK, saddle: 0xc8606e, rim: 0x3a2f40, heart: 0, low: 66, breast: true, rein: bones } });
     knight(k, 'd', SITS, { parent: 'h.seat', at: [0, 5, 0], rot: [0, 90, 0], scale: S, seated: true, group: 'd', steel: STEEL, cloth: BLACK, charge: BLACK, plume: 0xa82a36, skin: BONE, glove: BONE, sleeve: STEEL, plumeLen: 32, plumeRot: [-26, 0, 0], without: ['sword', 'cape'], face: skull, beats: 2 });
     k.pivot('mast', level('d', SITS, SEAT, 'handL', [0, -4.6, 0], [0, -90, 0]));
     flag(k, 'banner', { parent: 'mast', kind: 'death', at: [0, 49, 0], rot: [0, 0, 0], scale: 1 / (RIDE.scale * S), staff: [6, 24], beats: 2, wind: 0.9, group: 'banner' });

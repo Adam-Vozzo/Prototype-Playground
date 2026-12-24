@@ -41,7 +41,7 @@ const him = (up: number, to: number, b: number): Pose => {
 const her = (up: number, to: number, b: number): Pose => {
   let p: Pose = { body: [-2 - 3 * up - b, 0, 4], head: [-8 - 8 * up + 8 * to, -6 + 52 * to, 10 - 6 * to], legL: [0, 0, 3], legR: [0, 0, -3] };
   p = reach(p, WIFE, 'handR', at(30, 118 + 34 * up, -8 + 4 * up), { bend: [0.2, -1, 0.3] });
-  return reach(p, WIFE, 'handL', at(-46, 118, -9), { bend: [-0.4, -0.6, -1] });
+  return reach(p, WIFE, 'handL', at(-34, 116, -9), { bend: [-0.4, -0.6, -1] });
 };
 const HIM = him(1, 0, 0), HER = her(1, 0, 0);
 
@@ -73,7 +73,7 @@ export default defineScene({
     k.world({ eye: [0, 110, 600], at: [0, 184, 0], fit: [250, 376], yaw: 40, pitch: [-14, 30] });
 
     // The stage: bare tan boards of earth, a dark line along its edge.
-    k.land({ rect: [-800, EDGE - 4, 800, 420], cell: 9, height: (x, z) => (z < EDGE ? LIP - 14 : stage(x, z)), color: (x, z) => {
+    k.land({ rect: [-800, EDGE - 4, 800, 640], cell: 9, height: (x, z) => (z < EDGE ? LIP - 14 : stage(x, z)), color: (x, z) => {
       if (z < EDGE + 2.4) return 0x54404a;
       const cx = Math.floor(x / 46), cz = Math.floor(z / 17), u = x - cx * 46 - 24 * hash(cx, cz), v = z - cz * 17 - 10 * hash(cz, cx);
       return hash(cx, cz, 4) > 0.55 && u > 0 && u < 6 + 14 * hash(cx, cz, 5) && v > 0 && v < 1.4 ? 0xb99258 : noise(x / 110 + 7, z / 34) > 0.62 ? 0xddb97c : 0xd4ad6c;
@@ -115,6 +115,7 @@ export default defineScene({
     const ring = at(61, 39, 4); k.pivot('ring', { at: ring, rot: [0, 9, 0] });
     person(k, 'b', BOYS, { ...BOY, parent: 'ring', skin: SKIN.fair, face: { mood: 'glad' }, hair: { style: 'short', color: 0x3a262a }, top: { color: RED, sleeves: 'tight', neck: 'round', belt: 0x8c2f34 }, skirt: { color: RED, len: 26, flare: 1.7 }, legs: { color: 0xf2e2b8, shoe: 'boot', shoeColor: 0xc98a4a }, hands: { L: 'fist', R: 'fist' } });
     person(k, 'g', GIRLS, { ...GIRL, parent: 'ring', skin: SKIN.fair, face: { mood: 'glad' }, hair: { style: 'bob', color: 0x4a2e2c }, top: { color: BLUE, sleeves: 'tight', neck: 'round', belt: 0x4b86b4 }, skirt: { color: BLUE, len: 36, flare: 1.7 }, legs: { color: 0x5a3a40, shoe: 'boot', shoeColor: 0x4a2f38 }, hands: { L: 'fist', R: 'fist' } });
+    k.clay('g.under', { parent: 'g.hips', group: 'g', res: 1.6 }, (c) => c.plate([[-10, 11.4, 10, 0, 2.4], [-4, 11.4, 9.8, 0, 2], [0, 11, 8.6, 0, 1.4], [3.4, 9, 6.4, 0, 0.6]], BLUE, { n: 10 })); // keeps her knees behind the skirt
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), b = 0.8 * wave(t, 3);

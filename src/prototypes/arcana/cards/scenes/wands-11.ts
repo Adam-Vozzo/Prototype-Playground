@@ -156,6 +156,8 @@ export default defineScene({
         for (let j = 0; j < 6; j++) p.push([x + s * (j & 1 ? 0.8 : -0.1), y0 - (l * j) / 5, z + (j & 1 ? 1 : -0.9) - (j === 5 ? 1.2 : 0)]);
         c.tube(p, [1, 1.5, 1.6, 1.7, 1.5, 0.5], i & 1 ? 0xf4c468 : 0xd9943a);
       }
+      // One more down the middle of the back.
+      c.tube([0, 1, 2, 3, 4, 5].map((j): V3 => [j & 1 ? 0.9 : -0.9, 11.6 - 2 * j, -10.2 + (j & 1 ? 0.5 : 0) + (j === 5 ? 1.2 : 0)]), [1, 1.5, 1.7, 1.7, 1.4, 0.5], 0xd9943a);
     });
 
     // ---- the cloak, cut to the picture: every point is a place on the card. Its origin is the near shoulder.
@@ -174,7 +176,7 @@ export default defineScene({
     k.clay('cowl', { parent: 'cloak', res: 1.8, turn: 0.2, wave: { from: [0, 4, 0], along: [6, -16, 0], amp: [0.3, 0.5, 0.8], cycles: 5, waves: 0.5 } }, (c) => c.sheet(facet((u, v) => {
       const w = u * 7, a = curve(OVER, w), b = curve(UNDER, w), j = Math.round(v * 8), z = (j & 1 ? 3.6 : -0.6) * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)));
       return q(a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v - (j & 1 ? 1.6 : 0), a[2] + (b[2] - a[2]) * v ** 0.7 + z);
-    }, 16, 8), 1.2, (u, v, side) => { const f = (v * 4) % 1; return side > 0 ? RED : f > 0.86 || f < 0.05 ? LINE : f > 0.5 ? 0xa38f48 : hash(Math.floor(v * 4), Math.floor(u * 5)) > 0.75 ? 0xcab565 : OLIVE; }));
+    }, 16, 8), 1.2, (u, v, side) => { const f = (v * 4) % 1; return side > 0 && u < 0.8 ? RED : f > 0.86 || f < 0.05 ? LINE : f > 0.5 ? 0xa38f48 : hash(Math.floor(v * 4), Math.floor(u * 5)) > 0.75 ? 0xcab565 : OLIVE; }));
     // What hangs from that arm shows its lining.
     const EDGE: V3[] = [[46, 250, -2], [45, 228, -5], [42, 188, -10], [38, 152, -14], [32, 124, -18]];
     k.clay('wing', { parent: 'cloak', res: 1.6, turn: 0.25, wave: { from: [16, 0, 0], along: [0, -46, 0], amp: [2.4, 0, 1], cycles: 5, waves: 0.8, phase: 0.2 } }, (c) => c.sheet(facet((u, v) => {

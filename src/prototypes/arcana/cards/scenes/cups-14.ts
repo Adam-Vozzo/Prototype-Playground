@@ -100,6 +100,10 @@ function king(k: Kit): void {
   cloth(k, 'cape', body, [
     [[-30, 224, -70], [-33, 227, -56], [-26, 232, -34], [-16, 238, -30]], [[-48, 208, -74], [-56, 213, -52], [-42, 215, -18], [-20, 214, -4]], [[-60, 184, -78], [-70, 186, -34], [-58, 184, 2], [-42, 186, 6]], [[-74, 152, -76], [-83, 152, -8], [-70, 150, 13], [-52, 149, 15]], [[-68, 118, -80], [-82, 118, -4], [-62, 116, 16], [-31, 121, 19]], [[-68, 64, -80], [-82, 56, -6], [-60, 47, 14], [-31, 50, 20]],
   ], (x, y) => (CAPE(x, y) ? INK : YELLOW), { nu: 16, nv: 11, fold: 3.2, hem: 2, back: OLIVE, res: 1.4, group: 'cape', amp: [0.5, 0, 0.3] });
+  // What lies on the shoulder between the cape and the collar.
+  cloth(k, 'yoke', body, [
+    [[-33, 221, -76], [-36, 223, -57], [-29, 228, -33], [-16, 234, -27]], [[-25, 226, -76], [-25, 229.5, -57], [-20, 233.5, -38], [-13, 235, -30]], [[-12, 228, -76], [-12, 232, -58], [-12, 235, -42], [-10, 235, -32]], [[1, 228, -76], [1, 231, -60], [-1, 233, -46], [-4, 234, -36]],
+  ], () => YELLOW, { nu: 6, nv: 4, fold: 0, back: YELLOW, res: 2, group: 'cape' });
   cloth(k, 'lapel', body, [
     [[-38, 226, -28], [-28, 231, -19], [-16, 238, -20]], [[-30, 211, -4], [-20, 214, 3], [-8, 219, 3]], [[-21, 201, 6], [-12, 203, 9], [-3, 205, 7]], [[-12, 177, 12], [-5, 178, 14], [1, 177, 10]], [[-11, 139, 20], [-5, 143, 22], [-1, 150, 18]],
   ], (x, y) => (y > 216 && ((x + y * 0.5) / 3.2) % 1 > 0.62 && y > 226 + x * 0.1 ? INK : RED), { nu: 6, nv: 9, fold: 0.7, back: 0x8c2630, res: 2, group: 'lapel', turn: 0.1 });
@@ -146,7 +150,8 @@ export default defineScene({
     // ---- the raft of stone
     k.pivot('raft', { at: [11, FLOOR, -20] });
     const D = 2.5; seaThrone(k, 'throne', { parent: 'raft', at: [0, -9 * D, -24], scale: D, w: 66, seat: 38, seatW: 42, d: 28, base: [73, 9, 64], step: 27.6, stone: STONE, under: 0x3a3346, res: 1.7 });
-    for (const [n, x, y, turn, tip] of [['near', 6, 30, 2, 14], ['away', 56, 39, 62, 0]] as const) { const p = lay(x, y); k.clay(`shoe.${n}`, { parent: 'raft', at: [p[0] - 11, 0.4, p[2] + 20], rot: [tip, turn, 0], group: 'shoes', res: 1.5, soft: 0.5 }, (c) => c.profile([[-12, 0], [-12, 12], [-2, 14], [8, 11], [18, 6], [26, 2], [27, 0]], (x2, z) => Math.abs(x2) - 7.8 + Math.max(0, z - 5) * 0.3, (x2, y2, z) => { const w = z - y2 * 0.8, j = Math.floor(w / 3.6), u = x2 / 3.8 + (j & 1 ? 0.5 : 0); return Math.hypot(u - Math.floor(u) - 0.5, w / 3.6 - j - 0.5) < 0.34 ? 0x55602e : 0xc9bd4e; })); }
+    // The near one hangs over the edge, toward the water.
+    for (const [n, x, y, turn, tip, out, up] of [['near', 6, 30, 2, 22, 18, 4.2], ['away', 56, 39, 62, 0, 0, 0.4]] as const) { const p = lay(x, y); k.clay(`shoe.${n}`, { parent: 'raft', at: [p[0] - 11, up, p[2] + 20 + out], rot: [tip, turn, 0], group: 'shoes', res: 1.5, soft: 0.5 }, (c) => c.profile([[-12 - out / 2, 0], [-12 - out / 2, 12], [-2, 14], [8, 11], [18, 6], [26, 2], [27, 0]], (x2, z) => Math.abs(x2) - 7.8 + Math.max(0, z - 5) * 0.3, (x2, y2, z) => { const w = z - y2 * 0.8, j = Math.floor(w / 3.6), u = x2 / 3.8 + (j & 1 ? 0.5 : 0); return Math.hypot(u - Math.floor(u) - 0.5, w / 3.6 - j - 0.5) < 0.34 ? 0x55602e : 0xc9bd4e; })); }
     k.clay('pits', { parent: 'raft', ink: false, shadow: false, res: 0.5 }, (c) => {
       const w = 73 * D * 0.5, mark = (x: number, y: number, z: number, l: number, m: number) => kite(c, [x - 0.7, y - l, z], [x + 0.7, y - l, z], [x - 0.7, y, z + m], [x + 0.7, y, z + m], STONE.line);
       for (let i = 0; i < 34; i++) mark(-w + 3 + (2 * w - 6) * hash(i, 41), -1.6, EDGE + 20.3, 3 + 6 * hash(i, 42), 0);
@@ -157,7 +162,7 @@ export default defineScene({
     for (const q of [0, 1]) k.clay(`foam${q}`, { parent: 'raft', at: [0, -11, 0], group: 'foam', ink: false, shadow: false, res: 0.6 }, (c) => {
       const n = 46, len = [z1 - z0, 2 * hx, z1 - z0], all = len[0] + len[1] + len[2];
       const edge = (s: number, out: number): V3 => (s < len[0] ? [-hx - out, 0, z0 + s] : s < len[0] + len[1] ? [-hx + s - len[0], 0, z1 + out] : [hx + out, 0, z1 - (s - len[0] - len[1])]);
-      for (let i = 0; i < n; i++) { const s = ((i + 0.3 * hash(i, q)) / n) * all, l = 2.4 + 3.4 * hash(i, 3 + q), w = 2 + 5 * hash(i, 7 + q); kite(c, edge(Math.max(0, s - l), 0.4), edge(s, 0.4 - 0.2), edge(s, w), edge(Math.min(all, s + l), 0.8), 0xf4f8f6); }
+      for (let i = 0; i < n; i++) { const s = ((i + 0.3 * hash(i, q)) / n) * all, l = 4 + 7 * hash(i, 3 + q), w = 1.2 + 2.4 * hash(i, 7 + q); kite(c, edge(Math.max(0, s - l), 0.4), edge(s, 0.4 - 0.2), edge(s, w), edge(Math.min(all, s + l), 0.8), 0xf4f8f6); }
     });
     king(k);
     k.particles({ count: 26, colors: [0xf6fafa, 0xc8e2ea], center: [0, LEVEL + 40, 30], box: [420, 70, 240], velocity: [16, 5, 0], sway: 7, size: 1.3, twinkle: true });

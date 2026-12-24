@@ -14,7 +14,7 @@ import { look, person, reach, SKIN, type Place, type Pose } from '../../models/p
 import { leaf, roundTree, SHAPE, spot as grow } from '../../models/plants';
 import { cup } from '../../models/regalia';
 import { bridge, castle } from '../../models/towns';
-import { kite } from '../../models/places';
+import { kite, STONE } from '../../models/places';
 
 const LOOP = 14, DRAWINGS = 112, H = 366, TILT = 8;
 const CLOAK = 0x2e2735, THREAD = 0xc2b4bf, HAIR = 0x2e2734, WINE = 0xae2530, DARK = [0x4d7550, 0x35594a, 0x26443f, 0x182c30] as const;
@@ -26,10 +26,12 @@ const lying = (x: number, y: number, level: number): V3 => { let a = -4000, b = 
 // ---- the land
 const FLOOR = on(0, 17, 0)[1], FIELD = FLOOR - 8, WATER = FIELD - 4, EDGE = lying(0, 58, FLOOR)[2], CREST = lying(0, 112, FIELD)[2];
 /** The river as printed: [x, near bank, far bank]. It comes from under the bridge and leaves on the left. */
-const BANKS = [[62, 95, 107], [36, 93, 104], [-16, 92, 102], [-65, 86, 98], [-104, 73, 88]] as const, BRIDGE = lying(68, 103, WATER);
+const BANKS = [[62, 95, 107], [36, 93, 104], [-16, 92, 102], [-65, 86, 98], [-104, 73, 88]] as const, BRIDGE = lying(68, 103, WATER), LEGS = 14;
 const RIVER = winding([[BRIDGE[0] + 60, -900, 30], [BRIDGE[0] + 8, -620, 26], [BRIDGE[0], BRIDGE[2] + 8, 26], ...BANKS.map(([x, a, b]) => { const p = lying(x, a, WATER), q = lying(x, b, WATER); return [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2, (p[2] - q[2]) * 0.42] as const; }), [-310, -232, 26], [-560, -270, 30], [-950, -300, 34]]);
 const mound = (x: number, z: number) => 36 * smooth(62, 175, x) * smooth(-420, -330, z) * smooth(EDGE - 4, EDGE - 70, z) + 14 * Math.exp(-(((x + 120) / 90) ** 2) - ((z - CREST + 14) / 40) ** 2);
-const field = riverbed((x, z) => FIELD + 3 * (noise(x / 70 + 2, z / 50) - 0.5) + mound(x, z) - 0.34 * Math.max(0, CREST - z), RIVER, WATER, { depth: 5, bank: 9 });
+const meadow = (x: number, z: number) => FIELD + 3 * (noise(x / 70 + 2, z / 50) - 0.5) + mound(x, z) - 0.34 * Math.max(0, CREST - z), bed = riverbed(meadow, RIVER, WATER, { depth: 5, bank: 9 });
+/** Behind the crest the land falls away, and the river's banks with it. */
+const field = (x: number, z: number) => { const t = smooth(CREST, CREST - 40, z); return bed(x, z) * (1 - t) + (t && meadow(x, z) * t); };
 const land = (x: number, z: number) => (z > EDGE ? FLOOR : z > EDGE - 5 ? FLOOR + ((FIELD - FLOOR) * (EDGE - z)) / 5 : field(x, z));
 
 // ---- the mourner
@@ -81,7 +83,12 @@ export default defineScene({
     // Hills only where the picture ends.
     ridge(k, 'far', { at: [0, -420, -1500], w: 5200, h: 780, peaks: 13, seed: 6, kind: 'fells', colors: [0xab98a2, 0x92808f], top: (u) => 0.08 + 0.8 * smooth(330, 1500, Math.abs((u - 0.5) * 5200)) });
 
-    bridge(k, 'bridge', { at: [BRIDGE[0], WATER - 1, BRIDGE[2]], w: 104, h: 41, d: 26, shade: 0.7 });
+    // Its arches stand on straight legs, high enough to be seen over the cups.
+    bridge(k, 'bridge', { at: [BRIDGE[0], WATER - 1 + LEGS, BRIDGE[2]], w: 104, h: 42 - LEGS, d: 26, shade: 0.7 });
+    k.clay('bridge.legs', { parent: 'bridge', group: 'bridge', res: 1, shade: 0.7 }, (c) => {
+      const S = STONE.grey; for (const [a, b] of [[-52, -31.2], [-4.2, 4.2], [31.2, 52]] as const) c.slab([a, -LEGS, -13], [b, 0, 13], [3, 1, 1], (x, _y, z) => (z > 12.9 || x < -51.9 || x > 51.9 ? S.base : S.line));
+      for (const x of [-4.3, 0] as const) kite(c, [x, -LEGS, x ? 13 : 20], [x + 4.3, -LEGS, x ? 20 : 13], [x, 0, x ? 13 : 20], [x + 4.3, 0, x ? 20 : 13], S.base);
+    });
     const hill = on(-71, 114, CREST + 6); castle(k, 'ruin', 'cups-05', { at: [hill[0], land(hill[0], hill[2]) - 3, hill[2]], scale: 1, shade: 0.8 });
     ([[-101, 147, 16, 36, 2], [-88, 139, -8, 26, 5], [-54, 137, -6, 22, 3], [-46, 128, 4, 16, 9], [-28, 135, 0, 25, 7], [-140, 138, 8, 34, 4], [-200, 132, 0, 40, 6], [130, 146, 20, 36, 3], [210, 150, 10, 44, 8]] as const).forEach(([X, top, dz, w, seed], i) => { const z = CREST - 2 + dz, p = on(X, top, z), g = land(p[0], z); roundTree(k, `tree${i}`, { at: [p[0], g - 2, z], h: p[1] - g + 2, w: w * 1.5, trunk: 0.12, far: true, seed, greens: DARK, wind: 0.6 }); });
 
@@ -90,6 +97,7 @@ export default defineScene({
     // Pale boots, laced.
     for (const f of ['L', 'R'] as const) k.clay(`boot${f}`, { parent: `m.foot${f}`, group: 'm', res: 2.6, soft: 0.4 }, (c) => {
       c.profile([[-3.2, -4], [-3, 9], [2.4, 9], [2.6, 1.6], [6, -0.6], [9.4, -2.2], [9.8, -4]], (x, z) => Math.abs(x) - 2.5 - Math.max(0, Math.min(3, z)) * 0.1 + Math.max(0, z - 5) * 0.26, 0xe6d6a4);
+      c.plate([[-1, 2.6, 2.9, 0, -0.3], [9, 3.9, 4.3, 0, -0.3]], 0xe6d6a4, { n: 8 });
       c.tint(() => { for (const y of [1.4, 3.6, 5.8]) c.box(0, y, 2.4, 3, 0.55, 2.4, 0, 0x5d4636); c.box(0, -3.8, 3, 9, 0.8, 16, 0, 0x8a6c48); });
     });
     // Black hair with light in it, combed back and tied at the nape; the front has fallen over his brow.
@@ -97,12 +105,12 @@ export default defineScene({
       for (const [p, q] of MOP) c.ball(p[0], p[1], p[2], q, HAIR);
       c.cut(() => c.shape([-4.7, -3, 1, 4.7, 13.6, 12], (x, y, z) => Math.max(Math.hypot(x / 4.7, (y - 5) / 8.6) - 1, (1.2 - z) / 5) * 4.7, HAIR));
       for (const [x, X, Y, Z] of [[-1.6, -4.8, 8.6, 6.8], [-0.4, -2.8, 12.2, 8], [1.8, 1.2, 13, 8.4], [3.4, 5.2, 10, 6.6]] as const) c.tube([[x, 17.4, 2.6], [(x + X) / 2, 15.8, 6.6], [X, Y, Z]], [1.7, 1.9, 0.3], HAIR, 0.75);
-      // The ribbon.
-      c.mirror(() => c.at([1.7, 2.6, -9], [0, 0, 24], () => c.ball(0, 0, 0, [2, 1.2, 1.1], 0xb9acb9)));
-      c.ball(0, 2.6, -9.2, 1.1, 0x8a7d8e);
+      // The knot.
+      c.mirror(() => c.at([1.7, 2.6, -9], [0, 0, 24], () => c.ball(0, 0, 0, [2, 1.2, 1.1], HAIR)));
+      c.ball(0, 2.6, -9.2, 1.1, HAIR);
     });
     k.clay('strands', { parent: 'm.skull', group: 'm.hair', res: 3, turn: -1, shadow: false }, (c) => {
-      // Combed from the brow over the crown to the ribbon.
+      // Combed from the brow over the crown to the knot.
       const O: V3 = [0, 10, -2], point = (over: number, side: number): V3 => {
         const D: V3 = [Math.sin(side), Math.cos(side) * Math.sin(over), Math.cos(side) * Math.cos(over)];
         const far = Math.max(...MOP.map(([p, q]) => { const o = [0, 1, 2].map((i) => (O[i] - p[i]) / q[i]), e = [0, 1, 2].map((i) => D[i] / q[i]), A = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, B = o[0] * e[0] + o[1] * e[1] + o[2] * e[2], w = B * B - A * (o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - 1); return w > 0 ? (Math.sqrt(w) - B) / A : 0; })) + 0.22;
@@ -124,7 +132,7 @@ export default defineScene({
       /** A stroke on the cloth from v0 to v1, w wide, laid over the ridge of a fold. */
       const line = (u: number, v0: number, v1: number, w: number, col: number) => {
         // Bends just where the cloth bends, so the two sway as one.
-        const V = [v0, ...Array.from({ length: 8 }, (_, i) => i / 7).filter((v) => v > v0 + 0.01 && v < v1 - 0.01), v1], n = V.length - 1, at = (x: number, v: number): V3 => { const p = shell(((x % 1) + 1) % 1, v) as V3, a = u * 6.2832; return [p[0] + Math.sin(a) * 0.74, p[1], p[2] + Math.cos(a) * 0.74]; };
+        const V = [v0, ...Array.from({ length: 8 }, (_, i) => i / 7).filter((v) => v > v0 + 0.01 && v < v1 - 0.01), v1], n = V.length - 1, at = (x: number, v: number): V3 => { const p = shell(((x % 1) + 1) % 1, v) as V3, a = u * 6.2832; return [p[0] + Math.sin(a) * 0.86, p[1], p[2] + Math.cos(a) * 0.86]; };
         for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
           const [A, B, C, D] = [i, i + 1].flatMap((j) => { const v = V[j], t = (v - v0) / (v1 - v0), h = w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))) * 0.0055; return [at(u, v), at(u + s * h, v)]; });
           // Light only on its outer face, so no thread shows from behind along the edge of the cloak.

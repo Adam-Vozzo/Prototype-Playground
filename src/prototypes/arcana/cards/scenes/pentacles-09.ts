@@ -63,7 +63,9 @@ const PLEATS = 44, DEPTH = (Y: number) => 0.3 + 3.4 * ((257 - Y) / 232) ** 2 + 0
 /** On the robe: `a` round it (0 = front, + to her left), at height Y of the card, `off` in front of the cloth. */
 const robe = (a: number, Y: number, off = 0): V3 => {
   const L = side(Y, 1), Q = side(Y, 2), i = ((a / (2 * Math.PI)) * PLEATS + PLEATS * 2) % PLEATS, j = Math.floor(i), k = (q: number) => (q % 2 ? 1 : -1) * (0.35 + 0.65 * hash(q % PLEATS, 3)), f = lerp(k(j), k(j + 1), i - j) * DEPTH(Y) * (1 - 0.65 * smooth(0.95, 1.4, a) * smooth(90, 50, Y)) + off, C = Math.cos(a);
-  return at((L + Q) / 2 + Math.sin(a) * ((Q - L) / 2 + f), Y + 1.5 * (1 + Math.sin(a * 6 + 1)) * smooth(36, 25, Y), Math.sign(C) * Math.abs(C) ** BLUFF(Y) * (side(Y, 3) + f));
+  const wavy = 1.5 * (1 + Math.sin(a * 6 + 1)), [x, y, z] = at((L + Q) / 2 + Math.sin(a) * ((Q - L) / 2 + f), Y + wavy * smooth(36, 25, Y), Math.sign(C) * Math.abs(C) ** BLUFF(Y) * (side(Y, 3) + f));
+  // The path rises behind her: on her right the hem goes up with it, or the earth would bite a corner out of it.
+  return Y > 36 || a > -0.6 ? [x, y, z] : [x, lerp(y, Math.max(y, path(x, z) + 1.4 + wavy), smooth(36, 25, Y) * smooth(-0.6, -1, a) * smooth(-3.1, -2.6, a)), z];
 };
 /** Just over the tops of the folds, at a spot of the card. */
 const front = (X: number, Y: number): V3 => { const L = side(Y, 1), Q = side(Y, 2), S = Math.max(-0.97, Math.min(0.97, (X - (L + Q) / 2) / ((Q - L) / 2))); return at(X, Y, Math.sqrt(1 - S * S) ** BLUFF(Y) * (side(Y, 3) + DEPTH(Y) + 1)); };
@@ -81,7 +83,7 @@ const SPRIGS = [[8, 224, 0], [-13.5, 209, 0], [-23.5, 190, 0], [2.5, 190, 0], [-
 /** The cloth in broad bands, round the front from her right to her left. */
 const BANDS = [[-1.75, STRAW], [-1.12, LILAC], [-0.84, CREAM], [-0.62, STRAW], [-0.44, CREAM], [0.02, STRAW], [0.2, LILAC], [0.36, CREAM], [0.72, STRAW], [0.96, CREAM], [1.3, STRAW], [1.75, CREAM]] as const;
 /** Long strokes of the pen down the folds: where round it, from and to which height, and how it wanders. */
-const STROKES = [[-0.95, 196, 60, -0.05], [-0.78, 150, 30, 0.06], [-0.3, 128, 74, 0.05], [0.0, 172, 64, 0.03], [0.24, 78, 30, -0.05], [0.5, 206, 116, 0.04], [0.52, 98, 44, 0.04], [0.78, 100, 27, 0.05], [1.02, 226, 150, -0.04], [1.08, 66, 26, 0.04], [1.32, 58, 27, 0]] as const;
+const STROKES = [[-0.95, 196, 60, -0.05], [-0.78, 150, 42, 0.06], [-0.3, 128, 74, 0.05], [0.0, 172, 64, 0.03], [0.24, 78, 30, -0.05], [0.5, 206, 116, 0.04], [0.52, 98, 44, 0.04], [0.78, 100, 27, 0.05], [1.02, 226, 150, -0.04], [1.08, 66, 26, 0.04], [1.32, 58, 27, 0]] as const;
 
 // ---- the lady
 const SIZE = 2.38, FEET = at(-4, 25, 0), GLOVE = at(50, 256, 24), STROKE = 4;
@@ -134,6 +136,9 @@ export default defineScene({
 
     k.land({ rect: [-900, -340, 900, 340], cell: 10, texel: 1, height: path, color: (x, z) => { const n = noise(x / 90 + 5, z / 16); return n > 0.68 ? 0xe2c470 : n > 0.3 ? 0xd4b25e : 0xc39c50; } });
     for (const [i, [z, dy, col]] of ([[-700, 0, 0x9a5450], [-560, -9, 0x7c3f44]] as const).entries()) k.land({ rect: [-1700, z - 60, 1700, z + 130], cell: 14, texel: 1.8, shade: 0.8, height: (x, q) => at(0, line(RIDGE, (x * 760) / (760 - z) + i * 34) + dy + 3 * noise(x / 40, i), z)[1] - Math.max(0, z - q) * 0.9 - 30 * smooth(0, 130, q - z), color: (x, q) => (noise(x / 70, q / 40) > 0.58 ? mix(col, 0xd88a5c, 0.25) : col) });
+    // The foot of the hills behind the hedge: the trees stand on it. Seen only from above.
+    const low = at(0, 150, -60)[1], mid = at(0, 213, -230)[1], far = (x: number) => at(0, line(RIDGE, (x * 760) / 1320 + 34) - 9, -560)[1] - 23;
+    k.land({ rect: [-1500, -470, 1500, -60], cell: 26, texel: 1.8, shade: 0.8, height: (x, z) => (z > -230 ? lerp(low, mid, smooth(-60, -215, z)) : lerp(mid, far(x), clamp((-230 - z) / 200))) + 3 * (noise(x / 60, z / 50) - 0.5) * clamp((z + 430) / 60), color: (x, z) => (noise(x / 70, z / 40) > 0.58 ? mix(0x7c3f44, 0xd88a5c, 0.25) : 0x7c3f44) });
     // The castle on the hill at the right.
     k.clay('castle', { at: at(98, 232, -540), res: 0.6, ink: 'soft' }, (c) => {
       for (const [x, z, r, h, top] of [[-9, 6, 6.5, 30, 15], [9, -2, 9, 40, 20], [24, 4, 6, 27, 14]] as const) c.at([x, 0, z], [0, 20, 0], () => { c.plate([[-10, r, r], [h, r * 0.92, r * 0.92]], 0xe6cf96, { n: 8 }); c.plate([[h - 1, r * 1.2, r * 1.2], [h + top, 0.4, 0.4]], 0xc43a34, { n: 8 }); c.tint(() => c.box(0, h * 0.62, r, 2.4, 5, 5, 0, 0x5a3a3c)); });

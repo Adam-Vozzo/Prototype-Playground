@@ -18,6 +18,8 @@ const CLOUD: readonly Billow[] = ([
   [130, 500, 56, -8, 1.1, -110], [62, 512, 28, 0, 0.8, -60], [186, 560, 26, -20, null], [72, 592, 58, -14, 0, 60], [145, 635, 63, 4, 1.7, 40], [207, 700, 30, -16, 0, -40], [125, 712, 38, 12, 0.9, 150], [180, 744, 46, 8, 1, -80],
   [230, 790, 23, 2, 1.2, -60], [56, 730, 44, 0, null], [112, 826, 58, 27, 1.25, -70], [68, 884, 46, 23, 0, 200], [205, 905, 64, -14, 0, 250], [100, 946, 38, 9, 1.1, 60], [218, 948, 32, -20, 0, -60],
   [0, 560, 62, -6, 1.1, -60], [-20, 668, 72, 8, 1.2, 150], [14, 780, 66, 16, 0, 200], [-30, 860, 74, 20, 1, -80], [10, 942, 48, 4, null], [-90, 620, 58, -12, 0, 100], [-110, 740, 76, 0, 0.9, -40], [-100, 880, 60, 8, null], [-170, 800, 56, -10, 1.1, 60], [-60, 930, 40, -8, null],
+  // Far behind the others: from the side you see that the forearm goes into the cloud.
+  [4, 830, 92, -60, null], [112, 846, 84, -62, null],
 ] as const).map(([x, y, r, z, turns, from = 0]) => [...px(x, y), r * PX, z, turns, from]);
 const YODS = [[300, 545, 42, 12], [250, 621, 38, 4], [303, 608, 46, 8], [480, 553, 41, 10], [463, 623, 47, 6], [540, 625, 37, 12]] as const;
 
@@ -55,6 +57,8 @@ export default defineScene({
     // ---- the hand and the sword
     k.pivot('arm', { at: [0, 95, 0] });
     cloudHand(k, 'hand', { parent: 'arm', group: 'hand', pose: 'grip', from: 'left', thumb: 'over', shadow: false });
+    // Its forearm, on into the cloud: the wrist must not end when you look at it from the side.
+    k.clay('hand.fore', { parent: 'hand.skin', shade: 0.62, shadow: false, res: 1.6, soft: 2 }, (c) => c.plate([[-84, 14.5, 11.5, 0, -1], [-52, 17.4, 13.4, 0, -1], [-44, 15.4, 11.4, 0, -1]], 0xf6f0e6, { n: 16 }));
     sword(k, 'sword', { parent: 'arm', kind: 'ace', size: 2.65, shadow: false });
     // What runs up the steel, and the star at the point.
     k.clay('gleam', { parent: 'arm', group: 'sword', ink: false, shadow: false, res: 1.6 }, (c) => c.glow(5, () => { for (const [h, d] of [[13, 0], [3, 18]]) for (const s of [1, -1]) { const p = (x: number, y: number): V3 => [x * s, y + d + x * s * 0.7, 2.5 - x * 0.27]; face4(c, p(0, 0), p(7, 0), p(0, h), p(7, h), 0xffffff); } }));

@@ -46,6 +46,12 @@ function cover(k: Kit, n: string, V: readonly Heap[], size: number, col: Greens,
     const g = (a: number, b: number) => { const [q, w] = front(V, X + a, Y + b); return w ? q : z - 9; }, nx = (g(-3, 0) - g(3, 0)) / 6, ny = (g(0, -3) - g(0, 3)) / 6, l = Math.hypot(nx, ny, 1), rim = 1 - smooth(0.3, 0.75, e), side = Math.hypot(nx, ny) || 1;
     all.push([at(X, Y, z), [(nx / side) * rim * 1.3 + 0.9 * (hash(i, j, seed + 1) - 0.5), (ny / side) * rim * 1.2 - 1 + rim * 0.4, 0], [nx / l, ny / l, 1 / l + 0.25], size * (0.86 + 0.34 * hash(i, j, seed + 2)), hash(i, j, seed + 3) * 0.8 + 0.25 * (Y / 250) - 0.3 * (nx / l)]);
   }
+  // Round its right-hand end as well, where he stands: from the side the heap must not show its bare heart.
+  if (n === 'vine') for (let j = 0; j < 13; j++) for (const [q, f] of [0.1, 0.6, 1.1].entries()) {
+    const Y = 12 + j * 17 + 6 * (hash(j, q, 5) - 0.5), a = f + 0.2 * (j % 2), C = Math.cos(a), S = -Math.sin(a); let X = -1e3, Z = 0;
+    for (const [x, y, z, r, d] of V) { const w = 1 - ((Y - y) / r) ** 2; if (w > 0 && x + r * Math.sqrt(w) * C > X) { X = x + r * Math.sqrt(w) * C; Z = z + d * Math.sqrt(w) * S; } }
+    if (X > -200) all.push([at(X - 3 * C, Y, Z), [0, -1, 0.5 * (hash(j, q, 6) - 0.5)], [C, 0.25, S], size * (0.86 + 0.34 * hash(j, q, 7)), 0.7 * hash(j, q, 8)]);
+  }
   for (const half of [0, 1]) k.clay(`${n}.leaves${half}`, { group: n, res: 1, turn: -0.35, shade: 0.75, wave: { from: [0, 0, 0], along: [90, 60, 0], amp: [1, 1.3, 1.6], cycles: 3, waves: 0.8, phase: half * 0.4 } }, (c) => all.forEach(([p, t, m, s, v], i) => { if (i % 2 === half) big(c, p, t, m, s, col[v > 0.66 ? 0 : v > 0.34 ? 1 : 2], i); }));
 }
 /** Half a vine leaf, one long: a deep notch at the stalk, then three round lobes. */
@@ -120,6 +126,10 @@ export default defineScene({
       top: { color: ORANGE, sleeve: BLUE, sleeves: 'tight', neck: 'round', trim: 0xf4efe4 },
       legs: { color: HOSE, shoe: 'cuffed', shoeColor: 0xb5622f, sole: 0xc8783c }, hands: { L: 'open', R: 'open' }, apart: ['L', 'R'], pop: true,
     });
+    // His boots are not a pair: orange on the left foot, brown on the right. The brown one is drawn a hair larger over the other's shape.
+    const boot = { group: 'm', res: 3.2, soft: 0.5 }, BROWN = 0x856439;
+    k.clay('bootR', { ...boot, parent: 'm.shinR' }, (c) => { c.plate([[-29.2, 3.2, 3.6], [-17, 4.25, 4.65, 0, -0.5], [-10, 4.95, 5.35, 0, -0.6]], BROWN, { n: 8 }); c.plate([[-15.2, 5.6, 6, 0, -0.5], [-8.8, 5.2, 5.6, 0, -0.5]], 0x9f7d4a, { n: 8 }); });
+    k.clay('shoeR', { ...boot, parent: 'm.footR' }, (c) => c.profile([[-4.5, -5.5], [-4.3, 2.7], [2.6, 3.2], [7.2, -1.4], [15.3, -4], [15.8, -5.5]], (x, z) => Math.abs(x) - 3.6 + Math.max(0, z - 4) * 0.2, BROWN));
     const cloth = { group: 'm', res: 2, soft: 0.6 }, DARK = 0x9a4f28;
     // The smock: cut wide, the shoulders hunched up to his ears, gathered at the waist, blousing over the cord and ballooning below it.
     k.clay('smock', { ...cloth, parent: 'm.body' }, (c) => {

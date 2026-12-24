@@ -67,7 +67,15 @@ const notes: CardNotes = {
       name: 'The rocks',
       upright: 'Hard facts, just above the water. A boat would want to know about them, and so do you.',
       reversed: 'The snags you left out when you asked for advice. Say those out loud too.',
-      spots: [{ at: [252, 58, -949], r: [65, 39] }, { at: [-157, 60, -607], r: [55, 33] }],
+      spots: [
+        { at: [0, 30, 14], r: [20, 26], on: 'n1' },
+        { at: [0, 18, 14], r: [24, 20], on: 'n2' },
+        { at: [0, 20, 14], r: [18, 18], on: 'n5' },
+        { at: [0, 40, 14], r: [40, 40], on: 'n0' },
+        { at: [4, 26, 14], r: [24, 24], on: 'n6' },
+        { at: [252, 58, -949], r: [65, 39] },
+        { at: [-157, 60, -607], r: [55, 33] },
+      ],
     },
     {
       name: 'The far shore',

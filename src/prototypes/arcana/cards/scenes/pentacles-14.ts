@@ -1,7 +1,7 @@
 /**
- * King of Pentacles. Whatever he touches ripens. He pats his coin once: the grapes printed on his robe swell, ring after ring, down to the hem;
- * the vines on the wall take it up, and every green bunch turns purple. It reaches his foot, and the stone boar under it opens an eye,
- * comes to life, and eats the nearest bunch. The King looks, and puts his foot down. Stone again. Then the ripe fruit falls.
+ * King of Pentacles. Everything he planted is ripe. He pats his coin once, and a faint sheen runs over the grapes printed on his robe, down to the hem.
+ * It reaches his foot, and the stone boar under it opens an eye, comes to life, and eats the nearest bunch. The King looks, and puts his
+ * foot down. Stone again, and the bunch grows back. The grapes keep their own colour throughout; nothing on them lights up.
  * Kept from Smith's card: the black throne with its two bulls' heads and the bulls on the posts, the robe of grapes, leaves and curling
  * blue lines that grows into the garden, the orange band of the cape, red hood, laurel and crown of roses, the coin on his knee,
  * the sceptre with its globe, one leg in armour, the grey wall, his castle with red and green roofs, the yellow sky.
@@ -23,7 +23,7 @@ const LOOP = 12, DRAWINGS = 96, H = 341, LEAN = 5, S = 2.52;
 const at = (x: number, y: number, z: number): V3 => onCard(x, y, z, H, LEAN);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const table = (p: readonly (readonly [number, number])[], x: number) => { let i = 0; while (i < p.length - 2 && x > p[i + 1][0]) i++; const [a, b] = [p[i], p[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
-const ROBE = 0x33254c, SHADE = 0x231937, BLUE = 0x86bccd, LEAF = 0x93c456, DEEP = 0x5f9a50, WINE = 0xa03350, SWELL = 0xe0607c, BAND = 0xeda45e, RED = 0xcf3230, STEEL = 0xd5e6ee, STONE = 0xb7abb3, GOLD = 0xf0cf52;
+const ROBE = 0x33254c, SHADE = 0x231937, BLUE = 0x86bccd, LEAF = 0x93c456, DEEP = 0x5f9a50, WINE = 0xa03350, SHEEN = 0xbf566c, BAND = 0xeda45e, RED = 0xcf3230, STEEL = 0xd5e6ee, STONE = 0xb7abb3, GOLD = 0xf0cf52;
 const STEP = at(0, 52, 10)[1], GROUND = at(0, 4, 100)[1];
 
 // ---- the King
@@ -77,7 +77,11 @@ const vine = (c: Clay, P: Lay, x: number, y: number, s: number, turn: number, co
   const q = (a: number, r: number, off = 3.4) => P(x + Math.sin(a + turn) * r * s, y + Math.cos(a + turn) * r * s, off), O = P(x, y, 3.6);
   for (const [a, r] of [[0, 1], [1.15, 0.9], [-1.15, 0.9], [2.25, 0.72], [-2.25, 0.72]] as const) { kite(c, O, q(a + 0.55, 0.48), q(a - 0.55, 0.48), q(a, r), col); if (Math.abs(a) < 2) kite(c, q(a + 0.09, 0.12, 3.9), q(a - 0.09, 0.12, 3.9), q(a + 0.02, 0.7, 3.9), q(a - 0.02, 0.7, 3.9), vein); }
 };
-const berry = (c: Clay, P: Lay, x: number, y: number, r: number, col: number, off: number): void => { const q = (i: number) => P(x + Math.sin((i / 6) * 6.2832) * r, y + Math.cos((i / 6) * 6.2832) * r, off); kite(c, q(5), q(4), q(0), q(3), col); kite(c, q(0), q(3), q(1), q(2), col); };
+/** One berry of the print; none where the cloth has ended. */
+const berry = (c: Clay, P: Lay, on: (x: number, y: number) => number, x: number, y: number, r: number, col: number, off: number): void => {
+  const e = Array.from({ length: 6 }, (_, i): P2 => [x + Math.sin((i / 6) * 6.2832) * r, y + Math.cos((i / 6) * 6.2832) * r]), z = e.map(([a, b]) => on(a, b)); if (Math.min(...z) < -1e8 || Math.max(...z) - Math.min(...z) > 12) return;
+  const q = (i: number) => P(...e[i], off); kite(c, q(5), q(4), q(0), q(3), col); kite(c, q(0), q(3), q(1), q(2), col);
+};
 const LEAVES: readonly (readonly [0 | 1 | 2 | 3, number, number, number, number])[] = [
   [0, -20, 220, 7, 0.4], [0, -30, 206, 7.4, -0.3], [0, 32, 226, 6, -0.5], [0, 34, 212, 6.2, 0.3], [1, 27, 187, 5.6, 0.5], [1, -2, 181, 7, 3.3], [1, -15, 146, 7, 0.6], [2, -30, 114, 7, 2.8], [2, -17, 110, 6, -0.7], [2, 25, 114, 7, 0.5], [2, 38, 116, 6, -0.4],
   [2, -19, 94, 7, 0.2], [2, 8, 96, 6, 2.7], [2, 27, 82, 5.6, 0.2], [2, 4, 69, 7.6, 2.9], [2, -42, 53, 6.4, 0.3], [2, 22, 47, 7, -0.6], [2, -20, 37, 6.6, 0.1], [2, 10, 30, 7, 2.8], [2, -47, 33, 5.4, 1.4], [3, 62, 114, 5, 2.6], [3, 60, 84, 5, 0.3],
@@ -85,8 +89,8 @@ const LEAVES: readonly (readonly [0 | 1 | 2 | 3, number, number, number, number]
 const BUNCHES: readonly (readonly [0 | 1 | 2 | 3, number, number])[] = [[0, -6, 213], [0, 23, 211], [0, 41, 221], [0, -39, 213], [1, -33, 186], [1, -5, 166], [1, 17, 180], [1, -30, 153], [1, 18, 147], [2, -14, 131], [2, 11, 107], [2, 48, 122], [2, -35, 72], [2, 11, 53], [2, 15, 86], [2, -14, 60], [2, -44, 40], [2, -10, 26], [2, 33, 70], [2, -7, 84], [2, -40, 104], [3, 57, 100], [3, 65, 70]];
 const ZONES = 9, PALM: P2 = [40, 184], zone = (x: number, y: number) => clamp(Math.floor(Math.hypot(x - PALM[0], y - PALM[1]) / 19), 0, ZONES - 1);
 
-// ---- fruit that ripens: place on the card, length, moment
-const FRUIT: readonly (readonly [number, number, number, number, number])[] = [[-91, 176, -84, 17, 0.3], [-79, 201, -86, 15, 0.34], [-100, 206, -86, 15, 0.36], [-99, 84, -24, 17, 0.27], [-90, 62, -10, 16, 0.25], [97, 128, -30, 18, 0.29], [92, 94, -14, 17, 0.26], [101, 62, 6, 17, 0.24], [91, 48, 86, 17, 0.4]];
+// ---- the fruit on the vines: place on the card, length. The last one is the boar's.
+const FRUIT: readonly (readonly [number, number, number, number])[] = [[-91, 176, -84, 17], [-79, 201, -86, 15], [-100, 206, -86, 15], [-99, 84, -24, 17], [-84, 107, -29, 14], [97, 128, -38, 18], [92, 94, -27, 17], [106, 74, -21, 16], [91, 48, 73, 17]];
 const TREAT = FRUIT.length - 1, BOAR = [at(40, 12, 60)[0], GROUND, 60] as V3;
 
 export default defineScene({
@@ -144,7 +148,7 @@ export default defineScene({
       hands: { R: 'fist', L: 'palm' }, legs: { color: ROBE, shoe: 'none' }, apart: ['L'],
     });
     crown(k, 'crown', { parent: 'q.skull', kind: 'kingPentacles', group: 'crown', y: 13, grow: 1.16, lean: 6 });
-    k.clay('hood', { parent: 'q.skull', group: 'hood', res: 2, turn: 0.15 }, (c) => c.sheet(facet((u, v) => { const i = Math.round(u * 14), a = Math.PI + (i / 14 - 0.5) * lerp(4.4, 4.9, v), r = 1 + (i & 1 ? 0.04 : -0.03); return [Math.sin(a) * lerp(6.4, 8.4, Math.min(1, v * 2.2)) * r, 17 - 22 * v, -0.6 + Math.cos(a) * lerp(7, 8.6, Math.min(1, v * 2.2)) * r]; }, 14, 5), 1, (u, _v, side) => (side > 0 ? 0x7c1f2c : u < 0.06 || u > 0.94 ? 0x7c1f2c : RED)));
+    k.clay('hood', { parent: 'q.skull', group: 'hood', res: 2, turn: 0.15 }, (c) => { c.ball(0, 15.2, -0.6, [6.7, 3.6, 7.2], RED); c.sheet(facet((u, v) => { const i = Math.round(u * 14), a = Math.PI + (i / 14 - 0.5) * lerp(4.4, 4.9, v), r = 1 + (i & 1 ? 0.04 : -0.03); return [Math.sin(a) * lerp(6.4, 8.4, Math.min(1, v * 2.2)) * r, 17 - 22 * v, -0.6 + Math.cos(a) * lerp(7, 8.6, Math.min(1, v * 2.2)) * r]; }, 14, 5), 1, (u, _v, side) => (side > 0 ? 0x7c1f2c : u < 0.06 || u > 0.94 ? 0x7c1f2c : RED)); });
     k.clay('scarf', { parent: 'q.body', group: 'hood', res: 1.9, soft: 0.6, turn: 0.15 }, (c) => { for (const [y, rx, rz, w, dy, col] of [[37.4, 7.6, 7.2, 1.9, -2.2, 0xa82730], [34.8, 9.6, 8.8, 2.3, -2.6, RED], [32, 11, 10, 2.4, -3.2, 0xbb2b2e]] as const) c.tube(Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * 6.2832; return [Math.sin(a) * rx + 1, y + dy * Math.cos(a) + 0.5 * Math.sin(a * 3 + y), Math.cos(a) * rz]; }), w, (_x, b, z) => (Math.abs(b - y - 0.9 - dy * (z / rz)) < 0.32 && noise(_x / 5, y) > 0.35 ? 0x6a1522 : col)); });
     k.clay('tail', { ...level('q', POSE, PLACE, 'body', [0, 0, 0]), group: 'hood', res: 1.6, turn: 0.1 }, (c) => { const P = pin({ who: 'q', pose: POSE, place: PLACE, joint: 'body', at }), z = depth(CAPE, 22, 4, 1), q = ([X, Y]: P2, o = 4) => P(X, Y, z(X, Y) + o); kite(c, q([2, 204]), q([14, 204]), q([-7, 214], 5), q([21, 215], 5), 0x9c2430); kite(c, q([-7, 214], 5), q([21, 215], 5), q([-11, 224], 4), q([26, 226], 4), 0x9c2430); kite(c, q([5, 197]), q([10, 197]), q([2, 204]), q([14, 204]), 0x9c2430); for (const [a, b, d, e] of [[-4, 216, 5, 199], [17, 216, 10.4, 199], [4, 214, 7, 201]] as const) kite(c, q([a, b], 6.6), q([a + 1.2, b], 6.6), q([d, e], 4.8), q([d + 1.2, e], 4.8), 0x5c1220); });
     k.clay('lids', { parent: 'q.skull', group: 'q', res: 3.2, soft: 0.3, turn: 0.1 }, (c) => { for (const s of [1, -1]) { c.sheet((u, v) => { const x = lerp(1.1, 4.8, u); return [s * x, lerp(9.5, 8.1 + 1.4 * (u - 0.45) ** 2, v), (x < 2.8 ? 5.95 : lerp(5.95, 3.5, (x - 2.8) / 2)) + 0.25 * v]; }, 0.4, 0xdb976a); c.tube([[s * 1, 8.5, 6.2], [s * 2.2, 8, 6.35], [s * 3.4, 8, 5.8], [s * 5, 8.7, 3.8]], [0.26, 0.4, 0.4, 0.24], 0x2a1c28); } });
@@ -155,12 +159,16 @@ export default defineScene({
     cloth(k, 'gown', body, BODY, (x, y) => { const d = hem(x) - y; for (const X of [-24, -4, 13, 29]) if (d > 0 && Math.abs(x - X) < 2.7 && d < 8.6 - 0.25 * (x - X) ** 2) return BAND; return robe(x, y); }, cut);
     cloth(k, 'lap', hips, LAP, robe, { ...cut, nu: 30, nv: 10, fold: 1.9, res: 1.4, amp: [0.2, 0, 0.3] }); cloth(k, 'flap', hips, FLAP, robe, { ...cut, nu: 8, nv: 6 });
     cloth(k, 'cape', body, CAPE, (x, y) => { const d = y - hem(x); return d < 3.4 ? (d > 2.7 ? 0xb8703a : BAND) : robe(x, y); }, { ...cut, nu: 22, nv: 4, fold: 1 });
-    // What is printed on them: leaves, and the bunches twice, as they are and swollen.
+    // What is printed on them: leaves, the bunches, and on a few berries of each the sheen that passes over them.
     const names = ['cape', 'gown', 'lap', 'flap'] as const, deep = [depth(CAPE, 22, 4, 1), depth(BODY, 26, 5, 1.5), depth(LAP, 30, 10, 1.9), depth(FLAP, 8, 6, 1.5)], pins = [pin(body), pin(body), pin(hips), pin(hips)];
     const lay = names.map((_, n): Lay => { let last = 0; return (x, y, off) => { const z = deep[n](x, y); if (z > -1e8) last = z; return pins[n](x, y, last + off); }; });
     names.forEach((n, j) => {
       k.clay(`${n}.leaves`, { parent: n, group: 'q', res: 2.4, shadow: false, ink: false, turn: -0.1 }, (c) => { for (const [m, x, y, s, a] of LEAVES) if (m === j) vine(c, lay[j], x, y, s, a, hash(x, y) > 0.35 ? LEAF : 0x7db35a, DEEP); });
-      for (let z = 0; z < ZONES; z++) { const of = BUNCHES.filter(([m, x, y]) => m === j && zone(x, y) === z); if (of.length) for (const ripe of [0, 1]) k.clay(`${n}.${ripe}${z}`, { parent: n, group: 'q', res: 2.4, shadow: false, ink: false, turn: -0.1 }, (c) => { for (const [, x, y] of of) for (const [i, w] of [3, 4, 3, 2, 1].entries()) for (let m = 0; m < w; m++) { const X = x + (m - (w - 1) / 2) * 3 + 0.5 * (hash(x, i, m) - 0.5), Y = y + 5.6 - i * 2.8; berry(c, lay[j], X, Y, ripe ? 1.75 : 1.02, ripe ? (m & 1 ? SWELL : 0xc9486a) : WINE, 3.4); if (ripe) berry(c, lay[j], X - 0.5, Y + 0.6, 0.45, 0xffc6cc, 4); } }); }
+      for (let z = 0; z < ZONES; z++) {
+        const of = BUNCHES.filter(([m, x, y]) => m === j && zone(x, y) === z); if (!of.length) continue;
+        k.clay(`${n}.0${z}`, { parent: n, group: 'q', res: 2.4, shadow: false, ink: false, turn: -0.1 }, (c) => { for (const [, x, y] of of) for (const [i, w] of [3, 4, 3, 2, 1].entries()) for (let m = 0; m < w; m++) berry(c, lay[j], deep[j], x + (m - (w - 1) / 2) * 3 + 0.5 * (hash(x, i, m) - 0.5), y + 5.6 - i * 2.8, 1.02, WINE, 3.4); });
+        k.clay(`${n}.1${z}`, { parent: n, group: 'q', res: 2.4, shadow: false, ink: false, turn: -0.1 }, (c) => { for (const [, x, y] of of) for (const [i, w, m] of [[0, 3, 0], [1, 4, 1], [2, 3, 0]]) berry(c, lay[j], deep[j], x + (m - (w - 1) / 2) * 3 + 0.5 * (hash(x, i, m) - 0.5), y + 5.6 - i * 2.8, 1.02, SHEEN, 3.8); });
+      }
     });
 
     // ---- one leg in armour
@@ -174,10 +182,9 @@ export default defineScene({
     k.clay('rod.s', { parent: 'rod', group: 'rod', res: 1.8, soft: 0.4, turn: -0.2 }, (c) => { const L = Math.hypot(...SHAFT) - 8; c.plate([[-20, 1.4, 1.4], [L - 4, 2.1, 2.1], [L - 2, 3.4, 3.4], [L, 3.4, 3.4], [L + 1, 2, 2]], (_x, y) => (y > L - 4 ? 0xc48a34 : 0xe0ae48), { n: 8 }); c.ball(0, L + 9, 0, 9.4, (x, y, z) => { const q = (x + 3) ** 2 + (y - L - 12.6) ** 2 + (z - 7) ** 2; return q < 9 ? 0xfffbe0 : GOLD; }); });
     k.lamp({ at: [COIN[0], COIN[1] + 8, COIN[2] + 36], color: 0xffe08a, radius: 90, power: 0.8 });
 
-    // ---- fruit, once green and once ripe
+    // ---- the fruit, ripe
     FRUIT.forEach(([x, y, z, s], i) => { k.pivot(`g${i}`, { at: at(x, y, z), group: `g${i}` });
-      if (i === 0) { k.clay('g0.raw', { parent: 'g0', group: 'g0', res: 1.1, turn: -0.2 }, (c) => grapes(c, grow([0, 0, 0]), 17, 0xa9c65a)); k.clay('g0.ripe', { parent: 'g0', group: 'g0', res: 1.1, turn: -0.2 }, (c) => grapes(c, grow([0, 0, 0]), 17, 0x7d3568)); }
-      else for (const q of ['raw', 'ripe']) k.copy(`g${i}.${q}`, `g0.${q}`, { parent: `g${i}`, group: `g${i}`, scale: s / 17 }); });
+      if (i === 0) k.clay('g0.ripe', { parent: 'g0', group: 'g0', res: 1.1, turn: -0.2 }, (c) => grapes(c, grow([0, 0, 0]), 17, 0x7d3568)); else k.copy(`g${i}.ripe`, 'g0.ripe', { parent: `g${i}`, group: `g${i}`, scale: s / 17 }); });
 
     // ---- the boar, a gate stone once
     k.pivot('boar', { at: BOAR, rot: [0, -26, 0], scale: 1.12, group: 'boar' }); boar(k);
@@ -189,14 +196,14 @@ export default defineScene({
     const open = t > 0.655 && t < 0.83, now = sit(up, foot, turn, nod, lean);
     idle(r, 'q', t, { calm: 0.6, blinks: [0.72], gaze: open ? 1 : 0 }); strike(r, 'q', POSE, now); r.show('lids', !open);
     r.turn('coin', 0, 0, 2 * bump(t, 0.13, 0.17) - 2 * bump(t, 0.15, 0.2)); r.lamp(0, 0.3 + 0.45 * bump(t, 0.125, 0.25));
-    // The print swells ring after ring, and settles.
-    for (const [j, n] of (['cape', 'gown', 'lap', 'flap'] as const).entries()) for (let z = 0; z < ZONES; z++) if (BUNCHES.some(([m, x, y]) => m === j && zone(x, y) === z)) { const a = 0.14 + 0.03 * z, on = t >= a && t < 0.78 + 0.018 * (ZONES - z); r.show(`${n}.1${z}`, on); r.show(`${n}.0${z}`, !on); }
-    // The vines: green, ripe, fallen, green.
-    FRUIT.forEach(([, , , , a], i) => {
-      const drop = 0.83 + 0.1 * hash(i, 5), f = clamp((t - drop) / 0.05), again = clamp((t - drop - 0.07) / 0.05), ripe = t >= a && t < drop + 0.055 && i !== TREAT || (i === TREAT && t >= a && t < 0.62), raw = t < a || again > 0;
-      const [s] = keys(t, [[0, 0.62], [a - 0.05, 0.62], [a, 0.82], [a + 0.03, 1.16], [a + 0.06, 1], [0.99, 1]]);
-      r.show(`g${i}.raw`, raw); r.show(`g${i}.ripe`, ripe); r.scale(`g${i}`, Math.max(0.02, again > 0 ? 0.62 * again : s * (i === TREAT && t > 0.585 ? 0.62 : 1)));
-      if (i === TREAT && t > 0.585 && t < 0.62) r.move(`g${i}`, -5, -9); if (f > 0 && again === 0) r.move(`g${i}`, 0, -150 * f * f); r.turn(`g${i}`, 0, 0, 4 * wave(t, 2, i * 0.2) + (i === TREAT ? 16 * bump(t, 0.57, 0.6) - 16 * bump(t, 0.605, 0.64) : 0));
+    // The sheen runs over the print, ring after ring, once.
+    for (const [j, n] of (['cape', 'gown', 'lap', 'flap'] as const).entries()) for (let z = 0; z < ZONES; z++) if (BUNCHES.some(([m, x, y]) => m === j && zone(x, y) === z)) { const a = 0.15 + 0.03 * z; r.show(`${n}.1${z}`, t >= a && t < a + 0.055); }
+    // The bunches sway a little. The boar pulls at his, eats it, and it grows back.
+    FRUIT.forEach((_, i) => {
+      const his = i === TREAT, [s] = his ? keys(t, [[0, 1], [0.585, 1], [0.59, 0.62], [0.62, 0.02], [0.84, 0.02], [0.96, 1], [0.99, 1]]) : [1];
+      r.show(`g${i}.ripe`, !his || t < 0.62 || t > 0.845); r.scale(`g${i}`, his && t > 0.59 && t < 0.62 ? 0.62 : s);
+      if (his && t > 0.585 && t < 0.62) r.move(`g${i}`, -5, -9);
+      r.turn(`g${i}`, 0, 0, 5 * wave(t, 2, i * 0.2) + (his ? 16 * bump(t, 0.57, 0.6) - 16 * bump(t, 0.605, 0.64) : 0));
     });
     // The boar wakes.
     const alive = t > 0.465 && t < 0.742, eye = t > 0.43 && t < 0.75, ear = bump(t, 0.445, 0.475) + bump(t, 0.485, 0.51) + bump(t, 0.68, 0.71);
@@ -207,7 +214,7 @@ export default defineScene({
     for (let i = 0; i < 4; i++) r.move(`wisp${i}`, 20 * wave(time, 1, i * 0.23), 0, 0);
     r.camera(5 * wave(time, 1), 2 * wave(time, 1, 0.25) - 10 * bump(t, 0.42, 0.84), -16 * bump(t, 0.42, 0.84));
   },
-  audio: { root: 'C3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.26 }, { type: 'bees', gain: 0.24 }, { type: 'birdsong', gain: 0.22 }, { type: 'breeze', gain: 0.22 }], events: [{ type: 'coin', gain: 0.3, at: 0.135 }, { type: 'sparkle', gain: 0.3, at: [0.2, 0.28, 0.36] }, { type: 'creak', gain: 0.7, at: 0.485 }, { type: 'knock', gain: 0.1, at: [0.59, 0.62] }, { type: 'thud', gain: 0.3, at: 0.745 }, { type: 'knock', gain: 0.2, at: 0.745 }, { type: 'footstep', gain: 0.32, at: [0.891, 0.911, 0.952, 0.978] }] },
+  audio: { root: 'C3', scale: 'major', space: 0.3, layers: [{ type: 'harp', gain: 0.26 }, { type: 'bees', gain: 0.24 }, { type: 'birdsong', gain: 0.22 }, { type: 'breeze', gain: 0.22 }], events: [{ type: 'coin', gain: 0.3, at: 0.135 }, { type: 'sparkle', gain: 0.14, at: 0.2 }, { type: 'creak', gain: 0.7, at: 0.485 }, { type: 'knock', gain: 0.1, at: [0.59, 0.62] }, { type: 'thud', gain: 0.3, at: 0.745 }, { type: 'knock', gain: 0.2, at: 0.745 }] },
 });
 
 /** A boar lying on the flags, its head on the ground: once in stone, and its head once more in bristles. */
