@@ -14,6 +14,11 @@
   Unicode symbols in UI chrome. Emoji are only for content (chat text, `meta.ts` card icons).
 - **Feedback is required** (DESIGN.md §5): every control has hover/pressed/focus/selected/busy states,
   async actions call `setBusy()` from `src/lib/feedback.ts` immediately, and the UI says what it's doing.
+- **Web research uses [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright), not Playwright.**
+  Same API: `const { chromium } = require('patchright')`. Install it in a scratch folder, not in
+  `package.json`. In cloud sessions, launch with `{ executablePath: '/opt/pw-browsers/chromium' }`
+  instead of downloading a browser. Its console events don't work, so testing and screenshotting the
+  prototypes stays on Playwright.
 - Clean up everything in `mount`'s return value or via `signal`; the host mounts/unmounts on navigation.
 - Verify with `npm run build` (runs `tsc --noEmit` then `vite build`) and check the chunk list:
   the main `index-*.js` should stay small.
