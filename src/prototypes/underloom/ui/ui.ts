@@ -438,7 +438,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       }
       if (!clear || p.lens || !p.lock) lockName.classList.remove('is-in');
       glass.end();
-      hang(clear && !p.lens);
+      hang(clear && !p.lens && !p.seizedBy);
       talk.portrait(renderer);
       bench.frame(renderer);
     },

@@ -576,6 +576,7 @@ async function hints() {
   await o.step(3);
   ok('a real bite brings the struggle prompt', caught && /Caught/.test(await says()), await says());
   await o.shoot('desk-hint-struggle');
+  ok('and nothing else offers itself to the same key', await o.js(() => (window.__loom.draw(), !!window.__loom.player.using && !document.querySelector('.ul-prompt').classList.contains('is-in'))));
   const keysUsed = ['KeyA', 'KeyD', 'KeyE', 'KeyA', 'KeyD', 'Space', 'KeyA', 'KeyD', 'KeyC', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA'];
   let presses = 0;
   while (presses < keysUsed.length && (await o.js(() => !!window.__loom.player.seizedBy))) {
@@ -669,7 +670,7 @@ async function words() {
     window.key('use', 0.6);
     out.holdDrops = used === 1 && p.carrying === null;
     jar.pos.x += 30;
-    g.things.remove(jar);
+    jar.gone = true;
     return out;
   });
   ok('full hands: what the line says is what the key does', carry.took && /Fput down$/.test(carry.plain) && /Fput down$/.test(carry.notReady) && !/offer/i.test(carry.notReady) && /Foffer it some lint/.test(carry.ready) && /holdFto put down$/.test(carry.ready) && carry.tapUses && carry.holdDrops, carry);
@@ -714,6 +715,31 @@ async function words() {
   });
   ok('news comes one line at a time, in order, and a stale remark is dropped', news.most === 1 && news.seen.join() === 'One: ,Two: ,Three' && !news.left, news);
   await o.ctx.close();
+
+  // on a phone the hint and the line about your hands share the top of the screen
+  for (const size of ['320x640', '390x844', '844x390']) {
+    const t = await open(size, { touch: true, dpr: 2 });
+    await t.step(60);
+    const gap = await t.js(async () => {
+      const g = window.__loom,
+        p = g.player,
+        { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
+      g.run(0.6);
+      g.input.press('use');
+      g.run(0.1);
+      g.input.press('use', false);
+      jar.interact = { label: 'Offer it some lint', radius: 1, use() {} };
+      const hint = document.querySelector('.ul-hint');
+      for (let i = 0; i < 60 && !hint.classList.contains('is-in'); i++) g.run(0.25);
+      const a = document.querySelector('.ul-carry').getBoundingClientRect(),
+        b = hint.getBoundingClientRect();
+      return { carrying: p.carrying === jar, hint: hint.classList.contains('is-in'), gap: Math.round(b.top - a.bottom), left: Math.round(a.left) };
+    });
+    ok(`${size}: a hint keeps off what's in your hands`, gap.carrying && gap.hint && gap.gap >= 0 && gap.left >= 0, gap);
+    await t.shoot(`touch-${size}-carry`);
+    await t.ctx.close();
+  }
 
   // a browser that won't give up the mouse
   const m = await open('1280x720');

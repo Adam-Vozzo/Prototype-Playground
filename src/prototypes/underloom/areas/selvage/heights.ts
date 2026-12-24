@@ -230,7 +230,7 @@ function tower(k: Kit) {
     { x, z, r, h } = loft,
     w = 2 * r * Math.tan(22.5 * deg),
     out: Coat = { tex: 'plaster', tint: 0xb9a787, foot: 0.5, cell: 2.1 },
-    inn: Coat = { tex: 'plaster', tint: 0x7f6c52, foot: 0.5, cell: 1.9 };
+    inn: Coat = { tex: 'plaster', tint: 0x6c5b45, foot: 0.5, cell: 1.9 };
   // One opening in each wall, clockwise from the south: [x, width, sill, height].
   const holes: [number, number, number, number][] = [
     [0, 1.6, 0, 2.6],

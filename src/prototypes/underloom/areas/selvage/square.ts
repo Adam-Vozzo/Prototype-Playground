@@ -106,7 +106,7 @@ function stoveHouse(k: Kit) {
     h = 3.9,
     t = 0.35;
   const out: Coat = { tex: 'plaster', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
-    inn: Coat = { tex: 'plaster', tint: 0x84674c, foot: 0.5, cell: 1.5 };
+    inn: Coat = { tex: 'plaster', tint: 0x6f563f, foot: 0.5, cell: 1.5 };
   m.at(x, 0, z, -Math.PI / 2, () => {
     m.at(0, 0, d / 2, 0, () => {
       k.wall(

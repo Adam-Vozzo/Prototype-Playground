@@ -310,6 +310,10 @@
   bottom: auto;
   top: calc(var(--st) + 70 * var(--px));
 }
+/* leave room for the line about what's in your hands */
+.ul[data-device='touch']:has(.ul-carry.is-in) .ul-notes {
+  top: calc(var(--st) + 66 * var(--px) + 36px);
+}
 .ul[data-device='touch'] .ul-grab {
   display: none;
 }

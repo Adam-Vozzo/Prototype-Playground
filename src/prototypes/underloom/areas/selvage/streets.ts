@@ -46,7 +46,10 @@ function paving(k: Kit) {
     // The picture is a whole street wide, worn smooth down its middle, and bends with the way.
     const uv = (x: number, c: number, z: number): [number, number] => [(x - c) / 6.4 + 0.5, -z / 3.2];
     if (square) m.quad([l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], slab);
-    else m.quad([l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], setts, [uv(l0, c0, s), uv(r0, c0, s), uv(r1, c1, n), uv(l1, c1, n)]);
+    else m.quad(
+      [l0, y, s], [r0, y, s], [r1, y, n], [l1, y, n], setts,
+      [uv(l0, c0, s), uv(r0, c0, s), uv(r1, c1, n), uv(l1, c1, n)]
+    );
     for (const [a, b] of [
       [l0, l1],
       [r0, r1],
@@ -388,7 +391,9 @@ function yard(k: Kit) {
   const { m } = k;
   const setts: Coat = { tex: 'sv-setts', tint: 0x94856c, solid: 'stone', cell: 2 },
     // Laid along the alley, so the worn part runs from the street to the Eye.
-    lay = (a: P, b: P, c: P, d: P) => m.quad(a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2]));
+    lay = (a: P, b: P, c: P, d: P) => m.quad(
+      a, b, c, d, setts, [a, b, c, d].map(([x, , z]): [number, number] => [(z - 13.4) / 6.4 + 0.5, x / 3.2])
+    );
   lay([-7.6, 0.04, 15.2], [0.5, 0.05, 15.2], [0.2, 0.05, 11.8], [-7.6, 0.04, 11.8]);
   lay([-16.8, 0.04, 15.2], [-7.6, 0.04, 15.2], [-7.6, 0.04, 11.8], [-17.4, 0.04, 11.8]);
   k.washing([-7.2, 4, 23.6], [-14.2, 3.4, 25.2], 0.45, ['sheet', 'shirt', 'socks', '', 'greensheet', 'apron']);

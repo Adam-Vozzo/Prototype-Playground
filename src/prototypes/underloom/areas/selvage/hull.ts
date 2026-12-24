@@ -455,7 +455,10 @@ export function below(k: Kit) {
   k.halos.add(m.world(-4.55, y + 0.72, 4.1), tint.lamp, 0.7, 0.7);
   m.at(-5.6, y, 3.42, 0, () => {
     k.beam([-1.1, 2.72, 0.07], [1.1, 2.74, 0.07], 0.06, 0.06);
-    m.quad([-0.95, 0.95, 0.09], [0.95, 0.98, 0.09], [0.97, 2.72, 0.11], [-0.97, 2.7, 0.11], { tex: 'quilt', tint: 0x5a9c86, solid: false, cell: 1.2 });
+    m.quad(
+      [-0.95, 0.95, 0.09], [0.95, 0.98, 0.09], [0.97, 2.72, 0.11], [-0.97, 2.7, 0.11],
+      { tex: 'quilt', tint: 0x5a9c86, solid: false, cell: 1.2 }
+    );
   });
   k.washing([-6.9, top - 0.3, 6.1], [-4.5, top - 0.3, 6], 0.05, ['greensheet', 'rustshirt'], false);
   m.at(-6.98, y, 4.7, Math.PI / 2, () => {
@@ -480,7 +483,16 @@ export function below(k: Kit) {
   k.sack(-1, y, 7.9, 0.5);
   k.bucket(-2.1, y, 6.2);
   k.boots(-4.9, y, 5.5, 0.4);
-  m.quad([-5.9, y + 0.014, 8.4], [-5.9, y + 0.014, 5.6], [-7, y + 0.014, 5.6], [-7, y + 0.014, 8.4], { tex: 'sv-town', solid: false, cell: 9 }, cell('rugred'));
+  m.quad(
+    [-5.9, y + 0.014, 8.4], [-5.9, y + 0.014, 5.6], [-7, y + 0.014, 5.6], [-7, y + 0.014, 8.4],
+    { tex: 'sv-town', solid: false, cell: 9 }, cell('rugred')
+  );
   for (let i = 0; i < 5; i++)
-    m.at(-6.6, y + i * 0.12, 9, i * 0.4, () => m.box(0, 0, 0, 0.46, 0.12, 0.34, { tex: 'cloth', tint: [0xb0523c, 0x5a8a76, 0xd2c4a0][i % 3], solid: 'wood', uv: 0.8, cell: 9 }, 'b'));
+    m.at(
+      -6.6, y + i * 0.12, 9, i * 0.4,
+      () => m.box(
+        0, 0, 0, 0.46, 0.12, 0.34,
+        { tex: 'cloth', tint: [0xb0523c, 0x5a8a76, 0xd2c4a0][i % 3], solid: 'wood', uv: 0.8, cell: 9 }, 'b'
+      )
+    );
 }

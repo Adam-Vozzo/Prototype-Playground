@@ -40,7 +40,7 @@ export async function life(k: Kit, gate: Part, breath: Mist) {
   const mends = repairs(k);
   const lever = levers(k, game);
   await people(k, game);
-  belongings(game);
+  const small = belongings(game);
   for (const t of tales)
     game.things.add<Entity>({ ...thing(
       'tale', new T.Object3D(), [], v(t.at)
@@ -58,6 +58,8 @@ export async function life(k: Kit, gate: Part, breath: Mist) {
     up = new T.Vector3(0.1, 1, 0.05);
 
   return (dt: number) => {
+    // From one end of town to the other they are a few pixels each, and not worth drawing.
+    for (const e of small) if (!e.gone) e.node.visible = e.pos.distanceToSquared(game.camera.position) < 45 * 45;
     const phase = game.cycle.phase,
       force = game.cycle.force;
     // Shutters go to with the first bells and don't open until the all-clear.
@@ -193,14 +195,24 @@ async function people(k: Kit, game: Game) {
     person(game, 'threes', v([7.83, 0.4, 11.65]), -Math.PI / 2),
     person(game, 'quillon', v([-11.4, TOP + 0.05, -19.6]), -0.25),
     person(game, 'hob', v([6.6, 0, -27.3]), -0.35),
-    neighbour(game, 'Penny', v([-1.5, 0.3, 5.6]), { ...tame, den: hutch, haunts: [v([-3, 0.2, 5]), v([3, 0.2, 4.8]), v([-14, 0, 15])] }),
-    neighbour(game, 'Tuppence', v([-14.2, 0.1, 15.2]), { ...tame, den: hutch, haunts: [v([-14, 0, 16]), v([-10, 0, 12]), v([0, 0.2, 9])] }),
-    neighbour(game, 'The Tenant', v([-4.4, 0.1, -2.2]), { ...tame, den: stair, haunts: [v([-4.6, 0, -3]), v([-1, 0, -6]), v([3, 0, -12])] }),
+    neighbour(
+      game, 'Penny', v([-1.5, 0.3, 5.6]),
+      { ...tame, den: hutch, haunts: [v([-3, 0.2, 5]), v([3, 0.2, 4.8]), v([-14, 0, 15])] }
+    ),
+    neighbour(
+      game, 'Tuppence', v([-14.2, 0.1, 15.2]),
+      { ...tame, den: hutch, haunts: [v([-14, 0, 16]), v([-10, 0, 12]), v([0, 0.2, 9])] }
+    ),
+    neighbour(
+      game, 'The Tenant', v([-4.4, 0.1, -2.2]),
+      { ...tame, den: stair, haunts: [v([-4.6, 0, -3]), v([-1, 0, -6]), v([3, 0, -12])] }
+    ),
   ]);
 }
 
-/** Things you can pick up, ring, roll, burn, or keep. */
-function belongings(game: Game) {
+/** Things you can pick up, ring, roll, burn, or keep. Returns the small ones. */
+function belongings(game: Game): Entity[] {
+  const small: Entity[] = [];
   board(game, v([-3.6, 0, 7.4]), 0.55);
   bells.forEach(([x, , z], i) => {
     const id = 'mooring-' + (i + 1),
@@ -235,13 +247,12 @@ function belongings(game: Game) {
     ['ring', 6.6, -6.4, 7.5, 0],
     ['ring', 13.5, -4.6, -3.5, 0],
   ] as ['crate' | 'oil' | 'water' | 'spark' | 'bobbin' | 'drum' | 'brazier' | 'lint' | 'ring', number, number, number, number][])
-    prop(game, kind, v([x, y, z]), { yaw });
+    small.push(prop(game, kind, v([x, y, z]), { yaw }));
 
   const [ex, ez] = wire(0);
   pickup(game, 'button', v([0.95, BOBBIN + 0.6, 0.55]));
   pickup(game, 'eyelet', v([ex + 1.1, SEAT + 0.3, ez + 0.3]));
-  pickup(game, 'food', v([-0.4, -3.6, 9.8]));
-  pickup(game, 'stitch', v([13.8, 3, 4.4]));
+  small.push(pickup(game, 'food', v([-0.4, -3.6, 9.8])), pickup(game, 'stitch', v([13.8, 3, 4.4])));
   for (const [x, y, z, n] of [
     [-1.2, -4.2, 4.4, 6], // the lodger's corner
     [-12.6, -7.4, 19.4, 5], // west net
@@ -256,7 +267,8 @@ function belongings(game: Game) {
     [loft.x - 0.8, SUMMIT + 0.3, loft.z + 0.6, 6], // the thimble
     [-15.4, TOP + 0.3, -23.2, 4], // behind the loft
   ])
-    pickup(game, 'lint', v([x, y, z]), n);
+    small.push(pickup(game, 'lint', v([x, y, z]), n));
+  return small;
 }
 
 /** Things that are worked by hand: the gate lever, the bell-pull, and the bars of the Shaft. */
