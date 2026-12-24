@@ -3,7 +3,7 @@
 export default {
   title: 'Characters',
   description:
-    'Explore ten animated Blender characters. Orbit each figure, zoom in on the portrait and inspect the wireframe.',
+    'Explore seventeen animated Blender characters. Orbit each figure, zoom in on the portrait and inspect the wireframe.',
   icon: '🎧',
   tags: ['3D', 'Three.js', 'Character design'],
   accent: '#ea94af',

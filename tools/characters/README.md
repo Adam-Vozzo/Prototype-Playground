@@ -4,11 +4,66 @@ Open **Characters** in Prototype Playground. The selected model is shareable at 
 
 Drag to orbit. Right-drag or slide two fingers together to pan, and pinch or use the mouse wheel to zoom. With the canvas focused, arrow keys rotate, Shift + arrows pan and Home resets. The same gestures work in Goldfall. In the offline comparison, dragging either sheet moves both when zoomed in.
 
-Run `npm run build` followed by `node tools/characters/library.cjs` to test both prototypes from the production build in Chrome with `playwright-core`. The test serves the built files through browser request interception. Set `REVIEW_DIR` to an output directory to save screenshots.
+Run `npm run build` followed by `node tools/characters/library.cjs` to test the character, town and diorama prototypes from the production build in Chrome with `playwright-core`. The test serves the built files through browser request interception. Set `REVIEW_DIR` to an output directory to save screenshots.
 
 Use the [reference matching brief](REFERENCE.md) for a new build and the independent review prompt in that file for the second pass. The offline viewer opens on Saffron. The library keeps Lumi as the default. Select a character, drag to orbit, and use **Idle** or **Spin** to check the figure in motion.
 
 Noa, Yuki, Rin, Lyra and the four Arcade characters each have a **T-pose** for inspecting the same geometry at rest. The camera menu provides level front, left, right and rear views. Choose **Matched** to restore the original camera and gesture. For example, **Left** shows how Noa's index finger extends toward the original camera, and **Right** shows how far Rin's knees extend forward when seated. Use **T-pose** and the same camera menu to check limb proportions. In Blender, see [Noa's neutral measurements](Noa/NEUTRAL.md), [Rin's inspection notes](Rin/MATCH.md) and [Lyra's profile study](Lyra/REVIEW.md) for pose controls and limits.
+
+## The Packet Landing
+
+Select a name in Characters or open `#/characters?name=Marrow`. The seven residents share the landing's winged postal seal, oxidised metalwork, pale eyes and painted light. Each has an individually painted 256 by 256 atlas embedded in its GLB and Blender scene.
+
+| Figure | Silhouette | Triangles | Inspection pose |
+| --- | --- | ---: | --- |
+| [Vey](Vey/README.md) | Moth clerk, folded cape, quills and mailbag | 3,978 | Letters put away |
+| [Marrow](Marrow/build.py) | Six-legged walking belfry with a bell hanging in its open chest | 13,566 | Unfolded arms, open claws |
+| [Rook](Rook/build.py) | Sea wolf with one armoured shoulder and a barbed harbour hook | 10,414 | Tool stowed and open paws |
+| [Sable](Sable/build.py) | Cabaret singer with a shell comb, long gloves and a trailing gown | 17,964 | Open arms and a shoulder correction |
+| [Wick](Wick/build.py) | Heron lamplighter, articulated stilts and a swinging lantern | 11,396 | Wings extended |
+| [Brine](Brine/build.py) | Toad fishmonger, oilskins, a basket and dangling fish | 9,536 | Arms out |
+| [Mirren](Mirren/build.py) | Fox milliner, parasol, embroidered bell skirt and white-tipped brush | 15,790 | Parasol stowed |
+
+Run `node tools/characters/Vey/show.cjs` to build the self-contained `characters.local/ring/Packet-Landing.html`. The original `Vey.html` link opens the same viewer. Click the seven portrait stamps or press 1 to 7 to switch. Use **Portrait** to inspect faces, **Mesh** for topology and **Rest** or **T-pose** for neutral proportions. Append `?name=Sable` to start on a specific figure. Use `?name=Sable&plate=figure` or `?name=Sable&plate=portrait` for a paused, clean frame.
+
+Both viewers start Vey, Marrow, Rook and Sable with their five actions in sequence. Wick, Mirren and Brine start on **Walk**. Select a named action, **Walk** or **Idle** to loop it. The portable viewer also has previous and next buttons and a timeline. Dragging the playhead pauses on a frame. Use the play button to resume.
+
+| Character | 01 | 02 | 03 | 04 | 05 |
+| --- | --- | --- | --- | --- | --- |
+| Vey | Read the Seal | Special Delivery | Startled Quills | Last Ferry | Moth Mail |
+| Marrow | Sound the Bell | Shell Snap | Tripod Scuttle | Court Bow | Hail the Ferry |
+| Rook | Moonlit Howl | Breakwater Thrust | Scan the Horizon | Salt Oath | Storm Signal |
+| Sable | Curtain Call | Pearl Aria | Blown Kiss | Velvet Sway | Fan Flourish |
+
+Each of the twenty performances runs for six seconds at 24 fps. All start and end on the same pose as frame zero of that character’s **Idle** clip. **TPose** is reserved for inspection. For frame captures use `?name=Vey&plate=figure&clip=Moth+Mail&phase=0.55`, with phase measured from zero to one.
+
+Every folder contains a Blender 5.3 scene, a painted PNG, palette, build scripts, a `motions.py` and a `verify.py`. Follow the [Vey build steps](Vey/README.md#rebuild-from-the-project-root) with the corresponding name. The [shared generator](packet.py) bakes synchronized NLA tracks on the object pivots and shape keys. To switch a whole performance in Blender, open [next_take.py](next_take.py) in the Text Editor and use **Run Script** once per change. The script returns the scene to frame zero. Press Space in the 3D viewport to play. To review an exported sequence, run `node tools/characters/motion-sheet.cjs Marrow` with Chrome and playwright-core installed.
+
+Keep signed morph weights for Sable’s expressions, shoulder folds and gown. Her fan folds into her palm and shrinks away. Vey’s moth unfolds from the seal and her mantle lifts with her sleeves. Marrow’s tripod steps return to the same place. Rook’s gaff follows his grip, and his inspection pose uses open paws. Keep object animation and shape keys on import. There is no skinned humanoid skeleton. The harbour is separate from the GLBs.
+
+## Gloaming
+
+Open **Gloaming** at `#/gloaming` or run `node tools/characters/town.cjs` to generate a self-contained `characters.local/ring/Gloaming.html`. The GLBs have their own in-place Walk clips. Each model records its stride length on the glTF scene in model units. The simulation advances the clip by distance travelled, accounting for character scale, and blends into Idle at stops.
+
+| Resident | Walk at 24 fps | Character motion |
+| --- | ---: | --- |
+| Vey | 28 frames | Quick steps with the letters tucked close, swinging pleats and quills |
+| Marrow | 36 frames | Two tripods of legs alternate beneath the bell |
+| Rook | 40 frames | Heavy boot plants and a braced gaff |
+| Sable | 36 frames | Heel roll, swaying hips and a trailing velvet train |
+| Wick | 40 frames | High steps and lantern swing |
+| Brine | 28 frames | Short rocking steps with a delayed swing of the catch |
+| Mirren | 26 frames | Brisk steps, bobbing parasol and counterbalancing tail |
+
+Choose **Square**, **Park** or the castle icon for a street-level view across the harbour. Drag to orbit, right-drag or use two fingers to pan, and scroll or pinch to zoom. Reduced motion starts the town paused.
+
+The residents meet on their rounds. To introduce two of them, pick a portrait, choose **Talk** and pick a second portrait. You can also tap the other resident in the street. Each of the 21 pairs has two exchanges. Tap the speech bubble to advance. Voices start after the first tap or keystroke. **M** toggles the seven stylized voices and leaves the captions on.
+
+Tap a landmark to send a nearby resident there. While following someone, try **Wish** at the fountain, **Lamp** for the moths, **Post** for a winged letter, or **Garden** for butterflies. A tap on the pavement sends them on a detour. They return to their rounds on their own. **1–7** and arrow keys select residents. Escape cancels the current command or leaves follow mode. Space toggles playback when the canvas is focused.
+
+The runtime in `src/prototypes/gloaming` stages meetings on reachable ground, blends gestures into the exported clips and drives the props from the visitor's pose. The caption and audio share the same letter timings. The formant filters in `voice.ts` shape a short reed sound into nonverbal chatter, with a separate pitch, pace and vowel profile per resident. All audio runs locally. The two-person staging and effects belong to the town, so they won't appear if you inspect a single GLB.
+
+Run `node tools/characters/town-check.cjs` to check spontaneous activity, every pairing, all four landmarks per resident, all seven lamp positions, ten minutes of free walking and individual routes to five destinations. Test the production mount and responsive controls with `node tools/characters/library.cjs` after a build.
 
 ## Arcade 01
 

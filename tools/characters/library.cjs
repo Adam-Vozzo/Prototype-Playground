@@ -29,7 +29,7 @@ async function check(page) {
     return page.screenshot({path: folder && path.join(folder, name + '.png')});
   };
   const fit = async () => {
-    for (const [width,height] of [[320, 640], [390,844], [844,390], [1280,760]]) {
+    for (const [width,height] of [[320, 640], [390,844], [412,880], [844,390], [932,754], [1540,850], [1280,760]]) {
       await page.setViewportSize({width, height});
       await nextFrame();
       const clipped = await page.evaluate(() => [...document.querySelectorAll('.host button, .host select, .host a')]
@@ -70,8 +70,8 @@ async function check(page) {
   await page.locator('a[href="#/characters"]').click();
   await ready('Lumi');
   await loaded();
-  assert.equal(await page.locator('.ch-pick button').count(),10);
-  assert(![...files].some(f => f.includes('Static-')), 'Unselected model fetched');
+  assert.equal(await page.locator('.ch-pick button').count(), 17);
+  assert(![...files].some(f => /Static-|Vey-|Marrow-|Sable-|Rook-/.test(f)), 'Unselected model fetched');
   for (const name of await page.locator('.ch-pick button').allTextContents()) {
     await click(name);
     await ready(name);
@@ -79,15 +79,59 @@ async function check(page) {
     assert(page.url().endsWith('?name='+name), page.url());
   }
   await page.reload();
-  await ready('Static');
+  await ready('Mirren');
   await loaded();
   await fit();
+  for (const name of ['Sable','Rook','Marrow','Vey','Wick','Brine','Mirren']) {
+    await click(name);
+    await ready(name);
+    await shot(name);
+    const motion = page.getByLabel('Animation', { exact: true });
+    const choices = await motion.locator('option').evaluateAll(options => options.map(o => o.value));
+    const newcomer=['Wick','Brine','Mirren'].includes(name);
+    assert.equal(choices.length, newcomer ? 2 : 8);
+    assert.equal(choices[0], newcomer ? 'Walk' : 'All');
+    assert(choices.includes('Walk'));
+    for (const value of choices.filter(value=>value!=='All')) {
+      await motion.selectOption(value);
+      await nextFrame();
+      assert.equal(await motion.inputValue(), value);
+    }
+    await click('Pause');
+    const neutral = name === 'Marrow' ? 'Rest' : 'T-pose';
+    await click(neutral);
+    assert.equal(await page.getByRole('button', { name: neutral }).getAttribute('aria-pressed'), 'true');
+    await shot(name+'-neutral');
+    await click(neutral);
+  }
+  await click('Static');
+  await ready('Static');
   await gestures('Characters');
-  await page.locator('.ch-angle').selectOption({label:'Crown'});
+  await page.getByLabel('Camera view').selectOption({label:'Crown'});
   assert.match(await page.locator('.ch-stage').innerText(), /clay/i);
   await shot('Crown');
   await key('Home');
   await page.getByRole('link', {name:'Back to library'}).click();
+  await page.locator('a[href="#/gloaming"]').click();
+  await page.locator('.gm-cast img').first().waitFor();
+  await loaded();
+  assert.equal(await page.locator('.gm-cast button').count(),7);
+  await fit();
+  await click('Play');
+  await click('Lantern Park');
+  await page.waitForTimeout(800);
+  await shot('Gloaming-park');
+  for(const name of ['Vey','Marrow','Rook','Sable','Wick','Brine','Mirren']){
+    await click('Follow '+name);
+    assert.equal(await page.locator('.gm-id strong').textContent(),name);
+  }
+  await page.waitForTimeout(900);
+  await page.locator('.gloam-field').click({position:{x:790,y:482}});
+  await click('Pause');
+  await click('Town square');
+  await page.waitForTimeout(850);
+  await shot('Gloaming');
+  await page.getByRole('link',{name:'Back to library'}).click();
   await page.locator('a[href="#/goldfall"]').click();
   await page.locator('.gf-stage').waitFor();
   await loaded();
@@ -102,7 +146,7 @@ async function check(page) {
   await page.locator('.home-grid').waitFor();
   assert.equal(await page.locator('canvas').count(), 0);
   assert.deepEqual(failures, []);
-  console.log('Passed library routing, ten characters, deep link, crown, Goldfall, layout, gestures and cleanup');
+  console.log('Passed library routing, seventeen characters, deep link, T-pose, crown, Gloaming, Goldfall, layout, gestures and cleanup');
 }
 
 (async () => {

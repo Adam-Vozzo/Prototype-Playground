@@ -2,7 +2,10 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { enamel, printPass } from './enamel';
 
-export const subjects = ['Noa', 'Yuki', 'Rin', 'Lyra', 'Saffron', 'Nacre', 'Kagari', 'Static'] as const;
+import { performances } from './performance';
+import { quayFrames, quayNames, stageSize } from './landing';
+
+export const subjects = ['Noa', 'Yuki', 'Rin', 'Lyra', 'Saffron', 'Nacre', 'Kagari', 'Static', ...quayNames] as const;
 export type Subject = typeof subjects[number];
 type Point = [number, number, number];
 // Match the live neutral head camera to the offline colour/clay sheet.
@@ -24,6 +27,7 @@ type Framing = {
 
 // Camera units for the untrimmed reference, or the left-hand figure on Yuki's sheet.
 const framing: Record<Subject, Framing> = {
+  ...quayFrames,
   Saffron: {
     center: [0, 3.0085888, 0], span: 6.144, portrait: [-.39, 5.187, 0], portraitSpan: 2.1, width: 4.45,
     neutral: { center: [0, 3.25, 0], portrait: [0, 5.55, 0], width: 6.2, span: 7 },
@@ -70,11 +74,14 @@ const framing: Record<Subject, Framing> = {
 export type Study = Awaited<ReturnType<typeof loadStudy>>;
 export async function loadStudy(name: Subject, url: string) {
   const frame = framing[name];
+  const isResident = name in quayFrames;
   const print = name === 'Lyra' ? { figure: printPass(), portrait: printPass() } : null;
   const { scene: group, animations } = await new GLTFLoader().loadAsync(url);
   const scene = new T.Scene();
   scene.add(group);
   const mixer = new T.AnimationMixer(group);
+  const player = isResident ? performances(mixer, animations) : undefined;
+  const space = stageSize[name as keyof typeof stageSize];
   const motion = animations.find((a) => /idle/i.test(a.name));
   const neutral = animations.find((a) => /t.?pose/i.test(a.name));
   const idle = motion && mixer.clipAction(motion).play();
@@ -90,6 +97,12 @@ export async function loadStudy(name: Subject, url: string) {
   const poseGuides: Array<(neutral: boolean) => void> = [];
   let guides = 0;
   function surface(m: T.MeshStandardMaterial) {
+    // Keep the baked light and individual texels of the harbour cast.
+    if (isResident && m.map && !textures.has(m.map)) {
+      m.map.minFilter = m.map.magFilter = T.NearestFilter;
+      m.map.generateMipmaps = false;
+      m.map.needsUpdate = true;
+    }
     materials.add(m);
     for (const t of Object.values(m)) if (t instanceof T.Texture) textures.add(t);
     if (name === 'Rin' || m instanceof T.MeshBasicMaterial) return m;
@@ -100,7 +113,7 @@ export async function loadStudy(name: Subject, url: string) {
       });
       // The Arcade characters carry painted gradients in linear vertex colours.
       // Preserve the paint and add the same soft key in every inspection view.
-      if (frame.portraitSpan) painted.onBeforeCompile = shader => {
+      if (frame.portraitSpan && !isResident) painted.onBeforeCompile = shader => {
         shader.vertexShader = 'varying vec3 formNormal;\n' + shader.vertexShader
           .replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1')
           .replace('#include <project_vertex>', '#include <project_vertex>\nformNormal = normalMatrix * objectNormal;');
@@ -163,7 +176,7 @@ export async function loadStudy(name: Subject, url: string) {
   });
   const lines = new T.MeshBasicMaterial({
     color: frame.ink, wireframe: true, transparent: true,
-    opacity: name === 'Yuki' ? 0.88 : 0.35, depthWrite: false, side: T.DoubleSide,
+    opacity: name === 'Yuki' || isResident ? 0.88 : 0.35, depthWrite: false, side: T.DoubleSide,
   });
   const clay = new T.MeshStandardMaterial({ color: 0xcac3bc, roughness: 0.88, side: T.DoubleSide });
   // In inspection captures the light grazes the surface from camera left.
@@ -205,12 +218,14 @@ export async function loadStudy(name: Subject, url: string) {
     tPose = value;
     for (const update of poseGuides) update(value);
     mixer.stopAllAction();
-    if (value) arms.reset().play();
+    if (player) player.pose(value);
+    else if (value) arms.reset().play();
     else idle?.reset().play();
     mixer.setTime(0);
   }
   function animate(dt: number, weight: number) {
     if (!idle || tPose) return;
+    if (player) { if (weight) player.tick(dt); return; }
     idle.setEffectiveWeight(weight);
     if (weight) mixer.update(dt);
     else mixer.setTime(0);
@@ -241,7 +256,14 @@ export async function loadStudy(name: Subject, url: string) {
       center.y += level * (portrait ? 0.54 : 0.5);
     }
     let span = atlas ? 414 * 2.32 / 136 : exact ? frame.span : portrait ? Math.max(frame.portraitSpan ?? 2.7, ((frame.portraitSpan ? frame.portraitSpan * .77 : 1.99) + 0.4 * reach) / aspect)
-      : Math.max(neutralView?.span ?? (name === 'Rin' ? 7.14 : 7.02), (neutralView?.width ?? (tPose ? 5.05 : frame.width)) / aspect);
+      : Math.max(neutralView?.span ?? (isResident ? frame.span : name === 'Rin' ? 7.14 : 7.02), (neutralView?.width ?? (tPose ? 5.05 : frame.width)) / aspect);
+    if (player?.extended && !inspection) {
+      if (portrait) span *= space.portrait;
+      else {
+        center.y = space.y;
+        span = Math.max(span, space.height, space.width / aspect);
+      }
+    }
     const axis = new T.Vector3(-Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt));
     const right = new T.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
     const up = new T.Vector3().crossVectors(axis, right);
@@ -271,7 +293,7 @@ export async function loadStudy(name: Subject, url: string) {
       for (const p of silhouette(tPose)) {
         const k = focal / (distance + (optics ? origin - p.dot(axis) : 0));
         const x = dx + (p.dot(right) - offset - dx) * k;
-        if (optics) span = Math.max(span, 2 * Math.abs(dy + (p.dot(up) - level - dy) * k) + .38);
+        if (optics || isResident) span = Math.max(span, 2 * Math.abs(dy + (p.dot(up) - level - dy) * k) + .38);
         min = Math.min(min, x);
         max = Math.max(max, x);
       }
@@ -284,7 +306,8 @@ export async function loadStudy(name: Subject, url: string) {
     }
     if (atlas) center.y = (399 - 207) * 2.32 / 136;
     if (portrait) {
-      center.y -= Math.max(0, span - 2.8) * 0.27;
+      const baseline = isResident ? frame.portraitSpan! : 2.8;
+      center.y -= Math.max(0, span - baseline) * 0.27;
       if (name === 'Noa') center.y = Math.max(center.y, 6.57 - span * 0.5);
     }
     if (inspection) {
@@ -338,7 +361,7 @@ export async function loadStudy(name: Subject, url: string) {
     } else r.render(scene, camera);
     if (wire) {
       // The dense meshes carry the original Blender loops on their own layer.
-      // Yuki's sparse animated triangles are their own control surface.
+      // Yuki and the harbour cast use their animated triangles as the control surface.
       if (guides) camera.layers.set(1);
       scene.overrideMaterial = guides ? null : lines;
       r.render(scene, camera);
@@ -364,5 +387,5 @@ export async function loadStudy(name: Subject, url: string) {
     });
   }
   const atlasImage = name === 'Yuki' ? [...textures][0]?.image : null;
-  return { name, draw, animate, setPose, dispose, atlasImage, hasPose: !!arms, idleDuration: motion?.duration ?? 0, angle: frame.angle };
+  return { name, player, draw, animate, setPose, dispose, atlasImage, hasPose: !!arms, idleDuration: motion?.duration ?? 0, angle: frame.angle };
 }

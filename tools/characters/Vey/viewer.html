@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>The Packet Landing</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #fffbeb;
+        background: #202524;
+        font-family: Georgia, 'Times New Roman', serif;
+        --space: clamp(16px, 3vw, 42px);
+        --metal: #e9c48a;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+        image-rendering: pixelated;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      canvas:focus-visible {
+        outline: 1px solid var(--metal);
+        outline-offset: -4px;
+      }
+      #edge {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse 78% 85% at 50% 43%, transparent 40%, #11141133 78%, #0a0a0be0 116%);
+      }
+      header {
+        position: fixed;
+        top: var(--space);
+        left: var(--space);
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        text-shadow: 0 1px 6px #130e0b99;
+        pointer-events: none;
+      }
+      h1 {
+        margin: 0 0 6px 0;
+        line-height: 1;
+        font-weight: 400;
+        font-size: clamp(32px, 3.1vw, 46px);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      small {
+        display: block;
+        line-height: 1.2;
+        font:
+          600 10px/1.35 Arial,
+          sans-serif;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      #crest {
+        width: 62px;
+        height: 68px;
+        filter: drop-shadow(0 2px 2px #19171077);
+      }
+      nav {
+        position: fixed;
+        display: flex;
+        bottom: var(--space);
+        left: var(--space);
+        right: var(--space);
+        justify-content: space-between;
+        pointer-events: none;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        pointer-events: auto;
+        padding: 3px;
+        background: #161618e8;
+        border: 1px solid #b8a57e9c;
+        border-radius: 3px;
+        box-shadow: 0 3px 14px #100f0b44;
+      }
+      button {
+        background: transparent;
+        color: #eee7d4;
+        font:
+          15px Georgia,
+          serif;
+        border: none;
+        min-height: 40px;
+        min-width: 41px;
+        cursor: pointer;
+        padding: 0 14px;
+        display: grid;
+        place-items: center;
+        border-radius: 1px;
+      }
+      button:focus-visible {
+        outline: 2px solid #ffe5ab;
+        outline-offset: 1px;
+      }
+      button[aria-pressed='true'] {
+        background: #e3c28a;
+        color: #241e1b;
+      }
+      button:hover {
+        box-shadow: inset 0 0 0 1px #dfc394;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button.icon {
+        padding: 0;
+      }
+      .icon svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.55;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      i {
+        width: 1px;
+        height: 17px;
+        margin: 0 4px;
+        background: #88796785;
+      }
+      #pause[aria-pressed='true'] .playing,
+      #pause[aria-pressed='false'] .stopped {
+        display: none;
+      }
+      #note {
+        position: fixed;
+        right: var(--space);
+        top: calc(var(--space) + 5px);
+        text-align: right;
+        font:
+          italic 15px/1.5 Georgia,
+          serif;
+        text-shadow: 0 1px 4px #130e0be6;
+        pointer-events: none;
+      }
+      output {
+        position: fixed;
+        top: 50%;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+      }
+      #note {
+        white-space: pre-line;
+      }
+      #cast {
+        position: fixed;
+        top: 50%;
+        left: var(--space);
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #cast button {
+        width: clamp(58px, 8.3vh, 76px);
+        padding: 3px 3px 5px;
+        gap: 4px;
+        border-radius: 3px;
+        font-size: 13px;
+        border: 1px solid #bea77aab;
+        box-shadow: 0 2px 8px #1c161680;
+      }
+      #cast button[aria-pressed='false'] {
+        background: #161618e8;
+      }
+      #cast img {
+        width: 100%;
+        display: block;
+        image-rendering: pixelated;
+        pointer-events: none;
+      }
+      #cast button:hover {
+        border-color: #fed08f;
+      }
+      @media (max-height: 565px) {
+        #cast {
+          gap: 4px;
+        }
+        #cast button {
+          width: 50px;
+          font-size: 12px;
+          padding-bottom: 3px;
+        }
+      }
+      @media (max-height: 425px) {
+        #cast button {
+          display: block;
+          width: 66px;
+          padding: 6px 0;
+        }
+        #cast img {
+          display: none;
+        }
+      }
+      @media (max-width: 769px) and (min-height: 481px) {
+        #cast {
+          flex-direction: row;
+          gap: 6px;
+          top: auto;
+          left: 50%;
+          transform: translateX(-50%);
+          bottom: calc(114px + max(12px, env(safe-area-inset-bottom)));
+        }
+        #cast button {
+          width: 52px;
+          font-size: 12px;
+          padding-bottom: 3px;
+        }
+      }
+      #crest g {
+        display: none;
+      }
+      [data-subject='Wick'] #wings,
+      [data-subject='Mirren'] #shell,
+      [data-subject='Brine'] #anchor,
+      [data-subject='Vey'] #wings,
+      [data-subject='Marrow'] #bell,
+      [data-subject='Rook'] #anchor,
+      [data-subject='Sable'] #shell {
+        display: block;
+      }
+      #actions {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: var(--space);
+        display: grid;
+        grid-template-columns: auto minmax(155px, 206px) auto;
+        grid-template-rows: 29px 13px;
+        padding: 4px 6px;
+      }
+      #prev,
+      #next {
+        grid-row: 1/3;
+      }
+      #next {
+        grid-column: 3;
+      }
+      #motion {
+        font:
+          15px Georgia,
+          serif;
+        padding-inline: 6px;
+        color: #ffebc1;
+        background: #19181b;
+        border: none;
+        cursor: pointer;
+        height: 29px;
+        text-align: center;
+      }
+      #seek {
+        accent-color: var(--metal);
+        cursor: ew-resize;
+        width: 100%;
+        margin: 0;
+        height: 14px;
+      }
+      #actions :disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #motion:focus-visible,
+      #seek:focus-visible {
+        outline: 1px solid var(--metal);
+      }
+      @media (max-width: 979px) and (min-height: 481px) {
+        #actions {
+          bottom: calc(56px + var(--space));
+        }
+      }
+      @media (max-width: 769px) and (min-height: 481px) {
+        #actions {
+          bottom: calc(52px + max(12px, env(safe-area-inset-bottom)));
+          width: min(90vw, 298px);
+        }
+      }
+      @media (max-height: 480px) {
+        #actions {
+          bottom: 8px;
+          grid-template-columns: auto minmax(130px, 160px) auto;
+          padding: 1px;
+        }
+        #motion {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 730px) and (max-height: 480px) {
+        #actions {
+          top: 10px;
+          bottom: auto;
+          right: 9px;
+          left: auto;
+          transform: none;
+        }
+        #actions button {
+          min-width: 32px;
+        }
+        header small {
+          display: none;
+        }
+      }
+      @media (max-width: 500px) and (max-height: 480px) {
+        header {
+          display: none;
+        }
+        #actions {
+          left: 50%;
+          transform: translateX(-50%);
+          right: auto;
+          width: 240px;
+        }
+        #cast button {
+          min-height: 30px;
+          width: 48px;
+          font-size: 11px;
+        }
+        #cast {
+          left: 5px;
+        }
+      }
+      .plate :is(nav, header, #note, #cast, #actions) {
+        display: none;
+      }
+      @media (max-width: 900px) {
+        #note {
+          display: none;
+        }
+      }
+      @media (max-width: 769px) {
+        #crest {
+          height: 48px;
+          width: 44px;
+        }
+        h1 {
+          font-size: 26px;
+          margin-bottom: 3px;
+        }
+        small {
+          font-size: 9px;
+        }
+        header {
+          gap: 9px;
+          top: max(13px, env(safe-area-inset-top));
+        }
+        nav {
+          bottom: max(12px, env(safe-area-inset-bottom));
+          left: 0;
+          right: 0;
+          justify-content: center;
+          gap: 5px;
+        }
+        .bar {
+          padding: 1px;
+        }
+        button {
+          font-size: 14px;
+          padding: 0 10px;
+        }
+        i {
+          margin: 0 1px;
+        }
+      }
+      @media (max-width: 398px) {
+        button {
+          font-size: 13px;
+          padding: 0 7px;
+          min-width: 35px;
+        }
+        nav {
+          gap: 2px;
+        }
+      }
+      @media (max-height: 480px) {
+        #note {
+          display: none;
+        }
+        header {
+          top: 10px;
+        }
+        #crest {
+          width: 40px;
+          height: 44px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        small {
+          font-size: 9px;
+        }
+        nav {
+          bottom: 8px;
+          justify-content: space-between;
+          left: 8px;
+          right: 8px;
+        }
+      }
+      @media (min-width: 770px) {
+        #cast {
+          gap: 4px;
+          top: 51%;
+        }
+        #cast button {
+          width: clamp(48px, 7.6vh, 72px);
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 750px) and (min-width: 770px), (max-height: 480px) {
+        #cast button {
+          display: block;
+          width: 62px;
+          padding: 4px 0;
+          min-height: 24px;
+        }
+        #cast img {
+          display: none;
+        }
+      }
+      @media (max-width: 769px) and (min-height: 481px) {
+        #cast {
+          gap: 3px;
+        }
+        #cast button {
+          width: min(12.6vw, 52px);
+          font-size: clamp(9px, 2.67vw, 12px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      tabindex="0"
+      aria-label="The Packet Landing. Press 1 to 4 to change characters. Drag to orbit. Right drag or use two fingers to pan. Scroll or pinch to zoom. Press Home to reset."
+    ></canvas>
+    <div id="edge"></div>
+    <header>
+      <svg id="crest" viewBox="0 0 64 72" aria-hidden="true">
+        <path d="M32 2 61 14V41Q60 57 32 70 4 57 3 41V14Z" fill="#432326" stroke="#f4d6a5" stroke-width="1.4" />
+        <path d="M32 6 57 16V41Q57 54 32 66 7 54 7 41V16Z" fill="#702d2c" stroke="#b17e4b" />
+        <g id="wings" fill="#efcd92">
+          <path id="wing" d="M28 31 12 20 14 29 28 36ZM28 39 15 32 18 39 28 43ZM28 46 19 42 23 48 28 50Z" />
+          <use href="#wing" transform="translate(64) scale(-1 1)" />
+          <path d="m32 24-3 6 3 24 3-24Z M32 13l-3 4 3 4 3-4Z M32 55l-2 2 2 2 2-2Z" />
+        </g>
+        <g id="bell" fill="#efcd92">
+          <path
+            d="M29 19 32 12 35 19 Q44 21 44 33 Q44 40 50 44 H14 Q20 40 20 33 Q20 21 29 19 M16 46H48V49H16Z M27 51H37 Q32 61 27 51"
+          />
+          <path d="M30 23 Q24 26 24 39" fill="none" stroke="#702d2c" stroke-width="2" />
+        </g>
+        <g id="anchor" stroke="#efcd92" stroke-width="4" fill="none">
+          <circle cx="32" cy="21" r="5" />
+          <path d="M32 26V54 M20 30H44 M15 40Q16 49 32 54Q48 49 49 40" />
+          <path d="M11 46 13 35 23 41 M53 46 51 35 41 41" stroke="none" fill="#efcd92" />
+        </g>
+        <g id="shell" fill="#efcd92">
+          <path
+            d="M32 47Q25 11 32 14Q39 11 32 47M30 48Q25 13 19 21Q13 25 30 48M34 48Q39 13 45 21Q51 25 34 48M29 50Q9 17 12 35L14 41ZM35 50Q55 17 52 35L50 41Z"
+          />
+          <circle cx="32" cy="53" r="4" />
+        </g>
+      </svg>
+      <div>
+        <h1>Vey</h1>
+        <small>Dead-letter clerk</small>
+      </div>
+    </header>
+    <div id="note">“There’s one for you.<br />It’s in your handwriting.”</div>
+    <output>Approaching the landing…</output>
+    <section id="cast" aria-label="Characters"></section>
+    <section id="actions" class="bar" aria-label="Animation controls">
+      <button id="prev" class="icon" aria-label="Previous animation" title="Previous animation">
+        <svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg>
+      </button>
+      <select id="motion" aria-label="Animation"></select>
+      <input id="seek" type="range" min="0" max="144" step="1" value="0" aria-label="Animation frame" />
+      <button id="next" class="icon" aria-label="Next animation" title="Next animation">
+        <svg viewBox="0 0 24 24"><path d="M9 5 16 12l-7 7" /></svg>
+      </button>
+    </section>
+    <nav aria-label="View controls">
+      <div class="bar">
+        <button id="figure" aria-pressed="true">Figure</button
+        ><button id="portrait" aria-pressed="false">Portrait</button>
+        <i></i>
+        <button class="icon" id="pause" aria-pressed="false" aria-label="Pause animation" title="Pause animation">
+          <svg viewBox="0 0 24 24">
+            <path class="playing" stroke-width="3" d="M8 5v14M16 5v14" />
+            <path class="stopped" fill="currentColor" d="m7 5 12 7-12 7Z" />
+          </svg>
+        </button>
+        <button class="icon" id="spin" aria-pressed="false" aria-label="Spin" title="Spin">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 8c6 0 10 2 10 5s-4 5-10 5S2 16 2 13c0-1.7 1.4-3 4-4M15 4l-4 4 4 4" />
+          </svg>
+        </button>
+      </div>
+      <div class="bar">
+        <button id="pose" aria-pressed="false">T-pose</button><button id="mesh" aria-pressed="false">Mesh</button
+        ><i></i>
+        <button class="icon" id="home" aria-label="Reset view" title="Reset view">
+          <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7" /></svg>
+        </button>
+      </div>
+    </nav>
+    <style>
+      [data-ready] output {
+        display: none;
+      }
+      @media (min-width: 770px) {
+        #cast {
+          gap: 4px;
+          top: 51%;
+        }
+        #cast button {
+          width: clamp(48px, 7.6vh, 72px);
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 750px) and (min-width: 770px), (max-height: 480px) {
+        #cast button {
+          display: block;
+          width: 62px;
+          padding: 4px 0;
+          min-height: 24px;
+        }
+        #cast img {
+          display: none;
+        }
+      }
+      @media (max-width: 769px) and (min-height: 481px) {
+        #cast {
+          gap: 3px;
+        }
+        #cast button {
+          width: min(12.6vw, 52px);
+          font-size: clamp(9px, 2.67vw, 12px);
+        }
+      }
+    </style>
+    <script>
+      /* viewer */
+    </script>
+  </body>
+</html>
