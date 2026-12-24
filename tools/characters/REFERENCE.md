@@ -1,5 +1,7 @@
 # Reference matching brief
 
+> Agents load this guide as the [`character-models` skill](../../.claude/skills/character-models/SKILL.md), a copy split by stage. Make any change in both.
+
 Take one supplied image through an iterative Blender build and critique cycle. Treat the original artist's choices as the target, even when unusual. Assess the match with the two pictures visible together at the same size. The deliverable is an editable, textured 3D character that holds up as the camera orbits.
 
 1. Read the reference before modeling. Record the image dimensions, silhouette extrema, head-to-body ratio, joint and facial landmarks, weight distribution, contact points and major negative spaces. Identify what belongs to lighting, painted shading, overlapping cloth or actual geometry. Use any wireframes to infer the real loops, cuts and proportions. Reconstruct unseen surfaces consistently, and flag guesses.
