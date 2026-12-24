@@ -158,8 +158,10 @@ export function makeTalk(host: HTMLElement, game: Game, desk: Desk) {
     choices.hidden = true;
     act = { who: speaker?.kind ?? '', act: l.act ?? 'talk', typing: true };
     draw();
-    if (typed >= l.text.length) finished();
+    // the last line may have hidden it behind its answers; finished() moves focus on if this one has some too
+    more.hidden = false;
     more.focus({ preventScroll: true });
+    if (typed >= l.text.length) finished();
     l.run?.(game);
   }
   function draw() {

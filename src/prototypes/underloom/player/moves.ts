@@ -1,0 +1,934 @@
+import * as T from 'three';
+import type { Move, SurfaceName, V3 } from '../game/types';
+import type { MoveResult, Mover, RayHit } from '../game/solids';
+import { GROUND_Y } from '../game/solids';
+import { SURFACES } from '../game/surfaces';
+import { slowed } from '../sim/elements';
+import type { Bars } from './bars';
+import type { Combat } from './combat';
+import type { Line } from './line';
+import { ahead, clamp, damp, DOWN, flat, HANG, headingOf, LOW, STAND, toward, turnTo, UP, type Me } from './me';
+
+/** Legs: running, jumping, dashing, sliding, walls, ledges and water. Everything that isn't a bar, the line or a blow. */
+export interface Moves {
+  update(dt: number): void;
+  /** Leave whatever is underfoot or in hand, upward at `up` m/s. */
+  leap(kind: 'ground' | 'wall' | 'air' | 'pole' | 'pogo', up: number): void;
+  /** Let go and fall. */
+  fall(): void;
+  /** Give back the air dash and air jumps. */
+  refresh(): void;
+  /** Thrown off by a drum, a pogo or a line: rises without being cut short. */
+  toss(up: number): void;
+  /** Dead weight. */
+  limp(dt: number): void;
+}
+
+const STEP = 0.4,
+  EYE = 0.8; // chest height for feeling walls
+
+const stepSounds: Record<SurfaceName, string> = {
+  stone: 'step-stone',
+  glass: 'step-stone',
+  metal: 'step-metal',
+  grate: 'step-metal',
+  spikes: 'step-metal',
+  wood: 'step-wood',
+  cork: 'step-wood',
+  cloth: 'step-cloth',
+  web: 'step-cloth',
+  drum: 'step-cloth',
+  earth: 'step-earth',
+};
+
+interface Lip {
+  lip: V3;
+  n: V3;
+  mover: Mover | null;
+  /** Only room to crouch up there. */
+  low: boolean;
+}
+
+export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; line: Line }): Moves {
+  const { p, g } = me;
+  const d = new T.Vector3(),
+    q = new T.Vector3(),
+    q2 = new T.Vector3(),
+    was = new T.Vector3(),
+    lift = new T.Vector3(),
+    way = new T.Vector3();
+  const dash = { dir: new T.Vector3(), left: 0, cool: 0 };
+  const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0 };
+  const edge = { lip: new T.Vector3(), n: new T.Vector3(), from: new T.Vector3(), time: 0.3, away: 0, low: false };
+  let stride = 0,
+    falling = 0,
+    pressed = 9,
+    fresh = false,
+    wedged = 0,
+    poise = 0,
+    slideSpeed = 0;
+
+  const ready = () => !me.frozen && me.stun <= 0;
+  const land = (s: SurfaceName) => SURFACES[s];
+  const quiet = () => 0.6 ** me.notion('felt');
+  const wants = (a: 'jump' | 'dash' | 'crouch') => ready() && g.input.buffered(a, me.t.move.buffer);
+
+  function refresh() {
+    me.airJumps = me.t.jump.air + me.notion('chalk');
+    me.airDash = true;
+    poise = 0.7;
+  }
+
+  /* ---------- leaving things ---------- */
+
+  function inherit() {
+    if (!me.ride) return;
+    me.ride.velocityAt(p.pos, lift);
+    p.vel.x += lift.x;
+    p.vel.z += lift.z;
+    p.vel.y += Math.max(0, lift.y);
+    me.ride = null;
+  }
+  function fall() {
+    inherit();
+    p.grounded = false;
+    p.wallNormal = null;
+    p.ledge = null;
+    p.pole = null;
+    me.rising = false;
+    falling = 0;
+    me.peak = p.pos.y;
+    if (me.stun <= 0) me.to('air');
+  }
+  function leap(kind: 'ground' | 'wall' | 'air' | 'pole' | 'pogo', up: number) {
+    g.input.consume('jump');
+    fresh = false;
+    const push = me.ride ? Math.max(0, me.ride.velocityAt(p.pos, lift).y) : 0;
+    p.vel.y = 0;
+    fall();
+    p.vel.y = up + push;
+    me.rising = kind !== 'pogo';
+    me.since.ground = 9;
+    me.since.jump = 0;
+    const at = p.pos.clone();
+    g.bus.emit('jump', { at, kind });
+    g.sound.play(kind === 'pogo' ? 'pogo' : 'jump', at, { pitch: kind === 'air' ? 1.2 : kind === 'wall' ? 1.08 : 1 });
+    if (kind === 'air') g.fx.burst('dust', at, { count: 10, color: 0xe9e6da, size: 0.8, speed: 2 });
+    else if (kind !== 'pogo') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
+    if (kind === 'ground') me.noise(land(p.groundSurface).loud * 0.6 * quiet(), 'jump');
+  }
+  function toss(up: number) {
+    fall();
+    p.vel.y = up;
+    me.since.ground = 9;
+    me.since.jump = 0;
+  }
+
+  /* ---------- the floor ---------- */
+
+  function height(low: boolean) {
+    if (low) p.height = LOW;
+    else if (p.height < STAND && g.solids.fits(p.pos, p.radius, STAND)) p.height = STAND;
+    p.crouch = p.height < STAND;
+  }
+  /** Slide `vel` along what was hit, never faster than the body really went. */
+  function clip(r: MoveResult, dt: number) {
+    if (r.wall) {
+      const into = p.vel.x * r.wall.x + p.vel.z * r.wall.z;
+      if (into < 0) {
+        const n = r.wall.x * r.wall.x + r.wall.z * r.wall.z || 1;
+        p.vel.x -= (r.wall.x * into) / n;
+        p.vel.z -= (r.wall.z * into) / n;
+        const went = Math.hypot(p.pos.x - was.x, p.pos.z - was.z) / dt,
+          goes = flat(p.vel);
+        if (goes > went + 1) {
+          p.vel.x *= (went + 1) / goes;
+          p.vel.z *= (went + 1) / goes;
+        }
+      }
+      if (Math.abs(r.wall.y) < 0.35) {
+        me.lastWall.copy(r.wall).setY(0).normalize();
+        me.since.wall = 0;
+        wall.surface = r.wallSurface;
+      }
+    }
+    if (r.ceiling && p.vel.y > 0) p.vel.y = Math.min(p.vel.y, Math.max(0, (p.pos.y - was.y) / dt));
+  }
+  function settle(r: MoveResult) {
+    p.grounded = true;
+    p.groundSurface = r.surface;
+    me.ride = r.mover;
+    // The true slope under the middle of the body; corners of steps don't count as slopes.
+    const c = g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.25), DOWN, 0.7);
+    if (c && c.normal.y > GROUND_Y) p.groundNormal.copy(c.normal);
+    else p.groundNormal.set(0, 1, 0);
+  }
+  function touchdown(r: MoveResult, impact: number) {
+    const info = land(r.surface),
+      drop = me.peak - p.pos.y,
+      at = p.pos.clone(),
+      soft = quiet();
+    p.landed = impact;
+    settle(r);
+    if (me.ride) {
+      me.ride.velocityAt(p.pos, lift);
+      p.vel.x -= lift.x;
+      p.vel.z -= lift.z;
+    }
+    p.vel.y = 0;
+    me.rising = false;
+    refresh();
+    height(g.input.held('crouch') && ready());
+    g.bus.emit('land', { at, surface: r.surface, speed: impact });
+    me.noise(info.loud * clamp(impact / 13, 0.25, 1.7) * soft * (p.crouch ? 0.5 : 1), 'land');
+    if (info.bounce && !p.crouch) {
+      // Jump pressed or held on the skin goes half as high again.
+      const big = ready() && (g.input.held('jump') || g.input.buffered('jump', me.t.move.buffer));
+      g.input.consume('jump');
+      toss(info.bounce * (big ? 1.24 : 1));
+      g.sound.play('beat', at, { pitch: big ? 0.8 : 1 });
+      g.fx.burst('ring', at, { count: 1, size: 1.4 });
+      g.bus.emit('jump', { at, kind: 'pogo' });
+      return;
+    }
+    if (info.hurt) return thorn(UP);
+    if (drop > 13 + 5 * me.notion('felt')) {
+      // Dash or slide out of it to keep running.
+      if (!wants('dash') && !(g.input.held('crouch') && flat(p.vel) > 4)) {
+        me.stun = 0.35;
+        me.to('stagger');
+        p.vel.multiplyScalar(0.2);
+      }
+      g.shake(0.35);
+      g.sound.play('land-hard', at);
+      g.fx.burst('dust', at, { count: 22, speed: 4 });
+      return;
+    }
+    g.sound.play(impact > 20 ? 'land-hard' : 'land', at, { gain: clamp(impact / 16, 0.2, 1) * soft });
+    g.sound.play(stepSounds[r.surface], at);
+    if (impact > 5) g.fx.burst('dust', at, { count: Math.round(clamp(impact, 5, 16)), speed: 1 + impact * 0.1 });
+    me.to('ground');
+  }
+  /** Spikes: a stitch lost and a hop clear of them. */
+  function thorn(n: V3) {
+    p.hurt({ kind: 'fall', damage: land('spikes').hurt ?? 1, from: null, at: p.pos.clone(), dir: n.clone(), knock: 0 }, g);
+    if (p.hp <= 0) return;
+    p.vel.x = p.vel.x * 0.3 + n.x * 6;
+    p.vel.z = p.vel.z * 0.3 + n.z * 6;
+    refresh();
+    toss(9.5);
+  }
+
+  function ground(dt: number) {
+    const t = me.t.move,
+      i = g.input;
+    refresh();
+    me.since.ground = 0;
+    if (wants('jump')) {
+      if (p.height < STAND) height(false);
+      // Straight out of a dash, a jump keeps some of the speed.
+      return leap('ground', me.t.jump.speed);
+    }
+    if (tryDash()) return;
+    if (wants('crouch') && flat(p.vel) > t.run * 0.8) return startSlide();
+    height(i.held('crouch') && ready());
+    p.sprint = i.held('dash') && ready() && !p.crouch && !p.attack && !p.aiming && p.wish.lengthSq() > 0.25;
+    const slick = land(p.groundSurface).slick;
+    const top = (p.crouch ? t.crouch : p.sprint ? t.sprint : p.aiming ? t.run * 0.6 : t.run) * me.slow * slowed(p);
+    d.copy(p.wish).multiplyScalar(ready() ? top : 0);
+    const along = d.x * p.vel.x + d.z * p.vel.z;
+    let a = d.lengthSq() < 0.01 ? t.brake : along < 0 ? t.accel * 1.5 : flat(p.vel) > d.length() + 0.3 ? 26 : t.accel;
+    if (me.stun > 0) a = 18;
+    if (slick) a *= d.lengthSq() < 0.01 ? 0.05 : 0.2;
+    d.sub(p.vel).setY(0).clampLength(0, a * dt);
+    p.vel.x += d.x;
+    p.vel.z += d.z;
+    p.vel.y = 0;
+    if (p.lock && !p.sprint) me.face(headingOf(q.copy(p.lock.pos).sub(p.pos)), dt, 14);
+    else if (p.aiming) me.face(me.view, dt, 18);
+    else if (p.wish.lengthSq() > 0.01 && ready() && !p.attack) me.face(headingOf(p.wish), dt);
+    walk(dt);
+    if (p.grounded) {
+      footsteps(dt);
+      if (p.move === 'dash' || p.move === 'slide') return;
+      if (me.stun <= 0) me.to('ground');
+    }
+  }
+  /** One step along the floor at the present velocity. */
+  function walk(dt: number) {
+    const n = p.groundNormal;
+    d.set(p.vel.x * dt, 0, p.vel.z * dt);
+    d.y = -(n.x * d.x + n.z * d.z) / n.y;
+    const expect = p.pos.y + d.y,
+      rise = d.y / dt;
+    was.copy(p.pos);
+    const r = g.solids.move(p.pos, d, p.radius, p.height, { step: STEP, snap: 0.42 });
+    clip(r, dt);
+    if (r.grounded) {
+      const pop = p.pos.y - expect;
+      if (Math.abs(pop) > 0.04) p.stepped = clamp((p.stepped ?? 0) + pop, -0.45, 0.45);
+      settle(r);
+      const s = land(r.surface);
+      if (s.hurt) thorn(UP);
+      else if (r.wall && land(r.wallSurface).hurt) thorn(r.wall);
+      return;
+    }
+    const surface = p.groundSurface;
+    fall();
+    p.groundSurface = surface;
+    p.vel.y = clamp(rise, 0, 7); // running off the top of a ramp
+  }
+  function footsteps(dt: number) {
+    const sp = flat(p.vel);
+    if (sp < 0.6) {
+      stride = 0.6;
+      return;
+    }
+    stride += sp * dt;
+    const len = p.crouch ? 0.85 : 1.1 + sp * 0.105;
+    if (stride < len) return;
+    stride %= len;
+    const at = p.pos.clone(),
+      s = p.groundSurface,
+      pace = p.crouch ? 0.18 : sp < 3.6 ? 0.45 : sp > 7.5 ? 1.6 : 1;
+    g.bus.emit('step', { at, surface: s, speed: sp });
+    g.sound.play(stepSounds[s], at, { gain: clamp(pace, 0.25, 1) * quiet() });
+    me.noise(land(s).loud * pace * quiet(), 'step');
+    if (sp > 7.5) g.fx.burst('dust', at, { count: 3, speed: 1.2 });
+  }
+
+  /* ---------- dash and slide ---------- */
+
+  function tryDash(): boolean {
+    if (dash.cool > 0 || !wants('dash') || p.carrying && massOver(12)) return false;
+    if (!p.grounded && p.move !== 'cling' && p.move !== 'pole' && !me.airDash) return false;
+    if (p.move === 'ground' && g.input.held('crouch') && flat(p.vel) > 2) {
+      g.input.consume('dash');
+      startSlide();
+      return true;
+    }
+    g.input.consume('dash');
+    const c = me.t.dash;
+    if (p.wish.lengthSq() > 0.04) dash.dir.copy(p.wish).normalize();
+    else ahead(p.lock ? p.yaw + Math.PI : p.yaw, dash.dir);
+    // Off a wall or a perch, never into it.
+    if (p.wallNormal && dash.dir.dot(p.wallNormal) < 0.2) dash.dir.copy(p.wallNormal).setY(0).normalize();
+    const airborne = !p.grounded;
+    if (airborne) me.airDash = false;
+    if (p.move !== 'ground') fall();
+    p.grounded = !airborne;
+    dash.left = c.time * (1 + 0.18 * me.notion('wax'));
+    dash.cool = c.cool;
+    me.since.dash = 0;
+    me.rising = false;
+    p.vel.copy(dash.dir).multiplyScalar(c.speed);
+    if (!p.lock) p.yaw = headingOf(dash.dir);
+    me.to('dash');
+    const at = p.pos.clone();
+    g.bus.emit('dash', { at, dir: dash.dir.clone() });
+    g.sound.play('dash', at);
+    g.fx.burst('dust', at, { count: 8, dir: dash.dir.clone().negate(), speed: 3 });
+    me.noise(5 * quiet(), 'dash');
+    return true;
+  }
+  const massOver = (kg: number) => (p.carrying?.mass ?? 5) > kg;
+  function dashing(dt: number) {
+    if (wants('jump')) {
+      const late = p.grounded || me.since.ground < me.t.move.coyote;
+      const near = !late && touching();
+      if (late || near || me.airJumps > 0) {
+        p.vel.setLength(me.t.move.sprint * 1.14);
+        if (late) return leap('ground', me.t.jump.speed);
+        if (near) return wallJump(near);
+        me.airJumps--;
+        return leap('air', me.t.jump.again);
+      }
+    }
+    if (p.grounded && wants('crouch')) return startSlide();
+    p.vel.x = dash.dir.x * me.t.dash.speed;
+    p.vel.z = dash.dir.z * me.t.dash.speed;
+    if (p.grounded) {
+      walk(dt);
+      if (p.move === 'air') me.to('dash');
+    } else {
+      p.vel.y = 0;
+      was.copy(p.pos);
+      d.copy(p.vel).multiplyScalar(dt);
+      const r = g.solids.move(p.pos, d, p.radius, p.height, { step: STEP });
+      clip(r, dt);
+      if (r.grounded) touchdown(r, 0);
+      if (p.move === 'ground') me.to('dash');
+      if (r.wall && Math.abs(r.wall.y) < 0.35 && p.wish.dot(r.wall) < -0.3 && (tryLedge() || tryCling())) return;
+    }
+    if (p.move !== 'dash') return;
+    dash.left -= dt;
+    if (dash.left > 1e-4 && flat(p.vel) > 4) return;
+    const keep = Math.min(flat(p.vel), g.input.held('dash') && p.wish.lengthSq() > 0.25 ? me.t.move.sprint : me.t.move.run);
+    if (flat(p.vel) > 0.1) p.vel.setLength(keep);
+    if (p.wish.lengthSq() < 0.04) p.vel.multiplyScalar(0.45);
+    me.peak = p.pos.y;
+    falling = 0;
+    me.to(p.grounded ? 'ground' : 'air');
+  }
+
+  function startSlide() {
+    g.input.consume('crouch');
+    if (flat(p.vel) > 0.5) way.copy(p.vel).setY(0).normalize();
+    else ahead(p.yaw, way);
+    slideSpeed = Math.max(flat(p.vel) * (p.move === 'dash' ? 0.72 : 1), me.t.dash.slide);
+    p.grounded = true;
+    p.sprint = false;
+    height(true);
+    me.to('slide');
+    g.sound.play('slide', p.pos);
+    me.noise(land(p.groundSurface).loud * 0.8 * quiet(), 'slide');
+  }
+  function sliding(dt: number) {
+    me.since.ground = 0;
+    refresh();
+    if (wants('jump')) {
+      height(false);
+      if (p.height === STAND) {
+        p.vel.copy(way).multiplyScalar(Math.max(slideSpeed, me.t.dash.slide) + 0.8);
+        return leap('ground', me.t.jump.speed * 0.96);
+      }
+    }
+    if (p.height === STAND && tryDash()) return;
+    // Steer a little, slope pulls, floor drags.
+    if (p.wish.lengthSq() > 0.04) {
+      const turn = turnTo(headingOf(way), headingOf(p.wish));
+      way.applyAxisAngle(UP, clamp(turn, -1.6 * dt, 1.6 * dt));
+    }
+    const n = p.groundNormal,
+      down = n.x * way.x + n.z * way.z;
+    const drag = land(p.groundSurface).slick ? 1.5 : (me.t.dash.slide - 4.5) / me.t.dash.slideTime;
+    slideSpeed = Math.min(20, slideSpeed + down * 34 * dt - (down > 0.12 ? drag * 0.25 : drag) * dt);
+    p.vel.set(way.x * slideSpeed, 0, way.z * slideSpeed);
+    walk(dt);
+    slideSpeed = Math.min(slideSpeed, flat(p.vel));
+    p.yaw = headingOf(way);
+    if (p.move !== 'slide') return void (p.move === 'air' && height(false));
+    if (Math.random() < dt * 24) g.fx.burst('dust', p.pos, { count: 2, speed: 1.4 });
+    if (slideSpeed < 4.5 || (p.moveTime > 0.22 && !g.input.held('crouch'))) {
+      height(g.input.held('crouch'));
+      me.to('ground');
+    }
+  }
+
+  /* ---------- the air ---------- */
+
+  const below = (far: number) => g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.1), DOWN, far + 0.1);
+  function gliding(): boolean {
+    if (!g.input.held('jump') || !ready() || p.attack || p.aiming) return false;
+    if (p.move === 'glide') return true;
+    if (p.vel.y > -0.5 && !g.solids.zone('updraft', p.pos)) return false;
+    // A fresh press opens the bell at once; a jump still held from the ground only after a real fall.
+    if (fresh ? pressed < me.t.move.buffer : falling < 0.3) return false;
+    return !below(Math.max(0.9, -p.vel.y * 0.16));
+  }
+  function aloft(dt: number) {
+    const t = me.t,
+      i = g.input;
+    if (wants('jump')) {
+      if (me.since.ground < t.move.coyote && me.since.jump > 0.2) return leap('ground', t.jump.speed);
+      const n = touching();
+      if (n) return wallJump(n);
+      if (me.airJumps > 0 && !below(Math.max(0.25, -p.vel.y * t.move.buffer))) {
+        me.airJumps--;
+        // It also turns you: half of what you had, half where you point.
+        const sp = Math.max(flat(p.vel), t.move.run * p.wish.length());
+        d.copy(p.wish).multiplyScalar(sp);
+        p.vel.x += (d.x - p.vel.x) * 0.6;
+        p.vel.z += (d.z - p.vel.z) * 0.6;
+        return leap('air', t.jump.again);
+      }
+    }
+    if (tryDash()) return;
+
+    /* up and down */
+    const draught = g.solids.zone('updraft', q.copy(p.pos).addScaledVector(UP, EYE)),
+      push = draught?.force ?? 0;
+    const glide = gliding();
+    if (glide && p.move !== 'glide') {
+      me.to('glide');
+      g.sound.play('glide-open', p.pos);
+    } else if (!glide && p.move === 'glide') me.to('air');
+    const vy = p.vel.y;
+    let dy: number;
+    if (glide) {
+      const sink = -t.jump.glide * 0.8 ** me.notion('button');
+      if (push) p.vel.y = Math.min(p.vel.y < 0 ? p.vel.y + push * 2.4 * dt : p.vel.y + push * dt, Math.min(10, push * 0.6));
+      else p.vel.y += (sink - p.vel.y) * damp(9, dt);
+      dy = ((vy + p.vel.y) / 2) * dt;
+      me.peak = p.pos.y;
+      falling = 0;
+    } else {
+      if (me.rising && vy > 0 && !i.held('jump')) {
+        me.rising = false;
+        p.vel.y *= t.jump.cut;
+      }
+      let a = p.vel.y > 0 ? t.jump.rise : t.jump.fall;
+      if (Math.abs(p.vel.y) < 2 && i.held('jump') && me.since.jump < 1) a *= t.jump.hang;
+      if (me.since.ground < t.move.coyote && me.since.jump > 0.2) a *= 0.25;
+      a -= push * 0.5;
+      dy = p.vel.y * dt - 0.5 * a * dt * dt;
+      p.vel.y = Math.max(p.vel.y - a * dt, -t.jump.max);
+      // Drawing back a pin in the air holds you there for a breath.
+      if (p.aiming && p.vel.y < -2 && poise > 0) {
+        poise -= dt;
+        p.vel.y = toward(p.vel.y, -2, 160 * dt);
+        dy = p.vel.y * dt;
+      }
+      falling = p.vel.y < 0 ? falling + dt : 0;
+    }
+    me.peak = Math.max(me.peak, p.pos.y);
+
+    /* sideways */
+    steer(dt, glide);
+
+    was.copy(p.pos);
+    d.set(p.vel.x * dt, dy, p.vel.z * dt);
+    const r = g.solids.move(p.pos, d, p.radius, p.height, { step: p.vel.y < 1 ? STEP : 0 });
+    const impact = -p.vel.y;
+    clip(r, dt);
+    height(p.height < STAND && !g.solids.fits(p.pos, p.radius, STAND));
+    if (r.wall && land(r.wallSurface).hurt) return thorn(q2.copy(r.wall));
+    if (r.grounded && p.vel.y <= 0) return touchdown(r, impact);
+    // Stuck in a crack: call it ground.
+    wedged = impact > 3 && was.distanceTo(p.pos) < 0.2 * dt ? wedged + dt : 0;
+    if (wedged > 0.12) return touchdown(r, 0);
+    if (p.lock && !p.attack) me.face(headingOf(q.copy(p.lock.pos).sub(p.pos)), dt, 10);
+    else if (p.aiming) me.face(me.view, dt, 18);
+    else if (p.wish.lengthSq() > 0.04 && ready() && me.carried <= 0 && !p.attack) me.face(headingOf(p.wish), dt, t.move.turn * 0.6);
+    if (inWater()) return enterWater();
+    if (!ready() || me.regrab > 0 || p.move === 'plunge') return;
+    if (p.vel.y < 2.5 && tryLedge()) return;
+    if (!p.carrying && !p.aiming && (parts().bars.take(was) || (p.vel.y < 1.5 && !g.input.held('crouch') && tryCling()))) return;
+  }
+  function steer(dt: number, glide: boolean) {
+    const t = me.t.move,
+      sp = flat(p.vel);
+    if (!g.input.held('dash')) p.sprint = false;
+    const cap = glide ? t.run * 1.2 : p.sprint ? t.sprint : p.aiming ? t.run * 0.7 : t.run;
+    const w = ready() ? p.wish.length() : 0;
+    let a = t.airAccel * (glide ? 0.8 : 1);
+    if (w > 0.05) {
+      const top = sp > cap ? Math.max(cap, sp - t.overrun * dt) : cap;
+      d.copy(p.wish).multiplyScalar(top);
+      if (d.x * p.vel.x + d.z * p.vel.z < 0) a *= 1.35;
+    } else {
+      d.set(0, 0, 0);
+      a *= 0.45;
+    }
+    if (me.carried > 0) a *= 0.12;
+    if (me.stun > 0) a *= 0.2;
+    d.x -= p.vel.x;
+    d.z -= p.vel.z;
+    d.setY(0).clampLength(0, a * dt);
+    p.vel.x += d.x;
+    p.vel.z += d.z;
+  }
+
+  /** A plunge in progress: combat steers it, this carries it down. */
+  function plunging(dt: number) {
+    parts().combat.dive(dt);
+    if (p.move !== 'plunge') return;
+    if (p.attack!.t < p.attack!.hitAt) p.vel.y -= 14 * dt;
+    was.copy(p.pos);
+    const r = g.solids.move(p.pos, d.copy(p.vel).multiplyScalar(dt), p.radius, p.height, {}),
+      impact = -p.vel.y;
+    clip(r, dt);
+    if ((r.grounded && land(r.surface).hurt) || (r.wall && land(r.wallSurface).hurt)) {
+      // The Crook meets the spikes first.
+      g.sound.play('clink', p.pos);
+      g.fx.burst('clink', p.pos, { count: 8 });
+      return parts().combat.bounce(0.95);
+    }
+    if (r.grounded && p.vel.y <= 0) {
+      if (!land(r.surface).bounce) parts().combat.slam();
+      p.attack = null;
+      return touchdown(r, impact);
+    }
+    if (inWater()) {
+      p.attack = null;
+      enterWater();
+    }
+  }
+  function limp(dt: number) {
+    p.wish.set(0, 0, 0);
+    p.vel.y -= me.t.jump.fall * 0.7 * dt;
+    was.copy(p.pos);
+    const r = g.solids.move(p.pos, d.copy(p.vel).multiplyScalar(dt), p.radius, LOW, { snap: p.grounded ? 0.3 : 0 });
+    p.grounded = r.grounded;
+    if (!r.grounded) return;
+    p.vel.y = 0;
+    p.vel.multiplyScalar(Math.exp(-7 * dt));
+  }
+
+  /* ---------- walls ---------- */
+
+  /** A real wall that way: both chest and shins touch it. */
+  function feel(dir: V3, far: number): RayHit | null {
+    const h = g.solids.ray(q.copy(p.pos).addScaledVector(UP, EYE), dir, p.radius + far);
+    if (!h || Math.abs(h.normal.y) > 0.35) return null;
+    const s = g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.3), dir, p.radius + far + 0.12);
+    return s && Math.abs(s.normal.y) < 0.35 ? h : null;
+  }
+  /** Normal of a wall that can be jumped off right now. */
+  function touching(): V3 | null {
+    if (me.since.wall < 0.15 && !land(wall.surface).slick) return me.lastWall;
+    for (const dir of [p.wish, p.vel]) {
+      if (flat(dir) < 0.3) continue;
+      const h = feel(q2.copy(dir).setY(0).normalize(), 0.22);
+      if (h && !land(h.surface).slick) return me.lastWall.copy(h.normal).setY(0).normalize();
+    }
+    return null;
+  }
+  function wallJump(n: V3) {
+    const t = me.t.jump,
+      k = n.clone(),
+      into = p.wish.dot(k);
+    p.vel.set(k.x * t.wall + (p.wish.x - k.x * into) * 4.5, 0, k.z * t.wall + (p.wish.z - k.z * into) * 4.5);
+    leap('wall', t.wallUp);
+    p.yaw = headingOf(p.vel);
+    me.carried = 0.16;
+    me.since.wall = 9;
+    me.airDash = true;
+    me.noise(4 * quiet(), 'jump');
+  }
+  function tryCling(): boolean {
+    if (p.wish.lengthSq() < 0.09) return false;
+    const h = feel(q2.copy(p.wish).normalize(), 0.12);
+    if (!h || land(h.surface).slick || h.normal.dot(p.wish) > -0.35 * p.wish.length()) return false;
+    if (below(0.45)) return false;
+    wall.n.copy(h.normal);
+    wall.surface = h.surface;
+    wall.mover = h.mover;
+    wall.away = 0;
+    wall.grip = p.vel.y < -12 ? 0 : 0.32;
+    me.ride = h.mover;
+    p.vel.set(0, Math.min(0, p.vel.y), 0);
+    p.wallNormal = wall.n;
+    p.grounded = false;
+    me.rising = false;
+    refresh();
+    me.to('cling');
+    g.sound.play('cling', p.pos);
+    g.fx.burst('dust', h.point, { count: 4, speed: 1 });
+    return true;
+  }
+  function clinging(dt: number) {
+    const t = me.t;
+    if (me.ride) {
+      way.copy(wall.n).applyAxisAngle(UP, me.ride.yawStep());
+      wall.n.copy(way);
+    }
+    me.peak = p.pos.y;
+    if (wants('jump')) return wallJump(q2.copy(wall.n).setY(0).normalize());
+    if (tryDash()) return;
+    if (wants('crouch') || !ready()) {
+      g.input.consume('crouch');
+      me.regrab = 0.35;
+      return fall();
+    }
+    const h = feel(q2.copy(wall.n).negate().setY(0).normalize(), 0.3);
+    if (!h || land(h.surface).slick) {
+      if (!tryLedge()) {
+        const up = p.vel.y;
+        fall();
+        p.vel.y = clamp(up * 1.6, -9, 5);
+      }
+      return;
+    }
+    wall.n.copy(h.normal);
+    wall.surface = h.surface;
+    me.ride = wall.mover = h.mover;
+    me.lastWall.copy(h.normal).setY(0).normalize();
+    me.since.wall = 0;
+    const n = me.lastWall,
+      into = -p.wish.dot(n);
+    wall.away = into < -0.35 ? wall.away + dt : 0;
+    if (wall.away > 0.13) {
+      p.vel.copy(p.wish).multiplyScalar(2);
+      return fall();
+    }
+    const sideX = p.wish.x + n.x * into,
+      sideZ = p.wish.z + n.z * into;
+    if (land(wall.surface).climb) {
+      const up = Math.abs(into) > 0.15 ? into * t.move.climb : 0;
+      d.set(sideX * t.move.climb * 0.8, up, sideZ * t.move.climb * 0.8);
+      p.vel.lerp(d, damp(18, dt));
+      stride += p.vel.length() * dt;
+      if (stride > 0.8) {
+        stride = 0;
+        g.sound.play(stepSounds[wall.surface], p.pos, { gain: 0.4 });
+      }
+    } else {
+      wall.grip -= dt;
+      const to = wall.grip > 0 ? 0 : -t.jump.skid * (into > 0.2 ? 1 : 1.5);
+      p.vel.y = toward(p.vel.y, to, (p.vel.y < to ? 90 : 14) * dt);
+      p.vel.x = sideX * 0.8;
+      p.vel.z = sideZ * 0.8;
+      if (p.vel.y < -1 && Math.random() < dt * 14) g.fx.burst('dust', h.point, { count: 1, speed: 0.6 });
+    }
+    d.copy(p.vel).multiplyScalar(dt);
+    // Keep the shoulder on the wall round gentle corners.
+    d.addScaledVector(n, clamp(p.radius + 0.015 - h.distance * -h.normal.dot(q2), -0.05, 0.05));
+    const r = g.solids.move(p.pos, d, p.radius, p.height, {});
+    me.face(headingOf(n) + Math.PI, dt, 20);
+    p.wallNormal = wall.n;
+    if (r.grounded && p.vel.y <= 0) {
+      p.wallNormal = null;
+      return touchdown(r, -p.vel.y);
+    }
+    if (into > 0.2 && tryLedge()) return;
+    if (inWater()) enterWater();
+  }
+
+  /* ---------- ledges ---------- */
+
+  /** An edge within reach of the hands, in direction `dir`. */
+  function findLip(dir: V3, lo: number, hi: number, reach = 0.34): Lip | null {
+    const s = g.solids;
+    for (const out of [0.12, reach]) {
+      const o = q.copy(p.pos).addScaledVector(dir, p.radius + out);
+      o.y = p.pos.y + hi + 0.02;
+      const top = s.ray(o, DOWN, hi - lo);
+      if (!top || top.normal.y < 0.75) continue;
+      const y = top.point.y;
+      // The way to it is open above the edge...
+      if (s.ray(q2.set(p.pos.x, y + 0.12, p.pos.z), dir, p.radius + out)) continue;
+      if (s.ray(q2.set(p.pos.x, p.pos.y + p.height * 0.7, p.pos.z), UP, Math.max(0.05, y + 0.1 - p.pos.y - p.height * 0.7))) continue;
+      // ...and there is a face under it.
+      const face = s.ray(q2.set(p.pos.x, y - 0.05, p.pos.z), dir, p.radius + out + 0.1);
+      const n = new T.Vector3();
+      if (face) n.copy(face.normal).setY(0).normalize();
+      else n.copy(dir).negate();
+      if (n.dot(dir) > -0.4) return null;
+      const lip = new T.Vector3(p.pos.x, y, p.pos.z).addScaledVector(dir, face ? face.distance : p.radius + out - 0.05);
+      q2.copy(lip).addScaledVector(n, -p.radius - 0.08).y += 0.03;
+      const tall = s.fits(q2, p.radius, STAND);
+      if (!tall && !s.fits(q2, p.radius, LOW)) return null;
+      return { lip, n, mover: top.mover, low: !tall };
+    }
+    return null;
+  }
+  function tryLedge(): boolean {
+    if (me.regrab > 0 || g.input.held('crouch') || p.aiming) return false;
+    const pushing = p.wish.lengthSq() > 0.09;
+    if (pushing) way.copy(p.wish).normalize();
+    else if (flat(p.vel) > 1) way.copy(p.vel).setY(0).normalize();
+    else return false;
+    const f = findLip(way, 0.3, HANG + 0.08);
+    if (!f || (f.lip.y - p.pos.y < 0.75 && !pushing)) return false;
+    take(f);
+    return true;
+  }
+  function take(f: Lip) {
+    const h = f.lip.y - p.pos.y;
+    edge.lip.copy(f.lip);
+    edge.n.copy(f.n);
+    edge.low = f.low;
+    edge.away = 0;
+    me.ride = f.mover;
+    p.vel.set(0, 0, 0);
+    p.grounded = false;
+    p.wallNormal = edge.n;
+    p.yaw = headingOf(f.n) + Math.PI;
+    p.ledge = { lip: edge.lip, climb: 0 };
+    p.sprint = false;
+    me.rising = false;
+    me.peak = p.pos.y;
+    refresh();
+    me.to('ledge');
+    g.sound.play('grab', f.lip);
+    // Low enough to vault without stopping.
+    if (h < 0.95) pull(0.2);
+  }
+  function pull(time: number) {
+    edge.time = time;
+    edge.from.copy(p.pos);
+    p.ledge!.climb = 1e-3;
+    g.input.consume('jump');
+    me.noise(3 * quiet(), 'climb');
+  }
+  function hanging(dt: number) {
+    const L = p.ledge!;
+    if (me.ride) {
+      me.ride.carry(edge.lip);
+      me.ride.carry(edge.from);
+      edge.n.applyAxisAngle(UP, me.ride.yawStep());
+    }
+    const n = edge.n,
+      into = -p.wish.dot(n);
+    if (L.climb > 0) {
+      L.climb = Math.min(1, L.climb + dt / edge.time);
+      const k = L.climb,
+        up = 1 - (1 - Math.min(1, k / 0.68)) ** 2,
+        over = T.MathUtils.smoothstep(k, 0.4, 1);
+      q.copy(edge.lip).addScaledVector(n, -p.radius - 0.08);
+      p.pos.set(
+        edge.from.x + (q.x - edge.from.x) * over,
+        edge.from.y + (edge.lip.y + 0.01 - edge.from.y) * up,
+        edge.from.z + (q.z - edge.from.z) * over,
+      );
+      if (k < 1) return;
+      if (edge.low) height(true);
+      p.ledge = null;
+      p.wallNormal = null;
+      p.grounded = true;
+      me.since.ground = 0;
+      p.vel.copy(p.wish).multiplyScalar(me.t.move.run * 0.8);
+      me.to('ground');
+      return;
+    }
+    // Settle into the hang.
+    q.copy(edge.lip).addScaledVector(n, p.radius + 0.02).y -= HANG;
+    p.pos.lerp(q, damp(28, dt));
+    if (!ready()) return;
+    if (wants('jump') && into < -0.3) return wallJump(q2.copy(n));
+    if ((into > 0.35 && p.moveTime > 0.09) || wants('jump')) return pull(0.3);
+    if (wants('crouch')) {
+      g.input.consume('crouch');
+      me.regrab = 0.4;
+      return fall();
+    }
+    edge.away = into < -0.5 ? edge.away + dt : 0;
+    if (edge.away > 0.16) {
+      me.regrab = 0.3;
+      p.vel.copy(p.wish).multiplyScalar(2.5);
+      return fall();
+    }
+    // Hand over hand.
+    const x = p.wish.x + n.x * into,
+      z = p.wish.z + n.z * into;
+    if (Math.hypot(x, z) > 0.3) {
+      was.copy(p.pos);
+      p.pos.x += x * 1.9 * dt;
+      p.pos.z += z * 1.9 * dt;
+      const f = findLip(way.copy(n).negate(), HANG - 0.3, HANG + 0.3);
+      if (f && g.solids.fits(p.pos, p.radius * 0.9, p.height)) {
+        edge.lip.copy(f.lip);
+        edge.n.copy(f.n);
+        edge.low = f.low;
+        me.face(headingOf(f.n) + Math.PI, dt, 14);
+      } else p.pos.copy(was);
+    }
+  }
+
+  /* ---------- water ---------- */
+
+  /** Deep enough to swim. A swimmer stays one in water that wouldn't yet lift a walker. */
+  const inWater = () => {
+    const z = g.solids.zone('water', q.copy(p.pos).addScaledVector(UP, 0.55));
+    return z && z.box.max.y - p.pos.y > (p.move === 'swim' ? 0.72 : 1.02) ? z : null;
+  };
+  function enterWater() {
+    if (me.since.jump < 0.18) return;
+    const hard = -p.vel.y;
+    p.vel.multiplyScalar(0.45);
+    p.grounded = false;
+    p.ledge = p.pole = null;
+    p.wallNormal = null;
+    me.ride = null;
+    refresh();
+    me.to('swim');
+    const z = inWater();
+    const at = p.pos.clone().setY(z ? z.box.max.y : p.pos.y);
+    g.sound.play('splash', at, { gain: clamp(hard / 14, 0.25, 1) });
+    g.fx.burst('splash', at, { count: Math.round(clamp(hard * 1.6, 6, 30)), speed: 2 + hard * 0.15 });
+    me.noise(clamp(hard, 4, 16) * quiet(), 'splash');
+  }
+  function swim(dt: number) {
+    const i = g.input,
+      z = inWater();
+    if (!z) {
+      const under = below(0.5);
+      if (under && under.normal.y > GROUND_Y) return me.to('ground'), void (p.grounded = true);
+      const up = p.vel.y;
+      fall();
+      p.vel.y = Math.min(up, 3);
+      return;
+    }
+    const top = z.box.max.y,
+      deep = top - p.pos.y;
+    me.peak = p.pos.y;
+    refresh();
+    const surface = deep < 1.25;
+    if (surface && wants('jump')) {
+      toss(10.8);
+      i.consume('jump');
+      p.vel.x *= 1.25;
+      p.vel.z *= 1.25;
+      me.rising = true;
+      g.bus.emit('jump', { at: p.pos.clone(), kind: 'ground' });
+      g.sound.play('splash', p.pos, { gain: 0.5 });
+      g.fx.burst('splash', p.pos.clone().setY(top), { count: 10, speed: 2.5 });
+      return;
+    }
+    let speed = me.t.move.swim;
+    if (dash.cool <= 0 && wants('dash')) {
+      i.consume('dash');
+      dash.cool = 0.7;
+      const dir = p.wish.lengthSq() > 0.04 ? d.copy(p.wish).normalize() : ahead(p.yaw, d);
+      p.vel.addScaledVector(dir, 7);
+      g.sound.play('splash', p.pos, { gain: 0.35, pitch: 1.3 });
+    }
+    if (ready() && i.held('dash')) speed *= 1.35;
+    let up = clamp((top - 0.95 - p.pos.y) * 5, -2, 2.6);
+    if (ready() && i.held('crouch')) up = -3.6;
+    else if (ready() && i.held('jump') && !surface) up = 4.2;
+    d.copy(p.wish).multiplyScalar(ready() ? speed : 0);
+    const k = damp(4.2, dt);
+    p.vel.x += (d.x - p.vel.x) * k;
+    p.vel.z += (d.z - p.vel.z) * k;
+    p.vel.y += (up - p.vel.y) * damp(5, dt);
+    was.copy(p.pos);
+    const r = g.solids.move(p.pos, d.copy(p.vel).multiplyScalar(dt), p.radius, p.height, { step: 0.2 });
+    clip(r, dt);
+    if (p.wish.lengthSq() > 0.04) me.face(headingOf(p.wish), dt, 7);
+    stride += flat(p.vel) * dt;
+    if (stride > 1.6 && surface) {
+      stride = 0;
+      g.sound.play('splash', p.pos, { gain: 0.12, pitch: 1.2 });
+      g.fx.burst('splash', p.pos.clone().setY(top), { count: 3, speed: 1 });
+      me.noise(4, 'swim');
+    }
+    if (surface && !i.held('crouch') && tryLedge()) return;
+  }
+
+  /* ---------- */
+
+  function update(dt: number) {
+    const i = g.input;
+    dash.cool -= dt;
+    pressed += dt;
+    if (i.pressed('jump')) {
+      pressed = 0;
+      fresh = true;
+    }
+    p.stepped = toward(p.stepped ?? 0, 0, Math.max(0.6, Math.abs(p.stepped ?? 0) * 14) * dt);
+    if (Math.abs(p.stepped) < 1e-3) p.stepped = 0;
+    if (me.ride) {
+      me.ride.carry(p.pos);
+      if (p.move !== 'cling' && p.move !== 'ledge') p.yaw += me.ride.yawStep();
+    }
+    const move: Move = p.move;
+    if (move === 'ground' && inWater()) return enterWater();
+    if (move === 'dash') dashing(dt);
+    else if (move === 'slide') sliding(dt);
+    else if (move === 'cling') clinging(dt);
+    else if (move === 'ledge') hanging(dt);
+    else if (move === 'pole') parts().bars.update(dt);
+    else if (move === 'swing') parts().line.swing(dt);
+    else if (move === 'plunge') plunging(dt);
+    else if (move === 'swim') swim(dt);
+    else if (move === 'sit') {
+      p.vel.set(0, 0, 0);
+      if (!me.frozen) me.to('ground');
+    } else if (p.grounded) ground(dt);
+    else aloft(dt);
+    if (!p.grounded && p.move !== 'pole') p.sprint = p.sprint && p.move === 'air';
+  }
+  return { update, leap, fall, refresh, toss, limp };
+}

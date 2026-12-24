@@ -202,8 +202,10 @@ async function talk() {
   await shoot('desk-talk');
   await key('ArrowDown');
   ok('arrows pick an answer', /What is past/.test(await focus()), await focus());
-  await key('Digit2', 40);
+  await key('Digit2', 1);
   ok('number keys answer', (await js(() => window.picked)) === 'ask');
+  ok('"Go on" is back, with focus, while the reply types', (await see('.ul-talk-more')) && (await js(() => document.activeElement === document.querySelector('.ul-talk-more') && document.querySelector('.ul-coming').textContent !== '')));
+  await step(40);
   await key('Enter', 1);
   await key('Enter', 1);
   await step(4);
@@ -371,6 +373,15 @@ async function trips() {
     }).map((x) => `${x.effect.target.className} ${x.transitionProperty ?? x.animationName}`);
   });
   ok('reduced motion: nothing slides', !moving.length, moving);
+  // with no typing the answers are there at once, and focus belongs on them
+  await b.js(() => window.__loom.input.press('menu'));
+  await b.step(2);
+  await b.js(() => window.__loom.input.press('menu', false));
+  await b.page.waitForTimeout(300);
+  await b.step(3);
+  await b.js((src) => void window.__loom.ui.talk(window.E, new Function(`return (${src})()`)().slice(1)), lines.toString());
+  await b.step(2);
+  ok('reduced motion: answers come at once, with focus', await b.js(() => document.activeElement.classList.contains('ul-answer') && !document.querySelector('.ul-talk-more').checkVisibility()));
   const left = await b.js(async () => {
     location.hash = '#/';
     await new Promise((r) => setTimeout(r, 900));
