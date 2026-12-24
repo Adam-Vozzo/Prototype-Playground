@@ -45,7 +45,7 @@ export class Strokes {
     g.instanceCount = 0;
     this.map = paint();
     const mat = new T.ShaderMaterial({
-      uniforms: { ...air, map: { value: this.map } },
+      uniforms: { ...air, map: { value: this.map }, uLines: { value: 540 } },
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
@@ -55,6 +55,7 @@ export class Strokes {
       blendDst: T.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
         attribute vec4 aA, aB, aUv, aCol;
+        uniform float uLines;
         varying vec2 vUv; varying vec4 vCol; varying float vAdd; varying vec3 vWorld;
         void main(){
           vec3 mid = mix(aA.xyz, aB.xyz, position.y);
@@ -62,10 +63,15 @@ export class Strokes {
           vec3 side = cross(axis, cameraPosition - mid);
           float l = length(side);
           side = l > 1e-4 ? side / l : vec3(1., 0., 0.);
-          vWorld = mid - side * position.x * aA.w;
+          // A far cord would be thinner than a pixel and break into dashes: keep it three wide (the paint fills the
+          // middle third of its tile) and let it fade by as much instead.
+          float least = 6. * distance(mid, cameraPosition) / (projectionMatrix[1][1] * uLines);
+          float wide = max(abs(aA.w), least);
+          vWorld = mid - side * position.x * wide * (aA.w < 0. ? -1. : 1.);
           vUv = vec2(mix(aUv.x, aUv.z, position.x + .5), mix(aUv.y, aUv.w, position.y));
           vCol = aCol; vAdd = max(0., aB.w);
           bool round = aB.w > .99 || aB.w < -.5;
+          if(!round) vCol.a *= abs(aA.w) / wide;
           if(round){
             // Light and cloud face the eye squarely, and stand forward so that floors don't slice them.
             vec3 c = (aA.xyz + aB.xyz) * .5;
@@ -100,6 +106,9 @@ export class Strokes {
     this.mesh = new T.Mesh(g, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 5;
+    this.mesh.onBeforeRender = (renderer) => {
+      mat.uniforms.uLines.value = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
+    };
   }
   begin() {
     this.n = 0;
