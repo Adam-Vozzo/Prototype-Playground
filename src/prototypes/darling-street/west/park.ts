@@ -104,10 +104,10 @@ function planted(b: Brush, s0: number, s1: number, d0: number, d1: number, drift
     // A drift leans along the bed, and its neighbour's colour strays into it.
     const at = Math.floor((s - s0 + back * 1.6 + Math.sin(s * 1.9 + k) * 0.5) / long) * 2 + (back > 0.6 ? 1 : 0) + (b.rand() < 0.12 ? 1 : 0);
     if (!k) {
-      const c: Petal = i % 7 < 4 ? 'white' : 'blush', [u, v] = W(s, d0 - 0.22);
+      const c: Petal = i % 9 < 8 ? 'rose' : 'blush', [u, v] = W(s, d0 - 0.22);
       plantlet(b, x, z, c);
       if (i % 2) b.leaves.clump([u, ground(x, z) + 0.2, v], [0.24, 0.1, 0.16], 5, 0.2, [...PETALS[c], STEMS[0], STEMS[2]].map(hex), b.rand, 0.4);
-    } else plantlet(b, x, z, drifts[((at % drifts.length) + drifts.length) % drifts.length], back > 0.72 && b.rand() < 0.7 ? 0.62 + b.rand() * 0.22 : 0);
+    } else plantlet(b, x, z, back < 0.6 && b.rand() < 0.7 ? 'white' : drifts[((at % drifts.length) + drifts.length) % drifts.length], back > 0.72 && b.rand() < 0.7 ? 0.62 + b.rand() * 0.22 : 0);
   }
 }
 
@@ -345,7 +345,7 @@ function* build(b: Brush) {
   // Clipped green along the top of the bank, going yellow at the stairs.
   const run = (s0: number, s1: number, d: number, wide: number, tall: number, tones: string[], o = {}) => hedge(b, W(s0, d), W(s1, d), wide, tall, tones, o);
   run(4.6, 11.6, 4.7, 1.6, 1.15, GREEN); run(3, 4.6, 4.7, 1.6, 0.95, LIME); run(11.6, 13.2, 4.1, 2, 1.45, GREEN);
-  run(26, 36.4, 4.9, 1.6, 1.05, GREEN); run(36.4, 38.2, 4.3, 1.7, 0.95, LIME);
+  run(26, 38.2, 4.7, 1.6, 1, LIME);
   run(44.6, 63, 5.4, 1.5, 1.1, GREEN); run(42.6, 44.6, 4.3, 1.7, 0.95, LIME); run(45.2, 55.8, 3.9, 0.9, 0.62, LIME);
   // Behind the terrace: yellow by the stair, a square of green, then plum, then low green running down Booth Street.
   hedge(b, [-289.6, -44.6], [-288.9, -39.8], 1.8, 1.2, LIME, { lift: 0.35 });
@@ -354,14 +354,14 @@ function* build(b: Brush) {
   hedge(b, [-305, -39.9], [-311, -35.4], 1, 0.9, GREEN, { lift: 0.2 });
 
   yield;
-  // The long beds between the wall and the hedges, white and pink along the edge with stronger colour behind.
+  // The long beds between the wall and the hedges: magenta along the edge, white behind it, then taller things in drifts.
   planted(b, 0.9, 12.9, 0.42, 3.5, ['rose', 'violet', 'blush', 'white', 'coral', 'rose', 'white', 'gold']); yield;
   planted(b, 24.2, 37, 0.42, 3.7, ['blush', 'rose', 'white', 'violet', 'rose', 'white', 'gold', 'blush']); yield;
   planted(b, 43.6, 61, 0.42, 3.1, ['white', 'violet', 'coral', 'gold', 'blush', 'rose', 'rose', 'white', 'violet', 'blush']); yield;
-  // The narrow bed down Booth Street: pink at the corner, then orange and yellow tufts.
+  // The narrow bed down Booth Street: a low yellow-green border, with a little pink at the corner.
   for (let i = 0; i < 62; i++) {
     const [u, v] = between([-296.6, -51.4], [-311.2, -39.8], (i + b.rand()) / 62), x = u + (b.rand() - 0.5) * 0.7, z = v + (b.rand() - 0.5) * 0.7, y = ground(x, z);
-    if (i < 18) plantlet(b, x, z, i % 3 ? 'rose' : 'blush'); else if (i % 3 === 0) plantlet(b, x, z, i % 2 ? 'gold' : 'coral'); else b.leaves.clump([x, y + 0.16, z], [0.32, 0.22, 0.32], 5, 0.3, ['#9fb55a', '#c9b24a', '#7f9c5c', '#d59a5a'].map(hex), b.rand, 0.3);
+    if (i < 9) plantlet(b, x, z, 'rose'); else b.leaves.clump([x, y + 0.18, z], [0.36, 0.24, 0.36], 7, 0.3, LIME.map(hex), b.rand, 0.3);
   }
   // White-flowering shrubs heaped behind the shelter and down to the west stair.
   for (const [s, d, r, h] of [[62.6, 2, 1.5, 1.3], [65.4, 2.4, 1.6, 1.5], [66.4, 4.6, 1.9, 2.2], [69, 5, 1.8, 1.7], [72, 5, 1.7, 1.5], [75.8, 2.3, 1.6, 1.3], [78.6, 2, 1.5, 1.2], [81.2, 1.9, 1.3, 1.1]]) {
