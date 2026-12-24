@@ -72,7 +72,9 @@ export function makeCombat(
     prey: Entity | null = null,
     rung: Bar | null = null,
     hold: T.Object3D | null = null,
+    kicked = 9, // seconds since the last kick, while caught
     denied = 0;
+  const wag = { x: 0, y: 0 }; // which way the stick was last pushed
 
   const ready = () => !me.frozen && me.stun <= 0;
   const strikeable = (e: Entity) => e !== p && e !== p.carrying && !e.gone && !!e.hit && !e.tags.has('pin') && e.carriedBy !== p;
@@ -464,15 +466,32 @@ export function makeCombat(
     p.seizedBy = by;
     p.struggle = 0;
     hold = at;
+    kicked = 9;
+    // The way it is already leaning when they are caught isn't a kick.
+    Object.assign(wag, g.input.move);
     me.to('stagger');
     g.shake(0.5);
     g.sound.play('jaw-bite', p.pos);
-    g.ui.hint('struggle', 'Jump and strike to struggle free', 'jump');
     return true;
   }
+  /** Has the stick been thrown over since last asked? */
+  function wagged(): boolean {
+    const { x, y } = g.input.move,
+      far = Math.hypot(x, y);
+    if (far < 0.3) wag.x = wag.y = 0;
+    if (far < 0.6 || x * wag.x + y * wag.y > 0.2 * far * Math.hypot(wag.x, wag.y)) return false;
+    wag.x = x;
+    wag.y = y;
+    return true;
+  }
+  /**
+   * Caught. Any button, or throwing the stick about, is a kick: free in about four seconds at two a second, two at five.
+   * Whatever has hold goes on biting meanwhile, so doing nothing is fatal.
+   */
   function held(dt: number) {
     const by = p.seizedBy!;
-    if (by.gone || !hold) return free(false);
+    c.mercy = p.mercy = Math.max(0, c.mercy - dt);
+    if (by.gone || (by.hp !== undefined && by.hp <= 0) || !hold) return free(false);
     hold.getWorldPosition(q);
     p.pos.lerp(q.addScaledVector(UP, -0.72), damp(30, dt));
     p.vel.set(0, 0, 0);
@@ -480,18 +499,24 @@ export function makeCombat(
     p.yaw += turnTo(p.yaw, by.yaw + Math.PI / 2) * damp(8, dt);
     me.peak = p.pos.y;
     const i = g.input;
-    let kicks = 0;
-    for (const a of ['jump', 'strike', 'dash', 'use'] as const)
-      if (i.pressed(a)) {
+    let kick = wagged();
+    for (const a of ['jump', 'strike', 'dash', 'use', 'line', 'aim', 'crouch', 'mend', 'lock'] as const)
+      // Buffered, not pressed: a bite freezes the world for a moment, and a press in it must count.
+      if (i.buffered(a, 0.12)) {
         i.consume(a);
-        kicks++;
+        kick = true;
       }
-    p.struggle = clamp((p.struggle ?? 0) + kicks * 0.15 - dt * 0.2, 0, 1);
-    if (kicks) {
+    kicked += dt;
+    let struggle = p.struggle ?? 0;
+    if (kick) {
+      // The longer the gather, the harder the kick, so a slow hand isn't lost.
+      struggle += 0.084 + 0.084 * Math.min(kicked, 0.5);
+      kicked = 0;
       g.sound.play('swing', p.pos, { pitch: 1.4, gain: 0.5 });
       g.shake(0.08);
       me.noise(6, 'struggle');
-    }
+    } else if (kicked > 0.7) struggle -= dt * 0.2;
+    p.struggle = clamp(struggle, 0, 1);
     if (p.struggle >= 1) free(true);
   }
   function free(struggled: boolean) {

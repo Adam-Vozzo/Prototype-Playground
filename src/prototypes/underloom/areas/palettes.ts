@@ -2,7 +2,7 @@ import type { AreaId, Palette } from '../game/types';
 
 /** Zone palettes from docs/underloom/research-art.md. One hue family owns each place. */
 export const palettes: Record<AreaId | 'shaft', Palette> = {
-  /** Hub. Sepia, late, warm stoves. */
+  /** Hub. Sepia, late, warm stoves. The shade is cool so lamplight has something to be warm against. */
   selvage: {
     fog: 0xbcab90,
     fogNear: 10,
@@ -10,13 +10,13 @@ export const palettes: Record<AreaId | 'shaft', Palette> = {
     skyTop: 0x8f806c,
     skyLow: 0xc8b89c,
     cloud: 0xdccfb0,
-    far: 0xcdbc9e,
+    far: 0xf6eed8,
     sun: 0xf6dfba,
     sunDir: [-0.55, 0.62, 0.45],
     sunPower: 0.94,
-    ambient: 0xaba494,
-    ground: 0x5e5345,
-    shadow: 0x292520,
+    ambient: 0x9da598,
+    ground: 0x555447,
+    shadow: 0x222826,
     accent: 0x2f6b5e,
   },
   /** The wild shaft seen through gates. Green fog. */

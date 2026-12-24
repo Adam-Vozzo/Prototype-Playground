@@ -72,8 +72,15 @@ for side, s in (("L", 1), ("R", -1)):
     m.grid(jaw, cols(inner, 1, 4), "palate", us=long, vs=[0.02, 0.3, 0.7, 0.98], flip=s < 0)
     for a, b in ((0, 1), (4, 5)):
         m.grid(jaw, cols(inner, a, b), "gum", us=long, flip=s < 0)
-        lifted = [[p - vec((s * 0.22, 0, 0)) for p in row] for row in cols(inner, a, b)]
-        m.grid(jaw, lifted, "glow", us=long, flip=s < 0, mat="glow")
+    # The warning, hidden until it means it: a frill that stands out past the shell all round, to be seen from behind and
+    # above, and the gum flushed most of the way down the palate, to be seen from in front. The middle stays pale: aim there.
+    for k in (1, -1):
+        rim, lip, wall = [], [], []
+        for (z, w, h, y), t in zip(st, (0.4, 0.8, 1, 1, 1, 1, 1, 0.8, 0.2)):
+            rim.append(vec((-s * 0.3, y + k * (h + 4.4 * t), z + 2.2 * t)))
+            lip.append(vec((-s * 0.3, y + k * h * 0.76, z)))
+            wall.append(vec((s * (0.43 * w - 0.35), y + k * h * 0.5, z)))
+        m.grid(jaw, [rim, lip, wall], "glow", us=long, vs=[0, 0.5, 1], mat="glow")
     m.f(jaw, [shell[0][k] for k in range(6)], "joint", [(0.5, 0.5)] * 6, flip=s > 0)
     # Teeth: rows of stiff thread rooted in the gum, crossing the gap. The game draws them in when it shuts.
     teeth = m.joint(f"Teeth{side}", jaw)
@@ -100,6 +107,8 @@ for side, s in (("L", 1), ("R", -1)):
 tongue = m.joint("Tongue", head, (0, 0.4, 5))
 core = [(0, 1.6), (4, 4.0), (12, 4.6), (22, 3.6), (28, 2.0), (30, 1.6), (34, 0.5)]
 m.grid(tongue, [[(r * sin(tau * i / 7), 0.06 * z + r * cos(tau * i / 7), z) for z, r in core] for i in range(8)], "pirn", us=[0, 0.07, 0.35, 0.7, 0.87, 0.9, 1], flip=True)
+# A red throat behind it all.
+m.f(head, [vec((7.4 * sin(tau * i / 9), 0.6 + 8 * cos(tau * i / 9), 4.4)) for i in range(9)], "glow", [(0.5 + 0.5 * sin(tau * i / 9), 0.5 + 0.5 * cos(tau * i / 9)) for i in range(9)], mat="glow")
 # Spit, strung between the halves like warp. Slack to nothing when it shuts.
 jl, jr = (next(j for j in m.joints if j.name == f"Jaw{k}") for k in "LR")
 for z, y in ((14, 6.4), (24, -7.6), (33, 7.2), (43, -4.6), (52, 6.2)):

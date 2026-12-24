@@ -40,6 +40,8 @@ export function think(c: Creature, dt: number) {
   for (const ghost of c.senses.ghosts.values()) {
     if (!ghost.certainty || (ghost.who.hp ?? 1) <= 0) continue;
     const { bond, force } = regard(c, ghost.who);
+    // What is out of the cage may frighten it. Nothing else out there is any use to it.
+    if (c.caged && bond !== 'fears' && !c.home!.containsPoint(ghost.pos)) continue;
     if (bond !== 'ignores') c.known.push({ ghost, who: ghost.who, bond, force, d: ghost.pos.distanceTo(c.pos) });
   }
   c.hp = Math.min(c.hpMax, c.hp + dt * c.hpMax * (c.asleep ? 0.02 : 0.003));

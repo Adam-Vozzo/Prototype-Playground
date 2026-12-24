@@ -25,8 +25,14 @@ export const air = {
   uMistHigh: { value: Array.from({ length: MISTS }, () => new T.Vector3()) },
   uMistTone: { value: Array.from({ length: MISTS }, () => new T.Vector3()) },
   uTime: { value: 0 },
-  /** 0..1 the Beat: everything goes dark and shakes. */
+  /** The hero's middle. Loose things between it and the camera thin out (see `veil` in materials.ts). */
+  uHero: { value: new T.Vector3(0, -1e4, 0) },
+  /** 0..1 the Beat: the light goes. */
   uBeat: { value: 0 },
+  /** The wall of dust a blow throws up (look/fx/blast.ts): where it closes in on, and how far off it still is. */
+  uFront: { value: new T.Vector4(0, 0, 0, 1e4) },
+  /** How solid that wall is, how thick the air is once it has arrived, how high it stands. */
+  uDust: { value: new T.Vector3(0, 0, 8) },
   /** 0..1 the Lens: the world drops to one hue so scannable things stand out. */
   uLens: { value: 0 },
   /** The nearest burning things: position and reach, then colour. */
@@ -59,6 +65,7 @@ export function nearAir(eye: T.Vector3) {
 /** Start an area's air afresh, before it is built. */
 export function setAir(p: Palette) {
   mists.length = 0;
+  air.uDust.value.set(0, 0, 8);
   air.uFog.value.setHex(p.fog);
   air.uFogHigh.value.setHex(p.skyTop);
   air.uSkyLow.value.setHex(p.skyLow);
@@ -76,6 +83,7 @@ export function setAir(p: Palette) {
 export const skyPars = /* glsl */ `
   uniform vec3 uFog, uFogHigh, uSkyLow, uSunGlow, uSunDir, uLowTone, uLow;
   uniform float uTime, uBeat, uLens;
+  uniform vec4 uFront; uniform vec3 uDust;
   float airHash(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.3); }
   float airNoise(vec2 p){
     vec2 i = floor(p), f = fract(p);
@@ -113,12 +121,29 @@ export const skyPars = /* glsl */ `
     vec3 ink = mix(vec3(.004, .014, .02), vec3(.36, .53, .55), smoothstep(0., .75, l) * .86);
     return mix(c, ink, uLens * .92);
   }
-  /** The Beat: shade hangs in bars from above and slides down, thickest far away. */
-  float bars(vec3 at, float d){
-    float side = dot(at.xz, vec2(.17, .115)), run = uTime * 2.6;
-    float b = smoothstep(.5, .78, airNoise(vec2(side * 1.7, at.y * .035 + run * .5)));
-    b = max(b, smoothstep(.62, .84, airNoise(vec2(side * 6., at.y * .05 + run))));
-    return b * (.22 + .5 * smoothstep(8., 70., d));
+  /** The Beat, over a colour d metres away along v: the light goes, then the blow's dust comes in from all sides. */
+  vec3 beaten(vec3 c, vec3 v, float d){
+    // The Toll only dims it; the reed drawn up over you takes nearly all of it.
+    c *= 1. - .72 * min(1., uBeat * uBeat * 2.8);
+    if(uDust.x + uDust.y < .01) return c;
+    // Where this look leaves a round wall standing about uFront.xyz. The eye is always inside it, or it has passed.
+    vec2 o = cameraPosition.xz - uFront.xz;
+    float a = max(dot(v.xz, v.xz), 1e-5), b = dot(o, v.xz), h = b * b - a * (dot(o, o) - uFront.w * uFront.w);
+    vec3 pale = mix(uFog, uSkyLow, .5) * .82;
+    if(uDust.x > .01 && h > 0.){
+      float t = (sqrt(h) - b) / a;
+      vec2 round_ = (o + v.xz * t) / uFront.w;
+      float y = cameraPosition.y + v.y * t - uFront.y, roll = uTime * 1.9;
+      float big = airNoise(round_ * 5. + vec2(y * .16 - roll * .5, 3.)), small = airNoise(round_ * 17. + vec2(9., y * .55 - roll * 1.6));
+      // Heaped, with drawn edges: three flat tones, darkest underneath, torn along the top.
+      float top = uDust.z * (.45 + .75 * big + .22 * small);
+      float body = smoothstep(top, top - .9, y) * uDust.x * step(0., t);
+      float k = big * .6 + small * .4;
+      vec3 heap = pale * (.5 + .22 * smoothstep(.42, .46, k) + .3 * smoothstep(.56, .6, k)) * (.72 + .28 * smoothstep(-.1, .6, y / uDust.z));
+      c = mix(c, heap, body * smoothstep(t - .4, t + 2.5, d) * .94);
+    }
+    // And then you are in it, though never so far in that you lose the hero.
+    return mix(c, pale * .62, uDust.y * (1. - exp(-max(0., d - 5.) * .13)));
   }`;
 
 /** Fog, Lens and Beat for any fragment shader: spread `air` into the uniforms, set `vWorld` in the vertex shader, end with `c = airy(c)`. */
@@ -139,7 +164,5 @@ export const fogPars = /* glsl */ `
     float low = smoothstep(uLow.x, uLow.x - uLow.z, vWorld.y) * uLow.y;
     c = mix(c, uLowTone, low * (1. - exp(-d * .09)));
     c = misted(c, v, d);
-    c = drained(c);
-    if(uBeat > .01) c = mix(c, uLowTone * .25, uBeat * bars(vWorld, d)) * (1. - uBeat * .38);
-    return c;
+    return beaten(drained(c), v, d);
   }`;

@@ -73,10 +73,10 @@ export class Body {
   private heat = 0;
   private flicker = 0;
 
-  private constructor(model: T.Object3D, seed: number, reach: number) {
+  private constructor(model: T.Object3D, seed: number, reach: number, size: number) {
     this.rand = random(seed * 7919 + 13);
     for (let i = 0; i < 4; i++) this.rand();
-    this.scale = 0.92 + this.rand() * 0.17;
+    this.scale = size * (0.92 + this.rand() * 0.17);
     this.root = clone(model);
     this.root.scale.setScalar(this.scale);
     this.node.add(this.root);
@@ -101,8 +101,9 @@ export class Body {
       }
     });
   }
-  static async make(url: string, seed: number | undefined, reach: number) {
-    return new Body(await load(url), seed ?? 1 + Math.floor(Math.random() * 1e6), reach);
+  /** `reach`: how far from its root it can stretch, metres of the model. `size`: how much bigger than its model the species is. */
+  static async make(url: string, seed: number | undefined, reach: number, size = 1) {
+    return new Body(await load(url), seed ?? 1 + Math.floor(Math.random() * 1e6), reach, size);
   }
   joint(name: string): Joint {
     const j = this.bones.get(name);

@@ -45,8 +45,8 @@ export function farCard(opts: FarOpts, draw: Draw): T.Mesh {
         float a = texture2D(map, v).a * smoothstep(0., max(.001, fade), foot);
         if(a < .01) discard;
         vec3 to = at - cameraPosition;
-        vec3 c = drained(misted(color, normalize(to), length(to)));
-        gl_FragColor = vec4(c * (1. - uBeat * .5), a);
+        float d = length(to);
+        gl_FragColor = vec4(beaten(drained(misted(color, to / d, d)), to / d, d), a);
         #include <colorspace_fragment>
       }`,
   });

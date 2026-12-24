@@ -347,7 +347,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet || cardLeft > 0.6 || lens.up);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up);
 
       using = p.using && p.using !== p.carrying ? p.using : null;
       const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';

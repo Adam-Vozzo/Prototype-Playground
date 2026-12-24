@@ -146,12 +146,12 @@ export function makeLine(
     me.noise(4, 'line');
     spend();
     const t = target;
-    if (t && !t.tags.has('anchor') && (massOf(t) < LIGHT || t.carry || t.tags.has('pickup'))) return yank(t);
     if (t && t.tags.has('pin') && !bar) {
       parts.pins().recall(t);
       refund();
       return set('back');
     }
+    if (t && !t.tags.has('anchor') && (massOf(t) < LIGHT || t.carry || t.tags.has('pickup'))) return yank(t);
     const beast = t && t.tags.has('creature') && !t.tags.has('anchor');
     me.drop();
     parts.moves().refresh();

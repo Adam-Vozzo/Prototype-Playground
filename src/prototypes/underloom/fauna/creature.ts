@@ -23,7 +23,7 @@ export interface SpawnOptions {
   haunts?: V3[];
   /** Snips: hook points to hang from. */
   perches?: V3[];
-  /** Start 'asleep', 'tame' (trusts the hero), or 'caged' (never wanders from where it is put). */
+  /** Start 'asleep', 'tame' (trusts the hero), or 'caged' (hungry, and never leaves the place it is put). */
   mood?: string;
   name?: string;
   /** It won't leave this box of its own will. */
@@ -39,6 +39,8 @@ export interface Nature {
   traits: Traits;
   /** Damage in quick succession that knocks it silly, and for how long. */
   poise: number;
+  /** Once its windup has begun, ordinary blows don't talk it out of it. */
+  braced?: boolean;
   daze: number;
   pace: { walk: number; run: number; accel: number; turn: number };
   /** `cone` is the cosine of half its field of view. */
@@ -139,6 +141,8 @@ export class Creature implements Entity {
   hold: Entity | null = null;
   /** Who last hurt it, and when. */
   sore: { who: Entity; when: number } | null = null;
+  /** Until when nothing staggers it: it has just been staggered, and has learned. */
+  firm = 0;
   /** Until when it would rather not try that again: its last catch fought its way out. */
   wary = 0;
   /** Who it has just seen hurt a friend, and how long that will keep it running. */
@@ -253,7 +257,12 @@ export class Creature implements Entity {
     };
     if (opts.mood === 'asleep') this.needs.tired = 1;
     if (opts.mood === 'tame') this.opinions.set(game.player.id, 0.85);
-    if (opts.mood === 'caged') this.caged = at.clone();
+    if (opts.mood === 'caged') {
+      this.caged = at.clone();
+      this.needs.hunger = 0.7;
+      // The cage is seven metres round, and it can see ten beyond that. Up is out.
+      this.home = opts.home ?? new T.Box3(at.clone().add(v.set(-17, -3, -17)), at.clone().add(v.set(17, 4.2, 17)));
+    }
     this.society.join(this);
     this.behaviours = nature.mind(this);
   }
@@ -266,7 +275,7 @@ export class Creature implements Entity {
   }
   /** The map of where it lives. */
   get nav() {
-    return this.society.navFor(this.home);
+    return this.society.navFor(this.caged ? null : this.home);
   }
   get flies() {
     return !!this.nature.flies;
@@ -298,6 +307,7 @@ export class Creature implements Entity {
     this.gait = gait ?? (speed > this.nature.pace.walk * 1.5 ? 'run' : 'walk');
     this.speed = speed;
     if (this.nature.flies) return this.flyTo(to, speed, near);
+    if (this.caged && !this.home!.containsPoint(to)) return (this.moving = false), 'lost';
     if (this.mode !== 'walk') return (this.moving = true), 'going';
     const d = flat(to, this.pos);
     if (d < near && Math.abs(to.y - this.pos.y) < 1.3) return 'there';
@@ -338,7 +348,7 @@ export class Creature implements Entity {
   private flyTo(to: V3, speed: number, near: number): Going {
     if (this.mode === 'hang') this.unhook();
     if (this.mode !== 'fly') return 'going';
-    if (this.home) to = aim.copy(to).clamp(this.home.min, y.copy(this.home.max).setY(this.home.max.y + 2));
+    if (this.home) to = aim.copy(to).clamp(this.home.min, y.copy(this.home.max).setY(this.home.max.y + (this.caged ? 0 : 2)));
     const d = to.distanceTo(this.pos);
     if (d < near) return 'there';
     this.moving = true;
@@ -476,6 +486,7 @@ export class Creature implements Entity {
   stun(seconds: number) {
     if (this.dead) return;
     this.daze = Math.max(this.daze, seconds);
+    this.firm = this.game.time + this.daze + 2;
     this.release(1);
     this.busy = 0;
     this.current?.leave?.();
@@ -583,7 +594,10 @@ export class Creature implements Entity {
     this.hp -= damage;
     this.rig.flash(1);
     this.asleep = false;
-    const push = hit.knock * Math.min(1.4, 22 / Math.sqrt(this.mass * 12 + 1));
+    // Set on what it is doing, or not to be caught out twice running.
+    const braced = !!this.nature.braced && this.act === 'windup' && hit.kind === 'strike',
+      steady = braced || game.time < this.firm;
+    const push = hit.knock * Math.min(1.4, 22 / Math.sqrt(this.mass * 12 + 1)) * (steady ? 0.3 : 1);
     if (this.mode === 'walk' || this.mode === 'fly') {
       this.vel.addScaledVector(hit.dir, push);
       this.lastVel.copy(this.vel);
@@ -601,7 +615,7 @@ export class Creature implements Entity {
       this.die(hit);
       return 'dead';
     }
-    this.hurtFor += damage;
+    if (!steady) this.hurtFor += damage;
     if (this.hurtFor >= this.nature.poise || hit.kind === 'shock' || escaped) {
       this.hurtFor = 0;
       if (escaped) this.wary = this.game.time + this.nature.daze + 3;

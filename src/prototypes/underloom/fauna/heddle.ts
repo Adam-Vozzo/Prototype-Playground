@@ -15,6 +15,7 @@ import { clamp, flat } from './society';
 /** More tufts than this and it combs without dropping. */
 const PLENTY = 16;
 const STROKE = 5.6; // seconds to comb once
+const UP = new T.Vector3(0, 1, 0);
 
 function comb(c: Creature): Behaviour {
   let to: V3 | null = null,
@@ -164,7 +165,23 @@ export const heddle: Nature = {
       cover.on = safe && !c.dead;
       if (c.vel.lengthSq() > 0.1 && c.rand() < dt * 0.35) twang(c, 0.35);
     };
-    c.focus = (out) => out.copy(deck.position);
+    // Where a line or an eye finds it: the edge of the deck on your side, so its own back isn't in the way. Stays put
+    // while you hang from it.
+    const edge = new T.Vector3(0, 0.1, 0);
+    c.focus = (out) => {
+      const you = game.player;
+      if (you.line?.target !== c) {
+        const cos = Math.cos(c.yaw),
+          sin = Math.sin(c.yaw),
+          x = you.pos.x - deck.position.x,
+          z = you.pos.z - deck.position.z,
+          lx = x * cos - z * sin,
+          lz = x * sin + z * cos,
+          k = Math.min(1, 0.82 / Math.max(1e-3, Math.abs(lx)), 1.17 / Math.max(1e-3, Math.abs(lz)));
+        edge.set(lx * k, 0.1, lz * k);
+      }
+      return out.copy(edge).applyAxisAngle(UP, c.yaw).add(deck.position);
+    };
     c.ended = () => {
       solids.removeMover(mover);
       solids.zones = solids.zones.filter((z) => z !== cover);

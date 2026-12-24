@@ -165,6 +165,8 @@ export function makePins(
       recall() {
         if (e.state === 'back') return;
         letGo();
+        // Out of a thief's claws, if it was in them.
+        e.carriedBy = null;
         e.state = 'back';
         speed = 14;
         age = 0;
@@ -182,9 +184,17 @@ export function makePins(
     function letGo() {
       if (e.bar) g.solids.bars.delete(e.bar);
       e.bar = null;
+      e.carry = false;
       host = null;
       mover = null;
       e.tags.delete('anchor');
+    }
+    /** Lying about, for anyone to pick up. */
+    function loosen() {
+      letGo();
+      e.state = 'loose';
+      e.carry = true;
+      still = 0;
     }
     function pose() {
       mesh.position.copy(tip);
@@ -202,6 +212,7 @@ export function makePins(
       const long = free ? free.distance - 0.05 : me.t.pin.out;
       if (long < 0.45) return clatter(h.normal, h.point);
       e.state = 'stuck';
+      e.carry = true; // for thieves: the hero calls pins back instead
       back.copy(dir);
       const a = h.point.clone(),
         b = a.clone().addScaledVector(dir, long);
@@ -215,7 +226,6 @@ export function makePins(
         lb.copy(b).applyMatrix4(mover.inverse);
       }
       tip.copy(a).addScaledVector(dir, long - LONG);
-      e.vel.set(0, 0, 0);
       rest();
       g.sound.play('pin-stick', a);
       g.bus.emit('pin', { at: a.clone(), kind: 'stick' });
@@ -236,11 +246,10 @@ export function makePins(
       back.normalize();
       tip.copy(b.a).addScaledVector(back, long - LONG);
       e.pos.copy(b.a).addScaledVector(back, long * 0.6);
+      e.vel.set(0, 0, 0);
     }
     function clatter(n: V3, at: V3) {
-      letGo();
-      e.state = 'loose';
-      still = 0;
+      loosen();
       tip.copy(at).addScaledVector(n, 0.05);
       const into = e.vel.dot(n);
       e.vel.addScaledVector(n, -1.35 * into).multiplyScalar(0.22);
@@ -305,23 +314,20 @@ export function makePins(
     function update(dt: number) {
       age += dt;
       if (e.carriedBy) {
-        // A thief has it: they move it.
-        if (e.state !== 'loose') {
-          letGo();
-          e.state = 'loose';
-        }
+        // A thief has it by the point, and the head trails. They move it.
+        if (e.state !== 'loose') loosen();
         still = 0;
+        back.set(-Math.sin(e.carriedBy.yaw) * 0.6, -0.8, -Math.cos(e.carriedBy.yaw) * 0.6).normalize();
         tip.copy(e.pos);
-        head.copy(tip);
         light(dt);
+        pose();
         return;
       }
       if (e.state === 'fly') fly(dt);
       else if (e.state === 'stuck') rest();
       else if (e.state === 'flesh') {
         if (!host || host.gone || (host.hp !== undefined && host.hp <= 0 && age > 1.5)) {
-          letGo();
-          e.state = 'loose';
+          loosen();
           e.vel.set(0, 2, 0);
         } else {
           host.node.updateWorldMatrix(true, false);
@@ -340,6 +346,8 @@ export function makePins(
       }
     }
     function tumble(dt: number) {
+      // Something (the Beat, say) has knocked it off its rest.
+      if (still >= 0.4 && e.vel.lengthSq() > 1) still = 0;
       if (still < 0.4) {
         e.vel.y -= 30 * dt;
         const step = e.vel.length() * dt;
@@ -358,6 +366,7 @@ export function makePins(
         back.y += (0.03 - back.y) * damp(7, dt);
         if (flat(back) < 0.1) back.x += 0.2;
         back.normalize();
+        if (still >= 0.4) e.vel.set(0, 0, 0);
       }
       e.pos.copy(tip).addScaledVector(back, LONG * 0.5);
       if (age > 0.5 && p.move !== 'dead' && q.copy(p.pos).setY(p.pos.y + 0.4).distanceTo(e.pos) < 1.25) e.recall();
@@ -491,7 +500,7 @@ export function makePins(
     input,
     recall: (e) => (e as Pin).recall?.(),
     recallAll() {
-      const all = out.filter((o) => o.state !== 'back' && !o.carriedBy);
+      const all = out.filter((o) => o.state !== 'back');
       for (const o of all) o.recall();
       return all.length > 0;
     },

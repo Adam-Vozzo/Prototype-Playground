@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { Game, V3 } from '../game/types';
+import type { Area, Game, Spawn, V3 } from '../game/types';
 import type { Loom } from '../game/game';
 import { dawn } from './cycle';
 import { pickup } from './props';
@@ -117,6 +117,21 @@ function layKnot(game: Game) {
   e.vel.set(0, 1, 0);
 }
 
+/** Where there are stations, you wake at the one you were trying, not back in bed: falling off things is what it's for. */
+function nearest(area: Area, fell: V3): Spawn | null {
+  let best: Spawn | null = null,
+    d = Infinity;
+  for (const s of area.stations ?? []) {
+    const spawn = area.spawns[s.id],
+      far = spawn ? spawn.pos.distanceToSquared(fell) : Infinity;
+    if (far < d) {
+      d = far;
+      best = spawn;
+    }
+  }
+  return best;
+}
+
 export function startRest(game: Game) {
   const loom = game as Loom;
   let dying = false;
@@ -129,8 +144,10 @@ export function startRest(game: Game) {
       await pause(game, 1.5);
       if (game.signal.aborted) return;
       dropKnot(game);
-      const bed = beds.get(game),
-        p = game.player;
+      const p = game.player,
+        area = game.area,
+        station = nearest(area, p.pos),
+        bed = station ? null : beds.get(game);
       const wake = () => {
         p.heal(p.hpMax);
         p.thread = Math.max(p.thread, 3);
@@ -138,12 +155,12 @@ export function startRest(game: Game) {
         recall(game);
         dawn(game, false);
       };
-      if (bed && bed.area !== game.area.id) {
+      if (bed && bed.area !== area.id) {
         await game.go(bed.area as typeof game.area.id, bed.id);
         wake();
       } else
         await game.ui.fade(() => {
-          const spawn = game.area.spawns[game.save.spawn] ?? game.area.spawns.start;
+          const spawn = station ?? area.spawns[game.save.spawn] ?? area.spawns.start;
           p.place(bed?.at ?? spawn.pos, bed?.yaw ?? spawn.yaw);
           wake();
           loom.rigging.reset(game);

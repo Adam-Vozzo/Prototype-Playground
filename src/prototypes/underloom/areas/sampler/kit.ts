@@ -205,9 +205,9 @@ export function rail(m: Mason, pts: P[], h = 0.95, solid = true) {
 }
 /**
  * A station's sampler, hung on a mast. (x,y,z) is the middle of the bottom hem; `w` its width in metres (height is 1.39 w).
- * With `mast`, a post stands on the ground `y - mast` below on each side.
+ * With `mast`, a post stands on the ground `y - mast` below on each side. `lined` reads from behind as well.
  */
-export function banner(m: Mason, id: string, x: number, y: number, z: number, w: number, yaw: number, mast = 0) {
+export function banner(m: Mason, id: string, x: number, y: number, z: number, w: number, yaw: number, mast = 0, lined = false) {
   const h = w * (92 / 66);
   m.at(x, y, z, yaw, () => {
     const n = 4;
@@ -222,6 +222,10 @@ export function banner(m: Mason, id: string, x: number, y: number, z: number, w:
         const p = (s: number, t: number): P => [s * w, t * h, bulge(t, s)];
         const q = (s: number, t: number): [number, number] => [u0 + (u1 - u0) * (s + 0.5), v0 + (v1 - v0) * t];
         m.quad(p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1), { tex: 'sm-banners', double: true, cell: 3, solid: false }, [q(s0, t0), q(s1, t0), q(s1, t1), q(s0, t1)]);
+        if (!lined) continue;
+        // A second cloth, back to back with the first.
+        const b = (s: number, t: number): P => [s * w, t * h, bulge(t, s) - 0.06];
+        m.quad(b(s1, t0), b(s0, t0), b(s0, t1), b(s1, t1), { tex: 'sm-banners', double: true, cell: 3, solid: false }, [q(-s1, t0), q(-s0, t0), q(-s0, t1), q(-s1, t1)]);
       }
     const wood: Coat = { tex: 'plank', tint: hue.timber, uv: 2, cell: 6, solid: mast ? 'wood' : false };
     m.bar([-w / 2 - 0.5, h + 0.08, 0], [w / 2 + 0.5, h + 0.08, 0], 0.16, wood, 6);

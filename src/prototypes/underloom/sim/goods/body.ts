@@ -6,6 +6,7 @@ import * as T from 'three';
 import type { Entity, Game, Hit, V3 } from '../../game/types';
 import type { Mover } from '../../game/solids';
 import { SURFACES } from '../../game/surfaces';
+import { burning } from '../elements';
 
 export interface BodySpec {
   form: 'box' | 'round' | 'ball';
@@ -22,7 +23,8 @@ export interface BodySpec {
   /** Called on every knock worth hearing. Return true to stop the body (it broke). */
   knock?(speed: number, at: V3, into: Entity | null): boolean | void;
 }
-const GRAVITY = 30;
+const GRAVITY = 30,
+  FLAME = 0.5;
 const up = new T.Vector3(0, 1, 0),
   down = new T.Vector3(0, -1, 0),
   a = new T.Vector3(),
@@ -31,6 +33,9 @@ const up = new T.Vector3(0, 1, 0),
   tilt = new T.Vector3(), // lift() only: it is called while the others are in use
   dq = new T.Quaternion(),
   axes = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)];
+
+const touches = (t: Entity, at: V3, r: number) =>
+  Math.hypot(at.x - t.pos.x, at.y - Math.min(Math.max(at.y, t.pos.y), t.pos.y + t.height), at.z - t.pos.z) - t.radius < r;
 
 export class Body {
   q = new T.Quaternion();
@@ -267,10 +272,14 @@ export class Body {
     const e = this.e;
     if (fast < 4.5 || this.hits.size > 3) return;
     c.copy(e.pos).setY(e.pos.y + this.lift());
-    for (const t of game.things.near(c, this.size + 0.06)) {
+    // Fire stands taller than what burns, and is enough to crack a jar.
+    const jar = !!e.traits?.fragile && e.kind !== 'crate';
+    for (const t of game.things.near(c, this.size + (jar ? FLAME : 0.06))) {
       if (t === e || t.gone || !t.hit || this.hits.has(t) || t.carriedBy || (t === this.thrower && this.air < 0.5)) continue;
       const body = t.tags.has('creature') || t.tags.has('player') || t.tags.has('npc');
-      if (!body && t.kind !== 'bell' && t.kind !== 'target' && t.kind !== 'lamp' && t.kind !== 'gauze') continue;
+      const fire = t.kind === 'brazier' || burning(t);
+      if (jar && !burning(t) && !touches(t, c, this.size + 0.06)) continue;
+      if (!body && !fire && t.kind !== 'bell' && t.kind !== 'target' && t.kind !== 'lamp' && t.kind !== 'gauze') continue;
       this.hits.add(t);
       const dir = e.vel.clone().normalize(),
         hero = t.tags.has('player');
@@ -288,7 +297,7 @@ export class Body {
         e.vel.multiplyScalar(0.35);
         continue;
       }
-      if (this.spec.knock?.(fast, c.clone(), t)) return;
+      if (this.spec.knock?.(jar && fire ? 99 : fast, c.clone(), t)) return;
       this.clatter(game, fast * 0.7);
       e.vel.addScaledVector(dir, -1.35 * e.vel.dot(dir));
       e.vel.y += 2;

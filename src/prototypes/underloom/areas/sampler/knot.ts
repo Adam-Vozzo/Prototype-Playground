@@ -2,8 +2,9 @@
 import * as T from 'three';
 import type { Entity } from '../../game/types';
 import type { Coat } from '../mason';
+import { thing } from '../../game/registry';
 import { prop, type PropKind, type PropOptions } from '../../sim/props';
-import { puddle } from '../../sim/elements';
+import { applyElement, clean, puddle } from '../../sim/elements';
 import { banner, bell, curve, facing, floorWord, hang, hue, rail, seam, slab, thread, v3, wallWord, type Yard } from './kit';
 import * as plan from './plan';
 
@@ -31,7 +32,7 @@ export function knot(y: Yard) {
     last = tie[tie.length - 1];
   thread(m, curve([[K.x + 0.4, 95, K.z], [K.x + 0.4, 40, K.z], [K.x + 0.5, 24, K.z + 0.4], [first[0] + 0.6, first[1] + 2.4, first[2] + 0.3], ...tie, [last[0] - 0.6, last[1] - 2.6, last[2]], [K.x - 0.4, 6.4, K.z + 0.2], [K.x - 0.7, 3, K.z]], 96), 0.74, { tint: 0x6f9a92, cell: 40 }, 7);
   for (let i = 0; i < 7; i++) m.card(K.x - 0.7 + Math.sin(i * 2) * 0.3, -1.6, K.z + Math.cos(i * 2) * 0.3, 1.1, 4.8, i * 0.9, { tex: 'threads', tint: 0x6f9a92 });
-  banner(m, 'knot', k.x - 13.8, f + 3.6, k.z + 9.6, 4.6, facing(-11, -23, 0, 44), 3.6);
+  banner(m, 'knot', k.x - 13.8, f + 3.6, k.z + 9.6, 4.6, facing(-11, -23, 0, 44), 3.6, true);
 
   // Beds. Low hedges of felt, crossing over and under one another like a knot drawn in a book.
   const felt: Coat = { tex: 'felt', tint: 0x6f8a74, uv: 1.4, cell: 2.5, solid: 'cloth', foot: 0.35 };
@@ -67,13 +68,14 @@ export function knot(y: Yard) {
     m.box(x, f + h, z, w + 0.7, 0.2, 0.24, wood);
   };
   const bed = { fire: v3(X[0] + 4.7, f, k.z + 5.6), spark: v3(X[2] + 4.7, f, k.z + 5.6), oil: v3(X[0] + 4.7, f, k.z - 5.6), metal: v3(k.x, f, k.z - 5.6), lamps: v3(X[2] + 4.7, f, k.z - 5.6) };
-  for (const dz of [-2, 0.2, 2.4]) frame(bed.fire.x, bed.fire.z + dz, 3.4, 3.1);
+  for (const dz of curtains) frame(bed.fire.x, bed.fire.z + dz, 3.4, 3.1);
   frame(bed.lamps.x, bed.lamps.z - 1.2, 7, 4.6);
-  // The metal bed: an iron walk raised on feet, one end in the wet.
+  // The metal bed: an iron walk raised on feet, one end in the wet. What runs along it reaches whoever is standing on it.
   m.box(bed.metal.x, f + 0.5, bed.metal.z, 8, 0.12, 1.7, iron);
   for (const s of [-3.6, 0, 3.6]) m.box(bed.metal.x + s, f, bed.metal.z, 0.24, 0.5, 1.4, iron, 'b');
-  m.box(bed.spark.x + 3, f, bed.spark.z + 2.4, 1, 1.3, 1, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 }, 'b');
-  m.box(bed.spark.x - 3, f, bed.spark.z + 2.4, 1, 1.3, 1, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 }, 'b');
+  walkway(y, bed.metal.x, f, bed.metal.z, 8, 1.7, 0.62);
+  m.box(bed.spark.x + 3.2, f, bed.spark.z + 2.9, 1, 1.3, 1, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 }, 'b');
+  m.box(bed.spark.x + 3.2, f, bed.spark.z - 3.2, 1, 1.3, 1, { tex: 'sm-wall', tint: 0xcfc8d0, uv: 8, cell: 2 }, 'b');
   // Oil runs in a gutter, so a flame has somewhere to go.
   m.box(bed.oil.x, f, bed.oil.z, 7.6, 0.03, 1.3, { tex: 'iron', tint: 0x4f4856, uv: 3, cell: 2, solid: 'metal' }, 'b');
 
@@ -92,24 +94,26 @@ export function knot(y: Yard) {
       loose.push(e);
       y.small.push(e);
     };
-    // Gauze hung in a row behind a brazier. Light the first and count.
-    for (const dz of [-2, 0.2, 2.4]) put('gauze', bed.fire, 0, 3.08, dz, { drop: 2.6 });
-    put('brazier', bed.fire, 3, 0, 2.6);
-    put('lint', bed.fire, -2.6, 0, 1.4);
-    put('lint', bed.fire, -3, 0, 0.4);
+    // Gauze in a row beside a brazier: knock the coals into the first and count. Close enough that each lights the next.
+    for (const dz of curtains) put('gauze', bed.fire, 0, 3.08, dz, { drop: 2.6, size: 1.45 });
+    put('brazier', bed.fire, 2.3, 0, curtains[0]);
+    put('lint', bed.fire, -0.7, 0, -2.9);
+    put('lint', bed.fire, 0.4, 0, -3.1);
     put('water', bed.fire, 3.1, 0, -2.4);
     put('target', bed.fire, -2.6, 0, -2.4, { size: 0.9, yaw: 0.6 });
-    // A pool with two dummies standing in it and a bulb on a shelf either side.
-    pool(bed.spark, 0, -0.4, 2.3, 'water');
-    put('target', bed.spark, -1, 0, -0.9, { yaw: 0.3 });
-    put('target', bed.spark, 1, 0, 0.2, { yaw: -0.3 });
-    put('spark', bed.spark, 3, 1.3, 2.4);
-    put('spark', bed.spark, -3, 1.3, 2.4);
-    // Oil down the gutter, jars at one end and a fire past the other.
+    // A pool with two dummies standing in it. The bulbs wait far enough off that spending one doesn't spend the other.
+    pool(bed.spark, -2, -0.4, 1.9, 'water');
+    put('target', bed.spark, -2.8, 0, -0.9, { yaw: 0.6 });
+    put('target', bed.spark, -1.2, 0, 0.2, { yaw: 0.9 });
+    put('spark', bed.spark, 3.2, 1.3, 2.9);
+    put('spark', bed.spark, 3.2, 1.3, -3.2);
+    // Oil down the gutter, a fire past one end and two jars at the other: the near one goes up and takes the far one with it.
     for (let i = 0; i < 5; i++) pool(bed.oil, -3 + i * 1.5, 0, 0.8, 'oil');
     put('brazier', bed.oil, 4, 0, -3);
-    put('oil', bed.oil, -3.6, 0, 2.2);
-    put('oil', bed.oil, -2.8, 0, 2.7);
+    put('oil', bed.oil, -3.6, 0, 1);
+    put('oil', bed.oil, -3.3, 0, 2.5);
+    // And one to start it with.
+    put('oil', bed.oil, 2.6, 0, 2.9);
     put('crate', bed.oil, 0.4, 0, -1.4, { yaw: 0.3 });
     put('crate', bed.oil, 1.5, 0, -1.7, { yaw: -0.2 });
     // Iron walk: wet at this end, dummy at that one.
@@ -140,4 +144,35 @@ export function knot(y: Yard) {
     set();
     game.ui.toast('Everything goes back where it was, slightly cleaner.');
   });
+}
+/** The curtains of the fire bed, near to far. */
+const curtains = [1.9, 0.5, -0.9, -2.3];
+
+/**
+ * Makes a metal walk carry a shock: a row of bodiless plates, each touching the next, that pass on what they get to
+ * whatever stands on them. The scenery you see and walk on is built separately.
+ */
+function walkway({ game }: Yard, x: number, floor: number, z: number, long: number, wide: number, top: number) {
+  const n = Math.round(long / 1.6),
+    step = long / n;
+  for (let i = 0; i < n; i++) {
+    const e: Entity = {
+      ...thing('walkway', new T.Object3D(), [], v3(x - long / 2 + (i + 0.5) * step, floor, z)),
+      radius: step / 2,
+      height: top,
+      matter: clean(),
+      traits: { conductive: true },
+      hit(hit, g) {
+        if (hit.kind !== 'shock') return 'none';
+        for (const t of g.things.all) {
+          if (t === e || t.gone || !t.matter || t.kind === 'walkway') continue;
+          const on = Math.abs(t.pos.y - floor - top) < 0.25 && Math.abs(t.pos.x - e.pos.x) <= step / 2 + t.radius * 0.5 && Math.abs(t.pos.z - z) <= wide / 2 + t.radius * 0.5;
+          if (on) applyElement(t, 'charge', Math.max(0.5, e.matter!.charge), g, hit.from);
+        }
+        return 'none';
+      },
+      update() {},
+    };
+    game.things.add(e);
+  }
 }

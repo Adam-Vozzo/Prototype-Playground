@@ -18,17 +18,24 @@ interface Temper {
   rang: number;
   /** Who has been let off, and until when small things don't count against them. */
   spared: Map<number, number>;
+  /** Until when it is writing up the last one, and lets most things go by. */
+  writing: number;
+  /** Drops on its head in quick succession, and when the last was. */
+  drops: number;
+  dropped: number;
 }
 
 /** Slam: up slowly, down fast, and stuck in the floor long enough to be sorry. Sweep: for those who come too close. */
 function confront(c: Creature, t: Temper): Behaviour {
   let foe: Known | null = null,
-    phase: 'close' | 'raise' | 'slam' | 'draw' | 'sweep' | 'stuck' | 'ring' = 'close',
+    phase: 'close' | 'brace' | 'raise' | 'slam' | 'draw' | 'sweep' | 'stuck' | 'ring' = 'close',
     done = false,
     square = 0,
-    patience = 0;
+    patience = 0,
+    began = 0;
   const aim = c.pos.clone(),
-    f = c.pos.clone();
+    f = c.pos.clone(),
+    over = c.pos.clone();
   const tip = c.rig.node.getObjectByName('tip');
   const pick = () => foremost(c, 'rivals', 30);
   const go = (p: typeof phase, act: string, dur: number, busy = dur) => {
@@ -49,9 +56,19 @@ function confront(c: Creature, t: Temper): Behaviour {
     for (const e of game.things.near(aim, 3.6)) {
       if (e === c || !e.hit || e.carriedBy || e.kind === c.kind || Math.abs(e.pos.y - aim.y) > 1.6) continue;
       const d = flat(e.pos, aim) - e.radius;
-      if (d < 0.75) c.strike(e, 'slam', 2, 10, 0.5);
+      if (d < 0.75) c.strike(e, 'slam', e instanceof Creature ? 1.2 : 2, 10, 0.5);
       // The ring runs along the floor, so being off the floor is the answer to it.
       else if ((e as Player | Creature).grounded) c.strike(e, 'slam', 1, 6, 0.6);
+    }
+  };
+  /** The pole goes up. Anybody over its head is in the way of it. */
+  const prod = () => {
+    for (const e of c.game.things.near(over.copy(c.pos).setY(c.pos.y + 3), 3)) {
+      if (e === c || !e.hit || e.carriedBy || e.kind === c.kind) continue;
+      const above = e.pos.y - c.pos.y;
+      if (above < 1.2 || above > 5 || flat(e.pos, c.pos) > 0.9 + e.radius) continue;
+      done = true;
+      c.strike(e, 'slam', 1, 9, 0.6);
     }
   };
   return {
@@ -64,6 +81,7 @@ function confront(c: Creature, t: Temper): Behaviour {
     enter() {
       foe = pick();
       phase = 'close';
+      began = c.game.time;
       square = 0;
       patience = 16 + 14 * c.self.temper.bold;
       if (foe) c.society.note(`${c.name} objects to ${foe.who.name ?? foe.who.kind}`);
@@ -74,9 +92,23 @@ function confront(c: Creature, t: Temper): Behaviour {
       const { ghost, who } = foe,
         d = flat(ghost.pos, c.pos) - Math.min(0.6, who.radius);
       c.target = who;
+      if (t.drops >= 2) {
+        // Once is an accident. After twice it is waiting for you.
+        t.drops = 0;
+        c.firm = c.game.time + 2;
+        c.say('beadle-ring', 9, 'clink', 1.5);
+        go('brace', 'guard', 0.4, 2.2);
+      }
       switch (phase) {
+        case 'brace':
+          c.menace = 1;
+          c.look = who.pos;
+          c.play('guard');
+          if (c.over) go('raise', 'windup', 0.72, 1.9);
+          return;
         case 'raise':
           c.menace = 1;
+          if (!done && c.actTime > 0.08 && c.actTime < 0.45) prod();
           if (c.actTime < 0.5 && ghost.visible) aim.copy(ghost.pos);
           c.watch(aim, 0.9);
           c.play('windup');
@@ -165,6 +197,7 @@ function confront(c: Creature, t: Temper): Behaviour {
     },
     leave() {
       phase = 'close';
+      if (c.game.time - began > 3) t.writing = c.game.time + 45 + 45 * c.rand();
     },
   };
 }
@@ -206,6 +239,12 @@ export const beadle: Nature = {
     const t = states.get(c)!;
     const on = c.act !== 'recover' && c.act !== 'stagger' && !c.asleep;
     if (hit.kind === 'plunge') {
+      const now = c.game.time;
+      // Not on to a raised pole.
+      if (c.act === 'guard' && c.busy > 0) return 0;
+      t.drops = now - t.dropped < 3 ? t.drops + 1 : 1;
+      t.dropped = now;
+      if (t.drops === 2) c.firm = now + 2;
       // Straight down on the bell.
       if (++t.cracks === CRACKS) {
         (c.rig as Rig & { crack?(on: boolean): void }).crack?.(true);
@@ -219,7 +258,7 @@ export const beadle: Nature = {
     return along < -0.25 ? 0 : 1.25;
   },
   mind(c) {
-    const t: Temper = { cracks: 0, rang: -99, spared: new Map() };
+    const t: Temper = { cracks: 0, rang: -99, spared: new Map(), writing: 0, drops: 0, dropped: -99 };
     c.rig.onStep = (_i, at, force) => c.game.sound.play('beadle-step', at, { gain: 0.35 + 0.65 * force, pitch: c.self.pitch });
     states.set(c, t);
     c.heard = (n, loud) => offence(c, n, loud);
@@ -233,7 +272,7 @@ export const beadle: Nature = {
       cycle,
       confront(c, t),
       glower(c),
-      investigate(c, { speed: 2.2, interest: (kind) => (kind === 'ring' ? 1.4 : LAWFUL.test(kind) ? 0 : 1.1) }),
+      investigate(c, { speed: 2.2, interest: (kind) => (kind === 'ring' ? 1.4 : LAWFUL.test(kind) ? 0 : c.game.time < t.writing ? 0.3 : 1.1) }),
       sleep(c, { speed: 1.2 }),
       wander(c, { speed: 1.2, far: 15, pause: [2, 5] }),
     ];
@@ -256,7 +295,9 @@ function offence(c: Creature, n: Events['noise'], loud: number) {
   if (who instanceof Creature && who.species === c.species) return;
   // A frightened squeak is a smaller matter than a roar.
   const each = /step|chatter|eating/.test(n.kind) ? 0.09 : /alarm|squeal|sleep|screech|snip/.test(n.kind) ? 0.15 : 0.34;
-  const spared = (states.get(c)!.spared.get(who.id) ?? 0) > c.game.time ? 0.25 : 1;
+  const t = states.get(c)!,
+    now = c.game.time,
+    spared = (t.spared.get(who.id) ?? 0) > now ? 0.25 : now < t.writing ? 0.3 : 1;
   opine(c, who, -each * spared * loud * (0.6 + 0.8 * c.self.temper.bold));
   const at: V3 = n.at;
   c.senses.told(who, at, 0.3 + 0.4 * loud);

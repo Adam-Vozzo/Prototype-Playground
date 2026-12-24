@@ -475,6 +475,10 @@ export interface Cycle {
   left: number;
   /** 0..1 how hard the Beat is pressing now, for shake, sound and light. */
   force: number;
+  /** Seconds since the reed last struck; large when it hasn't. The picture of the blow hangs on this. */
+  since: number;
+  /** 0..1 how far the reed is drawn up for the next blow. 0 outside the Beat, 1 the moment before it falls. */
+  gather: number;
   call(): void;
   /** Creatures and hero ask this: is this point safe during the Beat? */
   covered(at: V3): boolean;

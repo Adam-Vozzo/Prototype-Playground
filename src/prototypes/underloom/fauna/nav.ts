@@ -618,7 +618,7 @@ export class Nav {
         if (l.kind !== 'walk' || l.rise > body.step) continue;
         const m = this.nodes[l.to];
         if (!this.allows(m, body, wet) || (m.depth > 0.3 && n.depth <= m.depth)) continue;
-        if (home && (m.x < home.min.x || m.x > home.max.x || m.z < home.min.z || m.z > home.max.z)) continue;
+        if (home && !home.containsPoint(b.set(m.x, m.y + 0.2, m.z))) continue;
         const s = ((m.x - n.x) * hx + (m.z - n.z) * hz) / l.across + rand() * 0.9 - m.worn;
         if (s > score) {
           score = s;

@@ -75,17 +75,17 @@ for i in range(9):
     if i == 5:
         a = m.joint("Loose1", body, hi)
         b = m.joint("Loose2", a, (0, -17, 0), rx(-24))
-        m.tube(a, "string", [Pin((a, (0, 0, 0), 1)), Pin((a, (0, -9, 0), 1)), Pin((a, (0, -17, 0), 1), (b, (0, 0, 0), 1)), Pin((b, (0, -9, 1.5), 1)), Pin((b, (0, -17, 5), 1))], 0.8, 3)
+        m.tube(a, "string", [Pin((a, (0, 0, 0), 1)), Pin((a, (0, -9, 0), 1)), Pin((a, (0, -17, 0), 1), (b, (0, 0, 0), 1)), Pin((b, (0, -9, 1.5), 1)), Pin((b, (0, -17, 5), 1))], 1.5, 3)
         continue
     mid = m.joint(f"String{slot}", body, (hi + lo) / 2)
     half = (hi - lo).length / 2
     stay = lambda k: Pin((body, hi + (lo - hi) * (0.5 - k / 2), abs(k)), (mid, (0, half * k, 0), 1 - abs(k)))
-    m.tube(mid, "string", [stay(k) for k in (0.999, 0.5, 0.08)], 1.35, 3, lengthwise=True)
-    m.tube(mid, "string", [stay(k) for k in (-0.08, -0.5, -0.999)], 1.35, 3, lengthwise=True)
+    m.tube(mid, "string", [stay(k) for k in (0.999, 0.5, 0.12)], 2.7, 3, lengthwise=True)
+    m.tube(mid, "string", [stay(k) for k in (-0.12, -0.5, -0.999)], 2.7, 3, lengthwise=True)
     ring = [(sin(tau * q / 5), cos(tau * q / 5)) for q in range(5)]
-    for w in (-1, 1):
-        m.grid(mid, [[(w, c * r * 1.5, s * r) for s, c in [*ring, ring[0]]] for r in (4.4, 2.2)], "eyelet", flip=w < 0)
-    m.grid(mid, [[(w, c * 4.4 * 1.5, s * 4.4) for s, c in [*ring, ring[0]]] for w in (-1, 1)], "eyelet")
+    for w in (-1.4, 1.4):
+        m.grid(mid, [[(w, c * r * 1.5, s * r) for s, c in [*ring, ring[0]]] for r in (6.4, 3.4)], "eyelet", flip=w < 0)
+    m.grid(mid, [[(w, c * 6.4 * 1.5, s * 6.4) for s, c in [*ring, ring[0]]] for w in (-1.4, 1.4)], "eyelet")
     slot += 1
 
 # Neck: the harp's own, cut into four so it can bow its head. Pegs along it, thread still wound on them.

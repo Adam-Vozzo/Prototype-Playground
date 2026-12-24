@@ -156,7 +156,7 @@ for a in range(40):
 t = sheet.tile("gum", 32, 32)
 t.fill("2f1516", "5f2a28", "8b4a40", lambda u, v: 0.4 + 0.3 * sin(u * tau * 2), blotch=0.25)
 t = sheet.tile("glow", 32, 32)
-t.fill("b5301d", "d9482b", "ff8a52", lambda u, v: 0.45 + 0.25 * sin(u * tau * 3), blotch=0.2)
+t.fill("a8200f", "d4371b", "ef5a30", lambda u, v: 0.5 + 0.3 * sin(u * tau * 3), blotch=0.2)
 t = sheet.tile("strand", 16, 32)
 t.fill("a99c84", "e2d8bd", "fffaf0", lambda u, v: 0.7, blotch=0.1)
 # The bobbin it was born with, still wound: diagonal turns, a rosy core, a brass tip.

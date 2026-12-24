@@ -257,10 +257,12 @@ class Chemistry {
     const m = e.matter!;
     m.charge = Math.max(m.charge, k);
     this.game.fx.burst('spark', middle(e, p), { count: alive(e) ? 9 : 4 });
-    if (alive(e)) this.hurt(e, 'shock', e.tags.has('player') ? 1 : Math.round(3 + 4 * k), from, 'charge');
+    const harm = e.tags.has('player') ? 1 : Math.round(3 + 4 * k);
+    if (alive(e)) this.hurt(e, 'shock', harm, from, 'charge');
     else {
       if (fuel(e) && m.wet < 0.3) this.apply(e, 'heat', 1, from);
-      e.hit?.(this.blow('shock', 1, from, middle(e, p), 0, 'charge'), this.game);
+      // The practice dummies read it out, so it has to be the number an animal would get.
+      e.hit?.(this.blow('shock', harm, from, middle(e, p), 0, 'charge'), this.game);
     }
   }
   private arc(a: V3, b: V3) {
@@ -599,7 +601,8 @@ function spread(geo: T.BufferGeometry, g: Game, at: V3, radius: number): boolean
         y: number | null = null;
       for (let j = 0; j < 5 && y === null; j++) {
         y = drop(Math.cos(a) * r, Math.sin(a) * r);
-        if (y === null || Math.abs(y - mid) > 0.35 * (j + 1)) {
+        // It runs down a little step, but never up over a kerb or a plank.
+        if (y === null || y - mid > 0.12 || mid - y > 0.35) {
           y = null;
           r *= 0.72;
         }

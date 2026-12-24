@@ -11,6 +11,8 @@ interface Page {
   diet: string[];
   dread: string[];
   weak?: string;
+  /** What to do about the thing it does. */
+  answer?: string;
 }
 const pages: Record<Species, Page> = {
   nib: {
@@ -51,10 +53,11 @@ const pages: Record<Species, Page> = {
     one: 'a Beadle',
     sort: 'OFFICER · OF NOTHING',
     tone: 'threat',
-    text: 'A bell that learned to disapprove. It walks its round and minds nobody, so long as nobody makes a sound. Then it minds that one person very much. It rings its own head for assistance. The bylaws it enforces were repealed, loudly, which it also objected to.',
+    text: 'A bell that learned to disapprove. It walks its round and minds nobody, so long as nobody makes a sound. Then it minds that one person very much. It rings its own head for assistance. When it strikes the floor, the floor passes it on to everybody standing there; the blow has never learned to jump. The bylaws it enforces were repealed, loudly, which it also objected to.',
     diet: [],
     dread: ['noise'],
-    weak: 'the back; and three good drops on the bell',
+    weak: 'the back; and three good drops on the bell, though not all at once',
+    answer: 'the slam runs along the floor. Be off the floor',
   },
 };
 const plural: Record<Kind, string> = {
@@ -81,6 +84,7 @@ function habits(s: Species) {
   if (s === 'beadle') facts.push('Objects to: whoever made that noise');
   return facts;
 }
+const advice = (p: Page) => [...(p.weak ? [`Soft spot: ${p.weak}`] : []), ...(p.answer ? [`Watch for: ${p.answer}`] : [])];
 /** The species page on its own, for plinths and logbooks. */
 export function cardOf(species: Species): ScanCard {
   const p = pages[species];
@@ -90,7 +94,7 @@ export function cardOf(species: Species): ScanCard {
     sort: p.sort,
     tone: p.tone,
     text: p.text,
-    facts: p.weak ? [...habits(species), `Soft spot: ${p.weak}`] : habits(species),
+    facts: [...habits(species), ...advice(p)],
   };
 }
 
@@ -142,7 +146,7 @@ export function cardFor(c: Creature): ScanCard {
     if (who && !who.gone && who !== c.game.player) facts.push(`Minding: ${who.name ?? plural[who.kind as Kind] ?? who.kind}`);
     facts.push(`You: it ${towardYou(c)}`);
   }
-  if (p.weak) facts.push(`Soft spot: ${p.weak}`);
+  facts.push(...advice(p));
   return {
     id: c.species,
     title: `${c.name}, ${p.one}`,

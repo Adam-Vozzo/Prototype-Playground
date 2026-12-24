@@ -34,8 +34,8 @@ class Turning implements Cycle {
   private wave = -1;
   private struck = false;
   private knell = 0;
-  /** Seconds since the last blow, for the picture of it. */
-  private since = 9;
+  since = 99;
+  gather = 0;
   private squashed = new Map<Entity, number>();
   private rain: { x: number; z: number; w: number; d: number; y: number }[] = [];
 
@@ -112,7 +112,8 @@ class Turning implements Cycle {
       want = u < BLOW ? 0.5 + 0.12 * (u / BLOW) : Math.max(0.55, 1 - (u - BLOW) * 0.9);
       if (this.still) want = 0.6;
       this.reed.update(dt, true, u < BLOW ? 6 + 30 * Math.sin((u / BLOW) * Math.PI * 0.5) : -6, u < BLOW ? 0 : 1, g.player.pos);
-      this.gather(u, dt, inside);
+      this.gather = u < BLOW ? u / BLOW : 0;
+      this.updraft(u, dt, inside);
     } else if (this.phase === 'hush' || this.force > 0.001) this.reed.update(dt, false, 0, 0, g.player.pos);
     this.force += (want * inside - this.force) * (1 - Math.exp(-dt * (want > this.force && this.phase === 'beat' ? 26 : 2.2)));
     if (this.force < 0.002 && !want) this.force = 0;
@@ -158,7 +159,7 @@ class Turning implements Cycle {
     }
   }
   /** Before the blow the air is drawn up: dust stands off the floor. */
-  private gather(u: number, dt: number, inside: number) {
+  private updraft(u: number, dt: number, inside: number) {
     const g = this.game;
     if (u > BLOW || Math.random() > dt * 22 * inside) return;
     p.set(g.player.pos.x + (Math.random() - 0.5) * 16, g.player.pos.y + 0.6, g.player.pos.z + (Math.random() - 0.5) * 16);

@@ -190,6 +190,7 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk) {
         ['Dash. Hold to run', 'dash'],
         ['Strike. In the air looking down: plunge', 'strike'],
         ['Hold to aim a pin, let go to throw', 'aim'],
+        ['Hold, with empty hands, to call pins back', 'use'],
         ['Line. Tap to be pulled, hold to swing', 'line'],
         ['Talk, take, eat, ring, sleep', 'use'],
         ['Lens', 'lens'],

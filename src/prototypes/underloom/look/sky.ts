@@ -1,10 +1,10 @@
 import * as T from 'three';
 import type { Palette } from '../game/types';
-import { air, calm, nearAir, skyPars } from './air';
+import { air, nearAir, skyPars } from './air';
 
 /**
  * Painted dome that follows the camera: a wash that starts from the fog at the horizon, then clouds laid over it in
- * three flat values. When the Beat falls, bars of darkness come down it like the teeth of a reed.
+ * three flat values.
  */
 export function makeSky() {
   const u = { ...air, uCloud: { value: new T.Color() }, uShade: { value: new T.Color() }, uTurn: { value: 0 } };
@@ -56,20 +56,7 @@ export function makeSky() {
           }
           float s = max(0., dot(v, uSunDir));
           c += uSunGlow * (pow(s, 24.) * .1 + pow(s, 260.) * .3);
-          if(uBeat > .02){
-            // 48 teeth, no seam: the angle is cut into whole columns.
-            float a = atan(v.x, v.z) / 6.2831853 + .5;
-            for(float n = 0.; n < 2.; n++){
-              float many = n < .5 ? 48. : 132.;
-              float cell = floor(a * many), in_ = fract(a * many);
-              float h = airHash(vec2(cell, 3.7 + n)), h2 = airHash(vec2(cell, 11.3 + n));
-              float drop = 1.05 - uBeat * (.55 + h * .75) - .12 * sin(uTime * (.7 + h2) + h * 9.);
-              float wide = .5 - .34 * h2, edge = smoothstep(wide, wide - .08, abs(in_ - .5));
-              c = mix(c, uLowTone * .3, edge * smoothstep(drop, drop + .09, v.y) * (n < .5 ? .78 : .5) * min(1., uBeat * 2.));
-            }
-            c *= 1. - uBeat * .42;
-          }
-          gl_FragColor = vec4(drained(misted(c, v, 400.)), 1.);
+          gl_FragColor = vec4(beaten(drained(misted(c, v, 400.)), v, 400.), 1.);
           #include <colorspace_fragment>
         }`,
     }),
@@ -77,7 +64,6 @@ export function makeSky() {
   mesh.frustumCulled = false;
   mesh.renderOrder = 50;
   mesh.name = 'sky';
-  if (calm) mesh.material.fragmentShader = mesh.material.fragmentShader.replace('sin(uTime * (.7 + h2)', 'sin(uTime * .1');
   return {
     mesh,
     set(p: Palette) {

@@ -27,7 +27,7 @@ export function makeHands(me: Me, recallAll: () => boolean): Hands {
     for (const e of g.things.near(q.copy(p.pos).addScaledVector(UP, 0.6), 3.2)) {
       if (e === p || e === p.carrying || e.carriedBy) continue;
       const talks = !!e.interact && e.interact.ready?.() !== false;
-      const lifts = !!e.carry && !p.carrying;
+      const lifts = !!e.carry && !p.carrying && !e.tags.has('pin');
       if (!talks && !lifts) continue;
       const dx = e.pos.x - p.pos.x,
         dz = e.pos.z - p.pos.z,
@@ -101,7 +101,7 @@ export function makeHands(me: Me, recallAll: () => boolean): Hands {
   }
   function act(e: Entity) {
     if (e.interact && e.interact.ready?.() !== false) e.interact.use(g);
-    else if (e.carry) take(e);
+    else if (e.carry && !e.tags.has('pin')) take(e);
   }
 
   function update(dt: number) {

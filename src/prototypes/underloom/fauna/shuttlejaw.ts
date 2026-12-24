@@ -22,7 +22,7 @@ function lunger(c: Creature) {
     for (const e of c.society.bodies) {
       if (e === c || e.gone || e.carriedBy) continue;
       const y = clamp(jaws.y, e.pos.y, e.pos.y + e.height);
-      if (Math.hypot(e.pos.x - jaws.x, e.pos.z - jaws.z) > 0.55 + Math.min(e.radius, 0.6) || Math.abs(y - jaws.y) > 0.6) continue;
+      if (Math.hypot(e.pos.x - jaws.x, e.pos.z - jaws.z) > 0.7 + Math.min(e.radius, 0.6) || Math.abs(y - jaws.y) > 0.6) continue;
       if (e instanceof Creature && (e.tucked || e.dead || e.species === 'heddle')) continue;
       return e;
     }
@@ -71,7 +71,7 @@ function lunger(c: Creature) {
       }
       if (phase === 'fly') {
         c.play('lunge');
-        jaws.copy(c.pos).addScaledVector(forward(c.yaw, way), 0.85).setY(c.pos.y + 0.35);
+        jaws.copy(c.pos).addScaledVector(forward(c.yaw, way), 1.1).setY(c.pos.y + 0.46);
         const e = met ? null : caught();
         if (e) {
           met = true;
@@ -125,7 +125,9 @@ function hunt(c: Creature): Behaviour {
     name: 'hunting',
     want() {
       if (attack.busy) return 0.95;
-      if (c.holding() || c.game.time < Math.max(sulk, c.wary) || c.caged) return 0;
+      const now = c.game.time;
+      // Sulking stops when somebody hits it.
+      if (c.holding() || now < c.wary || (now < sulk && !(c.sore && now - c.sore.when < 2))) return 0;
       const k = pick();
       if (!k) return 0;
       // Hunger makes it bold. An insult does too.
@@ -241,7 +243,7 @@ function prowl(c: Creature): Behaviour {
       score = -Infinity;
     for (const o of c.society.bodies) {
       if (o.gone || o.carriedBy || regard(c, o).bond !== 'eats' || (o instanceof Creature && o.flies)) continue;
-      if (c.home && !inside(c.home, o.pos)) continue;
+      if (c.home && !(c.caged ? c.home.containsPoint(o.pos) : inside(c.home, o.pos))) continue;
       const s = -o.pos.distanceTo(c.pos) + c.rand() * 25;
       if (s > score) {
         score = s;
@@ -252,7 +254,7 @@ function prowl(c: Creature): Behaviour {
   };
   return {
     name: 'on the prowl',
-    want: () => (c.caged || c.game.time < again || c.needs.hunger < 0.35 ? 0 : 0.14 + 0.2 * c.needs.hunger),
+    want: () => (c.game.time < again || c.needs.hunger < 0.35 ? 0 : 0.14 + 0.2 * c.needs.hunger),
     enter() {
       to = scent();
       if (!to) again = c.game.time + 5;
@@ -290,7 +292,8 @@ function drag(c: Creature): Behaviour {
       if (!there) {
         const light = (e.mass ?? 40) < 12;
         c.backwards = !light;
-        const went = c.den ? c.go(c.den, light ? 3.4 : 2.1, 0.8, light ? 'carry' : 'drag') : 'there';
+        const den = c.den ?? c.caged,
+          went = den ? c.go(den, light ? 3.4 : 2.1, 0.8, light ? 'carry' : 'drag') : 'there';
         if (went === 'going') return;
         there = true;
         c.doing = 'eating';
@@ -369,7 +372,7 @@ function rivalry(c: Creature): Behaviour {
     name: 'seeing off a rival',
     want() {
       if (attack.busy) return 0.95;
-      if (c.game.time < over || c.holding() || c.caged) return 0;
+      if (c.game.time < over || c.holding()) return 0;
       const k = foremost(c, 'rivals', 13);
       return k && k.ghost.certainty > 0.5 && k.force > 0.15 ? 0.45 + 0.4 * k.score : 0;
     },
@@ -426,8 +429,9 @@ function retreat(c: Creature): Behaviour {
     again = 0;
   const cause = (): { from: V3; level: number } | null => {
     // Badly hurt: drop everything, go home and think about it.
-    const { sore } = c;
-    if (sore && !sore.who.gone && c.hp < c.hpMax * 0.6 && c.game.time - sore.when < 14 && sore.who.pos.distanceTo(c.pos) < 18)
+    const { sore } = c,
+      enough = c.caged ? 0 : sore?.who instanceof Creature ? 0.6 : 0.3;
+    if (sore && !sore.who.gone && c.hp < c.hpMax * enough && c.game.time - sore.when < 14 && sore.who.pos.distanceTo(c.pos) < 18)
       return { from: sore.who.pos, level: 0.94 };
     const glare = c.society.glareAt(c.pos);
     if (glare > 0.5) {
@@ -467,13 +471,14 @@ function retreat(c: Creature): Behaviour {
 
 export const shuttlejaw: Nature = {
   species: 'shuttlejaw',
-  body: { radius: 0.42, height: 0.75, step: 0.42, up: 2.1, across: 4.2, drop: 8, climb: true, wade: 1.2 },
-  hp: 45,
+  body: { radius: 0.55, height: 0.95, step: 0.5, up: 2.1, across: 4.2, drop: 8, climb: true, wade: 1.2 },
+  hp: 75,
   mass: 95,
   nourish: 3,
   traits: { flammable: 5 },
   poise: 12,
   daze: 1.5,
+  braced: true,
   pace: { walk: 2.1, run: 7.6, accel: 26, turn: 4.6 },
   sight: { range: 26, cone: -0.1 },
   hearing: 1.1,
@@ -485,14 +490,14 @@ export const shuttlejaw: Nature = {
     const along = hit.dir.x * Math.sin(c.yaw) + hit.dir.z * Math.cos(c.yaw);
     if (along > -0.35 || hit.kind === 'plunge' || hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat') return 1;
     // Straight into the open mouth is the one place it is soft.
-    if (palate(c)) return 2.6;
+    if (palate(c)) return hit.kind === 'pin' ? 2.6 : 1.8;
     return hit.kind === 'pin' ? 0 : 0.5;
   },
   mind(c) {
     const ahead = c.pos.clone();
     c.focus = (out) => {
-      out.copy(c.pos).setY(c.pos.y + 0.4);
-      return palate(c) ? out.addScaledVector(forward(c.yaw, ahead), 0.8) : out;
+      out.copy(c.pos).setY(c.pos.y + 0.52);
+      return palate(c) ? out.addScaledVector(forward(c.yaw, ahead), 1.05) : out;
     };
     c.each = () => {
       c.visibility = c.act === 'stalk' ? 0.45 : c.asleep ? 0.5 : 1;

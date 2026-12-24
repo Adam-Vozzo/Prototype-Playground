@@ -10,13 +10,14 @@ const middle = new T.Vector3(0, 0.36, -0.1);
 /** The halves swing out and a little up, about an axis that leans forward. */
 const hinge = new T.Vector3(0, Math.cos(0.42), Math.sin(0.42));
 const OPEN = 1.16; // radians each side at full gape
+const SIZE = 1.3; // bigger than it was modelled: it has to be read at a glance, over a shoulder, in fog
 const q = new T.Quaternion(),
   p = new T.Vector3(),
   up = new T.Vector3();
 
 /** The Shuttlejaw: a long low boat whose head comes apart down the middle. */
 export const shuttlejaw: RigMaker = async (seed) => {
-  const body = await Body.make(url, seed, 2.2),
+  const body = await Body.make(url, seed, 2.2, SIZE),
     { rand } = body;
   const j = (n: string) => body.joint(n);
   const chest = j('Chest'),
@@ -50,7 +51,7 @@ export const shuttlejaw: RigMaker = async (seed) => {
       group,
       sole: 0,
     })),
-    0.55,
+    0.55 * SIZE,
   );
   const tail = new Chain(body, spine, 0.3, { stiff: [520, 150, 120, 100, 90, 80], damp: 9, gravity: 3 });
   const pose = new Pose(
@@ -100,7 +101,7 @@ export const shuttlejaw: RigMaker = async (seed) => {
     act = '',
     stride = 0,
     shake = 0;
-  tail.floor = { at: new T.Vector3(), up: new T.Vector3(0, 1, 0), gap: 0.07 };
+  tail.floor = { at: new T.Vector3(), up: new T.Vector3(0, 1, 0), gap: 0.07 * SIZE };
 
   const update = (s: RigState) => {
     const dt = Math.min(s.dt, 1 / 20),
@@ -118,7 +119,7 @@ export const shuttlejaw: RigMaker = async (seed) => {
       act = a;
     }
     breath += dt * (asleep ? 1.1 : 2 + s.mood * 4 + speed * 0.7);
-    stride += dt * speed * 5.2;
+    stride += (dt * speed * 5.2) / SIZE;
     body.rest();
     pose.clear();
 

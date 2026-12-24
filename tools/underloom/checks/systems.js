@@ -27,7 +27,7 @@ async function stage(build) {
   g.mason.dispose();
   g.solids.clear();
   g.light.lamps = [];
-  g.area = { ...g.area, id: 'sampler', sheltered: false, calm: 0, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -1, -20), V(20, 10, 20)) };
+  g.area = { ...g.area, id: 'sampler', stations: undefined, sheltered: false, calm: 0, floor: -14, update: undefined, dispose: undefined, bounds: new T.Box3(V(-20, -1, -20), V(20, 10, 20)) };
   const m = (g.mason = new g.mason.constructor(g.solids, g.light));
   g.scene.add(m.group);
   m.box(0, -1, 0, 40, 1, 40, { tex: 'plank' });
@@ -110,6 +110,51 @@ await stage(() => {
   check('water puts it out and makes steam', w.gone && !things('slick').some(sim.burning) && things('steam').length > 0, things('steam').length + ' cloud');
   const c = things('steam')[0]?.pos;
   check('steam blocks sight', !!c && sim.veiled(g, V(c.x - 5, 0.8, c.z), V(c.x + 5, 0.8, c.z)) && !sim.veiled(g, V(c.x - 5, 0.8, c.z + 6), V(c.x + 5, 0.8, c.z + 6)));
+}
+
+/* a jar over a fire, a pool by a kerb */
+await stage((m) => {
+  prop(g, 'brazier', V(0, 0, 0));
+  prop(g, 'water', V(-6, 0, 0));
+  m.box(6.7, 0, 0, 1, 0.4, 4, { tex: 'plank' });
+  sim.puddle(g, V(6, 0, 0), 1.6, 'oil', { lasting: true });
+  prop(g, 'brazier', V(0, 0, 8));
+});
+{
+  const jar = things('water')[0],
+    [near, far] = things('brazier');
+  jar.carriedBy = p;
+  g.run(0.1);
+  // Level with the flames, clear of the bowl.
+  jar.pos.set(-1.2, 1.25, 0);
+  jar.carriedBy = null;
+  jar.vel.set(8, 1, 0);
+  g.run(0.4);
+  check('a water jar through the flames breaks and puts the brazier out', jar.gone && !sim.burning(near) && sim.burning(far));
+  const y = things('slick')[0].node.geometry.attributes.position,
+    tops = Array.from({ length: y.count }, (_, i) => y.getY(i));
+  check('a pool stays off a 0.4 m kerb', Math.max(...tops) < 0.13, Math.max(...tops).toFixed(3) + ' m');
+}
+
+/* the dummy tells the truth */
+await stage(() => {
+  sim.puddle(g, V(0, 0, 0), 1.6, 'water', { lasting: true });
+  prop(g, 'target', V(0.6, 0, 0));
+});
+{
+  const nib = await spawn(g, 'nib', V(-0.6, 0.1, 0)),
+    read = [],
+    word = g.fx.word;
+  let took = 0;
+  const off = g.bus.on('hit', ({ target, hit }) => target === nib && hit.kind === 'shock' && (took = hit.damage));
+  g.fx.word = (text, ...rest) => (read.push(text), word.call(g.fx, text, ...rest));
+  g.run(0.1);
+  nib.pos.set(-0.6, 0, 0);
+  sim.applyElement(things('puddle')[0], 'charge', 1, g);
+  g.run(0.3);
+  off();
+  g.fx.word = word;
+  check('a practice dummy shows the shock an animal gets', took > 1 && read.includes(String(took)), { nib: took, dummy: read });
 }
 
 /* a cut lamp */
@@ -213,10 +258,17 @@ await stage(() => {
   g.run(0.5);
   const knot = g.things.all.find((e) => e.name === 'knot');
   check('dying leaves half the lint where you fell', back && p.lint === 11 && !!knot && Math.hypot(knot.pos.x - 9, knot.pos.z - 9) < 3, { lint: p.lint, bed: p.pos.toArray().map((v) => +v.toFixed(1)) });
-  check('and you wake at the last bed', p.pos.distanceTo(V(0, 0, 2.5)) < 1.5 && p.hp === p.hpMax);
+  check('and with no stations you wake at the last bed', p.pos.distanceTo(V(0, 0, 2.5)) < 1.5 && p.hp === p.hpMax);
   if (knot) p.place(knot.pos.clone(), 0);
   g.run(1.5);
   check('the knot can be picked up again', p.lint === 21, p.lint);
+  // With stations about, it's the nearest of those instead.
+  g.area = { ...g.area, stations: [{ id: 'far' }, { id: 'close' }], spawns: { ...g.area.spawns, far: { pos: V(-15, 0.1, 0), yaw: 0 }, close: { pos: V(12, 0.1, 0), yaw: 0 } } };
+  p.place(V(9, 0.1, -9), 0);
+  g.run(1.5);
+  for (let i = 0; i < 8 && p.hp > 0; i++) (p.hurt(hit('strike', V(0, 0, 1), 5), g), g.run(1.3));
+  await until(() => p.hp > 0, 20);
+  check('where there are stations, you wake at the nearest', p.hp > 0 && p.pos.distanceTo(V(12, 0, 0)) < 1.5, p.pos.toArray().map((v) => +v.toFixed(1)));
 }
 
 /* jobs and money */
