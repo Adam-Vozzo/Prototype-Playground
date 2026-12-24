@@ -1,0 +1,471 @@
+/**
+ * Underloom: the contracts every part of the game is built against.
+ *
+ * Units are metres and seconds. Y is up. Yaw 0 faces +Z: forward = (sin yaw, 0, cos yaw).
+ * An entity's `pos` is the point on the ground between its feet, not its middle.
+ *
+ * This file has types only. Add an optional field when you need one; never rename or remove
+ * a field without telling the coordinator, because several people build on it at once.
+ */
+import type * as T from 'three';
+import type { Solids } from './solids';
+import type { Input } from './input';
+import type { Bus } from './bus';
+import type { Registry } from './registry';
+import type { Mason } from '../areas/mason';
+
+export type V3 = T.Vector3;
+
+/* ---------- what the world is made of ---------- */
+
+/** What a collision triangle feels like. See SURFACES in game/surfaces.ts for what each one does. */
+export type SurfaceName =
+  | 'stone'
+  | 'metal'
+  | 'wood'
+  | 'cloth' // soft: pins stick and become poles
+  | 'cork' // soft wall made for pins
+  | 'web' // sticky, climbable
+  | 'grate' // climbable metal lattice
+  | 'glass' // slick, nothing sticks
+  | 'drum' // taut skin: bounces you
+  | 'spikes' // hurts
+  | 'earth';
+
+/** The state of matter: 0..1 each. Owned and stepped by sim/elements.ts. */
+export interface Matter {
+  wet: number;
+  heat: number; // burns at >= 1 when flammable
+  charge: number;
+  snared: number; // tangled in thread
+}
+export type Element = keyof Matter;
+
+/** What matter can do to a thing. */
+export interface Traits {
+  flammable?: number; // seconds it burns for
+  conductive?: boolean;
+  fragile?: number; // breaks at this impact speed, m/s
+  buoyant?: boolean;
+  soft?: boolean; // pins stick in it
+}
+
+/* ---------- hits ---------- */
+
+export type HitKind = 'strike' | 'plunge' | 'pin' | 'bite' | 'claw' | 'slam' | 'fall' | 'burn' | 'shock' | 'throw' | 'beat';
+export interface Hit {
+  kind: HitKind;
+  damage: number;
+  from: Entity | null;
+  /** Where it landed. */
+  at: V3;
+  /** Direction the blow travels (unit). */
+  dir: V3;
+  knock: number; // m/s
+  element?: Element;
+}
+/** What came of it. `clink` = armour turned it; `parry` = it was deflected and the attacker should stagger. */
+export type HitResult = 'hurt' | 'dead' | 'clink' | 'parry' | 'none';
+
+/* ---------- entities ---------- */
+
+export type Tag =
+  | 'player'
+  | 'creature'
+  | 'npc'
+  | 'prop'
+  | 'pin'
+  | 'anchor' // the line can latch on
+  | 'food'
+  | 'pickup'
+  | 'shelter'
+  | 'interact';
+
+export interface Interact {
+  /** Verb phrase shown in the prompt, sentence case: "Ring the bell". May change over time. */
+  label: string;
+  radius: number;
+  /** Return false to hide the prompt for now. */
+  ready?(): boolean;
+  use(game: Game): void;
+}
+
+/** What the Lens tells you about a thing. Prose is Caves-of-Qud lush: specific, strange, second person allowed. */
+export interface ScanCard {
+  /** Logbook key; entries with the same key are one page. */
+  id: string;
+  title: string;
+  /** Small caps line: "PREY · LINT GRAZER", "MECHANISM", "NOTION". */
+  sort: string;
+  /** Colour coding in the Lens: threat red, useful amber, lore bone, alive green. */
+  tone: 'threat' | 'use' | 'lore' | 'alive';
+  text: string;
+  /** Short facts: ["Eats: lint", "Fears: Shuttlejaw", "Mood: wary"]. Live values welcome. */
+  facts?: string[];
+}
+
+export interface Entity {
+  id: number;
+  kind: string;
+  tags: Set<Tag>;
+  pos: V3;
+  vel: V3;
+  yaw: number;
+  /** Capsule used for hits, bumps and looking at things. */
+  radius: number;
+  height: number;
+  node: T.Object3D;
+  /** Set true to have the registry remove and dispose it at the end of the frame. */
+  gone: boolean;
+  update(dt: number, game: Game): void;
+  dispose?(): void;
+
+  /** Take a blow. Leave out if it can't be hit. */
+  hit?(hit: Hit, game: Game): HitResult;
+  /** Can the hero bounce off it with a plunge? Default: anything with `hit`. */
+  pogo?: boolean;
+  /** Lock-on target? */
+  lockable?: boolean;
+  /** Middle of the interesting part, for lock-on, looking and the line. Default: half its height. */
+  focus?(out: V3): V3;
+
+  scan?(): ScanCard;
+  interact?: Interact;
+
+  matter?: Matter;
+  traits?: Traits;
+  mass?: number; // kg, for shoves and carrying
+  /** Hero (or a creature's jaws) can carry and throw it. */
+  carry?: boolean;
+  carriedBy?: Entity | null;
+  /** Food value in pips when eaten, 0 = none. */
+  nourish?: number;
+  hp?: number;
+  hpMax?: number;
+}
+
+/* ---------- creatures ---------- */
+
+export type Species = 'nib' | 'shuttlejaw' | 'snips' | 'heddle' | 'beadle';
+
+/** What a brain tells a rig every frame. The rig only draws; it never decides or moves the entity. */
+export interface RigState {
+  dt: number;
+  time: number;
+  pos: V3;
+  vel: V3;
+  yaw: number;
+  /** Surface normal it clings to; (0,1,0) on the ground. */
+  up: V3;
+  grounded: boolean;
+  /** Current act, e.g. 'idle','walk','run','graze','alert','windup','attack','recover','stagger','flee','sleep','eat','carry','call','perch','dive'. */
+  act: string;
+  /** 0..1 through the act (or seconds for open-ended acts, see `actTime`). */
+  actPhase: number;
+  actTime: number;
+  /** World point it is looking at, or null. */
+  look: V3 | null;
+  /** 0 calm .. 1 frantic. */
+  mood: number;
+  dead: boolean;
+  /** Something in its jaws/claws, already re-parented by the brain. */
+  carrying: boolean;
+}
+export interface Rig {
+  node: T.Object3D;
+  /** Named attachment points in the model: mouth/hand (things it carries), eye, back (riding/anchor). */
+  mouth: T.Object3D;
+  eye: T.Object3D;
+  /** Body dimensions, metres. */
+  size: { radius: number; height: number; length: number };
+  update(s: RigState): void;
+  /** White-hot hit flash, 0..1. */
+  flash(v: number): void;
+  dispose(): void;
+}
+export type RigMaker = () => Promise<Rig>;
+
+/* ---------- the hero ---------- */
+
+export type Move =
+  | 'ground'
+  | 'air'
+  | 'dash'
+  | 'slide'
+  | 'cling' // on a wall
+  | 'ledge' // hanging or mantling
+  | 'pole' // on a pin or a bar, standing or hanging
+  | 'swing' // on the line
+  | 'glide'
+  | 'swim'
+  | 'plunge'
+  | 'stagger'
+  | 'sit' // resting, sleeping
+  | 'dead';
+
+export type AttackKind = 'slash1' | 'slash2' | 'slash3' | 'rise' | 'plunge' | 'throw' | 'charge';
+
+/** Everything others may read about the hero. Written only by player/. */
+export interface Player extends Entity {
+  move: Move;
+  /** Seconds in the current move. */
+  moveTime: number;
+  grounded: boolean;
+  groundSurface: SurfaceName;
+  groundNormal: V3;
+  wallNormal: V3 | null;
+  /** Wanted direction on the ground, length 0..1, world space. */
+  wish: V3;
+  attack: { kind: AttackKind; t: number; dur: number; hitAt: number } | null;
+  aiming: boolean;
+  /** World point the camera is aiming at. */
+  aim: V3;
+  /** Lens up. */
+  lens: boolean;
+  lock: Entity | null;
+  /** Live line, for drawing. */
+  line: { to: V3; taut: number; target: Entity | null } | null;
+  carrying: Entity | null;
+  crouch: boolean;
+  /** 0 hidden .. 1 in plain sight. Creatures use this with distance. */
+  visibility: number;
+  /** Landing impact speed this frame, else 0. */
+  landed: number;
+
+  hp: number;
+  hpMax: number;
+  /** Thread: spent on lines and mending, earned by hitting things. */
+  thread: number;
+  threadMax: number;
+  /** Food pips in the belly, and how many a night's sleep costs. */
+  food: number;
+  foodMax: number;
+  foodSleep: number;
+  pins: number;
+  pinsMax: number;
+  /** Notion id -> how many. */
+  notions: Map<string, number>;
+  /** Lint: small change. */
+  lint: number;
+
+  hurt(hit: Hit, game: Game): HitResult;
+  heal(n: number): void;
+  feed(pips: number): void;
+  /** Move instantly and kill momentum. */
+  place(pos: V3, yaw: number): void;
+  /** Hand control to a cutscene/dialogue and back. */
+  freeze(on: boolean): void;
+  launch(vel: V3): void;
+}
+
+/* ---------- areas ---------- */
+
+export interface Palette {
+  /** Fog and horizon. The most important colour in the scene: distant things flatten into it. */
+  fog: number;
+  fogNear: number;
+  fogFar: number;
+  skyTop: number;
+  skyLow: number;
+  /** Painted cloud tint. */
+  cloud: number;
+  /** Flat silhouettes on the horizon, slightly lighter or darker than the fog. */
+  far: number;
+  sun: number;
+  sunDir: [number, number, number];
+  sunPower: number;
+  ambient: number;
+  /** Bounce from below. */
+  ground: number;
+  shadow: number;
+  accent: number;
+  /** Screen grade: 0 none .. 1 full. */
+  grade?: number;
+}
+
+export interface Spawn {
+  pos: V3;
+  yaw: number;
+}
+
+export interface Area {
+  id: AreaId;
+  title: string;
+  subtitle: string;
+  palette: Palette;
+  spawns: Record<string, Spawn>;
+  /** Falling below this puts you back on the last safe ground. */
+  floor: number;
+  /** Boxes creatures may use, for the nav builder. */
+  bounds: T.Box3;
+  /** Is the hero safe from the Beat here? */
+  sheltered?: boolean;
+  /** Does the Toll cycle run here? Seconds of calm, or 0 for only when called. */
+  calm: number;
+  ambience: string;
+  update?(dt: number, game: Game): void;
+  dispose?(): void;
+}
+export type AreaId = 'selvage' | 'sampler';
+export type AreaBuilder = (game: Game, mason: Mason) => Promise<Area>;
+
+/* ---------- services ---------- */
+
+export interface Fx {
+  /** Named burst: 'dust','spark','lint','splash','ember','smoke','blood','thread','ring','pinhit','clink','feather','steam','notion'. */
+  burst(name: string, at: V3, opts?: { dir?: V3; count?: number; color?: number; size?: number; speed?: number }): void;
+  /** Floating number or word in the world (hits, "+1"). */
+  word(text: string, at: V3, color?: number): void;
+  /** Flat mark on the ground or wall. */
+  decal(name: 'splat' | 'scorch' | 'puddle' | 'scuff', at: V3, normal: V3, size: number, color?: number): void;
+  /** Slash arc drawn in the air. */
+  arc(at: V3, dir: V3, up: V3, radius: number, color?: number): void;
+  update(dt: number, game: Game): void;
+}
+
+export interface Sound {
+  /** One-shot. Unknown names are ignored, so call it freely. `at` makes it positional. */
+  play(name: string, at?: V3 | null, opts?: { gain?: number; pitch?: number }): void;
+  /** Continuous layers: 'wind','loom','fire'… 0 stops it. */
+  layer(name: string, level: number, at?: V3 | null): void;
+  /** 0 calm .. 1 hunted; music follows it. */
+  tension(v: number): void;
+  area(ambience: string): void;
+  update(dt: number, game: Game): void;
+  muted: boolean;
+  dispose(): void;
+}
+
+export interface TalkLine {
+  who: string;
+  text: string;
+  /** Choices end the line. */
+  choices?: { label: string; then: () => TalkLine[] | void }[];
+  act?: string;
+  run?: (game: Game) => void;
+}
+
+export interface Ui {
+  /** Small line at the lower middle for a few seconds. */
+  toast(text: string, kind?: 'plain' | 'good' | 'bad'): void;
+  /** Big area card: title and subtitle. */
+  title(title: string, subtitle: string): void;
+  /** Runs a conversation; resolves when it closes. Freezes the hero meanwhile. */
+  talk(speaker: Entity, lines: TalkLine[]): Promise<void>;
+  /** Modal list: shop, travel, bench. Resolves with the chosen id or null. */
+  choose(title: string, options: ChooseOption[], note?: string): Promise<string | null>;
+  /** Fade to a colour and back around `mid`. */
+  fade(mid: () => void | Promise<void>, seconds?: number): Promise<void>;
+  /** Teaching prompt with key glyphs: "Jump", 'jump'. Shows once per id. */
+  hint(id: string, text: string, action?: string): void;
+  /** True while a menu or conversation has the controls. */
+  readonly busy: boolean;
+  update(dt: number, game: Game): void;
+  dispose(): void;
+}
+export interface ChooseOption {
+  id: string;
+  label: string;
+  detail?: string;
+  cost?: string;
+  disabled?: boolean;
+}
+
+/** Numbers you can change live in the Sampler's workbench. Keep every feel constant here. */
+export interface Tuning {
+  [group: string]: Record<string, number>;
+}
+/** Range and label for a tuning number, for the workbench panel. */
+export interface Knob {
+  group: string;
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}
+
+/** The Toll cycle. Owned by sim/cycle.ts. */
+export interface Cycle {
+  phase: 'calm' | 'toll' | 'beat' | 'hush';
+  /** Seconds left in the phase; Infinity when it only runs on call. */
+  left: number;
+  /** 0..1 how hard the Beat is pressing now, for shake, sound and light. */
+  force: number;
+  call(): void;
+  /** Creatures and hero ask this: is this point safe during the Beat? */
+  covered(at: V3): boolean;
+  update(dt: number, game: Game): void;
+}
+
+export interface Game {
+  scene: T.Scene;
+  camera: T.PerspectiveCamera;
+  renderer: T.WebGLRenderer;
+  /** Seconds of game time (stops in menus and hit-stop). */
+  time: number;
+  input: Input;
+  solids: Solids;
+  things: Registry;
+  bus: Bus;
+  player: Player;
+  area: Area;
+  cycle: Cycle;
+  fx: Fx;
+  sound: Sound;
+  ui: Ui;
+  tuning: Tuning;
+  knobs: Knob[];
+  /** Saved between visits. Plain JSON. */
+  save: Save;
+  cheats: { god: boolean; showAi: boolean; showSolids: boolean; timescale: number };
+
+  go(area: AreaId, spawn?: string): Promise<void>;
+  /** Freeze the simulation briefly for impact. */
+  hitstop(seconds: number): void;
+  shake(amount: number, at?: V3): void;
+  /** Anything waiting for `node` removal, async models etc. should check this. */
+  readonly signal: AbortSignal;
+}
+
+export interface Save {
+  area: AreaId;
+  spawn: string;
+  lint: number;
+  notions: Record<string, number>;
+  /** Logbook: scan id -> card seen. */
+  log: Record<string, { title: string; sort: string; text: string; tone: string }>;
+  flags: Record<string, number>;
+  commissions: Record<string, 'open' | 'done' | 'paid'>;
+  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; pixels: number };
+}
+
+/* ---------- events ---------- */
+
+export interface Events {
+  /** Something made a noise creatures can hear. radius in metres. */
+  noise: { at: V3; radius: number; source: Entity | null; kind: string };
+  hit: { target: Entity; hit: Hit; result: HitResult };
+  death: { who: Entity; by: Entity | null; cause: HitKind };
+  /** Hero footfall / landing / jump, for sound and dust. */
+  step: { at: V3; surface: SurfaceName; speed: number };
+  land: { at: V3; surface: SurfaceName; speed: number };
+  jump: { at: V3; kind: 'ground' | 'wall' | 'air' | 'pole' | 'pogo' };
+  dash: { at: V3; dir: V3 };
+  line: { at: V3; kind: 'fire' | 'latch' | 'miss' | 'release' };
+  pin: { at: V3; kind: 'throw' | 'stick' | 'clink' | 'recall' | 'flesh' };
+  scan: { card: ScanCard; first: boolean; target: Entity };
+  pickup: { kind: string; at: V3; count: number };
+  notion: { id: string; count: number };
+  eat: { who: Entity; what: string; pips: number };
+  cycle: { phase: Cycle['phase'] };
+  sleep: { at: V3; ok: boolean };
+  area: { id: AreaId };
+  /** A bell was struck: bells are how this world talks. pitch 0..1. */
+  bell: { at: V3; pitch: number; source: Entity | null };
+  break: { what: Entity; at: V3 };
+  ignite: { what: Entity };
+  mood: { who: Entity; mood: string };
+  commission: { id: string; state: 'open' | 'done' | 'paid' };
+  talk: { who: Entity; open: boolean };
+}

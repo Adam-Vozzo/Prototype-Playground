@@ -1,0 +1,379 @@
+import * as T from 'three';
+import { MeshBVH, type ExtendedTriangle } from 'three-mesh-bvh';
+import type { Entity, SurfaceName, V3 } from './types';
+import { surfaceNames } from './surfaces';
+
+export const GROUND_Y = 0.64; // steepest walkable normal, about 50 degrees
+
+export interface RayHit {
+  point: V3;
+  normal: V3;
+  distance: number;
+  surface: SurfaceName;
+  mover: Mover | null;
+}
+export interface MoveResult {
+  grounded: boolean;
+  /** Ground normal; (0,1,0) when airborne. */
+  ground: V3;
+  surface: SurfaceName;
+  mover: Mover | null;
+  /** Flattest wall touched, or null. */
+  wall: V3 | null;
+  wallSurface: SurfaceName;
+  ceiling: boolean;
+}
+export interface GroundHit {
+  y: number;
+  normal: V3;
+  surface: SurfaceName;
+  mover: Mover | null;
+}
+export interface MoveOptions {
+  /** Climb steps up to this height without jumping. */
+  step?: number;
+  /** Stick to ground this far below when walking off a crest. */
+  snap?: number;
+  ignore?: Mover;
+}
+
+/** Something you can hold, stand on or swing round: a stuck pin, a rail, a pole. */
+export interface Bar {
+  a: V3;
+  b: V3;
+  kind: 'pin' | 'pole' | 'rail' | 'cable';
+  owner: Entity | null;
+  /** How far it bends under weight, metres. The pin entity reads `load` to draw it. */
+  load: number;
+}
+
+/** A box (optionally turned around Y) that does something to what is inside. */
+export interface Zone {
+  kind: 'water' | 'updraft' | 'shelter' | 'shade' | 'hurt' | 'trigger';
+  box: T.Box3;
+  /** Water: surface is box.max.y. Updraft: m/s^2 up. Hurt: damage per second. */
+  force?: number;
+  id?: string;
+  /** Turned on or off by switches. */
+  on?: boolean;
+}
+
+/** A solid that moves: lifts, bells, doors. Move `node`, and call nothing: solids.tick() does the rest. */
+export class Mover {
+  node: T.Object3D;
+  bvh: MeshBVH;
+  matrix = new T.Matrix4();
+  inverse = new T.Matrix4();
+  private previous = new T.Matrix4();
+  private dt = 1 / 60;
+  /** World bounds, for a quick reject. */
+  bounds = new T.Box3();
+  private local = new T.Box3();
+  solid = true;
+  owner: Entity | null = null;
+  surface: Uint8Array;
+
+  /** `geo` needs positions in the node's local space. Scale must be 1. */
+  constructor(node: T.Object3D, geo: T.BufferGeometry, surface: SurfaceName = 'metal') {
+    this.node = node;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', geo.getAttribute('position').clone());
+    if (geo.index) g.setIndex(geo.index.clone());
+    else g.setIndex([...Array(g.getAttribute('position').count).keys()]);
+    this.surface = new Uint8Array(g.getAttribute('position').count).fill(surfaceNames.indexOf(surface));
+    const own = geo.getAttribute('surf');
+    if (own) for (let i = 0; i < own.count; i++) this.surface[i] = own.getX(i);
+    this.bvh = new MeshBVH(g);
+    this.bvh.getBoundingBox(this.local);
+    this.read();
+    this.previous.copy(this.matrix);
+  }
+  private read() {
+    this.node.updateWorldMatrix(true, false);
+    this.matrix.copy(this.node.matrixWorld);
+    this.inverse.copy(this.matrix).invert();
+    this.bounds.copy(this.local).applyMatrix4(this.matrix);
+  }
+  tick(dt: number) {
+    this.previous.copy(this.matrix);
+    this.dt = Math.max(dt, 1e-4);
+    this.read();
+  }
+  /** How fast the point of the solid now at `p` is moving. */
+  velocityAt(p: V3, out: V3): V3 {
+    const was = tmpA.copy(p).applyMatrix4(this.inverse).applyMatrix4(this.previous);
+    return out.copy(p).sub(was).divideScalar(this.dt);
+  }
+  /** Turn of the solid around Y since last tick, radians. */
+  yawStep(): number {
+    const a = this.matrix.elements,
+      b = this.previous.elements;
+    return Math.atan2(a[8], a[10]) - Math.atan2(b[8], b[10]);
+  }
+}
+
+const tmpA = new T.Vector3(),
+  tmpB = new T.Vector3(),
+  onTri = new T.Vector3(),
+  onSeg = new T.Vector3();
+const seg = new T.Line3(),
+  box = new T.Box3(),
+  ray = new T.Ray();
+const up = new T.Vector3(0, 1, 0);
+
+interface Deepest {
+  depth: number;
+  normal: V3;
+  surface: number;
+  mover: Mover | null;
+}
+
+export class Solids {
+  private bvh: MeshBVH | null = null;
+  private surf: Uint8Array = new Uint8Array(0);
+  geometry: T.BufferGeometry | null = null;
+  movers: Mover[] = [];
+  bars = new Set<Bar>();
+  zones: Zone[] = [];
+
+  /** Mason calls this once per area. Needs `position`, `index` and `surf` (surface index per vertex). */
+  setStatic(geo: T.BufferGeometry) {
+    this.geometry?.dispose();
+    this.geometry = geo;
+    this.bvh = new MeshBVH(geo);
+    this.surf = geo.getAttribute('surf').array as Uint8Array;
+  }
+  clear() {
+    this.geometry?.dispose();
+    this.geometry = null;
+    this.bvh = null;
+    this.movers = [];
+    this.bars.clear();
+    this.zones = [];
+  }
+  addMover(m: Mover) {
+    this.movers.push(m);
+    return m;
+  }
+  removeMover(m: Mover) {
+    this.movers = this.movers.filter((o) => o !== m);
+  }
+  tick(dt: number) {
+    for (const m of this.movers) m.tick(dt);
+  }
+
+  private deepest(bvh: MeshBVH, a: V3, b: V3, r: number, surf: Uint8Array, best: Deepest, mover: Mover | null) {
+    seg.start.copy(a);
+    seg.end.copy(b);
+    box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(r);
+    const index = bvh.geometry.index!;
+    bvh.shapecast({
+      intersectsBounds: (cell) => cell.intersectsBox(box),
+      intersectsTriangle: (tri: ExtendedTriangle, i: number) => {
+        const d = tri.closestPointToSegment(seg, onTri, onSeg);
+        const depth = r - d;
+        if (depth <= best.depth) return;
+        const n = tmpB.copy(onSeg).sub(onTri);
+        if (d < 1e-5) tri.getNormal(n);
+        else n.divideScalar(d);
+        best.depth = depth;
+        best.normal.copy(n);
+        best.surface = surf[index.getX(i * 3)];
+        best.mover = mover;
+      },
+    });
+  }
+
+  private best: Deepest = { depth: 0, normal: new T.Vector3(), surface: 0, mover: null };
+  /** Push a capsule out of everything, deepest contact first. Moves `pos`. */
+  private resolve(pos: V3, r: number, h: number, out: MoveResult | null, ignore?: Mover) {
+    const a = new T.Vector3(),
+      b = new T.Vector3(),
+      la = new T.Vector3(),
+      lb = new T.Vector3();
+    const best = this.best;
+    for (let k = 0; k < 6; k++) {
+      best.depth = 1e-4;
+      best.mover = null;
+      let hit = false;
+      a.set(pos.x, pos.y + r, pos.z);
+      b.set(pos.x, pos.y + Math.max(r, h - r), pos.z);
+      if (this.bvh) {
+        this.deepest(this.bvh, a, b, r, this.surf, best, null);
+        hit = best.depth > 1e-4;
+      }
+      for (const m of this.movers) {
+        if (!m.solid || m === ignore) continue;
+        box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByScalar(r);
+        if (!m.bounds.intersectsBox(box)) continue;
+        const before = best.depth;
+        this.deepest(m.bvh, la.copy(a).applyMatrix4(m.inverse), lb.copy(b).applyMatrix4(m.inverse), r, m.surface, best, m);
+        if (best.depth > before) {
+          best.normal.transformDirection(m.matrix);
+          hit = true;
+        }
+      }
+      if (!hit) break;
+      const n = best.normal;
+      pos.addScaledVector(n, best.depth);
+      if (out) {
+        if (n.y > GROUND_Y) {
+          if (!out.grounded || n.y > out.ground.y) {
+            out.ground.copy(n);
+            out.surface = surfaceNames[best.surface];
+            out.mover = best.mover;
+          }
+          out.grounded = true;
+        } else if (n.y < -0.5) out.ceiling = true;
+        else if (!out.wall || Math.abs(n.y) < Math.abs(out.wall.y)) {
+          out.wall = (out.wall ?? new T.Vector3()).copy(n);
+          out.wallSurface = surfaceNames[best.surface];
+        }
+      }
+    }
+  }
+
+  /** Move an upright capsule whose feet are at `pos`, sliding along what it hits. */
+  move(pos: V3, delta: V3, r: number, h: number, opts: MoveOptions = {}): MoveResult {
+    const res: MoveResult = {
+      grounded: false,
+      ground: new T.Vector3(0, 1, 0),
+      surface: 'stone',
+      mover: null,
+      wall: null,
+      wallSurface: 'stone',
+      ceiling: false,
+    };
+    const len = delta.length();
+    const n = Math.max(1, Math.ceil(len / (r * 0.55)));
+    const d = tmpC.copy(delta).divideScalar(n).clone();
+    for (let i = 0; i < n; i++) {
+      const from = pos.clone();
+      pos.add(d);
+      this.resolve(pos, r, h, res, opts.ignore);
+      // Walk up kerbs and stairs.
+      if (opts.step && res.wall && d.x * d.x + d.z * d.z > 1e-8 && res.wall.x * d.x + res.wall.z * d.z < 0) {
+        const got = Math.hypot(pos.x - from.x, pos.z - from.z),
+          want = Math.hypot(d.x, d.z);
+        if (got < want * 0.85) {
+          const t = from.clone();
+          t.y += opts.step;
+          t.x += d.x;
+          t.z += d.z;
+          const test: MoveResult = { ...res, ground: new T.Vector3(), wall: null, grounded: false };
+          this.resolve(t, r, h, test, opts.ignore);
+          const g = Math.hypot(t.x - from.x, t.z - from.z) > got + want * 0.1 ? this.ground(t, r, 0.02, opts.step + 0.1) : null;
+          if (g && g.y - from.y > 0.01 && g.y - from.y <= opts.step + 0.02 && g.normal.y > 0.8) {
+            pos.set(t.x, g.y, t.z);
+            res.grounded = true;
+            res.ground.copy(g.normal);
+            res.surface = g.surface;
+            res.mover = g.mover;
+            res.wall = null;
+          }
+        }
+      }
+    }
+    if (!res.grounded && opts.snap) {
+      const g = this.ground(pos, r, 0.05, opts.snap);
+      if (g) {
+        pos.y = g.y;
+        res.grounded = true;
+        res.ground.copy(g.normal);
+        res.surface = g.surface;
+        res.mover = g.mover;
+      }
+    }
+    return res;
+  }
+
+  /** Walkable ground under a capsule's feet, between `above` and `below` its foot height. */
+  ground(pos: V3, r: number, above: number, below: number): GroundHit | null {
+    let best: GroundHit | null = null;
+    const o = new T.Vector3();
+    for (const [x, z] of probes) {
+      o.set(pos.x + x * r, pos.y + above, pos.z + z * r);
+      const h = this.ray(o, down, above + below);
+      if (h && h.normal.y > GROUND_Y && (!best || h.point.y > best.y))
+        best = { y: h.point.y, normal: h.normal, surface: h.surface, mover: h.mover };
+    }
+    return best;
+  }
+
+  /** First solid along a ray. `dir` must be unit length. */
+  ray(from: V3, dir: V3, far: number, ignore?: Mover): RayHit | null {
+    let best: RayHit | null = null;
+    const cast = (bvh: MeshBVH, surf: Uint8Array, m: Mover | null) => {
+      ray.origin.copy(from);
+      ray.direction.copy(dir);
+      if (m) {
+        ray.origin.applyMatrix4(m.inverse);
+        ray.direction.transformDirection(m.inverse);
+      }
+      const hit = bvh.raycastFirst(ray, T.DoubleSide, 0, best ? best.distance : far);
+      if (!hit) return;
+      const normal = hit.face!.normal.clone();
+      const point = hit.point.clone();
+      if (m) {
+        normal.transformDirection(m.matrix);
+        point.applyMatrix4(m.matrix);
+      }
+      if (normal.dot(dir) > 0) normal.negate();
+      best = {
+        point,
+        normal,
+        distance: hit.distance,
+        surface: surfaceNames[surf[bvh.geometry.index!.getX(hit.faceIndex! * 3)]],
+        mover: m,
+      };
+    };
+    if (this.bvh) cast(this.bvh, this.surf, null);
+    for (const m of this.movers) {
+      if (!m.solid || m === ignore) continue;
+      ray.origin.copy(from);
+      ray.direction.copy(dir);
+      if (!m.bounds.containsPoint(from) && !ray.intersectBox(m.bounds, tmpA)) continue;
+      cast(m.bvh, m.surface, m);
+    }
+    return best;
+  }
+  /** Can `a` see `b`? */
+  sight(a: V3, b: V3): boolean {
+    const d = b.clone().sub(a),
+      len = d.length();
+    return len < 1e-3 || !this.ray(a, d.divideScalar(len), len - 0.05);
+  }
+  /** Is there room for a capsule here? */
+  fits(pos: V3, r: number, h: number): boolean {
+    const p = pos.clone();
+    this.resolve(p, r * 0.96, h, null);
+    return p.distanceToSquared(pos) < 0.0025;
+  }
+  /** Zones of a kind containing a point. */
+  zone(kind: Zone['kind'], p: V3): Zone | null {
+    for (const z of this.zones) if (z.kind === kind && z.on !== false && z.box.containsPoint(p)) return z;
+    return null;
+  }
+  /** Closest point on any bar to `p`, within `r`. */
+  nearBar(p: V3, r: number, skip?: Bar | null): { bar: Bar; at: V3; t: number; d: number } | null {
+    let best: { bar: Bar; at: V3; t: number; d: number } | null = null;
+    for (const bar of this.bars) {
+      if (bar === skip) continue;
+      const ab = tmpB.copy(bar.b).sub(bar.a);
+      const t = Math.min(1, Math.max(0, tmpA.copy(p).sub(bar.a).dot(ab) / Math.max(1e-6, ab.lengthSq())));
+      const at = bar.a.clone().addScaledVector(ab, t),
+        d = at.distanceTo(p);
+      if (d < r && (!best || d < best.d)) best = { bar, at, t, d };
+    }
+    return best;
+  }
+}
+const tmpC = new T.Vector3();
+const down = up.clone().negate();
+const probes = [
+  [0, 0],
+  [0.62, 0],
+  [-0.62, 0],
+  [0, 0.62],
+  [0, -0.62],
+];
