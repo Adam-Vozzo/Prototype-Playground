@@ -1,0 +1,107 @@
+import type { CardNotes } from '../../contracts';
+
+const notes: CardNotes = {
+  whisper: 'The sun is on your back. The sand is letting go.',
+  notes: [
+    {
+      name: 'His open hand',
+      upright: 'His fingers still make the sign of a blessing. Something in him has already made its peace.',
+      reversed: 'First a finger, then the wrist. Nobody needs more from you than that today.',
+      spots: [{ at: [-22, 47, 68], r: [15, 9] }, { at: [18, 62, 64], r: [29, 15] }],
+    },
+    {
+      name: 'His turned head',
+      upright: 'Face to the water, where it is getting light. You don’t have to watch any more of this.',
+      reversed: 'Lifting it is the hard part, and it can wait. Try opening one eye first.',
+      spots: [{ at: [78, 62, 17], r: [22, 21] }],
+    },
+    {
+      name: 'The daylight',
+      upright: 'Yellow, under all that black, and gaining on it. It began before anybody noticed.',
+      reversed: 'Morning, and it’s rather bright. You got as far as this, which was the whole job.',
+      spots: [
+        { at: [0.074, -0.115, -0.991], r: [0.019, 0.017], on: 'sky' },
+        { at: [329, 80, -908], r: [58, 39] },
+        { at: [-0.121, -0.108, -0.987], r: [0.025, 0.025], on: 'sky' },
+        { at: [893, 152, -682], r: [88, 46] },
+        { at: [-0.663, -0.137, -0.736], r: [0.042, 0.025], on: 'sky' },
+        { at: [94, 225, -12], r: [22, 13] },
+      ],
+    },
+    {
+      name: 'The blue hills',
+      upright: 'Somewhere else, small and pale and still there. You needn’t set out for it today.',
+      reversed: 'They look nearer this morning. A rest will do that to a hill.',
+      spots: [{ at: [287, 33, -753], r: [49, 20] }, { at: [-203, 35, -789], r: [35, 20] }],
+    },
+    {
+      name: 'The red cloak',
+      upright: 'It lies over him like a blanket somebody took the trouble to fetch.',
+      reversed: 'You’ll want this when you sit up. Hang on to whatever kept you warm.',
+      spots: [{ at: [-68, 60, 37], r: [52, 23] }, { at: [-13, 76, 23], r: [26, 12] }, { at: [-92, 74, 24], r: [35, 18] }, { at: [-135, 47, 58], r: [35, 50] }],
+    },
+    {
+      name: 'The ten swords',
+      upright: 'Ten, where one would do. There isn’t an eleventh, so this is where it stops.',
+      reversed: 'Out they come, one at a time. You needn’t keep any of them as proof.',
+      spots: [
+        { at: [-3, 220, 2], r: [11, 42] },
+        { at: [-21, 255, 5], r: [65, 30] },
+        { at: [-81, 166, 3], r: [14, 78] },
+        { at: [-0.045, -0.125, -0.991], r: [0.026, 0.149], on: 'sky' },
+        { at: [-33, 166, 5], r: [18, 84] },
+        { at: [17, 25, -600], r: [38, 114] },
+        { at: [18, 196, 4], r: [11, 90] },
+        { at: [40, 153, 4], r: [15, 73] },
+        { at: [59, 195, -2], r: [15, 85] },
+        { at: [82, 182, -13], r: [16, 81] },
+      ],
+    },
+    {
+      name: 'The still sea',
+      upright: 'Flat calm. Everything that was going to happen here has happened.',
+      reversed: 'Calm enough to wade in and rinse the story off.',
+      spots: [
+        { at: [210, 23, -418], r: [43, 37] },
+        { at: [40, 23, -430], r: [22, 32] },
+        { at: [-158, 24, -440], r: [30, 37] },
+        { at: [156, 23, -463], r: [45, 67] },
+        { at: [620, 23, -432], r: [70, 70] },
+        { at: [-499, 24, -392], r: [51, 76] },
+        { at: [-52, 24, -368], r: [40, 50] },
+        { at: [-264, 23, -425], r: [70, 70] },
+      ],
+    },
+    {
+      name: 'The black sky',
+      upright: 'As dark as it gets, and it has a bottom edge. You can see daylight under it.',
+      reversed: 'It goes up like a blind, a hand’s breadth at a time. There is no need to pull.',
+      spots: [
+        { at: [0.065, 0.187, -0.98], r: [0.206, 0.093], on: 'sky' },
+        { at: [-188, 318, -931], r: [79, 94] },
+        { at: [316, 287, -907], r: [63, 95] },
+        { at: [61, 671, -879], r: [299, 60] },
+        { at: [0.636, 0.113, -0.764], r: [0.235, 0.133], on: 'sky' },
+        { at: [-0.53, 0.113, -0.841], r: [0.235, 0.133], on: 'sky' },
+        { at: [889, 248, -683], r: [104, 70] },
+        { at: [-775, 249, -757], r: [102, 85] },
+      ],
+    },
+    {
+      name: 'The sand',
+      upright: 'Rock bottom turns out to be sand. It holds him, and it doesn’t go any lower.',
+      reversed: 'There’ll be a dent where you were lying. The tide will see to that.',
+      spots: [
+        { at: [-7, 39, 156], r: [91, 32] },
+        { at: [77, 43, 62], r: [33, 17] },
+        { at: [120, 50, -68], r: [28, 17] },
+        { at: [-76, 41, 90], r: [36, 10] },
+        { at: [-78, 39, 143], r: [89, 33] },
+        { at: [187, 49, -67], r: [65, 33] },
+        { at: [113, 40, 120], r: [93, 37] },
+        { at: [73, 50, -58], r: [45, 39] },
+      ],
+    },
+  ],
+};
+export default notes;

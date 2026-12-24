@@ -2,12 +2,23 @@
 
 A tarot pull that feels like opening an expensive foil pack, then falling into the card.
 
-**Flow.** Choose pack size (1–4) and deck (full 78 / major arcana) → run a finger along the tops of a
+**Flow.** Say how many cards (1–4) and which deck (full 78 / major arcana) → run a finger along the tops of a
 long rack of packs, they ripple and tick under it → stop on one, pull it up and out → it flies to
 the middle and *lands* → drag across the top to tear the foil → draw the cards out one by one →
-turn each over (some are reversed) → look at a card: drag to tilt it and see real depth, read or hide
-its meaning → tap it and the frame rushes past you into that card's living world, full screen, with
-sound → come back out.
+turn each over (some are reversed) → look at a card: drag to tilt it and see real depth, read its meaning
+upright or reversed (the card spins round to match) → tap it and the frame rushes past you into that card's
+living world, full screen, with sound → touch anything in there to hear what it is and what it stands for →
+come back out → touch anywhere that isn't a card for another reading.
+
+**No buttons for what hands can do.** Tearing, drawing and turning have no buttons and no counters. The pack shows
+the way instead: its corner starts to tear and settles back, the waiting card peeks out and sinks in again, a
+face-down card rocks. Keyboards and screen readers get the same steps as invisible, labelled controls.
+
+**A world is always the right way up.** A reversed card is turned upright once you are inside, and its line and notes
+are the reversed ones; the button beside Return swaps between the two.
+
+**Notes.** Every card has about a dozen (`cards/notes/<id>.ts`): the name of a thing, and what it means upright and
+reversed, tied to the model it is about. How to write and place them: [`NOTES.md`](NOTES.md).
 
 **Two materials, on purpose.**
 1. *Outside the cards* is dark, high-resolution and quiet: a midnight planetarium. Ink-blue black,

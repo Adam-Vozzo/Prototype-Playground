@@ -1,0 +1,131 @@
+import type { CardNotes } from '../../contracts';
+
+const notes: CardNotes = {
+  whisper: 'At the water’s edge, one of them looks back.',
+  notes: [
+    {
+      name: 'Two swords, shouldered',
+      upright: 'These were theirs. He is two swords up and two friends down.',
+      reversed: 'Old scores, carried on the shoulder. You could set them down, and nobody would gloat.',
+      spots: [
+        { at: [-1.6, 103.7, 0.8], r: [14, 35], on: 'win1' },
+        { at: [-3.3, 133.9, 0], r: [14, 20], on: 'win1' },
+        { at: [1.5, 50.5, 0.6], r: [14, 34], on: 'win1' },
+        { at: [-4.1, 12.4, 2.8], r: [17, 11], on: 'win1' },
+        { at: [2.7, -4.1, -1.1], r: [5, 4], on: 'v.handL.s' },
+      ],
+    },
+    {
+      name: 'His smirk',
+      upright: 'He has won, and he looks round to see who noticed. Nobody stayed for that part.',
+      reversed: 'The smile has set. It’s tiring to go on looking pleased about this.',
+      spots: [{ at: [3.7, 7.4, 5], r: [8, 8], on: 'v.face' }, { at: [7.1, 15.2, -3.7], r: [10, 7], on: 'hair' }],
+    },
+    {
+      name: 'The sword in the ground',
+      upright: 'Driven in like a last word. The ground didn’t argue either.',
+      reversed: 'The remark you are proudest of, and the one you haven’t been forgiven for.',
+      spots: [
+        { at: [-0.6, 66.8, 1.2], r: [12, 33], on: 'staff.s' },
+        { at: [5.9, 13.3, 3.1], r: [20, 14], on: 'staff.s' },
+        { at: [-1.5, 116.9, 0.8], r: [11, 24], on: 'staff.s' },
+        { at: [1.9, -6.9, 1.7], r: [12, 14], on: 'staff.s' },
+      ],
+    },
+    {
+      name: 'The one with the cloak',
+      upright: 'He goes, with his cloak over one shoulder and his head up. Losing is survivable.',
+      reversed: 'He is only a few steps away. An apology would still reach him.',
+      spots: [{ at: [-0.6, 10, -6.5], r: [21, 38], on: 'a.body.s' }, { at: [2.4, -31.1, -15.4], r: [18, 21], on: 'a.skirt' }],
+    },
+    {
+      name: 'The one in the dark cloak',
+      upright: 'Face in his hands, down by the water. This is what the win cost, so do look.',
+      reversed: 'Whoever was hurt most says least. Start there, and ask before you explain.',
+      spots: [{ at: [-15.6, -3.3, -8], r: [30, 56], on: 'b.cloak' }],
+    },
+    {
+      name: 'The dropped swords',
+      upright: 'Two more, left lying. Walking away from your weapon is one way to stop a fight.',
+      reversed: 'Nobody is coming back for these. Leave them, and go after their owners.',
+      spots: [
+        { at: [-77, 8, -142], r: [26, 18] },
+        { at: [-98, 19, -103], r: [19, 13] },
+        { at: [-45, 8, -43], r: [20, 17] },
+        { at: [-32, 8, -174], r: [24, 14] },
+        { at: [71, 12, -187], r: [56, 11] },
+      ],
+    },
+    {
+      name: 'His planted boots',
+      upright: 'Feet wide, as if somebody might still try to take the beach off him.',
+      reversed: 'Still standing guard over something nobody wants. Your feet must be cold.',
+      spots: [{ at: [1.8, 2.5, 2.8], r: [9, 9], on: 'v.footR.s' }, { at: [-2.2, -19.4, 3], r: [9, 11], on: 'v.shinL.s' }, { at: [81, 16, 27], r: [20, 11] }],
+    },
+    {
+      name: 'The green jerkin',
+      upright: 'Dressed for a scuffle, and not a scratch on him. That should worry him more than it does.',
+      reversed: 'Everything on him blows one way, and it isn’t the way the others went.',
+      spots: [{ at: [48, 108, 32], r: [46, 29] }, { at: [38, 195, 15], r: [27, 29] }, { at: [3, 177, 20], r: [14, 29] }, { at: [83, 178, 32], r: [19, 29] }],
+    },
+    {
+      name: 'The torn clouds',
+      upright: 'Ripped to rags and still blowing. The air stays bad after the shouting stops.',
+      reversed: 'It is starting to clear. Someone has to be the first to mention the weather.',
+      spots: [
+        { at: [-63, 462, -1232], r: [241, 93] },
+        { at: [-0.096, 0.264, -0.96], r: [0.088, 0.058], on: 'sky' },
+        { at: [-135, 202, -1192], r: [182, 73] },
+        { at: [300, 891, -1296], r: [115, 57] },
+        { at: [-0.079, 0.082, -0.993], r: [0.091, 0.051], on: 'sky' },
+        { at: [0.193, 0.001, -0.981], r: [0.03, 0.04], on: 'sky' },
+        { at: [-0.09, -0.07, -0.993], r: [0.092, 0.022], on: 'sky' },
+      ],
+    },
+    {
+      name: 'The sea',
+      upright: 'Cold and flat and not taking sides. It has seen a great many winners.',
+      reversed: 'Twice a day it smooths this beach over. It has dealt with worse than you.',
+      spots: [
+        { at: [-179, -6, -599], r: [49, 34] },
+        { at: [-123, -5, -1019], r: [132, 26] },
+        { at: [93, 98, 42], r: [17, 23] },
+        { at: [358, -5, -811], r: [227, 91] },
+        { at: [922, -5, -786], r: [146, 109] },
+        { at: [-754, -7, -790], r: [224, 69] },
+        { at: [-273, -8, -877], r: [122, 76] },
+        { at: [-225, 11, -1180], r: [127, 25] },
+      ],
+    },
+    {
+      name: 'The empty beach',
+      upright: 'This is what there was to win. Have a good look at it.',
+      reversed: 'Room enough here for three people to stand about and feel foolish together.',
+      spots: [
+        { at: [0, 8, 126], r: [96, 29] },
+        { at: [-75, 8, 57], r: [44, 22] },
+        { at: [73, 8, 60], r: [39, 22] },
+        { at: [-84, 8, 60], r: [116, 48] },
+        { at: [72, 8, 55], r: [130, 60] },
+        { at: [-137, 8, -30], r: [73, 44] },
+        { at: [186, 8, -43], r: [62, 46] },
+      ],
+    },
+    {
+      name: 'The windy sky',
+      upright: 'A bright day, if anybody had been looking up.',
+      reversed: 'Blue, between the rags. There is more of it than you could see from inside the row.',
+      spots: [
+        { at: [-0.117, 0.189, -0.975], r: [0.069, 0.059], on: 'sky' },
+        { at: [0.021, 0.318, -0.948], r: [0.211, 0.086], on: 'sky' },
+        { at: [272, 610, -1232], r: [130, 167] },
+        { at: [0.022, 0.092, -0.995], r: [0.224, 0.173], on: 'sky' },
+        { at: [0.568, 0.206, -0.797], r: [0.252, 0.213], on: 'sky' },
+        { at: [0.477, -0.005, -0.879], r: [0.141, 0.111], on: 'sky' },
+        { at: [-0.532, 0.206, -0.821], r: [0.252, 0.213], on: 'sky' },
+        { at: [-0.641, -0.005, -0.767], r: [0.141, 0.111], on: 'sky' },
+      ],
+    },
+  ],
+};
+export default notes;

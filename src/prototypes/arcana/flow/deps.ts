@@ -4,7 +4,8 @@
  */
 export { createSound } from '../audio';
 export { DECK, drawPull } from '../cards/deck';
-export { loadDiorama, stopBuilder } from '../engine/diorama';
+export { moodOf } from '../cards/moods';
+export { loadDiorama, primeWorlds, stopBuilder } from '../engine/diorama';
 
 /**
  * Where `renderWorld(…, enter = 0)` stands, in card units in front of the window's centre. The dive

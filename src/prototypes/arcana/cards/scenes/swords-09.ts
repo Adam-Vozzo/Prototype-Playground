@@ -119,12 +119,12 @@ export default defineScene({
       return [Math.sin(a) * R[1] * f, R[0] + (j > 3 ? z * 0.4 * (j - 3) * 0.5 : 0), z];
     }, 26, 5), 1.2, (u, v, side) => (side > 0 ? 0x8f86a4 : crease(u * 26, v) ? 0x6d6288 : 0xf4f1f3)));
     for (const s of ['R', 'L'] as const) {
-      // A wide sleeve that hangs open from the lifted arm.
+      // A wide sleeve that hangs open from the lifted arm; the far one goes with the arm to the elbow, which shows from the side.
       const A = spot(POSE, PLACE, `arm${s}`), B = spot(POSE, PLACE, `fore${s}`), D = [0, 1, 2].map((q) => (B[q] - A[q]) / 2.3);
       k.pivot(`sl${s}`, level('w', POSE, PLACE, `arm${s}`, [0, 0, 0]));
       k.clay(`sleeve${s}`, { parent: `sl${s}`, group: `sl${s}`, res: 1.6, turn: 0.4 }, (c) => c.sheet(facet((u, v) => {
-        const i = Math.round(u * 18) % 18, j = Math.round(v * 4), a = -u * Math.PI * 2, [y, w, d] = [[4, 2.6, 2.4], [1.8, 5.2, 4.8], [-4, 5.8, 5.4], [-9.5, 6.2, 5.8], [s === 'R' ? -14 : -9, 6.4, 6.2]][j], f = 1 + (i & 1 ? 1 : -1) * [0, 0.04, 0.1, 0.15, 0.18][j], lean = Math.min(1, Math.max(0, -y / 15));
-        return [D[0] * 0.26 * lean + Math.cos(a) * w * f * (s === 'R' ? 1 : 0.75), y - Math.cos(a) * 1.6 * lean - 0.8 * Math.sin(i * 2.7) * lean, D[2] * 0.8 * lean + Math.sin(a) * d * f + (s === 'R' ? 1 : -1)];
+        const i = Math.round(u * 18) % 18, j = Math.round(v * 4), a = -u * Math.PI * 2, [y, w, d] = [[4, 2.6, 2.4], [1.8, 5.2, 4.8], [-4, 5.8, 5.4], [-9.5, 6.2, 5.8], [s === 'R' ? -14 : -18.6, 6.4, 6.2]][j], f = 1 + (i & 1 ? 1 : -1) * [0, 0.04, 0.1, 0.15, 0.18][j], lean = Math.min(1, Math.max(0, -y / 15));
+        return [D[0] * (s === 'R' ? 0.26 : 0.8) * lean + Math.cos(a) * w * f * (s === 'R' ? 1 : 0.75), y - Math.cos(a) * 1.6 * lean - 0.8 * Math.sin(i * 2.7) * lean, D[2] * 0.8 * lean + Math.sin(a) * d * f + (s === 'R' ? 1 : -1)];
       }, 18, 4), 1.1, (u, v, side) => (side > 0 ? 0x5a5078 : crease(u * 18 + 7, v) ? 0x6d6288 : 0xf4f1f3)));
     }
     // Quilt, in two halves so its drawing stays crisp.

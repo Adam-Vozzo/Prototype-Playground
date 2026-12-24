@@ -6,7 +6,7 @@
  * linings, red bonnet over dark curls, buff gauntlet, the hooded bird with its plume, nine coins among the vines,
  * dark grapes, two round trees, the house on the red hills, the yellow sky.
  */
-import { facet, type Clay, type V3 } from '../../engine/clay';
+import { curve, facet, type Clay, type V3 } from '../../engine/clay';
 import { hash, mix, noise } from '../../engine/color';
 import { defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { falcon, moveFalcon, moveSnail, snail } from '../../models/creatures';
@@ -95,17 +95,28 @@ const act = (s: number, rub: number, turn: number, nod: number, tilt: number, li
   return [p, place, glove];
 };
 const REST = [0, 0, 15, 0, -4, 0] as const;
-const [POSE, PLACE, HELD] = act(...REST);
+const [POSE, PLACE, HELD] = act(...REST), ELBOW = spot(POSE, PLACE, 'foreL')[1];
 
-/** Her right sleeve at one step of the way: it hangs straight down from the whole arm, whichever way that points. `v` neck → wrist, `g` top → foot of it, `s` front or back. */
+/** The two ends of her right forearm inside its sleeve: now, and at each step of the way. */
+const forearm = (p: Pose) => [spot(p, PLACE, 'foreR', [0, 1, 0]), spot(p, PLACE, 'foreR', [0, -14, 0])] as const, FOREARM = Array.from({ length: STROKE + 1 }, (_, n) => forearm(act(n / STROKE, 0, 15, 0, -4, 0)[0]));
+const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, across = (v: V3, t: V3): V3 => { const d = v[0] * t[0] + v[1] * t[1] + v[2] * t[2]; return unit([v[0] - t[0] * d, v[1] - t[1] * d, v[2] - t[2] * d]); };
+/**
+ * Her right sleeve at one step of the way: it lies on the whole arm, turns with it at the elbow and hangs straight down from it, whichever way that points,
+ * so that the hand always comes out at the top of its mouth.
+ * `v` neck → wrist, `g` top → foot of it, `s` front or back.
+ */
 const sleeve = (step: number) => {
-  const [p, o] = act(step / STROKE, 0, 15, 0, -4, 0), K = [spot(p, o, 'body', [-5.5, 34, -0.5]), spot(p, o, 'body', [lerp(-12, -9.6, step / STROKE), lerp(28.6, 27.4, step / STROKE), 0]), spot(p, o, 'foreR', [0, 1, 0]), spot(p, o, 'foreR', [0, -14, 0])] as const;
-  const C = (v: number): V3 => { const q = clamp(v) * 3, i = Math.min(2, Math.floor(q)), t = q - i, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(3, i + 2)]; return [0, 1, 2].map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3)) as unknown as V3; };
-  const d = [K[3][0] - K[1][0], K[3][2] - K[1][2]], l = Math.hypot(d[0], d[1]) || 1, out = d[0] < 0 ? -1 : 1, N: V3 = [(-d[1] / l) * out, 0, (d[0] / l) * out];
-  const drop = (v: number) => line([[0, 104], [0.34, 112], [0.64, 106], [0.84, 74], [1, 46]], v);
+  const [p, o] = act(step / STROKE, 0, 15, 0, -4, 0), K = [spot(p, o, 'body', [-5.5, 34, -0.5]), spot(p, o, 'body', [lerp(-12, -9.6, step / STROKE), lerp(28.6, 27.4, step / STROKE), 0]), ...FOREARM[step]] as const;
+  const C = (v: number): V3 => { const q = clamp(v) * 3, i = Math.min(2, Math.floor(q)), t = q - i, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(3, i + 2)]; if (i > 1) return mixV(b, c, t); return [0, 1, 2].map((n) => 0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3)) as unknown as V3; };
+  // Which way the upper arm and the forearm point (U, W) and head on the level (h0, h1). A forearm that hangs heads nowhere: it takes the whole arm's way.
+  const way = (i: number) => unit([0, 1, 2].map((n) => K[i + 1][n] - K[i][n]) as unknown as V3), U = way(1), W = way(2), all = unit([K[3][0] - K[1][0], 0, K[3][2] - K[1][2]]), w = clamp(Math.hypot(W[0], W[2]) * 3), f = mixV(all, unit([W[0], 0, W[2]]), w);
+  const h0 = Math.atan2(U[2], U[0]), h1 = Math.atan2(f[2], f[0]), turn = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)), out = Math.cos(h1) < 0 ? -1 : 1, up = across([0, 1, 0], U), top = across([0.15 * Math.cos(h0), 1, 0.15 * Math.sin(h0)], W);
+  // Inside a sharply bent elbow the cloth is tucked in, or the two halves of the sleeve would run through each other.
+  const tuck = 0.9 * smooth(1.2, 2, Math.abs(turn)), drop = (v: number) => line([[0, 104], [0.34, 112], [0.64, 106], [0.84, 74], [1, 46]], v), R = (v: number) => line([[0, 12.4], [0.34, 11.3], [0.667, 10], [1, 8]], v);
   return { out, drop, P: (v: number, g: number, s: number, off = 0): V3 => {
-    const q = Math.max(0, (g - 0.2) / 0.8), r = lerp(12.4, 9, v), a = Math.min(1, g / 0.2) * (Math.PI / 2), w = r * Math.sin(a) * lerp(1, 0.4, q) * Math.sqrt(Math.max(0, 1 - q ** 8)) + 2.1 * q * Math.sin(v * 23 + q * 3 + 1) + off, A = C(v), B = C(v - 0.3 * q * v);
-    return [B[0] + N[0] * s * w, A[1] + r * Math.cos(a) - q * drop(v), B[2] + N[2] * s * w];
+    const q = Math.max(0, (g - 0.2) / 0.8), r = R(v), a = Math.min(1, g / 0.2) * (Math.PI / 2), bend = smooth(0.58, 0.76, v), h = h0 + turn * bend, n = unit(mixV(up, top, bend)), c = r * Math.cos(a);
+    const w = (s < 0 ? 1 - tuck * smooth(0, 0.12, q) * smooth(1, 0.8, v) : 1) * r * Math.sin(a) * lerp(1, 0.4, q) * Math.sqrt(Math.max(0, 1 - q ** 8)) + 2.1 * q * Math.sin(v * 23 + q * 3 + 1) + off, A = C(v), B = C(v - (0.3 * q + 0.35 * s * q * (1 - q)) * v);
+    return [B[0] - Math.sin(h) * out * s * w + n[0] * c, A[1] + n[1] * c - q * drop(v), B[2] + Math.cos(h) * out * s * w + n[2] * c];
   } };
 };
 /** Folds that fall in nested bows from the shoulder: which one a spot of the sleeve belongs to. */
@@ -172,28 +183,36 @@ export default defineScene({
     for (let n = 0; n <= STROKE; n++) {
       const { P, drop, out } = sleeve(n);
       k.clay(`sleeve${n}`, { group: 'm.armR', res: 0.75, turn: 0.25 }, (c) => {
-        for (const s of [1, -1]) c.sheet(folds((v, g) => P(v, g, s), 11, 8), 1, (v, g, b) => {
+        for (const s of [1, -1]) c.sheet(folds((v, g) => P(v, g, s), 12, 8), 1, (v, g, b) => {
           if (b * s * out > 0) return v > 0.9 ? WINE : DEEP;
-          return v > 0.925 && g > 0.14 ? WINE : cloth(Math.floor(bow(v, g)) + 60);
+          return v > lerp(0.96, 0.925, smooth(0.14, 0.3, g)) ? WINE : g < (n ? 0.15 : 0.28) && v > 0.55 ? CREAM : cloth(Math.floor(bow(v, g)) + 60);
         });
-        for (let i = 1; i < 9; i++) { const g0 = 0.12 + 0.22 * hash(i, 41), g1 = 0.98 - 0.35 * hash(i, 43), V = (g: number) => (i - 0.4 + 2.6 * g * g) / 9; if (V(g0) < 0.93) pen(c, (w, t) => { const g = lerp(g1, g0, t), v = V(g); return v > 0.93 ? P(0.93, Math.min(g, 0.3), 1, 0) : P(v + (w * out) / 95, g, 1, 1.2); }, 8); }
-        for (const [v, h] of [[0.4, 0.2], [0.62, 0.3], [0.8, 0.24], [0.5, 0.5], [0.74, 0.56], [0.56, 0.78]] as const) flower(c, (x, y) => { const e = 0.02; const A = P(v - e, h, 1), B = P(v + e, h, 1), len = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / (2 * e); return P(v + (x * out) / len, h - y / drop(v), 1, 1.3); }, 0.9);
+        for (let i = 1; i < 9; i++) { const g0 = 0.24 + 0.1 * hash(i, 41), g1 = 0.98 - 0.35 * hash(i, 43), V = (g: number) => (i - 0.4 + 2.6 * g * g) / 9; if (V(g0) < 0.93) pen(c, (w, t) => { const g = lerp(g1, g0, t), v = V(g); return v > 0.93 ? P(0.93, Math.min(g, 0.3), 1, 0) : P(v + (w * out) / 95, g, 1, 1.2); }, 8); }
+        for (const [v, h] of [[0.4, 0.2], [0.62, 0.3], [0.8, 0.24], [0.5, 0.5], [0.74, 0.56], [0.56, 0.78]] as const) if (n || v < 0.79) flower(c, (x, y) => { const e = 0.02; const A = P(v - e, h, 1), B = P(v + e, h, 1), len = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / (2 * e); return P(v + (x * out) / len, h - y / drop(v), 1, 1.3); }, 0.9);
       });
     }
     k.clay('armL', { parent: 'm.armL', group: 'm', res: 2, soft: 0.6 }, (c) => c.plate([[-21.5, 3.6, 4], [-12, 4, 4.4], [-2, 4.2, 4.5], [3.4, 2.4, 3]], (x, _y, z) => (Math.floor(Math.atan2(x, z) * 1.6 + 9) % 3 ? CREAM : STRAW), { n: 8 }));
 
-    // The left one falls from the shoulder, open below her elbow, and shows its lining.
-    const EL = [[-247, 16, 29, 6], [-240, 15, 38, 10], [-230, 17, 45, 13], [-216, 21, 49, 15], [-200, 24, 50.5, 14], [-180, 22, 49.5, 13], [-150, 19, 45.5, 11], [-120, 18, 37.5, 9], [-95, 23, 28, 5]] as const, el = (Y: number, i: 1 | 2 | 3) => line(EL.map((e) => [e[0], e[i]] as const), -Y);
-    const bag = (a: number, Y: number, off = 0): V3 => { const L = el(Y, 1), Q = el(Y, 2); return at((L + Q) / 2 + Math.sin(a) * ((Q - L) / 2 + off), Y, 15 + Math.cos(a) * (el(Y, 3) + off)); }, ahead = (X: number, Y: number, off: number) => { const L = el(Y, 1), Q = el(Y, 2); return bag(Math.asin(Math.max(-0.98, Math.min(0.98, (X - (L + Q) / 2) / ((Q - L) / 2)))), Y, off); };
-    const hole = (X: number, Y: number) => ((X - 39.4) / (8.8 + (Y - 180) * 0.03)) ** 2 + ((Y - 180) / 29) ** 2 - 1;
+    // The left one is a bag that hangs from her raised arm. Its mouth is one long opening: the upper end closes over the arm under the gauntlet, the rest hangs open below it and shows the lining.
+    // Row by row: Y, its two sides, then in depth its front, its ridge and its back.
+    const EL = [[-247, 16, 29, 21, 15, 12], [-240, 15, 41, 25, 10, -2], [-234, 16, 47.5, 27, 9, -4], [-226, 18, 50.5, 29, 10, -5], [-216, 21, 51, 30, 12, -4], [-200, 24, 50.5, 29, 14, -1], [-180, 22, 49.5, 28, 15, 2], [-150, 19, 45.5, 26, 15, 4], [-120, 18, 37.5, 24, 15, 6], [-95, 23, 28, 20, 15, 10]] as const, el = (Y: number, i: 1 | 2 | 3 | 4 | 5) => line(EL.map((e) => [e[0], e[i]] as const), -Y);
+    const bag = (a: number, Y: number, off = 0): V3 => {
+      const L = el(Y, 1), Q = el(Y, 2), C = Math.cos(a), c = (side(Y, 1) + side(Y, 2)) / 2, w = (side(Y, 2) - side(Y, 1)) / 2 + 2.5, d = side(Y, 3) + 2.5, m = a < 0 ? 15 : el(Y, 4); let X = (L + Q) / 2 + Math.sin(a) * ((Q - L) / 2 + off), z = m + C * (Math.abs(el(Y, C > 0 ? 3 : 5) - m) + off);
+      // Next to her body it lies against the robe, so that inside there is lining and nothing else.
+      const r = Math.hypot((X - c) / w, z / d), q = lerp(1, 1 / r, smooth(-1.2, -1.7, a) * smooth(234, 228, Y)); if (r < 1 && a < -1.2) { X = c + (X - c) * q; z *= q; }
+      return at(X, Y, z);
+    }, ahead = (X: number, Y: number, off: number) => { const L = el(Y, 1), Q = el(Y, 2); return bag(Math.asin(Math.max(-0.98, Math.min(0.98, (X - (L + Q) / 2) / ((Q - L) / 2)))), Y, off); };
+    // The rim of the mouth, from its foot up the front, over the arm and down behind it: angle round the bag, height.
+    const RIM = [[0.55, 151], [0.05, 155.5], [-0.25, 164], [-0.38, 180], [-0.36, 195], [-0.2, 206], [0.08, 215], [0.4, 224], [0.85, 231.5], [1.5, 235.5], [2.15, 232], [2.5, 222], [2.5, 210], [2.2, 200], [1.75, 190], [1.35, 178], [1.12, 166], [0.95, 156], [0.55, 151]] as const;
+    const rim = Array.from({ length: 55 }, (_, i) => curve(RIM.map(([a, Y]) => [a, Y, 0] as const), i / 3)), open = (a: number, Y: number) => { let on = false; for (let i = 0; i < 54; i++) { const [p, q] = [rim[i], rim[i + 1]]; if (p[1] > Y !== q[1] > Y && a < p[0] + ((Y - p[1]) / (q[1] - p[1])) * (q[0] - p[0])) on = !on; } return on; };
     k.clay('bag', { group: 'm.bag', res: 1, turn: 0.25 }, (c) => {
       c.sheet(folds((u, v) => bag((u - 0.5) * 2 * Math.PI, lerp(247, 95, v)), 20, 14), 1, (u, v, s) => {
-        const Y = lerp(247, 95, v), a = (u - 0.5) * 2 * Math.PI, X = (el(Y, 1) + el(Y, 2)) / 2 + Math.sin(a) * (el(Y, 2) - el(Y, 1)) * 0.5; if (Math.abs(a) < 1.5 && hole(X, Y) < 0) return -1;
+        const Y = lerp(247, 95, v), a = (u - 0.5) * 2 * Math.PI; if (open(a, Y)) return -1;
         if (s > 0) return Math.abs(((u * 11) % 1) - 0.5) < 0.09 ? WINE : 0xc23a4c;
         return cloth(Math.floor(5 * smooth(-1.5, 1.4, a) + 1.7 * smooth(205, 250, Y) + 1.4 * smooth(150, 96, Y)) + 81);
       });
-      for (let i = 0; i < 26; i++) { const P = (q: number, m: number) => { const a = (q / 26) * 6.2832, Y = 180 + Math.cos(a) * (29 + m); return ahead(39.4 + Math.sin(a) * (8.8 + (Y - 180) * 0.03 + m), Y, 1); }; kite(c, P(i, -1.3), P(i + 1, -1.3), P(i, 1), P(i + 1, 1), i > 2 && i < 14 ? 0x8fc6b4 : i > 13 ? PEN : STRAW); }
-      for (const [x0, y0, x1, y1, b] of [[19, 214, 31, 243, 3], [24, 212, 42, 233, 3], [23, 196, 22, 118, -3], [27, 150, 27, 104, -2], [33, 146, 29, 110, 3], [44, 214, 47, 226, 1]] as const) pen(c, (w, t) => ahead(lerp(x0, x1, t) + b * Math.sin(t * Math.PI) + (Math.abs(x1 - x0) > 8 ? w * 0.7 : w), lerp(y0, y1, t) - (Math.abs(x1 - x0) > 8 ? w * 0.7 : 0), 1.3), 8);
+      for (const [i, j, col] of [[0, 30, PEN], [30, 54, 0x8fc6b4]] as const) c.tube(rim.slice(i, j + 1).map(([a, Y]) => bag(a, Y)), 0.95, col);
+      for (const [x0, y0, x1, y1, b] of [[19, 214, 31, 243, 3], [24, 212, 42, 233, 3], [23, 196, 22, 118, -3], [27, 150, 27, 104, -2], [33, 146, 29, 110, 3]] as const) pen(c, (w, t) => ahead(lerp(x0, x1, t) + b * Math.sin(t * Math.PI) + (Math.abs(x1 - x0) > 8 ? w * 0.7 : w), lerp(y0, y1, t) - (Math.abs(x1 - x0) > 8 ? w * 0.7 : 0), 1.3), 8);
       for (const [X, Y] of [[22, 232], [32, 226], [25, 174], [26, 140], [36, 141], [29, 117]] as const) flower(c, (x, y) => ahead(X + x, Y + y, 1.3), 0.88);
     });
 
@@ -231,7 +250,10 @@ export default defineScene({
     const step = Math.round(go * STROKE), s = step / STROKE, rub = step === STROKE ? 4.5 * Math.sin(((t - 0.25) / 0.22) * Math.PI * 6) * smooth(0.25, 0.27, t) * smooth(0.47, 0.45, t) : 0;
     const [now, , glove] = act(s, rub, turn, nod + 0.6 * breath, tilt, lift + 0.12 * breath, face);
     strike(r, 'm', POSE, now); r.show('m.handL.s', false);
-    for (let n = 0; n <= STROKE; n++) { r.show(`sleeve${n}`, n === step); if (n === step) r.move(`sleeve${n}`, -0.4 * rub, 0.8 * rub, 0); }
+    for (let n = 0; n <= STROKE; n++) r.show(`sleeve${n}`, n === step);
+    // Each sleeve goes where its arm goes; the bag only rises and sinks with it.
+    const [a, b] = forearm(now), [A, B] = FOREARM[step], by = (i: number) => (a[i] + b[i] - A[i] - B[i]) / 2; r.move(`sleeve${step}`, by(0), by(1), by(2));
+    r.move('bag', 0, 0.7 * (spot(now, PLACE, 'foreL')[1] - ELBOW), 0);
     r.move('perch', glove[0] - HELD[0], glove[1] - HELD[1], glove[2] - HELD[2]);
     // It leans into her hand, then throws its wings wide.
     r.turn('bird', 0, 26 * face, step === STROKE ? 5 + 0.8 * rub : 0); moveFalcon(r, 'falcon', t, { from: 0.5, to: 0.72 });

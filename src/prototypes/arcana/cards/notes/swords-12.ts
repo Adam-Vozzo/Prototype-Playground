@@ -1,0 +1,120 @@
+import type { CardNotes } from '../../contracts';
+
+const notes: CardNotes = {
+  whisper: 'The castle went by some time ago. He hasn’t slowed.',
+  notes: [
+    {
+      name: 'The heart on the bridle',
+      upright: 'Small and red, and easy to miss at this speed. There is feeling in this somewhere.',
+      reversed: 'He has given his heart to the horse to carry, and hasn’t asked after it since.',
+      spots: [{ at: [2.9, 2.9, -8.6], r: [6, 6], on: 'h.head' }],
+    },
+    {
+      name: 'The yellow butterflies',
+      upright: 'Creatures of the air, out in front on the harness. A quick mind can still change course.',
+      reversed: 'Something delicate, strapped to something in a hurry.',
+      spots: [{ at: [49.8, -3.1, -19.7], r: [11, 10], on: 'h.breast' }, { at: [36.1, -5.7, -24.9], r: [13, 10], on: 'h.breast' }],
+    },
+    {
+      name: 'His hard stare',
+      upright: 'Visor up. He wants to see it coming, and he would like it to see him.',
+      reversed: 'His ears are full of wind. Somebody has been calling after him for a mile.',
+      spots: [{ at: [3.2, 10.1, 3.5], r: [14, 12], on: 'k.face' }],
+    },
+    {
+      name: 'The birds',
+      upright: 'Tossed about by the wind that he has picked a fight with. They are used to it.',
+      reversed: 'They left when they heard you coming. It might be worth asking why.',
+      spots: [{ at: [0.373, 0.37, -0.851], r: [0.05, 0.035], on: 'sky' }],
+    },
+    {
+      name: 'The red plume',
+      upright: 'One red feather, flat out behind him: hot blood on top of a cool helmet.',
+      reversed: 'Your temper gets there first, and everyone can see it over the wall.',
+      spots: [{ at: [0.8, 11.7, -26.4], r: [17, 18], on: 'k.plume' }],
+    },
+    {
+      name: 'The raised sword',
+      upright: 'Drawn long before he arrives. He knows already what he is going to say.',
+      reversed: 'A splendid swing, with nothing in front of it but air. Check who is actually there.',
+      spots: [{ at: [0.5, 76, 0.6], r: [9, 21], on: 'k.blade' }, { at: [-0.6, 40.4, 0.7], r: [9, 23], on: 'k.blade' }, { at: [-0.5, 8.9, 1.5], r: [19, 8], on: 'k.blade' }],
+    },
+    {
+      name: 'The bent trees',
+      upright: 'Flattened by the same wind that he is riding into. He could go round. He won’t.',
+      reversed: 'They gave way, and they are still standing. There’s something in that.',
+      spots: [{ at: [29.9, 102.4, 13.2], r: [29, 20], on: 't0' }, { at: [48, 85.5, 6.2], r: [30, 20], on: 't0' }],
+    },
+    {
+      name: 'The white horse',
+      upright: 'Neck out, nostrils wide, all nerve. The body carries the idea, and it’s giving everything.',
+      reversed: 'The horse was tired some miles back. In this reading, you are the horse.',
+      spots: [
+        { at: [25, -1.7, -6.1], r: [18, 16], on: 'h.head' },
+        { at: [23.2, 11.3, -8.1], r: [28, 20], on: 'h.neck' },
+        { at: [13.7, 5.5, -8], r: [29, 29], on: 'h.h1l' },
+        { at: [2.1, -22.7, -3.3], r: [15, 12], on: 'h.f3r' },
+        { at: [2.6, -22.9, -3.1], r: [10, 12], on: 'h.f3l' },
+        { at: [6.4, -14.6, -4.3], r: [21, 19], on: 'h.f2r' },
+        { at: [2.5, -21.2, -11.2], r: [28, 14], on: 'h.body' },
+      ],
+    },
+    {
+      name: 'The red cape',
+      upright: 'Red for doing it now. He doesn’t look back, so it has to keep up as best it can.',
+      reversed: 'Everything you say in a hurry goes on flapping behind you like this.',
+      spots: [
+        { at: [5.7, -9.1, -65.9], r: [30, 30], on: 'k.cape' },
+        { at: [10, -11.3, -24.5], r: [20, 17], on: 'k.cape' },
+        { at: [3.9, -15.2, 3.1], r: [16, 19], on: 'k.armL.s' },
+        { at: [4.3, -9.3, 1.4], r: [11, 22], on: 'k.shinL.s' },
+      ],
+    },
+    {
+      name: 'The ragged clouds',
+      upright: 'Torn along the edges, as if he had been through them as well.',
+      reversed: 'Some of this weather is your own. Stop, and see how much of it stops with you.',
+      spots: [
+        { at: [356, 691, -586], r: [93, 60] },
+        { at: [172, 632, -586], r: [227, 87] },
+        { at: [-6, 366, -407], r: [107, 59] },
+        { at: [579, 353, -708], r: [144, 82] },
+        { at: [0.27, 0.086, -0.959], r: [0.089, 0.044], on: 'sky' },
+        { at: [0.686, 0.283, -0.67], r: [0.172, 0.158], on: 'sky' },
+        { at: [-212, 387, -407], r: [201, 115] },
+        { at: [28, 597, -586], r: [146, 113] },
+      ],
+    },
+    {
+      name: 'The hard ground',
+      upright: 'Dry, open and going by in a blur. There’s no fence here, no signpost and no excuse.',
+      reversed: 'You have covered a great deal of it. How much was in the right direction?',
+      spots: [
+        { at: [-28, 8, 152], r: [96, 45] },
+        { at: [369, -68, -849], r: [403, 52] },
+        { at: [-90, 8, 105], r: [110, 48] },
+        { at: [35, 8, -109], r: [81, 57] },
+        { at: [266, 18, 42], r: [78, 59] },
+        { at: [44, 8, 134], r: [118, 57] },
+        { at: [-436, -96, -776], r: [220, 60] },
+        { at: [98, 7, -60], r: [70, 31] },
+      ],
+    },
+    {
+      name: 'The blue above',
+      upright: 'The air itself, which is what he is made of: clear, quick and never in one place.',
+      reversed: 'Plenty of room up here for second thoughts. He has left them all of it.',
+      spots: [
+        { at: [0.3, 0.585, -0.754], r: [0.285, 0.122], on: 'sky' },
+        { at: [0.501, 0.418, -0.758], r: [0.114, 0.085], on: 'sky' },
+        { at: [0.369, -0.045, -0.928], r: [0.146, 0.058], on: 'sky' },
+        { at: [0.735, 0.495, -0.464], r: [0.31, 0.202], on: 'sky' },
+        { at: [0.93, 0.056, -0.362], r: [0.103, 0.103], on: 'sky' },
+        { at: [0.718, -0.017, -0.696], r: [0.102, 0.073], on: 'sky' },
+        { at: [-0.213, 0.506, -0.836], r: [0.308, 0.161], on: 'sky' },
+        { at: [-0.413, -0.076, -0.908], r: [0.088, 0.073], on: 'sky' },
+      ],
+    },
+  ],
+};
+export default notes;

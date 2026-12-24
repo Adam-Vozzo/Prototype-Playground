@@ -5,7 +5,7 @@
 import type { EventType, PlayingWorld, SoundscapeRecipe } from '../contracts';
 import { clamp, pick, rr, semis } from './dsp';
 import { EVENTS } from './events';
-import { Fader, Kit, Scope, type ShotOptions } from './kit';
+import { Fader, Kit, type Print, Scope, type ShotOptions } from './kit';
 import { LAYERS, glassTone, hold, tine } from './layers';
 import { between, moment, stretch } from './loop';
 import { Key, hz } from './music';
@@ -30,8 +30,8 @@ export class Engine {
   /** Layers of an opening world still waiting for their tick. */
   private arriving: (() => void)[] = [];
 
-  constructor(ctx: BaseAudioContext) {
-    this.kit = new Kit(ctx);
+  constructor(ctx: BaseAudioContext, made?: (key: string, buf: AudioBuffer) => void, stock?: Map<string, Print>) {
+    this.kit = new Kit(ctx, stock, made);
     this.sfx = new Sfx(this.kit, this.kit.gain(1, this.kit.input));
     this.cosmosBus = new Fader(ctx, 0);
     this.cosmosBus.node.connect(this.kit.input);
@@ -118,6 +118,7 @@ export class Engine {
     const t0 = kit.now + 0.03;
     const space = clamp(recipe.space ?? 0.35);
     const key = new Key(recipe.root, recipe.scale);
+    this.sfx.key = key;
     const layers = recipe.layers.filter((l) => l.type in LAYERS && l.gain > 0).slice(0, MAX_LAYERS);
 
     // Everything passes one filter that opens as we arrive and closes behind us.

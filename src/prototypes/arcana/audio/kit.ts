@@ -75,6 +75,9 @@ export interface ShotOptions {
   dur?: number;
 }
 
+/** A finished recording, on its way from the print worker. */
+export interface Print { key: string; sr: number; chs: Float32Array[] }
+
 export class Kit {
   readonly sr: number;
   /** Everything sums here, before the master chain. */
@@ -88,7 +91,13 @@ export class Kit {
   private waves = new Map<string, PeriodicWave>();
   private pending: (() => void)[] = [];
 
-  constructor(readonly ctx: BaseAudioContext) {
+  constructor(
+    readonly ctx: BaseAudioContext,
+    /** Recordings made elsewhere, taken from here instead of being made again. */
+    private stock?: Map<string, Print>,
+    /** Told of every recording made here. */
+    private made?: (key: string, buf: AudioBuffer) => void,
+  ) {
     this.sr = ctx.sampleRate;
     this.input = ctx.createGain();
     this.hall = ctx.createGain();
@@ -141,23 +150,34 @@ export class Kit {
   print(key: string, make: (sr: number) => Samples | Samples[], half = false): AudioBuffer {
     let buf = this.prints.get(key);
     if (!buf) {
-      const sr = half && this.sr >= 44100 ? this.sr / 2 : this.sr;
-      const made = make(sr);
+      const ready = this.stock?.get(key);
+      const sr = ready ? ready.sr : half && this.sr >= 44100 ? this.sr / 2 : this.sr;
+      const made = ready ? ready.chs : make(sr);
       const chs = Array.isArray(made) ? made : [made];
-      buf = this.ctx.createBuffer(chs.length, chs[0]!.length, sr);
+      // The hall must run at the speed of the room it is used in. It is noise: nobody hears a few per cent.
+      buf = this.ctx.createBuffer(chs.length, chs[0]!.length, key === 'hall' ? this.sr : sr);
       chs.forEach((x, i) => buf!.getChannelData(i).set(x));
       this.prints.set(key, buf);
+      this.stock?.delete(key);
+      if (!ready) this.made?.(key, buf);
     }
     return buf;
   }
 
+  /** Set while recordings are still arriving from elsewhere: making them here as well would only cost frames. */
+  hold = false;
   /** Queue buffer printing for idle moments; `idle()` runs one job. */
   prewarm(...jobs: (() => void)[]): void {
     this.pending.push(...jobs);
   }
   idle(): boolean {
-    this.pending.shift()?.();
+    if (!this.hold) this.pending.shift()?.();
     return this.pending.length > 0;
+  }
+
+  /** Another print, played from its end to its beginning. */
+  backwards(key: string, of: AudioBuffer): AudioBuffer {
+    return this.print(`${key}-back`, () => Array.from({ length: of.numberOfChannels }, (_, i) => of.getChannelData(i).slice().reverse()), of.sampleRate < this.sr);
   }
 
   bed(kind: 'white' | 'pink'): AudioBuffer {
@@ -217,7 +237,7 @@ export class Kit {
     const src = this.ctx.createBufferSource();
     src.buffer = this.control(kind);
     src.loop = true;
-    src.playbackRate.value = (hz * STEPS) / this.sr;
+    src.playbackRate.value = (hz * STEPS) / src.buffer.sampleRate;
     return src;
   }
 

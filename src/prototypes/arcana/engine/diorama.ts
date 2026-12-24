@@ -8,7 +8,7 @@ import {
   Matrix4, Mesh, NearestFilter, NearestMipmapNearestFilter, LessEqualDepth, NoBlending, Object3D, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RGBAFormat, Scene, Sphere,
   UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Texture, type WebGLRenderer,
 } from 'three';
-import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type Diorama, type LoadDiorama } from '../contracts';
+import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type CardNotes, type Diorama, type LoadDiorama, type Spot, type SpotOnScreen } from '../contracts';
 import { Kit, TONES, type SceneData, type SceneDef } from './kit';
 import type { SurfaceMesh } from './mesh';
 export { meshReady } from './mesh';
@@ -55,6 +55,8 @@ function lump(): BufferGeometry {
 const mat = (vert: string, frag: string, uniforms: U, extra = {}) =>
   new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: vert, fragmentShader: frag, uniforms, blending: NoBlending, ...extra });
 
+const NO_NOTES: CardNotes = { whisper: '', notes: [] };
+
 export class CardDiorama implements Diorama {
   readonly loop: number;
   readonly audio: Diorama['audio'];
@@ -81,7 +83,7 @@ export class CardDiorama implements Diorama {
   private tick = 0;
   private lean: number;
 
-  constructor(readonly id: CardId, private data: SceneData, private def: SceneDef, readonly size: { w: number; h: number }) {
+  constructor(readonly id: CardId, private data: SceneData, private def: SceneDef, readonly size: { w: number; h: number }, readonly notes: CardNotes = NO_NOTES) {
     this.loop = def.loop;
     this.lean = data.tilt * RAD;
     this.audio = def.audio;
@@ -315,6 +317,44 @@ export class CardDiorama implements Diorama {
     r.render(this.fsScene, this.fsCam);
   }
 
+  private stock: ((r: WebGLRenderer) => void)[] | null = null;
+  /**
+   * Hands the world to the graphics card a piece at a time: one call, a few milliseconds. True once it is all there,
+   * and drawing it costs no more than it ever will.
+   */
+  warm(r: WebGLRenderer): boolean {
+    this.stock ??= this.pieces();
+    this.stock.shift()?.(r);
+    return !this.stock.length;
+  }
+  private pieces(): ((r: WebGLRenderer) => void)[] {
+    const jobs: ((r: WebGLRenderer) => void)[] = this.skins.map((t) => (r) => r.initTexture(t)), all: Mesh[] = [...this.parts.map((p) => p.mesh), ...this.solo.map((q) => q.mesh as Mesh)];
+    const weight = (m: Mesh) => Object.values(m.geometry.attributes).reduce((n, a) => n + a.array.byteLength, m.geometry.index?.array.byteLength ?? 0);
+    const seen = new Set<BufferGeometry>();
+    let batch: Mesh[] = [], bytes = 0;
+    const close = () => {
+      if (!batch.length) return;
+      const mine = new Set<Object3D>(batch);
+      jobs.push((r) => {
+        // Buffers go over when they are first drawn, so draw just these, on a postage stamp.
+        const stamp = new WebGLRenderTarget(4, 4, { count: 2 }), was = [...all, this.sky].map((m) => [m, m.visible, m.frustumCulled] as const);
+        for (const [m] of was) { m.visible = mine.has(m); m.frustumCulled = false; }
+        this.guard(r, () => { r.setRenderTarget(stamp); r.render(this.scene, this.cam); });
+        for (const [m, v, f] of was) { m.visible = v; m.frustumCulled = f; }
+        stamp.dispose();
+      });
+      batch = []; bytes = 0;
+    };
+    for (const m of all) {
+      if (seen.has(m.geometry)) continue;
+      seen.add(m.geometry);
+      batch.push(m); bytes += weight(m);
+      if (bytes > 700_000) close();
+    }
+    close();
+    return jobs;
+  }
+
   private guard(r: WebGLRenderer, f: () => void): void {
     const target = r.getRenderTarget(), auto = r.autoClear, col = r.getClearColor(new Color()), a = r.getClearAlpha();
     r.autoClear = false;
@@ -381,6 +421,19 @@ export class CardDiorama implements Diorama {
     });
   }
 
+  locate({ at, r, on }: Spot): SpotOnScreen {
+    const c = this.cam, p = new Vector4(at[0], at[1], at[2], on === 'sky' ? 0 : 1), n = on && on !== 'sky' ? this.nodes.get(on) : undefined;
+    if (on && on !== 'sky' && !n) throw new Error(`${this.id}: a note points at unknown part "${on}"`);
+    if (n) p.applyMatrix4(n.o.matrixWorld);
+    p.applyMatrix4(c.matrixWorldInverse);
+    const deep = p.w ? Math.max(1, -p.z) : Math.max(1e-3, -p.z), k = (n ? n.o.getWorldScale(new Vector3()).x : 1) / deep, e = c.projectionMatrix.elements;
+    const [rx, ry] = typeof r === 'number' ? [r, r] : r, x = 0.5 + ((p.x / deep) * e[0]) / 2, y = 0.5 - ((p.y / deep) * e[5]) / 2;
+    let shown = true;
+    // A face gives way to closed eyes for a moment; it is still there to be touched.
+    for (let o: Object3D | null = (on?.endsWith('.face') ? n?.o.parent : n?.o) ?? null; o; o = o.parent) shown &&= o.visible && o.scale.x > 0.02;
+    return { x, y, rx: (rx * k * e[0]) / 2, ry: (ry * k * e[5]) / 2, seen: shown && p.z < 0 };
+  }
+
   dispose(): void {
     for (const p of this.parts) { p.mesh.geometry.dispose(); p.color.dispose(); p.depth.dispose(); }
     for (const s of this.solo) { const m = s.mesh as Mesh; m.geometry.dispose(); (m.material as RawShaderMaterial).dispose(); s.depth?.dispose(); }
@@ -395,44 +448,76 @@ export class CardDiorama implements Diorama {
 
 // ---- loading
 const defs = import.meta.glob<SceneDef>('../cards/scenes/*.ts', { import: 'default' });
-const find = (id: string) => defs[Object.keys(defs).find((k) => k.endsWith(`/${id}.ts`)) ?? ''];
+const texts = import.meta.glob<CardNotes>('../cards/notes/*.ts', { import: 'default' });
+const find = <T>(all: Record<string, () => Promise<T>>, id: string) => all[Object.keys(all).find((k) => k.endsWith(`/${id}.ts`)) ?? ''];
 /** Which window a card has follows from its id. */
 const kindOf = (id: string) => { const [suit, n] = id.split('-'); return { arcana: suit === 'major' ? 'major' as const : 'minor' as const, number: +n }; };
 
-/** Builders off the main thread: one, or two where there are cores to spare. A card goes to whichever has less to do. */
-interface Builder { worker: Worker; todo: Map<number, { ok: (b: SceneData) => void; no: (e: Error) => void }> }
-let builders: Builder[] = [], job = 0;
+/**
+ * One of everything a world can be made of, drawn once and kept. three.js throws a shader away with the last thing that
+ * uses it, so without this every new pack would compile them all again, and the first one in the middle of the pull.
+ */
+export function primeWorlds(r: WebGLRenderer): { dispose(): void } {
+  const k = new Kit(), at = [0, 170, 0] as const, zero = new Uint8Array(12);
+  k.data.meshes.push({ pos: new Int16Array([0, 0, 0, 0, 9, 0, 0, 0, 0, 9, 0, 0]), color: zero, normal: new Int8Array(12), index: new Uint16Array([0, 1, 2]), count: 1, bounds: [0, 0, 0, 9, 9, 0] } as unknown as SurfaceMesh);
+  k.pivot('one', { at: [...at] });
+  k.data.nodes[0].mesh = 0;
+  k.land({ rect: [-20, -20, 20, 20], color: 0x808080 });
+  k.water({ y: 0, rect: [-20, -20, 20, 20], colors: [0, 0, 0] });
+  k.particles({ count: 1, colors: [0], center: [...at], box: [9, 9, 9] });
+  k.trail({ from: [...at], velocity: [1, 0, 0], count: 1, life: 1, size: 1, colors: [0] });
+  const d = new CardDiorama('major-00', k.data, { loop: 6, build() {}, audio: { layers: [] } }, { w: WINDOW_VOXELS, h: 341 }), t = new WebGLRenderTarget(64, 96);
+  d.renderPortal(r, t, new Vector3(0, 0, 4), 0);
+  d.renderWorld(r, new Vector2(64, 96), 0, 1, new Vector2());
+  t.dispose();
+  return d;
+}
+
+/** Builders off the main thread: one, or two where there are cores to spare. Each gets its next card when it has finished the last, so cards nobody wants any more are never begun. */
+interface Task { id: string; ok: (b: SceneData) => void; no: (e: Error) => void }
+interface Builder { worker: Worker; now: Task | null }
+let builders: Builder[] = [], queue: Task[] = [];
 const crew = (): number => ((navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1);
-function hire(): Builder {
-  const b: Builder = { worker: new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' }), todo: new Map() };
-  b.worker.onmessage = (e: MessageEvent<{ job: number; built?: SceneData; error?: string }>) => {
-    const w = b.todo.get(e.data.job);
-    b.todo.delete(e.data.job);
+function hire(): void {
+  const b: Builder = { worker: new Worker(new URL('./build.worker.ts', import.meta.url), { type: 'module' }), now: null };
+  b.worker.onmessage = (e: MessageEvent<{ built?: SceneData; error?: string }>) => {
+    const w = b.now;
+    b.now = null;
+    next();
     if (e.data.built) w?.ok(e.data.built);
     else w?.no(new Error(e.data.error ?? 'Could not build this card'));
   };
-  b.worker.onerror = () => { builders = builders.filter((x) => x !== b); for (const w of b.todo.values()) w.no(new Error('The card builder stopped')); b.todo.clear(); b.worker.terminate(); };
+  b.worker.onerror = () => { builders = builders.filter((x) => x !== b); b.now?.no(new Error('The card builder stopped')); b.worker.terminate(); next(); };
   builders.push(b);
-  return b;
 }
-function build(id: string): Promise<SceneData> {
-  const idle = builders.find((b) => !b.todo.size), b = idle ?? (builders.length < crew() ? hire() : builders.reduce((x, y) => (y.todo.size < x.todo.size ? y : x)));
-  return new Promise((ok, no) => { b.todo.set(++job, { ok, no }); b.worker.postMessage({ job, id }); });
+/** Work for whoever is free. */
+function next(): void {
+  if (queue.length && !builders.some((b) => !b.now) && builders.length < crew()) hire();
+  for (const b of builders) if (!b.now && queue.length) { b.now = queue.shift()!; b.worker.postMessage({ job: 0, id: b.now.id }); }
+}
+function build(id: string, signal?: AbortSignal): Promise<SceneData> {
+  return new Promise((ok, no) => {
+    const task: Task = { id, ok, no };
+    signal?.addEventListener('abort', () => { const i = queue.indexOf(task); if (i >= 0) { queue.splice(i, 1); no(new Error('No longer needed')); } }, { once: true });
+    queue.push(task);
+    next();
+  });
 }
 /** Stop the background builders (on unmount). */
-export function stopBuilder(): void { for (const b of builders) { b.worker.terminate(); b.todo.clear(); } builders = []; }
+export function stopBuilder(): void { for (const b of builders) b.worker.terminate(); builders = []; queue = []; }
 
 const height = (id: string) => (WINDOW_VOXELS * windowFor(kindOf(id)).h) / windowFor(kindOf(id)).w;
-export const loadDiorama: LoadDiorama = async (id) => {
-  const load = find(id);
+export const loadDiorama: LoadDiorama = async (id, signal) => {
+  const load = find(defs, id);
   if (!load) throw new Error(`No world for ${id} yet`);
-  const [def, data] = await Promise.all([load(), build(id)]);
-  return new CardDiorama(id, data, def, { w: WINDOW_VOXELS, h: height(id) });
+  // A world without its notes is still a world.
+  const [def, data, notes] = await Promise.all([load(), build(id, signal), find(texts, id)?.().catch(() => undefined)]);
+  return new CardDiorama(id, data, def, { w: WINDOW_VOXELS, h: height(id) }, notes);
 };
 
 /** Build a scene right here, without the worker. For the studio bench. Await `meshReady` first. */
-export function buildHere(def: SceneDef, id: CardId = 'major-00'): CardDiorama {
+export function buildHere(def: SceneDef, id: CardId = 'major-00', notes?: CardNotes): CardDiorama {
   const k = new Kit();
   def.build(k);
-  return new CardDiorama(id, k.data, def, { w: WINDOW_VOXELS, h: height(id) });
+  return new CardDiorama(id, k.data, def, { w: WINDOW_VOXELS, h: height(id) }, notes);
 }
