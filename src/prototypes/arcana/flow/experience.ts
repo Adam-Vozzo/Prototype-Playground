@@ -2,14 +2,15 @@
  * The pull, from the tray of packs to the world inside a card. One canvas, one camera, one state
  * machine. Everything held or thrown is a spring, so a new step only sets new targets.
  */
-import { Color, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Group } from 'three';
+import { Color, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Group, type Object3D } from 'three';
 import { hapticTick } from '../../../lib/haptics';
 import { CARD_H, CARD_W, type DeckChoice, type Diorama, type PackSize, type PlayingWorld, type Pull, type Sound, WINDOW_VOXELS } from '../contracts';
 import { PACK_H, PACK_W, TEAR_Y } from './art';
 import { CardView, createCardKit, createShadow } from './card';
 import { CONSTELLATIONS } from './constellations';
-import { createSound, DECK, drawPull, loadDiorama, stopBuilder, WORLD_EYE } from './deps';
+import { createSound, DECK, drawPull, loadDiorama, moodOf, primeWorlds, stopBuilder, WORLD_EYE } from './deps';
 import { createMotes, DUST, FLECK, type Mote, SPARK } from './motes';
+import { noteAt, spotOf } from './notes';
 import { bakeFoil, createHeroPack, makeArtArray, thicknessFor } from './pack';
 import { createRack, lookOf } from './rack';
 import { createSky } from './sky';
@@ -21,11 +22,13 @@ const DIST = 7.5, UNITS = 4.4;
 const TAN = UNITS / 2 / DIST;
 const FOV = (2 * Math.atan(TAN) * 180) / Math.PI;
 const MAX_TILT = (35 * Math.PI) / 180;
+/** How far in a corner gives before the pack is torn, in pack units; and the room a card's name takes under it, px. */
+const TEASE = 0.26, NAME = 54;
 const FLECKS = [new Color(0.3, 0.42, 0.72), new Color(0.28, 0.6, 0.52), new Color(0.72, 0.2, 0.2), new Color(1, 0.72, 0.32), new Color(0.95, 0.88, 0.74)];
 
 export interface Options { calm: boolean; coarse: boolean; debug: boolean; count: PackSize; deck: DeckChoice; soundOn: boolean }
 interface Finger { id: number; x: number; y: number; sx: number; sy: number; vx: number; vy: number; t: number; at: number; far: number }
-type Grip = '' | 'press' | 'riffle' | 'pull' | 'tear' | 'tilt-pack' | 'card' | 'flip' | 'tilt' | 'swipe' | 'look';
+type Grip = '' | 'press' | 'riffle' | 'pull' | 'tear' | 'tilt-pack' | 'card' | 'flip' | 'tilt' | 'swipe' | 'look' | 'away';
 
 export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFail: (why: string) => void) {
   const { calm } = opt;
@@ -110,6 +113,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     prepared = key;
     heroIndex = i;
     hero.print(lookOf(i), count, deck === 'major');
+    renderer.initTexture(hero.u.uArt.value!);
   };
   const tear = { dir: 0, front: 0, goal: 0, progress: 0, auto: 0, done: false, speed: 0, ticks: 0, holding: false };
   const strip = { vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, t: -1 };
@@ -140,14 +144,16 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     else if (v.diorama !== w) v.attach(w);
     if (machine.state === 'inspect') tellWorld();
   };
+  let stopLoads = new AbortController();
   const load = (i: number) => {
     const id = run, card = pulls[i].card.id;
     worlds[i] = null;
     if (cards[i]) cards[i].failed = null;
-    loadDiorama(card, { quality: opt.coarse ? 0.7 : 1 }).then(
+    loadDiorama(card, stopLoads.signal).then(
       (d) => {
         if (signal.aborted || id !== run) return d.dispose();
         worlds[i] = d;
+        sound.prepare(d.audio);
         settleWorld(i);
       },
       (e: unknown) => {
@@ -160,6 +166,9 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
   const clearCards = () => {
     run++;
+    dealt = '';
+    stopLoads.abort();
+    stopLoads = new AbortController();
     jobs.length = 0;
     for (const w of worlds) if (w && typeof w !== 'string') w.dispose();
     for (const c of cards) c?.dispose();
@@ -167,28 +176,40 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     cards = [];
     pulls = [];
   };
-  const deal = () => {
+  let dealt = ''; // the pack whose cards these are
+  /** What is in pack `i`. Printing cards and building worlds takes a while, so this runs as soon as a finger rests on a pack. */
+  const deal = (i: number) => {
+    const key = `${i}/${count}/${deck}`;
+    if (key === dealt && !forced) return;
     clearCards();
+    dealt = key;
     pulls = forced ?? drawPull(count, deck);
     forced = null;
     pulls.forEach((p, i) => {
-      load(i); // worlds take a second or so each: start the moment the pack is chosen
+      load(i);
       jobs.push(() => {
         const v = new CardView(p, kit);
         v.group.visible = machine.state === 'pull';
         cards[i] = v;
         scene.add(v.group);
         settleWorld(i);
-      });
+      }, () => cards[i]?.upload(renderer));
     });
   };
   const flush = () => { while (jobs.length) jobs.shift()!(); };
+  /** One rise and fall between `a` and `b`. */
+  const pulse = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.sin((Math.PI * (t - a)) / (b - a)) ** 2);
 
   // ------------------------------------------------------------ steps: shared bits
   const landing = { t: 0, rate: 1, from: null as PoseValues | null };
   let free: boolean[] = [];
   const out = new Spring(0, 7, 0.75);
   let drawing = 0, autoDraw = false, slideTick = 0, wrapFall = -1;
+  /** The corner that starts to give, 0–1, and which one. */
+  const tease = { x: 0, t: 0, dir: 1 };
+  /** The next card trying to get out: how far up it is, how long it has waited, and since when it was tapped. */
+  const peek = { x: 0, t: 0, tapped: 9 };
+  let rock = 0, lastTurn = -9, spin = -1, glinted = false, rested = 0, againReady = false;
   let leanTo = 0, sideTo = 0, leanGoal = 0, sideGoal = 0;
   let flipDrag = -1, flipAt: number[] = [];
   let focusCard = 0;
@@ -202,6 +223,17 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const hover = { on: false, x: 0 };
   let anchorX = 0, anchorY = 0;
   let lastKey = -1e9;
+  // Things show by moving how they want to be handled. Words come only to someone who is still waiting.
+  const tip = { text: '', wait: 0 };
+  const hintLater = (text: string, seconds = 7) => {
+    ui.hint('', false);
+    ui.say(text);
+    Object.assign(tip, { text, wait: calm ? 0.8 : seconds });
+  };
+  const noHint = () => {
+    tip.text = '';
+    ui.hint('', false);
+  };
   const mote = (n: number, f: (i: number) => Mote) => { if (!calm) for (let i = 0; i < n; i++) motes.add(f(i)); };
   const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
 
@@ -316,7 +348,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     rack.hide(i);
     sound.sfx.packWhoosh();
     buzz(0);
-    deal();
+    deal(i);
     machine.go('landing');
   };
   const impact = () => {
@@ -359,8 +391,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     if (machine.state === 'tear' || machine.state === 'landing') tear.auto = Math.max(tear.auto, 0.001);
   };
   const tellPull = () => {
-    ui.counter(`Card ${Math.min(drawing + 1, pulls.length)} of ${pulls.length}`);
-    ui.drawEnabled(drawing < pulls.length);
+    if (drawing < pulls.length) ui.stage(pulls.length === 1 ? 'Draw the card' : `Draw card ${drawing + 1} of ${pulls.length}`);
   };
   const pop = () => {
     const i = drawing, c = cards[i];
@@ -390,7 +421,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const drawCard = () => {
     if (machine.state !== 'pull' || drawing >= pulls.length || autoDraw) return;
     autoDraw = true;
-    ui.hint('', false);
+    noHint();
     out.tune(1.25, 0.9);
     out.to = 1.5;
   };
@@ -398,13 +429,15 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const tellSpread = () => {
     ui.spread(pulls, cards.map((c) => c.faceUp), cards.map((c) => c.named));
     const n = pulls.length, left = n - cards.filter((c) => c.faceUp).length;
-    const text = left === 0 ? (n === 1 ? 'Tap the card to look closer' : 'Tap a card to look closer') : left === n ? (n === 1 ? 'Tap the card to turn it over' : 'Tap a card to turn it over') : '';
-    ui.hint(text, left === n);
+    noHint();
+    if (left === 0) ui.hint(n === 1 ? 'Tap the card to look closer' : 'Tap a card to look closer', false);
+    else if (left === n) hintLater(n === 1 ? 'Tap the card to turn it over' : 'Tap a card to turn it over');
   };
   const turnOver = (i: number, dir = 1) => {
     const c = cards[i];
     if (!c || c.faceUp || machine.state !== 'spread') return;
     c.faceUp = true;
+    lastTurn = time.value;
     const { card, reversed } = c.pull, major = card.arcana === 'major';
     flipAt[i] = 0;
     c.flip.tune(major ? 1.25 : 1.7, major ? 0.78 : 0.72);
@@ -417,9 +450,66 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }
     sound.sfx.flip();
     buzz(0);
-    window.setTimeout(() => { if (!signal.aborted) sound.sfx.reveal(major ? 'major' : 'minor', reversed, card.suit); }, calm ? 0 : major ? 260 : 190);
+    window.setTimeout(() => { if (!signal.aborted) sound.sfx.reveal(major ? 'major' : 'minor', reversed, card.suit, moodOf(card.id)); }, calm ? 0 : major ? 260 : 190);
     tellSpread();
     ui.say(`${card.name}, ${reversed ? 'reversed' : 'upright'}`);
+  };
+  /** Back to the way up it came out of the pack. */
+  const asDrawn = (c: CardView) => {
+    c.way = c.pull.reversed;
+    c.rollTo(c.way);
+    if (calm) c.roll.snap();
+  };
+  /** Read the card the other way up. In the hand it spins round; inside its world only the words turn. */
+  const setWay = (reversed: boolean) => {
+    const s = machine.state, c = cards[focusCard];
+    if (!c || c.way === reversed || (s !== 'inspect' && s !== 'world' && s !== 'dive')) return;
+    c.way = reversed;
+    ui.way(reversed);
+    sound.sfx.turn(reversed);
+    buzz(0);
+    if (s === 'inspect') {
+      ui.say(`${c.pull.card.name}, ${reversed ? 'reversed' : 'upright'}`);
+      c.roll.tune(1.05, 0.68);
+      c.rollTo(reversed);
+      if (calm) {
+        c.roll.snap();
+        ui.blink();
+      } else {
+        spin = 0;
+        sky.pulse(c.pose.x.x / (UNITS / 2), c.pose.y.x / (UNITS / 2));
+      }
+    } else if (s === 'world') ui.opened < 0 ? tellWay(true) : note(ui.opened);
+  };
+  /** The card's line, for the way it is being read. */
+  const tellWay = (name = false) => {
+    const { pull, way, diorama } = cards[focusCard], text = (way && diorama?.notes.whisper) || pull.card.whisper;
+    ui.whisper(text, way ? 'Reversed' : name ? 'Upright' : '');
+    ui.say(`${way ? 'Reversed' : 'Upright'}. ${text}`);
+  };
+  /** Which place of the open note wears the ring. */
+  let ringed = 0;
+  /** Say what one thing in the world is, and what it stands for. */
+  const note = (i: number, at?: { x: number; y: number }) => {
+    const c = cards[focusCard], d = c?.diorama, n = d?.notes.notes[i];
+    if (!d || !n || machine.state !== 'world') return;
+    const text = c.way ? n.reversed : n.upright;
+    dive.whispered = true;
+    if (at || i !== ui.opened) ringed = spotOf(d, i, view.w, view.h, at);
+    const p = d.locate(n.spots[ringed]);
+    ui.whisper(text, n.name, 4.5 + text.length * 0.065, p.seen ? { x: p.x * view.w, y: p.y * view.h } : undefined);
+    ui.openMark(i);
+    ui.say(`${n.name}. ${text}`);
+    sound.sfx.note(i);
+    buzz(0);
+  };
+  const tapWorld = (x: number, y: number) => {
+    const d = cards[focusCard]?.diorama;
+    if (!d) return;
+    const i = noteAt(d, x, y, view.w, view.h);
+    if (i >= 0 && i !== ui.opened) note(i, { x, y });
+    else if (ui.opened >= 0) ui.hush();
+    else ui.glint();
   };
   const tellWorld = () => {
     const c = cards[focusCard];
@@ -427,7 +517,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
   const tellCard = () => {
     const c = cards[focusCard];
-    ui.read(c.pull, focusCard, cards.length);
+    for (const o of cards) if (o !== c) asDrawn(o);
+    ui.read(c.pull, c.way, focusCard, cards.length);
     ui.say(`${c.pull.card.name}, ${c.pull.reversed ? 'reversed' : 'upright'}. ${focusCard + 1} of ${cards.length}`);
     for (const o of cards) o.pose.tune(2.1, 0.78);
     tilt.x = tilt.y = 0;
@@ -452,9 +543,15 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       }
     } else if (machine.go('inspect')) sound.sfx.ui();
   };
+  const backToRack = () => {
+    if (machine.go('rack')) sound.sfx.ui();
+  };
+  /** What a keyboard or a screen reader does with the pack in the hand. */
+  const usePack = () => (machine.state === 'pull' ? drawCard() : autoTear());
   const enterWorld = () => {
     const c = cards[focusCard];
     if (machine.state !== 'inspect' || !c?.diorama) return;
+    while (!c.diorama.warm(renderer));
     sound.unlock();
     machine.go('dive');
   };
@@ -477,19 +574,21 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       if (calm) ui.blink();
       sky.figure(lookOf(rack.selected).layer, prev === 'loading' && calm);
       tellPack(rack.selected);
-      ui.hint('Run a finger along the packs', false);
+      noHint();
       sound.cosmos(0.8);
     } else if (s === 'landing') {
       rack.lower(calm);
-      ui.hint('', false);
+      noHint();
       ui.tearing(false);
+      ui.stage('Tear the pack open');
+      Object.assign(tease, { x: 0, t: 0 });
       ui.say(`${nameOf(heroIndex).name} pack taken, ${count} ${count === 1 ? 'card' : 'cards'} inside`);
       sound.cosmos(0.6);
       if (calm) {
         ui.blink();
         landing.t = 9;
       }
-    } else if (s === 'tear') ui.hint('Drag across the top to tear it open');
+    } else if (s === 'tear') hintLater('Drag across the top to tear it open');
     else if (s === 'pull') {
       drawing = 0;
       autoDraw = false;
@@ -501,20 +600,30 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       leanTo = sideTo = leanGoal = sideGoal = 0;
       pack.tune(1.5, 0.8);
       for (const c of cards) if (c) c.group.visible = true;
-      ui.hint(pulls.length === 1 ? 'Slide the card out' : 'Slide each card out');
+      Object.assign(peek, { x: 0, t: 0, tapped: 9 });
+      hintLater(pulls.length === 1 ? 'Slide the card out' : 'Slide each card out');
       tellPull();
       sound.cosmos(0.5);
     } else if (s === 'spread') {
-      for (const c of cards) c.pose.tune(1.8, 0.8);
+      for (const c of cards) {
+        c.pose.tune(1.8, 0.8);
+        asDrawn(c);
+      }
+      rock = 0;
+      ui.again((againReady = false));
       tellSpread();
       sound.cosmos(0.6);
     } else if (s === 'inspect') {
       if (prev === 'surface') tellWorld();
       else tellCard();
-      ui.hint('', false);
+      noHint();
+      spin = -1;
       sound.cosmos(0.45);
     } else if (s === 'dive') {
       const c = cards[focusCard];
+      c.rollHome();
+      glinted = false;
+      ui.marks(c.diorama!.notes.notes);
       Object.assign(dive, { t: 0, mix: 0, enter: 0, whispered: false, from: DIST - c.pose.z.x, x0: c.pose.x.x, y0: c.pose.y.x, roll: c.roll.x });
       look.x.snap(0);
       look.y.snap(0);
@@ -541,8 +650,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       ui.blink();
     }
     // Keyboard users are carried along: focus lands on the next thing to do.
-    const f = ({ rack: 'rack', tear: 'tear', pull: 'draw', spread: allUp() ? 'again' : 'turn', inspect: 'enter', world: 'leave' } as const)[s as 'rack'];
-    if (f && performance.now() - lastKey < 6000) prev === 'inspect' ? ui.focusCard(focusCard) : ui.focus(f);
+    if (performance.now() - lastKey > 6000) return;
+    if (s === 'spread') return ui.focusCard(prev === 'inspect' ? focusCard : 0);
+    const f = ({ rack: 'rack', tear: 'stage', pull: 'stage', inspect: 'enter', world: 'leave' } as const)[s as 'rack'];
+    if (f) ui.focus(f);
   });
 
   // ------------------------------------------------------------ fixed step
@@ -550,8 +661,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const cardInPack = (i: number) => {
     const s = pack.s.x, order = i - drawing, mine = order === 0;
     const showing = smooth(0.15, 0.8, machine.t);
-    const peek = (mine ? 0.15 : Math.max(0.03, 0.1 - order * 0.035)) * showing;
-    const up = TEAR_Y - 0.05 - CARD_H / 2 + peek + (mine ? out.x : 0);
+    const shows = (mine ? 0.15 + peek.x : Math.max(0.03, 0.1 - order * 0.035)) * showing;
+    const up = TEAR_Y - 0.05 - CARD_H / 2 + shows + (mine ? out.x : 0);
     cards[i].pose.snap({
       x: pack.x.x + ((mine ? sideTo * smooth(0.05, 1, out.x) : 0) + (hash(i * 5) - 0.5) * 0.016) * s,
       y: pack.y.x + up * s,
@@ -668,6 +779,11 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }
 
     if (s === 'pull') {
+      // The next card can't wait: it lifts itself a little, twice, and sinks back.
+      const waiting = !finger && !autoDraw && machine.t > 1 && Math.abs(out.x) < 0.02, beat = peek.t % 2.7;
+      peek.t = waiting ? peek.t + h : 0;
+      peek.tapped += h;
+      peek.x = ease(peek.x, (calm ? 0 : 0.085 * pulse(beat, 0, 0.5) + 0.05 * pulse(beat, 0.48, 0.86)) + 0.2 * pulse(peek.tapped, 0, 0.55), 26, h);
       leanTo = ease(leanTo, leanGoal, 14, h);
       sideTo = ease(sideTo, sideGoal, 14, h);
       out.step(h);
@@ -690,8 +806,15 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     if (hero.group.visible && s === 'spread' && pack.y.x < -UNITS / 2 - PACK_H * 0.7) hero.group.visible = false;
 
     const flying = s === 'dive' || s === 'world' || (s === 'surface' && dive.t < 1);
+    rock = s === 'spread' && !grip ? rock + h : 0;
     cards.forEach((c, i) => {
       if (!c || (s === 'pull' && !free[i])) return;
+      if (s === 'spread' && !c.faceUp && !calm) {
+        // Cards still face down rock a little, one after another, as if to turn.
+        const k = grip === 'flip' && i === flipDrag ? 0 : pulse((rock - 1.3 - i * 0.16) % 4.2, 0, 1);
+        c.pose.ry.to = -0.34 * k;
+        if (!grip) c.pose.z.to = 0.16 * k;
+      } else if (s === 'spread') c.pose.ry.to = 0;
       if (s === 'spread' && flipAt[i] >= 0) turning(c, i, h);
       else c.rays = ease(c.rays, 0, 5, h);
       if (s === 'inspect' && i === focusCard) {
@@ -701,7 +824,17 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         c.pose.z.to = sway * Math.sin(t * 0.8) * 0.03;
         c.pose.rx.tune(tilt.on ? 5.5 : 1.5, tilt.on ? 0.85 : 0.42);
         c.pose.ry.tune(tilt.on ? 5.5 : 1.5, tilt.on ? 0.85 : 0.42);
-      }
+        if (spin >= 0) {
+          const was = spin;
+          spin += h;
+          c.rays = ease(c.rays, spin < 0.55 ? 0.8 : 0, spin < 0.55 ? 7 : 3, h);
+          if (was < 0.42 && spin >= 0.42) c.shine = 0.45;
+          if (spin > 1.8) spin = -1;
+        }
+        // Far enough back that a card on its side still fits the screen.
+        const room = (view.w - inset.left - inset.right) * view.upp - 0.1;
+        c.dip = ease(c.dip, clamp(DIST * ((CARD_H * c.pose.s.x) / room - 1), 0.7, 4), 9, h);
+      } else c.dip = ease(c.dip, 0, 9, h);
       c.shine = ease(c.shine, 0, 3.2, h);
       if (!flying) c.step(h);
     });
@@ -750,8 +883,11 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       dive.enter = calm ? 1 : Math.min(1, dive.enter + dt / 1.9);
       if (!dive.whispered && dive.enter > 0.35) {
         dive.whispered = true;
-        ui.whisper(c.pull.card.whisper);
-        ui.say(c.pull.card.whisper);
+        tellWay();
+      }
+      if (!glinted && dive.enter >= 1) {
+        glinted = true;
+        if (ui.opened < 0) ui.glint();
       }
       if (!finger) {
         look.rest += dt;
@@ -772,7 +908,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       }
       dive.t += calm ? 1 : dt / 0.62;
       // Fly back out along the same path.
-      const k = 1 - clamp(dive.t), t = inspectPose(), home = c.pull.reversed ? 1 : 0;
+      const k = 1 - clamp(dive.t), t = inspectPose(), home = c.way ? 1 : 0;
       c.pose.s.snap(t.s);
       Object.assign(dive, { x0: t.x, y0: t.y, from: DIST });
       eyeMix = smooth(0.3, 1, diveTo(c, k, home * (1 - smooth(0.05, 0.9, k))));
@@ -795,25 +931,35 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     const want = ((((c.win.w * c.pose.s.to * DIST) / (DIST - c.pose.z.to)) / view.upp) * view.dpr) / WINDOW_VOXELS;
     return STEPS.find((v) => v > want * 0.92) ?? 2;
   };
+  /** Nobody is touching anything and nothing is flying: work that costs a few milliseconds won't be felt. */
+  const quiet = () => {
+    if (finger || autoDraw || jobs.length) return false;
+    const s = machine.state;
+    if (s === 'rack') return resting();
+    if (s === 'tear') return machine.t > 0.45 && !tear.dir;
+    return s !== 'spread' || flipAt.every((t) => t < 0 || t > 1.4);
+  };
+  const resting = () => machine.t > 1.2 && !finger && rack.present > 0.9 && rack.speed < 0.05;
   let turns = 0;
   const windows = () => {
     const s = machine.state;
-    // The tear is the one moment that must not drop a frame.
-    if (s === 'rack' || s === 'landing' || s === 'tear' || s === 'world') return;
+    if (s === 'landing' || s === 'world') return;
     if (s === 'inspect' || s === 'dive' || s === 'surface') {
       const c = cards[focusCard];
       if (!c?.diorama) return;
+      if (!c.diorama.warm(renderer)) return;
       const eye = c.eyeFrom(camera);
       if (eyeMix > 0) eye.lerp(flightEye.set(c.win.x, c.win.y, WORLD_EYE), eyeMix);
       c.renderWindow(renderer, eye, time.value, s === 'inspect' ? density(c) : Math.min(2, Math.ceil(view.dpr)));
       return;
     }
-    // First picture of a card that has just finished building, at a moment nobody is dragging.
+    // A world that has just been built is handed to the graphics card a piece at a time, and drawn once, while nothing moves.
     const fresh = cards.find((c) => c?.diorama && !c.target);
     if (fresh) {
-      if (!finger && !autoDraw) fresh.renderWindow(renderer, flightEye.set(0, 0, 4.5), time.value, density(fresh));
+      if (quiet() && fresh.diorama!.warm(renderer)) fresh.renderWindow(renderer, flightEye.set(0, 0, 4.5), time.value, density(fresh));
       return;
     }
+    if (s === 'rack' || s === 'tear') return;
     const seen = cards.filter((c) => c?.diorama && Math.abs(c.flip.x) > 0.4);
     if (!seen.length) return;
     // The card being turned is redrawn every frame; resting ones take turns.
@@ -825,12 +971,19 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     c?.renderWindow(renderer, c.eyeFrom(camera), time.value, density(c));
   };
 
-  let hint2 = false;
+  let hint2 = false, said = 0;
   const frame = (dt: number, draw = true) => {
     const s = machine.state;
     time.value += dt;
+    // The pack under a resting finger is opened behind the scenes, so that its cards are ready long before they are drawn.
+    rested = s === 'rack' && resting() ? rested + dt : 0;
+    if (rested > 0.3) deal(rack.selected);
     // Printing a card costs a frame or two on a phone, so it waits until nothing is moving.
-    if (jobs.length && ((s === 'tear' && machine.t > 0.45 && tear.speed < 0.05) || s === 'pull' || s === 'spread')) jobs.shift()!();
+    if (jobs.length && (rested > 0.3 || (s === 'tear' && machine.t > 0.45 && !tear.dir) || s === 'pull' || s === 'spread')) jobs.shift()!();
+    if (tip.text && !finger && (tip.wait -= dt) <= 0) {
+      ui.hint(tip.text, false);
+      tip.text = '';
+    }
 
     if (s === 'rack') {
       if (dt > 0 && finger && grip === 'riffle') rack.touch(wx(finger.x), dt);
@@ -840,8 +993,27 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       ui.headFade(1 - smooth(0.08, 0.3, rack.pull));
       if (!hint2 && rack.present > 0.85 && rack.touched) {
         hint2 = true;
-        ui.hint(opt.coarse ? 'Pull it up to take it' : 'Click it, or pull it up, to take it', false);
+        Object.assign(tip, { text: opt.coarse ? 'Pull it up to take it' : 'Click it, or pull it up, to take it', wait: 1.6 });
       }
+    }
+    if (s === 'tear' && !tear.dir) {
+      // One corner starts to give, twice, and closes again: this is where it tears. Then the other corner.
+      const k = tease.t - 1, beat = k % 3.4;
+      tease.t = grip || calm ? 0.4 : tease.t + dt;
+      if (k > 0 && tease.x < 0.01) tease.dir = Math.floor(k / 3.4) % 2 ? -1 : 1;
+      tease.x = ease(tease.x, k > 0 && !grip ? 0.6 * pulse(beat, 0, 0.6) + pulse(beat, 0.55, 1.45) : 0, 18, dt);
+    }
+    if (s === 'spread') {
+      const ready = allUp() && time.value - lastTurn > 1.2;
+      if (ready !== againReady) ui.again((againReady = ready));
+    }
+    if (spin >= 0 && spin < 0.75 && dt > 0 && s === 'inspect') {
+      // Sparks come off the corners as it goes round.
+      const c = cards[focusCard], q = c.pose.s.x, w = Math.PI * c.roll.v;
+      mote(3, (i) => {
+        const a = Math.PI * c.roll.x + (i % 2 ? 1.044 : -1.044) + (Math.random() < 0.5 ? Math.PI : 0), r = 0.99 * q;
+        return { x: c.pose.x.x + Math.cos(a) * r, y: c.pose.y.x + Math.sin(a) * r, z: c.group.position.z, vx: -Math.sin(a) * w * r * 0.3 + rnd(0.2, -0.2), vy: Math.cos(a) * w * r * 0.3 + rnd(0.2, -0.2), vz: rnd(0.3), size: 0.02 + rnd() ** 3 * 0.075, life: rnd(1.5, 0.6), kind: i % 3 ? DUST : SPARK, drag: 2.2 };
+      });
     }
     if (tear.dir && s === 'tear') {
       const moving = tear.speed > 0.02;
@@ -870,23 +1042,25 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     if (s === 'landing') sw = mix(-1.5, 1.7, smooth(0.08, 0.72, landing.t / 1.08));
     else if (s === 'tear' && machine.t < 0.9 && !calm) sw = mix(-1.6, 2, machine.t / 0.9);
     else if (flipping >= 0) sw = mix(-1.3, 1.8, smooth(0.12, 1.15, flipAt[flipping]));
+    else if (spin >= 0 && spin < 1) sw = mix(-1.5, 1.9, smooth(0.05, 1, spin));
     else if (s === 'inspect' && !calm && (time.value % 9) / 1.7 < 1) sw = mix(-1.5, 1.8, (time.value % 9) / 1.7);
     sweep.value = sw;
 
     if (hero.group.visible) {
       const t = time.value, lifted = clamp(pack.z.x / 2), u = hero.u;
       pack.apply(hero.group);
-      u.uDir.value = tear.dir;
-      u.uFront.value = tear.front;
+      const hinting = !tear.dir && tease.x > 0.002 ? tease.x : 0;
+      u.uDir.value = hinting ? tease.dir : tear.dir;
+      u.uFront.value = hinting ? tease.dir * (-PACK_W / 2 - 0.02 + hinting * TEASE) : tear.front;
       u.uB.value.x = Math.max(0.004, thick.x);
-      u.uGlow.value = Math.max(0, glow.x) * (calm ? 1 : 0.93 + 0.07 * Math.sin(t * 5.3) * Math.sin(t * 3.1));
+      u.uGlow.value = Math.max(hinting * 0.4, glow.x) * (calm ? 1 : 0.93 + 0.07 * Math.sin(t * 5.3) * Math.sin(t * 3.1));
       u.uOpen.value = Math.max(0, open.x);
-      u.uLift.value = lift.x;
+      u.uLift.value = hinting ? 0.3 + 0.5 * hinting : lift.x;
       u.uCurl.value = 2.7 + 0.12 * Math.sin(t * 1.3) + tear.speed * 0.05;
       u.uFlash.value = Math.max(0, flash.x);
       heroShadow.alpha = 0.62 - lifted * 0.4;
       heroShadow.mesh.position.set(0.04 + lifted * 0.2, -0.1 - lifted * 0.3, -0.16 - lifted * 0.4);
-      hero.beam.visible = glow.x > 0.01;
+      hero.beam.visible = u.uGlow.value > 0.01;
     }
 
     const big = s === 'spread' && flipping >= 0 && cards[flipping]?.pull.card.arcana === 'major' ? flipping : -1;
@@ -919,6 +1093,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }
     lookV.set(clamp(look.x.x, -1, 1), clamp(look.y.x, -1, 1));
     c.diorama.renderWorld(renderer, size, time.value, dive.enter, lookV);
+    if (ui.marked) c.diorama.notes.notes.forEach((n, i) => {
+      const p = c.diorama!.locate(n.spots[i === ui.opened ? ringed : spotOf(c.diorama!, i, view.w, view.h)]);
+      ui.placeMark(i, p.x * view.w, p.y * view.h, p.seen && p.x > 0.01 && p.x < 0.99 && p.y > 0.01 && p.y < 0.99);
+    });
     world?.cue((time.value / c.diorama.loop) % 1);
     if (dive.mix >= 1) return;
     // Hand over: the card's own picture dissolves over the same picture drawn full screen.
@@ -938,11 +1116,11 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  const hitCard = (x: number, y: number) => {
+  const hitCard = (x: number, y: number, below = 0) => {
     for (let i = cards.length - 1; i >= 0; i--) {
       if (!cards[i]?.group.visible) continue;
       const p = local(cards[i].group, x, y);
-      if (p && Math.abs(p.x) < CARD_W / 2 + 0.03 && Math.abs(p.y) < CARD_H / 2 + 0.03) return i;
+      if (p && Math.abs(p.x) < CARD_W / 2 + 0.03 && p.y < CARD_H / 2 + 0.03 && p.y > -CARD_H / 2 - 0.03 - (below * view.upp) / cards[i].pose.s.x) return i;
     }
     return -1;
   };
@@ -953,7 +1131,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const skyTouch = (x: number, y: number, on = true) => sky.touch(wx(x) / (UNITS / 2), wy(y) / (UNITS / 2), on);
   const cursor = (x: number, y: number) => {
     const s = machine.state;
-    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (hitCard(x, y) >= 0 ? 'pointer' : '') : s === 'inspect' && hitCard(x, y) === focusCard ? 'pointer' : '';
+    const c = s === 'rack' ? (overRack(y) ? 'pointer' : '') : s === 'tear' || s === 'pull' || s === 'world' ? 'grab' : s === 'spread' ? (againReady || hitCard(x, y, NAME) >= 0 ? 'pointer' : '') : s === 'inspect' && hitCard(x, y) === focusCard ? 'pointer' : '';
     if (canvas.style.cursor !== c) canvas.style.cursor = c;
   };
 
@@ -978,8 +1156,9 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       }
     } else if (s === 'pull') grip = drawing < pulls.length && !autoDraw ? 'card' : '';
     else if (s === 'spread') {
-      flipDrag = hitCard(x, y);
-      grip = flipDrag >= 0 ? 'press' : '';
+      flipDrag = hitCard(x, y, NAME);
+      grip = flipDrag >= 0 ? 'press' : 'away';
+      ui.againPressed(flipDrag < 0 && againReady);
     } else if (s === 'inspect') grip = hitCard(x, y) === focusCard ? 'tilt' : 'swipe';
     else if (s === 'world') grip = 'look';
   };
@@ -1015,6 +1194,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         if (anchorY - y > 16 && anchorY - y > Math.abs(x - anchorX) * 1.1) {
           grip = 'pull';
           rack.goTo(rack.selected);
+          noHint();
           anchorX = x;
           anchorY = y;
           sound.sfx.packLift();
@@ -1029,9 +1209,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     } else if (s === 'tear' && grip === 'tear') {
       if (!tear.dir && Math.abs(x - f.sx) > 5 && Math.abs(x - f.sx) > Math.abs(y - f.sy) * 0.6) {
         tear.dir = Math.sign(x - f.sx);
-        tear.front = tear.goal = -tear.dir * (PACK_W / 2 + 0.02);
+        tear.front = tear.goal = tear.dir * (-PACK_W / 2 - 0.02 + (tear.dir === tease.dir ? tease.x * TEASE : 0));
         ui.tearing(true);
-        ui.hint('', false);
+        ui.stage('Finish the tear');
+        noHint();
       }
     } else if (s === 'tear' && grip === 'tilt-pack') {
       pack.ry.tune(4.5, 0.8);
@@ -1045,7 +1226,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       out.to = up < 0 ? up * 0.05 : up < 0.09 ? up * 0.3 : 0.027 + (up - 0.09) * 0.95;
       leanGoal = clamp(-sideways / 2.2, -0.2, 0.2);
       sideGoal = clamp(sideways, -0.5, 0.5) * 0.45;
-      if (up > 0.05) ui.hint('', false);
+      if (up > 0.05) noHint();
     } else if (s === 'spread' && flipDrag >= 0) {
       const c = cards[flipDrag];
       if (!c.faceUp && grip === 'press' && f.far > 8 && Math.abs(x - f.sx) > Math.abs(y - f.sy)) grip = 'flip';
@@ -1073,6 +1254,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     finger = null;
     grip = '';
     flipDrag = -1;
+    ui.againPressed(false);
     tilt.on = false;
     tilt.x = tilt.y = 0;
     skyTouch(0, 0, false);
@@ -1096,10 +1278,16 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       pack.to({ rx: 0, ry: 0, rz: 0, x: 0 });
       if (tear.dir) {
         sound.sfx.tear(tear.progress, 0);
-        ui.hint('Keep going, all the way across');
+        hintLater('Keep going, all the way across', 2.5);
       }
     } else if (s === 'pull' && g === 'card') {
       leanGoal = sideGoal = 0;
+      if (tap) {
+        // Only a tap: it jumps, to say which way it wants to go.
+        peek.tapped = 0;
+        sound.sfx.riffle(drawing, 0);
+        buzz(0);
+      }
       if (thrown && f.vy < -900 && out.x > 0.25) {
         out.tune(2.2, 0.9);
         out.to = 1.5;
@@ -1108,7 +1296,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         out.tune(2.4, 0.8);
         out.to = 0;
       }
-    } else if (s === 'spread' && i >= 0) {
+    } else if (s === 'spread' && i < 0) {
+      if (tap && againReady) backToRack();
+    } else if (s === 'world' && tap) tapWorld(f.x, f.y);
+    else if (s === 'spread') {
       const c = cards[i];
       if (g === 'flip' && !c.faceUp) {
         if (Math.abs(c.flip.x) > 0.3 || (thrown && Math.abs(f.vx) > 500)) turnOver(i, Math.sign(c.flip.to) || 1);
@@ -1215,12 +1406,31 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     fit();
     if (frozen) frame(0);
   });
-  const setMeaning = (shown: boolean) => {
-    ui.meaning(shown);
-    if (machine.state !== 'inspect') return;
-    relayout();
-    if (calm) cards[focusCard]?.pose.snap();
+  /**
+   * Draw everything once, out of sight behind the opening screen. Compiling a shader is only half the work: graphics
+   * drivers finish the job at its first real draw, which would otherwise be the moment a pack lands or tears.
+   */
+  const rehearse = () => {
+    const u = hero.u, one = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0.02, life: 0.02 };
+    for (const kind of [DUST, FLECK, SPARK]) motes.add({ ...one, kind });
+    motes.update(0);
+    hero.group.visible = hero.beam.visible = hero.strip.visible = spare.group.visible = true;
+    u.uDir.value = 1;
+    u.uGlow.value = 0.5;
+    spare.show();
+    rack.fixed(H);
+    rack.update();
+    scene.traverse((o) => { if (!o.frustumCulled) return; o.frustumCulled = false; rehearsed.push(o); });
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+    for (const o of rehearsed) o.frustumCulled = true;
+    hero.group.visible = spare.group.visible = false;
+    u.uDir.value = u.uGlow.value = 0;
+    motes.update(0.1);
+    worldsReady = primeWorlds(renderer);
   };
+  const rehearsed: Object3D[] = [];
+  let worldsReady: { dispose(): void } | null = null;
   const start = () => {
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -1229,9 +1439,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     }, { signal });
     fit();
     prepare(rack.selected);
-    renderer.initTexture(kit.back);
+    for (const t of [kit.back, kit.gold, artArray]) renderer.initTexture(t);
     const open = () => {
       if (signal.aborted || machine.state !== 'loading') return;
+      rehearse();
       machine.go('rack');
       sizer.observe(ui.el);
       raf = requestAnimationFrame(loop);
@@ -1252,11 +1463,18 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     for (let t = 0; t < sec - 1e-6; t += 1 / 60) advance(1 / 60, false);
     if (draw) frame(0);
   };
+  const turnNext = () => {
+    const i = cards.findIndex((c) => !c.faceUp);
+    if (i >= 0) turnOver(i);
+  };
+
   const debug = {
+    /** The same calls the controls make. */
+    act: { take, autoTear, drawCard, turnNext, inspect, enterWorld, leaveWorld, setWay, note, backToRack },
     get state() { return machine.state; },
     get cards() { return cards; },
     get pulls() { return pulls.map((p) => [p.card.id, p.reversed]); },
-    machine, rack, sky, hero, pack, tear, out, dive, look, renderer, view, time, glow, open, lift, motes,
+    machine, rack, sky, hero, pack, tear, tease, peek, out, dive, look, renderer, view, time, glow, open, lift, motes,
     freeze(v = true) { frozen = v; last = 0; },
     /** Run `sec` seconds at 60 Hz, then draw once. */
     step(sec = 1 / 60) { settle(sec, true); },
@@ -1275,7 +1493,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       for (let i = 0; i < 600 && !(cards.length === pulls.length && cards.every((c) => c.diorama || c.failed)); i++) await new Promise((r) => setTimeout(r, 50));
     },
     /** Walk to a step with everything at rest. Freezes time. */
-    async goto(to: State, o: { card?: number; tear?: number; out?: number; meaning?: boolean; dive?: number } = {}) {
+    async goto(to: State, o: { card?: number; tear?: number; out?: number; dive?: number } = {}) {
       frozen = true;
       if (machine.state !== 'rack') machine.force('rack');
       settle(2);
@@ -1304,14 +1522,13 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       }
       settle(2);
       await debug.loaded();
-      for (const c of cards) if (c.diorama && !c.target) frame(0);
+      for (let i = 0; i < 400 && cards.some((c) => c.diorama && !c.target); i++) frame(0);
       if (to === 'spread') return settle(0.2, true);
       cards.forEach((_, i) => {
         turnOver(i);
         settle(0.3);
       });
       settle(4.2);
-      if (o.meaning !== undefined) setMeaning(o.meaning);
       inspect(o.card ?? 0);
       settle(1.6);
       if (to === 'inspect') return settle(0.1, true);
@@ -1321,14 +1538,9 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
 
   return {
-    start, debug, sound, take, autoTear, drawCard, inspect, enterWorld, leaveWorld, setMeaning,
-    backToRack() { machine.go('rack'); },
+    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, note, backToRack,
     toSpread() { machine.go('spread'); },
     putBack() { if (!tear.dir) machine.go('rack'); },
-    turnNext() {
-      const i = cards.findIndex((c) => !c.faceUp);
-      if (i >= 0) turnOver(i);
-    },
     step(n: number) { inspect(focusCard + n); },
     retry() {
       if (!cards[focusCard]) return;
@@ -1346,6 +1558,10 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       rack.setPack(count, deck === 'major');
       sound.unlock();
       sound.sfx.ui();
+      // The two buttons have no words on them, so what they mean is said here.
+      ui.hint(d === 'major' ? 'Major arcana only: 22 cards' : 'The full deck: 78 cards');
+      clearTimeout(said);
+      said = window.setTimeout(() => { if (!signal.aborted && machine.state === 'rack') noHint(); }, 2600);
     },
     rackMove(n: number) {
       sound.unlock();
@@ -1357,6 +1573,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       world?.stop();
       clearCards();
       stopBuilder();
+      worldsReady?.dispose();
+      clearTimeout(said);
       spare.dispose();
       kit.dispose();
       rack.dispose();

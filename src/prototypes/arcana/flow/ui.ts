@@ -1,19 +1,21 @@
 /** The HTML layer: controls, words and everything a keyboard or screen reader needs. */
-import { ArrowDown, ArrowLeft, ArrowRight, DoorOpen, Eye, EyeOff, Hand, type IconNode, Layers, LayoutGrid, RotateCcw, RotateCw, Scissors, Undo2, Volume2, VolumeX } from 'lucide';
+import { ArrowDown, ArrowLeft, ArrowRight, Crown, DoorOpen, type IconNode, Layers, LayoutGrid, RotateCcw, RotateCw, Undo2, Volume2, VolumeX } from 'lucide';
 import { h } from '../../../lib/dom';
 import { setBusy } from '../../../lib/feedback';
 import { icon, setIcon } from '../../../lib/icon';
-import type { DeckChoice, PackSize, Pull } from '../contracts';
+import type { DeckChoice, Note, PackSize, Pull } from '../contracts';
 import type { State } from './state';
+
+/** Px that words keep between themselves and the thing they are about, and leave free at the top for the buttons. */
+const RING = 36, HEADROOM = 64;
 
 export interface UIHandlers {
   count(n: PackSize): void;
   deck(d: DeckChoice): void;
   take(): void;
   putBack(): void;
-  tear(): void;
-  draw(): void;
-  turnNext(): void;
+  /** The pack, by keyboard or screen reader: tear it, or draw the next card. */
+  pack(): void;
   card(i: number): void;
   another(): void;
   back(): void;
@@ -22,7 +24,10 @@ export interface UIHandlers {
   leave(): void;
   sound(on: boolean): void;
   retry(): void;
-  meaning(shown: boolean): void;
+  /** Read the card the other way up. */
+  way(reversed: boolean): void;
+  /** Something in the card's world, by keyboard or screen reader. */
+  note(i: number): void;
   rackMove(n: number): void;
   reload(): void;
 }
@@ -31,23 +36,23 @@ export interface UIHandlers {
 const BESIDE = '(min-width: 860px), (orientation: landscape) and (min-width: 640px)';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers, init: { count: PackSize; deck: DeckChoice; sound: boolean; meaning: boolean }) {
+export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers, init: { count: PackSize; deck: DeckChoice; sound: boolean; coarse: boolean }) {
   const btn = (label: string, node: IconNode, cls: string, fn: () => void, size = 18) => {
     const b = h('button', { type: 'button', class: `ar-btn ${cls}`.trim() }, icon(node, size), h('span', {}, label));
     b.addEventListener('click', fn, { signal });
     return b;
   };
   const relabel = (b: HTMLElement, label: string) => { const s = b.querySelector('span')!; if (s.textContent !== label) s.textContent = label; };
-  const seg = <T extends string | number>(name: string, legend: string, options: [T, string][], value: T, fn: (v: T) => void) => {
+  const seg = <T extends string | number>(name: string, legend: string, options: [T, string, IconNode?][], value: T, fn: (v: T) => void) => {
     const inputs: HTMLInputElement[] = [];
-    const set = h('fieldset', { class: 'ar-seg', id: `ar-${name}` }, h('legend', {}, legend));
+    const set = h('fieldset', { class: 'ar-seg', id: `ar-${name}` }, h('legend', { class: 'ar-sr' }, legend));
     const row = h('div', { class: 'ar-seg-row' });
-    for (const [v, label] of options) {
-      const r = h('input', { type: 'radio', name: `ar-${name}`, value: String(v) });
+    for (const [v, label, node] of options) {
+      const r = h('input', { type: 'radio', name: `ar-${name}`, value: String(v), ...(node && { 'aria-label': label, title: label }) });
       r.checked = v === value;
       r.addEventListener('change', () => fn(v), { signal });
       inputs.push(r);
-      row.append(h('label', {}, r, h('span', {}, label)));
+      row.append(h('label', {}, r, h('span', {}, node ? icon(node, 22) : label)));
     }
     set.append(row);
     return { el: set, set(v: T) { inputs.forEach((r, i) => { r.checked = options[i][0] === v; }); } };
@@ -57,11 +62,15 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const veil = h('div', { class: 'ar-veil', 'aria-hidden': 'true' });
 
   // Top bar.
-  const sound = h('button', { type: 'button', class: 'ar-btn ar-quiet ar-sound', 'aria-pressed': String(init.sound) }, icon(init.sound ? Volume2 : VolumeX), h('span', {}, 'Sound'));
+  const sound = h('button', { type: 'button', class: 'ar-btn ar-quiet ar-sound', 'aria-label': 'Sound', title: 'Sound', 'aria-pressed': String(init.sound) }, icon(init.sound ? Volume2 : VolumeX, 20));
   sound.addEventListener('click', () => on.sound(sound.getAttribute('aria-pressed') !== 'true'), { signal });
   const all = btn('All cards', LayoutGrid, 'ar-quiet', on.back);
+  const putBack = btn('Put it back', ArrowDown, 'ar-quiet', on.putBack);
   const leave = btn('Return', Undo2, 'ar-solid', on.leave);
-  const top = h('div', { class: 'ar-top' }, h('div', { class: 'ar-top-l' }, all, leave), sound);
+  // Says which way it turns the reading, so it always names the other one.
+  const swap = btn('Reversed', RotateCw, 'ar-solid', () => on.way(!wayNow));
+  const inside = h('div', { class: 'ar-inside' }, leave, swap);
+  const top = h('div', { class: 'ar-top' }, h('div', { class: 'ar-top-l' }, all, putBack, inside), sound);
 
   // Words over the scene.
   const name = h('h2', { class: 'ar-name' });
@@ -69,7 +78,10 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const head = h('div', { class: 'ar-head' }, name, epithet);
   const hint = h('p', { class: 'ar-hint' });
   const status = h('p', { class: 'ar-sr', role: 'status', 'aria-live': 'polite' });
-  const whisper = h('p', { class: 'ar-whisper' });
+  const whisperName = h('b', {}), whisperText = h('span', {});
+  const whisper = h('p', { class: 'ar-whisper' }, whisperName, whisperText);
+  const marks = h('div', { class: 'ar-marks', role: 'group', 'aria-label': 'Things in the picture' });
+  let markBtns: HTMLButtonElement[] = [], open = -1, glintTimer = 0;
 
   // The rack as one keyboard control.
   const rack = h('div', { class: 'ar-rack', role: 'slider', tabindex: '0', 'aria-label': 'Packs in the tray', 'aria-valuemin': '1', 'aria-valuemax': '999', 'aria-valuenow': '1' });
@@ -80,24 +92,20 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
     else return;
     e.preventDefault();
   }, { signal });
+  rack.addEventListener('click', () => on.take(), { signal }); // a screen reader's double tap
+  // The pack in the hand is torn and emptied by hand. This lies over it, unseen, for those who can't.
+  const stage = h('button', { type: 'button', class: 'ar-stage' });
+  stage.addEventListener('click', () => on.pack(), { signal });
 
-  // Docks, one per step.
-  const cards = seg<PackSize>('cards', 'Cards', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
-  const deck = seg<DeckChoice>('deck', 'Draw from', [['full', 'Full deck'], ['major', 'Major arcana']], init.deck, on.deck);
-  const take = btn('Take this pack', Hand, 'ar-primary', on.take, 20);
-  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('div', { class: 'ar-opts' }, cards.el, deck.el), take);
+  // Docks, for the steps that have one.
+  const ASK = 'How many do you want to draw?';
+  const cards = seg<PackSize>('cards', ASK, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], init.count, on.count);
+  const deck = seg<DeckChoice>('deck', 'Draw from', [['full', 'Full deck', Layers], ['major', 'Major arcana', Crown]], init.deck, on.deck);
+  const dRack = h('div', { class: 'ar-dock ar-dock-rack' }, h('p', { class: 'ar-ask', 'aria-hidden': 'true' }, ASK), h('div', { class: 'ar-opts' }, cards.el, deck.el));
 
-  const tearBtn = btn('Tear open', Scissors, 'ar-primary', on.tear, 20);
-  const putBack = btn('Put it back', ArrowDown, 'ar-solid', on.putBack);
-  const dTear = h('div', { class: 'ar-dock' }, h('div', { class: 'ar-row' }, putBack, tearBtn));
-
-  const counter = h('p', { class: 'ar-counter' });
-  const draw = btn('Draw card', Layers, 'ar-primary', on.draw, 20);
-  const dPull = h('div', { class: 'ar-dock ar-dock-pull' }, counter, h('div', { class: 'ar-row' }, draw));
-
-  const turn = btn('Turn over', RotateCw, 'ar-primary', on.turnNext, 20);
-  const again = btn('Open another pack', RotateCcw, 'ar-primary', on.another, 20);
-  const dSpread = h('div', { class: 'ar-dock' }, h('div', { class: 'ar-row' }, turn, again));
+  const again = h('button', { type: 'button', class: 'ar-again' }, h('span', {}, init.coarse ? 'Tap to get another reading' : 'Get another reading'));
+  again.addEventListener('click', () => on.another(), { signal });
+  const dSpread = h('div', { class: 'ar-dock ar-dock-spread' }, again);
   const cardBtns: HTMLButtonElement[] = [];
   const cardLayer = h('div', { class: 'ar-cards' });
 
@@ -107,7 +115,8 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const pKeys = h('p', { class: 'ar-pkeys' });
   const pText = h('p', { class: 'ar-ptext' });
   let shownPull: Pull | null = null;
-  const side = seg<'up' | 'rev'>('side', 'Meaning', [['up', 'Upright'], ['rev', 'Reversed']], 'up', (v) => write(v));
+  const side = seg<'up' | 'rev'>('side', 'Meaning', [['up', 'Upright'], ['rev', 'Reversed']], 'up', (v) => on.way(v === 'rev'));
+  let wayNow = false;
   const write = (v: 'up' | 'rev') => {
     if (!shownPull) return;
     const m = v === 'up' ? shownPull.card.upright : shownPull.card.reversed;
@@ -120,7 +129,6 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const body = h('div', { class: 'ar-pbody', tabindex: '0', role: 'group', 'aria-label': 'Meaning' }, pKeys, pText);
   body.addEventListener('scroll', more, { signal, passive: true });
   const panel = h('section', { class: 'ar-panel', 'aria-label': 'Meaning of this card' }, h('div', { class: 'ar-phead' }, h('div', {}, pName, pWay), side.el), body);
-  const meaning = btn('Hide meaning', EyeOff, 'ar-solid', () => on.meaning(panel.classList.contains('is-off')));
   const enter = btn('Step inside', DoorOpen, 'ar-primary', on.enter, 20);
   const retry = btn('Try again', RotateCcw, 'ar-primary', on.retry, 20);
   const prev = btn('Previous', ArrowLeft, 'ar-solid', () => on.step(-1));
@@ -129,31 +137,34 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
   const place = h('p', { class: 'ar-place' });
   const trouble = h('p', { class: 'ar-trouble', role: 'alert' });
   const nav = h('div', { class: 'ar-nav' }, prev, place, next);
-  const dInspect = h('div', { class: 'ar-dock ar-dock-inspect' }, panel, trouble, h('div', { class: 'ar-row' }, meaning, enter, retry), nav);
+  const dInspect = h('div', { class: 'ar-dock ar-dock-inspect' }, panel, trouble, h('div', { class: 'ar-row' }, enter, retry), nav);
 
   const failText = h('p', {});
   const fail = h('section', { class: 'ar-fail', role: 'alert', hidden: true }, h('h2', {}, 'The stars went out'), failText, btn('Reload', RotateCcw, 'ar-primary', on.reload, 20));
 
-  const layer = h('div', { class: 'ar-ui' }, top, head, rack, cardLayer, hint, whisper, dRack, dTear, dPull, dSpread, dInspect, status);
+  const layer = h('div', { class: 'ar-ui' }, top, head, rack, stage, cardLayer, marks, hint, whisper, dRack, dSpread, dInspect, status);
   const el = h('div', { class: 'ar', 'data-state': 'loading' }, canvas, h('p', { class: 'ar-loading' }, 'Setting out the packs…'), veil, layer, fail);
   root.append(el);
 
-  const docks: Partial<Record<State, HTMLElement>> = { rack: dRack, landing: dTear, tear: dTear, pull: dPull, spread: dSpread, inspect: dInspect };
+  const docks: Partial<Record<State, HTMLElement>> = { rack: dRack, spread: dSpread, inspect: dInspect };
   const set = (e: HTMLElement, visible: boolean) => { e.classList.toggle('is-on', visible); e.inert = !visible; };
-  let state: State = 'loading', hintText = '', whisperTimer = 0;
+  let state: State = 'loading', hintText = '', whisperTimer = 0, whisperNext = 0;
 
   const ui = {
     el, canvas,
     show(s: State) {
       state = s;
       el.dataset.state = s;
-      for (const d of [dRack, dTear, dPull, dSpread, dInspect]) set(d, docks[s] === d);
+      for (const d of [dRack, dSpread, dInspect]) set(d, docks[s] === d);
       set(rack, s === 'rack');
       set(head, s === 'rack');
       set(cardLayer, s === 'spread');
+      set(stage, s === 'tear' || s === 'pull');
       set(all, s === 'inspect');
-      set(leave, s === 'world' || s === 'dive');
-      whisper.classList.remove('is-on');
+      set(putBack, s === 'landing' || s === 'tear');
+      set(inside, s === 'world' || s === 'dive');
+      set(marks, s === 'world');
+      if (s !== 'world') ui.hush();
     },
     hint(text: string, say = true) {
       if (text === hintText) return;
@@ -177,9 +188,10 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       rack.setAttribute('aria-valuetext', `${title}, ${sub}`);
     },
     packReady(ready: boolean) { head.classList.toggle('is-dim', !ready); },
-    tearing(started: boolean) { if (putBack.disabled === started) return; putBack.disabled = started; relabel(tearBtn, started ? 'Finish the tear' : 'Tear open'); },
-    counter(text: string) { counter.textContent = text; },
-    drawEnabled(v: boolean) { draw.disabled = !v; },
+    /** Once the foil has given, it can't go back in the tray. */
+    tearing(started: boolean) { set(putBack, !started && (state === 'landing' || state === 'tear')); },
+    /** What the pack does next, for keyboards and screen readers. */
+    stage(label: string) { stage.setAttribute('aria-label', label); },
     spread(pulls: Pull[], up: boolean[], named: boolean[]) {
       while (cardBtns.length < pulls.length) {
         const i = cardBtns.length, b = h('button', { type: 'button', class: 'ar-card' }, h('span', { class: 'ar-card-label' }));
@@ -195,34 +207,32 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
         if (!named[i]) label.replaceChildren();
         label.classList.toggle('is-on', named[i]);
       });
-      const left = up.filter((x) => !x).length, held = document.activeElement === turn;
-      turn.hidden = left === 0;
-      again.hidden = left > 0;
-      // On to the last card, not to "Open another pack": a second Enter must not clear the spread.
-      if (held && !left) ui.focusCard(pulls.length - 1);
-      relabel(turn, left === pulls.length ? (left === 1 ? 'Turn it over' : 'Turn the first card') : left === 1 ? 'Turn the last card' : 'Turn the next card');
     },
+    /** All cards are read: anywhere off the cards now leads to the next pack. */
+    again(ready: boolean) { set(again, ready); },
+    againPressed(v: boolean) { again.classList.toggle('is-pressed', v); },
     /** Screen box of card `i`, px, and how wide its name may run. */
     placeCard(i: number, x: number, y: number, w: number, hh: number, room: number) {
       const b = cardBtns[i];
       if (b) b.style.cssText = `--room:${room.toFixed(0)}px;width:${w.toFixed(1)}px;height:${hh.toFixed(1)}px;transform:translate(${(x - w / 2).toFixed(1)}px,${(y - hh / 2).toFixed(1)}px)`;
     },
-    read(p: Pull, i: number, n: number) {
+    /** Which way up the card is being read: the switch, the words, and the button inside its world. */
+    way(reversed: boolean) {
+      wayNow = reversed;
+      side.set(reversed ? 'rev' : 'up');
+      write(reversed ? 'rev' : 'up');
+      relabel(swap, reversed ? 'Upright' : 'Reversed');
+      swap.setAttribute('aria-label', reversed ? 'Read it upright' : 'Read it reversed');
+    },
+    read(p: Pull, reversed: boolean, i: number, n: number) {
       shownPull = p;
       pName.textContent = p.card.name;
       pWay.textContent = p.reversed ? 'Drawn reversed' : 'Drawn upright';
-      side.set(p.reversed ? 'rev' : 'up');
-      write(p.reversed ? 'rev' : 'up');
+      ui.way(reversed);
       nav.hidden = n < 2;
       place.textContent = `${i + 1} of ${n}`;
       prev.disabled = i === 0;
       next.disabled = i === n - 1;
-    },
-    meaning(shown: boolean) {
-      panel.classList.toggle('is-off', !shown);
-      panel.inert = !shown;
-      relabel(meaning, shown ? 'Hide meaning' : 'Show meaning');
-      setIcon(meaning, shown ? EyeOff : Eye);
     },
     world(is: 'loading' | 'ready' | 'failed', why = '') {
       setBusy(enter, is === 'loading');
@@ -232,24 +242,76 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
       trouble.textContent = why;
       trouble.hidden = !why;
     },
-    whisper(text: string) {
+    /** A line over the world, with a small heading if it is about one thing. `stay` in seconds; the words keep off `clear`, a point in px. */
+    whisper(text: string, title = '', stay = 5.2, clear?: { x: number; y: number }) {
       clearTimeout(whisperTimer);
-      whisper.textContent = text;
-      whisper.classList.add('is-on');
-      whisperTimer = window.setTimeout(() => whisper.classList.remove('is-on'), 5200);
+      clearTimeout(whisperNext);
+      const show = () => {
+        whisperName.textContent = title;
+        whisperText.textContent = text;
+        whisper.classList.toggle('is-note', !!title);
+        whisper.style.translate = '';
+        if (clear) {
+          const r = whisper.getBoundingClientRect(), o = layer.getBoundingClientRect(), x = clear.x + o.left, y = clear.y + o.top, up = Math.ceil(r.bottom - y + RING);
+          const hides = x > r.left - RING && x < r.right + RING && y > r.top - RING && y < r.bottom + RING;
+          if (hides && r.top - up > o.top + HEADROOM) whisper.style.translate = `0 ${-up}px`; // above it, if they fit under the buttons
+        }
+        whisper.classList.remove('is-going');
+        whisper.classList.add('is-on');
+        whisperTimer = window.setTimeout(() => ui.hush(), stay * 1000);
+      };
+      if (!whisper.classList.contains('is-on')) return show();
+      // Another line is up: let it go first, quickly.
+      whisper.classList.add('is-going');
+      whisperNext = window.setTimeout(show, 150);
+    },
+    hush() {
+      clearTimeout(whisperTimer);
+      clearTimeout(whisperNext);
+      whisper.classList.remove('is-on', 'is-going');
+      ui.openMark(-1);
+    },
+    /** The things that can be tapped in this world, as buttons for the keyboard and as glints to show where they are. */
+    marks(notes: readonly Note[]) {
+      open = -1;
+      markBtns = notes.map((n, i) => {
+        const b = h('button', { type: 'button', class: 'ar-mark', 'aria-label': n.name, style: `--i:${i}` }, h('i', {}));
+        b.addEventListener('click', () => on.note(i), { signal });
+        return b;
+      });
+      marks.replaceChildren(...markBtns);
+    },
+    placeMark(i: number, x: number, y: number, seen: boolean) {
+      const b = markBtns[i];
+      b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      b.classList.toggle('is-away', !seen);
+    },
+    /** Let every mark glint for a moment. */
+    glint(seconds = 3.4) {
+      clearTimeout(glintTimer);
+      marks.classList.add('is-lit');
+      glintTimer = window.setTimeout(() => marks.classList.remove('is-lit'), seconds * 1000);
+    },
+    /** The note that is open, or −1; and whether any mark is showing, so that somebody keeps them in place. */
+    get opened() { return open; },
+    get marked() { return open >= 0 || marks.classList.contains('is-lit') || marks.contains(document.activeElement); },
+    openMark(i: number) {
+      if (i === open) return;
+      markBtns[open]?.classList.remove('is-open');
+      markBtns[i]?.classList.add('is-open');
+      open = i;
+      if (i >= 0) marks.classList.remove('is-lit');
     },
     sound(v: boolean) {
       sound.setAttribute('aria-pressed', String(v));
       setIcon(sound, v ? Volume2 : VolumeX);
     },
-    focus(which: 'rack' | 'tear' | 'draw' | 'turn' | 'again' | 'enter' | 'leave') {
-      ({ rack, tear: tearBtn, draw, turn, again, enter, leave })[which].focus({ preventScroll: true });
-    },
+    focus(which: 'rack' | 'stage' | 'enter' | 'leave') { ({ rack, stage, enter, leave })[which].focus({ preventScroll: true }); },
     focusCard(i: number) { cardBtns[i]?.focus({ preventScroll: true }); },
     /** Pixels the current step's controls take from each side of the stage. */
     insets(): { top: number; bottom: number; left: number; right: number } {
       const box = el.getBoundingClientRect(), d = docks[state];
-      if (!d) return { top: 56, bottom: 16, left: 0, right: 0 };
+      if (!d) return { top: 56, bottom: state === 'pull' ? 72 : 40, left: 0, right: 0 };
       const r = d.getBoundingClientRect(), t = top.getBoundingClientRect();
       if (state === 'inspect') more();
       if (state === 'inspect' && matchMedia(BESIDE).matches) {
@@ -267,9 +329,8 @@ export function createUI(root: HTMLElement, signal: AbortSignal, on: UIHandlers,
     blink() { veil.classList.add('is-on'); void veil.offsetWidth; requestAnimationFrame(() => veil.classList.remove('is-on')); },
     ready() { el.classList.add('is-ready'); },
     fail(text: string) { failText.textContent = text; fail.hidden = false; layer.inert = true; },
-    dispose() { clearTimeout(whisperTimer); el.remove(); },
+    dispose() { for (const t of [whisperTimer, whisperNext, glintTimer]) clearTimeout(t); el.remove(); },
   };
-  ui.meaning(init.meaning);
   return ui;
 }
 export type UI = ReturnType<typeof createUI>;

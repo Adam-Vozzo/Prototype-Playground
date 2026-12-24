@@ -7,15 +7,11 @@
 import { createAudio } from '../../../lib/audio';
 import type { Sound, SoundscapeRecipe } from '../contracts';
 import { Engine, type World } from './engine';
+import type { Print } from './kit';
 
 const TICK_MS = 110;
 
-export interface ArcanaSound extends Sound {
-  /** Optional: call when a card is revealed, and its world will open without a hitch later. */
-  prepare(recipe: SoundscapeRecipe): void;
-}
-
-export function createSound(signal: AbortSignal): ArcanaSound {
+export function createSound(signal: AbortSignal): Sound {
   const own = new AbortController();
   let ctx: AudioContext | null = null;
   let engine: Engine | null = null;
@@ -24,6 +20,27 @@ export function createSound(signal: AbortSignal): ArcanaSound {
   let muted = false;
   let level = 0;
   let dead = false;
+  // Everything is recorded in the background from the first moment, so that no touch has to wait for its sound.
+  const stock = new Map<string, Print>(), prepared = new Set<SoundscapeRecipe>();
+  let studio: Worker | null = null;
+  let recording = false;
+  const release = (): void => {
+    recording = false;
+    if (engine) engine.kit.hold = false;
+  };
+  if (!signal.aborted) {
+    try {
+      studio = new Worker(new URL('./print.worker.ts', import.meta.url), { type: 'module' });
+      recording = true;
+      studio.onmessage = (e: MessageEvent<Print | 'ready'>) => (e.data === 'ready' ? release() : stock.set(e.data.key, e.data));
+      studio.onerror = () => {
+        studio = null; // no recordings from there: they are made here, in idle moments
+        release();
+      };
+    } catch {
+      /* the same */
+    }
+  }
   const waiting = new Set<{ recipe: SoundscapeRecipe; world: World | null }>();
 
   /** The one place output level is decided: silent when muted or when nobody is looking. */
@@ -62,6 +79,8 @@ export function createSound(signal: AbortSignal): ArcanaSound {
   const dispose = (): void => {
     if (dead) return;
     dead = true;
+    studio?.terminate();
+    stock.clear();
     run(false);
     clearTimeout(hush);
     signal.removeEventListener('abort', dispose);
@@ -88,7 +107,8 @@ export function createSound(signal: AbortSignal): ArcanaSound {
         } catch {
           return; // no Web Audio here; stay silent
         }
-        engine = new Engine(ctx);
+        engine = new Engine(ctx, undefined, stock);
+        engine.kit.hold = recording;
         engine.kit.master.to(muted ? 0 : 1, 0.01);
         document.addEventListener('visibilitychange', onVisibility, { signal: own.signal });
         if (level) engine.cosmos(level);
@@ -122,7 +142,9 @@ export function createSound(signal: AbortSignal): ArcanaSound {
       slide: (progress, velocity) => live()?.sfx.slide(progress, velocity),
       cardOut: () => live()?.sfx.cardOut(),
       flip: () => live()?.sfx.flip(),
-      reveal: (kind, reversed, suit) => live()?.sfx.reveal(kind, reversed, suit),
+      reveal: (kind, reversed, suit, mood) => live()?.sfx.reveal(kind, reversed, suit, mood),
+      turn: (reversed) => live()?.sfx.turn(reversed),
+      note: (index) => live()?.sfx.note(index),
       cardDown: () => live()?.sfx.cardDown(),
       dive: () => live()?.sfx.dive(),
       surface: () => live()?.sfx.surface(),
@@ -141,7 +163,12 @@ export function createSound(signal: AbortSignal): ArcanaSound {
         },
       };
     },
-    prepare: (recipe) => live()?.prepare(recipe),
+    prepare(recipe) {
+      if (dead || prepared.has(recipe)) return;
+      prepared.add(recipe);
+      if (studio) studio.postMessage(recipe);
+      else live()?.prepare(recipe);
+    },
     dispose,
   };
 }

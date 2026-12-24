@@ -3,6 +3,7 @@
  *
  *   cards/deck.ts     exports DECK: CardInfo[]         (78 cards, meanings)
  *   cards/scenes/*.ts default-export SceneDef          (one voxel world per card)
+ *   cards/notes/*.ts  default-export CardNotes         (what can be tapped inside that world)
  *   engine/diorama.ts exports loadDiorama(id)          (renders a SceneDef)
  *   audio/index.ts    exports createSound(signal)      (sfx, cosmos bed, soundscapes)
  *   flow/*            the experience: rack → pack → tear → pull → inspect → enter
@@ -35,6 +36,32 @@ export interface CardInfo {
   /** One evocative line shown on entering the card's world. */
   whisper: string;
 }
+
+/**
+ * Where a thing in a card's world is: an ellipse that faces the viewer, in scene units.
+ * `on` names a part of the scene; `at` is then in that part's own space and moves with it. With
+ * `on: 'sky'` (sun, moon, stars) `at` is a direction from the viewer and `r` a share of the distance.
+ */
+export interface Spot { at: readonly [number, number, number]; r: number | readonly [number, number]; on?: string }
+/** Something in the picture that can be tapped, inside the card's world. */
+export interface Note {
+  /** What it is, as people would call it: "The serpent". */
+  name: string;
+  /** What it stands for when the card is upright, and when it is reversed. One short line each. */
+  upright: string;
+  reversed: string;
+  /** Where it is. The first one gets the mark; more are for things that are long or in several places. */
+  spots: Spot[];
+}
+/** `cards/notes/<id>.ts`, default export. */
+export interface CardNotes {
+  /** The line shown on entering the world of the reversed card (`CardInfo.whisper` is the upright one). */
+  whisper: string;
+  /** Nearest and smallest things first: the first one under the finger wins. */
+  notes: Note[];
+}
+/** A `Spot` as last drawn by `renderWorld`: centre and radii as shares of the screen, 0–1 from the top left. */
+export interface SpotOnScreen { x: number; y: number; rx: number; ry: number; seen: boolean }
 
 /** What is drawn from a pack. */
 export interface Pull {
@@ -83,6 +110,12 @@ export interface Diorama {
    * `look` is −1…1 on both axes (drag to look around), already smoothed by the caller.
    */
   renderWorld(renderer: WebGLRenderer, size: Vector2, time: number, enter: number, look: Vector2): void;
+  /** Where a spot is on the screen in the last picture `renderWorld` drew. */
+  locate(spot: Spot): SpotOnScreen;
+  /** What can be tapped in here. */
+  readonly notes: CardNotes;
+  /** Hands a piece of the world to the graphics card; true once it is all there. Call it in quiet frames before the first picture. */
+  warm(renderer: WebGLRenderer): boolean;
   readonly audio: SoundscapeRecipe;
   /** The card's own title strip in Pamela Colman Smith's lettering, or null for the numbered minors. */
   readonly title: Texture | null;
@@ -90,7 +123,8 @@ export interface Diorama {
 }
 /** Portal target covers the window grown by this many card units on every side. */
 export const PORTAL_MARGIN = 0.07;
-export type LoadDiorama = (id: CardId, opts?: { quality?: number }) => Promise<Diorama>;
+/** Aborting `signal` drops a world that hasn't been begun yet. */
+export type LoadDiorama = (id: CardId, signal?: AbortSignal) => Promise<Diorama>;
 
 // ---------------------------------------------------------------- audio
 
@@ -168,13 +202,20 @@ export interface Sound {
     slide(progress: number, velocity: number): void;
     cardOut(): void;
     flip(): void;
-    reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit): void;
+    /** `mood` −1 (the Ten of Swords) … 1 (the Sun), 0 for most: a small fall or lift in the card's motif. */
+    reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit, mood?: number): void;
+    /** A card spun round to be read the other way up. */
+    turn(reversed: boolean): void;
+    /** Something in a card's world was touched. `index` for variety. */
+    note(index: number): void;
     cardDown(): void;
     /** Falling into / rising out of a card's world. */
     dive(): void;
     surface(): void;
     ui(): void;
   };
+  /** This card may be entered soon: get its sounds ready in the background. */
+  prepare(recipe: SoundscapeRecipe): void;
   /** Start a card's soundscape (fades in ~1.5 s). Stop fades out ~0.8 s. */
   enterWorld(recipe: SoundscapeRecipe): PlayingWorld;
   dispose(): void;

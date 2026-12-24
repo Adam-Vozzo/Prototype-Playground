@@ -195,8 +195,11 @@ export default defineScene({
     k.clay('ochreroll', { group: 'a.roll', res: 1.6, soft: 0.6 }, (c) => roll(c, LEFT, 134, 3.2, OCHRE, 0xa3873f));
     // The dark shirt where it falls open.
     k.clay('shirt', { group: 'a.shirt', res: 1 }, (c) => c.sheet(SHIRT.sheet, 1, (u) => (SHIRT.pleat(u) % 3 ? 0x4a3440 : 0x36242f)));
+    // His cloak falls open in front, and his arm comes out there: half the width of the gap at each height, in degrees round him.
+    const FRONT = -1.5, gap = (y: number) => line([[56, 0], [62, 9], [70, 16], [100, 17], [112, 13], [122, 7], [131, 3]], y) / 57.2958;
     k.clay('blue', { group: 'b.cloak', res: 1, turn: 0.25, wave: lying }, (c) => {
-      c.sheet(RIGHT.sheet, 1.5, (u, _v, s) => (s > 0 ? 0x35566a : hash(RIGHT.pleat(u), 13) < 0.3 ? 0x5e9fb8 : BLUE));
+      c.sheet(RIGHT.sheet, 1.5, (u, v, s) => (Math.abs((u * 2 - 1) * Math.PI - FRONT) < gap(lerp(131, -2, v)) ? -1 : s > 0 ? 0x35566a : hash(RIGHT.pleat(u), 13) < 0.3 ? 0x5e9fb8 : BLUE));
+      for (const s of [1, -1]) c.sheet(facet((u, v) => { const y = lerp(55, 130, v); return RIGHT.surf(FRONT + s * (gap(y) + (3 * u - 0.8) / 34), y, 0.9); }, 1, 14), 1.4, 0x4d8aa4);
       shade(c, RIGHT, 0x4d8aa4, [[[60, 122], [56, 104], [51, 90], [44, 76], [40, 58]], [[90, 104], [96, 86], [99, 62]], [[70, 104], [66, 86], [58, 70], [54, 46]], [[36, 62], [35, 44]], [[56, 22], [70, 12], [86, 8]], [[84, 56], [80, 34]]]);
       for (const p of [[[57, 120], [53, 102], [48, 90], [41, 78]], [[86, 116], [93, 98], [97, 78]], [[67, 104], [62, 86], [54, 72]], [[36, 72], [33, 56], [34, 42]], [[43, 72], [40, 54]], [[50, 24], [62, 13], [78, 9]], [[88, 66], [84, 44]], [[76, 112], [81, 92]], [[104, 60], [107, 34]]] as const) draw(c, RIGHT, p, 0.85, 0x2c4658);
       for (let i = 0; i < 8; i++) draw(c, RIGHT, [[31 + i * 2.2, 71 + i * 1.6], [33 + i * 2.2, 67.4 + i * 1.6]], 0.45, 0x2c4658);

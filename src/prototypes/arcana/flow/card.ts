@@ -65,7 +65,7 @@ ${NOISE}${ROOM}${OUT}
 #define RIM ${f(RIM)}
 #define BEAD ${f(BEAD)}
 uniform sampler2D uFace, uBack; uniform vec4 uWin, uStrip; uniform vec3 uStock;
-uniform float uShade, uTime, uShine;
+uniform float uShade, uTime, uShine, uGold;
 varying vec3 vP; varying vec3 vN; varying vec3 vW; varying mat3 vM; flat varying float vPart;
 float box(vec2 p, vec4 r){ vec2 d = abs(p-r.xy)-r.zw*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
 float edge(vec2 p){ vec2 d = abs(p)-vec2(CW,CH)*.5+.052; return length(max(d,0.))+min(max(d.x,d.y),0.)-.052; }
@@ -93,7 +93,7 @@ void main(){
       em = vec2(texture2D(uBack,uv+vec2(e.x,0.)).r-texture2D(uBack,uv-vec2(e.x,0.)).r, texture2D(uBack,uv+vec2(0.,e.y)).r-texture2D(uBack,uv-vec2(0.,e.y)).r);
       em.x *= -1.;
     }
-    float line = a.r, bead = 0., plate = 0.;
+    float line = a.r, bead = 0., plate = 0., gilt = side<0. ? uGold : 0.;
     // Small on screen, engraving is finer than a pixel: ease the relief off so it doesn't shimmer.
     float fine = clamp(1.25-fwidth(uv.x)*420., .12, 1.);
     vec2 g = em*.85*fine; // pressed in: slopes towards the middle of each line
@@ -117,12 +117,20 @@ void main(){
       line = max(line, bead);
       plate = step(ds,0.);
     }
+    if(gilt>.5){
+      // Engine-turned gold: rays in waves, cut from the middle to the rim. They run round as the card tips.
+      float r = length(p), ph = atan(p.y,p.x)*180./TAU+.55*sin(r*TAU/.105);
+      float cut = cos(ph*TAU)*smoothstep(.55,.2,fwidth(ph))*smoothstep(.39,.41,r)*smoothstep(-.074,-.078,edge(p))*(1.-line)*(1.-a.b);
+      g += vec2(-p.y,p.x)/max(r,.01)*cut*.20 + .05*fine*(1.-a.b)*(vec2(vn(p*vec2(30.,900.)),vn(p*vec2(30.,900.)+7.))-.5);
+    }
     vec3 n = normalize(vec3(-g.x, -g.y, side));
     vec3 N = normalize(vM*n), R = reflect(-V,N), flat0 = normalize(vM*vec3(.03*(vn(p*2.3)-.5),.03*(vn(p*2.3+5.)-.5),side));
     float nv = clamp(dot(N,V),0.,1.), wrap = clamp(dot(N,L1)*.55+.45,0.,1.);
     // Stock: lacquered ink. The back is a deep blue foil, so it answers the light more than the frame does.
     vec3 stock = side>0. ? uStock : mix(vec3(.0085,.0185,.054), vec3(.0050,.0095,.027), smoothstep(.25,.95,length(p*vec2(1.,.62))));
-    stock *= 1.-a.g*.55;
+    // Under the gold: ink in the lines, blue-black enamel in the inlays.
+    if(gilt>.5) stock = mix(vec3(.020,.0075,.004), vec3(.0045,.0075,.026), a.b);
+    stock *= 1.-a.g*.55*(1.-gilt);
     float tooth = .9+.2*vn(p*vec2(420.,300.));
     c = stock*tooth*(wrap*(side>0.?1.05:1.5)+.18);
     c *= side>0. ? .62-plate*.14 : 1.;
@@ -130,7 +138,7 @@ void main(){
     c += mix(vec3(1.), stock*(side>0.?22.:18.), .90)*room(R, side>0.?.16:.26)*gloss*(1.+2.*pow(1.-nv,4.))*(1.-a.g*.4);
     // A clear coat over everything but the foil: one clean reflection that slides as it tilts.
     c += room(reflect(-V,flat0),.07)*(.022+.5*pow(1.-clamp(dot(flat0,V),0.,1.),5.));
-    if(side<0.){
+    if(side<0. && gilt<.5){
       // Circular grain in the wheel.
       float mr = length(p); vec3 Tn = normalize(vM*vec3(-p.y,p.x,0.)/max(mr,.001));
       vec3 H1 = normalize(L1+V), H2 = normalize(vec3(.75,.12,.62)+V);
@@ -140,10 +148,15 @@ void main(){
     // Foil line-work.
     vec3 film = .5+.5*cos(6.28318*(nv*1.4+.10*vn(p*4.)+vec3(.0,.34,.68)));
     vec3 F = GOLD*mix(vec3(1.), .62+.9*film, .13);
-    vec3 m = F*(room(R,.17)*2.7 + vec3(.46,.44,.41)*wrap + .03);
+    // On a golden back the lines are ink and all the rest is leaf, but for the inlays, where it is the other way about.
+    float leaf = gilt*(1.-a.b), foil = mix(line, 1.-line, leaf);
+    vec3 seen = room(R,.17+.13*leaf);
+    // Gold leaf is warm even where the night is all it has to reflect.
+    seen = mix(seen, dot(seen,vec3(.34,.46,.20))*vec3(1.10,.90,.62), leaf*.8);
+    vec3 m = F*(seen*(2.7-.45*leaf) + vec3(.46,.44,.41)*mix(vec3(1.),vec3(.80,.60,.36),leaf)*wrap + .03);
     vec2 cell = floor(p*520.); float rk = h21(cell);
     m += F*step(.80,rk)*2.2*pow(max(sin(rk*50.+dot(R.xy,vec2(27.,19.))*(1.+rk)),0.),40.)*wrap*fine*(1.-bead);
-    c = mix(c, m, line*mix(.93,1.,bead));
+    c = mix(c, m, foil*mix(.93,1.,max(bead,leaf)));
     c *= 1.+uShine;
     if(side>0.){
       if(box(p,uWin)<0.) c = vec3(.004,.005,.010);
@@ -219,10 +232,10 @@ export type CardKit = ReturnType<typeof createCardKit>;
 /** Things every card shares. */
 export function createCardKit(sweep: IUniform<number>, time: IUniform<number>, artWidth: number) {
   const geo = cardGeometry();
-  const back = new CanvasTexture(drawCardBack(artWidth));
-  back.anisotropy = 8;
+  const back = new CanvasTexture(drawCardBack(artWidth)), gold = new CanvasTexture(drawCardBack(artWidth, true));
+  back.anisotropy = gold.anisotropy = 8;
   const rays = new PlaneGeometry(3.4, 3.4);
-  return { geo, back, sweep, time, artWidth, rays, dispose() { geo.dispose(); back.dispose(); rays.dispose(); } };
+  return { geo, back, gold, sweep, time, artWidth, rays, dispose() { geo.dispose(); back.dispose(); gold.dispose(); rays.dispose(); } };
 }
 
 const STOCK: Record<string, Vector3> = {
@@ -243,6 +256,10 @@ export class CardView {
   /** Reversed cards lie upside down; falling into one rights it. */
   readonly roll: Spring;
   readonly win: WindowRect;
+  /** Which way up it is being read: as drawn, unless someone turns it. */
+  way: boolean;
+  /** How far it is thrown back while it spins round, so that it clears the sides of the screen. */
+  dip = 0;
   faceUp = false;
   /** Far enough round for its name to be shown. */
   named = false;
@@ -268,6 +285,7 @@ export class CardView {
   constructor(readonly pull: Pull, kit: CardKit, artWidth = kit.artWidth) {
     const { card, reversed } = pull;
     this.win = windowFor(card);
+    this.way = reversed;
     this.roll = new Spring(reversed ? 1 : 0, 1.6, 0.9);
     this.face = new CanvasTexture(drawCardFace(card, artWidth));
     this.face.anisotropy = 8;
@@ -276,7 +294,7 @@ export class CardView {
     this.mat = new ShaderMaterial({
       vertexShader: CARD_VERT, fragmentShader: CARD_FRAG,
       uniforms: {
-        uFace: { value: this.face }, uBack: { value: kit.back },
+        uFace: { value: this.face }, uBack: { value: card.arcana === 'major' ? kit.gold : kit.back }, uGold: { value: card.arcana === 'major' ? 1 : 0 },
         uWin: { value: win }, uStrip: { value: strip }, uStock: { value: STOCK[card.suit ?? 'major'] }, uShade: { value: 1 }, uShine: { value: 0 }, uTime: kit.time, uSweep: kit.sweep,
       },
     });
@@ -304,6 +322,27 @@ export class CardView {
     this.group.add(this.shadow.mesh, this.rayMesh, this.turn);
   }
 
+  /** Forget whole turns: a card that went right round lies as it did before. */
+  rollHome() {
+    const whole = 2 * Math.floor((this.roll.x + 0.5) / 2);
+    this.roll.x -= whole;
+    this.roll.to -= whole;
+  }
+  /** Turn it upright or upside down, always on round in the same direction. */
+  rollTo(reversed: boolean) {
+    this.rollHome();
+    const home = reversed ? 1 : 0;
+    this.roll.to = home > this.roll.x - 0.5 ? home : home + 2;
+  }
+
+  /** Hand its printed face to the graphics card ahead of time. */
+  upload(r: WebGLRenderer) { r.initTexture(this.face); }
+  /** For a rehearsal: every part of it showing at once. */
+  show() {
+    this.group.position.set(0, 0, 0);
+    this.portal.visible = this.rayMesh.visible = true;
+  }
+
   attach(d: Diorama) {
     this.diorama = d;
     this.failed = null;
@@ -319,6 +358,12 @@ export class CardView {
   update(dt: number, lift = 0) {
     this.pose.apply(this.group);
     this.turn.rotation.set(0, Math.PI * (1 + this.flip.x), Math.PI * this.roll.x);
+    if (this.dip > 0.001) {
+      const side = Math.sin(Math.PI * this.roll.x);
+      this.group.position.z -= this.dip * side * side;
+      this.group.rotation.y += 0.42 * side;
+      this.group.rotation.x -= 0.16 * side * side;
+    }
     const u = this.mat.uniforms, p = this.portalMat.uniforms;
     if (this.diorama && this.ready < 1 && this.target) this.ready = Math.min(1, this.ready + dt * 2.2);
     if (!this.diorama) this.ready = 0;

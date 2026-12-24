@@ -4,7 +4,7 @@ import { type Samples, bubble, buffer, clamp, fade, lerp, level, mix, modes, noi
 import { bellAt, bladePrint, coinPrint, drumPrint, rattle, tubeAt } from './events';
 import { type Kit, Scope, type ShotOptions } from './kit';
 import { choirMouth, dust, glassTone, hold, saw, tine, vibrato } from './layers';
-import { hz } from './music';
+import { hz, Key } from './music';
 
 type Make = (sr: number, i: number) => Samples | Samples[];
 const tk = (sr: number, f: number, decay: number, q = 0.8): Samples => fade(svf(noise(sr, decay * 8 + 0.002, pluckEnv(0.00015, decay)), sr, 'bp', f, q), sr, 0, decay);
@@ -396,7 +396,11 @@ export class Sfx implements SfxApi {
       () => this.print('flare', 0, flare),
       () => this.print('drops', 0, drops),
       () => tubeAt(kit, D),
-      ...Array.from({ length: 5 }, () => () => [drumPrint(kit), coinPrint(kit), bladePrint(kit)]),
+      ...Array.from({ length: 5 }, () => [() => drumPrint(kit), () => coinPrint(kit), () => bladePrint(kit)]).flat(),
+      ...[84, 92, 94, 96, 104].map((m) => () => tine(kit, m)),
+      () => this.back('bowl', this.print('bowl', 0, bowl)),
+      () => this.back('glass', glassTone(kit, 86).buf),
+      () => this.back('tine-86', tine(kit, 86)),
       () => kit.print('dive', (sr) => plunge(sr, false), true),
       () => kit.print('surface', (sr) => plunge(sr, true), true),
     ];
@@ -405,6 +409,9 @@ export class Sfx implements SfxApi {
 
   private print(name: string, i: number, make: Make): AudioBuffer {
     return this.kit.print(`${name}-${i}`, (sr) => make(sr, i), name === 'bowl' || name === 'flare');
+  }
+  private back(name: string, buf: AudioBuffer): AudioBuffer {
+    return this.kit.backwards(name, buf);
   }
   private any(name: string, n: number, make: Make): AudioBuffer {
     return this.print(name, Math.floor(Math.random() * n), make);
@@ -508,31 +515,77 @@ export class Sfx implements SfxApi {
     this.glow(93, 0.95, 0.07);
   }
 
-  reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit): void {
-    if (kind === 'major') this.major(reversed);
-    else this.minor(reversed, suit ?? 'wands');
+  /**
+   * Every card keeps the motif of its kind and suit. `mood` leans on the end of it: glad cards climb one step further,
+   * dark ones sag. A reversed card is neither: it plays the same motif in a room where something isn't right.
+   */
+  reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit, mood = 0): void {
+    const m = clamp(Number.isFinite(mood) ? mood : 0, -1, 1) * (reversed ? 0.6 : 1);
+    if (reversed) this.askew(kind === 'major' ? 1 : 0.45);
+    if (kind === 'major') this.major(reversed, m);
+    else this.minor(reversed, suit ?? 'wands', m);
+  }
+  /** The card spins round in the hand: air, and two notes that change places. */
+  turn(reversed: boolean): void {
+    this.play(this.print('flight', 0, flight), this.room, 0, { gain: 0.24, rate: 1.12 });
+    this.play(this.any('flip', 3, cardFlip), this.room, 0.52, { gain: 0.3, rate: 0.92 });
+    const notes = reversed ? [86, 92, 88] : [88, 86, 93];
+    notes.forEach((m, i) => {
+      const src = this.glow(m, 0.06 + i * 0.2, 0.13 - i * 0.02);
+      if (reversed) this.wobble(src, 0.06 + i * 0.2, 1.6, 0.45, 3.4);
+    });
+    if (reversed) this.play(this.back('tine-86', tine(this.kit, 86)), this.hall, 0, { gain: 0.09, offset: 1.2 });
+    this.stars(reversed ? [96, 92, 94] : [93, 98, 102], 0.5, 0.07, 0.045);
+  }
+  /** Inside a card, its own key; set when its world opens. */
+  key = new Key('D3', 'lydian');
+  /** Something in the picture was touched, and answers. */
+  note(index: number): void {
+    const i = Math.abs(Math.round(index)) || 0, root = this.key.root(74), m = root + this.key.sweet((i * 3) % 7);
+    this.play(this.print('touch', 0, touch), this.room, 0, { gain: 0.22, rate: 1.1 });
+    this.play(tine(this.kit, m), this.hall, 0.005, { gain: 0.32 });
+    this.play(tine(this.kit, m + 12), this.hall, 0.09, { gain: 0.1, pan: rr(-0.4, 0.4) });
+    this.glow(m, 0.02, 0.11);
   }
 
-  /** Bends a playing note: upright notes arrive from just below, reversed ones sink away. */
-  private bend(src: AudioBufferSourceNode | null, reversed: boolean, delay: number, over: number, depth: number): void {
+  /** Lets a playing note go from its pitch by `semitones`, slowly: a small sigh. */
+  private sag(src: AudioBufferSourceNode | null, delay: number, over: number, semitones: number): void {
+    if (!src || !semitones) return;
+    const p = src.playbackRate, r = p.value, t = this.kit.now + delay;
+    p.setValueAtTime(r, t);
+    p.exponentialRampToValueAtTime(r * semis(semitones), t + over);
+  }
+  /** A note that can't keep still: it swims `depth` semitones either side of where it belongs, and settles beside it. */
+  private wobble(src: AudioBufferSourceNode | null, delay: number, over: number, depth: number, rate = 2.6): void {
     if (!src) return;
-    const p = src.playbackRate;
-    const r = p.value;
-    const t = this.kit.now + delay;
-    if (reversed) {
-      p.setValueAtTime(r, t);
-      p.exponentialRampToValueAtTime(r * semis(-depth), t + over);
-    }
+    const n = 64, r = src.playbackRate.value, ph = rr(0, 1);
+    const curve = Float32Array.from({ length: n }, (_, i) => {
+      const u = i / (n - 1), t = u * over;
+      return r * semis(depth * (Math.sin((ph + t * rate) * 2 * Math.PI) * Math.min(1, u * 5) * (1 - 0.7 * u) + 0.4 * u));
+    });
+    src.playbackRate.setValueCurveAtTime(curve, this.kit.now + delay, over);
+  }
+  /** Time running the wrong way for a moment: a bell and a glass that swell up out of nothing and stop where they should start. */
+  private askew(size: number): void {
+    const bowlBack = this.back('bowl', this.print('bowl', 0, bowl)), glassBack = this.back('glass', glassTone(this.kit, 86).buf);
+    this.play(bowlBack, this.hall, 0, { gain: 0.3 * size, rate: 2, offset: bowlBack.duration - 1.1 });
+    this.play(glassBack, this.hall, 0.1, { gain: 0.2 * size, rate: semis(8), offset: glassBack.duration - 1.5 });
   }
 
-  private major(reversed: boolean): void {
+  private major(reversed: boolean, mood: number): void {
     const { kit } = this;
-    const t = kit.now;
-    const bowlSrc = this.play(this.print('bowl', 0, bowl), this.hall, 0, { gain: 0.38, rate: reversed ? semis(1) : 1 });
-    this.bend(bowlSrc, reversed, 0.1, 2.6, 3);
-    const { buf, rate } = bellAt(kit, reversed ? D - 4 : D);
-    this.bend(this.play(buf, this.hall, 0.012, { gain: reversed ? 0.15 : 0.2, rate }), reversed, 0.3, 2.8, 2);
-    this.play(drumPrint(kit), this.room, 0, { gain: 0.4, rate: 0.62 });
+    const t = kit.now, glad = Math.max(0, mood), dark = Math.max(0, -mood);
+    const bowlSrc = this.play(this.print('bowl', 0, bowl), this.hall, 0, { gain: 0.38 });
+    const { buf, rate } = bellAt(kit, D);
+    const bell = this.play(buf, this.hall, 0.012, { gain: reversed ? 0.12 : 0.2, rate });
+    if (reversed) {
+      this.wobble(bowlSrc, 0.05, 3.4, 0.5, 1.5);
+      this.wobble(bell, 0.05, 3.4, 0.7, 1.9);
+    } else if (dark) {
+      this.sag(bowlSrc, 0.5, 2.6, -dark);
+      this.play(buf, this.hall, 0.42, { gain: 0.11 * dark, rate: rate * semis(-11) });
+    }
+    this.play(drumPrint(kit), this.room, 0, { gain: 0.4, rate: 0.62 - 0.08 * dark });
 
     // The choir opens behind it.
     const s = new Scope(kit, t);
@@ -540,15 +593,19 @@ export class Sfx implements SfxApi {
     const g = kit.gain(reversed ? 0.56 : 0.64, this.bus);
     g.connect(kit.gain(0.6, kit.hall));
     s.out.connect(g);
-    const mouth = choirMouth(s, reversed ? 0.6 : 1.15);
+    const mouth = choirMouth(s, reversed ? 0.85 : 1.15 + 0.2 * glad - 0.4 * dark);
     const sides = s.lanes(2, 0.45, mouth);
     const line = kit.ctx.createConstantSource();
-    line.offset.setValueAtTime(reversed ? 60 : -45, t);
+    line.offset.setValueAtTime(-45, t);
     line.offset.linearRampToValueAtTime(0, t + 0.7);
-    if (reversed) line.offset.linearRampToValueAtTime(-240, t + 3.6);
+    if (reversed) {
+      // The whole choir leans one way, then the other, like a picture hung on one nail.
+      for (const [at, cents] of [[1.3, 55], [2.1, -45], [2.9, 40], [3.9, 10]] as const) line.offset.linearRampToValueAtTime(cents, t + at);
+    } else if (dark) line.offset.linearRampToValueAtTime(-45 * dark, t + 3.6);
     line.start(t);
     line.stop(t + 5.6);
-    const chord = reversed ? [50, 57, 62, 65, 68] : [50, 57, 62, 66, 69, 76];
+    // Whole tones for a reversed card: no home to fall to and none to rise to.
+    const chord = reversed ? [50, 56, 62, 66, 70, 72] : dark ? [50, 57, 62, 65, 69, 76] : glad ? [50, 57, 62, 66, 71, 76] : [50, 57, 62, 66, 69, 76];
     // Each singer follows the same line with a vibrato of their own.
     const bend = [5.2, 5.75, 4.8, 6.1].map((f) => {
       const b = vibrato(s, f, 17);
@@ -556,45 +613,71 @@ export class Sfx implements SfxApi {
       return b;
     });
     chord.forEach((m, i) =>
-      hold(s, { wave: saw(kit), f: hz(m), t: t + 0.05 + i * (reversed ? 0.05 : 0.09), attack: 0.95, hold: 0.7, release: 2.4, amp: 0.2 - i * 0.017, voices: 4, spread: 11, bend, to: sides[i % 2]! }),
+      hold(s, { wave: saw(kit), f: hz(m), t: t + 0.05 + i * 0.09, attack: 0.95, hold: 0.7, release: 2.4, amp: (0.2 - i * 0.017) * (reversed ? 0.85 : 1), voices: 4, spread: 11, bend, to: sides[i % 2]! }),
     );
+    // A glad card gets one voice more, late and high.
+    if (glad) hold(s, { wave: saw(kit), f: hz(81), t: t + 0.85, attack: 0.8, hold: 0.5, release: 2, amp: 0.08 * glad, voices: 4, spread: 11, bend, to: sides[0]! });
     s.stop(t + 5.6);
-    window.setTimeout(() => this.scopes.delete(s), 5800);
+    setTimeout(() => this.scopes.delete(s), 5800);
 
     const up = [86, 88, 90, 93, 95, 98, 100, 102, 105];
-    this.stars(reversed ? up.map((m) => m - 5).reverse() : up, reversed ? 0.25 : 0.35, reversed ? 0.12 : 0.085, reversed ? 0.07 : 0.1);
-    this.bend(this.glow(reversed ? 80 : 81, 0.15, 0.16), reversed, 0.3, 2.4, 3);
-    if (!reversed) this.glow(90, 0.5, 0.12);
+    if (reversed) this.stars([86, 96, 88, 104, 90, 94, 92], 0.3, 0.115, 0.08);
+    else if (dark) this.stars([98, 93, 89, 86, 81], 0.4, 0.13, 0.08);
+    else this.stars(up, 0.35, 0.085, 0.1);
+    if (glad) this.stars([98, 102, 105, 100, 105], 1.15, 0.075, 0.075 * glad);
+    const low = this.glow(81, 0.15, 0.16);
+    if (reversed) this.wobble(low, 0.2, 2.8, 0.6, 2.2);
+    else this.sag(low, 0.5, 2.2, -dark);
+    if (!reversed && !dark) this.glow(90, 0.5, 0.12);
+    if (reversed) this.wobble(this.glow(92, 0.5, 0.09), 0.5, 2.4, 0.8, 2.9);
   }
 
-  private minor(reversed: boolean, suit: Suit): void {
+  private minor(reversed: boolean, suit: Suit, mood: number): void {
     const { kit } = this;
-    // A rising fourth; reversed, it falls and keeps sinking.
-    const notes = reversed ? [74, 68] : [69, 74];
+    const glad = Math.max(0, mood), dark = Math.max(0, -mood);
+    // A rising fourth. Reversed, it starts from the wrong side, a tritone off, and the note it reaches won't stand still.
+    // A glad card goes on up to the third above; a dark one slips back from where it got to.
+    const notes = reversed ? [68, 74] : [69, 74];
     const second = 0.13;
-    const pair = (make: (m: number) => { buf: AudioBuffer; rate: number }, out: AudioNode, gain: number, shift = 0): void =>
-      notes.forEach((m, i) => {
+    const pair = (make: (m: number) => { buf: AudioBuffer; rate: number }, out: AudioNode, gain: number, shift = 0): void => {
+      const strike = (m: number, delay: number, k: number, pan: number) => {
         const { buf, rate } = make(m + shift);
-        const src = this.play(buf, out, i * second, { gain: gain * (i ? 1 : 0.7), rate, pan: i ? 0.12 : -0.12 });
-        if (i) this.bend(src, reversed, second + 0.05, 0.9, 2.5);
+        return this.play(buf, out, delay, { gain: gain * k, rate, pan });
+      };
+      notes.forEach((m, i) => {
+        const src = strike(m, i * second, i ? 1 : 0.7, i ? 0.12 : -0.12);
+        if (i && reversed) this.wobble(src, second + 0.04, 1.5, 0.55, 3.1);
+        else if (i) this.sag(src, second + 0.22, 0.9, -dark);
       });
+      if (reversed) strike(74.55, second * 2.4, 0.4, 0.4);
+      if (glad) strike(78, second * 2, 0.75 * glad, 0.2);
+      if (glad > 0.65) strike(81, second * 3, 0.55 * glad, -0.2);
+      if (dark) strike(65, second * 2.6, 0.38 * dark, -0.2);
+    };
     if (suit === 'wands') {
       pair((m) => ({ buf: this.print('bar', 0, woodBar), rate: semis(m - 74) }), this.room, 0.42);
       pair((m) => ({ buf: this.print('bar', 0, woodBar), rate: semis(m - 74) }), this.hall, 0.2, -12);
-      this.bend(this.play(this.print('flare', 0, flare), this.room, 0.02, { gain: 0.34, rate: reversed ? 1.05 : 1 }), reversed, 0.1, 0.9, 7);
+      const fire = this.play(this.print('flare', 0, flare), this.room, 0.02, { gain: 0.34 });
+      if (reversed) this.wobble(fire, 0.05, 1, 3, 4);
     } else if (suit === 'cups') {
       pair((m) => glassTone(kit, m + 12), this.hall, 0.42);
-      pair((m) => ({ buf: tine(kit, m + 12), rate: 1 }), this.hall, 0.12);
-      this.bend(this.play(this.print('drops', 0, drops), this.hall, 0.06, { gain: 0.2, rate: reversed ? 1.1 : 1 }), reversed, 0.1, 0.8, 9);
+      pair((m) => ({ buf: tine(kit, Math.round(m) + 12), rate: semis(m - Math.round(m)) }), this.hall, 0.12);
+      const drip = this.play(this.print('drops', 0, drops), this.hall, 0.06, { gain: 0.2 });
+      if (reversed) this.wobble(drip, 0.08, 1.1, 3.5, 3.3);
     } else if (suit === 'swords') {
-      this.bend(this.play(bladePrint(kit), this.hall, 0, { gain: 0.34, rate: reversed ? 0.94 : 1.03 }), reversed, 0.3, 1.2, 3);
+      const blade = this.play(bladePrint(kit), this.hall, 0, { gain: 0.34, rate: 1.03 });
+      if (reversed) this.wobble(blade, 0.15, 1.6, 1.1, 3.6);
+      else this.sag(blade, 0.3, 1.2, -2 * dark);
       pair((m) => tubeAt(kit, m + 12), this.hall, 0.13);
     } else {
-      this.play(coinPrint(kit), this.room, 0, { gain: 0.32, rate: reversed ? 0.8 : 1 });
+      const coin = this.play(coinPrint(kit), this.room, 0, { gain: 0.32 });
+      if (reversed) this.wobble(coin, 0.03, 0.9, 1.2, 5);
       this.play(drumPrint(kit), this.room, 0, { gain: 0.2, rate: 1.2 });
-      pair((m) => ({ buf: tine(kit, m - 12), rate: 1 }), this.hall, 0.3);
+      pair((m) => ({ buf: tine(kit, Math.round(m) - 12), rate: semis(m - Math.round(m)) }), this.hall, 0.3);
       this.play(rattle(kit), this.hall, 0.3, { gain: 0.05, rate: 0.8 });
     }
-    this.stars(reversed ? [93, 88, 81] : [86, 93, 98], 0.24, 0.08, 0.05);
+    if (dark) this.play(drumPrint(kit), this.room, 0.02, { gain: 0.09 * dark, rate: 0.5 });
+    this.stars(reversed ? [92, 88, 94] : dark ? [93, 89, 86] : [86, 93, 98], 0.24, 0.08, 0.05);
+    if (glad) this.stars([98, 102, 105], 0.52, 0.075, 0.05 * glad);
   }
 }

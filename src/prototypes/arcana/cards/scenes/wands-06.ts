@@ -145,15 +145,21 @@ export default defineScene({
       [[-19, -20, 2], [-23, -26, -8], [-26, -35, -21], [-24.6, -37, -28], [0, -1.6, -20]],
     ];
     const at = (row: readonly V3[], u: number): V3 => { const q = u * 4, i = Math.min(3, Math.floor(q)), f = q - i; return [0, 1, 2].map((j) => row[i][j] + (row[i + 1][j] - row[i][j]) * f) as unknown as V3; };
+    // Its slit for the arm, from the front edge to behind the elbow: how far each corner of the cloth goes to lie over the arm (row 7), behind it (8), under it (9).
+    const SLIT: Record<number, readonly V3[]> = { 7: [[-3.6, 1.3, 0.8], [-2.3, 0.4, 0.2], [-4.1, -0.1, -1.9], [-1, -1, -1.2]], 8: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [-0.6, -0.8, -0.5]], 9: [[-0.2, -0.6, 0], [0.4, -0.5, 0.7], [-1, -0.4, 0.2], [0.9, 1.1, 2.3]] };
+    const slit = (e: number, v: number): V3 => { const D = SLIT[Math.round(v * 15)], i = Math.floor(e + 1e-9), g = e - i; return D && i < 4 ? [0, 1, 2].map((n) => D[i][n] + ((D[i + 1]?.[n] ?? 0) - D[i][n]) * g) as unknown as V3 : [0, 0, 0]; };
     k.clay('cloak', { parent: 'r', at: [0, BACK, 0], group: 'cloak', res: 1, turn: 0.35, wave: { from: [0, 26, 0], along: [0, -34, -34], amp: [1.6, 1.4, 2.2], cycles: 6, waves: 0.8 } }, (c) => {
-      const N = 20;
-      pleat(c, N, 15, 1.3, (e, v, i) => {
+      const N = 20, cloth = (e: number, v: number, i: number): V3 => {
         const u = e / N, far = u > 0.5, w = far ? 2 - 2 * u : 2 * u, q = v * 5, r = Math.min(4, Math.floor(q)), f = q - r, a = at(ROWS[r], w), b = at(ROWS[r + 1], w), p = [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * f), out = Math.min(1, Math.abs(p[0]) / 12);
         const z = zig(e, (j) => (j & 1 ? 1.5 : -0.9) * (0.5 + 0.9 * hash(j >> 1, 4))) * (0.5 + 1.3 * v);
         // On the far side it hangs forward over his thigh.
-        const ahead = far ? 9 * v * Math.max(0, 1 - w * 2.2) : 0;
-        return [(p[0] - z * out) * (far ? -1 : 1), p[1] + z * (1 - out) + (v > 0.99 ? 1.2 * (hash(i, 9) - 0.5) : 0), p[2] + ahead - z * 0.4];
-      }, (i) => { const a = 0.05 + 0.6 * hash(i, 21); return [...(hash(i, 2) > 0.25 ? [[a, a + 0.24 + 0.3 * hash(i, 22), 0.36] as const] : []), ...(i % 3 ? [] : [[0.62, 1.05, 0.4] as const])]; }, (_i, crease, _v, face) => (face < 0 || crease ? SHUT : WINE));
+        const ahead = far ? 9 * v * Math.max(0, 1 - w * 2.2) : 0, [X, Y, Z] = slit(e, v);
+        return [(p[0] - z * out) * (far ? -1 : 1) + X, p[1] + z * (1 - out) + (v > 0.99 ? 1.2 * (hash(i, 9) - 0.5) : 0) + Y, p[2] + ahead - z * 0.4 + Z];
+      };
+      pleat(c, N, 15, 1.3, cloth, (i) => { const a = 0.05 + 0.6 * hash(i, 21); return [...(hash(i, 2) > 0.25 ? [[a, a + 0.24 + 0.3 * hash(i, 22), 0.36] as const] : []), ...(i % 3 ? [] : [[0.62, 1.05, 0.4] as const])]; }, (i, crease, v, face) => (i < 3 && v > 0.47 && v < 0.6 ? -1 : face < 0 || crease ? SHUT : WINE));
+      // The edge of the slit, over the arm and down behind the elbow.
+      const LIP = ([[0, 7], [1, 7], [2, 7], [3, 7], [3, 8], [3, 9]] as const).map(([e, j]) => cloth(e, j / 15, e)), away = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0.7, -0.7], [0, 0, -1], [0, 0, -1]] as const;
+      c.sheet(Object.assign(facet((u, v) => { const i = Math.round(u * 5), [x, y, z] = LIP[i], [, Y, Z] = away[i]; return [x - 0.6, y + (1.2 * v - 0.3) * Y, z + (1.2 * v - 0.3) * Z]; }, 5, 1), { exact: true }), 0.8, SHUT);
       c.plate([[32.6, 7, 7.4, 0, -0.4], [36, 5, 5.6, 0, -0.4]], SHUT, { n: 9 });
     });
 

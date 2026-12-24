@@ -243,8 +243,43 @@ export function drawPackArt(con: Constellation, w: number, detail: { count: numb
 
 // ------------------------------------------------------------------ card back
 
-/** R = gold line-work, G = a fainter raised tint. The design turns into itself upside down. */
-export function drawCardBack(w: number): HTMLCanvasElement {
+/** The sun of the major arcana: a ray for each card, straight and waving by turns, as Pamela Colman Smith drew it. */
+const sunburst = (g: C) => {
+  const N = 22, r0 = 0.074, r1 = 0.186;
+  for (let i = 0; i < N; i++) {
+    const a = ((i + 0.5) / N) * TAU, wavy = i % 2, half = 0.0098, end = wavy ? r1 - 0.012 : r1;
+    const P = (d: number, s: number): [number, number] => [Math.cos(a) * d - Math.sin(a) * s, Math.sin(a) * d + Math.cos(a) * s];
+    g.beginPath();
+    for (const side of [1, -1]) for (let k = 0; k <= 16; k++) {
+      const u = side > 0 ? k / 16 : 1 - k / 16;
+      g.lineTo(...P(r0 + (end - r0) * u, side * half * (1 - u) + (wavy ? 0.0052 * Math.sin(u * TAU * 1.25) * (0.3 + 0.7 * u) : 0)));
+    }
+    g.closePath();
+    if (wavy) g.fill();
+    else {
+      // Straight rays are cut on one side only, which makes them stand up from the gold.
+      g.lineWidth = 0.0024;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(...P(r1, 0));
+      g.lineTo(...P(r0, half));
+      g.lineTo(...P(r0, 0));
+      g.closePath();
+      g.fill();
+    }
+  }
+  clear(g, () => disc(g, 0, 0, 0.066));
+  ring(g, 0, 0, 0.0655, 0.0045);
+  ring(g, 0, 0, 0.055, 0.0016);
+  star(g, 0, 0, 0.047, 8, 0.3);
+};
+
+/**
+ * R = gold line-work, G = a fainter raised tint. The design turns into itself upside down.
+ * `gold` is the back of the major arcana: gilt all over, engraved in ink, with a sun of 22 rays in the middle.
+ * There B marks the inlays of dark enamel, where the lines are gold again.
+ */
+export function drawCardBack(w: number, gold = false): HTMLCanvasElement {
   const h = Math.round((w * CARD_H) / CARD_W);
   const { c, g } = canvas(w, h);
   g.setTransform(w, 0, 0, w, w / 2, h / 2);
@@ -274,6 +309,7 @@ export function drawCardBack(w: number): HTMLCanvasElement {
   g.lineWidth = 0.004;
   rrect(g, 0, 0, fx * 2, fy * 2, 0.006);
   g.stroke();
+  g.save();
   g.beginPath();
   g.rect(-fx, -fy, fx * 2, fy * 2);
   g.clip();
@@ -359,6 +395,25 @@ export function drawCardBack(w: number): HTMLCanvasElement {
     g.rotate((i / 12) * TAU + Math.PI / 2);
     drawConstellation(g, con, 0, -0.281, 0.056, 0.0026, 0.0105);
     g.restore();
+  }
+  if (gold) {
+    sunburst(g);
+    // Enamel last, laid over the lines without touching them.
+    g.fillStyle = g.strokeStyle = BLUE;
+    ring(g, 0, 0, 0.371, 0.03);
+    ring(g, 0, 0, 0.2805, 0.151);
+    disc(g, 0, 0, 0.0605);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) disc(g, sx * fx, sy * fy, 0.181);
+    for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) {
+      const a = -Math.PI / 2 + i * 0.235;
+      disc(g, s * Math.cos(a) * 0.545, s * (-0.02 + Math.sin(a) * 0.545), i ? 0.026 : 0.034);
+    }
+    g.restore();
+    g.lineWidth = 0.02;
+    rrect(g, 0, 0, W - 0.122, H - 0.122, 0.016);
+    g.strokeStyle = BLUE;
+    g.stroke();
+    return c;
   }
   // Compass star: long and short rays, half of each ray hatched, as engravers do.
   const rays = (n: number, r0: number, r1: number, half0: number, off: number) => {

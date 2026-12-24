@@ -33,7 +33,6 @@ export const mount: MountFn = async (root, { signal }) => {
   const count = ([1, 2, 3, 4].includes(saved) ? saved : 3) as PackSize;
   const deck: DeckChoice = store.get<string>('deck', 'full') === 'major' ? 'major' : 'full';
   const soundOn = store.get<boolean>('sound', true);
-  const meaning = store.get<boolean>('meaning', true);
 
   let x: Experience | null = null;
   const ui = createUI(root, signal, {
@@ -41,9 +40,7 @@ export const mount: MountFn = async (root, { signal }) => {
     deck(d) { store.set('deck', d); x?.setDeck(d); },
     take: () => x?.take(),
     putBack: () => x?.putBack(),
-    tear: () => x?.autoTear(),
-    draw: () => x?.drawCard(),
-    turnNext: () => x?.turnNext(),
+    pack: () => x?.usePack(),
     card: (i) => x?.inspect(i),
     another: () => x?.backToRack(),
     back: () => x?.toSpread(),
@@ -52,10 +49,11 @@ export const mount: MountFn = async (root, { signal }) => {
     leave: () => x?.leaveWorld(),
     sound(on) { store.set('sound', on); ui.sound(on); x?.sound.unlock(); x?.sound.setMuted(!on); },
     retry: () => x?.retry(),
-    meaning(shown) { store.set('meaning', shown); x?.setMeaning(shown); },
+    way: (reversed) => x?.setWay(reversed),
+    note: (i) => x?.note(i),
     rackMove: (n) => x?.rackMove(n),
     reload: () => location.reload(),
-  }, { count, deck, sound: soundOn, meaning });
+  }, { count, deck, sound: soundOn, coarse });
 
   await loadFonts(signal);
   if (signal.aborted) return () => ui.dispose();
