@@ -42,4 +42,4 @@ Take one supplied image through an iterative Blender build and critique cycle. T
 - [ ] Someone who had not seen the build notes reviewed the paired crops, or the report says that nobody did.
 - [ ] The report lists remaining differences, guesses about unseen surfaces and any check that was not run.
 
-This skill is a copy of `tools/characters/REFERENCE.md`, split by stage. When a model teaches you something new, add it to both.
+When a model teaches you something new, add it to the file for that stage.
