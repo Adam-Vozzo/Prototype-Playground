@@ -26,7 +26,7 @@ function memorial(b: Brush) {
     m.blob(g.at(0.72, 2.24, 0.72), [0.13, 0.2, 0.13], '#a27f67', 3, 0, 7); m.blob(g.at(0.86, 1.6, 0.86), [0.15, 0.13, 0.15], '#a27f67', 2, 0, 7);
     // marble, lettered with the names, under a carved head
     m.box(g, -0.36, 2.74, 0.52, 0.36, 3.96, 0.655, '#efece4', M.RENDER, 'b'); m.box(g, -0.42, 3.96, 0.5, 0.42, 4.05, 0.7, '#a27f67', M.PLAIN, 'b');
-    for (let i = 0; i < 9; i++) for (const e of [-1, 1]) m.box(g, e * 0.17 - 0.12, 2.86 + i * 0.115, 0.65, e * 0.17 + 0.12, 2.89 + i * 0.115, 0.662, '#a8a49c', M.PLAIN, 'blrtd');
+    for (let i = 0; i < 9; i++) for (const e of [-1, 1]) m.box(g, e * 0.17 - 0.12, 2.86 + i * 0.115, 0.65, e * 0.17 + 0.12, 2.89 + i * 0.115, 0.67, '#a8a49c', M.PLAIN, 'blrtd');
     m.blob(g.at(0, 4.22, 0.62), [0.16, 0.15, 0.08], '#d8b896', 4, 0.2, 7); for (const e of [-0.5, 0.5]) m.blob(g.at(e, 4.18, 0.6), [0.09, 0.12, 0.08], '#d8b896', 5, 0.2, 6);
   }
   m.box(f, -0.92, 2.4, -0.92, 0.92, 2.54, 0.92, '#d0ab88', M.STONE); m.box(f, -0.84, 2.54, -0.84, 0.84, 2.66, 0.84, '#b8957b', M.STONE);
@@ -88,13 +88,16 @@ function* woolworths(b: Brush) {
   yield;
   const E1 = L - 9.2; // where the louvred corner begins
   // Panels, a white gutter over the mural, and brick along the bottom.
-  for (let x = 2.4; x < E1; x += 2.6) m.box(f, x, 3.9, 0, x + 0.05, HI, 0.02, DEEP, M.PLAIN, 'btd');
-  m.box(f, 0, 5.6, 0, E1, 5.65, 0.02, DEEP, M.PLAIN, 'b'); m.box(f, 0, HI - 0.14, -0.2, E1, HI + 0.06, 0.08, '#6fb99a', M.PLAIN); m.box(f, E1 - 4.6, HI, -0.3, E1, HI + 0.9, 0.03, GREEN, M.RENDER);
-  m.box(f, 0, 3.42, 0, E1 + 0.3, 3.86, 0.95, PALE, M.PLAIN, 'b'); m.box(f, 0, -3, 0, E1, 0.72, 0.06, '#6f927c', M.BRICK, 'bd'); m.box(f, 0, 0.72, 0, E1, 0.86, 0.1, '#4c5350', M.PLAIN, 'b');
-  m.box(f, 6, 0.86, 0, E1 - 0.1, 3.4, 0.05, '#93a03a', M.RENDER, 'b');
+  for (let x = 7.2; x < E1; x += 2.6) m.box(f, x, 3.9, 0, x + 0.05, HI, 0.02, DEEP, M.PLAIN, 'btd');
+  m.box(f, 6.6, 5.6, 0, E1, 5.65, 0.02, DEEP, M.PLAIN, 'b'); m.box(f, 0, HI - 0.14, -0.2, E1, HI + 0.06, 0.08, '#6fb99a', M.PLAIN); m.box(f, E1 - 4.6, HI, -0.3, E1, HI + 0.9, 0.03, GREEN, M.RENDER);
+  m.box(f, 6.72, 3.42, 0, E1 + 0.3, 3.86, 0.95, PALE, M.PLAIN, 'b'); m.box(f, 6.6, -3, 0, E1, 0.72, 0.06, '#6f927c', M.BRICK, 'bd'); m.box(f, 6.6, 0.72, 0, E1, 0.86, 0.1, '#4c5350', M.PLAIN, 'b');
+  m.box(f, 6.72, 0.86, 0, E1 - 0.1, 3.4, 0.05, '#93a03a', M.RENDER, 'b');
   const tones = ['#7f8f35', '#b9c437', '#a3ad35', '#d2d957', '#93a03a', '#c3d04a', '#8fbf52', '#f0efe8', '#74b355', '#f3f2ec', '#5fa94c', '#f0efe8', '#69b052'];
-  for (const [i, c] of tones.entries()) { const x = 6.2 + i * 1.92; if (x + 3.4 < E1) arrowhead(m, f, x, 0.88, 3.38, 1.9, 0.07, c); }
-  m.box(f, 0.6, 0.1, 0, 5.4, 3.3, 0.05, '#5a6a64', M.PLAIN, 'bd'); for (let k = 0; k < 4; k++) glass(m, f, 0.72 + k * 1.17, 0.2, 1.8 + k * 1.17, 3.1, 0.07, M.SHOP);
+  for (const [i, c] of tones.entries()) { const x = 6.8 + i * 1.92; if (x + 3.4 < E1) arrowhead(m, f, x, 0.88, 3.38, 1.9, 0.07, c); }
+  // The way in, hard up against the bank: sliding doors in a porch of red brick, with a tiled lip over it behind the glass canopy.
+  const RED = '#b5694f'; for (const [x0, x1, y0] of [[0.02, 0.86, -2], [5.8, 6.66, -2], [0.86, 5.8, 3]]) m.box(f, x0, y0, 0, x1, 4.9, 0.3, RED, M.BRICK, 'b');
+  m.box(f, 0.86, -1, 0, 5.8, 3, 0.04, '#46554f', M.PLAIN, 'bd'); for (let k = 0; k < 4; k++) glass(m, f, 0.98 + k * 1.19, 0.1, 2.07 + k * 1.19, 2.3, 0.08, M.SHOP); for (let k = 0; k < 4; k++) glass(m, f, 0.98 + k * 1.19, 2.42, 2.07 + k * 1.19, 2.9, 0.08); m.box(f, 0.86, 2.3, 0.04, 5.8, 2.42, 0.14, '#e9e6dc', M.PLAIN, 'b');
+  m.poly([f.at(-0.05, 4.84, 0.75), f.at(6.76, 4.84, 0.75), f.at(6.76, 5.55, 0.02), f.at(-0.05, 5.55, 0.02)], '#b9604e', M.TILE); m.box(f, -0.05, 4.7, 0.3, 6.76, 4.84, 0.75, '#ecebe3', M.PLAIN, 'b'); b.signs.add(f, 3.33, 5.75, 0.04, 4.6, 0.86, 'Woolworths', GREEN, '#f4f1e6');
   yield;
   // The corner: a screen of white fins over dark arrows, carried round into Palmer Street.
   const side = wall(W[1], W[2], y), TOP = HI + 1.3;
@@ -139,7 +142,7 @@ function canopy(b: Brush) {
   for (const [x, z] of [p[0], p[1]]) { const q: P2 = [x + (x < -425 ? 0.35 : -0.35), z + 0.35]; m.box(new Frame(q[0], y, q[1], 0.98, -0.19), -0.13, -0.2, -0.13, 0.13, H, 0.13, c, M.PLAIN, 'd'); b.discs.push([...q, 0.2]); }
 }
 
-/** Flagpoles, bicycles at their hoops, and a stump carved into a seat under the fig. */
+/** Flagpoles, and bicycles at their hoops. */
 function* odds(b: Brush) {
   for (const [x, z, c] of [[-429.8, -90, '#4d5f86'], [-441.4, -92.6, '#b8504a']] as [number, number, string][]) {
     const y = ground(x, z), m = b.chunks.at(x, z), q = (s: number, h: number): V3 => [x + 0.977 * s, y + h - s * 0.28, z + 0.215 * s + Math.sin(s * 4) * 0.1];
@@ -157,8 +160,6 @@ function* odds(b: Brush) {
     m.box(f, -0.32, 0.88, o - 0.05, -0.1, 0.93, o + 0.05, '#3a3b41'); m.rod(f.at(0.4, 0.95, o - 0.2), f.at(0.4, 0.95, o + 0.2), 0.018, 0.018, '#3a3b41', 4);
     b.segs.push([x - 0.2, z + 0.8, x + 0.2, z - 0.8]);
   }
-  yield;
-  { const x = -450.2, z = -89.6 + 1, y = ground(x, z), m = b.chunks.at(x, z), g = '#a39c90'; m.rod([x, y - 0.2, z], [x + 0.1, y + 1.7, z], 0.34, 0.24, g, 8, M.RENDER); m.rod([x + 0.5, y + 0.3, z + 0.5], [x + 1.4, y + 0.55, z + 0.4], 0.3, 0.22, g, 7, M.RENDER); m.rod([x + 0.2, y + 1.1, z], [x + 1, y + 0.4, z + 0.5], 0.2, 0.16, mixHex(g, '#ffffff', 0.12), 7, M.RENDER); b.discs.push([x + 0.4, z + 0.2, 0.9]); }
 }
 
 /** Where Darling, Beattie and Palmer Streets meet. */

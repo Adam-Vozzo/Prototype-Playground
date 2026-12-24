@@ -39,14 +39,17 @@ export class Mesher {
   private tint: number[] = [];
   private uvs: number[] = [];
   private idx: number[] = [];
+  /** What's been drawn so far. */
+  get raw() { const { pos, idx, tint } = this; return { pos, idx, tint } as const; }
   get triangles() {
     return this.idx.length / 3;
   }
 
-  /** A flat polygon (convex, anticlockwise from outside) with uvs given or measured in metres. */
-  poly(p: V3[], c: string | RGB, kind: number = M.PLAIN, uv?: number[], normal?: V3) {
+  /** A flat polygon (convex, anticlockwise from outside) with uvs given or measured in metres. One normal lights it flat; one for each corner rounds it. */
+  poly(p: V3[], c: string | RGB, kind: number = M.PLAIN, uv?: number[], normal?: V3 | V3[]) {
     const col = typeof c === 'string' ? hex(c) : c;
-    let n = normal;
+    const round = normal && typeof normal[0] !== 'number' ? (normal as V3[]) : undefined;
+    let n = round ? round[0] : (normal as V3 | undefined);
     if (!n) {
       let x = 0, y = 0, z = 0;
       for (let i = 0; i < p.length; i++) {
@@ -67,7 +70,7 @@ export class Mesher {
     }
     p.forEach((v, i) => {
       this.pos.push(v[0], v[1], v[2]);
-      this.nor.push(n[0], n[1], n[2]);
+      this.nor.push(...(round ? round[i] : n));
       this.tint.push(col[0], col[1], col[2], kind);
       if (uv) this.uvs.push(uv[i * 2], uv[i * 2 + 1]);
       else {
@@ -94,7 +97,7 @@ export class Mesher {
     q('d', P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1), w, d, x0, z0);
   }
 
-  /** A thin round bar between two points. */
+  /** A thin round bar between two points, shaded round unless it's only a few sides. */
   rod(a: V3, b: V3, r0: number, r1: number, c: string | RGB, sides = 6, kind: number = M.PLAIN) {
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const len = d.length();
@@ -105,11 +108,12 @@ export class Mesher {
       const t = (i / sides) * Math.PI * 2, s = Math.sin(t) * r, k = Math.cos(t) * r;
       return [p[0] + u.x * k + v.x * s, p[1] + u.y * k + v.y * s, p[2] + u.z * k + v.z * s];
     };
-    for (let i = 0; i < sides; i++) this.poly([ring(a, r0, i), ring(a, r0, i + 1), ring(b, r1, i + 1), ring(b, r1, i)], c, kind, [i * 0.2, 0, i * 0.2 + 0.2, 0, i * 0.2 + 0.2, len, i * 0.2, len]);
+    const out = (i: number) => ring([0, 0, 0], 1, i), round = sides > 5 || kind === M.WIRE;
+    for (let i = 0; i < sides; i++) this.poly([ring(a, r0, i), ring(a, r0, i + 1), ring(b, r1, i + 1), ring(b, r1, i)], c, kind, [i * 0.2, 0, i * 0.2 + 0.2, 0, i * 0.2 + 0.2, len, i * 0.2, len], round ? [out(i), out(i + 1), out(i + 1), out(i)] : undefined);
   }
 
-  /** A lumpy ball; `wob` pushes the surface in and out. */
-  blob(c: V3, r: V3, col: string | RGB, seed = 1, wob = 0, seg = 7, kind: number = M.PLAIN) {
+  /** A ball; `wob` pushes the surface in and out, which leaves it lumpy unless it's to be `smooth`. */
+  blob(c: V3, r: V3, col: string | RGB, seed = 1, wob = 0, seg = 7, kind: number = M.PLAIN, smooth = !wob) {
     const rand = rng(seed);
     const rows = Math.max(4, Math.round(seg * 0.7));
     const jit = Array.from({ length: (rows + 1) * seg }, () => 1 + (rand() - 0.5) * wob);
@@ -117,12 +121,17 @@ export class Mesher {
       const t = (j / rows) * Math.PI, a = ((i % seg) / seg) * Math.PI * 2, k = j === 0 || j === rows ? 1 : jit[j * seg + (i % seg)];
       return [c[0] + Math.sin(t) * Math.cos(a) * r[0] * k, c[1] + Math.cos(t) * r[1] * k, c[2] + Math.sin(t) * Math.sin(a) * r[2] * k];
     };
+    const out = (p: V3): V3 => {
+      const x = (p[0] - c[0]) / r[0] ** 2, y = (p[1] - c[1]) / r[1] ** 2, z = (p[2] - c[2]) / r[2] ** 2, l = Math.hypot(x, y, z) || 1;
+      return [x / l, y / l, z / l];
+    };
+    const face = (p: V3[], uv: number[]) => this.poly(p, col, kind, uv, smooth ? p.map(out) : undefined);
     for (let j = 0; j < rows; j++)
       for (let i = 0; i < seg; i++) {
         const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
-        if (j === 0) this.poly([q[0], q[2], q[3]], col, kind, [0, 0, 1, 0, 1, 1]);
-        else if (j === rows - 1) this.poly([q[0], q[1], q[2]], col, kind, [0, 0, 1, 0, 1, 1]);
-        else this.poly(q, col, kind, [0, 0, 1, 0, 1, 1, 0, 1]);
+        if (j === 0) face([q[0], q[2], q[3]], [0, 0, 1, 0, 1, 1]);
+        else if (j === rows - 1) face([q[0], q[1], q[2]], [0, 0, 1, 0, 1, 1]);
+        else face(q, [0, 0, 1, 0, 1, 1, 0, 1]);
       }
   }
 

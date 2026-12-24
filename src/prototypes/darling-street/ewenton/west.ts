@@ -7,15 +7,15 @@ import { box, DEEP, dwarf, GREEN, rosette, tuft } from './bits';
 // The three corner shops of this end, all closed up as houses long ago but for the first.
 const S155: Shop = {
   at: '155 Darling Street', p: [[137.6, -39.5], [145.6, -40], [147, -41.6], [146.2, -47.8], [138.2, -47.9]], h: 6.4, wc: '#dfd3bd', trim: '#f1ebdd', roof: 'hip', rk: 'slate', rc: '#8b98a5', pitch: 0.5, up: 'www', heads: 'flat', bands: [[3.5, 0.1]],
-  fronts: [{ from: 0.06, to: 0.94, c: '#4f6b60', door: 0.8, stall: '#6b8377' }], awn: { d: 2.4, y: 2.95, c: '#8f9ba2', edge: '#4f6b60', kind: 'lean', posts: '#efe9dc', right: 5 }, right: ['w.w', 'w.w'], chim: [[0.2, 5]],
+  fronts: [{ from: 0.06, to: 0.94, c: '#4f6b60', door: 0.8, form: 'recess', fit: 'homewares', lead: '#c99a4a', tiles: ['#6b8377', '#e6dfcc'], goods: ['bench', 'pots'] }], awn: { d: 1.8, y: 2.95, c: '#8f9ba2', edge: '#4f6b60', kind: 'lean', posts: '#efe9dc' }, right: ['w.w', 'w.w'], chim: [[0.2, 5]],
 };
 const S153: Shop = {
   at: '153 Darling Street', p: [[153.4, -40.4], [163, -41], [164.6, -56], [154.2, -55.4], [152.3, -42.1]], h: 6.6, wc: '#e6dcc6', trim: '#f3eee2', roof: 'hip', rk: 'iron', rc: '#b7c6d0', pitch: 0.45, up: 'wwww', heads: 'flat', bands: [[3.55, 0.12]], quoins: '#d3c5a8',
-  fronts: [{ from: 0.05, to: 0.95, c: '#8a5a4e', kind: 'sash', code: 'wdww', door: 0.38 }], left: ['ww.w', 'wwww'], chim: [[0.16, 3], [0.8, 9]],
+  fronts: [{ from: 0.05, to: 0.95, c: '#8a5a4e', kind: 'sash', code: 'wdww', door: 0.38, goods: ['pots', 'mat'] }], left: ['ww.w', 'wwww'], chim: [[0.16, 3], [0.8, 9]],
 };
 const S168: Shop = {
   at: '168 Darling Street', p: [[122, -22.65], [117.9, -22.4], [118.6, -10], [124.6, -10.4], [123.95, -20.6]], h: 6.5, wc: '#d9c7a8', trim: '#f1ebdd', roof: 'hip', rk: 'iron', rc: '#93a2ad', pitch: 0.42, up: 'ww', heads: 'arch', bands: [[3.5, 0.1]],
-  fronts: [{ from: 0.08, to: 0.94, c: '#7a4b45', door: 0.2, stall: '#8f655c' }], awn: { d: 2, y: 2.9, c: '#a4aeb3', edge: '#7a4b45', kind: 'lean', posts: '#efe9dc', left: 4 }, left: ['w.d.', 'w.ww'], chim: [[0.5, 5]],
+  fronts: [{ from: 0.08, to: 0.94, c: '#7a4b45', door: 0.2, form: 'split', fit: 'papered', stall: '#8f655c' }], awn: { d: 1.8, y: 2.9, c: '#a4aeb3', edge: '#7a4b45', kind: 'lean', posts: '#efe9dc' }, left: ['w.d.', 'w.ww'], chim: [[0.5, 5]],
 };
 
 /** Both sides from the end of the first part of town to 147, and the south as far as the club's neighbours. */
@@ -45,7 +45,7 @@ export const WEST: Part = {
     shop(b, S153); yield;
     shop(b, S168); yield;
     // 147: charcoal render on a stone footing, a clipped hedge behind it, and two palms by the gate.
-    dwarf(b, [[174.4, -42.2], [179, -42.45]], 0.5, '#cdb083', M.STONE); dwarf(b, [[174.4, -42.26], [179, -42.51]], 1.3, '#5a5d61', M.RENDER, '#6a6d70', 0.2);
+    dwarf(b, [[174.4, -42.2], [179, -42.45]], 0.5, '#cdb083', M.STONE, undefined, 0.36); dwarf(b, [[174.46, -42.244], [178.94, -42.487]], 1.3, '#5a5d61', M.RENDER, '#6a6d70', 0.17, 5);
     box(b, [174.6, -42.9], [178.9, -43.1], 0.8, 0.8, DEEP, 1.15); yield;
     const m = b.chunks.at(182, -44);
     for (const [x, z, r] of [[181.2, -43.6, 0.9], [183, -43.9, 1], [184.6, -43.7, 0.8]]) { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + 0.5, z], 0.14, 0.12, '#8a7560', 6); rosette(m, x, y + 0.5, z, r, ['#6f8f55', '#86a35c', '#5d7c4c'], 13, 1.6); }

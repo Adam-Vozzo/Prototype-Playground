@@ -1,3 +1,4 @@
+import { roadAt } from './land';
 import { Frame, Mesher, mixHex, rng, type V3 } from './mesher';
 import { M } from './shaders';
 import type { Signs } from './signs';
@@ -193,7 +194,7 @@ export function wing(m: Mesher, f: Frame, lo: number, eave: number, g: NonNullab
 
 export function verandah(m: Mesher, f: Frame, w: number, h: House, lo: number, eave: number) {
   const v = h.ver!, d = v.d, trim = h.trim ?? '#f4efe2', iron = v.iron ?? (v.lace ? mixHex(trim, '#ffffff', 0.2) : trim), kind = M.IRON;
-  m.box(f, 0.02, lo, 0, w - 0.02, -0.02, d, v.base ?? '#c9a98c', v.base ? M.STONE : M.TILE, 'bd');
+  m.box(f, 0.02, lo, 0, w - 0.02, -0.005, d, v.base ?? '#c9a98c', v.base ? M.STONE : M.TILE, 'bd');
   const cols = w > 7.4 ? [0.14, w * 0.33, w * 0.67, w - 0.14] : w > 5.6 ? [0.14, w / 2, w - 0.14] : [0.14, w - 0.14];
   const z = d - 0.12, blade = !!v.bal && w < 7.4;
   const post = (y0: number, y1: number) => {
@@ -213,7 +214,7 @@ export function verandah(m: Mesher, f: Frame, w: number, h: House, lo: number, e
   if (v.bal) {
     const s = STOREY;
     post(0, s - 0.18);
-    m.box(f, 0, s - 0.18, 0, w, s, d, mixHex(trim, '#d8c9aa', 0.4), M.BOARD, 'b');
+    m.box(f, 0.012, s - 0.18, 0, w - 0.012, s, d, mixHex(trim, '#d8c9aa', 0.4), M.BOARD, 'b');
     m.box(f, 0.1, s + 0.92, z - 0.04, w - 0.1, s + 1, z + 0.04, iron, M.PLAIN);
     lace(m, f.at(0.12, s + 0.93, z), f.at(w - 0.12, s + 0.93, z), 0.9, iron);
     if (v.blind) m.box(f, 0.22, eave - 1.02, z, w - 0.22, eave - 0.6, z + 0.05, v.blind, M.PALING);
@@ -230,11 +231,12 @@ export function verandah(m: Mesher, f: Frame, w: number, h: House, lo: number, e
     else bullnose(m, f, -0.06, w + 0.06, 3.02, 0, d + 0.2, 0.5, v.c, kind);
   }
   // The walls between terraces step forward to hold up the balconies.
-  if (blade) for (const x of [-0.02, w - 0.2]) {
+  if (blade) for (const [x, l, r] of [[0, 0, 0.04], [w - 0.2, 0.04, 0]]) {
+    // They keep to their own side of the boundary, where next door's stand against them.
     const top = eave - 0.1;
-    m.box(f, x, lo, 0, x + 0.22, top - 0.3, d - 0.02, v.wing ?? h.wc, v.wing ? M.RENDER : WALLS[h.wall], 'bd');
-    m.box(f, x - 0.03, STOREY - 0.05, d - 0.05, x + 0.25, STOREY + 0.12, d + 0.05, trim, M.PLAIN, 'b');
-    m.box(f, x - 0.02, top - 0.34, d - 0.5, x + 0.24, top - 0.2, d + 0.06, trim, M.PLAIN);
+    m.box(f, x, lo, 0, x + 0.2, top - 0.3, d - 0.02, v.wing ?? h.wc, v.wing ? M.RENDER : WALLS[h.wall], 'bd');
+    m.box(f, x - l, STOREY - 0.05, d - 0.05, x + 0.2 + r, STOREY + 0.12, d + 0.05, trim, M.PLAIN, 'b');
+    m.box(f, x - l, top - 0.34, d - 0.5, x + 0.2 + r, top - 0.2, d + 0.06, trim, M.PLAIN);
   }
 }
 
@@ -269,7 +271,11 @@ export function awning(m: Mesher, f: Frame, w: number, h: House, signs: Signs) {
   const n = Math.max(2, Math.round((x1 - x0) / 3.2));
   for (let i = 0; i <= n; i++) {
     const x = x0 + 0.25 + ((x1 - x0 - 0.5) * i) / n;
-    if (d >= 2.4) m.rod(f.at(x, -0.2, d - 0.3), f.at(x, y, d - 0.3), 0.07, 0.06, lip, 7);
+    if (d >= 2.4) {
+      // Posts stand on the footpath, never in the side street the awning turns into.
+      const p = f.at(x, 0, d - 0.3);
+      if (!roadAt(p[0], p[2])) m.rod(f.at(x, -0.6, d - 0.3), f.at(x, y, d - 0.3), 0.07, 0.06, lip, 7);
+    }
     else if (x > 0 && x < w) m.rod(f.at(x, y + 0.3, d - 0.1), f.at(x, y + 1.5, 0.02), 0.02, 0.02, '#8d8a86', 4);
   }
   if (h.sign) signs.add(f, w / 2, y - 0.02, d + 0.05, Math.min(w * 0.8, 4.4), fascia - 0.06, h.sign, h.shop ?? h.door ?? '#4a4a4e', '#f7f1df');
@@ -393,7 +399,7 @@ export function balcony(m: Mesher, f: Frame, run: P2[], o: Balcony): { g: Frame;
   const edges = nor.map((_, i) => {
     const A = run[i], B = run[i + 1], P = O[i], Q = O[i + 1], a = at(P, 0), b = at(Q, 0), len = Math.hypot(a[0] - b[0], a[2] - b[2]), g = Frame.wall(a[0], a[2], b[0], b[2], f.oy);
     m.poly([at(P, y), at(Q, y), at(B, y), at(A, y)], '#c9b8a0', M.BOARD);
-    m.poly([at(A, y - fh), at(B, y - fh), at(Q, y - fh), at(P, y - fh)], mixHex(edge, '#8a8378', 0.35), M.BOARD);
+    m.poly([at(A, y - fh + 0.016), at(B, y - fh + 0.016), at(Q, y - fh + 0.016), at(P, y - fh + 0.016)], mixHex(edge, '#8a8378', 0.35), M.BOARD);
     m.box(g, 0, y - fh, -0.06, len, y + 0.03, 0.03, edge, M.PLAIN, 'b');
     railing(m, g.at(0, y + 0.06, -0.06), g.at(len, y + 0.06, -0.06), high, o.railc ?? o.iron, rail, o.iron);
     const n = Math.max(1, Math.round(len / (o.every ?? 2.6)));

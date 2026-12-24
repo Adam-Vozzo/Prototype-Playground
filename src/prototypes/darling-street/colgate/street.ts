@@ -37,20 +37,17 @@ const patches: Part['patches'] = [
 
 /** Kerbside spaces, and the drives and verges people leave their cars on. */
 const cars: Part['cars'] = [
-  // Colgate Avenue, high side
-  [115.7, -129.1, -47, '#a9bccb', 'hatch'], [119.4, -133.1, -47, '#6d6470', 'wagon'], [123.3, -137.3, -47, '#eceae2', 'hatch'], [127.1, -141.3, -47, '#b7444d', 'hatch'], [133.5, -148.2, -47, '#4b5057', 'ute'], [140.1, -155.2, -47, '#6a586f', 'wagon'], [144.1, -159.2, -47, '#a5a9ac', 'hatch'],
-  // the bays under the garden
-  [151.4, -161.8, -47, '#f0eee6', 'ute'], [154.7, -165.4, -47, '#4a4c52', 'wagon'], [157.9, -168.9, -47, '#c5c9ca', 'hatch'],
-  [109.9, -112.4, 98, '#3f86bd', 'hatch'], [111.2, -118.3, 98, '#c2c6c8', 'ute'],
+  // Colgate Avenue, and the bays under the garden
+  [115.7, -129.1, -47, '#a9bccb', 'hatch'], [119.4, -133.1, -47, '#6d6470', 'wagon'], [140.1, -155.2, -47, '#6a586f', 'wagon'], [154.7, -165.4, -47, '#4a4c52', 'wagon'],
   // Walumil Street
-  [174.6, -175.6, 43, '#efede5', 'van'], [179.7, -170.8, 43, '#93484b', 'wagon'], [184.9, -165.9, 43, '#c5c9ca', 'hatch'], [202.9, -157.3, 8, '#3f4d66', 'wagon'], [213.6, -155.8, 8, '#eceae2', 'wagon'],
-  [189, -149, 82.5, '#eceae2', 'hatch'], [191.8, -148.6, 82.5, '#58b0b6', 'van'], [194.6, -148.3, 82.5, '#c5c9ca', 'hatch'], [197.4, -147.9, 82.5, '#efede5', 'van'], [209.8, -146.3, 82.5, '#7d8993', 'hatch'], [212.6, -146, 82.5, '#eceae2', 'hatch'],
+  [179.7, -170.8, 43, '#93484b', 'wagon'], [213.6, -155.8, 8, '#eceae2', 'wagon'],
+  [191.8, -148.6, 82.5, '#58b0b6', 'van'], [194.6, -148.3, 82.5, '#c5c9ca', 'hatch'], [209.8, -146.3, 82.5, '#7d8993', 'hatch'],
   // St Andrew Street
-  [172.9, -151, 47, '#efede5', 'van'], [168, -145.6, 47, '#8a939b', 'hatch'], [174.4, -142.2, 47, '#d9d3c4', 'wagon'], [159.4, -121.6, 88, '#5f7f9c', 'hatch'],
-  // Cooper Street and its verge
-  [217.4, -136, 82, '#f0eee6', 'ute'], [216, -126, 82, '#c9a47c', 'hatch'], [226, -138.4, 86, '#eceae2', 'hatch'], [225.6, -127, 3, '#4c6f96', 'hatch'], [219.8, -90.8, 8, '#eceae2', 'hatch'], [219.8, -95.4, 6, '#d9dbd9', 'wagon'], [211, -78.6, 98, '#50545a', 'wagon'],
+  [168, -145.6, 47, '#8a939b', 'hatch'], [159.4, -121.6, 88, '#5f7f9c', 'hatch'],
+  // Cooper Street
+  [217.4, -136, 82, '#f0eee6', 'ute'], [211, -78.6, 98, '#50545a', 'wagon'],
   // behind the boatyard's gate
-  ...[-192.5, -184.8, -180, -177.4, -172.9, -168.4].map((z, i): [number, number, number, string, 'hatch' | 'wagon' | 'van' | 'ute'] => [230.8, z, 3, ['#eceae2', '#8a939b', '#4a4c52', '#c5c9ca', '#7c4a4d', '#efede5'][i], (['hatch', 'wagon', 'ute', 'hatch', 'wagon', 'van'] as const)[i]]),
+  [230.8, -190.6, 3, '#eceae2', 'hatch'], [230.8, -177.4, 3, '#c5c9ca', 'hatch'], [230.8, -174.6, 3, '#7c4a4d', 'wagon'],
 ];
 
 const poles: Part['poles'] = [
@@ -59,12 +56,12 @@ const poles: Part['poles'] = [
 
 /** Kerb lines and give-way marks, chevrons where the avenue goes one-way. */
 function lines(b: Brush) {
-  const paint = '#f3f0e6', dash = (ax: number, az: number, bx: number, bz: number, n: number, w = 0.3) => { const m = b.chunks.at((ax + bx) / 2, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.1) / n, u = (i + 0.68) / n; strip(m, ax + (bx - ax) * t, az + (bz - az) * t, ax + (bx - ax) * u, az + (bz - az) * u, w, paint, M.MARK, 0.034); } };
+  const paint = '#f3f0e6', dash = (ax: number, az: number, bx: number, bz: number, n: number, w = 0.3) => { const m = b.chunks.at((ax + bx) / 2, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.1) / n, u = (i + 0.68) / n; strip(m, ax + (bx - ax) * t, az + (bz - az) * t, ax + (bx - ax) * u, az + (bz - az) * u, w, paint, M.MARK, 0.045); } };
   dash(104.6, -122.4, 109.6, -126.6, 6); dash(105.8, -104, 109.6, -103.6, 5); dash(161.8, -138.8, 165.8, -129.4, 6); dash(217.8, -146.4, 225, -149.6, 7);
   dash(104.8, -101, 104.8, -92, 3, 0.1);
   // Parking bays along Walumil Street, and tees along the avenue
-  for (let i = 0; i < 9; i++) { const x = 187.6 + i * 2.8; strip(b.chunks.at(x, -149), x, -146.9 + i * 0.36, x - 0.6, -151.6 + i * 0.36, 0.1, paint, M.MARK, 0.034); }
-  strip(b.chunks.at(155, -166), 149.6, -161, 158.4, -170.6, 0.1, paint, M.MARK, 0.034);
+  for (let i = 0; i < 9; i++) { const x = 187.6 + i * 2.8; strip(b.chunks.at(x, -149), x, -146.9 + i * 0.36, x - 0.6, -151.6 + i * 0.36, 0.1, paint, M.MARK, 0.045); }
+  strip(b.chunks.at(155, -166), 149.6, -161, 158.4, -170.6, 0.1, paint, M.MARK, 0.045);
 }
 
 function* build(b: Brush) {
@@ -93,7 +90,7 @@ export const STREET: Part = {
   names: [['Colgate Avenue', 127, -141.6, -0.82], ['Caroline Street', 90, -140.6, -0.82], ['St Andrew Street', 161, -118, 1.5], ['Walumil Street', 203, -152.6, -0.1], ['Cooper Street', 215.6, -110, 1.45]],
   trees: [
     [218.8, -107.4, 4, 'jac'], [215.9, -86.4, 3.8, 'fig'], [214, -74.6, 4.6, 'leafy'], [227.3, -72.4, 4.4, 'leafy'], [223.4, -119.4, 4, 'gum'], [217.8, -144.6, 3.2, 'gum'], [226, -145, 2.4, 'leafy'], [211.6, -117, 4.2, 'gum'], [210.2, -112.6, 3.2, 'palm'], [207.6, -112.8, 2.6, 'palm'], [230.7, -120.8, 2.2, 'palm'], [231.4, -133, 2.6, 'palm'],
-    [252, -146.4, 4, 'leafy'], [259, -178, 4.6, 'fig'], [184.4, -152.2, 1.8, 'leafy'], [168.8, -134.2, 2.6, 'leafy'], [183.6, -117, 3.8, 'leafy'], [147, -103, 3.8, 'leafy'], [195, -115, 1.4, 'shrub'], [173, -101, 3.4, 'leafy'], [178, -92, 3, 'gum'], [176, -78, 3.4, 'leafy'],
+    [252, -146.4, 4, 'leafy'], [184.4, -152.2, 1.8, 'leafy'], [168.8, -134.2, 2.6, 'leafy'], [183.6, -117, 3.8, 'leafy'], [147, -103, 3.8, 'leafy'], [195, -115, 1.4, 'shrub'], [173, -101, 3.4, 'leafy'], [178, -92, 3, 'gum'], [176, -78, 3.4, 'leafy'],
   ],
   open: [
     [[128, -181], [146, -164], [156, -164], [171, -182], [193, -159], [224, -157], [232, -196], [234, -212], [200, -245], [176, -256], [150, -232]],
@@ -101,6 +98,7 @@ export const STREET: Part = {
     [[213, -76], [224, -76], [227.6, -122], [232, -150], [216, -146]],
     [[205, -66], [212, -66], [216, -92], [218.6, -113], [222, -140], [217, -147], [212, -108], [207, -88]],
     [[218, -158], [221, -150], [231, -139], [241, -152], [242, -186], [232, -198], [225, -196]],
+    [[225, -196], [242, -186], [262, -180], [264, -216], [228, -216]],
   ],
   grounds: [{ at: 'Walumil Street', p: [[170, -173], [171.4, -181], [220, -157], [226, -150], [214, -142.6], [187, -147], [180, -160]] }],
   build,

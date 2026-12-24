@@ -21,7 +21,7 @@ function* exchange(b: Brush) {
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = s0 + cell * (i + 0.5), q = lo + high * (j + 0.5), ring = (r: number, z: number, turn = 0) => Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2 + turn; return f.at(x + Math.cos(a) * r, q + Math.sin(a) * r, z); });
     m.poly(ring(0.52, 0.27, 0.39), '#eeece4', M.RENDER); m.poly(ring(0.33, 0.29, 0.39), '#5c7488');
-    for (const [a, c] of [[0, 0.16], [Math.PI / 2, 0.16]]) m.poly([[-0.33, -c / 2], [0.33, -c / 2], [0.33, c / 2], [-0.33, c / 2]].map(([u, v]) => f.at(x + (a ? -v : u) * 0.98, q + (a ? u : v) * 0.98, 0.295)), j % 2 ? '#8ba0ae' : '#7d94a4');
+    for (const [a, c] of [[0, 0.16], [Math.PI / 2, 0.16]]) m.poly([[-0.33, -c / 2], [0.33, -c / 2], [0.33, c / 2], [-0.33, c / 2]].map(([u, v]) => f.at(x + (a ? -v : u) * 0.98, q + (a ? u : v) * 0.98, 0.31)), j % 2 ? '#8ba0ae' : '#7d94a4');
   }
   yield;
   for (const q of [2.2, 5.2, 8.0]) m.box(f, 0.4, q - 0.1, 0, 2.7, q + 1.5, 0.05, PALE, M.PLAIN, 'b'), panes(m, f, 0.5, q, 2.6, q + 1.4, 3, 1, '#e9e6dd', M.GLASS, 0.04);
@@ -82,7 +82,7 @@ function* factory({ chunks, signs, solids }: Brush) {
     if (i === 3) {
       m.box(f, x - 1.05, -0.3, 0, x + 1.05, 3.05, 0.12, '#dcc9a0', M.STONE, 'bd'); m.box(f, x - 0.75, 0, 0.1, x + 0.75, 2.45, 0.16, '#8a3440', M.PLAIN, 'bd'); glass(m, f, x - 0.72, 2.52, x + 0.72, 2.95, 0.14);
       for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) m.box(f, x - 0.7 + c * 0.36, 0.15 + r * 0.56, 0.15, x - 0.42 + c * 0.36, 0.6 + r * 0.56, 0.185, '#a04753', M.PLAIN, 'btd');
-      m.box(f, x - 1.25, 3.05, 0, x + 1.25, 3.2, 0.3, '#e6d6b0', M.PLAIN, 'b'); segment(m, f, x, 3.2, 2.5, 0.62, 0, 0.16, '#dcc9a0', '#e6d6b0', 0.14, 0.16, 8); m.box(f, x - 1.05, -0.8, 0, x + 1.05, 0.02, 0.4, '#cbb994', M.STONE, 'bd');
+      m.box(f, x - 1.25, 3.05, 0, x + 1.25, 3.2, 0.3, '#e6d6b0', M.PLAIN, 'b'); segment(m, f, x, 3.2, 2.5, 0.62, 0, 0.16, '#dcc9a0', '#e6d6b0', 0.14, 0.16, 8); m.box(f, x - 1.08, -0.8, 0, x + 1.08, 0.02, 0.4, '#cbb994', M.STONE, 'bd');
     } else if (i === 7) { m.box(f, x - 0.62, rise(f, x) - 0.2, 0, x + 0.62, 2.75, 0.08, '#e6d59c', M.PLAIN, 'bd'); m.box(f, x - 0.48, rise(f, x), 0.06, x + 0.48, 2.1, 0.12, '#5c4a44', M.BOARD, 'bd'); glass(m, f, x - 0.46, 2.2, x + 0.46, 2.65, 0.1); }
     else works(m, f, x, 1.05, i ? 1.15 : 1.5, 2.1);
   }
@@ -152,8 +152,7 @@ export const SOUTH: Part = {
     [-847.4, -205.4, 5.6, 'leafy'], [-866.4, -211.4, 6, 'leafy'], [-868.6, -202.4, 5.4, 'leafy'], [-856.8, -207.6, 2.8, 'leafy'], [-844.8, -196.6, 4.6, 'leafy'], [-830.6, -189.6, 6, 'gum'], [-877.4, -207.6, 3.4, 'leafy'], [-883.6, -201.6, 2.8, 'jac'], [-818, -200.4, 4, 'leafy'],
   ],
   cars: [
-    [-833.2, -233.4, 78, '#c3c7c8', 'hatch'], [-832, -227.6, 78, '#f1efe8', 'wagon'], [-829.2, -217, 78, '#4a4e55', 'wagon'], [-838.4, -208.4, -8, '#a8483f', 'hatch'],
-    [-811.4, -209.6, 102, '#f1efe8', 'wagon'], [-790.4, -186.6, 108, '#5f84a6', 'wagon'], [-794.4, -184.4, 108, '#c3c7c8', 'wagon'],
+    [-829.2, -217, 78, '#4a4e55', 'wagon'],
   ],
   fences: [
     { p: [-800.6, -219.9, -809.9, -223.6, -811.6, -219.9, -816.4, -196.6], h: 1.2, c: '#f0eadb', k: 'render', cap: '#ded6c2' },

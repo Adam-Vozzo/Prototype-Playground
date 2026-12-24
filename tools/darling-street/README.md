@@ -23,7 +23,7 @@ No imagery ships with the prototype.
 ## Measured, and guessed
 
 **Measured:** each building's position, width, depth and roof; roof colour and type; awnings and
-verandahs that show from above; streets, crossing, trees and their spread, pools, cars; the slope;
+verandahs that show from above; streets, crossing, trees and their spread, pools; the slope;
 lot lines; the bearings and heights of the landmarks on the skyline.
 
 **Checked against street-level imagery:** wall colours, openings, balconies, parapets, gables, front
@@ -47,6 +47,8 @@ fences and street furniture along
 Sizes of openings and the pattern of the ironwork are still by eye. People, number plates, phone numbers and
 temporary banners in the footage were left out on purpose.
 
+**Thinned out:** about two in five of the cars in the aerial photograph are left in, where they stood.
+
 **Guessed:** wall colours, doors, window patterns, fences and iron lace everywhere else. That is nearly every
 side street, once you're past the houses on its corners, and all the backs. Storeys there were judged from shadows
 and roof steps, then compared with Overture's machine-estimated heights, which are rough.
@@ -55,14 +57,16 @@ Guesses on the filmed streets themselves, where the footage was blurred, blocked
 
 | Stretch | Guessed |
 | --- | --- |
-| `west/` | The fronts of 229 to 237, the church tower's street-side details and hall, the height of the figs in Gladstone Park, its benches and lamps. The tower is cut off flat, as in the latest aerial photograph; older pictures show a spire. |
+| `west/` | The fronts of 229 to 237, the church tower's street-side details and hall, the height of the figs in Gladstone Park, its benches, lamps and flowers. The tower is cut off flat, as in the latest aerial photograph; older pictures show a spire. |
 | `townhall/` | The middle of the Town Hall's front, 385 to 387, 392 to 400, 427 to 429, the names on 379 and 382, and the houses in North, King and Jacques Streets and Birchgrove Road |
-| `ewenton/` | Street numbers 138, 140 and 163, and those in Ewenton and Cooper Streets |
-| `church/` | Several fronts near St Mary's, and the shape of 109 |
+| `loyalty/` | The arcade's mouth, signs and shops, the Woolworths door beside the bank, the names on 256 and 266, and what is in 272. Westpac's lot, 274, and the arcade's, 269 to 271, come from their own listings and the aerial photograph. |
+| `ewenton/` | Street numbers 138, 140 and 163, and those in Ewenton and Cooper Streets; the bowling club's deck, shelters, floodlights and signs; the fronts of 2 and 4 Hart Street |
+| `church/` | Several fronts near St Mary's, the shape of 109, and the look of the street library on 108's fence |
 | `wharf/` | 43 to 47, mostly hidden by trees; window counts on 16, 18, 22, 24, 36 and 38; the ferry's name, the moored boats, and the park's sign and lamps |
-| `colgate/` | The east end of Walumil Street, and parts of Cooper Street. The jetty at 7A Cooper Street is left out. |
+| `colgate/` | The east end of Walumil Street, and parts of Cooper Street. The jetty at 7A Cooper Street is left out. The shipyard's walls and doors, and the ferry on its slip. |
+| `hart/` | Every house front, colour and garden; the height of the wharf's deck and what stands on it; the propellers' exact shapes and the park's sign. Plans, roofs, the wharf's outline, the paths, the trees and where the propellers lie are from the aerial photograph. |
 
-Building heights are good to about half a metre.
+What each shop sells is a guess wherever its sign doesn't say. Building heights are good to about half a metre.
 
 ## Stretches
 
@@ -77,6 +81,7 @@ street is cut into stretches, each a folder of its own:
 | `west/` | Booth Street | number 201, past Gladstone Park and the London Hotel |
 | `colgate/` | Colgate Avenue | the old Palmolive factory, and back by Cooper Street |
 | `ewenton/` | St John Street | past the bowling club and Ewenton Street |
+| `hart/` | the top of Hart Street | Propeller Park, the little beach, and under the wharf to the Colgate promenade |
 | `church/` | St Mary's | Union Street |
 | `wharf/` | Union Street | the Balmain East ferry wharf |
 
@@ -86,8 +91,17 @@ street is cut into stretches, each a folder of its own:
   can't say. `build` runs between frames, so it `yield`s after every few milliseconds of work.
 - `stretches.ts` fetches and builds a stretch as you come near, a little each frame, paints it in, and clears it away once
   it's far behind. The first part of town keeps plain shapes standing in for a neighbour until that neighbour comes.
-- `parade.ts` builds ordinary shops from a short description. Landmarks have files of their own.
+- `parade.ts` builds ordinary shops from a short description, and `fit.ts` gives each one its own window, doorway, tiles and
+  goods. Landmarks have files of their own.
 - `harbour.ts` draws the water, from the shoreline in `harbour.json`. The surface is 20.9 metres below number 200.
+
+## Keeping it solid and still
+
+- Two surfaces in the same plane flicker. Keep anything laid on a wall or the ground at least 12 mm proud of it, and end a
+  trim short of a corner it shares with another wall. `lay` in `land.ts` folds flat shapes over the ground exactly.
+- Walls drawn at body height are made solid by `walls.ts` if nothing solid was given for them. Give whole buildings a `solid` of
+  their own all the same, so that nobody can stand inside. A solid with `under` stands clear of the ground at that height: you walk beneath it, and the camera still stops at it.
+- Posts and signs keep off the road: check with `roadAt`, or place them with `kerb`.
 
 ## Correcting a house
 

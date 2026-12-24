@@ -21,7 +21,7 @@ function pier(m: Mesher, f: Frame, x: number, w: number, top = CORNICE - 1.15) {
 
 function* hall({ chunks, signs }: Brush, f: Frame) {
   const m = chunks.at(-846, -242), k = chunks.at(-842, -230), [, west, , east] = sides(f, 0, W, -D, 0);
-  m.box(f, 0, -3, -D, W, CORNICE, 0, GREY, M.RENDER, 'td'); m.box(f, -0.08, -3, -D, W + 0.08, 0.5, 0.1, BASE, M.RENDER, 'td'); m.box(f, -0.1, 0.5, -D, W + 0.1, 0.6, 0.14, WHITE, M.PLAIN);
+  m.box(f, 0, -3, -D, W, CORNICE, 0, GREY, M.RENDER, 'td'); m.box(f, -0.08, -3, -D - 0.08, W + 0.08, 0.5, 0.1, BASE, M.RENDER, 'td'); m.box(f, -0.1, 0.5, -D - 0.1, W + 0.1, 0.6, 0.14, WHITE, M.PLAIN);
   hip(k, shift(f, 0.7, 0, -1), W - 1.4, D - 2, CORNICE - 0.1, 0.24, { c: '#d9ceb0', kind: M.IRON, trim: '#e9e4d6', wall: GREY, wallKind: M.RENDER, over: 0, side: 0 });
   // Bands, entablature and parapet carry on round three sides.
   for (const [g, l, main] of [[f, W, true], [west[0], west[1], false], [east[0], east[1], false]] as [Frame, number, boolean][]) {
@@ -55,7 +55,7 @@ function* hall({ chunks, signs }: Brush, f: Frame) {
     for (const e of [x0 + 0.17, x1 - 0.17]) { m.box(c, e - 0.2, MID + 0.28, 0.5, e + 0.2, MID + 1.22, 0.88, WHITE, M.RENDER, 'd'); m.box(c, e - 0.26, MID + 1.22, 0.44, e + 0.26, MID + 1.33, 0.94, WHITE, M.PLAIN); }
     for (const [e, w, h] of [[0, 1.2, 2.55], [-1.55, 0.85, 2.2], [1.55, 0.85, 2.2]]) { arched(m, c, x + e, MID + 0.35, w, h, 0.02, WHITE, { bars: 2, edge: 0.16 }); archivolt(m, c, x + e, MID + 0.35 + h - w / 2, w + 0.32, 0.02, WHITE, 0.12, 0.09, 8); }
     for (const e of [x0 + 0.02, x1 - 0.57, x - 1.0, x + 0.75]) { const w = e === x0 + 0.02 || e === x1 - 0.57 ? 0.55 : 0.25; m.box(c, e, MID + 0.3, 0, e + w, CORNICE - 1.15, 0.12, WHITE, M.RENDER, 'bd'); }
-    m.box(c, x0 - 0.06, CORNICE - 1.15, 0, x1 + 0.06, CORNICE - 0.88, 0.18, WHITE, M.PLAIN, 'b'); m.box(c, x0, CORNICE - 0.88, -0.4, x1, CORNICE - 0.4, 0.08, '#dfe2e5', M.RENDER, 'bd'); signs.add(c, x, CORNICE - 0.87, 0.1, 4.4, 0.45, 'TOWN HALL', '#dfe2e5', '#4b525b');
+    m.box(c, x0 - 0.06, CORNICE - 1.15, 0, x1 + 0.06, CORNICE - 0.88, 0.18, WHITE, M.PLAIN, 'b'); m.box(c, x0 - 0.02, CORNICE - 0.88, -0.4, x1 + 0.02, CORNICE - 0.4, 0.08, '#dfe2e5', M.RENDER, 'bd'); signs.add(c, x, CORNICE - 0.87, 0.1, 4.4, 0.45, 'TOWN HALL', '#dfe2e5', '#4b525b');
     dentils(m, c, x0, x1, CORNICE - 0.42, 0.2, 0.4, WHITE, 0.45); m.box(c, x0 - 0.45, CORNICE - 0.22, -0.8, x1 + 0.45, CORNICE + 0.1, 0.56, WHITE, M.PLAIN);
     gablet(m, c, x, CORNICE + 0.1, x1 - x0 + 0.8, 1.75, -0.5, 0.1, '#ced3d8', WHITE, 0.42, 0.26);
     m.poly(arc(x, CORNICE + 0.72, 0.42, 0.42, 0, 340, 17).map(([a, b]) => c.at(a, b, 0.13)), WHITE); m.poly(arc(x, CORNICE + 0.72, 0.3, 0.3, 0, 340, 17).map(([a, b]) => c.at(a, b, 0.14)), GREY);
@@ -65,7 +65,7 @@ function* hall({ chunks, signs }: Brush, f: Frame) {
   for (const [a, e] of [[0, 5.1], [11.55, W]]) {
     const n = 2, l = (e - a) / n;
     for (let i = 0; i < n; i++) balustrade(m, f, a + l * i + 0.32, a + l * (i + 1) - 0.32, CORNICE + 0.1, 0.92, 0.12, WHITE);
-    for (let i = 0; i <= n; i++) { const x = Math.min(Math.max(a + l * i, 0.3), W - 0.3); m.box(f, x - 0.3, CORNICE + 0.1, -0.2, x + 0.3, PARAPET, 0.18, WHITE, M.RENDER, 'd'); m.box(f, x - 0.36, PARAPET, -0.26, x + 0.36, PARAPET + 0.12, 0.24, WHITE, M.PLAIN); if (i !== 1) urn(m, f, x, PARAPET + 0.12, 0, WHITE); }
+    for (let i = 0; i <= n; i++) { const x = Math.min(Math.max(a + l * i, 0.28), W - 0.28); m.box(f, x - 0.3, CORNICE + 0.1, -0.2, x + 0.3, PARAPET, 0.18, WHITE, M.RENDER, 'd'); m.box(f, x - 0.36, PARAPET, -0.26, x + 0.36, PARAPET + 0.12, 0.24, WHITE, M.PLAIN); if (i !== 1) urn(m, f, x, PARAPET + 0.12, 0, WHITE); }
   }
   yield;
   // Flanks: the lane on the east, the figs on the west.
@@ -82,7 +82,7 @@ function* hall({ chunks, signs }: Brush, f: Frame) {
 /** The lobby on the lane, as tall as the hall: a side door under a curved hood. */
 function lobby({ chunks }: Brush, f: Frame) {
   const m = chunks.at(-835, -240), x0 = -5.3, x1 = 0, z1 = -3.45, z0 = -9.2, top = 9.3;
-  m.box(f, x0, -3, z0, x1, top, z1, GREY, M.RENDER, 'td'); course(m, f, x0, x1, z0, z1, -2.5, 0.5, 0.06, BASE); m.box(f, x0, top - 0.4, z0, x1, top - 0.35, z1, '#8d8791', M.IRON, 'fbd');
+  m.box(f, x0, -3, z0, x1, top, z1, GREY, M.RENDER, 'td'); course(m, f, x0, x1, z0, z1, -2.5, 0.5, 0.06, BASE); m.box(f, x0 + 0.02, top - 0.4, z0 + 0.02, x1 - 0.02, top - 0.35, z1 - 0.02, '#8d8791', M.IRON, 'fbd');
   const [N, , B, E] = sides(f, x0, x1, z0, z1);
   for (const [g, l] of [N, B, E]) {
     for (const x of [0, l - 0.85]) { m.box(g, x, 0.5, 0, x + 0.85, top - 0.9, 0.12, WHITE, M.RENDER, 'bd'); joints(m, g, x, x + 0.85, 0.5, MID - 0.1, '#cfd0d0', 0.44, 0.132); joints(m, g, x, x + 0.85, MID + 0.3, top - 0.95, '#dcdcda', 0.6, 0.132); }

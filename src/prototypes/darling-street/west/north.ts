@@ -1,6 +1,8 @@
+import { chance, setOut } from '../fit';
 import { balcony, chimney, door, glass, hipOver, lean, plate } from '../kit';
 import { ground } from '../land';
 import { Frame, hex, type Mesher, type V3 } from '../mesher';
+import type { Fit, Goods } from '../parade';
 import { block, cafeTable, postSign } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
@@ -135,9 +137,14 @@ function planted({ chunks, leaves, rand }: Brush, x0: number, x1: number, z: num
   }
 }
 
+/** Things stood out along part of a front. */
+const out = (b: Brush, f: Frame, x0: number, x1: number, goods: Goods[], fit?: Fit) => { const p = f.at((x0 + x1) / 2, 0, 0.4); setOut(b.chunks.at(p[0], p[2]), f, x0, x1, { c: black, goods, fit }, { doors: [], clear: [] }, b, chance(f, x0)); };
+
 /** 201: charcoal shops stepping down to the corner, a folded screen of pierced bronze, and the white building above it. */
 function no201(b: Brush) {
   const { chunks, signs } = b, wall = '#6d6f7c', m = chunks.at(-104, -31), Z = -31;
+  // These fronts stand forward of the plain blocks behind them.
+  for (const [x0, x1, z, top] of [[-161.4, -153.4, -31.1, 19], [-153.4, -141.3, -31.1, 17.3], [-141.3, -135, -31.1, 17], [-135, -124.2, -31.1, 15.4], [-124.2, -114, -30.92, 15], [-114, -110.1, -31.7, 14.5], [-110.1, -93.8, Z, 14.9]]) b.solids.push({ p: [[x0, z], [x1, z], [x1, z - 0.6], [x0, z - 0.6]], top });
   // Upper half, W to E: x is measured from the building's west end.
   const f = front(-110.1, -93.8, Z), w = 16.3, step = 6.5;
   m.box(f, 0, 5.4, -0.28, step, 15.55, 0, wall, M.RENDER, 'bd');
@@ -145,7 +152,7 @@ function no201(b: Brush) {
   for (const [a, e, y] of [[0, step, 15.55], [step, w, 14.95]]) m.box(f, a - 0.05, y - 0.02, -0.42, e + 0.05, y + 0.12, 0.09, '#575963', M.PLAIN, '');
   for (const [x, y] of [[0.02, 15.6], [step - 0.42, 15.6], [step + 4.2, 15], [w - 0.45, 15]]) m.box(f, x, y, -0.4, x + 0.4, y + 0.36, 0.06, wall, M.RENDER, 'd');
   // The sandstone it stands on shows deeper as the footpath falls away.
-  m.box(f, 10.6, 5.3, 0, w + 0.05, 6.72, 0.08, '#d6c0a8', M.STONE, 'bd');
+  m.box(f, 10.6, 5.3, 0, w + 0.05, 6.72, 0.115, '#d6c0a8', M.STONE, 'bd');
   panes(m, f, 2.25, 8.75, 4.4, 10.1, 3, 2); panes(m, f, 2.25, 8.2, 4.4, 8.68, 3, 1);
   m.poly([f.at(2.27, 8.22, 0.09), f.at(4.38, 8.22, 0.09), f.at(4.38, 8.66, 0.09), f.at(2.27, 8.66, 0.09)], '#c7d3d4', M.PLAIN);
   panes(m, f, 7.05, 7.9, 9.6, 9.65, 4, 2); panes(m, f, 10.65, 6.62, 11.6, 9.55, 1, 3, black, M.SHOP); panes(m, f, 12.8, 7.05, 15.4, 9.65, 3, 3, black, M.SHOP);
@@ -204,7 +211,7 @@ function no201(b: Brush) {
   panes(n, p, 6.05, 8.5, 6.95, 10.9, 1, 1, black, M.SHOP);
   // The way in, set back in shade.
   n.box(p, 7.35, 7.7, 0, 8.85, 10.55, 0.015, '#c9c7c4', M.RENDER, 'b');
-  n.box(p, 7.35, 7.7, 0.01, 7.6, 10.55, 0.02, '#b3b1ae', M.PLAIN, 'b');
+  n.box(p, 7.35, 7.7, 0.01, 7.6, 10.55, 0.035, '#b3b1ae', M.PLAIN, 'b');
   n.box(p, 8.05, 9.1, 0.01, 8.2, 9.55, 0.03, black, M.PLAIN, 'b');
   signs.add(p, 9.25, 9.35, 0.012, 0.62, 0.42, '201', pale, '#9a9a98');
   for (const [a, e] of [[0.9, 1.5], [2.7, 3.4]]) panes(n, p, a, 12.1, e, 13.75, 1, 1);
@@ -212,7 +219,7 @@ function no201(b: Brush) {
   // The loggia, and the slot beside it.
   for (const [a, e] of [[7.8, 9.35], [9.62, 9.95]]) {
     n.box(p, a, 12.25, 0, e, 13.95, 0.012, '#8d8b8c', M.RENDER, 'b');
-    n.box(p, a, 13.6, 0.01, e, 13.95, 0.016, '#6c6a6d', M.RENDER, 'b');
+    n.box(p, a, 13.6, 0.01, e, 13.95, 0.032, '#6c6a6d', M.RENDER, 'b');
     n.box(p, a - 0.04, 12.13, 0, e + 0.04, 12.25, 0.12, pale, M.PLAIN, 'b');
   }
   panes(n, p, 7.95, 12.32, 8.4, 13.65, 1, 1, black, M.GLASS, 0.01);
@@ -280,6 +287,7 @@ function fieldBlend(b: Brush) {
   b.signs.add(f, 3.1, 12.82, 1.545, 3.6, 0.3, 'FIELD BLEND wine & cheese store', brown, '#f3ead6');
   // A table for two, and the board on the footpath.
   cafeTable(b.chunks.at(-138, -30), -137.4, -30.1, { top: '#5b5550', chairs: [0.1, 3.1], tone: '#33343a' });
+  out(b, front(-141.3, -135), 0.2, 2.2, ['barrel']);
   const x = -135.3, z = -30, y = ground(x, z), a = b.chunks.at(x, z);
   for (const s of [1, -1]) a.poly((s > 0 ? [[-0.3, 0, 0.26], [0.3, 0, 0.26], [0.3, 0.95, 0.02], [-0.3, 0.95, 0.02]] : [[0.3, 0, -0.26], [-0.3, 0, -0.26], [-0.3, 0.95, -0.02], [0.3, 0.95, -0.02]]).map(([u, v, t]): V3 => [x + u, y + v, z + t]), '#e9e6dd', M.PLAIN);
   b.discs.push([-137.4, -30.1, 0.6], [x, z, 0.3]);
@@ -311,11 +319,12 @@ function pair(b: Brush) {
   for (const x of [2.62, 2.94]) m.box(f, x, 11.3, 0.12, x + 0.24, 12.3, 0.14, '#336660', M.PLAIN, 'b');
   m.box(f, 2.3, 10.4, 0, 3.5, 11.08, 0.45, '#cbb794', M.STONE, 'bd');
   signs.add(f, 0.72, 13, 0.18, 0.55, 0.26, '209', dark, white);
+  out(b, f, 3.6, 5.5, ['pots']); out(b, front(-153.3, -147.15), 0.2, 2.1, ['rack'], 'clothes');
 
   const g = front(-153.3, -147.15), W = 6.15, h = b.chunks.at(-150, -31), lift = '#dedbd6', ink = '#2c2b33';
   h.box(g, 0, 11, -0.3, W, 18.3, 0, '#cbc8c4', M.RENDER, 'bd');
   h.box(g, -0.03, 17.46, 0, W + 0.03, 17.56, 0.08, lift, M.PLAIN, 'b');
-  h.box(g, -0.05, 18.05, -0.4, W + 0.08, 18.3, 0.16, lift, M.PLAIN); h.box(g, -0.08, 18.3, -0.44, W + 0.12, 18.52, 0.25, lift, M.PLAIN);
+  h.box(g, -0.05, 18.05, -0.4, W + 0.08, 18.32, 0.16, lift, M.PLAIN); h.box(g, -0.08, 18.3, -0.44, W + 0.12, 18.52, 0.25, lift, M.PLAIN);
   hipOver(h, flat, [[-152.8, -31.9], [-147.7, -31.9], [-141, -42.4], [-144.4, -44.4]], 17.6, 0.5, 0, '#f0eee8', M.IRON, '#e9e6df');
   for (const x of [1.15, 3.75]) { panes(h, g, x, 15.75, x + 1.1, 17.25, 4, 4, ink); h.box(g, x - 0.3, 15.42, 0, x + 1.4, 15.54, 0.17, lift, M.PLAIN, 'b'); }
   board(h, g, W, 15.2, 2, 0.35, 0.62, ink, '#a3b4c0');
@@ -330,6 +339,7 @@ function pair(b: Brush) {
 
 /** 213–215: the sandstone corner, with a blind niche between its windows. */
 function corner(b: Brush) {
+  out(b, front(-161.4, -153.4), 4.9, 6.8, ['bench']);
   const { signs } = b, m = b.chunks.at(-157, -31), f = front(-161.4, -153.4), w = 8, stone = '#dcc8ac';
   m.box(f, 0, 11.6, -0.3, w, 19, 0, stone, M.STONE, 'bd');
   m.box(f, -0.08, 18.8, -0.4, w + 0.04, 19.12, 0.15, '#e6d6bd', M.RENDER);
@@ -342,8 +352,8 @@ function corner(b: Brush) {
   panes(m, f, 1.2, 13, 2.95, 15.1, 2, 1, black, M.SHOP, 0.06); panes(m, f, 4.85, 13, 6.7, 15.1, 3, 1, black, M.SHOP, 0.06);
   door(m, f, 3.9, 12.45, 0.06, '#3a3b40', black, 1.05);
   const ring = (r: number, z: number, c: string) => m.poly(Array.from({ length: 18 }, (_, i): V3 => f.at(2.08 + Math.cos(i * 0.349) * r, 14 + Math.sin(i * 0.349) * r, z)), c, M.PLAIN);
-  ring(0.6, 0.165, '#f1efe8'); ring(0.42, 0.17, '#33353a'); ring(0.36, 0.175, '#e6e8e6');
-  signs.add(f, 2.08, 13.86, 0.18, 0.5, 0.28, 'VETS', '#e6e8e6', '#33353a', true);
+  ring(0.6, 0.165, '#f1efe8'); ring(0.42, 0.18, '#33353a'); ring(0.36, 0.195, '#e6e8e6');
+  signs.add(f, 2.08, 13.86, 0.21, 0.5, 0.28, 'VETS', '#e6e8e6', '#33353a', true);
   signs.add(f, 6, 15.6, 1.92, 2.6, 0.3, 'Darling Street Vets', '#2e2e33', white);
   stays(m, f, [1, 4.2, 7.4], 15.95, 1.7, 1.9);
   // The laundry next door has its name in grey on the white edge of its awning.

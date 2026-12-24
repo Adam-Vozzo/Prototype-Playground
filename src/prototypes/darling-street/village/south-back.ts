@@ -17,8 +17,7 @@ const houses: House[] = [
   // ── Terraces on Darling Street ───────────────────────────────────────────
   { f: square(-620, -177.8, 4.9), d: 9, s: 2, roof: 'gable', rc: TILE, rk: 'tile', wall: 'render', wc: '#efe3b4', trim: '#f6f0dc', door: '#8c3f44', at: '334 Darling Street', ver: { d: 1.5, c: '#d8b7ae', bal: true, lace: true, iron: '#f3eee0', base: '#e2b3ab' }, dn: 'aad', up: 'ff', chim: [[0, 0.4]] },
   { f: square(-624.8, -179.2, 4.9), d: 9.6, s: 2, roof: 'gable', rc: TILE, rk: 'tile', wall: 'brick', wc: '#7d6457', trim: '#4a413d', door: '#3b3634', at: '336 Darling Street', ver: { d: 1.4, c: '#8d6a5a', bal: true, lace: true, iron: '#3a3634', base: '#7d6457' }, dn: 'dW', up: 'ff', chim: [[1, 0.4]] },
-  { f: square(-651.1, -178.9, 9.8), d: 9.4, s: 2, roof: 'gable', rc: TILE, rk: 'tile', wall: 'render', wc: '#c3cbbd', trim: '#f4f1e6', door: '#4f5b52', at: '342 Darling Street', ver: { d: 1.8, c: '#b0603f', bal: true, lace: true, iron: '#f4f1e6', base: '#c3cbbd' }, dn: 'wdww', up: 'fwwf', chim: [[0.04, 0.4]] },
-  { f: square(-660.8, -181, 9), d: 9.4, s: 2, roof: 'gable', rc: TILE, rk: 'tile', wall: 'render', wc: '#cdd4c4', trim: '#f4f1e6', door: '#4f5b52', at: '344 Darling Street', ver: { d: 1.8, c: '#b0603f', bal: true, lace: true, iron: '#f4f1e6', base: '#cdd4c4' }, dn: 'wwdw', up: 'fwwf', chim: [[0.96, 0.4]] },
+  { f: square(-660.8, -181, 9), floor: 18.9, d: 9.4, s: 2, roof: 'gable', rc: TILE, rk: 'tile', wall: 'render', wc: '#cdd4c4', trim: '#f4f1e6', door: '#4f5b52', at: '344 Darling Street', ver: { d: 1.8, c: '#b0603f', bal: true, lace: true, iron: '#f4f1e6', base: '#cdd4c4' }, dn: 'wwdw', up: 'fwwf', chim: [[0.96, 0.4]] },
   { f: square(-688.7, -192.5, 4.4), d: 6, s: 1, eave: 3.5, roof: 'gable', rc: '#7a6a64', rk: 'tile', wall: 'render', wc: '#e6ded0', trim: '#f4f1e6', door: '#3d4a44', at: '354 Darling Street', shop: '#3d4a44', awn: { d: 2, c: '#e793b2', lip: '#d97a9e' } },
   { f: square(-693.1, -193, 4.8), d: 6.4, s: 2, eave: 5.6, roof: 'gable', rc: '#7a6a64', rk: 'tile', wall: 'render', wc: '#dfe3d8', trim: '#f4f1e6', door: '#54705c', at: '356 Darling Street', ver: { d: 1.3, c: '#8f9a94', bal: true, iron: '#f1efe6' }, dn: 'wd', up: 'ff' },
   { f: square(-697.9, -195, 5), d: 6.4, s: 2, roof: 'gable', rc: '#8f969a', rk: 'iron', wall: 'render', wc: '#f1e7cb', trim: '#f7f2e2', door: '#4a5550', at: '358 Darling Street', ver: { d: 1.6, c: '#c9b48c', bal: true, lace: true, iron: '#f4efe0', base: '#e9ddbc' }, dn: 'Wd', up: 'ff', chim: [[0, 0.5]] },
@@ -27,7 +26,7 @@ const houses: House[] = [
   rear(-590.9, -161.8, 7.6, 3.6, 4.2, 'skillion', GREY, '#e6e4de'), rear(-592.6, -157, 7, 7.8, 3, 'skillion', '#c9cdca', '#dcd5c6'),
   rear(-604.2, -156.4, 16.6, 6.6, 3.6, 'gable', WHITE, '#d8d0be'),
   rear(-622.2, -168.6, 4.4, 6, 3.2, 'skillion', WHITE, '#efe3b4'), rear(-626.8, -169.4, 4.2, 5, 3.2, 'skillion', GREY, '#9a7d6c'), rear(-629.6, -159.8, 4, 6.4, 2.6, 'gable', GREY, '#cfc6b4'),
-  rear(-653.4, -169.4, 5, 5, 3.4, 'skillion', GREY, '#c3cbbd'), rear(-656.6, -164, 7.6, 7.4, 3, 'hip', TILE, '#d8d3c4', { rk: 'tile' }), rear(-664, -171.6, 7, 9.6, 3.6, 'skillion', WHITE, '#cdd4c4'),
+  rear(-656.8, -163.2, 7.4, 6.6, 3, 'hip', TILE, '#d8d3c4', { rk: 'tile' }), rear(-664, -171.6, 7, 9.6, 3.6, 'skillion', WHITE, '#cdd4c4'),
   rear(-671.4, -176.8, 5, 6.6, 5.4, 'gable', GREY, '#cfccc1'), rear(-677.6, -173.4, 3.8, 5, 3.4, 'skillion', GREY, '#cfc8b8'),
   rear(-690.4, -186, 3.6, 6, 3, 'skillion', GREY, '#e0d9ca'), rear(-694.6, -186.4, 3.8, 8.6, 5.2, 'skillion', GREY, '#dfe3d8'), rear(-700, -188.4, 3.8, 12, 5, 'gable', GREY, '#e9ddbc'), rear(-705, -189.6, 3.4, 13, 3.4, 'skillion', WHITE, '#d0cdc2'),
   rear(-711, -188.2, 7.4, 9.6, 5.2, 'hip', '#b5c2b2', '#e4dec9'),
@@ -51,7 +50,7 @@ const blocks: Block[] = [
   flat(-548.2, -538.8, -118.2, -105.8, 4.4, '#b3ad7c', '#cfc6b4'),
   flat(-526.6, -520.3, -98, -72.6, 6.2, WHITE, '#d6a47c', 'brick', '9 Beattie Street'), flat(-519.8, -511.8, -98.6, -80.5, 6.6, '#c3c7c8', '#d8d4c8', 'render', '7 Beattie Street'),
   flat(-511, -506.2, -90, -81.4, 3.4, GREY, '#cfc8b8', 'render', '5 Beattie Street'), flat(-505.6, -500.4, -88, -77.4, 6, WHITE, '#e0d8c6', 'render', '3 Beattie Street'), flat(-505.8, -499.8, -97.6, -88.2, 3.6, '#b8584a', '#d8c9ae'),
-  flat(-548, -537.8, -107.4, -94.4, 4, '#eeece6', '#d8d0be'),
+  flat(-548, -537.8, -105.6, -94.4, 4, '#eeece6', '#d8d0be'),
   { p: [[-712.6, -174.4], [-723.4, -176.2], [-721.8, -165.8], [-711, -164.2]], h: 6.4, storeys: 2, wall: 'render', wc: '#d9d5ca', rc: '#eeece6', at: '1 Little Darling Street' },
 ];
 
@@ -59,7 +58,7 @@ const blocks: Block[] = [
 export const BACK: Part = {
   houses, blocks,
   trees: [
-    [-664.6, -190.4, 7.6, 'gum', -665.3, -188.4], [-695.3, -195.7, 2.7, 'magnolia'], [-652.3, -183.6, 2.4, 'magnolia'], [-656.2, -184.6, 1.7, 'jac'],
+    [-664.6, -190.4, 7.6, 'gum', -665.3, -188.4], [-695.3, -195.7, 2.7, 'magnolia'], [-667, -186.6, 1.5, 'jac'],
     [-626.8, -181, 1.3, 'leafy'], [-695.9, -168.8, 4.4, 'palm'], [-677.3, -166.2, 4, 'leafy'], [-691.2, -161.6, 2.5, 'lime'], [-687.9, -154.6, 2.8, 'leafy', -687.8, -153.4],
     [-604.3, -145.2, 8.6, 'gum', -603.6, -141.6], [-628.6, -146.4, 4, 'jac', -628.2, -144.6], [-639.3, -147.6, 3.8, 'leafy', -639, -146], [-650.4, -148.4, 4.6, 'leafy', -650, -147],
     [-562.5, -135.7, 4.5, 'leafy'], [-549.6, -123.9, 4.6, 'gum'], [-564.3, -125, 3, 'lime'], [-572.8, -105.7, 6, 'fig'], [-552.4, -73.5, 6.4, 'fig', -550.4, -74.4],
@@ -78,6 +77,7 @@ export const BACK: Part = {
   open: [
     [[-493, -104], [-524, -126], [-547, -141], [-580, -165.6], [-590, -170.6], [-650, -183.6], [-730, -201.6], [-731, -207], [-650, -190], [-588, -176.6], [-578, -171], [-545, -147], [-493, -110.4]],
     [[-543, -146], [-548, -146], [-549.5, -117], [-543.5, -117]], [[-712, -186], [-734, -186], [-737.4, -167.6], [-722, -165]], [[-620, -160], [-634, -160], [-636, -151], [-620, -149]],
+    [[-696.6, -186.9], [-693.2, -186.9], [-693.2, -183.5], [-696.6, -183.5]], [[-670.6, -189.0], [-667.2, -189.0], [-667.2, -185.6], [-670.6, -185.6]],
   ],
   *build(b) { yield* forecourts(b); },
 };
@@ -85,10 +85,12 @@ export const BACK: Part = {
 /** What the shops and houses put out in front of themselves. */
 function* forecourts(b: Brush) {
   const wall = (p: House['f']) => Frame.wall(p[0], p[1], p[2], p[3], ground((p[0] + p[2]) / 2, (p[1] + p[3]) / 2)), at = (f: Frame, x: number, z: number): P2 => { const p = f.at(x, 0, z); return [p[0], p[2]]; };
-  const f334 = wall(houses[0].f), f336 = wall(houses[1].f), f354 = wall(houses[4].f), f358 = wall(houses[6].f), f360 = wall(houses[7].f);
+  const no = (n: number) => wall(houses.find((h) => h.at === `${n} Darling Street`)!.f), f334 = no(334), f336 = no(336), f354 = no(354), f358 = no(358), f360 = no(360);
   b.signs.add(f334, 2.45, 2.85, 1.62, 3.6, 0.52, 'Chinese Herbal Centre', '#7d3a44', '#f6e6c4');
   { const m = b.chunks.at(-627, -180), z = 1.45; m.poly([f336.at(0.2, 2.35, z + 1.1), f336.at(4.7, 2.35, z + 1.1), f336.at(4.7, 2.95, z), f336.at(0.2, 2.95, z)], '#d8674a', 4); }
   yield;
+  // The walls between one verandah and the next.
+  for (const n of [336, 356, 358, 360]) { const f = no(n), p = at(f, 0, 0), q = at(f, 0, 1.6); b.segs.push([...p, ...q]); }
   // 354: baskets under the awning, chairs beneath them.
   for (const x of [0.6, 1.8, 3, 4]) { const p = at(f354, x, 1.7); spill(b, ...p, 2.05, [0.32, 0.34, 0.32], LEAF, 11, 0.26); }
   for (const [x, z] of [[0.7, 2.9], [3.7, 2.7]]) { const p = at(f354, x, z); pot(b, p[0], ground(...p), p[1], 0.3, LEAF, '#8d6f62'); b.discs.push([...p, 0.35]); }

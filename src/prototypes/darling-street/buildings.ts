@@ -9,7 +9,8 @@ import { TOWN, type Job, type P2, type Section } from './section';
 import type { Block, House, Special } from './town';
 
 /** Something you can't walk through, and how high it stands. */
-export interface Solid { p: [number, number][]; top: number }
+/** Something to walk round. One with an `under` stands clear of the ground there, and can be walked beneath. */
+export interface Solid { p: [number, number][]; top: number; under?: number }
 export interface Label { x: number; z: number; at: string }
 
 /** Splits the town into tiles so whatever is behind you isn't drawn. */
@@ -49,7 +50,8 @@ function numberOf(at?: string) {
   return at?.match(/^(\d+[A-Z]?)/)?.[1];
 }
 
-function house(m: Mesher, h: House, i: number, signs: Signs, P: P2[]): Solid {
+/** `next` are the outlines of its neighbours that are already up. */
+function house(m: Mesher, h: House, i: number, signs: Signs, P: P2[], next: P2[][]): Solid {
   const [ax, az, bx, bz] = h.f, w = Math.hypot(bx - ax, bz - az), d = h.d, r = rng(i * 7919 + 13);
   const probe = Frame.wall(ax, az, bx, bz, 0), g = (x: number, z: number) => { const p = probe.at(x, 0, z); return ground(p[0], p[2]); };
   const front = [0, 0.25, 0.5, 0.75, 1].map((t) => g(w * t, 0.4)), all = [...front, g(0, -d), g(w, -d), g(0, -d / 2), g(w, -d / 2)];
@@ -64,9 +66,11 @@ function house(m: Mesher, h: House, i: number, signs: Signs, P: P2[]): Solid {
   const whole = h.special && WHOLE[h.special];
   if (whole) return out(f.at(0, whole(site), 0));
 
-  m.box(f, 0, lo, -d, w, eave, 0, h.wc, wk, 'td');
+  // Where next door was traced a hand's width over this one, its wall is the one you see.
+  const over = (x: number, way: 1 | -1) => { for (let t = 0.25; t > 0; t -= 0.025) { const p = f.at(x + way * (t - 0.012), 0, -0.15); if (next.some((q) => inside(q, p[0], p[2]))) return t; } return 0; };
+  m.box(f, over(0, 1), lo, -d, w - over(w, -1), eave, 0, h.wc, wk, 'td');
   const known = !!(h.special || h.dn);
-  if (!h.plain) m.box(f, -0.05, lo, -d - 0.04, w + 0.05, shop ? 0.02 : -0.02, 0.06, known ? mixHex(h.wc, '#8f7f6a', 0.22) : PLINTH, known && h.wall !== 'stone' ? M.RENDER : M.STONE, 'd');
+  if (!h.plain) m.box(f, -0.05, lo, -d - 0.04, w + 0.05, shop ? 0.02 : -0.02, known || i % 2 ? 0.06 : 0.074, known ? mixHex(h.wc, '#8f7f6a', 0.22) : PLINTH, known && h.wall !== 'stone' ? M.RENDER : M.STONE, 'd');
 
   // Roof
   const spec: RoofSpec = { c: h.rc, kind: ROOFS[h.rk], trim, wall: h.wc, wallKind: wk, over: h.par || h.folds ? 0.02 : h.plain ? 0.2 : 0.32, side: h.special && SHAPED.has(h.special) ? -0.02 : h.wall === 'board' || h.roof === 'gableF' ? 0.22 : 0.06 };
@@ -298,7 +302,7 @@ function loggias(m: Mesher, f: Frame, len: number, lev: (s: number) => number, b
   const deep = 1.15, white = '#ece9e0', n = Math.round(len / 4.3), bw = len / n, top = b.h, sh = lev(1);
   m.box(f, 0, sh, -deep - 0.02, len, top, -deep, b.wc, M.BRICK, 'btdlr');
   for (let s = 1; s <= (b.storeys ?? 2); s++) m.box(f, -0.06, lev(s) - 0.14, -deep, len + 0.06, lev(s) + 0.1, 0.04, white, M.RENDER, 'b');
-  for (let k = 0; k <= n; k++) m.box(f, Math.min(len - 0.14, Math.max(0, k * bw - 0.07)), sh, -deep, Math.min(len, Math.max(0.14, k * bw + 0.07)), top, 0, white, M.RENDER, 'bdt');
+  for (let k = 0; k <= n; k++) m.box(f, Math.min(len - 0.16, Math.max(0.02, k * bw - 0.07)), sh, -deep, Math.min(len - 0.02, Math.max(0.16, k * bw + 0.07)), top, 0, white, M.RENDER, 'bdt');
   for (let s = 1; s < (b.storeys ?? 2); s++) for (let k = 0; k < n; k++) {
     const y = lev(s) + 0.1, x0 = k * bw + 0.95, x1 = (k + 1) * bw - 0.7;
     m.box(f, x0 - 0.08, y, -deep, x1 + 0.08, y + 2.25, -deep + 0.06, white, M.PLAIN, 'b');
@@ -360,10 +364,12 @@ function block(m: Mesher, b: Block, signs: Signs): Solid {
 }
 
 /** Everything beyond the survey, as plain masses fading into the paper. `solids` is what's been built already. */
-export function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: Solid[]): Job {
+/** The plain shapes of houses further off, as solid as any other. */
+export function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, solids: Solid[]): Job<Solid[]> {
+  const far: Solid[] = [];
   const tones = ['#e4d8c4', '#d8c9c0', '#cfd3d0', '#dfc9b2'], roofs = ['#b98a72', '#a9aeb4', '#c4beb4', '#8c7f7c'];
   // The middle of everything tall that's been surveyed.
-  const done = sec === TOWN ? [] : solids.filter((s) => s.top > ground(...s.p[0]) + 2.2).map(({ p }) => ({ p, x: p.reduce((t, q) => t + q[0], 0) / p.length, z: p.reduce((t, q) => t + q[1], 0) / p.length }));
+  const done = sec === TOWN ? [] : solids.filter((s) => s.under === undefined && s.top > ground(...s.p[0]) + 2.2).map(({ p }) => ({ p, x: p.reduce((t, q) => t + q[0], 0) / p.length, z: p.reduce((t, q) => t + q[1], 0) / p.length }));
   for (const [i, b] of sec.survey.far.entries()) {
     yield;
     const p = [0, 1, 2, 3].map((k): [number, number] => [b[k * 2], b[k * 2 + 1]]);
@@ -379,7 +385,9 @@ export function* backdrop(at: (x: number, z: number) => Mesher, sec: Section, so
     const s: RoofSpec = { c: roofs[i % 4], kind: M.IRON, trim: '#efe8d8', wall: tones[i % 4], wallKind: M.RENDER, over: 0.3, side: 0.3 }, pit = Math.min(0.5, 2.6 / (Math.min(w, d) / 2));
     if (w >= d) hip(m, f, w, d, h, pit, s);
     else hip(m, turn(f, w), d, w, h, pit, s);
+    far.push({ p, top: y + h });
   }
+  return far;
 }
 
 /** Too far past the painted edge to show as more than a scrap of roof. */
@@ -392,13 +400,21 @@ export function* buildings(chunks: Chunks, signs: Signs, sec: Section): Job<{ so
     yield;
     const p = prints(sec)[i], cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2;
     if (offPaper(sec, cx, cz)) continue;
-    solids.push(house(chunks.at(cx, cz), h, from + i, signs, p));
+    const s = house(chunks.at(cx, cz), h, from + i, signs, p, prints(sec).slice(0, i).filter(([[x, z]]) => Math.hypot(x - cx, z - cz) < 40));
+    solids.push(s);
+    const w = Math.hypot(h.f[2] - h.f[0], h.f[3] - h.f[1]), F = Frame.wall(...h.f, 0);
+    const slab = (x0: number, x1: number, d: number, top: number, under?: number) => solids.push({ p: ([[x0, d], [x1, d], [x1, 0], [x0, 0]] as P2[]).map(([x, z]): P2 => { const q = F.at(x, 0, z); return [q[0], q[2]]; }), top, under });
+    // What steps forward of the front is as solid as the rest: wings, and the walls that hold up a terrace's balcony.
+    for (const g of h.gab ?? []) slab(g.at, g.at + g.w, g.out ?? 0.7, s.top - (g.low ?? 0));
+    if (h.ver?.bal && w < 7.4) for (const x of [0, w - 0.2]) slab(x, x + 0.2, h.ver.d, s.top);
+    // The camera stops at an awning, though you walk under it.
+    if (h.awn) { const y = h.floor ?? ground((h.f[0] + h.f[2]) / 2, (h.f[1] + h.f[3]) / 2); slab(0, w, h.awn.d, y + 3.5, y + 2.6); }
     if (h.at) labels.push({ x: (h.f[0] + h.f[2]) / 2, z: (h.f[1] + h.f[3]) / 2, at: h.at });
   }
   for (const b of sec.blocks) {
     yield;
     const s = block(chunks.at(b.p[0][0], b.p[0][1]), b, signs);
-    if (b.awning) continue;
+    if (b.awning) { solids.push({ ...s, under: s.top - b.h }); continue; }
     solids.push(s);
     if (b.at) for (const e of b.shopEdges ?? [0]) {
       const [ax, az] = b.p[e], [bx, bz] = b.p[(e + 1) % b.p.length];

@@ -14,7 +14,7 @@ export function rockFaced(b: Brush, F: Line) {
   shell(m, p, y, top, SAND, M.STONE); hip(m, f, w, 13, top, 0.36, { c: '#5d6066', kind: M.IRON, trim: DARK, wall: SAND, wallKind: M.STONE, over: 0.85, side: 0.3 });
   // Rough courses below, dressed piers above.
   m.box(f, 0, -2, 0, w, 3.2, 0.1, ROCK, M.STONE, 'bd');
-  for (const x of [0.32, 3.35, 5.7, w - 0.32]) { m.box(f, x - 0.32, -2, 0, x + 0.32, 3.2, 0.26, '#cdb488', M.STONE, 'bd'); m.box(f, x - 0.26, 3.6, 0, x + 0.26, top - 0.1, 0.18, PALE, M.STONE, 'bd'); }
+  for (const x of [0.345, 3.35, 5.7, w - 0.345]) { m.box(f, x - 0.32, -2, 0, x + 0.32, 3.2, 0.26, '#cdb488', M.STONE, 'bd'); m.box(f, x - 0.26, 3.6, 0, x + 0.26, top - 0.1, 0.18, PALE, M.STONE, 'bd'); }
   arched(m, f, 1.84, -0.4, 2.3, 3.2, 0.12, '#5b5450', { rise: 0.75, door: '#5b5450' }); voussoirs(m, f, 1.84, -0.4, 2.3, 3.6, 0.14, PALE, 0.3);
   m.poly([f.at(0.72, -0.3, 0.24), f.at(2.96, -0.3, 0.24), f.at(2.96, 2.3, 0.24), f.at(0.72, 2.3, 0.24)], DARK, M.BARS, [0, 0, 2.24, 0, 2.24, 1, 0, 1]);
   m.box(f, 3.85, 0, 0.1, 5.2, 2.6, 0.14, DARK, M.PLAIN, 'bd'); panes(m, f, 3.97, 0.9, 5.08, 2.45, 2, 1, DARK, M.GLASS, 0.12); panes(m, f, 6.15, 0.85, w - 0.8, 2.5, 2, 1, DARK, M.GLASS, 0.1);
@@ -59,7 +59,7 @@ export function* worn(b: Brush) {
   for (const [f, w] of all) {
     m.box(f, 0, -3, 0, w, 0.62, 0.05, '#c98a62', M.RENDER, 'bd');
     // Patches of older paint showing through.
-    for (const [t, h, u, v, k] of [[0.22, 1.3, 1.6, 1.2, '#ead0c4'], [0.64, 4.1, 1.8, 0.9, '#e8dcc0'], [0.85, 0.9, 0.9, 1.6, '#e2d3bd']] as [number, number, number, number, string][]) if (w > 4) m.poly([f.at(w * t - u / 2, h, 0.006), f.at(w * t + u * 0.4, h - 0.1, 0.006), f.at(w * t + u / 2, h + v * 0.8, 0.006), f.at(w * t - u * 0.3, h + v, 0.006)], k, M.RENDER);
+    for (const [t, h, u, v, k] of [[0.22, 1.3, 1.6, 1.2, '#ead0c4'], [0.64, 4.1, 1.8, 0.9, '#e8dcc0'], [0.85, 0.9, 0.9, 1.6, '#e2d3bd']] as [number, number, number, number, string][]) if (w > 4) m.poly([f.at(w * t - u / 2, h, 0.02), f.at(w * t + u * 0.4, h - 0.1, 0.02), f.at(w * t + u / 2, h + v * 0.8, 0.02), f.at(w * t - u * 0.3, h + v, 0.02)], k, M.RENDER);
     balustrade(m, f, 0.2, w - 0.2, top + 0.1, 0.85, 0.02, TERRA);
     for (const x of [0.1, w - 0.1]) { m.box(f, x - 0.22, top, -0.3, x + 0.22, top + 1.05, 0.1, '#d9ae92', M.RENDER, 'd'); }
   }
@@ -116,7 +116,7 @@ export function* greenRoof(b: Brush) {
   for (const x of [1.6, 3.4]) georgian(m, front, x - 0.2, 0.5, 0.9, 1.6, G, '#f6efdc', 2, 3);
   // The green balcony on the harbour corner.
   balcony(m, back, [[0.4, 0], [K, 0]], { d: 1.5, y: 3.55, iron: G, edge: G, rail: M.BARS, timber: true, post: G, foot: -4.2, every: 2.6, brace: G });
-  for (const x of [K * 0.3, K * 0.72]) { georgian(m, back, x, 0.8, 1, 1.9, G, '#f6efdc'); m.box(back, x - 0.62, 3.62, 0.04, x + 0.62, 6.1, 0.1, G, M.PLAIN, 'b'); }
+  for (const x of [K * 0.3, K * 0.72]) { georgian(m, back, x, 0.8, 1, 1.9, G, '#f6efdc'); panes(m, back, x - 0.55, 3.72, x + 0.55, 6.03, 2, 1, G, M.GLASS, 0.115); }
   chimney(m, front, 6.2, -5, top + 1, top + 4, mixHex(SAND, '#c98a62', 0.25), M.STONE); chimney(m, front, 10.6, -9, top + 1, top + 4, mixHex(SAND, '#c98a62', 0.25), M.STONE);
   m.rod(front.at(CUT + 0.12, 0, 0.14), front.at(CUT + 0.12, top, 0.14), 0.05, 0.05, G, 5);
   b.solids.push({ p, top: y + top });
@@ -128,7 +128,7 @@ export function boatshed(b: Brush) {
   shell(m, p, y, top, SAND, M.STONE, -4);
   gable(m, front, W, 8.6, top, 0.62, { c: '#93a1ad', kind: M.IRON, trim: '#f1ede2', wall: SAND, wallKind: M.STONE, over: 0.4, side: 0.15 });
   course(m, [[front, W], [west, long(B, C)], [east, long(D, A)]], -4, 0.2, 0.07, ROCK, M.STONE);
-  for (const x of [1.8, 4.6, 10.9]) georgian(m, front, x, 0.8, 1, 1.75, '#f1ede2', PALE); m.box(front, 7.2, -0.6, 0, 8.4, 2.6, 0.07, G, M.PLAIN, 'bd'); m.box(front, 7.35, 0.9, 0.07, 8.25, 2.3, 0.1, '#8fa3b0', M.GLASS, 'b');
+  for (const x of [1.8, 4.6, 10.9]) georgian(m, front, x, 0.8, 1, 1.75, '#f1ede2', PALE); m.box(front, 7.2, -0.6, 0, 8.4, 2.6, 0.095, G, M.PLAIN, 'bd'); m.box(front, 7.35, 0.9, 0.095, 8.25, 2.3, 0.12, '#8fa3b0', M.GLASS, 'b');
   for (const x of [2.4, 6.2]) { georgian(m, west, x, 0.9, 0.95, 1.7, '#f1ede2', PALE); georgian(m, east, x, 0.7, 1.05, 1.8, '#f1ede2', PALE); }
   chimney(m, front, 0.5, -4.3, top + 1.6, top + 4.6, SAND, M.STONE); chimney(m, front, W - 0.5, -4.3, top + 1.6, top + 4.6, SAND, M.STONE);
   lean(m, east, 0.2, long(D, A) - 0.2, 2.9, 1.8, 0.5, '#93a1ad', '#f1ede2'); for (const x of [0.4, 4, 8.4]) m.rod(east.at(x, -4, 1.7), east.at(x, 2.4, 1.7), 0.07, 0.07, '#f1ede2', 6);

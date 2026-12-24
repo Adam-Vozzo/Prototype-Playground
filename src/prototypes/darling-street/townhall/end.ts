@@ -14,14 +14,14 @@ const SHOPS: Shop[] = [
   // The sandy brick corner with a splayed door.
   { at: '374 Darling Street', p: [[-912.3, -257.05], [-921.2, -258.4], [-923.1, -242.5], [-912, -240.7], [-910.2, -254.4]], h: 6.9, wall: 'brick', wc: TAN, sc: [TAN, undefined], trim: COPING, rc: '#e6e4dd', up: { code: '.w.w', high: 1.7, y: 3.7, panes: 1 }, par: { h: 0.75, c: COPING }, fronts: [] },
   { at: '382 Darling Street', p: [[-932.1, -260], [-937.9, -260.9], [-939.6, -248], [-933.8, -247]], h: 7, wall: 'brick', wc: RED, trim: '#e3d3b0', rc: '#c98a72', rk: 'iron', up: { code: 'ff', y: 3.7, high: 2.2 }, tile: '#8a6f55', par: { h: 0.8, tops: 'pier' },
-    fronts: [{ from: 0.06, to: 0.4, c: '#8a5b34', kind: 'sash', code: 'W' }, { from: 0.42, to: 0.6, c: '#8a5b34', door: 0, top: 2.5 }, { from: 0.68, to: 0.96, c: '#5e6d4f' }] },
+    fronts: [{ from: 0.06, to: 0.4, c: '#8a5b34', kind: 'sash', code: 'W' }, { from: 0.42, to: 0.6, c: '#8a5b34', door: 0, top: 2.5 }, { from: 0.68, to: 0.96, c: '#5e6d4f', fit: 'bread', form: 'counter' }] },
   { at: '384 Darling Street', p: [[-937.9, -260.9], [-943.5, -261.7], [-945.4, -248.6], [-939.6, -248]], h: 7.1, wall: 'brick', wc: RED, trim: '#cdb793', rc: '#c98a72', rk: 'iron', tile: '#7f7257', par: { h: 0.7, tops: 'pier' },
-    fronts: [{ from: 0.05, to: 0.55, c: '#6b5b45', door: -1 }, { from: 0.6, to: 0.95, c: '#6b5b45', door: 0 }], awn: { d: 2.7, c: '#c6c4bc', edge: '#ebe8df', deep: 0.6, text: 'FRUIT & VEGETABLES', fg: '#5c6a5a' } },
+    fronts: [{ from: 0.05, to: 0.55, c: '#6b5b45', door: -1, fit: 'fruit', tiles: ['#dfe3cf', '#86a072'], goods: ['crates', 'buckets'] }, { from: 0.6, to: 0.95, c: '#6b5b45', door: 0, fit: 'fruit' }], awn: { d: 2.7, c: '#c6c4bc', edge: '#ebe8df', deep: 0.6, text: 'FRUIT & VEGETABLES', fg: '#5c6a5a' } },
   { at: '386 Darling Street', p: [[-943.5, -261.7], [-951.9, -262.9], [-954, -248], [-945.4, -246.8]], h: 7.1, wall: 'brick', wc: '#a9634c', trim: '#cdb793', rc: '#e2e0d9', tile: '#5f6a70', par: { h: 0.6, tops: 'pier' },
-    fronts: [{ from: 0.04, to: 0.46, c: '#42474b', door: 0.7 }, { from: 0.54, to: 0.96, c: '#42474b', door: 0.2 }], awn: { d: 2.7, c: '#b9c9d2', edge: '#9fc0d6', deep: 0.6, text: 'ALFONSO FOR HAIR', fg: '#3f5668' } },
+    fronts: [{ from: 0.04, to: 0.46, c: '#42474b', door: 0.7, fit: 'hair', form: 'recess', goods: ['pots'] }, { from: 0.54, to: 0.96, c: '#5b6f7c', door: 0.2, fit: 'hair', lead: '#8fb0c4' }], awn: { d: 2.7, c: '#b9c9d2', edge: '#9fc0d6', deep: 0.6, text: 'ALFONSO FOR HAIR', fg: '#3f5668' } },
   { at: '388–390A Darling Street', p: [[-951.9, -262.9], [-966.5, -265.1], [-968.4, -249.4], [-954, -247.6]], h: 6.8, wall: 'brick', wc: '#9a5f4c', trim: '#c9b08a', rc: '#8d9196', rk: 'iron', up: { code: '.w.w.w.w.', high: 1.5, y: 3.8 }, bands: [[6.2, 0.1]], tile: '#6f6358', par: { h: 0.8 },
-    fronts: [{ from: 0.03, to: 0.3, c: '#3f4448', kind: 'fold', top: 2.6 }, { from: 0.35, to: 0.62, c: '#6f5a45', door: 0.2 }, { from: 0.68, to: 0.97, c: '#3f4448', door: 0.6 }], awn: { d: 2.6, c: '#a8a49b', edge: '#5b5650', deep: 0.45 } },
-  { at: '392 Darling Street', p: [[-966.5, -265.1], [-976.3, -266.5], [-978, -252], [-968.4, -250.4]], h: 6.4, wc: '#e2d3b6', trim: '#f0e7d3', rc: '#8a6a5c', rk: 'tile', roof: 'hip', up: 'W.W', fronts: [{ from: 0.05, to: 0.46, c: '#4c5a55' }, { from: 0.54, to: 0.95, c: '#4c5a55' }], awn: { d: 2.4, c: '#8f9a96', edge: '#5d6f69', deep: 0.4, kind: 'lean' } },
+    fronts: [{ from: 0.03, to: 0.3, c: '#3f4448', kind: 'fold', top: 2.6, fit: 'cafe', goods: ['stools'] }, { from: 0.35, to: 0.62, c: '#6f5a45', door: 0.2, fit: 'homewares', form: 'bay', lead: '#b5604f' }, { from: 0.68, to: 0.97, c: '#3f4448', door: 0.6, fit: 'cards' }], awn: { d: 2.6, c: '#a8a49b', edge: '#5b5650', deep: 0.45 } },
+  { at: '392 Darling Street', p: [[-966.5, -265.1], [-976.3, -266.5], [-978, -252], [-968.4, -250.4]], h: 6.4, wc: '#e2d3b6', trim: '#f0e7d3', rc: '#8a6a5c', rk: 'tile', roof: 'hip', up: 'W.W', fronts: [{ from: 0.05, to: 0.46, c: '#4c5a55', stall: '#8a9a8c', fit: 'books', form: 'recess', goods: ['rack', 'mat'] }, { from: 0.54, to: 0.95, c: '#7a5148', fit: 'papered' }], awn: { d: 2.4, c: '#8f9a96', edge: '#5d6f69', deep: 0.4, kind: 'lean' } },
 ];
 const houses: House[] = [
   { f: [-976.8, -264.6, -985.4, -265.8], d: 12.6, s: 2, eave: 6, roof: 'hip', rc: '#b75b45', rk: 'tile', wall: 'brick', wc: '#b1705a', trim: '#efe6d4', door: '#4c4038', at: '394 Darling Street', dn: 'WdW', up: 'W.W', ver: { d: 1.8, c: '#a4574a', iron: '#ece4d4' }, chim: [[0.92, 0.4]] },
@@ -66,12 +66,12 @@ function* corner(b: Brush) {
 function* slab(b: Brush) {
   const A: P2 = [-921.2, -258.4], E: P2 = [-932.1, -260], w = long(A, E), y = 21.03, f = Frame.wall(...A, ...E, y), m = b.chunks.at(-926, -255), C = '#878b8d', W = '#efede6', at = (x: number, z: number): P2 => { const p = f.at(x, 0, z); return [p[0], p[2]]; };
   mass(b, { p: [A, E, at(w, -10.4), at(0, -10.4)], h: 9.3, y, wc: C, rc: '#b1a698', rk: 'iron', trim: '#6d7173', on: { 3: [{ code: 'w.w.', y: 6 }] } });
-  for (const [x0, x1, top] of [[0, 0.5, 10.1], [w * 0.5 - 0.25, w * 0.5 + 0.25, 10.1], [w - 0.5, w, 9.9]]) m.box(f, x0, 3.6, -0.3, x1, top, 0.35, '#7b7f82', M.RENDER, 'd');
-  m.box(f, 0.5, 9.4, -0.3, w * 0.5, 9.9, 0.05, C, M.RENDER);
+  for (const [x0, x1, top] of [[-0.03, 0.5, 10.1], [w * 0.5 - 0.25, w * 0.5 + 0.25, 10.1], [w - 0.5, w + 0.03, 9.9]]) m.box(f, x0, 3.6, -0.3, x1, top, 0.35, '#7b7f82', M.RENDER, 'd');
+  m.box(f, 0.5, 9.4, -0.28, w * 0.5, 9.9, 0.08, C, M.RENDER);
   for (const [x0, x1] of [[0.9, w * 0.5 - 0.7], [w * 0.5 + 0.7, w - 0.9]]) for (const h of [4.2, 7.1]) { panes(m, f, x0, h, x1, h + 1.6, 4, 1, W, M.GLASS, 0.03); m.box(f, x0 - 0.15, h - 0.2, 0, x1 + 0.15, h - 0.08, 0.16, W, M.PLAIN, 'b'); }
   yield;
   m.box(f, 0, -0.5, 0, w, 3.2, 0.03, '#6b6f71', M.RENDER, 'bd');
-  front(m, f, 0.4, 3.6, { c: '#7d8183', door: 0.8 }); front(m, f, 4, 4.9, { c: '#5b5f62', door: 0 }); front(m, f, 5.3, 10.6, { c: '#7d8183', door: 0.5 });
+  front(m, f, 0.4, 3.6, { c: '#7d8183', door: 0.8, fit: 'office' }); front(m, f, 4, 4.9, { c: '#5b5f62', door: 0 }); front(m, f, 5.3, 10.6, { c: '#7d8183', door: 0.5, fit: 'chemist', form: 'split', goods: ['pots'] }, 0, b);
   const lip = skirt(b, [A, E], [y + 3.08, y + 2.95], 2.7, 0.6, '#a9adad', '#c9ccca'); b.signs.add(lip[0].f, lip[0].w * 0.32, 0.1, 0.03, 4.4, 0.4, 'SKIN & LASER EXPERTS', '#c9ccca', '#4d5457');
 }
 /** 382's two-storey verandah to the kerb: black lace between yellow posts, over the bakery. */
@@ -127,7 +127,7 @@ function* towers(b: Brush) {
   for (const [x0, x1, z] of low) {
     const p = [at(x0, z), at(x1, z), at(x1, -13), at(x0, -13)];
     mass(b, { p, h: 6.4, y, wall: 'brick', wc: BAND, rc: '#dcd8cf', trim: PALE, on: { 0: [{ code: x1 - x0 > 9 ? 'v.vv.v' : 'v.v', y: 3.2 }] } });
-    front(m, f, x0 + 0.4, x1 - 0.4, { c: '#4d5552', door: 0.4 }, 0); const s = Frame.wall(...p[0], ...p[1], y); front(m, s, 0.4, x1 - x0 - 0.4, { c: '#4d5552', door: 0.4 });
+    front(m, f, x0 + 0.4, x1 - 0.4, { c: '#4d5552', door: 0.4, fit: 'office' }, 0); const s = Frame.wall(...p[0], ...p[1], y); front(m, s, 0.4, x1 - x0 - 0.4, { c: '#4d5552', door: 0.4, fit: 'homewares' });
     m.box(s, 0, 3.2, 0, x1 - x0, 3.42, 0.06, PALE, M.RENDER, 'b'); skirt(b, [p[0], p[1]], [y + 2.95, y + 2.95], 1.8, 0.3, '#dcdad4', '#eae7e0', 0);
   }
   yield;

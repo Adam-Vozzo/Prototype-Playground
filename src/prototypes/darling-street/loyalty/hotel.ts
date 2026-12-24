@@ -24,7 +24,7 @@ function out(run: P2[], d: number[]): P2[] {
 
 /** One face of the bar at street level: glazed brick to the sills, sandstone above, cream lines between. */
 function bar(m: Mesher, f: Frame, w: number, code: string) {
-  m.box(f, 0, -2, 0, w, 3.3, 0.04, STONE, M.STONE, 'bd'); m.box(f, 0, -2, 0, w, 1.12, 0.1, TILE, M.BRICK, 'bd'); m.box(f, 0, 1.12, 0, w, 1.24, 0.15, mixHex(TILE, '#d9a58c', 0.35), M.PLAIN, 'b'); m.box(f, 0, 2.86, 0, w, 3.02, 0.09, CREAM, M.PLAIN, 'b');
+  m.box(f, 0.02, -2, 0, w - 0.02, 3.3, 0.04, STONE, M.STONE, 'bd'); m.box(f, 0, -2, 0, w, 1.12, 0.1, TILE, M.BRICK, 'bd'); m.box(f, 0, 1.12, 0, w, 1.24, 0.17, mixHex(TILE, '#d9a58c', 0.35), M.PLAIN, 'b'); m.box(f, 0, 2.86, 0, w, 3.02, 0.09, CREAM, M.PLAIN, 'b');
   const n = code.length, cw = w / n;
   [...code].forEach((k, i) => {
     const x = cw * (i + 0.5), W = Math.min(cw - 0.35, 1.5) / 2;
@@ -33,10 +33,10 @@ function bar(m: Mesher, f: Frame, w: number, code: string) {
     else if (k === 'p') { m.box(f, x - 0.45, 1.35, 0.04, x + 0.45, 2.65, 0.1, MAROON, M.PLAIN, 'b'); m.box(f, x - 0.38, 1.42, 0.1, x + 0.38, 2.58, 0.11, i % 2 ? '#e9d7a8' : '#9fb7c4', M.RENDER, 'btdlr'); }
     else if (k === 'h') {
       // a racehorse at full stretch, painted on a board
-      m.box(f, x - 1.05, 1.32, 0.04, x + 1.05, 2.72, 0.1, CREAM, M.PLAIN, 'b'); m.box(f, x - 0.97, 1.4, 0.1, x + 0.97, 2.64, 0.11, '#a8b98a', M.RENDER, 'btdlr'); m.box(f, x - 0.97, 2.1, 0.11, x + 0.97, 2.64, 0.115, '#c9dce2', M.RENDER, 'btdlr');
-      const C = '#7d4f38', B = (dx: number, y: number, a: number, c: number) => m.blob(f.at(x + dx, y, 0.12), [a, c, 0.03], C, 1, 0, 7); B(0, 2.08, 0.42, 0.15); B(0.36, 2.16, 0.18, 0.16); B(-0.36, 2.12, 0.18, 0.16);
-      for (const [p, q, r] of [[[0.42, 2.2], [0.68, 2.44], 0.06], [[0.66, 2.45], [0.86, 2.34], 0.05], [[0.36, 2.02], [0.74, 1.8], 0.03], [[0.3, 2], [0.56, 1.66], 0.03], [[-0.4, 2.04], [-0.72, 1.74], 0.035], [[-0.34, 2], [-0.5, 1.62], 0.03], [[-0.5, 2.2], [-0.86, 2.22], 0.03]] as [P2, P2, number][]) m.rod(f.at(x + p[0], p[1], 0.12), f.at(x + q[0], q[1], 0.12), r, r * 0.7, C, 4);
-      m.blob(f.at(x + 0.05, 2.36, 0.13), [0.11, 0.16, 0.03], '#c9505a', 1, 0, 6);
+      m.box(f, x - 1.05, 1.32, 0.04, x + 1.05, 2.72, 0.1, CREAM, M.PLAIN, 'b'); m.box(f, x - 0.97, 1.4, 0.1, x + 0.97, 2.64, 0.11, '#a8b98a', M.RENDER, 'btdlr'); m.box(f, x - 0.97, 2.1, 0.11, x + 0.97, 2.64, 0.145, '#c9dce2', M.RENDER, 'btdlr');
+      const C = '#7d4f38', B = (dx: number, y: number, a: number, c: number) => m.blob(f.at(x + dx, y, 0.15), [a, c, 0.03], C, 1, 0, 7); B(0, 2.08, 0.42, 0.15); B(0.36, 2.16, 0.18, 0.16); B(-0.36, 2.12, 0.18, 0.16);
+      for (const [p, q, r] of [[[0.42, 2.2], [0.68, 2.44], 0.06], [[0.66, 2.45], [0.86, 2.34], 0.05], [[0.36, 2.02], [0.74, 1.8], 0.03], [[0.3, 2], [0.56, 1.66], 0.03], [[-0.4, 2.04], [-0.72, 1.74], 0.035], [[-0.34, 2], [-0.5, 1.62], 0.03], [[-0.5, 2.2], [-0.86, 2.22], 0.03]] as [P2, P2, number][]) m.rod(f.at(x + p[0], p[1], 0.14), f.at(x + q[0], q[1], 0.14), r, r * 0.7, C, 4);
+      m.blob(f.at(x + 0.05, 2.36, 0.15), [0.11, 0.16, 0.03], '#c9505a', 1, 0, 6);
     }
   });
 }
@@ -84,12 +84,12 @@ function* forecourt(b: Brush) {
   strip(b.chunks.at(-471, -95.5), -466, -94.4, -479.6, -99.4, 1.6, '#d9d2c2', M.RENDER, 0.028);
 }
 
-const HALL: Shop = { at: '294 Darling Street', p: [[-484.3, -100.3], [-494.6, -107.7], [-496.3, -92.9], [-487.8, -88]], h: 7.2, wc: '#eee4cc', trim: '#dccfb0', rc: '#dedcd3', rk: 'iron', up: { code: 'w.ww.w', high: 1.8, trim: '#f7f2e4' }, bands: [[3.85], [6.7, 0.1]], fronts: [{ from: 0.04, to: 0.4, c: '#4a4e55', door: 0.8 }, { from: 0.45, to: 0.62, c: '#6d3f42', kind: 'sash', code: 'd' }, { from: 0.66, to: 0.96, c: '#4a4e55', door: 0.2 }], awn: { d: 2.6, c: '#c9ccc9', edge: '#e4e2da' } };
+const HALL: Shop = { at: '294 Darling Street', p: [[-484.3, -100.3], [-494.6, -107.7], [-496.3, -92.9], [-487.8, -88]], h: 7.2, wc: '#eee4cc', trim: '#dccfb0', rc: '#dedcd3', rk: 'iron', up: { code: 'w.ww.w', high: 1.8, trim: '#f7f2e4' }, bands: [[3.85], [6.7, 0.1]], fronts: [{ from: 0.04, to: 0.4, c: '#4a4e55', door: 0.8, fit: 'hair', form: 'recess', lead: '#8fa8b5' }, { from: 0.45, to: 0.62, c: '#6d3f42', kind: 'sash', code: 'd' }, { from: 0.66, to: 0.96, c: '#6d3f42', door: 0.2, stall: '#6d3f42', fit: 'homewares', goods: ['pots'] }], awn: { d: 2.6, c: '#c9ccc9', edge: '#e4e2da' } };
 /** 292 west of the hotel: a low white front with steps, then a hall with battlements. */
 function* neighbours(b: Brush) {
   const { f, w, m } = shop(b, HALL), C = '#eee4cc', T = '#dccfb0'; yield;
   m.box(f, 0, 7.1, -0.26, w, 7.9, 0.02, C, M.RENDER); const n = 7, cw = w / (n + 0.5); // merlons, tallest in the middle
-  for (let i = 0; i < n; i++) { const x = cw * (i + 0.25), k = 1 - Math.abs(i - 3) / 3, h = 8.35 + (k > 0.6 ? 0.8 : k > 0.3 ? 0.4 : 0); m.box(f, x, 7.9, -0.26, x + cw * 0.62, h, 0.02, C, M.RENDER); m.box(f, x - 0.05, h, -0.32, x + cw * 0.62 + 0.05, h + 0.1, 0.08, T, M.PLAIN); } m.box(f, 0, 7.8, -0.3, w, 7.92, 0.08, T, M.PLAIN);
+  for (let i = 0; i < n; i++) { const x = cw * (i + 0.25), k = 1 - Math.abs(i - 3) / 3, h = 8.35 + (k > 0.6 ? 0.8 : k > 0.3 ? 0.4 : 0); m.box(f, x, 7.9, -0.26, x + cw * 0.62, h, 0.02, C, M.RENDER); m.box(f, x - 0.05, h, -0.32, x + cw * 0.62 + 0.05, h + 0.1, 0.08, T, M.PLAIN); } m.box(f, -0.02, 7.8, -0.3, w + 0.02, 7.92, 0.08, T, M.PLAIN);
   mass(b, [[-487.8, -88], [-496.3, -92.9], [-498, -77.6], [-485.9, -80.2]], ground(-491, -84) + 0.3, 4.6, '#e6e0d0', '#e4e2da', { lo: -4 });
   const p: P2[] = [[-478.6, -96.2], [-484.3, -100.3], [-487.8, -88], [-483.4, -85.2]], y = doorstep(p[0], p[1]) + 0.5, g = wall(p[0], p[1], y), l = long(p[0], p[1]), k = b.chunks.at(-483, -94);
   shell(k, p, y, 4, '#f1efe7', M.RENDER, -4); lid(k, p, y + 3.75, '#9cae8c'); b.solids.push({ p, top: y + 4 }); k.box(g, -0.02, 3.95, -0.25, l + 0.02, 4.15, 0.12, '#e0dccf', M.PLAIN); panes(k, g, 0.7, 0.9, 4, 2.9, 3, 1, '#e9e6dc'); bays(k, g, 4.6, l - 0.5, 0, 'd', { trim: '#e9e6dc', door: '#5f7f78', panes: 1 });

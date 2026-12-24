@@ -1,7 +1,7 @@
 import { arched, balcony, bays, door, glass, sash } from '../kit';
 import { ground } from '../land';
 import { Frame, hex, mixHex } from '../mesher';
-import { cover, front, mark, panes, plan, shop, type Shop } from '../parade';
+import { cover, mark, panes, plan, shop, type Shop } from '../parade';
 import { cafeTable, pot } from '../props';
 import type { Brush, P2, Part } from '../section';
 import { M } from '../shaders';
@@ -11,7 +11,7 @@ const STONE = '#d3b48a', DRESSED = '#e2cda6', WHITE = '#f1ede3', BLACK = '#33343
 // ── The East Village Hotel, 82–84 ───────────────────────────────────────────
 const PUB: Shop = {
   at: '82–84 Darling Street', p: [[612.9, -94.7], [594.9, -91.4], [597.4, -79.4], [615.6, -82.6]], h: 6.9, wc: WHITE, trim: '#4b464a', roof: 'hip', rk: 'tile', rc: '#b5583f', pitch: 0.55,
-  tile: '#e2c67c', fronts: [], left: ['', 'w.ss.w'], right: ['ww', 'ss'], chim: [[0.3, 6], [0.62, 6.4]],
+  tile: '#e2c67c', fronts: [{ from: 0.022, to: 0.18, c: '#3b3d43', door: 0.72, top: 2.55, fit: 'bottles', goods: ['barrel', 'crates'] }], left: ['', 'w.ss.w'], right: ['ww', 'ss'], chim: [[0.3, 6], [0.62, 6.4]],
 };
 function* hotel(b: Brush) {
   const { f, w, m, l } = shop(b, PUB), { signs, chunks, leaves, rand } = b, WINE = '#5a343a', SHUT = '#453a3f';
@@ -23,12 +23,11 @@ function* hotel(b: Brush) {
   m.box(f, -0.36, 6.72, 0.2, w + 0.36, 6.88, 0.42, '#3e3c42'); m.rod(f.at(0.33 * w, 3.9, 0.08), f.at(0.33 * w, 6.75, 0.08), 0.05, 0.05, '#e6e1d6', 5);
   yield;
   // Yellow tiles over a dark dado, with a dark course through them
-  m.box(f, 0, -0.6, 0.03, w, 0.62, 0.07, WINE, M.RENDER, 'bd'); for (const y of [0.62, 2.62]) m.box(f, 0, y, 0.03, w, y + 0.09, 0.08, '#6e4a3e', M.PLAIN, 'b');
-  for (const y of [1.02, 1.42, 1.82, 2.22]) m.box(f, 0, y, 0.03, w, y + 0.018, 0.034, '#b99c5a', M.PLAIN, 'btdlr');
+  const past = 0.19 * w; m.box(f, past, -0.6, 0.03, w, 0.62, 0.07, WINE, M.RENDER, 'bd'); m.box(f, past, 0.62, 0.03, w, 0.71, 0.08, '#6e4a3e', M.PLAIN, 'b'); m.box(f, 0, 2.66, 0.03, w, 2.75, 0.08, '#6e4a3e', M.PLAIN, 'b');
+  for (const y of [1.02, 1.42, 1.82, 2.22]) m.box(f, past, y, 0.03, w, y + 0.018, 0.045, '#b99c5a', M.PLAIN, 'btdlr');
   const lb = new Frame(...l.at(0, 0, 0), l.ux, l.uz); m.box(lb, 6.4, -0.6, 0, 12.3, 3.2, 0.03, '#e2c67c', M.RENDER, 'bdl'); m.box(lb, 6.4, -0.6, 0.03, 12.3, 0.62, 0.07, WINE, M.RENDER, 'bd');
   arched(m, lb, 9.6, 0.95, 1.5, 1.75, 0.03, '#6e4a3e', { rise: 0.25, bars: 2 });
-  // Bottle shop, bar doors and windows, left to right
-  panes(m, f, 0.55, 0.75, 1.75, 2.5, 2, 1, BLACK, M.SHOP, 0.05); m.box(f, 2.05, 0, 0.05, 3.15, 2.55, 0.1, BLACK, M.PLAIN, 'bd'); glass(m, f, 2.17, 0.3, 3.03, 2.4, 0.115, M.SHOP);
+  // Bar doors and windows, left to right, past the bottle shop
   signs.add(f, 1.85, 2.68, 0.1, 2.5, 0.3, 'BOTTLE SHOP', BLACK, '#e8d9a8');
   for (const [x, W] of [[5.1, 1.25], [10.7, 1.35], [15.2, 1.25]]) { m.box(f, x - W / 2 - 0.08, 0, 0.05, x + W / 2 + 0.08, 2.6, 0.1, BLACK, M.PLAIN, 'bd'); for (const s of [-1, 0]) glass(m, f, x + (s * W) / 2 + 0.05, 0.45, x + ((s + 1) * W) / 2 - 0.05, 2.45, 0.115, M.SHOP); m.box(f, x - W / 2 - 0.2, -0.4, 0.05, x + W / 2 + 0.2, 0.02, 0.4, '#c9b795', M.STONE, 'bd'); }
   for (const x of [6.85, 12.7, 16.9]) panes(m, f, x - 0.62, 0.8, x + 0.62, 2.5, 2, 2, '#5b2f33', M.SHOP, 0.05);
@@ -69,10 +68,10 @@ function ninety(b: Brush) {
   for (const [x, y] of [[8.8, 4.3], [9.8, 1.1], [4.2, 4.3], [3.2, 1.3]]) sash(m, l, x, y, 0.52, 1.35, 0, '#54504a', { sill: DRESSED });
   for (const y of [0.55]) m.box(l, 0, -2, 0, 12.3, y, 0.05, mixHex(STONE, '#8d6a45', 0.2), M.STONE, 'bd');
 }
-const S88: Shop = { at: '88 Darling Street', p: [[569.4, -86.8], [558.5, -84.8], [560.7, -74.6], [571.7, -76.7]], h: 6.8, wall: 'stone', wc: STONE, trim: DRESSED, roof: 'hip', rk: 'slate', rc: '#5f6066', pitch: 0.6, fronts: [], chim: [[0.93, 2.6], [0.9, 8.4]], sc: ['#ddd2bd'] };
+const S88: Shop = { at: '88 Darling Street', p: [[569.4, -86.8], [558.5, -84.8], [560.7, -74.6], [571.7, -76.7]], h: 6.8, wall: 'stone', wc: STONE, trim: DRESSED, roof: 'hip', rk: 'slate', rc: '#5f6066', pitch: 0.6, fronts: [{ from: 0.045, to: 0.46, c: '#3e4246', door: 0.85, top: 2.7, fit: 'hair', form: 'bay', goods: ['pots', 'mat'] }, { from: 0.523, to: 0.939, c: '#4a5f58', door: 0.1, top: 2.7, fit: 'homewares', lead: '#7fa39a', goods: ['bench'] }], chim: [[0.93, 2.6], [0.9, 8.4]], sc: ['#ddd2bd'] };
 function eightyEight(b: Brush) {
   const { f, w, m, r } = shop(b, S88), DARK = '#4e5256', GREEN = '#69ad8c';
-  for (const [x0, x1, at] of [[0.5, 5.1, 0.85], [5.8, 10.4, 0.1]]) { m.box(f, x0 - 0.12, -0.4, 0, x1 + 0.12, 3, 0.04, DARK, M.RENDER, 'bd'); front(m, f, x0, x1, { c: '#3e4246', door: at, top: 2.7 }); }
+  for (const [x0, x1] of [[0.045 * w, 0.46 * w], [0.523 * w, 0.939 * w]]) { m.box(f, x0 - 0.12, 2.73, 0, x1 + 0.12, 3, 0.05, DARK, M.RENDER, 'b'); for (const x of [x0 - 0.12, x1]) m.box(f, x, -0.4, 0, x + 0.12, 2.73, 0.05, DARK, M.RENDER, 'bdt'); }
   bays(m, f, 0.3, w - 0.3, 3.55, 'ffff', { trim: DRESSED, door: DARK, dark: '#565b5e' });
   balcony(m, f, [[0, 0], [w, 0]], { d: 2.85, y: 3.55, iron: DARK, edge: '#5e6367', fascia: 0.55, rail: M.PALING, railc: GREEN, high: 0.98, foot: -0.6, timber: true, every: 3.65, roof: { c: '#c3c9c9', kind: M.IRON, y: 6.7, drop: 0.55, over: 0.2 } });
   // Along the lane: a rendered base, dressed stone over it, small high windows and a green downpipe
@@ -101,11 +100,11 @@ function pair(b: Brush) {
 const NIGHT = '#3b3d43';
 const S81: Shop = {
   at: '81 Darling Street', p: [[591.9, -106.4], [597.8, -107.5], [595, -121.2], [587.2, -119.6], [584.8, -116.8]], h: 6.5, wc: '#e6e4e0', trim: '#d6d5d3', rc: '#efece4', up: { code: 'ww', trim: '#4a4c52', high: 1.7 }, par: { h: 0.55 },
-  tile: NIGHT, fronts: [{ from: 0.05, to: 0.95, c: '#54524f', door: 0.2 }], left: ['.wdw', 'w.ww', 0.4, 11.6], awn: { d: 2.05, y: 3, deep: 0.62, c: '#75787c', edge: NIGHT, left: 5.4 },
+  tile: NIGHT, fronts: [{ from: 0.05, to: 0.95, c: '#54524f', door: 0.2, form: 'counter', fit: 'cafe', tiles: ['#3f5f5c', '#e6dfcc'], goods: ['board'] }], left: ['.wdw', 'w.ww', 0.4, 11.6], awn: { d: 2.05, y: 3, deep: 0.62, c: '#75787c', edge: NIGHT, left: 5.4 },
 };
 const S79: Shop = {
   at: '79 Darling Street', p: [[597.9, -107.6], [602.6, -108.4], [600.6, -121.4], [596.2, -120.6]], h: 6.1, wc: '#cfd1d6', trim: '#e4e3e0', rc: '#9fb8cc', rk: 'iron', up: { code: 'ww', trim: '#4a4c52', high: 1.7 }, par: { h: 0.4 },
-  tile: NIGHT, fronts: [{ from: 0.06, to: 0.94, c: '#5b5650', door: 0.8 }], awn: { d: 2.05, y: 3, deep: 0.62, c: '#75787c', edge: NIGHT },
+  tile: NIGHT, fronts: [{ from: 0.06, to: 0.94, c: '#7a5a48', door: 0.8, form: 'recess', fit: 'books', goods: ['rack', 'mat'] }], awn: { d: 2.05, y: 3, deep: 0.62, c: '#75787c', edge: NIGHT },
 };
 function* corner(b: Brush) {
   shop(b, S81); yield; const { f, w, m } = shop(b, S79);
@@ -130,7 +129,7 @@ export const VILLAGE: Part = {
   ],
   houses: [
     { f: [602.9, -110, 611.7, -111.6], d: 7.6, s: 1, roof: 'gable', rc: '#c08a63', rk: 'iron', wall: 'brick', wc: '#a0604c', trim: '#7e453a', door: '#4c3a34', at: '77 Darling Street', ver: { d: 1.4, c: '#a85d48', flat: true }, dn: 'wdw', chim: [[0.96, 0.6]], blank: true },
-    { f: [604.4, -118.3, 612.6, -119.8], d: 11, s: 1, roof: 'skillion', rc: '#c3c4be', rk: 'iron', wall: 'render', wc: '#ddd5c6', plain: true },
+    { f: [604.3, -118.75, 612.5, -120.25], d: 10.6, s: 1, roof: 'skillion', rc: '#c3c4be', rk: 'iron', wall: 'render', wc: '#ddd5c6', plain: true },
     { f: [579.7, -127.6, 584.4, -119.8], d: 8, s: 1, roof: 'gable', rc: '#b4bcc0', rk: 'iron', wall: 'render', wc: '#d9d3c6', plain: true, dn: 'wrw' },
     // Behind 88, 90 and the pair, lower and later
     { f: [571.6, -76.4, 560.9, -74.4], d: 11, s: 5.2, roof: 'skillion', rc: '#d5dadb', rk: 'iron', wall: 'stone', wc: '#cfb48c', plain: true },
@@ -147,7 +146,7 @@ export const VILLAGE: Part = {
     // Duke Street
     { f: [574.7, -136.4, 580.5, -128.6], d: 12.4, s: 2, roof: 'hip', rc: '#4f7f6d', rk: 'iron', wall: 'render', wc: '#e6dcc6', at: '1–3 Duke Street', n: 4 },
     ...([[569.2, -142.8, 571.9, -138.6, '5', '#e2d3bb', '#b9c1c5'], [566.5, -147.1, 569.2, -142.8, '7', '#d9dbd6', '#c4cbcc'], [563.8, -151.4, 566.5, -147.1, '9', '#e6c9ad', '#e6e4dc'], [561.2, -155.6, 563.8, -151.4, '11', '#cfd8d8', '#aab5ba']] as const).map(([ax, az, bx, bz, no, wc, rc]) => (
-      { f: [ax, az, bx, bz] as [number, number, number, number], d: 12, s: 2, roof: 'gable' as const, rc, rk: 'iron' as const, wall: 'render' as const, wc, trim: '#f3eee2', door: '#4b5a5c', at: `${no} Duke Street`, ver: { d: 1.4, c: '#9aa6aa', bal: true, lace: true, iron: '#5a6165' }, par: 0.6, dn: 'dw', up: 'ff', dark: '#566065' })),
+      { f: [ax, az, bx, bz] as [number, number, number, number], d: no === '7' || no === '11' ? 11.8 : 12, s: 2, roof: 'gable' as const, rc, rk: 'iron' as const, wall: 'render' as const, wc, trim: '#f3eee2', door: '#4b5a5c', at: `${no} Duke Street`, ver: { d: 1.4, c: '#9aa6aa', bal: true, lace: true, iron: '#5a6165' }, par: 0.6, dn: 'dw', up: 'ff', dark: '#566065' })),
     { f: [559.6, -145, 553.8, -154.2], d: 8.6, s: 1, roof: 'gable', rc: '#b98d70', rk: 'iron', wall: 'board', wc: '#d3cbb9', at: '2 Duke Street', n: 3 },
   ],
   marks: [mark(PUB), mark(S90), mark(S88), mark(PAIR), mark(S81), mark(S79)],

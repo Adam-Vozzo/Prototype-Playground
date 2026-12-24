@@ -30,7 +30,7 @@ function* ochre(b: Brush) {
     m.box(f, -0.04, STR, 0, w + 0.04, STR + 0.1, 0.12, CREAM, M.PLAIN, 'b'); m.box(f, -0.03, STR - 0.26, 0, w + 0.03, STR - 0.18, 0.08, CREAM, M.PLAIN, 'b');
     m.box(f, -0.05, TOP - 0.62, 0, w + 0.05, TOP - 0.52, 0.09, CREAM, M.PLAIN, 'b'); m.box(f, -0.08, TOP, -0.35, w + 0.08, TOP + 0.12, 0.12, CREAM, M.PLAIN);
   }
-  for (const i of [3, 4]) { const a = p[i], e = p[(i + 1) % 5]; m.box(wall(a, e, y), 0, TOP, -0.35, long(a, e), TOP + 0.1, 0.05, CREAM, M.RENDER); }
+  for (const i of [3, 4]) { const a = p[i], e = p[(i + 1) % 5]; m.box(wall(a, e, y), 0.12, TOP + 0.02, -0.33, long(a, e) - 0.12, TOP + 0.1, 0.05, CREAM, M.RENDER); }
   yield;
   // Two bays by the corner, one above the other; the rest of the front stands behind its verandah.
   for (const x of [13.3, 15.1]) { dressed(m, front, x, 1.0, 0.95, 1.85); dressed(m, front, x, 4.45, 0.95, 1.85); }
@@ -89,10 +89,10 @@ function* cottage(b: Brush) {
   const d = 2.35, foot = Math.min(rise(f, 0.2, d), rise(f, w - 0.2, d)) - 0.2;
   lean(m, f, -0.15, w + 0.15, 2.82, d + 0.2, 0.62, spec.c, '#6a5a4e');
   m.box(f, 0, foot, 0, w, 0, d, '#8a6f56', M.BOARD, 'b');
-  for (let k = 0; k <= 5; k++) { const x = 0.08 + ((w - 0.16) * k) / 5; m.box(f, x - 0.06, foot, d - 0.12, x + 0.06, 2.2, d, dark, M.PLAIN, 'td'); }
+  for (let k = 0; k <= 5; k++) { const x = 0.08 + ((w - 0.16) * k) / 5; m.box(f, x - 0.06, 0, d - 0.14, x + 0.06, 2.2, d - 0.02, dark, M.PLAIN, 'td'); }
   const cross = (a: V3, e: V3) => { const u = (p: V3, h: number): V3 => [p[0], p[1] + h, p[2]]; for (const h of [0.12, 0.88]) m.rod(u(a, h), u(e, h), 0.035, 0.035, dark, 4); m.rod(u(a, 0.12), u(e, 0.88), 0.025, 0.025, dark, 4); m.rod(u(a, 0.88), u(e, 0.12), 0.025, 0.025, dark, 4); };
   for (let k = 0; k < 5; k++) if (k !== 2) cross(f.at(0.08 + ((w - 0.16) * k) / 5, 0, d - 0.06), f.at(0.08 + ((w - 0.16) * (k + 1)) / 5, 0, d - 0.06));
-  cross(f.at(w - 0.08, 0, d - 0.06), f.at(w - 0.08, 0, 1.15)); cross(f.at(w - 0.08, 0, 1.15), f.at(w - 0.08, 0, 0.05)); m.box(f, w - 0.14, foot, 1.05, w - 0.02, 2.4, 1.2, dark, M.PLAIN, 'td');
+  cross(f.at(w - 0.08, 0, d - 0.06), f.at(w - 0.08, 0, 1.15)); cross(f.at(w - 0.08, 0, 1.15), f.at(w - 0.08, 0, 0.05)); m.box(f, w - 0.14, 0, 1.05, w - 0.02, 2.4, 1.2, dark, M.PLAIN, 'td');
   yield;
   // Furniture under sheets, agapanthus along the edge, and the woodpile by the drive.
   for (const x of [5.2, 6.3]) { m.box(f, x - 0.4, 0, 0.5, x + 0.4, 0.45, 1.2, '#8a7a68', M.PLAIN, 'd'); m.blob(f.at(x, 0.62, 0.8), [0.45, 0.3, 0.4], '#dfe0dc', 5, 0.25, 6); }
@@ -131,7 +131,7 @@ function pink(b: Brush) {
     m.poly([f.at(x - w / 2, 0.55, 0.24), f.at(x + w / 2, 0.55, 0.24), f.at(x + w / 2, 2.62, 0.24), f.at(x - w / 2, 2.62, 0.24)], '#77716f', M.LACE, [0, 0, w * 1.6, 0, w * 1.6, 3.3, 0, 3.3]);
   }
   pane(m, f, 2.95, 1, 0.95, 1.15, '#6a5a56', 1, M.SHOP);
-  m.box(f, 3.95, -0.4, 0, 5.05, 2.4, 0.06, white, M.PLAIN, 'bd'); m.box(f, 4.06, -0.4, 0.04, 4.94, 2.05, 0.08, '#55504e', M.PLAIN, 'bd'); glass(m, f, 4.06, 2.1, 4.94, 2.34, 0.085);
+  m.box(f, 3.95, -0.4, 0, 5.05, 2.4, 0.08, white, M.PLAIN, 'bd'); m.box(f, 4.06, -0.4, 0.04, 4.94, 2.05, 0.1, '#55504e', M.PLAIN, 'bd'); glass(m, f, 4.06, 2.1, 4.94, 2.34, 0.1);
   m.box(f, 5.2, 0.55, 0, 6.05, 1.75, 0.05, '#7f98ae', M.PLAIN, 'b'); m.box(f, 5.2, 0.55, 0.04, 6.05, 0.98, 0.06, '#c99a80', M.PLAIN, 'b'); m.box(f, 5.2, 1.05, 0.04, 6.05, 1.25, 0.06, '#dbc27e', M.PLAIN, 'b');
   bullnose(m, f, 2.3, 5.55, 3.05, 0.02, 0.85, 0.42, '#8f4650', M.IRON);
   for (const x of [2.3, 5.55]) m.poly([f.at(x, 3.05, 0.02), f.at(x, 2.62, 0.02), f.at(x, 2.62, 0.85)], '#7d3c46', M.PLAIN, undefined, [x > 3 ? 1 : -1, 0, 0].map((v) => v * f.ux) as V3);
@@ -154,15 +154,17 @@ function modern(b: Brush) {
   // Hart Street: slits, and a gate like a garden trellis under a deep opening.
   for (const [x, h, t] of [[4.4, 2.6, 3.3], [9.2, 1.4, 4.4]]) pane(m, s, x, h, 0.28, t, '#7d8587');
   const lo = rise(s, 1.7) - 0.05; m.box(s, 0.8, lo, 0, 2.7, 4.6, 0.04, '#8b8d8c', M.PLAIN, 'bd'); pane(m, s, 1.75, 2.5, 1.6, 1.9, '#6f7779', 2, M.GLASS, 0.03);
-  m.box(s, 0.85, lo, 0.03, 2.65, 2.1, 0.09, '#a5836c', M.BOARD, 'bd'); for (const x of [0.85, 1.42, 2, 2.58]) m.box(s, x, lo, 0.08, x + 0.07, 2.1, 0.13, WHITE, M.PLAIN, 'bd'); for (const h of [0.7, 1.4, 2.06]) m.box(s, 0.85, h, 0.08, 2.65, h + 0.06, 0.13, WHITE, M.PLAIN, 'b');
-  b.solids.push({ p, top: y + 9 });
+  m.box(s, 0.83, lo, 0.03, 2.67, 2.08, 0.09, '#a5836c', M.BOARD, 'bd'); for (const x of [0.85, 1.42, 2, 2.58]) m.box(s, x, lo, 0.08, x + 0.07, 2.1, 0.13, WHITE, M.PLAIN, 'bd'); for (const h of [0.7, 1.4, 2.06]) m.box(s, 0.85, h, 0.08, 2.65, h + 0.06, 0.13, WHITE, M.PLAIN, 'b');
+  b.solids.push({ p, top: y + 9 }, { p: [spot(f, 3.3, 0.95), spot(f, w, 0.95), spot(f, w, -0.1), spot(f, 3.3, -0.1)], top: y + 7.5 });
   // The garden wall round the corner, its slatted gate, and the frangipani that leans over it.
   dwarf(b, [[241.05, -44.85], [242.4, -44.92]], 2.1, white, M.RENDER, undefined, 0.22); dwarf(b, [[243.5, -44.98], [246.2, -45.15], [248.5, -47.7], [249.05, -50.4]], 2.1, white, M.RENDER, undefined, 0.22, 9);
   const g = wall([242.4, -44.92], [243.5, -44.98], ground(243, -44.4)); m.box(g, 0, -0.2, -0.12, 1.1, 2.15, -0.04, '#a9b0b0', M.PLAIN, 'd'); for (const h of [0.15, 1.15]) m.box(g, 0.12, h, -0.05, 0.98, h + 0.88, 0, '#a98a62', M.PALING, 'b');
   b.segs.push([242.4, -44.92, 243.5, -44.98]);
   { const x = 243.2, z = -47.6, y0 = ground(x, z); m.rod([x, y0, z], [x, y0 + 1.5, z], 0.13, 0.1, '#b3aa9b', 6); for (let k = 0; k < 9; k++) { const a = k * 0.7, r = 0.9 + (k % 3) * 0.3, t: V3 = [x + Math.cos(a) * r, y0 + 2.3 + (k % 4) * 0.22, z + Math.sin(a) * r]; m.rod([x, y0 + 1.45, z], t, 0.06, 0.04, '#b3aa9b', 5); tuft(b, [t[0], t[1] + 0.15, t[2]], [0.3, 0.2, 0.3], 6, 0.3, ['#8fae5b', '#a4bd66', '#f3ead2']); } }
   // Its garage, further down.
-  const G: P2[] = [[243.8, -70], [248.6, -69.8], [250, -80], [249, -80.2]], gy = ground(248, -74); shell(m, G, gy, 3, white, M.RENDER); lid(m, G, gy + 3, '#eceeec'); b.solids.push({ p: G, top: gy + 3 });
+  const G: P2[] = [[247.9, -70], [249.8, -69.9], [249.6, -80.2], [244.3, -79.6]], gy = ground(250.4, -75) + 0.02, q = b.chunks.at(248, -75), d = wall(G[1], G[2], gy); shell(q, G, gy, 3, white, M.RENDER); lid(q, G, gy + 3.02, '#eceeec'); b.solids.push({ p: G, top: gy + 3 });
+  m.box(d, 4.9, -0.5, 0, 9.7, 2.4, 0.03, '#8d9596', M.PLAIN, 'bd'); for (let k = 0; k < 7; k++) q.box(d, 5.02, rise(d, 7.3) + 0.06 + k * 0.33, 0.03, 9.58, rise(d, 7.3) + 0.35 + k * 0.33, 0.06, k % 2 ? '#c3c9c8' : '#ccd1cf', M.PLAIN, 'b');
+  q.box(d, 1.1, -0.5, 0, 2.2, 2.1, 0.05, '#a5836c', M.BOARD, 'bd'); q.box(d, 0.8, 2.3, 0, 2.5, 2.4, 0.7, '#a9bab5', M.IRON); b.signs.add(d, 2.75, 1.5, 0.02, 0.5, 0.26, '2A', white, '#6f7779', true);
   dwarf(b, [[249.4, -64.2], [250, -69.9]], 1.7, white, M.RENDER, undefined, 0.22);
 }
 

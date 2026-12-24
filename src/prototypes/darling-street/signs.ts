@@ -9,7 +9,8 @@ export class Signs {
 
   /** Centre x, bottom y, and depth z in the wall's frame. */
   add(f: Frame, x: number, y: number, z: number, w: number, h: number, text: string, bg: string, fg: string, small = false) {
-    const q = [f.at(x - w / 2, y, z), f.at(x + w / 2, y, z), f.at(x + w / 2, y + h, z), f.at(x - w / 2, y + h, z)];
+    // Clear of its board, however thin a gap it was given.
+    const o = z + 0.008, q = [f.at(x - w / 2, y, o), f.at(x + w / 2, y, o), f.at(x + w / 2, y + h, o), f.at(x - w / 2, y + h, o)];
     this.list.push({ q, n: [-f.uz, 0, f.ux], text, bg, fg, small });
   }
 

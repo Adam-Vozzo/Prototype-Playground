@@ -97,7 +97,7 @@ export function fence(m: Mesher, q: Fence, ax: number, az: number, bx: number, b
 }
 
 /** A sign or two on a galvanised pole. */
-export function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.045, 0.045, c, 6); return y; }
+export function postSign(m: Mesher, x: number, z: number, h: number, c = '#9ba09f') { const y = ground(x, z); m.rod([x, y - 0.1, z], [x, y + h, z], 0.033, 0.033, c, 6); return y; }
 
 /** A bentwood café chair. `a` is the way its sitter looks: 0 is east, a quarter turn is south. */
 export function chair(m: Mesher, x: number, z: number, a: number, c: string) {
@@ -184,11 +184,16 @@ export const kerb = (x: number, z: number, room = 0.3): [number, number] => join
 
 /** A clipped hedge between two points, `h` high; `flowers` dots a second colour through it. */
 export function hedge({ chunks, leaves, rand }: Brush, ax: number, az: number, bx: number, bz: number, h: number, tones: string[] = GREEN, flowers?: string) {
-  const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.55), t = tones.map(hex);
-  for (let i = 0; i < n; i++) {
-    const s = (i + 0.5) / n, x = ax + (bx - ax) * s, z = az + (bz - az) * s, y = ground(x, z);
-    chunks.at(x, z).blob([x, y + h * 0.5, z], [0.36, h * 0.5, 0.36], tones[0], i, 0.2, 6);
-    leaves.clump([x, y + h * 0.52, z], [0.44, h * 0.54, 0.44], 13, 0.36, t, rand, 0.5);
+  const l = Math.hypot(bx - ax, bz - az) || 1, n = Math.ceil(l / 0.55), t = tones.map(hex), ux = (bx - ax) / l, uz = (bz - az) / l, core = mixHex(tones[0], '#4a5a48', 0.3);
+  // One long clipped body, rounded along the top, for the leaves to sit on.
+  const rib = (s: number): V3[] => { const x = ax + (bx - ax) * s, z = az + (bz - az) * s, y = ground(x, z); return [[0.33, -0.05], [0.34, 0.7], [0.2, 0.9], [-0.2, 0.9], [-0.34, 0.7], [-0.33, -0.05]].map(([q, k]): V3 => [x - uz * q, y + h * k, z + ux * q]); };
+  for (let i = 0, was = rib(0); i < n; i++) {
+    const s = (i + 0.5) / n, x = ax + (bx - ax) * s, z = az + (bz - az) * s, y = ground(x, z), next = rib((i + 1) / n), m = chunks.at(x, z);
+    for (let k = 0; k < 5; k++) m.poly([was[k], next[k], next[k + 1], was[k + 1]], core, M.HULL);
+    if (!i) m.poly(was, core, M.HULL);
+    if (i === n - 1) m.poly([...next].reverse(), core, M.HULL);
+    was = next;
+    leaves.clump([x, y + h * 0.52, z], [0.44, h * 0.54, 0.44], Math.round(10 + h * 6), 0.36, t, rand, 0.5);
     if (flowers && i % 2) leaves.clump([x, y + h * 0.55, z], [0.46, h * 0.56, 0.46], 3, 0.2, [hex(flowers)], rand, 0);
   }
 }
@@ -204,7 +209,7 @@ export function pot({ chunks, leaves, rand }: Brush, x: number, y: number, z: nu
 export function disc(m: Mesher, x: number, z: number, a: number, y: number, r: number, c: string, rim: string, sides = 18, spin = 0) {
   const f = new Frame(x, y, z, Math.cos(a), Math.sin(a));
   const ring = (q: number, s: number, d: number): V3[] => Array.from({ length: sides }, (_, i) => { const t = spin + (i / sides) * Math.PI * 2; return f.at(Math.cos(t) * q * s, Math.sin(t) * q, d * s); });
-  for (const s of [1, -1]) { m.poly(ring(r, s, 0.03), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.04), c, M.PLAIN); }
+  for (const s of [1, -1]) { m.poly(ring(r, s, 0.035), rim, M.PLAIN); m.poly(ring(r * 0.88, s, 0.041), c, M.PLAIN); }
   return f;
 }
 /** Something solid but low, `u` by `v` metres either side of a point. */
@@ -231,6 +236,7 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], put = (x: numbe
     return u > -0.4 && u < l + 0.4 && v > -0.6 && v < 4;
   });
   const lawn = (x: number, z: number) => joined.some((s) => s.open.some((p) => inside(p, x, z)));
+  const posts = new Set<string>();
   for (const line of sec.survey.fences) {
     const low = line[0] === 1, c = low ? ['#f1ece0', '#e9dfc6', '#dfe3dc'][Math.floor(rand() * 3)] : ['#b7a48c', '#a8978a', '#c0ae93'][Math.floor(rand() * 3)], h = low ? 0.95 : 1.75;
     for (let i = 1; i + 3 < line.length; i += 2) {
@@ -246,6 +252,10 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], put = (x: numbe
         if (!first || !heir(mx, mz, -108)) segs.push([x0, z0, x1, z1]);
         const y0 = ground(x0, z0), y1 = ground(x1, z1), w = l / n;
         m.poly([[x0, y0 - 0.1, z0], [x1, y1 - 0.1, z1], [x1, y1 + h, z1], [x0, y0 + h, z0]], c, low ? M.PICKET : M.PALING, low ? [0, 0, w, 0, w, 1, 0, 1] : [0, 0, w, 0, w, h, 0, h]);
+        // One post where fences meet.
+        const spot = `${Math.round(x0 * 4)},${Math.round(z0 * 4)}`;
+        if (posts.has(spot)) continue;
+        posts.add(spot);
         m.rod([x0, y0 - 0.2, z0], [x0, y0 + h + 0.08, z0], 0.055, 0.055, c, 4);
       }
     }
@@ -316,7 +326,7 @@ export function* kerbside(b: Brush, sec: Section, built: P2[][], put = (x: numbe
       let was = p;
       for (let k = 1; k <= n; k++) {
         const t = k / n, v: V3 = [p[0] + (e[0] - p[0]) * t, p[1] + (e[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (e[2] - p[2]) * t];
-        chunks.at((was[0] + v[0]) / 2, (was[2] + v[2]) / 2).rod(was, v, 0.016, 0.016, '#6d6a70', 3);
+        chunks.at((was[0] + v[0]) / 2, (was[2] + v[2]) / 2).rod(was, v, 0.016, 0.016, '#6d6a70', 3, M.WIRE);
         was = v;
       }
     }

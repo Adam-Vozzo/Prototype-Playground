@@ -85,8 +85,8 @@ export function* plant(chunks: Chunks, leaves: Leaves, dense: number, sec: Secti
     }
     if (kind === 'shrub') {
       const s = Math.min(r, 2.2), c: V3 = [x, y + s * 0.55, z], tones = ['#7d9a5e', '#8fa966', '#6d8b58', '#a4b673'].map(hex);
-      m.blob(c, [s * 0.82, s * 0.62, s * 0.82], '#5f7a52', i, 0.2, 7, M.HULL);
-      leaves.clump(c, [s, s * 0.8, s], Math.round((14 + s * s * 9) * dense), 0.62, tones, rand, 0.5);
+      m.blob(c, [s * 0.74, s * 0.56, s * 0.74], '#5f7a52', i, 0.26, 7, M.HULL);
+      leaves.clump(c, [s, s * 0.8, s], Math.round((22 + s * s * 12) * dense), Math.min(0.62, 0.3 + s * 0.22), tones, rand, 0.7);
       if (rand() < 0.4) leaves.clump(c, [s * 1.02, s * 0.83, s * 1.02], 7, 0.26, [hex(rand() < 0.5 ? '#e08a9b' : '#f4e6c4')], rand, 0);
       trunks.push([x, z, s * 0.6]);
       continue;

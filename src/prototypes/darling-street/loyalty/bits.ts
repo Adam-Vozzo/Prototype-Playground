@@ -34,7 +34,7 @@ export function mass(b: Brush, p: P2[], y: number, h: number, wc: string, rc: st
 /** A shaped top to a wall: its right-hand outline from the foot up, mirrored, with a moulding along it. */
 export function shaped(m: Mesher, f: Frame, x: number, y: number, half: P2[], c: string, trim: string, o: { z?: number; back?: number; r?: number; kind?: number } = {}) {
   const P = ([[0, 0], ...half, ...half.filter((q) => q[0] > 0.02).map(([a, b]): P2 => [-a, b]).reverse()] as P2[]).map(([a, b]): P2 => [x + a, y + b]);
-  const z = o.z ?? 0.03, back = o.back ?? -0.24, r = o.r ?? 0.08;
+  const z = o.z ?? 0.03, back = o.back ?? -0.21, r = o.r ?? 0.08;
   m.poly(P.map(([a, b]) => f.at(a, b, z)), c, o.kind ?? M.RENDER, P.flat());
   m.poly([P[0], ...P.slice(1).reverse()].map(([a, b]) => f.at(a, b, back)), c, o.kind ?? M.RENDER);
   for (let i = 1; i < P.length - 1; i++) {
@@ -57,7 +57,7 @@ export function fret(m: Mesher, f: Frame, x0: number, x1: number, y: number, h: 
   m.box(f, x0, y + h - 0.14, -0.26, x1, y + h, 0.1, trim, M.PLAIN);
   const w = x1 - x0, t = h - 0.3;
   m.poly([f.at(x0, y + 0.16, -0.05), f.at(x1, y + 0.16, -0.05), f.at(x1, y + h - 0.14, -0.05), f.at(x0, y + h - 0.14, -0.05)], c, M.LATTICE, [0, 0, w, 0, w, t, 0, t]);
-  for (const x of piers) { m.box(f, x - 0.2, y, -0.28, x + 0.2, y + h + 0.06, 0.13, c, M.RENDER); m.box(f, x - 0.13, y - 0.55, 0, x + 0.13, y, 0.2, trim, M.PLAIN, 'b'); }
+  for (const x of piers) { m.box(f, x - 0.2, y - 0.02, -0.28, x + 0.2, y + h + 0.06, 0.135, c, M.RENDER); m.box(f, x - 0.13, y - 0.55, 0, x + 0.13, y, 0.2, trim, M.PLAIN, 'b'); }
 }
 /** A row of small blocks under a cornice. */
 export const dentils = (m: Mesher, f: Frame, x0: number, x1: number, y: number, c: string, step = 0.34, h = 0.16, out = 0.16) => {

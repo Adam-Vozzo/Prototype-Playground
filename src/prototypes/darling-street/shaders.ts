@@ -4,11 +4,11 @@ import { LOW, RISE } from './sky';
 /** Surface kinds, carried per vertex in the colour's alpha. Keep in step with `surface()` below. */
 export const M = {
   PLAIN: 0, RENDER: 1, BRICK: 2, BOARD: 3, STONE: 4, IRON: 5, TILE: 6, SLATE: 7, GLASS: 8, LACE: 9,
-  PALING: 10, STRIPE: 11, SHOP: 12, FROND: 13, PICKET: 14, MARK: 15, WATER: 16, HULL: 17, BARS: 18, LATTICE: 19,
+  PALING: 10, STRIPE: 11, SHOP: 12, FROND: 13, PICKET: 14, MARK: 15, WATER: 16, HULL: 17, BARS: 18, LATTICE: 19, WIRE: 20,
 } as const;
 
 /** How many lines the painted area can be made of. */
-export const LINES = 24;
+export const LINES = 56;
 
 /** Uniforms every material shares; change one and the whole picture follows. */
 export const shared = {
@@ -22,6 +22,8 @@ export const shared = {
   uPath: { value: Array.from({ length: LINES }, () => new THREE.Vector4()) },
   uWide: { value: new Array<number>(LINES).fill(0) },
   uLines: { value: 0 },
+  /** How wide a pixel is, in metres, a metre from the eye. */
+  uPixel: { value: 0.001 },
   tShadow: { value: null as THREE.Texture | null },
   uShadowMat: { value: new THREE.Matrix4() },
   uShadowPx: { value: 1 / 2048 },
@@ -83,19 +85,22 @@ vec3 paint(vec3 base, vec3 n, vec3 wp, float sh) {
   c *= mix(vec3(1.0), vec3(0.88, 0.91, 0.97), smoothstep(0.52, 0.2, big) * 0.62);
   return c;
 }
-/** 0 inside the picture, 1 on bare paper. */
+/** From the air the picture runs out into bare paper. On foot it melts into the ridge on the horizon, so that nothing looks torn. */
+float onFoot() { return smoothstep(0.35, 0.9, uAir); }
+vec3 blank() { return mix(${PAPER}, uHaze * vec3(0.85, 0.89, 0.875), onFoot()); }
+/** 0 inside the picture, 1 past its edge. */
 in float vEdge;
 float bare(vec3 wp) {
   float d = vEdge;
   if (d < -34.0) return 0.0;
-  d += (fbm(wp.xz * 0.09 + wp.y * 0.06) - 0.5) * 30.0 + (vnoise(wp.xz * 0.7 + wp.y) - 0.5) * 4.0;
-  return smoothstep(-14.0, 4.0, d);
+  float drift = (fbm(wp.xz * 0.09 + wp.y * 0.06) - 0.5) * 30.0 + (vnoise(wp.xz * 0.7 + wp.y) - 0.5) * 4.0;
+  return mix(smoothstep(-14.0, 4.0, d + drift), smoothstep(-20.0, 14.0, d + drift * 0.25) * 0.98, onFoot());
 }
 vec3 finish(vec3 c, vec3 wp, float dist, float edge) {
   c = mix(c, uHaze, 1.0 - exp(-dist * 0.0036 * uAir));
   // Pigment pools in a tide-line just before the paper takes over.
-  c *= 1.0 - 0.16 * smoothstep(0.0, 0.3, edge) * (1.0 - smoothstep(0.3, 0.62, edge));
-  return mix(c, ${PAPER}, smoothstep(0.3, 0.9, edge));
+  c *= 1.0 - 0.16 * smoothstep(0.0, 0.3, edge) * (1.0 - smoothstep(0.3, 0.62, edge)) * (1.0 - onFoot());
+  return mix(c, blank(), smoothstep(mix(0.3, 0.05, onFoot()), 0.9, edge));
 }
 `;
 
@@ -126,12 +131,16 @@ out vec3 vWorld, vNormal2, vTint;
 out vec2 vUv2;
 flat out float vKind;
 out float vDist;
-uniform float uLocal;
+uniform float uLocal, uPixel;
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec3 at = position;
+  float thin = 1.0;
+  // A wire is never drawn finer than the picture can show, or it breaks up into dashes; it pales instead.
+  if (floor(aTint.a * 255.0 + 0.5) == 20.0) { float r = max(0.016, 0.62 * uPixel * distance(position, cameraPosition)); at += normal * (r - 0.016); thin = 0.016 / r; }
+  vec4 w = modelMatrix * vec4(at, 1.0);
   vWorld = mix(w.xyz, position + vec3(uLocal), step(0.5, uLocal));
   vNormal2 = normalize(mat3(modelMatrix) * normal);
-  vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vUv2 = uv;
+  vTint = aTint.rgb; vKind = floor(aTint.a * 255.0 + 0.5); vUv2 = vKind == 20.0 ? vec2(thin) : uv;
   vEdge = uLocal > 0.5 ? -99.0 : past(w.xz);
   vec4 v = viewMatrix * w; vDist = length(v.xyz);
   gl_Position = projectionMatrix * v;
@@ -241,15 +250,20 @@ vec3 surface(vec3 c, vec3 wp, inout vec3 n, out float glow) {
 void main() {
   if (cut(vKind, vUv2)) discard;
   if (vKind == 17.0 && hash(gl_FragCoord.xy) > clearOf(vWorld)) discard;
+  // Wires clear away close by, and wherever you look down through them at the street.
+  if (vKind == 20.0 && hash(gl_FragCoord.xy) > smoothstep(3.0, 7.0, vDist) * (1.0 - smoothstep(-0.5, 1.0, cameraPosition.y - vWorld.y) * (1.0 - smoothstep(18.0, 34.0, vDist)))) discard;
   vec3 n = normalize(vNormal2); if (!gl_FrontFacing) n = -n;
   float edge = uLocal > 0.5 ? 0.0 : bare(vWorld);
   if (edge > 0.985) discard;
   float glow;
-  vec3 base = surface(vTint, vWorld, n, glow);
+  // A painted line loses its outline, then sinks into the road, as it gets too fine to draw.
+  float fine = vKind == 15.0 ? fwidth(vUv2.y) : 0.0;
+  vec3 base = surface(vKind == 20.0 ? mix(uHaze, vTint, 0.45 + 0.55 * vUv2.x) : vTint, vWorld, n, glow);
+  base = mix(base, vec3(0.72, 0.715, 0.73), 0.8 * smoothstep(0.4, 1.2, fine));
   float sh = uLocal > 1.5 ? 1.0 : uLocal > 0.5 ? bodyLight() : shadowAt(vWorld, n);
   vec3 c = mix(paint(base, n, vWorld, sh), base * 1.04, glow);
-  float id = fract(dot(vTint, vec3(3.17, 5.71, 7.93)) + vKind * 0.137) * 0.95;
-  float lines = (1.0 - smoothstep(0.1, 0.6, edge)) * (vKind == 9.0 || vKind == 14.0 || vKind == 13.0 || vKind >= 18.0 ? 0.25 : vKind == 17.0 ? 0.0 : 1.0);
+  float id = fine > 0.3 ? 0.31 : fract(dot(vTint, vec3(3.17, 5.71, 7.93)) + vKind * 0.137) * 0.95;
+  float lines = (1.0 - smoothstep(0.1, 0.6, edge)) * (vKind == 17.0 || vKind == 20.0 ? 0.0 : vKind == 9.0 || vKind == 14.0 || vKind == 13.0 || vKind >= 18.0 ? 0.25 : 1.0);
   emit(finish(c, vWorld, vDist, edge), n, id, lines);
 }`;
 
@@ -258,7 +272,7 @@ precision highp float;
 in vec2 vUv2; flat in float vKind; in vec3 vWorld;
 ${CUTOUTS}
 layout(location = 0) out vec4 o;
-void main() { if (cut(vKind, vUv2)) discard; o = vec4(1.0); }`;
+void main() { if (vKind == 20.0 || cut(vKind, vUv2)) discard; o = vec4(1.0); }`;
 
 export function worldMaterial(local = 0) {
   return new THREE.ShaderMaterial({
@@ -268,7 +282,7 @@ export function worldMaterial(local = 0) {
 }
 export function worldDepthMaterial() {
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, vertexShader: WORLD_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, uniforms: { uPath: shared.uPath, uWide: shared.uWide, uLines: { value: 0 }, uLocal: { value: 0 } },
+    glslVersion: THREE.GLSL3, vertexShader: WORLD_VERT, fragmentShader: DEPTH_FRAG, side: THREE.DoubleSide, uniforms: { uPath: shared.uPath, uWide: shared.uWide, uLines: { value: 0 }, uLocal: { value: 0 }, uPixel: { value: 0 } },
   });
 }
 
@@ -439,7 +453,7 @@ export function skyMaterial() {
     uniforms: { ...shared, tHorizon: { value: null as THREE.Texture | null }, tNext: { value: null as THREE.Texture | null }, uTurn: { value: 0 }, uSkyTop: { value: new THREE.Vector3(0.5, 0.7, 0.86) }, uSkyLow: { value: new THREE.Vector3(0.93, 0.92, 0.88) } },
     vertexShader: `out vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */ `
-precision highp float; in vec3 vDir; uniform sampler2D tHorizon, tNext; uniform float uTurn; uniform vec3 uSkyTop, uSkyLow, uHaze; uniform float uTime;
+precision highp float; in vec3 vDir; uniform sampler2D tHorizon, tNext; uniform float uTurn; uniform vec3 uSkyTop, uSkyLow, uHaze; uniform float uTime, uAir;
 ${NOISE}${OUT}
 void main() {
   vec3 d = normalize(vDir); float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.x, -d.z);
@@ -454,7 +468,7 @@ void main() {
   c *= 1.0 - 0.09 * smoothstep(0.44, 0.52, cloud) * (1.0 - smoothstep(0.52, 0.6, cloud)) * smoothstep(0.02, 0.2, el);
   vec2 t = vec2(az / 6.28318 + 0.5, (el - ${LOW.toFixed(3)}) / ${RISE.toFixed(3)});
   if (t.y > 0.0 && t.y < 1.0) { vec4 h = mix(texture(tHorizon, t), texture(tNext, t), uTurn); c = mix(c, h.rgb * mix(0.94, 1.06, fbm(vec2(az * 30.0, el * 40.0))), h.a * 0.62); }
-  c = mix(c, ${PAPER}, smoothstep(0.012, -0.05, el + (vnoise(vec2(az * 14.0, 1.0)) - 0.5) * 0.02));
+  c = mix(c, mix(${PAPER}, uHaze * vec3(0.85, 0.89, 0.875), smoothstep(0.35, 0.9, uAir)), smoothstep(0.012, -0.05, el + (vnoise(vec2(az * 14.0, 1.0)) - 0.5) * 0.02));
   emit(c, vec3(0.0, 0.0, 1.0), 0.0, 0.0);
 }`,
   });

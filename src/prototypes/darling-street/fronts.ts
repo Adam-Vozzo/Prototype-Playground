@@ -1,5 +1,7 @@
-import { arched, balcony, bays, blind, crest, door, dormer, dutch, gable, glass, hipOver, lean, plate, prism, railing, ROOFS, sash, STOREY, turn, voussoirs, type RoofSpec } from './kit';
+import { arched, awning, balcony, bays, blind, crest, door, dormer, dutch, gable, glass, hipOver, lean, plate, prism, railing, ROOFS, sash, STOREY, turn, voussoirs, type RoofSpec } from './kit';
 import { Frame, mixHex, type Mesher } from './mesher';
+import { chance, setOut } from './fit';
+import { front } from './parade';
 import { M } from './shaders';
 import type { Signs } from './signs';
 import type { House, Special } from './town';
@@ -142,7 +144,7 @@ export const WHOLE: Partial<Record<Special, (s: Site) => number>> = {
   terrace({ m, f, h, w, d, lo }) {
     const y = 3;
     m.box(f, 0, lo, -d, w, y, 0, h.wc, M.RENDER, 'd');
-    m.box(f, -0.05, y - 0.1, -d, w + 0.05, y + 0.1, 0.08, mixHex(h.wc, '#ffffff', 0.25), M.RENDER);
+    m.box(f, -0.05, y - 0.1, -d - 0.05, w + 0.05, y + 0.1, 0.08, mixHex(h.wc, '#ffffff', 0.25), M.RENDER);
     m.box(f, 2.7, lo, 0, 7.1, 2.35, 0.05, '#4c3f3b', M.BOARD, 'bd');
     for (const q of [0.55, 1.15, 1.75]) for (let i = 0; i < 6; i++) m.box(f, 2.82 + i * 0.72, q, 0.04, 3.42 + i * 0.72, q + 0.42, 0.075, '#5b4c47', M.PLAIN, 'b');
     door(m, f, 1.4, 0, 0, '#4c3f3b', h.wc, 0.9);
@@ -161,6 +163,16 @@ export const WHOLE: Partial<Record<Special, (s: Site) => number>> = {
 
 /** Fronts added to an ordinary body and roof. */
 export const FACES: Partial<Record<Special, (s: Site) => void>> = {
+  /** Shops down below, each as its table says, and rooms over them. */
+  shops({ m, f, h, w, signs, trim }) {
+    const { deck, awn } = h, up = deck?.y ?? STOREY, ink = '#f7f1df', num = /^\d+\w*/.exec(h.at ?? '')?.[0];
+    if (awn) awning(m, f, w, h, signs);
+    for (const s of h.fronts ?? []) front(m, f, s.from * w, s.to * w, s);
+    if (h.sign && !awn) signs.add(f, w / 2, up - 0.46, deck ? deck.d + 0.05 : 0.12, Math.min(w * 0.8, 4.6), 0.42, h.sign, h.shop!, ink);
+    if (num) signs.add(f, w - 0.17, 1.9, 0.14, 0.26, 0.19, num, '#f6f1e4', '#33424a', true);
+    if (h.up) bays(m, f, 0.12, w - 0.12, up, h.up, { trim, door: h.door!, dark: h.dark, up: true, hood: h.wall === 'render' && !deck, high: deck ? 1.75 : undefined });
+    if (!deck) m.box(f, 0, STOREY + 0.18, 0, w, STOREY + 0.34, 0.07, trim, M.PLAIN, 'b');
+  },
   /** 3A Colgate Avenue: pale terraces on a podium that rises as the street falls, with garages underneath. */
   row({ m, f, h, w, lo, eave, g }) {
     const deep = 1.9, rail = '#56616b', pale = mixHex(h.wc, '#ffffff', 0.35), n = Math.round(w / 6.2), b = w / n, o = { trim: '#f6f6f1', door: h.door!, dark: '#f2f2ec' };
@@ -214,6 +226,7 @@ export const FACES: Partial<Record<Special, (s: Site) => void>> = {
     const dark = '#3b4047', steel = '#4f565e';
     m.box(f, 0.3, 0, 0, w - 1, 2.75, 0.04, '#2f3236', M.PLAIN, 'bd');
     for (let i = 0; i < 3; i++) glass(m, f, 0.45 + i * 1.85, 0.05, 2.15 + i * 1.85, 2.6, 0.06, M.SHOP);
+    setOut(m, f, 3.2, w - 1.1, { c: dark, goods: ['crates', 'buckets'], fit: 'fruit' }, { doors: [], clear: [] }, undefined, chance(f, 3));
     bays(m, f, 0.2, w - 0.6, STOREY, 'fwf', { trim: dark, door: dark, dark, up: true });
     const E = balcony(m, f, [[0, -d - 7.6], [0, 0], [w + 0.05, 0]], { d: 2.2, y: STOREY, iron: steel, rail: M.BARS, foot: lo, every: 3.3, fascia: 0.24, roof: { c: h.rc, kind: M.IRON, y: eave - 0.12, drop: 0.5, over: 0.2 } });
     // Boards below the balcony, lettered in white.
@@ -259,11 +272,11 @@ export const FACES: Partial<Record<Special, (s: Site) => void>> = {
     }
     for (let i = 0; i < 4; i++) m.blob(f.at(X[1] + 0.35 + i * 0.52, 2.85 + (i % 2) * 0.25, 0.14), [0.09, 0.09, 0.09], '#fff3d6', i, 0, 6);
     m.box(f, 0, 3.5, 0, w, 3.72, 0.14, dark, M.PLAIN, 'b');
-    railing(m, f.at(X[1], 1.02, 0.14), f.at(X[2], 1.02, 0.14), 0.5, dark, M.BARS);
+    railing(m, f.at(X[1], 1.08, 0.12), f.at(X[2], 1.08, 0.12), 0.5, dark, M.BARS);
     arched(m, f, w / 2, 3.95, 1.9, 2, 0.04, dark, { rise: 0.28, bars: 2 });
     m.box(f, w / 2 - 0.95, 4.95, 0.1, w / 2 + 0.95, 5.65, 0.16, '#e9ecea', M.BOARD, 'b');
     for (const s of [-1, 1]) m.box(f, w / 2 + s * 1.2 - 0.17, 3.9, 0.02, w / 2 + s * 1.2 + 0.17, 5.95, 0.08, '#e9ecea', M.BOARD, 'b');
-    for (const x of X) m.box(f, Math.max(0, x - 0.09), lo, 0, Math.min(w, x + 0.09), eave + 0.1, 0.24, dark, M.PLAIN, 'bd');
+    for (const x of X) m.box(f, Math.max(-0.015, x - 0.09), lo, 0, Math.min(w + 0.015, x + 0.09), eave + 0.1, 0.24, dark, M.PLAIN, 'bd');
     m.box(f, -0.05, eave - 0.1, -0.2, w + 0.05, eave + 0.08, 0.26, dark, M.PLAIN);
     dutch(m, f, w / 2, eave, w * 0.74, 2.5, 0.06, '#c2b0a8', dark);
   },
@@ -385,7 +398,7 @@ export const FACES: Partial<Record<Special, (s: Site) => void>> = {
     // The lane wall is blank but for one tall recess.
     const L = face(f, [0, -d], [0, 0]).g;
     m.box(L, d - 3.9, lo, 0, d - 2.9, 3.1, 0.03, '#a88c78', M.RENDER, 'bd');
-    for (const [g, len] of [[f, w], [R, d], [L, d]] as [Frame, number][]) m.box(g, 0, lo, 0, len, 0.12, 0.05, rose, M.RENDER, 'bd');
+    for (const [g, len] of [[f, w], [R, d], [L, d]] as [Frame, number][]) m.box(g, 0, lo, 0, len, 0.14, 0.09, rose, M.RENDER, 'bd');
   },
   /** 3 Stephen Street: white weatherboard, dormers looking over the lane, a dark hood along the front. */
   barn({ m, f, h, w, eave, pitch }) {

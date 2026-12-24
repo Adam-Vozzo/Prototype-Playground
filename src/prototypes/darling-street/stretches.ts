@@ -9,6 +9,7 @@ import { groundMaterial, LINES, shared, signMaterial } from './shaders';
 import { Signs } from './signs';
 import { Leaves, plant } from './trees';
 import type { Walker } from './walker';
+import { stops } from './walls';
 
 const TABLES = import.meta.glob<{ default: Section }>('./*/index.ts');
 /** Left as it is, a job runs on into the next few milliseconds; `REST` puts off what follows to the next frame. */
@@ -159,7 +160,7 @@ export class Stretches {
       const e = 1 - (1 - rolled) ** 2, w = 20 + (paint - 20) * Math.min(1, e * 2.5), long = path.slice(1).map((p, k) => Math.hypot(p[0] - path[k][0], p[1] - path[k][1]));
       let left = e * long.reduce((s, l) => s + l, 0);
       for (const [k, l] of long.entries()) {
-        const [ax, az] = path[k], [bx, bz] = path[k + 1], u = clamp(left / (l || 1), 0, 1), back = k && path[k - 1][0] === bx && path[k - 1][1] === bz;
+        const [ax, az] = path[k], [bx, bz] = path[k + 1], u = clamp(left / (l || 1), 0, 1), back = path.slice(0, k).some((q, j) => q[0] === bx && q[1] === bz && path[j + 1][0] === ax && path[j + 1][1] === az);
         if (i < LINES && !back && (!k || left > 0)) { shared.uPath.value[i].set(ax, az, ax + (bx - ax) * u, az + (bz - az) * u); shared.uWide.value[i++] = w; }
         left -= l;
       }
@@ -203,9 +204,10 @@ export class Stretches {
     const built = yield* buildings(b.chunks, b.signs, sec);
     b.solids.push(...built.solids);
     for (const f of sec.builds) { yield; yield* f(b) ?? []; }
-    yield* backdrop(put(-94), sec, [...[...this.residents.values()].flatMap((r) => r.solids), ...b.solids]);
-    const homes = first ? prints(TOWN) : [...b.solids.filter((s) => s.top > ground(...s.p[0]) + 2.2).map((s) => s.p), ...joined.flatMap((q) => (q === sec ? [] : prints(q).filter((p) => away(sec.path, ...p[0]) < sec.paint)))];
+    const far = yield* backdrop(put(-94), sec, [...[...this.residents.values()].flatMap((r) => r.solids), ...b.solids]);
+    const homes = first ? prints(TOWN) : [...b.solids.filter((s) => s.under === undefined && s.top > ground(...s.p[0]) + 2.2).map((s) => s.p), ...joined.flatMap((q) => (q === sec ? [] : prints(q).filter((p) => away(sec.path, ...p[0]) < sec.paint)))];
     yield* streetworks(put(), sec);
+    b.solids.push(...far);
     b.discs.push(...(yield* plant(b.chunks, b.leaves, dense, sec)).trunks);
     if (first) furnish(b, homes, put(-108));
     else {
@@ -214,6 +216,7 @@ export class Stretches {
       yield;
       doorsteps(b, sec, homes);
     }
+    yield* stops(b, b.chunks);
 
     let tris = 0;
     const mesh = (m: Mesher) => { tris += m.triangles; return new THREE.Mesh(slim(m.geometry()), world); };

@@ -63,6 +63,7 @@ export class Walker {
         z = cz + dz * k;
       };
       for (const n of about) for (const s of n.solids) {
+        if (s.under !== undefined) continue;
         let best = Infinity, bx = 0, bz = 0;
         for (let i = 0; i < s.p.length; i++) {
           const [px, pz] = closest(x, z, ...s.p[i], ...s.p[(i + 1) % s.p.length]), d = Math.hypot(x - px, z - pz);
@@ -75,6 +76,21 @@ export class Walker {
       for (const n of about) for (const [dx, dz, dr] of n.discs) from(dx, dz, dr + r);
     }
     return confine(x, z);
+  }
+
+  /** How deep a spot is in something solid. Between two houses that nearly touch, `settle` has nowhere to put you, and this is what's left over. */
+  deep(x: number, z: number, r = RAD) {
+    let most = 0;
+    for (const n of this.near(x, z)) {
+      for (const s of n.solids) {
+        if (s.under !== undefined) continue;
+        let best = Infinity;
+        for (let i = 0; i < s.p.length; i++) { const [px, pz] = closest(x, z, ...s.p[i], ...s.p[(i + 1) % s.p.length]); best = Math.min(best, Math.hypot(x - px, z - pz)); }
+        most = Math.max(most, inside(s.p, x, z) ? r + best : r - best);
+      }
+      for (const s of n.segs) { const [px, pz] = closest(x, z, ...s); most = Math.max(most, r - Math.hypot(x - px, z - pz)); }
+    }
+    return most;
   }
 
   jump(x: number, z: number, face: number) {
@@ -104,7 +120,12 @@ export class Walker {
       this.face += q * Math.min(1, dt * 11);
       this.speed += (top * want - this.speed) * Math.min(1, dt * 8);
       const step = this.speed * dt, n = Math.max(1, Math.ceil(step / 0.2)), ox = this.x, oz = this.z;
-      for (let i = 0; i < n; i++) [this.x, this.z] = this.settle(this.x + (mx / l) * (step / n), this.z + (mz / l) * (step / n));
+      for (let i = 0; i < n; i++) {
+        const [a, b] = this.settle(this.x + (mx / l) * (step / n), this.z + (mz / l) * (step / n)), d = this.deep(a, b);
+        // Never into a crack: a step has to end somewhere there's room, or at least more than there was.
+        if (d > 0.1 && d > this.deep(this.x, this.z)) break;
+        this.x = a; this.z = b;
+      }
       const moved = Math.hypot(this.x - ox, this.z - oz);
       this.stuck = moved < step * 0.3 ? this.stuck + dt : 0;
       if (this.goal && this.stuck > 0.35) this.goal = undefined;
@@ -116,10 +137,13 @@ export class Walker {
 
   /** How far a sightline runs from a point before it meets a building, up to `len`. */
   sight(x: number, y: number, z: number, dx: number, dy: number, dz: number, len: number): number {
-    for (let t = 0.5; t < len; t += 0.22) {
+    for (let t = 0.12; t < len; t += 0.12) {
       const px = x + dx * t, py = y + dy * t, pz = z + dz * t;
-      if (py < ground(px, pz) + 0.35) return t - 0.22;
-      for (const n of this.near(px, pz)) for (const s of n.solids) if (py < s.top + 0.9 && inside(s.p, px, pz)) return Math.max(0.5, t - 0.5);
+      if (py < ground(px, pz) + 0.35) return t - 0.12;
+      for (const n of this.near(px, pz)) for (const s of n.solids) {
+        const [lo, hi] = s.under === undefined ? [-Infinity, s.top + (s.top > y + 1 ? 0.9 : 0.15)] : [s.under - 0.25, s.top + 0.3];
+        if (py > lo && py < hi && inside(s.p, px, pz)) return Math.max(0.05, t - 0.42);
+      }
     }
     return len;
   }

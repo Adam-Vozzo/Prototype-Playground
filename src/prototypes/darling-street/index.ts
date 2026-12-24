@@ -30,7 +30,7 @@ const AREAS: [name: string, ids: string[]][] = [
   ['Around 200 Darling Street', ['first']],
   ['West to the Town Hall', ['west', 'loyalty', 'village', 'townhall']],
   ['East to the ferry wharf', ['ewenton', 'church', 'wharf']],
-  ['Colgate Avenue', ['colgate']],
+  ['Colgate Avenue and Hart Street', ['colgate', 'hart']],
 ];
 
 export const mount: MountFn = async (container, { slug, signal }) => {
@@ -69,7 +69,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   const pLight = panel('ds-light', 'Light', lights);
   const a = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   const pAbout = panel('ds-about', 'About this painting',
-    h('p', {}, 'Darling Street, Balmain, at true size, from the Birchgrove Road roundabout down to the ferry wharf, with Colgate Avenue and everything within about 100 metres of number 200. Footprints, roofs, trees and even the parked cars were traced from 6 cm aerial photography, set on the real slope of the hill.'),
+    h('p', {}, 'Darling Street, Balmain, at true size, from the Birchgrove Road roundabout down to the ferry wharf, with Colgate Avenue, Hart Street, Propeller Park and everything within about 100 metres of number 200. Footprints, roofs, trees and even the parked cars were traced from 6 cm aerial photography, set on the real slope of the hill.'),
     h('p', {}, 'House fronts were checked against street-level imagery all along Darling Street, around the block by Stephen, Gladstone and Ann Streets, and along Colgate Avenue, Waterview Street and Queens Place.'),
     h('p', {}, 'Other fronts are informed guesses: most side streets beyond the corner, and all the backs. There the roof and width are real, but doors, windows and wall colours are not. Shop names may have changed.'),
     h('h3', {}, 'Getting around'),
@@ -146,7 +146,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), wash), quadScene = new THREE.Scene();
   quad.frustumCulled = false;
   quadScene.add(quad);
-  const camera = new THREE.PerspectiveCamera(56, 1, 0.12, 700);
+  const camera = new THREE.PerspectiveCamera(56, 1, 0.2, 700);
   let detail = 1, cssW = 0, cssH = 0, fit = 250;
   // `?debug&pixels=60000` caps the picture so it can be tested without a GPU.
   const query = new URLSearchParams(location.search), cap = query.has('debug') ? Number(query.get('pixels')) || Infinity : Infinity;
@@ -178,6 +178,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     camera.aspect = cssW / cssH;
     camera.fov = camera.aspect < 0.8 ? 66 : camera.aspect < 1.2 ? 60 : 54;
     camera.updateProjectionMatrix();
+    shared.uPixel.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / t;
     // From how high the whole town fits.
     const half = Math.tan((camera.fov * Math.PI) / 360);
     fit = clamp(Math.max(97 / (half * camera.aspect), 112 / half), 150, 340);
@@ -350,11 +351,18 @@ export const mount: MountFn = async (container, { slug, signal }) => {
   let yaw = 0, pitch = 0.17, dist = 4.6, reach = 4.6, view = FOLLOW, eyeMix = 0, birdMix = 0, tilt = 0.9, zoom = 1, looked = -9, clock = 0, moved = false, goalAge = 1, camY = walker.y, tick = 1;
   const keys = new Set<string>();
   const stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0, far: 0 };
+  /** A place for the dog beside you: as near as she can get to it from where you stand without going through a wall. */
+  const heel = (x: number, z: number): [number, number] => {
+    let p: [number, number] = [walker.x, walker.z];
+    const dx = (x - p[0]) / 8, dz = (z - p[1]) / 8;
+    for (let i = 0; i < 8; i++) p = walker.settle(p[0] + dx, p[1] + dz, 0.17);
+    return p;
+  };
   const visit = (p: Place) => {
     yaw = Math.atan2(p.look[0] - p.x, p.look[1] - p.z);
     pitch = 0.17;
     walker.jump(p.x, p.z, yaw);
-    dog.place(walker.x - Math.sin(yaw) * 0.4 + Math.cos(yaw) * 0.9, walker.z - Math.cos(yaw) * 0.4 - Math.sin(yaw) * 0.9, yaw);
+    dog.place(...heel(walker.x - Math.sin(yaw) * 0.4 + Math.cos(yaw) * 0.9, walker.z - Math.cos(yaw) * 0.4 - Math.sin(yaw) * 0.9), yaw);
     reach = dist;
     camY = walker.y;
     tick = 1;
@@ -566,9 +574,11 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       if (s < best && d < 17 + 9 * Math.max(0, ahead)) { best = s; at = l.at; u = l.x; v = l.z; }
     }
     // Fresh from the map, it's the place you asked for, not the shop behind you.
-    if (chosen && Math.hypot(chosen.x - x, chosen.z - z) < 3) at = chosen.name;
+    const asked = chosen && Math.hypot(chosen.x - x, chosen.z - z) < 3;
+    if (asked) at = chosen!.name;
     let road = roadAt(x, z)?.name;
-    if (!road && !at) at = walked.flatMap((s) => s.grounds).find((g) => inside(g.p, x, z))?.at ?? '';
+    // In a park, it's the park, unless you're right in front of something with a name of its own.
+    if (!road && !asked && !(at && Math.hypot(u - x, v - z) < 7)) at = walked.flatMap((s) => s.grounds).find((g) => inside(g.p, x, z))?.at ?? at;
     for (let r = 2; !road && r < 16; r += 2) for (let k = 0; k < 12 && !road; k++) road = roadAt(x + Math.cos((k / 12) * TAU) * r, z + Math.sin((k / 12) * TAU) * r)?.name;
     // Balmain East begins further up the hill on the north side of Darling Street than on the south.
     const suburb = u > (v < -38 - Math.max(0, u - 253) * 0.16 ? 230 : 318) ? 'Balmain East' : 'Balmain';
@@ -670,7 +680,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       to.lerp(hub, k);
     }
     camera.lookAt(to);
-    const near = 0.12 + k * k * high * 0.08, far = 700 + Math.max(0, high * k - 420) * 2;
+    const near = 0.2 + k * k * high * 0.08, far = 700 + Math.max(0, high * k - 420) * 2;
     if (near !== camera.near || far !== camera.far) {
       camera.near = picture.uniforms.uNear.value = near;
       camera.far = picture.uniforms.uFar.value = far;
@@ -689,7 +699,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     }
 
     stretches.update(calm ? 9 : dt);
-    harbour.update([stretches.about('wharf'), stretches.about('colgate')], k);
+    harbour.update([stretches.about('wharf'), Math.max(stretches.about('colgate'), stretches.about('hart'))], k);
     scan(dt);
     if (walked.length > 1) {
       const wide = birdMix > (view === BIRD ? 0 : 0.35);
@@ -704,7 +714,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     dog.root.scale.setScalar(big);
     painter.update(dt, walker.speed, calm);
     const hx = Math.sin(walker.face) * big, hz = Math.cos(walker.face) * big;
-    dog.update(dt, walker.x - hx * 0.35 + hz * 0.78, walker.z - hz * 0.35 - hx * 0.78, walker.x + hx * 2, walker.z + hz * 2, ground, calm);
+    dog.update(dt, ...heel(walker.x - hx * 0.35 + hz * 0.78, walker.z - hz * 0.35 - hx * 0.78), walker.x + hx * 2, walker.z + hz * 2, ground, calm);
     birds.update(dt, walker.x, walker.z, calm);
     shared.uWho.value.set(walker.x, walker.y + 0.7 * big, walker.z, seen ? 1 : 0);
     shared.uDog.value.set(dog.at.x, dog.root.position.y, dog.at.y);
@@ -757,7 +767,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
       castShadows();
     },
     skyline: () => { skyline.tHorizon.value = skyline.tNext.value = finish(horizon(walker.x, walker.z, walker.y - SEA + 5)); },
-    walked: () => walked.length, places: () => rows.size, visit: (i: number) => visit([...rows.keys()][i]), go: (i: number) => go([...rows.keys()][i]), step, draw, setLight, renderer, counts: () => [...stretches.residents.values()].map((r) => ({ id: r.sec.id, tris: r.tris, leaves: (r.leaves.geometry as THREE.InstancedBufferGeometry).instanceCount, houses: r.solids.length, trees: r.sec.trees.length, cars: r.sec.cars.length })), view: (x: number, z: number, y: number, p = pitch, d = dist) => { walker.jump(x, z, y); camY = walker.y; dog.place(walker.x + Math.cos(y), walker.z - Math.sin(y), y); yaw = y; pitch = p; dist = reach = d; looked = clock + 1e6; }, stop: () => { dead = true; cancelAnimationFrame(raf); }, camera, eye: (v: boolean) => { setView(v ? EYE : FOLLOW); eyeMix = v ? 1 : 0; birdMix = 0; }, bird: (z?: number, t?: number) => { setView(BIRD); eyeMix = 0; birdMix = 1; zoom = z ?? zoom; tilt = t ?? tilt; }, state: () => ({ view, yaw, pitch, tilt, zoom, dist, stick: { ...stick }, birdMix, near: camera.near, goal: walker.goal }) } });
+    walked: () => walked.length, places: () => rows.size, spots: () => [...rows.keys()], room: () => reach, visit: (i: number) => visit([...rows.keys()][i]), go: (i: number) => go([...rows.keys()][i]), step, draw, setLight, renderer, counts: () => [...stretches.residents.values()].map((r) => ({ id: r.sec.id, tris: r.tris, leaves: (r.leaves.geometry as THREE.InstancedBufferGeometry).instanceCount, houses: r.solids.length, trees: r.sec.trees.length, cars: r.sec.cars.length })), view: (x: number, z: number, y: number, p = pitch, d = dist) => { walker.jump(x, z, y); camY = walker.y; dog.place(walker.x + Math.cos(y), walker.z - Math.sin(y), y); yaw = y; pitch = p; dist = reach = d; looked = clock + 1e6; }, stop: () => { dead = true; cancelAnimationFrame(raf); }, camera, eye: (v: boolean) => { setView(v ? EYE : FOLLOW); eyeMix = v ? 1 : 0; birdMix = 0; }, bird: (z?: number, t?: number) => { setView(BIRD); eyeMix = 0; birdMix = 1; zoom = z ?? zoom; tilt = t ?? tilt; }, state: () => ({ view, yaw, pitch, tilt, zoom, dist, stick: { ...stick }, birdMix, near: camera.near, goal: walker.goal }) } });
 
   return () => {
     dead = gone = true;
