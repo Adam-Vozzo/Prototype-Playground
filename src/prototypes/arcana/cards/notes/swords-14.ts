@@ -17,7 +17,6 @@ const notes: CardNotes = {
         { at: [0, 337, -61], r: [18, 19] },
         { at: [27, 283, -61], r: [17, 17] },
         { at: [-41, 287, -61], r: [12, 17] },
-        { at: [33, 244, -61], r: [13, 16] },
         { at: [0, 0, 0], r: [15, 14], on: 'fly' },
       ],
     },
@@ -26,6 +25,15 @@ const notes: CardNotes = {
       upright: 'What he can feel and can’t yet prove. He leaves it room, up there above his head.',
       reversed: 'The feeling in the room. He has ruled it out of order.',
       spots: [{ at: [36, 342, -61], r: [16, 26] }, { at: [-42, 342, -61], r: [16, 26] }],
+    },
+    {
+      name: 'The sylphs at his ear',
+      upright: 'Spirits of the air, cut into the stone beside his head. He hears them out before he speaks.',
+      reversed: 'They have his ear, and they only whisper what he already thinks.',
+      spots: [
+        { at: [31, 253, -59], r: [13, 17] },
+        { at: [38, 212, -59], r: [11, 24] },
+      ],
     },
     {
       name: 'The crown',
@@ -84,12 +92,6 @@ const notes: CardNotes = {
       spots: [{ at: [0.151, 0.146, -0.978], r: [0.026, 0.018], on: 'sky' }],
     },
     {
-      name: 'The trees below',
-      upright: 'Far down, and pushed about by every wind. He is up here to hold still for them.',
-      reversed: 'The people this will land on. From that chair, they look like trees.',
-      spots: [{ at: [104, 76, -67], r: [25, 39] }, { at: [-99, 65, -73], r: [26, 29] }, { at: [105, 33, -115], r: [28, 14] }],
-    },
-    {
       name: 'The sky behind him',
       upright: 'Blue, with one cloud in plain view. He likes his worries where he can see them.',
       reversed: 'Something is building, off to one side, and nobody dares to bring it up.',
@@ -111,10 +113,12 @@ const notes: CardNotes = {
       ],
     },
     {
-      name: 'The open ground',
+      name: 'The trees and the grass',
       upright: 'A throne out of doors, with no walls round it. Judging ought to be done where people can watch.',
       reversed: 'Nobody comes up here any more, except to agree with him.',
       spots: [
+        { at: [104, 76, -67], r: [25, 39] },
+        { at: [-99, 65, -73], r: [26, 29] },
         { at: [2, 40, 166], r: [88, 33] },
         { at: [-76, 43, 19], r: [40, 11] },
         { at: [-113, 40, 121], r: [105, 48] },

@@ -50,6 +50,7 @@ export const mount: MountFn = async (root, { signal }) => {
     sound(on) { store.set('sound', on); ui.sound(on); x?.sound.unlock(); x?.sound.setMuted(!on); },
     retry: () => x?.retry(),
     way: (reversed) => x?.setWay(reversed),
+    original: (v) => x?.showOriginal(v),
     note: (i) => x?.note(i),
     rackMove: (n) => x?.rackMove(n),
     reload: () => location.reload(),

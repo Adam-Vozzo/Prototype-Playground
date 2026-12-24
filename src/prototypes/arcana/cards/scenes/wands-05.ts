@@ -37,7 +37,7 @@ const YOUTHS: Record<string, Youth> = {
     grip: [['handR', 0, [0.4, -1, 0.6]]], free: ['handL', [14, 3, -3], [-1, 0, -0.4], true], stance: [0, 0, 0, -10, 12, 9, -6, -36, 0] },
   b: { place: { at: [seen(-22, 0, -52)[0], HILL, -52], rot: [0, 24, 0], scale: 1.37 }, R: [-46, -44, 24], L: [1, -80, 20], head: [96.5, 279, -10], foot: [-45.6, 134, -36], hold: 177, thick: 4.6,
     grip: [['handR', 0, [-0.6, -1, 0.5]], ['handL', 17, [0.8, -0.8, 0.4]]], stance: [0, 0, 0, 9, 6, 13, 0, 16, -10] },
-  c: { place: { at: [seen(3, 0, -102)[0], HILL + 12, -102], rot: [0, -22, 0], scale: 1.48 }, R: [-13, -100, -80], L: [10, -112, -24], head: [75, 262, -148], foot: [-73, 202, -82], hold: 233, thick: 4.3,
+  c: { place: { at: [seen(3, 0, -102)[0], HILL + 12, -102], rot: [0, -22, 0], scale: 1.48 }, R: [-13, -100, -80], L: [10, -112, -24], head: [75, 262, -152], foot: [-73, 202, -96], hold: 233, thick: 4.3,
     grip: [['handR', 0, [-0.2, -0.6, 1]], ['handL', 15, [1, -0.6, 0.6]]], stance: [0, 0, 0, 4, -4, 12, 0, -36, -8] },
   d: { place: { at: [seen(58, 0, -70)[0], HILL + 10, -70], rot: [0, -8, 0], scale: 1.4 }, R: [29, -46, -46], L: [90, -80, 56], head: [55, 309, -42], foot: [-20, 104, -76], hold: 218.6, thick: 4.3,
     grip: [['handR', 0, [-0.8, -1, 0.3]]], free: ['handL', [108, 203, -60], [0.2, -1, -0.4], false], stance: [0, 0, 0, -4, 0, 6, -16, -14, 6] },
@@ -161,7 +161,7 @@ export default defineScene({
     NAMES.forEach((n, i) => {
       const S = STAFF[n], w = `w${n}`;
       wand(k, w, { at: S.at, rot: [S.psi, 0, S.phi], length: S.l, thick: YOUTHS[n].thick, seed: i + 3, grip: S.low, leaves: i ? 0 : 1, wood: [0xa94a2c, 0x9c4028, 0x8f3c2a, 0xa5482f, 0xb2512f][i] });
-      ([[0, 0], [0.13, -1], [0.27, 1], [0.38, -1]] as const).slice(0, n === 'b' ? 1 : 4).forEach(([h, s], j) => { if (i || j) k.copy(`${w}.leaf${j}`, 'wa.leaf0', { parent: w, at: [s * 4, S.l - S.low - S.l * h, s ? 1.6 : 0], rot: [6, s * 12, s ? -56 * s : 8], scale: s ? 0.62 : 0.8, shadow: false }); });
+      ([[0, 0], [0.13, -1], [n === 'e' ? 0.35 : 0.27, 1], [0.38, -1]] as const).slice(0, n === 'b' ? 1 : 4).forEach(([h, s], j) => { if (i || j) k.copy(`${w}.leaf${j}`, 'wa.leaf0', { parent: w, at: [s * 4, S.l - S.low - S.l * h, s ? 1.6 : 0], rot: [6, s * 12, s ? -56 * s : 8], scale: s ? 0.62 : 0.8, shadow: false }); });
     });
     for (const n of NAMES) person(k, n, HOME[n], { ...YOUTHS[n].place, ...LOOKS[n] });
     // Fingers closed round the staves: they are as thick as a fist.

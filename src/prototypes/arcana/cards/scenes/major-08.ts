@@ -7,7 +7,7 @@ import { facet, type P2, type V3 } from '../../engine/clay';
 import { defineScene, ease, held, keys, onCard, wave } from '../../engine/kit';
 import { lion, lionHead, moveLion, type Held } from '../../models/beasts';
 import { cloud, turf } from '../../models/nature';
-import { carve, idle, lay, level, person, POSES, reach, strike, type Place, type Pose } from '../../models/people';
+import { carve, idle, lay, level, person, POSES, reach, spot, strike, type Place, type Pose } from '../../models/people';
 import { garland, roundTree, type Deck } from '../../models/plants';
 
 const LOOP = 12, DRAWINGS = 96, H = 341, TILT = 7;
@@ -59,16 +59,18 @@ export default defineScene({
       c.prism([[-w, 0], [-w * 0.62, h * 0.4], [-w * 0.3, h * 0.72], [-w * 0.1, h], [w * 0.04, h * 0.98], [w * 0.1, h * 0.5], [-w * 0.02, 0]], 'z', -20, 0, PEAK);
       c.prism([[-w * 0.06, 0], [w * 0.08, h * 0.5], [w * 0.03, h * 0.98], [w * 0.2, h * 0.74], [w * 0.5, h * 0.44], [w * 0.8, h * 0.34], [w * 1.2, 0]], 'z', -20, 1, DIM);
     }); };
-    peak('mount', -88, -640, 96, 98); peak('mount2', 150, -700, 150, 74); peak('mount3', -330, -760, 210, 120); peak('mount4', 380, -760, 230, 130);
+    peak('mount', -86, -450, 92, 108); peak('mount2', 150, -700, 150, 74); peak('mount3', -330, -760, 210, 120); peak('mount4', 380, -760, 230, 130);
     // Round bushes and trees in the hollows.
     const GREENS = [0x7aa552, 0x55843f, 0x3c6638, 0x274a34] as const, tree = (n: string, x: number, z: number, scale: number) => { const at: V3 = [x, ground(x, z) - 9 * scale, z]; if (n === 'tree') roundTree(k, n, { at, scale, h: 46, w: 58, trunk: 0.12, seed: 3, greens: GREENS, far: true }); else k.again(n, 'tree', { at, scale, rot: [0, x * 3, 0] }); };
-    tree('tree', -72, -150, 0.8); for (const [i, [x, z, q]] of [[-112, -140, 0.92], [-92, -120, 0.6], [-46, -170, 0.62], [-160, -170, 1], [56, -170, 0.66], [84, -150, 0.8], [118, -180, 1], [-230, -200, 1.2], [-290, -150, 1.1], [210, -180, 1.2], [300, -220, 1.4], [-420, -260, 1.5], [420, -240, 1.5]].entries()) tree(`tree${i}`, x, z, q);
+    tree('tree', -72, -150, 0.66); for (const [i, [x, z, q]] of [[-112, -140, 0.74], [-92, -120, 0.54], [-46, -170, 0.56], [-160, -170, 0.9], [56, -170, 0.66], [84, -150, 0.8], [118, -180, 1], [-230, -200, 1.2], [-290, -150, 1.1], [210, -180, 1.2], [300, -220, 1.4], [-420, -260, 1.5], [420, -240, 1.5]].entries()) tree(`tree${i}`, x, z, q);
 
     // She.
     person(k, 'w', POSE, {
       ...PLACE, skin: 0xf0be92, face: { mood: 'glad', lips: 0xd8383a, brow: 0x9a5a34 }, hair: { style: 'bun', color: 0xd88c40 },
       top: { color: WHITE, sleeves: 'tight', neck: 'round' }, legs: { color: WHITE, shoe: 'none' }, hands: { L: 'flat', R: 'open' },
     });
+    // Bent this low, the nape shows between hair and shoulders.
+    k.clay('nape', { parent: 'w.head', group: 'w', res: 2.4, soft: 0.8 }, (c) => c.limb([0, 0.6, -0.5], [0, 7.6, -1.6], 2.7, 3.6, 0xf0be92));
     // Her own mouth over the drawn one: level, the corners just lifted. Bent this low, a plain smile reads as a frown.
     k.clay('smile', { parent: 'w.skull', group: 'w', res: 3.4, shadow: false }, (c) => carve(c, [[6.1, 5.5], [6.3, 5.2], [6, 4.4], [6.2, 3.7], [5.4, 2.7], [5.5, 2.2], [2, 2.2], [2, 5.5]], [[0, 5.5], [3.1, 5.5], [3.1, 2.2], [0, 2.2]], [[0, 7], [1.9, 6.5], [3.6, 4.9], [3.6, 2], [0, 2]], (x, y) => {
       const a = Math.abs(x), v = y - 4.35 - 0.13 * a * a;
@@ -87,7 +89,12 @@ export default defineScene({
     // Her crown of leaves, with sprigs that stand up out of it.
     k.pivot('crown', { parent: 'w.skull', at: [0, 16.6, -2.6], rot: [-20, 0, 0] });
     garland(k, 'leaves', Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * 2 * Math.PI; return [6.6 * Math.sin(a), 0, 7.6 * Math.cos(a)]; }), { parent: 'crown', group: 'crown', shadow: false, r: 1.5, leaf: 3.4, deck: [['rose', 9, 1.6, RED]], seed: 5, wind: 0, res: 2 });
-    for (const [i, [a, l]] of [[-1.3, 5], [-0.4, 6.5], [0.5, 3.5], [1.5, 6], [2.8, 4], [4, 5]].entries()) garland(k, `sprig${i}`, [[6 * Math.sin(a), 1, 7 * Math.cos(a)], [8 * Math.sin(a), 1 + l * 0.6, 9.4 * Math.cos(a)], [11 * Math.sin(a), 1 + l, 12 * Math.cos(a)]], { parent: 'crown', group: 'crown', shadow: false, thin: true, loose: 0.7, leaf: 2.6, seed: i + 2, wind: 0, res: 2 });
+    // Each sprig twice, the second a quarter turn round its own stem, so that it has leaves from every side.
+    for (const [i, [a, l]] of [[-1.3, 5], [-0.4, 6.5], [0.5, 3.5], [1.5, 6], [2.8, 4], [4, 5]].entries()) {
+      const at: V3 = [6 * Math.sin(a), 1, 7 * Math.cos(a)], up: V3 = [5 * Math.sin(a), l, 5 * Math.cos(a)], n = Math.hypot(...up);
+      garland(k, `sprig${i}`, [[0, 0, 0], [0.4, n / 2, 0], [0, n, 0]], { parent: 'crown', at, rot: lay(up, [0, 0, 1]), group: 'crown', shadow: false, thin: true, loose: 0.7, leaf: 2.6, seed: i + 2, wind: 0, res: 2 });
+      k.again(`sprig${i}b`, `sprig${i}`, { parent: 'crown', at, rot: lay(up, [1, 0, 0]) });
+    }
     // Hair in waves from the parting down over the temples, gathered behind.
     k.clay('waves', { parent: 'w.skull', group: 'w.hair', res: 2.6, soft: 0.5, turn: 0.15, shadow: false }, (c) => c.mirror(() => { for (const [z, len, w, out, col] of [[6.2, 9.5, 1.3, 0, 0xe9a658], [4, 13, 1.7, 0.5, 0xd88c40], [1.2, 14, 1.8, 0.9, 0xe2994c], [-2, 13, 1.9, 0.9, 0xc77a34]] as const)
       c.tube(Array.from({ length: 9 }, (_, q): V3 => { const v = q / 8, sway = Math.sin(v * 7.5 + z) * 0.75; return [0.8 + (5.9 + out) * Math.min(1, v * 2.2) ** 0.7 + sway * 0.5, 17.6 - len * v ** 1.3, z * (1 - 0.35 * v) + sway - 2.4 * v]; }), [w * 0.8, w, w * 1.05, w * 0.9, 0.5], col); }));
@@ -98,9 +105,11 @@ export default defineScene({
 
     lion(k, 'lion', { at: BEAST, rot: [0, YAW, 0], scale: LION, pose: 'held' });
 
-    // The chain of roses: round her waist, down from her hip, and into his mane.
+    // The chain of roses: all the way round her, down from her hip, and into his mane.
+    const back = ([[8.6, 22, -6.4], [1, 20.5, -9.2], [-6.6, 20, -7.4], [-9.6, 20.8, -1.5], [-8.6, 22.6, 5], [-5.6, 24.2, 11]] as const).map((v) => spot(POSE, PLACE, 'body', v));
     const roses = (n: number, r: number): Deck[] => [['rose', n, r, RED]];
-    garland(k, 'belt', [on(-34, 190, 0), on(-22, 184, 8), on(-8, 180, 10), on(8, 186, 4), on(20, 198, -6)], { r: 4.2, leaf: 8.5, deck: roses(5, 4), seed: 4, wind: 0.3 });
+    garland(k, 'belt', [on(-34, 190, 0), on(-22, 184, 8), on(-8, 180, 10), on(8, 186, 2), on(19, 196, -12)], { r: 4.2, leaf: 8.5, deck: roses(5, 4), seed: 4, wind: 0.3 });
+    garland(k, 'belt2', back, { r: 3.4, leaf: 6.5, loose: 0.3, seed: 6, wind: 0.3 });
     garland(k, 'chain', [on(0, 208, -22), on(19, 210, -12), on(27, 196, -4), on(17, 180, 8), on(14, 162, 14), on(6, 143, 24), on(-7, 126, 36)], { r: 5, leaf: 9, deck: roses(5, 4.6), seed: 7, wind: 0.6 });
 
     const wisp = (n: string, x: number, y: number, z: number, w: number, seed: number) => cloud(k, n, { kind: 'wisp', at: [x, y, z], w, seed, colors: [0xfdf6c4, 0xf3e08c, 0xe0bf5c] });

@@ -43,13 +43,13 @@ const notes: CardNotes = {
       name: 'The family far off',
       upright: 'Three more of them, waking in just the same way. This isn’t happening only to you.',
       reversed: 'Others are up already. Not one of them has managed it gracefully.',
-      spots: [{ at: [46, 68, -326], r: [16, 22] }, { at: [-32, 68, -325], r: [16, 22] }, { at: [72, 30, -326], r: [24, 16] }, { at: [-64, 30, -326], r: [24, 16] }],
+      spots: [{ at: [57, 66, -326], r: [18, 26] }, { at: [33, 58, -326], r: [12, 20] }, { at: [-34, 72, -326], r: [20, 26] }, { at: [72, 30, -326], r: [24, 16] }, { at: [-64, 30, -326], r: [24, 16] }],
     },
     {
       name: 'The child',
       upright: 'Seen from the back, both arms up. The newest part of you never doubted it would be called.',
       reversed: 'The youngest you, still waiting to hear that it wasn’t their fault. You could say so.',
-      spots: [{ at: [-4, 78, 34], r: [22, 20] }, { at: [-3, 40, 32], r: [28, 30] }, { at: [-30, 66, 14], r: [14, 24] }, { at: [28, 66, 14], r: [14, 24] }],
+      spots: [{ at: [-4, 69, 34], r: [22, 20] }, { at: [-3, 40, 32], r: [28, 16] }, { at: [-30, 57, 14], r: [14, 24] }, { at: [28, 57, 14], r: [14, 24] }],
     },
     {
       name: 'The coffins',

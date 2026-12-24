@@ -13,7 +13,7 @@ import { idle, level, person, POSES, reach, SKIN, strike, type Place, type Pose 
 const LOOP = 8, DRAWINGS = 64, TOP = 46;
 const PLACE: Place = { at: [2, TOP + 8, 0], rot: [0, -24, 0], scale: 1.98 };
 /** The wand runs from his fist up behind his neck. */
-const HAND: V3 = [-86, 209, 14], ALONG: V3 = [0.80, 0.52, -0.29], ROSE: V3 = [78, 229, 20];
+const HAND: V3 = [-86, 209, 14], ALONG: V3 = [0.80, 0.52, -0.48], ROSE: V3 = [78, 229, 20];
 /** `step`: his front foot, 0 planted, 1 out over nothing. `lean`: how far he sways back from it. */
 const stand = (step: number, lift: number, lean: number, breath: number): Pose => {
   let p: Pose = { ...POSES.stand, hips: [0, 0, 0], body: [-5 - 4 * lean, 6, 5 + 3 * lean], head: [-20 + breath, -46, -4 - 4 * lean] };
@@ -76,13 +76,15 @@ export default defineScene({
       skirt: { color: INK, len: 27, flare: 1.9, folds: 8, sway: [3, 0, 2], hem: [3, -2], lining: RED, paint: (u, v) => motley(u * 88.8, 40 - v * 27) },
       legs: { color: 0xe9d7a6, shoe: 'cuffed', shoeColor: 0xf0c83c, sole: 0xf7dd72 }, hands: { L: 'fist', R: 'fist' },
     });
+    // When he steps out, his hip presses against the skirt from inside: cloth there, never bare stocking.
+    k.clay('hipL', { parent: 'p.legL', group: 'p.cloth', res: 1.4, soft: 0.5 }, (c) => c.plate([[-12, 5.8, 6.2], [-6, 6.4, 6.8], [-3.6, 6, 6.6]], INK, { n: 8 }));
     k.clay('wreath', { parent: 'p.skull', group: 'p', res: 2, soft: 0.3 }, (c) => { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; c.at([Math.sin(a) * 7.2, 13 + (i % 2) * 1.2 + Math.cos(a) * 0.6, Math.cos(a) * 8.4 - 0.8], [0, (a * 180) / Math.PI + 90, i % 2 ? 28 : -28], () => c.prism([[-3.6, 0], [0, 1.9], [3.6, 0], [0, -1.9]], 'z', -1, 1, i % 3 ? 0x5d9a5a : 0x87bd70)); } });
     k.clay('feather', { parent: 'p.skull', at: [-3, 16, -4], rot: [26, 0, 0], group: 'feather', res: 1.6, turn: 0.3, wave: { from: [0, 0, 0], along: [0, 8, -26], amp: [2, 1.6, 0], cycles: 4, waves: 0.5 } }, (c) => c.sheet(facet((u, v) => { const s = v * 30, w = (u - 0.5) * 9 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.86)) * (Math.round(v * 10) % 2 ? 1.18 : 0.9); return [Math.abs(u - 0.5) * 2, 3 + s * 0.95 - v * v * 13 + w * 0.8, -s * 0.72 + w * 0.5]; }, 4, 10), 1, (u) => (Math.abs(u - 0.5) < 0.13 ? 0x8d2530 : RED)));
 
     // Wand and wallet.
     k.pivot('grip', { parent: 'p.handR', at: [0, -4.6, 0], rot: [90, 0, 0] });
-    k.clay('wand', { parent: 'grip', group: 'wand', res: 1.3 }, (c) => c.plate([[-9, 1.2, 1.2], [86, 1.5, 1.5], [89, 2.2, 2.2], [92, 1.2, 1.2]], 0x3a2a34, { n: 6 }));
-    k.pivot('tie', { ...level('p', POSE, PLACE, 'handR', [0, -4.6, 84]), group: 'bag' });
+    k.clay('wand', { parent: 'grip', group: 'wand', res: 1.3 }, (c) => c.plate([[-9, 1.2, 1.2], [92, 1.5, 1.5], [95, 2.2, 2.2], [98, 1.2, 1.2]], 0x3a2a34, { n: 6 }));
+    k.pivot('tie', { ...level('p', POSE, PLACE, 'handR', [0, -4.6, 90]), group: 'bag' });
     k.clay('bag', { parent: 'tie', group: 'bag', res: 1.7, soft: 0.6, scale: 1.15 }, (c) => {
       c.tube([[-3.4, -9, 0], [-2, -3, 1], [0, 1.6, 0], [2, -3, -1], [3.4, -9, 0]], 0.9, 0x7a3a2c); c.at([0, 0, 0], [0, 0, 24], () => c.box(0, 0, 0, 5, 2.4, 5, 0.5, 0xd68a4c));
       c.plate([[-23, 4.6, 3.2], [-21, 7, 4.6], [-13, 7.6, 4.8], [-8, 6, 3.8]], 0xbd6a3e, { n: 8 });

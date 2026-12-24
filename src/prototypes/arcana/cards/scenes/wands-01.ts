@@ -35,7 +35,7 @@ const PLAIN = -110, WATER = PLAIN - 2;
 /** A plain that sinks away with distance, so that the horizon lies as low as Smith drew it, and the castle's hill. */
 const ground = (x: number, z: number): number => {
   const far = Math.max(0, -600 - z), hill = (cx: number, cz: number, h: number, s: number) => h * Math.exp(-(((x - cx) / s) ** 2 + ((z - cz) / (s * 1.1)) ** 2) / 2);
-  return PLAIN - far * 0.17 + hill(-146, -830, 74, 62) + hill(-420, -900, 60, 120) + hill(520, -1000, 46, 150) + 5 * Math.sin(x / 90 + 1) * Math.sin(z / 120) + 30 * ease((Math.abs(x) - 420) / 500) * ease((z + 500) / 400);
+  return PLAIN - far * 0.17 + hill(-178, -830, 74, 60) + hill(-420, -900, 60, 120) + hill(520, -1000, 46, 150) + 5 * Math.sin(x / 90 + 1) * Math.sin(z / 120) + 30 * ease((Math.abs(x) - 420) / 500) * ease((z + 500) / 400);
 };
 const land = riverbed(ground, RIVER, WATER, { depth: 6, bank: 14 });
 
@@ -54,7 +54,7 @@ export default defineScene({
     // Far ranges: low behind the hand, climbing on both sides of the picture.
     ridge(k, 'blue', { at: [-300, -250, -1500], w: 3400, h: 160, peaks: 21, seed: 4, colors: ROCK.blue, top: (u) => (0.36 + 0.64 * ease((Math.abs(u - 0.58) - 0.12) * 4)) * (0.72 + 0.28 * Math.sin(u * 47)) });
     ridge(k, 'fells', { at: [500, -240, -1350], w: 2100, h: 92, peaks: 9, seed: 7, kind: 'fells', colors: ROCK.purple, top: (u) => 0.52 + 0.48 * ease((Math.abs(u - 0.3) - 0.14) * 4) });
-    const top = onCard(-69.5, 46, -826, H); castle(k, 'castle', 'wands-01', { at: [top[0], ground(top[0], -826) - 16, -826], scale: 0.86, shade: 0.6 });
+    const top = onCard(-85, 46, -826, H); castle(k, 'castle', 'wands-01', { at: [top[0], ground(top[0], -826) - 16, -826], scale: 0.86, shade: 0.6 });
     for (const [i, [x, z, h, seed]] of ([[43, -562, 42, 1], [122, -548, 46, 2], [139, -575, 54, 5], [-210, -600, 40, 3], [-330, -470, 50, 4], [330, -480, 52, 6], [300, -430, 40, 1], [-250, -60, 56, 2], [260, -90, 60, 3], [330, 140, 62, 5], [-300, 120, 58, 6]] as const).entries()) {
       // Smith's trees: a round cut crown of three lumps on a bare stem.
       const n = `tree${i}`, flip = seed & 1 ? 1 : -1;

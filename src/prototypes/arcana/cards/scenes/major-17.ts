@@ -28,13 +28,14 @@ const shore = (() => {
   const X = -780, Z = -350, S = 4, W = 380, H = 200, net = new Float32Array(W * H).fill(NaN), get = (i: number, j: number) => { const q = j * W + i; if (Number.isNaN(net[q])) net[q] = outline(X + i * S, Z + j * S); return net[q]; };
   return (x: number, z: number) => { const u = Math.max(0, Math.min(W - 1.001, (x - X) / S)), v = Math.max(0, Math.min(H - 1.001, (z - Z) / S)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (get(i, j) * (1 - a) + get(i + 1, j) * a) * (1 - b) + (get(i, j + 1) * (1 - a) + get(i + 1, j + 1) * a) * b; };
 })();
-const HILL: V3 = [112, 0, -150];
+/** Near enough behind her that the tree on it stands beside her head, not on it, when one looks from the left. */
+const HILL: V3 = [106, 0, -96];
 /** Where the second jug pours out. */
 const WELL: V3 = [75, 0, 28];
 const ground = (x: number, z: number): number => {
   const d = shore(x, z) + 1.6 * Math.sin(x / 7) * Math.sin(z / 9 + 1), back = smooth(10, -330, z);
   const bank = d < 0 ? Math.max(-26, d * 1.6) : (5 + 10 * smooth(40, -20, z) * smooth(-10, 30, x)) * smooth(0, 9, d) + smooth(6, 60, d) * 6;
-  const rise = 33 * back * smooth(0, 120, d) + 14 * smooth(40, -30, z) * smooth(6, 44, d) * smooth(0, 40, x), hill = 72 * Math.exp(-(((x - HILL[0]) / 92) ** 2) - ((z - HILL[2]) / 84) ** 2);
+  const rise = 33 * back * smooth(0, 120, d) + 14 * smooth(40, -30, z) * smooth(6, 44, d) * smooth(0, 40, x), hill = 79 * Math.exp(-(((x - HILL[0]) / 88) ** 2) - ((z - HILL[2]) / (z > HILL[2] ? 52 : 80)) ** 2);
   return POOL + bank + rise + hill + (noise(x / 80 + 4, z / 60) - 0.5) * 10 * smooth(20, 120, d) - 60 * smooth(-330, -700, z);
 };
 const RILLS = [
@@ -191,7 +192,7 @@ export default defineScene({
     k.water({ y: POOL, rect: [-330, -170, 120, 270], colors: [0x5aa9ca, 0x83c4da, 0x2f6a90], scale: 5, flow: [0.6, 0.3], shine: 0.3, swell: 0.3 });
     k.land({ rect: [-760, -330, 700, 420], cell: 6, texel: 0.9, height: ground, color: skin });
     k.land({ rect: [-1900, -1000, 1900, -320], cell: 20, texel: 2, shade: 0.6, height: ground, color: (x, z) => (noise(x / 160, z / 70) > 0.55 ? 0x7a9c5c : 0x8caa60) });
-    ridge(k, 'mount0', { at: [-150, 40, -900], w: 620, h: 74, d: 80, peaks: 4, seed: 3, colors: [0x9c6f92, 0x714b78], shade: 0.7 }); ridge(k, 'mount1', { at: [420, 30, -940], w: 700, h: 88, d: 80, peaks: 5, seed: 8, colors: [0x9c6f92, 0x714b78], shade: 0.7 }); ridge(k, 'mount2', { at: [-820, 30, -960], w: 800, h: 100, d: 80, peaks: 5, seed: 12, colors: [0x9c6f92, 0x714b78], shade: 0.7 });
+    ridge(k, 'mount0', { at: [-150, 40, -900], w: 620, h: 40, d: 80, peaks: 4, seed: 3, colors: [0x9c6f92, 0x714b78], shade: 0.7 }); ridge(k, 'mount1', { at: [420, 30, -940], w: 700, h: 52, d: 80, peaks: 5, seed: 8, colors: [0x9c6f92, 0x714b78], shade: 0.7 }); ridge(k, 'mount2', { at: [-820, 30, -960], w: 800, h: 58, d: 80, peaks: 5, seed: 12, colors: [0x9c6f92, 0x714b78], shade: 0.7 });
 
     // The stars, cut like jewels.
     const far = (x: number, y: number, z: number) => ({ at: at(x, y, z), s: (760 - z) / 760 });
@@ -200,8 +201,8 @@ export default defineScene({
 
     // The hill with its tree, and the bird that wakes.
     const T: V3 = [HILL[0] - 4, ground(HILL[0] - 4, HILL[2] + 4) - 1, HILL[2] + 4];
-    roundTree(k, 'tree', { at: T, h: 50, w: 50, open: true, seed: 4, leaf: 9, greens: [0xa5c85c, 0x74a84c, 0x4a8646, 0x2f6242] });
-    ibis(k, 'bird', { at: [T[0] - 12, T[1] + 46, T[2]], rot: [0, 180, 0], scale: 0.72 });
+    roundTree(k, 'tree', { at: T, h: 47, w: 47, open: true, seed: 4, leaf: 8.5, greens: [0xa5c85c, 0x74a84c, 0x4a8646, 0x2f6242] });
+    ibis(k, 'bird', { at: [T[0] - 11.3, T[1] + 43.2, T[2]], rot: [0, 180, 0], scale: 0.68 });
 
     person(k, 'f', POSE, {
       ...PLACE, skin: SKIN.fair, face: { mood: 'sleep' }, hair: { style: 'none', color: 0xf0cd58 },

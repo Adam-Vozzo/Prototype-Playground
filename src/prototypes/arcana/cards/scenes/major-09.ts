@@ -34,7 +34,7 @@ export default defineScene({
     k.world({ eye: [-70, 150, 560], at: [-6, 176, 0], fit: [250, 350], yaw: 40, pitch: [-10, 36] });
 
     // Snow: the summit, and range after range below it.
-    k.land({ rect: [-260, -230, 260, 230], cell: 8, texel: 1, height: summit, color: (x, z, h) => (h < -34 + 26 * noise(x / 19, z / 19) && noise(x / 30 + 7, z / 12) > 0.55 ? 0x8d8496 : 0xf1f3f4) });
+    k.land({ rect: [-260, -230, 260, 230], cell: 8, texel: 0.5, height: summit, color: (x, z, h) => (h < -34 + 26 * noise(x / 19, z / 19) && noise(x / 30 + 7, z / 12) > 0.55 ? 0x8d8496 : 0xf1f3f4) });
     for (const [i, [z, y, a, s]] of ([[-330, -78, 62, 80], [-620, -150, 100, 140], [-1100, -262, 170, 240]] as const).entries())
       k.land({ rect: [-1700, z - 170, 1700, z + 170], cell: 20, texel: 2, shade: 0.75, height: (x, w) => { const d = Math.abs(w - z) / 170, n = Math.abs(((x / s + hash(Math.floor(x / s), i) * 0.4) % 1 + 1) % 1 - 0.5) * 2; return y - 120 + (120 + a * (0.35 + 0.65 * hash(Math.floor(x / s + 0.5), i + 4)) * n + 16 * noise(x / 24, w / 30)) * (1 - d ** 1.3); }, color: 0xeef2f5 });
 
@@ -42,7 +42,7 @@ export default defineScene({
       ...PLACE, age: 'old', skin: SKIN.warm, face: { mood: 'sleep' },
       hair: { style: 'none', color: 0xf0eeea }, beard: { style: 'long', color: 0xf0eeea },
       top: { color: 0x8f8890, sleeves: 'wide', drop: 0.7, lining: 0x4a4254 }, skirt: { color: 0x8f8890, len: 60, flare: 0.35 },
-      cloak: { color: 0xb3a8a8, lining: 0x5a5062, len: 90, open: 64, flare: 0.05, folds: 6, sway: [2.6, 0, 1.4] },
+      cloak: { color: 0xb3a8a8, lining: 0x5a5062, len: 90, open: 64, flare: 0.38, folds: 6, sway: [2.2, 0, 1.2] },
       hood: { color: 0xb3a8a8, up: true, lining: 0x3c3448 }, hands: { R: 'fist', L: 'fist' }, legs: { shoe: 'shoe', shoeColor: 0x6d6672 },
     });
     // The staff stands on the snow; his fist slides on it a little as he breathes.
@@ -56,7 +56,8 @@ const [sx, sy, sz] = spot(POSE, PLACE, 'handL', [0, -4.6, 0]);
       c.ring(0, -2.4, 0, 2.2, 0.5, 'z', iron);
       c.plate([[-9.4, 9.2, 9.2], [-8.2, 9, 9], [-5.4, 3.2, 3.2], [-4.4, 1.4, 1.4]], iron, { n: 6 });
       c.plate([[-32, 8.6, 8.6], [-29.6, 8.6, 8.6]], iron, { n: 6 });
-      for (let i = 0; i < 6; i++) { const a = (i + 0.5) * (Math.PI / 3), x = Math.cos(a) * 7.6, z = Math.sin(a) * 7.6; c.limb([x, -30, z], [x, -9, z], 0.8, 0.8, iron); }
+      // Five posts of six: none in front, where it would cut the star in two.
+      for (const i of [0, 2, 3, 4, 5]) { const a = (i + 0.5) * (Math.PI / 3), x = Math.cos(a) * 7.6, z = Math.sin(a) * 7.6; c.limb([x, -30, z], [x, -9, z], 0.8, 0.8, iron); }
     });
     k.clay('star', { parent: 'swing', at: [0, -20, 0], ink: false, shadow: false, res: 2 }, (c) => c.glow(7, () => { c.prism(STAR, 'z', -0.9, 0.9, 0xffe27a); c.at([0, 0, 0], [0, 90, 0], () => c.prism(STAR, 'z', -0.9, 0.9, 0xffe27a)); }));
     // Its light: short flat rays, as Smith drew them.

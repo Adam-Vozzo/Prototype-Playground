@@ -9,6 +9,7 @@ import { bump, defineScene, held, keys, onCard, wave } from '../../engine/kit';
 import { crown } from '../../models/crowns';
 import { birds, flapBirds } from '../../models/nature';
 import { blend, idle, offer, person, POSES, reach, strike, type Place, type Pose } from '../../models/people';
+import { carve, disc, stroke, STONE as ROCK, union, type Flat } from '../../models/places';
 import { cypress, sway } from '../../models/plants';
 import { sword } from '../../models/regalia';
 import { swordThrone } from '../../models/thrones';
@@ -63,6 +64,14 @@ const BANKS: readonly { z: number; of: readonly (readonly [number, number, numbe
   { z: -480, of: [[-89, 91, 25], [-112, 80, 26], [-72, 72, 24], [-140, 72, 34], [-100, 50, 44], [-150, 40, 44], [-50, 40, 34]] },
 ];
 
+/** A sylph beside his ear, in the throne's own units: she has the small butterfly for wings, lifts one arm toward him and trails her long gown down the edge of the slab. */
+const SYLPH: Flat = union(
+  disc(12.1, 96.9, 1.5, 1.7), disc(13.4, 97.6, 1.2, 1.1), stroke([[12.4, 95.6], [12.8, 94]], 1.1),
+  poly([[10.9, 94], [14.5, 93.8], [14.2, 91.4], [13.6, 89.4], [14.9, 86.6], [15.6, 82], [17.4, 74], [19.6, 66], [16.6, 63.4], [13.6, 65], [12.8, 72], [11.4, 80], [10.9, 86], [11.8, 89.4], [11, 91.6]]),
+  stroke([[11.4, 93.4], [8.9, 95.2], [9.4, 99.2]], 1.15), stroke([[14.1, 93.2], [16.9, 91], [15.7, 87.2]], 1.15));
+/** The folds of the gown, the girdle, the line of the hair. */
+const PLEATS = union(stroke([[11.6, 89.2], [13.9, 89.1]], 0.4), stroke([[13.2, 87.4], [13.6, 80], [15.6, 70]], 0.4), stroke([[12.4, 84], [12.6, 77], [14, 69]], 0.35), stroke([[12.6, 98.2], [13.1, 96.4]], 0.4));
+
 export default defineScene({
   loop: LOOP,
   build(k) {
@@ -93,7 +102,12 @@ export default defineScene({
     cypress(k, 'pineS', { at: at(82, 30, -110), h: 44, w: 30, kind: 'pine', seed: 6, greens: dark });
     birds(k, 'birds', { at: at(76, 262, -80), n: 2, spread: [18, 8, 6], size: 17, heading: 70, color: 0x2f2a3c });
 
-    swordThrone(k, 'throne', { at: [0, FLOOR, -24], scale: STONE, seat: 47, backW: 44, w: 22 });
+    swordThrone(k, 'throne', { at: [0, FLOOR, -24], scale: STONE, seat: 47, backW: 44, w: 16 });
+    // Beside his head, before the small butterflies: the sylphs of the air. First the dark cut round each, then she herself, a little higher.
+    k.clay('throne.sylphs', { parent: 'throne.floor', res: 3, soft: 0.5 }, (c) => c.mirror(() => {
+      c.shape([7, 62, -17, 21, 101, -15.9], (x, y, z) => Math.max(SYLPH(x, y) - 0.55, -17 - z, z + 15.9), ROCK.grey.dark);
+      carve(c, SYLPH, [7, 62, 21, 101], -17, -15.1, ROCK.grey, PLEATS);
+    }));
 
     person(k, 'q', POSE, { ...PLACE, skin: SKINS, face: { mood: 'stern', gaze: true, brow: 0x35202a, lips: 0xa8503e }, hood: { color: RED, up: true }, hair: { style: 'none', color: 0x35202a },
       top: { color: RED, sleeves: 'tight', neck: 'high', paint: gather }, legs: { color: BLUE, shoe: 'none' }, hands: { R: 'fist', L: 'flat' }, apart: ['R', 'L'] });
@@ -101,7 +115,7 @@ export default defineScene({
     k.clay('rest', { parent: 'q.handL', group: 'rest0', res: 2.4 }, (c) => { c.plate([[-5, 1.3, 3.2], [-2, 1.6, 3.2], [0.8, 1.6, 2.2]], SKINS, { n: 8, turn: 22.5 }); c.tube([[-0.2, -1.2, 2.4], [-0.8, -3.6, 4.2], [-1.4, -6.2, 4.6]], [1.2, 1.05, 0.8], SKINS); });
     [6.4, 7, 6.6, 5.4].forEach((l, i) => {
       const z = 2.45 - i * 1.65, w = 1 + 0.07 * (1.5 - i) * Math.sign(z), p = (d: number, x: number): V3 => [x, -4.2 - d, z * w * (1 + 0.03 * d)];
-      k.clay(`rest.${i}`, { parent: 'q.handL', group: `rest${1 + (i & 1)}`, res: 2.6 }, (c) => { c.tube([p(-0.6, 0.2), p(l * 0.5, 0.7), p(l * 0.82, -0.3), p(l, -1.8)], [0.95, 0.95, 0.85, 0.65], SKINS); if (i === 2) c.tube([p(1.1, 0.4), p(2.1, 0.55)], [1.25, 1.25], 0xf0cf5a); });
+      k.clay(`rest.${i}`, { parent: 'q.handL', group: `rest${1 + (i & 1)}`, res: 2.6 }, (c) => { c.tube([p(-0.6, 0.2), p(l * 0.5, 0.7), p(l * 0.82, -0.3), p(l, -1.8)], [0.95, 0.95, 0.85, 0.65], SKINS); if (i === 2) c.tube([p(2.95, 0.67), p(3.2, 0.68)], [1.1, 1.1], 0xf0cf5a); });
     });
     crown(k, 'crown', { parent: 'q.skull', kind: 'kingSwords', group: 'crown', grow: 1.12 });
     // The hood lies round his neck in three folds.
@@ -112,7 +126,7 @@ export default defineScene({
     k.clay('robe', { group: 'robe', res: 0.95, turn: 0.1 }, (c) => c.sheet(facet((u, v) => at(...robe(u, v)), 22, 27), 2.2, (u, v) => { const [x, y] = robe(u, v); return inked(x, y) ? LINE : HOLLOW(x, y) < 0 ? 0x84bdd6 : BLUE; }));
     // His cloak: over the sword arm, and on the other side thrown open on its red lining.
     k.clay('cloakR', { group: 'cloak', res: 0.9, turn: 0.15, wave: { from: [-50, 230, -20], along: [-20, -110, 0], amp: [3, 0, 2], cycles: 3, waves: 0.5 } }, (c) => c.sheet(patch([
-      [[-22, 238, -10], [-36, 239, -20], [-44, 234, -34], [-30, 232, -52]], [[-31, 214, 0], [-47, 221, 4], [-60, 214, -28], [-36, 206, -56]], [[-40, 198, 8], [-57, 197, 16], [-68, 188, -24], [-40, 180, -58]], [[-52, 182, 12], [-66, 173, 14], [-74, 161, -22], [-44, 150, -58]], [[-66, 152, 6], [-73, 146, 6], [-78, 140, -20], [-50, 126, -56]], [[-67, 124, 4], [-71, 121, 4], [-74, 116, -20], [-50, 90, -54]]], 12, 10, 1.2), 2.2, (_u, _v, side) => (side < 0 ? 0x8a3a34 : MAUVE)));
+      [[-22, 238, -10], [-36, 239, -20], [-44, 234, -34], [-30, 232, -52]], [[-31, 214, 0], [-47, 221, 4], [-60, 214, -28], [-36, 206, -56]], [[-40, 198, 8], [-57, 197, 16], [-68, 188, -24], [-40, 180, -58]], [[-52, 182, 12], [-66, 173, 14], [-74, 161, -22], [-44, 150, -58]], [[-66, 152, 6], [-73, 146, 6], [-78, 140, -20], [-50, 126, -56]], [[-67, 124, 4], [-71, 121, 4], [-74, 114, -20], [-52, 109, -54]]], 12, 10, 1.2), 2.2, (_u, _v, side) => (side < 0 ? 0x8a3a34 : MAUVE)));
     k.clay('cloakL', { group: 'cloak', res: 0.9, turn: 0.15, wave: { from: [30, 230, -20], along: [16, -190, 0], amp: [4, 0, 3], cycles: 3, waves: 0.6 } }, (c) => c.sheet(patch([
       [[4, 238, -8], [16, 241, -14], [26, 236, -34], [12, 234, -54]], [[14, 214, 2], [29, 219, 6], [41, 214, -26], [16, 206, -58]], [[25, 190, 10], [39, 191, 14], [51, 186, -24], [20, 178, -60]], [[37, 164, 12], [48, 161, 14], [57, 157, -20], [30, 146, -60]], [[46, 138, 8], [53, 134, 6], [58, 130, -20], [34, 116, -58]], [[49, 104, 4], [53, 102, 2], [55, 98, -20], [34, 84, -56]], [[47, 62, 2], [50, 60, 0], [53, 56, -20], [34, 50, -54]]], 12, 12, 1.2), 2.2, (u, _v, side) => (side > 0 ? 0xa83a2c : Math.abs(u - 0.2) < 0.012 ? 0x3a2836 : MAUVE)));
     k.clay('lining', { group: 'lining', res: 0.9, turn: 0.15, wave: { from: [30, 210, 0], along: [16, -170, 0], amp: [3, 0, 3], cycles: 3, waves: 0.6 } }, (c) => c.sheet(patch([

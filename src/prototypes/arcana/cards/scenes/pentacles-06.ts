@@ -143,15 +143,17 @@ export default defineScene({
       c.plate([[-17.5, 7, 7.4], [-10, 6.6, 7], [-1, 6, 6.4], [3.4, 3.4, 4.4]], RED, { n: 10 });
       for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.2832; leaf(c, grow([Math.sin(a) * 7, -17, Math.cos(a) * 7.4], [Math.sin(a) * 0.3, -1, Math.cos(a) * 0.3], [Math.sin(a), 0, Math.cos(a)]), SHAPE.slim, 3 + 1.4 * hash(i, 7), FRAY, { wide: 2, fold: 0 }); }
     });
-    k.clay('back', { group: 'm.back', res: 1, turn: 0.2 }, (c) => c.sheet(facet((u, v) => at(lerp(46, line([[0, 57], [0.3, 69], [0.75, 70], [1, 56]], v), u), lerp(222, 140, v), -9 + 3 * Math.sin(u * 9)), 6, 5), 1.2, (u) => (Math.floor(u * 6) % 3 === 1 ? 0xa92f2c : RED)));
+    k.clay('back', { group: 'm.back', res: 1, turn: 0.2 }, (c) => c.sheet(facet((u, v) => at(lerp(46, line([[0, 46], [0.2, 63], [0.3, 69], [0.75, 70], [1, 56]], v), u), lerp(222, 140, v), -9 + 3 * Math.sin(u * 9)), 6, 5), 1.2, (u) => (Math.floor(u * 6) % 3 === 1 ? 0xa92f2c : RED)));
     for (const q of ['L', 'R'] as const) k.clay(`cuff${q}`, { parent: `m.fore${q}`, group: `m.arm${q}`, res: 2.4, soft: 0.5 }, (c) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.2832; c.ball(Math.sin(a) * 2.3, -14.6 + 0.5 * (i % 2), Math.cos(a) * 2.5, 1.7, i % 3 ? 0xf6f0ec : 0xdcd2d6); } });
-    // The hand that gives: thumb and two fingers down, the others drawn in.
+    // The hand that gives: thumb and two fingers down, each by itself, the others drawn in behind them.
     k.clay('pinch', { parent: 'm.handR', group: 'm.armR', res: 3.4, soft: 0.45 }, (c) => {
-      const F = SKIN.fair, seam = (p: readonly V3[]) => c.tube([...p], p.map(() => 0.22), 0x9a5a48);
-      c.soft(0.7, () => { c.ball(-0.2, -2.4, 0, [1.8, 3.2, 2.7], F); c.tube([[-0.7, -4.4, 1.5], [-1, -7.4, 1.6], [0.7, -10.2, 1.7]], [1.25, 1.1, 0.75], F); c.tube([[-0.7, -4.6, -0.1], [-1.5, -7.8, 0], [-0.2, -10.6, 0.5]], [1.25, 1.1, 0.75], F); c.tube([[-0.5, -4.6, -1.5], [-1.2, -7.4, -1.4], [0.8, -8.6, -1], [1.7, -6.8, -0.8]], [1.15, 1.05, 0.9, 0.7], F); c.tube([[-0.4, -4.2, -2.5], [-0.8, -6.4, -2.5], [1.2, -6.8, -2.1], [1.6, -5.2, -1.9]], [0.95, 0.9, 0.8, 0.6], F); });
-      seam([[-1.8, -5, 0.9], [-2.2, -7.6, 1], [-0.7, -10.2, 1.4]]); seam([[-1.8, -5, -0.8], [-2.5, -7.6, -0.7], [-0.8, -8.8, -0.4]]); seam([[1.6, -3.4, 1.6], [1, -5.4, 2.5], [0.5, -6.6, 2.7]]);
+      const F = SKIN.fair, seam = (p: readonly V3[], r = 0.24) => c.tint(() => c.tube([...p], p.map(() => r), 0x9a5a48));
+      c.soft(0.5, () => { c.ball(-0.1, -2.4, 0, [1.9, 3.2, 2.7], F); c.tube([[1, -1, 1.6], [1.5, -3.2, 1.6]], [1.3, 1], F); });
+      c.tube([[0.1, -3.8, 1.5], [-0.4, -7.2, 2.1], [0.7, -10.3, 1.9]], [1.25, 1.05, 0.65], F); c.tube([[-1, -3.8, 0.2], [-2.7, -7, 0.5], [-1.8, -10.4, 0.8]], [1.3, 1.1, 0.65], F);
+      c.tube([[-0.6, -4.2, -1.4], [-1.8, -6.8, -1.3], [0.8, -8.2, -0.9], [2, -6.4, -0.7]], [1.15, 1.05, 0.9, 0.7], F); c.tube([[-0.4, -3.8, -2.5], [-1.1, -6, -2.5], [1.3, -6.6, -2.1], [1.8, -5, -1.9]], [0.95, 0.9, 0.8, 0.6], F);
+      seam([[-0.95, -4, 2.2], [-1.2, -5.2, 2], [-1.6, -6.6, 1.7], [-1.7, -7.4, 1.6]], 0.6); seam([[-2.2, -5, -0.6], [-3.1, -6.8, -0.5]], 0.3);
     });
-    k.clay('thumb', { parent: 'm.handR', at: [0.9, -1.8, 2.1], group: 'm.armR', res: 3.4, soft: 0.45 }, (c) => c.tube([[-0.4, 0.4, -0.6], [0.9, -3, 0.5], [0.9, -5.8, 0.3], [0.5, -8, -0.2]], [1.45, 1.25, 1.1, 0.75], SKIN.fair));
+    k.clay('thumb', { parent: 'm.handR', at: [0.9, -1.8, 2.1], group: 'm.armR', res: 3.4, soft: 0.45 }, (c) => c.tube([[-0.2, 0.6, -0.8], [1.9, -2.4, 0.6], [2, -5, 0.6], [0.7, -7.4, 0.2]], [1.4, 1.25, 1.1, 0.7], SKIN.fair));
     k.lamp({ at: at(34, 250, 86), color: 0xffe9d0, radius: 62, power: 0.4 });
     // The hood wound round his head, and what is left of it round his neck and down the front.
     const rib = (x: number, y: number, z: number) => (Math.floor((Math.atan2(x, z) / 6.2832 + 0.5) * 22 + y * 0.06) % 2 ? WINE : 0x5c1828);

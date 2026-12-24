@@ -68,11 +68,14 @@ const leaf = (c: Clay, at: V3, turn: V3, s: number, color: number) => c.at(at, t
 /** Leaves on a hanging spray, tip down. */
 const spray = (k: Kit, name: string, at: V3, len: number, wide: number, seed: number, o: { rot?: V3; n?: number; up?: boolean } = {}) =>
   k.clay(name, { at, rot: o.rot, group: name, res: 0.85, turn: 0.3, wave: { from: [0, 0, 0], along: [0, o.up ? len : -len, 0], amp: [2.2, 0, 1.6], cycles: 2, waves: 0.7, phase: seed * 0.17 } }, (c) => {
-    const n = o.n ?? Math.round(len / 2.6), dir = o.up ? 1 : -1;
+    const n = o.n ?? Math.round(len / 3.2), dir = o.up ? 1 : -1;
     c.tube([[0, 0, 0], [wide * 0.1, dir * len * 0.4, 1], [-wide * 0.1, dir * len * 0.9, 0]], [1.5, 1, 0.6], DARK);
     for (let i = 0; i < n; i++) {
-      const v = (i + 0.5) / n, side = i % 2 ? 1 : -1, w = wide * (1 - v * 0.62) * (0.35 + 0.65 * hash(i, seed)), z = (hash(i, seed + 3) - 0.35) * 13;
-      leaf(c, [side * w * 0.72, dir * v * len, z], [(hash(i, seed + 5) - 0.5) * 50, (hash(i, seed + 6) - 0.5) * 70, side * (o.up ? -38 : -128) + (hash(i, seed + 8) - 0.5) * 50], 1 + 0.5 * hash(i, seed + 9), LEAF[Math.floor(hash(i, seed + 2) * 2.99)]);
+      const v = (i + 0.5) / n, side = i % 2 ? 1 : -1, w = wide * (1 - v * 0.62) * (0.35 + 0.65 * hash(i, seed)), z = (hash(i, seed + 3) - 0.35) * 9;
+      // Every leaf sits close to the twig, on a short green stalk of its own.
+      const t = v * 0.88, x = side * w * 0.44, y = dir * v * len, color = LEAF[Math.floor(hash(i, seed + 2) * 2.99)];
+      c.limb([wide * (t < 0.4 ? 0.25 * t : 0.1 - 0.4 * (t - 0.4)), dir * t * len, t < 0.4 ? 2.5 * t : 1.8 - 2 * t], [x, y - dir * 0.6, z], 0.8, 0.7, color);
+      leaf(c, [x, y, z], [(hash(i, seed + 5) - 0.5) * 50, (hash(i, seed + 6) - 0.5) * 70, side * (o.up ? -38 : -128) + (hash(i, seed + 8) - 0.5) * 50], 1.12 + 0.5 * hash(i, seed + 9), color);
     }
   });
 
@@ -133,7 +136,7 @@ export default defineScene({
     k.clay('halo', { parent: 'm.skull', at: [0, 8, -9], group: 'halo', res: 1.6, shadow: false }, (c) => c.glow(5, () => c.prism(Array.from({ length: 28 }, (_, i): P2 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 12, Math.sin(a) * 12]; }), 'z', -0.8, 0.8, 0xfbe983)));
     for (const j of [0, 1]) k.clay(`rays${j}`, { parent: 'halo', group: 'halo', res: 1.6, shadow: false }, (c) => c.glow(3, () => { for (let i = 0; i < 16; i++) c.at([0, 0, 0], [0, 0, (i + j / 2) * 22.5], () => c.prism([[-1.15, 13.4], [1.15, 13.4], [0.5, j ? 17 : 18.6], [-0.5, j ? 17 : 18.6]], 'z', -0.7, 0.7, 0xe3ae3a)); }));
     k.lamp({ at: [2, 62, 18], color: 0xffeeb0, radius: 62, power: 0.3 });
-    k.particles({ count: 5, colors: [LEAF[0], LEAF[1]], center: [0, 160, 30], box: [260, 420, 120], velocity: [6, -26, 0], sway: 14, size: 3 });
+    k.particles({ count: 5, colors: [LEAF[0], LEAF[1]], center: [0, 160, -70], box: [300, 420, 60], velocity: [6, -26, 0], sway: 14, size: 3 });
   },
   tick(r, time) {
     const t = held(time, DRAWINGS), swing = wave(t, 1), lag = wave(t, 1, -0.05);

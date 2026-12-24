@@ -19,7 +19,7 @@ const seen = (x: number, y: number, z: number): V3 => onCard(x, y, z, 366, TILT)
 /** Where the bundle is held, and the staves through it: head and foot on the card, depth of both ends (measured so that they pass each other). */
 const HOLD: V3 = [24, 150, -50];
 const STAVES: [number, number, number, number, number, number][] = [
-  [-76, 324, 50, 84, -19, 24], [-63.6, 324, 58.5, 59, -12, -1], [-43.8, 329, 51.6, 98, -17, 28], [-13.9, 326, 48, 84.6, 26, -20], [-2.2, 336, 37.6, 69.7, 4, -14],
+  [-76, 324, 50, 84, -19, 35], [-63.6, 324, 58.5, 59, -12, -1], [-43.8, 329, 51.6, 98, -17, 28], [-13.9, 326, 48, 84.6, 26, -20], [-2.2, 336, 37.6, 69.7, 4, -14],
   [16, 330, 32, 54.8, 7, 15], [34.6, 330, 22.6, 43, 13, -27], [55, 336, 13.6, 62, 14, 3], [81, 341, -4.3, 56, -10, -22], [96.5, 317, -10, 72.7, 0, 2]];
 /** Sprigs: [staff, how far down from the head, side]. */
 const SPRIGS: [number, number, number][] = [[0, 0.12, -1], [1, 0.16, 1], [2, 0.14, -1], [2, 0.26, 1], [3, 0.09, -1], [5, 0.1, -1], [6, 0.24, 1], [7, 0.08, -1], [7, 0.24, 1], [8, 0.07, -1], [8, 0.34, 1], [9, 0.12, -1], [9, 0.42, 1]];
@@ -78,7 +78,7 @@ export default defineScene({
     // Him.
     person(k, 'm', POSE, {
       ...PLACE, skin: SKIN.fair, face: { mood: 'sleep' }, hair: { style: 'fringe', color: HAIR },
-      top: { color: VEST, sleeves: 'tight', sleeve: SHIRT, neck: 'round', trim: 0x8c3226 },
+      top: { color: VEST, paint: (_x, y) => (y < 2.6 ? COAT : VEST), sleeves: 'tight', sleeve: SHIRT, neck: 'round' },
       skirt: { color: COAT, len: 21, pleats: 13, flare: 2.6, lining: 0x5e2028, hem: [0, -4] },
       legs: { color: HOSE, shoe: 'shoe', shoeColor: SHOE }, hands: { L: 'fist', R: 'fist' },
     });
@@ -136,7 +136,7 @@ export default defineScene({
     a[0] += h[0]; a[1] += h[1]; a[2] += h[2] + 0.8 * breath; a[5] += h[3]; a[6] += h[4] + 0.8 * breath; a[7] += h[5];
     // The smock kicks out behind when he comes down, and swings forward with whichever thigh is lifted.
     const pose = solve(a, walk), knee = Math.max(0, POSE.legL![0] - pose.legL![0], -13 - pose.legR![0]);
-    strike(r, 'm', POSE, pose); r.move('m', a[0], a[1], 0); r.turn('m.skirt', 3 * wave(t, 6, 0.2) - a[1] * (a[1] < 0 ? 0.3 : 1) - 1.2 * knee, 0, 0);
+    strike(r, 'm', POSE, pose); r.move('m', a[0], a[1], 0); r.turn('m.skirt', 3 * wave(t, 6, 0.2) - a[1] * (a[1] < 0 ? 0.3 : 1) - 2 * knee, 0, 0);
     r.move('load', a[5], a[6], 0); r.turn('load', 0, 0, a[7]);
     r.move('ground', -STEP * walk, 0, 0);
     // The staves knock together whenever the weight comes down, and splay as it flies up.

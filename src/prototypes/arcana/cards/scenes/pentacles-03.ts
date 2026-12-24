@@ -10,7 +10,7 @@ import { facet, poly, type P2, type V3 } from '../../engine/clay';
 import { hash } from '../../engine/color';
 import { bump, defineScene, ease, held, keys, onCard, wave, type Kit } from '../../engine/kit';
 import { workbench } from '../../models/furniture';
-import { blend, offer, person, POSES, reach, strike, type Place, type Pose } from '../../models/people';
+import { blend, carve, offer, person, POSES, reach, strike, type Place, type Pose } from '../../models/people';
 import { checkers, kite, nave, opening, ribbon, STONE, tracery, wall } from '../../models/places';
 
 const CHIPS = 7, LOOP = 10, DRAWINGS = 80, TILT = 5, FLOOR = 11, SCALE = 1.715, SILL = 27.7;
@@ -74,10 +74,16 @@ function mason(k: Kit): void {
 }
 function monk(k: Kit): void {
   person(k, 'k', MONK, {
-    ...K, skin: 0xe9a26c, face: { mood: 'calm', gaze: true, brow: 0x54332a }, hair: { style: 'short', color: 0x6a3f2c }, top: { color: HABIT, sleeves: 'wide', drop: 0.5, lining: HABIT_D },
+    ...K, skin: 0xe9a26c, face: { mood: 'calm', gaze: true, brow: 0x54332a }, hair: { style: 'none', color: 0x6a3f2c }, top: { color: HABIT, sleeves: 'wide', drop: 0.5, lining: HABIT_D },
     hands: { L: 'flat', R: 'flat' }, legs: { shoe: 'shoe', shoeColor: 0x3a2830 }, skirt: { color: HABIT, len: 60, pleats: 11, lining: HABIT_D },
   });
-  k.clay('tonsure', { parent: 'k.skull', group: 'k.top', res: 3, soft: 0.5, turn: 0 }, (c) => c.at([0, 13.2, -2.6], [-22, 0, 0], () => c.plate([[0, 6.2, 6.4], [2.6, 5.4, 5.6], [3.8, 3.2, 3.4], [4.2, 1, 1]], 0xe99e68, { n: 14 })));
+  // The tonsure: a ring of hair round a shaven crown, cut so low that it shows from the front as well.
+  k.clay('tonsure', { parent: 'k.skull', group: 'k', res: 3, soft: 0.5, turn: 0 }, (c) => c.ball(0, 13, -1.3, [5.2, 6.4, 6.2], 0xe9a26c));
+  k.clay('k.hair', { parent: 'k.skull', group: 'k.hair', res: 2.7, turn: 0.2 }, (c) => {
+    carve(c, [[4.9, 15], [6.2, 11.8], [5.5, 9.7], [0, 1], [-7, 7], [-7.7, 12], [-5, 16.6], [0, 18.2], [3.2, 17.2]], [[0, 18.2], [3.2, 17.6], [5.2, 15], [5.7, 11], [5.4, 7.4], [4.8, 3.6]], [[0, 7.4], [1.9, 6.9], [3.7, 5], [5.2, 2.2], [5.7, -1], [5.2, -5], [2.6, -7.8], [0, -7.9]], 0x6a3f2c, 1);
+    const brow = poly([[14, 13.8], [4.6, 13.6], [3, 11.6], [2, 9.2], [0.4, 7.4], [-2.4, 6.4], [-5, 5], [-5, -4], [14, -4]]), crown = poly([[14, 17.1], [-14, 12.6], [-14, 30], [14, 30]]);
+    c.cut(() => { c.shape([-12, -4, -5, 12, 15, 14], (x, y, z) => brow(z, y + 1.3 * Math.abs((((x + 20) / 2.8) % 1) - 0.5)), 0x6a3f2c); c.shape([-12, 13, -14, 12, 30, 14], (_x, y, z) => crown(z, y), 0x6a3f2c); });
+  });
   // The cowl lies round his neck in rolls.
   k.clay('cowl', { parent: 'k.body', group: 'cowl', res: 1.6, turn: 0.16 }, (c) => c.sheet(facet((u, v) => {
     const a = u * 6.2832, j = Math.round(v * 8), y = [36.4, 34.4, 33.6, 31, 30, 27, 25.8, 22.4, 19][j], r = [6, 8.4, 8, 11.4, 11, 14.4, 14.2, 15.6, 15.6][j], i = Math.round(u * 18) % 18; return [Math.sin(a) * r * (1 + 0.02 * (i & 1)), y - 3.4 * Math.max(0, Math.cos(a)) * v + 0.7 * Math.sin(i * 2.4), Math.cos(a) * (r * 0.72 + 1.4) + 0.4];

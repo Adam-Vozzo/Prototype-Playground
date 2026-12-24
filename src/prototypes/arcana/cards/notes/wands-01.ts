@@ -51,7 +51,7 @@ const notes: CardNotes = {
       name: 'The castle',
       upright: 'What this stick could turn into, if you start today and don’t mind the years.',
       reversed: 'You’ve chosen the curtains already. The first stone is still in the quarry.',
-      spots: [{ at: [-145, -58, -829], r: [25, 33] }],
+      spots: [{ at: [-177, -59, -826], r: [25, 33] }],
     },
     {
       name: 'The far hills',

@@ -43,7 +43,7 @@ const onSeat = ([x, y, z]: V3): V3 => [SEAT[0] + z * SMALL, SEAT[1] + y * SMALL,
 /** The skirt of the tunic, drawn over the thighs: a round the waist, v down to the hem. */
 const tunic = (a: number, v: number): V3 => {
   const A = a * Math.PI * 2, x = Math.sin(A), z = Math.cos(A), s = Math.abs(x) ** 1.4, [kx, ky, kz] = joint(POSE, PLACE, x > 0 ? 'shinL' : 'shinR'), q = v ** 0.8, fold = 1 + 0.06 * v * Math.cos(A * 9), puff = 4.5 * Math.sin(Math.PI * Math.min(1, v * 1.1)) * Math.max(0, z + 0.3);
-  const h: V3 = [x * (Math.abs(kx) * 1.02 + 9), s * (ky * 1.12 + 1) - 12 * (1 - s), z * 14.5 + s * kz * 1.12 + 1.5];
+  const h: V3 = [x * (Math.abs(kx) * 1.02 + (x > 0 ? 4 : 9)), s * (ky * 1.12 + 1) - 12 * (1 - s), z * 14.5 + s * kz * 1.12 + 1.5];
   return [(x * 9.4 * (1 - q) + h[0] * q) * fold, 6.4 * (1 - q) + h[1] * q + puff * 0.35 * s, (z * 8.4 * (1 - q) + h[2] * q) * fold + puff];
 };
 
@@ -66,7 +66,7 @@ const visage = (c: Clay, mood: 0 | 1 | 2): void => {
 type Edges = readonly [readonly P2[], readonly P2[]];
 const SWEEP: Edges = [[[-7, -4], [-37, -3], [-43, 20], [-43, 36], [-38, 51], [-27, 63], [-12, 71], [4, 76], [22, 79], [44, 84], [61, 94]], [[-2, -4], [-2, 6], [1, 15], [10, 20], [22, 19], [37, 21], [52, 32], [59, 47], [62, 62], [63, 76], [62, 88]]];
 const FLAME: Edges = [[[20, 74], [17, 88], [18, 101], [24, 119], [31, 140], [36, 158], [41, 175], [47, 194]], [[60, 74], [63, 88], [62, 104], [62, 120], [57, 141], [51, 158], [47, 175], [48, 194]]];
-const TRAIN: Edges = [[[-2, 2], [8, -24], [16, -56], [10, -98], [-6, -134], [-20, -172]], [[6, 4], [32, -28], [46, -60], [40, -100], [18, -138], [-18, -174]]];
+const TRAIN: Edges = [[[-2, 2], [8, -24], [16, -56], [10, -98], [-6, -134], [-9, -156]], [[6, 4], [32, -28], [46, -60], [40, -100], [18, -138], [-7, -158]]];
 const RED = 0xe85a30, FOLD = 0xbf3a30, LINE = 0x7c1f2c, U = [0, 0.29, 0.35, 0.65, 0.71, 1], Z = [-0.1, 0.12, -0.1, 0.14, -0.1, 0.1];
 const CALM = 6, SURGE = 13;
 /** `move` shifts the cloth at a height above the fist: aside, up, forward. */
@@ -127,7 +127,9 @@ export default defineScene({
 
     // The horse of the library, with a quieter head (mouth and nostril in the grey of its mane, no crease under the eye) and a mane in a broader cut.
     const own = Object.create(k) as Kit;
-    own.clay = (n, o, draw) => k.clay(n, n === 'h.mane' ? { ...o, res: 0.76 } : o, n !== 'h.head' ? draw : (c) => {
+    // Its forelock lies down on the forehead; blown back, it stands up between the ears like a third one.
+    const forelock = (c: Clay): void => { c.soft(1, () => { for (const [z, l] of [[-2, 15], [0, 19], [2, 13]]) c.tube([[-2, 9, z * 0.8], [4, 10.6, z * 1.2], [l * 0.62, 10.4, z * 1.5], [l, 7.4 + (19 - l) * 0.25, z * 1.2]], [1.4, 2.2, 1.8, 0.3], z ? 0x776b7f : 0xb1a6b0); }); };
+    own.clay = (n, o, draw) => k.clay(n, n === 'h.mane' ? { ...o, res: 0.76 } : o, n === 'h.lock' ? forelock : n !== 'h.head' ? draw : (c) => {
       draw(c);
       c.tint(() => {
         const HUSH = 0x8d7f8c; c.ball(29, -5.6, 0, [10, 3.6, 12], PEARL[3]); c.shape([33, -10, -11, 41, -2, 11], (x, y) => Math.hypot((x - 36) / 4, (y + 5.6) / 3.4) - 1, 0xc6b9ba);

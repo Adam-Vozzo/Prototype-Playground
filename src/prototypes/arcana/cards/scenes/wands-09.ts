@@ -21,7 +21,7 @@ const seen = (X: number, Y: number, z: number): V3 => {
 /** The fence: [x and height of the head, x at the terrace's edge, thickness, seed, sprigs [how high, side]]. */
 const FENCE: [number, number, number, number, number, [number, number][]][] = [
   [-91, 326, -94, 5.4, 3, [[0.76, -1], [0.6, 1]]], [-73, 289, -75, 5.1, 2, [[0.86, -1], [0.74, 1]]], [-43, 302, -46, 4.8, 5, [[0.82, -1], [0.6, 1]]], [-22, 280, -26, 5, 8, [[0.76, -1], [0.6, 1]]],
-  [1, 330, 1, 5.6, 7, [[0.86, -1], [0.81, 1]]], [69, 318, 69, 5.2, 4, [[0.72, 1]]], [81.5, 301, 81, 5.2, 9, [[0.8, 1], [0.64, 1]]], [95, 303, 96.5, 4.8, 6, [[0.7, 1], [0.56, -1]]]];
+  [1, 330, 1, 5.6, 7, [[0.86, -1], [0.81, 1]]], [77.5, 318, 77, 5.2, 4, [[0.72, 1]]], [88, 301, 87.5, 5.2, 9, [[0.8, 1], [0.64, 1]]], [99, 303, 100.5, 4.8, 6, [[0.7, 1], [0.56, -1]]]];
 
 const PLACE: Place = { at: [35, FLOOR, 0], rot: [0, -6, 0], scale: 2.13 };
 /** His own staff: where it stands, how far it leans sideways and back to him, and where along it his hands are. */

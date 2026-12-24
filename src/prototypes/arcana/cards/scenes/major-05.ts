@@ -39,8 +39,8 @@ const bless = (q: number): Pose => {
  */
 /** Its front, seen flat: height, half width, depth at the edge, depth in the middle. The edge lies over the arm to the crook of the elbow, then falls straight. */
 const LIP: Record<'L' | 'R', readonly (readonly [number, number, number])[]> = {
-  R: [[35, 6.6, -0.6], [33, 13, -1], [32, 17, 5], [29.4, 19.2, 11.6], [20, 18.8, 15.6], [10, 18, 16.6], [-1, 16.6, 15.4]],
-  L: [[35, 6.6, -0.6], [32.6, 13.2, -1], [27.6, 18.2, 4], [23.8, 19, 8.4], [17.4, 18.4, 12.4], [9, 17.8, 14.6], [-1, 16.6, 14.6]],
+  R: [[35, 6.6, -0.6], [33, 13, -1], [32, 17, 5], [29.4, 19.2, 11.6], [20, 18.8, 15.6], [10, 18, 16.6], [-1, 16.2, 13.8]],
+  L: [[35, 6.6, -0.6], [32.6, 13.2, -1], [27.6, 18.2, 4], [23.8, 19, 8.4], [17.4, 18.4, 12.4], [9, 17.8, 14.6], [-1, 16.2, 12.4]],
 };
 const BELLY: readonly (readonly [number, number])[] = [[35, 5], [29.4, 9], [22.6, 11.4], [12.6, 13.6], [6.6, 16.8], [-1, 16.8]];
 const down = (R: readonly (readonly number[])[], y: number, q: number) => { let i = 1; while (i < R.length - 1 && R[i][0] > y) i++; return mid2(R[i - 1][q], R[i][q], Math.max(0, Math.min(1, (y - R[i - 1][0]) / (R[i][0] - R[i - 1][0])))); };
@@ -72,7 +72,7 @@ const loop = (e: number, w: number, full = 1): V3 => {
 /** The long robe under it: over the knees, then down in heavy folds to a waving hem. e = −1 … 1 across, i = which fold. */
 const robe = (e: number, v: number, i: number): V3 => {
   const m = i & 1 ? 1 : -1, a = Math.abs(e), over = Math.exp(-(((a - 0.5) / 0.26) ** 2)), mid = Math.max(0, 1 - a / 0.42), out = Math.max(0, (a - 0.72) / 0.28), b = e * 1.85, R = 1 + m * 0.1, big = Math.sin(i * 2.1), at = KZ - 6;
-  return along([[e * 11, 4.6 - 2 * a, 7 - a * a * 6], [e * 16, 5.4 - 7 * out, 14 - 9 * out], [e * (KX + 10.6), KY + 6.6 * over - 2.4 * mid - 9 * out, KZ + 3 - 11 * out], [e * (KX + 11.6) + m * 0.3, KY - 4 + 3 * over - 3 * mid - 7 * out, KZ + 6.4 - mid * 5 - 12 * out + m * 0.8],
+  return along([[e * 11, 4.6 - 2 * a, 7 - a * a * 6], [e * 16, 5.4 - 7 * out, 14 - 9 * out], [e * (KX + 10.6), KY + 5.2 * over - 2.4 * mid - 9 * out, KZ + 2 - 10 * out], [e * (KX + 11.6) + m * 0.3, KY - 4 + 3 * over - 3 * mid - 7 * out, KZ + 4.4 - mid * 4 - 11 * out + m * 0.6],
     [Math.sin(b) * 19.6 * R, -18, at + Math.cos(b) * 13.6 * R - 3 * mid], [Math.sin(b) * 20.4 * R, -28 + m * 0.4, at + Math.cos(b) * 14.6 * R], [Math.sin(b) * (21 + 1.6 * big) * (1 + m * 0.07), -31 + 0.8 * big + 1.2 * mid, at + Math.cos(b) * (15.6 + 1.6 * Math.sin(i * 1.7 + 1)) * (1 + m * 0.07)]], v * 6);
 };
 /** The back: along the top it lies over both arms and passes behind the forearms; its outer edges fall slanting to the seat. */
@@ -86,8 +86,10 @@ const back = (u: number, v: number, i: number): V3 => { const w = u * (FALL.leng
 function hierophant(k: Kit): void {
   person(k, 'p', POSE, {
     ...PLACE, age: 'old', skin: SKIN.warm, face: { mood: 'stern', gaze: true, brow: 0x5a4648 }, hair: { style: 'none', color: 0xffffff },
-    top: { color: WHITE, sleeves: 'tight', neck: 'none' }, hands: { L: 'fist', R: 'bless' }, legs: { shoe: 'shoe', shoeColor: WHITE },
+    top: { color: WHITE, sleeves: 'tight', neck: 'none' }, hands: { L: 'fist', R: 'bless' }, legs: { color: DEEP, shoe: 'shoe', shoeColor: WHITE },
   });
+  // The point of each elbow, rounded in the sleeve, so that the arm is seen to bend there and go in under the mantle.
+  for (const q of ['L', 'R']) k.clay(`elbow${q}`, { parent: `p.fore${q}`, group: 'p', res: 2, turn: 0.1 }, (c) => c.limb([0, -1, 0], [0, 2.6, -0.8], 4.1, 2.9, WHITE));
   k.clay('collar', { parent: 'p.body', group: 'p', res: 1.8, soft: 0.5 }, (c) => c.plate([[31, 7.6, 7, 0, -0.4], [33.5, 6.8, 6.4, 0, -0.2], [35.6, 6.2, 6.2, 0, 0.6]], BLUE, { n: 10, turn: 18 }));
   const cloth = { group: 'cape', res: 1.6 }, lit = (side: 1 | -1, line: boolean) => (side > 0 ? DEEP : line ? FOLD : RED);
   // Front: white yoke, then the swags, each with its shadow drawn under it, and short pulls from the crook of the raised arm.

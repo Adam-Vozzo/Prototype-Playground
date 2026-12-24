@@ -15,7 +15,15 @@ the way instead: its corner starts to tear and settles back, the waiting card pe
 face-down card rocks. Keyboards and screen readers get the same steps as invisible, labelled controls.
 
 **A world is always the right way up.** A reversed card is turned upright once you are inside, and its line and notes
-are the reversed ones; the button beside Return swaps between the two.
+are the reversed ones. Inside, Return and the card with arrows beside it (which swaps between the two) are icons only; the swap says
+"Upright" or "Reversed" for a moment after a tap. The card's title stands at the top.
+
+**The original is on the back.** Beside "Step inside", "View original" spins the card round to a scan of the 1909 card from the owner's own
+deck; "Flip back" (or a tap on the card) turns it again. The scans are `cards/originals/<id>.webp`, 840 × 1400, and only the one asked for
+is loaded. Until then the back is our own foil back.
+
+**Sound.** Major arcana cards ring a small, quiet chime as they are drawn. Insects outdoors come by now and then and leave again: nothing buzzes
+all the time.
 
 **Notes.** Every card has about a dozen (`cards/notes/<id>.ts`): the name of a thing, and what it means upright and
 reversed, tied to the model it is about. How to write and place them: [`NOTES.md`](NOTES.md).

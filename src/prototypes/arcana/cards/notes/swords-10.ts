@@ -4,10 +4,10 @@ const notes: CardNotes = {
   whisper: 'The sun is on your back. The sand is letting go.',
   notes: [
     {
-      name: 'His open hand',
+      name: 'His blessing hand',
       upright: 'His fingers still make the sign of a blessing. Something in him has already made its peace.',
       reversed: 'First a finger, then the wrist. Nobody needs more from you than that today.',
-      spots: [{ at: [-22, 47, 68], r: [15, 9] }, { at: [18, 62, 64], r: [29, 15] }],
+      spots: [{ at: [-22, 52, 68], r: [16, 11] }, { at: [18, 62, 64], r: [29, 15] }],
     },
     {
       name: 'His turned head',

@@ -54,7 +54,7 @@ const HALF = [[38, 6], [33, 12.4], [26, 11.6], [14, 10.8], [4, 13.4], [-8, 15.6]
 const wound = (c: Clay, a0: number, a1: number, top: (a: number) => number, low: (a: number) => number, folds: number, col: number, lining: number, seed = 1) => {
   const n = Math.round(Math.abs(a1 - a0) / 24), m = folds * 2;
   c.sheet(facet((u, v) => {
-    const a = a0 + (a1 - a0) * u, i = Math.round(v * m), t = top(a), y = t + (low(a) - t) * (v + (i & 1 ? 0.32 / m : 0)) + (i > 0 && i < m ? 1.6 * (noise(u * 5 + seed, i * 1.7) - 0.5) : 0), r = (i & 1 ? 1.7 : 0.2) + 0.9 * hash(i, seed), g = a * DEG;
+    const a = a0 + (a1 - a0) * u, i = Math.round(v * m), t = top(a), y = t + (low(a) - t) * (v + (i & 1 ? 0.32 / m : 0)) + (i > 0 && i < m ? 1.6 * (noise(u * 5 + seed, i * 1.7) - 0.5) : 0), r = (i & 1 ? 1.7 : 0.2) + 0.9 * hash(i, seed) + 1.8 * smooth(-4, -20, y) + 2.6 * smooth(-22, -42, y), g = a * DEG;
     return [Math.sin(g) * (line(y, HALF) + r), y, Math.cos(g) * (line(y, DEEP) + r)];
   }, n, m), 1.3, (u, v, s) => { const q = (v * folds + 0.03 * Math.sin(u * 9 + seed)) % 1; return s < 0 ? lining : q > 0.4 && q < 0.4 + 0.5 / folds && v > 0.06 && hash(Math.floor(v * folds), Math.floor(u * 7), seed) > 0.25 ? mix(col, 0x2a1230, 0.45) : col; });
 };
@@ -118,7 +118,7 @@ export default defineScene({
       if (i) k.copy(`w${i}.leaf0`, 'w0.leaf0', { parent: `w${i}`, at: [0, A[1] - FLOOR, 0], rot: [4, i * 70, i & 1 ? 8 : -8], scale: 1.05 });
     });
     const T = seen(0, 300, FRONT), P = ([[-73, 300, FRONT - 3], [-61, 277, -26], [-46, 263, -49], [-20, 254, -53], [3, 250, -53], [27, 253, -53], [49, 262, -49], [67, 280, -26], [80, 296, FRONT - 3]] as const).map(([x, y, z]): V3 => { const q = seen(x, y, z); return [q[0], q[1] - T[1], q[2] - T[2]]; });
-    garland(k, 'g', P, { at: T, r: 17, shade: 0.55, leaf: 17, shape: 'leaf', greens: GREEN, wind: 0.6, seed: 4, deck: [['rose', [0.5, 0.5], 10], ['rose', [0.52, -0.55], 11], ['rose', [0.63, 0.1], 7.5], ['rose', [0.26, 0.2], 7], ['rose', [0.72, -0.5], 7, 0xf0a09a], ['rose', [0.42, -0.7], 7, 0xf0a09a], ['orange', [0.34, 0.6], 8], ['orange', [0.77, 0.2], 6], ['star', [0.44, 0.1], 5], ['star', [0.58, 0.7], 5], ['star', [0.68, 0.6], 5], ['grapes', [0.4, -1], 18], ['grapes', [0.8, -0.7], 19]] });
+    garland(k, 'g', P, { at: T, r: 17, shade: 0.55, leaf: 17, shape: 'leaf', greens: GREEN, wind: 0.6, seed: 4, deck: [['rose', [0.5, 0.5], 10], ['rose', [0.52, -0.55], 11], ['rose', [0.63, 0.1], 7.5], ['rose', [0.26, 0.2], 7], ['rose', [0.72, -0.5], 7, 0xf0a09a], ['rose', [0.42, -0.7], 7, 0xf0a09a], ['orange', [0.34, 0.6], 8], ['orange', [0.77, 0.2], 6], ['star', [0.44, 0.1], 5], ['star', [0.58, 0.7], 5], ['star', [0.68, 0.6], 5], ['grapes', [0.4, -1], 18], ['grapes', [0.78, -0.72], 19]] });
     // Smith's broad vine leaves lying over it.
     k.clay('broad', { parent: 'g', group: 'g', res: 1.2, turn: -0.3, shadow: false }, (c) => { for (const [x, y, a, l] of [[-27, -40, 124, 21], [28, -33, -74, 20], [44, -52, 192, 17], [-15, -61, 170, 15]] as const) {
       const f = spin(spot([x * 1.07, y * 1.07, -FRONT - 53 + 19], [0, 1, 0], [0.1, 0.2, 1]), a);
@@ -134,13 +134,15 @@ export default defineScene({
     // The two women.
     const WHITE = 0xf6f0e6, base = { sex: 'woman' as const, skin: SKIN.fair, face: { mood: 'glad' as const, gaze: true }, hands: { L: 'fist' as const, R: 'fist' as const } };
     const robe = { color: WHITE, len: 60, pleats: 12, lining: 0xb8a8b8 };
-    person(k, 'b', POSE.b, { ...LADIES.b.place, ...base, hair: { style: 'curls', color: 0x4a2c26 }, top: { color: WHITE, sleeves: 'none', neck: 'round' }, skirt: robe });
+    // Her bodice is smooth below the breast: no lone fold in the white.
+    const own = Object.create(k) as Kit; own.clay = (n, o, draw) => k.clay(n, o, n === 'b.body.s' ? (c) => { draw(c); c.soft(3, () => c.limb([0, 17, 6.6], [0, 7, 4.8], 2.6, 2.4, WHITE)); } : draw);
+    person(own, 'b', POSE.b, { ...LADIES.b.place, ...base, hair: { style: 'curls', color: 0x4a2c26 }, top: { color: WHITE, sleeves: 'none', neck: 'round' }, skirt: robe });
     person(k, 'r', POSE.r, { ...LADIES.r.place, ...base, hair: { style: 'bun', color: 0x6c3424 }, top: { color: WHITE, sleeves: 'none', neck: 'round' }, skirt: robe, hands: { L: 'open', R: 'fist' } });
     const BLUE = 0x62aad0, WINE = 0xa02c36;
     k.clay('b.wrap', { parent: 'b.body', group: 'b.wrap', res: 1.5, turn: 0.3, soft: 0.5 }, (c) => {
       wound(c, 96, -264, (a) => 9 + 25 * Math.sin(a * DEG), (a) => -21 + 26 * Math.sin(a * DEG), 5, BLUE, 0x3a6a94);
       // Its end, thrown over the raised arm and hanging in long pleats.
-      c.sheet(facet((u, v) => { const i = Math.round(u * 8), x = 8 + 15 * u; return [x + (i & 1 ? 0.8 : -0.8) * v, 33 + 13 * u - (42 + 20 * u - 5 * (i & 3)) * v, 4 + (i & 1 ? 2.4 : -0.6) - 3 * u + 3 * v]; }, 8, 3), 1.3, (_u, _v, s) => (s > 0 ? 0x3f74a0 : BLUE));
+      c.sheet(facet((u, v) => { const i = Math.round(u * 8), x = 8 + 15 * u; return [x + (i & 1 ? 0.8 : -0.8) * v, 33 + 13 * u - (42 + 20 * u - 5 * (i & 3)) * v, 5.6 + (i & 1 ? 2.4 : -0.6) - 1.2 * u + 0.8 * v]; }, 8, 3), 1.3, (_u, _v, s) => (s > 0 ? 0x3f74a0 : BLUE));
     });
     k.clay('r.wrap', { parent: 'r.body', group: 'r.wrap', res: 1.5, turn: 0.3, soft: 0.5 }, (c) => wound(c, 104, -256, (a) => 25 + 8 * Math.sin(a * DEG), (a) => -30 + 8 * Math.sin((a + 40) * DEG) - 14 * Math.max(0, 1 - Math.abs(a - 12) / 74), 6, WINE, 0x4c1828, 3));
     wreath(k, 'b.crown', { parent: 'b.skull', leaf: 0x4f8a45, flower: 0xf0b8a0 }); wreath(k, 'r.crown', { parent: 'r.skull', leaf: 0x4f8a45, flower: 0xe2563c });
@@ -184,7 +186,7 @@ export default defineScene({
     R[8] = 4 * late * far - 4 * meet; R[9] = 4 * (1 - beat) + 3 * meet; R[11] = -5 * late; R[12] = 7 * (1 - beat);
     for (const [n, v] of [['b', B], ['r', R]] as const) { strike(r, n, POSE[n], solve(n, v)); r.move(n, v[0], v[1], 0); }
     for (const [n, i] of [['b', 0], ['r', 1]] as const) { const shut = [0.17, 0.62, 0.9].some((q) => Math.abs(((t + i * 0.08) % 1) - q) < 0.01); r.show(`${n}.blink`, shut); r.show(`${n}.face`, !shut); look(r, n, meet > 0.3 ? (i ? -1 : 1) : 0, shut); }
-    r.turn('b.wrap', 0, 1.5 * late, 0); r.turn('b.skirt', 0, 0, 2.4 * late); r.turn('r.skirt', 0, 0, -2.4 * late);
+    r.turn('b.wrap', 0, 1.5 * late, -0.4 * B[4]); r.turn('b.skirt', 0, 0, 2.4 * late); r.turn('r.skirt', 0, 0, -2.4 * late);
     const age = Math.min(...MEET.map((m) => (((t - m) % 1) + 1) % 1)) * LOOP, O = seen(11, 151, STAND + 12);
     for (let i = 0; i < 10; i++) { const n = `petal${i}`, on = age < 2.6, x = hash(i, 1) - 0.5, y = hash(i, 2), q = 1 - Math.exp(-3 * age); r.show(n, on); if (on) { r.move(n, O[0] + x * 60 * q + 5 * Math.sin(age * 4 + i), O[1] + (14 + 16 * y) * q - 24 * age - 3 * age * age, O[2] + 14 * q * hash(i, 3)); r.turn(n, 160 * age * x + 40 * Math.sin(age * 5 + i), 90 * i, 200 * age * (y - 0.5)); r.scale(n, 1 - ease((age - 2.1) / 0.5)); } }
     for (let i = 0; i < 4; i++) rustle(r, `w${i}`, t, { leaves: 1, beats: 4 + i, amp: 8 });

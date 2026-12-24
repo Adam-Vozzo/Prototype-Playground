@@ -148,8 +148,14 @@ const flag = (x: number, z: number): number => {
       flat(c, -54, -40, 267, 289, 1.8, LIGHT); for (const x of [-52, -47, -42]) flat(c, x - 1.6, x + 1.6, 289, 293, 1.8, LIGHT); flat(c, -50, -44, 293, 298, 1.9, 0xd2c7cc); flat(c, -49, -45, 267, 274, 2.4, DARK); for (const x of [-50.6, -43.4]) flat(c, x - 0.9, x + 0.9, 279, 283, 2.4, DARK);
       for (const i of [0, 1, 2]) kite(c, G(-56 + i * 6, 262, 1.8), G(-50 + i * 6, 262, 1.8), G(-53 + i * 6, 265.4, 1.8), G(-53 + i * 6, 265.4, 1.8), SKYBLUE);
       flat(c, -73, -42, 62, 214, 1.2, DARK); for (let i = 0; i < 5; i++) flat(c, -70 + i * 6, -69 + i * 6, 66, 104, 1.8, LINE); for (const x of [-65.4, -52]) flat(c, x - 3.4, x + 3.4, 201, 212, 1.8, 0xb8262e); for (const x of [-71, -58.8, -45]) flat(c, x - 0.7, x + 0.7, 199, 213, 1.8, LINE);
-      for (const [x, h] of [[-66, 40], [-57, 52], [-48, 34]]) kite(c, G(x - 6, 142, 1.8), G(x + 6, 142, 1.8), G(x, 142 + h, 1.8), G(x, 142 + h, 1.8), STONE); for (let i = 0; i < 5; i++) flat(c, -71 + i, -44 - i, 136 - i * 5, 137.4 - i * 5, 1.8, STONE);
+      for (const [x, h] of [[-66, 22], [-57, 30], [-48, 18]]) kite(c, G(x - 6, 142, 1.8), G(x + 6, 142, 1.8), G(x, 142 + h, 1.8), G(x, 142 + h, 1.8), STONE); for (let i = 0; i < 5; i++) flat(c, -71 + i, -44 - i, 136 - i * 5, 137.4 - i * 5, 1.8, STONE);
     };
+    // Under the windows a pair of scales, hung above the old man's head.
+    k.clay('scales', { group: 'arms', res: 1.8, shade: 0.6, ink: 'soft', shadow: false }, (c) => {
+      const S = (x0: number, y0: number, x1: number, y1: number, w: number, col = 0xd2c7cc) => { const l = Math.hypot(x1 - x0, y1 - y0), a = ((y1 - y0) / l) * w, b = ((x0 - x1) / l) * w; kite(c, G(x0 - a, y0 - b, 2.4), G(x0 + a, y0 + b, 2.4), G(x1 - a, y1 - b, 2.4), G(x1 + a, y1 + b, 2.4), col); };
+      S(-57.5, 201, -57.5, 194.4, 0.8); S(-69, 198.6, -46, 198.6, 0.8);
+      for (const x of [-66.6, -48.4]) { S(x, 198.4, x - 4.4, 189, 0.5); S(x, 198.4, x + 4.4, 189, 0.5); kite(c, G(x - 3.2, 185.2, 2.4), G(x + 3.2, 185.2, 2.4), G(x - 5.6, 189.6, 2.4), G(x + 5.6, 189.6, 2.4), SKYBLUE); }
+    });
     // The hanging down its edge: a blue sea, a white tower on its rock, a chequered border.
     const hanging = (c: Clay) => {
       const T: Cloth = (x, y, off = 0) => G(x, y, 3 + 2.4 * Math.sin((x + 105) * 0.21) * clamp((326 - y) / 60) + off);

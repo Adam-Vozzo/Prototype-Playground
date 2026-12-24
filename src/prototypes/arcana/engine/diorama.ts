@@ -9,7 +9,7 @@ import {
   UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Texture, type WebGLRenderer,
 } from 'three';
 import { PORTAL_MARGIN, WINDOW_VOXELS, windowFor, type CardId, type CardNotes, type Diorama, type LoadDiorama, type Spot, type SpotOnScreen } from '../contracts';
-import { Kit, TONES, type SceneData, type SceneDef } from './kit';
+import { CARD_EYE, Kit, TONES, type SceneData, type SceneDef } from './kit';
 import type { SurfaceMesh } from './mesh';
 export { meshReady } from './mesh';
 import { depthFrag, fsVert, inkFrag, landFrag, landVert, moteFrag, moteVert, partFrag, partVert, skyFrag, trailFrag, trailVert, waterFrag, waterVert } from './shaders';
@@ -368,7 +368,9 @@ export class CardDiorama implements Diorama {
   renderPortal(r: WebGLRenderer, target: WebGLRenderTarget, eye: Vector3, time: number): void {
     this.guard(r, () => {
       const win = windowFor(kindOf(this.id)), k = WINDOW_VOXELS / win.w, H = this.size.h, m = PORTAL_MARGIN * k;
-      const e = new Vector3((eye.x - win.x) * k, H / 2 + (eye.y - win.y) * k, Math.max(60, eye.z * k));
+      // Only the angle counts, not how far away the card is: a small card on a phone would otherwise stand in its own haze, with the moon grown past the frame.
+      const e = new Vector3(eye.x - win.x, eye.y - win.y, eye.z).setLength(CARD_EYE);
+      e.set(e.x, e.y + H / 2, Math.max(60, e.z));
       this.pose(time, 0);
       this.keepAbove(e);
       this.frustum(e, -104 - m, 104 + m, -m, H + m);
@@ -402,7 +404,7 @@ export class CardDiorama implements Diorama {
       const W = this.data.world, H = this.size.h, a = size.x / size.y, e = Math.max(0, Math.min(1, enter)), q = e * e * (3 - 2 * e);
       this.pose(time, q);
       // Start: the picture covers the screen, seen from where the card was composed.
-      const cover = Math.min(208 / a, H), eye0 = new Vector3(0, H / 2 + 760 * Math.sin(this.lean), 760 * Math.cos(this.lean)), at0 = new Vector3(0, H / 2, 0);
+      const cover = Math.min(208 / a, H), eye0 = new Vector3(0, H / 2 + CARD_EYE * Math.sin(this.lean), CARD_EYE * Math.cos(this.lean)), at0 = new Vector3(0, H / 2, 0);
       const eye1 = v3(W.eye), at1 = v3(W.at), dist = eye1.distanceTo(at1), need = Math.max(W.fit[1], W.fit[0] / a);
       const off = eye1.clone().sub(at1), yaw = look.x * (W.yaw ?? 26) * RAD, pit = look.y * (look.y > 0 ? W.pitch?.[1] ?? 14 : -(W.pitch?.[0] ?? -6)) * RAD;
       const base = Math.atan2(off.x, off.z), el = Math.asin(off.y / dist), y = base + yaw, p = Math.max(-0.2, Math.min(1.2, el + pit));

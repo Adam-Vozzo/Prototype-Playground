@@ -71,14 +71,14 @@ const J = joints(POSE);
 /** The robe over his lap, from his right to his left: waist, hip, knees. It covers the right knee and is drawn back over the left one. */
 const R: V3 = [J.shinR[3], J.shinR[7], J.shinR[11]], L: V3 = [J.shinL[3], J.shinL[7], J.shinL[11]], hump = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2));
 const lap = (u: number, v: number): V3 => {
-  const x = R[0] - 9.5 + u * (L[0] - R[0] + 18), r = hump(x, R[0], 6.6), l = hump(x, L[0], 6.6), top = Math.max(r, l), q = Math.max(0, Math.min(1, (x - R[0]) / (L[0] - R[0]))), out = Math.max(0, (R[0] - 3 - x) / 6.5, (x - L[0] - 3) / 6), kz = R[2] + (L[2] - R[2]) * q, y = R[1] + (L[1] - R[1]) * q - 4.6 + 12.4 * top - 8 * Math.min(1, out), z = kz - 9 * Math.min(1, out) - 3 * (1 - top);
+  const x = R[0] - 9.5 + u * (L[0] - R[0] + 18), r = hump(x, R[0], 6.6), l = hump(x, L[0], x < L[0] ? 8.6 : 6.6), top = Math.max(r, l), q = Math.max(0, Math.min(1, (x - R[0]) / (L[0] - R[0]))), out = Math.max(0, (R[0] - 3 - x) / 6.5, (x - L[0] - 3) / 6), kz = R[2] + (L[2] - R[2]) * q, y = R[1] + (L[1] - R[1]) * q - 4.6 + 12.4 * top - 8 * Math.min(1, out), z = kz - 9 * Math.min(1, out) - 3 * (1 - top);
   return along([[-11 + 22 * u, 7, 7 - 5 * (2 * u - 1) ** 2], [x * 0.94, 5.4 + 2 * top - 5 * out, 14 - 7 * Math.min(1, out)], [x, y + 0.6, z - 5], [x, y - 1.6 - 1.4 * r, z + 2 + 4.6 * r], [x, y - 2 - 5.4 * r, z + 1 + 2.6 * r]], v * 4);
 };
 /** Between the knees it hangs in loops, one under the other; w = 0 is the edge of the lap, 1 the lowest hem. */
 const LOOPS = 3, LOOPED = [0, ...Array.from({ length: LOOPS }, (_, i) => [0.4, 0.8, 1].map((p) => (i + p) / LOOPS)).flat()], loopRow = (v: number) => { const w = v * (LOOPED.length - 1), i = Math.min(LOOPED.length - 2, Math.floor(w)); return LOOPED[i] + (LOOPED[i + 1] - LOOPED[i]) * (w - i); };
 const loop = (u: number, w: number): V3 => {
   const e = u * 2 - 1, x0 = R[0] + 0.5, x1 = L[0] - 1, c = 1 - e * e, n = w * LOOPS, d = swell(n - Math.min(LOOPS - 1, Math.floor(n))) * 2.2 * Math.sqrt(c), y0 = 1.5 + (R[1] + (L[1] - R[1]) * u) + 2 * e * e;
-  return [x0 + (x1 - x0) * u + (e < 0 ? 1 : -2.4) * w * (1 - c), y0 - 2 - (4 + 21 * c) * w - 0.3 * d, R[2] + (L[2] - R[2]) * u + 3.4 * Math.abs(e) + 0.4 - 4 * w * c + d];
+  return [x0 + (x1 - x0) * u + (e < 0 ? 1 : -2.4) * w * (1 - c), y0 - 2 - (4 + 21 * c) * w - 0.3 * d, R[2] + (L[2] - R[2]) * u + (e < 0 ? -3.4 : 1) * e + 0.4 - 4 * w * c + d];
 };
 
 /** Plate for the lower leg, after the Knight's: a long greave, a cop on the bare knee, and a pointed shoe of seven lames. */

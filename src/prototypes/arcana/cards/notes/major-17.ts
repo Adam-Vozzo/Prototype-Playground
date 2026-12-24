@@ -7,7 +7,7 @@ const notes: CardNotes = {
       name: 'The ibis',
       upright: 'The bird of Thoth, god of writing and wise thoughts. It lands when things go quiet.',
       reversed: 'It has a thought to give you. At this hour you would only argue with it.',
-      spots: [{ at: [96, 238, -140], r: [22, 18] }, { at: [108, 206, -145], r: [36, 28] }],
+      spots: [{ at: [91, 234, -88], r: [18, 16] }, { at: [102, 204, -92], r: [30, 25] }],
     },
     {
       name: 'The jug over the land',
@@ -61,7 +61,7 @@ const notes: CardNotes = {
       name: 'The violet mountain',
       upright: 'All that had to be crossed to get here. From this side it looks almost pretty.',
       reversed: 'You keep turning round to see how bad it was. It was bad, and it’s over there now.',
-      spots: [{ at: [-225, 68, -880], r: [70, 46] }, { at: [-70, 66, -885], r: [120, 34] }],
+      spots: [{ at: [-225, 58, -880], r: [70, 28] }, { at: [-70, 56, -885], r: [120, 24] }],
     },
     {
       name: 'The meadow',

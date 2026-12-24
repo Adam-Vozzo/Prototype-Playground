@@ -32,7 +32,8 @@ const onStaff = (y: number): V3 => { let a = 0, b = LONG; for (let i = 0; i < 24
 const sit = (nod: number, turn: number): Pose => {
   let p: Pose = { ...POSES.sit, body: [-3, 0, 0], head: [2 + nod, 20 + turn, -2] };
   p = reach(p, PLACE, 'footR', [at(-46, 34, 0)[0], STEP + 13, -4], { bend: [-0.12, 1, 0.9] }); p = reach(p, PLACE, 'footL', [at(34, 38, 0)[0], STEP + 13, 0], { bend: [0.08, 1, 0.9] });
-  p = reach(p, PLACE, 'handR', onStaff(177), { grip: UP, bend: [-0.2, -1, -0.7] }); return reach(p, PLACE, 'handL', at(56, 164, 6), { grip: [0.05, 1, 0], bend: [0.2, -1, -0.8] });
+  // The staff is crooked just there: her hand goes where the wood is, not where the straight line would be.
+  const G = onStaff(177); p = reach(p, PLACE, 'handR', [G[0] - 3.8, G[1] - 0.4, G[2] + 0.4], { grip: UP, bend: [-0.2, -1, -0.7] }); return reach(p, PLACE, 'handL', at(56, 164, 6), { grip: [0.05, 1, 0], bend: [0.2, -1, -0.8] });
 };
 const POSE = sit(0, 0), DOWN = sit(11, -13);
 
@@ -138,7 +139,7 @@ export default defineScene({
     cloth(k, 'capeL', body, [[[24, 248, -62], [18, 247, -44], [11, 238, -28], [-3, 232, -20]], [[36, 231, -52], [29, 234, -20], [14, 233, -8], [-3, 230, -14]], [[48, 197, -40], [35, 211, -12], [16, 219, -2], [-2, 226, -13]]], cape, { nu: 10, nv: 4, fold: 1.2, back: GREY, res: 2.2, turn: 0.25, group: 'cape' });
     cloth(k, 'train', hips, [[[40, 206, -46], [48, 204, -50]], [[43, 150, -16], [54, 150, -22]], [[45, 104, 26], [57, 104, 25]], [[50, 72, 30], [63, 72, 28]], [[53, 38, 30], [87, 40, 20]]], (x, y) => (TRAIN(x, y) ? 0x4a3c44 : WHITE), { nu: 8, fold: 2, back: GREY, turn: 0.25, res: 1.8, group: 'cape', amp: [0.8, 0, 0.6] });
     k.clay('clasp', { ...level('q', POSE, PLACE, 'body'), at: [0, 0, 0], group: 'clasp', res: 2.6 }, (c) => { const p = at(-3.6, 227, -9), B = spot(POSE, PLACE, 'body'); c.at([(p[0] - B[0]) / S, (p[1] - B[1]) / S, (p[2] - B[2]) / S], 0, () => { c.prism([[-1.6, 1.8], [-1.2, 0.9], [1.2, 0.9], [1.6, 1.8], [1.7, 0], [0.9, -1.4], [0, -1.9], [-0.9, -1.4], [-1.7, 0]], 'z', -0.6, 0.8, 0xc8372c, 0.2); c.tint(() => { for (const s of [1, -1]) c.ball(s * 0.7, 0.1, 0.8, 0.34, INK); }); }, 0.78); });
-    for (const s of ['L', 'R'] as const) k.clay(`grip${s}`, { parent: `q.hand${s}`, group: 'q', res: 3 }, (c) => { for (const z of [-1.8, -0.1, 1.6]) c.tube([[-2.9, -5, z], [-2.3, -6.7, z - 0.1], [0, -7.4, z - 0.1], [2.3, -6.7, z - 0.1], [2.9, -5, z]], 0.28, 0x8a4430); });
+    for (const s of ['L', 'R'] as const) k.clay(`grip${s}`, { parent: `q.hand${s}`, group: 'q', res: 3 }, (c) => { for (const [z, f] of [[-1.8, 0.74], [-0.1, 0.86], [1.6, 0.78]]) c.tube([[-2.7 * f, -5.2, z], [-2.3 * f, -6.6, z - 0.1], [0, -7.2, z - 0.1], [2.3 * f, -6.6, z - 0.1], [2.7 * f, -5.2, z]], 0.28, 0x8a4430); });
 
     k.clay('slipper', { at: at(31, 37, 32), rot: [0, 12, 0], group: 'q', res: 1.6, soft: 0.5 }, (c) => c.profile([[-10, -1], [-8, 7], [2, 7], [9, 2], [12, -1]], (x, z) => Math.abs(x + 0.1 * z) - 7.4 + Math.max(0, z) * 0.36, 0xc23a30));
 

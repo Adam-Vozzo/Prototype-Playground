@@ -54,7 +54,7 @@ function justice(k: Kit): void {
       const q = u * 2, i = Math.min(1, Math.floor(q)), t = q - i, C = [0, 1, 2].map((a) => A[i][a] + (A[i + 1][a] - A[i][a]) * t), a = v * 2 * Math.PI, m = Math.round(u * 12) & 1 ? 1 : -1;
       // Deepest just past the elbow, narrow again at the wrist.
       const low = Math.max(0, -Math.cos(a)), hang = 9 + 36 * Math.sin(Math.PI * (0.1 + 0.72 * u)) ** 0.8, w = Math.sin(a) * (11.5 - 2 * u + m * (0.6 + 1.8 * low));
-      return [C[0] + N[0] * w, Math.max(REST, C[1] + (low ? -low * hang + m * low * 1.4 : Math.cos(a) * (10 - 2.4 * u))), C[2] + N[1] * w];
+      return [C[0] + N[0] * w, Math.max(REST, C[1] + (low ? -low * hang + m * low * 1.4 : Math.cos(a) * (10 - (n === 'L' ? -1.6 : 2.4) * u))), C[2] + N[1] * w];
     }, 12, 12), 1.4, (_u, _v, side) => (side > 0 === (n === 'L') ? DARK : RED)));
   }
   // Mantle: a short stiff cape over both shoulders, open at the throat, gathered at the clasp.

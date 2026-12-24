@@ -50,7 +50,7 @@ for (let i = 0; i < 6; i++) {
     sfx.turn(reversed);
     clock += 10;
   }
-  sfx.flip(); sfx.cardDown(); sfx.cardOut(); sfx.packLift();
+  sfx.flip(); sfx.cardDown(); sfx.cardOut('major'); sfx.packLift();
 }
 engine.cosmos(1);
 for (const end = clock + 90; clock < end; clock += 0.4) engine.tick();

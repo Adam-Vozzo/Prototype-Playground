@@ -58,7 +58,7 @@ export default defineScene({
     k.world({ eye: [0, 200, 600], at: [0, 178, 0], fit: [226, 366], yaw: 34, pitch: [-4, 30] });
 
     // ---- the court
-    k.land({ rect: [-900, -1300, 900, 330], cell: 9, texel: 1, height: land, color: (x, z) => {
+    k.land({ rect: [-900, -1300, 900, 640], cell: 9, texel: 1, height: land, color: (x, z) => {
       if (z < WALLS - 60) return noise(x / 80, z / 60) > 0.5 ? 0x9fb35a : 0x88a24c;
       const cx = Math.floor(x / 13), cz = Math.floor(z / 9), u = x - cx * 13 - 10 * hash(cx, cz), v = z - cz * 9 - 6 * hash(cz, cx);
       if (hash(cx, cz, 4) > 0.55 && u > 0 && u < 2.4 + 5 * smooth(20, 110, z) && v > 0 && v < 1.7) return 0xae8c50;
@@ -124,6 +124,8 @@ export default defineScene({
     k.clay('b.capR', { parent: 'b.armR', group: 'b.cape', res: 1.8, turn: 0.2 }, (c) => c.plate([[-10, 7.8, 8.6], [-3, 7.6, 8.2], [3, 5, 5.6]], RED, { n: 9 }));
     k.clay('b.coat', { parent: 'b.body', group: 'b', res: 1.8, turn: 0.2 }, (c) => c.plate([[-1, 9.8, 8.4], [8, 10.6, 9], [20, 12, 9.6], [27, 11, 8.8]], BLUE, { n: 12 }));
     k.clay('b.tunic', { parent: 'b.hips', group: 'b', res: 1.6, turn: 0.25 }, (c) => c.sheet(round([[7, 10.4, 9.6], [1, 12, 12.4], [-10, 16, 17], [-26, 20.4, 20.6]], 14, 0.11), 1.2, (_u, v, side) => (side > 0 ? 0x34607e : v > 0.95 ? 0x34607e : BLUE)));
+    // His seat fills the back of the tunic when he bends.
+    k.clay('b.seat', { parent: 'b.hips', group: 'b', res: 1.6, turn: 0.25 }, (c) => c.plate([[-3, 10.4, 10.2], [3, 10.4, 10], [8, 9.8, 9.2], [12, 7.4, 6.8], [14.5, 3, 2.6]], BLUE, { n: 14 }));
     for (const s of ['L', 'R'] as const) k.clay(`b.hose${s}`, { parent: `b.leg${s}`, group: 'b', res: 2 }, (c) => c.plate([[-32, 5, 5.4], [-28, 7, 7.4], [-14, 7, 7.4], [-8, 5, 5]], RED, { n: 9 }));
 
     // ---- the girl

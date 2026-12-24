@@ -12,7 +12,7 @@ import { idle, level, person, POSES, reach, SKIN, spot, strike, type Place, type
 import { cup } from '../../models/regalia';
 import { beatWings, wings } from '../../models/wings';
 
-const LOOP = 8, DRAWINGS = 64, WATER = 26, DROPS = 13, GLINTS = 4, H = 23.5;
+const LOOP = 8, DRAWINGS = 64, WATER = 32, DROPS = 13, GLINTS = 4, H = 23.5;
 const PLACE: Place = { at: [-4, 40, 0], scale: 2.24, sex: 'woman' };
 const LOW: V3 = [0.80, 0.57, 0.18], HIGH: V3 = [-0.93, 0.32, 0.2];
 /** `up`: how far she lifts the upper cup away from the lower one. */
@@ -20,8 +20,8 @@ const pour = (up: number, breath: number): Pose => {
   let p: Pose = { ...POSES.stand, body: [2 + breath * 0.8, 0, -1.5 * up], head: [9 - 3 * up, -6, 2] };
   p = { ...reach(p, PLACE, 'footR', [-7, 36, 22], { bend: [-0.2, 0.2, 1] }), footR: [14, 0, 0] };
   p = { ...reach(p, PLACE, 'footL', [38, 49, -4], { bend: [0.5, 0.2, 1] }), footL: [0, 24, 0] };
-  p = reach(p, PLACE, 'handR', [-38 - 3 * up, 179 - 8 * up + breath, 46], { grip: LOW, bend: [-0.8, -0.5, -0.4] });
-  return reach(p, PLACE, 'handL', [37 + 7 * up, 212 + 30 * up + breath, 46], { grip: HIGH, bend: [0.9, -0.3, -0.3] });
+  p = reach(p, PLACE, 'handR', [-38 - 3 * up, 172 - 3 * up + breath, 46], { grip: LOW, bend: [-0.8, -0.5, -0.4] });
+  return reach(p, PLACE, 'handL', [37 + 7 * up, 204 + 38 * up + breath, 46], { grip: HIGH, bend: [0.9, -0.3, -0.3] });
 };
 const POSE = pour(0, 0);
 /** Where the water leaves one cup and enters the other. */
@@ -70,7 +70,8 @@ const gathers = (seed: number, rows: readonly number[], long: readonly P2[]): ((
 };
 
 const shore = (x: number) => -112 + 118 / (1 + Math.exp((26 - x) / 9)) + 26 / (1 + Math.exp((150 - x) / 30)) + 7 * Math.sin(x / 27);
-const land = (x: number, z: number) => { const d = shore(x) - z; return WATER - 9 + 21 * Math.min(1, Math.max(0, (d + 9) / 24)) + 5 * noise(x / 60, z / 50) * Math.min(1, Math.max(0, d / 60)); };
+/** The bank; it swells where her left foot stands. */
+const land = (x: number, z: number) => { const d = shore(x) - z; return WATER - 9 + 21 * Math.min(1, Math.max(0, (d + 9) / 24)) + 5 * noise(x / 60, z / 50) * Math.min(1, Math.max(0, d / 60)) + 11 * Math.exp(-(((x - 45) / 22) ** 2) - (z / 17) ** 2); };
 const PATH = winding([[-150, -90, 17], [-108, -150, 15], [-60, -250, 12], [-96, -390, 11], [-150, -560, 9], [-150, -820, 7]]);
 const GRASS = turf([0x7f9e52, 0x9db35e, 0x67894a], { size: 90, marks: 0.16, mark: 0x4c6a40 });
 
@@ -84,7 +85,7 @@ export default defineScene({
     k.world({ eye: [-30, 150, 540], at: [-2, 178, 0], fit: [250, 366], yaw: 40, pitch: [-10, 36] });
 
     // Pool and bank.
-    k.water({ y: WATER, rect: [-900, -260, 900, 700], colors: [0x4a9fc6, 0x7cc0d8, 0xe9f5ef], scale: 5, swell: 0.8, shine: 0.22, ripples: [[-6, 26]] });
+    k.water({ y: WATER, rect: [-900, -260, 900, 700], colors: [0x4a9fc6, 0x7cc0d8, 0xe9f5ef], scale: 5, swell: 0.8, shine: 0.22, ripples: [[-10, 37]] });
     k.land({ rect: [-700, -420, 700, 130], cell: 7, height: land, color: withPath((x, z, h) => (h < WATER + 5 ? 0xa98e68 : GRASS(x, z, h)), PATH, 0xd9b978, 0xa5834f) });
     hills(k, { at: [0, 36, -560], w: 2400, d: 360, h: 84, seed: 4, size: 260, paint: withPath(turf([0x86a358, 0xa3b867, 0x6c8c4e], { size: 150 }), PATH, 0xd9b978, 0xa5834f), top: (u) => 0.45 + 0.55 * Math.abs(u - 0.44) * 2.2 });
     ridge(k, 'peaks', { at: [-160, 20, -860], w: 330, h: 98, d: 70, peaks: 2, seed: 3, colors: [0x6fb4d8, 0x4a8ab8], top: () => 1 });
@@ -111,7 +112,7 @@ export default defineScene({
       for (const [a, z] of [[-20, 0], [20, 0.6], [0, -2]]) c.at([0, 0, z], [0, 0, a], () => c.prism([[-1.4, 0], [-4.4, 7], [-1.8, 14], [1.4, 14.6], [4.4, 7], [1.4, 0]], 'z', -0.8, 0.8, 0xfae682));
     }); };
     iris('f0', [71, 139, -30], 0.92, 92); iris('f1', [53, 104, -22], 0.8, 66); iris('f2', [168, 134, -52], 0.92, 92);
-    boulders(k, 's0', { at: [-62, WATER - 3, -106], w: 34, h: 15, n: 3, seed: 2, colors: [0xb39c86, 0x6d5a5e] }); boulders(k, 's1', { at: [66, WATER + 2, -4], w: 30, h: 15, n: 2, seed: 5, colors: [0xb8a27c, 0x6d5a5e] }); boulders(k, 's2', { at: [190, WATER - 2, 20], w: 46, h: 20, n: 3, seed: 8, colors: [0xb39c86, 0x6d5a5e] }); boulders(k, 's3', { at: [-260, WATER - 3, -84], w: 60, h: 26, n: 3, seed: 11, colors: [0xb39c86, 0x6d5a5e] });
+    boulders(k, 's0', { at: [-62, WATER - 3, -106], w: 34, h: 15, n: 3, seed: 2, colors: [0xb39c86, 0x6d5a5e] }); boulders(k, 's1', { at: [66, WATER + 6, -4], w: 30, h: 15, n: 2, seed: 5, colors: [0xb8a27c, 0x6d5a5e] }); boulders(k, 's2', { at: [190, WATER - 2, 20], w: 46, h: 20, n: 3, seed: 8, colors: [0xb39c86, 0x6d5a5e] }); boulders(k, 's3', { at: [-260, WATER - 3, -84], w: 60, h: 26, n: 3, seed: 11, colors: [0xb39c86, 0x6d5a5e] });
     for (const [i, [x, z, h]] of [[88, 2, 1], [104, 14, 1.3], [128, 8, 1.1], [-130, -128, 1.4], [-20, -132, 1.1], [16, -108, 1.2]].entries()) tuft(k, `g${i}`, { at: [x, land(x, z) - 1, z], scale: h, color: 0x5d8a48, flip: i % 2 > 0 });
 
     person(k, 'a', POSE, {
@@ -131,11 +132,11 @@ export default defineScene({
       k.clay(`upper${n}`, { parent: `a.arm${n}`, group: 'a', res: 2.7, soft: 0.6 }, (c) => c.plate([[-23.4, 2, 2], [-21.6, 4.6, 4.8], [-18, 5.6, 5.8], [-11, 5, 5.2], [-4, 4.2, 4.6], [-0.4, 3.8, 4.2], [2, 1.8, 2.6]], (x, y, z) => g((Math.atan2(x, z) * 18) / Math.PI, y), { n: 9 }));
       k.clay(`lower${n}`, { parent: `a.fore${n}`, group: 'a', res: 2.7, turn: 0.2 }, (c) => { const cut = (w: number) => curve([[0.4, 4, 0], [5, 0, 0], [5.9, -4, 0], [5.6, -8, 0], [4.1, -10.6, 0]] as V3[], w * 4); c.sheet(facet((u, w) => { const a = u * 2 * Math.PI, [r, y] = cut(w), f = 1 + (Math.round(u * 14) & 1 ? 0.07 : -0.03) * w; return [Math.sin(a) * r * f, y, Math.cos(a) * r * f]; }, 14, 7), 0.7, (u, w, side) => (side > 0 ? 0x8d7f9c : h(u * 36 - (u > 0.5 ? 36 : 0), cut(w)[1]))); });
     }
-    // Her left foot stands in the robe's shade; it stays the colour of skin.
-    for (const n of k.data.nodes) if (/^a\.(shin|foot)L/.test(n.name)) n.shade = 0.4;
+    // Her left foot stands in the robe's shade; it stays the colour of skin. The shins come down from under the robe till one foot stands on the bank and the other dips into the pool.
+    for (const n of k.data.nodes) { if (/^a\.(shin|foot)L/.test(n.name)) n.shade = 0.4; if (/^a\.shin[LR]$/.test(n.name) && n.at) n.at = [n.at[0], n.at[1] - 4, n.at[2]]; }
     wings(k, 'w', { parent: 'a.body', at: [0, 27, -7.5], span: 236, fold: 0.42, colors: 'red', group: 'w' });
     // On her breast the triangle of fire within the square of earth; over it, the Name.
-    k.clay('seal', { parent: 'a.body', at: [0, 17.6, 9.4], rot: [-7, 0, 0], group: 'seal', res: 2.4 }, (c) => { c.box(0, 0, 0, 9.4, 9.4, 1.8, 0, 0xfdfaf2); c.prism([[-3.4, -3], [0, 3.4], [3.4, -3]], 'z', 0.4, 1.8, 0xee8434); });
+    k.clay('seal', { parent: 'a.body', at: [0, 18.6, 9.4], rot: [-7, 0, 0], group: 'seal', res: 2.4 }, (c) => { c.box(0, 0, 0, 9.4, 9.4, 1.8, 0, 0xfdfaf2); c.prism([[-3.4, -3], [0, 3.4], [3.4, -3]], 'z', 0.4, 1.8, 0xee8434); });
     k.clay('sun', { parent: 'a.skull', at: [0, 14.8, 8.2], rot: [-14, 0, 0], group: 'a', res: 2.4 }, (c) => c.glow(2, () => c.lathe(0, 0, 0, [[0, 0.8], [3.2, 0.8], [3.2, -0.8], [0, -0.8]], 0xffe98a)));
     k.clay('nimbus', { parent: 'a.skull', at: [0, 9, -10], group: 'nimbus', ink: false, res: 1.4, shadow: false }, (c) => c.glow(4, () => c.prism(Array.from({ length: 28 }, (_, i): P2 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 13.4, Math.sin(a) * 13.4]; }), 'z', -0.6, 0.6, 0xfbf3da)));
     for (const j of [0, 1]) k.clay(`ray${j}`, { parent: 'nimbus', group: 'nimbus', ink: false, res: 1.8, shadow: false }, (c) => c.glow(2, () => { for (let i = 0; i < 16; i++) c.at([0, 0, 0], [0, 0, (i + j / 2) * 22.5], () => c.prism([[-0.75, 14.6], [0.75, 14.6], [0.45, j ? 18.6 : 22.6], [-0.45, j ? 18.6 : 22.6]], 'z', -0.5, 0.5, 0xd79a32)); }));
@@ -150,7 +151,7 @@ export default defineScene({
   tick(r, time) {
     const t = held(time, DRAWINGS), breath = wave(t, 2);
     // She draws the cups apart till the water sings between them, and lets them come together.
-    const [up] = keys(t, [[0, 0], [0.3, 0], [0.46, 1.06], [0.52, 1], [0.72, 1], [0.88, 0]]), now = pour(up, breath), [A, B] = lips(now), sag = 3 + 6 * up;
+    const [up] = keys(t, [[0, 0], [0.3, 0], [0.46, 1.06], [0.52, 1], [0.72, 1], [0.88, 0]]), now = pour(up, breath), [A, B] = lips(now), sag = 9 * up;
     idle(r, 'a', t, { calm: 0.6, mood: 'sleep' }); strike(r, 'a', POSE, now); beatWings(r, 'w', t, { beats: 2, amp: 3 });
     /** A ribbon that waves as it falls; u 0 at the upper lip. */
     const at = (u: number): V3 => { const s = 3.4 * Math.sin(6.2832 * (u * 2 - 6 * t)) * Math.sin(Math.PI * u), dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy); return [A[0] + dx * u - (dy / l) * s, A[1] + dy * u + (dx / l) * s + sag * 4 * u * (1 - u), A[2] + (B[2] - A[2]) * u]; };

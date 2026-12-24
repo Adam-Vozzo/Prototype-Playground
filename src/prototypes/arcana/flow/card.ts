@@ -3,10 +3,11 @@
  * frame, and a window whose picture is re-rendered every frame from where you are looking.
  *
  * Nothing here tints, covers or lights the picture: foil belongs to the frame, the edges and the back.
+ * While a card is read, its back can carry the scan of the printed card instead of the foil.
  */
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CustomBlending, DoubleSide, Group, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry,
-  RGBAFormat, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer, type IUniform, type PerspectiveCamera,
+  RGBAFormat, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer, type IUniform, type PerspectiveCamera,
 } from 'three';
 import { CARD_H, CARD_W, type Diorama, hasTitle, PORTAL_MARGIN, type Pull, TITLE_STRIP, WINDOW_VOXELS, windowFor, type WindowRect } from '../contracts';
 import { BEAD, drawCardBack, drawCardFace, RIM } from './art';
@@ -64,8 +65,8 @@ const CARD_FRAG = /* glsl */ `
 ${NOISE}${ROOM}${OUT}
 #define RIM ${f(RIM)}
 #define BEAD ${f(BEAD)}
-uniform sampler2D uFace, uBack; uniform vec4 uWin, uStrip; uniform vec3 uStock;
-uniform float uShade, uTime, uShine, uGold;
+uniform sampler2D uFace, uBack, uPrint; uniform vec4 uWin, uStrip; uniform vec3 uStock;
+uniform float uShade, uTime, uShine, uGold, uPrinted;
 varying vec3 vP; varying vec3 vN; varying vec3 vW; varying mat3 vM; flat varying float vPart;
 float box(vec2 p, vec4 r){ vec2 d = abs(p-r.xy)-r.zw*.5; return length(max(d,0.))+min(max(d.x,d.y),0.); }
 float edge(vec2 p){ vec2 d = abs(p)-vec2(CW,CH)*.5+.052; return length(max(d,0.))+min(max(d.x,d.y),0.)-.052; }
@@ -83,6 +84,14 @@ void main(){
   } else {
     float side = vPart>.5 ? 1. : -1.;
     vec2 p = vP.xy, uv = vec2(side*p.x, p.y)/vec2(CW,CH)+.5;
+    if(side<0. && uPrinted>.5){
+      // The printed card, just as it was scanned: only a thin gloss slides over it as it tips.
+      vec3 N = normalize(vM*vec3(0.,0.,-1.));
+      vec3 ink = texture2D(uPrint, vec2(uv.x, .5-(uv.y-.5)*${f((CARD_H / CARD_W) * (840 / 1400))})).rgb;
+      ink = ink*mix(.6,1.,smoothstep(.0,.6,dot(N,V))) + room(reflect(-V,N),.10)*.035;
+      gl_FragColor = vec4(ink*uShade,1.);
+      return;
+    }
     const vec2 e = vec2(1.3/1024., 1.3/1761.);
     vec3 a; vec2 em;
     if(side>0.){
@@ -251,7 +260,7 @@ export class CardView {
   /** Turns over and turns upright. */
   private readonly turn = new Group();
   readonly pose = new Pose();
-  /** 0 face down, 1 face up. */
+  /** 0 face down, 1 face up, 2 on round to the back again, with the original on it. */
   readonly flip = new Spring(0, 1.9, 0.72);
   /** Reversed cards lie upside down; falling into one rights it. */
   readonly roll: Spring;
@@ -265,6 +274,8 @@ export class CardView {
   named = false;
   diorama: Diorama | null = null;
   failed: string | null = null;
+  /** The scan of the printed card, once it is here. */
+  original: Texture | null = null;
   target: WebGLRenderTarget | null = null;
   shine = 0;
   shade = 1;
@@ -296,6 +307,7 @@ export class CardView {
       uniforms: {
         uFace: { value: this.face }, uBack: { value: card.arcana === 'major' ? kit.gold : kit.back }, uGold: { value: card.arcana === 'major' ? 1 : 0 },
         uWin: { value: win }, uStrip: { value: strip }, uStock: { value: STOCK[card.suit ?? 'major'] }, uShade: { value: 1 }, uShine: { value: 0 }, uTime: kit.time, uSweep: kit.sweep,
+        uPrint: { value: null }, uPrinted: { value: 0 },
       },
     });
     this.body = new Mesh(kit.geo, this.mat);
@@ -315,11 +327,16 @@ export class CardView {
     });
     this.rayMesh = new Mesh(kit.rays, this.rayMat);
     this.rayMesh.renderOrder = -4;
-    this.rayMesh.position.z = -0.12;
     this.rayMesh.visible = false;
     this.shadow = createShadow(CARD_W, CARD_H);
     this.turn.add(this.body, this.portal);
     this.group.add(this.shadow.mesh, this.rayMesh, this.turn);
+  }
+
+  /** Face up, or turned over to the original. */
+  get turnedOver() { return Math.abs(this.flip.to) > 1.5; }
+  turnOver(over: boolean) {
+    this.flip.to = (this.flip.to < 0 ? -1 : 1) * (over ? 2 : 1);
   }
 
   /** Forget whole turns: a card that went right round lies as it did before. */
@@ -364,7 +381,18 @@ export class CardView {
       this.group.rotation.y += 0.42 * side;
       this.group.rotation.x -= 0.16 * side * side;
     }
-    const u = this.mat.uniforms, p = this.portalMat.uniforms;
+    const u = this.mat.uniforms, p = this.portalMat.uniforms, turned = Math.abs(this.flip.x);
+    if (turned > 1) {
+      // On its way over to the original: back a little, or its near edge would run off the screen.
+      const side = Math.sin(Math.PI * turned) ** 2;
+      this.group.position.z -= 0.75 * this.pose.s.x * side;
+      this.group.rotation.x -= 0.1 * side;
+    }
+    // The foil gives way to the scan while nobody can see that side.
+    if (this.original && !u.uPrinted.value && Math.abs(turned - 1) < 0.3) {
+      u.uPrint.value = this.original;
+      u.uPrinted.value = 1;
+    }
     if (this.diorama && this.ready < 1 && this.target) this.ready = Math.min(1, this.ready + dt * 2.2);
     if (!this.diorama) this.ready = 0;
     const k = this.ready * this.ready * (3 - 2 * this.ready);
@@ -372,15 +400,16 @@ export class CardView {
     p.uAlpha.value = this.alpha;
     u.uShade.value = p.uShade.value = this.shade;
     u.uShine.value = this.shine;
-    const turned = Math.abs(this.flip.x);
     this.portal.visible = turned > 0.45 && turned < 1.55 && this.alpha > 0.001;
     this.rayMesh.visible = this.rays > 0.001;
     if (this.rayMesh.visible) {
       this.rayMat.uniforms.uT.value = Math.min(1, 0.4 + this.rays);
       this.rayMat.uniforms.uAlpha.value = Math.min(1, this.rays * 1.4) * this.shade;
     }
-    const s = 1 + lift * 0.5;
-    this.shadow.mesh.position.set(0.03 + lift * 0.1, -0.05 - lift * 0.16, -0.06 - lift * 0.1);
+    // Whatever lies behind the card stays clear of its far edge as it turns.
+    const s = 1 + lift * 0.5, swing = (CARD_W / 2) * Math.abs(Math.sin(Math.PI * this.flip.x));
+    this.rayMesh.position.z = -0.12 - swing;
+    this.shadow.mesh.position.set(0.03 + lift * 0.1, -0.05 - lift * 0.16, -0.06 - lift * 0.1 - swing);
     this.shadow.mesh.scale.set(s, s, 1);
     this.shadow.alpha = 0.55 * this.shade * (1 - lift * 0.4);
   }
@@ -418,6 +447,10 @@ export class CardView {
   dispose() {
     this.target?.dispose();
     this.face.dispose();
+    if (this.original) {
+      (this.original.image as ImageBitmap).close();
+      this.original.dispose();
+    }
     this.mat.dispose();
     this.portalMat.dispose();
     this.portal.geometry.dispose();

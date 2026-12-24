@@ -108,7 +108,7 @@ export default defineScene({
       });
     });
     // Its two loose ends, in the wind.
-    for (const [i, y] of [0, 1].entries()) k.clay(`end${i}`, { parent: 'm.body', group: 'm', at: [-20, 7 - 3 * i, -8 - i], rot: [0, 0, -14 + 30 * y], res: 2, turn: 0.3, wave: { from: [0, 0, 0], along: [-14, 0, 0], amp: [0, 1.6, 1.4], cycles: 6, waves: 0.7, phase: i * 0.3 } }, (c) => c.sheet((u, v) => [-u * 9, (v - 0.5) * (1.8 + 1.4 * u), 1.2 * Math.sin(u * 3)], 1, 0x2b2230));
+    for (const [i, y] of [0, 1].entries()) k.clay(`end${i}`, { parent: 'm.body', group: 'm', at: [-20, 7 - 3 * i, -8 - i], rot: [0, 0, -14 + 30 * y], res: 2, turn: 0.3, wave: { from: [0, 0, 0], along: [-14, 0, 0], amp: [0, 1.6, 1.4], cycles: 6, waves: 0.7, phase: i * 0.3 } }, (c) => c.sheet((u, v) => [-u * 9.6, (v - 0.5) * (1.8 + 1.4 * u) * Math.min(1, 0.12 + (1 - u) * 3.4) - Math.max(0, u - 0.74) * 2.4, 1.2 * Math.sin(u * 3)], 1, 0x2b2230));
 
     // One ship, seen from the side, and the wake behind it; the rest of the fleet are copies.
     k.clay('hull', { shadow: false, res: 0.7, group: 'fleet' }, (c) => { c.profile([[-23, 15], [-20, 3], [-12, -3], [13, -3], [22, 5], [27, 15], [17, 9], [-14, 9]], (x) => Math.abs(x) - 7, 0x54303c); c.limb([0, 6, -2], [0, 48, -2], 1.5, 1, 0x54303c); });
@@ -126,7 +126,7 @@ export default defineScene({
     idle(r, 'm', t, { calm: 0.7 });
     // A sail comes out from behind the staff on his left: he turns his head after it, watches, and looks out ahead again.
     const [look] = keys(t, [[0, 0], [0.38, 0], [0.42, -0.08], [0.5, 1], [0.74, 1.06], [0.86, 0]]);
-    strike(r, 'm', POSE, hold({ ...POSE, head: [2 - 7 * look, -6 + 74 * look, 0], body: [0, 5 * look, 0] }));
+    strike(r, 'm', POSE, hold({ ...POSE, head: [2 - 4 * look, -6 + 20 * look, 0], body: [0, 5 * look, 0] }));
     WANDS.forEach(([n], i) => rustle(r, n, t, { beats: 3 + (i & 1) }));
     LANES.forEach(([y, x, gap, n, way], l) => {
       const far = ((183 - SEA) * 760) / (183 - y), z = 760 - far;

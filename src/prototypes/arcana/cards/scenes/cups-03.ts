@@ -73,7 +73,7 @@ export default defineScene({
     k.sky({ stops: [[-0.4, 0xd3eef2], [-0.05, 0xb4e2ee], [0.12, 0x95d2e6], [0.4, 0x73bedb], [0.8, 0x4f9fc8]] });
     k.light({ dir: [0.2, 0.76, 0.62], tones: 'day', ink: 0.55, area: { r: 230, at: [0, 150, 0] }, fog: { color: 0xb4e2ee, near: 700, far: 2400, max: 0.6 } });
     k.world({ eye: [0, 150, 600], at: [0, 186, 0], fit: [226, 366], yaw: 40, pitch: [-10, 34] });
-    k.land({ rect: [-620, -330, 620, 330], cell: 8, height: knoll, color: (x, z) => (noise(x / 80 + 5, z / 22) > 0.62 ? 0xd6bf72 : 0xcfb667) });
+    k.land({ rect: [-620, -330, 620, 640], cell: 8, height: knoll, color: (x, z) => (noise(x / 80 + 5, z / 22) > 0.62 ? 0xd6bf72 : 0xcfb667) });
 
     k.pivot('ring', { at: HUB });
     const pose = (i: number) => REST[i].pose, base = (i: number) => ({ ...RING[i].place, parent: 'ring', group: RING[i].n });
@@ -143,7 +143,7 @@ c.tube([[-12, 3, 0], [-19, 7, 2], [-23, 3, 3], [-27, 1.2, 2], [-32, 5.4, 0], [-3
     });
 
     // Far fields on either side, below the brow of the knoll.
-    k.land({ rect: [-2600, -1500, 2600, -900], cell: 22, texel: 3, shade: 0.7, height: (x, z) => -280 + (150 + 130 * noise(x / 260 + 3, z / 300)) * smooth(330, 760, Math.abs(x)) * Math.max(0, 1 - ((z + 1200) / 300) ** 2), color: (x, z) => (noise(x / 150, z / 60) > 0.55 ? 0xc9b968 : 0x8fae6a) });
+    k.land({ rect: [-2600, -1500, 2600, -330], cell: 22, texel: 3, shade: 0.7, height: (x, z) => -280 + (150 + 130 * noise(x / 260 + 3, z / 300)) * smooth(330, 760, Math.abs(x)) * Math.max(0, 1 - ((z + 1200) / 300) ** 2), color: (x, z) => (noise(x / 150, z / 60) > 0.55 ? 0xc9b968 : 0x8fae6a) });
     // What leaps from the cups when they meet.
     DROPS.forEach((_, i) => { if (i) k.copy(`drop${i}`, 'drop0', { parent: 'ring', scale: 1.1 - 0.1 * i, group: 'drop0' }); else k.clay('drop0', { parent: 'ring', res: 2, shadow: false }, (c) => c.plate([[-2.6, 0.7, 0.7], [-0.6, 1.9, 1.9], [1, 1.6, 1.6], [3.4, 0.4, 0.4]], 0xb3263a, { n: 6 })); });
 

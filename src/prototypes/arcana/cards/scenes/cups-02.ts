@@ -81,7 +81,7 @@ export default defineScene({
     k.sky({ stops: [[-0.4, 0xdcecec], [-0.06, 0xcfe6ea], [0.1, 0xb4dbe8], [0.36, 0x9ccfe4], [0.8, 0x74b4d6]] });
     k.light({ dir: [-0.02, 0.9, 0.72], tones: 'day', ink: 0.6, area: { r: 230, at: [0, 140, 0] }, fog: { color: 0xcfe6ea, near: 1100, far: 3000, max: 0.5 } });
     k.world({ eye: [0, 176, 600], at: [0, 186, 0], fit: [226, 366], yaw: 40, pitch: [-8, 32] });
-    k.land({ rect: [-900, -900, 900, 340], cell: 8, texel: 1, height: land, color: (x, z) => {
+    k.land({ rect: [-900, -900, 900, 640], cell: 8, texel: 1, height: land, color: (x, z) => {
       if (z > BRINK - 9) { const v = (z - BRINK) / 46, j = Math.floor(v), q = (v - j) * 46, u = x / 92 + (j & 1) * 0.5, p = (u - Math.floor(u)) * 92; return z < BRINK + 7 ? 0x7d5f42 : z < BRINK + 26 ? 0xe9d39a : z < BRINK + 33 ? 0xa98650 : (q < 1.2 && noise(x / 30, j) > 0.4) || (p < 1.2 && noise(z / 18, Math.floor(u)) > 0.55) ? 0xb99a5e : noise(x / 90 + 4, z / 40) > 0.6 ? 0xdec384 : 0xd6b976; }
       const cx = Math.floor(x / 15), cz = Math.floor(z / 11), u = x - cx * 15 - 11 * hash(cx, cz), v = z - cz * 11 - 7 * hash(cz, cx);
       return hash(cx, cz, 4) > 0.72 && u > 0 && u < 4 && v > 0 && v < 1.6 ? 0x5f8440 : noise(x / 80 + 2, z / 42) > 0.55 ? 0xa3bb5a : 0x88a64c;
@@ -125,6 +125,8 @@ export default defineScene({
       k.clay(`m.sleeve${s}`, { parent: `m.arm${s}`, group: s === 'L' ? 'm.armL' : 'm', res: 2, turn: 0.2 }, (c) => sleeve(c, e, 'arm')); k.clay(`m.under${s}`, { parent: `m.fore${s}`, group: s === 'L' ? 'm.armL' : 'm', res: 2, turn: 0.2 }, (c) => sleeve(c, e, 'fore'));
       k.clay(`m.cap${s}`, { parent: `m.arm${s}`, group: 'm.cap', res: 2, turn: 0.2 }, (c) => c.plate([[-8.6, 8.8, 8.8], [-3, 8.8, 8.8], [2.6, 6.2, 6.6], [4.6, 3, 3.6]], (x, y, z) => (y < -7.4 ? CLOVER : clover((Math.atan2(x, z) / 6.28319) * 52 + 200, y + 100)), { n: 9 }));
     }
+    // The lowest curl at each nape would hang on a hair: this one holds it.
+    for (const n of ['w', 'm']) k.clay(`${n}.nape`, { parent: `${n}.skull`, group: `${n}.hair`, res: 2, turn: 0.2 }, (c) => c.ball(0.2, 7, -8.6, [2.7, 2.8, 2.6], HAIR));
     wreath(k, 'roses', { parent: 'm.skull', leaf: 0x4f7a3c, flower: 0xd23a34, grow: 1.06, shadow: false });
 
     // ---- the cups, and what floats above them

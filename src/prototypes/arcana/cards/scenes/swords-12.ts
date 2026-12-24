@@ -5,8 +5,10 @@
  * surcoat, butterflies on the harness, a red heart on the bridle, the straining horse, torn storm clouds,
  * black trees bent flat, ochre ground with dark red land behind.
  */
+import { poly, type Clay } from '../../engine/clay';
 import { hash, loopNoise } from '../../engine/color';
 import { defineScene, held, keys, wave } from '../../engine/kit';
+import { drawnOn } from '../../models/drawn';
 import { horse, rideHorse } from '../../models/horse';
 import { CHARGE, cry, knight, strain } from '../../models/knight';
 import { birds, cloud, flapBirds, tuft, windTree } from '../../models/nature';
@@ -22,6 +24,13 @@ const TREES = [['t0', -96, -120, 1.1], ['t1', -64, -190, 0.95], ['t2', -1250, -2
 /** Clumps of dry grass along the near side of the road. */
 const TUFTS = [[-60, 96, 1], [150, -70, 1.1], [310, 80, 0.8], [620, -90, 1.3], [900, 120, 1.2], [1130, -60, 1], [1350, 84, 0.9], [1620, -100, 1.3], [1900, 130, 1.1], [2240, -76, 1.2], [2600, 88, 1], [2860, -96, 1.3], [3100, 118, 1.2], [3420, -64, 1], [3700, 82, 0.8], [4120, -88, 1.2]] as const;
 const CLOUDS = [[-150, 268, -420, 430, 3], [190, 196, -520, 470, 6], [-250, 128, -640, 420, 11], [470, 236, -720, 420, 14]] as const;
+const RED = 0xb8323a;
+/** A small grey-blue bird on the wing, seen from above so that it is plain at any size, as they are strewn on his surcoat: at [z, y, size, climb in degrees] on both sides. */
+const BIRD = poly([[4.8, 0], [3.4, 1.1], [2, 1.2], [0.6, 3.4], [-2.6, 5.6], [-1.2, 2.6], [-1, 1], [-2.6, 0.8], [-5, 1.9], [-3.6, 0], [-5, -1.9], [-2.6, -0.8], [-1, -1], [-1.2, -2.6], [-2.6, -5.6], [0.6, -3.4], [2, -1.2], [3.4, -1.1]]);
+const flock = (...at: readonly (readonly number[])[]) => (c: Clay): void => at.forEach(([a, b, s, climb]) => {
+  const C = Math.cos(climb / 57.3), S = Math.sin(climb / 57.3), f = (x: number, y: number, z: number) => Math.max(BIRD(((z - a) * C + (y - b) * S) / s, ((y - b) * C - (z - a) * S) / s) * s, 3 - Math.abs(x));
+  c.tint(() => c.shape([-14, b - 7, a - 7, 14, b + 7, a + 7], f, 0x8fb0bc));
+});
 /** [time, arm, side, blade, lean] added to the raised pose. */
 const SWORD = [[0, 0, 0, 27, 0], [0.42, 0, 0, 27, 0], [0.5, -30, 0, -6, -10], [0.541, -34, 0, -14, -13], [0.583, 34, 0, 60, 14], [0.625, 6, 0, 44, 9], [0.8, 8, 0, 46, 8], [0.93, 0, 0, 27, 0]];
 /** The blow, as seen from his shoulder: where the tip comes from, where it gets to, how much of the blade leaves a mark. */
@@ -66,7 +75,7 @@ export default defineScene({
     // Far enough forward that his sword is always in front of the frame it breaks.
     k.pivot('ride', { at: [74, 13, 34], rot: [0, 180, 0], scale: 1.42 });
     horse(k, 'h', { parent: 'ride', gait: 'charge', harness: 'swords', wind: STRIDES });
-    knight(k, 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', sword: 1.22, beats: STRIDES });
+    knight(drawnOn(k, { '+k.body.s': flock([-4.6, 7.4, 0.85, 60], [-4, 18, 0.85, 35], [4.6, 21, 0.85, 50], [4.4, 9, 0.85, 30]), '+k.legL.s': flock([-3.4, -9.4, 0.9, 50], [5.4, -5.5, 0.8, 70]) }), 'k', CHARGE, { parent: 'h.seat', rot: [0, 90, 0], seated: true, group: 'k', cloth: RED, charge: RED, sword: 1.22, beats: STRIDES });
 
     // The cut of the blade through the air, along the path its tip takes from one drawing to the next.
     CUTS.forEach(([[ax, ay], [bx, by], wide], i) => {

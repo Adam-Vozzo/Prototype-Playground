@@ -153,10 +153,10 @@ export default defineScene({
       for (const [X, v, l] of [[-24, 0.52, 9], [-10, 0.5, 12], [-16, 0.62, 10], [2, 0.6, 11], [10, 0.72, 9], [-3, 0.74, 10], [15, 0.56, 8], [18, 0.8, 6]] as const) { const P = (q: number, w: number) => drape((X + q * l + 52) / 90, v + q * 0.1 + w, 1.4); kite(c, P(0, 0.012), P(0.5, 0.03), P(0.5, -0.004), P(1, 0.012), 0x9c2a38); }
     });
     k.clay('drapefur', { group: 'fur', res: 1.4, turn: -0.2 }, (c) => { for (let j = 2; j >= 0; j--) for (let i = 0; i < 26; i++) { const u = clamp((i + (j % 2) * 0.5 + 0.5 * (hash(i, j, 21) - 0.5)) / 25), v = 0.82 + j * 0.075, X = lerp(-52, 38, u), q = hash(i, j, 25); if (X > 24 && X < 34) continue; const p = drape(u, v, 1.6); leaf(c, grow(p, [0.9 * (hash(i, j, 27) - 0.4), -1, 0.1], [0, 0.35, 1]), SHAPE.kite, 6.5 + 3.5 * hash(i, j, 29), FUR[q > 0.8 ? 0 : q > 0.4 ? 1 : 2], { wide: 0.9, fold: 0.3 }); } });
-    // The robe: straight down from his knees in a few heavy folds, blue at the hem.
+    // The robe: straight down from his knees in a few heavy folds, blue at the hem. Its two ends tuck in behind the front of the block.
     k.clay('robe', { group: 'm', res: 1.2, turn: 0.3 }, (c) => c.sheet(facet((u, v) => {
       const n = 26, i = Math.round(u * n), a = lerp(-1.75, 1.75, u), sx = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.62, cz = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5, f = (i % 2 ? 1 : -1) * (0.3 + 2.4 * v) * (0.6 + 0.7 * hash(i, 5));
-      return at(-10 + sx * (36.5 + 1.5 * v) + f * 0.5, lerp(133, 77.5, v) + 1.6 * Math.sin(i * 1.3) * v, 12 + cz * (46 + f));
+      return at(-10 + (sx * (36.5 + 1.5 * v) + f * 0.5) * (cz < 0 ? 0.86 : 1), lerp(133, 77.5, v) + 1.6 * Math.sin(i * 1.3) * v, 12 + cz * (46 + f));
     }, 26, 3), 1.4, (u, v, side) => (side > 0 ? DEEP : v > 0.8 + 0.02 * Math.sin(u * 40) ? SKY : (u * 13 + 0.2) % 1 < 0.13 && v > 0.12 + 0.4 * hash(Math.floor(u * 13 + 0.2), 3) ? DEEP : WINE)));
     k.clay('tassel', { at: at(30, 64, 64), group: 'tassel', res: 2.6, soft: 0.3 }, (c) => { c.ball(0, 0, 0, 2, 0xd8a23c); c.plate([[-3, 1.7, 1.7], [-1.6, 1.4, 1.4]], 0x8e2432, { n: 6 }); c.plate([[-9.6, 2.8, 2.8], [-2.8, 1.5, 1.5]], (x, _y, z) => (Math.floor(Math.atan2(x, z) * 2.6 + 9) % 2 ? 0xe2b14a : 0xb47c2c), { n: 8 }); });
 
@@ -164,6 +164,7 @@ export default defineScene({
     k.clay('hair', { parent: 'm.skull', group: 'm.hair', res: 3, turn: 0.1, soft: 0.4 }, (c) => {
       c.ball(0, 11.8, -2.2, [6, 6.6, 6.2], 0x1e151c);
       c.cut(() => c.shape([-5, 0, 1.4, 5, 13.6, 12], (x, y, z) => Math.max(Math.hypot(x / 5, (y - 7.4) / 6.2) - 1, (1.6 - z) / 5) * 5, 0x1e151c));
+      c.ball(0, 15.9, 0, [6.2, 3, 6.4], 0x1e151c);
       for (let i = 0; i < 70; i++) { const v = 1 - ((i + 0.5) / 70) * 1.86, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - v * v)), low = v < 0 ? 1.25 : 1, x = Math.sin(a) * q * 7 * low, z = -2 + Math.cos(a) * q * 7, y = 11 + v * 8.4; if ((z > 2 && y < 13.4) || (z > 0.6 && Math.abs(x) < 5.4 && y < 12) || y > 16) continue; c.ball(x, y, z, 1.4 + 0.5 * hash(i, 3), hash(i, 9) < 0.3 ? 0x50404c : 0x2c2028); }
     });
     // Eyes for the big moments, over the heavy lids he has otherwise: to his right, to his left, up to the coin (open as they go), and squeezed shut.

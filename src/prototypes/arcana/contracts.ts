@@ -100,7 +100,8 @@ export interface Diorama {
   /**
    * Render the scene as seen through the card's window into `target`.
    * `eye` is the viewer position in card space (card units, card centre = origin, +z out of
-   * the card face). Geometry in front of the card plane may poke out past the window, so the
+   * the card face); only the angle matters, the picture is always seen from the distance it was
+   * composed for. Geometry in front of the card plane may poke out past the window, so the
    * target covers the window grown by `PORTAL_MARGIN` on each side; alpha is 0 outside.
    */
   renderPortal(renderer: WebGLRenderer, target: WebGLRenderTarget, eye: Vector3, time: number): void;
@@ -200,7 +201,8 @@ export interface Sound {
     tearDone(): void;
     /** Card sliding out of the pack, continuous like tear(). */
     slide(progress: number, velocity: number): void;
-    cardOut(): void;
+    /** It is out. A major arcana card has a small chime of its own. */
+    cardOut(kind?: 'major' | 'minor'): void;
     flip(): void;
     /** `mood` −1 (the Ten of Swords) … 1 (the Sun), 0 for most: a small fall or lift in the card's motif. */
     reveal(kind: 'major' | 'minor', reversed: boolean, suit?: Suit, mood?: number): void;

@@ -184,7 +184,13 @@ export default defineScene({
     drape(k, 'droop', 'foreR', [[[-58, 262, -19], [-51, 250, -18], [-44, 238, -17], [-37, 234, -17]], [[-60, 254, -20], [-55, 238, -17], [-48, 226, -15], [-41, 228, -15]], [[-60.4, 252, -20], [-56, 233, -17], [-46, 214, -14], [-42, 224, -14]]], { nu: 8, nv: 4, fold: 0.8, color: WHITE, back: SHADE, ink: [[DROOP, STROKE]], group: 'm.white' });
     k.clay('band', { parent: 'm.skull', group: 'band', res: 2.4 }, (c) => c.plate([[12.3, 7.6, 8.9, 0, -0.9], [14.5, 7.6, 8.9, 0, -0.9]], WHITE, { n: 16 }));
     // The snake that holds its own tail.
-    k.clay('snake', { parent: 'm.body', at: [0, 0.6, 2.8], group: 'snake', res: 2.2, soft: 0.3 }, (c) => { c.plate([[-1.2, 12.4, 9.2, 0, 0], [2.2, 12.2, 9, 0, 0]], (x) => (Math.floor(x / 1.6) & 1 ? 0x3f86a2 : 0x6fb6c8), { n: 20 }); c.limb([-3.4, 1.4, 9.6], [4.6, -0.6, 10.2], 1.7, 1.2, 0x5aa2ba); c.limb([-4.6, 1.8, 9.6], [-2, 1.2, 10], 2.1, 1.7, 0x3f86a2); c.limb([4.4, -0.6, 10], [8, -5.4, 9], 1.1, 0.4, 0x5aa2ba); c.ball(-4.4, 2.8, 11.2, 0.5, 0x1f2030); });
+    k.clay('snake', { parent: 'm.body', at: [0, 0.6, 2.8], group: 'snake', res: 2.4, soft: 0.3 }, (c) => {
+      const band = (x: number, _y: number, z: number) => (Math.floor(Math.atan2(x, z) * 7) & 1 ? 0x3f86a2 : 0x6fb6c8), round = (a: number, y: number, r = 0): V3 => [Math.sin(a) * (12.2 + r), y, Math.cos(a) * (9.4 + r)];
+      // From the neck on his right hip, round his back, thinning out to the tail in front.
+      c.tube([round(-0.3, 0.7, 0.3), round(-0.62, 0.8), round(-1.1, 0.9), round(-2, 0.6), round(-3.14, 0.4), round(-4.3, 0.6), round(-5.2, 1.3), round(-5.8, 0.5), round(-6.1, -0.2, 0.6), round(-6.26, 0, 1)], [1.4, 1.6, 1.8, 1.8, 1.8, 1.7, 1.5, 1.1, 0.8, 0.5], band);
+      // The head, side on, with the tail between its jaws.
+      c.at([-2.1, 0.5, 10.5], [0, -8, 0], () => { c.prism([[-3.2, 1.3], [-1.4, 2.4], [0.4, 2.4], [3.6, 1.3], [3.4, 0.7], [0, 0.2], [-0.2, -0.7], [2.6, -1.7], [2.2, -2.3], [-1.4, -2.1], [-3.2, -1]], 'z', -1.4, 1.4, (_x, y) => (y < -0.8 ? 0x6fb6c8 : 0x3f86a2), 0.2); c.ball(0.1, 1.4, 1.2, [0.95, 0.55, 0.55], 0xf6e39a); c.ball(0.4, 1.4, 1.62, [0.3, 0.6, 0.3], 0x1f2030); }, 1.18);
+    });
     // White, and the same at both ends: as above, so below.
     k.clay('rod', { ...level('m', POSE, PLACE, 'handR', [0, -4.6, 0], [0, 0, 1]), group: 'rod', res: 2.6, soft: 0.3 }, (c) => { c.limb([0, -12, 0], [0, 14, 0], 1.55, 1.55, WHITE); for (const s of [-1, 1]) { const y = s < 0 ? -12 : 14; c.lathe(0, 0, 0, ([[0, 2.3], [1.2, 2.3], [2, 1.5], [3, 2.1], [4.6, 1.8], [6.6, 0.2]] as const).map(([a, r]) => [y + s * a, r]), WHITE); } });
 
@@ -199,8 +205,8 @@ export default defineScene({
     cup(k, 'cup', { at: T(20, 0, 2), stand: true, h: 66 });
     k.clay('rest', { at: T(-9, 0, -4), rot: [0, 6, 0], group: 'rest', res: 1 }, (c) => c.prism([[-9, 0], [13, 0], [-9, 13]], 'x', -11, 11, 0x8d2a34));
     pentacle(k, 'coin', { at: T(-9, 12.5, 3), rot: [-58, 6, 0], r: 17 });
-    const flat = (x: number, z: number): V3 => lay([x, 0, z], [0, 1, 0.42]);
-    sword(k, 'blade', { at: T(76, 3.2, -14), rot: flat(-1, -0.12), kind: 'plain', size: 0.92, grip: 0x4b8fae });
+    // The sword leans on one arm of its guard and on the foot of the cup, so that its flat is seen over the staff.
+    sword(k, 'blade', { at: T(76, 8.6, -14), rot: lay([-1, -0.03, -0.12], [0, 0.62, 0.78]), kind: 'plain', size: 0.92, grip: 0x4b8fae });
     wand(k, 'staff', { at: T(20, 3.4, 26), rot: lay([1, 0.01, 0.17], [0, 0.5, 1]), length: 150, thick: 3.3, leaves: 1, seed: 4, wood: 0xd59a45 });
 
     // Roses and lilies.

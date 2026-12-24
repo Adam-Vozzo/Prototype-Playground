@@ -30,7 +30,7 @@ const legs = (pose: Pose, place: Place, front: Foot, back: Foot): Pose => step(s
 /** Five blades: top of the pommel, point; which of the two lengths. */
 const CARRIED: readonly (readonly [V3, V3, 0 | 1])[] = [
   [[-33, 275, -14], [-75, 118, 34], 0], [[-6, 267, -22], [-79, 130, 28], 0],
-  [[65, 285, 34], [-60, 142, 50], 1], [[65, 262, 28], [-62, 128, 44], 1], [[79, 252, 38], [-66, 126, 58], 1],
+  [[65, 285, 34], [-60, 142, 50], 1], [[65, 262, 28], [-62, 128, 54], 1], [[79, 252, 38], [-66, 126, 58], 1],
 ];
 const SIZE = 1.5, LONG = [88, 108] as const;
 const along = ([a, b]: readonly [V3, V3, 0 | 1], x: number): V3 => { const t = (a[0] - x) / (a[0] - b[0]); return [x, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };

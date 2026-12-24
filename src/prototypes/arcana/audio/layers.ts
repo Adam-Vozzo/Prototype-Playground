@@ -104,6 +104,24 @@ const cricketChirp = variants('cricket', 3, (sr, i) => {
   }
   return level([x], 0.8);
 });
+/**
+ * Something that isn't always there: silence, then a slow swell that stays a while and goes away again.
+ * All seconds; the ranges are drawn anew each time.
+ */
+function visits(s: Scope, level: number, o: { first: Range; stay: Range; gap: Range; rise: number; fall: number }, to: AudioNode = s.out): GainNode {
+  const g = s.gain(0, to);
+  s.every(rr(...o.first), (t) => {
+    const stay = rr(...o.stay), peak = level * rr(0.6, 1), full = t + o.rise;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, full);
+    g.gain.setValueAtTime(peak, full + stay);
+    g.gain.linearRampToValueAtTime(0, full + stay + o.fall);
+    return o.rise + stay + o.fall + rr(...o.gap);
+  });
+  return g;
+}
+type Range = [min: number, max: number];
+
 /** Tree-cricket trill: whole cycles and whole pulses, so it loops exactly. */
 const trill: Print = (kit) =>
   kit.print('trill', (sr) => {
@@ -659,7 +677,7 @@ export const LAYERS: Record<LayerType, LayerDef> = {
     trim: 0.371,
     wet: 0.15,
     make({ s, kit, bright, rate }) {
-      const lanes = s.lanes(4, 0.85);
+      const lanes = s.lanes(4, 0.85, visits(s, 0.65, { first: [1.5, 4], stay: [4, 9], gap: [7, 16], rise: 2, fall: 3 }));
       [0.62, 0.71, 0.83, 1.02].forEach((period, i) => {
         const near = [1, 0.55, 0.7, 0.35][i]!;
         const pitch = [1, 0.97, 1.05, 1.02][i]! * lerp(0.92, 1.08, bright / 2);
@@ -1102,9 +1120,10 @@ export const LAYERS: Record<LayerType, LayerDef> = {
     wet: 0.12,
     make({ s, kit, rate, bright }) {
       const wave = buzzWave(kit);
-      const tone = s.filter('lowpass', 4600 * bright, 0.8, s.filter('highpass', 190, 0.7));
-      // Five bees going about their business, each passing close now and then.
-      [208, 233, 247, 262, 221].forEach((f, i) => {
+      // Now and then a few bees come by, look at the flowers and are gone. Most of the time the garden is quiet.
+      const here = visits(s, 0.6, { first: [5, 11], stay: [1.5, 4.5], gap: [13, 27], rise: 2.6, fall: 3.2 });
+      const tone = s.filter('lowpass', 3400 * bright, 0.8, s.filter('highpass', 190, 0.7, here));
+      [208, 247, 221].forEach((f, i) => {
         const place = kit.pan(0, tone);
         const near = s.gain(0, place);
         const o = s.osc(wave, f, near);
@@ -1114,11 +1133,6 @@ export const LAYERS: Record<LayerType, LayerDef> = {
         s.wander(o.detune, -34, 34, 19);
         if ('pan' in place) s.wander((place as StereoPannerNode).pan, -0.95, 0.95, 0.6 * rate);
       });
-      // The hive behind them.
-      const hive = s.gain(0.03);
-      s.wander(hive.gain, 0.02, 0.05, 0.7);
-      const comb = s.filter('bandpass', 480 * bright, 0.7, hive);
-      for (const f of [196, 209, 227, 238]) s.wander(s.osc(wave, f, comb).detune, -90, 90, 3);
     },
   },
   clock: {
@@ -1154,8 +1168,9 @@ export function choirMouth(s: Scope, bright: number, to: AudioNode = s.out): Aud
 }
 
 function nightTrill(s: Scope, kit: Kit, amount: number): void {
+  const here = visits(s, 0.5, { first: [4, 9], stay: [3, 7], gap: [9, 20], rise: 3, fall: 4 });
   [[1, -0.7, 0.8], [0.934, 0.65, 1], [1.071, 0.1, 0.5]].forEach(([rate, pan, a]) => {
-    const g = s.gain(0, s.pan(pan!));
+    const g = s.gain(0, s.pan(pan!, here));
     s.wander(g.gain, 0, 1.4 * amount * a!, 0.3, 'gust');
     s.loop(trill(kit), g, rate);
   });

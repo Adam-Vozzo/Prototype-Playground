@@ -11,6 +11,7 @@ import { CONSTELLATIONS } from './constellations';
 import { createSound, DECK, drawPull, loadDiorama, moodOf, primeWorlds, stopBuilder, WORLD_EYE } from './deps';
 import { createMotes, DUST, FLECK, type Mote, SPARK } from './motes';
 import { noteAt, spotOf } from './notes';
+import { loadOriginal } from './originals';
 import { bakeFoil, createHeroPack, makeArtArray, thicknessFor } from './pack';
 import { createRack, lookOf } from './rack';
 import { createSky } from './sky';
@@ -132,6 +133,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   // ------------------------------------------------------------ cards
   let pulls: Pull[] = [];
   let cards: CardView[] = [];
+  /** The scans of the printed cards, by place, and seconds until the one in the hand is sent for. */
+  let fetching: (Promise<void> | undefined)[] = [], fetchAt = 0;
   let forced: Pull[] | null = null;
   const jobs: (() => void)[] = [];
   let run = 0; // bumps with every new pack, so late loads know they are stale
@@ -172,6 +175,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     jobs.length = 0;
     for (const w of worlds) if (w && typeof w !== 'string') w.dispose();
     for (const c of cards) c?.dispose();
+    fetching = [];
     worlds = [];
     cards = [];
     pulls = [];
@@ -209,7 +213,9 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const tease = { x: 0, t: 0, dir: 1 };
   /** The next card trying to get out: how far up it is, how long it has waited, and since when it was tapped. */
   const peek = { x: 0, t: 0, tapped: 9 };
-  let rock = 0, lastTurn = -9, spin = -1, glinted = false, rested = 0, againReady = false;
+  /** Seconds into the spin when a card is read the other way up (`spin`) or turned to its original (`over`); −1 when still. */
+  let spin = -1, over = -1, goIn = false;
+  let rock = 0, lastTurn = -9, glinted = false, rested = 0, againReady = false;
   let leanTo = 0, sideTo = 0, leanGoal = 0, sideGoal = 0;
   let flipDrag = -1, flipAt: number[] = [];
   let focusCard = 0;
@@ -398,7 +404,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     if (!c || free[i]) return;
     free[i] = true;
     sound.sfx.slide(1, 0);
-    sound.sfx.cardOut();
+    sound.sfx.cardOut(c.pull.card.arcana);
     buzz(0);
     c.pose.tune(1.75, 0.74);
     c.pose.y.v = clamp(out.v * pack.s.x * 0.5, 0, 5);
@@ -458,7 +464,11 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const asDrawn = (c: CardView) => {
     c.way = c.pull.reversed;
     c.rollTo(c.way);
-    if (calm) c.roll.snap();
+    if (c.turnedOver) c.turnOver(false);
+    if (calm) {
+      c.roll.snap();
+      if (c.faceUp) c.flip.snap();
+    }
   };
   /** Read the card the other way up. In the hand it spins round; inside its world only the words turn. */
   const setWay = (reversed: boolean) => {
@@ -480,6 +490,44 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         sky.pulse(c.pose.x.x / (UNITS / 2), c.pose.y.x / (UNITS / 2));
       }
     } else if (s === 'world') ui.opened < 0 ? tellWay(true) : note(ui.opened);
+  };
+  /** Bring the scan of the printed card, once, and hand it to the graphics card. */
+  const fetchOriginal = (c: CardView) => (fetching[cards.indexOf(c)] ??= loadOriginal(c.pull.card.id, stopLoads.signal).then((t) => {
+    if (!cards.includes(c)) return t.dispose(); // put away in the meantime
+    renderer.initTexture(t);
+    c.original = t;
+  }));
+  /** After a failure, so that it can be asked for again. */
+  const forgetFetch = (c: CardView) => { delete fetching[cards.indexOf(c)]; };
+  /** Turn the card in the hand over to the picture as it was printed, or back to the living one. */
+  const showOriginal = (v: boolean) => {
+    const c = cards[focusCard], here = () => machine.state === 'inspect' && cards[focusCard] === c;
+    if (!c || !here() || c.turnedOver === v) return;
+    if (v && !c.original) {
+      ui.original('loading');
+      relayout();
+      fetchOriginal(c).then(() => { if (here()) showOriginal(true); }, () => {
+        forgetFetch(c);
+        if (!here()) return;
+        ui.original('failed');
+        relayout(); // the words need room
+      });
+      return;
+    }
+    c.update(0); // so that the scan is on it before it is seen
+    c.flip.tune(1.05, 0.72);
+    c.turnOver(v);
+    ui.original(v ? 'shown' : 'away');
+    ui.say(v ? `${c.pull.card.name}, the original card` : `${c.pull.card.name}, the living card`);
+    sound.sfx.flip();
+    buzz(0);
+    if (calm) {
+      c.flip.snap();
+      ui.blink();
+    } else {
+      over = 0;
+      sky.pulse(c.pose.x.x / (UNITS / 2), c.pose.y.x / (UNITS / 2));
+    }
   };
   /** The card's line, for the way it is being read. */
   const tellWay = (name = false) => {
@@ -519,6 +567,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     const c = cards[focusCard];
     for (const o of cards) if (o !== c) asDrawn(o);
     ui.read(c.pull, c.way, focusCard, cards.length);
+    ui.original('away');
+    fetchAt = 0.9;
     ui.say(`${c.pull.card.name}, ${c.pull.reversed ? 'reversed' : 'upright'}. ${focusCard + 1} of ${cards.length}`);
     for (const o of cards) o.pose.tune(2.1, 0.78);
     tilt.x = tilt.y = 0;
@@ -551,6 +601,14 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   const enterWorld = () => {
     const c = cards[focusCard];
     if (machine.state !== 'inspect' || !c?.diorama) return;
+    if (c.turnedOver) {
+      // Its world is on the other side: turn it first, and go in as it comes round.
+      showOriginal(false);
+      if (!calm) {
+        goIn = true;
+        return;
+      }
+    }
     while (!c.diorama.warm(renderer));
     sound.unlock();
     machine.go('dive');
@@ -617,7 +675,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       if (prev === 'surface') tellWorld();
       else tellCard();
       noHint();
-      spin = -1;
+      spin = over = -1;
+      goIn = false;
       sound.cosmos(0.45);
     } else if (s === 'dive') {
       const c = cards[focusCard];
@@ -831,12 +890,25 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
           if (was < 0.42 && spin >= 0.42) c.shine = 0.45;
           if (spin > 1.8) spin = -1;
         }
+        if (over >= 0) {
+          const was = over;
+          over += h;
+          if (spin < 0) c.rays = ease(c.rays, over < 0.5 ? 0.8 : 0, over < 0.5 ? 7 : 3, h);
+          if (was < 0.34 && over >= 0.34) c.shine = 0.45;
+          if (over > 1.8) over = -1;
+        }
+        if (fetchAt > 0 && (fetchAt -= h) <= 0) fetchOriginal(c).catch(() => forgetFetch(c));
         // Far enough back that a card on its side still fits the screen.
         const room = (view.w - inset.left - inset.right) * view.upp - 0.1;
         c.dip = ease(c.dip, clamp(DIST * ((CARD_H * c.pose.s.x) / room - 1), 0.7, 4), 9, h);
       } else c.dip = ease(c.dip, 0, 9, h);
       c.shine = ease(c.shine, 0, 3.2, h);
       if (!flying) c.step(h);
+      if (goIn && i === focusCard && s === 'inspect' && Math.abs(c.flip.x) < 1.012) {
+        goIn = false;
+        c.flip.snap();
+        enterWorld();
+      }
     });
   };
 
@@ -1015,6 +1087,14 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
         return { x: c.pose.x.x + Math.cos(a) * r, y: c.pose.y.x + Math.sin(a) * r, z: c.group.position.z, vx: -Math.sin(a) * w * r * 0.3 + rnd(0.2, -0.2), vy: Math.cos(a) * w * r * 0.3 + rnd(0.2, -0.2), vz: rnd(0.3), size: 0.02 + rnd() ** 3 * 0.075, life: rnd(1.5, 0.6), kind: i % 3 ? DUST : SPARK, drag: 2.2 };
       });
     }
+    if (over >= 0 && over < 0.6 && dt > 0 && s === 'inspect') {
+      // The same off its long edges as it is turned over.
+      const c = cards[focusCard], q = c.pose.s.x, a = Math.PI * c.flip.x, w = Math.PI * c.flip.v;
+      mote(3, (i) => {
+        const side = i % 2 ? 1 : -1, r = (CARD_W / 2) * q * side;
+        return { x: c.pose.x.x - Math.cos(a) * r, y: c.pose.y.x + rnd(0.86, -0.86) * q, z: c.group.position.z + Math.sin(a) * r, vx: Math.sin(a) * w * r * 0.3 + rnd(0.2, -0.2), vy: rnd(0.25, -0.15), vz: Math.cos(a) * w * r * 0.3 + rnd(0.3), size: 0.02 + rnd() ** 3 * 0.075, life: rnd(1.5, 0.6), kind: i % 3 ? DUST : SPARK, drag: 2.2 };
+      });
+    }
     if (tear.dir && s === 'tear') {
       const moving = tear.speed > 0.02;
       sound.sfx.tear(tear.progress, moving ? clamp(tear.speed / 5) : 0);
@@ -1043,6 +1123,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
     else if (s === 'tear' && machine.t < 0.9 && !calm) sw = mix(-1.6, 2, machine.t / 0.9);
     else if (flipping >= 0) sw = mix(-1.3, 1.8, smooth(0.12, 1.15, flipAt[flipping]));
     else if (spin >= 0 && spin < 1) sw = mix(-1.5, 1.9, smooth(0.05, 1, spin));
+    else if (over >= 0 && over < 0.9) sw = mix(-1.5, 1.9, smooth(0.05, 0.9, over));
     else if (s === 'inspect' && !calm && (time.value % 9) / 1.7 < 1) sw = mix(-1.5, 1.8, (time.value % 9) / 1.7);
     sweep.value = sw;
 
@@ -1311,7 +1392,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       } else if (tap) inspect(i);
     } else if (s === 'inspect') {
       const dx = f.x - f.sx;
-      if (g === 'tilt' && tap) enterWorld();
+      if (g === 'tilt' && tap) cards[focusCard].turnedOver ? showOriginal(false) : enterWorld();
       else if (g === 'swipe' && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(f.y - f.sy) * 1.5) inspect(focusCard + (dx < 0 ? 1 : -1));
     }
   };
@@ -1341,7 +1422,8 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
       leaveWorld();
     } else if (e.key === 'Escape' && s === 'inspect') {
       e.preventDefault();
-      machine.go('spread');
+      if (cards[focusCard]?.turnedOver) showOriginal(false);
+      else machine.go('spread');
     } else if (s === 'world' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const d = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, 0.25], ArrowDown: [0, -0.25] }[e.key];
       if (!d) return;
@@ -1470,7 +1552,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
 
   const debug = {
     /** The same calls the controls make. */
-    act: { take, autoTear, drawCard, turnNext, inspect, enterWorld, leaveWorld, setWay, note, backToRack },
+    act: { take, autoTear, drawCard, turnNext, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack },
     get state() { return machine.state; },
     get cards() { return cards; },
     get pulls() { return pulls.map((p) => [p.card.id, p.reversed]); },
@@ -1538,7 +1620,7 @@ export function createExperience(ui: UI, signal: AbortSignal, opt: Options, onFa
   };
 
   return {
-    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, note, backToRack,
+    start, debug, sound, take, autoTear, drawCard, usePack, inspect, enterWorld, leaveWorld, setWay, showOriginal, note, backToRack,
     toSpread() { machine.go('spread'); },
     putBack() { if (!tear.dir) machine.go('rack'); },
     step(n: number) { inspect(focusCard + n); },

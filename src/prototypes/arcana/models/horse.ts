@@ -41,6 +41,10 @@ export interface HorseOpts {
   /** Colours of a plain harness. */
   tack?: Tack;
   neck?: 'proud' | 'arch';
+  /** The forelock lies down on the forehead. Blown back (the default), it stands up like a horn once the head hangs. */
+  forelock?: 'down';
+  /** Lips closed: nothing of the mouth shows between them. */
+  lips?: 'closed';
 }
 
 export const PEARL: Ramp = [0x94838d, 0xb7a7ad, 0xded4cf, 0xece5de, 0xf7f2ea];
@@ -238,7 +242,7 @@ export function horse(k: Kit, name: string, o: HorseOpts = {}): void {
 
   // ---- head
   k.pivot(n('poll'), { group: name, parent: n('neck'), at: [carry.poll[0] - nape[0], carry.poll[1] - nape[1], 0], rot: [0, 0, carry.head] });
-  headPart(k, name, coat, mane, dark, o.harness ?? 'none', gait === 'charge' ? { open: 6, ears: 62 } : { open: gait === 'rear' ? 7 : 0, ears: carry === CARRY.arch ? 40 : 12 }, o.tack);
+  headPart(k, name, coat, mane, dark, o.harness ?? 'none', gait === 'charge' ? { open: 6, ears: 62 } : { open: gait === 'rear' ? 7 : 0, ears: carry === CARRY.arch ? 40 : 12 }, o.tack, o);
 
   // ---- hair
   const charge = gait === 'charge', wind = o.wind ?? (charge ? 6 : 2), P0 = carry.poll;
@@ -315,7 +319,7 @@ const headSkin = (open: number): Sdf => {
   };
 };
 
-function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }, tk: Tack = {}): void {
+function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, harness: NonNullable<HorseOpts['harness']>, o: { open: number; ears: number }, tk: Tack = {}, look: Pick<HorseOpts, 'forelock' | 'lips'> = {}): void {
   const f = headSkin(o.open), n = (s: string) => `${name}.${s}`, base = { group: name };
   const c0 = (x: number) => (x > 34 ? mix(coat[2], dark, 0.45) : coat[3]);
   k.clay(n('head'), { ...base, parent: n('poll'), res: 1.6, soft: 2 }, (c) => {
@@ -324,6 +328,7 @@ function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, ha
     c.tint(() => { for (const s of [1, -1]) c.at([37.8, 1, 5.2 * s], [0, 0, 24], () => c.ball(0, 0, 0, [2.6, 1.6, 2], 0x3a1a2a)); });
     // Between the lips: the dark of the mouth and a row of teeth.
     c.ball(29, -5.6, 0, [8, 2.4, 3.6], (_x, y) => (y > -4.6 ? 0xf6ecd4 : 0x7c2434));
+    if (look.lips) c.tint(() => c.ball(29, -5.6, 0, [8.7, 3.1, 4.3], c0));
     if (harness !== 'none') {
       const strap = tk.bridle ?? tk.strap ?? STRAP, wide = tk.bridle ? 1.9 : 1.3;
       // Straps are a second skin a little proud of the head.
@@ -345,8 +350,11 @@ function headPart(k: Kit, name: string, coat: Ramp, mane: Ramp, dark: number, ha
     const leaf: Sdf = (x, y, z) => { const u = clamp(y / 10.5), r = 2.5 * Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.2 + u * 0.8))) * (1 - u * 0.35); return Math.max(Math.sqrt(x * x + z * z) - r, y - 10.5, -1 - y) * 0.75; };
     c.shape([-3.2, -1, -3.2, 3.2, 10.6, 3.2], (x, y, z) => Math.max(leaf(x, y, z), -(leaf((x - 1) * 1.35, y * 1.05 - 0.6, z * 1.35) + 0.2)), (x, _y, z) => (Math.hypot(x - 0.9, z) < 2 && x > -0.6 ? mix(coat[1], 0xb98a8c, 0.4) : coat[2]));
   });
-  // Forelock, blown back between the ears.
-  k.clay(n('lock'), { ...base, parent: n('poll'), res: 1.5, soft: 1 }, (c) => c.soft(1, () => { for (const [z, l] of [[-2, 14], [0, 19], [2, 12]]) c.tube([[8, 9, z], [1, 10.6, z * 1.3], [-l * 0.5, 10, z * 1.6], [-l * 0.9, 7 + l * 0.12, z * 1.2]], [1.6, 2.2, 1.8, 0.3], z ? mane[1] : mane[3]); }));
+  // Forelock, blown back between the ears, or lying on the forehead.
+  const locks: [number, V3[]][] = look.forelock
+    ? [[-2, 15], [0, 19], [2, 13]].map(([z, l]) => [z, [[-2, 9, z * 0.8], [4, 10.6, z * 1.2], [l * 0.62, 10.4, z * 1.5], [l, 7.4 + (19 - l) * 0.25, z * 1.2]]])
+    : [[-2, 14], [0, 19], [2, 12]].map(([z, l]) => [z, [[8, 9, z], [1, 10.6, z * 1.3], [-l * 0.5, 10, z * 1.6], [-l * 0.9, 7 + l * 0.12, z * 1.2]]]);
+  k.clay(n('lock'), { ...base, parent: n('poll'), res: 1.5, soft: 1 }, (c) => c.soft(1, () => { for (const [z, line] of locks) c.tube(line, [look.forelock ? 1.4 : 1.6, 2.2, 1.8, 0.3], z ? mane[1] : mane[3]); }));
 }
 
 /** Hair in flame-shaped locks that stream toward −x. Each: root, length, lift, z, tone. */
