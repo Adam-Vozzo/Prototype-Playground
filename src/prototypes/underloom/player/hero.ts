@@ -1,48 +1,296 @@
 import * as T from 'three';
-import type { Game, Player } from '../game/types';
+import { focusOf } from '../game/registry';
+import type { Entity, Game, Player } from '../game/types';
 import { Skin } from '../look/materials';
+import { act, cue, seam, type Scene } from './hero/acting';
+import { Body } from './hero/body';
+import { Dangle, Ribbon, Skirt, type Surroundings } from './hero/cloth';
+import { fuse } from './hero/fuse';
+import { Gait } from './hero/gait';
+import { body, source } from './hero/model';
+import { Worn } from './hero/notions';
+import { clamp, damp, MoveBlend, Pose, smooth, UP, wrap } from './hero/pose';
+import { blobShadow, type Blob } from './hero/shadow';
 
 export interface Hero {
   node: T.Object3D;
-  /** Tip of the Crook, for trails, and the hand that throws. */
+  /** Hook of the Crook, for trails, and the left hand, which throws pins and holds the line. */
   tip: T.Object3D;
   hand: T.Object3D;
   skin: Skin;
+  /** Call once a step, after everything about the player is settled. */
   update(dt: number, p: Player, game: Game): void;
   dispose(): void;
 }
-/** STAND-IN hero: a box with a hat. The hero agent owns this file. */
+const DOWN = new T.Vector3(0, -1, 0);
+const a = new T.Vector3(),
+  b = new T.Vector3(),
+  flow = new T.Vector3(),
+  left = new T.Vector3(),
+  turn = new T.Quaternion();
+
+/** Ravel, moved entirely from what `Player` says: nothing here decides anything. */
 export async function makeHero(): Promise<Hero> {
   const node = new T.Group(),
     skin = new Skin(),
-    mat = skin.material(null);
-  const part = (w: number, h: number, d: number, y: number, z: number, col: number) => {
-    const g = new T.BoxGeometry(w, h, d);
-    const c = new T.Color(col);
-    g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: 24 }, () => [c.r, c.g, c.b]).flat(), 3));
-    const m = new T.Mesh(g, mat);
-    m.position.set(0, y, z);
-    node.add(m);
-    return m;
+    { root, joints: j } = await body(),
+    from = await source();
+  node.name = 'Ravel';
+  skin.uniforms.uLift.value = 1.5; // a little brighter than the room, so the eye finds her
+
+  /* one mesh, with the cloth bending between its own joints */
+  skin.dress(root);
+  const material = (root.getObjectByName('hat_m') as T.Mesh).material as T.Material;
+  const skirt = new Skirt(j.hips);
+  const tails = [
+    new Ribbon(root, j.tailA.position.clone(), 0.84, 9, 1),
+    new Ribbon(root, j.tailB.position.clone(), 0.64, 8, 1.17),
+  ];
+  const meshes = fuse(root, { skirt_m: skirt.share, tailA_m: tails[0].share, tailB_m: tails[1].share });
+  node.add(...meshes);
+  for (const t of tails) t.loosen();
+  const figure = new Body(node, root, j),
+    worn = new Worn(node, j, from, material);
+  const dangles = [
+    new Dangle(j.clapper, 0.13, 26, 0.7, 1.2),
+    new Dangle(j.hairBack, 0.17, 260, 3, 0.36),
+    new Dangle(j.hairL, 0.16, 240, 3, 0.45),
+    new Dangle(j.hairR, 0.16, 240, 3, 0.45),
+  ];
+
+  /* what is remembered between frames */
+  const pose = new Pose(),
+    gait = new Gait(),
+    slip = new MoveBlend(),
+    veer = new MoveBlend();
+  let was = '',
+    game: Game | null = null,
+    shadow: Blob | null = null,
+    yaw = 0,
+    give = 0,
+    giving = 0,
+    spin = 0,
+    started = false;
+  const lastPos = new T.Vector3(),
+    lastVel = new T.Vector3(),
+    lastHips = new T.Vector3();
+  const stops: (() => void)[] = [];
+
+  const s: Scene = {
+    p: null as unknown as Player,
+    gait,
+    time: 0,
+    vel: new T.Vector3(),
+    push: new T.Vector3(),
+    give: 0,
+    flip: 9,
+    kick: 9,
+    still: 0,
+    lead: 0,
+    near: (world, out) => out.copy(world).sub(node.position).applyAxisAngle(UP, -yaw),
+    ground(x, z) {
+      a.set(x, 0, z).applyAxisAngle(UP, yaw).add(node.position).y += 0.4;
+      const hit = game!.solids.ray(a, DOWN, 0.75);
+      return hit && hit.normal.y > 0.5 ? hit.point.y - node.position.y : 0;
+    },
   };
-  part(0.4, 0.62, 0.28, 0.6, 0, 0x3d4a4a);
-  part(0.34, 0.32, 0.32, 1.08, 0, 0xe6dcc0);
-  part(0.44, 0.24, 0.44, 1.3, 0, 0x5f8a78);
-  part(0.1, 0.1, 0.5, 0.75, 0.35, 0xe9b44c);
-  const tip = new T.Object3D();
-  tip.position.set(0, 0.75, 0.9);
-  node.add(tip);
+  const air: Surroundings = {
+    dt: 0,
+    time: 0,
+    wind: new T.Vector3(),
+    low: new T.Vector3(),
+    high: new T.Vector3(),
+    girth: 0.172,
+    hat: new T.Vector3(),
+    brim: 0.2,
+    floor: -1e9,
+  };
+
+  /* ---------- where to look ---------- */
+  const gaze = {
+    yaw: 0,
+    pitch: 0,
+    of: null as Entity | null,
+    check: 0,
+    idle: new T.Vector2(),
+    next: 1.5,
+    blink: 2,
+    shut: 0,
+  };
+  function look(p: Player, g: Game, dt: number) {
+    if ((gaze.check -= dt) < 0) {
+      gaze.check = 0.25;
+      gaze.of = null;
+      for (const e of g.things.near(p.pos, 5)) {
+        if (e === p || e === p.carrying) continue;
+        const usable = e.interact && e.interact.ready?.() !== false;
+        if (!usable && !e.tags.has('creature') && !e.tags.has('npc') && !e.tags.has('pickup')) continue;
+        s.near(focusOf(e, a), b);
+        if (b.z < Math.abs(b.x) * -0.2) continue;
+        gaze.of = e;
+        break;
+      }
+    }
+    if ((gaze.next -= dt) < 0) {
+      // Left alone, Ravel looks round: mostly ahead, now and then well to the side.
+      gaze.next = 1.2 + Math.random() * 2.6;
+      const far = Math.random() < 0.55 ? 0.9 : 0.2;
+      gaze.idle.set((Math.random() * 2 - 1) * far, (Math.random() - 0.6) * 0.35);
+    }
+    let at: T.Vector3 | null = null;
+    if (p.lock) at = focusOf(p.lock, a);
+    else if (p.aiming || p.lens || p.attack?.kind === 'throw') at = a.copy(p.aim);
+    else if (gaze.of && !gaze.of.gone) at = focusOf(gaze.of, a);
+    let y = gaze.idle.x * (1 - gait.moving),
+      x = gaze.idle.y * (1 - gait.moving);
+    if (at) {
+      s.near(at, b);
+      b.y -= 1.05 + pose.hipsAt.y;
+      const flat = Math.hypot(b.x, b.z);
+      y = clamp(Math.atan2(b.x, b.z), -1.15, 1.15);
+      if (Math.abs(Math.atan2(b.x, b.z)) > 2.3) y = 0;
+      x = clamp(Math.atan2(-b.y, Math.max(flat, 0.3)), -0.7, 0.6);
+    } else if (gait.moving > 0.5 && p.wish.lengthSq() > 0.1) {
+      y = clamp(wrap(Math.atan2(p.wish.x, p.wish.z) - yaw), -0.7, 0.7);
+    }
+    const k = damp(p.lock || p.aiming ? 16 : 7, dt);
+    gaze.yaw += (y * pose.look - gaze.yaw) * k;
+    gaze.pitch += (x * pose.look - gaze.pitch) * k;
+    pose.neck.y += gaze.yaw * 0.35;
+    pose.neck.x += gaze.pitch * 0.3;
+    pose.head.y += gaze.yaw * 0.65;
+    pose.head.x += gaze.pitch * 0.7;
+    if ((gaze.blink -= dt) < 0) gaze.blink = 1.6 + Math.random() * 3.4;
+    if (gaze.blink < 0.11) pose.lids = 1;
+  }
+
+  /* ---------- every step ---------- */
+  function meet(g: Game) {
+    game = g;
+    shadow = blobShadow(g.scene);
+    stops.push(
+      g.bus.on('jump', ({ kind }) => {
+        if (kind === 'wall') s.kick = 0;
+        else if (kind === 'air') s.flip = 0;
+        s.lead = 1 - s.lead;
+      }),
+    );
+  }
+  function update(dt: number, p: Player, g: Game) {
+    if (!game) meet(g);
+    s.p = p;
+    s.time += dt;
+    s.flip += dt;
+    s.kick += dt;
+    s.still = p.move === 'ground' && !p.crouch && !p.attack && gait.speed < 0.3 ? s.still + dt : 0;
+
+    /* where: smooth over snaps to walls, bars and lips, but not over being put somewhere else */
+    a.copy(p.pos).y -= p.stepped ?? 0;
+    const flew = a.distanceTo(lastPos),
+      far = !started || flew > 2.2,
+      jolt = !far && flew > p.vel.length() * dt * 1.6 + 0.12;
+    lastPos.copy(a);
+    if (far) {
+      slip.snap();
+      veer.snap();
+      figure.snap();
+      gait.lose();
+      lastVel.copy(p.vel);
+      was = '';
+    }
+    node.position.copy(slip.step(a, jolt, 0.035, dt));
+    const before = yaw;
+    spin += wrap(p.yaw - spin);
+    yaw = veer.step(b.set(0, spin, 0), Math.abs(spin - lastYaw) > 0.5, 0.045, dt).y;
+    lastYaw = spin;
+    node.rotation.y = yaw;
+    started = true;
+
+    /* how: speed and push as the body feels them */
+    a.copy(p.vel).applyAxisAngle(UP, -yaw);
+    if (far) s.vel.copy(a);
+    else s.vel.lerp(a, damp(20, dt));
+    if (dt > 0) {
+      a.subVectors(p.vel, lastVel).divideScalar(dt).applyAxisAngle(UP, -yaw).clampLength(0, 60);
+      // Turning on the run leans into the bend.
+      a.x += clamp(((yaw - before) / dt) * gait.speed * 0.6, -45, 45);
+      s.push.lerp(a, damp(9, dt));
+    }
+    lastVel.copy(p.vel);
+    if (p.landed > 2) giving += 7.4 * smooth(p.landed, 2, 24) + 0.9;
+    // A critically damped knee: down fast, up slower.
+    giving += (-give * 169 - giving * 26) * dt;
+    give = Math.max(0, give + giving * dt);
+    s.give = give;
+
+    const walking = p.move === 'ground' || (p.move === 'stagger' && p.grounded);
+    if (walking && !p.seizedBy) gait.update(dt, p, g.solids);
+    else gait.lose();
+
+    /* the pose */
+    const now = cue(s);
+    act(s, pose);
+    look(p, g, dt);
+    figure.apply(pose, now !== was, seam(now, was), dt);
+    was = now;
+    worn.update(p.notions);
+
+    /* what hangs off it */
+    node.updateMatrixWorld(true);
+    loose(dt, p, g);
+    const flat = p.move === 'dead' ? smooth(p.moveTime, 0.2, 0.6) : 0;
+    shadow?.update(p.pos, 0.27 + flat * 0.1, g.solids, yaw, 1 + flat * 0.8);
+  }
+  let lastYaw = 0;
+  function loose(dt: number, p: Player, g: Game) {
+    air.dt = dt;
+    air.time = s.time;
+    const gust = 0.5 + 0.5 * Math.sin(s.time * 0.37 + p.pos.x * 0.06 - p.pos.z * 0.05);
+    air.wind.set(Math.sin(s.time * 1.1 + p.pos.x) * 0.7 * gust, 0, Math.cos(s.time * 0.8) * 0.5 * gust);
+    if (p.move === 'swim') air.wind.y = 5.5; // floats
+    air.low.setFromMatrixPosition(j.hips.matrixWorld);
+    air.high.setFromMatrixPosition(j.neck.matrixWorld);
+    air.hat.set(0, 0.1, 0).applyMatrix4(j.hat.matrixWorld);
+    air.floor = p.grounded ? p.pos.y : -1e9;
+    if (!p.grounded) {
+      const hit = g.solids.ray(a.copy(p.pos).setY(p.pos.y + 0.5), DOWN, 1.6);
+      if (hit) air.floor = hit.point.y;
+    }
+    for (const d of dangles) d.update(air);
+    j.neck.getWorldQuaternion(turn);
+    left.set(1, 0, 0).applyQuaternion(turn);
+    for (const [i, t] of tails.entries()) {
+      a.set(i ? 0.012 : 0.042, 0.004, -0.158).applyMatrix4(j.neck.matrixWorld);
+      b.set(i ? -0.25 : 0.25, -0.1, -1).applyQuaternion(turn);
+      b.y = Math.min(b.y, 0.1);
+      b.normalize();
+      t.update(air, a, b, left);
+    }
+    if (dt > 0) {
+      b.subVectors(air.low, lastHips).divideScalar(-dt).clampLength(0, 30).add(air.wind);
+      j.hips.getWorldQuaternion(turn);
+      flow.lerp(b.applyQuaternion(turn.invert()), damp(16, dt));
+      skirt.update(dt, figure.thighs, flow, s.time, air.floor);
+    }
+    lastHips.copy(air.low);
+    // The hem and the hair moved after the matrices were made.
+    j.hips.updateMatrixWorld(true);
+    j.hat.updateMatrixWorld(true);
+  }
   return {
     node,
-    tip,
-    hand: tip,
+    tip: j.tip,
+    hand: figure.palm,
     skin,
-    update(_dt, p) {
-      node.position.copy(p.pos);
-      node.rotation.y = p.yaw;
-      node.scale.y = p.crouch ? 0.7 : 1;
-    },
+    update,
     dispose() {
+      for (const stop of stops) stop();
+      shadow?.dispose();
+      worn.clear();
+      for (const m of meshes) {
+        m.geometry.dispose();
+        m.skeleton.dispose();
+      }
       skin.dispose();
     },
   };

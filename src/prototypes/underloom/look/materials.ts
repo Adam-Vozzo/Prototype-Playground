@@ -145,10 +145,10 @@ export class Skin {
           if(uWet > .01){
             // Soaked: deeper and cooler, a hard shine where it faces the light, and beads that run.
             c = mix(c, c * vec3(.42, .5, .56), uWet);
-            float shine = pow(max(0., dot(n, normalize(uKeyDir + v))), 26.), run = airNoise(vec2(vOwn.x * 30. + vOwn.z * 24., vOwn.y * 7. + uTime * 1.8));
+            float shine = pow(max(0., dot(n, normalize(uKeyDir + v))), 26.), run = airNoise(vec2(vOwn.x * 95. + vOwn.z * 80., vOwn.y * 11. + uTime * 1.8));
             // Broken up, or a whole flat facet would light at once.
             shine *= smoothstep(.42, .62, airNoise(vec2(vOwn.x + vOwn.z * .8, vOwn.y * 1.6) * 27.));
-            wet = uWet * (step(.3, shine) * .3 + smoothstep(.76, .8, run) * .42 + edge * edge * .3);
+            wet = uWet * (step(.3, shine) * .2 + smoothstep(.8, .83, run) * .2 + edge * edge * .22);
           }
           float char_ = 0., ember = 0.;
           if(uHeat > .01){
