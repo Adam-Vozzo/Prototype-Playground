@@ -1,0 +1,292 @@
+import * as T from 'three';
+import type { Game, Hit, Player } from '../game/types';
+import type { Loom } from '../game/game';
+import type { Tuned } from '../game/tuning';
+import { thing } from '../game/registry';
+import { shake } from '../sim/elements';
+import { SURFACES } from '../game/surfaces';
+import { makeHero } from './hero';
+import { makeBars } from './bars';
+import { makeCombat } from './combat';
+import { makeEyes } from './eyes';
+import { makeHands } from './hands';
+import { makeLine } from './line';
+import { makeMoves } from './moves';
+import { makePins } from './pins';
+import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
+
+/**
+ * Ravel. This file holds the state everyone may read and the order things happen in each step:
+ * look, hands, line, pins, blows, legs, then the pose. The parts are in the files next to it.
+ */
+export async function makePlayer(game: Game): Promise<Player> {
+  const hero = await makeHero();
+  const g = game as Loom;
+  const mid = new T.Vector3();
+  const p: Player = {
+    ...thing('hero', hero.node, ['player']),
+    radius: 0.28,
+    height: STAND,
+    move: 'air',
+    moveTime: 0,
+    grounded: false,
+    groundSurface: 'stone',
+    groundNormal: new T.Vector3(0, 1, 0),
+    wallNormal: null,
+    wish: new T.Vector3(),
+    attack: null,
+    aiming: false,
+    aim: new T.Vector3(),
+    lens: false,
+    using: null,
+    reach: null,
+    lock: null,
+    line: null,
+    pole: null,
+    ledge: null,
+    carrying: null,
+    crouch: false,
+    visibility: 1,
+    landed: 0,
+    hp: 5,
+    hpMax: 5,
+    thread: 4,
+    threadMax: 9,
+    food: 2,
+    foodMax: 7,
+    foodSleep: 4,
+    pins: 3,
+    pinsMax: 3,
+    notions: new Map(Object.entries(game.save.notions)),
+    lint: game.save.lint,
+    matter: { wet: 0, heat: 0, charge: 0, snared: 0 },
+    traits: { flammable: 3 },
+    mass: 34,
+    seizedBy: null,
+    skin: hero.skin,
+    hit: (hit) => combat.hurt(hit),
+    hurt: (hit) => combat.hurt(hit),
+    heal(n) {
+      p.hp = Math.min(p.hpMax, p.hp + n);
+    },
+    feed(n) {
+      p.food = Math.min(p.foodMax, p.food + n);
+    },
+    place(pos, yaw) {
+      if (p.seizedBy) combat.free(false);
+      me.drop();
+      line.release();
+      moves.fall();
+      p.pos.copy(pos);
+      p.vel.set(0, 0, 0);
+      p.yaw = yaw;
+      p.attack = null;
+      p.lock = null;
+      p.height = STAND;
+      p.crouch = p.sprint = false;
+      p.stepped = 0;
+      me.stun = 0;
+      me.regrab = 0;
+      me.peak = pos.y;
+      me.safe.pos.copy(pos);
+      me.safe.yaw = yaw;
+      me.to('air');
+      hero.node.position.copy(pos);
+    },
+    freeze(on) {
+      me.frozen = on;
+      if (on) {
+        pins.lower();
+        p.mending = 0;
+      }
+    },
+    launch(v) {
+      line.release();
+      moves.toss(v.y);
+      p.vel.copy(v);
+    },
+    cutLine: () => line.cut(),
+    seize: (by, hold) => combat.seize(by, hold),
+    letGo: () => combat.free(false),
+    update,
+    dispose() {
+      line.dispose();
+      pins.dispose();
+      hero.dispose();
+    },
+  };
+  const me: Me = {
+    p,
+    g,
+    hero,
+    t: game.tuning as Tuned,
+    view: 0,
+    since: { ground: 9, wall: 9, hit: 9, jump: 9, escape: 9, dash: 9 },
+    lastWall: new T.Vector3(0, 0, 1),
+    ride: null,
+    rising: false,
+    airJumps: 0,
+    airDash: true,
+    peak: 0,
+    carried: 0,
+    stun: 0,
+    regrab: 0,
+    frozen: false,
+    slow: 1,
+    safe: { pos: new T.Vector3(), yaw: 0 },
+    to(move) {
+      if (p.move === move) return;
+      p.move = move;
+      p.moveTime = 0;
+    },
+    notion: (id) => p.notions.get(id) ?? 0,
+    face(yaw, dt, rate = me.t.move.turn) {
+      p.yaw += turnTo(p.yaw, yaw) * damp(rate, dt);
+    },
+    noise(radius, kind) {
+      if (radius > 0.4) g.bus.emit('noise', { at: p.pos.clone(), radius, source: p, kind });
+    },
+    drop() {
+      if (p.carrying) hands.drop();
+      pins.lower();
+      p.mending = 0;
+    },
+  };
+  const eyes = makeEyes(me);
+  const moves = makeMoves(me, () => ({ bars, combat, line }));
+  const bars = makeBars(me, () => moves);
+  const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat });
+  const hands = makeHands(me, () => pins.recallAll());
+  const combat = makeCombat(me, {
+    moves: () => moves,
+    bars: () => bars,
+    hands: () => hands,
+    pitch: () => g.rigging?.pitch ?? 0,
+  });
+  const line = makeLine(me, {
+    moves: () => moves,
+    bars: () => bars,
+    combat: () => combat,
+    eyes: () => eyes,
+    pins: () => pins,
+    hands: () => hands,
+  });
+
+  let safeWait = 0,
+    lost = 0;
+  /** Remember good ground to come back to: still, level, wide enough and not about to hurt. */
+  function remember(dt: number) {
+    const good = p.move === 'ground' && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
+    safeWait = good ? safeWait + dt : 0;
+    if (safeWait < 0.25) return;
+    safeWait = 0;
+    for (const [x, z] of [
+      [0.55, 0],
+      [-0.55, 0],
+      [0, 0.55],
+      [0, -0.55],
+    ]) {
+      const h = g.solids.ray(mid.set(p.pos.x + x, p.pos.y + 0.4, p.pos.z + z), DOWN, 0.8);
+      if (!h || h.mover || SURFACES[h.surface].hurt) return;
+    }
+    if (g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.3))) return;
+    me.safe.pos.copy(p.pos).y += 0.03;
+    me.safe.yaw = p.yaw;
+  }
+  /** Out of the bottom of the world: one stitch, and back to where you last stood. */
+  function rescue(dt: number) {
+    if (p.pos.y >= g.area.floor) return;
+    if (!lost) {
+      line.release();
+      void g.ui.fade(back, 0.35);
+    }
+    lost += dt;
+    p.vel.set(0, 0, 0);
+    p.pos.y = g.area.floor - 1;
+    if (lost > 0.8) back();
+  }
+  function back() {
+    if (!lost) return;
+    lost = 0;
+    const { pos, yaw } = me.safe,
+      at = pos.clone();
+    p.place(at, yaw);
+    combat.mercy = 0;
+    const hit: Hit = { kind: 'fall', damage: 1, from: null, at, dir: UP.clone(), knock: 0 };
+    combat.hurt(hit);
+    g.rigging.reset(g);
+  }
+
+  let square = 0;
+  /**
+   * Locked on, the camera stands to one side to show both fighters, so "up" is taken from the foe, not the picture:
+   * forward always closes in, and left and right always circle. Returns how far to turn the camera's yaw for that.
+   */
+  function facing(dt: number): number {
+    const e = p.aiming ? null : p.lock,
+      dx = e ? e.pos.x - p.pos.x : 0,
+      dz = e ? e.pos.z - p.pos.z : 0;
+    const on = e && Math.hypot(dx, dz) > 0.6;
+    square += ((on ? 1 : 0) - square) * damp(10, dt);
+    if (!on) return 0;
+    const off = turnTo(g.rigging.yaw, Math.atan2(dx, dz));
+    // Not while the player has turned the camera right away to look at something else.
+    return off * square * (1 - T.MathUtils.smoothstep(Math.abs(off), 1, 1.6));
+  }
+
+  function update(dt: number) {
+    const i = g.input;
+    p.landed = 0;
+    p.moveTime += dt;
+    for (const k in me.since) me.since[k as keyof typeof me.since] += dt;
+    me.carried = Math.max(0, me.carried - dt);
+    me.stun = Math.max(0, me.stun - dt);
+    me.regrab = Math.max(0, me.regrab - dt);
+
+    /* which way */
+    me.view = g.rigging.yaw + facing(dt);
+    const { x, y } = i.move,
+      sin = Math.sin(me.view),
+      cos = Math.cos(me.view);
+    if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0) p.wish.set(0, 0, 0);
+    else p.wish.set(sin * y - cos * x, 0, cos * y + sin * x);
+    p.lens = i.held('lens') && !me.frozen && p.move !== 'dead' && !p.seizedBy;
+
+    if (p.move === 'dead') {
+      if (p.hp > 0) me.to(p.grounded ? 'ground' : 'air');
+      else moves.limp(dt);
+    } else if (p.seizedBy) {
+      eyes.update(dt);
+      combat.held(dt);
+    } else {
+      /* what slows the legs */
+      const wading = g.solids.zone('water', mid.copy(p.pos).setY(p.pos.y + 0.2));
+      me.slow = wading ? 0.72 : 1;
+      if (p.carrying) me.slow *= massOf(p.carrying) > 12 ? 0.75 : 0.92;
+      if (p.attack && p.grounded && p.attack.t < p.attack.dur * 0.75) me.slow *= 0.5;
+      if (p.lens) me.slow *= 0.6;
+
+      eyes.update(dt);
+      hands.update(dt);
+      line.input(dt);
+      pins.input(dt);
+      combat.input(dt);
+      moves.update(dt);
+      combat.update(dt);
+      hands.hold();
+      const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
+      if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });
+      if (p.move === 'dash' && p.moveTime < dt * 1.5 && me.notion('wax')) shake(p);
+      remember(dt);
+    }
+    bars.spring(dt);
+    rescue(dt);
+
+    hero.skin.light(g.light, mid.copy(p.pos).setY(p.pos.y + 0.8), dt);
+    if (p.matter) hero.skin.matter(p.matter);
+    hero.update(dt, p, g);
+    line.draw();
+    pins.draw();
+  }
+  return p;
+}

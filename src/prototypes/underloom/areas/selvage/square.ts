@@ -1,0 +1,404 @@
+/** The heart of the town: the dry fountain, Oakum's stove-house, the stall, the promenade with its bells. */
+import * as T from 'three';
+import type { Coat, P } from '../mason';
+import { half } from './hull';
+import { cell, cut } from './paint';
+import { oak, tint, trim, type Kit } from './kit';
+
+export function square(k: Kit) {
+  fountain(k);
+  stoveHouse(k);
+  stall(k);
+  promenade(k);
+  bellPull(k);
+  k.lampPost(-4.9, 0.05, 6.4, 2.4, { power: 1.3 });
+  k.lampPost(6.3, 0.05, -6.9, -0.7, { power: 1.25 });
+  k.lampPost(-1.2, 0.05, -10, 0.9, { power: 1.1 });
+  k.lampPost(10.2, 0.05, -21.8, -1.3, { power: 1.2 });
+  // Hob's own, cut down to where he likes to read.
+  k.lampPost(9.1, 0.05, -26, -Math.PI / 2 - 0.2, { h: 2.1, radius: 7, power: 1.7 });
+  // Off the walking line, and taller for it, so that it still frames the square from the street.
+  k.lampPost(-0.9, 0.05, 11.6, 1.2, { h: 4.2, radius: 9, power: 1.2 });
+}
+
+/** The bobbin the shuttle was carrying when it stopped, stood on end in a basin. It used to run with water. */
+export const BOBBIN = 5.5;
+function fountain(k: Kit) {
+  const { m } = k,
+    stone: Coat = { tex: 'stone', tint: 0xa8977a, foot: 0.4, cell: 1.4 },
+    n = 8,
+    p = (r: number, i: number): [number, number] => [Math.sin(((i + 0.5) / n) * 2 * Math.PI) * r, Math.cos(((i + 0.5) / n) * 2 * Math.PI) * r];
+  m.prism(Array.from({ length: n }, (_, i) => p(4.1, i)), 0, 0.2, { ...stone, tex: 'slab', tint: tint.pale });
+  // Basin wall, coping and the dry floor.
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = p(3.3, i),
+      [bx, bz] = p(3.3, i + 1),
+      [cx, cz] = p(2.85, i),
+      [dx, dz] = p(2.85, i + 1);
+    m.quad([ax, 0.2, az], [bx, 0.2, bz], [bx, 0.78, bz], [ax, 0.78, az], stone);
+    m.quad([dx, 0.24, dz], [cx, 0.24, cz], [cx, 0.78, cz], [dx, 0.78, dz], { ...stone, foot: 0.7 });
+    const [ex, ez] = p(3.42, i),
+      [fx, fz] = p(3.42, i + 1),
+      [gx, gz] = p(2.76, i),
+      [hx, hz] = p(2.76, i + 1),
+      cope: Coat = { tex: 'slab', tint: 0xc4b392, solid: 'stone', cell: 2 };
+    m.quad([ex, 0.92, ez], [fx, 0.92, fz], [hx, 0.92, hz], [gx, 0.92, gz], cope);
+    m.quad([ex, 0.78, ez], [fx, 0.78, fz], [fx, 0.92, fz], [ex, 0.92, ez], cope);
+    m.quad([hx, 0.78, hz], [gx, 0.78, gz], [gx, 0.92, gz], [hx, 0.92, hz], cope);
+  }
+  m.poly(Array.from({ length: n }, (_, i): P => [
+    p(2.86, i)[0], 0.24, p(2.86, i)[1]
+  ]), { tex: 'earth', tint: 0x7a6c54, cell: 1.4 });
+  for (let i = 0; i < 9; i++) {
+    const a = k.r() * 6.3,
+      r = k.pick(1.9, 2.6);
+    k.m.card(
+      Math.sin(a) * r, 0.22, Math.cos(a) * r, k.pick(0.5, 0.9), k.pick(0.25, 0.6), a,
+      { tex: 'grass', tint: 0x7f8058, sway: true }
+    );
+  }
+  // Coins of the country: buttons, thrown in for luck.
+  for (let i = 0; i < 14; i++) {
+    const a = k.r() * 6.3,
+      r = k.pick(1.85, 2.7);
+    m.lathe(
+      Math.sin(a) * r, 0.245, Math.cos(a) * r, [[0, 0.075], [0.02, 0.06]], 6,
+      { tint: [0xc9b387, 0x9a5a44, 0x7f8f82][i % 3], solid: false, cell: 9 }
+    );
+  }
+  const wood: Coat = { tex: 'plank', tint: 0x9a7a58, solid: 'wood', uv: 2, cell: 1.4 },
+    seg = 12;
+  m.with(new T.Matrix4().makeRotationFromEuler(new T.Euler(0.03, 0.3, -0.045)), () => {
+    m.lathe(0, 0.2, 0, [[0, 1.75], [0.3, 1.82], [0.42, 1.7], [0.7, 1.05]], seg, wood);
+    m.lathe(
+      0, 0.9, 0, [[0, 1.02], [0.25, 1.3], [1.9, 1.42], [3.2, 1.24], [3.9, 1.0]], seg,
+      { tex: 'sv-wound', tint: 0x6cc0c4, solid: 'cloth', uv: 1.4, cell: 1.3 }, false
+    );
+    m.lathe(0, 4.75, 0, [[0, 1], [0.24, 1.6], [0.4, 1.78], [0.64, 1.78], [0.75, 1.62]], seg, { ...wood, tint: 0xa88762 });
+    m.lathe(
+      0, BOBBIN, 0,
+      [[0, 0.42], [0.2, 0.5], [0.34, 0.3], [0.9, 0.22], [1.0, 0.36], [1.24, 0.36], [1.36, 0.12], [2.1, 0.05]], 8,
+      { tex: 'brass', tint: tint.brass, solid: 'metal', cell: 9 }
+    );
+    // Spouts, dry. One still drips on certain mornings, according to people who get up.
+    for (let i = 0; i < 4; i++) m.at(0, 0, 0, (i * Math.PI) / 2 + 0.4, () => {
+      m.bar([0, 1.05, 1.2], [0, 1.12, 1.95], 0.12, { tex: 'verdigris', tint: tint.copper, solid: 'metal', cell: 9 }, 6, 0.17);
+      m.quad(
+        [-0.07, 0.3, 1.9], [0.07, 0.3, 1.9], [0.05, 1.05, 1.97], [-0.05, 1.05, 1.97],
+        { tex: 'verdigris', tint: 0x4f6a5c, solid: false, cell: 9 }
+      );
+    });
+  });
+  // The loose end of the thread, still going up to wherever it came from.
+  m.cable([1.0, 4.1, 0.9], [7.4, 8.6, -12.6], 0.6, 0.045, { tex: 'sv-wound', tint: 0x7fc0ac, uv: 0.6, cell: 9 }, true);
+  k.festoon([0.3, 7.2, 0.2], [7.6, 4.3, 3], 0.6, 7, 0.6);
+  k.festoon([-0.3, 7.2, 0.2], [-8.6, 5.4, 6.6], 0.7, 8, 0.6);
+  k.festoon([-0.2, 7.2, -0.3], [-8.7, 6.2, -2.4], 0.7, 8, 0.6);
+}
+
+/** Mother Oakum's. The door has been open since before the hinges. */
+function stoveHouse(k: Kit) {
+  const { m } = k,
+    x = 12.2,
+    z = 0.6,
+    w = 11.2,
+    d = 8.4,
+    h = 3.9,
+    t = 0.35;
+  const out: Coat = { tex: 'plaster', tint: 0xb98f6c, foot: 0.55, cell: 1.9 },
+    inn: Coat = { tex: 'plaster', tint: 0x6f563f, foot: 0.5, cell: 1.5 };
+  m.at(x, 0, z, -Math.PI / 2, () => {
+    m.at(0, 0, d / 2, 0, () => {
+      k.wall(
+        w, h, t,
+        [{ x: 0, w: 3.5, y: 0, h: 3 }, { x: -3.9, w: 1.6, y: 1.05, h: 1.35 }, { x: 3.9, w: 1.6, y: 1.05, h: 1.35 }],
+        out, inn, true
+      );
+      // Doorway in heavy timber, with a lintel you could cross a river on.
+      for (const s of [-1, 1]) {
+        k.beam([s * 1.86, 0, 0.06], [s * 1.8, 3, 0.06], 0.34, 0.34, oak);
+        k.beam([s * 1.75, 2.1, 0.1], [s * 0.9, 2.95, 0.1], 0.2, 0.2, trim);
+      }
+      k.beam([-2.4, 3.14, 0.08], [2.4, 3.2, 0.08], 0.36, 0.4, trim);
+      m.box(0, 0, 0.45, 3.9, 0.13, 0.9, { tex: 'slab', tint: tint.pale, cell: 2 }, 'b');
+      for (const q of [-3.9, 3.9]) {
+        m.quad(
+          [q - 0.8, 1.05, -0.1], [q + 0.8, 1.05, -0.1], [q + 0.8, 2.4, -0.1], [q - 0.8, 2.4, -0.1],
+          { tex: 'sv-town', solid: 'glass', double: true, glow: 0.85, cell: 9 }, cell(q < 0 ? 'home' : 'shop')
+        );
+        k.beam([q - 1, 2.48, 0.05], [q + 1, 2.48, 0.05], 0.16, 0.16, trim);
+        m.box(q, 0.93, 0.12, 2, 0.12, 0.26, trim, 'nb');
+        k.halos.add(m.world(q, 1.7, -0.06), 0xffa24e, 3, 0.35);
+        m.box(q, 0.66, 0.3, 1.5, 0.24, 0.3, { ...trim, tint: tint.rust }, 'nb', { tex: 'moss', tint: 0x6d6a4a, solid: false });
+        m.card(q, 0.88, 0.3, 1.45, 0.45, 0, { tex: 'grass', tint: 0x7d8258, sway: true });
+      }
+      k.sign(-2.35, 2.95, 'stove', 1.9);
+      k.wallLamp(2.35, 2.75, { radius: 9, power: 1.25 });
+      k.tufts([-5.5, 0, 0.12], [-4.9, 0, 0.12], 2, 0.5);
+      m.box(4.2, 0, 0.55, 1.5, 0.42, 0.5, { ...oak, tint: tint.board, cell: 9 }, 'b');
+      k.boots(3.9, 0.42, 0.55, 0.3);
+      k.pot(5, 0, 0.6, 0.5, 0.24);
+    });
+    m.at(0, 0, -d / 2, Math.PI, () => {
+      k.wall(w, h, t, [{ x: 3.4, w: 1.2, y: 1.3, h: 1.2 }], out, inn, true);
+      k.panel(3.4, 1.3, 1.2, 1.2, 'dark', -0.1, { double: true, glow: 0.3, solid: 'glass' });
+      k.pipe(-4.8, 3.7);
+      k.tufts([-5.4, 0, 0.1], [5.4, 0, 0.1], 7, 0.45);
+      for (let i = 0; i < 3; i++) k.m.lathe(
+        1.2 + i * 0.62, 0, 0.4, [[0, 0.24], [0.9, 0.28], [0.95, 0.2]], 7,
+        { tex: 'iron', tint: 0xa8623e, solid: 'metal', cell: 9 }
+      );
+    });
+    for (const s of [-1, 1]) m.at((s * w) / 2, 0, 0, (s * Math.PI) / 2, () => {
+      k.wall(d, h, t, s > 0 ? [{ x: 0.6, w: 1.1, y: 1.1, h: 1.3 }] : [], out, inn, true);
+      if (s > 0) {
+        k.panel(0.6, 1.1, 1.1, 1.3, 'reader', -0.1, { double: true, glow: 0.85, solid: 'glass' });
+        k.halos.add(m.world(0.6, 1.7, -0.06), 0xffa24e, 2.6, 0.3);
+      } else k.wallLamp(-1.5, 2.7, { radius: 7, power: 0.9 });
+      k.drip([-3.6, 3.86, 0.05], [2, 3.86, 0.05], 0.8);
+      k.m.box(-2.4, 0, 0.4, 1.7, 1, 0.6, { tex: 'plank', tint: 0x6e5a44, solid: 'wood', uv: 1.2, cell: 9 }, 'b');
+    });
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam(
+      [(a * w) / 2, 0, (b * d) / 2], [(a * w) / 2, h, (b * d) / 2], 0.34, 0.34, oak
+    );
+    m.at(
+      0, h, 0, 0,
+      () => k.roof(
+        w, d, { kind: 'hip', rise: 3.3, eave: 0.85, coat: { tex: 'shingle', tint: 0x7a5a48, uv: 3, solid: 'wood' } },
+        out
+      )
+    );
+    // Inside of the roof: boards and rafters, so the room goes all the way up.
+    const under: Coat = { tex: 'plank', tint: 0x5e4736, solid: false, cell: 2.4 },
+      rx = w / 2 - 3.36,
+      rz = 0.84,
+      W = w / 2 - 0.1,
+      D = d / 2 - 0.1,
+      top = h + 3.16;
+    m.quad([W, h, D], [-W, h, D], [-rx, top, rz], [rx, top, rz], under);
+    m.quad([-W, h, -D], [W, h, -D], [rx, top, -rz], [-rx, top, -rz], under);
+    m.quad([W, h, -D], [W, h, D], [rx, top, rz], [rx, top, -rz], under);
+    m.quad([-W, h, D], [-W, h, -D], [-rx, top, -rz], [-rx, top, rz], under);
+    m.quad([-rx, top, -rz], [rx, top, -rz], [rx, top, rz], [-rx, top, rz], under);
+    for (const q of [-3.7, 0, 3.7]) {
+      k.beam([q, h - 0.1, -D], [q, h - 0.1, D], 0.24, 0.3, oak);
+      k.beam([q, h, 0], [q, h + (Math.abs(q) > 1 ? 2 : 3), 0], 0.16, 0.16, trim);
+    }
+    // Floor: flags with rugs over the cold ones.
+    m.quad(
+      [-w / 2 + 0.3, 0.05, d / 2 - 0.3], [w / 2 - 0.3, 0.05, d / 2 - 0.3], [w / 2 - 0.3, 0.05, -d / 2 + 0.3],
+      [-w / 2 + 0.3, 0.05, -d / 2 + 0.3], { tex: 'slab', tint: 0x9a8468, cell: 1.3 }
+    );
+    const rug = (name: string, a: number, b: number, l: number, q: number, yaw: number) =>
+      m.at(
+        a, 0.07, b, yaw,
+        () => m.quad(
+          [-l / 2, 0, q / 2], [l / 2, 0, q / 2], [l / 2, 0, -q / 2], [-l / 2, 0, -q / 2],
+          { tex: 'sv-town', solid: 'cloth', cell: 1.4 }, cell(name)
+        )
+      );
+    rug('rugred', 0.2, 1.9, 2.5, 3.2, Math.PI / 2 + 0.08);
+    rug('ruggreen', 3.4, 0.9, 2.2, 2.8, 0.12);
+    rug('rugred', -3.5, 1.4, 2, 2.5, -0.2);
+    kitchen(k, w, d, h);
+  });
+  // The kettle on the roof. Its spout points at whoever is late.
+  m.at(x + 0.6, 7.1, z + 0.4, 2.75, () => {
+    const c: Coat = { tex: 'verdigris', tint: 0xa8785a, solid: 'metal', cell: 1.6 };
+    m.lathe(0, 0, 0, [[0, 1.15], [0.2, 1.4], [1.1, 1.62], [1.8, 1.35], [2.15, 0.8], [2.2, 0.62]], 11, c);
+    m.lathe(
+      0, 2.2, 0, [[0, 0.7], [0.1, 0.72], [0.35, 0.4], [0.42, 0.12], [0.62, 0.16], [0.74, 0.04]], 9,
+      { ...c, tint: 0x8f6a50 }
+    );
+    m.bar([0, 0.8, 1.3], [0, 1.5, 2.2], 0.3, c, 6, 0.2);
+    m.bar([0, 1.5, 2.2], [0, 2.15, 2.5], 0.2, c, 6, 0.24);
+    const arc: P[] = [[0, 1.7, 1.1], [0, 2.9, 0.95], [0, 3.35, 0], [0, 2.9, -0.95], [0, 1.7, -1.1]];
+    for (let i = 1; i < arc.length; i++) m.bar(arc[i - 1], arc[i], 0.09, { ...c, tint: 0x55776a, solid: false, cell: 9 }, 5);
+    m.hold([0, 3.3, -0.4], [0, 3.3, 0.4], 'rail');
+    m.box(0, -0.6, 0, 2, 0.7, 2, { tex: 'stone', tint: 0x9a7058, uv: 1.3, foot: 0.4 }, 'b');
+  });
+}
+/** Frame: the stove-house's own, front at +z. Oakum sits at the back, middle. */
+function kitchen(k: Kit, w: number, d: number, h: number) {
+  const { m } = k,
+    back = -d / 2 + 0.35;
+  m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
+  m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
+  k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, radius: 7, power: 0.4 });
+  k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, radius: 7.5, power: 0.45 });
+  k.lantern(-3.7, h - 0.25, -0.4, { drop: 0.6, radius: 7, power: 0.4 });
+  // Shelves to the ceiling behind her, and one that holds only bowls.
+  for (const [x, y, a, b] of [
+    [-3.7, 0, 2.6, 2.9],
+    [3, 0, 1.9, 2.1],
+  ])
+    m.at(x, y, back, 0, () => {
+      m.box(0, 0, 0.22, a + 0.16, b + 0.08, 0.44, trim, 'nb');
+      k.panel(0, 0.05, a, b, 'shelf', 0.45);
+    });
+  m.box(0, 3.05, back + 0.22, 3.6, 0.08, 0.44, { ...oak, tint: tint.board });
+  for (let i = 0; i < 7; i++) m.lathe(
+    -1.5 + i * 0.5, 3.13, back + 0.22, [[0, 0.07], [0.12, 0.17]], 6,
+    { tex: 'earth', tint: i === 4 ? 0x7f8f82 : 0xa2694c, solid: false, cell: 9 }, false
+  );
+  // Bowls that are waiting for somebody.
+  k.table(3.6, 0.05, 1, 1.9, 1.1, 0.1);
+  k.bench(3.55, 0.05, 1.95, 1.8, Math.PI + 0.1, false);
+  k.stool(2.35, 0.05, 0.9);
+  k.stool(4.9, 0.05, 0.75);
+  for (const [x, z] of [
+    [3.1, 1.2],
+    [3.7, 0.8],
+    [4.2, 1.25],
+  ])
+    m.lathe(x, 0.85, z, [[0, 0.08], [0.11, 0.17]], 7, { tex: 'earth', tint: 0xb07a58, solid: false, cell: 9 }, false);
+  // Kettles on a rail, smallest first, with one missing.
+  k.beam([-w / 2 + 0.5, h - 0.75, 2.9], [w / 2 - 0.5, h - 0.75, 2.9], 0.06, 0.06, { tex: 'iron', tint: tint.iron, solid: false });
+  for (let i = 0; i < 7; i++) {
+    if (i === 4) continue;
+    const s = 0.1 + i * 0.02;
+    m.at(-4.4 + i * 0.52, h - 0.8 - s * 3.2, 2.9, i, () => {
+      m.lathe(
+        0, 0, 0, [[0, s * 0.9], [s * 0.8, s * 1.2], [s * 1.6, s * 0.7], [s * 1.8, 0.02]], 7,
+        { tex: 'verdigris', tint: i % 2 ? 0xa8785a : 0x6f8a7a, solid: false, cell: 9 }
+      );
+      m.bar([0, s * 1.6, 0], [0, s * 3.2, 0], 0.012, { tint: 0x2a241e, solid: false }, 3);
+    });
+  }
+  // A shelf to sleep on, under the south eave. The ladder is a formality.
+  const side = w / 2 - 0.35;
+  k.deck(side - 0.75, 2.35, -1.6, 1.5, 4.2);
+  k.beam([side - 1.4, 0, 0.4], [side - 1.4, 2.2, 0.4], 0.16, 0.16, oak);
+  m.at(
+    side - 1.52, 0, -0.4, -Math.PI / 2,
+    () => m.quad(
+      [-0.35, 0, 0.12], [0.35, 0, 0.12], [0.35, 2.5, 0], [-0.35, 2.5, 0],
+      { tex: 'sv-cut', solid: 'web', double: true, cell: 9 }, cut('ladder')
+    )
+  );
+  m.box(side - 0.72, 2.35, -2.4, 1.2, 0.22, 2, { tex: 'quilt', tint: 0x5f9c84, solid: 'cloth', uv: 1.4 }, 'b');
+  m.box(side - 0.72, 2.57, -3.2, 0.9, 0.15, 0.4, { tex: 'cloth', tint: 0xd8caa8, solid: false }, 'b');
+  // Wood, coal, onions.
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) m.bar(
+    [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 0.1], [-1.75 - j * 0.3 - i * 0.15, 0.2 + i * 0.26, back + 1],
+    0.14, { ...trim, tint: 0x7a5c42 }, 6
+  );
+  k.sack(1.9, 0.05, back + 0.5, 0.6);
+  k.barrel(-4.8, 0.05, 3.2, 0.9, 0.34);
+  k.washing([-w / 2 + 0.4, h - 0.5, -2], [-1.9, h - 0.4, -3.4], 0.15, ['socks', 'towel', '', 'apron'], false);
+  // Quilts hung over the cold wall, one for each winter she has kept.
+  m.at(-side - 0.02, 0, 0.6, Math.PI / 2, () => {
+    k.beam([-2.6, 3.2, 0.08], [2.4, 3.24, 0.08], 0.07, 0.07);
+    for (const [x, l, c] of [
+      [-1.75, 2.2, 0xc4553f],
+      [0, 1.9, 0x5a9c86],
+      [1.55, 2.35, 0xcfa04a],
+    ])
+      m.quad(
+        [x - 0.72, 3.2 - l, 0.1], [x + 0.72, 3.22 - l, 0.1], [x + 0.75, 3.2, 0.12], [x - 0.75, 3.2, 0.12],
+        { tex: 'quilt', tint: c, solid: false, cell: 1.2 }
+      );
+  });
+}
+
+/** The Ha'penny Three's stall: goods in front, awning that throws you, somewhere to stand on a box. */
+function stall(k: Kit) {
+  const { m } = k;
+  m.at(10.7, 0, 11.65, -Math.PI / 2, () => {
+    const c: Coat = { tex: 'tar', tint: 0x9a7a5c, solid: 'wood', foot: 0.5, cell: 2 };
+    m.box(0, 0, 0, 3.6, 3.15, 4.5, c, 'tb');
+    m.at(0, 3.15, 0, 0, () => k.roof(3.5, 4.4, { kind: 'flat', rise: 0 }, c));
+    m.at(0, 0, 2.25, 0, () => {
+      k.panel(0, 0.1, 2.9, 2.35, 'shelf', 0.05, { glow: 0.12 });
+      for (const s of [-1, 1]) k.beam([s * 1.55, 0, 0.1], [s * 1.55, 2.6, 0.1], 0.18, 0.18, trim);
+      k.awning(0, 3.05, 4, 2.7, 0.75, 0xb0573f);
+      k.fascia(0, 3.35, 'three', 2.6);
+      // Counter with a front of quilt squares; three round holes at three heights to look out of.
+      m.box(
+        0, 0, 1.5, 2.9, 0.9, 0.7, { tex: 'quilt', tint: 0xa88a6c, solid: 'wood', cell: 9, foot: 0.4 }, 'b',
+        { ...oak, tint: tint.board }
+      );
+      m.box(0, 0.05, 0.62, 1.5, 0.35, 0.9, { ...oak, tint: tint.board, cell: 9 }, 'b');
+      for (const s of [-1.3, 1.3]) k.beam([s, 0.9, 1.75], [s, 2.35, 1.75], 0.09, 0.09, trim);
+      k.strip([-1.3, 2.25, 1.75], [1.3, 2.25, 1.75], 0.12, 'bunting', 0.4, 2);
+      for (let i = 0; i < 9; i++) {
+        const x = -1.25 + i * 0.31;
+        if (i === 4 || i === 5) continue;
+        if (i % 3 === 0) m.lathe(
+          x, 0.9, 1.5, [[0, 0.08], [0.02, 0.08], [0.03, 0.04], [0.14, 0.05], [0.16, 0.08], [0.18, 0.08]], 6,
+          { tex: 'sv-wound', tint: [0x9a5a44, 0x6f8a7a, 0xbda27a][(i / 3) | 0], solid: false, uv: 0.4, cell: 9 }
+        );
+        else if (i % 3 === 1) k.pot(x, 0.9, 1.5, 0.22, 0.09, i > 4 ? 0x7f8f82 : tint.rust, false);
+        else m.lathe(
+          x, 0.9, 1.5, [[0, 0.1], [0.05, 0.11], [0.2, 0.05], [0.23, 0.02]], 7,
+          { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }
+        );
+      }
+      k.lantern(-0.9, 2.55, 1.2, { drop: 0.1, radius: 7, power: 1.25, size: 0.85 });
+      k.lantern(1.2, 2.5, 1.3, { drop: 0.15, radius: 5.5, power: 0.8, size: 0.7 });
+      k.crate(2.05, 0, 1.4, 0.85);
+      k.sack(2.1, 0.85, 1.4, 0.4);
+      k.barrel(-2.15, 0, 1.55, 1, 0.38);
+      k.crate(-2.2, 0, 0.7, 0.62);
+    });
+    m.at(1.8, 0, 0, Math.PI / 2, () => {
+      k.crate(-0.9, 0, 0.6, 1);
+      k.panel(0.8, 1, 0.5, 0.66, 'paper', 0.03);
+      k.panel(1.4, 1.2, 0.5, 0.66, 'paper', 0.035);
+    });
+    k.crate(-0.9, 3.4, -1.2, 0.9);
+    // Empties, stacked against next door. It is the easy way onto their roof.
+    k.crate(1.5, 3.4, 0.6, 1.3, 0.1);
+    k.crate(1.35, 3.4, -0.6, 0.7);
+  });
+}
+
+/** East rail: five bells that tell you which way the shuttle is pulling. */
+export const bells: P[] = [
+  [18.5, 1.25, 7.4],
+  [18.6, 1.25, 3.6],
+  [18.6, 1.25, -0.2],
+  [18.6, 1.25, -4],
+  [18.6, 1.25, -7.8],
+];
+function promenade(k: Kit) {
+  const { m } = k,
+    wood: Coat = { ...oak, tint: 0x7d6a50 };
+  bells.forEach(([x, , z], i) => {
+    m.box(x, 0, z, 1.2, 0.42, 1.2, { tex: 'slab', tint: tint.pale, foot: 0.3, cell: 9 }, 'b');
+    for (const s of [-1, 1]) {
+      k.beam([x, 0.3, z + s * 0.62], [x, 2.75, z + s * 0.5], 0.17, 0.17, wood);
+      k.beam([x + 0.7, 0, z + s * 0.62], [x, 1.7, z + s * 0.56], 0.1, 0.1, trim);
+    }
+    k.beam([x, 2.72, z - 0.85], [x, 2.72, z + 0.85], 0.22, 0.24, wood);
+    m.at(x, 0, z, -Math.PI / 2, () => k.panel(0, 0.09, 0.44, 0.3, 'n' + (i + 1), 0.62));
+    // The mooring itself, over the side and away down.
+    m.cable([x, 2.8, z], [x + 3, -6, z + 0.4], -0.6, 0.05, { tex: 'rope', tint: tint.rope, cell: 9 });
+    m.bar([x + 3, -6, z + 0.4], [x + 3.4, -60, z + 1], 0.05, { tex: 'rope', tint: tint.rope, solid: false, cell: 999 }, 4);
+  });
+  // Number four went over the side in the spring. Its frame has been swept daily since.
+  const [x, , z] = bells[3];
+  m.bar([x, 2.6, z], [x + 0.04, 2.1, z + 0.03], 0.025, { tex: 'rope', tint: tint.rope, solid: false }, 3);
+  k.bench(17.2, 0, 5.5, 1.8, Math.PI / 2);
+  k.bench(17.2, 0, -2.1, 1.8, Math.PI / 2);
+  k.lampPost(17.3, 0, 9.6, 0.9, { radius: 9 });
+  k.lampPost(17.4, 0, -10.6, 1.9, { radius: 9 });
+  k.tufts([half(8) - 0.7, 0, 9], [half(-8) - 0.7, 0, -9], 9, 0.45);
+  k.festoon([16.6, 3.6, -5.2], [18.6, 2.9, 7.6], 0.4, 9, 0);
+}
+
+/** The bell-pull: a post, a small bell, a rope with a tassel. Pulling it asks for the Beat. */
+export const pull: P = [6.5, 0, 6.3];
+function bellPull(k: Kit) {
+  const { m } = k,
+    [x, , z] = pull;
+  m.lathe(x, 0, z, [[0, 0.5], [0.3, 0.44], [0.34, 0.3]], 8, { tex: 'slab', tint: tint.pale, cell: 9 });
+  m.bar([x, 0.3, z], [x, 3.6, z], 0.13, { ...oak, tint: 0x7d6a50 }, 6, 0.1);
+  k.beam([x + 0.2, 3.5, z], [x - 1.05, 3.7, z], 0.13, 0.15, oak);
+  k.beam([x, 2.9, z], [x - 0.6, 3.56, z], 0.09, 0.09, trim);
+  m.lathe(
+    x - 0.9, 3.0, z, [[0, 0.34], [0.08, 0.27], [0.32, 0.2], [0.44, 0.08], [0.6, 0.05]], 8,
+    { tex: 'verdigris', tint: tint.copper, solid: false, cell: 9 }, false
+  );
+  m.at(x, 0, z, -Math.PI / 2, () => k.panel(0, 1.35, 0.5, 0.66, 'paper', 0.14));
+}

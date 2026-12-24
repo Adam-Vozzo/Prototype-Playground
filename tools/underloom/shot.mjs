@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/**
+ * Look at Underloom, or drive it, without a GPU.
+ *
+ *   node tools/underloom/shot.mjs --out /tmp/a.png --area selvage
+ *   node tools/underloom/shot.mjs --out a.png --area sampler --cam 10,6,20 --look 0,1,0
+ *   node tools/underloom/shot.mjs --out a.png --area sampler --run "g.input.virtual.y=1; g.run(2)"
+ *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit) => {...}; its return value is printed)
+ *   node tools/underloom/shot.mjs --out sheet.png --area selvage --views "10,6,20>0,1,0 | -8,2,4>0,2,0"   (several cameras, one image)
+ *
+ * --size 960x540   --spawn name   --lines 540 (internal resolution)   --hud (keep the interface in the picture)
+ * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
+ * --page "#/characters?name=Vey" opens another prototype.
+ *
+ * `g` is the Loom (game/game.ts) with run(seconds) and halt(). The page is started halted: time moves only when you call run().
+ * At most three browsers run at once across everyone using this script; others wait their turn.
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const args = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const k = process.argv[i].replace(/^--/, '');
+  args[k] = process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[++i];
+}
+const base = args.base ?? process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
+const [w, h] = (args.size ?? '960x540').split('x').map(Number);
+
+const locks = '/tmp/underloom-locks';
+mkdirSync(locks, { recursive: true });
+let mine = null;
+async function take() {
+  for (;;) {
+    for (let i = 0; i < 3; i++) {
+      const f = `${locks}/${i}`;
+      try {
+        const fd = openSync(f, 'wx');
+        writeFileSync(fd, String(process.pid));
+        closeSync(fd);
+        mine = f;
+        return;
+      } catch {
+        try {
+          process.kill(+readFileSync(f, 'utf8'), 0);
+        } catch (e) {
+          if (e.code === 'ESRCH')
+            try {
+              unlinkSync(f);
+            } catch {}
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
+  }
+}
+const drop = () => {
+  if (mine)
+    try {
+      unlinkSync(mine);
+    } catch {}
+  mine = null;
+};
+process.on('exit', drop);
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+
+await take();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let bad = 0;
+try {
+  const page = await browser.newPage({ viewport: { width: w, height: h } });
+  page.on('pageerror', (e) => (bad++, console.error('PAGE ERROR', e.message, (e.stack ?? '').split('\n').slice(1, 4).join('\n'))));
+  page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 600)));
+  if (args.page) {
+    await page.goto(base + args.page);
+    await page.waitForTimeout(+(args.wait ?? 5000));
+    if (args.out) await page.screenshot({ path: args.out });
+  } else {
+    const q = new URLSearchParams({ debug: '1', halt: '1', pixels: String(args.lines ?? h) });
+    if (args.area) q.set('area', args.area);
+    if (args.spawn) q.set('spawn', args.spawn);
+    const boot = async () => {
+      await page.goto(`${base}#/underloom?${q}`);
+      await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
+      if (!(await page.evaluate(() => !!window.__loom))) throw new Error('failed to start: ' + (await page.textContent('.host-status')));
+      if (!args.hud) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
+      await page.evaluate(() => {
+        const g = window.__loom;
+        g.run(0.1);
+      });
+    };
+    await boot();
+    if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), args.run);
+    for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
+      if (visit) {
+        await page.reload();
+        await boot();
+      }
+      const out = await page.evaluate(
+        async ([s, visit]) => {
+          const T = await import('/node_modules/three/build/three.module.js').catch(() => null);
+          return new Function('g', 'T', 'visit', `return (async()=>{${s}})()`)(window.__loom, T, visit);
+        },
+        [readFileSync(args.script, 'utf8'), visit],
+      );
+      if (out !== undefined) console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 1));
+    }
+    if (args.out) {
+      const views = args.views ? args.views.split('|').map((v) => v.trim().split('>')) : [[args.cam, args.look]];
+      const files = [];
+      for (const [i, [cam, look]] of views.entries()) {
+        await page.evaluate(
+          ([cam, look]) => {
+            const g = window.__loom;
+            if (cam) g.camera.position.set(...cam.split(',').map(Number));
+            if (look) g.camera.lookAt(...look.split(',').map(Number));
+            g.camera.updateMatrixWorld();
+            g.draw();
+          },
+          [cam, look],
+        );
+        // The drawing buffer is only valid in the same task as the draw, so copy it out there.
+        const url = await page.evaluate(() => {
+          const g = window.__loom;
+          g.draw();
+          return g.renderer.domElement.toDataURL('image/png');
+        });
+        const f = views.length > 1 ? args.out.replace(/(\.\w+)$/, `-${i}$1`) : args.out;
+        if (args.hud) {
+          await page.evaluate((u) => {
+            const im = new Image();
+            im.src = u;
+            im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:0';
+            window.__loom.renderer.domElement.after(im);
+            return im.decode();
+          }, url);
+          await page.screenshot({ path: f });
+        } else writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
+        files.push(f);
+      }
+      if (files.length > 1) {
+        const cols = files.length > 4 ? 3 : 2,
+          rows = Math.ceil(files.length / cols);
+        const layout = files.map((_, i) => `${(i % cols) * w}_${((i / cols) | 0) * h}`).join('|');
+        execSync(`ffmpeg -loglevel error -y ${files.map((f) => `-i "${f}"`).join(' ')} -filter_complex "xstack=inputs=${files.length}:layout=${layout}:fill=black" -frames:v 1 "${args.out}"`);
+        void rows;
+        for (const f of files) unlinkSync(f);
+      }
+      console.log('wrote', args.out);
+    }
+  }
+} finally {
+  await browser.close();
+  drop();
+}
+process.exit(bad ? 1 : 0);

@@ -1,0 +1,349 @@
+import * as T from 'three';
+import type { Entity, Game } from '../game/types';
+import type { Tuned } from '../game/tuning';
+import { focusOf } from '../game/registry';
+import { clamp, damp, flat, headingOf, toward, turnTo, UP } from './me';
+
+export interface Rigging {
+  yaw: number;
+  /** Radians, + looks down on the hero. */
+  pitch: number;
+  update(dt: number, game: Game, shake: number): void;
+  /** One shove along `dir`, for a blow of `power` 0..1. It springs straight back. */
+  kick(dir: T.Vector3, power: number): void;
+  reset(game: Game): void;
+}
+
+const BALL = 0.2; // the camera is a ball this big, so the near plane never reaches a wall
+const REST = 0.24; // pitch it settles to by itself
+const APART = 0.22; // radians between the hero and a foe on screen, so a hat never hides a jaw
+const ROUND = [0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]; // ways to try out of a tight corner
+
+/**
+ * Follows from behind. The player's hand always wins: everything automatic waits until they stop turning it.
+ * Small hops don't move it, walls pull it in at once and let it out slowly. In a fight or a talk it stands to one
+ * side and frames both, closer than when you're only walking.
+ */
+export function makeCamera(game: Game): Rigging {
+  const at = new T.Vector3(),
+    chest = new T.Vector3(),
+    pivot = new T.Vector3(),
+    dir = new T.Vector3(),
+    right = new T.Vector3(),
+    q = new T.Vector3(),
+    look = new T.Vector3(),
+    spot = new T.Vector3(),
+    focus = new T.Vector3(), // whoever the picture is shared with
+    gaze = new T.Vector3(),
+    shove = new T.Vector3();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let boom = 5,
+    side = 0.35,
+    level = 0, // the height it holds while the hero hops
+    fall = 0,
+    fov = 60,
+    idle = 9, // seconds since the player last turned it
+    out = 9, // seconds since a wall last pulled it in
+    aim = 0,
+    lock = 0,
+    grip = 0, // held in something's jaws
+    talk = 0,
+    dread = 0, // something means the hero harm, and they haven't locked on to it
+    wary: Entity | null = null,
+    glance = 0,
+    flank = 1, // which shoulder it looks over at a foe or a friend: 1 puts them on the right of the picture
+    paired: Entity | null = null,
+    lead = 0,
+    snug = 1, // how much of the distance a doorway leaves
+    cramped = 0,
+    round: number | null = null, // where it is turning, out of a tight corner
+    hang = 0,
+    lying = 0,
+    time = 0;
+
+  /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
+  function reachOut(to: T.Vector3) {
+    q.copy(to).sub(pivot);
+    const len = q.length();
+    if (len < 1e-4) return;
+    q.divideScalar(len);
+    pivot.addScaledVector(q, game.solids.sweep(pivot, q, len, BALL * 0.9));
+  }
+  const behind = (yaw: number, pitch: number, to: T.Vector3) =>
+    to.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  /** How far back it could stand, looking that way. */
+  const room = (yaw: number, pitch: number, far: number) => game.solids.sweep(pivot, behind(yaw, pitch, q), far, BALL);
+
+  /** The nearest creature in sight that is coming for the hero. */
+  function watch(g: Game) {
+    const p = g.player;
+    let best = 10;
+    const was = wary;
+    wary = null;
+    for (const e of g.things.all) {
+      if (e.gone || e.target !== p || (e.menace ?? 0) < 0.3) continue;
+      const d = e.pos.distanceTo(p.pos) + (e === was ? 0 : 2);
+      if (d < best && g.solids.sight(chest, focusOf(e, spot))) {
+        best = d;
+        wary = e;
+      }
+    }
+  }
+  /** Which shoulder to look over: the nearer one, unless only the other has room. */
+  function chooseSide(yaw: number, heading: number, wide: number, pitch: number, back: number) {
+    const off = turnTo(yaw, heading);
+    flank = off > 0.12 ? -1 : 1;
+    if (room(heading + flank * wide, pitch, back) < back * 0.65 && room(heading - flank * wide, pitch, back) > back * 0.8) flank = -flank;
+  }
+  /**
+   * Yaw off the line between two bodies that sets them `APART` on screen, seen from `back` metres behind the first.
+   * Close together it has to step well round; far apart hardly at all.
+   */
+  const step = (gap: number, back: number, widest: number) => {
+    const s = Math.min(APART, game.camera.aspect * 0.3);
+    return Math.min(widest, s + Math.asin(Math.min(1, (back * Math.sin(s)) / Math.max(1.2, gap))));
+  };
+  /** Turn the picture to hold both the hero and `focus`, `share` of the way over to them. `drop` lifts them in it. */
+  function frameBoth(g: Game, share: number, blend: number, drop: number) {
+    q.set(g.player.pos.x, at.y + 1, g.player.pos.z).sub(g.camera.position).normalize();
+    look.copy(focus).sub(g.camera.position).normalize();
+    // A foe that gets behind the camera doesn't spin it round.
+    const w = share * T.MathUtils.smoothstep(look.dot(gaze), 0, 0.5);
+    q.lerp(look, w).normalize();
+    q.y = Math.max(q.y - drop, look.y - 0.21);
+    gaze.lerp(q.normalize(), T.MathUtils.smoothstep(blend, 0, 1)).normalize();
+  }
+
+  const r: Rigging = {
+    yaw: 0,
+    pitch: REST,
+    kick(d, power) {
+      if (!calm.matches && game.save.settings.shake) shove.copy(d).normalize().multiplyScalar(0.07 * clamp(power, 0, 1));
+    },
+    reset(g) {
+      const p = g.player;
+      r.yaw = p.yaw;
+      r.pitch = REST;
+      at.copy(p.pos);
+      level = p.pos.y;
+      boom = (g.tuning as Tuned).camera.back;
+      fall = lock = grip = aim = talk = dread = hang = lying = lead = cramped = 0;
+      wary = paired = round = null;
+      snug = 1;
+      shove.set(0, 0, 0);
+      r.update(0, g, 0);
+    },
+    update(dt, g, shake) {
+      const c = (g.tuning as Tuned).camera,
+        p = g.player,
+        i = g.input,
+        speed = flat(p.vel);
+      time += dt;
+
+      /* the player's hand */
+      const turned = Math.abs(i.look.x) + Math.abs(i.look.y) > 1e-4;
+      idle = turned ? 0 : idle + dt;
+      if (turned) round = null;
+      const slower = 1 - 0.45 * aim;
+      r.yaw -= i.look.x * slower;
+      r.pitch = clamp(r.pitch + i.look.y * slower, -1.05, 1.3);
+
+      /* who shares the picture */
+      const friend = g.ui.talking && g.ui.talking !== p ? g.ui.talking : null;
+      const foe = friend ? null : (p.seizedBy ?? (p.aiming ? null : (p.lock ?? null)));
+      if ((glance -= dt) <= 0) {
+        glance = 0.2;
+        watch(g);
+      }
+      aim += ((p.aiming ? 1 : 0) - aim) * damp(14, dt);
+      lock += ((foe ? 1 : 0) - lock) * damp(6, dt);
+      grip += ((p.seizedBy ? 1 : 0) - grip) * damp(5, dt);
+      talk += ((friend ? 1 : 0) - talk) * damp(4, dt);
+      dread += ((wary && !foe && !friend && !p.aiming ? 1 : 0) - dread) * damp(2.5, dt);
+      const other = foe ?? friend ?? wary;
+      if (other) {
+        focusOf(other, spot);
+        if (Math.max(lock, talk, dread) < 0.1) focus.copy(spot);
+        else focus.lerp(spot, damp(12, dt));
+      }
+
+      /* following */
+      const k = damp(c.ease, dt);
+      at.x += (p.pos.x - at.x) * k;
+      at.z += (p.pos.z - at.z) * k;
+      const resting = p.grounded || p.move === 'ledge' || p.move === 'cling' || p.move === 'pole' || p.move === 'swim';
+      const want = resting ? p.pos.y - (p.stepped ?? 0) : clamp(level, p.pos.y - 1.5, p.pos.y + 0.25);
+      level += (want - level) * damp(resting ? 9 : 20, dt);
+      at.y += (level - at.y) * damp(resting ? 9 : 16, dt);
+      // Never so far behind that the hero leaves the picture.
+      at.y = clamp(at.y, p.pos.y - 2.1, p.pos.y + 1.2);
+      const lagX = at.x - p.pos.x,
+        lagZ = at.z - p.pos.z,
+        lag = Math.hypot(lagX, lagZ);
+      if (lag > 1.6) {
+        at.x = p.pos.x + (lagX / lag) * 1.6;
+        at.z = p.pos.z + (lagZ / lag) * 1.6;
+      }
+
+      /* turning by itself */
+      let back = c.back;
+      if (foe) {
+        const dx = focus.x - p.pos.x,
+          dz = focus.z - p.pos.z,
+          apart = Math.hypot(dx, dz),
+          heading = Math.atan2(dx, dz);
+        back = c.back * clamp(0.62 + apart * 0.03, 0.66, 0.96) + Math.max(0, foe.height - 1.5) * 0.5;
+        back += (2.7 - back) * grip;
+        const slope = Math.atan2(p.pos.y + c.up - focus.y, Math.max(2, apart)),
+          pitch = clamp(0.16 + slope * 0.45, -0.17, 0.5),
+          wide = step(apart, back, p.seizedBy ? 1.15 : 0.8);
+        if (paired !== foe && !p.seizedBy) chooseSide(r.yaw, heading, wide, pitch, back);
+        else if (turned && turnTo(r.yaw, heading) * flank > 0.3) flank = -flank; // the player went round the other side
+        paired = foe;
+        if (apart > 0.6 && idle > 0.25) r.yaw += turnTo(r.yaw, heading + flank * wide) * damp(5.5, dt);
+        // Look down a little on small things close by, level at tall ones.
+        if (idle > 0.25) r.pitch += (pitch - r.pitch) * damp(3.5, dt);
+      } else if (friend) {
+        // Over the hero's shoulder at whoever is speaking, low and close.
+        const heading = headingOf(q.copy(friend.pos).sub(p.pos));
+        back = 1.9 + friend.height * 0.4;
+        if (paired !== friend) chooseSide(r.yaw, heading, 0.7, 0.08, back);
+        paired = friend;
+        r.yaw += turnTo(r.yaw, heading + flank * 0.7) * damp(3, dt);
+        r.pitch += (0.08 - r.pitch) * damp(3, dt);
+      } else {
+        paired = null;
+        if (round !== null) {
+          const left = turnTo(r.yaw, round);
+          r.yaw += left * damp(4, dt);
+          if (Math.abs(left) < 0.03) round = null;
+        } else if (idle > (i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && !(i.device === 'keys' && i.locked)) {
+          // Swing round behind a runner, but not when they run at the camera.
+          const gap = turnTo(r.yaw, headingOf(p.vel));
+          const pull = Math.abs(gap) > 2.5 ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
+          r.yaw += pull * Math.min(1, speed / 6) * 1.05 * dt * clamp(idle - 0.8, 0, 1);
+          r.pitch += (REST - r.pitch) * damp(0.5, dt);
+        } else if (dread > 0.5 && idle > 0.6 && wary) {
+          // Edge round until the hero isn't standing in front of it. Anything already in the open is left alone.
+          const off = turnTo(r.yaw, Math.atan2(focus.x - p.pos.x, focus.z - p.pos.z));
+          if (Math.abs(off + 0.1) < 0.3) r.yaw += (off + 0.4) * damp(1.2, dt);
+        }
+      }
+
+      /* looking where you are about to land */
+      const dropping = !resting && p.vel.y < -5 && p.move !== 'glide' && p.move !== 'swing';
+      fall = toward(fall, dropping ? clamp((-p.vel.y - 5) / 21, 0, 1) : 0, dt * (dropping ? 1.6 : 3));
+      // On the line it looks up a little instead, toward the next thing to catch.
+      hang += ((p.move === 'swing' ? 1 : 0) - hang) * damp(3.5, dt);
+      // Over whoever is lying on the floor.
+      lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
+      const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05;
+      const pitch = clamp(r.pitch + tip, -1.05, 1.35);
+
+      /* where it stands */
+      back += (c.aimBack - back) * aim;
+      if (p.crouch) back *= 0.85;
+      back *= (1 + hang * 0.18) * (1 - dread * 0.12);
+      const near = Math.max(lock, talk);
+      side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);
+      right.set(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
+      // Running across the picture, more of it lies ahead than behind.
+      const across = (p.vel.x * right.x + p.vel.z * right.z) * (1 - aim) * (1 - near);
+      lead += (clamp(across * 0.22, -1.8, 1.8) - lead) * damp(3, dt);
+      behind(r.yaw, pitch, dir);
+      chest.copy(p.pos);
+      chest.y += Math.max(0.35, p.height - 0.35);
+      g.solids.nudge(pivot.copy(chest), BALL + 0.01);
+      const up = p.crouch ? c.up * 0.72 : c.up;
+      reachOut(look.set(at.x, at.y + up + aim * 0.05, at.z));
+      reachOut(look.copy(pivot).addScaledVector(right, side + lead));
+      snug += ((aim > 0.5 ? 1 : doorway(g, back)) - snug) * (dt ? damp(3, dt) : 1);
+      back *= snug;
+      const free = g.solids.sweep(pivot, dir, back, BALL);
+      if (free < boom) {
+        if (free < back - 0.02) {
+          out = 0;
+          boom = free;
+        } else boom += (free - boom) * (dt ? damp(7, dt) : 1);
+      } else {
+        out += dt;
+        if (out > 0.12) boom += (free - boom) * damp(3.2 + aim * 8, dt);
+      }
+      // Only while they stand still, since turning the picture turns the way they are walking.
+      const still = p.move === 'ground' && speed < 0.5 && Math.hypot(i.move.x, i.move.y) < 0.1 && !foe && !friend && !p.aiming;
+      cramped = still && boom < 1.6 && back > 1.8 && idle > 0.6 ? cramped + dt : 0;
+      if (cramped > 0.3) {
+        cramped = 0;
+        turnOut(boom);
+      }
+      g.camera.position.copy(pivot).addScaledVector(dir, boom);
+
+      /* what it looks at */
+      gaze.copy(dir).negate();
+      if (dread > 0.01) frameBoth(g, 0.5, dread * 0.45, 0);
+      if (lock > 0.01) frameBoth(g, 0.5 + 0.5 * (1 - T.MathUtils.smoothstep(boom, 0.8, 2)), lock, 0);
+      if (talk > 0.01) frameBoth(g, 0.62, talk, 0.17);
+      gaze.y -= (lying * 0.9) / Math.max(1, boom);
+
+      /* a blow shoves it, then it shivers */
+      shove.multiplyScalar(Math.exp(-dt / 0.06));
+      if (shove.lengthSq() > 1e-7) g.camera.position.addScaledVector(shove, Math.min(1, boom / 4));
+      g.camera.lookAt(look.copy(g.camera.position).add(gaze));
+      if (shake > 0.05 && !calm.matches) {
+        // At its hardest, a fiftieth of the picture's short side.
+        const s = Math.min(1, shake) ** 2 * 0.028 * Math.tan(T.MathUtils.degToRad(fov / 2)) * Math.min(1, g.camera.aspect);
+        const n = (a: number) => Math.sin(time * 47 + a * 13) * 0.6 + Math.sin(time * 83 + a * 7) * 0.4;
+        g.camera.rotateX(n(1) * s);
+        g.camera.rotateY(n(2) * s);
+        g.camera.rotateZ(n(3) * s * 0.5);
+      }
+
+      /* the lens */
+      const fast = p.move === 'dash' ? 1 : p.move === 'swing' ? clamp((p.vel.length() - 8) / 12, 0, 1.2) : clamp((speed - 7) / 3, 0, 1) * 0.7;
+      const narrow = Math.min(1, g.camera.aspect); // held upright, a phone has no width to give away
+      const zoom = c.fov + (calm.matches ? 0 : fast * c.kick * (1 - lock) - (grip * 8 + dread * 5) * narrow) - aim * 9 - (talk * 16 + lock * 10) * narrow;
+      fov += (zoom - fov) * damp(fast > 0 ? 9 : 5, dt);
+      if (dt === 0) fov = c.fov;
+      if (Math.abs(g.camera.fov - fov) > 0.01) {
+        g.camera.fov = fov;
+        g.camera.updateProjectionMatrix();
+      }
+
+      /* the hero thins out when the camera is nearly on top of them, and while nothing can hurt them */
+      if (p.skin) {
+        const close = T.MathUtils.smoothstep(g.camera.position.distanceTo(chest), 0.45, 1.15);
+        p.skin.uniforms.uFade.value = Math.min(close, (p.mercy ?? 0) > 0 ? 0.76 : 1);
+      }
+      g.camera.updateMatrixWorld();
+    },
+  };
+
+  /** Something blocks most of the picture though not the hero, like the wall round a door: how much closer to stand. */
+  function doorway(g: Game, back: number) {
+    let shut = 0,
+      near = back;
+    for (let n = 0; n < 3; n++) {
+      // A little above the pivot and to each side of it, then back toward the camera.
+      spot.copy(n === 0 ? UP : right).multiplyScalar(n === 2 ? -1 : 1);
+      if (g.solids.ray(pivot, spot, 1.1)) continue;
+      spot.multiplyScalar(1.1).add(pivot);
+      const d = g.solids.ray(spot, dir, back)?.distance ?? back;
+      if (d < back * 0.9) shut++;
+      near = Math.min(near, d);
+    }
+    return shut > 1 ? Math.max(0.45, (near * 0.9) / back) : 1;
+  }
+  /** Nose to a wall: find the nearest way to turn that has room, or at least more than `now`. */
+  function turnOut(now: number) {
+    let best = now + 0.6;
+    round = null;
+    for (const o of ROUND) {
+      const free = room(r.yaw + o, r.pitch, 3.2);
+      if (free <= best) continue;
+      best = free;
+      round = r.yaw + o;
+      if (free > 2.8) break;
+    }
+  }
+  return r;
+}

@@ -1,0 +1,1136 @@
+#!/usr/bin/env node
+/**
+ * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
+ *
+ *   node tools/underloom/ui-check.mjs [menu|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
+ *
+ * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
+ * Shares the browser queue with shot.mjs: at most three browsers at once.
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const part = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'all';
+const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+if (shots) mkdirSync(shots, { recursive: true });
+const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
+
+const locks = '/tmp/underloom-locks';
+mkdirSync(locks, { recursive: true });
+let mine = null;
+async function take() {
+  for (;;) {
+    for (let i = 0; i < 3; i++) {
+      const f = `${locks}/${i}`;
+      try {
+        const fd = openSync(f, 'wx');
+        writeFileSync(fd, String(process.pid));
+        closeSync(fd);
+        mine = f;
+        return;
+      } catch {
+        try {
+          process.kill(+readFileSync(f, 'utf8'), 0);
+        } catch (e) {
+          if (e.code === 'ESRCH')
+            try {
+              unlinkSync(f);
+            } catch {}
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
+  }
+}
+const drop = () => {
+  if (mine)
+    try {
+      unlinkSync(mine);
+    } catch {}
+  mine = null;
+};
+process.on('exit', drop);
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
+
+let bad = 0;
+const ok = (name, pass, more = '') => {
+  if (!pass) bad++;
+  console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more === '' ? '' : `  (${typeof more === 'string' ? more : JSON.stringify(more)})`}`);
+};
+
+await take();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+/** A page with the game stopped; `step(n)` moves it on. */
+async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1', dpr = 1, save = null, reduced = false } = {}) {
+  const [width, height] = size.split('x').map(Number);
+  const ctx = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: touch,
+    isMobile: touch,
+    deviceScaleFactor: dpr,
+    reducedMotion: reduced ? 'reduce' : 'no-preference',
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => ok('no page error', false, e.message));
+  await page.addInitScript((s) => {
+    if (s && !localStorage.getItem('underloom:v1')) localStorage.setItem('underloom:v1', JSON.stringify(s));
+  }, save);
+  for (let tries = 0; ; tries++) {
+    await page.goto(`${base}#/underloom?${query}`);
+    await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
+    const wrong = await page.evaluate(() => (window.__loom ? '' : document.querySelector('.host-status').textContent));
+    if (!wrong) break;
+    console.log(`     the page would not start: ${wrong.slice(0, 160)}`);
+    if (tries) throw new Error('gave up on the page');
+    await page.waitForTimeout(15000);
+    await page.reload();
+  }
+  await page.evaluate(() => window.__loom.run(0.2));
+  // Two things to meet: somebody to talk to, and something to read.
+  await page.evaluate(async () => {
+    const g = window.__loom,
+      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+    const at = g.player.pos.clone();
+    const yaw = g.player.yaw;
+    const e = prop(g, 'bell', at.clone().add({ x: Math.sin(yaw) * 5, y: 0, z: Math.cos(yaw) * 5 }));
+    e.update = () => e.node.position.copy(e.pos);
+    e.scan = () => ({ id: 'test-bell', title: 'Test Bell', sort: 'MECHANISM · BELL', tone: 'lore', text: 'It rings when it is struck, which is all anyone ever asked of it. It has started asking things back.', facts: ['Pitch: low', 'Mood: patient'] });
+    window.E = e;
+    g.run(0.1);
+  });
+  const step = (n = 3) => page.evaluate((n) => window.__loom.run(n / 60 - 0.002), n);
+  const see = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility({ opacityProperty: false, visibilityProperty: true }); }, sel);
+  const js = (f, a) => page.evaluate(f, a);
+  const shoot = async (name) => {
+    if (!shots) return;
+    await page.waitForTimeout(400);
+    await js(() => {
+      const g = window.__loom;
+      g.draw();
+      const im = document.querySelector('.shot-im') ?? Object.assign(new Image(), { className: 'shot-im' });
+      im.src = g.renderer.domElement.toDataURL('image/png');
+      im.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      g.renderer.domElement.after(im);
+      return im.decode();
+    });
+    await page.screenshot({ path: `${shots}/${name}.png` });
+  };
+  return { page, ctx, step, see, js, shoot };
+}
+const lines = () => [
+  { who: 'Sexton Hob', text: 'I kept this gate shut for forty years.' },
+  {
+    who: 'Sexton Hob',
+    text: 'Then somebody asked me to open it.',
+    choices: [
+      { label: 'Open it', then: () => void (window.picked = 'open') },
+      { label: 'What is past it?', then: () => ((window.picked = 'ask'), [{ who: 'Sexton Hob', text: 'More of it.' }]) },
+    ],
+  },
+];
+
+/* ---------- keyboard and mouse ---------- */
+function keys({ page, step, js }) {
+  const key = async (k, n = 3) => {
+    await page.keyboard.down(k);
+    await step(2);
+    await page.keyboard.up(k);
+    await step(n);
+  };
+  const focus = () => js(() => document.activeElement?.textContent ?? '');
+  return { key, focus };
+}
+async function menu() {
+  const o = await open('1280x720'),
+    { page, step, see, js, ctx } = o,
+    { key, focus } = keys(o);
+
+  await key('Escape');
+  ok('Esc opens the menu', (await see('.ul-menu.is-in')) && (await js(() => window.__loom.input.blocked && window.__loom.ui.busy)));
+  ok('the first item has focus', (await focus()) === 'Resume', await focus());
+  const t0 = await js(() => window.__loom.time);
+  await step(30);
+  ok('time stops behind the menu', (await js(() => window.__loom.time)) - t0 < 0.01);
+  await key('ArrowDown');
+  ok('arrow keys move', /Logbook/.test(await focus()), await focus());
+  await key('Enter');
+  ok('Enter opens the logbook, empty and saying what to do', /No slips yet/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
+  await key('ArrowDown');
+  await key('ArrowDown');
+  await key('ArrowDown');
+  await key('Enter');
+  ok('Settings open', await see('.ul-leaf-settings .ul-range'));
+  const before = await js(() => window.__loom.save.settings.sound);
+  await page.focus('.ul-leaf-settings .ul-range');
+  await page.keyboard.press('ArrowLeft');
+  ok('a slider answers to the keys', (await js(() => window.__loom.save.settings.sound)) < before);
+  await page.click('.ul-seg label:has-text("480")');
+  ok('sharpness changes at once', (await js(() => window.__loom.save.settings.pixels)) === 480);
+  const inside = [];
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press('Tab');
+    inside.push(await js(() => !!document.activeElement.closest('.ul-menu')));
+  }
+  ok('Tab stays inside the menu', inside.every(Boolean));
+  await key('Escape');
+  ok('Esc closes the page first', !(await see('.ul-leaf')) && (await see('.ul-menu')), await focus());
+  await key('Escape');
+  await page.waitForTimeout(260);
+  await step(3);
+  ok('Esc again resumes, and the game hears keys again', !(await see('.ul-menu')) && !(await js(() => window.__loom.input.blocked)));
+  await ctx.close();
+}
+async function talk() {
+  const o = await open('1280x720'),
+    { page, step, see, js, shoot, ctx } = o,
+    { key, focus } = keys(o);
+  await js((src) => {
+    window.over = false;
+    window.__loom.ui.talk(window.E, new Function(`return (${src})()`)()).then(() => (window.over = true));
+  }, lines.toString());
+  await step(6);
+  const half = await js(() => document.querySelector('.ul-talk-text span').textContent.length);
+  ok('words arrive a letter at a time', half > 0 && half < 30, half);
+  await key('KeyF', 1);
+  ok('a press finishes the sentence', (await js(() => document.querySelector('.ul-coming').textContent)) === '');
+  await key('KeyF', 1);
+  await key('Space', 1);
+  ok('then goes on to the answers', (await js(() => document.querySelectorAll('.ul-answer').length)) === 2);
+  await shoot('desk-talk');
+  await key('ArrowDown');
+  ok('arrows pick an answer', /What is past/.test(await focus()), await focus());
+  await key('Digit2', 1);
+  ok('number keys answer', (await js(() => window.picked)) === 'ask');
+  ok('"Go on" is back, with focus, while the reply types', (await see('.ul-talk-more')) && (await js(() => document.activeElement === document.querySelector('.ul-talk-more') && document.querySelector('.ul-coming').textContent !== '')));
+  await step(40);
+  await key('Enter', 1);
+  await key('Enter', 1);
+  await step(4);
+  ok('it ends, and lets go of the hero', await js(() => window.over && !window.__loom.ui.busy && !window.__loom.ui.talking));
+  await js(() => {
+    window.jumps = 0;
+    window.__loom.bus.on('jump', () => window.jumps++);
+  });
+  await step(20);
+  ok('the press that ended it did not also jump', (await js(() => window.jumps)) === 0);
+
+  // a list
+  await js(() => void window.__loom.ui.choose('Shop', [{ id: 'a', label: 'A', cost: '3 lint' }, { id: 'b', label: 'B', disabled: true }, { id: 'c', label: 'C' }], 'Pick.').then((v) => (window.got = v)));
+  await step(3);
+  await key('ArrowDown');
+  await key('Enter');
+  ok("something you can't afford stays put", (await js(() => window.got)) === undefined);
+  await key('ArrowDown');
+  await key('Enter');
+  ok('a list returns what was picked', (await js(() => window.got)) === 'c', await js(() => window.got));
+  await js(() => void window.__loom.ui.choose('Shop', [{ id: 'a', label: 'A' }]).then((v) => (window.got = v)));
+  await step(3);
+  await key('Escape');
+  ok('Esc on a list returns nothing', (await js(() => window.got)) === null);
+  await page.waitForTimeout(260);
+  ok('the list is gone', !(await see('.ul-choose')));
+  await ctx.close();
+}
+async function lens() {
+  const o = await open('1280x720'),
+    { page, step, see, js, shoot, ctx } = o;
+  await js(() => {
+    window.scans = [];
+    window.__loom.bus.on('scan', (e) => window.scans.push([e.card.id, e.first]));
+  });
+  await page.keyboard.down('KeyQ');
+  await step(24);
+  ok('the lens goes up', await see('.is-lens .ul-lens'));
+  await shoot('desk-lens-reading');
+  await step(90);
+  const scans = await js(() => window.scans);
+  ok('keeping one thing centred reads it', scans.length > 0, scans);
+  ok('its slip shows and is kept', (await see('.ul-slip.is-in')) && (await js((id) => !!window.__loom.save.log[id], scans[0]?.[0] ?? '')));
+  await shoot('desk-lens-card');
+  await page.keyboard.up('KeyQ');
+  await step(4);
+  ok('the lens comes down and the slip lingers', !(await see('.is-lens .ul-lens')) && (await see('.ul-slip.is-in')));
+  // how long a reading takes, for a thing and for an animal: the lens is held on it with nothing else about
+  for (const [what, want] of [
+    ['thing', 0.8],
+    ['creature', 1.8],
+  ]) {
+    const took = await js((what) => {
+      const g = window.__loom;
+      delete g.save.log['test-bell'];
+      if (what === 'creature') window.E.tags.add('creature');
+      window.scans.length = 0;
+      g.input.press('lens');
+      let t = 0;
+      while (!window.scans.some((s) => s[0] === 'test-bell') && t < 5) {
+        g.run(1 / 60 - 0.002);
+        t += 1 / 60;
+      }
+      g.input.press('lens', false);
+      g.run(0.3);
+      return t;
+    }, what);
+    ok(`a ${what} takes about ${want} s to read`, took > want - 0.1 && took < want + 0.6, +took.toFixed(2));
+  }
+  ok('marks are cleaned off', await js(() => window.__loom.things.all.every((e) => !e.skin || e.skin.uniforms.uMark.value.w === 0)));
+  await ctx.close();
+}
+async function bench() {
+  const o = await open('1280x720'),
+    { page, step, see, js, shoot, ctx } = o,
+    { key } = keys(o);
+  await key('KeyB');
+  ok('B opens the workbench beside the game', (await see('.ul-bench.is-in')) && !(await js(() => window.__loom.ui.busy)));
+  const t1 = await js(() => window.__loom.time);
+  await step(20);
+  ok('and play goes on', (await js(() => window.__loom.time)) > t1 + 0.2);
+  await js(() => [...document.querySelectorAll('.ul-fold-head')].find((b) => b.textContent === 'Running').click());
+  await js(() => {
+    const r = [...document.querySelectorAll('.ul-field')].find((f) => /Run speed/.test(f.textContent)).querySelector('input');
+    r.value = '10';
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  ok('a knob changes the game', (await js(() => window.__loom.tuning.move.run)) === 10);
+  await js(() => [...document.querySelectorAll('.ul-field')].find((f) => /Run speed/.test(f.textContent)).querySelector('button').click());
+  ok('Reset puts it back', (await js(() => window.__loom.tuning.move.run)) === 6);
+  const n0 = await js(() => window.__loom.things.tagged('creature').length);
+  await js(() => {
+    [...document.querySelectorAll('.ul-fold-head')].find((b) => /animal/.test(b.textContent)).click();
+    [...document.querySelectorAll('.ul-bench button')].find((b) => b.textContent === 'Nib').click();
+  });
+  await page.waitForFunction(() => /set down|would not/.test(document.querySelector('.ul-bench > .ul-note').textContent), null, { timeout: 20000 });
+  await step(3);
+  ok('an animal is set down', (await js(() => window.__loom.things.tagged('creature').length)) === n0 + 1);
+  await step(12);
+  await shoot('desk-bench');
+  await js(() => [...document.querySelectorAll('.ul-bench button')].find((b) => /Clear all/.test(b.textContent)).click());
+  await step(3);
+  ok('and sent home', (await js(() => window.__loom.things.tagged('creature').length)) === 0);
+  await key('Escape');
+  ok('Esc closes the workbench', !(await see('.ul-bench.is-in')) && !(await see('.ul-menu')));
+  await ctx.close();
+}
+
+/* ---------- teaching ---------- */
+async function hints() {
+  // Every lesson, against a pretend game, so each moment can be made exactly.
+  const o = await open('1280x720');
+  const res = await o.js(async () => {
+    const { makeHints } = await import('/src/prototypes/underloom/ui/hints.ts');
+    const V = window.__loom.player.pos.constructor;
+    // everything in these worlds stands along +x, and so does the camera's gaze
+    const camera = window.__loom.camera.clone();
+    camera.position.set(-6, 3, 0);
+    camera.lookAt(4, 1, 0);
+    camera.updateMatrixWorld();
+    const thing = (kind, x, y, tags = [], more = {}) => ({ id: Math.random(), height: 1, kind, pos: new V(x, y, 0), tags: new Set(tags), ...more });
+    const beast = (x, more = {}) => thing('shuttlejaw', x, 0, ['creature'], { hp: 9, scan: () => ({ tone: 'threat' }), ...more });
+    function world(device = 'keys') {
+      const on = {};
+      const player = {
+        pos: new V(), vel: new V(), yaw: 0, move: 'ground', moveTime: 9, grounded: true, wallNormal: null, attack: null, aiming: false, lock: null, line: null, pole: null, reach: null, using: null,
+        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3,
+      };
+      const g = {
+        player,
+        input: { device, look: { x: 0, y: 0 }, pressed: () => false },
+        bus: { on: (k, f) => ((on[k] ??= []).push(f), () => {}), emit: (k, e) => (on[k] ?? []).forEach((f) => f(e)) },
+        save: { flags: {}, commissions: {} },
+        camera,
+        things: { all: [player] },
+        solids: { sight: () => true, ray: (from, dir) => (dir.y < 0 ? { surface: 'stone', normal: new V(0, 1, 0) } : null) },
+        tuning: window.__loom.tuning,
+        cycle: { phase: 'calm' },
+        area: { id: 'sampler', sheltered: false },
+      };
+      const host = document.createElement('div'),
+        hints = makeHints(host, g),
+        el = host.querySelector('.ul-hint'),
+        seen = [];
+      let was = '';
+      const up = () => (el.classList.contains('is-in') && !el.classList.contains('is-off') ? el.textContent : '');
+      const run = (s, quiet = false, later = false) => {
+        for (let t = 0; t < s; t += 1 / 30) {
+          hints.update(1 / 30, quiet, later);
+          if (up() !== was) (was = up()) && seen.push(was);
+        }
+      };
+      return { g, p: player, run, up, seen, hints };
+    }
+    // Marks lessons as already known, so only the one in question can speak.
+    const all = ['struggle', 'toll', 'move', 'look', 'errand', 'jump', 'strike', 'wall', 'ledge', 'pole', 'swim', 'plunge', 'glide', 'line', 'line-pin', 'line-pull', 'pin', 'recall', 'mend', 'lock', 'crouch', 'lens', 'eat', 'sleep', 'dash', 'run', 'slide'];
+    const only = (w, id) => all.forEach((k) => k !== id && (w.g.save.flags['hint:' + k] = 1));
+    const walk = (w, m) => ((w.p.vel.x = 6), w.run(m / 6), (w.p.vel.x = 0));
+    const soft = { surface: 'cork', normal: new V(1, 0, 0) };
+    const jump = (w) => w.g.bus.emit('jump', { kind: 'ground' });
+    // id: [make its moment, unmake it]
+    const moments = {
+      struggle: [(w) => (w.p.seizedBy = beast(1)), (w) => (w.p.seizedBy = null)],
+      toll: [(w) => (w.g.cycle.phase = 'toll'), (w) => (w.g.cycle.phase = 'calm')],
+      move: [() => {}, (w) => walk(w, 4)],
+      look: [(w) => walk(w, 2.5), (w) => ((w.g.input.look.x = 0.3), w.run(1), (w.g.input.look.x = 0))],
+      jump: [(w) => walk(w, 8), (w) => (jump(w), jump(w))],
+      strike: [(w) => w.g.things.all.push(thing('bell', 2, 0)), (w) => ((w.p.attack = { kind: 'slash1' }), w.run(0.1), (w.p.attack = null))],
+      wall: [(w) => (w.p.move = 'cling'), (w) => ((w.p.move = 'air'), w.g.bus.emit('jump', { kind: 'wall' }))],
+      ledge: [(w) => (w.p.move = 'ledge'), (w) => (w.p.move = 'ground')],
+      pole: [(w) => ((w.p.move = 'pole'), (w.p.pole = { stance: 'stand' })), (w) => (w.p.pole.stance = 'hang')],
+      swim: [(w) => (w.p.move = 'swim'), (w) => (w.p.move = 'ground')],
+      plunge: [(w) => ((w.p.grounded = false), (w.p.move = 'air'), (w.p.pos.y = 3), w.g.things.all.push(thing('drum', 1, 0))), (w) => ((w.p.move = 'plunge'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
+      glide: [(w) => ((w.g.solids.ray = () => null), (w.p.grounded = false), (w.p.move = 'air'), (w.p.vel.y = -6)), (w) => ((w.p.move = 'glide'), w.run(0.1), (w.p.move = 'ground'), (w.p.grounded = true))],
+      errand: [(w) => (w.g.area.id = 'selvage'), (w) => w.g.bus.emit('talk', { open: true })],
+      line: [(w) => (w.p.reach = { kind: 'anchor', target: thing('ring', 4, 3, ['anchor']), at: new V(4, 3, 0) }), (w) => w.g.bus.emit('line', { kind: 'latch' })],
+      'line-pin': [(w) => (w.p.reach = { kind: 'pin' }), (w) => ((w.p.line = { target: thing('pin', 1, 1, ['pin', 'anchor']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
+      'line-pull': [(w) => (w.g.bus.emit('line', { kind: 'latch' }), (w.p.reach = { kind: 'thing' })), (w) => ((w.p.line = { target: thing('crate', 1, 1, ['prop']) }), w.g.bus.emit('line', { kind: 'latch' }), (w.p.line = null))],
+      pin: [(w) => (walk(w, 31), (w.g.solids.ray = () => soft)), (w) => w.g.bus.emit('pin', { kind: 'throw' })],
+      recall: [(w) => (w.p.pins = 0), (w) => ((w.p.pins = 3), w.g.bus.emit('pin', { kind: 'recall' }))],
+      mend: [(w) => (w.p.hp = 2), (w) => (w.p.hp = 5)],
+      lock: [(w) => ((w.p.attack = { kind: 'slash1' }), w.run(0.1), (w.p.attack = null), w.g.things.all.push(beast(5))), (w) => ((w.p.lock = w.g.things.all[1]), w.run(0.1), (w.p.lock = null))],
+      crouch: [(w) => w.g.things.all.push(beast(12)), (w) => ((w.p.crouch = true), w.run(0.1), (w.p.crouch = false))],
+      lens: [(w) => (walk(w, 15), w.g.things.all.push(thing('nib', 5, 0, ['creature'], { scan: () => ({ tone: 'alive' }) }))), (w) => w.g.bus.emit('scan', {})],
+      eat: [(w) => w.g.things.all.push(thing('crumb', 1, 0, ['food'])), (w) => w.g.bus.emit('eat', { who: w.p })],
+      sleep: [(w) => ((w.p.food = 5), w.g.things.all.push(thing('shelter', 3, 0, ['shelter']))), (w) => w.g.bus.emit('sleep', {})],
+      dash: [(w) => (jump(w), jump(w), walk(w, 23)), (w) => w.g.bus.emit('dash', {})],
+      run: [(w) => (w.g.bus.emit('dash', {}), walk(w, 46)), (w) => ((w.p.sprint = true), w.run(0.1), (w.p.sprint = false))],
+      slide: [(w) => (w.p.sprint = true), (w) => ((w.p.sprint = false), (w.p.move = 'slide'), w.run(0.1), (w.p.move = 'ground'))],
+    };
+    const bad = [];
+    const say = {};
+    for (const device of ['keys', 'pad', 'touch'])
+      for (const id of all) {
+        const w = world(device);
+        only(w, id);
+        w.run(0.5);
+        if (id !== 'move' && w.seen.length) bad.push(`${device} ${id}: spoke before its moment`);
+        moments[id][0](w);
+        w.run(5);
+        if (w.seen.length !== 1) bad.push(`${device} ${id}: shown ${w.seen.length} times at its moment`);
+        (say[id] ??= []).push(w.seen[0]);
+        if (/^(\w+)\1\./.test(w.seen[0] ?? '')) bad.push(`${device} ${id}: says its button twice`);
+        const wasUp = !!w.up();
+        moments[id][1](w);
+        w.run(2);
+        if (wasUp && w.up()) bad.push(`${device} ${id}: still up after it was done`);
+        moments[id][0](w);
+        w.run(12);
+        if (w.seen.length > 1) bad.push(`${device} ${id}: taught twice`);
+      }
+    const out = { n: all.length, bad, say };
+
+    // Undone, a lesson goes by itself; many moments at once still speak one at a time.
+    const busy = world();
+    for (const k of ['strike', 'line', 'eat', 'mend', 'crouch', 'lens']) moments[k][0](busy);
+    busy.run(150);
+    out.crowd = { shown: busy.seen.length, different: new Set(busy.seen).size, up: !!busy.up() };
+
+    // Being hunted: only what helps in a fight, and a prompt that was up gets out of the way and comes back later.
+    const f = world();
+    only(f, 'eat');
+    moments.eat[0](f);
+    f.run(4);
+    const b = beast(6, { target: f.p, menace: 0.9 });
+    const before = f.up();
+    f.g.things.all.push(b);
+    f.run(0.5);
+    out.fight = { before, during: f.up() };
+    b.menace = 0;
+    b.asleep = true;
+    f.run(6);
+    out.fight.after = f.up();
+
+    // Strike pushes in when something is after you.
+    const r = world();
+    only(r, 'strike');
+    delete r.g.save.flags['hint:eat'];
+    moments.eat[0](r);
+    r.run(4);
+    r.g.things.all.push(beast(6, { target: r.p, menace: 0.9 }));
+    r.run(0.4);
+    out.rush = r.up();
+
+    // Caught for a blink: gone at once, and not counted as taught.
+    const s = world();
+    only(s, 'struggle');
+    s.run(4);
+    s.p.seizedBy = beast(1);
+    s.run(0.1);
+    const soon = s.up();
+    s.run(0.6);
+    s.p.seizedBy = null;
+    s.run(0.04);
+    out.blink = { soon, gone: !s.up(), again: !s.g.save.flags['hint:struggle'] };
+
+    // The clock also asks for a Toll hint by the same name; and a hint nobody could show goes stale.
+    const t = world();
+    only(t, 'toll');
+    t.run(4);
+    t.g.cycle.phase = 'toll';
+    t.hints.show('toll', 'The Toll, again.');
+    t.run(14);
+    t.g.cycle.phase = 'calm';
+    t.run(20);
+    out.toll = t.seen;
+    const q = world();
+    only(q, '');
+    q.hints.show('late', 'About right now.');
+    q.run(12, false, true);
+    q.run(10);
+    out.stale = q.seen;
+
+    // A ring close by is no lesson unless the line would take it and it's on screen.
+    out.ring = {};
+    for (const [what, reach] of [
+      ['out of reach', null],
+      ['off screen', { kind: 'anchor', target: thing('ring', 1, 30, ['anchor']), at: new V(1, 30, 0) }],
+      ['cable', { kind: 'anchor', target: null, at: new V(4, 3, 0) }],
+    ]) {
+      const w = world();
+      only(w, 'line');
+      w.g.things.all.push(thing('ring', 4, 4, ['anchor']));
+      w.p.reach = reach;
+      w.run(8);
+      out.ring[what] = w.seen[0] ?? '';
+    }
+    // Nor is a bell behind a wall a reason to strike.
+    const wall = world();
+    only(wall, 'strike');
+    wall.g.solids.sight = () => false;
+    moments.strike[0](wall);
+    wall.run(8);
+    out.wall = wall.seen;
+
+    // The nudge: up while there's nothing better, out of the way when there is, back after, gone once you've talked.
+    const e = world();
+    only(e, 'errand');
+    delete e.g.save.flags['hint:eat'];
+    e.g.area.id = 'selvage';
+    e.run(12);
+    out.nudge = { idle: e.up() };
+    moments.eat[0](e);
+    e.run(2);
+    out.nudge.better = e.up();
+    e.run(14);
+    out.nudge.back = e.up();
+    e.g.bus.emit('talk', { open: true });
+    e.run(2);
+    out.nudge.talked = e.up();
+    e.run(20);
+    out.nudge.later = e.up();
+    const j = world();
+    only(j, 'errand');
+    j.g.area.id = 'selvage';
+    j.g.save.commissions['live-nib'] = 'open';
+    j.run(12);
+    out.nudge.hasJob = j.up();
+    return out;
+  });
+  for (const line of res.bad) ok(line, false);
+  ok(`${res.n} lessons on keys, pad and touch: each at its moment, once ever, gone when done`, !res.bad.length);
+  if (process.argv.includes('--say')) for (const [id, s] of Object.entries(res.say)) console.log(`     ${id.padEnd(10)}${s.join('  |  ')}`);
+  ok('many moments at once speak one at a time, each once', res.crowd.shown === res.crowd.different && res.crowd.shown >= 6 && !res.crowd.up, res.crowd);
+  ok('a fight clears a prompt that is no help, which comes back after', !!res.fight.before && !res.fight.during && res.fight.after === res.fight.before, res.fight);
+  ok('being attacked brings the strike lesson at once', /Strike/.test(res.rush), res.rush);
+  ok('caught for a blink: prompt at once, gone at once, not counted', /Caught/.test(res.blink.soon) && res.blink.gone && res.blink.again, res.blink);
+  ok('the Toll is taught once', res.toll.length === 1, res.toll);
+  ok('a hint whose moment has passed is dropped', !res.stale.length, res.stale);
+
+  ok('the line is taught only for what it would take, on screen, by its right name', !res.ring['out of reach'] && !res.ring['off screen'] && /at the cable/.test(res.ring.cable), res.ring);
+  ok('nothing is taught about a bell behind a wall', !res.wall.length, res.wall);
+  const n = res.nudge;
+  ok('the nudge towards the board waits its turn and ends with a job or a talk', /board/.test(n.idle) && /tray/.test(n.better) && n.back === n.idle && !n.talked && !n.later && !n.hasJob, n);
+
+  // The two the playtest found, in the real game.
+  const known = (ids) => o.js((ids) => ids.forEach((k) => (window.__loom.save.flags['hint:' + k] = 1)), ids);
+  const says = () => o.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
+  await known(['move', 'look', 'errand', 'jump', 'line', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']);
+  await o.js(() => {
+    const g = window.__loom,
+      p = g.player;
+    window.E.pos.copy(p.pos).add({ x: Math.sin(p.yaw) * 1.6, y: 0, z: Math.cos(p.yaw) * 1.6 });
+  });
+  for (let i = 0; i < 40 && !(await says()); i++) await o.step(15);
+  const told = await says();
+  ok('beside a real bell, a keyboard player is told to strike', /^ClickStrike/.test(told), told);
+  await o.shoot('desk-hint-strike');
+  await o.step(110);
+  // the first click only takes the mouse
+  await o.page.mouse.move(640, 300);
+  for (let i = 0; i < 2; i++) {
+    await o.page.mouse.down();
+    await o.step(3);
+    await o.page.mouse.up();
+    await o.step(6);
+  }
+  ok('and a real click strikes and clears it', (await says()) === '', await says());
+
+  const caught = await o.js(async () => {
+    const g = window.__loom,
+      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+    const at = g.player.pos.clone().add({ x: 3, y: 0, z: 0 });
+    window.J = await spawn(g, 'shuttlejaw', at);
+    g.run(0.1);
+    return g.player.seize(window.J, window.J.node);
+  });
+  await o.step(3);
+  ok('a real bite brings the struggle prompt', caught && /Caught/.test(await says()), await says());
+  await o.shoot('desk-hint-struggle');
+  ok('and nothing else offers itself to the same key', await o.js(() => (window.__loom.draw(), !!window.__loom.player.using && !document.querySelector('.ul-prompt').classList.contains('is-in'))));
+  const keysUsed = ['KeyA', 'KeyD', 'KeyE', 'KeyA', 'KeyD', 'Space', 'KeyA', 'KeyD', 'KeyC', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA', 'KeyD', 'KeyA'];
+  let presses = 0;
+  while (presses < keysUsed.length && (await o.js(() => !!window.__loom.player.seizedBy))) {
+    const k = keysUsed[presses++];
+    await o.page.keyboard.down(k);
+    await o.step(5);
+    await o.page.keyboard.up(k);
+    await o.step(4);
+  }
+  const free = await o.js(() => !window.__loom.player.seizedBy);
+  await o.step(1);
+  ok('mashing what it says to mash gets free, and it goes at once', free && !/Caught/.test(await says()), { presses, says: await says() });
+  await o.ctx.close();
+
+  for (const [name, opts, want] of [
+    ['keyboard', {}, /left-click to strike, F to talk, take or open/i],
+    ['touch', { touch: true }, /Strike.*Use appears beside things/],
+    ['pad', {}, /X to strike, Y to talk, take or open/],
+  ]) {
+    const s = await open(name === 'touch' ? '390x844' : '1280x720', { ...opts, query: 'debug=1&halt=1&title=1' });
+    if (name === 'pad') {
+      await s.js(() => {
+        const p = { mapping: 'standard', axes: [0.9, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+        navigator.getGamepads = () => [p];
+      });
+      await s.step(4);
+    }
+    const line = await s.js(() => document.querySelector('.ul-start-keys').textContent);
+    ok(`the first screen tells ${name} players how to strike and use things`, want.test(line), line);
+    await s.ctx.close();
+  }
+}
+
+/* ---------- small words: prompts, what you carry, news, the hub's first minute ---------- */
+async function words() {
+  const o = await open('1280x720');
+  const { js, step } = o;
+  await js(() => {
+    const g = window.__loom;
+    for (const k of ['move', 'look', 'jump', 'strike', 'line', 'line-pull', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand', 'recall']) g.save.flags['hint:' + k] = 1;
+    window.words = (sel) => document.querySelector(sel)?.textContent ?? '';
+    window.key = (a, s) => (g.input.press(a), g.run(s), g.input.press(a, false), g.run(0.1));
+  });
+
+  // a title card and a prompt, in each place a prompt can be
+  const clash = await js(async () => {
+    const g = window.__loom,
+      p = g.player,
+      out = [];
+    for (const [d, up] of [[1.2, 0], [1.2, 1.4], [1.2, 2.6]]) {
+      window.E.pos.copy(p.pos).add({ x: Math.sin(p.yaw) * d, y: up, z: Math.cos(p.yaw) * d });
+      window.E.interact = { label: 'Ring the bell', radius: 9, use() {} };
+      window.E.tags.add('interact');
+      g.run(5);
+      g.ui.title('Second Button Eye', 'The Lens reads faster and further');
+      g.run(0.4);
+      g.draw();
+      await new Promise((r) => setTimeout(r, 300));
+      const a = document.querySelector('.ul-prompt').getBoundingClientRect(),
+        name = document.querySelector('.ul-title-name').getBoundingClientRect(),
+        sub = document.querySelector('.ul-title-sub').getBoundingClientRect();
+      const hit = (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      out.push({ shown: document.querySelector('.ul-prompt').classList.contains('is-in'), hit: hit(name) || hit(sub), top: Math.round(a.top), foot: Math.round(sub.bottom) });
+    }
+    return out;
+  });
+  ok('a prompt keeps clear of a title card', clash.every((c) => c.shown && !c.hit), clash);
+  await o.shoot('desk-title-prompt');
+  await js(() => (window.E.interact = undefined, window.E.tags.delete('interact'), window.E.pos.y -= 50, window.__loom.run(5)));
+
+  // full hands
+  const carry = await js(async () => {
+    const g = window.__loom,
+      p = g.player,
+      { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+    const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
+    g.run(0.6);
+    window.key('use', 0.1);
+    g.run(0.3);
+    const out = { took: p.carrying === jar, plain: window.words('.ul-carry') };
+    let used = 0,
+      ready = false;
+    jar.interact = { label: 'Offer it some lint', radius: 1, ready: () => ready, use: () => used++ };
+    g.run(0.1);
+    out.notReady = window.words('.ul-carry');
+    ready = true;
+    g.run(0.1);
+    out.ready = window.words('.ul-carry');
+    window.key('use', 0.1);
+    out.tapUses = used === 1 && p.carrying === jar;
+    window.key('use', 0.6);
+    out.holdDrops = used === 1 && p.carrying === null;
+    jar.pos.x += 30;
+    jar.gone = true;
+    return out;
+  });
+  ok('full hands: what the line says is what the key does', carry.took && /Fput down$/.test(carry.plain) && /Fput down$/.test(carry.notReady) && !/offer/i.test(carry.notReady) && /Foffer it some lint/.test(carry.ready) && /holdFto put down$/.test(carry.ready) && carry.tapUses && carry.holdDrops, carry);
+  const nib = await js(async () => {
+    const g = window.__loom,
+      p = g.player,
+      { spawn } = await import('/src/prototypes/underloom/fauna/fauna.ts');
+    p.lint = 0;
+    const n = await spawn(g, 'nib', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }), { mood: 'tame' });
+    for (let i = 0; i < 30 && p.carrying !== n; i++) {
+      n.pos.copy(p.pos).add({ x: Math.sin(p.yaw), y: 0.1, z: Math.cos(p.yaw) });
+      window.key('use', 0.1);
+      g.run(0.1);
+    }
+    g.run(0.3);
+    const without = window.words('.ul-carry');
+    p.lint = 5;
+    g.run(0.3);
+    return { held: p.carrying === n, without, with: window.words('.ul-carry') };
+  });
+  ok('a Nib in your arms never says "offer" when F would put it down', nib.held && /put down$/.test(nib.without) && !/offer/i.test(nib.without + nib.with), nib);
+  await o.shoot('desk-carry');
+
+  // news
+  const news = await js(() => {
+    const g = window.__loom,
+      seen = [];
+    g.run(12);
+    g.ui.toast('One: a line of news about this long.', 'good');
+    g.ui.toast('Two: a line of news about this long.', 'good');
+    g.ui.toast('Hob: Evening.');
+    g.ui.toast('Three: a line of news about this long.', 'good');
+    let most = 0,
+      t = 0;
+    for (; t < 14; t += 0.1) {
+      g.run(0.1);
+      const up = [...document.querySelectorAll('.ul-toast.is-in')].map((e) => e.textContent.slice(0, 5));
+      most = Math.max(most, up.length);
+      if (up[0] && up[0] !== seen.at(-1)) seen.push(up[0]);
+    }
+    return { most, seen, left: document.querySelectorAll('.ul-toast.is-in').length };
+  });
+  ok('news comes one line at a time, in order, and a stale remark is dropped', news.most === 1 && news.seen.join() === 'One: ,Two: ,Three' && !news.left, news);
+  await o.ctx.close();
+
+  // on a phone the hint and the line about your hands share the top of the screen
+  for (const size of ['320x640', '390x844', '844x390']) {
+    const t = await open(size, { touch: true, dpr: 2 });
+    await t.step(60);
+    const gap = await t.js(async () => {
+      const g = window.__loom,
+        p = g.player,
+        { prop } = await import('/src/prototypes/underloom/sim/props.ts');
+      const jar = prop(g, 'oil', p.pos.clone().add({ x: Math.sin(p.yaw) * 1.1, y: 0.1, z: Math.cos(p.yaw) * 1.1 }));
+      g.run(0.6);
+      g.input.press('use');
+      g.run(0.1);
+      g.input.press('use', false);
+      jar.interact = { label: 'Offer it some lint', radius: 1, use() {} };
+      const hint = document.querySelector('.ul-hint');
+      for (let i = 0; i < 60 && !hint.classList.contains('is-in'); i++) g.run(0.25);
+      const a = document.querySelector('.ul-carry').getBoundingClientRect(),
+        b = hint.getBoundingClientRect();
+      return { carrying: p.carrying === jar, hint: hint.classList.contains('is-in'), gap: Math.round(b.top - a.bottom), left: Math.round(a.left) };
+    });
+    ok(`${size}: a hint keeps off what's in your hands`, gap.carrying && gap.hint && gap.gap >= 0 && gap.left >= 0, gap);
+    await t.shoot(`touch-${size}-carry`);
+    await t.ctx.close();
+  }
+
+  // a browser that won't give up the mouse
+  const m = await open('1280x720');
+  await m.js(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error('no'));
+    window.swings = 0;
+    window.__loom.run(1);
+  });
+  await m.page.mouse.move(640, 300);
+  for (let i = 0; i < 2; i++) {
+    await m.page.mouse.down();
+    await m.step(3);
+    if (await m.js(() => !!window.__loom.player.attack)) await m.js(() => window.swings++);
+    await m.page.mouse.up();
+    await m.step(40);
+  }
+  ok('left-click still strikes when the browser refuses the mouse', (await m.js(() => window.swings)) === 1, await m.js(() => window.swings));
+  await m.ctx.close();
+
+  // the hub, from Begin
+  const b = await open('1280x720', { query: 'debug=1&halt=1&title=1' });
+  await b.page.click('.ul-start .is-main');
+  await b.page.waitForTimeout(400);
+  const said = [];
+  for (let i = 0; i < 30 && !said.some((x) => /board/.test(x)); i++) {
+    await b.step(30);
+    const t = await b.js(() => { const e = document.querySelector('.ul-hint'); return e.classList.contains('is-in') && !e.classList.contains('is-off') ? e.textContent : ''; });
+    if (t && t !== said.at(-1)) said.push(t);
+  }
+  const wait = +(await b.js(() => window.__loom.time)).toFixed(1);
+  ok('standing still after Begin, you are told where to go within 12 s', wait < 12 && said.some((x) => /odd jobs.*Oakum/.test(x)), { seconds: wait, said });
+  await b.shoot('desk-nudge');
+  const where = await b.js(() => {
+    const g = window.__loom,
+      x = (k) => +g.things.all.find((e) => e.kind === k)?.pos.clone().project(g.camera).x.toFixed(2);
+    return { board: x('board'), oakum: x('oakum') };
+  });
+  ok('and the board is on the left, Oakum on the right, as it says', where.board < where.oakum, where);
+  const loft = await b.js(() => {
+    const g = window.__loom;
+    for (const k of ['move', 'look', 'jump', 'strike', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep', 'errand']) g.save.flags['hint:' + k] = 1;
+    delete g.save.flags['hint:line'];
+    const s = g.area.spawns.loft;
+    g.player.place(s.pos, s.yaw);
+    const out = { said: 0, unseen: 0 };
+    for (let i = 0; i < 80; i++) {
+      g.player.yaw = i * 0.3;
+      g.rigging.yaw = i * 0.3;
+      g.run(0.25);
+      const e = document.querySelector('.ul-hint');
+      if (!e.classList.contains('is-in') || !/Throw your line/.test(e.textContent) || out.said) continue;
+      out.said++;
+      if (g.player.reach?.kind !== 'anchor') out.unseen++;
+    }
+    return out;
+  });
+  ok("in Quillon's loft the line is not taught without a ring to throw it at", !loft.unseen, loft);
+  await b.ctx.close();
+}
+
+/* ---------- arriving, travelling, starting over, leaving ---------- */
+async function trips() {
+  const save = { lint: 12, flags: { 'hint:move': 1 }, log: { nib: { title: 'Nib', sort: 'PREY', tone: 'alive', text: 'Small.' } }, settings: { sound: 0.3 } };
+  const a = await open('1280x720', { query: 'area=sampler&debug=1&halt=1&title=1', save });
+  ok('a saved game offers Continue', /Continue/.test(await a.js(() => document.querySelector('.ul-start .is-main').textContent)));
+  await a.page.keyboard.press('Enter');
+  await a.page.waitForTimeout(500);
+  await a.step(4);
+  ok('Enter begins', !(await a.see('.ul-start')) && !(await a.js(() => window.__loom.ui.busy)));
+  const press = async (k) => {
+    await a.page.keyboard.down(k);
+    await a.step(2);
+    await a.page.keyboard.up(k);
+    await a.step(2);
+  };
+  await press('Escape');
+  const travel = await a.js(() => {
+    const b = [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith('Travel'));
+    b?.click();
+    return !!b;
+  });
+  ok('the sampler has Travel', travel);
+  await a.shoot('desk-travel');
+  const from = await a.js(() => window.__loom.player.pos.toArray());
+  const label = await a.js(() => {
+    const rows = [...document.querySelectorAll('.ul-leaf button:not(.ul-leaf-back)')];
+    rows[3].click();
+    return rows[3].textContent;
+  });
+  await a.page.waitForTimeout(900);
+  await a.step(30);
+  await a.page.waitForTimeout(900);
+  await a.step(30);
+  const far = await a.js((from) => Math.hypot(...window.__loom.player.pos.toArray().map((v, i) => v - from[i])), from);
+  ok('Travel goes there and hands back control', far > 5 && !(await a.js(() => window.__loom.ui.busy)), { label: label.slice(0, 40), metres: Math.round(far) });
+  await press('Escape');
+  await a.js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith('Start over')).click());
+  await a.js(() => [...document.querySelectorAll('.ul-leaf button')].find((b) => /Unpick/.test(b.textContent)).click());
+  // it reloads at the plain address, so there's no debug handle to wait for: only the first screen
+  const begin = await a.page.waitForFunction(() => /Begin/.test(document.querySelector('.ul-start .is-main')?.textContent ?? ''), null, { timeout: 45000 }).then(() => true, () => false);
+  ok('Start over goes back to the first screen, which says Begin', begin);
+  const after = await a.js(() => JSON.parse(localStorage.getItem('underloom:v1') ?? '{}'));
+  ok('Start over empties the save but keeps settings', !Object.keys(after.log ?? {}).length && !after.lint && after.settings?.sound === 0.3, { log: Object.keys(after.log ?? {}), lint: after.lint, sound: after.settings?.sound });
+  await a.ctx.close();
+
+  const b = await open('1280x720', { reduced: true });
+  const moving = await b.js(async () => {
+    window.__loom.input.press('menu');
+    window.__loom.run(0.05);
+    window.__loom.input.press('menu', false);
+    window.__loom.run(0.05);
+    window.__loom.ui.toast('A small thing');
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return document.getAnimations().filter((x) => x.effect?.target?.closest?.('.ul')).filter((x) => {
+      const t = x.effect.getComputedTiming();
+      return t.duration > 1 && (x.transitionProperty === undefined || /transform|translate|rotate|scale/.test(x.transitionProperty));
+    }).map((x) => `${x.effect.target.className} ${x.transitionProperty ?? x.animationName}`);
+  });
+  ok('reduced motion: nothing slides', !moving.length, moving);
+  // with no typing the answers are there at once, and focus belongs on them
+  await b.js(() => window.__loom.input.press('menu'));
+  await b.step(2);
+  await b.js(() => window.__loom.input.press('menu', false));
+  await b.page.waitForTimeout(300);
+  await b.step(3);
+  await b.js((src) => void window.__loom.ui.talk(window.E, new Function(`return (${src})()`)().slice(1)), lines.toString());
+  await b.step(2);
+  ok('reduced motion: answers come at once, with focus', await b.js(() => document.activeElement.classList.contains('ul-answer') && !document.querySelector('.ul-talk-more').checkVisibility()));
+  const left = await b.js(async () => {
+    location.hash = '#/';
+    await new Promise((r) => setTimeout(r, 900));
+    return { ui: document.querySelectorAll('.ul').length, canvases: document.querySelectorAll('canvas').length, lock: !!document.pointerLockElement };
+  });
+  ok('leaving takes the whole interface with it', left.ui === 0 && !left.lock, left);
+  await b.js(() => {
+    window.__loom = undefined;
+    location.hash = '#/underloom?area=selvage&debug=1&halt=1';
+  });
+  await b.page.waitForFunction(() => window.__loom, null, { timeout: 30000 });
+  await b.js(() => window.__loom.run(0.2));
+  ok('and coming back makes exactly one', (await b.js(() => document.querySelectorAll('.ul .ul-hud').length)) === 1);
+  await b.ctx.close();
+}
+
+/* ---------- a pad ---------- */
+async function pad() {
+  const { page, step, see, js, ctx } = await open('1280x720');
+  await js(() => {
+    const p = { mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.P = p;
+    navigator.getGamepads = () => [p];
+  });
+  const tap = async (b, n = 3) => {
+    await js((b) => (window.P.buttons[b].pressed = true), b);
+    await step(2);
+    await js((b) => (window.P.buttons[b].pressed = false), b);
+    await step(n);
+  };
+  await tap(9);
+  ok('Start opens the menu', await see('.ul-menu.is-in'));
+  await tap(13);
+  ok('D-pad moves', /Logbook/.test(await js(() => document.activeElement.textContent)));
+  await js(() => (window.P.axes[1] = 0.9));
+  await step(60);
+  await js(() => (window.P.axes[1] = 0));
+  ok('holding the stick repeats', !/Logbook|Pockets/.test(await js(() => document.activeElement.textContent)), await js(() => document.activeElement.textContent));
+  await tap(1);
+  await page.waitForTimeout(260);
+  await step(4);
+  ok('B closes it', !(await see('.ul-menu')) && !(await js(() => window.__loom.input.blocked)));
+  await js((src) => void window.__loom.ui.talk(window.E, new Function(`return (${src})()`)()), lines.toString());
+  await step(3);
+  ok('talk shows the pad button', (await js(() => document.querySelector('.ul-talk-more .ul-cap').textContent)) === 'A');
+  await tap(0);
+  await tap(0);
+  await tap(0);
+  await tap(13);
+  await tap(0, 60);
+  ok('A finishes, goes on and answers', (await js(() => window.picked)) === 'ask', await js(() => window.picked));
+  await ctx.close();
+}
+
+/* ---------- thumbs ---------- */
+async function touch() {
+  for (const size of ['390x844', '844x390']) {
+    const { page, step, see, js, ctx, shoot } = await open(size, { touch: true, dpr: 2 });
+    const cdp = await ctx.newCDPSession(page);
+    const live = new Map();
+    const send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...live].map(([id, p]) => ({ id, x: p.x, y: p.y })) });
+    const down = async (id, x, y) => (live.set(id, { x, y }), await send('touchStart'));
+    // Chromium hands touch moves to the page on its next frame, so wait for that before stepping the game.
+    const move = async (id, x, y) => {
+      live.set(id, { x, y });
+      await send('touchMove');
+      await js(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    };
+    const up = async (id) => (live.delete(id), await send('touchEnd'));
+    const mid = (sel) => js((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+    const [w, h] = size.split('x').map(Number);
+    await step(3);
+    ok(`${size}: thumbs are shown`, await see('.ul-thumb-jump'));
+
+    // walk with one thumb, look with another, jump with a third, all at once
+    const from = await js(() => [window.__loom.player.pos.x, window.__loom.player.pos.z, window.__loom.rigging.yaw]);
+    await down(1, w * 0.2, h * 0.7);
+    await move(1, w * 0.2, h * 0.7 - 60);
+    await step(4);
+    ok(`${size}: the stick walks`, (await js(() => window.__loom.input.move.y)) > 0.95, await js(() => window.__loom.input.move));
+    await down(2, w * 0.7, h * 0.3);
+    await move(2, w * 0.7 + 50, h * 0.3);
+    await step(20);
+    const [jx, jy] = await mid('.ul-thumb-jump');
+    await js(() => {
+      window.jumps = 0;
+      window.__loom.bus.on('jump', () => window.jumps++);
+    });
+    await down(3, jx, jy);
+    await step(3);
+    await up(3);
+    await step(3);
+    const to = await js(() => [window.__loom.player.pos.x, window.__loom.player.pos.z, window.__loom.rigging.yaw]);
+    ok(`${size}: moved, turned and jumped together`, Math.hypot(to[0] - from[0], to[1] - from[1]) > 0.5 && Math.abs(to[2] - from[2]) > 0.15 && (await js(() => window.jumps)) === 1, { turned: +(to[2] - from[2]).toFixed(2), jumps: await js(() => window.jumps) });
+    await up(2);
+    await up(1);
+    await step(4);
+    ok(`${size}: letting go stops`, await js(() => window.__loom.input.move.y === 0 && window.__loom.input.virtual.down.size === 0));
+
+    // a tap shorter than a step still counts
+    await step(60);
+    await down(4, jx, jy);
+    await up(4);
+    await step(4);
+    ok(`${size}: a very quick tap still jumps`, (await js(() => window.jumps)) === 2, await js(() => window.jumps));
+    await step(60);
+
+    // aim a pin: hold, drag, let go
+    const [px, py] = await mid('.ul-thumb-aim');
+    await down(5, px, py);
+    await step(10);
+    const y0 = await js(() => window.__loom.rigging.yaw);
+    await move(5, px - 20, py);
+    await move(5, px - 60, py - 10);
+    await step(3);
+    ok(`${size}: holding Pin aims, dragging turns`, await js((y0) => window.__loom.input.held('aim') && Math.abs(window.__loom.rigging.yaw - y0) > 0.1, y0));
+    await up(5);
+    await step(4);
+    ok(`${size}: letting go throws it`, await js(() => !window.__loom.input.held('aim') && window.__loom.player.pins === window.__loom.player.pinsMax - 1));
+
+    // lens is a switch
+    const [lx, ly] = await mid('.ul-thumb-lens');
+    await down(6, lx, ly);
+    await up(6);
+    await step(20);
+    ok(`${size}: Lens stays up after a tap`, (await js(() => window.__loom.input.held('lens'))) && (await js(() => document.querySelector('.ul-thumb-lens').getAttribute('aria-pressed'))) === 'true');
+    await shoot(`touch-${size}-lens`);
+    await down(6, lx, ly);
+    await up(6);
+    await step(5);
+    ok(`${size}: and comes down on the next`, !(await js(() => window.__loom.input.held('lens'))));
+
+    // menu by finger
+    const [mx, my] = await mid('.ul-thumb-menu');
+    await page.touchscreen.tap(mx, my);
+    await step(3);
+    ok(`${size}: Menu opens`, await see('.ul-menu.is-in'));
+    ok(`${size}: thumbs are put away behind it`, !(await see('.ul-touch')));
+    await page.tap('.ul-item:has-text("Controls")');
+    await step(2);
+    ok(`${size}: Controls describe thumbs`, /thumb/.test(await js(() => document.querySelector('.ul-leaf').textContent)));
+    await shoot(`touch-${size}-controls`);
+    if (w < 720) await page.tap('.ul-leaf-back');
+    await page.tap('.ul-item:has-text("Resume")');
+    await page.waitForTimeout(260);
+    await step(4);
+    ok(`${size}: Resume resumes`, !(await see('.ul-menu')) && (await see('.ul-thumb-jump')));
+
+    // talk by tapping
+    await js((src) => void window.__loom.ui.talk(window.E, new Function(`return (${src})()`)()), lines.toString());
+    await step(3);
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = await mid('.ul-talk-text');
+      await page.touchscreen.tap(x, y);
+      await step(2);
+    }
+    ok(`${size}: tapping the label talks`, (await js(() => document.querySelectorAll('.ul-answer').length)) === 2);
+    await page.tap('.ul-answer:nth-child(1)');
+    ok(`${size}: an answer can be tapped`, (await js(() => window.picked)) === 'open');
+    await ctx.close();
+  }
+}
+
+/* ---------- sizes: DESIGN.md §11 ---------- */
+async function sizes() {
+  const save = {
+    log: Object.fromEntries(
+      ['Nib|PREY · LINT GRAZER|alive', 'Shuttlejaw|PREDATOR · AMBUSHER|threat', 'Anchor Ring|MECHANISM|use', 'Mooring Bell|MECHANISM|lore'].map((s) => {
+        const [title, sort, tone] = s.split('|');
+        return [title, { title, sort, tone, text: 'A plain fact, then an odd one, at about the length these usually run to, so the slip is a fair size.', facts: ['Eats: lint', 'Fears: fire'] }];
+      }),
+    ),
+    flags: { 'hint:move': 1 },
+  };
+  for (const [size, finger] of [
+    ['1280x720', false],
+    ['844x390', true],
+    ['390x844', true],
+    ['320x640', true],
+  ]) {
+    const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save, query: 'debug=1&halt=1&title=1' });
+    const least = finger ? 40 : 24;
+    const audit = async (where) => {
+      await page.waitForTimeout(300);
+      const r = await js((least) => {
+        const W = innerWidth,
+          H = innerHeight,
+          small = [],
+          out = [],
+          hits = [];
+        const all = [...document.querySelectorAll('.ul button, .ul a[href], .ul input')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('[inert]'));
+        for (const e of all) {
+          const box = e.closest('label') && e.type === 'radio' ? e.closest('label') : e;
+          const r = box.getBoundingClientRect(),
+            name = (e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 24) || e.className;
+          if (r.width < least - 0.5 || r.height < least - 0.5) small.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+          if (r.left < -1 || r.right > W + 1) out.push(name);
+          // a target is only as good as what's on top of it
+          const x = r.x + r.width / 2,
+            y = r.y + r.height / 2;
+          if (y > 0 && y < H && x > 0 && x < W) {
+            const t = document.elementFromPoint(x, y);
+            const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-bench-scroll, .ul-menu-side, .ul-rows');
+            const s = scroller?.getBoundingClientRect();
+            if (t && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
+          }
+        }
+        // panels must fit the screen, and the last thing in each scroller must be reachable
+        for (const e of document.querySelectorAll('.ul-choose, .ul-bench, .ul-talk, .ul-leaf, .ul-menu-side, .ul-start, .ul-slip.is-in')) {
+          if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.ul-leaf-body, .ul-log-slip')) continue;
+          const r = e.getBoundingClientRect();
+          if (r.top < -1 || r.bottom > H + 1) out.push(`${e.className} runs ${Math.round(Math.max(-r.top, r.bottom - H))} px off the screen`);
+        }
+        for (const s of document.querySelectorAll('.ul-rows, .ul-leaf-body, .ul-bench-scroll, .ul-log-index, .ul-log-slip, .ul-menu-side')) {
+          if (!s.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) continue;
+          const was = s.scrollTop;
+          s.scrollTop = 1e6;
+          const last = s.lastElementChild.getBoundingClientRect();
+          if (last.bottom > H + 1) out.push(`the end of ${s.className} can't be reached`);
+          s.scrollTop = was;
+        }
+        const wide = [...document.querySelectorAll('.ul :is(section, aside, .ul-leaf-body, .ul-menu-side)')].filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.className);
+        return { n: all.length, small, out, hits, wide };
+      }, least);
+      ok(`${size} ${where}: ${r.n} targets ≥ ${least} px, none clipped, covered or scrolling sideways`, !r.small.length && !r.out.length && !r.hits.length && !r.wide.length, r.small.length + r.out.length + r.hits.length + r.wide.length ? r : '');
+      await shoot(`size-${size}-${where.replace(/\W+/g, '-')}`);
+    };
+    await step(4);
+    await audit('first screen');
+    await page.click('.ul-start .is-main');
+    await page.waitForTimeout(450);
+    await step(240);
+    await audit('playing');
+    await js(() => window.__loom.input.press('menu'));
+    await step(2);
+    await js(() => window.__loom.input.press('menu', false));
+    await step(2);
+    await audit('menu');
+    for (const name of ['Logbook', 'Pockets', 'Controls', 'Settings', 'Start over']) {
+      await js((n) => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent.startsWith(n)).click(), name);
+      await audit(name);
+      await js(() => document.querySelector('.ul-leaf-back').click());
+    }
+    await js(() => document.querySelector('.ul-item').click());
+    await page.waitForTimeout(260);
+    await step(4);
+    await js(() => window.__loom.ui.bench());
+    await step(20);
+    await audit('workbench');
+    await js(() => window.__loom.ui.bench());
+    await js(() => void window.__loom.ui.choose('The Ha’penny Three', Array.from({ length: 10 }, (_, i) => ({ id: 'n' + i, label: 'Second Button Eye', detail: 'The Lens reads faster and further', cost: '26 lint', disabled: i === 3 })), 'We, one merchant, have what you want.'));
+    await step(3);
+    await audit('shop');
+    await ctx.close();
+  }
+}
+
+try {
+  for (const [name, run] of Object.entries({ menu, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+} finally {
+  await browser.close();
+  drop();
+}
+console.log(bad ? `${bad} failed` : 'all good');
+process.exit(bad ? 1 : 0);
