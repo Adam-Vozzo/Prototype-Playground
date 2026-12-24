@@ -2,6 +2,7 @@
 
 - `shot.mjs`: take pictures of the game or drive it from a script without a GPU. The header comment lists the options.
 - `look-sheet.mjs`: frames from every area with their light measured against the targets in the art research, and a sheet of every painted texture.
+- `fauna-sheet.mjs` and `folk/sheet.mjs`: contact sheets of an animal or a person in any pose, without loading the game.
 - One folder per modelled character: `paint.py` draws the 256 px atlas, `build.py` makes the GLB with Blender 5.3.
 
 Blender runs as a Python module, so no app is needed:
@@ -12,4 +13,34 @@ python3 -m venv /tmp/blender && /tmp/blender/bin/pip install bpy==5.3.1 numpy pi
 
 ```bash
 /tmp/blender/bin/python tools/underloom/Ravel/build.py
+```
+
+## Checks
+
+These drive the real game in a headless browser. Start the dev server first (`npm run dev`); if it isn't on the default port, say where with `UNDERLOOM_URL`. Up to three browsers run at once and the rest wait their turn.
+
+| Check | Covers |
+| --- | --- |
+| `scripts/test-underloom-move.mjs` | How the hero moves, fights and is framed, on a bare course |
+| `checks/sampler.js` | Every course in the Sampler can be finished |
+| `checks/systems.js` | Fire, oil, water, shocks, the Beat, sleep, death, jobs |
+| `checks/ecology.js` | The Terrarium left alone, then how each animal hunts, flees and fights |
+| `checks/people.js` | Every conversation and errand in Selvage |
+| `checks/audio.js` | Every sound is audible, doesn't clip, and ends |
+| `ui-check.mjs` | Menus, talk, Lens, bench, touch, gamepad, and four screen sizes |
+
+```bash
+node scripts/test-underloom-move.mjs
+```
+
+```bash
+node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/systems.js
+```
+
+```bash
+node tools/underloom/shot.mjs --area selvage --hud --script tools/underloom/checks/people.js
+```
+
+```bash
+node tools/underloom/ui-check.mjs all
 ```
