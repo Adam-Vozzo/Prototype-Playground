@@ -6,7 +6,7 @@ Drag to orbit. Right-drag or slide two fingers together to pan, and pinch or use
 
 Run `npm run build` followed by `node tools/characters/library.cjs` to test the character, town and diorama prototypes from the production build in Chrome with `playwright-core`. The test serves the built files through browser request interception. Set `REVIEW_DIR` to an output directory to save screenshots.
 
-Use the [reference matching brief](REFERENCE.md) for a new build and the independent review prompt in that file for the second pass. The offline viewer opens on Saffron. The library keeps Lumi as the default. Select a character, drag to orbit, and use **Idle** or **Spin** to check the figure in motion.
+Use the [character guide](../../.claude/skills/character-models/SKILL.md) for a new build and its [independent review prompt](../../.claude/skills/character-models/references/review.md#independent-review-prompt) for the second pass. The offline viewer opens on Saffron. The library keeps Lumi as the default. Select a character, drag to orbit, and use **Idle** or **Spin** to check the figure in motion.
 
 Noa, Yuki, Rin, Lyra and the four Arcade characters each have a **T-pose** for inspecting the same geometry at rest. The camera menu provides level front, left, right and rear views. Choose **Matched** to restore the original camera and gesture. For example, **Left** shows how Noa's index finger extends toward the original camera, and **Right** shows how far Rin's knees extend forward when seated. Use **T-pose** and the same camera menu to check limb proportions. In Blender, see [Noa's neutral measurements](Noa/NEUTRAL.md), [Rin's inspection notes](Rin/MATCH.md) and [Lyra's profile study](Lyra/REVIEW.md) for pose controls and limits.
 
