@@ -43,6 +43,11 @@ export async function makePlayer(game: Game): Promise<Player> {
     lint: game.save.lint,
     matter: { wet: 0, heat: 0, charge: 0, snared: 0 },
     mass: 34,
+    seizedBy: null,
+    cutLine() {},
+    seize: () => false,
+    letGo() {},
+    skin: hero.skin,
     hit(hit, g) {
       return p.hurt(hit, g);
     },

@@ -1,7 +1,6 @@
 import type { Entity, Game, Species, V3 } from '../game/types';
 import { thing } from '../game/registry';
 import { rigs } from './rigs';
-import type { Skin } from '../look/materials';
 import type { Loom } from '../game/game';
 import * as T from 'three';
 
@@ -26,6 +25,7 @@ export async function spawn(game: Game, species: Species, at: V3, _opts: SpawnOp
     height: rig.size.height,
     lockable: true,
     pogo: true,
+    skin: rig.skin,
     hp: 10,
     hpMax: 10,
     hit(hit, g) {
@@ -50,7 +50,7 @@ export async function spawn(game: Game, species: Species, at: V3, _opts: SpawnOp
       if (r.grounded) e.vel.y = 0;
       rig.node.position.copy(e.pos);
       rig.node.rotation.y = e.yaw;
-      (rig as unknown as { skin?: Skin }).skin?.light((g as Loom).light, mid.copy(e.pos).setY(e.pos.y + e.height * 0.6), dt);
+      rig.skin.light((g as Loom).light, mid.copy(e.pos).setY(e.pos.y + e.height * 0.6), dt);
       rig.update({ dt, time: g.time, pos: e.pos, vel: e.vel, yaw: e.yaw, up, grounded: r.grounded, act: 'walk', actPhase: 0, actTime: 0, look: null, mood: 0, dead: false, carrying: false });
     },
     dispose() {

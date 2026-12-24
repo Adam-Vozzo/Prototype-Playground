@@ -341,13 +341,14 @@ export class Mason {
   }
   /** Collision with nothing to see. */
   clip(x: number, y: number, z: number, w: number, h: number, d: number, surface: SurfaceName = 'stone') {
-    const keep = this.batches,
-      cap = this.capture;
     // Build into a throwaway batch so nothing is drawn.
-    if (cap) cap.batches = new Map(cap.batches);
-    this.batches = new Map();
+    const cap = this.capture,
+      keep = cap ? cap.batches : this.batches;
+    if (cap) cap.batches = new Map();
+    else this.batches = new Map();
     this.box(x, y, z, w, h, d, { solid: surface, cell: 999 });
-    this.batches = keep;
+    if (cap) cap.batches = keep;
+    else this.batches = keep;
   }
 
   /* ---- light and rules ---- */

@@ -18,7 +18,7 @@ export function boxRig(w: number, h: number, l: number, color: number): RigMaker
     mouth.position.set(0, h * 0.5, l * 0.55);
     eye.position.set(0, h * 0.8, l * 0.4);
     body.add(mouth, eye);
-    const rig: Rig & { skin: Skin } = {
+    const rig: Rig = {
       node,
       skin,
       mouth,

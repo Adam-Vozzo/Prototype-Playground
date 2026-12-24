@@ -13,6 +13,7 @@ import type { Input } from './input';
 import type { Bus } from './bus';
 import type { Registry } from './registry';
 import type { Mason } from '../areas/mason';
+import type { Skin } from '../look/materials';
 
 export type V3 = T.Vector3;
 
@@ -131,6 +132,8 @@ export interface Entity {
 
   scan?(): ScanCard;
   interact?: Interact;
+  /** The look of it: hit flash, wet, burning, Lens mark. */
+  skin?: Skin;
 
   matter?: Matter;
   traits?: Traits;
@@ -173,6 +176,8 @@ export interface RigState {
 }
 export interface Rig {
   node: T.Object3D;
+  /** Light, flash, wet and burning all go through this. The brain lights it every frame. */
+  skin: Skin;
   /** Named attachment points in the model: mouth/hand (things it carries), eye, back (riding/anchor). */
   mouth: T.Object3D;
   eye: T.Object3D;
@@ -256,6 +261,15 @@ export interface Player extends Entity {
   /** Hand control to a cutscene/dialogue and back. */
   freeze(on: boolean): void;
   launch(vel: V3): void;
+  /** Snips do this: the line parts and the hero falls. */
+  cutLine(): void;
+  /**
+   * Caught in jaws or hands: the hero hangs from `hold` until they struggle free (mash jump/strike) or `letGo` is called.
+   * Returns false if they can't be caught now (dashing, just escaped).
+   */
+  seize(by: Entity, hold: T.Object3D): boolean;
+  letGo(): void;
+  seizedBy: Entity | null;
 }
 
 /* ---------- areas ---------- */
