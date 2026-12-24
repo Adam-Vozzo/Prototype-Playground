@@ -701,7 +701,7 @@ export const mount: MountFn = async (container, { slug, signal }) => {
     stretches.update(calm ? 9 : dt);
     harbour.update([stretches.about('wharf'), Math.max(stretches.about('colgate'), stretches.about('hart'))], k);
     scan(dt);
-    if (walked.length > 1) {
+    if (walked.length > 1 || walked[0] !== TOWN) {
       const wide = birdMix > (view === BIRD ? 0 : 0.35);
       if (wide !== cast.wide || (!wide && Math.hypot(walker.x - cast.x, walker.z - cast.z) > 45)) castShadows(wide);
     }
