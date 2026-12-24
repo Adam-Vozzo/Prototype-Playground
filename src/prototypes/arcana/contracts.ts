@@ -100,7 +100,8 @@ export interface Diorama {
   /**
    * Render the scene as seen through the card's window into `target`.
    * `eye` is the viewer position in card space (card units, card centre = origin, +z out of
-   * the card face). Geometry in front of the card plane may poke out past the window, so the
+   * the card face); only the angle matters, the picture is always seen from the distance it was
+   * composed for. Geometry in front of the card plane may poke out past the window, so the
    * target covers the window grown by `PORTAL_MARGIN` on each side; alpha is 0 outside.
    */
   renderPortal(renderer: WebGLRenderer, target: WebGLRenderTarget, eye: Vector3, time: number): void;
