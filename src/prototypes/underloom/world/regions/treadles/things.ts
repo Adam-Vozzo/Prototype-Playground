@@ -212,7 +212,7 @@ export function wheel(r: Room, at: Mark, label: () => string, use: () => void, r
 }
 /**
  * The water in the Windlass is its lift. It stands a metre under one of four landings, or at the floor, and there is a wheel at each of the five. A wheel with
- * the water at hand lets it down by one; from anywhere else it fetches it; the one at the bottom lets it all back in. So whoever stands at a wheel has a way on,
+ * the water at hand lets it down by one; from anywhere else it fetches it; the one at the bottom lets it all in, or all out. So whoever stands at a wheel has a way on,
  * and there is always a wheel to stand at.
  */
 export function windlass(r: Room) {
@@ -242,12 +242,12 @@ export function windlass(r: Room) {
       h = wheel(
         r,
         q,
-        () => (i === last ? 'Let the water in' : mine() ? 'Let the water down' : stop > i ? 'Fetch the water up' : 'Let the water down to here'),
+        () => (i === last ? (stop ? 'Let the water in' : 'Let the water out') : mine() ? 'Let the water down' : stop > i ? 'Fetch the water up' : 'Let the water down to here'),
         () => {
-          go(i === last ? 0 : mine() ? i + 1 : i);
+          go(i === last ? (stop ? 0 : last) : mine() ? i + 1 : i);
           h.spin(9);
         },
-        () => still() && !(i === last && stop === 0),
+        still,
       );
   });
   // From the Lamp Room and the bell one comes in at the floor: nobody opens a door on twenty metres of water.
