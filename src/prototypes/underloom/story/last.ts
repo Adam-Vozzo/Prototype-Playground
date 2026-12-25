@@ -8,7 +8,7 @@ import * as T from 'three';
 import { boss } from '../bosses';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
-import type { Voice } from '../bosses/fight';
+import type { Fight, Voice } from '../bosses/fight';
 import { person as body, type Person } from '../people/people';
 import type { Room } from '../world/types';
 import { ending } from './ending';
@@ -43,6 +43,13 @@ function hold(r: Room, name: string, at: V3, label: string, use: () => unknown, 
   });
 }
 const flat = { tex: 'plain', solid: false } as const;
+
+/** crown.roost: the Old Kite has no words, but it stops and looks when it hears its chick. Give it what `boss(r, 'kite')` gave back. */
+export function kite(r: Room, fight: Fight | null) {
+  if (!fight) return;
+  const found = scene(r, 'kite.found', { who: fight.body.core });
+  fight.voice = { before: async () => {}, says() {}, turn: () => found.play(), after: async () => {}, settle() {} };
+}
 
 export const last = {
   /** Marks 'list-top', 'list', 'list-cam'. The page is the room's, `ro-page-names`. */

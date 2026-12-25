@@ -17,7 +17,7 @@ import { listen } from './rumours';
 
 export { ending } from './ending';
 export { hand, says, talks } from './hands';
-export { last } from './last';
+export { kite, last } from './last';
 export { person, type PersonOptions, type Spot, type Standing } from './people';
 export { directorOf, scene, scenes, seen, type Armed, type Props } from './scenes';
 export { canTie, now, type Now } from './now';
