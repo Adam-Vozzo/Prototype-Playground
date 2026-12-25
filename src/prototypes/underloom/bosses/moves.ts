@@ -4,8 +4,11 @@
  * Nothing here knows about the game or the picture, so a script can ask.
  */
 
-/** Ways out. 'beat': strike it just before it lands. 'close': get in under it. 'behind': be where it isn't facing. */
-export type Answer = 'away' | 'jump' | 'duck' | 'dash' | 'behind' | 'close' | 'beat';
+/**
+ * Ways out. 'beat': strike it just before it lands. 'close': get in under it. 'behind': be where it isn't facing. 'stitch': stop it with the
+ * stitch this fight is about (a pin through the wheel, a hook on the arm); the judge can only ask that there is time for it.
+ */
+export type Answer = 'away' | 'jump' | 'duck' | 'dash' | 'behind' | 'close' | 'beat' | 'stitch';
 
 /** Where a blow hurts. Metres; angles in degrees from the way it is aimed, + to its left. Heights count from the floor it stands on. */
 export type Danger =
@@ -49,6 +52,8 @@ export interface Move {
   holds?: { every: number; long: number };
   /** Metres a second it throws the hero. */
   knock?: number;
+  /** Metres a second it draws the hero towards it while it warns, from a quarter of the way through, up to `far`. */
+  pulls?: number;
 }
 export interface Phase {
   /** What it wants now. One sentence, and a different one from the last. */
@@ -108,7 +113,7 @@ export function touches(d: Danger, it: Spot, yaw: number, aim: Spot, h: Target, 
 }
 /** How far out a move can reach. */
 export const reachOf = (m: Move) =>
-  Math.max(...m.danger.map((d) => (d.kind === 'disc' ? d.r + (d.on === 'aim' ? 8 : 0) : d.kind === 'ring' ? d.to + (d.on === 'aim' ? 8 : 0) : d.kind === 'body' ? d.speed * m.active + d.r : d.long)));
+  Math.max(...m.danger.map((d) => (d.kind === 'disc' ? d.r + (d.on === 'aim' ? 30 : 0) : d.kind === 'ring' ? d.to + (d.on === 'aim' ? 30 : 0) : d.kind === 'body' ? d.speed * m.active + d.r : d.long))) + (m.pulls ?? 0) * m.tell * 0.75;
 
 /* ---------- is it fair ---------- */
 
@@ -186,6 +191,13 @@ export function survives(m: Move, from: Moment, plan: Plan, l: Legs = legs): boo
         p.z = it.z + ((p.z - it.z) * 1.1) / (far || 1);
       }
     }
+    if (m.pulls && t > tell * 0.25 && t < tell) {
+      const far = Math.hypot(p.x - it.x, p.z - it.z);
+      if (far > 1.2) {
+        p.x += ((it.x - p.x) / far) * m.pulls * H;
+        p.z += ((it.z - p.z) / far) * m.pulls * H;
+      }
+    }
     if (t >= leap) p.y = floor + (held.up[Math.floor((t - leap) / H)] ?? 0);
     if (t < tell - sure) {
       aim.x = p.x;
@@ -206,6 +218,7 @@ export function survives(m: Move, from: Moment, plan: Plan, l: Legs = legs): boo
 const ROUND = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2);
 /** Does this answer save a hero who stands at `start` when the move begins? Tries every direction, and for a jump or a dash every moment. */
 function saves(m: Move, how: Answer, start: Spot, l: Legs): boolean {
+  if (how === 'stitch') return m.tell >= 0.8;
   if (how === 'beat') return !!m.beat && m.beat >= 0.2 && m.tell - m.beat >= NOTICE && Math.hypot(start.x, start.z) < 5;
   // For the first 0.3 s they stand there, and it follows them, so that much can be left out.
   const at: Moment = { t: NOTICE, it: { x: 0, y: 0, z: 0 }, way: Math.atan2(start.x, start.z), aim: start, hero: start, tell: m.tell, floor: 0 },

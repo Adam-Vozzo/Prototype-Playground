@@ -2,7 +2,7 @@
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
 import type { Joint } from '../fauna/rigs/kit';
-import type { V3 } from '../game/types';
+import type { Entity, V3 } from '../game/types';
 import { clamp } from './fight';
 
 const a = new T.Vector3(),
@@ -213,3 +213,44 @@ export function piece(m: Mason, build: () => void) {
 }
 /** Everything in the picture that a boss brought with it, to be taken away again. */
 export const away = (...list: { node: T.Object3D }[]) => list.forEach((o) => o.node.removeFromParent());
+
+/** Two beams with an elbow, each built along +Z from its own origin: from `from` to as near `to` as they reach, elbow towards `pole`. */
+export function limb(one: T.Object3D, two: T.Object3D, long1: number, long2: number, from: V3, to: V3, pole: V3) {
+  a.copy(to).sub(from);
+  const d = clamp(a.length(), Math.abs(long1 - long2) + 0.02, long1 + long2 - 0.02);
+  a.normalize();
+  const on = (long1 * long1 - long2 * long2 + d * d) / (2 * d),
+    off = Math.sqrt(Math.max(0, long1 * long1 - on * on));
+  b.copy(pole).addScaledVector(a, -pole.dot(a));
+  if (b.lengthSq() < 1e-4) b.set(0, 1, 0).addScaledVector(a, -a.y);
+  b.normalize();
+  one.position.copy(from);
+  two.position.copy(from).addScaledVector(a, on).addScaledVector(b, off);
+  one.quaternion.setFromUnitVectors(AHEAD, c.copy(two.position).sub(from).normalize());
+  two.quaternion.setFromUnitVectors(AHEAD, c.copy(from).addScaledVector(a, d).sub(two.position).normalize());
+}
+const AHEAD = new T.Vector3(0, 0, 1);
+
+/** A toothed wheel lying in the x-y plane round the frame's middle, `thick` along z. */
+export function cog(m: Mason, r: number, thick: number, teeth: number, coat: Coat) {
+  const n = teeth * 2,
+    p = (i: number, q: number, z: number): P => [Math.cos((i * Math.PI * 2) / n) * q, Math.sin((i * Math.PI * 2) / n) * q, z],
+    t = thick / 2;
+  for (let i = 0; i < n; i++) {
+    const out = i % 2 ? r : r * 1.16;
+    for (const s of [1, -1]) {
+      const f = [p(i, r * 0.3, s * t), p(i, out, s * t), p(i + 1, out, s * t), p(i + 1, r * 0.3, s * t)];
+      m.poly(s > 0 ? f : f.reverse(), coat);
+    }
+    m.quad(p(i, out, t), p(i, out, -t), p(i + 1, out, -t), p(i + 1, out, t), coat);
+    if (i % 2 === 0) {
+      m.quad(p(i, r, t), p(i, r, -t), p(i, out, -t), p(i, out, t), coat);
+      m.quad(p(i + 1, out, t), p(i + 1, out, -t), p(i + 1, r, -t), p(i + 1, r, t), coat);
+    }
+    m.quad(p(i, r * 0.3, -t), p(i, r * 0.3, t), p(i + 1, r * 0.3, t), p(i + 1, r * 0.3, -t), coat);
+  }
+}
+
+/** The hero's pins that are sticking in it. */
+export const pinsIn = (game: { things: { all: Entity[] } }, e: Entity) =>
+  game.things.all.filter((o) => o.kind === 'pin' && !o.gone && (o as Entity & { state?: string }).state === 'flesh' && o.pos.distanceTo(b.copy(e.pos).setY(e.pos.y + e.height / 2)) < e.radius + 1.4) as (Entity & { recall(): void })[];

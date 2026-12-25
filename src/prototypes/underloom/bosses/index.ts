@@ -12,6 +12,7 @@ import type { Entity } from '../game/types';
 const later = {
   straw: () => import('./straw'),
   snarl: () => import('./snarl'),
+  carder: () => import('./carder'),
 } satisfies Record<string, () => Promise<{ default: BossPlan }>>;
 export type BossId = keyof typeof later;
 export const bosses = Object.keys(later) as BossId[];

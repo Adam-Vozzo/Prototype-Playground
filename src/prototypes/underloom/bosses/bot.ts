@@ -2,6 +2,7 @@
  * Three heroes for trying a boss with, all on the real controls: 'careful' takes 0.3 s to notice a warning and then does what works,
  * hits it when it is open and mends when it can; 'masher' runs up and strikes; 'idler' stands there. For tools/underloom/checks/bosses.js.
  */
+import { Vector3 } from 'three';
 import type { Loom } from '../game/game';
 import type { Hit } from '../game/types';
 import type { Fight, PartOptions } from './fight';
@@ -23,6 +24,7 @@ export interface Result {
   mended: number;
   downs: number;
 }
+const place = new Vector3();
 const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 
 export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void): Promise<Result> {
@@ -35,6 +37,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     since = 0,
     tapped = 0,
     leapt = 0,
+    aimed = 0,
     seen = '',
     was = '',
     died = false;
@@ -77,10 +80,18 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     }
     return best;
   };
+  /** To get to the far side of it one goes round it, not through it. Null: nothing is in the way. */
+  const round = (to: { x: number; z: number }, near: number) => {
+    const a = Math.atan2(p.pos.x - f.at.x, p.pos.z - f.at.z),
+      b = Math.atan2(to.x - f.at.x, to.z - f.at.z),
+      off = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    return Math.abs(off) > near ? a + Math.sign(off) * (Math.PI / 2 + (f.apart > 5 ? 0.35 : f.apart < 3.6 ? -0.25 : 0)) : null;
+  };
   const attack = () => {
     const b = target();
     if (!b) return stop();
-    const to = Math.atan2(b.e.pos.x - p.pos.x, b.e.pos.z - p.pos.z);
+    const about = b.e !== f.body.core && Math.hypot(b.e.pos.x - f.at.x, b.e.pos.z - f.at.z) > 0.6 && b.d > 1.2 ? round(b.e.pos, 0.9) : null,
+      to = about ?? Math.atan2(b.e.pos.x - p.pos.x, b.e.pos.z - p.pos.z);
     v.down.delete('jump');
     if (b.how === 'plunge') {
       if (b.d > 0.5) go(to);
@@ -141,6 +152,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       return;
     }
     if (f.stage === 'warn' || f.stage === 'blow') {
+      p.lock = null;
+      aimed = 0;
       v.down.clear();
       if (since < 0.3) return void (v.x = v.y = 0);
       if (Math.round(since * 60) % 3 === 0 || !plan) plan = answer();
@@ -159,10 +172,27 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       return;
     }
     v.down.delete('mend');
+    // Something to pin: look at it, hold, let go.
+    const want = p.has('tacking') && f.stage !== 'down' ? f.body.pin?.() : null,
+      // Not through the machine. And with none in the hand, the same button calls one back.
+      mark = want && f.apart < 13 && round(want.pos, 1.3) === null ? want : null;
+    if (mark && (aimed > 0 || p.pos.distanceTo(mark.pos) < 14)) {
+      p.lock = mark;
+      stop();
+      if ((aimed += 1 / 60) < 0.25) v.down.add('aim');
+      else aimed = -0.6;
+      if (aimed > 0) return;
+    } else if (aimed > 0) aimed = 0;
+    if (aimed < 0) aimed = Math.min(0, aimed + 1 / 60);
     if (f.open || (target()?.worth ?? 0) > 0.6) return attack();
     // Between moves: stay near enough to come in.
     v.down.clear();
-    const to = Math.atan2(f.at.x - p.pos.x, f.at.z - p.pos.z);
+    const to = Math.atan2(f.at.x - p.pos.x, f.at.z - p.pos.z),
+      spot = f.body.stand?.(place);
+    if (spot) {
+      const way = round(spot, 0.3);
+      if (way !== null) return go(way);
+    }
     if (f.apart > 5) go(to);
     else if (f.apart < 3) go(to + Math.PI);
     else v.x = v.y = 0;

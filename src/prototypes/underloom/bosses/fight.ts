@@ -97,6 +97,10 @@ export interface Body {
   turnAt?: number;
   /** The next phase begins, counted from 0. */
   turns?(phase: number): void;
+  /** What a pin would do good in just now. For the bots. */
+  pin?(): Entity | null;
+  /** And where it is best to stand while waiting. */
+  stand?(out: V3): V3 | null;
   /** Where the hero hangs when a move takes hold of them. */
   grip?: T.Object3D;
   /** Back to how it was before anybody came. */
@@ -142,8 +146,8 @@ export interface PartOptions {
   struck?: (hit: Hit) => HitResult | void;
   lock?: boolean;
   pogo?: boolean;
-  /** Keeps the hero out of it. */
-  wall?: boolean;
+  /** Keeps the hero out of it. A number: this far, for one whose hittable middle is smaller than what there is to walk into. */
+  wall?: boolean | number;
   tags?: Tag[];
 }
 
@@ -308,7 +312,7 @@ export class Fight {
           const live = this.stage !== 'over' && (o.live?.() ?? true);
           e.hit = live ? blow : undefined;
           e.lockable = !!o.lock && live && this.stage !== 'asleep' && this.stage !== 'ends';
-          if (o.wall && live) this.keepOut(e, dt);
+          if (o.wall && live) this.keepOut(e, typeof o.wall === 'number' ? o.wall : e.radius, dt);
         },
       },
       blow = (hit: Hit) => this.struck(e, o, hit);
@@ -318,12 +322,12 @@ export class Fight {
     return this.ring.add(e);
   }
   /** The hero and it are not both there. */
-  private keepOut(e: Entity, dt: number) {
+  private keepOut(e: Entity, r: number, dt: number) {
     const p = this.hero;
     if (p.seizedBy || p.move === 'dash' || p.pos.y > e.pos.y + e.height - 0.1 || p.pos.y + p.height < e.pos.y) return;
     v.set(p.pos.x - e.pos.x, 0, p.pos.z - e.pos.z);
     const d = v.length(),
-      deep = e.radius + p.radius - d;
+      deep = r + p.radius - d;
     if (deep <= 0) return;
     if (d < 1e-3) v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     else v.divideScalar(d);
@@ -332,6 +336,12 @@ export class Fight {
 
   /* ---------- the run of it ---------- */
 
+  private pull(by: number, from: number) {
+    const p = this.hero,
+      d = this.apart;
+    if (d > from || d < 1.2 || p.hp <= 0) return;
+    this.game.solids.move(p.pos, v.set(this.at.x - p.pos.x, 0, this.at.z - p.pos.z).multiplyScalar(by / d), p.radius, p.height);
+  }
   private to(stage: Stage, dur = Infinity) {
     this.stage = stage;
     this.t = 0;
@@ -380,6 +390,7 @@ export class Fight {
       }
       case 'warn':
         if (this.t < this.dur - (this.move.sure ?? 0.25)) this.follow(dt);
+        if (this.move.pulls && this.t > this.dur * 0.25) this.pull(this.move.pulls * dt, this.move.far ?? 14);
         if (this.t >= this.dur) {
           this.to('blow', this.move.active);
           this.touched = false;
