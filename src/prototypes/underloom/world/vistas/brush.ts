@@ -6,7 +6,7 @@ type Q = [number, number];
 /** Sheets the far world is painted with, in the order they lie in its texture. Metres one sheet covers; 0 for those fitted to a shape. The last ones have holes in them. */
 export const sheets = {
   plain: 3, blackoak: 4, girder: 2, underboards: 3, plank: 3, wetwood: 3, brick: 4, vatbrick: 4, timbered: 4, plaster: 4, shingle: 4, snowroof: 4, iron: 3, corrugate: 3, twist: 1.2, thrum: 3, weave: 4, damask: 4, quilt: 4, racked: 4,
-  dustboard: 3, tally: 2, strungwall: 3, boneplaster: 4, limewood: 3, greyfelt: 3, lint: 4, verdigris: 3, clay: 2, lancet: 0, window: 0, swatches: 0,
+  dustboard: 3, rubble: 3, mossfelt: 3, tally: 2, strungwall: 3, boneplaster: 4, limewood: 3, greyfelt: 3, lint: 4, verdigris: 3, clay: 2, lancet: 0, window: 0, swatches: 0,
   numeral: 0, fringe: 0, crackboards: 3, eaten: 3,
 } as const;
 export type Sheet = keyof typeof sheets;
@@ -103,7 +103,7 @@ export class Brush {
   }
 
   /** Corners anticlockwise as seen from the front. */
-  quad(a: P3, b: P3, c: P3, d: P3, m: Mat, uv?: [Q, Q, Q, Q] | null, ao?: [number, number, number, number]) {
+  quad(a: P3, b: P3, c: P3, d: P3, m: Mat, uv?: [Q, Q, Q, Q] | null, ao?: [number, number, number, number], smooth?: P3[]) {
     const n = cross(sub(c, a), sub(d, b)),
       l = size(n),
       base = this.pos.n / 3,
@@ -123,12 +123,38 @@ export class Brush {
       const p = this.out(q);
       this.pos.push(p[0], p[1], p[2]);
       this.uvs.push(uv![i][0], uv![i][1]);
-      this.nrm.push((nx / l) * 127, (n[1] / l) * 127, (nz / l) * 127, (m.ao ?? 1) * (ao?.[i] ?? 1) * 127);
+      const N = smooth?.[i];
+      if (N) this.nrm.push(N[0] * 127, N[1] * 127, N[2] * 127, (m.ao ?? 1) * 127);
+      else this.nrm.push((nx / l) * 127, (n[1] / l) * 127, (nz / l) * 127, (m.ao ?? 1) * (ao?.[i] ?? 1) * 127);
       this.tone.push(t[0], t[1], t[2], sheet);
       this.misc.push(this.room, (m.warm ?? 0) * 255, (m.glow ?? 0) * 255, 0);
     });
     if (c === d) this.index.push(base, base + 1, base + 2);
     else this.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  /**
+   * Rounded ground: a net of points, n along by m across, so that `at(i, j)` with i to the right and j away from you is seen from above. Smooth light. `mat` gives each
+   * square its paint, or null for none; it is asked for its middle.
+   */
+  net(n: number, m: number, at: (i: number, j: number) => P3, mat: (i: number, j: number, mid: P3) => Mat | null) {
+    const p: P3[] = [],
+      q: P3[] = [];
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) p.push(at(i, j));
+    const P = (i: number, j: number) => p[Math.min(m - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))];
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < n; i++) {
+        const c = cross(sub(P(i + 1, j), P(i - 1, j)), sub(P(i, j + 1), P(i, j - 1))),
+          l = size(c);
+        q.push([c[0] / l, c[1] / l, c[2] / l]);
+      }
+    for (let j = 1; j < m; j++)
+      for (let i = 1; i < n; i++) {
+        const k = [(j - 1) * n + i - 1, (j - 1) * n + i, j * n + i, j * n + i - 1],
+          c = k.map((g) => p[g]),
+          mid: P3 = [(c[0][0] + c[2][0]) / 2, (c[0][1] + c[2][1]) / 2, (c[0][2] + c[2][2]) / 2],
+          t = mat(i, j, mid);
+        if (t) this.quad(c[0], c[1], c[2], c[3], t, null, undefined, k.map((g) => q[g]));
+      }
   }
   tri(a: P3, b: P3, c: P3, m: Mat) {
     this.quad(a, b, c, c, m);

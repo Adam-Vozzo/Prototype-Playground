@@ -1,0 +1,129 @@
+/**
+ * The land the loom stands in, in world metres: x east, y up, z south. A gorge 570 m wide with a lake in it: cliff to the north, brick works on the east bank,
+ * the wooded linen on the west slope, and to the south the Downs, which are earlier cloths, rolled up. Data and one function; world/vistas/ground.ts draws it.
+ */
+type P2 = [number, number];
+type P3 = [number, number, number];
+/** Height of the lake. */
+export const LAKE = -137;
+const S = (a: number, b: number, t: number) => {
+  const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+/** Along a list of [place, height]. */
+const along = (line: P2[], t: number) => {
+  let i = 1;
+  while (i < line.length - 1 && t > line[i][0]) i++;
+  const [a, ya] = line[i - 1],
+    [b, yb] = line[i];
+  return ya + (yb - ya) * Math.min(1, Math.max(0, (t - a) / (b - a)));
+};
+/** A smooth hum of hills, -1..1. */
+export const swell = (x: number, z: number, m: number, n = 0) => (Math.sin(x / m + n) * Math.cos((z / m) * 0.83 + n * 1.7) + Math.sin((x * 0.6 + z) / (m * 1.7) + n * 2.3) * 0.7 + Math.sin((x - z * 0.7) / (m * 0.53) + n) * 0.35) / 2.05;
+
+/** The valley from side to side, between the cliff and the Roll. */
+const across: P2[] = [
+  [-4200, 120], [-1800, 100], [-800, 84], [-480, 70], [-345, 54], [-300, 10], [-256, -38], [-212, -80], [-176, -95], [-150, -118], [-116, -136], [-100, -144], [-60, -158],
+  [40, -160], [80, -152], [94, -132], [190, -104], [230, -74], [272, -44], [312, -4], [350, 40], [470, 58], [800, 76], [1800, 98], [4200, 120],
+];
+/** Top of the north cliff at each x: highest behind the racks, down to the banks' own height at its two shoulders. */
+const top: P2[] = [[-4200, 128], [-900, 92], [-620, 88], [-420, 118], [-280, 146], [-60, 152], [150, 150], [330, 138], [470, 108], [700, 88], [4200, 128]];
+export const rim = (x: number) => along(top, x);
+/** How far north the cliff's edge lies at each x, and its foot. */
+export const edge = (x: number) => -214 - 10 * swell(x, 0, 46, 2) - 60 * S(260, 700, Math.abs(x - 20));
+export const foot = (x: number) => -203 - 3 * swell(x, 0, 21, 5) - 30 * S(280, 700, Math.abs(x - 20));
+/** The plain the Downs lie on, from the lake's outflow to the horizon. */
+const plain: P2[] = [[200, -139], [290, -131], [430, -125], [600, -114], [1000, -84], [1700, -40], [2800, 4], [4200, 30]];
+/** The middle of the river, where it leaves between them. */
+export const river = (z: number) => 6 + 46 * Math.sin(z / 150) * S(220, 420, z) + 90 * Math.sin(z / 410) * S(400, 900, z);
+
+/** Height of the bare ground, or of the lake's bed. Works, walls and folded cloth stand on it. */
+export function ground(x: number, z: number): number {
+  if (z < edge(x)) return rim(x) + (edge(x) - z) * 0.018 + swell(x, z, 210, 4) * 9 * S(0, 260, edge(x) - z);
+  // The banks bend in a little towards the cliff's foot.
+  let y = along(across, x) + (Math.abs(x) > 300 ? swell(x, z, 130) * 14 * S(300, 520, Math.abs(x)) : swell(x, z, 24, 1) * 1.6) + S(-150, -210, z) * 12;
+  if (z > 170) {
+    const low = along(plain, z) + swell(x, z, 90 + z * 0.12, 3) * (3 + z * 0.006),
+      bed = LAKE - 5 + S(16, 60 + z * 0.03, Math.abs(x - river(z))) * (low - LAKE + 5);
+    y += (bed - y) * S(170, 330, z);
+  }
+  return y;
+}
+
+/** One of the Downs: a long even roll of ground, half sunk, from a to b (x, z), `r` half its width, `h` its height over the plain. */
+export interface Down {
+  a: P2;
+  b: P2;
+  r: number;
+  h: number;
+  /** Row, from the nearest. */
+  row: number;
+}
+export const downs: Down[] = (() => {
+  const rows: [z: number, r: number, h: number][] = [[322, 60, 60], [462, 66, 62], [622, 74, 64], [812, 86, 68], [1046, 104, 72], [1340, 130, 78], [1720, 165, 86], [2220, 215, 96], [2880, 280, 108], [3700, 360, 120]];
+  let seed = 11;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    out: Down[] = [];
+  rows.forEach(([z, r, h], row) => {
+    const reach = 520 + z * 1.05,
+      gap = 34 + z * 0.045;
+    // Outwards from the river on both sides, so that it always finds a way through.
+    for (const s of [-1, 1]) {
+      let x = river(z) + s * (gap + 18 + rand() * r * 0.5);
+      while (Math.abs(x) < reach) {
+        const len = r * (4.2 + rand() * 3.4),
+          tilt = (rand() - 0.5) * r * 0.55,
+          off = (rand() - 0.5) * r * 0.24;
+        out.push({ a: [x, z + off - tilt], b: [x + s * len, z + off + tilt], r: r * (0.92 + rand() * 0.14), h: h * (0.9 + rand() * 0.16), row });
+        x += s * (len + r * (0.35 + rand() * 0.8));
+      }
+    }
+  });
+  return out;
+})();
+
+/** Brick: solid masses of the works on the east bank, one above another. `front`: what their walls have in them; `red`: how many have a fire behind. */
+export interface Mass {
+  name: string;
+  lo: P3;
+  hi: P3;
+  /** What lies on top. */
+  top: 'yard' | 'lint' | 'grass';
+  front: 'arches' | 'windows' | 'plain';
+  red?: number;
+}
+export const works: Mass[] = [
+  { name: 'the quay', lo: [88, -152, -44], hi: [126, -129, 134], top: 'yard', front: 'arches', red: 0.35 },
+  { name: 'the vat terrace', lo: [122, -140, -44], hi: [200, -100, 122], top: 'yard', front: 'windows', red: 0.55 },
+  { name: 'the great front', lo: [102.4, -131, 44.4], hi: [190, -58.4, 131.6], top: 'lint', front: 'windows', red: 0.12 },
+  { name: 'the north wing', lo: [176, -104, -40], hi: [234, -34.4, 56], top: 'lint', front: 'windows' },
+  { name: 'the blind hall', lo: [222.4, -104, -38], hi: [272, -24.4, 13], top: 'lint', front: 'windows' },
+  { name: 'the mill', lo: [190.4, -104, 56], hi: [262, -51, 104], top: 'lint', front: 'windows' },
+  { name: 'the south wing', lo: [190.4, -112, 100], hi: [226, -66.4, 180], top: 'lint', front: 'windows' },
+  { name: 'the blow house', lo: [256, -100, -22], hi: [308, -46, 30], top: 'lint', front: 'plain' },
+  { name: 'the gatehouse pier', lo: [71, -140, 58], hi: [101, -32.4, 86], top: 'yard', front: 'arches' },
+];
+/** Chimneys: x, z, foot, top, half their width at the foot, and what comes out. */
+export const chimneys: { x: number; z: number; y0: number; y1: number; r: number; out?: 'red' | 'lint' | 'steam'; square?: boolean }[] = [
+  { x: 110, z: 124, y0: -60, y1: -8, r: 1.6, square: true },
+  { x: 182, z: 50, y0: -40, y1: -4, r: 1.4, square: true },
+  { x: 238, z: 100, y0: -52, y1: 6, r: 2.3, out: 'red' },
+  { x: 300, z: 4, y0: -48, y1: 2, r: 2.6, out: 'lint' },
+  { x: 116, z: -30, y0: -131, y1: -46, r: 3.4, out: 'red' },
+  { x: 168, z: -22, y0: -102, y1: -12, r: 3.6, out: 'steam' },
+  // Of works that are only a chimney now.
+  { x: 150, z: 236, y0: -120, y1: -34, r: 3.6 },
+  { x: 352, z: 150, y0: 20, y1: 92, r: 3.2, out: 'steam' },
+];
+/** What still stands of the mill round the loom: piers (x, z) from `y0` to `y1`, joined to the next by an arch. */
+export const ruins: { at: P2[]; y0: number; y1: number[]; wide: number }[] = [
+  // Its south-west corner, in the shallows below the Hem.
+  { at: [[-128, 100], [-128, 124], [-128, 148], [-126, 172], [-104, 184]], y0: -150, y1: [-60, -34, -42, -86, -96], wide: 5 },
+  // The bays between the works and the Downs.
+  { at: [[112, 156], [112, 180], [112, 204], [112, 228]], y0: -150, y1: [-72, -64, -98, -110], wide: 5 },
+  // Under the rails' south ends.
+  { at: [[-92, 206]], y0: -160, y1: [-32.2], wide: 11 },
+  { at: [[62, 206]], y0: -160, y1: [-32.2], wide: 11 },
+];
+/** The north wall behind the racks: a bay every so many metres from x[0] on, and how high each pier still is. */
+export const northWall = { z: -201.4, x: [-76, 140] as const, y0: -152, bay: 12, top: [96, 118, 138, 150, 154, 154, 156, 154, 154, 152, 154, 150, 146, 150, 139, 120, 128, 92, 70] };

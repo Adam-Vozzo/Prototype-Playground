@@ -1,8 +1,10 @@
-/** How the far world is drawn: every sheet in one texture, light worked out from the hole in the roof, and the same air as everything near. Three draw calls. */
+/** How the far world is drawn: every sheet in one texture, light from the low sun, and the same air as everything near. Four draw calls: solid, water, threads, lamps. */
 import * as T from 'three';
 import { air, fogPars } from '../../look/air';
 import { painted, texture } from '../../look/paint';
-import { WATER } from '../frame';
+import { SUN } from '../../look/sun';
+import { members } from '../frame';
+import { LAKE, works } from '../land';
 import { CUT, sheetNames, type Brush } from './brush';
 
 const EDGE = 128;
@@ -58,22 +60,21 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
     ...air,
     uSheets: { value: map },
     uReal: { value: real },
-    uWater: { value: WATER },
-    /** The hall fills up with dark slowly: the bottom is a long way down. */
-    uLow: { value: new T.Vector3(-60, 0.55, 150) },
+    uWater: { value: LAKE },
+    /** The gorge fills up with haze slowly: the lake is a long way down. */
+    uLow: { value: new T.Vector3(-70, 0.3, 120) },
     uSun: { value: new T.Color() },
     uAmbient: { value: new T.Color() },
     uGround: { value: new T.Color() },
     uFire: { value: new T.Color(1, 0.6, 0.26) },
-    /** Middle of the hole in the roof, where the daylight comes from. */
-    uHole: { value: new T.Vector3(-57, 230, -51) },
+    uSunAt: { value: new T.Vector3(...SUN).normalize() },
   };
   const solid = new T.ShaderMaterial({
     uniforms,
     vertexShader: /* glsl */ `
       attribute vec4 nrm; attribute vec4 tone; attribute vec4 misc;
       varying vec3 vWorld, vTint, vLit; varying vec2 vUv; varying float vGlow; flat varying float vSheet;
-      uniform vec3 uSun, uAmbient, uGround, uFire, uHole;
+      uniform vec3 uSun, uAmbient, uGround, uFire, uSunAt;
       ${gone}
       void main(){
         if(REAL(misc.x)){ gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -82,12 +83,10 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         vSheet = floor(tone.a * 255. + .5);
         vTint = pow(tone.rgb, vec3(2.2));
         vGlow = misc.z / 255.;
-        vec3 N = normalize(nrm.xyz), to = uHole - position;
-        float far = length(to), face = dot(N, to / far);
-        // What falls through the hole, what it leaves in the air, and what comes back up from below.
-        float key = max(0., face) * 1.5 / (1. + far * far / 52000.);
-        float open = .5 + .5 * N.y, deep = mix(.42, 1., smoothstep(-190., 40., position.y));
-        vec3 lit = mix(uGround * .62, uAmbient, open) * deep * .82 + uSun * key * .78;
+        vec3 N = normalize(nrm.xyz);
+        // The sun from the side, the sky from above, and what the land and the water throw back.
+        float key = max(0., dot(N, uSunAt)), open = .5 + .5 * N.y, deep = mix(.6, 1., smoothstep(-150., 10., position.y));
+        vec3 lit = mix(uGround * .7, uAmbient, open) * deep * .78 + uSun * key * mix(.7, 1.05, deep);
         lit *= .3 + .7 * nrm.a;
         vLit = lit + uFire * misc.y / 255. * 1.15;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
@@ -175,7 +174,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vTint; varying vec4 vWay; varying float vSolid;
-      uniform vec3 uSun, uAmbient, uHole;
+      uniform vec3 uSun, uAmbient, uSunAt;
       ${fogPars}
       ${wet}
       void main(){
@@ -186,14 +185,79 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         float line = mix(sharp, r, blur), tone = mix(airHash(vec2(id, 3.)), .5, blur);
         // Bunches of them, seen from far.
         line *= mix(1., .55 + .9 * airNoise(vec2(vWay.x * .21, 1.)), .7);
-        float far = length(uHole - vWorld);
-        vec3 lit = uAmbient * .95 + uSun * (.35 + 1.1 / (1. + far * far / 40000.));
+        // Lit from whichever side one is on, and brightest against the sun.
+        float into = max(0., dot(normalize(vWorld - cameraPosition), uSunAt));
+        vec3 lit = uAmbient * .9 + uSun * (.55 + .7 * into * into * into);
         gl_FragColor = vec4(airy(vTint * lit * (.72 + .5 * tone)), clamp(line * vSolid, 0., 1.));
         #include <colorspace_fragment>
       }`,
   });
-  return { solid, halo, veil, uniforms };
+  // What stands up out of the lake or over it, for its reflection: boxes, low corner and high.
+  const big = [
+      ...members.filter((m) => m.sort === 'post' || m.id === 'roll' || m.id === 'girt-n').map((m) => [m.min, m.max, 0x3d352d] as const),
+      [[-24, -20, -52], [24, 30, 44], 0x9c7c58] as const,
+      ...works.filter((w) => w.hi[1] > -70 && w.lo[0] < 110).map((w) => [w.lo, w.hi, 0x8a6a56] as const),
+      [[-16, -100, 4], [32, -20, 52], 0x4b5440] as const,
+      [[-420, -140, -240], [420, 140, -206], 0xa39678] as const,
+    ],
+    wide = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(1)).join()})`,
+    ink = (hex: number) => wide3(new T.Color(hex));
+  const lake = new T.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec3 vWorld;
+      void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uSun, uAmbient, uSunAt, uFire;
+      ${fogPars}
+      /** How far along v from o a box is, or -1. */
+      float meets(vec3 o, vec3 per, vec3 lo, vec3 hi){
+        vec3 a = (lo - o) * per, b = (hi - o) * per, n = min(a, b), f = max(a, b);
+        float in_ = max(n.x, max(n.y, n.z)), out_ = min(f.x, min(f.y, f.z));
+        return out_ > max(in_, 0.) ? in_ : -1.;
+      }
+      void main(){
+        vec3 to = vWorld - cameraPosition;
+        float d = length(to);
+        vec3 v = to / d;
+        // Hardly any wind down here: long slow swells, and a finer shiver that goes in patches.
+        vec2 p = vWorld.xz;
+        float slow = uTime * .22, calm_ = smoothstep(.42, .62, airNoise(p * .012 + slow * .06));
+        vec2 rip = vec2(airNoise(p * .16 + vec2(slow, 0.)) - airNoise(p * .16 + vec2(1.7, slow)), airNoise(p * vec2(.1, .3) + vec2(slow, 4.)) - airNoise(p * vec2(.1, .3) + vec2(9., -slow)));
+        rip *= mix(.012, .05, calm_) * smoothstep(900., 60., d);
+        vec3 r = normalize(vec3(v.x + rip.x, abs(v.y) + rip.y * .5 + .002, v.z + rip.x)), per = 1. / (r + step(abs(r), vec3(1e-5)) * 1e-4);
+        // The far banks stand in it upside down, low and dark; then the sky.
+        vec3 sky = skyTone(r), bank = mix(uAmbient * vec3(.36, .37, .26), sky, .42);
+        float edge_ = .1 + .035 * airNoise(vec2(atan(r.x, r.z) * 9., 1.)), high = smoothstep(edge_ - .02, edge_ + .02, r.y);
+        vec3 c = mix(bank, sky, high);
+        float near = 1e5;
+        ${big.map(([lo, hi, t]) => `{ float t = meets(vWorld, per, ${wide(lo)}, ${wide(hi)}); if(t > 0. && t < near){ near = t; c = mix(${ink(t)} * (uAmbient + uSun * .25), sky, min(.72, t / 520.)); } }`).join(' ')}
+        float f = .1 + .9 * pow(1. - max(0., -v.y), 3.);
+        vec3 deep = mix(vec3(.02, .036, .032), vec3(.05, .075, .058), airNoise(p * .03));
+        c = mix(deep, c, f);
+        // The sun, broken up.
+        float s = max(0., dot(r, uSunAt));
+        c += uSun * (pow(s, 90.) * .9 + pow(s, 12.) * .07) * (.5 + calm_);
+        // Lamps of a street that has been under it for years, two by two, smeared towards whoever looks.
+        vec2 dir = normalize(v.xz + 1e-4), at = p + dir * min(24., 5. / max(.05, -v.y)) + rip * 60., cell = vec2(34., 24.), id = floor(at / cell), mid = (id + .5) * cell;
+        float lamp = 0.;
+        for(int i = 0; i < 2; i++){
+          vec2 e = at - (id + vec2(i == 0 ? .38 : .62, .5)) * cell, q = vec2(dot(e, vec2(-dir.y, dir.x)), dot(e, dir) * (.25 + .6 * -v.y));
+          float l = dot(q, q);
+          lamp += exp(-l * 1.3) * .9 + exp(-l * .06) * .22;
+        }
+        lamp *= step(-86., mid.x) * step(mid.x, 82.) * step(-150., mid.y) * step(mid.y, 60.) * step(.2, airHash(id + 60.)) * (.7 + .3 * airHash(id + 9.));
+        c += vec3(.95, .78, .4) * lamp * smoothstep(.02, .3, -v.y);
+        // A line of light where it meets something at a slant.
+        c += uSkyLow * smoothstep(.93, .99, airNoise(vec2(p.x * .05, p.y * .7 + slow))) * calm_ * .16;
+        gl_FragColor = vec4(airy(c), 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  return { solid, halo, veil, lake, uniforms };
 }
+
+const wide3 = (c: T.Color) => `vec3(${c.toArray().map((n) => n.toFixed(3)).join()})`;
 
 /** Hand the arrays to the card. */
 export function meshes(b: Brush, ink: ReturnType<typeof inks>) {
@@ -212,6 +276,9 @@ export function meshes(b: Brush, ink: ReturnType<typeof inks>) {
     parts.push(g);
   };
   put(ink.solid, b.index.done(), { position: [b.pos.done(), 3, false], uv: [b.uvs.done(), 2, false], nrm: [b.nrm.done(), 4, true], tone: [b.tone.done(), 4, true], misc: [b.misc.done(), 4, false] }, 0);
+  // The lake, and the river as far as it can be seen.
+  const water = new Float32Array([-190, LAKE, 420, 190, LAKE, 420, 190, LAKE, -226, -190, LAKE, -226, -420, LAKE, 2400, 420, LAKE, 2400, 420, LAKE, 420, -420, LAKE, 420]);
+  put(ink.lake, new Uint32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), { position: [water, 3, false] }, 0);
   for (const [p, m, order] of [[b.veil, ink.veil, 1], [b.halo, ink.halo, 2]] as const) put(m, p.index.done(), { position: [p.pos.done(), 3, false], way: [p.way.done(), 4, false], tone: [p.tone.done(), 4, true], misc: [p.misc.done(), 4, false] }, order);
   return { group, parts };
 }

@@ -35,7 +35,7 @@
   r.setSize(W * cols, H * rows, false);
   r.info.autoReset = false;
   setAir(mood);
-  air.uFogRange.value.set(fog[0] || Math.max(16, mood.fogNear * 2), fog[1] || Math.max(330, mood.fogFar * 2.6));
+  air.uFogRange.value.set(fog[0] || (mood.vista ?? [20, 620])[0], fog[1] || (mood.vista ?? [20, 620])[1]);
   air.uLow.value.y *= 0.2;
   const sky = makeSky();
   sky.set?.(mood);

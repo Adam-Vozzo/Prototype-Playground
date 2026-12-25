@@ -1,11 +1,12 @@
 /**
- * The outside of the whole world, at its true place: the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
- * first room stands, drawn in three calls, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the hall round it.
+ * The outside of the whole world, at its true place: the land (world/land.ts), the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
+ * first room stands, drawn in four calls, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the sky over it.
  */
 import type { Game, Palette } from '../game/types';
 import type { Atlas } from './atlas';
 import type { Outside } from './types';
 import { Brush } from './vistas/brush';
+import { land } from './vistas/ground';
 import { loom } from './vistas/loom';
 import { inks, meshes, roomList, sheetsOf } from './vistas/paint';
 import { regions } from './vistas/regions';
@@ -16,6 +17,7 @@ export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<
   const brush = new Brush(),
     ids = new Map([...atlas.rooms.keys()].map((id, i) => [id, i + 1])),
     of = (id: string) => ids.get(id) ?? 0;
+  yield* land(brush);
   yield* loom(brush);
   yield* town(brush, of);
   yield* regions(brush, atlas, of);
@@ -52,7 +54,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): 
       for (const g of parts) g.dispose();
       map.dispose();
       list.dispose();
-      for (const m of [ink.solid, ink.halo, ink.veil]) m.dispose();
+      for (const m of [ink.solid, ink.halo, ink.veil, ink.lake]) m.dispose();
     },
   };
 }
