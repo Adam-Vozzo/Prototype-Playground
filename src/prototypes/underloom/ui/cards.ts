@@ -45,7 +45,7 @@ export function makeCards(host: HTMLElement, input: Input) {
     box.dataset.kind = c.kind;
     box.replaceChildren(
       ...(c.picture ? [c.picture] : []),
-      h('div', { class: 'ul-got-words' }, h('p', { class: 'ul-got-name' }, c.name), h('p', { class: 'ul-got-line' }, curl(c.line)), c.how && h('p', { class: 'ul-got-how' }, ...say(c.how, input))),
+      h('div', { class: 'ul-got-words' }, h('p', { class: 'ul-got-name' }, c.name), h('p', { class: 'ul-got-line' }, curl(/[.!?]['’]?$/.test(c.line) ? c.line : c.line + '.')), c.how && h('p', { class: 'ul-got-how' }, ...say(c.how, input))),
     );
     void box.offsetWidth;
     box.classList.add('is-in');

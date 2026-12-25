@@ -214,8 +214,14 @@ async function map() {
   await step(40);
   ok('a name takes you to its place', (await title()) === 'The Thrums', await title());
   await key('KeyL', 40);
+  ok('L says so when there are no loose ends', /Loose ends/.test(await name()) && !(await lines('.ul-map-card .ul-map-door')).length);
+  await key('Escape');
+  await key('KeyV', 40);
+  await js(() => [...document.querySelectorAll('.ul-map-region')].find((e) => /Mothwood/.test(e.textContent)).click());
+  await step(40);
+  await key('KeyL', 40);
   const ends = await lines('.ul-map-card .ul-map-door');
-  ok('L lists the loose ends', /Loose ends/.test(await name()), ends.length);
+  ok('and lists them where there are', ends.length > 0, ends);
   await shoot('map-ends');
   await key('Escape');
   await key('KeyK');
@@ -518,7 +524,7 @@ async function hints() {
       const on = {};
       const player = {
         pos: new V(), vel: new V(), yaw: 0, move: 'ground', moveTime: 9, grounded: true, wallNormal: null, attack: null, aiming: false, lock: null, line: null, pole: null, reach: null, using: null,
-        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3,
+        carrying: null, crouch: false, sprint: false, seizedBy: null, hp: 5, hpMax: 5, thread: 9, food: 3, foodMax: 8, foodSleep: 4, pins: 3, pinsMax: 3, stitches: new Set(['running', 'tacking', 'bell', 'catch']), has(k) { return this.stitches.has(k); },
       };
       const g = {
         player,
@@ -602,6 +608,15 @@ async function hints() {
         w.run(12);
         if (w.seen.length > 1) bad.push(`${device} ${id}: taught twice`);
       }
+    // Somebody with no stitches at all is told about none of them.
+    for (const id of ['dash', 'slide', 'pin', 'recall', 'glide']) {
+      const w = world();
+      only(w, id);
+      w.p.stitches.clear();
+      moments[id][0](w);
+      w.run(5);
+      if (w.seen.length) bad.push(`${id}: taught before the stitch is known`);
+    }
     const out = { n: all.length, bad, say };
 
     // Undone, a lesson goes by itself; many moments at once still speak one at a time.
@@ -1358,6 +1373,19 @@ async function touch() {
     ok(`${size}: a very quick tap still jumps`, (await js(() => window.jumps)) === 2, await js(() => window.jumps));
     await step(60);
 
+    // the two stitches with a thumb of their own
+    await js(() => { window.rung = 0; window.__loom.bus.on('toll', () => window.rung++); });
+    for (const [name, ...at] of [['toll', ...(await mid('.ul-thumb-toll'))], ['wick', ...(await mid('.ul-thumb-wick'))]]) {
+      const lit = await js(() => !!window.__loom.player.flame);
+      await down(9, ...at);
+      await step(4);
+      await up(9);
+      await step(40);
+      if (name === 'toll') ok(`${size}: Bell rings your own bell`, (await js(() => window.rung)) >= 1, await js(() => window.rung));
+      else ok(`${size}: Lamp lights the Crook, or puts it out`, (await js(() => !!window.__loom.player.flame)) !== lit);
+      await step(60);
+    }
+
     // aim a pin: hold, drag, let go
     const [px, py] = await mid('.ul-thumb-aim');
     await down(5, px, py);
@@ -1430,7 +1458,7 @@ async function sizes() {
     ['1280x720', false],
     ['844x390', true],
     ['390x844', true],
-    ['360x640', true],
+    ['320x568', true],
     ['360x640', true, 1.4],
     ['2560x1440', false],
   ]) {
