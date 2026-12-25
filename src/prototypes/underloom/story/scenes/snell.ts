@@ -37,11 +37,12 @@ export const snell: SceneBook = {
         was: TalkLine[] = f['snell.answer.finish'] ? [S("You told me once that you'd have finished it. I've thought of that a good deal.")] : f['snell.answer.leave'] ? [S("You told me once that you'd have left it alone. I've thought of that a good deal.")] : f['snell.answer.unsure'] ? [S("You told me once you didn't know. I've been glad of that. It was company.")] : [];
       await s.frame([e, b.game.player], 'whole', { over: 1.2 });
       await s.say(e, [S('There you are. I made a pot, and then I thought, no. After.', 'nod')]);
-      act('uncoat', 5);
+      // Hat, coat, one glove, the other glove. He isn't hurried by being talked to: 7 s and then 8, whatever is being said.
+      let bare = 0;
+      act('uncoat', 1);
+      s.every((dt) => (bare += dt) > 7.6 && bare - dt <= 7.6 && act('unglove', 1));
       await s.frame(e, 'whole', { over: 0.8 });
-      await s.wait(1.6);
-      act('unglove', 3);
-      await s.wait(1.4);
+      await s.wait(4.6);
       let no = false;
       await s.frame(e, 'face');
       await s.say(e, [
@@ -55,6 +56,8 @@ export const snell: SceneBook = {
         ),
       ]);
       if (no) f['snell.minded'] = 1;
+      await s.frame(e, 'whole', { over: 0.8 });
+      await s.until(() => bare > 16.4, 14);
       act('open', 1.6);
       s.sound('moment.snip', e.pos, { gain: 0.6, pitch: 0.7 });
       await s.wait(0.9);
