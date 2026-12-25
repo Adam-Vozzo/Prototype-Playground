@@ -96,7 +96,7 @@ const mixed = {
   },
   /** Dry amber with dust standing in it. Browner in the shade and yellower in the light than Selvage. */
   creel: {
-    fog: 0x9b8462,
+    fog: 0xa2855a,
     fogNear: 8,
     fogFar: 110,
     skyTop: 0x564531,
@@ -106,8 +106,8 @@ const mixed = {
     sun: 0xffe0ac,
     sunDir: [-0.7, 0.55, 0.3],
     sunPower: 1,
-    ambient: 0x8d7d66,
-    ground: 0x66573f,
+    ambient: 0xa28e6e,
+    ground: 0x7a6848,
     shadow: 0x1e1610,
     accent: 0x8c2f2c,
   },

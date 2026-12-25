@@ -92,7 +92,7 @@ function stainedcopper() {
     big = e.noise(4),
     fine = e.noise(40),
     wet = e.noise(9, 3);
-  plates(e, [48, 48], [48, 48], 0.6);
+  plates(e, 48, 48, 2);
   e.each((i) => {
     e.tone[i] += big[i] * 0.2 + fine[i] * 0.08;
     const k = wet[i] + big[i] * 0.4;
