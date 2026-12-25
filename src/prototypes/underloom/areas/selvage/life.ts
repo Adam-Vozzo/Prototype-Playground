@@ -5,7 +5,7 @@ import { thing } from '../../game/registry';
 import type { Loom } from '../../game/game';
 import type { SpawnOptions } from '../../fauna/creature';
 import { spawn } from '../../fauna/fauna';
-import { air, calm as still, type Mist } from '../../look/air';
+import { air, calm as still, dimAir, type Mist } from '../../look/air';
 import { person } from '../../people/people';
 import { board, pickup, prop } from '../../sim/props';
 import type { Coat, Mason, P } from '../mason';
@@ -117,9 +117,6 @@ export async function life(k: Kit, gate: Part, breath: Mist) {
 
 /** The Beat from indoors, as it were: the air beyond the rail goes dark, and whatever is falling falls past. */
 function haze(k: Kit) {
-  const tones = [
-    air.uFog, air.uSkyLow, air.uFogHigh, air.uLowTone, air.uSunGlow
-  ].map((u) => ({ now: u.value, calm: u.value.clone() }));
   const g = new T.InstancedBufferGeometry(),
     n = 110,
     at = new Float32Array(n * 4);
@@ -171,7 +168,7 @@ function haze(k: Kit) {
     if (dark < 0.001 && !want) return;
     dark += (want - dark) * (1 - Math.exp(-dt * 0.9));
     if (dark < 0.001) dark = 0;
-    for (const t of tones) t.now.copy(t.calm).multiplyScalar(1 - 0.62 * dark);
+    dimAir(0.62 * dark);
     uniforms.level.value = Math.max(0, dark - 0.45) * (0.8 + force * 2);
     mesh.visible = uniforms.level.value > 0.01;
   };

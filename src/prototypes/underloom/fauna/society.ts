@@ -5,6 +5,8 @@
 import * as T from 'three';
 import type { Entity, Events, Game, Species, V3 } from '../game/types';
 import type { Loom } from '../game/game';
+import type { Chunk, Solids } from '../game/solids';
+import { root } from '../game/bus';
 import { random } from '../look/paint';
 import { chemistry, nearestFire, veiled } from '../sim/elements';
 import type { Creature } from './creature';
@@ -56,6 +58,10 @@ export class Society {
   private last = -1;
   private soon = 0;
   private overlay = new Overlay();
+  /** Those in rooms nobody can see into. */
+  resting = new Set<Creature>();
+  /** Rooms of the world: each has ground of its own. By the room's box, which is also its animals' home. */
+  grounds = new Map<T.Box3, { chunk: Chunk; solids: Solids }>();
 
   constructor(game: Game) {
     this.game = game;
@@ -74,7 +80,8 @@ export class Society {
     }
   }
   join(c: Creature) {
-    if (!this.creatures.length) {
+    // In the world this is one long story; elsewhere it starts afresh with the first of them.
+    if (!this.creatures.length && !this.grounds.size) {
       this.tally = fresh();
       this.diary = [];
       this.fame.clear();
@@ -85,7 +92,16 @@ export class Society {
     }
     this.creatures.push(c);
   }
+  bench(c: Creature) {
+    this.creatures = this.creatures.filter((o) => o !== c);
+    this.resting.add(c);
+    c.offstage();
+  }
+  unbench(c: Creature) {
+    if (this.resting.delete(c) && !c.gone) this.creatures.push(c);
+  }
   leave(c: Creature) {
+    this.resting.delete(c);
     this.creatures = this.creatures.filter((o) => o !== c);
     for (const m of this.grip.values()) m.delete(c.id);
     if (!this.creatures.length) this.overlay.clear();
@@ -102,6 +118,12 @@ export class Society {
 
   /** Made on first use, when the area is finished. One for each home range, and one of all the ground there is. */
   navFor(home: T.Box3 | null): Nav | null {
+    const own = home && this.groundOf(home);
+    if (own) {
+      let nav = this.navs.get(home);
+      if (!nav) this.navs.set(home, (nav = new Nav(own.solids, reach(home), own.chunk)));
+      return nav;
+    }
     const { solids, area } = this.game,
       { geometry } = solids;
     if (!geometry) return null;
@@ -115,12 +137,34 @@ export class Society {
     }
     return nav;
   }
+  private groundOf(home: T.Box3) {
+    if (!this.grounds.size) return null;
+    const exact = this.grounds.get(home);
+    if (exact) return exact;
+    home.getCenter(mid);
+    for (const [box, g] of this.grounds) if (box.containsPoint(mid)) return g;
+    return null;
+  }
+  /** Draw a room's map a little at a time, before anybody needs it. */
+  *survey(home: T.Box3): Generator<void, void> {
+    const own = this.grounds.get(home);
+    if (!own || this.navs.has(home)) return;
+    const nav = new Nav(own.solids, reach(home), own.chunk, false);
+    yield* nav.build();
+    this.navs.set(home, nav);
+  }
+  /** The room is gone, and its ground with it. */
+  forget(home: T.Box3) {
+    const own = this.grounds.get(home);
+    this.grounds.delete(home);
+    for (const [box, nav] of this.navs) if (own && nav.chunk === own.chunk) this.navs.delete(box);
+  }
   /** Called by every creature; does its work once per step. */
   tick(dt: number) {
     const { game } = this;
     if (game.time === this.last) return;
     this.last = game.time;
-    for (const n of this.navs.values()) n.tick();
+    for (const n of this.navs.values()) if (!this.grounds.size || game.solids.chunks.includes(n.chunk!)) n.tick();
     if ((this.soon -= dt) <= 0) {
       this.soon = 0.35;
       this.bodies = game.things.all.filter((e) => !e.gone && (e.tags.has('creature') || e.tags.has('player') || e.tags.has('npc')));
@@ -200,6 +244,9 @@ export class Society {
     }
   }
 }
+const mid = new T.Vector3();
+/** A little past the edge, so that thresholds are on the map as well. */
+const reach = (home: T.Box3) => home.clone().expandByScalar(1);
 function push(a: Creature, b: Creature, want: number) {
   const dx = b.pos.x - a.pos.x,
     dz = b.pos.z - a.pos.z,
@@ -214,6 +261,7 @@ function push(a: Creature, b: Creature, want: number) {
 
 const societies = new WeakMap<Game, Society>();
 export function societyOf(game: Game): Society {
+  game = root(game);
   let s = societies.get(game);
   if (!s) societies.set(game, (s = new Society(game)));
   return s;

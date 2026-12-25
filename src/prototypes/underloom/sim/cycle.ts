@@ -5,6 +5,7 @@
 import * as T from 'three';
 import type { Cycle, Entity, Game, V3 } from '../game/types';
 import type { Loom } from '../game/game';
+import { root } from '../game/bus';
 import { chemistry } from './elements';
 import type { Hanging } from './goods/hanging';
 import { pickup, prop } from './props';
@@ -42,6 +43,8 @@ class Turning implements Cycle {
   constructor(game: Game) {
     this.game = game as Loom;
     game.bus.on('area', () => this.enter('calm', false));
+    // From room to room it goes on where it was, but the next one may have a roof.
+    game.bus.on('room', () => this.phase !== 'calm' && this.reed.over(game.area));
     game.signal.addEventListener('abort', () => this.reed.dispose(), { once: true });
   }
   call() {
@@ -70,7 +73,7 @@ class Turning implements Cycle {
   }
   covered(at: V3): boolean {
     const g = this.game;
-    if (g.area?.sheltered) return true;
+    if ((g.world?.areaAt(at) ?? g.area)?.sheltered) return true;
     if (g.solids.zone('shelter', at) || g.solids.zone('shelter', q.copy(at).setY(at.y + 0.5))) return true;
     let roof = 0;
     for (const [x, z] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) {
@@ -86,7 +89,7 @@ class Turning implements Cycle {
     this.left -= dt;
     this.t += dt;
     this.since += dt;
-    if (this.left <= 0) this.enter(NEXT[this.phase]);
+    if (this.left <= 0 && !(this.phase === 'calm' && g.director?.on)) this.enter(NEXT[this.phase]);
     let want = 0,
       hang = 96,
       till = 99;
@@ -183,7 +186,7 @@ class Turning implements Cycle {
     if (!this.still) g.shake((safe ? 0.45 : 1.15) * inside);
     this.jog(inside);
     this.sift(Math.round(10 * inside));
-    if (g.area.sheltered) return;
+    if (g.area.sheltered && !g.world) return;
     for (const e of g.things.all) {
       if (e.gone || this.covered(e.pos)) continue;
       const living = e.tags.has('creature') || e.tags.has('player');
@@ -256,7 +259,7 @@ export function makeCycle(game: Game): Cycle {
 }
 /** Straight on to a calm morning, as if the Beat had been slept through. */
 export function dawn(game: Game, combed = true) {
-  const c = turnings.get(game)!;
+  const c = turnings.get(root(game))!;
   c.enter('calm');
   if (combed) c.comb();
 }

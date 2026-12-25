@@ -1,0 +1,576 @@
+/**
+ * The world as the hero walks through it. Rooms are wanted, made, raised, woken, put to sleep and taken down here; what one room is
+ * made of is room.ts's business, what joins two of them is doors.ts's, and who does the heavy work is works.ts's.
+ *
+ *  - Wanted: the hero's room, all one door away, and those behind an opening one can see through. The nearest to the hero's way first.
+ *  - The main thread's part is cut in slices of a few milliseconds between frames. Doors wait for whole rooms, so nothing ever pops in.
+ *  - Awake: the hero's room and what an open door shows. Everything else is neither drawn nor simulated.
+ */
+import * as T from 'three';
+import type { Loom } from '../game/game';
+import type { Area, Entity, Palette, Species, V3 } from '../game/types';
+import { thing } from '../game/registry';
+import { mists, tintAir } from '../look/air';
+import { shelter, type Den } from '../sim/goods/places';
+import { rest } from '../sim/rest';
+import { societyOf } from '../fauna/society';
+import { made } from '../fauna/fauna';
+import { Atlas } from './atlas';
+import { Door } from './doors';
+import { met } from './need';
+import { regions } from './plan';
+import { isLegacy, legacyPlace, Site, type Work } from './room';
+import { atlas as everywhere } from './shapes';
+import type { DoorPlan } from './types';
+import { Works } from './works';
+
+/** Seconds a room stays up after the last time anybody needed it. */
+const LINGER = 25;
+/** Rooms standing at once, wanted or not, before those that aren't are taken down early. */
+const MANY = 11;
+/** How far into the next room one must be to have left this one. */
+const SILL = 0.5;
+const v = new T.Vector3(),
+  q = new T.Vector3();
+
+interface Job {
+  work: Work;
+  wait: boolean;
+}
+
+export class World {
+  readonly game: Loom;
+  readonly atlas: Atlas;
+  readonly works = new Works();
+  sites = new Map<string, Site>();
+  doors = new Map<string, Door>();
+  here: Site | null = null;
+  /** Which room a thing belongs to. Things nobody put here belong where they lie. */
+  owner = new WeakMap<Entity, Site>();
+  /** Movers and lamps of doors and lifts, which belong to no room. */
+  fixed = new WeakSet<object>();
+  /** The palette of the moment, in between two while the hero has just stepped over. */
+  mood: Palette;
+  /** Milliseconds a frame may spend on rooms. */
+  slice = 5;
+  /** Behind a loading screen: as much at a time as still lets the bar move. */
+  hurry = false;
+  /** The longest single steps so far, for the reports. */
+  slow: { room: string; step: string; ms: number }[] = [];
+  /** Numbers for tests and the workbench. */
+  stats = { raised: 0, dropped: 0, worst: 0 };
+  private jobs = new Map<Site, Job>();
+  private wanted: string[] = [];
+  /** Where a loading screen or a lift is going. */
+  private bound: string | null = null;
+  private riding: string | null = null;
+  private look_ = 0;
+  private minded = 0;
+  private pumped = 0;
+  private from: Palette;
+  private to: Palette;
+  private turned = 1;
+  private timer: ReturnType<typeof setInterval>;
+  private tiny = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
+  private stage = new T.Scene();
+  private frustum = new T.Frustum();
+  private gone = false;
+
+  /** `proof`: with the engine's own test rooms (world/plan/proof.ts). */
+  constructor(game: Loom, proof = false) {
+    this.game = game;
+    this.atlas = proof ? everywhere : new Atlas(regions);
+    for (const [id, place] of Object.entries(legacyPlace)) {
+      const plan = this.atlas.rooms.get(id)?.plan;
+      if (plan && !plan.at) Object.assign(plan, place);
+    }
+    this.mood = this.from = this.to = game.area?.palette ?? this.atlasPalette();
+    mists.length = 0;
+    // Frames stop when a tab is hidden or a test holds them; rooms on their way should still arrive.
+    this.timer = setInterval(() => {
+      if (performance.now() - this.pumped > 60) this.work(12);
+    }, 40);
+    this.stage.matrixWorldAutoUpdate = false;
+  }
+  private atlasPalette(): Palette {
+    return { fog: 0x8fac88, fogNear: 8, fogFar: 80, skyTop: 0x4f7464, skyLow: 0xa9c29b, cloud: 0xd8dcc0, far: 0x8fac88, sun: 0xffe2b0, sunDir: [0.4, 0.8, 0.3], sunPower: 1, ambient: 0x8f9a86, ground: 0x6a5c48, shadow: 0x2c3a38, accent: 0xd8b060 };
+  }
+
+  /* ---------- who is where ---------- */
+
+  /** Has this room been given its place in the world? */
+  stands(id: string) {
+    const plan = this.atlas.rooms.get(id)?.plan;
+    return !!plan?.at && !!plan.size;
+  }
+  /** The finished room a point is in. */
+  home(p: V3): Site | null {
+    if (this.here?.contains(p)) return this.here;
+    for (const s of this.sites.values()) if (s.ready && s.contains(p)) return s;
+    return null;
+  }
+  /** The rules at a point: is it sheltered, where is its floor. */
+  areaAt(p: V3): Area {
+    return this.home(p)?.area ?? this.game.area;
+  }
+  /** Which room takes this along when it goes to sleep. Null: nobody, it is the hero's or a pin. */
+  belongs(e: Entity): Site | null {
+    if (e === this.game.player || e.carriedBy || e.tags.has('pin')) return null;
+    const own = this.owner.get(e) ?? null,
+      roams = !!e.carry || e.tags.has('creature') || e.tags.has('pickup');
+    if (own && !roams) return own;
+    return this.home(e.pos) ?? own;
+  }
+
+  /* ---------- making them ---------- */
+
+  /** Called once a frame. Does a few milliseconds of whatever is most wanted. */
+  work(budget = this.slice) {
+    const t0 = performance.now(),
+      { fresh } = this.works;
+    if (this.gone) return;
+    this.pumped = t0;
+    if (t0 - this.minded > 2000) {
+      this.minded = t0;
+      this.works.mind();
+    }
+    for (const s of this.jobs.keys()) s.inhale();
+    while (fresh.length && performance.now() - t0 < budget) this.game.renderer.initTexture(fresh.shift()!);
+    this.start();
+    while (performance.now() - t0 < budget) {
+      const next = this.pick();
+      if (!next) break;
+      const [site, job] = next,
+        t = performance.now();
+      let r: IteratorResult<Promise<unknown> | void, void>;
+      try {
+        r = job.work.next();
+      } catch (e) {
+        // `raise` looks after its own trouble, so this is ours. The room must still open, or its doors would never.
+        site.fail('raising', e);
+        site.ready = true;
+        r = { done: true, value: undefined };
+      }
+      this.time(site.id, site.step, performance.now() - t);
+      if (r.done) {
+        this.jobs.delete(site);
+        if (!site.gone) this.stats.raised++;
+        this.look_ = 0;
+      } else if (r.value) {
+        job.wait = true;
+        void r.value.then(
+          () => (job.wait = false),
+          () => (job.wait = false),
+        );
+      }
+    }
+  }
+  /** Keeps the longest steps, and says so when one held up the game. */
+  time(room: string, step: string, ms: number) {
+    this.stats.worst = this.hurry ? this.stats.worst : Math.max(this.stats.worst, ms);
+    if (ms < 9) return;
+    this.slow.push({ room, step, ms: Math.round(ms) });
+    this.slow.sort((a, b) => b.ms - a.ms).splice(24);
+  }
+  /** Is everything the hero may want next standing? */
+  get idle() {
+    return !this.jobs.size && this.wanted.every((id) => this.sites.has(id) || this.later.has(id));
+  }
+  private pick(): [Site, Job] | null {
+    for (const id of this.wanted) {
+      const s = this.sites.get(id),
+        job = s && this.jobs.get(s);
+      if (job && !job.wait) return [s, job];
+    }
+    // Something half made that nobody wants any more is finished all the same, but last.
+    for (const [s, job] of this.jobs) if (!job.wait) return [s, job];
+    return null;
+  }
+  /** Begin on wanted rooms whose shape has come in. */
+  private start() {
+    if (this.jobs.size > 2) return;
+    for (const id of this.wanted) {
+      if (this.sites.has(id) || this.later.has(id)) continue;
+      const old = isLegacy(id),
+        shaped = old ? null : this.works.get(id);
+      if (!old && !shaped) continue;
+      const placed = this.atlas.rooms.get(id)!,
+        site = new Site(this, placed);
+      this.sites.set(id, site);
+      if (this.here && placed.region.id !== this.here.area.region) this.game.sound.near?.(placed.region.id);
+      this.jobs.set(site, { work: site.raise(shaped), wait: false });
+      return;
+    }
+  }
+  /** Shape them, but don't raise them yet: the far ends of lifts. */
+  private later = new Set<string>();
+
+  /** What the hero may want next, most urgent first. */
+  private wish() {
+    const { here, game, atlas } = this,
+      score = new Map<string, number>(),
+      want = (id: string, n: number) => {
+        if (this.stands(id) && n < (score.get(id) ?? Infinity)) score.set(id, n);
+      };
+    this.later.clear();
+    if (this.bound) {
+      want(this.bound, -9);
+      for (const d of atlas.rooms.get(this.bound)!.doors) if (airy(d)) want(atlas.across(d, this.bound), 0);
+    }
+    if (this.riding) want(this.riding, -8);
+    if (here && !this.bound) {
+      const { pos, vel } = game.player,
+        pace = Math.hypot(vel.x, vel.z);
+      want(here.id, -7);
+      for (const d of here.placed.doors) {
+        const other = atlas.across(d, here.id);
+        if (!this.stands(other)) continue;
+        q.set(...atlas.sill(d, here.id)!.at);
+        const far = v.copy(q).sub(pos).length(),
+          // Running at a door makes it nearer, running away from it further.
+          sure = far * (pace > 1 ? 1 - (0.45 * (v.x * vel.x + v.z * vel.z)) / (Math.max(0.5, far) * pace) : 1);
+        if (this.shut(d, here.id)) continue;
+        if (d.kind === 'lift' && far > 9 && other !== this.riding) {
+          if (!score.has(other)) this.later.add(other);
+          want(other, 400 + far);
+          continue;
+        }
+        this.later.delete(other);
+        want(other, sure);
+        for (const e of atlas.rooms.get(other)!.doors) {
+          const next = atlas.across(e, other);
+          if (next === here.id || e.kind === 'lift' || this.shut(e, other)) continue;
+          // Seen through an opening, or an opening that would still be shut when its room is.
+          if (airy(d)) want(next, 60 + sure);
+          else if (airy(e)) want(next, 200 + sure);
+        }
+      }
+    }
+    this.wanted = [...score].sort((a, b) => a[1] - b[1]).map(([id]) => id);
+    this.works.want(this.wanted.filter((id) => !isLegacy(id) && !this.sites.has(id)));
+    const now = performance.now();
+    for (const s of this.sites.values()) {
+      if (score.has(s.id) || s === here) s.idle = now;
+      else if (!s.awake && (now - s.idle > LINGER * 1000 || (this.sites.size > MANY && now - s.idle > 4000))) {
+        this.drop(s);
+        // One a time: taking a room apart costs a little as well.
+        break;
+      }
+    }
+  }
+  /** No way through, whatever the hero does next. */
+  private shut(d: DoorPlan, from: string) {
+    if (airy(d) || this.game.save.doors[d.id]) return false;
+    if (d.kind === 'latch') return d.from !== from;
+    if (d.kind === 'seal') return !met(d.needs, (t) => this.game.player.has(t));
+    return !!this.doors.get(d.id)?.barred(from);
+  }
+  /** Its doors, before it is ready. A room's half of a door is the room's; the door itself is shared. */
+  *hang(site: Site): Work {
+    for (const d of site.placed.doors) {
+      if (!d.at || !d.face) continue;
+      let door = this.doors.get(d.id);
+      if (!door) this.doors.set(d.id, (door = new Door(this, d)));
+      door.fit(site);
+      yield;
+    }
+  }
+  private drop(site: Site) {
+    const t = performance.now();
+    this.sites.delete(site.id);
+    this.jobs.delete(site);
+    site.dispose();
+    for (const [id, d] of this.doors)
+      if (!d.ends.some((e) => this.sites.has(e.room))) {
+        d.dispose();
+        this.doors.delete(id);
+      }
+    this.stats.dropped++;
+    this.time(site.id, 'taking down', performance.now() - t);
+  }
+  /** Draw one thing where nobody sees it, so that its program and buffers are on the card before they are needed. */
+  peek(o: T.Object3D) {
+    const { renderer, camera } = this.game,
+      home = o.parent,
+      place = home?.children.indexOf(o) ?? -1,
+      culled: T.Object3D[] = [];
+    o.traverse((c) => {
+      if (c.frustumCulled) culled.push(c);
+      c.frustumCulled = false;
+    });
+    const was = renderer.getRenderTarget();
+    // Not `add`: that would take it out of its room for good.
+    this.stage.children = [o];
+    renderer.setRenderTarget(this.tiny);
+    renderer.render(this.stage, camera);
+    renderer.setRenderTarget(was);
+    this.stage.children = [];
+    for (const c of culled) c.frustumCulled = true;
+    if (home && home.children[place] !== o) home.add(o);
+  }
+
+  /* ---------- going about ---------- */
+
+  /**
+   * Put the hero down in a room, wherever it is: `spot` is a door's id, a bed's, 'bed', 'start', or a spawn of the room's own.
+   * Resolves when they can move. Behind a fade or a loading screen, please.
+   */
+  async arrive(id: string, spot = 'start') {
+    const { game } = this,
+      placed = this.atlas.rooms.get(id);
+    if (!placed) throw new Error(`There is no room '${id}'. Rooms are called region.room, as in world/plan`);
+    if (!this.stands(id)) throw new Error(`Room '${id}' has no place in the world yet (world/plan/places.ts)`);
+    this.hurry = true;
+    this.bound = id;
+    this.wish();
+    const until = async (done: () => boolean, share: [number, number], most: number) => {
+      const t0 = performance.now();
+      for (let n = 0; !done() && performance.now() - t0 < most && !this.gone && !game.signal.aborted; n++) {
+        this.work(24);
+        game.onProgress?.(placed.region.title, share[0] + (share[1] - share[0]) * (1 - Math.exp(-(performance.now() - t0) / 1800)));
+        await new Promise((r) => setTimeout(r));
+      }
+    };
+    const ready = (room: string) => !this.stands(room) || !!this.sites.get(room)?.ready;
+    await until(() => ready(id), [0, 0.8], 90_000);
+    // What can be seen from the first step on. It needn't be there, but it would be a pity.
+    await until(() => placed.doors.every((d) => !airy(d) || ready(this.atlas.across(d, id))), [0.8, 1], 6000);
+    this.hurry = false;
+    this.bound = null;
+    if (this.gone || game.signal.aborted) return;
+    const site = this.sites.get(id)!,
+      spawn = site.area.spawns[spot] ?? site.area.spawns.start;
+    if (!site.area.spawns[spot] && spot !== 'bed') console.warn(`underloom: ${id} has no place called '${spot}'. It has: ${Object.keys(site.area.spawns).join(', ')}`);
+    this.enter(site, null);
+    for (let i = 0; i < 2; i++) {
+      this.rouse();
+      for (const d of this.doors.values()) {
+        d.update(0);
+        if (d.airy && d.ends.every((e) => this.sites.get(e.room)?.ready)) d.shutters[0].snap(1);
+      }
+    }
+    game.solids.tick(1 / 60);
+    game.player.place(spawn.pos, spawn.yaw);
+    game.rigging.reset(game);
+    this.wish();
+    this.works.prepare();
+  }
+  private enter(site: Site, from: Site | null) {
+    const { game } = this,
+      { save } = game,
+      { id, placed } = site,
+      was = this.here?.area.region;
+    this.here?.leave();
+    this.here = site;
+    site.idle = performance.now();
+    game.area = site.area;
+    game.light.roofed = !placed.plan.open;
+    const first = !save.seen[id],
+      region = was !== placed.region.id;
+    save.seen[id] = (save.seen[id] ?? 0) + 1;
+    save.room = id;
+    this.turn(site, !from);
+    if (game.sound.place) game.sound.place({ region: placed.region.id, room: id, size: placed.plan.size!, open: placed.plan.open });
+    else if (region) game.sound.area(site.area.ambience);
+    if (from && !game.director?.on) {
+      if (region) game.ui.title(placed.region.title, placed.region.subtitle);
+      else game.ui.place?.(placed.plan.name);
+    }
+    game.bus.emit('room', { id, from: from?.id ?? null, first, region });
+    site.enter(from?.id ?? null);
+    this.look_ = 0;
+  }
+  /** `low` in a palette is measured from the room's own floor, but the air wants to know where that is. */
+  private tuned(site: Site): Palette {
+    const { palette } = site,
+      base = isLegacy(site.id) ? 0 : site.box.min.y;
+    return { ...palette, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
+  }
+  private turn(site: Site, now: boolean) {
+    this.from = this.mood;
+    this.to = this.tuned(site);
+    this.turned = now ? 1 : 0;
+    if (now) this.paint((this.mood = this.to));
+  }
+  private paint(p: Palette) {
+    tintAir(p);
+    this.game.sky.set(p, false);
+    this.game.light.tone(p);
+  }
+  /** The car has been set down at its other end, with everybody in it. */
+  carry(m: T.Matrix4, riders: Entity[], to: string) {
+    const { game } = this,
+      turn = Math.atan2(m.elements[8], m.elements[10]),
+      site = this.sites.get(to)!;
+    game.rigging.shift(m, turn);
+    game.player.shift(m, turn);
+    for (const e of riders) {
+      e.pos.applyMatrix4(m);
+      e.vel.transformDirection(m).multiplyScalar(e.vel.length());
+      e.yaw += turn;
+      e.node.position.copy(e.pos);
+      if (!e.carriedBy && !e.tags.has('pin')) this.owner.set(e, site);
+    }
+    this.enter(site, this.here);
+    this.rouse();
+  }
+  /** A lift is on its way there, or has arrived. */
+  ride(to: string | null) {
+    this.riding = to;
+    this.look_ = 0;
+  }
+
+  /** One step of the simulation, before anything in the rooms moves. */
+  step(dt: number) {
+    const { here, game } = this;
+    if (!here) return;
+    const { pos } = game.player;
+    if (!here.contains(pos, SILL)) {
+      for (const s of this.sites.values())
+        if (s !== here && s.awake && s.contains(pos)) {
+          this.enter(s, here);
+          break;
+        }
+    }
+    if ((this.look_ -= dt) <= 0) {
+      this.look_ = 0.25;
+      this.wish();
+    }
+    this.rouse();
+    for (const d of this.doors.values()) d.update(dt);
+    for (const s of this.sites.values()) if (s.awake) s.update(dt);
+    if (this.turned < 1) {
+      this.turned = Math.min(1, this.turned + dt / 1.1);
+      const k = this.turned * this.turned * (3 - 2 * this.turned);
+      this.mood = this.turned < 1 ? blend(this.from, this.to, k) : this.to;
+      this.paint(this.mood);
+    }
+  }
+  /** Whoever can be seen or walked to from here is awake; nobody else is. */
+  private rouse() {
+    if (!this.here) return;
+    const seen = new Set([this.here]);
+    let ring = [this.here];
+    for (let depth = 0; depth < 3 && ring.length; depth++) {
+      const next: Site[] = [];
+      for (const s of ring)
+        for (const d of s.placed.doors) {
+          const door = this.doors.get(d.id),
+            other = door?.ajar ? this.sites.get(door.other(s.id)) : null;
+          if (!other?.ready || seen.has(other)) continue;
+          seen.add(other);
+          next.push(other);
+        }
+      ring = next;
+    }
+    // First those that wake: a thing on the sill then has somewhere to be.
+    for (const s of seen) if (!s.awake) s.wake();
+    for (const s of this.sites.values()) if (s.awake && !seen.has(s)) s.sleep();
+  }
+  /** Only rooms that a doorway in the picture leads to are drawn. */
+  frame(camera: T.PerspectiveCamera) {
+    const { here } = this;
+    if (!here) return;
+    this.frustum.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const seen = new Set([here]),
+      eye = this.home(camera.position);
+    if (eye?.awake) seen.add(eye);
+    for (const s of seen)
+      for (const d of s.placed.doors) {
+        const door = this.doors.get(d.id);
+        if (!door?.ajar) continue;
+        const other = this.sites.get(door.other(s.id));
+        if (!other?.awake || seen.has(other)) continue;
+        const f = door.shutters[0];
+        box.min.set(-f.wide / 2 - 0.4, -0.4, -1.2);
+        box.max.set(f.wide / 2 + 0.4, f.high + 0.4, 1.2);
+        if (this.frustum.intersectsBox(box.applyMatrix4(f.frame))) seen.add(other);
+      }
+    for (const s of this.sites.values()) if (s.awake) s.group.visible = seen.has(s);
+  }
+  lit(dt: number) {
+    for (const s of this.sites.values()) if (s.awake) s.lit(dt);
+  }
+
+  /* ---------- what rooms ask for ---------- */
+
+  /** How many of each live here now: the plan's numbers, or what has become of them. */
+  heads(id: string): Record<string, number> {
+    return { ...this.atlas.rooms.get(id)?.plan.life, ...this.game.save.heads[id] };
+  }
+  /** Write down who is left. */
+  count(site: Site) {
+    const now = this.heads(site.id),
+      live = site.creatures().filter((c) => !c.dead);
+    if (!Object.keys(now).length && !live.length) return;
+    // Kinds nobody has made yet were never put in, so their number says nothing.
+    for (const s of Object.keys(now)) if (made(s as Species)) now[s] = 0;
+    for (const c of live) if (c.species) now[c.species] = (now[c.species] ?? 0) + 1;
+    this.game.save.heads[site.id] = now;
+  }
+  bed(site: Site, at: V3, opts: { yaw?: number; out?: V3 | [number, number, number]; look?: boolean } = {}): Entity {
+    const id = site.placed.plan.bed ?? 'bed',
+      yaw = opts.yaw ?? 0,
+      out = opts.out ? (Array.isArray(opts.out) ? site.p(...opts.out) : opts.out.clone()) : null;
+    let e: Entity, step: V3;
+    if (opts.look === false) {
+      step = out ?? at.clone().add(v.set(Math.sin(yaw) * 1.4, 0.05, Math.cos(yaw) * 1.4));
+      e = site.window.things.add({
+        ...thing('bed', new T.Object3D(), ['interact'], at),
+        radius: 0.6,
+        height: 1,
+        interact: { label: 'Sleep', radius: 1.8, use: (g) => void rest(g, at, { id, yaw, out: step }) },
+        update() {},
+      });
+    } else {
+      const den: Den = shelter(site.window, at, yaw, id);
+      if (out) den.step.copy(out);
+      step = den.step;
+      e = den;
+    }
+    e.planned = id;
+    this.owner.set(e, site);
+    site.area.spawns[id] = site.area.spawns.bed = { pos: step, yaw };
+    return e;
+  }
+  /** Everybody's numbers into the save, before it is written. */
+  settle() {
+    for (const s of this.sites.values()) if (s.ready) this.count(s);
+  }
+
+  dispose() {
+    this.gone = true;
+    clearInterval(this.timer);
+    this.works.dispose();
+    this.here?.leave();
+    this.here = null;
+    for (const s of [...this.sites.values()]) this.drop(s);
+    societyOf(this.game).grounds.clear();
+    this.tiny.dispose();
+    this.game.light.roofed = false;
+  }
+}
+const m4 = new T.Matrix4(),
+  box = new T.Box3();
+const airy = (d: DoorPlan) => d.kind === 'arch' || d.kind === 'drop';
+
+const ca = new T.Color(),
+  cb = new T.Color();
+/** In between two palettes. Whatever has no in-between is the second one's. */
+function blend(a: Palette, b: Palette, k: number): Palette {
+  const n = (x: number, y: number) => x + (y - x) * k,
+    mix = (x: number, y: number) => ca.setHex(x).lerp(cb.setHex(y), k).getHex();
+  const out: Palette = { ...b };
+  for (const key of ['fog', 'skyTop', 'skyLow', 'cloud', 'far', 'sun', 'ambient', 'ground', 'shadow', 'accent'] as const) out[key] = mix(a[key], b[key]);
+  for (const key of ['fogNear', 'fogFar', 'sunPower'] as const) out[key] = n(a[key], b[key]);
+  out.grade = n(a.grade ?? 1, b.grade ?? 1);
+  out.sunDir = a.sunDir.map((x, i) => n(x, b.sunDir[i])) as Palette['sunDir'];
+  const low = (p: Palette) => p.low ?? { y: -7, color: -1, thickness: 0, soften: 26 },
+    la = low(a),
+    lb = low(b),
+    tone = (p: Palette, l: ReturnType<typeof low>) => (l.color < 0 ? ca.setHex(p.fog).lerp(cb.setHex(p.skyTop), 0.55).multiplyScalar(0.72).getHex() : l.color);
+  const from = tone(a, la),
+    to = tone(b, lb);
+  out.low = { y: n(la.y, lb.y), color: mix(from, to), thickness: n(la.thickness, lb.thickness), soften: n(la.soften, lb.soften) };
+  return out;
+}

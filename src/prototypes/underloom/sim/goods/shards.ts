@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Game, V3 } from '../../game/types';
+import { root } from '../../game/bus';
 import type { Loom } from '../../game/game';
 import { air, fogPars } from '../../look/materials';
 
@@ -145,6 +146,7 @@ const down = new T.Vector3(0, -1, 0),
 
 const all = new WeakMap<Game, Shards>();
 export function shards(game: Game): Shards {
+  game = root(game);
   let s = all.get(game);
   if (!s) {
     all.set(game, (s = new Shards(game)));

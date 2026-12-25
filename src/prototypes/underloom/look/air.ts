@@ -68,6 +68,10 @@ export function nearAir(eye: T.Vector3) {
 export function setAir(p: Palette) {
   mists.length = 0;
   air.uDust.value.set(0, 0, 0);
+  tintAir(p);
+}
+/** Its colours and depths alone: walking from one room into another. */
+export function tintAir(p: Palette) {
   air.uFog.value.setHex(p.fog);
   air.uFogHigh.value.setHex(p.skyTop);
   air.uSkyLow.value.setHex(p.skyLow);
@@ -79,7 +83,12 @@ export function setAir(p: Palette) {
   air.uLow.value.set(l.y, l.thickness, l.soften);
   if (l.color < 0) air.uLowTone.value.copy(air.uFog.value).lerp(air.uFogHigh.value, 0.55).multiplyScalar(0.72);
   else air.uLowTone.value.setHex(l.color);
+  tones.forEach((u, i) => bare[i].copy(u.value));
 }
+const tones = [air.uFog, air.uSkyLow, air.uFogHigh, air.uLowTone, air.uSunGlow],
+  bare = tones.map(() => new T.Color());
+/** Darken all of it: 0 as the palette has it .. 1 black. For weather that only one place has. */
+export const dimAir = (k: number) => tones.forEach((u, i) => u.value.copy(bare[i]).multiplyScalar(1 - k));
 
 /** `skyTone(v)`: the bare sky in a direction, before clouds. Fog fades to exactly this, so nothing far away has an edge. */
 export const skyPars = /* glsl */ `

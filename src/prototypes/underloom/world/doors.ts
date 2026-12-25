@@ -1,0 +1,558 @@
+/**
+ * Everything that joins two rooms. A door belongs to neither: it hangs in the plane their boxes share and lives as long as either of
+ * them does. It opens only onto a room that is whole, and it never closes on anybody: while something stands in the opening it goes
+ * up again, and it is not solid until it is shut and the opening is clear.
+ *
+ * The looks are plain on purpose. `Shutter`, `Door.tie`, `Door.fit` and `Car` each build their parts in one place; change those and nothing else.
+ */
+import * as T from 'three';
+import { Mason, type Coat } from '../areas/mason';
+import type { Loom } from '../game/game';
+import type { Mover } from '../game/solids';
+import { thing } from '../game/registry';
+import type { Entity, SoundLoop, V3 } from '../game/types';
+import type { Lamp } from '../look/light';
+import type { Skin } from '../look/materials';
+import { HIGH, WIDE, yawOf, type Face } from './atlas';
+import { met } from './need';
+import { stitches } from './plan/stitches';
+import type { Site } from './room';
+import type { World } from './stream';
+import type { DoorPlan } from './types';
+
+const reed: Coat = { tex: 'plank', tint: 0xb9a16c, cell: 9, solid: false },
+  cord: Coat = { tex: 'rope', tint: 0x6e5a3c, cell: 9, solid: false },
+  red: Coat = { tex: 'rope', tint: 0xb23a2e, cell: 9, solid: false },
+  plank: Coat = { tex: 'plank', tint: 0x8a7050, cell: 9, solid: 'wood' },
+  iron: Coat = { tex: 'iron', tint: 0x6a6056, cell: 9, solid: 'metal' };
+const v = new T.Vector3();
+type Part = { node: T.Group; skin: Skin };
+const scrap = (p: Part) => {
+  p.node.removeFromParent();
+  for (const o of p.node.children) (o as T.Mesh).geometry.dispose();
+  p.skin.dispose();
+};
+
+/** One side of a door: x along the sill, y up, z out of the room it belongs to. For a hatch: x east, y along the opening from its near edge, z out. */
+function frameOf(at: readonly number[], face: Face, high: number): T.Matrix4 {
+  const m = new T.Matrix4();
+  if (face === 'up') return m.makeRotationX(-Math.PI / 2).setPosition(at[0], at[1], at[2] + high / 2);
+  if (face === 'down') return m.makeRotationX(Math.PI / 2).setPosition(at[0], at[1], at[2] - high / 2);
+  return m.makeRotationY(yawOf(face)).setPosition(at[0], at[1], at[2]);
+}
+const flat = (f: Face) => f === 'up' || f === 'down';
+
+/** Slats on two cords. The bottom one goes up first and gathers the others on its way. */
+class Shutter {
+  /** 0 shut .. 1 out of sight in the lintel. */
+  open = 0;
+  want = 0;
+  /** Can't open yet though somebody wants it to: it shivers. */
+  stuck = false;
+  readonly frame: T.Matrix4;
+  readonly back: T.Matrix4;
+  readonly wide: number;
+  readonly high: number;
+  readonly mid = new T.Vector3();
+  private game: Loom;
+  private part: Part;
+  private solid: Mover;
+  private cords: T.Object3D | null;
+  private pos: T.BufferAttribute;
+  private rest: Float32Array;
+  private slats: number;
+  private drawn = -1;
+  private t = 0;
+
+  constructor(game: Loom, world: World, frame: T.Matrix4, wide: number, high: number) {
+    this.game = game;
+    this.frame = frame;
+    this.back = frame.clone().invert();
+    this.wide = wide;
+    this.high = high;
+    const m = new Mason(game.solids, game.light),
+      n = (this.slats = Math.max(4, Math.round(high / 0.24))),
+      tall = high / n;
+    this.part = m.part(() => {
+      for (let i = 0; i < n; i++) m.box(0, i * tall + 0.006, (i % 2) * 0.012, wide - 0.02, tall - 0.012, 0.05, { ...reed, tint: [0xb9a16c, 0xa98f5c, 0xc2ab78][(i * 7) % 3] });
+      for (const s of [-1, 1]) m.box(s * wide * 0.32, 0, 0.045, 0.035, high, 0.035, cord);
+    });
+    // It never thins out for the camera: a shut door has to look shut.
+    this.part.skin.uniforms.uThin.value = 0;
+    const wall = m.part(() => m.clip(0, 0, 0, wide, high, 0.16, 'metal'), true);
+    this.solid = wall.mover!;
+    world.fixed.add(this.solid);
+    for (const o of [this.part.node, wall.node]) {
+      frame.decompose(o.position, o.quaternion, o.scale);
+      game.scene.add(o);
+    }
+    wall.node.visible = false;
+    this.solid.tick(1 / 60);
+    // Two cloths, so two meshes: the slats are the one with more corners.
+    const meshes = this.part.node.children as T.Mesh[],
+      corners = (o: T.Mesh) => o.geometry.getAttribute('position').count,
+      most = meshes.reduce((a, b) => (corners(b) > corners(a) ? b : a));
+    this.cords = meshes.find((o) => o !== most) ?? null;
+    this.pos = most.geometry.getAttribute('position') as T.BufferAttribute;
+    this.rest = (this.pos.array as Float32Array).slice();
+    most.geometry.computeBoundingSphere();
+    this.mid.set(0, high * 0.55, 0).applyMatrix4(frame);
+  }
+  /** Metres from a point to the opening. */
+  distance(p: V3) {
+    v.copy(p).applyMatrix4(this.back);
+    return Math.hypot(Math.max(0, Math.abs(v.x) - this.wide / 2), Math.max(0, v.y - this.high, -v.y - 1), v.z);
+  }
+  /** Would it come down on this? */
+  private under(e: Entity) {
+    // Both ends of it: it may be lying across the sill, or hanging from above.
+    for (const h of [0, e.height]) {
+      v.copy(e.pos).setY(e.pos.y + h).applyMatrix4(this.back);
+      if (Math.abs(v.x) < this.wide / 2 + e.radius && v.y > -e.height - 0.3 && v.y < this.high + 0.2 && Math.abs(v.z) < e.radius + 0.35) return true;
+    }
+    return false;
+  }
+  private blocked() {
+    return this.game.things.all.some((e) => !e.gone && (e.radius < 1.4 || e.tags.has('creature')) && this.under(e));
+  }
+  get shut() {
+    return this.solid.solid;
+  }
+  update(dt: number, seen: boolean) {
+    const was = this.open,
+      { sound, light } = this.game;
+    this.t += dt;
+    if (!this.want && was && this.blocked()) this.open = Math.min(1, was + dt * 3);
+    else this.open = this.want ? Math.min(1, was + dt * 2.6) : Math.max(0, was - dt * 2);
+    if (!was && this.open) {
+      this.solid.solid = false;
+      if (seen) sound.play('door.shutter-up', this.mid);
+    }
+    if (was && !this.open) {
+      if (this.blocked()) this.open = 0.01;
+      else {
+        this.solid.solid = true;
+        if (seen) sound.play('door.shutter-down', this.mid);
+      }
+    }
+    const { node, skin } = this.part;
+    node.visible = seen && this.open < 0.999;
+    if (!node.visible) return;
+    skin.light(light, this.mid, dt);
+    node.position.setFromMatrixPosition(this.frame);
+    if (this.stuck && !this.open) node.translateX(Math.sin(this.t * 41) * 0.012);
+    if (this.drawn !== this.open) this.draw();
+  }
+  /** Straight to one end or the other, unseen. */
+  snap(open: number) {
+    this.open = this.want = open;
+    this.solid.solid = !open;
+  }
+  private draw() {
+    const { pos, rest, slats, high } = this,
+      ease = this.open * this.open * (3 - 2 * this.open),
+      each = pos.count / slats,
+      a = pos.array as Float32Array,
+      lift = ease * high;
+    this.drawn = this.open;
+    for (let i = 0; i < slats; i++) {
+      const up = Math.max(0, lift + i * 0.03 * ease - (i * high) / slats);
+      for (let k = i * each; k < (i + 1) * each; k++) a[k * 3 + 1] = rest[k * 3 + 1] + up;
+    }
+    pos.needsUpdate = true;
+    if (this.cords) {
+      this.cords.scale.y = Math.max(0.001, 1 - ease);
+      this.cords.position.y = lift;
+    }
+  }
+  dispose() {
+    const { solids } = this.game;
+    solids.movers = solids.movers.filter((m) => m !== this.solid);
+    this.solid.node.removeFromParent();
+    scrap(this.part);
+  }
+}
+
+/** What stands in the way of going through from one side. */
+export type Bar = 'latched' | 'sealed' | 'locked' | null;
+
+export class Door {
+  readonly plan: DoorPlan;
+  readonly id: string;
+  /** Its two ends. `frame` looks out of that room. */
+  readonly ends: { room: string; frame: T.Matrix4; face: Face }[];
+  shutters: Shutter[] = [];
+  car: Car | null = null;
+  /** One of its rooms has no place in the world yet, so it stays shut. */
+  readonly dead: boolean;
+  private world: World;
+  private game: Loom;
+  private seal: (Part & { t: number }) | null = null;
+  private told = 0;
+
+  constructor(world: World, plan: DoorPlan) {
+    this.world = world;
+    const game = (this.game = world.game);
+    this.plan = plan;
+    this.id = plan.id;
+    const wide = plan.wide ?? WIDE,
+      high = plan.high ?? HIGH;
+    this.ends = [plan.a, plan.b].map((room) => {
+      const s = world.atlas.sill(plan, room)!;
+      return { room, face: s.face, frame: frameOf(s.at, s.face, high) };
+    });
+    this.dead = this.ends.some((e) => !world.stands(e.room)) || (plan.kind === 'lift' && !(plan.atB && plan.faceB));
+    if (plan.kind === 'lift') {
+      for (const e of this.ends) this.shutters.push(new Shutter(game, world, e.frame, wide, high));
+      if (!this.dead) this.car = new Car(world, this, wide, high);
+    } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
+    if (plan.kind === 'seal' && !game.save.doors[plan.id]) this.tie(wide, high);
+  }
+  /** Red thread across it, and a knot, on both sides. */
+  private tie(wide: number, high: number) {
+    const m = new Mason(this.game.solids, this.game.light),
+      w = wide / 2 - 0.05,
+      part = m.part(() => {
+        for (const z of [-0.1, 0.14]) {
+          m.bar([-w, 0.2, z], [w, high - 0.2, z], 0.035, red, 5);
+          m.bar([w, 0.2, z], [-w, high - 0.2, z], 0.035, red, 5);
+          m.bar([-w, high / 2, z], [w, high / 2, z], 0.035, red, 5);
+          m.lathe(0, high / 2 - 0.16, z, [[0, 0.05], [0.08, 0.17], [0.24, 0.17], [0.32, 0.05]], 7, red);
+        }
+      });
+    this.ends[0].frame.decompose(part.node.position, part.node.quaternion, part.node.scale);
+    this.game.scene.add(part.node);
+    this.seal = { ...part, t: 0 };
+  }
+  other = (room: string) => (room === this.plan.a ? this.plan.b : this.plan.a);
+  /** An opening rather than a door: whoever is on one side can see the other. */
+  get airy() {
+    return this.plan.kind === 'arch' || this.plan.kind === 'drop';
+  }
+  /** Can anything be seen or go through it now? */
+  get ajar() {
+    return this.plan.kind !== 'lift' && (this.shutters[0].open > 0 || this.shutters[0].want > 0);
+  }
+  /** Wide enough for an animal in a hurry. */
+  get clear() {
+    return this.plan.kind !== 'lift' && this.shutters[0].open > 0.8;
+  }
+  barred(room: string): Bar {
+    const { plan, game } = this;
+    if (game.save.doors[plan.id]) return null;
+    if (plan.kind === 'latch') return 'latched';
+    if (plan.kind === 'seal') return 'sealed';
+    if (plan.kind === 'arch') return null;
+    // A stitch is something the room asks of you on the way here. A key or an event is something only the door can ask.
+    const need = room === plan.a ? plan.needs : plan.kind === 'drop' ? undefined : (plan.back ?? plan.needs);
+    return met(need, (term) => term in stitches || game.player.has(term)) ? null : 'locked';
+  }
+  private unlatch() {
+    if (this.game.save.doors[this.id]) return;
+    this.game.save.doors[this.id] = 1;
+    this.game.persist();
+  }
+  private refuse(room: string) {
+    const bar = this.barred(room),
+      { looks } = this.plan;
+    this.game.sound.play('clink', this.shutters[0].mid, { gain: 0.5, pitch: 0.8 });
+    this.game.ui.toast(bar === 'latched' ? 'Latched, from the other side.' : looks ?? (bar === 'sealed' ? 'Somebody has sewn it shut.' : 'It gives a little, and then it doesn’t.'));
+  }
+  /** What hangs beside it on one room's side: a latch to lift, or something to try. Belongs to the room. */
+  fit(site: Site) {
+    const { plan, game } = this,
+      k = site.id === plan.a ? 0 : 1,
+      end = this.ends[k],
+      s = this.shutters[k] ?? this.shutters[0],
+      // Out of the room is forwards for its own frame, and backwards for the other room's.
+      into = end.frame === s.frame ? -1 : 1,
+      put = (x: number, y: number, z: number) => new T.Vector3(x, y, z * into).applyMatrix4(s.frame);
+    if (this.dead) return;
+    const add = (e: Entity) => {
+      e.planned = plan.id;
+      this.world.owner.set(e, site);
+      site.window.things.add(e);
+    };
+    if (plan.kind === 'latch' && plan.from === site.id && !game.save.doors[plan.id]) {
+      const m = new Mason(site.solids, site.light),
+        lever = m.part(() => {
+          m.box(0, -0.2, 0.03, 0.24, 0.5, 0.06, { ...iron, solid: false });
+          m.bar([0, 0, 0.09], [0.02, 0.42, 0.14], 0.03, { ...reed, tint: 0xd8b060 }, 6);
+        }),
+        up = flat(end.face) ? 0 : 1.15,
+        at = flat(end.face) ? put(s.wide / 2 + 0.5, s.high / 2, end.face === 'up' ? 1.4 : 0) : put(s.wide / 2 + 0.5, 0, 0.62);
+      let down = 0;
+      lever.node.rotation.y = yawOf(end.face) + Math.PI;
+      add({
+        ...thing('latch', lever.node, ['interact'], at),
+        radius: 0.3,
+        height: 1.4,
+        skin: lever.skin,
+        interact: {
+          label: 'Lift the latch',
+          radius: 1.7,
+          ready: () => !game.save.doors[plan.id],
+          use: () => {
+            this.unlatch();
+            game.sound.play('door.latch', at);
+            game.shake(0.08);
+          },
+        },
+        update(dt) {
+          down += ((game.save.doors[plan.id] ? 1 : 0) - down) * (1 - Math.exp(-dt * 9));
+          lever.node.position.copy(at).y += up;
+          lever.node.rotation.x = down * 1.9;
+          lever.skin.light(game.light, v.copy(at).setY(at.y + 1.2), dt);
+        },
+        dispose: () => scrap(lever),
+      });
+    } else if (!this.airy)
+      add({
+        ...thing('shut-door', new T.Object3D(), ['interact'], flat(end.face) ? put(0, s.high / 2, 0.2) : put(0, 0, 0.7)),
+        radius: 0.2,
+        height: 1.4,
+        interact: { label: 'Try the shutter', radius: 1.8, ready: () => s.shut && !this.seal?.t && !!this.barred(site.id), use: () => this.refuse(site.id) },
+        update() {},
+      });
+  }
+
+  update(dt: number) {
+    const { world, game, plan } = this,
+      [A, B] = this.ends.map((e) => world.sites.get(e.room)),
+      seen = !!(A?.awake || B?.awake),
+      both = !this.dead && !!A?.ready && !!B?.ready;
+    if (this.car) return this.car.update(dt, seen);
+    const s = this.shutters[0],
+      here = world.here?.id ?? '',
+      mine = here === plan.a || here === plan.b,
+      far = s.distance(game.player.pos),
+      bar = mine ? this.barred(here) : null;
+    if (this.airy) {
+      // If the room behind has just been taken down there is nobody near to see the shutter drop.
+      if (!both && s.open && far > 6) s.snap(0);
+      else s.want = both && !(bar && !s.open) ? 1 : 0;
+      s.stuck = mine && !both && far < 4 && !this.dead;
+    } else {
+      const near = mine && far < (s.open ? 4.4 : 3.3);
+      if (this.seal && (this.seal.t || (near && both && met(plan.needs, (t) => game.player.has(t))))) this.untie(dt);
+      s.want = near && both && !this.barred(here) && !this.seal ? 1 : 0;
+      s.stuck = near && !both && !bar && !this.dead;
+    }
+    if (s.stuck && (this.told -= dt) < 0) {
+      this.told = 0.7;
+      game.sound.play('step-wood', s.mid, { gain: 0.4, pitch: 1.6 });
+    }
+    if (this.seal) {
+      this.seal.node.visible = seen;
+      if (seen) this.seal.skin.light(game.light, s.mid, dt);
+    }
+    s.update(dt, seen);
+  }
+  /** Need met: the threads go slack, fall, and are gone. */
+  private untie(dt: number) {
+    const k = this.seal!,
+      { game } = this,
+      { mid } = this.shutters[0];
+    if (!k.t) {
+      game.sound.play('door.seal', mid);
+      k.skin.flash(0.7);
+    }
+    k.t += dt;
+    k.node.scale.y = Math.max(0.02, 1 - Math.max(0, k.t - 0.35) * 1.5);
+    if (k.t < 1.05) return;
+    game.save.doors[this.id] = 1;
+    game.fx.burst('thread', mid, { count: 14, color: 0xb23a2e });
+    scrap(k);
+    this.seal = null;
+    game.persist();
+  }
+  dispose() {
+    if (this.seal) scrap(this.seal);
+    for (const s of this.shutters) s.dispose();
+    this.car?.dispose();
+  }
+}
+
+/** Seconds a ride takes at the least; it goes on until the room at the other end is there. */
+const RIDE = 3.4;
+/** Inside of a car, metres: wide, high, deep. tools/underloom/plan/space.mjs keeps this much clear behind every lift door. */
+export const CAR = { w: 4, h: 3.7, d: 4.2 };
+
+/**
+ * A lift. It has one door, which you leave by the way you came in. Both ends look the same from inside, so while it is shut the whole of
+ * it, with whoever is in it, is set down at the other end, and nobody can tell.
+ */
+class Car {
+  /** Which end it stands at. */
+  end: number;
+  private state: 'idle' | 'closing' | 'going' = 'idle';
+  private t = 0;
+  private moved = false;
+  /** It leaves with you once; you have to step out before it will take you back. */
+  private armed = true;
+  private inside = 0;
+  private calling = 0;
+  /** 0..1 how far down the wall the passing lights are. */
+  private run = 0;
+  private world: World;
+  private game: Loom;
+  private door: Door;
+  private box: Part & { mover: Mover | null };
+  private strips: Part;
+  private lamp: Lamp;
+  private hum: SoundLoop | null = null;
+
+  constructor(world: World, door: Door, wide: number, high: number) {
+    this.world = world;
+    this.door = door;
+    const game = (this.game = world.game),
+      m = new Mason(game.solids, game.light),
+      { w, h, d } = CAR,
+      k = w / 2;
+    this.box = m.part(() => {
+      m.box(0, -0.2, d / 2, w + 0.3, 0.212, d + 0.3, plank);
+      m.box(0, h, d / 2, w + 0.3, 0.2, d + 0.3, plank);
+      m.box(0, 0, d + 0.1, w + 0.3, h, 0.2, plank);
+      for (const s of [-1, 1]) {
+        m.box(s * (k + 0.1), 0, d / 2, 0.2, h, d, plank);
+        // Beside the opening, and a bar to hold on to.
+        m.box((s * (wide / 2 + k)) / 2, 0, 0.13, k - wide / 2, h, 0.1, plank);
+        m.bar([s * (k - 0.12), 1, 0.5], [s * (k - 0.12), 1, d - 0.3], 0.035, { ...iron, solid: false }, 6);
+        for (const z of [0.3, d - 0.12]) m.box(s * (k - 0.06), 0, z, 0.12, h, 0.12, { ...iron, solid: false });
+      }
+      if (h > high) m.box(0, high, 0.13, wide, h - high, 0.1, plank);
+      m.lathe(0, h - 0.42, d / 2, [[0, 0.07], [0.06, 0.16], [0.2, 0.16], [0.3, 0.05]], 7, { ...iron, tex: 'plain', tint: 0xffd9a0, glow: 1, solid: false });
+    }, true);
+    this.strips = m.part(() => {
+      for (const s of [-1, 1]) for (const z of [1.3, 2.9]) m.box(s * (k - 0.004), 0, z, 0.02, 0.16, 0.7, { tex: 'plain', tint: 0xffe2ae, glow: 1, solid: false });
+    });
+    this.box.skin.uniforms.uThin.value = this.strips.skin.uniforms.uThin.value = 0;
+    this.lamp = Object.assign(game.light.lamp(v, 0xffd0a0, 6.5, 0.9), { live: true });
+    world.fixed.add(this.box.mover!).add(this.lamp);
+    // It waits where the hero is most likely to come from.
+    this.end = world.here && door.ends[1].room === world.here.id ? 1 : 0;
+    game.scene.add(this.box.node, this.strips.node);
+    this.stand();
+  }
+  private get frame() {
+    return this.door.ends[this.end].frame;
+  }
+  private stand() {
+    this.frame.decompose(this.box.node.position, this.box.node.quaternion, this.box.node.scale);
+    this.strips.node.position.copy(this.box.node.position);
+    this.strips.node.quaternion.copy(this.box.node.quaternion);
+    this.lamp.at.set(0, CAR.h - 0.6, CAR.d / 2).applyMatrix4(this.frame);
+    // Twice, so that it has not "moved" and throws nobody.
+    this.box.mover!.tick(1 / 60);
+    this.box.mover!.tick(1 / 60);
+  }
+  private holds(p: V3, slack = 0) {
+    v.copy(p).applyMatrix4(this.door.shutters[this.end].back);
+    return Math.abs(v.x) < CAR.w / 2 + slack && v.y > -0.6 && v.y < CAR.h && v.z > 0.45 - slack && v.z < CAR.d + slack;
+  }
+  update(dt: number, seen: boolean) {
+    const { game, world, door } = this,
+      { player, sound } = game,
+      here = door.shutters[this.end],
+      there = door.shutters[1 - this.end],
+      from = door.ends[this.end].room,
+      to = door.ends[1 - this.end].room,
+      ready = (id: string) => !!world.sites.get(id)?.ready,
+      within = this.holds(player.pos) && player.hp > 0;
+    this.inside = within ? this.inside + dt : 0;
+    if (!within) this.armed = true;
+    let pace = 0;
+    if (this.state === 'idle') {
+      const near = world.here?.id === from && here.distance(player.pos) < (here.open ? 4.4 : 3.3),
+        bar = door.barred(from);
+      there.want = 0;
+      here.want = (near || within) && ready(from) && !bar ? 1 : 0;
+      if (this.armed && this.inside > 0.45 && !bar) {
+        this.state = 'closing';
+        this.armed = false;
+        world.ride(to);
+      }
+      // Somebody at the other door: it comes for them.
+      there.stuck = !within && world.here?.id === to && there.distance(player.pos) < 3.3 && !door.barred(to) && here.shut;
+      if (there.stuck) {
+        if (!this.calling) sound.play('lift.start', there.mid, { gain: 0.6 });
+        if ((this.calling += dt) > 1.5) {
+          this.end = 1 - this.end;
+          this.stand();
+          there.stuck = false;
+          this.calling = 0;
+          sound.play('lift.stop', there.mid);
+        }
+      } else this.calling = 0;
+    } else if (!within) {
+      // They have left by a way that is none of ours: died, or been called elsewhere.
+      this.rest();
+    } else if (this.state === 'closing') {
+      here.want = 0;
+      if (here.shut) {
+        this.state = 'going';
+        this.t = 0;
+        this.moved = false;
+        sound.play('lift.start', this.lamp.at);
+        this.hum = sound.loop?.('lift', () => this.lamp.at, { level: 0 }) ?? null;
+        game.shake(0.12);
+      }
+    } else {
+      this.t += dt;
+      if (!this.moved && this.t > 1.1 && ready(to)) {
+        this.move(to);
+        // At least this much more, so that arriving is never the same moment as being there.
+        this.t = Math.max(this.t, RIDE - 1.3);
+        this.moved = true;
+      }
+      // Off slowly, and slowly in.
+      pace = Math.min(1, this.t / 0.9) * (this.moved ? Math.min(1, Math.max(0, RIDE - this.t) / 0.9) : 1);
+      this.hum?.level(pace);
+      if (pace > 0.5) game.shake(0.025);
+      if (this.moved && this.t >= RIDE) {
+        this.rest();
+        sound.play('lift.stop', this.lamp.at);
+        game.shake(0.1);
+      }
+    }
+    const [y0, y1] = door.ends.map((e) => e.frame.elements[13]),
+      up = y1 >= y0 === (this.moved ? this.end === 1 : this.end === 0),
+      shown = seen && (door.shutters[this.end].open > 0 || within);
+    this.run = (((this.run + (up ? -1 : 1) * pace * dt * 1.7) % 1) + 1) % 1;
+    this.box.node.visible = shown;
+    this.strips.node.visible = shown && pace > 0.02;
+    this.strips.node.position.y = this.box.node.position.y + this.run * (CAR.h - 0.2);
+    this.box.mover!.solid = seen;
+    this.lamp.on = shown ? 1 : 0;
+    if (shown) {
+      v.copy(this.lamp.at).y -= 1.2;
+      this.box.skin.light(game.light, v, dt);
+    }
+    here.update(dt, seen);
+    there.update(dt, seen);
+  }
+  private rest() {
+    this.state = 'idle';
+    this.moved = false;
+    this.hum?.stop();
+    this.hum = null;
+    this.world.ride(null);
+  }
+  /** The whole of it, and everyone in it, to the other end. */
+  private move(to: string) {
+    const { game } = this,
+      was = this.frame.clone(),
+      riders = game.things.all.filter((e) => e !== game.player && !e.gone && this.holds(e.pos, 0.3));
+    this.end = 1 - this.end;
+    this.stand();
+    this.world.carry(this.frame.clone().multiply(was.invert()), riders, to);
+  }
+  dispose() {
+    const { solids, light } = this.game;
+    this.hum?.stop();
+    solids.movers = solids.movers.filter((m) => m !== this.box.mover);
+    light.lamps = light.lamps.filter((l) => l !== this.lamp);
+    scrap(this.box);
+    scrap(this.strips);
+  }
+}

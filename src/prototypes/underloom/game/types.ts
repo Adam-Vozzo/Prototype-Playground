@@ -118,6 +118,10 @@ export interface Entity {
   node: T.Object3D;
   /** Set true to have the registry remove and dispose it at the end of the frame. */
   gone: boolean;
+  /** The plan's id for it: an item, a bed, a door's fitting. The map goes by it. */
+  planned?: string;
+  /** Its room is asleep: nobody can see in, and it isn't updated. */
+  asleep?: boolean;
   update(dt: number, game: Game): void;
   dispose?(): void;
 
@@ -159,6 +163,25 @@ export interface Entity {
   /** What it is after, and how much harm it means, 0..1. The camera leans toward anything that is after the hero. */
   target?: Entity | null;
   menace?: number;
+  /** Red stitching that can be pulled out of it. */
+  seam?: Seam | null;
+}
+
+/**
+ * Something sewn with red thread that Ravel can unpick (player/unpick.ts): a door, a prop, a stay, or a creature's armour after
+ * a stagger. Put one on any entity as `seam`; the prompt, the pulling and the thread are done for you.
+ */
+export interface Seam {
+  /** Along the stitches, in the world, first to last: two points or more. Ask again every step if it moves. */
+  line(): V3[];
+  /** How many pulls it takes. Default 6. */
+  pulls?: number;
+  /** Is it there to be pulled just now? Armour: only for a few seconds after a stagger. */
+  open?(): boolean;
+  /** Pull `k` of `n` has come out: loosen something. */
+  pulled?(k: number, n: number, game: Game): void;
+  /** The last of it is out. Take the seam off, or `open` should say false from now on. */
+  undone(game: Game): void;
 }
 
 /* ---------- creatures ---------- */
@@ -219,8 +242,8 @@ export interface Rig {
   pluck?(i: number, strength?: number): void;
   strings?: T.Object3D[];
 }
-/** The same seed always gives the same individual: size, tint, a torn ear. */
-export type RigMaker = (seed?: number) => Promise<Rig>;
+/** The same seed always gives the same individual: tint, a torn ear, a little over or under. `size`, for kinds that come in sizes: 1 is grown. */
+export type RigMaker = (seed?: number, size?: number) => Promise<Rig>;
 
 /* ---------- the hero ---------- */
 
@@ -308,12 +331,42 @@ export interface Player extends Entity {
   notions: Map<string, number>;
   /** Lint: small change. */
   lint: number;
+  /** Stitches known, by the ids in world/plan/stitches.ts. */
+  stitches: Set<string>;
+  /** Is a Need met? 'catch', 'bell+plumb', 'catch|#row'. */
+  has(need: string): boolean;
+  /** The Sampler lends every stitch, and room for more pins and notions. Nothing of it is kept. */
+  lent?: boolean;
+  /** Which head is on the Crook (plan/stitches.ts `heads`). */
+  crook?: string;
+  /** A try at something not yet learned: which stitch, how long ago, and where the hand goes. For the pose. */
+  fumble?: { id: string; t: number; to: V3 | null } | null;
+  /** The flame on the Crook is lit. */
+  flame?: boolean;
+  /** Seconds since the hat was last rung, and whether the clapper is in it. */
+  tolled?: { t: number; true: boolean } | null;
+  /** Pulling a seam: 0..1 through it, and where the thread leaves the cloth. */
+  unpicking?: { of: Entity; k: number; at: V3; beat: number } | null;
+  /** Lead on, walking on the bottom. */
+  deep?: boolean;
+  /** Under water: air left in the bell, 1 full .. 0 none. Undefined with the head out. */
+  breath?: number;
+  /** 0 warm .. 1 stiff with cold. Past 0.6 thread stops coming back. */
+  cold?: number;
+  /** The air moving past the hero, m/s, when it matters. */
+  wind?: V3 | null;
+  /** Sitting down to sew something in: what, and seconds since. */
+  sewing?: { kind: 'patch' | 'spool' | 'temper'; t: number; done(): void } | null;
+  /** A stitch just learned, being shown and then tried. */
+  learning?: { id: string; t: number; done(): void } | null;
 
   hurt(hit: Hit, game: Game): HitResult;
   heal(n: number): void;
   feed(pips: number): void;
   /** Move instantly and kill momentum. */
   place(pos: V3, yaw: number): void;
+  /** The ground they stand on has been moved by `m`, which only turns about Y (by `turn`): a lift set down at its other end. Nothing is let go of. */
+  shift(m: import('three').Matrix4, turn: number): void;
   /** Hand control to a cutscene/dialogue and back. */
   freeze(on: boolean): void;
   launch(vel: V3): void;
@@ -376,6 +429,10 @@ export interface Spawn {
 
 export interface Area {
   id: AreaId;
+  /** In the world: the room the hero is in, its region, and the room's own name. */
+  room?: string;
+  region?: string;
+  name?: string;
   title: string;
   subtitle: string;
   palette: Palette;
@@ -396,8 +453,10 @@ export interface Area {
   update?(dt: number, game: Game): void;
   dispose?(): void;
 }
-export type AreaId = 'selvage' | 'sampler';
-export type AreaBuilder = (game: Game, mason: Mason) => Promise<Area>;
+/** 'world': a room of the world; which one is in `Area.room`. The rooms of Selvage still answer to 'selvage'. */
+export type AreaId = 'selvage' | 'sampler' | 'world';
+/** `breath`: await it now and then while building, so that the game can go on meanwhile. */
+export type AreaBuilder = (game: Game, mason: Mason, breath?: () => Promise<void>) => Promise<Area>;
 
 /* ---------- services ---------- */
 
@@ -431,9 +490,27 @@ export interface Sound {
   /** 0 calm .. 1 hunted; music follows it. */
   tension(v: number): void;
   area(ambience: string): void;
+  /** Where the hero is now: which music, how large it sounds and what lives in the air. Call as they step into a room. */
+  place?(p: { region: string; room: string; size: [number, number, number]; open?: boolean }): void;
+  /** Have a region's sounds ready; call when a door to it comes near. */
+  near?(region: string): void;
+  /**
+   * Music for a boss of docs/underloom/world.md §7: 'snarl','carder','dowager','murrey','tinea','provost','pike','treadler','reader','kite','snell'.
+   * Phase 0 is the silence before; 1, 2, 3 the fight; null when it is over. Also 'ending-hold','ending-finish','ending-tie'.
+   */
+  boss?(id: string | null, phase?: number): void;
+  /** A sound that goes on (an engine, a lamp, a held breath) and moves. Costs nothing while nobody could hear it. */
+  loop?(name: string, at: V3 | (() => V3) | null, opts?: { level?: number; pitch?: number }): SoundLoop;
   update(dt: number, game: Game): void;
   muted: boolean;
   dispose(): void;
+}
+
+export interface SoundLoop {
+  /** 0..1, eased. */
+  level(v: number): void;
+  pitch(v: number): void;
+  stop(): void;
 }
 
 export interface TalkLine {
@@ -450,6 +527,10 @@ export interface Ui {
   toast(text: string, kind?: 'plain' | 'good' | 'bad'): void;
   /** Big area card: title and subtitle. */
   title(title: string, subtitle: string): void;
+  /** Draw the whole picture itself, a map say. True if it did, and the world isn't drawn. */
+  draw?(renderer: import('three').WebGLRenderer): boolean | void;
+  /** The name of a room, small, for a moment. */
+  place?(name: string): void;
   /** Runs a conversation; resolves when it closes. Freezes the hero meanwhile. */
   talk(speaker: Entity, lines: TalkLine[]): Promise<void>;
   /** Modal list: shop, travel, bench. Resolves with the chosen id or null. */
@@ -458,6 +539,16 @@ export interface Ui {
   fade(mid: () => void | Promise<void>, seconds?: number): Promise<void>;
   /** Teaching prompt with key glyphs: "Jump", 'jump'. Shows once per id. */
   hint(id: string, text: string, action?: string): void;
+  /** The card for something just handed over: what it is, one line, how to use it. */
+  got?(item: { kind: PlanItemKind; name: string; line: string; how?: string }): void;
+  /** A stitch learned: its name, what it gives and the right keys. Resolves when the player has read it. */
+  stitch?(id: string): Promise<void>;
+  /** A scripted moment (story/director.ts): bars, no instruments, and a small "Hold to skip". Returns what ends it. */
+  scene?(skip: () => void): () => void;
+  /** A line nobody says, in the lower bar. null clears it. */
+  caption?(text: string | null): void;
+  /** Names going by over the live picture. Resolves when they have, or were skipped. */
+  credits?(rows: { role: string; names: string[] }[], seconds: number): Promise<void>;
   /** True while a menu or conversation has the controls. */
   readonly busy: boolean;
   /** Opens the tuning panel. */
@@ -536,7 +627,14 @@ export interface Game {
   /** Set on a room's own window on the game: the game behind it. Use `root(game)` from bus.ts. */
   readonly root?: Game;
 
+  /** Rooms that come and go round the hero. Null in the Sampler. */
+  world: import('../world/stream').World | null;
+  /** 'world': `spawn` is a room, and where in it: 'thrums.stair', 'thrums.stair:bed', 'thrums.stair:th-3' (a door), 'selvage.town:gate'. */
   go(area: AreaId, spawn?: string): Promise<void>;
+  /** Scripted moments (story/director.ts): has the camera after everybody else. While `on`, no Toll begins and no area card shows. */
+  director?: { view(camera: import('three').PerspectiveCamera, dt: number): void; step(dt: number): void; readonly on: boolean };
+  /** Something has happened for good: '#snarl'. Doors, people and rooms hear of it on the bus as 'flag'. */
+  done(flag: string): void;
   /** Freeze the simulation briefly for impact. */
   hitstop(seconds: number): void;
   shake(amount: number, at?: V3): void;
@@ -544,6 +642,19 @@ export interface Game {
   readonly signal: AbortSignal;
 }
 
+/** Upgrades found, and what is worn and fitted. Notions owned are in `Save.notions`. */
+export interface Kit {
+  patches: number;
+  spools: number;
+  tempers: number;
+  pockets: number;
+  pins: number;
+  /** Notion ids, in the order they were put on. */
+  worn: string[];
+  crooks: string[];
+  crook: string;
+  pages: string[];
+}
 export interface Save {
   area: AreaId;
   spawn: string;
@@ -557,7 +668,29 @@ export interface Save {
   body?: { hp: number; food: number; thread: number };
   /** The Nib in their arms: who it is, so the same one is there after a gate or a reload. */
   arms?: object | null;
-  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number };
+  /** What Ravel has become: sim/items.ts. */
+  kit?: Kit;
+  /** The world: which room, and which room the last bed is in. */
+  room: string;
+  bedRoom: string;
+  /** Where the dropped lint lies. */
+  knotRoom: string;
+  /** Stitches known, and keys carried, by id. */
+  stitches: string[];
+  keys: string[];
+  /** Planned items taken, events that have happened ('#snarl'), latches and seals that are open. */
+  taken: Record<string, 1>;
+  events: Record<string, 1>;
+  doors: Record<string, 1>;
+  /** What a room remembers of itself, how often it has been entered, and how many of each animal live there. */
+  rooms: Record<string, Record<string, number>>;
+  seen: Record<string, number>;
+  heads: Record<string, Record<string, number>>;
+  settings: { sound: number; music: number; sensitivity: number; invertY: boolean; shake: boolean; pixels: number; /** Reduced loudness: loud things come down to meet quiet ones. */ soft?: boolean; /** The small map in the corner. Unset: on, except on a phone. */ corner?: boolean };
+  /** What the map shows. Only ui/known.ts writes it. */
+  map?: import('../ui/known').MapSave;
+  /** For what people say. Only story/ writes it: how the hero died last, and the last rumour heard. */
+  story?: { died?: { cause: string; by: string; room: string }; rumour?: { id: string; at: number } };
 }
 
 /* ---------- events ---------- */
@@ -577,10 +710,23 @@ export interface Events {
   scan: { card: ScanCard; first: boolean; target: Entity };
   pickup: { kind: string; at: V3; count: number };
   notion: { id: string; count: number };
+  /** The hero was given something from the plan. */
+  item: { id: string; kind: PlanItemKind; what: string | number };
+  /** Another head on the Crook. */
+  head: { id: string };
+  /** The hero rang their own bell. It reaches `radius` metres and gets there at 26 m/s. `call`: held, the thin note for friends. */
+  toll: { at: V3; radius: number; call?: boolean };
+  /** Red thread: pull k of n came out of `what`; k = n is the last. */
+  unpick: { what: Entity; k: number; n: number };
   eat: { who: Entity; what: string; pips: number };
   cycle: { phase: Cycle['phase'] };
   sleep: { at: V3; ok: boolean };
+  /** Everything has been cleared away and put up afresh: after a loading screen, a death, a gate. Not when walking from room to room. */
   area: { id: AreaId };
+  /** The hero has stepped into a room. `first`: never been here. `region`: it is another region than the last. */
+  room: { id: string; from: string | null; first: boolean; region: boolean };
+  /** An event that has happened for good. */
+  flag: { flag: string };
   /** A bell was struck: bells are how this world talks. pitch 0..1. */
   bell: { at: V3; pitch: number; source: Entity | null };
   break: { what: Entity; at: V3 };

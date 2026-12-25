@@ -181,7 +181,7 @@ export function makePost(renderer: T.WebGLRenderer) {
     tint = new T.Color();
   /** Take the hue the place is known by from its fog, and its black from its shadow. */
   function tune(game: Game) {
-    const p = game.area.palette;
+    const p = game.world?.mood ?? game.area.palette;
     tuned = p;
     tint.setHex(p.fog).convertLinearToSRGB();
     const l = tint.r * 0.299 + tint.g * 0.587 + tint.b * 0.114,
@@ -211,7 +211,7 @@ export function makePost(renderer: T.WebGLRenderer) {
       deaf ??= game.bus.on('hit', (e) => {
         if (e.target === game.player && (e.result === 'hurt' || e.result === 'dead')) hurt = 1;
       });
-      if (game.area && tuned !== game.area.palette) tune(game);
+      if (game.area && tuned !== (game.world?.mood ?? game.area.palette)) tune(game);
       const dt = Math.min(0.1, Math.max(0, game.time - clock));
       clock = game.time;
       hurt *= Math.exp(-dt * 3.2);

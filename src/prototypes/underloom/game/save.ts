@@ -1,9 +1,25 @@
 import type { Save } from './types';
+import { stitches } from '../world/plan/stitches';
 
-const KEY = 'underloom:v1';
+const KEY = 'underloom:v2';
+/** From before there was a world. Only its settings still mean anything. */
+const OLD = 'underloom:v1';
 export const fresh = (): Save => ({
-  area: 'selvage',
+  area: 'world',
   spawn: 'start',
+  // To become `start` of world/plan once somebody has built it.
+  room: 'selvage.town',
+  bedRoom: '',
+  knotRoom: '',
+  // Everything, until the way through the world is there to be walked.
+  stitches: Object.keys(stitches),
+  keys: [],
+  taken: {},
+  events: {},
+  doors: {},
+  rooms: {},
+  seen: {},
+  heads: {},
   lint: 0,
   notions: {},
   log: {},
@@ -16,6 +32,8 @@ export function load(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Save> | null;
     if (s) return { ...base, ...s, settings: { ...base.settings, ...s.settings } };
+    const old = JSON.parse(localStorage.getItem(OLD) ?? 'null') as Partial<Save> | null;
+    if (old?.settings) base.settings = { ...base.settings, ...old.settings };
   } catch {
     /* a broken save starts again */
   }

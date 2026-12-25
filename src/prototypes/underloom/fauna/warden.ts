@@ -8,8 +8,7 @@ import type { Entity, Game, Species, V3 } from '../game/types';
 import { thing } from '../game/registry';
 import { prop } from '../sim/props';
 import { breeds } from './breeds';
-import { bear, made, ready, type SpawnOptions } from './fauna';
-import { rigs } from './rigs';
+import { bear, body, made, type SpawnOptions } from './fauna';
 import { societyOf } from './society';
 
 export interface EcosystemOptions {
@@ -27,6 +26,10 @@ export interface EcosystemOptions {
   walk?: V3[];
   /** Floor points animals like to visit. */
   haunts?: V3[];
+  /** A room of the world: what is lost stays lost until the numbers have moved on (world/life.ts). */
+  still?: boolean;
+  /** How many there are, for whoever counts them otherwise than by the whole area. */
+  count?(species: Species): number;
 }
 export interface Warden {
   count(species: Species): number;
@@ -73,8 +76,7 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
   };
   const make = async (s: Species, at: V3, den: V3 | null, more: SpawnOptions = {}) => {
     making.add(s);
-    await ready(s);
-    const rig = await rigs[s](1 + ((society.rand() * 1e6) | 0));
+    const rig = await body(game, s, at, more);
     making.delete(s);
     if (gone || game.signal.aborted) return rig.dispose();
     bear(game, s, rig, at, { ...ways(s, den), ...more });
@@ -110,7 +112,7 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
     society.note(`A new ${s} came out of its den`);
     void make(s, at.clone().setY(at.y + 0.05), den);
   };
-  const count = (s: Species) => society.alive(s);
+  const count = opts.count ?? ((s: Species) => society.alive(s));
 
   const node = new T.Object3D();
   const e: Entity = {
@@ -121,6 +123,7 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
       if (!game.solids.geometry) return;
       if (!settled) {
         settled = true;
+        if (opts.still) return;
         for (const s of kinds) if (!count(s) && !making.has(s)) for (let k = 0; k < opts.counts[s]!; k++) {
           const at = place(s, k);
           if (at) void make(s, at, null);
@@ -130,7 +133,7 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
       for (const s of kinds) {
         const want = opts.counts[s]!,
           n = count(s);
-        if (n < want) lost(s);
+        if (n < want && !opts.still) lost(s);
         else wait.set(s, breeds[s].slow);
       }
       // Well-fed Nibs at home become more Nibs, up to a point.

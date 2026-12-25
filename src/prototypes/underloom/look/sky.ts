@@ -66,11 +66,12 @@ export function makeSky() {
   mesh.name = 'sky';
   return {
     mesh,
-    set(p: Palette) {
+    /** `weather` false: keep the clouds where they are and only colour them. */
+    set(p: Palette, weather = true) {
       u.uCloud.value.setHex(p.cloud);
       u.uShade.value.setHex(p.skyTop).lerp(new T.Color(p.skyLow), 0.25);
       // Each place gets its own piece of weather.
-      u.uTurn.value = (p.skyTop % 97) * 0.37;
+      if (weather) u.uTurn.value = (p.skyTop % 97) * 0.37;
     },
     update(camera: T.Camera) {
       mesh.position.copy(camera.position);

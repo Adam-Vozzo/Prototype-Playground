@@ -1,0 +1,18 @@
+/** Every palette a room can name: the shared ones, and each region's own from regions/<region>/palette.ts (`export default { name: {...} }`). */
+import { palettes as shared } from '../areas/palettes';
+import type { Palette } from '../game/types';
+import type { PlacedRoom } from './atlas';
+
+const own = import.meta.glob<Record<string, Palette>>('./regions/*/palette.ts', { eager: true, import: 'default' });
+export const palettes: Record<string, Palette> = Object.assign({}, ...Object.values(own), shared);
+const told = new Set<string>();
+export function paletteOf(room: PlacedRoom): Palette {
+  const name = room.plan.palette ?? room.region.palette,
+    p = palettes[name];
+  if (p) return p;
+  if (!told.has(name)) {
+    told.add(name);
+    console.warn(`underloom: ${room.id} asks for a palette called '${name}', which nobody has mixed yet. Put it in world/regions/${room.region.id}/palette.ts`);
+  }
+  return room.plan.open ? palettes.sampler : palettes.shaft;
+}

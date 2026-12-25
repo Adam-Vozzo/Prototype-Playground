@@ -6,9 +6,11 @@
  *   node tools/underloom/shot.mjs --out a.png --area sampler --cam 10,6,20 --look 0,1,0
  *   node tools/underloom/shot.mjs --out a.png --area sampler --run "g.input.virtual.y=1; g.run(2)"
  *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit) => {...}; its return value is printed)
+ *   node tools/underloom/shot.mjs --out a.png --room thrums.stair --door th-3        (a room of the world; --door takes a door, a bed or a spawn)
  *   node tools/underloom/shot.mjs --out sheet.png --area selvage --views "10,6,20>0,1,0 | -8,2,4>0,2,0"   (several cameras, one image)
  *
  * --size 960x540   --spawn name   --lines 540 (internal resolution)   --hud (keep the interface in the picture)
+ * With --room, --cam and --look may start with a tilde to count from the room's own middle: --cam ~4,3,8 --look ~0,1,0
  * --visits 3 reloads the page and runs the script again, with `visit` counting from 0: for what should outlive a closed tab.
  * --page "#/characters?name=Vey" opens another prototype.
  *
@@ -81,6 +83,9 @@ try {
     const q = new URLSearchParams({ debug: '1', halt: '1', pixels: String(args.lines ?? h) });
     if (args.area) q.set('area', args.area);
     if (args.spawn) q.set('spawn', args.spawn);
+    if (args.room) q.set('room', args.room);
+    if (args.door) q.set('door', args.door);
+    if (args.query) for (const [k, v] of new URLSearchParams(args.query)) q.set(k, v);
     const boot = async () => {
       await page.goto(`${base}#/underloom?${q}`);
       await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
@@ -89,6 +94,18 @@ try {
       await page.evaluate(() => {
         const g = window.__loom;
         g.run(0.1);
+        if (!g.world) return;
+        // Neighbours too: what is behind an open arch belongs in the picture.
+        return new Promise((done) => {
+          const t0 = performance.now(),
+            look = () => {
+              g.run(1 / 60);
+              g.world.work(20);
+              if (g.world.idle || performance.now() - t0 > 20000) done(void g.run(0.5));
+              else setTimeout(look);
+            };
+          look();
+        });
       });
     };
     await boot();
@@ -114,8 +131,12 @@ try {
         await page.evaluate(
           ([cam, look]) => {
             const g = window.__loom;
-            if (cam) g.camera.position.set(...cam.split(',').map(Number));
-            if (look) g.camera.lookAt(...look.split(',').map(Number));
+            const at = (s) => {
+              const p = s.replace('~', '').split(',').map(Number);
+              return s.trim()[0] === '~' && g.world ? g.world.here.p(...p).toArray() : p;
+            };
+            if (cam) g.camera.position.set(...at(cam));
+            if (look) g.camera.lookAt(...at(look));
             g.camera.updateMatrixWorld();
             g.draw();
           },

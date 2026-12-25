@@ -49,15 +49,19 @@ export interface Bar {
 
 /** A box (optionally turned around Y) that does something to what is inside. */
 export interface Zone {
-  kind: 'water' | 'updraft' | 'shelter' | 'shade' | 'hurt' | 'trigger';
+  kind: 'water' | 'updraft' | 'shelter' | 'shade' | 'hurt' | 'trigger' | 'wind' | 'cold' | 'air';
   box: T.Box3;
-  /** Water: surface is box.max.y. Updraft: m/s^2 up. Hurt: damage per second. */
+  /** Water: surface is box.max.y. Updraft: m/s^2 up. Hurt: damage per second. Cold: 0..1, how stiff thread gets. Air: breath, under water. */
   force?: number;
   id?: string;
   /** Turned on or off by switches. */
   on?: boolean;
   /** Water: what the world looks like with your eyes under it. */
   color?: number;
+  /** Wind, water: which way it goes and how fast, m/s. Plain numbers, because a zone may come from the worker. */
+  way?: [number, number, number];
+  /** Water: what has been dissolved in it. Left out, animals go by `color`. */
+  dye?: 'red' | 'blue' | 'yellow';
 }
 
 /** A solid that moves: lifts, bells, doors. Move `node`, and call nothing: solids.tick() does the rest. */
@@ -153,6 +157,8 @@ export function makeChunk(geometry: T.BufferGeometry, ready?: MeshBVH): Chunk | 
 }
 
 export class Solids {
+  /** While true, queries see only what doesn't walk about: for maps, which outlive the animal that stood there. */
+  still = false;
   chunks: Chunk[] = [];
   movers: Mover[] = [];
   bars = new Set<Bar>();
@@ -234,7 +240,7 @@ export class Solids {
       for (const c of this.chunks) if (c.bounds.intersectsBox(reachBox)) this.deepest(c.bvh, a, b, r, c.surf, best, null);
       hit = best.depth > 1e-4;
       for (const m of this.movers) {
-        if (!m.solid || m === ignore) continue;
+        if (!m.solid || m === ignore || (this.still && walks(m))) continue;
         if (!m.bounds.intersectsBox(reachBox)) continue;
         const before = best.depth;
         this.deepest(m.bvh, la.copy(a).applyMatrix4(m.inverse), lb.copy(b).applyMatrix4(m.inverse), r, m.surface, best, m);
@@ -384,7 +390,7 @@ export class Solids {
     ray.direction.copy(dir);
     for (const c of this.chunks) if (this.chunks.length < 2 || meets(c.bounds, ray, reachOf(best, far))) cast(c.bvh, c.surf, null);
     for (const m of this.movers) {
-      if (!m.solid || m === ignore) continue;
+      if (!m.solid || m === ignore || (this.still && walks(m))) continue;
       ray.origin.copy(from);
       ray.direction.copy(dir);
       if (!meets(m.bounds, ray, reachOf(best, far))) continue;
@@ -510,3 +516,4 @@ const nearest = { point: new T.Vector3(), distance: 0, faceIndex: 0 };
 const down = up.clone().negate();
 // Four feelers near the rim: turned 45 degrees they would miss a step met square on, so there are eight.
 const probes = [[0, 0], ...Array.from({ length: 8 }, (_, i) => [Math.sin((i * Math.PI) / 4) * 0.8, Math.cos((i * Math.PI) / 4) * 0.8])];
+const walks = (m: Mover) => !!m.owner?.tags.has('creature');

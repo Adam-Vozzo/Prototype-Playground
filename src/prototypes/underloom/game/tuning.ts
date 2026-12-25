@@ -41,7 +41,8 @@ export const makeTuning = () =>
     combat: { reach: 2.1, damage: 5, hitstop: 0.06, knock: 7, mercy: 1.1, threadPerHit: 1, mendCost: 6, mendHeal: 3, mendTime: 1.1 },
     camera: { back: 5, up: 1.55, side: 0.35, fov: 60, ease: 9, lockRange: 16, aimBack: 2.3, aimSide: 0.72, kick: 8 },
     life: { senses: 1, pace: 1, damage: 1 },
-    toll: { warn: 40, beat: 22, hush: 12 },
+    // `calm`: seconds between two Beats, in the world.
+    toll: { calm: 480, warn: 40, beat: 22, hush: 12 },
   }) satisfies Tuning;
 export type Tuned = ReturnType<typeof makeTuning>;
 

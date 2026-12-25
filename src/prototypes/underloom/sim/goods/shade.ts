@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Entity, Game, V3 } from '../../game/types';
+import { root } from '../../game/bus';
 import type { Loom } from '../../game/game';
 import type { Mover } from '../../game/solids';
 import { air } from '../../look/materials';
@@ -68,6 +69,7 @@ const none = new T.Matrix4().makeScale(0, 0, 0),
 
 const all = new WeakMap<Game, Shades>();
 const shades = (game: Game) => {
+  game = root(game);
   let s = all.get(game);
   if (!s) all.set(game, (s = new Shades(game as Loom)));
   return s;

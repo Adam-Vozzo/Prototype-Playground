@@ -24,20 +24,21 @@ export function thing(kind: string, node: T.Object3D, tags: Tag[], at: V3 = new 
 /** Everything alive or loose in the area. */
 export class Registry {
   all: Entity[] = [];
-  private queue: Entity[] = [];
+  /** Added since the last step. They join in at the start of the next one. */
+  waiting: Entity[] = [];
   private scene: T.Object3D;
   constructor(scene: T.Object3D) {
     this.scene = scene;
   }
 
   add<E extends Entity>(e: E): E {
-    this.queue.push(e);
+    this.waiting.push(e);
     if (!e.node.parent) this.scene.add(e.node);
     e.node.position.copy(e.pos);
     return e;
   }
   update(dt: number, game: Game) {
-    if (this.queue.length) this.all.push(...this.queue.splice(0));
+    if (this.waiting.length) this.all.push(...this.waiting.splice(0));
     for (const e of this.all) if (!e.gone) e.update(dt, game);
     if (this.all.some((e) => e.gone)) {
       const keep: Entity[] = [];
@@ -65,14 +66,26 @@ export class Registry {
   tagged(tag: Tag) {
     return this.all.filter((e) => !e.gone && e.tags.has(tag));
   }
+  /** Take some out as they are, to be brought back later: a room going to sleep. */
+  take(which: (e: Entity) => boolean): Entity[] {
+    this.all.push(...this.waiting.splice(0));
+    const out: Entity[] = [],
+      keep: Entity[] = [];
+    for (const e of this.all) (!e.gone && which(e) ? out : keep).push(e);
+    this.all = keep;
+    return out;
+  }
+  bring(list: Entity[]) {
+    this.all.push(...list);
+  }
   /** Remove everything except the player. Used when changing area. */
   clear(keep?: Entity) {
-    for (const e of [...this.all, ...this.queue])
+    for (const e of [...this.all, ...this.waiting])
       if (e !== keep) {
         e.dispose?.();
         e.node.removeFromParent();
       }
-    this.queue = [];
+    this.waiting = [];
     this.all = keep ? [keep] : [];
   }
 }

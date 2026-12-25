@@ -14,14 +14,19 @@ import { streets } from './selvage/streets';
 const at = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
 /** The hub: a market town on a stopped shuttle, moored to one still heddle. `selvage/*` builds it, quarter by quarter. */
-export const build: AreaBuilder = async (game, m) => {
+export const build: AreaBuilder = async (game, m, pause = async () => {}) => {
   paintSelvage();
   const k = new Kit(game, m);
   hull(k);
+  await pause();
   heddle(k, palettes.selvage.far);
+  await pause();
   streets(k);
+  await pause();
   square(k);
+  await pause();
   heights(k);
+  await pause();
   const gate = samplerGate(k),
     breath = shaftGate(k);
   // Dry and warm at Oakum's; and over her kettle, a column of steam that will carry a bell.
@@ -29,6 +34,7 @@ export const build: AreaBuilder = async (game, m) => {
   m.zone('updraft', 13.2, 8.6, 0.2, 3.4, 11, 4.2, { force: 44 });
   below(k);
   const deep = depths(k, palettes.selvage.far);
+  await pause();
   const step = await life(k, gate, breath);
   // One of the others, still running. It comes by behind the heddle and does not slow down.
   const late = passing(at(-330, 46, -210), at(300, 8, -250), 150, palettes.selvage.far, 95);

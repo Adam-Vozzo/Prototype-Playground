@@ -4,7 +4,10 @@ import type { AreaId } from './game/types';
 import { Loom } from './game/game';
 import css from './style.css?inline';
 
-/** #/underloom?area=sampler&spawn=start&debug=1 */
+/**
+ * #/underloom?area=sampler&spawn=start&debug=1
+ * #/underloom?room=thrums.stair&door=th-3&debug=1 (`door` may be a door, a bed or a spawn; `proof=1` adds the engine's test rooms)
+ */
 function query() {
   const a = new URLSearchParams(location.search),
     b = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -18,6 +21,8 @@ export const mount: MountFn = async (root, { signal }) => {
   root.append(shell);
   const get = query();
   const game = new Loom(shell, canvas, signal);
+  const room = get('room');
+  game.proof = !!get('proof') || !!room?.startsWith('proof.');
   if (get('pixels')) game.save.settings.pixels = +get('pixels')!;
   const fit = () => game.resize(shell.clientWidth || 2, shell.clientHeight || 2);
   const watch = new ResizeObserver(fit);
@@ -37,7 +42,8 @@ export const mount: MountFn = async (root, { signal }) => {
     game.dispose();
     shell.remove();
   };
-  await game.start((get('area') as AreaId) || undefined, get('spawn') || undefined);
+  if (room) await game.start('world', `${room}:${get('door') ?? get('spawn') ?? 'start'}`);
+  else await game.start((get('area') as AreaId) || undefined, get('spawn') || undefined);
   if (signal.aborted) {
     cleanup();
     return;
