@@ -1,6 +1,7 @@
 /** The Authority's stationery: buttons, forms, stamps, key caps, and the pile of open panels. */
 import { ArrowDown, ArrowUp, Equal, X } from 'lucide';
 import { h } from '../../../lib/dom';
+import { setBusy } from '../../../lib/feedback';
 import { icon, type IconNode } from '../../../lib/icon';
 import type { Versus } from './words';
 
@@ -35,6 +36,13 @@ export function btn(text: string, fn: (e: MouseEvent) => void, o: Btn = {}): HTM
     { type: 'button', class: `pn-btn is-${o.kind ?? 'plain'} ${o.class ?? ''}`, onclick: ((e: MouseEvent) => fn(e)) as EventListener, disabled: !!o.disabled, 'data-k': o.k, 'aria-label': o.label },
     o.icon ? ic(o.icon) : null, h('span', {}, text), o.hint ?? null,
   );
+}
+/** Say so at once on the button that was pressed: the next floor takes a moment to build. */
+export function riding(e: Event, go: () => unknown): void {
+  const b = e.currentTarget as HTMLButtonElement;
+  setBusy(b.querySelector<HTMLElement>('.pn-floor-n') ?? b, true);
+  b.setAttribute('aria-busy', 'true');
+  void go();
 }
 /** A key cap. Hidden from readers: the control's own label says what it does. */
 export const cap = (text: string): HTMLElement => h('kbd', { class: 'pn-cap', 'aria-hidden': 'true' }, text);
@@ -78,8 +86,9 @@ export function form(o: FormOpts): HTMLElement {
     h('div', { class: 'pn-form-body' }, ...o.body),
     o.foot ? h('footer', { class: 'pn-form-foot' }, ...o.foot) : null,
   );
-  // a tap on the glass around the sheet puts it away
-  return h('div', { class: `pn-veil ${o.class ? o.class.split(' ').map((c) => `${c}-veil`).join(' ') : ''}`, onclick: (e: Event) => e.target === e.currentTarget && o.onclose?.() }, sheet);
+  // a tap on the glass around the sheet puts it away, if that's where it began: sliding off a button is changing your mind
+  let from: EventTarget | null = null;
+  return h('div', { class: `pn-veil ${o.class ? o.class.split(' ').map((c) => `${c}-veil`).join(' ') : ''}`, onpointerdown: (e: Event) => (from = e.target), onclick: (e: Event) => e.target === e.currentTarget && from === e.target && o.onclose?.() }, sheet);
 }
 
 export interface Layer {
@@ -217,5 +226,8 @@ export function redraw(box: HTMLElement, ...kids: Kid[]): void {
   const top = box.scrollTop;
   box.replaceChildren(...(kids.filter((c) => c !== null && c !== undefined && c !== false) as (Node | string)[]));
   box.scrollTop = top;
-  if (k) (box.querySelector<HTMLElement>(`[data-k="${CSS.escape(k)}"]`) ?? box.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
+  if (!k) return;
+  // the same button, or if it's gone the thing that's picked, or failing that the first one you can see
+  const seen = (sel: string) => [...box.querySelectorAll<HTMLElement>(sel)].find((e) => e.checkVisibility());
+  (seen(`[data-k="${CSS.escape(k)}"]:not(:disabled)`) ?? seen('button[aria-pressed="true"], button[aria-current="true"], [aria-selected="true"]') ?? seen('button:not(:disabled)'))?.focus({ preventScroll: true });
 }

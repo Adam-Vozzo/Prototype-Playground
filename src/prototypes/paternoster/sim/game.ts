@@ -12,7 +12,7 @@ import type { CamRig } from '../look/camera';
 import type { Stage } from '../look/stage';
 import { Director } from './director';
 import { addFriend, stepFriends } from './friends';
-import { rollItem, scrapValue, solderFor, solderIn, type RollOpts } from './loot';
+import { rollItem, stocked, scrapValue, solderFor, solderIn, type RollOpts } from './loot';
 import { Nav } from './nav';
 import { saveProfile, type Profile, type WornSlot } from './profile';
 import { Wear } from './wear';
@@ -62,6 +62,8 @@ export class Sim implements Game {
   near: Prop | null = null;
   /** Nothing hurts and no foes come. */
   peaceful = false;
+  /** Leaving: the lift's doors are shut, and whoever followed can't get at you. */
+  over = false;
   private id = 1;
   private later: { at: number; fn: () => void }[] = [];
   private claims: { f: Foe; kind: 'melee' | 'ranged'; until: number }[] = [];
@@ -112,6 +114,7 @@ export class Sim implements Game {
     this.rng = makeRng(land.seed ^ 0x51ed);
     this.level = T.level[turn - 1][land.floor];
     this.peaceful = land.floor === 0;
+    this.over = false;
     this.kills = 0;
     this.floorTime = 0;
     this.offer = null;
@@ -159,7 +162,12 @@ export class Sim implements Game {
       const d = this.profile.devices;
       const was = d.indexOf(uid);
       at = index ?? (was >= 0 ? was : d.indexOf(null) >= 0 ? d.indexOf(null) : 0);
-      if (was >= 0) d[was] = d[at];
+      if (was >= 0) {
+        d[was] = d[at];
+        // the wait goes with the gadget, not the pocket
+        const cd = this.hero.deviceCd;
+        [cd[was], cd[at]] = [cd[at], cd[was]];
+      }
       d[at] = uid;
     } else this.profile.worn[slot] = uid;
     if (this.offer?.item === item) this.offer = null;
@@ -228,13 +236,17 @@ export class Sim implements Game {
     this.save();
   }
   roll(o: Partial<RollOpts> = {}): Item {
+    const floor = Math.max(1, this.land.floor) + (this.turn > 1 ? 3 : 0);
     // deal slots from a shuffled deck, so ten drops never give you four hats
     if (!o.slot) {
       if (!this.slotBag.length) this.slotBag = this.rng.shuffle<Slot>(['tool', 'arm', 'gun', 'head', 'back', 'legs', 'device', 'head', 'back', 'arm']);
-      const bare = this.slotBag.findIndex((s) => (s === 'device' ? this.profile.devices.every((d) => d === null) : this.profile.worn[s] === null));
-      o.slot = this.slotBag.splice(bare >= 0 ? bare : 0, 1)[0];
+      const can = (s: Slot) => stocked(s, o.floor ?? floor, o.min);
+      const bare = this.slotBag.findIndex((s) => can(s) && (s === 'device' ? this.profile.devices.every((d) => d === null) : this.profile.worn[s] === null));
+      const next = bare >= 0 ? bare : this.slotBag.findIndex(can);
+      // nothing left in the deck will do: let the roll choose
+      if (next >= 0) o.slot = this.slotBag.splice(next, 1)[0];
     }
-    const item = rollItem(this.rng, this.profile, { level: this.level, floor: Math.max(1, this.land.floor) + (this.turn > 1 ? 3 : 0), luck: this.wear.bonus('luck'), avoid: this.dropped, ...o });
+    const item = rollItem(this.rng, this.profile, { level: this.level, floor, luck: this.wear.bonus('luck'), avoid: this.dropped, ...o });
     this.dropped.add(item.def);
     if (this.dropped.size > 24) this.dropped.clear();
     return item;
@@ -373,7 +385,7 @@ export class Sim implements Game {
 
   hurtHero(share: number, from: Foe | null, dx: number, dz: number, o: { push?: number; status?: Status } = {}): boolean {
     const h = this.hero;
-    if (h.dead || h.act === 'down' || this.peaceful) return false;
+    if (h.dead || h.act === 'down' || this.peaceful || this.over) return false;
     if (h.safe > 0) return false;
     const amount = share * T.hero.hp * power(this.level) * (h.status.rusty > 0 ? 1.25 : 1) * Math.max(0.35, 1 - this.wear.bonus('guard'));
     h.hp -= amount;
@@ -391,9 +403,14 @@ export class Sim implements Game {
     if (h.hp <= 0) this.goDown();
     return true;
   }
+  /** Interrupted before a drop was drunk: it's still in the flask. */
+  private corkSoup(): void {
+    if (this.hero.act === 'soup' && !this.soupDone) this.hero.soupCd = 0;
+  }
   private goDown(): void {
     const h = this.hero;
     h.hp = 0;
+    this.corkSoup();
     h.fuses--;
     h.act = 'down';
     h.st = 0;
@@ -590,6 +607,7 @@ export class Sim implements Game {
     h.safe = Math.max(0, h.safe - dt);
     h.soupCd = Math.max(0, h.soupCd - dt);
     for (let i = 0; i < 3; i++) h.deviceCd[i] = Math.max(0, h.deviceCd[i] - dt);
+    h.charges = Math.min(h.charges, legs.charges ?? 1);
     if (h.charges < (legs.charges ?? 1) && (h.dodgeCd -= dt) <= 0) {
       h.charges++;
       h.dodgeCd = h.charges < (legs.charges ?? 1) ? h.dodgeMax : 0;
@@ -623,6 +641,7 @@ export class Sim implements Game {
         this.buf.dodge = 0;
         h.charges--;
         if (h.dodgeCd <= 0) h.dodgeCd = h.dodgeMax;
+        this.corkSoup();
         h.act = 'dodge';
         h.st = 0;
         h.swing = null;
@@ -1142,7 +1161,7 @@ export class Sim implements Game {
               s.dead = true;
               break;
             }
-      } else if (!s.dead && s.y < h.y + 2 && dist(h.x, h.z, s.x, s.z) < h.r + s.r) {
+      } else if (!s.dead && s.from === 'foe' && s.y < h.y + 2 && dist(h.x, h.z, s.x, s.z) < h.r + s.r) {
         const v = Math.hypot(s.vx, s.vz) || 1;
         if (h.safe <= 0 || h.act !== 'dodge') {
           if (this.hurtHero(s.dmg, s.owner, s.vx / v, s.vz / v, { push: s.push, status: s.status })) {

@@ -833,7 +833,7 @@ export const DEVICES: ItemDef[] = [
   {
     id: 'teatrolley', slot: 'device', name: 'Tea trolley', grade: 'issue', blurb: 'Eleven o’clock, whether you like it or not.',
     device: { cd: 9, use: trolley }, model: M.CHARMS.trolley,
-    trait: { text: 'Charges 12 m, taking anyone in the way along, and smashes into whatever stops it for double.' },
+    trait: { text: 'Charges 14 m, taking anyone in the way along, and smashes into whatever stops it for double.' },
   },
   {
     id: 'samovar', slot: 'device', name: 'Samovar', grade: 'offbook', blurb: 'Holds nine litres and a grudge.',

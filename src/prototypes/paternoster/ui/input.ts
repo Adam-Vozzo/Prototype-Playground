@@ -158,10 +158,13 @@ export class Controls {
     this.tapped.clear();
     this.stick.x = this.stick.z = 0;
   }
+  /** The stick has been let go since the panel opened. */
+  private settled = false;
   /** Let go of everything when a panel opens, and take nothing in until it shuts. */
   setFree(on: boolean): void {
     if (on === this.free) return;
     this.free = on;
+    this.settled = false;
     this.clear();
   }
 
@@ -208,7 +211,11 @@ export class Controls {
       // the left stick walks through a panel like the d-pad, and both repeat
       const d = Math.max(Math.abs(move.x), Math.abs(move.z)) > 0.6 ? (Math.abs(move.x) > Math.abs(move.z) ? (move.x > 0 ? 'right' : 'left') : move.z > 0 ? 'down' : 'up') : null;
       const held = d ?? ([12, 13, 14, 15].map((i) => (this.pad.get(i) ? PAD_MENU[i] : null)).find(Boolean) as MenuAct | undefined) ?? null;
-      if (!held) this.rep = null;
+      // still walking when the panel opened: that isn't a choice
+      if (!held) {
+        this.rep = null;
+        this.settled = true;
+      } else if (!this.settled) this.rep = null;
       else if (this.rep?.a !== held) {
         this.onpanel(held);
         this.rep = { a: held, at: now + 380 };

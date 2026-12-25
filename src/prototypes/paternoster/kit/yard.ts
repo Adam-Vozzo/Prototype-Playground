@@ -77,7 +77,8 @@ export class Thing<K extends string = string> {
     this.t += dt;
     this.rig.reset();
     if (was < this.life) this.spec.step?.(this, dt);
-    if (was < this.life && this.t >= this.life) {
+    // finish() may have come from outside, between steps
+    if (!this.cleaned && this.t >= this.life) {
       this.spec.end?.(this);
       this.clean();
     }

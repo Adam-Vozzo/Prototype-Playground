@@ -1,9 +1,10 @@
 /** Back kit that makes soup do something else as well. */
 import * as THREE from 'three';
 import { Spring, TAU } from '../core/math';
-import type { ItemDef } from '../core/types';
+import type { Game, ItemDef } from '../core/types';
 import { Shape, type V3 } from '../look/mesh';
-import { C, Cue, disc, harness, Lag, lining, part, per, puff, rod, rods, root, shift, stamp, Steam } from './worn';
+import { C, Cue, disc, harness, Lag, lining, part, puff, rod, rods, root, shift, stamp, Steam } from './worn';
+import { memo } from './yard';
 
 const away = (g: { hero: { x: number; z: number } }, f: { x: number; z: number }): [number, number, number] => {
   const dx = f.x - g.hero.x;
@@ -227,6 +228,9 @@ const fan: ItemDef = {
   },
 };
 
+/** Hits the bath will still soak up. The second fuse looks before it blows. */
+export interface Bath { n: number; t: number }
+export const noBath = (): Bath => ({ n: 0, t: 0 });
 const slosh = new Cue();
 const bath: ItemDef = {
   id: 'bathtub', slot: 'back', name: 'Cast-iron bath', grade: 'offbook', from: 3, blurb: 'Seven flats shared it. It still thinks it is Sunday.',
@@ -234,7 +238,7 @@ const bath: ItemDef = {
   trait: {
     text: 'Soup fills the bath: for 10 s the next 3 hits only slop water. Each soaks and shoves foes within 2.5 m.',
     hooks: (() => {
-      const mem = per(() => ({ n: 0, t: 0 }));
+      const mem = (g: Game) => memo<Bath>(g, 'bath', noBath);
       return {
         soup: (g) => Object.assign(mem(g), { n: 3, t: 10 }),
         tick: (g, dt) => {
@@ -371,7 +375,9 @@ const doors: ItemDef = {
         g.hurtFoe(f, g.base() * 2.5, dx, dz, { via: 'implant', push: 8, daze: 1.2 });
       }
       for (let i = 0; i < 3; i++) h.deviceCd[i] = 0;
-      h.dodgeCd = Math.min(h.dodgeCd, 0.01);
+      h.dodgeCd = 0;
+      // more than any legs hold; the next step trims it to fit
+      h.charges = 9;
       g.impact(0.5);
     },
   },

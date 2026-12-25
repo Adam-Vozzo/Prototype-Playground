@@ -33,16 +33,21 @@ export function makeItem(def: ItemDef, volts: number, rng: Rng, p: Profile): Ite
   return { uid: p.nextUid++, def: def.id, volts: Math.max(12, Math.round(volts + EXTRA_V[def.grade])), sockets, isNew: true };
 }
 
+const STARTER = new Set(['wrench', 'mitt', 'rivetgun', 'boots']);
+/** Not every slot has every grade on every floor, and a promise of a grade is a promise. */
+export const stocked = (slot: Slot, floor: number, min: Grade = 'issue'): boolean =>
+  ITEMS.some((d) => d.slot === slot && !STARTER.has(d.id) && (d.from ?? 1) <= floor && RANK[d.grade] >= RANK[min]);
 export function rollItem(rng: Rng, p: Profile, o: RollOpts): Item {
   const grade = rollGrade(rng, o.luck, o.min);
   // a slot you have nothing in is three times as likely, so the first run dresses you quickly
   const owned = new Set(p.bag.map((i) => itemDef(i.def).slot));
-  const slots: { w: number; v: Slot }[] = (['tool', 'arm', 'gun', 'head', 'back', 'legs', 'device'] as Slot[]).map((s) => ({ v: s, w: owned.has(s) ? 1 : 3 }));
+  const least = RANK[o.min ?? 'issue'];
+  const slots: { w: number; v: Slot }[] = (['tool', 'arm', 'gun', 'head', 'back', 'legs', 'device'] as Slot[]).filter((s) => stocked(s, o.floor, o.min)).map((s) => ({ v: s, w: owned.has(s) ? 1 : 3 }));
   const slot = o.slot ?? rng.weighted(slots);
-  const starter = new Set(['wrench', 'mitt', 'rivetgun', 'boots']);
   const ok = (d: ItemDef, g: Grade | null, fresh: boolean) =>
-    d.slot === slot && !starter.has(d.id) && (d.from ?? 1) <= o.floor && (!g || d.grade === g) && (!fresh || !(o.avoid?.has(d.id) || p.bag.some((i) => i.def === d.id)));
-  const pick = [ITEMS.filter((d) => ok(d, grade, true)), ITEMS.filter((d) => ok(d, null, true)), ITEMS.filter((d) => ok(d, null, false)), ITEMS.filter((d) => d.slot === slot)].find((l) => l.length)!;
+    d.slot === slot && !STARTER.has(d.id) && (d.from ?? 1) <= o.floor && (!g || d.grade === g) && (!fresh || !(o.avoid?.has(d.id) || p.bag.some((i) => i.def === d.id)));
+  const good = (fresh: boolean) => ITEMS.filter((d) => ok(d, null, fresh) && RANK[d.grade] >= least);
+  const pick = [ITEMS.filter((d) => ok(d, grade, true)), good(true), good(false), ITEMS.filter((d) => ok(d, null, false)), ITEMS.filter((d) => d.slot === slot)].find((l) => l.length)!;
   return makeItem(rng.pick(pick), o.level + rng.range(-1, 6), rng, p);
 }
 

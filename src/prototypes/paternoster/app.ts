@@ -139,6 +139,7 @@ export class PaternosterApp implements App {
     if (this.busy) return;
     this.busy = true;
     this.paused = false;
+    this.sim.over = true;
     await this.fade(1, 0.32);
     if (this.signal.aborted) return;
     if (floor) this.profile.runs++;
@@ -170,6 +171,7 @@ export class PaternosterApp implements App {
     const key = `${this.profile.turn}-${f}`;
     this.profile.best[key] = Math.min(this.profile.best[key] ?? Infinity, Math.round(this.sim.floorTime));
     this.offers = [this.sim.roll({ min: 'offbook' }), this.sim.roll({ min: 'offbook' }), this.sim.roll({ min: 'oneoff' })];
+    this.sim.over = true;
     this.sim.bus.emit('floorDone', { land: this.sim.land, seconds: this.sim.floorTime });
     saveProfile(this.profile);
     this.setMode('tally');
@@ -182,7 +184,8 @@ export class PaternosterApp implements App {
   }
   private die(): void {
     saveProfile(this.profile);
-    setTimeout(() => !this.signal.aborted && this.setMode('dead'), 1500);
+    const at = this.sim.land;
+    setTimeout(() => !this.signal.aborted && !this.busy && this.sim.land === at && this.sim.hero.dead && this.setMode('dead'), 1500);
   }
   buy(i: number): boolean {
     const s = this.stock[i];
@@ -215,6 +218,10 @@ export class PaternosterApp implements App {
     this.sim.bus.emit('implant', { item });
     this.sim.save();
     return true;
+  }
+  /** The window lost you mid-fight: hold everything until you're back. */
+  away(): void {
+    if (this.mode === 'floor' && !this.busy && !this.paused && !this.pilot && !this.sim.hero.dead) this.ui.open('pause');
   }
   overTheTop(): void {
     if (this.profile.cleared < 3 || this.profile.turn >= 3) return;

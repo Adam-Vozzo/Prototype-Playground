@@ -343,6 +343,9 @@ const checks = {
     await p.tap('.pn-thumb-soup');
     await p.run(0.1);
     ok('soup too soon shakes its own button', await p.get(() => !!document.querySelector('.pn-thumb-soup.is-no')));
+    // one that works anywhere: a washing line needs somebody to peg
+    await p.get(() => { const { sim } = window.__pn; const it = { uid: sim.profile.nextUid++, def: 'fusebox', volts: 9, sockets: [] }; sim.profile.bag.push(it); sim.equip(it.uid, 0); });
+    await p.run(0.2);
     await p.tap('.pn-thumb-d0');
     await p.run(0.1);
     ok('a gadget button', (await p.seen()).includes('device'));

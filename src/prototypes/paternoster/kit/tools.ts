@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { dist, Spring } from '../core/math';
 import type { ItemDef } from '../core/types';
+import { extra } from './yard';
 import { Shape } from '../look/mesh';
 import { ALONG_Z, C, clamp, Clock, Dangle, drag, group, knock, Pulse, put, SIDE } from './held';
 
@@ -424,7 +425,7 @@ export const TOOLS: ItemDef[] = [
           if (h.via === 'tool') f.mem.pointed = f.age + 5;
           else if (h.via === 'gun' && !h.killed && (f.mem.pointed ?? 0) > f.age) {
             g.fx.burst('star', f.x, f.y + f.h, f.z, { power: 0.3, n: 2 });
-            g.hurtFoe(f, h.amount * 0.5, h.dx, h.dz, { via: 'implant', push: 0 });
+            extra(g, f, h.amount * 0.5, h.dx, h.dz);
           }
         },
       },

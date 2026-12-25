@@ -259,7 +259,7 @@ export class Bag {
         h('p', { class: 'pn-blurb' }, d.blurb)),
       h('div', { class: 'pn-detail-foot' },
         here
-          ? btn('Take off', () => this.takeOff(), { k: 'off', icon: Undo2 })
+          ? btn('Take off', () => this.takeOff(), { k: 'wear', icon: Undo2 })
           : btn(worn ? `Move to${place.slice(3)}` : `Wear it${place}`, () => this.wear(), { kind: 'primary', k: 'wear', icon: Shirt, hint: key }),
         this.bench && cost ? btn(this.coupons < cost ? `Rewire: ${cost - this.coupons} coupons short` : `Rewire · ${plural(cost, 'coupon')}`, () => this.rewire(it), { k: 'rewire', icon: Zap, disabled: this.coupons < cost }) : null,
         worn ? null : btn(`Scrap · ${scrapValue(it)}`, () => this.scrap(it), { k: 'scrap', icon: Recycle, label: `Scrap for ${plural(scrapValue(it), 'coupon')}` })),
@@ -299,12 +299,18 @@ export class Bag {
   }
   private drawBar(): void {
     const p = this.pending;
+    const held = this.bar.contains(document.activeElement);
     redraw(
       this.bar,
       p ? h('span', {}, `Scrapped ${itemDef(p.item.def).name}: ${plural(p.coupons, 'coupon')}${p.solder ? `, ${p.solder} solder back` : ''}.`) : h('span', {}, this.note),
       p ? btn('Undo', () => this.undo(), { k: 'undo', icon: Undo2 }) : null,
     );
     this.bar.classList.toggle('is-on', !!p || !!this.note);
+    // Undo has run out from under the keyboard: back to the rack
+    if (held && !p) this.toRack();
+  }
+  private toRack(): void {
+    (this.listBox.querySelector<HTMLElement>('.pn-item[aria-pressed="true"]') ?? this.slots.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus({ preventScroll: true });
   }
   private tell(t: string): void {
     this.note = t;
@@ -447,7 +453,7 @@ export class Bag {
     this.sel = p.item.uid;
     this.slot = itemDef(p.item.def).slot;
     this.draw();
-    this.listBox.querySelector<HTMLElement>('.pn-item[aria-pressed="true"]')?.focus({ preventScroll: true });
+    this.toRack();
   }
   private commit(): void {
     const p = this.pending;

@@ -18,6 +18,7 @@
  */
 import { clamp, dist, ease, Spring, yawOf } from '../core/math';
 import type { Foe, Game, HitInfo, ImplantDef, Slot } from '../core/types';
+import { type Bath, noBath } from './backs-odd';
 import { COAT, PLATES, PUDDLE, RIVET } from './gadget-models';
 import { arc, extra, loose, lure, memo, play, puff, put, shove, tumble, type Thing } from './yard';
 
@@ -593,6 +594,7 @@ const secondfuse: ImplantDef = {
       // the skin on the soup may be about to take this one
       const k = memo<Skin>(g, 'skin', noSkin);
       if (k.left + h.hp > 0 && g.time <= k.until) return;
+      if (memo<Bath>(g, 'bath', noBath).n > 0) return;
       s.ready = g.time + fuseS(t);
       h.hp = h.hpMax * 0.3;
       h.safe = 1.4;

@@ -7,7 +7,7 @@ import { overtimeFor } from '../core/tuning';
 import { itemDef } from '../kit/registry';
 import { saveProfile, type Settings } from '../sim/profile';
 import { GLYPH, type Act, type Controls, type Device } from './input';
-import { btn, cap, form, ic, mark, redraw, stamp, versusTag, type Layer } from './parts';
+import { btn, cap, form, ic, mark, redraw, riding, stamp, versusTag, type Layer } from './parts';
 import type { Pictures } from './pictures';
 import { beatName, type Trail } from './trail';
 import { clock, FLOOR, GRADE, how, plural, ROMAN, SLOT, versus } from './words';
@@ -43,7 +43,7 @@ export class Title {
         h('div', { class: 'pn-title-side' },
           h('p', { class: 'pn-title-line' }, mark(30) as unknown as Node, h('span', {}, 'You are the Fitter. The lift never stops, and the block has decided its tenants are a maintenance problem.')),
           h('div', { class: 'pn-title-go' },
-            btn(going ? 'Continue' : 'Start', () => d.app.start(), { kind: 'primary', class: 'is-big', icon: Play }),
+            btn(going ? 'Continue' : 'Start', (e) => riding(e, () => d.app.start()), { kind: 'primary', class: 'is-big', icon: Play }),
             going ? h('p', { class: 'pn-title-save' }, `Grade ${p.grade} · Turn ${ROMAN[p.turn]} · ${plural(p.bag.length, 'thing')} in the bag`) : null,
             h('div', { class: 'pn-row' }, btn('Settings', () => d.open('settings'), { icon: Cog, k: 'settings' }), library())))),
     };
@@ -138,7 +138,7 @@ export function pause(d: Desk): Layer {
           h('div', { class: 'pn-pair' }, btn('Bag', () => d.open('bag'), { icon: Backpack, k: 'bag' }), btn('Map', () => d.open('map'), { icon: MapIcon, k: 'map' })),
           btn('Settings', () => d.open('settings'), { icon: Cog, k: 'settings' }),
           d.controls.device === 'touch' ? null : h('div', {}, more, box),
-          floor ? btn('Back to the landing', () => void app.go(0), { icon: House, k: 'home' }) : null,
+          floor ? btn('Back to the landing', (e) => riding(e, () => app.go(0)), { icon: House, k: 'home' }) : null,
           library()),
         floor ? h('p', { class: 'pn-fine' }, 'Leave whenever you like: everything in the bag stays yours.') : null,
       ],
@@ -155,7 +155,7 @@ export function lift(d: Desk): Layer {
     const open = f <= app.reach;
     const best = p.best[`${p.turn}-${f}`];
     const done = f <= p.cleared;
-    return h('button', { type: 'button', class: `pn-floor${open ? '' : ' is-shut'}`, disabled: !open, 'data-k': `floor-${f}`, onclick: () => void app.go(f as FloorId) },
+    return h('button', { type: 'button', class: `pn-floor${open ? '' : ' is-shut'}`, disabled: !open, 'data-k': `floor-${f}`, onclick: (e: Event) => riding(e, () => app.go(f as FloorId)) },
       h('span', { class: 'pn-floor-n' }, String(f)),
       h('span', { class: 'pn-floor-text' }, h('b', {}, FLOOR[f].name), h('span', {}, open ? FLOOR[f].sub : `Finish ${FLOOR[(f - 1) as 1].name} first`)),
       h('span', { class: 'pn-floor-side' }, open ? (done ? h('span', {}, 'Best ', h('b', {}, best ? clock(best) : 'none')) : h('span', { class: 'pn-tag is-new' }, 'Next up')) : ic(Lock, 18)));
@@ -167,7 +167,7 @@ export function lift(d: Desk): Layer {
       body: [
         h('div', { class: 'pn-floors', style: `--first:${first}` },
           over
-            ? h('button', { type: 'button', class: `pn-floor is-over${app.reach >= 4 ? '' : ' is-shut'}`, disabled: app.reach < 4, 'data-k': 'over', onclick: () => app.overTheTop() },
+            ? h('button', { type: 'button', class: `pn-floor is-over${app.reach >= 4 ? '' : ' is-shut'}`, disabled: app.reach < 4, 'data-k': 'over', onclick: (e: Event) => riding(e, () => app.overTheTop()) },
                 h('span', { class: 'pn-floor-n' }, ic(ArrowUp, 20)),
                 h('span', { class: 'pn-floor-text' }, h('b', {}, 'Over the top'), h('span', {}, app.reach >= 4 ? `Start Turn ${ROMAN[p.turn + 1]} at Residential: tougher staff, better kit. No way back to Turn ${ROMAN[p.turn]}.` : 'Finish The roofs to ride past the last floor')),
                 h('span', { class: 'pn-floor-side' }, app.reach >= 4 ? null : ic(Lock, 18)))
@@ -265,12 +265,12 @@ export function tally(d: Desk, shift: Shift): Layer {
           line('Overtime', `+${shift.earned}`, shift.grades ? `Up ${plural(shift.grades, 'grade')}, now ${app.profile.grade}` : undefined)),
         h('h3', { class: 'pn-choose' }, 'Choose one to keep'),
         h('div', { class: 'pn-picks' }, ...app.offers.map((item, i) => {
-          const b: HTMLButtonElement = btn('Take it', () => {
+          const b: HTMLButtonElement = btn('Take it', (e) => {
             if (took) return;
             took = true;
             b.closest('.pn-offer')!.classList.add('is-taken');
             b.querySelector('span')!.textContent = 'Taken';
-            app.take(i);
+            riding(e, () => app.take(i));
           }, { icon: Shirt, k: `take-${i}`, label: `Take the ${itemDef(item.def).name}` });
           return tag(d, item, { button: b });
         })),
@@ -295,8 +295,8 @@ export function dead(d: Desk, floor: FloorId): Layer {
         h('p', { class: 'pn-lead' }, KIND[(app.profile.runs * 7) % KIND.length]),
         h('p', {}, `You lasted ${clock(app.sim.floorTime)} and retired ${app.sim.kills} of the staff. Everything you picked up is still in the bag.`),
         h('div', { class: 'pn-stack' },
-          btn(floor ? `Back up to ${FLOOR[floor].name}` : 'Back to the landing', () => void app.go(floor), { kind: 'primary', class: 'is-big', icon: RotateCcw }),
-          h('div', { class: 'pn-pair' }, btn('Bag', () => d.open('bag'), { icon: Backpack, k: 'bag' }), btn('The landing', () => void app.go(0), { icon: DoorOpen, k: 'home' }))),
+          btn(floor ? `Back up to ${FLOOR[floor].name}` : 'Back to the landing', (e) => riding(e, () => app.go(floor)), { kind: 'primary', class: 'is-big', icon: RotateCcw }),
+          h('div', { class: 'pn-pair' }, btn('Bag', () => d.open('bag'), { icon: Backpack, k: 'bag' }), btn('The landing', (e) => riding(e, () => app.go(0)), { icon: DoorOpen, k: 'home' }))),
       ],
     }),
   };

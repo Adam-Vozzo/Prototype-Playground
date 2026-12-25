@@ -101,7 +101,8 @@ export class Sound {
   }
   private pressed(e: Event): void {
     const b = (e.target as Element | null)?.closest?.('button, [role="button"], [role="tab"], a, label');
-    if (!b) return;
+    // the thumb buttons are the fight, and have sounds of their own
+    if (!b || b.matches('.pn-thumb, .pn-thumb-use')) return;
     const off = b.getAttribute('aria-disabled') === 'true' || (b as HTMLButtonElement).disabled;
     this.engine?.fx.play(off ? 'denied' : /close|back|cancel/i.test(`${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`.slice(0, 60)) ? 'tock' : 'click', { gap: 0.03 });
   }

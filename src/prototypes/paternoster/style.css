@@ -448,6 +448,10 @@
 .pn.is-touch .pn-toast:not(:last-child) { display: none; }
 /* HUD on a thumb screen. The card has no button of its own: Wear it sits by the thumb. */
 .pn.is-touch .pn-card button.pn-card-go { display: none; }
+/* stamped across the picture, as in the bag: anywhere else it lands on somebody's name */
+.pn.is-touch .pn-card-pic { grid-area: 1 / 1; }
+.pn.is-touch .pn-card-main { grid-area: 1 / 2; }
+.pn.is-touch .pn-card-go.is-done { grid-area: 1 / 1; justify-self: center; align-self: end; margin: 0 0 2px; z-index: 1; font-size: 12px; }
 .pn.is-touch .pn-life { width: 230px; }
 .pn.is-touch .pn-top { flex-direction: column; gap: 1px; width: 50px; min-height: 48px; padding: 4px 2px; font-size: 12px; }
 .pn.is-touch .pn-badge { right: -5px; bottom: auto; top: -7px; min-width: 20px; }
@@ -471,7 +475,9 @@
   .pn.is-touch .pn-hud:has(.pn-boss:not([hidden]), .pn-wave:not([hidden]), .pn-place:not([hidden])) .pn-goal { display: none; }
   .pn.is-touch .pn-hint { position: absolute; bottom: 0; }
   .pn.is-touch .pn-card { top: calc(var(--t) + 108px); bottom: auto; left: var(--l); width: auto; grid-template-columns: 72px 1fr; align-items: center; padding: 9px 12px 13px 9px; }
-  .pn.is-touch .pn-card-go.is-done { position: absolute; right: 10px; top: 10px; }
+  /* below whatever is across the top */
+  .pn.is-touch .pn-hud:has(.pn-boss:not([hidden])) .pn-card { top: calc(var(--t) + 172px); }
+  .pn.is-touch .pn-hud:has(.pn-place:not([hidden]), .pn-wave:not([hidden])) .pn-card { top: calc(var(--t) + 156px); }
   /* under the goal line, or under the card when one is up */
   .pn.is-touch .pn-toasts { margin-top: 28px; }
   .pn.is-touch :is(.pn-boss, .pn-wave, .pn-place):not([hidden]) ~ .pn-toasts { margin-top: 0; }
@@ -489,12 +495,13 @@
   .pn-title-line { font-size: 15px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .pn.is-touch .pn-tc { width: min(320px, calc(100% - 470px)); }
+  /* between the health panel and the buttons, however wide the notch */
+  .pn.is-touch .pn-tc { left: calc(var(--l) + 240px); right: calc(var(--r) + 174px); width: auto; min-width: 0; transform: none; }
   .pn.is-touch .pn-bc { width: calc(100% - 460px); transform: none; left: 180px; }
   .pn.is-touch .pn-say { font-size: 14px; }
   .pn.is-touch .pn-card { left: var(--l); right: auto; bottom: auto; top: calc(var(--t) + 108px); width: 330px; align-items: center; transform: translateX(-24px); }
   .pn.is-touch .pn-card.is-in { transform: none; }
-  .pn.is-touch .pn-card-go.is-done { position: absolute; right: 10px; top: 10px; }
+  .pn.is-touch .pn-hud:has(.pn-card.is-in) .pn-hint { opacity: 0; }
   .pn.is-touch .pn-walk { top: 30%; }
 }
 
@@ -678,6 +685,7 @@ input:focus-visible + .pn-switch { outline: 2px solid var(--focus); outline-offs
 .pn-floor.is-shut { border: 1.5px dashed var(--pn-line); background: transparent; }
 .pn .pn-floor:disabled { opacity: 0.7; }
 .pn-floor-n { display: grid; place-items: center; height: 46px; border-radius: 5px; background: var(--pn-ink); color: var(--pn-lit); font: 800 25px/1 var(--pn-head); font-stretch: condensed; }
+.pn-floor-n.is-busy { font-size: 0; }
 .pn-floor.is-shut .pn-floor-n { color: #b9a5ae; }
 .pn-floor-text { display: grid; font-size: 14px; color: var(--pn-ink-2); }
 .pn-floor-text b { font: 700 19px/1.2 var(--pn-head); font-stretch: condensed; color: var(--pn-ink); }
@@ -762,6 +770,7 @@ input:focus-visible + .pn-switch { outline: 2px solid var(--focus); outline-offs
   .pn-form-title h2 { font-size: 22px; }
   .pn-bag .pn-form-title h2 { font-size: 19px; }
   .pn-form-head .pn-mark { display: none; }
+  .pn-veil .pn-purse { flex-direction: column; gap: 0; line-height: 1.25; text-align: right; }
 }
 @media (max-height: 420px) {
   .pn-form-head { padding-block: 6px; }

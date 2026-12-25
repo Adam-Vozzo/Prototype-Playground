@@ -14,7 +14,14 @@ export const mount: MountFn = (root, { signal }) => {
   const gallery = q.get('gallery');
   if (gallery) return openGallery(shell, canvas, gallery, q, signal);
 
-  const app = new PaternosterApp(shell, canvas, signal, { seed: q.has('seed') ? Number(q.get('seed')) : undefined });
+  let app: PaternosterApp;
+  try {
+    app = new PaternosterApp(shell, canvas, signal, { seed: q.has('seed') ? Number(q.get('seed')) : undefined });
+  } catch (e) {
+    // no WebGL: give the library its back link again and let it say so
+    shell.remove();
+    throw e;
+  }
   const size = () => app.resize(shell.clientWidth || 1, shell.clientHeight || 1);
   size();
   const ro = new ResizeObserver(size);
@@ -33,7 +40,8 @@ export const mount: MountFn = (root, { signal }) => {
   };
   raf = requestAnimationFrame(tick);
   addEventListener('pagehide', () => app.sim.save(), { signal });
-  document.addEventListener('visibilitychange', () => document.hidden && app.sim.save(), { signal });
+  document.addEventListener('visibilitychange', () => document.hidden && (app.sim.save(), app.away()), { signal });
+  addEventListener('blur', () => app.away(), { signal });
   if (q.has('debug')) {
     (window as unknown as Record<string, unknown>).__pn = {
       app,

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Spring, TAU } from '../core/math';
 import type { Foe, ItemDef } from '../core/types';
+import { extra } from './yard';
 import { Shape, type V3 } from '../look/mesh';
 import { C, clampRing, Cue, disc, Lag, leaf, lining, mine, part, per, puff, rod, rods, root, shift, stamp, Steam } from './worn';
 
@@ -324,7 +325,7 @@ const ears: ItemDef = {
         heard.fire();
         if (f.def.role !== 'boss') g.afflict(f, 'dizzy', 1.5);
         g.fx.ring(f.x, f.z, f.r + 0.7, 0xf2ba2e, 0.35);
-        g.fx.burst('star', f.x, f.h + 0.2, f.z, { power: 0.4, n: 5 });
+        g.fx.burst('star', f.x, f.y + f.h + 0.2, f.z, { power: 0.4, n: 5 });
       },
     },
   },
@@ -509,7 +510,12 @@ const streetlamp: ItemDef = {
             if (m.f && (m.f.dead || !g.foes.includes(m.f) || Math.hypot(m.f.x - h.x, m.f.z - h.z) > 11)) m.f = null;
             if (!m.f) for (const f of g.foesIn(h.x, h.z, 9)) if (f.awake && (!m.f || f.hpMax > m.f.hpMax)) m.f = f;
           }
-          const d = (m.disc ??= halo(g.stage));
+          if (!m.disc) {
+            m.disc = halo(g.stage);
+            // taken off: nobody will tick this again
+            g.bus.on('equip', () => (m.disc!.visible = false));
+          }
+          const d = m.disc;
           if (d.parent !== g.land.root) g.land.root.add(d);
           d.visible = !!m.f && !m.f.dead;
           if (m.f) {
@@ -519,7 +525,7 @@ const streetlamp: ItemDef = {
           }
         },
         hit: (g, h) => {
-          if (h.foe === mem(g).f && !h.killed) g.hurtFoe(h.foe, h.amount * 0.35, h.dx, h.dz, { via: 'implant', push: 0 });
+          if (h.foe === mem(g).f && !h.killed) extra(g, h.foe, h.amount * 0.35, h.dx, h.dz);
         },
         kill: (g, f) => {
           const m = mem(g);

@@ -87,7 +87,7 @@ export class Ui {
     this.deaf = performance.now() + 350;
     this.layers.open(l);
   }
-  private open(id: 'bag' | 'bench' | 'map' | 'pause' | 'settings' | 'lift' | 'stall'): void {
+  open(id: 'bag' | 'bench' | 'map' | 'pause' | 'settings' | 'lift' | 'stall'): void {
     const { app, layers, desk } = this;
     const shut = id === 'bench' ? 'bag' : id;
     if (layers.has(shut)) return layers.close(shut);
