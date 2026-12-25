@@ -1,0 +1,5 @@
+# The punched ticket
+
+A commuter has been standing in the rain since midnight. A waxed ochre cape goes over the handbag and both hands. The owner has folded the hood almost shut. The stiff brass rim around the face catches the concourse lights. Two lenses in the dark opening glow like the ticket machine. A train number is embroidered under the hem. Look for the matching hole punch on the transit police drone.
+
+Front in centimetres, ground at zero. Crown 174, lenses 152, chin seal 139. The continuous contour drops from a 12 cm hood radius through the raised collar to a 24 cm radius over the elbows. Its broadest point at 75 conceals the fingers. There is no armhole, arm rig or grip. The two visible points at the sides of the hem are folds of cloth. A slim pair of boots close the silhouette. In profile the helmet leads the body by 6 cm, the hood extends 15 cm behind the head. From behind the gusset falls over the boot tops. A narrower overcape yoke covers the shoulders. The only moving anatomy visible in a walk is the pair of booted legs. Layer the hood over the yoke at the neck and test both ends of a stride.

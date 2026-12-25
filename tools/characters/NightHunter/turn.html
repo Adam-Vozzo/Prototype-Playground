@@ -1,0 +1,46 @@
+<!doctype html><script type="module">
+import * as T from 'three'
+import {hunter} from '../../../src/prototypes/last-service/hunter.ts'
+const {root,pose}=await hunter()
+const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setScissorTest(true)
+const scene=new T.Scene(),sun=new T.DirectionalLight(0xffeee4,1.8)
+sun.position.set(-5,5,-3)
+scene.add(root,sun,new T.HemisphereLight(0xe2ebff,0xbb9381,1.44))
+const clay=new T.MeshStandardMaterial({color:0xb0a89d}),wire=new T.MeshBasicMaterial({wireframe:true,color:0x302b2a})
+window.go=k=>{
+ if(['joins','palms','extremes'].includes(k)){
+  const w=345,side=k==='palms',idle=k==='extremes'
+  scene.background=new T.Color(0x494854)
+  r.setSize(4*w,3*w)
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+   const mode=idle?'idle':side?(j===0?'ride':'neutral'):['ride','neutral','idle'][j]
+   pose(idle?j*Math.PI/2.22:0,0,mode)
+   const s=i<2?-1:1,h=idle?.96:side?.167:.353
+   const cam=new T.OrthographicCamera(-h,h,h,-h,.01,10)
+   const focus=idle?new T.Vector3(0,.91,0):side?new T.Vector3(s*(j?.813:.34),j?1.4:1.2,j?0:-.59):new T.Vector3(0,mode==='ride'?1.415:1.386,mode==='ride'?-.19:0)
+   const yaw=idle?i*Math.PI*.5:side?Math.PI*(i%2):[0,.78,Math.PI,3.9][i],el=idle?0:side?j===1?1.49:0:[-.57,0,.55,-.44][i]
+   cam.position.set(Math.sin(yaw)*Math.cos(el)*4,Math.sin(el)*4,-Math.cos(yaw)*Math.cos(el)*4).add(focus)
+   cam.lookAt(focus)
+   scene.overrideMaterial=idle?null:side?j===1?clay:null:i%2?null:clay
+   r.setScissor(i*w,j*w,w,w);r.setViewport(i*w,j*w,w,w);r.render(scene,cam)
+  }
+  return r.domElement.toDataURL('image/jpeg',.94)
+ }
+ const hud=k==='hud',bare=k==='bare',portrait=k==='head'
+ const w=hud?140:bare?355:portrait?420:k==='neutral'?310:238,h=hud?150:portrait?420:bare?426:337
+ const nx=hud?1:bare?4:portrait?3:8,ny=hud?1:bare?3:portrait?2:3
+ scene.background=hud?null:new T.Color(0x494854)
+ r.setSize(w*nx,h*ny)
+ for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+  const mode=bare?['ride','idle','neutral'][j]:portrait||hud?'idle':k;
+  pose(0,0,mode)
+  scene.overrideMaterial=bare?clay:portrait?j===1?null:clay:hud||j===2?null:j?clay:wire
+  const a=hud?.27:portrait?i*.85:bare?[0,.77,1.57,3.14][i]:i*Math.PI/4
+  const b=hud||portrait?.265:mode==='neutral'?1.17:.99,c=mode==='ride'?.99:hud||portrait?1.638:.906
+  const cam=new T.OrthographicCamera(-b*w/h,b*w/h,b,-b,.01,12)
+  cam.position.set(Math.sin(a)*4,c,-Math.cos(a)*4);cam.lookAt(0,c,0)
+  r.setScissor(i*w,j*h,w,h);r.setViewport(i*w,j*h,w,h);r.render(scene,cam)
+ }
+ return r.domElement.toDataURL(hud?'image/webp':'image/jpeg',.94)
+}
+</script>
