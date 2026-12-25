@@ -8,7 +8,6 @@
 import * as T from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { Mason, sceneryMesh, solidGeometry } from '../areas/mason';
-import { areas } from '../areas';
 import { ecosystem } from '../fauna/warden';
 import { made, spawn } from '../fauna/fauna';
 import type { Creature } from '../fauna/creature';
@@ -35,14 +34,9 @@ import { flagTerm } from './need';
 import { paletteOf } from './palettes';
 import { makeRide } from './ride';
 import type { World } from './stream';
-import type { Doorway, Live, Lives, Mark, Need, P3, Room } from './types';
+import type { Doorway, Live, Lives, Mark, Need, P3, Ride, Room } from './types';
 
 const lives = import.meta.glob<{ default: Lives }>('./regions/*/index.ts');
-/** Rooms from before there was a world: one builder makes scenery and inhabitants together, on the main thread. */
-const legacy: Record<string, 'selvage'> = { 'selvage.town': 'selvage' };
-export const isLegacy = (id: string) => id in legacy;
-/** Where they stand until the plan says so. */
-export const legacyPlace: Record<string, { at: P3; size: P3 }> = { 'selvage.town': { at: [0, -28, -5], size: [64, 66, 100] } };
 
 /** What a step of the work gives back: nothing (go on when there is time), or something to wait for. */
 export type Work = Generator<Promise<unknown> | void, void>;
@@ -92,6 +86,8 @@ export class Site {
   private lamps: Lamp[] = [];
   private mists: Mist[] = [];
   private steps: ((dt: number) => void)[] = [];
+  /** What goes up and down in it: for whoever has to find a way through. */
+  readonly rides: Ride[] = [];
   private entering: ((from: string | null) => void)[] = [];
   private leaving: (() => void)[] = [];
   private offs: (() => void)[] = [];
@@ -198,11 +194,10 @@ export class Site {
   /* ---------- putting it together ---------- */
 
   /** All the main thread has to do for a room, in pieces. */
-  *raise(shaped: Shaped | null): Work {
+  *raise(shaped: Shaped): Work {
     const { game } = this;
     try {
-      if (shaped) yield* this.fill(shaped);
-      else yield* this.old();
+      yield* this.fill(shaped);
     } catch (e) {
       // Half a room is better than a door that never opens.
       this.fail(this.step, e);
@@ -281,6 +276,8 @@ export class Site {
     yield* this.living(shaped.marks);
   }
   private *living(marks: Shaped['marks']): Work {
+    // `spawn.gate` in a shape: `go('world', 'selvage.town:gate')` sets the hero down there.
+    for (const [name, [q]] of Object.entries(marks)) if (name.startsWith('spawn.')) this.area.spawns[name.slice(6)] = { pos: this.p(...q.at), yaw: q.yaw };
     const { id, placed } = this,
       [region, short] = id.split('.'),
       load = lives[`./regions/${region}/index.ts`];
@@ -318,21 +315,6 @@ export class Site {
     for (const it of plan.items ?? []) r.item(it.id, spot().setY(this.box.min.y + 0.05));
     if (plan.life) await r.life({});
     if (plan.bed) r.bed(spot());
-  }
-  private *old(): Work {
-    const { game } = this,
-      def = areas[legacy[this.id]],
-      made: { area?: Area } = {};
-    yield def.build(this.window, this.m, () => this.breath()).then((a) => void (made.area = a), (e) => this.fail('its builder', e));
-    if (this.gone || !made.area) return;
-    this.step = 'baking';
-    yield this.m.finish((d) => game.onProgress?.(def.waiting, d), this.world.hurry ? 24 : 4);
-    this.chunk = this.solids.chunks[0] ?? null;
-    const { update, dispose, spawns, ...area } = made.area;
-    this.area = { ...this.area, ...area, id: 'selvage', bounds: this.area.bounds, calm: this.area.calm, spawns: { ...this.area.spawns, ...spawns } };
-    if (update) this.steps.push((dt) => update.call(this.area, dt, game));
-    if (dispose) this.offs.push(() => dispose.call(this.area));
-    if (this.chunk) societyOf(game).grounds.set(this.box, { chunk: this.chunk, solids: this.solids });
   }
   /** Draw it once where nobody sees it, a piece at a time. */
   private *show(): Work {
@@ -443,7 +425,11 @@ export class Site {
       done: (flag) => game.done(flag),
       is: (need: Need) => game.player.has(need),
       flag: (flag) => !!game.save.events[flagTerm(flag)],
-      ride: (o) => makeRide(r, o),
+      ride: (o) => {
+        const ride = makeRide(r, o);
+        self.rides.push(ride);
+        return ride;
+      },
       show: (room, on) => {
         if (!world.stands(room)) throw new Error(`There is no room '${room}' to show`);
         if (on) self.shown.add(room);

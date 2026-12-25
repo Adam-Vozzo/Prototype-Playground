@@ -134,13 +134,13 @@ export class Nav {
   private warm = 0;
   private sizes = new Map<Body, Map<Node, boolean>>();
 
-  /** `now` false: nothing is known until `build` has been run through. */
-  constructor(solids: Solids, bounds: T.Box3, chunk: Chunk | null = solids.chunks[0] ?? null, now = true) {
+  /** `now` false: nothing is known until `build` has been run through. `cell`: a finer net than an animal needs. */
+  constructor(solids: Solids, bounds: T.Box3, chunk: Chunk | null = solids.chunks[0] ?? null, now = true, cell = 0) {
     this.solids = solids;
     this.chunk = chunk;
     this.box = bounds.clone();
     const size = bounds.getSize(a);
-    this.cell = Math.min(1.25, Math.max(0.8, Math.sqrt((size.x * size.z) / 26000)));
+    this.cell = cell || Math.min(1.25, Math.max(0.8, Math.sqrt((size.x * size.z) / 26000)));
     this.nx = Math.max(1, Math.ceil(size.x / this.cell));
     this.nz = Math.max(1, Math.ceil(size.z / this.cell));
     this.columns = Array.from({ length: this.nx * this.nz }, () => []);

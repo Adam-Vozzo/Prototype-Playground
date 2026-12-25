@@ -224,6 +224,8 @@ export interface Ride {
   onStop(f: (stop: number) => void): void;
   /** Is this point of the world on it? */
   aboard(p: V3): boolean;
+  /** Where its floor stands at each stop, in the world. */
+  readonly spots: V3[];
 }
 
 export interface Mark {

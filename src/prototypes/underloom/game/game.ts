@@ -152,8 +152,15 @@ export class Loom implements Game {
     this.sky.set(def.palette);
     const mason = (this.mason = new Mason(this.solids, this.light));
     this.scene.add(mason.group);
-    this.area = await def.build(this, mason);
+    this.area = await def.build(this, mason, undefined, spawn);
     if (this.signal.aborted) return;
+    // It may have colours of its own today.
+    const { palette } = this.area;
+    if (palette !== def.palette) {
+      this.light.set(palette);
+      setAir(palette);
+      this.sky.set(palette);
+    }
     await mason.finish((d) => this.onProgress?.(def.waiting, d));
     if (this.signal.aborted) return;
     this.solids.tick(STEP);

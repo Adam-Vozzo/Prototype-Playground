@@ -60,7 +60,7 @@ try {
     built = 0;
   for (const id of wanted) {
     const room = atlas.rooms.get(id);
-    if (id === 'selvage.town' || !room.plan.at) continue; // the town is built by the old hands
+    if (!room.plan.at) continue;
     const cpu = process.cpuUsage(),
       clock = performance.now(),
       it = makeShape(id, flags);

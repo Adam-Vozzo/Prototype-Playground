@@ -83,6 +83,7 @@ export function makeRide(r: Host, o: RideOptions): Ride {
       goal = to;
       return true;
     },
+    spots,
     onStop: (f) => void ended.push(f),
     aboard: (p) => {
       v.copy(p).sub(at).applyAxisAngle(T.Object3D.DEFAULT_UP, -yaw);

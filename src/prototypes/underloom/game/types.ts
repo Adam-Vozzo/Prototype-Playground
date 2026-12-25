@@ -473,7 +473,8 @@ export interface Area {
 /** 'world': a room of the world; which one is in `Area.room`. The rooms of Selvage still answer to 'selvage'. */
 export type AreaId = 'selvage' | 'sampler' | 'world';
 /** `breath`: await it now and then while building, so that the game can go on meanwhile. */
-export type AreaBuilder = (game: Game, mason: Mason, breath?: () => Promise<void>) => Promise<Area>;
+/** `spawn`: where the hero is going to be put, for a place that is built differently depending on it. */
+export type AreaBuilder = (game: Game, mason: Mason, breath?: () => Promise<void>, spawn?: string) => Promise<Area>;
 
 /* ---------- services ---------- */
 

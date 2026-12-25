@@ -5,7 +5,7 @@
  *   node tools/underloom/shot.mjs --out /tmp/a.png --area selvage
  *   node tools/underloom/shot.mjs --out a.png --area sampler --cam 10,6,20 --look 0,1,0
  *   node tools/underloom/shot.mjs --out a.png --area sampler --run "g.input.virtual.y=1; g.run(2)"
- *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit) => {...}; its return value is printed)
+ *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit, drive) => {...}; its return value is printed)
  *   node tools/underloom/shot.mjs --out a.png --room thrums.stair --door th-3        (a room of the world; --door takes a door, a bed or a spawn)
  *   node tools/underloom/shot.mjs --out sheet.png --area selvage --views "10,6,20>0,1,0 | -8,2,4>0,2,0"   (several cameras, one image)
  *
@@ -121,7 +121,9 @@ try {
       const out = await page.evaluate(
         async ([s, visit]) => {
           const T = await import('/node_modules/three/build/three.module.js').catch(() => null);
-          return new Function('g', 'T', 'visit', `return (async()=>{${s}})()`)(window.__loom, T, visit);
+          // drive.js walks the real hero from door to door: see there.
+          const drive = (opts) => import('/tools/underloom/drive.js').then((m) => m.drive(window.__loom, T, opts));
+          return new Function('g', 'T', 'visit', 'drive', `return (async()=>{${s}})()`)(window.__loom, T, visit, drive);
         },
         [readFileSync(args.script, 'utf8'), visit],
       );

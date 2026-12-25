@@ -20,7 +20,7 @@ import { Door } from './doors';
 import { Life } from './life';
 import { met } from './need';
 import { regions } from './plan';
-import { isLegacy, legacyPlace, Site, type Work } from './room';
+import { Site, type Work } from './room';
 import { atlas as everywhere } from './shapes';
 import type { DoorPlan, Outside } from './types';
 import { Works } from './works';
@@ -103,10 +103,6 @@ export class World {
       }
     });
     this.atlas = proof ? everywhere : new Atlas(regions);
-    for (const [id, place] of Object.entries(legacyPlace)) {
-      const plan = this.atlas.rooms.get(id)?.plan;
-      if (plan && !plan.at) Object.assign(plan, place);
-    }
     this.mood = this.from = this.to = game.area?.palette ?? this.atlasPalette();
     this.life = new Life(this);
     mists.length = 0;
@@ -253,9 +249,8 @@ export class World {
     if (this.jobs.size > 2) return;
     for (const id of this.wanted) {
       if (this.sites.has(id) || this.later.has(id)) continue;
-      const old = isLegacy(id),
-        shaped = old ? null : this.works.get(id);
-      if (!old && !shaped) continue;
+      const shaped = this.works.get(id);
+      if (!shaped) continue;
       const placed = this.atlas.rooms.get(id)!,
         site = new Site(this, placed);
       this.sites.set(id, site);
@@ -313,7 +308,7 @@ export class World {
       }
     }
     this.wanted = [...score].sort((a, b) => a[1] - b[1]).map(([id]) => id);
-    this.works.want(this.wanted.filter((id) => !isLegacy(id) && !this.sites.has(id)));
+    this.works.want(this.wanted.filter((id) => !this.sites.has(id)));
     const now = performance.now();
     for (const s of this.sites.values()) {
       if (s.stale && s.ready && !s.awake && !s.group.visible) {
@@ -458,8 +453,9 @@ export class World {
   }
   /** `low` in a palette is measured from the room's own floor, but the air wants to know where that is. */
   private tuned(site: Site): Palette {
-    const { palette } = site,
-      base = isLegacy(site.id) ? 0 : site.box.min.y,
+    // Behind a window there is daylight, however dark the cellar.
+    const palette: Palette = site.far && site.palette.out ? { ...site.palette, ...site.palette.out } : site.palette,
+      base = site.box.min.y,
       // The hall is half a kilometre across. A room that looks out into it needs air to match.
       [fogNear, fogFar] = site.far ? (palette.vista ?? [Math.max(16, palette.fogNear * 2), Math.max(330, palette.fogFar * 2.6)]) : [palette.fogNear, palette.fogFar];
     return { ...palette, fogNear, fogFar, low: palette.low ? { ...palette.low, y: palette.low.y + base } : { y: base - 7, color: -1, thickness: 0.75, soften: 26 } };
