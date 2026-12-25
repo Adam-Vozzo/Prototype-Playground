@@ -317,8 +317,9 @@ const shapes: Shapes = {
     for (const y of [5.74, 9.36]) m.box(fx, y, (a + b) / 2, 0.42, 0.28, b - a + 0.3, strap);
     // Iron on to the north wall as well, and a hood over the slot: nobody comes at it down the front.
     m.box(fx, 0, (a - 17.4) / 2, 0.24, 15.4, 17.4 + a, { ...iron, cell: 3 }, 'b');
-    m.quad([fx, 11, b - 6.4], [fx, 11, -17.2], [fx + 1.9, 9.7, -17.2], [fx + 1.9, 9.7, b - 6.4], { ...iron, cell: 3, double: true });
-    for (const z of [b - 6.5, -13.2]) beam(m, [fx + 0.1, 8.2, z], [fx + 1.8, 9.66, z], 0.12, 0.14, strap);
+    // Steep, so that hands don't stay on it: whoever comes in a little high should slip under, not end up on the roof.
+    m.quad([fx, 11.9, b - 7], [fx, 11.9, -17.2], [fx + 1.9, 9.8, -17.2], [fx + 1.9, 9.8, b - 7], { ...iron, cell: 3, double: true });
+    for (const z of [b - 7.1, -13.2]) beam(m, [fx + 0.1, 8.2, z], [fx + 1.8, 9.76, z], 0.12, 0.14, strap);
     // Inside, steps back up to the slot, a lamp, and a chair with its back to the room.
     ledge(m, -13.4, 0, -11.4, 3.4, 5.9, 3, { ...wood, cell: 3 }, { top: boards });
     ledge(m, -12.4, 0, -8.9, 2, 1.7, 1.8, { ...wood, cell: 3 }, { top: boards });
