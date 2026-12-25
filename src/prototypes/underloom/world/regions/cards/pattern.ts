@@ -19,6 +19,8 @@ export const cards = {
   index: { id: 'index', rows: ['xxxxx...', '.xxxxx..', '..xxxxx.', '...xxxxx', 'x...xxxx', 'xx...xxx', 'xxx...xx', 'xxxx...x'] },
   /** Three great cards in the Canyon: a hole is a quarter turn, edge-on. */
   canyon: { id: 'canyon', rows: ['xxxx....', '....xxxx', 'xx....xx'] },
+  /** The Chain Drive: it goes for as long as there are holes, and stands for two steps, which is when one gets on. */
+  chain: { id: 'chain', rows: ['xxxxxx..'] },
 } satisfies Record<string, Card>;
 /** Two cards for the lamp in the Hall of Holes. Each is a floor plan: a letter is a square of light, in the order one walks on them. */
 export const lights = {

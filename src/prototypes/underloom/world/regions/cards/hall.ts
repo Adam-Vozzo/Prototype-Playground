@@ -228,7 +228,7 @@ export function rail(m: Mason, p: P, q: P) {
   const n = Math.max(1, Math.round(l / 1.6)),
     yaw = Math.atan2(-(q[2] - p[2]), q[0] - p[0]);
   for (let i = 0; i <= n; i++) {
-    const [x, y, z] = mixP(p, q, i / n);
+    const [x, y, z] = mixP(p, q, Math.min(1 - 0.07 / l, Math.max(0.07 / l, i / n)));
     m.bar([x, y, z], [x, y + 1, z], 0.045, deco(iron), 4);
   }
   for (const h of [0.5, 1]) m.bar([p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], h === 1 ? 0.06 : 0.03, deco(h === 1 ? oak : iron), 4);
@@ -321,7 +321,7 @@ export function porch(m: Mason, r: Kit, door: string, R: number, o: { half?: num
   face(pt(lo, end, y), pt(lo, from(lo), y), pt(lo, from(lo), y + high), pt(lo, end, y + high), coat);
   face(pt(hi, from(hi), y), pt(hi, end, y), pt(hi, end, y + high), pt(hi, from(hi), y + high), coat);
   face(pt(lo, end, y + high), pt(lo, from(lo), y + high), pt(hi, from(hi), y + high), pt(hi, end, y + high), { ...oak, foot: 0 });
-  if (o.floor !== false && y > 0.05) face(pt(lo, from(lo), y), pt(lo, end, y), pt(hi, end, y), pt(hi, from(hi), y), parquet);
+  if (o.floor !== false && y > 0.05) face(pt(lo, from(lo), y - 0.012), pt(lo, end, y - 0.012), pt(hi, end, y - 0.012), pt(hi, from(hi), y - 0.012), parquet);
   const [a, b] = [pt(lo, from(lo), 0), pt(hi, from(hi), 0)].map((p) => Math.atan2(p[0], p[2]));
   let [a0, a1] = a < b ? [a, b] : [b, a];
   if (a1 - a0 > Math.PI) [a0, a1] = [a1, a0 + tau];

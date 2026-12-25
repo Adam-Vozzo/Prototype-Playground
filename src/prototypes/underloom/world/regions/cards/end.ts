@@ -29,7 +29,7 @@ const yard: Shapes['yard'] = (m, r) => {
   m.box(2, 4.4, -13, 11.4, 2, 0.24, { ...iron, tint: 0xd8d0c0, cell: 99 }, '');
   m.box(2, 8.6, -13, 3.4, 0.5, 1.8, oak);
   r.mark('item:ca-notion-tape', 2, 9.1, -13);
-  for (const [x, z, w, h, d, yaw] of [[-8.6, -15, 4, 2.2, 4, 0.1], [-11.4, -13, 3, 4.6, 3.4, -0.1], [-6, -17.6, 3.6, 6, 3, 0], [-15, 4, 3.4, 1.7, 3, 0.4], [15, -6, 3.2, 2, 3.6, 0.3], [16.4, 6, 3, 3.4, 3, -0.2], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
+  for (const [x, z, w, h, d, yaw] of [[-8.6, -15, 4, 2.2, 4, 0.1], [-12.6, -13.4, 3, 4.6, 3.4, -0.1], [-6, -19, 3.6, 6, 3, 0], [-15, 4, 3.4, 1.7, 3, 0.4], [15, -6, 3.2, 2, 3.6, 0.3], [16.4, 6, 3, 3.4, 3, -0.2], [-16.4, -8, 3, 3.2, 4, 0.2]]) k.stack(m, x, 0, z, w, h, d, { yaw });
   // Offcuts, in drifts.
   for (const [x, z, w, d, h] of [[-16, 14, 8, 7, 1.1], [17, -16, 8, 8, 1.6], [8, -18, 9, 5, 0.9], [-2, 3, 6, 5, 0.35], [10, 10, 7, 6, 0.5]]) c.bank(m, x, 0, z, w, d, h, { tex: 'punched', tint: 0xe6d8b8, solid: 'cloth', cell: 3 });
   for (const [x, z] of [[-14, -2], [12, -12], [14, 1], [-3, -8]]) r.mark('den', x, 0, z);
@@ -49,7 +49,7 @@ const blanks: Shapes['blanks'] = (m, r) => {
   const tall = (x: number, z: number, w: number, d: number, h: number) => k.stack(m, x, 0, z, w, h, d, { tint: 0xfffaf0, slip: 0.1 });
   for (const [x, z, w, d, h] of [
     [-14.6, -9.6, 5, 7.4, 26], [-8.6, -11, 6, 4.6, 24], [-2.4, -10.6, 5.6, 5.4, 26.6], [4, -11.2, 6, 4, 22], [10.4, -10.4, 5.6, 5.6, 26], [15.2, -7, 4, 9, 24],
-    [-14.8, 9.4, 4.8, 7.4, 25], [-9, 11, 5.6, 4.4, 12], [-3, 10.8, 5.4, 4.8, 9], [3.2, 11, 6, 4.4, 12], [9.4, 11.4, 5, 3.4, 25],
+    [-14.8, 9.4, 4.8, 7.4, 25], [-9, 11, 5.6, 4.4, 12], [-3, 11.2, 5.4, 4.2, 9], [3.6, 11.2, 5.6, 3.8, 12], [9.4, 11.4, 5, 3.4, 25],
     [-6, -1.4, 3.6, 5, 5.2], [6.4, -2.6, 4, 4.4, 3.4],
   ]) tall(x, z, w, d, h);
   // From the red door: two metres down, on card nobody has walked on.
@@ -61,7 +61,7 @@ const blanks: Shapes['blanks'] = (m, r) => {
   // The stairs to the page are just less of the next cloth.
   tall(-0.2, 5.8, 2.6, 2.6, 2.4);
   tall(2.8, 7.4, 2.6, 2.6, 4.8);
-  tall(0.1, 8.5, 2, 1.6, 6.9);
+  m.box(0, 0, 8.05, 1.9, 6.9, 1.5, clean);
   for (const [x, y, z, s] of [[-8, 9, 3, 18], [8, 9, 3, 18], [0, 22, 0, 24]]) m.lamp(x, y, z, 0xfffaf0, s, 1.3);
   c.lamp(m, r, 13.4, 3, 0, { kind: 'hang', drop: 0.8, color: LAMP, reach: 8, power: 1.3 });
   m.zone('shelter', 0, 0, 0, r.w - 2, 6, r.d - 2);
@@ -117,7 +117,7 @@ const lastcard: Shapes['lastcard'] = (m, r) => {
   const [cx, cz, w, h] = [2.4, -2, 5, 8];
   r.mark('card', cx, 0.8, cz);
   m.box(cx, 0, cz, w + 2.4, 0.8, 3, { ...oak }, 'b', parquet);
-  for (const s of [-1, 1]) m.box(cx + s * (w / 2 + 0.2), 0.8, cz, 0.4, h + 0.4, 0.6, oak, 'b');
+  for (const s of [-1, 1]) m.box(cx + s * (w / 2 + 0.2), 0.8, cz, 0.4, h, 0.6, oak, 'b');
   m.box(cx, 0.8 + h, cz, w + 0.8, 0.4, 0.6, oak);
   // Card, but for a pair of scissors: two loops, a pin, two blades.
   const face: Coat = { ...paper, cell: 99, double: true, tint: 0xfff2d8 };

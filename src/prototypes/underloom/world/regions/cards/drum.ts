@@ -67,6 +67,7 @@ const index: Shapes['index'] = (m, r) => {
   m.poly(Array.from({ length: 16 }, (_, i) => at((-i * tau) / 16, 8, 39.3)), { tex: 'dotlight', tint: k.hue.white, glow: 1, solid: false, cell: 99, uv: 5 });
   for (const q of [8, 14]) tube(m, Array.from({ length: 25 }, (_, i) => at((i * tau) / 24, q, 39.1)), 0.34, deco(oak), { n: 5 });
   m.lamp(0, 34, 0, WHITE, 30, 1.7);
+  r.ceiling(oak);
   r.mark('shaft', 0, 39, 0);
   // The hoist, for whoever has a trolley.
   r.mark('hoist', 0, 0, -16.5);
@@ -91,7 +92,7 @@ const index: Shapes['index'] = (m, r) => {
   const [gx, , gz] = at(150 * deg, 20.7);
   m.at(gx, RING.two, gz, 150 * deg + PI, () => {
     m.box(0, 0, -0.5, 2.6, 0.9, 1.3, oak, 'b');
-    for (const s of [-1, 1]) m.box(s * 1.2, 0.9, -0.5, 0.2, 1.8, 1.3, oak, 'b');
+    for (const s of [-1, 1]) m.box(s * 1.2, 0.9, -0.5, 0.2, 1.7, 1.28, oak, 'bt');
     m.box(0, 2.6, -0.5, 2.6, 0.2, 1.3, oak);
     r.mark('glass', 0, 0.9, 0.1);
     r.mark('item:ca-patch-index', 0, 0.95, -0.5);

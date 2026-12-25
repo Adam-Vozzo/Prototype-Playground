@@ -1,6 +1,7 @@
 /** The Cards, where the machines are: the Press, the Hall of Holes, the Laced Stair and the Chain Drive. */
 import type { Shapes } from '../../types';
 import { around, b, beam, board, c, chance, climb, deck, deco, glow, hung, iron, k, LAMP, lip, oak, pages, panel, paper, parquet, rail, shade, shell, side, tau, tube, WHITE, type Coat, type P } from './hall';
+import { laced } from '../../../player/holds';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -21,7 +22,7 @@ const press: Shapes['press'] = (m, r) => {
     // The holes, drawn on the floor as they'll come down round you.
     for (const x of s.holes[i]) for (const [px, pz, w, d] of [[0, -1, 2, 0.14], [0, 1, 2, 0.14], [-1, 0, 0.14, 2], [1, 0, 0.14, 2]]) m.box(s.x + x + px * s.half, 0.05, z + pz * s.half, w > 1 ? s.half * 2 : w, 0.02, d > 1 ? s.half * 2 : d, lip, 'b');
     // What each one runs in: a frame from wall to wall, its feet the only thing you can walk round, and you can't.
-    for (const [x, w] of [[(x0 + s.x - s.w / 2) / 2, s.x - s.w / 2 - x0], [(x1 + s.x + s.w / 2) / 2, x1 - s.x - s.w / 2]]) m.box(x, 0, z, w - 0.1, 11, s.d - 1.4, { ...iron, tint: 0x80766a }, 'b');
+    for (const [x, w] of [[(x0 + s.x - s.w / 2) / 2, s.x - s.w / 2 - x0], [(x1 + s.x + s.w / 2) / 2, x1 - s.x - s.w / 2]]) m.box(x, 0, z, w - 0.1, 10, s.d - 1.4, { ...iron, tint: 0x80766a }, 'b');
     m.box(s.x, 9.6, z, x1 - x0, 1.4, s.d - 1.2, { ...oak, tint: 0xa08c74 }, 'ew');
     for (const q of [-6, 6]) m.box(s.x + q, 11, z, 1.6, 1.2, 1.6, deco(iron), 'b');
     r.mark('stamp', s.x, 0.05, z);
@@ -80,8 +81,8 @@ const holes: Shapes['holes'] = (m, r) => {
   // The door out, twelve metres up. Two sheets of card stand under it, close enough to touch both.
   deck(m, -16.4, 12.5, -7, z1, 12, { wall: 's', rail: 'ew' });
   for (const x of [-13.1, -10.3]) m.box(x, 0, 10.6, 0.4, 14.4, 3.8, { ...pages, cell: 3 }, 'b');
-  r.mark('laced', -12.9, 0, 10.6, PI / 2);
-  r.mark('laced', -10.5, 0, 10.6, -PI / 2);
+  laced(m, -12.9, 0, 10.6, 13.6, { yaw: PI / 2 });
+  laced(m, -10.5, 0, 10.6, 13.6, { yaw: -PI / 2 });
   // A shelf that the other card goes to.
   deck(m, 11.2, 8, 17.2, 13.6, 14, {});
   for (const [x, z] of [[12, 13], [16.4, 13], [12, 8.6], [16.4, 8.6]]) m.box(x, 0, z, 0.5, 13.5, 0.5, { ...oak }, 'tb');
@@ -124,7 +125,7 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
   for (const [ax, az, bx, bz] of [[-3.4, -9.2, 6, -9.2], [-3.4, z0, -3.4, -9.2], [6, -9.2, 6, z0]]) {
     m.quad([ax, 40, az], [bx, 40, bz], [bx, 45.4, bz], [ax, 45.4, az], glass);
     m.bar([ax, 45.4, az], [bx, 45.4, bz], 0.08, { ...iron, solid: false }, 5);
-    for (let i = 0; i <= 3; i++) m.bar([ax + ((bx - ax) * i) / 3, 40, az + ((bz - az) * i) / 3], [ax + ((bx - ax) * i) / 3, 45.4, az + ((bz - az) * i) / 3], 0.05, deco(iron), 4);
+    for (let i = ax === bx ? 1 : 0; i <= (ax === bx ? 2 : 3); i++) m.bar([ax + ((bx - ax) * i) / 3, 40, az + ((bz - az) * i) / 3], [ax + ((bx - ax) * i) / 3, 45.4, az + ((bz - az) * i) / 3], 0.05, deco(iron), 4);
   }
   r.mark('ring', 3.4, 48, -6.4);
   // Somewhere to get off half way: the reader's own shelf, with a chair.
@@ -135,7 +136,6 @@ const lacestair: Shapes['lacestair'] = (m, r) => {
   k.stack(m, 5.6, 0, -8.6, 1.6, 2.6, 2.6, {});
   r.mark('bed', 10, 0, -10.6, PI);
   c.lamp(m, r, 11.6, 2.6, -12.8, { kind: 'wall', yaw: 0, color: LAMP, reach: 8, power: 1.6 });
-  r.mark('wax', 13.4, 0, 1.3, -PI / 2);
   for (const [x, y, z, s] of [[0, 9, -10, 16], [0, 30, -8, 20], [0, 52, 0, 26]]) m.lamp(x, y, z, WHITE, s, 1);
   c.lamp(m, r, 1.3, 44.6, z0 + 0.1, { kind: 'wall', yaw: 0, color: WHITE, reach: 12, power: 1.6 });
   c.lamp(m, r, 12.9, 4.2, 4.4, { kind: 'wall', yaw: -PI / 2, color: 0xff9a78, reach: 9, power: 1.5 });
@@ -185,7 +185,7 @@ const chain: Shapes['chain'] = (m, r) => {
   m.bar([0, LINK.low, z0 + 0.4], [0, LINK.low, LINK.z + 3.4], 0.5, deco(iron), 8);
   m.bar([0, LINK.high, z0 + 0.4], [0, LINK.high, LINK.z + 3.4], 0.5, deco(iron), 8);
   for (const s of [-1, 1]) m.bar([s * LINK.R, LINK.low, z0 + 2], [s * LINK.R, LINK.high, z0 + 2], 0.12, deco(iron), 5);
-  for (const y of [22, 34]) m.box(0, y, z0 + 0.9, LINK.R * 2 + 2, 0.8, 0.8, { ...oak }, '');
+  for (const y of [22, 34]) m.box(0, y, z0 + 0.9, LINK.R * 2 + 2, 0.8, 0.6, { ...oak }, '');
   r.mark('wheel', 0, LINK.low, z0 + 2.4);
   r.mark('wheel', 0, LINK.high, z0 + 2.4);
   // Where one steps in: a dais along the bottom of the loop, a step lower than the links.
@@ -203,6 +203,7 @@ const chain: Shapes['chain'] = (m, r) => {
   k.ladder(m, -18.8, 16, 6.9, 16.7, { yaw: 0, lean: 2.8 });
   deck(m, x0, -6, -16, 4, 32, { wall: 'w', rail: 'e' });
   k.ladder(m, -18.8, 32, -4.2, 16.7, { yaw: PI, lean: 2.8 });
+  board(m, r, cards.chain, 4.4, 2.4, z1 - 0.4, PI, 5, { h: 3 });
   k.stack(m, 14, 0, -8, 5, 3, 4, {});
   k.stack(m, 17.4, 0, 2, 3, 1.8, 3, { yaw: 0.3 });
   k.nook(m, r, -14, 0, 9, 'returns');

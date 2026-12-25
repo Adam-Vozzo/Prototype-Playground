@@ -1,5 +1,138 @@
-/** What moves, lives and can be used in the region, by room. See "How to build a room" in docs/underloom/engine.md. */
-import type { Lives } from '../../types';
+/** What moves, lives and can be used in the Cards, by room. See "How to build a room" in docs/underloom/engine.md. */
+import { boss, bosses, type BossId } from '../../../bosses';
+import { hand, person } from '../../../story';
+import type { Lives, Room } from '../../types';
+import { drawers, drive, leaves, light, paternoster, slide, stamps } from './machines';
+import { barred, cased, free, furnish, here, own, spots } from './moving';
 
-const lives: Lives = {};
+const stock = (r: Room) => r.life({ haunts: spots(r, 'haunt'), perches: spots(r, 'perch'), dens: { deckle: spots(r, 'den'), punch: spots(r, 'den'), chorister: spots(r, 'path').slice(0, 4), snips: [] } });
+
+const lives: Lives = {
+  async ear(r) {
+    furnish(r);
+    // Whatever you do on the way in is played back at the heart of it, one card later.
+    const { game } = r,
+      heart = r.mark('heart').at,
+      kept: { t: number; kind: 'step' | 'land' | 'jump' | 'hit' }[] = [],
+      keep = (kind: (typeof kept)[number]['kind']) => () => void (here(r) && kept.length < 60 && kept.push({ t: game.time + 9, kind }));
+    for (const kind of ['step', 'land', 'jump', 'hit'] as const) r.off(game.bus.on(kind, keep(kind)));
+    r.every(() => {
+      while (kept.length && kept[0].t <= game.time) {
+        const { kind } = kept.shift()!;
+        game.sound.play(kind === 'step' ? 'step-wood' : kind, heart, { gain: kind === 'step' ? 0.5 : 0.6, pitch: 0.85 });
+      }
+    });
+    r.read('ear.echo', heart, { title: 'The Ear', sort: 'PLACE', text: 'Everything that is said on the way in arrives here in the end, nine seconds late, and is written down. Your own feet have just come round the corner.' }, 1.4);
+    await stock(r);
+  },
+
+  async canyon(r) {
+    furnish(r);
+    leaves(r);
+    const at = own(r, r.mark('hoist').at);
+    r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.2, 0, at[2] - 1.6], [at[0] - 2.6, 41, at[2] - 0.8]] });
+    await stock(r);
+  },
+
+  async index(r) {
+    furnish(r, { not: ['ca-patch-index'] });
+    drawers(r);
+    cased(r, 'case', 'ca-patch-index', 2.2, 1.7);
+    const at = own(r, r.mark('hoist').at);
+    r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[2.6, 0, at[2] + 1], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
+    r.read('index.name', r.mark('name').at, { title: 'Your Drawer', sort: 'MECHANISM', text: 'Your name, in a copyist’s hand, on a small brass plate that has been polished more than the others. The drawer is empty. It is very slightly open, as if somebody had looked, and had been about to look again.' }, 1.4);
+    await person(r, 'threes', r.mark('stall'));
+    await stock(r);
+  },
+
+  async copyists(r) {
+    furnish(r);
+    r.read('copyists.window', r.mark('window').at, { title: 'The Window That Sticks', sort: 'PLACE', text: 'It is on no card that it sticks. Somebody has tried it with a ruler, a chisel and, by the marks, a shoulder. Beyond it there is a very long way down.' }, 1.6);
+    await person(r, 'quillon', r.mark('quillon'));
+  },
+
+  async press(r) {
+    furnish(r);
+    stamps(r);
+    barred(r, 'ca-9', ['glass']);
+    await stock(r);
+  },
+
+  async holes(r) {
+    furnish(r);
+    light(r);
+  },
+
+  async lacestair(r) {
+    furnish(r);
+    paternoster(r);
+    barred(r, 'ca-11', ['wax', 'glass']);
+    await stock(r);
+  },
+
+  async yard(r) {
+    furnish(r);
+    await stock(r);
+  },
+
+  async chain(r) {
+    furnish(r);
+    drive(r);
+    barred(r, 'ca-9', ['glass']);
+    await stock(r);
+  },
+
+  misfile(r) {
+    furnish(r);
+    r.read('misfile.drawer', r.mark('drawer').at, { title: 'Not in the Index', sort: 'PLACE', text: 'Every card in here has one corner turned down, softly, by a thumb. These are the ones that were read, and then not read out.' }, 1.6);
+  },
+
+  blanks(r) {
+    furnish(r);
+    barred(r, 'ca-11', ['wax', 'glass']);
+    const at = r.mark('heart').at;
+    let t = 0;
+    r.every((dt) => {
+      if (!here(r) || (t -= dt) > 0) return;
+      t = 1.05;
+      r.game.sound.play('heart', r.game.player.pos, { gain: 0.35 });
+    });
+    r.read('blanks.white', at, { title: 'The Next Cloth', sort: 'PLACE', text: 'White card, stacked to the ceiling, with not one hole in it. This is what was coming. Nobody can be read out loud from any of it.' }, 1.6);
+  },
+
+  async reading(r) {
+    furnish(r, { not: ['ca-pocket-read'], quiet: true });
+    await person(r, 'quillon', r.mark('quillon'));
+    if ((bosses as string[]).includes('reader')) await boss(r, 'reader' as BossId, { item: 'ca-pocket-read', voice: (body) => hand(r, 'reader', body) });
+  },
+
+  lastcard(r) {
+    furnish(r, { quiet: true });
+    barred(r, 'ca-17', ['thread']);
+    const front = 'The last one there is. One hole, in the middle, in the shape of a pair of scissors. It says what happens to a thread at the end of a row.',
+      back = 'You have walked round it. The back is blank. Nobody had looked.';
+    r.read('lastcard.front', r.mark('card').at.clone().setY(r.mark('card').at.y + 1.5), { title: 'The Last Card', sort: 'MECHANISM', text: front, facts: ['Holes: one'] }, 1.6);
+    r.read('lastcard.back', r.mark('back').at, { title: 'The Back of It', sort: 'MECHANISM', text: back }, 1.2);
+  },
+
+  async stormdoor(r) {
+    furnish(r);
+    const at = r.mark('bang').at;
+    let t = 3;
+    r.every((dt) => {
+      if ((t -= dt) > 0) return;
+      t = 4.5;
+      if (here(r)) r.game.sound.play('door.shutter-down', at, { gain: 0.35, pitch: 0.8 });
+    });
+    await stock(r);
+  },
+
+  chute(r) {
+    furnish(r);
+    slide(r);
+    const at = own(r, r.mark('hoist').at);
+    r.ride({ id: 'bucket', at, size: [2.2, 2.4], stops: [0, 56], speed: 11, names: ['Down, the slow way', 'Up to the ledge'], calls: [[at[0] + 1.9, 0, at[2] + 1.4], [at[0] + 0.4, 56, at[2] - 2.6]] });
+  },
+};
+void free;
 export default lives;

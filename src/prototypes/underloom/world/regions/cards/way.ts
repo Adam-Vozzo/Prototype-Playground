@@ -1,6 +1,7 @@
 /** The Cards, on the way: The Ear (from the Harness), Pasteboard Canyon, and the Waste Chute (out over the Creel). */
 import type { Shapes } from '../../types';
-import { at, b, board, drum, porch, c, chance, climb, deck, deco, g, glow, hung, iron, k, LAMP, lines, mix, oak, pages, panel, paper, parquet, rail, rock, shade, shell, side, tau, tube, arc, lip, WHITE, beam, type Coat, type P } from './hall';
+import { laced } from '../../../player/holds';
+import { at, board, drum, porch, c, deck, deco, glow, hung, iron, k, LAMP, lines, mix, oak, pages, panel, paper, parquet, rock, shade, shell, side, tau, tube, arc, WHITE, beam, type Coat, type P } from './hall';
 import { cards } from './pattern';
 
 const PI = Math.PI;
@@ -130,16 +131,16 @@ const canyon: Shapes['canyon'] = (m, r) => {
   // Where one comes in from the Ear, thirty-two metres up: a shelf with cards all round it, and the way on is over the top.
   deck(m, x0, 9.4, -24, z1, 32, { wall: 'w' });
   deck(m, -24, 14, -17, 16.7, 32);
-  const sheet = (ax: number, az: number, bx: number, bz: number, holes = false) => hung(m, (ax + bx) / 2, TOP - 0.03, (az + bz) / 2, Math.hypot(bx - ax, bz - az), 11, Math.atan2(-(bz - az), bx - ax), { holes });
+  const sheet = (ax: number, az: number, bx: number, bz: number, holes = false) => hung(m, (ax + bx) / 2, TOP - 0.03, (az + bz) / 2, Math.hypot(bx - ax, bz - az), TOP - 32.07, Math.atan2(-(bz - az), bx - ax), { holes });
   sheet(x0, 9.4, -24, 9.4, true);
-  sheet(-24, 9.4, -24, 13.9);
+  sheet(-23.9, 9.6, -23.9, 13.7);
   sheet(-24, 13.9, -17, 13.9);
   sheet(-17, 13.9, -17, 16.8, true);
   sheet(-24, 16.8, -17, 16.8);
-  sheet(-24, 16.8, -24, z1);
+  sheet(-23.9, 17, -23.9, z1);
   c.lamp(m, r, -30, 40, 15, { kind: 'hang', drop: 3, color: LAMP, reach: 12, power: 1.4 });
-  r.mark('laced', -20.5, 32, 13.9 + 0.2, 0);
-  r.mark('laced', -20.5, 32, 16.8 - 0.2, PI);
+  laced(m, -20.5, 32, 13.9 + 0.1, 11, { yaw: 0 });
+  laced(m, -20.5, 32, 16.8 - 0.1, 11, { yaw: PI });
   m.box(-20.5, 46.4, 13.4, 0.6, 0.5, 11, { ...oak, solid: false });
   r.mark('ring', -20.5, 45.6, 15.3);
   // Across the top one can walk: from that corner out along the rail to the hoist.
@@ -150,7 +151,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e' });
   deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w' });
   k.ladder(m, -33.4, 13, -13.2, 13.6, { yaw: 0, lean: 0.9 });
-  k.ladder(m, -30.6, 0, -11.6, 13.6, { yaw: PI / 2, lean: 0.9 });
+  k.ladder(m, -30.6, 0, -10.2, 13.6, { yaw: PI / 2, lean: 0.9 });
   // One card short of all the others, with nothing leading to it.
   hung(m, 30, 31, -15, 6, 26, 0, { thick: 1.6 });
   r.mark('item:ca-lint-1', 30, 31, -15);
@@ -193,6 +194,11 @@ const chute: Shapes['chute'] = (m, r) => {
   r.ceiling(oak);
   // The ledge inside the door, and the lip of the slide.
   deck(m, x0, -9, -9.6, -0.4, 56, { wall: 'w', rail: 'n' });
+  deck(m, -9.6, -9, -3.4, -5.4, 56, { rail: 'ne' });
+  // A bucket on a rope, for whoever has to go back up and see to it.
+  r.mark('hoist', -13.2, 0, 1.4);
+  for (const z of [-0.2, 3]) m.bar([x0 + 0.3, 0, z], [x0 + 0.3, 62, z], 0.12, deco(iron), 5);
+  m.box(-13.4, 62, 1.4, 3.6, 0.5, 0.6, { ...oak, solid: false });
   const n = 92,
     half = SLIDE.wide / 2;
   for (let i = 0; i < n; i++) {
@@ -220,7 +226,7 @@ const chute: Shapes['chute'] = (m, r) => {
   m.lamp(SLIDE.cx, 32, 0, WHITE, 22, 0.8);
   m.lamp(-6, 6, 6, WHITE, 16, 1.2);
   c.lamp(m, r, -13, 60.5, -3, { kind: 'hang', drop: 1.2, color: LAMP, reach: 10, power: 1.3 });
-  void h; void x1; void z0; void z1; void b; void g; void rail; void panel; void lip; void climb; void chance;
+  void h; void x1; void z0; void z1;
 };
 
 const way: Shapes = { ear, canyon, chute };
