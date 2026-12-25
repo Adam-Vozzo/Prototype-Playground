@@ -24,11 +24,17 @@ export async function zofia() {
   root.add(model);
   const mesh = (name: string) =>
     model.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>;
+  const portrait = mesh('Face').material.map!.clone();
+  portrait.minFilter = T.LinearFilter;
+  portrait.magFilter = T.NearestFilter;
+  portrait.generateMipmaps = false;
+  portrait.needsUpdate = true;
   model.traverse((o) => {
     if (o instanceof T.Mesh) {
       // Diffuse wool, with a little painted fill for the dark corners of Dom.
-      const map = o.material.map;
-      const fill = o.name === 'Face' ? 0.57 : o.name === 'Waves' ? 0.32 : 0.24;
+      const map = o.name === 'Face' ? portrait : o.material.map;
+      map.magFilter = T.NearestFilter;
+      const fill = o.name === 'Face' ? 0.57 : o.name === 'Neck' ? 0.45 : o.name === 'Waves' ? 0.32 : 0.24;
       o.material = new T.MeshLambertMaterial({
         map,
         side: T.DoubleSide,
@@ -63,6 +69,9 @@ export async function zofia() {
   const gown = mesh('Gown').geometry,
     seam = gown.attributes.position,
     pattern = seam.clone();
+  const train = mesh('Train').geometry,
+    cloth = train.attributes.position,
+    cut = cloth.clone();
   const inverseChest = new T.Quaternion();
   const limbs = ([1, -1] as const).map((s) => {
     const id = s === 1 ? 'A' : 'B';
@@ -92,6 +101,7 @@ export async function zofia() {
       axis: new V(s, 0, 0),
       shoulder: new V(s * 0.148, 0.308, 0),
       upper: new T.Quaternion(),
+      sweep: new V(),
     };
   });
   const faceUV = mesh('Face').geometry.attributes.uv,
@@ -158,11 +168,10 @@ export async function zofia() {
       -0.144 * listen + 0.147 * settle * active + 0.047 * breath,
       'YXZ',
     );
-    mesh('Train').rotation.set(0.055 * travel, 0.019 * breath - 0.08 * advance, -bend * 0.7);
     for (const { s, arm, hand, leg, boot, foot, axis, shoulder, upper } of limbs) {
       // Lower the forearm through an arc in front of the coat before running.
       const call = s === 1 ? listen : 0;
-      const radio = new V(0.182, 0.105, -0.052)
+      const radio = new V(0.1696, 0.108, -0.052)
         .multiplyScalar(head.scale.x)
         .applyQuaternion(head.quaternion)
         .add(head.position);
@@ -205,12 +214,40 @@ export async function zofia() {
         0.09 + 0.087 * travel * lift * lift,
         (s < 0 ? -0.171 * still : 0) - travel * 0.176 * contact,
       );
-      foot.rotation.y = -s * (0.19 * still + 0.04 * travel);
+      foot.rotation.y = -s * ((s > 0 ? 0.43 : 0.08) * still + 0.04 * travel);
       const knee = joint(leg.position, foot.position, new V(-s * 0.085, 0, -1), 0.42, 0.42);
       leg.quaternion.setFromUnitVectors(down, knee.clone().sub(leg.position).normalize());
       boot.position.copy(knee);
       boot.quaternion.setFromUnitVectors(down, foot.position.clone().sub(knee).normalize());
     }
+    // Measure each knee in the pattern's hip-local frame. The two fronts
+    // follow different legs. The waist stays sewn to the belt, while the
+    // train loses the knee bend smoothly below the calves.
+    const inverseHip = hips.quaternion.clone().invert();
+    for (const limb of limbs) {
+      limb.sweep.copy(limb.boot.position).sub(hips.position).applyQuaternion(inverseHip);
+      limb.sweep.x -= limb.s * 0.09;
+    }
+    const a = limbs[0].sweep,
+      b = limbs[1].sweep;
+    for (let i = 0; i < cut.count; i++) {
+      const x = cut.getX(i),
+        y = cut.getY(i),
+        z = cut.getZ(i);
+      const side = T.MathUtils.smoothstep(x, -0.085, 0.085);
+      const weight = T.MathUtils.clamp((0.965 - y) / 0.46, 0, 1) * T.MathUtils.smoothstep(y, 0.094, 0.53);
+      const dx = weight * T.MathUtils.lerp(b.x, a.x, side);
+      const dz = weight * T.MathUtils.lerp(b.z, a.z, side);
+      const tail = (1 - T.MathUtils.smoothstep(y, 0.12, 0.63)) * active;
+      cloth.setXYZ(
+        i,
+        x + dx + tail * (0.017 * breath + 0.055 * travel * Math.cos(step)),
+        y,
+        z + dz + tail * (0.04 * travel + 0.012 * breath),
+      );
+    }
+    cloth.needsUpdate = true;
+    train.computeVertexNormals();
     // The sleeve opening is welded to the yoke. Skin its boundary through the turn.
     const v = new V(),
       target = new V();

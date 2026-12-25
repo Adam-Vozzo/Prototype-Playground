@@ -292,8 +292,8 @@ export const mount: MountFn = async (container, { signal }) => {
     cam.position.set(v.x + side * 0.4, v.y + h + 0.05, v.z + side * (cam.aspect < 1 ? 1.81 : 1.75));
     const wide = cam.aspect >= 1.22;
     cam.lookAt(v.x - 0.07 * side, v.y + h - (wide ? 0.12 : 0.3), v.z);
-    cam.fov = wide ? (seated ? 41 : 36) : 54;
-    if (wide) cam.rotateY(-Math.atan((seated ? 0.122 : 0.132) * cam.aspect));
+    cam.fov = wide ? (seated ? 44 : 36) : 54;
+    if (wide) cam.rotateY(-Math.atan((seated ? 0.103 : 0.132) * cam.aspect));
     cam.updateProjectionMatrix();
     keyLight.position.set(v.x - 0.72, v.y + 2.05, v.z + side * 1.1);
     keyLight.intensity = 1.3;

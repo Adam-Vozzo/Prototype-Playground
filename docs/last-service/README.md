@@ -60,7 +60,7 @@ The [character guide](../../.claude/skills/character-models/SKILL.md) informed t
 
 [Hunter](hunter/) · [Operator](zofia/) · [Clerk](clerk/) · [Commuter shape](../../tools/characters/Passenger/shape.md) · [Clay cape](passenger/clay.png) · [Painted cape](passenger/colour.png)
 
-The four editable Blender sources, atlas generators and build scripts live under [tools/characters](../../tools/characters). Each uses its own pattern. The commuter's hands are under the rain cape. The airborne inspector is a procedural machine. Remaining limitations include overlapping hair and glove surfaces, potential coat clipping during strides, and foot sliding when strafing quickly. The open-hand and motion studies are most extensive for the rider.
+The four editable Blender sources, atlas generators and build scripts live under [tools/characters](../../tools/characters). Each uses its own pattern. The commuter's hands are under the rain cape. The airborne inspector is a procedural machine. Remaining limitations include overlapping hair and glove surfaces, stiff drape at maximum knee lift, and foot sliding when strafing quickly. The open-hand and motion studies are most extensive for the rider.
 
 ### Game feel and verification
 

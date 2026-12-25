@@ -47,7 +47,7 @@ def mesh(mode):
   return base+q@V((x,y-103,z))+curve
  crown=rot(Z,.094*idle-.033*breath-.088*bank+.026*swing)@rot(Y,.34*idle-.079*breath+.18*ride-.29*bank-.13*fast)@rot(X,.016*ride-.123*idle+.026*breath-.043*bool(walk))
  def face(x,y,z):return body(0,154,0)+crown@V((x,y-154,z))
- pts=[];faces=[];tex=[];relax=set()
+ pts=[];gloves=[];faces=[];tex=[];relax=set()
  def add(p):
   pts.append(world(p))
   return len(pts)-1
@@ -171,9 +171,9 @@ def mesh(mode):
    if ride:
     wrist=V((34*s,124.13,-51.7));pole=V((s*.35,-1,.03))
    elif idle and s<0:
-    wrist=body(-14.1,98.6,-9.4);pole=V((-.42,-.20,.61))
+    wrist=body(-14.7,98.6,-12.31);pole=V((-.42,-.20,.61))
    elif idle:
-    wrist=V((24.62+breath*.38,83.5,-1.8));pole=V((.08,.1,1))
+    wrist=V((27.38+breath*.38,84.3,-4.82));pole=V((.08,.1,1))
    else:
     wrist=V((17.94*s,94.2-2*stride*s,24*stride*s-7));pole=V((s*.1,-.13,1))
    elbow=ik(shoulder,wrist,30,26.5,pole)
@@ -210,30 +210,91 @@ def mesh(mode):
    ring=[add(p) for p in sleeve(f,r,d)]
    if j<8:relax.update(ring)
    bridge(old,ring,tile,7+j,20);old=ring
+  # The rolled cuff turns back over the inner glove lip.
+  for f,r,d in [(2.006,2.72,3.13),(2.034,2.75,3.28),(2.05,2.71,3.14),(2.05,1.78,1.96)]:
+   ring=[add(p) for p in sleeve(f,r,d)]
+   patch(old,ring,(262,841,495,856) if f==2.034 else (261,775,499,799))
+   old=ring
   cap(old,tile)
+  gloveStart=len(pts)
   tip=-Z if ride else b.lerp(-Y,.13 if idle and s<0 else .67 if idle else .31 if walk else 0).normalized()
-  if idle and s<0:tip=V((.48,-.82,-.19)).normalized()
-  palm,span=frame(tip,Y if rest or ride else Z if idle and s<0 else -X*s)
-  if rest:span=Z
-  palm*=(-1 if ride else 1)
+  if idle and s<0:tip=V((.62,-.77,-.15)).normalized()
+  # Shared garment topology through the hollow of the thumb and all three
+  # webs. Palm-local x points to the pads, y to the fingertips and z to
+  # the small finger. Preserve orientation in the turn onto both grips.
+  palm,span=frame(tip,-Y if rest or ride else Z if idle and s<0 else -X*s)
+  span*=-s
   def g(x,y,z):return wrist+palm*x+tip*y+span*z
-  hand=(260,766,232,120)
-  tube([(g(0,0,0),2.07,2.61),(g(0,4,0),2.26,4.03),(g(0,7,0),1.62,3.76)],hand)
+  hand=(262,770,232,111)
+  suede=(262,770,232,51)
+  palmloops=[]
+  for j,(y,r,w) in enumerate([(-.8,2.04,2.36),(.65,2.02,2.63),(2.35,1.99,3.14),
+                             (3.74,1.94,3.57),(5.21,1.71,3.83),(6.45,1.59,3.86),(7.64,1.27,3.8)]):
+   def back(i,k):
+    f=(i-4)/4
+    t=max(0,(j-3)/3)
+    cup=f*f*t*(.13 if ride else .53)
+    return add(g(r*k*(1-.38*abs(f)**3)+cup,y-(f*f*.58+.22*f)*t,w*f))
+   ring=[back(i,-1) for i in range(9)]+[back(8,0)]+[back(i,1) for i in reversed(range(9))]+[back(0,0)]
+   if j:
+    start=len(faces)
+    bridge(palmloops[-1],ring,hand,j-1,6)
+    if j in (3,4):
+     # Open the radial edge for a continuous eight-edge thumb socket.
+     del faces[start+18:];del tex[-8:]
+    if j<6:relax.update(ring)
+   else:cap(ring,suede)
+   palmloops.append(ring)
+  def digit(boundary,stations,thumb=False):
+   last=boundary
+   for j,(x,y,z,r) in enumerate(stations):
+    u,v,w,_=stations[max(0,j-1)]
+    a,b,c,_=stations[min(len(stations)-1,j+1)]
+    axis=(g(a,b,c)-g(u,v,w)).normalized()
+    # Transport the cross-section through the bend, including the last pad.
+    if thumb:
+     if not j:up=palm
+     up,wide=frame(axis,up)
+     wide*=-s
+    else:
+     wide,up=frame(axis,span)
+     up*=s
+    ring=[]
+    for i in range(8):
+     angle=-pi*.75-pi*i/4
+     ring.append(add(g(x,y,z)+r*(up*cos(angle)+wide*sin(angle))))
+    if j==0:relax.update(ring+boundary)
+    bridge(last,ring,suede,j,len(stations))
+    last=ring
+   cap(last,suede)
+  web=[ring[19]]+[add(g(.05,7.04,1.84*i)) for i in [-1,0,1]]+[ring[9]]
   for i in range(4):
-   z=(i-1.5)*1.75
-   length=[6.2,7.1,6.62,5.57][i]
-   if ride:
-    # Palm on the rubber top. Knuckles clear its far edge before curling.
-    tube([(g(0,6.27,z),.96,.97),(g(.56,10.56,z),.9,.89),
-     (g(2.49,11.13,z),.84,.81),(g(4.32,10.76,z*.96),.62,.68)],hand)
-    continue
-   curl=0 if rest else 1.31+.53*i
-   tube([(g(0,6.27,z),.96,.97),(g(.16,8.7,z),.9,.89),(g(curl*.46,10.64,z*1.04),.84,.81),(g(curl,7+length-curl,z*1.08),.51,.59)],hand)
+   k=i*2
+   boundary=ring[k:k+3]+[web[i+1],ring[16-k],ring[17-k],ring[18-k],web[i]]
+   z=(i-1.5)*1.91
+   radius=[.932,.959,.884,.785][i]
+   length=[6.52,7.04,6.71,5.46][i]
+   stations=[]
+   x,y=(.19 if ride else .25*(z/3)**2),7.54-.51*(z/3)**2-.17*z/3
+   for j,(fraction,scale) in enumerate([(.13,1),(.36,.92),(.12,.95),(.22,.837),(.11,.78),(.06,.64),(.06,.16)]):
+    if ride:
+     angle=[
+      [.18,.23,.76,1.55,1.77,1.94,2.16],
+      [.18,.31,1.08,1.63,1.84,2.03,2.12],
+      [.18,.29,1.01,1.49,1.76,1.91,2.14],
+      [.14,.15,.52,.99,1.4,1.67,1.87]
+     ][i][j]
+    else:angle=([.05,.13,.32,.54,.70,.8,.88][j]+.114*i)*(0 if rest else .76 if idle else 1.15)
+    x+=fraction*length*sin(angle);y+=fraction*length*cos(angle)
+    stations.append((x,y,z*(1+(.18 if rest else .017)*j/6),scale*radius))
+   digit(boundary,stations)
+  thumb=[palmloops[j][i] for j,i in [(2,0),(3,0),(4,0),(4,19),(4,18),(3,18),(2,18),(2,19)]]
   if ride:
-   tube([(g(.41,2,-1.59*s),1.34,1.41),(g(1.85,3.35,-3.39*s),1.29,1.22),
-    (g(4.23,3.31,-3.67*s),.98,1),(g(6.17,3.97,-3.58*s),.69,.71)],hand)
-   continue
-  tube([(g(.41,2,-1.57),1.34,1.41),(g(1.33,4.33,-3.46),1.29,1.22),(g(2.62,6.9,-4.23),.98,1),(g(3.28,8,-4.16),.69,.71)],hand)
+   stations=[(.91,3.53,-4.45,1.23),(2.28,3.19,-4.89,1.13),(4.39,3.56,-4.91,1.02),(6.12,3.64,-4.64,.91),(7.08,4.17,-4.48,.79),(7.33,4.62,-4.36,.24)]
+  else:
+   stations=[(.74,4.11,-4.47,1.22),(1.46,5.13,-5.19,1.11),(2.03,6.82,-5.53,.98),(2.42,8.33,-5.47,.89),(2.56,9.15,-5.34,.71),(2.59,9.46,-5.25,.22)]
+  digit(thumb,stations,True)
+  gloves.append((gloveStart,len(pts)))
  # Relax the shared surface over the collar, shoulder patches and bent knees.
  # Each vertex samples its real edge neighbours, including across UV seams.
  neighbours={i:set() for i in relax}
@@ -244,6 +305,23 @@ def mesh(mode):
   oldpts=list(map(V,pts))
   for i,links in neighbours.items():
    if links:pts[i]=tuple(oldpts[i].lerp(sum((oldpts[j] for j in links),V())/len(links),.48))
+ if rest:
+  A,B=[pts[l:r] for l,r in gloves]
+  error=max((V((-a[0],a[1],a[2]))-V(b)).length for a,b in zip(A,B))
+  assert len(A)==len(B) and error<.000001
+ if mode=='Ride':
+  for l,r in gloves:
+   def local(p):
+    delta=V((p[0],p[2],-p[1]))*100
+    return (124.13-delta.y,-51.7-delta.z,abs(delta.x)-34)
+   for j in range(6):
+    lo,hi=[(0,143),(143,199),(199,255),(255,311),(311,367),(367,415)][j]
+    pts2=[local(p) for p in pts[l+lo:l+hi]]
+    # Signed Chebyshev clearance from the rubber grip in bike.ts,
+    # measured on each glove patch in centimetres, not soft-body pressure.
+    gap=min(max(abs(x-4.13)-2.35,abs(y-7.3)-2.6,abs(z)-9) for x,y,z in pts2)
+    print("Grip clearance",l,j,round(gap,3))
+    assert -.06<gap<.6, (l,j,gap)
  # Model the muzzle into the face and pull the cheek rim around the profile.
  def cheek(y,w,d,z,u):
   a=tau*(u-.5)
@@ -348,17 +426,22 @@ def mesh(mode):
   # Cloth scarf wreathed around the collar and carried over one shoulder.
   sweep([[body(-w*sin(j*pi/18),y+1.7*sin(j*pi/9),d*cos(j*pi/18)) for j in range(36)] for y,w,d in
     [(152.5,5.76,5.43),(151,8.48,7.39),(149,9.94,9.21),(147.5,9.36,8.78),(146.37,11.72,10.53),(145,12.6,9.67)]],red)
+  knot=body(5.83,146.6,7)
+  lining=(546,579,391,108)
+  tube([(knot+X*(k*2.39),3.52-1.42*abs(k),3.26-1.15*abs(k)) for k in (-1,0,1)],lining,12)
   for i in range(2):
    path=[]
    for j in range(19):
     t=j/18
     y=150-t*(53-9*i)+6.14*sin(t*7+i)+breath*2*t
-    anchor=body(5,148,5)
+    anchor=knot
     tail=sin(t*8+i)
     wind=fast+abs(bank)
     location=anchor+V((t*(38-19*i+bank*48+tail*6),(-28+24*wind+i*8)*t+(6*tail+7*bank)*t,(49+36*wind)*t)) if ride else body(6+t*(47-i*13+8*walk+6*breath),y+6*walk*t,6+t*(22+25*bool(walk))+6*sin(t*5))
-    path.append((location,(6.4-i*1.27)*(1-.88*t**7),.92))
-   tube(path,red)
+    # Tail roots remain seated below the nape in every pose.
+    location=location.lerp(knot,max(0,1-4*t)**2)
+    path.append((location,min(2+26*t,(6.4-i*1.27)*(1-.88*t**7)),.73))
+   tube(path,lining)
  return pts,faces,tex
 
 modes=['Basis','Idle','Inhale','Ride','Rush','BankR','BankL','Left','Right','PassingR','PassingL']

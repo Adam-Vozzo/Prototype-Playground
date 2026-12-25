@@ -2,7 +2,7 @@
 
 [First unpainted pass](bare.jpg) · [Finished shoulders](joins.jpg) · [Portrait](head.jpg) · [Design notes](../../../tools/characters/NightHunter/plan.md)
 
-The new character starts with a single connected flight suit from the neck to both wrists and both soles. The build does not load a prior figure or character texture. The jacket, back and sleeves share vertices. The glove fingers, head, folded collar, scarf ends, swept locks and receiver are separately shaped surfaces in the same exported mesh.
+The new character starts with a single connected flight suit from the neck to both wrists and both soles. The build does not load a prior figure or character texture. The jacket, back and sleeves share vertices. The two gloves, head, folded collar, scarf ends, swept locks and receiver are separately shaped surfaces in the same exported mesh.
 
 ## How the shoulder turns
 
@@ -33,11 +33,21 @@ The new sleeve centres sit 30.46 cm apart at 137.7 cm in neutral. A dark fold ab
 
 - [Neutral](neutral.jpg), [idle](idle.jpg) and [seated](ride.jpg) show the GLB every 45° in colour, side-lit clay and wire. The first seated silhouette had pointed knees and a scarf that rose behind the head. I relaxed the contours and changed the scarf’s trailing frame to stay below the rider's line of sight.
 - [Shoulder crops](joins.jpg) cover the front, underside, rear and obliques of all three poses. The sleeve surface remains connected as the armpit folds. The gold bands are painted directly on it.
-- [Gloves](palms.jpg) compare the open pair with the bent grip. The seated controls themselves are absent in this check. The thumbs, palms and bent fingers overlap at the webs. Small ridges at the glove cuffs remain visible in close-up.
+- [Gloves](palms.jpg) compare the open pair with the bent grip. The seated controls themselves are absent in this check. Each glove is one surface from the wrist to all five tips. The sleeve returns inside the glove cuff.
 - [Breathing cycle](extremes.jpg) shows both extremes and the return in four directions. The feet do not move between idle shapes.
 - [Face](head.jpg) shows the original enamel portrait wrapped around the sculpted cheek, jaw and nose. The amber and sea-green eyes use separate painted irises. Temple locks overlap, and their highlights can still show sharp changes across the crown.
 
 The manifold check does not prove no surfaces intersect. Individual finger pressure, every hair overlap and the intermediate gait have not been exhaustively tested. The game uses idle, walk and ride for the hunter. The aiming and downed actions belong to other roles.
+
+## Glove and scarf correction
+
+[Previous hands](previous-palms.jpg) · [Same camera after the rebuild](palms.jpg) · [Registered neutral pair](webs.jpg) · [Grip with and without the bike](grips.jpg)
+
+In the previous neutral upper view the sleeve ran into a narrow rectangular block, and the outside digits only touched the corners. The first new export connected each web but still showed a rectangular step at the wrist. The rolled cuff now covers that step and returns inward. The reflected neutral pair has matching wrist, thumb and finger positions to within 0.001 mm before export. Both forearms maintain their original lengths. The grip sheet uses the same camera down each column. Its first row shows clay and the last two show the painted hands with the bike hidden and visible.
+
+For each palm, thumb and finger the build checks vertex clearance to the rectangular rubber grip. The nearest samples lie 0.6–3.4 mm from the box measured along the limiting axis. The previous test fit put the small finger nearly 4 mm inside. These are sampled distances. The crossbar, shield and interpolated triangles have no pressure or collision solver.
+
+The tail roots now enter a shared knot at the right rear of the scarf. Changing the tail UVs removed two ochre blocks at the anchor that were actually enlarged stitches. [Oblique close-ups](joins.jpg) show the attachment under the tips of her hair. I checked the quarter-second idle from the lineup. Her low glove clears the leg edge and the other hand rests in front of the high hip. Dark glove fingers still blend with the suit at lineup scale.
 
 ## Rebuild
 
@@ -52,7 +62,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 With Playwright available and CHROME set to the Chromium executable if needed, run the capture from another terminal.
 
 ```sh
-node tools/characters/NightHunter/prove.cjs neutral idle ride joins palms extremes head hud gait turn controls poles
+node tools/characters/NightHunter/prove.cjs webs grips neutral idle ride joins palms extremes head hud gait turn controls poles
 ```
 
 The earlier bare sheet predates the proportion change. It records the construction stage before the facial sculpt, suit relaxation and painted features. The packed Blender file and generator contain the finished version.

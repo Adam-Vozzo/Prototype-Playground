@@ -9,6 +9,34 @@ sun.position.set(-5,5,-3)
 scene.add(root,sun,new T.HemisphereLight(0xe2ebff,0xbb9381,1.44))
 const clay=new T.MeshStandardMaterial({color:0xb0a89d}),wire=new T.MeshBasicMaterial({wireframe:true,color:0x302b2a})
 window.go=k=>{
+ if(k==='webs'||k==='grips'){
+  scene.background=new T.Color(0x494854)
+  const neutral=k==='webs'
+  const w=388
+  const bike=neutral?null:makeBike(scene,{blocks:[],floor:()=>0})
+  r.setSize(4*w,3*w)
+  pose(1,0,neutral?'neutral':'ride')
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+   const side=i%2?-1:1
+   const h=neutral?.117:.128
+   const cam=new T.OrthographicCamera(-h,h,h,-h,.01,12)
+   const at=neutral?new T.Vector3(.791*side,1.377,0):new T.Vector3(.34*side,1.208,-.59)
+   const eye=neutral?[[0,0,-1],[0,-1,0],[0,1,0]][j]:i<2?[side,.17,-.2]:[side*.54,1,.55]
+   cam.position.set(...eye).multiplyScalar(3).add(at)
+   if(neutral&&j)cam.up.set(0,0,j===2?-1:1)
+   cam.lookAt(at)
+   if(bike)bike.root.visible=j===0
+   scene.overrideMaterial=neutral?(i<2?clay:wire):j===2?clay:null
+   // Reflect screen x for the opposite side around the registered wrist.
+   if(neutral&&side<0)root.scale.x=-1
+   r.setScissor(i*w,j*w,w,w);r.setViewport(i*w,j*w,w,w)
+   if(neutral&&side<0){cam.position.x*=-1;at.x*=-1;cam.lookAt(at)}
+   r.render(scene,cam)
+   root.scale.x=1
+  }
+  bike?.dispose()
+  return r.domElement.toDataURL('image/jpeg',.94)
+ }
  if(k==='controls'){
   scene.background=new T.Color(0x494854)
   scene.overrideMaterial=null
