@@ -224,3 +224,54 @@ export function skyhole(m: Mason, r: ShapeKit, x: number, y: number, z: number, 
     m.box(x, y - 0.36, z + s * (d / 2 + 0.05), w - 0.24, 0.34, 0.3, c.deco(oak), 'ew');
   }
 }
+/**
+ * A fold in the wall: two pleats of thick cloth standing out from it, `gap` apart, from y0 to y1. A chimney for whoever can jump from
+ * wall to wall. x along the wall on `side`.
+ */
+export function fold(m: Mason, r: ShapeKit, side: Side, x: number, y0: number, y1: number, o: { gap?: number; deep?: number; tint?: number } = {}) {
+  const gap = o.gap ?? 3,
+    deep = o.deep ?? 2.6,
+    tint = o.tint ?? 0x8a9a7c;
+  onWall(r, m, side, () => {
+    for (const s of [-1, 1]) {
+      const X = x + s * (gap / 2 + 0.45);
+      m.box(X, y0, deep / 2, 0.9, y1 - y0, deep, { tex: 'weave', tint: c.shade(tint, s < 0 ? 0.92 : 1), solid: 'cloth', cell: 2.5 }, 'n');
+      // The turn of the pleat, and what stitched it down.
+      c.turned(m, X, y0 + 0.03, deep, [[0, 0.5], [y1 - y0 - 0.12, 0.5]], 8, { tex: 'weave', tint: c.shade(tint, 1.06), solid: false, cell: 2.5 }, { caps: true });
+      for (let y = y0 + 1.4; y < y1 - 0.6; y += 2.6) c.tube(m, [[X - 0.56, y, deep * 0.7], [X, y + 0.1, deep + 0.6], [X + 0.56, y, deep * 0.7]], 0.05, c.deco({ tex: 'twist', tint: k.hue.rust }), { n: 4, caps: false });
+    }
+  });
+}
+/**
+ * A curb of wound rope round a doorway at floor level, `h` high, with a ring over it (mark 'ring'). In by a line, or by jumping between the
+ * two stumps in front of it; out again by the same ring, or from wall to wall inside.
+ */
+export function well(m: Mason, r: ShapeKit, id: string, h: number, o: { ring?: number; out?: number; tint?: number } = {}) {
+  const d = r.doors[id],
+    tint = o.tint ?? k.hue.old,
+    out = o.out ?? 3.2,
+    x = { n: d.at[0], s: -d.at[0], e: d.at[2], w: -d.at[2], up: 0, down: 0 }[d.face],
+    y = d.at[1],
+    coat: Coat = { tex: 'twist', tint, solid: 'cloth', cell: 4, uv: 2 };
+  onWall(r, m, d.face as Side, () => {
+    const w = 3.6,
+      t = 0.9,
+      n = Math.round(h / 0.9);
+    for (const s of [-1, 1]) m.box(x + (s * (w + t)) / 2, y, out / 2, t, h, out, coat, 'bn');
+    m.box(x, y, out + t / 2, w + 2 * t, h, t, coat, 'b');
+    for (let i = 0; i < n; i++) {
+      const yy = y + ((i + 0.5) * h) / n,
+        q = (h / n) * 0.52;
+      c.tube(m, [[x - w / 2 - t, yy, 0], [x - w / 2 - t, yy + 0.05, out + t * 0.6], [x - w / 2 - t * 0.6, yy + 0.05, out + t], [x + w / 2 + t * 0.6, yy - 0.04, out + t], [x + w / 2 + t, yy, out + t * 0.6], [x + w / 2 + t, yy + 0.03, 0]], q, c.deco({ tex: 'twist', tint: c.shade(tint, 0.86 + ((i * 5) % 4) * 0.08), cell: 4 }), { n: 6, caps: false });
+    }
+    // Two stumps to go up between.
+    for (const s of [-1, 1]) m.box(x + s * 2.1, y, out + t + 1.4, 1, h + 0.7, 2, { ...oak, cell: 2 }, 'b');
+  });
+  const s = Math.sin(d.yaw),
+    co = Math.cos(d.yaw),
+    q = out + 0.4 + 0.6,
+    top = y + (o.ring ?? h + 2.4);
+  r.mark('ring', d.at[0] + s * q, top, d.at[2] + co * q);
+}
+/** Turn a list of points into marks of one name. */
+export const marks = (r: ShapeKit, name: string, list: P[]) => list.forEach((p) => r.mark(name, ...p));

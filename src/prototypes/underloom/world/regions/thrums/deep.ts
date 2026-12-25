@@ -1,7 +1,7 @@
 /** What is under it all: the Long Drop, the Drowned Landing, the Pipe. */
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, flight, k, lid, oak, shelf, skyhole, timbers, type Coat, type P } from './bits';
+import { boards, c, fold, k, lid, marks, shelf, skyhole, timbers, well, type Coat, type P } from './bits';
 import { windings } from './opening';
 
 const shapes: Shapes = {
@@ -14,8 +14,12 @@ const shapes: Shapes = {
     windings(m, r, 'nsew', { thick: 1.8, from: 24, every: 6, tint: 0x7f8a6c });
     lid(m, r, { every: 5 });
     const [a, b, p] = ['th-11', 'th-17', 'th-18'].map((id) => r.doors[id].at);
-    shelf(m, r, 'n', a[0], a[1], 9, 6.4);
-    shelf(m, r, 'n', b[0], b[1], 8, 6);
+    shelf(m, r, 'n', a[0] - 0.7, a[1], 9.6, 6.4);
+    shelf(m, r, 'n', b[0] - 1.2, b[1], 11, 6);
+    fold(m, r, 'n', -9.6, b[1], a[1], { deep: 3 });
+    well(m, r, 'th-18', 5.2);
+    marks(r, 'perch', [[-2.4, 44.6, -13], [6.6, 29, 16]]);
+    marks(r, 'tangle', [[-16.9, 36, 4], [16.9, 14, 9]]);
     // Out of the bottom again without a line: shelves round the wall to the landing's door.
     for (const [side, x, y, w, d] of [['e', -6, 2.2, 5, 3.4], ['e', -13, 4.4, 5, 3.6], ['n', 13, 6.6, 5, 3.6], ['n', 6.6, 8.8, 4.4, 3.4], ['n', 0.4, 11, 4.4, 3.4], ['n', -13, 13.2, 5, 3.6], ['w', 12.6, 15.4, 5, 3.6], ['w', 6.6, 17.6, 4.4, 3.4], ['w', 13.6, 19.8, 4.4, 3.8]] as const) shelf(m, r, side, x, y, w, d, { strut: 1.6 });
     for (const q of [[-2, 58, -6], [4, 50, 2], [-6, 40, 4], [5, 32, -2], [-3, 27, -8], [3, 12, 3]] as P[]) {
@@ -99,5 +103,3 @@ const shapes: Shapes = {
   },
 };
 export default shapes;
-void flight;
-void oak;

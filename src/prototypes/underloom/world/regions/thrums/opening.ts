@@ -126,16 +126,18 @@ const shapes: Shapes = {
     const wad: Coat = { ...k.litter, solid: 'cloth', cell: 2 };
     m.box(2.75, 0, -2, 7.7, 4.9, 6.6, wad, 'b', k.floor);
     m.box(10, 0, -4.2, 6.8, 7.6, 11, wad, 'b', k.floor);
+    m.box(5.5, 4.9, -3.6, 2.2, 1.45, 3.3, wad, 'be', k.floor);
     // A beam over all of it, wall to wall, with a cord down to where you stand.
     m.box(12.1, 12.2, 0, 1.7, 1, 38.8, oak, 'ns');
     for (const z of [-17, 3.4]) m.box(12.1, 0, z, 1, 12.2, 1, oak, 'bt');
-    k.cord(m, [10, 15.4, -7], [10, 7.7, -7], { r: 0.11, hold: 'pole', knots: 5, ends: [false, true] });
-    c.beam(m, [6, 15.4, -7], [13.4, 15.4, -7], 0.4, 0.4, dark);
+    k.cord(m, [10, 15.4, -1.4], [10, 7.7, -1.4], { r: 0.11, hold: 'pole', knots: 5, ends: [false, true] });
+    c.beam(m, [6, 15.4, -1.4], [13.4, 15.4, -1.4], 0.4, 0.4, dark);
     // Down off the beam to the way out.
     shelf(m, r, 's', -out[0] + 0.4, out[1], 8.2, 6.4);
     // Lower, off the way, seen from the beam.
     shelf(m, r, 'e', 9.6, 7.2, 4.6, 3.4);
     r.mark('lint', 11.8, 7.2, 9.6);
+    r.mark('tangle', 12.1, 13.2, 7.4);
     skyhole(m, r, 5, 22.6, 6, 7, 6, 18);
     k.light(m, r, -12.2, 0, 8.6, { kind: 'post' });
     k.light(m, r, out[0] - 3.2, out[1], 18, { kind: 'post' });

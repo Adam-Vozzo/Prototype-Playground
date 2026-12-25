@@ -101,7 +101,7 @@ async function to(x, y, z, how = '', next = null) {
   for (const a of ['jump', 'dash', 'crouch']) g.input.press(a, false);
   const ok = w.here.id !== room || (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.6 && Math.abs(p.pos.y - at.y) < 1.4) || (climb && p.pos.y > at.y - 0.8);
   if (!ok) failed.push(`${room}: wanted ${x},${y},${z}, is at ${own()} (${p.move})`);
-  if (!ok) log.push(trail.slice(-14).join(' '));
+  if (!ok) log.push(trail.slice(-14).join(' ') + ` | busy ${g.ui.busy} talking ${!!g.ui.talking} director ${!!g.director?.on} lent ${p.lent} seized ${!!p.seizedBy}`);
   return ok;
 }
 /** A whole route, and out of the door at its end if it names one. */
@@ -161,7 +161,7 @@ const start = async (room, at, knows = '') => {
 
 /** Pull the handle in reach. */
 const use = async (kind) => {
-  const e = g.things.all.filter((o) => o.interact && (!kind || o.kind === kind) && o.interact.ready?.() !== false && o.pos.distanceTo(p.pos) < 3.4).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
+  const e = g.things.all.filter((o) => o.interact && !o.tags.has('npc') && (!kind || o.kind === kind) && o.interact.ready?.() !== false && o.pos.distanceTo(p.pos) < 3.4).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
   if (!e) return failed.push(`nothing to use at ${own()} in ${w.here.id}`), false;
   e.interact.use(g);
   await frame();
@@ -174,7 +174,7 @@ const until = async (test, most, what) => {
 const run = async (room, from, points, knows = '') => (await start(room, from, knows)) && (await go(points));
 
 const heap = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4, -4], [-6.2, 7.3, -6.6], [-0.6, 9.4, -3.6], [5, 5.4, -1], 'th-1'],
-  comb = [[-12.4, 0, 1], [-12.4, 1.1, -5], [-10.5, 2.3, -5], [-8.6, 3.6, -5], [-6.7, 4.9, -5], [-4.8, 4.9, -4.6], [1.4, 4.9, -3.4], [8, 7.6, -5], [10, 14, -7, 'climb'], [12.1, 13.2, -5], [12.1, 13.2, 12], [9.3, 12, 17], 'th-2'],
+  comb = [[-12.4, 0, 1], [-12.4, 1.1, -5], [-10.5, 2.3, -5], [-8.6, 3.6, -5], [-6.7, 4.9, -5], [-4.8, 4.9, -4.6], [1.4, 4.9, -2.6], [5.4, 6.3, -3.2], [8, 7.6, -2.6], [10, 14, -1.4, 'climb'], [12.1, 13.2, 1], [12.1, 13.2, 12], [9.3, 12, 17], 'th-2'],
   stair = [[-5, 0, -6], [-5, 0, 9], [-9.6, 0, 9.6], [-10, 1.7, 5.6], [-10, 3.4, 2.8], [-10, 5.1, 0], [-10, 6.8, -2.8], [-10, 8.5, -5.6], [-10, 8.5, -10], [-5.6, 10.2, -10], [-2.8, 11.9, -8.4], [2.6, 15.3, -9], [5.6, 17, -10], [10, 17, -10], [10, 18.7, -5.6], [10, 20.4, -2.8], [10, 22.1, 0], [10, 23.8, 2.8], [10, 25.5, 5.6], [8, 25.5, 10], [4, 25.5, 9], [4, 27.2, 5.6], [4, 28.9, 2.8], [4, 30.6, 0], [4, 32.3, -2.8], [4, 34, -5.6], [9, 34, -10], 'th-3'],
   knot = [[-9, 0, 13], [-8.6, 9, 16.8, 'climb'], [-8.6, 6.4, 19.6], [-14.6, 19.4, 17.2, 'climb'], [-19, 18, 17.3], 'th-4'],
   slip = [
@@ -209,11 +209,13 @@ const parts = {
   combings: () => run('combings', 'th-1', comb),
   stair: () => run('stair', 'th-2', stair),
   async knot() {
-    g.save.events['#snarl'] = true;
+    g.done('#snarl');
+    for (let i = 0; i < 60; i++) await frame();
     return run('knot', 'th-3', knot, 'running');
   },
   async slipway() {
-    g.save.events['#snarl'] = true;
+    g.done('#snarl');
+    for (let i = 0; i < 60; i++) await frame();
     return run('slipway', 'th-4', slip, 'running');
   },
   tollroad: () => run('tollroad', 'th-5', [...toll, 'th-gate'], 'running'),

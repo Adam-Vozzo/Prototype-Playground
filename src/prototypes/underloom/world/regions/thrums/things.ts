@@ -1,0 +1,231 @@
+/** What moves in the Thrums besides animals: a boot with somebody in it, boards that give, cups that tip, cords let go by the Snarl. */
+import * as T from 'three';
+import type { Entity, V3 } from '../../../game/types';
+import { thing } from '../../../game/registry';
+import type { Mark, P3, Room } from '../../types';
+import { c, k, type Coat } from './bits';
+
+/** A mark in the room's own numbers. */
+export function local(r: Room, m: Mark | V3): P3 {
+  const o = r.p(0, 0, 0),
+    a = 'at' in m ? m.at : m;
+  return [a.x - o.x, a.y - o.y, a.z - o.z];
+}
+const near = (r: Room, at: V3) => r.game.player.pos.distanceTo(at);
+const ease = (u: number) => u * u * (3 - 2 * u);
+const loose = (coat: Coat): Coat => ({ ...coat, solid: false });
+
+/** The hero's other boot, out for a walk. Comes off when they get close, and stays where it fell. */
+export async function boot(r: Room, at: Mark) {
+  const hide = loose({ tex: 'plain', tint: 0x7a4a30, cell: 99 }),
+    sole = loose({ tex: 'plain', tint: 0x3f342b, cell: 99 }),
+    part = r.m.part(() => {
+      r.m.lathe(0, 0.16, -0.04, [[0, 0.12], [0.1, 0.125], [0.24, 0.115], [0.3, 0.14], [0.33, 0.12]], 9, hide);
+      r.m.box(0, 0.05, 0.1, 0.2, 0.13, 0.32, hide);
+      r.m.box(0, 0, 0.06, 0.23, 0.05, 0.42, sole);
+      r.m.box(0, 0.34, 0.09, 0.15, 0.05, 0.03, loose({ tex: 'plain', tint: 0xd8b25a, cell: 99 }));
+    }),
+    off = r.get('boot');
+  r.m.place(part, ...local(r, at), at.yaw);
+  const { node } = part;
+  r.read('th-boot', at.at, { title: 'Your Other Boot', sort: 'BELONGINGS', tone: 'alive', text: 'Left foot. Somebody has been trying it on, and has been sick in it, but only a little.' }, 0.4);
+  if (off) return void (node.rotation.z = 1.4);
+  const nib = await r.spawn('nib', at.at, { den: at.at });
+  let fall = 0;
+  const from = new T.Vector3(),
+    to = new T.Vector3();
+  r.every((dt) => {
+    if (fall >= 1) return;
+    if (!fall) {
+      node.position.copy(nib.pos).y += 0.02 + Math.abs(Math.sin(r.game.time * 7)) * 0.03;
+      node.rotation.y = nib.yaw;
+      if (near(r, nib.pos) > 4.6 && !nib.gone) return;
+      fall = 0.001;
+      r.set('boot');
+      from.copy(node.position);
+      to.copy(from).add(new T.Vector3(Math.sin(nib.yaw + 1.4) * 0.8, 0, Math.cos(nib.yaw + 1.4) * 0.8));
+      const floor = r.game.solids.ray(to.clone().setY(to.y + 1), new T.Vector3(0, -1, 0), 4);
+      if (floor) to.y = floor.point.y + 0.1;
+      r.game.sound.play('nib-squeak', from);
+      r.game.fx.burst('lint', from, { count: 8 });
+    }
+    fall = Math.min(1, fall + dt / 0.5);
+    node.position.lerpVectors(from, to, fall).y += Math.sin(fall * Math.PI) * 0.6;
+    node.rotation.z = fall * 1.4;
+    if (fall >= 1) r.game.sound.play('step-cloth', to);
+  });
+}
+
+/** Loose boards over the hole that goes down to somebody else's gallery. They creak underfoot and give when jumped on. */
+export function boards(r: Room, at: Mark, w: number, d: number) {
+  if (r.get('boards')) return;
+  const { game: g } = r,
+    n = 5,
+    p = local(r, at),
+    part = r.m.part(() => {
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + ((i + 0.5) * w) / n;
+        r.m.box(x + (i % 2) * 0.03, 0.02 + (i % 3) * 0.02, (i % 2 ? 0.12 : -0.1), w / n - 0.06, 0.12, d - (i === 2 ? 0.5 : 0), { tex: 'wetwood', tint: i === 2 ? 0x9a9274 : 0x7b7a62, solid: 'wood', cell: 2 });
+      }
+    }, true);
+  r.m.place(part, ...p);
+  const on = (q: V3) => Math.abs(q.x - at.at.x) < w / 2 + 0.1 && Math.abs(q.z - at.at.z) < d / 2 + 0.1 && Math.abs(q.y - at.at.y) < 0.6;
+  let said = 0,
+    broke = false;
+  r.every((dt) => {
+    said -= dt;
+    if (broke || said > 0 || !on(g.player.pos) || !g.player.grounded) return;
+    said = 1.4;
+    g.sound.play('creak', at.at, { gain: 0.6 });
+    g.fx.burst('dust', at.at, { count: 5 });
+    part.node.position.y = r.p(...p).y - 0.04;
+  });
+  r.off(
+    g.bus.on('land', ({ at: q, speed }) => {
+      if (broke || speed < 7 || !on(q)) return;
+      broke = true;
+      r.set('boards');
+      if (part.mover) g.solids.removeMover(part.mover);
+      part.node.removeFromParent();
+      g.sound.play('get.head', at.at, { pitch: 0.6 });
+      g.sound.play('land-hard', at.at);
+      g.fx.burst('dust', at.at, { count: 30, speed: 5 });
+      g.shake(0.4);
+    }),
+  );
+}
+
+/** Hung things that never quite stop. `each`: seconds there and back; `far`: how far, radians. */
+export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each?: number; far?: number } = {}) {
+  const part = r.m.part(build);
+  r.m.place(part, ...at, yaw);
+  r.every(() => void (part.node.rotation.z = Math.sin((r.game.time * Math.PI * 2) / (o.each ?? 4.2)) * (o.far ?? 0.16)));
+  return part;
+}
+
+/** The garden's cups: stood on for as long as it takes to say please, each tips and pours into the next one down. The last holds steady. */
+export function cups(r: Room, list: [number, number, number, number][]) {
+  const { game: g } = r,
+    all = list.map(([x, y, z, w], i) => {
+      const part = r.m.part(() => k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : i % 3 === 1 ? 'tea' : 'earth', strings: Math.min(4, 30 - y - w * 0.72) }), true);
+      r.m.place(part, x, y, z);
+      return { part, w, at: r.p(x, y, z), tip: 0, held: 0, to: i ? list[i - 1] : null, poured: false };
+    }),
+    axis = new T.Vector3();
+  r.every((dt) => {
+    const { player } = g;
+    all.forEach((q, i) => {
+      const up = player.pos.y - q.at.y,
+        on = player.grounded && Math.hypot(player.pos.x - q.at.x, player.pos.z - q.at.z) < q.w * 0.62 && up > 0 && up < q.w;
+      q.held = on ? q.held + dt : 0;
+      const want = i === 10 || q.held < 1.3 ? 0 : 0.62;
+      if (want && !q.poured) {
+        q.poured = true;
+        g.sound.play('moment.tea', q.at, { gain: 0.8 });
+        g.fx.burst('splash', q.at.clone().setY(q.at.y + q.w * 0.6), { count: 24, color: 0x9a7348 });
+      }
+      if (!want && q.tip < 0.02) q.poured = false;
+      q.tip += (want - q.tip) * Math.min(1, dt * (want ? 2.2 : 1.4));
+      if (!q.to) return;
+      const dx = q.to[0] - list[i][0],
+        dz = q.to[2] - list[i][2],
+        far = Math.hypot(dx, dz);
+      q.part.node.quaternion.setFromAxisAngle(axis.set(dz / far, 0, -dx / far), q.tip + Math.sin(g.time * 0.8 + i) * 0.012);
+    });
+  });
+}
+
+/** What the Snarl was holding up, let down: two knotted cords to the high door. `now`: as it happens. */
+export function loosen(r: Room, now: boolean) {
+  const lines = r.marks('loose').map((m, i) => ({ at: local(r, m), long: i ? 16 : 10, wait: 0.6 + i * 0.7 }));
+  for (const { at, long, wait } of lines) {
+    const n = 8,
+      bits = Array.from({ length: n }, (_, i) => {
+        const h = long / n,
+          part = r.m.part(() => {
+            c.tube(r.m, [[0, 0, 0], [0.03, -h * 0.5, 0.02], [0, -h, 0]], 0.13, loose({ tex: 'twist', tint: k.hue.rust, cell: 4 }), { n: 6 });
+            k.knot(r.m, 0, -h, 0, 0.24, k.hue.rust);
+          });
+        r.m.place(part, at[0], at[1] - i * h, at[2]);
+        return part.node;
+      }),
+      top = r.p(...at);
+    const down = () => r.m.hold([at[0], at[1] - long, at[2]], [at[0], at[1], at[2]], 'pole');
+    if (!now) {
+      down();
+      continue;
+    }
+    let t = -wait;
+    r.every((dt) => {
+      if (t >= 1) return;
+      const was = t;
+      t = Math.min(1, t + dt / 0.55);
+      bits.forEach((b, i) => {
+        b.visible = t > 0;
+        b.position.y = top.y - (i * long * ease(Math.max(0, t))) / n;
+      });
+      if (was <= 0 && t > 0) r.game.sound.play('tangle.letgo', top);
+      if (t >= 1) {
+        r.game.sound.play('step-cloth', top);
+        down();
+      }
+    });
+  }
+}
+
+/** Until the Snarl itself is there: a knot across the way that comes undone when it has been hit often enough. */
+export function snarlStandIn(r: Room) {
+  const { game: g } = r,
+    at = r.mark('snarl'),
+    part = r.m.part(() => {
+      for (let i = 0; i < 7; i++) c.tube(r.m, c.ring(Math.sin(i) * 0.2, 1.5, Math.cos(i * 2) * 0.2, 1.2 + (i % 3) * 0.12, { n: 14 }).map(([x, y, z]) => new T.Vector3(x, y - 1.5, z).applyEuler(new T.Euler(i * 1.3, i * 0.9, i)).toArray().map((v, j) => v + (j === 1 ? 1.5 : 0)) as P3), 0.26, loose({ tex: 'twist', tint: i % 2 ? k.hue.rust : k.hue.cord, cell: 4 }), { n: 6 });
+    });
+  r.m.place(part, ...local(r, at));
+  let left = 9,
+    shake = 0;
+  const e: Entity = {
+    ...thing('snarl', new T.Group(), ['prop'], at.at),
+    radius: 1.5,
+    height: 3,
+    lockable: true,
+    update(dt) {
+      shake = Math.max(0, shake - dt * 3);
+      part.node.rotation.set(Math.sin(g.time * 40) * shake * 0.08, g.time * 0.15, Math.cos(g.time * 37) * shake * 0.08);
+    },
+    hit(hit) {
+      shake = 1;
+      left -= hit.kind === 'plunge' ? 2 : 1;
+      g.fx.burst('thread', hit.at, { count: 10, color: k.hue.rust });
+      g.sound.play('tangle.hurt', at.at);
+      if (left > 0) return 'hurt';
+      e.gone = true;
+      part.node.removeFromParent();
+      g.fx.burst('thread', at.at.clone().setY(at.at.y + 1.4), { count: 60, speed: 8, color: k.hue.rust });
+      g.sound.play('tangle.death', at.at);
+      r.done('#snarl');
+      r.item('running', r.mark('stitch').at);
+      return 'dead';
+    },
+    scan: () => ({ id: 'snarl', title: 'The Snarl', sort: 'TIED TO ITSELF', tone: 'threat', text: 'Something the size of a cart, tied across the only door. It has hold of one loose end and will not be told.' }),
+  };
+  r.add(e);
+}
+
+/** Thud, from a long way under. It is not the Beat, and it keeps better time. */
+export function thud(r: Room, each: number, at: P3) {
+  let left = each * 0.4;
+  r.every((dt) => {
+    if ((left -= dt) > 0) return;
+    left = each;
+    r.game.sound.play('beat', r.p(...at), { gain: 0.5, pitch: 0.4 });
+    r.game.shake(0.08);
+    r.game.fx.burst('dust', r.p(at[0], at[1] + 20, at[2]), { count: 10 });
+  });
+}
+/** Not a Toll before its time: the first one is called by the stair. */
+export function unhurried(r: Room) {
+  r.every(() => {
+    const { cycle } = r.game;
+    if (cycle.phase === 'calm' && cycle.left < 90 && !r.flag('#firsttoll')) cycle.left = 90;
+  });
+}

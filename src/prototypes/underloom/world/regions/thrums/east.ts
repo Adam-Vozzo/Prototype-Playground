@@ -1,7 +1,7 @@
 /** The east side: the Warrens, Jawrun, the Fringe, the Snip Gallery. */
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, dark, k, lid, oak, onWall, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
+import { boards, c, dark, fold, k, lid, oak, onWall, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -106,7 +106,8 @@ const shapes: Shapes = {
     lid(m, r, { every: 4 });
     // Balconies: up the south side on foot, then nothing but rings.
     for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4], ['w', -9, 11, 7, 5]] as const) shelf(m, r, side, x, y, w, d);
-    shelf(m, r, 'n', n[0], n[1], 8, 5);
+    shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
+    fold(m, r, 'e', -8, 0, n[1], { deep: 2.8 });
     shelf(m, r, 'e', 6, 15, 7, 4.6);
     for (const p of [[-8, 19, 3], [1, 21.4, 0], [10, 23.6, -4], [14, 21.4, 4]] as P[]) {
       r.mark('ring', ...p);

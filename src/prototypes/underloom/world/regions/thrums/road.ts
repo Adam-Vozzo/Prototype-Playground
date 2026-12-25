@@ -1,6 +1,6 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
-import { boards, c, dark, k, lid, net, oak, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
+import { boards, c, dark, k, lid, marks, net, oak, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
 import { windings } from './opening';
 
 const shapes: Shapes = {
@@ -30,12 +30,10 @@ const shapes: Shapes = {
     shelf(m, r, 's', 8.6, 6.4, 4.6, 3.2);
     k.braid(m, -21.2, out[1], out[2], 2.6, 3, { yaw: Math.PI / 2 });
     k.light(m, r, -20.4, out[1] + 3.6, out[2] + 2.4, { drop: 0.8 });
-    if (r.flag('#snarl')) {
-      k.cord(m, [-8.6, 10.6, 16.8], [-8.6, 0.6, 16.9], { r: 0.13, hold: 'pole', knots: 6, ends: [false, true], tint: k.hue.rust });
-      k.cord(m, [-14.6, 21.6, 17.2], [-14.6, 5.6, 17.2], { r: 0.13, hold: 'pole', knots: 8, ends: [false, true], tint: k.hue.rust });
-      c.beam(m, [-8.6, 10.6, 21.4], [-8.6, 10.6, 16.4], 0.3, 0.3, dark);
-      c.beam(m, [-21.4, 21.7, 17.2], [-14.2, 21.7, 17.2], 0.34, 0.4, dark);
-    }
+    r.mark('loose', -8.6, 10.6, 16.8);
+    r.mark('loose', -14.6, 21.6, 17.2);
+    c.beam(m, [-8.6, 10.6, 21.4], [-8.6, 10.6, 16.4], 0.3, 0.3, dark);
+    c.beam(m, [-21.4, 21.7, 17.2], [-14.2, 21.7, 17.2], 0.34, 0.4, dark);
     k.light(m, r, -15.6, 0, 20, { kind: 'post' });
     r.mark('snarl', 4, 0, -4, Math.atan2(-22.7, 26));
     r.mark('stitch', 4, 0, -4);
@@ -153,6 +151,7 @@ const shapes: Shapes = {
     for (let y = TOP + 1.3; y < 11; y += 0.8) c.tube(m, [[-21.7, y, -0.4], [-21.7, y, 0.7]], 0.06, { tex: 'iron', tint: 0x77726c }, { n: 5 });
     m.hold([-21.6, TOP + 0.6, 0.15], [-21.6, 11.6, 0.15], 'pole');
     r.mark('page', -20.8, 10, -4.6);
+    marks(r, 'perch', [[-9.6, TOP + 2.9, -4.4], [22.4, TOP + 3.6, -6]]);
     // Under both sides something to fall into.
     net(m, 2, 1.6, 6.6, 26, 9.4, 1.2, [[-11, TOP - 0.4, 1], [15, TOP - 0.4, 1], [15, 2.6, 17], [-11, 2.6, 17]]);
     net(m, -2, 1.6, -13.4, 24, 7.6, 1.2, [[-14, 2.6, -17.6], [10, 2.6, -17.6], [10, TOP - 0.4, -9], [-14, TOP - 0.4, -9]]);
