@@ -11,9 +11,12 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 4. An outline you'd know at 20 m in fog. It stands on, or hangs from, something you can see (world.md §3): nothing floats, arenas included.
 
 ## The file: a `BossPlan`
-`id, name, flag, wants, owns, phases, wakes (3 s at most), turns, ends, palette, make, yard, after`. Then add one line to `later` in `bosses/index.ts`.
-- `owns`: stitches the hero is *sure* to have. The judge allows no others.
-- `yard(m, mark)`: a plain floor with the marks you need. The mark named after your boss is the middle of the arena. Say at the top of the file what the real room must have: size, floor, cover, things to climb, marks. Its builder reads that.
+`id, name, flag, wants, owns, phases, wakes (3 s at most), turns, ends, palette, make, yard, after`. Then add one line to `later` in `bosses/index.ts`: region rooms look there, so yours turns up in its room from then on.
+- `owns`: stitches the hero is *sure* to have: the event's `needs` in the plan, and no more, because there is no fixed order. The judge allows no others. Anything else (a pin in a gear, a charged one) may help, never be needed.
+- `keeps: 17`: it keeps to its own ground, this far from its mark. The check walks round that edge and not into the corners.
+- `legs: under` (from `moves.ts`): a fight on the bottom of a pool, in lead soles. Slower feet, long jumps, no ducking: crouching there means letting go of the lead. The room needs `air` zones on the floor.
+- `eager: ['snap', 'tail']`: how it gets harder. For each Hand that has let go already there is one chance in five that it goes straight on from one of these to another move, with its own warning. **Never add health for that.**
+- `yard(m, mark)`: a plain floor with the marks you need, down to z = 28, where the hero starts. The mark named after your boss is the middle of the arena. Say at the top of the file what the real room must have: size, floor, cover, things to climb, marks. Its builder reads that.
 - `make(f)` gives a `Body`. `update(dt)` runs every step at every stage: read `f.stage`, `f.id` (the move), `f.k` (0..1 through the stage), `f.t`, and pose the body. Ease towards poses so that stages blend.
 - You move `f.at` (its ground point) and `f.yaw`. Blows are measured from `f.at`, along `f.way`; let it go wherever the hero can stand, or there is a safe spot; `f.aim` is where the hero was when it made up its mind.
 
@@ -31,21 +34,28 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 ## Moves are data (`moves.ts`)
 `{ does, tell, active, recover, harm, danger, answers }`, and if needed `sure, near, far, weight, beat, then, only, holds, knock`.
 - `danger`: `disc`, `ring` (jump it), `lane`, `sweep`, `body` (it runs at you). Metres and degrees; the picture must agree with them.
-- `answers`: `away jump duck dash behind close beat`, the one it teaches first. Every one listed is tried by the judge.
+- `answers`: `away jump duck dash behind close beat stitch`, the one it teaches first (those must differ within a phase). Every one listed is tried by the judge. `stitch` (stop it with the region's stitch) only asks for 0.8 s of warning, so put another answer beside it.
 - `beat: 0.28`: struck in the last 0.28 s of its warning, and not before, it is thrown back and goes down.
 - `sure`: it stops following this long before the blow. A disc on the hero needs `sure` × 6 m/s to be more than its radius.
+- `pulls: 2`: while it warns, the hero is drawn in at this many m/s.
 - `then`: a second blow, with a warning of its own. `holds`: it grabs; give the body a `grip`.
 - `harm: 2` needs 0.8 s of warning and glowing red (`body.tell`). Nothing else on a boss glows red, and nothing before the Drifts takes two.
 
 ## Parts to hit: `f.part({ name, on, radius, height })`
-`on` is a joint or a function. `soft(hit)` is the share of a blow that goes in: by default all of it when open, a third otherwise; 0 rings like armour. `live()`: is it there to be hit? `struck(hit)`: deal with a blow yourself (a pin in a gear). `wall`: keeps the hero out. Make one `core` with `lock: true` and give it the rig's `skin`. Not everything is damage: `f.wound(n)` and `f.down(seconds)` are for lamps dropped and gears stopped.
+`on` is a joint or a function. `soft(hit)` is the share of a blow that goes in: by default all of it when open, a third otherwise; 0 rings like armour. `live()`: is it there to be hit? `struck(hit)`: deal with a blow yourself (a pin in a gear). `wall`: keeps the hero out; a number says how far. `shade`: metres of shadow under it, so that it doesn't look as if it floats. Make one `core` with `lock: true` and give it the rig's `skin`. Not everything is damage: `f.wound(n)` and `f.down(seconds)` are for lamps dropped and gears stopped.
+
+Something coming down on a place gets `f.omen(at, r, k)` every step: a soft shadow that draws together. No flat black shapes on the floor.
+
+**`bits.ts`** has what more than one boss is made of: `piece` (a part that moves), `Rope`, `Cord`, `Wave` (a ridge along the floor, for a `ring`), `limb`, `cog`, `pinsIn`, `put`, `point`, `bend`.
+
+**For the ones that aren't simply hit**, on the body: `sleeps()` (true: it sleeps on, whoever comes in), `next(could)` (choose by where the hero is), and for the bots, who otherwise only run up and strike: `pin()` (what a pin would do good in), `stand()` (where to wait), `baits(id)` (a blow best waited for there), `climb()` (where the feet go next).
 
 ## Ending without a kill
-Call `f.settle()` at the moment they come to terms. It sets the flag, and `<flag>-settled` as well, which `after` is told. As hard to find as winning, and as good to watch.
+Call `f.settle()` at the moment they come to terms. `f.hear()` is for one who is talked round and not beaten: it plays the story's half-way scene, if there is a voice, and then settles. `lets()` is asked once it is awake: true, and it lets you by. It sets the flag, and `<flag>-settled` as well, which `after` is told. As hard to find as winning, and as good to watch.
 **The four Hands and anyone else who talks:** `boss(r, 'murrey', { voice: (body) => hand(r, 'murrey', body) })`, with `hand` from `story/index.ts`. The scenes before and after, and the flag, are then the story's. Call `f.voice?.says('red')` in the middle. Set `turnAt: 1` on the body to try `turn()` as that phase opens; if the scene ends the fight, it is settled. `after` should return the one there is to talk to.
 
 ## Asked for again: `again`
-A second bout, for the Dowager and the Four (world.md §7). Give the plan `again: { flag, needs, asks, wants, owns, phases }`; the flag and what it needs are in the plan's `events`. It uses the same `make` (`f.again` is true) and starts when they are asked. Nobody dies of it: it ends in `ends`, then `after` puts them back, and they ask again whether you won or lost. Do this only when the first fight is good.
+A second bout, for the Dowager and the Four (world.md §7). Give the plan `again: { flag, needs, asks, wants, owns, phases }`; the flag and what it needs are in the plan's `events`. It uses the same `make` (`f.again` is true) and starts when they are asked. Nobody dies of it: it ends in `ends`, then `after` puts them back, and they ask again whether you won or lost. Whoever was danced with ties the knot on, there, without a word. Do this only when the first fight is good.
 - `after` must return who is left, named `<id>`. One with a `voice` asks when a talk with them closes; others get a prompt.
 - A conversation that wants its own words can call `offerOf(game)?.begin()`.
 
