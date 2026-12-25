@@ -144,7 +144,37 @@ A border is forty metres long, twenty on each side of its door: over them stuff,
 
 Each room is looked at from every door and every view, against the seven rules in [world.md](world.md) §3 and the test: could somebody who knows nothing say what holds the ground up, what is below it, and what kind of place it belongs to?
 
-Nothing has been judged yet.
+| Room | Passes | When | What was seen |
+| --- | --- | --- | --- |
+| thrums.tollroad | yes | 25 Dec | a road on a beam between a Post and a town, a slope with a viaduct across the water, the lake below |
+| thrums.heap | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.combings | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.stair | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.knot | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.slipway | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.ropewalk | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.weights | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.bellpull | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.longdrop | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| thrums.landing | no | 25 Dec | the same green to 15 m, then a flat pale green: what bears it and what is overhead cannot be seen, and no colour of its own |
+| drifts.lintgate | yes | 25 Dec | a broken gatehouse, bales, the field through the arch |
+| drifts.field | yes | 25 Dec | a mill hall under lint, its trusses, the works and the rolled hills over the wall |
+| drifts.fold | yes | 25 Dec | iron columns and planks, two animals asleep below |
+| drifts.thicket | yes | 25 Dec | a yard, rows of teasels, broken walls with sky in the windows |
+| drifts.walk | yes | 25 Dec | a lane between a wall and drums half drowned in lint |
+| drifts.whiteout | yes | 25 Dec | nothing to be seen, which is what it is for; the flags stand on ground |
+| drifts.belt | yes | 25 Dec | a belt as high as a house, in lint |
+| creel.lowracks | yes | 25 Dec | a floor among racks; uprights go on through floor and lid |
+| creel.counting | yes | 25 Dec | a desk as big as a cottage, racks to the lid |
+| creel.turning | yes | 25 Dec | bobbins going down into a well in the floor |
+| creel.spindles | yes | 25 Dec | spindles on stone feet between racks |
+| creel.highracks | yes | 25 Dec | top floor, gaps between the boards, light behind them |
+| creel.windgap | yes | 25 Dec | a porch over the works; Posts, rails, town and lake |
+| creel.threadbridge | yes | 25 Dec | a landing, and nine threads to a Post |
+| creel.washing | yes | 25 Dec | lines of sheets between uprights |
+| creel.beltfoot | no | 25 Dec | a wide empty floor in grey haze; the belt cannot be seen from the door |
+| creel.dowager | no | 25 Dec | a wide empty floor; nothing says whose it is |
+| creel.run | no | 25 Dec | haze hides the length it is named for |
 
 ## 5. Every room
 
@@ -161,7 +191,7 @@ Box 48 x 48 x 96, the middle of its floor at world (0, -14, -4).
 - **Over it, to tie to:** the whip roll (z -44..-40, y 69..73); the north top beam (z 4..12, y 152..162).
 - **Under it, to stand on:** Selvage's first joist from the west (x -21.2..-18.8, y -6..-2); Selvage's second joist from the west (x -13.2..-10.8, y -6..-2).
 - **Next to it:** north creel.dowager 4 m off; south selvage.berth, selvage.cellar; east selvage.undercroft, thrums.gallery 8 m off, creel.turning 8 m off; west thrums.tollroad, creel.hoist; above creel.spindles 2 m off; below thrums.slipway, thrums.ropewalk 6 m off, thrums.westfray 12 m off.
-- **Seen from it** (from 0, 6, 0): thrums.ropewalk, the Thrums, south, 37° down, 14 m; thrums.slipway, the Thrums, north-west, 35° down, 11 m; the toll beam south-south-west, 68° down, 12 m; thrums.gallery, the Thrums, east-south-east, level, 33 m; thrums.knot, the Thrums, north-north-east, 49° down, 41 m; creel.hoist, the Creel, north-west, 18° up, 40 m; creel.turning, the Creel, north-east, 30° up, 42 m; creel.dowager, the Creel, north, level, 52 m; creel.spindles, the Creel, north-north-east, 47° up, 58 m; creel.lowracks, the Creel, east-north-east, 11° up, 60 m; thrums.warrens, the Thrums, east, 51° down, 60 m; the north-east Post east, 16° up, 56 m; creel.highracks, the Creel, north-north-east, 21° up, 82 m; the north-west Post west, 16° up, 86 m.
+- **Seen from it** (from 0, 6, 0): thrums.ropewalk, the Thrums, south, 37° down, 14 m; thrums.slipway, the Thrums, north-west, 35° down, 11 m; the toll beam south-south-west, 68° down, 12 m; thrums.gallery, the Thrums, east-south-east, level, 33 m; thrums.knot, the Thrums, north-north-east, 49° down, 41 m; creel.hoist, the Creel, north-west, 18° up, 40 m; creel.turning, the Creel, north-east, 30° up, 42 m; creel.dowager, the Creel, north, level, 52 m; creel.spindles, the Creel, north-north-east, 47° up, 58 m; the north-east Post east, 16° up, 56 m; thrums.warrens, the Thrums, east, 51° down, 60 m; the north-west Post west, 16° up, 86 m; harness.nave, the Harness, south-east, 61° up, 124 m; thrums.stair, the Thrums, straight down, 54 m.
 
 #### selvage.undercroft, The Undercroft (open)
 
@@ -172,7 +202,7 @@ Box 48 x 28 x 48, the middle of its floor at world (48, -36, -22).
 - **In it:** the toll beam, x -24..8, y 8..16, z 21..24; goes on south, west.
 - **Over it, to tie to:** the whip roll (z -24..-22, y 91..95); the north top beam (z 22..24, y 174..184).
 - **Next to it:** north treadles.climb; south thrums.ropewalk 2 m off, thrums.gallery 2 m off, thrums.fringe 8 m off; east drifts.whiteout 150 m off; west selvage.town; above creel.lowracks, creel.turning 14 m off; below thrums.knot 8 m off, thrums.jawrun 14 m off, thrums.warrens 22 m off.
-- **Seen from it** (from 0, 2, 0): the east rail east, 26° up, 10 m; selvage.town, Selvage, west, 44° up, 31 m; thrums.warrens, the Thrums, south, 68° down, 24 m; thrums.knot, the Thrums, north-west, 35° down, 14 m; thrums.ropewalk, the Thrums, south-west, 16° down, 31 m; thrums.jawrun, the Thrums, east, 37° down, 26 m; creel.lowracks, the Creel, east, 60° up, 29 m; the north-east Post south-south-east, level, 22 m; treadles.climb, the Treadles, north-north-east, 23° down, 28 m; the toll beam south-south-west, 21° up, 22 m; creel.turning, the Creel, north, 69° up, 40 m; thrums.gallery, the Thrums, south, 44° up, 31 m; the sill north-north-west, 17° up, 31 m; thrums.slipway, the Thrums, west, level, 54 m.
+- **Seen from it** (from 0, 2, 0): the east rail east, 26° up, 10 m; selvage.town, Selvage, west, 44° up, 31 m; thrums.warrens, the Thrums, south, 68° down, 24 m; thrums.knot, the Thrums, north-west, 35° down, 14 m; thrums.ropewalk, the Thrums, south-west, 16° down, 31 m; thrums.jawrun, the Thrums, east, 37° down, 26 m; the north-east Post south-south-east, level, 22 m; treadles.climb, the Treadles, north-north-east, 23° down, 28 m; the toll beam south-south-west, 21° up, 22 m; creel.turning, the Creel, north, 69° up, 40 m; thrums.gallery, the Thrums, south, 44° up, 31 m; the sill north-north-west, 17° up, 31 m; thrums.slipway, the Thrums, west, level, 54 m; thrums.stair, the Thrums, west-south-west, 36° down, 56 m.
 
 #### selvage.berth, The Berth (open)
 
@@ -180,7 +210,7 @@ Box 32 x 24 x 32, the middle of its floor at world (34, 4, 60).
 - **Bears it:** A loading stage off the shuttle's south end, on two brackets from the sixth joist and one stay up to the south top beam.
 - **Under it, to stand on:** Selvage's sixth joist from the west (x -15.2..-12.8, y -24..-20).
 - **Next to it:** north selvage.town, thrums.gallery 8 m off; south reed.shed; east the east bank 280 m off; west the west slope 326 m off; above harness.gallery 76 m off, harness.nave 80 m off; below thrums.ropewalk 24 m off, thrums.fringe 30 m off.
-- **Seen from it** (from 0, 8, 0): selvage.town, Selvage, north-west, level, 19 m; thrums.gallery, the Thrums, north-north-east, 19° down, 24 m; the south-east Post south-east, level, 31 m; selvage.cellar, Selvage, west, 38° down, 26 m; drifts.lintgate, the Drifts, east-south-east, 30° down, 36 m; thrums.ropewalk, the Thrums, north-north-west, 60° down, 33 m; the east rail east-south-east, 53° down, 43 m; harness.nave, the Harness, north-east, 71° up, 96 m; the south girt south, 51° down, 40 m; thrums.longdrop, the Thrums, straight down, 70 m; the north-east Post north-north-east, 22° up, 57 m; roll.stairs, the Roll, south-west, 38° down, 45 m; the breast beam south-south-west, 11° down, 134 m; the south-west Post west-south-west, 16° up, 122 m.
+- **Seen from it** (from 0, 8, 0): selvage.town, Selvage, north-west, level, 19 m; thrums.gallery, the Thrums, north-north-east, 19° down, 24 m; the south-east Post south-east, level, 31 m; selvage.cellar, Selvage, west, 38° down, 26 m; thrums.ropewalk, the Thrums, north-north-west, 60° down, 33 m; the east rail east-south-east, 53° down, 43 m; harness.nave, the Harness, north-east, 71° up, 96 m; the south girt south, 51° down, 40 m; thrums.longdrop, the Thrums, straight down, 70 m; the north-east Post north-north-east, 22° up, 57 m; roll.stairs, the Roll, south-west, 38° down, 45 m; the breast beam south-south-west, 11° down, 134 m; the south-west Post west-south-west, 16° up, 122 m; harness.narthex, the Harness, north, 45° up, 104 m.
 
 #### selvage.mooring, The Mooring (open)
 
@@ -189,7 +219,7 @@ Box 36 x 96 x 36, the middle of its floor at world (-34, 20, -70).
 - **Over it, to tie to:** the ridge beam (x -14..-6, y 118..128).
 - **Under it, to stand on:** Selvage's first joist from the west (x 12.8..15.2, y -40..-36); the sill (z 14..18, y -48..-40).
 - **Next to it:** north creel.washing 16 m off, cards.lacestair 24 m off; south creel.hoist; east creel.spindles 8 m off; west air; above crown.walk 32 m off; below creel.threadbridge, creel.run, creel.dowager 12 m off.
-- **Seen from it** (from 0, 40, 0): creel.spindles, the Creel, east, 8° down, 26 m; creel.washing, the Creel, north, 32° down, 37 m; selvage.town, Selvage, south-east, 38° down, 34 m; creel.highracks, the Creel, north-east, 33° down, 28 m; creel.dowager, the Creel, east-north-east, 70° down, 52 m; creel.run, the Creel, west-south-west, 75° down, 40 m; creel.hoist, the Creel, south, 48° down, 26 m; the whip roll south, level, 22 m; cards.reading, the Cards, east-north-east, 35° up, 56 m; the north-west Post south-west, level, 86 m; cards.lacestair, the Cards, north, 50° up, 62 m; harness.narthex, the Harness, south-east, 32° up, 55 m; cards.blanks, the Cards, north-north-east, 44° up, 61 m; cards.holes, the Cards, north, 26° up, 78 m.
+- **Seen from it** (from 0, 40, 0): creel.spindles, the Creel, east, 8° down, 26 m; creel.dowager, the Creel, east-north-east, 68° down, 52 m; selvage.town, Selvage, south-east, 38° down, 34 m; creel.run, the Creel, west-south-west, 75° down, 40 m; creel.hoist, the Creel, south, 48° down, 26 m; the whip roll south, level, 22 m; cards.reading, the Cards, east-north-east, 35° up, 56 m; the north-west Post south-west, level, 86 m; cards.lacestair, the Cards, north, 50° up, 62 m; harness.narthex, the Harness, south-east, 32° up, 55 m; cards.blanks, the Cards, north-north-east, 44° up, 61 m; the west rail west, 56° down, 100 m; cards.holes, the Cards, north, 26° up, 78 m; the ridge beam straight up, 78 m.
 
 #### selvage.cellar, Oakum's Cellar
 
@@ -222,7 +252,7 @@ Box 28 x 40 x 28, the middle of its floor at world (-14, -102, -10).
 - **Bears it:** A stairwell cut from a much bigger house and left hanging: tie rods through its top tread go up to the first two joists. Its foot stands on the Windlass.
 - **Over it, to tie to:** the toll beam (z 9..14, y 74..82); Selvage's first joist from the west (x -7.2..-4.8, y 82..86); Selvage's second joist from the west (x 0.8..3.2, y 82..86); Selvage's third joist from the west (x 8.8..11.2, y 82..86).
 - **Next to it:** north thrums.combings; south thrums.ropewalk, thrums.weights 12 m off; east thrums.warrens 32 m off; west thrums.garden; above thrums.slipway 12 m off; below treadles.windlass 4 m off.
-- **Seen from it** (from 15, 28, 0): thrums.ropewalk, the Thrums, south, level, 14 m; thrums.knot, the Thrums, north-north-east, 34° up, 15 m; thrums.garden, the Thrums, west-south-west, 11° down, 29 m; thrums.slipway, the Thrums, west-north-west, 49° up, 25 m; thrums.warrens, the Thrums, east, 10° up, 31 m; thrums.combings, the Thrums, north-west, 33° down, 29 m; treadles.windlass, the Treadles, south-west, 73° down, 32 m; selvage.town, Selvage, straight up, 60 m; treadles.climb, the Treadles, east-north-east, 22° down, 71 m; the toll beam south-south-west, 73° up, 47 m; the north-east Post east-south-east, 15° down, 57 m; creel.hoist, the Creel, north-west, 20° up, 37 m; treadles.lowroad, the Treadles, straight down, 88 m; dye.tidemark, the Dyeworks, east, 50° down, 100 m.
+- **Seen from it** (from 15, 28, 0): thrums.ropewalk, the Thrums, south, level, 14 m; thrums.knot, the Thrums, north-north-east, 34° up, 15 m; thrums.garden, the Thrums, west-south-west, 11° down, 29 m; thrums.slipway, the Thrums, west-north-west, 49° up, 25 m; thrums.warrens, the Thrums, east, 10° up, 31 m; thrums.combings, the Thrums, north-west, 33° down, 29 m; treadles.windlass, the Treadles, south-west, 73° down, 32 m; selvage.town, Selvage, straight up, 60 m; treadles.climb, the Treadles, east-north-east, 22° down, 71 m; the toll beam south-south-west, 73° up, 47 m; the north-east Post east-south-east, 14° down, 57 m; creel.hoist, the Creel, north-west, 20° up, 37 m; treadles.lowroad, the Treadles, straight down, 88 m; dye.tidemark, the Dyeworks, east, 50° down, 100 m.
 
 #### thrums.knot, Knot Hall
 
@@ -273,7 +303,7 @@ Box 44 x 32 x 44, the middle of its floor at world (54, -58, 32).
 - **In it:** the east rail, x 4..12, y 26..32, z -22..22; goes on north, south, above.
 - **Over it, to tie to:** the east top beam (x 4..12, y 196..206).
 - **Next to it:** north selvage.undercroft 8 m off; south air; east drifts.field 26 m off; west thrums.ropewalk; above thrums.gallery; below dye.tidemark 94 m off, the ground 99.6 m off.
-- **Seen from it** (from 0, 8, 0): thrums.ropewalk, the Thrums, west, level, 22 m; thrums.gallery, the Thrums, north-north-west, 72° up, 24 m; thrums.warrens, the Thrums, north, 33° down, 22 m; the east rail east-south-east, 68° up, 18 m; the north-east Post north-north-east, level, 22 m; thrums.longdrop, the Thrums, south-south-west, 34° down, 29 m; the south-east Post south, level, 50 m; drifts.lintgate, the Drifts, south-east, 29° up, 31 m; thrums.jawrun, the Thrums, north-east, 15° down, 26 m; dye.mixing, the Dyeworks, east, 58° down, 94 m; the toll beam north-north-west, 38° up, 32 m; dye.dryingloft, the Dyeworks, east, 23° down, 110 m; the south girt south-south-west, 24° up, 57 m; thrums.knot, the Thrums, north-north-west, level, 58 m.
+- **Seen from it** (from 0, 8, 0): thrums.ropewalk, the Thrums, west, level, 22 m; thrums.gallery, the Thrums, north-north-west, 72° up, 24 m; thrums.warrens, the Thrums, north, 33° down, 22 m; the east rail east-south-east, 68° up, 18 m; the north-east Post north-north-east, level, 22 m; thrums.longdrop, the Thrums, south-south-west, 34° down, 29 m; the south-east Post south, level, 50 m; thrums.jawrun, the Thrums, north-east, 15° down, 26 m; dye.mixing, the Dyeworks, east, 58° down, 94 m; the toll beam north-north-west, 38° up, 32 m; the south girt south-south-west, 24° up, 57 m; thrums.knot, the Thrums, north-north-west, level, 58 m; treadles.crankhall, the Treadles, west-north-west, 74° down, 114 m; dye.madder, the Dyeworks, east-south-east, 42° down, 107 m.
 
 #### thrums.garden, The Hanging Garden
 
@@ -347,19 +377,20 @@ Box 40 x 32 x 32, the middle of its floor at world (4, -136, 36).
 
 Stands. Iron columns on a grid of 8 m (world x and z = 8k + 4) through every floor, on the Dyeworks' brick, on the upper terraces of the east bank. What has no roof has walls, and lint to the sills.
 
-#### drifts.lintgate, Lint Gate
+#### drifts.lintgate, Lint Gate (open)
 
 Box 36 x 28 x 36, the middle of its floor at world (84, -32, 72).
 - **Bears it:** The mill's gatehouse, brick, on a corbel out of the mill's west wall. The south-east Post stands in its corner and takes the other side.
 - **In it:** the south-east Post, x -18..-16, y 0..28, z 10..18; goes on south, west, above, below. Its numbers start with 220 at y 2, then every 10 m.
 - **Next to it:** north thrums.gallery 18 m off; south air; east drifts.field; west selvage.cellar 52 m off, roll.stairs 66 m off; above harness.choir 96 m off; below thrums.pipe 104 m off, dye.waxworks 106 m off, the ground 114.5 m off.
+- **Seen from it** (from 0, 8, 0): the south-east Post south-west, level, 19 m; the east rail west, 12° down, 18 m; thrums.gallery, the Thrums, north-north-west, 21° up, 36 m; thrums.longdrop, the Thrums, west, 44° down, 59 m; thrums.ropewalk, the Thrums, north-west, 30° down, 56 m; selvage.town, Selvage, west-north-west, 23° up, 68 m; dye.mixing, the Dyeworks, north-east, 66° down, 115 m; the north-east Post north-north-west, 15° down, 64 m; thrums.jawrun, the Thrums, north, 25° down, 67 m; harness.nave, the Harness, north-north-west, 75° up, 132 m; dye.madder, the Dyeworks, east, 63° down, 112 m; drifts.mill, the Drifts, east, 20° down, 114 m; thrums.warrens, the Thrums, north-north-west, 30° down, 72 m; dye.waxworks, the Dyeworks, straight down, 114 m.
 
 #### drifts.field, First Field (open)
 
 Box 88 x 32 x 88, the middle of its floor at world (146, -58, 88).
 - **Bears it:** The top floor of the carding mill, under metres of lint. Iron columns every 8 m go down through every floor to the Dyeworks' brick; the roof's trusses stand on the same columns, and half its panes are gone.
 - **Next to it:** north the cliff 264 m off; south air; east drifts.walk, drifts.mill 4 m off; west drifts.lintgate; above air; below dye.madder 72 m off, dye.waxworks 80 m off, the ground 58.4 m off.
-- **Seen from it** (from 0, 8, 0): drifts.mill, the Drifts, east, 18° down, 48 m; drifts.lintgate, the Drifts, west-north-west, 29° up, 48 m; dye.dryingloft, the Dyeworks, north-north-east, 39° down, 53 m; dye.madder, the Dyeworks, straight down, 80 m; the south-east Post west, level, 78 m; drifts.thicket, the Drifts, north-east, 20° up, 57 m; thrums.ropewalk, the Thrums, west-north-west, level, 120 m; drifts.ermineden, the Drifts, east, 9° up, 68 m; the Roll west-south-west, 18° down, 149 m; dye.mixing, the Dyeworks, north-north-west, 55° down, 93 m; thrums.longdrop, the Thrums, west-north-west, 21° down, 111 m; the east rail west, 14° up, 82 m; the north-east Post north-west, level, 111 m; dye.waxworks, the Dyeworks, west, 63° down, 93 m.
+- **Seen from it** (from 0, 8, 0): drifts.mill, the Drifts, east, 18° down, 48 m; dye.madder, the Dyeworks, straight down, 80 m; the south-east Post west, level, 78 m; thrums.ropewalk, the Thrums, west-north-west, level, 120 m; drifts.ermineden, the Drifts, east, 9° up, 68 m; the Roll west-south-west, 18° down, 149 m; the east rail west, 15° up, 82 m; thrums.gallery, the Thrums, north-west, 25° up, 89 m; dye.mixing, the Dyeworks, north-north-west, 55° down, 93 m; thrums.longdrop, the Thrums, west-north-west, 21° down, 111 m; drifts.drums, the Drifts, north-east, 26° down, 66 m; the north-east Post north-west, level, 111 m; dye.weld, the Dyeworks, north-north-east, 54° down, 93 m; dye.waxworks, the Dyeworks, west, 63° down, 93 m.
 
 #### drifts.fold, Wray's Fold
 
@@ -367,18 +398,19 @@ Box 24 x 12 x 24, the middle of its floor at world (192, -64, 32).
 - **Bears it:** A foreman's office on the floor below the field, on the same columns.
 - **Next to it:** north drifts.belt; south drifts.field, drifts.mill 12 m off; east drifts.pickerhall 22 m off, the east bank 48 m off; west thrums.fringe 104 m off; above drifts.thicket 18 m off; below drifts.drums 14 m off, dye.dryingloft 22 m off, the ground 38.7 m off.
 
-#### drifts.thicket, Teasel Thicket
+#### drifts.thicket, Teasel Thicket (open)
 
 Box 44 x 20 x 44, the middle of its floor at world (212, -34, 34).
 - **Bears it:** The glazed store under the roof of the mill's north wing: brick, tall windows, trusses with panes gone, and burrs grown up through them to the light.
 - **Next to it:** north drifts.whiteout; south drifts.ermineden; east the east bank 58 m off; west drifts.field; above air; below drifts.belt, drifts.pickerhall 8 m off.
+- **Seen from it** (from 0, 6.7, 0): drifts.belt, the Drifts, north-north-east, 38° down, 16 m; drifts.pickerhall, the Drifts, east, 46° down, 20 m; drifts.ermineden, the Drifts, south-south-east, 18° down, 22 m; drifts.fold, the Drifts, west, 58° down, 26 m; drifts.mill, the Drifts, south, 47° down, 33 m; drifts.drums, the Drifts, straight down, 51 m; the south-east Post west-south-west, 9° up, 152 m; treadles.climb, the Treadles, west-north-west, 18° down, 153 m; the north-east Post west-north-west, level, 146 m; thrums.ropewalk, the Thrums, west, 11° down, 180 m; thrums.jawrun, the Thrums, west-north-west, 14° down, 122 m; thrums.longdrop, the Thrums, west, 20° down, 181 m; thrums.gallery, the Thrums, west, 9° up, 132 m; creel.flue, the Creel, north-west, 25° up, 168 m.
 
 #### drifts.walk, The Fleece Walk (open)
 
 Box 36 x 28 x 80, the middle of its floor at world (208, -66, 140).
 - **Bears it:** The long roof of the mill's south wing. Its ridge is under the lint; brick below it to the ground.
 - **Next to it:** north drifts.ermineden, drifts.mill; south air; east the east bank 36 m off; west drifts.field; above air; below the ground 24.4 m off.
-- **Seen from it** (from 0, 8, 0): drifts.mill, the Drifts, north, 12° down, 40 m; drifts.vent, the Drifts, north-east, 21° down, 41 m; drifts.ermineden, the Drifts, north-north-east, 20° up, 42 m; the south-east Post west-north-west, level, 148 m; dye.madder, the Dyeworks, north-west, 43° down, 95 m; the Roll west, 12° down, 210 m; drifts.thicket, the Drifts, north, 19° up, 88 m; drifts.lintgate, the Drifts, west-north-west, 16° up, 122 m; thrums.ropewalk, the Thrums, west-north-west, level, 198 m; dye.dryingloft, the Dyeworks, north-north-west, 24° down, 100 m; the east rail west, 11° up, 145 m; the north-east Post north-west, level, 194 m; treadles.climb, the Treadles, north-west, level, 226 m; thrums.longdrop, the Thrums, west-north-west, 12° down, 182 m.
+- **Seen from it** (from 0, 8, 0): drifts.mill, the Drifts, north, 12° down, 40 m; drifts.vent, the Drifts, north-east, 21° down, 41 m; drifts.ermineden, the Drifts, north-north-east, 20° up, 42 m; the south-east Post west-north-west, level, 148 m; dye.madder, the Dyeworks, north-west, 43° down, 95 m; the Roll west, 12° down, 210 m; the east rail west-north-west, 11° up, 145 m; thrums.ropewalk, the Thrums, west-north-west, level, 198 m; dye.weld, the Dyeworks, north-north-west, 36° down, 121 m; the north-east Post north-west, level, 194 m; thrums.gallery, the Thrums, north-west, 17° up, 171 m; treadles.climb, the Treadles, north-west, level, 226 m; thrums.longdrop, the Thrums, west-north-west, 12° down, 182 m; harness.choir, the Harness, north-west, 49° up, 194 m.
 
 #### drifts.ermineden, White Den
 
@@ -433,14 +465,14 @@ Box 24 x 12 x 24, the middle of its floor at world (262, -60, 66).
 Box 28 x 48 x 28, the middle of its floor at world (244, -104, 92).
 - **Bears it:** A brick flue from the Dyeworks' boilers through every floor of the mill.
 - **Next to it:** north drifts.pickerhall 24 m off, in the east bank; south in the east bank; east in the east bank; west drifts.mill, in the east bank; above drifts.ermineden 8 m off; below in the ground.
-- **Seen from it** (from 0, 2, 0): drifts.mill, the Drifts, west-north-west, 45° up, 23 m; drifts.pickerhall, the Drifts, north, 31° up, 40 m; drifts.ermineden, the Drifts, straight up, 54 m; dye.dryingloft, the Dyeworks, north-west, level, 65 m; drifts.sortingloft, the Drifts, north-east, 57° up, 45 m; drifts.drums, the Drifts, north-west, 11° up, 43 m; dye.kermeswall, the Dyeworks, north-north-west, 13° down, 80 m; drifts.blowroom, the Drifts, north-north-east, 23° up, 72 m; dye.madder, the Dyeworks, west, 23° down, 85 m; dye.weld, the Dyeworks, north-west, 24° down, 74 m; the Roll west, level, 246 m; dye.boiler, the Dyeworks, north-north-west, 38° down, 108 m; dye.redroom, the Dyeworks, west, 38° down, 97 m; thrums.ropewalk, the Thrums, west-north-west, 10° up, 217 m.
+- **Seen from it** (from 0, 2, 0): drifts.mill, the Drifts, west-north-west, 45° up, 23 m; drifts.pickerhall, the Drifts, north, 31° up, 40 m; drifts.ermineden, the Drifts, straight up, 54 m; drifts.sortingloft, the Drifts, north-east, 57° up, 45 m; drifts.drums, the Drifts, north-west, 11° up, 43 m; dye.kermeswall, the Dyeworks, north-north-west, 13° down, 80 m; drifts.blowroom, the Drifts, north-north-east, 23° up, 72 m; dye.weld, the Dyeworks, north-west, 22° down, 74 m; dye.madder, the Dyeworks, west, 23° down, 85 m; the Roll west, level, 246 m; dye.boiler, the Dyeworks, north-north-west, 38° down, 108 m; dye.redroom, the Dyeworks, west, 38° down, 97 m; thrums.ropewalk, the Thrums, west-north-west, 10° up, 217 m; thrums.longdrop, the Thrums, west, level, 209 m.
 
 #### drifts.whiteout, White-Out (open)
 
 Box 48 x 24 x 48, the middle of its floor at world (246, -24, -12).
 - **Bears it:** The mill's flat north roof, glazed once. Trusses under the snow, the blow room under the trusses.
 - **Next to it:** north the cliff 174 m off; south drifts.thicket; east the east bank 34 m off; west creel.lowracks 126 m off; above air; below drifts.belt 10 m off, drifts.blowroom 24 m off, the ground 38.9 m off.
-- **Seen from it** (from 0, 8, 0): drifts.belt, the Drifts, south-south-west, 55° down, 20 m; drifts.blowroom, the Drifts, east-south-east, 49° down, 34 m; drifts.thicket, the Drifts, south-west, 12° down, 27 m; drifts.ermineden, the Drifts, south, 14° down, 69 m; creel.lowracks, the Creel, west, 9° up, 150 m; treadles.climb, the Treadles, west-north-west, 25° down, 169 m; cards.chute, the Cards, west-north-west, 23° up, 191 m; drifts.pickerhall, the Drifts, south, 26° down, 53 m; creel.flue, the Creel, west-north-west, 22° up, 173 m; the north-east Post west, level, 178 m; creel.crabshelf, the Creel, west-north-west, level, 124 m; thrums.jawrun, the Thrums, west, 15° down, 154 m; dye.ventfoot, the Dyeworks, west, 48° down, 134 m; harness.updraft, the Harness, west, 41° up, 162 m.
+- **Seen from it** (from 0, 8, 0): drifts.belt, the Drifts, south-south-west, 53° down, 20 m; drifts.blowroom, the Drifts, east-south-east, 49° down, 34 m; drifts.ermineden, the Drifts, south, 14° down, 69 m; treadles.climb, the Treadles, west-north-west, 25° down, 169 m; the south-east Post west-south-west, 11° up, 202 m; drifts.pickerhall, the Drifts, south, 26° down, 53 m; creel.flue, the Creel, west-north-west, 21° up, 173 m; cards.chute, the Cards, west-north-west, 23° up, 191 m; the north-east Post west, level, 178 m; creel.crabshelf, the Creel, west-north-west, level, 124 m; thrums.jawrun, the Thrums, west, 15° down, 154 m; dye.ventfoot, the Dyeworks, west, 48° down, 134 m; thrums.gallery, the Thrums, west, level, 167 m; harness.updraft, the Harness, west, 41° up, 162 m.
 
 ### The Creel
 
@@ -453,13 +485,14 @@ Box 28 x 24 x 36, the middle of its floor at world (62, -20, -86).
 - **Under it, to stand on:** the east rail (x -4..4, y -12..-4).
 - **Next to it:** north the cliff 108 m off; south creel.lowracks, treadles.climb 2 m off; east creel.crabshelf 20 m off; west creel.dowager 36 m off; above creel.counting 2 m off, creel.highracks 4 m off, creel.flue 10 m off; below treadles.foot 188 m off, the ground 135.5 m off.
 
-#### creel.lowracks, The Low Racks
+#### creel.lowracks, The Low Racks (open)
 
 Box 36 x 32 x 72, the middle of its floor at world (78, -8, -32).
 - **Bears it:** Racks. The uprights go down past the east rail to the ground; the north-east Post is its south-west corner.
 - **In it:** the north-east Post, x -18..-10, y 0..32, z 30..36; goes on south, west, above, below. Its numbers start with 250 at y 8, then every 10 m.
 - **Under it, to stand on:** the east rail (x -18..-12, y -24..-16).
 - **Next to it:** north creel.beltfoot, creel.flue; south thrums.gallery; east drifts.whiteout 126 m off; west creel.turning; above harness.stopped 40 m off; below selvage.undercroft, treadles.climb 4 m off.
+- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, west-north-west, 36° up, 19 m; treadles.climb, the Treadles, north-north-west, 44° down, 19 m; the north-east Post south-south-west, level, 32 m; thrums.gallery, the Thrums, south-south-west, level, 36 m; selvage.town, Selvage, west-south-west, level, 54 m; thrums.jawrun, the Thrums, straight down, 50 m; creel.crabshelf, the Creel, north-east, 19° down, 26 m; creel.flue, the Creel, north, 35° up, 39 m; the east rail west-south-west, 59° down, 27 m; harness.stopped, the Harness, straight up, 64 m; creel.beltfoot, the Creel, north-north-west, level, 36 m; thrums.knot, the Thrums, west, 39° down, 60 m; creel.dowager, the Creel, west-north-west, level, 71 m; creel.counting, the Creel, north-north-west, 15° up, 33 m.
 
 #### creel.counting, The Counting House
 
@@ -489,13 +522,13 @@ Box 32 x 24 x 36, the middle of its floor at world (112, -26, -68).
 - **Bears it:** A shelf out over the Drifts' roofs, on brackets from the east uprights and one stay.
 - **Next to it:** north the cliff 132 m off; south drifts.lintgate 104 m off; east the east bank 174 m off; west creel.lowracks, creel.reacher, treadles.climb 14 m off; above harness.penitents 128 m off; below the ground 100.5 m off.
 
-#### creel.highracks, The High Racks
+#### creel.highracks, The High Racks (open)
 
 Box 72 x 40 x 36, the middle of its floor at world (24, 8, -100).
 - **Bears it:** Racks, a hundred metres of them, along the one wall of the mill that still stands. Tie beams go back through it into the cliff.
 - **Under it, to stand on:** the east rail (x 34..36, y -40..-32).
 - **Next to it:** north the cliff 92 m off; south creel.counting, creel.spindles, creel.windgap; east cards.chute, creel.flue 4 m off; west creel.washing, selvage.mooring 4 m off; above cards.reading 44 m off, cards.blanks 56 m off; below creel.dowager, creel.beltfoot 4 m off.
-- **Seen from it** (from 0, 32, -18.5): cards.chute, the Cards, east, 16° up, 36 m; creel.spindles, the Creel, south-south-west, 16° up, 37 m; creel.flue, the Creel, south-east, 12° up, 48 m; creel.washing, the Creel, west, 13° down, 36 m; cards.reading, the Cards, south-south-east, 72° up, 52 m; creel.dowager, the Creel, south-west, 43° down, 40 m; cards.index, the Cards, north, 56° up, 65 m; creel.beltfoot, the Creel, south-east, 45° down, 47 m; selvage.town, Selvage, south-south-west, 18° down, 67 m; cards.holes, the Cards, north-west, 45° up, 64 m; creel.turning, the Creel, south-south-east, level, 66 m; cards.lastcard, the Cards, east-north-east, 59° up, 47 m; cards.blanks, the Cards, west-north-west, 65° up, 66 m; the east rail east-north-east, 57° down, 73 m.
+- **Seen from it** (from 0, 32, -18.5): cards.chute, the Cards, east, 16° up, 36 m; creel.spindles, the Creel, south-south-west, 16° up, 37 m; creel.flue, the Creel, south-east, 12° up, 48 m; cards.reading, the Cards, south-south-east, 72° up, 52 m; creel.dowager, the Creel, south-west, 43° down, 40 m; cards.index, the Cards, north, 56° up, 65 m; creel.beltfoot, the Creel, south-east, 45° down, 47 m; selvage.town, Selvage, south-south-west, 18° down, 67 m; cards.holes, the Cards, north-west, 45° up, 64 m; creel.turning, the Creel, south-south-east, level, 66 m; cards.lastcard, the Cards, east-north-east, 59° up, 47 m; cards.blanks, the Cards, west-north-west, 65° up, 66 m; the east rail east-north-east, 57° down, 73 m; creel.counting, the Creel, south-south-east, 28° down, 47 m.
 
 #### creel.windgap, The Wind Gap (open)
 
@@ -503,14 +536,15 @@ Box 28 x 52 x 28, the middle of its floor at world (50, 34, -68).
 - **Bears it:** Behind the Creel's outer boarding, where one plank is gone. On the counting house's uprights.
 - **Under it, to stand on:** the sill (z 12..14, y -62..-54); the east rail (x 8..14, y -66..-58).
 - **Next to it:** north creel.highracks; south creel.turning; east creel.flue, harness.stopped; west creel.spindles 4 m off; above cards.reading 6 m off; below creel.lowracks 10 m off, creel.counting 16 m off.
-- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, south, 11° down, 14 m; creel.highracks, the Creel, north-north-west, 19° down, 14 m; creel.flue, the Creel, east-north-east, level, 14 m; creel.spindles, the Creel, west, 19° up, 18 m; creel.counting, the Creel, straight down, 24 m; harness.stopped, the Harness, east-south-east, 45° up, 26 m; creel.lowracks, the Creel, east-south-east, 39° down, 21 m; cards.reading, the Cards, north-north-west, 60° up, 51 m; creel.dowager, the Creel, west, 43° down, 51 m; selvage.town, Selvage, west-south-west, 34° down, 32 m; harness.narthex, the Harness, south-south-west, 53° up, 52 m; harness.vergers, the Harness, south, 55° up, 53 m; cards.chute, the Cards, north-north-east, 38° up, 50 m; harness.court, the Harness, straight up, 100 m.
+- **Seen from it** (from 0, 8, 0): creel.turning, the Creel, south, 11° down, 14 m; creel.flue, the Creel, east-north-east, level, 14 m; creel.spindles, the Creel, west, 19° up, 18 m; creel.counting, the Creel, straight down, 24 m; harness.stopped, the Harness, east-south-east, 45° up, 26 m; creel.dowager, the Creel, west, 41° down, 51 m; cards.chute, the Cards, north-north-east, 17° up, 45 m; cards.reading, the Cards, north-north-west, 60° up, 51 m; selvage.town, Selvage, west-south-west, 34° down, 32 m; harness.narthex, the Harness, south-south-west, 53° up, 52 m; harness.vergers, the Harness, south, 55° up, 53 m; creel.beltfoot, the Creel, north-north-east, 56° down, 41 m; harness.court, the Harness, straight up, 100 m; creel.crabshelf, the Creel, east, 42° down, 64 m.
 
-#### creel.washing, Washing Day
+#### creel.washing, Washing Day (open)
 
 Box 64 x 32 x 32, the middle of its floor at world (-44, 14, -120).
 - **Bears it:** A hoop frame hung with line, held to the north wall by two tie beams and standing on uprights to the pit.
 - **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from 7, 3.3, -16 to 7, 3.3, 16. The engine draws it.
 - **Next to it:** north the cliff 72 m off; south creel.threadbridge; east creel.highracks; west the west slope 246 m off; above cards.blanks 58 m off, cards.lacestair 60 m off; below the ground 172.6 m off.
+- **Seen from it** (from 0, 8, 0): creel.dowager, the Creel, south-east, 32° down, 28 m; creel.run, the Creel, south, 27° down, 40 m; creel.spindles, the Creel, south-east, 23° up, 55 m; the west rail west, 46° down, 64 m; cards.holes, the Cards, north-north-east, 62° up, 75 m; cards.reading, the Cards, east-south-east, 47° up, 89 m; selvage.town, Selvage, south-south-east, level, 71 m; creel.flue, the Creel, east-south-east, 15° up, 112 m; cards.index, the Cards, north-east, 45° up, 92 m; the north-west Post south-south-west, 15° up, 126 m; cards.blanks, the Cards, east, 67° up, 84 m; cards.chute, the Cards, east, 17° up, 104 m; moth.rootdrop, Mothwood, south-west, 52° down, 129 m; cards.lacestair, the Cards, straight up, 84 m.
 
 #### creel.threadbridge, The Thread Bridge (open)
 
@@ -519,7 +553,7 @@ Box 72 x 48 x 24, the middle of its floor at world (-68, -28, -92).
 - **In it:** the west rail, x -28..-20, y 0..4, z -12..12; goes on north, south, below.
 - **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from 31, 45.3, -12 to 31, 45.3, 12. The engine draws it.
 - **Next to it:** north creel.washing; south creel.run; east creel.dowager; west the west slope 184 m off; above selvage.mooring; below the ground 127.5 m off.
-- **Seen from it** (from 0, 8, 0): creel.run, the Creel, south-east, level, 14 m; the west rail west, 19° down, 20 m; creel.washing, the Creel, north-east, 54° up, 36 m; creel.dowager, the Creel, east, 15° up, 36 m; moth.rootdrop, Mothwood, south-south-west, 52° down, 74 m; the north-west Post south-south-west, 10° up, 92 m; the sill south, level, 36 m; thrums.heap, the Thrums, south-south-east, 55° down, 79 m; creel.highracks, the Creel, east, 37° up, 65 m; thrums.combings, the Thrums, south-east, 57° down, 80 m; treadles.climb, the Treadles, east-south-east, 32° down, 134 m; moth.firstfold, Mothwood, south-south-west, 23° down, 130 m; thrums.slipway, the Thrums, south, 13° down, 58 m; the south-west Post south, 16° up, 176 m.
+- **Seen from it** (from 0, 8, 0): creel.run, the Creel, south-east, level, 14 m; the west rail west, 19° down, 20 m; creel.dowager, the Creel, east, 15° up, 36 m; moth.rootdrop, Mothwood, south-south-west, 52° down, 74 m; the north-west Post south-south-west, 10° up, 92 m; the sill south, level, 36 m; thrums.heap, the Thrums, south-south-east, 55° down, 79 m; cards.holes, the Cards, north-north-east, 58° up, 127 m; thrums.combings, the Thrums, south-east, 57° down, 80 m; cards.reading, the Cards, east, 51° up, 137 m; treadles.climb, the Treadles, east-south-east, 32° down, 134 m; moth.firstfold, Mothwood, south-south-west, 23° down, 130 m; thrums.slipway, the Thrums, south, 13° down, 58 m; cards.index, the Cards, north-east, 47° up, 151 m.
 
 #### creel.dowager, The Dowager's Perch
 
@@ -541,7 +575,7 @@ Box 16 x 112 x 16, the middle of its floor at world (-32, -70, -44).
 - **Bears it:** A goods shaft of four uprights between the Creel and the town, tied to the town's first joist and to the ridge beam by its own cable.
 - **Through it:** the long tie, an iron rod that holds the west racks to the cliff, 0.68 m thick, from -5, 87.3, -8 to -5, 87.3, -6.4. The engine draws it.
 - **Next to it:** north selvage.mooring, creel.run, creel.dowager 4 m off; south thrums.slipway 2 m off; east selvage.town; west the west slope 238 m off; above harness.moorhead 66 m off; below thrums.combings 20 m off.
-- **Seen from it** (from 8.5, 80, 0): creel.dowager, the Creel, north-north-east, 33° down, 12 m; creel.run, the Creel, north-west, 9° down, 12 m; thrums.slipway, the Thrums, south-south-west, 56° down, 26 m; creel.spindles, the Creel, east-north-east, 47° up, 30 m; creel.highracks, the Creel, north-east, 15° up, 40 m; creel.turning, the Creel, east, 14° up, 56 m; the north-west Post south-west, 18° up, 76 m; thrums.knot, the Thrums, east, 59° down, 57 m; the sill north-east, 67° down, 31 m; creel.washing, the Creel, north, 17° up, 60 m; thrums.gallery, the Thrums, south-east, level, 74 m; thrums.ropewalk, the Thrums, south-south-east, 26° down, 59 m; the toll beam south, 34° down, 53 m; the north-east Post east-south-east, level, 90 m.
+- **Seen from it** (from 8.5, 80, 0): creel.dowager, the Creel, north-north-east, 33° down, 12 m; creel.run, the Creel, north-west, 9° down, 12 m; thrums.slipway, the Thrums, south-south-west, 56° down, 26 m; creel.spindles, the Creel, east-north-east, 47° up, 30 m; creel.turning, the Creel, east, 14° up, 56 m; the north-west Post south-west, 18° up, 76 m; thrums.knot, the Thrums, east, 59° down, 57 m; the sill north-east, 67° down, 31 m; thrums.gallery, the Thrums, south-east, level, 74 m; the north-east Post east-south-east, level, 90 m; thrums.ropewalk, the Thrums, south-south-east, 26° down, 59 m; the toll beam south, 34° down, 53 m; the south-west Post south-south-west, 13° up, 141 m; harness.narthex, the Harness, east-south-east, 60° up, 82 m.
 
 #### creel.reacher, The Last Reacher
 
@@ -555,7 +589,7 @@ Box 24 x 104 x 24, the middle of its floor at world (76, 14, -80).
 - **Bears it:** A chimney of boards, standing on the reacher's uprights, guyed to the east top beam.
 - **Under it, to stand on:** the east rail (x -12..-10, y -46..-38).
 - **Next to it:** north cards.chute 20 m off; south creel.lowracks, harness.stopped; east air; west creel.windgap, creel.highracks 4 m off, cards.reading 10 m off; above harness.penitents 8 m off; below creel.beltfoot 10 m off.
-- **Seen from it** (from 0, 103, 0): harness.penitents, the Harness, east, 57° up, 9 m; cards.canyon, the Cards, north, 29° up, 26 m; cards.chute, the Cards, north, 28° down, 32 m; cards.reading, the Cards, west-north-west, 18° down, 22 m; harness.tuning, the Harness, south, 9° up, 20 m; harness.court, the Harness, south-west, 48° up, 27 m; harness.stopped, the Harness, south, 57° down, 31 m; harness.vergers, the Harness, south-south-west, 24° down, 39 m; creel.spindles, the Creel, west-south-west, 43° down, 63 m; creel.highracks, the Creel, west-north-west, 62° down, 72 m; cards.ear, the Cards, west-north-west, 46° up, 53 m; harness.narthex, the Harness, south-west, 14° down, 50 m; harness.refectory, the Harness, south-west, level, 38 m; cards.press, the Cards, west-north-west, 20° up, 57 m.
+- **Seen from it** (from 0, 103, 0): harness.penitents, the Harness, east, 57° up, 9 m; cards.canyon, the Cards, north, 29° up, 26 m; cards.chute, the Cards, north, 28° down, 32 m; cards.reading, the Cards, west-north-west, 18° down, 22 m; harness.tuning, the Harness, south, 9° up, 20 m; harness.court, the Harness, south-west, 48° up, 27 m; harness.stopped, the Harness, south, 57° down, 31 m; harness.vergers, the Harness, south-south-west, 24° down, 39 m; creel.spindles, the Creel, west-south-west, 43° down, 63 m; cards.ear, the Cards, west-north-west, 46° up, 53 m; harness.narthex, the Harness, south-west, 14° down, 50 m; harness.refectory, the Harness, south-west, level, 38 m; cards.press, the Cards, west-north-west, 20° up, 57 m; harness.updraft, the Harness, south-south-east, 22° down, 57 m.
 
 ### The Dyeworks
 
@@ -567,11 +601,12 @@ Box 32 x 28 x 32, the middle of its floor at world (142, -144, -10).
 - **Bears it:** The bottom of the vent, in the vaults' roof, on the woad vat's walls.
 - **Next to it:** north in the east bank; south dye.mixing, dye.weld, in the east bank; east dye.kermeswall 36 m off, in the east bank; west treadles.windlass 120 m off, in the east bank; above air; below dye.woad, in the ground.
 
-#### dye.dryingloft, The Drying Loft
+#### dye.dryingloft, The Drying Loft (open)
 
 Box 36 x 36 x 52, the middle of its floor at world (176, -122, 26).
 - **Bears it:** The one tall hall of the Dyeworks, brick, its roof the mill's floor. The bolts hang from the beams that carry the drums.
 - **Next to it:** north the cliff 174 m off; south air; east drifts.drums, dye.kermeswall, in the east bank; west dye.samplebook; above drifts.fold 22 m off, drifts.field 28 m off; below dye.weld 8 m off, dye.woad 22 m off, in the ground.
+- **Seen from it** (from 0, 8, 0): dye.weld, the Dyeworks, straight down, 16 m; drifts.drums, the Drifts, east, 42° up, 24 m; dye.kermeswall, the Dyeworks, north-east, level, 22 m; dye.samplebook, the Dyeworks, west-south-west, level, 18 m; dye.ventfoot, the Dyeworks, north-west, 16° down, 27 m; dye.madder, the Dyeworks, south-south-west, 24° down, 35 m; drifts.fold, the Drifts, east-south-east, 74° up, 50 m; drifts.mill, the Drifts, south-south-east, 36° up, 49 m; thrums.jawrun, the Thrums, west-north-west, 28° up, 94 m; treadles.climb, the Treadles, north-west, 16° up, 120 m; thrums.ropewalk, the Thrums, west, 21° up, 145 m; drifts.vent, the Drifts, south-east, 12° up, 77 m; the north-east Post west, 12° up, 109 m; the east rail west, 37° up, 137 m.
 
 #### dye.mixing, The Mixing Floor
 
@@ -771,7 +806,7 @@ Hangs from the top beams (y 138 to 148) and, higher, from the trusses on it. Str
 Box 32 x 28 x 32, the middle of its floor at world (-10, 108, -36).
 - **Bears it:** The top of the still heddle: a stage on its upper stave, hung from the ridge beam beside it.
 - **Next to it:** north selvage.mooring; south reed.armfoot 120 m off; east harness.narthex; west air; above harness.crownstair; below creel.spindles 36 m off.
-- **Seen from it** (from 0, 8, 0): harness.narthex, the Harness, east-south-east, 30° down, 16 m; the ridge beam west, 38° up, 37 m; harness.court, the Harness, east, 37° up, 46 m; selvage.town, Selvage, south-south-east, 70° down, 82 m; the north top beam south, 34° up, 42 m; creel.spindles, the Creel, north-east, 59° down, 44 m; harness.nave, the Harness, south-east, 12° up, 55 m; cards.reading, the Cards, north-east, 10° down, 47 m; the north-west Post west-south-west, 10° down, 84 m; cards.lacestair, the Cards, north-north-west, 14° up, 78 m; harness.refectory, the Harness, east, 8° up, 40 m; cards.canyon, the Cards, north-east, 14° up, 86 m; creel.washing, the Creel, north-north-west, 43° down, 98 m; cards.blanks, the Cards, north, level, 74 m.
+- **Seen from it** (from 0, 8, 0): harness.narthex, the Harness, east-south-east, 30° down, 16 m; the ridge beam west, 38° up, 37 m; harness.court, the Harness, east, 37° up, 46 m; selvage.town, Selvage, south-south-east, 70° down, 82 m; the north top beam south, 34° up, 42 m; creel.spindles, the Creel, north-east, 59° down, 44 m; harness.nave, the Harness, south-east, 12° up, 55 m; cards.reading, the Cards, north-east, 10° down, 47 m; the north-west Post west-south-west, 10° down, 84 m; cards.lacestair, the Cards, north-north-west, 14° up, 78 m; harness.refectory, the Harness, east, 8° up, 40 m; cards.canyon, the Cards, north-east, 14° up, 86 m; cards.blanks, the Cards, north, level, 74 m; cards.press, the Cards, north-north-east, 21° up, 61 m.
 
 #### harness.narthex, The Narthex
 
@@ -872,7 +907,7 @@ Box 20 x 16 x 24, the middle of its floor at world (18, 160, -76).
 Box 28 x 80 x 28, the middle of its floor at world (4, 136, -50).
 - **Bears it:** What holds the Harness up: a tower of bare timber from the ridge beam to the slates, and through them.
 - **Next to it:** north harness.cardlock, crown.eaves; south reed.dents 168 m off; east harness.court 10 m off; west crown.gutters 20 m off, crown.walk 20 m off; above crown.roost; below harness.moorhead.
-- **Seen from it** (from 0, 8, 0): harness.court, the Harness, east, 22° up, 24 m; cards.reading, the Cards, north-north-east, 37° down, 38 m; harness.narthex, the Harness, south-east, 56° down, 31 m; harness.cardlock, the Harness, north-north-east, 40° up, 22 m; the ridge beam west, level, 44 m; harness.refectory, the Harness, east-south-east, 29° down, 30 m; cards.lacestair, the Cards, north-north-west, level, 69 m; cards.press, the Cards, north, level, 44 m; creel.spindles, the Creel, straight down, 72 m; harness.nave, the Harness, south-east, 11° down, 48 m; cards.canyon, the Cards, north-east, level, 66 m; the north top beam south, level, 50 m; the north-west Post west-south-west, 9° down, 103 m; creel.flue, the Creel, east-north-east, 37° down, 69 m.
+- **Seen from it** (from 0, 8, 0): harness.court, the Harness, east, 22° up, 24 m; cards.reading, the Cards, north-north-east, 37° down, 38 m; harness.narthex, the Harness, south-east, 56° down, 31 m; harness.cardlock, the Harness, north-north-east, 40° up, 22 m; the ridge beam west, level, 44 m; harness.refectory, the Harness, east-south-east, 29° down, 30 m; cards.lacestair, the Cards, north-north-west, level, 69 m; cards.press, the Cards, north, level, 44 m; creel.spindles, the Creel, straight down, 72 m; harness.nave, the Harness, south-east, 11° down, 48 m; cards.canyon, the Cards, north-east, level, 66 m; the north top beam south, level, 50 m; creel.flue, the Creel, east-north-east, 37° down, 69 m; the north-west Post west-south-west, 9° down, 103 m.
 
 ### The Treadles
 
@@ -880,9 +915,9 @@ Stands on the bed of the river, under a lake. The axle runs along z 88 at y -188
 
 #### treadles.drygallery, The Dry Gallery
 
-Box 60 x 24 x 24, the middle of its floor at world (-46, -136, 28).
+Box 60 x 40 x 24, the middle of its floor at world (-46, -152, 28).
 - **Bears it:** A plank walk on pegs, along the outside of the Long Drop and the Windlass, just over the water.
-- **Next to it:** north treadles.windlass; south roll.rubbings 28 m off; east thrums.landing; west moth.gully 40 m off, the west slope 64 m off; above thrums.weights 2 m off; below treadles.divingbell 18 m off, treadles.pikepool 22 m off, treadles.firstsump 30 m off, the ground 21.1 m off.
+- **Next to it:** north treadles.windlass, treadles.kelp; south roll.rubbings 28 m off; east thrums.landing; west moth.gully 40 m off, the west slope 48 m off; above thrums.weights 2 m off; below treadles.divingbell 2 m off, treadles.pikepool 6 m off, treadles.firstsump 14 m off, the ground 5.1 m off.
 
 #### treadles.windlass, The Windlass
 
@@ -900,13 +935,13 @@ Box 20 x 12 x 24, the middle of its floor at world (-32, -168, -14).
 
 Box 28 x 20 x 28, the middle of its floor at world (-36, -174, 14).
 - **Bears it:** A bell on a chain from the dry gallery's beams, its rim on the bottom step.
-- **Next to it:** north treadles.lamproom 2 m off, in the west slope; south treadles.firstsump, in the west slope; east treadles.windlass, treadles.crankhall 10 m off, in the west slope; west treadles.pikepool, treadles.kelp 4 m off, in the west slope; above treadles.drygallery 18 m off; below in the ground.
+- **Next to it:** north treadles.lamproom 2 m off, in the west slope; south treadles.firstsump, in the west slope; east treadles.windlass, treadles.crankhall 10 m off, in the west slope; west treadles.pikepool, treadles.kelp 4 m off, in the west slope; above treadles.drygallery 2 m off; below in the ground.
 
 #### treadles.firstsump, First Sump
 
 Box 36 x 32 x 36, the middle of its floor at world (-30, -198, 46).
 - **Bears it:** The well under the landing stair, on the river's bed.
-- **Next to it:** north treadles.divingbell, in the west slope; south treadles.eelrace, in the west slope; east treadles.crankhall, in the west slope; west treadles.pikepool 2 m off, in the west slope; above thrums.landing 30 m off, treadles.drygallery 30 m off; below in the ground.
+- **Next to it:** north treadles.divingbell, in the west slope; south treadles.eelrace, in the west slope; east treadles.crankhall, in the west slope; west treadles.pikepool 2 m off, in the west slope; above treadles.drygallery 14 m off; below in the ground.
 
 #### treadles.crankhall, Crank Hall
 
@@ -948,13 +983,13 @@ Box 44 x 24 x 28, the middle of its floor at world (38, -220, -30).
 Box 36 x 36 x 36, the middle of its floor at world (-72, -178, -2).
 - **Bears it:** Threads from Mothwood, rooted in the silt round the foot of the north-west Post.
 - **In it:** the north-west Post, x -18..-14, y 0..36, z 0..12; goes on west, above, below. Its numbers start with 80 at y 8, then every 10 m.
-- **Next to it:** north moth.rootdrop, in the west slope; south treadles.pikepool, in the west slope; east treadles.divingbell 4 m off, treadles.lamproom 12 m off, in the west slope; west moth.silkshaft 122 m off, in the west slope; above moth.hem 62 m off; below in the ground.
+- **Next to it:** north moth.rootdrop, in the west slope; south treadles.drygallery, treadles.pikepool, in the west slope; east treadles.divingbell 4 m off, treadles.lamproom 12 m off, in the west slope; west moth.silkshaft 122 m off, in the west slope; above moth.hem 62 m off; below in the ground.
 
 #### treadles.pikepool, Pike Pool
 
 Box 48 x 28 x 48, the middle of its floor at world (-74, -186, 40).
 - **Bears it:** A dip in the river's bed between the west Posts.
-- **Next to it:** north treadles.kelp, in the west slope; south treadles.eelrace, in the west slope; east treadles.divingbell, treadles.firstsump 2 m off, in the west slope; west in the west slope; above treadles.drygallery 22 m off; below in the ground.
+- **Next to it:** north treadles.kelp, in the west slope; south treadles.eelrace, in the west slope; east treadles.divingbell, treadles.firstsump 2 m off, in the west slope; west in the west slope; above treadles.drygallery 6 m off; below in the ground.
 
 #### treadles.foot, The Foot
 
@@ -1142,7 +1177,7 @@ Box 36 x 116 x 36, the middle of its floor at world (-92, 178, -46).
 - **Bears it:** A mast in the hole, stepped on the west top beam and stayed to the King Post and the north-west Post.
 - **Under it, to stand on:** the whip roll (z -2..2, y -123..-119); the sill (z -10..-6, y -206..-198).
 - **Next to it:** north crown.arch; south air; east crown.gutters 4 m off; west air; above air; below moth.rootdrop 256 m off.
-- **Seen from it** (from 0, 8, 0): the north-west Post south, 10° down, 44 m; the ridge beam east, 42° down, 58 m; cards.lacestair, the Cards, north-north-east, 22° down, 77 m; the north top beam south-east, 34° down, 61 m; selvage.town, Selvage, east-south-east, 59° down, 168 m; cards.stormdoor, the Cards, north-north-east, 14° up, 68 m; harness.nave, the Harness, east-south-east, 18° down, 142 m; cards.ear, the Cards, east-north-east, level, 110 m; harness.court, the Harness, east, 12° down, 121 m; cards.chain, the Cards, north-north-east, level, 103 m; creel.washing, the Creel, north-north-east, 60° down, 154 m; cards.press, the Cards, north-east, 21° down, 105 m; crown.cellar, the Crown, south-south-east, 26° up, 61 m; the Roll south-south-east, 58° down, 265 m.
+- **Seen from it** (from 0, 8, 0): the north-west Post south, 10° down, 44 m; the ridge beam east, 42° down, 58 m; cards.lacestair, the Cards, north-north-east, 22° down, 77 m; the north top beam south-east, 34° down, 61 m; selvage.town, Selvage, east-south-east, 59° down, 168 m; cards.stormdoor, the Cards, north-north-east, 14° up, 68 m; harness.nave, the Harness, east-south-east, 18° down, 142 m; cards.ear, the Cards, east-north-east, level, 110 m; harness.court, the Harness, east, 12° down, 121 m; cards.chain, the Cards, north-north-east, level, 103 m; cards.press, the Cards, north-east, 21° down, 105 m; crown.cellar, the Crown, south-south-east, 26° up, 61 m; the Roll south-south-east, 58° down, 265 m; creel.spindles, the Creel, east, 53° down, 142 m.
 
 #### crown.cellar, The Storm Cellar
 
@@ -1247,7 +1282,7 @@ Hangs from the Crown on two sword arms, 6 m wide, that come through the slates a
 Box 32 x 36 x 32, the middle of its floor at world (-30, 124, 116).
 - **Bears it:** The elbow of the west sword arm.
 - **Next to it:** north crown.walk 76 m off; south reed.dents; east air; west air; above air; below reed.rowend 38 m off.
-- **Seen from it** (from 0, 8, 0): the south top beam north, 22° up, 25 m; the south-west Post west-north-west, level, 60 m; the south-east Post east-north-east, level, 89 m; the Roll straight down, 183 m; harness.nave, the Harness, north-east, level, 84 m; selvage.town, Selvage, north-north-east, 47° down, 124 m; the north-west Post north-north-west, 19° down, 120 m; the breast beam south, 60° down, 160 m; the north top beam north, level, 108 m; the west rail north-west, 65° down, 167 m; thrums.gallery, the Thrums, north-east, 45° down, 156 m; harness.narthex, the Harness, north-north-east, 12° down, 135 m; the north-east Post north-east, 16° down, 141 m; creel.spindles, the Creel, north-north-east, 24° down, 172 m.
+- **Seen from it** (from 0, 8, 0): the south top beam north, 22° up, 25 m; the south-west Post west-north-west, level, 60 m; the south-east Post east-north-east, level, 89 m; the Roll straight down, 183 m; harness.nave, the Harness, north-east, level, 84 m; selvage.town, Selvage, north-north-east, 47° down, 124 m; the north-west Post north-north-west, 19° down, 120 m; the breast beam south, 60° down, 160 m; the north top beam north, level, 108 m; the west rail north-west, 64° down, 167 m; thrums.gallery, the Thrums, north-east, 45° down, 156 m; harness.narthex, the Harness, north-north-east, 12° down, 135 m; the north-east Post north-east, 16° down, 141 m; creel.spindles, the Creel, north-north-east, 24° down, 172 m.
 
 #### reed.dents, The Dents (open)
 
@@ -1262,7 +1297,7 @@ Box 72 x 56 x 40, the middle of its floor at world (44, 56, 134).
 - **Bears it:** The beam under the comb, east half, between the two arms' ends.
 - **Under it, to stand on:** the east rail (x 14..22, y -88..-80).
 - **Next to it:** north harness.gallery 30 m off; south air; east air; west reed.dents; above air; below reed.shed 8 m off, reed.fell 18 m off.
-- **Seen from it** (from 0, 8, 0): the south-east Post north-north-east, level, 42 m; the Roll west, 58° down, 124 m; the breast beam south-south-west, 47° down, 93 m; selvage.town, Selvage, north-north-west, 23° down, 98 m; harness.nave, the Harness, north, 37° up, 75 m; the south-west Post west-north-west, level, 137 m; the south top beam north-west, 54° up, 86 m; thrums.gallery, the Thrums, north, 31° down, 108 m; the east rail straight down, 89 m; the north-west Post north-west, level, 180 m; drifts.lintgate, the Drifts, north-east, 47° down, 87 m; roll.stairs, the Roll, north-west, 51° down, 95 m; the north-east Post north, 9° down, 125 m; the south girt north-west, 57° down, 94 m.
+- **Seen from it** (from 0, 8, 0): the south-east Post north-north-east, level, 42 m; the Roll west, 58° down, 124 m; the breast beam south-south-west, 47° down, 93 m; selvage.town, Selvage, north-north-west, 23° down, 98 m; harness.nave, the Harness, north, 37° up, 75 m; the south-west Post west-north-west, level, 137 m; the south top beam north-west, 54° up, 86 m; thrums.gallery, the Thrums, north, 31° down, 108 m; the east rail straight down, 89 m; the north-west Post north-west, level, 180 m; roll.stairs, the Roll, north-west, 51° down, 95 m; the north-east Post north, 9° down, 125 m; the south girt north-west, 57° down, 94 m; harness.choir, the Harness, north-east, 22° up, 93 m.
 
 #### reed.rowend, The End of the Row (open)
 
@@ -1287,7 +1322,7 @@ Box 40 x 40 x 72, the middle of its floor at world (34, -2, 160).
 - **Bears it:** The cloth, just made, tight over the breast beam.
 - **Under it, to stand on:** the breast beam (z 32..36, y -22..-6).
 - **Next to it:** north reed.shed; south air; east the east bank 278 m off; west reed.hook; above reed.batten 18 m off; below the ground 157.1 m off.
-- **Seen from it** (from 0, 8, 0): the breast beam south-south-west, 29° down, 35 m; the Roll west-north-west, 47° down, 68 m; the east rail east-north-east, 50° down, 39 m; the south-east Post north-north-east, level, 70 m; roll.stairs, the Roll, north-north-west, 24° down, 72 m; roll.core, the Roll, north-north-west, 56° down, 79 m; selvage.town, Selvage, north-north-west, level, 117 m; the south-west Post west-north-west, 16° up, 137 m; the south girt north-north-west, 22° down, 73 m; thrums.longdrop, the Thrums, north, 40° down, 97 m; thrums.gallery, the Thrums, north, level, 124 m; drifts.lintgate, the Drifts, north-east, 14° down, 81 m; harness.nave, the Harness, north, 45° up, 134 m; the north-east Post north, level, 154 m.
+- **Seen from it** (from 0, 8, 0): the breast beam south-south-west, 29° down, 35 m; the Roll west-north-west, 47° down, 68 m; the east rail east-north-east, 50° down, 39 m; the south-east Post north-north-east, level, 70 m; roll.stairs, the Roll, north-north-west, 24° down, 72 m; roll.core, the Roll, north-north-west, 56° down, 79 m; selvage.town, Selvage, north-north-west, level, 117 m; the south-west Post west-north-west, 16° up, 137 m; the south girt north-north-west, 22° down, 73 m; thrums.longdrop, the Thrums, north, 40° down, 97 m; thrums.gallery, the Thrums, north, level, 124 m; harness.nave, the Harness, north, 45° up, 134 m; the north-east Post north, level, 154 m; the north-west Post north-west, 16° up, 193 m.
 
 #### reed.hook, The Last Row (open)
 
