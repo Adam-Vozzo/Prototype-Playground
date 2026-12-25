@@ -179,6 +179,18 @@ const shapes: Shapes = {
         [x, z] = [4 + Math.sin(a) * d, 2 + Math.cos(a) * d];
       if (Math.abs(x) < 23 && Math.abs(z) < 23) m.bar([x - Math.sin(t) * l, 0.05, z - Math.cos(t) * l], [x + Math.sin(t) * l, 0.09 + q() * 0.1, z + Math.cos(t) * l], 0.05, deco({ tint: shade(k.hue.straw, 0.6 + q() * 0.6) }), 3);
     }
+    // Round the edge, where it has pushed everything: what was on this roof before it was.
+    for (const [x, w] of [[2, 14], [18, 12]] as const) m.box(x, 0, -23.6, w, 1.2, 0.6, { ...wall, cell: 3 }, 'b', { ...lead, cell: 3 });
+    k.stackpots(m, 22, 0, -21, 7, { pots: 4 });
+    k.stackpots(m, 25.6, 0, 20, 5.4, { yaw: W });
+    k.stackpots(m, -22.4, 0, -19.4, 4.6, { yaw: W, pots: 2 });
+    k.dormer(m, r, -20.4, 1, 2, 3.2, { yaw: W, deep: 3.4 });
+    c.rubble(m, 23.4, 0, 2, 2, { ...slates, cell: 99 }, { n: 13, big: 0.9 });
+    c.rubble(m, -20.8, 0, 22, 1.8, { ...slates, cell: 99 }, { n: 10, big: 0.7 });
+    beam(m, [23.4, 0.3, -17], [25.6, 3.4, -6.4], 0.6, 0.7, timber);
+    // A rib of the roof still up behind it, and slates on some of it.
+    for (const z of [-22, -14.6]) beam(m, [26.4, 0, z], [15, 15, z], 0.7, 0.8, timber);
+    for (const t of [0.3, 0.62, 0.94]) beam(m, [26.4 - 11.4 * t, 15 * t, -23.4], [26.4 - 11.4 * t, 15 * t, -13.4], 0.4, 0.5, timber);
     m.lamp(0, 14, 0, 0xe0e8f0, 38, 0.7);
   },
 

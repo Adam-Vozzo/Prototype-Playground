@@ -6,7 +6,7 @@ import type { Entity, V3 } from '../../../game/types';
 import { applyElement, chemistry, discharge } from '../../../sim/elements';
 import { kite, person } from '../../../story';
 import type { Lives, P3, Room } from '../../types';
-import { gale, marks, still, weather } from './storm';
+import { gale, marks, still, tail, weather } from './storm';
 
 const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
 /** Every room begins with this: rings for the line, a bed, and what lies about by its plan. */
@@ -41,6 +41,7 @@ const lives: Lives = {
   async eaves(r) {
     furnish(r, { 'kr-page-eaves': 'page' });
     weather(r, { wet: [{ at: [0, 0.02, 17.5], w: 35, d: 8.6 }, { at: [0, 16.02, -11.4], w: 35, d: 3.6 }] });
+    tail(r);
     gale(r, [0, 16, -11.4], [36, 7, 6], [-4.2, 0, 0], { every: 6, low: 0.25 });
     r.read('kr-rain', [6, 1.2, 14], {
       title: still(r) ? 'Outside' : 'Rain',
@@ -70,6 +71,7 @@ const lives: Lives = {
   async gutters(r) {
     furnish(r, { 'kr-notion-copper': 'spike' });
     weather(r, { copper: true, wet: [{ at: [15, 11.63, -3.7], w: 8, d: 5 }, { at: [11, 22.03, 21.4], w: 16, d: 8.6 }] });
+    tail(r);
     r.read('kr-copper', [4, 23.2, 21.2], { title: 'A Gutter', sort: 'COPPER', tone: 'use', text: 'Two metres wide, for the rain there used to be. The riggers went down it sitting. When the masts are struck it hums along its whole length, and then for a moment it is not a gutter.', facts: ['Live when the masts are struck', 'Wood is not'] });
     await r.life({ dens: { filament: spots(r, 'rod') } });
   },
@@ -77,6 +79,7 @@ const lives: Lives = {
   async walk(r) {
     furnish(r, { 'kr-notion-vane': 'vane' });
     weather(r, { wet: [{ at: [0, 21.63, 0], w: 14, d: 5 }] });
+    tail(r);
     // Between the last masts there is nothing but this. It is behind you on the way out.
     gale(r, [0, 15, 24], [26, 18, 32], [0, 0, 6.6], { every: 5, low: 0.35 });
     gale(r, [0, 15, -16], [26, 18, 44], [-2.9, 0, 0], { every: 7, low: 0.4 });
@@ -87,6 +90,7 @@ const lives: Lives = {
   async arch(r) {
     furnish(r);
     weather(r, { wet: [{ at: [0, 0.02, 14], w: 50, d: 14 }, { at: [22.4, 40.03, -4.7], w: 7, d: 5.6 }] });
+    tail(r);
     r.read('kr-post', [2, 2, 1.4], { title: 'The King Post', sort: 'TIMBER', text: 'One tree. Everything below hangs from it, so everything below is, in a manner of speaking, still up a tree.' });
     r.read('kr-up', [-13, 1.4, 0], { title: 'Air, Going Up', sort: 'WEATHER', tone: 'use', text: 'All the warm air of the mill leaves by this one bay, and takes loose slates with it, and sets them down again quite gently on the tie at the top.', facts: ['Holds up: a hat, open'] });
     await person(r, 'threes', r.mark('stall'));
@@ -96,6 +100,7 @@ const lives: Lives = {
   weathercock(r) {
     furnish(r, { 'kr-patch-cock': 'patch' });
     weather(r, { rods: [{ tip: [2.8, 111.4, 0], near: 9 }] });
+    tail(r);
     // From the long side to the far stage: it goes your way, now and then.
     gale(r, [3, 52, 0], [30, 22, 30], [6.4, 0, 2.6], { every: 5, low: 0.2 });
     gale(r, [6, 96, 0], [24, 14, 26], [4.6, 0, 0], { every: 7 });
@@ -119,6 +124,7 @@ const lives: Lives = {
   async field(r) {
     furnish(r, { 'kr-lint-2': 'lint' });
     weather(r, { wet: [{ at: [-13.5, 0.02, 25], w: 28, d: 20 }, { at: [19.5, 0.02, 30], w: 16, d: 11 }] });
+    tail(r);
     chick(r);
     await r.life({ dens: { kite: spots(r, 'kite') }, haunts: lifts(r, [-7, 16.9, -20], [18, 0, 30], [-18, 0, 26]) });
   },
@@ -134,6 +140,7 @@ const lives: Lives = {
   async swordarm(r) {
     furnish(r);
     weather(r, { wet: [{ at: [0, 0.02, -3], w: 27, d: 28 }] });
+    tail(r);
     r.read('kr-sword', [-3.2, 14, 14], { title: 'The Sword-Arm', sort: 'IRONWORK', text: 'Two hundred metres of beam, with the reed on the end of it. Everybody below calls what it does the Beat. Up here it only nods.' });
     r.read('kr-corner', [3.4, 29, -18], { title: 'A Bed, Made', text: 'Somebody has carried a bed up here, and made it, and turned down one corner. The crease has been ironed.' });
   },
@@ -286,4 +293,5 @@ async function old(r: Room) {
     ring: Room = Object.create(r, { box: { get: () => (r.flag('#row') && !fight?.on ? near : r.box) } });
   fight = await boss(ring, 'kite', { item: 'bias' });
   kite(r, fight);
+  tail(r, () => !!fight && (fight.on || fight.stage !== 'asleep'));
 }

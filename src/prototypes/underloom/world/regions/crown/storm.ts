@@ -253,6 +253,42 @@ function ringed(strokes: { line(a: V3, b: V3, w: number, k: 'thread', f: number,
   }
 }
 
+/** Where the Old Kite sleeps, in the world's own measure. */
+const ROOST = [26, 218.4, -44] as const,
+  SPAN = 30,
+  coral = new T.Color(0xd4583f),
+  cream = new T.Color(0xf4e2b4),
+  cord = new T.Color(0x6a5648),
+  tails = Array.from({ length: SPAN + 1 }, () => new T.Vector3());
+/**
+ * What can be seen of the Old Kite from the other side of the roof: the tail it has let go of, forty metres up in the wind, and the only warm colour
+ * there is up here. Drawn by whichever room the hero is in. It goes when the Kite does. `hidden`: not just now.
+ */
+export function tail(r: Room, hidden = () => false) {
+  if (still(r)) return;
+  const { game } = r,
+    { strokes } = chemistry(game);
+  r.every(() => {
+    if (hidden() || !r.box.containsPoint(a.copy(game.player.pos).setY(a.y + 0.5))) return;
+    const t = game.time * (calm ? 0.5 : 1);
+    tails.forEach((p, i) => {
+      const s = i / SPAN,
+        way = 3.4 * s * Math.sin(t * 1.3 - s * 8);
+      p.set(ROOST[0] + 26 * Math.pow(s, 1.3) + way * 0.4, ROOST[1] + 46 * Math.pow(s, 0.85) + 1.6 * s * Math.sin(t * 1.9 - s * 11), ROOST[2] + 13 * s + way);
+      if (!i) return;
+      strokes.line(tails[i - 1], p, 0.6, 'thread', 0, cord, 1, 0);
+      if (i % 2) return;
+      // A bow: two strips that cross, and flap.
+      const q = t * 2.2 - s * 9,
+        wide = 1.5 + 0.35 * Math.sin(q * 1.7),
+        x = Math.cos(0.5 * Math.sin(q)) * wide,
+        z = Math.sin(0.5 * Math.sin(q)) * wide,
+        ink = i % 4 ? coral : cream;
+      for (const k of [-1, 1]) strokes.raw(p.x - x, p.y - k * 0.62, p.z - z, p.x + x, p.y + k * 0.62, p.z + z, 2.6, 'thread', 0, ink, 1, 0);
+    });
+  });
+}
+
 /** A wind that breathes: `low` of its strength between gusts, all of it at the top of one, `every` seconds apart. Always from the same side. */
 export function gale(r: Room, at: P3, size: P3, way: P3, o: { low?: number; every?: number; from?: number } = {}) {
   if (still(r)) return;
