@@ -1,7 +1,7 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
 import { TUNE } from './tune';
-import { NOTE, banner, base, beam, boots, boards, corona, deck, deco, flight, fork, four, hanging, k, lampHung, lid, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
+import { banner, base, beam, boards, boots, cheer, corona, deck, deco, flight, fork, four, furl, hanging, k, lampHung, lid, NOTE, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
 
 /** Every step of the Penitents' Stair: middle and which way it is long. `live` plays them. */
 export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
@@ -55,9 +55,9 @@ const shapes: Shapes = {
     for (const p of [[-9, 23, -1], [6, 23, 6]]) r.mark('perch', p[0], 5, p[2]);
     lampHung(m, r, 6, 23.4, -4, 14, { reach: 14, power: 0.9 });
     // Everything that could answer is under felt.
-    for (const [x0, w, h, i] of [[-12, 5.4, 9, 1], [-1, 5, 11, 2]]) quilt(m, x0, 18, -15.72, w, h, 0, undefined, i);
-    quilt(m, 15.72, 18.6, -1.6, 6, 12, -Math.PI / 2, 0xa8a0a4, 3);
-    quilt(m, -15.72, 18.6, 1.6, 6, 9, Math.PI / 2, 0xa8a0a4, 4);
+    for (const [x0, w, h, i] of [[-12, 5.4, 9, 1], [-1, 5, 11, 2]]) quilt(m, x0, 18, -15.72, w, furl(r, h), 0, undefined, i);
+    quilt(m, 15.72, 18.6, -1.6, 6, furl(r, 12), -Math.PI / 2, 0xa8a0a4, 3);
+    quilt(m, -15.72, 18.6, 1.6, 6, furl(r, 9), Math.PI / 2, 0xa8a0a4, 4);
     // From each of the four a wire goes up over the wheels and to the board under the landing, where whoever keeps the door can see which it is.
     const wires: [number, number, number][] = [[-6, 5.6, -10.6], [x, 21.6, z], [-9, 0.2, -4], [9.9, 0.6, -13.6]];
     wires.forEach(([X, Y, Z], i) => {
@@ -124,7 +124,7 @@ const shapes: Shapes = {
     m.box(11, 11.6, 0.6, 1.6, 0.5, 23, { ...timber, cell: 4 });
     k.pipes(m, 11, 12.1, 0.6, 22, 30, { yaw: -Math.PI / 2, n: 15, case: false });
     for (const Z of [-9, 0.6, 10.2]) beam(m, [11.8, 9, Z], [10.6, 11.6, Z], 0.3, 0.4, deco(timber));
-    for (const [X, i] of [[-6.4, 0], [3.4, 1]]) banner(m, X, 45, -15.7, 3, 17, 0, i ? 0xb09a78 : k.hue.plum);
+    for (const [X, i] of [[-6.4, 0], [3.4, 1]]) banner(m, X, 45, -15.7, 3, 17, 0, cheer(r, 2 + i * 2, i ? 0xb09a78 : k.hue.plum));
     for (const [X, Z] of [[-4.6, 12.6], [-1.4, 12.2], [1.6, 12.7]]) turned(m, X, 0, Z, [[0, 0.5], [0.14, 0.58], [0.3, 0.5]], 9, { ...k.felt, tint: k.hue.plum, cell: 99 }, { caps: 'top' });
   },
 
@@ -173,8 +173,8 @@ const shapes: Shapes = {
     for (let i = 0; i < 11; i++) k.stall(m, 23.2, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
     for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 23.2, { yaw: Math.PI, w: 1.9, h: 4.4 });
     m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
-    for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, z === 0.5 ? k.hue.plum : 0xb09a78);
-    for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, k.hue.plum);
+    for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, cheer(r, Math.round(z + 9), z === 0.5 ? k.hue.plum : 0xb09a78));
+    for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, cheer(r, x + 2, k.hue.plum));
     corona(m, r, 0, 17, 1, 5.4, 14.4, { n: 16, reach: 26, power: 1.1 });
     // Where the minute is read out, and hasn't been.
     m.box(-19.6, 0, 2, 3, 0.9, 5, { ...timber, cell: 3 }, 'b', { ...k.felt, tint: k.hue.plum });

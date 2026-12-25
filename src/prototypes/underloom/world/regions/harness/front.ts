@@ -1,7 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { NOTE, ascent, banner, base, beam, boards, boots, bootRows, chance, corona, deck, deco, flight, four, k, lampHung, lid, onWall, pennant, plaster, plate, porch, porches, quilt, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
+import { NOTE, after, ascent, banner, base, beam, boards, boots, bootRows, chance, cheer, corona, deck, deco, flight, four, furl, k, lampHung, lid, onWall, pennant, plaster, plate, porch, porches, quilt, rail, row, ruleStone, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -60,7 +60,7 @@ const shapes: Shapes = {
       k.lancet(m, null, 7.9, 9.6, 0.04, 2, 6, { sill: true, pool: 0, power: 0.6 });
       k.lancet(m, null, 0.7, 9.6, 0.04, 2, 6, { sill: true, pool: 0, power: 0.6 });
     });
-    k.hush(m, 14.9, 6, 4.3, 8, -Math.PI / 2);
+    ruleStone(m, r, 14.9, 6, 4.3, 8, -Math.PI / 2);
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
     m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
@@ -77,7 +77,7 @@ const shapes: Shapes = {
     }
     for (let j = 0; j < 4; j++) tube(m, Array.from({ length: 13 }, (_, i): P => [-12.2 + Math.sin(i * 0.5236) * (0.85 - j * 0.06), Y + 0.08 + j * 0.13, 1.6 + Math.cos(i * 0.5236) * (0.85 - j * 0.06)]), 0.075, deco({ tex: 'twist', tint: k.hue.string }), { n: 5, caps: false });
     for (const [i, [x, z, w, h]] of ([[3.6, 8.4, 1.5, 0.8], [5.2, 8.7, 1.1, 0.7], [4.2, 8.5, 1, 0.55]] as const).entries()) m.box(x, i === 2 ? Y + 0.8 : Y, z, w, h, 0.8, { tex: 'crate', tint: [0xb0805c, 0x9a8a70, 0xa86a6a][i], solid: 'wood', cell: 2 }, 'b');
-    bell(m, -7.4, Y, 8.6);
+    bell(m, -7.4, Y, 8.6, after(r));
     k.pew(m, 9, Y, 9.9, 4.6, { yaw: Math.PI });
     boots(m, 12.2, Y, 0.9, 1.6, 1, 0xc79a6c, 1);
     boots(m, 12.4, Y, 7.6, 1.5, 0.8, 0x9a8078);
@@ -123,12 +123,14 @@ const shapes: Shapes = {
     k.strings(m, [-7, 0, 2.3], [8, 0, 2.3], 21, { each: 1.25, hold: 4, r: 0.03 });
     r.mark('string', 0.5, 0, 2.3);
     // There are more boots than slippers. They are all down here, in pairs, by people who meant to be back.
-    bootRows(m, -9.3, 0, 14.6, 14.4, 4, Math.PI, 1);
-    bootRows(m, 8.7, 0, 14.6, 15, 3, Math.PI, 2);
-    bootRows(m, -3, 0, 5.6, 20, 2, 0, 3, 0.4);
+    // Since: some of them are.
+    const gone = after(r) ? 0.86 : 0.18;
+    bootRows(m, -9.3, 0, 14.6, 14.4, 4, Math.PI, 1, gone);
+    bootRows(m, 8.7, 0, 14.6, 15, 3, Math.PI, 2, gone);
+    bootRows(m, -3, 0, 5.6, 20, 2, 0, 3, after(r) ? 0.95 : 0.4);
     boots(m, -14.6, Y, -2.2, -1.4, 1.1, 0xc79a6c, 1);
     boots(m, -13.7, Y, -1.8, 2.2, 0.8, 0x9a8078);
-    for (const x of [-8.4, 7.6]) banner(m, x, 19.6, 14.7, 2.6, 11, Math.PI, k.hue.plum);
+    for (const [i, x] of [-8.4, 7.6].entries()) banner(m, x, 19.6, 14.7, 2.6, 11, Math.PI, cheer(r, i * 2, k.hue.plum));
     // Its slabs, ringed like targets for a boot.
     for (let i = 0; i < 4; i++) for (const z of [5.2, 10.8]) for (const [R, w] of [[2.2, 0.12], [1.3, 0.1]]) {
       const n = 14,
@@ -157,7 +159,14 @@ const shapes: Shapes = {
     const q = chance(m, 0, 0, 0, 31);
     for (const [x0, z, n] of [[-11, 2, 6], [-9.8, -5.4, 7]]) for (let i = 0; i < n; i++) {
       const s = 0.42 + q() * 0.3;
-      if (i !== 3) k.bell(m, x0 + i * 2.5 + q() * 0.6, 0.9 + s, z + (q() - 0.5) * 0.14, s, { solid: false, tint: shade(k.hue.bell, 0.85 + q() * 0.3) });
+      const [X, Z, tint] = [x0 + i * 2.5 + q() * 0.6, z + (q() - 0.5) * 0.14, shade(k.hue.bell, 0.85 + q() * 0.3)];
+      if (i === 3) continue;
+      if (!after(r)) k.bell(m, X, 0.9 + s, Z, s, { solid: false, tint });
+      else {
+        // It was pie. It has kept.
+        turned(m, X, 0.92, Z, [[0, s * 0.5], [0.1, s * 0.6], [0.14, s * 0.56], [0.2, s * 0.3], [0.22, 0.02]], 9, deco({ tex: 'plaster', tint: 0xd99a4e }));
+        m.lamp(X, 1.6, Z, 0xffc070, 2.4, 0.25);
+      }
     }
     corona(m, r, -8.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
     corona(m, r, 4.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
@@ -198,8 +207,8 @@ const shapes: Shapes = {
     // Where it is allowed to lie down: a rail with felt on it all round.
     tube(m, [[10.8, 4.6, -6], [14.4, 4.6, -5.8], [17.6, 4.6, -6]], 0.06, deco({ tex: 'bellmetal', tint: k.hue.bell }), { n: 5 });
     for (let i = 0; i < 4; i++) m.quad([15.4 + i * 0.5, 0.3, -6 + (i % 2) * 0.22], [15.9 + i * 0.5, 0.3, -6 + ((i + 1) % 2) * 0.22], [15.9 + i * 0.5, 4.6, -6 + ((i + 1) % 2) * 0.1], [15.4 + i * 0.5, 4.6, -6 + (i % 2) * 0.1], deco({ tex: 'greyfelt', tint: k.hue.plum, double: true, uv: 2 }));
-    banner(m, 17.7, 13.6, 3, 2.4, 7, -Math.PI / 2, k.hue.plum);
-    banner(m, 17.7, 13.6, -8.6, 2.4, 5.4, -Math.PI / 2, 0xb09a78);
+    banner(m, 17.7, 13.6, 3, 2.4, 7, -Math.PI / 2, cheer(r, 1, k.hue.plum));
+    banner(m, 17.7, 13.6, -8.6, 2.4, 5.4, -Math.PI / 2, cheer(r, 3, 0xb09a78));
     r.mark('hob', 5.4, 0, 2.6, -Math.PI / 2);
     spot(r, 'ha-page-refectory', 3.6, 0.95, -5.4);
     r.mark('bed', 14.4, 0, -9.4, 0);
@@ -222,9 +231,9 @@ const shapes: Shapes = {
     r.mark('bed', 7.2, 0, -8.6, -Math.PI / 2);
     lampHung(m, r, 6.6, 15.4, -8.4, 11.4, { reach: 9, power: 1.2 });
     // Nobody is to make a noise at the ear by accident.
-    quilt(m, -7, 11, -11.7, 5, 6.6, 0, undefined, 1);
-    quilt(m, 6.2, 13.4, -11.7, 6, 6, 0, undefined, 2);
-    quilt(m, 9.7, 11.4, -9.4, 3.8, 6, -Math.PI / 2, 0xa8a0a4, 3);
+    quilt(m, -7, 11, -11.7, 5, furl(r, 6.6), 0, undefined, 1);
+    quilt(m, 6.2, 13.4, -11.7, 6, furl(r, 6), 0, undefined, 2);
+    quilt(m, 9.7, 11.4, -9.4, 3.8, furl(r, 6), -Math.PI / 2, 0xa8a0a4, 3);
     // What the ear pulls: over two wheels, to a weight that is the bolt.
     for (const [a, b] of [[[-2.4, 5.6, -11], [-2.4, 13, -11]], [[-2.4, 13, -11], [4, 13, -11]], [[4, 13, -11], [4, 7.4, -11]]] as [P, P][]) m.bar(a, b, 0.045, deco({ tint: k.hue.string }), 4);
     for (const x of [-2.4, 4]) {
@@ -300,10 +309,12 @@ const shapes: Shapes = {
   },
 };
 /** The one thing out here that may be rung, and what it wears. */
-const bell = (m: Mason, x: number, y: number, z: number) => {
+const bell = (m: Mason, x: number, y: number, z: number, bare: boolean) => {
   for (const s of [-1, 1]) m.box(x + s * 0.8, y, z, 0.24, 2.6, 0.3, { ...timber, cell: 2 }, 'b');
   m.box(x, y + 2.5, z, 2.2, 0.26, 0.36, { ...timber, cell: 2 });
-  k.bell(m, x, y + 2.4, z, 0.9, { mute: true, solid: false });
+  k.bell(m, x, y + 2.4, z, 0.9, { mute: !bare, solid: false });
+  // Its muffler; and since, that hangs on the post.
+  if (bare) return void m.bar([x + 0.8, y + 2.2, z + 0.2], [x + 0.85, y + 0.9, z + 0.24], 0.13, deco({ tex: 'wool', tint: 0xc87f86 }), 6);
   turned(m, x, y + 1.42, z, [[0, 0.5], [0.5, 0.44], [0.8, 0.3]], 9, deco({ tex: 'wool', tint: 0xc87f86 }), { caps: false });
 };
 const hang = (m: Mason, x: number, y: number, z: number, to: number) => {

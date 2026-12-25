@@ -1,7 +1,7 @@
 /** The lower storeys: the Vergers' Walk, the Gallery of Stopped Bells, the Bell-Maker's and the Breath. */
 import * as common from '../../kits/common';
 import type { Shapes } from '../../types';
-import { NOTE, base, heap, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porches, row, shade, sheet, shell, side, spot, stuffing, timber, trunk, tube, turned, under, type P } from './office';
+import { after, base, beam, boards, chance, deck, deco, flight, four, heap, k, lampHung, lid, NOTE, onWall, plaster, plate, porches, row, ruleStone, shade, sheet, shell, side, spot, stuffing, timber, trunk, tube, turned, under, type P } from './office';
 
 const shapes: Shapes = {
   vergers(m, r) {
@@ -77,21 +77,23 @@ const shapes: Shapes = {
     // Every bell that ever rang a floor to move.
     const q = chance(m, 0, 0, 0, 4);
     for (const [x, z, h, y] of [[-3.5, -15, 3.2, 9], [3.5, -14, 2.4, 7.4], [-3, 0, 4.4, 11], [4.4, 2, 2.8, 7], [-4, 9, 3, 7.4], [3.4, 10.6, 4.2, 10.4], [-2.4, 18, 2.6, 6.6], [4, 20, 3.4, 9]]) {
-      k.bell(m, x, y, z, h, { mute: true, solid: true, yoke: h * 1.3, rod: 23 - y, tint: shade(k.hue.bell, 0.85 + q() * 0.3) });
+      k.bell(m, x, y, z, h, { mute: !after(r), solid: true, yoke: h * 1.3, rod: 23 - y, tint: shade(k.hue.bell, 0.85 + q() * 0.3) });
       r.mark('bell', x, y - h, z);
       // An end of it hangs out, for whoever has the face to pull.
-      m.bar([x, y - h, z], [x, 1.5, z], 0.05, deco({ tex: 'wool', tint: 0xe6dcc8 }), 5);
-      m.bar([x, 1.9, z], [x, 1.2, z], 0.12, deco({ tex: 'wool', tint: 0xe6dcc8 }), 6, 0.03);
+      // Since: it is a rope, with a sally on it.
+      const end = after(r) ? deco({ tex: 'twist', tint: k.hue.string }) : deco({ tex: 'wool', tint: 0xe6dcc8 });
+      m.bar([x, y - h, z], [x, 1.5, z], 0.05, end, 5);
+      m.bar([x, 1.9, z], [x, 1.2, z], 0.12, after(r) ? deco({ tex: 'wool', tint: NOTE[Math.floor(q() * 5)] }) : end, 6, 0.03);
     }
     for (const p of [[-8, 9.3, -5.8], [1, 9.3, -9.2], [-3, 11, 0], [3.4, 10.5, 10.6]]) r.mark('perch', p[0], p[1], p[2]);
-    for (const [i, [X, Z]] of ([[-12.4, -13], [-12.6, -3], [12.2, 1], [-12.4, 9], [12.4, 12.6], [-11.8, 22.6], [5.6, 24], [-6.6, 24.6]] as const).entries()) heap(m, X, 0, Z, 1 + (i % 3) * 0.4, i);
+    for (const [i, [X, Z]] of ([[-12.4, -13], [-12.6, -3], [12.2, 1], [-12.4, 9], [12.4, 12.6], [-11.8, 22.6], [5.6, 24], [-6.6, 24.6]] as const).entries()) heap(m, X, 0, Z, (after(r) ? 1.5 : 1) + (i % 3) * 0.4, i);
     common.clutter(m, -10.6, 0, 16, 0.3, ['sack', 'sack', 'sack', 'sack', 'sack'], { n: 5, wide: 3.4, tint: 0xcfc4b0 });
     common.clutter(m, 7, 0, 24.4, 0.1, ['sack', 'basket', 'sack', 'sack'], { n: 4, wide: 3, tint: 0xcfc4b0 });
     // The ladder it was done from.
     for (const e of [-1, 1]) beam(m, [-6.6, 0, 1.2 + e * 0.45], [-4.4, 7.4, 1.2 + e * 0.45], 0.1, 0.14, timber);
     for (let i = 1; i < 12; i++) m.bar([-6.6 + i * 0.185, i * 0.62, 0.8], [-6.6 + i * 0.185, i * 0.62, 1.6], 0.04, deco(timber), 4);
     // Whose rule it is.
-    k.hush(m, 0, 3.4, 25.2, 9, Math.PI);
+    ruleStone(m, r, 0, 3.4, 25.2, 9, Math.PI);
     lampHung(m, r, 0, 23, 22, 6, { reach: 15, power: 0.9 });
   },
 

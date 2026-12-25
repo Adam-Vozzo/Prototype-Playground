@@ -412,6 +412,42 @@ export function bootRows(m: Mason, x: number, y: number, z: number, w: number, r
       }
   });
 }
+/** The colour of a piece of office felt, and what somebody has dyed it since. */
+export const cheer = (r: Kit, i: number, was: number) => (after(r) ? NOTE[i % NOTE.length] : was);
+/** The rule, in stone. Since: the S is down, and the last letter is a new one, by a different hand. */
+export function ruleStone(m: Mason, r: Kit, x: number, y: number, z: number, w: number, yaw = 0) {
+  if (!after(r)) return k.hush(m, x, y, z, w, yaw);
+  let n = 0;
+  const h = w * 0.375,
+    t = w * 0.022;
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, -0.2, w, h, 0.4, { ...k.wall, cell: 4 }, '');
+    const old = deco({ ...k.wall, tint: shade(k.hue.stone, 0.62) }),
+      gold = deco({ tex: 'bellmetal', tint: 0xf0c25c }),
+      [b, c] = [h * 0.2, h * 0.8],
+      stroke = (p: [number, number], q: [number, number], coat: Coat) => {
+        const L = Math.hypot(q[0] - p[0], q[1] - p[1]),
+          [u, v] = [((q[0] - p[0]) / L) * t, ((q[1] - p[1]) / L) * t],
+          // Each a hair in front of the last, so that no two share a plane.
+          z = 0.03 + n++ * 0.012;
+        m.quad([p[0] - u + v, p[1] - v - u, z], [q[0] + u + v, q[1] + v - u, z], [q[0] + u - v, q[1] + v + u, z], [p[0] - u - v, p[1] - v + u, z], { ...coat, double: true });
+      },
+      [H, U, M] = [-w * 0.3, -w * 0.07, w * 0.2],
+      half = w * 0.075;
+    for (const s of [-1, 1]) stroke([H + s * half, b], [H + s * half, c], old);
+    stroke([H - half, h / 2], [H + half, h / 2], old);
+    for (const s of [-1, 1]) stroke([U + s * half, b], [U + s * half, c], old);
+    stroke([U - half, b], [U + half, b], old);
+    // It didn't quite fit.
+    m.at(M, 0, 0.02, 0, () => {
+      const wide = half * 1.5;
+      stroke([-wide, b - 0.04 * w], [-wide * 0.9, c + 0.02 * w], gold);
+      stroke([wide * 0.95, b - 0.02 * w], [wide, c + 0.04 * w], gold);
+      stroke([-wide * 0.9, c + 0.02 * w], [0, h * 0.42], gold);
+      stroke([0, h * 0.42], [wide, c + 0.04 * w], gold);
+    });
+  });
+}
 /** Felt with a bell on it, from a rod, the way an office has flags. */
 export function banner(m: Mason, x: number, y: number, z: number, w: number, h: number, yaw: number, tint: number) {
   m.at(x, y, z, yaw, () => {
@@ -442,6 +478,7 @@ export function lit(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
   });
 }
 /** Felt sewn in squares and hung flat on a wall, to keep a room from answering. */
+export const furl = (r: Kit, h: number) => (after(r) ? 1.1 : h);
 export function quilt(m: Mason, x: number, y: number, z: number, w: number, h: number, yaw: number, tint = k.hue.felt, seed = 0) {
   const q = chance(m, x, y, z, seed),
     a = Math.max(2, Math.round(w / 1.5)),

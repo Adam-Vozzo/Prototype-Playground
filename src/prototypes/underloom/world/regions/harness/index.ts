@@ -271,16 +271,28 @@ function stair(r: Room) {
 
 /** Each of them moved a floor once. With the wool out one hears which. */
 function wool(r: Room) {
+  const sung = () => r.flag('#provost');
+  // Since: somebody has been round. They ring by themselves, very low, one after another, like people nodding.
+  let next = r.game.time + 3,
+    turn = 0;
+  r.every(() => {
+    if (!sung() || r.game.time < next) return;
+    const all = spots(r, 'bell'),
+      i = (turn = (turn + 3) % all.length);
+    next = r.game.time + 3.2;
+    r.game.sound.play('bell-low', all[i], { gain: 0.22, pitch: 0.8 + 0.09 * i });
+    r.game.fx.burst('ring', all[i], { size: 1.6, color: 0xe9d9a8 });
+  });
   const { sound, fx, bus } = r.game,
     says = ['bell.selvage', 'bell-low', 'lift.ride', 'water.pump', 'heddle-string', 'loom.start', 'moment.kettle', 'bell-mid'],
     where = ['Selvage, at the hour when it still had one.', 'The Thrums, a long way under it.', 'The Creel, going up.', 'The Dye Works, filling.', 'The nave next door, before the rule.', 'The Treadle. You can hear feet.', 'Somebody’s kitchen.', 'You don’t know this one. It is above you.'];
   spots(r, 'bell').forEach((mouth, i) => {
     const down = mouth.clone().setY(r.box.min.y + 0.1),
       key = 'wool' + i;
-    const e = handle(r, key, down, 'Pull out the wool', () => {
+    const e = handle(r, key, down, () => (sung() ? 'Ring it' : 'Pull out the wool'), () => {
       r.set(key);
-      e.gone = true;
-      for (let n = 0; n < 3; n++) fx.burst('lint', mouth.clone().setY(mouth.y - n * 0.8), { count: 14, color: 0xe6dcc8, speed: 1.6 });
+      e.gone = !sung();
+      if (!sung()) for (let n = 0; n < 3; n++) fx.burst('lint', mouth.clone().setY(mouth.y - n * 0.8), { count: 14, color: 0xe6dcc8, speed: 1.6 });
       sound.play('bell-low', mouth, { pitch: 0.8 + 0.09 * i });
       sound.play(says[i], mouth, { gain: 0.9 });
       r.game.ui?.toast(where[i]);
@@ -291,7 +303,7 @@ function wool(r: Room) {
         letter(i);
       }
     });
-    if (r.get(key)) e.gone = true;
+    if (r.get(key) && !sung()) e.gone = true;
   });
   // The first one had a letter in it. Whichever is the first.
   const letter = (i: number) => {

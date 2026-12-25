@@ -1,7 +1,7 @@
 /** The String Nave, the Choir beside it, the West Window and the box behind it. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { NOTE, along, banner, base, boots, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, lit, marble, onWall, plaster, porches, quilt, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type P } from './office';
+import { NOTE, along, banner, base, boots, cheer, beam, boards, chance, deck, deco, flight, ground, k, lampHung, lid, lines, lit, marble, onWall, plaster, porches, quilt, rail, ruleStone, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type P } from './office';
 
 /** Where the harp stands, down the middle of the nave; `live` plucks it. */
 export const HARP = { x: [-4.2, -2, 0.2], z0: -12, z1: 38, each: 1.25, to: 37, gaps: [[10, 15.5]] as [number, number][] };
@@ -75,12 +75,12 @@ const shapes: Shapes = {
     r.mark('chair', 0, 0, -40.1);
     // The organ, which has only been breathing.
     k.pipes(m, 11, 6, -46.5, 9.4, 25);
-    k.hush(m, -3.5, 40.4, -47.1, 11);
+    ruleStone(m, r, -3.5, 40.4, -47.1, 11);
     // East: up at the height of a Heddle's back.
     flight(m, 18.9, 6, -41.9, 3.4, 8, Math.PI, { hung: 47 });
     deck(m, 16.4, -31.4, 21.4, 28, 14, { open: 'e', hung: 'w', to: 47, each: 6 });
     flight(m, 18.9, 0, 46, 3.4, 14, 0, { foot: 0 });
-    bays.forEach((b, i) => b > -34 && b < 40 && banner(m, 21.1, 33, b + 4, 3, 13, -Math.PI / 2, i % 2 ? k.hue.plum : 0xb09a78));
+    bays.forEach((b, i) => b > -34 && b < 40 && banner(m, 21.1, 33, b + 4, 3, 13, -Math.PI / 2, cheer(r, i, i % 2 ? k.hue.plum : 0xb09a78)));
     k.pew(m, 20.6, 14, -10, 6, { yaw: -Math.PI / 2 });
     k.pew(m, 20.6, 14, 6, 6, { yaw: -Math.PI / 2 });
     k.nook(m, r, 18.6, 0, -30, 'bells', { s: 3.4 });
