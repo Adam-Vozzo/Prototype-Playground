@@ -42,6 +42,8 @@ export interface RoomPlan {
   bed?: string;
   /** Palette name, when not the region's own. */
   palette?: string;
+  /** Another palette once an event has happened: { '#carder': 'driftsStill' }. The last one that has, wins. The room is made again for it. */
+  palettes?: Record<string, string>;
   items?: ItemPlan[];
   /** Set for good when done here: a boss beaten, a machine moved. */
   events?: { flag: string; what: string; needs?: Need; mins?: number }[];
