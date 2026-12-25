@@ -1,30 +1,21 @@
-/** Weather and air: every sort of it in look/weather.ts, one to a bay, against a dark wall below and the sky above. Nothing here is a place. */
+/** Weather and air: every sort of it in look/weather.ts, each in the same plain yard, against a dark wall and the sky over it. Nothing here is a place. */
 import { falling, heat, ripples, splashes, steam, storm, type FallingSort } from '../../../src/prototypes/underloom/look/weather';
 import * as g from '../../../src/prototypes/underloom/world/kits/ground';
 import { Vector3 as V } from 'three';
 import type { Book, Demo } from './stage';
 
-const sorts: FallingSort[] = ['lint', 'wool', 'dust', 'spores', 'embers', 'silt', 'threads', 'drops', 'rain'],
-  bays = [...sorts, 'steam', 'ripples'],
-  X = (i: number) => (i - (bays.length - 1) / 2) * 12;
-const bay = (dark: boolean): Demo => ({
-  size: [140, 20, 30],
+const yard = (live: Demo['live']): Demo => ({
+  size: [40, 20, 36],
   open: true,
   shape(m) {
-    m.box(0, -1, 0, 140, 1, 30, g.setts, 'b', { cell: 3 });
-    m.box(0, 0, -6, 140, dark ? 9 : 3, 1, { ...g.brick, tint: dark ? 0x57504c : 0xe8dccc, cell: 4 }, 'b');
+    m.box(0, -1, 0, 40, 1, 36, { ...g.setts, tint: 0xa8a098, cell: 3 }, 'b');
+    m.box(0, 0, -7, 40, 5.5, 1, { ...g.brick, tint: 0x8a7e76, cell: 3 }, 'b');
   },
-  live(m) {
-    bays.forEach((b, i) => {
-      const x = X(i);
-      if (b === 'steam') m.group.add(steam(new V(x, 0, -2), { high: 7, wide: 3 }).mesh);
-      else if (b === 'ripples') m.group.add(ripples(new V(x, 0.02, 0), 10, 9).mesh, ripples(new V(x, 0.5, -5.47), 10, 5, { wall: 0 }).mesh);
-      else m.group.add(falling(b as FallingSort, new V(x - 5.5, 0, -5.4), new V(x + 5.5, 12, 6)).mesh);
-      if (b === 'rain') m.group.add(splashes(new V(x, 0, 0), 11, 10).mesh);
-    });
-  },
-  views: bays.map((_, i) => ({ at: [X(i), 0, 0.5], pitch: 0.06, back: 7 })),
+  live,
+  views: [{ at: [1.4, 0, 0], yaw: Math.PI, pitch: 0.06, back: 6 }],
 });
+const sorts: FallingSort[] = ['lint', 'wool', 'dust', 'spores', 'embers', 'silt', 'threads', 'drops'],
+  box = [new V(-12, 0, -6.4), new V(12, 12, 8)] as const;
 
 export default {
   title: 'Air',
@@ -32,8 +23,11 @@ export default {
   pieces: {},
   paints: [],
   rooms: {
-    [bays.join(' ')]: bay(true),
-    storm: { ...bay(true), live: (_m, _s, every) => every(storm({ every: [0.02, 0.03] })), views: [{ at: [0, 0, 0.5], pitch: 0.06, back: 7 }] },
-    kiln: { ...bay(false), live: (_m, _s, every) => every(() => heat(1)), views: [{ at: [0, 0, 0.5], pitch: 0.06, back: 7 }] },
+    ...Object.fromEntries(sorts.map((s) => [s, yard((m) => void m.group.add(falling(s, ...box).mesh))])),
+    rain: yard((m) => void m.group.add(falling('rain', ...box).mesh, splashes(new V(0, 0, 0), 24, 13).mesh)),
+    steam: yard((m) => void m.group.add(steam(new V(-1.5, 0, -4), { high: 7, wide: 3 }).mesh)),
+    ripples: yard((m) => void m.group.add(ripples(new V(0, 0.02, 0), 12, 10).mesh, ripples(new V(0, 2.6, -6.47), 14, 5, { wall: 0 }).mesh)),
+    storm: yard((_m, _s, every) => every(storm({ every: [0.02, 0.03] }))),
+    kiln: yard((_m, _s, every) => every(() => heat(1))),
   },
 } satisfies Book;
