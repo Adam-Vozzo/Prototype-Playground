@@ -81,6 +81,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       layers.at(-1)?.el.setAttribute('inert', '');
       if (!layers.length) letMouseGo();
       layers.push(layer);
+      if (layer.pause) game.hitstop(0.05);
       back.push(document.activeElement);
       input.blocked = true;
       root.classList.add('is-busy');
@@ -298,7 +299,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   }
 
-  const ui: Ui = {
+  const ui: Ui & { map(): ReturnType<typeof map.state> } = {
     get busy() {
       return layers.length > 0 || fading > 0;
     },
@@ -436,6 +437,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     },
 
     draw: (renderer) => map.draw(renderer),
+    /** A map board has been read: its whole region, in outline, shown as it is copied down. */
+    board: (region: string) => map.show({ board: region }),
+    /** For tools/underloom/ui-check.mjs. */
+    map: () => map.state(),
 
     overlay(renderer) {
       const p = game.player,

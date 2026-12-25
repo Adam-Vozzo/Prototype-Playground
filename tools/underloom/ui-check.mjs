@@ -2,7 +2,7 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [menu|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|talk|lens|bench|hints|words|trips|pad|touch|sizes|all] [--shots dir]
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
  * Shares the browser queue with shot.mjs: at most three browsers at once.
@@ -84,10 +84,12 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
     const wrong = await page.evaluate(() => (window.__loom ? '' : document.querySelector('.host-status').textContent));
     if (!wrong) break;
     console.log(`     the page would not start: ${wrong.slice(0, 160)}`);
-    if (tries) throw new Error('gave up on the page');
-    await page.waitForTimeout(15000);
+    if (tries > 4) throw new Error('gave up on the page');
+    await page.waitForTimeout(8000);
     await page.reload();
   }
+  // somebody else's half-done file is not our business
+  await page.addStyleTag({ content: 'vite-error-overlay { display: none !important }' });
   await page.evaluate(() => window.__loom.run(0.2));
   // Two things to meet: somebody to talk to, and something to read.
   await page.evaluate(async () => {
@@ -132,6 +134,31 @@ const lines = () => [
   },
 ];
 
+/** Pretend somebody has walked `share` of the world outward from where a game begins: rooms, doors, things left, a pin, the way back. */
+const learnSome = (share) =>
+  `(async () => {
+    const g = window.__loom, { atlasOf, knownOf } = await import('/src/prototypes/underloom/ui/known.ts');
+    const a = atlasOf(g), m = knownOf(g), q = ['thrums.heap'], met = new Set(q), via = {};
+    for (let i = 0; q.length && i < a.rooms.size * ${share}; i++) {
+      const id = q.shift();
+      m.rooms[id] = 2;
+      for (const d of a.rooms.get(id).doors) {
+        const to = a.across(d, id), n = [...d.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1009, 7) % 6;
+        if (met.has(to)) continue;
+        if (!n) { m.doors[d.id] = d.kind === 'seal' ? 2 : 1; continue; }
+        met.add(to); via[to] = [d.id, id]; q.push(to);
+      }
+    }
+    for (const d of a.doors.values()) if (m.rooms[d.a] === 2 && m.rooms[d.b] === 2) m.doors[d.id] = 3; else if ((m.rooms[d.a] === 2 || m.rooms[d.b] === 2) && !m.doors[d.id]) m.doors[d.id] = 1;
+    for (const r of a.rooms.values()) if (!m.rooms[r.id] && r.region.id === 'thrums' && r.plan.role !== 'secret') m.rooms[r.id] = 1;
+    for (const r of a.rooms.values()) if (m.rooms[r.id] === 2) for (const i of (r.plan.items ?? []).slice(0, 1)) m.items[i.id] = r.plan.at ?? [0, 0, 0];
+    m.rooms['selvage.town'] = 2;
+    m.people.hob = { room: 'selvage.town', at: [4, -14, 0], name: 'Sexton Hob' };
+    window.K = { a, m };
+    g.run(1.8);
+    return Object.keys(m.rooms).length;
+  })()`;
+
 /* ---------- keyboard and mouse ---------- */
 function keys({ page, step, js }) {
   const key = async (k, n = 3) => {
@@ -142,6 +169,145 @@ function keys({ page, step, js }) {
   };
   const focus = () => js(() => document.activeElement?.textContent ?? '');
   return { key, focus };
+}
+async function map() {
+  const o = await open('1280x720'),
+    { page, step, see, js, shoot, ctx } = o,
+    { key } = keys(o);
+  await js(learnSome(0.45));
+  const title = () => js(() => document.querySelector('.ul-map-title').textContent),
+    name = () => js(() => document.querySelector('.ul-map-card:not([hidden]) .ul-map-name')?.textContent ?? ''),
+    lines = (sel) => js((q) => [...document.querySelectorAll(q)].map((e) => e.textContent), sel);
+  // The first look, timed without the game's own step: laying out, words and picture.
+  // The middle one of three, as other people's work on the same machine comes and goes.
+  const opens = [];
+  for (let i = 0; i < 3; i++) {
+    if (i) {
+      await key('KeyM');
+      await page.waitForTimeout(260);
+      await step(4);
+    }
+    opens.push(await js(first));
+  }
+  const ms = opens.sort((a, b) => a - b)[1];
+  function first() {
+    const g = window.__loom,
+      step = g.ui.update.bind(g.ui);
+    let t = 0;
+    g.ui.update = (...a) => {
+      const q = performance.now();
+      step(...a);
+      t += performance.now() - q;
+    };
+    g.input.press('map');
+    g.run(0.016);
+    g.input.press('map', false);
+    g.ui.update = step;
+    const q = performance.now();
+    g.ui.draw(g.renderer);
+    return Math.round(t + performance.now() - q);
+  }
+  ok('the map opens in under 100 ms, even with no graphics card', (await see('.ul-map.is-in')) && ms < 100, ms + ' ms');
+  ok('on the room you are in, which is chosen', (await title()) === 'Selvage' && (await name()) === 'Selvage', await name());
+  const t0 = await js(() => window.__loom.time);
+  await step(30);
+  const t1 = await js(() => window.__loom.time);
+  ok('time stops behind it', t1 - t0 < 0.01, [t0, t1]);
+  await shoot('map-place');
+  const seen = new Set([await name()]);
+  for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight']) {
+    await key(k, 12);
+    seen.add(await name());
+  }
+  ok('arrows go from room to room', seen.size >= 3, [...seen]);
+  const doors = await lines('.ul-map-door-to');
+  ok('a room lists the ways out you have seen, and only the names of rooms you know', doors.length > 0 && (await js(() => [...document.querySelectorAll('.ul-map-door.is-loose .ul-map-door-to, .ul-map-door.is-stopped .ul-map-door-to')].every((e) => /Not tried yet|It stopped you/.test(e.textContent)))), doors);
+  await key('KeyX');
+  ok('X sticks a pin in, with four shapes to choose from', (await js(() => window.K.m.pins.length)) === 1 && (await js(() => document.querySelectorAll('.ul-map-pin').length)) === 4);
+  await js(() => document.querySelectorAll('.ul-map-pin')[3].click());
+  ok('and it changes shape', (await js(() => window.K.m.pins[0].shape)) === 'cross');
+  await js(() => document.querySelector('.ul-map-surface').focus());
+  await key('KeyX');
+  ok('X again takes it out', (await js(() => window.K.m.pins.length)) === 0);
+  await js(() => (window.K.m.pins = Object.keys(window.K.m.rooms).filter((r) => r !== 'selvage.town').slice(0, 6).map((room) => ({ room, at: [0, 0, 0], shape: 'ball' }))));
+  await key('KeyC');
+  await key('KeyX');
+  ok('there are six pins and no more, and it says so', (await js(() => window.K.m.pins.length)) === 6 && /All 6 pins/.test(await js(() => document.querySelector('.ul-map-sub').textContent)));
+  await js(() => (window.K.m.pins = []));
+  await key('KeyV', 40);
+  await js(() => window.__loom.draw());
+  ok('V shows the whole loom, a name to every place you have been', (await title()) === 'The whole loom' && (await lines('.ul-map-region')).length >= 6, await lines('.ul-map-region'));
+  ok('no name sits on another', await js(() => {
+    const r = [...document.querySelectorAll('.ul-map-region')].map((e) => e.getBoundingClientRect());
+    return r.every((a, i) => r.slice(i + 1).every((b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top + 8 || b.bottom <= a.top + 8));
+  }));
+  await shoot('map-whole');
+  await js(() => [...document.querySelectorAll('.ul-map-region')].find((e) => /Thrums/.test(e.textContent)).click());
+  await step(40);
+  ok('a name takes you to its place', (await title()) === 'The Thrums', await title());
+  await key('KeyL', 40);
+  const ends = await lines('.ul-map-card .ul-map-door');
+  ok('L lists the loose ends', /Loose ends/.test(await name()), ends.length);
+  await shoot('map-ends');
+  await key('Escape');
+  await key('KeyK');
+  ok('K explains the marks', await see('.ul-map-key'));
+  await key('Escape');
+  ok('Esc puts the marks away first', !(await see('.ul-map-key')) && (await see('.ul-map.is-in')));
+  // turning, by hand and by key
+  const yaw = () => js(() => window.__loom.ui.map().yaw);
+  const y0 = await yaw();
+  await page.mouse.move(500, 400);
+  await page.mouse.down();
+  await page.mouse.move(620, 410, { steps: 4 });
+  await page.mouse.up();
+  ok('dragging turns it, and is not a click', Math.abs((await yaw()) - y0) > 0.3, (await yaw()) - y0);
+  await page.keyboard.down('KeyQ');
+  await step(20);
+  await page.keyboard.up('KeyQ');
+  const y1 = await yaw();
+  await step(10);
+  ok('Q turns it for as long as it is held', y1 !== y0 && (await yaw()) === y1);
+  const d0 = await js(() => window.__loom.ui.map().dist);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(80);
+  ok('the wheel brings it closer', (await js(() => window.__loom.ui.map().dist)) < d0);
+  await key('KeyM');
+  await page.waitForTimeout(260);
+  await step(4);
+  ok('M closes it, and the game hears keys again', !(await see('.ul-map')) && !(await js(() => window.__loom.input.blocked)));
+  // the board
+  const told = await js(() => {
+    const g = window.__loom,
+      n = Object.keys(window.K.m.rooms).length;
+    g.ui.board('crown');
+    g.run(0.05);
+    return [n, Object.keys(window.K.m.rooms).length, Object.values(window.K.m.rooms).filter((v) => v === 1).length];
+  });
+  ok('reading a board adds its rooms in outline', told[1] > told[0] && (await title()) === 'The Crown', told);
+  await step(100);
+  await shoot('map-board');
+  await key('KeyM');
+  await ctx.close();
+
+  // fingers
+  const t = await open('390x844', { touch: true, dpr: 2 });
+  await t.js(learnSome(0.45));
+  await t.js(() => (window.__loom.input.device = 'touch'));
+  await t.step(3);
+  await t.page.tap('.ul-thumb-map');
+  await t.step(20);
+  ok('touch: the Map button opens it', await t.see('.ul-map.is-in'));
+  const cdp = await t.ctx.newCDPSession(t.page);
+  const touches = async (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  const far = await t.js(() => window.__loom.ui.map().dist);
+  await touches('touchStart', [150, 250], [240, 250]);
+  for (let i = 1; i <= 5; i++) await touches('touchMove', [150 - i * 12, 250], [240 + i * 12, 250]);
+  await touches('touchEnd');
+  ok('touch: two fingers bring it closer', (await t.js(() => window.__loom.ui.map().dist)) < far * 0.8);
+  await t.step(20);
+  await t.shoot('map-phone');
+  await t.ctx.close();
 }
 async function menu() {
   const o = await open('1280x720'),
@@ -1127,7 +1293,7 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ menu, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
+  for (const [name, run] of Object.entries({ map, menu, talk, lens, bench, hints, words, trips, pad, touch, sizes })) if (part === 'all' || part === name) await run();
 } finally {
   await browser.close();
   drop();

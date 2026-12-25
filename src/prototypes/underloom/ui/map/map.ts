@@ -100,7 +100,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   const atlas = () => atlasOf(game);
   const nameOf = (id: string) => atlas().rooms.get(id)!.plan.name;
   const regionOf = (id: string) => atlas().rooms.get(id)!.region;
-  const shown = (id: string) => !!knownOf(game).rooms[id];
+  const shown = (id: string) => !!knownOf(game).rooms[id] && laid.spots.has(id);
   const here = () => hereOf(game);
   /** Your own ground, or the middle of the room you're in. */
   function me(): P3 | null {
@@ -108,25 +108,20 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
       s = id && laid.spots.get(id);
     if (!s) return null;
     const p = standing(game);
-    return p && !s.guess ? p : [s.at[0], s.at[1], s.at[2]];
+    return p ?? [s.at[0], s.at[1], s.at[2]];
   }
   const sill = (d: DoorPlan, room: string): P3 => laid.ends.get(d.id)![room === d.a ? 0 : 1];
   /** Which way out of a room a door is. */
   function side(d: DoorPlan, room: string) {
     const s = atlas().sill(d, room);
-    if (s) return sides[s.face];
-    const r = laid.spots.get(room)!,
-      p = sill(d, room);
-    const dx = (p[0] - r.at[0]) / r.size[0],
-      dz = (p[2] - r.at[2]) / r.size[2];
-    return d.kind === 'drop' ? (p[1] > r.at[1] ? 'Up' : 'Down') : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'East' : 'West') : dz > 0 ? 'South' : 'North';
+    return s ? sides[s.face] : 'Somewhere';
   }
   /** Doors nobody has been through, from the side they were seen. */
   function openEnds(only?: string) {
     const m = knownOf(game),
       out: { d: DoorPlan; room: string; how: DoorStand }[] = [];
     for (const d of atlas().doors.values()) {
-      const how = stand(m, d);
+      const how = laid.ends.has(d.id) ? stand(m, d) : null;
       if (!how || how === 'been') continue;
       const room = been(m, d.a) ? d.a : d.b;
       if (only && regionOf(room).id !== only) continue;
@@ -199,7 +194,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     /* marks */
     marks = [];
     for (const d of a.doors.values()) {
-      const how = stand(m, d);
+      const how = laid.ends.has(d.id) ? stand(m, d) : null;
       if (!how) continue;
       const seen = [d.a, d.b].filter((r) => been(m, r));
       for (const room of seen.slice(0, 1)) {
@@ -210,11 +205,11 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     }
     for (const r of a.rooms.values()) {
       if (m.rooms[r.id] !== 2) continue;
-      const seenAt = (id: string) => (laid.spots.get(r.id)!.guess ? spread(r.id, id) : (m.items[id] ?? spread(r.id, id)));
+      const seenAt = (id: string) => m.items[id] ?? spread(r.id, id);
       if (r.plan.bed) marks.push({ at: seenAt(r.plan.bed), art: 'bed', color: '#a9c98f', room: r.id });
       for (const i of r.plan.items ?? []) if (m.items[i.id] && !game.save.taken?.[i.id]) marks.push({ at: seenAt(i.id), art: 'item', color: '#ddb060', room: r.id });
     }
-    for (const p of Object.values(m.people)) if (laid.spots.has(p.room)) marks.push({ at: laid.spots.get(p.room)!.guess ? spread(p.room, p.name) : p.at, art: 'person', color: BONE, room: p.room, foot: true });
+    for (const p of Object.values(m.people)) if (laid.spots.has(p.room)) marks.push({ at: p.at, art: 'person', color: BONE, room: p.room, foot: true });
     for (const p of m.pins) marks.push({ at: p.at, art: pinArt[p.shape], color: pinHue[p.shape], room: p.room, shaft: true, foot: true });
     dirty = true;
 
@@ -608,7 +603,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
     mid.addScaledVector(right, (x0 + x1) / 2 - mid.dot(right)).addScaledVector(upw, (y0 + y1) / 2 - mid.dot(upw));
     goal.target.copy(mid);
     const t = 2 * Math.tan((FOV * Math.PI) / 360);
-    goal.dist = T.MathUtils.clamp(Math.max(((y1 - y0) * 1.12 * chart!.h) / free.h, ((x1 - x0) * 1.12 * chart!.h) / free.w) / t + 24, 120, 2300);
+    goal.dist = T.MathUtils.clamp(Math.max(((y1 - y0) * 1.12 * chart!.h) / free.h, ((x1 - x0) * (world ? 1.22 : 1.12) * chart!.h) / free.w) / t + 24, 120, 2300);
   }
 
   /** The next room in a direction, as it looks from here; one you can walk straight into comes first. */
@@ -1106,7 +1101,7 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
 
   /** A dressmaker's tape down the left edge: how high each thing is, in metres from the floor of Selvage. */
   function tape(p: Pen, mpt: number) {
-    const slim = narrow,
+    const slim = narrow || p.h < 250,
       W = slim ? 5 : 9,
       top = 0,
       bottom = p.h;
@@ -1141,8 +1136,9 @@ export function makeMap(root: HTMLElement, game: Game, desk: Desk, known: Known,
   /** A needle on a thread that keeps pointing north. */
   function needle(p: Pen) {
     // bottom left, or under Close where the tools take the whole foot of the screen
-    const x = narrow ? p.w - 18 : 58,
-      y = narrow ? Math.round((head.offsetTop + head.offsetHeight) / texel()) + 20 : p.h - 22,
+    const px = texel(),
+      x = narrow ? p.w - 18 : p.h < 250 ? 24 : 58,
+      y = narrow ? (world ? Math.round((bar.offsetTop - Math.ceil(tagged.length / 4) * ROW) / px) - 18 : Math.round((head.offsetTop + head.offsetHeight) / px) + 20) : p.h - 22,
       sx = -Math.sin(view.yaw),
       sy = -Math.cos(view.yaw) * Math.max(0.3, Math.sin(view.pitch));
     p.disc(x, y, 12, 'rgba(15,12,9,.55)');
