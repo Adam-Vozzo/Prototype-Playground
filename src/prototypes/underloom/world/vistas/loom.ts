@@ -1,0 +1,204 @@
+/** The far loom: Posts, beams and joists at their true places, the threads, the reed on its arms, the Roll and the cloth on its way to it. */
+import { arms, cloth, comb, members, numeral, warp, type Member } from '../frame';
+import { lerp, type Brush, type Mat, type P3 } from './brush';
+
+export const oak: Mat = { tex: 'blackoak', tint: 0x8a7b6c },
+  edge: Mat = { tex: 'blackoak', tint: 0xa8957f },
+  strap: Mat = { tex: 'girder', tint: 0x77726c },
+  white: Mat = { tex: 'numeral', tint: 0xf2eddf };
+/** Far members are this much thinner than the real pieces in rooms, so that those always cover them. */
+const SLIM = 0.18;
+const AX = { x: 0, y: 1, z: 2 } as const;
+type Q = [number, number];
+
+function member(b: Brush, m: Member) {
+  const a = AX[m.along],
+    [u, v] = [0, 1, 2].filter((i) => i !== a),
+    flip = (u + 1) % 3 !== v,
+    lo = m.min,
+    hi = m.max;
+  const at = (q: Q, k: number): P3 => {
+    const p: P3 = [0, 0, 0];
+    p[u] = q[0];
+    p[v] = q[1];
+    p[a] = k;
+    return p;
+  };
+  const outline = (out: number): Q[] => {
+    if (m.round) {
+      const R = (hi[u] - lo[u]) / 2 + out,
+        n = 12;
+      return Array.from({ length: n }, (_, i): Q => [(lo[u] + hi[u]) / 2 + R * Math.cos((i / n) * Math.PI * 2), (lo[v] + hi[v]) / 2 + R * Math.sin((i / n) * Math.PI * 2)]);
+    }
+    const c = m.sort === 'joist' ? 0 : Math.min(0.9, (hi[u] - lo[u]) * 0.14, (hi[v] - lo[v]) * 0.14),
+      [x0, x1, y0, y1] = [lo[u] - out, hi[u] + out, lo[v] - out, hi[v] + out];
+    if (!c) return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    return [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]];
+  };
+  const skin = (ring: Q[], k0: number, k1: number, mat: (i: number) => Mat, size: number) => {
+    let s = 0;
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length],
+        l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+        c = [at(p, k0), at(q, k0), at(q, k1), at(p, k1)],
+        t: Q[] = [[s / size, k0 / size], [(s + l) / size, k0 / size], [(s + l) / size, k1 / size], [s / size, k1 / size]];
+      if (flip) b.quad(c[1], c[0], c[3], c[2], mat(i), [t[1], t[0], t[3], t[2]]);
+      else b.quad(c[0], c[1], c[2], c[3], mat(i), t as [Q, Q, Q, Q]);
+      s += l;
+    });
+  };
+  const cap = (ring: Q[], k: number, top: boolean, mat: Mat) => {
+    const c = ring.map((q) => at(q, k));
+    if (top === flip) c.reverse();
+    for (let i = 1; i < c.length - 1; i++) b.tri(c[0], c[i], c[i + 1], mat);
+  };
+  const ring = outline(-SLIM);
+  // A long one in lengths, so that the light can change along it.
+  const n = Math.max(1, Math.round((hi[a] - lo[a]) / 60));
+  for (let i = 0; i < n; i++) skin(ring, lo[a] + ((hi[a] - lo[a]) * i) / n, lo[a] + ((hi[a] - lo[a]) * (i + 1)) / n, (j) => (!m.round && ring.length > 4 && j % 2 ? edge : oak), 4);
+  cap(ring, lo[a], false, edge);
+  cap(ring, hi[a], true, edge);
+  if (m.sort === 'joist') return;
+  const tall = m.sort === 'post' ? 1.6 : 1.2,
+    fat = outline(0.1);
+  for (let k = Math.ceil((lo[a] - 5) / 10) * 10 + 5; k < hi[a] - 0.5; k += 10) {
+    skin(fat, k - tall / 2, k + tall / 2, () => strap, 2);
+    if (m.sort === 'post') {
+      cap(fat, k - tall / 2, false, strap);
+      cap(fat, k + tall / 2, true, strap);
+    }
+  }
+  if (m.sort !== 'post') return;
+  const wide = 1.9,
+    high = 3.2;
+  for (let y = Math.ceil((lo[1] + 2) / 10) * 10; y < hi[1] - 2; y += 10) {
+    const digits = String(numeral(y));
+    for (const [x, z, yaw] of [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]])
+      for (let i = 0; i < digits.length; i++) {
+        const c = (i - (digits.length - 1) / 2) * wide,
+          d = +digits[i] / 10,
+          mx = (lo[0] + hi[0]) / 2,
+          mz = (lo[2] + hi[2]) / 2,
+          half = (hi[0] - lo[0]) / 2 - SLIM;
+        b.pane(mx + x * half + Math.cos(yaw) * c, y - high / 2, mz + z * half - Math.sin(yaw) * c, yaw, wide * 0.92, high, white, [[d, 0], [d + 0.1, 0], [d + 0.1, 1], [d, 1]], 0.05);
+      }
+  }
+}
+
+export function* loom(b: Brush): Generator<void> {
+  for (const m of members) {
+    if (m.id === 'roll') continue;
+    member(b, m);
+    yield;
+  }
+  yield* threads(b);
+  yield* reed(b);
+  yield* roll(b);
+}
+
+/** The Warp, and the heddles that split it: nothing but threads, so they are drawn as threads. */
+function* threads(b: Brush) {
+  const [x0, x1] = warp.x,
+    pale = 0xe6dcc0;
+  // In a few widths, for the darker bands a warp has where the yarn changed.
+  const bands: [number, number][] = [[x0, 0xd8cdb0], [-60, pale], [-34, 0xcfc09a], [-28, pale], [8, 0xddd0ae], [30, 0xc9a98a], [34, pale], [x1, pale]];
+  for (const line of [warp.sheet, warp.upper, warp.lower])
+    for (let i = 1; i < line.length; i++)
+      for (let j = 1; j < bands.length; j++) {
+        const [z0, y0] = line[i - 1],
+          [z1, y1] = line[i],
+          [a, tone] = bands[j - 1],
+          c = bands[j][0];
+        b.threads([a, y0, z0], [c, y0, z0], [c, y1, z1], [a, y1, z1], 1, 0.16, tone, 0.9);
+      }
+  // Four rows of heddles, wires with an eye, from the frames down to the threads they lift.
+  for (const [z, top, low] of [[48, 128, 58], [57, 130, 40], [66, 126, 30], [76, 130, 30]]) {
+    b.threads([x0, low, z], [x1, low, z], [x1, top, z], [x0, top, z], 2, 0.13, 0xb9b3a4, 0.8);
+    for (const h of [low, top]) b.box(x0, h - 0.7, z - 0.5, x1, h + 0.7, z + 0.5, { tex: 'iron', tint: 0x8a8478 });
+    for (const x of [x0 + 8, -30, 14, x1 - 8]) b.tube([x, top, z], [x, 138.4, z], 0.22, 0.22, 4, strap);
+  }
+  yield;
+}
+
+/** The comb on its two arms. */
+function* reed(b: Brush) {
+  const [x0, x1] = comb.x,
+    z = comb.z,
+    iron: Mat = { tex: 'girder', tint: 0xb9bbb8, uv: 4 },
+    wood: Mat = { tex: 'limewood', tint: 0xb09a78 };
+  // The batten under it and the cap over it, with the dents between.
+  b.box(x0, comb.y[0], z - 5, x1, comb.teeth[0], z + 5, wood);
+  b.box(x0 - 1, comb.y[0] - 0.4, z - 5.6, x1 + 1, comb.y[0] + 3, z + 5.6, iron);
+  b.box(x0 - 1, comb.teeth[0] - 3, z - 5.6, x1 + 1, comb.teeth[0], z + 5.6, iron);
+  b.box(x0, comb.teeth[1], z - 4, x1, comb.y[1] + 4, z + 4, wood);
+  b.box(x0 - 1, comb.teeth[1], z - 4.5, x1 + 1, comb.teeth[1] + 1.6, z + 4.5, iron);
+  b.threads([x0, comb.teeth[0], z - 1], [x1, comb.teeth[0], z - 1], [x1, comb.teeth[1], z - 1], [x0, comb.teeth[1], z - 1], 2, 0.62, 0xc4c8c6, 1);
+  b.threads([x0, comb.teeth[0], z + 1.5], [x1, comb.teeth[0], z + 1.5], [x1, comb.teeth[1], z + 1.5], [x0, comb.teeth[1], z + 1.5], 2, 0.62, 0x9ea3a2, 1);
+  for (let x = x0; x <= x1; x += 24) b.box(x - 1.6, comb.y[0], z - 4.6, x + 1.6, comb.y[1] + 4, z + 4.6, iron, 'nsew');
+  yield;
+  for (const arm of arms)
+    for (let i = 1; i < arm.length; i++) {
+      b.beam(arm[i - 1], arm[i], 5.6, 2.8, { ...oak, tint: 0x9a8a76 }, true, [0, 0.2, 1]);
+      b.beam(lerp(arm[i - 1], arm[i], 0.5), lerp(arm[i - 1], arm[i], 0.54), 6.2, 3.4, strap, true, [0, 0.2, 1]);
+    }
+  yield;
+}
+
+/** The finished cloth: down from the breast beam, and round and round. */
+function* roll(b: Brush) {
+  const [x0, x1] = cloth.x,
+    red: Mat = { tex: 'weave', tint: 0xb06a52, uv: 6 },
+    gold: Mat = { tex: 'weave', tint: 0xc9a35e, uv: 6 },
+    blue: Mat = { tex: 'weave', tint: 0x55708a, uv: 6 };
+  const strips: [number, number, Mat][] = [[x0, -78, gold], [-78, -46, red], [-46, -40, gold], [-40, 10, red], [10, 16, gold], [16, 48, red], [48, x1, gold]];
+  const f = cloth.fall;
+  for (let i = 1; i < f.length; i++)
+    for (const [a, c, m] of strips) {
+      const [z0, y0] = f[i - 1],
+        [z1, y1] = f[i];
+      // Both its sides.
+      b.quad([a, y1, z1], [c, y1, z1], [c, y0, z0], [a, y0, z0], m);
+      b.quad([a, y0, z0], [c, y0, z0], [c, y1, z1], [a, y1, z1], { ...m, tint: 0x8d6f60, ao: 0.8 });
+    }
+  yield;
+  // The Roll. The outer turns are only wound over its western half; the rest is lower by twenty metres.
+  const cy = -102,
+    cz = 116,
+    drum = (a: number, c: number, r: number, n: number, m: (i: number) => Mat) => {
+      for (let i = 0; i < n; i++) {
+        const g0 = (i / n) * Math.PI * 2,
+          g1 = ((i + 1) / n) * Math.PI * 2,
+          p = (x: number, g: number): P3 => [x, cy + Math.sin(g) * r, cz + Math.cos(g) * r];
+        b.quad(p(a, g0), p(c, g0), p(c, g1), p(a, g1), m(i));
+      }
+    };
+  const R = 50.6,
+    parts: [number, number, Mat][] = [[-86, -78, gold], [-78, -46, red], [-46, -40, gold], [-40, -8, red], [-8, -2, gold]];
+  for (const [a, c, m] of parts) drum(a, c, R, 28, (i) => (i % 7 === 3 ? blue : m));
+  yield;
+  drum(-2, 56, 28, 18, (i) => (i % 6 ? red : blue));
+  // The ends: turn upon turn, seen edge on.
+  for (const [x, side, r1] of [[-86, -1, R], [-2, 1, R], [56, 1, 28]] as const) {
+    const n = 28;
+    for (let k = 0; k < 8; k++) {
+      const a = 6 + ((r1 - 6) * k) / 8,
+        c = 6 + ((r1 - 6) * (k + 1)) / 8,
+        m: Mat = { tex: 'weave', tint: [0xb87a5c, 0xd0ab6a, 0x9c5a48, 0xbfa07c][k % 4], uv: 3, ao: 0.95 };
+      for (let i = 0; i < n; i++) {
+        const p = (r: number, g: number): P3 => [x, cy + Math.sin((g / n) * Math.PI * 2) * r, cz + Math.cos((g / n) * Math.PI * 2) * r],
+          t: Q[] = [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]];
+        if (side > 0) b.quad(p(a, i + 1), p(a, i), p(c, i), p(c, i + 1), m, [t[3], t[0], t[1], t[2]]);
+        else b.quad(p(a, i), p(a, i + 1), p(c, i + 1), p(c, i), m, [t[0], t[3], t[2], t[1]]);
+      }
+    }
+    // The beam it is wound on.
+    b.tube([x, cy, cz], [x + side * 6, cy, cz], 5.4, 5.4, 10, oak);
+  }
+  yield;
+  // Cheeks from the south Posts to the beam's ends.
+  for (const [x, s] of [[-92, 1], [62, -1]]) {
+    b.beam([x + s * 5, -96, 92], [x + s * 5, cy, cz + 8], 3, 12, strap, true);
+    b.beam([x + s * 5, -140, 92], [x + s * 5, cy - 4, cz + 4], 2.4, 5, strap, true);
+  }
+  yield;
+}

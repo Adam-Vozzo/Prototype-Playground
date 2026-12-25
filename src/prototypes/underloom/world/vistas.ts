@@ -1,9 +1,58 @@
-/** The outside of the whole world, at its true place. Built between frames once the first room stands. */
-import { Group } from 'three';
-import type { Game } from '../game/types';
+/**
+ * The outside of the whole world, at its true place: the loom, the town on its shuttle, and every region's rooms from without. Built between frames once the
+ * first room stands, drawn in three calls, shown to rooms that can see out. docs/underloom/anatomy.md says what is where; look/sky.ts draws the hall round it.
+ */
+import type { Game, Palette } from '../game/types';
 import type { Atlas } from './atlas';
 import type { Outside } from './types';
+import { Brush } from './vistas/brush';
+import { loom } from './vistas/loom';
+import { inks, meshes, roomList, sheetsOf } from './vistas/paint';
+import { regions } from './vistas/regions';
+import { town } from './vistas/town';
 
-export function* makeOutside(_game: Game, _atlas: Atlas): Generator<void, Outside> {
-  return { group: new Group(), real() {}, dispose() {} };
+/** Every triangle of it, in Node or here. */
+export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
+  const brush = new Brush(),
+    ids = new Map([...atlas.rooms.keys()].map((id, i) => [id, i + 1])),
+    of = (id: string) => ids.get(id) ?? 0;
+  yield* loom(brush);
+  yield* town(brush, of);
+  yield* regions(brush, atlas, of);
+  return { brush, ids };
+}
+
+export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): Generator<void, Outside> {
+  const { brush, ids } = yield* sketch(atlas),
+    map = yield* sheetsOf(),
+    list = roomList(),
+    ink = inks(map, list);
+  yield;
+  const { group, parts } = meshes(brush, ink),
+    seen = list.image.data as Uint8Array;
+  return {
+    group,
+    real(rooms, here) {
+      seen.fill(0);
+      for (const id of rooms) {
+        const n = ids.get(id),
+          room = atlas.rooms.get(id);
+        // Others that are closed keep their outside on: one looks at it, or through its door.
+        if (n && (id === here || room?.plan.open)) seen[n] = 255;
+      }
+      list.needsUpdate = true;
+    },
+    update(_dt, _camera, mood: Palette) {
+      const { uSun, uAmbient, uGround } = ink.uniforms;
+      uSun.value.setHex(mood.sun).multiplyScalar(mood.sunPower);
+      uAmbient.value.setHex(mood.ambient);
+      uGround.value.setHex(mood.ground);
+    },
+    dispose() {
+      for (const g of parts) g.dispose();
+      map.dispose();
+      list.dispose();
+      for (const m of [ink.solid, ink.halo, ink.veil]) m.dispose();
+    },
+  };
 }
