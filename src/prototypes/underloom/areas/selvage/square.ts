@@ -159,7 +159,7 @@ function stoveHouse(k: Kit) {
       k.m.box(-2.4, 0, 0.4, 1.7, 1, 0.6, { tex: 'plank', tint: 0x6e5a44, solid: 'wood', uv: 1.2, cell: 9 }, 'b');
     });
     for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam(
-      [(a * w) / 2, 0, (b * d) / 2], [(a * w) / 2, h, (b * d) / 2], 0.34, 0.34, oak
+      [(a * w) / 2, 0, (b * d) / 2], [(a * w) / 2, h - 0.04, (b * d) / 2], 0.34, 0.34, oak
     );
     m.at(
       0, h, 0, 0,
@@ -215,7 +215,7 @@ function stoveHouse(k: Kit) {
     const arc: P[] = [[0, 1.7, 1.1], [0, 2.9, 0.95], [0, 3.35, 0], [0, 2.9, -0.95], [0, 1.7, -1.1]];
     for (let i = 1; i < arc.length; i++) m.bar(arc[i - 1], arc[i], 0.09, { ...c, tint: 0x55776a, solid: false, cell: 9 }, 5);
     m.hold([0, 3.3, -0.4], [0, 3.3, 0.4], 'rail');
-    m.box(0, -0.6, 0, 2, 0.7, 2, { tex: 'stone', tint: 0x9a7058, uv: 1.3, foot: 0.4 }, 'b');
+    m.box(0, -0.6, 0, 2, 0.74, 2, { tex: 'stone', tint: 0x9a7058, uv: 1.3, foot: 0.4 }, 'b');
   });
 }
 /** Frame: the stove-house's own, front at +z. Oakum sits at the back, middle. */

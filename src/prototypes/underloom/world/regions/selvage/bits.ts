@@ -17,7 +17,7 @@ export function portal(m: Mason, q: Doorway, coat: Coat, o: { side?: number; ove
   m.at(...q.at, yaws[q.face], () => {
     for (const s of [-1, 1]) m.box(s * (q.wide / 2 + side / 2), 0, -0.3, side, q.high + over, 0.6, coat, 'b');
     m.box(0, q.high, -0.3, q.wide, over, 0.6, coat, 'ew');
-    m.box(0, -0.2, -0.33, q.wide, 0.214, 0.66, { ...(o.sill ?? timber), tint: shade((o.sill ?? timber).tint!, 1.5) }, 'b');
+    m.box(0, -0.2, -0.33, q.wide, 0.226, 0.66, { ...(o.sill ?? timber), tint: shade((o.sill ?? timber).tint!, 1.5) }, 'bnsew');
   });
 }
 /** An open wooden stair, seen from below as well: its foot at (x,y,z), going up along -z of the frame. */
@@ -25,7 +25,7 @@ export function steps(m: Mason, x: number, y: number, z: number, yaw: number, w:
   const n = Math.max(1, Math.round(rise / 0.36)),
     c = o.coat ?? boards;
   m.at(x, y, z, yaw, () => {
-    for (let i = 0; i < n; i++) m.box(0, ((i + 1) * rise) / n - 0.1, (-(i + 0.5) * run) / n, w, 0.1, run / n + 0.12, { ...c, tint: shade(c.tint!, i % 3 ? 1 : 0.9), cell: 9 });
+    for (let i = 0; i < n; i++) m.box(0, ((i + 1) * rise) / n - 0.115, (-(i + 0.5) * run) / n, w, 0.1, run / n + 0.12, { ...c, tint: shade(c.tint!, i % 3 ? 1 : 0.9), cell: 9 });
     for (const [s, k] of [[-1, 'w'], [1, 'e']] as const) {
       const X = (s * (w + 0.1)) / 2;
       beam(m, [X, -0.05, 0], [X, rise - 0.15, -run], 0.12, 0.36, { ...timber, solid: false });

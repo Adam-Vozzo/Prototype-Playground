@@ -44,7 +44,7 @@ function terrace(k: Kit) {
   const face = (x: number, z: number, yaw: number, w: number, dress: () => void) =>
     m.at(x, 0, z, yaw, () => {
       m.quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, TOP, 0], [-w / 2, TOP, 0], rubble);
-      m.box(0, TOP - 0.28, 0.06, w, 0.3, 0.3, { tex: 'slab', tint: tint.pale, cell: 2.4 }, 'nb');
+      m.box(0, TOP - 0.28 + k.across() * 0.012, 0.06 + k.across() * 0.01, w + 0.06, 0.29, 0.3, { tex: 'slab', tint: tint.pale, cell: 2.4 }, 'nb');
       dress();
     });
   face(-9, -2.2, Math.PI / 2, 8.4, () => {});
@@ -53,7 +53,7 @@ function terrace(k: Kit) {
     // The alley behind the pipes. There is a door painted here, with a painted key.
     for (const x of [-3.4, -2.9, 3.9]) k.pipe(x, 4.7, 0.16, x === 3.9);
     m.bar([-4.6, 3.3, 0.2], [4.8, 3.1, 0.2], 0.1, { tex: 'iron', tint: 0xa8623e, solid: false }, 6);
-    k.panel(0.6, 0, 1.25, 2.3, 'doorround', 0.015, { tex: 'iron', tint: 0xc8b898 });
+    k.panel(0.6, 0, 1.25, 2.3, 'doorround', 0.015, { tint: 0xc8b898 });
     k.drip([-4.8, 4.7, 0.23], [3, 4.7, 0.23], 1.6);
     k.wallLamp(2.2, 2.6, { radius: 6.5, power: 0.85 });
     k.tufts([-4.8, 0, 0.12], [4.8, 0, 0.12], 7, 0.5);
@@ -255,17 +255,17 @@ function tower(k: Kit) {
         k.beam([-w / 2, h - 0.1, 0.06], [w / 2, h - 0.1, 0.06], 0.2, 0.2, trim, 'tb');
         if (i !== balcony && i !== lens) k.beam([-w / 2, 4.6, 0.04], [w / 2, 4.6, 0.04], 0.2, 0.16, trim, 'tb');
         if (i === door) {
-          for (const s of [-1, 1]) k.beam([s * 0.9, 0, 0.06], [s * 0.9, 2.7, 0.06], 0.2, 0.24, trim, 'tb');
+          for (const s of [-1, 1]) k.beam([s * 0.915, 0, 0.06], [s * 0.915, 2.7, 0.06], 0.2, 0.25, trim, 'tb');
           k.beam([-1.15, 2.76, 0.07], [1.15, 2.76, 0.07], 0.24, 0.26, trim);
           k.fascia(0, 3.1, 'lenses', 2.3);
-          m.box(0, 0, 0.4, 2, 0.14, 0.8, { tex: 'slab', tint: tint.pale, cell: 2 }, 'b');
+          m.box(0, 0, 0.42, 2, 0.15, 0.8, { tex: 'slab', tint: tint.pale, cell: 2 }, 'b');
           k.wallLamp(-1.25, 2.4, { radius: 7.5, power: 1.05, out: 0.5 });
           k.panel(1.25, 1.1, 0.42, 0.55, 'paper', 0.03);
           k.banner(0, 9.3, 'eye', 1.5, 4.2, 0.4);
         } else if (i !== balcony && i !== lens) {
           k.panel(ox, oy, ow, oh, i % 2 ? 'home' : 'lit', -0.12, { double: true, glow: 0.85, solid: 'glass' });
-          m.box(ox, oy - 0.12, 0.1, ow + 0.3, 0.12, 0.26, trim, 'nb');
-          k.beam([ox - ow / 2 - 0.1, oy + oh + 0.06, 0.05], [ox + ow / 2 + 0.1, oy + oh + 0.06, 0.05], 0.14, 0.14, trim);
+          m.box(ox, oy - 0.135, 0.1, ow + 0.3, 0.12, 0.26, trim, 'nb');
+          k.beam([ox - ow / 2 - 0.1, oy + oh + 0.075, 0.05], [ox + ow / 2 + 0.1, oy + oh + 0.075, 0.05], 0.14, 0.14, trim);
           k.halo(ox, oy + 0.6, -0.08, 0xffa24e, 2.6, 0.32);
         }
         if (i === 7) k.drip([-1.4, 9.7, 0.14], [1, 9.7, 0.14], 2.2);
@@ -317,7 +317,7 @@ function furnish(k: Kit, r: number) {
   for (let i = 0; i < N; i++) {
     const a0 = -22 - 7.9 * i,
       a1 = a0 - 7.9,
-      y = 0.05 + rise * (i + 1);
+      y = 0.038 + rise * (i + 1);
     m.prism([at(R + 0.2, a1), at(R + 0.2, a0), at(2.4, a0), at(2.4, a1)], y - 0.16, y, step);
     const [px, pz] = at(2.45, a0 - 3.9),
       [qx, qz] = at(2.45, a0 - 11.8);

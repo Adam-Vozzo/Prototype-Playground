@@ -50,7 +50,7 @@ export const undercroft: Shape = (m, r) => {
   steps(m, -20.6, 14, 18, 0, 2.4, 8, 11);
   joistFloor(m, -18.8, 14, 19.4, 9, 2.8, { top: boards });
   steps(m, -3.2, 6, 19.4, Math.PI / 2, 2.4, 8, 11);
-  joistFloor(m, -1.2, 6, 17.5, 4, 6.6, { top: boards });
+  joistFloor(m, -1.12, 5.95, 17.5, 4, 6.6, { top: boards });
   railing(m, [[0.7, 6, 14.4], [0.7, 6, 20.6]], { style: 'wood', tint: 0x8a7458 });
   steps(m, -11.4, 0, 15.4, -Math.PI / 2, 2.4, 6, 8.3);
   for (const x of [-22.4, -15]) hanger(m, [x, 16.2, 20.95], [x, 13.7, 20.4]);
@@ -70,7 +70,7 @@ export const undercroft: Shape = (m, r) => {
   portal(m, d['tr-climb'], iron, { side: 0.8, over: 0.6 });
 
   // Across: one good bridge, slack in the middle, and one that has gone for the middle.
-  const slack = sag([-6.1, 0.05, -1], [7.1, 0.05, -1], 0.55, 11);
+  const slack = sag([-6.1, 0.05, -1], [7.1, 0.05, -1], 0.38, 11);
   for (let i = 1; i < slack.length; i++) {
     const [a, b] = [slack[i - 1], slack[i]];
     beam(m, [a[0] + 0.04, a[1] - 0.05, a[2]], [b[0] - 0.04, b[1] - 0.05, b[2]], 2.2, 0.1, { ...boards, tint: i % 3 ? boards.tint : 0x8e7a5e, cell: 9 });
@@ -90,17 +90,16 @@ export const undercroft: Shape = (m, r) => {
   lashing(m, [14, 8, -13], 9.4, 0.5, [0, 0, 1], { turns: 3 });
   for (const s of [-1, 1]) m.box(-22.9, 20.2, -8.8 + s * 1.7, 1, 2.4, 0.5, iron);
   tube(m, sag([-23.4, 26.4, 17], [9, 21, 21], 2.2, 14), 1.5, hawser, { n: 10 });
-  lashing(m, [14, 21, 24], 12.6, 0.7, [0, 1, 0], { turns: 3 });
   tube(m, sag([-23.4, 25.8, -19.6], [9.6, 9.5, -21.6], 1.6, 14), 0.9, hawser, { n: 9 });
   lashing(m, [14, 8, -21.6], 9.2, 0.4, [0, 0, 1], { turns: 3 });
-  joistFloor(m, -16.8, 22, -7.1, 2.2, 2.2, { top: boards, lip: false });
+  joistFloor(m, -16.8, 21.98, -7.2, 2.2, 1.96, { top: boards, lip: false });
   // What catches people. It has a good record.
   net(m, 5, 4.6, -13, 8.6, 9, { sag: 0.9, to: [[10, 9, -17], [10, 9, -9], [-6.4, 10, -9], [-6.4, 10, -17]] });
 
   // What the neighbours have left here: Wray's lint, dried footprints, bobbins, a lamp of the treaders'.
   strands(m, [23.3, 3.6, 1.2], [23.3, 3.6, -3.2], 2.6, { tex: 'cloth', tint: 0xe8e0cc, sway: true });
   clutter(m, 21.4, 0, 3.6, 0.3, ['sack', 'sack', 'basket'], {});
-  clutter(m, -8.4, 0, 21.6, 2.8, ['reel', 'reel', 'crate'], {});
+  clutter(m, -8.4, 0, 21.6, 2.8, ['basket', 'sack', 'jar'], {});
   clutter(m, -20, 0, 3.4, 1.4, ['crate', 'bucket', 'jar'], {});
   washing(m, [-14.2, 25, 7], [-22.8, 25.6, 13.4], [0xd8caa8, 0x9a5a44, 0xc9b387, 0x7f8f82, 0xd8caa8]);
   lamp(m, r, -20.4, 27.4, -4.4, { drop: 1.7, reach: 13, power: 2 });

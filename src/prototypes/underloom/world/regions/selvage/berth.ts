@@ -1,11 +1,11 @@
 /** The Berth: a platform, a bench, a timetable, and the shuttle's own track going up into the light. No trains, until there is one. */
 import type { Shape } from '../../types';
-import { bracket, cable, hanger, joistFloor, numerals, trestle } from '../../kits/bearers';
+import { cable, hanger, joistFloor, numerals, trestle } from '../../kits/bearers';
 import { beam, clutter, deco, lamp, railing, type P } from './kit';
 import { boards, green, iron, portal, steps, timber } from './bits';
 
 /** The track's line: from the buffers to the opening, rail height. */
-export const TRACK: [P, P] = [[0.3, 0.5, -12.4], [0.3, 15.55, 15.1]];
+export const TRACK: [P, P] = [[0.3, 0.4, -10.5], [0.3, 15.55, 15.1]];
 const on = (z: number) => TRACK[0][1] + ((z - TRACK[0][2]) / (TRACK[1][2] - TRACK[0][2])) * (TRACK[1][1] - TRACK[0][1]);
 
 export const berth: Shape = (m, r) => {
@@ -18,9 +18,8 @@ export const berth: Shape = (m, r) => {
   // The stage. Its boards are parted by the track, which has the better claim.
   joistFloor(m, -8.4, 0, -4.4, 14.4, 23, { top: boards });
   joistFloor(m, 8.2, 0, -4.4, 12.6, 23, { top: { ...boards, tint: 0x98805f } });
-  m.box(0.35, -0.62, -14.6, 3.1, 0.5, 2.6, oak);
-  m.box(0.35, -0.11, -14.6, 3.08, 0.11, 2.58, boards, 'b');
-  for (const x of [-14, -8, -2, 5, 12]) bracket(m, x, -0.6, -15.9, 7, { drop: 5, t: 0.5 });
+  m.box(0.35, -0.55, -13.1, 3.1, 0.42, 5.4, oak);
+  m.box(0.35, -0.11, -13.1, 3.08, 0.11, 5.38, boards, 'b');
   for (const [a, b] of [[[-15.2, 24, -10], [-15, 0, 6.6]], [[14, 24, 0], [14.2, 0, 6.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
 
   // The track, on sleepers one can walk up, from its buffers to where the light comes in.
@@ -32,15 +31,15 @@ export const berth: Shape = (m, r) => {
     m.box(0.3, on(z) - 0.32, z, 2.7, 0.24, 0.5, { ...timber, tint: i % 4 ? timber.tint : 0xb09674, cell: 9 });
   }
   beam(m, [a[0], a[1] - 0.5, a[2]], [b[0], b[1] - 0.5, b[2]], 1.2, 0.36, oak);
-  for (const z of [1.4, 8.4]) trestle(m, 0.3, z > 5 ? 0 : -0.6, z, 2, 1.4, on(z) - 0.1, { t: 0.3 });
-  m.box(0.3, -0.12, 1.4, 3, 0.12, 2.6, oak);
-  for (const s of [-0.8, 0.8]) m.box(0.3 + s, 0, -13.5, 0.5, 1.1, 0.7, { ...oak, tint: 0x9a5a44 });
-  m.box(0.3, 0.6, -13.1, 2.6, 0.34, 0.3, { ...oak, tint: 0x9a5a44 });
+  for (const z of [1.4, 8.4]) trestle(m, 0.3, z > 5 ? 0 : -0.4, z, 2, 1.4, on(z) - 0.1, { t: 0.3 });
+  m.box(0.3, -0.5, 1.4, 3.1, 0.4, 2.6, oak);
+  for (const s of [-0.8, 0.8]) m.box(0.3 + s, 0, -11.6, 0.5, 1.1, 0.7, { ...oak, tint: 0x9a5a44 });
+  m.box(0.3, 0.6, -11.2, 2.6, 0.34, 0.3, { ...oak, tint: 0x9a5a44 });
   // And a stair beside it for people with shopping.
   steps(m, 3.4, 0, -7.4, Math.PI, 2, 8, 10.4);
   joistFloor(m, 3.6, 8, 4.3, 2.6, 2.6, { top: boards });
   steps(m, 3.4, 8, 5.5, Math.PI, 2, 8, 8);
-  joistFloor(m, 2, 15.985, 14.3, 6.6, 2.5, { top: boards });
+  joistFloor(m, 2, 15.96, 14.3, 6.6, 2.5, { top: boards });
   hanger(m, [4.9, 24, 14], [4.9, 16, 14]);
   hanger(m, [-1.1, 24, 14], [-1.1, 16, 14]);
   trestle(m, 3.8, 0, 4.3, 1.6, 1.6, 7.3, { t: 0.26, splay: 0.3 });
@@ -70,7 +69,7 @@ export const berth: Shape = (m, r) => {
   });
   numerals(m, -11.9, 3.7, -8.2, Math.PI / 2, 1, 0.8, 0xe8dcc0);
   m.box(-12, 0, -8.2, 0.24, 4.6, 0.24, { ...oak, tint: green }, 'b');
-  m.box(-12, 3.6, -8.2, 0.14, 1, 1, { ...boards, tint: 0x6d5a48 });
+  m.box(-12, 3.52, -8.2, 0.14, 1, 1, { ...boards, tint: 0x6d5a48 });
   railing(m, [[-15.4, 0, -14.6], [-15.4, 0, 6.8], [-1.6, 0, 6.8]], { style: 'wood', tint: 0x8a7458 });
   railing(m, [[2.2, 0, 6.8], [14.3, 0, 6.8], [14.3, 0, -15.4]], { style: 'wood', tint: 0x8a7458 });
 

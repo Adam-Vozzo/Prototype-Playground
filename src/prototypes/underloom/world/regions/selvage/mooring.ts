@@ -24,7 +24,7 @@ export const mooring: Shape = (m, r) => {
 
   for (const s of [-1, 1]) {
     m.box(X + s * (gap + thick / 2), -0.6, Z, thick, 96.6, deep, stave, 'tb');
-    for (let y = 5; y < 94; y += 6) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.16, 0.5, deep + 0.16, { ...iron, tint: 0x6c6258, cell: 9 });
+    for (let y = 5; y < 81; y += 6) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.16, 0.5, deep + 0.16, { ...iron, tint: 0x6c6258, cell: 9 });
   }
 
   DECKS.forEach((y, i) => {
@@ -78,7 +78,7 @@ export const mooring: Shape = (m, r) => {
   for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6 });
 
   // From the top deck over to the Harness: a gangway on two rods, one string of theirs tied to it, felt round the last of the iron.
-  joistFloor(m, 11.2, 88, 11.4, 5.4, 13.2, { top: grey });
+  joistFloor(m, 11.22, 87.98, 11.95, 5.4, 11.9, { top: grey });
   railing(m, [[8.4, 88, 6.4], [8.4, 88, 17.6]], { style: 'iron', tint: 0x7c766c });
   railing(m, [[14, 88, 4.8], [14, 88, 15]], { style: 'iron', tint: 0x7c766c });
   for (const s of [8.6, 13.8]) hanger(m, [s, 96, 12], [s, 88, 12]);
@@ -96,9 +96,9 @@ export const mooring: Shape = (m, r) => {
   m.at(X - 4.3, DECKS[2], Z - 2.6, 0, () => {
     const wall = { ...boards, tint: green, foot: 0.3 };
     m.box(0, 0, -1.7, 3.4, 2.7, 0.12, wall, 'b');
-    m.box(-1.64, 0, 0, 0.12, 2.7, 3.4, wall, 'b');
-    m.box(1.64, 0, -1.1, 0.12, 2.7, 1.2, wall, 'b');
-    m.box(-1, 0, 1.7, 1.4, 2.7, 0.12, wall, 'b');
+    m.box(-1.64, 0, 0, 0.12, 2.68, 3.26, wall, 'b');
+    m.box(1.64, 0, -1.03, 0.12, 2.68, 1.2, wall, 'b');
+    m.box(-1.02, 0, 1.7, 1.4, 2.7, 0.12, wall, 'b');
     beam(m, [-0.94, 2.75, 0], [0.1, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x8a5a48, solid: 'wood', cell: 3 });
     beam(m, [1.94, 2.75, 0], [0, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x7e5242, solid: 'wood', cell: 3 });
     m.box(-0.9, 0.8, -1.2, 1.3, 0.08, 0.8, { ...boards, tint: 0xb0946e });
@@ -120,7 +120,7 @@ export const mooring: Shape = (m, r) => {
 
   for (const s of [-1, 1]) lashing(m, [X, 14, Z + s * 3.6], 1.4, 0.14, [1, 0, 0], { turns: 4, tint: 0xb09a74 });
   clutter(m, 14.6, 0, 3, -1.2, ['basket', 'crate', 'basket'], {});
-  clutter(m, -12.6, 0, 4, 0.8, ['reel', 'crate'], {});
+  clutter(m, -12.6, 0, 4, 0.8, ['basket', 'crate'], {});
   lamp(m, r, 11, 0, 14.6, { kind: 'post', h: 3, yaw: -1, reach: 12, power: 1.8 });
   lamp(m, r, -3.4, 0, 12.4, { kind: 'post', h: 3, yaw: -1.4, reach: 12, power: 1.4 });
   for (const i of [1, 3, 4]) lamp(m, r, X + 3.4, DECKS[i], Z - 4.4, { kind: 'post', h: 2.6, yaw: 0, reach: 11, power: 1.5 });

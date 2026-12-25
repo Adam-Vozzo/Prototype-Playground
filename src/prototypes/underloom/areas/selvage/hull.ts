@@ -139,7 +139,7 @@ export function heddle(k: Kit) {
         m.quad(here[j], next[j], next[up], here[up], coat);
       }
     // Two strands twisted into one, going up out of sight.
-    for (const s of [-1, 1]) k.beam([s * 0.5, EYE + b, s * 0.25], [-s * 0.4, 47.9, -s * 0.2], 0.9, 0.7, coat, 'tb');
+    for (const s of [-1, 1]) k.beam([s * 0.5, EYE + b, s * 0.25], [-s * 0.4, 47.9, -s * 0.2], 0.9 - s * 0.04, 0.7 + s * 0.03, coat, 'tb');
     m.lathe(0, EYE + b + 0.4, 0, [[0, 1.1], [0.5, 1.5], [1.1, 1.5], [1.6, 1.1]], 8, coat);
     m.lathe(0, EYE - b - 2.4, 0, [[0, 0.7], [0.5, 1.2], [1.1, 1.4], [1.6, 1.1]], 8, coat);
   });

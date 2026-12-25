@@ -4,7 +4,7 @@
  */
 import { Color } from 'three';
 import type { Shape } from '../../types';
-import { beam, clutter, deco, lamp, shade, spline, tube, turned, type P } from './kit';
+import { beam, clutter, deco, lamp, shade, spline, tube, turned, type Coat, type P } from './kit';
 import { boards, green, iron, steps, timber } from './bits';
 
 /** The press, its middle at the wall, looking east. */
@@ -93,8 +93,11 @@ export const cellar: Shape = (m, r) => {
     m.box(0, 0.4, 0, 3, 2.5, 0.06, { ...boards, tint: shade(green, 0.6) }, 'b');
     m.bar([-1.4, 2.5, 0.35], [1.4, 2.5, 0.35], 0.03, deco(iron), 4);
     for (const [i, t] of [0xd8caa8, 0xc9a86a, 0x9a5a44, 0x7f8f82, 0xe6dcc0, 0xb0946e].entries()) {
-      const x = -1.15 + i * 0.46;
-      m.poly([[x - 0.13, 1.55, 0.36], [x + 0.13, 1.55, 0.36], [x + 0.1, 2.28, 0.36], [x + 0.2, 2.14, 0.36], [x + 0.23, 2.24, 0.36], [x + 0.08, 2.44, 0.36], [x - 0.08, 2.44, 0.36], [x - 0.23, 2.24, 0.36], [x - 0.2, 2.14, 0.36], [x - 0.1, 2.28, 0.36]], { tex: 'cloth', tint: t, double: true, solid: false, cell: 9 });
+      const x = -1.15 + i * 0.46,
+        z = 0.34 + (i % 2) * 0.03,
+        c: Coat = { tex: 'cloth', tint: t, double: true, solid: false, cell: 9 };
+      m.quad([x - 0.16, 1.55, z], [x + 0.16, 1.55, z], [x + 0.09, 2.44, z], [x - 0.09, 2.44, z], c);
+      for (const q of [-1, 1]) m.quad([x + q * 0.07, 2.28, z + 0.01], [x + q * 0.2, 2.1, z + 0.01], [x + q * 0.24, 2.22, z + 0.01], [x + q * 0.08, 2.43, z + 0.01], { ...c, tint: shade(t, 0.92) });
     }
     m.lamp(0, 2.2, 1.2, 0xffe0a8, 4, 1.1);
   });

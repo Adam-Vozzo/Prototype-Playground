@@ -16,7 +16,7 @@ export function doorWall(k: Kit, q: Doorway, w: number, h: number, coat: Coat, i
   const { m } = k;
   m.at(q.at[0], q.at[1], q.at[2], yaws[q.face], () => {
     m.at(off, 0, 0, 0, () => k.wall(w, h, 0.6, [{ x: -off, w: q.wide, y: 0, h: q.high }], coat, inner, true));
-    m.quad([-q.wide / 2, 0.012, 0], [q.wide / 2, 0.012, 0], [q.wide / 2, 0.012, -0.7], [-q.wide / 2, 0.012, -0.7], { ...slab, foot: 0 });
+    m.quad([-q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, 0], [q.wide / 2, 0.034, -0.7], [-q.wide / 2, 0.034, -0.7], { ...slab, foot: 0 });
   });
 }
 
@@ -25,7 +25,7 @@ function flight(k: Kit, x: number, y: number, z: number, way: 1 | -1, n: number,
   const { m } = k,
     top = y + n * rise,
     end = z + way * n * run;
-  for (let i = 0; i < n; i++) m.box(x, y + (i + 1) * rise - 0.12, z + way * (i + 0.5) * run, w, 0.12, run + 0.1, { ...board, tint: i % 3 ? tint.board : 0x9a8062, cell: 9 });
+  for (let i = 0; i < n; i++) m.box(x, y + (i + 1) * rise - 0.135, z + way * (i + 0.5) * run, w, 0.12, run + 0.1, { ...board, tint: i % 3 ? tint.board : 0x9a8062, cell: 9 });
   for (const s of [-1, 1]) {
     k.beam([x + (s * w) / 2, y + 0.02, z], [x + (s * w) / 2, top - 0.1, end], 0.12, 0.34, trim, 'tb');
     k.rail([[x + (s * w) / 2, y + rise, z + way * 0.2], [x + (s * w) / 2, top, end]], 0.95);
@@ -50,7 +50,7 @@ export function station(k: Kit, r: ShapeKit) {
   k.rail([[18.45, H, 37.2], [18.45, H, 47.2]]);
   k.rail([[20.7, H, 37.15], [22.75, H, 37.15], [22.75, H, 47.2]]);
   // Posts on the deck, or on bearers that reach out over the side.
-  const post = (x: number, z: number, y: number) => k.beam([x, 0, z], [x, y, z], 0.34, 0.34, { ...oak, foot: 0.3 }, 'b');
+  const post = (x: number, z: number, y: number) => k.beam([x, 0, z], [x, y - 0.06, z], 0.34, 0.34, { ...oak, foot: 0.3 }, 'b');
   for (const [z, hs] of [[26.6, [lift * 2, H - 5, H - 5]], [37.4, [lift, H, H]]] as const) {
     k.beam([8.5, -0.02, z], [21.2, -0.02, z], 0.4, 0.36, oak);
     ([[13.9, hs[0]], [17.7, hs[1]], [20.8, hs[2]]] as const).forEach(([x, y]) => post(x, z, y));
@@ -106,7 +106,7 @@ export function oven(k: Kit, r: ShapeKit) {
     k.panel(s * 1.6, 1.2, 1.1, 1.2, 'lit', -0.12, { double: true, glow: 0.85, solid: 'glass' });
   });
   m.at(x, h, (z0 + z1) / 2, 0, () => k.roof(w, z1 - z0 - 1, { kind: 'z', rise: 3, eave: 0.45, sag: 0.1, coat: { tex: 'shingle', tint: 0xa8684c, solid: 'stone' } }, wall));
-  for (const z of [41, 43.6]) k.beam([x - w / 2, h - 0.1, z], [x + w / 2, h - 0.1, z], 0.24, 0.3, oak);
+  for (const z of [41, 43.6]) k.beam([x - w / 2 + 0.1, h - 0.1, z], [x + w / 2 - 0.1, h - 0.1, z], 0.24, 0.3, oak);
   // The oven itself, as deep as a cart: its mouth is the size of a door, because it is one.
   m.arch(x, 0, 46.2, 6.2, 4.3, 2.9, 3.2, 2.4, { ...brick, tint: 0x9a6c56, solid: 'stone' }, 8);
   m.at(x, 0, 45, Math.PI, () => {
@@ -135,12 +135,12 @@ export function hatch(k: Kit, r: ShapeKit) {
     q = r.doors['se-hatch'],
     z = q.at[2],
     x0 = half(z) - 0.4;
-  m.box((x0 + 24) / 2, -0.3, z, 24 - x0, 0.3, 4.4, board);
+  m.box((x0 + 24) / 2, -0.31, z, 24 - x0, 0.3, 4.4, board);
   doorWall(k, q, 4.4, 3.6, { ...board, tint: 0x7a6450 });
   for (const s of [-1, 1]) {
     k.beam([22, 0, z + s * 2.1], [22, 3.3, z + s * 2.1], 0.2, 0.2, oak);
     k.beam([22, 3.3, z + s * 2.1], [24, 3.7, z + s * 2.1], 0.16, 0.18, oak);
-    m.box(22.9, 0, z + s * 2.15, 2, 1, 0.1, { ...board, cell: 9 }, 'b');
+    m.box(22.98, 0.01, z + s * 2.12, 1.9, 1, 0.1, { ...board, cell: 9 }, 'b');
   }
   m.with(new Matrix4().makeRotationZ(0.225).setPosition(22.75, 3.52, z), () => m.box(0, 0, 0, 2.5, 0.12, 5, { tex: 'shingle', tint: tint.roof, solid: 'wood', cell: 3 }));
   k.lantern(22.2, 3.2, z, { drop: 0.3, radius: 7.5, power: 1.1 });

@@ -194,7 +194,15 @@ export class Kit {
       x = b;
     }
     pane(x, w / 2, 0, h);
-    if (top) m.quad([-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -t], [-w / 2, h, -t], out);
+    // Two walls share the square at their corner: the one across lies a finger lower.
+    const y = h - this.across() * 0.014;
+    if (top) m.quad([-w / 2, y, 0], [w / 2, y, 0], [w / 2, y, -t], [-w / 2, y, -t], out);
+  }
+
+  /** 1 while the frame is turned a quarter round, else 0. For telling two things apart that meet at a corner. */
+  across() {
+    const e = this.m.frame.elements;
+    return Math.abs(e[8]) > Math.abs(e[10]) ? 1 : 0;
   }
 
   /* ---------- houses ---------- */
