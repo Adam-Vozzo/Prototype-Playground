@@ -38,8 +38,8 @@ const line = '#2c211d',
   skin = ['#dcb48e', '#a87550', '#c79a74', '#7c5440'];
 const wear: Record<Kind, { coat: string; trim: string; legs: string; hat: string; skin: number }> = {
   walker: { coat: '#9c4038', trim: '#d8b45c', legs: '#4a3a34', hat: '#3c4a5c', skin: 0 },
-  bonnet: { coat: '#44607c', trim: '#ece0c0', legs: '#6a4a3c', hat: '#ece0c0', skin: 2 },
-  child: { coat: '#c49a48', trim: '#9c4038', legs: '#44607c', hat: '#6a3a30', skin: 0 },
+  bonnet: { coat: '#4c5a68', trim: '#ece0c0', legs: '#6a4a3c', hat: '#ece0c0', skin: 2 },
+  child: { coat: '#c49a48', trim: '#9c4038', legs: '#4c5a68', hat: '#6a3a30', skin: 0 },
   tall: { coat: '#4a4450', trim: '#c49a48', legs: '#38323a', hat: '#2e2a32', skin: 2 },
   shawl: { coat: '#6c7446', trim: '#c9604c', legs: '#54402e', hat: '#c9604c', skin: 1 },
   cap: { coat: '#8c5a3c', trim: '#e4d6b4', legs: '#3e4a44', hat: '#6c7446', skin: 1 },
@@ -218,6 +218,7 @@ const up = new T.Vector3(0, 1, 0),
   v = new T.Vector3(),
   tone = new T.Color(),
   key = new T.Color(),
+  grey = new T.Color(),
   dir = new T.Vector3();
 
 /** A place on the wall that is first met from (x, y, z) in the direction of `yaw`, with a floor under it if there is one. Null if there is no wall. */
@@ -320,6 +321,8 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     tone.r += key.r * k;
     tone.g += key.g * k;
     tone.b += key.b * k;
+    // It is old wool: daylight brings the colour up, not out.
+    tone.lerp(grey.setScalar((tone.r + tone.g + tone.b) / 3), 0.5);
     // Under a lamp a face is a face still, and not a lamp.
     const s = Math.min(SHEEN, 0.95 / Math.max(tone.r, tone.g, tone.b, 0.01));
     for (let c = 0; c < 4; c++) col.setXYZ(o.n * 4 + c, tone.r * s, tone.g * s, tone.b * s);
@@ -425,7 +428,7 @@ const street = () =>
         b(-20, 0, 2, 20, line);
         b(18, 0, 2, 20, line);
         b(-19, 8, 38, 3, '#6a4a34');
-        for (let x = -16; x < 16; x += 6) b(x, 11, 4, 3 + (x & 3), ['#c49a48', '#44607c', '#9c4038'][(x + 16) % 3]);
+        for (let x = -16; x < 16; x += 6) b(x, 11, 4, 3 + (x & 3), ['#c49a48', '#4c5a68', '#9c4038'][(x + 16) % 3]);
       } else if (i === 5) {
         // Somebody's stove, a kettle on it, and the pipe going up.
         b(-14, 0, 16, 16, '#38323a');

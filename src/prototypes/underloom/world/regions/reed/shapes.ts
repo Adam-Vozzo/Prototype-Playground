@@ -95,12 +95,13 @@ const shapes: Shapes = {
     c.lamp(m, r, 28, Y, z - 6.6, { kind: 'post', h: 2.6, color: 0xffd8a0, reach: 14, power: 2 });
     m.zone('shelter', 30, Y, z - 4.4, 11, 4, 7);
     // Down and back: a lower rail, y 14, with a stretch out of it, then the landing.
-    for (let i = 0; i < 4; i++) k.bolt(m, 21.6, Y - 3 - i * 3 - 0.6, z - 6.4 - (i % 2) * 2.6, 2.4, { out: 0.6 });
-    for (let i = 0; i < 4; i++) stay(m, [21.6, Y - 3 - i * 3 - 0.5, z - 6.4 - (i % 2) * 2.6], [21.6, Y - 2.4, z - 1], 0.09);
+    for (let i = 0; i < 5; i++) k.bolt(m, 21.6, Y - 2.6 - i * 2.6 - 0.6, z - 6.4 - (i % 2) * 2.6, 2.4, { out: 0.6 });
+    for (let i = 0; i < 5; i++) stay(m, [21.6, Y - 2.6 - i * 2.6 - 0.5, z - 6.4 - (i % 2) * 2.6], [21.6, Y - 2.4, z - 1], 0.09);
     gallery(m, 6, z - 12, 24, z - 7, 14);
-    gallery(m, -21, z - 14, -8, z - 9, 11);
+    gallery(m, -24.4, z - 14, -8, z - 9, 11, { open: 'w' });
     gallery(m, -35.4, -19.4, -26, -9, 0, { open: 'nw' });
-    k.thread(m, [-24.6, 0.3, z - 12], [-24.6, 14, z - 12], { r: 0.09, sag: 0 });
+    k.thread(m, [-26.7, 0.3, -9.7], [-26.7, 15, -9.7], { r: 0.09, sag: 0 });
+    stay(m, [-26.7, 15, -9.7], [-22, Y - 2, z - 0.8], 0.09);
     for (const [a, b] of [[[8, 13.6, z - 8], [8, Y - 2, z - 0.8]], [[22, 13.6, z - 8], [22, Y - 2, z - 0.8]], [[-10, 10.6, z - 10], [-10, Y - 2, z - 0.8]], [[-19, 10.6, z - 10], [-19, Y - 2, z - 0.8]], [[-27, 0, -9.6], [-27, Y - 2, z - 0.8]], [[-34.6, 0, -9.6], [-34.6, Y - 2, z - 0.8]]] as [P, P][]) stay(m, a, b, 0.16);
     r.mark('ring', -3.6, 21, z - 10.6);
     for (const [x, y, zz] of [[-33, Y, z + 5.4], [-12, Y, z + 5.4], [5, Y, z + 5.4], [20, Y, z + 5.4], [14, 14, z - 11.4], [-14, 11, z - 13.4], [-33.6, 0, -11]] as const) lamp(m, r, x, y, zz);
@@ -133,7 +134,9 @@ const shapes: Shapes = {
       lamp(m, r, x + (i % 2 ? 2 : -2), y, z + 2, 2);
     });
     // The last gap is nobody's.
-    r.mark('ring', 14.6, 13.6, -5.6);
+    // Two, so that it can be done from below as well.
+    r.mark('ring', 9, 13, -8);
+    r.mark('ring', 16.2, 12.4, -5);
     m.box(10.4, 3.4, -7.6, 0.6, 5, 3.4, { tex: 'cork', tint: 0xc8a47c, solid: 'wood', cell: 4 });
     m.box(21.2, 0.2, -4, 0.6, 7, 3.4, { tex: 'cork', tint: 0xc8a47c, solid: 'wood', cell: 4 });
     for (const [x, y, z] of [[10.4, 8.4, -7.6], [21.2, 7.2, -4]] as const) tube(m, [[x, y, z], [x, 47.4, z]], 0.1, { tex: 'twist', tint: 0xd8d0c0, solid: 'cloth', cell: 9 }, { n: 6 });
