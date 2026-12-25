@@ -1,0 +1,178 @@
+/** Ways through the Cards that aren't made of walking and jumping. See tools/underloom/drive.js. */
+const DT = 1 / 30;
+/** Up between two walls (or in a corner, `turn` a quarter), from the floor to `high`, and off towards a point of the room. `into`: they begin past an edge. */
+const walls = (foot, yaw, high, off, turn = Math.PI, into = null) => async (d) => {
+  const { g, w, p } = d,
+    goal = w.here.p(...off),
+    top = w.here.p(0, high, 0).y,
+    t0 = d.time;
+  if (!(await d.to(...foot, '', null))) return false;
+  const trail = [],
+    note = () => trail.length < 40 && trail.push(`${p.pos.clone().sub(w.here.p(0, 0, 0)).toArray().map((n) => n.toFixed(1))} ${p.move}`);
+  if (into) {
+    const mid = w.here.p(...into);
+    note();
+    d.press('jump');
+    await d.until(() => (d.lean(mid, 1), Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) < 0.4), 1.2);
+    d.press('jump', false);
+    note();
+  }
+  let side = 1,
+    tap = 0;
+  while (d.time - t0 < 40 && !(p.grounded && p.pos.y > goal.y - 0.5)) {
+    const near = p.pos.y > top - 1.3;
+    if (p.move === 'cling' && tap < -0.05) {
+      side = -side;
+      tap = 0.2;
+      d.press('jump');
+    } else if (p.grounded && tap < -0.25) {
+      tap = 0.2;
+      d.press('jump');
+    } else if (p.move === 'ledge' && p.moveTime > 0.25 && tap < -0.1) {
+      tap = 0.15;
+      d.press('jump');
+    }
+    g.rigging.yaw = near ? Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z) : yaw + (side > 0 ? 0 : turn);
+    g.input.virtual.y = 1;
+    if ((tap -= DT) < 0) d.press('jump', false);
+    if (Math.floor(d.time * 3) !== Math.floor((d.time - DT) * 3)) note();
+    await d.frame();
+  }
+  d.still();
+  return p.pos.y > goal.y - 0.6 || (d.log.push('    ' + trail.join(' | ')), d.fail(`could not climb to ${off}`));
+};
+/** Under the open hat in a column of air: up over `high`, then to a point. Waits for the air if it comes and goes. */
+const air = (mid, high, off) => async (d) => {
+  const { g, w, p } = d,
+    over = w.here.p(...mid),
+    goal = w.here.p(...off),
+    top = w.here.p(0, high, 0).y,
+    zone = () => g.solids.zones.find((z) => z.kind === 'updraft' && z.box.containsPoint(over));
+  if (zone()?.on === false) await d.until(() => zone().on, 7);
+  const t0 = d.time;
+  let up = false,
+    shut = 0;
+  while (d.time - t0 < 50) {
+    if (p.grounded && Math.hypot(goal.x - p.pos.x, goal.z - p.pos.z) < 1.6 && Math.abs(goal.y - p.pos.y) < 1) break;
+    if (p.pos.y > top) up = true;
+    if (p.pos.y < goal.y - 0.5) up = false;
+    const far = d.lean(up ? goal : over, 1, true);
+    // Jump, let go, and hold it open.
+    if (p.grounded) ((shut = 0.35), d.press('jump', d.time % 0.5 < 0.2));
+    else if ((shut -= DT) > 0) d.press('jump', shut > 0.12);
+    // Over it: shut the hat, and open it only so as not to land hard or short.
+    else d.press('jump', !up || (p.vel.y < 1 && (far > 0.7 || p.pos.y > goal.y + 5) && p.pos.y < top + 3) || p.vel.y < -11);
+    await d.frame();
+  }
+  d.still();
+  return Math.abs(p.pos.y - goal.y) < 1.4 || d.fail(`the air did not get to ${off}`);
+};
+/** Up to a ring, and on. */
+const ring = (from, at, off) => async (d) => {
+  for (let i = 0; i < 3; i++) {
+    if (!(await d.to(...from))) return false;
+    // Up is less: the camera goes under for it.
+    const was = d.tilt;
+    d.tilt = -1;
+    // Look at it for as long as it takes to be looking at it.
+    const { g, w } = d,
+      eye = g.camera.position,
+      mark = w.here.p(...at);
+    for (let n = 0; n < 24; n++) {
+      g.rigging.yaw = Math.atan2(mark.x - eye.x, mark.z - eye.z);
+      g.rigging.pitch = -Math.atan2(mark.y - eye.y, Math.hypot(mark.x - eye.x, mark.z - eye.z));
+      await d.frame();
+    }
+    const seen = d.p.reach?.at.distanceTo(mark) ?? 99,
+      from = d.p.pos.clone().setY(d.p.pos.y + 1.2),
+      far = from.distanceTo(mark),
+      wall = g.solids.ray(from, mark.clone().sub(from).normalize(), far - 0.4);
+    if (seen > 1) d.log.push(`    looking for the ring: ${seen.toFixed(1)} m off, ${far.toFixed(1)} m away, pitch ${g.rigging.pitch.toFixed(2)}, eye ${eye.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}${wall ? `, wall at ${wall.point.clone().sub(w.here.p(0, 0, 0)).toArray().map((v) => v.toFixed(1))}` : ''}`);
+    const held = await d.line(at, { hold: false });
+    d.tilt = was;
+    if (!held) return false;
+    const goal = d.w.here.p(...off);
+    await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 4);
+    d.still();
+    if (Math.abs(d.p.pos.y - goal.y) < 0.9) return true;
+  }
+  return d.fail(`the ring at ${at} did not get to ${off}`);
+};
+const PI = Math.PI;
+/** Where `v` lies as the room counts. */
+export const own = (d, v) => v.clone().sub(d.w.here.p(0, 0, 0));
+/** The moving floor whose middle is now within `r` of a point of the room. */
+export const floorAt = (d, at, r) => d.g.solids.movers.find((m) => m.solid && own(d, m.node.position).distanceTo({ x: at[0], y: at[1], z: at[2] }) < r);
+/** From where one stands onto a moving floor as it comes past `at`, and along with it for as long as `on` says. */
+export const board = (from, at, r, on, most = 40) => async (d) => {
+  const { p } = d;
+  for (let i = 0; i < 4; i++) {
+    if (from) await d.find([d.w.here.p(...from)], 'where it comes past');
+    // Not one that is about to leave: one that has just come.
+    await d.until(() => !floorAt(d, at, r), 12);
+    let m = null;
+    if (!(await d.until(() => (m = floorAt(d, at, r)), 14, 'a floor to come past'))) return false;
+    d.press('jump');
+    const got = await d.until(() => {
+      if (p.pos.y > m.node.position.y + 0.9) d.press('jump', false);
+      if (p.move === 'ledge') d.press('jump', d.time % 0.4 < 0.2);
+      return d.lean(m.node.position, 1), p.grounded && p.pos.distanceTo(m.node.position) < 1.9;
+    }, 2.6);
+    d.press('jump', false);
+    d.still();
+    if (!got) {
+      await d.wait(0.5);
+      continue;
+    }
+    // Stand in the middle of it.
+    const done = await d.until(() => (Math.hypot(m.node.position.x - p.pos.x, m.node.position.z - p.pos.z) > 0.5 ? d.lean(m.node.position, 0.7) : d.still(), on(own(d, p.pos), m) || p.pos.distanceTo(m.node.position) > 3), most);
+    d.still();
+    if (done && p.pos.distanceTo(m.node.position) < 3) return true;
+  }
+  return d.fail(`could not ride the floor that passes ${at}`);
+};
+/** The same line, from wherever one is just now. */
+const swing = (at, off) => async (d) => {
+  if (!(await d.line(at, { hold: false }))) return false;
+  const goal = d.w.here.p(...off);
+  await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 7);
+  d.still();
+  return Math.abs(d.p.pos.y - goal.y) < 1.2 || d.fail(`the ring at ${at} did not get to ${off}`);
+};
+const has = (what, yes, no) => (d) => (d.p.has(what) ? yes : no)(d);
+
+/* ---------- the Canyon ---------- */
+const over = [
+  has('ladder', walls([-20.5, 32, 15.3], 0, 41, [-20.5, 41, 12.2]), ring([-20.5, 32, 15.3], [-20.5, 45.6, 15.3], [-20.5, 41, 12])),
+  [-17, 41, 9.4], [0, 41, 9], [20, 41, 9], [29, 41, 9],
+];
+/* ---------- the Laced Stair ---------- */
+const booth = [
+  board([1.6, 0, 7.4], [-0.6, 0.5, 4.6], 1.2, (q) => q.y > 37.4),
+  swing([3.4, 48, -6.4], [1.3, 40, -11.4]),
+];
+const outOfBooth = ring([1.3, 40, -12], [3.4, 48, -6.4], [3.4, 0, -3]);
+/* ---------- the Hall of Holes ---------- */
+const chimney = walls([-11.7, 0, 10.6], PI / 2, 13.4, [-11.7, 12, 14.6]);
+/* ---------- the Chain Drive ---------- */
+const up = [board([-2.4, 2, 1.4], [-4.4, 3.2, -4], 1.6, (q) => q.y > 47.6 && q.x < -9), [-13.4, 48, -4], [-14, 48, 4]];
+
+export default {
+  'cards.canyon': {
+    'ca-1>ca-2': [...over, 'ca-2'],
+    'ca-1>ca-7': [...over, 'ca-7'],
+  },
+  // Down the round stair to its foot: what is under it can't be jumped on.
+  'cards.index': { 'ca-4>ca-2': [(d) => d.find([d.w.here.p(18.5, 22, -7.5)], 'the foot of the stair'), 'ca-2'] },
+  'cards.holes': { 'ca-5>ca-8': [(d) => d.find([d.w.here.p(-11.7, 0, 5)], 'the two sheets'), chimney, 'ca-8'] },
+  'cards.lacestair': {
+    'ca-8>ca-10': [...booth, 'ca-10'],
+    'ca-11>ca-10': [...booth, 'ca-10'],
+    'ca-10>ca-8': [outOfBooth, 'ca-8'],
+    'ca-10>ca-11': [outOfBooth, 'ca-11'],
+  },
+  'cards.chain': {
+    'ca-9>ca-15': [...up, 'ca-15'],
+    'ca-10>ca-15': [...up, 'ca-15'],
+  },
+};

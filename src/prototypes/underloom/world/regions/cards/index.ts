@@ -30,7 +30,7 @@ const lives: Lives = {
     furnish(r);
     leaves(r);
     const at = own(r, r.mark('hoist').at);
-    r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.2, 0, at[2] - 1.6], [at[0] - 2.6, 41, at[2] - 0.8]] });
+    r.ride({ id: 'hoist', at, size: [3, 3], stops: [0, 41], speed: 8, names: ['Down', 'Up to the rail'], calls: [[at[0] - 2.4, 0, at[2] - 1.6], [at[0] - 3, 41, at[2] + 3.2]] });
     await stock(r);
   },
 
@@ -39,7 +39,7 @@ const lives: Lives = {
     drawers(r);
     cased(r, 'case', 'ca-patch-index', 2.2, 1.7);
     const at = own(r, r.mark('hoist').at);
-    r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[2.6, 0, at[2] + 1], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
+    r.ride({ id: 'hoist', at, size: [3.2, 2.8], stops: [0, 22, 32], speed: 7, names: ['To the floor', 'To the first gallery', 'To the upper gallery'], calls: [[-2.3, 0, at[2] + 1.7], [2.8, 22, at[2] - 2.6], [2.8, 32, at[2] - 2.6]] });
     r.read('index.name', r.mark('name').at, { title: 'Your Drawer', sort: 'MECHANISM', text: 'Your name, in a copyist’s hand, on a small brass plate that has been polished more than the others. The drawer is empty. It is very slightly open, as if somebody had looked, and had been about to look again.' }, 1.4);
     await person(r, 'threes', r.mark('stall'));
     await stock(r);

@@ -145,8 +145,8 @@ const canyon: Shapes['canyon'] = (m, r) => {
   r.mark('ring', -20.5, 45.6, 15.3);
   // Across the top one can walk: from that corner out along the rail to the hoist.
   deck(m, -24.2, 9.75, -16.6, 13.7, TOP, { rail: '' });
-  r.mark('hoist', 31.4, 0, 9);
-  m.box(31.4, TOP + 6, 9, 3, 0.6, 3, { ...oak, solid: false });
+  r.mark('hoist', 33.2, 0, 6.2);
+  m.box(33.2, TOP + 6, 6.2, 3, 0.6, 3, { ...oak, solid: false });
   // The yard's back door, and a ladder down from it.
   deck(m, x0, z0, -28, -14.4, 26, { wall: 'n', rail: 'e' });
   deck(m, x0, -14.4, -31.5, -9, 13, { wall: 'w' });
@@ -161,7 +161,7 @@ const canyon: Shapes['canyon'] = (m, r) => {
   k.nook(m, r, 18, 0, -16, 'returns');
   k.stack(m, -8, 0, 17, 3, 2.2, 2, { yaw: 0.2 });
   k.stack(m, 33, 0, 16, 3.4, 1.6, 2.4, { yaw: 0.4 });
-  for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [31, 4]]) r.mark('den', x, 0, z);
+  for (const [x, z] of [[-30, -4], [-10, 8], [8, 6], [27, 7]]) r.mark('den', x, 0, z);
   for (const [x, z] of [[-24, -8], [-8, 2], [8, -2], [18, 8]]) r.mark('haunt', x, 0, z);
   for (const [x, y, z, reach] of [[-30, 9, -6, 16], [-30, 24, 0, 16]]) glow(m, r, x, y, z, reach, 1);
   // Shelter from the Beat: a long desk against the north wall, and a stack one can creep behind.
