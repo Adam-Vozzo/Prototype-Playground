@@ -2,6 +2,27 @@
 
 What makes Lordran work, where it stops working, and the rules a level planner can check. Researched 25 Dec 2026.
 
+## What the second reading changed
+
+Most of the pages that were shut the first time have since been opened. The study below still holds; this is what to add or correct.
+
+- **Read first hand since:** the [Design Works interview](https://darksouls.wiki.fextralife.com/Dark+Souls+1+-+Design+Works+Interview), [Miyazaki to Game Informer, 2011](https://gameinformer.com/b/features/archive/2011/11/12/afterwords-dark-souls.aspx), his words to Edge as quoted [here](https://www.gamebanshee.com/kwpxf), the [Soulsdle essay](https://soulsdle.eu/guides/dark-souls-1-level-design/), [ResetEra on the video](https://www.resetera.com/threads/mark-brown-gmtk-the-world-design-of-dark-souls-boss-keys.38578/), [The Soul of Place](https://doshmanziari.substack.com/p/the-soul-of-place), and the second-half videos of JK Leeds and Geno & Nail in full.
+- **Why borders feel right there:** he wanted the high places lovelier and the low ones nastier, *walked* and not jumped, because otherwise you "don't feel the change gradually happening" (Edge). More in [cohesion.md](cohesion.md).
+- **One place would not fit, and they knew it.** The Painted World came from the prototype's map; he loved it, couldn't join it to anything, and "cheated" by putting it in a painting.
+- **He'd have changed the first hours too:** more small objectives for those who explore the wrong way early (Game Informer).
+- **The drawn maps in the videos were not seen** (YouTube asks for a human check). Still unread: Reddit, wikidot's bonfire page, Kayin's map viewer (gone), noclip.website (needs a graphics card).
+
+**What its last third does that ours must not** (Soulsdle: the design "only holds for about two-thirds of the game"):
+
+1. New regions are dead ends: every loop lies in ground covered before Anor Londo.
+2. Warp arrives exactly where the roads run out, so nothing pulls you back over old ground.
+3. The answer is hidden somewhere else and unnamed: light for the dark tomb, a ring for the Abyss, a covenant rank bought with thirty humanity for the one shortcut in Izalith.
+4. Old bosses recoloured, and beasts standing about on open ground with nothing to do.
+5. Long roads back to a hard fight, with no rest place in the whole of New Londo.
+6. Four places in any order, all equally hard, so the last is a pushover.
+7. The goal is said once, vaguely, and can't be asked for again.
+8. One idea a place (the dark, the lava) and no second beat. *The defence is worth hearing:* each does have an idea of its own, and some people like these places best for it.
+
 **Tags.** `[G 6:41]` = the owner's video (Game Maker's Toolkit) at that time, read from its full transcript. `[C 11:07]` = chalkbound's 90-minute analysis, which
 quotes many Miyazaki interviews (second-hand translations). `[I]` illusory wall, `[A]` AesirAesthetics with illusory wall, `[J]` JK Leeds, `[D]` Design Delve,
 `[H]` Hawkshaw. `[W]` = wiki or guide text seen only as a search excerpt. `[M]` = general knowledge, not checked today. `[E]` = our own estimate. Links are in section 11.
@@ -171,10 +192,10 @@ Checks are for the level plan, before anything is built. Numbers are `[E]` unles
 ## 11. Sources
 | Source | How it was read |
 | --- | --- |
-| [The World Design of Dark Souls, Boss Keys](https://www.youtube.com/watch?v=QhWdBhc3Wjc) (GMTK, 25 Apr 2018, 21:21) | Full transcript, description, and the top 260 comments. **Video would not play (sign-in wall), so its diagram was not seen** |
+| [The World Design of Dark Souls, Boss Keys](https://www.youtube.com/watch?v=QhWdBhc3Wjc) (GMTK, 25 Apr 2018, 21:21) | Full transcript, description, and the top 260 comments. **Its pictures and diagram were not seen (human check)** |
 | [Why Dark Souls' Interconnected World Is Brilliant](https://www.youtube.com/watch?v=LUipZ9C3H58) (chalkbound, 2026, 90 min) | Long passages of the transcript. All counts and heights in section 2 are its own, not checked |
 | [Lordran's Layout Explained](https://www.youtube.com/watch?v=sr0ayFx4tBY) (illusory wall); [Level Design Review](https://www.youtube.com/watch?v=HRH2Mj_eTZo) (AesirAesthetics, 5+ h) | Transcripts: nearly all of the first; hub, warp and shortcut parts of the second |
-| [Second Half Downfall](https://www.youtube.com/watch?v=6MnZ0N6wlIc) (JK Leeds), [Defending the Second Half](https://www.youtube.com/watch?v=GgsEF1IGxc4) (Geno & Nail) | Transcripts, about half of each |
+| [Second Half Downfall](https://www.youtube.com/watch?v=6MnZ0N6wlIc) (JK Leeds), [Defending the Second Half](https://www.youtube.com/watch?v=GgsEF1IGxc4) (Geno & Nail) | Transcripts, in full |
 | [What Developers Misunderstand](https://www.youtube.com/watch?v=XBvvOSc4_S8) (Second Wind), [How the world hides its lore](https://www.youtube.com/watch?v=Zv82mY63LnY), [Dark Souls 2's World Layout](https://www.youtube.com/watch?v=TG2cGWpju3k) (Hawkshaw) | Transcripts, most of each. Wikipedia's [Bonfire](https://en.wikipedia.org/wiki/Bonfire_(Dark_Souls)) and Dark Souls pages, through a summariser |
-| [ResetEra on the video](https://www.resetera.com/threads/mark-brown-gmtk-the-world-design-of-dark-souls-boss-keys.38578/), [Soulsdle essay](https://soulsdle.eu/guides/dark-souls-1-level-design/), [wikidot areas](https://darksouls.wikidot.com/areas) and [bonfires](https://darksouls.wikidot.com/bonfires), Steam NPC guides | **Search excerpts only; the network blocked the pages** |
-| [Design Works interview](https://darksouls.wiki.fextralife.com/Dark+Souls+1+-+Design+Works+Interview), [Kayin's map viewer](https://kayin.moe/?p=2218), noclip.website, Reddit | **Not opened (blocked).** Interview content comes through chalkbound and search excerpts |
+| [ResetEra on the video](https://www.resetera.com/threads/mark-brown-gmtk-the-world-design-of-dark-souls-boss-keys.38578/), [Soulsdle essay](https://soulsdle.eu/guides/dark-souls-1-level-design/), [wikidot areas](https://darksouls.wikidot.com/areas) and [bonfires](https://darksouls.wikidot.com/bonfires), Steam NPC guides | First three read in full since (bonfires page still shut); NPC guides: search excerpts only |
+| [Design Works interview](https://darksouls.wiki.fextralife.com/Dark+Souls+1+-+Design+Works+Interview), [Kayin's map viewer](https://kayin.moe/?p=2218), noclip.website, Reddit | Interview read in full since. The other three stay unread |
