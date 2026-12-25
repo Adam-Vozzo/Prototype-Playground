@@ -1,7 +1,7 @@
 /**
  * What the Creel does besides being walked through (that is checks/through.js with rooms=creel, and tools/underloom/ways/creel.js).
  *
- *   node tools/underloom/shot.mjs --room creel.run --script tools/underloom/checks/creel.js --query "part=above,queue,reacher,kite"
+ *   node tools/underloom/shot.mjs --room creel.run --script tools/underloom/checks/creel.js --query "part=above,queue,reacher,kite,dowager,beds"
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
   out = {};
@@ -41,7 +41,7 @@ const parts = {
     await d.tap('use', 0.1);
     await d.wait(2);
     d.log.push(`it lies ${b.gone ? 'in use' : `${b.pos.distanceTo(d.w.here.p(-7.2, 0, -8.6)).toFixed(1)} m off, at ${b.vel.length().toFixed(1)} m/s, ${b.carriedBy ? 'carried' : 'loose'}`}`);
-    await d.until(() => g.things.all.some((e) => e.id === 'head-gaff' || e.kind === 'head'), 25, 'the pole');
+    await d.until(() => g.things.all.some((e) => /head|gaff/.test(e.kind + e.id) && e.pos.distanceTo(d.w.here.p(-1.6, 0.4, -7.2)) < 2), 25, 'the pole');
     await d.go([[-1.6, 0, -6], [-1.6, 0.4, -7.2]]);
     await d.wait(1);
     if (!g.save.taken['head-gaff']) d.fail('the gaff is not taken');
@@ -74,6 +74,45 @@ const parts = {
     for (let t = 0; t < 8 && !d.g.save.taken['cr-notion-kite']; t += 1 / 30) d.lean(d.w.here.p(0, 0, -9)), d.press('jump'), await d.frame();
     d.still();
     if (!d.g.save.taken['cr-notion-kite']) d.fail('the kite tail is not taken');
+  }],
+  /** The real Dowager in her own room: once by somebody who stands there, who has to wake up in a bed and find her whole; then in earnest, and on. */
+  dowager: ['running+tacking+catch', ['#carder'], async (d) => {
+    const { fightOf } = await import('/src/prototypes/underloom/bosses/index.ts'),
+      { play } = await import('/src/prototypes/underloom/bosses/bot.ts'),
+      { g, p } = d;
+    for (const style of ['idler', 'careful']) {
+      if (!(await d.start('creel.dowager', 'cr-10'))) return;
+      p.hp = p.hpMax = 5;
+      p.thread = 6;
+      await d.go([[-14, 2.4, 0]]);
+      const f = fightOf(g);
+      if (!f) return d.fail('nobody to fight');
+      const r = await play(g, f, style, style === 'idler' ? 60 : 200);
+      d.log.push(`${style}: ${r.how} after ${r.seconds} s, lost ${r.lost}, phases ${r.phases.join(' / ')} ${JSON.stringify(r.by)}`);
+      if (style === 'idler') {
+        await d.wait(6);
+        d.log.push(`then in ${d.w.here.id} at ${d.at.toArray().map((n) => n.toFixed(1))}, ${p.hp} of ${p.hpMax}`);
+        if (p.hp < p.hpMax) d.fail('not mended after dying');
+      } else if (!r.won) d.fail('she was not beaten');
+    }
+    if (!g.save.events['#dowager']) return d.fail('#dowager is not set');
+    await d.wait(6);
+    await d.through(['cr-11']);
+  }],
+  /** Both beds. */
+  beds: ['running', [], async (d) => {
+    for (const [room, door] of [['creel.counting', 'cr-2'], ['creel.highracks', 'cr-6']]) {
+      if (!(await d.start(room, door))) continue;
+      d.p.hp = 1;
+      const bed = d.w.here.mark('bed').at;
+      await d.find([bed.clone()], 'the bed');
+      if (!(await d.use('bed'))) await d.use();
+      await d.wait(4);
+      d.log.push(`${room}: ${d.p.hp} of ${d.p.hpMax}`);
+      if (d.p.hp < d.p.hpMax) d.fail(`${room}: the bed mends nothing`);
+      await d.tap('jump');
+      await d.wait(2);
+    }
   }],
 };
 for (const name of (q.get('part') ?? Object.keys(parts).join()).split(',')) {

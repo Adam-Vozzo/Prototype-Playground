@@ -88,6 +88,7 @@ const lives: Lives = {
     await person(r, 'pim', r.mark('pim'));
     await r.life({ dens: { quill: spots(r, 'den') }, perches: spots(r, 'perch') });
   },
+  // Nobody lives here. The height is enough company, and one shouldn't be pecked at while meeting it.
   async windgap(r) {
     furnish(r);
     await r.life({ perches: spots(r, 'perch') });

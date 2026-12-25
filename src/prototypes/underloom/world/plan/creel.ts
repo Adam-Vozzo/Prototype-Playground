@@ -61,7 +61,6 @@ const creel: RegionPlan = {
       name: 'The Wind Gap', role: 'vista', open: true, palette: 'creelTall', mins: 4, secs: 14,
       idea: 'A missing plank in the back of the world. Everything you have walked, laid out, with the lamps of Selvage in the middle of it no bigger than a brooch.',
       items: [{ id: 'cr-page-gap', kind: 'page', what: 'gap' }, { id: 'cr-lint-gap', kind: 'lint', what: 120, needs: 'bias' }],
-      life: { snips: 2 },
     },
     washing: {
       name: 'Washing Day', role: 'fight', open: true, palette: 'creelSun', mins: 5, secs: 16,
