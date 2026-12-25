@@ -40,7 +40,7 @@ async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1'
     deviceScaleFactor: dpr,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
   });
-  await serve(ctx, base, dir);
+  await serve(ctx, base, () => dir);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => ok('no page error', false, e.message));
   await page.addInitScript((s) => {

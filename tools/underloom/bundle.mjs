@@ -3,7 +3,7 @@
  * dev server were most of the time a run took to start. Made once for every state of the files and shared by whoever asks next.
  *
  *   const dir = await bundle();        a folder; null if it can't be built, and then there is the dev server
- *   await serve(context, base, dir);   pages of `base` come out of it, the scripts in tools/ from the disk (null: from the dev server as ever)
+ *   await serve(context, base, () => dir);   pages of `base` come out of it, the scripts in tools/ from the disk (null: from the dev server as ever)
  *
  * A script reaches the game's own modules with __import('/src/prototypes/underloom/…ts'); `rewrite` turns its import() into that.
  * `node tools/underloom/bundle.mjs` builds it and says how long that took.
@@ -182,13 +182,14 @@ export async function bundle() {
 
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 export const rewrite = (script) => script.replace(/(?<![\w.])import\(/g, '__import(');
-export async function serve(context, base, dir) {
+export async function serve(context, base, from) {
   await context.addInitScript(() => void (globalThis.__import ??= (path) => import(new URL(path, location.href).href)));
-  if (!dir) return;
+  if (!from()) return;
   const home = new URL(base);
   await context.route(
     (u) => u.origin === home.origin,
     (route) => {
+      const dir = from();
       const path = decodeURIComponent(new URL(route.request().url()).pathname),
         inTools = path.startsWith('/tools/') && /\.m?js$/.test(path),
         file = inTools ? join(root, path) : join(dir, path === '/' ? 'index.html' : path);

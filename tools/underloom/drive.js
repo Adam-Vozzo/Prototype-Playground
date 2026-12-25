@@ -545,7 +545,7 @@ export async function drive(g, T, opts = {}) {
     return Math.abs(y - b.y) < 0.5;
   }
   /** Walk to one of some places in this room by a way of its own. `what` is for the message when there is none. */
-  async function find(goals, what) {
+  async function find(goals, what, below = 2.5) {
     const site = w.here;
     let said = '',
       sunk = false;
@@ -559,7 +559,7 @@ export async function drive(g, T, opts = {}) {
       if (charts.has(site) && Math.abs(charts.get(site).tide - tide()) > 0.3) charts.clear();
       const c = chart(site),
         near = goals.flatMap((a) => {
-          const i = c.nav.nearest(a, undefined, 2.5);
+          const i = c.nav.nearest(a, undefined, below);
           // A sill under water can be swum over as well.
           return i < 0 ? [] : [i, ...c.nav.columns[c.nodes[i].column].filter((o) => c.nodes[o].wet && Math.abs(c.nodes[o].y - a.y) < 2.4)];
         });
@@ -918,7 +918,16 @@ export async function drive(g, T, opts = {}) {
     if (g.save.taken[id]) return true;
     const e = lies();
     if (!e) return fail(`${id} isn't there`);
-    return (way && e.pos.distanceTo(p.pos) < 2) || find([e.pos.clone()], id);
+    if (way && e.pos.distanceTo(p.pos) < 2) return true;
+    // Some hang where one has to jump for them.
+    if (!(await find([e.pos.clone()], id, 4.5))) return false;
+    if (!e.gone && e.pos.y - p.pos.y > 1.6) {
+      press('jump');
+      await wait(0.4);
+      press('jump', false);
+      await until(() => p.grounded || p.move === 'swim', 3);
+    }
+    return true;
   }
   const known = {};
   /** What the region's builder has written down about a room. */

@@ -53,14 +53,14 @@ const looks = (file, seen = new Set()) => {
 const blind = !args.eyes && !args.page && !args.out && !args.stalls && (!!args.blind || (!!args.script && !/\bdraw=/.test(args.query ?? '') && !looks(args.script)));
 
 // The game as it is now, not as it will be when it is our turn.
-const dir = args.dev || args.page || args.stalls ? null : await bundle();
+let dir = args.dev || args.page || args.stalls ? null : await bundle();
 await take(blind);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0;
 try {
   const context = await browser.newContext({ viewport: { width: w, height: h }, storageState: args.keep && existsSync(args.keep) ? args.keep : undefined }),
     page = await context.newPage();
-  await serve(context, base, dir);
+  await serve(context, base, () => dir);
   page.on('pageerror', (e) => (bad++, console.error('PAGE ERROR', e.message, (e.stack ?? '').split('\n').slice(1, 4).join('\n'))));
   page.on('console', (m) => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.error(m.type(), m.text().slice(0, 600)));
   if (args.page) {
@@ -76,9 +76,23 @@ try {
     if (blind) q.set('blind', '1');
     if (args.query) for (const [k, v] of new URLSearchParams(args.query)) q.set(k, v);
     const boot = async () => {
-      await page.goto(`${base}#/underloom?${q}`);
-      await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
-      if (!(await page.evaluate(() => !!window.__loom))) throw new Error('failed to start: ' + (await page.textContent('.host-status')));
+      for (let tries = 0; ; tries++) {
+        await page.goto(`${base}#/underloom?${q}`);
+        await page.waitForFunction(() => window.__loom || document.querySelector('.host-status.is-error'), null, { timeout: 60000 });
+        if (await page.evaluate(() => !!window.__loom)) break;
+        const why = 'failed to start: ' + (await page.textContent('.host-status'));
+        if (tries > 3 || !dir) throw new Error(why);
+        // Two files that belong together are rarely saved in the same second. If something has changed since, that may have been it.
+        const was = dir;
+        for (let i = 0; i < 8 && dir === was; i++) {
+          await new Promise((r) => setTimeout(r, 5000));
+          dir = (await bundle()) ?? was;
+        }
+        if (dir === was) throw new Error(why);
+        console.error('It would not start. Once more, with what has been saved since.');
+        bad = 0;
+        await page.goto('about:blank');
+      }
       if (!args.hud) await page.addStyleTag({ content: '.ul > :not(canvas){visibility:hidden!important}' });
       await page.evaluate(() => {
         const g = window.__loom;
