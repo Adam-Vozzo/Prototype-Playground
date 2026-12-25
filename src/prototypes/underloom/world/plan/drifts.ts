@@ -16,7 +16,7 @@ const drifts: RegionPlan = {
   box: { min: [90, -110, -90], max: [270, 0, 90] },
   rooms: {
     lintgate: {
-      name: 'Lint Gate', role: 'way', mins: 3, secs: 12,
+      name: 'Lint Gate', role: 'way', open: true, mins: 3, secs: 12,
       palettes: { '#carder': 'driftsStill' },
       idea: 'Green stops and white starts, on a line you can stand across. Sound goes first.',
       life: { nib: 3 },
@@ -37,7 +37,7 @@ const drifts: RegionPlan = {
       life: { fleece: 2 },
     },
     thicket: {
-      name: 'Teasel Thicket', role: 'test', mins: 4, secs: 16,
+      name: 'Teasel Thicket', role: 'test', open: true, mins: 4, secs: 16,
       palettes: { '#carder': 'driftsStill' },
       idea: 'Burrs taller than you, and some of them roll. Everything snags: you, your scarf, whatever is chasing you.',
       items: [{ id: 'dr-patch-thicket', kind: 'patch', needs: 'running' }],
