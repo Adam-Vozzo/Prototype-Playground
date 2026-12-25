@@ -33,6 +33,8 @@ additive change and tell them. Who eats whom is in `fauna/web.ts`.
 
 ## Rules
 
+- **[bar.md](bar.md) says how good things have to be, and who says that they are.** Read it first. Nothing is finished because it works.
+
 - **Git.** One branch, `claude/bold-maxwell-qes2ch`, one shared working tree. Commit often, only your own files, by name (`git add path path`), never `-A`, `stash`, `reset`, `checkout` of others' files or `rebase`. Don't push: the coordinator sends everybody's commits together about every 25 minutes. `git push` only checks: it compiles what is committed in a clean copy and says what's missing. If that's yours, commit it (types and stubs before the
   files that import them); if not, carry on. Never `--no-verify`. End every commit
   message with the two lines the coordinator gives you. No names of AI models in code, docs or commits.
@@ -43,7 +45,7 @@ additive change and tell them. Who eats whom is in `fauna/web.ts`.
 - **Size:** the main `index-*.js` must not grow; only `meta.ts` is eager. A creature model is under 120 kB, a person under 250 kB. Load late.
 - **Style:** dense, plain TypeScript like the files around it. Comments say why. No new dependencies. UI icons are Lucide, never emoji or symbols typed as text.
 - **Words** (cards, names, labels, dialogue): plain British English, a fact and then an odd one. Specific and dry. No lore dumps, no "ancient", "whispers", "echoes", "forgotten", no chains of three adjectives, no em dashes. Never borrow names or phrases from the games that inspired us.
-- **Look at your work.** Take pictures (`shot.mjs`, `fauna-sheet.mjs`), look at them critically beside the style rules in [research-art.md](research-art.md), and redo what isn't good. Two or three rounds is normal. "It compiles" is not done.
+- **Look at your work.** Take pictures (`shot.mjs`, `fauna-sheet.mjs`), look at them critically beside the style rules in [research-art.md](research-art.md), and redo what isn't good, as often as it takes. "It compiles" is not done, and neither is "it works".
 - **Play your work.** Drive the real hero or the real animal and measure.
 
 ## The progress page
