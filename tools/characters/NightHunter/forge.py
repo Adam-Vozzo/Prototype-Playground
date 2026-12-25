@@ -83,10 +83,10 @@ def mesh(mode):
   sweep(rows,tile)
  # Body rings, from the seated saddle to the neckline. Two face windows are
  # left in the chest. All their edge indices are consumed by the sleeve patches.
- shell=[(94,16.64,11.25,1.13),(97,16.78,11.63,1.2),(100,15.21,10.76,.89),(105,12.39,9.23,.61),
+ shell=[(94,17.86,11.25,1.13),(97,17.72,11.63,1.2),(100,15.88,10.76,.89),(105,12.39,9.23,.61),
   (110,10.43,7.91,.27),(114,10.62,8.22,.02),(117,11.16,8.62,-.36),(122,12.53,9.48,-.53),
   (126,13.52,9.67,-.67),(130,13.88,10.5,-.75),(133,14.22,10.82,-.93),(137,14.39,10.32,-.71),
-  (141,14.66,8.83,-.16),(144.45,14.03,7.46,.16),(145.86,11.2,6.74,.27),(147.4,7.36,5.8,.12),
+  (140,13.96,8.83,-.16),(143.55,13.41,7.46,.16),(145.3,10.86,6.74,.27),(147.4,7.36,5.8,.12),
   (149,4.98,4.71,.08),(152,4.13,4.02,.16),(157,4.58,4.3,.21)]
  chest=[]
  for row,(y,w,d,depth) in enumerate(shell):
@@ -163,7 +163,7 @@ def mesh(mode):
    bridge(old,ring,(260,899,233,119),j,6);old=ring
   cap(old,tile)
   # A level arm in neutral, solved elbow pole for the handlebar grip.
-  shoulder=body(s*16,140,0)
+  shoulder=body(s*15.23,139.2,0)
   pole=V((s*.25,-1,.33))
   if rest:
    elbow=shoulder+X*(30*s);wrist=elbow+X*(26.5*s)
@@ -171,11 +171,11 @@ def mesh(mode):
    if ride:
     wrist=V((34*s,124.13,-51.7));pole=V((s*.35,-1,.03))
    elif idle and s<0:
-    wrist=body(-14.6,104,-8.9);pole=V((-.65,-.24,.39))
+    wrist=body(-14.1,98.6,-9.4);pole=V((-.42,-.20,.61))
    elif idle:
     wrist=V((24.62+breath*.38,83.5,-1.8));pole=V((.08,.1,1))
    else:
-    wrist=V((21*s,95.9-2*stride*s,27*stride*s-8));pole=V((s*.25,-.1,1))
+    wrist=V((17.94*s,94.2-2*stride*s,24*stride*s-7));pole=V((s*.1,-.13,1))
    elbow=ik(shoulder,wrist,30,26.5,pole)
   a=(elbow-shoulder).normalized();b=(wrist-elbow).normalized()
   # Cross-section begins on the inside of each armpit.
@@ -190,7 +190,7 @@ def mesh(mode):
    if .79<f<1.21:
     t=(f-.79)/.42
     c=shoulder.lerp(elbow,.79)*(1-t)**2+elbow*2*t*(1-t)+elbow.lerp(wrist,.21)*t*t
-   r*=1.10;d*=1.09
+   r*=1.046;d*=1.047
    return [c+u*(r*cos(i*tau/24))+v*(d*sin(i*tau/24)) for i in range(24)]
   edge=sleeve(.404,4.54,5.12)
   paths=[]
@@ -212,7 +212,7 @@ def mesh(mode):
    bridge(old,ring,tile,7+j,20);old=ring
   cap(old,tile)
   tip=-Z if ride else b.lerp(-Y,.13 if idle and s<0 else .67 if idle else .31 if walk else 0).normalized()
-  if idle and s<0:tip=V((.77,-.57,-.20)).normalized()
+  if idle and s<0:tip=V((.48,-.82,-.19)).normalized()
   palm,span=frame(tip,Y if rest or ride else Z if idle and s<0 else -X*s)
   if rest:span=Z
   palm*=(-1 if ride else 1)
@@ -247,8 +247,8 @@ def mesh(mode):
  # Model the muzzle into the face and pull the cheek rim around the profile.
  def cheek(y,w,d,z,u):
   a=tau*(u-.5)
-  x=w*sin(a)
-  return face(x,y,z-d*cos(a)-max(0,cos(a))*1.89*exp(-((y-162)/2.3)**2-(x/1.59)**2))
+  x=w*sin(a)*(.943 if y<162 else .97)
+  return face(x,y,z-d*cos(a)-max(0,cos(a))*1.53*exp(-((y-162)/2.3)**2-(x/1.59)**2))
  skull=[(181,2,3,0),(179,6,7,0),(175,10.13,10.84,.14),(171,11.35,11.62,.03),
  (168,11.25,11.63,-.15),(166,11.06,11.43,-.25),(164,10.62,11.01,-.49),(162,10.02,10.55,-.81),
  (160,8.83,9.66,-1.45),(158,6.7,7.82,-2.67),(156,4.23,5.08,-4.48),(155,1.46,2,-6.72)]
@@ -264,6 +264,9 @@ def mesh(mode):
   saddle=(761,752,258,66);leather=(764,830,249,182)
   sweep([[body(w*sin(a*pi/24),y+sin(a*pi/24)*1.42,-d*cos(a*pi/24)+.48) for a in range(48)]
     for y,w,d in [(107,10.4,7.28),(106.2,13.67,10.12),(102,15.13,11.06),(101.73,12.42,8.88)]],saddle)
+  # An indigo fabric waist facing behind the brass belt.
+  sweep([[body(w*sin(a*pi/24),y+sin(a*pi/24)*1.42,-d*cos(a*pi/24)+.43) for a in range(48)]
+    for y,w,d in [(111.8,10.75,8.45),(110.73,11.76,9.21),(108.64,11.66,9.15),(107,12.52,9.71),(105.5,13.27,9.87)]],(257,764,240,52))
   def wallet(x,y,z,width,deep,height,tilt):
    rows=[]
    for f,k in [(0,.74),(.07,.94),(.18,1),(.6,1),(.73,1.08),(.96,1), (1,.82)]:
@@ -283,7 +286,7 @@ def mesh(mode):
    wind=max(0,(167-y)/24)**2
    depth=wind*(12*fast+8*abs(bank)+5*bool(walk))
    return face(x+wind*(5*bank+1.3*breath+2.8*walk),y+.38*depth,z+depth)
-  def curl(rows,angle=0):
+  def curl(rows,angle=0,tone=hair):
    result=[]
    for i in range(len(rows)-1):
     for step in range(3):
@@ -293,23 +296,47 @@ def mesh(mode):
       for l,m in [(-1,0),(-.64,-.29),(-.21,-.47),(.42,-.41),(.85,-.19),(1,0),(.61,.29),(-.57,.32)]])
    x,y,z,r=rows[-1]
    result.append([breeze(x+.07*cos(j*pi/4),y,z+.07*sin(j*pi/4)) for j in range(8)])
-   sweep(result,hair)
-  for rs in [[(183,.6,1,0),(182,5.53,6.27,0),(179,9.54,11,0),(174,12.55,13.17,0),(170.1,12.87,13.15,.92)],
-    [(177,9,8,3),(172,12.18,11.38,3.36),(164,12.83,9.59,4.73),(155,10.93,7.39,6),(150,6.27,3,6.32)]]:
-   sweep([[face(w*sin(a*pi/16),y,z-d*cos(a*pi/16)) for a in range(32)] for y,w,d,z in rs],hair)
-  for i in range(19):
-   a=.814+i*.256
+   sweep(result,tone)
+  # Deep violet undercut. Keep behind eye line and cheeks.
+  under=(520,411,488,89)
+  for rs in [[(182.3,.6,1,0),(181,5.53,6.27,0),(178,9.2,10.67,0),(174,11.78,12.5,0),(171.21,11.98,12.29,.58)],
+    [(178,7,7,3),(171,11.56,10.23,3.36),(164,11.45,8.59,4.73),(157,9.43,6.39,6),(154,5.27,3,6.32)]]:
+   sweep([[face(w*sin(a*pi/16),y,z-d*cos(a*pi/16)) for a in range(32)] for y,w,d,z in rs],under)
+  # Short feathered nape. Separate swept tips with asymmetric gaps.
+  for i in range(17):
+   a=.924+i*.277
    x,z=sin(a),-cos(a)
    b=sin(i*2.49)
-   h=150+4*b-5*max(0,x)
-   curl([(-2+x*3,182.41,z*3,3.27),(x*10.4-1.4,177+b,z*11.16,3.87),
-    (x*13.23,169,z*13.5,3.06+.57*b),(x*13.13+1.42,158+b*1.67,z*12.53,3.44),
-    (x*12.44+2.51,h,z*11.15,1.86),(x*16.4+4.31,h-2+b*3,z*12,0)],a)
-  for i in range(7):
-   x=-9.84+3.42*i
-   curl([(-4.82+i*.86,181,-6,3.24),(.52*x-3.9,178.21,-11.8,3.78),
-    (x-1.17,174.46,-13.46+.036*x*x,3.5),(x+1.32,171.23,-13.82+.04*x*x,2.5),
-    (x+1.42,[160,167,169,162,166,170,159][i],-13.73+.04*x*x,0)])
+   h=153.6+4.6*b+2.3*max(0,-x)-3.5*max(0,x)
+   curl([(-3+x*2.5,181.9,z*3,2.7),(x*10.33-1.1,177+b,z*11.08,3.71),
+    (x*12.42,169,z*13.24,3.73+.37*b),(x*12.74+1.62,162+b*1.18,z*12.85,2.98),
+    (x*(11.74+b)+2.33,h+2.53,z*12.2,1.72),(x*(14.6+1.8*b)+3.31,h-1.3+b*.86,z*14.3,0)],a,(520,282+int(13*b),486,211))
+  # Shorter outer tier with a swept part. A dozen locks cross the nape layer.
+  for i in range(12):
+   a=1.05+i*.362
+   x,z=sin(a),-cos(a)
+   b=sin(4.16*i+.9)
+   curl([(-3,182.1,0,1.7),(x*9-1.7,179.2+b,z*9.3,3.7),
+    (x*12.87,173.37,z*13.9,3.2),(x*13.67+1.4,166.1+b*2,z*14.22,2.47),
+    (x*(16.5+b*1.26)+3.5,163+4.1*b,z*16.28,0)],a,(521,289+int(b*20),487,190))
+  # Uneven fringe. The shortest strand opens above the amber eye.
+  for i in range(8):
+   if i==0:
+    curl([(-4.82,181.62,-5,1.8),(-8.54,178.26,-7.63,2.54),(-10.53,175.13,-9.39,2.67),
+     (-11.56,172.9,-8.39,1.51),(-15.36,171.8,-7.43,0)])
+    continue
+   x=-10.47+3*i
+   tip=[167.18,170.23,166.86,165.13,168.82,169.21,160.4][i-1]
+   curl([(-4.82+i*.68,181.62,-5,1.8),(.58*x-3.4,178.26,-10.29+.026*x*x,3.07),
+    (x-1.29,174.46,-12.95+.034*x*x,2.87),(x+.51,171.8,-13.09+.038*x*x,2.16),
+    (x+1.21,tip+1.53,-13.3+.036*x*x,.78),(x+.93+.6*sin(i),tip,-13.5+.037*x*x,0)],0,(520,281+int(13*cos(i)),490,212))
+  # Side wisps, loose forelock and a stray arc breaking the crown.
+  curl([(3,179,-5,1),(9,173,-9,2.9),(10.6,166,-8.9,2.13),(10,159,-8.47,1.29),(7.2,154,-9.94,0)])
+  curl([(5,178,-4,.91),(11.6,169,-7,1.51),(12,159,-5.9,1.24),(14.8,153,-5.8,.75),(16.6,150.8,-7.8,0)])
+  curl([(-5,178,-4,1),(-9,171,-9,1.7),(-9.6,164,-8.9,1.13),(-8,158,-9.1,.64),(-6.3,156.8,-10,0)])
+  curl([(-3,179,-2,1),(-3.7,183,-2,.53),(-1.1,184.3,-3,.54),(6.3,183.2,-4.5,.26),(9.3,180.8,-6.5,0)])
+  for i in range(2):
+   tube([(face(8.81+i*.47,173-i*2,-10.64),.41,.34),(face(12,172.4-i*1.8,-8.82),.47,.39),(face(14.07,171.4-i*1.8,-6.12),.44,.35)],gilt)
   # One worn brass return cable on the rear belt.
   tube([(body(7+j*.84,102-sin(j*pi/10)*9,12.4-.6*j+sin(j*pi/10)*5),.33,.32) for j in range(11)],gilt)
   # Iris-shaped receiver and a fine wire tracing the jaw.
@@ -319,8 +346,8 @@ def mesh(mode):
    tube([(face(-12,166,-10),.45,.48),(face(-16-i*2,171-i,-8),.38,.4),(face(-18-i*2,177-i*1.68,-6),.26,.3)],gilt)
   tube([(face(-12,163,-10),.38,.38),(face(-14,159,-9),.37,.37),(face(-13,156,-8),.78,.79),(face(-12,153,-7),.12,.14)],gilt)
   # Cloth scarf wreathed around the collar and carried over one shoulder.
-  sweep([[body(w*sin(j*pi/18),y+1.7*sin(j*pi/9),-d*cos(j*pi/18)) for j in range(36)] for y,w,d in
-    [(154,6.23,6.93),(152,9.83,9.68),(151,10.88,10.04),(149,10.51,9.22),(147.37,12.38,10.88),(145,12.6,9.67)]],red)
+  sweep([[body(-w*sin(j*pi/18),y+1.7*sin(j*pi/9),d*cos(j*pi/18)) for j in range(36)] for y,w,d in
+    [(152.5,5.76,5.43),(151,8.48,7.39),(149,9.94,9.21),(147.5,9.36,8.78),(146.37,11.72,10.53),(145,12.6,9.67)]],red)
   for i in range(2):
    path=[]
    for j in range(19):
@@ -357,6 +384,9 @@ for pose in modes:
   for v,p in zip(block.data,vertices):v.co=p
 mat=bpy.data.materials.new('Enamel');mat.use_nodes=True
 geo.materials.append(mat)
+shader=mat.node_tree.nodes.get('Principled BSDF')
+shader.inputs['Specular IOR Level'].default_value=0
+shader.inputs['Roughness'].default_value=1
 if not clay:
  tree=mat.node_tree
  node=tree.nodes.new('ShaderNodeTexImage');node.image=bpy.data.images.load(str(here/'enamel.png'))

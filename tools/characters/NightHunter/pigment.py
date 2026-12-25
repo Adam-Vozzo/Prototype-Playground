@@ -19,9 +19,9 @@ def line(p,c,w=1):d.line(p,fill='#'+c,width=w,joint='curve')
 def piping(p,w=3):
  line(p,'090d14',w+4);line(p,'8a6048',w+1);line(p,'e5ae6c',w)
  line([(x-1,y-1) for x,y in p],'ffe6aa')
-cloth='0d0d17 151422 1a1b2b 202333 283243 304556 466071 738897 98adab'
+cloth='0d0d17 151422 1a1b2b 202333 283243 2d3b4e 314858 42556a 567183'
 for box in [(0,0,510,512),(0,512,254,1024),(254,512,511,759),(254,759,511,890),(254,894,511,1024)]:
- wash(box,cloth,.063,lambda u,v:.35+.134*sin(2*pi*3*u+sin(v*4))+.18*sin(6.28*v)+.19*max(0,cos(u*26+sin(v*8)))**6+.071*cos(u*73+sin(v*35)*3))
+ wash(box,cloth,.083,lambda u,v:.32+.106*sin(2*pi*3*u+sin(v*4))+.14*sin(6.28*v)+.065*cos(u*73+sin(v*35)*3)+.029*cos(v*625+u*10))
 # Darted panels, hand-couched piping and front fastening.
 for s in [-1,1]:
  for mid in [2,254,506]:
@@ -45,20 +45,24 @@ for x in [33,160,265,423]:
  end=1013 if x<254 else 751
  piping([(x,520),(x+16,590),(x+9,648),(x+30,end)],2)
 for j in range(15):line([(345+j%2*12,926+4*j),(389-j%2*12,930+4*j)],'ad8f6d',3)
-wash((512,258,1024,518),'090a18 10101d 16162a 202139 2a3450 405676 5e8090 9ec2be d7dcc4',.046,lambda u,v:.27+.13*cos(u*37+sin(v*5))+.08*sin(244*u)+.11*sin(74*u)+.34*max(0,1-abs(v-.34-.08*sin(u*7))*12)+.1*cos(v*4))
-wash((512,518,1024,751),'3b1124 75112a 971831 b8252a da3520 f84f27 ff7945 ffc76e',.073,lambda u,v:.45+.14*sin(u*23+sin(v*4))+.21*sin(v*10+u*3)+.09*cos(v*33+u*10))
+wash((512,258,1024,518),'080b17 0b0f1b 14122a 191832 2b2850 3b435e 577088 91b3b5 c0c9ca',.046,lambda u,v:.24+.22*sin(6.28*u+.33)+.053*sin(223*u+v*5)+.07*sin(74*u)+.18*max(0,1-abs(v-.33-.11*sin(u*6))*10)+.079*cos(v*4))
+wash((512,518,1024,751),'3b1124 75112a 971831 b8252a c82e28 dd3929 e6462b f35631',.112,lambda u,v:.45+.14*sin(u*23+sin(v*4))+.14*sin(v*10+u*3)+.055*cos(v*33+u*10)+.054*cos(v*398+u*15))
 wash((512,751,753,1024),'331724 6b372d 9d5835 c1874d e3b35a ffe4a3 fffae3',.075,lambda u,v:.46+.28*cos(u*16+v*5)+.17*cos(v*8+u))
 for y in [541,552,713,725]:piping([(513,y),(1019,y)],2)
 # A wrapped portrait with bruised cool shadows and pale, luminous irises.
 wash((512,0,1024,258),'52333f 865965 b97e7e d59888 e1a892 efbea3 f2d0ac f4d9b9 fce2c0 fff2d3',.025,lambda u,v:.92-.94*abs(u-.49)-.27*abs(v-.62)-.62*max(0,1-((abs(u-.5)-.08)/.08)**2-((v-.507)/.157)**2)-.18*max(0,1-abs(v-.61)*13))
+# Hair roots continue onto the crown under the overlapping locks.
+d.rectangle((512,0,1023,53),fill='#151426')
+# Pad the hair swatch to keep peach skin out of glancing-angle mip levels.
+d.rectangle((512,219,1023,257),fill='#151426')
 for s in [-1,1]:
  def p(coords):return [(767+x*s,y) for x,y in coords]
  def poly(coords,c):d.polygon(p(coords),fill='#'+c)
  poly([(10,133),(19,110),(34,102),(64,100),(70,116),(54,137),(37,147),(17,144)],'4b293d')
  poly([(13,134),(20,117),(53,107),(71,105),(61,129),(42,141),(22,141)],'171428')
  poly([(15,135),(24,120),(39,116),(57,115),(53,133),(42,138),(21,139)],'fff4cb')
- x=767+s*35
- for rx,ry,y,c in [(12,12,126,'261124'),(10,11,126,'ff961a' if s>0 else '42bdb8'),(6,8,124,'34102b'),(7,3,133,'fff88d' if s>0 else '9efaf5')]:
+ x=767+s*36
+ for rx,ry,y,c in [(13,14,126,'261124'),(11,12,126,'ff961a' if s>0 else '42bdb8'),(6,8,124,'34102b'),(7,3,133,'fff88d' if s>0 else '9efaf5')]:
   d.ellipse((x-rx,y-ry,x+rx,y+ry),fill='#'+c)
  d.ellipse((x-8,119,x-2,124),fill='#ffffff')
  poly([(11,127),(25,110),(69,104),(65,109),(75,107),(55,121),(54,115),(29,118)],'111321')

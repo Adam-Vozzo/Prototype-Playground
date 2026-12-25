@@ -7,6 +7,8 @@ base=Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cloth=bpy.data.materials.new('Midnight radio')
 cloth.use_nodes=True
+cloth.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=1
+cloth.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=0
 if (base/'atlas.png').exists():
  ink=cloth.node_tree.nodes.new('ShaderNodeTexImage')
  ink.image=bpy.data.images.load(str(base/'atlas.png'));ink.image.pack()
@@ -61,7 +63,7 @@ def shoulder():
  P=[(0,148,119,14.4,10),(6,147,119,14.3,10),(10,146,120,13,10),
  (14,145,124,9,8),(17,144.7,130,7.7,8),(20,144.6,133,6.0,6.3),
  (26,144,133.8,5.8,6),(34,143.6,134.6,5,5.6),(38,143,135,4.47,5),
- (40,144,134,5,5),(41.8,143,135,4.4,4.5),(43,144,134.6,4.7,5),(45,143.3,135,4.3,4.2)]
+ (40,144,134,5,5),(41.8,143,135,4.4,4.5),(43,144,134.6,4.7,5),(45,143.3,135,4.3,4.2),(46.6,141.5,136.76,2.65,2.65)]
  rows=[]
  for x,top,low,front,back in spline([(-x,*p) for x,*p in P[:0:-1]]+P,3):
   ring=[]
@@ -70,16 +72,21 @@ def shoulder():
    fold=1+.037*sin(7*a+x*.4)
    y=(low+top+(top-low)*cos(a)*fold)/2
    z=(front if sin(a)<0 else back)*sin(a)*fold
-   ring.append((x,y,z))
+   # Pinch the shoulder seam, taper the sleeve and shape the front darts.
+   sleeve=min(1,max(0,(abs(x)-11)/9))
+   lift=1.95*(1-sleeve)+sleeve*(1.2+.11*(y-139))
+   if z<0:
+    z*=.84+.19*max(0,1-abs(y-131)/8)*max(0,1-abs(abs(x)-6)/8)
+   ring.append((x*.924,y-lift,z*(1-.15*sleeve)))
   rows.append(ring)
  grid('Yoke',2,rows)
 shoulder()
-form('Gown',3,[(90,13,8,0),(94,16,10,1),(100,16,11,1),(110,11.6,8.8),(115,12.5,9.7),(124,15.4,12.1),(128,15,11.6),(134,12,9)])
-form('Neck',7,[(139,8,7),(146,5.7,5.3),(150,4.91,5),(155,5,5.7)])
-form('Neck',12,[(145,8,7),(148,6,6),(151,5.45,5.54)])
-form('Neck',10,[(149,5.89,5.91),(150,5.86,5.89)])
-form('Belt',12,[(104,14.51,10.55),(108,12.63,9.67),(111,12.22,9.76)])
-for y,w,d in [(104,14.7,11.25),(110,12.6,9.98)]:
+form('Gown',3,[(90,17,10,1),(95,18,12,1),(100,15.9,10.6,1),(109,10.85,8.3),(115,11.64,8.8),(122,13.9,10.4),(129,15.4,12.7,-.74),(131,15,12.6,-.69),(136,11,9)])
+form('Neck',7,[(140,5.5,5.4),(146,4.69,4.73),(150,4.38,4.4),(156,4.5,5.1)])
+form('Neck',12,[(143.3,5.75,5.79),(146,5.21,5.12),(148,4.83,4.99)])
+form('Neck',10,[(145,5.57,5.74),(145.53,5.56,5.72)])
+form('Belt',12,[(104,13.57,10.4),(108,11.62,9.1),(111,11.46,9.28)])
+for y,w,d in [(104,13.86,10.55),(110,11.69,9.44)]:
  form('Belt',10,[(y,w,d),(y+.89,w,d)])
 from mathutils.bvhtree import BVHTree
 shell=[BVHTree.FromPolygons(*parts[n][:2]) for n in ('Yoke','Gown')]
@@ -93,20 +100,40 @@ def jacket(name,k,x1,y1,x2,y2,width,offset=.38):
   t=i/22;x=x1+(x2-x1)*t;y=y1+(y2-y1)*t
   rows.append([(x+w,y,attached(x+w,y,offset)) for w in [width*(j/8-.5) for j in range(9)]])
  grid(name,k,rows)
+# Contrast bib, shaped velvet revers and long curved princess seams.
+def inset(k,path,lift):
+ rows=[]
+ for y,x0,x1 in spline(path):
+  row=[]
+  for j in range(17):
+   x=x0+(x1-x0)*j/16
+   row.append((x,y,attached(x,y,lift)))
+  rows.append(row)
+ grid('Braid',k,rows)
+inset(13,[(144,-6,6),(137,-5.6,5.6),(128,-4.32,4.32),(112,-2.55,2.55)],.68)
 for side in [-1,1]:
- jacket('Braid',12,side*8.8,144,side*3.2,112,3.65)
- stroke('Braid',10,[(x,y,attached(x,y,.62),.29) for x,y in [(side*(10.3-i*.45),143-i*2.57) for i in range(13)]])
- for y in (131,134,137):drop('Braid',10,side*6.8,y,attached(side*6.8,y,.78),.83)
-for y in [143,139,135,131,127,123,119,115]:drop('Braid',10,0,y,attached(0,y,.33),.76)
-for x,y,z,r in [(0,146,-8,2.41),(3.1,107,-10.8,2.78)]:
+ inset(12,[(143,side*6,side*9.5),(138,side*4.67,side*10.1),(136,side*4.23,side*8),(134,side*4.04,side*9.3),(126,side*3.5,side*6.8),(114,side*2.54,side*2.92)],.94)
+ for pts in [[(5.8,143),(4.3,136),(3.46,126),(2.6,114)],[(9.9,131),(9.33,125),(7.8,120),(7,112)]]:
+  stroke('Braid',10,[(x,y,attached(x,y,1.03),.18) for x,y in spline([(x*side,y) for x,y in pts])])
+for y in [136,131,126,121,116]:drop('Braid',10,0,y,attached(0,y,1.07),.7)
+for x,y,z,r in [(0,142,attached(0,142,1.2),2.01),(0,107,-9.3,2.06)]:
  n='Braid' if y>120 else 'Belt'
  drop(n,10,x,y,z,r)
  drop(n,11,x,y,z-r*.71,r*.71)
-jacket('Braid',14,-7.1,134,-7.1,127,9.4,.95)
-jacket('Braid',15,11.14,143,-5,111,3.4,1.58)
+# Fine chain swags threaded through the lapel of the unbadged side.
+for row in range(3):
+ chain=[]
+ for i in range(15):
+  t=i/14
+  x=1.2+8.26*t
+  y=139+1.5*t-3.02*sin(t*pi)-row*1.33
+  chain.append((x,y,attached(x,y,1.34),.155))
+ stroke('Braid',10,chain,steps=1)
+ drop('Braid',10,*chain[-1][:3],.44)
+jacket('Braid',14,-7.2,135,-7.2,130,7,1.52)
 # Double-faced cutaway velvet train. A single serpentine edge joins both sides.
 rows=[]
-P=[(107,12.1,9.08,.16),(96,19.6,16.4,.26),(85,22,19.8,.48),(70,24,21,.69),(53,26,22,.85),(43,27,22,.97),(30,29,26,1.11),(15,34,32,1.19)]
+P=[(106,12.1,9.08,.06),(96,20.1,14.9,.11),(85,23,17.5,.23),(70,25,19,.48),(53,26,22,.85),(43,27,22,.97),(30,29,26,1.11),(15,34,32,1.19)]
 for i,(y,w,d,slit) in enumerate(spline(P,3)):
  t=i/21
  row=[]
@@ -117,15 +144,29 @@ for i,(y,w,d,slit) in enumerate(spline(P,3)):
  rows.append(row)
 grid('Train',8,rows)
 for j in [0,64]:stroke('Train',10,[(*row[j],.52) for row in rows],steps=1)
+# Paired watch chains follow the pleats, with a suspended signal drop.
+for side in [-1,1]:
+ for j in range(2):
+  pts=[]
+  for i in range(21):
+   t=i/20
+   x=side*(2+12*t)
+   y=106-2*t-(6+3*j)*sin(pi*t)
+   pts.append((x,y,-11.03-3*sin(t*pi)+6*t**3,.21))
+  stroke('Belt',10,pts,steps=1)
+  if j:
+   x,y,z,_=pts[10]
+   drop('Belt',10,x,y-.61,z,.87)
+   drop('Belt',11,x,y-.61,z-.43,.52)
 for x in range(-6,9,2):
  drop('Belt',10,x,105.5,-11.0+x*x*.027,.52)
 for s in [-1,1]:
  key='A' if s==1 else 'B'
- # T-pose: elbow x45, wrist x71. A belled cuff covers the glove root.
+ # Pattern measurements before fitting to the shorter arms. A belled cuff covers the glove root.
  def along(name,k,P,n=14):
-  stroke(name+key,k,[(s*x,139+y,z,r) for x,r,y,z in P],1,n)
- drop('Sleeve'+key,2,s*45,139,0,4.67)
- along('Sleeve',2,[(43,3.7,0,0),(45,4.6,0,0),(49,5.4,0,0),(59,4.6,0,0),(67,3.2,0,0),(71,3.5,0,0)])
+  stroke(name+key,k,[(s*(41.58+(x-45)*.955),137.8+y,z,r*.836) for x,r,y,z in P],1,n)
+ drop('Sleeve'+key,2,s*41.58,137.8,0,4.03)
+ along('Sleeve',2,[(42.3,2.75,0,0),(43.36,4.22,0,0),(45,4.71,0,0),(46.51,4.42,0,0),(49,5.19,0,0),(57,4.28,0,0),(67,3.2,0,0),(71,3.5,0,0)])
  along('Sleeve',12,[(62,4.62,0,0),(64,4.9,0,0),(70,3.55,0,0),(72,3.25,0,0)])
  for x,r in [(63,5.12),(70,3.82)]:along('Sleeve',10,[(x,r,0,0),(x+.77,r,0,0)])
  # One continuous wrist, palm and thumb mound. The four digits fan from inside the knuckle line.
@@ -136,6 +177,10 @@ for s in [-1,1]:
   stroke(hand,12,[(s*78.24,139,z,1.27),(s*81,138.89,z,1.04),(s*(79+length*.62),138.47,z*1.07,.91),(s*(79+length),137.74-j*.25,z*1.18,.62),(s*(79.41+length),137.54-j*.25,z*1.18,.12)])
  stroke(hand,12,[(s*73,139,-2,1.55),(s*75,138.51,-3.6,1.71),(s*77,137.8,-4.88,1.37),(s*80.8,136.67,-5.5,.86),(s*81.31,136.6,-5.5,.11)])
  drop(hand,10,s*76,141.18,0,1.12)
+ # Fit each glove to the new wrist.
+ hv=parts[hand][0]
+ for i,(vx,vy,vz) in enumerate(hv):
+  hv[i]=(s*.6641+(vx-s*.71)*.918,vy*.92,1.378+(vz-1.39)*.92)
  x=s*9
  def limb(name,k,p):form(name+key,k,[(y,w,d,z,x) for y,w,d,z in p],20)
  limb('Leg',12,[(48,2,3,0),(52,5.1,5.61,-.4),(63,6.17,7.1,0),(78,8.6,9.91,1),(90,8.89,11.6,1.2),(95,7.47,9,1)])
@@ -144,28 +189,56 @@ for s in [-1,1]:
  for i in (13,17):limb('Boot',10,[(i,4.12,4.88,0),(i+.6,4.2,4.91,0)])
  limb('Boot',10,[(41,6.09,7.27,1),(42.51,6.13,7.27,1)])
 # Porcelain face.
-form('Face',-1,[(151,.1,.2,-8),(152,3.14,5.2,-5.2),(155,7.24,8.3,-3.3),(159,10.08,10.44,-1.87),(164,11.63,12.47),(169,12,12),(174,10.35,10.8),(178,6.8,7),(179.7,.3,.4)],56,lambda x,y,z,a:(x,y,z-1.61*max(0,1-abs(x)/1.88)*max(0,1-abs(y-159.8)/3)*max(0,cos(a))))
-# Offset crest and a bank of waves breaking down the far shoulder.
-form('Waves',6,[(153,9,5,8),(162,14,9,7),(171,15,12,4),(177,12,11,2),(181,6,7,1),(182,0,0,1)],36)
-for j in range(11):
- t=j/10
- x=-15+27*t
- stroke('Waves',6,[(6,178,2,3),(x*.72,176+sin(j*.7),9,5.02),(x,166+sin(j*1.47)*2,13-abs(x)*.36,4.85),
- (x-3,151,14-abs(x)*.28,5.14),(x-1,138+5*sin(j),16,4),(x-8,128+10*cos(j*2),16,3.1),(x-5,119+10*cos(j*2),17,.16)],.8,11)
-for j in range(5):
- z=-12.7+j*2.12
- stroke('Waves',6,[(7,175,-2,2.7),(3,179.4+j*.17,z*.73,4.23),(-6,175+j*1.39,z,4.91),(-14,166+j*1.46,z*.89,4.28),
- (-13-j*1.5,154+j*1.8,z*.81,3.86),(-15-j*.75,145+j*2+sin(2*j)*4,z*.7,2.86),(-14-j,138+j*1.57+sin(2*j)*5,z*.64,.12)],.71,14)
-for j in range(4):
- stroke('Waves',6,[(3,178,-4,4),(10+j*.77,174,-7+j*3,3.62),(14+j*.81,167,-4+j*3,3.12),
- (13+j*.82,157,-2+j*3,2.67),(17+j*.72,152,3+j*2,.14)],.77,10)
-stroke('Waves',6,[(6,178,-5,3),(5,174,-11,4.26),(-1,170,-12.84,3.2),(-7,166,-11,.12)],.68,14)
+form('Face',-1,[(150.7,.58,1.24,-7.32),(151.7,3.98,5.22,-5.3),(154.4,7.31,8.46,-3.4),(159,9.84,10.44,-1.92),(164,10.63,12.47),(169,11.31,12),(174,10.35,10.8),(178,6.8,7),(179.7,.3,.4)],56,lambda x,y,z,a:(x,y,z-1.61*max(0,1-abs(x)/1.88)*max(0,1-abs(y-159.8)/3)*max(0,cos(a))))
+# A close, dark undercut. Each overlay lock has its own ridge, tapered tip
+# and longitudinal UVs. The face framing pieces use a different parting.
+form('Waves',13,[(157,8,4,8),(165,12.6,7.3,6),(171,12.8,10.2,2),(176,10,10),(179.9,4.2,4.7),(180.6,0,0)],36)
+def blade(path,normal=(0,0,-1),shade=False):
+ pts=spline(path,4); rows=[]
+ for i,p in enumerate(pts):
+  t=(Vector(pts[min(i+1,len(pts)-1)][:3])-Vector(pts[max(i-1,0)][:3])).normalized()
+  side=t.cross(Vector(normal)).normalized()
+  out=side.cross(t)
+  w=max(.02,p[3])
+  row=[]
+  for a,h in [(-1,0),(-.68,.23),(-.24,.41),(.16,.45),(.72,.18),(1,0),(.4,-.28),(-.5,-.29),(-1,0)]:
+   row.append(Vector(p[:3])+w*(a*side+h*out))
+  rows.append(row)
+ grid('Waves',6,rows,lambda j,i:((.5 if shade else 0)+.49*min(j/5,1),i/(len(rows)-1)))
+# From the crown to the nape. Vary the angle, length and taper of each section.
+for j in range(17):
+ a=pi*(j-8)/16
+ X=sin(a);Z=cos(a)
+ def polar(r,y,w,drift=0):return (r*X+drift*Z,y,r*Z-drift*X,w)
+ blade([(2,179.6,1,.4),polar(7,179.1,3),polar(12,174,3.65,-.8),
+        polar(13.6,165,3.35,-.6),polar(13.1,157,2.7,1),
+        polar(14.7+1.5*sin(j*5),149+3*sin(2*j),.05,2.5+2*cos(j))],(X,.38,Z),j%3==1)
+for j in range(12):
+ a=pi*(j-5.5)/11;X=sin(a);Z=cos(a)
+ blade([(2,180,1,.18),polar(7,180,2.8),polar(12,176,3.4,1),polar(14.4,167,3.1,1.5),
+        polar(14.3,160+sin(j),2.1,.4),polar(16.5+sin(j*4),154+4*sin(j*3.7),.04,-2)],(X,.41,Z))
+# Side part over a dark root, split bangs on the receiver side.
+form('Waves',13,[(175,9,9),(179.8,6,6),(180.94,3,3),(181.03,.03,.03)])
+blade([(-4,180.4,3,1),(-2,180.8,-4,3.8),(3,177,-10,5),(8,172,-12,4),(11,164,-10,2.25),(9,159,-11,.03)])
+blade([(-3,180.2,2,1),(-3,180,-6,3.6),(-1,176,-12,4.7),(2,171,-14.2,3.88),(6,167,-14,2.32),(9,166,-12,.03)])
+blade([(-4,180.5,1,1),(-5,178,-7,2.78),(-4,174,-12.5,3.34),(-2,170,-14.4,2.46),(-.5,164,-14,.03)])
+blade([(-4,180,2,.66),(-8,177,-6,3),(-10,173,-10.6,3.3),(-11,167,-11,2.7),(-10,162,-10,.02)])
+blade([(-4,179,-5,.3),(-7,175,-11,1.33),(-9,171,-13,1.36),(-11,170,-12,.03)])
+blade([(-4,179,-6,.4),(-3,175,-12,1.42),(1,171,-15.8,1.21),(4,165,-14,.04)])
+blade([(-3,180,1,.34),(0,181,-4,1.83),(7,177,-10,2.7),(12,173,-10,1.8),(15,171,-9,.04)])
+for s in [-1,1]:
+ blade([(1,180,2,.31),(7*s,178,-6,3.8),(12*s,171,-7,3.3),(11.5*s,163,-8,2.22),(9.21*s,154+s,-9.1,.03)],(s*.53,.25,-1),True)
+ blade([(1,180,.2,.32),(7*s,178.7,-6,2.9),(12.1*s,172,-8,2.77),
+        (12.2*s,163,-8.6,1.8),(11.6*s,157,-8.3,1.53),(12.6*s,150+3*s,-9,.04)],(s*.64,.28,-1))
+ blade([(3*s,179,-2,.32),(11*s,175,-5,2.66),(14*s,167,-4,2.72),(15.7*s,158,-4,1.64),(18.44*s,155+s,-6,.05)],(s*.62,.32,-1),s>0)
+ blade([(4*s,179,1,.42),(10*s,176,1,3.58),(14*s,169,1,3.18),(15*s,162,2,1.55),(19*s,159+2*s,3,.04)],(s,.16,-.3))
+# A few raised flyaways at the part and two brass slides at the temple.
 for j in range(3):
- stroke('Waves',6,[(-3,177,1,2),(-12-j,170,3,4),(-14-j,159,2,3.68),(-10-j,149,4,2.97),(-11-j,140+3*j,4,.19)],.91,10)
-for i in range(4):
- stroke('Waves',6,[(8+i,174,-7,2.2),(3+i,171,-12,2.5),(1-i,167+i*.7,-13.7,1.7),(-3-i,164.6+i*1.65,-13.8,.06)],.54,10)
-for i in range(3):
- stroke('Waves',6,[(-6,174,-11.5,2.83),(-10-i,169,-11.6,2.53),(-9-i,161,-10,1.5),(-6.5-i,155-i*1.5,-9.7,.08)],.47,12)
+ blade([(2,179,1,.5),(0,181.25+j*.36,-1,1.23),(-6-j,179+j*.5,-5,1.06),(-10-j*2,175+j,-5,.04)])
+for j in (0,1):
+ stroke('Waves',10,[(-9.74,172+j*1.4,-13.14,.23),(-12,170.5+j*1.4,-12.38,.28),(-14.7,169+j*1.4,-8.81,.17)])
+blade([(-6,177,-6,.26),(-4,181,-2,1.66),(2,181.8,2,2.48),(7,178.72,7,1.73),(11,172,9,.04)],(0,1,0))
+blade([(-6,178,-6,.41),(-2,181.5,-3,1.34),(4,181.5,-1,1.44),(9,178,4,.04)],(0,1,0))
 # Dielectric headset, projecting from the ear with visible concentric pads.
 for k,x1,x2,r in [(12,9,15.12,5.29),(10,14.49,16.21,4.37),(12,15.94,16.53,3.3),(11,16,16.92,2.25)]:
  stroke('Radio',k,[(x,163,-5,rad) for x,rad in [(x1,r*.91),((x1+x2)/2,r),(x2,r*.94),(x2+.05,.03)]],1,24)

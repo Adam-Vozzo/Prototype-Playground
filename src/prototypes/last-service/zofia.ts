@@ -23,13 +23,19 @@ export async function zofia() {
   const model = (await new GLTFLoader().loadAsync(url)).scene;
   root.add(model);
   const mesh = (name: string) =>
-    model.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    model.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>;
   model.traverse((o) => {
     if (o instanceof T.Mesh) {
-      o.material = o.material.clone();
-      o.material.side = T.DoubleSide;
-      o.material.emissiveMap = o.material.map;
-      o.material.emissive.setScalar(o.name === 'Face' ? 0.54 : 0.23);
+      // Diffuse wool, with a little painted fill for the dark corners of Dom.
+      const map = o.material.map;
+      const fill = o.name === 'Face' ? 0.57 : o.name === 'Waves' ? 0.32 : 0.24;
+      o.material = new T.MeshLambertMaterial({
+        map,
+        side: T.DoubleSide,
+        emissiveMap: map,
+        emissive: new T.Color().setScalar(fill),
+        color: new T.Color().setScalar(0.68),
+      });
     }
   });
   const pivot = (name: string, x: number, y: number, z: number) => {
@@ -60,8 +66,8 @@ export async function zofia() {
   const inverseChest = new T.Quaternion();
   const limbs = ([1, -1] as const).map((s) => {
     const id = s === 1 ? 'A' : 'B';
-    const arm = pivot('Sleeve' + id, s * 0.45, 1.39, 0),
-      hand = pivot('Hand' + id, s * 0.71, 1.39, 0);
+    const arm = pivot('Sleeve' + id, s * 0.4158, 1.378, 0),
+      hand = pivot('Hand' + id, s * 0.6641, 1.378, 0);
     // Cup the glove from its knuckle line. Only the outer fingers curl fully,
     // so the index can still approach the tuning stud. Preserve arc length.
     const fingers = hand.geometry.attributes.position.clone();
@@ -84,7 +90,7 @@ export async function zofia() {
       boot: pivot('Boot' + id, s * 0.09, 0.51, 0),
       foot: pivot('Foot' + id, s * 0.09, 0.09, 0),
       axis: new V(s, 0, 0),
-      shoulder: new V(s * 0.16, 0.32, 0),
+      shoulder: new V(s * 0.148, 0.308, 0),
       upper: new T.Quaternion(),
     };
   });
@@ -142,14 +148,14 @@ export async function zofia() {
     chest.rotation.set(
       -0.065 * still - 0.115 * travel + 0.019 * breath,
       0.21 * still + 0.14 * advance,
-      -bend - 0.041 * listen,
+      -bend - 0.041 * listen - 0.046 * settle * still,
       'YXZ',
     );
-    head.scale.setScalar(0.918);
+    head.scale.setScalar(0.89);
     head.rotation.set(
       -0.14 * listen + 0.025 * breath - 0.04 * settle * active,
       -0.222 * still + 0.09 * still * Math.sin(cycle) - 0.09 * advance,
-      -0.144 * listen + 0.174 * settle * active + 0.047 * breath,
+      -0.144 * listen + 0.147 * settle * active + 0.047 * breath,
       'YXZ',
     );
     mesh('Train').rotation.set(0.055 * travel, 0.019 * breath - 0.08 * advance, -bend * 0.7);
@@ -163,7 +169,7 @@ export async function zofia() {
       const hint =
         s === 1
           ? new V(0.55, -0.8, 0.48)
-              .lerp(new V(0.36, -0.85, -0.34), settle * still)
+              .lerp(new V(0.48, -0.54, 0.68), settle * still)
               .lerp(new V(0.91, -0.75, -0.84), call)
           : new V(-0.49, 0, 1);
       const goal = new V(
@@ -171,16 +177,16 @@ export async function zofia() {
         -0.354 + 0.061 * travel,
         -0.166 - 0.034 * breath + 0.205 * advance * s,
       );
-      if (s < 0) goal.set(-0.216, -0.34 + 0.061 * travel, -0.157 - 0.023 * breath - 0.205 * advance);
-      if (s === 1) goal.lerp(new V(-0.115, 0.092 + 0.014 * breath, -0.195), settle * still);
+      if (s < 0) goal.set(-0.224, -0.31 + 0.031 * travel, -0.182 - 0.023 * breath - 0.205 * advance);
+      if (s === 1) goal.lerp(new V(0.063, -0.149 + 0.014 * breath, -0.207), settle * still);
       goal.lerp(radio, call);
       goal.z -= 0.334 * Math.sin(Math.PI * call);
-      const elbow = rest ? new V(0.45 * s, 0.32, 0) : joint(shoulder, goal, hint, 0.29, 0.412);
+      const elbow = rest ? new V(0.4158 * s, 0.308, 0) : joint(shoulder, goal, hint, 0.2678, 0.388);
       upper.setFromUnitVectors(axis, elbow.clone().sub(shoulder).normalize());
       arm.position.copy(elbow);
       const fore = rest ? axis : goal.sub(elbow).normalize();
       arm.quaternion.setFromUnitVectors(axis, fore);
-      hand.position.copy(elbow).addScaledVector(fore, 0.26);
+      hand.position.copy(elbow).addScaledVector(fore, 0.2483);
       hand.quaternion.copy(arm.quaternion);
       hand.morphTargetInfluences![0] = rest ? 0 : 0.78 - 0.65 * call + 0.09 * breath;
       if (!rest) {
@@ -215,7 +221,7 @@ export async function zofia() {
       target.y -= 1.07;
       target.sub(shoulder).applyQuaternion(upper).add(shoulder);
       target.y += 1.07;
-      v.lerp(target, T.MathUtils.smoothstep(Math.abs(v.x), 0.095, 0.236));
+      v.lerp(target, T.MathUtils.smoothstep(Math.abs(v.x), 0.091, 0.209));
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     // Keep the lower jacket tucked under the belt while the shoulders twist.

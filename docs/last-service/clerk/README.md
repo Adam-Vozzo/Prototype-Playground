@@ -21,3 +21,7 @@ node check.cjs ../../../docs/last-service/clerk/cast.jpg
 NEUTRAL=1 blender -b --python build.py
 node check.cjs ../../../docs/last-service/clerk/neutral.jpg /tmp/clerk.glb
 ```
+
+## Costume and expression review
+
+The first turn in this pass read as cross-eyed. The reviewer also found the back of the coat too plain. The correction moves each iris three atlas pixels towards the temple, adds a piped yoke above the centre pleat and breaks the nape into two overlapping rows of tapered locks. The moustache turns up beyond the cheeks. The torso shifts towards the offered ticket, with the chin counter-tilted. The game uses diffuse cloth with a low painted fill so the station lamps cannot produce moving white reflections across the sleeves. The updated neutral turn removes the ticket and disables the bend for inspection.

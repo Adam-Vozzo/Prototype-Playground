@@ -69,15 +69,15 @@ window.go=k=>{
  }
  const hud=k==='hud',bare=k==='bare',portrait=k==='head'
  const w=hud?140:bare?355:portrait?420:k==='neutral'?310:238,h=hud?150:portrait?420:bare?426:337
- const nx=hud?1:bare?4:portrait?3:8,ny=hud?1:bare?3:portrait?2:3
+ const nx=hud?1:bare?4:portrait?4:8,ny=hud?1:bare?3:portrait?2:3
  scene.background=hud?null:new T.Color(0x494854)
  r.setSize(w*nx,h*ny)
  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
-  const mode=bare?['ride','idle','neutral'][j]:portrait||hud?'idle':k;
+  const mode=bare?['ride','idle','neutral'][j]:portrait&&i===0?'neutral':portrait||hud?'idle':k;
   pose(0,0,mode)
   scene.overrideMaterial=bare?clay:portrait?j===1?null:clay:hud||j===2?null:j?clay:wire
-  const a=hud?.27:portrait?i*.85:bare?[0,.77,1.57,3.14][i]:i*Math.PI/4
-  const b=hud||portrait?.265:mode==='neutral'?1.17:.99,c=mode==='ride'?.99:hud||portrait?1.616:.906
+  const a=hud?.27:portrait?[0,.02,.85,1.95][i]:bare?[0,.77,1.57,3.14][i]:i*Math.PI/4
+  const b=portrait?.304:hud?.265:mode==='neutral'?1.17:.99,c=mode==='ride'?.99:hud||portrait?1.616:.906
   const cam=new T.OrthographicCamera(-b*w/h,b*w/h,b,-b,.01,12)
   cam.position.set(Math.sin(a)*4,c,-Math.cos(a)*4);cam.lookAt(0,c,0)
   r.setScissor(i*w,j*h,w,h);r.setViewport(i*w,j*h,w,h);r.render(scene,cam)

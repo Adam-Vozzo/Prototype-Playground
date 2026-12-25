@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
       r.request().url().includes('import') ? r.continue() : r.fulfill({ path: process.argv[3] }),
     );
   await p.goto('http://127.0.0.1:5173/src/prototypes/last-service/clerk.ts');
-  const url = await p.evaluate(async () => {
+  const url = await p.evaluate(async (neutral) => {
     const { clerk } = await import('/src/prototypes/last-service/clerk.ts');
     const T = await import('/node_modules/three/build/three.module.js');
     const c = await clerk(),
@@ -31,13 +31,13 @@ const { chromium } = require('playwright');
       cam.position.copy(center).add(new T.Vector3(Math.sin(a) * 3, 0, -Math.cos(a) * 3));
       if (i === 14 || i === 15) cam.position.set(0, i === 14 ? 4 : -3, 0.001);
       cam.lookAt(center);
-      c.pose(i === 9 ? 1 : i === 10 ? 3 : 0, 0, 'idle');
+      c.pose(i === 9 ? 1 : i === 10 ? 3 : 0, 0, neutral ? 'neutral' : 'idle');
       r.setViewport((i % 4) * 360, 1080 - Math.floor(i / 4) * 360, 360, 360);
       r.setScissor((i % 4) * 360, 1080 - Math.floor(i / 4) * 360, 360, 360);
       r.render(s, cam);
     }
     return r.domElement.toDataURL('image/jpeg', 0.91);
-  });
+  }, !!process.argv[3]);
   require('fs').writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
   await b.close();
 })().catch((e) => {
