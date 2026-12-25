@@ -533,6 +533,8 @@ export interface Ui {
   draw?(renderer: import('three').WebGLRenderer): boolean | void;
   /** The name of a room, small, for a moment. */
   place?(name: string): void;
+  /** A map board has been read: opens the map and copies that region's rooms on to it, in outline. */
+  board?(region: string): void;
   /** Runs a conversation; resolves when it closes. Freezes the hero meanwhile. */
   talk(speaker: Entity, lines: TalkLine[]): Promise<void>;
   /** Modal list: shop, travel, bench. Resolves with the chosen id or null. */
