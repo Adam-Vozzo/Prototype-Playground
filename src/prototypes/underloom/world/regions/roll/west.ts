@@ -56,7 +56,7 @@ export const west: Record<string, Shape> = {
     // Down through the well.
     flight(m, [-18.6, 0, 7.6], [6, deck, 7.6], 4.6);
     c.railing(m, [[-25, deck, 3.5], [6, deck, 3.5], [6, deck, 5]], { style: 'cord', h: 1.1 });
-    for (const [x, y, z, s] of [[-24, deck, 1.6, 2.4], [2.6, deck, 1.4, 2.4], [26, deck, 8.6, 2.4], [-28.4, 26, -10, 2], [-27, 0, 8.4, 2.4], [22, 0, 8.6, 2.4], [10, 0, -9.4, 2.4], [-14, 0, -8, 2.4]] as const) k.candelabra(m, r, x, y, z, s, { reach: 15, power: 2.1 });
+    for (const [x, y, z, s] of [[-24, deck, 1.6, 2.4], [2.6, deck, 1.4, 2.4], [26, deck, 8.6, 2.4], [-27.4, 26, -4.7, 2], [-27, 0, 8.4, 2.4], [22, 0, 8.6, 2.4], [10, 0, -9.4, 2.4], [-14, 0, -8, 2.4]] as const) k.candelabra(m, r, x, y, z, s, { reach: 15, power: 2.1 });
     // The crowd, on the platform of the picture. `row` is where they stand; `yaw` looks into the room.
     for (let i = 0; i < 9; i++) r.mark('crowd', -3 + i * 1.9 + (i % 3) * 0.5, deck, -11.1, 0);
     put(r, 'ro-page-outer', 3, deck, -9.6);

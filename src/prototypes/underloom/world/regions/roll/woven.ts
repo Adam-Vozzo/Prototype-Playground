@@ -317,7 +317,12 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     middle(o).addScaledVector(o.normal, 0.35);
     g.light.at(v, tone, key, dir);
     const k = Math.max(0.35, dir.dot(o.normal));
-    for (let c = 0; c < 4; c++) col.setXYZ(o.n * 4 + c, (tone.r + key.r * k) * SHEEN, (tone.g + key.g * k) * SHEEN, (tone.b + key.b * k) * SHEEN);
+    tone.r += key.r * k;
+    tone.g += key.g * k;
+    tone.b += key.b * k;
+    // Under a lamp a face is a face still, and not a lamp.
+    const s = Math.min(SHEEN, 0.95 / Math.max(tone.r, tone.g, tone.b, 0.01));
+    for (let c = 0; c < 4; c++) col.setXYZ(o.n * 4 + c, tone.r * s, tone.g * s, tone.b * s);
     col.needsUpdate = true;
   }
   if (!blind) for (let i = 0; i < all.length; i++) light();

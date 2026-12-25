@@ -41,19 +41,21 @@ export const heart: Record<string, Shape> = {
     r.ceiling({ ...k.edge, foot: 0 });
     // The window: the only pane in the Roll, and the first of the Downs outside it.
     for (const s of [-1, 1]) m.box(s * 7.6, 0, 9.7, 4.8, 12, 0.6, { ...k.wall, cell: 3 });
-    m.box(0, 0, 9.7, 10.4, 1.6, 0.6, { ...k.wall, cell: 3 });
+    m.box(0, 0, 9.7, 10.4, 0.7, 0.6, { ...k.wall, cell: 3 });
     m.box(0, 9.6, 9.7, 10.4, 2.4, 0.6, { ...k.wall, cell: 3 });
-    for (const x of [-1.75, 1.75]) m.box(x, 1.6, 9.7, 0.2, 8, 0.2, { ...oak });
+    for (const x of [-1.75, 1.75]) m.box(x, 0.7, 9.7, 0.2, 8.9, 0.2, { ...oak });
     m.box(0, 5.6, 9.7, 10.4, 0.2, 0.2, { ...oak });
-    m.clip(0, 1.6, 9.8, 10.4, 8, 0.2, 'glass');
+    m.clip(0, 0.7, 9.8, 10.4, 8.9, 0.2, 'glass');
     // Desk and chairs, made to his measure.
-    m.box(1.4, 1.5, -2.6, 2.4, 0.24, 5.2, oak);
-    for (const [x, z] of [[0.5, -4.9], [2.3, -4.9], [0.5, -0.3], [2.3, -0.3]]) m.box(x, 0, z, 0.24, 1.5, 0.24, oak);
-    m.box(4.4, 0, -2.6, 1.5, 0.95, 1.5, oak);
-    m.box(5.1, 0.95, -2.6, 0.2, 2, 1.5, oak);
+    const desk: Coat = { ...oak, tint: 0xf0c89a };
+    m.box(1.4, 1.5, -2.6, 2.4, 0.24, 5.2, desk);
+    k.candelabra(m, r, 1.8, 1.74, -4.4, 0.9, { arms: 3, reach: 9, power: 1.8 });
+    for (const [x, z] of [[0.5, -4.9], [2.3, -4.9], [0.5, -0.3], [2.3, -0.3]]) m.box(x, 0, z, 0.24, 1.5, 0.24, desk);
+    m.box(4.4, 0, -2.6, 1.5, 0.95, 1.5, desk);
+    m.box(5.1, 0.95, -2.6, 0.2, 2, 1.5, desk);
     // The visitor's, a little to one side, so that he is the first thing you see.
-    m.box(-2.4, 0, -0.9, 1.3, 0.8, 1.3, oak);
-    m.box(-3, 0.8, -0.9, 0.18, 0.7, 1.3, oak);
+    m.box(-2.4, 0, -0.9, 1.3, 0.8, 1.3, desk);
+    m.box(-3, 0.8, -0.9, 0.18, 0.7, 1.3, desk);
     k.cushion(m, -2.35, 0.8, -0.9, 1.1, { h: 0.2 });
     // A coat-stand, for the one coat.
     m.lathe(6.6, 0, -6.4, [[0, 0.5], [0.1, 0.46], [0.16, 0.1], [3.1, 0.07], [3.2, 0.13], [3.3, 0.02]], 8, { ...oak, cell: 99 });
