@@ -410,6 +410,7 @@ const plan: BossPlan = {
   owns: ['plumb'],
   legs: under,
   eager: ['stamp', 'flap', 'brush', 'puff', 'shrug'],
+  level: 40,
   wakes: 2.6,
   turns: 1,
   keeps: 24,

@@ -34,6 +34,8 @@ export interface Ring {
   flag(flag: string): boolean;
   is(need: string): boolean;
   item?(id: string, at: V3): Entity | null;
+  /** What the plan says lies in here. */
+  plan?: { items?: { id: string; kind: string; needs?: unknown }[] };
   /** All its doors shut, and stay shut. */
   shut?(yes: boolean): void;
 }
@@ -68,6 +70,11 @@ export interface BossPlan {
   ends: number;
   /** It keeps to its own ground: further from the middle than this many metres nobody is touched. Leave out if it goes everywhere. */
   keeps?: number;
+  /**
+   * Metres above its floor (or below) that still count as down there with it; 5 if left out. The fight begins when the hero has come down that far,
+   * and one who climbs out and stays out for six seconds is let go: it settles, and the doors open.
+   */
+  level?: number;
   /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
   among?: string[];
   /** How the hero gets about in there, for the judge and the bots: `under` (moves.ts) at the bottom of a pool. */
@@ -270,6 +277,11 @@ export class Fight {
   get on() {
     return /^(roam|warn|blow|spent|holds|down)$/.test(this.stage);
   }
+  /** The hero is on some other floor than it is. */
+  private get above() {
+    return Math.abs(this.hero.pos.y - middle(this.ring, this.plan.id).at.y) > (this.plan.level ?? 5);
+  }
+  private aloft = 0;
   get open() {
     return this.stage === 'spent' || this.stage === 'down';
   }
@@ -406,6 +418,12 @@ export class Fight {
     this.flinch *= Math.exp(-dt * 11);
     if (this.stage === 'lost' && hero.hp > 0 && hero.move !== 'dead') this.reset();
     if (this.stage === 'asleep') this.wait();
+    // Up on a ledge with their legs over the side: nobody has to go on being fought from there.
+    this.aloft = this.on && hero.grounded && this.above ? this.aloft + dt : this.on && !hero.grounded ? this.aloft : 0;
+    if (this.aloft > 6 && !this.again) {
+      this.reset();
+      this.music(null);
+    }
     if (this.on || this.stage === 'turns') {
       // The reed can wait. It has all the time there is.
       if (game.cycle.phase === 'calm' && game.cycle.left < 20) game.cycle.left = 20;
@@ -475,7 +493,7 @@ export class Fight {
     this.music(0);
     if (this.body.sleeps?.()) return;
     // Nobody starts anything while the reed is coming down.
-    if (game.cycle.phase !== 'calm' || !hero.grounded) return;
+    if (game.cycle.phase !== 'calm' || !hero.grounded || this.above) return;
     for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;
     if (!this.voice || this.again) return this.wake();
     ring.shut?.(true);
@@ -757,7 +775,7 @@ export class Fight {
     this.hp = this.plan.phases[0].hp;
     this.id = '';
     this.last = ['', ''];
-    this.strain = this.flinch = 0;
+    this.strain = this.flinch = this.aloft = 0;
     this.ran = false;
     const begun = this.stage !== 'asleep';
     this.to('asleep');

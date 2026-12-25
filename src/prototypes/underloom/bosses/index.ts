@@ -27,7 +27,7 @@ export type BossId = keyof typeof later;
 export const bosses = Object.keys(later) as BossId[];
 
 export interface BossOptions {
-  /** A planned item it leaves behind, at the mark 'stitch' (or the boss's own mark). Don't also call `r.item` for it. */
+  /** A planned item it leaves behind: at the mark called after the item, or 'stitch', or the boss's own. Don't also call `r.item` for it. */
   item?: string;
   /** For one that talks: `voice: (body) => hand(r, 'murrey', body)`, from story/index.ts. Then the scenes, the last word and the flag are the story's. */
   voice?: (body: () => Entity | null) => Voice;
@@ -46,9 +46,18 @@ export const offerOf = (g: Loom) => offers.get(root(g)) ?? null;
 export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): Promise<Fight | null> {
   const ring: Ring = r,
     { default: plan } = await later[id](),
-    prize = () => void (opts.item && ring.item?.(opts.item, (ring.has('stitch') ? ring.mark('stitch') : middle(ring, id)).at));
+    lay = (item: string, kind = '') => {
+      const spot = [item, kind, 'stitch'].find((s) => s && ring.has(s));
+      ring.item?.(item, (spot ? ring.mark(spot) : middle(ring, id)).at);
+    },
+    lies = (item: string) => ring.game.things.all.some((e) => e.planned === item && !e.gone),
+    // And whatever else in this room was only waiting for it: that lies there at once too, and not only when somebody comes back.
+    prize = () => {
+      if (opts.item && !lies(opts.item)) lay(opts.item);
+      for (const it of ring.plan?.items ?? []) if (it.needs === plan.flag && !lies(it.id)) lay(it.id, it.kind);
+    };
   if (ring.flag(plan.flag)) {
-    prize();
+    if (opts.item) lay(opts.item);
     await stay(ring, plan, opts);
     return null;
   }

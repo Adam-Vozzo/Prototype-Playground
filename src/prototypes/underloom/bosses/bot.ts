@@ -44,6 +44,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     was = '',
     died = false,
     fell = 0,
+    heard = 0,
     airing = false,
     sank = 0;
   const stop = () => {
@@ -267,7 +268,15 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       out.by[seen] = (out.by[seen] ?? 0) + hp - p.hp;
     } else if (p.hp > hp) out.mended += p.hp - hp;
     hp = p.hp;
-    if (p.move === 'swim') {
+    if (f.stage === 'talks') {
+      // Somebody is speaking: hear them out, and say the first thing there is to say.
+      v.down.clear();
+      v.x = v.y = 0;
+      if (++heard % 50 === 0) {
+        const seen = (q: string) => [...document.querySelectorAll<HTMLElement>(q)].find((o) => !o.closest('[hidden]'));
+        (seen('.ul-answer') ?? seen('.ul-talk-more'))?.click();
+      }
+    } else if (p.move === 'swim') {
       // Lead on, and down.
       v.down.clear();
       if (++sank % 24 < 3 && p.has('plumb')) v.down.add('crouch');

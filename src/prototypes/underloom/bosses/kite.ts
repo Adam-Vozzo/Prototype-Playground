@@ -476,6 +476,7 @@ const plan: BossPlan = {
   // A bell or a line, and which isn't known. Neither may be needed.
   owns: ['ladder'],
   eager: ['trail', 'pass', 'peck', 'lash', 'shrug'],
+  level: 30,
   wakes: 3,
   turns: 2,
   ends: 3.4,
