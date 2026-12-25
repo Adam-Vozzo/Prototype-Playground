@@ -56,7 +56,7 @@ const up = [
 ];
 const eave = [[-6.6, 78, 5], [-4.6, 79.8, 6.6], [-4.6, 82, 9.8], [-1.7, 82, 10], 'mo-8'],
   // Off the balcony, into the web, and up the thread to the door.
-  fall = [[0, 8.6, 0, 'drop'], [-4, 8.7, 5.8], [-4, 16.4, 6.9, 'climb'], [-2, 16, 9.6], 'mo-6'];
+  fall = [[0, 8.6, 0, 'drop'], [1.4, 8.7, 5.4], [1.4, 16.4, 6.8, 'climb'], [1, 16, 9.6], 'mo-6'];
 
 export default {
   'moth.casemakers': {

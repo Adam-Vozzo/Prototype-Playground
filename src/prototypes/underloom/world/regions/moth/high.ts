@@ -106,7 +106,7 @@ export const high: Record<string, Shape> = {
     fell(m, [[-6, 16, 9.4], [11.2, 16, 9.4]], 4.4);
     fell(m, [[9.9, 16.03, 7.6], [9.9, 16.03, 3]], 2.8);
     m.box(0, 8.4, -2, 22.8, 0.2, 18, { tex: 'web', tint: k.hue.silk, solid: 'web', cell: 4 });
-    thread(m, -4, 8.7, 16.8, 7, Math.PI);
+    thread(m, 1.4, 8.7, 16.8, 6.95, Math.PI);
     // Four pillars of folded linen, each higher than the last. Between each and the side of the shaft is a chimney; its top is where you
     // get your breath, and from there a ledge goes round the corner to the foot of the next.
     const turn = (n: number, x: number, z: number): [number, number] => (n === 0 ? [x, z] : n === 1 ? [z, -x] : n === 2 ? [-x, -z] : [-z, x]),
