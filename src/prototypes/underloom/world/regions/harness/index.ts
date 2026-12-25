@@ -2,13 +2,12 @@
 import * as T from 'three';
 import type { Creature } from '../../../fauna/creature';
 import { noteOf } from '../../../fauna/chorister';
-import { made } from '../../../fauna/fauna';
 import type { Entity } from '../../../game/types';
-import { hand, person, scene } from '../../../story';
+import { hand, person } from '../../../story';
 import { boss, bosses, type BossId } from '../../../bosses';
 import type { Lives, Room } from '../../types';
 import { hushing } from './hushing';
-import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift } from './moving';
+import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift, rule } from './moving';
 import { HARP } from './nave';
 import { NOTE, boards, k } from './office';
 import { sunlight } from './sunlight';
@@ -17,8 +16,11 @@ import { TREADS } from './upper';
 /** Every room begins with this. */
 const furnish = (r: Room, sun = 0.2) => {
   lay(r);
-  sunlight(r, sun);
+  const light = sunlight(r, sun);
+  // Wherever somebody could be standing and be cross about it.
+  if (ruled.includes(r.id)) rule(r, light, [...spots(r, 'walk'), ...spots(r, 'low'), ...spots(r, 'perch'), ...spots(r, 'pane').map((q) => q.clone().setY(r.box.min.y))]);
 };
+const ruled = ['harness.narthex', 'harness.nave', 'harness.vergers', 'harness.choir', 'harness.refectory', 'harness.tuning', 'harness.stopped'];
 
 const lives: Lives = {
   async moorhead(r) {
@@ -78,6 +80,10 @@ const lives: Lives = {
   async vergers(r) {
     furnish(r);
     trips(r);
+    // Since: a way up out of the green on either side.
+    once(r, '#provost', () => {
+      for (const s of [-1, 1]) hungFloor(r, s * 9.4 - 0.2, 6.6, -9, { w: 3.4, d: 3.6, drop: 6, top: 19.2, path: swing(24, s > 0 ? 0.5 : 0), tint: NOTE[s > 0 ? 2 : 4] });
+    });
     await r.life({ walk: spots(r, 'walk'), haunts: spots(r, 'walk') });
   },
 
@@ -318,4 +324,3 @@ async function standIn(r: Room) {
 const thingAt = (at: T.Vector3) => ({ id: -1, kind: 'provost', tags: new Set() as Entity['tags'], pos: at.clone(), vel: new T.Vector3(), yaw: 0, radius: 2, height: 4.9, node: new T.Object3D(), gone: false, update() {} }) as unknown as Entity;
 
 export default lives;
-void [made, scene];

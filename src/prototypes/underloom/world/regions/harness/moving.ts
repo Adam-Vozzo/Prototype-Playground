@@ -161,6 +161,46 @@ export function harp(r: Room, rows: { x: number; z0: number; z1: number; each: n
     }
   });
 }
+/**
+ * The rule. Anything loud, and the whole room holds its breath: the light goes out of the air, and somebody one can't see says tut. The Vergers
+ * hear it for themselves. Once the Provost has let go, the same noise is answered by a bird.
+ */
+export function rule(r: Room, light: { level(v: number): void } | null, at: V3[]) {
+  const { player: p, sound, bus, fx } = r.game;
+  let held = 0,
+    dim = 1,
+    deaf = 0,
+    times = 0,
+    note = 0;
+  r.off(
+    bus.on('noise', (e) => {
+      if (e.source !== p || e.radius < 13 || deaf > 0 || !r.box.containsPoint(e.at)) return;
+      // From somewhere else, always.
+      const from = at.filter((q) => q.distanceTo(p.pos) > 7).sort((a, b) => a.distanceTo(p.pos) - b.distanceTo(p.pos))[times % 2] ?? at[0] ?? p.pos,
+        high = from.clone().setY(from.y + 1.6);
+      if (r.flag('#provost')) {
+        deaf = 1.2;
+        note = (note + 2) % SCALE.length;
+        sound.play('chorister.sing', high, { gain: 0.6, pitch: SCALE[note] });
+        fx.burst('ring', high, { size: 1.2, color: 0xf2dca4 });
+        return;
+      }
+      deaf = 3 + times;
+      held = 1.7;
+      times = Math.min(times + 1, 5);
+      sound.play('verger.tut', high, { gain: 0.9 });
+    }),
+  );
+  r.every((dt) => {
+    held -= dt;
+    deaf -= dt;
+    if (deaf < -20) times = 0;
+    const want = held > 0 ? 0.22 : 1;
+    if (Math.abs(want - dim) < 0.004) return;
+    dim += (want - dim) * (1 - Math.exp(-dt * (want < dim ? 9 : 1.6)));
+    light?.level(dim);
+  });
+}
 /** Little bells on a string at the height of an ankle: over it, or slowly, or everybody knows. */
 export function trips(r: Room) {
   const { player: p, sound, bus, fx } = r.game,
