@@ -11,7 +11,7 @@ const moth: RegionPlan = {
   was: 'The cloth\'s own weavers folded this part away for best, and died before there was an occasion. Grubs ate it into a forest. Tatters came after the crumbs, and farm.',
   mood: 'Chewing, very quiet, from everywhere. Black, with small cold lights that move.',
   flip: '#tinea: Dam Tinea wakes and calls her children. Every case in casemakers, garden, hall and firstfold splits: the dark is full of white wings, the wood glows, and the paths the grubs were blocking are clear.',
-  sees: ['hem: the green shaft of the Thrums, east', 'moonroom: the still heddle over Selvage, east and high', 'hole: something pale and rolled, like a hill lying down, south'],
+  sees: ['hem: the green shaft of the Thrums, east', 'moonroom: the still heddle over Selvage, east and high', 'hole: something pale and rolled, like a hill lying down, east and a little lower'],
   box: { min: [-270, -150, -90], max: [-90, -30, 90] },
   rooms: {
     hem: {

@@ -11,7 +11,7 @@ const cards: RegionPlan = {
   was: 'Copyists, who punched what the Reader read, and were the only people in the world never surprised. They went home on the day there was one card left. The Deckles were the margins.',
   mood: 'A card falling, somewhere, about every nine seconds. Sepia black, and white light in rows of dots.',
   flip: '#reader: the pattern stops being read. In index, canyon, holes, press and chain the platforms, presses and light bridges come off their beat and obey you instead: strike a card and it plays.',
-  sees: ['canyon: the Creel, straight down between the leaves', 'stormdoor: the Crown and its weather, south', 'index: the Harness\'s windows, south and down'],
+  sees: ['canyon: the Creel, straight down between the leaves', 'stormdoor: the Crown and its weather, south', 'index: the Harness\'s windows, south and up'],
   box: { min: [-90, 120, -260], max: [90, 240, -90] },
   rooms: {
     ear: {

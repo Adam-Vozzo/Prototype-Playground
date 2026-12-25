@@ -12,7 +12,7 @@ const drifts: RegionPlan = {
   was: 'Carders and pickers, who made the thread soft. When the loom stopped nobody told the carding engine, and it has carded the mill, the yard and the road. The Fleeces moved in for the quiet.',
   mood: 'Almost nothing: wind, and very large animals breathing. White going to lilac, no edges.',
   flip: '#carder: the wind drops. The lint settles two metres in field, walk, thicket and mill: buried roofs and doors come clear, Fleeces go out to graze, Ermines have nowhere to swim and turn up in the Thrums.',
-  sees: ['field: the Creel\'s racks, north-west and high', 'vent: the red light of the Dyeworks, straight down', 'whiteout: nothing, on purpose'],
+  sees: ['field: the Creel\'s racks, north-west and high', 'vent: the red light of the Dyeworks, below to the north-west', 'whiteout: nothing, on purpose'],
   box: { min: [90, -110, -90], max: [270, 0, 90] },
   rooms: {
     lintgate: {

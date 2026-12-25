@@ -89,14 +89,20 @@ platforms floating in the sky. It must never look like that again. A player shou
 | Roll | The finished cloth wound on its beam between the two south Posts | The last row, the Reed's edge like a keel | The Treadles |
 | Mothwood | The linen store down the west wall: cloth folded on shelves and forgotten, folds as big as hillsides | Shelves above shelves | Shelves below |
 
-**Six rules for every room**
+**Seven rules for every room** (where they come from, with the rooms of *Metroid Prime* and *Dark Souls* that taught us: [research/cohesion.md](research/cohesion.md))
 
-1. **Show what bears it, both ends of it.** No floor without a beam, cable, wall, rack or ground you can follow with your eye to something fixed. No cord that just goes up into fog.
-2. **It is a part of something**, with a use: the inside of a bobbin, a bay between joists, the top of a beam, a drain. Rooms are enclosed unless there's a reason; from an open one you can see at least three *real* places at their true positions.
+1. **Show what bears it, both ends of it.** No floor without a beam, cable, wall, rack or ground you can follow with your eye to something fixed. No cord that just goes up into fog. Where a floor's edge shows it is at least 0.6 m thick,
+   made of something (boards on joists, brick courses, a bundle lashed round), and has an underside.
+2. **It is a part of something**, with a use: the inside of a bobbin, a bay between joists, the top of a beam, a drain. You are *inside* something nearly always: wall on two sides or more, and what isn't wall
+   is a hole in a wall with a real place behind it. Bare background fills at most a quarter of any view from a door or the middle, and none of it below the horizon. From an open room you see at least three *real* places at their true positions.
 3. **Something under you and something over you**, always. A drop has a bottom you can make out: roofs, water, nets, lamps.
-4. **The same thing from both sides.** Pipes, cables, Posts, drains and beams that go into a wall come out in the next room in the same place, the same size.
-5. **Borders leak.** In the last ten metres before another region its stuff, light and sound have already come through, and yours have got into theirs.
+4. **The same thing from both sides.** Doors sit in walls a metre thick or more. Pipes, cables, Posts, drains and beams that go into a wall come out in the next room in the same place, the same size. Each region has one great object that
+   runs through at least four of its rooms (`frame.ts` has them), as a wreck runs through a dozen rooms of *Metroid Prime*.
+5. **A border is a walk.** Between the last room that is all yours and the first that is all theirs lie at least 40 m, or ten seconds, where materials, light and sound mix, with no straight view from end to end. So the first room each side of a
+   border belongs half to the neighbour. The loudest steady sound of a place is heard in the room before it.
 6. **You can tell the way home**: by the Warp, the numbers on a Post, the light from above, or Selvage itself.
+
+7. **It shows its use.** In one line: what was made, kept or carried here, how it came in, how it left. Two things in the room show it, and one is worn by it.
 
 **The test:** show a picture of the room to somebody who knows nothing. Can they say what holds the ground up, what is below it, and what kind of place it belongs to? If not, it isn't finished.
 

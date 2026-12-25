@@ -33,7 +33,7 @@ export interface RoomPlan {
   at?: P3;
   /** Box: width x, height y, depth z. All it builds stays inside, bar what a door joins. */
   size?: P3;
-  /** The sky is above: the Beat reaches in, and other regions can be seen. */
+  /** No ceiling of its own: the hall is above (the sky, on the Crown), the Beat reaches in, and other regions can be seen. Not a licence for bare background: world.md §3. */
   open?: boolean;
   /** Minutes a first visit takes, and seconds to cross it once you know it. */
   mins: number;

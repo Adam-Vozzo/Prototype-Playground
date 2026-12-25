@@ -11,7 +11,7 @@ const treadles: RegionPlan = {
   was: 'Treaders, big slow families who walked the loom along with their feet and were proud of their calves. Their eldest let the river in, to drown the pedals, and stayed to make sure.',
   mood: 'One thud a minute, through your boots. Black-green, with lamps still burning under water because nobody told them.',
   flip: '#treadler: she lifts her foot. The water goes down eleven metres in crankhall, left, right, chapel and firstsump: a road, a street and a tram line come up out of it, the swimmers crowd into two deep pools, and the shuttle upstairs can run.',
-  sees: ['drygallery: the Long Drop, a green star, straight up', 'underbeam: the Roll, south, like the side of a ship', 'climb: the undercroft of Selvage, up'],
+  sees: ['drygallery: the foot of the Long Drop, green light through the gaps, south-east and a little lower', 'underbeam: the Roll, overhead to the north-east, like the underside of a ship', 'climb: the undercroft of Selvage, up'],
   box: { min: [-90, -250, -90], max: [90, -130, 90] },
   rooms: {
     drygallery: {

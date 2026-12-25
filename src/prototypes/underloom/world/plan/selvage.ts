@@ -11,7 +11,7 @@ const selvage: RegionPlan = {
   was: 'Net-menders and lamp-lighters, who tied their town to the one thing that had stopped moving. They have been about to leave for eleven generations.',
   mood: 'Stoves, washing, one low bell. Sepia, lamplit, late in the day whatever the time is.',
   flip: 'Eight visible changes, one after each big thing you do: Wray\'s Fleeces on the green, Madder\'s colours on the awnings, the choir, the shuttle, Farthing home. After the Treadler the square is flooded and dark until someone fetches Pim. After #row the whole town hangs four degrees out of true, and Quillon\'s loft and Hob\'s gate are empty.',
-  sees: ['town: the reed, south, filling the sky', 'mooring: the Harness above, the Creel north', 'undercroft: the plumb-bob in the Thrums, straight down'],
+  sees: ['town: the reed, south, right across the hall', 'mooring: the Harness above, the Creel north', 'undercroft: the plumb-bob in the Thrums, down to the south-west'],
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {

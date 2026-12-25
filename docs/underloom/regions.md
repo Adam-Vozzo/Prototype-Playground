@@ -7,13 +7,14 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 
 1. **Walk it on paper.** List each room's doors with their sizes, heights and what they need. Decide where the eye goes on entering from *each* door, and what the hero can and can't do yet (`plan.mjs` says when people arrive and with what).
 2. **Block it out, whole region, before dressing any of it.** Floors, walls, the route, the gates. Then drive the real hero through every door both ways with exactly the stitches they'd have, and again with everything. Fix heights now. Commit.
-3. **One finished room.** Take the region's best room all the way: kit pieces, light, sound, animals, words. Send `main` a picture. Then do the rest to that standard.
-4. **Live things**: animals where they'd choose to be, doors, moving parts, items, readable things, events, the flip.
-5. **Play it**, twice, from the region's entrance with the right stitches, driving the real hero with real input. Then stand in every room for ten seconds and look at it.
+3. **Look next door.** Before dressing a room, stand in each room it joins, in your region and out of it, and match what you see. No material, lamp or loop belongs to one room only. Light gets darker with depth.
+4. **One finished room.** Take the region's best room all the way: kit pieces, light, sound, animals, words. Send `main` a picture. Then do the rest to that standard.
+5. **Live things**: animals where they'd choose to be, doors, moving parts, items, readable things, events, the flip.
+6. **Play it**, twice, from the region's entrance with the right stitches, driving the real hero with real input. Then stand in every room for ten seconds and look at it.
 
 ## What makes a room
 
-- **It holds together.** Before anything else, the six rules in [world.md](world.md) §3, "What holds it up". Platforms in a void are the one thing the owner has told us not to make.
+- **It holds together.** Before anything else, the seven rules in [world.md](world.md) §3, "What holds it up". Walls first: build the thing the room is inside, then cut the room out of it. Platforms in a void are the one thing the owner has told us not to make.
 - **One idea, three beats**: where you can see it and nothing goes wrong; where it costs something; where it is turned round. Twelve seconds to cross once you know it.
 - **A composition from each door**: something near and dark at the side, the thing the room is about in the middle distance, something pale and enormous behind. Light on where you could go. If a picture taken from the doorway isn't worth keeping, change the room.
 - **Up and down.** At least three heights in any room over 20 m. Paths cross over one another, so that you see where you'll be and where you were.
