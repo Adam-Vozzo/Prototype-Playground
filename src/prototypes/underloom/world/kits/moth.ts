@@ -32,8 +32,8 @@ import type { Bearer } from './bearers';
 import { lamp, ledge } from './common';
 export { deco, shade } from './line';
 
-export const hue = { cloth: 0x8a9ab8, deep: 0x5f6f90, pale: 0xb4c2d4, plum: 0x7d7698, green: 0x748f98, wood: 0x8b8078, silk: 0xc8d6e2, horn: 0xcabfa6, cap: 0xc77a44, gill: 0xffa765, cold: 0x9fd0ff, moon: 0xe4f0ff, lamp: 0xffc98a, thread: 0xa83a30 };
-export const floor: Coat = { tex: 'damask', tint: 0x9aa7bf, solid: 'cloth', foot: 0 };
+export const hue = { cloth: 0x8a9ab8, deep: 0x5f6f90, pale: 0xb4c2d4, plum: 0x7d7698, green: 0x748f98, wood: 0x8b8078, silk: 0xc8d6e2, horn: 0xcabfa6, cap: 0xc98a52, gill: 0xffa765, cold: 0x9fd0ff, moon: 0xe4f0ff, lamp: 0xffc98a, thread: 0xa83a30 };
+export const floor: Coat = { tex: 'damask', tint: 0xb4bfd2, solid: 'cloth', foot: 0 };
 export const linen: Coat = { tex: 'damask', tint: hue.cloth, solid: 'cloth', foot: 0.2 };
 export const wall: Coat = { tex: 'scraps', tint: 0x8794ac, solid: 'cloth', foot: 0.3 };
 export const wood: Coat = { tex: 'blackoak', tint: hue.wood, solid: 'wood', foot: 0.1 };
@@ -360,7 +360,10 @@ export function bellGlass(m: Mason, r: Kit | null, x: number, y: number, z: numb
   const R = (o.w ?? h * 0.8) / 2;
   turned(m, x, y, z, [[0, R * 1.24], [h * 0.03, R * 1.24], [h * 0.05, R * 1.1], [h * 0.08, R * 1.08]], 16, { ...wood, tint: 0x9a8878 });
   const prof: [number, number][] = [[h * 0.08, R], [h * 0.5, R], [h * 0.72, R * 0.9], [h * 0.87, R * 0.62], [h * 0.93, R * 0.24]];
-  turned(m, x, y, z, prof, 16, { tex: 'glasspane', tint: 0xbcd4e4, solid: 'glass', double: true, uv: h * 0.5, cell: 99 }, { caps: false });
+  turned(m, x, y, z, prof, 16, { tex: 'clearglass', tint: 0xdcecf4, solid: 'glass', double: true, glow: 0.35, cell: 99 }, { caps: false });
+  // Lead ribs, so that one knows how big it is.
+  for (let i = 0; i < 8; i++) tube(m, prof.map(([a, b]): P => [x + Math.sin((i / 8) * tau) * b, y + a, z + Math.cos((i / 8) * tau) * b]), h * 0.007 + 0.01, deco({ tex: 'iron', tint: 0x7c8898 }), { n: 4, caps: false });
+  for (const [a, b] of [prof[1], prof[3]]) tube(m, ring(x, y + a, z, b, { n: 16 }), h * 0.007 + 0.01, deco({ tex: 'iron', tint: 0x7c8898 }), { n: 4, caps: false });
   turned(m, x, y + h * 0.92, z, [[0, R * 0.1], [h * 0.03, R * 0.16], [h * 0.06, R * 0.06]], 8, deco({ tint: 0xd8e8f0, glow: 0.3 }));
   m.at(x, y + h * 0.08, z, 0, () => o.inside?.());
   if (o.candle ?? true) {
@@ -398,7 +401,7 @@ export function stallTable(m: Mason, r: Kit | null, x: number, y: number, z: num
         what = j;
       if (Math.hypot(X, Z) > s * 0.4 || c() < 0.1) continue;
       if (what === 0) turned(m, X, 0.81, Z, [[0, k], [k * 0.5, k]], 8, deco({ tex: 'buttonhorn', uv: 0.5, tint: pick(c, [0xb98a7c, 0x8f9aa8, 0xcabfa6]) }));
-      else if (what === 1) turned(m, X, 0.81, Z, [[0, k * 0.7], [k * 2, k * 0.9], [k * 2.4, k * 0.4]], 7, deco({ tex: 'glass', tint: pick(c, [0x86a8b8, 0x9c86a8, 0xb8a486]) }));
+      else if (what === 1) turned(m, X, 0.81, Z, [[0, k * 0.7], [k * 2, k * 0.9], [k * 2.4, k * 0.4]], 7, deco({ tex: 'plaster', uv: 1, tint: pick(c, [0x86a8b8, 0x9c86a8, 0xb8a486]) }));
       else m.bar([X - k, 0.85, Z], [X + k, 0.85, Z + k], k * 0.3, deco({ tex: 'brass', uv: 0.5, tint: 0xc8a870 }), 5);
     }
     if (o.lit ?? true) mushroom(m, r, s * 0.62, 0, -s * 0.36, s * 0.46, { h: 2 });

@@ -29,7 +29,7 @@ import type { Bearer } from './bearers';
 import { lamp, ledge } from './common';
 export { deco, shade } from './line';
 
-export const hue = { bone: 0xe4d9c0, stone: 0xd2c9b4, felt: 0x9a9a9e, wood: 0xcdbb9c, bell: 0xcdb27c, plum: 0x7d4860, string: 0xefe3c4, day: 0xfff0c4, lamp: 0xffd694, dark: 0x8f8674 };
+export const hue = { bone: 0xe4d9c0, stone: 0xe6dcc6, felt: 0x9a9a9e, wood: 0xf0e0c2, bell: 0xcdb27c, plum: 0x96566f, string: 0xefe3c4, day: 0xfff0c4, lamp: 0xffd694, dark: 0x8f8674 };
 export const floor: Coat = { tex: 'palemarble', tint: 0xd8cfbc, solid: 'stone' };
 export const felt: Coat = { tex: 'greyfelt', tint: hue.felt, solid: 'cloth' };
 export const wall: Coat = { tex: 'boneplaster', tint: hue.bone, solid: 'stone', foot: 0.3 };

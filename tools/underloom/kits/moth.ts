@@ -37,9 +37,10 @@ export default {
     // A shelf of the store that has become a wood.
     grove: {
       size: [34, 24, 46],
+      open: true,
+      spot: [-180, -100, 0],
       shape(m, r) {
         r.floor(k.floor);
-        r.ceiling({ tex: 'underboards', tint: 0x7a8294, solid: 'wood', foot: 0 });
         k.rack(m, -17, 0, 0, 46, 23, { yaw: Math.PI / 2, deep: 5, lift: 7.5, bay: 7.6, cloth: 0.8 });
         k.rack(m, 17, 0, 0, 46, 23, { yaw: -Math.PI / 2, deep: 4, lift: 7.5, bay: 7.6, cloth: 0.9 });
         k.fold(m, [-15, 23, -21], [15, 23, -21], 23, { deep: 1.4, every: 3, rail: true, tint: k.hue.deep });

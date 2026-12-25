@@ -20,7 +20,9 @@ import { makeSky } from '../../../src/prototypes/underloom/look/sky';
 import { makeHero, type Hero } from '../../../src/prototypes/underloom/player/hero';
 import { Atlas } from '../../../src/prototypes/underloom/world/atlas';
 import { shapeRoom, type Shaped } from '../../../src/prototypes/underloom/world/bake';
-import type { P3, RegionPlan, Shape } from '../../../src/prototypes/underloom/world/types';
+import { regions } from '../../../src/prototypes/underloom/world/plan';
+import { makeOutside } from '../../../src/prototypes/underloom/world/vistas';
+import type { Outside, P3, RegionPlan, Shape } from '../../../src/prototypes/underloom/world/types';
 
 export interface View {
   /** Where the hero stands, the way she faces, and how far the camera looks down. */
@@ -38,6 +40,8 @@ export interface Demo {
   size: P3;
   open?: boolean;
   palette?: string;
+  /** Where in the world the middle of its floor would be. With this, the real country stands round it. */
+  spot?: P3;
   shape: Shape;
   /** Things that move or hang in the air, as `live` would add them. */
   live?: (m: Mason, s: Shaped, every: (f: (dt: number, t: number) => void) => void) => void;
@@ -87,9 +91,19 @@ export function make(palette: Palette, d: { size: P3; open?: boolean; shape: Sha
 const said = (s: Shaped) =>
   `${s.tris} triangles, ${s.meshes.length} draws, shape ${s.ms.shape.toFixed(0)} tree ${s.ms.tree.toFixed(0)} light ${s.ms.light.toFixed(0)} ms${s.broken ? '\n' + s.broken : ''}`;
 
+let country: Outside | null = null;
+/** The whole valley, made once. */
+function outside() {
+  if (country) return country;
+  const run = makeOutside(null, new Atlas(regions));
+  let step = run.next();
+  while (!step.done) step = run.next();
+  return (country = step.value);
+}
+
 class Stage {
   scene = new T.Scene();
-  camera = new T.PerspectiveCamera(60, W / H, 0.08, 600);
+  camera = new T.PerspectiveCamera(60, W / H, 0.08, 6000);
   solids = new Solids();
   light = new Light(this.solids);
   mason = new Mason(this.solids, this.light);
@@ -259,8 +273,16 @@ export async function rooms(region: string, only?: string, cols = 2, pick?: numb
   for (const [i, s] of shots.entries()) {
     if (made !== s.room) {
       stage?.dispose();
-      const p = palettes[(s.room.palette ?? b.palette) as keyof typeof palettes];
+      const own: Palette = palettes[(s.room.palette ?? b.palette) as keyof typeof palettes],
+        seen = { ...own, ...own.out },
+        p: Palette = s.room.spot ? { ...seen, fogNear: seen.vista?.[0] ?? 16, fogFar: seen.vista?.[1] ?? 330 } : own;
       stage = new Stage(p);
+      if (s.room.spot) {
+        const o = outside();
+        o.group.position.fromArray(s.room.spot).negate();
+        o.update?.(0, stage.camera, p);
+        stage.scene.add(o.group);
+      }
       const t = performance.now(),
         shaped = make(p, s.room);
       log.push(`${s.name}: ${said(shaped)} (${(performance.now() - t).toFixed(0)} ms)`);

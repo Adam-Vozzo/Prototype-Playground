@@ -31,14 +31,15 @@ function cloth(holes: boolean) {
     nib = e.noise(30);
   if (holes) e.solid.fill(1);
   e.each((i, x, y) => {
-    const f = figure(x, y, 48);
-    e.tone[i] = 0.42 + f * 0.2 + warp[i] * 0.12 + fold[i] * 0.34 + (y % 2 ? 0.02 : -0.02) + fade[i] * 0.1;
-    e.pig[i] = f ? 0.55 : 0;
+    // Worn off in places, so that it is a pattern somebody wove and not a wallpaper.
+    const f = fade[i] > -0.2 ? figure(x, y, 72) : 0;
+    e.tone[i] = 0.5 + f * 0.11 + warp[i] * 0.1 + fold[i] * 0.3 + (y % 2 ? 0.02 : -0.02) + fade[i] * 0.12;
+    e.pig[i] = f ? 0.4 : 0;
     const k = eat[i] + nib[i] * 0.34;
-    if (k > 0.31) {
+    if (k > (holes ? 0.31 : 0.42)) {
       if (holes) e.solid[i] = 0;
       else (e.tone[i] = 0.09 + nib[i] * 0.1), (e.pig[i] = 0), (e.z[i] = -1);
-    } else if (k > 0.24) {
+    } else if (k > (holes ? 0.24 : 0.37)) {
       // Its edge is bare warp: the weft went first.
       e.tone[i] = x % 2 ? 0.7 : 0.18;
       e.pig[i] = 0;
@@ -52,10 +53,10 @@ function cloth(holes: boolean) {
     e.rect(x - s, y - s, s * 2 + 1, s * 2 + 1, (i, dx, dy) => {
       if (Math.hypot(dx - s, dy - s) > s) return;
       if (holes) e.solid[i] = 0;
-      else e.tone[i] = 0.1;
+      else e.tone[i] = 0.2;
     });
   }
-  return e.grime(0.12, 3, 1.6).level(0.44, 0.15).done(ramps.night, ramps.slate);
+  return e.grime(0.12, 3, 1.6).level(0.56, 0.12).done(ramps.night, ramps.slate);
 }
 const damask = () => cloth(false);
 const eaten = () => cloth(true);
@@ -195,6 +196,20 @@ function wing() {
   return e.done(ramps.bone, ramps.gill);
 }
 
+/** 2 m. Clear glass: nothing but where the light catches it, in long strokes, and dust along the bottom. */
+function clearglass() {
+  const e = new Easel(80, 80, 787).clear(),
+    { r } = e;
+  for (let n = 0; n < 9; n++) {
+    const x = r() * 80,
+      y = r() * 80,
+      l = 10 + r() * 34;
+    for (let k = 0; k < (n % 3 ? 1 : 3); k++) e.line(x + k * 2, y, x + k * 2 + l * 0.12, y + l, 0.5, 0.8 - k * 0.12);
+  }
+  for (let n = 0; n < 60; n++) e.dab(r() * 80, r() * 80, 0.5, 0.6);
+  return e.done(ramps.slate);
+}
+
 export const moth: Sheets = {
   damask: [3, damask],
   eaten: [3, eaten, true],
@@ -205,4 +220,5 @@ export const moth: Sheets = {
   scraps: [4, scraps],
   grubcase: [1, grubcase],
   wing: [0, wing, true],
+  clearglass: [2, clearglass, true],
 };

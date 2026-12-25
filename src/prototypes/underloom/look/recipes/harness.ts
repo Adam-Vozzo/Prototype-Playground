@@ -27,7 +27,7 @@ function boneplaster() {
     rag = e.noise(24);
   e.each((i) => {
     const k = gone[i] + rag[i] * 0.3;
-    if (k > 0.36) (e.tone[i] = 0.56 + fine[i] * 0.24), (e.z[i] -= 1.4);
+    if (k > 0.46) (e.tone[i] = 0.62 + fine[i] * 0.2), (e.z[i] -= 1.4);
   });
   for (let n = 0; n < 6; n++) e.crack(r() * 144, r() * 144, 1.57 + (r() - 0.5) * 1.6, 20 + r() * 44, 0.2);
   for (let x = 0; x < 144; x++) if (r() < 0.8) e.tone[e.at(x, 71)] -= 0.13;
@@ -149,7 +149,7 @@ function limewood() {
   e.each((i) => {
     if (grain[i] > 0.12) (e.pig[i] = 0.75), (e.tone[i] = Math.min(0.9, e.tone[i] + 0.2));
   });
-  return e.relief(0.07).grime(0.1, 3).level(0.62, 0.115).done(ramps.wood, ramps.chalk);
+  return e.relief(0.07).grime(0.1, 3).level(0.72, 0.09).done(ramps.wood, ramps.chalk);
 }
 /** Fitted. One tall light: three panes across, a pointed head, plain glass of slightly different whites. Use with a glow. */
 function lancet() {
