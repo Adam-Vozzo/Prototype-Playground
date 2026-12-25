@@ -1,0 +1,62 @@
+# Handover: the bosses
+
+## What this is
+Eleven boss fights on one framework, each in its real room. Files, all in `src/prototypes/underloom/`: `bosses/fight.ts` (how every fight runs), `moves.ts` (moves as data, and the judge), `bits.ts` (ropes, cords, waves), `bot.ts` (a hero who plays by script), `yard.ts` (bare arena), `index.ts` (`boss(room, id)`, prizes, second bouts), then one file per boss; models in `models/`, made by `tools/underloom/<Boss>/`.
+Read in this order: [bosses.md](../bosses.md) (how to build one), [score/bosses.md](../score/bosses.md) (what each should become), then `bosses/snarl.ts`.
+
+## Where it stands
+**Every fight can be begun, lost, tried again and won, sets its flag, leaves its prize and opens the way on. None is good enough yet** against [bar.md](../bar.md): they stand, they don't dance. Nobody has ever played one by hand; everything below is a scripted hero in the real room (`checks/arenas.js`, 25 December).
+
+| Boss, room | Least one can have | Late, other Hands gone | What its dance should be |
+| --- | --- | --- | --- |
+| Snarl, thrums.knot | won, 71-78 s | 69 s | Let it throw itself out, hit what it threw; its four cords go one by one |
+| Carder, drifts.blowroom | 79 s | 52 s | A machine in four; a pin takes a beat out of it |
+| Dowager, creel.dowager | 72 s | 85 s | Make her cut the wrong cord; then one stroke, both standing still |
+| Murrey, dye.redroom | 82-88 s | 93 s | Round and round with him, in the colour he isn't in |
+| Tinea, moth.tinea | 60 s | 66 s | Which light can you do without? |
+| Provost, harness.court | 75 s | 85 s | Make your noise where you aren't |
+| Pike, treadles.pikepool (optional) | 122-178 s | 141 s, 8 stitches lost | Nothing, nothing, all; then it has drunk its own pool |
+| Treadler, treadles.foot | 75-89 s | 147 s, 3 stitches lost | Climb with the tide; nothing to hit |
+| Reader, cards.reading | 77 s | 79 s | Never the same thing twice |
+| Kite, crown.roost | 58 s | 50 s | Be taken up by it, and finish on its back |
+| Snell, reed.fell | 79 s | 95 s, second try | A duel whose floor grows by a row an exchange |
+
+A person will take about twice as long as the script. "Late" was meant to have nine stitches, but the room gave back five, so it is harder than it sounds.
+**Second bouts: none exists.** The framework can do them (`again` on a plan; the Straw Man has one, tried), the words and knots are in `story/bouts.ts`, the flags in the plan (`#dowager-again`, `#dyer-again`, `#provost-again`, `#treadler-again`, `#reader-again`). Until a plan has an `again`, nobody asks. No door needs them.
+**Peaceful endings:** the Treadler's is the ordinary way to win her, and works. Built, but **I have no record of a run that used them**: Tinea in the dark, the Dowager's page (`gap`), Pike's eel, the Kite's chick (`kite:chick`), Hob for the Provost. The Snarl, the Carder, Murrey and the Reader have none. Try these before anybody relies on them.
+**Broken or missing**
+- Murrey: from the floor of the Red Room the scripted hero can't get back up to dy-13 and dy-16 (stuck at -18.3, 0, -14.8 and 12.4, 0, -19.2), fight or no fight. dy-17, the way on, is fine. It is the room or `ways/dye.js`.
+- Pike: the scripted walk down to its floor complains ("no floor at its floor"), then it fights anyway. The check, not the pool.
+- Not looked at since they changed: the Snarl in the light of its hall (`skin.light` in `snarl.ts`), and how white anybody goes when hit (`Fight.flash`, now up to 0.42).
+- No sound found for: `card-flip carder.arm-off carder.draw clink crate-smash line-taut pluck reed.swish shears.snip shears.whet snap splash`. Perhaps under other names in `audio/`.
+
+## What I was in the middle of
+The owner had just raised the bar. The dances are written, unread by `architect`, none signed. Next, in this order:
+1. A contact sheet of the Snarl as he is (`boss/film.js`), and a hard look.
+2. In `fight.ts`: `phrases` (moves in a fixed order with a long rest after each phrase, the first always the same). Today the next move is drawn by lot, so no fight has a rhythm, and that is the main reason they all feel alike. Then a last beat done by hand instead of a health bar running out.
+3. The Snarl to the end: cords that go one by one and bales that come down with them, dark in phase 2, getting smaller in phase 3, the quiet way by crouching, the hand on the washing line seen from the Dripping Stair, Nibs afterwards. Then `architect` for the dance, `look` for the pictures.
+4. Only then the next one. The Provost gains most: it knows where you are, and should only know where you were heard.
+
+## How to work on it
+- `node tools/underloom/boss/judge.mjs` (2 s, no browser): is every blow answered by every answer it lists? All fair today. `judge.mjs moves` prints every fight as text: read that first.
+- `node tools/underloom/shot.mjs --room thrums.knot --script tools/underloom/checks/arenas.js --query "who=snarl"`: the real room, from the way in to the way on, 1 to 3 minutes a boss. `kit=late`, `lose=0`, `seed=2`, `budget=400` for all eleven in one go (about six minutes; give the command ten).
+- `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=snarl&runs=3&moves=1"`: bare floor; careful, masher and idler, every corner, the second bout.
+- `tools/underloom/boss/`: `film.js` a whole fight on a sheet, `tells.js` one warning at a time, `trace.js` where the time went and how each stitch was lost. The command is at the top of each. `film.js` is new and has never finished a run.
+- By hand: `#/underloom?area=sampler&boss=snarl`. Types: `npx tsc --noEmit`.
+
+## Learnt the hard way
+- `needs` on the event in `world/plan/*.ts` is all the hero is sure to have. Order is free: harder by how many Hands are gone (`eager`), **never by health**.
+- A check that says "won" says nothing about fun. All eleven passed while eleven rhythms were one.
+- Doors notice you within 3.3 m; a fight waits until the hero is on its floor (`level`); a scene waits for a press, so a script has to press on, and long scenes eat its time.
+- An overhang over anything to be climbed stops jumps dead (the Treadler's hems lean in for that reason). Under water a jump goes 7.4 m.
+- A body with a `Skin` of its own must call `skin.light(game.light, at, dt)` every step, or it is lit wrong and never fades after a flash. A `piece` is lit by the Mason.
+- `story/` has the last word with whoever is given a `voice` in their room (the four Hands): it plays the scenes and sets the flag, and `story/bouts.ts` asks for a second bout through `offerOf`.
+- One prize, one place: `index.ts` `lay()` puts down everything in the room that needs the boss's flag, so rooms shouldn't.
+
+## Against the bar, worst first
+1. No rhythm: moves by lot, and "as before, sooner" in nine fights of eleven.
+2. The arenas hardly take part. Murrey's colours, the Dowager's cords and the Treadler's water do; nowhere does a fight leave the room looking different, except by her water.
+3. Nobody is seen before their fight, except by the words of others.
+4. The minute afterwards is empty: a flag, a prize, silence.
+5. The Snarl, the first anybody meets, has no quiet way, though the small one in the Combings teaches it.
+6. Pictures: no sheet of any boss in its own room has been judged by anybody.

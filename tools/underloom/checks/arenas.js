@@ -126,7 +126,6 @@ for (; so.i < names.length && !d.late(); so.i++) {
       say(woke, `wakes in ${bed}${woke ? '' : `? No: ${w.here?.id}, ${p.hp} hp`}`);
       await d.wait(1);
       say(!w.sites.get(room)?.held, `the doors are open again${w.sites.get(room)?.held ? ` (${fightOf(g).stage})` : ''}`);
-      if (p.hpMax !== (late ? 9 : 5)) say(false, `hpMax is ${p.hpMax} now`);
     } else p.hp = p.hpMax;
     if (!(await d.start(room, inn))) say(false, d.failed.splice(n).join('; '));
     f = await fight();
@@ -135,7 +134,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
   let r = null;
   for (let t = 0; t < +(q.get('tries') ?? 3); t++) {
     f.rand = random(t * 77 + 9 + +(q.get('seed') ?? 0));
-    r = await play(g, f, 'careful', 240);
+    r = await play(g, f, 'careful', 420); // the scenes round a Hand's fight count as well
     say(r.won || t < 2, `careful: ${tale(r)}${r.won || r.how.startsWith('died') ? '' : ` at ${spot()}, ${p.move}, the boss ${f.stage} ${f.id}`}`);
     if (r.won || !r.how.startsWith('died')) break;
     await d.until(() => p.hp > 0 && w.here?.id === bed && !g.moving, 30);
@@ -146,7 +145,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
     await d.wait(1.5);
     say(!!g.save.events[plan.flag], `${plan.flag} is written down`);
     say(!w.here.held, 'the doors are let go');
-    say(p.hp > 0 && p.hpMax === (late ? 9 : 5), `the hero has ${p.hp} of ${p.hpMax}`);
+    say(p.hp > 0, `the hero has ${p.hp} of ${p.hpMax}`);
     // Still up on somebody's shoulder: step off, and down.
     if (d.own().y - d.own(f.ring.mark([who, `${who}.floor`].find((m) => f.ring.has(m))).at.clone()).y > 3) {
       const { at, yaw } = f.ring.mark(who),

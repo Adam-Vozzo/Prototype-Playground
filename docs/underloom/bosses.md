@@ -15,6 +15,7 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 - `owns`: stitches the hero is *sure* to have: the event's `needs` in the plan, and no more, because there is no fixed order. The judge allows no others. Anything else (a pin in a gear, a charged one) may help, never be needed.
 - `keeps: 17`: it keeps to its own ground, this far from its mark. The check walks round that edge and not into the corners.
 - `level: 1.6`: how far above or below its floor the hero still counts as in there with it (5 m if left out). The fight waits until they have come down, and lets go of one who has stood up on a ledge for ten seconds.
+- `loose: true`: nobody has to fight it (the Pike): the doors never shut, and whoever leaves has got away. With `sleeps()` it can also mind its own business until the hero is close.
 - `among: ['eel']`: animals of the room that may stay. All others are sent out before it begins.
 - `legs: under` (from `moves.ts`): a fight on the bottom of a pool, in lead soles. Slower feet, long jumps, no ducking: crouching there means letting go of the lead. The room needs `air` zones on the floor. No move begins while they are still coming down from a jump, and nobody runs out of breath while somebody talks. Leave no overhang over anything to be climbed.
 - `eager: ['snap', 'tail']`: how it gets harder. For each Hand that has let go already there is one chance in five that it goes straight on from one of these to another move, with its own warning. **Never add health for that.**
@@ -44,7 +45,7 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 - `harm: 2` needs 0.8 s of warning and glowing red (`body.tell`). Nothing else on a boss glows red, and nothing before the Drifts takes two.
 
 ## Parts to hit: `f.part({ name, on, radius, height })`
-`on` is a joint or a function. `soft(hit)` is the share of a blow that goes in: by default all of it when open, a third otherwise; 0 rings like armour. `live()`: is it there to be hit? `struck(hit)`: deal with a blow yourself (a pin in a gear). `wall`: keeps the hero out; a number says how far. `shade`: metres of shadow under it, so that it doesn't look as if it floats. Make one `core` with `lock: true` and give it the rig's `skin`. Not everything is damage: `f.wound(n)` and `f.down(seconds)` are for lamps dropped and gears stopped.
+`on` is a joint or a function. `soft(hit)` is the share of a blow that goes in: by default all of it when open, a third otherwise; 0 rings like armour. `live()`: is it there to be hit? `struck(hit)`: deal with a blow yourself (a pin in a gear). `wall`: keeps the hero out; a number says how far. `shade`: metres of shadow under it, so that it doesn't look as if it floats. Make one `core` with `lock: true` and give it the rig's `skin`. A rig's skin has to be lit by you, every step: `rig.skin.light(game.light, at, dt)`; without it the body is the wrong colour and stays pale after a blow. A `piece` is lit already. Not everything is damage: `f.wound(n)` and `f.down(seconds)` are for lamps dropped and gears stopped.
 
 Something coming down on a place gets `f.omen(at, r, k)` every step: a soft shadow that draws together. No flat black shapes on the floor.
 
@@ -61,12 +62,14 @@ A second bout, for the Dowager and the Four (world.md §7). Give the plan `again
 - `after` must return who is left, named `<id>`. One without a `voice` gets a prompt. One with a voice asks in the story's words (`story/bouts.ts`), which calls `offerOf(game)?.begin()`.
 
 ## Done for you, so don't
-Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, a pale flash when hit, a fifth of the way to white and about twice a second at most (`f.flash`; never call `skin.flash` yourself), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
+Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, a pale flash when hit, two fifths of the way to white at most and about twice a second at most (`f.flash`; never call `skin.flash` yourself), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
 
 ## Sounds
 `f.say('name')` plays `boss.<id>.<name>`; names nobody has made yet are silent. You get `wake tell hurt armour down turn end settle squeeze` and one for each move's id without asking. Send `audio` the list with a line on each.
 
 ## Is it good?
+What each fight should be as a dance is in [score/bosses.md](score/bosses.md): write yours there before any code. Where they all stand: [handover/bosses.md](handover/bosses.md).
+`node tools/underloom/boss/judge.mjs` judges all the numbers in two seconds, without a browser; `film.js`, `tells.js` and `trace.js` beside it take pictures and count. Then:
 `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=<id>&runs=3&moves=1"`
 - **The judge** plays every answer from every distance, with a hero who takes 0.3 s to notice. It must find nothing wrong.
 - **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come. Then the second bout, won and lost.
