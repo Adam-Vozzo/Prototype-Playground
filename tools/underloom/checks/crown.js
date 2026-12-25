@@ -1,0 +1,76 @@
+/**
+ * The Crown, walked with the least and with everything, and its lightning counted.
+ *
+ *   node tools/underloom/shot.mjs --room crown.eaves --script tools/underloom/checks/crown.js --query "part=storm"
+ *
+ * --query part=walks|storm   (default walks), only=field,arch   just these rooms, budget=80   seconds of real time
+ */
+const q = new URLSearchParams(location.hash.split('?')[1]),
+  only = (q.get('only') ?? '').split(',').filter(Boolean),
+  part = q.get('part') ?? 'walks';
+const d = await drive({ stitches: 'running', tell: !!q.get('tell') });
+const { g, p, w } = d,
+  know = (list) => (p.stitches = new Set(['running', ...list.split('+').filter(Boolean)])),
+  out = {};
+const air = [[-9, 0, 2], ...(await import('/tools/underloom/ways/crown.js')).upTheAir];
+if (part === 'walks') {
+  // Whoever comes by the Crown Stair has two of ladder, bell and catch; by the storm door, bell or catch.
+  const WALKS = [
+    ['eaves', 'bell', 'kr-stair>kr-2', 'kr-stair>kr-4', 'kr-stair>kr-1', 'kr-1>kr-stair'],
+    ['walk', 'bell', 'kr-4>kr-5', 'kr-5>kr-4'],
+    ['walk', 'catch', 'kr-4>kr-5', 'kr-5>kr-4'],
+    ['gutters', 'bell', 'kr-2>kr-3', 'kr-3>kr-2', 'kr-3>kr-7'],
+    ['arch', 'catch', 'kr-storm>kr-5', 'kr-3>kr-8', 'kr-8>kr-3', 'kr-storm>kr-11', 'kr-3>kr-6'],
+    ['arch', 'bell', 'kr-5>kr-8', 'kr-5>kr-storm', 'kr-5>up'],
+    ['field', 'bell', 'kr-8>kr-9', 'kr-9>kr-8'],
+    ['field', 'catch', 'kr-8>kr-9', 'kr-9>kr-8'],
+    ['loft', '', 'kr-1>kr-11'],
+    ['swordarm', 'bell', 'kr-10>re-arm'],
+    ['weathercock', 'bell+catch+ladder+bias', 'kr-6>kr-fall'],
+  ];
+  for (const [room, has, ...ways] of WALKS) {
+    if (only.length && !only.includes(room)) continue;
+    for (const way of ways) {
+      if (d.late()) {
+        (d.left ??= []).push(`${room} ${way}`);
+        continue;
+      }
+      const [from, to] = way.split('>');
+      if (w.here.id !== `crown.${room}` && !(await d.start(`crown.${room}`))) continue;
+      // `start` gives back what the drive began with.
+      know(has);
+      const spot = w.here.area.spawns[from];
+      p.place(spot.pos.clone(), spot.yaw);
+      await d.wait(0.3);
+      const t = d.time;
+      out[`${room} ${way} with ${has || 'nothing'}`] = (await (to === 'up' ? d.go(air) : d.walk(to, from))) ? `${Math.round(d.time - t)} s` : `no, at ${d.at.toArray().map((v) => v.toFixed(1))}`;
+    }
+  }
+}
+if (part === 'storm') {
+  g.cheats.god = false;
+  const hurts = [];
+  g.bus.on('hit', (e) => e.target === p && hurts.push(+(g.time % 15).toFixed(2)));
+  const stand = async (room, at, seconds, before) => {
+    if (w.here.id !== room) await d.start(room);
+    p.place(w.here.p(...at), 0);
+    await before?.();
+    p.hp = p.hpMax;
+    hurts.length = 0;
+    // From the start of one six to the start of another.
+    await d.until(() => g.time % 15 < 0.1, 16);
+    hurts.length = 0;
+    await d.wait(seconds);
+    const n = hurts.length;
+    p.hp = p.hpMax;
+    return `${n} in ${seconds} s${n ? `, at ${hurts.join(' ')} of the fifteen` : ''}`;
+  };
+  out['open lead, 30 s'] = await stand('crown.eaves', [-6, 0.1, 18], 30);
+  out['by the rod, 30 s'] = await stand('crown.eaves', [14, 0.1, 18], 30);
+  out['by a live mast'] = await stand('crown.walk', [4.8, 22.7, -12], 30);
+  out['by a dead one'] = await stand('crown.walk', [4.8, 23.7, -24], 15);
+  out['on copper'] = await stand('crown.gutters', [-4.9, 19.4, 16.4], 6);
+  out['on wood beside it'] = await stand('crown.gutters', [-16, 14.9, 8], 6);
+  out['in the loft'] = await stand('crown.loft', [0, 0.1, 0], 15);
+}
+return d.report({ part, ...out });
