@@ -181,7 +181,7 @@ export function trail(m: Mason, w: Track, top: Ground, [x0, x1, z0, z1]: number[
       lines.push([-1, -0.33, 0.33, 1].map((e): P => {
         const x = Math.min(x1, Math.max(x0, p[0] + sx * (off + e * half))),
           z = Math.min(z1, Math.max(z0, p[2] + sz * (off + e * half)));
-        return [x, top(x, z) + (Math.abs(e) === 1 ? 0.022 : 0.04), z];
+        return [x, top(x, z) + (Math.abs(e) === 1 ? 0.027 : 0.049), z];
       }));
     }
     run += l;
@@ -501,8 +501,8 @@ export function gallery(m: Mason, a: P, b: P, w: number, o: GalleryOptions = {})
   }
   for (const [s, e] of bits) {
     beam(m, at(s, 0, -0.07), at(e, 0, -0.07), w, 0.14, deck);
-    // Hung in two plate girders: a floor has a side to it.
-    for (const q of [-1, 1]) beam(m, at(s, (q * (w + 0.02)) / 2, -0.298), at(e, (q * (w + 0.02)) / 2, -0.298), 0.1, 0.62, deco(dark));
+    // Hung in two plate girders: a floor has a side to it. A hair short of the boards, or their ends would flicker.
+    for (const q of [-1, 1]) beam(m, at(s + 0.008, (q * (w + 0.02)) / 2, -0.298), at(e - 0.008, (q * (w + 0.02)) / 2, -0.298), 0.1, 0.62, deco(dark));
     for (const [name, q] of [['l', -1], ['r', 1]] as const) if (o.rail?.includes(name)) {
       let u = s + 0.1;
       for (const [g0, g1] of [...(o.open ?? []).filter((g) => (g[2] ?? name) === name && g[0] < e && g[1] > s), [e - 0.1, e] as [number, number]]) {
