@@ -274,7 +274,13 @@ export const errands: Errand[] = [
     step(_dt, c) {
       const p = c.game.player,
         z = c.game.solids.zone('water', at.copy(p.pos).setY(p.pos.y + 0.25));
-      if (!z || c.get('on') === 3) return;
+      if (c.get('on') === 3) {
+        if (!c.game.things.near(p.pos, 5).some((e) => e.name === 'madder' && !e.gone)) return;
+        // They look at you for some time, and then at the back of one hand, which has gone the same.
+        c.game.save.flags['madder.done'] = 1;
+        return c.advance();
+      }
+      if (!z) return;
       const was = c.get('on');
       if (z.dye === 'red' && was !== 1) (c.set('on', 1), c.tell('Red. Now the blue, and not a drop of anything in between.'));
       else if (z.dye === 'blue' && was === 1) (c.set('on', 3), c.tell("That's brown. Go and stand near Madder before it dries.", 'good'));
