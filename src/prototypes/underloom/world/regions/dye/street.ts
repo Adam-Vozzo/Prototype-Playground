@@ -40,6 +40,11 @@ const sluicehead: Shape = (m, r) => {
   tap(m, r, 23.3, quay, 13, -Math.PI / 2);
   m.lamp(-20, 3, 0.3, 0xffc27a, 10, 1.4);
   r.mark('lint', -20, 0.1, 12.6);
+  r.mark('red', 13, quay + 0.02, 5.6);
+  r.mark('yellow', 8, quay + 0.02, -4);
+  r.mark('blue', 17, quay + 0.02, -5);
+  r.mark('embers', 13.6, quay + 5, 6);
+  r.mark('wire', 17.4, quay + 2.1, -5.4);
   d.light(m, r, 13, 13, 6, { drop: 2, reach: 16, power: 2 });
   for (const [x, z] of [[8, 9], [18, -10]] as const) r.mark('den', x, quay, z);
   r.mark('eel', -10, 2, -8);

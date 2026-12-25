@@ -1,0 +1,412 @@
+/**
+ * Colour is matter. Whatever has been in a dye behaves like it until it is rinsed: the hero, animals, crates.
+ *   red     madder. Dries at once to a powder, and catches from anything hot
+ *   blue    woad. Never quite dries, and a shock goes through it as through a wire
+ *   yellow  weld. Slick: no grip on the floor, and jaws can't hold it
+ * All of it is done by changing what a thing is made of (`traits`) and the state it is in (`matter`), so sim/elements.ts and everybody who goes by
+ * it already understands. Two colours can be on at once. Clean water, a jar of rain or a dripping tap takes all of it off, and so does burning.
+ */
+import * as T from 'three';
+import type { Loom } from '../../../game/game';
+import { thing } from '../../../game/registry';
+import type { Entity, Traits, V3 } from '../../../game/types';
+import { applyElement, burning, clean, discharge, ignite, nearestFire, puddle, type Matterful, type Puddle } from '../../../sim/elements';
+import { dyes, type Dye } from '../../kits/dye';
+import type { Room } from '../../types';
+
+export type { Dye };
+interface Coat {
+  /** How much of each is on, 0..1. Above `ON` it counts. */
+  on: Record<Dye, number>;
+  /** What it was made of before. */
+  own: Traits | undefined;
+  tint: T.Color;
+  /** Seconds since it was last in the dye: the wet of the vat itself is no rinse. */
+  since: number;
+  lit: boolean;
+  last: V3;
+  foot: number;
+  drip: number;
+}
+const DYES: Dye[] = ['red', 'blue', 'yellow'],
+  ON = 0.18,
+  /** Seconds until it has worn off by itself. */
+  LASTS: Record<Dye, number> = { red: 45, blue: 45, yellow: 28 },
+  TICK = 0.1,
+  UP = new T.Vector3(0, 1, 0),
+  DOWN = new T.Vector3(0, -1, 0),
+  a = new T.Vector3(),
+  c = new T.Color(),
+  k = new T.Color();
+/** What light is left of it once a dye is on: strong, as one has to see it by its own glow in a cellar. */
+const paint: Record<Dye, T.Color> = { red: new T.Color(1.15, 0.34, 0.24), blue: new T.Color(0.3, 0.55, 1.25), yellow: new T.Color(1.25, 0.92, 0.22) };
+
+let coats = new WeakMap<Entity, Coat>(),
+  wearing = new Set<Entity>(),
+  pools: { e: Entity; dye: Dye | null; R: number }[] = [],
+  baths: { box: T.Box3; dye: Dye }[] = [],
+  taps: { at: V3; r: number }[] = [],
+  clock = 0,
+  whose: object | null = null;
+
+/** How much of a dye something is wearing, 0..1. */
+export const soaked = (e: Entity, dye: Dye) => coats.get(e)?.on[dye] ?? 0;
+const wears = (e: Entity, dye: Dye) => soaked(e, dye) > ON;
+
+/** Whoever or whatever moves about. A Mordant looks after its own colour. */
+const takes = (e: Entity) => !!e.matter && !e.gone && !e.asleep && (e.tags.has('player') || e.tags.has('creature') || e.tags.has('pin') || !!e.carry) && (e as { species?: string }).species !== 'mordant';
+
+function put(g: Loom, e: Entity, dye: Dye, amount: number) {
+  let q = coats.get(e);
+  if (!q) {
+    q = { on: { red: 0, blue: 0, yellow: 0 }, own: e.traits, tint: e.skin?.uniforms.uTint.value.clone() ?? new T.Color(1, 1, 1), since: 0, lit: false, last: e.pos.clone(), foot: 1, drip: 0 };
+    coats.set(e, q);
+    wearing.add(e);
+  }
+  const was = q.on[dye];
+  q.on[dye] = Math.min(1, was + amount);
+  q.since = 0;
+  if (was <= ON && q.on[dye] > ON) {
+    remake(e, q);
+    g.sound.play('splash', e.pos, { pitch: { red: 0.8, blue: 1.1, yellow: 0.65 }[dye], gain: 0.8 });
+    g.fx.burst('splash', a.copy(e.pos).setY(e.pos.y + e.height * 0.4), { count: 12, color: dyes[dye].liquid });
+  }
+}
+/** What it is made of now. */
+function remake(e: Entity, q: Coat) {
+  const { red, blue } = q.on,
+    alive = e.tags.has('player') || e.tags.has('creature'),
+    fuel = q.own?.flammable ?? (alive ? 3 : 0);
+  e.traits = { ...q.own };
+  // Madder burns hotter, not longer: it is the powder that goes up, and then it has gone.
+  if (red > ON && fuel) e.traits.flammable = fuel;
+  if (blue > ON) e.traits.conductive = true;
+}
+function rinse(g: Loom, e: Entity, q: Coat, loud = true) {
+  e.traits = q.own;
+  e.skin?.uniforms.uTint.value.copy(q.tint);
+  coats.delete(e);
+  wearing.delete(e);
+  if (loud) {
+    g.sound.play('splash', e.pos, { pitch: 1.5, gain: 0.7 });
+    for (const dye of DYES) if (q.on[dye] > ON) g.fx.burst('splash', a.copy(e.pos).setY(e.pos.y + 0.5), { count: 8, color: dyes[dye].liquid, speed: 3 });
+  }
+}
+
+/** What it is standing in: a dye, clean water, or nothing. */
+function standsIn(g: Loom, e: Entity): Dye | 'clean' | null {
+  a.set(e.pos.x, e.pos.y + 0.05, e.pos.z);
+  const z = g.solids.zone('water', a);
+  if (z) return z.dye ?? 'clean';
+  for (const b of baths) if (e.vel.y < 2 && b.box.containsPoint(a)) return b.dye;
+  for (const w of pools) if (!w.e.gone && !burning(w.e) && w.e.traits && Math.abs(e.pos.y - w.e.pos.y) < 0.3 && Math.hypot(e.pos.x - w.e.pos.x, e.pos.z - w.e.pos.z) < w.R * 0.92 + e.radius * 0.4) return w.dye ?? 'clean';
+  for (const s of taps) if (Math.hypot(e.pos.x - s.at.x, e.pos.z - s.at.z) < s.r + e.radius && Math.abs(e.pos.y - s.at.y) < 1.4) return 'clean';
+  return null;
+}
+
+function tick(g: Loom) {
+  pools = pools.filter((w) => !w.e.gone);
+  const p = g.player;
+  for (const e of g.things.all) {
+    if (!takes(e)) continue;
+    const where = standsIn(g, e);
+    let q = coats.get(e);
+    if (where && where !== 'clean') put(g, e, where, 0.34);
+    else if (where === 'clean' && q) {
+      for (const dye of DYES) q.on[dye] -= 0.12;
+      if (DYES.every((dye) => q!.on[dye] <= ON)) rinse(g, e, q);
+      continue;
+    }
+    if (!(q = coats.get(e))) continue;
+    const m = e.matter!;
+    q.since += TICK;
+    // A soaking from above, with no dye in it: a jar of rain, a burst pipe.
+    if (!where && q.since > 0.6 && m.wet > 0.62) {
+      rinse(g, e, q);
+      continue;
+    }
+    const on = burning(e);
+    if (q.on.red > ON && q.lit && !on) q.on.red = 0;
+    q.lit = on;
+    let any = false,
+      changed = false;
+    for (const dye of DYES) {
+      const was = q.on[dye] > ON;
+      if (!where) q.on[dye] = Math.max(0, q.on[dye] - TICK / LASTS[dye]);
+      const is = q.on[dye] > ON;
+      changed ||= was !== is;
+      any ||= is;
+    }
+    if (!any || p.move === 'dead') {
+      rinse(g, e, q, false);
+      continue;
+    }
+    if (changed) remake(e, q);
+    behave(g, e, q, where);
+  }
+}
+/** What each colour does while it is on. Everything here goes by way of the rules of matter. */
+function behave(g: Loom, e: Entity, q: Coat, where: Dye | 'clean' | null) {
+  const m = e.matter!,
+    { red, blue, yellow } = q.on,
+    hero = e === g.player;
+  if (!where) {
+    // Red has dried to powder before you are out of the door; blue never does.
+    if (red > ON && blue <= ON) m.wet = 0;
+    else if (blue > ON) m.wet = Math.max(Math.min(m.wet, 0.5), 0.36);
+    else m.wet = Math.min(m.wet, 0.4);
+  }
+  if (red > ON && !burning(e) && m.wet < 0.3) {
+    const near = nearestFire(g, a.set(e.pos.x, e.pos.y + e.height * 0.4, e.pos.z), 1.5 + e.radius);
+    // A light in your own hand counts, only slower, so that there is time to think of it.
+    if (near && near !== e) applyElement(e, 'heat', 0.22, g, near);
+    else if (hero && g.player.flame) applyElement(e, 'heat', 0.09, g);
+  }
+  if (yellow > ON && hero && g.player.seizedBy) {
+    g.player.struggle = Math.min(1, (g.player.struggle ?? 0) + 0.14);
+  }
+  look(g, e, q);
+}
+/** Seen, on whoever wears it and behind them: footprints, and something that comes off it: powder, drops with a spark in them, slow strings. */
+function look(g: Loom, e: Entity, q: Coat) {
+  const { red, blue, yellow } = q.on;
+  let left = 1;
+  k.setRGB(0, 0, 0);
+  for (const dye of DYES) {
+    const w = Math.min(1, q.on[dye] * 1.3) * 0.86;
+    c.copy(paint[dye]).multiplyScalar(w);
+    k.add(c);
+    left -= w;
+  }
+  const sum = Math.max(1, red + blue + yellow);
+  k.multiplyScalar(1 / sum).add(c.setScalar(Math.max(0, left)));
+  e.skin?.uniforms.uTint.value.copy(q.tint).multiply(k);
+  if (e.pos.distanceToSquared(g.camera.position) > 900) return;
+  // Glue on the outside shines whether or not it is wet.
+  if (yellow > ON && e.skin) e.skin.uniforms.uWet.value = Math.max(e.skin.uniforms.uWet.value, 0.75 * yellow);
+  const main = DYES.reduce((x, y) => (q.on[y] > q.on[x] ? y : x)),
+    ground = e === g.player ? g.player.grounded : Math.abs(e.vel.y) < 0.5;
+  if (ground && q.last.distanceToSquared(e.pos) > (e === g.player ? 0.62 : 1)) {
+    q.last.copy(e.pos);
+    q.foot = -q.foot;
+    a.set(e.pos.x + Math.cos(e.yaw) * 0.13 * q.foot, e.pos.y, e.pos.z - Math.sin(e.yaw) * 0.13 * q.foot);
+    g.fx.decal(main === 'red' ? 'scuff' : 'puddle', a, UP, 0.16 + e.radius * (0.3 + 0.3 * q.on[main]), dyes[main].liquid);
+  }
+  if ((q.drip -= TICK) > 0) return;
+  q.drip = 0.28 + Math.random() * 0.4;
+  a.set(e.pos.x, e.pos.y + e.height * (0.3 + Math.random() * 0.5), e.pos.z);
+  if (red > ON) g.fx.burst('dust', a, { count: 2, speed: 0.7, color: dyes.red.liquid });
+  if (blue > ON) (g.fx.burst('splash', a, { count: 2, speed: 0.5, color: dyes.blue.glow }), Math.random() < 0.3 && g.fx.burst('spark', a, { count: 2, speed: 1.4, color: dyes.blue.glow }));
+  if (yellow > ON) g.fx.burst('splash', a, { count: 1, speed: 0.2, color: dyes.yellow.glow });
+}
+
+/** Call it in every room of the region. The rooms that are awake share one clock. */
+export function soak(r: Room) {
+  const { game: g } = r,
+    root = (g as unknown as { root?: object }).root ?? g;
+  if (whose !== root) {
+    whose = root;
+    coats = new WeakMap();
+    wearing = new Set();
+    pools = [];
+    baths = [];
+    taps = [];
+  }
+  for (const t of r.has('tap') ? r.marks('tap') : []) {
+    const s = { at: t.at.clone(), r: 0.95 };
+    taps.push(s);
+    r.off(() => void (taps = taps.filter((x) => x !== s)));
+  }
+  r.every(() => {
+    if (g.time < clock) clock = 0;
+    if (g.time - clock >= TICK) {
+      clock = g.time;
+      tick(g);
+    }
+    const p = g.player;
+    // After her own step and before the next: it is what is under her that has changed.
+    if (p.grounded && wears(p, 'yellow')) p.groundSurface = 'glass';
+  });
+  r.off(
+    g.bus.on('hit', ({ target, hit }) => {
+      // Nothing to hold it: a yellow thing goes on going.
+      if (g.world?.here?.id === r.id && target !== g.player && wears(target, 'yellow') && hit.knock) target.vel.addScaledVector(hit.dir, hit.knock * 1.1);
+    }),
+  );
+  r.off(
+    g.bus.on('room', ({ id }) => {
+      if (id.startsWith('dye.')) return;
+      for (const e of [...wearing]) rinse(g, e, coats.get(e)!, false);
+    }),
+  );
+}
+
+/* ---------- on the floor ---------- */
+/** A spill that lies there for good. Red burns off and seeps back; blue is a pool like any other, and shares a shock; yellow has no grip. `dye` null: clean. */
+export function spill(r: Room, at: V3, dye: Dye | null, R = 1.4): Puddle | null {
+  const { game: g } = r,
+    e = puddle(g, at, R, dye === 'red' || dye === 'yellow' ? 'oil' : 'water', { lasting: true }) as (Puddle & Matterful) | null;
+  if (!e) return null;
+  const w = { e, dye, R };
+  pools.push(w);
+  r.off(() => void (pools = pools.filter((x) => x !== w)));
+  if (dye) {
+    const { liquid, glow } = dyes[dye],
+      u = e.skin!.uniforms;
+    u.uTint.value.setHex(glow).multiplyScalar(dye === 'blue' ? 2 : 4);
+    c.setHex(liquid);
+    u.uMark.value.set(c.r, c.g, c.b, 0.72);
+  }
+  if (dye === 'yellow') e.traits = {};
+  if (dye === 'red') {
+    e.traits = { flammable: 5 };
+    e.blaze = 0.9;
+    let back = 0;
+    e.burnt = (game) => {
+      game.fx.decal('scorch', e.pos, UP, R * 1.1);
+      e.traits = undefined;
+      e.node.visible = false;
+      back = 11;
+    };
+    // It comes up through the joints again.
+    r.every((dt) => {
+      if (back <= 0 || (back -= dt) > 0) return;
+      e.traits = { flammable: 5 };
+      e.node.visible = true;
+      e.matter = clean();
+      g.fx.burst('splash', e.pos, { count: 5, color: liquidOf('red') });
+    });
+  }
+  return e;
+}
+/** A floor that is dye all over: everything that stands on it is soaked, as long as it is no higher than `top`. */
+export function bathe(r: Room, [x0, x1, z0, z1]: [number, number, number, number], top: number, dye: Dye) {
+  const b = { box: new T.Box3(r.p(x0, -1, z0), r.p(x1, top, z1)), dye };
+  baths.push(b);
+  r.off(() => void (baths = baths.filter((x) => x !== b)));
+}
+/**
+ * A vat of madder, which is a lake of fire waiting for somebody to say so. It burns cell by cell, so that a flame crosses it as a front, and then
+ * it has to come up again before it can burn again. `dry`: what stands in it (x, z, width), whose middles are out of reach.
+ */
+export function lake(r: Room, [x0, x1, z0, z1]: [number, number, number, number], level: number, dry: [number, number, number][]) {
+  const STEP = 4.1,
+    R = 1.75;
+  for (let x = x0 + R; x < x1; x += STEP)
+    for (let z = z0 + R; z < z1; z += STEP) {
+      if (dry.some(([a, b, w]) => Math.max(Math.abs(x - a), Math.abs(z - b)) < w / 2 + 1.3)) continue;
+      let back = 0;
+      const e: Matterful = r.add({
+        ...thing('lake', new T.Group(), ['prop'], r.p(x, level + 0.02, z)),
+        radius: R,
+        height: 0.12,
+        matter: clean(),
+        traits: { flammable: 1.9 },
+        blaze: 1.25,
+        burnt() {
+          e.traits = undefined;
+          back = 8 + Math.random() * 2;
+        },
+        update(dt: number) {
+          if (back <= 0 || (back -= dt) > 0) return;
+          e.traits = { flammable: 1.9 };
+          e.matter = clean();
+        },
+      } as unknown as Entity) as Matterful;
+      const w = { e, dye: 'red' as const, R };
+      pools.push(w);
+      r.off(() => void (pools = pools.filter((q) => q !== w)));
+    }
+}
+const liquidOf = (dye: Dye) => dyes[dye].liquid;
+
+/** Drops falling from a height, of a colour, or clean. Only something to see and hear; put a `spill` under it. */
+export function drip(r: Room, at: V3, from: number, dye: Dye | null, every = 0.55) {
+  const { game: g } = r,
+    color = dye ? liquidOf(dye) : 0xbfe4ee;
+  let t = Math.random() * every,
+    land = -1;
+  const top = at.clone().setY(at.y + from),
+    fall = Math.sqrt((2 * from) / 13);
+  r.every((dt) => {
+    if (land > 0 && (land -= dt) <= 0) {
+      g.fx.burst('splash', at, { count: 4, speed: 1.2, color });
+      if (Math.random() < 0.35) g.sound.play('splash', at, { gain: 0.12, pitch: 1.7 });
+    }
+    if ((t -= dt) > 0) return;
+    t = every * (0.7 + Math.random() * 0.6);
+    land = fall;
+    g.fx.burst('splash', top, { count: 1, speed: 0, color, dir: DOWN });
+  });
+}
+
+/** Something hot overhead that drops a spark now and then. It says so first: it glows, and spits. Red under it goes up. */
+export function embers(r: Room, at: V3, every = 6, first = 2) {
+  const { game: g } = r,
+    floor = at.clone();
+  let t = first,
+    fall = -1,
+    asked = false,
+    spat = false;
+  r.every((dt) => {
+    if (!asked) {
+      asked = true;
+      floor.copy(g.solids.ray(at, DOWN, 30)?.point ?? at);
+    }
+    if (fall >= 0) {
+      fall += dt * 6.5;
+      a.copy(at).setY(at.y - fall);
+      g.fx.burst('ember', a, { count: 1, speed: 0.3 });
+      if (a.y > floor.y + 0.1) return;
+      fall = -1;
+      g.fx.burst('ember', floor, { count: 7, speed: 2 });
+      g.sound.play('burn', floor, { gain: 0.35, pitch: 1.5 });
+      for (const w of pools) if (w.dye === 'red' && w.e.traits && !burning(w.e) && Math.abs(w.e.pos.y - floor.y) < 0.6 && Math.hypot(w.e.pos.x - floor.x, w.e.pos.z - floor.z) < w.R + 0.5) ignite(g, w.e);
+      for (const e of g.things.near(floor, 1.2)) if (e.matter && wears(e, 'red')) applyElement(e, 'heat', 1, g);
+      return;
+    }
+    if ((t -= dt) > 0) {
+      if (t < 1.2 && Math.random() < dt * 9) g.fx.burst('ember', at, { count: 1, speed: 0.8 });
+      if (t < 0.7 && !spat) {
+        spat = true;
+        g.sound.play('burn', at, { gain: 0.2, pitch: 2 });
+      }
+      return;
+    }
+    t = every;
+    spat = false;
+    fall = 0;
+  });
+}
+
+/** A live wire hanging loose: a tick, a tick, and then it lets go of it. Everything that conducts nearby has it too. `then` runs as it goes. */
+export function lead(r: Room, at: V3, every = 5, opts: { on?(): boolean; then?(): void; first?: number } = {}) {
+  const { game: g } = r;
+  let t = opts.first ?? every * 0.6,
+    ticks = 2;
+  r.every((dt) => {
+    if (opts.on && !opts.on()) return;
+    t -= dt;
+    if (ticks && t < ticks * 0.45) {
+      ticks--;
+      g.fx.burst('spark', at, { count: 3, speed: 1.6, color: dyes.blue.glow });
+      g.sound.play('shock', at, { gain: 0.12, pitch: 2.1 });
+    }
+    if (t > 0) return;
+    t = every;
+    ticks = 2;
+    if (at.distanceToSquared(g.player.pos) > 2500) return;
+    discharge(g, at, 1);
+    opts.then?.();
+  });
+}
+/** A thing of metal that is only there for the rules: a rod in a pool, a contact on a wall. */
+export const metal = (r: Room, id: string, at: V3, more: Partial<Entity> = {}): Entity =>
+  r.add({
+    ...thing('contact', new T.Group(), ['prop'], at),
+    name: id,
+    matter: clean(),
+    traits: { conductive: true },
+    update() {},
+    ...more,
+  } as Entity);

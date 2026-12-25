@@ -119,7 +119,12 @@ const waxworks: Shape = (m, r) => {
   portal(m, r, 'dy-14', { lamp: 9 });
   tap(m, r, -17.3, 0, 9, Math.PI / 2);
   r.mark('bed', -8.4, 0.02, -4.4, Math.PI / 2);
-  r.mark('wax', 9.6, 0.05, 13.4);
+  r.mark('wax', 9.6, 0.32, 16.2);
+  r.mark('red', 9.4, 0.02, 6);
+  r.mark('yellow', 11.6, 0.02, 11);
+  r.mark('blue', -8, 0.02, 4.4);
+  r.mark('embers', 9, 6.4, 6.6);
+  r.mark('wire', -8.6, 2.1, 4.6);
   m.box(9.6, 0, 16.4, 5, 0.3, 2, wax, 'b');
   d.light(m, r, -6, 9, -3, { drop: 2.6, reach: 15, power: 2 });
   d.light(m, r, 9, 7, 8, { drop: 2.6, reach: 14 });

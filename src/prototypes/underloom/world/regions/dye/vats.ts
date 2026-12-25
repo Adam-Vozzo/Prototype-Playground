@@ -140,9 +140,9 @@ const woad: Shape = (m, r) => {
   d.pipe(m, [[14.6, 0.6, 5], [14.6, 9.4, 6], [11, 9.4, 4], [8, 7, 4]], 0.14, { tint: 0xc8a070 });
   d.pipe(m, [[14.6, 0.6, 1], [14.6, 1.6, 0.2], [15.6, 1.8, -1.6]], 0.14, { tint: 0xc8a070 });
   // What gives the shock: a lead that has come off, over the vat.
-  r.mark('spark', 0, level + 0.6, -4);
-  r.mark('eyelet', -12, 0.7, -8);
-  for (const [x, z, w] of [[-8, -4, 3.8], [-2, -8, 2.6], [0, 0, 2.6]] as const) if (Math.hypot(x + 8, z + 12) > 1) m.box(x, 0, z, w, low ? 1.4 : level + 0.3, w, { ...brick, tint: d.dyes.blue.stain }, 'b', slab);
+  r.mark('spark', 0.6, level + 1.5, -6.4);
+  r.mark('eyelet', -8.6, low ? 1.45 : level + 0.35, -4.4);
+  for (const [x, z, w] of [[-8, -4, 4.4], [-3.7, -3.2, 2.2], [0, 0, 2.6], [5, 3, 2.6]] as const) m.box(x, 0, z, w, low ? 1.4 : level + 0.3, w, { ...brick, tint: d.dyes.blue.stain }, 'b', slab);
   steamMain(m, r);
   portal(m, r, 'dy-5');
   portal(m, r, 'dy-9', { dye: 'blue' });

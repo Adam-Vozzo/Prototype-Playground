@@ -68,7 +68,11 @@ const ventfoot: Shape = (m, r) => {
   portal(m, r, 'dy-2');
   tap(m, r, 15.3, 0, -7, -Math.PI / 2);
   r.mark('bed', 11.6, 0.02, 6, -Math.PI / 2);
-  r.mark('spill', 6.8, 0.02, 11.4);
+  r.mark('yellow', -9.8, 0.02, -1);
+  r.mark('red', -8.4, 0.02, 10.4);
+  r.mark('blue', 11, 0.02, -8.4);
+  r.mark('embers', -8.2, 5.2, 11.2);
+  r.mark('wire', 11.4, 2.1, -8.8);
   for (const [x, z] of [[12, 11], [-11.6, 8], [-4, -9]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[6.4, 5], [-6.8, 4], [-5, -6.6], [7, -5]] as const) r.mark('haunt', x, 0, z);
 };
@@ -81,7 +85,7 @@ const dryingloft: Shape = (m, r) => {
   shell(m, r, { open: 'w', wall, floor: { ...dry, tint: 0x9c8c84 } });
   // The west wall came down one night and took its windows with it. The piers are still there, and two ends, and what you can lean on.
   const T = r.h,
-    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 13], [-14.4, -11, 6.4], [-11, -4, 2.1], [-4, 1.4, 1.2], [1.4, 5, 2.6], [5, 8.6, 5.2], [8.6, 19, 8.4], [19, 21.6, 15], [21.6, 26, T]],
+    tops: [number, number, number][] = [[-26, -17.4, T], [-17.4, -14.4, 10.1], [-14.4, -11, 6.1], [-11, -4, 2.1], [-4, 1.4, 1.2], [1.4, 5, 2.6], [5, 8.6, 5.2], [8.6, 19, 8.4], [19, 21.6, 15], [21.6, 26, T]],
     door = [r.doors['dy-15'], r.doors['dy-2']];
   for (const [a, e, h] of tops) {
     const holes = door.filter((q) => q.at[2] > a && q.at[2] < e);
@@ -94,6 +98,9 @@ const dryingloft: Shape = (m, r) => {
     }
     m.box(-17.7, 0, (z + e) / 2, 0.6, h, e - z, wall, 'b', slab);
   }
+  // What is left of it goes up like a stair for somebody with one more jump in them than you have.
+  m.box(-16.8, 0, -15.9, 1.8, 10.1, 3, wall, 'b', slab);
+  m.box(-16.8, 0, -12.7, 1.8, 6.1, 3.4, wall, 'b', slab);
   for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...brick, tint: 0xa58c80 }, 'b');
   for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...brick, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.
@@ -135,9 +142,15 @@ const dryingloft: Shape = (m, r) => {
   // His bench, by the warm pipe's foot, looking out.
   m.box(3.2, 0, -22.6, 2.4, 0.5, 0.8, { ...boards, cell: 99 }, 'b');
   r.mark('snell', 3.2, 0.5, -22.6, 0.3);
-  m.box(-13.4, 15.4, -19.6, 5, 0.4, 5, boards);
-  for (const x of [-15.4, -11.6]) beam(m, [x, 15.4, -17.4], [x, 11.4, -21.6], 0.3, 0.3, { ...d.bears.wood, cell: 4 });
-  r.mark('lint', -13.6, 15.8, -20);
+  m.box(-13.4, 13.6, -19.6, 5, 0.4, 5, boards);
+  for (const x of [-15.4, -11.6]) beam(m, [x, 13.6, -17.4], [x, 9.6, -21.6], 0.3, 0.3, { ...d.bears.wood, cell: 4 });
+  r.mark('lint', -13.6, 14.05, -20);
+  // Under three wet ones, three pools; and over one of them something that spits, and over another a wire.
+  r.mark('red', 1, 0.02, 1);
+  r.mark('yellow', 7.4, 0.02, 7);
+  r.mark('blue', 4.4, 0.02, -15.6);
+  r.mark('embers', 2, 6, 1.6);
+  r.mark('wire', 4.9, 2.1, -16.4);
   for (const [x, z] of [[8, 9], [-11, -8], [10, -19]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[2, -8], [-6, -16], [6, 0]] as const) r.mark('haunt', x, 0, z);
   m.lamp(-6, 20, -4, 0xffe6c0, 32, 0.9);
@@ -209,9 +222,11 @@ const kermeswall: Shape = (m, r) => {
   portal(m, r, 'dy-7');
   portal(m, r, 'dy-8');
   tap(m, r, -15.3, 0, -8, Math.PI / 2);
-  r.mark('patch', 11, 32, -11);
-  m.box(11.4, 31.2, -11, 7, 0.8, 4.6, brick, '', slab);
-  b.corbel(m, 15.4, 31.2, -11, 3, 3, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
+  r.mark('patch', 11, 31.65, -11);
+  m.box(12.8, 26.8, -5, 3.8, 0.8, 3.6, brick, '', slab);
+  b.corbel(m, 15.4, 26.8, -5, 1.4, 2.5, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
+  m.box(11.4, 30.8, -11, 7, 0.8, 4.6, brick, '', slab);
+  b.corbel(m, 15.4, 30.8, -11, 3, 3, { ...brick, cell: 99 }, { yaw: -Math.PI / 2 });
   r.mark('ring', 8, 30, -3);
   for (const [x, y, z] of ways) r.mark('kermes', x, y, z);
   for (const [x, z] of [[-4, -8], [2, 8], [-9, 2]] as const) r.mark('den', x, 0, z);
