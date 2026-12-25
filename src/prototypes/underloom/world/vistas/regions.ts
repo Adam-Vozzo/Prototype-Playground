@@ -15,11 +15,11 @@ const SIDES = ['n', 's', 'e', 'w'] as const,
 /** What the rooms of a region are made of: walls, what is overhead, what is underneath. */
 const stuff: Record<string, [wall: Mat, top: Mat, bottom: Mat]> = {
   selvage: [{ tex: 'plank', tint: 0x9c8263 }, { tex: 'plank', tint: 0xa88f70 }, { tex: 'underboards', tint: 0xa08a70 }],
-  thrums: [{ tex: 'thrum', tint: 0x8d9a78 }, { tex: 'thrum', tint: 0xa3b588 }, { tex: 'thrum', tint: 0x5f6b52 }],
+  thrums: [{ tex: 'thrum', tint: 0x86985e }, { tex: 'thrum', tint: 0x9db46c }, { tex: 'thrum', tint: 0x5f7048 }],
   drifts: [{ tex: 'brick', tint: 0xb9917a, uv: 5 }, { tex: 'lint', tint: 0xeae4dc, uv: 9 }, { tex: 'brick', tint: 0x8a6f62 }],
   creel: [{ tex: 'racked', tint: 0xd0a874 }, { tex: 'dustboard', tint: 0xc8ab7c }, { tex: 'underboards', tint: 0x9a7c54 }],
   dye: [{ tex: 'brick', tint: 0xa9806c, uv: 5 }, { tex: 'shingle', tint: 0x9a7466 }, { tex: 'brick', tint: 0x6a5654 }],
-  moth: [{ tex: 'damask', tint: 0xb9bdb6, uv: 8 }, { tex: 'mossfelt', tint: 0x99a074, uv: 8 }, { tex: 'damask', tint: 0x7c8076 }],
+  moth: [{ tex: 'damask', tint: 0xb9bdb6, uv: 8 }, { tex: 'turf', tint: 0x93a85c, uv: 10 }, { tex: 'damask', tint: 0x7c8076 }],
   harness: [{ tex: 'boneplaster', tint: 0xe2d6bc }, { tex: 'greyfelt', tint: 0xb3ab9a }, { tex: 'greyfelt', tint: 0x8d8678 }],
   treadles: [{ tex: 'wetwood', tint: 0x857f6c }, { tex: 'wetwood', tint: 0x968f78 }, { tex: 'wetwood', tint: 0x5d5a4c }],
   cards: [{ tex: 'dustboard', tint: 0xcdb488 }, { tex: 'shingle', tint: 0x8c7f72 }, { tex: 'dustboard', tint: 0x9a8662 }],
@@ -137,7 +137,7 @@ function over(x: number, z: number, y: number) {
 
 /* ---------- one way of dressing for each region ---------- */
 
-const green = [0x8d9a78, 0x7c8c66, 0xa3a981, 0x6f7f62, 0x9c8f6c, 0x8a6f58];
+const green = [0x8aa060, 0x74904e, 0xa9ac66, 0x668050, 0xa8925c, 0x966c4c];
 /** Bales of ends: thatched with fringe, tapering away underneath, hung on cords. */
 function bale(b: Brush, R: Rooms, x: Box) {
   const hang = (side: 'n' | 's' | 'e' | 'w', y: number, h: number, out: number, tint: number, wide = 1) => {
@@ -162,6 +162,13 @@ function bale(b: Brush, R: Rooms, x: Box) {
       hang(side, x.lo[1] + 0.4, Math.min(R.free(x, 'b') - 1, b.pick(4, 9)), -3, 0x6a6f52, 0.8);
     }
   }
+  // Bundles laid across the top, and what has grown between them.
+  if (R.free(x, 't') > 2.5)
+    for (let z = x.lo[2] + 2; z < x.hi[2] - 1; z += b.pick(3.5, 9)) {
+      const r = b.pick(0.5, 1.3),
+        slant = b.pick(-3, 3);
+      b.tube([x.lo[0] - b.pick(0, 1.4), x.hi[1] + r * 0.5, z], [x.hi[0] + b.pick(0, 1.4), x.hi[1] + r * 0.5, Math.min(x.hi[2], z + slant)], r, r, 5, { tex: 'twist', tint: [0xa8764e, 0x8f6b4c, 0x93a060, 0x7d8a54][Math.floor(b.rand() * 4)], uv: 2 });
+    }
   // Cords up to whatever timber is overhead, or to the floor of the room above.
   const cx = (x.lo[0] + x.hi[0]) / 2,
     cz = (x.lo[2] + x.hi[2]) / 2,
@@ -180,13 +187,46 @@ function staves(b: Brush, R: Rooms, x: Box, band: Mat = strap, every = 9) {
     for (let y = x.lo[1] + 3; y < x.hi[1] - 1; y += every) if (clear(R, x, side, 0, y, s.w * 0.98, 0.8)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.3, 0, -0.1, s.w / 2 + 0.3, 0.8, 0.35, band, 'stb'));
   }
 }
-/** Racks: shelves that stick out, uprights that go on up and down, bobbins between them. */
+/** Racks: shelves that stick out, with bobbins on them by colour, and gaps where somebody has been. Here and there a board to walk on, a ladder, a lamp. */
+const thread = [0xd8a878, 0xb5674e, 0xe0c898, 0x7d8a8e, 0xc58a52, 0x9c5a48, 0xcdb48a, 0x8c8a66];
 function rack(b: Brush, R: Rooms, x: Box) {
   const wood: Mat = { tex: 'dustboard', tint: 0xb8966a };
   for (const side of SIDES) {
     if (R.free(x, side, true) < 1.2) continue;
-    const s = wallOf(x, side);
-    for (let y = x.lo[1]; y <= x.hi[1]; y += 4) if (clear(R, x, side, 0, Math.min(y, x.hi[1] - 0.5), s.w * 0.98, 0.4)) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
+    const s = wallOf(x, side),
+      n = Math.max(1, Math.round(s.w / 7)),
+      bay = s.w / n;
+    let tint = thread[0];
+    for (let y = x.lo[1]; y <= x.hi[1]; y += 4) {
+      const whole = clear(R, x, side, 0, Math.min(y, x.hi[1] - 0.5), s.w * 0.98, 0.4);
+      if (whole) b.at(s.x, y, s.z, s.yaw, () => b.box(-s.w / 2 - 0.7, -0.2, 0, s.w / 2 + 0.7, 0.2, 0.75, wood, 'stb'));
+      if (y + 4 > x.hi[1] + 0.1) break;
+      for (let i = 0; i < n; i++) {
+        const at = (i + 0.5) * bay - s.w / 2;
+        if (b.rand() < 0.45) tint = thread[Math.floor(b.rand() * thread.length)];
+        if (!clear(R, x, side, at, y, bay, 3.9)) continue;
+        const none = b.rand() < 0.13;
+        b.at(s.x, y, s.z, s.yaw, () => {
+          b.pane(at, 0.2, 0.12, 0, bay, 3.6, none ? { tex: 'dustboard', tint: 0x5c4632, ao: 0.5 } : { tex: 'racked', tint: shade(tint, b.pick(0.85, 1.1)) }, undefined, 0.02);
+          if (i) b.box(at - bay / 2 - 0.16, 0, 0, at - bay / 2 + 0.16, 4, 0.5, wood, 'sew');
+          if (none && b.rand() < 0.3) b.light(at + 1, 1.4, 0.8, 2.6, 0xffc070, 0.8);
+        });
+      }
+    }
+    // A walk of planks on brackets half way up, with a rail, and the ladder to it.
+    const y = x.lo[1] + 4 * Math.max(1, Math.floor(((x.hi[1] - x.lo[1]) / 4) * b.pick(0.3, 0.7)));
+    if (R.free(x, side, true) > 4 && clear(R, x, side, 0, y - 0.5, s.w * 0.98, 3))
+      b.at(s.x, y, s.z, s.yaw, () => {
+        b.box(-s.w / 2 + 1, -0.1, 0.7, s.w / 2 - 1, 0.2, 2.4, { tex: 'plank', tint: 0xc0a076 }, 'nsewtb');
+        b.box(-s.w / 2 + 1, 1.1, 2.3, s.w / 2 - 1, 1.25, 2.42, wood, 'nstb');
+        for (let k = -s.w / 2 + 1.2; k < s.w / 2 - 1; k += 3.6) {
+          b.box(k, 0.2, 2.3, k + 0.14, 1.1, 2.42, wood, 'nsew');
+          b.beam([k, -2, 0.4], [k, -0.1, 2.2], 0.22, 0.22, wood);
+        }
+        const l = b.pick(-0.3, 0.3) * s.w;
+        for (const o of [0, 0.7]) b.beam([l + o, -8, 1], [l + o, 1, 2.6], 0.14, 0.14, wood);
+        for (let k = -7.5; k < 0.6; k += 0.9) b.box(l, k, 1 + ((k + 8) / 9) * 1.6 - 0.05, l + 0.7, k + 0.1, 1 + ((k + 8) / 9) * 1.6 + 0.05, wood, 'nst');
+      });
   }
 }
 /** Folded cloth: every fold bulges a little and hangs over the one below. */

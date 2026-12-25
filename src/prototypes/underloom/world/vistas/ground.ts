@@ -42,7 +42,7 @@ function* country(b: Brush) {
       k = (swell(x, z, 60, 3) + 1) / 2;
     // The east bank under the mill is under its lint as well; the west is woods and rough grass.
     if (x > 200 && z < 210 && far < 760) return { tex: 'lint', tint: mix(0xe6dfd6, 0xb9b48e, Math.min(1, Math.max(0, (far - 330) / 330) + k * 0.25)), uv: 14 };
-    return grass(mix(mix(0x9ca069, 0xb3a873, k), 0xa3ae84, Math.min(1, far / 2600)), far > 700 ? 40 : 14);
+    return grass(mix(mix(0x93a852, 0xb8a85e, k), 0x9db27c, Math.min(1, far / 2600)), far > 700 ? 40 : 14);
   });
   yield;
   // North: nothing has been woven there yet.
@@ -72,7 +72,7 @@ function* cliff(b: Brush) {
       k = Math.floor((j + 1) / 2),
       y = low + (high - low) * (t + (j && j < prof.length - 1 ? 0.018 * swell(x, k * 90, 60, k) : 0));
     return [x, y, foot(x) + (edge(x) - foot(x)) * back + (j < prof.length - 1 ? 4.5 * swell(x, k * 60, 17, k * 2) : 0)];
-  }, (i, j, [x, y]) => (j % 2 ? rock(mix(0xc9b793, 0xa8997c, ((i * 7 + j * 5) % 9) / 9), 18) : grass(mix(0xa4a56e, 0xc3b78c, y / 150 + 0.4 * swell(x, y, 40)), 12)));
+  }, (i, j, [x, y]) => (j % 2 ? rock(mix(0xd6bd8e, 0xb39a78, ((i * 7 + j * 5) % 9) / 9), 18) : grass(mix(0x9cab58, 0xc9b880, y / 150 + 0.4 * swell(x, y, 40)), 12)));
   yield;
 }
 
@@ -103,7 +103,7 @@ function* hills(b: Brush) {
     }, (i, j) => {
       const end = i < 5 || i > run.length - 5,
         stripe = end ? (i % 2 ? 0.5 : 0.18) : i === 5 || i === run.length - 5 ? 0.6 : ((i * 3 + n) % 4) / 14 + 0.1,
-        green = mix(0x9da367, 0x93a57c, old);
+        green = mix(0x9aae58, 0x8fae78, old);
       return { tex: d.row < 3 ? 'turf' : 'plain', tint: mix(green, end && i % 2 ? 0xc9a35e : hue, stripe * (1 - old * 0.86)), uv: 26 + d.row * 12, ao: j === 1 || j === steps ? 0.8 : 1 };
     });
     if (n % 4 === 3) yield;
@@ -127,7 +127,7 @@ function* linen(b: Brush) {
     }
     return a - (z > 190 || z < -192 ? 9 : 0);
   };
-  const cloths = [0xd9ceb4, 0xb9c0bd, 0xcdb6a0, 0xc3b98f, 0xa9b0ba, 0xc9a08c, 0xe0d8c4, 0x9fa79a];
+  const cloths = [0xe6d4a8, 0xa9c0c4, 0xd8ae8c, 0xccba78, 0x92a6c0, 0xd09078, 0xeee0c0, 0x94ac92];
   for (let n = 0; n < 20; n++) {
     const y = LAKE - 6 + n * rise,
       line = zs.map((z) => reach(y + 3, z) + 3.4 * swell(z, n * 37, 19, n)),
@@ -139,8 +139,8 @@ function* linen(b: Brush) {
       return [[x - 0.6, y - 1, zs[i]], [x + 1.4, y + rise * 0.3, zs[i]], [x + 1.1, y + rise * 0.72, zs[i]], [x - 1.4, y + rise, zs[i]], [Math.min(x - 2, next[i] + 0.2), y + rise + 0.2, zs[i]]][j] as P3;
     }, (i, j) => {
       const c = cloths[(n * 3 + Math.floor((i + n * 2) / 4)) % cloths.length];
-      if (j === 4) return grass(mix(0x9a9f72, 0x8f9a66, moss), 10);
-      return { tex: 'folded', tint: mix(c, 0x8c9668, moss * 0.45), uv: 8, ao: j === 1 ? 0.55 : j === 3 ? 1 : 0.85 };
+      if (j === 4) return grass(mix(0x9aa468, 0x8aa04e, moss), 10);
+      return { tex: 'folded', tint: mix(c, 0x8aa056, moss * 0.4), uv: 8, ao: j === 1 ? 0.55 : j === 3 ? 1 : 0.85 };
     });
     // Trees made of the same stuff, on every fold that has light.
     if (n > 1)
@@ -158,10 +158,10 @@ function* linen(b: Brush) {
     const x = reach(y + 3, zs[i]) + 3.4 * swell(zs[i], 740, 19, 20),
       far = x - 26;
     return j ? (j === 1 ? [x - 9, Math.max(y, ground(x - 9, zs[i]) + 0.6), zs[i]] : [far, ground(far, zs[i]) - 1, zs[i]]) : [x + 0.4, y - 1, zs[i]];
-  }, () => grass(0x8f9a66, 12));
+  }, () => grass(0x8aa04e, 12));
   yield;
 }
-const leaves = [0x848c5c, 0x9a9360, 0x6f7f56, 0x8d9a68, 0xa8754c, 0xb09a68, 0x7a7f5a];
+const leaves = [0x7f9448, 0xa89a4c, 0x5f8048, 0x8aa050, 0xc07840, 0xc4a050, 0x6f8a50];
 /** Felt, stitched into something like a tree. */
 function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 6) {
   const tint = leaves[Math.floor(b.rand() * leaves.length)],
