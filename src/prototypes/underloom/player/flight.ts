@@ -61,6 +61,11 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
   const goal = () => next?.() ?? null;
   const bearing = (to: V3) => Math.atan2(to.x - p.pos.x, to.z - p.pos.z);
   const above = (to: V3) => clamp((p.pos.y - to.y - 2) / 14, 0, 1);
+  /** The same of whatever is next, 0..1. A key that is never let go would climb for ever. */
+  const high = () => {
+    const to = goal();
+    return to ? above(to) : 0;
+  };
   const astray = (to: V3) => Math.hypot(to.x - p.pos.x, to.z - p.pos.z) > 60;
   const floorUnder = (at: V3, far: number) => {
     const h = g.solids.ray(q.copy(at).addScaledVector(UP, 0.6), DOWN, far);
@@ -95,7 +100,7 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
     if (steepEnough()) tighten();
   }
   /** The line goes tight once there is a fall to make a swing of, or no room left for one. */
-  const steepEnough = () => p.vel.y < -0.62 * flat(p.vel) || (p.vel.y < 0 && (since > 0.8 || p.pos.y - floorUnder(p.pos, 6) < 3));
+  const steepEnough = () => p.vel.y < -(0.62 + 0.9 * high()) * flat(p.vel) || (p.vel.y < 0 && (since > 0.8 || p.pos.y - floorUnder(p.pos, 6) < 3));
   function tighten() {
     state = 'taut';
     since = 0;
@@ -155,7 +160,7 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
       me.noise(3, 'line');
     }
     // A tap is worth a whole swing too: it is let go on the way up, not the moment the finger is.
-    if ((!held() && slope > 0.16) || slope > (byItself ? 0.75 : 1.2)) fling();
+    if ((!held() && slope > 0.16) || slope > (byItself ? 0.75 : 1.2) - 0.8 * high()) fling();
   }
   /** Flat into something: off it again, and up. */
   function away(n: V3) {
@@ -261,9 +266,8 @@ export function makeFlight(me: Me, parts: { line(): Line; moves(): Moves; turn()
       return state === 'taut';
     },
     get weight() {
-      const to = goal();
       // Too high over the way on, the air is only air.
-      return LIGHT_AIR + (to && p.vel.y < 0 ? 26 * above(to) : 0);
+      return LIGHT_AIR + (p.vel.y < 0 ? 26 * high() : 0);
     },
     get lead() {
       const to = goal();
