@@ -45,8 +45,8 @@ const shapes: Shapes = {
           const lx = x + (j - 3.5) * 1.6;
           turned(m, lx, 3.8, z + 0.86, [[0, 0.09], [0.05, 0.12], [0.26, 0.12], [0.36, 0.04]], 6, { tint: k.hue.lamp, glow: 1, solid: false });
         }
-        m.lamp(x - 3.4, 4.4, z + 0.6, k.hue.lamp, 8, 1.1);
-        m.lamp(x + 3.4, 4.4, z + 0.6, k.hue.lamp, 8, 1.1);
+        m.lamp(x - 3.4, 4.8, z + 0.4, k.hue.lamp, 11, 2);
+        m.lamp(x + 3.4, 4.8, z + 0.4, k.hue.lamp, 11, 2);
         r.halo(x, 4, z + 0.86, k.hue.lamp, 3, 0.25);
       }
     // The door they came to sit in front of, and the two weights that hold it.

@@ -8,11 +8,11 @@ const palettes: Record<string, Palette> = {
   /** Over the lake, with a door or a window to it: green daylight off the water, black where it doesn't reach. */
   treadsLake: { ...air, fog: 0x34564f, fogNear: 14, fogFar: 150, far: 0x4c746a, sunPower: 1.1, ambient: 0x7fa8a2, ground: 0x47655c, shadow: 0x101c1a, out: open },
   /** The halls under water. Black-green, a long way to see, and lit by whoever lived there. */
-  treadsDeep: { ...air, fog: 0x1f3c3c, fogNear: 16, fogFar: 170, far: 0x2e5652, sunPower: 0.9, ambient: 0x6b9793, ground: 0x46635a, shadow: 0x0b1514, out: open },
+  treadsDeep: { ...air, fog: 0x28504e, fogNear: 18, fogFar: 200, far: 0x366660, sunPower: 1.2, ambient: 0x8cb8b0, ground: 0x5c7a6c, shadow: 0x0d1817, out: open },
   /** Small rooms with a lamp and somebody's things in them. */
   treadsLamp: { ...air, fog: 0x40402f, fogNear: 12, fogFar: 90, far: 0x5c5a3e, sun: 0xffe2b0, sunPower: 0.9, ambient: 0x9a9478, ground: 0x6a6048, shadow: 0x1c1912, out: open },
   /** The chapel: violet over green, as the window has it. */
-  treadsChapel: { ...air, fog: 0x35354a, fogNear: 14, fogFar: 110, far: 0x4a4a62, sun: 0xf0d8b8, sunPower: 0.8, ambient: 0x8389a0, ground: 0x56604e, shadow: 0x14141e },
+  treadsChapel: { ...air, fog: 0x4a4666, fogNear: 18, fogFar: 150, far: 0x5c5a78, sun: 0xf0d8b8, sunPower: 1.4, ambient: 0xb4b4cc, ground: 0x7c8468, shadow: 0x1a1a26 },
   /** White floor, clear water: the only bright room down here, and somebody lives in it. */
   treadsPool: { ...air, fog: 0x8fbab0, fogNear: 12, fogFar: 120, far: 0x9cc4b8, sunPower: 1.5, ambient: 0xa8ccc4, ground: 0x9ab0a0, shadow: 0x22403c },
   /** Mothwood's roots, and what comes down them. */

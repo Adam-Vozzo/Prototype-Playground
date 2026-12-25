@@ -1,10 +1,9 @@
 /** The living half of the Treadles. What stands is in shore, deep, street and pools; what moves by itself is in things. */
 import { boss, bosses, type BossId } from '../../../bosses';
-import { made } from '../../../fauna/fauna';
 import type { Species } from '../../../game/types';
-import { hand, person, scene } from '../../../story';
+import { hand, person } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { iron, k, oak, tau, tube, turned, type P } from './bed';
+import { iron, oak, tau, tube, turned, type P } from './bed';
 import { crankshaft, divingBell, ebb, flap, follower, furnish, leftPedal, marks, paddles, rightPedal, spots, streams, thud, weights, wick, windlass } from './things';
 import { CLIMB } from './street';
 
@@ -141,7 +140,7 @@ const lives: Lives = {
       id: 'treadwheel',
       at: [at.x, at.y + 0.3, at.z + 0.1],
       size: [6.8, 8.2],
-      stops: CLIMB.map((h) => h + (h ? 0 : 0)),
+      stops: [...CLIMB],
       speed: 11,
       lever: [2.6, -3],
       calls: [[-3.6, 0, 4.6], [3, CLIMB[1], -6.4], [-3, CLIMB[2], -6.4], [6.4, CLIMB[3], 5.8]],
@@ -160,7 +159,6 @@ const lives: Lives = {
     // It gets fainter, and about half way there is one that doesn't come.
     thud(r, () => Math.max(0, 0.8 - (r.game.player.pos.y - r.box.min.y) / 110));
     r.read('tr-wheel', r.p(-1, 3, -1.4), { title: 'A Treadwheel', sort: 'YOU WALK, IT GOES UP', text: 'Built by people who had a lake to walk about on the bottom of and wanted, now and then, to see what was at the top of it.' }, 1.4);
-    void k;
   },
   async underbeam(r) {
     furnish(r);
@@ -169,6 +167,4 @@ const lives: Lives = {
     await life(r);
   },
 };
-void made;
-void scene;
 export default lives;

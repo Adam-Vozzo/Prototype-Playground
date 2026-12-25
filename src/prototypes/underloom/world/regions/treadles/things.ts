@@ -375,7 +375,9 @@ export function crankshaft(r: Room) {
     each = s * 0.5,
     t = s * 0.07,
     far = s * 0.2,
-    bright: Coat = { ...iron, tint: shade(k.hue.iron, 1.5), solid: 'metal', cell: 4 },
+    // Bronze, so that it can be told from what it lies on at any distance: the one great thing down here.
+    bright: Coat = { ...iron, tint: 0xe0a860, solid: 'metal', cell: 6 },
+    web: Coat = { ...iron, tint: 0xa87848, cell: 6 },
     part = m.part(() => {
       z.forEach((zz, i) => {
         const a = turn[i],
@@ -383,7 +385,7 @@ export function crankshaft(r: Room) {
         for (const side of [-1, 1]) {
           tube(m, [[0, 0, zz + side * each], [0, 0, zz + side * s * 0.14]], t, bright, { n: 9 });
           // A web either side of the throw.
-          m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => m.box(0, -t * 1.8, 0, t * 3.2, far + t * 3.6, t * 1.2, { ...iron, cell: 3 })));
+          m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => m.box(0, -t * 1.8, 0, t * 3.2, far + t * 3.6, t * 1.2, web)));
         }
         tube(m, [e(far, zz - s * 0.17), e(far, zz + s * 0.17)], t * 0.9, bright, { n: 9 });
       });
@@ -405,7 +407,7 @@ export function crankshaft(r: Room) {
 }
 /** A paddle wheel on the wall that the shaft turns. A patch goes round on it, once a minute. */
 export function paddles(r: Room, item: string) {
-  const { m, game: g } = r,
+  const { m } = r,
     at = r.mark('wheel').at,
     R = 6.4,
     part = m.part(() => {
@@ -430,7 +432,6 @@ export function paddles(r: Room, item: string) {
       e.node.position.copy(e.pos);
     }
   });
-  void g;
 }
 /** Over the way north: an iron flap on hinges, bars in it, and the whole hall leaning on it. Nothing locks it. When the water goes, it opens. */
 export function flap(r: Room) {
@@ -699,8 +700,6 @@ export function rightPedal(r: Room) {
     }
     if (t > 6 && t < 32 && (puff -= dt) < 0) {
       puff = 0.12;
-      const { strokes } = chemistry(g);
-      void strokes;
       g.fx.burst('splash', r.p(-16 + Math.random() * 40, 22.6 + Math.random() * 3, 11.6), { count: 6, speed: 4, color: 0xd4f2ea });
     }
   });
