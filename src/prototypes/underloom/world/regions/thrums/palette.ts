@@ -22,6 +22,8 @@ const { thrums: out } = shared,
     ...more,
   });
 const palettes: Record<string, Palette> = {
+  /** The Toll Road and what hangs over it: the wood with the evening in it. Shade stays green, so the sun has something to be gold against. */
+  thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
   /** Red and blue rag, and the sun on the top of it. */
   thrumsRag: room(0x4a3d38, 0x8c7a66, 0xa89c84, 0x231b1d),
   thrumsStraw: room(0x5a4a2a, 0x92805a, 0xb4a274, 0x261e12),

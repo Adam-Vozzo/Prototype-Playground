@@ -22,7 +22,7 @@ const shapes: Shapes = {
     const [a, b, p] = ['th-11', 'th-17', 'th-18'].map((id) => r.doors[id].at);
     shelf(m, r, 'n', a[0] - 0.7, a[1], 9.6, 6.4);
     shelf(m, r, 'n', b[0] - 1.2, b[1], 11, 6);
-    fold(m, r, 'n', -9.6, b[1], a[1], { deep: 3, gate: { s: 1, from: 33, to: 35.6 } });
+    fold(m, r, 'n', -9.6, b[1], a[1], { deep: 3, tall: -1, gate: { s: 1, from: 33, to: 34.9 } });
     well(m, r, 'th-18', 5.2);
     marks(r, 'perch', [[-2.4, 44.6, -13], [6.6, 29, 16]]);
     marks(r, 'tangle', [[-16.9, 36, 4], [16.9, 14, 9]]);

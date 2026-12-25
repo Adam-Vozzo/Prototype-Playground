@@ -75,16 +75,23 @@ const hole = [
   (d) => d.find([d.w.here.p(8.3, 0, 13)], 'the rope round the hole'),
   either({ ladder: [[8.3, 0, 12.6], fold([6.7, 18.4], [9.9, 18.4], 5.6, [8.3, 20])], catch: [[8.3, 0, 11], rings([[8.3, 7.4, 19.8]], [8.3, 0, 21.6])] }),
 ];
+/** From the second storey to the top, and off the top again: it is a long way, and nothing happens to you. */
+const higher = either({
+    ladder: [[19, 42, -1.4], fold([21.8, -3], [21.8, 0.2], 75.4, [20, -7])],
+    catch: [[17.6, 42, 1], rings([[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7]], [21, 74, -8])],
+  }),
+  down = [[20.4, 74, -3], [17, 42, -3, 'drop']],
+  out = either({ ladder: [fold([6.7, 21.5], [9.9, 21.5], 5.6, [8.3, 12]), [8.3, 0, 12.6]], catch: [[8.3, 0, 21.6], rings([[8.3, 7.4, 19.8]], [8.3, 0, 11])] });
 /** The Long Drop: from its shelf to the top, and out of the pipe's rope. */
 const up = [
     either({
       // There is a gate in it halfway, with something behind.
-      ladder: [[-9.6, 22, -13], fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-6.6, 33, -15.6], fold([-11, -15.8], [-8.2, -15.8], 46.3, [-4, -14])],
+      ladder: [[-9.6, 22, -13], fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-6.6, 33, -15.6], fold([-11, -15.8], [-8.2, -15.8], 47.2, [-4, -14])],
       catch: [[-4, 22, -13], rings([[2, 33, -4], [-4, 44, 3], [-1, 55, -6.6]], [-2, 46, -14])],
     }),
     [-2, 46, -14],
   ],
-  out = either({ catch: [[16, 0, 6.3], rings([[13.8, 7.6, 6.3]], [7, 0, 6.3])], ladder: [fold([15.6, 4.6], [15.6, 8], 5.6, [8, 6.3])] });
+  outOfPipe = either({ catch: [[16, 0, 6.3], rings([[13.8, 7.6, 6.3]], [7, 0, 6.3])], ladder: [fold([15.6, 4.6], [15.6, 8], 5.6, [8, 6.3])] });
 
 export default {
   'thrums.knot': {
@@ -101,23 +108,26 @@ export default {
         `${from}>th-10`,
         [
           ...way,
-          either({
-            ladder: [[19, 42, -1.4], fold([21.8, -3], [21.8, 0.2], 74.3, [20, -7])],
-            catch: [[17.6, 42, 1], rings([[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7]], [21, 74, -8])],
-          }),
+          higher,
           [20.6, 74, -7.7],
         ],
       ]),
     ),
     '>th-11': hole,
-    // Off the edge: it is a long way, and nothing happens to you.
-    'th-10>th-11': [[20.4, 74, -3], [17, 42, -3, 'drop'], ...hole],
+    // Back out from behind the bobbins.
+    ...Object.fromEntries(['th-hatch', 'th-8', 'th-16'].map((id) => [`th-11>${id}`, [out, (d) => d.walk(id, 'walk')]])),
+    'th-11>th-6': [out, ...hatch.slice(1), ...up1],
+    'th-11>th-9': [out, ...hatch.slice(1), ...up1, ...up2],
+    'th-11>th-7': [out, ...hatch.slice(1), ...up1, ...up2, ...up3],
+    'th-11>th-10': [out, ...hatch.slice(1), ...up1, ...up2, ...up3, higher, [20.6, 74, -7.7]],
+    'th-10>th-11': [...down, ...hole],
+    ...Object.fromEntries(['th-hatch', 'th-6', 'th-7', 'th-8', 'th-9', 'th-16'].map((id) => [`th-10>${id}`, [...down, (d) => d.walk(id, 'walk')]])),
   },
   'thrums.weights': {
     '>th-14': [
       (d) => d.find([d.w.here.p(12.4, 10, 0.5)], 'the gallery'),
       either({
-        ladder: [[13, 10, 0.5], [13, 10, -12], [8, 7.4, -15.6], [3, 7.4, -14.6], [-0.9, 7.4, -14.6], fold([-2.4, -16.4], [0.6, -16.4], 12.2, [-6, -16])],
+        ladder: [[13, 10, 0.5], [13, 10, -12], [8, 7.4, -15.6], [3, 7.4, -14.6], [-0.9, 7.4, -14.6], fold([-2.4, -16.4], [0.6, -16.4], 13.2, [-6, -16])],
         catch: [[2, 10, 0.5], rings([[-3.4, 17, -13.6]], [-5.9, 12, -16])],
         else: [],
       }),
@@ -127,7 +137,7 @@ export default {
   'thrums.gallery': {
     'th-10>cr-thrums': [
       either({
-        ladder: [[14, 0, -8], fold([21.4, -9.6], [21.4, -6.5], 18.4, [20, -13])],
+        ladder: [[14, 0, -8], fold([21.4, -9.6], [21.4, -6.5], 19.3, [20, -13])],
         catch: [[-14, 0, 6], (d) => d.find([d.w.here.p(-14.5, 2.2, 15.1)], 'the first balcony'), [-7, 4.4, 15], [-0.4, 6.6, 15], [7, 8.8, 14], rings([[5, 17.8, 4], [12.6, 23, -7.4]], [15, 18, -13])],
       }),
       [14.3, 18, -13],
@@ -142,8 +152,8 @@ export default {
     ],
     '>th-notion-button': [(d) => d.find([d.w.here.p(-9.6, 22, -13)], 'the foot of the fold'), fold([-11, -16], [-8.2, -16], 34, [-5, -16]), [-3.8, 33, -15.6]],
     // Out of the pipe again.
-    'th-18>th-17': [out, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf')],
-    'th-18>th-11': [out, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf'), ...up],
+    'th-18>th-17': [outOfPipe, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf')],
+    'th-18>th-11': [outOfPipe, (d) => d.find([d.w.here.p(-5.4, 22, -13)], 'the shelf'), ...up],
   },
   'thrums.warrens': {
     // On your belly.

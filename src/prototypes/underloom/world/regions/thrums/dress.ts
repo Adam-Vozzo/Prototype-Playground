@@ -19,6 +19,8 @@ export interface Hung {
   glow?: number;
   /** Nothing reaches below this. */
   low?: number;
+  /** Trees on it: how far along (0..1), how far down, how wide. */
+  trees?: readonly (readonly [t: number, h: number, R: number])[];
   /** Which kinds, by first letter: s(trands), h(ank), t(assel), c(ord), w(eight). */
   kinds?: string;
 }
@@ -31,6 +33,11 @@ export function thicket(m: Mason, list: Hung[]) {
       kinds = q.kinds ?? 'sshscsshctw',
       yaw = Math.atan2(-(q.b[2] - q.a[2]), q.b[0] - q.a[0]);
     c.tube(m, line, q.r ?? 0.22, c.deco({ tex: 'twist', tint, cell: 4 }), { n: 6 });
+    for (const [t, h, R] of q.trees ?? []) {
+      const i = Math.min(line.length - 2, Math.floor(t * (line.length - 1))),
+        p = c.mixP(line[i], line[i + 1], t * (line.length - 1) - i);
+      tree(m, p[0], p[1], p[2], h, R, c.pick(r, [0x5f9440, 0x4c8446, 0x7ea03e, 0x3f7c50]));
+    }
     for (let i = 0; i < n; i++) {
       const t = (i + 0.3 + r() * 0.4) / n,
         p = line[Math.min(line.length - 1, Math.round(t * (line.length - 1)))],
@@ -45,7 +52,7 @@ export function thicket(m: Mason, list: Hung[]) {
       else if (what === 'h') {
         const w = 0.5 + h * 0.07;
         for (const s of [0, 1.57]) m.card(at[0], at[1] - h, at[2], w * 2, h, yaw + s + r() * 0.5, { tex: 'threads', tint: shade, ...lit });
-        m.card(at[0], at[1] - h * 0.55, at[2], w * 1.3, h * 0.55, yaw + 0.8, { tex: 'skein', tint: c.shade(shade, 0.85), ...lit });
+        m.card(at[0], at[1] - h * 0.55, at[2], w * 1.3, h * 0.55, yaw + 0.8, { tex: 'frayed', tint: c.shade(shade, 0.85), ...lit });
         k.knot(m, at[0], at[1] - 0.2, at[2], 0.3 + h * 0.012, c.shade(k.hue.rust, 0.8 + r() * 0.3));
       } else if (what === 't') k.tassel(m, at[0], at[1] - 0.8, at[2], Math.min(h * 0.7, 6), { tint: c.shade(shade, 1.15), cord: 0.8, n: 7, solid: false });
       else if (what === 'c') k.cord(m, [at[0], at[1] - h, at[2]], at, { r: 0.06 + r() * 0.05, tint: shade, knots: 2, ends: [true, false] });
@@ -118,6 +125,8 @@ export function torn(m: Mason, r: ShapeKit, [side, x0, x1, y0, y1]: Hole, coat: 
   r.outlook();
   r.daylight();
   windowed(m, r, side, coat, x0, x1, y0, y1, { from: o.from, frame: o.edge ?? { tex: 'folded', tint: 0x8d7a5c, solid: 'cloth', cell: 2 } });
+  // To look through, not to leave by.
+  onWall(r, m, side, () => m.clip((x0 + x1) / 2, y0, -0.45, x1 - x0, y1 - y0, 0.3, 'cloth'));
   const tint = o.tint ?? k.hue.cord,
     rnd = c.chance(m, x0, y0, x1, 63),
     n = o.cords ?? Math.round((x1 - x0) / 2.2);
@@ -225,4 +234,112 @@ export function hull(m: Mason, x: number, y: number, z: number, long: number, R:
     c.tube(m, [[e[0] - s * 1.6, e[1] - 0.05, z], [e[0], e[1], z], [e[0] + s * 0.9, e[1] + 0.05, z]], (t) => c.mix(0.95, 0.06, t), { tex: 'iron', tint: 0xb0a698, solid: false, cell: 2 }, { n: 8 });
   }
   c.tube(m, [[x - long * 0.17, y + R * 0.3, z], [x, y + R * 0.3, z], [x + long * 0.17, y + R * 0.3, z]], (t) => R * (0.34 + Math.sin(t * Math.PI) * 0.18), { tex: 'wound', tint: 0xd8c088, solid: 'cloth', cell: 3 }, { n: 10 });
+}
+/** Between two colours. */
+export const blend = (a: number, b: number, t: number) => [16, 8, 0].reduce((n, s) => n | (Math.round(c.mix((a >> s) & 255, (b >> s) & 255, t)) << s), 0);
+/**
+ * A tree of the wood that hangs: a rope for a trunk, from (x, top, z) down, and `h` metres below that its crown, `R` across. Lit from the
+ * south west, where the day comes in, and dark behind.
+ */
+export function tree(m: Mason, x: number, top: number, z: number, h: number, R: number, tint: number, o: { gold?: number } = {}) {
+  const r = c.chance(m, x, top, z, 5),
+    H = R * 1.5,
+    y0 = top - h,
+    bark = c.deco({ tex: 'twist', tint: c.shade(0x8a7a58, 0.8 + r() * 0.3), cell: 3 }),
+    lean = (r() - 0.5) * 0.8;
+  c.tube(m, [[x, top + 0.6, z], [x + lean * 0.5, top - (h - H) * 0.5, z], [x + lean, y0 + H * 0.55, z]], (t) => 0.13 + R * 0.05 * (1 - Math.abs(t - 0.6)), bark, { n: 6 });
+  // What makes it dark inside.
+  c.turned(m, x + lean, y0 + H * 0.12, z, [[0, R * 0.16], [H * 0.2, R * 0.5], [H * 0.5, R * 0.6], [H * 0.8, R * 0.3], [H * 0.95, R * 0.08]], 6, c.deco({ tex: 'twist', tint: c.shade(tint, 0.34), cell: 4 }), { caps: false });
+  // Four rings of tufts, the widest just under the middle, each hanging over the next.
+  for (const [i, [up, out, n]] of ([[0.62, 0.32, 4], [0.36, 0.62, 6], [0.12, 0.66, 6], [-0.1, 0.34, 4]] as const).entries()) {
+    const turn = r() * 6;
+    for (let j = 0; j < n; j++) {
+      const a = turn + (j / n) * Math.PI * 2 + (r() - 0.5) * 0.3,
+        [sx, sz] = [Math.sin(a), Math.cos(a)],
+        // The sun stands at west and south.
+        sun = Math.max(0, (-sx * 0.68 + sz * 0.73) * 0.5 + 0.5),
+        leaf: Coat = { tex: 'frayed', tint: c.shade(blend(tint, o.gold ?? 0xe0c25a, sun * sun * 0.75), 0.8 + sun * 0.42 - i * 0.03 + r() * 0.1), cell: 99, glow: 0.16 + sun * 0.3 };
+      c.tilted(m, x + lean + sx * R * out, y0 + H * up, z + sz * R * out, a, -0.34 + i * 0.12, (r() - 0.5) * 0.3, () => m.card(0, 0, 0, R * (0.95 + r() * 0.25), H * 0.46, 0, leaf));
+    }
+  }
+}
+/** Scraps that have come down: `n` of them along a -> b, `wide` across. */
+export function litter(m: Mason, a: P, b: P, n: number, wide: number, tints: number[]) {
+  const r = c.chance(m, ...a, 41),
+    yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
+  for (let i = 0; i < n; i++) {
+    const p = c.mixP(a, b, r()),
+      // More of them lie along the sides, where nobody walks.
+      q = (r() < 0.5 ? -1 : 1) * (1 - r() * r()) * wide * 0.5,
+      s = 0.12 + r() * 0.26,
+      t = r() * 6;
+    m.at(p[0] + Math.cos(yaw) * q, p[1] + 0.03 + r() * 0.05, p[2] - Math.sin(yaw) * q, t, () => m.quad([-s, 0, s * 0.6], [s, r() * 0.12, s * 0.7], [s * 0.8, 0.02, -s * 0.6], [-s * 0.9, r() * 0.14, -s * 0.5], { tex: 'plain', tint: c.shade(c.pick(r, tints), 0.75 + r() * 0.4), solid: false, double: true, cell: 99 }));
+  }
+}
+/** Small lamps on a line from a to b, `each` metres; every third is out. */
+export function festoon(m: Mason, r: ShapeKit, a: P, b: P, sag = 1.2, each = 1.9) {
+  const n = Math.max(2, Math.round(c.dist(a, b) / each)),
+    line = c.sag(a, b, sag, n),
+    rnd = c.chance(m, ...a, 9);
+  c.tube(m, line, 0.04, c.deco({ tex: 'twist', tint: 0x6a5c46 }), { n: 4, caps: false });
+  for (let i = 1; i < n; i++) {
+    const [x, y, z] = line[i],
+      lit = i % 3 !== 1,
+      tint = c.pick(rnd, [0xffc46a, 0xffd58a, 0xff9e52]);
+    c.turned(m, x, y - 0.42, z, [[0, 0.07], [0.08, 0.17], [0.26, 0.17], [0.36, 0.05]], 6, { tex: 'plain', tint: lit ? tint : 0x8a7a5c, glow: lit ? 0.85 : 0, solid: false, cell: 99 }, { caps: false });
+    if (lit) r.halo(x, y - 0.24, z, tint, 1.7, 0.36, 0.2);
+  }
+}
+/** A hut on brackets against something that goes straight up: (x, y, z) the middle of its floor at the back, its front towards +z. */
+export function perched(m: Mason, r: ShapeKit, x: number, y: number, z: number, yaw: number, o: { w?: number; h?: number; d?: number; tint?: number; roof?: number; lit?: boolean; pipe?: boolean; stands?: boolean } = {}) {
+  const w = o.w ?? 4.4,
+    h = o.h ?? 3.4,
+    d = o.d ?? 3.6,
+    wall: Coat = { tex: 'wetwood', tint: o.tint ?? 0xb59a6c, solid: 'wood', cell: 2 },
+    trim: Coat = { tex: 'wetwood', tint: 0x4a3c2a, solid: false, cell: 2 },
+    glow = o.lit === false ? 0 : 0.95;
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, d / 2, w, h, d, wall);
+    // Floor and brackets.
+    m.box(0, -0.32, d / 2 + 0.2, w + 0.7, 0.32, d + 0.9, { ...trim, solid: 'wood' });
+    if (!o.stands) for (const s of [-1, 1]) c.beam(m, [s * w * 0.36, -0.3, d * 0.92], [s * w * 0.36, -d * 0.9, 0.05], 0.3, 0.34, trim);
+    for (const s of [-1, 1]) m.box(s * (w / 2 - 0.08), 0, d - 0.1, 0.26, h, 0.26, trim, 'bt');
+    // Roof: one pitch, away from the wall, and its shingles' edge.
+    c.beam(m, [0, h + 1.1, -0.1], [0, h - 0.1, d + 0.7], w + 0.9, 0.22, { tex: 'wetwood', tint: o.roof ?? 0x9a4f38, solid: 'wood', cell: 1.6 });
+    for (const s of [-1, 1]) m.quad(...((s > 0 ? [[w / 2, h, d], [w / 2, h, 0], [w / 2, h + 1.05, 0], [w / 2, h + 0.1, d]] : [[-w / 2, h, 0], [-w / 2, h, d], [-w / 2, h + 0.1, d], [-w / 2, h + 1.05, 0]]) as [P, P, P, P]), { ...wall, solid: false });
+    // A window, a door to a rail nobody would lean on, and a window round the side.
+    const pane = (a: P, b: P, e: P, f: P) => m.quad(a, b, e, f, { tex: 'plain', tint: glow ? 0xffc468 : 0x2a2a24, glow, solid: false, cell: 99 }),
+      Z = d + 0.03;
+    pane([-w * 0.36, h * 0.36, Z], [-w * 0.04, h * 0.36, Z], [-w * 0.04, h * 0.76, Z], [-w * 0.36, h * 0.76, Z]);
+    m.box(-w * 0.2, h * 0.36, Z, 0.09, h * 0.4, 0.06, trim);
+    m.box(-w * 0.2, h * 0.54, Z, w * 0.34, 0.09, 0.06, trim);
+    m.quad([w * 0.12, 0.02, Z], [w * 0.36, 0.02, Z], [w * 0.36, h * 0.66, Z], [w * 0.12, h * 0.66, Z], { ...trim, tint: 0x3c5a56 });
+    for (const s of [-1, 1]) {
+      const X = s * (w / 2 + 0.03),
+        [p, q] = s > 0 ? [d * 0.68, d * 0.3] : [d * 0.3, d * 0.68];
+      pane([X, h * 0.4, p], [X, h * 0.4, q], [X, h * 0.74, q], [X, h * 0.74, p]);
+    }
+    if (glow) for (const s of [-1, 1]) r.halo(s * (w / 2 + 0.2), h * 0.56, d * 0.6, 0xffc468, 4, 0.34, 0.1);
+    if (o.pipe !== false) c.tube(m, [[w * 0.28, h + 0.2, d * 0.35], [w * 0.28, h + 1.9, d * 0.35], [w * 0.36, h + 2.2, d * 0.35]], 0.14, c.deco({ tex: 'iron', tint: 0x6a5c50 }), { n: 6 });
+  });
+}
+/** A handcart, its shafts on the ground, facing -x: bales on it and one off. */
+export function cart(m: Mason, x: number, y: number, z: number, yaw: number) {
+  const wood: Coat = { tex: 'wetwood', tint: 0xa98a5c, solid: 'wood', cell: 1.6 },
+    iron = c.deco({ tex: 'iron', tint: 0x7a6858 });
+  m.at(x, y, z, yaw, () => {
+    c.beam(m, [1.7, 1.12, 0], [-1.2, 0.86, 0], 2, 0.16, wood);
+    for (const s of [-1, 1]) {
+      c.beam(m, [1.7, 1, s * 0.86], [-3, 0.1, s * 0.62], 0.13, 0.15, { ...wood, solid: false });
+      m.at(0.6, 0.82, s * 1.24, 0, () => {
+        c.tube(m, c.ring(0, 0, 0, 0.74, { up: true, n: 14 }), 0.09, iron, { n: 5, caps: false });
+        for (const a of [0, 1, 2]) m.bar([Math.cos(a * 1.047) * 0.7, Math.sin(a * 1.047) * 0.7, 0], [-Math.cos(a * 1.047) * 0.7, -Math.sin(a * 1.047) * 0.7, 0], 0.04, { ...wood, solid: false }, 4);
+      });
+    }
+    for (const [bx, by, bz, w, h, d, tint, t] of [[0.9, 1.14, -0.4, 1.3, 0.72, 1.1, 0xc05a48, 0.1], [0.8, 1.14, 0.62, 1.2, 0.6, 0.9, 0xd9c08a, -0.12], [-0.4, 1.04, 0.1, 1.1, 0.7, 1.5, 0x5f80a6, 0.06], [0.7, 1.84, 0.1, 1.2, 0.6, 1.2, 0xc9893e, 0.4], [-1.3, 0, 1.9, 1.3, 0.7, 1, 0xc05a48, 0.7]] as const)
+      m.at(bx, by, bz, t, () => {
+        m.box(0, 0, 0, w, h, d, { tex: 'weave', tint, solid: 'cloth', cell: 1.2, uv: 0.8 });
+        for (const s of [-0.28, 0.28]) m.box(w * s, -0.02, 0, 0.07, h + 0.04, d + 0.04, c.deco({ tex: 'plain', tint: 0x6a5238 }));
+      });
+  });
 }

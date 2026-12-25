@@ -112,7 +112,9 @@ const shapes: Shapes = {
     r.mark('lookup', -4.2, 27, 1.6);
     r.mark('summit', -0.6, 9.4, -3.6, Math.PI / 2);
     for (const [x, z] of [[-9, -1], [-6.4, -6.4], [-0.6, -3.6], [4, -1.4], [10.6, 0.3]]) r.mark('farthing', x, heapAt(x, z), z);
-    for (const [x, z] of [[5, 5.6], [8.6, 4]]) r.mark('nib', x, heapAt(x, z), z);
+    r.mark('nib', 8.6, heapAt(8.6, 4), 4);
+    // Where the boot goes: along the trench to the top, and a little way down towards the door.
+    for (const [x, , z] of [...wound, [1.6, 0, -2.6]] as P[]) r.mark('boot', x, heapAt(x, z), z, Math.PI / 2);
   },
 
   /* 28 x 24 x 40. A comb stood on its back, wedged between the walls. In at the west, z 6.3, y 0. Out at the south, y 12. */

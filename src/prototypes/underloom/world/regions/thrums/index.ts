@@ -42,7 +42,7 @@ const lives: Lives = {
     unhurried(r);
     r.read('th-heap', r.mark('summit').at, { title: 'The Heap', sort: 'SWEEPINGS', text: 'Thread ends, some of them years long. All of it came down one hole, and so did you. You were the heaviest.' }, 0.8);
     scene(r, 'wake', { on: 'enter', who: await farthing(r) });
-    await boot(r, r.mark('nib'));
+    await boot(r, r.marks('boot'));
     await life(r, { counts: { nib: 1 } });
   },
   async combings(r) {

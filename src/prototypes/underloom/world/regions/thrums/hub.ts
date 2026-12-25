@@ -59,7 +59,7 @@ function ends(m: Mason, r: ShapeKit) {
   k.heap(m, f[0] - 2, f[1], f[2] - 2.6, 3.4, 2.6, 1.3, { tint: 0xf6f0ee, tufts: 0 });
   k.heap(m, f[0] - 5, f[1], f[2] - 5.4, 4, 3, 1, { tint: 0xf6f0ee, tufts: 0 });
   // The Creel, two storeys up: a red cloth over the edge, that can be seen from the floor, and brass.
-  lamp('th-10', -2, 3.6, 0xffcf5a, 2.6);
+  lamp('th-10', -4.5, 2.5, 0xffcf5a, 2.6);
   k.weave(m, g[0] - 5.75, g[1] - 13, g[2] - 1, 4, 13, { yaw: Math.PI / 2, tint: 0xc0453a, belly: 0.3, holes: 0, foot: false, solid: false });
   for (const [dz, tint] of [[-3, 0xc0453a], [-4.6, 0xd9a83e]] as const) c.turned(m, g[0] - 2.4, g[1], g[2] + dz, [[0, 0.7], [0.2, 0.7], [0.26, 0.55], [1.5, 0.5], [1.56, 0.7], [1.76, 0.7]], 10, { tex: 'twist', tint, solid: 'wood', uv: 2 }, { caps: 'top' });
   // The hole: something green a long way down.
@@ -78,8 +78,8 @@ const shapes: Shapes = {
     for (const s of ['n', 'e'] as const) r.wall(s, hemp);
     torn(m, r, holes[0], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5 });
     torn(m, r, holes[1], hemp, { edge: { ...hemp, cell: 2 }, tint: 0xd8c69c, posts: 1, cords: 5, hang: 6 });
-    timbers(m, r, 'nsew', { every: 23, rails: [20.4, 40.4, 60], w: 1.13, skip: (s, x, y) => (s === 'w' && x > -10 && x < 5 && y === 20.4) || (s === 's' && x > 1 && x < 16 && y === 60) });
-    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0xc9b184, holes });
+    timbers(m, r, 'nsew', { every: 23, rails: [20.4, 40.4, 60], w: 1.13, skip: (s, x, y) => (s === 'w' && x > -10 && x < 5 && y === 20.4) || (s === 's' && x > 1 && x < 16 && y === 60) || (s === 'e' && y < 0 && Math.abs(x) < 2) });
+    windings(m, r, 'nsew', { thick: 1.9, every: 5, tint: 0xc9b184, holes: [...holes, ['e', -4.2, 1.4, 42.6, 74]] });
     lid(m, r, { every: 5.5 });
     bundles(m, r, 16, [0xd8c69c, 0xc9b184, 0xb0623a], { low: 66, long: [3, 9], tex: 'wound', keep: (x, z) => Math.hypot(x, z) < 6 || Math.hypot(x + 8, z - 8) < 8 || x > 10 });
     coilRoad(m);
@@ -90,7 +90,7 @@ const shapes: Shapes = {
     land('th-7', 10, 7, 'e', -2);
     land('th-10', 8, 5, 'e', -1);
     // Two storeys up: by rings, or from fold to fold.
-    fold(m, r, 'e', -1.4, 42, 74, { deep: 3 });
+    fold(m, r, 'e', -1.4, 42, 74, { deep: 3, tall: 1 });
     marks(r, 'ring', [[14.6, 50.4, 4], [13.4, 58.8, -4], [14.6, 67, 3], [15.4, 76.8, -7], [-4.2, 31, 4.4]]);
     // The way down is under the bob's shoulder, and somebody has wound a rope round it so that nothing rolls in.
     well(m, r, 'th-11', 5.2, { ring: 7.4 });
@@ -166,7 +166,7 @@ const shapes: Shapes = {
     k.teacup(m, -7.6, 12, -16.2, 1.1, { yaw: 2, fill: 'earth', saucer: true });
     // A long shelf under it, down from the gallery, and a strip of cork between two folds.
     shelf(m, r, 'n', 2.2, 7.4, 17, 3.4);
-    fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2 });
+    fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2, tall: 1 });
     if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -17.2, 3, 24);
     onWall(r, m, 'n', () => m.box(-0.9, 7.4, 0.2, 3, 5.6, 0.4, { tex: 'cork', tint: 0xb99a6c, solid: 'cork', cell: 2 }, 'b'));
     r.mark('ring', -3.4, 17, -13.6);

@@ -113,7 +113,7 @@ const shapes: Shapes = {
     // Balconies: up the south side on foot, then nothing but rings.
     for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) shelf(m, r, side, x, y, w, d);
     shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
-    fold(m, r, 'e', -8, 0, n[1], { deep: 2.8 });
+    fold(m, r, 'e', -8, 0, n[1], { deep: 2.8, tall: 1 });
     shelf(m, r, 'e', 6, 15, 7, 4.6);
     for (const p of [[-7, 20, 1], [5, 17.8, 4], [12.6, 23, -7.4], [18, 24, 5]] as P[]) {
       r.mark('ring', ...p);
