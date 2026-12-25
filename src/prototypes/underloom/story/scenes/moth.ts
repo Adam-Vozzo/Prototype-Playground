@@ -1,5 +1,4 @@
 /** The Thrums and Mothwood: waking up, and getting Farthing home. */
-import * as T from 'three';
 import type { SceneBook } from '../scenes';
 import { face, guest, over, v, walk } from './parts';
 
@@ -10,38 +9,45 @@ export const moth: SceneBook = {
     async run(s, b) {
       const hero = b.game.player,
         up = b.has('lookup') ? b.at('lookup') : hero.pos.clone().add(v(0, 14, 0)),
-        eye = hero.pos.clone().add(v(0, 0.35, 0));
-      // Lying on their back, looking at the hole it all fell through.
+        feet = v(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)),
+        // On their back their head is a metre behind where they stood. The picture is what they see: it all, and their own boots.
+        eye = hero.pos.clone().addScaledVector(feet, -1.2).add(v(0, 0.42, 0));
+      hero.lie?.(true);
+      s.finally(() => hero.lie?.(false));
+      // Looking at the hole it all fell through.
       await s.shot(eye, up, { fov: 58 });
       s.sound('moment.snip', up, { gain: 0.35, pitch: 0.8 });
       await s.wait(2.4);
       // Something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
-      const nib = b.game.things.near(hero.pos, 16).find((e) => e.kind === 'nib' && !e.gone);
+      const nib = b.game.things.near(hero.pos, 9).find((e) => e.kind === 'nib' && !e.gone);
       if (nib) {
-        s.sound('step-cloth', nib.pos, { gain: 0.8 });
-        await s.wait(0.5);
-        await s.shot(eye, nib, { over: 0.6, fov: 34 });
-        s.sound('step-cloth', nib.pos, { gain: 0.8, pitch: 0.92 });
-        await s.wait(2.6);
+        await s.shot(eye, nib, { over: 0.7, fov: 40 });
+        await s.wait(2.7);
       }
       const f = b.who;
       if (f) {
-        // Somebody leans in.
+        // Somebody leans in, from where the hat is.
         const was = f.pos.clone(),
-          lean = hero.pos.clone().add(new T.Vector3(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)).multiplyScalar(-0.55)).add(v(0, 0.3, 0));
-        f.pos.copy(lean);
+          yaw = f.yaw;
+        f.pos.copy(hero.pos).addScaledVector(feet, -1.75).add(v(feet.z * 0.25, 0.12, -feet.x * 0.25));
         face(f, hero.pos);
-        s.finally(() => f.pos.copy(was));
-        await s.shot(eye, f, { over: 0.7, fov: 44 });
+        const back = () => {
+          f.pos.copy(was);
+          f.yaw = yaw;
+        };
+        s.finally(back);
+        await s.shot(eye, f, { over: 0.6, fov: 50 });
         s.sound('talk-farthing', f.pos);
-        await s.wait(1.5);
+        await s.wait(1.3);
         (f as { play?(a: string, t: number): void }).play?.('tap', 1.4);
         await s.wait(1.4);
-        f.pos.copy(was);
+        back();
       }
       const from = b.has('wake-cam') ? b.at('wake-cam') : over(hero, up, 3, 0.6);
       await s.shot(from, hero, { fov: 50 });
-      await s.wait(1.6);
+      await s.wait(0.5);
+      hero.lie?.(false);
+      await s.wait(1.35);
     },
   },
   'farthing.out': {

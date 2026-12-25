@@ -6,6 +6,7 @@ import { thing } from '../game/registry';
 import { shake } from '../sim/elements';
 import { SURFACES } from '../game/surfaces';
 import { makeHero } from './hero';
+import { RISE } from './hero/acting';
 import { makeBars } from './bars';
 import { makeCombat } from './combat';
 import { makeDeep } from './deep';
@@ -98,6 +99,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.pos.copy(pos);
       p.vel.set(0, 0, 0);
       p.yaw = yaw;
+      p.lain = null;
       p.attack = null;
       p.lock = null;
       p.height = STAND;
@@ -132,6 +134,14 @@ export async function makePlayer(game: Game): Promise<Player> {
         pins.lower();
         p.mending = 0;
       }
+    },
+    lie(on) {
+      if (on) {
+        me.drop();
+        p.lain = -1;
+        p.attack = null;
+        p.vel.set(0, 0, 0);
+      } else if ((p.lain ?? 0) < 0) up();
     },
     launch(v) {
       line.release();
@@ -201,6 +211,21 @@ export async function makePlayer(game: Game): Promise<Player> {
     },
   };
   let held = false;
+  /** Up off the floor: the hat needs a hand, and a shake shows whether all of it is still on. */
+  function up() {
+    p.lain = 0;
+    g.sound.play('step-cloth', p.pos, { gain: 0.8, pitch: 0.8 });
+  }
+  function rising(dt: number) {
+    if (p.lain == null) return;
+    if (p.lain < 0) return void (held || up());
+    const was = p.lain;
+    p.lain += dt;
+    if (was < 0.62 && p.lain >= 0.62) g.sound.play('bell-low', p.pos, { gain: 0.12, pitch: 2.4 });
+    if (was < 1 && p.lain >= 1) g.sound.play('step-cloth', p.pos, { gain: 0.6 });
+    // In a hurry: the last of it is only standing up straight.
+    if (p.lain > RISE || (p.lain > 1.1 && !held && Math.hypot(g.input.move.x, g.input.move.y) > 0.3)) p.lain = null;
+  }
   const lesson = makeLesson(me);
   const eyes = makeEyes(me);
   const moves = makeMoves(me, () => ({ bars, combat, deep, line, turn }));
@@ -313,7 +338,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     if (p.fumble && (p.fumble.t += dt) > 0.6) p.fumble = null;
     if (p.scrabble !== undefined && (p.scrabble += dt) > 0.6) p.scrabble = undefined;
     lesson.update(dt);
-    me.frozen = held || lesson.busy();
+    rising(dt);
+    me.frozen = held || lesson.busy() || p.lain != null;
 
     /* which way */
     me.view = g.rigging.yaw + facing(dt);

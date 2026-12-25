@@ -48,6 +48,7 @@ export function cue(s: Scene): string {
   else if (p.move === 'pole') base = 'pole-' + (p.pole?.stance ?? 'stand');
   else if (p.learning && p.learning.t > 0) base = 'learn';
   else if (p.move === 'sit' && p.sewing) base = 'sew';
+  else if (p.move === 'ground' && p.lain != null) base = p.lain < 0 ? 'lie' : p.lain < SAT ? 'situp' : 'getup';
   else if (p.move === 'ground') base = p.crouch ? 'crouch' : (p.mending ?? 0) > 0 ? 'mend' : 'ground';
   else if (p.move === 'air') base = p.turn ? (p.turn.t < 0 ? 'coil' : 'flung') : s.kick < 0.42 ? 'kick' : 'air';
   else if (p.move === 'ledge') base = (p.ledge?.climb ?? 0) > 0 ? 'mantle' : 'ledge';
@@ -87,6 +88,9 @@ export function seam(cue: string, was: string): number {
   if (base === 'ground' && /^(air|glide|plunge|swing)/.test(was)) return 0.035;
   if (/^(sit|sew|learn)$/.test(base) || doing === 'pocket' || doing === 'hat') return 0.13;
   if (base === 'dead') return 0.06;
+  if (base === 'lie') return 0.01;
+  if (base === 'situp') return 0.05;
+  if (base === 'getup' || was.startsWith('getup')) return 0.11;
   if (/^(cling|ledge|pole|swing|zip|slide|kick)/.test(base)) return 0.05;
   return 0.07;
 }
@@ -101,6 +105,7 @@ export function act(s: Scene, pose: Pose) {
 
 const moves: Record<Player['move'], (s: Scene, o: Pose) => void> = {
   ground(s, o) {
+    if (s.p.lain != null) return waking(s, o, s.p.lain);
     if (s.p.learning && s.p.learning.t > 0) receive(s, o, s.p.learning.t);
     else if (s.p.crouch) crouch(s, o);
     else if ((s.p.mending ?? 0) > 0) mend(s, o);
@@ -838,6 +843,39 @@ function dead(s: Scene, o: Pose) {
     o.crook = 'floor';
     o.arms[1].set(0.1 - 0.25 * fall, 0.2 + 0.6 * fall, 0.6, 0.2);
   } else o.staff(-0.28, 0.5, 0.12, -0.3, 0.9, 0.1);
+}
+/** When sitting is over and standing begins, and when that is done. */
+const SAT = 0.95;
+export const RISE = 1.5;
+/** On their back, looking at where they came from; then up: elbows, a hand for the hat, a shake of the head, and the feet last. */
+function waking(s: Scene, o: Pose, t: number) {
+  if (t >= SAT) {
+    crouch(s, o);
+    const k = smooth(t, SAT, RISE);
+    o.hipsAt.y = lerp(-0.34, -0.1, k);
+    o.hips.x = lerp(0.6, 0.2, k);
+    o.chest.x = lerp(0.5, 0.15, k);
+    return;
+  }
+  const k = smooth(t, 0.04, 0.5),
+    breath = sin(s.time * 1.6),
+    shake = t > 0.52 ? sin((t - 0.52) * 30) * (1 - smooth(t, 0.52, SAT)) : 0;
+  o.pivot = 0.12;
+  o.pitch = -1.5 * (1 - k) + 0.12 * sin(k * PI);
+  o.roll = 0.1 * (1 - k);
+  o.hipsAt.set(0, lerp(-0.05, -0.455, k), -0.05 * k);
+  o.chest.set(-0.05 * (1 - k) + 0.3 * k + 0.02 * breath, 0.1 * (1 - k), 0.05 * (1 - k));
+  o.neck.x = 0.1 * (1 - k);
+  o.head.set(0.12 * k, 0.12 * (1 - k) + 0.42 * shake, 0.08 * (1 - k));
+  o.look = 0;
+  // Two slow blinks: this is not what they were looking at a moment ago.
+  o.lids = t < 0 ? smooth(sin(s.time * 1.3), 0.93, 1) : 0.5 * (1 - k);
+  // Sitting, one leg lies along the floor and the other knee is up.
+  o.legs[0].set(lerp(0.16, 1.54, k), lerp(0.16, 0.12, k), 0.35 - 0.45 * k, 0.14);
+  o.legs[1].set(lerp(-0.1, 1.9, k), lerp(0.3, 1, k), 0.4 * (1 - k), 0.12);
+  o.arms[0].set(lerp(-0.05, 2.5, smooth(t, 0.2, 0.6)), lerp(1, 0.55, k), lerp(0.4, 1.5, k), 0.2);
+  o.arms[1].set(lerp(-0.1, -0.75, k), lerp(0.75, 0.5, k), lerp(0.5, 0.15, k), 0.1);
+  o.crook = 'floor';
 }
 function seized(s: Scene, o: Pose) {
   const n = s.time * 13,
