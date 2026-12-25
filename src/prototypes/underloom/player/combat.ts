@@ -33,6 +33,8 @@ export interface Combat {
   strike(e: Entity, kind: HitKind, damage: number, dir: V3, knock: number, at?: V3, weight?: number): HitResult;
   /** Seconds of grace left. */
   mercy: number;
+  /** What being flung at somebody adds to a blow, 0 .. 0.8: player/turn.ts. */
+  fury: number;
 }
 
 const DIVE = 25;
@@ -71,10 +73,10 @@ export function makeCombat(
 
   /* ---------- dealing ---------- */
 
-  const c: Combat = { input, update, dive, bounce, slam, hurt, seize, held, free, strike, mercy: 0 };
+  const c: Combat = { input, update, dive, bounce, slam, hurt, seize, held, free, strike, mercy: 0, fury: 0 };
 
   /** What the Crook is worth, tempered as it is. */
-  const might = () => (me.t.combat.damage * TEMPER[clamp(g.save.kit?.tempers ?? 0, 0, TEMPER.length - 1)]) / TEMPER[0];
+  const might = () => ((1 + c.fury) * me.t.combat.damage * TEMPER[clamp(g.save.kit?.tempers ?? 0, 0, TEMPER.length - 1)]) / TEMPER[0];
   const half = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
   function strike(e: Entity, kind: HitKind, damage: number, dir: V3, knock: number, at?: V3, weight = 1): HitResult {
     const t = me.t.combat;

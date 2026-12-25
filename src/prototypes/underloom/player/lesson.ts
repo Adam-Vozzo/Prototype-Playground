@@ -32,8 +32,8 @@ const teach: Record<string, { text: string; action: string }> = {
   bell: { text: 'Keep it held as you fall', action: 'jump' },
   toll: { text: 'Ring your own bell', action: 'toll' },
   wick: { text: 'Light the Crook, and again to put it out', action: 'wick' },
-  plumb: { text: 'Under water, crouch to put on the lead. Hold Jump on the bottom to take it off', action: 'crouch' },
-  bias: { text: 'Jump again, off nothing', action: 'jump' },
+  plumb: { text: 'Under water, crouch to put on the lead. Crouch again to take it off', action: 'crouch' },
+  bias: { text: 'Fall, then Jump: all of it goes the way you point', action: 'jump' },
   unpick: { text: 'Hold it on red thread, and pull with the beat', action: 'use' },
 };
 
@@ -532,21 +532,39 @@ const acts: Record<string, { long: number; play(t: number): void }> = {
     },
   },
   bias: {
-    long: 2.4,
+    long: 3,
     play(t) {
-      stage.dashes(row([-2.1, 0], [-0.9, 0], 4), pale, 0.45);
-      stage.dashes(row([1.1, 1.7], [2.1, 1.7], 4), pale, 0.6);
-      if (t < 0.45) return void doll(run(mix(-2, -1, t / 0.45)));
-      if (t < 0.9) return void doll(leap(...arc([-1, 0], [0.1, 0.8], 0.35, part(t, 0.45, 0.9))));
-      if (t < 1.4) {
-        const k = part(t, 0.9, 1.4);
-        // One feather, left where the foot was.
-        const f: P = [0.1 + 0.1 * sin(k * 7), 0.72 - 0.3 * k];
-        for (let i = 0; i < 5; i++) stage.line(plus(f, [i * 0.07 - 0.2, i * 0.02]), plus(f, [i * 0.07 - 0.13, i * 0.02 + 0.09]), pale, 0.1, 1 - k * 0.5);
-        stage.line(plus(f, [-0.26, -0.02]), plus(f, [0.2, 0.1]), pale, 0.09, 1 - k * 0.5);
-        return void doll(leap(...arc([0.1, 0.8], [1.35, 1.7], 0.6, k)));
+      // Off a high place, down past a long drop, and out of the bottom of it on the slant.
+      stage.dashes(row([-2.2, 1.75], [-1.35, 1.75], 3), pale, 0.5);
+      stage.dashes(row([-1.35, 1.75], [-1.35, 0.1], 6), pale, 0.25);
+      stage.dashes(row([1.45, 1.05], [2.3, 1.05], 3), pale, 0.6);
+      const low: P = [-0.62, 0.05],
+        fall = part(t, 0.5, 1.15);
+      if (t < 0.5) return void doll(run(mix(-2.1, -1.4, t / 0.5), t * 9, 1.75));
+      if (t < 1.15) {
+        doll(leap(mix(-1.35, low[0], fall ** 0.6), mix(1.85, low[1], fall * fall), 1));
+        for (let i = 0; i < 3; i++) stage.line([low[0] - 0.2 + i * 0.2, mix(2.6, 1.3, fall) + i * 0.12], [low[0] - 0.2 + i * 0.2, mix(2.6, 1.3, fall) + 0.3 * fall + i * 0.12], pale, 0.05, 0.5 * fall);
+        return;
       }
-      doll(still(1.35 + 0.1 * part(t, 1.4, 1.6), 1.7));
+      const hung = part(t, 1.15, 1.42),
+        k = part(t, 1.42, 2.05);
+      // The line it goes on, tacked out first.
+      const n = floor(hung * 5.99);
+      for (let i = 0; i < n; i++) {
+        const a: P = [low[0] + 0.25 + i * 0.2, low[1] + 0.75 + i * 0.2];
+        stage.line(a, plus(a, [0.12, 0.12]), pale, 0.1, 1 - k * 0.7);
+      }
+      if (hung < 1) return void doll({ hips: [low[0], low[1] + 0.5], lean: -0.35, hands: [[0.12, -0.1], [-0.05, -0.12]], feet: [[0.16, -0.2], [0.02, -0.24]] });
+      if (k < 1) {
+        const at = arc(low, [1.65, 1.05], 0.62, k);
+        for (let i = 1; i < 8; i++) {
+          const a = arc(low, [1.65, 1.05], 0.62, max(0, k - i * 0.05)),
+            b = arc(low, [1.65, 1.05], 0.62, max(0, k - (i - 1) * 0.05));
+          stage.line(plus(a, [0, 0.5]), plus(b, [0, 0.5]), pale, 0.09, 1 - i / 8);
+        }
+        return void doll({ hips: [at[0], at[1] + 0.5], lean: mix(0.95, 0.1, k), hands: [[0.34, 0.3], [-0.24, -0.1]], feet: [[-0.3, mix(-0.3, -0.46, k)], [-0.42, mix(-0.2, -0.4, k)]] });
+      }
+      doll(still(1.65 + 0.12 * part(t, 2.05, 2.25), 1.05));
     },
   },
   unpick: {

@@ -64,6 +64,7 @@ export function makeCamera(game: Game): Rigging {
     round: number | null = null, // where it is turning, out of a tight corner
     hang = 0,
     lying = 0,
+    flung = 0, // thrown on the bias, by how hard
     time = 0;
 
   /** Slide the pivot from the hero's chest toward where it wants to be, stopping at walls. */
@@ -144,7 +145,7 @@ export function makeCamera(game: Game): Rigging {
       level = p.pos.y;
       boom = (g.tuning as Tuned).camera.back;
       home = null;
-      fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = 0;
+      fall = lock = grip = aim = talk = show = dread = hang = lying = lead = cramped = flung = 0;
       wary = paired = round = null;
       snug = 1;
       shove.set(0, 0, 0);
@@ -249,11 +250,11 @@ export function makeCamera(game: Game): Rigging {
           const left = turnTo(r.yaw, round);
           r.yaw += left * damp(4, dt);
           if (Math.abs(left) < 0.03) round = null;
-        } else if (idle > (i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && !(i.device === 'keys' && i.locked)) {
+        } else if (idle > (flung > 0.2 ? 0.3 : i.device === 'keys' ? 2.5 : 1) && speed > 2 && !p.aiming && !(i.device === 'keys' && i.locked)) {
           // Swing round behind a runner, but not when they run at the camera.
           const gap = turnTo(r.yaw, headingOf(p.vel));
           const pull = Math.abs(gap) > 2.5 ? 0 : Math.sin(clamp(gap, -Math.PI / 2, Math.PI / 2));
-          r.yaw += pull * Math.min(1, speed / 6) * 1.05 * dt * clamp(idle - 0.8, 0, 1);
+          r.yaw += pull * Math.min(1, speed / 6) * dt * Math.max(1.05 * clamp(idle - 0.8, 0, 1), flung * 2.4);
           r.pitch += (REST - r.pitch) * damp(0.5, dt);
         } else if (dread > 0.5 && idle > 0.6 && wary) {
           // Edge round until the hero isn't standing in front of it. Anything already in the open is left alone.
@@ -267,15 +268,19 @@ export function makeCamera(game: Game): Rigging {
       fall = toward(fall, dropping ? clamp((-p.vel.y - 5) / 21, 0, 1) : 0, dt * (dropping ? 1.6 : 3));
       // On the line it looks up a little instead, toward the next thing to catch.
       hang += ((p.move === 'swing' ? 1 : 0) - hang) * damp(3.5, dt);
+      // Thrown: stand back, and look where it is going.
+      const hurl = p.turn && p.turn.t >= 0 ? clamp((p.vel.length() - 8) / 22, 0, 1) : 0;
+      flung += (hurl - flung) * damp(hurl > flung ? 9 : 2.6, dt);
+      const climb = flung * clamp(p.vel.y / 16, -0.6, 1);
       // Over whoever is lying on the floor.
       lying += ((p.move === 'dead' ? 1 : 0) - lying) * damp(2.2, dt);
-      const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05;
+      const tip = fall * 0.3 * (1 - lock) + (p.move === 'glide' ? 0.08 : 0) - hang * 0.2 + lying * 0.42 - dread * 0.05 - climb * 0.26;
       const pitch = clamp(r.pitch + tip, -1.05, 1.35);
 
       /* where it stands */
       back += (c.aimBack - back) * aim;
       if (p.crouch) back *= 0.85;
-      back *= (1 + hang * 0.18) * (1 - dread * 0.12);
+      back *= (1 + hang * 0.18 + flung * 0.34) * (1 - dread * 0.12);
       const near = Math.max(lock, talk);
       side += ((c.side + (c.aimSide - c.side) * aim + 0.35 * dread) * (near > 0.3 ? flank : 1) - side) * damp(near > 0.3 ? 5 : 12, dt);
       right.set(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
@@ -331,7 +336,7 @@ export function makeCamera(game: Game): Rigging {
       }
 
       /* the lens */
-      const fast = p.move === 'dash' ? 1 : p.move === 'swing' ? clamp((p.vel.length() - 8) / 12, 0, 1.2) : clamp((speed - 7) / 3, 0, 1) * 0.7;
+      const fast = p.move === 'dash' ? 1 : p.move === 'swing' ? clamp((p.vel.length() - 8) / 12, 0, 1.2) : Math.max(clamp((speed - 7) / 3, 0, 1) * 0.7, flung * 1.5);
       const narrow = Math.min(1, g.camera.aspect); // held upright, a phone has no width to give away
       const zoom = c.fov + (calm.matches ? 0 : fast * c.kick * (1 - lock) - (grip * 8 + dread * 5) * narrow) - aim * 9 - (talk * 16 + lock * 10) * narrow;
       fov += (zoom - fov) * damp(fast > 0 ? 9 : 5, dt);

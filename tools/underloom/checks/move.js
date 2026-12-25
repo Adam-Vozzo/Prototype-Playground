@@ -51,7 +51,7 @@ g.scene.add(m.group);
 await m.finish();
 g.solids.tick(1 / 60);
 
-/** Own these stitches and no others. The Sampler lends them all; most of these checks want all but the air jump, which would answer first. */
+/** Own these stitches and no others. The Sampler lends them all; most of these checks want all but the turn in the air, which would answer first. */
 const { stitches } = await import(src + 'world/plan/stitches.ts');
 const own = (...ids) => {
   p.lent = false;
@@ -747,9 +747,9 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   const once = high();
   own(...most, 'bias');
   const twice = high();
-  check('an air jump adds, m', twice - once, 1, 3);
+  check('a turn at the top of a plain jump adds, m', twice - once, 1, 1.5);
   wear('chalk', 1);
-  check('chalk adds one more, m', high(2) - twice, 1, 3);
+  check('chalk gives a second turn, m', high(2) - twice, 0.9, 1.6);
   own(...most);
   wear('chalk', 0);
   const fall = () => {

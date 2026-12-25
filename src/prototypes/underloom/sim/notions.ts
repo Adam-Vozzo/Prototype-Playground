@@ -77,7 +77,7 @@ export const notions: Record<string, Notion> = {
   },
   chalk: {
     name: "Tailor's Chalk",
-    effect: 'Run off an edge and the line you were on holds for a moment',
+    effect: 'Run off an edge and the line you were on holds for a moment. You can turn twice on the bias',
     text: 'A flat triangle for marking where to cut. Step on a line you have drawn and it holds, once.',
     worn: 'on a string',
     price: 60,
@@ -241,7 +241,7 @@ export const notions: Record<string, Notion> = {
 
 /** Crook damage by how often it has been tempered. */
 export const TEMPER = [5, 6, 7.5, 9, 11, 13];
-export const START = { hp: 5, thread: 9, pins: 2, room: 3 };
+export const START = { hp: 5, thread: 9, pins: 1, room: 3 };
 
 /** The upgrades of this save, made on first asking. */
 export function kitOf(game: Game): Kit {

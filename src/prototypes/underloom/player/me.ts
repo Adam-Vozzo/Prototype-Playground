@@ -27,7 +27,10 @@ export interface Me {
   ride: Mover | null;
   /** Rising on a jump whose height the player still controls. */
   rising: boolean;
-  airJumps: number;
+  /** Turns on the bias left before the next foothold: player/turn.ts. */
+  turns: number;
+  /** Speed the last of them went off at, until it is only a run again; 0 when it is. */
+  flung: number;
   airDash: boolean;
   /** Highest point since leaving the ground. */
   peak: number;

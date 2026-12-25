@@ -339,14 +339,16 @@ function fumble(s: Scene, o: Pose, f: { id: string; t: number; to: T.Vector3 | n
     o.bellTilt.set(-0.16 + 0.05 * sin(s.time * 23), 0, 0.07 * sin(s.time * 19));
     o.head.x += 0.12;
   } else if (f.id === 'bias') {
-    // Running on nothing.
-    const n = f.t * 26;
+    // Wound up to turn, and there is nothing to turn against: the coat goes round, and comes back.
+    const n = sin(f.t * 15) * k;
+    o.hips.y += 0.5 * n;
+    o.chest.y += 0.85 * n;
+    o.head.y -= 0.7 * n;
     for (const l of o.legs) {
-      l.fwd = lerp(l.fwd, 0.55 + 0.95 * sin(n + (l.side > 0 ? 0 : Math.PI)), k);
-      l.bend = lerp(l.bend, 1.05 - 0.6 * sin(n + 0.9 + (l.side > 0 ? 0 : Math.PI)), k);
+      l.fwd = lerp(l.fwd, 1.25 + 0.3 * n * l.side, k);
+      l.bend = lerp(l.bend, 1.7, k);
     }
-    L.set(lerp(L.fwd, 0.6 + 0.9 * sin(n), k), lerp(L.out, 0.9, k), lerp(L.bend, 0.5, k), 0.1);
-    o.head.x += 0.25 * k;
+    L.set(lerp(L.fwd, 0.5 + 0.8 * n, k), lerp(L.out, 0.7, k), lerp(L.bend, 0.7, k), 0.2);
   } else if (f.id === 'running') {
     // All the wind-up and none of the going.
     o.pitch += 0.26 * k;

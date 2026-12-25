@@ -16,6 +16,7 @@ import { makeLine } from './line';
 import { makeMoves } from './moves';
 import { makePins } from './pins';
 import { makeToll } from './toll';
+import { makeTurn } from './turn';
 import { makeTricks } from './tricks';
 import { makeUnpick } from './unpick';
 import { headOf } from './heads';
@@ -103,6 +104,8 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.stepped = 0;
       me.stun = 0;
       me.regrab = 0;
+      me.flung = 0;
+      p.turn = null;
       me.peak = pos.y;
       me.safe.pos.copy(pos);
       me.safe.yaw = yaw;
@@ -158,7 +161,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     lastWall: new T.Vector3(0, 0, 1),
     ride: null,
     rising: false,
-    airJumps: 0,
+    turns: 0,
+    flung: 0,
     airDash: true,
     peak: 0,
     carried: 0,
@@ -198,7 +202,8 @@ export async function makePlayer(game: Game): Promise<Player> {
   let held = false;
   const lesson = makeLesson(me);
   const eyes = makeEyes(me);
-  const moves = makeMoves(me, () => ({ bars, combat, deep, line }));
+  const moves = makeMoves(me, () => ({ bars, combat, deep, line, turn }));
+  const turn = makeTurn(me, { combat: () => combat });
   const deep = makeDeep(me);
   const weather = makeWeather(me);
   const bars = makeBars(me, () => moves);
@@ -339,6 +344,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       pins.input(dt);
       combat.input(dt);
       moves.update(dt);
+      turn.update(dt);
       combat.update(dt);
       tricks.update(dt);
       hands.hold();
@@ -358,6 +364,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     pins.draw();
     deep.draw(dt);
     weather.draw(dt);
+    turn.draw(dt);
     toll.draw();
     wick.draw(dt);
     unpick.draw(dt);

@@ -17,7 +17,7 @@ export interface Scene {
   wind: T.Vector3;
   /** Metres the knees give after a landing. */
   give: number;
-  /** Seconds since the last air jump and wall jump, large when long ago. */
+  /** Seconds since the last turn in the air and the last wall jump, large when long ago. */
   flip: number;
   kick: number;
   /** Seconds since the wick was lit or put out. */
@@ -49,7 +49,7 @@ export function cue(s: Scene): string {
   else if (p.learning && p.learning.t > 0) base = 'learn';
   else if (p.move === 'sit' && p.sewing) base = 'sew';
   else if (p.move === 'ground') base = p.crouch ? 'crouch' : (p.mending ?? 0) > 0 ? 'mend' : 'ground';
-  else if (p.move === 'air') base = s.kick < 0.42 ? 'kick' : s.flip < 0.4 ? 'flip' : 'air';
+  else if (p.move === 'air') base = p.turn ? (p.turn.t < 0 ? 'coil' : 'flung') : s.kick < 0.42 ? 'kick' : 'air';
   else if (p.move === 'ledge') base = (p.ledge?.climb ?? 0) > 0 ? 'mantle' : 'ledge';
   else if (p.move === 'swing' && p.line?.mode === 'zip') base = 'zip';
   let doing = '';
@@ -81,12 +81,13 @@ export function seam(cue: string, was: string): number {
   if (doing === 'toll') return 0.014;
   if (doing === 'plunge' || base === 'plunge') return 0.028;
   if (base === 'dash') return 0.022;
+  if (base === 'coil' || base === 'flung') return 0.018;
   if (/slash|rise/.test(was)) return 0.085;
   if (base === 'stagger' || base === 'seized') return 0.03;
   if (base === 'ground' && /^(air|glide|plunge|swing)/.test(was)) return 0.035;
   if (/^(sit|sew|learn)$/.test(base) || doing === 'pocket' || doing === 'hat') return 0.13;
   if (base === 'dead') return 0.06;
-  if (/^(cling|ledge|pole|swing|zip|slide|kick|flip)/.test(base)) return 0.05;
+  if (/^(cling|ledge|pole|swing|zip|slide|kick)/.test(base)) return 0.05;
   return 0.07;
 }
 
@@ -400,7 +401,55 @@ function stagger(s: Scene, o: Pose) {
 
 /* ---------- off the ground ---------- */
 
+/**
+ * Turned on the bias. Wound up small against the way it will go; then along it like a needle, the Crook for a point, unwinding
+ * once round as it leaves, which is what throws the coat out.
+ */
+function flung(s: Scene, o: Pose, turn: NonNullable<Player['turn']>) {
+  const steep = Math.asin(clamp(turn.dir.y, -1, 1)),
+    over = PI / 2 - steep,
+    hand = s.lead ? -1 : 1,
+    [L] = o.arms;
+  o.pivot = 0.62;
+  if (turn.t < 0) {
+    const k = smooth(-turn.t, 0.09, 0);
+    whole(o, over * (0.35 + 0.2 * k), -hand * (0.9 + 1.1 * k));
+    o.legs[0].set(1.75, 2.35, 0.5, 0.06);
+    o.legs[1].set(1.5, 2.45, 0.6, 0.06);
+    o.hips.x = 0.3;
+    o.chest.set(0.62, -hand * 0.45, 0);
+    o.neck.x = 0.2;
+    o.head.x = -0.25;
+    L.to(0.05, 0.86, 0.26, 0.9, true);
+    o.staff(-0.2, 0.62, -0.02, 0.12, 0.95, -0.3, 0.05);
+    o.barb.set(0, 0, -1);
+    o.stretch = 0.86;
+    return;
+  }
+  // Longer and straighter the harder it went, and loose again as it slows.
+  const slow = smooth(turn.t, 0.18 + 0.2 * turn.power, 0.42 + 0.5 * turn.power),
+    k = 1 - slow,
+    round = clamp(turn.t / (0.3 + 0.12 * turn.power)),
+    flutter = sin(s.time * 31) * 0.05 * k;
+  whole(o, over * (0.92 - 0.3 * slow), hand * ((1 - (1 - round) ** 2.4) * (2 * PI + 2) - 2));
+  o.legs[0].set(lerp(0.7, -0.12 + flutter, k), lerp(1.3, 0.2, k), 0.9, 0.03);
+  o.legs[1].set(lerp(0.1, 0.42 - flutter, k), lerp(0.8, 1.0, k), 0.85, 0.05);
+  o.hips.x = -0.08 * k;
+  o.chest.set(-0.12 * k, -hand * 0.18, 0);
+  o.neck.x = -0.28 * k;
+  o.head.x = -0.34 * k;
+  o.look = 0.25;
+  o.staff(-0.1, lerp(1.02, 1.32, k), 0.16, 0.12, 1, lerp(0.35, 0.04, k), -0.04);
+  o.barb.set(0, 0, 1);
+  L.set(lerp(0.5, -0.5 + flutter, k), lerp(0.9, 0.22, k), 0.2, 0.15);
+  o.stretch = 1 + (0.1 + 0.12 * turn.power) * (1 - smooth(turn.t, 0, 0.22));
+}
+/** Lean the whole of Ravel forward, and turn them about their own length. */
+const whole = (o: Pose, lean: number, roll: number) => (o.tilt = tilt.setFromAxisAngle(ACROSS, lean).multiply(roller.setFromAxisAngle(UP, roll)));
+const ACROSS = new T.Vector3(1, 0, 0),
+  roller = new T.Quaternion();
 function air(s: Scene, o: Pose) {
+  if (s.p.turn && s.p.move === 'air') return flung(s, o, s.p.turn);
   const vy = s.vel.y,
     up = smooth(vy, 2.5, 8),
     fall = smooth(-vy, 2.5, 9),
@@ -446,17 +495,7 @@ function air(s: Scene, o: Pose) {
   );
   o.barb.set(-0.2, 1, -0.2);
   o.stretch = 1 + 0.07 * up - 0.04 * top + 0.03 * fall;
-  // Tumbles: a somersault for the extra jump, a full twist off a wall.
-  if (s.flip < 0.4) {
-    const k = clamp(s.flip / 0.36),
-      tuck = sin(PI * k);
-    o.pitch += 2 * PI * (k * (2 - k));
-    lead.fwd = lerp(lead.fwd, 1.9, tuck);
-    trail.fwd = lerp(trail.fwd, 1.7, tuck);
-    lead.bend = trail.bend = lerp(trail.bend, 2.2, tuck);
-    o.chest.x = lerp(o.chest.x, 0.8, tuck);
-    L.set(lerp(L.fwd, 1.2, tuck), lerp(L.out, 0.3, tuck), lerp(L.bend, 1.4, tuck), 0.8);
-  }
+  // A full twist off a wall.
   if (s.kick < 0.42) {
     const k = clamp(s.kick / 0.38),
       push = 1 - smooth(k, 0.05, 0.4),

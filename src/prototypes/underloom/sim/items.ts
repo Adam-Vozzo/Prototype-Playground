@@ -18,7 +18,7 @@ export { notions, wear, TEMPER };
 /** Anything that can be handed over: one of the plan's items, or one made up on the spot. */
 export type Gift = Pick<ItemPlan, 'kind' | 'what'> & { id?: string };
 
-export const totals = { patches: 16, spools: 6, tempers: 5, pockets: 5, pins: 5 };
+export const totals = { patches: 16, spools: 6, tempers: 5, pockets: 5, pins: 6 };
 /** Patches in a stitch of health. */
 export const PATCHES = 3;
 /** Keys by id. The plan has none yet; whoever adds one names it here. */

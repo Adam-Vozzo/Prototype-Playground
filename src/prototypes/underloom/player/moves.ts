@@ -8,6 +8,7 @@ import type { Bars } from './bars';
 import type { Combat } from './combat';
 import type { Deep } from './deep';
 import type { Line } from './line';
+import type { Turn } from './turn';
 import { ahead, clamp, damp, DOWN, flat, HANG, headingOf, LOW, STAND, toward, turnTo, UP, type Me } from './me';
 
 /** Legs: running, jumping, dashing, sliding, walls, ledges and water. Everything that isn't a bar, the line or a blow. */
@@ -50,7 +51,7 @@ interface Lip {
   low: boolean;
 }
 
-export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; deep: Deep; line: Line }): Moves {
+export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; deep: Deep; line: Line; turn: Turn }): Moves {
   const { p, g } = me;
   const d = new T.Vector3(),
     q = new T.Vector3(),
@@ -69,8 +70,6 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     poise = 0,
     slideSpeed = 0,
     stoop = 0;
-  /** Small feathers still coming down from the last jump off nothing. */
-  const plumes: { at: V3; t: number; n: number }[] = [];
   /** Where the floor stopped, for the chalk. */
   const rim = new T.Vector3();
 
@@ -80,7 +79,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   const wants = (a: 'jump' | 'dash' | 'crouch') => ready() && g.input.buffered(a, me.t.move.buffer);
 
   function refresh() {
-    me.airJumps = me.t.jump.air + (me.knows('bias') ? 1 + me.notion('chalk') : 0);
+    me.turns = me.knows('bias') ? 1 + me.notion('chalk') : 0;
     me.airDash = true;
     poise = 0.7;
   }
@@ -106,7 +105,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     me.peak = p.pos.y;
     if (me.stun <= 0) me.to('air');
   }
-  function leap(kind: 'ground' | 'wall' | 'air' | 'pole' | 'pogo', up: number) {
+  function leap(kind: 'ground' | 'wall' | 'pole' | 'pogo', up: number) {
+    if (kind === 'pogo') parts().turn.bounced(me.peak - p.pos.y);
     g.input.consume('jump');
     fresh = false;
     const push = me.ride ? Math.max(0, me.ride.velocityAt(p.pos, lift).y) : 0;
@@ -118,16 +118,12 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     me.since.jump = 0;
     const at = p.pos.clone();
     g.bus.emit('jump', { at, kind });
-    g.sound.play(kind === 'pogo' ? 'pogo' : 'jump', at, { pitch: kind === 'air' ? 1.2 : kind === 'wall' ? 1.08 : 1 });
-    if (kind === 'air') {
-      g.fx.burst('dust', at, { count: 7, color: 0xe9e6da, size: 0.7, speed: 1.6 });
-      g.sound.play('hero.feather', at);
-      for (let i = 0; i < 4; i++) plumes.push({ at: at.clone().add(q.set(Math.sin(i * 1.7) * 0.25, 0.15 + 0.1 * i, Math.cos(i * 1.7) * 0.25)), t: 0, n: i });
-    }
-    if (kind !== 'pogo' && kind !== 'air') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
+    g.sound.play(kind === 'pogo' ? 'pogo' : 'jump', at, { pitch: kind === 'wall' ? 1.08 : 1 });
+    if (kind !== 'pogo') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
     if (kind === 'ground') me.noise(land(p.groundSurface).loud * 0.6 * quiet(), 'jump');
   }
   function toss(up: number) {
+    if (up > 6) parts().turn.bounced(me.peak - p.pos.y);
     fall();
     p.vel.y = up;
     me.since.ground = 9;
@@ -188,6 +184,14 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     p.vel.y = 0;
     me.rising = false;
     refresh();
+    if (me.flung) {
+      // Heels in, unless they mean to slide on it.
+      const most = g.input.held('crouch') && me.knows('running') ? 17 : me.t.move.sprint,
+        was = flat(p.vel);
+      if (was > most) p.vel.multiplyScalar(most / was);
+      if (was > 11) g.fx.burst('dust', at, { count: 14, dir: q.copy(p.vel).negate().normalize(), speed: 5 });
+      me.flung = 0;
+    }
     height(g.input.held('crouch') && ready());
     g.bus.emit('land', { at, surface: r.surface, speed: impact });
     me.noise(info.loud * clamp(impact / 13, 0.25, 1.7) * soft * (p.crouch ? 0.5 : 1), 'land');
@@ -273,8 +277,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   }
   /** What the wind takes with it of a body that is only `share` sail. */
   const push = new T.Vector3(),
-    CHALK = new T.Color(0xf4f1e6),
-    SLATE = new T.Color(0x71809a);
+    CHALK = new T.Color(0xf4f1e6);
   const shoved = (share: number) => push.copy(me.flow).setY(0).multiplyScalar(share);
   /** One step along the floor at the present velocity. */
   function walk(dt: number) {
@@ -364,12 +367,10 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (wants('jump')) {
       const late = p.grounded || me.since.ground < me.t.move.coyote;
       const near = !late && touching();
-      if (late || near || me.airJumps > 0) {
+      if (!late && !near && me.turns > 0) return turnAbout();
+      if (late || near) {
         p.vel.setLength(me.t.move.sprint * 1.14);
-        if (late) return leap('ground', me.t.jump.speed);
-        if (near) return wallJump(near);
-        me.airJumps--;
-        return leap('air', me.t.jump.again);
+        return near ? wallJump(near) : leap('ground', me.t.jump.speed);
       }
     }
     if (p.grounded && wants('crouch')) return startSlide();
@@ -463,23 +464,24 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     holdHat();
     return false;
   }
+  function turnAbout() {
+    g.input.consume('jump');
+    fresh = false;
+    falling = stoop = 0;
+    me.turns--;
+    parts().turn.begin();
+  }
   function aloft(dt: number) {
+    if (parts().turn.hang(dt)) return;
     const t = me.t,
       i = g.input;
     if (wants('jump')) {
       if (me.since.ground < (me.notion('chalk') && p.vel.y === 0 ? 0.55 : t.move.coyote) && me.since.jump > 0.2) return leap('ground', t.jump.speed);
       const n = touching();
       if (n) return wallJump(n);
-      if (me.airJumps > 0 && !below(Math.max(0.25, -p.vel.y * t.move.buffer))) {
-        me.airJumps--;
-        // It also turns you: half of what you had, half where you point.
-        const sp = Math.max(flat(p.vel), t.move.run * p.wish.length());
-        d.copy(p.wish).multiplyScalar(sp);
-        p.vel.x += (d.x - p.vel.x) * 0.6;
-        p.vel.z += (d.z - p.vel.z) * 0.6;
-        return leap('air', t.jump.again);
-      }
-      // Nothing there to jump off. The legs try it anyway.
+      // This close to the floor they mean the jump after. After a long fall the last moment is the best one, so it is a short moment.
+      if (me.turns > 0 && !below(parts().turn.fallen() > 5 ? 0.9 : Math.max(0.25, -p.vel.y * t.move.buffer))) return turnAbout();
+      // The coat goes round and the hero doesn't.
       if (p.vel.y > 0 && !me.knows('bias') && i.pressed('jump')) me.fumble('bias');
     }
     if (tryDash()) return;
@@ -520,7 +522,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
         me.rising = false;
         p.vel.y *= t.jump.cut;
       }
-      let a = p.vel.y > 0 ? t.jump.rise : t.jump.fall;
+      // Thrown on the bias, down is as gentle as up: one long even arc.
+      let a = p.vel.y > 0 || me.flung ? t.jump.rise : t.jump.fall;
       if (Math.abs(p.vel.y) < 2 && i.held('jump') && me.since.jump < 1) a *= t.jump.hang;
       if (me.since.ground < t.move.coyote && me.since.jump > 0.2) a *= 0.25;
       // Drawn on the air with the chalk, and it holds for as long as you don't look down.
@@ -578,7 +581,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       sp = flat(p.vel);
     let a = t.airAccel * (glide ? 0.8 : 1);
     if (w > 0.05) {
-      const top = sp > cap ? Math.max(cap, sp - t.overrun * dt) : cap;
+      // What a turn has thrown carries further, though not for long under the hat.
+      const drag = me.flung ? (glide ? 10 : 1) : t.overrun,
+        top = sp > cap ? Math.max(cap, sp - drag * dt) : cap;
       d.copy(p.wish).multiplyScalar(top);
       if (d.x * p.vel.x + d.z * p.vel.z < 0) a *= 1.35;
     } else {
@@ -1001,15 +1006,6 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       rim.copy(p.pos).y += 0.02;
       stoop = 0;
     }
-    for (const f of plumes) {
-      // Down in slow swings, the way they do.
-      f.t += dt;
-      f.at.y -= dt * (0.55 + 0.5 * Math.abs(Math.cos(f.t * 3 + f.n)));
-      f.at.x += Math.cos(f.t * 3 + f.n) * dt * 0.8;
-      const tip = 0.9 * Math.sin(f.t * 3 + f.n);
-      chemistry(g).strokes.line(q.copy(f.at), q2.copy(f.at).add(d.set(Math.sin(tip) * 0.24, Math.cos(tip) * 0.24, 0.05 * f.n)), 0.13, 'feather', 0, f.n % 2 ? CHALK : SLATE, Math.min(1, (1.5 - f.t) * 3), 0);
-    }
-    while (plumes.length && plumes[0].t > 1.5) plumes.shift();
     if (p.deep) {
       if (move === 'ground' || move === 'air' || move === 'stagger') return parts().deep.step(dt);
       if (move === 'swim') p.deep = false;
