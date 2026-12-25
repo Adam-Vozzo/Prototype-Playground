@@ -204,7 +204,7 @@ export function tram(m: Mason, pts: P[], o: { gauge?: number } = {}) {
       yaw = Math.atan2(b[0] - a[0], b[2] - a[2]),
       n = Math.max(1, Math.round(L / 1.15));
     m.at(a[0], a[1], a[2], yaw, () => {
-      for (const s of [-1, 1]) m.box(s * g, 0.06, L / 2, 0.11, 0.1, L + 0.1, { ...dark, tint: 0xa09aa6, foot: 0 }, 'b');
+      for (const s of [-1, 1]) m.box(s * g, 0.06 + (i % 2) * 0.007, L / 2, 0.11, 0.1, L + 0.1, { ...dark, tint: 0xa09aa6, foot: 0 }, 'b');
       for (let j = 0; j < n; j++) m.box(0, 0.01, ((j + 0.5) / n) * L, g * 2 + 0.9, 0.055 + (odd++ % 2) * 0.004, 0.34, { ...old, tint: 0x6e5e54, foot: 0 }, 'b');
     });
   }

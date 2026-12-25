@@ -4,7 +4,8 @@ import type { Creature } from '../../../fauna/creature';
 import type { Entity, V3 } from '../../../game/types';
 import { thing } from '../../../game/registry';
 import type { P3, Room } from '../../types';
-import { k, type Coat } from './mill';
+import { beam, c, dark, k, old, tube, type Coat } from './mill';
+import { RUN } from './back';
 import { DRUMS, paddles } from './works';
 
 export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
@@ -75,6 +76,70 @@ export function lid(r: Room, R: number) {
   return { drop, get open() {
     return open > 0.95;
   } };
+}
+
+/* ---------- the roving belt ---------- */
+/** The shaft turns and the wheel doesn't: whatever held them together has worn out. A pin through the cork does as well, and then the road runs. */
+export function roving(r: Room) {
+  const { m, game } = r,
+    a = new T.Vector3(...RUN.a),
+    dir = new T.Vector3(...RUN.b).sub(a),
+    long = dir.length(),
+    each = 1.6,
+    n = Math.floor(long / each) - 1,
+    hub = r.p(...RUN.hub),
+    fleece: Coat = { ...k.floor, tex: 'wool', tint: 0xf0e8dc, solid: 'cloth', cell: 3 },
+    belt = m.part(() => {
+      m.box(0, -0.1, long / 2 - each / 2, RUN.wide - 0.1, 0.13, n * each, fleece);
+      // Where one lap was joined to the next.
+      for (let i = 0; i < n; i++) m.box(0, 0.02, long / 2 - each / 2 + (i + 0.5 - n / 2) * each, RUN.wide - 0.3, 0.05, 0.3, { ...fleece, tint: 0xd8cfc6, solid: false }, 'b');
+    }, true),
+    wheel = m.part(() => {
+      const spoke: Coat = { ...old, tint: 0x8d7a6c, solid: false };
+      tube(m, c.ring(0, 0, 0, RUN.R, { up: true, n: 18 }) as P3[], 0.36, { tex: 'cork', tint: 0x9d8468, solid: 'cork' }, { n: 6, caps: false });
+      for (let i = 0; i < 3; i++) {
+        const q = (i / 3) * Math.PI;
+        beam(m, [Math.sin(q) * RUN.R, Math.cos(q) * RUN.R, 0], [-Math.sin(q) * RUN.R, -Math.cos(q) * RUN.R, 0], 0.22, 0.28, spoke);
+      }
+      tube(m, [[0, 0, -0.5], [0, 0, 0.6]], 0.5, { tex: 'cork', tint: 0xb08e66, solid: 'cork' }, { n: 9 });
+    }, true),
+    // The end of the shaft, which has never stopped.
+    shaft = m.part(() => m.box(0, -0.17, -0.66, 0.34, 0.34, 0.3, { ...dark, solid: false }));
+  dir.divideScalar(long);
+  m.place(belt, ...RUN.a, Math.atan2(dir.x, dir.z));
+  belt.node.rotation.order = 'YXZ';
+  belt.node.rotation.x = -Math.asin(dir.y);
+  m.place(wheel, ...RUN.hub);
+  m.place(shaft, ...RUN.hub);
+  const home = belt.node.position.clone();
+  let s = 0,
+    pace = r.get('belt') ? 3.4 : 0,
+    t = 0;
+  const go = () => {
+    if (r.get('belt')) return;
+    r.set('belt');
+    game.sound.play('lift.start', hub);
+    game.shake(0.35, hub);
+  };
+  r.off(game.bus.on('pin', ({ at, kind }) => void (kind === 'stick' && at.distanceTo(hub) < RUN.R + 0.8 && go())));
+  handle(r, 'belt-hub', r.mark('hub').at, 'Pin the wheel to its shaft', go, () => r.is('tacking') && !r.get('belt'), 2.6);
+  r.every((dt) => {
+    t += dt;
+    if (r.get('belt')) pace += (3.4 - pace) * Math.min(1, dt * 0.7);
+    shaft.node.rotation.z -= dt * (3.4 / RUN.R);
+    // It wants to: every turn of the shaft it is taken along a hand's breadth, and falls back.
+    wheel.node.rotation.z = pace ? wheel.node.rotation.z - (dt * pace) / RUN.R : -0.05 * Math.max(0, Math.sin(t)) ** 3;
+    if (!pace) return;
+    const step = pace * dt;
+    s += step;
+    if (s >= each) {
+      s -= each;
+      belt.node.position.copy(home).addScaledVector(dir, s - step);
+      // Back by one lap, and that was no movement, or everybody on it would come too.
+      belt.mover!.tick(dt);
+    }
+    belt.node.position.copy(home).addScaledVector(dir, s);
+  });
 }
 
 /* ---------- the herd ---------- */

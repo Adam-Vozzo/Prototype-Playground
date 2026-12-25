@@ -243,11 +243,6 @@ const flag = (f, on = true) => {
   if (on) g.save.events[f] = 1;
   else delete g.save.events[f];
 };
-const reach = async (room, from, spot, knows = 'running') => {
-  if (!(await start(room, from, knows))) return false;
-  const m = w.here.marks?.[spot]?.[0] ?? null;
-  return travel(m);
-};
 const cease = async () => {
   // As if it had stopped long ago: the rooms are made again.
   flag('#carder');
@@ -335,6 +330,82 @@ const parts = {
         }
       for (let i = 0; i < 180; i++) await frame();
     }
+  },
+  /** Everything that lies about, on foot from a door, with what the plan says it needs. */
+  async items() {
+    const what = [
+      ['field', 'dr-4', 'dr-lint-1', ''],
+      ['ermineden', 'dr-5', 'dr-notion-bodkin', ''],
+      ['mill', 'dr-6', 'dr-page-mill', ''],
+      ['needleroom', 'dr-8', 'dr-pin-coat', ''],
+      ['fold', 'dr-2', 'dr-page-wray', ''],
+      ['sortingloft', 'dr-13', 'dr-page-loft', ''],
+      ['sortingloft', 'dr-13', 'head-teasel', 'tacking'],
+    ];
+    for (const [room, door_, mark, knows] of what) {
+      if (!(await start(room, door_, knows))) continue;
+      const it = g.things.all.find((e) => e.planned === mark);
+      if (!it) {
+        failed.push(`${room}: nowhere is there a ${mark}`);
+        continue;
+      }
+      const o = w.here.p(0, 0, 0),
+        ok = await travel([it.pos.x - o.x, it.pos.y - o.y, it.pos.z - o.z]);
+      for (let i = 0; i < 20; i++) await frame();
+      if (!g.save.taken[mark] && it.interact) it.interact.use(g);
+      for (let i = 0; i < 30; i++) await frame();
+      log.push(`${room} ${mark}: ${ok ? 'reached' : 'NOT reached'}, ${g.save.taken[mark] ? 'taken' : `not taken (${it.interact?.label ?? 'no handle'}, ${it.pos.distanceTo(p.pos).toFixed(1)} m)`}`);
+      if (!g.save.taken[mark]) failed.push(`${mark} was not taken`);
+    }
+  },
+  /** Off the edge and down into the breath; and up again once the lid is off. */
+  async vent() {
+    if (!(await start('vent', 'dr-14', ''))) return;
+    await travel([5.6, 20.2, 0]);
+    const lid = g.things.all.filter((e) => e.interact && e.planned).map((e) => `${e.planned} ${own(e.pos)}`);
+    log.push('to use: ' + lid.join(' | '));
+    g.rigging.yaw = Math.atan2(-1, 0);
+    g.input.virtual.y = 1;
+    for (let i = 0; i < 45; i++) await frame();
+    g.input.virtual.y = 0;
+    for (let i = 0; i < 90; i++) await frame();
+    log.push('after stepping on to the lid or into the hole: ' + own());
+    if (!(await start('vent', 'dy-vent', ''))) return;
+    await travel([0.6, 0.1, 0.6]);
+    await use('lever');
+    for (let i = 0; i < 60; i++) await frame();
+    let high = -9;
+    for (let i = 0; i < 240; i++) {
+      g.input.press('jump', i % 40 < 30);
+      await frame();
+      high = Math.max(high, p.pos.y - w.here.p(0, 0, 0).y);
+    }
+    g.input.press('jump', false);
+    log.push(`up in the breath, without a bell: ${high.toFixed(1)} m`);
+    p.stitches = new Set(['bell']);
+    p.place(w.here.p(0, 0.4, 0));
+    high = -9;
+    for (let i = 0; i < 300; i++) {
+      g.input.press('jump', i > 3 && !(i > 20 && i < 23));
+      await frame();
+      high = Math.max(high, p.pos.y - w.here.p(0, 0, 0).y);
+    }
+    g.input.press('jump', false);
+    log.push(`and with one: ${high.toFixed(1)} m, now ${own()}`);
+  },
+  /** The stop of the Carder, or the Carder. */
+  async carder() {
+    if (!(await start('blowroom', 'dr-10', 'tacking'))) return;
+    await travel([0, 0.1, 3]);
+    const all = g.things.all.filter((e) => e.interact || e.boss).map((e) => `${e.kind}:${e.interact?.label ?? ''}`);
+    log.push('here: ' + all.join(', '));
+    const stop = g.things.all.find((e) => e.interact && e.planned === 'carder-stop');
+    if (stop) {
+      stop.interact.use(g);
+      for (let i = 0; i < 60; i++) await frame();
+      if (!g.save.events['#carder']) failed.push('the wind has not stopped');
+    }
+    log.push(`#carder ${g.save.events['#carder']}`);
   },
   /** Low, against the draught, and through. */
   async slot() {

@@ -1,7 +1,7 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, warmth, windows,
+  after, along, beam, boards, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, warmth, windows,
   type Coat, type Ground, type P,
 } from './mill';
 import { bench, cans, mitts, skep } from './dress';
@@ -40,10 +40,13 @@ const blowroom: Shape = (m, r) => {
 };
 
 /* ---------- The Roving Belt ---------- */
+/** The road of fleece, foot to head, and the wheel that ought to drive it. Its live half runs a hand's breadth above what is drawn here. */
+export const RUN = { a: [25, 0.7, 0.3], b: [-22.4, 13.85, 0.3], wide: 7, hub: [-3, 9.8, 5.7], R: 3.4 } as const;
 const belt: Shape = (m, r) => {
   const wave = swell(r),
     ground: Ground = (x, z) => Math.max(0.03, 0.5 + 0.5 * wave(x, z, 9) + 2.4 * hump(x, z, -24, 0, 18, 24) + 1.6 * hump(x, z, 8, 10, 26, 8) - (Math.abs(x + 9) < 3 ? smooth(-6, -10, z) : 0) - smooth(23, 28, x)),
-    road: P[] = [[25, 0.7, 0.3], [16, 2.6, 0.3], [4, 5.8, 0.3], [-10, 9.8, 0.3], [-22, 13.6, 0.3]];
+    up = (x: number) => mix(RUN.a[1], RUN.b[1], (RUN.a[0] - x) / (RUN.a[0] - RUN.b[0])),
+    road: P[] = [25, 13, 1, -11, -22.4].map((x) => [x, up(x) - 0.06, 0.3]);
   r.floor({ ...boards, tint: 0x7a6e6c });
   land(m, r, ground, { step: 2.2 });
   r.walls({ ...thick, tint: 0xb09c92 }, { reveal: old });
@@ -53,7 +56,7 @@ const belt: Shape = (m, r) => {
   windows(m, r, 'n', 20, 3, 14, { every: 2, packed: 0.2, skip: (x) => x < 0 });
   // The road of fleece, on trestles, and the drum it goes over at each end.
   k.belt(m, road, 7);
-  for (const [x, y] of [[16, 2.6], [4, 5.8], [-10, 9.8], [-20, 13]] as const) {
+  for (const [x, y] of [16, 4, -10, -20].map((q) => [q, up(q)] as const)) {
     for (const s of [-1, 1]) beam(m, [x, 0.1, 0.3 + s * 4.6], [x, y - 0.5, 0.3 + s * 3.1], 0.4, 0.5, { ...old });
     beam(m, [x, y - 0.9, -3.7], [x, y - 0.9, 4.3], 0.46, 0.5, { ...old });
   }
@@ -68,8 +71,12 @@ const belt: Shape = (m, r) => {
   k.lapRoll(m, 21, ground(21, -7), -7.6, 1.7, 3, { yaw: 0.3 });
   k.lapRoll(m, 20.4, ground(20.4, -9.4), -9.8, 1.7, 3, { yaw: 0.2 });
   skep(m, -28.4, 14, 5.6, 0.3);
-  // The drive wheel. Cork on its rim, for the grip.
-  m.at(-3, 9.6, 5.6, 0, () => tube(m, c.ring(0, 0, 0, 3.4, { up: true, n: 18 }), 0.34, { tex: 'cork', tint: 0x9d8468, solid: 'cork' }, { n: 6, caps: false }));
+  // What the drive wheel hangs on, and the shaft that still goes round in it.
+  const [hx, hy, hz] = RUN.hub;
+  beam(m, [hx - 1.4, 0.1, hz + 1.3], [hx, hy, hz + 1.1], 0.4, 0.5, { ...old });
+  beam(m, [hx + 1.4, 0.1, hz + 1.3], [hx, hy, hz + 1.1], 0.4, 0.5, { ...old });
+  tube(m, [[hx, hy, hz + 0.5], [hx, hy, 11.4]], 0.16, dark, { n: 7 });
+  r.mark('hub', hx, hy - 1.3, hz - 1.4);
   k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
   k.light(m, r, 22, 10, -6, { drop: 3, reach: 14, power: 1.7 });
   m.lamp(0, 20, 0, 0xd0cce6, 34, 1.1);
