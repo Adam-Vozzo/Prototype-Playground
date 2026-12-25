@@ -145,6 +145,14 @@ const dryingloft: Shape = (m, r) => {
   // His bench, by the warm pipe's foot, looking out.
   m.box(3.2, 0, -22.6, 2.4, 0.5, 0.8, { ...boards, cell: 99 }, 'b');
   r.mark('snell', 3.2, 0.5, -22.6, 0.3);
+  // And a roof over it, though there is one. It is for when the reed comes down; so is the place under the stair.
+  const lean = { ...boards, tint: 0x82725f };
+  m.quad([-0.6, 2.75, -20.9], [7, 2.75, -20.9], [7, 3.5, -25.4], [-0.6, 3.5, -25.4], { ...lean, solid: 'wood', cell: 3 });
+  m.quad([-0.6, 3.38, -25.4], [7, 3.38, -25.4], [7, 2.63, -20.9], [-0.6, 2.63, -20.9], { ...lean, tint: 0x5e5248, solid: false, cell: 3 });
+  m.box(3.2, 2.58, -20.9, 7.7, 0.2, 0.12, { ...d.bears.wood, cell: 4 });
+  for (const x of [-0.4, 6.8]) m.box(x, 0, -21.05, 0.2, 2.6, 0.2, { ...d.bears.wood, cell: 4 }, 'b');
+  m.zone('shelter', 3.2, 0, -23.2, 7.6, 2.9, 4.8);
+  m.zone('shelter', 3.4, 0, 21.6, 7.6, 3.4, 5);
   m.box(-13.4, 13.6, -19.6, 5, 0.4, 5, boards);
   for (const x of [-15.4, -11.6]) beam(m, [x, 13.6, -17.4], [x, 9.6, -21.6], 0.3, 0.3, { ...d.bears.wood, cell: 4 });
   r.mark('lint', -13.6, 14.05, -20);
