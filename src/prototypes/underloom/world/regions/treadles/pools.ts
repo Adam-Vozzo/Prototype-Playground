@@ -65,7 +65,7 @@ const shapes: Shapes = {
     barrel(m, r, 'x', 22, 27.3, { coat: { ...tile, foot: 0, cell: 5 } });
     // Up to the way north.
     deck(m, q[0] - 4, -23.4, q[0] + 4, -18.6, q[1], q[1], { ...stone, cell: 4 }, 'nb');
-    steps(m, -13.6, 0, -21.2, 4, q[1], W, { run: 0.5, base: 0 });
+    steps(m, -12.7, 0, -21, 4, q[1], W, { run: 0.5, base: 0 });
     // The ledge: steps up to it out of the water, a bed, a lamp.
     deck(m, 14.4, 12, 23.4, 23.4, 21, 1.4, stone, 'es');
     b.corbel(m, 23.38, 19.6, 15, 6, 2, stone, { yaw: -W });
@@ -126,7 +126,8 @@ const shapes: Shapes = {
     m.box(west - 1.4, 0, -8, 2.6, 35.4, 5, { ...stone, cell: 4 }, 'tb');
     // The beach.
     for (let i = 0; i < 8; i++) deck(m, -23.4, -13.4 + i * 0.01, 12 - i * 3.2, 13.4, 0.8 + i * 0.8, 0.8, { ...silt, tint: 0xc4c2a8 }, 'bnsw', { ...silt, tint: 0xc4c2a8 });
-    k.boat(m, 2, 5.1, 7, 6, { yaw: 1.2, awning: true });
+    k.boat(m, 4, y ? 5.1 : 0.6, 9, 6, { yaw: 1.2, roll: y ? 0 : 0.2, awning: true });
+    c.ledge(m, -2.4, 0, 2.7, 2.6, 5.6, 2.6, stone, { top: slabs });
     // The scaffold: a floor every four and a half metres and a way up between them at alternate ends.
     const S = 4.9;
     for (let i = 0; i < 6; i++) {

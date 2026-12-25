@@ -1,0 +1,833 @@
+/**
+ * What moves in the Treadles besides animals. Water first: `pool` is water that can be let in and out, `ebb` takes what the shapes put in down to where it
+ * stands after the Treadler. Then its machines: pump wheels, the diving bell, the crankshaft, the two pedals and what holds them down.
+ */
+import * as T from 'three';
+import type { Entity, V3 } from '../../../game/types';
+import type { Zone } from '../../../game/solids';
+import { thing } from '../../../game/registry';
+import { chemistry } from '../../../sim/elements';
+import { Glows } from '../../../look/glow';
+import { water, watersOf } from '../../../look/water';
+import type { Mark, P3, Ride, Room } from '../../types';
+import { deco, DEEP, iron, k, LEVEL, oak, shade, stone, tau, tilted, tube, turned, without, type Box, type Coat, type P } from './bed';
+import { CRANK, LEFT, RIGHT } from './deep';
+import { BELL, STOPS } from './shore';
+
+const v = new T.Vector3(),
+  w = new T.Vector3();
+export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const soft = (x: number) => ((x = clamp(x)), x * x * (3 - 2 * x));
+export const marks = (r: Room, name: string): Mark[] => (r.has(name) ? r.marks(name) : []);
+export const spots = (r: Room, name: string): V3[] => marks(r, name).map((q) => q.at);
+/** A point of the world in the room's own numbers. */
+export const own = (r: Room, p: V3): P3 => w.copy(p).sub(r.p(0, 0, 0)).toArray() as P3;
+const inside = (r: Room, p: V3, slack = 0) => r.box.min.x - slack < p.x && p.x < r.box.max.x + slack && r.box.min.y - 1 < p.y && p.y < r.box.max.y + 1 && r.box.min.z - slack < p.z && p.z < r.box.max.z + slack;
+/** In the moment it happens. Not if it has already. */
+export function when(r: Room, flag: string, then: () => void) {
+  if (r.flag(flag)) return;
+  let off: (() => void) | null = r.game.bus.on('flag', (e) => {
+    if (e.flag !== flag || !off) return;
+    off();
+    off = null;
+    then();
+  });
+  r.off(() => off?.());
+}
+/** Something one can put a hand to. */
+export function handle(r: Room, id: string, at: V3 | P3, label: string | (() => string), use: () => void, ready: () => boolean = () => true, radius = 2): Entity {
+  return r.add({
+    ...thing('lever', new T.Group(), ['interact'], Array.isArray(at) ? r.p(...at) : at.clone()),
+    planned: id,
+    radius: 0.3,
+    height: 1,
+    interact: {
+      get label() {
+        return typeof label === 'string' ? label : label();
+      },
+      radius,
+      ready,
+      use,
+    },
+    update() {},
+  } as unknown as Entity);
+}
+/** A glow that can be moved and dimmed. */
+export function halo(r: Room, at: V3, color: number, size: number, level: number, waver = 0.2) {
+  const g = new Glows();
+  g.add(at, color, size, level, waver);
+  g.show(r.m.group);
+  const spot = g.mesh.geometry.getAttribute('aAt') as T.InstancedBufferAttribute;
+  return {
+    level: (n: number) => g.level(0, n),
+    move(p: V3) {
+      spot.setXYZ(0, p.x, p.y, p.z);
+      spot.needsUpdate = true;
+    },
+  };
+}
+
+/* ---------- in every room ---------- */
+
+/** Rings, planned things where the shape left a mark of their name, the bed, and air. */
+export function furnish(r: Room, skip: string[] = []) {
+  for (const q of marks(r, 'ring')) r.prop('ring', q.at, { yaw: q.yaw });
+  for (const i of r.plan.items ?? []) if (r.has(i.id) && !skip.includes(i.id)) r.item(i.id, r.mark(i.id).at);
+  if (r.has('bed') && r.plan.bed) r.bed(r.mark('bed').at, { yaw: r.mark('bed').yaw, ...(r.has('out') ? { out: r.mark('out').at } : {}) });
+  bubbling(r);
+}
+/** Air going up, wherever the shape left some: strings of bubbles as high as their mark says, or as high as the water. */
+function bubbling(r: Room) {
+  const list = marks(r, 'bubbles').map((q, i) => ({ at: q.at, high: q.yaw, i }));
+  if (!list.length) return;
+  const silver = new T.Color(0xd4f2ea),
+    { game: g } = r;
+  let t = r.rand() * 9;
+  r.every((dt) => {
+    t += dt;
+    const { strokes } = chemistry(g),
+      top = g.solids.zone('water', v.copy(list[0].at).setY(list[0].at.y + 0.3))?.box.max.y ?? -1e9;
+    for (const q of list) {
+      if (q.at.distanceToSquared(g.camera.position) > 60 * 60) continue;
+      const high = Math.min(q.high, top - q.at.y);
+      if (high < 0.5) continue;
+      const n = Math.min(14, Math.ceil(high * 1.5));
+      for (let i = 0; i < n; i++) {
+        const u = (t * 0.22 * (4 / Math.sqrt(high)) + i / n + q.i * 0.37) % 1,
+          a = i * 2.4 + t * 1.6,
+          s = 0.1 + 0.3 * (((i * 7) % 5) / 5) * (0.5 + u * 0.7);
+        v.set(q.at.x + Math.sin(a) * 0.3 * (0.3 + u), q.at.y + u * high, q.at.z + Math.cos(a * 1.3) * 0.3 * (0.3 + u));
+        strokes.card(v, s, 'bubble', u > 0.96 ? 1 : 0, silver, 0.9, 0.35);
+      }
+    }
+  });
+}
+/** One thud a minute, by the same clock in every room: she has her foot on it, and so has the loom. */
+export function thud(r: Room, level: number | (() => number) = 1) {
+  const { game: g } = r;
+  let last = Math.floor(g.time / 60);
+  r.every(() => {
+    const n = Math.floor(g.time / 60);
+    if (n === last) return;
+    last = n;
+    const loud = typeof level === 'number' ? level : level();
+    if (loud < 0.02 || !inside(r, g.player.pos, 2)) return;
+    g.sound.play('beat', g.player.pos, { gain: 0.6 * loud, pitch: 0.36 });
+    g.shake(0.16 * loud);
+    for (const q of spots(r, 'thud')) g.fx.burst('dust', q, { count: 12, speed: 1.4 });
+  });
+}
+
+/* ---------- water ---------- */
+
+export interface Pool {
+  readonly y: number;
+  /** Now, not by and by. */
+  set(y: number): void;
+  sheets: T.Object3D[];
+  zones: Zone[];
+}
+/** Water with one surface that can go up and down, over several boxes of floor. `sheets`: what is drawn of it, x0, z0, x1, z1. */
+export function pool(r: Room, y: number, boxes: Box[], sheets: [number, number, number, number][], o: { color?: number; murk?: number } = {}): Pool {
+  const { m } = r,
+    color = o.color ?? DEEP,
+    floor = r.p(0, 0, 0).y,
+    zones = boxes.map((q) => m.zone('water', (q[0] + q[3]) / 2, q[1], (q[2] + q[5]) / 2, q[3] - q[0], q[4] - q[1], q[5] - q[2], { color })),
+    drawn = sheets.map(([x0, z0, x1, z1]) => {
+      const n = m.group.children.length;
+      water(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.1, color, { shallow: true, murk: o.murk ?? 0.35, mirror: 0x2e5a52, flow: [0.05, 0.03] });
+      return m.group.children[n];
+    }),
+    p: Pool = {
+      y,
+      sheets: drawn,
+      zones,
+      set(to) {
+        (p as { y: number }).y = to;
+        boxes.forEach((q, i) => {
+          zones[i].box.max.y = floor + clamp(to, q[1] + 0.01, q[4]);
+          zones[i].on = to > q[1] + 0.05;
+        });
+        for (const s of drawn) {
+          s.position.y = to;
+          s.visible = to > 0.05;
+        }
+      },
+    };
+  p.set(y);
+  return p;
+}
+/** When she lifts her foot while somebody is in here to see it, the water goes down as it will have gone down in every other room. */
+export function ebb(r: Room, secs = 26) {
+  const levels = LEVEL[r.id.split('.')[1]];
+  if (!levels || levels[0] === levels[1] || r.flag('#treadler')) return;
+  const floor = r.p(0, 0, 0).y,
+    zones = r.game.solids.zones.filter((z) => z.kind === 'water').map((z) => ({ z, top: z.box.max.y })),
+    sheets = watersOf(r.m.group).map((s) => ({ s, y: ((s as T.Mesh).geometry.getAttribute('position') as T.BufferAttribute).getY(0) }));
+  when(r, '#treadler', () => {
+    let t = 0;
+    r.game.sound.play('water.down', r.game.player.pos);
+    r.every((dt) => {
+      if (t >= secs) return;
+      t += dt;
+      const y = floor + levels[0] + (levels[1] - levels[0]) * soft(t / secs);
+      for (const { z, top } of zones) {
+        z.box.max.y = Math.max(z.box.min.y + 0.01, Math.min(top, y));
+        z.on = z.box.max.y > z.box.min.y + 0.05;
+      }
+      for (const { s, y: at } of sheets) s.position.y = Math.min(0, y - at);
+      if (Math.floor(t / 5) !== Math.floor((t - dt) / 5)) (r.game.sound.play('water.down', r.game.player.pos, { gain: 0.8 }), r.game.shake(0.1));
+    });
+  });
+}
+
+/* ---------- pumps ---------- */
+
+/** A hand wheel on a post. It turns when it is turned. */
+export function wheel(r: Room, at: Mark, label: () => string, use: () => void, ready: () => boolean): { spin(n: number): void } {
+  const { m } = r,
+    p = own(r, at.at),
+    post = m.part(() => {
+      m.box(0, 0, 0, 0.7, 0.24, 0.7, { ...iron, cell: 99 }, 'b');
+      turned(m, 0, 0.24, 0, [[0, 0.2], [0.1, 0.13], [1.02, 0.11]], 8, { ...iron, cell: 99 });
+    }, true),
+    head = m.part(() => {
+      const red = deco({ ...iron, tint: 0xb4573a }),
+        n = 14;
+      tube(m, Array.from({ length: n + 1 }, (_, i): P => [Math.sin((i / n) * tau) * 0.62, 0, Math.cos((i / n) * tau) * 0.62]), 0.06, red, { n: 5, caps: false });
+      for (let i = 0; i < 4; i++) m.bar([0, 0, 0], [Math.sin((i * tau) / 4) * 0.6, 0, Math.cos((i * tau) / 4) * 0.6], 0.045, red, 5);
+      turned(m, 0, -0.08, 0, [[0, 0.13], [0.2, 0.09]], 8, red);
+    });
+  m.place(post, ...p, at.yaw);
+  m.place(head, p[0], p[1] + 1.24, p[2], at.yaw);
+  let left = 0;
+  handle(r, 'wheel', at.at, label, use, ready, 2.2);
+  r.every((dt) => {
+    if (left < 0.01) return;
+    const go = Math.min(left, dt * 5);
+    left -= go;
+    head.node.rotation.y += go;
+  });
+  return { spin: (n) => void (left += n) };
+}
+/**
+ * The water in the Windlass is its lift. It stands a metre under one of four landings, or at the floor, and there is a wheel at each of the five. A wheel with
+ * the water at hand lets it down by one; from anywhere else it fetches it; the one at the bottom lets it all back in. So whoever stands at a wheel has a way on,
+ * and there is always a wheel to stand at.
+ */
+export function windlass(r: Room) {
+  const { game: g } = r,
+    W = r.plan.size![0],
+    D = r.plan.size![2],
+    last = STOPS.length - 1,
+    out = ['tr-2', 'tr-3'].map((d) => r.doors[d]),
+    at = r.p(0, 0, 0);
+  let stop = r.get('stop');
+  const p = pool(r, STOPS[stop], [[-W / 2, 0, -D / 2, W / 2, STOPS[0], D / 2]], [[-W / 2 + 0.55, -D / 2 + 0.55, W / 2 - 0.55, D / 2 - 0.55]], { murk: 0.3 });
+  let y = STOPS[stop],
+    told = 0;
+  const go = (to: number) => {
+      if (to === stop) return;
+      g.sound.play('water.pump', g.player.pos);
+      g.sound.play(to > stop ? 'water.down' : 'water.up', g.player.pos, { gain: 0.8 });
+      r.set('stop', (stop = to));
+    },
+    snap = (to: number) => {
+      r.set('stop', (stop = to));
+      p.set((y = STOPS[to]));
+    },
+    still = () => Math.abs(y - STOPS[stop]) < 0.3;
+  marks(r, 'wheel').forEach((q, i) => {
+    const mine = () => stop === i,
+      h = wheel(
+        r,
+        q,
+        () => (i === last ? 'Let the water in' : mine() ? 'Let the water down' : stop > i ? 'Fetch the water up' : 'Let the water down to here'),
+        () => {
+          go(i === last ? 0 : mine() ? i + 1 : i);
+          h.spin(9);
+        },
+        () => still() && !(i === last && stop === 0),
+      );
+  });
+  // From the Lamp Room and the bell one comes in at the floor: nobody opens a door on twenty metres of water.
+  const below = () => {
+    const { pos } = g.player;
+    return !inside(r, pos) && out.some((d) => v.set(d.at[0], d.at[1], d.at[2]).add(at).distanceToSquared(pos) < 40 * 40 && pos.x < at.x - W / 2);
+  };
+  r.onEnter((from) => {
+    if (from === 'treadles.lamproom' || from === 'treadles.divingbell' || (!from && g.player.pos.y < at.y + 5)) stop !== last && snap(last);
+  });
+  r.every((dt) => {
+    if (stop !== last && below()) snap(last);
+    // Up to a shutter at the bottom from this side, with the water in: it is the plug, and it goes.
+    if (stop !== last && y > 1 && inside(r, g.player.pos) && g.player.pos.y < at.y + 3 && out.some((d) => Math.hypot(d.at[0] + at.x - g.player.pos.x, d.at[2] + at.z - g.player.pos.z) < 2.6)) go(last);
+    const to = STOPS[stop];
+    if (Math.abs(to - y) < 0.005) return;
+    const fast = Math.abs(to - y) > 8 ? 5 : 2.6;
+    y += clamp(to - y, -fast * dt, fast * dt);
+    p.set(y);
+    if ((told -= dt) < 0) {
+      told = 0.45;
+      g.fx.burst('splash', v.set(at.x - 2, at.y + y, at.z + 3.1), { count: 8, speed: 3 });
+      g.shake(0.03);
+    }
+  });
+  return p;
+}
+
+/* ---------- the diving bell ---------- */
+const brass: Coat = { tex: 'plateiron', tint: 0xb89a5c, cell: 3, solid: 'metal' };
+/** It is your hat, eight metres tall. It takes its air down with it, and the water under it stays at its rim. */
+export function divingBell(r: Room): Ride {
+  const { m, game: g } = r,
+    { at: B, down, r: R, high } = BELL,
+    level = r.has('water') ? own(r, r.mark('water').at)[1] : 0,
+    n = 20,
+    hole = 1.5,
+    ride = r.ride({
+      id: 'bell',
+      at: B,
+      size: [R * 1.9, R * 1.9],
+      stops: [0, down],
+      speed: 2,
+      lever: [-1.9, 1.9],
+      calls: [[B[0] + R + 1.9, B[1], 1], null],
+      names: ['Up', 'Down'],
+      build() {
+        // A floor with a round hole in it: that is the way out, at the bottom.
+        for (let i = 0; i < n; i++) {
+          const [a, e] = [(i / n) * tau, ((i + 1) / n) * tau],
+            q = (t: number, s: number, y: number): P => [Math.sin(t) * s, y, Math.cos(t) * s];
+          m.quad(q(a, R, 0), q(e, R, 0), q(e, hole, 0), q(a, hole, 0), { ...oak, tint: 0xd0d6c4, cell: 99 });
+          m.quad(q(a, hole, -0.3), q(e, hole, -0.3), q(e, R, -0.3), q(a, R, -0.3), { ...iron, cell: 99 });
+          m.quad(q(a, hole, 0), q(e, hole, 0), q(e, hole, -0.3), q(a, hole, -0.3), { ...iron, cell: 99 });
+          // Its side, but for a doorway to the east. Above it the brim's band, and the crown.
+          const mid = (a + e) / 2,
+            east = Math.abs(mid - Math.PI / 2) < 0.34,
+            wall = (s0: number, y0: number, s1: number, y1: number, tint = brass.tint) => m.quad(q(a, s0, y0), q(e, s0, y0), q(e, s1, y1), q(a, s1, y1), { ...brass, tint, double: true });
+          if (!east) wall(R, -0.6, R, 3);
+          else wall(R, -0.6, R, 0);
+          wall(R, 3, R, 3.7, 0x8a4a3a);
+          wall(R, 3.7, R * 0.94, 4.6);
+          wall(R * 0.94, 4.6, R * 0.62, high);
+          wall(R * 0.62, high, 0.3, high + 0.3);
+          wall(R, -0.6, R + 0.5, -0.75, 0xd0b070);
+        }
+        // A bench, and a row of hooks for hats.
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI + 0.35 + i * 0.36;
+          tilted(m, Math.sin(a) * (R - 0.75), 0, Math.cos(a) * (R - 0.75), a, 0, 0, () => m.box(0, 0.5, 0, 1.36, 0.12, 0.8, { ...oak, solid: 'wood', cell: 99 }));
+        }
+        turned(m, 0, high + 0.3, 0, [[0, 0.7], [0.5, 0.5], [0.9, 0.2]], 8, { ...iron, cell: 99 });
+      },
+    }),
+    chain = m.part(() => {
+      for (let i = 0; i < 8; i++) m.box(0, i / 8, 0, i % 2 ? 0.34 : 0.12, 0.13, i % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
+    }),
+    door = m.part(() => {
+      const q = (t: number, y: number): P => [Math.sin(t) * (R - 0.06), y, Math.cos(t) * (R - 0.06)];
+      for (let i = 0; i < 4; i++) {
+        const [a, e] = [Math.PI / 2 - 0.37 + i * 0.185, Math.PI / 2 - 0.37 + (i + 1) * 0.185];
+        m.quad(q(a, 0), q(e, 0), q(e, 3), q(a, 3), { ...brass, tint: 0x9a8450, double: true });
+      }
+    }, true),
+    lamp = m.lamp(B[0], B[1] + 4, B[2], k.hue.lamp, 11, 2),
+    glow = halo(r, r.p(B[0], B[1] + 4.2, B[2]), k.hue.lamp, 1.6, 0.6),
+    top = r.p(...B).y + 7.2,
+    floor = r.p(0, 0, 0).y;
+  m.place(chain, B[0], B[1] + high + 1, B[2]);
+  m.place(door, ...B);
+  // The water in the room, but for three columns that fill the bell's own round.
+  const [X, D] = [r.plan.size![0] / 2, r.plan.size![2] / 2],
+    cols: Box[] = [[B[0] - 3.8, 0, -1.6, B[0] + 3.8, level, 1.6], [B[0] - 3, 0, 1.6, B[0] + 3, level, 3.2], [B[0] - 3, 0, -3.2, B[0] + 3, level, -1.6]];
+  const under = level > 0.1 ? { rest: pool(r, level, without([-X, 0, -D, X, level, D], cols), [[-X + 0.6, -D + 0.6, X - 0.6, D - 0.6]]), mine: pool(r, level, cols, []), eye: pool(r, 0, [], [[B[0] - hole, -hole, B[0] + hole, hole]]) } : null;
+  let shut = 0;
+  r.every((dt) => {
+    const y = ride.node.position.y,
+      rim = y - 0.25 - floor;
+    lamp.at.set(ride.node.position.x, y + 4, ride.node.position.z);
+    glow.move(v.copy(lamp.at));
+    chain.node.position.y = y + high + 1;
+    chain.node.scale.y = Math.max(0.5, top + 0.4 - (y + high + 1));
+    const closed = ride.moving || ride.stop === 1;
+    shut += clamp((closed ? 1 : 0) - shut, -dt * 1.6, dt * 1.6);
+    door.node.position.copy(ride.node.position).y += (1 - shut) * 3;
+    if (!under) return;
+    const wet = Math.min(level, rim);
+    under.mine.set(wet);
+    // What is seen in the hole in its floor. Before it touches, that is only the lake a long way down.
+    under.eye.set(rim < level ? rim : -1);
+    if (ride.moving && rim < level && Math.random() < dt * 9) {
+      const a = Math.random() * tau;
+      g.fx.burst('splash', v.set(ride.node.position.x + Math.sin(a) * (R + 0.4), floor + level, ride.node.position.z + Math.cos(a) * (R + 0.4)), { count: 3, speed: 1.4 });
+    }
+  });
+  return ride;
+}
+
+/* ---------- the shaft ---------- */
+/** Four elbows and a gear. It lay still for eleven generations; afterwards it goes round once a minute, with everybody's washing on it. */
+export function crankshaft(r: Room) {
+  const { m, game: g } = r,
+    { s, turn, z } = CRANK,
+    at = r.mark('crank').at,
+    each = s * 0.5,
+    t = s * 0.07,
+    far = s * 0.2,
+    bright: Coat = { ...iron, tint: shade(k.hue.iron, 1.5), solid: 'metal', cell: 4 },
+    part = m.part(() => {
+      z.forEach((zz, i) => {
+        const a = turn[i],
+          e = (o: number, zAt: number): P => [Math.sin(a) * o, Math.cos(a) * o, zAt];
+        for (const side of [-1, 1]) {
+          tube(m, [[0, 0, zz + side * each], [0, 0, zz + side * s * 0.14]], t, bright, { n: 9 });
+          // A web either side of the throw.
+          m.at(0, 0, zz + side * s * 0.17, 0, () => tilted(m, 0, 0, 0, 0, 0, -a, () => m.box(0, -t * 1.8, 0, t * 3.2, far + t * 3.6, t * 1.2, { ...iron, cell: 3 })));
+        }
+        tube(m, [e(far, zz - s * 0.17), e(far, zz + s * 0.17)], t * 0.9, bright, { n: 9 });
+      });
+      // What lies between one elbow and the next, and the bevel at the end.
+      tube(m, [[0, 0, z[0] - each - 5], [0, 0, z[0] - each]], t, bright, { n: 9 });
+      tube(m, [[0, 0, z[3] - 2], [0, 0, 46]], t * 0.7, bright, { n: 8 });
+      m.at(0, 0, 45, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, 0, 0, [[0, 3.6], [0.4, 4], [1.4, 3], [1.5, 1]], 16, { ...iron, cell: 3 })));
+    }, true),
+    p = own(r, at);
+  m.place(part, ...p);
+  let a = r.flag('#treadler') ? (g.time / 60) * tau : 0,
+    pace = r.flag('#treadler') ? 1 : 0;
+  r.every((dt) => {
+    pace += clamp((r.flag('#treadler') ? 1 : 0) - pace, -dt / 8, dt / 8);
+    if (!pace) return;
+    a += (dt * tau * pace) / 60;
+    part.node.rotation.z = -a;
+  });
+}
+/** A paddle wheel on the wall that the shaft turns. A patch goes round on it, once a minute. */
+export function paddles(r: Room, item: string) {
+  const { m, game: g } = r,
+    at = r.mark('wheel').at,
+    R = 6.4,
+    part = m.part(() => {
+      const rim = { ...iron, tint: shade(k.hue.iron, 1.3), cell: 4 };
+      for (const x of [-1.2, 1.2]) {
+        tube(m, Array.from({ length: 19 }, (_, i): P => [x, Math.cos((i / 18) * tau) * R, Math.sin((i / 18) * tau) * R]), 0.16, deco(rim), { n: 5, caps: false });
+        for (let i = 0; i < 6; i++) m.bar([x, 0, 0], [x, Math.cos((i / 6) * tau) * R, Math.sin((i / 6) * tau) * R], 0.12, deco(rim), 5);
+      }
+      for (let i = 0; i < 12; i++) tilted(m, 0, 0, 0, 0, (i / 12) * tau, 0, () => m.box(0, R - 1.3, 0, 2.6, 1.5, 0.16, { ...oak, solid: 'wood', cell: 99 }));
+      tube(m, [[-3, 0, 0], [1.8, 0, 0]], 0.6, iron, { n: 8 });
+    }, true),
+    p = own(r, at);
+  m.place(part, ...p);
+  const e = r.flag('#treadler') ? r.item(item, at) : null;
+  let a = 0;
+  r.every((dt) => {
+    if (!r.flag('#treadler')) return;
+    a += (dt * tau) / 60;
+    part.node.rotation.x = a;
+    if (e && !e.gone) {
+      e.pos.set(at.x + 1.7, at.y + Math.cos(a) * (R - 0.4), at.z + Math.sin(a) * (R - 0.4));
+      e.node.position.copy(e.pos);
+    }
+  });
+  void g;
+}
+/** Over the way north: an iron flap on hinges, bars in it, and the whole hall leaning on it. Nothing locks it. When the water goes, it opens. */
+export function flap(r: Room) {
+  const { m, game: g } = r,
+    at = r.mark('flap').at,
+    H = 3.4,
+    part = m.part(() => {
+      const c = { ...iron, solid: 'metal' as const, cell: 2 };
+      for (const x of [-1.65, 1.65]) m.box(x, -H, 0, 0.5, H, 0.3, c);
+      m.box(0, -H, 0, 2.8, 0.9, 0.3, c);
+      m.box(0, -0.7, 0, 2.8, 0.7, 0.3, c);
+      for (let i = 0; i < 6; i++) m.bar([-1.15 + i * 0.46, -H + 0.8, 0], [-1.15 + i * 0.46, -0.6, 0], 0.08, { ...iron, cell: 99 }, 5);
+      m.clip(0, -H + 0.9, 0, 2.8, 1.8, 0.2, 'metal');
+      for (const x of [-1.2, 1.2]) turned(m, x, -0.1, 0.16, [[0, 0.26], [0.3, 0.26]], 8, deco({ ...iron, cell: 99 }));
+      // Weed that grew across the hinge.
+      for (const x of [-1.5, -0.3, 0.9]) m.card(x, -H * 0.5, 0.2, 0.5, 1.6, 0.3 * x, { tex: 'weed', tint: k.hue.weed });
+    }, true),
+    p = own(r, at);
+  m.place(part, ...p);
+  const open = () => r.flag('#treadler');
+  let up = open() ? 1 : 0,
+    creak = 0;
+  part.node.rotation.x = -up * 1.35;
+  const e = r.read('tr-flap', v.copy(at).setY(at.y - 1.6).clone(), { title: 'An Iron Flap', sort: 'HELD BY WATER', tone: 'use', text: 'No lock, no bolt. The hall is full and the street behind it is only nearly full, and that is all that keeps it shut. There are gardens.' }, 1.4);
+  r.add({
+    ...thing('lever', new T.Group(), ['interact'], v.copy(at).setY(at.y - 3).clone()),
+    radius: 0.4,
+    height: 2,
+    interact: {
+      label: 'Push',
+      radius: 2.2,
+      ready: () => !open(),
+      use: () => {
+        creak = 1;
+        g.sound.play('creak', at, { gain: 0.8, pitch: 0.7 });
+        g.ui?.toast('It moves a finger’s breadth. The water moves it back.');
+      },
+    },
+    update() {},
+  } as unknown as Entity);
+  r.every((dt) => {
+    if (open() && !e.gone && up > 0.5) e.gone = true;
+    // It waits until the hall is down to its sill.
+    const free = open() && !g.solids.zone('water', v.copy(at).add(w.set(0, -2.6, 1.5)));
+    up += clamp((free ? 1 : 0) - up, 0, dt / 2.4);
+    creak = Math.max(0, creak - dt * 1.4);
+    part.node.rotation.x = -soft(up) * 1.35 - Math.sin(creak * Math.PI) * 0.03;
+  });
+}
+
+/* ---------- the two pedals ---------- */
+const tread: Coat = { tex: 'treadplate', tint: shade(k.hue.iron, 1.1), solid: 'metal', cell: 3 };
+/** Something that can be struck through: a rope with a knot in it. */
+function rope(r: Room, at: V3, high: number, cut: () => void, card: { id: string; title: string; text: string }) {
+  const { m, game: g } = r,
+    part = m.part(() => {
+      const c: Coat = { tex: 'wetrope', tint: k.hue.rope, solid: false, cell: 99 };
+      tube(m, [[0, -0.4, 0], [0.1, high * 0.5, 0.06], [0, high, -0.3]], 0.17, c, { n: 7 });
+      for (let i = 0; i < 3; i++) turned(m, 0.05, high * 0.4 + i * 0.2, 0.03, [[0, 0.2], [0.1, 0.27], [0.2, 0.2]], 8, { ...c, tint: 0xb23a2e });
+    });
+  let hp = 3,
+    sway = 0;
+  m.place(part, ...own(r, at));
+  const e: Entity = {
+    ...thing('prop', new T.Object3D(), ['prop'], at.clone()),
+    radius: 0.55,
+    height: high,
+    mass: 900,
+    pogo: false,
+    hit() {
+      hp--;
+      sway = 1;
+      g.fx.burst('thread', e.focus!(v), { count: 8, color: 0xb23a2e });
+      g.sound.play('cloth', at, { gain: 0.8, pitch: 0.7 });
+      if (hp <= 0) e.cut!(g, null);
+      return 'hurt';
+    },
+    cut() {
+      if (e.gone) return false;
+      e.gone = true;
+      part.node.visible = false;
+      g.fx.burst('thread', at, { count: 26, color: 0xb8a888, speed: 5 });
+      g.sound.play('tangle.letgo', at);
+      cut();
+      return true;
+    },
+    focus: (o) => o.copy(at).setY(at.y + high * 0.5),
+    scan: () => ({ ...card, sort: 'MADE FAST', tone: 'use' }),
+    update(dt) {
+      sway = Math.max(0, sway - dt * 2);
+      part.node.rotation.z = Math.sin(sway * 20) * 0.08 * sway;
+    },
+  };
+  r.add(e);
+}
+/** Down it is a hillside. Let go, it is a road. The chock floats off its end and stays about, as wood does. */
+export function leftPedal(r: Room) {
+  const { m, game: g } = r,
+    { hinge, wide, long, down, up } = LEFT,
+    pedal = m.part(() => k.pedal(m, 0, 0, 0, wide, long, { pitch: 0, ribs: true }), true),
+    S = { w: wide + 1.6, long: 9, high: 8 },
+    chock = m.part(() => {
+      const { w: W, long: L, high: H } = S,
+        c: Coat = { ...oak, cell: 3, solid: 'wood' },
+        [a, e] = [-W / 2, W / 2];
+      // Thin edge to the south, where the pedal comes from. A door and a window somebody drew on it once.
+      m.quad([a, 0.1, L / 2], [e, 0.1, L / 2], [e, H, -L / 2], [a, H, -L / 2], c);
+      m.quad([e, 0, -L / 2], [a, 0, -L / 2], [a, H, -L / 2], [e, H, -L / 2], c);
+      m.quad([e, 0, L / 2], [e, 0, -L / 2], [e, H, -L / 2], [e, 0.1, L / 2], c);
+      m.quad([a, 0, -L / 2], [a, 0, L / 2], [a, 0.1, L / 2], [a, H, -L / 2], c);
+      m.quad([a, 0, -L / 2], [e, 0, -L / 2], [e, 0, L / 2], [a, 0, L / 2], c);
+      for (const x of [-7, 0, 7]) m.box(x, H * 0.5, -L / 2 - 0.06, 0.8, H, 0.12, deco({ ...iron, cell: 99 }));
+      m.quad([a + 1, H * 0.86, -L / 2 + 1.5], [a + 1.7, H * 0.86, -L / 2 + 1.5], [a + 1.7, H * 0.2, L / 2 - 1.6], [a + 1, H * 0.2, L / 2 - 1.6], deco({ tint: 0x000000 }));
+    }, true),
+    at = (d: number, pitch: number, lift = 0): P3 => [hinge[0], hinge[1] - Math.sin(pitch) * d + Math.cos(pitch) * lift, hinge[2] - Math.cos(pitch) * d - Math.sin(pitch) * lift],
+    // Where on it the chock sits, and where it goes to.
+    HOLD = long - 5.4,
+    level = LEVEL.left[r.flag('#treadler') ? 1 : 0],
+    away: P3 = [11.4, level - S.high * 0.62, -4];
+  m.place(pedal, ...hinge);
+  m.place(chock, ...at(HOLD, down));
+  pedal.node.rotation.order = chock.node.rotation.order = 'YXZ';
+  let pitch = r.flag('#left') ? up : down,
+    t = r.flag('#left') ? 99 : -1;
+  const pose = () => {
+    pedal.node.rotation.set(pitch, Math.PI, 0);
+    const u = clamp((t - 1.4) / 7),
+      off = soft(clamp((t - 1.4) / 2.6)),
+      from = at(HOLD + off * 5, down, off * 1.5),
+      to = soft(clamp((t - 3.4) / 6)),
+      bob = u >= 1 ? Math.sin(g.time * 0.6) * 0.18 : 0,
+      jolt = t > 0 && t < 1.4 ? Math.sin(t * 60) * 0.06 : 0;
+    chock.node.position.copy(r.p(from[0] + (away[0] - from[0]) * to + jolt, from[1] + (away[1] - from[1]) * to + bob, from[2] + (away[2] - from[2]) * to));
+    // Laid along the pedal while it holds; flat on the water, a quarter turned, afterwards.
+    chock.node.rotation.set(-down * (1 - to) + bob * 0.1, to * 1.45, bob * 0.12);
+  };
+  pose();
+  if (t < 0) {
+    let ropes = r.get('ropes');
+    marks(r, 'tether').forEach((q, i) => {
+      if (ropes & (1 << i)) return;
+      const x = own(r, q.at)[0],
+        p = at(HOLD - S.long / 2 - 1.1, down);
+      rope(r, r.p(x, p[1] - 0.1, p[2]), 2.4, () => {
+        ropes |= 1 << i;
+        r.set('ropes', ropes);
+        g.shake(0.25);
+        if (ropes === 3) {
+          t = 0;
+          r.done('#left');
+        }
+      }, { id: 'tr-rope', title: 'A Mooring', text: 'As thick as you are, and tied by somebody who was crying: look at the knot. It goes through easier from one side.' });
+    });
+  }
+  let puffs = 0;
+  r.every((dt) => {
+    if (t < 0) return;
+    const was = t;
+    t += dt;
+    if (was < 1.4 && t >= 1.4) {
+      g.sound.play('door.shutter-up', r.p(...at(HOLD, down)), { pitch: 0.4 });
+      g.shake(0.5);
+    }
+    if (t < 16) {
+      pitch = down + (up - down) * soft((t - 4) / 8);
+      if (t > 3.6 && t < 12 && (puffs -= dt) < 0) {
+        puffs = 0.3;
+        const d = 6 + Math.random() * (long - 8);
+        g.fx.burst('dust', r.p(hinge[0] + (Math.random() - 0.5) * wide, at(d, pitch)[1] - 1, at(d, pitch)[2]), { count: 8, speed: 2 });
+        g.shake(0.06);
+      }
+      if (was < 12 && t >= 12) {
+        g.sound.play('beat', r.p(...hinge), { pitch: 0.4 });
+        g.shake(0.4);
+      }
+    }
+    pose();
+  });
+}
+
+/** A lid with a room of air under it. The weight on it is a tub, mouth down: fill that from below, and it goes up like anything else that is full of air. */
+export function rightPedal(r: Room) {
+  const { m, game: g } = r,
+    { hinge, wide, long, down, up, inside: levels } = RIGHT,
+    all = LEVEL.right[r.flag('#treadler') ? 1 : 0],
+    loose = r.flag('#right') || r.flag('#treadler'),
+    lid = m.part(() => {
+      const c = { ...iron, cell: 4 };
+      // Panes of glass as thick as a loaf, set in iron. What is over them is green.
+      m.box(0, -0.8, long / 2, wide, 0.8, long, c, '', tread);
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) m.box(s * (wide / 2 - 0.4) * ((i + 0.5) / 4), -1.5, long / 2, 0.6, 0.72, long * 0.98, { ...c, cell: 6 }, 't');
+      for (let i = 0; i < 5; i++)
+        for (let j = 0; j < 3; j++) {
+          const [x, z] = [-19.4 + i * 9.7, 4.6 + j * 9];
+          turned(m, x, -0.86, z, [[0, 1.5], [0.9, 1.5]], 14, deco({ tint: 0x4fa090, glow: 0.55, cell: 99 }));
+          turned(m, x, -1, z, [[0, 1.8], [0.16, 1.8], [0.2, 1.5]], 14, deco({ ...c, tint: 0xb09a68, cell: 99 }));
+          turned(m, x, 0, z, [[0, 1.8], [0.1, 1.7], [0.12, 1.5]], 14, deco({ ...c, tint: 0xb09a68, cell: 99 }));
+        }
+      tube(m, [[-wide / 2, -0.4, 0], [wide / 2, -0.4, 0]], 0.8, iron, { n: 8 });
+    }, true),
+    tub = m.part(() => {
+      turned(m, 0, 0, 0, [[0, 4.4], [0.3, 4.4], [0.34, 4], [4.2, 3.7], [5.4, 2.8], [6, 1]], 18, { ...iron, tint: 0x8a7a5c, solid: 'metal', cell: 3 });
+      for (let i = 0; i < 4; i++) m.box(Math.sin((i * tau) / 4) * 3.4, 4.6, Math.cos((i * tau) / 4) * 3.4, 0.8, 0.8, 0.8, deco({ ...stone, cell: 99 }));
+    }, true),
+    vent = r.mark('vent'),
+    seat = own(r, r.mark('chock').at),
+    rest: P3 = [16, all - 3.6, 5];
+  m.place(lid, ...hinge);
+  m.place(tub, ...seat);
+  let pitch = loose ? up : down,
+    t = loose ? 99 : -1;
+  const pose = () => {
+    lid.node.rotation.x = pitch;
+    const u = soft(clamp((t - 3.2) / 7)),
+      tip = soft(clamp((t - 6) / 6)),
+      bob = t > 12 ? Math.sin(g.time * 0.5) * 0.2 : t > 0 && t < 3.2 ? Math.sin(t * 40) * 0.05 * t : 0;
+    tub.node.position.copy(r.p(seat[0] + (rest[0] - seat[0]) * tip, seat[1] + (rest[1] - seat[1]) * u + bob, seat[2] + (rest[2] - seat[2]) * tip));
+    tub.node.rotation.set(tip * 0.5 + bob * 0.05, 0, -tip * 0.35);
+  };
+  pose();
+  // The pipe up to it, with a wheel to open it by.
+  const vp = own(r, vent.at),
+    pipe = m.part(() => {
+      const c: Coat = { ...iron, tint: 0xb09a68, solid: false, cell: 99 };
+      tube(m, [[0, 0, -1.6], [0, 2.6, -1.6], [seat[0] - vp[0], 2.9, seat[2] - vp[2]], [seat[0] - vp[0], hinge[1] - vp[1] - 0.8, seat[2] - vp[2]]], 0.3, c, { n: 8 });
+      turned(m, 0, 0.9, -1.6, [[0, 0.5], [0.16, 0.5], [0.4, 0.34], [0.8, 0.34], [1, 0.5], [1.2, 0.5]], 9, c);
+    });
+  m.place(pipe, ...vp);
+  if (loose) return pose();
+  const X = r.plan.size![0] / 2,
+    D = r.plan.size![2] / 2,
+    boxes: Box[] = [[-X, 0, -D, X, all, 10], [-18, 0, 10, X, all, D]],
+    air = pool(r, levels[0], boxes, [[-X + 0.6, -D + 0.6, X - 0.6, 10], [-17.8, 10, X - 0.6, D - 0.6]], { murk: 0.25 }),
+    h = wheel(
+      r,
+      vent,
+      () => 'Open the vent',
+      () => {
+        t = 0;
+        h.spin(16);
+        g.sound.play('steam', vent.at, { gain: 1 });
+        r.done('#right');
+      },
+      () => t < 0,
+    );
+  r.read('tr-vent', v.copy(vent.at).add(w.set(0, 1.4, -1.6)).clone(), { title: 'A Vent', sort: 'MECHANISM', tone: 'use', text: 'It goes up through the lid and into the tub that is sitting on it. Somebody has written on the pipe, in pencil: not while anyone is in here.' }, 0.8);
+  let y = levels[0],
+    puff = 0;
+  r.every((dt) => {
+    if (t < 0) return;
+    const was = t;
+    t += dt;
+    if (was < 3.2 && t >= 3.2) (g.sound.play('beat', vent.at, { pitch: 0.5 }), g.shake(0.5));
+    if (t < 20) pitch = down + (up - down) * soft((t - 6) / 9);
+    pose();
+    if (t > 7 && y < levels[1]) {
+      // It comes in all round the edge, at the pace of somebody going upstairs.
+      y = Math.min(levels[1], y + dt * 0.62);
+      air.set(y);
+      if (was < 7 || Math.floor(t / 4) !== Math.floor(was / 4)) g.sound.play('water.up', g.player.pos, { gain: 0.8 });
+      if (y >= levels[1]) {
+        // Full. From here to the top it is one water.
+        air.set(all);
+        for (const s of air.sheets) s.visible = false;
+      }
+    }
+    if (t > 6 && t < 32 && (puff -= dt) < 0) {
+      puff = 0.12;
+      const { strokes } = chemistry(g);
+      void strokes;
+      g.fx.burst('splash', r.p(-16 + Math.random() * 40, 22.6 + Math.random() * 3, 11.6), { count: 6, speed: 4, color: 0xd4f2ea });
+    }
+  });
+}
+
+/** What keeps the foot's door shut: two iron weights on chains, one a pedal. Each goes up when its pedal does. */
+export function weights(r: Room) {
+  const { m, game: g } = r,
+    flags = ['#left', '#right'];
+  marks(r, 'weight').forEach((q, i) => {
+    const part = m.part(() => {
+        m.box(0, -7.4, 0, 3.6, 3.2, 1.2, { ...iron, tint: shade(k.hue.iron, 1.2), solid: 'metal', cell: 2 });
+        turned(m, 0, -4.2, 0, [[0, 0.7], [0.4, 0.5], [0.8, 0.2]], 8, { ...iron, cell: 99 });
+        for (let n = 0; n < 18; n++) m.box(0, -3.5 + n * 0.62, 0, n % 2 ? 0.34 : 0.12, 0.7, n % 2 ? 0.12 : 0.34, deco({ ...iron, cell: 99 }));
+        m.card(0, -5.8, 0.63, 1.5, 1.5, 0, { tex: 'numeral', tint: 0xd8c890 });
+      }, true),
+      p = own(r, q.at);
+    // Its chain comes over a wheel, so that it hangs before the door from the side.
+    const x = p[0] + (i ? -1 : 1) * 4.6;
+    m.place(part, x, p[1], p[2]);
+    let up = r.flag(flags[i]) ? 1 : 0;
+    r.every((dt) => {
+      const want = r.flag(flags[i]) ? 1 : 0;
+      if (up !== want && inside(r, g.player.pos) && up === 0) g.sound.play('chain', q.at, { pitch: 0.7 });
+      up += clamp(want - up, -dt / 5, dt / 5);
+      part.node.position.copy(r.p(x, p[1] + soft(up) * 9, p[2]));
+    });
+  });
+}
+
+/* ---------- odds and ends ---------- */
+
+/** Something down there, as long as the walk is wide, that keeps level with you and never comes up. */
+export function follower(r: Room) {
+  if (r.flag('#treadler')) return;
+  const { m, game: g } = r,
+    { at } = r.mark('shadow'),
+    dark: Coat = { tint: 0x0a1614, solid: false, cell: 99, double: true },
+    parts = [2.6, 2.9, 2.2, 1.4].map((wide, i) => {
+      const part = m.part(() => {
+        const L = 2.4,
+          n = [2.9, 2.2, 1.4, 0.2][i];
+        m.quad([-wide / 2, 0, 0], [-n / 2, 0, -L], [n / 2, 0, -L], [wide / 2, 0, 0], dark);
+        if (!i) m.quad([-wide / 2, 0, 0], [wide / 2, 0, 0], [0.4, 0, 2.6], [-0.4, 0, 2.6], dark);
+        if (i === 3) m.quad([0, 0, -L], [-1.5, 0, -L - 1.8], [0, 0, -L - 1.1], [1.5, 0, -L - 1.8], dark);
+      });
+      m.place(part, 0, 0, 0);
+      return part.node;
+    }),
+    pos = at.clone(),
+    trail = parts.map(() => at.clone());
+  let yaw = 0,
+    t = 0;
+  r.every((dt) => {
+    t += dt;
+    const p = g.player.pos,
+      wet = g.player.move === 'swim',
+      // It goes along beside you, further out, and turns when you turn. If you get in it goes down, to have a look at you from there.
+      to = v.set(clamp(p.x, r.box.min.x + 8, r.box.max.x - 8), at.y - (wet ? 5 : 0), clamp(at.z + Math.sin(t * 0.13) * 2.5, r.box.min.z + 7, r.box.max.z - 7));
+    w.copy(to).sub(pos);
+    const far = Math.hypot(w.x, w.z),
+      go = Math.min(far, dt * clamp(far * 0.7, 0.5, 7));
+    const want = far > 0.6 ? Math.atan2(w.x, w.z) : yaw + Math.sin(t * 0.4) * 0.3;
+    yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * Math.min(1, dt * 1.7);
+    pos.x += Math.sin(yaw) * go;
+    pos.z += Math.cos(yaw) * go;
+    pos.y += clamp(w.y, -dt, dt);
+    let ahead = pos;
+    parts.forEach((node, i) => {
+      const s = trail[i];
+      if (i) {
+        // Each piece is drawn after the one before.
+        const d = Math.hypot(ahead.x - s.x, ahead.z - s.z) || 1;
+        s.x += ((ahead.x - s.x) / d) * (d - 2.3);
+        s.z += ((ahead.z - s.z) / d) * (d - 2.3);
+        s.y = pos.y;
+        node.rotation.y = Math.atan2(ahead.x - s.x, ahead.z - s.z) + Math.sin(t * 2 - i) * 0.12;
+      } else {
+        s.copy(pos);
+        node.rotation.y = yaw + Math.sin(t * 2) * 0.06;
+      }
+      node.position.copy(s);
+      ahead = s;
+    });
+  });
+}
+/** A lamp somebody left. Light it, and it stays lit. */
+export function wick(r: Room, q: Mark, i: number) {
+  const { m, game: g } = r,
+    p = own(r, q.at),
+    part = m.part(() => {
+      m.bar([0, 0.5, -0.5], [0, 0.5, 0.1], 0.04, deco(iron), 5);
+      turned(m, 0, 0, 0, [[0, 0.16], [0.06, 0.2], [0.1, 0.15], [0.42, 0.13], [0.48, 0.2], [0.6, 0.05]], 8, deco({ ...iron, tint: 0xc0a468, cell: 99 }));
+    }),
+    fire = m.part(() => turned(m, 0, 0.12, 0, [[0, 0.13], [0.14, 0.17], [0.3, 0.13]], 8, { tint: k.hue.lamp, glow: 1, solid: false })),
+    lamp = m.lamp(p[0] + Math.sin(q.yaw) * 0.6, p[1] + 0.3, p[2] + Math.cos(q.yaw) * 0.6, k.hue.lamp, 13, 2.2),
+    glow = halo(r, v.copy(q.at).setY(q.at.y + 0.3).clone(), k.hue.lamp, 1.5, 0);
+  m.place(part, ...p, q.yaw);
+  m.place(fire, ...p, q.yaw);
+  const key = 'wick' + i;
+  let lit = !!r.get(key),
+    now = lit ? 1 : 0;
+  handle(r, key, v.copy(q.at).setY(q.at.y - 2).clone(), 'Light it', () => {
+    lit = true;
+    r.set(key);
+    g.sound.play('hero.wick-light', q.at, { gain: 0.8 });
+    g.fx.burst('ember', q.at, { count: 5 });
+  }, () => !lit, 2.2);
+  r.every((dt) => {
+    now += clamp((lit ? 1 : 0) - now, -dt * 2, dt * 2);
+    lamp.on = now;
+    fire.node.visible = now > 0.05;
+    glow.level(now * 0.6);
+  });
+}
+/** Whichever way the water runs, one can see it: threads of silt going by. */
+export function streams(r: Room) {
+  const { game: g } = r,
+    zones = g.solids.zones.filter((z) => z.kind === 'water' && z.way && Math.hypot(...z.way) > 1.5);
+  if (!zones.length) return;
+  let next = 0;
+  r.every((dt) => {
+    if ((next -= dt) > 0 || !inside(r, g.player.pos, 6)) return;
+    next = 0.09;
+    const z = zones[Math.floor(Math.random() * zones.length)],
+      c = g.camera.position;
+    v.set(clamp(c.x + (Math.random() - 0.5) * 30, z.box.min.x + 1, z.box.max.x - 1), z.box.min.y + 0.4 + Math.random() * Math.min(12, z.box.max.y - z.box.min.y - 1), clamp(c.z + (Math.random() - 0.5) * 22, z.box.min.z + 1, z.box.max.z - 1));
+    g.fx.streaks(v, w.set(...z.way!).clone(), 1, 0xb8dcd0);
+  });
+}

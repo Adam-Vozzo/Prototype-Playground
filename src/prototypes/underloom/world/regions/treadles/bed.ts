@@ -35,7 +35,7 @@ export const LEVEL: Record<string, [number, number]> = {
   eelrace: [18.4, 18.4],
   pikepool: [20, 20],
   kelp: [32, 32],
-  underbeam: [5, 5],
+  underbeam: [5, 0],
 };
 export const level = (r: Kit) => LEVEL[r.id.split('.')[1]][after(r) ? 1 : 0];
 
@@ -188,6 +188,26 @@ export function shelf(m: Mason, r: Kit, side: Side, u: number, y: number, w: num
     const v = u + s * w * 0.32;
     if (y - t > 1) b.corbel(m, x ? v : sign * face, y - t, x ? sign * face : v, d * 0.6, 0.7, stone, { yaw });
   }
+}
+/** A knee under a walk pinned to a wall: a peg out of the stone and a strut. The wall faces `yaw`. */
+export function knee(m: Mason, x: number, y: number, z: number, out: number, yaw = 0, t = 0.24) {
+  m.at(x, y, z, yaw, () => {
+    beam(m, [0, -t / 2, -0.2], [0, -t / 2, out], t, t, { ...oak, solid: false });
+    beam(m, [0, -out * 0.8, -0.1], [0, -t * 0.8, out * 0.86], t * 0.8, t * 0.8, { ...oak, solid: false });
+    turned(m, 0, -out * 0.8 - t, 0, [[0, t * 0.7], [t * 2, t * 0.8]], 6, deco({ ...iron, cell: 99 }));
+  });
+}
+/** A road on arches, h high, from a to b on its surface: one coat, no frills, so that it can be long. */
+export function arches(m: Mason, a: P, b: P, w: number, h: number, span: number, coat: Coat) {
+  const long = Math.hypot(b[0] - a[0], b[2] - a[2]),
+    n = Math.max(1, Math.round(long / span)),
+    each = long / n;
+  m.at(a[0], a[1], a[2], Math.atan2(-(b[2] - a[2]), b[0] - a[0]), () => {
+    for (let i = 0; i < n; i++) {
+      m.arch(each * (i + 0.5), -h, 0, each, h - 0.5, each * 0.76, h * 0.84, w, coat, 8);
+      m.box(each * (i + 0.5), -0.5, 0, each, 0.5, w + 0.5, coat, 'b' + (i ? 'w' : '') + (i < n - 1 ? 'e' : ''), slabs);
+    }
+  });
 }
 /** Steps from (x,y0,z) up to y1, going the way `yaw` faces (0 is south). Solid down to `base`. Gives how far they reach. */
 export function steps(m: Mason, x: number, y0: number, z: number, w: number, y1: number, yaw: number, o: { run?: number; base?: number; coat?: Coat } = {}) {

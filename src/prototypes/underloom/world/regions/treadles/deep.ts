@@ -1,12 +1,12 @@
 /** Scenery under the water: First Sump, Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
-import { after, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, g, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the left pedal hangs and how it lies: jammed down, and let go. */
-export const LEFT = { hinge: [-7, 29, 22.4] as P, wide: 19, long: 40, down: 0.37, up: 0.05 };
+export const LEFT = { hinge: [-7, 29, 22.4] as P, wide: 19, long: 44, down: 0.37, up: 0.05 };
 /** The right one: the lid over a room full of air. */
-export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0, up: -0.2, inside: [8.6, 21] as [number, number] };
+export const RIGHT = { hinge: [0, 22, -16.6] as P, wide: 50, long: 27.6, down: 0, up: -0.24, inside: [8.6, 21] as [number, number] };
 /** The crankshaft: middle of its line, how far it throws, and where its elbows stand. */
 export const CRANK = { y: 12.4, z: [-34, -10, 14, 38], s: 24, turn: [0.5, 2.1, 3.7, 5.3] };
 
@@ -18,9 +18,9 @@ const shapes: Shapes = {
   firstsump(m, r) {
     const y = level(r);
     r.floor(silt);
-    walling(r, 26);
-    piers(m, r, 'nsew', { to: 27 });
-    barrel(m, r, 'x', 26, 31.4);
+    walling(r, 27.4);
+    piers(m, r, 'nsew', { to: 27.4 });
+    barrel(m, r, 'x', 27.4, 31.4);
     const block = (x0: number, z0: number, x1: number, z1: number, top: number, open: string) => c.ledge(m, (x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0, top, z1 - z0, { ...stone, cell: 4 }, { top: slabs, under: false, open });
     block(-12, -17.4, 3, -10, 24, 'n');
     block(-17.4, -17.4, -12, -4, 20, 'nw');
@@ -80,11 +80,11 @@ const shapes: Shapes = {
     // The tram.
     const T = 20,
       tram: Coat = { ...stone, tint: 0xb4beae, cell: 4 };
-    g.viaduct(m, [15.6, T, 46], [15.6, T, -44], 4.6, T, { span: 15, coat: tram, parapet: 0, top: slabs });
+    arches(m, [15.6, T, 46], [15.6, T, -44], 4.6, T, 15, tram);
     deck(m, -3.4, -51.4, 17.9, -44, T, 1.4, tram, 'n');
     for (const x of [-2.4, 6]) m.box(x, 0, -45.4, 1.6, T - 1.4, 1.6, tram, 'tb');
     for (const s of [-0.7, 0.7]) beam(m, [15.6 + s, T + 0.05, 45], [15.6 + s, T + 0.05, -47], 0.12, 0.14, deco({ ...iron, tint: shade(k.hue.iron, 1.4) }));
-    k.boat(m, 15.6, T + 0.7, 34, 9, { tint: 0xc8a878, awning: true });
+    k.boat(m, 15.6, T + 0.7, 34, 9, { tint: 0xc8a878 });
     for (const z of [40, 8, -24]) light(m, r, 13.6, T, z, 4, { reach: 14, power: 1.6 });
     steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram });
 
@@ -101,8 +101,8 @@ const shapes: Shapes = {
     holes.push(cup(m, r, -11.8, 0, -8), cup(m, r, 6.2, 0, 21), cup(m, r, -12.4, 0, 45, { tint: 0xd8e6ee }), cup(m, r, 8, 0, -47.4, { tint: 0xf4e4c8 }));
     bubbles(m, r, -6.6, 0.1, -32, 12);
     // The big wheel that a patch goes round on, once it does go round.
-    r.mark('wheel', -10, 24, 24);
-    r.mark('tr-patch-crank', -10, 20.4, 24);
+    r.mark('wheel', -13.4, 20.6, 24);
+    m.box(-17.6, 19.6, 24, 7.6, 2, 2, iron, 'w');
     r.mark('pike', -4, 4, -20);
     r.mark('eel', 8, 9, -28);
     r.mark('eel', -8, 7, 38);
@@ -140,21 +140,22 @@ const shapes: Shapes = {
     for (const x of [-15, -6, 3]) m.box(x, 0, -23.2, 2, 11.2, 3, dark, 'tb');
     // On from there along the north wall, up to the sluice: a slope with a handrail, where the dyers' cart came down.
     steps(m, 6, 12.4, -23.2, 4.2, 18.8, W, { run: 0.6, coat: stone });
-    deck(m, 16.55, -25.4, 19.4, -20.6, 18.8, 1.2, stone, 'en');
+    deck(m, 16.8, -25.4, 19.4, -20.6, 18.8, 1.2, stone, 'en');
     m.box(18, 0, -23.8, 2.4, 17.6, 3.2, dark, 'tb');
     steps(m, 18, 18.8, -20.6, 2.7, sluice[1], 0, { run: 0.55, coat: stone });
     deck(m, 14, sluice[2] - 2.6, 19.4, sluice[2] + 4, sluice[1], 1.2, stone, 'e');
     m.box(17, 0, sluice[2] + 1.4, 3, sluice[1] - 1.2, 3, dark, 'tb');
     c.railing(m, [[14.1, sluice[1], sluice[2] - 2.4], [14.1, sluice[1], sluice[2] + 3.8], [19, sluice[1], sluice[2] + 3.8]], { style: 'iron' });
-    // The lintel that the chock is jammed under: a stone gate across the pedal's end.
-    for (const x of [-18.2, 4.6]) m.box(x, 0, -17.6, 1.9, 23.4, 2.4, stone, 'b');
-    m.box(-6.8, 21, -17.6, 21, 2.4, 2.6, stone);
-    for (const x of [-11.6, -2]) k.rod(m, [x, 23, -17.6], [x, 34.6, -17.6], 0.7);
+    // Two posts either side of the pedal's end, each with a shoulder. The chock is wider than the pedal, and jammed under both.
+    for (const s of [-1, 1]) {
+      m.box(-6.8 + s * 11.4, 0, -17.6, 1.9, 30, 2.4, stone, 'b');
+      m.box(-6.8 + s * 10.25, 21, -17.6, 0.5, 2.4, 2.4, stone, s < 0 ? 'w' : 'e');
+    }
+    for (const x of [-18.2, 4.6]) k.rod(m, [x, 29, -17.6], [x, 34.6, -17.6], 0.7);
     // What is under a pedal: air, under its high end, and what people kept there.
     r.mark('pedal', ...LEFT.hinge);
-    r.mark('chock', -7, 14, -15);
-    r.mark('tether', -12.6, 21.2, -16);
-    r.mark('tether', -1.4, 21.2, -16);
+    r.mark('tether', -13, 0, 0);
+    r.mark('tether', -1, 0, 0);
     light(m, r, -18.4, door[1], 2.2, 3, { reach: 14, power: 2.2 });
     light(m, r, 5, 12.4, -21.8, 3.4, { reach: 15, power: 2.2 });
     light(m, r, 15, sluice[1], sluice[2] - 1.8, 3.2, { reach: 15, power: 2 });
@@ -164,7 +165,8 @@ const shapes: Shapes = {
     bubbles(m, r, 10, 0, -4, 16);
     for (const [x, h, z] of [[8, 14, -8], [10, 20, 4], [-14, 9, 8]]) r.mark('eel', x, h, z);
     // The current that comes in at the sluice and will take a cottage with it.
-    flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) ? [] : [[-15.5, 23.6, 12, 1.6, 26, 21]] });
+    flood(m, r, y, { way: [-0.5, 0, 0.2], holes: after(r) || r.flag('#left') ? [] : [[-15.5, 23.4, 15.6, 1.6, 25.2, 21]] });
+    r.mark('caught', -7, 23.4, 18.3);
   },
 
   /*
@@ -185,7 +187,11 @@ const shapes: Shapes = {
     m.box(-17.4, 4.6, 14.8, 1.2, Y - 0.2 - 4.6, 9.4, skirt, '');
     m.box(-21.8, 4.6, 10.6, 7.8, Y - 0.2 - 4.6, 1.2, skirt, '');
     m.box(-16.8, 0, 11.4, 2, 4.6, 2, skirt, 'b');
-    m.box(4.2, Y - 2.4, 18.6, 42.2, 2.2, 1.6, skirt, 's');
+    // What the lid doesn't reach: a kerb of stone at the hinge, and at the south as much again as a pavement, with houses on it.
+    deck(m, -25.4, -19.4, 25.4, -16.8, Y, 0.8, skirt, 'new');
+    deck(m, -17.8, 11.2, 25.4, 19.4, Y, 1, skirt, 'es');
+    deck(m, -17.7, 11.4, -11.6, 17.4, 29.2, 0.8, stone, '');
+    for (const x of [-16.6, -12.6]) m.box(x, Y, 16.2, 1, 6.4, 1, stone, 'tb');
     // A floor in the air, where they sat and waited for their shift. Steps out of the water at the east.
     deck(m, -12, -9, 13, 16, 9.6, 9.6, stone, 'b');
     deck(m, 13, -16.4, 25.4, -11, 4, 4, stone, 'eb');
@@ -204,12 +210,12 @@ const shapes: Shapes = {
     for (const [x, z] of [[-10, 13], [11, -7], [11, 13]]) light(m, r, x, 9.6, z, 4, { reach: 17, power: 2.2 });
     light(m, r, 23.8, 4, -12, 3, { reach: 12, power: 2 });
     r.mark('pedal', ...RIGHT.hinge);
-    r.mark('chock', 6, Y + 0.6, -2);
+    r.mark('chock', 6, Y, -2);
     // Over the lid: the shaft's top and the way to the Beam.
     const q = r.doors['tr-17'].at;
     deck(m, -25.4, 15.4, -17.8, 19.4, q[1], 1, stone, 'sw');
     light(m, r, -18.6, q[1], 18.6, 3, { reach: 14, power: 2.2 });
-    for (const x of [-8, 6, 20]) k.house(m, r, x, Y + 0.6, 18.8, 6.4, 8.6, { yaw: Math.PI, deep: 0.6, lit: 0.6 });
+    for (const x of [-8, 6, 20]) k.house(m, r, x, Y, 18.2, 6.4, 8.6, { yaw: Math.PI, deep: 1.2, lit: 0.6 });
     bubbles(m, r, -21.6, 0, 15, 30, 3);
     for (const [x, h, z] of [[-4, 27, 4], [12, 28, -4], [-14, 26, 0], [0, 30, 10]]) r.mark('glim', x, h, z);
     r.mark('eel', 19, 27, 8);
@@ -221,10 +227,6 @@ const shapes: Shapes = {
       flood(m, r, all, { box: [x0, Y - 0.1, z0, x1, all, 10], sheet: true });
       flood(m, r, all, { box: [-18, Y - 0.1, 10, x1, all, z1] });
       flood(m, r, all, { box: [x0, 0, 10, -18, all, z1] });
-      r.mark('air', x0, 0, z0);
-      r.mark('air', x1, Y - 0.2, 10);
-      r.mark('air', -18, 0, 10);
-      r.mark('air', x1, Y - 0.2, z1);
     }
   },
 

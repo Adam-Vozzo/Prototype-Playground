@@ -1,6 +1,6 @@
 /** Scenery at the edge of the lake: the Dry Gallery, the Windlass, the Lamp Room and the Diving Bell. */
 import type { Shapes } from '../../types';
-import { after, b, barrel, beam, brick, c, dark, deck, deco, flood, g, iron, k, level, light, lines, oak, piers, setts, shade, silt, slabs, steps, stone, tube, turned, walling, wet, type Coat, type P } from './bed';
+import { after, b, barrel, beam, brick, c, dark, deck, deco, flood, g, iron, k, knee, level, light, lines, oak, piers, setts, shade, silt, slabs, steps, stone, tube, turned, walling, wet, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Where the water stops in the Windlass, from the top. Each is a metre under a landing; at the last the floor is dry. */
@@ -47,14 +47,14 @@ const shapes: Shapes = {
     walk([-6, Y, 10.1], [-24.6, Y, 10.1]);
     deck(m, -29.4, -11.4, -24.6, 11.4, Y, 0.5, oak, 'wns', { ...oak, tint: 0xd0d6c4 });
     walk([-24.6, Y, -10.1], [3, Y, -10.1]);
-    for (const x of lines(r, 0, 8)) if (x < 3) for (const s of [-1, 1]) b.bracket(m, x + 2.4, Y - 0.32, s * 11.38, 2.2, { yaw: s < 0 ? 0 : Math.PI, b: k.bears });
+    for (const x of lines(r, 0, 8)) if (x < 3) for (const s of [-1, 1]) knee(m, x + 2.4, Y - 0.32, s * 11.4, 2.2, s < 0 ? 0 : Math.PI);
     // Home: in sight from anywhere in the water, a lamp at the bottom of it, one halfway and one at the top.
     const top = r.doors['tr-door'].at;
     steps(m, 0.2, Y, 10.1, 2.6, 28, W, { run: 0.5, coat: oak });
     c.railing(m, [[0.4, Y + 0.3, 8.9], [17.4, 28, 8.9]], { style: 'wood', tint: 0xa8b09c });
     deck(m, 17.3, 0, 29.4, 11.4, 28, 0.7, oak, 'es', { ...oak, tint: 0xd0d6c4 });
-    for (const x of [18.6, 24]) b.bracket(m, x, 27.3, 11.38, 7, { yaw: Math.PI, drop: 5, t: 0.4, b: k.bears });
-    for (const x of [4.6, 10.6]) b.bracket(m, x, Y + (x - 0.2) * 0.72 - 0.7, 11.38, 2.2, { yaw: Math.PI, b: k.bears });
+    for (const x of [18.6, 24]) knee(m, x, 27.3, 11.4, 7, Math.PI, 0.4);
+    for (const x of [4.6, 10.6]) knee(m, x, Y + (x - 0.2) * 0.72 - 0.9, 11.4, 2.2, Math.PI);
     c.railing(m, [[17.5, 28, 8.6], [17.5, 28, 0.2], [29, 28, 0.2]], { style: 'wood', tint: 0xa8b09c, solid: true });
     light(m, r, -0.6, Y, 5.6, 3, { reach: 18, power: 2.6 });
     light(m, r, 9, 21.9, 11, 2.6, { reach: 13 });
@@ -66,7 +66,7 @@ const shapes: Shapes = {
     m.box(10.3, 0, -10, 1, 23.2, 2.8, stone, 'b', slabs);
     for (const x of [7.42, 9.78]) for (let i = 0; i < 5; i++) beam(m, [x, 16.4 + i * 1.3, -10.9], [x, 17.4 + i * 1.3, -9], 0.05, 0.07, deco({ tex: 'twist', tint: 0xe8b04a, glow: 0.3 }));
     k.jetty(m, [10.8, 23.2, -10.2], [16, 23.2, -10.2], 2.3, { down: 1, miss: 0 });
-    for (const x of [12.4, 15.2]) b.bracket(m, x, 22.8, -11.38, 2.2, { b: k.bears });
+    for (const x of [12.4, 15.2]) knee(m, x, 22.8, -11.4, 2.2);
     r.mark('ring', 14, 24.6, -6.4);
     r.mark('ring', 18.8, 25.2, -7.4);
     r.mark('gap', 9.4, Y, -7.6);
@@ -204,7 +204,7 @@ const shapes: Shapes = {
     c.railing(m, [[6.1, by, -9.2], [6.1, by, -1.6]], { style: 'iron', solid: true });
     c.railing(m, [[6.1, by, 1.6], [6.1, by, 2.9], [10.4, by, 2.9]], { style: 'iron', solid: true });
     // Down into it on foot: along the east wall, then west along the south one.
-    steps(m, 12.1, 6, 10.5, 2.5, by, Math.PI, { run: 0.45, base: 0 });
+    steps(m, 12.1, 6, 10.5, 2.5, by, Math.PI, { run: 0.435, base: 0 });
     deck(m, 10.6, 10.5, 13.4, 13.3, 6, 6, stone, 'b');
     steps(m, 2.8, 0, 11.9, 2.7, 6, W, { run: 0.46, base: 0 });
     // Soles for eight sizes of foot, in a row on a kerb by the way out.

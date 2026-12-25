@@ -1,6 +1,6 @@
 /** Scenery at the north end: the Treaders' Chapel, the Foot, the Low Road and the Climb. */
 import type { Shapes } from '../../types';
-import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, level, light, lines, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
+import { after, b, barrel, beam, brick, bubbles, c, dark, deck, deco, flood, g, iron, k, knee, level, light, lines, oak, piers, setts, shelf, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
 /** Stops of the treadwheel lift, from the bottom. */
@@ -19,12 +19,11 @@ const shapes: Shapes = {
     r.floor(slabs);
     walling(r, 15);
     piers(m, r, 'ns', { to: 17 });
-    barrel(m, r, 'x', 16, 23.3);
+    barrel(m, r, 'x', 21.3, 23.4);
     // The tower.
     const t: Coat = { ...stone, tint: 0xb8c4b4 },
       [x0, x1, z0, z1] = [q[0] - 3.6, q[0] + 3.6, 6.2, 13.4];
-    m.box(x0, 0, (z0 + z1) / 2, 0.8, 23, z1 - z0, t, 'b');
-    m.box(x1, 0, (z0 + z1) / 2, 0.8, 23, z1 - z0, t, 'b');
+    for (const x of [x0, x1]) m.box(x, 0, (z0 + 0.4 + z1) / 2, 0.79, 23.2, z1 - z0 - 0.4, t, 'bn');
     c.archway(m, (x0 + x1) / 2, 0, z0, x1 - x0, 23, 4, 4.6, 0.8, t);
     deck(m, x0 + 0.4, 9.8, x1 - 0.4, z1, q[1], 1, stone, 'swe');
     for (const [x, h] of [[x0 + 1.9, 13.6], [x1 - 1.9, 9.2], [x0 + 1.9, 4.8]]) deck(m, x - 1.5, 9.4, x + 1.5, z1, h, 0.8, stone, 's');
@@ -64,7 +63,7 @@ const shapes: Shapes = {
     deck(m, 8.4, 9.4, 16.6, 13.4, 14.3, 1.7, stone, 'sb');
     steps(m, 12.5, L, 7.2, 3, 14.3, 0, { run: 0.44, base: L });
     deck(m, D[0] - 0.4, D[2] - 0.4, D[3] + 0.4, 13.4, 18.2, 0.5, { ...oak, tint: 0xd0c098 }, 's');
-    for (const [a, z, w, d] of [[(D[0] + D[3]) / 2, D[2] - 0.2, D[3] - D[0] + 0.8, 0.4], [D[0] - 0.2, 10.4, 0.4, 5.6], [D[3] + 0.2, 10.4, 0.4, 5.6]]) m.box(a, 14.6, z, w, 3.1, d, { ...oak, tint: 0xd0c098 }, 't');
+    for (const [a, z, w, d] of [[(D[0] + D[3]) / 2, D[2] - 0.2, D[3] - D[0] + 0.8, 0.4], [D[0] - 0.2, 10.61, 0.4, 5.58], [D[3] + 0.2, 10.61, 0.4, 5.58]]) m.box(a, 14.6, z, w, 3.1, d, { ...oak, tint: 0xd0c098 }, 't');
     c.lamp(m, r, 15.4, 17.7, 11.6, { kind: 'hang', drop: 1, color: k.hue.lamp, reach: 9 });
     r.mark('bed', 10.4, 14.3, 11.6, Math.PI);
     r.mark('out', 13.4, 14.3, 10.8);
@@ -109,7 +108,7 @@ const shapes: Shapes = {
     for (const [x, h, z] of [[inn[0] + 3.4, inn[1], 19], [24.6, out[1], 15.6], [24.8, 12, -22.6]]) light(m, r, x, h, z, 3.2, { reach: 18, power: 2.2 });
     for (const [x, z] of [[-23, -20], [-23, 20], [23, 20], [-23, 0]]) light(m, r, x, 0, z, 7, { reach: 24, power: 2.6 });
     m.lamp(0, 34, 0, 0xa8d8cc, 40, 1);
-    r.mark('treadler', 0, 0, -4, 0);
+    r.mark('treadler', -2, 0, -8, 0);
     r.mark('stitch', 0, 0.2, 8);
     r.mark('tr-notion-cushion', -6, 0.3, -12);
     r.mark('spawn.arena', inn[0], inn[1], 20, Math.PI);
@@ -143,14 +142,14 @@ const shapes: Shapes = {
       for (let i = 0; i < n; i++) for (const s of [-0.22, 0.22]) m.card(x + ((i + 0.5) / n - 0.5) * w, 0.34, z + s * d, 0.5, 0.8, i * 1.3, { tex: 'reed', tint: 0x9c8a68 });
     };
     for (const [x] of fronts) for (const s of [-1.9, 1.9]) bed(x + s, -6.2, 2.6, 2.2);
-    for (const x of [-22, -14, 6, 14, 22, 30]) {
+    for (const x of [6, 14, 22, 30]) {
       bed(x, 9.4, 4.4, 2);
       m.box(x + 3.9, 0, 6.6, 3, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
-      m.box(x - 1, 0, 6.6, 4.4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
+      m.box(x - 0.9, 0, 6.6, 4, 1.3, 0.4, { ...brick, cell: 99 }, 'b');
     }
     // Number 4 has no front any more. On its high shelf there is a jar.
     const H = 8;
-    m.box(H, 0, -13.1, 8, 9, 0.4, brick, 'b');
+    m.box(H, 0, -13.1, 7.5, 9, 0.4, brick, 'b');
     for (const s of [-1, 1]) m.box(H + s * 4, 0, -11, 0.5, 9, 4.6, brick, 'b');
     c.ledge(m, H - 1.6, 1.9, -12.1, 4.2, 0.3, 1.6, oak);
     c.ledge(m, H + 2, 3.9, -12.1, 3.2, 0.3, 1.6, oak);
@@ -163,7 +162,7 @@ const shapes: Shapes = {
     r.mark('tr-page-road', 25, 1.2, 9.4);
     // Up to the lamp-man's: the road went on, once, as far as his door.
     steps(m, -13.6, 0, out[2], 3.4, out[1], -W, { run: 0.48, base: 0 });
-    deck(m, -35.4, out[2] - 2.4, -32, out[2] + 2.4, out[1], out[1], stone, 'wb');
+    deck(m, -35.4, out[2] - 2.4, -32.32, out[2] + 2.4, out[1], out[1], stone, 'wb');
     light(m, r, -33, out[1], out[2] - 1.8, 3, { reach: 12, power: 2 });
     for (const [x, z] of [[-26, -2.6], [-6, 4.6], [3, -3], [13, 4.8], [22, -3], [33, 4]]) light(m, r, x, 0, z, 4.6, { reach: 15, power: 2.2 });
     for (const x of [-24, 0, 24]) m.lamp(x, 16, 0, 0x8cd0c0, 18, 1);
@@ -195,7 +194,7 @@ const shapes: Shapes = {
     const q = r.doors['tr-climb'].at;
     // Landings: a ledge at the south under each stop.
     deck(m, -9.4, 4.4, 9.4, 9.4, q[1], 0.8, oak, 'sew', { ...oak, tint: 0xd0d6c4 });
-    for (const x of [-7, 0, 7]) b.bracket(m, x, q[1] - 0.8, 9.38, 4, { yaw: Math.PI, b: k.bears });
+    for (const x of [-7, 0, 7]) knee(m, x, q[1] - 0.8, 9.4, 4, Math.PI, 0.3);
     light(m, r, -8, q[1], 5.4, 3, { reach: 15, power: 2.2 });
     for (const [i, h] of [[1, CLIMB[1]], [2, CLIMB[2]]]) {
       shelf(m, r, 'n', 0, h, 14, 4.6, { coat: oak });
