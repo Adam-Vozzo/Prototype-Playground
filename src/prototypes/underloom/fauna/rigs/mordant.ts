@@ -186,7 +186,7 @@ const make: RigMaker = async (seed) => {
       case 'shame': {
         // Everybody can see what colour it really is.
         const hide = pulse(t % 5, 0.3, 0.8, 2.6, 3.4);
-        pose.set({ y: -0.02, pitch: -0.1 + 0.22 * hide, neck: -0.25, head: -0.3, side: 0.35 * Math.sin(t * 0.8), paws: hide, lid: 0.75, sac: 0.03, crest: 0, tail: -0.1, curl: 0.35 });
+        pose.set({ y: -0.02, pitch: -0.1 + 0.1 * hide, neck: -0.3, head: -0.35, side: 0.35 * Math.sin(t * 0.8), paws: hide, lid: 0.75, sac: 0.03, crest: 0, tail: -0.1, curl: 0.35 });
         break;
       }
       case 'dip':
@@ -222,9 +222,10 @@ const make: RigMaker = async (seed) => {
     body.rest(s.dt);
     legs.walk(s, speed > 1.7 ? trot : amble, middle);
     const lie = legs.ground,
-      sway = Math.sin(stride) * g('wave');
-    chest.move(0, g('y') + lie.y * (1 - swim) + 0.003 * Math.sin(breath) - 0.05 * Math.abs(Math.sin(over * 0.55)) * 0 + 0.02 * Math.abs(over) * 0.3, g('z'));
-    chest.turn(-g('pitch') + lie.pitch * (1 - swim), -0.16 * sway, g('roll') + lie.roll * (1 - swim) + over);
+      sway = Math.sin(stride) * g('wave'),
+      firm = (1 - swim) * (1 - clamp(g('dead')));
+    chest.move(0, g('y') + lie.y * firm + 0.003 * Math.sin(breath), g('z'));
+    chest.turn(-g('pitch') + lie.pitch * firm, -0.16 * sway, g('roll') + lie.roll * firm + over);
     gaze.step(node, from, dead || asleep ? null : s.look, dt, 0.9, 0.5, s.act === 'idle' || s.act === 'graze' ? 0.7 : 0);
     neck.turn(-g('neck') + gaze.pitch.x * 0.4, 0.2 * sway + (g('side') + gaze.yaw.x) * 0.5, 0);
     head.turn(-g('head') + gaze.pitch.x * 0.6, 0.12 * sway + (g('side') + gaze.yaw.x) * 0.5, g('side') * 0.15 + buzz);
@@ -233,7 +234,7 @@ const make: RigMaker = async (seed) => {
     sac.o.scale.set(0.82 + full * 0.85, 0.75 + full * 1.55, 0.86 + full * 0.62);
     sac.turn(0.12 * Math.sin(breath * 0.7) * full, 0, 0.1 * Math.sin(stride) * full);
     const shut = clamp(Math.max(g('lid'), blink.step(dt, s.mood) * (dead ? 0 : 1), 0), -0.2, 1);
-    lids.forEach((l, i) => l.turn(-0.62 + 1.75 * shut, 0, (i ? -1 : 1) * 0.16 * (1 - shut)));
+    lids.forEach((l, i) => l.turn(-0.62 + Math.min(1.05, 1.75 * shut), 0, (i ? -1 : 1) * 0.16 * (1 - shut)));
     eyes.forEach((e) => e.turn(gaze.pitch.x * 0.3, gaze.yaw.x * 0.3, 0));
 
     body.root.updateWorldMatrix(true, false);
@@ -277,7 +278,7 @@ const make: RigMaker = async (seed) => {
         l.local.set(side * 0.15, 0.26 + 0.02 * i, front ? 0.12 : -0.16);
       } else if (paws > 0.02 && front) {
         l.free = paws;
-        l.local.set(side * 0.055, 0.17, 0.28);
+        l.local.set(side * 0.07, 0.3, 0.2);
       } else {
         // Folded back along the sides, kicking a little.
         l.free = swim > 0.02 ? swim : s.grounded ? 0 : 0.6;

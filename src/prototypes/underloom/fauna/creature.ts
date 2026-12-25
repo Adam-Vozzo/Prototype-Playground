@@ -190,6 +190,8 @@ export class Creature implements Entity {
   slain: (() => void) | null = null;
   /** A sense of its own, asked five times a second right after eyes: whatever it finds, it writes into `senses`. */
   feels: (() => void) | null = null;
+  /** Too taken up with something to notice the hero further off than this, metres. */
+  rapt: number | null = null;
   /** Ground it keeps to when it has the choice. */
   keeps: ((at: V3) => boolean) | null = null;
   /** A bell was heard. Return true if that is all there is to it; otherwise sleepers wake and a near one stops whatever is mid-leap. */
@@ -242,7 +244,8 @@ export class Creature implements Entity {
   private blob: Blob;
   private state: RigState;
   private wasHeld = false;
-  private lastVel = new T.Vector3();
+  /** How fast it was going a step ago: what it brings to a wall. */
+  readonly lastVel = new T.Vector3();
   private ignore: { ignore?: import('../game/solids').Mover } = {};
 
   constructor(game: Game, nature: Nature, rig: Rig, at: V3, opts: SpawnOptions) {
@@ -407,6 +410,10 @@ export class Creature implements Entity {
     this.speed = speed;
     this.moving = true;
     this.straight = to;
+  }
+  /** No grip for so many seconds: it goes on the way it was going. */
+  skid(seconds: number) {
+    this.loose = Math.max(this.loose, seconds);
   }
   /** Extra costs for pathfinding: glare for those who mind it, whatever a behaviour adds. */
   shun: { at: V3; radius: number; weight: number }[] = [];

@@ -94,7 +94,7 @@ function rinse(g: Loom, e: Entity, q: Coat, loud = true) {
 }
 
 /** What it is standing in: a dye, clean water, or nothing. */
-function standsIn(g: Loom, e: Entity): Dye | 'clean' | null {
+export function standsIn(g: Loom, e: Entity): Dye | 'clean' | null {
   a.set(e.pos.x, e.pos.y + 0.05, e.pos.z);
   const z = g.solids.zone('water', a);
   if (z) return z.dye ?? 'clean';

@@ -8,6 +8,7 @@
 import * as T from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { Mason, sceneryMesh, solidGeometry } from '../areas/mason';
+import type { Cast, Part } from '../fauna/staging';
 import { ecosystem } from '../fauna/warden';
 import { made, spawn } from '../fauna/fauna';
 import type { Creature } from '../fauna/creature';
@@ -410,8 +411,22 @@ export class Site {
         // Swarms and kinds nobody has made yet are somebody else's business.
         for (const s of Object.keys(counts) as Species[]) if (!made(s)) delete counts[s];
         world.life.read(self);
-        const run = ecosystem(g, { bounds: self.box, ...opts, counts, still: true, born: (c) => world.owner.set(c, self), count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
-        void run.then((w) => world.life.tend(self, w));
+        let staged: Cast[] = [];
+        // Until it has been seen, not until the door has been opened: whoever looked in and left has missed nothing.
+        const cue = (part: Part) => 'part ' + plan.staged!.indexOf(part);
+        if (plan.staged)
+          try {
+            staged = plan.staged.filter((part) => !notes[cue(part)]).map((part) => ({ part, ...r.mark(part.at), mark: (name) => r.mark(name) }));
+            for (const { part } of staged) for (const s of [...part.does, ...(part.then ?? [])]) if (s.to) r.mark(s.to);
+          } catch (e) {
+            staged = [];
+            self.fail('staged', e);
+          }
+        const run = ecosystem(g, { bounds: self.box, ...opts, counts, staged, played: ({ part }) => void (notes[cue(part)] = 1), still: true, born: (c) => world.owner.set(c, self), count: (s: Species) => self.creatures().filter((c) => c.species === s && !c.dead).length });
+        void run.then((w) => {
+          world.life.tend(self, w);
+          if (staged.length) self.leaving.push(() => w.curtain());
+        });
         return run;
       },
       spawn: async (species, p, opts = {}) => {

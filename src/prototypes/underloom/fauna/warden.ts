@@ -10,6 +10,7 @@ import { prop } from '../sim/props';
 import { breeds } from './breeds';
 import { bear, body, made, type SpawnOptions } from './fauna';
 import { societyOf } from './society';
+import { stage, type Cast, type Role } from './staging';
 
 export interface EcosystemOptions {
   /** How many of each to keep alive. */
@@ -26,6 +27,10 @@ export interface EcosystemOptions {
   walk?: V3[];
   /** Floor points animals like to visit. */
   haunts?: V3[];
+  /** A first visit: who of them is where, doing what (fauna/staging.ts). They are of the number, and there even if the number says nobody is. */
+  staged?: Cast[];
+  /** One of them has done its part, and is an animal like any other. */
+  played?(cast: Cast): void;
   /** A room of the world: what is lost stays lost until the numbers have moved on (world/life.ts). */
   still?: boolean;
   /** How many there are, for whoever counts them otherwise than by the whole area. */
@@ -36,11 +41,16 @@ export interface EcosystemOptions {
 export interface Warden {
   count(species: Species): number;
   /** One more, by way of a den or a corner the hero can't see. null: there is no such place just now. `dark`: nobody is looking anywhere. */
-  admit(species: Species, dark?: boolean): Promise<void> | null;
+  admit(species: Species, dark?: boolean): Promise<unknown> | null;
+  /** The hero has gone: whoever they have seen at it is let off its part. The others go on waiting for them. */
+  curtain(): void;
   dispose(): void;
 }
 export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<Warden> {
-  const society = societyOf(game);
+  const society = societyOf(game),
+    parts = (opts.staged ?? []).filter((s) => made(s.part.who)),
+    playing = new Set<Role>();
+  for (const { who } of parts.map((s) => s.part)) opts.counts[who] = Math.max(opts.counts[who] ?? 0, parts.filter((s) => s.part.who === who).length);
   const kinds = (Object.keys(opts.counts) as Species[]).filter((s) => opts.counts[s] && made(s));
   const wait = new Map<Species, number>();
   const making = new Set<Species>();
@@ -82,9 +92,10 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
     making.add(s);
     const rig = await body(game, s, at, more);
     making.delete(s);
-    if (gone || game.signal.aborted) return rig.dispose();
+    if (gone || game.signal.aborted) return void rig.dispose();
     const c = bear(game, s, rig, at, { ...ways(s, den), ...more });
     opts.born?.(c);
+    return c;
   };
   const anywhere = (s: Species): V3 | null =>
     society.navFor(opts.bounds ?? null)?.any({ radius: 0.6, height: s === 'heddle' ? 5.6 : 2.4, step: 0.4, up: 0, across: 0, drop: 0, climb: false, wade: 0 }, society.rand, opts.bounds ?? game.area.bounds) ?? null;
@@ -100,9 +111,20 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
   const first = kinds.flatMap((s) => Array.from({ length: opts.counts[s]! }, (_, k) => ({ s, k })));
   await Promise.all(
     first.map(async ({ s, k }) => {
+      const list = opts.dens?.[s],
+        cast = parts.filter((p) => p.part.who === s)[k];
+      if (cast) {
+        const c = await make(s, new T.Vector3(cast.at.x, cast.at.y + 0.05, cast.at.z), list?.length ? list[k % list.length] : null);
+        if (!c) return;
+        const role = stage(c, cast, () => {
+          playing.delete(role);
+          opts.played?.(cast);
+        });
+        playing.add(role);
+        return;
+      }
       const at = place(s, k);
       if (!at) return;
-      const list = opts.dens?.[s];
       await make(s, new T.Vector3(at.x + (society.rand() - 0.5) * 0.6, at.y + 0.05, at.z + (society.rand() - 0.5) * 0.6), list?.length ? list[k % list.length] : null);
     }),
   );
@@ -177,6 +199,9 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
         if (at && (dark || !watched(at))) return make(s, at.clone().setY(at.y + 0.05), at === den ? den : null);
       }
       return null;
+    },
+    curtain() {
+      for (const role of [...playing]) if (role.risen) role.end();
     },
     dispose() {
       gone = true;

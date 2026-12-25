@@ -143,6 +143,26 @@ The hero may come to any place at any hour. `r.life()` sees to it: with no Hands
 way in. Who, and where: `nature`, `inner` and `comes` at the top of `world/life.ts`. For what a room does itself (`r.spawn`, timings) ask `game.world.life.hardness('region.room')`: 0 be kind, 1 as planned, 2 and more later on.
 What you bring in with `r.spawn` is in no count and comes back every time the room is put up, unless you remember it with `r.set`.
 
+### The first visit is staged
+
+Who is where, doing what, when the hero first lays eyes on a room is data in its plan, next to `life`; after that the living world has them. `fauna/staging.ts` plays it, `r.life()` starts it, and nobody writes code for it:
+
+```ts
+life: { ermine: 1, nib: 2 },
+staged: [
+  { who: 'ermine', at: 'ridge', does: [{ act: 'idle', for: 2 }, { hunts: 'nib' }, { to: 'hole' }] },         // hunts the way it always does, tell and all, and goes home
+  { who: 'nib', at: 'crumbs', does: [{ act: 'eat' }] },
+  { who: 'nib', at: 'nest', does: [{ act: 'sleep' }], minds: 3, then: [{ act: 'alert', at: 'hero', for: 0.7 }, { to: 'hole', speed: 4 }] },
+],
+```
+
+- `who` is one of `life`, not one more; it is there even if the numbers say it has been eaten. `at`, `to` and `cue` are marks of the shape, and `room.mjs` asks for them.
+- `does`: steps, one after another. `to` a mark, at `speed`; `act` of its rig, for so many seconds (`for`), turned `at` a mark, a species or `'hero'`; `say` a sound; `hunts` a species: its own brain has it until it has eaten. A last step without `for` goes on.
+- The curtain: before it, everybody is already at their first step. It rises when the hero can see them (or is within 9 m), or with `cue: ['door', 6]` when they are so near that mark.
+- It ends when the hero comes nearer than `minds` (7 m; less in the dark or on tiptoe), hurts it or is loud. Then come the steps of `then`, and it is an animal like any other. Fire, whatever it fears badly and the Beat go before its part.
+- Until it ends, no other animal touches it, and it doesn't notice the hero. Each part is played once per save, and counts as played only if the hero saw it.
+
+
 ## Budgets
 
 | | Limit |

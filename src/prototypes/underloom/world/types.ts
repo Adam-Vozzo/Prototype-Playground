@@ -10,6 +10,7 @@ import type { Mason } from '../areas/mason';
 import type { Entity, Palette, PlanItemKind, Species, V3 } from '../game/types';
 import type { PropKind, PropOptions } from '../sim/props';
 import type { EcosystemOptions, Warden } from '../fauna/warden';
+import type { Part } from '../fauna/staging';
 
 export type P3 = [number, number, number];
 export type RegionId = string;
@@ -49,6 +50,8 @@ export interface RoomPlan {
   events?: { flag: string; what: string; needs?: Need; mins?: number }[];
   /** Species that live here, with how many. */
   life?: Record<string, number>;
+  /** The first visit: who of `life` is where, doing what, when the hero first sees them. Once; then the living world has them. fauna/staging.ts. */
+  staged?: Part[];
   /** Species this room can't do without: always there, and safe from one another, until the hero has once been through. */
   kept?: string[];
   /** Marks the shape must have because somebody will stand there: mark name, and what kind of spot it has to be. */

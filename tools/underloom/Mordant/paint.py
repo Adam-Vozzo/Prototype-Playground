@@ -15,11 +15,11 @@ t.fill("7f7f82", "c4c4c2", "f2f2ee", lambda u, v: 0.38 + 0.42 * abs(2 * u - 1) *
 for _ in range(44):  # warts, each with its own small highlight
     x, y = t.rand.randrange(64), t.rand.randrange(80)
     r = t.rand.choice((1.3, 1.8, 2.6))
-    t.oval(x - r, y - r, x + r, y + r, "8d8d90")
+    t.oval(x - r, y - r, x + r, y + r, "a9a9ab")
     t.put(x, int(y - r * 0.4), "ffffff")
 for k in range(5):  # tide marks: every vat it has been in has left one
     y0 = 8 + k * 16
-    t.line([(x, y0 + 3 * sin(x * 0.21 + k * 2)) for x in range(0, 65, 4)], "77777c" if k % 2 else "9a9a9c")
+    t.line([(x, y0 + 3 * sin(x * 0.21 + k * 2)) for x in range(0, 65, 4)], "98989c" if k % 2 else "b2b2b4")
 
 t = sheet.tile("sac", 48, 48)
 t.fill("9a9a98", "dededa", "ffffff", lambda u, v: 0.35 + 0.6 * v, blotch=0.16)
@@ -28,13 +28,13 @@ for k in range(7):
     t.line([(x, 0), (x + 3 * sin(k * 2.1), 18), (x + 5 * sin(k * 1.3), 34), (24 + (x - 24) * 0.4, 47)], "a9a9ac")
 
 t = sheet.tile("limb", 48, 32)
-t.fill("77777a", "bcbcba", "eeeeea", lambda u, v: 0.75 - 0.4 * v, blotch=0.26, grain=0.05)
+t.fill("9c9c9e", "d6d6d4", "f6f6f2", lambda u, v: 0.8 - 0.35 * v, blotch=0.26, grain=0.05)
 
 # The crest: a skein, hung along its back in loops.
 t = sheet.tile("skein", 96, 48)
-t.fill("8e8e90", "cfcfcc", "fafaf6", lambda u, v: 0.75 - 0.5 * v, blotch=0.12)
+t.fill("a8a8aa", "dededc", "fcfcf8", lambda u, v: 0.75 - 0.5 * v, blotch=0.12)
 for x in range(96):
-    c = ("77777b", "a6a6a8", "e8e8e4", "ffffff", "d0d0ce", "98989b")[x % 6]
+    c = ("9a9a9e", "c0c0c2", "eeeeea", "ffffff", "dadad8", "b0b0b3")[x % 6]
     for y in range(48):
         t.put(x + int(1.6 * sin(y * 0.12 + x * 0.05)), y, c, 0.62)
 for k in range(8):  # loops at the top, one longer, and daylight between them

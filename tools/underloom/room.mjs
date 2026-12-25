@@ -290,7 +290,10 @@ try {
     if (pits) odd.push(`${pits} square metres have no ground at all, for instance at ${own(pit)}. Whoever falls there is put back; is that meant?`);
 
     // Marks the plan asks for, because somebody or something is going to stand there.
-    for (const [name, what] of s.bare ? [] : Object.entries(room.plan.stands ?? {})) {
+    // `staged`: the parts of a first visit (fauna/staging.ts).
+    const parts = Object.fromEntries((room.plan.staged ?? []).flatMap((p) => [p.at, p.cue?.[0], ...[...p.does, ...(p.then ?? [])].map((q) => q.to)].filter(Boolean).map((m) => [m, `the first visit: ${p.who}`])));
+    for (const p of room.plan.staged ?? []) if (!room.plan.life?.[p.who]) odd.push(`'${p.who}' has a part in the first visit and isn't in \`life\`: it goes when the room is next made`);
+    for (const [name, what] of s.bare ? [] : Object.entries({ ...parts, ...room.plan.stands })) {
       const list = s.marks[name];
       if (!list) {
         bad.push(`the plan wants a mark '${name}' (${what}): r.mark('${name}', x, y, z, yaw)`);
