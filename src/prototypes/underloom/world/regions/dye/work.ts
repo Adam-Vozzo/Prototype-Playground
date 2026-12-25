@@ -112,10 +112,10 @@ export function bookWork(m: Mason, r: ShapeKit) {
 /** Kermes are brushed off the wall with a feather on a stick, into a tin, by somebody on a rope who sings so they know. */
 export function kermesWork(m: Mason, r: ShapeKit) {
   tools(m, -5, 0, -13.35, 0, ['broom', 'hook', 'broom', 'hook', 'broom'], 3.6);
-  table(m, -9.6, 0, 11.6, Math.PI, 3, (top) => {
+  table(m, -4.4, 0, 12.4, Math.PI, 3, (top) => {
     for (let i = 0; i < 6; i++) turned(m, -1.2 + i * 0.46, top, 0.1 - (i % 2) * 0.3, [[0, 0.15], [0.2, 0.15]], 9, deco(iron), { cap: deco({ tint: 0x9c2f34 }) });
   });
-  bench(m, -9.6, 0, 9.9, 0, 2.6);
+  bench(m, -4.4, 0, 10.8, 0, 2.6);
   // The rope and its seat, up where the good ones are.
   tube(m, [[7.6, 43, -8], [7.7, 26, -8], [7.6, 12.4, -8]], 0.03, deco({ tex: 'twist', tint: 0xb0a08a }), { n: 4 });
   m.box(7.6, 12.3, -8, 0.9, 0.07, 0.36, plank);

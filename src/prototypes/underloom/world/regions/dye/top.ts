@@ -229,7 +229,11 @@ const kermeswall: Shape = (m, r) => {
   // Over to the loft's back door, on a truss the whole width of the well.
   shelf(m, [12.4, 23.4, 0], [12.4, 23.4, 9], 4, { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.4 });
   flight(m, [10.4, 23.4, 7.3], [9.2, 24, 7.3], 3, { coat: boards, top: boards, thick: 0.4 });
-  shelf(m, [9.2, 24, 7.3], [-15.4, 24, 7.3], 3, { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.4, rail: 'lr' });
+  const over = { coat: { ...boards, tint: 0x8c7c6e }, top: boards, thick: 0.4 };
+  shelf(m, [9.2, 24, 7.3], [-7.4, 24, 7.3], 3, { ...over, rail: 'lr' });
+  // The rail gave out there one morning, and they put the sweepings under it and called it a stair.
+  shelf(m, [-7.4, 24, 7.3], [-15.4, 24, 7.3], 3, { ...over, rail: 'r' });
+  c.turned(m, -11, 0, 10.6, [[0, 2.7], [0.5, 2.3], [1, 1.4], [1.25, 0.3]], 12, { tex: 'lint', tint: 0xd8b0a8, solid: 'cloth', cell: 2 });
   for (const z of [6, 8.6]) b.truss(m, -3, 23.4, z, 24, 2.4, { yaw: 0 });
   steamMain(m, r);
   portal(m, r, 'dy-7');

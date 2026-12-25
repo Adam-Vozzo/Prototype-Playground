@@ -79,12 +79,12 @@ const boiler: Shape = (m, r) => {
   m.lamp(X, 2.6, Z - 7.4, 0xffa050, 13, 1.4);
   r.halo(X, 0.8, Z + 1.6, 0xffb868, 1.4, 0.6, 0.3);
   // The stokers' gallery, up beside it to where the hole is.
-  flight(m, [-15.9, 0, -13.5], [-15.9, 7.2, -0.8], 2.7, { ...deck, rail: 'r' });
-  shelf(m, [-15.9, 7.2, -0.8], [-15.9, 7.2, 2.1], 2.8, { ...deck, hold: 'l', rail: 'r' });
-  flight(m, [-15.9, 7.2, 2.1], [-15.9, 14.2, 14.5], 2.7, { ...deck, rail: 'r' });
+  flight(m, [-15.9, 0, -13.5], [-15.9, 7.2, -0.8], 2.7, { ...deck, rail: 'l' });
+  shelf(m, [-15.9, 7.2, -0.8], [-15.9, 7.2, 2.1], 2.8, { ...deck, hold: 'r', rail: 'l' });
+  flight(m, [-15.9, 7.2, 2.1], [-15.9, 14.2, 14.5], 2.7, { ...deck, rail: 'l' });
   shelf(m, [-15.9, 14.2, 14.5], [-15.9, 14.2, 17.4], 2.8, { ...deck });
-  flight(m, [-14.5, 14.2, 15.95], [-7, 18.4, 15.95], 2.8, { ...deck });
-  shelf(m, [-5.6, 18.4, 17.4], [-5.6, 18.4, 11.7], 2.8, { ...deck, rail: 'l' });
+  flight(m, [-14.5, 14.2, 15.95], [-7, 18.4, 15.95], 2.8, { ...deck, rail: 'l' });
+  shelf(m, [-5.6, 18.4, 17.4], [-5.6, 18.4, 11.7], 2.8, { ...deck, rail: 'r' });
   flight(m, [-7, 18.4, 13], [-13.4, 22, 13], 2.6, { ...deck, rail: 'r' });
   shelf(m, [-15.35, 22, 14.3], [-15.35, 22, 7.8], 3.9, { ...deck, hold: 'l', rail: 'r' });
   steamMain(m, r);
@@ -145,7 +145,7 @@ const redroom: Shape = (m, r) => {
   piers(m, r, 15.4, () => 0, { stain: 'red', high: 3 });
   // In at the top, and down along two walls to a floor with nothing on it.
   shelf(m, [-19.8, 18, 2], [-19.8, 18, -4], 3.2, { hold: 'l', rail: 'r' });
-  flight(m, [-19.8, 12, -15.4], [-19.8, 18, -4], 3.2, { rail: 'r' });
+  flight(m, [-19.8, 12, -15.4], [-19.8, 18, -4], 3.2, { rail: 'l' });
   shelf(m, [-19.8, 12, -15.4], [-19.8, 12, -21.4], 3.2, { rail: '' });
   shelf(m, [-18.2, 12, -19.8], [-4.4, 12, -19.8], 3.2, { hold: 'l', rail: 'r' });
   flight(m, [17.4, 0, -19.8], [-4.4, 12, -19.8], 3.2, { rail: 'l' });
