@@ -46,7 +46,7 @@ export function makeSky() {
           full *= smoothstep(.12, .34, along + (who - .5) * .2);
           // The teeth of the comb: fine fibres lying along the roll, dragged a little aslant.
           float fibre = airNoise(vec2(q.x * 1.1 + f * 2.2, at * 13.)) * .6 + airNoise(vec2(q.x * 3. + f * 4., at * 31.)) * .4;
-          float wide = smoothstep(.0, .2, y); // far rows run together
+          float wide = smoothstep(.03, .15, y); // far rows run together
           float edge = full + (fibre - .5) * .24, body = smoothstep(edge + .07, edge - .1, abs(f)) * wide;
           // Round: the side towards the sun is cream, the far one keeps the sky's own colour, and the seam between two is dark.
           float turn = f / max(full, .05), light = smoothstep(-.9, .75, turn + (fibre - .5) * .9);

@@ -16,6 +16,8 @@ import { Light } from '../../../src/prototypes/underloom/look/light';
 import { air, setAir } from '../../../src/prototypes/underloom/look/materials';
 import { metres, texture } from '../../../src/prototypes/underloom/look/paint';
 import { makePost } from '../../../src/prototypes/underloom/look/post';
+import { water } from '../../../src/prototypes/underloom/look/water';
+import { mist } from '../../../src/prototypes/underloom/look/mist';
 import { makeSky } from '../../../src/prototypes/underloom/look/sky';
 import { makeHero, type Hero } from '../../../src/prototypes/underloom/player/hero';
 import { Atlas } from '../../../src/prototypes/underloom/world/atlas';
@@ -91,14 +93,24 @@ export function make(palette: Palette, d: { size: P3; open?: boolean; shape: Sha
 const said = (s: Shaped) =>
   `${s.tris} triangles, ${s.meshes.length} draws, shape ${s.ms.shape.toFixed(0)} tree ${s.ms.tree.toFixed(0)} light ${s.ms.light.toFixed(0)} ms${s.broken ? '\n' + s.broken : ''}`;
 
-let country: Outside | null = null;
-/** The whole valley, made once. */
-function outside() {
-  if (country) return country;
-  const run = makeOutside(null, new Atlas(regions));
-  let step = run.next();
-  while (!step.done) step = run.next();
-  return (country = step.value);
+let country: Outside | null = null,
+  moved: P3 = [0, 0, 0];
+/** The whole valley, made once, without the outsides of the real rooms that stand where the stand-in one does. */
+function outside(spot: P3) {
+  const atlas = new Atlas(regions);
+  if (!country) {
+    const run = makeOutside(null, atlas);
+    let step = run.next();
+    while (!step.done) step = run.next();
+    country = step.value;
+  }
+  const near = [...atlas.rooms.values()].filter((r) => Math.hypot(...r.plan.at.map((q, i) => q - spot[i])) < 55 + Math.max(...r.plan.size!) / 2);
+  // Rooms that are open to the sky are taken away when they are shown for real; here every one is.
+  const was = near.map((r) => r.plan.open);
+  for (const r of near) r.plan.open = true;
+  country.real(new Set(near.map((r) => r.id)), '');
+  near.forEach((r, i) => (r.plan.open = was[i]));
+  return country;
 }
 
 class Stage {
@@ -143,6 +155,8 @@ class Stage {
       lamp.color.setRGB(...l.color);
     }
     for (const z of s.zones) this.solids.zones.push({ ...z, box: new T.Box3(new T.Vector3(...z.min), new T.Vector3(...z.max)) });
+    for (const [x, y, z, w, d, deep, color, look] of s.waters) water(this.mason, x, y, z, w, d, deep, color, { ...look, shallow: true });
+    for (const args of s.mists) mist(this.mason, ...args);
     if (s.halos.length) {
       const g = new Glows();
       for (const h of s.halos) g.add(new T.Vector3(...h.at), h.color, h.size, h.level, h.waver);
@@ -278,8 +292,11 @@ export async function rooms(region: string, only?: string, cols = 2, pick?: numb
         p: Palette = s.room.spot ? { ...seen, fogNear: seen.vista?.[0] ?? 16, fogFar: seen.vista?.[1] ?? 330 } : own;
       stage = new Stage(p);
       if (s.room.spot) {
-        const o = outside();
-        o.group.position.fromArray(s.room.spot).negate();
+        const o = outside(s.room.spot);
+        // Its shaders take corners as world metres and know no matrix, so the corners themselves are moved.
+        const by = s.room.spot.map((q, i) => moved[i] - q) as P3;
+        o.group.traverse((mesh) => (mesh as T.Mesh).geometry?.translate(...by));
+        moved = s.room.spot;
         o.update?.(0, stage.camera, p);
         stage.scene.add(o.group);
       }

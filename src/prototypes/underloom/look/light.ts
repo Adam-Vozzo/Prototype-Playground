@@ -149,7 +149,8 @@ export class Light {
       lit += solids.reach(o, this.suns[1], 90) < 0 && !this.closed(o, this.suns[1]) ? 0.5 : 0;
       // The strip beside every shadow that was in the shade for eleven generations: it never bleached, so it is deeper than the rest.
       if (lit && this.before && solids.reach(o, this.before, 90) >= 0) lit *= 0.62;
-      if (lit) add(out, this.sun, Math.sqrt(s) * (0.35 + 0.65 * s) * lit * (0.55 + 0.45 * ao));
+      // A low sun still has to light a floor: grazing light counts for more than it should.
+      if (lit) add(out, this.sun, Math.sqrt(s) * (0.6 + 0.4 * s) * lit * (0.55 + 0.45 * ao));
     }
     for (const l of this.lamps) {
       if (l.live) continue;
