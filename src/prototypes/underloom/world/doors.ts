@@ -188,6 +188,8 @@ export class Door {
   private world: World;
   private game: Loom;
   private seal: (Part & { t: number }) | null = null;
+  /** The sides of a hole that goes through more than the two rooms' own floor and ceiling. */
+  private shaft: Part | null = null;
   private told = 0;
 
   constructor(world: World, plan: DoorPlan) {
@@ -207,6 +209,25 @@ export class Door {
       if (!this.dead) this.car = new Car(world, this, wide, high);
     } else this.shutters.push(new Shutter(game, world, this.ends[0].frame, wide, high));
     if (plan.kind === 'seal' && !game.save.doors[plan.id]) this.tie(wide, high);
+    if (plan.kind === 'drop' && plan.at && plan.atB && plan.face === 'down') this.line(plan.at, plan.atB, wide, high);
+  }
+  /** Boards round what lies between two rooms that do not touch. */
+  private line(from: readonly number[], to: readonly number[], wide: number, high: number) {
+    const m = new Mason(this.game.solids, this.game.light),
+      deep = from[1] - to[1],
+      part = m.part(() => {
+        // Behind the edges the two rooms cut for themselves, so no two faces lie in one plane.
+        for (const s of [-1, 1]) {
+          m.box(s * (wide / 2 + 0.13), -deep - 0.1, 0, 0.2, deep + 0.2, high + 0.5, plank);
+          m.box(0, -deep - 0.1, s * (high / 2 + 0.13), wide + 0.1, deep + 0.2, 0.2, plank);
+        }
+      }, true);
+    part.node.position.set(from[0], from[1], from[2]);
+    part.skin.uniforms.uThin.value = 0;
+    this.world.fixed.add(part.mover!);
+    this.game.scene.add(part.node);
+    part.mover!.tick(1 / 60);
+    this.shaft = part;
   }
   /** Red thread across it, and a knot, on both sides. */
   private tie(wide: number, high: number) {
@@ -245,7 +266,7 @@ export class Door {
     if (plan.kind === 'seal') return 'sealed';
     if (plan.kind === 'arch') return null;
     // A stitch is something the room asks of you on the way here. A key or an event is something only the door can ask.
-    const need = room === plan.a ? plan.needs : plan.kind === 'drop' ? undefined : (plan.back ?? plan.needs);
+    const need = room === plan.a ? plan.needs : (plan.back ?? (plan.kind === 'drop' ? undefined : plan.needs));
     return met(need, (term) => term in stitches || game.player.has(term)) ? null : 'locked';
   }
   private unlatch() {
@@ -347,6 +368,10 @@ export class Door {
       this.seal.node.visible = seen;
       if (seen) this.seal.skin.light(game.light, s.mid, dt);
     }
+    if (this.shaft) {
+      this.shaft.node.visible = seen;
+      if (seen) this.shaft.skin.light(game.light, s.mid, dt);
+    }
     s.update(dt, seen);
   }
   /** Need met: the threads go slack, fall, and are gone. */
@@ -369,6 +394,11 @@ export class Door {
   }
   dispose() {
     if (this.seal) scrap(this.seal);
+    if (this.shaft) {
+      const { solids } = this.game;
+      solids.movers = solids.movers.filter((m) => m.node !== this.shaft!.node);
+      scrap(this.shaft);
+    }
     for (const s of this.shutters) s.dispose();
     this.car?.dispose();
   }

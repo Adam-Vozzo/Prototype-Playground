@@ -86,11 +86,10 @@ export class Atlas {
     }
     return out;
   }
-  /** Where a door's sill is on one room's side, in the world, and the way you face walking OUT of that room. A lift has two. */
+  /** Where a door's sill is on one room's side, in the world, and the way you face walking OUT of that room. A lift has two, and so has a drop with rock in between. */
   sill(door: DoorPlan, room: string): { at: P3; face: Face } | null {
     if (!door.at || !door.face) return null;
     if (room === door.a) return { at: door.at, face: door.face };
-    if (door.kind === 'lift') return { at: door.atB ?? door.at, face: door.faceB ?? BACK[door.face] };
-    return { at: door.at, face: BACK[door.face] };
+    return { at: door.atB ?? door.at, face: door.faceB ?? BACK[door.face] };
   }
 }
