@@ -33,6 +33,8 @@ export interface MapSave {
   animals?: Record<string, 1>;
   plates?: Record<string, string>;
   read?: Record<string, 1>;
+  /** Regions whose card has been shown, so that the next time it can be a small one. */
+  titled?: Record<string, 1>;
 }
 export type DoorStand =
   | 'been' // you have been through it

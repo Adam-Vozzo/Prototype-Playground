@@ -2,7 +2,7 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|logbook|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|cards|logbook|pad|touch|sizes|all] [--shots dir]
  *   (several at once with commas: slots,prefs)
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
@@ -1113,14 +1113,14 @@ async function slots() {
   ok('New game goes straight in, with nothing, and keeps the settings', !third.title && !third.stitches && third.sound === 0.3, third);
   ok('leaving the others alone', (await kept(1))?.stitches.length === 1 && (await kept(2))?.stitches.length === 1);
   await js(() => window.__loom.ui.open());
-  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent === 'Save and leave').click()));
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
   ok('Save and leave comes back to the title', (await now()).title);
   await over(() => press(0, 'Continue'));
   const back = await now();
   ok('and the first goes on where it was', !back.title && back.room === 'thrums.heap' && back.stitches === 1, back);
 
   await js(() => window.__loom.ui.open());
-  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => b.textContent === 'Save and leave').click()));
+  await over(() => js(() => [...document.querySelectorAll('.ul-item')].find((b) => /[Ll]eave$/.test(b.textContent)).click()));
   const was = JSON.stringify((await kept(1)).stitches);
   await over(() => js(() => [...document.querySelectorAll('.ul-start-row button')].find((b) => b.textContent === 'Practise').click()));
   const sampler = await now();
@@ -1201,6 +1201,60 @@ async function prefs() {
   await step(200);
   ok('and goes', !(await js(() => document.querySelectorAll('.ul-ring').length)));
   await ctx.close();
+}
+
+/* ---------- given things, stitches, rooms, a big fight ---------- */
+async function cards() {
+  for (const size of ['1280x720', '390x844']) {
+    const { step, see, js, ctx, shoot } = await open(size, { touch: size === '390x844', dpr: size === '390x844' ? 2 : 1 });
+    const words = (s) => js((s) => document.querySelector(s).textContent, s);
+    await step(260);
+    await js(() => window.__loom.ui.place('The Long Drop'));
+    await step(4);
+    ok(`${size}: a room says its name`, (await words('.ul-place.is-in')) === 'The Long Drop');
+    await shoot(`${size}-place`);
+    await js(() => window.__loom.ui.got({ kind: 'notion', name: 'Moth Button', line: 'You fall slower under the bell, with one hand free to strike and throw', how: 'Worn on the chest.' }));
+    await step(20);
+    ok(`${size}: something given shows its picture, name and use`, /Moth Button.*You fall slower.*Worn on the chest/.test(await words('.ul-got.is-in')) && (await see('.ul-got canvas')));
+    await shoot(`${size}-got`);
+    await js(() => (window.learned = 0, window.__loom.ui.stitch('catch').then(() => (window.learned = 1))));
+    await step(110);
+    ok(`${size}: a stitch says what it gives and its key`, /Catch Stitch.*live thread/.test(await words('.ul-got.is-in')) && (await see('.ul-got .ul-cap')), await words('.ul-got'));
+    await shoot(`${size}-stitch`);
+    await step(620);
+    ok(`${size}: and is over when it has been read`, (await js(() => window.learned)) === 1 && !(await js(() => document.querySelector('.ul-got').classList.contains('is-in'))));
+    const boss = (state, hp, phase = 0) => js(([state, hp, phase]) => window.__loom.bus.emit('boss', { id: 'snarl', name: 'The Snarl', state, phase, hp, notches: [0.66, 0.33] }), [state, hp, phase]);
+    await boss('wakes', 1);
+    await step(4);
+    ok(`${size}: nothing is read out before the fight`, !(await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))));
+    await boss('fight', 1);
+    await step(70);
+    ok(`${size}: then the seam is there, with a name`, (await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))) && (await words('.ul-seam-name')) === 'The Snarl');
+    await boss('fight', 0.8);
+    await step(3);
+    await shoot(`${size}-seam-hit`);
+    await boss('open', 0.45, 1);
+    await step(50);
+    await shoot(`${size}-seam-open`);
+    const over = await js(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect(), a = box('.ul-seam');
+      return ['.ul-inst-l', '.ul-inst-r', '.ul-touch-top', '.ul-notes'].filter((s) => { const b = box(s); return b.width && b.height && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; });
+    });
+    ok(`${size}: over nothing else`, !over.length, over);
+    await boss('settled', 0.12, 2);
+    await step(40);
+    await shoot(`${size}-seam-settled`);
+    await step(140);
+    ok(`${size}: and is put away after`, !(await js(() => document.querySelector('.ul-seam').classList.contains('is-in'))));
+    await js(() => window.__loom.ui.title('Twenty-five. Whoever does you up has got it down to four minutes', '14 lint is tied in a knot where you fell'));
+    await step(20);
+    await shoot(`${size}-woken`);
+    await js(() => { const p = window.__loom.player; Object.defineProperty(p, 'cold', { get: () => 0.85, set() {}, configurable: true }); });
+    await step(320);
+    await shoot(`${size}-cold`);
+    ok(`${size}: cold is on the glass`, await js(() => document.querySelector('.ul-frost').classList.contains('is-in')));
+    await ctx.close();
+  }
 }
 
 /* ---------- the logbook ---------- */
@@ -1498,10 +1552,9 @@ async function sizes() {
 }
 
 try {
-  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, logbook, pad, touch, sizes })) if (part === 'all' || part.split(',').includes(name)) await run();
+  for (const [name, run] of Object.entries({ map, menu, basket, talk, lens, bench, hints, words, trips, slots, prefs, cards, logbook, pad, touch, sizes })) if (part === 'all' || part.split(',').includes(name)) await run();
 } finally {
   await browser.close();
-  drop();
 }
 console.log(bad ? `${bad} failed` : 'all good');
 process.exit(bad ? 1 : 0);

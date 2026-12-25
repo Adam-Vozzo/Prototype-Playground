@@ -81,7 +81,8 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
   let ask: { a: Action; pad: boolean; b: HTMLButtonElement; was: Node[]; left: number; clear: boolean } | null = null,
     raf = 0,
     /** Until everything has been let go, nothing pressed means anything but the answer. */
-    deaf = 0;
+    deaf = 0,
+    eaten = false;
   const news = h('p', { class: 'ul-set-news', role: 'status' });
   function listen(a: Action, isPad: boolean, b: HTMLButtonElement) {
     forget();
@@ -159,7 +160,17 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
         const word = isPad ? pad[a].map(padName)[0] : keyName(keys[a][0]);
         const b = h(
           'button',
-          { type: 'button', class: 'ul-bind', 'data-ask': `${a}-${isPad ? 'pad' : 'key'}`, 'aria-label': `${nameOfAction(a)}, ${isPad ? 'pad' : 'keyboard'}: ${word ?? 'none'}. Change it`, onclick: () => ask?.b !== b && performance.now() > deaf && listen(a, isPad, b) },
+          {
+            type: 'button',
+            class: 'ul-bind',
+            'data-ask': `${a}-${isPad ? 'pad' : 'key'}`,
+            'aria-label': `${nameOfAction(a)}, ${isPad ? 'pad' : 'keyboard'}: ${word ?? 'none'}. Change it`,
+            onclick: (e: Event) => {
+              // the end of the very press that was the answer
+              if (eaten || (!(e as MouseEvent).detail && performance.now() < deaf)) return;
+              if (ask?.b !== b) listen(a, isPad, b);
+            },
+          },
           h('kbd', { class: 'ul-cap' }, word ?? 'None'),
         );
         return b;
@@ -331,14 +342,17 @@ export function settings(game: Game, refit: () => void): [string, Node[], PageKe
   leaf.addEventListener(
     'pointerdown',
     (e) => {
+      eaten = false;
       if (!ask || ask.pad) return;
+      if (!ask.b.contains(e.target as Node) || e.pointerType !== 'mouse') return forget('It stays as it was.');
       e.preventDefault();
       e.stopPropagation();
-      if (ask.b.contains(e.target as Node) && e.pointerType === 'mouse') give('Mouse' + e.button);
-      else forget('It stays as it was.');
+      eaten = !e.button;
+      give('Mouse' + e.button);
     },
     true,
   );
+  leaf.addEventListener('pointerup', () => eaten && setTimeout(() => (eaten = false), 0));
   leaf.addEventListener('contextmenu', (e) => (ask || performance.now() < deaf) && e.preventDefault());
   open(last);
   return [

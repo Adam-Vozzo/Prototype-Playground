@@ -5,13 +5,16 @@ import type { Action } from '../game/input';
 import type { Entity, Game, Ui } from '../game/types';
 import type { Loom } from '../game/game';
 import { current } from '../game/save';
+import { pages } from '../story/pages';
 import { makeBench } from './bench';
+import { makeCards } from './cards';
 import { choose } from './choose';
 import { fontCss } from './fonts';
+import { makeFrost } from './frost';
 import { makeGlass } from './glass';
 import { makeHints } from './hints';
 import { makeHud } from './hud';
-import { makeKnown } from './known';
+import { knownOf, makeKnown } from './known';
 import { makeLens } from './lens';
 import { makeMap } from './map/map';
 import { makeMenu, type Page } from './menu';
@@ -19,6 +22,7 @@ import { makePress } from './plate';
 import { cap, nameOf, padHeld, padNav, steer, tapDrops, type Desk, type Layer, type Nav } from './parts';
 import { ink, surfaces } from './pix';
 import { makeRinging } from './ringing';
+import { makeSeam } from './seam';
 import { cameFor } from './saves';
 import { applyPrefs } from './settings';
 import { makeStart, makeWait } from './start';
@@ -69,6 +73,16 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   root.append(notes, panels, curtain);
   notes.append(toasts);
   const hints = makeHints(notes, game);
+  const cards = makeCards(notes, input),
+    seam = makeSeam(root, game),
+    frost = makeFrost(lensBox),
+    whisper = h('p', { class: 'ul-place', role: 'status' });
+  root.append(whisper);
+  // A page goes straight into the book, and says so.
+  const offPage = game.bus.on('item', ({ kind, what }) => {
+    const page = kind === 'page' && pages[what];
+    if (page) cards.got({ kind: 'page', name: page.title, line: page.by || 'Somebody wrote this down.', how: 'Read it in the logbook, under Pages.' });
+  });
   const ringing = makeRinging(root, game);
   notes.append(grab);
   const wait = makeWait(root);
@@ -224,6 +238,7 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
     mapPx = Math.max(px, Math.round(1.5 * dpr) / dpr);
     glass.size(w, t, px);
     hud.scale(px);
+    seam.scale(px);
     talk.size(Math.min(px, w < 560 || t < 480 ? Math.max(1, Math.round(1.2 * dpr) / dpr) : px));
   }
   const watch = new ResizeObserver(fit);
@@ -241,7 +256,10 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
   }
 
   /* ---------- words that come and go ---------- */
-  let cardLeft = 0,
+  /** Places named since the page was opened: coming back to one, its card is small. */
+  const titled = new Set<string>();
+  let placeLeft = 0,
+    cardLeft = 0,
     /** Where the title card ends, px from the top: prompts stay below it while it's up. */
     cardFoot = 0,
     first = true;
@@ -327,6 +345,16 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       if (news?.text === text) news.age = 0;
       else if (!waiting.some((n) => n.text === text)) waiting.push({ text, kind, age: 0 });
     },
+    /** The name of a room, for a moment. Nothing at all while something bigger is being said. */
+    place(name) {
+      placeLeft = 0;
+      if (first || cardLeft > 0 || seam.on || game.area?.title === name) return;
+      whisper.textContent = name;
+      whisper.classList.add('is-in');
+      placeLeft = 2.6;
+    },
+    got: (item) => cards.got(item),
+    stitch: (id) => cards.stitch(id),
     title(title, subtitle) {
       if (first) {
         // the first place is ready
@@ -335,10 +363,16 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
         if (!straight) return start.show();
       }
       card.replaceChildren(h('span', { class: 'ul-title-thread', 'aria-hidden': 'true' }), h('span', { class: 'ul-title-name' }, title), h('span', { class: 'ul-title-sub' }, subtitle));
+      // the first sight of somewhere is worth more room than the tenth; a sentence, on waking, is read rather than looked at
+      card.classList.toggle('is-said', title.length > 28);
+      card.classList.toggle('is-known', titled.has(title) || !!knownOf(game).titled?.[title]);
+      titled.add(title);
+      if (title.length <= 28) (knownOf(game).titled ??= {})[title] = 1;
+      whisper.classList.remove('is-in');
       card.classList.remove('is-in');
       void card.offsetWidth;
       card.classList.add('is-in');
-      cardLeft = 3.6;
+      cardLeft = title.length > 28 ? 5 : 3.6;
       cardFoot = (card.lastElementChild as HTMLElement).getBoundingClientRect().bottom - root.getBoundingClientRect().top;
     },
     talk: (e, lines) => talk.talk(e, lines),
@@ -413,8 +447,13 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       root.classList.toggle('is-quiet', quiet);
       hud.update(dt, game);
       lens.update(dt, game, !busy);
-      hints.update(dt, quiet, cardLeft > 0.6 || lens.up);
+      hints.update(dt, quiet, cardLeft > 0.6 || lens.up || cards.up);
       ringing.update(dt);
+      seam.update(dt, busy);
+      frost.update(p.cold ?? 0);
+      cards.update(dt, busy || !!loom.director?.on);
+      root.classList.toggle('has-seam', seam.on);
+      if (placeLeft > 0 && (placeLeft -= dt) <= 0) whisper.classList.remove('is-in');
 
       using = p.using && p.using !== p.carrying ? p.using : null;
       const what = p.carrying ? (p.carrying.scan?.().title ?? nameOf(p.carrying.kind)) : '';
@@ -507,7 +546,11 @@ export function makeUi(root: HTMLElement, game: Game): Ui {
       press.dispose();
       map.dispose();
       hints.dispose();
+      offPage();
       ringing.dispose();
+      seam.dispose();
+      frost.dispose();
+      whisper.remove();
       talk.dispose();
       bench.dispose();
       touch.dispose();

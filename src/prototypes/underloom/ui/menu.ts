@@ -35,6 +35,8 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
   }
   function build() {
     tabs.clear();
+    // A new game begins there too, for as long as the fall lasts. That one is written down, and there is nowhere to travel to.
+    const practice = game.area.id === 'sampler' && game.save.station !== 'opening';
     const tab = (id: Page, label: string, note?: string) => {
       const b = item(label, () => turn(id), note);
       b.setAttribute('aria-expanded', 'false');
@@ -54,8 +56,8 @@ export function makeMenu(host: HTMLElement, game: Game, desk: Desk, onmap: (regi
       tab('log', 'Logbook', news ? `${news} new` : undefined),
       tab('basket', 'Sewing basket'),
       tab('settings', 'Settings'),
-      game.area.stations?.length ? tab('travel', 'Travel') : null,
-      item(game.area.id === 'sampler' ? 'Leave' : 'Save and leave', () => {
+      practice && game.area.stations?.length ? tab('travel', 'Travel') : null,
+      item(practice ? 'Leave' : 'Save and leave', () => {
         (game as Loom).persist();
         again('title');
       }),

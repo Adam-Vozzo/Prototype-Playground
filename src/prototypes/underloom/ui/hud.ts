@@ -379,7 +379,7 @@ export function makeHud(): Hud {
     p.art(5, 51 - (lintPop > 0.5 ? 1 : 0), tuft, { o: ink.bone, '-': ink.bone2 });
     number(p, t, 15, 51, ink.bone, ink.void);
     const n = String(Math.floor(pl.thread));
-    number(p, n, 79 - ((numberWidth(n) / 2) | 0), 51, pl.thread < 1 ? ink.iron4 : ink.thread, ink.void);
+    number(p, n, 79 - ((numberWidth(n) / 2) | 0), 51, pl.thread < 1 ? ink.iron4 : (pl.cold ?? 0) > 0.6 ? '#a9c0c6' : ink.thread, ink.void);
   }
 
   return {
@@ -403,7 +403,7 @@ export function makeHud(): Hud {
         L = paintLeft(cells, cells > 5 ? Math.floor(80 / cells) : 16, pl.foodMax, pl.foodSleep);
         R = paintRight(pl.pinsMax);
       }
-      const now = [pl.hp, pl.hpMax, Math.floor(pl.thread), pl.pins, Math.ceil(pl.food), pl.lint, game.cycle.phase].join();
+      const now = [pl.hp, pl.hpMax, Math.floor(pl.thread), pl.pins, Math.ceil(pl.food), pl.lint, game.cycle.phase, (pl.cold ?? 0) > 0.6].join();
       const same = now === seen;
       if (!same) {
         seen = now;
@@ -430,7 +430,7 @@ export function makeHud(): Hud {
         sewn[i] = want > was ? Math.min(want, was + dt * (pl.mending ? 6 : 3)) : Math.max(want, was - dt * 5);
         if (sewn[i] !== was) {
           busy = true;
-          if (want < was && was > 0.5 && sewn[i] <= 0.5) fallen.push({ x: L.cx + 6 + i * 16, y: 24, v: -20, t: 0 });
+          if (want < was && was > 0.5 && sewn[i] <= 0.5) fallen.push({ x: L.cx + 6 + i * (pl.hpMax > 5 ? Math.floor(80 / pl.hpMax) : 16), y: 24, v: -20, t: 0 });
         }
       }
       for (let i = fallen.length; i--; ) {
