@@ -221,7 +221,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     }
     g.sound.play(impact > 20 ? 'land-hard' : 'land', at, { gain: clamp(impact / 16, 0.2, 1) * soft });
     g.sound.play(stepSounds[r.surface], at);
-    if (impact > 5) g.fx.burst('dust', at, { count: Math.round(clamp(impact, 5, 16)), speed: 1 + impact * 0.1 });
+    if (impact > 5) g.fx.burst('dust', at, { count: Math.round(clamp(impact, 5, 20)), speed: 1.2 + Math.max(0, impact - 8) * 0.28 });
+    if (impact > 14) g.rigging.kick(DOWN, 0.55 * T.MathUtils.smoothstep(impact, 12, 26));
     me.to('ground');
   }
   /** Spikes: a stitch lost and a hop clear of them. */

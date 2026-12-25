@@ -235,7 +235,8 @@ export async function makeHero(): Promise<Hero> {
     if (p.wind) a.copy(p.wind).applyAxisAngle(UP, -yaw);
     else a.set(0, 0, 0);
     s.wind.lerp(a, damp(6, dt));
-    if (p.landed > 2) giving += 7.4 * smooth(p.landed, 2, 24) + 0.9;
+    // Off a jump the knees give 13 cm; off a roof, 24 and a hand on the floor.
+    if (p.landed > 2) giving += 0.9 + 6.6 * smooth(p.landed, 2, 14) + 7.2 * smooth(p.landed, 16, 26);
     // A critically damped knee: down fast, up slower.
     giving += (-give * 169 - giving * 26) * dt;
     give = Math.max(0, give + giving * dt);

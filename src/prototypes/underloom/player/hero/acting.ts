@@ -207,9 +207,10 @@ function run(s: Scene, o: Pose) {
     o.head.x -= 0.08 * push;
   }
   weathered(s, o, still);
-  if (s.give > 0.13) {
+  o.stretch = 1 - Math.min(0.13, s.give * 0.55);
+  if (s.give > 0.15) {
     // Came down hard: one hand goes to the floor.
-    const k = smooth(s.give, 0.13, 0.2);
+    const k = smooth(s.give, 0.15, 0.21) * (1 - 0.8 * go);
     L.to(lerp(0.3, 0.2, k), lerp(0.5, 0.05, k), lerp(0.1, 0.2, k), 0);
     L.palm.set(0, -1, 0.2);
     L.fingers.set(0.3, -0.2, 1);
