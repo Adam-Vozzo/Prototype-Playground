@@ -6,6 +6,7 @@ import * as T from 'three';
 import { deco } from './kit';
 import { iron } from './bits';
 import { DECKS } from './mooring';
+import { shuttle } from './shuttle';
 
 export const undercroft: Live = (r) => {
   r.item('se-lint-moor', r.mark('se-lint-moor').at);
@@ -40,7 +41,8 @@ export const berth: Live = (r) => {
   r.read('se-bench', r.mark('bench').at, { title: 'Bench', sort: 'WAITING', text: 'Worn in five places. Whoever sat in the middle one was a good deal smaller than the rest, and swung their feet.' }, 1);
   r.prop('bell', [6.4, 0, -14.4], { pitch: 0.7, yaw: 0 });
   r.prop('crate', [11.4, 0, -13], { yaw: 0.4 });
-  r.prop('brazier', [-5.4, 0, -6.6]);
+  r.prop('brazier', [-6.4, 0, 2.6]);
+  if (r.flag('#treadler')) shuttle(r);
 };
 
 export const mooring: Live = (r) => {

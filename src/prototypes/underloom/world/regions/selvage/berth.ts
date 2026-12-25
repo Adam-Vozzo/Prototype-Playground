@@ -4,9 +4,11 @@ import { cable, hanger, joistFloor, numerals, trestle } from '../../kits/bearers
 import { beam, clutter, deco, lamp, railing, type P } from './kit';
 import { boards, green, iron, portal, steps, timber } from './bits';
 
-/** The track's line: from the buffers to the opening, rail height. */
-export const TRACK: [P, P] = [[0.3, 0.4, -10.5], [0.3, 15.55, 15.1]];
-const on = (z: number) => TRACK[0][1] + ((z - TRACK[0][2]) / (TRACK[1][2] - TRACK[0][2])) * (TRACK[1][1] - TRACK[0][1]);
+/** The middle of the track, the height of its rails on the level and at the top, and where along z it starts, bends and leaves. */
+export const TRACK = { x: 0.3, low: -0.45, high: 15.55, from: -10.3, bend: -3.4, to: 15.1 };
+export const STEEP = (TRACK.high - TRACK.low) / (TRACK.to - TRACK.bend);
+/** Height of the rails at z. */
+export const on = (z: number) => TRACK.low + Math.max(0, z - TRACK.bend) * STEEP;
 
 export const berth: Shape = (m, r) => {
   r.daylight();
@@ -22,19 +24,26 @@ export const berth: Shape = (m, r) => {
   m.box(0.35, -0.11, -13.1, 3.08, 0.11, 5.38, boards, 'b');
   for (const [a, b] of [[[-15.2, 24, -10], [-15, 0, 6.6]], [[14, 24, 0], [14.2, 0, 6.6]]] as [P, P][]) cable(m, a, b, { r: 0.12, sag: 0 });
 
-  // The track, on sleepers one can walk up, from its buffers to where the light comes in.
-  const [a, b] = TRACK;
-  for (const s of [-0.8, 0.8]) beam(m, [a[0] + s, a[1], a[2]], [b[0] + s, b[1], b[2]], 0.16, 0.22, { ...iron, cell: 6 });
-  const n = 34;
-  for (let i = 0; i < n; i++) {
-    const z = a[2] + ((i + 0.5) * (b[2] - a[2])) / n;
-    m.box(0.3, on(z) - 0.32, z, 2.7, 0.24, 0.5, { ...timber, tint: i % 4 ? timber.tint : 0xb09674, cell: 9 });
+  // The track: level in a slot between the two halves of the stage, then up on sleepers to where the light comes in.
+  const { x, low, high, from, bend, to } = TRACK;
+  for (const s of [-0.8, 0.8]) {
+    beam(m, [x + s, low, from], [x + s, low, bend + 0.06], 0.16, 0.22, { ...iron, cell: 6 });
+    beam(m, [x + s, low, bend], [x + s, high, to], 0.16, 0.22, { ...iron, cell: 6 });
   }
-  beam(m, [a[0], a[1] - 0.5, a[2]], [b[0], b[1] - 0.5, b[2]], 1.2, 0.36, oak);
-  for (const z of [1.4, 8.4]) trestle(m, 0.3, z > 5 ? 0 : -0.4, z, 2, 1.4, on(z) - 0.1, { t: 0.3 });
-  m.box(0.3, -0.5, 1.4, 3.1, 0.4, 2.6, oak);
-  for (const s of [-0.8, 0.8]) m.box(0.3 + s, 0, -11.6, 0.5, 1.1, 0.7, { ...oak, tint: 0x9a5a44 });
-  m.box(0.3, 0.6, -11.2, 2.6, 0.34, 0.3, { ...oak, tint: 0x9a5a44 });
+  m.box(x + 0.05, low - 0.22, (from + bend) / 2, 3.08, 0.14, bend - from, oak);
+  for (let i = 0; i < 8; i++) m.box(x, low - 0.1, from + 0.5 + i * 0.86, 2.5, 0.07, 0.42, { ...timber, cell: 9 }, 'b');
+  const n = 27;
+  for (let i = 0; i < n; i++) {
+    const z = bend + 0.3 + ((i + 0.5) * (to - bend - 0.3)) / n;
+    m.box(x, on(z) - 0.4, z, 2.7, 0.24, 0.46, { ...timber, tint: i % 4 ? timber.tint : 0xb09674, cell: 9 });
+  }
+  beam(m, [x, on(bend + 1.2) - 0.6, bend + 1.2], [x, high - 0.6, to], 1.2, 0.36, oak);
+  for (const z of [1.4, 8.4]) trestle(m, x, z > 5 ? 0 : -0.4, z, 2, 1.4, on(z) - 0.2, { t: 0.3 });
+  m.box(x, -0.5, 1.4, 3.1, 0.4, 2.6, oak);
+  for (const s of [-0.8, 0.8]) m.box(x + s, -0.1, from + 0.2, 0.5, 0.75, 0.4, { ...oak, tint: 0x9a5a44 });
+  m.box(x, 0.12, from + 0.16, 2.6, 0.34, 0.22, { ...oak, tint: 0x9a5a44 });
+  // A plank's width of kerb to step off from, on the side the shelter is.
+  m.box(-1.5, 0, -6.9, 0.5, 0.32, 4.6, { ...boards, tint: 0xd8c89a }, 'b');
   // And a stair beside it for people with shopping.
   steps(m, 3.4, 0, -7.4, Math.PI, 2, 8, 10.4);
   joistFloor(m, 3.6, 8, 4.3, 2.6, 2.6, { top: boards });
@@ -83,5 +92,7 @@ export const berth: Shape = (m, r) => {
   r.halo(0.3, 17.6, 15.8, 0xf2f4ff, 4, 0.5, 0);
   r.mark('bench', -11.4, 0.52, -2.4, Math.PI / 2);
   r.mark('timetable', -11.9, 2.2, -2.4, Math.PI / 2);
+  // On board, for whoever comes back by it.
+  r.mark('spawn.shuttle', -3, 0.1, -6.9, Math.PI / 2);
   r.mark('spawn.bench', -8.4, 0.1, -2.4, Math.PI / 2);
 };
