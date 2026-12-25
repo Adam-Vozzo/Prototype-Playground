@@ -439,7 +439,8 @@ export interface Land {
   root: THREE.Group;
   heightAt(x: number, z: number): number;
   /** Push a circle out of walls, props and shut gates. */
-  collide(p: Spot, r: number): void;
+  /** Push a circle out of walls and furniture; `bare` minds the walls only. */
+  collide(p: Spot, r: number, bare?: boolean): void;
   /** Can a shot or a glance get from a to b? */
   sight(ax: number, az: number, bx: number, bz: number): boolean;
   /** Distance to the first wall in a direction, at most `max`. For the head lamp's shadows. */

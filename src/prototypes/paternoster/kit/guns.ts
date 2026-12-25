@@ -122,7 +122,7 @@ export const GUNS: ItemDef[] = [
   },
   {
     id: 'pigeonhole', slot: 'gun', name: 'Pigeonhole', grade: 'issue', from: 1, blurb: 'Second post. Third post. All the posts.',
-    gun: { dmg: 0.5, rate: 2, speed: 17, count: 5, spread: 32, range: 9, push: 3, max: 15, sound: 'pop', shot: letter },
+    gun: { dmg: 0.42, rate: 2, speed: 17, count: 5, spread: 32, range: 9, push: 3, max: 15, sound: 'pop', shot: letter },
     trait: { text: 'Five letters at a time, fanned over 32°.' },
     model: (stage) => {
       const s = mount();
@@ -143,7 +143,7 @@ export const GUNS: ItemDef[] = [
   },
   {
     id: 'bulbmortar', slot: 'gun', name: 'Bulb mortar', grade: 'issue', from: 1, blurb: 'Replaces bulbs in rooms you are not in yet.',
-    gun: { dmg: 1.35, rate: 1.6, speed: 12, lob: true, splash: 1.8, range: 11, push: 6, max: 14, sound: 'thump', shot: bulb },
+    gun: { dmg: 1.05, rate: 1.6, speed: 12, lob: true, splash: 1.8, range: 11, push: 6, max: 14, sound: 'thump', shot: bulb },
     trait: {
       text: 'Lobbed. Bursts over 1.8 m and dazzles ordinary foes for 0.4 s.',
       hooks: {
@@ -205,7 +205,7 @@ export const GUNS: ItemDef[] = [
   },
   {
     id: 'springbroom', slot: 'gun', name: 'Spring-loaded broom', grade: 'issue', from: 1, blurb: 'Sweeps the far end of the corridor from this end.',
-    gun: { dmg: 1.6, rate: 1.25, speed: 15, range: 8, pierce: 9, push: 15, max: 14, sound: 'twang', shot: broomHead },
+    gun: { dmg: 1.25, rate: 1.25, speed: 15, range: 8, pierce: 9, push: 15, max: 14, sound: 'twang', shot: broomHead },
     trait: {
       text: 'Shoves everyone in a path 1.4 m wide.',
       hooks: { shoot: (g) => dress(g, 'broomhead', (s) => ((s.r = 0.7), (s.y = g.hero.y + 0.7))) },
@@ -392,9 +392,9 @@ export const GUNS: ItemDef[] = [
   },
   {
     id: 'chimneyflare', slot: 'gun', name: 'Chimney flare', grade: 'offbook', from: 2, blurb: 'For finding lost tenants. Some of them wave back.',
-    gun: { dmg: 1.2, rate: 0.85, speed: 11, lob: true, splash: 2, range: 13, push: 4, max: 11, sound: 'thump', shot: flare },
+    gun: { dmg: 1.05, rate: 0.85, speed: 11, lob: true, splash: 2, range: 13, push: 4, max: 11, sound: 'thump', shot: flare },
     trait: {
-      text: 'Burns for 4 s where it lands, ×0.2 each half second over 2 m. The sparks lean towards lost tenants.',
+      text: 'Burns for 4 s where it lands, ×0.14 each half second over 2 m. The sparks lean towards lost tenants.',
       hooks: {
         shoot: (g) =>
           dress(g, 'flare', (s) => {
@@ -538,7 +538,7 @@ function burn(g: Game, x: number, z: number): void {
     g.after(i * 0.5, () => {
       if (g.land !== land) return;
       g.fx.burst('ember', x, y + 0.3, z, { dx: dx * 2.4, dz: dz * 2.4, power: 0.6, n: 7 });
-      for (const f of g.foesIn(x, z, 2)) knock(g, f, (0.2 * g.base('gun')) / g.base(), x, z);
+      for (const f of g.foesIn(x, z, 2)) knock(g, f, (0.14 * g.base('gun')) / g.base(), x, z);
       if (i === 8) g.stage.lamps.delete(lamp);
       else lamp.on = 1 - i * 0.07;
     });

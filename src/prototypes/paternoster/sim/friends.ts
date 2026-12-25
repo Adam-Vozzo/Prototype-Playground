@@ -230,6 +230,7 @@ function stepOut(sim: Sim, f: Friend, i: number, dt: number): void {
     if (q && !m.gone) f.yaw = easeAngle(f.yaw, yawOf(q.x - f.x, q.z - f.z), 0.05, dt);
     if (!m.gone && f.st >= RELEASE) {
       m.gone = 1;
+      sim.bus.emit('gadget', { id: f.id, beat: 'throw', x: f.x, z: f.z });
       const to = q ?? { x: f.x + Math.sin(f.yaw) * 5, z: f.z + Math.cos(f.yaw) * 5, vx: 0, vz: 0, y: f.y };
       lob(sim, f, to, sim.base() * w.dmg);
     }

@@ -1,21 +1,15 @@
 /** Standard-issue legs. */
 import { Spring, TAU } from '../core/math';
 import type { ItemDef } from '../core/types';
+import { boot } from '../hero/fitter';
 import { Shape, type V3 } from '../look/mesh';
 import { C, part, rod, rods, root } from './worn';
 
 const boots: ItemDef = {
   id: 'boots', slot: 'legs', name: 'Felt boots', grade: 'issue', blurb: 'Issued in 1961. Returned never.',
   legs: { dodge: 'roll', dist: 3.6, time: 0.34, cd: 1.2, safe: 0.26, gait: 'walk' },
-  model: (stage) => {
-    const s = new Shape();
-    s.cyl(0.14, 0.12, 0.26, { at: [0, 0.07, -0.01], color: 0x5c5046, top: 0x6e6052, tile: 'fur', sides: 7 });
-    s.cyl(0.155, 0.155, 0.07, { at: [0, 0.2, -0.01], color: 0xb5a684, tile: 'fur', sides: 7 });
-    s.box(0.23, 0.12, 0.36, { at: [0, 0, 0.07], color: 0x584c42, tile: 'fur', taper: [0.8, 0.8] });
-    s.box(0.26, 0.05, 0.42, { at: [0, -0.075, 0.07], color: 0x2c2826, tile: 'rubber' });
-    s.box(0.25, 0.05, 0.05, { at: [0, 0.03, 0.12], color: C.bracket, tile: 'plain' });
-    return { object: stage.mesh(s), right: stage.mesh(s) };
-  },
+  // his own: the pair the Fitter stands in
+  model: (stage) => ({ object: stage.mesh(boot(1)), right: stage.mesh(boot(-1)) }),
 };
 
 const castors: ItemDef = {

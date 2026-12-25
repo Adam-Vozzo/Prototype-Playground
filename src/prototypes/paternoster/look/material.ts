@@ -252,6 +252,27 @@ export interface LofiOpts {
   both?: boolean;
 }
 
+/**
+ * A screen-door silhouette of a rig, drawn only where something stands in front of it, so you never lose yourself in a
+ * crowd. Draw it after everybody else and before the rig itself, sharing the rig's `uParts`.
+ */
+export function makeGhost(world: WorldUniforms, uParts: THREE.IUniform): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: /* glsl */ `
+varying vec3 vCol, vWorld, vNor, vUv, vDat;
+void main() {
+  if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard;
+  gl_FragColor = vec4(vDat.z > 0.4 ? vec3(1.0, 0.94, 0.66) : mix(vCol, vec3(1.0, 0.5, 0.16), 0.75), 1.0);
+}`,
+    uniforms: { ...world, uParts },
+    defines: { RIG: '1', SNAP: '1' },
+    vertexColors: true,
+    depthFunc: THREE.GreaterDepth,
+    depthWrite: false,
+  });
+}
+
 export function makeLofi(world: WorldUniforms, o: LofiOpts = {}): THREE.ShaderMaterial {
   const uniforms: Record<string, THREE.IUniform> = {
     ...world,

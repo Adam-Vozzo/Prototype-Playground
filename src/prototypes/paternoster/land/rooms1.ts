@@ -21,7 +21,7 @@ const yard: Tpl = {
   },
 };
 const drying: Tpl = {
-  id: 'drying', w: 13, d: 11, in: 4, out: 5, link: UP, west: 'drop', east: 'wall', floor: 'slab', side: 4,
+  id: 'drying', name: 'The drying yard', w: 13, d: 11, in: 4, out: 5, link: UP, west: 'drop', east: 'wall', floor: 'slab', side: 4,
   dress(c) {
     c.live('line', 3, 6.5, { y: 2.05, len: 5, pick: 1, yaw: 0 });
     c.put('line5', 3, 6.5);
@@ -35,7 +35,7 @@ const drying: Tpl = {
   },
 };
 const play: Tpl = {
-  id: 'play', w: 14, d: 12, in: 5, out: 4, link: UP, west: 'drop', east: 'wall', floor: 'asphalt', side: 7,
+  id: 'play', name: 'The playground', w: 14, d: 12, in: 5, out: 4, link: UP, west: 'drop', east: 'wall', floor: 'asphalt', side: 7,
   dress(c) {
     c.rug('play', 1, 3, 5, 6);
     c.rug('grass', 9, 1, 4, 5);
@@ -49,7 +49,7 @@ const play: Tpl = {
   },
 };
 const square: Tpl = {
-  id: 'square', w: 14, d: 12, in: 3, out: 7, link: UP, west: 'wall', east: 'wall', floor: 'slab', side: 3,
+  id: 'square', name: 'The square', w: 14, d: 12, in: 3, out: 7, link: UP, west: 'wall', east: 'wall', floor: 'slab', side: 3,
   dress(c) {
     c.cover('kiosk', 10, 8);
     c.put('mat', 11.5, 6.8, { solid: false });
@@ -65,7 +65,7 @@ const square: Tpl = {
   },
 };
 const hall: Tpl = {
-  id: 'hall', w: 11, d: 10, in: 1, out: 6, link: UP, west: 'wall', east: 'wall', inside: true, floor: 'lino', side: 3,
+  id: 'hall', name: 'The entrance hall', w: 11, d: 10, in: 1, out: 6, link: UP, west: 'wall', east: 'wall', inside: true, floor: 'lino', side: 3,
   dress(c) {
     c.put('runner', 3, 3, { solid: false });
     c.north('letterboxes', 3.4);
@@ -79,7 +79,7 @@ const hall: Tpl = {
   },
 };
 const passage: Tpl = {
-  id: 'passage', w: 8, d: 14, in: 2, out: 2, link: UP, west: 'wall', east: 'wall', inside: true, floor: 'lino', side: 6,
+  id: 'passage', name: 'The long passage', w: 8, d: 14, in: 2, out: 2, link: UP, west: 'wall', east: 'wall', inside: true, floor: 'lino', side: 6,
   dress(c) {
     c.put('runner', 4, 3.5, { solid: false });
     c.put('runner', 4, 10, { solid: false });
@@ -93,7 +93,7 @@ const passage: Tpl = {
   },
 };
 const gallery: Tpl = {
-  id: 'gallery', w: 14, d: 9, in: 1, out: 9, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 3,
+  id: 'gallery', name: 'The gallery', w: 14, d: 9, in: 1, out: 9, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 3,
   dress(c) {
     c.cover('planter', 6, 4);
     c.put('stool', 12.6, 6.4);
@@ -104,7 +104,7 @@ const gallery: Tpl = {
   },
 };
 const gallery2: Tpl = {
-  id: 'gallery2', w: 14, d: 10, in: 8, out: 2, link: UP, west: 'drop', east: 'wall', floor: 'slab', side: 3,
+  id: 'gallery2', name: 'The far gallery', w: 14, d: 10, in: 8, out: 2, link: UP, west: 'drop', east: 'wall', floor: 'slab', side: 3,
   bands: [{ v: 5, len: 2, h: 0.75 }],
   dress(c) {
     c.cover('planter', 3, 2);
@@ -182,7 +182,7 @@ const lobby: Tpl = {
   },
 };
 const stair: Tpl = {
-  id: 'stair', w: 12, d: 11, in: 7, out: 2, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 4,
+  id: 'stair', name: 'The back stairs', w: 12, d: 11, in: 7, out: 2, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 4,
   bands: [{ v: 5, len: 2, h: 0.75 }],
   dress(c) {
     c.cover('binstore', 1, 2);

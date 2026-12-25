@@ -272,6 +272,13 @@ export class Stage {
   }
   private near: { l: Lamp; d: number }[] = [];
 
+  /** Have every shader built before it's needed, or the first spark of the first fight stalls a phone. */
+  warm(): void {
+    this.renderer.setRenderTarget(this.rt);
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+  }
+
   render(dt: number, t: number): void {
     this.world.uTime.value = t;
     this.now = t;

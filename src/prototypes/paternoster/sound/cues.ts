@@ -70,6 +70,8 @@ const GADGET: Record<string, readonly Cue[]> = {
   'pigeoncoat flap': [['swish', -2, 1.4]], 'frontdoor slam': [['hit-wood', 5, 0.7], ['act-slam', -5, 1.2]], 'gramophone oom': [['act-blare', -11, 0.75]], 'gramophone pah': [['act-blare', -14, 1.5]],
   'callbutton land': [['act-slam', 4, 0.75], ['lift-bell', 2]], 'posttube fire': [['shot-thump', 4, 0.8], ['hiss', 6, 1.5]], 'posttube thud': [['act-slam', -2, 1.1]], 'posttube bump': [['hit-metal', -2]],
   'polisher bump': [['hit-rubber', -3, 1.1]],
+  // tenants, who throw what they have
+  'zora throw': [['swish', -5, 0.95]], 'anton throw': [['swish', -4, 0.75], ['bits', -9]], 'pim throw': [['coo', 3, 1.2], ['swish', -8, 1.4]],
 };
 
 export function wire(app: App, desk: Desk, music: Music, fx: Effects): { off(): void; update(dt: number): void } {

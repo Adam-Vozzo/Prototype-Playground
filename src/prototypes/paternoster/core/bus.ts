@@ -16,7 +16,7 @@ export interface Events {
   step: { x: number; z: number; left: boolean; gait: string };
   soup: { x: number; z: number };
   device: { id: string; index: number };
-  /** Something a gadget does after it's set off: the lift lands, the tube fires. */
+  /** Something a gadget does after it's set off, or a tenant's throw: the lift lands, the tube fires. */
   gadget: { id: string; beat: string; x: number; z: number };
   denied: { what: 'soup' | 'device' | 'dodge' | 'coupons' };
   heroHurt: { amount: number; share: number; from: Foe | null };

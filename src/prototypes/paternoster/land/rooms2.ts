@@ -21,7 +21,7 @@ const dock: Tpl = {
   },
 };
 const row: Tpl = {
-  id: 'row', w: 14, d: 11, in: 1, out: 8, link: UP, west: 'wall', east: 'wall', floor: 'brick', side: 4,
+  id: 'row', name: 'Boiler row', w: 14, d: 11, in: 1, out: 8, link: UP, west: 'wall', east: 'wall', floor: 'brick', side: 4,
   dress(c) {
     c.cover('boiler', 1, 8);
     c.cover('boiler', 5, 8);
@@ -34,7 +34,7 @@ const row: Tpl = {
   },
 };
 const pipebridge: Tpl = {
-  id: 'pipebridge', w: 9, d: 14, in: 2, out: 3, link: UP, west: 'drop', east: 'drop', floor: 'floor', side: 6,
+  id: 'pipebridge', name: 'The pipe bridge', w: 9, d: 14, in: 2, out: 3, link: UP, west: 'drop', east: 'drop', floor: 'floor', side: 6,
   dress(c) {
     c.cover('manifold', 0, 6);
     c.put('firegrate', 6.6, 4, { solid: false });
@@ -46,7 +46,7 @@ const pipebridge: Tpl = {
   },
 };
 const valves: Tpl = {
-  id: 'valves', w: 13, d: 11, in: 7, out: 2, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 3,
+  id: 'valves', name: 'The valve room', w: 13, d: 11, in: 7, out: 2, link: UP, west: 'wall', east: 'drop', floor: 'floor', side: 3,
   dress(c) {
     c.cover('manifold', 5, 5);
     c.north('gauges', 8.6);
@@ -59,7 +59,7 @@ const valves: Tpl = {
   },
 };
 const coalstore: Tpl = {
-  id: 'coalstore', w: 13, d: 12, in: 3, out: 5, link: UP, west: 'drop', east: 'wall', floor: 'ash', side: 5,
+  id: 'coalstore', name: 'The coal store', w: 13, d: 12, in: 3, out: 5, link: UP, west: 'drop', east: 'wall', floor: 'ash', side: 5,
   dress(c) {
     c.cover('coalbig', 9, 9);
     c.put('coalheap', 1.6, 9.6);
@@ -73,7 +73,7 @@ const coalstore: Tpl = {
   },
 };
 const fans: Tpl = {
-  id: 'fans', w: 14, d: 10, in: 9, out: 2, link: UP, west: 'wall', east: 'wall', floor: 'floor', side: 4,
+  id: 'fans', name: 'The fans', w: 14, d: 10, in: 9, out: 2, link: UP, west: 'wall', east: 'wall', floor: 'floor', side: 4,
   bands: [{ v: 5, len: 2, h: 0.75 }],
   dress(c) {
     c.live('fan', 8, 10.02, { y: 1.5, v: 6 });
@@ -88,7 +88,7 @@ const fans: Tpl = {
   },
 };
 const tanks: Tpl = {
-  id: 'tanks', w: 13, d: 11, in: 2, out: 7, link: UP, west: 'drop', east: 'wall', floor: 'concrete', side: 3,
+  id: 'tanks', name: 'The tanks', w: 13, d: 11, in: 2, out: 7, link: UP, west: 'drop', east: 'wall', floor: 'concrete', side: 3,
   dress(c) {
     c.cover('tank', 2, 7);
     c.cover('tank', 7, 4);
@@ -101,7 +101,7 @@ const tanks: Tpl = {
   },
 };
 const lockers: Tpl = {
-  id: 'lockers', w: 11, d: 10, in: 5, out: 1, link: UP, west: 'wall', east: 'wall', floor: 'mess', side: 4,
+  id: 'lockers', name: 'The lockers', w: 11, d: 10, in: 5, out: 1, link: UP, west: 'wall', east: 'wall', floor: 'mess', side: 4,
   dress(c) {
     c.north('lockers', 7);
     c.north('lockers', 9.4);

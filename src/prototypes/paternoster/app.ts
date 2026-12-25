@@ -76,6 +76,7 @@ export class PaternosterApp implements App {
       bus.on('encounter', (e) => e.state === 'done' && e.enc.kind === 'boss' && this.openLift()),
     );
     this.land(0);
+    this.stage.warm();
   }
 
   get reach(): number {

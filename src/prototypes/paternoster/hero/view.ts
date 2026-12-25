@@ -5,11 +5,11 @@
 import * as THREE from 'three';
 import { clamp, ease, lerp, smooth, Spring, wrapAngle } from '../core/math';
 import type { Hero, KitModel, KitMotion, Slot } from '../core/types';
-import { makeLofi } from '../look/material';
+import { makeGhost, makeLofi } from '../look/material';
 import { Rig } from '../look/rig';
 import type { Stage } from '../look/stage';
 import type { Wear } from '../sim/wear';
-import { boot, fitter, LAMP, mitten, type FitterNode } from './fitter';
+import { fitter, LAMP, type FitterNode } from './fitter';
 import { FRAME as F } from './frame';
 import { blank, frameOf, KEYS, mix, type Pose } from './pose';
 import * as go from './moves';
@@ -120,6 +120,7 @@ export class HeroView {
   private lidR = new Spring(1.1, 900, 48);
   private lidT = new Spring(0.2, 500, 34);
   private kick = new Spring(0, 420, 24);
+  private ghost: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
   private bored = 0;
   private look = { yaw: 0, pitch: 0, roll: 0, lid: 0, odd: 0 };
@@ -138,6 +139,12 @@ export class HeroView {
   constructor(private stage: Stage) {
     this.rig = new Rig(fitter, stage);
     this.object = this.rig.object;
+    // staff first, then this where they hide him, then him
+    this.ghost = new THREE.Mesh(fitter.geometry, makeGhost(stage.world, this.rig.mesh.material.uniforms.uParts));
+    this.ghost.frustumCulled = false;
+    this.ghost.renderOrder = 1;
+    this.rig.mesh.renderOrder = 2;
+    this.object.add(this.ghost);
     this.kitMat = makeLofi(stage.world, { snap: true });
     this.kitMat.uniforms.uFlash = this.rig.mesh.material.uniforms.uFlash;
     this.kitMat.uniforms.uTint = this.rig.mesh.material.uniforms.uTint;
@@ -177,6 +184,7 @@ export class HeroView {
       for (const o of [m.object, m.right]) o?.traverse((c) => {
         const mesh = c as THREE.Mesh;
         if (mesh.material === this.stage.matLoose) mesh.material = this.kitMat;
+        mesh.renderOrder = 2;
       });
       this.kit.set(key, m);
       if (key === 'legs' && m.right) {
@@ -185,11 +193,7 @@ export class HeroView {
       } else this.socket[key].add(m.object);
     };
     for (const s of ['tool', 'arm', 'gun', 'head', 'back', 'legs'] as const) if (!only || only === s) {
-      const id = w.def(s)?.id;
-      // his own boots and mitten are part of the body
-      if (id === 'boots') put(s, { object: this.stage.mesh(boot(1)), right: this.stage.mesh(boot(-1)) });
-      else if (id === 'mitt') put(s, { object: this.stage.mesh(mitten()) });
-      else put(s, w.def(s)?.model(this.stage) ?? null);
+      put(s, w.def(s)?.model(this.stage) ?? null);
     }
     if (!only || only === 'device') for (let i = 0; i < 3; i++) {
       const it = w.device(i);
@@ -682,6 +686,7 @@ export class HeroView {
     for (const m of this.kit.values()) for (const o of [m.object, m.right]) o?.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
     this.kit.clear();
     this.kitMat.dispose();
+    this.ghost.material.dispose();
     this.rig.dispose();
   }
 }

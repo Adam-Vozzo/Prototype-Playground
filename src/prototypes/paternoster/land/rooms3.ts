@@ -21,7 +21,7 @@ const hatchtop: Tpl = {
   },
 };
 const lights: Tpl = {
-  id: 'lights', w: 14, d: 11, in: 2, out: 8, link: UP, west: 'drop', east: 'wall', floor: 'snow', side: 4,
+  id: 'lights', name: 'The skylights', w: 14, d: 11, in: 2, out: 8, link: UP, west: 'drop', east: 'wall', floor: 'snow', side: 4,
   dress(c) {
     c.cover('skylight3', 7, 6);
     c.cover('skylight2', 1, 7);
@@ -33,7 +33,7 @@ const lights: Tpl = {
   },
 };
 const aerials: Tpl = {
-  id: 'aerials', w: 13, d: 12, in: 6, out: 2, link: UP, west: 'drop', east: 'drop', floor: 'gravel', side: 6,
+  id: 'aerials', name: 'The aerials', w: 13, d: 12, in: 6, out: 2, link: UP, west: 'drop', east: 'drop', floor: 'gravel', side: 6,
   dress(c) {
     c.put('mast', 2, 4);
     c.put('mastred', 10.6, 9.6);
@@ -47,7 +47,7 @@ const aerials: Tpl = {
   },
 };
 const lofts: Tpl = {
-  id: 'lofts', w: 13, d: 11, in: 3, out: 7, link: UP, west: 'wall', east: 'drop', floor: 'deck', side: 3,
+  id: 'lofts', name: 'The pigeon lofts', w: 13, d: 11, in: 3, out: 7, link: UP, west: 'wall', east: 'drop', floor: 'deck', side: 3,
   dress(c) {
     c.cover('loft', 1, 8);
     c.put('stool', 5, 7.6);
@@ -61,7 +61,7 @@ const lofts: Tpl = {
   },
 };
 const chimneys: Tpl = {
-  id: 'chimneys', w: 14, d: 10, in: 9, out: 1, link: UP, west: 'drop', east: 'wall', floor: 'snow', side: 3,
+  id: 'chimneys', name: 'The chimneys', w: 14, d: 10, in: 9, out: 1, link: UP, west: 'drop', east: 'wall', floor: 'snow', side: 3,
   bands: [{ v: 5, len: 2, h: 0.75 }],
   dress(c) {
     c.cover('chimneys', 5, 3);
@@ -76,7 +76,7 @@ const chimneys: Tpl = {
   },
 };
 const tank: Tpl = {
-  id: 'tank', w: 12, d: 11, in: 2, out: 6, link: SPAN, west: 'drop', east: 'drop', north: 'rail', floor: 'snow', side: 4,
+  id: 'tank', name: 'The water tank', w: 12, d: 11, in: 2, out: 6, link: SPAN, west: 'drop', east: 'drop', north: 'rail', floor: 'snow', side: 4,
   dress(c) {
     c.cover('watertank', 8, 6);
     c.cover('skylight2', 2, 7);
@@ -88,7 +88,7 @@ const tank: Tpl = {
   },
 };
 const plant: Tpl = {
-  id: 'plant', w: 13, d: 11, in: 7, out: 3, link: UP, west: 'wall', east: 'drop', floor: 'slab', side: 4,
+  id: 'plant', name: 'The plant roof', w: 13, d: 11, in: 7, out: 3, link: UP, west: 'wall', east: 'drop', floor: 'slab', side: 4,
   dress(c) {
     c.cover('duct', 1, 4);
     c.cover('duct', 8, 8);

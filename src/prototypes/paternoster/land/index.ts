@@ -71,7 +71,7 @@ export function buildLand(stage: Stage, floor: FloorId, seed: number, tenants: r
   return {
     floor, name: NAMES[floor][0], sub: NAMES[floor][1], seed, mood: MOODS[floor], dry: plan.rooms.filter((q) => q.tpl.inside).map((q) => [q.x0, q.z0 - q.d, q.x0 + q.w, q.z0]), grid, start: plan.start, encounters: plan.encounters,
     gates: live.gates, props: live.props, beats: plan.beats, homes: floor === 0 ? plan.homes : undefined, root, heightAt,
-    collide: (p, r) => grid.collide(p, r, solid.near(p.x, p.z)),
+    collide: (p, r, bare) => grid.collide(p, r, bare ? undefined : solid.near(p.x, p.z)),
     sight: (ax, az, bx, bz) => grid.sight(ax, az, bx, bz),
     ray: (x, z, dx, dz, max) => grid.ray(x, z, dx, dz, max, true),
     update: (dt, t, g) => live.update(dt, t, g),

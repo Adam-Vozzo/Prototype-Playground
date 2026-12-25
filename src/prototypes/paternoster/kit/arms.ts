@@ -7,6 +7,7 @@
 import { clamp as limit, dist, Spring } from '../core/math';
 import type { Foe, Game, ItemDef } from '../core/types';
 import type { Pickup } from '../sim/game';
+import { mitten } from '../hero/fitter';
 import { Shape } from '../look/mesh';
 import * as THREE from 'three';
 import { ALONG_X, ALONG_Z, C, Carry, clamp, Clock, Dangle, drag, group, heavy, inFan, inLane, knock, Pulse, put, SIDE } from './held';
@@ -44,22 +45,14 @@ export const ARMS: ItemDef[] = [
       },
     },
     model: (stage) => {
-      const s = new Shape();
-      s.cyl(0.075, 0.09, 0.2, { at: [0, -0.1, 0], color: 0x8a94a0, tile: 'knit', sides: 6 });
-      s.cyl(0.13, 0.11, 0.09, { at: [0, -0.22, 0], color: C.cream, top: C.white, tile: 'fur', sides: 7 });
-      s.box(0.21, 0.25, 0.16, { at: [0, -0.37, 0.01], color: 0xb98d52, top: C.pale, tile: 'leather', taper: [0.86, 0.86] });
-      s.box(0.19, 0.08, 0.14, { at: [0, -0.52, 0.01], rot: [Math.PI, 0, 0], color: 0xb98d52, tile: 'leather', taper: [0.7, 0.7] });
-      s.box(0.09, 0.19, 0.1, { at: [-0.12, -0.36, 0.05], rot: [0, 0, 0.5], color: 0xb98d52, tile: 'leather', taper: [0.8, 0.8] });
-      s.box(0.12, 0.13, 0.02, { at: [0, -0.4, 0.095], color: C.oxblood, tile: 'leather' });
-      const o = stage.mesh(s);
+      const o = stage.mesh(mitten());
       const carry = new Carry(o, 0.35, 0.2);
-      o.scale.setScalar(1.2);
       return {
         object: group(o),
         update: (dt, m) => {
           const k = mitt.step(dt);
           carry.step(dt, m, k);
-          o.scale.setScalar(1.2 + k * k * 0.7);
+          o.scale.setScalar(1 + k * k * 0.6);
         },
       };
     },

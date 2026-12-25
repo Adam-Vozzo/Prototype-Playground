@@ -76,6 +76,9 @@ export class Sim implements Game {
   private dropped = new Set<string>();
   private slotBag: Slot[] = [];
   private freePos = { x: 0, z: 0 };
+  /** Seconds of pushing without getting anywhere, and of climbing out over the furniture. */
+  private pinned = 0;
+  private climb = 0;
 
   constructor(
     readonly stage: Stage,
@@ -717,6 +720,7 @@ export class Sim implements Game {
     h.aimYaw = easeAngle(h.aimYaw, tgt ? yawOf(tgt.x - h.x, tgt.z - h.z) : h.yaw, 0.06, dt);
 
     this.moveBody(h, dt);
+    this.unwedge(input, dt);
     const v = Math.hypot(h.vx, h.vz);
     if (h.act === 'free' && v > 0.6) {
       this.stepT += dt * v;
@@ -912,7 +916,8 @@ export class Sim implements Game {
     let bd = 1.5;
     for (const p of this.land.props) {
       if (!p.label || p.used) continue;
-      const d = dist(p.x, p.z, h.x, h.z) - p.r;
+      // a cage is bigger than the person in it
+      const d = dist(p.x, p.z, h.x, h.z) - p.r - (p.kind === 'tenant' ? 0.6 : 0);
       if (d < bd) {
         bd = d;
         this.near = p;
@@ -948,10 +953,46 @@ export class Sim implements Game {
     }
   }
 
+  /**
+   * A knock or a dodge can wedge the Fitter behind a chest with no gap wide enough to leave by. If pushing gets nowhere
+   * and no direction leads out, he climbs over: walls still count, furniture doesn't until he's clear of it.
+   */
+  private unwedge(input: Input, dt: number): void {
+    const h = this.hero;
+    if (this.climb > 0) {
+      this.climb -= dt;
+      const p = { x: h.x, z: h.z };
+      this.land.collide(p, h.r);
+      if (this.climb <= 0 && Math.hypot(p.x - h.x, p.z - h.z) > 0.01) this.climb = dt;
+      return;
+    }
+    const push = Math.hypot(input.mx, input.mz) > 0.3 && Math.hypot(h.vx, h.vz) > 1;
+    // net progress, as being shoved from chest to wall and back also counts as stuck
+    if (!push || Math.hypot(h.x - this.lastX, h.z - this.lastZ) > 0.3) {
+      this.pinned = 0;
+      this.lastX = h.x;
+      this.lastZ = h.z;
+    } else this.pinned += dt;
+    if (this.pinned < 0.35) return;
+    this.pinned = 0;
+    for (let i = 0; i < 12; i++) {
+      const p = { x: h.x, z: h.z };
+      for (let s = 0; s < 12; s++) {
+        p.x += Math.sin((i * Math.PI) / 6) * 0.12;
+        p.z += Math.cos((i * Math.PI) / 6) * 0.12;
+        this.land.collide(p, h.r);
+      }
+      if (Math.hypot(p.x - h.x, p.z - h.z) > 0.9) return;
+    }
+    this.climb = 0.25;
+  }
+  private lastX = 0;
+  private lastZ = 0;
+
   private moveBody(b: Body, dt: number): void {
     this.freePos.x = b.x + (b.vx + b.kx) * dt;
     this.freePos.z = b.z + (b.vz + b.kz) * dt;
-    this.land.collide(this.freePos, b.r);
+    this.land.collide(this.freePos, b.r, b === this.hero && this.climb > 0);
     b.x = this.freePos.x;
     b.z = this.freePos.z;
     const k = Math.exp(-dt / 0.11);

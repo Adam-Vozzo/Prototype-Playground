@@ -25,6 +25,8 @@ export interface LinkSpec {
 export type Side = 'wall' | 'drop';
 export interface Tpl {
   id: string;
+  /** What the map calls it, unless the step has a label of its own. */
+  name?: string;
   w: number;
   d: number;
   /** Column where the 4 m openings start, on the south and north edges. */
@@ -465,7 +467,7 @@ export class Plan {
   private way(): void {
     for (const q of this.rooms) {
       const s = this.openNear(q.x0 + q.w / 2, q.z0 - q.d / 2);
-      this.beats.push({ kind: q.step.beat, label: q.step.label, main: q.main, x: s.x, z: s.z, r: Math.max(q.w, q.d) / 2 });
+      this.beats.push({ kind: q.step.beat, label: q.step.label ?? q.tpl.name, main: q.main, x: s.x, z: s.z, r: Math.max(q.w, q.d) / 2 });
     }
     const a = this.rooms[0];
     this.start = { x: a.inX + 2, z: a.z0 - (this.floor ? 2.5 : 9.2), yaw: Math.PI };
