@@ -1,0 +1,1225 @@
+import * as T from 'three';
+
+/** All dimensions are in metres relative to the garage roof. Building tops are absolute. */
+type Obstacle = { x: number; z: number; w: number; d: number; h: number };
+type Batch = [T.Matrix4, T.Color][];
+const pi = Math.PI;
+const clamp = T.MathUtils.clamp;
+
+function art(w: number, h: number) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c.getContext('2d')!;
+}
+function texture(g: CanvasRenderingContext2D) {
+  const t = new T.CanvasTexture(g.canvas);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+// Tileable low-frequency stain, concrete grain and vertical leaks in separate channels.
+function stone(random: () => number) {
+  const n = 512,
+    size = n * n;
+  const data = new Uint8Array(size * 4);
+  const noise = new Float32Array(size);
+  for (let layer = 0; layer < 3; layer++) {
+    noise.fill(0);
+    let total = 0;
+    for (let oct = 2; oct <= 512; oct *= 2) {
+      const scale = layer === 0 ? 1 / Math.pow(oct, 0.42) : layer === 1 ? oct ** 0.17 : 1;
+      const w = oct,
+        h = layer === 2 ? Math.max(1, oct / 32) : oct;
+      const source = Float32Array.from({ length: w * h }, random);
+      total += scale;
+      for (let y = 0; y < n; y++) {
+        const v = (y * h) / n,
+          j = Math.floor(v),
+          t = v - j;
+        for (let x = 0; x < n; x++) {
+          const u = (x * w) / n,
+            i = Math.floor(u),
+            s = u - i;
+          const a = j * w,
+            b = ((j + 1) % h) * w,
+            k = (i + 1) % w;
+          noise[y * n + x] +=
+            scale *
+            ((source[a + i] * (1 - s) + source[a + k] * s) * (1 - t) +
+              (source[b + i] * (1 - s) + source[b + k] * s) * t);
+        }
+      }
+    }
+    for (let i = 0; i < size; i++)
+      data[i * 4 + layer] = clamp((noise[i] / total - 0.5) * 2.2 + 0.5, 0, 1) * 255;
+  }
+  const t = new T.DataTexture(data, n, n);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+// Relief, blind slats, missing panes and light bled through the original steel window frames.
+function glazing(random: () => number) {
+  const g = art(1024, 1024);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 64; i++) {
+    const x = (i % 8) * 128,
+      y = (i >> 3) * 128;
+    const lit = random() > 0.23,
+      high = random() > 0.49;
+    const h = high ? 68 : 42,
+      top = 96 - h;
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = lit ? '#666' : '#111';
+    g.shadowColor = lit ? '#888' : '#070707';
+    g.shadowBlur = 21;
+    g.fillRect(10, top, 106, h);
+    g.shadowBlur = 0;
+    g.fillStyle = '#040404';
+    g.fillRect(8, top - 2, 110, h + 5);
+    const count = high ? 5 : 8;
+    for (let j = 0; j < count; j++) {
+      const w = 104 / count,
+        start = 12 + w * j;
+      const light = lit && random() > 0.1;
+      const bright = light ? 0.35 + random() * 0.65 : 0.07;
+      g.globalAlpha = bright;
+      g.fillStyle = '#fff';
+      g.fillRect(start, top, w - 2, h);
+      g.globalAlpha = 1;
+      if (high && random() > 0.25) {
+        const rad = g.createLinearGradient(start, top, start + w, top + h);
+        rad.addColorStop(0, '#00000022');
+        rad.addColorStop(0.4, '#040404fa');
+        rad.addColorStop(1, '#00000088');
+        g.fillStyle = rad;
+        g.fillRect(start + 2, top + 2, w - 6, h - 6);
+      }
+      g.fillStyle = '#111111be';
+      g.fillRect(start, top, w - 2, random() * h * 0.3);
+      for (let k = 0; k < 4; k++)
+        g.fillRect(start + random() * w, top + h, random() * w * 0.6, -random() * h * 0.24);
+      g.fillStyle = '#111';
+      g.fillRect(start, top + h * 0.33, w, 2);
+    }
+    g.restore();
+  }
+  for (let i = 0; i < 90000; i++) {
+    g.fillStyle = '#00000022';
+    g.fillRect(random() * 1024, random() * 1024, random() * 2, random() * 10);
+  }
+  return texture(g);
+}
+
+const vert = `
+  varying vec3 p,n,c,edgeDist;
+  void main() {
+    vec4 pos=instanceMatrix*vec4(position,1.);
+    vec3 scale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+    edgeDist=(.5-abs(position))*scale;
+    n=normalize(mat3(instanceMatrix)*(normal/scale));p=pos.xyz;c=instanceColor;
+    gl_Position=projectionMatrix*viewMatrix*pos;
+  }`;
+const haze = `
+  uniform float dawn;
+  uniform sampler2D stone;
+  vec3 sky(vec3 dir) {
+    float a=1.-smoothstep(-.29,.05,dir.y);
+    vec2 uv=dir.xz/max(.15,abs(dir.y))*.11;
+    float cloud=texture2D(stone,uv).r;
+    vec3 night=mix(vec3(.035,.066,.046),vec3(.105,.192,.138),cloud*.54+a*.46);
+    vec3 morning=mix(vec3(.10,.29,.24),vec3(.36,.68,.65),cloud*.5+max(dir.y,0.)*.45+dir.x*.13);
+    vec3 base=mix(night,morning,dawn);
+    vec3 foggy=mix(base,mix(vec3(.14,.29,.21),vec3(.77,.94,.85),dawn),a);
+    float sun=pow(max(dot(dir,normalize(vec3(.8,.17,-.53))),0.),7.);
+    vec3 orange=mix(vec3(.25,.12,.065),vec3(.89,.39,.055),.18+sun*.39+cloud*.41);
+    return mix(foggy,mix(orange,vec3(.93,.63,.27),a*.74),smoothstep(.72,.99,dawn));
+  }
+  vec3 fog(vec3 col,vec3 pos) {
+    float d=length(pos-cameraPosition);
+    vec3 ray=normalize(pos-cameraPosition);
+    float ash=1.-exp(-pow(d*(.0034+dawn*.0013),1.7));
+    float deep=smoothstep(27.,100.,-pos.y+texture2D(stone,pos.xz*.009).r*29.);
+    vec3 mist=mix(vec3(.11,.29,.195),vec3(.73,1.,.88),min(1.,dawn*1.42));
+    mist=mix(mist,vec3(.91,.59,.29),smoothstep(.72,.99,dawn));
+    return mix(mix(col,mist,deep),sky(ray),ash);
+  }
+`;
+const frag =
+  haze +
+  `
+  varying vec3 p,n,c,edgeDist;
+  uniform sampler2D offices;
+  uniform sampler2D darkness;
+  uniform float clock;
+  float hash(vec2 q) {return fract(sin(dot(q,vec2(15.73,61.13)))*591.25);}
+  float joint(vec2 uv) {
+    vec2 f=abs(fract(uv)-.5);
+    return smoothstep(.466,.498,max(f.x,f.y));
+  }
+  vec3 lamp(vec3 light,vec3 col,float h,vec2 jitter) {
+    vec3 toLamp=light-p;
+    float spread=dot(toLamp,toLamp);
+    vec3 r=reflect(normalize(p-cameraPosition),vec3(0.,1.,0.));
+    vec3 delta=normalize(toLamp)-r;
+    delta.xz+=jitter;
+    float streak=dot(delta*vec3(1.,.24,1.),delta*vec3(1.,.24,1.));
+    return col*(h/(h+spread)+.62/(1.+streak*90.)*h*8./(h*8.+spread));
+  }
+  void main(){
+    vec3 col=c;
+    vec3 norm=abs(n);
+    bool up=norm.y>.75;
+    vec2 uv=up?p.xz:vec2(norm.x>norm.z?p.z:p.x,p.y);
+    vec3 a=texture2D(stone,uv*.126).rgb;
+    vec3 b=texture2D(stone,uv*.49).rgb;
+    float dirt=clamp(.07+.73*a.r+.56*b.g+.27*b.r+.29*a.b,.24,1.5);
+    #ifdef DEPTH
+      float slit=texture2D(offices,uv/vec2(23.,18.)).r;
+      col=vec3(.05,.105,.088)*dirt*(.6+.4*n.z)+c;
+      if(!up)col+=vec3(.25,.34,.23)*slit*(.16+.6*a.r);
+      else col*=1.6;
+    #endif
+    #ifdef FACADE
+      vec2 metre=uv/vec2(6.,3.7);
+      float panel=joint(metre);
+      float ledge=smoothstep(.94,.99,fract(metre.y));
+      float shade=.19+.09*dawn+.076*n.z;
+      vec3 cement=vec3(.19,.202,.147)*dirt*shade*(1.-.71*panel+.52*ledge);
+      float window=texture2D(offices,metre/8.).r;
+      float row=hash(vec2(floor(metre.y),floor(p.x*.021+p.z*.015)));
+      float intensity=.17+smoothstep(.12,.32,row)*1.23;
+      vec3 light=(up?vec3(0.):mix(c,vec3(1.,.52,.24),.82*smoothstep(.73,1.,dawn))*intensity*window);
+      col=cement+light*(.74+.47*b.r)+light*light*.25;
+    #endif
+    #ifdef SURFACE
+      vec2 tile=uv/vec2(2.45,1.65);
+      float seam=joint(tile+.006*b.r);
+      float edge=joint(tile+.016*b.g);
+      float normalLight=.28+.28*n.y+.13*n.z-.1*n.x;
+      if(p.z< -241.&&abs(p.x)<11.&&p.z> -266.&&p.y<17.) {
+        normalLight*=.29+1.7*smoothstep(0.,9.,9.-length(p.xz-vec2(0.,-252.)));
+      }
+      if(p.z>4.&&p.z<15.&&abs(p.x+10.)<4.7&&p.y<4.5){
+        normalLight*=.61+1.4*smoothstep(0.,6.,6.-length(p.xz-vec2(-11.,10.)));
+      }
+      col=c*dirt*max(.1,normalLight+dawn*.26)*(.53+a.b*.71)*(1.-seam*.77+edge*.14);
+      vec3 rim=abs(edgeDist)+abs(n);
+      float lip=min(rim.x,min(rim.y,rim.z));
+      float chip=1.-smoothstep(.0,.032,lip);
+      col+=vec3(.13,.106,.076)*chip*smoothstep(.27,.76,b.g);
+      col+=vec3(.047,.036,.021)*smoothstep(.69,.77,texture2D(stone,uv*vec2(2.,.13)).r);
+      float stain=1.-smoothstep(.1,.4,a.r+.12*b.g);
+      col=mix(col,col*vec3(.55,.31,.18),stain*.75);
+      col*=.66+.56*b.g;
+      if(p.z>4.&&p.z<15.&&abs(p.x+10.)<4.7&&p.y<4.5) {
+        col*=vec3(.34,.97,.74);
+        col+=vec3(.009,.148,.045)*exp(-.45*length(p-vec3(-10.,3.,10.)))*dirt;
+      }
+      if(p.z< -241.&&abs(p.x)<11.&&p.z> -266.&&p.y<17.) {
+        col*=vec3(.21,.56,.74);
+        col+=vec3(.015,.18,.14)*exp(-.27*length(p-vec3(0.,14.,-252.)))*dirt;
+      }
+      col+=vec3(.44,.104,.04)*exp(-.24*length(p.xy-vec2(-31.,4.)))*a.b;
+      if(p.z< -241.&&abs(p.x)<11.&&p.y<17.)col+=vec3(.52,.092,.04)*exp(-.44*length(p-vec3(0.,13.,-265.)))*a.b;
+    #endif
+    #ifdef DECK
+      vec2 tile=uv/vec2(2.38,2.47);
+      bool office=p.x< -5.5&&p.z>=5.&&p.z<15.&&p.x> -14.5;
+      bool lobby=p.z< -242.&&abs(p.x)<11.&&p.z> -266.;
+      if(lobby||office) {
+        tile=uv*2.;
+        col=mix(vec3(.17,.09,.058),vec3(.58,.56,.44),mod(floor(tile.x)+floor(tile.y),2.));
+      }
+      float crack=joint(tile+.034*b.r+.014*b.g);
+      float wear=hash(floor(tile));
+      float drips=texture2D(stone,uv*vec2(.54,.12)).g;
+      float wet=smoothstep(.34,.6,a.r+.22*b.g);
+      float water=texture2D(stone,uv*.12+clock*.018).g;
+      float ripple=water*.15+b.g*.46;
+      vec2 jitter=vec2(ripple-.31,b.b*.21-.1);
+      vec3 light=vec3(.03,.055,.045);
+      if(p.z> -26.) {
+        light+=lamp(vec3(-15.,10.,-27.),vec3(.95,.24,.093),56.,jitter);
+        light+=lamp(vec3(6.,4.,-3.),vec3(.28,.67,.57),17.,jitter);
+        light+=lamp(vec3(-10.,3.,9.),vec3(.16,.95,.45),19.,jitter);
+        light+=lamp(vec3(-5.,4.,-1.),vec3(.51,.67,.33),14.,jitter);
+      } else if(p.z< -204.) {
+        light+=lamp(vec3(0.,13.,-251.),vec3(.12,.81,.72),68.,jitter);
+        light+=lamp(vec3(2.,17.,-241.),vec3(.82,.24,.065),49.,jitter);
+        light+=lamp(vec3(sign(p.x)*14.,12.,-222.),vec3(.22,.69,.56),31.,jitter);
+      } else if(p.x>90.) {
+        light+=lamp(vec3(145.,33.,-150.),vec3(.91,.18,.07),171.,jitter);
+        light+=lamp(vec3(128.,22.,-129.),vec3(.34,.61,.5),62.,jitter);
+      } else {
+        float j=floor((-p.z-35.)/20.);
+        for(int i=0;i<2;i++){
+          float k=j+float(i);
+          vec3 post=vec3(32.*sin(3.14159*(k+.5)/9.)+4.*(mod(k,2.)*2.-1.),p.y+6.,-35.-20.*k);
+          light+=lamp(post,vec3(.66,.75,.37),16.,jitter)*smoothstep(0.,15.,19.-abs(p.z-post.z));
+        }
+      }
+      float puddle=smoothstep(.51,.79,a.r*.68+drips*.17+b.r*.29);
+      col=col*dirt*(.25+.15*dawn+.11*a.r)*(1.-.69*crack)*(.72+.36*wear);
+      col+=light*(.11+.57*wet)*(.03+1.16*b.g)*(.18+.83*a.r);
+      if(lobby||office){
+        vec2 size=lobby?vec2(11.,12.):vec2(4.5,5.);
+        vec2 diff=abs(p.xz-(lobby?vec2(0.,-254.):vec2(-10.,10.)))/size;
+        float occ=1.-.91*smoothstep(.21,1.,max(diff.x,diff.y));
+        col*=occ;
+        if(office)col*=.11+.89*smoothstep(.32,1.16,length(max(abs(p.xz-vec2(-10.,10.3))-vec2(2.,.5),vec2(0.))));
+      } else {
+        vec3 ray=normalize(p-cameraPosition);
+        vec2 reflected=p.xz+ray.xz*min(47.,7./max(.08,-ray.y))+jitter*4.;
+        float silhouette=texture2D(offices,reflected/vec2(31.,23.)).r;
+        col+=puddle*mix(vec3(.11,.151,.095),mix(vec3(.17,.32,.24),vec3(.38,.18,.061),smoothstep(.72,1.,dawn)),dawn)*(.17+silhouette*2.5);
+        col*=.63+.43*drips;
+      }
+      if(office||lobby)col*=vec3(.59,1.,1.24);
+      if(p.z< -25.&&p.z> -205.&&p.x<60.){
+        float x=abs(p.x-32.*sin(3.14159*(-p.z-25.)/180.));
+        float broken=step(.34,fract(p.z*.19));
+        float paint=max((1.-smoothstep(.058,.088,x))*broken,1.-smoothstep(.08,.12,abs(x-5.88)));
+        col=mix(col,vec3(.33,.268,.114)*dirt,paint*smoothstep(.22,.57,b.g));
+        col*=.78+.22*smoothstep(.15,.39,abs(x-1.05));
+      }
+      if(lobby && abs(p.x)<2.51 && abs(p.z+249.)<5.4) {
+        // A frayed woven runner, with a broken diamond border.
+        vec2 rug=abs(p.xz-vec2(0.,-249.));
+        float ink=step(.61,abs(fract(rug.x*1.85)-.5)+abs(fract(rug.y*1.85)-.5));
+        float border=min(2.51-rug.x,5.4-rug.y);
+        if(border<.36)ink=step(.5,fract(border*9.));
+        vec3 thread=mix(vec3(.31,.039,.026),vec3(.094,.046,.04),ink);
+        col=mix(thread,col,smoothstep(.54,.88,b.g*.48+a.r*.42))*dirt*.83;
+      }
+      col*=.62+.58*texture2D(stone,uv*.94).g;
+      col*=texture2D(darkness,vec2((p.x+65.)/256.,1.-(p.z+290.)*6./2048.)).r;
+    #endif
+    gl_FragColor=vec4(fog(col,p),1.);
+  }`;
+
+export function buildCity(scene: T.Scene) {
+  let seed = 91291;
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  const blocks: Obstacle[] = [];
+  const wall = (x: number, z: number, w: number, d: number, h: number) => blocks.push({ x, z, w, d, h });
+  const uni = {
+    darkness: { value: new T.Texture() },
+    dawn: { value: 0 },
+    clock: { value: 0 },
+    stone: { value: stone(rand) },
+    offices: { value: glazing(rand) },
+  };
+  scene.fog = new T.FogExp2(0x112017, 0.0061);
+  const hemi = new T.HemisphereLight(0xbdd9ca, 0x544e38, 1.45);
+  const moon = new T.DirectionalLight(0xedffc0, 1.3);
+  moon.position.set(-0.7, 0.9, 0.42);
+  scene.add(hemi, moon);
+  const dome = new T.Mesh(
+    new T.SphereGeometry(1, 20, 12),
+    new T.ShaderMaterial({
+      uniforms: uni,
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader:
+        'varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
+      fragmentShader: haze + 'varying vec3 ray;void main(){gl_FragColor=vec4(sky(normalize(ray)),1.);}',
+    }),
+  );
+  dome.frustumCulled = false;
+  dome.renderOrder = -10;
+  scene.add(dome);
+  const mat = new T.Object3D();
+  const mass: Batch = [],
+    light: Batch = [],
+    panes: Batch = [],
+    pipes: Batch = [],
+    deck: Batch = [],
+    distant: Batch = [];
+  const tar = 0x161b19,
+    rust = 0x703423,
+    steel = 0x485241,
+    stoneGrey = 0x626045;
+  function put(group: Batch, color: number) {
+    mat.updateMatrix();
+    group.push([mat.matrix.clone(), new T.Color(color).convertLinearToSRGB()]);
+  }
+  function box(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color = steel,
+    group = mass,
+    angle = 0,
+  ) {
+    mat.position.set(x, y, z);
+    mat.rotation.set(0, angle, 0);
+    mat.scale.set(w, h, d);
+    put(group, color);
+  }
+  function pipe(
+    x: number,
+    y: number,
+    z: number,
+    X: number,
+    Y: number,
+    Z: number,
+    r: number,
+    color = steel,
+  ) {
+    const delta = new T.Vector3(X - x, Y - y, Z - z);
+    mat.position.set((x + X) / 2, (y + Y) / 2, (z + Z) / 2);
+    mat.scale.set(r, delta.length(), r);
+    mat.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize());
+    put(pipes, color);
+  }
+  function cable(
+    x: number,
+    y: number,
+    z: number,
+    X: number,
+    Y: number,
+    Z: number,
+    sag: number,
+    r = 0.05,
+  ) {
+    const pt = (n: number): [number, number, number] => [
+      x + (X - x) * n,
+      y + (Y - y) * n - sag * 4 * n * (1 - n),
+      z + (Z - z) * n,
+    ];
+    for (let i = 0; i < 10; i++) pipe(...pt(i * 0.1), ...pt((i + 1) * 0.1), r, tar);
+  }
+  const halo = art(128, 128);
+  const gradient = halo.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(0.12, '#ffffff77');
+  gradient.addColorStop(0.49, '#ffffff17');
+  gradient.addColorStop(1, '#ffffff00');
+  halo.fillStyle = gradient;
+  halo.fillRect(0, 0, 128, 128);
+  const glow = texture(halo);
+  function bloom(x: number, y: number, z: number, c: number, size: number) {
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map: glow,
+        transparent: true,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        color: c,
+      }),
+    );
+    sprite.position.set(x, y, z);
+    sprite.scale.setScalar(size);
+    scene.add(sprite);
+  }
+  function sign(
+    label: string,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    yaw = 0,
+    vertical = false,
+  ) {
+    const g = art(vertical ? 224 : label.length * 128, vertical ? label.length * 220 : 220);
+    g.lineJoin = 'bevel';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 192px sans-serif';
+    g.shadowColor = '#ff2505';
+    for (let i = 0; i < label.length; i++) {
+      const u = vertical ? 112 : 128 * i + 64,
+        v = vertical ? 220 * i + 120 : 120;
+      g.save();
+      g.translate(u, v);
+      g.scale(vertical ? 1.32 : 0.72, 1.18);
+      for (const [line, blur, ink] of [
+        [17, 48, '#f7301044'],
+        [7, 20, '#ff3e1d'],
+        [3, 7, '#ffd8a2'],
+      ] as const) {
+        g.shadowBlur = blur;
+        g.lineWidth = line;
+        g.strokeStyle = ink;
+        g.strokeText(label[i], 0, 0, 142);
+      }
+      g.restore();
+    }
+    const neon = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({
+        map: texture(g),
+        blending: T.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    neon.position.set(x, y, z);
+    neon.rotation.y = yaw;
+    scene.add(neon);
+  }
+  // A second, mostly submerged city. Each tower intersects the luminous cloud layer.
+  for (let i = 0; i < 3100; i++) {
+    const x = rand() * 1040 - 480,
+      z = rand() * 1040 - 640;
+    const w = 4 + rand() * 8,
+      h = -93 + rand() * 68;
+    const d = 4 + rand() * 10;
+    box(x, (h - 155) / 2, z, w, h + 155, d, rand() > 0.5 ? 0x091510 : 0x182821, distant);
+    if (h > -63 && i % 3 !== 0) {
+      const cap = 1 + (i % 6);
+      box(x - w * 0.12, h + cap * 0.5, z, w * 0.56, cap, d * 0.76, 0x15261e, distant);
+      if (i % 4 === 1) {
+        box(x, h + cap + 4, z, 0.26, 8, 0.26, 0x120708, distant);
+        box(x, h + cap + 8, z, 0.46, 0.46, 0.46, 0xff3d18, light);
+      }
+    }
+  }
+  const warm = 0xfff9ac,
+    jade = 0x7ad8a6,
+    ice = 0x43a398;
+  function tower(x: number, z: number, w: number, d: number, h: number, c: number, detail = true) {
+    wall(x, z, w, d, h);
+    box(x, (h - 130) / 2, z, w, h + 130, d, c, panes);
+    if (!detail) return;
+    box(x, h, z, w + 0.7, 0.8, d + 0.7, tar);
+    box(x, h + 2, z, w * 0.75, 4, d * 0.6, steel);
+    for (const s of [-1, 1]) {
+      box(x + s * (w * 0.5 - 1), h / 2 - 30, z, 1.91, h + 60, d + 1.2, steel);
+      box(x, h / 2 - 30, z + s * (d * 0.5 - 1), w + 0.4, h + 60, 1.4, tar);
+      for (let y = -44; y < h; y += 14.8) box(x, y, z, w + 0.9, 1.25, d + 0.84, tar);
+      const u = x + s * w * 0.35;
+      pipe(u, h, z, u, h + 18, z, 0.17);
+      box(u, h + 18, z, 0.23, 0.35, 0.23, 0xff6021, light);
+      for (let j = 0; j < 3; j++) {
+        const X = x + s * (w * 0.5 + 0.42 + j * 0.58);
+        pipe(X, -54, z - d * 0.3, X, h - 2, z - d * 0.3, 0.26, j === 0 ? rust : steel);
+      }
+    }
+  }
+  // A valley framed by stacks of post-war flats; leave the eastern edge open to the undercity.
+  tower(-44, -16, 25, 34, 56, warm);
+  tower(-33, -57, 28, 32, 105, jade);
+  tower(-8, -70, 19, 30, 87, ice);
+  tower(45, -23, 22, 32, 77, jade);
+  tower(70, -68, 16, 32, 108, warm);
+  tower(-11, -127, 40, 37, 62, warm);
+  tower(-14, -172, 18, 21, 104, ice);
+  tower(-49, -236, 22, 62, 87, ice);
+  tower(56, -260, 33, 22, 69, jade);
+  tower(-32, 47, 43, 27, 49, jade);
+  tower(38, 63, 42, 31, 76, warm);
+  tower(69, -196, 18, 24, 49, ice);
+  tower(103, -209, 28, 18, 81, warm);
+  tower(173, -118, 23, 27, 72, jade);
+  for (let i = 0; i < 36; i++) {
+    const a = (i * pi) / 18;
+    tower(
+      45 + 277 * Math.cos(a),
+      -109 + 295 * Math.sin(a),
+      12 + rand() * 38,
+      21 + rand() * 27,
+      rand() * 137 - 21,
+      [warm, jade, ice][i % 3],
+      false,
+    );
+  }
+  box(-30.77, 4, -13, 0.65, 6, 30, 0x492418);
+  sign('NOCNA ZMIANA', -30.36, 4, -13, 29, 5, pi / 2);
+  box(-30.78, 11, -32.5, 0.8, 47, 6, tar);
+  sign('CENTRALA', -30.3, 11, -32.5, 5.8, 43, pi / 2, true);
+  box(-33, 21, -40.3, 27, 6, 0.5, 0x441d13);
+  sign('ARCHIWUM', -33, 21, -39.87, 26, 6);
+  sign('NADZÓR', 69, 21, -183.3, 17, 6);
+  sign('TELEWIZJA', 38, 7, 46.8, 37, 8, pi);
+  sign('HOTEL', -37.1, 19, -220, 7, 32, pi / 2, true);
+  for (const z of [-18, -66, -122]) {
+    const L = z === -18 ? -32 : z === -66 ? -11 : 0;
+    const R = z === -18 ? 36 : z === -66 ? 68 : 81;
+    const y = z === -18 ? 27 : z === -66 ? 38 : -12;
+    box((L + R) / 2, y, z, R - L, 3.7, 4.3, z === -18 ? 0xff6323 : jade, panes);
+    for (const s of [-1, 1]) box((L + R) / 2, y + s * 1.8, z, R - L, 0.61, 4.6, tar);
+    for (let k = 0; k < 7; k++)
+      cable(L, y - 2, z + k * 0.25, R, y - 1, z + k * 0.8, 6 + k * 0.57, 0.055 + k * 0.012);
+  }
+  const roadX = (s: number) => 32 * Math.sin(s * pi);
+  function floor(x: number, z: number) {
+    if (Math.abs(x) <= 26 && Math.abs(z) <= 25) return 0;
+    if (Math.abs(x) <= 36 && z >= -275 && z <= -205) return 10;
+    if (x >= 105 && x <= 155 && z >= -160 && z <= -110) return 18;
+    const s = (-z - 25) / 180;
+    if (s > 0 && s < 1 && Math.abs(x - roadX(s)) <= 7) return s * 10;
+    return -100;
+  }
+  function roof(x: number, h: number, z: number, w: number, d: number) {
+    box(x, h - 0.26, z, w, 0.52, d, 0x374137, deck);
+    box(x, h - 1.3, z, w - 0.5, 1.7, d - 0.5, tar);
+    box(x, (h - 144) / 2, z, w - 4, h + 136, d - 4, ice, panes);
+    box(x, h - 3, z, w - 2, 2.8, d - 2, steel);
+    for (const s of [-1, 1]) {
+      for (let p = 1; p < d; p += 2) {
+        box(x + s * (w * 0.5 - 0.12), h + 0.31, z - d * 0.5 + p, 0.08, 0.64, 0.08, steel);
+        if (p % 12 === 1)
+          box(x + s * (w * 0.5 - 0.12), h + 0.62, z - d * 0.5 + p, 0.16, 0.14, 0.16, 0xf75c29, light);
+      }
+      for (const y of [0.12, 0.62]) box(x + s * (w * 0.5 - 0.12), h + y, z, 0.11, 0.077, d, steel);
+      for (let p = 1; p < w; p += 2) {
+        if (Math.abs(x - w * 0.5 + p) < 8) continue;
+        box(x - w * 0.5 + p, h + 0.31, z + s * (d * 0.5 - 0.1), 0.085, 0.64, 0.085, steel);
+        box(x - w * 0.5 + p, h + 0.62, z + s * (d * 0.5 - 0.1), 2, 0.08, 0.1, rust);
+      }
+    }
+  }
+  roof(0, 0, 0, 52, 50);
+  roof(0, 10, -240, 72, 70);
+  roof(130, 18, -135, 50, 50);
+
+  // A continuously curved, bank-free precast viaduct. Skew the slabs to meet at each joint.
+  for (let i = 0; i < 90; i++) {
+    const x = roadX(i / 90),
+      X = roadX((i + 1) / 90),
+      z = -25 - i * 2,
+      y = i / 9;
+    const m = new T.Matrix4().set(
+      14,
+      0,
+      x - X,
+      (x + X) / 2,
+      0,
+      0.57,
+      -1 / 9,
+      y + 1 / 18 - 0.285,
+      0,
+      0,
+      2,
+      z - 1,
+      0,
+      0,
+      0,
+      1,
+    );
+    deck.push([m, new T.Color(0.23, 0.24, 0.19)]);
+    for (const s of [-1, 1]) {
+      for (const k of [0, 1]) {
+        const off = s * (7.12 + k * 0.37);
+        pipe(
+          x + off,
+          y + 0.34 - k * 0.92,
+          z,
+          X + off,
+          y + 0.34 - k * 0.92,
+          z - 2,
+          k ? 0.42 : 0.11,
+          k ? rust : steel,
+        );
+      }
+      box(x + s * 7.11, y - 0.3, z, 0.16, 1.4, 0.18, tar);
+      if (i % 3 === 0) box(x + s * 6.94, y + 0.17, z, 0.16, 0.24, 0.4, 0xffac49, light);
+    }
+    if (i % 10 === 5) {
+      const side = i % 20 === 5 ? -1 : 1;
+      pipe(x + side * 7.3, y, z, x + side * 7.3, y + 6, z, 0.13);
+      pipe(x + side * 7.3, y + 6, z, x + side * 4, y + 6.2, z, 0.13);
+      box(x + side * 4, y + 6, z, 2, 0.17, 0.48, warm, light);
+      bloom(x + side * 4, y + 5.9, z, warm, 6);
+    }
+    if (i % 10 === 0) {
+      box(x, y - 2, z, 17, 2.7, 3.5, steel);
+      box(x, (y - 120) / 2, z, 5.7, 120 + y, 2.8, steel);
+      for (const s of [-1, 1]) pipe(x, y - 11, z, x + s * 7, y - 1, z, 0.88);
+    }
+  }
+
+  function solid(x: number, y: number, z: number, w: number, h: number, d: number, c = steel) {
+    wall(x, z, w, d, y + h);
+    box(x, y + h / 2, z, w, h, d, c);
+  }
+  function practical(x: number, y: number, z: number, c: number, power: number, r: number) {
+    const l = new T.PointLight(c, power, r);
+    l.position.set(x, y, z);
+    scene.add(l);
+    box(x, y + 0.3, z, 1.62, 0.12, 0.24, c, light);
+    bloom(x, y + 0.12, z, c, 2.4);
+  }
+  // Night office. The broker keeps the intake grille up, the back wall is full of punched cards.
+  for (const s of [-1, 1]) {
+    solid(-10 + s * 4.5, 0, 10, 0.33, 4.6, 10);
+    solid(-10 + s * 3.8, 0, 5, 1.4, 4.6, 0.33, rust);
+    box(-10 + s * 4.3, 0.7, 10, 0.12, 1.4, 10, rust);
+    for (let j = 0; j < 5; j++)
+      pipe(-10 + s * 4.1, 3.5 + j * 0.17, 5, -10 + s * 4.1, 3.5 + j * 0.17, 15, 0.08);
+  }
+  solid(-10, 0, 15, 9, 4.6, 0.42);
+  solid(-10, 0, 10.3, 4, 1.05, 1, 0x785332);
+  box(-10, 1.06, 10.3, 4.3, 0.09, 1.17, tar);
+  box(-10, 4.62, 10, 10.3, 0.34, 12, tar);
+  box(-10, 3.98, 4.91, 9.5, 1.5, 0.48, tar);
+  sign('BIURO', -10, 4, 4.62, 6, 1.52, pi);
+  box(-8.74, 1.41, 10.3, 0.85, 0.61, 0.61, tar);
+  box(-8.74, 1.41, 9.98, 0.64, 0.47, 0.02, 0x48bb6b, light);
+  for (let j = 0; j < 12; j++) box(-8.74, 1.2 + j * 0.036, 9.96, 0.62, 0.014, 0.02, tar);
+  for (let i = 0; i < 19; i++)
+    for (let j = 0; j < 8; j++) {
+      const x = -14 + i * 0.45,
+        y = 0.39 + j * 0.39;
+      box(x, y, 14.39, 0.42, 0.36, 0.68, rand() > 0.6 ? steel : stoneGrey);
+      box(x, y, 14.03, 0.22, 0.046, 0.05, tar);
+    }
+  practical(-10.8, 3, 10.52, 0x64ffa4, 12, 8);
+  for (const s of [-1, 1]) {
+    const x = s * 5.9;
+    pipe(x, 0, -3, x, 4.6, -3, 0.09);
+    pipe(x, 4.6, -3, x - s * 1.9, 4.6, -3, 0.12);
+    box(x - s * 1.3, 4.51, -3, 1.5, 0.14, 0.3, s === 1 ? jade : warm, light);
+    bloom(x - s * 1.3, 4.41, -3, s === 1 ? jade : warm, 4.8);
+    wall(x, -3, 0.2, 0.2, 4.6);
+    cable(x, 4.6, -3, s * 34, 16, -16, 3.6);
+    solid(s * 20, 0, 14, 5, 2.3, 12);
+    for (let k = 0; k < 4; k++) {
+      const z = 10 + k * 2.64;
+      pipe(s * 20, 2.3, z, s * 20, 2.69, z, 1.2, tar);
+      for (let l = -4; l <= 4; l++) box(s * 20, 2.7, z + l * 0.22, 1.75, 0.06, 0.07, steel);
+    }
+  }
+
+  // Tenement. Alternating relief piers frame the glazed courtyards below the occupied floors.
+  box(0, 59, -254, 22, 83, 24, warm, panes);
+  box(0, 17.36, -254, 24, 0.72, 26, tar);
+  box(0, 18.9, -241.7, 22, 3.8, 0.45, 0x481b0d);
+  sign('SPÓŁDZIELNIA', 0, 19.25, -240.93, 21, 3.57);
+  solid(0, 10, -266, 22, 7, 0.8);
+  for (const s of [-1, 1]) {
+    solid(s * 11, 10, -254, 0.67, 7, 24);
+    solid(s * 8, 10, -242, 6, 7, 0.73);
+    box(s * 10.6, 11, -254, 0.24, 2.1, 24, 0x6a3020);
+    for (let j = 0; j < 5; j++) {
+      const z = -245 - j * 4.4;
+      box(s * 10.4, 11.55, z, 0.26, 3.1, 2, tar);
+      box(s * 10.2, 11.5, z, 0.12, 2.98, 1.7, 0x70543a);
+      box(s * 10.16, 12.2, z, 0.14, 0.4, 1.12, warm, light);
+      box(s * 10.16, 11.1, z + 0.62, 0.14, 0.09, 0.27, tar);
+    }
+    for (let j = 0; j < 3; j++) {
+      box(s * (5.1 + j * 0.5), 13.5, -241.55, 0.29, 7, 0.57, stoneGrey);
+      box(s * 10, 57, -250 + j * 3, 0.8, 82, 1.9, tar);
+    }
+    if (s === 1) for (let j = 0; j < 6; j++) box(0, 16.64, -244 - j * 4, 21.6, 0.62, 0.5, tar);
+    solid(s * 6, 10, -234, 4, 1, 2, stoneGrey);
+    solid(s * 24, 10, -241, 5, 4, 12);
+    solid(s * 14, 10, -225, 8, 3, 4, tar);
+    for (let j = 0; j < 17; j++)
+      box(s * 14 - 3.78 + j * 0.47, 13, -225, 0.46, 0.35, 5.7, j % 2 ? rust : stoneGrey);
+    box(s * 14, 11.9, -222.98, 7.4, 1.42, 0.19, ice, light);
+    for (let j = 0; j < 24; j++) box(s * 14 - 3.67 + j * 0.32, 11.9, -222.85, 0.13, 1.49, 0.12, tar);
+    bloom(s * 14, 12, -222.53, jade, 6);
+    sign(s === 1 ? 'MIĘSO' : 'KIOSK', s * 14, 13.88, -223, 6.5, 2);
+    for (let j = 0; j < 4; j++)
+      pipe(s * (23 + j * 0.61), 14, -235, s * (23 + j * 0.61), 14, -247, 0.27, rust);
+    for (let j = 0; j < 6; j++) cable(s * 9, 21, -242, s * 24, 14, -236 - j, 3.5, 0.046);
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const z = -245 - j * 7;
+      pipe(s * 3, 16.9, z, s * 3, 15.93, z, 0.031);
+      box(s * 3, 15.9, z, 2.75, 0.21, 0.42, tar);
+      box(s * 3, 15.76, z, 2.43, 0.1, 0.34, 0x55ffab, light);
+      bloom(s * 3, 15.69, z, 0x19f887, 4);
+    }
+  }
+  practical(0, 15.21, -252, 0x84ffb1, 26, 12);
+  sign('DOM', 0, 13, -265, 7, 3.4);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const x = s * (4.15 + i * 0.18);
+      pipe(x, 10, -264.6, x, 14.8, -264.6, 0.075, steel);
+      pipe(x, 14.8, -264.6, x, 16, -265.8, 0.075, rust);
+    }
+    box(s * 6, 11.06, -234, 3.77, 0.12, 1.76, tar);
+    // Wire saplings among the ash and failed horticulture.
+    for (let i = 0; i < 10; i++) {
+      const x = s * 6 + Math.sin(i * 3.6) * 1.56,
+        z = -234 + Math.cos(i * 1.8) * 0.68;
+      const y = 11.3 + (i % 3) * 0.29;
+      pipe(x, 11, z, x + 0.09, y, z, 0.022, tar);
+      for (const k of [-1, 1])
+        pipe(x + 0.05, y - 0.24, z, x + 0.21 * k, y + 0.19, z + 0.1 * k, 0.013, tar);
+    }
+  }
+  // Parish broadcasting mast and ceramic insulators.
+  solid(145, 18, -150, 12, 4, 12, tar);
+  for (const s of [-1, 1])
+    for (const f of [-1, 1]) {
+      pipe(145 + s * 4.7, 22, -150 + f * 4.7, 145 + s * 0.73, 95, -150 + f * 0.73, 0.32, rust);
+      for (let i = 0; i < 12; i++) {
+        const y = 22 + i * 6,
+          x = 4.7 - i * 0.33;
+        pipe(145 + s * x, y, -150 + f * x, 145 - s * (x - 0.33), y + 6, -150 + f * (x - 0.33), 0.11);
+        pipe(145 + s * x, y, -150 + f * x, 145 + s * (x - 0.33), y + 6, -150 - f * (x - 0.33), 0.11);
+      }
+    }
+  wall(145, -150, 10, 10, 105);
+  for (let i = 0; i < 6; i++) {
+    const y = 26 + i * 12;
+    pipe(145, y, -150, 145, y + 1, -150, 6 - i * 0.76, rust);
+    box(145, y + 0.4, -144 - i * 0.76, 0.68, 0.72, 0.68, 0xff3815, light);
+    bloom(145, y + 0.4, -143.6 - i * 0.76, 0xff3513, 12);
+  }
+  pipe(145, 88, -150, 145, 103, -150, 0.37);
+  box(145, 103, -150, 1, 2, 1, 0xff9a62, light);
+  bloom(145, 103, -150, 0xff4a17, 26);
+  sign('RADIO', 145, 24, -143, 12, 5);
+  for (const s of [-1, 1]) box(130 + s * 2, 18.03, -135, 0.66, 0.051, 6, 0xc2b88c);
+  box(130, 18.032, -135, 4, 0.058, 0.75, 0xc2b88c);
+  for (let i = 0; i < 48; i++) {
+    const a = (pi * i) / 24;
+    box(130 + 7 * Math.sin(a), 18.032, -135 + 7 * Math.cos(a), 0.88, 0.055, 0.44, 0xeac071, mass, a);
+    if (i % 6 === 0)
+      box(130 + 7.5 * Math.sin(a), 18.08, -135 + 7.5 * Math.cos(a), 0.2, 0.18, 0.2, jade, light);
+  }
+
+  // Relay desk. Its two analog receivers have separate tuning cursors.
+  solid(144, 18, -143, 4, 2.58, 1.3, steel);
+  for (const s of [-1, 1]) {
+    const x = 144 + s * 0.94;
+    box(x, 19.68, -142.33, 1.68, 1.29, 0.12, tar);
+    box(x, 19.79, -142.25, 1.42, 0.76, 0.07, 0x23522b, light);
+    for (let i = 0; i < 39; i++) {
+      const h = 0.06 + Math.abs(Math.sin(i * 0.27)) * rand() * 0.5;
+      box(x - 0.66 + i * 0.034, 19.7 + h * 0.28, -142.2, 0.021, h, 0.036, jade, light);
+    }
+    box(x + s * 0.42, 19.79, -142.17, 0.03, 0.77, 0.03, 0xff4912, light);
+    for (let i = 0; i < 6; i++)
+      pipe(x - 0.7 + i * 0.26, 19.2, -142.31, x - 0.7 + i * 0.26, 19.2, -142.04, 0.1);
+    pipe(x, 20.4, -143, x, 22.4, -143, 0.038);
+    bloom(x, 19.8, -142.11, jade, 2);
+  }
+  // Punched ventilation housings with copper feeders, ducts and warning strobes.
+  function machine(x: number, y: number, z: number, w: number, h: number, d: number) {
+    solid(x, y, z, w, h, d, steel);
+    box(x, y + h * 0.15, z, w + 0.06, h * 0.28, d + 0.06, tar);
+    box(x, y + h, z, w + 0.1, 0.1, d + 0.12, stoneGrey);
+    for (const s of [-1, 1]) {
+      box(x, y + h * 0.65, z + s * d * 0.5, w * 0.84, h * 0.45, 0.09, tar);
+      for (let j = 0; j < 10; j++)
+        box(x, y + h * (0.44 + j * 0.044), z + s * (d * 0.5 + 0.07), w * 0.79, 0.034, 0.09, steel);
+      box(x + w * 0.38, y + h - 0.14, z + s * (d * 0.5 + 0.06), 0.24, 0.075, 0.06, 0xec5f23, light);
+      for (let j = 0; j < 3; j++) {
+        const u = x + s * (w * 0.5 + 0.09),
+          v = z + d * (0.31 - j * 0.21);
+        pipe(u, y + 0.1, v, u, y + h * 0.91, v, 0.093, rust);
+        pipe(u, y + h * 0.91, v, x, y + h * 0.91, v, 0.093, rust);
+      }
+      const u = x + s * w * 0.23;
+      const r = Math.min(w * 0.21, d * 0.4);
+      pipe(u, y + h, z, u, y + h + 0.15, z, r, tar);
+      for (let j = 0; j < 5; j++)
+        box(u, y + h + 0.16, z, r * 1.88, 0.07, 0.055, steel, mass, (j * pi) / 5);
+    }
+  }
+  for (const s of [-1, 1]) {
+    machine(s * 17, 0, -6, 5, 2.3, 3);
+    machine(s * 21, 0, -7, 2.5, 3.5, 4.2);
+    machine(s * 11, 0, -19, 4, 1.3, 2);
+    machine(s * 5.2, 10, -247, 2.1, 1.48, 1.67);
+    machine(s * 5.9, 10, -258, 3.6, 1.9, 2.1);
+    machine(s * 19, 10, -216, 4.8, 2.3, 2.9);
+    machine(130 + s * 17, 18, -119, 6, 3.4, 5.4);
+    machine(130 + s * 18, 18, -126, 3.8, 2.3, 4.9);
+    for (let j = 0; j < 4; j++) {
+      const z = -7 + j * 0.31;
+      pipe(s * 19, 0.47, z, s * 25, 0.47, z, 0.13, rust);
+      pipe(s * 25, 0.47, z, s * 25, 4 + j * 0.42, z, 0.13, rust);
+      pipe(s * 25, 4 + j * 0.42, z, s * 36, 4 + j * 0.42, z, 0.13, rust);
+      const x = s * (20 + j * 0.48);
+      pipe(x, 10.24, -235, x, 10.24, -247, 0.21);
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = s * (8.6 + j * 0.28);
+      pipe(x, 10, -263, x, 15.75, -263, 0.12, rust);
+      pipe(x, 15.75, -263, x, 15.75, -242, 0.12, steel);
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = s * (11 + i * 1.04);
+      pipe(x, 13, -225, x, 16, -225, 0.04);
+      cable(x, 15, -225, s * 9, 22, -242, 2.3 + rand(), 0.023);
+    }
+  }
+  // Small-scale clutter collects in windrows at the edge of every passage.
+  for (const [x, y, z, w, d] of [
+    [0, 0, -9, 34, 18],
+    [-10, 0, 9, 8, 7],
+    [0, 10, -236, 44, 29],
+    [0, 10, -254, 20, 22],
+    [130, 18, -135, 38, 30],
+  ]) {
+    for (let i = 0; i < (w === 8 ? 9 : 32); i++) {
+      const X = x + (rand() - 0.5) * w,
+        Z = z + (rand() - 0.5) * d;
+      for (let j = 0; j < 9; j++) {
+        const paper = j < 2;
+        box(
+          X + rand() * 1.65,
+          y + 0.014 + rand() * 0.037,
+          Z + rand(),
+          paper ? 0.22 : 0.04 + rand() * 0.22,
+          paper ? 0.01 : rand() * 0.094,
+          paper ? 0.29 : 0.08 + rand() * 0.13,
+          paper ? 0x88876a : [tar, steel, 0x3e392f, rust][j % 4],
+          mass,
+          rand() * pi,
+        );
+      }
+    }
+  }
+  for (let i = 0; i < 13; i++) {
+    box(
+      -11.21 + rand() * 0.28,
+      1.12 + i * 0.012,
+      10.2 + rand() * 0.12,
+      0.52,
+      0.016,
+      0.32,
+      0xa59773,
+      mass,
+      rand() * 0.47,
+    );
+    if (i === 0) box(-11.65, 1.13, 10.21, 0.125, 0.26, 0.125, rust);
+  }
+  // Screen-printed civic posters, torn and repeatedly pasted on top of each other.
+  const ads = ['SŁUŻBA', 'GŁOS', 'PRACA'].map((title, i) => {
+    const g = art(384, 640);
+    g.fillStyle = ['#762513', '#254839', '#755726'][i];
+    g.fillRect(0, 0, 384, 640);
+    g.fillStyle = '#161815';
+    for (let j = 0; j < 14; j++) {
+      g.beginPath();
+      g.moveTo(192, 231);
+      g.lineTo(j * 51 - 140, 640);
+      g.lineTo(j * 51 - 111, 640);
+      g.fill();
+    }
+    g.fillStyle = '#b3ab7f';
+    g.beginPath();
+    g.moveTo(0, 210);
+    g.quadraticCurveTo(192, 59, 384, 210);
+    g.quadraticCurveTo(192, 361, 0, 210);
+    g.fill();
+    for (const [r, ink] of [
+      [79, '#101519'],
+      [54, '#823315'],
+      [32, '#111613'],
+    ] as const) {
+      g.fillStyle = ink;
+      g.beginPath();
+      g.arc(192, 210, r, 0, 2 * pi);
+      g.fill();
+    }
+    g.fillStyle = '#d4b983';
+    g.textAlign = 'center';
+    g.font = '900 81px sans-serif';
+    g.fillText(title, 192, 81, 352);
+    g.font = '900 42px monospace';
+    g.fillText(['DLA MIASTA', 'JEST JEDEN', 'TO WOLNOŚĆ'][i], 192, 572, 328);
+    g.font = '17px monospace';
+    g.fillText('URZĄD EWIDENCJI   /   19' + (81 + i), 192, 610, 340);
+    for (let k = 0; k < 12000; k++) {
+      g.fillStyle = rand() < 0.3 ? '#dbd3ab39' : '#10110f40';
+      g.fillRect(rand() * 384, rand() * 640, rand() * 5, rand() * 11);
+    }
+    return new T.MeshBasicMaterial({ map: texture(g), color: 0x807767 });
+  });
+  const paperGeo = new T.PlaneGeometry(1, 1);
+  function paste(x: number, y: number, z: number, w: number, h: number, a: number, i: number) {
+    const ad = new T.Mesh(paperGeo, ads[i % 3]);
+    ad.position.set(x, y, z);
+    ad.rotation.set(0, a, (rand() - 0.5) * 0.09, 'YXZ');
+    ad.scale.set(w, h, 1);
+    scene.add(ad);
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      paste(s * (6.82 + j * 1.43), 12.1, -241.57, 1.36, 2.29, 0, j + (s === 1 ? 1 : 0));
+      paste(s * (4.9 + j * 1.97), 12.4, -265.48, 1.89, 3.2, 0, j + 1);
+      paste(-10 + s * 4.09, 2.21, 8 + j * 1.67, 1.26, 1.92, (-s * pi) / 2, j + 2);
+    }
+    paste(s * 17, 3.86, -5.93, 2.23, 3.52, 0, s + 1);
+    pipe(s * 17, 2, -6, s * 17, 5.7, -6, 0.09, tar);
+    if (s === -1) paste(s * 36.7, 13, -226, 9, 15, (-s * pi) / 2, 0);
+  }
+  // Service enamel and split-flap route boards. Four corner screws, rust,
+  // chipped paint and lift-off along the rim are baked into each printed plate.
+  function plate(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    a: number,
+    label: string,
+    accent = '#dbc596',
+    base = '#1b2523',
+    schedule = false,
+  ) {
+    const width = 768,
+      height = Math.max(112, Math.round((width * h) / w)),
+      g = art(width, height);
+    g.fillStyle = base;
+    g.fillRect(0, 0, width, height);
+    g.strokeStyle = accent;
+    g.lineWidth = 6;
+    g.strokeRect(9, 9, width - 18, height - 18);
+    g.lineWidth = 1;
+    g.strokeRect(18, 18, width - 36, height - 36);
+    g.fillStyle = accent;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 ' + Math.floor(schedule ? 54 : height * 0.61) + 'px Arial';
+    g.fillText(label, width / 2, schedule ? 61 : height * 0.515, width - 105);
+    if (schedule) {
+      const stops = ['CHORZÓW', 'GLIWICE', 'ZABRZE', 'KATOWICE', 'KRAKÓW', 'LUBLIN', 'WARSZAWA'];
+      const starts = ['00:27', '01:05', '03:14', '05:00', '06:15', '06:44', '07:20'];
+      g.textAlign = 'left';
+      g.font = 'bold 43px monospace';
+      stops.forEach((stop, i) => {
+        const Y = 100 + ((height - 134) * i) / 7;
+        const H = (height - 134) / 7 - 5;
+        g.fillStyle = i === 3 ? '#80371c' : '#080b0a';
+        g.fillRect(30, Y, 708, H);
+        g.fillStyle = i === 3 ? '#fffebc' : '#afa786';
+        g.fillText(starts[i] + '  ' + stop, 48, Y + H / 2);
+        g.fillText(i === 3 ? 'TOR 6' : '  —  ', 576, Y + H / 2);
+        g.fillStyle = '#030501a0';
+        g.fillRect(33, Y + H / 2, 700, 3);
+      });
+    }
+    for (let j = 0; j < width * height * 0.041; j++) {
+      const u = rand() * width,
+        v = rand() * height;
+      g.fillStyle = rand() < 0.5 ? '#c0b5843a' : '#0b090756';
+      g.fillRect(u, v, rand() * 4, rand() * 4);
+      if (j % 48 === 0) {
+        g.fillStyle = '#06040038';
+        g.fillRect(u, v, 1, rand() * height * 0.5);
+      }
+    }
+    for (const i of [24, width - 24])
+      for (const j of [24, height - 24]) {
+        g.fillStyle = '#100d08';
+        g.beginPath();
+        g.arc(i, j, 9, 0, pi * 2);
+        g.fill();
+        g.fillStyle = '#9f9771';
+        g.fillRect(i - 5, j - 5, 10, 6);
+        g.fillStyle = '#6b280b71';
+        g.fillRect(i - 4, j + 7, 8, rand() * 60);
+      }
+    const paper = new T.Mesh(
+      paperGeo,
+      new T.MeshBasicMaterial({ map: texture(g), color: schedule ? 0xffeec5 : 0xbca886 }),
+    );
+    paper.position.set(x, y, z);
+    paper.scale.set(w, h, 1);
+    paper.rotation.y = a;
+    scene.add(paper);
+  }
+  const brass = 0xaf8048,
+    ox = 0x577365;
+  plate(-10, 0.64, 9.784, 2.36, 0.48, pi, 'BIURO   •   06', '#e7c88a', '#382113');
+  plate(-13, 2.25, 13.96, 2.06, 2.08, pi, 'ODJAZDY', '#deb86e', '#21251d', true);
+  // Fluted ticket window with a brass grille and rolled trim. Leave the
+  // centre of the frame clear so the clerk's gesture reads from the entrance.
+  for (const s of [-1, 1]) {
+    const x = -10 + s * 2;
+    pipe(x, 0, 10.22, x, 3.75, 10.22, 0.084, brass);
+    for (let j = 0; j < 7; j++) {
+      const u = x - s * j * 0.122;
+      pipe(u, 1.14, 10.6, u, 3.28, 10.6, 0.019, ox);
+      for (const y of [1.21, 2.95]) pipe(u, y, 10.6, u, y + 0.086, 10.6, 0.037, brass);
+    }
+    for (let j = 0; j < 4; j++) box(x, 0.31 + j * 0.19, 10.3, 0.08, 0.026, 1.12, brass);
+    for (let j = 0; j < 9; j++)
+      box(-10 + s * (1.28 + j * 0.082), 0.53, 9.79, 0.045, 0.92, 0.052, 0x765330);
+  }
+  for (const y of [0.13, 0.22, 0.95, 1.08, 3.16, 3.24]) pipe(-12, y, 9.756, -8, y, 9.756, 0.031, brass);
+  for (let i = 0; i < 24; i++) {
+    const point = (j: number): [number, number, number] => [
+      -10 + 1.25 * Math.cos((j * pi) / 24),
+      2.03 + 1.12 * Math.sin((j * pi) / 24),
+      10.58,
+    ];
+    pipe(...point(i), ...point(i + 1), 0.043, brass);
+  }
+  // A tarnished station clock, permanently stopped at the departure time.
+  function clock(x: number, y: number, z: number, r: number) {
+    pipe(x, y, z + 0.12, x, y, z - 0.09, r, brass);
+    const g = art(384, 384);
+    g.translate(192, 192);
+    g.fillStyle = '#ccc08f';
+    g.beginPath();
+    g.arc(0, 0, 189, 0, 2 * pi);
+    g.fill();
+    for (let i = 0; i < 5500; i++) {
+      g.fillStyle = '#3c1e0e29';
+      g.fillRect(rand() * 384 - 192, rand() * 384 - 192, rand() * 4, rand() * 4);
+    }
+    g.fillStyle = '#201409';
+    for (let i = 0; i < 60; i++) {
+      g.fillRect(-3, -172, 6, i % 5 ? 10 : 29);
+      g.rotate(pi / 30);
+    }
+    g.fillRect(-4, -138, 8, 142);
+    g.rotate((5 * pi) / 6);
+    g.fillRect(-7, -100, 14, 110);
+    const dial = new T.Mesh(
+      new T.CircleGeometry(r * 0.93, 48),
+      new T.MeshBasicMaterial({ map: texture(g), side: T.DoubleSide }),
+    );
+    dial.position.set(x, y, z);
+    scene.add(dial);
+    const other = dial.clone();
+    other.position.z = z - 0.1;
+    scene.add(other);
+    dial.position.z = z + 0.13;
+  }
+  clock(-10, 3.17, 10.15, 0.39);
+  // Aluminium roll shutters, peeling painted stall signs and service counters.
+  for (const s of [-1, 1]) {
+    const base = s * 14;
+    for (let j = 0; j < 28; j++)
+      pipe(base - 3.7 + j * 0.27, 10.05, -222.89, base - 3.7 + j * 0.27, 12.73, -222.89, 0.026, steel);
+    for (let j = 0; j < 12; j++)
+      box(base, 10.08 + j * 0.083, -222.93, 7.72, 0.052, 0.115, j % 3 ? steel : ox);
+    box(base, 11.19, -222.68, 7.95, 0.1, 0.69, 0x69603d);
+    for (let j = 0; j < 7; j++) {
+      const a = base - 3.3 + j * 1.08;
+      pipe(a, 12.85, -222.81, a, 12.41, -221.8, 0.023, brass);
+      box(a, 12.51, -222.43, 0.99, 0.11, 1.16, j % 2 ? 0x992d25 : 0xc2a468);
+      box(a, 12.37, -221.87, 0.984, 0.28, 0.063, j % 2 ? 0x992d25 : 0xc2a468);
+    }
+    plate(base, 10.58, -222.78, 3.9, 0.58, 0, s > 0 ? 'KARTKI  •  1986' : 'GAZETY  •  BILETY');
+    plate(base, 11.93, -222.82, 2.62, 0.57, 0, 'ZAMKNIĘTE', '#f4dab2', '#781b13');
+    for (let j = 0; j < 5; j++) {
+      const z = -245 - j * 4.4;
+      plate(s * 10.125, 12.19, z, 0.61, 0.23, (-s * pi) / 2, 'M ' + (j + 1 + (s > 0 ? 10 : 20)));
+      for (const k of [-1, 1])
+        pipe(s * 10.02, 10, z + k * 0.97, s * 10.02, 13.18, z + k * 0.97, 0.042, brass);
+      for (let k = 0; k < 11; k++) box(s * 10.04, 10.33 + k * 0.036, z, 0.07, 0.024, 0.84, tar);
+      pipe(s * 10, 10.92, z + 0.58, s * 10, 11.29, z + 0.58, 0.041, brass);
+    }
+    // Acoustic panels and porcelain switches on the radio rack.
+    const x = 144 + s * 0.94;
+    plate(x, 18.77, -142.31, 1.43, 0.26, 0, s > 0 ? 'NADAWANIE' : '719 kHz');
+    for (let k = 0; k < 11; k++) box(x, 18.09 + k * 0.04, -142.33, 1.65, 0.019, 0.055, tar);
+    for (let k = 0; k < 6; k++) {
+      const u = x - 0.7 + k * 0.26;
+      pipe(u, 19.2, -142.04, u, 19.2, -142.02, 0.088, k === 3 ? brass : tar);
+      box(u, 19.24, -142.003, 0.01, 0.064, 0.014, 0xc9b697, light);
+    }
+    cable(x, 20.41, -143, 144 + s * 2.5, 24, -145, 2, 0.042);
+  }
+  plate(144, 20.42, -142.32, 2.51, 0.22, 0, 'POLSKIE RADIO   /   06');
+  plate(-3.24, 12.37, -265.51, 2.1, 2.44, 0, 'ODJAZDY', '#a89c76', '#201e15', true);
+  clock(0, 15.28, -265.31, 0.79);
+
+  // Bake soft contact shadows from the actual footprints, including fixtures added above.
+  const shadows = art(1536, 2048);
+  shadows.fillStyle = '#fff';
+  shadows.fillRect(0, 0, 1536, 2048);
+  shadows.scale(6, 6);
+  shadows.translate(65, 290);
+  for (const { x, z, w, d } of blocks) {
+    if (w > 8 && d > 12) continue;
+    for (let i = 7; i >= 0; i--) {
+      const b = i * 0.16;
+      shadows.fillStyle = '#00000047';
+      shadows.fillRect(x - w / 2 - b, z - d / 2 - b, w + b * 2, d + b * 2);
+    }
+  }
+  uni.darkness.value = texture(shadows);
+  const cube = new T.BoxGeometry();
+  function batch(list: Batch, kind: string, geo: T.BufferGeometry = cube) {
+    const shader = new T.ShaderMaterial({
+      uniforms: uni,
+      defines: { [kind]: 1 },
+      vertexShader: vert,
+      fragmentShader: frag,
+    });
+    const mesh = new T.InstancedMesh(geo, shader, list.length);
+    list.forEach(([m, c], i) => {
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, c);
+    });
+    scene.add(mesh);
+  }
+  batch(mass, 'SURFACE');
+  batch(deck, 'DECK');
+  batch(panes, 'FACADE');
+  batch(pipes, 'SURFACE', new T.CylinderGeometry(1, 1, 1, 7));
+  batch(light, 'LIT');
+  batch(distant, 'DEPTH');
+  const streak = new Float32Array(6500 * 6);
+  for (let i = 0; i < streak.length; i += 6) {
+    streak[i] = streak[i + 3] = rand() * 38;
+    streak[i + 1] = streak[i + 4] = rand() * 23;
+    streak[i + 2] = streak[i + 5] = rand() * 38;
+  }
+  const rainGeo = new T.BufferGeometry();
+  rainGeo.setAttribute('position', new T.BufferAttribute(streak, 3));
+  const rain = new T.LineSegments(
+    rainGeo,
+    new T.ShaderMaterial({
+      uniforms: uni,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `uniform float clock;varying float fade;
+      void main(){
+        vec3 span=vec3(38.,23.,38.);
+        vec3 p=mod(position-cameraPosition+clock*vec3(-2.,-18.,1.6),span)-span*.5;
+        fade=smoothstep(0.,3.,length(p))*(1.-smoothstep(8.,19.,length(p)));
+        p+=float(gl_VertexID%2)*vec3(.088,.75,-.065);
+        vec3 world=p+cameraPosition;
+        if((world.z< -242.&&world.z> -266.&&abs(world.x)<11.&&world.y<17.)||
+           (world.x< -5.5&&world.x> -14.5&&world.z>5.&&world.z<15.&&world.y<4.6))fade=0.;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+      fragmentShader: 'varying float fade;void main(){gl_FragColor=vec4(.77,.89,.69,fade*.18);}',
+    }),
+  );
+  rain.frustumCulled = false;
+  scene.add(rain);
+  // The scene owner disposes materials on navigation; release the shared shader maps once.
+  dome.material.addEventListener('dispose', () => {
+    uni.darkness.value.dispose();
+    uni.stone.value.dispose();
+    uni.offices.value.dispose();
+  });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  rain.visible = !still;
+  return {
+    blocks,
+    floor,
+    update(_dt: number, t: number, phase: number) {
+      uni.clock.value = still ? 0 : t;
+      uni.dawn.value = phase;
+      hemi.intensity = 1.45 + phase * 0.66;
+      moon.color.setRGB(
+        0.85,
+        0.99 - 0.44 * clamp((phase - 0.72) / 0.28, 0, 1),
+        0.59 - 0.36 * clamp((phase - 0.72) / 0.28, 0, 1),
+      );
+    },
+  };
+}
