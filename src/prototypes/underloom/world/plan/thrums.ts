@@ -17,12 +17,12 @@ const thrums: RegionPlan = {
   rooms: {
     heap: {
       name: 'The Heap', role: 'story', mins: 4, secs: 10,
-      idea: 'You wake under a heap of thread ends in green light, with a bell on your head. The way out is up through yourself.',
+      idea: 'You wake under a heap of thread ends in green light, with a bell on your head. A Nib is trying your boot on. The way out is up through yourself.',
       life: { nib: 2 },
     },
     combings: {
       name: 'Combings', role: 'test', mins: 4, secs: 14,
-      idea: 'Jump, climb, drop. Nibs show the way by running from you along it.',
+      idea: 'Jump, climb, drop. Nibs show the way by running from you along it. Near the end a very small Tangle has hold of your sleeve, and lets go if you ask it properly: the Snarl in little.',
       items: [{ id: 'th-lint-1', kind: 'lint', what: 12 }],
       life: { nib: 4 },
     },
@@ -52,7 +52,7 @@ const thrums: RegionPlan = {
     },
     ropewalk: {
       name: 'The Ropewalk', role: 'hub', mins: 6, secs: 20, bed: 'ropewalk',
-      idea: 'A round shaft with a plumb-bob the size of a church hanging dead still in the middle. Seven ways out, on five levels. You will know it better than your own house.',
+      idea: 'A round shaft with a plumb-bob the size of a church hanging dead still in the middle. Seven ways out, on five levels. The bucket from Selvage stops facing the lit one; the others are above, below and behind you. You will know it better than your own house.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'th-patch-bob', kind: 'patch', needs: 'catch', how: 'On top of the plumb-bob.' }],
       life: { nib: 4, snips: 2 },
@@ -80,7 +80,7 @@ const thrums: RegionPlan = {
     },
     jawrun: {
       name: 'Jaw Run', role: 'fight', mins: 5, secs: 18,
-      idea: 'A gully with bones sorted by size. The Shuttlejaw that lives here has a route, a den and a bad leg, and you can use any of them.',
+      idea: 'A gully with bones sorted by size, and one still swinging at the mouth of it, which means later. The Shuttlejaw that lives here has a route, a den and a bad leg, and you can use any of them. You see it long before it sees you, and the way out to the Fringe is in plain view from inside.',
       items: [{ id: 'th-temper-den', kind: 'temper', how: 'In the den, under the biggest bones. You can fight it, feed it, or wait till it goes hunting.' }],
       life: { shuttlejaw: 1, nib: 3 },
     },

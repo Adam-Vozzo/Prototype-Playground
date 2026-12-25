@@ -15,8 +15,8 @@ const selvage: RegionPlan = {
   box: { min: [-90, -30, -90], max: [90, 60, 90] },
   rooms: {
     town: {
-      name: 'Selvage', role: 'hub', mins: 14, secs: 25, bed: 'oakum',
-      idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. It changes eight times.',
+      name: 'Selvage', role: 'hub', mins: 9, secs: 25, bed: 'oakum',
+      idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. Within two minutes one person asks one thing of you, about themselves, and points at where it is; you can go at once, and the rest is for whoever stays. It changes eight times.',
       items: [
         { id: 'se-notion-first', kind: 'notion', what: 'thimble', how: 'Oakum\'s, for coming. Quillon hands over the map in the same minute.' },
         { id: 'se-patch-roof', kind: 'patch', needs: 'catch', how: 'On the thimble roof over Quillon\'s loft, by the lamp rings.' },
