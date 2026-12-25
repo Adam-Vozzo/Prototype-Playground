@@ -7,20 +7,25 @@ import type { Coat, Mason, P } from '../../../areas/mason';
 import type { Game } from '../../../game/types';
 import type { Glows } from '../../../look/glow';
 import type { Room } from '../../types';
+import { jobs } from './jobs';
 
-/** Flags of finished jobs, set when they are paid for. */
-const jobs = ['mend.nib', 'mend.lenses', 'mend.bells', 'mend.flag'];
-const mended = (game: Game) => jobs.reduce((n, f) => n + (game.save.flags[f] ? 1 : 0), 0);
+/** How many jobs are finished. Their flags are set when they are paid for. */
+const mended = (game: Game) => Object.keys(game.save.flags).filter((f) => f.startsWith('mend.') && game.save.flags[f]).length;
 type Part = ReturnType<Mason['part']>;
 interface Mend {
   when(game: Game): boolean;
-  part: Part;
+  at: P;
+  build(): void;
+  solid: boolean;
+  /** Built the first time it is wanted. */
+  part?: Part;
   /** Halos that come on with it, and how bright. */
   halos: [number, number][];
   /** Lamp that comes on with it. */
   lamp?: { at: P; color: number; radius: number; power: number };
   on: boolean;
 }
+export type AddMend = (x: number, y: number, z: number, when: Mend['when'], build: () => void, solid?: boolean, halos?: Mend['halos'], lamp?: Mend['lamp']) => void;
 
 /** Everything that can be mended, out of sight until it is. Returns what to call every step. */
 export function mends(r: Room, k: Kit, glows: Glows): (dt: number) => void {
@@ -28,12 +33,7 @@ export function mends(r: Room, k: Kit, glows: Glows): (dt: number) => void {
     { game } = r,
     out: Mend[] = [];
   /** Build round (x,y,z) as if it were the origin. */
-  const mend = (x: number, y: number, z: number, when: Mend['when'], build: () => void, solid = false, halos: Mend['halos'] = [], lamp?: Mend['lamp']) => {
-    const part = m.place(m.part(build, solid), x, y, z) as Part;
-    part.node.visible = false;
-    if (part.mover) part.mover.solid = false;
-    out.push({ when, part, halos, lamp, on: false });
-  };
+  const mend: AddMend = (x, y, z, when, build, solid = false, halos = [], lamp) => void out.push({ when, at: [x, y, z], build, solid, halos, lamp, on: false });
   const flag = (name: string) => (g: Game) => !!g.save.flags[name];
   const dark = (at: P, color: number, size: number) => glows.add(r.p(...at), color, size, 0);
   const wood: Coat = { tex: 'plank', tint: 0xb99a70, solid: 'wood', cell: 9 };
@@ -121,10 +121,12 @@ export function mends(r: Room, k: Kit, glows: Glows): (dt: number) => void {
       for (let i = 0; i < 12; i++) m.bar(rel(i / 12), rel((i + 1) / 12), 0.018, { tint: 0x2f2820, solid: false }, 3);
     }, false, halos, { at: [c[0], c[1] - 0.3, c[2]], color: tint.lamp, radius: 8, power: 0.7 });
   }
+  jobs(r, k, mend, dark);
   return () => {
     for (const w of out)
       if (w.on !== w.when(game)) {
         w.on = !w.on;
+        w.part ??= m.place(m.part(w.build, w.solid), ...w.at) as Part;
         w.part.node.visible = w.on;
         if (w.part.mover) w.part.mover.solid = w.on;
         for (const [i, level] of w.halos) glows.level(i, w.on ? level : 0);

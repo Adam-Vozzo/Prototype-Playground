@@ -261,6 +261,7 @@ async function fleeces(r: Room) {
   if (!game.save.flags['wray.down'] || (r.flag('#row') && !game.save.flags['sixth.home'])) return;
   const home = new T.Box3(r.p(-9.4, -1, 26), r.p(-0.6, 5, 37.2));
   for (const [x, z, yaw] of [[-6.8, 29.4, 0.6], [-3.6, 33, 2.4], [-7, 34.6, -1.1]]) await r.spawn('fleece', r.p(x, 0.1, z), { mood: 'tame', home, den: r.p(-5, 0.1, 31.8), yaw });
+  if (game.save.flags['sixth.home']) await r.spawn('fleece', r.p(-3, 0.1, 29), { mood: 'tame', home, den: r.p(-5, 0.1, 31.8), yaw: -0.8 });
 }
 
 /* ------------------------------------------------------------------ 7: the fourth hat */

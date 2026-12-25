@@ -55,15 +55,22 @@ function pane(k: Kit, x: number, y: number, lit: boolean, w = 0.95, h = 1.35) {
   k.m.box(x, y + h, 0.05, w + 0.2, 0.12, 0.14, { ...trim, cell: 9 }, 'nbtew');
 }
 
+/** The middle of a house's floor, and which way its best windows look. */
+function stands(q: Rim) {
+  const yaw = q.side * (Math.PI / 2 + Math.atan2(half(q.z + 3) - half(q.z - 3), 6)),
+    [nx, nz] = [Math.sin(yaw), Math.cos(yaw)];
+  return { x: q.side * (half(q.z) - 0.55) - (nx * q.d) / 2, y: q.y ?? 0, z: q.z - (nz * q.d) / 2, yaw };
+}
+/** The back of the i-th house, where its door is: the middle of the wall at the floor, z towards the town. `door` and `pane` are along x. */
+export function doorstep(i: number) {
+  const q = rows[i],
+    { x, y, z, yaw } = stands(q);
+  return { x: x - (Math.sin(yaw) * q.d) / 2, y, z: z - (Math.cos(yaw) * q.d) / 2, yaw: yaw + Math.PI, door: -q.w * 0.24, pane: q.w * 0.2 };
+}
+
 function tall(k: Kit, q: Rim) {
   const { m } = k,
-    lean = Math.atan2(half(q.z + 3) - half(q.z - 3), 6),
-    yaw = q.side * (Math.PI / 2 + lean),
-    [nx, nz] = [Math.sin(yaw), Math.cos(yaw)],
-    out = 0.55,
-    x = q.side * (half(q.z) - out) - (nx * q.d) / 2,
-    z = q.z - (nz * q.d) / 2,
-    y = q.y ?? 0,
+    { x, y, z, yaw } = stands(q),
     tex = q.framed ? 'timbered' : 'plaster',
     floors = q.open ? q.floors.slice(1) : q.floors,
     foot = q.open ? q.floors[0] : 0;

@@ -20,6 +20,7 @@ import { goings, neighbours } from './changes.live';
 import { told } from './hands';
 import { haze } from './haze';
 import { mends } from './mends';
+import { NET } from './ways';
 
 /** Lamps that swing and shutters that shut, where the shape said they hang. */
 async function limbs(r: Room) {
@@ -145,6 +146,8 @@ async function nibs(r: Room) {
     stair = v(-5.4, 0.1, -3.2);
   await neighbour(r, 'Penny', v(-1.5, 0.3, 5.6), { ...tame, den, haunts: [v(-3, 0.2, 5), v(3, 0.2, 4.8), v(-14, 0, 15)] });
   await neighbour(r, 'Tuppence', v(-15.2, 0.1, 17.6), { ...tame, den, haunts: [v(-14, 0, 16), v(-10, 0, 12), v(0, 0.2, 9)] });
+  // A cousin of theirs, who came to stay. He goes in and out over the roof.
+  if (r.game.save.flags['mend.cousin']) await neighbour(r, 'Cousin', v(hutch[0], 1.7, hutch[2]), { ...tame, den, haunts: [v(-17, 0.1, 22.4), v(-14, 0, 15)] });
   await neighbour(r, 'The Tenant', v(-4.4, 0.1, -2.2), { ...tame, den: stair, haunts: [v(-4.6, 0, -3), v(-1, 0, -6), v(3, 0, -12)] });
 }
 
@@ -158,10 +161,11 @@ function belongings(r: Room): Entity[] {
     // Number four is where it fell, in the net under the east rail. Somebody down there has built it a frame.
     if (i !== 3) prop(game, 'bell', v([x, 2.6, z]), { id: 'mooring-' + (i + 1), pitch: 0.1 + i * 0.2, yaw: Math.PI / 2, drop: 0.22 });
   });
+  prop(game, 'bell', v([NET[0] - 0.1, NET[1] + 1.12, NET[2] - 0.6]), { id: 'mooring-4', pitch: 0.7, yaw: Math.PI / 2, drop: 0.16 });
   for (const [kind, x, y, z, yaw] of [
     ['crate', -8.3, 0, 9.7, 0.2],
     ['crate', 9.1, 0, -14.9, 0.5],
-    ['crate', 17.6, 0, -11.4, 0.1],
+    ['crate', 15.6, 0, -8.4, 0.1],
     ['oil', 8.9, 0, 15.2, 0],
     ['oil', 9.4, 0, 15.5, 1],
     ['water', 3.4, 0.2, 2.9, 0],
@@ -170,7 +174,7 @@ function belongings(r: Room): Entity[] {
     ['spark', -9.6, TOP + 0.05, -16.9, 0],
     ['bobbin', 5.8, 0, -18.5, 0.4],
     ['bobbin', -9.3, 0, 23.4, 1.2],
-    ['drum', -16.8, 0, 8, 0],
+    ['drum', -16.8, 0, 4, 0],
     ['brazier', -11.2, 0, 14.4, 0],
     ['brazier', -1.9, 0, -27.4, 0],
     ['lint', -13.9, 0, 15.9, 0],

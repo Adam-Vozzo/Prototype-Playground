@@ -8,7 +8,7 @@ import { streets } from '../../../areas/selvage/streets';
 import type { P3, Shape } from '../../types';
 import { changes, DRAIN, mood } from './changes';
 import { hands } from './hands';
-import { gangway, hatch, mooring, oven, station } from './ways';
+import { bellnet, gangway, hatch, mooring, oven, station } from './ways';
 
 export const town: Shape = (m, r) => {
   const { k, note } = hands(m, r),
@@ -28,6 +28,7 @@ export const town: Shape = (m, r) => {
   hatch(k, r);
   gangway(k, r);
   mooring(k, r);
+  bellnet(k);
   changes(k, r, wet);
   for (const f of k.flues) r.mark('flue', f.x - r.plan.at![0], f.y - r.plan.at![1], f.z - r.plan.at![2]);
 
