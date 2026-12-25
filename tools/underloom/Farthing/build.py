@@ -22,6 +22,7 @@ rows = [(*k(*q[:5]), *q[5:]) for q in rows]
 vs = [0, 0.18, 0.46, 0.74, 0.95, 1]
 sack.loft("face", rows, 7, vs=vs, start=0.25, arc=0.5)
 sack.loft("hide", rows, 5, vs=vs, start=0.75, arc=0.5)
+sack.disc("hide", k(0, -6.3, 0.7), 2.6 * K, rx(90), n=7)
 
 # The thimble, and the bite: over the left eye, a thumb wide, with one clean edge and one that wasn't.
 fig.joint("hat", "hips", k(0, 6.2, -0.8), rx(-7))
