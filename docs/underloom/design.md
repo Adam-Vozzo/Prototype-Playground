@@ -131,3 +131,8 @@ Edit only your own files. To need something elsewhere, message the owner or add 
 
 With the starting tuning a standing jump rises 2.2 m; a running jump clears 4.5 m, a sprint jump 7 m. Wall jump gains about 1.8 m. Dash 2.8 m. Line reaches
 17 m. Ledge grab adds 1.3 m to any jump. Doors are at least 2.4 m tall, halls 3 m, so the camera fits. Steps up to 0.4 m are walked over.
+
+**Walls (Ladder Stitch): if it shines it doesn't hold; everything else does, and the way up is laced in saffron** (`laced()` in `player/holds.ts`, on both walls of a chimney). Two walls up to 4 m apart (2.4 is best) or an inside corner go up without end; one wall alone goes up 5 m from the
+floor, hands on the edge included. To stop a climb, make the wall `'glass'` and let it look it (glaze, ice, wet, polish), or let the top lean out by 0.6 m.
+
+**On the Bias**, from a fall of 5, 10, 20, 40 m: up 3.6, 6.7, 12.5, 21 m, or across to the same height 7, 13, 24, 41 m on the slant (45°, which is what the stick gives); with the hat opened at the top 10, 20, 40, 70 m. From a plain jump: 1.2 m more up, or 3.3 m across. Build to 85%.

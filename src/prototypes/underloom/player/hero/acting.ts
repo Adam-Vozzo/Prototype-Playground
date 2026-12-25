@@ -603,6 +603,18 @@ function cling(s: Scene, o: Pose) {
     l.on(l.side * 0.1, 0.24 + l.side * (0.08 - 0.13 * swap) - 0.06 * slip, 0.1, 0.55, l.side * 0.35);
     l.knee.set(l.side * 0.55, 0.3, 0.8);
   }
+  if ((p.scrabble ?? 9) < 0.34) {
+    // Up a bare wall: a shove off one foot, long all down one side, and the hand slaps on as high as it goes.
+    const k = 1 - smooth(p.scrabble!, 0.12, 0.34),
+      up = o.arms[s.lead],
+      push = o.legs[1 - s.lead];
+    up.to(up.side * 0.12, lerp(1.1, 1.42, k), 0.27, 0.05);
+    push.set(lerp(0.5, -0.1, k), lerp(1.1, 0.12, k), 0.9 * k, 0.1);
+    o.hipsAt.y += 0.05 * k;
+    o.chest.z += up.side * -0.16 * k;
+    o.head.x -= 0.22 * k;
+    o.stretch = 1 + 0.1 * k;
+  }
 }
 function ledge(s: Scene, o: Pose) {
   const { p, time: t } = s;

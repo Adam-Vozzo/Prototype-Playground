@@ -27,6 +27,8 @@ export interface Moves {
 }
 
 const STEP = 0.4,
+  HOPS = 2, // up a wall with nothing behind it, before it has to be let go
+  HOP = 8.4,
   EYE = 0.8; // chest height for feeling walls
 
 const stepSounds: Record<SurfaceName, string> = {
@@ -60,7 +62,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     lift = new T.Vector3(),
     way = new T.Vector3();
   const dash = { dir: new T.Vector3(), left: 0, cool: 0 };
-  const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0 };
+  const wall = { n: new T.Vector3(), surface: 'stone' as SurfaceName, mover: null as Mover | null, away: 0, grip: 0, hops: HOPS, from: 0, hopped: new T.Vector3() };
   const edge = { lip: new T.Vector3(), n: new T.Vector3(), from: new T.Vector3(), time: 0.3, away: 0, low: false };
   let stride = 0,
     falling = 0,
@@ -69,7 +71,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     wedged = 0,
     poise = 0,
     slideSpeed = 0,
-    stoop = 0;
+    stoop = 0,
+    cut = 0.45; // speed kept when jump is let go early: more of it off a wall, where a tap should still get you up
   /** Where the floor stopped, for the chalk. */
   const rim = new T.Vector3();
 
@@ -82,6 +85,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     me.turns = me.knows('bias') ? 1 + me.notion('chalk') : 0;
     me.airDash = true;
     poise = 0.7;
+    if (p.move !== 'air' && p.move !== 'cling') wall.hopped.set(0, 0, 0);
+    if (p.grounded) wall.hops = HOPS;
   }
 
   /* ---------- leaving things ---------- */
@@ -114,6 +119,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     fall();
     p.vel.y = up + push;
     me.rising = kind !== 'pogo';
+    cut = kind === 'wall' ? 0.82 : me.t.jump.cut;
     me.since.ground = 9;
     me.since.jump = 0;
     const at = p.pos.clone();
@@ -521,7 +527,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     } else {
       if (me.rising && vy > 0 && !i.held('jump')) {
         me.rising = false;
-        p.vel.y *= t.jump.cut;
+        p.vel.y *= cut;
       }
       // Thrown on the bias, down is as gentle as up: one long even arc.
       let a = p.vel.y > 0 || me.flung ? t.jump.rise : t.jump.fall;
@@ -686,6 +692,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     p.grounded = false;
     me.rising = false;
     refresh();
+    // Another wall, another two. The same one again is the same one.
+    if (wall.hopped.dot(h.normal) < 0.5) wall.hops = HOPS;
     me.to('cling');
     g.sound.play('cling', p.pos);
     g.fx.burst('dust', h.point, { count: 4, speed: 1 });
@@ -698,7 +706,32 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       wall.n.copy(way);
     }
     me.peak = p.pos.y;
-    if (wants('jump')) return wallJump(q2.copy(wall.n).setY(0).normalize());
+    // Leaning into a plain wall, a jump goes up it, one after the other however fast they press. Leaning any other way, or out of hops, off it.
+    const upward = wall.hops > 0 && !land(wall.surface).climb && -p.wish.dot(wall.n) > 0.5;
+    // They press before they turn the stick, so a turn just after a hop was a jump across all along.
+    if ((p.scrabble ?? 9) < 0.34 && p.wish.dot(wall.n) > 0.3) {
+      wall.hops++;
+      const got = Math.max(0, p.pos.y - wall.from);
+      wallJump(q2.copy(wall.n).setY(0).normalize());
+      // No higher than if they had gone at once.
+      p.vel.y = Math.sqrt(Math.max(30, t.jump.wallUp ** 2 - 2 * t.jump.rise * got));
+      return;
+    }
+    if (wants('jump') && !upward && ((p.scrabble ?? 9) > 0.25 || -p.wish.dot(wall.n) < 0.5)) return wallJump(q2.copy(wall.n).setY(0).normalize());
+    if (upward && wants('jump') && p.vel.y < 1.5) {
+      g.input.consume('jump');
+      wall.hops--;
+      wall.hopped.copy(wall.n);
+      wall.from = p.pos.y;
+      wall.grip = 0.3;
+      p.vel.set(0, HOP, 0);
+      p.scrabble = 0;
+      g.bus.emit('jump', { at: p.pos.clone(), kind: 'pole' });
+      g.sound.play('jump', p.pos, { pitch: 1.25, gain: 0.6 });
+      g.sound.play(stepSounds[wall.surface], p.pos);
+      g.fx.burst('dust', q.copy(p.pos).addScaledVector(wall.n, -p.radius).clone(), { count: 5, speed: 1.4 });
+      me.noise(land(wall.surface).loud * 0.5 * quiet(), 'jump');
+    }
     if (tryDash()) return;
     if (wants('crouch') || !ready()) {
       g.input.consume('crouch');
@@ -738,9 +771,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
         g.sound.play(stepSounds[wall.surface], p.pos, { gain: 0.4 });
       }
     } else {
-      wall.grip -= dt;
+      if (p.vel.y <= 0) wall.grip -= dt;
       const to = wall.grip > 0 ? 0 : -t.jump.skid * (into > 0.2 ? 1 : 1.5);
-      p.vel.y = toward(p.vel.y, to, (p.vel.y < to ? 90 : 14) * dt);
+      p.vel.y = toward(p.vel.y, to, (p.vel.y < to ? 90 : p.vel.y > 0 ? 38 : 14) * dt);
       p.vel.x = sideX * 0.8;
       p.vel.z = sideZ * 0.8;
       if (p.vel.y < -1 && Math.random() < dt * 14) g.fx.burst('dust', h.point, { count: 1, speed: 0.6 });

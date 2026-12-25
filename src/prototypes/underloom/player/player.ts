@@ -308,6 +308,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     me.stun = Math.max(0, me.stun - dt);
     me.regrab = Math.max(0, me.regrab - dt);
     if (p.fumble && (p.fumble.t += dt) > 0.6) p.fumble = null;
+    if (p.scrabble !== undefined && (p.scrabble += dt) > 0.6) p.scrabble = undefined;
     lesson.update(dt);
     me.frozen = held || lesson.busy();
 

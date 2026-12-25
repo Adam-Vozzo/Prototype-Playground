@@ -36,7 +36,7 @@ tell a friend. If a room is done and the idea isn't the first thing you'd say ab
 
 ## Numbers
 
-Standing jump 2.2 m up, 4.5 m across running, 7 m sprinting; ledge grab adds 1.3 m; wall jump 1.8 m; dash 2.8 m; line 17 m. Build to 85% of these on main ways and 100% only for secrets. Steps up to 0.4 m are walked. Doors are 2.6 x 3. Leave 3 m of headroom where the camera has to follow. Hard limits: 60,000
+Standing jump 2.2 m up, 4.5 m across running, 7 m sprinting; ledge grab adds 1.3 m; wall jump 1.8 m (which walls, how high and how they are marked: [design.md](design.md) §8); dash 2.8 m; line 17 m. Build to 85% of these on main ways and 100% only for secrets. Steps up to 0.4 m are walked. Doors are 2.6 x 3. Leave 3 m of headroom where the camera has to follow. Hard limits: 60,000
 triangles, 16 draws, 12 moving solids, 14 animals. Most rooms want half of that.
 
 Every page item has a `room` line in `story/pages.ts`: what must be true in the room where it is found. Every person comes from `person(r, id, r.mark(id))` in `story/index.ts`, whose header also
