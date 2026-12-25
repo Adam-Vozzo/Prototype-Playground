@@ -10,19 +10,20 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { uptime } from 'node:os';
 import { dirname, extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { root, scratch, slashed, started } from './browser.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../..'),
-  store = '/tmp/underloom-bundles',
+const base = slashed(root),
+  store = scratch('bundles'),
   lock = join(store, 'lock'),
   GAME = 'src/prototypes/underloom',
   /** Files changed since the last build all count, whoever changed them. */
   parts = [GAME, 'src/lib', 'src/shell', 'src/main.ts', 'src/registry.ts', 'index.html', 'tools/underloom/pen.ts', 'tools/underloom/bundle.mjs', 'package-lock.json'];
 
 function state() {
-  const hash = createHash('sha1'),
+  const hash = createHash('sha1').update(base),
     walk = (p) => {
       const s = statSync(join(root, p), { throwIfNoEntry: false });
       if (!s) return;
@@ -40,9 +41,8 @@ const alive = (pid) => {
     return e.code !== 'ESRCH';
   }
 };
-/** One build at a time on this machine. */
-async function alone(work) {
-  mkdirSync(store, { recursive: true });
+/** One at a time on this machine, whoever asks: `lock` is a file that is there while the work is done. */
+export async function alone(lock, work) {
   for (;;) {
     try {
       const fd = openSync(lock, 'wx');
@@ -56,7 +56,7 @@ async function alone(work) {
       } catch {
         /* just gone */
       }
-      if (pid && !alive(pid)) rmSync(lock, { force: true });
+      if (pid && (!alive(pid) || (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) < Date.now() - uptime() * 1000 - 5000)) rmSync(lock, { force: true });
       await new Promise((r) => setTimeout(r, 150));
     }
   }
@@ -72,8 +72,8 @@ const ours = {
   name: 'only-underloom',
   enforce: 'pre',
   transform(code, id) {
-    if (id === join(root, 'src/registry.ts')) return code.replaceAll('./prototypes/*/', './prototypes/underloom/');
-    if (id === join(root, 'src/main.ts'))
+    if (id === `${base}/src/registry.ts`) return code.replaceAll('./prototypes/*/', './prototypes/underloom/');
+    if (id === `${base}/src/main.ts`)
       return `${code}
 const parts = { ...import.meta.glob('/${GAME}/**/*.ts'), ...import.meta.glob('/tools/underloom/pen.ts'), '/node_modules/three/build/three.module.js': () => import('three') };
 globalThis.__import = (path) => (parts[path] ?? (() => import(/* @vite-ignore */ path)))();`;
@@ -99,8 +99,8 @@ const patient = (vite) => {
     name: 'patient',
     enforce: 'pre',
     async load(id) {
-      if (!id.startsWith(join(root, GAME)) || !id.endsWith('.ts')) return null;
-      const name = id.slice(root.length),
+      if (!id.startsWith(`${base}/${GAME}`) || !id.endsWith('.ts')) return null;
+      const name = id.slice(base.length),
         why = await amiss(readFileSync(id, 'utf8'), id);
       if (!why) return null;
       let old = '';
@@ -164,7 +164,7 @@ export async function bundle() {
   try {
     return (
       ready() ??
-      (await alone(async () => {
+      (await alone(lock, async () => {
         const made = ready();
         if (made) return made;
         const dir = join(store, state());
@@ -182,10 +182,10 @@ export async function bundle() {
 
 const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 export const rewrite = (script) => script.replace(/(?<![\w.])import\(/g, '__import(');
-export async function serve(context, base, from) {
+export async function serve(context, url, from) {
   await context.addInitScript(() => void (globalThis.__import ??= (path) => import(new URL(path, location.href).href)));
   if (!from()) return;
-  const home = new URL(base);
+  const home = new URL(url);
   await context.route(
     (u) => u.origin === home.origin,
     (route) => {
@@ -204,7 +204,7 @@ export async function serve(context, base, from) {
   );
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (started(import.meta.url)) {
   const t = Date.now(),
     dir = await bundle(),
     c = process.cpuUsage();

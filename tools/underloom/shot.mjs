@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Look at Underloom, or drive it, without a GPU.
+ * Look at Underloom, or drive it, in a browser nobody sees. Needs Playwright: node tools/underloom/browser.mjs --install
  *
- *   node tools/underloom/shot.mjs --out /tmp/a.png --area selvage
+ *   node tools/underloom/shot.mjs --out a.png --area selvage
  *   node tools/underloom/shot.mjs --out a.png --area sampler --cam 10,6,20 --look 0,1,0
  *   node tools/underloom/shot.mjs --out a.png --area sampler --run "g.input.virtual.y=1; g.run(2)"
  *   node tools/underloom/shot.mjs --area sampler --script my-check.js     (body of an async (g, T, visit, drive) => {...}; its return value is printed)
@@ -24,22 +24,20 @@
  * --page "#/characters?name=Vey" opens another prototype.
  *
  * `g` is the Loom (game/game.ts) with run(seconds) and halt(). The page is started halted: time moves only when you call run().
- * At most two browsers that draw and two blind ones run at once across everyone using this script; others wait their turn.
+ * Only so many browsers run at once across everyone using this script (queue.mjs); others wait their turn. With no dev server running it starts one
+ * for itself. What there is on this machine, and how to change it: browser.mjs.
  */
-import { createRequire } from 'node:module';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { launch, root, server, sheet } from './browser.mjs';
 import { bundle, rewrite, serve } from './bundle.mjs';
 import { drop, take } from './queue.mjs';
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) {
   const k = process.argv[i].replace(/^--/, '');
   args[k] = process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[++i];
 }
-const base = args.base ?? process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
 const [w, h] = (args.size ?? '960x540').split('x').map(Number);
 
 /** Does a script look at what is drawn, itself or in the ones it imports? */
@@ -48,14 +46,15 @@ const looks = (file, seen = new Set()) => {
   seen.add(file);
   const s = readFileSync(file, 'utf8');
   if (/\brenderer\b|toDataURL|toBlob|readPixels|\.draw\(|drawing = (true|1)|\.outside\b|getContext|\.fresh\b/.test(s)) return true;
-  return [...s.matchAll(/['"`]\/(tools\/[\w./-]+\.js)['"`]/g)].some(([, f]) => looks(f, seen));
+  return [...s.matchAll(/['"`]\/(tools\/[\w./-]+\.js)['"`]/g)].some(([, f]) => looks(join(root, f), seen));
 };
 const blind = !args.eyes && !args.page && !args.out && !args.stalls && (!!args.blind || (!!args.script && !/\bdraw=/.test(args.query ?? '') && !looks(args.script)));
 
 // The game as it is now, not as it will be when it is our turn.
 let dir = args.dev || args.page || args.stalls ? null : await bundle();
+const base = args.base ?? (await server());
 await take(blind);
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await launch({ blind });
 let bad = 0;
 try {
   const context = await browser.newContext({ viewport: { width: w, height: h }, storageState: args.keep && existsSync(args.keep) ? args.keep : undefined }),
@@ -115,7 +114,7 @@ try {
     if (cdp) await cdp.send('Profiler.enable'), await cdp.send('Profiler.setSamplingInterval', { interval: 500 }), await cdp.send('Profiler.start');
     const t0 = performance.now();
     await boot();
-    if (args.profile) console.log(`Ready after ${((performance.now() - t0) / 1000).toFixed(1)} s${blind ? ', blind' : ''}. Processor so far: ${spent()}`);
+    if (args.profile) console.log(`Ready after ${((performance.now() - t0) / 1000).toFixed(1)} s${blind ? ', blind' : ''}. Processor so far: ${await spent()}`);
     if (args.run) await page.evaluate((s) => new Function('g', `return (async()=>{${s}})()`)(window.__loom), rewrite(args.run));
     for (let visit = 0; args.script && visit < +(args.visits ?? 1); visit++) {
       if (visit) {
@@ -141,7 +140,7 @@ try {
       if (args.keep) await context.storageState({ path: args.keep });
       if (args.stalls && !visit) stalls(JSON.parse((await browser.stopTracing()).toString()), args.stalls === true ? 5 : +args.stalls);
     }
-    if (cdp) console.log(`Processor in all: ${spent()}`), shares((await cdp.send('Profiler.stop')).profile);
+    if (cdp) console.log(`Processor in all: ${await spent()}`), shares((await cdp.send('Profiler.stop')).profile);
     if (args.out) {
       const views = args.views ? args.views.split('|').map((v) => v.trim().split('>')) : [[args.cam, args.look]];
       const files = [];
@@ -180,11 +179,7 @@ try {
         files.push(f);
       }
       if (files.length > 1) {
-        const cols = files.length > 4 ? 3 : 2,
-          rows = Math.ceil(files.length / cols);
-        const layout = files.map((_, i) => `${(i % cols) * w}_${((i / cols) | 0) * h}`).join('|');
-        execSync(`ffmpeg -loglevel error -y ${files.map((f) => `-i "${f}"`).join(' ')} -filter_complex "xstack=inputs=${files.length}:layout=${layout}:fill=black" -frames:v 1 "${args.out}"`);
-        void rows;
+        writeFileSync(args.out, await sheet(files, { cols: files.length > 4 ? 3 : 2, type: /\.jpe?g$/i.test(args.out) ? 'jpg' : 'png' }));
         for (const f of files) unlinkSync(f);
       }
       console.log('wrote', args.out);
@@ -224,18 +219,12 @@ function stalls({ traceEvents: all }, most) {
     console.log(`  ${ms(t.tdur)} ms (${ms(t.dur)} by the clock)  ${mine.join(', ') || '-'}  | ${parts.join(', ')}`);
   }
 }
-/** Processor time of this run's own processes, by kind. */
-function spent() {
-  const all = execSync('ps -eo pid,ppid,cputimes,args')
-      .toString()
-      .split('\n')
-      .slice(1)
-      .map((l) => l.trim().split(/\s+/)),
-    mine = new Set([String(process.pid)]),
-    by = {};
-  for (let n = 0; n < 6; n++) for (const [p, up] of all) if (mine.has(up)) mine.add(p);
-  for (const [p, , s, ...a] of all) if (mine.has(p) && +s) by[a.join(' ').match(/--type=(\S+)/)?.[1] ?? a[0].split('/').pop()] = +s;
-  return Object.entries(by).map(([k, s]) => `${k} ${s} s`).join(', ');
+/** Processor time of this run's own browser, by kind of process. */
+async function spent() {
+  const cdp = await browser.newBrowserCDPSession(),
+    { processInfo } = await cdp.send('SystemInfo.getProcessInfo');
+  await cdp.detach();
+  return processInfo.filter((p) => p.cpuTime > 0.5).map((p) => `${p.type} ${p.cpuTime.toFixed(0)} s`).join(', ');
 }
 /** Working time by file and by function, own time only: what calls them is not to blame for it. */
 function shares({ nodes, samples, timeDeltas }) {

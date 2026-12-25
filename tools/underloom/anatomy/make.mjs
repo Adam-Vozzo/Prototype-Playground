@@ -5,11 +5,11 @@
 //   node tools/underloom/anatomy/make.mjs --room thrums.tollroad      prints one room's part
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bears, heard as sounds, rules, seams, judged } from './words.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
-  W = ROOT + '/src/prototypes/underloom/world/',
+  W = pathToFileURL(ROOT).href + '/src/prototypes/underloom/world/',
   PAGE = ROOT + '/docs/underloom/anatomy.md';
 const { regions } = await import(W + 'plan/index.ts'),
   { Atlas } = await import(W + 'atlas.ts'),

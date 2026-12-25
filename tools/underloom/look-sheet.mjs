@@ -3,9 +3,9 @@
  * Judge how Underloom looks: frames from every area with their light measured against the targets in
  * docs/underloom/research-art.md, and one sheet of every painted texture.
  *
- *   node tools/underloom/look-sheet.mjs --out /tmp/look                   writes look-selvage.png, look-sampler.png, look-textures.png
- *   node tools/underloom/look-sheet.mjs --out /tmp/look --only textures   (or selvage, sampler)
- *   node tools/underloom/look-sheet.mjs --out /tmp/look --ref /tmp/refs   puts your own reference frames (jpg, png) under ours
+ *   node tools/underloom/look-sheet.mjs --out out/look                   writes look-selvage.png, look-sampler.png, look-textures.png
+ *   node tools/underloom/look-sheet.mjs --out out/look --only textures   (or selvage, sampler)
+ *   node tools/underloom/look-sheet.mjs --out out/look --ref my-refs   puts your own reference frames (jpg, png) under ours
  *
  * Numbers: L is luma 0..255 at the 2nd, 50th and 98th percentile; `sat` the median saturation; `hot` the share of pixels
  * both strong and bright. A * marks one outside the target for foggy exteriors; near walls and shade run darker. Reference frames are only read, never saved into the repo.
@@ -154,7 +154,7 @@ try {
     const file = join(dir, what + '.js');
     writeFileSync(file, what === 'textures' ? textures : frames(views[what]));
     const area = what === 'sampler' ? 'sampler' : 'selvage';
-    execFileSync('node', [join(here, 'shot.mjs'), '--area', area, '--script', file, '--out', `${args.out}-${what}.png`], { stdio: ['ignore', 'inherit', 'inherit'] });
+    execFileSync(process.execPath, [join(here, 'shot.mjs'), '--area', area, '--script', file, '--out', `${args.out}-${what}.png`], { stdio: ['ignore', 'inherit', 'inherit'] });
   }
 } finally {
   rmSync(dir, { recursive: true });

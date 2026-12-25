@@ -8,6 +8,8 @@
  * Sizes and hints are in the table below: [across, high, deep, how far up its region 0..1]. Across and deep may be swapped.
  */
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { places as old } from '../../../src/prototypes/underloom/world/plan/places.ts';
 import { regions } from '../../../src/prototypes/underloom/world/plan/index.ts';
 
@@ -343,7 +345,7 @@ function stop(r, toward, taken) {
 }
 
 const standing = new Set();
-if (arg('from')) for (const [id, p] of Object.entries((await import(arg('from'))).places.rooms)) (rooms.get(id).at = p.at), (rooms.get(id).sz = p.size);
+if (arg('from')) for (const [id, p] of Object.entries((await import(pathToFileURL(resolve(arg('from'))).href)).places.rooms)) (rooms.get(id).at = p.at), (rooms.get(id).sz = p.size);
 let bad = 0;
 for (const id of arg('from') ? [] : ORDER) {
   const mine = [...rooms.values()].filter((r) => !standing.has(r) && (r.region.id === id || EARLY[id]?.includes(r.id)));

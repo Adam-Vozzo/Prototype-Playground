@@ -5,15 +5,14 @@
  * Waits its turn with everybody else (queue.mjs).
  */
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { launch, server } from '../browser.mjs';
 import { take } from '../queue.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright');
 const [, , out, options] = process.argv;
-const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
+const base = await server();
 
 await take();
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));

@@ -2,49 +2,16 @@
 /**
  * Save a contact sheet of an animal:  node tools/underloom/fauna-sheet.mjs out.png '{"species":"nib","cells":[{"act":"walk","speed":1}]}'
  * With "gait" for the file name it prints how much the planted feet slip instead. Options are SheetOptions in fauna-sheet.ts. It doesn't load the game, so it works while other parts of it are broken.
- * Shares shot.mjs's three browser slots.
+ * Waits its turn with everybody else (queue.mjs).
  */
-import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
+import { writeFileSync } from 'node:fs';
+import { launch, server } from './browser.mjs';
+import { take } from './queue.mjs';
 const [, , out, options] = process.argv;
-const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
+const base = await server();
 
-const locks = '/tmp/underloom-locks';
-mkdirSync(locks, { recursive: true });
-const alive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return e.code !== 'ESRCH';
-  }
-};
-async function slot() {
-  for (;;) {
-    for (let i = 0; i < 3; i++) {
-      const f = `${locks}/${i}`;
-      try {
-        const fd = openSync(f, 'wx');
-        writeFileSync(fd, String(process.pid));
-        closeSync(fd);
-        return f;
-      } catch {
-        try {
-          if (!alive(+readFileSync(f, 'utf8'))) unlinkSync(f);
-        } catch {
-          // Someone else let go of it first.
-        }
-      }
-    }
-    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
-  }
-}
-const mine = await slot();
-process.on('exit', () => unlinkSync(mine));
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
-
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+await take();
+const browser = await launch();
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));

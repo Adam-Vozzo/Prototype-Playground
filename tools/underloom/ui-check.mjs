@@ -5,22 +5,20 @@
  *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|cards|logbook|pad|touch|sizes|all] [--shots dir] [--size 320x568,360x640]
  *   (several at once with commas: slots,prefs)
  *
- * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
+ * Prints one line per check and exits 1 if any fail. Needs Playwright: node tools/underloom/browser.mjs --install
  * Shares the browser queue with shot.mjs (queue.mjs).
  */
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { launch, server } from './browser.mjs';
 import { bundle, serve } from './bundle.mjs';
 import { take } from './queue.mjs';
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 
 const part = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'all';
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 /** `--size 320x568,360x640`: only those, for the `sizes` part. */
 const only = process.argv.includes('--size') ? process.argv[process.argv.indexOf('--size') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
-const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
+const base = await server();
 
 let bad = 0;
 const ok = (name, pass, more = '') => {
@@ -30,7 +28,7 @@ const ok = (name, pass, more = '') => {
 
 const dir = await bundle();
 await take();
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 
 /** A page with the game stopped; `step(n)` moves it on. */
 async function open(size, { touch = false, query = 'area=selvage&debug=1&halt=1', dpr = 1, save = null, reduced = false } = {}) {
