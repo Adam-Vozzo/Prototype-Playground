@@ -12,7 +12,7 @@ const PEDALS = ['#left', '#right'],
 /** What somebody has with them, where they come in, and where they go: doors, or something to do. Then what has happened. */
 const parts = {
   // Fell through some boards in the first hour: nothing but a needle, in the dark. Home by the stairs.
-  hole: ['running', 'drygallery', 'tr-hole', ['tr-door']],
+  hole: ['running', 'drygallery', 'tr-hole', [fall, 'tr-door']],
   // As far as the bell, by a ladder or by a line, and back out again without the soles.
   ladder: ['running+ladder', 'drygallery', 'tr-door', ['tr-1', 'tr-2', 'tr-2', 'tr-1', 'tr-door']],
   catch: ['running+catch', 'drygallery', 'tr-door', ['tr-1', 'tr-3', 'tr-3', 'tr-1', 'tr-door']],
@@ -38,6 +38,21 @@ const tide = (d, x = 0, y = 0.3, z = 0) => {
   const at = d.g.solids.zone('water', d.w.here.p(x, y, z));
   return at ? +(at.box.max.y - d.w.here.p(0, 0, 0).y).toFixed(1) : 0;
 };
+/** Through the hole in the ceiling, into the water, and up again. */
+async function fall(d) {
+  const { g, w, p } = d;
+  // Where the game puts one for a link to that door is on the boards next to the hole. What people do is come through it.
+  p.place(w.here.p(6, 37.4, 4), 0);
+  if (!(await d.until(() => p.move === 'swim', 8, 'the water'))) return false;
+  await d.wait(1.5);
+  // The bottom of the stairs home, from where one comes up: how far, and is anything in the way?
+  const foot = w.here.p(-0.4, 16.4, 7.6),
+    eye = p.pos.clone().setY(p.pos.y + p.height),
+    way = foot.clone().sub(eye),
+    hit = g.solids.ray(eye, way.clone().normalize(), way.length() - 0.4);
+  d.log.push(`came up at ${d.at.toArray().map((n) => +n.toFixed(1))} with ${p.hp} of ${p.hpMax}, ${way.length().toFixed(1)} m from the stage, ${hit ? 'which is hidden' : 'in plain view'}`);
+  return !hit || d.fail('the stairs home cannot be seen');
+}
 /** Take the soles, ride down with the air there is, and step out through the floor. */
 async function bell(d) {
   const { g, w, p } = d;
