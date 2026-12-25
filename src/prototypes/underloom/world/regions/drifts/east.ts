@@ -38,7 +38,9 @@ const thicket: Shape = (m, r) => {
       0.4 + 3.4 * (1 - smooth(5.4, 8.2, z - (x > 10 ? (x - 10) * 0.1 : 0))) + 2.3 * (1 - smooth(-4.6, -1.8, z)) + 2.6 * (1 - smooth(-14.6, -11.8, z)) + 0.05 * (z < 7 && z > -3 ? 8 - x : z <= -3 ? x + 4 : 0) + 0.3 * wave(x, z, 8),
     ground: Ground = pressed((x, z) => Math.max(0.03, shelf(x, z) + 1.6 * hump(x, z, -14, 20, 10, 6) + 2 * hump(x, z, 1, 21, 14, 7) - low * smooth(0, 1.5, shelf(x, z))), [way], 2.2);
   r.floor({ ...boards, tint: 0x857a78 });
-  land(m, r, ground, { step: 1.9, ways: [way] });
+  land(m, r, ground, { step: 1.9, ways: low ? [] : [way], bare: low ? 0.09 : 0 });
+  // With the wind gone the teasels have it to themselves, and come up wherever the boards let them.
+  if (low) sprouts(m, [[-17, 15.6, 8], [-10, 11, 7], [-4, 15.8, 9], [2.6, 17.6, 6], [6.4, 11.2, 8], [11.4, 14.6, 7], [-14, 3.4, 7], [-4, 0.6, 8], [6, 3.4, 7], [14.4, 5, 6], [-9, -6.6, 7], [3, -10.4, 7], [16.6, -8, 6]], ground);
   // Four walls and a corner of the roof. The combs go on holding back what the walls no longer do.
   const roof = 17,
     standing = (x: number, z: number) => z < 0 && x > -4;
@@ -156,7 +158,7 @@ const walk: Shape = (m, r) => {
   // The mill's old end wall, and its attic window, which is a door now.
   k.roof(m, 2.3, 3.6, -37.9, 8, 3, 2.6, { ends: false });
   // Along the east wall, up to the bins.
-  gallery(m, [15.9, ground(15.9, 24) + 0.2, 24], [15.9, 18, -34], 2.6, { hold: 'left', rail: 'r', gaps: [[21, 24], [41, 44.4]] });
+  gallery(m, [15.9, Math.max(1, ground(15.9, 24) + 0.2), 24], [15.9, 18, -34], 2.6, { hold: 'left', rail: 'r', gaps: [[21, 24], [41, 44.4]] });
   gallery(m, [15.9, 18, -33.8], [15.9, 18, -39.3], 2.8, { hold: 'left', rail: '' });
   gallery(m, [14.6, 18, -37.8], [10, 18, -37.8], 3, { hold: 'right', rail: 'l' });
   portal(m, r, 'dr-4');
@@ -169,7 +171,7 @@ const walk: Shape = (m, r) => {
   rubbed(m, -12, ground(-12, -24), -24, 0.42);
   rubbed(m, 4, ground(4, 24), 24, 0.42);
   cart(m, -15, ground(-15, 30.6) - 0.15, 30.6, 2.9, { nose: 0.24, load: 1 });
-  swept(m, 2.3, 0.05, -37.4, 3.4, 3, 0, [4.6, 2.6, -39.2]);
+  if (!low) swept(m, 2.3, 0.05, -37.4, 3.4, 3, 0, [4.6, 2.6, -39.2]);
   if (low) {
     tram(m, [[-17.6, 5.98, -23.7], [-13, 5.9, -23.4]]);
     tram(m, [[2.3, 0, -39.6], [6.4, 0, -33], [9, 0, -24], [9, 0, 8]]);

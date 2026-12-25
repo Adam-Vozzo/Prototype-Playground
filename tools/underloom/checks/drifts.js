@@ -153,13 +153,16 @@ async function door(id) {
   return true;
 }
 /** Stand in a room: at one of its doors, or at a point of it. `knows`: the stitches, 'running+catch'. */
+let ups = 0;
+g.bus.on('area', () => void ups++);
 const start = async (room, at, knows = '') => {
   p.stitches = new Set(knows.split('+').filter(Boolean));
   const id = 'drifts.' + room,
-    t0 = performance.now();
+    t0 = performance.now(),
+    was = ups;
   if (w.here?.id !== id || typeof at === 'string') void g.go('world', typeof at === 'string' ? `${id}:${at}` : id);
   await pause(20);
-  while (w.here?.id !== id && performance.now() - t0 < 25000) await frame();
+  while ((w.here?.id !== id || (typeof at === 'string' && ups === was)) && performance.now() - t0 < 25000) await frame();
   if (w.here?.id !== id) return failed.push(`never got to ${id}`), false;
   if (at && typeof at !== 'string') p.place(w.here.p(...at));
   for (let i = 0; i < 20; i++) await frame();
@@ -351,7 +354,14 @@ const parts = {
       }
       const o = w.here.p(0, 0, 0),
         ok = await travel([it.pos.x - o.x, it.pos.y - o.y, it.pos.z - o.z]);
-      for (let i = 0; i < 20; i++) await frame();
+      // Into it, not only up to it.
+      for (let i = 0; i < 30 && !g.save.taken[mark]; i++) {
+        const [x, z] = [it.pos.x - p.pos.x, it.pos.z - p.pos.z];
+        g.rigging.yaw = Math.atan2(x, z);
+        g.input.virtual.y = Math.hypot(x, z) > 0.15 ? 0.5 : 0;
+        await frame();
+      }
+      g.input.virtual.y = 0;
       if (!g.save.taken[mark] && it.interact) it.interact.use(g);
       for (let i = 0; i < 30; i++) await frame();
       log.push(`${room} ${mark}: ${ok ? 'reached' : 'NOT reached'}, ${g.save.taken[mark] ? 'taken' : `not taken (${it.interact?.label ?? 'no handle'}, ${it.pos.distanceTo(p.pos).toFixed(1)} m)`}`);
@@ -372,8 +382,9 @@ const parts = {
     log.push('after stepping on to the lid or into the hole: ' + own());
     if (!(await start('vent', 'dy-vent', ''))) return;
     await travel([0.6, 0.1, 0.6]);
-    await use('lever');
+    await use();
     for (let i = 0; i < 60; i++) await frame();
+    log.push(`the lid is ${w.here.get?.('lid') ?? g.save.events['drifts.vent.lid'] ?? JSON.stringify(g.save.events)}`);
     let high = -9;
     for (let i = 0; i < 240; i++) {
       g.input.press('jump', i % 40 < 30);

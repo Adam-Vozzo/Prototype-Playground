@@ -620,7 +620,7 @@ export function rags(m: Mason, r: Kit, w: Track, y: Ground, o: { every?: number;
         off = o.off ?? w.wide / 2 + 0.5,
         x = p[0] + ((b[2] - a[2]) / l) * off,
         z = p[2] - ((b[0] - a[0]) / l) * off;
-      k.marker(m, r, x, y(x, z), z, o.h ?? 2.7, { lit: o.lit?.(i) ?? false, yaw: o.blow });
+      k.marker(m, r, x, y(x, z) - 0.05, z, o.h ?? 2.7, { lit: o.lit?.(i) ?? false, yaw: o.blow });
       next += o.every ?? 9;
       i++;
     }

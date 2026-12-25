@@ -196,7 +196,7 @@ const needleroom: Shape = (m, r) => {
   trail(m, track([[-11, 0, 7.3], [-9, 0, 6.8], [-8.6, 0, 3], [-8.4, 0, 1.6]], 1.6), () => 0, [-11.2, 11, -15, 9]);
   portal(m, r, 'dr-8', { lamp: false });
   portal(m, r, 'dr-9', { lamp: false });
-  r.mark('pin', -7.5, 1.35, 2.4, -Math.PI / 2);
+  r.mark('pin', -7.6, 1.05, 2.4, -Math.PI / 2);
 };
 
 /* ---------- Picker Hall ---------- */
