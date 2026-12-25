@@ -181,6 +181,11 @@ export class Foot {
     this.at.y += Math.sin(this.t * Math.PI) * this.lift;
     return this.t >= 1;
   }
+  /** Lift it now, whether or not it has been left behind. */
+  nudge() {
+    this.t = 0;
+    this.a.copy(this.at);
+  }
   /** Its place in the owner's space. */
   local(node: T.Object3D, out: V3) {
     return out.copy(this.at).sub(node.position).applyQuaternion(q0.copy(node.quaternion).invert());

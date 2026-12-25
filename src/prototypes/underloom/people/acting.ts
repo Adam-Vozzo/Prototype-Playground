@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type { Game, V3 } from '../game/types';
-import { aim, frame, reach, type Figure } from './figure';
+import { aim, Foot, frame, reach, toward, type Figure } from './figure';
 
 /** What a person knows about this instant. `people.ts` fills it in; each body decides what to do about it. */
 export interface Moment {
@@ -33,8 +33,10 @@ export interface Acting {
   /** Metres from the middle of the face to the edge of a portrait. */
   half: number;
   update(m: Moment): void;
+  /** Change how they are dressed or placed (`Body.load`'s `look`) without leaving. */
+  wear?(look?: string): void;
 }
-export type MakeActing = (fig: Figure) => Acting;
+export type MakeActing = (fig: Figure, look?: string) => Acting;
 
 const e = new T.Euler(0, 0, 0, 'YXZ'),
   q = new T.Quaternion(),
@@ -98,6 +100,12 @@ export class Arm {
     this.bones.forEach((o, i) => o.quaternion.copy(this.was[i].slerp(o.quaternion, k)));
   }
 }
+/**
+ * Which way the thumb goes so that the palm faces `palm` with the fingers along `fingers`. s: 1 left, -1 right.
+ * Holds for hands whose palm is on the inside when the arm hangs.
+ */
+export const thumbs = (s: number, fingers: V3, palm: V3, out: V3) => (s > 0 ? out.crossVectors(palm, fingers) : out.crossVectors(fingers, palm)).normalize();
+
 /** A bone hung on the figure's root, stood at `at` with its +Y along `up` and its front near `front`. */
 export function stand(o: T.Object3D, node: T.Object3D, at: V3, up: V3, front: V3) {
   way.copy(up).negate();
@@ -143,3 +151,64 @@ export class Rota<K extends string> {
 }
 /** Slow wandering between -1 and 1 that never repeats exactly. */
 export const drift = (t: number, k = 0) => Math.sin(t * 0.37 + k * 1.7) * 0.6 + Math.sin(t * 0.83 + k * 2.9) * 0.4;
+
+/** Seconds since an act began, for what is done once and then held. */
+export class Cue {
+  t = 0;
+  step(dt: number, w: number) {
+    return (this.t = w > 0.04 ? this.t + dt : 0);
+  }
+}
+const UP = new T.Vector3(0, 1, 0);
+/**
+ * Somebody who turns their whole self to you. The body comes round smoothly, the feet one at a time, and if the owner is
+ * moved about they walk. Pose everything else in the root bone's space.
+ */
+export class Stance {
+  yaw = 0;
+  /** Metres a second. */
+  speed = 0;
+  readonly feet: Foot[];
+  private own: number[];
+  private was = new T.Vector3(NaN);
+  private vel = new T.Vector3();
+  private home = new T.Vector3();
+  constructor(
+    private node: T.Object3D,
+    private root: T.Object3D,
+    readonly homes: V3[],
+    stride: number,
+    lift: number,
+    time: number,
+  ) {
+    this.feet = homes.map((h) => new Foot(h.clone(), stride, lift, time));
+    this.own = homes.map(() => 0);
+  }
+  /** True on the frame a foot lands. */
+  step(dt: number, yaw: number, rate = 2.4): boolean {
+    const { node, vel } = this;
+    if (!(Math.abs(node.position.x - this.was.x) < 1)) this.was.copy(node.position);
+    vel.lerp(hold.copy(node.position).sub(this.was).divideScalar(Math.max(dt, 1e-3)), toward(dt, 10));
+    this.was.copy(node.position);
+    this.speed = Math.hypot(vel.x, vel.z);
+    this.yaw += (yaw - this.yaw) * toward(dt, rate);
+    this.root.quaternion.setFromAxisAngle(UP, this.yaw);
+    let landed = false;
+    this.feet.forEach((f, i) => {
+      this.home.copy(this.homes[i]).applyAxisAngle(UP, this.yaw);
+      // Turning on the spot lifts a foot too, once it has been left pointing the wrong way.
+      if (f.t >= 1 && Math.abs(this.yaw - this.own[i]) > 0.3 && this.free(i)) f.nudge();
+      if (f.step(dt, node, vel, this.free(i), this.home)) landed = true;
+      if (f.t < 1) this.own[i] += (this.yaw - this.own[i]) * toward(dt, 12);
+    });
+    return landed;
+  }
+  private free(i: number) {
+    return this.feet.every((f, k) => k === i || f.t >= 1);
+  }
+  /** Where a foot is in the root bone's space, and how far it points away from the body. */
+  foot(i: number, out: V3) {
+    this.feet[i].local(this.node, out).applyAxisAngle(UP, -this.yaw);
+    return this.own[i] - this.yaw;
+  }
+}
