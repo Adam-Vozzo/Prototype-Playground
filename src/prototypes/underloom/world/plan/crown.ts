@@ -16,6 +16,7 @@ const crown: RegionPlan = {
   rooms: {
     eaves: {
       name: 'The Eaves', role: 'way', open: true, mins: 4, secs: 16,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'You put your head out and there is no more building. There is rain. You have not, strictly, seen rain.',
       items: [{ id: 'kr-page-eaves', kind: 'page', what: 'eaves' }],
       life: { kite: 1, filament: 2 },
@@ -28,24 +29,28 @@ const crown: RegionPlan = {
     },
     gutters: {
       name: 'Gutter Run', role: 'test', open: true, mins: 5, secs: 18,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'Copper gutters, wet, steep and live. Slide, jump the joint before the flash, slide.',
       items: [{ id: 'kr-notion-copper', kind: 'notion', what: 'lightningrod' }],
       life: { filament: 4 },
     },
     walk: {
       name: 'The Lightning Walk', role: 'test', open: true, mins: 5, secs: 18,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'A ridge with iron masts along it. Leave a pin in one and it is struck instead of you. You have three pins and there are seven masts.',
       items: [{ id: 'kr-notion-vane', kind: 'notion', what: 'weathervane', needs: 'bell' }],
       life: { kite: 1, filament: 3 },
     },
     arch: {
       name: 'The King Post', role: 'hub', open: true, mins: 5, secs: 16, bed: 'kingpost',
+      palettes: { '#kite': 'crown.clear' },
       idea: 'The arch the whole loom hangs from, big enough to have its own cloud. Four roads, one of them up.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       life: { kite: 2, snips: 2 },
     },
     weathercock: {
       name: 'The Weathercock', role: 'vista', open: true, mins: 5, secs: 14,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'The top. You saw it from the first road you walked on. It is a hen. Look down: that is everywhere you have been.',
       items: [{ id: 'kr-patch-cock', kind: 'patch', needs: 'bell+catch' }],
     },
@@ -60,12 +65,14 @@ const crown: RegionPlan = {
     },
     field: {
       name: 'The Slate Field', role: 'den', open: true, mins: 4, secs: 16,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'Where the Kites sleep, flat on the slates, so that you walk across the roof for some time before you work out what you are walking on.',
       items: [{ id: 'kr-lint-2', kind: 'lint', what: 120 }],
       life: { kite: 4 },
     },
     roost: {
       name: 'The Roost', role: 'boss', open: true, mins: 3, secs: 12,
+      palettes: { '#kite': 'crown.clear' },
       idea: 'A thundercloud with a tail. It has hold of the reed\'s arm in both feet and it thinks it is an egg.',
       events: [{ flag: '#kite', what: 'Boss: the Old Kite. Fought on its back and in the air round it, with its own lightning. It can be talked down by a Small Toll at the pitch of its lost chick, which is in the Slate Field, asleep.', needs: 'bell|catch', mins: 11 }],
       items: [{ id: 'bias', kind: 'stitch', what: 'bias', needs: '#kite' }],
@@ -73,6 +80,7 @@ const crown: RegionPlan = {
     },
     swordarm: {
       name: 'The Sword-Arm', role: 'way', open: true, mins: 4, secs: 16, bed: 'arm',
+      palettes: { '#kite': 'crown.clear' },
       idea: 'The reed hangs from this: a beam two hundred metres long, that swings. A bed at the top of it, made up, with the corner turned down for you by someone polite.',
     },
   },

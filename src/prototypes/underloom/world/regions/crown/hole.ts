@@ -45,7 +45,7 @@ const shapes: Shapes = {
     flight(m, [15.6, 11.6, -0.7], [15.6, 22, 16.7], 2.6, duck, 'l');
     deck(m, 2.2, 16.8, 19.6, 26, 22);
     // Down.
-    run(m, r, [1.9, 21.6, 21.2], [-11.8, 16, 11.2]);
+    run(m, r, [2, 21.5, 21.5], [-11.8, 16, 11.2]);
     deck(m, -18.4, 5.6, -13.6, 10.4, 14.8);
     run(m, r, [-15.8, 14.4, 3.2], [-15.2, 7.9, -11.4]);
     deck(m, -17.4, -18.4, -12, -13.8, 7.4);
@@ -99,7 +99,6 @@ const shapes: Shapes = {
     plank(m, [0, 20.6, 14.2], [0, 22.6, 21.9], 1.6);
     deck(m, -3, 33.4, 3, 38.6, 24.6);
     r.mark('vane', 0, 24.7, 37.6);
-    m.zone('wind', 0, 18, 30, 26, 14, 9, { way: [0, 0, 5.4] });
     r.mark('den', 0, 28, -18);
     r.mark('den', 0, 26, 18);
     r.mark('kite', 0, 30, 6);
@@ -175,6 +174,8 @@ const shapes: Shapes = {
     c.lamp(m, r, -15, 4, 13.4, { drop: 1, color: k.hue.glow, reach: 12, power: 1.8 });
     m.box(-9, 0, 21, 5.4, 4.4, 0.5, wall);
     r.mark('stall', -9, 0, 19.4, Math.PI);
+    k.sail(m, [-11.7, 3.6, 20.7], [-6.3, 3.6, 20.7], [-11.7, 3, 17.4], [-6.3, 3, 17.4]);
+    m.zone('shelter', -9, 0, 19, 5.4, 3.6, 3.6);
     r.mark('kite', -10, 30, 8);
     r.mark('kite', 14, 46, 10);
     r.mark('perch', 20, 34, -2);
@@ -223,6 +224,18 @@ const shapes: Shapes = {
     flight(m, [7.2, 97, -1], [12.4, 101.99, -1], 1.6, copper);
     deck(m, 7.02, -2.2, 8, 0.2, 97);
     plank(m, [12.3, 102, -1], [18, 102, -1], 1.4);
+    // Thirty-one pairs of boots, toes out.
+    const q = chance(m, 12, 102, 0, 31);
+    for (let i = 0; i < 31; i++) {
+      const s = i % 2 ? 1 : -1,
+        x = 12.7 + Math.floor(i / 2) * 0.33,
+        tint = [0x6a5444, 0x4c4a50, 0x7a6a50, 0x5a3c34][Math.floor(q() * 4)],
+        tall = 0.2 + q() * 0.14;
+      for (const e of [-0.055, 0.055]) {
+        m.box(x + e, 102, -1 + s * 0.52, 0.09, tall, 0.1, { tint, cell: 99, solid: false }, 'b');
+        m.box(x + e, 102, -1 + s * 0.6, 0.09, 0.08, 0.14, { tint, cell: 99, solid: false }, 'b');
+      }
+    }
     r.mark('patch', 0, 97.2, 4.4);
     r.mark('look', 0, 97.1, -5);
     for (let i = 0; i < 4; i++) m.lamp(0, 14 + i * 26, 6, 0xdfe8f0, 26, 0.6);
