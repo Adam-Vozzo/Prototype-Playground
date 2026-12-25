@@ -28,6 +28,8 @@ These drive the real game in a headless browser. Start the dev server first (`np
 | `checks/ecology.js` | The Terrarium left alone, then how each animal hunts, flees and fights |
 | `checks/people.js` | Every conversation and errand in Selvage |
 | `checks/saves.js` | Health, food, jobs and the Nib in your arms after a reload (`--visits 4`) |
+| `checks/world.js` | The proof region: every kind of door, a ride, a seal, twice round (`--room proof.porch --visits 2`) |
+| `checks/through.js` | The hero from door to door through any rooms of the game, or along a whole road through it. Its hands and feet are `drive.js`; ways it can't think of are in `ways/<region>.js` |
 | `checks/audio.js` | Every sound is audible, doesn't clip, and ends |
 | `ui-check.mjs` | Menus, talk, Lens, bench, touch, gamepad, and four screen sizes |
 

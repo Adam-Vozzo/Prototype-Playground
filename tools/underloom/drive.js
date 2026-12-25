@@ -189,8 +189,13 @@ export async function drive(g, T, opts = {}) {
         if (p.move === 'pole' && up < 0.25) {
           // Off it, towards what comes next.
           if (next) lean(next, 1, false);
+          press('jump', false);
+          await frame();
           press('jump');
-          await wait(0.12);
+          for (let k = 0; k < 9; k++) {
+            if (next) lean(next, 1, false);
+            await frame();
+          }
           press('jump', false);
           done = true;
           break;
@@ -249,6 +254,7 @@ export async function drive(g, T, opts = {}) {
     d.open = 0;
     if (w.here !== site) return true;
     const ok = done || (Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < Math.max(1.6, near) && Math.abs(p.pos.y - at.y) < 1.4);
+    if (!ok && opts.tell && quiet) log.push(`    ${text(own(at))} '${how}': ${trail.slice(-16).join(' | ')}`);
     if (!ok && !quiet) {
       const a = own(at);
       fail(`wanted ${text(a)}${how ? ` by '${how}'` : ''}, short of it by ${Math.hypot(at.x - p.pos.x, at.z - p.pos.z).toFixed(1)} m and ${(at.y - p.pos.y).toFixed(1)} m up`);
@@ -301,7 +307,7 @@ export async function drive(g, T, opts = {}) {
       else if (wide.containsPoint(lo)) cords.push({ lo, hi });
     }
     for (const { lo, hi } of cords) {
-      hubs.push({ kind: 'pole', at: lo, top: hi, on: () => beside(lo.x, lo.z, 1.7, lo.y - 2.4, hi.y - 0.8), off: () => beside(hi.x, hi.z, 3.4, lo.y + 0.5, hi.y + 1) });
+      hubs.push({ kind: 'pole', at: lo, top: hi, on: () => beside(lo.x, lo.z, 1.7, lo.y - 2.4, hi.y - 0.8), off: () => beside(hi.x, hi.z, 3, lo.y + 0.5, hi.y + 0.6) });
     }
     if (p.has('bell'))
       for (const z of g.solids.zones) {
@@ -335,6 +341,7 @@ export async function drive(g, T, opts = {}) {
   /** Every floor within one jump of a place, up, down or across, that has nothing in between. */
   function leaps(nav, i) {
     const n = nav.nodes[i],
+      up = V(),
       out = [];
     if (!stands(n)) return out;
     for (let d = 0; d < 8; d++) {
@@ -358,6 +365,10 @@ export async function drive(g, T, opts = {}) {
             t = rise > 0.4 ? 0.22 : rise < -1.2 ? 0.75 : 0.5,
             x = n.x + (m.x - n.x) * t,
             z = n.z + (m.z - n.z) * t;
+          // Straight up beside it, as high as the hands have to go: there may be something over your head.
+          if (rise > 0.9 && !g.solids.fits(up.set(n.x, n.y + Math.max(0.6, rise - 1.2), n.z), 0.34, 1.5)) continue;
+          // And straight down past the edge: room for the shoulders, not only for a line.
+          if (rise < -0.5 && !g.solids.fits(up.set(m.x, Math.max(m.y + 0.05, n.y - 0.9), m.z), 0.38, 1.5)) continue;
           if (!nav.clear(n.x, n.y + 0.55, n.z, x, peak, z) || !nav.clear(x, peak, z, m.x, m.y + 0.45, m.z)) continue;
           // The first bit of a floor may be too near a wall to stand on: a few of each.
           seen[band] = (seen[band] ?? 0) + 1;
@@ -530,7 +541,8 @@ export async function drive(g, T, opts = {}) {
           ok = await ride(h, steps[k + 1].link.kind === 'ride' ? c.hubs[steps[k + 1].i - c.first] : null);
           if (steps[k + 1].link.kind === 'ride') k++;
         } else if (h.kind === 'pole') {
-          const up = V(h.at.x, Math.min(h.top.y - 0.9, Math.max(off.at.y - 0.4, h.at.y + 0.6)), h.at.z);
+          // A metre below where you want to be: the jump does the rest, and there is often a beam over the top.
+          const up = V(h.at.x, Math.min(h.top.y - 0.9, Math.max(off.at.y - 0.9, h.at.y + 0.6)), h.at.z);
           ok = await reach(up, 'climb', off.at, { quiet: true, most: 7 + Math.abs(up.y - p.pos.y) / 2 });
           if (ok) ok = await land(off.at);
           k++;
@@ -551,14 +563,18 @@ export async function drive(g, T, opts = {}) {
   }
   /** In the air already: come down at a point. */
   async function land(at, most = 4) {
+    const trail = [];
     for (let t = 0; t < most && !(p.grounded && t > 0.1); t += 1 / HZ) {
       lean(at);
       if (p.move === 'ledge' && p.moveTime > 0.15) lean(at, 1, false);
-      if (p.move === 'cling' || p.move === 'pole') await tap('jump');
+      if (p.move === 'cling' || p.move === 'pole') await tap('jump', 0.3);
       await frame();
+      if (opts.tell) trail.push(`${text(own())} ${p.move}`);
     }
     g.input.virtual.y = 0;
-    return p.grounded && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.5 && Math.abs(at.y - p.pos.y) < 1.2;
+    const ok = p.grounded && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.5 && Math.abs(at.y - p.pos.y) < 1.2;
+    if (!ok && opts.tell) log.push(`    down at ${text(own(at))}: ${trail.filter((_, i) => !(i % 2)).join(' | ')}`);
+    return ok;
   }
   async function hop(from, at, { rise, across, sprint }) {
     if (!(await reach(from, '', null, { near: 0.3, auto: false, quiet: true, most: 2.5 }))) return false;
@@ -587,8 +603,10 @@ export async function drive(g, T, opts = {}) {
     }
     if (leap && p.grounded) press('jump');
     let air = 0;
+    const trail = [];
     for (let t = 0; t < 4; t += 1 / HZ) {
       const far = lean(at, 1, true);
+      if (opts.tell && !(frames % 2)) trail.push(`${text(own())} ${p.move}`);
       if (!p.grounded) air += 1 / HZ;
       if (p.move === 'ledge') {
         lean(at, 1, false);
@@ -600,7 +618,9 @@ export async function drive(g, T, opts = {}) {
       await frame();
     }
     still();
-    return p.grounded && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.3 && Math.abs(at.y - p.pos.y) < 0.9;
+    const ok = p.grounded && Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.3 && Math.abs(at.y - p.pos.y) < 0.9;
+    if (!ok && opts.tell) log.push(`    jump to ${text(own(at))}: ${trail.slice(0, 24).join(' | ')}`);
+    return ok;
   }
   /** Under the open hat, up a column of rising air and off it at the right height. */
   async function soar(h, at) {
@@ -736,16 +756,16 @@ export async function drive(g, T, opts = {}) {
     still();
     return true;
   }
-  /** To a door of this room by a way of its own, or the one written down, and through it. */
-  async function door(id, from = null) {
+  /** To a door of this room by a way of its own, or the one written down, and (unless `through` is false) through it. */
+  async function door(id, from = null, through = true) {
     const here = w.here,
       q = doorOf(id);
     if (!q) return fail(`has no door ${id}`);
     const told = await ways(here.id),
       way = told[`${from}>${id}`] ?? told['>' + id];
-    if (way) return go(way.at(-1) === id ? way : [...way, id]);
+    if (way) return (await go(way.at(-1) === id ? way.slice(0, -1) : way)) && (!through || w.here !== here || leave(id));
     if (p.pos.distanceTo(sill(q)[0]) > 1.6 && !(await find(sill(q), `${id}`))) return false;
-    return w.here !== here || leave(id);
+    return !through || w.here !== here || leave(id);
   }
   const known = {};
   /** What the region's builder has written down about a room. */
@@ -803,10 +823,25 @@ export async function drive(g, T, opts = {}) {
     for (let id = goal; prev.get(id); id = prev.get(id).id) out.unshift(prev.get(id).door);
     return out;
   }
-  /** From where the hero is, through a list of rooms and doors in order. Rooms that don't touch are joined by the shortest road. */
+  /**
+   * From where the hero is, through a list of rooms and doors in order. Rooms that don't touch are joined by the shortest road.
+   * '+ladder' in the list: the hero learns it there. '#row': that has happened now.
+   */
   async function through(list) {
     let from = d.came;
-    for (const stop of [].concat(list)) {
+    const all = [].concat(list);
+    for (const [i, stop] of all.entries()) {
+      d.left = all.slice(i);
+      // In a page's address a plus is a space.
+      if (stop[0] === '+' || stop[0] === ' ') {
+        p.stitches.add(stop.slice(1));
+        charts.clear();
+        continue;
+      }
+      if (stop[0] === '#') {
+        g.done(stop);
+        continue;
+      }
       const doors = stop.includes('.') ? (stop === w.here.id ? [] : (() => {
         const q = Object.values(w.here.doors).find((o) => o.to === stop && !w.doors.get(o.id)?.barred(w.here.id));
         return q ? [q.id] : road(w.here.id, stop);
@@ -815,8 +850,8 @@ export async function drive(g, T, opts = {}) {
       for (const id of doors) {
         const was = w.here.id,
           t = time;
-        if (late()) return log.push(`out of time in ${was}, before ${id}`), (d.left = [id, stop]), false;
-        if (!(await door(id, from))) return (d.left = [id, stop]), false;
+        if (late()) return log.push(`out of time in ${was}, before ${id}`), false;
+        if (!(await door(id, from))) return false;
         log.push(`${was.padEnd(22)} ${(from ?? 'start').padEnd(10)} > ${id.padEnd(10)} ${(time - t).toFixed(0)} s`);
         d.came = from = id;
         d.passed.push(id);
@@ -824,13 +859,14 @@ export async function drive(g, T, opts = {}) {
         if (bad.length) fail(`trouble in the room: ${bad.join('; ')}`);
       }
     }
+    d.left = null;
     return true;
   }
   /** Stand somewhere: in a room, at one of its doors, beds or spawns, or at a point of it. The room is made afresh with what the hero has. */
   async function start(room, at) {
     if (opts.stitches !== undefined) {
       p.lent = false;
-      p.stitches = new Set([].concat(opts.stitches).flatMap((s) => s.split('+')).filter(Boolean));
+      p.stitches = new Set([].concat(opts.stitches).flatMap((s) => s.split(/[+ ]/)).filter(Boolean));
     }
     for (const e of opts.events ?? []) g.done(e);
     const t = performance.now(),
@@ -859,7 +895,7 @@ export async function drive(g, T, opts = {}) {
     log,
     ...more,
   });
-  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, find, door, leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
+  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, find, door, walk: (id, from) => door(id, from, false), leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
   Object.defineProperties(d, { at: { get: () => own() }, time: { get: () => time }, budget: { get: () => budget } });
   return d;
 }

@@ -100,10 +100,31 @@ export default lives;
 - **Zones** (`m.zone`): `water`, `updraft` (`force`), `shelter`, `hurt`, `wind` (`way`, m/s), `cold` (`force` 0..1), `air` (breath under water), `trigger`. Water with `flow` over 0.3 m/s pulls. Animals know two more: a `trigger`
   with `id: 'lint'` is loose lint to swim in, its top the surface; any zone with `id: 'warm'` is a warm spot. A Fleece stops the wind for whoever stands behind it; it needs 1.4 m clear all round and 3.6 m above.
 - **Palettes** are named in the plan and live in `areas/palettes.ts`; a region may add its own in `regions/<id>/palette.ts` (`export default { name: {...} }`). `low.y` counts from the bottom of the room.
+- **Things that go up and down**: `r.ride({ id, at, size, stops: [0, 12, 30], build? })` is a cage, a hoist, a ferry, with handles at every stop. It starts and stops softly, comes to meet the hero, and never comes down on anybody.
+- **Seeing out**: under the open sky (`open` in the plan), or with `r.outlook()` in the shape, the far world is drawn and the air reaches far. `r.show('harness.gantry', true)` in `live` draws another room that can be seen through a gap, without waking it.
+- **After an event**: `r.flag('#row')` in a shape asks whether it has happened, and the room is made again when the answer changes. `palettes: { '#row': 'drifts.still' }` in the plan changes light and air. `r.shut(true)` keeps every door of the room shut while something is going on.
+- **Where somebody must be able to stand** belongs in the plan as `stands: { barber: 'the Snip with the comb' }`; the shape answers with `r.mark('barber', ...)`, and room.mjs asks for it. A mark called `spawn.gate` is a place `go('world', 'region.room:gate')` sets the hero down.
 - **A fresh file isn't seen by the running dev server** until the file that looks for it is touched: `touch src/prototypes/underloom/world/{shapes,room,palettes}.ts`. Never import a file before it exists: that stops the game for everybody.
 
 Look at it: `node tools/underloom/shot.mjs --out a.png --room thrums.stair --door th-3`, with `--cam ~4,3,8 --look ~0,1,0` to stand somewhere in the room, or open `#/underloom?room=thrums.stair&debug=1`. In a script or the console, `__loom.world` has `here`, `sites`,
 `doors`, `slow` (the longest single steps on the main thread, by room) and `works.tally` (what each room cost the worker); `__loom.go('world', 'thrums.stair:th-3')` takes you there. A script that waits for rooms must let time pass: `g.frame(1 / 30)`, then `await` a few milliseconds, as in `checks/world.js`.
+
+Check it without a browser: `node tools/underloom/room.mjs thrums.stair` looks for doorways that are blocked, holes you can see out of, faces that flicker, things outside the box, marks that are missing, and says which door can be reached from which by walking and jumping. `--map --out a.png --top` draws it.
+
+Then let the hero walk it. `tools/underloom/drive.js` steers with real input and finds its own way over floors, jumps, ledges, cords, rides and rising air:
+
+```bash
+node tools/underloom/shot.mjs --room creel.belts --script tools/underloom/checks/through.js --query "rooms=creel&part=1/3&knows=running+catch"
+```
+
+goes from every door of every room to each of the others, and
+
+```bash
+node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/through.js --visits 6 --query "to=thrums.knot,+running,%23snarl,th-4,selvage.town,drifts.mill"
+```
+
+plays along a road for six sittings of 80 seconds. "Knows no way" is worth reading twice: either the room can't be crossed, or it asks for something the driver can't think of (a ring, a pin, a slide, a wall jump, a lever first). Those ways you write down once, in
+`tools/underloom/ways/<region>.js`, as points of the room with a word where walking isn't all; the top of drive.js says how. In a check of your own, `await drive({ stitches: 'running' })` gives you the same hero: `start`, `through`, `go`, `use`, `line`, `until`, `report`.
 
 ## Life when you're not there
 
