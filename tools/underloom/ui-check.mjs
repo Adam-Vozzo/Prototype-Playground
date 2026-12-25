@@ -2,7 +2,7 @@
 /**
  * Plays with Underloom's interface the way a person would: real keys, real touches, a pretend pad.
  *
- *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|cards|logbook|pad|touch|sizes|all] [--shots dir]
+ *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|prefs|cards|logbook|pad|touch|sizes|all] [--shots dir] [--size 320x568,360x640]
  *   (several at once with commas: slots,prefs)
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
@@ -17,6 +17,8 @@ const { chromium } = require('playwright');
 
 const part = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'all';
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
+/** `--size 320x568,360x640`: only those, for the `sizes` part. */
+const only = process.argv.includes('--size') ? process.argv[process.argv.indexOf('--size') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
 
@@ -1449,6 +1451,7 @@ async function sizes() {
     ['360x640', true, 1.4],
     ['2560x1440', false],
   ]) {
+    if (only && !only.split(',').includes(size)) continue;
     const { page, step, js, ctx, shoot } = await open(size, { touch: finger, dpr: finger ? 2 : 1, save: { ...save, settings: { text } }, query: 'debug=1&halt=1&title=1' });
     const least = finger ? 40 : 24;
     const audit = async (where) => {
@@ -1473,7 +1476,8 @@ async function sizes() {
             const t = document.elementFromPoint(x, y);
             const scroller = e.closest('.ul-leaf-body, .ul-log-index, .ul-log-slip, .ul-set, .ul-bench-scroll, .ul-menu-side, .ul-rows, .ul-shelf, .ul-tabs, .ul-start');
             const s = scroller?.getBoundingClientRect();
-            if (t && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
+            // (the workbench is for whoever makes this, and may sit under a scene's own button)
+            if (t && !t.closest('.ul-scene') && !box.contains(t) && !t.contains(box) && !(s && (y < s.top || y > s.bottom))) hits.push(`${name} under ${t.className || t.tagName}`);
           }
         }
         // panels must fit the screen, and the last thing in each scroller must be reachable
