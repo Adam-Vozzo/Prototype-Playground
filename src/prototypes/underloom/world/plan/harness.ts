@@ -111,7 +111,7 @@ const harness: RegionPlan = {
       idea: 'A door with no handle and a bell for an ear.',
     },
     crownstair: {
-      name: 'The Crown Stair', role: 'shaft', mins: 5, secs: 22,
+      name: 'The Crown Stair', role: 'shaft', open: true, mins: 5, secs: 22,
       idea: 'What holds the Harness up. Bare timber, wall to wall and gust to gust, with weather coming down it.',
       stands: { pim: 'Somewhere he got up to and has not worked out the way down from.' },
       items: [{ id: 'ha-lint-3', kind: 'lint', what: 130, needs: 'bias' }],

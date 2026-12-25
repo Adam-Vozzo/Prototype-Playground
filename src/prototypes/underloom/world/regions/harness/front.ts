@@ -1,0 +1,194 @@
+/** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
+import type { Shapes } from '../../types';
+import { laced } from '../../../player/holds';
+import { ascent, base, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, shell, side, spot, timber, type Kit, type Mason, type P } from './office';
+
+/** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
+const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
+  for (const x of xs) for (const z of zs) if (!o.skip?.(x, z)) m.box(x, y0, z, 1, y1 - y0, 1, { ...timber, cell: 5 }, 'tb');
+  for (const y of o.ties ?? []) {
+    for (const z of zs) for (let i = 1; i < xs.length; i++) beam(m, [xs[i - 1] + 0.5, y, z], [xs[i] - 0.5, y, z], 0.5, 0.6, timber);
+    for (const x of xs) for (let i = 1; i < zs.length; i++) beam(m, [x, y, zs[i - 1] + 0.5], [x, y, zs[i] - 0.5], 0.5, 0.6, timber);
+  }
+};
+
+const shapes: Shapes = {
+  moorhead(m, r) {
+    const Y = 1;
+    // The stage, round the eye of the still heddle: through it, a very long way down, is home.
+    deck(m, -15.4, -15.4, -12.6, -12.6, Y, { open: 'ns' });
+    deck(m, -8.8, -15.4, 15.4, -12.6, Y, { open: 'nse' });
+    deck(m, -15.4, -12.6, 15.4, -5.4, Y, { open: 'nse' });
+    deck(m, -15.4, -5.4, -9.4, 5.4, Y, { open: 'ns' });
+    deck(m, -1, -5.4, 13.2, 6.2, Y, { open: 'nse' });
+    deck(m, 13.2, -5.4, 15.4, 2.4, Y, { open: 'nw' });
+    deck(m, 13.2, 6.2, 15.4, 11, Y, { open: 'ws' });
+    deck(m, -15.4, 5.4, -1, 6.2, Y, { open: 'nse', joist: false });
+    deck(m, -15.4, 6.2, 13.2, 11, Y, { open: 'ne' });
+    rail(m, [[-9.4, Y, -5.2], [-9.4, Y, 5.2]]);
+    rail(m, [[-9.4, Y, 5.6], [-1, Y, 5.6]]);
+    rail(m, [[-1, Y, 5.2], [-1, Y, -5.2]]);
+    rail(m, [[-1, Y, -5.6], [-9.4, Y, -5.6]]);
+    rail(m, [[-15.2, Y, 10.8], [15, Y, 10.8]]);
+    rail(m, [[-15.2, Y, -14], [-15.2, Y, 10.8]]);
+    side(m, r, 'n', { to: 4.6, coat: boards, rails: [4.4], posts: false });
+    porch(m, r, 'ha-moor');
+    for (const q of [r.doors['ha-moor'], r.doors['ha-1']]) {
+      // Doorsteps, let into the stage.
+      const flat = q.face === 'n',
+        put = (from: number, to: number, y: number) => {
+          const mid = (from + to) / 2;
+          m.box(flat ? q.at[0] : 16 - mid, y - 0.34, flat ? -16 + mid : q.at[2], flat ? 3.8 : to - from, 0.34, flat ? to - from : 3.8, boards, 'b');
+        };
+      if (flat) deck(m, -12.6, -15.4, -8.8, -12.6, 0.001, { open: 'nsew', joist: false, lip: false });
+      else deck(m, 13.2, 2.4, 15.4, 6.2, 0.001, { open: 'nsew', joist: false, lip: false });
+      put(0.62, 2.4, 0.02);
+      put(2.4, flat ? 2.9 : 2.6, 0.35);
+      put(flat ? 2.9 : 2.6, flat ? 3.4 : 2.8, 0.68);
+    }
+    // Its two staves come up through the stage, and end in a beam, and a string of the office is tied to that.
+    for (const x of [-14.2, -7.2]) m.box(x, 0, -14.55, 1.4, 13, 1.4, { ...timber, cell: 4 }, 'b');
+    beam(m, [-15.2, 13.4, -14.4], [15, 13.4, -14.4], 1.2, 1.3, timber);
+    k.strings(m, [-6, Y, -14.4], [0.6, Y, -14.4], 11.6, { each: 1.1, r: 0.03, rails: false });
+    // The front of the building: a gable, a door, and the rule.
+    side(m, r, 'e', { to: 17, posts: false, rails: [] });
+    porch(m, r, 'ha-1');
+    onWall(m, r, 'e', () => {
+      m.poly([[-15.4, 17, 0], [15.4, 17, 0], [4.3, 25.4, 0]], { ...plaster, cell: 4 });
+      for (const [a, b] of [[[-15.4, 17, 0.2], [4.3, 25.6, 0.2]], [[4.3, 25.6, 0.2], [15.4, 17, 0.2]]] as [P, P][]) beam(m, a, b, 0.6, 0.6, timber);
+      for (const x of [-3, 11.6]) m.box(x, 0, 0.3, 1, 17, 0.6, { ...timber, cell: 5 }, 'nb');
+      k.lancet(m, null, 7.9, 9.6, 0.04, 2, 6, { sill: true, pool: 0, power: 0.6 });
+      k.lancet(m, null, 0.7, 9.6, 0.04, 2, 6, { sill: true, pool: 0, power: 0.6 });
+    });
+    k.hush(m, 14.9, 6, 4.3, 8, -Math.PI / 2);
+    // The feet of the Crown's stair, and a way up it that nobody recommends.
+    tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
+    m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
+    ascent(m, r, 8, -8, [Y, 10, 19, 24], laced, { rope: true });
+    k.sally(m, 8, 27.95, -8, 5.4);
+    r.mark('rope', 8, 23, -8);
+    spot(r, 'ha-lint-1', -12.4, Y + 0.05, 8.4);
+    for (const p of [[-11, 14.3, -14.4], [4, 14.3, -14.4]]) r.mark('perch', p[0], p[1], p[2]);
+    m.lamp(-10, 5, -8, k.hue.day, 12, 0.4);
+  },
+
+  narthex(m, r) {
+    base(m, r);
+    const low = { y: 3, w: 3.4, h: 15, power: 0.9 },
+      high = { y: 22.9, w: 2.2, h: 3.9, power: 0.5 };
+    shell(m, r, { w: row(r, 'w', low), s: [...row(r, 's', low), ...row(r, 's', high)] }, { rails: [1.15, 23.15] });
+    lid(m, r);
+    porches(m, r);
+    four(m, r);
+    const Y = 22,
+      top = 27.3;
+    // Up here: where one takes one's boots off.
+    deck(m, -17.4, -15.4, -9, 2, Y, { open: 'nws', hung: 'e', to: top });
+    deck(m, -17.4, 2, -8, 15.4, Y, { open: 'nsew' });
+    // A floor cast like a bell, right across the way. In slippers, or by the beam.
+    deck(m, -8, 2, 13.4, 15.4, Y, { open: 'sew', coat: plate, hung: 'n', to: top });
+    deck(m, 13.4, -10.4, 17.4, 15.4, Y, { open: 'se', hung: 'n', to: top });
+    m.box(2.2, Y - 0.45, -7.4, 22.6, 0.6, 0.6, timber);
+    for (const x of [-3, 2.2, 7.4]) hang(m, x, Y + 0.1, -7.4, top);
+    k.slippers(m, -17.4, Y, 5.4, 5.6, 3.6, { yaw: Math.PI / 2 });
+    k.slippers(m, -13, Y, 15.4, 7, 3.6, { yaw: Math.PI });
+    r.mark('slippers', -16, Y, 5.4);
+    r.mark('slippers', -13, Y, 14);
+    r.mark('stall', -12.6, Y, -12.6, Math.PI / 4);
+    k.runner(m, [[-15, Y, -3.7], [-12.2, Y, -3.7]], 2.4);
+    k.runner(m, [[-11, Y, -4.9], [-11, Y, 9]], 2.4);
+    rail(m, [[-9.1, Y, 1.4], [-9.1, Y, -6.6]]);
+    // Down, along the north wall, to where the boots are.
+    flight(m, 13.4, 2, -13.4, 3.6, 20, Math.PI / 2, { pitch: 0.4, foot: 0 });
+    m.box(13.7, 0, -4.7, 7.4, 2, 21.4, { ...plaster, foot: 0.3 }, 'nb', { ...boards });
+    flight(m, 7.3, 0, 1.3, 4, 2, -Math.PI / 2, { foot: 0 });
+    k.strings(m, [-7, 0, 2.3], [8, 0, 2.3], 21, { each: 1.25, hold: 4, r: 0.03 });
+    r.mark('string', 0.5, 0, 2.3);
+    // A desk for whoever minded them.
+    m.box(-11, 0, -3, 4.6, 1.1, 1.8, { ...timber, cell: 2 }, 'b');
+    spot(r, 'ha-page-narthex', -11.6, 1.15, -3);
+    for (const p of [[-4, 0, 10], [-13, 0, 10], [-13, 0, -9], [3, 0, -8]]) r.mark('low', p[0], p[1], p[2]);
+    for (const p of [[-12, Y, 6], [-4, Y, 9], [9, Y, 9], [-4, Y, 9]]) r.mark('walk', p[0], p[1], p[2]);
+    lampHung(m, r, -13, 27.4, -4, 2.2, { reach: 12, power: 1.1 });
+    lampHung(m, r, 14, 21.2, -4, 12, { reach: 14, power: 1 });
+  },
+
+  refectory(m, r) {
+    base(m, r, { ...boards, cell: 1.6 });
+    shell(m, r, { w: row(r, 'w', { y: 2.4, w: 3.2, h: 11, power: 1 }), n: row(r, 'n', { y: 4, w: 2.6, h: 8, power: 0.6 }) });
+    lid(m, r);
+    porches(m, r);
+    four(m, r);
+    // Two tables, laid. One of the Four goes up through the first, and has been set a place.
+    k.table(m, -4.2, 0, 2, 18);
+    k.table(m, -2, 0, -5.4, 20);
+    r.mark('hob', 5.4, 0, 2.6, -Math.PI / 2);
+    spot(r, 'ha-page-refectory', 3.6, 0.95, -5.4);
+    r.mark('bed', 14.4, 0, -9.4, 0);
+    m.box(10.8, 0, -8.8, 0.3, 4.4, 5.6, { ...timber, cell: 2 }, 'b');
+    lampHung(m, r, 14.2, 15.4, -8.6, 11, { reach: 9, power: 1.3 });
+    m.box(-9, 0, 10.6, 10, 1.2, 1.4, { ...timber, cell: 2 }, 'b');
+    lampHung(m, r, -4, 15.4, -2, 9.6, { reach: 13, power: 1.1, size: 1.6 });
+    r.mark('kettle', -6, 1.2, 10.6);
+  },
+
+  cardlock(m, r) {
+    base(m, r, { ...boards, cell: 1.6 });
+    shell(m, r, { w: row(r, 'w', { y: 1.4, w: 3.6, h: 10, power: 1 }), e: [{ at: -4, y: 1.4, w: 3.6, h: 10, power: 0.6 }] });
+    lid(m, r);
+    porches(m, r, ['ca-lock']);
+    // A door with no handle, and a bell for an ear.
+    porch(m, r, 'ca-lock', { mat: 3 });
+    k.bell(m, -2.4, 4.6, -11, 1.1, { solid: false, rod: 1 });
+    r.mark('ear', -2.4, 3.6, -11);
+    r.mark('bed', 7.2, 0, -8.6, -Math.PI / 2);
+    lampHung(m, r, 6.6, 15.4, -8.4, 11.4, { reach: 9, power: 1.2 });
+    // It is a bridge: its two rails go on into the card at the north end.
+    for (const x of [-8.6, 8.6]) m.box(x, 0, x < 0 ? 0 : -2.4, 0.5, 0.3, x < 0 ? 22.7 : 17.8, timber, 'b');
+  },
+
+  crownstair(m, r) {
+    r.outlook();
+    r.daylight();
+    r.floor({ ...boards, cell: 2 });
+    const xs = [-12, 0, 12];
+    tower(m, xs, xs, 0, 79.8, { skip: (x, z) => !x && !z, ties: [12, 44, 56, 68, 78] });
+    // Boards where there still are boards: the north side whole, and of the others what the wind has left.
+    side(m, r, 'n', { posts: false, rails: [], coat: { ...boards, cell: 4 } });
+    porches(m, r);
+    for (const s of ['s', 'w', 'e'] as const)
+      onWall(m, r, s, () => {
+        const q = chance(m, 0, 0, 0, s.charCodeAt(0));
+        m.box(0, 0, 0.1, 26.8, 1.3, 0.2, boards, 'nb');
+        for (let i = 0; i < 9; i++)
+          for (const u of [-6.7, 6.7]) {
+            if (q() < 0.45) continue;
+            const y = 3 + i * 8.6 + q() * 2;
+            m.box(u, y, 0, 13, 2.6 + q() * 3.6, 0.16, { ...boards, tint: shade(boards.tint!, 0.8 + q() * 0.3), cell: 5 });
+          }
+      });
+    // What is left of the slates it goes up through.
+    for (const [x0, z0, x1, z1] of [[-13.4, -13.4, 13.4, -4], [-13.4, -4, -3, 13.4], [6, -4, 13.4, 13.4]]) deck(m, x0, z0, x1, z1, 79.9, { lip: false, joist: false });
+    // The hole out of the window, and the rope in it.
+    beam(m, [-11.6, 8, 6], [-0.4, 8, 6], 0.4, 0.5, timber);
+    beam(m, [-6, 8, 0], [-6, 8, 12], 0.3, 0.4, timber);
+    k.sally(m, -6, 7.8, 6, 7.7);
+    rail(m, [[-7.8, 0, 4], [-7.8, 0, 8]], false);
+    // Out of the wind of the one on to the wind of the other.
+    ascent(m, r, 6, -6, [0, 8, 16, 24], laced, { north: 7.4 });
+    deck(m, -13.4, -13.4, 0.46, 0.4, 24, { open: 'nw' });
+    ascent(m, r, -6, -6, [24, 28.7, 33.4, 38], laced, { north: 7.4 });
+    deck(m, 8, 9, 13.4, 13.4, 34, { open: 'es' });
+    spot(r, 'ha-lint-3', 11.6, 34.1, 11.4);
+    deck(m, 1.6, -13.4, 6, -9.8, 40.4, { open: 'n', hung: 's', to: 55.6 });
+    r.mark('pim', 4, 40.4, -11.6, -Math.PI / 2);
+    for (const p of [[0, 52.4, 6], [0, 65.4, -6], [12, 52.4, 4]]) r.mark('perch', p[0], p[1], p[2]);
+    for (const [y, n] of [[10, 1], [30, 0.7], [50, 0.6]]) m.lamp(0, y, 0, 0xd8dccf, 20, n * 0.5);
+  },
+};
+const hang = (m: Mason, x: number, y: number, z: number, to: number) => {
+  m.bar([x, y - 0.6, z], [x, to, z], 0.045, deco({ tint: k.hue.string }), 4);
+  m.hold([x, y + 0.4, z], [x, to - 0.5, z], 'pole');
+};
+export default shapes;
+export type { Kit };
