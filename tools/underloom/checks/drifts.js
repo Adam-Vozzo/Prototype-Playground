@@ -326,9 +326,9 @@ const parts = {
         if (e.species && e.pos.distanceTo(p.pos) < 60) {
           const s = e.pos.clone().sub(o),
             fire = e.society?.fire(e.pos, 8);
-          log.push(`${n * 4}s ${e.species} ${s.toArray().map((n) => n.toFixed(1))} r${e.radius.toFixed(1)} ${e.mode} ${e.doing} | path ${e.path?.state} ${e.leg}/${e.path?.points.length} stuck ${e.stuck?.toFixed(1)} v ${e.vel.length().toFixed(1)} ${fire ? 'fire ' + fire.kind + fire.pos.clone().sub(o).toArray().map((n) => n.toFixed(1)) : ''} knows ${e.known.map((k) => `${k.who.species ?? k.who.kind} ${k.bond} ${k.force.toFixed(1)} at ${k.d.toFixed(0)}`)}${e.fright ? ' fright ' + (e.fright.until - g.time).toFixed(0) : ''} fear ${e.needs.fear.toFixed(1)}`);
+          log.push(`${n * 4}s ${e.species} ${s.toArray().map((n) => n.toFixed(1))} r${e.radius.toFixed(1)} ${e.mode} ${e.doing} | path ${e.path?.state} ${e.path?.whole} to ${e.path?.goal && e.path.goal.clone().sub(o).toArray().map((n) => n.toFixed(1))} ${e.leg}/${e.path?.points.length} ${JSON.stringify(e.body)} f${w.here.front?.toFixed(1)} stuck ${e.stuck?.toFixed(1)} v ${e.vel.length().toFixed(1)} ${fire ? 'fire ' + fire.kind + fire.pos.clone().sub(o).toArray().map((n) => n.toFixed(1)) : ''} knows ${e.known.map((k) => `${k.who.species ?? k.who.kind} ${k.bond} ${k.force.toFixed(1)} at ${k.d.toFixed(0)}`)}${e.fright ? ' fright ' + (e.fright.until - g.time).toFixed(0) : ''} fear ${e.needs.fear.toFixed(1)}`);
         }
-      for (let i = 0; i < 120; i++) await frame();
+      for (let i = 0; i < 180; i++) await frame();
     }
   },
   /** Low, against the draught, and through. */

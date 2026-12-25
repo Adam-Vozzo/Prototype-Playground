@@ -129,6 +129,7 @@ export function herding(r: Room) {
       }
       for (let i = herd.length; i--; ) if (herd[i].gone || herd[i].dead) herd.splice(i, 1);
     }
+    (r.game.world!.here as unknown as { front: number }).front = front;
     if (front < 0) {
       // They don't set off alone if there is anybody to take along.
       const near = r.game.world?.here?.id === r.id && player.pos.distanceTo(fold[0]) < 15;

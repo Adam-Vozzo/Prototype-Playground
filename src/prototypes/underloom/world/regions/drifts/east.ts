@@ -4,6 +4,7 @@ import {
   after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, TROD, tau, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
+import { cart, rubbed, skep, swept } from './dress';
 
 /* ---------- Teasel Thicket ---------- */
 /** A teasel that got to the light: a bent stem with a head of hooks on it, and leaves lower down. */
@@ -66,6 +67,9 @@ const thicket: Shape = (m, r) => {
   m.box(17.1, Q + 2.5, 19.4, 0.24, 0.9, 2.6, { ...old, tint: 0x8d7c74 });
   k.cap(m, 19.2, Q + 3.4, 19.3, 4.8, 4.5, 0.4);
   k.light(m, r, 16.9, Q + 3.1, 17.4, { kind: 'wall', yaw: -Math.PI / 2, reach: 8, size: 0.8 });
+  // Combs came out of here in baskets, once a week.
+  skep(m, 13.6, ground(13.6, 17.6), 17.6, 0.4, false);
+  skep(m, 15, ground(15, 19.8), 19.8, 1.1);
   r.mark('lintwall', 17.1, Q, 19.4, Math.PI / 2);
   r.mark('patch', 19.9, Q + 0.05, 19.4);
   if (!low) chill(m, r, 0.35);
@@ -141,11 +145,24 @@ const walk: Shape = (m, r) => {
   portal(m, r, 'dr-4');
   portal(m, r, 'dr-6');
   portal(m, r, 'dr-5');
-  rags(m, r, way, ground, { every: 12, from: 6, off: 2.4, lit: (i) => i % 4 === 2, blow: Math.PI, h: 3.2 });
+  // Nothing stands in the lane itself: it is as wide as a Fleece. Its rags are up on the bales.
+  rags(m, r, way, ground, { every: 11, from: 64, off: 2.4, lit: (i) => i % 3 === 1, blow: Math.PI, h: 3.2 });
+  // Forty years of Fleeces have leant on these two; and the cart the bales came off, on its nose under the horn.
+  rubbed(m, -12, ground(-12, -8), -8, 0.42);
+  rubbed(m, -12, ground(-12, -24), -24, 0.42);
+  rubbed(m, 4, ground(4, 24), 24, 0.42);
+  cart(m, -15, ground(-15, 30.6) - 0.15, 30.6, 2.9, { nose: 0.24, load: 1 });
+  swept(m, 2.3, 0.05, -37.4, 3.4, 3, 0, [4.6, 2.6, -39.2]);
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
-  for (const [x, z, yaw] of [[-9.6, -22.6, 0], [-13.4, -22.4, 0.5], [-8, -26, -0.3], [-13.6, -26.4, 0.1], [-10.8, -28.4, 0], [-7.6, -29.6, 0.4]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  for (const [x, z, yaw] of [[-9, -21.6, 0], [-8.8, -25.8, 0.3], [-12.6, -28.4, 0.5], [-8.6, -30, -0.2], [-15.4, -27.2, 0.4], [-12.2, -32, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
   // Things to stand behind, off the back of the last cart as it went: down the wall side, a slide apart.
-  for (let i = 0; i < BALES; i++) k.bale(m, -15, ground(-15, -16.6 + i * 5) - 0.25, -16.6 + i * 5, 2.9, 2.5 + 0.12 * Math.sin(i * 5), 1.8, { yaw: 0.14 * Math.sin(i * 1.7) });
+  for (let i = 0; i < BALES; i++) {
+    const z = -16.6 + i * 5,
+      h = 2.5 + 0.12 * Math.sin(i * 5),
+      y = ground(-15, z) - 0.25;
+    k.bale(m, -15, y, z, 2.9, h, 1.8, { yaw: 0.14 * Math.sin(i * 1.7) });
+    if (i % 2 === 0) k.marker(m, r, -14.4, y + h - 0.1, z, 2.4, { lit: i === 4, yaw: Math.PI });
+  }
   if (!low) {
     // Out of the horn, down the west side. Nobody on two feet gets on against it; whoever is behind something can.
     m.zone('wind', -11.6, 0, 4, 11.6, 16, 50, { way: [0, 0, -15] });
@@ -154,11 +171,11 @@ const walk: Shape = (m, r) => {
     m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });
   }
   // Fires stand well off it: Fleeces bolt from fire.
-  r.mark('brazier', -16, ground(-16, -37.8), -37.8);
+  r.mark('brazier', -16.2, ground(-16.2, -38.6), -38.6);
   r.mark('brazier', -15, ground(-15, 36.6), 36.6);
   r.mark('brazier', 5.4, ground(5.4, -29), -29);
   // The herd's round: from the fold in the lee of the end wall down into the wind, about, and home with it behind them.
-  for (const [x, z] of [[-10, -25], [-9.6, -18], [-9.6, 0], [-9.8, 20], [-8, 29], [1, 31.4], [8.6, 25], [9.4, 12], [6.4, 14], [6, 27], [-4, 31.4], [-9.4, 26], [-8.6, 0], [-9, -18], [-11, -25]] as const) r.mark('round', x, ground(x, z), z);
+  for (const [x, z] of [[-9, -25], [-9, -18], [-9, 0], [-9.2, 20], [-7.6, 29.4], [1, 31.6], [8.6, 25], [9.4, 12], [6.6, 14], [6, 27], [-4, 31.4], [-9.4, 26], [-8.8, 0], [-9, -18], [-9.4, -26]] as const) r.mark('round', x, ground(x, z), z);
   r.mark('den', 14.6, ground(14.6, 36), 36);
 };
 /* ---------- White Den ---------- */

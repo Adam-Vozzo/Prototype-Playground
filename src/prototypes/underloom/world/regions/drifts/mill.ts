@@ -23,6 +23,8 @@ export const after = (r: Kit) => r.flag('#carder');
 
 export const iron: Coat = { tex: 'iron', tint: 0x7d7886, solid: 'metal' };
 export const dark: Coat = { tex: 'iron', tint: 0x5c5866, solid: 'metal' };
+/** What stands out in the weather has lost its black. */
+export const pale: Coat = { tex: 'iron', tint: 0x8d8894, solid: 'metal' };
 export const boards: Coat = { tex: 'plank', tint: 0x9d8f88, solid: 'wood' };
 export const old: Coat = { tex: 'plank', tint: 0x857a7c, solid: 'wood', foot: 0.25 };
 /** Brick with lint on every course. */
@@ -221,16 +223,22 @@ export function glazing(m: Mason, r: Kit, o: { y: number; rise: number; missing?
     for (let i = 1; i < xs.length; i++) {
       const [p, q] = [xs[i - 1], xs[i]],
         n = Math.max(1, Math.round((q - p) / 4));
-      if (behind && (stands[i - 1] || behind[i - 1])) girder(m, [p, y, a], [q, y, a], 1.3, { every: 4 });
+      if (behind && (stands[i - 1] || behind[i - 1])) {
+        girder(m, [p, y, a], [q, y, a], 1.3, { every: 4, coat: o.bones ? pale : dark });
+        // Out of doors there is lint along it.
+        if (o.bones) m.box((p + q) / 2, y - 0.02, a, q - p, 0.14, 0.3, { ...k.floor, solid: false, cell: 3 }, 'bew');
+      }
       if (!stands[i - 1]) continue;
       if (!o.missing?.((p + q) / 2, (a + up) / 2)) m.quad([p, y, a], [q, y, a], [q, y + rise, up], [p, y + rise, up], glass, [[0, 0], [n, 0], [n, 1.4], [0, 1.4]]);
       if (!o.missing?.((p + q) / 2, (up + b) / 2)) m.quad([p, y + rise, up], [q, y + rise, up], [q, y, b], [p, y, b], { tex: 'plank', tint: 0x7a7480, solid: 'wood', cell: 5 });
+      const bone = deco(o.bones ? pale : dark);
       for (const e of i === 1 || !stands[i - 2] ? [p, q] : [q]) {
-        beam(m, [e, y - 0.1, a], [e, y + rise - 0.1, up], 0.16, 0.24, deco(dark));
-        beam(m, [e, y + rise - 0.1, up], [e, y - 0.1, b], 0.16, 0.24, deco(dark));
-        beam(m, [e, y - 0.12, a], [e, y - 0.12, b], 0.14, 0.2, deco(dark));
+        beam(m, [e, y - 0.1, a], [e, y + rise - 0.1, up], 0.16, 0.24, bone);
+        beam(m, [e, y + rise - 0.1, up], [e, y - 0.1, b], 0.16, 0.24, bone);
+        beam(m, [e, y - 0.12, a], [e, y - 0.12, b], 0.14, 0.2, bone);
       }
-      beam(m, [p, y + rise - 0.05, up], [q, y + rise - 0.05, up], 0.2, 0.26, deco(dark));
+      beam(m, [p, y + rise - 0.05, up], [q, y + rise - 0.05, up], 0.2, 0.26, bone);
+      if (o.bones) m.box((p + q) / 2, y + rise + 0.06, up, q - p, 0.12, 0.26, { ...k.floor, solid: false, cell: 3 }, 'bew');
     }
     if (o.bones) continue;
     // Close the ends of the tooth.

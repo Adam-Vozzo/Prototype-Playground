@@ -4,6 +4,7 @@ import {
   after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, track, turned, wall, warmth,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
+import { cart, mitts, scales, skep, swept } from './dress';
 
 const moss: Coat = { tex: 'slab', tint: 0x7f8a72, solid: 'stone', foot: 0.35 },
   damp: Coat = { tex: 'slab', tint: 0x7d8070, solid: 'stone', foot: 0.55 };
@@ -71,6 +72,13 @@ const lintgate: Shape = (m, r) => {
     m.lamp(0.3, 1.9, 3.2, 0xffb868, 9, 1.8);
     r.halo(0.3, 1.9, 2.3, 0xffb060, 1.6, 0.7);
   });
+  // Everybody who worked here put a coat on at the line and took it off again. Some are still out.
+  k.hooks(m, [-17.2, 2.6, 14.4], [-17.2, 2.6, 7.6]);
+  m.box(-15.4, 0, 11, 0.7, 0.45, 6.4, { ...old, tint: 0x9a8876 }, 'b');
+  scales(m, 7.4, ground(7.4, -10), -10.4, 0.5);
+  skep(m, 15.2, ground(15.2, 5.6), 5.6, 0.3);
+  skep(m, -12.6, 0, -4.6, 0.8, false);
+  swept(m, 14.4, 0.06, 0.5, 4.4, 3, 0.02, [17, 3.1, 2.7]);
   portal(m, r, 'dr-1');
   portal(m, r, 'dr-road');
   portal(m, r, 'dr-wool', { tint: 0x7a6a5a });
@@ -183,6 +191,13 @@ const field: Shape = (m, r) => {
     r.halo(-0.6, 7.4, 1.6, 0xffb060, 1.8, 0.7);
     k.cap(m, 0, 8.7, -0.6, 5.7, 4.6, 0.5);
   });
+  // The last cart, where it stuck; a basket that got away; and what somebody still does every morning at both doors.
+  cart(m, -9.6, ground(-9.6, 24.4) - 0.25, 24.4, 1.9, { nose: 0.2, load: 3 });
+  skep(m, 20.6, ground(20.6, 9) - 0.2, 9, 0.6);
+  skep(m, 28.2, ground(28.2, 4) - 0.1, 4, 0.1, false);
+  swept(m, 38.6, Math.max(0.04, ground(38.6, -40)), -41, 4.6, 4, 0, [36.2, 2.6, -43.2]);
+  swept(m, 41.4, Math.max(0.04, ground(41.4, 28)), 28.2, 3.6, 3.4, 0, [43.2, 2.6, 31]);
+  mitts(m, [35.2, 4.6, 9], [34, 5, 26], 7);
   portal(m, r, 'dr-1');
   portal(m, r, 'dr-2');
   portal(m, r, 'dr-3');
