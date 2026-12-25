@@ -313,3 +313,73 @@ export function swarm(r: Room, n: number, low: number, high: number) {
     mesh.instanceMatrix.needsUpdate = true;
   });
 }
+
+/**
+ * The second lamp in the Hem: it is always as far ahead as you are slow. Stand still and it waits, and dips, as somebody would who was
+ * holding it out to you. Where its way ends it goes out, and whatever was holding it has gone in under the cloth.
+ */
+export function leader(r: Room, pts: V3[]) {
+  const g = r.game,
+    long = [0];
+  for (let i = 1; i < pts.length; i++) long.push(long[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const all = long[long.length - 1],
+    at = (s: number, out: V3) => {
+      const i = Math.max(1, long.findIndex((q) => q >= s));
+      return out.copy(pts[i - 1]).lerp(pts[i], Math.min(1, Math.max(0, (s - long[i - 1]) / (long[i] - long[i - 1]))));
+    },
+    p = at(0, new T.Vector3()),
+    big = halo(r, p, k.hue.cold, 2.6, 0.7, 0.4),
+    core = halo(r, p, 0xf0faff, 0.5, 1, 0.2),
+    lamp = r.m.lamp(0, 0, 0, k.hue.cold, 9, 1.8);
+  let s = 6,
+    level = 1,
+    t = 0;
+  r.onEnter(() => ((s = 6), (level = 1)));
+  r.every((dt) => {
+    t += dt;
+    const far = p.distanceTo(g.player.pos);
+    // Eight metres is the length of its patience; nearer than that it goes at whatever pace keeps it eight metres.
+    if (far < 8) s = Math.min(all, s + dt * Math.min(6.5, 2 + (8 - far) * 1.6));
+    if (s >= all && far < 7 && level === 1) g.sound.play('linkman.out', p, { gain: 0.5 }), (level = 0.99);
+    if (level < 1) level = Math.max(0, level - dt * 1.4);
+    at(s, p).y += 1.3 + Math.sin(t * 1.9) * 0.12 - Math.max(0, Math.sin(t * 0.7) - 0.8) * 1.6;
+    for (const h of [big, core]) h.move(p);
+    big.level(0.7 * level);
+    core.level(level);
+    lamp.at.copy(p);
+    lamp.power = 1.8 * level;
+  });
+}
+
+/** The cloth has been drinking: drops come off the water one by one and go up the ravelled ends, quicker as they go. */
+export function drips(r: Room, n: number, y0: number, y1: number, ends: [number, number][]) {
+  const geo = new T.OctahedronGeometry(0.09),
+    mat = new T.MeshBasicMaterial({ color: 0xcfeaf6 }),
+    mesh = new T.InstancedMesh(geo, mat, n),
+    o = r.p(0, 0, 0),
+    m4 = new T.Matrix4();
+  geo.scale(1, 2.2, 1);
+  mesh.frustumCulled = false;
+  r.game.scene.add(mesh);
+  r.off(() => {
+    mesh.removeFromParent();
+    geo.dispose();
+    mat.dispose();
+    mesh.dispose();
+  });
+  let t = 0;
+  r.every((dt) => {
+    t += dt;
+    for (let i = 0; i < n; i++) {
+      const u = (t * (0.05 + (i % 5) * 0.006) + i * 0.618) % 1,
+        [x, z] = ends[i % ends.length],
+        a = i * 2.4,
+        // It hangs on the water a while before it lets go.
+        up = Math.max(0, u - 0.18) / 0.82,
+        s = 0.5 + ((i * 7) % 5) * 0.2;
+      m4.makeScale(s, s * (0.5 + up * 1.4), s).setPosition(o.x + x + Math.sin(a) * 1.5, o.y + y0 + (y1 - y0) * up * up, o.z + z + Math.cos(a) * 1.5);
+      mesh.setMatrixAt(i, m4);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+}

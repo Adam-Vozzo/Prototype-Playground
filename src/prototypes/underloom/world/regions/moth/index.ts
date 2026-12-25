@@ -8,7 +8,7 @@ import { post, stall, ware, type Swap } from '../../../fauna/trade';
 import type { Entity, Species, V3 } from '../../../game/types';
 import { person, scene } from '../../../story';
 import type { Lives, Room } from '../../types';
-import { beam, climber, cup, rising, sleeper, snuffer, swarm } from './things';
+import { beam, climber, cup, drips, leader, rising, sleeper, snuffer, swarm } from './things';
 
 /** The planned things that need nothing but to stand where the shape left a mark of the same name. */
 const lay = (r: Room) => {
@@ -72,6 +72,7 @@ const lid = (r: Room) => {
 const rooms: Lives = {
   async hem(r) {
     r.read('mo-hem', r.p(-10, 10, -7), { title: 'Number 210', sort: 'THE NORTH-WEST POST', text: 'The sheet was pinned to it so that it wouldn’t slip. It has slipped. The numbers go on down.' }, 1.6);
+    if (!r.flag('#tinea')) leader(r, r.marks('lead').map((q) => q.at));
     await life(r);
   },
   async firstfold(r) {
@@ -223,6 +224,7 @@ const rooms: Lives = {
     await life(r);
   },
   async rootdrop(r) {
+    drips(r, 46, r.flag('#treadler') ? 10.1 : 21.1, 70, [[-6, 2], [5, -5], [9, 6], [-3, 10], [2, -2]]);
     await life(r);
   },
   hole(r) {

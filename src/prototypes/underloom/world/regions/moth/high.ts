@@ -1,6 +1,6 @@
 /** The west side and the heights: the lantern, the case-makers, the shaft, the moon, the hall and what lives behind it, and the root. */
 import type { Shape } from '../../types';
-import { awake, cap, cased, chimney, clad, cliff, cliffs, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
+import { awake, cap, cased, chimney, clad, cliff, cliffs, draped, fell, glimmer, hem, hung, k, keep, land, leaves, litter, mix, outdoors, pile, post, red, sheet, shine, smooth, strand, stripe, swell, tapestry, thread, track, tree, type P } from './wood';
 
 export const high: Record<string, Shape> = {
   /** A bed under a glass bell with a candle in it. */
@@ -71,10 +71,15 @@ export const high: Record<string, Shape> = {
     for (let i = 0; i < 10; i++) pile(m, 14.6 - i * 2.9, 1.7 + i * 1.72, -10.9 - (i % 2) * 2.2, 3, 3.2, Math.max(0, i * 1.72 - 3), {});
     for (const [x, z, t] of [[-13.6, 13, 2.6], [13.4, 1, 2.4], [2, 14, 2]]) tree(m, r, x, ground(x, z), z, t, 33 - ground(x, z), { crown: 12 });
     leaves(m, r, 32.6, { wide: 13, rise: 3 });
-    for (const [x, z, h] of [[7.6, 3.6, 3.4], [4.6, 6, 2.6], [-6.8, -4.2, 3], [9.8, -2.6, 4]]) {
+    for (const [x, z, h] of [[7.6, 3.6, 3.4], [4.6, 6, 2.6], [-9.4, -4, 3], [10.6, -2.6, 4.4], [12.6, 4.6, 3], [-1.8, 7.4, 2.4], [-13.8, 0.6, 3.6]]) {
       cased(m, r, x, ground(x, z), z, h);
       r.mark('case', x - 1.2, ground(x - 1.2, z + 1), z + 1);
     }
+    // What they build with, and what they have sorted it into.
+    k.nook(m, r, 13.6, ground(13.6, -5), -5, 'buttons', { s: 2.4 });
+    k.nook(m, r, -14, ground(-14, 4.4), 4.4, 'cases', { s: 2.2 });
+    for (const [x, z, w2, y2] of [[7.6, 3.6, 1.5, 3.3], [10.6, -2.6, 2, 4.3]]) k.button(m, x, ground(x, z) + y2, z, w2, { tilt: 0.24 });
+    strand(m, r, [2.6, 15.1, -5.2], [7.4, 15.4, 3.2], 5);
     litter(m, r, ground, [down], 20, { free: (x, z) => z > -6 && floor(x, z) < 0.3 });
     hung(m, r, 9, 24, 31, (_x, z) => z > -5);
     for (const [x, z] of [[4, 2], [-8, 9]]) shine(r, x, ground(x, z), z);
@@ -166,13 +171,15 @@ export const high: Record<string, Shape> = {
     m.lathe(-16.2, 14, -26.2, [[0, 1.75], [1.4, 1.6], [4, 1.5], [7.1, 1.4]], 9, { tint: 0xf0e8d4, solid: 'glass', cell: 3 }, false);
     // A place to come down from: up between two sheets at the end of the lower gallery, to the top of the nearer.
     sheet(m, -15.4, 14, -19.4, 3.6, 12, { yaw: Math.PI / 2 });
-    sheet(m, -11.8, 0, -19.4, 3.6, 28.4, { yaw: Math.PI / 2, thick: 1.6 });
+    sheet(m, -11.8, 0.03, -19.4, 3.6, 28.4, { yaw: Math.PI / 2, thick: 1.6 });
     fell(m, [[-14.8, 14.03, -19.4], [-12.4, 14.03, -19.4]], 3.4, { thick: 0.6 });
     chimney(m, [-14.9, 14, -19], [-12.6, 14, -19], 12);
     k.lanternPost(m, r, -11.8, 28.4, -18.4, { kind: 'post', h: 2.2, cold: true });
     // Guests, hung in layers. You can walk through them.
     for (const [z, x0, x1, who] of [[-14, -9, 6, [0, 1, 2]], [-8.5, -4, 14, [3, 0, 1, 3]], [-3, -11, 4, [2, 1, 0]], [3, -3, 14, [1, 0, 2]], [9, -12, 3, [3, 3, 1]], [15.5, -6, 13, [0, 2, 1, 0]]] as const) {
-      tapestry(m, x0, x1, z, 11.4, [...who], { tint: [0xb9a8cc, 0xa8b4d4, 0xc4aebc][Math.abs(Math.round(z)) % 3] });
+      tapestry(m, x0, x1, z, 11.4, [...who], { tint: [0x6a5486, 0x4c5c8a, 0x7e5068][Math.abs(Math.round(z)) % 3] });
+      // What light there is stands behind them, on both sides, so that they are the brightest people here.
+      who.forEach((_w, i) => r.halo(mix(x0, x1, (i + 0.5) / who.length), 2.9, z, 0xbcd8f4, 6.5, 0.34, 0.15));
       for (const x of [x0 - 0.6, x1 + 0.6]) k.trunk(m, x, 0, z, 0.9, 12.2, { tint: 0xa9b9d6 });
     }
     // The top table: four places, and two chairs at one of them. A chair by the door. Small chairs at the far end.

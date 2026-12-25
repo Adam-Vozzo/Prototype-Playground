@@ -207,13 +207,13 @@ const hem = [[9.5, 13.9, -1], [4, 12.4, -7.6], [-3.6, 9.8, -8.8], [-7.6, 7.4, -3
 const scales = async (knows) => {
   for (const [room, foot, yaw, most] of [
     ['firstfold', [9, 16, 13.4], 0, 25],
-    ['firstfold', [2, 1, -13], Math.PI, 20],
+    ['firstfold', [2, 8, -12], Math.PI, 20],
     ['garden', [-10.6, 0, 13], 0, 11],
     ['garden', [16, 1, -17], Math.PI, 14],
     ['hall', [-15, 0, -4], -Math.PI / 2, 13],
-    ['hall', [-14.5, 14, -21.6], Math.PI, 21],
+    ['hall', [-15.4, 14.6, 10], -Math.PI / 2, 21],
     ['hall', [-9, 0, -25.6], Math.PI, 21],
-    ['hall', [-15.8, 14, -25], Math.PI * 1.25, 21],
+    ['hall', [-15.4, 14.6, -14], -Math.PI / 2, 21],
     ['moonroom', [-6, 1, -15], Math.PI, 12],
   ]) {
     if (!(await start(room, foot))) continue;
@@ -270,7 +270,10 @@ const parts = {
     const pins = p.pinsMax,
       behind = ['Thumb', 'Selvedge Jack', 'The Weigher'],
       wants = ['mushroom', 'oil', 'spark'];
-    for (let t = 0; t < 60; t++) await frame();
+    const all = [];
+    await until(() => (all.push(...g.things.all.filter((e) => behind.includes(e.name) && !all.includes(e))), all.length > 2), 20, 'three traders');
+    for (let t = 0; t < 90; t++) await frame();
+    for (const e of all) log.push(`${e.name} at ${own(e.pos)} ${e.gone ? 'gone' : ''} ${e.dead ? 'dead' : ''} ${e.health ?? ''} ${e.doing ?? ''}`);
     log.push(g.things.all.filter((e) => e.kind === 'tatter' && !e.gone).map((e) => `${e.name} ${own(e.pos)}`).join('; '));
     for (const [i, name] of behind.entries()) {
       const who = g.things.all.find((e) => e.name === name);

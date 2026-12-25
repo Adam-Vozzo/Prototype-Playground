@@ -24,6 +24,8 @@ export const low: Record<string, Shape> = {
     hung(m, r, 4, 16, 20);
     for (const [x, z] of [[8, -4], [-5, -7], [1, 8]]) shine(r, x, ground(x, z), z);
     r.mark('lure', -4, ground(-4, 9.6), 9.6);
+    // Where the second lamp goes: along the red as far as the door, and then past it.
+    for (const [x, , z] of [...way.pts.slice(1, -1), [-11.4, 0, 6], [-13, 0, 0.6]]) r.mark('lead', x, ground(x, z), z);
     r.mark('den', -11.5, ground(-11.5, -2), -2);
     r.mark('crumb', 1, ground(1, 6.5), 6.5);
   },
@@ -148,7 +150,7 @@ export const low: Record<string, Shape> = {
       ways = [down, up],
       raw = draped(ways, (x, z) => s(x, z, 8) * 0.5, 2.2),
       ground = (x: number, z: number) => mix(raw(x, z), 0, square(x, z) * Math.min(keep(up, x, z), keep(down, x, z)));
-    land(m, r, ground, { ways, step: 1.3, coat: (x, z, _y, lean) => (square(x, z) > 0.8 ? { tex: 'damask', tint: 0xe2d2bc, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8f8a96, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xc4bcb8, solid: 'cloth', foot: 0 }) });
+    land(m, r, ground, { ways, step: 1.3, coat: (x, z, _y, lean) => (square(x, z) > 0.8 ? { tex: 'damask', tint: 0xfff0dc, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0xc4b6b4, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xc4bcb8, solid: 'cloth', foot: 0 }) });
     hem(m, r, ground, down.pts, { side: 1.5 });
     clad(m, r, cliffs(m, r, { over: ground, tints: [0xe0d2d0, 0xd2c4cc, 0xe6d8ca, 0xc4bed0] }), ground, { warm: true, top: 13 });
     for (const [x, z, t] of [[-15, -11, 2.6], [11.4, -13, 2.4], [-15, 11, 2.4], [8, 4.4, 2], [15, 13, 2.2]]) tree(m, r, x, ground(x, z), z, t, 16.4 - ground(x, z), { crown: 11, lace: 0x6a5f6c });

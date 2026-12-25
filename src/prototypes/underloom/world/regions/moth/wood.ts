@@ -25,9 +25,15 @@ type Side = 'n' | 's' | 'e' | 'w';
 /** Linen by lamplight and by what falls through the leaves: pale, or nobody could find the way. */
 export const pale: Coat = { tex: 'damask', tint: 0xcfdaeb, solid: 'cloth', foot: 0 };
 export const trod: Coat = { tex: 'damask', tint: 0xf2f6fc, solid: 'cloth', foot: 0 };
-export const steep: Coat = { tex: 'damask', tint: 0xa0b0cc, solid: 'cloth', foot: 0 };
+export const steep: Coat = { tex: 'damask', tint: 0xb4c2da, solid: 'cloth', foot: 0 };
 export const behind: Coat = { tex: 'damask', tint: 0x4c5a76, solid: 'cloth', cell: 9, foot: 0 };
-const cloths = [0xb0c0dc, 0x98a9c8, 0xa9a3c4, 0x9db8c2, 0xc2cfe4, 0x909fbe];
+const cloths = [0xc4d2ea, 0xaebcd8, 0xcbbcdc, 0xaed0cc, 0xdce4f2, 0xa6b4d2, 0xd8c6cc];
+/** Best linen that has lain in the wet: green in the hollows, a little rose where it is dry. `n` 0..1. */
+const stain = (tint: number, n: number) => {
+  const [a, b] = n < 0.5 ? [0x8fd0b4, (0.5 - n) * 1.1] : [0xe8b8d0, (n - 0.5) * 0.7],
+    ch = (s: number) => Math.round(mix((tint >> s) & 255, (a >> s) & 255, b)) << s;
+  return ch(16) | ch(8) | ch(0);
+};
 export const red = 0xb03a32;
 /** Tinea is awake, every case has split, and the wood glows. */
 export const awake = (r: ShapeKit) => r.flag('#tinea');
@@ -132,7 +138,8 @@ export function land(m: Mason, r: ShapeKit, y: Ground, o: LandOptions = {}) {
       const q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
       // Mapped from above, or along the face where it is steep, so the weave never smears.
       const uv = (p: P): [number, number] => (lean > 1.1 ? [(p[0] + p[2]) / 4, p[1] / 4] : [p[0] / 4, -p[2] / 4]);
-      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat }, q.map(uv));
+      const wet = coat === trod ? 0.5 : 0.5 + 0.5 * Math.sin(mx * 0.23 + Math.sin(mz * 0.31) * 1.7) * Math.cos(mz * 0.19 + 1);
+      m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat, tint: stain(coat.tint ?? 0xffffff, Math.round(wet * 8) / 8) }, q.map(uv));
     }
 }
 /** The red double stripe, laid along a line `side` metres to the left of a way (negative: right). */
@@ -346,7 +353,7 @@ export function strand(m: Mason, r: ShapeKit, a: P, b: P, n: number, tints: read
     if (i % 2 === 0) r.halo(p[0], p[1] - 0.3, p[2], t, 1.5, 0.45, 0.3);
   }
   const p = at(0.5);
-  m.lamp(p[0], p[1] - 0.8, p[2], 0xffb468, 13, 1.7);
+  m.lamp(p[0], p[1] - 1.6, p[2], 0xffb468, 17, 2.6);
 }
 
 /* ---------- what stands in it ---------- */
@@ -392,7 +399,7 @@ export function tree(m: Mason, r: ShapeKit, x: number, y: number, z: number, thi
   x = inside(x, r.w - thick * 2.2);
   z = inside(z, r.d - thick * 2.2);
   const q = chance(m, x, 0, z, 227),
-    tint = o.tint ?? [0xa9b9d6, 0x9fb0cc, 0xb3aecb, 0xa4bcc6][Math.floor(q() * 4)],
+    tint = o.tint ?? [0xc6d4ec, 0xb8cade, 0xcfc2e0, 0xb8d4cc][Math.floor(q() * 4)],
     top = y + h;
   k.trunk(m, x, foot, z, thick, top - foot, { tint, lean, top: 1.35, flare: 1.9, n: Math.max(6, Math.min(9, Math.round(4 + thick))) });
   // Boughs: twists of the same cloth, going up and out into the lace.
@@ -529,7 +536,7 @@ export function tapestry(m: Mason, x0: number, x1: number, z: number, h: number,
   const s = 0.42,
     nx = Math.round((x1 - x0) / s),
     ny = Math.round(h / s),
-    base = o.tint ?? 0xb9a8cc,
+    base = o.tint ?? 0x5c4a74,
     gap = nx / who.length,
     q = chance(m, x0, z, nx, 241),
     crumbs = new Set(Array.from({ length: Math.round(nx * ny * 0.02) }, () => Math.floor(q() * nx * ny))),
@@ -543,7 +550,7 @@ export function tapestry(m: Mason, x0: number, x1: number, z: number, h: number,
     dye = (i: number, j: number) => {
       if (j >= ny - 2 || j === 0) return red;
       if (j >= ny - 4) return shade(base, 1.25);
-      if (j > 14 && j < ny - 6 && (i + 3) % 12 < 5) return (i + 3) % 12 === 2 || j % 5 === 0 ? shade(base, 0.62) : 0xdfe6ee;
+      if (j > 14 && j < ny - 6 && (i + 3) % 12 < 5) return (i + 3) % 12 === 2 || j % 5 === 0 ? shade(base, 0.62) : 0xb8c4d8;
       if (j < 4) return (i + j) % 4 < 2 ? shade(base, 0.7) : shade(base, 1.12);
       return base;
     };
@@ -558,7 +565,7 @@ export function tapestry(m: Mason, x0: number, x1: number, z: number, h: number,
       while (e < nx && !open(e, j) && dye(e, j) === t) e++;
       const wave = (k2: number) => z + Math.sin(k2 * 0.33 + x0) * 0.22,
         y = (o.y ?? 0) + j * s;
-      m.quad([x0 + i * s, y, wave(i)], [x0 + e * s, y, wave(e)], [x0 + e * s, y + s, wave(e)], [x0 + i * s, y + s, wave(i)], { tex: 'damask', tint: t, double: true, solid: 'cloth', cell: 99 });
+      m.quad([x0 + i * s, y, wave(i)], [x0 + e * s, y, wave(e)], [x0 + e * s, y + s, wave(e)], [x0 + i * s, y + s, wave(i)], { tint: t, double: true, solid: 'cloth', cell: 99 });
       i = e;
     }
   m.bar([x0 - 0.5, (o.y ?? 0) + ny * s + 0.1, z], [x1 + 0.5, (o.y ?? 0) + ny * s + 0.1, z], 0.13, { ...k.bears.iron, tex: 'iron' }, 7);
@@ -612,7 +619,7 @@ export function cap(m: Mason, r: ShapeKit | null, x: number, y: number, z: numbe
 /** A pile of folded cloth whose top is at (x,y,z), standing on `foot`, its fold toward `yaw`. */
 export function pile(m: Mason, x: number, y: number, z: number, w: number, d: number, foot: number, o: { yaw?: number; tints?: readonly number[] } = {}) {
   const a = o.yaw ?? 0;
-  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xb4c2d8, 0xa2b1cc, 0xaaa6c0, 0xc6d0e0] });
+  k.stack(m, x + (Math.sin(a) * d) / 2, foot, z + (Math.cos(a) * d) / 2, w, y - foot, d, { yaw: a, tints: o.tints ?? [0xc6d4ea, 0xb4cac8, 0xc4bad6, 0xdce4f0] });
 }
 /** Post lamp standing on the ground: warm for people, cold for whatever is not. */
 export const post = (m: Mason, r: ShapeKit, x: number, y: number, z: number, o: { cold?: boolean; h?: number; reach?: number; power?: number; yaw?: number } = {}) => k.lanternPost(m, r, x, y, z, { kind: 'post', reach: o.cold ? 11 : 15, power: o.cold ? 1.5 : 2.1, ...o });
