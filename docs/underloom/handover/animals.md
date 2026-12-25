@@ -37,8 +37,8 @@ About two hours each, most of it looking. Copy the Ermine: it has everything.
 4. `fauna/<species>.ts`: a `Nature` with numbers and `mind(c)`, a list of behaviours. Each says five times a second how much it is wanted (0..1); the most wanted runs. Shared ones are in `brain.ts`. Wire it in `fauna/fauna.ts`. Words go in `fauna/breeds/<species>.ts`.
 5. `tools/underloom/checks/<species>.js`: warns, hunts, flees, eats, sleeps, dies, leaves nothing behind, under 0.35 ms a step.
    `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/ermine.js` (15 s, longer if others are waiting)
-6. In its real rooms, five seconds each: `node tools/underloom/shot.mjs --room dye.madder --script tools/underloom/meet.js --query "sp=mordant"`. Several in one go: `tools/underloom/many.sh`.
-7. Look at it: `tools/underloom/film.sh <script> out.jpg` with `Film` from `pen.ts`. Then the checklist in `GAMEFEEL.md`.
+6. In its real rooms, five seconds each: `node tools/underloom/shot.mjs --room dye.madder --script tools/underloom/meet.js --query "sp=mordant"`. Several in one go: `node tools/underloom/many.mjs`.
+7. Look at it: `node tools/underloom/film.mjs <script> out.jpg` with `Film` from `pen.ts`. Then the checklist in `GAMEFEEL.md`.
 
 ## Learnt the hard way
 

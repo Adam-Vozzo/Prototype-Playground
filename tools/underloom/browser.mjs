@@ -17,7 +17,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism, homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -29,6 +29,11 @@ export const scratch = (name = '') => {
   const dir = join(process.env.UNDERLOOM_TMP ?? join(tmpdir(), 'underloom'), name);
   mkdirSync(dir, { recursive: true });
   return dir;
+};
+/** A file to be written: its folder is made if there is none. */
+export const into = (file) => {
+  mkdirSync(dirname(resolve(file)), { recursive: true });
+  return file;
 };
 export const places = Math.max(1, +(process.env.UNDERLOOM_BROWSERS || Math.min(6, Math.max(2, availableParallelism() >> 1))));
 

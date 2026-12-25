@@ -1,6 +1,6 @@
 /**
  * What a person sees running down the Slipway flat out: jump, slide, turn, jump, through the lint. By the untouched camera, stick and buttons only.
- *   tools/underloom/film.sh tools/underloom/films/slipway.js /tmp/slipway.jpg --room thrums.slipway
+ *   node tools/underloom/film.mjs tools/underloom/films/slipway.js out/slipway.jpg --room thrums.slipway
  * To film another room: change the start, the points and where each button is pressed.
  */
 const V=T.Vector3,p=g.player,i=g.input;

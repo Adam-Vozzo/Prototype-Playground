@@ -52,7 +52,10 @@ try {
     { Nav } = await load('fauna/nav.ts'),
     { solidGeometry } = await load('areas/mason.ts'),
     { textureNames } = await load('look/paint.ts'),
-    textures = new Set([...textureNames(), 'plain']);
+    // The town brings its own paints with it, once it is built.
+    { paintSelvage } = await load('areas/selvage/paint.ts');
+  paintSelvage();
+  const textures = new Set([...textureNames(), 'plain']);
   const wanted = [...atlas.rooms.keys()].filter((id) => (names.length ? names.some((n) => id === n || id.startsWith(n + '.')) : !id.startsWith('proof.')));
   if (!wanted.length) throw new Error(`No room is called ${names.join(' or ')}. Regions: ${atlas.regions.map((r) => r.id).join(', ')}`);
   const flags = typeof args.flags === 'string' ? args.flags.split(',') : [];

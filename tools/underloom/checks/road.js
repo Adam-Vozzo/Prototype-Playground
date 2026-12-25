@@ -2,21 +2,22 @@
  * The whole game, on foot, in the order somebody would play it: from the first bed to the end, room after room, with exactly what they would have
  * by then. Ends in a plain list of how much of it can be played today.
  *
- *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --keep road.json > road.txt
+ *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --keep road.json --visits 30 --lines 300 > road.txt
  *
  * The order is the typical player's from plan.mjs --walk; --query "seed=3" takes one of wander.mjs's, who goes where they like.
- * One sitting is 80 seconds. Every other with the same --keep goes on where the last one stopped (or --visits 12 in one go), and each writes the list
- * as it is so far. Delete the file to begin again.
+ * One sitting is 80 seconds. Every other with the same --keep goes on where the last one stopped, in one go with --visits, and each writes the list
+ * as it is so far: the last is what counts. Delete the file to begin again.
  *
  * A way through a room is walked once, when it is first needed. After a failure the hero is set down behind the door and goes on. Rooms with no
  * shape yet are counted as missing and not walked. Bosses, scenes and errands count as done as soon as you are there; what lies about is walked up to.
- * --query again=1 goes back to the beginning, but walks only what it couldn't the last time: after something has been mended.
+ * --query again=1, once the whole road is done, goes back to the beginning, but walks only what it couldn't the last time: after something has been
+ * mended. Its first sitting only gets the new game ready, so it needs two --visits at least.
  * --query from=creel.lowracks begins where the road first comes to that room; budget=80 seconds a sitting.
  */
 const KEY = 'underloom:road',
   q = new URLSearchParams(location.hash.split('?')[1]),
   was = JSON.parse(localStorage.getItem(KEY));
-if (was ? was.done && !q.get('again') : visit) return '';
+if (was ? was.done && (visit || !q.get('again')) : visit) return '';
 const d = await drive(),
   { w, p } = d,
   { atlas } = w;
@@ -42,7 +43,8 @@ const { journal } = walk(c, seed ? { style: 'wander', goal, end, rng, roam: 50 }
 const at = q.get('from') ? Math.max(0, journal.findIndex((s) => s.to === q.get('from')) + 1) : 0;
 const so = was ?? { i: 0, from: null, walked: {}, missed: [], lost: [], had: 0, trouble: {}, missing: {}, seen: {}, have: { stitches: [], keys: [], events: [] }, game: 0, sittings: 0 };
 so.got ??= {};
-if (was && q.get('again') && !visit) {
+const anew = !!was?.done && !!q.get('again') && !visit;
+if (anew) {
   // From the beginning, but only through what it couldn't do the last time.
   Object.assign(so, { i: 0, from: null, missed: [], lost: [], had: 0, trouble: {}, missing: {}, seen: {}, have: { stitches: [], keys: [], events: [] }, done: false });
   so.walked = Object.fromEntries(Object.entries(so.walked).filter(([, s]) => s >= 0));
@@ -77,6 +79,12 @@ function have() {
 // Nothing has happened yet.
 if (!so.i) Object.assign(g.save, { events: { '#opened': 1 }, keys: [], doors: {}, taken: {} });
 const save = () => localStorage.setItem(KEY, JSON.stringify(so));
+if (anew) {
+  // This page still has the old game's rooms about it, with what was taken gone from them.
+  so.sittings = 0;
+  save();
+  return 'Ready to go again from the beginning';
+}
 have();
 
 const needs = new Map();

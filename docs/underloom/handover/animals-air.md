@@ -33,7 +33,7 @@ Going over the finished ones by `bar.md` §3, weakest first. In order, next:
 ## How to work on it
 - Check, blind, 20 to 90 s when the machine is free: `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/kite.js`. The last field, `failed`, should say "nothing".
 - Contact sheet of poses, 10 s: `node tools/underloom/fauna-sheet.mjs out.png '{"species":"kite","size":480,"cols":4,"far":1.25,"cells":[{"act":"fly","on":"air","speed":4,"t":3,"turn":35,"up":-28},{"act":"sleep","t":4,"turn":40,"up":25}]}'`. `far` is a multiple of the animal's size (3.5 for small ones); `up` below 0 needs `"on":"air"`; `rig` sets fields of the rig (`{"taut":1}`).
-- Film strips: `tools/underloom/film.sh tools/underloom/films/kite.js out.jpg` (also scald, moth, chorister, shears, kermes-filament). In real rooms, two pictures each: `tools/underloom/film.sh tools/underloom/films/rooms.js out.jpg --room crown.eaves --query "list=crown.eaves*kite*20|dye.boiler*scald*12"`. Rides in the Crown: `films/kite-rides.js`. Heads and where they are, no pictures: `films/count.js` (list at the top).
+- Film strips: `node tools/underloom/film.mjs tools/underloom/films/kite.js out.jpg` (also scald, moth, chorister, shears, kermes-filament). In real rooms, two pictures each: `node tools/underloom/film.mjs tools/underloom/films/rooms.js out.jpg --room crown.eaves --query "list=crown.eaves*kite*20|dye.boiler*scald*12"`. Rides in the Crown: `films/kite-rides.js`. Heads and where they are, no pictures: `films/count.js` (list at the top).
 - Model: Python with Blender's `bpy` (pip install bpy numpy pillow in a virtual environment), then `python tools/underloom/Kite/paint.py && python tools/underloom/Kite/build.py`.
 
 ## Learnt the hard way

@@ -61,6 +61,9 @@ export async function drive(g, T, opts = {}) {
     if (p.grounded) last = where();
     // Something has hold of you: struggle.
     if (p.seizedBy) press('jump', frames % 6 < 3);
+    // A scene, or somebody talking: on with it.
+    if (g.director?.on) g.director.skip();
+    if (g.ui.talking) press('use', frames % 12 < 3);
     for (const f of d.each) f();
     if (!w.idle) await pause(3);
     else if (!(frames % 20)) await pause();
@@ -88,8 +91,10 @@ export async function drive(g, T, opts = {}) {
     return !hit ? 'nothing within 3 m' : `${hit.surface ?? 'something'}${hit.mover ? ' that moves' : ''}${hit.distance > 0.5 ? `, ${(hit.distance - 0.3).toFixed(1)} m down` : ''}`;
   };
   const where = () => `${w.here?.id} ${text(own())}`;
+  /** What has the hero in its hands, so that no key does anything. */
+  const inHand = () => (g.director?.on ? 'a scene' : g.ui.talking ? 'a talk' : p.sewing ? 'sewing' : p.learning ? 'learning' : p.lain != null ? 'lying down' : p.unpicking ? 'unpicking' : g.input.blocked ? 'a screen' : '');
   function fail(what) {
-    const line = `${where()}: ${what} [${p.move}${p.hp > 0 ? '' : ', dead'}, over ${under()}${p.grounded || !last ? '' : `, last stood at ${last}`}]`;
+    const line = `${where()}: ${what} [${inHand() && `held by ${inHand()}, `}${p.move}${p.hp > 0 ? '' : ', dead'}, over ${under()}${p.grounded || !last ? '' : `, last stood at ${last}`}]`;
     failed.push(line);
     return false;
   }

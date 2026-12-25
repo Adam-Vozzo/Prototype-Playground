@@ -29,7 +29,7 @@
  */
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { launch, root, server, sheet } from './browser.mjs';
+import { into, launch, root, server, sheet } from './browser.mjs';
 import { bundle, rewrite, serve } from './bundle.mjs';
 import { drop, take } from './queue.mjs';
 
@@ -53,6 +53,8 @@ const blind = !args.eyes && !args.page && !args.out && !args.stalls && (!!args.b
 // The game as it is now, not as it will be when it is our turn.
 let dir = args.dev || args.page || args.stalls ? null : await bundle();
 const base = args.base ?? (await server());
+if (args.out) into(args.out);
+if (args.keep) into(args.keep);
 await take(blind);
 const browser = await launch({ blind });
 let bad = 0;

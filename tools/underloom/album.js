@@ -84,6 +84,6 @@ for (const stop of stops) {
       await picture(room, 'looking back');
     }
   }
-  console.info(room, ((performance.now() - t0) / 1000).toFixed(1));
+  console.warn(`album: ${room} ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 }
 return JSON.stringify(out);

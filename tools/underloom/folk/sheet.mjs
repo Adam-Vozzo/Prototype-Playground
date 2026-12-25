@@ -5,7 +5,7 @@
  * Waits its turn with everybody else (queue.mjs).
  */
 import { writeFileSync } from 'node:fs';
-import { launch, server } from '../browser.mjs';
+import { into, launch, server } from '../browser.mjs';
 import { take } from '../queue.mjs';
 const [, , out, options] = process.argv;
 const base = await server();
@@ -22,7 +22,7 @@ try {
   for (const o of [asked].flat()) {
     const { url, log } = await page.evaluate(async (o) => (await import('/tools/underloom/folk/sheet.ts')).sheet(o), o),
       to = Array.isArray(asked) ? `${out}/${o.name}.png` : out;
-    writeFileSync(to, Buffer.from(url.split(',')[1], 'base64'));
+    writeFileSync(into(to), Buffer.from(url.split(',')[1], 'base64'));
     console.log('wrote', to, ...log);
   }
 } finally {

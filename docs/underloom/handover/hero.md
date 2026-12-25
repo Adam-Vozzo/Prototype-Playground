@@ -45,7 +45,7 @@ Copy how `duck`, `scale` and `flung` are done in `camera.ts`: one eased number e
 - `node scripts/test-underloom-move.mjs --all` prints every measurement of the bare course. `node scripts/test-underloom-grow.mjs` learning, items, notions, opening. Each took 1 to 4 minutes here without a graphics card.
 - `node tools/underloom/shot.mjs --room moth.hall --size 320x180 --script tools/underloom/checks/stitches.js --query only=ladder,bias` real rooms, real way there.
 - `node tools/underloom/shot.mjs --room thrums.heap --size 320x180 --script tools/underloom/checks/first.js` waking, chase, beam.
-- `tools/underloom/film.sh tools/underloom/films/slipway.js /tmp/slipway.jpg --room thrums.slipway` a sheet of what the player sees. Look at one after any change to `camera.ts` or `acting.ts`; numbers never showed me an ugly pose.
+- `node tools/underloom/film.mjs tools/underloom/films/slipway.js out/slipway.jpg --room thrums.slipway` a sheet of what the player sees. Look at one after any change to `camera.ts` or `acting.ts`; numbers never showed me an ugly pose.
 - The feel in numbers, from the first script: 90% of run speed in 0.10 s, stops in 0.21 m, jump still taken 0.12 s after an edge and 0.12 s before landing, 3.4 m ledge to standing in 0.72 s, a blow shoves the camera on the same step.
 - A new pose: a name in `cue()`, a seam time in `seam()`, a function on `Pose` in `acting.ts`.
 
