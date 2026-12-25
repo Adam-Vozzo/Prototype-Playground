@@ -1,0 +1,133 @@
+/**
+ * Up the still heddle: two iron staves with a space between, 88 m, in five lifts. Out of the town's smoke, past the washing, past the
+ * harbour-master's hut, through the weather, and out on top of it. Between the staves for whoever climbs walls; by the rings outside for
+ * whoever throws a line. Every deck shuts one half of the space, so nobody falls further than the last one.
+ */
+import type { Shape } from '../../types';
+import { cable, hanger, joistFloor, lashing, net } from '../../kits/bearers';
+import { beam, clutter, deco, lamp, laced, railing, tube, type P } from './kit';
+import { boards, green, iron, portal, timber, washing } from './bits';
+
+/** The staves' middle, and half the space between them. */
+export const STAVE = { x: 3, z: 1, gap: 1.2, thick: 1.1, deep: 7 };
+/** Heights of the decks. */
+export const DECKS = [0, 17, 35, 53, 71, 88];
+/** Which half of the space is open at each deck: -1 north, 1 south. One climbs out through that, and steps off beside it. */
+const hole = (i: number) => (i % 2 ? 1 : -1);
+
+export const mooring: Shape = (m, r) => {
+  r.daylight();
+  r.outlook();
+  const { x: X, z: Z, gap, thick, deep } = STAVE,
+    stave = { ...iron, tint: 0x8a7a66, uv: 4, cell: 4 },
+    grey = { ...boards, tint: 0x968a74 };
+
+  for (const s of [-1, 1]) {
+    m.box(X + s * (gap + thick / 2), -0.6, Z, thick, 96.6, deep, stave, 'tb');
+    for (let y = 5; y < 94; y += 6) m.box(X + s * (gap + thick / 2), y, Z, thick + 0.16, 0.5, deep + 0.16, { ...iron, tint: 0x6c6258, cell: 9 });
+  }
+
+  DECKS.forEach((y, i) => {
+    const h = hole(i),
+      out = gap + thick;
+    if (i) {
+      // Two halves clamped to the staves, and the half of the space that is floored.
+      for (const s of [-1, 1]) joistFloor(m, X + s * (out + 2), y, Z, 4, 10, { top: i > 3 ? grey : boards });
+      for (const s of [-1, 1]) joistFloor(m, X, y - 0.01, Z + s * (deep / 2 + 0.75), out * 2, 1.5, { top: i > 3 ? grey : boards });
+      m.box(X, y - 0.3, Z - (h * deep) / 4, gap * 2, 0.29, deep / 2, { ...boards, tint: 0x8c7860 });
+      for (const s of [-1, 1]) for (const q of [-1, 1]) beam(m, [X + s * out, y - 3.4, Z + q * 3], [X + s * (out + 3.4), y - 0.6, Z + q * 3], 0.3, 0.34, timber);
+      const e = out + 4;
+      railing(m, [[X - e, y, Z - 5], [X - e, y, Z + 5], [X - out, y, Z + 5]], { style: 'wood', tint: 0x8a7458 });
+      railing(m, [[X - out, y, Z - 5], [X - e, y, Z - 5]], { style: 'wood', tint: 0x8a7458 });
+      railing(m, [[X + out, y, Z + 5], [X + e, y, Z + 5]], { style: 'wood', tint: 0x8a7458 });
+    }
+    // The way on: laced on both walls as far up as the next deck.
+    const next = DECKS[i + 1];
+    if (next) {
+      const z = Z + hole(i + 1) * 1.8;
+      laced(m, X - gap, y + 0.3, z, next - y - 0.8, { yaw: Math.PI / 2 });
+      laced(m, X + gap, y + 0.3, z, next - y - 0.8, { yaw: -Math.PI / 2 });
+      // And three rings on arms outside, the first four metres up, the last a little over the next deck's edge.
+      const side = X + out + 4.6;
+      for (const [k, dz] of [[0.26, 1.5], [0.64, -1.5], [1.06, 1]]) {
+        const at: P = [side + (k > 1 ? -0.8 : 0.4), y + (next - y) * k, Z + dz];
+        beam(m, [X + out - 0.1, at[1] + 1.1, at[2]], [at[0], at[1] + 0.95, at[2]], 0.2, 0.26, deco(iron));
+        beam(m, [X + out - 0.1, at[1] - 0.6, at[2]], [X + out + 2.8, at[1] + 1, at[2]], 0.14, 0.16, deco(iron));
+        r.mark('ring', ...at);
+      }
+    }
+  });
+
+  // The foot: a ledge the size of a small garden, on the loom's own ironwork, with a hole in it that nobody dug.
+  const hx = r.doors['cr-behind'].at[0],
+    hz = r.doors['cr-behind'].at[2],
+    hw = 1.5;
+  joistFloor(m, 7.6, 0, 6.2, 19.6, 23.4, { top: boards });
+  joistFloor(m, (-15 + hx - hw) / 2, 0, 8, hx - hw + 15, 14, { top: boards });
+  joistFloor(m, (hx + hw - 2.2) / 2, 0, 8, -2.2 - hx - hw, 14, { top: boards });
+  joistFloor(m, hx, 0, (1 + hz - hw) / 2, hw * 2, hz - hw - 1, { top: boards });
+  joistFloor(m, hx, 0, (15 + hz + hw) / 2, hw * 2, 15 - hz - hw, { top: boards });
+  for (const s of [-1, 1]) {
+    m.box(hx + s * (hw + 0.1), 0, hz, 0.22, 0.3, hw * 2 + 0.4, { ...timber, tint: 0x5a5048 }, 'b');
+    m.box(hx, 0, hz + s * (hw + 0.1), hw * 2, 0.3, 0.22, { ...timber, tint: 0x5a5048 }, 'b');
+  }
+  portal(m, r.doors['se-mooring'], timber, { side: 1, over: 0.8 });
+  portal(m, r.doors['ha-moor'], { ...timber, tint: 0xb0a48c }, { side: 1, over: 0.8 });
+  railing(m, [[-15, 0, 15], [-15, 0, 1], [-2.4, 0, 1]], { style: 'wood', tint: 0x8a7458 });
+  railing(m, [[17.2, 0, -5.4], [17.2, 0, 17]], { style: 'wood', tint: 0x8a7458 });
+  for (const [x, z] of [[-14.6, 1.4], [-14.6, 14.6], [16.8, 17], [16.8, -5]]) cable(m, [X + Math.sign(x) * (gap + thick), 30, Z + Math.sign(z - 5) * 2], [x, 0, z], { r: 0.14, sag: 0.6 });
+
+  // From the top deck over to the Harness: a gangway on two rods, one string of theirs tied to it, felt round the last of the iron.
+  joistFloor(m, 11.2, 88, 11.4, 5.4, 13.2, { top: grey });
+  railing(m, [[8.4, 88, 6.4], [8.4, 88, 17.6]], { style: 'iron', tint: 0x7c766c });
+  railing(m, [[14, 88, 4.8], [14, 88, 15]], { style: 'iron', tint: 0x7c766c });
+  for (const s of [8.6, 13.8]) hanger(m, [s, 96, 12], [s, 88, 12]);
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) m.box(X + s * (gap + thick / 2), 82 + i, Z, thick + 0.3 + (i % 2) * 0.06, 0.94, deep + 0.3, { tex: 'cloth', tint: [0x8a8078, 0x968c80][i % 2], solid: 'cloth', cell: 9 });
+  tube(m, [[13.6, 96, 6], [13.6, 90.4, 5.2], [8, 89.2, 2]], 0.05, deco({ tex: 'twist', tint: 0xf0ead8 }), { n: 5 });
+
+  // First lift: washing. It gets the best wind in the valley, when there is one.
+  const line = [0xd8caa8, 0x9a5a44, 0xe6dcc0, 0x7f8f82, 0xc9b387, 0x8a5a44, 0xd8d0b8];
+  washing(m, [X - 6.2, 20.2, Z + 4.8], [-15.4, 21.6, 12], line, 1.3);
+  washing(m, [X + 6.2, 14.6, Z - 4], [16.6, 11.4, 8], [...line].reverse(), 1.2);
+  washing(m, [X - 5.8, 12.4, Z + 3], [-13.6, 8.4, 13.6], line, 1.1);
+  washing(m, [X + 2.4, 90.6, Z + 4.8], [8.4, 89.4, 6.4], [0xd8caa8, 0x9a5a44, 0xe6dcc0], 1);
+
+  // Second deck: the harbour-master's hut, no bigger than he needed.
+  m.at(X - 4.3, DECKS[2], Z - 2.6, 0, () => {
+    const wall = { ...boards, tint: green, foot: 0.3 };
+    m.box(0, 0, -1.7, 3.4, 2.7, 0.12, wall, 'b');
+    m.box(-1.64, 0, 0, 0.12, 2.7, 3.4, wall, 'b');
+    m.box(1.64, 0, -1.1, 0.12, 2.7, 1.2, wall, 'b');
+    m.box(-1, 0, 1.7, 1.4, 2.7, 0.12, wall, 'b');
+    beam(m, [-0.94, 2.75, 0], [0.1, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x8a5a48, solid: 'wood', cell: 3 });
+    beam(m, [1.94, 2.75, 0], [0, 3.5, 0], 4.2, 0.1, { tex: 'shingle', tint: 0x7e5242, solid: 'wood', cell: 3 });
+    m.box(-0.9, 0.8, -1.2, 1.3, 0.08, 0.8, { ...boards, tint: 0xb0946e });
+    m.zone('shelter', 0, 0, 0, 3.4, 2.7, 3.4);
+  });
+  lamp(m, r, X - 4.3, DECKS[2] + 3, Z - 2.4, { drop: 0.7, reach: 10, power: 2 });
+  r.mark('page', X - 3.4, DECKS[2] + 1.3, Z + 0.4);
+
+  // Third and fourth: the weather. It hangs about here, two hundred metres over the sill, and goes nowhere, like everything else.
+  r.mist(0, 44, 0, 34, 19, 34, 0xd9d2c4, 0.14);
+  m.zone('wind', 0, 56, 0, 36, 13, 36, { way: [-3.2, 0, 0.6] });
+  net(m, X - 6, DECKS[3] - 5, Z + 9, 7, 6, { sag: 0.6, to: [[X - 6, 51, 5.8], [X, 51, 5.8], [-13, 52, 14], [4, 52, 14]] });
+  cable(m, [X - 2.3, 58, Z], [-18, 40, 14], { r: 0.2, sag: 0.5, hold: 'cable' });
+  cable(m, [X + 2.3, 62, Z], [18, 48, -14], { r: 0.2, sag: 0.5, hold: 'cable' });
+  // Above it, on the fifth, a bench in the sun, and nobody on it.
+  m.box(X - 5.2, DECKS[4] + 0.42, Z + 1, 0.6, 0.1, 3, { ...grey, tint: 0xb8a888 });
+  for (const s of [-1.2, 1.2]) m.box(X - 5.2, DECKS[4], Z + 1 + s, 0.5, 0.42, 0.12, deco(timber), 'tb');
+  r.mark('bench', X - 5.2, DECKS[4] + 0.52, Z + 1, -Math.PI / 2);
+
+  for (const s of [-1, 1]) lashing(m, [X, 14, Z + s * 3.6], 1.4, 0.14, [1, 0, 0], { turns: 4, tint: 0xb09a74 });
+  clutter(m, 14.6, 0, 3, -1.2, ['basket', 'crate', 'basket'], {});
+  clutter(m, -12.6, 0, 4, 0.8, ['reel', 'crate'], {});
+  lamp(m, r, 11, 0, 14.6, { kind: 'post', h: 3, yaw: -1, reach: 12, power: 1.8 });
+  lamp(m, r, -3.4, 0, 12.4, { kind: 'post', h: 3, yaw: -1.4, reach: 12, power: 1.4 });
+  for (const i of [1, 3, 4]) lamp(m, r, X + 3.4, DECKS[i], Z - 4.4, { kind: 'post', h: 2.6, yaw: 0, reach: 11, power: 1.5 });
+  // Warm air comes up the hole, and somebody else's light with it.
+  m.lamp(hx, -0.6, hz, 0xffb060, 9, 1.8);
+  r.halo(hx, 0.1, hz, 0xffb060, 4.4, 0.4, 0.15);
+  r.mark('hole', hx, 0, hz);
+  r.mark('spawn.top', 11, 88.1, 9, Math.PI);
+  r.mark('spawn.hut', X + 4, DECKS[2] + 0.1, Z, -Math.PI / 2);
+};
