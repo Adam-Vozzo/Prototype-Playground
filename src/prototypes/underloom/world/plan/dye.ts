@@ -21,6 +21,7 @@ const dye: RegionPlan = {
     },
     dryingloft: {
       name: 'The Drying Loft', role: 'vista', mins: 4, secs: 16,
+      open: true, palette: 'dye.yard',
       idea: 'Bolts of cloth forty metres long hung wet from the roof and dried as hard as doors. Cut one down and it is a bridge.',
       stands: { snell: 'Seated, on his bench.' },
       items: [{ id: 'dy-lint-1', kind: 'lint', what: 100, needs: 'bias' }],
@@ -28,6 +29,7 @@ const dye: RegionPlan = {
     },
     mixing: {
       name: 'The Mixing Floor', role: 'hub', mins: 6, secs: 18,
+      palettes: { '#dyer': 'dyeDrained' },
       idea: 'Three gutters meet in one drain: red, blue, yellow. Every door off it is painted, and the paint is an instruction.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'dy-notion-salt', kind: 'notion', what: 'salt', needs: '#dyer' }],
@@ -35,18 +37,21 @@ const dye: RegionPlan = {
     },
     madder: {
       name: 'The Madder Vat', role: 'test', mins: 5, secs: 16,
+      palette: 'dye.red', palettes: { '#dyer': 'dyeDrained' },
       idea: 'A red lake that lights if you look at it wrong. Everything you do here is about where the sparks go.',
       items: [{ id: 'dy-notion-snuff', kind: 'notion', what: 'pinch' }],
       life: { mordant: 3, scald: 1 },
     },
     weld: {
       name: 'The Weld Vat', role: 'test', mins: 4, secs: 14,
+      palette: 'dye.yellow', palettes: { '#dyer': 'dyeDrained' },
       idea: 'Yellow and frictionless. You cross it as a hockey puck; so does everything that wants to eat you.',
       items: [{ id: 'dy-notion-soap', kind: 'notion', what: 'soap', needs: 'catch' }],
       life: { mordant: 3 },
     },
     woad: {
       name: 'The Woad Vat', role: 'test', mins: 5, secs: 16,
+      palette: 'dye.blue', palettes: { '#dyer': 'dyeDrained' },
       idea: 'Blue, humming, and wired to the pumps. Put a pin in the right place and the whole pool is a switch.',
       items: [{ id: 'dy-notion-eyelet', kind: 'notion', what: 'eyelet' }],
       life: { mordant: 2, glim: 4 },
@@ -59,6 +64,7 @@ const dye: RegionPlan = {
     },
     prentice: {
       name: 'The \'Prentice\'s Room', role: 'rest', mins: 6, secs: 10, bed: 'prentice',
+      palette: 'dyeHome',
       idea: 'Madder, who fell in the wrong vat at nine years old and has no colour at all, and is the only one who still sweeps. They would like to be any colour. They are not fussy.',
       stands: { madder: 'Where they can see the door.' },
       items: [{ id: 'dy-page-prentice', kind: 'page', what: 'prentice' }],
@@ -83,6 +89,7 @@ const dye: RegionPlan = {
     },
     samplebook: {
       name: 'The Sample Book', role: 'secret', mins: 4, secs: 12,
+      palette: 'dyeHome',
       idea: 'A swatch of every colour ever made, pinned and named. One pin has a name and no swatch: "the colour of what is outside".',
       items: [
         { id: 'dy-spool-white', kind: 'spool', needs: 'wick', how: 'Undyed thread, the only white thing in the book.' },
@@ -91,6 +98,7 @@ const dye: RegionPlan = {
     },
     redroom: {
       name: 'The Red Room', role: 'boss', mins: 3, secs: 10,
+      palette: 'dye.red', palettes: { '#dyer': 'dyeDrained' },
       idea: 'Master Murrey at his last vat, dyed so many times he has gone black, stirring. He would like to explain, and he will do it while drowning you.',
       events: [{ flag: '#dyer', what: 'Boss and first Hand: Master Murrey. He floods the floor red, then blue, then yellow, and what hurts you hurts him in the wrong colour. Beaten, he gives up his stay and says what it was for: a finished cloth is cut.', needs: 'wick', mins: 12 },
         // asked for, never pressed on you; the prize is a knot, worn on the smock and used at the last row
@@ -99,12 +107,14 @@ const dye: RegionPlan = {
     },
     sluicehead: {
       name: 'Sluice Head', role: 'way', mins: 4, secs: 14,
+      palettes: { '#dyer': 'dyeDrained' },
       idea: 'Where the colours go when they are finished with. A wheel, a gate, and a long wet slope into the dark.',
       items: [{ id: 'dy-lint-2', kind: 'lint', what: 80, needs: 'plumb' }],
       life: { mordant: 1, eel: 1 },
     },
     tidemark: {
       name: 'Tidemark Street', role: 'secret', mins: 5, secs: 16,
+      palette: 'dye.blue', palettes: { '#dyer': 'dyeStreet' },
       idea: 'The dyers\' own street, drowned in woad and now drained: doors, beds, a kettle on, everything the same blue to the same height.',
       items: [
         { id: 'dy-patch-tide', kind: 'patch', needs: '#dyer' },
