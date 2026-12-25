@@ -261,7 +261,7 @@ export function vaultway(m: Mason, a: P, b: P, w: number, h: number, o: { channe
     for (const s of [-1, 1]) {
       m.box(s * (ch / 2 + side / 2), -1.2, long / 2, side, 1.2, long, { ...c, foot: 0 }, 'b', floor);
       m.box(s * (ch / 2 + 0.08), 0, long / 2, 0.16, 0.05, long, deco({ ...floor, tint: shade(hue.stone, 1.5) }), 'b');
-      m.quad(...((s > 0 ? [[w / 2, 0, long], [w / 2, 0, 0], [w / 2, base, 0], [w / 2, base, long]] : [[-w / 2, 0, 0], [-w / 2, 0, long], [-w / 2, base, long], [-w / 2, base, 0]]) as [P, P, P, P]), c);
+      m.quad(...((s > 0 ? [[w / 2, 0, 0], [w / 2, 0, long], [w / 2, base, long], [w / 2, base, 0]] : [[-w / 2, 0, long], [-w / 2, 0, 0], [-w / 2, base, 0], [-w / 2, base, long]]) as [P, P, P, P]), c);
     }
     m.quad([-ch / 2, -1.2, long], [ch / 2, -1.2, long], [ch / 2, -1.2, 0], [-ch / 2, -1.2, 0], { ...c, tint: 0x7a9488 });
     for (let j = 0; j < n; j++) {
@@ -273,7 +273,7 @@ export function vaultway(m: Mason, a: P, b: P, w: number, h: number, o: { channe
         const [x0, y0] = at(i),
           [x1, y1] = at(i + 1),
           l = Math.hypot(x1 - x0, y1 - y0) / 2;
-        m.quad([x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0], { ...c, foot: 0, cell: 3 }, [[z0 / 2, i * l], [z1 / 2, i * l], [z1 / 2, (i + 1) * l], [z0 / 2, (i + 1) * l]]);
+        m.quad([x0, y0, z1], [x0, y0, z0], [x1, y1, z0], [x1, y1, z1], { ...c, foot: 0, cell: 3 }, [[z1 / 2, i * l], [z0 / 2, i * l], [z0 / 2, (i + 1) * l], [z1 / 2, (i + 1) * l]]);
       }
       if (j) for (let i = 0; i < k; i++) {
         const [x0, y0] = at(i),
