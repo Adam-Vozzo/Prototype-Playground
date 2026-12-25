@@ -108,7 +108,7 @@ export class Society {
     // An area's bounds say where animals like to be, not where the floor ends: people call them up elsewhere.
     const key = home === area.bounds ? null : home;
     let nav = this.navs.get(key);
-    if (!nav || nav.geometry !== geometry) {
+    if (!nav || nav.chunk?.geometry !== geometry) {
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       const box = key ? key.clone().expandByScalar(3) : area.bounds.clone().union(geometry.boundingBox!);
       this.navs.set(key, (nav = new Nav(solids, box)));

@@ -8,7 +8,7 @@
  */
 import * as T from 'three';
 import type { V3 } from '../game/types';
-import { GROUND_Y, type Solids } from '../game/solids';
+import { GROUND_Y, type Chunk, type Solids } from '../game/solids';
 import { surfaceNames } from '../game/surfaces';
 
 /** What a kind of animal can fit through and get over. Metres. */
@@ -113,7 +113,8 @@ export class Nav {
   /** Undersides with clear air below: places to hang from. */
   hooks: { at: V3; air: number }[] = [];
   cell: number;
-  geometry: T.BufferGeometry | null;
+  /** The fixed solids it was cut from: one area's, or one room's. */
+  chunk: Chunk | null;
   private solids: Solids;
   private box: T.Box3;
   private nx: number;
@@ -131,9 +132,9 @@ export class Nav {
   private warm = 0;
   private sizes = new Map<Body, Map<Node, boolean>>();
 
-  constructor(solids: Solids, bounds: T.Box3) {
+  constructor(solids: Solids, bounds: T.Box3, chunk: Chunk | null = solids.chunks[0] ?? null) {
     this.solids = solids;
-    this.geometry = solids.geometry;
+    this.chunk = chunk;
     this.box = bounds.clone();
     const size = bounds.getSize(a);
     this.cell = Math.min(1.25, Math.max(0.8, Math.sqrt((size.x * size.z) / 26000)));
@@ -152,7 +153,7 @@ export class Nav {
 
   /** Cut every triangle into the columns it covers, then keep the up-facing cuts that have air above them. */
   private slice() {
-    const geo = this.geometry;
+    const geo = this.chunk?.geometry;
     if (!geo) return;
     const pos = geo.getAttribute('position'),
       surf = geo.getAttribute('surf'),
@@ -246,7 +247,7 @@ export class Nav {
 
   /** Inside something solid? From in there, most ways out are through the back of a wall. A sheet overhead has no walls. */
   private within(x: number, y: number, z: number) {
-    const tree = this.solids['bvh'];
+    const tree = this.chunk?.bvh;
     let backs = 0;
     for (let d = 0; d < 8; d += 2) {
       sideways.origin.set(x, y, z);
