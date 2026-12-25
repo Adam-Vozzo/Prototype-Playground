@@ -1,6 +1,6 @@
 /** The east half, near the beam: the lists, his office, the first cloth of all, and the back stairs home. */
 import type { Shape } from '../../types';
-import { axis, c, flight, iron, k, oak, put, slab, tau, tube, type Coat, type P } from './wound';
+import { axis, c, flight, iron, k, oak, put, slab, tau, tube, type Coat, type P, drape } from './wound';
 
 const paper: Coat = { ...k.edge, foot: 0, cell: 3 };
 
@@ -78,6 +78,10 @@ export const heart: Record<string, Shape> = {
     flight(m, [8, 0, -1], [8, 5.6, 9], 4.4);
     // The wheel stands on the axis; only its upper part comes up through the floor.
     r.mark('wheel', 13.4, cy, cz);
+    for (const [x, y, w] of [[-8, 25, 7], [2, 25, 7]] as const) drape(m, r, 'n', x, y, w, 12);
+    for (const z of [6, -4]) drape(m, r, 'w', z, z < 0 ? 12 : 9, 6, 8);
+    k.nook(m, r, -9, 0, 3, 'mender', { yaw: 1.2 });
+    k.nook(m, r, 4, 0, 9, 'cushions');
     r.mark('core', 0, 1.2, -4);
     r.mark('loom', 0, 27, -4);
     put(r, 'ro-page-core', 0, 0, -1.6);
@@ -120,6 +124,13 @@ export const heart: Record<string, Shape> = {
     flight(m, [2, 78, -1.6], [2, 82, -8.4], 3.6);
     slab(m, -0.7, -13.4, 4.8, -8.4, 82, 0.8, { open: 'en' });
     slab(m, 7.2, -13.4, 9.4, -8.4, 82, 0.8, { open: 'wen' });
+    // Everybody who ever went up them, more or less in order.
+    for (let i = 0; i < 18; i++) {
+      const a = 11.5 + i * 3.6,
+        s = i % 2 ? 1 : -1;
+      if (i % 4 < 2) k.portrait(m, s * 9.34, a + 1.2, -6 + (i % 5) * 2.6, 1.7, i % 12, { yaw: (-s * Math.PI) / 2 });
+      else k.portrait(m, -5 + (i % 5) * 2.4, a + 1.2, s * 13.34, 1.7, i % 12, { yaw: s > 0 ? Math.PI : 0 });
+    }
     for (let h = 12; h < 84; h += 12) k.candelabra(m, r, 0, h + 5, 1, 3, { hang: 5, arms: 7, reach: 20, power: 2.2 });
     k.candelabra(m, r, 0, 0, 0, 3, { reach: 16, power: 2 });
   },

@@ -1,6 +1,6 @@
 /** The middle of the Roll: a ballroom between two turns, and through under the beam the town as it was one cloth ago. */
 import type { Shape } from '../../types';
-import { beam, c, flight, k, lining, oak, put, slab, type Coat } from './wound';
+import { beam, c, flight, k, lining, oak, put, slab, type Coat, drape } from './wound';
 
 const cobble: Coat = { ...k.floor, tint: 0xd8c4b0, cell: 4 };
 
@@ -16,8 +16,12 @@ export const town: Record<string, Shape> = {
     flight(m, [0.3, 0, 13.2], [0.3, 2, 15.4], 9, { carpet: 5, deep: 0.1 });
     for (const [x, y, z] of [[-17.6, 0, -15.6], [17.6, 0, -15.6], [-17.8, 0, 12], [17.8, 0, 12], [-8, 2, 19.6], [8.6, 2, 19.6]] as const) k.candelabra(m, r, x, y, z, 2.6, { reach: 14, power: 1.9 });
     for (const z of [-9, 5]) k.candelabra(m, r, 0, 19.4, z, 4, { hang: 6, arms: 9, reach: 22, power: 2.4 });
+    for (const s of ['e', 'w'] as const) for (const z of s === 'w' ? [-10, 8] : [-12, -3, 6]) drape(m, r, s, z, 13, 7, 9.6);
+    // Chairs would be too much to ask: cushions, along the sides, for whoever is sitting this one out.
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.cushion(m, s * 16.6, 0, -11 + i * 4.2 + (s < 0 && i === 2 ? 2 : 0), 1.1 + (i % 3) * 0.25, { yaw: i * 1.3, tint: [0xf6e2c8, 0xb8c89a, 0xe0c090][i % 3] });
+    for (const s of [-1, 1]) k.cord(m, [s * 18.4, 17, -17], [s * 18.4, 17, 12], { sag: 2.4, r: 0.1 });
     // The set: two lines of six, facing, from the band's end down to the steps.
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) r.mark('place', s * 3.4, 0, -11 + i * 4, s > 0 ? -Math.PI / 2 : Math.PI / 2);
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) r.mark('place', s * 3.4, 0, -11 + i * 4, s * -0.85);
     r.mark('band', 0, 0, -17, 0);
     put(r, 'ro-notion-partner', 0, 0.2, -14.4);
     for (const [x, z] of [[-14, -8], [14, -8], [-14, 6], [14, 6], [-10, 0], [10, 0]]) r.mark('rubbing', x, 0, z);
@@ -57,6 +61,13 @@ export const town: Record<string, Shape> = {
     m.zone('shelter', -30, 0, 15, 8, 5, 8);
     put(r, 'ro-page-before', -3, 0, 16.8);
     for (const [x, y, z, s] of [[-32, 0, -8, 3], [-12, 0, -8, 3], [4, 0, -8, 3], [-32, 0, 10, 3], [-6, 0, 18, 3], [16, 5, 12.6, 2.4], [20, 10, 10.4, 2.4], [26, 15, 8.6, 2.4], [33, 20.4, -4, 2.6], [0.6, 24, -18.6, 2.2], [-2.6, 20.55, -18.4, 2]] as const) k.candelabra(m, r, x, y, z, s, { reach: 17, power: 2.1 });
+    k.nook(m, r, -29, 0, 9.6, 'cushions', { yaw: 1.2 });
+    k.nook(m, r, -33, 0, 17, 'mender', { yaw: 2.4 });
+    k.nook(m, r, -18, 0, -12, 'frames', { yaw: 0.2 });
+    k.nook(m, r, 32, 5, 10.4, 'cushions');
+    k.nook(m, r, 24.4, 10, 9.6, 'mender', { yaw: 2.8 });
+    k.nook(m, r, 5, 24, -21.6, 'mender', { yaw: 0.4 });
+    for (const [a, b, y] of [[-20, -2, 13], [-2, 12, 14]] as const) k.cord(m, [a, y, -8], [b, y, -8], { sag: 1.6, r: 0.08, tassels: false });
     k.candelabra(m, r, -12, 35.4, 0, 5, { hang: 13, arms: 11, reach: 30, power: 2.4 });
     for (const [x, y, z] of [[-20, 0, 4], [-8, 0, 10], [2, 0, 0], [22, 10, 8], [30, 20.4, 2]]) r.mark('rubbing', x, y, z);
     void c;

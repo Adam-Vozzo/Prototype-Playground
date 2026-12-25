@@ -104,6 +104,28 @@ function step(r: Room, b: Beat, i: number, here: () => boolean) {
   });
 }
 
+/** The row he was sitting on goes on, west, to its end, a length at a time: nobody has to leave and come back for it. */
+function onward(r: Room) {
+  const at = r.marks('on').map((q) => local(r, q)),
+    parts = at.map(([x, y, z]) => {
+      const part = r.m.part(() => {
+        r.m.box(0, -0.35, 0, 2.92, 0.35, 3.2, { ...k.cloth, tint: 0xe9e0cc, cell: 4 });
+        for (const s of [-1, 1]) r.m.box(0, -0.06, s * 1.6, 2.92, 0.14, 0.14, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 9 });
+      }, true);
+      return { set: moving(r, part, x, -60, z), x, y, z };
+    });
+  let t = r.flag('#finisher') ? 99 : -1.5;
+  const lay = () => parts.forEach((p, i) => p.set(p.x, t > i * 0.7 ? p.y - 3 * (1 - ease((t - i * 0.7) / 0.6)) : -60, p.z));
+  lay();
+  r.every((dt) => {
+    if (t > 9 || !r.flag('#finisher')) return;
+    const was = t;
+    t += dt;
+    for (let i = 0; i < parts.length; i++) if (was < i * 0.7 + 0.5 && t >= i * 0.7 + 0.5) r.game.sound.play('heddle-string', r.p(parts[i].x, parts[i].y, parts[i].z), { gain: 0.6, pitch: 0.8 + i * 0.1 });
+    lay();
+  });
+}
+
 const rooms: Lives = {
   async armfoot(r) {
     const b = stroke(r, 10, { loud: 0.7 }),
@@ -152,6 +174,7 @@ const rooms: Lives = {
     r.read('re-shed', r.p(8, 1.4, 6), { title: 'Between the Threads', sort: 'ONE ROW WIDE', text: 'Half of them up, half of them down, and you in the middle, where the shuttle goes. Whatever is in here when it beats is in the cloth.' }, 2.4);
   },
   async fell(r) {
+    onward(r);
     await last.fell(r);
   },
   async hook(r) {

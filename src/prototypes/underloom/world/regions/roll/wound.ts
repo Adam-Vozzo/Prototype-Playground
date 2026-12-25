@@ -152,3 +152,28 @@ export function flight(m: Mason, a: P, b: P, w: number, o: { carpet?: number; st
 
 /** Marks of the plan's things, by their ids. */
 export const put = (r: Kit, id: string, x: number, y: number, z: number, yaw = 0) => r.mark(id, x, y, z, yaw);
+
+/** A tapestry on one of the room's own walls: `at` along it, its rail at y, `w` wide and `h` down. */
+export function drape(m: Mason, r: Kit, side: 'n' | 's' | 'e' | 'w', at: number, y: number, w: number, h: number, tint?: number) {
+  const x = r.w / 2 - 1.05,
+    z = r.d / 2 - 1.05,
+    o = { rail: true, tint, fold: 0.12 };
+  if (side === 'n') k.hanging(m, [at - w / 2, y, -z], [at + w / 2, y, -z], h, o);
+  else if (side === 's') k.hanging(m, [at + w / 2, y, z], [at - w / 2, y, z], h, o);
+  else if (side === 'e') k.hanging(m, [x, y, at - w / 2], [x, y, at + w / 2], h, o);
+  else k.hanging(m, [-x, y, at + w / 2], [-x, y, at - w / 2], h, o);
+}
+/** Where something has eaten through a turn: a round hole, black, with the ends of the next turn's threads across its lip. Flat on a wall, facing `yaw`. */
+export function bite(m: Mason, x: number, y: number, z: number, yaw: number, R: number) {
+  const n = 14,
+    c = chance(m, x, y, z, 77),
+    rim = Array.from({ length: n }, (_, i) => R * (0.93 + c() * 0.12) * (i % 2 ? 1 : 0.96)),
+    on = (i: number, q: number, out: number): P => [Math.sin((i / n) * tau) * rim[i % n] * q, Math.cos((i / n) * tau) * rim[i % n] * q, out];
+  m.at(x, y, z, yaw, () => {
+    for (let i = 0; i < n; i++) {
+      m.tri([0, 0, 0.03], on(i + 1, 0.92, 0.03), on(i, 0.92, 0.03), deco({ tex: 'plain', tint: 0x0d0807, cell: 99 }));
+      m.quad(on(i, 1.06, 0.02), on(i, 0.88, 0.09), on(i + 1, 0.88, 0.09), on(i + 1, 1.06, 0.02), deco({ ...k.edge, tint: 0xe6c8a4, cell: 99 }));
+      if (c() < 0.4) m.bar(on(i, 0.98, 0.06), [Math.sin((i / n) * tau) * R * 0.6, Math.cos((i / n) * tau) * R * (0.6 + c() * 0.2) - 0.1, 0.12], 0.018, deco({ tex: 'plain', tint: 0xc8a070 }), 4);
+    }
+  });
+}

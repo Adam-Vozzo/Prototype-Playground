@@ -153,6 +153,8 @@ export function dance(r: Room, places: Mark[], won: () => void): Crowd {
     }
     print.node.position.y = line[gap].at.y + 0.012 + Math.sin(t * 2) * 0.006;
   });
+  crowd.gap = () => line[gap].at;
+  crowd.won = () => danced > 50;
   return crowd;
 }
 

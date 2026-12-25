@@ -17,7 +17,7 @@ const shapes: Shapes = {
     gallery(m, 8.6, -6, 15.4, 3.4, 0, { open: 'e' });
     gallery(m, -13, -9, 3, 15.4, 0, { open: 's' });
     // Bracketed to the arm, and stayed from the elbow.
-    k.baulk(m, [-13, 0.42, -9.3], [3, 0.42, -9.3], 0.6, { h: 0.9, bolts: 2 });
+    k.baulk(m, [-13, 0.42, -9.36], [3, 0.42, -9.36], 0.6, { h: 0.9, bolts: 2 });
     k.baulk(m, [3, -0.02, 6.4], [9.4, -0.02, 6.4], 1.2, { h: 0.6 });
     for (const [x, z, y, q] of [[-12.4, 10, 15.4, 0.6], [-12.4, -4, 14.2, -2.6], [2.4, 10, 12.8, 0.8], [2.4, -4, 13, -2.8]] as const) stay(m, [6.3, y, q], [x, 0.1, z], 0.14);
     // Up to where the oiler sat, and the best view of the town there is.
@@ -58,7 +58,9 @@ const shapes: Shapes = {
       const [p0, p1, up, on] = steps[i - 1],
         [lo, hi] = [Math.max(x0, p0), Math.min(x1, p1)];
       r.mark('dent', (lo + hi) / 2, y, z, Math.max(5, hi - lo + 3));
-      k.thread(m, [hi - 0.8, y + 0.1, z - on * 2.2], [hi - 0.8, up + 3.4, z - on * 2.2], { r: 0.09, sag: 0 });
+      // The second would come up under the landing, so it stands beside that.
+      const px = i === 2 ? -14 : hi - 0.8;
+      k.thread(m, [px, y + 0.1, z - on * 2.2], [px, up + 3.4, z - on * 2.2], { r: 0.09, sag: 0 });
     });
     gallery(m, 21, S, 29.4, S + 6, 0, { open: 'e' });
     lamp(m, r, 22, 0, S + 5.4, 2.2);
@@ -200,11 +202,8 @@ porch(m, r, 're-5');
     r.mark('folded', 1.8, Y, -14, Math.PI);
     r.mark('spawn.fight', 0, Y + 0.05, -31, 0);
     m.lamp(0, Y + 8, -20, 0xfff2d8, 30, 1);
-    if (r.flag('#finisher')) {
-      // The row he was sitting on goes on, west, to its end.
-      m.box(-11, Y - 0.35, -17.7, 17, 0.35, 3.2, rows);
-      for (const s of [-1, 1]) tube(m, [[-19.4, Y - 0.05, -17.7 + s * 1.6], [-2.5, Y - 0.05, -17.7 + s * 1.6]], 0.09, { tex: 'twist', tint: 0xe9b44c, solid: false, cell: 99 }, { n: 6 });
-    }
+    // Where the row goes on, once he has let it: `live` weaves it.
+    for (let i = 0; i < 6; i++) r.mark('on', -4 - i * 2.9, Y, -17.7);
   },
 
   /** 32 x 32 x 32. The last row. In at the east. The shears lie on it, and over its south edge the whole cloth goes down to the breast beam. */

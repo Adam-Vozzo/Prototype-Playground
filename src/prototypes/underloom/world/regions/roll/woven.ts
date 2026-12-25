@@ -206,7 +206,13 @@ export interface Crowd {
   put(o: One, at: V3, yaw: number): void;
   /** Off: nobody moves on their own account. */
   free: boolean;
+  room: string;
+  /** The dance: where the empty place is, and whether you have been danced to the top. */
+  gap?(): V3;
+  won?(): boolean;
 }
+/** Those that are about, for checks. */
+export const crowds = new Set<Crowd>();
 
 const up = new T.Vector3(0, 1, 0),
   v = new T.Vector3(),
@@ -236,6 +242,7 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     crowd: Crowd = {
       all,
       free: true,
+      room: r.id,
       seen,
       put(o, at, yaw) {
         o.at.copy(at);
@@ -250,6 +257,8 @@ export function woven(r: Room, folk: (Folk | null | false | undefined)[]): Crowd
     o.right.crossVectors(up, o.normal);
   };
   all.forEach(square);
+  crowds.add(crowd);
+  r.off(() => void crowds.delete(crowd));
   if (!all.length) return crowd;
   if (!inBook('wovenfolk')) recipe('wovenfolk', draw);
   const geo = new T.BufferGeometry(),
