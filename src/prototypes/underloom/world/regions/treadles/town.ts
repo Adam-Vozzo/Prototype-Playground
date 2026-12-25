@@ -1,0 +1,78 @@
+/** What the Treaders left in their streets when the water came: a tram, lanterns on wires, benches, and the iron that carries the shaft. */
+import { beam, deco, iron, k, oak, shade, stone, tau, tilted, turned, type Coat, type Kit, type Mason, type P } from './bed';
+
+/** A tramcar standing on its rails, along x, `lit` if somebody is still waiting for it to go. */
+export function tramcar(m: Mason, r: Kit, x: number, y: number, z: number, o: { yaw?: number; long?: number; roll?: number; lit?: boolean } = {}) {
+  const L = o.long ?? 9,
+    w = 2.3,
+    red: Coat = { ...oak, tint: 0xb0705c, solid: 'wood', cell: 99 },
+    cream: Coat = { ...oak, tint: 0xe2dcc0, solid: 'wood', cell: 99 };
+  tilted(m, x, y, z, o.yaw ?? 0, 0, o.roll ?? 0, () => {
+    m.box(0, 0.45, 0, L * 0.86, 0.3, w - 0.3, { ...iron, cell: 99 });
+    for (const s of [-1, 1]) for (const e of [-0.66, 0.66]) m.at(s * L * 0.26, 0.42, e, 0, () => tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => turned(m, 0, -0.08, 0, [[0, 0.42], [0.16, 0.42]], 10, deco({ ...iron, cell: 99 }))));
+    m.box(0, 0.75, 0, L, 1, w, red, 'b');
+    m.box(0, 1.62, 0, L + 0.06, 0.12, w + 0.06, deco(cream));
+    m.box(0, 2.78, 0, L, 0.34, w, cream, '');
+    m.box(0, 3.12, 0, L * 0.96, 0.24, w * 0.86, cream, 'b', { ...iron, cell: 99 });
+    m.box(0, 3.36, 0, L * 0.7, 0.24, w * 0.4, cream, 'b', { ...iron, cell: 99 });
+    const n = Math.round(L / 1.5);
+    for (let i = 0; i <= n; i++) for (const s of [-1, 1]) m.box((i / n - 0.5) * (L - 0.16), 1.74, (s * (w - 0.12)) / 2, 0.14, 1.06, 0.12, cream, 'tb');
+    for (const s of [-1, 1]) {
+      const tint = o.lit ? k.hue.lamp : 0x3c6a64;
+      m.quad([(-L / 2) * s, 1.74, (s * w) / 2 - s * 0.08], [(L / 2) * s, 1.74, (s * w) / 2 - s * 0.08], [(L / 2) * s, 2.78, (s * w) / 2 - s * 0.08], [(-L / 2) * s, 2.78, (s * w) / 2 - s * 0.08], { tint, glow: o.lit ? 0.62 : 0.12, solid: false });
+      m.quad([(s * L) / 2 - s * 0.04, 1.74, (s * w) / 2], [(s * L) / 2 - s * 0.04, 1.74, (-s * w) / 2], [(s * L) / 2 - s * 0.04, 2.78, (-s * w) / 2], [(s * L) / 2 - s * 0.04, 2.78, (s * w) / 2], { tint, glow: o.lit ? 0.62 : 0.12, solid: false });
+      m.box(s * (L / 2 + 0.2), 0.5, 0, 0.4, 0.2, w * 0.7, deco({ ...iron, cell: 99 }));
+      if (o.lit) m.lamp(s * L * 0.25, 2.2, w, k.hue.lamp, 9, 1.4);
+    }
+    if (o.lit) r.halo(0, 2.2, w * 0.6, k.hue.lamp, 4, 0.3);
+    // Its arm up to a wire that isn't there.
+    m.bar([0.6, 3.6, 0], [-1.6, 5.2, 0], 0.05, deco(iron), 4);
+  });
+}
+/** A wire from a to b with lanterns on it, sagging. Every other one still burns. */
+export function festoon(m: Mason, r: Kit, a: P, b: P, n: number, o: { sag?: number; lamps?: number } = {}) {
+  const at = (u: number): P => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * (o.sag ?? 1.2), a[2] + (b[2] - a[2]) * u],
+    cord = deco({ ...iron, tint: 0x4a5a56, cell: 99 }),
+    q = 8;
+  for (let i = 0; i < q; i++) m.bar(at(i / q), at((i + 1) / q), 0.035, cord, 3);
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = at((i + 0.5) / n),
+      lit = (i * 7 + Math.round(a[2])) % 3 !== 0;
+    turned(m, x, y - 0.62, z, [[0, 0.1], [0.08, 0.2], [0.38, 0.22], [0.5, 0.06]], 6, { tint: lit ? k.hue.lamp : 0x3a504a, glow: lit ? 1 : 0.06, solid: false });
+    if (!lit) continue;
+    r.halo(x, y - 0.4, z, k.hue.lamp, 1.5, 0.4, 0.05);
+    if (i % Math.max(1, Math.round(n / (o.lamps ?? 1))) === 1) m.lamp(x, y - 1.1, z, k.hue.lamp, 11, 1.4);
+  }
+}
+/** Legs, a crosspiece and a ring that a shaft as thick as a doorway lies in. Its line goes along z at height `h`. */
+export function cradle(m: Mason, x: number, z: number, h: number, ring: number) {
+  const c: Coat = { ...iron, solid: 'metal', cell: 3 },
+    dark: Coat = { ...c, tint: shade(k.hue.iron, 0.8) };
+  m.box(x, 0, z, 7.4, 1.1, 3.6, { ...stone, cell: 3 }, 'b');
+  m.box(x, 1.1, z, 6.2, 0.5, 2.8, dark, 'b');
+  for (const s of [-1, 1]) {
+    for (const e of [-0.9, 0.9]) beam(m, [x + s * 2.6, 1.5, z + e], [x + s * ring * 0.72, h - ring * 0.6, z + e * 0.8], 0.6, 0.8, c);
+    beam(m, [x + s * 2.15, 2.7, z - 0.9], [x + s * 2.15, 2.7, z + 0.9], 0.3, 0.4, dark);
+  }
+  beam(m, [x - 2.3, 3.9, z], [x + 2.3, 3.9, z], 0.4, 1.4, dark);
+  // The ring it lies in, bolted in two halves.
+  m.at(x, h, z, 0, () =>
+    tilted(m, 0, 0, 0, 0, Math.PI / 2, 0, () => {
+      turned(m, 0, -0.9, 0, [[0, ring * 1.02], [0, ring * 1.3], [1.8, ring * 1.3], [1.8, ring * 1.02]], 14, c, { caps: false });
+    }),
+  );
+  for (const s of [-1, 1]) m.box(x + s * ring * 1.42, h - 0.3, z, 0.7, 0.6, 1.5, dark);
+}
+/** Somewhere to sit and look at the water: planks on two iron ends. */
+export function bench(m: Mason, x: number, y: number, z: number, yaw: number, w = 2.4) {
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0.44, 0, w, 0.08, 0.52, { ...oak, tint: 0xd0c4a4, cell: 99 });
+    m.box(0, 0.54, -0.28, w, 0.56, 0.07, { ...oak, tint: 0xd0c4a4, cell: 99 }, 'b');
+    for (const e of [-1, 1]) m.box(e * w * 0.42, 0, 0, 0.1, 0.44, 0.5, { ...iron, cell: 99 }, 'bt');
+  });
+}
+/** A pillar with a slot in it, and a clock over it that stopped. */
+export function pillarBox(m: Mason, x: number, y: number, z: number) {
+  turned(m, x, y, z, [[0, 0.44], [0.2, 0.44], [0.24, 0.36], [1.5, 0.36], [1.54, 0.46], [1.66, 0.42], [1.86, 0.1]], 12, { ...iron, tint: 0xb05a48, solid: 'metal', cell: 99 });
+  void tau;
+}

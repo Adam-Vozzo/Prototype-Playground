@@ -1,5 +1,6 @@
 /** Scenery under the water: First Sump, Crank Hall, the two Treadles, the Eel Race. The axle runs through four of them, at one height in the world. */
 import type { Shapes } from '../../types';
+import { bench, cradle, festoon, pillarBox, tramcar } from './town';
 import { after, arches, b, barrel, beam, bubbles, c, cup, dark, deck, deco, flood, iron, k, level, light, lines, piers, setts, shade, silt, slabs, steps, stone, tile, tube, turned, walling, type Box, type Coat, type P } from './bed';
 
 const W = Math.PI / 2;
@@ -67,12 +68,9 @@ const shapes: Shapes = {
     piers(m, r, 'ew', { to: 29, thick: 2, out: 1 });
     barrel(m, r, 'z', 28, 39.3, { coat: { ...tile, foot: 0, cell: 5 }, ribs: 16 });
     for (const [x, w] of [[-4, 9]]) deck(m, x - w / 2, -51.4, x + w / 2, 46, 0.12, 0.12, setts, 'b', { ...setts, cell: 4 });
-    // What bears the shaft: a pair of brick cradles under every elbow. The shaft itself turns, so `live` makes it.
+    // What bears the shaft: a pair of iron cradles under every elbow. The shaft itself turns, so `live` makes it.
     CRANK.z.forEach((z) => {
-      for (const s of [-1, 1]) {
-        m.box(0, 0, z + s * 9, 5, CRANK.y - 3.4, 2.6, { ...stone, cell: 3 }, 'b');
-        m.box(0, CRANK.y - 3.4, z + s * 9, 3.6, 1.6, 2, { ...iron, cell: 3 }, 'b');
-      }
+      for (const s of [-1, 1]) cradle(m, 0, z + s * 9, CRANK.y, CRANK.s * 0.07);
     });
     r.mark('crank', 0, CRANK.y, 0);
     // The gear at its south end, on the axle.
@@ -85,7 +83,12 @@ const shapes: Shapes = {
     deck(m, -3.4, -51.4, 17.9, -44, T, 1.4, tram, 'n');
     for (const x of [-2.4, 6]) m.box(x, 0, -45.4, 1.6, T - 1.4, 1.6, tram, 'tb');
     for (const s of [-0.7, 0.7]) beam(m, [15.6 + s, T + 0.05, 45], [15.6 + s, T + 0.05, -47], 0.12, 0.14, deco({ ...iron, tint: shade(k.hue.iron, 1.4) }));
-    k.boat(m, 15.6, T + 0.7, 34, 9, { tint: 0xc8a878 });
+    tramcar(m, r, 15.6, T + 0.16, 30, { yaw: W, lit: true });
+    bench(m, 13.9, T, 20, W);
+    pillarBox(m, 13.8, T, 16.6);
+    // Who lived under the arches.
+    for (const [z, w, h] of [[38.5, 7, 11], [8.5, 8, 12.4], [-21.5, 7.4, 11.6]]) k.house(m, r, 15, 0, z, w, h, { yaw: -W, deep: 3.4, lit: 0.6 });
+    for (const [z, y0, y1] of [[-33, 9, 10.6], [-15.5, 9.6, 11.6], [12, 9.4, 10.4]]) festoon(m, r, [-17.2, y0, z], [13.4, y1, z + 5], 9, { sag: 2.2, lamps: 2 });
     for (const z of [40, 8, -24]) light(m, r, 13.6, T, z, 4, { reach: 14, power: 1.6 });
     steps(m, 11.6, 0.1, 46.6, 2.6, T, Math.PI, { run: 0.6, coat: tram });
 
@@ -97,6 +100,9 @@ const shapes: Shapes = {
     steps(m, -19, 0, e[2] - 16.2, 3, e[1], 0, { run: 0.6, base: 0 });
     // Fronts along the west side, between the doors.
     for (const [z, w, h] of [[-44, 7, 13], [-36.4, 6, 11], [-28.6, 7, 14], [-20.4, 6.4, 12], [-12.4, 6, 11], [16.6, 5, 12]]) k.house(m, r, -17.4, 0, z, w, h, { yaw: W, deep: 4, lit: 0.45 });
+    for (const [x, z, yaw] of [[-10.4, -20, W], [-10.4, 3.6, W], [6.6, 14, -W], [6.6, -29, -W]]) bench(m, x, 0, z, yaw);
+    pillarBox(m, -10.2, 0, -39);
+    for (const [a, e] of [[[-17.1, 5, -48], [-17.1, 5, -10]]] as [P, P][]) k.weeds(m, a, e, 5);
     // The lamps, lit all the way down it.
     for (const [x, z] of [[-9.4, -44], [5.6, -36], [-9.4, -26], [5.6, -16], [-9.4, -4], [5.6, 6], [-9.4, 18], [5.6, 27], [-9.4, 33], [-13, 48]]) light(m, r, x, 0.1, z, 5.6, { reach: 18, power: 2.4 });
     holes.push(cup(m, r, -11.8, 0, -8), cup(m, r, 6.2, 0, 21), cup(m, r, -12.4, 0, 45, { tint: 0xd8e6ee }), cup(m, r, 8, 0, -47.4, { tint: 0xf4e4c8 }));
