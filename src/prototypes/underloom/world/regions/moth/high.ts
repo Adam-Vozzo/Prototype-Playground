@@ -78,7 +78,8 @@ export const high: Record<string, Shape> = {
     // What they build with, and what they have sorted it into.
     k.nook(m, r, 13.6, ground(13.6, -5), -5, 'buttons', { s: 2.4 });
     k.nook(m, r, -14, ground(-14, 4.4), 4.4, 'cases', { s: 2.2 });
-    for (const [x, z, w2, y2] of [[7.6, 3.6, 1.5, 3.3], [10.6, -2.6, 2, 4.3]]) k.button(m, x, ground(x, z) + y2, z, w2, { tilt: 0.24 });
+    // Two have a roof. Once the case has split it has nothing to lie on.
+    if (!awake(r)) for (const [x, z, w2, y2] of [[7.6, 3.6, 1.5, 3.3], [10.6, -2.6, 2, 4.3]]) k.button(m, x, ground(x, z) + y2, z, w2, { tilt: 0.24 });
     strand(m, r, [2.6, 15.1, -5.2], [7.4, 15.4, 3.2], 5);
     litter(m, r, ground, [down], 20, { free: (x, z) => z > -6 && floor(x, z) < 0.3 });
     hung(m, r, 9, 24, 31, (_x, z) => z > -5);

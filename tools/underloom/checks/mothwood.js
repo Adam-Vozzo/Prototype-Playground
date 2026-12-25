@@ -21,6 +21,8 @@ const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 let frames = 0,
   time = 0;
 async function frame(dt = 1 / 30) {
+  // Somebody is talking: hear them out, a line at a time.
+  if (g.ui.talking && frames % 10 === 0) (document.querySelector('.ul-talk-choices:not([hidden]) .ul-answer') ?? document.querySelector('.ul-talk-label'))?.click();
   g.frame(dt);
   frames++;
   time += dt;
@@ -139,7 +141,7 @@ const up = (foot, yaw, top) => async () => {
     const near = p.pos.y > goal.y - 1.4;
     g.rigging.yaw = near ? Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z) : yaw + (side > 0 ? 0 : Math.PI);
     g.input.virtual.y = 1;
-    if (p.move === 'cling' || (p.grounded && tap < -0.2)) {
+    if (p.move === 'cling' || (p.grounded && tap < -0.2 && p.pos.y < goal.y - 0.4)) {
       if (p.move === 'cling') side = -side;
       g.rigging.yaw = near ? g.rigging.yaw : yaw + (side > 0 ? 0 : Math.PI);
       hold('jump');
