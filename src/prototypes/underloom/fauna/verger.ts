@@ -17,7 +17,7 @@ const RANGE = 9,
   HALF = 0.5;
 /** Less of you showing than this and it looks straight past. */
 const HIDDEN = 0.22;
-const LAMP = { color: 0xffd694, radius: 7, power: 1.15, halo: 1.3 };
+const LAMP = { color: 0xffd694, radius: 7, power: 1.15, halo: 0.85 };
 /** How long you may keep the lamp before it has groped its way to it regardless. */
 const LOAN = 45;
 

@@ -26,9 +26,11 @@ const want3 = new T.Color(),
   eye = new T.Vector3(),
   way = new T.Vector3(),
   want = new T.Vector3(),
+  over = new T.Vector3(),
   quat = new T.Quaternion(),
   turned = new T.Quaternion(),
-  UP = new T.Vector3(0, 1, 0);
+  UP = new T.Vector3(0, 1, 0),
+  DOWN = new T.Vector3(0, -1, 0);
 
 function fanMaterial(tint: T.Color) {
   return new T.ShaderMaterial({
@@ -147,7 +149,13 @@ const verger: RigMaker = async (seed) => {
         const a = s.yaw + heading + half * ((i / SPOKES) * 2 - 1);
         way.set(Math.sin(a), 0, Math.cos(a));
         const h = solids.ray(eye, way, range);
-        reaches[i] = h ? h.distance : range;
+        let far = h ? h.distance : range;
+        // Light needs something to fall on: it stops where the floor does.
+        for (let d = 1.5; d < far; d += 1.5) {
+          over.set(s.pos.x + way.x * d, s.pos.y + 0.4, s.pos.z + way.z * d);
+          if (!solids.ray(over, DOWN, 0.9)) far = d - 0.75;
+        }
+        reaches[i] = far;
       }
     }
     pos.set([0, LIFT, 0.25], 0);
