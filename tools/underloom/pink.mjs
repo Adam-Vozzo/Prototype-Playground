@@ -115,7 +115,7 @@ try {
         return target(p, new Uint32Array(index), c, double ? T.DoubleSide : T.FrontSide);
       }),
       all = [...own, outside, lake],
-      me = [id, id + '+', id + '!'].map((k) => ids.get(k)),
+      me = [id, id + '+', id + '!', id.split('.')[0] + '!'].map((k) => ids.get(k)),
       [ox, oy, oz] = placed.plan.at,
       [w, h, d] = placed.plan.size,
       ways = Object.values(atlas.doorways(id)),

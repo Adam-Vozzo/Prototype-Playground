@@ -29,7 +29,7 @@ export interface Mat {
   thin?: number;
 }
 
-/** Arrays that grow. */
+/** Arrays that grow. They start large enough for all of it, because growing one takes 30 ms. */
 class Pile<A extends Float32Array | Uint8Array | Int8Array | Uint32Array> {
   n = 0;
   data: A;
@@ -61,15 +61,15 @@ export const lerp = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, 
 export const byte = (hex: number): P3 => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 
 export class Brush {
-  pos = new Pile(F, 1 << 17);
-  uvs = new Pile(F, 1 << 16);
+  pos = new Pile(F, 1 << 21);
+  uvs = new Pile(F, 1 << 20);
   /** Normal, and how open to the light. */
-  nrm = new Pile(I, 1 << 17);
+  nrm = new Pile(I, 1 << 21);
   /** Tint, and which sheet. */
-  tone = new Pile(U, 1 << 17);
+  tone = new Pile(U, 1 << 21);
   /** Room it stands in for (0 none), lamplight, own light. */
-  misc = new Pile(U, 1 << 17);
-  index = new Pile((n) => new Uint32Array(n), 1 << 17);
+  misc = new Pile(U, 1 << 21);
+  index = new Pile((n) => new Uint32Array(n), 1 << 19);
   /** Soft lights: middle, corner and size, colour and how bright, room, how much it wanders. */
   halo = { pos: new Pile(F, 1 << 12), way: new Pile(F, 1 << 12), tone: new Pile(U, 1 << 12), misc: new Pile(U, 1 << 12), index: new Pile((n) => new Uint32Array(n), 1 << 12) };
   /** Threads side by side: sheets of lines that thin out to a haze. `s` metres across them, spacing, thickness; colour and how solid; room. */

@@ -117,8 +117,22 @@ class Rooms {
   }
 }
 
+/** Does a triangle go through a box? Their boxes are known to overlap already, so what is left is its own plane and the nine directions square to an edge of each. */
+function meets(at: Float32Array, p: number, q: number, s: number, lo: P3, hi: P3) {
+  const h = lo.map((v, k) => (hi[k] - v) / 2),
+    c = [p, q, s].map((i) => lo.map((v, k) => at[i + k] - v - h[k])),
+    edge = [0, 1, 2].map((i) => c[(i + 1) % 3].map((v, k) => v - c[i][k])),
+    apart = (x: number, y: number, z: number) => {
+      const d = c.map((v) => v[0] * x + v[1] * y + v[2] * z),
+        r = h[0] * Math.abs(x) + h[1] * Math.abs(y) + h[2] * Math.abs(z);
+      return Math.min(...d) > r || Math.max(...d) < -r;
+    },
+    [u, v] = edge;
+  if (apart(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])) return false;
+  return !edge.some(([x, y, z]) => apart(0, z, -y) || apart(-z, 0, x) || apart(y, -x, 0));
+}
 /**
- * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `id!`), and what
+ * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `room!`, or `region!`), and what
  * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`.
  */
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans: [from: number, to: number][]): Generator<void> {
@@ -136,24 +150,19 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
+      let met = '';
       for (const { lo, hi, own, id } of rooms) {
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        // Looked at every three metres or so.
-        const n = Math.min(24, Math.max(3, Math.ceil(Math.max(x1 - x0, y1 - y0, z1 - z0) / 3)));
-        let inside = false;
-        for (let u = 0; u <= n && !inside; u++)
-          for (let v = 0; u + v <= n && !inside; v++) {
-            const w = n - u - v,
-              c = (k: number) => (at[p + k] * u + at[q + k] * v + at[s + k] * w) / n,
-              [x, y, z] = [c(0), c(1), c(2)];
-            inside = x > lo[0] && x < hi[0] && y > lo[1] && y < hi[1] && z > lo[2] && z < hi[2];
-          }
-        if (!inside) continue;
+        if (!meets(at, p, q, s, lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.
-        if (mine) index[i + 1] = index[i + 2] = index[i];
-        else for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = of(id + '!');
-        break;
+        if (mine) {
+          index[i + 1] = index[i + 2] = index[i];
+          break;
+        }
+        // In two rooms of a region at once: put away in all of them.
+        met = met ? id.split('.')[0] : id;
       }
+      if (met) for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = of(met + '!');
       if (i % 4500 === 0) yield;
     }
 }
@@ -462,6 +471,7 @@ function* standing(b: Brush, R: Rooms) {
         if (c) y0 = c.hi[1];
       }
       uprights.push([x, z]);
+      if (z === -120) yield;
     }
   yield;
   // Bays of rack that nobody goes into, round the rooms and against the north wall.
@@ -558,7 +568,7 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
         c = [w[i], w[i + 1], w[i + 2], w[i + 2]],
         [p, q, s] = c.map((k) => spot(5 + k * 3));
       b.quad(p, q, s, s, m, null, undefined, soft(m) ? c.map((k) => round.get(k)!.map((v, _, a) => v / (Math.hypot(...a) || 1)) as P3) : undefined);
-      if (n % 300 === 299) {
+      if (n % 120 === 119) {
         yield;
         b.room = of(id);
       }

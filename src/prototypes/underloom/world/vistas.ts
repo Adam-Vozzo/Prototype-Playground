@@ -48,6 +48,7 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): 
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
         seen[ids.get(id + '!') ?? 0] = 255;
       }
+      seen[ids.get(here.split('.')[0] + '!') ?? 0] = 255;
       seen[0] = 0;
       list.needsUpdate = true;
     },
