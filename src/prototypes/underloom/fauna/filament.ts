@@ -12,8 +12,8 @@ import type { Spark } from './rigs/filament';
 
 /** How far it can jump; how long it takes to make up its mind; how long before the jump it stops following; and how long it is empty after. */
 const JUMP = 3.1,
-  TELL = 0.7,
-  SURE = 0.28,
+  TELL = 0.85,
+  SURE = 0.45,
   EMPTY = 5;
 const p = new T.Vector3(),
   d = new T.Vector3();
