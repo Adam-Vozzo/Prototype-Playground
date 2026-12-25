@@ -1,0 +1,230 @@
+/**
+ * What the town shows for what you have done elsewhere: eight changes, one to a flag, in any order (docs/underloom/world.md §6), and the few
+ * things that stand about for the first evening. Only what stands still. What moves is in changes.live.ts.
+ */
+import { Matrix4 } from 'three';
+import { bridgeY, SUMMIT } from '../../../areas/selvage/heights';
+import { half } from '../../../areas/selvage/hull';
+import { oak, tint, trim, type Kit } from '../../../areas/selvage/kit';
+import { cell } from '../../../areas/selvage/paint';
+import type { Coat, P } from '../../../areas/mason';
+import type { ShapeKit } from '../../types';
+
+/** How high the wash stands in the town, and where it goes out by. */
+export const FLOOD = 0.62;
+export const DRAIN: P = [4.6, 0.05, 8.3];
+/** Where the crack in the square is, from west to east. */
+export const CRACK: [number, number][] = [[-4.1, 5.6], [-3.2, 6.5], [-2.7, 6.3], [-1.6, 7.6], [-0.7, 7.3], [0.2, 8.6], [1.3, 8.4]];
+/** Where the boats came to rest: x, z and which way they point. */
+export const boats: [number, number, number][] = [[-7.6, 7.4, 0.5], [7.3, -3.2, 2.2], [2.6, 19.6, 1.3], [-13.6, 13.6, -0.3]];
+
+const plain: Coat = { ...trim, cell: 9 },
+  iron: Coat = { tex: 'iron', tint: tint.iron, solid: false, cell: 9 },
+  wool: Coat = { tex: 'cloth', double: true, tint: 0xf0e8d6, solid: false, cell: 9 };
+
+/** Asked before anything is built, because they change how the rest is built. */
+export function mood(k: Kit, r: ShapeKit) {
+  const wet = r.flag('#treadler') && !r.flag('#drained');
+  if (wet) k.drowned = r.plan.at![1] + 3.4;
+  if (r.flag('#dyer')) k.dyes = [0xc8452e, 0xe0a52c, 0x2f8f83, 0x7a4f9a, 0x3c6fb0, 0xd87a94, 0x8fae3c];
+  return wet;
+}
+
+export function changes(k: Kit, r: ShapeKit, wet: boolean) {
+  const { m } = k;
+  fingerpost(k);
+  woolStove(k, r.flag('#carder') && !wet);
+  if (!wet) fourCups(k, r.flag('#farthing'));
+  telescope(k);
+  m.lathe(DRAIN[0], DRAIN[1], DRAIN[2], [[0, 0.62], [0.03, 0.6], [0.03, 0.46]], 9, { ...iron, solid: 'metal' }, false);
+  for (let i = -2; i < 3; i++) m.box(DRAIN[0] + i * 0.18, DRAIN[1], DRAIN[2], 0.06, 0.024, 0.9, { ...iron, tint: 0x2a2622 }, 'b');
+  green(k, r.flag('#carder') && !wet);
+  crack(k, r.flag('#caught'));
+  if (r.flag('#caught')) bunting(k);
+  if (r.flag('#dyer')) sails(k);
+  if (r.flag('#provost')) nest(k);
+  if (r.flag('#treadler') && !wet) for (const [x, z, yaw] of boats) m.at(x, 0.3, z, yaw, () => m.with(tip(0.3), () => boat(k)));
+  if (r.flag('#row')) packed(k);
+}
+
+/** Lean over sideways by this much. */
+function tip(a: number) {
+  return new Matrix4().makeRotationZ(a);
+}
+
+/** Four arms on the lamp post in the middle, each pointing at what it says. No distances: somebody used to keep them up to date, and stopped. */
+function fingerpost(k: Kit) {
+  const { m } = k;
+  for (const [i, [name, yaw]] of ([['toCreel', Math.PI / 2], ['toWorks', 0.12], ['toMoth', Math.PI + 0.1], ['toDowns', -Math.PI / 2 + 0.08]] as const).entries())
+    m.at(-0.9, 2.35 + i * 0.33, 11.6, yaw, () => {
+      const c: Coat = { tex: 'sv-town', solid: false, double: true, cell: 9 },
+        [w, h, d] = [1.45, 0.3, 0.03],
+        uv = cell(name);
+      m.quad([0.1, 0, d], [w, 0, d], [w, h, d], [0.1, h, d], c, uv);
+      // The same picture from behind, still pointing the right way.
+      m.quad([w, 0, -d], [0.1, 0, -d], [0.1, h, -d], [w, h, -d], c, [uv[1], uv[0], uv[3], uv[2]]);
+      m.box((w + 0.1) / 2, -0.03, 0, w - 0.1, 0.03, d * 2, plain, '');
+      m.box((w + 0.1) / 2, h, 0, w - 0.1, 0.03, d * 2, plain, '');
+    });
+}
+
+/** Where wool off the Drifts is dried, on the outside of Oakum's back wall: a stove, and five pegs with four things on. */
+function woolStove(k: Kit, lit: boolean) {
+  const { m } = k;
+  m.at(16.4, 0, 0.6, Math.PI / 2, () => {
+    m.box(0.1, 0, 0.85, 1.3, 0.12, 1.1, { tex: 'slab', tint: tint.pale, cell: 9 }, 'b');
+    m.lathe(0.1, 0.12, 0.85, [[0, 0.4], [0.1, 0.46], [0.8, 0.42], [0.92, 0.28], [0.94, 0.1]], 9, { ...iron, tint: 0x3c3834, solid: 'metal' });
+    m.box(0.1, 0.34, 1.27, 0.42, 0.36, 0.05, { ...iron, tint: lit ? 0xffa04a : 0x14110e, glow: lit ? 0.9 : 0 }, 'n');
+    m.bar([0.1, 1.04, 0.85], [0.1, 2.9, 0.85], 0.1, { ...iron, tint: 0x3c3834 }, 6);
+    m.bar([0.1, 2.85, 0.85], [0.1, 3.1, 1.75], 0.1, { ...iron, tint: 0x3c3834 }, 6);
+    if (lit) {
+      m.lamp(0.1, 0.7, 1.7, 0xff8a3c, 6, 1.3);
+      k.halo(0.1, 0.55, 1.32, 0xff9a4a, 1.6, 0.5);
+    }
+    k.beam([-4.3, 1.86, 0.06], [-2.35, 1.86, 0.06], 0.16, 0.06, { ...oak, solid: false });
+    for (let i = 0; i < 5; i++) {
+      const x = -4.1 + i * 0.39;
+      m.bar([x, 1.84, 0.08], [x, 1.9, 0.24], 0.022, plain, 4);
+      // The middle one is Wray's, and it's empty.
+      if (i !== 2 || lit) m.quad([x - 0.15, 1.1 + (i % 2) * 0.16, 0.16], [x + 0.15, 1.08 + (i % 2) * 0.16, 0.18], [x + 0.08, 1.88, 0.2], [x - 0.08, 1.88, 0.2], { ...wool, tint: lit ? 0xf0e8d6 : [0x8a5a44, 0x6f8a7a, 0, 0xb0905a, 0x5f6a84][i] });
+      else m.box(x, 2.0, 0.07, 0.3, 0.13, 0.03, { ...plain, tint: 0xd2c09c }, 'n');
+    }
+  });
+}
+
+/** The Three have not lost anybody. They have laid four cups. */
+function fourCups(k: Kit, home: boolean) {
+  const { m } = k,
+    [x, z] = [5.5, 14.7];
+  k.table(x, 0, z, 1.1, 0.9, 0.12, 0.62);
+  for (let i = 0; i < 4; i++) {
+    const at: P = [x - 0.34 + i * 0.22, 0.645, z + (i % 2 ? 0.16 : -0.14)];
+    // The fourth is a thimble, and faces the wood. Since it was wanted it has been drunk out of, and knocked over, and nobody minds.
+    if (i === 3 && home) m.at(...at, 0.4, () => m.bar([0, 0.06, 0], [0.16, 0.06, 0], 0.06, { tex: 'iron', tint: tint.brass, solid: false, cell: 9 }, 7));
+    else m.lathe(...at, [[0, 0.04], [0.11, 0.065]], 7, { tex: i === 3 ? 'iron' : 'plaster', tint: i === 3 ? tint.brass : 0xb07a58, solid: false, cell: 9 }, false);
+  }
+}
+
+/** Quillon's, tied to the rail where the bridge stops, and pointed up the cloth past the Creel. */
+function telescope(k: Kit) {
+  const { m } = k,
+    x = -0.3,
+    y = bridgeY(x);
+  k.beam([x, y, -15.86], [x, y + 1.2, -15.86], 0.09, 0.09, plain, 'b');
+  const brass: Coat = { tex: 'iron', tint: tint.brass, solid: false, cell: 9 };
+  m.bar([x, y + 1.16, -15.5], [x, y + 1.5, -16.2], 0.065, brass, 7);
+  m.bar([x, y + 1.5, -16.2], [x, y + 1.74, -16.7], 0.09, { ...brass, tint: 0x8a6a40 }, 7);
+}
+
+/** The town green: a piece of felt with a rope round it. In spring there was a committee. */
+function green(k: Kit, wooled: boolean) {
+  const { m } = k,
+    [x0, x1, z0, z1] = [-11.4, -1.4, 27.2, 36.4],
+    felt: Coat = { tex: 'cloth', double: true, tint: 0x7f9a5c, solid: 'cloth', uv: 3, cell: 2.2 };
+  m.quad([x0, 0.035, z1], [x1, 0.035, z1], [x1, 0.035, z0], [x0, 0.035, z0], felt);
+  k.tufts([x0 + 0.4, 0.03, z0 + 0.6], [x1 - 2, 0.03, z0 + 0.6], 7, 0.35, 0x86a05e);
+  k.tufts([x0 + 0.4, 0.03, z1 - 0.7], [x1 - 0.6, 0.03, z1 - 0.7], 8, 0.35, 0x86a05e);
+  const posts: P[] = [[x1, 0, z0 + 3.4], [x1, 0, z1], [x0, 0, z1], [x0, 0, z0], [x1 - 3, 0, z0]];
+  posts.forEach((p) => k.beam(p, [p[0], 0.85, p[2]], 0.11, 0.11, plain, 'b'));
+  for (let i = 1; i < posts.length; i++) {
+    const [a, b] = [posts[i - 1], posts[i]].map(([x, , z]): P => [x, 0.76, z]);
+    k.cord(a, b, 0.14, 0.02, { tex: 'rope', tint: tint.rope, cell: 9 });
+    // Five Fleeces have been along it.
+    if (wooled) k.drip([a[0], 0.72, a[2]], [b[0], 0.72, b[2]], 0.42, 'strands', 0xfff6e2);
+  }
+  if (!wooled) return;
+  for (const [x, z] of [[-13, 30], [-12.6, 32.2], [-0.4, 35]]) k.sack(x, 0, z, 0.7);
+  // And wool on the ship's rail, all down the west side.
+  for (const [a, b] of [[30, 25.4], [24, 20.4], [5, 1], [-3, -9]]) k.drip([-half(a) + 0.1, 0.98, a], [-half(b) + 0.1, 0.98, b], 0.45, 'strands', 0xfff6e2);
+}
+
+/** It runs from the fountain nearly to the stall. Once the stitch is caught, it's shut, with yours in it, and a chair stood on it to be sure. */
+function crack(k: Kit, shut: boolean) {
+  const { m } = k,
+    y = 0.064;
+  for (let i = 1; i < CRACK.length; i++) {
+    const [ax, az] = CRACK[i - 1],
+      [bx, bz] = CRACK[i],
+      wide = (j: number) => (shut ? 0.018 : 0.035 + 0.13 * Math.sin((j / (CRACK.length - 1)) * Math.PI)),
+      [p, q] = [wide(i - 1), wide(i)];
+    m.quad([ax, y, az + p], [bx, y, bz + q], [bx, y, bz - q], [ax, y, az - p], { ...iron, tint: shut ? 0x4a3c30 : 0x0c0a08 });
+    if (!shut) continue;
+    const n = 3;
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n,
+        [x, z] = [ax + (bx - ax) * t, az + (bz - az) * t],
+        s = (i * n + j) % 2 ? 1 : -1;
+      m.bar([x - 0.13, y + 0.012, z - 0.17 * s], [x + 0.13, y + 0.012, z + 0.17 * s], 0.026, { tex: 'rope', tint: 0xf0b440, glow: 0.35, solid: false, cell: 9 }, 4);
+    }
+  }
+  if (!shut) return;
+  const [x, z] = CRACK[3];
+  m.at(x, y, z, 2.4, () => chair(k));
+}
+function chair(k: Kit) {
+  const { m } = k;
+  m.box(0, 0.42, 0, 0.46, 0.05, 0.46, { ...plain, tint: tint.board, solid: 'wood' }, '');
+  for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam([a * 0.19, 0, b * 0.19], [a * 0.19, b < 0 ? 1 : 0.42, b * 0.19], 0.05, 0.05, plain, 'b');
+  m.box(0, 0.78, -0.19, 0.36, 0.16, 0.035, { ...plain, tint: tint.board }, '');
+}
+
+/** Down the street and round the square, because something was mended that nobody had thought to mention was broken. */
+function bunting(k: Kit) {
+  for (const [z, l, r, y] of [[13.8, 0.3, 6.4, 5.4], [18.4, 1.2, 6.3, 5.9], [22.6, 1.2, 6.4, 5.6], [27.4, 1.2, 6.4, 6]]) k.strip([l - 0.4, y, z], [r + 0.4, y - 0.3, z + 0.8], 0.5, 'bunting', 0.5, 5);
+  for (const [a, b] of [[[0.2, 7.1, 0.4], [12.2, 5.2, 7.2]], [[-0.4, 7.1, 0.2], [-8.5, 6, -7.6]], [[0, 7.1, -0.4], [6.3, 5.2, -12.6]], [[-0.2, 7.1, 0.4], [-9, 5.8, 11]]] as [P, P][]) k.strip(a, b, 1.1, 'bunting', 0.55, 8);
+}
+
+/** Madder was asked for awnings. There was cloth left over. */
+function sails(k: Kit) {
+  const { m } = k,
+    sail = (a: P, b: P, c: P, d: P, color: number) => {
+      const mid: P = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4 - 0.55, (a[2] + b[2] + c[2] + d[2]) / 4],
+        dye: Coat = { tex: 'cloth', double: true, tint: color, solid: 'drum', uv: 2, cell: 3 };
+      for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) m.tri(p, q, mid, dye);
+    };
+  sail([0.6, 7.4, 21.6], [7, 6.7, 20.9], [7, 7.5, 16.6], [0.6, 6.8, 17.2], 0xc8452e);
+  sail([0.6, 6.9, 26.8], [7, 7.6, 26.2], [7, 6.8, 22.6], [0.6, 7.3, 22.9], 0x2f8f83);
+  sail([-16.4, 6.9, 14.6], [-11.2, 6.2, 14.9], [-11.2, 7, 10.4], [-16.4, 6.4, 10.2], 0xe0a52c);
+  sail([-3.4, 6.2, -18.2], [-3.2, 7, -23.2], [-7.8, 6.3, -23.4], [-7.9, 7.1, -18.4], 0x7a4f9a);
+}
+
+/** Eight round birds have moved in on the thimble. Straw, string, and a page of somebody's hymn book. */
+export const NEST: P = [-12.6, 0, -18.4];
+function nest(k: Kit) {
+  const { m } = k;
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * 2 * Math.PI,
+      b = a + 0.62;
+    m.bar([NEST[0] + Math.sin(a) * 0.95, SUMMIT + 0.06 + (i % 3) * 0.07, NEST[2] + Math.cos(a) * 0.95], [NEST[0] + Math.sin(b) * 0.98, SUMMIT + 0.1 + ((i + 1) % 3) * 0.07, NEST[2] + Math.cos(b) * 0.98], 0.075, { tex: 'rope', tint: i % 2 ? 0xc9ab6c : 0x9a7f50, solid: false, cell: 9 }, 5);
+  }
+}
+
+/** A rowing boat, keel at y 0, three metres long, pointing along z. */
+export function boat(k: Kit) {
+  const { m } = k,
+    c: Coat = { tex: 'cloth', tint: 0x7f94a0, solid: 'wood', double: true, uv: 3, cell: 9 },
+    ribs: [number, number, number][] = [[-1.65, 0.03, 0.62], [-0.9, 0.42, 0.5], [0.2, 0.56, 0.46], [1.35, 0.44, 0.5]],
+    low = (i: number, s: number): P => [s * ribs[i][1] * 0.6, 0, ribs[i][0] * 0.92],
+    top = (i: number, s: number): P => [s * ribs[i][1], ribs[i][2], ribs[i][0]];
+  for (let i = 1; i < ribs.length; i++) {
+    m.quad(low(i, -1), low(i, 1), low(i - 1, 1), low(i - 1, -1), { ...c, tint: 0x9a7a58 });
+    for (const s of [-1, 1]) m.quad(low(i, s), low(i - 1, s), top(i - 1, s), top(i, s), c);
+  }
+  m.quad(low(3, -1), low(3, 1), top(3, 1), top(3, -1), c);
+  for (const z of [-0.6, 0.7]) m.box(0, 0.32, z, 0.86, 0.05, 0.24, { ...plain, tint: 0xa88762 }, '');
+  k.beam([0.2, 0.42, -1.1], [0.36, 0.46, 1.3], 0.05, 0.05, plain);
+}
+
+/** Everybody has packed. They get as far as the gate with a chair, and then they sit on it. */
+function packed(k: Kit) {
+  const { m } = k;
+  for (const [x, z, yaw] of [[-17.2, 9.4, 1.2], [-16.4, 15.4, 2], [-15.1, 10.1, 0.6], [-17.8, 16.2, 2.6]]) m.at(x, 0, z, yaw, () => chair(k));
+  for (const [x, z, s] of [[-18.3, 9.9, 0.9], [-18.4, 14.9, 1], [-16.1, 8.7, 0.6]]) k.crate(x, 0, z, s);
+  k.sack(-15.4, 0, 16.3, 0.7);
+  k.boots(-16.5, 0.42, 15.4, 2);
+  k.pot(-17.5, 0, 8.6, 0.5, 0.2);
+  // Rolled bedding, and a clock on top of it, going.
+  m.bar([-16.4, 0.3, 17.2], [-14.6, 0.3, 17.6], 0.3, { tex: 'cloth', double: true, tint: 0x9a5a44, solid: 'cloth', cell: 9 }, 8);
+  // Whatever could roll has gone down to the low side.
+  for (let i = 0; i < 6; i++) k.barrel(21.6 - (i % 2) * 0.8, 0, 14 + i * 0.86, 0.9, 0.34);
+}

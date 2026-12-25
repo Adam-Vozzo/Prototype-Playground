@@ -113,7 +113,7 @@ export function oven(k: Kit, r: ShapeKit) {
     k.beam([-1.9, 3.42, 0.06], [1.9, 3.42, 0.06], 0.2, 0.24, { tex: 'iron', tint: tint.iron, solid: false });
     for (const s of [-1, 1]) m.box(s * 2.3, 0, 0.35, 1.2, 0.8, 0.7, { ...brick, tint: 0x9a6c56 }, 'b', slab);
   });
-  m.lamp(x, 1.1, 45.6, 0xff8a3c, 8, 2.2);
+  k.light(x, 1.1, 45.6, 0xff8a3c, 8, 2.2);
   k.halo(x, 1.1, 46.6, 0xff8a3c, 4.5, 0.4, 0.16);
   // Its chimney is the tallest she has.
   m.box(x + 2, 4.3, 46.6, 1.5, 8.2, 1.4, { tex: 'stone', tint: 0xa07a62, uv: 1.3, foot: 0.3, cell: 3 }, 'b');

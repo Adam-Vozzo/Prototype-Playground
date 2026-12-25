@@ -49,9 +49,9 @@ export interface Hooks {
   halo(m: Mason, x: number, y: number, z: number, color: number, size: number, level?: number, waver?: number): number;
 }
 /** Bell-shaped lamp on its chain, hanging from the frame's origin. */
-export function lampShape(m: Mason, drop: number, s: number) {
+export function lampShape(m: Mason, drop: number, s: number, out = false) {
   const cap: Coat = { tex: 'verdigris', tint: 0x55776a, solid: false, cell: 9 },
-    globe: Coat = { ...cap, tint: 0xffe9b4, glow: 1 };
+    globe: Coat = out ? { ...cap, tint: 0x4c5048 } : { ...cap, tint: 0xffe9b4, glow: 1 };
   if (drop > 0.05) m.bar([0, 0, 0], [0, -drop, 0], 0.02, { ...cap, tint: 0x2f2a24 }, 3);
   m.lathe(0, -drop - 0.3 * s, 0, [[0, 0.24 * s], [0.07 * s, 0.17 * s], [0.22 * s, 0.13 * s], [0.31 * s, 0.03 * s]], 7, cap, false);
   m.lathe(0, -drop - 0.46 * s, 0, [[0, 0.05 * s], [0.06 * s, 0.13 * s], [0.18 * s, 0.13 * s]], 6, globe, false);
@@ -104,13 +104,26 @@ export class Kit {
   private shutter = shutters[0];
   /** Tops of chimneys, for smoke. */
   readonly flues: V3[] = [];
+  /** Below this height in the world every lamp and stove is out: the water has been in. */
+  drowned = -Infinity;
+  /** The colours of the awnings' stripes, once somebody has dyed them. */
+  dyes: number[] | null = null;
   constructor(
     readonly m: Mason,
     readonly hooks: Hooks,
   ) {}
   /** The glow you see in the air round a light. */
   halo(x: number, y: number, z: number, color: number, size: number, level = 0.6, waver?: number) {
+    if (this.out(x, y, z)) return -1;
     return this.hooks.halo(this.m, x, y, z, color, size, level, waver);
+  }
+  /** Is a light here under the tide mark? */
+  out(x: number, y: number, z: number) {
+    return this.m.world(x, y, z).y < this.drowned;
+  }
+  /** A light, unless the water got to it. */
+  light(x: number, y: number, z: number, color: number, radius: number, power: number) {
+    if (!this.out(x, y, z)) this.m.lamp(x, y, z, color, radius, power);
   }
   /** Between a and b. */
   pick(a: number, b: number) {
@@ -355,6 +368,7 @@ export class Kit {
   /* ---------- openings, in a face frame ---------- */
   /** A picture from the atlas, flat on the wall. */
   panel(x: number, y: number, w: number, h: number, name: string, out = 0.03, more: Coat = {}) {
+    if (more.glow && this.out(x, y, 0)) [name, more] = [name === 'shelf' ? name : 'dark', { ...more, glow: 0.05 }];
     this.m.quad(
       [x - w / 2, y, out], [x + w / 2, y, out], [x + w / 2, y + h, out], [x - w / 2, y + h, out], { ...glass, ...more },
       cell(name)
@@ -394,7 +408,7 @@ export class Kit {
       }
     if (lit) {
       this.halo(x, y + h * 0.45, 0.04, 0xffa24e, Math.max(w, h) * 2.4, 0.34);
-      if (o.cast) m.lamp(x, y + h * 0.4, 0.7, 0xff9d4c, o.cast, 0.8);
+      if (o.cast) this.light(x, y + h * 0.4, 0.7, 0xff9d4c, o.cast, 0.8);
     }
   }
   /** Round button window. */
@@ -485,7 +499,7 @@ export class Kit {
       n = Math.max(3, Math.round(w / 0.9)),
       dye: Coat = { tex: 'cloth', tint: color, solid: bounce ? 'drum' : 'cloth', double: true, uv: 2 };
     for (let i = 0; i < n; i++) {
-      const c: Coat = i % 2 ? { ...dye, tint: 0xd8c8a4 } : dye;
+      const c: Coat = this.dyes ? { ...dye, tint: this.dyes[(i + (color & 7)) % this.dyes.length] } : i % 2 ? { ...dye, tint: 0xd8c8a4 } : dye;
       const a = x - w / 2 + (w * i) / n,
         b = a + w / n,
         mid = (a + b) / 2,
@@ -552,7 +566,7 @@ export class Kit {
       s = o.size ?? 1,
       color = o.color ?? tint.lamp;
     this.hooks.lamp(m, x, y, z, drop, s, this.r() * 9);
-    m.lamp(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
+    this.light(x, y - drop - 0.36 * s, z, color, o.radius ?? 7, o.power ?? 1);
     return this.halo(x, y - drop - 0.36 * s, z, color, 2.1 * s, 0.62 * Math.min(1, 0.4 + 0.65 * (o.power ?? 1)));
   }
   /** Iron lamp post: a crochet hook stuck in the deck with a bell on it. */
@@ -594,7 +608,7 @@ export class Kit {
       );
       halo.push(this.halo(x, y, z, tint.lamp, 0.95, 0.5));
     }
-    if (power) m.lamp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.2, (a[2] + b[2]) / 2, tint.lamp, 7.5, power);
+    if (power) this.light((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag - 0.2, (a[2] + b[2]) / 2, tint.lamp, 7.5, power);
     return halo;
   }
 

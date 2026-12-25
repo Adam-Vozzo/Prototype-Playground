@@ -124,7 +124,7 @@ function stoveHouse(k: Kit) {
       for (const q of [-3.9, 3.9]) {
         m.quad(
           [q - 0.8, 1.05, -0.1], [q + 0.8, 1.05, -0.1], [q + 0.8, 2.4, -0.1], [q - 0.8, 2.4, -0.1],
-          { tex: 'sv-town', solid: 'glass', double: true, glow: 0.85, cell: 9 }, cell(q < 0 ? 'home' : 'shop')
+          { tex: 'sv-town', solid: 'glass', double: true, glow: k.out(q, 1, 0) ? 0.05 : 0.85, cell: 9 }, cell(k.out(q, 1, 0) ? 'dark' : q < 0 ? 'home' : 'shop')
         );
         k.beam([q - 1, 2.48, 0.05], [q + 1, 2.48, 0.05], 0.16, 0.16, trim);
         m.box(q, 0.93, 0.12, 2, 0.12, 0.26, trim, 'nb');
@@ -133,6 +133,7 @@ function stoveHouse(k: Kit) {
         m.card(q, 0.88, 0.3, 1.45, 0.45, 0, { tex: 'grass', tint: 0x7d8258, sway: true });
       }
       k.sign(-2.35, 2.95, 'stove', 1.9);
+      k.awning(0, 3.78, 3.7, 1.5, 0.42, 0x8a6a48, false);
       k.wallLamp(2.35, 2.75, { radius: 9, power: 1.25 });
       k.tufts([-5.5, 0, 0.12], [-4.9, 0, 0.12], 2, 0.5);
       m.box(4.2, 0, 0.55, 1.5, 0.42, 0.5, { ...oak, tint: tint.board, cell: 9 }, 'b');
@@ -140,7 +141,10 @@ function stoveHouse(k: Kit) {
       k.pot(5, 0, 0.6, 0.5, 0.24);
     });
     m.at(0, 0, -d / 2, Math.PI, () => {
-      k.wall(w, h, t, [{ x: 3.4, w: 1.2, y: 1.3, h: 1.2 }], out, inn, true);
+      k.wall(w, h, t, [{ x: 3.4, w: 1.2, y: 1.3, h: 1.2 }, { x: -1.4, w: 1.1, y: 1.15, h: 1.5 }], out, inn, true);
+      // The window she looks out of when she looks at the works. It has no glass in it: she likes to hear.
+      m.box(-1.4, 1.06, -0.12, 1.4, 0.12, 0.62, trim, 'b');
+      k.beam([-2.1, 2.73, 0.05], [-0.7, 2.73, 0.05], 0.16, 0.16, trim);
       k.panel(3.4, 1.3, 1.2, 1.2, 'dark', -0.1, { double: true, glow: 0.3, solid: 'glass' });
       k.pipe(-4.8, 3.7);
       k.tufts([-5.4, 0, 0.1], [5.4, 0, 0.1], 7, 0.45);
@@ -222,7 +226,7 @@ function stoveHouse(k: Kit) {
 function kitchen(k: Kit, w: number, d: number, h: number) {
   const { m } = k,
     back = -d / 2 + 0.35;
-  m.lamp(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
+  k.light(0.1, 1.0, 0.2, 0xff8a3c, 8, 2.4);
   m.clip(0, 0, -1.2, 1.7, 2, 1.7, 'stone');
   k.lantern(-1.9, h - 0.2, 2.1, { drop: 0.55, radius: 7, power: 0.4 });
   k.lantern(3.7, h - 0.25, 0.9, { drop: 0.75, radius: 7.5, power: 0.45 });

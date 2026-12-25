@@ -15,8 +15,8 @@ import type { Entity, V3 } from '../../../game/types';
 import { calm as still, dimAir } from '../../../look/air';
 import { Glows } from '../../../look/glow';
 import { board, pickup, prop } from '../../../sim/props';
-import { person } from '../../../story';
 import type { Live, Room } from '../../types';
+import { goings, neighbours } from './changes.live';
 import { told } from './hands';
 import { haze } from './haze';
 import { mends } from './mends';
@@ -26,12 +26,15 @@ async function limbs(r: Room) {
   const lamps = new Limbs('verdigris'),
     leaves = new Limbs('sv-town'),
     { m } = r;
+  // After the wash, nothing is lit that the water reached.
+  const wet = r.flag('#treadler') && !r.flag('#drained'),
+    floor = r.p(0, 3.4, 0).y;
   const lamp = told(r, 'lamp is'),
     leaf = told(r, 'leaf is'),
     more = told(r, 'leaf has');
   for (const [i, q] of (r.has('lamp') ? r.marks('lamp') : []).entries()) {
     const [drop, size, phase] = lamp[i];
-    hang(q.at, q.yaw, () => lamps.add(m, 0, 0, 0, 0, () => lampShape(m, drop, size), phase));
+    hang(q.at, q.yaw, () => lamps.add(m, 0, 0, 0, 0, () => lampShape(m, drop, size, wet && q.at.y < floor), phase));
     if (i % 8 === 7) await r.breath();
   }
   for (const [i, q] of (r.has('leaf') ? r.marks('leaf') : []).entries()) {
@@ -66,9 +69,9 @@ export const town: Live = async (r) => {
   r.bed([13.9, 2.6, 5.3], { yaw: Math.PI / 2, out: [9.6, 0.1, 2.2], look: false });
   await r.breath();
 
-  for (const [x, y, z, q, h] of [[7.83, 0.4, 11.65, 0.64, 1.3], [-11.4, TOP + 0.05, -19.6, 0.56, 2.4], [6.6, 0, -27.3, 0.72, 2.2]]) m.part(() => m.clip(x, y, z, q, h, q, 'cloth'), true);
-  await Promise.all((['oakum', 'threes', 'quillon', 'hob', 'wray', 'pim', 'madder'] as const).map((who) => person(r, who, r.mark(who))));
-  await neighbours(r);
+  const folk = await neighbours(r),
+    changing = await goings(r, k, folk);
+  await nibs(r);
 
   let open = game.save.flags['gate.sampler'] ? 1 : 0,
     shut = 0,
@@ -94,7 +97,7 @@ export const town: Live = async (r) => {
     const want = phase === 'beat' || (phase === 'toll' && game.cycle.left < game.tuning.toll.warn * 0.75) ? 1 : 0;
     shut += Math.min(dt * 0.7, Math.max(-dt * 0.3, want - shut));
     hung.leaves.update(game, m.group, 0, shut);
-    hung.lamps.update(game, m.group, still ? 0.015 : 0.03 + force * 0.42, 0);
+    hung.lamps.update(game, m.group, still ? 0.015 : 0.03 + force * 0.42, 0, changing(dt));
     storm(dt, phase === 'toll' ? want * 0.5 : phase === 'beat' ? 1 : 0, force);
 
     // Hob says yes once, and after that it is up to the lever.
@@ -135,7 +138,7 @@ export const town: Live = async (r) => {
 async function neighbour(r: Room, name: string, at: V3, opts: SpawnOptions) {
   ((await r.spawn('nib', at, { ...opts, name })) as { resident?: boolean }).resident = true;
 }
-async function neighbours(r: Room) {
+async function nibs(r: Room) {
   const v = (x: number, y: number, z: number) => r.p(x, y, z),
     tame = { mood: 'tame', home: new T.Box3(v(-19, -1, -27), v(20, 9, 34)) },
     den = v(hutch[0], 0.1, hutch[2]),

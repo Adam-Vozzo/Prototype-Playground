@@ -187,6 +187,14 @@ const board =
     for (let i = 0; i < 24; i++) box(c, 'rgba(36,26,18,.35)', r() * w, r() * h, 1 + r() * 4, 1);
   };
 const bone = '#ead9ae';
+/** One arm of the fingerpost, pointed at the far end. */
+const arm =
+  (ground: Tone, picture: (c: Ink) => void): Pen =>
+  (c, w, h, r) => {
+    for (let y = 0; y < h; y++) box(c, y < 1 || y > h - 2 ? '#2a2018' : shade(ground, 0.86 + r() * 0.2), 0, y, w, 1);
+    picture(c);
+    for (let i = 0; i < 7; i++) box(c, bone, 78 + i * 2, 4 + i, 2, h - 8 - i * 2);
+  };
 const kettleMark: Pen = (c, w, h) => {
   box(c, bone, w * 0.2, h * 0.4, w * 0.55, h * 0.55);
   box(c, bone, w * 0.34, h * 0.22, w * 0.28, 2);
@@ -368,6 +376,11 @@ const cells: Record<string, [Rect, Pen]> = {
   three: [[290, 164, 104, 28], board('three', bone, [92, 72, 44], threeMark)],
   gate: [[290, 194, 104, 28], board('sampler', '#d8cbb0', [70, 62, 72])],
   shaft: [[290, 224, 104, 28], board('no', '#cfe0b4', [44, 58, 42])],
+  // The fingerpost: a picture on each arm, since not everybody who comes to town can read it.
+  toCreel: [[396, 164, 104, 22], arm([92, 66, 40], (c) => [0, 1, 2].forEach((i) => (box(c, bone, 26 + i * 14, 4, 10, 2), box(c, bone, 28 + i * 14, 6, 6, 9), box(c, bone, 26 + i * 14, 15, 10, 2))))],
+  toWorks: [[396, 187, 104, 22], arm([104, 48, 36], (c) => [[28, 5], [40, 8], [52, 3]].forEach(([x, y]) => (box(c, bone, x, y, 5, 17 - y), box(c, bone, x + 6, y, 5, 1))))],
+  toMoth: [[396, 210, 104, 22], arm([54, 62, 74], (c) => (box(c, bone, 45, 3, 2, 4), box(c, bone, 41, 7, 10, 8), box(c, '#e9b44c', 44, 9, 4, 4), box(c, bone, 30, 15, 32, 1), box(c, bone, 30, 9, 1, 6), box(c, bone, 61, 9, 1, 6)))],
+  toDowns: [[396, 233, 104, 22], arm([66, 82, 50], (c) => [0, 1, 2].forEach((k) => { for (let x = 0; x < 48; x++) box(c, bone, 22 + x, 8 + k * 4 - Math.round(Math.sin(((x + k * 9) / 48) * Math.PI) * 4), 1, 1); }))],
 };
 
 /* ---------- cut-outs ---------- */

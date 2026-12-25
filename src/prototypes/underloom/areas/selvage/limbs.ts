@@ -16,6 +16,7 @@ interface Limb {
   count: number;
   glow: number[];
 }
+const OUT = new T.Vector3(0, 0, 1);
 /**
  * One mesh for every lamp, another for every shutter. They are a few dozen verts each, so moving them on the
  * CPU costs less than a draw call apiece. Lit once from the bake, on the first frame after the walls are done.
@@ -87,10 +88,11 @@ export class Limbs {
     parent.add(this.mesh);
   }
   private q = new T.Quaternion();
+  private plumb = new T.Quaternion();
   private e = new T.Euler();
   private last = -1;
-  /** `sway` is how hard lamps swing in radians; `shut` 0..1 closes the leaves. */
-  update(game: Game, parent: T.Object3D, sway: number, shut: number) {
+  /** `sway` is how hard lamps swing in radians; `shut` 0..1 closes the leaves; `lean` is how far the town itself is out of true. */
+  update(game: Game, parent: T.Object3D, sway: number, shut: number, lean = 0) {
     if (!this.mesh) this.start(game, parent);
     if (this.limbs[0]?.open && Math.abs(shut - this.last) < 0.001) return;
     this.last = shut;
@@ -105,6 +107,8 @@ export class Limbs {
         this.e.set(0, l.open * (1 - late) + Math.sin(t * 9 + l.phase * 9) * 0.05 * late * (1 - late) * 4, 0);
       } else this.e.set(Math.sin(t * 1.7 + l.phase) * sway, 0, Math.cos(t * 1.45 + l.phase * 1.7) * sway * 0.8);
       this.q.setFromEuler(this.e).premultiply(l.rest);
+      // Lamps hang straight down whatever the town does.
+      if (lean && !l.open) this.q.premultiply(this.plumb.setFromAxisAngle(OUT, -lean));
       for (let i = l.first; i < l.first + l.count; i++) {
         v.set(this.rest[i * 3], this.rest[i * 3 + 1], this.rest[i * 3 + 2]).applyQuaternion(this.q).add(l.at);
         v.toArray(out, i * 3);

@@ -216,7 +216,7 @@ function stairway(k: Kit) {
       k.window(0.85, 0.5, 0.36, 0.4, 'lit');
       k.pot(-0.55, 0, 0.25, 0.24, 0.12);
       k.halo(0, 0.7, 0.08, tint.lamp, 1.6, 0.35);
-      m.lamp(0.2, 0.7, 0.6, tint.lamp, 4, 0.7);
+      k.light(0.2, 0.7, 0.6, tint.lamp, 4, 0.7);
     });
     m.at(-1.31, 0, 9.4, -Math.PI / 2, () => k.drip([-1.2, 4.8, 0.02], [1.6, 4.8, 0.02], 1.4));
   });
@@ -293,7 +293,7 @@ function greatLens(k: Kit, r: number) {
       { tex: 'sv-town', glow: 0.92, double: true, solid: 'glass', cell: 9 }, cell('lens')
     );
     k.halo(0, 0, -0.7, 0xf0dcae, 5.4, 0.4);
-    m.lamp(0, -0.2, -1.2, 0xf3dcae, 9, 1.1);
+    k.light(0, -0.2, -1.2, 0xf3dcae, 9, 1.1);
   });
 }
 function furnish(k: Kit, r: number) {
