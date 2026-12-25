@@ -20,7 +20,7 @@ const creel: RegionPlan = {
       life: { quill: 2 },
     },
     lowracks: {
-      name: 'The Low Racks', role: 'hub', mins: 5, secs: 18,
+      name: 'The Low Racks', role: 'hub', open: true, palette: 'creelSun', mins: 5, secs: 18,
       idea: 'Shelves to the vanishing point, bobbins like barrels. Stand on one and walk, and it walks too.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
       items: [{ id: 'cr-lint-1', kind: 'lint', what: 40 }],
@@ -39,7 +39,7 @@ const creel: RegionPlan = {
       life: { quill: 2, snips: 1 },
     },
     spindles: {
-      name: 'Spindle Wood', role: 'test', mins: 5, secs: 18,
+      name: 'Spindle Wood', role: 'test', palette: 'creelSun', mins: 5, secs: 18,
       idea: 'Upright spindles close as trees, humming. The Spinner lays lines between them, for flies. They will also hold you, and she can tell.',
       items: [{ id: 'cr-notion-bobbin', kind: 'notion', what: 'bobbin' }],
       life: { spinner: 1, nib: 3 },
@@ -52,7 +52,7 @@ const creel: RegionPlan = {
       life: { quill: 6 },
     },
     highracks: {
-      name: 'The High Racks', role: 'way', mins: 5, secs: 20, bed: 'rack',
+      name: 'The High Racks', role: 'way', open: true, palette: 'creelSun', mins: 5, secs: 20, bed: 'rack',
       idea: 'The same shelves, a hundred metres up, with the wind coming through. Pim Latchet is out on the end of one, and says he meant to be.',
       stands: { pim: 'The end of a rack, over a drop.' },
       life: { quill: 2, snips: 3 },
@@ -64,13 +64,13 @@ const creel: RegionPlan = {
       life: { snips: 2 },
     },
     washing: {
-      name: 'Washing Day', role: 'fight', mins: 5, secs: 16,
+      name: 'Washing Day', role: 'fight', open: true, palette: 'creelSun', mins: 5, secs: 16,
       idea: 'Two hundred Snips asleep in rows on two hundred metres of line. They are arranged round something bigger. There are ways through that wake none of them.',
       items: [{ id: 'cr-pin-wash', kind: 'pin', how: 'Pegged on the middle line.' }],
       life: { snips: 6, shears: 1 },
     },
     threadbridge: {
-      name: 'The Thread Bridge', role: 'test', open: true, mins: 4, secs: 16,
+      name: 'The Thread Bridge', role: 'test', palette: 'creelSun', open: true, mins: 4, secs: 16,
       idea: 'Nine threads side by side over nothing. The Dowager flies the length of it every half minute and takes one with her.',
       life: { shears: 1 },
     },

@@ -3,7 +3,7 @@ import type { P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, deco, drape, ledge, railing, sag, tau, tube, turned } from '../../kits/common';
 import { bobbin, bobbinStair, hue, nook, pulley, quills, sheet, shelf, slats, spindle, threads, turnedWood, vent, wood } from '../../kits/creel';
-import { boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
+import { gapped, rafters, boards, brace, darker, deck, lampHung, lampOn, lines, post, press, spot, stack, tie, uprights, walling, warp } from './scaffold';
 import { laced } from '../../../player/holds';
 import { LANES, SPINDLES, STAIR, WEB, WHEEL } from './sites';
 
@@ -13,7 +13,11 @@ const W = Math.PI / 2,
 const shapes: Shapes = {
   turning(m, r) {
     r.floor(boards);
-    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    // The higher one gets, the more of the afternoon comes in.
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    gapped(m, r, 'w', { ...walling, cell: 4 }, -1, 13.2, 17, 45, { planks: 6, rail: 31 });
+    r.outlook();
+    r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
     const { x, z, r: R, high } = STAIR;
     uprights(m, r, { skip: (a, b) => a === x && b === z });
@@ -75,7 +79,11 @@ const shapes: Shapes = {
 
   spindles(m, r) {
     r.floor(boards);
-    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    // Low sun through a wood: the whole west side is off, from the height of a door up.
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    gapped(m, r, 'w', { ...walling, cell: 4 }, -20, 20, 5, 33, { planks: 9, rail: 19 });
+    r.outlook();
+    r.daylight();
     r.ceiling({ ...darker(walling), cell: 5 });
     uprights(m, r);
     // The spinning frame: wall to wall, fourteen metres high, and no shelf on it to climb by.
@@ -122,8 +130,12 @@ const shapes: Shapes = {
 
   highracks(m, r) {
     r.floor({ ...boards, cell: 4 });
-    r.walls({ ...walling, cell: 5 }, { reveal: boards });
-    r.ceiling({ ...darker(walling), cell: 6 });
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, { ...walling, cell: 5 }, { reveal: boards });
+    // The wind comes in where the boards went: at the west end, and through the roof.
+    gapped(m, r, 'w', { ...walling, cell: 5 }, -3, 17, 15, r.h, { planks: 5 });
+    r.outlook();
+    r.daylight();
+    rafters(m, r, { ...darker(walling), cell: 6 }, 0, { boards: 16 });
     // The southern row of uprights ends in the racks it holds up, which is as well, for the doors are there.
     uprights(m, r, { skip: (x, z) => z === 16 || (x === -24 && z === 4) });
     // Three rows of racks, tall as streets. One goes along the tops of them.
@@ -236,8 +248,12 @@ const shapes: Shapes = {
 
   washing(m, r) {
     r.floor(boards);
-    r.walls({ ...walling, cell: 4 }, { reveal: boards });
-    r.ceiling({ ...darker(walling), cell: 6 });
+    // A drying floor: no roof to speak of, and the south side off from the height of a man on a ladder.
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    gapped(m, r, 's', { ...walling, cell: 4 }, -32, 32, 7, r.h, { planks: 9 });
+    r.outlook();
+    r.daylight();
+    rafters(m, r, { ...darker(walling), cell: 6 }, 7, { boards: 10 });
     uprights(m, r);
     for (const z of lines(r, 2)) tie(m, [-31.4, 22, z], [31.4, 22, z], 0.6);
     for (const x of lines(r, 0)) tie(m, [x, 10, -15.4], [x, 10, 15.4], 0.5);

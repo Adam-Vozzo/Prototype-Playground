@@ -2,7 +2,7 @@
 import type { Shapes } from '../../types';
 import { beam, deco, drape, railing, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, pulley, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { gapped, boards, brace, darker, deck, iron, lampHung, lampOn, post, ringArm, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { CAGE, LANDINGS } from './sites';
 
 const W = Math.PI / 2,
@@ -53,7 +53,11 @@ const shapes: Shapes = {
 
   dowager(m, r) {
     r.floor(boards);
-    r.walls({ ...walling, cell: 4 }, { reveal: boards });
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, { ...walling, cell: 4 }, { reveal: boards });
+    // She has the whole of the south to look at, and the sun to see loose ends by.
+    gapped(m, r, 's', { ...walling, cell: 4 }, -22, 22, 7.6, 28, { planks: 5 });
+    r.outlook();
+    r.daylight();
     r.ceiling({ ...darker(walling), cell: 6 });
     uprights(m, r, { skip: (x, z) => Math.hypot(x, z) < 15 });
     // The round: the top of the highest rack, boarded over. An octagon, with a gallery all the way about it one jump down.
@@ -101,7 +105,7 @@ const shapes: Shapes = {
     r.mark('dowager.leave', 13, 26, -13);
     r.mark('bed', -19.4, 0, -17.6, W);
     stack(m, 0, 0, -20, 40, 7, { deep: 1.2, shelf: 3.2 });
-    stack(m, 0, 0, 20, 40, 7, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
+    stack(m, 0, 0, 20, 40, 2, { deep: 1.2, shelf: 3.2, yaw: Math.PI });
     lampOn(m, r, -21.3, 4.4, -15, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -21.3, 4.4, 13, W, { reach: 11, power: 1.2 });
     lampHung(m, r, -10, 31.4, -8, 6, { reach: 24, power: 1.1, size: 1.4 });

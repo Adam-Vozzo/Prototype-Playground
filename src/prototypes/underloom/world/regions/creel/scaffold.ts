@@ -9,12 +9,13 @@ import { beam, chance, deco, dist, joists, ledge, shade, tube } from '../../kits
 import { floor, hue, light, rack, sheet, threads, wall, wood } from '../../kits/creel';
 
 export const GRID = 12;
-export const post: Coat = { ...wood, tint: 0x6e5a40, cell: 4, foot: 0.4 };
+export const post: Coat = { ...wood, tint: 0x9a7c58, cell: 4, foot: 0.4 };
 export const strap = deco({ tex: 'iron', tint: 0x8d7a62 });
 /** Sheet iron: no pin sticks in it and nobody climbs it. Where a wall has to mean no. */
 export const iron: Coat = { tex: 'iron', tint: 0x7f7263, solid: 'metal', cell: 3 };
 export const boards: Coat = { ...floor, cell: 3 };
-export const walling: Coat = { ...wall, cell: 3 };
+/** Boards that have had eleven generations of afternoon. */
+export const walling: Coat = { ...wall, tint: 0xd8bc8e, cell: 3 };
 export const darker = (c: Coat, k = 0.75): Coat => ({ ...c, tint: shade(c.tint ?? 0xffffff, k) });
 
 /** Grid lines that cross this room, in its own space, at least `edge` in from the wall. */
@@ -68,6 +69,29 @@ export function warp(m: Mason, r: ShapeKit, x0: number, x1: number, y0: number, 
   const z = r.d / 2 - 0.55;
   sheet(m, [x0, y0, o.z0 ?? -z], [x1, y0, o.z0 ?? -z], [x0, y1, o.z1 ?? z], [x1, y1, o.z1 ?? z], o.n ?? 24, { tint: o.tint ?? threads[2], bars: false, r: 0.03, sag: 0.3 });
 }
+/**
+ * What is left of a roof, over the room from z0 to z1: `whole` metres of it from the north end still boarded, then rafters, and the odd board.
+ * Every rafter lies on a wall at both ends and on whatever uprights are between.
+ */
+export function rafters(m: Mason, r: ShapeKit, coat: Coat, whole: number, o: { boards?: number; y?: number } = {}) {
+  const y = o.y ?? r.h - 0.1,
+    hx = r.w / 2 - 0.1,
+    hz = r.d / 2 - 0.1,
+    edge = whole - hz,
+    c = chance(m, whole, y, hx, 3),
+    n = Math.round((hx * 2) / 1.3);
+  if (whole > 0) m.quad([-hx, y - 0.7, edge], [-hx, y - 0.7, -hz], [hx, y - 0.7, -hz], [hx, y - 0.7, edge], coat);
+  // The boards end where each of them happened to.
+  for (let i = 0; i < n; i++) {
+    const x = -hx + ((i + 0.5) * hx * 2) / n,
+      far = whole > 0 ? 0.4 + c() ** 2 * 5 : 0;
+    if (far) m.box(x, y - 0.72, edge + far / 2, (hx * 2) / n - 0.05, 0.16, far, { ...coat, cell: 99 }, 'n');
+  }
+  for (let i = 0; i < (o.boards ?? 0); i++) m.box((c() - 0.5) * hx * 1.8, y - 0.06, edge + 4 + c() * (hz - edge - 9), 0.9, 0.12, 5 + c() * 5, { ...coat, cell: 99 });
+  const main = lines(r, 2, 0.4);
+  for (const z of main) if (z > edge - 1) m.box(0, y - 0.9, z, hx * 2, 0.8, 0.44, { ...post, cell: 6 }, 'ew');
+  for (const x of lines(r, 0, 0.4)) m.box(x, y - 1.6, 0, 0.44, 0.7, hz * 2, { ...post, cell: 6 }, 'ns');
+}
 /** Rolling road: two rails from a to b (their tops), with sleepers, and stops at both ends. */
 export function rails(m: Mason, a: P, b: P, gauge: number) {
   const n = Math.max(1, Math.round(dist(a, b) / 3));
@@ -84,9 +108,11 @@ export function ringArm(m: Mason, r: ShapeKit, from: P, at: P) {
   tube(m, [[at[0], at[1] + 0.9, at[2]], [at[0], at[1] + 0.3, at[2]]], 0.05, strap, { n: 5 });
   r.mark('ring', ...at);
 }
+/** These are big rooms, and dry wood takes a lot of lamp. */
+const MORE = 1.25;
 /** A lamp and its halo on a bracket out of a wall or a post. */
-export const lampOn = (m: Mason, r: ShapeKit, x: number, y: number, z: number, yaw: number, o: { reach?: number; power?: number; color?: number } = {}) => light(m, r, x, y, z, { kind: 'wall', yaw, reach: o.reach ?? 11, power: o.power ?? 1.1, color: o.color ?? hue.lamp });
-export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number, drop: number, o: { reach?: number; power?: number; size?: number; color?: number } = {}) => light(m, r, x, y, z, { drop, reach: o.reach ?? 13, power: o.power ?? 1.1, size: o.size ?? 1, color: o.color ?? hue.lamp });
+export const lampOn = (m: Mason, r: ShapeKit, x: number, y: number, z: number, yaw: number, o: { reach?: number; power?: number; color?: number } = {}) => light(m, r, x, y, z, { kind: 'wall', yaw, reach: (o.reach ?? 11) * 1.1, power: (o.power ?? 1.1) * MORE, color: o.color ?? hue.lamp });
+export const lampHung = (m: Mason, r: ShapeKit, x: number, y: number, z: number, drop: number, o: { reach?: number; power?: number; size?: number; color?: number } = {}) => light(m, r, x, y, z, { drop, reach: (o.reach ?? 13) * 1.1, power: (o.power ?? 1.1) * MORE, size: o.size ?? 1, color: o.color ?? hue.lamp });
 /** Where a planned thing is to lie: `live` puts out whatever has a mark. */
 export const spot = (r: ShapeKit, id: string, x: number, y: number, z: number, yaw = 0) => r.mark(`item:${id}`, x, y, z, yaw);
 /** A rack of `rows` shelves, `each` metres apart; its uprights end just over the top shelf. Returns the height one stands at on top. */
@@ -157,10 +183,22 @@ export function bay(m: Mason, r: ShapeKit, side: Side, a: number, b: number, y0:
     for (const u of [u0, ...grid.filter((q) => q > u0 + 1.5 && q < u1 - 1.5), u1]) m.box(u, y0, -THICK / 2, 0.5, y1 - y0, THICK - 0.08, frame, 'tb');
     for (const h of o.rail ? [o.rail] : []) m.box(mid, h, -THICK / 2 + 0.02, long, 0.3, 0.3, frame);
     for (let i = 0; i < (o.planks ?? 0); i++) {
-      const u = u0 + 1 + c() * (long - 2),
+      const u = u0 + 0.8 + ((i + 0.2 + c() * 0.6) * (long - 1.6)) / o.planks!,
         h = (y1 - y0) * (0.2 + c() * 0.6),
         up = c() < 0.7;
-      m.box(u, up ? y1 - h : y0, -0.12, 0.7 + c() * 0.5, h, 0.12, { ...walling, cell: 3 }, up ? 't' : 'b');
+      m.box(u, up ? y1 - h : y0, -0.09 - (i % 5) * 0.09, 0.7 + c() * 0.5, h, 0.07, { ...walling, cell: 3 }, up ? 't' : 'b');
     }
   });
+}
+/** A whole wall with one such opening in it. */
+export function gapped(m: Mason, r: ShapeKit, side: Side, coat: Coat, a: number, b: number, y0: number, y1: number, o: { planks?: number; rail?: number } = {}) {
+  const half = (side === 'n' || side === 's' ? r.w : r.d) / 2,
+    roof = y1 > r.h - 1;
+  if (a > -half + 1) panel(m, r, side, -half, a, 0, r.h, coat);
+  if (b < half - 1) panel(m, r, side, b, half, 0, r.h, coat);
+  const from = Math.max(a, -half),
+    to = Math.min(b, half);
+  panel(m, r, side, from, to, 0, y0 - 0.3, coat);
+  if (!roof) panel(m, r, side, from, to, y1 + 0.3, r.h, coat);
+  bay(m, r, side, Math.max(a, 0.85 - half), Math.min(b, half - 0.85), y0, roof ? r.h - 0.8 : y1, o);
 }

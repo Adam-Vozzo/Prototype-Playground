@@ -3,7 +3,7 @@ import type { Mason, P } from '../../../areas/mason';
 import type { Shapes } from '../../types';
 import { beam, clutter, deco, ledge, pillar, railing, ramp, sign, stair, tube, turned } from '../../kits/common';
 import { bobbin, hue, nook, quills, shelf, threads, turnedWood, wood } from '../../kits/creel';
-import { bay, panel, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
+import { gapped, rafters, boards, brace, darker, deck, iron, lampHung, lampOn, lines, post, press, rails, ringArm, spot, stack, strap, tie, uprights, walling, warp } from './scaffold';
 import { BELTS, BELT_WIDE, CRAB, QUEUE, GAUGE, ROADS, type Run } from './sites';
 
 const W = Math.PI / 2;
@@ -82,20 +82,13 @@ const shapes: Shapes = {
   lowracks(m, r) {
     r.floor(boards);
     // The south end and the south-west side are only boarded as high as somebody could be bothered. Over that it is uprights, and the afternoon.
-    const face = { ...walling, cell: 4 },
-      half = r.d / 2,
-      wide = r.w / 2;
+    const face = { ...walling, cell: 4 };
     for (const s of ['n', 'e'] as const) r.wall(s, face, { reveal: boards });
-    panel(m, r, 'w', -half, 4.2, 0, r.h, face);
-    panel(m, r, 'w', 4.2, half, 0, 7.4, face);
-    panel(m, r, 'w', 4.2, half, 28.2, r.h, face);
-    bay(m, r, 'w', 4.4, half - 0.8, 7.9, 28.2, { planks: 7, rail: 19.7 });
-    panel(m, r, 's', -wide, wide, 0, 8.1, face);
-    panel(m, r, 's', -wide, wide, 28.2, r.h, face);
-    bay(m, r, 's', 0.8 - wide, wide - 0.8, 8.6, 28.2, { planks: 4, rail: 19.7 });
+    gapped(m, r, 'w', face, 4.4, 36, 7.9, r.h, { planks: 7, rail: 19.7 });
+    gapped(m, r, 's', face, -18, 18, 8.6, r.h, { planks: 4, rail: 19.7 });
     r.outlook();
     r.daylight();
-    r.ceiling({ ...darker(walling), cell: 5 });
+    rafters(m, r, { ...darker(walling), cell: 5 }, 20, { boards: 9 });
     uprights(m, r);
     const X = lines(r, 0),
       Z = lines(r, 2);
@@ -166,7 +159,6 @@ const shapes: Shapes = {
     ledge(m, 13.4, 0, 27.5, 3.6, 6.6, 3, { ...wood, cell: 3 }, { top: boards });
     spot(r, 'cr-lint-1', 13.4, 6.6, 27.5);
     lampOn(m, r, -5.55, 5, 20, W, { reach: 13, power: 1.3 });
-    lampOn(m, r, 5.55, 5.4, 20, -W, { reach: 13, power: 1.2 });
     // An arm on the post at the end of the first road, for a basket.
     beam(m, [5.8, 8.4, 8], [3.9, 8.4, 8], 0.24, 0.3, deco(post));
     beam(m, [5.7, 7.2, 8], [4.6, 8.3, 8], 0.16, 0.2, deco(post));
@@ -176,7 +168,6 @@ const shapes: Shapes = {
     lampOn(m, r, -17.3, 17.6, -27.4, W, { reach: 11, power: 1.3 });
     lampOn(m, r, -17.3, 17.6, -11, W, { reach: 11, power: 1.3 });
     lampHung(m, r, 0, 19.3, -16, 2.6, { reach: 16, power: 1 });
-    lampHung(m, r, 0, 19.3, 8, 2.6, { reach: 16, power: 1 });
     lampHung(m, r, 6, 19.3, 32, 2.4, { reach: 15, power: 1.2 });
     lampOn(m, r, 17.3, 4.4, -24, -W, { reach: 10, power: 1.2 });
     warp(m, r, -14, 14, 29.5, 29.5, { n: 30 });
