@@ -1,4 +1,6 @@
 // How the open rooms look from elsewhere: node tools/underloom/anatomy/far.mjs [region[.room] ...]
+// Also finds the walls, lids and floors that such a room has only an inside of, and gives them an outside, which stays on when one looks at the real room from without.
+// And writes down which closed rooms look out (r.outlook()), so that nothing from outside is put in them.
 // Builds every room without walls as the game does, throws away what is small, thin paint or part of the loom's frame, pulls the corners of the rest together until few enough triangles are
 // left, and writes them to src/prototypes/underloom/world/vistas/stand.ts, from where world/vistas/regions.ts draws them. Run it again when a room's big shapes have changed: what one sees
 // from the next hill is then what is there. With names, only those rooms are made anew. Rooms nobody has built yet are left out.
@@ -7,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import * as T from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   OUT = join(ROOT, 'src/prototypes/underloom/world/vistas/stand.ts'),
@@ -20,21 +24,105 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
     rime: 'brick', trodden: 'lint', lap: 'lint', wool: 'lint', wisps: '', coat: '', frostpane: '', daypane: '', wire: '', brass: 'clay', rack: 'dustboard', beech: 'limewood', wound: 'tally', capskin: 'clay', buttonhorn: 'plaster', gill: '', silk: 'weave', suncoin: '',
     bellmetal: 'verdigris', hush: '', 'plain': 'plain',
   };
+// What a region's rooms are covered with: sides, lid, floor from below; more than one colour goes by bays.
+const skin = {
+  selvage: [['plank', 0x9c8263], ['plank', 0xa88f70], ['underboards', 0xa08a70]],
+  thrums: [['thrum', 0x86985e, 0x74904e, 0x9a8a5c], ['turf', 0x9ab05c], ['thrum', 0x5f7048]],
+  drifts: [['brick', 0xb9917a], ['lint', 0xeae4dc], ['brick', 0x8a6f62]],
+  creel: [['racked', 0xd0a874, 0xc05a48, 0xb8bcae, 0xd2a040, 0x6f8c9c, 0xc87848], ['dustboard', 0xc8ab7c], ['underboards', 0x9a7c54]],
+  dye: [['brick', 0xa9806c], ['shingle', 0x9a7466], ['brick', 0x6a5654]],
+  moth: [['damask', 0xb9bdb6, 0xcdb6a0, 0xa9b0ba], ['turf', 0x93a85c], ['damask', 0x7c8076]],
+  harness: [['boneplaster', 0xe2d6bc], ['greyfelt', 0xb3ab9a], ['greyfelt', 0x8d8678]],
+  treadles: [['wetwood', 0x857f6c], ['wetwood', 0x968f78], ['wetwood', 0x5d5a4c]],
+  cards: [['dustboard', 0xcdb488], ['shingle', 0x8c7f72], ['dustboard', 0x9a8662]],
+  crown: [['plank', 0x9a968a], ['shingle', 0x9aa3a6], ['underboards', 0x8d8c80]],
+  roll: [['plank', 0x9c7a5e], ['plank', 0xa8866a], ['plank', 0x7c5f4a]],
+  reed: [['girder', 0xb0b4b4], ['girder', 0xc0c4c4], ['girder', 0x8c9090]],
+};
+/** Panels, 4 m square, wherever one would look at the back of a wall from outside its room. */
+function skins(room, meshes, sheetNames) {
+  const list = meshes.filter((m) => !m.double && as[m.tex] !== ''),
+    pos = new Float32Array(list.reduce((a, m) => a + m.pos.length, 0)),
+    index = [];
+  let n = 0;
+  for (const m of list) {
+    pos.set(m.pos, n);
+    for (const i of m.index) index.push(i + n / 3);
+    n += m.pos.length;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3));
+  g.setIndex(index);
+  const bvh = new MeshBVH(g),
+    ray = new T.Ray(),
+    mid = room.plan.at,
+    size = room.plan.size,
+    lo = [mid[0] - size[0] / 2, mid[1], mid[2] - size[2] / 2],
+    hi = [mid[0] + size[0] / 2, mid[1] + size[1], mid[2] + size[2] / 2],
+    out = [];
+  for (const ax of [0, 1, 2])
+    for (const s of [-1, 1]) {
+      const [u, v] = [0, 1, 2].filter((i) => i !== ax),
+        nu = Math.max(1, Math.round((hi[u] - lo[u]) / 4)),
+        nv = Math.max(1, Math.round((hi[v] - lo[v]) / 4)),
+        du = (hi[u] - lo[u]) / nu,
+        dv = (hi[v] - lo[v]) / nv,
+        from = (s < 0 ? lo : hi)[ax] + s * 0.6,
+        [tex, ...tints] = skin[room.region.id][ax === 1 ? (s > 0 ? 1 : 2) : 0];
+      for (let j = 0; j < nv; j++) {
+        let run = null;
+        const end = () => {
+          if (run) out.push(run);
+          run = null;
+        };
+        for (let i = 0; i < nu; i++) {
+          // Three looks at each panel: two of them have to meet a back.
+          const backs = [];
+          for (const [a, b] of [[0.5, 0.5], [0.2, 0.75], [0.8, 0.3]]) {
+            const o = [0, 0, 0];
+            o[ax] = from;
+            o[u] = lo[u] + (i + a) * du;
+            o[v] = lo[v] + (j + b) * dv;
+            ray.origin.fromArray(o);
+            ray.direction.set(0, 0, 0).setComponent(ax, -s);
+            const hit = bvh.raycastFirst(ray, T.DoubleSide, 0, 9);
+            if (hit && hit.face.normal.getComponent(ax) * s < -0.4) backs.push(hit.distance);
+          }
+          const bay = Math.floor((i * du) / 11.9) * 7 + Math.floor((j * dv) / 7.9) * 3 + ax * 2 + s,
+            tint = tints[((bay % tints.length) + tints.length) % tints.length],
+            deep = backs.length > 1 ? Math.min(...backs) - 0.12 : null;
+          if (deep === null) {
+            end();
+            continue;
+          }
+          if (run && (run.tint !== tint || Math.abs(run.deep - deep) > 0.25)) end();
+          run ??= { ax, s, u, v, u0: lo[u] + i * du, v0: lo[v] + j * dv, v1: lo[v] + (j + 1) * dv, deep, tint, tex: sheetNames.indexOf(tex) };
+          run.u1 = lo[u] + (i + 1) * du;
+          run.at = from - s * run.deep;
+        }
+        end();
+      }
+    }
+  return out;
+}
 const vite = await createServer({
   root: ROOT, configFile: false, logLevel: 'error', appType: 'custom', cacheDir: join(tmpdir(), 'underloom-pink'), optimizeDeps: { noDiscovery: true },
   server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 });
 const load = (p) => vite.ssrLoadModule('/src/prototypes/underloom/' + p);
 const old = existsSync(OUT) ? Object.fromEntries([...readFileSync(OUT, 'utf8').matchAll(/^ {2}'([\w.]+)': '([^']*)',$/gm)].map((m) => [m[1], m[2]])) : {};
+const was = existsSync(OUT) ? [...(/outlooks = new Set\(\[([^\]]*)/.exec(readFileSync(OUT, 'utf8'))?.[1] ?? '').matchAll(/'([\w.]+)'/g)].map((m) => m[1]) : [],
+  looks = [];
 try {
   const { makeShape, atlas } = await load('world/shapes.ts'),
     { members } = await load('world/frame.ts'),
     { sheetNames } = await load('world/vistas/brush.ts'),
     made = {};
   for (const [id, room] of atlas.rooms) {
-    if (id.startsWith('proof.') || !room.plan.open || byHand.has(id)) continue;
+    if (id.startsWith('proof.') || byHand.has(id)) continue;
     if (names.length && !names.some((n) => id === n || id.startsWith(n + '.'))) {
       if (old[id]) made[id] = old[id];
+      if (was.includes(id)) looks.push(id);
       continue;
     }
     const it = makeShape(id, []);
@@ -42,6 +130,11 @@ try {
     while (!st.done) st = await it.next();
     const s = st.value;
     if (s.bare || s.broken) continue;
+    if (!room.plan.open) {
+      if (s.far) looks.push(id);
+      continue;
+    }
+    const panels = skins(room, s.meshes, sheetNames);
     const [x, y, z] = room.plan.at,
       framed = members.filter((m) => m.max[0] > x - 80 && m.min[0] < x + 80 && m.max[2] > z - 80 && m.min[2] < z + 80),
       inFrame = (p) => framed.some((m) => [0, 1, 2].every((i) => p[i] > m.min[i] - 0.45 && p[i] < m.max[i] + 0.45));
@@ -132,7 +225,7 @@ try {
       place = new Map(used.map((i, n) => [i, n])),
       few = sticks.sort((p, q) => q.worth - p.worth).slice(0, Math.round(limit / 9));
     // Whole numbers of 5 cm from the room's own point; colour as painted, not as light.
-    const w = [used.length, out.length, few.length],
+    const w = [used.length, out.length, few.length, panels.length],
       cm = (p) => [p[0] - x, p[1] - y, p[2] - z].map((v) => Math.round(v * 20)),
       ink = (t) => {
         const c = t.rgb.map((v) => Math.min(255, Math.round(Math.max(0, v) ** (1 / 2.2) * 255)));
@@ -141,14 +234,25 @@ try {
     for (const i of used) w.push(...cm(spots[i]));
     for (const t of out) w.push(...t.v.map((i) => place.get(i)), ...ink(t));
     for (const t of few) w.push(...cm(t.a), ...cm(t.b), Math.max(2, Math.round(t.r * 100)), ...ink(t));
+    // Panels: which way they look, from corner to corner.
+    for (const p of panels) {
+      const c = [0, 1].map((k) => {
+        const q = [0, 0, 0];
+        q[p.ax] = p.at;
+        q[p.u] = k ? p.u1 : p.u0;
+        q[p.v] = k ? p.v1 : p.v0;
+        return q;
+      });
+      w.push(p.ax * 2 + (p.s > 0 ? 1 : 0), ...cm(c[0]), ...cm(c[1]), ((p.tint >> 16) & 255) | (p.tint & 0xff00), (p.tint & 255) | (p.tex << 8));
+    }
     made[id] = Buffer.from(Uint16Array.from(w.map((v) => v & 65535)).buffer).toString('base64');
-    console.log(`${id}  ${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${(made[id].length / 1024).toFixed(1)} kB`);
+    console.log(`${id}  ${tris.length} triangles, ${out.length} and ${few.length} sticks seen from afar, ${panels.length} panels on its outside, ${(made[id].length / 1024).toFixed(1)} kB`);
   }
   writeFileSync(
     OUT,
-    `/** Written by tools/underloom/anatomy/far.mjs, not by hand: every room without walls as it looks from elsewhere, made from the room itself. Corners, triangles, sticks. */\nexport const stand: Record<string, string> = {\n${Object.entries(made).map(([k, v]) => `  '${k}': '${v}',\n`).join('')}};\n`,
+    `/** Written by tools/underloom/anatomy/far.mjs, not by hand: every room without walls as it looks from elsewhere, made from the room itself. Corners, triangles, sticks, panels. */\nexport const stand: Record<string, string> = {\n${Object.entries(made).map(([k, v]) => `  '${k}': '${v}',\n`).join('')}};\n/** Closed rooms with a window or a gap. */\nexport const outlooks = new Set([${looks.map((id) => `'${id}'`).join(', ')}]);\n`,
   );
-  console.log(`${OUT}: ${Object.keys(made).length} rooms, ${(Object.values(made).join('').length / 1024).toFixed(0)} kB`);
+  console.log(`${OUT}: ${Object.keys(made).length} rooms, ${looks.length} closed ones that look out, ${(Object.values(made).join('').length / 1024).toFixed(0)} kB`);
 } finally {
   await vite.close();
 }

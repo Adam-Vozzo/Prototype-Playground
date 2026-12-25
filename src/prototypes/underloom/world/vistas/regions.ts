@@ -8,7 +8,7 @@ import { ground, LAKE, swell } from '../land';
 import { byte, sheetNames, type Brush, type Mat, type P3 } from './brush';
 import { edge, oak, strap } from './loom';
 import { tree } from './ground';
-import { stand } from './stand';
+import { outlooks, stand } from './stand';
 
 type Side = 'n' | 's' | 'e' | 'w' | 't' | 'b';
 const SIDES = ['n', 's', 'e', 'w'] as const,
@@ -116,8 +116,34 @@ class Rooms {
     return this.all.some((c) => c.sees && [0, 1, 2].every((i) => p[i] > c.lo[i] - pad && p[i] < c.hi[i] + pad));
   }
 }
-/** Closed rooms with a window or a gap. */
-const outlooks = new Set(['thrums.stair', 'creel.hoist', 'creel.flue', 'creel.highracks']);
+
+/** Takes away whatever of the land, the works and the other regions stands inside a room that one looks out of: triangles from the `from`th number on, up to `to`. */
+export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans: [from: number, to: number][]): Generator<void> {
+  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id), of(c.id + '+')] })),
+    { data: at } = b.pos,
+    { data: misc } = b.misc,
+    { data: index } = b.index;
+  for (const [from, to] of spans)
+    for (let i = from; i < to; i += 3) {
+      const [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
+        mine = misc[index[i] * 4],
+        x0 = Math.min(at[p], at[q], at[s]),
+        x1 = Math.max(at[p], at[q], at[s]),
+        y0 = Math.min(at[p + 1], at[q + 1], at[s + 1]),
+        y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
+        z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
+        z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
+      for (const { lo, hi, own } of rooms) {
+        if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
+        let inside = false;
+        for (const [u, v, w] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.34, 0.33, 0.33], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7]])
+          if ([0, 1, 2].every((k) => { const c = at[p + k] * u + at[q + k] * v + at[s + k] * w; return c > lo[k] && c < hi[k]; })) { inside = true; break; }
+        // Nothing is drawn of a triangle whose corners are one.
+        if (inside) { index[i + 1] = index[i]; index[i + 2] = index[i]; break; }
+      }
+      if (i % 60000 === 0) yield;
+    }
+}
 
 /** The plain wall. */
 function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat, out = 0.06) {
@@ -500,16 +526,16 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
       w = new Uint16Array(raw.length / 2),
       o = r.plan.at!;
     for (let i = 0; i < w.length; i++) w[i] = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
-    const [corners, faces, sticks] = w,
+    const [corners, faces, sticks, panels] = w,
       spot = (i: number) => [0, 1, 2].map((k) => ((w[i + k] << 16) >> 16) / 20 + o[k]) as P3,
       // The top bit says that it's cloth, and lets the sun through.
       paint = (i: number): Mat => ({ tex: sheetNames[(w[i + 1] >> 8) & 127], tint: ((w[i] & 255) << 16) | (w[i] & 0xff00) | (w[i + 1] & 255), thin: w[i + 1] >> 15 }),
       round = new Map<number, P3>();
-    let i = 3 + corners * 3;
+    let i = 4 + corners * 3;
     const soft = (m: Mat) => m.tex === 'lint' || m.tex === 'damask' || m.tex === 'thrum';
     for (let n = 0, j = i; n < faces; n++, j += 5) {
       if (!soft(paint(j + 3))) continue;
-      const [p, q, s] = [spot(3 + w[j] * 3), spot(3 + w[j + 1] * 3), spot(3 + w[j + 2] * 3)],
+      const [p, q, s] = [spot(4 + w[j] * 3), spot(4 + w[j + 1] * 3), spot(4 + w[j + 2] * 3)],
         [u, v] = [q.map((c, k) => c - p[k]), s.map((c, k) => c - p[k])],
         f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       for (const c of [w[j], w[j + 1], w[j + 2]]) round.set(c, (round.get(c) ?? [0, 0, 0]).map((o, k) => o + f[k]) as P3);
@@ -517,10 +543,13 @@ function* open(b: Brush, R: Rooms, of: (id: string) => number) {
     for (let n = 0; n < faces; n++, i += 5) {
       const m = paint(i + 3),
         c = [w[i], w[i + 1], w[i + 2], w[i + 2]],
-        [p, q, s] = c.map((k) => spot(3 + k * 3));
+        [p, q, s] = c.map((k) => spot(4 + k * 3));
       b.quad(p, q, s, s, m, null, undefined, soft(m) ? c.map((k) => round.get(k)!.map((v, _, a) => v / (Math.hypot(...a) || 1)) as P3) : undefined);
     }
     for (let n = 0; n < sticks; n++, i += 9) b.tube(spot(i), spot(i + 3), w[i + 6] / 100, w[i + 6] / 100, 4, paint(i + 7), 0.785);
+    // The outside of its walls stays when one looks at the real room from without.
+    b.room = of(id + '+');
+    for (let n = 0; n < panels; n++, i += 9) b.box(...spot(i + 1), ...spot(i + 4), paint(i + 7), 'webtns'[w[i]]);
     yield;
   }
   yield* crown(b, of);
