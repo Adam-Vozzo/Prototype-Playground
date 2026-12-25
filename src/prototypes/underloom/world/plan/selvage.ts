@@ -25,12 +25,12 @@ const selvage: RegionPlan = {
       events: [{ flag: '#arrived', what: 'You walk in under the toll arch and a loose thread runs across the square after you.', mins: 4 }],
     },
     undercroft: {
-      name: 'The Undercroft', role: 'way', open: true, mins: 3, secs: 12,
+      name: 'The Undercroft', role: 'way', open: true, palette: 'selvageBelow', mins: 3, secs: 12,
       idea: 'Under the shuttle\'s belly, among mooring ropes as thick as houses. A hatch, a winch, and the first look straight down.',
       items: [{ id: 'se-lint-moor', kind: 'lint', what: 40 }],
     },
     berth: {
-      name: 'The Berth', role: 'way', open: true, mins: 2, secs: 8,
+      name: 'The Berth', role: 'way', open: true, palette: 'selvageBelow', mins: 2, secs: 8,
       idea: 'A platform with a timetable and no trains. When the Treadler lifts her foot the shuttle comes in, on time, eleven generations late.',
     },
     mooring: {
@@ -39,7 +39,7 @@ const selvage: RegionPlan = {
       items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
     },
     cellar: {
-      name: 'Oakum\'s Cellar', role: 'story', mins: 4, secs: 10,
+      name: 'Oakum\'s Cellar', role: 'story', palette: 'selvageHold', mins: 4, secs: 10,
       idea: 'Behind the stove, forty baskets of picked thread sorted by colour, one of them the colours of you. And a door she never mentioned, which goes to the bottom of the world.',
       items: [{ id: 'se-pocket-cellar', kind: 'pocket', needs: 'toll', how: 'Sewn into a very small smock, one of several, all your size, in a glass-fronted press with no handle. You can see them the first night. Ring, and it opens.' }],
     },
