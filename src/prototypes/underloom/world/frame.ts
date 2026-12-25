@@ -1,6 +1,6 @@
 /**
- * What holds the world up: the loom's own frame and the hall it stands in, once, in world metres. Found by script so that every piece
- * goes between or through the 156 rooms without standing in a doorway (tools/underloom/anatomy.mjs checks it and writes
+ * What holds the world up: the frame of the loom that stands in the valley (world/land.ts), once, in world metres. Found by script so that every piece
+ * goes between or through the 156 rooms without standing in a doorway (tools/underloom/anatomy/make.mjs checks it and writes
  * docs/underloom/anatomy.md). A Post is the same Post in every room it touches because every room gets its piece from here.
  *
  * In a shape nothing needs to be done: `frame(m, r)` runs after it by itself. To build against the frame, ask `here(r)` what passes
@@ -11,18 +11,14 @@
 import type { Coat, Mason } from '../areas/mason';
 import type { P3, ShapeKit } from './types';
 
-/* ---------- the hall ---------- */
+/* ---------- where it stands ---------- */
 
-/** Inner faces of the walls, the pit's floor, the underside of the roof. */
-export const hall = { min: [-260, -252, -204] as P3, max: [310, 212, 212] as P3 };
-/** Top of the slates. The Crown's rooms stand on them. */
-export const SLATES = 218;
-/** A hole in the roof, in the west, where slates and trusses are gone: the Crown's sky, and where the light over the Thrums comes from. */
-export const hole = { x: [-114, 0], z: [-110, 8] } as const;
-/** The water in the pit, before the Treadler lifts her foot, and after. */
+/** The gorge between cliff, banks and the Roll, from the rock of the river's bed up. The mill's walls were at these, where there are any left: the north one still stands. */
+export const gorge = { min: [-260, -252, -204] as P3, max: [310, 212, 212] as P3 };
+/** The lake, before the Treadler lifts her foot, and after. */
 export const WATER = -137,
   LOW = -148;
-/** What is painted on the Posts: metres above the floor of the pit, to the nearest ten. Selvage's square is 236 up. */
+/** What is painted on the Posts: metres above the river's bed, to the nearest ten. Selvage's square is 236 up. */
 export const numeral = (y: number) => Math.round((y + 250) / 10) * 10;
 
 /* ---------- the frame ---------- */
@@ -59,7 +55,7 @@ const post = (id: string, name: string, x: number, z: number): Member => ({
   id,
   name,
   sort: 'post',
-  min: [x - H, hall.min[1], z - H],
+  min: [x - H, gorge.min[1], z - H],
   max: [x + H, 228, z + H],
   along: 'y',
   on: 'the floor of the pit',
@@ -71,9 +67,9 @@ export const members: Member[] = [
   post('post-ne', 'the north-east Post', EAST, NORTH),
   post('post-sw', 'the south-west Post', WEST, SOUTH),
   post('post-se', 'the south-east Post', EAST, SOUTH),
-  // Two rails the length of the hall, let into the Posts, from the north wall to the breast beam and the south wall.
-  beam('rail-w', 'the west rail', [WEST - 4, -32, hall.min[2]], [WEST + 4, -24, hall.max[2]], 'z', 'the two west Posts and both end walls'),
-  beam('rail-e', 'the east rail', [EAST - 4, -32, hall.min[2]], [EAST + 4, -24, hall.max[2]], 'z', 'the two east Posts and both end walls'),
+  // Two rails the length of the gorge, let into the Posts: from the mill's north wall and the cliff behind it, over the breast beam, to two brick piers in the shallows.
+  beam('rail-w', 'the west rail', [WEST - 4, -32, gorge.min[2]], [WEST + 4, -24, gorge.max[2]], 'z', 'the two west Posts, the north wall and a brick pier in the south'),
+  beam('rail-e', 'the east rail', [EAST - 4, -32, gorge.min[2]], [EAST + 4, -24, gorge.max[2]], 'z', 'the two east Posts, the north wall and a brick pier in the south'),
   // Girts across, over the rails: the first carries the Toll Road, the town and the plumb-bob.
   beam('girt-n', 'the toll beam', [X0, -28, NORTH - 5], [X1, -20, NORTH + 5], 'x', 'the two north Posts'),
   beam('girt-s', 'the south girt', [X0, -28, SOUTH - 4], [X1, -20, SOUTH + 4], 'x', 'the two south Posts'),
@@ -108,7 +104,7 @@ export const warp = {
 };
 /** From the last row over the breast beam and down to the back of the Roll. */
 export const cloth = { x: [X0, X1] as const, fall: [[160, 2], [196, -7.4], [204, -8.4], [208, -16], [180, -80], [167, -102]] as Line };
-/** The reed at rest: how wide, how high, and where it hangs. It swings from the roof on two arms. */
+/** The reed at rest: how wide, how high, and where it hangs. It swings from the loom's top on two arms. */
 export const comb = { x: [-106, 134] as const, y: [56, 150] as const, z: 141, teeth: [84, 148] as const };
 /** Middle line of each sword arm, from its pivot on the slates down to the comb. 6 m wide, 3 m thick. */
 export const arms: P3[][] = [

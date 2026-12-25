@@ -6,14 +6,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bears, rules, seams, judged } from './words.mjs';
+import { bears, heard as sounds, rules, seams, judged } from './words.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..'),
   W = ROOT + '/src/prototypes/underloom/world/',
   PAGE = ROOT + '/docs/underloom/anatomy.md';
 const { regions } = await import(W + 'plan/index.ts'),
   { Atlas } = await import(W + 'atlas.ts'),
-  F = await import(W + 'frame.ts');
+  F = await import(W + 'frame.ts'),
+  Land = await import(W + 'land.ts');
 const atlas = new Atlas(regions),
   arg = (k) => (process.argv.includes('--' + k) ? (process.argv[process.argv.indexOf('--' + k) + 1] ?? true) : null),
   n1 = (v) => String(+v.toFixed(1) + 0),
@@ -29,7 +30,8 @@ const byId = new Map(R.map((b) => [b.id, b]));
 const lap = (a, b, i) => Math.min(a.hi[i], b.hi[i]) - Math.max(a.lo[i], b.lo[i]);
 const NAME = { n: 'north', s: 'south', e: 'east', w: 'west', t: 'above', b: 'below' },
   SIDE = { n: [2, -1], s: [2, 1], e: [0, 1], w: [0, -1], t: [1, 1], b: [1, -1] };
-/** What lies beyond a side of a room: the nearest rooms that cover a good part of it, and how far the hall's own wall is. */
+const LAND = { n: 'the cliff', s: 'the Downs', e: 'the east bank', w: 'the west slope', b: 'the ground' };
+/** What lies beyond a side of a room: the nearest rooms that cover a good part of it, and how far the ground is, or what still stands of the mill's north wall. */
 function beyond(b, side) {
   const [ax, s] = SIDE[side],
     [u, v] = [0, 1, 2].filter((i) => i !== ax),
@@ -39,7 +41,13 @@ function beyond(b, side) {
     .map((c) => ({ id: c.id, gap: s > 0 ? c.lo[ax] - face : face - c.hi[ax], part: (lap(b, c, u) * lap(b, c, v)) / size }))
     .filter((c) => c.gap > -0.01 && c.part > 0.06)
     .sort((p, q) => p.gap - q.gap);
-  return { near: list.filter((c) => c.gap <= (list[0]?.gap ?? 0) + 14).slice(0, 3), wall: Math.abs((s > 0 ? F.hall.max : F.hall.min)[ax] - face) };
+  const near = list.filter((c) => c.gap <= (list[0]?.gap ?? 0) + 14).slice(0, 3),
+    [x, y, z] = b.lo.map((v, i) => (v + b.hi[i]) / 2);
+  if (ax === 1) return { near, land: s < 0 ? b.lo[1] - Land.ground(x, z) : Infinity };
+  // Along the level from the middle of that side until the ground is higher.
+  let land = 0;
+  while (land < 400 && Land.ground(ax ? x : face + s * land, ax ? face + s * land : z) < y) land += 2;
+  return { near, land: land < 400 ? land : Infinity };
 }
 
 /* ---------- does the frame stand in anybody's way? ---------- */
@@ -59,12 +67,14 @@ for (const b of R) {
   const [w, , deep] = b.plan.size,
     top = ['crown', 'harness.crownstair', 'cards.stormdoor'].some((s) => b.id.startsWith(s));
   for (const p of pieces) if (p.sort === 'post' && ((p.max[0] - p.min[0]) * (p.max[2] - p.min[2])) / (w * deep) > 0.2) faults.push(`${b.id}: ${p.name} takes up more than a fifth of it`);
-  if ([0, 1, 2].some((i) => b.lo[i] < F.hall.min[i] - 0.01 || (!top && b.hi[i] > F.hall.max[i] + 0.01))) faults.push(`${b.id} sticks out of the hall`);
+  if ([0, 1, 2].some((i) => b.lo[i] < F.gorge.min[i] - 0.01 || (!top && b.hi[i] > F.gorge.max[i] + 0.01))) faults.push(`${b.id} sticks out of the gorge`);
   if (!bears[b.id]) faults.push(`${b.id}: nobody has said what bears it (words.mjs)`);
 }
 for (const id of Object.keys(bears)) if (!byId.has(id)) faults.push(`words.mjs speaks of ${id}, which is no room`);
 const borders = [...atlas.doors.values()].filter((d) => d.a.split('.')[0] !== d.b.split('.')[0]);
 for (const d of borders) if (!seams[d.id]) faults.push(`door ${d.id} joins two regions and has no seam in words.mjs`);
+/** What one hears first of the other side, from both ends. */
+const heard = (d) => [d.a, d.b].map((id) => id.split('.')[0]).map((g, i, two) => `from ${byId.get(i ? d.b : d.a).plan.name}: ${sounds[two[1 - i]]}`).join('; ');
 for (const s of faults) console.error('wrong: ' + s);
 if (process.argv.includes('--check')) {
   console.log(faults.length ? `${faults.length} things wrong` : `The frame is clear of all ${atlas.doors.size} doors, and every room and border is accounted for.`);
@@ -151,9 +161,9 @@ function part(b) {
   if (up.length && ['thrums', 'harness', 'selvage', 'moth'].includes(own)) L.push(`- **Over it, to tie to:** ${up.slice(0, 4).map(say).join('; ')}.`);
   if (down.length && ['creel', 'selvage', 'crown', 'reed', 'cards'].includes(own)) L.push(`- **Under it, to stand on:** ${down.slice(0, 2).map(say).join('; ')}.`);
   const sides = ['n', 's', 'e', 'w', 't', 'b'].map((s) => {
-    const { near, wall } = beyond(b, s),
+    const { near, land } = beyond(b, s),
       bits = near.map((c) => `${c.id}${c.gap < 0.05 ? '' : ` ${n1(c.gap)} m off`}`);
-    if (wall < 12) bits.push(`${s === 't' ? 'the roof' : s === 'b' ? "the pit's rock" : `the hall's ${NAME[s]} wall`}${wall < 0.05 ? '' : ` ${n1(wall)} m off`}`);
+    if (land < (near.length ? near[0].gap + 30 : 400)) bits.push(land <= 0 ? (s === 'b' ? 'in the ground' : b.lo[0] < 0 ? 'in the west slope' : 'in the east bank') : `${LAND[s]} ${n1(land)} m off`);
     return `${NAME[s]} ${bits.join(', ') || 'air'}`;
   });
   L.push(`- **Next to it:** ${sides.join('; ')}.`);
@@ -187,15 +197,15 @@ const page = [
   '',
   '## 3. Seams',
   '',
-  'In the last ten metres before another region its stuff, light and sound have already come through, and yours have got into theirs. Both builders do their half; whoever builds second looks at what the first did. One thing crosses every border whole.',
+  'A border is forty metres long, twenty on each side of its door: over them stuff, light and sound of the two places mix, and the loudest steady sound of the next one is heard first, before anything of it is seen. Both builders do their half; whoever builds second looks at what the first did. One thing crosses every border whole.',
   '',
-  '| Door | From, to | What crosses it | What has got from the first into the second | And back |',
-  '| --- | --- | --- | --- | --- |',
-  ...borders.map((d) => `| ${d.id} | ${d.a}, ${d.b} | ${(seams[d.id] ?? ['', '', '']).join(' | ')} |`),
+  '| Door | From, to | What crosses it | What has got from the first into the second | And back | Heard first |',
+  '| --- | --- | --- | --- | --- | --- |',
+  ...borders.map((d) => `| ${d.id} | ${d.a}, ${d.b} | ${[...(seams[d.id] ?? ['', '', '']), heard(d)].join(' | ')} |`),
   '',
   '## 4. The judge',
   '',
-  'Each room is looked at from every door and every view, against the six rules in [world.md](world.md) §3 and the test: could somebody who knows nothing say what holds the ground up, what is below it, and what kind of place it belongs to?',
+  'Each room is looked at from every door and every view, against the seven rules in [world.md](world.md) §3 and the test: could somebody who knows nothing say what holds the ground up, what is below it, and what kind of place it belongs to?',
   '',
   list.length ? '| Room | Passes | When | What was seen |\n| --- | --- | --- | --- |\n' + list.map(([id, [ok, when, why]]) => `| ${id} | ${ok} | ${when} | ${why} |`).join('\n') : 'Nothing has been judged yet.',
   '',
