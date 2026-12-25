@@ -5,7 +5,7 @@ Metroid Prime and Dark Souls, looked at for one question: why does neither ever 
 **What this rests on.** First-hand: the position and size of every room in Prime (the [Randovania](https://github.com/randovania/randovania) data, measured by script), [Falcon Zero's maps](https://metroid.retropixel.net/games/mprime/maps.php) and
 eighteen large pictures of the two games; interviews with [LeRoy Strauss](https://shinesparkers.net/interviews/leroy-strauss/) (he built Prime's rooms) and [Kynan Pearson](https://www.nme.com/news/metroid-prime-2-dev-talks-about-construction-of-series-level-design-3094370) (Prime 2);
 the [Dark Souls design interview](https://darksouls.wiki.fextralife.com/Dark+Souls+1+-+Design+Works+Interview); transcripts of both owner's videos and of [chalkbound](https://www.youtube.com/watch?v=LUipZ9C3H58) and
-[illusory wall](https://www.youtube.com/watch?v=sr0ayFx4tBY). **Not seen:** the drawn maps inside the two videos (YouTube asked for a human check before frames could be taken), the Reddit thread, and the Fandom and StrategyWiki room pages. Sound in Prime is the thin spot: nothing first-hand.
+[illusory wall](https://www.youtube.com/watch?v=sr0ayFx4tBY). **Not seen:** the drawn maps inside the two videos (YouTube asked for a human check before frames could be taken), the Reddit thread, and the Fandom and StrategyWiki room pages. Added since: [Zoid Kirsch](https://metroiddatabase.com/?p=20734), one of Prime's programmers, on doors, halls and elevators, and [Miyazaki to Edge](https://www.gamebanshee.com/kwpxf) on borders.
 
 ## The short answer
 
@@ -31,7 +31,7 @@ than an invented one.
 → **Rule: for each room say in one line what was made, kept or carried here, which way it came in and which way it left. Two things in the room must show it, and one must be worn by it.**
 
 **4. A border is a walk.** Prime puts a bent hall, then a lift room, then another bent hall between regions: measured, the lift room is always about 40 m across and the hall next to it is typically 74 m long, some over 100. *Shoreline Entrance* (114 m) is snow before you reach the snow. *Burning Trail* (178 m) is Magmoor before Magmoor has a real room.
-Strauss built a snow hall before he built the Shorelines. In Dark Souls the lead said a change should be felt "gradually happening": Burg, lower Burg, sewer, muck, pit, each a little lower and darker.
+Strauss built a snow hall before he built the Shorelines. Miyazaki told Edge that if you jump between places you see the contrast but "don't feel the change gradually happening", so they walk you through it: Burg, lower Burg, sewer, muck, pit, each a little lower and darker.
 → **Rule: between the last room that is all ours and the first that is all theirs there are at least 40 m or 10 seconds of walking where materials, light and sound mix, and no straight line of sight end to end.**
 
 **5. One thing, several rooms.** *The crashed frigate* in Tallon is a wreck in the open, then the corridor you swim through, its reactor, its cargo hold, and comes out by the great tree: more than a dozen rooms on the map are one object. *Seath's tower* is seen from the Burg, the Parish, Sen's and Anor Londo, smaller or larger. *Sen's roof* and the *Parish bell tower* see one another.
@@ -49,7 +49,7 @@ together" in real space.
 → **Rule: doors sit in walls at least 1 m thick, and what crosses the wall (pipe, beam, cable, drain) comes out the other side at the same height and size.**
 
 **9. Same stuff, same hands, same light.** Strauss's first step in any room was to look at the rooms joined to it and match them, from a pool of textures every artist put into. The Depths and the Burg had one lead artist for the same reason. High places in Dark Souls are bright and low ones dark, one step at a time on the way down. Outside fights it has almost no music, so Firelink's song, heard as the lift comes down,
-is the sound of home; under the owner's video people still name hearing it from the lift as the moment they fell for the game.
+is the sound of home; under the owner's video people still name hearing it from the lift as the moment they fell for the game. **Prime couldn't do this:** each region's sounds were loaded in the elevator, so nothing of one is ever heard in the next. We have no such limit, and it is the cheapest way to beat it.
 → **Rule: before dressing a room, stand in each neighbour. No material, lamp or loop is used in one room only. Light gets darker with depth. The loudest steady sound of a place is heard in the room before it.**
 
 ## Where our own answer falls short
