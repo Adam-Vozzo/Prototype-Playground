@@ -14,8 +14,9 @@ import { face, guest, v } from './parts';
 export function missing(n: Now): string[] {
   const out: string[] = [];
   if (!n.is('#farthing')) out.push('the Three are one short');
-  if (!n.flag('pim.down')) out.push('Pim is still up on the Crown');
-  if (!n.flag('sixth.home')) out.push('Wray has gone back up for the sixth');
+  // Somebody the hero has walked straight past is a corner with nobody on it, and no name to call.
+  if (!n.flag('pim.down')) out.push(n.met('pim') ? 'Pim is still up on a ledge' : 'there is somebody up on a ledge who has never been asked down');
+  if (!n.flag('sixth.home')) out.push(n.met('wray') ? 'Wray has gone back up for the sixth' : 'there is a woman with paddles, in all that white, who has never been told');
   for (const [h, who] of [['murrey', 'Master Murrey is looking at his feet'], ['provost', 'the Provost is listening for something else'], ['treadler', "Nan won't look round"], ['reader', 'the Reader thinks it did it']] as const) if (!n.flag('forgiven.' + h)) out.push(who);
   return out;
 }

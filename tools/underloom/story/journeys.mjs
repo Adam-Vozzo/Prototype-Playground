@@ -11,6 +11,8 @@ const { converse } = await load('people/lines.ts');
 const { now } = await load('story/now.ts');
 const { scenes } = await load('story/scenes/index.ts');
 const { commissions, onBoard } = await load('sim/commissions.ts');
+const { epitaph, morning } = await load('story/epitaphs.ts');
+const { rows } = await load('story/scenes/credits.ts');
 const quiet = () => {};
 
 const A = new Atlas(plan.regions);
@@ -49,6 +51,7 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
   s.stitches.push(...(plan.starting ?? []));
   let room = plan.start,
     talks = 0;
+  const ended = [];
   const any = (l) => l[Math.floor(rnd() * l.length)];
   const speak = (game, who, lines, scene) => {
     let queue = [...lines],
@@ -90,6 +93,10 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
     const d = scenes[id];
     if (!d || s.flags['scene.' + id]) return;
     const game = make(s, room, { reads });
+    game.ui.choose = async (title, options, text) => {
+      for (const t of [title, text, ...options.flatMap((o) => [o.label, o.detail])]) if (t) hear?.({ who: '', text: t }, null, { who: '', room, save: s, n: now(game), scene: id, player: i });
+      return null;
+    };
     if (d.when && !d.when(now(game))) return;
     const over = [],
       stage = {
@@ -101,7 +108,7 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
     try {
       // Some wait for somebody to walk across a real room. Nobody is going to.
       let late;
-      await Promise.race([d.run(stage, b), new Promise((_, no) => (late = setTimeout(() => no(new Error('it waits for something that never comes')), 60)))]);
+      await Promise.race([d.run(stage, b), new Promise((_, no) => (late = setTimeout(() => no(new Error('it waits for something that never comes')), id === 'end.tie' ? 4000 : 60)))]);
       clearTimeout(late);
     } catch (e) {
       faults.push(`scene ${id}, player ${i}: ${e.stack.split('\n').slice(0, 3).join(' ')}`);
@@ -111,7 +118,16 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
     d.after?.(game, b);
   };
   /** Things done between one place and the next that the plan doesn't keep. */
+  const wakings = () => {
+    const by = any(['', '', 'nib', 'shuttlejaw', 'snips', 'beadle', 'spinner', 'eel']),
+      cause = by ? 'bite' : any(['fall', 'burn', 'beat', 'drown', 'cold', 'shock']);
+    s.flags.deaths = (s.flags.deaths ?? 0) + 1;
+    s.story = { died: { cause, by, room } };
+    for (const text of [epitaph(make(s, room), cause), ...morning(make(s, room))]) hear?.({ who: '', text }, null, { who: 'waking', room, save: s, n: now(make(s, room)), player: i });
+    s.flags.nights = (s.flags.nights ?? 0) + 1;
+  };
   const deeds = () => {
+    if (rnd() < 0.08) wakings();
     for (const c of commissions) {
       if (s.commissions[c.id] === 'open' && rnd() < 0.2) s.commissions[c.id] = 'done';
       if (s.commissions[c.id] === 'done' && room === 'selvage.town' && rnd() < 0.7) ((s.commissions[c.id] = 'paid'), (s.flags[c.mends] = 1));
@@ -149,5 +165,21 @@ export async function play(i, { hear, reads = new Set(), seed = 1, chatty = 0.7 
     }
     if (x.id) s.taken[x.id] = 1;
   }
-  return { save: s, faults, talks, journal: j.journal, clock: j.clock };
+  // The last row, taken every way it can go, as whoever they turned out to be.
+  if (s.events['#finisher']) {
+    room = 'reed.hook';
+    const was = JSON.stringify(s),
+      n = now(make(s, room));
+    for (const [k, v] of Object.entries({ farthing: n.is('#farthing'), pim: n.flag('pim.down'), sixth: n.flag('sixth.home'), murrey: n.flag('forgiven.murrey'), provost: n.flag('forgiven.provost'), treadler: n.flag('forgiven.treadler'), reader: n.flag('forgiven.reader') })) if (!v) ended.push('without ' + k);
+    for (const id of ['end.choose', 'end.hold', 'end.finish', 'end.tie']) {
+      await scene(id);
+      if (id !== 'end.choose' && s.flags['scene.' + id]) {
+        ended.push(id.slice(4));
+        for (const r of rows(now(make(s, room)), id.slice(4))) for (const text of [r.role, ...r.names]) hear?.({ who: '', text }, null, { who: 'credits', room, save: s, n: now(make(s, room)), scene: id, player: i });
+      }
+      for (const k of Object.keys(s)) delete s[k];
+      Object.assign(s, JSON.parse(was));
+    }
+  }
+  return { save: s, faults, talks, ended, journal: j.journal, clock: j.clock };
 }

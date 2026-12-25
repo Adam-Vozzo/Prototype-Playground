@@ -17,7 +17,7 @@ const N = Number(arg('n', 200)),
 const lines = new Map(),
   wrong = new Map(),
   faults = new Map(),
-  tally = { talks: 0, first: {}, hand: {}, last: {}, early: 0, orders: new Set() };
+  tally = { talks: 0, ends: {}, first: {}, hand: {}, last: {}, early: 0, orders: new Set() };
 const add = (m, k, v = 1) => (m[k] = (m[k] ?? 0) + v);
 /** Everything that is so, as short words. */
 const truths = (s) => {
@@ -36,7 +36,8 @@ for (let i = 0; i < N; i++) {
       const text = l ? l.text : c.label,
         who = l ? l.who || 'caption' : 'YOU to ' + a.who,
         key = `${who}|${text}`,
-        why = untrue(text, a.n, { who, room: a.room, label: !!c }) ?? more(text, a.n, { who, room: a.room, label: !!c, speaker: a.who, scene: a.scene });
+        // To hold it is to have it be a quarter to again, for good.
+        why = a.scene === 'end.hold' ? null : untrue(text, a.n, { who, room: a.room, label: !!c }) ?? more(text, a.n, { who, room: a.room, label: !!c, speaker: a.who, scene: a.scene });
       if (why) {
         const k = `${why}: ${who}: ${text}`,
           e = wrong.get(k) ?? wrong.set(k, { n: 0, in: new Set() }).get(k);
@@ -51,6 +52,7 @@ for (let i = 0; i < N; i++) {
     },
   });
   tally.talks += r.talks;
+  for (const e of r.ended) add(tally.ends, e);
   for (const f of r.faults) add(faults, f) && faults.set(f.replace(/player \d+/, 'a player'), 1);
   // Where they went first after the town, and in what order the Hands let go.
   const ev = r.journal.filter((x) => x.kind === 'event').map((x) => x.what),
@@ -63,6 +65,7 @@ for (let i = 0; i < N; i++) {
 const show = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ');
 console.log(`${N} players, ${tally.talks} conversations, ${lines.size} different lines and answers.`);
 console.log(`After the town: ${show(tally.first)}. First Hand: ${show(tally.hand)}. Last: ${show(tally.last)}. ${tally.orders.size} orders of the four; ${tally.early} let one go before catching the stitch.`);
+console.log(`Endings taken: ${show(tally.ends)}.`);
 console.log(`Conversations that broke or never ended: ${faults.size}`);
 for (const [f] of [...faults].slice(0, 20)) console.log('  ' + f);
 console.log(`Lines said when they weren't so: ${wrong.size}`);

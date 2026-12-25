@@ -19,7 +19,7 @@ const only: Record<string, string> = { 'dye.mixing': '#dyer', 'dye.tidemark': '#
 const until: Record<string, string> = {
   'drifts.fold': '#carder', 'drifts.blowroom': '#carder', 'creel.dowager': '#dowager', 'dye.redroom': '#dyer', 'dye.woad': '#pumps', 'dye.boiler': '#pumps', 'moth.farthing': '#farthing', 'moth.tinea': '#tinea',
   'harness.court': '#provost', 'harness.tuning': '#tuned', 'treadles.right': '#right', 'treadles.left': '#left', 'treadles.pikepool': '#pike', 'treadles.foot': '#treadler', 'cards.reading': '#reader', 'crown.roost': '#kite',
-  drifts: '#carder', harness: '#provost',
+  'creel.run': '#caught', drifts: '#carder', harness: '#provost', creel: '#row',
 };
 
 export interface Rumour {

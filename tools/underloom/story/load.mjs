@@ -11,7 +11,7 @@ const server = await createServer({
   appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null, ws: false },
   // Nobody can be drawn here, so whoever a scene sends for is whatever `globalThis.somebody` makes.
-  plugins: [{ name: 'nobody', enforce: 'pre', transform: (code, id) => (id.endsWith('/people/people.ts') ? code.replace(/export (async )?function person\(/, 'export const person = async () => globalThis.somebody();\nexport async function drawn(') : undefined) }],
+  plugins: [{ name: 'nobody', enforce: 'pre', transform: (code, id) => (id.endsWith('/scenes/outside.ts') ? 'export const outside = async () => {};' : id.endsWith('/people/people.ts') ? code.replace(/export (async )?function person\(/, 'export const person = async () => globalThis.somebody();\nexport async function drawn(') : undefined) }],
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 export const load = (p) => server.ssrLoadModule(join(ROOT, p));
@@ -30,7 +30,7 @@ export function make(save, room = 'selvage.town', { reads, body = {}, arms = nul
   const node = new Proxy({ x: 0, y: 0, z: 0 }, { get: (t, k) => t[k] ?? (k === 'then' ? undefined : () => node) }); // any point: every method gives the point back
   const player = {
     food: 4, foodMax: 6, foodSleep: 4, hp: 5, hpMax: 5, lint: save.lint, pos: node, yaw: 0, cold: 0, thread: 6, threadMax: 6, pins: 3, pinsMax: 3,
-    notions: new Map(Object.entries(save.notions)), carrying: arms, feed: () => true, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
+    notions: new Map(Object.entries(save.notions)), carrying: arms, node: { visible: true }, feed: () => true, heal() {}, freeze() {}, has: () => true, matter: {}, ...body,
   };
   const quiet = () => {};
   return {
@@ -38,7 +38,7 @@ export function make(save, room = 'selvage.town', { reads, body = {}, arms = nul
     sound: { play: quiet, tension: quiet, boss: quiet }, fx: { burst: quiet, blow: quiet },
     ui: { toast: quiet, title: quiet, hint: quiet, busy: false, choose: async () => null, got: quiet, talk: async () => {}, fade: async () => {} },
     bus: { emit: quiet, on: () => quiet }, things: { tagged: () => [], near: () => [] }, signal: new AbortController().signal,
-    persist: quiet, hitstop: quiet, shake: quiet, done: (f) => (save.events[f] = 1), go: async () => true, world: null,
+    persist: quiet, hitstop: quiet, shake: quiet, scene: { add: quiet, remove: quiet }, done: (f) => (save.events[f] = 1), go: async () => true, world: null,
   };
 }
 

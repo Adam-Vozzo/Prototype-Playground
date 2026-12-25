@@ -15,6 +15,15 @@ export const moth: SceneBook = {
       await s.shot(eye, up, { fov: 58 });
       s.sound('moment.snip', up, { gain: 0.35, pitch: 0.8 });
       await s.wait(2.4);
+      // Something walks past, in one boot. It is your boot. The room looks after what happens to it (world/regions/thrums/things.ts).
+      const nib = b.game.things.near(hero.pos, 16).find((e) => e.kind === 'nib' && !e.gone);
+      if (nib) {
+        s.sound('step-cloth', nib.pos, { gain: 0.8 });
+        await s.wait(0.5);
+        await s.shot(eye, nib, { over: 0.6, fov: 34 });
+        s.sound('step-cloth', nib.pos, { gain: 0.8, pitch: 0.92 });
+        await s.wait(2.6);
+      }
       const f = b.who;
       if (f) {
         // Somebody leans in.
