@@ -2,7 +2,7 @@
 
 The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, warnings, blows, openings, phases, dying, trying again, the end. Your boss is one file: numbers, and how its body takes them. `bosses/straw.ts` is a whole one made of boxes; copy it.
 
-**Try it:** `#/underloom?area=sampler&boss=<id>` (a bare arena). **In a room:** in `live`, `await boss(r, '<id>', { item: 'running' })`. If its flag is set there is no fight, and `after` puts up what is left.
+**Try it:** `#/underloom?area=sampler&boss=<id>` (a bare arena). **In a room:** in `live`, `await boss(r, '<id>', { item: 'running' })`. The item lies at the mark called after it, or `stitch`; anything else in that room whose `needs` is the boss's flag is laid out with it. If its flag is set there is no fight, and `after` puts up what is left.
 
 ## Before any code
 1. One sentence: what does it want? That is `wants`. If the fight doesn't show it, change the fight.
@@ -14,7 +14,9 @@ The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, wa
 `id, name, flag, wants, owns, phases, wakes (3 s at most), turns, ends, palette, make, yard, after`. Then add one line to `later` in `bosses/index.ts`: region rooms look there, so yours turns up in its room from then on.
 - `owns`: stitches the hero is *sure* to have: the event's `needs` in the plan, and no more, because there is no fixed order. The judge allows no others. Anything else (a pin in a gear, a charged one) may help, never be needed.
 - `keeps: 17`: it keeps to its own ground, this far from its mark. The check walks round that edge and not into the corners.
-- `legs: under` (from `moves.ts`): a fight on the bottom of a pool, in lead soles. Slower feet, long jumps, no ducking: crouching there means letting go of the lead. The room needs `air` zones on the floor.
+- `level: 1.6`: how far above or below its floor the hero still counts as in there with it (5 m if left out). The fight waits until they have come down, and lets go of one who has stood up on a ledge for ten seconds.
+- `among: ['eel']`: animals of the room that may stay. All others are sent out before it begins.
+- `legs: under` (from `moves.ts`): a fight on the bottom of a pool, in lead soles. Slower feet, long jumps, no ducking: crouching there means letting go of the lead. The room needs `air` zones on the floor. No move begins while they are still coming down from a jump, and nobody runs out of breath while somebody talks. Leave no overhang over anything to be climbed.
 - `eager: ['snap', 'tail']`: how it gets harder. For each Hand that has let go already there is one chance in five that it goes straight on from one of these to another move, with its own warning. **Never add health for that.**
 - `yard(m, mark)`: a plain floor with the marks you need, down to z = 28, where the hero starts. The mark named after your boss is the middle of the arena. Say at the top of the file what the real room must have: size, floor, cover, things to climb, marks. Its builder reads that.
 - `make(f)` gives a `Body`. `update(dt)` runs every step at every stage: read `f.stage`, `f.id` (the move), `f.k` (0..1 through the stage), `f.t`, and pose the body. Ease towards poses so that stages blend.
@@ -56,8 +58,7 @@ Call `f.settle()` at the moment they come to terms. `f.hear()` is for one who is
 
 ## Asked for again: `again`
 A second bout, for the Dowager and the Four (world.md §7). Give the plan `again: { flag, needs, asks, wants, owns, phases }`; the flag and what it needs are in the plan's `events`. It uses the same `make` (`f.again` is true) and starts when they are asked. Nobody dies of it: it ends in `ends`, then `after` puts them back, and they ask again whether you won or lost. Whoever was danced with ties the knot on, there, without a word. Do this only when the first fight is good.
-- `after` must return who is left, named `<id>`. One with a `voice` asks when a talk with them closes; others get a prompt.
-- A conversation that wants its own words can call `offerOf(game)?.begin()`.
+- `after` must return who is left, named `<id>`. One without a `voice` gets a prompt. One with a voice asks in the story's words (`story/bouts.ts`), which calls `offerOf(game)?.begin()`.
 
 ## Done for you, so don't
 Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, white flashes never more than three a second (`f.flash`), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
@@ -69,4 +70,5 @@ Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws 
 `node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=<id>&runs=3&moves=1"`
 - **The judge** plays every answer from every distance, with a hero who takes 0.3 s to notice. It must find nothing wrong.
 - **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come. Then the second bout, won and lost.
+- **In its real room**, once a region has it: `node tools/underloom/shot.mjs --room thrums.knot --script tools/underloom/checks/arenas.js --query "who=<id>"`. In by the door with the least one can have; die, wake in the nearest bed, and find it all as it was; win; the flag, the prize and every way on; come back. `kit=late` does it with everything, the other Hands gone.
 - Bots prove that it is possible and fair. They can't tell you whether it can be read, or is any fun. Take pictures of every warning at the game's camera, look at them hard, and play it.
