@@ -1,7 +1,7 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, paneFor, portal, pressed, rags, smooth, swell, tau, track, tube, turned, wall, windows,
+  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, TROD, tau, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 
@@ -38,17 +38,19 @@ const thicket: Shape = (m, r) => {
     ground: Ground = pressed((x, z) => Math.max(0.03, shelf(x, z) + 1.6 * hump(x, z, -14, 20, 10, 6) + 2 * hump(x, z, 1, 21, 14, 7) - low * smooth(0, 1.5, shelf(x, z))), [way], 2.2);
   r.floor({ ...boards, tint: 0x857a78 });
   land(m, r, ground, { step: 1.9, ways: [way] });
-  r.walls(wall, { reveal: old });
+  // Four walls and a corner of the roof. The combs go on holding back what the walls no longer do.
   const roof = 17,
-    gaps = [paneFor(-2, 6, 2, roof), paneFor(14, 9, -14, roof), paneFor(-14, 1, 14, roof)];
-  glazing(m, r, { y: roof, rise: 2.5, missing: (x, z) => gaps.some(([a, b]) => Math.abs(x - a) < 4.5 && Math.abs(z - b) < 5) });
-  columns(m, r, ground, roof - 1.2, { every: 2 });
-  windows(m, r, 'e', 6, 3, 8, { packed: 0.4, every: 2 });
-  windows(m, r, 'w', 5, 3, 8, { packed: 0.3, every: 2, from: -21, to: 8 });
+    standing = (x: number, z: number) => z < 0 && x > -4;
+  ruin(m, r, 'n', { top: (x) => mix(13.4, 17.5, smooth(-10, 8, x)), hole: { y: 9.6, w: 3, h: 3, skip: (x) => x > -6 }, wool: 0.4 });
+  ruin(m, r, 'e', { top: (z) => mix(17, 9, smooth(-8, 14, z)) + 0.8 * Math.sin(z / 2), hole: { y: 6, w: 3.2, h: 7, skip: (z) => z > 8 }, wool: 0.4 });
+  ruin(m, r, 's', { top: (x) => 7.4 + 2.4 * Math.sin(x / 6 + 1), hole: { y: 3.6, w: 3.4, h: 6, skip: (x) => x > 12 }, wool: 0.45 });
+  ruin(m, r, 'w', { top: (z) => mix(14.5, 8.6, smooth(-12, 8, z)) + Math.sin(z / 3), hole: { y: 6.8, w: 3.2, h: 6, skip: (z) => z < -14 }, wool: 0.4 });
+  glazing(m, r, { y: roof, rise: 2.5, bones: standing, missing: (x, z) => z > -10 || x < 8 });
+  columns(m, r, ground, (x, z) => (standing(x + 2, z) || standing(x + 2, z - 4) ? roof - 1.2 : ground(x, z) + 5 + 2 * Math.sin(x + z * 2)), { every: 2, broken: (x, z) => !(standing(x + 2, z) || standing(x + 2, z - 4)) });
   // The racks: gigs of wire combs, for raising a nap.
   for (const [x0, x1, z, y, h] of [[-21, -8, 7, 0.2, 3.6], [-7, 10.5, 7, 0.4, 3.6], [-11.5, 4, -3, 3.4, 3.2], [5, 21, -3, 3, 3.6], [-21, -6, -13, 5.4, 3.4], [-5, 9.5, -13, 6.4, 3.4]] as const) {
     const w = x1 - x0;
-    m.box((x0 + x1) / 2, y - 0.6 < 0 ? 0 : y - 0.6, z, w, h - 0.6, 0.9, { ...old, tint: 0x857870 });
+    m.box((x0 + x1) / 2, y - 0.6 < 0 ? 0 : y - 0.6, z, w - 0.12, h - 0.66, 0.86, { ...old, tint: 0x857870 });
     k.hackle(m, (x0 + x1) / 2, y + h - 1.4, z + 0.1, w, 2, { rows: 2 });
   }
   for (const [x, z, h, s] of [[-19, 9.5, 6, 1.7], [-3, 19.5, 5, 1.5], [3, 9.4, 7.5, 2.1], [-13, 20, 4, 1.2], [19.6, 14, 6, 1.6], [20, -1, 6.4, 1.9], [1, 4.4, 5.5, 1.7], [-12, 4.6, 4.6, 1.5], [-20, 2, 7, 2.2], [-1, -5, 5, 1.6], [9, -5.2, 6, 1.9], [-20, -11, 6, 1.8], [-12, -17, 7, 2.4], [-3, -19.6, 5, 1.8], [5, -16, 6, 2], [20.4, -9, 4.6, 1.5], [11, -20.4, 4.4, 1.4]] as const) teasel(m, x, ground(x, z), z, h, s);
@@ -58,8 +60,8 @@ const thicket: Shape = (m, r) => {
   portal(m, r, 'dr-16', { lamp: false });
   // The comb store, in the corner. It has filled up to the lintel.
   const Q = Math.max(0.02, ground(19.2, 19.4) - 0.4);
-  m.box(19.2, 0, 19.4, 4.4, Q + 0.04, 4, { ...old });
-  m.box(19.2, Q, 17.3, 4.4, 3.4, 0.24, { ...old, tint: 0x8d7c74 }, 'b');
+  m.box(19.2, 0, 19.4, 4.36, Q + 0.04, 3.9, { ...old }, 'b');
+  m.box(19.24, Q, 17.3, 4.3, 3.38, 0.24, { ...old, tint: 0x8d7c74 }, 'b');
   for (const s of [-1, 1]) m.box(17.1, Q, 19.4 + s * 1.7, 0.24, 3.4, 0.9, { ...old, tint: 0x8d7c74 }, 'b');
   m.box(17.1, Q + 2.5, 19.4, 0.24, 0.9, 2.6, { ...old, tint: 0x8d7c74 });
   k.cap(m, 19.2, Q + 3.4, 19.3, 4.8, 4.5, 0.4);
@@ -96,7 +98,7 @@ const walk: Shape = (m, r) => {
     east = (z: number) => mix(0.6, 2.6, smooth(-30, 0, z)),
     S = 24,
     top = (z: number) => 12.8 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7);
-  land(m, r, ground, { step: 2, ways: [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : way.at(x, z).off < way.wide * 0.62 ? k.path : k.floor) });
+  land(m, r, ground, { step: 2, ways: [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : way.at(x, z).off < way.wide * 0.62 ? TROD : k.floor) });
   const cut: Coat = { ...k.floor, tint: 0xdcd8e6, foot: 0.25 };
   for (let z = -39.4; z < S; z += 3.17) {
     const e = Math.min(S, z + 3.17),
@@ -120,15 +122,16 @@ const walk: Shape = (m, r) => {
     turned(m, 0, 0, 0, [[0.2, 1.2], [1.2, 1.5], [2.4, 2.2], [3.2, 3.2], [3.4, 3.5]], 14, { tex: 'iron', tint: 0x4a4654, solid: false, cell: 2 }, { caps: false, inner: true });
   });
   duct(m, [[-2, 10.6, -14], [-2, 16, -14], [-4, 17, -14], [-17.4, 17, -14]], 1);
-  lineShaft(m, [-1.8, 20, -38], [-1.8, 20, 32], { every: 8.75, roof: 23.6, to: [null, [-1.8, 11.5, -27], null, [-1.8, 11, -11], null, [-1.8, 10.5, 5], [-1.8, 10, 18], null] });
-  // Walls and roof.
-  r.walls(wall, { reveal: old });
+  lineShaft(m, [-1.8, 20, -38], [-1.8, 20, -12], { every: 8.6, roof: 23.6, to: [null, [-1.8, 11.5, -27], null, [-1.8, 11, -11]] });
+  // The shed's walls, and as much of its roof as leans on the mill. South there is hardly a wall at all: that is where it comes in.
   const roof = 24,
-    gaps = [paneFor(-11, 5, 2, roof), paneFor(8, 3, 26, roof), paneFor(9, 1, -20, roof), paneFor(-12, 8, -26, roof)];
-  glazing(m, r, { y: roof, rise: 3.4, missing: (x, z) => gaps.some(([a, b]) => Math.abs(x - a) < 4.5 && Math.abs(z - b) < 6) });
-  columns(m, r, ground, roof - 1.2, { every: 2, r: 0.42 });
-  windows(m, r, 'e', 9, 3.2, 11, { packed: 0.25, every: 2 });
-  windows(m, r, 'w', 13, 3.2, 8, { packed: 0.2, every: 2 });
+    standing = (x: number, z: number) => z < -22 || (z < -6 && x > -6);
+  ruin(m, r, 'n', { top: (x) => 25.6 - Math.abs(x) * 0.12, wool: 0.35 });
+  ruin(m, r, 'w', { top: (z) => mix(mix(23.6, 25, smooth(-14, 2, z)), 14, smooth(8, 36, z)) + Math.sin(z / 4), hole: { y: 14.4, w: 3.6, h: 6.5, skip: (z) => z < -18 && z > -30 }, wool: 0.4 });
+  ruin(m, r, 'e', { top: (z) => mix(21.8, 11, smooth(-14, 26, z)) + 0.9 * Math.sin(z / 3), hole: { y: 7.2, w: 3.4, h: 7.5, skip: (z) => z < 0 }, wool: 0.4 });
+  ruin(m, r, 's', { top: (x) => 8.6 + 1.6 * Math.sin(x / 3), hole: { y: 5.4, w: 4, h: 6 }, wool: 0.45 });
+  glazing(m, r, { y: roof, rise: 3.4, bones: standing, missing: (x, z) => z > -28 || Math.sin(x * 2 + z) > 0 });
+  columns(m, r, ground, (x, z) => (standing(x, z - 3) ? roof - 1.2 : x > 0 ? 14.6 + 2 * Math.sin(z) : ground(x, z) + 6 + 3 * Math.sin(z * 1.3)), { every: 2, r: 0.42, broken: (x, z) => !standing(x, z - 3) });
   // The mill's old end wall, and its attic window, which is a door now.
   k.roof(m, 2.3, 3.6, -37.9, 8, 3, 2.6, { ends: false });
   // Along the east wall, up to the bins.
@@ -140,7 +143,7 @@ const walk: Shape = (m, r) => {
   portal(m, r, 'dr-5');
   rags(m, r, way, ground, { every: 12, from: 6, off: 2.4, lit: (i) => i % 4 === 2, blow: Math.PI, h: 3.2 });
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
-  for (const [x, z, yaw] of [[-9.6, -22.6, 0], [-13.4, -22.4, 0.5], [-8, -26, -0.3], [-13.6, -26.4, 0.1], [-9.4, -29.6, 0], [-13.2, -30, 0.4]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  for (const [x, z, yaw] of [[-9.6, -22.6, 0], [-13.4, -22.4, 0.5], [-8, -26, -0.3], [-13.6, -26.4, 0.1], [-10.8, -28.4, 0], [-7.6, -29.6, 0.4]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
   // Things to stand behind, off the back of the last cart as it went: down the wall side, a slide apart.
   for (let i = 0; i < BALES; i++) k.bale(m, -15, ground(-15, -16.6 + i * 5) - 0.25, -16.6 + i * 5, 2.9, 2.5 + 0.12 * Math.sin(i * 5), 1.8, { yaw: 0.14 * Math.sin(i * 1.7) });
   if (!low) {
@@ -151,7 +154,7 @@ const walk: Shape = (m, r) => {
     m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });
   }
   // Fires stand well off it: Fleeces bolt from fire.
-  r.mark('brazier', -15.4, ground(-15.4, -36.4), -36.4);
+  r.mark('brazier', -16, ground(-16, -37.8), -37.8);
   r.mark('brazier', -15, ground(-15, 36.6), 36.6);
   r.mark('brazier', 5.4, ground(5.4, -29), -29);
   // The herd's round: from the fold in the lee of the end wall down into the wind, about, and home with it behind them.
@@ -215,9 +218,9 @@ const whiteout: Shape = (m, r) => {
     ground: Ground = (x, z) => 0.5 + 0.35 * wave(x, z, 8) + (Math.abs(x + 17.7) < 3 && z > 18 ? -0.45 * smooth(18, 22, z) : 0);
   r.floor({ ...boards, tint: 0x857a78 });
   land(m, r, ground, { step: 2.2 });
-  r.walls(wall, { reveal: old });
-  glazing(m, r, { y: 19.4, rise: 3.6, missing: (x, z) => (Math.round(x / 8) + Math.round(z / 16)) % 3 !== 0 });
-  columns(m, r, ground, 18.2, { every: 2 });
+  // The top floor of the highest hall, and nothing on it any more but stumps.
+  for (const s of ['n', 'e', 's', 'w'] as const) ruin(m, r, s, { top: (v) => (s === 's' && v < -10 ? 7 : 4.6) + 1.6 * Math.sin(v / 4 + (s === 'n' ? 2 : 0)), hole: { y: 1.8, w: 3, h: 5, every: 2 }, wool: 0.5 });
+  columns(m, r, ground, (x, z) => 4.5 + 3 * Math.sin(x * 1.3 + z), { every: 2, broken: () => true });
   posts.forEach(([x, , z], i) => {
     k.marker(m, r, x, ground(x, z), z, 2.4, { yaw: 1.2 + i });
     r.mark('post', x, ground(x, z), z);

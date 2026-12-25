@@ -105,6 +105,8 @@ export function pressed(y: (x: number, z: number) => number, ways: Track[], soft
 
 /* ---------- the ground ---------- */
 export type Ground = (x: number, z: number) => number;
+/** Where feet go. Hardly another colour: it is the hollow, the prints and the flags that say so. */
+export const TROD: Coat = { ...k.path, tint: 0xf3f0f6 };
 export interface LandOptions {
   /** Cell size, metres. */
   step?: number;
@@ -139,7 +141,7 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
         mx = (a[0] + b[0]) / 2,
         mz = (a[2] + g[2]) / 2,
         my = (a[1] + b[1] + e[1] + g[1]) / 4,
-        coat = o.coat ? o.coat(mx, mz, my) : o.ways?.some((w) => w.at(mx, mz).off < w.wide * 0.62) ? k.path : k.floor;
+        coat = o.coat ? o.coat(mx, mz, my) : o.ways?.some((w) => w.at(mx, mz).off < w.wide * 0.62) ? TROD : k.floor;
       if (!coat) continue;
       const size = coat.tex === 'trodden' ? 3 : 4,
         q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
@@ -148,7 +150,8 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
 }
 
 /* ---------- what holds it up ---------- */
-const GRID = 8,
+const SILL = 0.012,
+  GRID = 8,
   FIRST = 4;
 /** Where the mill's columns stand in this room, in its own space. `every` 2 takes every other one, the taller halls' way. */
 export function grid(r: Kit, every = 1, inset = 1.4): [number, number][] {
@@ -161,19 +164,21 @@ export function grid(r: Kit, every = 1, inset = 1.4): [number, number][] {
   return out;
 }
 /** Cast iron, from `y` up to `top`, where its head spreads to carry a girder. */
-export function column(m: Mason, x: number, y: number, z: number, top: number, o: { r?: number; foot?: boolean } = {}) {
+export function column(m: Mason, x: number, y: number, z: number, top: number, o: { r?: number; foot?: boolean; broken?: boolean } = {}) {
   const R = o.r ?? 0.36,
     h = top - y,
     n = Math.max(2, Math.min(5, Math.round(h / 6)));
   turned(m, x, y, z, Array.from({ length: n + 1 }, (_, i): [number, number] => [((h - 1.1) * i) / n, R * (1 - 0.14 * (i / n))]), 8, { ...iron, foot: 0.3 }, { caps: false });
+  // Snapped off, with lint on the stump.
+  if (o.broken) return void turned(m, x, y + h - 1.15, z, [[0, R * 0.9], [0.5, R * 0.8], [0.62, R * 1.3], [0.86, R * 0.9], [0.95, 0.02]], 8, { ...k.floor, solid: false }, { caps: false });
   if (o.foot) turned(m, x, y, z, [[0, R * 1.9], [0.35, R * 1.8], [0.55, R * 1.1]], 8, iron, { caps: false });
   turned(m, x, y + h - 1.15, z, [[0, R * 0.9], [0.12, R * 1.25], [0.24, R * 0.95], [0.8, R * 1.7], [1.15, R * 2.3]], 8, deco(iron), { caps: false });
 }
 /** All of them. `y` says where the ground is, so that they come up out of it. `skip` leaves some out. */
-export function columns(m: Mason, r: Kit, y: number | Ground, top: number, o: { every?: number; r?: number; skip?: (x: number, z: number) => boolean; foot?: boolean } = {}) {
+export function columns(m: Mason, r: Kit, y: number | Ground, top: number | Ground, o: { every?: number; r?: number; skip?: (x: number, z: number) => boolean; foot?: boolean; broken?: (x: number, z: number) => boolean } = {}) {
   for (const [x, z] of grid(r, o.every ?? 1)) {
     if (o.skip?.(x, z)) continue;
-    column(m, x, Math.max(0, typeof y === 'number' ? y : y(x, z) - 1.2), z, top, { r: o.r, foot: o.foot ?? typeof y === 'number' });
+    column(m, x, Math.max(0, typeof y === 'number' ? y : y(x, z) - 1.2), z, typeof top === 'number' ? top : top(x, z), { r: o.r, foot: o.foot ?? typeof y === 'number', broken: o.broken?.(x, z) });
   }
 }
 /** A lattice girder from a to b, `h` deep, hanging below its line. */
@@ -191,9 +196,10 @@ export function girder(m: Mason, a: P, b: P, h = 1.3, o: { every?: number; coat?
 }
 /**
  * Trusses and glass over a hall, in saw-teeth that run east and west. `y` is the height of the girders' tops, `rise` how high a tooth
- * stands above it. `missing(x,z)`: is the pane over there gone? Panes stop the light and the hero; gaps don't.
+ * stands above it. `missing(x,z)`: is the pane over there gone? Panes stop the light and the hero; gaps don't. `bones(x,z)`: does the truss
+ * over there still stand?
  */
-export function glazing(m: Mason, r: Kit, o: { y: number; rise: number; missing?: (x: number, z: number) => boolean; every?: number; bay?: number; tint?: number; level?: number; x?: [number, number] }) {
+export function glazing(m: Mason, r: Kit, o: { y: number; rise: number; missing?: (x: number, z: number) => boolean; bones?: (x: number, z: number) => boolean; every?: number; bay?: number; tint?: number; level?: number; x?: [number, number] }) {
   const { y, rise } = o,
     [X, , Z] = r.plan.at!,
     g = GRID * (o.every ?? 2),
@@ -210,17 +216,23 @@ export function glazing(m: Mason, r: Kit, o: { y: number; rise: number; missing?
     const [a, b] = [zs[j - 1], zs[j]],
       // The glass faces north, the way a mill's does; the back of the tooth is boarded.
       up = mix(a, b, 0.3);
-    if (j > 1) girder(m, [x0, y, a], [x1, y, a], 1.3, { every: 4 });
+    const stands = xs.slice(1).map((q, i) => !o.bones || o.bones((xs[i] + q) / 2, (a + b) / 2)),
+      behind = j > 1 && xs.slice(1).map((q, i) => !o.bones || o.bones((xs[i] + q) / 2, (zs[j - 2] + a) / 2));
     for (let i = 1; i < xs.length; i++) {
       const [p, q] = [xs[i - 1], xs[i]],
         n = Math.max(1, Math.round((q - p) / 4));
+      if (behind && (stands[i - 1] || behind[i - 1])) girder(m, [p, y, a], [q, y, a], 1.3, { every: 4 });
+      if (!stands[i - 1]) continue;
       if (!o.missing?.((p + q) / 2, (a + up) / 2)) m.quad([p, y, a], [q, y, a], [q, y + rise, up], [p, y + rise, up], glass, [[0, 0], [n, 0], [n, 1.4], [0, 1.4]]);
       if (!o.missing?.((p + q) / 2, (up + b) / 2)) m.quad([p, y + rise, up], [q, y + rise, up], [q, y, b], [p, y, b], { tex: 'plank', tint: 0x7a7480, solid: 'wood', cell: 5 });
-      beam(m, [q, y - 0.1, a], [q, y + rise - 0.1, up], 0.16, 0.24, deco(dark));
-      beam(m, [q, y + rise - 0.1, up], [q, y - 0.1, b], 0.16, 0.24, deco(dark));
-      beam(m, [q, y - 0.12, a], [q, y - 0.12, b], 0.14, 0.2, deco(dark));
+      for (const e of i === 1 || !stands[i - 2] ? [p, q] : [q]) {
+        beam(m, [e, y - 0.1, a], [e, y + rise - 0.1, up], 0.16, 0.24, deco(dark));
+        beam(m, [e, y + rise - 0.1, up], [e, y - 0.1, b], 0.16, 0.24, deco(dark));
+        beam(m, [e, y - 0.12, a], [e, y - 0.12, b], 0.14, 0.2, deco(dark));
+      }
+      beam(m, [p, y + rise - 0.05, up], [q, y + rise - 0.05, up], 0.2, 0.26, deco(dark));
     }
-    beam(m, [x0, y + rise - 0.05, up], [x1, y + rise - 0.05, up], 0.2, 0.26, deco(dark));
+    if (o.bones) continue;
     // Close the ends of the tooth.
     m.tri([x0, y, b], [x0, y, a], [x0, y + rise, up], { ...wall, cell: 6 });
     m.tri([x1, y, a], [x1, y, b], [x1, y + rise, up], { ...wall, cell: 6 });
@@ -282,11 +294,110 @@ export function windows(m: Mason, r: Kit, side: Side, y: number, w: number, h: n
     }
   });
 }
+/** A hole in a wall, in room space along it: from, to, bottom, top. */
+type Gap = [a: number, b: number, lo: number, hi: number];
+export interface RuinOptions {
+  /** How high it still stands, by room-space place along it. */
+  top: (v: number) => number;
+  /** Window holes you can see and shoot through, one to a bay. */
+  hole?: { y: number; w: number; h: number; every?: number; skip?: (v: number) => boolean };
+  coat?: Coat;
+  /** Lint along its top. */
+  wool?: number;
+}
+/** A wall of the mill whose roof has gone: piers on the column grid, real holes where the windows were, a ragged top with wool on it. */
+export function ruin(m: Mason, r: Kit, side: Side, o: RuinOptions) {
+  const [X, , Z] = r.plan.at!,
+    ns = side === 'n' || side === 's',
+    at = ns ? X : Z,
+    flip = side === 's' || side === 'w' ? -1 : 1,
+    coat = o.coat ?? wall,
+    stone: Coat = { ...old, tex: 'slab', tint: 0xb9aca6 },
+    rnd = chance(m, at, r.w, flip + (ns ? 5 : 9)),
+    wool: Coat = { ...k.floor, cell: 4 };
+  along(m, r, side, (long) => {
+    // The corners belong to the north and south walls.
+    const END = long + (ns ? 0.6 : 0),
+      gaps: Gap[] = Object.values(r.doors)
+        .filter((d) => d.face === side)
+        .map((d) => {
+          const u = onWall(side, d.at[0], d.at[2]);
+          return [u - d.wide / 2, u + d.wide / 2, d.at[1] + SILL, d.at[1] + d.high];
+        });
+    const lines: number[] = [];
+    for (let v = Math.ceil((at - END - FIRST) / GRID) * GRID + FIRST; v < at + END; v += GRID) lines.push((v - at) * flip);
+    lines.sort((a, b) => a - b);
+    const { hole } = o;
+    if (hole)
+      for (let i = 1; i < lines.length; i++) {
+        const c = (lines[i - 1] + lines[i]) / 2,
+          bay = Math.round((c * flip + at - FIRST - GRID / 2) / GRID);
+        if (bay % (hole.every ?? 1) || hole.skip?.(c * flip) || Math.abs(c) > long - hole.w / 2 - 0.5) continue;
+        const [a, b] = [c - hole.w / 2, c + hole.w / 2];
+        if (gaps.some((g) => g[0] < b + 0.6 && g[1] > a - 0.6 && g[2] < hole.y + hole.h + 1 && g[3] > hole.y - 1)) continue;
+        gaps.push([a, b, hole.y, hole.y + hole.h]);
+        // Its sill, and what is left of its frame.
+        const top = Math.min(o.top(c * flip), hole.y + hole.h);
+        if (top < hole.y + 1) continue;
+        m.box(c, hole.y - 0.3, -0.12, hole.w + 0.7, 0.32, 1.1, stone, 'b');
+        for (const s of [-1, 1]) if (rnd() < 0.75) m.box(c + (s * hole.w) / 6, hole.y, -0.3, 0.12, (top - hole.y) * (0.45 + rnd() * 0.55), 0.12, deco(dark), 'tb');
+        for (let y = hole.y + 2.2; y < top - 0.6; y += 2.2) if (rnd() < 0.6) m.box(c, y, -0.3, hole.w, 0.1, 0.1, deco(dark), 'ew');
+      }
+    // Cut into upright strips, a couple to a bay, each with its own broken top.
+    const cuts = [-END, END, ...lines.filter((v) => Math.abs(v) < END), ...gaps.flatMap((g) => [g[0], g[1]])].filter((v) => Math.abs(v) <= END).sort((a, b) => a - b),
+      fine: number[] = [cuts[0]];
+    for (const v of cuts) {
+      const p = fine.at(-1)!;
+      if (v - p < 0.02) continue;
+      if (v - p > 2.6) fine.push(p + (v - p) * (0.35 + 0.3 * rnd()));
+      fine.push(v);
+    }
+    // What stands of each strip, bottom to top. Between two of them only the difference has a face.
+    const parts: [number, number][][] = [];
+    for (let i = 1; i < fine.length; i++) {
+      const [a, b] = [fine[i - 1], fine[i]],
+        c = (a + b) / 2,
+        cut = gaps.filter((g) => g[0] < c && g[1] > c).sort((p, q) => p[2] - q[2]),
+        most = Math.min(r.h, o.top(c * flip)),
+        top = most >= r.h - 0.1 ? r.h : Math.max(1, most + (rnd() - 0.5) * 1.5),
+        mine: [number, number][] = [];
+      let y = 0;
+      for (const g of [...cut, [a, b, top, top] as Gap]) {
+        const hi = Math.min(g[2], top);
+        if (hi > y + 0.005) {
+          m.box(c, y, -0.3, b - a, hi - y, 0.6, coat, 'ew' + (y > 0 ? '' : 'b') + (hi >= r.h ? 't' : ''));
+          mine.push([y, hi]);
+        }
+        y = Math.max(y, g[3]);
+        if (y >= top) break;
+      }
+      if (o.wool && top < r.h && y <= top + 0.01) m.box(c, top - 0.02, -0.25, b - a, o.wool * (0.6 + 0.8 * rnd()), 0.65, wool, 'b');
+      parts.push(mine);
+    }
+    parts.forEach((mine, i) => {
+      for (const [x, other, way] of [[fine[i], parts[i - 1] ?? [], -1], [fine[i + 1], parts[i + 1] ?? [], 1]] as const) {
+        if ((i === 0 && way < 0) || (i === parts.length - 1 && way > 0)) continue;
+        let left = mine;
+        for (const [lo, hi] of other) left = left.flatMap(([p, q]): [number, number][] => (hi <= p || lo >= q ? [[p, q]] : [...(lo > p + 0.01 ? [[p, lo] as [number, number]] : []), ...(hi < q - 0.01 ? [[hi, q] as [number, number]] : [])]));
+        for (const [p, q] of left) m.quad([x, p, way > 0 ? 0 : -0.6], [x, p, way > 0 ? -0.6 : 0], [x, q, way > 0 ? -0.6 : 0], [x, q, way > 0 ? 0 : -0.6], coat);
+      }
+    });
+    // Piers, where the girders came down on it.
+    for (const v of lines) {
+      if (Math.abs(v) > long - 0.4 || gaps.some((g) => g[0] < v + 0.7 && g[1] > v - 0.7)) continue;
+      const top = Math.min(r.h - 0.5, o.top(v * flip) + 0.6 + rnd() * 1.6);
+      m.box(v, 0, 0.12, 1.2, top, 0.88, { ...coat, tint: shade((coat.tint as number) ?? 0xb79f94, 1.06) }, 'bn');
+      m.box(v, top, 0, 1.4, 0.3, 1.18, stone, 'b');
+      if (o.wool) m.box(v, top + 0.29, 0, 1.3, o.wool, 1.1, wool, 'b');
+    }
+  });
+}
 /** A wooden surround for a doorway, so that it can be found from across a hall, and a lamp to say so. */
-export function portal(m: Mason, r: Kit, id: string, o: { lamp?: boolean | number; tint?: number } = {}) {
+export function portal(m: Mason, r: Kit, id: string, o: { lamp?: boolean | number; tint?: number; deep?: number } = {}) {
   const d = r.doors[id],
+    deep = o.deep ?? 0.6,
     coat = deco({ ...old, tint: o.tint ?? 0x8f7f7a });
-  m.at(d.at[0] + Math.sin(d.yaw) * 0.6, d.at[1], d.at[2] + Math.cos(d.yaw) * 0.6, d.yaw, () => {
+  m.at(d.at[0] + Math.sin(d.yaw) * deep, d.at[1], d.at[2] + Math.cos(d.yaw) * deep, d.yaw, () => {
     for (const s of [-1, 1]) m.box(s * (d.wide / 2 + 0.2), 0, 0.1, 0.4, d.high + 0.1, 0.24, coat, 'n');
     m.box(0, d.high, 0.12, d.wide + 1.1, 0.42, 0.3, coat, 'n');
     if (o.lamp ?? true) k.light(m, r, d.wide / 2 + 0.75, d.high - 0.35, 0.05, { kind: 'wall', yaw: 0, reach: typeof o.lamp === 'number' ? o.lamp : 10, size: 0.9, power: 2 });

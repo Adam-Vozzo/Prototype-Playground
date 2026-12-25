@@ -116,9 +116,9 @@ const drums: Shape = (m, r) => {
           top = d.y + d.R * 0.4;
         m.box(-w / 2 + 0.3, 0, 0, 0.6, top, 0.5, iron);
         m.box(w / 2 - 0.3, 0, 0, 0.6, top, 0.5, iron);
-        m.box(0, d.y - 0.5, 0, w, 1, 0.6, { ...iron, tint: 0x8a8490 });
+        m.box(0, d.y - 0.5, 0, w - 0.1, 1, 0.6, { ...iron, tint: 0x8a8490 });
         // Wire guards, so that nobody lost another sleeve.
-        m.box(0, Math.max(5.2, d.y + 0.5), 0, w, 13.4 - Math.max(5.2, d.y + 0.5), 0.12, { tex: 'grate', tint: 0x9a94a2, solid: 'metal' }, 'tbew');
+        m.box(0, Math.max(5.2, d.y + 0.5), 0, w - 0.04, 13.4 - Math.max(5.2, d.y + 0.5), 0.12, { tex: 'grate', tint: 0x9a94a2, solid: 'metal' }, 'tbew');
         turned(m, 0, d.y - 0.6, 0, [[0, 0.9], [1.2, 0.9]], 8, dark);
       });
   if (low)
@@ -190,7 +190,7 @@ const pickerhall: Shape = (m, r) => {
     for (const z of [-10, -2, 6]) m.box(-14.3, y - 0.9, z, 2.2, 0.68, 0.4, dark);
   }
   for (const s of ['w', 's', 'n'] as const) for (const y of [2.6, 14, 25, 36]) windows(m, r, s, y, 2.6, 6, { packed: y < 20 ? 0.9 : 0.4, lit: 0.35 + y * 0.012, tint: 0xc4c4e6, skip: (u) => Math.abs(u) > 13 });
-  gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.8, { hold: 'left', rail: '' });
+  gallery(m, [14, 10, -15.2], [14, 10, -9.4], 2.74, { hold: 'left', rail: '' });
   storey(m, 9.8, 14.8, 11.8, 15.4, 30);
   for (const y of [8, 20, 32, 42]) m.lamp(0, y, 0, 0xc8c6e8, 24, 0.9);
   portal(m, r, 'dr-9');

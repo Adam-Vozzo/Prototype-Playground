@@ -34,8 +34,8 @@ const blowroom: Shape = (m, r) => {
   k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
   r.mark('carder', 0, 0.03, 0, Math.PI);
   r.mark('patch', 0, 0.05, -8);
-  portal(m, r, 'dr-10', { lamp: false });
-  portal(m, r, 'dr-11', { lamp: false });
+  portal(m, r, 'dr-10', { lamp: false, deep: 1 });
+  portal(m, r, 'dr-11', { lamp: false, deep: 1 });
 };
 
 /* ---------- The Roving Belt ---------- */
@@ -61,7 +61,7 @@ const belt: Shape = (m, r) => {
   // From its head it goes up again, out through the wall and north to the Creel.
   k.belt(m, [[-22, 16.4, -6.4], [-14, 24, -7.6], [-9, 33, -9], [-7, 41, -10.6]], 4.4, { solid: false, rollers: false });
   gallery(m, [-29.3, 14, 0.3], [-23.2, 14, 0.3], 9, { hold: 'post', floor: ground, rail: '' });
-  gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.4, { hold: 'post', floor: ground, rail: 'lr' });
+  gallery(m, [-26.7, 14, 4.6], [-26.7, 14, 11.3], 3.34, { hold: 'post', floor: ground, rail: 'lr' });
   // The drive wheel. Cork on its rim, for the grip.
   m.at(-3, 9.6, 5.6, 0, () => tube(m, c.ring(0, 0, 0, 3.4, { up: true, n: 18 }), 0.34, { tex: 'cork', tint: 0x9d8468, solid: 'cork' }, { n: 6, caps: false }));
   k.light(m, r, -26.7, 20, 8, { drop: 2, reach: 14, power: 1.8 });
