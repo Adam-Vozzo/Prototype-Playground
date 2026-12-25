@@ -5,7 +5,8 @@
  *   'pike'   the middle of the bottom (any height: the floor is found under it)
  * It goes for what is in front of its mouth, so that is where to hit it: a blow on the palate as the jaws are about to shut chokes it, a pin in
  * there props them, and a pin with a charge on it more than that. An eel, brought to it, is all it ever wanted. Leave `pike` out of the
- * room's own `life`; this is him. Floating is no way out of it: it comes up for whatever does.
+ * room's own `life`; this is him. Floating is no way out of it: it comes up for whatever does. Nobody has to fight him: he only turns to look at
+ * whoever goes round by the edge, more than 12 m from the middle, and the doors stay open for anybody who has had enough.
  */
 import * as T from 'three';
 import type { Coat, Mason, P } from '../areas/mason';
@@ -31,7 +32,9 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 /** Joints of its back, how far between them, and how high it carries its head. */
 const N = 9,
   SEG = 0.9,
-  LOW = 1.05;
+  LOW = 1.05,
+  /** Nearer the middle than this, and it wants to know what you taste of. */
+  KEEP = 12;
 const SIDES = [1, -1] as const;
 
 /** All of it: a head with jaws, and a body that goes where the head has been. */
@@ -257,6 +260,8 @@ async function make(f: Fight): Promise<Body> {
   return {
     core,
     lets: () => !!eel(),
+    // The middle is his. Round the edge one is only looked at.
+    sleeps: () => !eel() && Math.hypot(f.hero.pos.x - home.at.x, f.hero.pos.z - home.at.z) > KEEP,
     pin: () => (he.now.open > 0.6 && f.stage === 'warn' ? core : null),
     roam(dt) {
       const p = f.hero.pos,
@@ -335,6 +340,7 @@ async function make(f: Fight): Promise<Body> {
       if (stage === 'asleep') {
         // Hangs there. Nothing else in the pool is moving either.
         high = 3 + 0.2 * Math.sin(time * 0.5);
+        if (f.hero.pos.distanceTo(home.at) < 26) f.yaw = yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)) * damp(0.9, dt);
         Object.assign(want, { sway: 0.12, beat: 1.2 });
       } else if (stage === 'wakes') {
         high = mix(3, LOW, ease(k));
@@ -450,6 +456,7 @@ const plan: BossPlan = {
   owns: ['plumb'],
   legs: under,
   among: ['eel'],
+  loose: true,
   eager: ['snap', 'pass', 'tail'],
   wakes: 2.8,
   turns: 1.8,

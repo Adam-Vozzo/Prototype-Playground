@@ -104,6 +104,19 @@ for (; so.i < names.length && !d.late(); so.i++) {
   }
   const spot = () => d.own().toArray().map((v) => v.toFixed(1)).join(', '),
     tale = (r) => `${r.how} after ${r.seconds} s, lost ${r.lost}, phases ${r.phases.join(' / ')} ${JSON.stringify(r.by)}`;
+  if (f.plan.loose) {
+    // Nobody has to fight this one: in by one door, and out by all the others.
+    const hp = p.hp;
+    for (const o of node.doors) {
+      if (o.id === inn || w.doors.get(o.id)?.barred(room)) continue;
+      if (w.here?.id !== room) await d.start(room, inn);
+      const ok = await d.door(o.id, inn);
+      say(ok, `passes by to ${o.id}, ${hp - p.hp} stitches poorer${ok ? '' : ': ' + d.failed.splice(n).join('; ')}`);
+      p.hp = p.hpMax;
+    }
+    await d.start(room, inn);
+    f = await fight();
+  }
   if (q.get('lose') !== '0') {
     f.rand = random(5);
     const r = await play(g, f, 'idler', 150);
@@ -142,6 +155,8 @@ for (; so.i < names.length && !d.late(); so.i++) {
       d.still();
       say(p.pos.y < at.y + 1, `down again (${spot()})`);
     }
+    // The water goes down after her, and the floor isn't what it was.
+    if (who === 'treadler') await d.wait(36), await d.through(['+plumb']);
     // What it leaves: everything the plan hangs on it, in this room.
     for (const i of node.plan.items ?? []) {
       if (!String(i.needs ?? '').includes(plan.flag) || g.save.taken[i.id]) continue;

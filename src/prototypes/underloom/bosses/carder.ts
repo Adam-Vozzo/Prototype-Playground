@@ -393,7 +393,7 @@ const plan: BossPlan = {
   phases: [
     {
       says: 'It has two hands, and it means to do this properly.',
-      hp: 150,
+      hp: 190,
       rest: 0.9,
       moves: {
         rake: { does: 'A comb goes up over its head and comes down in front with its teeth in the floor, and has to be pulled out.', tell: 1, sure: 0.35, active: 0.16, recover: 1.9, harm: 1, danger: [{ kind: 'lane', long: 7.6, wide: 2.4, high: 1.7 }], answers: ['stitch', 'away'], far: 7.8 },
@@ -403,7 +403,7 @@ const plan: BossPlan = {
     },
     {
       says: 'With only one hand it needs you to come nearer, so it breathes in.',
-      hp: 150,
+      hp: 190,
       rest: 0.8,
       moves: {
         draw: { does: 'The rollers race and glow, and the air goes in, and so does whatever is in it. Then the rollers close.', tell: 1.9, sure: 0.2, active: 0.3, recover: 2, harm: 2, danger: [{ kind: 'disc', on: 'it', r: 4.2, high: 4 }], answers: ['away'], pulls: 2.6, far: 7.8, weight: 1.3 },
@@ -415,7 +415,7 @@ const plan: BossPlan = {
     },
     {
       says: 'It has no hands left, so it does it all at once, and at the back there is one wheel that does everything.',
-      hp: 220,
+      hp: 270,
       rest: 1,
       moves: {
         whirl: { does: 'Winds back on its table and goes round twice and a half, with what is left of its belts out at the height of a hat. It ends with its back to you.', tell: 1, active: 1.2, recover: 2, harm: 1, danger: [{ kind: 'sweep', long: 7.6, from: 0, to: 900, thick: 0.6, low: 0.95, high: 2.2 }], answers: ['duck', 'away'], far: 7.8 },

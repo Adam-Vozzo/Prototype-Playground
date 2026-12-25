@@ -75,6 +75,8 @@ export interface BossPlan {
    * and one who climbs out and stays out for ten seconds is let go: it settles, and the doors open.
    */
   level?: number;
+  /** For one that nobody has to fight, on somebody's road: the doors stay as they are, and whoever gets to one has got away. */
+  loose?: boolean;
   /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
   among?: string[];
   /** How the hero gets about in there, for the judge and the bots: `under` (moves.ts) at the bottom of a pool. */
@@ -522,7 +524,7 @@ export class Fight {
     ring.set('met.' + plan.id, met + 1);
     this.tries = met;
     this.hands = Math.max(this.hands, HANDS.filter((h) => h !== plan.flag && ring.flag(h)).length);
-    ring.shut?.(true);
+    if (!plan.loose || this.again) ring.shut?.(true);
     this.lent = game.save.settings.assist?.hearts ?? 0;
     hero.hpMax += this.lent;
     hero.heal(this.lent);
