@@ -56,7 +56,7 @@ A plain fact, then an odd one. Funny because it is exact. People mention the plo
 ## Learnt the hard way
 - A scene that finds nobody there must `return false`, or it counts as seen and is lost. `scene().play()` waits for `who.settle()`.
 - After `s.travel`, set the first shot in its callback, or the old picture shows for a moment.
-- `s.frame(e)` stands in front of a face at its own height: right for people, wrong for anything in the air. For the Kite the camera stays on the roof and looks up.
+- `s.frame(e)` stands in front of a face at its own height: right for people, wrong for anything in the air. For the Kite the camera stays on the roof and looks up, within 11 m: further off it is among the timbers.
 - Load `people/lines.ts` before `sim/errands.ts` in Node: they import each other in a ring.
 - Checks must send keyup as well as keydown, or `input.blocked` stays on. Hob won't speak twice within 26 s.
 - Interacts with others: `areas/sampler/opening.ts` and the scene `wake` are the hero's; `bosses/index.ts` offers second fights and `bouts.ts` words them; `ui/` hides itself while the root has `is-scene`.

@@ -132,7 +132,8 @@ export const moth: SceneBook = {
       await s.wait(1.6);
       await s.shot(below(8.5, 0.15), it, { over: 1, fov: 50 });
       await s.caption('It looks at the arm of the reed. It looks at it for the first time.', 3.4);
-      await s.shot(below(20, 0.7), it, { over: 1.4, fov: 50 });
+      // Not from further off: there are roof timbers there, and they hide it.
+      await s.shot(below(11, 0.5), it, { over: 1.4, fov: 62 });
       await s.caption('It lets go, one foot at a time, and goes to see who that was.', 3.6);
     },
     after: (_g, b) => b.room.done('#kite'),
