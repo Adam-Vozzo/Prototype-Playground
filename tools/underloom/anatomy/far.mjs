@@ -129,6 +129,8 @@ try {
     while (!st.done) st = await it.next();
     const s = st.value;
     if (s.bare || s.broken) continue;
+    // The last cloth isn't woven until the end: from elsewhere it would be a white slab in the air.
+    if (id === 'reed.hook') continue;
     if (!room.plan.open) {
       if (s.far) looks.push(id);
       continue;

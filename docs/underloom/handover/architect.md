@@ -5,7 +5,7 @@ Who decides what a place is for and in what order one meets it. Files: `world/pl
 
 ## Where it stands
 - **Plan**: 156 rooms, 12 regions, finishable, no box in another's way. `plan.mjs --space` says OK (25 Dec 23:39Z).
-- **The outside**: one country round everything, the same from every opening. `pink.mjs` finds nothing bare in the regions run on the 25th (moth, creel, harness; Thrums 0.02 %). About 168,000 triangles.
+- **The outside**: one country round everything, the same from every opening. `pink.mjs` finds nothing bare in the regions run on the 25th (moth, creel, harness; Thrums 0.02 %). About 168,000 triangles. `stand.ts` was baked anew for all open rooms on 25 Dec 23:42Z, the Crown's and the Reed's for the first time (checked by eye from the Toll Road, the town and First Field: nothing hangs, nothing in the way); the count of triangles is from before that. `loose.mjs --out` still names three small things: two planks near (180, -120, 17), a cord at (-1, 38 to 85, 94).
 - **Scores**: Thrums (six rooms in full) and the Vergers' Walk are mine. Read those two first. Cards, Crown, Roll, Reed and the bosses wrote theirs; I read their pictures and phrases and agree with them, and haven't signed off a room. None yet: Selvage, Drifts, Creel, Dye, Moth, Treadles, the rest of the Harness. **No room in the game dances yet.**
 - `judged` in `words.mjs` says yes to most rooms. By bar.md that only means "stands".
 - Not done: `loose.mjs --in` (pieces hanging in the air inside rooms) was never read to its end; the four big views (Toll Road, town, First Field, Wind Gap) have no signed picture from behind the hero. The Toll Road's two are good already, from (-16, 4.8, -4) and from the gate.
@@ -41,7 +41,7 @@ Scores, region by region, and signing the walk of each. Next hour, in order: Kno
 
 ## Learnt the hard way
 - Order of arrival isn't the order of the files. Ropewalk comes *after* the town.
-- Land in a room's way must be put away as whole things. Cut a chimney at the box and its cap floats in the sky: that was the owner's first complaint. In `regions.ts`: `b.things`, ids `room`, `room+` (only when in it), `room!` (never from it), `region!`.
+- Land in a room's way must be put away as whole things. Cut a chimney at the box and its cap floats in the sky: that was the owner's first complaint. In `regions.ts`: `b.things`, and the ids a piece can carry (`world/vistas.ts`): `room` (its likeness from afar) and `room!` (land in its way) are hidden while the real room is loaded, `room+` (its outside walls) only while one is in it, `region!` from anywhere in that region.
 - Closed rooms with an opening must call `r.outlook()`; then nothing is put in front of it.
 - Hidden surfaces of the far world lie 0.1 to 0.4 m behind the real ones, or they flicker.
 - The far world is built in slices while one plays (steps of 40 to 56 ms). A pile that has to grow costs 300: give new kinds a big starting pile.
