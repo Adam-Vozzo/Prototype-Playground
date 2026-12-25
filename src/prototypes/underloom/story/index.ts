@@ -15,6 +15,7 @@ import type { Room } from '../world/types';
 import { knots } from './bouts';
 import { says } from './hands';
 import { hands, keepNotes, type Hand } from './now';
+import { listen } from './rumours';
 import { scene, type Props } from './scenes';
 
 export { hand, says, talks } from './hands';
@@ -43,6 +44,7 @@ export async function ending(room: Room, props: Props = {}): Promise<'hold' | 'f
 /** Called once, when the game begins. */
 export function startStory(game: Game) {
   keepNotes(game);
+  listen(game);
   // Second bouts: a word as it begins and as it warms up, and what one comes away with.
   game.bus.on('boss', ({ id, state, phase }) => {
     if (!(id in hands) || !game.save.events[hands[id as Hand]]) return;

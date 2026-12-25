@@ -2,9 +2,11 @@ import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
 import { give } from '../sim/items';
 import { offerFood, rest } from '../sim/rest';
-import { openShop } from '../sim/shop';
+import { advice, openShop } from '../sim/shop';
 import { after, ask, converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
 import { now } from '../story/now';
+import { about } from '../story/gossip';
+import { hear, lost } from '../story/rumours';
 import { strange } from '../story/strangers';
 import { twoOf, untrue } from '../story/truth';
 import type { Part } from '../story/voices/kind';
@@ -654,7 +656,7 @@ const threes: Voice = {
       ask: 'What do notions do?',
       say: () => [
         T1("Each one does its one thing. Felt Soles, the floor forgets you. A Moth Button, you come down slower. A Bodkin, there's one more pin than there was.", 'point'),
-        T1("Tailor's Chalk is one more jump. In the middle of the air. Off nothing."),
+        T1("Tailor's Chalk is a bit more edge. You run off the end of something, and the end comes with you. For a moment. In the air."),
         T2('We tried the chalk.'),
         T3('I never agreed to the chalk.'),
       ],
@@ -707,9 +709,11 @@ const threes: Voice = {
     },
     {
       id: 'beads',
-      ask: 'What should I buy first?',
+      again: true,
+      ask: 'What should I buy?',
+      when: (m) => m.met > 0 && m.met % 3 === 1,
       say: (m) => [
-        m.been ? T1('Have you been dropped? Button. Have you been heard? Felt. Have you been out of pins, looking at a wall? Bodkin.', 'point') : T1('Felt Soles. The Sampler has things in it that hunt by ear, and you walk like a cupboard.', 'point'),
+        T1(advice(m.game), 'point'),
         T2("Don't buy the big one with the crack in it."),
         T1('That is our thimble.', 'shake'),
       ],
@@ -933,11 +937,11 @@ function gateAgain(m: Mind): TalkLine[] {
 /** Everybody met since, each with a file of their own. */
 const others: Record<Exclude<Speaker, 'oakum' | 'quillon' | 'threes' | 'hob'>, Part> = { wray, pim, madder, snell, farthing, murrey, provost, treadler, reader };
 /** After hello: whatever is the matter this minute, then what has happened since they last saw you, then the rest. */
-function since(v: Voice, m: More): Voice {
+function since(v: Voice, m: More, g: { opens: Exchange[]; asks: Exchange[] } = { opens: [], asks: [] }): Voice {
   const i = v.opens.findIndex((x) => x.id === 'first') + 1,
     now = v.opens.slice(i).filter((x) => x.again),
     then = v.opens.slice(i).filter((x) => !x.again);
-  return { ...v, opens: [...v.opens.slice(0, i), ...now, ...m.opens, ...then], asks: [...m.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
+  return { ...v, opens: [...v.opens.slice(0, i), ...now, ...m.opens, ...then, ...g.opens], asks: [...m.asks, ...g.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
 }
 /** While one of the Three is out, whatever he'd have had a line in goes unsaid. */
 function without(v: Voice): Voice {
@@ -945,13 +949,15 @@ function without(v: Voice): Voice {
   return { ...v, opens: v.opens.map(part), asks: v.asks.map(part) };
 }
 export const voices: Record<Speaker, Voice> = {
-  oakum: since(oakum, more.oakum),
-  quillon: since(quillon, more.quillon),
-  threes: without(since(threes, more.threes)),
+  oakum: since(oakum, more.oakum, about('oakum', O)),
+  quillon: since(quillon, more.quillon, about('quillon', Q)),
+  threes: without(since(threes, more.threes, about('threes', T1))),
   hob: since(hob, more.hob),
   ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.voice])) as Record<keyof typeof others, Voice>),
 };
-export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], strange);
+/** Whoever might have heard something. */
+const tells: Speaker[] = ['oakum', 'quillon', 'threes', 'hob', 'wray', 'pim', 'madder', 'snell'];
+export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who], { strange, rumour: tells.includes(who) ? (g) => (lost(g) ? (hear(g)?.text ?? null) : null) : undefined });
 
 /* ------------------------------------------------------------------ said in passing */
 type Moment = 'pass' | 'toll' | 'struck' | 'trodden';
@@ -984,6 +990,9 @@ export const barks: Record<Speaker, Part['barks']> = {
 };
 const turnOf: Record<string, number> = {};
 export function bark(game: Game, who: Speaker, moment: Moment): string {
+  // Somebody who hasn't come across anything new for a while is told about somewhere, in passing.
+  const news = moment === 'pass' && tells.includes(who) && lost(game) ? hear(game) : null;
+  if (news) return set(news.text);
   const n = now(game),
     any = barks[who][moment],
     all = typeof any === 'function' ? any(n) : any,

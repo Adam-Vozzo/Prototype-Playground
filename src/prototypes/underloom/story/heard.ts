@@ -1,5 +1,5 @@
 /**
- * What is said about places: one line for every room with something still in it. A fact and an odd one, and never "go there".
+ * What is said about places: one line for every room with something still in it. What can be seen, heard or smelled of it; never the way.
  * rumours.ts decides whose turn it is. A region's own name is the line for when the hero hasn't set foot in it at all.
  */
 export const heard: Record<string, string> = {
@@ -24,7 +24,7 @@ export const heard: Record<string, string> = {
   'drifts.fold': 'There is a stove going out in the Drifts, in the bottom of a teasel, and somebody shouting at sheep about the door.',
   'drifts.thicket': "There's a path goes in at the side of one bush in Teasel Thicket. You'd have to be quick, or be a different shape.",
   'drifts.ermineden': "The floor's very smooth in the White Den. It is smoothest just behind you.",
-  'drifts.mill': 'You can go in at the roof of the Buried Mill. The rota is still up. Everybody is down as "in".',
+  'drifts.mill': 'Only the roof shows, of the Buried Mill. The rota is still up in there, and everybody is down as "in".',
   'drifts.needleroom': "Forty coats in the Needle Room, on forty hooks. It's been a long shift.",
   'drifts.pickerhall': "There is a quilt somebody never finished in Picker Hall, up where the beater can't reach. It has one corner.",
   'drifts.blowroom': "That wind comes out of the Blow Room. It isn't weather. It's somebody working.",
@@ -37,12 +37,12 @@ export const heard: Record<string, string> = {
   'creel.crabshelf': "There's a housing shortage on the crab shelf. The best one's empty, and they are all waiting for the next best to move first.",
   'creel.windgap': 'There is a notice in the Wind Gap with a wind speed on it, and a drawing of a man.',
   'creel.washing': 'The Shears hang the washing out on Washing Day. Nobody has liked to ask whose it is.',
-  'creel.dowager': "There's an old lady perched at the top of the Creel in a cloak made of ends. She cuts one a day. She's particular.",
-  'creel.run': "Past the Dowager it's only one long straight run, and rows and rows of people's threads, going home.",
+  'creel.dowager': "There's somebody at the top of the Creel in a cloak made of ends. She takes one a day. She's particular.",
+  'creel.run': "There's a long straight run at the back of the Creel with rows and rows of people's threads in it, going home. One of them is going the other way.",
   'creel.reacher': "One arm's still going in the Creel, right out at the end. It reaches, and there is nothing there, and it puts it down very carefully.",
   'creel.flue': 'Warm air comes up the Rising Room, and it has been taking a kite tail up with it, and letting it down again, for years.',
 
-  'dye.mixing': "There's salt on the Mixing Floor, now that it's dry. A whole crust of it, in the shape of a tide.",
+  'dye.mixing': "There's salt on the Mixing Floor, now that it has had time to dry. A whole crust of it, in the shape of a tide.",
   'dye.madder': 'The Madder Vat makes people sneeze. There is a red tin on the far side that will make you sneeze better.',
   'dye.weld': 'They keep the soap over the Weld Vat, on a hook, where nobody with yellow hands could reach it. They all had yellow hands.',
   'dye.woad': 'The pumps are off at the Woad Vat. You can hear exactly how off they are from the Mixing Floor.',
@@ -51,7 +51,7 @@ export const heard: Record<string, string> = {
   'dye.boiler': 'The Boiler at the Dyeworks was let go out, a long time back. The wick is still in it. It smokes if you talk to it.',
   'dye.waxworks': "The Wax Room's sealed itself up, bit by bit. It was only ever one candle at a time.",
   'dye.samplebook': 'Every colour there is, they had in the Sample Book. There is one card with a pin and no colour.',
-  'dye.redroom': "Master Murrey has his sleeves rolled up in the Red Room. He's been getting one cloth right for a long time.",
+  'dye.redroom': "There's steam comes out of the Red Room at the Dyeworks, day in, day out. It goes in white and it comes out black.",
   'dye.tidemark': 'Tidemark Street is out of the water. The doors are all shut, and the mats are straight.',
 
   'moth.lantern': 'There is a lantern in Lantern Hollow with a rota on it. The moths take turns.',
@@ -63,7 +63,7 @@ export const heard: Record<string, string> = {
   'moth.moonroom': 'There is something big and round and white in the Moon Room, and every moth in the wood wants a word with it.',
   'moth.larder': "Mother's Larder is all done up in parcels. They're labelled. Some of the labels say \"not yet\".",
   'moth.farthing': 'There is a cup upside down in Mothwood, and now and then it moves along a bit.',
-  'moth.tinea': "Dam Tinea has been asleep since the lights went down. Her children are as big as houses, and she hasn't turned over.",
+  'moth.tinea': "There's a hill in the wood, with moss on, that children sit about on. It goes up, a very little. Then it goes down again.",
   'moth.hole': "There's a hole in the end of the wood, neat, all the way round. Somebody ate that. Somebody ate that, and then stopped.",
 
   'harness.narthex': 'You leave your boots in the Narthex and take slippers. There are more boots than slippers.',
@@ -89,7 +89,7 @@ export const heard: Record<string, string> = {
   'treadles.chapel': 'There is a chapel right under the water in the Treadles. The pews are bolted down. Somebody has been in to straighten the cushions.',
   'treadles.kelp': "That isn't weed in the Treadles, that's rope. Somebody has put a pin through it, to keep it out of its face.",
   'treadles.pikepool': 'There is one fish in Pike Pool. There used to be a lot of fish in Pike Pool.',
-  'treadles.foot': "Somebody's sat on the bottom, in the Treadles, with a foot on each. You can feel her not breathing.",
+  'treadles.foot': "The water's very still at the bottom of the Treadles. It is as still as somebody holding on to something.",
   'treadles.lowroad': "The Low Road's drained. There were gardens. You can see where the gates were, by the gates.",
 
   'cards.index': 'There is a drawer in the Index that is nobody\'s. It has a patch in it, and a card that says "patch".',
@@ -99,7 +99,7 @@ export const heard: Record<string, string> = {
   'cards.yard': 'The Deckles fold themselves up of an evening in Deckle Yard. One of them has creased round a tape measure.',
   'cards.misfile': 'Something got put in the wrong place, in the Cards, and it has been the only thing safe in there ever since.',
   'cards.blanks': 'There is a room of cards with no holes in. They are filed under "tomorrow", and it is a very small room.',
-  'cards.reading': "The Reader's at the desk. It knows you're coming. It's written down, and so is what you had for tea.",
+  'cards.reading': "There's a desk in the Cards with a light on it that has never been out. It's written down when you'll get there, and what you had for tea.",
   'cards.lastcard': 'Past the Reading there is one more card, in a frame, by itself. They were one short, and that is the one.',
 
   'crown.eaves': "There is a tin with a notebook in, under the Eaves. Whoever wrote it hadn't seen outside before, and didn't think much of it.",
@@ -110,23 +110,23 @@ export const heard: Record<string, string> = {
   'crown.roost': "Something's up on the Roost with its string trailing. It comes down to look at people, and goes back disappointed.",
 
   'roll.outer': "There is writing round the outside of the Roll, very small, all the way. You'd have to walk it to read it.",
-  'roll.rubbings': "There's a dance goes on in the sixth cloth. They've left a gap in the line, about as wide as you.",
+  'roll.rubbings': "There's a dance on one of the walls in the Roll. They've left a gap in the line, about as wide as you.",
   'roll.before': "There's a picture of Selvage in the Roll with the lights all on. You can count the windows. There's one too many.",
-  'roll.names': 'They write a list down the edge of a cloth, of who wove it. Eleven cloths. It is the same few names.',
+  'roll.names': 'They write a list down the edge of a cloth, of who wove it. It goes down for some time, and the ink never quite dries at the bottom.',
   'roll.office': "Mr Snell has an office. There's a kettle in it, and a very great many hats.",
   'roll.presser': 'The Pressing Room is flat, from about knee height upward. There is a patch in it, beautifully pressed.',
-  'roll.core': "Everything's wound round something. At the Core there's a small one, no bigger than a bed sheet, and the stitches are all wrong, and it's somebody's first.",
+  'roll.core': "Everything's wound round something. You would have to go all the way in to see what. It can't be very big.",
 
   // Regions nobody has been to yet.
-  drifts: "The boards stop, past the Fringe, and then it's all white. There's a wind in it with nothing making it.",
-  creel: "It's all bobbins up in the Creel, thousands, and somebody has gone along behind them with a pair of scissors, being thorough.",
-  dye: "You can smell the Dyeworks from the warm vent. It's vinegar, and roses, and a drain.",
-  moth: 'There is a wood grown up in an old curtain, over the hall. The lights in it move about, and some of them say good evening.',
+  drifts: "Three chimneys, out in all that white, and one of them's smoking. It isn't on a house. It's on a teasel.",
+  creel: "It's all bobbins up in the Creel, thousands and thousands, the size of gasworks. You can hear that not one of them is turning.",
+  dye: "You can smell the Dyeworks on the washing. It's vinegar, and roses, and a drain. There's a red light under the smoke that never moves.",
+  moth: 'There is a wood grown up in an old curtain. The lights in it move about, and some of them bow.',
   harness: 'You can hear the Harness from here, eight times a day. That is only the outside of it.',
-  treadles: "There's water under the floor. There is a whole mill of it, and lamps still lit along the edge, for people coming off shift.",
-  cards: 'Everything the loom does is written on a card first, in holes. You go in by the ear. They have a drawer for you.',
+  treadles: "There's black water under the floor, a whole mill of it, with lamps lit. Not by the water. In it.",
+  cards: "There's a cliff up there that flutters. It's all cards, with holes in, and it's never the same cliff twice. They've a drawer in it for you.",
   crown: 'The top leaks. That is all anybody knows about it. Drops come down the Crown Stair that taste of nothing we have got.',
-  roll: "There's a cloth already finished, rolled up, down at the front. There's more than one, if you look at the end of it.",
+  roll: "There's a great roll of something down at the front, as long as the parish, under a sheet. If you ask what it is a roll of, people look at their tea.",
   reed: "The reed goes back up, after it comes down. There's an arm. There must be a shoulder.",
 };
 
