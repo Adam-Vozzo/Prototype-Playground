@@ -26,12 +26,12 @@ const palettes: Record<string, Palette> = {
   thrumsRoad: { ...out, fog: 0xc6bc84, skyTop: 0xa3a985, skyLow: 0xebd79e, cloud: 0xf2e6bc, far: 0xdccf98, sun: 0xffe0a0, sunPower: 2.9, ambient: 0xa4cbb0, ground: 0x8d9a68, shadow: 0x1c2c22, fogNear: 16, fogFar: 250, low: { y: -10, color: 0x97a880, thickness: 0.45, soften: 60 } },
   /** Red and blue rag, and the sun on the top of it. */
   thrumsRag: room(0x4a3d38, 0x8c7a66, 0xa89c84, 0x231b1d),
-  thrumsStraw: room(0x5a4a2a, 0x92805a, 0xb4a274, 0x261e12),
+  thrumsStraw: room(0x5c4c2c, 0xaa9668, 0xd2be8a, 0x261e12),
   /** Stone, moss and an outdoor sort of light. */
-  thrumsStone: room(0x4a5244, 0xa6ae94, 0xc8d2b4, 0x20251f, { sunPower: 2 }),
-  thrumsRope: room(0x46361f, 0x84694a, 0xa58c62, 0x20170f),
+  thrumsStone: room(0x545646, 0xc8c4a8, 0xece8cc, 0x24251f, { sunPower: 2.5 }),
+  thrumsRope: room(0x4a3a22, 0xa0815c, 0xcab080, 0x20170f),
   /** Tar. What is not in the sun is nearly black, and one thing in it is red. */
-  thrumsTar: room(0x37302a, 0x9a8e7e, 0xbcb09c, 0x1c1713),
+  thrumsTar: room(0x3c342e, 0xae9f8c, 0xd6c8b2, 0x1c1713),
   thrumsHemp: room(0x7a6c4c, 0xc2b48c, 0xe2d4ac, 0x2a241a, { fogFar: 420, sunPower: 2 }),
   thrumsIron: room(0x3c4244, 0xaab4b4, 0xc8d2d0, 0x1c2022),
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),

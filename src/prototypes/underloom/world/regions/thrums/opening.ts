@@ -1,6 +1,6 @@
 /** The first three rooms: where the hero wakes, the comb she climbs, and somebody else's stair. */
 import type { Shapes } from '../../types';
-import { bales, bundles, torn, type Hole } from './dress';
+import { bales, ball, bundles, button, festoon, picture, torn, type Hole } from './dress';
 import { c, dark, flight, k, lid, net, oak, onWall, planks, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Height of the great heap at a point of its room: a mound, the hollow she wakes in, and a trench that winds up out of it. */
@@ -157,6 +157,20 @@ const shapes: Shapes = {
     r.mark('lint', 11.8, 7.2, 9.6);
     r.mark('tangle', 12.1, 13.2, 7.4);
     skyhole(m, r, 5, 22.6, 6, 5, 4, 18, { n: 1, power: 1 });
+    // What becomes of it: wound up, by somebody, and put by the wall in order of finishing.
+    ball(m, -11, 0, 16.4, 1.7, 0xb4574a, [-5, 0, 10.6]);
+    ball(m, -7.6, 0, 17.6, 1.1, 0x5d7ea6);
+    ball(m, -5, 0, 17.9, 0.8, 0xe2c987);
+    ball(m, 11.6, 0, 9.4, 1.5, 0x7f9a56, [5, 0, 13.4]);
+    ball(m, 11.9, 0, 12.6, 0.9, 0xb4574a);
+    ball(m, 4.9, 4.9, 0.2, 0.55, 0x5d7ea6);
+    // Two teeth it has lost, long ago; there is a groove in one from being sat on.
+    for (const [a, b] of [[[-12.6, 0.7, -9], [4, 0.7, -12.4]], [[-10, 0.7, -16.6], [6.6, 0.7, -15.2]]] as [P, P][]) c.tube(m, [a, c.mixP(a, b, 0.86), b], (t) => (t > 0.9 ? 0.2 : 0.8), horn, { n: 6 });
+    c.clutter(m, -11.6, 0, 10.6, 0.6, ['basket', 'basket', 'reel'], { tint: 0xb39460, n: 5, wide: 3 });
+    c.clutter(m, 12.2, 7.6, -7.6, -1.2, ['basket', 'sack'], { tint: 0xb39460, n: 3 });
+    for (const [x, y, z, n] of [[-12, 0, 18.4, 5], [-12.6, 0, -2.6, 4], [0.6, 0, 15.6, 3], [12.4, 0, 16.6, 5], [-0.4, 4.9, -4, 2], [8, 7.6, -8.8, 3], [-3, 0, 2.6, 2]]) k.tufts(m, x, y, z, { r: 1.4, n, h: 0.7, tint: 0xd8b668 });
+    k.light(m, r, -0.2, 4.9, 0.4, { kind: 'post', yaw: 2.4 });
+    k.light(m, r, 7.4, 7.6, 0.4, { kind: 'post', yaw: 2.4 });
     k.light(m, r, -12.2, 0, 8.6, { kind: 'post' });
     k.light(m, r, out[0] - 3.2, out[1], 18, { kind: 'post' });
     for (const p of [[-12.6, 0, 5], [-6.7, 5, -5], [3.4, 5, -1.4], [10, 7.6, -5], [9.3, 12, 18.6]] as P[]) r.mark('farthing', ...p);
@@ -177,18 +191,21 @@ const shapes: Shapes = {
     bundles(m, r, 7, [0x9fae74, 0xc8c0a0, 0x7f9462], { low: 33, long: [1.5, 3], keep: (_, z) => z < -5 });
     // Moss down the joints, from where the wet gets in.
     for (const [s, x, y, h] of [['n', 1.6, 12, 7], ['n', -5, 30, 9], ['w', -8, 22, 8], ['w', 3, 36, 12], ['s', -4, 30, 9], ['e', 9, 20, 8]] as const) onWall(r, m, s, () => c.strands(m, [x - 2, y, 0.16], [x + 2, y, 0.16], h, { tint: 0x86a05c, wide: 1.6, gaps: 0.2 }));
-    const rise = 1.7,
+    const red = 0xb8483a,
+      rise = 1.7,
       run = 2.8,
       W = 6.4;
     // Up the west wall, along the north, down... no: up the east, and back over itself to the door.
-    flight(m, -10.2, 0, 7, W, 5, rise, run, { inner: 1 });
+    flight(m, -10.2, 0, 7, W, 5, rise, run, { inner: 1, runner: red });
     planks(m, -10.22, 8.5, -10.22, W + 0.04, 6.44);
-    m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, W, 5, rise, run, { inner: 1, skip: [2] }));
+    m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, W, 5, rise, run, { inner: 1, skip: [2], runner: red }));
     planks(m, 10.22, 17, -10.22, W + 0.04, 6.44);
-    m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, W, 5, rise, run, { inner: 1 }));
+    m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, W, 5, rise, run, { inner: 1, runner: red }));
     planks(m, 7.12, 25.5, 10.22, 12.64, 6.44);
-    flight(m, 3.9, 25.5, 7, W - 0.4, 5, rise, run, { inner: -1 });
+    flight(m, 3.9, 25.5, 7, W - 0.4, 5, rise, run, { inner: -1, runner: red });
     planks(m, 7.02, 34, -10.22, 12.84, 6.44);
+    // The carpet goes all the way up. It has been taken care of; nobody can say by whom.
+    for (const [x, y, z, w, d] of [[-7.35, 0, -11.9, 6.3, 3], [-5, 0, -0.5, 2.6, 19.8], [-7.75, 0, 10.9, 8.1, 3], [-10.2, 0, 8.38, 3.2, 2.04], [-10.2, 8.5, -9.4, 3.1, 4.9], [-7.8, 8.5, -10.2, 1.7, 3.2], [7.8, 17, -10.2, 1.7, 3.2], [10.2, 17, -9.3, 3.2, 5], [10.2, 25.5, 9.4, 3.2, 5], [5.45, 25.5, 10.3, 6.4, 3.2], [3.9, 25.5, 7.8, 3, 1.9], [3.9, 34, -9.4, 3, 5], [8.2, 34, -10.4, 5.7, 3], [11.3, 34, -12.6, 2.4, 1.5]] as const) m.box(x, y - 0.02, z, w, 0.08, d, { tex: 'weave', tint: red, solid: false, cell: 1.6 }, 'b');
     // A week's washing between the walls. The one between the shirts was hung out as a bell and taken in as a bell: its pegs are still up.
     const line: P[] = c.sag([-13.4, 23.4, 4.6], [6.9, 22.7, 4.6], 0.9, 10);
     c.tube(m, line, 0.05, c.deco({ tex: 'twist', tint: 0xd8d0b4 }), { n: 4, hold: 'cable' });
@@ -207,10 +224,25 @@ const shapes: Shapes = {
       m.box(0, 0, 1, 4, 2, 2, stone, 'b');
       m.with(new Mat().makeRotationY(Math.PI), () => c.stair(m, 0, 0, 2.4, 3.4, 2, 2.4, stone));
     });
+    // The family, up the wall as one goes up the stair. One is out at present.
+    picture(m, r, 'w', -0.8, 6.8, 2, 2.6, 'tapestry');
+    picture(m, r, 'w', 3.6, 9, 2.6, 2.2, 'clothback');
+    picture(m, r, 'n', -3.7, 13.2, 1.9, 2.7, 'clothback', 0xc8d8c0);
+    picture(m, r, 'n', 0.2, 15.2, 2.3, 3);
+    picture(m, r, 'n', 4, 17.8, 2.8, 2.2, 'tapestry', 0xb8c4d8);
+    picture(m, r, 'e', -3, 20.6, 1.8, 2.3, 'clothback', 0xd8b8b0);
+    button(m, 11.6, 0, -11.9, 1.5, -0.5);
+    c.clutter(m, 10.8, 0, 10.6, 2.4, ['bucket', 'basket', 'reel'], { n: 5, wide: 3 });
+    for (const [x, z, n] of [[12.4, 4, 5], [-12.4, -12.4, 3], [12.6, -6, 4], [1, 12.6, 5], [-1.6, 12.4, 3], [4.4, -12.6, 4]]) k.tufts(m, x, 0, z, { r: 1.2, n, h: 0.55, tint: 0x8aa65c });
+    // A lamp at every turn, on the wall: somebody still goes round with the oil.
+    k.light(m, r, -13.3, 11.6, -10.4, { kind: 'wall', yaw: Math.PI / 2, power: 4, reach: 15, size: 1.4 });
+    k.light(m, r, 13.3, 20, -10.4, { kind: 'wall', yaw: -Math.PI / 2, power: 4, reach: 15, size: 1.4 });
+    k.light(m, r, 13.3, 28.6, 10.4, { kind: 'wall', yaw: -Math.PI / 2, power: 4, reach: 15, size: 1.4 });
+    festoon(m, r, [0.4, 37.6, -13], [13, 37.8, -13], 0.7, 1.5);
     net(m, 0, 15.4, 0.6, 12.6, 12, 1.8, [[-7, 17, -7], [7, 18, -7], [7, 24, 7], [-7, 19, 13]]);
     m.lamp(0, 36, -2, 0xdcebc4, 20, 1.2);
     m.lamp(0, 20, 8, 0xdcebc4, 18, 0.8);
-    k.light(m, r, -4, 0, -11.6, { kind: 'post' });
+    k.light(m, r, -4, 0, -11.6, { kind: 'post', power: 3, reach: 13 });
     k.light(m, r, 5.6, 34, -11, { kind: 'post' });
     r.mark('bed', 2.6, 34, -11.6, 0);
     r.mark('page', -10.4, 0, 9.4);

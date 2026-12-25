@@ -2,7 +2,7 @@
 import { frame, overhead } from '../../frame';
 import type { Shapes } from '../../types';
 import { boards, c, fold, k, lid, marks, oak, onWall, planks, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
-import { bundles, torn, tree, verge, type Hole } from './dress';
+import { bundles, outside, torn, tree, verge, type Hole } from './dress';
 import { windings } from './opening';
 
 const deg = Math.PI / 180;
@@ -150,6 +150,7 @@ const shapes: Shapes = {
     timbers(m, r, 'nsew', { every: 8.6, rails: [9, 20], coat: { tex: 'girder', tint: 0x8a8480, solid: 'metal', cell: 3 }, skip: (s, x, y) => s === 's' && x > 2 && x < 15 && y !== 9 });
     lid(m, r, { every: 3.4 });
     bundles(m, r, 8, [0x8a8f90, 0xb88562, 0xa09070], { low: 21.6, long: [1.5, 3], tex: 'twist' });
+    m.at(0, 0, -17.44, Math.PI, () => outside(m, 35.8, 0, 27, [[-r.doors['th-14'].at[0], 12, 3, 4]], 0x7a7468));
     // Four poles from wall to wall, hung with rings; what you walk on goes over one of them.
     for (const [z, y, h] of [[-12, 19, 15], [-4.4, 19, 16.5], [5.6, 19, 16.5], [12.6, 19, 15]] as const) {
       m.box(0, y, z, 34.8, 0.9, 0.9, oak, 'ew');
@@ -192,6 +193,8 @@ const shapes: Shapes = {
     torn(m, r, gap, paper, { edge: { ...paper, cell: 2 }, tint: 0x9cb06a, cords: 4, posts: 1, hang: 4 });
     timbers(m, r, 'nsew', { every: 9, rails: [16], skip: (s, x) => s === 'w' && x > 0 && x < 12 });
     lid(m, r, { every: 3 });
+    // Seen from the Combings, through the hole there.
+    m.at(0, 0, -15.44, Math.PI, () => outside(m, 27.8, 0, 31, [], 0x8a7c62));
     for (const [x, z, h, R] of [[-10.4, -11.6, 9, 1.9], [10.6, 11.4, 7, 1.6], [-10.8, 11, 12, 2.1], [10.8, -12.4, 13, 1.7]]) tree(m, x, 30.4, z, h, R, 0x5f9440);
     for (const [a, b] of [[[-13, 0, 15], [-1, 0, 15]], [[-13.1, 0, -14], [-13.1, 0, 14]], [[-12, 0, -15.1], [12, 0, -15.1]], [[13.1, 0, -1], [13.1, 0, 14]]] as [P, P][]) verge(m, a, b, { each: 0.8, h: 0.9, hang: 0 });
     for (let i = 0; i < 16; i++) m.card(Math.sin(i * 2.4) * (5 + (i % 5) * 1.6), 0, Math.cos(i * 2.4) * (6 + (i % 4) * 2), 1.3, 1.2, i, { tex: 'meadowstalk', tint: 0xe4ecc4, cell: 99, sway: true });

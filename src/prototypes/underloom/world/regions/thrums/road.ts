@@ -26,6 +26,14 @@ const shapes: Shapes = {
       r.mark('snarl-tie', x + (x > 0 ? -1 : 1), y + 0.5, z + (z > 0 ? -1 : 1));
     }
     skyhole(m, r, 4, 23.3, -4, 8, 8, 21, { n: 3, power: 2 });
+    // Its ground: a rope let into the floor, trodden flat on the inside; and lamps, which somebody brings when there is something to see.
+    c.tube(m, c.ring(4, 0.02, -4, 14.6, { n: 44 }), 0.3, c.deco({ tex: 'twist', tint: k.hue.rust, cell: 2 }), { n: 6, caps: false });
+    for (const [a, b] of [[[-18.6, 15.4, -18.8], [0, 16.2, -18.8]], [[0, 16.2, -18.8], [18.6, 15.4, -18.8]], [[18.8, 15.4, -18.6], [18.8, 15.4, 11]], [[-18.8, 15.4, -18.6], [-18.8, 15.4, 11]]] as [P, P][]) festoon(m, r, a, b, 2.4, 2);
+    m.lamp(4, 13, -18, 0xffb060, 20, 1.5);
+    m.lamp(18, 13, 2, 0xffb060, 18, 1.2);
+    m.lamp(-18, 13, -8, 0xffb060, 18, 1.2);
+    for (const [x, z, s, tint] of [[-17, -16.6, 4.6, k.hue.rust], [16.4, 17.4, 4, k.hue.cord], [16.6, -17.4, 3.4, 0xb58e5e], [-2, 19.4, 3, k.hue.rust]] as const) k.coil(m, x, 0, z, s, { tint, high: 4 });
+    for (const [x, z, n] of [[-19, -6, 5], [19.6, -8, 4], [8, 19.6, 5], [-12, -19.4, 5]]) k.tufts(m, x, 0, z, { r: 1.6, n, h: 0.6, tint: 0xb0945e });
     // To jump from, and to get behind. Outside a ring of 14 m round (4, -4).
     for (const [x, z] of [[18.8, -13], [-9.8, -13.4], [2.4, 12.2]]) {
       c.turned(m, x, 0, z, [[0, 1.75], [0.3, 1.5], [1.8, 1.4]], 11, { tex: 'twist', tint: k.hue.cord, solid: 'cloth', cell: 2, uv: 2 }, { cap: { ...k.floor }, caps: 'top' });
@@ -68,6 +76,21 @@ const shapes: Shapes = {
     }
     for (const x of [-27.6, 5.4]) for (const s of [-1, 1]) k.cord(m, [x, 7.6, s * 1.4], [x + s, 24.6, s * 5.4], { r: 0.14, tint: k.hue.old });
     for (const [x, z, s] of [[-28, 8, 3.2], [20, -8, 2.8], [18, 8.4, 3]] as const) k.nook(m, null, x, 0, z, 'coils', { s });
+    // Red to the waterline and no further: there are three pots of it left, and one that got stood in.
+    c.stain(m, -2, 0.02, 7.6, 3.6, 0x8a3a30, 0.4);
+    c.clutter(m, 0.4, 0, 7.4, 0.3, ['bucket'], { tint: 0xb4483a, n: 4, wide: 2.4 });
+    c.clutter(m, 14, 0, -9.6, 0.2, ['reel', 'basket'], { n: 6, wide: 4 });
+    c.clutter(m, 24, 0, 9.4, 3, ['basket', 'reel'], { n: 5, wide: 3.4 });
+    litter(m, [28, 0, 1], [-28, 0, 1], 110, 19, [0xd8b27a, 0xc89a60, 0xe6cc9c, 0x8a3a30]);
+    // Trestles with a plank across, half planed.
+    for (const [x, z, yaw] of [[14.6, -3.6, 0.1], [13.4, 6.8, -0.25]] as const) m.at(x, 0, z, yaw, () => {
+      m.box(0, 1.3, 0, 7, 0.24, 1, { ...boards, cell: 2 });
+      for (const s of [-1, 1]) for (const t of [-1, 1]) c.beam(m, [s * 2.6, 1.3, t * 0.2], [s * 2.6 + s * 0.2, 0, t * 0.75], 0.2, 0.2, c.deco({ tex: 'wetwood', tint: 0x6a5844 }));
+    });
+    for (const [a, b] of [[[30.6, 8.4, -11], [12, 8.6, -11]], [[12, 8.6, -11], [-8, 8.8, -11]], [[-8, 8.8, -11], [-29, 8.6, -11]]] as [P, P][]) festoon(m, r, a, b, 1.7, 2);
+    m.lamp(20, 6, -8, 0xffb868, 16, 1.5);
+    m.lamp(-2, 6, -8, 0xffb868, 16, 1.4);
+    for (const [x, z] of [[-13.6, -8.4], [8.8, -8.4], [1.4, 9]]) k.light(m, r, x, 34.8, z, { drop: 2 });
     // Over the east end the town begins: its floor, lying on its own joists (world/frame.ts puts those in).
     m.box(22.4, 34.01, 0, 18, 0.3, 22.8, { ...boards, tint: 0x5b6350 }, 'ensw');
     m.box(13.2, 33.6, 0, 0.5, 1.8, 22.8, oak, 'ns');

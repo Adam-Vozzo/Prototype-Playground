@@ -1,4 +1,5 @@
 /** What grows and what is left lying: the forest upside down, milestones, moss on the timbers, what walls are packed with and where the day gets in. Nothing here carries anybody. */
+import { Matrix4 as Mat } from 'three';
 import { c, k, onWall, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Hangs what the wood is made of from a cable: hanks, loose ends, a tassel, a knotted cord, here and there a clay ring. */
@@ -296,6 +297,46 @@ export function dolls(m: Mason, a: P, b: P, tint: number, o: { h?: number; sag?:
       if (i % 7 !== 4) m.quad([0, -h * 0.38, 0], [w * 0.34, -h * 0.2, 0], [0, -h * 0.02, 0.02], [-w * 0.34, -h * 0.2, 0], paper);
     });
   }
+}
+/** A ball of wool, `R` round, and the end of it, which has got away along the floor. */
+export function ball(m: Mason, x: number, y: number, z: number, R: number, tint: number, to?: P) {
+  const wool: Coat = { tex: 'wound', tint, solid: false, cell: 2.4 };
+  c.tilted(m, x, y + R, z, x + z, 0.5, 0.3, () => c.turned(m, 0, -R, 0, Array.from({ length: 8 }, (_, i): [number, number] => [R * (1 - Math.cos((i / 7) * Math.PI)), R * Math.sin((i / 7) * Math.PI) + 0.02]), 11, wool, { caps: false }));
+  for (const [yaw, k] of [[0.4, 0.7], [1.7, 0.66], [2.8, 0.72]] as const)
+    c.tilted(m, x, y + R, z, yaw, k, 0, () => c.tube(m, c.ring(0, 0, 0, R * 1.01, { n: 16 }), R * 0.06, c.deco({ tex: 'twist', tint: c.shade(tint, 0.8) }), { n: 4, caps: false }));
+  m.clip(x, y, z, R * 1.4, R * 1.8, R * 1.4, 'cloth');
+  if (!to) return;
+  const d = c.dist([x, y, z], to),
+    n = Math.max(4, Math.round(d / 1.1));
+  c.tube(m, Array.from({ length: n + 1 }, (_, i): P => {
+    const t = i / n,
+      s = Math.sin(t * 9 + x) * Math.sin(t * Math.PI) * d * 0.1;
+    return [c.mix(x, to[0], t) + ((to[2] - z) / d) * s, c.mix(y, to[1], t) + 0.05, c.mix(z, to[2], t) - ((to[0] - x) / d) * s];
+  }), 0.05, c.deco({ tex: 'twist', tint }), { n: 4 });
+}
+/** A picture on a wall, (x, y) the middle of its foot in the wall's own measure; never quite straight. No `tex`: only the pale place where one hung. */
+export function picture(m: Mason, r: ShapeKit, side: Side, x: number, y: number, w: number, h: number, tex?: string, tint = 0xffffff) {
+  onWall(r, m, side, () => {
+    const lean = Math.sin(x * 7 + y) * 0.05;
+    m.with(new Mat().makeRotationZ(lean).setPosition(x, y, 0.06), () => {
+      if (!tex) return void m.quad([-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, h, 0], [-w / 2, h, 0], { tex: 'plain', tint: 0xdcd8c4, solid: false, cell: 99 });
+      m.quad([-w / 2, 0, 0.1], [w / 2, 0, 0.1], [w / 2, h, 0.06], [-w / 2, h, 0.06], { tex, tint, solid: false, cell: 99, uv: 1 });
+      const gilt = c.deco({ tex: 'wetwood', tint: 0xc8a050 });
+      for (const s of [-1, 1]) {
+        m.box((s * (w + 0.26)) / 2, -0.26, 0.1, 0.28, h + 0.52, 0.26, gilt);
+        m.box(0, s < 0 ? -0.26 : h, 0.1, w, 0.26, 0.24, gilt, 'ew');
+      }
+      for (const s of [-1, 1]) m.bar([s * w * 0.36, h + 0.2, 0.1], [0, h + 0.9, 0.04], 0.025, c.deco({ tex: 'twist', tint: 0x4a3c34 }), 3);
+    });
+  });
+}
+/** A shirt button, for somebody a good deal bigger, standing on its edge and leaning back towards `yaw` + half a turn. */
+export function button(m: Mason, x: number, y: number, z: number, R: number, yaw: number, tint = 0xe0c8a0) {
+  c.tilted(m, x, y + R * 0.97, z, yaw, Math.PI / 2 - 0.24, 0, () => {
+    c.turned(m, 0, 0, 0, [[0, R * 0.8], [R * 0.08, R], [R * 0.2, R], [R * 0.24, R * 0.86], [R * 0.14, R * 0.72], [R * 0.14, 0.01]], 16, { tex: 'plain', tint, solid: false, cell: 99 });
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) c.turned(m, a * R * 0.22, R * 0.15, b * R * 0.22, [[0, R * 0.13], [0.02, 0.01]], 8, c.deco({ tex: 'plain', tint: 0x1c1814 }), { caps: false });
+  });
+  m.clip(x, y, z, R * 1.5, R * 1.8, R * 0.7, 'wood');
 }
 /** Small lamps on a line from a to b, `each` metres; every third is out. */
 export function festoon(m: Mason, r: ShapeKit, a: P, b: P, sag = 1.2, each = 1.9) {

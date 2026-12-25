@@ -205,7 +205,7 @@ export function windowed(m: Mason, r: ShapeKit, side: Side, coat: Coat, x0: numb
   });
 }
 /** Real stairs of a giant: open underneath, each tread on a riser between two strings. Goes up along -z of the frame, front edge at z. */
-export function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, rise: number, run: number, o: { inner?: -1 | 1; skip?: number[]; post?: number; coat?: Coat } = {}) {
+export function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, rise: number, run: number, o: { inner?: -1 | 1; skip?: number[]; post?: number; coat?: Coat; runner?: number } = {}) {
   const wood = o.coat ?? boards,
     t = 0.62;
   for (let i = 0; i < n; i++) {
@@ -214,6 +214,15 @@ export function flight(m: Mason, x: number, y: number, z: number, w: number, n: 
       zz = z - i * run;
     c.ledge(m, x, top - t, zz - run / 2 + 0.14, w, t, run + 0.28, { ...wood, foot: 0, cell: 1.6 }, { lip: 0xc8c8a8, open: 'ew' });
     m.box(x, top - rise, zz - 0.32, w, rise - t, 0.3, { ...wood, tint: c.shade(wood.tint!, 0.82), foot: 0.5, cell: 1.6 }, 'tb');
+    if (o.runner) {
+      // Stair carpet: over the nose of each tread and down to the next, and a rod to keep it there.
+      const W = w * 0.5,
+        rug: Coat = { tex: 'weave', tint: c.shade(o.runner, 0.92 + ((i * 7) % 3) * 0.07), solid: false, cell: 1.6 };
+      m.box(x, top - 0.02, zz - run / 2 + 0.15, W, 0.09, run + 0.34, rug, 'b');
+      m.box(x, top - t - 0.12, zz + 0.29, W, t + 0.1, 0.07, rug, 'n');
+      m.box(x, top - rise, zz - 0.16, W, rise - t + 0.02, 0.08, { ...rug, tint: c.shade(o.runner, 0.6) }, 'nbt');
+      m.box(x, top + 0.06, zz - run + 0.16, W + 0.5, 0.07, 0.07, c.deco({ tex: 'plain', tint: 0xd8a848, cell: 99 }));
+    }
     m.card(x + (i % 2 ? 1 : -1) * w * 0.22, top - t - 0.7, zz + 0.31, 1.3, 0.75, 0, { tex: 'threads', tint: k.hue.moss, cell: 99 });
   }
   // The strings: what the treads are let into. The outer one is in the wall.

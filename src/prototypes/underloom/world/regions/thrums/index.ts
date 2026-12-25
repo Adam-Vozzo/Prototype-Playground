@@ -53,7 +53,7 @@ const lives: Lives = {
     await life(r);
     // The Snarl in little: has the hero by the sleeve, and can be talked out of it.
     const t = r.mark('tangle').at;
-    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.5, name: 'Small Bight' });
+    if (!r.flag('#snarl')) await r.spawn('tangle', t, { size: 0.55, name: 'Small Bight' });
   },
   async stair(r) {
     const { game: g } = r;
