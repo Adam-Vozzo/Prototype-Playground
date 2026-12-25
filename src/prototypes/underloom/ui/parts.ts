@@ -59,6 +59,9 @@ const touchWords: Record<Action, string> = {
   lock: 'Lock',
   crouch: 'Crouch',
   mend: 'Mend',
+  toll: 'Toll',
+  wick: 'Wick',
+  map: 'Map',
   menu: 'Menu',
   bench: 'Bench',
 };
