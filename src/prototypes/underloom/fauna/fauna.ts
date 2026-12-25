@@ -15,6 +15,8 @@ const later: Partial<Record<Species, () => Promise<{ default: Nature }>>> = {
   fleece: () => import('./fleece'),
   tangle: () => import('./tangle'),
   tatter: () => import('./tatter'),
+  shears: () => import('./shears'),
+  moth: () => import('./moth'),
 };
 /** Does it have a brain yet? Rooms may ask for animals nobody has made; those stay away. */
 export const made = (s: Species) => s in natures || s in later;

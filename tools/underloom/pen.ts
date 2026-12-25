@@ -7,6 +7,8 @@ import type { Loom } from '../../src/prototypes/underloom/game/game';
 import type { Coat, Mason } from '../../src/prototypes/underloom/areas/mason';
 import { Mason as Builder } from '../../src/prototypes/underloom/areas/mason';
 import { societyOf } from '../../src/prototypes/underloom/fauna/society';
+import { palettes } from '../../src/prototypes/underloom/areas/palettes';
+import { setAir } from '../../src/prototypes/underloom/look/air';
 
 export const stone: Coat = { tex: 'sm-wall', uv: 8, cell: 9 };
 export const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -32,6 +34,13 @@ export async function pen(g: Loom, opts: { half?: number; high?: number; build?:
   g.solids.tick(1 / 60);
   g.bus.emit('area', { id: 'sampler' }); // fires out, bells quiet
   return societyOf(g);
+}
+/** Somewhere else's light and air. */
+export function under(g: Loom, name: keyof typeof palettes) {
+  const p = palettes[name];
+  g.light.set(p);
+  setAir(p);
+  g.sky.set(p);
 }
 const away = V(0, 300, 0);
 /** Run on with the hero out of it (or at `hero`), calling `look` four times a second. */
