@@ -621,8 +621,8 @@ export function makeSound(game: Game, on?: BaseAudioContext): Sound & { readonly
       master.gain.setTargetAtTime(sound.muted ? 0 : 1, t, 0.04);
       fx.gain.setTargetAtTime(vol * (hush < 1 ? 0.45 : 1), t, 0.06);
       fxSend.gain.setTargetAtTime(vol * 0.62, t, 0.06);
-      bells.gain.setTargetAtTime(vol, t, 0.05);
-      glass.gain.setTargetAtTime(vol, t, 0.05);
+      bells.gain.setTargetAtTime(vol * (s.bells ?? 1), t, 0.05);
+      glass.gain.setTargetAtTime(vol * (s.taps ?? 1), t, 0.05);
       const music = (s.music / START.music) * (1 - press * 0.85) * hush;
       tune.gain.setTargetAtTime(music, t, hush < 1 ? 0.08 : 0.25);
       tuneSend.gain.setTargetAtTime(music * 0.8, t, hush < 1 ? 0.08 : 0.25);
