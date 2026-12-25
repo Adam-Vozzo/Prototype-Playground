@@ -7,11 +7,15 @@ const walls = (foot, yaw, high, off, turn = Math.PI, into = null) => async (d) =
     top = w.here.p(0, high, 0).y,
     t0 = d.time;
   if (!(await d.to(...foot, '', null))) return false;
+  const trail = [],
+    note = () => trail.length < 40 && trail.push(`${p.pos.clone().sub(w.here.p(0, 0, 0)).toArray().map((n) => n.toFixed(1))} ${p.move}`);
   if (into) {
     const mid = w.here.p(...into);
+    note();
     d.press('jump');
     await d.until(() => (d.lean(mid, 1), Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) < 0.4), 1.2);
     d.press('jump', false);
+    note();
   }
   let side = 1,
     tap = 0;
@@ -31,10 +35,11 @@ const walls = (foot, yaw, high, off, turn = Math.PI, into = null) => async (d) =
     g.rigging.yaw = near ? Math.atan2(goal.x - p.pos.x, goal.z - p.pos.z) : yaw + (side > 0 ? 0 : turn);
     g.input.virtual.y = 1;
     if ((tap -= DT) < 0) d.press('jump', false);
+    if (Math.floor(d.time * 3) !== Math.floor((d.time - DT) * 3)) note();
     await d.frame();
   }
   d.still();
-  return p.pos.y > goal.y - 0.6 || d.fail(`could not climb to ${off}`);
+  return p.pos.y > goal.y - 0.6 || (d.log.push('    ' + trail.join(' | ')), d.fail(`could not climb to ${off}`));
 };
 /** Under the open hat in a column of air: up over `high`, then to a point. Waits for the air if it comes and goes. */
 const air = (mid, high, off) => async (d) => {
@@ -66,7 +71,12 @@ const air = (mid, high, off) => async (d) => {
 const ring = (from, at, off) => async (d) => {
   for (let i = 0; i < 3; i++) {
     if (!(await d.to(...from))) return false;
-    if (!(await d.line(at, { hold: false }))) return false;
+    // Up is less: the camera goes under for it.
+    const was = d.tilt;
+    d.tilt = -1;
+    const held = await d.line(at, { hold: false });
+    d.tilt = was;
+    if (!held) return false;
     const goal = d.w.here.p(...off);
     await d.until(() => (d.lean(goal, 1), d.p.move === 'ledge' && d.press('jump', d.time % 0.4 < 0.2), d.p.grounded), 4);
     d.still();
@@ -100,7 +110,7 @@ export default {
     'ha-19>ha-18': [[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24]), 'ha-18'],
     // There is a rope in the hole: let go of it at its end.
     '>ha-19': [
-      (d) => d.to(-4.9, 0, 6),
+      (d) => d.go(d.p.pos.y > d.w.here.p(0, 30, 0).y ? [[-5, 38, -8.2], [3, 0, 8, 'glide'], [-4.6, 0, 6]] : [[-4.6, 0, 6]]),
       async (d) => {
         const { w, p } = d,
           hole = w.here.p(-6, 0, 6);

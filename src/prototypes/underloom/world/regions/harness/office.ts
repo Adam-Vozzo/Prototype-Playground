@@ -393,14 +393,14 @@ export function boots(m: Mason, x: number, y: number, z: number, yaw: number, s 
         Z = e > 0 ? lean * 0.12 : 0,
         hide = deco({ tex: 'greyfelt', tint: e > 0 ? tint : shade(tint, 0.92), cell: 99 });
       m.box(X, 0, Z + 0.07 * s, 0.13 * s, 0.09 * s, 0.32 * s, hide, 'b');
-      m.box(X, 0.09 * s, Z - 0.02 * s, 0.13 * s, 0.24 * s, 0.14 * s, hide, 'b', deco({ tint: 0x2c241e }));
+      m.box(X, 0.09 * s, Z - 0.02 * s, 0.13 * s, 0.24 * s, 0.14 * s, hide, 'b', deco({ tint: 0x4a3c34 }));
     }
   });
 }
 /** Rows of them, `w` long, starting at the wall behind (x,z), toes to it, as people leave them who mean to be back. */
 export function bootRows(m: Mason, x: number, y: number, z: number, w: number, rows: number, yaw: number, seed: number, miss = 0.18) {
   const q = chance(m, x, y, z, seed),
-    tints = [0x6a5140, 0x574a48, 0x80634a, 0x4a4a54, 0x8a5a4a];
+    tints = [0xb98d6a, 0x9a8078, 0xc79a6c, 0x8d90a6, 0xc87f66];
   m.at(x, y, z, yaw, () => {
     const n = Math.floor(w / 0.52);
     for (let j = 0; j < rows; j++)
@@ -445,6 +445,25 @@ export function sheet(m: Mason, x: number, y: number, z: number, yaw: number, s 
     m.quad([-0.3 * s, 0.02, 0.4 * s], [0.3 * s, 0.02, 0.4 * s], [0.3 * s, 0.03, -0.4 * s], [-0.3 * s, 0.02, -0.4 * s], deco({ tint: 0xf4ecd8 }));
     for (const v of [-0.22, 0, 0.22]) m.quad([-0.24 * s, 0.045, (v + 0.05) * s], [0.24 * s, 0.045, (v + 0.05) * s], [0.24 * s, 0.045, (v - 0.05) * s], [-0.24 * s, 0.045, (v - 0.05) * s], deco({ tint: 0x9a8f84 }));
   });
+}
+
+/** A wheel of small lights on three cords: how an office lights a table. `up`: to what it hangs from. */
+export function corona(m: Mason, r: Kit | null, x: number, y: number, z: number, R: number, up: number, o: { n?: number; reach?: number; power?: number } = {}) {
+  const n = o.n ?? 9,
+    hoop = Array.from({ length: 17 }, (_, i): P => [x + Math.sin((i / 16) * 6.2832) * R, y, z + Math.cos((i / 16) * 6.2832) * R]);
+  tube(m, hoop, 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), { n: 5, caps: false });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * 6.2832 + 0.4;
+    m.bar([x + Math.sin(a) * R, y, z + Math.cos(a) * R], [x, y + Math.min(up, R * 1.5), z], 0.025, deco({ tint: k.hue.string }), 3);
+  }
+  if (up > R * 1.5) m.bar([x, y + R * 1.5, z], [x, y + up, z], 0.035, deco({ tint: k.hue.string }), 4);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * 6.2832,
+      [X, Z] = [x + Math.sin(a) * R, z + Math.cos(a) * R];
+    turned(m, X, y + 0.05, Z, [[0, 0.13], [0.05, 0.13], [0.06, 0.06], [0.42, 0.055]], 6, deco({ tint: 0xf0e6d0 }));
+    turned(m, X, y + 0.48, Z, [[0, 0.03], [0.1, 0.06], [0.26, 0.01]], 5, { tint: 0xffd690, glow: 0.95, solid: false });
+  }
+  if (r) m.lamp(x, y - 0.6, z, k.hue.lamp, o.reach ?? 13, o.power ?? 1.2);
 }
 
 /* ---------- marks ---------- */

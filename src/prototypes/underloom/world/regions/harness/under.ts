@@ -1,6 +1,7 @@
 /** The lower storeys: the Vergers' Walk, the Gallery of Stopped Bells, the Bell-Maker's and the Breath. */
+import * as common from '../../kits/common';
 import type { Shapes } from '../../types';
-import { base, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porches, row, shade, shell, side, spot, timber, trunk, under, type P } from './office';
+import { NOTE, base, beam, boards, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porches, row, shade, sheet, shell, side, spot, timber, trunk, tube, turned, under, type P } from './office';
 
 const shapes: Shapes = {
   vergers(m, r) {
@@ -83,11 +84,48 @@ const shapes: Shapes = {
     }
     beam(m, [-11.4, 13, 6], [11.4, 13, 6], 0.6, 0.7, timber);
     k.bell(m, 3.6, 9.8, 6, 2.6, { solid: true, yoke: 3, rod: 3 });
+    m.box(3.6, 12.9, 6, 0.9, 1, 1.1, deco({ tex: 'iron', tint: 0x6a5c50 }));
+    tube(m, [[3.9, 13, 6.6], [4.6, 6, 7], [5.6, 1.6, 8.6], [5.8, 0.1, 8.2]], 0.05, deco({ tex: 'twist', tint: k.hue.string }), { n: 5 });
+    // The furnace, banked.
     m.box(8.8, 0, 10.4, 4.6, 5.2, 4.6, plaster, 'b');
     m.box(8.8, 5.2, 10.8, 2, 10, 2, plaster, 'b');
-    m.lamp(8.8, 1.6, 7.4, 0xffb066, 9, 1.2);
-    k.nook(m, r, 8.6, 0, -9.6, 'bells', { s: 3.4 });
-    k.slippers;
+    const iron = deco({ tex: 'iron', tint: 0x6a5c50 });
+    m.at(8.8, 0.7, 8.08, Math.PI, () => {
+      m.poly([[-1.1, 0, 0], [1.1, 0, 0], [1.1, 1.3, 0], [0.6, 2, 0], [-0.6, 2, 0], [-1.1, 1.3, 0]], { tint: 0xf5943e, glow: 0.9, solid: false });
+      for (const e of [-0.7, 0, 0.7]) m.bar([e, 0, 0.08], [e, 1.7, 0.08], 0.06, iron, 4);
+      for (const e of [-1, 1]) m.box(e * 1.3, -0.2, 0.05, 0.36, 1.8, 0.36, iron);
+      m.box(0, 2, 0.05, 2.4, 0.3, 0.4, iron);
+    });
+    for (const y of [1.4, 3.8]) m.box(8.8, y, 10.4, 4.7, 0.16, 4.7, iron, 'tb');
+    m.lamp(8.8, 1.8, 6.4, 0xffa050, 11, 1.7);
+    common.clutter(m, 5.2, 0, 11.6, 0.2, ['bucket', 'crate', 'sack', 'sack'], { n: 4, wide: 2.4 });
+    // Boards for turning the shape of a bell out of clay: one a note, with its colour on.
+    for (const [i, tint] of NOTE.entries()) {
+      const s = 3.6 - i * 0.45,
+        z = [-6.2, -1.9, 1.85, 5.05, 7.7][i],
+        half: [number, number][] = [[0, 0], [0.5, 0], [0.44, 0.14], [0.33, 0.4], [0.28, 0.72], [0.2, 0.86], [0, 0.9]];
+      m.at(-11.75, 4.4, z, Math.PI / 2, () => {
+        m.poly([[-0.62 * s, -0.1, 0], [0.62 * s, -0.1, 0], [0.62 * s, 1.05 * s, 0], [-0.62 * s, 1.05 * s, 0]], deco({ ...timber, uv: 3 }));
+        m.poly([...half.map(([a, b]): P => [a * s, b * s, 0.03]), ...half.slice(1, -1).reverse().map(([a, b]): P => [-a * s, b * s, 0.03])], deco({ tex: 'greyfelt', tint: 0x5a5250 }));
+        m.box(0, -0.42, 0.06, 0.9, 0.24, 0.1, deco({ tex: 'greyfelt', tint }));
+      });
+    }
+    // Its five finished ones, to be tried. There is a string for each to hang from, and a rail for the strings.
+    beam(m, [-9.6, 4.3, -13.1], [-1.4, 4.3, -13.1], 0.24, 0.3, timber);
+    for (const x of [-9.8, -1.2]) m.box(x, 0, -13.1, 0.4, 4.6, 0.5, { ...timber, cell: 3 }, 'b');
+    for (let i = 0; i < 5; i++) r.mark('five', -8.8 + i * 1.65, 4.2, -13);
+    // Half a bell, and how one gets at the inside of it.
+    k.bell(m, 6.6, 5.1, -4.4, 4.6, { solid: true, tint: 0xb98f5c });
+    for (const s of [-1, 1]) m.box(6.6 + s * 1.5, 0, -4.4, 0.5, 0.5, 4.6, { ...timber, cell: 3 }, 'b');
+    beam(m, [2.7, 0.1, -4.4], [4.9, 5.3, -4.4], 0.8, 0.14, { ...timber, cell: 3 });
+    for (let i = 1; i < 8; i++) m.box(2.72 + i * 0.27, 0.1 + i * 0.64, -4.4, 0.24, 0.1, 1, deco(timber));
+    // Wool: sacks of it, by the way down to where it goes.
+    common.clutter(m, 7.6, 0, -12.2, 0, ['sack', 'sack', 'sack', 'sack', 'basket'], { n: 5, wide: 3, tint: 0xcfc4b0 });
+    // Drawings, on the wall over the bench, of every hat it ever hung in.
+    const q = chance(m, 0, 0, 0, 9);
+    for (const [x, z, yaw] of [[-3.9, 1.2, 0.2], [-2.8, 2.1, -0.4], [1.2, 2.1, 0.5]]) sheet(m, x, 1.02, z, yaw, 1.1);
+    for (let i = 0; i < 6; i++) turned(m, -4.4 + i * 0.36, 1.02, 0.9 + q() * 0.2, [[0, 0.06], [0.12, 0.05], [0.14, 0.02], [0.4 + i * 0.07, 0.018]], 5, deco({ tex: i % 2 ? 'iron' : 'limewood', tint: 0x9a8a70 }));
+    k.nook(m, r, 9.4, 0, 2.4, 'stools', { s: 2.6 });
     lampHung(m, r, -1.6, 15.4, 1.6, 9.6, { reach: 13, power: 1.3 });
   },
 

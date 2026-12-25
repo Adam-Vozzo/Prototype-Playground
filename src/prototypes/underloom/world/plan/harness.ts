@@ -21,6 +21,7 @@ const harness: RegionPlan = {
       life: { snips: 2 },
     },
     narthex: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'The Narthex', role: 'hub', mins: 5, secs: 16,
       idea: 'Felt slippers in forty sizes, in rows, by the door. Wear them or go round by the beams. A Verger with a lamp looks at your boots for a long time.',
       stands: { stall: 'Three metres of flat floor against a wall, for a trader who comes and goes.' },
@@ -28,18 +29,21 @@ const harness: RegionPlan = {
       life: { verger: 2 },
     },
     nave: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'The String Nave', role: 'hub', mins: 6, secs: 22,
       idea: 'A hall two hundred paces long, strung like a harp from floor to roof. Heddles walk down the middle of it, grazing on dust, and each step is a chord.',
       items: [{ id: 'ha-patch-nave', kind: 'patch', needs: 'bell', how: 'On the back of the oldest Heddle, who does not stop.' }],
       life: { heddle: 2, chorister: 4, verger: 1 },
     },
     vergers: {
+      palette: 'harnessUnder', palettes: { '#provost': 'harnessHall' },
       name: 'Vergers\' Walk', role: 'fight', mins: 5, secs: 18,
       idea: 'A cloister with four lamps going round it. They cannot see you in the dark or hear you on felt, and somebody has left bells on strings at ankle height.',
       items: [{ id: 'ha-notion-felt', kind: 'notion', what: 'muffle' }],
       life: { verger: 4 },
     },
     choir: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'The Choir', role: 'test', mins: 5, secs: 16,
       idea: 'Small round birds in stalls, beaks shut, looking at you with enormous interest. Startle one and it says its note; the note is a string; the string is a floor.',
       items: [{ id: 'ha-spool-choir', kind: 'spool' }],
@@ -47,23 +51,27 @@ const harness: RegionPlan = {
       kept: ['chorister'],
     },
     refectory: {
+      palette: 'harnessWarm',
       name: 'The Refectory', role: 'rest', mins: 6, secs: 10, bed: 'refectory',
       idea: 'Long tables laid for a meal nobody was told to eat. Hob is at the end of one, out of uniform, not having gone any further than this.',
       stands: { hob: 'The end seat of a long table.' },
       items: [{ id: 'ha-page-refectory', kind: 'page', what: 'refectory' }],
     },
     bellmaker: {
+      palette: 'harnessWarm',
       name: 'The Bell-Maker\'s', role: 'story', mins: 5, secs: 12,
       idea: 'Moulds, a bench, sand still warm-coloured, and a ticket with a drawing of your hat.',
       items: [{ id: 'bell', kind: 'stitch', what: 'bell' }],
     },
     updraft: {
+      palette: 'harnessUnder', palettes: { '#provost': 'harnessHall' },
       name: 'The Breath', role: 'shaft', mins: 4, secs: 16,
       idea: 'The organ\'s windpipe. It breathes in for six seconds and out for six, and you go with it.',
       items: [{ id: 'ha-lint-2', kind: 'lint', what: 70, needs: 'bell' }],
       life: { chorister: 3, snips: 2 },
     },
     tuning: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'The Tuning Room', role: 'test', mins: 6, secs: 14, bed: 'tuning',
       idea: 'The Provost\'s door is held shut by a chord. Four things in the room are humming it. Hush them one at a time, by hand, pin, weight or standing on it; the fourth is a Beadle, asleep, who has to be turned on his side.',
       items: [{ id: 'ha-pocket-tune', kind: 'pocket', needs: '#tuned' }],
@@ -71,12 +79,14 @@ const harness: RegionPlan = {
       life: { beadle: 1, chorister: 2 },
     },
     penitents: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'Penitents\' Stair', role: 'way', mins: 4, secs: 18,
       idea: 'A stair that rings, one note a step, up. Do it silently and nothing happens. Do it as a tune and something does.',
       items: [{ id: 'ha-notion-chalk', kind: 'notion', what: 'chalk', needs: 'bell' }],
       life: { verger: 2, beadle: 1 },
     },
     court: {
+      palette: 'harnessHall', palettes: { '#provost': 'harnessSung' },
       name: 'The Provost\'s Court', role: 'boss', mins: 3, secs: 12,
       idea: 'A bell four metres tall with a person\'s patience. The Provost has been listening for the loom for eleven generations, and heard you come in at the porch.',
       stands: { hob: 'By the bell rope, near the door.' },
@@ -87,6 +97,7 @@ const harness: RegionPlan = {
       life: { beadle: 2 },
     },
     confessional: {
+      palette: 'harnessWarm',
       name: 'The Confessional', role: 'secret', mins: 3, secs: 10,
       idea: 'Two boxes and a grille. Someone in the other one tells you, very courteously, that all cloth is cut, and asks what you would have done.',
       stands: { snell: 'Seated.' },
@@ -96,6 +107,7 @@ const harness: RegionPlan = {
       ],
     },
     stopped: {
+      palette: 'harnessUnder', palettes: { '#provost': 'harnessHall' },
       name: 'The Gallery of Stopped Bells', role: 'vista', mins: 4, secs: 14,
       idea: 'Every bell that ever rang a floor to move, hung up and packed with wool. Take the wool out of one and hear a storey you have been to.',
       items: [{ id: 'ha-page-stopped', kind: 'page', what: 'stopped' }],
@@ -107,6 +119,7 @@ const harness: RegionPlan = {
       items: [{ id: 'ha-temper-window', kind: 'temper', needs: 'toll', how: 'Behind the one pane left.' }],
     },
     cardlock: {
+      palette: 'harnessWarm',
       name: 'The Ringing Lock', role: 'way', mins: 3, secs: 10, bed: 'lock',
       idea: 'A door with no handle and a bell for an ear.',
     },

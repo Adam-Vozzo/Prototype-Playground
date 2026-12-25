@@ -50,7 +50,7 @@ async function hush(d) {
   await d.wait(1);
   await d.find([spot('sleeper', 0).clone().add(new T.Vector3(0, -0.4, 2.6))], 'the sleeper');
   if (!(await d.use('lever'))) return false;
-  return d.until(() => g.save.flags['#tuned'], 6, 'the door to let go');
+  return d.until(() => g.save.events['#tuned'], 6, 'the door to let go');
 }
 async function provost(d) {
   d.g.done('#provost');

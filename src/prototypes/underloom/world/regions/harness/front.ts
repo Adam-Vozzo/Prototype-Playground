@@ -1,7 +1,7 @@
 /** The way in from the town and the way out to the sky: Mooring Head, the Narthex, the Refectory, the Ringing Lock, the Crown Stair. */
 import type { Shapes } from '../../types';
 import { laced } from '../../../player/holds';
-import { ascent, banner, base, beam, boards, boots, bootRows, chance, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, shell, side, spot, timber, type Kit, type Mason, type P } from './office';
+import { ascent, banner, base, beam, boards, boots, bootRows, chance, corona, deck, deco, flight, four, k, lampHung, lid, onWall, plaster, plate, porch, porches, rail, row, shade, sheet, shell, side, spot, timber, tube, turned, type Kit, type Mason, type P } from './office';
 
 /** Timbers of the Crown's stair: on 12 m of the world, from the mooring's stage to the slates. */
 const tower = (m: Mason, xs: number[], zs: number[], y0: number, y1: number, o: { skip?: (x: number, z: number) => boolean; ties?: number[]; braces?: boolean } = {}) => {
@@ -108,8 +108,8 @@ const shapes: Shapes = {
     bootRows(m, -9.3, 0, 14.6, 14.4, 4, Math.PI, 1);
     bootRows(m, 8.7, 0, 14.6, 15, 3, Math.PI, 2);
     bootRows(m, -3, 0, 5.6, 20, 2, 0, 3, 0.4);
-    boots(m, -14.6, Y, -2.2, -1.4, 1.1, 0x80634a, 1);
-    boots(m, -13.7, Y, -1.8, 2.2, 0.8, 0x574a48);
+    boots(m, -14.6, Y, -2.2, -1.4, 1.1, 0xc79a6c, 1);
+    boots(m, -13.7, Y, -1.8, 2.2, 0.8, 0x9a8078);
     for (const x of [-8.4, 7.6]) banner(m, x, 19.6, 14.7, 2.6, 11, Math.PI, k.hue.plum);
     // Its slabs, ringed like targets for a boot.
     for (let i = 0; i < 4; i++) for (const z of [5.2, 10.8]) for (const [R, w] of [[2.2, 0.12], [1.3, 0.1]]) {
@@ -135,6 +135,53 @@ const shapes: Shapes = {
     // Two tables, laid. One of the Four goes up through the first, and has been set a place.
     k.table(m, -4.2, 0, 2, 18);
     k.table(m, -2, 0, -5.4, 20);
+    // Dishes under covers. The covers are bells, with their tongues out.
+    const q = chance(m, 0, 0, 0, 31);
+    for (const [x0, z, n] of [[-11, 2, 6], [-9.8, -5.4, 7]]) for (let i = 0; i < n; i++) {
+      const s = 0.42 + q() * 0.3;
+      if (i !== 3) k.bell(m, x0 + i * 2.5 + q() * 0.6, 0.9 + s, z + (q() - 0.5) * 0.14, s, { solid: false, tint: shade(k.hue.bell, 0.85 + q() * 0.3) });
+    }
+    corona(m, r, -8.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
+    corona(m, r, 4.4, 7, -1.7, 2.1, 8.4, { reach: 14, power: 1.2 });
+    // Somebody used to read aloud from here while the others ate.
+    k.column(m, 14, 0, 6.4, 1, 2.2, { head: false });
+    turned(m, 14, 2, 6.4, [[0, 0.6], [0.5, 1.5], [0.7, 1.55]], 8, { ...timber, solid: 'wood', cell: 3 }, { caps: 'top', turn: Math.PI / 8 });
+    for (let i = 0; i < 6; i++) {
+      const [a, b] = [0, 1].map((j): [number, number] => [(i + j) * (Math.PI / 4) + Math.PI / 8 + 0.4, 1.5]).map(([t, R]): P => [14 - Math.sin(t) * R, 2.7, 6.4 + Math.cos(t) * R]);
+      m.quad(a, b, [b[0], 3.7, b[2]], [a[0], 3.7, a[2]], { ...timber, double: true, cell: 2 });
+    }
+    beam(m, [14, 0.2, 9.2], [14, 2.6, 7.8], 1, 0.16, timber);
+    m.quad([12.7, 3.6, 6.9], [12.7, 3.6, 5.9], [13.2, 4, 5.9], [13.2, 4, 6.9], { ...timber, double: true, solid: false });
+    sheet(m, 12.95, 3.83, 6.4, Math.PI / 2, 0.9);
+    turned(m, 14, 6.3, 6.4, [[0, 1.9], [0.2, 1.95], [0.9, 0.7], [1.6, 0.1]], 8, { ...timber, cell: 3 }, { turn: Math.PI / 8 });
+    m.box(15.4, 2.7, 6.4, 0.3, 3.7, 1.6, { ...timber, cell: 3 }, 'b');
+    m.box(16.8, 6.4, 6.4, 2.4, 0.3, 0.4, deco(timber));
+    // The hatch: an oven that is kept warm because nobody has said not to.
+    m.box(-15.2, 0, 10.2, 4.4, 5.6, 3, { ...plaster, cell: 3 }, 'b');
+    m.box(-15.2, 5.6, 10.6, 2, 10, 2, { ...plaster, cell: 4 }, 'b');
+    m.at(-15.2, 0.9, 8.68, Math.PI, () => {
+      m.poly([[-0.9, 0, 0], [0.9, 0, 0], [0.9, 1, 0], [0.5, 1.6, 0], [-0.5, 1.6, 0], [-0.9, 1, 0]], { tint: 0xf08a3c, glow: 0.85, solid: false });
+      for (const e of [-1, 1]) m.box(e * 1.05, -0.2, 0.05, 0.3, 1.4, 0.3, deco({ tex: 'iron', tint: 0x6a5c50 }));
+      m.box(0, 1.6, 0.05, 1.8, 0.24, 0.34, deco({ tex: 'iron', tint: 0x6a5c50 }));
+      m.box(0, -0.3, 0.3, 2.6, 0.2, 0.7, { ...timber, cell: 9 });
+    });
+    m.lamp(-15.2, 1.6, 7.2, 0xffa050, 8, 1.3);
+    // Every spoon in the place, each in its sock.
+    m.box(-8.4, 5.4, 11.3, 9, 0.24, 0.4, timber);
+    for (let i = 0; i < 17; i++) {
+      const X = -12.5 + i * 0.51,
+        L = 0.7 + q() * 0.5;
+      m.bar([X, 5.4, 11], [X, 5.4 - L, 11], 0.03, deco({ tex: 'bellmetal', tint: k.hue.bell }), 4);
+      turned(m, X, 5.4 - L - 0.36, 11, [[0, 0.05], [0.1, 0.15], [0.3, 0.13], [0.4, 0.05]], 6, deco({ tex: 'greyfelt', tint: i % 5 ? k.hue.felt : k.hue.plum }));
+    }
+    for (const [i, x] of [-11.4, -9.6, -7.6].entries()) k.bell(m, x, 1.2 + 0.9 + i * 0.14, 10.8, 0.9 + i * 0.14, { mute: false, solid: false, tint: 0xb98f5c });
+    k.runner(m, [[6.3, 0, 9.4], [6.3, 0, -1.7]], 2);
+    k.runner(m, [[5.3, 0, -2.7], [15.4, 0, -2.7]], 2);
+    // Where it is allowed to lie down: a rail with felt on it all round.
+    tube(m, [[10.8, 4.6, -6], [14.4, 4.6, -5.8], [17.6, 4.6, -6]], 0.06, deco({ tex: 'bellmetal', tint: k.hue.bell }), { n: 5 });
+    for (let i = 0; i < 4; i++) m.quad([15.4 + i * 0.5, 0.3, -6 + (i % 2) * 0.22], [15.9 + i * 0.5, 0.3, -6 + ((i + 1) % 2) * 0.22], [15.9 + i * 0.5, 4.6, -6 + ((i + 1) % 2) * 0.1], [15.4 + i * 0.5, 4.6, -6 + (i % 2) * 0.1], deco({ tex: 'greyfelt', tint: k.hue.plum, double: true, uv: 2 }));
+    banner(m, 17.7, 13.6, 3, 2.4, 7, -Math.PI / 2, k.hue.plum);
+    banner(m, 17.7, 13.6, -8.6, 2.4, 5.4, -Math.PI / 2, 0xb09a78);
     r.mark('hob', 5.4, 0, 2.6, -Math.PI / 2);
     spot(r, 'ha-page-refectory', 3.6, 0.95, -5.4);
     r.mark('bed', 14.4, 0, -9.4, 0);

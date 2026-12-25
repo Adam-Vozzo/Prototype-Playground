@@ -10,7 +10,7 @@ import type { Lives, Room } from '../../types';
 import { hushing } from './hushing';
 import { breathing, furnish as lay, handle, harp, hungFloor, marks, once, own, plates, SCALE, slippered, slippers, spots, swing, tollGlass, trips, TUNE, type Lift } from './moving';
 import { HARP } from './nave';
-import { boards, k } from './office';
+import { NOTE, boards, k } from './office';
 import { sunlight } from './sunlight';
 import { TREADS } from './upper';
 
@@ -119,6 +119,8 @@ const lives: Lives = {
   async bellmaker(r) {
     furnish(r);
     r.read('ha-ticket', r.mark('ticket').at.clone().setY(r.mark('ticket').at.y + 0.2), { title: 'A Ticket', sort: 'TO BE CALLED FOR', text: '“One hat, bell, small. Cracked by its owner, who says it was like that. Drilled at both ends and stopped. To be called for.” There is a drawing. It is your hat, with somebody much younger under it.' }, 0.6);
+    // The five it was going to deliver. No rule in here: they may be rung, and it may be heard.
+    spots(r, 'five').forEach((at, i) => r.prop('bell', at, { drop: 0.8, pitch: 0.12 + i * 0.2, size: 1.15, color: NOTE[i] }));
     await r.life({});
   },
 
