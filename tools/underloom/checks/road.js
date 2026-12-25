@@ -96,55 +96,77 @@ const be = async (room) => {
 };
 /** What went wrong since, in one line. */
 const why = (n) => d.failed.splice(n).join('; ') || 'gave up';
-for (; so.i < journal.length && !d.late(); so.i++) {
-  const s = journal[so.i];
-  if (so.i < at) {
-    if (s.door) so.from = s.door;
-    else gain(s);
-    continue;
-  }
-  so.seen[s.room] = 1;
-  const there = await built(s.room);
-  if (!there) so.missing[s.room] = 1;
-  if (!s.door) {
-    if (so.got[s.id]) so.had++;
-    else if (there && s.kind !== 'event' && (await be(s.room))) {
-      const n = d.failed.length,
-        lies = g.things.all.some((o) => o.planned === s.id && !o.gone);
-      // What a fight or a scene hands over comes with it, and those are skipped.
-      if ((!lies && /#/.test(needs.get(s.id) ?? '')) || (await d.thing(s.id))) so.had += so.got[s.id] = 1;
-      else if (!d.late()) so.lost.push(why(n));
+const play = async () => {
+  for (; so.i < journal.length && !d.late(); so.i++) {
+    const s = journal[so.i];
+    if (so.i < at) {
+      if (s.door) so.from = s.door;
+      else gain(s);
+      continue;
     }
-    if (d.late()) break;
-    gain(s);
-    // The room may be another one now.
-    if (w.here?.stale) stands = null;
-    continue;
-  }
-  // What happens as soon as you come in has happened by then. A fight must be over before its room is so much as made, or it keeps the doors.
-  for (let k = so.i + 1, doors = 0; journal[k] && doors < 4; k++) {
-    if (journal[k].door) doors++;
-    else if (journal[k].kind === 'event' && (!doors || atlas.rooms.get(journal[k].room).plan.role === 'boss')) gain(journal[k]);
-  }
-  const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`;
-  if (there && !(way in so.walked)) {
-    if (!(await be(s.room))) so.missed.push(`${way}: cannot get into the room`);
-    else {
-      const n = d.failed.length,
-        t = d.time,
-        ok = await d.door(s.door, so.from);
-      if (d.late() && !ok) {
-        d.failed.splice(n);
-        break;
+    so.seen[s.room] = 1;
+    const there = await built(s.room);
+    if (!there) so.missing[s.room] = 1;
+    if (!s.door) {
+      if (so.got[s.id]) so.had++;
+      else if (there && s.kind !== 'event' && (await be(s.room))) {
+        const n = d.failed.length,
+          lies = g.things.all.some((o) => o.planned === s.id && !o.gone);
+        // What a fight or a scene hands over comes with it, and those are skipped.
+        if ((!lies && /#/.test(needs.get(s.id) ?? '')) || (await d.thing(s.id))) so.had += so.got[s.id] = 1;
+        else if (!d.late()) so.lost.push(why(n));
       }
-      so.walked[way] = ok ? Math.round(d.time - t) : -1;
-      if (!ok) so.missed.push(`${way} (${so.have.stitches.join('+') || 'nothing yet'}): ${why(n)}`);
-      stands = ok ? w.here.id : null;
-      for (const site of w.sites.values()) if (site.trouble.length) so.trouble[site.id] = site.trouble[0].split('\n')[0];
+      if (d.late()) break;
+      gain(s);
+      // The room may be another one now.
+      if (w.here?.stale) stands = null;
+      continue;
     }
-  } else stands = null;
-  so.from = s.door;
-}
+    // What happens as soon as you come in has happened by then. A fight must be over before its room is so much as made, or it keeps the doors.
+    for (let k = so.i + 1, doors = 0; journal[k] && doors < 4; k++) {
+      if (journal[k].door) doors++;
+      else if (journal[k].kind === 'event' && (!doors || atlas.rooms.get(journal[k].room).plan.role === 'boss')) gain(journal[k]);
+    }
+    const way = `${s.room} ${so.from ?? 'start'} > ${s.door}`;
+    if (there && !(way in so.walked)) {
+      if (!(await be(s.room))) so.missed.push(`${way}: cannot get into the room`);
+      else {
+        const n = d.failed.length,
+          t = d.time,
+          ok = await d.door(s.door, so.from);
+        if (d.late() && !ok) {
+          d.failed.splice(n);
+          break;
+        }
+        so.walked[way] = ok ? Math.round(d.time - t) : -1;
+        if (!ok) so.missed.push(`${way} (${so.have.stitches.join('+') || 'nothing yet'}): ${why(n)}`);
+        stands = ok ? w.here.id : null;
+        for (const site of w.sites.values()) if (site.trouble.length) so.trouble[site.id] = site.trouble[0].split('\n')[0];
+      }
+    } else stands = null;
+    so.from = s.door;
+  }
+};
+/** Nothing has moved for over a minute: something waits for what never comes. That is worth knowing too, and no reason to lose the rest. */
+const asleep = new Promise((done) => {
+  let was = -1;
+  const look = setInterval(() => {
+    const n = d.time;
+    if (n === was) {
+      clearInterval(look);
+      const s = journal[so.i];
+      so.trouble[s.room] = `everything stopped on the way to ${s.door ?? s.id}, at ${d.report().here}`;
+      if (s.door) so.missed.push(`${s.room} ${so.from ?? 'start'} > ${s.door}: stopped dead`), (so.from = s.door);
+      else gain(s);
+      so.i++;
+      done();
+    }
+    was = n;
+  }, 80000);
+});
+let over = false;
+await Promise.race([play(), asleep]);
+over = true;
 so.game += Math.round(d.time);
 const done = so.i >= journal.length;
 so.done = done;

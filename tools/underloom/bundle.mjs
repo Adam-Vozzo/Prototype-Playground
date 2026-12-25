@@ -193,7 +193,8 @@ export async function serve(context, base, dir) {
         inTools = path.startsWith('/tools/') && /\.m?js$/.test(path),
         file = inTools ? join(root, path) : join(dir, path === '/' ? 'index.html' : path);
       if (!existsSync(file)) {
-        if (/^\/(src|tools)\//.test(path)) console.error(`${path} is not in the bundle: it comes from the dev server, with its own copy of everything it imports. Say --dev if that matters`);
+        // A page that only wants to know whether there is such a file reads it; one that runs it gets a second copy.
+        if (/^\/(src|tools)\//.test(path) && route.request().resourceType() === 'script') console.error(`${path} is not in the bundle: it comes from the dev server, with its own copy of everything it imports. Say --dev if that matters`);
         return route.continue();
       }
       const contentType = types[extname(file)] ?? 'application/octet-stream';

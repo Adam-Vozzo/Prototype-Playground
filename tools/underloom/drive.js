@@ -43,8 +43,10 @@ export async function drive(g, T, opts = {}) {
   /* ---------- time ---------- */
 
   const { port1, port2 } = new MessageChannel(),
-    turn = () => new Promise((r) => ((port1.onmessage = r), port2.postMessage(0))),
+    due = [],
+    turn = () => new Promise((r) => (due.push(r), port2.postMessage(0))),
     pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  port1.onmessage = () => due.shift()?.();
   let last = null,
     rooms = {};
   /** One frame, as the page would do it. The workers need real time, not only game time: while something is on its way it waits a little. */
@@ -627,14 +629,14 @@ export async function drive(g, T, opts = {}) {
         ok = await reach(steps[k].at, '', null, { near: 0.5, auto: false, quiet: true, most: 4 + p.pos.distanceTo(steps[k].at) / 2 });
       } else if (link.kind === 'sink') {
         await tap('crouch');
-        for (let t = 0; t < 3 + (p.pos.y - at.y) / 2 && !(p.deep && p.grounded); t += 1 / HZ) lean(at), await frame();
+        for (let t = 0, most = 3 + (p.pos.y - at.y) / 2; t < most && !(p.deep && p.grounded); t += 1 / HZ) lean(at), await frame();
         still();
         // Past it: then from wherever that is.
         await until(() => p.grounded || p.move === 'swim', 14);
         ok = p.deep && Math.abs(p.pos.y - at.y) < 1;
       } else if (link.kind === 'float') {
         await tap('crouch');
-        for (let t = 0; t < 4 + (at.y - p.pos.y) / 2 && !(p.move === 'swim' && Math.abs(p.pos.y - at.y) < 0.4); t += 1 / HZ) lean(at), await frame();
+        for (let t = 0, most = 4 + (at.y - p.pos.y) / 2; t < most && !(p.move === 'swim' && Math.abs(p.pos.y - at.y) < 0.4); t += 1 / HZ) lean(at), await frame();
         still();
         ok = p.move === 'swim';
       } else if (link.kind === 'hop') ok = await hop(steps[k - 1].at, at, link, c.nodes[steps[k].i]?.wet);
