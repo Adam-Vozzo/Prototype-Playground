@@ -16,11 +16,11 @@ const spots: Record<string, Spot[]> = {
   ],
   'button-eye': [['hat', -6, 13, -12.2, -4, 206, 0, 1]],
   lightningrod: [['hat', 0, 27, 0, 0, 0, 0, 1]],
-  kitetail: [['hat', 0, 3, -18, 24, 0, 0, 1]],
+  kitetail: [['hat', 9.6, 2.6, -15.4, 24, -20, 0, 1.15]],
   candle: [['hat', 15, 3.4, 8, 24, 0, 0, 1]],
   /* head and shoulders */
-  seed: [['head', 12.6, 14, -1, 0, 60, -24, 1]],
-  weathervane: [['chest', -13, 26, -1, 0, 24, 6, 1]],
+  seed: [['head', 13.2, 9, 1, 0, 70, -58, 1.35]],
+  weathervane: [['chest', -17, 27, -1, 0, 30, 10, 1]],
   // Riveted down either side of the back seam.
   eyelet: [
     ['chest', -7.6, 13, -10.4, -4, 202, 0, 0.8],
@@ -33,7 +33,7 @@ const spots: Record<string, Spot[]> = {
   button: [['chest', 4.9, 9, 12, -3, 14, 30, 0.8]],
   partner: [['chest', -4.6, 13, 12.4, -8, -14, 8, 0.9]],
   whistle: [['chest', 0, 6, 14, 0, 0, 0, 0.85]],
-  patchwork: [['chest', 0, 6, -13, 4, 180, 45, 0.95]],
+  patchwork: [['chest', 5.4, 3.4, -13.2, 4, 184, 45, 1.2]],
   /* the belt, going round */
   bobbin: [['hips', -15.2, 4, -4.6, 4, 0, 8, 0.9]],
   metronome: [['hips', 16.4, 3, 1, 0, 80, 4, 0.8]],
@@ -41,7 +41,7 @@ const spots: Record<string, Spot[]> = {
   salt: [['hips', 11.4, 1, 11, 0, 44, 10, 0.8]],
   spore: [['hips', 14.4, 1, -8.6, 10, 120, -8, 0.9]],
   chalk: [['hips', 4.6, 9.4, -13.2, 14, 180, 8, 0.9]],
-  sinker: [['hips', -5, 1, -14.4, 8, 200, 0, 0.9]],
+  sinker: [['hips', 8.4, 0, -13.6, 8, 160, 0, 1]],
   /* hands and feet */
   cushion: [['foreL', 5.4, -10.6, 0.6, 0, 0, -84, 0.8]],
   felt: [
