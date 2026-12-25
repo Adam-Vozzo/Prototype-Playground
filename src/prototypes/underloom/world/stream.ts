@@ -66,7 +66,6 @@ export class World {
   /** Where a loading screen or a lift is going. */
   private bound: string | null = null;
   private riding: string | null = null;
-  private expected: string | null = null;
   /** The rest of the world, seen from far (world/vistas.ts). */
   outside: Outside | null = null;
   private building: Generator<void, Outside> | null = null;
