@@ -734,12 +734,15 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   const high = (again = 1) => {
     at(0, 0, -40);
     let top = 0;
+    const rise = (s) => until(s, () => false, () => (top = Math.max(top, p.pos.y)));
     i.press('jump');
-    g.run(0.35);
+    rise(0.35);
     i.press('jump', false);
     for (let n = 0; n < again; n++) {
-      g.run(0.03);
-      tap('jump', 0.3);
+      rise(0.03);
+      i.press('jump');
+      rise(0.3);
+      i.press('jump', false);
     }
     until(1.5, () => p.grounded, () => (top = Math.max(top, p.pos.y)));
     return top;

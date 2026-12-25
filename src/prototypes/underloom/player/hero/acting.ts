@@ -421,8 +421,7 @@ function flung(s: Scene, o: Pose, turn: NonNullable<Player['turn']>) {
     o.neck.x = 0.2;
     o.head.x = -0.25;
     L.to(0.05, 0.86, 0.26, 0.9, true);
-    o.staff(-0.2, 0.62, -0.02, 0.12, 0.95, -0.3, 0.05);
-    o.barb.set(0, 0, -1);
+    point(o, -0.24, 0.66, -0.06, over, 0.5);
     o.stretch = 0.86;
     return;
   }
@@ -439,13 +438,18 @@ function flung(s: Scene, o: Pose, turn: NonNullable<Player['turn']>) {
   o.neck.x = -0.28 * k;
   o.head.x = -0.34 * k;
   o.look = 0.25;
-  o.staff(-0.1, lerp(1.02, 1.32, k), 0.16, 0.12, 1, lerp(0.35, 0.04, k), -0.04);
-  o.barb.set(0, 0, 1);
+  point(o, -0.12, lerp(1.0, 1.34, k), 0.14, over, 0.55 * slow);
   L.set(lerp(0.5, -0.5 + flutter, k), lerp(0.9, 0.22, k), 0.2, 0.15);
   o.stretch = 1 + (0.1 + 0.12 * turn.power) * (1 - smooth(turn.t, 0, 0.22));
 }
 /** Lean the whole of Ravel forward, and turn them about their own length. */
 const whole = (o: Pose, lean: number, roll: number) => (o.tilt = tilt.setFromAxisAngle(ACROSS, lean).multiply(roller.setFromAxisAngle(UP, roll)));
+/** The Crook pointing the way they are thrown, held at a place on the body; `off` tips it back towards upright. */
+function point(o: Pose, x: number, y: number, z: number, lean: number, off: number) {
+  o.arms[1].to(x, y, z, 1, true);
+  o.aim.set(0.04, cos(lean * (1 - off)), sin(lean * (1 - off)));
+  o.barb.set(0, -o.aim.z, o.aim.y);
+}
 const ACROSS = new T.Vector3(1, 0, 0),
   roller = new T.Quaternion();
 function air(s: Scene, o: Pose) {
