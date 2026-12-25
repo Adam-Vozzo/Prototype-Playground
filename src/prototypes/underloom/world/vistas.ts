@@ -50,6 +50,13 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): 
       }
       seen[ids.get(here.split('.')[0] + '!') ?? 0] = 255;
       seen[0] = 0;
+      const plan = atlas.rooms.get(here)?.plan,
+        { uLo, uHi } = ink.uniforms;
+      if (plan?.at && plan.size) {
+        const [[x, y, z], [w, h, d]] = [plan.at, plan.size];
+        uLo.value.set(x - w / 2, y, z - d / 2);
+        uHi.value.set(x + w / 2, y + h, z + d / 2);
+      }
       list.needsUpdate = true;
     },
     update(_dt, _camera, mood: Palette) {

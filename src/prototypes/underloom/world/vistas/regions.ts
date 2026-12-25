@@ -139,7 +139,9 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
   const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id), of(c.id + '+')], id: c.id })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
-    { data: index } = b.index;
+    { data: index } = b.index,
+    /** What was put away, by its number. */
+    names = new Map<number, string>();
   for (const [from, to] of spans)
     for (let i = from; i < to; i += 3) {
       const [p, q, s] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3],
@@ -152,8 +154,9 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
       let met = '';
       for (const { lo, hi, own, id } of rooms) {
-        if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        if (!meets(at, p, q, s, lo, hi)) continue;
+        if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] - 0.4 || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
+        // The roof of a room below, which is this one's floor, goes too. A beam under it stays.
+        if (!meets(at, p, q, s, mine ? [lo[0], lo[1] - 0.4, lo[2]] : lo, hi)) continue;
         // Nothing is drawn of a triangle whose corners are one.
         if (mine) {
           index[i + 1] = index[i + 2] = index[i];
@@ -162,9 +165,22 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         // In two rooms of a region at once: put away in all of them.
         met = met ? id.split('.')[0] : id;
       }
-      if (met) for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = of(met + '!');
+      if (met) {
+        const n = of(met + '!');
+        names.set(n, met);
+        for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = n;
+      }
       if (i % 4500 === 0) yield;
     }
+  // What lost a part goes whole.
+  for (const [from, to] of b.things) {
+    let met = '';
+    for (let i = from; i < to; i++) {
+      const n = names.get(misc[index[i] * 4]);
+      if (n && n !== met) met = met ? n.split('.')[0] : n;
+    }
+    if (met) for (let i = from; i < to; i++) misc[index[i] * 4] = of(met + '!');
+  }
 }
 
 /** The plain wall. */

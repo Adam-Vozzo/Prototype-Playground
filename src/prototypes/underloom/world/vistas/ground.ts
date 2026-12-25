@@ -167,9 +167,11 @@ const leaves = [0x7f9448, 0xa89a4c, 0x5f8048, 0x8aa050, 0xc07840, 0xc4a050, 0x6f
 export function tree(b: Brush, x: number, y: number, z: number, h: number, sides = 5) {
   const tint = leaves[Math.floor(b.rand() * leaves.length)],
     lean = b.pick(-0.6, 0.6),
-    turn = b.rand() * 6;
+    turn = b.rand() * 6,
+    from = b.index.n;
   b.tube([x, y - 1, z], [x + lean, y + h * 0.5, z], h * 0.045, h * 0.03, 3, { tex: 'wetwood', tint: 0x7d6a55 });
   b.lathe(x + lean, z, [[y + h * 0.26, h * 0.12], [y + h * 0.44, h * 0.35], [y + h * 0.74, h * 0.34], [y + h, h * 0.06]], sides, { tex: 'mossfelt', tint, uv: 5, thin: 0.6 }, turn, b.pick(0.8, 1.2));
+  b.things.push([from, b.index.n]);
 }
 
 /** One wall of a brick mass: piers, courses, and a window in every bay of every floor. */
@@ -225,9 +227,11 @@ function* brickwork(b: Brush) {
   // Roofs and sheds on the vats' terrace, and washing lines of finished colour between them.
   const shed: Mat = { tex: 'shingle', tint: 0x9a7466 };
   for (const [x, z, w, d, y, h] of [[108, -24, 12, 18, -129, 7], [110, 8, 14, 20, -129, 9], [106, 32, 10, 12, -129, 6], [138, -34, 16, 12, -100, 8], [136, 24, 14, 16, -100, 9], [140, 108, 12, 14, -58, 7], [250, 84, 12, 14, -51, 6]]) {
+    const from = b.index.n;
     b.box(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, { ...brick, tint: 0xa98a78 }, 'nsew');
     b.roof(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y + h, 4.4, shed, { ...brick, tint: 0xa98a78 });
     b.pane(x - w / 2, y + 1.6, z, -Math.PI / 2, 2, 3, { tex: 'window', tint: 0xffa860, glow: 0.8 });
+    b.things.push([from, b.index.n]);
   }
   yield;
   for (const [z, y] of [[-8, -112], [18, -110], [42, -113]] as const) {
@@ -237,11 +241,13 @@ function* brickwork(b: Brush) {
   }
   for (const c of chimneys) {
     const m: Mat = { ...brick, tint: 0xb4876c },
-      t = c.y1 - c.y0;
+      t = c.y1 - c.y0,
+      from = b.index.n;
     if (c.square) {
       b.box(c.x - c.r, c.y0, c.z - c.r, c.x + c.r, c.y1, c.z + c.r, m, 'nsewt');
       b.box(c.x - c.r - 0.3, c.y1 - 1.2, c.z - c.r - 0.3, c.x + c.r + 0.3, c.y1 - 0.5, c.z + c.r + 0.3, coping);
     } else b.lathe(c.x, c.z, [[c.y0, c.r], [c.y0 + t * 0.12, c.r * 0.94], [c.y1 - t * 0.09, c.r * 0.66], [c.y1 - t * 0.08, c.r * 0.86], [c.y1 - t * 0.03, c.r * 0.86], [c.y1, c.r * 0.7], [c.y1, c.r * 0.3]], 9, m);
+    b.things.push([from, b.index.n]);
     if (c.out === 'red') b.light(c.x, c.y1 + 2, c.z, 9, 0xff7038, 0.7);
     if (c.out) b.smoke.push([c.x, c.y1, c.z]);
   }
@@ -277,14 +283,15 @@ function* remains(b: Brush) {
   for (const r of ruins)
     r.at.forEach(([x, z], i) => {
       const w = r.wide / 2,
-        y1 = r.y1[i];
+        y1 = r.y1[i],
+        from = b.index.n;
       b.box(x - w, r.y0, z - w, x + w, y1, z + w, old, 'nsew');
       b.box(x - w - 0.4, y1 - 1.6, z - w - 0.4, x + w + 0.4, y1, z + w + 0.4, r.wide > 8 ? coping : ivy);
       for (let y = Math.ceil(r.y0 / 20) * 20; y < y1 - 6; y += 20) b.box(x - w - 0.3, y, z - w - 0.3, x + w + 0.3, y + 0.9, z + w + 0.3, coping, 'nsewtb');
       const next = r.at[i + 1];
-      if (!next) return;
       // As many rows of arches as both piers are still high enough for.
-      for (let y = -118; y < Math.min(y1, r.y1[i + 1]) - 12; y += 27) arch([x, 0, z], [next[0], 0, next[1]], y, r.wide, r.wide * 0.6);
+      if (next) for (let y = -118; y < Math.min(y1, r.y1[i + 1]) - 12; y += 27) arch([x, 0, z], [next[0], 0, next[1]], y, r.wide, r.wide * 0.6);
+      b.things.push([from, b.index.n]);
     });
   yield;
   // Walls with nothing behind them.

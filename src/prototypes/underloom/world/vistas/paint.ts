@@ -61,6 +61,9 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
     uSheets: { value: map },
     uReal: { value: real },
     uWater: { value: LAKE },
+    /** The box of the room one is in. Under Pegging there are streets below the lake, and it isn't drawn in them. */
+    uLo: { value: new T.Vector3() },
+    uHi: { value: new T.Vector3() },
     /** The gorge fills up with haze slowly: the lake is a long way down. */
     uLow: { value: new T.Vector3(-70, 0.3, 120) },
     uSun: { value: new T.Color() },
@@ -211,7 +214,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
       varying vec3 vWorld;
       void main(){ vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun, uAmbient, uSunAt, uFire;
+      uniform vec3 uSun, uAmbient, uSunAt, uFire, uLo, uHi;
       ${fogPars}
       /** How far along v from o a box is, or -1. */
       float meets(vec3 o, vec3 per, vec3 lo, vec3 hi){
@@ -220,6 +223,7 @@ export function inks(map: T.DataArrayTexture, real: T.DataTexture) {
         return out_ > max(in_, 0.) ? in_ : -1.;
       }
       void main(){
+        if(all(greaterThan(vWorld, uLo)) && all(lessThan(vWorld, uHi))) discard;
         vec3 to = vWorld - cameraPosition;
         float d = length(to);
         vec3 v = to / d;

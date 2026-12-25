@@ -86,6 +86,8 @@ export class Brush {
     draw();
     this.spot = null;
   }
+  /** Things that are put away whole or not at all, as stretches of the index. A chimney's cap may not stay in the sky when its shaft is in the way of a room. */
+  things: [from: number, to: number][] = [];
   /** From that space to the world. */
   out(p: P3): P3 {
     const o = this.spot;
