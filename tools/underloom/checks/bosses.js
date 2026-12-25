@@ -101,7 +101,7 @@ if (who && q.get('corners') !== '0') {
   for (const [x, z] of spots) {
     f.reset();
     p.hp = p.hpMax = 50;
-    const at = f.ring.mark(who).at.clone();
+    const at = (f.ring.has(who) ? f.ring.mark(who) : f.ring.mark(who + '.floor')).at.clone();
     p.place(at.set(at.x, at.y, at.z + 6), 0);
     f.wake();
     g.run(4);

@@ -6,13 +6,16 @@
 import type { Room } from '../world/types';
 import type { Loom } from '../game/game';
 import { root } from '../game/bus';
-import { Fight, type BossPlan, type Ring, type Voice } from './fight';
+import { Fight, middle, type BossPlan, type Ring, type Voice } from './fight';
 import type { Entity } from '../game/types';
 
 const later = {
   straw: () => import('./straw'),
   snarl: () => import('./snarl'),
   carder: () => import('./carder'),
+  dowager: () => import('./dowager'),
+  provost: () => import('./provost'),
+  murrey: () => import('./murrey'),
 } satisfies Record<string, () => Promise<{ default: BossPlan }>>;
 export type BossId = keyof typeof later;
 export const bosses = Object.keys(later) as BossId[];
@@ -37,7 +40,7 @@ export const offerOf = (g: Loom) => offers.get(root(g)) ?? null;
 export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): Promise<Fight | null> {
   const ring: Ring = r,
     { default: plan } = await later[id](),
-    prize = () => void (opts.item && ring.item?.(opts.item, ring.mark(ring.has('stitch') ? 'stitch' : id).at));
+    prize = () => void (opts.item && ring.item?.(opts.item, (ring.has('stitch') ? ring.mark('stitch') : middle(ring, id)).at));
   if (ring.flag(plan.flag)) {
     prize();
     await stay(ring, plan, opts);
@@ -50,7 +53,7 @@ export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): 
 }
 async function begin(ring: Ring, plan: BossPlan, again: boolean) {
   const f = new Fight(plan, ring, again);
-  f.floor = ring.mark(plan.id).at.y;
+  f.floor = middle(ring, plan.id).at.y;
   await f.make();
   fights.set(root(ring.game), f);
   return f;

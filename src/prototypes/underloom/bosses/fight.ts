@@ -95,6 +95,8 @@ export interface Body {
   hits?(id: string): void;
   /** For one with a Voice: the phase that opens with `voice.turn()`, the scene that may end it there. */
   turnAt?: number;
+  /** Asked once it is awake: does it let you by without a fight? */
+  lets?(): boolean;
   /** The next phase begins, counted from 0. */
   turns?(phase: number): void;
   /** What a pin would do good in just now. For the bots. */
@@ -151,6 +153,8 @@ export interface PartOptions {
   tags?: Tag[];
 }
 
+/** The middle of its arena: the mark with its name, or `<name>.floor` where a room calls it that. */
+export const middle = (ring: Ring, id: string) => ring.mark(ring.has(id) ? id : id + '.floor');
 /** Seconds a first showing of a move takes, against later ones. */
 const SHOWN = 1.25;
 const chest = new T.Vector3(),
@@ -292,7 +296,7 @@ export class Fight {
   }
   /** Something of it that can be hit. Goes where `on` goes. */
   part(o: PartOptions): Entity {
-    const middle = (out: V3) => (typeof o.on === 'function' ? o.on(out) : out.setFromMatrixPosition(o.on.matrixWorld)),
+    const where = (out: V3) => (typeof o.on === 'function' ? o.on(out) : out.setFromMatrixPosition(o.on.matrixWorld)),
       e: Entity = {
         // 'target' is what blows earn thread from and thrown things burst on, without its being one of the animals.
         ...thing('target', new T.Object3D(), o.tags ?? []),
@@ -307,7 +311,7 @@ export class Fight {
           const x = e.pos.x,
             y = e.pos.y,
             z = e.pos.z;
-          middle(e.pos).y -= e.height / 2;
+          where(e.pos).y -= e.height / 2;
           if (dt > 0) e.vel.set((e.pos.x - x) / dt, (e.pos.y - y) / dt, (e.pos.z - z) / dt).clampLength(0, 30);
           const live = this.stage !== 'over' && (o.live?.() ?? true);
           e.hit = live ? blow : undefined;
@@ -317,7 +321,7 @@ export class Fight {
       },
       blow = (hit: Hit) => this.struck(e, o, hit);
     e.hit = blow;
-    middle(e.pos).y -= e.height / 2;
+    where(e.pos).y -= e.height / 2;
     this.parts.push({ e, o });
     return this.ring.add(e);
   }
@@ -374,11 +378,11 @@ export class Fight {
     if (this.on || this.stage === 'turns') {
       // The reed can wait. It has all the time there is.
       if (game.cycle.phase === 'calm' && game.cycle.left < 20) game.cycle.left = 20;
-      if (hero.pos.y < game.area.floor) hero.place(this.ring.mark(this.plan.id).at, hero.yaw);
+      if (hero.pos.y < game.area.floor) hero.place(middle(this.ring, this.plan.id).at, hero.yaw);
     }
     switch (this.stage) {
       case 'wakes':
-        if (this.t >= this.dur) this.settleIn();
+        if (this.t >= this.dur) body.lets?.() && !this.again ? this.settle() : this.settleIn();
         break;
       case 'roam': {
         const ready = body.roam?.(dt);
@@ -715,7 +719,7 @@ export class Fight {
   }
   /** Keep a point inside a circle round the arena's middle. */
   within(p: V3, r: number) {
-    const mid = this.ring.mark(this.plan.id).at,
+    const mid = middle(this.ring, this.plan.id).at,
       x = p.x - mid.x,
       z = p.z - mid.z,
       d = Math.hypot(x, z);

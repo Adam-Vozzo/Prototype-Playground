@@ -254,3 +254,16 @@ export function cog(m: Mason, r: number, thick: number, teeth: number, coat: Coa
 /** The hero's pins that are sticking in it. */
 export const pinsIn = (game: { things: { all: Entity[] } }, e: Entity) =>
   game.things.all.filter((o) => o.kind === 'pin' && !o.gone && (o as Entity & { state?: string }).state === 'flesh' && o.pos.distanceTo(b.copy(e.pos).setY(e.pos.y + e.height / 2)) < e.radius + 1.4) as (Entity & { recall(): void })[];
+
+/** Put a piece where it goes in somebody's own frame: `on` ahead of them, `side` to their left, `up` from the floor, turned by pitch, yaw and roll. */
+export function put(o: T.Object3D, at: V3, yaw: number, side: number, up: number, on: number, rx = 0, ry = 0, rz = 0) {
+  const s = Math.sin(yaw),
+    k = Math.cos(yaw);
+  o.position.set(at.x + side * k + on * s, at.y + up, at.z - side * s + on * k);
+  o.rotation.set(rx, yaw + ry, rz, 'YXZ');
+}
+/** Point a piece that was built along +Z from its origin: from here, to there. */
+export function point(o: T.Object3D, from: V3, to: V3) {
+  o.position.copy(from);
+  o.quaternion.setFromUnitVectors(AHEAD, c.copy(to).sub(from).normalize());
+}

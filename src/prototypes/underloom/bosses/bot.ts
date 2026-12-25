@@ -5,7 +5,7 @@
 import { Vector3 } from 'three';
 import type { Loom } from '../game/game';
 import type { Hit } from '../game/types';
-import type { Fight, PartOptions } from './fight';
+import { middle, type Fight, type PartOptions } from './fight';
 import { survives, type Moment, type Plan } from './moves';
 
 export type Style = 'careful' | 'masher' | 'idler';
@@ -117,7 +117,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     const m = f.move,
       now: Moment = { t: f.stage === 'blow' ? f.dur0 + f.t : f.t, it: f.at, way: f.way, aim: f.aim, hero: p.pos, tell: f.stage === 'blow' ? f.dur0 : f.dur, floor: f.floor },
       left = f.stage === 'warn' ? f.dur - f.t : 0,
-      home = f.ring.mark(f.plan.id).at,
+      home = middle(f.ring, f.plan.id).at,
       // Rather back into the middle than into a corner.
       ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost);
     const slack = { ...m, danger: m.danger.map((d) => ({ ...d, ...('r' in d && { r: d.r + 0.25 }), ...('wide' in d && { wide: d.wide + 0.4 }), high: d.high + 0.1 })) } as typeof m,
@@ -215,7 +215,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     hp = p.hp;
     if (f.stage === 'asleep' || f.stage === 'wakes') {
       v.down.clear();
-      const mid = f.ring.mark(f.plan.id).at;
+      const mid = middle(f.ring, f.plan.id).at;
       if (Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
       else v.x = v.y = 0;
     } else if (style === 'careful') careful();
@@ -230,7 +230,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       }
     } else {
       // Walks up to it, and then does nothing whatever.
-      const mid = f.ring.mark(f.plan.id).at;
+      const mid = middle(f.ring, f.plan.id).at;
       if (!there && Math.hypot(mid.x - p.pos.x, mid.z - p.pos.z) > 5) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
       else {
         there = true;
