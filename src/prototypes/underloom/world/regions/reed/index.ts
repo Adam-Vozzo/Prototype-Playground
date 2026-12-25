@@ -113,15 +113,14 @@ const rooms: Lives = {
     r.read('re-pin', r.p(8.6, 13, 0.6), { title: 'The Elbow', sort: 'ONE PIN', text: 'It has been oiled every day for eleven years, for the sake of one step.' }, 2.4);
   },
   async dents(r) {
-    const b = stroke(r, 8.4),
-      z = local(r, r.marks('dent')[0])[2];
-    rings(r);
-    // One for each time the way goes through the comb.
-    for (const [x0, x1, y] of [[-13, -2, 38], [-2, 8, 32.4], [8, 16, 27], [16, 24, 21], [15, 22, 15.4]] as const) {
-      gate(r, b, z - 0.95, x0, x1, y, 5.4);
+    const b = stroke(r, 8.4);
+    // One for each time the way goes through the comb. The mark's own turn says how wide.
+    for (const q of r.marks('dent')) {
+      const [x, y, z] = local(r, q);
+      gate(r, b, z - 0.95, x - q.yaw / 2, x + q.yaw / 2, y + 0.6, 7);
       await r.breath();
     }
-    r.read('re-tooth', r.p(-10, 41.4, z), { title: 'One Tooth', sort: 'SIXTY METRES', text: 'There is a groove worn in it at the height of every thread that ever went by. Down here the grooves have grooves.' }, 1.4);
+    r.read('re-tooth', r.p(-10, 41.4, -10), { title: 'One Tooth', sort: 'SIXTY METRES', text: 'There is a groove worn in it at the height of every thread that ever went by. Down here the grooves have grooves.' }, 1.4);
     await life(r);
   },
   async batten(r) {

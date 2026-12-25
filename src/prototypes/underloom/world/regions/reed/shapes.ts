@@ -35,7 +35,7 @@ const shapes: Shapes = {
 
   /**
    * 60 x 64 x 36. The comb, west half: its plane crosses the room from east to west at z -9. In at the north, y 40, behind the teeth. Ledges are clamped to them on
-   * the one side and the other, each lower than the last, so the way down goes through, and through again. Out east, y 0, in front of them.
+   * the one side and the other, each lower than the last, so the way down goes through, and through again: west first, then back. Out east, y 0, in front.
    */
   dents(m, r) {
     for (const id of ['re-1', 're-2']) porch(m, r, id);
@@ -45,32 +45,25 @@ const shapes: Shapes = {
     row(m, r, -29.6, 29.6, 0.6, 62.6, { broken: 0.02, w: 0.6, gap: 1.5, d: 1.4 });
     for (const y of [0, 62.8]) k.baulk(m, [-29.6, y + 0.6, z], [29.6, y + 0.6, z], 2.2, { h: 1.2 });
     swordarm(m, r, 0);
-    // In: a landing hung from the doorway's own sill.
-    gallery(m, -13, -17.4, -2, N, 40, { open: 'n' });
-    const ledge = (x0: number, x1: number, y: number, side: 1 | -1) => {
-      gallery(m, x0, side > 0 ? S : N - 5, x1, side > 0 ? S + 5 : N, y);
+    // In: a landing hung from the doorway's own sill. Then west, and back east under it, a storey lower each time one goes through.
+    const steps: [number, number, number, 1 | -1][] = [[-13, -2, 40, -1], [-13, 2, 38, 1], [-24, -10, 33, -1], [-28, -17, 27.6, 1], [-19.6, -7, 22, -1], [-9, 8, 16.6, 1], [5.8, 14, 11.2, -1], [11, 18.4, 5.6, 1]];
+    steps.forEach(([x0, x1, y, side], i) => {
+      gallery(m, x0, side > 0 ? S : i ? N - 5 : -17.4, x1, side > 0 ? S + 5 : N, y, { open: i ? '' : 'n' });
       // Clamped to the teeth, back and front.
       for (const x of [x0 + 0.8, x1 - 0.8]) beam(m, [x, y - 0.7, z + side * 5.4], [x, y - 3.4, z + side * 0.7], 0.3, 0.4, { ...k.cast, cell: 5 });
       m.box((x0 + x1) / 2, y - 0.9, z - side * 0.95, x1 - x0, 0.5, 0.35, { ...k.cast, cell: 5 });
-    };
-    ledge(-13, 2, 38, 1);
-    ledge(3, 14, 32.4, -1);
-    ledge(11, 23, 27, 1);
-    ledge(18, 28, 21, -1);
-    ledge(6, 19, 15.4, 1);
-    // The last: a long way short of the door. Rings over it, or two broad teeth close together, or a fall and a turn.
-    ledge(-20, -4, 10.6, 1);
+      lamp(m, r, i % 2 ? x0 + 1 : x1 - 1, y, z + side * 5.4, 2.2);
+      if (!i) return;
+      // Where the way goes through, and a cord there for whoever would rather go back up.
+      const [p0, p1, up, on] = steps[i - 1],
+        [lo, hi] = [Math.max(x0, p0), Math.min(x1, p1)];
+      r.mark('dent', (lo + hi) / 2, y, z, Math.max(5, hi - lo + 3));
+      k.thread(m, [hi - 0.8, y + 0.1, z - on * 2.2], [hi - 0.8, up + 3.4, z - on * 2.2], { r: 0.09, sag: 0 });
+    });
     gallery(m, 21, S, 29.4, S + 6, 0, { open: 'e' });
-    r.mark('ring', 1.4, 20.6, S + 2.6);
-    r.mark('ring', 12, 15, S + 2.6);
-    // Two that stand close: a chimney down to the landing's height and up again.
-    for (const s of [-1, 1]) m.box(16.2, 0.6, S + 2.6 + s * 1.7, 5, 13.4, 0.5, { ...k.wood, cell: 4 });
-    for (const x of [-8, 0, 8, 13, 23.4]) r.mark('dent', x, 0, z);
-    for (const [x, y, zz] of [[-11.6, 40, -16], [1, 38, S + 4.4], [4, 32.4, N - 4.4], [22, 27, S + 4.4], [27, 21, N - 4.4], [7, 15.4, S + 4.4], [-19, 10.6, S + 4.4], [22, 0, S + 5.4]] as const) lamp(m, r, x, y, zz, 2.2);
-    for (const [x, y, zz] of [[-4, 41, 0], [16, 30, 2], [2, 18, 4]]) r.mark('filament', x, y, zz);
-    // A cord by each drop, for whoever wants to go back up.
-    for (const [x, y0, y1, s] of [[0.6, 32.6, 41, 1], [12.4, 27.2, 36, -1], [20.6, 21.2, 30.4, 1], [18.8, 15.6, 24.4, -1], [-6, 40.2, 62, -1]] as const) k.thread(m, [x, y0 - (s > 0 ? 6 : 0), z + s * 3], [x, y1, z + s * 3], { r: 0.09, sag: 0 });
-    m.zone('shelter', 12.6, 15.6, S + 2.5, 13, 3, 5);
+    lamp(m, r, 22, 0, S + 5.4, 2.2);
+    for (const [x, y, zz] of [[-20, 36, 0], [-14, 26, 2], [4, 20, 4]]) r.mark('filament', x, y, zz);
+    m.zone('shelter', -2, 17, S + 2.5, 13, 3, 5);
     m.zone('shelter', -8, 35, N - 2.5, 11, 3, 6);
   },
 
@@ -83,7 +76,9 @@ const shapes: Shapes = {
     const z = plane(r),
       Y = 28;
     swordarm(m, r, 1);
-    row(m, r, -35.4, 35.4, Y + 0.2, 27, { gap: 1.7, w: 0.6, broken: 0.05, gaps: [[25, 33]] });
+    // Too close to go between, but for the end, where the bed is.
+    row(m, r, -35.4, 23.4, Y + 0.2, 27, { gap: 0.62, w: 0.6, broken: 0 });
+    row(m, r, 23.4, 35.4, Y + 0.2, 27, { gap: 1.7, w: 0.6, broken: 0.05, gaps: [[25, 33]] });
     k.baulk(m, [-35.4, 55.4, z], [35.4, 55.4, z], 2.2, { h: 0.8 });
     // The beam itself, in four lengths, with nothing between but the boards.
     const len: [number, number][] = [[-35.4, -26], [-16.6, -8.6], [0.8, 9], [18.4, 35.4]];
@@ -102,6 +97,7 @@ const shapes: Shapes = {
     gallery(m, 6, z - 12, 24, z - 7, 14);
     gallery(m, -21, z - 14, -8, z - 9, 11);
     gallery(m, -35.4, -19.4, -26, -9, 0, { open: 'nw' });
+    k.thread(m, [-24.6, 0.3, z - 12], [-24.6, 14, z - 12], { r: 0.09, sag: 0 });
     for (const [a, b] of [[[8, 13.6, z - 8], [8, Y - 2, z - 0.8]], [[22, 13.6, z - 8], [22, Y - 2, z - 0.8]], [[-10, 10.6, z - 10], [-10, Y - 2, z - 0.8]], [[-19, 10.6, z - 10], [-19, Y - 2, z - 0.8]], [[-27, 0, -9.6], [-27, Y - 2, z - 0.8]], [[-34.6, 0, -9.6], [-34.6, Y - 2, z - 0.8]]] as [P, P][]) stay(m, a, b, 0.16);
     r.mark('ring', -1, 22, z - 9.6);
     for (const [x, y, zz] of [[-33, Y, z + 5.4], [-12, Y, z + 5.4], [5, Y, z + 5.4], [20, Y, z + 5.4], [14, 14, z - 11.4], [-14, 11, z - 13.4], [-33.6, 0, -11]] as const) lamp(m, r, x, y, zz);
@@ -138,6 +134,8 @@ const shapes: Shapes = {
     m.box(10.4, 3.4, -7.6, 0.6, 5, 3.4, { tex: 'cork', tint: 0xc8a47c, solid: 'wood', cell: 4 });
     m.box(21.2, 0.2, -4, 0.6, 7, 3.4, { tex: 'cork', tint: 0xc8a47c, solid: 'wood', cell: 4 });
     for (const [x, y, z] of [[10.4, 8.4, -7.6], [21.2, 7.2, -4]] as const) tube(m, [[x, y, z], [x, 47.4, z]], 0.1, { tex: 'twist', tint: 0xd8d0c0, solid: 'cloth', cell: 9 }, { n: 6 });
+    // Between the first landing and the last, which are over each other: the end of the reed itself.
+    k.teeth(m, [20, 0.4, 6.3], [35.2, 0.4, 6.3], 25, { gap: 0.6, w: 0.42, d: 0.7 });
     lamp(m, r, 34, 18, 9);
     lamp(m, r, 34, 0, 3.6);
     m.zone('shelter', 31, 18, 11.4, 6, 4, 6);

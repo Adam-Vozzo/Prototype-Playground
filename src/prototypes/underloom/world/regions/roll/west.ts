@@ -80,7 +80,7 @@ export const west: Record<string, Shape> = {
     let y = 16;
 for (const [x0, z0, x1, z1, open] of [[19, -4, 29.4, 0, 'ne'], [19, 0, 29.4, 4, 'ne'], [19, 4, 29.4, 8, 'ne'], [19, 8, 29.4, 13.4, 'nes'], [15.5, 6.5, 19, 13.4, 'es'], [12, 6.5, 15.5, 13.4, 'es'], [8.5, 6.5, 12, 13.4, 'es'], [5, 6.5, 8.5, 13.4, 'es'], [1.5, 6.5, 5, 13.4, 'es']] as const) (y -= 1.6), slab(m, x0, z0, x1, z1, y, y, { open });
     // The way to the press: a ledge, on the far side of a bite.
-    slab(m, -29.4, -0.8, -22.6, 13.4, 14, 14, { open: 'ws' });
+    slab(m, -29.4, -3, -22.6, 13.4, 14, 14, { open: 'ws' });
     for (const [x, yy, z, s] of [[-20, 16, -12.4, 1.8], [2, 16, -12.4, 1.8], [22, 16, -8, 2.2], [-28.4, 14, 7, 2.2], [-8, 0, 11, 2.4], [4, 0, -8, 2.4], [-18, 0, -7, 2.4]] as const) k.candelabra(m, r, x, yy, z, s, { reach: 14, power: 2 });
     put(r, 'ro-lint-1', 27, 16, -12);
     for (const [x, yy, z] of [[4, 0, 2], [-12, 0, -6], [26, 16, -8], [8, 0, 9.6], [-6, 16, -11.8]]) r.mark('bristletail', x, yy, z);
