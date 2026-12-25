@@ -569,12 +569,6 @@ export interface Ui {
   got?(item: { kind: PlanItemKind; name: string; line: string; how?: string }): void;
   /** A stitch learned: its name, what it gives and the right keys. Resolves when the player has read it. */
   stitch?(id: string): Promise<void>;
-  /** A scripted moment (story/director.ts): bars, no instruments, and a small "Hold to skip". Returns what ends it. */
-  scene?(skip: () => void): () => void;
-  /** A line nobody says, in the lower bar. null clears it. */
-  caption?(text: string | null): void;
-  /** Names going by over the live picture. Resolves when they have, or were skipped. */
-  credits?(rows: { role: string; names: string[] }[], seconds: number): Promise<void>;
   /** True while a menu or conversation has the controls. */
   readonly busy: boolean;
   /** Opens the tuning panel. */

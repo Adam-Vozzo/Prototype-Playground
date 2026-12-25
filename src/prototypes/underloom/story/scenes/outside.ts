@@ -74,8 +74,8 @@ function weave(): T.CanvasTexture {
   return t;
 }
 
-/** Stands it up a long way above everything and puts the camera there. Taken down when the scene is over. */
-export async function outside(s: Stage) {
+/** Stands it up a long way above everything and puts the camera there. Gives back what takes it down, which the end of the scene does too. */
+export async function outside(s: Stage): Promise<() => void> {
   const game = s.game as unknown as Loom,
     set = new T.Group(),
     up = 4000,
@@ -152,11 +152,6 @@ export async function outside(s: Stage) {
   keep(grass);
   game.scene.add(set);
   const was = game.area.palette;
-  s.finally(() => {
-    set.removeFromParent();
-    for (const t of trash) t.dispose();
-    if (was) paint(was);
-  });
   const paint = (p: Palette) => {
     tintAir(p);
     game.sky.set(p, true);
@@ -164,8 +159,7 @@ export async function outside(s: Stage) {
   };
   const hero = game.player.node,
     shown = hero.visible;
-  s.finally(() => (hero.visible = shown));
-  s.every((_dt, t) => {
+  const stop = s.every((_dt, t) => {
     wind.value = t;
     hero.visible = false;
     // Whoever is looking after the air down there would like it back. They can't have it yet.
@@ -178,6 +172,17 @@ export async function outside(s: Stage) {
     }
     grass.instanceMatrix.needsUpdate = true;
   });
+  let standing = true;
+  const away = () => {
+    if (!standing) return;
+    standing = false;
+    stop();
+    set.removeFromParent();
+    for (const t of trash) t.dispose();
+    if (was) paint(was);
+    hero.visible = shown;
+  };
+  s.finally(away);
   // From underneath, first: only cloth and light. Then you see how big it isn't.
   await s.shot(at(-3, 1.2, 7), at(1.5, 8.5, 0), { fov: 44 });
   s.sound('moment.wind');
@@ -188,5 +193,6 @@ export async function outside(s: Stage) {
   await s.wait(3);
   await s.caption('Quillon has written it down. It says: weather.', 3.6);
   await s.wait(2);
+  return away;
 }
 const one = new T.Vector3(1, 1, 1);

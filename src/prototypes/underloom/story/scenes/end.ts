@@ -45,6 +45,8 @@ function hide(s: Stage) {
 
 /** The last picture goes on moving behind whatever is said over it. */
 const drift = (s: Stage, from: T.Vector3, to: T.Vector3, over: number) => void s.shot(from, to, { over, fov: 48 }).catch(() => {});
+/** To where it could have gone another way: the world is left as it was. */
+const back = (s: Stage, show = () => {}) => s.travel('reed.hook', 2, show);
 /** Have the next place ready before it is wanted. */
 function ahead(s: Stage, room: string) {
   const world = (s.game as Partial<Loom>).world;
@@ -92,15 +94,17 @@ export const ends: SceneBook = {
       await s.frame(hero, 'whole', { over: 1.4 });
       await s.caption('You take the end of it round your wrist again, and round the hook, and round you.', 4.2);
       await s.caption('It is not heavy. It was only ever going to be for the evening.', 4);
-      await game.go('world', 'selvage.town', { quiet: true, seconds: 1.6 });
-      hide(s);
+      let show = () => {};
       // Over the fountain, on one thread: a bell.
-      const at = v(0, 9.5, 0).add(new T.Vector3(...square)),
-        bell = hang(at);
-      game.scene.add(bell.node);
-      s.finally(() => bell.dispose());
-      s.every((_dt, t) => bell.sway(t));
-      await s.shot(at.clone().add(v(3.2, -0.6, 4.6)), at, { fov: 34 });
+      const at = v(0, 9.5, 0).add(new T.Vector3(...square));
+      await s.travel('selvage.town', 1.6, () => {
+        show = hide(s);
+        const bell = hang(at);
+        game.scene.add(bell.node);
+        s.finally(() => bell.dispose());
+        s.every((_dt, t) => bell.sway(t));
+        void s.shot(at.clone().add(v(3.2, -0.6, 4.6)), at, { fov: 34 });
+      });
       await s.wait(2.6);
       s.sound('bell-mid', at, { gain: 0.8 });
       await s.wait(1.4);
@@ -111,6 +115,7 @@ export const ends: SceneBook = {
       await s.wait(1);
       drift(s, at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), 60);
       await credits(s, game, 'hold');
+      await back(s, show);
     },
     after: mind('hold'),
   },
@@ -136,12 +141,14 @@ export const ends: SceneBook = {
       await s.wait(1.4);
       // The dark is a good deal longer than it needs to be.
       s.sound('moment.snip', hero.pos);
-      await game.go('world', 'thrums.heap', { quiet: true, seconds: 2.6 });
-      const at = game.player.pos.clone();
-      hero.lie?.(true);
-      s.finally(() => hero.lie?.(false));
-      // Straight down, as somebody with a broom would see it.
-      await s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.2, 0)), { fov: 40, drift: v(0, 0, -0.05) });
+      const at = v(0, 0, 0);
+      await s.travel('thrums.heap', 2.6, () => {
+        at.copy(game.player.pos);
+        hero.lie?.(true);
+        s.finally(() => hero.lie?.(false));
+        // Straight down, as somebody with a broom would see it.
+        void s.shot(at.clone().add(v(0.5, 5.4, 1.1)), at.clone().add(v(0, 0.2, 0)), { fov: 40, drift: v(0, 0, -0.05) });
+      });
       s.sound('moment.sweep', at);
       await s.caption('A broom goes by. It is a careful broom.', 3.4);
       await s.wait(1.2);
@@ -158,6 +165,7 @@ export const ends: SceneBook = {
       drift(s, at.clone().add(v(0.9, 19, 2.4)), at.clone().add(v(0, 0.4, 0)), 60);
       await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
       await credits(s, game, 'finish');
+      await back(s);
     },
     after: mind('finish'),
   },
@@ -224,8 +232,9 @@ export const ends: SceneBook = {
       s.sound('moment.row', hero.pos);
       await s.caption('Nobody cuts anything.', 2.6);
       const { outside } = await import('./outside');
-      await outside(s);
+      const away = await outside(s);
       await credits(s, game, 'tie');
+      await back(s, away);
     },
     after: mind('tie'),
   },

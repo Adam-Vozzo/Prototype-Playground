@@ -11,7 +11,7 @@ const server = await createServer({
   appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null, ws: false },
   // Nobody can be drawn here, so whoever a scene sends for is whatever `globalThis.somebody` makes.
-  plugins: [{ name: 'nobody', enforce: 'pre', transform: (code, id) => (id.endsWith('/scenes/outside.ts') ? 'export const outside = async () => {};' : id.endsWith('/people/people.ts') ? code.replace(/export (async )?function person\(/, 'export const person = async () => globalThis.somebody();\nexport async function drawn(') : undefined) }],
+  plugins: [{ name: 'nobody', enforce: 'pre', transform: (code, id) => (id.endsWith('/scenes/outside.ts') ? 'export const outside = async () => () => {};' : id.endsWith('/people/people.ts') ? code.replace(/export (async )?function person\(/, 'export const person = async () => globalThis.somebody();\nexport async function drawn(') : undefined) }],
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 export const load = (p) => server.ssrLoadModule(join(ROOT, p));

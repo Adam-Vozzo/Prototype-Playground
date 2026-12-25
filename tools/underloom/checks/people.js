@@ -14,6 +14,8 @@ const hero = g.player,
 const check = (name, ok, more = '') => out.push(`${ok ? 'ok  ' : 'NOT '} ${name}${ok ? '' : ' ' + more}`);
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const $ = (s) => document.querySelector(s);
+/** Down and up again: a key that is still down when a panel closes counts for nothing until it is let go. */
+const escape = () => ['keydown', 'keyup'].forEach((t) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(t, { code: 'Escape', key: 'Escape', bubbles: true })));
 const pass = async (s) => {
   for (let i = 0; i < s * 20; i++) {
     g.run(0.05);
@@ -93,14 +95,14 @@ if (part === '1') {
   await tick(60);
   g.run(0.2);
   for (let i = 0; i < 6 && g.ui.busy; i++) {
-    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    escape();
     await tick(40);
     g.run(0.1);
   }
   check('one was bought', hero.lint < 400 || Object.keys(g.save.notions).length > 0 || hero.notions.size > 0);
   await Promise.race([trade, tick(500)]);
   for (let i = 0; i < 10 && g.ui.busy; i++) {
-    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    escape();
     await pass(0.5);
   }
   check('nothing is left open', !g.ui.busy, document.activeElement?.className);

@@ -36,6 +36,8 @@ export interface Stage {
   sound(name: string, at?: V3 | null, opts?: { gain?: number; pitch?: number }): void;
   /** Names going by over the picture. Resolves when they have. */
   credits(rows: { role: string; names: string[] }[], seconds: number): Promise<void>;
+  /** Somewhere else, through the dark. `first` runs there before anything can be seen, so that the first picture is of the new place: the player's own, unless it asks for one. */
+  travel(room: string, seconds: number, first: () => void): Promise<void>;
   /** Runs when the moment is over, however it ends. */
   finally(f: () => void): void;
 }
@@ -198,6 +200,17 @@ export class Director {
         await s.over(seconds, (k) => d.skipped || go(k));
         go(null);
         await s.wait(0.9);
+      },
+      async travel(room, seconds, first) {
+        const off = game.bus.on('area', () => {
+          off();
+          d.shot = null;
+          d.back = 0;
+          first();
+        });
+        d.ends.push(off);
+        await game.go('world', room, { quiet: true, seconds: d.skipped ? 0.5 : seconds });
+        if (run !== d.run) throw Gone;
       },
       finally: (f) => void d.ends.push(f),
     };

@@ -51,7 +51,7 @@ export const roll: SceneBook = {
       if (b.has('wheel')) {
         // Its middle is ten metres under the floor; the pawl is up at the top of it.
         const w = b.at('wheel');
-        await s.shot(w.clone().add(v(-10.4, 15, -18)), w.clone().add(v(0, 20.5, -4)), { fov: 58 });
+        await s.shot(w.clone().add(v(-7.4, 16.4, -14)), w.clone().add(v(0, 20.5, -3)), { fov: 64 });
       }
       await s.wait(1.35);
       s.sound('moment.row', up);
