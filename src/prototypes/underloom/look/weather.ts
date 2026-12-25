@@ -13,6 +13,8 @@
  *   ripples   the net of light that moving water throws on a floor or a wall
  *   storm     lightning: call it every step
  *   heat      0..1: the picture wavers as over a kiln. Set it when the hero steps in, take it back when she leaves
+ *
+ * See them all, one to a bay: node tools/underloom/kit-sheet.mjs air rooms --out air.png
  */
 import * as T from 'three';
 import type { V3 } from '../game/types';
@@ -58,6 +60,7 @@ export type FallingSort = keyof typeof sorts;
 const card = () => {
   const g = new T.InstancedBufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
   g.setIndex([0, 1, 2, 0, 2, 3]);
   return g;
 };

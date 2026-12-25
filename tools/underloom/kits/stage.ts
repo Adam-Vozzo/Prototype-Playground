@@ -129,6 +129,7 @@ class Stage {
   time = 0;
   hero: Hero | null = null;
   constructor(p: Palette) {
+    air.uKiln.value = air.uBolt.value = 0;
     this.scene.add(this.sky.mesh, this.mason.group);
     this.light.set(p);
     setAir(p);
