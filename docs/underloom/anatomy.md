@@ -175,6 +175,68 @@ Each room is looked at from every door and every view, against the seven rules i
 | creel.beltfoot | no | 25 Dec | a wide empty floor in grey haze; the belt cannot be seen from the door |
 | creel.dowager | no | 25 Dec | a wide empty floor; nothing says whose it is |
 | creel.run | no | 25 Dec | haze hides the length it is named for |
+| moth.hem | yes | 25 Dec | the edge of the cloth, trees in a hollow, the slope outside |
+| moth.firstfold | yes | 25 Dec | a wood at the foot of folded linen |
+| moth.lantern | yes | 25 Dec | a dome with a lamp in a hollow |
+| moth.market | yes | 25 Dec | stalls in a warm hollow under roots |
+| moth.garden | yes | 25 Dec | mushrooms in rows between cliffs of cloth |
+| moth.casemakers | yes | 25 Dec | two cases like towers, lamps between them |
+| moth.silkshaft | yes | 25 Dec | a well between folds, threads down the middle |
+| moth.hall | yes | 25 Dec | a wood with a road; eaten cloth hanging in it |
+| moth.gully | yes | 25 Dec | a dell under one large tree |
+| moth.moonroom | yes | 25 Dec | a clearing with the works through the trees |
+| moth.larder | yes | 25 Dec | a cellar with a jelly mould in it |
+| moth.farthing | yes | 25 Dec | a round floor in a clearing |
+| moth.tinea | yes | 25 Dec | the curtain pole with its rings, a clearing under it |
+| moth.rootdrop | yes | 25 Dec | roots going down between folds |
+| moth.hole | yes | 25 Dec | a hole gnawed through the folds |
+| harness.moorhead | yes | 25 Dec | a yard on the loom, chained off, Posts on both sides |
+| harness.narthex | yes | 25 Dec | a porch with a gallery and a chain |
+| harness.nave | yes | 25 Dec | tall windows, beams, a string down the middle |
+| harness.vergers | yes | 25 Dec | pillars and bells |
+| harness.choir | yes | 25 Dec | galleries under lancets |
+| harness.refectory | yes | 25 Dec | long tables under round lamps |
+| harness.bellmaker | yes | 25 Dec | bells on the floor in casting light |
+| harness.updraft | yes | 25 Dec | a high shaft with one round window |
+| harness.tuning | yes | 25 Dec | marks on a floor round a bell |
+| harness.penitents | yes | 25 Dec | organ pipes over a felt floor |
+| harness.court | yes | 25 Dec | a tall room with chains across it |
+| harness.confessional | yes | 25 Dec | two curtains and a bench |
+| harness.stopped | yes | 25 Dec | bells that hang in felt |
+| harness.gallery | yes | 25 Dec | an outside walk with benches, the reed beyond |
+| harness.cardlock | yes | 25 Dec | a plain porch |
+| harness.crownstair | yes | 25 Dec | a stair in scaffolding, sky on two sides |
+| dye.ventfoot | yes | 25 Dec | the brick foot of a chimney |
+| dye.dryingloft | yes | 25 Dec | cloths on lines over a drop |
+| dye.mixing | yes | 25 Dec | vaults over vats of three colours |
+| dye.weld | yes | 25 Dec | a flooded yellow vault on piers |
+| dye.kermeswall | yes | 25 Dec | a red stair along a wall |
+| dye.boiler | yes | 25 Dec | an arch with fire under it |
+| dye.waxworks | yes | 25 Dec | columns of wax in a vault |
+| dye.samplebook | yes | 25 Dec | a gallery wall with a large window |
+| dye.prentice | yes | 25 Dec | a pipe through a small vault |
+| dye.redroom | yes | 25 Dec | red vaults |
+| dye.sluicehead | yes | 25 Dec | a mill wheel in a shaft |
+| dye.tidemark | yes | 25 Dec | a blue street under water, with a pump |
+| dye.madder | no | 25 Dec | three plain red blocks; nothing says what they are |
+| dye.woad | no | 25 Dec | empty but for one blue tank |
+| dye.steamlift | no | 25 Dec | a dark shaft; the lift cannot be made out |
+| treadles.drygallery | yes | 25 Dec | a drowned street with a stair down to it |
+| treadles.windlass | yes | 25 Dec | a square with houses under a wheel |
+| treadles.lamproom | yes | 25 Dec | racks of lamps behind a counter |
+| treadles.divingbell | yes | 25 Dec | a boat hall with helmets on hooks |
+| treadles.firstsump | yes | 25 Dec | house fronts across still water |
+| treadles.crankhall | yes | 25 Dec | the axle on its feet, houses behind |
+| treadles.left | yes | 25 Dec | a quay, houses, a long treadle overhead |
+| treadles.right | yes | 25 Dec | benches and steps on a treadle |
+| treadles.eelrace | yes | 25 Dec | trams under water |
+| treadles.chapel | yes | 25 Dec | desks in two rows, each with a candle |
+| treadles.kelp | yes | 25 Dec | weed as thick as trees |
+| treadles.pikepool | yes | 25 Dec | a deep floor with a stove |
+| treadles.lowroad | yes | 25 Dec | a street with lamps and washing lines |
+| treadles.foot | no | 25 Dec | a wide floor; nothing on it is larger than a person |
+| treadles.climb | no | 25 Dec | an empty shaft from most sides |
+| treadles.underbeam | no | 25 Dec | posts in the dark; the beam it is under cannot be seen |
 
 ## 5. Every room
 

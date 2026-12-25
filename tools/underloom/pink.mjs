@@ -4,6 +4,7 @@
 //   bare    how much of the picture below the horizon has nothing in it at all. The most is 0. Sky above the horizon is welcome.
 //   thin    edges of floors with a drop beside them that are less than 0.6 m thick, so that they look like a sheet of card. Planks, shelves and rafters may be.
 //   --out a.png     the worst view (or --view 3) with what is bare in pink; --wide 480
+//   --sheet a.png   all of them on one sheet, three looks each (in from the first door and the last, and the middle), one room to a row and two rows side by side
 //   --all           rooms that are fine as well
 // No browser and no queue: a second or two for each room. Ends with 1 if anything is bare.
 import { writeFileSync } from 'node:fs';
@@ -31,7 +32,11 @@ const vite = await createServer({
 const load = (p) => vite.ssrLoadModule(HOME + p),
   UP = new T.Vector3(0, 1, 0),
   W = 128,
-  H = 72;
+  H = 72,
+  // One look on a sheet.
+  SW = 320,
+  SH = 180,
+  sheet = [];
 
 /** Faces to shoot at. `rgb` one per corner, `skip` which room a corner stands in for. */
 function target(pos, index, rgb, sides, room) {
@@ -242,11 +247,8 @@ try {
         console.log(`    from ${v.name}: ${((100 * v.bare) / (W * H)).toFixed(1)} % of the picture; first past ${p.toArray().map((n) => n.toFixed(0)).join(', ')} (the room's own metres)`);
       }
     }
-    if (args.out) {
-      const v = args.view !== undefined ? views[+args.view] : worst,
-        wide = +(args.wide ?? 480),
-        high = Math.round((wide * 9) / 16),
-        px = Buffer.alloc((wide * 3 + 1) * high);
+    const picture = (v, wide, high) => {
+      const px = Buffer.alloc((wide * 3 + 1) * high);
       for (let y = 0; y < high; y++)
         for (let x = 0; x < wide; x++) {
           aim(v, x + 0.5, y + 0.5, wide, high);
@@ -260,10 +262,33 @@ try {
           }
           for (let i = 0; i < 3; i++) px[y * (wide * 3 + 1) + 1 + x * 3 + i] = 255 * Math.min(1, Math.max(0, c[i])) ** 0.4545;
         }
-      writeFileSync(String(args.out), png(px, wide, high));
+      return px;
+    };
+    if (args.sheet && views.length) {
+      const doors = views.filter((v) => !v.name.startsWith('the middle')),
+        deep = views.filter((v) => v.name.startsWith('the middle')).sort((p, q) => Math.abs(q.to.x - q.eye.x) * w + Math.abs(q.to.z - q.eye.z) * d - Math.abs(p.to.x - p.eye.x) * w - Math.abs(p.to.z - p.eye.z) * d);
+      sheet.push({ id, looks: [doors[0] ?? views[0], doors.length > 1 ? doors[doors.length - 1] : (deep[1] ?? views[0]), deep[0] ?? views[0]].map((v) => picture(v, SW, SH)) });
+    }
+    if (args.out) {
+      const v = args.view !== undefined ? views[+args.view] : worst,
+        wide = +(args.wide ?? 480),
+        high = Math.round((wide * 9) / 16);
+      writeFileSync(String(args.out), png(picture(v, wide, high), wide, high));
       console.log(`    picture from ${v.name}: ${args.out}`);
       break;
     }
+  }
+  if (args.sheet && sheet.length) {
+    const rows = Math.ceil(sheet.length / 2),
+      wide = SW * 6 + 8,
+      px = Buffer.alloc((wide * 3 + 1) * rows * (SH + 4));
+    sheet.forEach(({ looks }, n) =>
+      looks.forEach((p, k) => {
+        for (let y = 0; y < SH; y++) p.copy(px, ((n >> 1) * (SH + 4) + y) * (wide * 3 + 1) + 1 + ((n % 2) * (SW * 3 + 8) + k * SW) * 3, y * (SW * 3 + 1) + 1, (y + 1) * (SW * 3 + 1));
+      }),
+    );
+    writeFileSync(String(args.sheet), png(px, wide, rows * (SH + 4)));
+    console.log(`${args.sheet}, from the top, left and right: ${sheet.map((s) => s.id).join(', ')}`);
   }
   console.log(`${looked} room${looked === 1 ? '' : 's'} looked at. ${wrong ? `${wrong} with bare places` : 'Nothing bare'}`);
 } finally {

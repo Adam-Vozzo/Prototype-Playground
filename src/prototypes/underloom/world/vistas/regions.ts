@@ -138,22 +138,25 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
       for (const { lo, hi, own, id } of rooms) {
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        const inside = looks.some((t) => [0, 1, 2].every((k) => {
-          const c = at[p + k] * t[0] + at[q + k] * t[1] + at[s + k] * t[2];
-          return c > lo[k] && c < hi[k];
-        }));
+        // Looked at every three metres or so.
+        const n = Math.min(24, Math.max(3, Math.ceil(Math.max(x1 - x0, y1 - y0, z1 - z0) / 3)));
+        let inside = false;
+        for (let u = 0; u <= n && !inside; u++)
+          for (let v = 0; u + v <= n && !inside; v++) {
+            const w = n - u - v,
+              c = (k: number) => (at[p + k] * u + at[q + k] * v + at[s + k] * w) / n,
+              [x, y, z] = [c(0), c(1), c(2)];
+            inside = x > lo[0] && x < hi[0] && y > lo[1] && y < hi[1] && z > lo[2] && z < hi[2];
+          }
         if (!inside) continue;
         // Nothing is drawn of a triangle whose corners are one.
         if (mine) index[i + 1] = index[i + 2] = index[i];
         else for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = of(id + '!');
         break;
       }
-      if (i % 60000 === 0) yield;
+      if (i % 4500 === 0) yield;
     }
 }
-
-/** Where to look at a triangle: shares of its corners. */
-const looks: P3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.34, 0.33, 0.33], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7]];
 
 /** The plain wall. */
 function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat, out = 0.06) {
