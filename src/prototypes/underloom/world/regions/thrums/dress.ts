@@ -163,7 +163,7 @@ export function bales(m: Mason, r: ShapeKit, sides: string, tints: number[], o: 
           for (const [p, q] of parts) {
             if (q - p < 0.35) continue;
             m.box((p + q) / 2, y + 0.03, deep / 2, q - p - 0.05, H - 0.05, deep, { tex: o.tex ?? 'folded', tint, solid: false, cell: 3.4 }, j ? 'nb' : 'nbt');
-            if (o.tie !== 0 && q - p > 2.4 && rnd() < 0.55) m.box((p + q) / 2 + (rnd() - 0.5), y + 0.02, deep / 2 + 0.02, 0.09, H - 0.03, deep + 0.03, c.deco({ tex: 'twist', tint: o.tie ?? 0x8a7a5a }), 'nbt');
+            if (o.tie !== 0 && q - p > 2.4 && rnd() < 0.55) m.box((p + q) / 2 + (rnd() - 0.5) * 0.93, y + 0.02, deep / 2 + 0.02, 0.09, H - 0.03, deep + 0.03, c.deco({ tex: 'twist', tint: o.tie ?? 0x8a7a5a }), 'nbt');
           }
           x += w;
         }

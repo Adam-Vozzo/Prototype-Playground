@@ -1,7 +1,7 @@
 /** Round the great shaft: the Ropewalk itself, the Hall of Weights, the Hanging Garden, West Fray, the Bell Pull. */
 import { frame, overhead } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, fold, k, lid, marks, oak, onWall, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { boards, c, fold, k, lid, marks, oak, onWall, planks, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
 import { bundles, torn, type Hole } from './dress';
 import { windings } from './opening';
 
@@ -36,23 +36,28 @@ function coilRoad(m: Mason) {
 function ends(m: Mason, r: ShapeKit) {
   const lamp = (id: string, dx: number, dz: number, color: number, power = 2.2) => {
       const d = r.doors[id].at;
-      k.light(m, r, d[0] + dx, d[1], d[2] + dz, { kind: 'post', color, power, reach: 13 });
+      k.light(m, r, d[0] + dx, d[1], d[2] + dz, { kind: 'post', color, power, reach: 16 });
+      // And what comes through the doorway itself.
+      r.halo(d[0] - Math.sign(d[0]) * 0.8, d[1] + 1.6, d[2], color, 7, 0.4, 0.2);
     },
     [w, n, b, f, g] = ['th-8', 'th-6', 'th-9', 'th-7', 'th-10'].map((id) => r.doors[id].at);
   // The Weights: rings by the string, and cold iron light.
   lamp('th-8', 3.4, 3.6, 0xcfe2ee);
-  for (const s of [-1, 1]) k.weights(m, [w[0] + 1.5, 5.4, w[2] + s * 1.9], [w[0] + 1.5, 5.4, w[2] + s * 5.6], 3.2, { each: 0.8, size: 0.9, solid: false });
+  m.box(w[0] + 0.75, 3.3, w[2], 0.3, 9, 9.4, { tex: 'iron', tint: 0x9aa6aa, solid: false, cell: 3 }, 'w');
+  for (const s of [-1, 1]) m.box(w[0] + 0.75, 0, w[2] + s * 3.2, 0.3, 3.3, 3, { tex: 'iron', tint: 0x9aa6aa, solid: false, cell: 3 }, 'wbt');
+  for (const s of [-1, 1]) k.weights(m, [w[0] + 1.8, 11.6, w[2] + s * 2], [w[0] + 1.8, 11.6, w[2] + s * 7.4], 8.4, { each: 1.1, size: 1.4, solid: false });
   // The Warrens: holes, a great deal of picked felt, and lamps for people who come up to one's knee.
-  for (const [dz, y, s] of [[-2.6, 0, 1.3], [2.8, 0, 1.6], [3.8, 1.9, 1], [-2.4, 2.1, 0.9]] as const) k.burrow(m, n[0] - 1.06, n[1] + y, n[2] + dz, s, { yaw: -Math.PI / 2, tint: 0xc9b184 });
+  for (const [dz, y, s] of [[-3, 0, 1.9], [3.1, 0, 2.2], [4.6, 2.3, 1.5], [-2.8, 2.6, 1.4], [0.6, 3.9, 1.6], [2.9, 4.9, 1.2], [-1.6, 5.4, 1.1]] as const) k.burrow(m, n[0] - 1.06, n[1] + y, n[2] + dz, s, { yaw: -Math.PI / 2, tint: 0xc9b184 });
   k.heap(m, n[0] - 2.2, n[1], n[2] + 5, 4, 3, 0.9, { tint: 0xc4a47c, tufts: 0 });
   for (const [dx, dz, h] of [[-2.4, 1.9, 1], [-4.4, 2.2, 0.8], [-6.4, 2.3, 0.9]] as const) k.light(m, r, n[0] + dx, n[1], n[2] + dz, { kind: 'post', h, size: 0.6, color: 0xffa94e, power: 1, reach: 6 });
   // Mothwood, a long way off yet: blue rag, and a light that is not anybody's stove.
   lamp('th-9', 3.4, -2.6, 0x9fb6ff);
-  for (const [s, h, tint] of [[-1, 6.4, 0x5d6d9c], [1, 7.4, 0x6f7fae]] as const) k.weave(m, b[0] + 1.5 + s * 0.12, b[1] + 8.6 - h + s * 0.3, b[2] + s * 3, 2.6, h, { yaw: Math.PI / 2, tint, belly: 0.5, holes: 2, foot: false, solid: false });
+  for (const [s, h, tint] of [[-1, 13, 0x4d5f9c], [1, 15, 0x6076b4]] as const) k.weave(m, b[0] + 1.5 + s * 0.12, b[1] + 10.6 - h + s * 0.3, b[2] + s * 3.9, 4.6, h, { yaw: Math.PI / 2, tint, belly: 0.5, holes: 2, foot: false, solid: false });
   // The Drifts: white, and it has been blowing in.
   lamp('th-7', -3, 2.6, 0xfff4e4, 2.6);
-  k.heap(m, f[0] - 2, f[1], f[2] - 2.6, 3.4, 2.6, 0.8, { tint: 0xf6f0ee, tufts: 0 });
-  k.heap(m, f[0] - 5, f[1], f[2] - 5.4, 4, 3, 0.6, { tint: 0xf6f0ee, tufts: 0 });
+  k.weave(m, f[0] - 1.4, f[1] + 0.2, f[2] + 4.6, 5, 11, { yaw: Math.PI / 2, tint: 0xfff8f4, belly: 0.4, holes: 1, foot: false, solid: false });
+  k.heap(m, f[0] - 2, f[1], f[2] - 2.6, 3.4, 2.6, 1.3, { tint: 0xf6f0ee, tufts: 0 });
+  k.heap(m, f[0] - 5, f[1], f[2] - 5.4, 4, 3, 1, { tint: 0xf6f0ee, tufts: 0 });
   // The Creel, two storeys up: a red cloth over the edge, that can be seen from the floor, and brass.
   lamp('th-10', -2, 3.6, 0xffcf5a, 2.6);
   k.weave(m, g[0] - 5.75, g[1] - 13, g[2] - 1, 4, 13, { yaw: Math.PI / 2, tint: 0xc0453a, belly: 0.3, holes: 0, foot: false, solid: false });
@@ -102,6 +107,23 @@ const shapes: Shapes = {
     r.mark('patch', 0, 25.8, 6.4);
     skyhole(m, r, -8, 78.6, 8, 12, 12, 74, { n: 3, power: 1.8 });
     if (r.flag('#caught')) k.ladder(m, r, 23.2, 42.2, 9.4, 3, 35, { yaw: -Math.PI / 2 });
+    // What the place is called after: four strands stretched along the floor, and the sledge that was to have come towards you as they wound up.
+    const hemp2 = c.deco({ tex: 'twist', tint: 0xe0cfa2, cell: 3 });
+    for (let i = 0; i < 4; i++) {
+      const z = -13.4 + i * 0.8;
+      c.tube(m, [-9, -4, 1, 6, 11, 16].map((x, j): P => [x, 1.02 - (j % 5 ? 0.05 + ((i * 3 + j) % 3) * 0.03 : 0), c.mix(z, -12.2, j === 5 ? 0.75 : 0)]), 0.13, hemp2, { n: 6 });
+    }
+    m.clip(3.5, 0, -12.2, 25, 1.08, 2.7, 'cloth');
+    for (const x of [-9.4, -0.6, 8]) {
+      m.box(x, 0.78, -12.2, 0.34, 0.2, 3.6, oak);
+      for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) c.beam(m, [x + q, 0, -12.2 + s * 1.5], [x, 0.9, -12.2 + s * 1.3], 0.16, 0.2, { ...oak, solid: false });
+    }
+    for (let i = 0; i < 4; i++) c.tube(m, c.ring(-9.75, 1.02, -13.4 + i * 0.8, 0.26, { up: true, n: 8 }), 0.05, c.deco({ tex: 'iron', tint: 0x8a7a6c }), { n: 4, caps: false });
+    m.box(17.6, 0.28, -12.2, 3.2, 0.24, 2.4, { ...boards, tint: 0xa98f66 });
+    for (const s of [-1, 1]) c.beam(m, [15.6, 0.2, -12.2 + s], [19.4, 0.16, -12.2 + s], 0.2, 0.36, { ...oak, solid: false });
+    c.beam(m, [16.6, 0.5, -12.2], [16.6, 1.6, -12.2], 0.5, 0.5, oak);
+    k.coil(m, 18.4, 0.52, -12.2, 1.5, { tint: 0xd8c69c });
+    for (const [x, z, s, tint] of [[-20.4, -16.4, 2, 0xe0cfa2], [20.2, -7, 1.9, 0xc9a870], [20.6, 19.4, 2.2, 0xe0cfa2]] as const) k.coil(m, x, 0, z, s, { tint, high: 3 });
     r.mark('bed', 14, 0, 17.6, Math.PI);
     r.mark('stall', -8, 0, -21.6, 0);
     m.box(21.4, 0, -1, 4, 0.012, 5, k.floor, 'b');
@@ -114,7 +136,7 @@ const shapes: Shapes = {
     r.mark('farthing', 20.4, 22, -19);
     r.mark('floor22', 14.4, 22, -20);
     for (const a of [430, 585]) r.mark('perch', ...at(a, turnY(a) - 0.95));
-    marks(r, 'nib', [[-14, 0, -8], [-6, 0, 14], [14, 0, -12], [6, 0, -16]]);
+    marks(r, 'nib', [[-14, 0, -8], [-6, 0, 14], [14, 0, -8], [6, 0, -16]]);
   },
 
   /* 36 x 28 x 36. Where the warp was weighted: rows of clay rings, each with a name. In at the east on a gallery, y 10. */
@@ -134,9 +156,9 @@ const shapes: Shapes = {
       k.weights(m, [-16.4, y, z], [z === -4.4 || z === 5.6 ? 8 : 16.4, y, z], h, { each: 1.15, size: 1, pole: false });
     }
     // Gallery along the east wall, down to the floor by the south, and a tongue out into the middle.
-    m.box(14.4, 9.6, 0, 6, 0.4, 34.8, { ...boards, cell: 2 }, 'nse');
+    planks(m, 14.4, 10, 0, 6, 34.8, undefined, { open: 'nse' });
     for (const z of [-15, -8, 7, 15]) m.box(12, 0, z, 0.7, 9.6, 0.7, oak, 'bt');
-    m.box(5.4, 9.6, 0.5, 12, 0.4, 3, { ...boards, cell: 2 }, 'e');
+    planks(m, 5.4, 10, 0.5, 12, 3, undefined, { open: 'e' });
     for (const x of [0.4, 6]) m.box(x, 0, 0.5, 0.6, 9.6, 0.6, oak, 'bt');
     m.at(-1, 0, 15.6, -Math.PI / 2, () => c.stair(m, 0, 0, 0, 3.2, 10, 12.4, boards, { side: { ...oak } }));
     // The way north is a door in the wall with nothing before it but the rings.
@@ -145,6 +167,7 @@ const shapes: Shapes = {
     // A long shelf under it, down from the gallery, and a strip of cork between two folds.
     shelf(m, r, 'n', 2.2, 7.4, 17, 3.4);
     fold(m, r, 'n', -0.9, 7.4, 12, { deep: 2 });
+    if (r.flag('#caught')) k.ladder(m, r, -10.4, 0, -17.2, 3, 24);
     onWall(r, m, 'n', () => m.box(-0.9, 7.4, 0.2, 3, 5.6, 0.4, { tex: 'cork', tint: 0xb99a6c, solid: 'cork', cell: 2 }, 'b'));
     r.mark('ring', -3.4, 17, -13.6);
     const hole = r.doors['tr-hole']?.at;
@@ -201,6 +224,11 @@ const shapes: Shapes = {
     m.box(6, 4.4, 0.6, 6.4, 0.2, 7.6, { tex: 'weave', tint: 0x9a8468, solid: 'cloth' });
     for (const [x, z] of [[3, -3], [9, -3], [3, 4.2], [9, 4.2]]) k.cord(m, [x, 4.4, z], [x + (x < 6 ? -1 : 1), cable(x, z) - 1, z], { r: 0.06 });
     r.mark('patch', -17, 14, 12);
+    if (r.flag('#caught')) {
+      k.weave(m, 7, 0.3, -2.7, 5.4, 27, { belly: 0.3, holes: 0, foot: false, solid: false, tint: 0x8f9a80 });
+      k.ladder(m, r, 7, 0.2, -2.45, 2.8, 26);
+      for (const s of [-1, 1]) k.cord(m, [7 + s * 2.4, 27, -2.7], [7 + s * 2, cable(7, -2.7), -2.7], { r: 0.1 });
+    }
     r.mark('lint', -8, 0.1, -1);
     for (const p of [[16, 14, -4], [5, 12, -6]] as P[]) r.mark('perch', ...p);
     k.light(m, r, 19, 0, 3.4, { kind: 'post' });

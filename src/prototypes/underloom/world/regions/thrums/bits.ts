@@ -165,15 +165,29 @@ export function way(pts: P[], each = 2.4): P[] {
 export function shelf(m: Mason, r: ShapeKit, side: Side, x: number, y: number, w: number, d: number, o: { coat?: Coat; felt?: boolean; strut?: number } = {}) {
   onWall(r, m, side, () => {
     const coat = o.coat ?? boards;
-    m.box(x, y - 0.3, d / 2, w, 0.3, d, { ...coat, foot: 0 }, 'n', o.felt === false ? coat : { ...k.floor, cell: 2 });
+    m.box(x, y - 0.56, d / 2, w, 0.56, d, { ...coat, foot: 0.4 }, 'n', o.felt === false ? coat : { ...k.floor, cell: 2 });
     const n = Math.max(2, Math.round(w / 3)),
       strut = o.strut ?? Math.min(d * 0.9, y - 0.8);
     for (let i = 0; i < n; i++) {
       const xx = x - w / 2 + 0.43 + ((w - 0.8) * i) / (n - 1);
-      m.box(xx, y - 0.72, d / 2 + 0.15, 0.38, 0.42, d + 0.3, { ...oak, solid: false }, 'nt');
-      if (strut > 0.8) c.beam(m, [xx, y - 0.7, d * 0.82], [xx, y - 0.7 - strut, 0], 0.29, 0.33, { ...oak, solid: false });
+      m.box(xx, y - 0.94, d / 2 + 0.15, 0.38, 0.4, d + 0.3, { ...oak, solid: false }, 'nt');
+      if (strut > 0.8) c.beam(m, [xx, y - 0.92, d * 0.82], [xx, y - 0.92 - strut, 0], 0.29, 0.33, { ...oak, solid: false });
     }
   });
+}
+/** A floor that has nothing under it but what it is lashed to: boards on three or four long bundles. Its top at `top`; `open` as in m.box. */
+export function planks(m: Mason, x: number, top: number, z: number, w: number, d: number, coat: Coat = { ...boards, cell: 2 }, o: { open?: string; top?: Coat; r?: number; tint?: number } = {}) {
+  const t = 0.62,
+    long = Math.max(w, d),
+    wide = Math.min(w, d),
+    n = Math.max(2, Math.round(wide / 2.6)),
+    q = o.r ?? 0.3;
+  m.box(x, top - t, z, w, t, d, { ...coat, foot: 0.4 }, o.open ?? '', o.top);
+  for (let i = 0; i < n; i++) {
+    const at = (wide / 2 - q - 0.12) * (n > 1 ? (i / (n - 1)) * 2 - 1 : 0),
+      p = (l: number): P => (w > d ? [x + l, top - t - q * 0.7, z + at] : [x + at, top - t - q * 0.7, z + l]);
+    c.tube(m, [p(-long / 2 + 0.1), p(0), p(long / 2 - 0.1)], q, c.deco({ tex: 'twist', tint: c.shade(o.tint ?? k.hue.cord, 0.72 + (i % 2) * 0.12), cell: 3 }), { n: 6 });
+  }
 }
 /** One wall with a hole in it to look out of: x0..x1 along it (left to right from inside), y0..y1. Doors stay open as in r.wall. */
 export function windowed(m: Mason, r: ShapeKit, side: Side, coat: Coat, x0: number, x1: number, y0: number, y1: number, o: { frame?: Coat; to?: number; from?: number } = {}) {
@@ -193,7 +207,7 @@ export function windowed(m: Mason, r: ShapeKit, side: Side, coat: Coat, x0: numb
 /** Real stairs of a giant: open underneath, each tread on a riser between two strings. Goes up along -z of the frame, front edge at z. */
 export function flight(m: Mason, x: number, y: number, z: number, w: number, n: number, rise: number, run: number, o: { inner?: -1 | 1; skip?: number[]; post?: number; coat?: Coat } = {}) {
   const wood = o.coat ?? boards,
-    t = 0.38;
+    t = 0.62;
   for (let i = 0; i < n; i++) {
     if (o.skip?.includes(i)) continue;
     const top = y + (i + 1) * rise,

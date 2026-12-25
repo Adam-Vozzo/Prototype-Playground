@@ -1,7 +1,7 @@
 /** The east side: the Warrens, Jawrun, the Fringe, the Snip Gallery. */
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
-import { boards, c, dark, fold, k, lid, oak, onWall, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
+import { c, dark, fold, k, lid, oak, onWall, planks, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
 
 const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -27,7 +27,7 @@ const shapes: Shapes = {
     lid(m, r, { every: 3.4 });
     c.lie(m, 0, 0, 35, 35, 40, 40, (u, v) => warrenAt(u * 17.5, v * 17.5) - 0.02, { ...k.litter, solid: 'cloth' });
     // The shelf by the east door, hollow underneath: the hole a little too big for a Nib.
-    m.box(13, 7.6, -8.5, 8.8, 0.4, 17.7, { ...boards, cell: 2 }, 'en', { ...k.floor, cell: 2 });
+    planks(m, 13, 8, -8.5, 8.8, 17.7, undefined, { open: 'en', top: { ...k.floor, cell: 2 } });
     m.box(8.5, 5.4, -5.4, 0.4, 2.2, 11.6, oak, 'tb');
     m.box(8.9, 0.95, -14.2, 0.9, 6.65, 6.3, { ...k.litter, solid: 'cloth', cell: 2 }, 'n');
     c.tube(m, [[8.4, 0.02, -15.4], [8.3, 0.9, -15.2], [8.35, 1.12, -14], [8.3, 0.9, -12.8], [8.4, 0.02, -12.6]], 0.16, c.deco({ tex: 'twist', tint: k.hue.old }), { n: 6 });
@@ -119,6 +119,7 @@ const shapes: Shapes = {
       r.mark('ring', ...p);
       k.cord(m, [p[0], 43, p[2]], [p[0], p[1] + 0.5, p[2]], { r: 0.07, tint: k.hue.old });
     }
+    if (r.flag('#caught')) k.ladder(m, r, 8.2, 0, -15.2, 3, 23);
     r.mark('hoard', 21, 15, 5);
     r.mark('bed', -20, 0, -7, Math.PI / 2);
     for (const p of [[-14, 30, -2], [-2, 33, 6], [6, 32, -6], [15, 34, 3], [2, 35, 0]] as P[]) r.mark('perch', ...p);

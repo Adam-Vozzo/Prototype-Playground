@@ -1,7 +1,7 @@
 /** The first three rooms: where the hero wakes, the comb she climbs, and somebody else's stair. */
 import type { Shapes } from '../../types';
 import { bales, bundles, torn, type Hole } from './dress';
-import { boards, c, dark, flight, k, lid, net, oak, onWall, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
+import { c, dark, flight, k, lid, net, oak, onWall, planks, shelf, skyhole, timbers, windowed, type Coat, type Mason, type P, type ShapeKit } from './bits';
 
 /** Height of the great heap at a point of its room: a mound, the hollow she wakes in, and a trench that winds up out of it. */
 const wound: P[] = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4, -4], [-6.2, 7.3, -6.6], [-3, 8.3, -6.4], [-0.6, 9.4, -3.6]];
@@ -180,13 +180,13 @@ const shapes: Shapes = {
       W = 6.4;
     // Up the west wall, along the north, down... no: up the east, and back over itself to the door.
     flight(m, -10.2, 0, 7, W, 5, rise, run, { inner: 1 });
-    m.box(-10.22, 8.12, -10.22, W + 0.04, 0.38, 6.44, { ...boards, cell: 1.6 });
+    planks(m, -10.22, 8.5, -10.22, W + 0.04, 6.44);
     m.at(-7, 0, -10.2, -Math.PI / 2, () => flight(m, 0, 8.5, 0, W, 5, rise, run, { inner: 1, skip: [2] }));
-    m.box(10.22, 16.62, -10.22, W + 0.04, 0.38, 6.44, { ...boards, cell: 1.6 });
+    planks(m, 10.22, 17, -10.22, W + 0.04, 6.44);
     m.at(10.2, 0, -7, Math.PI, () => flight(m, 0, 17, 0, W, 5, rise, run, { inner: 1 }));
-    m.box(7.12, 25.12, 10.22, 12.64, 0.38, 6.44, { ...boards, cell: 1.6 });
+    planks(m, 7.12, 25.5, 10.22, 12.64, 6.44);
     flight(m, 3.9, 25.5, 7, W - 0.4, 5, rise, run, { inner: -1 });
-    m.box(7.02, 33.62, -10.22, 12.84, 0.38, 6.44, { ...boards, cell: 1.6 });
+    planks(m, 7.02, 34, -10.22, 12.84, 6.44);
     // A baluster that fell where a tread is gone.
     c.beam(m, [-2.6, 11.1, -8.2], [2.8, 14.9, -8.6], 0.8, 0.7, { ...oak, cell: 2 });
     // Down from the door of the Ropewalk.

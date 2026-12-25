@@ -1,6 +1,6 @@
 /** From the Snarl's hall to the gate of Selvage: Knot Hall, the Slipway, the Toll Road. */
 import type { Shapes } from '../../types';
-import { boards, c, dark, k, lid, marks, net, oak, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
+import { boards, c, dark, k, lid, marks, net, oak, planks, road, shelf, skyhole, timbers, type Coat, type P } from './bits';
 import { bundles, hull, milestone, outside, thicket, torn, verge, type Hole } from './dress';
 import { windings } from './opening';
 
@@ -81,7 +81,7 @@ const shapes: Shapes = {
       for (const z of [-9.6, 9.6]) c.beam(m, [x, y - 1.1, z * 0.7], [x, y - 7, z + Math.sign(z) * 1.6], 0.4, 0.5, { ...oak, solid: false });
     };
     const plank = (a: P, b: P, rails = true) => {
-      c.ramp(m, a, b, W, 0.3, deck);
+      c.ramp(m, a, b, W, 0.62, deck);
       if (rails) for (const s of [-1, 1]) c.beam(m, [a[0], a[1] + 0.2, a[2] + (s * (W + 0.3)) / 2], [b[0], b[1] + 0.2, b[2] + (s * (W + 0.3)) / 2], 0.3, 0.9, { ...oak, cell: 3 });
     };
     // A beam across to get under: one metre, and a cloth on it to the rails.
@@ -89,15 +89,15 @@ const shapes: Shapes = {
       m.box(x, y + 1.02, z, 0.8, 1.5, W + 1.4, { ...oak, cell: 1.5 });
       for (const s of [-1, 1]) m.box(x, y - 0.3, z + s * (W / 2 + 0.45), 0.8, 1.4, 0.5, oak);
     };
-    m.box(-29.7, 31.7, 0, 3.4, 0.3, 22.7, deck, 'w');
+    planks(m, -29.7, 32, 0, 3.4, 22.7, deck, { open: 'w' });
     plank([-28, 32, N], [-14, 30.7, N]);
     plank([-8.6, 30, N], [8, 28.3, N]);
     low(-1.4, 29.3, N);
-    m.box(10.4, 27.9, 0, 4.8, 0.4, 19, deck);
+    planks(m, 10.4, 28.3, 0, 4.8, 19, deck);
     plank([8, 28.3, S], [3.6, 27.9, S]);
     plank([-1.6, 27.3, S], [-4.6, 27, S]);
-    m.box(-9.6, 25.6, 6.5, 10.2, 0.4, 9.7, deck, 's');
-    m.box(-18.4, 25.6, 7, 7.4, 0.4, 5, deck);
+    planks(m, -9.6, 26, 6.5, 10.2, 9.7, deck, { open: 's' });
+    planks(m, -18.4, 26, 7, 7.4, 5, deck);
     c.beam(m, [-4.75, 26.4, S - W / 2], [-4.75, 26.4, S + W / 2], 0.3, 1.2, oak);
     for (const [x, y] of [[-24, 31.6], [-15, 30.8], [-7.6, 29.9], [0, 29.1], [10, 28], [-12.4, 26]] as [number, number][]) under(x, y - (x === -12.4 ? 0 : 0.1));
     // Under each gap a net, and a cord to go back up by.
@@ -210,7 +210,7 @@ const shapes: Shapes = {
     k.light(m, r, -10.4, TOP + 0.5, -0.4, { kind: 'post', yaw: Math.PI });
     r.mark('board', 23.4, TOP + 0.5, -5.8, 0);
     // The riggers' shelf on the Post, and their rungs.
-    m.box(-20.7, 9.7, -4, 2.8, 0.3, 6, boards);
+    planks(m, -20.7, 10, -4, 2.8, 6);
     for (const z of [-6.4, -1.6]) c.beam(m, [-19.6, 9.6, z], [-22, 7.4, z], 0.3, 0.3, dark);
     for (let y = TOP + 1.3; y < 11; y += 0.8) c.tube(m, [[-21.7, y, -0.4], [-21.7, y, 0.7]], 0.06, { tex: 'iron', tint: 0x77726c }, { n: 5 });
     m.hold([-21.6, TOP + 0.6, 0.15], [-21.6, 11.6, 0.15], 'pole');

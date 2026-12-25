@@ -32,6 +32,7 @@ const shapes: Shapes = {
       r.mark('ring', ...q);
       k.cord(m, [q[0], 87, q[2]], [q[0], q[1] + 0.5, q[2]], { r: 0.05, tint: k.hue.old });
     }
+    if (r.flag('#caught')) k.ladder(m, r, 3.9, 9.4, -17.2, 2.8, 41);
     // The niche nobody sees going down: under the shelf by which they came, halfway up the fold, where one pleat has worn through.
     shelf(m, r, 'n', -4.5, 33, 5.4, 3);
     r.mark('notion', -3.6, 33, -16);
