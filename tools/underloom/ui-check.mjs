@@ -8,7 +8,8 @@
  * Shares the browser queue with shot.mjs: at most three browsers at once.
  */
 import { createRequire } from 'node:module';
-import { mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
+import { take } from './queue.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -16,43 +17,6 @@ const part = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 const base = process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
-
-const locks = '/tmp/underloom-locks';
-mkdirSync(locks, { recursive: true });
-let mine = null;
-async function take() {
-  for (;;) {
-    for (let i = 0; i < 3; i++) {
-      const f = `${locks}/${i}`;
-      try {
-        const fd = openSync(f, 'wx');
-        writeFileSync(fd, String(process.pid));
-        closeSync(fd);
-        mine = f;
-        return;
-      } catch {
-        try {
-          process.kill(+readFileSync(f, 'utf8'), 0);
-        } catch (e) {
-          if (e.code === 'ESRCH')
-            try {
-              unlinkSync(f);
-            } catch {}
-        }
-      }
-    }
-    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
-  }
-}
-const drop = () => {
-  if (mine)
-    try {
-      unlinkSync(mine);
-    } catch {}
-  mine = null;
-};
-process.on('exit', drop);
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 
 let bad = 0;
 const ok = (name, pass, more = '') => {

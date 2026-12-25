@@ -21,8 +21,9 @@
  * At most three browsers run at once across everyone using this script; others wait their turn.
  */
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, openSync, closeSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { drop, take } from './queue.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -33,43 +34,6 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const base = args.base ?? process.env.UNDERLOOM_URL ?? 'http://127.0.0.1:5173/';
 const [w, h] = (args.size ?? '960x540').split('x').map(Number);
-
-const locks = '/tmp/underloom-locks';
-mkdirSync(locks, { recursive: true });
-let mine = null;
-async function take() {
-  for (;;) {
-    for (let i = 0; i < 3; i++) {
-      const f = `${locks}/${i}`;
-      try {
-        const fd = openSync(f, 'wx');
-        writeFileSync(fd, String(process.pid));
-        closeSync(fd);
-        mine = f;
-        return;
-      } catch {
-        try {
-          process.kill(+readFileSync(f, 'utf8'), 0);
-        } catch (e) {
-          if (e.code === 'ESRCH')
-            try {
-              unlinkSync(f);
-            } catch {}
-        }
-      }
-    }
-    await new Promise((r) => setTimeout(r, 400 + Math.random() * 400));
-  }
-}
-const drop = () => {
-  if (mine)
-    try {
-      unlinkSync(mine);
-    } catch {}
-  mine = null;
-};
-process.on('exit', drop);
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
 
 await take();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
