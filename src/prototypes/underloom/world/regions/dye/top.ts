@@ -1,5 +1,6 @@
 /** The part of the works that sees the day: the foot of the vent, the drying loft with its broken wall, the book room on its side, and the wall at the back. */
 import type { Shape } from '../../types';
+import { bookWork, kermesWork, ventfootWork } from './work';
 import { loftDress } from './dress';
 import { along, b, beam, boards, brick, c, d, deco, dry, eye, flight, portal, rail, shade, shelf, shell, slab, steamMain, tap, tau, WALL, type Coat, type Kit, type Mason, type P } from './cellar';
 
@@ -76,6 +77,7 @@ const ventfoot: Shape = (m, r) => {
   r.mark('wire', 11.4, 2.1, -8.8);
   for (const [x, z] of [[12, 11], [-11.6, 8], [-4, -9]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[6.4, 5], [-6.8, 4], [-5, -6.6], [7, -5]] as const) r.mark('haunt', x, 0, z);
+  ventfootWork(m, r);
 };
 
 /* ---------- The Drying Loft ---------- */
@@ -190,6 +192,7 @@ const samplebook: Shape = (m, r) => {
   portal(m, r, 'dy-15');
   d.light(m, r, 2, 8, 3, { drop: 2.4, reach: 15, power: 2 });
   m.lamp(-6, 6, 0, 0xffe2ba, 14, 1.2);
+  bookWork(m, r);
 };
 
 /* ---------- The Kermes Wall ---------- */
@@ -235,6 +238,7 @@ const kermeswall: Shape = (m, r) => {
   for (const [x, z] of [[4, -2], [-6, 6], [8, 9]] as const) r.mark('haunt', x, 0, z);
   eye(m, r, [-13.5, -5, -11.5, -0.5], { y: T, down: 40, n: 4 });
   d.light(m, r, -10, 5.4, -2, { drop: 1.4, reach: 13 });
+  kermesWork(m, r);
 };
 void rail;
 void shade;

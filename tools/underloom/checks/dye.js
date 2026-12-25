@@ -61,11 +61,21 @@ if (parts.includes('soak') && !d.late()) {
   await put(mark('tap'), 1.4);
   want(!p.traits.conductive && tint() === '1 1 1', `the tap takes it off (${blue} > ${tint()})`);
   whole();
-  await put(mark('yellow'), 0.5);
-  await put(at(12.6, 0.1, 12), 0.6);
-  want(p.groundSurface === 'glass', `yellow: her soles are ${p.groundSurface}`);
+  // How far a push carries her with nothing held: what the floor gives back is only ever read inside her own step.
+  const slide = async () => {
+    await put(at(-4, 0.1, 13.2), 0.5);
+    const from = p.pos.clone();
+    p.vel.set(6, 0, 0);
+    await d.wait(0.9);
+    return p.pos.distanceTo(from);
+  };
+  const dry = await slide();
+  await put(mark('yellow'), 0.6);
+  const shade = tint(),
+    slick = await slide();
+  want(slick > dry * 1.8, `yellow (${shade}): a push goes ${slick.toFixed(2)} m, ${dry.toFixed(2)} m without`);
   await put(mark('tap'), 1.4);
-  want(p.groundSurface !== 'glass', `and after the tap ${p.groundSurface}`);
+  want((await slide()) < dry * 1.2, 'and after the tap as before');
 }
 if (parts.includes('pumps') && !d.late()) {
   await d.start('dye.woad');
@@ -84,12 +94,14 @@ if (parts.includes('pumps') && !d.late()) {
   let t = 0;
   while (!on('#pumps') && t < 14) (await d.wait(0.1), (t += 0.1));
   want(on('#pumps'), `blue, in the gap: the pumps start after ${t.toFixed(1)} s`);
-  want(p.hp >= p.hpMax - 2 && p.hp > 0, `and it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
+  want(p.hp >= p.hpMax - 2, `and it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
 }
 if (parts.includes('wax') && !d.late()) {
   await d.start('dye.madder');
   g.cheats.god = false;
   const spark = mark('sparks', 0);
+  // Nothing left on her from the room before: blue under red is too wet to burn.
+  await put(at(-20.4, 0.05, -14), 1.4);
   await put(at(4, 6, 0), 0.5);
   log.push('from the lake: ' + tint());
   whole();

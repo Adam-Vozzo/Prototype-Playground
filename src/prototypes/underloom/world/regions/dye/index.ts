@@ -49,7 +49,7 @@ const rooms: Lives = {
   },
   async madder(r) {
     lay(r, { 'dy-notion-snuff': 'snuff' });
-    for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3);
+    for (const [i, at] of spots(r, 'sparks').entries()) embers(r, at, 9 + i, 2 + i * 2.3, i === 3 ? 6.2 : undefined);
     if (!r.flag('#dyer')) {
       lake(r, [-8.65, 21.4, -12.4, 21.4], 6.2, [[1, -8, 3.4], [6, -8, 4.4], [11, -4, 2.8], [15.6, 1, 3.2], [10.6, 4.4, 2.6], [6, 8, 5.4]]);
       // What the old plug lets by runs down to the wax. Nothing hot falls on it, so far.

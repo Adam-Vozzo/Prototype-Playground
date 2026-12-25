@@ -1,5 +1,6 @@
 /** Where the colours go when they are done with, and the street they went through. The street is built whole; before #dyer it is under water. */
 import type { Shape } from '../../types';
+import { sluiceWork } from './work';
 import { streetDress } from './dress';
 import { boards, brick, d, deco, drained, dry, eye, flight, floor, glow, piers, portal, roof, shade, shelf, shell, slab, tap, type Coat, type Mason, type P } from './cellar';
 
@@ -50,6 +51,7 @@ const sluicehead: Shape = (m, r) => {
   for (const [x, z] of [[8, 9], [18, -10]] as const) r.mark('den', x, quay, z);
   r.mark('eel', -10, 2, -8);
   for (const [x, z] of [[10, 0], [16, 8]] as const) r.mark('haunt', x, quay, z);
+  sluiceWork(m, r, quay);
 };
 
 /* ---------- Tidemark Street ---------- */

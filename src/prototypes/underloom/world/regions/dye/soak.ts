@@ -351,8 +351,8 @@ export function drip(r: Room, at: V3, from: number, dye: Dye | null, every = 0.5
   });
 }
 
-/** Something hot overhead that drops a spark now and then. It says so first: it glows, and spits. Red under it goes up. */
-export function embers(r: Room, at: V3, every = 6, first = 2) {
+/** Something hot overhead that drops a spark now and then. It says so first: it glows, and spits. Red under it goes up. `level`: what it falls on, if that is a liquid. */
+export function embers(r: Room, at: V3, every = 6, first = 2, level?: number) {
   const { game: g } = r,
     floor = at.clone();
   let t = first,
@@ -363,6 +363,7 @@ export function embers(r: Room, at: V3, every = 6, first = 2) {
     if (!asked) {
       asked = true;
       floor.copy(g.solids.ray(at, DOWN, 30)?.point ?? at);
+      if (level !== undefined) floor.y = Math.max(floor.y, r.p(0, level, 0).y);
     }
     if (fall >= 0) {
       fall += dt * 6.5;

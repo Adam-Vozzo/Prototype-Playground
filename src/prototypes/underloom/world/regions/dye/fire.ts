@@ -1,5 +1,6 @@
 /** The warm end: the boiler, the shaft its breath goes up, the room behind it, and what heat has done to the wax. The Red Room is under the red vat. */
 import type { Shape } from '../../types';
+import { boilerWork, liftWork, redWork, waxWork } from './work';
 import { prenticeDress } from './dress';
 import { brick, c, d, deco, dry, eye, flight, floor, piers, portal, roof, shelf, shell, slab, steamMain, tap, type Coat, type P } from './cellar';
 
@@ -57,6 +58,7 @@ const steamlift: Shape = (m, r) => {
   for (const [y, k] of [[8, 1], [22, 1], [38, 0.8]] as const) m.lamp(0, y, 0, 0xff9a6a, 17, 1.2 * k);
   for (const [x, z] of [[4, 4], [-4, 3], [3, -4]] as const) r.mark('den', x, 0, z);
   for (const [x, y, z] of [[0, 8, 0], [2, 18, 2], [-2, 27, -1]] as const) r.mark('haunt', x, y, z);
+  liftWork(m, r);
 };
 
 /* ---------- The Boiler ---------- */
@@ -93,6 +95,7 @@ const boiler: Shape = (m, r) => {
   m.lamp(X, 24, Z, 0xffa468, 20, 0.9);
   for (const [x, z] of [[-10, 2], [-6, -10], [12, 14]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[-4, 6], [4, -6], [-10, 12]] as const) r.mark('haunt', x, 0, z);
+  boilerWork(m, r);
 };
 
 /* ---------- The Wax Room ---------- */
@@ -132,6 +135,7 @@ const waxworks: Shape = (m, r) => {
   d.light(m, r, 9, 7, 8, { drop: 2.6, reach: 14 });
   for (const [x, y, z] of [[-10, 5, 4], [2, 9, 0], [8, 6, -4]] as const) r.mark('den', x, y, z);
   for (const [x, z] of [[-9, 4], [4, 0], [8, 10]] as const) r.mark('haunt', x, 0, z);
+  waxWork(m, r);
 };
 
 /* ---------- The Red Room ---------- */
@@ -157,6 +161,7 @@ const redroom: Shape = (m, r) => {
     d.floorGrate(m, r, ...at, 3.4, 3.4, { power: 1.1 });
     r.mark('grate', ...at);
   }
+  redWork(m, r);
 };
 
 export default { prentice, steamlift, boiler, waxworks, redroom };

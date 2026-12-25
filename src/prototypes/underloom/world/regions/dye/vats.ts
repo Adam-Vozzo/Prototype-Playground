@@ -1,5 +1,6 @@
 /** The floor everything meets on, and the three vats that belong to one colour each. */
 import type { Shape } from '../../types';
+import { madderWork, weldWork, woadWork } from './work';
 import { mixingDress } from './dress';
 import { along, b, brick, c, d, dry, drained, eye, flight, floor, glow, grid, launder, mix, piers, portal, rail, roof, shelf, shell, slab, steamMain, tap, tub } from './cellar';
 
@@ -73,11 +74,12 @@ const madder: Shape = (m, r) => {
   portal(m, r, 'dy-3');
   portal(m, r, 'dy-12', { lamp: false });
   tap(m, r, -21.3, 0, -14, Math.PI / 2);
-  for (const [x, z] of [[-15, -2], [-15, 12], [2, -16.6], [15.6, 1]] as const) r.mark('sparks', x, x > 10 ? 12 : 6.6, z);
+  for (const [x, z] of [[-15, -2], [-15, 12], [2, -16.6], [17.7, -2.6]] as const) r.mark('sparks', x, x > 10 ? 12 : 6.6, z);
   // The leak: from the old plug down to the wax, and no way round it.
   r.mark('leak', -16.4, 0.02, 4);
   for (const [x, z] of [[-16, 15], [-18, -8], [10, -18.6]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[-14, 8], [-16, -4], [0, -18]] as const) r.mark('haunt', x, 0, z);
+  madderWork(m, r);
 };
 
 /* ---------- The Weld Vat ---------- */
@@ -118,6 +120,7 @@ const weld: Shape = (m, r) => {
   tap(m, r, -23.3, 0, 8, Math.PI / 2);
   for (const [x, z] of [[2, 2], [-4, 12], [14, 8]] as const) r.mark('den', x, Y(x, z), z);
   for (const [x, z] of [[-10, 0], [2, 8], [8, -6]] as const) r.mark('haunt', x, Y(x, z), z);
+  weldWork(m, r);
 };
 
 /* ---------- The Woad Vat ---------- */
@@ -152,6 +155,7 @@ const woad: Shape = (m, r) => {
   for (const [x, z] of [[16, 12], [-2, 14], [17, -16]] as const) r.mark('den', x, 0, z);
   for (const [x, z] of [[14, 9], [4, 14], [18, 2]] as const) r.mark('haunt', x, 0, z);
   for (const [x, z] of [[-10, -4], [2, -10], [-4, 2], [4, 4]] as const) r.mark('glim', x, level + 1.6, z);
+  woadWork(m, r);
 };
 
 export default { mixing, madder, weld, woad };

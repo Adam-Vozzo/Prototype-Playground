@@ -119,7 +119,8 @@ export function pumps(r: Room, water: number) {
   };
   if (done()) return;
   lead(r, wire, 5, {
-    on: () => !done(),
+    // It has nothing against anybody: it holds its breath for somebody who couldn't take another.
+    on: () => !done() && !(g.player.hp <= 1 && g.player.pos.distanceTo(one) < 7),
     then() {
       applyElement(rod, 'charge', 1, g);
       applyElement(live, 'charge', 1, g);
@@ -132,7 +133,7 @@ export function pumps(r: Room, water: number) {
     const over = g.things.near(two, 4).filter((e) => {
       if (e === live || e === dead || !e.matter || e.gone || e.matter.charge < 0.25) return false;
       const y = Math.max(0, e.pos.y - two.y - 2.4);
-      return Math.hypot(e.pos.x - two.x, y, e.pos.z - two.z) - e.radius < 1.45;
+      return Math.hypot(e.pos.x - two.x, y, e.pos.z - two.z) - e.radius < 2;
     });
     // Whoever holds the end of a line is touching what the other end is on.
     const line = g.player.line;
