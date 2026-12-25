@@ -24,7 +24,7 @@ export function rows(n: Now, end: 'hold' | 'finish' | 'tie'): Row[] {
   add('One merchant', 'First', 'Third Button Down', 'The Hem', n.is('#farthing') && 'Farthing');
   if (!n.is('#farthing')) add('Lost', 'a tin button, last seen going into Mothwood');
   add('Gate, broom', 'Sexton Hob');
-  if (n.met('wray')) add('Five Fleeces, and a sixth', 'Wray Teasel', n.flag('sixth.home') ? 'all present' : 'five present');
+  if (n.met('wray')) add('Five Fleeces, and a sixth', 'Teasel Wray', n.flag('sixth.home') ? 'all present' : 'five present');
   if (n.met('pim')) add('Heights', 'Pim Latchet', !n.flag('pim.down') && 'who is still up there');
   if (n.met('madder')) add('Brown', 'Madder');
   add('The Hands', 'Master Murrey, colours', 'the Provost, strings', 'Nan, pedals', 'the Reader, cards');
