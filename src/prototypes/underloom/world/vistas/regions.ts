@@ -117,9 +117,12 @@ class Rooms {
   }
 }
 
-/** Takes away whatever of the land, the works and the other regions stands inside a room that one looks out of: triangles from the `from`th number on, up to `to`. */
+/**
+ * Whatever of the land and the works stands inside a room that one looks out of is put away while that room is drawn (it goes under the name `id!`), and what
+ * belongs to another room is taken away altogether. Triangles from the `from`th number on, up to `to`.
+ */
 export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans: [from: number, to: number][]): Generator<void> {
-  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id), of(c.id + '+')] })),
+  const rooms = new Rooms(atlas).all.filter((c) => c.sees).map((c) => ({ lo: c.lo.map((v) => v + 0.3) as P3, hi: c.hi.map((v) => v - 0.3) as P3, own: [of(c.id), of(c.id + '+')], id: c.id })),
     { data: at } = b.pos,
     { data: misc } = b.misc,
     { data: index } = b.index;
@@ -133,17 +136,24 @@ export function* tidy(b: Brush, atlas: Atlas, of: (id: string) => number, spans:
         y1 = Math.max(at[p + 1], at[q + 1], at[s + 1]),
         z0 = Math.min(at[p + 2], at[q + 2], at[s + 2]),
         z1 = Math.max(at[p + 2], at[q + 2], at[s + 2]);
-      for (const { lo, hi, own } of rooms) {
+      for (const { lo, hi, own, id } of rooms) {
         if (x1 < lo[0] || x0 > hi[0] || y1 < lo[1] || y0 > hi[1] || z1 < lo[2] || z0 > hi[2] || (mine && own.includes(mine))) continue;
-        let inside = false;
-        for (const [u, v, w] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.34, 0.33, 0.33], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7]])
-          if ([0, 1, 2].every((k) => { const c = at[p + k] * u + at[q + k] * v + at[s + k] * w; return c > lo[k] && c < hi[k]; })) { inside = true; break; }
+        const inside = looks.some((t) => [0, 1, 2].every((k) => {
+          const c = at[p + k] * t[0] + at[q + k] * t[1] + at[s + k] * t[2];
+          return c > lo[k] && c < hi[k];
+        }));
+        if (!inside) continue;
         // Nothing is drawn of a triangle whose corners are one.
-        if (inside) { index[i + 1] = index[i]; index[i + 2] = index[i]; break; }
+        if (mine) index[i + 1] = index[i + 2] = index[i];
+        else for (let k = 0; k < 3; k++) misc[index[i + k] * 4] = of(id + '!');
+        break;
       }
       if (i % 60000 === 0) yield;
     }
 }
+
+/** Where to look at a triangle: shares of its corners. */
+const looks: P3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.34, 0.33, 0.33], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7]];
 
 /** The plain wall. */
 function plain(b: Brush, R: Rooms, x: Box, side: Side, mat: Mat, out = 0.06) {

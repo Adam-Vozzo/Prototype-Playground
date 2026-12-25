@@ -15,9 +15,9 @@ import { town } from './vistas/town';
 /** Every triangle of it, in Node or here. */
 export function* sketch(atlas: Atlas): Generator<void, { brush: Brush; ids: Map<string, number> }> {
   const brush = new Brush(),
-    // An open room has two: itself, and the outside of what walls it has.
-    ids = new Map([...atlas.rooms].flatMap(([id, r]) => (r.plan.open ? [id, id + '+'] : [id])).map((id, i) => [id, i + 1])),
-    of = (id: string) => ids.get(id) ?? 0;
+    // `id`: what stands in for a room. `id+`: the outside of an open room's walls. `id!`: land and works that are in the way when one is in it. At most 255.
+    ids = new Map<string, number>(),
+    of = (id: string) => ids.get(id) ?? (ids.size < 255 ? ids.set(id, ids.size + 1).get(id)! : 0);
   yield* land(brush);
   const from = brush.index.n;
   yield* loom(brush);
@@ -46,7 +46,9 @@ export function* makeOutside(_game: Pick<Game, 'camera'> | null, atlas: Atlas): 
         // Others that are closed keep their outside on: one looks at it, or through its door.
         if (n && (id === here || room?.plan.open)) seen[n] = 255;
         if (id === here) seen[ids.get(id + '+') ?? 0] = 255;
+        seen[ids.get(id + '!') ?? 0] = 255;
       }
+      seen[0] = 0;
       list.needsUpdate = true;
     },
     update(_dt, _camera, mood: Palette) {

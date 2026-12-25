@@ -43,7 +43,7 @@ function target(pos, index, rgb, sides, room) {
 }
 const ray = new T.Ray(),
   hits = [];
-function shoot(list, from, dir, own = -1) {
+function shoot(list, from, dir, own = []) {
   let best = null;
   ray.origin.copy(from);
   ray.direction.copy(dir);
@@ -51,9 +51,9 @@ function shoot(list, from, dir, own = -1) {
     if (!o) continue;
     let hit = o.bvh.raycastFirst(ray, o.sides, 0.05, best ? best.distance : 6000);
     // The stand-in of the room one is in is not there: look on behind it.
-    if (hit && o.room && o.room[hit.face.a] === own) {
+    if (hit && o.room && own.includes(o.room[hit.face.a])) {
       hits.length = 0;
-      hit = o.bvh.raycast(ray, o.sides, 0.05, best ? best.distance : 6000).filter((h) => o.room[h.face.a] !== own).sort((a, b) => a.distance - b.distance)[0];
+      hit = o.bvh.raycast(ray, o.sides, 0.05, best ? best.distance : 6000).filter((h) => !own.includes(o.room[h.face.a])).sort((a, b) => a.distance - b.distance)[0];
     }
     if (hit && (!best || hit.distance < best.distance)) best = { distance: hit.distance, face: hit.face, o };
   }
@@ -110,7 +110,7 @@ try {
         return target(p, new Uint32Array(index), c, double ? T.DoubleSide : T.FrontSide);
       }),
       all = [...own, outside, lake],
-      me = ids.get(id),
+      me = [id, id + '+', id + '!'].map((k) => ids.get(k)),
       [ox, oy, oz] = placed.plan.at,
       [w, h, d] = placed.plan.size,
       ways = Object.values(atlas.doorways(id)),
