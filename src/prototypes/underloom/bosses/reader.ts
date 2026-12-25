@@ -354,6 +354,7 @@ const plan: BossPlan = {
   wants: 'It has read what you are going to do, and it is frightened of there being anything it has not read.',
   // Any one of a line, a bell of your own, or a skirt that opens. None of them can be needed.
   owns: ['catch'],
+  eager: ['low', 'fan', 'fence', 'pack'],
   wakes: 2.4,
   turns: 2,
   ends: 3,

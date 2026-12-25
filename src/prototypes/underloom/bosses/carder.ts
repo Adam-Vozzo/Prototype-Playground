@@ -385,6 +385,7 @@ const plan: BossPlan = {
   flag: '#carder',
   wants: 'It has found a tangle, and it is going to comb it out. The tangle is you.',
   owns: ['tacking'],
+  eager: ['rake', 'card'],
   wakes: 2.6,
   turns: 2,
   ends: 3,

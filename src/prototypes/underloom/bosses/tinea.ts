@@ -471,6 +471,7 @@ const plan: BossPlan = {
   flag: '#tinea',
   wants: 'She wants the dark, and somebody has brought lamps.',
   owns: ['ladder'],
+  eager: ['feel', 'fan', 'beat2', 'gust'],
   wakes: 3,
   turns: 1.8,
   keeps: 17,

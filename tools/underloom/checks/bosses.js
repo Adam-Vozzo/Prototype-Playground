@@ -1,6 +1,7 @@
 // Is a boss fair, and can it be beaten? The numbers are judged first, then three heroes try it on the real controls. Run by:
 //   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=snarl&runs=3&styles=careful"
 // corners=0 leaves out the search for safe places, again=0 the second bout.
+// hands: how many of the Hands have let go already (0 to 3), which makes it go straight on from move to move more often.
 // who: a boss (default: every one, numbers only). runs: how often each style tries. styles: careful,masher,idler
 const src = '/src/prototypes/underloom/bosses/';
 const { bosses, planOf, offerOf } = await import(src + 'index.ts'),
@@ -43,6 +44,7 @@ if (who) {
       p.hp = p.hpMax = 5;
       p.thread = 6;
       f.rand = random(n * 77 + 5 + +(q.get('seed') ?? 0));
+      f.hands = +(q.get('hands') ?? 0);
       const t0 = performance.now(),
         r = await play(g, f, style, style === 'idler' ? 60 : 240),
         real = ((performance.now() - t0) / 1000).toFixed(0),

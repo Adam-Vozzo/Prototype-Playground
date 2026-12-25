@@ -283,6 +283,7 @@ const plan: BossPlan = {
   wants: 'It has been listening for eleven generations and you are making a noise.',
   // The bell stitch, and its own note. Nothing else is sure, not even a dash.
   owns: ['bell', 'toll'],
+  eager: ['bow', 'lid', 'string'],
   wakes: 2.4,
   turns: 2,
   ends: 3,

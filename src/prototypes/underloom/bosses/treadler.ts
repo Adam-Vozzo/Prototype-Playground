@@ -2,7 +2,9 @@
  * The Treadler, an old woman the size of a house, sitting on the bottom with one foot down. She won't hit you. She only stamps, and the
  * water does the rest, and she would brush off anything that size without thinking. She is deaf in one ear. Climb to the other.
  *
- * Arena: she needs a floor 14 m wide and 22 m long, and 18 m of height.
+ * Arena: she needs a floor 14 m wide and 22 m long, and 18 m of height, all of it under water: one walks here in lead soles. Two or three
+ * places on the floor where air comes up. She keeps a hatful of it herself, by the ear that works. Whoever lets go of the lead and floats is
+ * carried off: the water in here goes round and round with her foot.
  *   'treadler'  where she sits, turned the way she faces. Her feet are 8 m in front of it. The way in should be in front of her
  * Everything one climbs is part of her, and each step up is 1.7 m: the hems of her skirt, her lap, her arms, her shawl. No line is
  * needed, but anybody with one gets up quicker, and it finds plenty to hold.
@@ -12,7 +14,9 @@ import type { Coat } from '../areas/mason';
 import { thing } from '../game/registry';
 import type { Entity, V3 } from '../game/types';
 import { away, piece, put, Wave } from './bits';
+import type { Zone } from '../game/solids';
 import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
+import { under } from './moves';
 
 const cloth = (tint: number) => ({ tex: 'silk', tint, cell: 6, solid: 'cloth' }) as const satisfies Coat,
   skin = { tex: 'plain', tint: 0xd9b8a6, cell: 99, solid: false } as const satisfies Coat,
@@ -39,7 +43,7 @@ const HEMS = [
   /** The last of the steps. */
   TOP = HEMS.length + STEPS.length,
   /** Seconds there before she has heard. */
-  LISTEN = 13;
+  LISTEN = 15;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
   ease = (k: number) => k * k * (3 - 2 * k);
 
@@ -172,7 +176,11 @@ function make(f: Fight): Body {
     level = 0,
     first = true,
     said = 0;
-  game.scene.add(face);
+  const knuckles = new T.Object3D(),
+    // What she has been breathing. It is kept in her shawl.
+    breath: Zone = { kind: 'air', box: new T.Box3().setFromCenterAndSize(of(new T.Vector3(), 1.9, EAR + 1.4, -1.6), new T.Vector3(3, 2.8, 3)), on: true };
+  game.solids.zones.push(breath);
+  game.scene.add(face, knuckles);
   /** How high the hero has got, as the number of the step they are on. 0 the floor. */
   const stepOf = (y: number) => {
     const up = y - seat.at.y;
@@ -194,6 +202,7 @@ function make(f: Fight): Body {
       return 'clink';
     },
   });
+  f.part({ name: 'hand', on: knuckles, radius: 1.1, height: 1.6, live: () => f.id === 'pat' && f.stage === 'warn', soft: () => 0 });
   core.skin = she.head.skin;
   core.focus = (o) => o.copy(face.position);
 
@@ -219,7 +228,7 @@ function make(f: Fight): Body {
     },
     next() {
       const n = stepOf(f.hero.pos.y),
-        there = n === 0 ? ['stamp', 'draw', 'stones'] : n >= TOP ? ['shake', 'shrug', 'pat'] : f.phase === 0 ? ['flap', 'puff', 'stones'] : n >= HEMS.length ? ['pat', 'brush', 'puff'] : ['brush', 'puff', 'flap', 'pat'],
+        there = n === 0 ? ['stamp', 'draw', 'stones'] : n >= TOP ? ['shrug', 'pat', 'stones'] : f.phase === 0 ? ['flap', 'puff', 'stones'] : n >= HEMS.length ? ['pat', 'brush', 'puff'] : ['brush', 'puff', 'flap', 'pat'],
         could = there.filter((id) => f.now.moves[id]),
         fit = could.filter((id) => id !== f.id);
       const list = fit.length ? fit : could.length ? could : ['stamp'];
@@ -231,7 +240,7 @@ function make(f: Fight): Body {
         tops = [0, ...HEMS.map((h) => h[1]), ...STEPS.map((q) => q[1])];
       f.floor = seat.at.y + (id === 'stamp' || id === 'draw' ? 0 : tops[n]);
       if (id === 'stamp' || id === 'draw') (of(f.at, 1.9, 0, 8.2), f.voice?.says('stamp'));
-      else if (id === 'shake' || id === 'shrug') of(f.at, 0, 0, -1.6);
+      else if (id === 'shrug') of(f.at, 0, 0, -1.6);
       else f.at.copy(seat.at);
       f.yaw = f.way = Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z);
       by = f.rand() < 0.5 ? 1 : -1;
@@ -248,6 +257,10 @@ function make(f: Fight): Body {
     },
     turns(phase) {
       f.voice?.says(phase === 1 ? 'half' : 'low');
+      if (f.hero.pos.y < seat.at.y + 1) return;
+      // Smooths her skirt, and everything that was on it is on the floor. Or shrugs, and it is in her lap.
+      if (phase === 1) f.hero.launch(v.set(f.hero.pos.x - seat.at.x, 0, f.hero.pos.z - seat.at.z).normalize().multiplyScalar(9).setY(4).clone());
+      else f.hero.launch(of(v, 0.4, 0, 2.6).sub(f.hero.pos).setY(0).normalize().multiplyScalar(5).setY(2.5).clone());
     },
     update(dt) {
       time += dt;
@@ -266,7 +279,7 @@ function make(f: Fight): Body {
       if (f.on && f.hero.grounded && near && n !== level) level = n;
       if (f.on && near && f.hero.grounded) {
         const total = f.now.hp,
-          done = f.phase === 0 ? n / HEMS.length : (n - HEMS.length) / STEPS.length,
+          done = f.phase === 0 ? n / HEMS.length : Math.max(0, n - HEMS.length) / STEPS.length,
           left = total * (1 - clamp(done));
         if (f.phase === 2) {
           // Said straight into it, as long as you can stay.
@@ -275,6 +288,14 @@ function make(f: Fight): Body {
         else if (left < f.hp - 1) f.wound(f.hp - Math.max(1, left));
       }
 
+      if (f.on && f.hero.move === 'swim' && Math.hypot(p0.x - seat.at.x, p0.z - seat.at.z) < 13) {
+        // Anything that floats goes where the water goes, and that is not towards her.
+        w.set(p0.x - seat.at.x, 0, p0.z - seat.at.z).normalize();
+        palm.set(w.z, 0, -w.x).multiplyScalar(0.6).add(w).multiplyScalar(5.4 * dt);
+        game.solids.move(p0, palm, f.hero.radius, f.hero.height);
+        if (f.rand() < dt * 20) game.fx.streaks(v.copy(p0).setY(p0.y + f.rand()), w.clone(), 2, 0xcfe6de);
+      }
+      if (f.on && f.rand() < dt * 5) game.fx.burst('splash', of(v, 1.9 + (f.rand() - 0.5) * 1.4, EAR + 0.6 + f.rand(), -1.6), { count: 1, speed: 0.6 });
       let up = 0,
         fast = 6,
         tn = 0.12,
@@ -316,7 +337,6 @@ function make(f: Fight): Body {
         fast = 12;
         if (blow && f.rand() < dt * 70) game.fx.streaks(w.copy(face.position), palm.copy(p0).sub(face.position).normalize().clone(), 3, 0xe6f4ee);
       }
-      if (id === 'shake' && busy) [ts, tn, fast] = [warn ? 0.7 * p : mix(0.7, -0.7, k), 0.3, 12];
       if (id === 'shrug' && busy) tn = warn ? 0.1 + 0.06 * Math.sin(time * 30) * p : 0.5;
       if (id === 'flap' && busy && warn && f.rand() < dt * 30) game.fx.burst('lint', w.copy(p0).add(palm.set((f.rand() - 0.5) * 3, 0.1, (f.rand() - 0.5) * 3)), { count: 1, speed: 1 });
       if (stage === 'turns') [ts, tn] = [0.22 * Math.sin(time * 5) * (1 - k), 0.4];
@@ -330,11 +350,13 @@ function make(f: Fight): Body {
       hand.lerp(v, damp(id === 'brush' && blow ? 70 : id === 'pat' && busy ? 26 : 5, dt));
       turn = ht;
       nod += (tn - nod) * damp(3, dt);
-      shake += (ts - shake) * damp(id === 'shake' && busy ? 26 : 3.4, dt);
+      shake += (ts - shake) * damp(3.4, dt);
       puff += (tp - puff) * damp(fast, dt);
       she.pose(lift, hand, turn, nod, shake, puff);
       face.position.copy(she.head.node.position).y += 1.2;
       face.updateMatrixWorld();
+      knuckles.position.copy(hand).y += 0.4;
+      knuckles.updateMatrixWorld();
 
       const falls = id === 'stones' && busy;
       rock.node.visible = falls || (id === 'stones' && spent && k < 0.5);
@@ -363,6 +385,8 @@ function make(f: Fight): Body {
       away(rock);
       wave.dispose();
       face.removeFromParent();
+      knuckles.removeFromParent();
+      if (game.solids.zones.includes(breath)) game.solids.zones.splice(game.solids.zones.indexOf(breath), 1);
     },
   };
 }
@@ -373,10 +397,10 @@ const m3 = ({ m }: Ring) => {
 
 const stones = { does: 'It shakes something loose from the roof, and it comes down where you are.', active: 0.14, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1.2, high: 3 }], answers: ['away' as const] },
   stamp = { active: 1.1, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 2.4, to: 24, thick: 0.5, high: 0.8 }], answers: ['jump' as const], far: 24 },
-  draw = { active: 0.2, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'it' as const, r: 3.4, high: 3 }], answers: ['away' as const], pulls: 2.4, far: 6.5 },
-  puff = { active: 0.4, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 8, wide: 3, low: 0.92, high: 3 }], answers: ['duck' as const], far: 8 },
+  draw = { active: 0.2, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'it' as const, r: 3.2, high: 4 }], answers: ['away' as const], pulls: 1, far: 5 },
+  puff = { active: 0.4, harm: 1 as const, sure: 0.75, danger: [{ kind: 'lane' as const, long: 8, wide: 2.4, high: 4 }], answers: ['behind' as const, 'away' as const], far: 8 },
   flap = { active: 0.6, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 0, to: 8, thick: 0.5, high: 0.55 }], answers: ['jump' as const], far: 8 },
-  pat = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 0.85, high: 2.4 }], answers: ['away' as const] },
+  pat = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 0.85, high: 2.4 }], answers: ['beat' as const, 'away' as const], beat: 0.32 },
   brush = { active: 0.6, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 7, from: 100, to: -100, thick: 0.9, low: 0, high: 0.8 }], answers: ['jump' as const], far: 7 };
 const plan: BossPlan = {
   id: 'treadler',
@@ -384,6 +408,8 @@ const plan: BossPlan = {
   flag: '#treadler',
   wants: 'She has held the last step down for eleven generations and she is not going to stop now because something has got on to her skirt.',
   owns: ['plumb'],
+  legs: under,
+  eager: ['stamp', 'flap', 'brush', 'puff', 'shrug'],
   wakes: 2.6,
   turns: 1,
   keeps: 24,
@@ -397,9 +423,9 @@ const plan: BossPlan = {
       moves: {
         stamp: { ...stamp, does: 'The slipper goes up, and comes down, and the water that was under it goes out along the floor in a ridge.', tell: 1.2, recover: 1.2 },
         draw: { ...draw, does: 'It goes up further, and the water runs in under it, with you, and then it comes down.', tell: 1.8, recover: 1.6 },
-        stones: { ...stones, tell: 1.3, sure: 0.45, recover: 1 },
+        stones: { ...stones, tell: 1.4, sure: 0.62, recover: 1 },
         flap: { ...flap, does: 'Shakes out her skirt, with you on it.', tell: 1, recover: 1.1 },
-        puff: { ...puff, does: 'Lets out a very little breath, at you.', tell: 1.1, recover: 1.1 },
+        puff: { ...puff, does: 'Lets out a very little breath, at you. Go round the side of her.', tell: 1.1, recover: 1.1 },
       },
     },
     {
@@ -407,7 +433,7 @@ const plan: BossPlan = {
       hp: 200,
       rest: 0.8,
       moves: {
-        pat: { ...pat, does: 'The hand comes up, and thinks, and comes down flat on you.', tell: 1.15, sure: 0.35, recover: 1.2 },
+        pat: { ...pat, does: 'The hand comes up, and thinks, and comes down flat on you. Rap it on the knuckles and it goes away.', tell: 1.25, sure: 0.5, recover: 1.2 },
         brush: { ...brush, does: 'Brushes her lap, all the way round in front.', tell: 1.05, recover: 1.1 },
         puff: { ...puff, does: 'Another breath. She can\'t have many.', tell: 1, recover: 1.1 },
         stamp: { ...stamp, does: 'If you are down there again.', tell: 1.1, recover: 1.1 },
@@ -419,9 +445,9 @@ const plan: BossPlan = {
       hp: 200,
       rest: 0.8,
       moves: {
-        shake: { does: 'Shakes her head at you, and the bun comes round.', tell: 1, active: 0.4, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 110, to: -110, thick: 0.9, low: 0.92, high: 3 }], answers: ['duck'], far: 4.6 },
         shrug: { does: 'Shrugs. It goes from her neck to the end of her shoulder.', tell: 1, active: 0.4, recover: 1.1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5, thick: 0.5, high: 0.6 }], answers: ['jump'], far: 5 },
-        pat: { ...pat, does: 'The hand comes up to see what it is.', tell: 1.15, sure: 0.4, recover: 1.2 },
+        pat: { ...pat, does: 'The hand comes up to see what it is.', tell: 1.25, sure: 0.5, recover: 1.2 },
+        stones: { ...stones, tell: 1.4, sure: 0.62, recover: 1 },
         brush: { ...brush, does: 'If you are in her lap again.', tell: 1, recover: 1.1 },
         stamp: { ...stamp, does: 'If you are down there again.', tell: 1, recover: 1.1 },
       },
@@ -430,6 +456,12 @@ const plan: BossPlan = {
   make: async (f) => make(f),
   yard(m, mark) {
     m.box(0, -1, 3, 46, 1, 52, { tex: 'algaetile', tint: 0xa8b4a8, cell: 6 });
+    m.zone('water', 0, 0, -0.6, 44, 23, 42, { color: 0x4f8a80 });
+    for (const [x, z] of [[-17, 7], [17, 7], [-17, -14], [17, -14]]) {
+      m.zone('air', x, 0, z, 2.6, 7, 2.6);
+      m.lathe(x, 0, z, [[0, 0.5], [0.12, 0.42], [0.16, 0.2]], 10, { ...iron, tint: 0xe9b84a });
+      for (let i = 0; i < 11; i++) m.lathe(x + Math.sin(i * 2.1) * 0.3, 0.5 + i * 0.6, z + Math.cos(i * 1.7) * 0.3, [[0, 0], [0.06, 0.07], [0.12, 0]], 6, foam);
+    }
     mark('treadler', 0, 0, -11, 0);
   },
   /** Both feet up on the board, and her breath let out. */

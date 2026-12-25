@@ -463,6 +463,7 @@ const plan: BossPlan = {
   wants: 'It wants what it is sitting on to hatch, and whoever let go of the string to come back.',
   // A bell or a line, and which isn't known. Neither may be needed.
   owns: ['ladder'],
+  eager: ['trail', 'pass', 'peck', 'lash', 'shrug'],
   wakes: 3,
   turns: 2,
   ends: 3.4,

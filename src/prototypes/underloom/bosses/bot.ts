@@ -184,7 +184,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     }
     v.down.delete('mend');
     // Out of breath: to where the bubbles come up.
-    if (p.deep && (p.breath ?? 1) < (airing ? 0.97 : 0.4)) {
+    if (p.deep && (p.breath ?? 1) < (airing ? 0.97 : p.pos.y > f.floor + 3 && f.phase === 2 ? 0.1 : 0.4)) {
       const at = g.solids.zones.filter((z) => z.kind === 'air').map((z) => z.box.getCenter(new Vector3())).sort((a, b) => a.distanceTo(p.pos) - b.distanceTo(p.pos))[0];
       if (at) {
         airing = true;
@@ -214,8 +214,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       const far = Math.hypot(step.x - p.pos.x, step.z - p.pos.z);
       if (far > 0.25) go(Math.atan2(step.x - p.pos.x, step.z - p.pos.z));
       else v.x = v.y = 0;
-      if (p.grounded && step.y > p.pos.y + 0.35 && far < 2.4) leapt = 0.5;
-      if (leapt > 0) v.down.add('jump');
+      if (p.grounded && step.y > p.pos.y + 0.35 && far < 2.4) leapt = p.deep ? 1 : 0.5;
+      if (leapt > 0 && !(p.deep && !p.grounded && p.vel.y < 0.4)) v.down.add('jump');
       leapt -= 1 / 60;
       return;
     }

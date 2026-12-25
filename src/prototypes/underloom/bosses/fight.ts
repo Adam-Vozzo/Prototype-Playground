@@ -76,6 +76,11 @@ export interface BossPlan {
   yard(m: Mason, mark: (name: string, x: number, y: number, z: number, yaw?: number) => void): void;
   /** Whose light and air the yard has. */
   palette: keyof typeof import('../areas/palettes').palettes;
+  /**
+   * How it gets harder: never by its health. For each of the Hands that has already let go there is one chance in five that, after one of
+   * these moves, it doesn't stop to get its breath but goes straight on to another, with a warning of its own. Never twice running.
+   */
+  eager?: string[];
   /** What is left of it, for whoever comes by when it is long over. One that talks: gives back who there is to talk to. */
   after(r: Ring, settled: boolean): Promise<Entity | void> | Entity | void;
   /** `make` is told by `f.again` which of the two it is for. `after` has to give back somebody, or there is nobody to ask. */
@@ -166,6 +171,8 @@ export interface PartOptions {
 
 /** The middle of its arena: the mark with its name, or `<name>.floor` where a room calls it that. */
 export const middle = (ring: Ring, id: string) => ring.mark(ring.has(id) ? id : id + '.floor');
+/** The four who hold the stays. */
+const HANDS = ['#dyer', '#provost', '#treadler', '#reader'];
 /** Seconds a first showing of a move takes, against later ones. */
 const SHOWN = 1.25;
 const chest = new T.Vector3(),
@@ -216,6 +223,10 @@ export class Fight {
   moves = 0;
   parts: { e: Entity; o: PartOptions }[] = [];
   /** Moves shown so far; the first time is slower. */
+  /** How many Hands have let go. */
+  hands = 0;
+  /** It has just gone straight on. */
+  private ran = false;
   private shown = new Set<string>();
   private last = ['', ''];
   private strain = 0;
@@ -472,6 +483,7 @@ export class Fight {
       met = ring.get('met.' + plan.id);
     ring.set('met.' + plan.id, met + 1);
     this.tries = met;
+    this.hands = Math.max(this.hands, HANDS.filter((h) => h !== plan.flag && ring.flag(h)).length);
     ring.shut?.(true);
     this.lent = game.save.settings.assist?.hearts ?? 0;
     hero.hpMax += this.lent;
@@ -569,6 +581,12 @@ export class Fight {
     const { then, recover } = this.move;
     this.body.spent?.(this.id);
     if (then) return this.begin(then);
+    if (!this.ran && !this.again && this.plan.eager?.includes(this.id) && this.rand() < 0.2 * this.hands) {
+      const id = this.choose();
+      this.ran = !!id;
+      if (id) return this.begin(id);
+    }
+    this.ran = false;
     this.to('spent', recover);
   }
   /** Staggered: everything it has is soft. */
@@ -720,6 +738,7 @@ export class Fight {
     this.id = '';
     this.last = ['', ''];
     this.strain = this.flinch = 0;
+    this.ran = false;
     const begun = this.stage !== 'asleep';
     this.to('asleep');
     // Lost, or walked out of: they will ask again.

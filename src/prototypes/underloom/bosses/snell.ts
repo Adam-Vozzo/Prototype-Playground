@@ -301,6 +301,7 @@ const plan: BossPlan = {
   flag: '#finisher',
   wants: 'He would like to finish, cleanly, and to have it be nobody\'s fault.',
   owns: ['running', 'catch', 'unpick'],
+  eager: ['nod', 'nod2', 'stride', 'round', 'point'],
   wakes: 2.8,
   turns: 2.4,
   ends: 3.2,
