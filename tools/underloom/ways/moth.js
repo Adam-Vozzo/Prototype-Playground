@@ -18,16 +18,17 @@ const swaps = (list) => async (d) => {
     const it = has();
     if (p.carrying !== it) {
       if (!(await d.find([it.pos.clone()], ware))) return false;
-      it.interact.use(g);
-      await d.wait(0.4);
+      d.aim(it.pos);
+      await d.wait(0.2);
+      await d.tap('use');
+      if (!(await d.until(() => p.carrying === it, 2, `${ware} in hand`))) return false;
     }
     const front = who.pos.clone();
     front.x += Math.sin(who.yaw) * 2.6;
     front.z += Math.cos(who.yaw) * 2.6;
     if (!(await d.find([front], name))) return false;
-    d.lean(who.pos, 0.3);
-    if (!(await d.until(() => who.interact?.ready?.(g) !== false && who.interact?.label.startsWith('Swap'), 14, `${name} to offer (${who.interact?.label})`))) return false;
     d.still();
+    if (!(await d.until(() => who.interact?.ready?.(g) !== false && who.interact?.label.startsWith('Swap'), 14, `${name} to offer (${who.interact?.label})`))) return false;
     who.interact.use(g);
     await d.wait(2.4);
   }

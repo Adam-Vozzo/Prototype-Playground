@@ -327,7 +327,7 @@ export const high: Record<string, Shape> = {
       raw = draped([down], (x, z) => s(x, z, 9) * 0.6 + smooth(18, 24, Math.hypot(x, z)) * 1.4, 2.4),
       east = track([[14, 0, 14], [24.4, 0, 18.3]], 3.4),
       ground = (x: number, z: number) => mix(raw(x, z), 0, Math.max(floor(x, z) * keep(down, x, z), smooth(3.4, 1.8, east.at(x, z).off), z > 0 && x > -14 ? 1 : 0));
-    land(m, r, ground, { ways: [down, east], step: 1.8, coat: (x, z, _y, lean) => (floor(x, z) > 0.9 ? { tex: 'quilt', tint: 0xd4dbe8, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 }) });
+    land(m, r, ground, { ways: [down, east], step: 1.8, coat: (x, z, _y, lean) => (floor(x, z) > 0.9 && lean < 0.25 ? { tex: 'quilt', tint: 0xd4dbe8, solid: 'cloth', foot: 0 } : lean > 0.7 ? { tex: 'damask', tint: 0x8292ae, solid: 'cloth', foot: 0 } : { tex: 'damask', tint: 0xb6c3d8, solid: 'cloth', foot: 0 }) });
     hem(m, r, ground, down.pts, { side: 1.6 });
     clad(m, r, cliffs(m, r, { over: ground, bay: 1.2 }), ground, { top: 24, thin: 0.6 });
     litter(m, r, ground, [down, east], 14, { free: (x, z) => floor(x, z) < 0.1 });
@@ -336,6 +336,16 @@ export const high: Record<string, Shape> = {
     leaves(m, r, 27, { wide: 15, rise: 2, clear: (x, z) => Math.hypot(x - 1, z - 4) < 7 });
     curtain(m, -9, -4.6, -21, 24, 16);
     curtain(m, 9, 12, -21, 24, 12.6);
+    // What she lies on: a table-mat of lace, laid out flat, and the only whole thing in the room. Her size, for once.
+    for (let i = 0; i < 28; i++) {
+      const at = (j: number, w: number): P => [1 + Math.sin((j / 28) * Math.PI * 2) * w, 0.05, 4 + Math.cos((j / 28) * Math.PI * 2) * w],
+        uv = (q: P): [number, number] => [q[0] / 4, q[2] / 4];
+      for (const [a, b] of [[0.05, 4.4], [4.4, 7.6], [7.6, 9]]) {
+        const out = (j: number) => (b === 9 && j % 2 ? 8.3 : b),
+          v = [at(i, out(i)), at(i + 1, out(i + 1)), at(i + 1, a), at(i, a)];
+        m.quad(v[0], v[1], v[2], v[3], { tex: b === 7.6 ? 'eaten' : 'damask', tint: b === 7.6 ? 0xf2f4fa : 0xdfe5f0, solid: false, double: true, cell: 99, glow: 0.06 }, v.map(uv));
+      }
+    }
     r.mark('tinea', 1, 0.02, 4, 1.15);
     r.mark('sit', 8.2, 0.02, 7.2);
     r.mark('stitch', 1, 0.1, 9);
