@@ -38,6 +38,8 @@ interface Sail {
   /** Goes on being wary of the world until then. */
   wary: number;
   lies: V3 | null;
+  /** The top of the room, for when it is minding its own business. */
+  top: number;
 }
 /** The floor under a point, if there is one within reach. */
 const under = (c: Creature, at: V3, far = 45, skip?: Mover) => c.game.solids.ray(d.copy(at).setY(at.y - 0.4), DOWN, far, skip)?.point.y ?? null;
@@ -50,7 +52,8 @@ function flown(c: Creature, s: Sail): Behaviour {
     waits = 0,
     since = 0,
     grace = 0,
-    lost = 0;
+    lost = 0,
+    late = 0;
   /** High places it knows, the best first: far from here, and up. */
   const tour = () => {
     const known = [...c.perches, ...c.haunts].filter((h) => !c.home || inside(c.home, h, 0)),
@@ -78,7 +81,7 @@ function flown(c: Creature, s: Sail): Behaviour {
     want: () => (s.held > 0.12 || grace > 0 ? 0.96 : 0),
     enter() {
       c.say('kite.cry', 12, 'cry');
-      since = lost = 0;
+      since = lost = late = 0;
       tour();
       to = places.shift() ?? null;
       waits = 0;
@@ -107,9 +110,11 @@ function flown(c: Creature, s: Sail): Behaviour {
           waits += dt;
           c.doing = 'waiting for somebody to get off';
         }
-        if (waits > WAIT || lost > 3) {
+        // Something is in the way, and has been for a while. There are other places.
+        late += dt;
+        if (waits > WAIT || lost > 3 || late > 14) {
           to = places.shift() ?? null;
-          waits = lost = 0;
+          waits = lost = late = 0;
           if (to) c.say('kite.flap');
         }
       }
@@ -125,7 +130,7 @@ function flown(c: Creature, s: Sail): Behaviour {
         if (waits > LAND + 6) {
           tour();
           to = places.shift() ?? null;
-          waits = 0;
+          waits = late = 0;
         }
       }
     },
@@ -165,7 +170,7 @@ function wheel(c: Creature, s: Sail): Behaviour {
         line = c.pos.y - s.at.y,
         base = s.floor ?? alt - line - REACH,
         there = base + line + REACH,
-        high = Math.min((c.home?.max.y ?? 1e3) - 1.5, Math.max(home.y, base + s.rig.line + REACH + 7)),
+        high = Math.min(s.top - 1.5, Math.max(home.y, base + s.rig.line + REACH + 7)),
         goal = low ? there : high;
       alt += clamp(goal - alt, -dt * 2, dt * 2);
       const near = Math.abs(c.pos.y - goal) < 1;
@@ -241,7 +246,7 @@ function snack(c: Creature): Behaviour {
   const prey = () => foremost(c, 'eats', 24, (k) => k.who.kind === 'filament');
   return {
     name: 'after a Filament',
-    want: () => (c.game.time - last > 14 && c.needs.hunger > 0.3 && prey() ? 0.45 : 0),
+    want: () => (c.game.time - last > 30 && c.needs.hunger > 0.5 && prey() ? 0.45 : 0),
     run() {
       const k = prey();
       if (!k) return;
@@ -283,7 +288,9 @@ const kite: Nature = {
       rig = c.rig as Flyer,
       at = c.pos.clone().add(p.set(0, -rig.line + 0.4, 0)),
       bar: Bar = { a: at.clone(), b: at.clone(), kind: 'rail', owner: c, load: 0 },
-      s: Sail = { rig, bar, at, vel: new T.Vector3(), floor: null, held: 0, ridden: 0, wary: 0, lies: null };
+      s: Sail = { rig, bar, at, vel: new T.Vector3(), floor: null, held: 0, ridden: 0, wary: 0, lies: null, top: c.home?.max.y ?? 1e3 };
+    // With somebody on the string it may go out at the top of the room: the string is longer than most of them are high.
+    if (c.home) (c.home = c.home.clone()).max.y += rig.line + CLEAR + 1;
     rig.winder = at;
     solids.bars.add(bar);
     c.tags.add('anchor');

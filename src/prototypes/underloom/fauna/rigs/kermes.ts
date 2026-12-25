@@ -14,6 +14,8 @@ const kermes: RigMaker = async (seed, size) => {
     { up: [16, 0.6], fat: [22, 0.35], flat: [18, 0.4], lean: [14, 0.6], roll: [14, 0.6], legs: [20, 0.8] },
   );
   const blink = new Blink(rand);
+  // So red that it can be found in the dark.
+  body.skin.uniforms.uLift.value = 1.7;
   let tick = rand() * 9,
     act = '';
   return {
