@@ -8,12 +8,14 @@ import { SURFACES } from '../game/surfaces';
 import { makeHero } from './hero';
 import { makeBars } from './bars';
 import { makeCombat } from './combat';
+import { makeDeep } from './deep';
 import { makeEyes } from './eyes';
 import { makeHands } from './hands';
 import { makeLesson } from './lesson';
 import { makeLine } from './line';
 import { makeMoves } from './moves';
 import { makePins } from './pins';
+import { makeWeather } from './weather';
 import { fitNotions } from '../sim/notions';
 import { met } from '../world/need';
 import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
@@ -91,7 +93,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.attack = null;
       p.lock = null;
       p.height = STAND;
-      p.crouch = p.sprint = false;
+      p.crouch = p.sprint = p.deep = false;
       p.stepped = 0;
       me.stun = 0;
       me.regrab = 0;
@@ -134,6 +136,8 @@ export async function makePlayer(game: Game): Promise<Player> {
       line.dispose();
       pins.dispose();
       lesson.dispose();
+      deep.dispose();
+      weather.dispose();
       hero.dispose();
     },
   };
@@ -156,6 +160,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     frozen: false,
     slow: 1,
     safe: { pos: new T.Vector3(), yaw: 0 },
+    flow: new T.Vector3(),
     to(move) {
       if (p.move === move) return;
       p.move = move;
@@ -185,7 +190,9 @@ export async function makePlayer(game: Game): Promise<Player> {
   let held = false;
   const lesson = makeLesson(me);
   const eyes = makeEyes(me);
-  const moves = makeMoves(me, () => ({ bars, combat, line }));
+  const moves = makeMoves(me, () => ({ bars, combat, deep, line }));
+  const deep = makeDeep(me);
+  const weather = makeWeather(me);
   const bars = makeBars(me, () => moves);
   const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat });
   const hands = makeHands(me, () => pins.recallAll());
@@ -215,7 +222,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     lost = 0;
   /** Remember good ground to come back to: still, level, wide enough and not about to hurt. */
   function remember(dt: number) {
-    const good = p.move === 'ground' && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
+    const good = p.move === 'ground' && !p.deep && !me.ride && p.groundNormal.y > 0.86 && !SURFACES[p.groundSurface].hurt && me.since.hit > 0.8;
     safeWait = good ? safeWait + dt : 0;
     if (safeWait < 0.25) return;
     safeWait = 0;
@@ -302,12 +309,13 @@ export async function makePlayer(game: Game): Promise<Player> {
       combat.held(dt);
     } else {
       /* what slows the legs */
-      const wading = g.solids.zone('water', mid.copy(p.pos).setY(p.pos.y + 0.2));
+      const wading = !p.deep && g.solids.zone('water', mid.copy(p.pos).setY(p.pos.y + 0.2));
       me.slow = wading ? 0.72 : 1;
       if (p.carrying) me.slow *= massOf(p.carrying) > 12 ? 0.75 : 0.92;
       if (p.attack && p.grounded && p.attack.t < p.attack.dur * 0.75) me.slow *= 0.5;
       if (p.lens) me.slow *= 0.6;
 
+      weather.update(dt);
       eyes.update(dt);
       hands.update(dt);
       line.input(dt);
@@ -322,6 +330,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       remember(dt);
     }
     bars.spring(dt);
+    deep.breathe(dt);
     rescue(dt);
 
     hero.skin.light(g.light, mid.copy(p.pos).setY(p.pos.y + 0.8), dt);
@@ -329,6 +338,8 @@ export async function makePlayer(game: Game): Promise<Player> {
     hero.update(dt, p, g);
     line.draw();
     pins.draw();
+    deep.draw(dt);
+    weather.draw(dt);
     lesson.draw(dt);
   }
   return p;

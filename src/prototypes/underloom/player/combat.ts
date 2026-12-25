@@ -192,7 +192,7 @@ export function makeCombat(
     if (p.move === 'ledge' || p.move === 'swim' || p.move === 'cling' || p.move === 'swing' || (p.move === 'pole' && p.pole?.stance !== 'stand')) return;
     i.consume('strike');
     stopMending();
-    const inAir = !p.grounded && p.move !== 'pole';
+    const inAir = !p.grounded && p.move !== 'pole' && !p.deep;
     if (inAir) {
       const under = findPerch();
       if (i.held('crouch') || parts.pitch() > 0.95 || (under && p.vel.y < 5 && !mark(me.t.combat.reach))) return plunge(under);
@@ -413,7 +413,7 @@ export function makeCombat(
 
   function hurt(hit: Hit): HitResult {
     if (g.cheats.god || p.hp <= 0 || p.move === 'dead') return 'none';
-    const slow = hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat';
+    const slow = hit.kind === 'burn' || hit.kind === 'shock' || hit.kind === 'beat' || hit.kind === 'drown';
     // The first moments of a dash slip through teeth and claws, not through fire.
     if (!slow && (c.mercy > 0 || (p.move === 'dash' && me.since.dash < 0.14))) return 'none';
     if (slow && c.mercy > me.t.combat.mercy * 0.5) return 'none';

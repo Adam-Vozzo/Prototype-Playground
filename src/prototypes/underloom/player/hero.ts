@@ -9,6 +9,7 @@ import { fuse } from './hero/fuse';
 import { Gait } from './hero/gait';
 import { body, source } from './hero/model';
 import { Worn } from './hero/notions';
+import { Lead } from './hero/lead';
 import { clamp, damp, MoveBlend, Pose, smooth, UP, wrap } from './hero/pose';
 import { blobShadow, type Blob } from './hero/shadow';
 
@@ -17,6 +18,8 @@ export interface Hero {
   /** Hook of the Crook, for trails, and the left hand, which throws pins and holds the line. */
   tip: T.Object3D;
   hand: T.Object3D;
+  /** The bell: its middle, at the brim. */
+  hat: T.Object3D;
   skin: Skin;
   /** Call once a step, after everything about the player is settled. */
   update(dt: number, p: Player, game: Game): void;
@@ -50,7 +53,8 @@ export async function makeHero(): Promise<Hero> {
   node.add(...meshes);
   for (const t of tails) t.loosen();
   const figure = new Body(node, root, j),
-    worn = new Worn(node, j, from, material);
+    worn = new Worn(node, j, from, material),
+    lead = new Lead(j, skin);
   const dangles = [
     new Dangle(j.clapper, 0.13, 26, 0.7, 1.2),
     new Dangle(j.hairBack, 0.17, 260, 3, 0.36),
@@ -82,6 +86,7 @@ export async function makeHero(): Promise<Hero> {
     time: 0,
     vel: new T.Vector3(),
     push: new T.Vector3(),
+    wind: new T.Vector3(),
     give: 0,
     flip: 9,
     kick: 9,
@@ -217,6 +222,9 @@ export async function makeHero(): Promise<Hero> {
       s.push.lerp(a, damp(9, dt));
     }
     lastVel.copy(p.vel);
+    if (p.wind) a.copy(p.wind).applyAxisAngle(UP, -yaw);
+    else a.set(0, 0, 0);
+    s.wind.lerp(a, damp(6, dt));
     if (p.landed > 2) giving += 7.4 * smooth(p.landed, 2, 24) + 0.9;
     // A critically damped knee: down fast, up slower.
     giving += (-give * 169 - giving * 26) * dt;
@@ -234,6 +242,7 @@ export async function makeHero(): Promise<Hero> {
     figure.apply(pose, now !== was, seam(now, was), dt);
     was = now;
     worn.update(p.notions);
+    lead.update(dt, !!p.deep);
 
     /* what hangs off it */
     node.updateMatrixWorld(true);
@@ -247,7 +256,9 @@ export async function makeHero(): Promise<Hero> {
     air.time = s.time;
     const gust = 0.5 + 0.5 * Math.sin(s.time * 0.37 + p.pos.x * 0.06 - p.pos.z * 0.05);
     air.wind.set(Math.sin(s.time * 1.1 + p.pos.x) * 0.7 * gust, 0, Math.cos(s.time * 0.8) * 0.5 * gust);
+    if (p.wind) air.wind.addScaledVector(p.wind, 0.75);
     if (p.move === 'swim') air.wind.y = 5.5; // floats
+    else if (p.deep) air.wind.y = 3.4;
     air.low.setFromMatrixPosition(j.hips.matrixWorld);
     air.high.setFromMatrixPosition(j.neck.matrixWorld);
     air.hat.set(0, 0.1, 0).applyMatrix4(j.hat.matrixWorld);
@@ -281,12 +292,14 @@ export async function makeHero(): Promise<Hero> {
     node,
     tip: j.tip,
     hand: figure.palm,
+    hat: j.hat,
     skin,
     update,
     dispose() {
       for (const stop of stops) stop();
       shadow?.dispose();
       worn.clear();
+      lead.dispose();
       for (const m of meshes) {
         m.geometry.dispose();
         m.skeleton.dispose();

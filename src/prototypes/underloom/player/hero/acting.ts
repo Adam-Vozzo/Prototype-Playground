@@ -13,6 +13,8 @@ export interface Scene {
   /** Speed and push, turned to face the way Ravel faces (x left, z forward). */
   vel: T.Vector3;
   push: T.Vector3;
+  /** The wind on the body, faced the same way, m/s. */
+  wind: T.Vector3;
   /** Metres the knees give after a landing. */
   give: number;
   /** Seconds since the last air jump and wall jump, large when long ago. */
@@ -197,6 +199,7 @@ function run(s: Scene, o: Pose) {
     o.bellTilt.x = -0.13 * push;
     o.head.x -= 0.08 * push;
   }
+  weathered(s, o, still);
   if (s.give > 0.13) {
     // Came down hard: one hand goes to the floor.
     const k = smooth(s.give, 0.13, 0.2);
@@ -204,6 +207,43 @@ function run(s: Scene, o: Pose) {
     L.palm.set(0, -1, 0.2);
     L.fingers.set(0.3, -0.2, 1);
     L.elbow.set(1, 0.4, -0.3);
+  }
+}
+/** Leaning on the wind with a hand on the hat; or arms wrapped round, against the cold. */
+function weathered(s: Scene, o: Pose, still: number) {
+  const { wind, p } = s,
+    blow = Math.hypot(wind.x, wind.z),
+    cold = p.cold ?? 0,
+    L = o.arms[0];
+  if (cold > 0.3) {
+    const shake = sin(s.time * 53) * smooth(cold, 0.3, 0.9);
+    o.chest.y += shake * 0.018;
+    o.head.z += shake * 0.012;
+    o.head.x += 0.1 * smooth(cold, 0.4, 0.9);
+    o.chest.x += 0.12 * smooth(cold, 0.4, 0.9);
+    const hug = smooth(cold, 0.35, 0.55) * still;
+    if (hug > 0.02 && blow < 4) {
+      // The free hand rubs the other arm.
+      L.to(lerp(0.24, -0.13, hug), lerp(0.55, 0.83, hug) + 0.035 * sin(s.time * 9) * hug, lerp(0.02, 0.15, hug), 0.35);
+      L.elbow.set(0.7, -0.6, 0.5);
+      L.palm.set(-0.3, 0, -1);
+      L.fingers.set(-1, 0.15, 0.1);
+    }
+  }
+  if (blow < 1.5) return;
+  const hard = smooth(blow, 1.5, 9),
+    buffet = 1 + 0.25 * sin(s.time * 7.3) + 0.15 * sin(s.time * 17);
+  o.pitch += clamp(-wind.z * 0.026 * buffet, -0.2, 0.34);
+  o.roll += clamp(wind.x * 0.022 * buffet, -0.24, 0.24);
+  o.hipsAt.y -= 0.035 * hard;
+  o.head.x += 0.16 * hard * max(0, -wind.z / blow);
+  o.lids = max(o.lids, 0.35 * hard * max(0, -wind.z / blow));
+  if (blow > 4.5 && !s.p.attack) {
+    L.to(0.15, 1.17, 0.15 + 0.006 * sin(s.time * 21), 0.7, true);
+    L.fingers.set(-0.5, 0.75, 0.1);
+    L.palm.set(-0.2, 0, -1);
+    L.elbow.set(1, -0.3, 0.2);
+    o.bellTilt.x += -0.06 * sin(s.time * 13) * hard;
   }
 }
 function crouch(s: Scene, o: Pose) {
@@ -220,6 +260,7 @@ function crouch(s: Scene, o: Pose) {
   o.neck.x = -0.3;
   o.head.x = -0.36;
   o.arms[0].set(0.75 - 0.3 * stride * go, 0.32, 0.95, 0.2);
+  o.pitch = clamp(-s.wind.z * 0.012, -0.08, 0.16);
   o.staff(-0.25, 0.42, 0.06 + 0.04 * stride * go, -0.12, 0.2, -1, 0.02);
   o.barb.set(-0.2, 1, 0);
 }

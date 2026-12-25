@@ -53,7 +53,7 @@ export interface Traits {
 
 /* ---------- hits ---------- */
 
-export type HitKind = 'strike' | 'plunge' | 'pin' | 'bite' | 'claw' | 'slam' | 'fall' | 'burn' | 'shock' | 'throw' | 'beat';
+export type HitKind = 'strike' | 'plunge' | 'pin' | 'bite' | 'claw' | 'slam' | 'fall' | 'burn' | 'shock' | 'throw' | 'beat' | 'drown';
 export interface Hit {
   kind: HitKind;
   damage: number;
@@ -355,6 +355,8 @@ export interface Player extends Entity {
   cold?: number;
   /** The air moving past the hero, m/s, when it matters. */
   wind?: V3 | null;
+  /** 0 in the open .. 1 out of the wind, behind something. */
+  lee?: number;
   /** Sitting down to sew something in: what, and seconds since. */
   sewing?: { kind: 'patch' | 'spool' | 'temper'; t: number; done(): void } | null;
   /** A stitch just learned, being shown and then tried. */

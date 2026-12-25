@@ -806,7 +806,12 @@ const flatFrom = (a) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z);
   g.run(0.8);
   check('dives, m down', 3 - p.pos.y, 1.6, 3.1);
   stop();
-  g.run(1.5);
+  g.run(0.4);
+  i.press('jump'); // held past the top of the hop, it takes the lead off
+  g.run(2.4);
+  stop();
+  g.run(0.2);
+  check('and holding jump brings you up', p.move === 'swim' && !p.deep ? 3 - p.pos.y : 9, 0.7, 0.95);
   tap('jump', 0.3);
   let top = p.pos.y;
   until(1, () => p.vel.y < 0, () => (top = Math.max(top, p.pos.y)));

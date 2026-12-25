@@ -41,6 +41,8 @@ export interface Me {
   /** Speed multiplier while attacking, carrying, wading... rebuilt every step. */
   slow: number;
   safe: { pos: V3; yaw: number };
+  /** The wind here, or the current, m/s: player/weather.ts, with what is worn already allowed for. */
+  flow: V3;
   to(move: Move): void;
   notion(id: string): number;
   /** Has this stitch been learned? The ids are in world/plan/stitches.ts. */

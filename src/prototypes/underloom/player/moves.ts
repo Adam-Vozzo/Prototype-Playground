@@ -6,6 +6,7 @@ import { SURFACES } from '../game/surfaces';
 import { slowed } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
+import type { Deep } from './deep';
 import type { Line } from './line';
 import { ahead, clamp, damp, DOWN, flat, HANG, headingOf, LOW, STAND, toward, turnTo, UP, type Me } from './me';
 
@@ -49,7 +50,7 @@ interface Lip {
   low: boolean;
 }
 
-export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; line: Line }): Moves {
+export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; deep: Deep; line: Line }): Moves {
   const { p, g } = me;
   const d = new T.Vector3(),
     q = new T.Vector3(),
@@ -237,13 +238,19 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     const slick = land(p.groundSurface).slick;
     const top = (p.crouch ? t.crouch : p.sprint ? t.sprint : p.aiming ? t.run * 0.6 : t.run) * me.slow * slowed(p);
     d.copy(p.wish).multiplyScalar(ready() ? top : 0);
+    // Up to a stiff wind you lean on it. Past that it carries you off.
+    const gale = flat(me.flow);
+    shoved((0.3 + (Math.max(0, gale - 9) * 0.8) / (gale || 1)) * (p.crouch ? 0.5 : 1));
+    // Boots grip, up to a point.
+    if (d.lengthSq() < 0.01 && flat(push) < 1.1) push.set(0, 0, 0);
+    p.vel.sub(push);
     const along = d.x * p.vel.x + d.z * p.vel.z;
     let a = d.lengthSq() < 0.01 ? t.brake : along < 0 ? t.accel * 1.5 : flat(p.vel) > d.length() + 0.3 ? 26 : t.accel;
     if (me.stun > 0) a = 18;
     if (slick) a *= d.lengthSq() < 0.01 ? 0.05 : 0.2;
     d.sub(p.vel).setY(0).clampLength(0, a * dt);
-    p.vel.x += d.x;
-    p.vel.z += d.z;
+    p.vel.x += d.x + push.x;
+    p.vel.z += d.z + push.z;
     p.vel.y = 0;
     if (p.lock && !p.sprint) me.face(headingOf(q.copy(p.lock.pos).sub(p.pos)), dt, 14);
     else if (p.aiming) me.face(me.view, dt, 18);
@@ -255,6 +262,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       if (me.stun <= 0) me.to('ground');
     }
   }
+  /** What the wind takes with it of a body that is only `share` sail. */
+  const push = new T.Vector3();
+  const shoved = (share: number) => push.copy(me.flow).setY(0).multiplyScalar(share);
   /** One step along the floor at the present velocity. */
   function walk(dt: number) {
     const n = p.groundNormal;
@@ -433,7 +443,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
   function gliding(): boolean {
     if (!g.input.held('jump') || !ready() || p.attack || p.aiming) return false;
     if (p.move === 'glide') return true;
-    if (p.vel.y > -0.5 && !g.solids.zone('updraft', p.pos)) return false;
+    if (p.vel.y > -0.5 && !g.solids.zone('updraft', p.pos) && me.flow.y < 2) return false;
     // A fresh press opens the bell at once; a jump still held from the ground only after a real fall.
     if (fresh ? pressed < me.t.move.buffer : falling < 0.3) return false;
     if (below(Math.max(0.9, -p.vel.y * 0.16))) return false;
@@ -464,7 +474,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
 
     /* up and down */
     const draught = g.solids.zone('updraft', q.copy(p.pos).addScaledVector(UP, EYE)),
-      push = draught?.force ?? 0;
+      rise = draught?.force ?? 0;
     const glide = gliding();
     if (glide && p.move !== 'glide') {
       me.to('glide');
@@ -473,8 +483,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     const vy = p.vel.y;
     let dy: number;
     if (glide) {
-      const sink = -t.jump.glide * 0.8 ** me.notion('button');
-      if (push) p.vel.y = Math.min(p.vel.y < 0 ? p.vel.y + push * 2.4 * dt : p.vel.y + push * dt, Math.min(10, push * 0.6));
+      // Air going past holds you up; air going up takes you with it.
+      const sink = -t.jump.glide * 0.8 ** me.notion('button') + Math.min(t.jump.glide * 1.1, flat(me.flow) * 0.24) + me.flow.y * 0.95;
+      if (rise) p.vel.y = Math.min(p.vel.y < 0 ? p.vel.y + rise * 2.4 * dt : p.vel.y + rise * dt, Math.min(10, rise * 0.6));
       else p.vel.y += (sink - p.vel.y) * damp(9, dt);
       dy = ((vy + p.vel.y) / 2) * dt;
       me.peak = p.pos.y;
@@ -487,7 +498,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       let a = p.vel.y > 0 ? t.jump.rise : t.jump.fall;
       if (Math.abs(p.vel.y) < 2 && i.held('jump') && me.since.jump < 1) a *= t.jump.hang;
       if (me.since.ground < t.move.coyote && me.since.jump > 0.2) a *= 0.25;
-      a -= push * 0.5;
+      a -= rise * 0.5 + Math.max(0, me.flow.y);
       dy = p.vel.y * dt - 0.5 * a * dt * dt;
       p.vel.y = Math.max(p.vel.y - a * dt, -t.jump.max);
       // Drawing back a pin in the air holds you there for a breath.
@@ -523,11 +534,14 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     if (!p.carrying && !p.aiming && (parts().bars.take(was) || (p.vel.y < 1.5 && !g.input.held('crouch') && tryCling()))) return;
   }
   function steer(dt: number, glide: boolean) {
-    const t = me.t.move,
-      sp = flat(p.vel);
+    const t = me.t.move;
     if (!g.input.held('dash')) p.sprint = false;
+    // Everything below is about the air you are in, and the air may be going somewhere.
+    shoved(glide ? 1 : 0.5);
+    p.vel.sub(push);
     const cap = glide ? t.run * 1.2 : p.sprint ? t.sprint : p.aiming ? t.run * 0.7 : t.run;
-    const w = ready() ? p.wish.length() : 0;
+    const w = ready() ? p.wish.length() : 0,
+      sp = flat(p.vel);
     let a = t.airAccel * (glide ? 0.8 : 1);
     if (w > 0.05) {
       const top = sp > cap ? Math.max(cap, sp - t.overrun * dt) : cap;
@@ -542,8 +556,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     d.x -= p.vel.x;
     d.z -= p.vel.z;
     d.setY(0).clampLength(0, a * dt);
-    p.vel.x += d.x;
-    p.vel.z += d.z;
+    p.vel.x += d.x + push.x;
+    p.vel.z += d.z + push.z;
   }
 
   /** A plunge in progress: combat steers it, this carries it down. */
@@ -905,7 +919,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
     }
     if (ready() && i.held('dash')) speed *= 1.35;
     let up = clamp((top - 0.8 - p.pos.y) * 5, -2, 2.6);
-    if (ready() && i.held('crouch') && me.knows('plumb')) up = -3.6;
+    if (ready() && i.pressed('crouch') && me.knows('plumb')) return parts().deep.sink();
     else if (ready() && i.pressed('crouch') && surface) {
       // Head down, heels up, and back like a cork.
       me.fumble('plumb');
@@ -913,7 +927,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       g.sound.play('hero.under', p.pos, { gain: 0.4 });
     }
     else if (ready() && i.held('jump') && !surface) up = 4.2;
-    d.copy(p.wish).multiplyScalar(ready() ? speed : 0);
+    d.copy(p.wish).multiplyScalar(ready() ? speed : 0).add(shoved(1));
     const k = damp(4.2, dt);
     p.vel.x += (d.x - p.vel.x) * k;
     p.vel.z += (d.z - p.vel.z) * k;
@@ -949,6 +963,10 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; lin
       if (p.move !== 'cling' && p.move !== 'ledge') p.yaw += me.ride.yawStep();
     }
     const move: Move = p.move;
+    if (p.deep) {
+      if (move === 'ground' || move === 'air' || move === 'stagger') return parts().deep.step(dt);
+      if (move === 'swim') p.deep = false;
+    }
     if (move === 'ground' && inWater()) return enterWater();
     if (move === 'dash') dashing(dt);
     else if (move === 'slide') sliding(dt);
