@@ -169,7 +169,7 @@ export function rail(m: Mason, a: P, e: P, h = 0.95) {
   beam(m, up(a, h * 0.5), up(e, h * 0.5), 0.05, 0.05, iron, 'ns');
   for (let i = 0; i <= n; i++) {
     const p = mixP(a, e, i / n);
-    m.box(p[0], p[1], p[2], 0.07, h + (i % 3 ? 0 : 0.12), 0.07, deco(iron), 'b');
+    m.box(p[0], p[1], p[2], 0.062, h + (i % 3 ? -0.02 : 0.12), 0.055, deco(iron), 'b');
   }
 }
 const rails = (m: Mason, w: number, run: number, rise: number, which = '') => {
@@ -381,7 +381,7 @@ export function steamMain(m: Mason, r: Kit) {
   for (const part of MAIN) for (const pts of clip(r, part)) {
     const { line, ends } = elbows(pts, 1.5);
     tube(m, line, R, { ...d.copper, cell: 3, foot: 0 }, { n: 12 });
-    for (const [p, to] of ends) collar(p, to, 0, 0.24, 1.22, { ...d.copper, tint: 0xd8a880 });
+    for (const [p, to] of ends) if (dist(p, to) > 1.6) collar(p, to, 0, 0.24, 1.22, { ...d.copper, tint: 0xd8a880 });
     for (const [a, e] of [[pts[0], pts[1]], [pts[pts.length - 1], pts[pts.length - 2]]] as const) {
       if (Math.max(Math.abs(a[0]) - r.w / 2, Math.abs(a[2]) - r.d / 2) < -0.1 || dist(a, e) < 3) continue;
       collar(a, e, 0.5, 0.36, 1.35, { ...d.copper, tint: 0xc09a7a });

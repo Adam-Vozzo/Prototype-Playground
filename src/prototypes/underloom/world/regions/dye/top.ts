@@ -99,8 +99,8 @@ const dryingloft: Shape = (m, r) => {
     m.box(-17.7, 0, (z + e) / 2, 0.6, h, e - z, wall, 'b', slab);
   }
   // What is left of it goes up like a stair for somebody with one more jump in them than you have.
-  m.box(-16.8, 0, -15.9, 1.8, 10.1, 3, wall, 'b', slab);
-  m.box(-16.8, 0, -12.7, 1.8, 6.1, 3.4, wall, 'b', slab);
+  m.box(-16.71, 0, -15.93, 1.4, 10.07, 2.9, wall, 'b', slab);
+  m.box(-16.71, 0, -12.75, 1.4, 6.07, 3.36, wall, 'b', slab);
   for (const z of [-6, 10]) m.box(-16.6, 0, z, 1.6, 34.4, 2.4, { ...brick, tint: 0xa58c80 }, 'b');
   for (const [z, y] of [[-15, 0.4], [-9, 0.3], [2, 0.3]] as const) c.rubble(m, -14.6, 0, z, 2.2 + y, { ...brick, cell: 99 }, { n: 7, big: 0.9 });
   // Its roof is the mill's floor, and the drums stand on it.

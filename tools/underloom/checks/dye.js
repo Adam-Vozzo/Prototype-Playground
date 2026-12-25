@@ -2,6 +2,7 @@
  * What colour does in the Dyeworks, with the real rules and the real hero:
  *
  *   node tools/underloom/shot.mjs --room dye.ventfoot --lines 90 --script tools/underloom/checks/dye.js --query "part=soak"
+ *   part=all      the first four, one after another
  *   part=soak     dye.ventfoot   red dries and catches, blue conducts, yellow has no grip, the tap takes it all off, and what it costs
  *   part=pumps    dye.woad       nothing by itself; a shocked animal only makes them cough; a blue hero starts them, and lives
  *   part=wax      dye.madder     without a flame of your own: red, a spark, a run to the leak, and the curtain is down
@@ -11,7 +12,7 @@
  * `failed` should say 'nothing'.
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
-  part = q.get('part') ?? 'soak',
+  parts = (q.get('part') ?? 'all').replace('all', 'soak,pumps,wax,lake').split(','),
   p = g.player,
   w = g.world,
   failed = [],
@@ -32,7 +33,7 @@ const want = (ok, what) => (ok || failed.push(what), log.push(`${ok ? 'yes' : 'N
 const on = (flag) => !!g.save.events[flag];
 const whole = () => ((p.hp = p.hpMax), (p.matter.heat = 0));
 
-if (part === 'soak') {
+if (parts.includes('soak') && !d.late()) {
   await d.start('dye.ventfoot');
   g.cheats.god = false;
   log.push('as she comes: ' + tint());
@@ -65,7 +66,7 @@ if (part === 'soak') {
   await put(mark('tap'), 1.4);
   want(p.groundSurface !== 'glass', `and after the tap ${p.groundSurface}`);
 }
-if (part === 'pumps') {
+if (parts.includes('pumps') && !d.late()) {
   await d.start('dye.woad');
   g.cheats.god = false;
   const [one, two] = [mark('contact'), mark('contact', 1)],
@@ -84,7 +85,7 @@ if (part === 'pumps') {
   want(on('#pumps'), `blue, in the gap: the pumps start after ${t.toFixed(1)} s`);
   want(p.hp >= p.hpMax - 2 && p.hp > 0, `and it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
 }
-if (part === 'wax') {
+if (parts.includes('wax') && !d.late()) {
   await d.start('dye.madder');
   g.cheats.god = false;
   const spark = mark('sparks', 0);
@@ -100,7 +101,7 @@ if (part === 'wax') {
   want(!!g.save.rooms['dye.madder']?.['wax:dy-12'], 'and the curtain is down');
   want(p.hp > 0, `it cost ${p.hpMax - p.hp} of ${p.hpMax}`);
 }
-if (part === 'lake') {
+if (parts.includes('lake') && !d.late()) {
   await d.start('dye.madder');
   g.cheats.god = false;
   await put(at(6, 6.8, -8), 0.3);
@@ -119,7 +120,7 @@ if (part === 'lake') {
   want(most > 5, `lit after ${from.toFixed(1)} s, at most ${most} burning at once`);
   want(p.hp === p.hpMax, `the middle of the big stump: ${p.hpMax - p.hp} lost at ${own()}`);
 }
-if (part === 'things') {
+if (parts.includes('things') && !d.late()) {
   const only = q.get('rooms')?.split(','),
     rooms = [...w.atlas.rooms.values()].filter((r) => r.id.startsWith('dye.') && (!only || only.includes(r.id)));
   for (const r of rooms) {
