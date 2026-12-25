@@ -59,7 +59,7 @@ export const snell: SceneBook = {
       // The gloves, one finger at a time. It is the only thing to look at, so look at it.
       const front = v(Math.sin(e.yaw), 0, Math.cos(e.yaw));
       if (bare < 14) await s.shot(e.pos.clone().addScaledVector(front, 1.9).add(v(front.z * 0.7, 1.75, -front.x * 0.7)), e.pos.clone().add(v(0, 1.5, 0)), { over: 0.9, fov: 38, drift: v(0, 0.02, 0) });
-      await s.until(() => bare > 15.4, 14);
+      await s.until(() => bare > 14.6, 14);
       await s.frame(e, 'whole', { over: 0.8 });
       act('open', 1.6);
       s.sound('moment.snip', e.pos, { gain: 0.6, pitch: 0.7 });

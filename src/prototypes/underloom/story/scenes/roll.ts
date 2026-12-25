@@ -49,8 +49,9 @@ export const roll: SceneBook = {
       await s.wait(2.1);
       // It takes the slack up for a while, and then the wheel goes round, by one (`ratchet`, in the same room).
       if (b.has('wheel')) {
+        // Its middle is ten metres under the floor; the pawl is up at the top of it.
         const w = b.at('wheel');
-        await s.shot(w.clone().add(v(-10, 6.4, 7)).setY(hero.pos.y + 3), w.clone().setY(hero.pos.y + 6.5), { fov: 60 });
+        await s.shot(w.clone().add(v(-10.4, 15, -18)), w.clone().add(v(0, 20.5, -4)), { fov: 58 });
       }
       await s.wait(1.35);
       s.sound('moment.row', up);
