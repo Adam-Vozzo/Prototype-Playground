@@ -37,7 +37,7 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 ## What to do, in order
 
 1. **Get the owner to play** from waking up to the town (about forty minutes on paper), on their own machine, and tell you every place where they were bored, lost, or stopped to look. Play it yourself first and mend whatever breaks. Measure the frame rate while you're at it.
-2. **Ask the owner three things** the review raises, if they haven't answered yet (see "Open questions" below): how long, which look, how much survival.
+2. **Get their answer on the look**, from side by sides, before repainting anything (see "What the owner has decided" below).
 3. **Freeze.** No new rooms, species, systems. What isn't in the slice stays as it is, behind its doors.
 4. **The slice**: Heap, Combings, Stair, Knot, Slipway, Toll Road, the town, and the Drifts as far as Wray. About twenty rooms. Work through it by [score/thrums.md](score/thrums.md) and [handover/thrums.md](handover/thrums.md), one room at a time, until each one sings. They disagree in two places (Knot Hall's shape, the Stair's walls); the builder walked it, so try theirs first.
    - Begin with the **Heap**: a rag-bag version of it is modelled already and switched off (`world/regions/thrums/bag.ts`); it is the first thing anybody sees, and its patchwork walls are the worst.
@@ -48,11 +48,11 @@ It is the reviewer's judgement, and the last lead's, that the premise, the writi
 6. **One look.** Choose three frames with the owner and put them at the top of bar.md. One hand on all textures and light until the slice matches them.
 7. Only then: the big cut (the review proposes eight regions, about eighty rooms half the size), the last third (152 minutes after the last stitch is too long; two of our models fail in exactly that place, [research/queens-domain.md](research/queens-domain.md)), and the rest, region by region, with the same care.
 
-## Open questions, only the owner can answer
+## What the owner has decided, and what is open (25 December)
 
-- **Hours or bar?** They asked for 14 to 18 hours first, and for excellence last. The review says one of the two; the last lead agrees and would aim shorter, but wouldn't delete anything before the slice is good.
-- **Which picture is the game?** The soft, misty town, or the loud patchwork cloth of the Heap and Mothwood?
-- **How much survival?** Do the Beat and hunger stay at the centre, or are they weather in an adventure?
+- **Decided: a shorter, excellent game** instead of 14 to 18 hours. How much shorter isn't fixed; the review guesses eight to ten hours. Don't delete anything yet: close off what isn't in the slice, make the slice sing, then propose the cut to them on one page.
+- **Open until they have played: the Beat and hunger.** They are willing to take them out, but want to play the loop first. So the slice has to have both in it, working, and be playable without them too (a switch in the settings or the tuning panel), so that they can compare.
+- **Open until they have compared: which look.** The soft, misty town, or the loud patchwork cloth of the Heap? They asked for side by sides. If there are any in [score/look/](score/look/), ask what they chose; if not, make them first: the same view, dressed both ways.
 
 ## How to work now
 
