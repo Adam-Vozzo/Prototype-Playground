@@ -17,7 +17,7 @@ export type RegionId = string;
 export type StitchId = string;
 /**
  * What it takes to get past something: 'line', 'line+glide' (both), 'dash|pins' (either; + binds tighter), or a flag set by
- * an event, '#treadle-raised'. Empty = nothing.
+ * an event, '#treadle-raised'. Empty = nothing. 'never' = not at all, for the way back up a one-way step.
  */
 export type Need = string;
 
@@ -73,6 +73,9 @@ export interface DoorPlan {
   /** World position of the middle of the sill, on the face the two boxes share, and the way you face walking a to b. */
   at?: P3;
   face?: 'n' | 's' | 'e' | 'w' | 'up' | 'down';
+  /** Lift: the same two for its stop in `b`, facing OUT of b. Everything else has one opening on a shared face. */
+  atB?: P3;
+  faceB?: 'n' | 's' | 'e' | 'w';
   /** Opening, metres. Default 2.6 x 3. */
   wide?: number;
   high?: number;
@@ -106,8 +109,9 @@ export interface Doorway {
   plan: DoorPlan;
   /** Room on the other side. */
   to: string;
-  /** Middle of the sill in the room's own space, and the yaw you face as you walk IN. */
+  /** Middle of the sill in the room's own space, the wall it is in, and the yaw you face as you walk IN. */
   at: P3;
+  face: 'n' | 's' | 'e' | 'w' | 'up' | 'down';
   yaw: number;
   wide: number;
   high: number;
