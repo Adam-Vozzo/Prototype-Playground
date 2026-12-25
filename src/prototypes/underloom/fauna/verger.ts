@@ -30,6 +30,8 @@ interface Watch {
   when: number;
   /** When the lamp was taken, or -1. */
   taken: number;
+  /** Seconds it has yet to go on polishing, once somebody is by to see: the first sight of a Verger is from behind, busy. */
+  fresh: number;
 }
 const states = new WeakMap<Creature, Watch>();
 const eye = new T.Vector3(),
@@ -162,12 +164,15 @@ function grope(c: Creature, w: Watch): Behaviour {
 }
 
 /** The round: the same places in the same order, the same way about, for eleven generations. */
-function round(c: Creature): Behaviour {
+function round(c: Creature, w: Watch): Behaviour {
   // Put into a circuit whichever way round the room listed them.
   const mid = c.haunts.reduce((m, p) => m.add(p), new T.Vector3()).divideScalar(c.haunts.length || 1);
   const way = [...c.haunts].sort((a, b) => Math.atan2(a.x - mid.x, a.z - mid.z) - Math.atan2(b.x - mid.x, b.z - mid.z));
   let at = -1,
-    rest = 0;
+    rest = 0,
+    habit = 'idle',
+    stops = 0;
+  const away = new T.Vector3();
   return {
     name: 'doing its round',
     want: () => (way.length > 1 ? 0.2 : 0),
@@ -178,16 +183,26 @@ function round(c: Creature): Behaviour {
       rest = 0;
     },
     run(dt) {
+      if (w.fresh > 0 && !provost(c)) {
+        // Back to whoever is coming, until they have had a good look.
+        const p = c.game.player.pos;
+        if (flat(p, c.pos) < 16 && Math.abs(p.y - c.pos.y) < 6) w.fresh -= dt;
+        c.watch(away.copy(c.pos).multiplyScalar(2).sub(p).setY(c.pos.y), 0.4);
+        return c.play('polish');
+      }
       if (rest > 0) {
         rest -= dt;
         if (provost(c)) return c.play('conduct');
-        return c.play('idle');
+        return c.play(habit);
       }
       const went = c.go(way[at], c.nature.pace.walk, 0.6, 'walk');
       c.play('walk');
       if (went === 'going' && c.stuck < 2.5) return;
       at = (at + 1) % way.length;
-      rest = provost(c) ? 6 + 4 * c.rand() : went === 'there' ? 1.5 + 2 * c.rand() : 0.4;
+      // At most corners it only looks about; now and then, if nothing has happened lately, it forgets itself.
+      const alone = c.game.time - w.when > 20;
+      habit = alone && ++stops % 3 === 1 ? 'polish' : alone && stops % 3 === 2 ? 'read' : 'idle';
+      rest = provost(c) ? 6 + 4 * c.rand() : went !== 'there' ? 0.4 : habit === 'idle' ? 1.5 + 2 * c.rand() : 4.5 + 2 * c.rand();
     },
   };
 }
@@ -223,7 +238,7 @@ export const verger: Nature = {
   },
   mind(c) {
     const rig = c.rig as VergerRig,
-      w: Watch = { lamp: new Lantern(c, LAMP), sure: 0, last: c.pos.clone(), when: -99, taken: -1 };
+      w: Watch = { lamp: new Lantern(c, LAMP), sure: 0, last: c.pos.clone(), when: -99, taken: -1, fresh: 7 };
     states.set(c, w);
     rig.sees = { range: RANGE, half: HALF };
     rig.onStep = (_i, at) => c.game.sound.play('step-cloth', at, { gain: 0.4, pitch: 0.8 * c.self.pitch });
@@ -281,7 +296,7 @@ export const verger: Nature = {
         now = c.game.time;
       // Stunned, asleep or lampless, it sees nothing.
       const can = w.taken < 0 && !c.dead && !c.asleep && c.daze <= 0 && !provost(c);
-      const near = can ? caught(c) : 0,
+      const near = can && c.act !== 'polish' ? caught(c) : 0,
         much = near ? shows(p) : 0;
       if (much > HIDDEN) {
         w.sure = Math.min(1, w.sure + dt * much * near * (c.opinions.get(p.id)! < -0.4 ? 1.8 : 0.9));
@@ -306,7 +321,7 @@ export const verger: Nature = {
       peer(c, w),
       sleep(c, { speed: 0.9 }),
       conduct(c),
-      round(c),
+      round(c, w),
       wander(c, { speed: 0.9, far: 10, pause: [2, 5] }),
     ];
   },

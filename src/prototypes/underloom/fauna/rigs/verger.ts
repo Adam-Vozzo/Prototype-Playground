@@ -206,6 +206,17 @@ const verger: RigMaker = async (seed) => {
           pose.set({ lf: mix(1.5, 2.6, k) + Math.sin(t * 7) * 0.25 * k, rf: mix(1.35, 2.7, k) - Math.sin(t * 7) * 0.25 * k, lb: mix(0.2, 1.9, k), rb: mix(0.2, 1.7, k), lo: mix(-0.15, 0.35, k), ro: mix(-0.15, 0.35, k), lean: mix(0.2, -0.05, k), cock: Math.sin(t * 2.3) * 0.3, turn: Math.sin(t * 0.9) * 0.6 });
         }
         break;
+      case 'polish': {
+        // What it does when it is sure it is alone: breathes on the glass and goes round it with both cuffs, eyes half shut with the pleasure.
+        const huff = pulse((t * 0.45) % 1, 0, 0.12, 0.2, 0.3),
+          rub = t * 9 * (1 - huff);
+        pose.set({ lf: 2.05 + Math.sin(rub) * 0.22, rf: 2.05 - Math.sin(rub) * 0.22, lo: -0.38 + Math.cos(rub) * 0.16, ro: -0.38 - Math.cos(rub) * 0.16, lb: 1.5, rb: 1.5, shut: 0.62 + huff * 0.35, nod: -0.16 * huff + 0.1, lean: 0.06 - 0.14 * huff, cock: Math.sin(t * 1.1) * 0.14, roll: Math.sin(rub) * 0.025 });
+        break;
+      }
+      case 'read':
+        // A notice, close to, one line at a time.
+        pose.set({ lean: 0.26, nod: 0.24 + Math.max(0, Math.sin(t * 2.2)) * 0.05, turn: ((t * 0.3) % 1) * 0.5 - 0.25, lf: 1.25 + Math.sin(t * 1.9) * 0.08, lb: 1.0, lo: -0.1, point: 1, rf: -0.25, rb: 0.3, drop: 0.03 });
+        break;
       case 'conduct': {
         const beat = t * 3.4;
         pose.set({ rf: 1.9 + Math.sin(beat * 2) * 0.35, ro: 0.3 + Math.sin(beat) * 0.55, rb: 0.6, lf: 1.0, lo: 0.6 + Math.sin(beat * 0.5) * 0.2, lb: 1.0, shut: 0.82, cock: Math.sin(beat) * 0.16, roll: Math.sin(beat) * 0.07, lean: -0.05 });

@@ -226,6 +226,8 @@ export interface Ride {
   aboard(p: V3): boolean;
   /** Where its floor stands at each stop, in the world. */
   readonly spots: V3[];
+  /** The platform, along x and z before its yaw. */
+  readonly size: [number, number];
 }
 
 export interface Mark {

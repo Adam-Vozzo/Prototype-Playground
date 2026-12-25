@@ -23,6 +23,8 @@
  */
 const HZ = 30;
 
+import { knacks } from './knacks.js';
+
 export async function drive(g, T, opts = {}) {
   const { Nav } = await import('/src/prototypes/underloom/fauna/nav.ts');
   const p = g.player,
@@ -327,8 +329,11 @@ export async function drive(g, T, opts = {}) {
           off: () => nodes.flatMap((n, i) => (n.y < top - 1 && n.y > z.box.min.y && Math.hypot(n.x - mid.x, n.z - mid.z) < half.x + 1.5 + (top - n.y) * 1.6 ? [i] : [])),
         });
       }
-    for (const ride of site.rides ?? [])
-      ride.spots.forEach((at, stop) => hubs.push({ kind: 'ride', ride, stop, at, top: at, on: () => beside(at.x, at.z, 4.2, at.y - 1, at.y + 1), off: () => beside(at.x, at.z, 4.2, at.y - 1, at.y + 1) }));
+    for (const ride of site.rides ?? []) {
+      // From the landing on to it, and not from under it.
+      const round = Math.max(4.2, Math.max(...(ride.size ?? [0])) / 2 + 2);
+      ride.spots.forEach((at, stop) => hubs.push({ kind: 'ride', ride, stop, at, top: at, on: () => beside(at.x, at.z, round, at.y - 1, at.y + 1), off: () => beside(at.x, at.z, round, at.y - 1, at.y + 1) }));
+    }
     const first = nodes.length,
       board = new Map();
     hubs.forEach((h, i) => {
@@ -495,10 +500,11 @@ export async function drive(g, T, opts = {}) {
       }
       if (i >= first) {
         const h = hubs[i - first];
+        if (h.kind === 'ring') for (const o of hubs) if (o.kind === 'ring' && h.next(o)) relax(i, o.id, 4 + o.at.distanceTo(h.at) / 2, { kind: 'ring' });
         if (h.kind === 'ride') for (const o of hubs) if (o.ride === h.ride && o !== h) relax(i, o.id, 4 + o.at.distanceTo(h.at) / 3, { kind: 'ride' });
         for (const j of (h.offs ??= h.off())) {
           const m = nodes[j],
-            y = h.kind === 'ride' ? h.at.y + 0.6 : Math.min(h.top.y, m.y + 1.4);
+            y = h.kind === 'ride' ? h.at.y + 0.6 : (h.up?.(m.y) ?? Math.min(h.top.y, m.y + 1.4));
           if (h.kind !== 'ride' && !nav.clear(h.top.x, y, h.top.z, m.x, m.y + 0.6, m.z)) continue;
           relax(i, j, 2 + Math.hypot(m.x - h.at.x, m.z - h.at.z) + (h.kind === 'ride' ? 0 : Math.abs(m.y - h.at.y) * 1.1), { kind: 'off', hub: h });
         }
@@ -517,7 +523,8 @@ export async function drive(g, T, opts = {}) {
         else if (l.kind === 'walk' && l.rise <= 0.42 && stands(o) && (m.deep || !o.deep)) relax(i, l.to, l.cost, l);
       }
       for (const l of (m.leaps ??= leaps(nav, i))) relax(i, l.to, l.cost, l);
-      for (const h of board.get(i) ?? []) relax(i, h.id, 2, { kind: 'on', hub: h });
+      for (const l of knack.scales(c, i)) relax(i, l.to, l.cost, l);
+      for (const h of board.get(i) ?? []) if (!h.sees || h.sees(i)) relax(i, h.id, h.sees ? 6 : 2, { kind: 'on', hub: h });
     }
     const out = [];
     for (let i = best; i !== -1; i = from[i]) out.unshift({ i, link: via[i] ?? null, at: i >= first ? hubs[i - first].at.clone() : V(nodes[i].x, nodes[i].y, nodes[i].z) });
@@ -581,8 +588,9 @@ export async function drive(g, T, opts = {}) {
         }
       }
       if (start < 0) return fail('stands on nothing it knows');
-      const t = performance.now(),
-        way = search(c, start, near);
+      const t = performance.now();
+      let way = search(c, start, near);
+      if (!way.whole && knack.look(c)) way = search(c, start, near);
       d.thought += performance.now() - t;
       if (!way.whole) {
         // Not along the top: then along the bottom.
@@ -639,7 +647,8 @@ export async function drive(g, T, opts = {}) {
         for (let t = 0, most = 4 + (at.y - p.pos.y) / 2; t < most && !(p.move === 'swim' && Math.abs(p.pos.y - at.y) < 0.4); t += 1 / HZ) lean(at), await frame();
         still();
         ok = p.move === 'swim';
-      } else if (link.kind === 'hop') ok = await hop(steps[k - 1].at, at, link, c.nodes[steps[k].i]?.wet);
+      } else if (link.kind === 'scale' || link.kind === 'glide') ok = await knack[link.kind](steps[k - 1].at, at);
+      else if (link.kind === 'hop') ok = await hop(steps[k - 1].at, at, link, c.nodes[steps[k].i]?.wet);
       else if (link.kind === 'on') {
         const off = steps[k + 1],
           h = link.hub;
@@ -652,6 +661,11 @@ export async function drive(g, T, opts = {}) {
           ok = await reach(up, 'climb', off.at, { quiet: true, most: 7 + Math.abs(up.y - p.pos.y) / 2 });
           if (ok) ok = await land(off.at);
           k++;
+        } else if (h.kind === 'shaft') ok = await knack.shaft(h, steps[++k].at);
+        else if (h.kind === 'ring') {
+          ok = await knack.ring(h);
+          while (ok && steps[k + 1].link.kind === 'ring') ok = await knack.ring(c.hubs[steps[++k].i - c.first]);
+          if (ok) ok = await land(steps[++k].at, 5);
         } else {
           ok = await soar(h, off.at);
           k++;
@@ -919,6 +933,14 @@ export async function drive(g, T, opts = {}) {
     const e = lies();
     if (!e) return fail(`${id} isn't there`);
     if (way && e.pos.distanceTo(p.pos) < 2) return true;
+    // It rides on something: to where one gets on, and over.
+    const r = w.here.rides?.find((o) => o.aboard(e.pos));
+    if (r) {
+      const c = chart(),
+        hub = c.hubs.find((h) => h.ride === r && h.stop === r.stop);
+      if (hub && !(await find(hub.on().map((i) => V(c.nodes[i].x, c.nodes[i].y, c.nodes[i].z)), id))) return false;
+      return reach(e.pos, '', null, { near: 0.8 });
+    }
     // Some hang where one has to jump for them.
     if (!(await find([e.pos.clone()], id, 4.5))) return false;
     if (!e.gone && e.pos.y - p.pos.y > 1.6) {
@@ -1057,7 +1079,8 @@ export async function drive(g, T, opts = {}) {
     log,
     ...more,
   });
-  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, thing: fetchThing, find, door, walk: (id, from) => door(id, from, false), leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
+  const d = { g, p, w, T, failed, log, each: [], passed: [], came: null, left: null, thought: 0, tilt: 1, tell: !!opts.tell, frame, until, wait, late, use, things, press, tap, still, lean, aim, line, to, reach, go, thing: fetchThing, find, door, walk: (id, from) => door(id, from, false), leave, through, road, start, fail, own, report, chart, search, rooms: () => rooms };
+  const knack = knacks(d);
   Object.defineProperties(d, { at: { get: () => own() }, time: { get: () => time }, budget: { get: () => budget } });
   return d;
 }

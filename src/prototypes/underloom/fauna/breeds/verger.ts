@@ -10,7 +10,7 @@ const verger: Breed = {
   dread: ['the dark'],
   weak: 'the back, which it cannot light',
   answer: 'it sees; it does not hear. Stay out of the light, get behind it, or walk off',
-  names: ['Under-Verger Pim', 'Master Glimmer', 'Little Tuttle', 'Sidesman Moth', 'Young Snuffle', 'Brother Wick', 'Miss Peer', 'Acolyte Blinks'],
+  names: ['Under-Verger Tansy', 'Master Glimmer', 'Little Tuttle', 'Sidesman Bodge', 'Young Snuffle', 'Brother Wick', 'Miss Peer', 'Acolyte Blinks'],
   histories: [
     'It has been on probation since before the roof went.',
     'It once arrested its own shadow and held it for a fortnight.',

@@ -2,7 +2,7 @@
  * The whole game, on foot, in the order somebody would play it: from the first bed to the end, room after room, with exactly what they would have
  * by then. Ends in a plain list of how much of it can be played today.
  *
- *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --keep /tmp/road.json > road.txt
+ *   node tools/underloom/shot.mjs --room thrums.heap --script tools/underloom/checks/road.js --keep road.json > road.txt
  *
  * The order is the typical player's from plan.mjs --walk; --query "seed=3" takes one of wander.mjs's, who goes where they like.
  * One sitting is 80 seconds. Every other with the same --keep goes on where the last one stopped (or --visits 12 in one go), and each writes the list
@@ -144,6 +144,8 @@ const play = async () => {
         for (const site of w.sites.values()) if (site.trouble.length) so.trouble[site.id] = site.trouble[0].split('\n')[0];
       }
     } else stands = null;
+    // What the player undid on the way stays undone, whether this one could or not.
+    if (/latch|seal/.test(atlas.doors.get(s.door)?.kind)) g.save.doors[s.door] = 1;
     so.from = s.door;
   }
 };
