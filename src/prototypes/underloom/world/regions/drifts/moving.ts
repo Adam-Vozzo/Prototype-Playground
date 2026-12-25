@@ -143,7 +143,6 @@ export function roving(r: Room) {
 }
 
 /* ---------- the herd ---------- */
-const DOWN = new T.Vector3(0, -1, 0);
 /** While it blows the herd keeps to its round, one behind another: down into the wind and home before it. */
 export function herding(r: Room) {
   const line = spots(r, 'round'),
@@ -200,8 +199,6 @@ export function herding(r: Room) {
               const step = (1.3 * dt) / off;
               c.pos.x += (at.x - c.pos.x) * step;
               c.pos.z += (at.z - c.pos.z) * step;
-              const top = r.game.solids.ray(c.pos.clone().setY(c.pos.y + 1.6), DOWN, 4);
-              if (top) c.pos.y = Math.max(c.pos.y, c.pos.y + 1.6 - top.distance);
               if (still > 3) (was.copy(c.pos), (still = 0));
             }
           },

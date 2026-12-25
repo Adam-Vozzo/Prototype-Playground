@@ -1,10 +1,10 @@
 /** Ways through the Drifts that aren't made of walking and jumping. See tools/underloom/drive.js. */
 const DT = 1 / 30;
 /** To a place on the ground, however deep the lint lies there today. */
-const on = (x, z, how = '') => (d) => {
-  const top = d.w.here.p(x, 14, z),
+const on = (x, z, how = '', from = 14) => (d) => {
+  const top = d.w.here.p(x, from, z),
     hit = d.g.solids.ray(top, { x: 0, y: -1, z: 0 }, 20);
-  return d.to(x, 14 - (hit?.distance ?? 10), z, how, null);
+  return d.to(x, from - (hit?.distance ?? 10), z, how, null);
 };
 /** Up the lane against the wind, at a run, from one bale to the next. */
 const bales = Array.from({ length: 9 }, (_, i) => -16.6 + i * 5).flatMap((z) => [on(-14.4, z - 2.2, 'sprint'), on(-12.8, z - 0.6, 'sprint'), on(-12.6, z + 1.6, 'sprint')]);
@@ -22,15 +22,86 @@ const drum = async (d) => {
 };
 /** The rest by a way of its own: to a door, or to a point of the room. */
 const rest = (at) => (d) => (typeof at === 'string' ? d.walk(at, 'walk') : d.find([d.w.here.p(...at)], at.join(', ')));
-const lane = [...bales, on(-12.5, 30, 'sprint'), on(-8, 33, 'sprint')],
-  over = [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], [0.3, 10.5, -5.4], drum, [0.3, 14, -14.4], rest('dr-8'), 'dr-8'];
+const lane = [...bales, on(-12.5, 30, 'sprint', 9), on(-8, 33, 'sprint', 9)],
+  over = [[0.3, 8, 14.6], [0.3, 8, 6.2], [0.3, 8.9, 1.6], [0.3, 8, -2.6], drum, [0.3, 14, -14.4], rest('dr-8'), 'dr-8'];
 // To the attic: up the stair to the middle floor, round by the desks, and up the steep one.
 const up = [rest([8.8, 9, -2.8]), [-11.2, 9, -17.8], [-12.2, 9.7, -17.6], [-12.4, 14, -12], rest('dr-6'), 'dr-6'];
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** Hold on towards a point until `done`; `jump`: with the button down at the start. */
+async function towards(d, at, done, { jump = false, most = 3 } = {}) {
+  if (jump) d.press('jump');
+  for (let t = 0; t < most; t += DT) {
+    if (done(t)) return d.press('jump', false), d.still(), true;
+    if (t > 0.45) d.press('jump', false);
+    d.lean(at, Math.min(1, flat(at, d.p.pos) * 1.6), false);
+    await d.frame();
+  }
+  d.press('jump', false);
+  d.still();
+  return false;
+}
+/** Up a face of cork: three pins from `foot`, thrown at `spots`, then from hand to hand, and from the last of them on to `top`. World points. */
+async function pinned(d, foot, spots, top) {
+  const { p, w, g } = d,
+    y0 = w.here.p(0, 0, 0).y;
+  if (!(await d.find([foot], 'the foot of the cork'))) return false;
+  const was = d.tilt;
+  d.tilt = -1;
+  for (const at of spots) {
+    d.press('aim');
+    for (let i = 0; i < 18; i++) d.aim(at), await d.frame();
+    d.press('aim', false);
+    await d.wait(0.6);
+  }
+  d.tilt = was;
+  g.rigging.pitch = 0.2;
+  const bars = g.things.all.filter((e) => e.tags?.has('pin') && e.bar).map((e) => e.bar).sort((a, b) => a.a.y - b.a.y);
+  d.log.push(`  ${bars.length} pins in the cork at ${bars.map((b) => (b.a.y - y0).toFixed(1))}, its top at ${(top.y - y0).toFixed(1)}`);
+  if (bars.length < spots.length) return d.fail('a pin did not hold');
+  for (const b of bars) {
+    const under = b.a.clone().lerp(b.b, 0.6);
+    let held = false;
+    for (let go = 0; go < 3 && !held; go++) {
+      if (p.grounded) await towards(d, under, () => flat(under, p.pos) < 0.25, { most: 4 });
+      held = await towards(d, under, (t) => t > 0.15 && p.move === 'pole', { jump: true, most: 1.8 });
+    }
+    if (!held) return d.fail(`missed the pin at ${(b.a.y - y0).toFixed(1)}`);
+    await d.wait(0.25);
+  }
+  for (let go = 0; go < 3; go++) if (await towards(d, top, () => p.grounded && p.pos.y > top.y - 0.4, { jump: true, most: 3 })) return true;
+  return d.fail('did not get from the last pin to the top');
+}
+/** Up a pillar of cork to the shelf at about `top`. */
+const cork = (cx, cz, R, top) => async (d) => {
+  const on = (a, q, y) => d.w.here.p(cx + Math.sin(a) * q, y, cz + Math.cos(a) * q),
+    seen = [];
+  for (let a = 0; a < 6.28; a += 0.08) {
+    const hit = d.g.solids.ray(on(a, R + 0.6, top + 1.6), { x: 0, y: -1, z: 0 }, 2.6);
+    if (hit) seen.push([a, top + 1.6 - hit.distance]);
+  }
+  if (!seen.length) return d.fail(`no shelf near ${top}`);
+  const [mid, shelf] = seen[Math.floor(seen.length / 2)];
+  return pinned(d, on(mid - 1.35, R + 2.6, 1.6), [[1.75, 4.5], [1.35, 2.5], [0.95, 0.5]].map(([a, y]) => on(mid - a, R * 0.96, shelf - y)), on(mid, R + 0.5, shelf));
+};
+/** Over the notice board. */
+const board = (d) => {
+  const at = (x, y, z) => d.w.here.p(x, y, z);
+  return pinned(d, at(-3.4, 0, 6.4), [at(-4, 3.3, 9.58), at(-3.4, 5.3, 9.58), at(-2.8, 7.1, 9.58)], at(-2.8, 7.7, 10));
+};
+/** A jump to a place not far off. */
+const hop = (x, y, z) => async (d) => {
+  const to = d.w.here.p(x, y, z);
+  return (await towards(d, to, (t) => t > 0.3 && d.p.grounded && Math.abs(d.p.pos.y - to.y) < 0.5 && flat(to, d.p.pos) < 1.2, { jump: true, most: 4 })) || d.fail(`did not get across to ${x},${y},${z}`);
+};
+// Out of the pit, by the stair along the far wall.
+const stair = [[9.6, 0.6, -2.4], [11.4, 0.9, -1], [11.4, 8, 11.8]];
 export default {
   // By the steps, not over the rail.
-  'drifts.field': { 'dr-1>dr-2': [[-41, 26, 2.6], [-37, 23.1, 2.6], rest('dr-2'), 'dr-2'] },
+  'drifts.field': { 'dr-1>dr-2': [[-41, 26, 2.6], [-37, 24.9, 2.6], rest('dr-2'), 'dr-2'] },
   'drifts.ermineden': { 'dr-5>dr-16': [[4, 2.2, 9.6], [11.2, 2.1, 8.8], [12.4, 2.8, 8.6], [18.4, 2.8, 4.8], [19.2, 3.7, 4.4], [19.2, 8.4, -8], [19.2, 8.4, -16.4], rest('dr-16'), 'dr-16'] },
-  'drifts.walk': { 'dr-4>dr-6': [...lane, rest('dr-6'), 'dr-6'], 'dr-4>dr-5': [...lane, rest('dr-5'), 'dr-5'] },
+  'drifts.walk': { 'dr-4>dr-6': [...lane, rest('dr-6'), 'dr-6'], 'dr-4>dr-5': [...lane, rest('dr-5'), 'dr-5'],
+    // Down beside the mill's window, and home with the wind behind you.
+    'dr-5>dr-4': [[12, 18, -36.9], [11.2, 0.4, -33.6, 'drop'], rest('dr-4'), 'dr-4'] },
   // Low, under the feeder, where the draught is.
   'drifts.mill': {
     '>dr-7': [[-3.7, 0.1, -9], [-3.7, 0, -13.9, 'sprint'], [-3.7, 0, -20, 'slide'], 'dr-7'],
@@ -38,5 +109,8 @@ export default {
     'dr-7>dr-6': [[-3.7, 0, -18.6, 'sprint'], [-3.7, 0, -11, 'slide'], ...up],
     'dr-7>dr-14': [[-3.7, 0, -18.6, 'sprint'], [-3.7, 0, -11, 'slide'], rest('dr-14'), 'dr-14'],
   },
-  'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': over },
+  // The columns are lagged with cork.
+  'drifts.needleroom': { 'dr-8>dr-9': [board, [-2.4, 0, 12.4, 'drop'], rest('dr-9'), 'dr-9'] },
+  'drifts.pickerhall': { 'dr-9>dr-10': [cork(10, -10, 1.5, 9.1), hop(13.6, 10, -10.6), rest('dr-10'), 'dr-10'] },
+  'drifts.drums': { 'dr-7>dr-8': over, 'dr-warm>dr-8': [...stair, ...over], 'dr-warm>dr-7': [...stair, rest('dr-7'), 'dr-7'] },
 };
