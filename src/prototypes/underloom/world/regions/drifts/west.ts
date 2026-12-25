@@ -1,7 +1,7 @@
 /** The west end of the mill: the gate the wool came in by, the mixing floor under its hill of lint, and the warm store beneath, where Wray lives. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, chance, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, old, paneFor, portal, pressed, rags, smooth, swell, track, turned, wall, windows,
+  after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, old, paneFor, portal, pressed, rags, smooth, swell, track, turned, wall, warmth, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 
@@ -78,6 +78,15 @@ const lintgate: Shape = (m, r) => {
   k.light(m, r, -9, 20, 8, { drop: 7, color: 0xa9d08a, reach: 15, power: 1.7 });
   k.light(m, r, -9.5, 20, -9, { drop: 9, color: 0xa9d08a, reach: 14, power: 1.5 });
   m.lamp(4, 9, 3, 0xe6e2f4, 22, 1.4);
+  // The cold begins at the line, and a breath of wind comes in with it. There is a fire in the lee of the tally hut.
+  if (!low) {
+    m.zone('cold', 9, 0, 0, 17, 27, 35, { force: 0.35 });
+    m.zone('wind', 11.4, 0, 0.3, 12, 4.5, 6, { way: [-4.5, 0, 0] });
+  }
+  r.mark('brazier', 9, ground(9, -7), -7);
+  for (const [x, z] of [[-14, 12], [-10, -11], [13, 8]] as const) r.mark('den', x, x > 0 ? ground(x, z) : 0, z);
+  r.mark('haunt', -4, 0, 9);
+  r.mark('haunt', 5, ground(5, -3), -3);
 };
 
 /* ---------- First Field ---------- */
@@ -175,6 +184,16 @@ const field: Shape = (m, r) => {
   rags(m, r, way, ground, { every: 10, from: 5, lit: (i) => i % 4 === 1, blow: -Math.PI / 2 });
   rags(m, r, side, ground, { every: 9, from: 5, lit: (i) => i === 1, blow: -Math.PI / 2 });
   for (const [x, z, yaw] of [[1, -9.5, 0.5], [18.5, -8, -0.4], [16.5, 26, 2.4], [-2, 34, 1.2], [36, -20, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  if (!low) {
+    chill(m, r, 0.5);
+    m.zone('wind', 4, 0, 0, 76, 30, 80, { way: [-3.4, 0, 0.6] });
+  }
+  // Fires: at the top, where you'd turn back for it, and under the cabin.
+  r.mark('brazier', -34.6, ground(-34.6, 9), 9);
+  r.mark('brazier', 31.4, ground(31.4, 9), 9);
+  r.mark('lint', 10.5, ground(10.5, -31), -31);
+  for (const [x, z] of [[33, 5], [-9, 20], [-24, 27]] as const) r.mark('den', x, ground(x, z), z);
+  for (const [x, z] of [[20, 14], [-14, 18], [30, -24], [4, 6], [-20, -20]] as const) r.mark('haunt', x, ground(x, z), z);
 };
 /** A timber funnel with its mouth at y + h, `w` across. */
 function hopper(m: Mason, x: number, y: number, z: number, w: number, h: number) {
@@ -212,6 +231,12 @@ const fold: Shape = (m, r) => {
   for (const [x, z, yaw] of [[-7, 1.4, 1.1], [-1, -6.4, 2.2]] as const) r.mark('fleece', x, 0, z, yaw);
   r.mark('person', 3.2, 0, -4.6, 0.4);
   r.mark('wray', 3.2, 0, -4.6, 0.4);
+  warmth(m, 5.6, 0, -7, 7);
+  r.mark('hatch', r.doors['dr-12'].at[0], 0.2, -11);
+  r.mark('bed', -8.6, 0, -8.8, 0.9);
+  r.mark('page', -9.6, 6.82, 10.9);
+  m.box(-9.6, 6, 10.9, 1.6, 0.8, 0.7, { ...old, tint: 0x8d7c70 }, 'b');
+  for (const [x, z] of [[-4, 2], [2, 3], [-8, -3]] as const) r.mark('haunt', x, 0, z);
 };
 
 export default { lintgate, field, fold };

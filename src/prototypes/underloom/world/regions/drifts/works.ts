@@ -1,7 +1,7 @@
 /** The working floors under all that: the old mill with its attic window, the drum shop, the store with the coats, the picker hall, and a loft of lost things. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, swell, track, turned, windows,
+  after, boards, c, columns, dark, duct, flight, gallery, girder, hump, iron, k, land, lineShaft, old, portal, pressed, rail, smooth, swell, track, turned, warmth, windows,
   type Coat, type Ground, type Mason,
 } from './mill';
 
@@ -62,17 +62,33 @@ const mill: Shape = (m, r) => {
   k.light(m, r, -4, A + 9, 14, { drop: 4, reach: 14, power: 1.7 });
   k.light(m, r, 12, B + 8.4, -10, { drop: 3, reach: 13, power: 1.5 });
   k.light(m, r, -9, 8.4, 11, { drop: 3, reach: 12, power: 1.5 });
+  warmth(m, -14.6, 0, 17.4, 6);
+  r.mark('bed', -10.4, 0, 19.2, Math.PI);
+  // Desks, on the middle floor, where the light was.
+  for (const [x, z, yaw] of [[12.6, -8, 0.1], [12.4, -12.4, -0.05], [8.6, -17.6, 1.5]] as const) m.at(x, B, z, yaw, () => {
+    m.box(0, 0.72, 0, 2.6, 0.1, 1.3, { ...old, tint: 0xa38c78 });
+    for (const s of [-1, 1]) m.box(s * 1.05, 0, 0, 0.36, 0.72, 1.1, { ...old, tint: 0x8d7768 }, 'tb');
+  });
+  r.mark('page', 12.6, B + 0.84, -8);
+  for (const [x, y, z] of [[15.6, B, -17], [-15.8, 0, -8], [14.6, A, 18]] as const) r.mark('den', x, y, z);
+  for (const [x, z] of [[-9, 6], [11, 7]] as const) r.mark('teasel', x, heap(x, z), z);
+  for (const [x, z] of [[-10, 14], [4, 16], [-13, -2]] as const) r.mark('haunt', x, heap(x, z), z);
   for (const d of ['dr-6', 'dr-7', 'dr-14']) portal(m, r, d, { lamp: d !== 'dr-7' });
 };
 
 /* ---------- Carding Drums ---------- */
 /** The three drums: how high, how far along, how thick. Their live halves turn; when the wind has stopped they stand in the shape. */
 export const DRUMS = [{ y: 12.1, z: 10.4, R: 3 }, { y: 5.5, z: 1.6, R: 3.4 }, { y: 9.4, z: -8.4, R: 4.4 }] as const;
+/** Slats round the last drum, an arm's length deep: they carried the fleece over the top. */
+export function paddles(m: Mason, R: number) {
+  for (let i = 0; i < 12; i++) c.tilted(m, 0, 0, 0, 0, (i / 12) * Math.PI * 2 + 0.09, 0, () => m.box(0, -0.06, R + 0.24, 14.6, 0.12, 0.62, { ...old, tint: 0xa08c7c, foot: 0 }));
+}
 const drums: Shape = (m, r) => {
   const low = after(r),
     D = 8,
     wave = swell(r),
-    pit: Ground = (x, z) => 0.6 + 2.4 * hump(x, z, 0, -18, 30, 18) + 1.6 * hump(x, z, -8, 14, 16, 22) + 0.4 * wave(x, z, 8);
+    // By the warm wall it never settles.
+    pit: Ground = (x, z) => 0.03 + smooth(3, 8.5, Math.hypot(x + 13.4, z - 6)) * (0.6 + 2.4 * hump(x, z, 0, -18, 30, 18) + 1.6 * hump(x, z, 0, 17, 26, 14) + 0.4 * wave(x, z, 8));
   r.floor({ ...boards, tint: 0x7a6e6c });
   land(m, r, pit, { step: 2 });
   r.walls(brown, { reveal: old });
@@ -85,13 +101,13 @@ const drums: Shape = (m, r) => {
   rail(m, [2.2, 14, 20.6], [13, 14, 20.6]);
   flight(m, [0.3, D, 14.2], [0.3, 14, 20.5], 2.6, { rail: 'lr' });
   storey(m, -9, 9, 5.4, 15, D);
-  storey(m, -9, 9, -3.6, -2.2, D, { joists: false });
+  storey(m, -9, 9, -3.3, -2, D, { joists: false });
   storey(m, -13.4, 13.4, -25.4, -13.2, D);
   gallery(m, [-9, 14, -14.6], [11, 14, -14.6], 2.4, { hold: 'rod', roof: 18.6, rail: 'l', open: [[0, 3], [17, 20]] });
   flight(m, [-8, D, -24.4], [-8, 14, -15.8], 2.2, { rail: 'l' });
   // Out of the pit again.
-  flight(m, [-11.4, pit(-11.4, 2), 2], [-11.4, D, 11], 1.9, { rail: 'r' });
-  storey(m, -13.4, -9, 10.8, 13, D, { joists: false });
+  flight(m, [11.4, pit(11.4, 0), 0], [11.4, D, 10.9], 1.9, { rail: 'l' });
+  storey(m, 9, 13.4, 10.8, 13.4, D, { joists: false });
   for (const s of [-1, 1])
     for (const d of DRUMS)
       // Frames the drums hang in. They are as wide as the hall's walk, so nobody goes round.
@@ -105,13 +121,27 @@ const drums: Shape = (m, r) => {
         m.box(0, Math.max(5.2, d.y + 0.5), 0, w, 13.4 - Math.max(5.2, d.y + 0.5), 0.12, { tex: 'grate', tint: 0x9a94a2, solid: 'metal' }, 'tbew');
         turned(m, 0, d.y - 0.6, 0, [[0, 0.9], [1.2, 0.9]], 8, dark);
       });
-  if (low) for (const d of DRUMS) k.roller(m, 0, d.y, d.z, d.R * 2, 16.4, { stand: false });
+  if (low)
+    DRUMS.forEach((d, i) => {
+      k.roller(m, 0, d.y, d.z, d.R * 2, 16.4, { stand: false });
+      if (i === 2) m.at(0, d.y, d.z, 0, () => paddles(m, d.R));
+    });
   lineShaft(m, [-11, 16.6, 19], [-11, 16.6, -23], { every: 8.4, roof: 18.8, to: [null, [-10, 12, 10.4], [-10, 6, 1.6], [-10, 10, -8.4], null] });
   k.light(m, r, 0.3, 18.8, 23, { drop: 1, reach: 12, power: 1.8 });
   k.light(m, r, 6, 18, -20, { drop: 3, reach: 14, power: 1.8 });
   k.light(m, r, -10.5, 13, 6, { drop: 1, reach: 14, power: 1.6 });
   portal(m, r, 'dr-7', { lamp: false });
   portal(m, r, 'dr-8');
+  // The one warm wall. What light there is comes round the edges of the shutter.
+  portal(m, r, 'dr-warm', { lamp: false, tint: 0x8a5a4c });
+  m.lamp(-11.6, 1.4, 6, 0xff6a42, 13, 2.2);
+  for (const [y, h, w] of [[0.06, 0.05, 2.5], [3.02, 0.05, 2.7]] as const) m.box(-13.36, y, 6, 0.04, h, w, { tint: 0xff6a3a, glow: 1.3, solid: false, cell: 99 });
+  r.halo(-12.8, 0.5, 6, 0xff6a42, 2.6, 0.5);
+  warmth(m, -11.6, 0, 6, 6);
+  // Up under the roof on the far side, where only something thrown would land.
+  m.box(12.2, 15.6, -2, 2.4, 0.3, 3, { ...old });
+  for (const z of [-3.2, -0.8]) m.bar([11.2, 15.6, z], [13.3, 14, z], 0.08, dark, 5);
+  r.mark('lint', 12.2, 15.92, -2);
 };
 
 /* ---------- The Needle Room ---------- */
@@ -137,6 +167,7 @@ const needleroom: Shape = (m, r) => {
   k.light(m, r, 2, 11, 13.4, { drop: 3, reach: 10, power: 1.5 });
   portal(m, r, 'dr-8', { lamp: false });
   portal(m, r, 'dr-9', { lamp: false });
+  r.mark('pin', -7.5, 1.35, 2.4, -Math.PI / 2);
 };
 
 /* ---------- Picker Hall ---------- */
@@ -164,6 +195,10 @@ const pickerhall: Shape = (m, r) => {
   for (const y of [8, 20, 32, 42]) m.lamp(0, y, 0, 0xc8c6e8, 24, 0.9);
   portal(m, r, 'dr-9');
   portal(m, r, 'dr-10');
+  r.mark('quilt', -14.3, 12.02, 6);
+  for (const [x, z] of [[-10, 8], [11, 12], [2, -12]] as const) r.mark('teasel', x, Math.max(0.03, ground(x, z)), z);
+  for (const [x, z] of [[13.6, -13], [-13, -10]] as const) r.mark('den', x, Math.max(0.03, ground(x, z)), z);
+  for (const [x, z] of [[-2, 2], [6, 10], [-10, -6]] as const) r.mark('haunt', x, Math.max(0.03, ground(x, z)), z);
   portal(m, r, 'dr-13');
 };
 
@@ -178,6 +213,9 @@ const sortingloft: Shape = (m, r) => {
   k.light(m, r, -7.7, 10.8, -8, { drop: 4, reach: 13, power: 1.8 });
   k.light(m, r, 5, 10.8, 5.4, { drop: 4, reach: 13, power: 1.8 });
   portal(m, r, 'dr-13', { lamp: false });
+  m.box(6.8, 0, 9.4, 3, 0.9, 1.4, { ...old, tint: 0xa38c78 }, 'b');
+  r.mark('page', 6.2, 0.92, 9.3);
+  r.mark('head', 7.6, 0.92, 9.4);
 };
 
 export default { mill, drums, needleroom, pickerhall, sortingloft };

@@ -1,0 +1,152 @@
+/** The parts of the mill that turn, open, or walk: drums, the lid over the flue, the herd on its round, and the one that won't come in. */
+import * as T from 'three';
+import type { Creature } from '../../../fauna/creature';
+import type { Entity, V3 } from '../../../game/types';
+import { thing } from '../../../game/registry';
+import type { P3, Room } from '../../types';
+import { k, type Coat } from './mill';
+import { DRUMS, paddles } from './works';
+
+export const spots = (r: Room, name: string): V3[] => (r.has(name) ? r.marks(name).map((q) => q.at) : []);
+
+/** Something to use, without a body of its own: the machine it belongs to is in the shape. */
+export function handle(r: Room, id: string, at: V3 | P3, label: string, use: () => void, ready: () => boolean = () => true, radius = 2): Entity {
+  const p = Array.isArray(at) ? r.p(...at) : at.clone();
+  return r.add({
+    ...thing('lever', new T.Group(), ['interact'], p),
+    planned: id,
+    radius: 0.3,
+    height: 1,
+    interact: { label, radius, ready, use },
+    update() {},
+  } as unknown as Entity);
+}
+
+/* ---------- drums ---------- */
+/** Slide under the first, stand on the second, and let the third take you over. They stop when the wind does. */
+export function turning(r: Room) {
+  if (r.flag('#carder')) return;
+  DRUMS.forEach((d, i) => {
+    const part = r.m.part(() => {
+      k.roller(r.m, 0, 0, 0, d.R * 2, 16.4, { stand: false });
+      if (i === 2) paddles(r.m, d.R);
+    }, true);
+    r.m.place(part, 0, d.y, d.z);
+    // The second rolls against you, the third with you.
+    const w = [0.55, 0.42, -0.36][i];
+    r.every((dt) => void (part.node.rotation.x += w * dt));
+  });
+}
+
+/* ---------- the lid ---------- */
+/** Two leaves of grating over the flue. A pull on the chain lets them down, and then they are down for good. */
+export function lid(r: Room, R: number) {
+  const y = r.mark('lid').at.y - r.plan.at![1],
+    grate: Coat = { tex: 'grate', tint: 0x8d7f84, solid: 'metal', cell: 1.6 },
+    iron: Coat = { tex: 'iron', tint: 0x6a5f66, solid: 'metal' };
+  const leaves = [-1, 1].map((s) => {
+    const leaf = r.m.part(() => {
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        const x = ((i + 0.5) / n) * R,
+          half = Math.sqrt(Math.max(0.2, R * R - x * x));
+        r.m.box(s * (x - R), -0.16, 0, R / n - 0.02, 0.12, half * 2, grate);
+      }
+      r.m.box(s * (0.1 - R), -0.22, 0, 0.2, 0.2, R * 1.96, iron);
+      for (const z of [-0.5, 0.5]) r.m.box((-s * R) / 2, -0.26, z * R, R * 0.84, 0.12, 0.16, iron);
+    }, true);
+    r.m.place(leaf, s * R, y, 0);
+    return { leaf, s };
+  });
+  let open = r.get('lid') ? 1 : 0;
+  const set = () => leaves.forEach(({ leaf, s }) => void (leaf.node.rotation.z = s * 1.5 * open * open * (3 - 2 * open)));
+  set();
+  const drop = () => {
+    if (r.get('lid')) return;
+    r.set('lid');
+    r.game.sound.play('chain', r.mark('lid').at);
+    r.game.shake(0.3, r.mark('lid').at);
+  };
+  r.every((dt) => {
+    if (!r.get('lid') || open >= 1) return;
+    open = Math.min(1, open + dt / 0.9);
+    set();
+  });
+  return { drop, get open() {
+    return open > 0.95;
+  } };
+}
+
+/* ---------- the herd ---------- */
+/** While it blows the herd keeps to its round, one behind another: down into the wind and home before it. */
+export function herding(r: Room) {
+  const round = spots(r, 'round'),
+    known = new WeakSet<Entity>();
+  if (!round.length || r.flag('#carder')) return;
+  let look = 0,
+    n = 0;
+  const join = (c: Creature) => {
+    known.add(c);
+    // They set off from wherever along it they are.
+    let at = round.reduce((b, p, i) => (p.distanceToSquared(c.pos) < round[b].distanceToSquared(c.pos) ? i : b), 0);
+    const pace = 1.5 + (n++ % 3) * 0.08;
+    let rest = 0;
+    c.behaviours.push({
+      name: 'walking the round',
+      want: () => (r.flag('#carder') || c.game.time < rest ? 0 : 0.4),
+      run(dt) {
+        const to = round[at],
+          went = c.go(to, pace, 1.6, 'walk');
+        c.doing = 'walking the round, with its eyes shut';
+        if (went === 'there') at = (at + 1) % round.length;
+        else if (went === 'lost' || c.stuck > 3) {
+          at = (at + 1) % round.length;
+          rest = c.game.time + 1.5;
+        }
+        void dt;
+      },
+    });
+  };
+  r.every((dt) => {
+    if ((look -= dt) > 0) return;
+    look = 1;
+    for (const e of r.game.things.all) if ((e as Partial<Creature>).species === 'fleece' && !known.has(e) && !(e as { sixth?: boolean }).sixth) join(e as Creature);
+  });
+}
+
+/** The sixth. It faces the wind, and nobody can call it in but somebody with a bell of their own. */
+export async function sixth(r: Room) {
+  const { flags } = r.game.save;
+  if (flags['sixth.home']) return;
+  const post = r.mark('sixth'),
+    c = (await r.spawn('fleece', post.at, { yaw: post.yaw })) as Creature & { sixth?: boolean };
+  c.sixth = true;
+  const gate = r.doors['dr-4'],
+    home = r.p(gate.at[0] + 1.6, gate.at[1], gate.at[2]);
+  let going = 0;
+  c.behaviours.push({
+    name: 'facing the wind',
+    want: () => 0.8,
+    run(dt) {
+      if (!going) {
+        c.doing = 'facing the wind';
+        if (c.pos.distanceTo(post.at) > 3 && c.go(post.at, 1.3, 1.5, 'walk') === 'going') return;
+        c.yaw += Math.atan2(Math.sin(post.yaw - c.yaw), Math.cos(post.yaw - c.yaw)) * Math.min(1, dt);
+        return c.play('idle');
+      }
+      c.doing = 'going home';
+      going += dt;
+      const went = c.go(home, 2, 2, 'walk');
+      if (went === 'there' || (going > 90 && c.pos.distanceTo(r.game.player.pos) > 25)) c.gone = true;
+    },
+  });
+  r.off(
+    r.game.bus.on('toll', ({ at, call }) => {
+      if (going || call || c.gone || at.distanceTo(c.pos) > 9) return;
+      going = 0.01;
+      flags['sixth.home'] = 1;
+      r.game.sound.play('fleece.rise', c.pos);
+      r.game.persist();
+    }),
+  );
+}

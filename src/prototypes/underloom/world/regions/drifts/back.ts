@@ -1,7 +1,7 @@
 /** The back of the mill: the room the lint comes from, the belt that took the wool away, and the flue the Dyeworks breathes through. */
 import type { Shape } from '../../types';
 import {
-  after, along, beam, boards, c, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, windows,
+  after, along, beam, boards, c, columns, dark, duct, fan, gallery, girder, hump, iron, k, land, mix, old, portal, pressed, smooth, swell, tau, track, tube, warmth, windows,
   type Coat, type Ground, type P,
 } from './mill';
 
@@ -32,6 +32,8 @@ const blowroom: Shape = (m, r) => {
   m.lamp(-14, 6, 14, 0xe6e0f4, 18, 1);
   k.light(m, r, -22.6, 6, 17, { kind: 'wall', yaw: Math.PI / 2, reach: 12, power: 1.8 });
   k.light(m, r, 17, 5, -22.6, { kind: 'wall', yaw: 0, reach: 12, power: 1.6 });
+  r.mark('carder', 0, 0.03, 0, Math.PI);
+  r.mark('patch', 0, 0.05, -8);
   portal(m, r, 'dr-10', { lamp: false });
   portal(m, r, 'dr-11', { lamp: false });
 };
@@ -108,9 +110,16 @@ const vent: Shape = (m, r) => {
     const a = (i / 3) * tau + 0.3;
     beam(m, [Math.sin(a) * 13.4, Y + 11, Math.cos(a) * 13.4], [0, Y + 9, 0], 0.4, 0.6, { ...old });
   }
-  tube(m, [[0, Y + 9, 0], [0, 1.2, 0]], 0.09, dark, { n: 5, hold: 'pole' });
-  tube(m, c.ring(0, Y + 1.6, 0, 0.5, { up: true, n: 10 }), 0.08, { ...dark, solid: 'metal' }, { n: 5, caps: false, hold: 'cable' });
-  m.zone('trigger', 0, Y - 2, 0, 27, 6, 27, { id: 'warm' });
+  tube(m, [[0, Y + 9, 0], [0, Y + 5.2, 0]], 0.09, dark, { n: 5 });
+  // Where the lid hangs, and the breath under it: enough to lift somebody small, not enough to hold them.
+  r.mark('lid', 0, Y, 0);
+  m.zone('updraft', 0, 0.4, 0, 9, Y - 0.6, 9, { force: 74 });
+  // The other way at it: a perch by the pulley, for whoever can go up a wall.
+  m.box(0, Y + 8.2, -12.4, 3, 0.3, 2, { ...old });
+  for (const s of [-1, 1]) m.bar([s * 1.3, Y + 8.2, -11.6], [s * 1.3, Y + 6.6, -13.3], 0.08, dark, 5);
+  for (let y = Y + 4.4; y < Y + 8; y += 0.5) m.bar([-0.4, y, -13.2], [0.4, y, -13.2], 0.04, dark, 4);
+  r.mark('weight', 0, Y + 8.5, -12.6);
+  warmth(m, 0, Y - 2, 0, 17);
   m.lamp(0, 9, 0, 0xff5a3a, 22, 2.4);
   m.lamp(0, Y + 1.5, 0, 0xff8a5a, 15, 1.6);
   r.halo(0, Y - 1, 0, 0xff6a4a, 6, 0.5);
@@ -119,6 +128,8 @@ const vent: Shape = (m, r) => {
   portal(m, r, 'dy-vent');
   for (const [x, z, yaw] of [[7.6, 4.4, -2.1], [-2, 9.6, 3]] as const) r.mark('fleece', x, Y + 0.6, z, yaw);
   r.mark('stall', -11.4, Y + 1, 9, Math.PI / 2);
+  for (const [x, z] of [[11, -8], [8.4, 11.4], [-6, -11.6]] as const) r.mark('den', x, Y + 1, z);
+  for (const [x, z] of [[-6, 3], [5.4, -4.4], [1.4, 7]] as const) r.mark('haunt', x, Y + 0.3, z);
 };
 
 export default { blowroom, belt, vent };

@@ -53,6 +53,12 @@ export const swell = (r: Kit) => {
   };
 };
 
+/* ---------- wind, cold and warmth ---------- */
+/** Somewhere to get warm: animals come to it, and thread softens. */
+export const warmth = (m: Mason, x: number, y: number, z: number, size = 5) => m.zone('trigger', x, y, z, size, 2.6, size, { id: 'warm' });
+/** Cold air through the whole room, `force` 0..1. */
+export const chill = (m: Mason, r: Kit, force: number) => m.zone('cold', 0, 0, 0, r.w, r.h, r.d, { force });
+
 /* ---------- ways ---------- */
 export interface Track {
   pts: P[];

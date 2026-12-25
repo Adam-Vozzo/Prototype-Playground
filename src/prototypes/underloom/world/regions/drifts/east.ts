@@ -1,7 +1,7 @@
 /** The east lofts, held on the same columns: the store where the teasels seeded, the shed the herd walks through, the bins, and the bay nobody reaches the end of. */
 import type { Shape } from '../../types';
 import {
-  after, boards, c, chance, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, paneFor, portal, pressed, rags, smooth, swell, tau, track, tube, turned, wall, windows,
+  after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, paneFor, portal, pressed, rags, smooth, swell, tau, track, tube, turned, wall, windows,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
 
@@ -56,6 +56,20 @@ const thicket: Shape = (m, r) => {
   rags(m, r, way, ground, { every: 11, from: 4, lit: (i) => i % 3 === 0 });
   portal(m, r, 'dr-3');
   portal(m, r, 'dr-16', { lamp: false });
+  // The comb store, in the corner. It has filled up to the lintel.
+  const Q = Math.max(0.02, ground(19.2, 19.4) - 0.4);
+  m.box(19.2, 0, 19.4, 4.4, Q + 0.04, 4, { ...old });
+  m.box(19.2, Q, 17.3, 4.4, 3.4, 0.24, { ...old, tint: 0x8d7c74 }, 'b');
+  for (const s of [-1, 1]) m.box(17.1, Q, 19.4 + s * 1.7, 0.24, 3.4, 0.9, { ...old, tint: 0x8d7c74 }, 'b');
+  m.box(17.1, Q + 2.5, 19.4, 0.24, 0.9, 2.6, { ...old, tint: 0x8d7c74 });
+  k.cap(m, 19.2, Q + 3.4, 19.3, 4.8, 4.5, 0.4);
+  k.light(m, r, 16.9, Q + 3.1, 17.4, { kind: 'wall', yaw: -Math.PI / 2, reach: 8, size: 0.8 });
+  r.mark('lintwall', 17.1, Q, 19.4, Math.PI / 2);
+  r.mark('patch', 19.9, Q + 0.05, 19.4);
+  if (!low) chill(m, r, 0.35);
+  r.mark('brazier', -17.4, ground(-17.4, 19), 19);
+  r.mark('brazier', 12.4, ground(12.4, -8.2), -8.2);
+  for (const [x, z] of [[6, 17.6], [-13, 1.6], [4, -0.6], [-4, -8.2], [12.6, -15.4]] as const) r.mark('teasel', x, ground(x, z), z);
   portal(m, r, 'dr-15', { lamp: false });
 };
 
@@ -126,6 +140,21 @@ const walk: Shape = (m, r) => {
   rags(m, r, way, ground, { every: 12, from: 6, off: 2.4, lit: (i) => i % 4 === 2, blow: Math.PI, h: 3.2 });
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
   for (const [x, z, yaw] of [[-13.6, -14, 0], [-9.4, -8, 0.1], [-13, -2, 0], [-9, 5, -0.1], [-12.8, 12, 0], [8, 10, 3.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  // Things to stand behind: bales off the last cart, one every nine metres, left and right.
+  for (const [x, z, h, yaw] of [[-14.6, -13.6, 2.6, 0.2], [-8.4, -5.4, 2.5, -0.15], [-14.4, 3.2, 2.7, 0.1], [-8.2, 11.6, 2.5, 0.25], [-14, 20.4, 2.6, -0.2]] as const) k.bale(m, x, ground(x, z) - 0.25, z, 3.2, h, 2, { yaw });
+  if (!low) {
+    // Out of the horn, down the west side. Nobody on two feet gets on against it; whoever is behind something can.
+    m.zone('wind', -11.6, 0, 4, 11.6, 16, 50, { way: [0, 0, -15] });
+    m.zone('wind', 9.4, 0, -4, 16, 16, 66, { way: [0, 0, -3.6] });
+    m.zone('cold', -11.6, 0, 0, 12, 28, 78, { force: 0.8 });
+    m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });
+  }
+  r.mark('brazier', -15.6, ground(-15.6, -27.4), -27.4);
+  r.mark('brazier', 0.6, ground(0.6, 36.4), 36.4);
+  r.mark('brazier', 5.4, ground(5.4, -29), -29);
+  // The herd's round: down into the wind, about, and home with it behind them.
+  for (const [x, z] of [[-11, -17], [-11, -4], [-11, 8], [-11, 20], [-8, 29], [1, 31.4], [8.6, 25], [9, 10], [8.4, -6], [7.6, -20], [8.6, -8], [9.4, 14], [6, 30], [-4, 31.4], [-11, 26]] as const) r.mark('round', x, ground(x, z), z);
+  r.mark('den', 14.6, ground(14.6, 36), 36);
 };
 /* ---------- White Den ---------- */
 const bin: Coat = { ...old, tint: 0x9a8c84, foot: 0.3 };
@@ -152,6 +181,12 @@ const ermineden: Shape = (m, r) => {
   flight(m, [18.4, 8.4, -20.1], [10.6, 14, -20.1], 2.2, { rail: 'l' });
   gallery(m, [10.7, 14, -20.1], [-14.4, 14, -20.1], 2.4, { hold: 'right', rail: 'l', gaps: [[8, 11.2]] });
   if (!low) m.zone('trigger', 0, 0, 0, 42, top, 42, { id: 'lint' });
+  // Somebody's tool roll, on the lid of the furthest bin.
+  r.mark('bodkin', -16, 3.02, -10);
+  if (!low) chill(m, r, 0.3);
+  r.mark('brazier', -18.6, ground(-18.6, 16.4), 16.4);
+  for (const [x, z] of [[17, -17], [-19, 0], [1, 5]] as const) r.mark('den', x, ground(x, z), z);
+  for (const [x, z] of [[-10, 7], [1, 6], [11, 9], [10, -6], [0, -9], [-11, -13]] as const) r.mark('haunt', x, ground(x, z), z);
   portal(m, r, 'dr-5');
   portal(m, r, 'dr-16');
   m.lamp(0, 9, 0, 0xc8c4e0, 26, 0.9);
@@ -181,7 +216,17 @@ const whiteout: Shape = (m, r) => {
   r.walls(wall, { reveal: old });
   glazing(m, r, { y: 19.4, rise: 3.6, missing: (x, z) => (Math.round(x / 8) + Math.round(z / 16)) % 3 !== 0 });
   columns(m, r, ground, 18.2, { every: 2 });
-  posts.forEach(([x, , z], i) => k.marker(m, r, x, ground(x, z), z, 2.4, { yaw: 1.2 + i }));
+  posts.forEach(([x, , z], i) => {
+    k.marker(m, r, x, ground(x, z), z, 2.4, { yaw: 1.2 + i });
+    r.mark('post', x, ground(x, z), z);
+  });
+  chill(m, r, 1);
+  if (!after(r)) m.zone('wind', 0, 0, 0, 47, 12, 47, { way: [-4.6, 0, 2.2] });
+  // Where the forty-first ought to have led.
+  const [ex, , ez] = posts[40];
+  r.mark('lamp', ex * 0.25, ground(ex * 0.25, ez * 0.25), ez * 0.25);
+  for (const [x, z] of [[14, 14], [-14, -13]] as const) r.mark('den', x, ground(x, z), z);
+  r.mark('brazier', -14.6, ground(-14.6, 21), 21);
   portal(m, r, 'dr-15');
 };
 
