@@ -194,8 +194,10 @@ export const ends: SceneBook = {
           z.addScaledVector(v(Math.sin(e.yaw), 0, Math.cos(e.yaw)), e.radius * 0.8);
           // In two, so that it hangs a little.
           const mid = v((a.x + z.x) / 2, (a.y + z.y) / 2 - 0.16 - 0.05 * Math.sin(game.time * 1.3 + k), (a.z + z.z) / 2);
-          strokes.line(a, mid, 0.036, 'thread', k, saffron, 1, 0);
-          strokes.line(mid, z, 0.036, 'thread', k + 9, saffron, 1, 0);
+          // Thin from beside it, and still there from a long way off.
+          const w = 0.022 + 0.0055 * game.camera.position.distanceTo(mid);
+          strokes.line(a, mid, w, 'thread', k, saffron, 1, 0);
+          strokes.line(mid, z, w, 'thread', k + 9, saffron, 1, 0);
         }
       });
       for (const { who } of helped) {
@@ -234,7 +236,11 @@ export const ends: SceneBook = {
       const { outside } = await import('./outside');
       const away = await outside(s);
       await credits(s, game, 'tie');
-      await back(s, away);
+      await back(s, () => {
+        away();
+        // Everybody has gone home by then.
+        for (const e of held.splice(0)) e.gone = true;
+      });
     },
     after: mind('tie'),
   },

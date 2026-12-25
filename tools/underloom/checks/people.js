@@ -59,7 +59,8 @@ if (part === '1') {
     check(`${k} is at home`, e);
     if (!e) continue;
     hero.place(front(e, k === 'hob' ? 7 : 12), 0);
-    await pass(4);
+    // Hob stands where one comes in, so he will have said it once already, and he waits a while before he says another.
+    await pass(k === 'hob' ? 27 : 4);
     hero.place(front(e, 2), e.yaw + Math.PI);
     await pass(1.4);
     check(`${k} says something as you pass`, [...document.querySelectorAll('.ul-toast')].some((t) => t.textContent.includes(':')), `${hero.pos.distanceTo(e.pos).toFixed(1)} m off, ${(hero.pos.y - e.pos.y).toFixed(1)} up`);
