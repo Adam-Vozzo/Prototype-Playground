@@ -182,6 +182,35 @@ function frostpane() {
   for (let n = 0; n < 2; n++) e.rect(4 + ((r() * 3) | 0) * 19, 4 + ((r() * 3) | 0) * 24, 17, 22, (i) => !e.pig[i] && (e.tone[i] -= 0.34));
   return e.done(ramps.amber, ramps.lint);
 }
+/** Fitted, like `frostpane`, but nobody is home: grey day behind roof glass and mill windows. Lint lies along the bars, one pane is boarded, one cracked. */
+function daypane() {
+  const e = new Easel(64, 80, 457, 0.75),
+    { r } = e,
+    fern = e.noise(26),
+    big = e.noise(5);
+  e.each((i, x, y) => {
+    const px = (x - 4) % 19,
+      py = (y - 4) % 24,
+      n = (((x - 4) / 19) | 0) + (((y - 4) / 24) | 0) * 3;
+    if (x < 4 || x >= 60 || y < 4 || y >= 76 || px >= 17 || py >= 22) {
+      e.tone[i] = 0.2 + fern[i] * 0.14;
+      e.pig[i] = 0;
+      return;
+    }
+    e.pig[i] = 1;
+    const u = (px / 17) * 2 - 1,
+      v = (py / 22) * 2 - 1,
+      edge = Math.abs(u) * Math.abs(v) * 1.1 + Math.max(Math.abs(u), Math.abs(v)) * 0.45 + fern[i] * 0.6 + big[i] * 0.4;
+    e.tone[i] = 0.72 - (v + 1) * 0.05 + big[i] * 0.16 + (n % 5 === 1 ? -0.14 : 0);
+    if (edge > 0.7) e.tone[i] = 0.86 + fern[i] * 0.3;
+    // Lint settled on the bar under it.
+    if (py > 17.5 + fern[i] * 9 && n % 3) e.tone[i] = 0.5 + fern[i] * 0.2;
+    if (n === 7) (e.pig[i] = 0), (e.tone[i] = 0.34 + fern[i] * 0.16 - (py % 7 < 1 ? 0.16 : 0));
+  });
+  const crack = (x: number, y: number, a: number, l: number) => e.walk(x, y, a, l, 0.35, (i) => e.pig[i] && (e.tone[i] = 0.34));
+  for (const a of [0.4, 1.9, 3.3, 5.1]) crack(32, 13, a, 10 + r() * 4);
+  return e.done(ramps.wood, ramps.lint);
+}
 /** Card, 0.8 by 1.4 m: a coat on a hook, seen from the front. Somebody's height. */
 function coat() {
   const e = new Easel(40, 68, 449).clear(),
@@ -237,6 +266,7 @@ export const drifts: Sheets = {
   wire: [1, wire],
   snowroof: [3, shingle],
   frostpane: [0, frostpane],
+  daypane: [0, daypane],
   coat: [0, coat, true],
   wisps: [0, wisps, true],
 };

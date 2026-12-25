@@ -169,6 +169,7 @@ class Stage {
         move: 'ground', moveTime: 1, grounded: true, groundSurface: 'stone', groundNormal: new T.Vector3(0, 1, 0), wallNormal: null, wish: zero(), attack: null, aiming: false, aim: zero(), lens: false,
         lock: null, line: null, carrying: null, crouch: false, visibility: 1, landed: 0, hp: 5, hpMax: 5, notions: new Map(), vel: zero(), pos: ground && !more.move ? ground.point.clone() : new T.Vector3(...at), yaw,
         seizedBy: null, tags: new Set(), ...more,
+        stitches: new Set(),
       } as unknown as Player;
     (this.game as { player: Player }).player = p;
     for (let i = 0; i < 90; i++) hero.update(1 / 60, p, this.game);

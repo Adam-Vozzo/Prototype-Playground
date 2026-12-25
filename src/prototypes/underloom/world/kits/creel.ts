@@ -24,6 +24,7 @@
  */
 import { beam, chance, deco, dist, mix, mixP, pick, ring, sag, shade, sign, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
 import { clutter, lamp, ledge } from './common';
+export { deco, shade } from './line';
 
 /** The five colours of thread here, most used first. */
 export const threads = [0xa83a34, 0xc79a4a, 0xd9c69a, 0x7c8060, 0x5d4552];
@@ -90,13 +91,15 @@ export function rack(m: Mason, x: number, y: number, z: number, w: number, h: nu
     bays = Math.max(1, Math.round(w / 4)),
     r = chance(m, x, y, z),
     each = o.each ?? sh * 0.52,
-    dark = { ...wood, tint: shade(hue.rack, 0.75), cell: 4 };
+    dark = { ...wood, tint: shade(hue.rack, 0.75), cell: 4 },
+    // With a back on it nobody sees these, and they would all lie in its plane.
+    hid = (o.back ?? true) ? 'n' : '';
   m.at(x, y, z, o.yaw ?? 0, () => {
-    for (let i = 0; i <= bays; i++) m.box((i / bays - 0.5) * w, 0, -deep / 2, 0.24, h, deep, { ...wood, cell: 4 }, 'b');
+    for (let i = 0; i <= bays; i++) m.box((i / bays - 0.5) * w, 0, -deep / 2, 0.24, h, deep, { ...wood, cell: 4 }, 'b' + hid);
     if (o.back ?? true) m.quad([-w / 2, 0, -deep], [w / 2, 0, -deep], [w / 2, h, -deep], [-w / 2, h, -deep], o.flat ? { tex: 'racked', tint: 0xdcb88c, solid: 'wood', cell: 4, glow: 0.3 } : { ...dark, tint: shade(hue.dark, 0.7), foot: 0 });
     for (let j = 0; j <= rows; j++) {
       const yy = Math.min(h - 0.12, j * sh);
-      m.box(0, yy, -deep / 2 + 0.05, w, 0.12, deep + 0.1, { ...wood, cell: 3, foot: 0 }, j ? '' : 'b', { ...floor, cell: 3 });
+      m.box(0, yy, -deep / 2 + 0.05, w, 0.12, deep + 0.1, { ...wood, cell: 3, foot: 0 }, (j ? '' : 'b') + hid, { ...floor, cell: 3 });
       if (j) m.quad([-w / 2, yy + 0.133, 0.1], [w / 2, yy + 0.133, 0.1], [w / 2, yy + 0.133, 0.02], [-w / 2, yy + 0.133, 0.02], deco({ tex: 'beech', tint: 0xf4dcae }));
       if (o.flat || j === rows) continue;
       const n = Math.max(1, Math.floor((w - 0.4) / each)),

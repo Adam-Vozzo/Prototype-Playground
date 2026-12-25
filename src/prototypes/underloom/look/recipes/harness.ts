@@ -75,7 +75,7 @@ function palemarble() {
     e.z[i] = 0.4;
   });
   for (let n = 0; n < 4; n++) e.crack(r() * 144, r() * 144, r() * tau, 16 + r() * 26, 0.22);
-  return e.relief(0.05).grime(0.1, 4).level(0.7, 0.1).done(ramps.marble, ramps.gilt);
+  return e.relief(0.05).grime(0.1, 4).level(0.7, 0.1).done(ramps.marble, ramps.brass);
 }
 /** 3 m. A wall that is strings: wires close together over a pale board, each with an eye, the eyes in two rows. */
 function strungwall() {
@@ -132,14 +132,14 @@ function bellmetal() {
     const ring = [6, 8, 34, 60, 62, 88].includes(y) ? 1 : 0;
     e.z[i] = small[i] * 0.8 + ring * 1.6;
     e.tone[i] = 0.52 + big[i] * 0.2 + small[i] * 0.1 + ring * 0.12;
-    e.pig[i] = clamp((wet[i] + big[i] * 0.3 - 0.12) * 4) * 0.8;
+    e.pig[i] = clamp((wet[i] + big[i] * 0.3 - 0.2) * 4) * 0.55;
   });
   for (let x = 2; x < 94; x += 5 + r() * 4) {
     if (r() < 0.12) continue;
     for (let k = 0; k < 3; k++) e.walk(x + r() * 3, 42 + r() * 6, r() < 0.6 ? 1.57 : r() * tau, 4 + r() * 5, 0.1, (i) => ((e.z[i] = 2.4), (e.tone[i] += 0.1), (e.pig[i] = 0)));
   }
   for (let n = 0; n < 12; n++) e.drip(r() * 96, 62 + r() * 20, 10 + r() * 24, 2 + r() * 3, 0.06, 0.6);
-  return e.relief(0.12, 0.1).grime(0.13, 3).level(0.5, 0.12).done(ramps.gilt, ramps.verdigris);
+  return e.relief(0.12, 0.1).grime(0.13, 3).level(0.5, 0.12).done(ramps.brass, ramps.verdigris);
 }
 /** 2 m. Limed oak: grey-gold boards with white in the grain. Boards run up V. */
 function limewood() {
@@ -172,7 +172,7 @@ function lancet() {
     e.tone[i] = lead ? 0.2 : 0.86 + tones[pane] + old[i] * 0.12 - (y / 160) * 0.1;
     if (pane % 17 === 5 && !lead) e.tone[i] = 0.4;
   });
-  return e.done(ramps.bone, ramps.amber);
+  return e.done(ramps.bone, ramps.sand);
 }
 /** Fitted, 4 by 1.5: the word over the porch, cut in stone. */
 function hush() {

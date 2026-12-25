@@ -25,6 +25,7 @@
  */
 import { beam, chance, deco, dist, drape, lie, lump, mixP, pick, ring, sag, shade, spline, tau, tilted, tube, turned, type Coat, type Kit, type Mason, type P } from './line';
 import { lamp, ledge } from './common';
+export { deco, shade } from './line';
 
 export const hue = { lint: 0xe9e7ef, shade: 0xb9b5cb, wool: 0xd6b88e, brick: 0xc9b0a0, wood: 0xa29488, iron: 0x6a6674, stove: 0xffb060, rag: 0xb4503c };
 export const floor: Coat = { tex: 'lint', tint: 0xf0eef4, solid: 'earth' };
@@ -299,8 +300,8 @@ export function belt(m: Mason, pts: P[], w: number, o: { solid?: boolean; roller
     dn = (p: P, k: number): P => [p[0], p[1] - k, p[2]];
   for (let i = 0; i < n; i++) {
     const [a, b, e, g] = [at(i, -1), at(i, 1), at(i + 1, 1), at(i + 1, -1)];
-    m.quad(b, a, g, e, c);
-    m.quad(dn(a, 0.4), dn(b, 0.4), dn(e, 0.4), dn(g, 0.4), { ...c, tint: hue.shade });
+    m.quad(a, b, e, g, c);
+    m.quad(dn(b, 0.4), dn(a, 0.4), dn(g, 0.4), dn(e, 0.4), { ...c, tint: hue.shade });
     m.quad(dn(b, 0.4), b, e, dn(e, 0.4), { ...c, tex: 'lap', double: true });
     m.quad(a, dn(a, 0.4), dn(g, 0.4), g, { ...c, tex: 'lap', double: true });
     if ((o.rollers ?? true) && i % 2 === 0) {

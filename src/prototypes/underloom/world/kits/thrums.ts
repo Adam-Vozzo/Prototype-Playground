@@ -114,6 +114,7 @@ export function bob(m: Mason, x: number, y: number, z: number, h: number, o: { u
   if (o.up) cord(m, [x, y + h, z], [x, y + h + o.up, z], { r: h * 0.018, tint: hue.old, hold: o.hold === false ? undefined : 'pole' });
 }
 import { Matrix4 as Mat } from 'three';
+export { deco, shade } from './line';
 /** Foot at (x,y,z). `w` across the rim, 0.72 w tall. With `strings`, three cords meet that many metres above it. */
 export function teacup(m: Mason, x: number, y: number, z: number, w: number, o: { yaw?: number; tilt?: number; fill?: 'earth' | 'tea' | 'none'; strings?: number; saucer?: boolean; tint?: number; plant?: number } = {}) {
   const h = w * 0.72,
