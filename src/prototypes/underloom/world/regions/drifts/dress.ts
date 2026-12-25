@@ -12,6 +12,8 @@
  *   notices   a wall  papers with a pin through each, and paler squares where one came off
  *   clock     1.2 m   stopped when the loom did
  *   desk      2.6 m   with the ledger open, a stool pushed back, and the lamp that was not turned down
+ *   tram      a road  rails on sleepers along the floor, that the carts ran on before the lint; what lies over it is not its business
+ *   sprouts   a bed   what forty years of seed does in the first week without wind
  *   scales    2.6 m   a beam with two pans: wool in one, somebody's idea of a pound in the other
  */
 import { beam, c, chance, dark, dist, k, mixP, old, tau, tube, turned, type Coat, type Mason, type P } from './mill';
@@ -191,4 +193,33 @@ export function desk(m: Mason, x: number, y: number, z: number, yaw: number) {
       for (let i = 0; i < 3; i++) m.bar([Math.sin(i * 2.1) * 0.12, 0.5, Math.cos(i * 2.1) * 0.12], [Math.sin(i * 2.1) * 0.24, 0, Math.cos(i * 2.1) * 0.24], 0.03, { ...spoke, solid: false }, 4);
     });
   });
+}
+
+export function tram(m: Mason, pts: P[], o: { gauge?: number } = {}) {
+  const g = (o.gauge ?? 2.5) / 2;
+  let odd = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]],
+      L = dist(a, b),
+      yaw = Math.atan2(b[0] - a[0], b[2] - a[2]),
+      n = Math.max(1, Math.round(L / 1.15));
+    m.at(a[0], a[1], a[2], yaw, () => {
+      for (const s of [-1, 1]) m.box(s * g, 0.06, L / 2, 0.11, 0.1, L + 0.1, { ...dark, tint: 0xa09aa6, foot: 0 }, 'b');
+      for (let j = 0; j < n; j++) m.box(0, 0.01, ((j + 0.5) / n) * L, g * 2 + 0.9, 0.055 + (odd++ % 2) * 0.004, 0.34, { ...old, tint: 0x6e5e54, foot: 0 }, 'b');
+    });
+  }
+}
+/** `y` is the ground. Green first, at the edges; then the teasels, which had been waiting. */
+export function sprouts(m: Mason, at: [number, number, number][], y: (x: number, z: number) => number) {
+  for (const [x, z, n] of at) {
+    const r = chance(m, x, 0, z);
+    for (let i = 0; i < n; i++) {
+      const a = r() * tau,
+        q = Math.sqrt(r()) * (1 + n * 0.16),
+        [u, v] = [x + Math.sin(a) * q, z + Math.cos(a) * q],
+        tall = r() < 0.3,
+        h = tall ? 0.8 + r() * 0.5 : 0.35 + r() * 0.3;
+      for (const t of [0, 1.5]) m.card(u, y(u, v) - 0.04, v, h * (tall ? 0.9 : 1.6), h, a + t, { tex: tall ? 'meadowstalk' : 'grass', tint: tall ? 0xd8c4dc : 0xb9cf8a, glow: 0.12, sway: true });
+    }
+  }
 }

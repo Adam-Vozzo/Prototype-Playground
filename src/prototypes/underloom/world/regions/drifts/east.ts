@@ -4,7 +4,7 @@ import {
   after, boards, c, chance, chill, columns, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, tau, track, tube, turned, wall,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { cart, rubbed, skep, swept } from './dress';
+import { cart, rubbed, skep, sprouts, swept, tram } from './dress';
 
 /* ---------- Teasel Thicket ---------- */
 /** A teasel that got to the light: a bent stem with a head of hooks on it, and leaves lower down. */
@@ -101,24 +101,41 @@ const walk: Shape = (m, r) => {
   const west = -5.6,
     east = (z: number) => mix(0.6, 2.6, smooth(-30, 0, z)),
     S = 24,
-    top = (z: number) => 12.8 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7);
-  land(m, r, ground, { step: 2, ways: [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : k.floor) });
-  const cut: Coat = { ...k.floor, tint: 0xdcd8e6, foot: 0.25 };
-  for (let z = -39.4; z < S; z += 3.17) {
-    const e = Math.min(S, z + 3.17),
-      y0 = top(z),
-      y1 = top(e),
-      a0 = east(z),
-      a1 = east(e),
-      ins = 0.7;
-    m.quad([west, 0, z], [west, 0, e], [west + ins, y1, e], [west + ins, y0, z], cut);
-    m.quad([a1, 0, e], [a0, 0, z], [a0 - ins, y0, z], [a1 - ins, y1, e], cut);
+    top = (z: number) => 12.8 - low * 1.2 - (z + 40) * 0.062 + 0.4 * Math.sin(z * 0.7);
+  land(m, r, ground, { step: 2, ways: low ? [] : [way], coat: (x, z) => (x > west + 0.6 && x < east(z) - 0.8 && z < S - 1 ? null : k.floor), bare: low ? 0.09 : 0 });
+  // Packed in layers, a winter to each, and bellied where the damp got in.
+  const layers = 5,
+    bulge = (u: number, v: number) => 4 * v * (1 - v) * (0.42 * wave(u, v * 23, 7) + 0.3 * wave(u + 40, v * 31, 3)),
+    face = (n: number, at: (u: number, v: number) => P) => {
+      for (let j = 0; j < layers; j++) {
+        const coat: Coat = { ...k.floor, tint: [0xc9c3d6, 0xe2dde8, 0xd2ccdc, 0xe6dfe4, 0xdcd6e4][j], foot: j ? 0 : 0.25 };
+        for (let i = 0; i < n; i++) m.quad(at(i / n, j / layers), at((i + 1) / n, j / layers), at((i + 1) / n, (j + 1) / layers), at(i / n, (j + 1) / layers), coat);
+      }
+    },
+    N = 20,
+    zAt = (u: number) => mix(-39.4, S, u),
+    ins = 0.7,
+    ends = (u: number) => smooth(0, 0.04, u) * smooth(1, 0.96, u);
+  face(N, (u, v) => [west + ins * v - bulge(zAt(u), v) * ends(u), top(zAt(u)) * v, zAt(u)]);
+  face(N, (u, v) => [east(zAt(1 - u)) - ins * v + bulge(zAt(1 - u) + 9, v) * ends(u), top(zAt(1 - u)) * v, zAt(1 - u)]);
+  face(4, (u, v) => [mix(west + ins * v, east(S) - ins * v, u), top(S) * v, S - ins * v + (u > 0 && u < 1 ? 1.5 * bulge(u * 8 + 3, v) : 0)]);
+  for (let i = 0; i < N; i++) {
+    const [z, e] = [zAt(i / N), zAt((i + 1) / N)],
+      [y0, y1, a0, a1] = [top(z), top(e), east(z), east(e)];
     m.quad([west + ins, y1, e], [a1 - ins, y1, e], [a0 - ins, y0, z], [west + ins, y0, z], k.floor);
     k.cornice(m, [west + ins, y0, z], [west + ins, y1, e], { h: 0.8 });
     k.cornice(m, [a1 - ins, y1, e], [a0 - ins, y0, z], { h: 0.8 });
   }
-  m.quad([west, 0, S], [east(S), 0, S], [east(S) - 0.7, top(S), S - 0.7], [west + 0.7, top(S), S - 0.7], cut);
-  for (const z of [-27, -11, 5, 18]) k.roller(m, -1.8, 5.6 - (z + 27) * 0.05, z, 7, 9.6, { stand: false });
+  // The last of them stands with its nose out: a doffer drum in its frame, and the tray the fleece came off on.
+  k.roller(m, -1.5, 3.2, S + 0.9, 3.2, 6.6, { wool: true, stand: 3.2 });
+  k.roller(m, -1.5, 5.7, S - 0.1, 1.5, 6.2, { stand: false });
+  c.tilted(m, -1.5, 1.7, S + 3, 0, 0.32, 0, () => m.box(0, 0, 0, 6, 0.14, 2.2, { ...old, tint: 0x9a8a80 }));
+  for (const z of [-27, -11, 5, 18]) {
+    k.roller(m, -1.8, 5.6 - (z + 27) * 0.05, z, 7, 9.6, { stand: false });
+    // The iron it hangs in, which shows on the lane's side.
+    for (const s of [-1, 1]) m.box(west - 0.25, 0, z + s * 3.9, 0.7, 9.4 - low * 1.2 - (z + 27) * 0.05, 0.55, { ...iron, tint: 0x7a7684 });
+    m.box(west - 0.32, 8.6 - low * 1.2 - (z + 27) * 0.05, z, 0.5, 0.7, 8.6, { ...iron, tint: 0x7a7684 });
+  }
   // The wind main comes out of the mill's attic and along the top of them, and turns round into a horn. A branch goes off to the field.
   duct(m, c.spline([[-2, 10, -39.4], [-2, 10, 0], [-2, 10, 24], [-3.4, 10, 32], [-7.4, 10, 36], [-10.6, 10, 34.6], [-11, 10, 31]], 16) as P[], 1.3);
   c.tilted(m, -11, 10, 31, Math.PI, Math.PI / 2, 0, () => {
@@ -153,8 +170,14 @@ const walk: Shape = (m, r) => {
   rubbed(m, 4, ground(4, 24), 24, 0.42);
   cart(m, -15, ground(-15, 30.6) - 0.15, 30.6, 2.9, { nose: 0.24, load: 1 });
   swept(m, 2.3, 0.05, -37.4, 3.4, 3, 0, [4.6, 2.6, -39.2]);
+  if (low) {
+    tram(m, [[-17.6, 5.98, -23.7], [-13, 5.9, -23.4]]);
+    tram(m, [[2.3, 0, -39.6], [6.4, 0, -33], [9, 0, -24], [9, 0, 8]]);
+    cart(m, 9, 0.16, -20, 0, { nose: 0.02, load: 2 });
+    sprouts(m, [[12, -10, 9], [6, -16, 7], [10.4, 3, 9], [6.8, -30, 6], [-9, 24, 8], [-12.4, 8, 6], [-9.6, -6, 6], [3, 30, 6]], ground);
+  }
   r.mark('sixth', 13, ground(13, 30), 30, Math.PI);
-  for (const [x, z, yaw] of [[-9, -21.6, 0], [-8.8, -25.8, 0.3], [-12.6, -28.4, 0.5], [-8.6, -30, -0.2], [-15.4, -27.2, 0.4], [-12.2, -32, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
+  for (const [x, z, yaw] of [[-9, -21.6, 0], [-8.8, -25.8, 0.3], [-12.6, -28.4, 0.5], [-7.6, -29.4, -0.2], [-15.4, -27.2, 0.4], [-11, -31.4, 0.1]] as const) r.mark('fleece', x, ground(x, z), z, yaw);
   // Things to stand behind, off the back of the last cart as it went: down the wall side, a short run apart.
   for (let i = 0; i < BALES; i++) {
     const z = -16.6 + i * 5,
@@ -171,7 +194,7 @@ const walk: Shape = (m, r) => {
     m.zone('cold', 6.4, 0, 0, 23, 28, 78, { force: 0.45 });
   }
   // Fires stand well off it: Fleeces bolt from fire.
-  r.mark('brazier', -16.2, ground(-16.2, -38.6), -38.6);
+  r.mark('brazier', -16.6, ground(-16.6, -39), -39);
   r.mark('brazier', -15, ground(-15, 36.6), 36.6);
   r.mark('brazier', 5.4, ground(5.4, -29), -29);
   // The herd's round: from the fold in the lee of the end wall down into the wind, about, and home with it behind them.

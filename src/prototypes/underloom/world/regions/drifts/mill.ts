@@ -118,6 +118,8 @@ export interface LandOptions {
   /** Coat of a cell, by its middle. Default lint, trodden on the ways. Return null to leave it out. */
   coat?: (x: number, z: number, y: number) => Coat | null;
   ways?: Track[];
+  /** Where it lies thinner than this, the floor shows. */
+  bare?: number;
 }
 /** One sheet of lint. A quad a cell, folded along its shorter diagonal. */
 export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
@@ -130,7 +132,8 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
       Array.from({ length: nx + 1 }, (_, i): P => {
         const x = mix(x0, x1, i / nx),
           z = mix(z0, z1, j / nz);
-        return [x, y(x, z), z];
+        const h = y(x, z);
+        return [x, h < (o.bare ?? 0) ? Math.min(h, -0.2) : h, z];
       }),
     ),
     uv = (p: P, size: number): [number, number] => [p[0] / size, -p[2] / size];
@@ -144,7 +147,7 @@ export function land(m: Mason, r: Kit, y: Ground, o: LandOptions = {}) {
         mz = (a[2] + g[2]) / 2,
         my = (a[1] + b[1] + e[1] + g[1]) / 4,
         coat = o.coat ? o.coat(mx, mz, my) : k.floor;
-      if (!coat) continue;
+      if (!coat || Math.max(a[1], b[1], e[1], g[1]) < 0) continue;
       const size = coat.tex === 'trodden' ? 3 : 4,
         q: P[] = Math.abs(a[1] - e[1]) <= Math.abs(b[1] - g[1]) ? [a, b, e, g] : [b, e, g, a];
       m.quad(q[0], q[1], q[2], q[3], { cell: 99, ...coat }, q.map((p) => uv(p, size)));

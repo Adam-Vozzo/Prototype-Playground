@@ -15,7 +15,7 @@ const blowroom: Shape = (m, r) => {
     wave = swell(r),
     ground: Ground = pressed((x, z) => 0.1 + (low ? 0.4 : 1) * 3.2 * smooth(17, 24, Math.hypot(x, z)) + 0.15 * wave(x, z, 7), [track([[-23.8, 0, 21.3], [-19, 0.1, 18], [-12, 0.1, 11]], 3.4), track([[-23.8, 2, 4.3], [-19, 1.2, 4], [-14, 0.1, 3]], 3)], 3);
   r.floor({ ...boards, tint: 0x8a7d78 });
-  land(m, r, (x, z) => Math.max(0.03, ground(x, z)), { step: 2.1, coat: (x, z) => (Math.hypot(x, z) < 12 ? null : k.floor) });
+  land(m, r, (x, z) => Math.min(Math.max(0.03, ground(x, z)), (Math.hypot(x, z) - 12.6) * 0.14), { step: 2.1 });
   r.walls(thick, { reveal: old, thick: 1 });
   r.ceiling(soot, { y: 31 });
   for (const z of [-16, 0, 16]) girder(m, [-23, 30.6, z], [23, 30.6, z], 2, { every: 3.4 });

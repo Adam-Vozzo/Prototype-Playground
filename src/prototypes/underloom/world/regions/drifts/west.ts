@@ -4,7 +4,7 @@ import {
   after, along, beam, boards, c, chance, chill, column, columns, dark, deco, duct, flight, gallery, girder, glazing, hump, iron, k, land, lineShaft, mix, old, portal, pressed, rags, ruin, smooth, swell, track, turned, wall, warmth,
   type Coat, type Ground, type Mason, type P,
 } from './mill';
-import { bench, boots, cart, clock, mitts, scales, skep, swept } from './dress';
+import { bench, boots, cart, clock, mitts, scales, skep, sprouts, swept, tram } from './dress';
 
 const moss: Coat = { tex: 'slab', tint: 0x7f8a72, solid: 'stone', foot: 0.35 },
   damp: Coat = { tex: 'slab', tint: 0x7d8070, solid: 'stone', foot: 0.55 };
@@ -119,7 +119,15 @@ const field: Shape = (m, r) => {
     }, [gully, way, side], 4);
 
   r.floor({ ...boards, tint: 0x857a78 });
-  land(m, r, ground, { step: 2.35, ways: [way, side] });
+  // Two metres down there is a floor again, with the rails on it that the carts ran on.
+  land(m, r, ground, { step: 2.35, ways: low ? [] : [way, side], bare: low ? 0.09 : 0 });
+  if (low) {
+    tram(m, [[39.3, 0, -43.8], [38.6, 0, -35], [33, 0, -25], [25, 0, -15.6], [19.4, 0, -14.6]]);
+    tram(m, [[43.8, 0, 28.3], [38, 0, 23.4], [30, 0, 19.4], [24.6, 0, 22], [23.6, 0, 29.4]]);
+    cart(m, 33.6, 0.16, -26, -2.5, { nose: 0.02, load: 3 });
+    cart(m, 27.4, 0.16, 19.8, 1.9, { nose: 0.24, load: 0 });
+    sprouts(m, [[20, -13, 9], [27.6, -8, 11], [36.4, -31, 7], [31.4, -36, 10], [22, 13.5, 12], [36.4, 17, 10], [30.6, 24, 8], [41, 10, 7], [12.6, 30, 6], [13, 16, 7], [24, -29, 6], [6, 8, 5]], ground);
+  }
 
   // The mill: walls, windows, trusses, a column every sixteen metres.
   // Its roof went long ago. South and west you look out over what is left of the walls; the piers stand where the girders came down.

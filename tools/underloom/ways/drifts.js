@@ -7,7 +7,7 @@ const on = (x, z, how = '') => (d) => {
   return d.to(x, 14 - (hit?.distance ?? 10), z, how, null);
 };
 /** Up the lane against the wind, at a run, from one bale to the next. */
-const bales = Array.from({ length: 9 }, (_, i) => -16.6 + i * 5).flatMap((z) => [on(-14.4, z - 2.2, 'sprint'), on(-12.8, z - 0.6, 'sprint')]);
+const bales = Array.from({ length: 9 }, (_, i) => -16.6 + i * 5).flatMap((z) => [on(-14.4, z - 2.2, 'sprint'), on(-12.8, z - 0.6, 'sprint'), on(-12.6, z + 1.6, 'sprint')]);
 /** On to a slat of the drum that goes round, and off it at the top. */
 const drum = async (d) => {
   const { g, w, p } = d,

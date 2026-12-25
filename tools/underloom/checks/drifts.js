@@ -291,7 +291,7 @@ const parts = {
       const z = -16.6 + i * 5;
       // Up to the lee of one, round its edge at a run.
       const y = 7.6 - 2.4 * Math.min(1, i / 5);
-      if (!(await go([[-14.4, y, z - 2.2, 'sprint'], [-12.8, y, z - 0.6, 'sprint']]))) return;
+      if (!(await go([[-14.4, y, z - 2.2, 'sprint'], [-12.8, y, z - 0.6, 'sprint'], [-12.6, y - 0.4, z + 1.6, 'sprint']]))) return;
     }
     await go([[-12.5, 4, 30, 'sprint'], [-8, 3.6, 33, 'sprint']]);
     await out('dr-6');
@@ -311,6 +311,8 @@ const parts = {
       if (!(Math.round(t * 30) % 30) && t < 12) lead = flock.filter((e) => !e.gone).sort((a, b) => b.pos.z - a.pos.z)[0];
       const to = lead.pos.clone().sub(p.pos);
       to.z -= lead.radius + 0.9;
+      // Round whoever else stands about.
+      for (const e of flock) if (e !== lead && e.pos.distanceTo(p.pos) < e.radius + 1.1) to.x += (p.pos.x > e.pos.x ? 1 : -1) * 3;
       g.rigging.yaw = Math.atan2(to.x, to.z);
       g.input.virtual.y = Math.min(1, Math.hypot(to.x, to.z) * 1.5);
       if (!(Math.round(t * 30) % 150)) log.push(`${t.toFixed(0)} s: it ${(lead.pos.x - o.x).toFixed(1)},${(lead.pos.z - o.z).toFixed(1)} ${lead.doing}; me ${own()} afraid of ${lead.known?.filter((k) => k.bond === 'fears').map((k) => k.who.species ?? k.who.kind)}/${lead.fright?.who?.kind ?? ''}/${lead.society?.fire(lead.pos, 8) ? 'fire' : ''}`);

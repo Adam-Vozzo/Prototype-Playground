@@ -25,7 +25,7 @@ const mill: Shape = (m, r) => {
     B = 9,
     heap: Ground = (x, z) => 0.04 + (low ? 1.2 : 3.4) * hump(x, z, 0.5, 0, 15, 16) + (low ? 0.4 : 1.8) * hump(x, z, -17, 3, 9, 18) + 0.7 * hump(x, z, 17, 1, 8, 12);
   r.floor({ ...boards, tint: 0x94867e });
-  land(m, r, heap, { step: 1.6, coat: (_x, _z, y) => (y < 0.12 ? null : k.floor) });
+  land(m, r, heap, { step: 1.6, bare: 0.12 });
   r.walls(brown, { reveal: old });
   r.ceiling(sooty, { y: 30 });
   c.joists(m, [-17, 30, -21.3], [17, 30, -21.3], 42.6, sooty, { every: 4, h: 0.5 });
