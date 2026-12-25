@@ -1,17 +1,28 @@
 import type { Loom } from '../game/game';
 import type { Game, TalkLine } from '../game/types';
+import { now, type Now } from '../story/now';
 
-export type Who = 'oakum' | 'quillon' | 'threes' | 'hob';
+export type Who = 'oakum' | 'quillon' | 'threes' | 'hob' | 'wray' | 'pim' | 'madder' | 'snell' | 'farthing';
+/** Everybody with something to say. The Hands bring their own bodies: whoever builds the fight makes them. */
+export type Speaker = Who | 'murrey' | 'provost' | 'treadler' | 'reader';
 
 /** What a person can bring to mind about you while you stand there. */
 export interface Mind {
   game: Game;
+  /** The story so far: what has happened, where they've been, who they've met. */
+  n: Now;
+  /** Which room this is, 'dye.dryingloft'. In the Sampler, ''. */
+  room: string;
+  /** What killed them last, and whose doing it was: a species, or ''. */
+  died: { cause: string; by: string; room: string } | null;
+  /** What is in their arms: a species, or a prop's kind, or ''. */
+  arms: string;
   flag(name: string): number;
   /** Times you've spoken before this. */
   met: number;
   hungry: boolean;
   hurt: boolean;
-  /** Notions worn, all told, and things read through the Lens. */
+  /** Notions owned, and things read through the Lens. */
   worn: number;
   read: number;
   lint: number;
@@ -59,23 +70,36 @@ export interface Voice {
 
 /** Written with plain quotation marks, printed with proper ones. */
 export const set = (text: string) => text.replace(/(^|[\s(])'/g, '$1‘').replace(/'/g, '’');
+/** Everything somebody says, with their name on it. `manner` is how they carry themselves when a line doesn't say. */
+export const speaker =
+  (who: string, manner?: string) =>
+  (text: string, act?: string, run?: (g: Game) => void): TalkLine => ({ who: set(who), text: set(text), act: act ?? manner, run });
+/** A line with answers under it: [what you say, what they say back]. */
+export const ask = (l: TalkLine, ...answers: [label: string, then: TalkLine[] | (() => TalkLine[])][]): TalkLine => ({
+  ...l,
+  choices: answers.map(([label, then]) => ({ label: set(label), then: () => (typeof then === 'function' ? then() : then) })),
+});
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const count = (n: number) => words[n] ?? String(n);
 export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${count(n)} times`);
 
 const bump = (g: Game, key: string) => (g.save.flags[key] = (g.save.flags[key] ?? 0) + 1);
 
-function recall(game: Game, who: Who): Mind {
+function recall(game: Game, who: Speaker): Mind {
   const p = game.player,
     f = game.save.flags,
     held = p.carrying;
   return {
     game,
+    n: now(game),
+    room: game.area.room ?? '',
+    died: game.save.story?.died ?? null,
+    arms: held && !held.gone ? held.kind : '',
     flag: (k) => f[k] ?? 0,
     met: f['met.' + who] ?? 0,
     hungry: p.food < p.foodSleep,
     hurt: p.hp <= 2,
-    worn: [...p.notions.values()].reduce((a, b) => a + b, 0),
+    worn: Object.values(game.save.notions).filter(Boolean).length,
     read: Object.keys(game.save.log).length,
     lint: p.lint,
     deaths: f.deaths ?? 0,
@@ -89,7 +113,7 @@ function recall(game: Game, who: Who): Mind {
 }
 
 /** Everything a conversation needs, built for this moment. Call `after` when it closes. */
-export function converse(game: Game, who: Who, v: Voice): { lines: TalkLine[]; after(): void } {
+export function converse(game: Game, who: Speaker, v: Voice): { lines: TalkLine[]; after(): void } {
   const m = recall(game, who),
     f = game.save.flags,
     key = (x: Exchange) => `said.${who}.${x.id}`;

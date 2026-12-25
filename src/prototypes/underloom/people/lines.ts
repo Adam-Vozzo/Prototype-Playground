@@ -2,13 +2,18 @@ import type { Game, ScanCard, TalkLine } from '../game/types';
 import { commissionState, deliverNib, payCommission, progress, takeCommission } from '../sim/commissions';
 import { offerFood, rest } from '../sim/rest';
 import { openShop } from '../sim/shop';
-import { converse as talk, count, set, times, type Exchange, type Mind, type Voice, type Who } from './talk';
+import { converse as talk, count, set, speaker, times, type Exchange, type Mind, type Speaker, type Voice } from './talk';
+import { now } from '../story/now';
+import type { Part } from '../story/voices/kind';
+import { farthing } from '../story/voices/farthing';
+import { murrey, provost, reader, treadler } from '../story/voices/hands';
+import { madder } from '../story/voices/madder';
+import { pim } from '../story/voices/pim';
+import { snell } from '../story/voices/snell';
+import { more, type More } from '../story/voices/town';
+import { wray } from '../story/voices/wray';
 
-export type { Who } from './talk';
-
-const speaker =
-  (who: string, manner?: string) =>
-  (text: string, act?: string, run?: (g: Game) => void): TalkLine => ({ who: set(who), text: set(text), act: act ?? manner, run });
+export type { Who, Speaker } from './talk';
 
 const job = (m: Mind, id: string) => commissionState(m.game, id);
 /** Yes or no to an errand. */
@@ -874,12 +879,26 @@ function gateAgain(m: Mind): TalkLine[] {
   return [{ ...H('Shall I?', 'offer'), choices: [{ label: 'Please.', then: () => openGate(m) }, { label: 'Not yet.', then: () => [H("That's all right. I'll be here.", 'nod')] }] }];
 }
 
-const voices: Record<Who, Voice> = { oakum, quillon, threes, hob };
-export const converse = (game: Game, who: Who) => talk(game, who, voices[who]);
+/** Everybody met since, each with a file of their own. */
+const others: Record<Exclude<Speaker, 'oakum' | 'quillon' | 'threes' | 'hob'>, Part> = { wray, pim, madder, snell, farthing, murrey, provost, treadler, reader };
+/** What has happened since comes straight after hello, and before the weather. */
+function since(v: Voice, m: More): Voice {
+  const i = v.opens.findIndex((x) => x.id === 'first') + 1;
+  return { ...v, opens: [...v.opens.slice(0, i), ...m.opens, ...v.opens.slice(i)], asks: [...m.asks, ...v.asks], services: [...v.services, ...(m.services ?? [])], idle: [...v.idle, ...(m.idle ?? [])] };
+}
+export const voices: Record<Speaker, Voice> = {
+  oakum: since(oakum, more.oakum),
+  quillon: since(quillon, more.quillon),
+  threes: since(threes, more.threes),
+  hob: since(hob, more.hob),
+  ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.voice])) as Record<keyof typeof others, Voice>),
+};
+export const converse = (game: Game, who: Speaker) => talk(game, who, voices[who]);
 
 /* ------------------------------------------------------------------ said in passing */
 type Moment = 'pass' | 'toll' | 'struck' | 'trodden';
-const barks: Record<Who, Record<Moment, string[]>> = {
+export const barks: Record<Speaker, Part['barks']> = {
+  ...(Object.fromEntries(Object.entries(others).map(([k, p]) => [k, p.barks])) as Record<keyof typeof others, Part['barks']>),
   oakum: {
     pass: ['Mind the pot.', 'You\'re thin. I can say that, I\'m a stove.', 'Soup. It isn\'t a question.', 'In or out. You\'re letting the evening in.', 'Wipe your feet. Or wipe somebody\'s.'],
     toll: ['Lids on! Everything with a lid, put it on!', 'There goes the first. Come away from the rail, or bring me a chair.'],
@@ -906,8 +925,9 @@ const barks: Record<Who, Record<Moment, string[]>> = {
   },
 };
 const turnOf: Record<string, number> = {};
-export function bark(game: Game, who: Who, moment: Moment): string {
-  const list = barks[who][moment],
+export function bark(game: Game, who: Speaker, moment: Moment): string {
+  const any = barks[who][moment],
+    list = typeof any === 'function' ? any(now(game)) : any,
     key = who + moment;
   // The first of each is the one that explains them; after that, wherever it falls.
   const i = (turnOf[key] = (turnOf[key] ?? game.save.flags['met.' + who] ?? 0) + 1);
@@ -915,10 +935,14 @@ export function bark(game: Game, who: Who, moment: Moment): string {
 }
 
 /* ------------------------------------------------------------------ through the Lens */
-export function card(game: Game, who: Who): ScanCard {
+export function card(game: Game, who: Speaker): ScanCard {
+  if (who in others) {
+    const p = others[who as keyof typeof others].card(now(game));
+    return { id: 'person:' + who, tone: 'alive', ...p, text: set(p.text), facts: p.facts.map(set) };
+  }
   const paid = (id: string) => commissionState(game, id) === 'paid',
     met = game.save.flags['met.' + who] ?? 0;
-  const pages: Record<Who, Omit<ScanCard, 'id' | 'tone'>> = {
+  const pages: Record<string, Omit<ScanCard, 'id' | 'tone'>> = {
     oakum: {
       title: 'Mother Oakum',
       sort: 'KEEPER OF THE KITCHEN',
@@ -948,4 +972,4 @@ export function card(game: Game, who: Who): ScanCard {
   return { id: 'person:' + who, tone: 'alive', ...page, text: set(page.text) };
 }
 /** For checks: how many different exchanges each has. */
-export const exchanges = (who: Who): Exchange[] => [...voices[who].opens, ...voices[who].asks];
+export const exchanges = (who: Speaker): Exchange[] => [...voices[who].opens, ...voices[who].asks];

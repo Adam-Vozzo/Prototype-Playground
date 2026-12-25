@@ -1,67 +1,50 @@
 import * as T from 'three';
-import type { Entity, Game, HitResult, V3 } from '../game/types';
+import type { Entity, Game, V3 } from '../game/types';
 import type { Loom } from '../game/game';
 import { thing } from '../game/registry';
 import { Mover } from '../game/solids';
 import { Skin } from '../look/materials';
 import { blobShadow } from '../player/hero/shadow';
-import type { MakeActing, Moment } from './acting';
+import type { Moment } from './acting';
 import { loadFigure, toward } from './figure';
-import { bark, card, converse, type Who } from './lines';
-import { oakum } from './oakum';
-import { quillon } from './quillon';
-import { threes } from './threes';
-import { hob } from './hob';
-import oakumUrl from '../models/Oakum.glb?url';
-import quillonUrl from '../models/Quillon.glb?url';
-import threesUrl from '../models/Threes.glb?url';
-import hobUrl from '../models/Hob.glb?url';
+import { bodies, type Who } from './bodies';
+import { bark, card, converse } from './lines';
 
-export type { Who } from './lines';
-
-interface Part {
-  name: string;
-  url: string;
-  make: MakeActing;
-  radius: number;
-  height: number;
-  /** Room for the hero to stand and talk, beyond the body. */
-  room: number;
-  /** What a blow lands on: the sound it makes, and what flies off. */
-  struck: [sound: string, pitch: number, burst: string, color: number];
-  /** How it answers a blow, and whether you can bounce off it. */
-  turned: HitResult;
-  pogo: boolean;
-  /** Extra light it catches, for dark coats in dark corners. */
-  lift: number;
-  /** Something of theirs to bump into: where it stands, how wide, how high. */
-  prop?: [x: number, z: number, radius: number, height: number];
-}
-const cast: Record<Who, Part> = {
-  oakum: { name: 'Mother Oakum', url: oakumUrl, make: oakum, radius: 1.15, height: 1.75, room: 1.5, struck: ['bell-low', 1.3, 'ember', 0xff8a3a], turned: 'clink', pogo: true, lift: 1.15, prop: [-0.04, 1.22, 0.29, 0.6] },
-  quillon: { name: 'Quillon Tace', url: quillonUrl, make: quillon, radius: 0.36, height: 2.6, room: 1.9, struck: ['talk-quillon', 1.4, 'lint', 0xe2d8bd], turned: 'none', pogo: false, lift: 1.3 },
-  threes: { name: 'The Ha’penny Three', url: threesUrl, make: threes, radius: 0.42, height: 1.45, room: 1.7, struck: ['nib-alarm', 1, 'lint', 0x62695f], turned: 'none', pogo: true, lift: 1.35 },
-  hob: { name: 'Sexton Hob', url: hobUrl, make: hob, radius: 0.48, height: 2.3, room: 1.9, struck: ['bell-low', 0.8, 'dust', 0x9a8c78], turned: 'clink', pogo: true, lift: 1.6 },
-};
+export type { Who } from './bodies';
 
 /** Close enough to be company, and far enough to have left. */
 const COMPANY = 6.5;
-const manners = ['point', 'offer', 'shrug', 'laugh', 'sad', 'nod', 'shake', 'think', 'whisper', 'pull', 'mid', 'low'] as const;
 
+export interface Person extends Entity {
+  /** Do something of theirs (a `TalkLine.act`) without a conversation: for `seconds`, or until told otherwise. '' stops it. */
+  play(act: string, seconds?: number): void;
+  /** Change how they are dressed or placed: a `look`, or none for the usual. */
+  wear(look?: string): void;
+  /** Somewhere in the world to face instead of the hero. */
+  gaze: V3 | null;
+}
 /** One of the townsfolk, at home: living, looking, and ready to talk. */
-export async function person(game: Game, who: Who, at: V3, yaw: number): Promise<Entity> {
-  const part = cast[who],
+export async function person(game: Game, who: Who, at: V3, yaw: number, look?: string): Promise<Person> {
+  const part = bodies[who],
     skin = new Skin();
   skin.uniforms.uLift.value = part.lift;
-  const fig = await loadFigure(part.url, skin, true),
+  const [url, make] = await part.load(look),
+    fig = await loadFigure(url, skin, true),
     { node } = fig,
-    acting = part.make(fig),
+    acting = make(fig, look),
     shadow = blobShadow(game.scene);
+  if (part.stand) {
+    node.scale.setScalar(part.stand[0]);
+    skin.uniforms.uTint.value.setHex(part.stand[1]).multiplyScalar(2);
+  }
   const face = new T.Vector3(),
     to = new T.Vector3(),
     mid = new T.Vector3(),
     q = new T.Quaternion();
-  const w = Object.fromEntries(manners.map((k) => [k, 0])) as Record<string, number>;
+  /** How far into each act they are. */
+  const w: Record<string, number> = {};
+  let doing = '',
+    until = 0;
   const now: Moment = { dt: 0, time: 0, game, yaw: 0, tilt: 0, near: 0, talk: 0, saying: 0, as: (k) => w[k] ?? 0, cross: 0, struck: false, dread: 0, blow: false, shut: 0 };
   let blink = 2,
     lid = 0,
@@ -94,7 +77,7 @@ export async function person(game: Game, who: Who, at: V3, yaw: number): Promise
     if (phase === 'toll') warned = false;
   });
 
-  const e: Entity = {
+  const e: Person = {
     ...thing(who, node, ['npc', 'interact'], at),
     name: who,
     yaw,
@@ -105,6 +88,12 @@ export async function person(game: Game, who: Who, at: V3, yaw: number): Promise
     pogo: part.pogo,
     lockable: false,
     mass: 900,
+    gaze: null,
+    play(act, seconds = Infinity) {
+      doing = act;
+      until = game.time + seconds;
+    },
+    wear: (l) => acting.wear?.(l),
     focus: (out) => acting.face.localToWorld(out.copy(acting.at)),
     scan: () => card(game, who),
     interact: {
@@ -143,22 +132,29 @@ export async function person(game: Game, who: Who, at: V3, yaw: number): Promise
       }
 
       acting.face.localToWorld(face.copy(acting.at));
-      to.copy(hero.pos).setY(hero.pos.y + hero.height * 0.86).sub(face).applyQuaternion(q.copy(node.quaternion).invert());
+      if (e.gaze) to.copy(e.gaze);
+      else to.copy(hero.pos).setY(hero.pos.y + hero.height * 0.86);
+      to.sub(face).applyQuaternion(q.copy(node.quaternion).invert());
       const aside = Math.atan2(to.x, to.z),
         close = level && flat < COMPANY && Math.abs(aside) < 2.1;
       now.dt = Math.min(dt, 0.05);
       now.time = g.time;
       now.near += ((close || act ? 1 : 0) - now.near) * toward(dt, 3);
       now.talk += ((act ? 1 : 0) - now.talk) * toward(dt, 4);
-      now.yaw = aside * now.near;
-      now.tilt = Math.atan2(-to.y, Math.hypot(to.x, to.z) + 0.3) * now.near;
+      // Company is worth turning the head for, and so is whatever they were told to look at.
+      const heed = e.gaze ? 1 : now.near;
+      now.yaw = aside * heed;
+      now.tilt = Math.atan2(-to.y, Math.hypot(to.x, to.z) + 0.3) * heed;
       mumble -= dt;
       now.saying += ((act?.typing || mumble > 0 ? 1 : 0) - now.saying) * toward(dt, 14);
       if (mumble > 0 && !act && (syllable -= dt) < 0) {
         syllable = 0.15 + Math.random() * 0.08;
         g.sound.play('talk-' + who, face, { gain: 0.6, pitch: 0.92 + Math.random() * 0.16 });
       }
-      for (const k of manners) w[k] += ((act?.act === k ? 1 : 0) - w[k]) * toward(dt, 6);
+      if (doing && g.time > until) doing = '';
+      const does = act?.act ?? doing;
+      if (does) w[does] ??= 0;
+      for (const k in w) w[k] += ((does === k ? 1 : 0) - w[k]) * toward(dt, 6);
       now.cross = Math.max(0, now.cross - dt / 2.6);
       now.dread += ((g.cycle.phase === 'toll' || g.cycle.phase === 'beat' ? 1 : 0) - now.dread) * toward(dt, 2);
       now.blow = g.cycle.phase === 'beat' && g.cycle.force - wasForce > 0.12;

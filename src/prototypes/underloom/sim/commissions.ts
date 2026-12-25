@@ -1,3 +1,4 @@
+import { startStory } from '../story';
 import type { Game } from '../game/types';
 import type { Creature } from '../fauna/creature';
 import type { Self } from '../fauna/names';
@@ -148,6 +149,7 @@ export function deliverNib(game: Game): boolean {
 
 /** Listens for the things the jobs ask for. Returns the per-step part. */
 export function startCommissions(game: Game): () => void {
+  startStory(game);
   // A Nib in the arms when an area is thrown away, at a gate or by leaving the game, has to be made again.
   let neighbour = '';
   game.bus.on('scan', ({ card }) => {

@@ -1,0 +1,211 @@
+/** The Last Row. Three things you could do, and one more if you brought everyone. */
+import * as T from 'three';
+import type { Game } from '../../game/types';
+import { set } from '../../people/talk';
+import { canTie, now, type Now } from '../now';
+import type { SceneBook } from '../scenes';
+import type { Stage } from '../director';
+import { S } from '../voices/snell';
+import { helped } from '../where';
+import { credits } from './credits';
+import { face, guest, v } from './parts';
+
+/** Who isn't holding a corner, said as you would see it. */
+export function missing(n: Now): string[] {
+  const out: string[] = [];
+  if (!n.is('#farthing')) out.push('the Three are one short');
+  if (!n.flag('pim.down')) out.push('Pim is still up on the Crown');
+  if (!n.flag('sixth.home')) out.push('Wray has gone back up for the sixth');
+  for (const [h, who] of [['murrey', 'Master Murrey is looking at his feet'], ['provost', 'the Provost is listening for something else'], ['treadler', "Nan won't look round"], ['reader', 'the Reader thinks it did it']] as const) if (!n.flag('forgiven.' + h)) out.push(who);
+  return out;
+}
+const mind = (end: string) => (g: Game) => {
+  g.save.flags['end.' + end] = 1;
+  g.sound.boss?.(null);
+};
+/** Everything goes quiet, and then the tune. */
+async function hush(s: Stage, end: string) {
+  s.game.sound.tension(0);
+  s.game.sound.boss?.('ending-' + end);
+  await s.wait(0.4);
+}
+/** The hero's own body, put out of sight while something else is them. */
+function hide(s: Stage) {
+  const hero = s.game.player.node;
+  let off = true;
+  s.every(() => (hero.visible = !off));
+  const show = () => ((off = false), (hero.visible = true));
+  hero.visible = false;
+  s.finally(show);
+  return show;
+}
+
+export const ends: SceneBook = {
+  'end.choose': {
+    needs: "reed.hook, when the hero reaches the shears. Marks: 'shears', 'edge' (where the last thread is), 'hook-cam'. Plays whichever is chosen. Resolves false if they'd rather think.",
+    when: (n) => n.is('#finisher'),
+    again: true,
+    bare: true,
+    async run(s, b) {
+      const n = now(b.game),
+        gone = missing(n),
+        could = canTie(n);
+      if (b.has('hook-cam')) await s.shot(b.at('hook-cam'), b.at('edge'), { over: 1.4, fov: 46 });
+      const pick = await b.game.ui.choose(
+        'The last row',
+        [
+          { id: 'hold', label: 'Hold it', detail: 'Be the last stay. It goes on as it is, for as long as you do.' },
+          { id: 'finish', label: 'Finish it', detail: 'Pick up the shears, and hand them to the person who knows how.' },
+          could
+            ? { id: 'tie', label: 'Tie it off', detail: 'Every edge at once, with somebody on each, and you with the knot.' }
+            : { id: 'none', label: 'Tie it off', detail: set(`There would have to be somebody on every edge. ${gone[0][0].toUpperCase() + gone[0].slice(1)}${gone.length > 1 ? `, and that is not the only corner with nobody on it` : ''}.`), disabled: true },
+          ...(could ? [] : [{ id: 'back', label: 'Go back for them', detail: 'It has waited eleven generations. It can wait while you walk to Selvage.' }]),
+          { id: 'stay', label: 'Stand here a bit longer', detail: 'Nobody will say anything.' },
+        ],
+        'There is one thread. You are holding it.',
+      );
+      if (pick === 'back') s.finally(() => void s.game.go('world', 'selvage.town'));
+      else if (pick === 'hold' || pick === 'finish' || pick === 'tie') b.game.save.flags['end.pick'] = ['hold', 'finish', 'tie'].indexOf(pick) + 1;
+    },
+  },
+  'end.hold': {
+    needs: 'Played by `ending(room)`.',
+    again: true,
+    travels: true,
+    async run(s) {
+      const { game } = s,
+        hero = game.player;
+      await hush(s, 'hold');
+      await s.frame(hero, 'whole', { over: 1.4 });
+      await s.caption('You take the end of it round your wrist again, and round the hook, and round you.', 4.2);
+      await s.caption('It is not heavy. It was only ever going to be for the evening.', 4);
+      await game.go('world', 'selvage.town', { quiet: true, seconds: 1.6 });
+      hide(s);
+      // Over the fountain, on one thread: a bell.
+      const at = v(0, 9.5, 0).add(new T.Vector3(...square)),
+        bell = hang(at);
+      game.scene.add(bell.node);
+      s.finally(() => bell.dispose());
+      s.every((_dt, t) => bell.sway(t));
+      await s.shot(at.clone().add(v(3.2, -0.6, 4.6)), at, { fov: 34 });
+      await s.wait(2.6);
+      s.sound('bell-mid', at, { gain: 0.8 });
+      await s.wait(1.4);
+      await s.shot(at.clone().add(v(12, 1, 17)), at.clone().add(v(0, -5, 0)), { over: 9, fov: 50 });
+      await s.caption("It is a quarter to.", 3);
+      await s.caption('The bunting stays where it points. The soup is a hundred and ninety years old. Nobody has a birthday.', 5.4);
+      await s.caption('Somebody has put a bowl out, underneath. It is there every night, and it is always still full.', 5.4);
+      await s.wait(1);
+      await s.shot(at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), { over: 60, fov: 50 });
+      await credits(s, game, 'hold');
+    },
+    after: mind('hold'),
+  },
+  'end.finish': {
+    needs: 'Played by `ending(room)`.',
+    again: true,
+    travels: true,
+    async run(s, b) {
+      const { game } = s,
+        hero = game.player;
+      await hush(s, 'finish');
+      const near = hero.pos.clone().add(v(Math.sin(hero.yaw) * 2.2, 0, Math.cos(hero.yaw) * 2.2)),
+        e = await guest(s, b, 'snell', near, 'bare');
+      face(e, hero.pos);
+      await s.frame([hero, e], 'whole', { over: 1.4 });
+      await s.say(e, [
+        S('Thank you.', 'nod'),
+        S('It will be one stroke. I have never needed two.', 'fold'),
+        S('Somebody usually holds the end, so that it doesn\'t drop. You needn\'t. But I have always thought it was kind.', 'offer'),
+      ]);
+      await s.frame(hero, 'face', { over: 1 });
+      await s.wait(1.4);
+      // The dark is a good deal longer than it needs to be.
+      s.sound('moment.snip', hero.pos);
+      await game.go('world', 'thrums.heap', { quiet: true, seconds: 2.6 });
+      const at = game.player.pos.clone();
+      const show = hide(s);
+      await s.shot(at.clone().add(v(2.6, 0.5, 3.4)), at.clone().add(v(0, 0.3, 0)), { fov: 40 });
+      s.sound('moment.sweep', at);
+      await s.caption('A broom goes by. It is a careful broom.', 3.4);
+      await s.wait(1.2);
+      // Something with a bell on its head sits up.
+      show();
+      s.sound('bell-high', at, { gain: 0.4 });
+      await s.frame(hero, 'whole', { over: 1.6 });
+      await s.wait(1.6);
+      await s.caption('The broom stops.', 2.2);
+      await s.caption(set("'That corner is clean enough.'"), 3.4);
+      await s.shot(at.clone().add(v(5, 3.5, 8)), at, { over: 50, fov: 46 });
+      await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
+      await credits(s, game, 'finish');
+    },
+    after: mind('finish'),
+  },
+  'end.tie': {
+    needs: "Played by `ending(room)`. Marks 'corner' (up to nine, round the edge of the room, for people to stand on) if there are any.",
+    again: true,
+    travels: true,
+    when: canTie,
+    async run(s, b) {
+      const { game } = s,
+        hero = game.player,
+        spots = b.room.has('corner') ? b.room.marks('corner') : [];
+      await hush(s, 'tie');
+      await s.frame(hero, 'whole', { over: 1.2 });
+      await s.caption('You ring your bell. It is a small one, and it does not want anything.', 4);
+      s.sound('bell-high', hero.pos);
+      let i = 0;
+      for (const { who } of helped) {
+        const m = spots[i] ?? { at: hero.pos.clone().add(v(Math.sin((i / helped.length) * 6.28) * 6, 0, Math.cos((i / helped.length) * 6.28) * 6)), yaw: 0 };
+        i++;
+        const e = await guest(s, b, who, m.at, who === 'threes' ? '4' : who === 'madder' ? '3' : undefined);
+        face(e, hero.pos);
+        if (s.skipped) continue;
+        await s.frame(e, 'whole');
+        s.sound('talk-' + who, e.pos);
+        await s.wait(0.9);
+      }
+      const tall = await guest(s, b, 'snell', hero.pos.clone().add(v(3, 0, 2)), 'bare');
+      face(tall, hero.pos);
+      await s.frame([hero, tall], 'whole', { over: 1 });
+      await s.say(tall, [S('Four more have hold of it, where you can\'t see. I went round.', 'nod'), S('I have an edge as well. I hope that\'s all right. I took my gloves off.', 'offer')]);
+      await s.caption('You can feel which is which. One is wet. One hums. One is as heavy as a house. One keeps asking what happens next.', 6);
+      const steps = ['Running, to bring the two sides together.', 'Tacking, so that they stay.', 'Catch, and don\'t let go.', 'A ladder, up the inside, where it won\'t show.', 'And a double knot, because it is a poor light.'];
+      for (const [k, line] of steps.entries()) {
+        await s.frame(hero, k % 2 ? 'face' : 'whole', { over: 0.6, side: k % 2 ? 0.7 : -0.7 });
+        s.sound('moment.stay', hero.pos, { pitch: 0.8 + k * 0.12 });
+        await s.caption(set(line), 2.2);
+      }
+      s.sound('moment.row', hero.pos);
+      await s.caption('Nobody cuts anything.', 2.6);
+      const { outside } = await import('./outside');
+      await outside(s);
+      await credits(s, game, 'tie');
+    },
+    after: mind('tie'),
+  },
+};
+/** The middle of the square in Selvage, over the fountain. */
+export const square: [number, number, number] = [0, 0, 0];
+
+/** One cracked bell on a thread. */
+function hang(at: T.Vector3) {
+  const node = new T.Group(),
+    brass = new T.MeshStandardMaterial({ color: 0xa8854a, roughness: 0.6, metalness: 0.2, flatShading: true }),
+    thread = new T.MeshBasicMaterial({ color: 0xf0a63a }),
+    bell = new T.Mesh(new T.LatheGeometry([[0.46, 0], [0.42, 0.06], [0.33, 0.3], [0.27, 0.5], [0.12, 0.62], [0, 0.64]].map(([x, y]) => new T.Vector2(x, y)), 12), brass),
+    line = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 60, 4).translate(0, 30.6, 0), thread);
+  node.add(bell, line);
+  node.position.copy(at);
+  return {
+    node,
+    sway: (t: number) => (node.rotation.z = Math.sin(t * 0.8) * 0.02),
+    dispose() {
+      node.removeFromParent();
+      for (const m of [bell, line]) m.geometry.dispose();
+      brass.dispose();
+      thread.dispose();
+    },
+  };
+}
