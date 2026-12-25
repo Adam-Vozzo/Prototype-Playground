@@ -1,0 +1,674 @@
+/**
+ * The run of a boss fight: asleep, a short waking, then move after move (warn, strike, stuck), going down, changing its mind, the end,
+ * and starting again when the hero dies. A boss's own file says what it is, what its moves are (moves.ts) and how its body takes each
+ * of these; everything that has to be the same in every fight is here. How to make one: docs/underloom/bosses.md.
+ */
+import * as T from 'three';
+import type { Mason } from '../areas/mason';
+import type { Loom } from '../game/game';
+import { focusOf, thing } from '../game/registry';
+import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
+import type { Mark, P3 } from '../world/types';
+import { reachOf, touches, type Move, type Phase } from './moves';
+
+/** Where a fight happens. A Room is one, and so is the yard (yard.ts). */
+export interface Ring {
+  id: string;
+  game: Loom;
+  m: Mason;
+  box: T.Box3;
+  doors: Record<string, { at: P3 }>;
+  p(x: number, y: number, z: number): V3;
+  has(name: string): boolean;
+  mark(name: string): Mark;
+  marks(name: string): Mark[];
+  add<E extends Entity>(e: E): E;
+  every(f: (dt: number) => void): void;
+  onEnter(f: (from: string | null) => void): void;
+  onLeave(f: () => void): void;
+  off(f: () => void): void;
+  get(key: string): number;
+  set(key: string, value?: number): void;
+  done(flag: string): void;
+  item?(id: string, at: V3): Entity | null;
+  /** All its doors shut, and stay shut. */
+  shut?(yes: boolean): void;
+}
+
+export interface BossPlan {
+  id: string;
+  name: string;
+  /** '#snarl'. Set when it is over, however it ends. */
+  flag: string;
+  /** What it wants, in one sentence. If the fight doesn't show it, the fight is wrong. */
+  wants: string;
+  /** Stitches the hero is sure to have by now, for the judge. */
+  owns: string[];
+  phases: Phase[];
+  /** Seconds: waking (3 at most; 0.8 when it has been seen before), changing phase, and coming to its end. */
+  wakes: number;
+  turns: number;
+  ends: number;
+  /** Models and so on. Runs while the room is being made. */
+  make(f: Fight): Promise<Body>;
+  /** A bare arena to try it in (yard.ts), with the marks it needs: `mark(name, x, y, z, yaw)`. Its own id is the middle. */
+  yard(m: Mason, mark: (name: string, x: number, y: number, z: number, yaw?: number) => void): void;
+  /** Whose light and air the yard has. */
+  palette: keyof typeof import('../areas/palettes').palettes;
+  /** What is left of it, for whoever comes by when it is long over. One that talks: gives back who there is to talk to. */
+  after(r: Ring, settled: boolean): Promise<Entity | void> | Entity | void;
+}
+export interface Body {
+  /** What one locks on to, and what the camera leans to. */
+  core: Entity;
+  /** Every step, at every stage: put the body where `f.stage`, `f.k`, `f.id` and `f.at` say. */
+  update(dt: number): void;
+  /** Between moves: move `f.at` to where it wants to be. False: not ready for the next one yet. */
+  roam?(dt: number): boolean | void;
+  /** Which of these next? Nothing: the fight chooses. */
+  next?(could: string[]): string | null | undefined;
+  /** A move begins its warning, lands, and has landed (or was beaten back). */
+  warns?(id: string): void;
+  lands?(id: string): void;
+  spent?(id: string): void;
+  /** A blow has touched the hero. */
+  hits?(id: string): void;
+  /** For one with a Voice: the phase that opens with `voice.turn()`, the scene that may end it there. */
+  turnAt?: number;
+  /** The next phase begins, counted from 0. */
+  turns?(phase: number): void;
+  /** Where the hero hangs when a move takes hold of them. */
+  grip?: T.Object3D;
+  /** Back to how it was before anybody came. */
+  reset(): void;
+  dispose(): void;
+}
+/** What is said round a fight, by a boss that talks: `hand()` in story/index.ts gives one. It has the last word, and sets the flag. */
+export interface Voice {
+  before(): Promise<unknown>;
+  says(moment: string): void;
+  after(): Promise<unknown>;
+  settle(): void;
+  /** Half way: a scene that can end the fight then and there. True if it did. */
+  turn(): Promise<boolean | unknown>;
+}
+export type Stage =
+  | 'asleep'
+  | 'talks' // a scene has the hero: before the fight, half way, or after
+  | 'wakes'
+  | 'roam'
+  | 'warn' // a move is announced
+  | 'blow' // it can hurt
+  | 'spent' // it is stuck: the opening
+  | 'holds' // it has the hero
+  | 'down' // staggered: the big opening
+  | 'turns'
+  | 'ends'
+  | 'settles' // it lets you by
+  | 'over'
+  | 'lost'; // the hero died
+
+export interface PartOptions {
+  name: string;
+  radius: number;
+  height: number;
+  /** Its middle, in the world: something that moves with the body, or a function. */
+  on: T.Object3D | ((out: V3) => V3);
+  /** Share of a blow that goes in. Default: all of it while it is open, a third otherwise. 0 rings like armour. */
+  soft?: (hit: Hit) => number;
+  /** Is it there to be hit just now? */
+  live?: () => boolean;
+  /** Before anything else happens to a blow. Return a result to have dealt with it. */
+  struck?: (hit: Hit) => HitResult | void;
+  lock?: boolean;
+  pogo?: boolean;
+  /** Keeps the hero out of it. */
+  wall?: boolean;
+  tags?: Tag[];
+}
+
+/** Seconds a first showing of a move takes, against later ones. */
+const SHOWN = 1.25;
+const chest = new T.Vector3(),
+  v = new T.Vector3(),
+  w = new T.Vector3();
+export const clamp = (n: number, a = 0, b = 1) => (n < a ? a : n > b ? b : n);
+export const damp = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+/** The short way round from one heading to another. */
+export const turnTo = (from: number, to: number) => {
+  const d = (to - from) % (Math.PI * 2);
+  return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d;
+};
+
+export class Fight {
+  readonly plan: BossPlan;
+  readonly ring: Ring;
+  readonly game: Loom;
+  body!: Body;
+  stage: Stage = 'asleep';
+  /** Seconds in this stage, how long it lasts, and 0..1 through it. */
+  t = 0;
+  dur = Infinity;
+  phase = 0;
+  /** Of this phase. */
+  hp = 0;
+  /** The move being made, or the last one. */
+  id = '';
+  /** Its ground point and the way it is turned. The boss moves these; blows are measured from them. */
+  at = new T.Vector3();
+  yaw = 0;
+  /** Where it means to hit, and the way it is aimed. Follows the hero until it is sure. */
+  aim = new T.Vector3();
+  way = 0;
+  /** Height of the arena's floor. */
+  floor = 0;
+  /** 1 as a blow goes in, dying away in a fifth of a second. And which way it went. */
+  flinch = 0;
+  flinchTo = new T.Vector3();
+  /** Radians a second it can turn to follow. */
+  turn = 7;
+  rand: () => number = Math.random;
+  /** People who asked for less motion. */
+  readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Who has died how often at it, for tuning and for talk. */
+  tries = 0;
+  /** How long this move's warning was, and how many moves there have been. */
+  dur0 = 0;
+  moves = 0;
+  parts: { e: Entity; o: PartOptions }[] = [];
+  /** Moves shown so far; the first time is slower. */
+  private shown = new Set<string>();
+  private last = ['', ''];
+  private strain = 0;
+  private touched = false;
+  private spoiled = false;
+  private bitten = 0;
+  private lent = 0;
+  private flashed = -9;
+  private told = '';
+  private left = false;
+
+  constructor(plan: BossPlan, ring: Ring) {
+    this.plan = plan;
+    this.ring = ring;
+    this.game = ring.game;
+  }
+  get hero(): Player {
+    return this.game.player;
+  }
+  get move(): Move {
+    return this.plan.phases[this.phase].moves[this.id];
+  }
+  get now(): Phase {
+    return this.plan.phases[this.phase];
+  }
+  get k() {
+    return this.dur === Infinity ? 0 : clamp(this.t / this.dur);
+  }
+  /** Is it a fight just now: does the hero have to mind, and do blows count? */
+  get on() {
+    return /^(roam|warn|blow|spent|holds|down)$/.test(this.stage);
+  }
+  get open() {
+    return this.stage === 'spent' || this.stage === 'down';
+  }
+  /** 0..1 of the whole. */
+  get health() {
+    if (/ends|over|settles/.test(this.stage) || this.hp <= 0) return 0;
+    const all = this.plan.phases.map((p) => p.hp),
+      sum = all.reduce((a, b) => a + b, 0);
+    return (all.slice(this.phase + 1).reduce((a, b) => a + b, 0) + Math.max(0, this.hp)) / sum;
+  }
+  /** How far off the hero is, along the ground. */
+  get apart() {
+    return Math.hypot(this.hero.pos.x - this.at.x, this.hero.pos.z - this.at.z);
+  }
+
+  /* ---------- setting up ---------- */
+
+  async make() {
+    const { ring, plan, game } = this;
+    this.hp = plan.phases[0].hp;
+    this.body = await plan.make(this);
+    if (game.signal.aborted) return this.body.dispose();
+    this.body.reset();
+    const offs = [
+      game.bus.on('death', ({ who }) => who === game.player && this.lose()),
+      // Everything put up afresh: a loading screen, or waking after a death.
+      game.bus.on('area', () => this.stage !== 'over' && this.stage !== 'asleep' && this.reset()),
+    ];
+    ring.onEnter(() => (this.left = false));
+    ring.onLeave(() => {
+      this.left = true;
+      if (this.stage !== 'over') this.reset();
+      this.music(null);
+    });
+    ring.every((dt) => this.step(dt));
+    ring.off(() => {
+      for (const f of offs) f();
+      this.quiet();
+      this.music(null);
+      this.body.dispose();
+    });
+  }
+  /** Something of it that can be hit. Goes where `on` goes. */
+  part(o: PartOptions): Entity {
+    const middle = (out: V3) => (typeof o.on === 'function' ? o.on(out) : out.setFromMatrixPosition(o.on.matrixWorld)),
+      e: Entity = {
+        // 'target' is what blows earn thread from and thrown things burst on, without its being one of the animals.
+        ...thing('target', new T.Object3D(), o.tags ?? []),
+        name: `${this.plan.id}.${o.name}`,
+        radius: o.radius,
+        height: o.height,
+        lockable: o.lock,
+        pogo: o.pogo,
+        traits: { soft: true } as Entity['traits'],
+        focus: (out) => out.copy(e.pos).setY(e.pos.y + e.height / 2),
+        update: (dt) => {
+          const x = e.pos.x,
+            y = e.pos.y,
+            z = e.pos.z;
+          middle(e.pos).y -= e.height / 2;
+          if (dt > 0) e.vel.set((e.pos.x - x) / dt, (e.pos.y - y) / dt, (e.pos.z - z) / dt).clampLength(0, 30);
+          const live = this.stage !== 'over' && (o.live?.() ?? true);
+          e.hit = live ? blow : undefined;
+          e.lockable = !!o.lock && live && this.stage !== 'asleep' && this.stage !== 'ends';
+          if (o.wall && live) this.keepOut(e, dt);
+        },
+      },
+      blow = (hit: Hit) => this.struck(e, o, hit);
+    e.hit = blow;
+    middle(e.pos).y -= e.height / 2;
+    this.parts.push({ e, o });
+    return this.ring.add(e);
+  }
+  /** The hero and it are not both there. */
+  private keepOut(e: Entity, dt: number) {
+    const p = this.hero;
+    if (p.seizedBy || p.move === 'dash' || p.pos.y > e.pos.y + e.height - 0.1 || p.pos.y + p.height < e.pos.y) return;
+    v.set(p.pos.x - e.pos.x, 0, p.pos.z - e.pos.z);
+    const d = v.length(),
+      deep = e.radius + p.radius - d;
+    if (deep <= 0) return;
+    if (d < 1e-3) v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    else v.divideScalar(d);
+    this.game.solids.move(p.pos, v.multiplyScalar(Math.min(deep, dt * 9)), p.radius, p.height);
+  }
+
+  /* ---------- the run of it ---------- */
+
+  private to(stage: Stage, dur = Infinity) {
+    this.stage = stage;
+    this.t = 0;
+    this.dur = dur;
+    this.tell();
+  }
+  /** Tell the bus, if there is something new to tell. */
+  private tell() {
+    const s = this.stage,
+      state: Events['boss']['state'] | null = s === 'asleep' || s === 'over' || s === 'talks' ? null : s === 'wakes' || s === 'turns' || s === 'lost' ? s : s === 'ends' ? 'beaten' : s === 'settles' ? 'settled' : s === 'down' ? 'open' : 'fight';
+    if (!state) return void (this.told = '');
+    const { phases, id, name } = this.plan,
+      sum = phases.reduce((a, p) => a + p.hp, 0),
+      hp = +this.health.toFixed(4),
+      key = `${state} ${this.phase} ${hp}`;
+    if (key === this.told) return;
+    this.told = key;
+    let rest = 1;
+    const notches = phases.slice(0, -1).map((p) => +(rest -= p.hp / sum).toFixed(4));
+    this.game.bus.emit('boss', { id, name, state, phase: this.phase, hp, notches });
+  }
+  step(dt: number) {
+    const { game, body, hero } = this,
+      p = this.now;
+    this.t += dt;
+    this.flinch *= Math.exp(-dt * 11);
+    if (this.stage === 'lost' && hero.hp > 0 && hero.move !== 'dead') this.reset();
+    if (this.stage === 'asleep') this.wait();
+    if (this.on || this.stage === 'turns') {
+      // The reed can wait. It has all the time there is.
+      if (game.cycle.phase === 'calm' && game.cycle.left < 20) game.cycle.left = 20;
+      if (hero.pos.y < game.area.floor) hero.place(this.ring.mark(this.plan.id).at, hero.yaw);
+    }
+    switch (this.stage) {
+      case 'wakes':
+        if (this.t >= this.dur) this.settleIn();
+        break;
+      case 'roam': {
+        const ready = body.roam?.(dt);
+        if (this.t >= p.rest && ready !== false && hero.hp > 0) {
+          const id = this.choose();
+          if (id) this.begin(id);
+        }
+        break;
+      }
+      case 'warn':
+        if (this.t < this.dur - (this.move.sure ?? 0.25)) this.follow(dt);
+        if (this.t >= this.dur) {
+          this.to('blow', this.move.active);
+          this.touched = false;
+          body.lands?.(this.id);
+        }
+        break;
+      case 'blow':
+        this.strikes(dt);
+        if (this.stage === 'blow' && this.t >= this.dur) this.after();
+        break;
+      case 'holds':
+        this.hold(dt);
+        break;
+      case 'spent':
+      case 'down':
+        if (this.t >= this.dur) this.to('roam');
+        break;
+      case 'turns':
+        if (this.t < this.dur) break;
+        if (this.voice && body.turnAt === this.phase) this.talk(this.voice.turn(), (over) => (over === true ? this.settle() : this.to('roam')));
+        else this.to('roam');
+        break;
+      case 'ends':
+      case 'settles':
+        if (this.t >= this.dur) this.finish();
+        break;
+    }
+    const { core } = body;
+    core.target = this.on ? hero : null;
+    core.menace = this.on ? 1 : 0;
+    body.update(dt);
+  }
+  /** Asleep. Silence once somebody is in the room with it, and the fight when they are clear of the door. */
+  private wait() {
+    const { game, hero, ring } = this;
+    if (this.left || !ring.box.containsPoint(hero.pos) || hero.hp <= 0) return;
+    this.music(0);
+    // Nobody starts anything while the reed is coming down.
+    if (game.cycle.phase !== 'calm' || !hero.grounded) return;
+    for (const d of Object.values(ring.doors)) if (ring.p(...d.at).distanceTo(hero.pos) < 3.2) return;
+    if (!this.voice) return this.wake();
+    ring.shut?.(true);
+    this.talk(this.voice.before(), () => this.wake());
+  }
+  /** A scene plays, and then: unless the hero has gone, or the room has. */
+  private talk(scene: Promise<unknown>, then: (what: unknown) => void) {
+    this.to('talks');
+    const at = this.spoken;
+    void scene.catch((e) => console.error(`underloom boss ${this.plan.id}: its scene failed`, e)).then((what) => {
+      if (this.stage === 'talks' && at === this.spoken && !this.game.signal.aborted) then(what);
+    });
+  }
+  /** Goes up at every reset, so that a scene begun before one doesn't start anything after it. */
+  private spoken = 0;
+  wake() {
+    const { ring, plan, hero, game } = this,
+      met = ring.get('met.' + plan.id);
+    ring.set('met.' + plan.id, met + 1);
+    this.tries = met;
+    ring.shut?.(true);
+    this.lent = game.save.settings.assist?.hearts ?? 0;
+    hero.hpMax += this.lent;
+    hero.heal(this.lent);
+    this.say('wake', 1);
+    this.follow(9);
+    this.to('wakes', met ? Math.min(0.8, plan.wakes) : plan.wakes);
+  }
+  private settleIn() {
+    this.music(1);
+    this.to('roam');
+  }
+  /** Turn after the hero, no faster than it can. */
+  private follow(dt: number) {
+    const { pos } = this.hero;
+    this.aim.set(pos.x, this.floor, pos.z);
+    this.way += clamp(turnTo(this.way, Math.atan2(pos.x - this.at.x, pos.z - this.at.z)), -this.turn * dt, this.turn * dt);
+  }
+  /** One that reaches them, not the same three times running, and sooner one they haven't seen. Null: too far off for any, so go on roaming. */
+  private choose(): string | null {
+    const { moves, rest } = this.now,
+      far = this.apart,
+      all = Object.keys(moves).filter((id) => moves[id].only !== 'then'),
+      reach = (id: string) => moves[id].far ?? reachOf(moves[id]) + 0.5;
+    let could = all.filter((id) => far >= (moves[id].near ?? 0) && far <= reach(id));
+    if (could.length > 1) could = could.filter((id) => !(id === this.last[0] && id === this.last[1]));
+    // It can't stand there for ever.
+    if (!could.length && this.t > rest + 4) could = [all.sort((a, b) => reach(b) - reach(a))[0]];
+    if (!could.length) return null;
+    const told = this.body.next?.(could);
+    if (told) return told;
+    const weigh = (id: string) => (moves[id].weight ?? 1) * (id === this.last[0] ? 0.3 : 1) * (this.shown.has(this.phase + id) ? 1 : 2.5);
+    let n = this.rand() * could.reduce((a, id) => a + weigh(id), 0);
+    for (const id of could) if ((n -= weigh(id)) <= 0) return id;
+    return could[could.length - 1];
+  }
+  begin(id: string) {
+    const key = this.phase + id,
+      slow = (this.game.save.settings.assist?.slow ?? 1) * (this.shown.has(key) ? 1 : SHOWN);
+    this.shown.add(key);
+    this.last = [id, this.last[0]];
+    this.id = id;
+    this.strain = 0;
+    this.spoiled = false;
+    this.way = this.yaw;
+    this.moves++;
+    this.dur0 = this.move.tell * slow;
+    this.to('warn', this.dur0);
+    this.say('tell', this.move.harm === 2 ? 0.8 : 1);
+    this.say(id);
+    this.body.warns?.(id);
+  }
+  /** Does it touch the hero in this step? */
+  private strikes(dt: number) {
+    const p = this.hero,
+      m = this.move,
+      b = clamp(this.t / this.dur),
+      a = clamp((this.t - dt) / this.dur);
+    if (this.touched || p.hp <= 0 || !m.danger.some((d) => touches(d, this.at, this.way, this.aim, { x: p.pos.x, y: p.pos.y, z: p.pos.z, radius: p.radius, height: p.height }, a, b, this.floor))) return;
+    if (m.holds && this.body.grip) {
+      if (!p.seize(this.body.core, this.body.grip)) return;
+      this.touched = true;
+      this.bitten = m.holds.every;
+      this.body.hits?.(this.id);
+      return this.to('holds', m.holds.long);
+    }
+    chest.copy(p.pos).y += p.height * 0.55;
+    // Away from it, unless it was standing right there.
+    v.set(p.pos.x - this.at.x, 0, p.pos.z - this.at.z);
+    if (v.lengthSq() < 0.01) v.set(Math.sin(this.way), 0, Math.cos(this.way));
+    const hit: Hit = { kind: 'slam', damage: m.harm, from: this.body.core, at: chest.clone(), dir: v.normalize().clone(), knock: m.knock ?? 7 };
+    // A dash goes through it; standing in it afterwards doesn't.
+    if (p.hurt(hit, this.game) === 'none') return;
+    this.touched = true;
+    this.body.hits?.(this.id);
+  }
+  private hold(dt: number) {
+    const p = this.hero,
+      m = this.move;
+    if (p.seizedBy !== this.body.core) return this.down(1.6);
+    this.bitten -= dt;
+    if (this.bitten <= 0 && m.holds) {
+      this.bitten = m.holds.every;
+      chest.copy(p.pos).y += 0.7;
+      p.hurt({ kind: 'bite', damage: 1, from: this.body.core, at: chest.clone(), dir: v.set(0, 1, 0).clone(), knock: 0 }, this.game);
+      this.say('squeeze');
+    }
+    if (this.t < this.dur || p.hp <= 0) return;
+    p.letGo();
+    p.launch(v.set(Math.sin(this.way) * 7, 6, Math.cos(this.way) * 7).clone());
+    this.after();
+  }
+  /** The blow is over: on to the next in a row, or stuck. */
+  private after() {
+    const { then, recover } = this.move;
+    this.body.spent?.(this.id);
+    if (then) return this.begin(then);
+    this.to('spent', recover);
+  }
+  /** Staggered: everything it has is soft. */
+  down(seconds: number) {
+    if (!this.on) return;
+    if (this.hero.seizedBy === this.body.core) this.hero.letGo();
+    this.strain = 0;
+    this.say('down');
+    this.to('down', seconds);
+  }
+
+  /* ---------- being hit ---------- */
+
+  private struck(e: Entity, o: PartOptions, hit: Hit): HitResult {
+    const { game } = this;
+    if (hit.from !== this.hero && hit.from && !hit.from.tags.has('pin') && !hit.from.carry) return 'none';
+    const own = o.struck?.(hit);
+    if (own) return own;
+    if (!this.on) return 'none';
+    const m = this.move;
+    // Struck back at the very moment: the blow never comes.
+    if (this.stage === 'warn' && m.beat && !this.spoiled && this.t > this.dur - m.beat && (hit.kind === 'strike' || hit.kind === 'plunge')) {
+      game.hitstop(0.13);
+      this.shake(0.5);
+      game.sound.play('clink', hit.at, { pitch: 0.7 });
+      game.fx.burst('spark', hit.at, { dir: hit.dir.clone().negate(), count: 16, speed: 7 });
+      this.react(e, hit, 1);
+      this.body.spent?.(this.id);
+      this.down(1.7);
+      this.wound(hit.damage);
+      return 'hurt';
+    }
+    // Too soon, and that was the chance: otherwise swinging without looking would beat everything back.
+    if (this.stage === 'warn' && hit.kind === 'strike') this.spoiled = true;
+    const soft = o.soft ? o.soft(hit) : this.open ? 1 : 0.34;
+    if (soft <= 0) {
+      this.say('armour');
+      return 'clink';
+    }
+    this.react(e, hit, soft);
+    return this.wound(hit.damage * soft);
+  }
+  private react(e: Entity, hit: Hit, soft: number) {
+    this.flinch = Math.max(this.flinch, 0.4 + 0.6 * soft);
+    this.flinchTo.copy(hit.dir);
+    this.flash(0.35 + 0.65 * soft);
+    if (soft > 0.5) this.say('hurt');
+    void e;
+  }
+  /** Take this off its health. For the boss's own rules as well: a lamp dropped on it, a gear stopped. */
+  wound(damage: number): HitResult {
+    if (!this.on) return 'none';
+    this.hp -= damage;
+    if (this.open) this.strain += damage;
+    if (this.hp <= 0) {
+      if (this.phase < this.plan.phases.length - 1) this.next();
+      else {
+        this.beaten();
+        return 'dead';
+      }
+    } else if (this.now.poise && this.strain >= this.now.poise && this.stage !== 'down') this.down(this.now.daze ?? 2);
+    this.tell();
+    return 'hurt';
+  }
+  /** White for an instant. Three times a second at the most, and dim for those who asked. */
+  flash(n: number) {
+    const { skin } = this.body.core;
+    if (!skin || this.game.time - this.flashed < 0.33) return;
+    this.flashed = this.game.time;
+    skin.flash(n * (this.game.save.settings.dim ? 0.3 : 1));
+  }
+  private next() {
+    if (this.hero.seizedBy === this.body.core) this.hero.letGo();
+    this.phase++;
+    this.hp = this.now.hp;
+    this.last = ['', ''];
+    this.game.hitstop(0.16);
+    this.shake(0.7);
+    this.say('turn');
+    this.music(this.phase + 1);
+    this.to('turns', this.plan.turns);
+    this.body.turns?.(this.phase);
+  }
+  private beaten() {
+    if (this.hero.seizedBy === this.body.core) this.hero.letGo();
+    this.game.hitstop(0.28);
+    this.shake(1);
+    this.say('end');
+    this.music(null);
+    this.quiet();
+    this.to('ends', this.plan.ends);
+  }
+  /** They have parted without killing. */
+  settle() {
+    if (this.stage === 'over' || this.stage === 'ends' || this.stage === 'settles' || this.stage === 'lost') return;
+    if (this.hero.seizedBy === this.body.core) this.hero.letGo();
+    this.say('settle');
+    this.music(null);
+    this.quiet();
+    this.to('settles', this.plan.ends);
+    this.ring.done(this.plan.flag + '-settled');
+  }
+  private finish() {
+    const done = () => {
+      this.to('over');
+      this.ring.shut?.(false);
+      this.ring.done(this.plan.flag);
+      this.over?.();
+    };
+    // Whoever talks has the last word, and sets the flag with it; `done` is only sure of it.
+    if (this.voice) this.talk(this.voice.after(), done);
+    else done();
+  }
+  voice: Voice | null = null;
+  /** Set by index.ts: what the winner gets. */
+  over: (() => void) | null = null;
+
+  /* ---------- losing, and once more ---------- */
+
+  private lose() {
+    if (!this.on && this.stage !== 'turns' && this.stage !== 'wakes') return;
+    this.music(null);
+    this.quiet();
+    this.ring.shut?.(false);
+    this.to('lost');
+  }
+  /** What the fight itself lent, back. */
+  private quiet() {
+    if (!this.lent) return;
+    this.hero.hpMax -= this.lent;
+    this.hero.hp = Math.min(this.hero.hp, this.hero.hpMax);
+    this.lent = 0;
+  }
+  reset() {
+    this.spoken++;
+    this.quiet();
+    this.ring.shut?.(false);
+    if (this.hero.seizedBy === this.body.core) this.hero.letGo();
+    this.phase = 0;
+    this.hp = this.plan.phases[0].hp;
+    this.id = '';
+    this.last = ['', ''];
+    this.strain = this.flinch = 0;
+    this.to('asleep');
+    this.body.reset();
+  }
+
+  /* ---------- small services ---------- */
+
+  /** A sound of its own: 'boss.<id>.<name>'. Names nobody has made yet are silent. */
+  say(name: string, pitch = 1, at?: V3) {
+    this.game.sound.play(`boss.${this.plan.id}.${name}`, at ?? focusOf(this.body.core, w), { pitch });
+  }
+  music(phase: number | null) {
+    if (phase === this.tune) return;
+    this.tune = phase;
+    this.game.sound.boss?.(phase === null ? null : this.plan.id, phase ?? undefined);
+  }
+  private tune: number | null = null;
+  shake(n: number, at?: V3) {
+    if (!this.still) this.game.shake(n, at);
+  }
+  /** Keep a point inside a circle round the arena's middle. */
+  within(p: V3, r: number) {
+    const mid = this.ring.mark(this.plan.id).at,
+      x = p.x - mid.x,
+      z = p.z - mid.z,
+      d = Math.hypot(x, z);
+    if (d > r) p.set(mid.x + (x / d) * r, p.y, mid.z + (z / d) * r);
+    return p;
+  }
+}

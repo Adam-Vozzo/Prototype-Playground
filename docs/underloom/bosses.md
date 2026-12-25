@@ -1,0 +1,57 @@
+# How to build a boss
+
+The run of every fight is `src/prototypes/underloom/bosses/fight.ts`: waking, warnings, blows, openings, phases, dying, trying again, the end. Your boss is one file: numbers, and how its body takes them. `bosses/straw.ts` is a whole one made of boxes; copy it.
+
+**Try it:** `#/underloom?area=sampler&boss=<id>` (a bare arena). **In a room:** in `live`, `await boss(r, '<id>', { item: 'running' })`. If its flag is set there is no fight, and `after` puts up what is left.
+
+## Before any code
+1. One sentence: what does it want? That is `wants`. If the fight doesn't show it, change the fight.
+2. Two or three phases, each another sentence (`says`), not more of the last one.
+3. Three to five moves a phase, answered in at least three different ways. Use the region's rule, and the stitch learned there.
+4. An outline you'd know at 20 m in fog. It stands on, or hangs from, something you can see (world.md §3): nothing floats, arenas included.
+
+## The file: a `BossPlan`
+`id, name, flag, wants, owns, phases, wakes (3 s at most), turns, ends, palette, make, yard, after`. Then add one line to `later` in `bosses/index.ts`.
+- `owns`: stitches the hero is *sure* to have. The judge allows no others.
+- `yard(m, mark)`: a plain floor with the marks you need. The mark named after your boss is the middle of the arena. Say at the top of the file what the real room must have: size, floor, cover, things to climb, marks. Its builder reads that.
+- `make(f)` gives a `Body`. `update(dt)` runs every step at every stage: read `f.stage`, `f.id` (the move), `f.k` (0..1 through the stage), `f.t`, and pose the body. Ease towards poses so that stages blend.
+- You move `f.at` (its ground point) and `f.yaw`. Blows are measured from `f.at`, along `f.way`; let it go wherever the hero can stand, or there is a safe spot; `f.aim` is where the hero was when it made up its mind.
+
+| Stage | | You do |
+| --- | --- | --- |
+| `asleep` | Nobody near. Silence once the hero is inside | Lie there, looking like what it is |
+| `wakes` | Doors shut. 0.8 s if they have met before | Show size and what it wants |
+| `roam` | Between moves | `roam(dt)`: move `f.at` |
+| `warn` | A move is announced | A shape nobody can mistake for another move's |
+| `blow` | It can hurt | Match the danger exactly |
+| `spent` | Stuck, and open | Look stuck. Show the soft place |
+| `down` | Staggered: the big opening | Same, more so |
+| `turns` `ends` `settles` | New phase, beaten, parted in peace | One clear picture each |
+
+## Moves are data (`moves.ts`)
+`{ does, tell, active, recover, harm, danger, answers }`, and if needed `sure, near, far, weight, beat, then, only, holds, knock`.
+- `danger`: `disc`, `ring` (jump it), `lane`, `sweep`, `body` (it runs at you). Metres and degrees; the picture must agree with them.
+- `answers`: `away jump duck dash behind close beat`, the one it teaches first. Every one listed is tried by the judge.
+- `beat: 0.28`: struck in the last 0.28 s of its warning, and not before, it is thrown back and goes down.
+- `sure`: it stops following this long before the blow. A disc on the hero needs `sure` × 6 m/s to be more than its radius.
+- `then`: a second blow, with a warning of its own. `holds`: it grabs; give the body a `grip`.
+- `harm: 2` needs 0.8 s of warning and glowing red (`body.tell`). Nothing else on a boss glows red, and nothing before the Drifts takes two.
+
+## Parts to hit: `f.part({ name, on, radius, height })`
+`on` is a joint or a function. `soft(hit)` is the share of a blow that goes in: by default all of it when open, a third otherwise; 0 rings like armour. `live()`: is it there to be hit? `struck(hit)`: deal with a blow yourself (a pin in a gear). `wall`: keeps the hero out. Make one `core` with `lock: true` and give it the rig's `skin`. Not everything is damage: `f.wound(n)` and `f.down(seconds)` are for lamps dropped and gears stopped.
+
+## Ending without a kill
+Call `f.settle()` at the moment they come to terms. It sets the flag, and `<flag>-settled` as well, which `after` is told. As hard to find as winning, and as good to watch.
+**The four Hands and anyone else who talks:** `boss(r, 'murrey', { voice: (body) => hand(r, 'murrey', body) })`, with `hand` from `story/index.ts`. The scenes before and after, and the flag, are then the story's. Call `f.voice?.says('red')` in the middle. Set `turnAt: 1` on the body to try `turn()` as that phase opens; if the scene ends the fight, it is settled. `after` should return the one there is to talk to.
+
+## Done for you, so don't
+Doors, the Toll held off, name and health readout (the `boss` event; `ui` draws it), music phases, getting up after dying with everything reset, slower warnings and extra stitches from the settings, a first showing of each move a quarter slower, pushing the hero out of walls, white flashes never more than three a second (`f.flash`), and no shaking for those who asked for less motion (`f.shake`, `f.still`).
+
+## Sounds
+`f.say('name')` plays `boss.<id>.<name>`; names nobody has made yet are silent. You get `wake tell hurt armour down turn end settle squeeze` and one for each move's id without asking. Send `audio` the list with a line on each.
+
+## Is it good?
+`node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/bosses.js --query "who=<id>&runs=3&moves=1"`
+- **The judge** plays every answer from every distance, with a hero who takes 0.3 s to notice. It must find nothing wrong.
+- **careful** must win in under 180 s, and 90 to 180 s is the aim. **masher** (runs up and strikes) must lose. **idler** must die, slowly. Then the hero stands in every corner, and it has to come.
+- Bots prove that it is possible and fair. They can't tell you whether it can be read, or is any fun. Take pictures of every warning at the game's camera, look at them hard, and play it.

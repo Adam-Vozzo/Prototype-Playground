@@ -1,0 +1,223 @@
+/**
+ * Three heroes for trying a boss with, all on the real controls: 'careful' takes 0.3 s to notice a warning and then does what works,
+ * hits it when it is open and mends when it can; 'masher' runs up and strikes; 'idler' stands there. For tools/underloom/checks/bosses.js.
+ */
+import type { Loom } from '../game/game';
+import type { Hit } from '../game/types';
+import type { Fight, PartOptions } from './fight';
+import { survives, type Moment, type Plan } from './moves';
+
+export type Style = 'careful' | 'masher' | 'idler';
+export interface Result {
+  style: Style;
+  won: boolean;
+  how: string;
+  seconds: number;
+  /** Stitches lost, and to what. */
+  lost: number;
+  by: Record<string, number>;
+  /** Seconds spent in each phase. */
+  phases: number[];
+  /** Seconds in which there was something soft to hit. */
+  open: number;
+  mended: number;
+  downs: number;
+}
+const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
+
+export async function play(g: Loom & { run(s: number, each?: () => void): void }, f: Fight, style: Style, most = 300, each?: () => void): Promise<Result> {
+  const { input, player: p, rigging } = g,
+    out: Result = { style, won: false, how: 'time ran out', seconds: 0, lost: 0, by: {}, phases: [], open: 0, mended: 0, downs: 0 },
+    v = input.virtual;
+  let hp = p.hp,
+    plan: Plan | null = null,
+    of = '',
+    since = 0,
+    tapped = 0,
+    leapt = 0,
+    seen = '',
+    was = '',
+    died = false;
+  const stop = () => {
+    v.x = v.y = 0;
+    v.down.clear();
+  };
+  const go = (heading: number, pace = 1) => {
+    const a = heading - rigging.yaw;
+    v.y = Math.cos(a) * pace;
+    v.x = -Math.sin(a) * pace;
+  };
+  const tap = (every: number) => {
+    // Down for one step in so many.
+    tapped += 1 / 60;
+    v.down.delete('strike');
+    if (tapped > every) {
+      tapped = 0;
+      v.down.add('strike');
+    }
+  };
+  /** The best thing to hit, and how. */
+  const target = () => {
+    let best: { o: PartOptions; e: Fight['parts'][0]['e']; how: 'strike' | 'plunge'; worth: number; d: number } | null = null;
+    for (const { e, o } of f.parts) {
+      if (!e.hit) continue;
+      const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius,
+        ask = (kind: Hit['kind']) => (o.soft ? o.soft({ kind, damage: 5, from: p, at: e.pos, dir: e.pos, knock: 1 }) : f.open ? 1 : 0.34);
+      const low = e.pos.y - f.floor,
+        top = low + e.height;
+      const tries: ['strike' | 'plunge', boolean][] = [
+        ['strike', low < 2],
+        ['plunge', o.pogo !== false && top < 2.6],
+      ];
+      for (const [how, can] of tries) {
+        if (!can) continue;
+        const worth = ask(how) * (how === 'plunge' ? 0.8 : 1) - d * 0.03;
+        if (ask(how) > 0 && (!best || worth > best.worth)) best = { o, e, how, worth, d };
+      }
+    }
+    return best;
+  };
+  const attack = () => {
+    const b = target();
+    if (!b) return stop();
+    const to = Math.atan2(b.e.pos.x - p.pos.x, b.e.pos.z - p.pos.z);
+    v.down.delete('jump');
+    if (b.how === 'plunge') {
+      if (b.d > 0.5) go(to);
+      else go(to, 0.5);
+      if (p.grounded && b.d < 0.9 && leapt <= 0) {
+        v.down.add('jump');
+        leapt = 0.45;
+      } else if (!p.grounded) {
+        if (p.vel.y > 1 && leapt > 0) v.down.add('jump');
+        v.down.delete('strike');
+        if (p.vel.y < 4 && p.pos.y > b.e.pos.y + b.e.height * 0.9 && p.move !== 'plunge') tap(0.05);
+      }
+      leapt -= 1 / 60;
+      return;
+    }
+    if (b.d > 1.1) go(to);
+    else go(to, 0.12);
+    if (b.d < 1.7) tap(style === 'masher' ? 0.12 : 0.18);
+    else v.down.delete('strike');
+  };
+  /** What to do about the move being made. */
+  const answer = () => {
+    const m = f.move,
+      now: Moment = { t: f.stage === 'blow' ? f.dur0 + f.t : f.t, it: f.at, way: f.way, aim: f.aim, hero: p.pos, tell: f.stage === 'blow' ? f.dur0 : f.dur, floor: f.floor },
+      left = f.stage === 'warn' ? f.dur - f.t : 0,
+      home = f.ring.mark(f.plan.id).at,
+      // Rather back into the middle than into a corner.
+      ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost);
+    const slack = { ...m, danger: m.danger.map((d) => ({ ...d, ...('r' in d && { r: d.r + 0.25 }), ...('wide' in d && { wide: d.wide + 0.4 }), high: d.high + 0.1 })) } as typeof m,
+      ok = (q: Plan) => survives(slack, now, q);
+    if (!p.grounded) return plan;
+    if (ok({ run: null })) return { run: null };
+    // Strike as it falls: the Crook takes 0.06 s to arrive.
+    if (m.beat && left < m.beat * 0.7 && f.apart < 3.4) return null;
+    // Jump at the last good moment, not the first.
+    if (m.answers.includes('jump')) {
+      if (ok({ run: null, leap: now.t }) && !ok({ run: null, leap: now.t + 0.07 })) return { run: null, leap: now.t };
+      if (ok({ run: null, leap: now.t + 0.1 }) || ok({ run: null, leap: now.t + 0.2 }) || ok({ run: null, leap: now.t + 0.35 }) || ok({ run: null, leap: now.t + 0.6 })) return { run: null };
+    }
+    if (m.answers[0] === 'duck' && ok({ run: null, duck: true })) return { run: null, duck: true };
+    if (plan && plan.run !== null && plan.leap === undefined && ok({ run: plan.run })) return { run: plan.run };
+    for (const { a } of ways) if (ok({ run: a })) return { run: a };
+    if (p.has('running')) for (const { a } of ways) if (ok({ run: a, dash: now.t })) return { run: a, dash: now.t };
+    for (const { a } of ways) if (ok({ run: a, leap: now.t })) return { run: a, leap: now.t };
+    return { run: ways[ways.length - 1].a };
+  };
+  const careful = () => {
+    const key = f.id + f.moves;
+    if (key !== of) {
+      of = key;
+      since = 0;
+      plan = null;
+    }
+    since += 1 / 60;
+    if (p.seizedBy) {
+      stop();
+      if (Math.floor(out.seconds * 9) % 2) v.down.add('strike');
+      return;
+    }
+    if (f.stage === 'warn' || f.stage === 'blow') {
+      v.down.clear();
+      if (since < 0.3) return void (v.x = v.y = 0);
+      if (Math.round(since * 60) % 3 === 0 || !plan) plan = answer();
+      if (!plan) return attack();
+      if (plan.run === null || plan.run === 'in') v.x = v.y = 0;
+      else go(plan.run);
+      if (plan.duck) v.down.add('crouch');
+      if (plan.leap !== undefined) v.down.add('jump');
+      if (plan.dash !== undefined) v.down.add('dash');
+      return;
+    }
+    const time = f.stage === 'roam' ? f.now.rest - f.t + 0.45 : f.dur - f.t;
+    if (p.hp <= p.hpMax - 3 && p.thread >= 6 && p.grounded && ((p.mending ?? 0) > 0 || time > 1.2 || (f.stage === 'roam' && f.apart > 5))) {
+      stop();
+      v.down.add('mend');
+      return;
+    }
+    v.down.delete('mend');
+    if (f.open || (target()?.worth ?? 0) > 0.6) return attack();
+    // Between moves: stay near enough to come in.
+    v.down.clear();
+    const to = Math.atan2(f.at.x - p.pos.x, f.at.z - p.pos.z);
+    if (f.apart > 5) go(to);
+    else if (f.apart < 3) go(to + Math.PI);
+    else v.x = v.y = 0;
+  };
+  stop();
+  const step = () => {
+    out.seconds += f.on || f.stage === 'turns' ? 1 / 60 : 0;
+    if (f.open) out.open += 1 / 60;
+    if (f.stage !== was) {
+      if (f.stage === 'down') out.downs++;
+      was = f.stage;
+    }
+    if (f.on) out.phases[f.phase] = (out.phases[f.phase] ?? 0) + 1 / 60;
+    if (f.on) seen = `${f.phase + 1}.${f.id}`;
+    if (p.hp < hp) {
+      out.lost += hp - p.hp;
+      out.by[seen] = (out.by[seen] ?? 0) + hp - p.hp;
+    } else if (p.hp > hp) out.mended += p.hp - hp;
+    hp = p.hp;
+    if (f.stage === 'asleep' || f.stage === 'wakes') {
+      v.down.clear();
+      const mid = f.ring.mark(f.plan.id).at;
+      if (f.apart > 7) go(Math.atan2(mid.x - p.pos.x, mid.z - p.pos.z));
+      else v.x = v.y = 0;
+    } else if (style === 'careful') careful();
+    else if (style === 'masher') {
+      if (p.seizedBy) tap(0.12);
+      else {
+        const near = f.parts.filter((q) => q.e.hit).sort((a, b) => a.e.pos.distanceTo(p.pos) - b.e.pos.distanceTo(p.pos))[0]?.e;
+        if (near) {
+          go(Math.atan2(near.pos.x - p.pos.x, near.pos.z - p.pos.z));
+          tap(0.12);
+        }
+      }
+    } else stop();
+    each?.();
+  };
+  for (let n = 0; n < most * 2; n++) {
+    g.run(0.5, step);
+    if (n % 20 === 19) await new Promise((r) => setTimeout(r));
+    died = f.stage === 'lost' || p.hp <= 0;
+    if (f.stage === 'over' || died) break;
+    if (out.seconds > most) break;
+  }
+  stop();
+  // Dead: wait to be put back, as anybody would.
+  if (p.hp <= 0) for (let n = 0; n < 60 && p.hp <= 0; n++) {
+    g.run(0.25);
+    await new Promise((r) => setTimeout(r, 35));
+  }
+  out.won = f.stage === 'over';
+  if (f.stage === 'over') out.how = 'won';
+  else if (died) out.how = `died to ${seen}`;
+  out.seconds = +out.seconds.toFixed(1);
+  out.open = +out.open.toFixed(1);
+  out.phases = out.phases.map((n) => +n.toFixed(1));
+  return out;
+}
