@@ -100,7 +100,8 @@ export function makePins(
   let count = 0,
     held = 0,
     wait = 0,
-    thrown = false;
+    thrown = false,
+    called = false; // one is on its way because the hand went up empty
   const mark = { on: false, at: new T.Vector3(), out: new T.Vector3(), long: 0 };
   const from = new T.Vector3(),
     q = new T.Vector3(),
@@ -416,10 +417,8 @@ export function makePins(
     thrown = true;
     wait = 0.26;
     if (p.pins <= 0) {
-      // Empty hands: the one furthest from use comes back instead.
-      const old = out.find((o) => o.state !== 'back' && o.state !== 'fly');
-      if (old) old.recall();
-      else g.sound.play('ui-no');
+      // Nothing in the hand and nothing coming to it. Not the one underfoot: Crouch lets go of that.
+      if (!called) g.sound.play('ui-no');
       return;
     }
     shoulder(from);
@@ -438,6 +437,17 @@ export function makePins(
     g.bus.emit('pin', { at: from.clone(), kind: 'throw' });
     me.noise(4, 'throw');
   }
+  /**
+   * An empty hand going up brings one home at once, so that a single pin is a ladder: off it, hand up, look, let go. The one they are
+   * standing on stays until they have left it.
+   */
+  function call() {
+    if (called || p.pins > 0) return;
+    const old = out.find((o) => o.state !== 'back' && o.state !== 'fly' && !(p.move === 'pole' && p.pole?.a.equals(o.bar?.a ?? UP)));
+    if (!old) return;
+    called = true;
+    old.recall();
+  }
   function input(dt: number) {
     const i = g.input;
     wait -= dt;
@@ -450,7 +460,7 @@ export function makePins(
     }
     if (!want) {
       held = 0;
-      thrown = false;
+      thrown = called = false;
       return;
     }
     if (!can || i.pressed('dash')) {
@@ -468,6 +478,7 @@ export function makePins(
     }
     held += dt;
     p.aiming = true;
+    call();
     if (i.buffered('strike', 0.2) && wait <= 0) {
       i.consume('strike');
       launch();
