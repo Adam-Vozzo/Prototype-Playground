@@ -1,5 +1,6 @@
 /** The Last Row. Three things you could do, and one more if you brought everyone. */
 import * as T from 'three';
+import type { Loom } from '../../game/game';
 import type { Game } from '../../game/types';
 import { set } from '../../people/talk';
 import { canTie, now, type Now } from '../now';
@@ -41,6 +42,15 @@ function hide(s: Stage) {
   return show;
 }
 
+/** The last picture goes on moving behind whatever is said over it. */
+const drift = (s: Stage, from: T.Vector3, to: T.Vector3, over: number) => void s.shot(from, to, { over, fov: 48 }).catch(() => {});
+/** Have the next place ready before it is wanted. */
+function ahead(s: Stage, room: string) {
+  const world = (s.game as Partial<Loom>).world;
+  world?.expect(room);
+  s.finally(() => world?.expect(null));
+}
+
 export const ends: SceneBook = {
   'end.choose': {
     needs: "reed.hook, when the hero reaches the shears. Marks: 'shears', 'edge' (where the last thread is), 'hook-cam'. Plays whichever is chosen. Resolves false if they'd rather think.",
@@ -76,6 +86,7 @@ export const ends: SceneBook = {
     async run(s) {
       const { game } = s,
         hero = game.player;
+      ahead(s, 'selvage.town');
       await hush(s, 'hold');
       await s.frame(hero, 'whole', { over: 1.4 });
       await s.caption('You take the end of it round your wrist again, and round the hook, and round you.', 4.2);
@@ -97,7 +108,7 @@ export const ends: SceneBook = {
       await s.caption('The bunting stays where it points. The soup is a hundred and ninety years old. Nobody has a birthday.', 5.4);
       await s.caption('Somebody has put a bowl out, underneath. It is there every night, and it is always still full.', 5.4);
       await s.wait(1);
-      await s.shot(at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), { over: 60, fov: 50 });
+      drift(s, at.clone().add(v(20, 9, 34)), at.clone().add(v(0, -3, 0)), 60);
       await credits(s, game, 'hold');
     },
     after: mind('hold'),
@@ -109,6 +120,7 @@ export const ends: SceneBook = {
     async run(s, b) {
       const { game } = s,
         hero = game.player;
+      ahead(s, 'thrums.heap');
       await hush(s, 'finish');
       const near = hero.pos.clone().add(v(Math.sin(hero.yaw) * 2.2, 0, Math.cos(hero.yaw) * 2.2)),
         e = await guest(s, b, 'snell', near, 'bare');
@@ -137,7 +149,7 @@ export const ends: SceneBook = {
       await s.wait(1.6);
       await s.caption('The broom stops.', 2.2);
       await s.caption(set("'That corner is clean enough.'"), 3.4);
-      await s.shot(at.clone().add(v(5, 3.5, 8)), at, { over: 50, fov: 46 });
+      drift(s, at.clone().add(v(5, 3.5, 8)), at, 50);
       await s.caption('Then a basket, being put down. Then a pair of very large feet, one at a time.', 4.6);
       await credits(s, game, 'finish');
     },
