@@ -27,7 +27,7 @@ export const rigs: Record<Species, RigMaker> = {
   spinner: none,
   shears: late(() => import('./shears')),
   mordant: late(() => import('./mordant')),
-  kermes: none,
+  kermes: late(() => import('./kermes')),
   scald: late(() => import('./scald')),
   grub: none,
   moth: late(() => import('./moth')),
@@ -41,7 +41,7 @@ export const rigs: Record<Species, RigMaker> = {
   deckle: none,
   punch: none,
   kite: late(() => import('./kite')),
-  filament: none,
+  filament: late(() => import('./filament')),
   bristletail: none,
   rubbing: none,
 };
