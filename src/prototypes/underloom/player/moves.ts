@@ -3,7 +3,7 @@ import type { Move, SurfaceName, V3 } from '../game/types';
 import type { MoveResult, Mover, RayHit } from '../game/solids';
 import { GROUND_Y } from '../game/solids';
 import { SURFACES } from '../game/surfaces';
-import { slowed } from '../sim/elements';
+import { chemistry, slowed } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Combat } from './combat';
 import type { Deep } from './deep';
@@ -67,7 +67,12 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     fresh = false,
     wedged = 0,
     poise = 0,
-    slideSpeed = 0;
+    slideSpeed = 0,
+    stoop = 0;
+  /** Small feathers still coming down from the last jump off nothing. */
+  const plumes: { at: V3; t: number; n: number }[] = [];
+  /** Where the floor stopped, for the chalk. */
+  const rim = new T.Vector3();
 
   const ready = () => !me.frozen && me.stun <= 0;
   const land = (s: SurfaceName) => SURFACES[s];
@@ -114,8 +119,12 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     const at = p.pos.clone();
     g.bus.emit('jump', { at, kind });
     g.sound.play(kind === 'pogo' ? 'pogo' : 'jump', at, { pitch: kind === 'air' ? 1.2 : kind === 'wall' ? 1.08 : 1 });
-    if (kind === 'air') g.fx.burst('dust', at, { count: 10, color: 0xe9e6da, size: 0.8, speed: 2 });
-    else if (kind !== 'pogo') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
+    if (kind === 'air') {
+      g.fx.burst('dust', at, { count: 7, color: 0xe9e6da, size: 0.7, speed: 1.6 });
+      g.sound.play('hero.feather', at);
+      for (let i = 0; i < 4; i++) plumes.push({ at: at.clone().add(q.set(Math.sin(i * 1.7) * 0.25, 0.15 + 0.1 * i, Math.cos(i * 1.7) * 0.25)), t: 0, n: i });
+    }
+    if (kind !== 'pogo' && kind !== 'air') g.fx.burst('dust', at, { count: 5, speed: 1.2 });
     if (kind === 'ground') me.noise(land(p.groundSurface).loud * 0.6 * quiet(), 'jump');
   }
   function toss(up: number) {
@@ -263,7 +272,9 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     }
   }
   /** What the wind takes with it of a body that is only `share` sail. */
-  const push = new T.Vector3();
+  const push = new T.Vector3(),
+    CHALK = new T.Color(0xf4f1e6),
+    SLATE = new T.Color(0x71809a);
   const shoved = (share: number) => push.copy(me.flow).setY(0).multiplyScalar(share);
   /** One step along the floor at the present velocity. */
   function walk(dt: number) {
@@ -418,7 +429,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     }
     const n = p.groundNormal,
       down = n.x * way.x + n.z * way.z;
-    const drag = land(p.groundSurface).slick ? 1.5 : (me.t.dash.slide - 4.5) / me.t.dash.slideTime;
+    const drag = me.notion('soap') ? 0.6 : land(p.groundSurface).slick ? 1.5 : (me.t.dash.slide - 4.5) / me.t.dash.slideTime;
     slideSpeed = Math.min(20, slideSpeed + down * 34 * dt - (down > 0.12 ? drag * 0.25 : drag) * dt);
     p.vel.set(way.x * slideSpeed, 0, way.z * slideSpeed);
     walk(dt);
@@ -441,7 +452,8 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
   }
   const below = (far: number) => g.solids.ray(q.copy(p.pos).addScaledVector(UP, 0.1), DOWN, far + 0.1);
   function gliding(): boolean {
-    if (!g.input.held('jump') || !ready() || p.attack || p.aiming) return false;
+    // The button does up the chin strap, and leaves a hand free.
+    if (!g.input.held('jump') || !ready() || ((p.attack || p.aiming) && !me.notion('button'))) return false;
     if (p.move === 'glide') return true;
     if (p.vel.y > -0.5 && !g.solids.zone('updraft', p.pos) && me.flow.y < 2) return false;
     // A fresh press opens the bell at once; a jump still held from the ground only after a real fall.
@@ -455,7 +467,7 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     const t = me.t,
       i = g.input;
     if (wants('jump')) {
-      if (me.since.ground < t.move.coyote && me.since.jump > 0.2) return leap('ground', t.jump.speed);
+      if (me.since.ground < (me.notion('chalk') && p.vel.y === 0 ? 0.55 : t.move.coyote) && me.since.jump > 0.2) return leap('ground', t.jump.speed);
       const n = touching();
       if (n) return wallJump(n);
       if (me.airJumps > 0 && !below(Math.max(0.25, -p.vel.y * t.move.buffer))) {
@@ -485,8 +497,21 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
     if (glide) {
       // Air going past holds you up; air going up takes you with it.
       const sink = -t.jump.glide * 0.8 ** me.notion('button') + Math.min(t.jump.glide * 1.1, flat(me.flow) * 0.24) + me.flow.y * 0.95;
-      if (rise) p.vel.y = Math.min(p.vel.y < 0 ? p.vel.y + rise * 2.4 * dt : p.vel.y + rise * dt, Math.min(10, rise * 0.6));
-      else p.vel.y += (sink - p.vel.y) * damp(9, dt);
+      const diving = !!me.notion('kitetail') && i.held('crouch') && ready();
+      if (diving) {
+        // Nose down. What is lost in height is kept in hand.
+        stoop = Math.min(1, stoop + dt * 1.6);
+        p.vel.y += (-17 - p.vel.y) * damp(4, dt);
+        ahead(p.yaw, q2);
+        const on = p.vel.x * q2.x + p.vel.z * q2.z;
+        p.vel.addScaledVector(q2, Math.max(0, 14 - on) * damp(2.2, dt));
+      } else if (stoop > 0) {
+        p.vel.y = Math.min(14.5, -p.vel.y * 0.85 * (0.4 + 0.6 * stoop));
+        stoop = 0;
+        g.sound.play('glide-open', p.pos, { pitch: 1.25 });
+        g.fx.burst('ring', p.pos.clone(), { count: 1, size: 0.8 });
+      } else if (rise) p.vel.y = Math.min(p.vel.y < 0 ? p.vel.y + rise * 2.4 * dt : p.vel.y + rise * dt, Math.min(10, rise * 0.6));
+      else p.vel.y += (sink - p.vel.y) * damp(p.vel.y > 1 && me.notion('kitetail') ? 1.6 : 9, dt);
       dy = ((vy + p.vel.y) / 2) * dt;
       me.peak = p.pos.y;
       falling = 0;
@@ -498,6 +523,15 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       let a = p.vel.y > 0 ? t.jump.rise : t.jump.fall;
       if (Math.abs(p.vel.y) < 2 && i.held('jump') && me.since.jump < 1) a *= t.jump.hang;
       if (me.since.ground < t.move.coyote && me.since.jump > 0.2) a *= 0.25;
+      // Drawn on the air with the chalk, and it holds for as long as you don't look down.
+      if (me.notion('chalk') && me.since.jump > 0.5 && me.since.ground < 0.5 && flat(p.vel) > 2.5 && !i.held('crouch') && me.regrab <= 0) {
+        a = 0;
+        p.vel.y = 0;
+        falling = 0;
+        const { strokes } = chemistry(g);
+        strokes.line(rim, q.copy(p.pos), 0.16, 'thread', 0, CHALK, 0.9 * (1 - me.since.ground), 0.1);
+        if (Math.random() < dt * 30) g.fx.burst('dust', p.pos, { count: 1, color: 0xe9e6da, size: 0.5, speed: 0.5 });
+      }
       a -= rise * 0.5 + Math.max(0, me.flow.y);
       dy = p.vel.y * dt - 0.5 * a * dt * dt;
       p.vel.y = Math.max(p.vel.y - a * dt, -t.jump.max);
@@ -963,6 +997,19 @@ export function makeMoves(me: Me, parts: () => { bars: Bars; combat: Combat; dee
       if (p.move !== 'cling' && p.move !== 'ledge') p.yaw += me.ride.yawStep();
     }
     const move: Move = p.move;
+    if (p.grounded) {
+      rim.copy(p.pos).y += 0.02;
+      stoop = 0;
+    }
+    for (const f of plumes) {
+      // Down in slow swings, the way they do.
+      f.t += dt;
+      f.at.y -= dt * (0.55 + 0.5 * Math.abs(Math.cos(f.t * 3 + f.n)));
+      f.at.x += Math.cos(f.t * 3 + f.n) * dt * 0.8;
+      const tip = 0.9 * Math.sin(f.t * 3 + f.n);
+      chemistry(g).strokes.line(q.copy(f.at), q2.copy(f.at).add(d.set(Math.sin(tip) * 0.24, Math.cos(tip) * 0.24, 0.05 * f.n)), 0.13, 'feather', 0, f.n % 2 ? CHALK : SLATE, Math.min(1, (1.5 - f.t) * 3), 0);
+    }
+    while (plumes.length && plumes[0].t > 1.5) plumes.shift();
     if (p.deep) {
       if (move === 'ground' || move === 'air' || move === 'stagger') return parts().deep.step(dt);
       if (move === 'swim') p.deep = false;

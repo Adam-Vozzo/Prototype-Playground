@@ -15,7 +15,12 @@ import { makeLesson } from './lesson';
 import { makeLine } from './line';
 import { makeMoves } from './moves';
 import { makePins } from './pins';
+import { makeToll } from './toll';
+import { makeTricks } from './tricks';
+import { makeUnpick } from './unpick';
+import { headOf } from './heads';
 import { makeWeather } from './weather';
+import { makeWick } from './wick';
 import { fitNotions } from '../sim/notions';
 import { met } from '../world/need';
 import { damp, DOWN, massOf, STAND, turnTo, UP, type Me } from './me';
@@ -85,6 +90,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     place(pos, yaw) {
       if (p.seizedBy) combat.free(false);
       me.drop();
+      unpick.stop();
       line.release();
       moves.fall();
       p.pos.copy(pos);
@@ -138,6 +144,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       lesson.dispose();
       deep.dispose();
       weather.dispose();
+      wick.dispose();
       hero.dispose();
     },
   };
@@ -179,6 +186,7 @@ export async function makePlayer(game: Game): Promise<Player> {
       p.yaw += turnTo(p.yaw, yaw) * damp(rate, dt);
     },
     noise(radius, kind) {
+      if (me.notion('muffle') && /swing|clink|plunge/.test(kind)) return;
       if (radius > 0.4) g.bus.emit('noise', { at: p.pos.clone(), radius, source: p, kind });
     },
     drop() {
@@ -194,9 +202,15 @@ export async function makePlayer(game: Game): Promise<Player> {
   const deep = makeDeep(me);
   const weather = makeWeather(me);
   const bars = makeBars(me, () => moves);
-  const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat });
+  const pins = makePins(me, { eyes: () => eyes, bars: () => bars, combat: () => combat, tricks: () => tricks });
+  const tricks = makeTricks(me, { pins: () => pins, head: () => headOf(p.crook) });
+  const toll = makeToll(me, () => pins);
+  const wick = makeWick(me);
+  const unpick = makeUnpick(me);
   const hands = makeHands(me, () => pins.recallAll());
   const combat = makeCombat(me, {
+    wick: () => wick,
+    tricks: () => tricks,
     moves: () => moves,
     bars: () => bars,
     hands: () => hands,
@@ -297,7 +311,7 @@ export async function makePlayer(game: Game): Promise<Player> {
     const { x, y } = i.move,
       sin = Math.sin(me.view),
       cos = Math.cos(me.view);
-    if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0) p.wish.set(0, 0, 0);
+    if (me.frozen || p.move === 'dead' || (p.mending ?? 0) > 0 || p.unpicking) p.wish.set(0, 0, 0);
     else p.wish.set(sin * y - cos * x, 0, cos * y + sin * x);
     p.lens = i.held('lens') && !me.frozen && p.move !== 'dead' && !p.seizedBy;
 
@@ -317,12 +331,16 @@ export async function makePlayer(game: Game): Promise<Player> {
 
       weather.update(dt);
       eyes.update(dt);
-      hands.update(dt);
+      unpick.input(dt);
+      if (!p.unpicking) hands.update(dt);
+      toll.input(dt);
+      wick.input(dt);
       line.input(dt);
       pins.input(dt);
       combat.input(dt);
       moves.update(dt);
       combat.update(dt);
+      tricks.update(dt);
       hands.hold();
       const zone = g.solids.zone('hurt', mid.copy(p.pos).setY(p.pos.y + 0.4));
       if (zone) combat.hurt({ kind: 'burn', damage: Math.max(1, Math.round((zone.force ?? 1) * 0.6)), from: null, at: mid.clone(), dir: UP.clone(), knock: 6 });
@@ -340,6 +358,10 @@ export async function makePlayer(game: Game): Promise<Player> {
     pins.draw();
     deep.draw(dt);
     weather.draw(dt);
+    toll.draw();
+    wick.draw(dt);
+    unpick.draw(dt);
+    tricks.draw(dt);
     lesson.draw(dt);
   }
   return p;

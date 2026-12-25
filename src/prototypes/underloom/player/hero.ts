@@ -10,6 +10,8 @@ import { Gait } from './hero/gait';
 import { body, source } from './hero/model';
 import { Worn } from './hero/notions';
 import { Lead } from './hero/lead';
+import { CrookHead, unhook } from './hero/crook';
+import { Feather } from './hero/feather';
 import { clamp, damp, MoveBlend, Pose, smooth, UP, wrap } from './hero/pose';
 import { blobShadow, type Blob } from './hero/shadow';
 
@@ -49,12 +51,15 @@ export async function makeHero(): Promise<Hero> {
     new Ribbon(root, j.tailA.position.clone(), 0.84, 9, 1),
     new Ribbon(root, j.tailB.position.clone(), 0.64, 8, 1.17),
   ];
+  const hook = unhook(j);
   const meshes = fuse(root, { skirt_m: skirt.share, tailA_m: tails[0].share, tailB_m: tails[1].share });
   node.add(...meshes);
   for (const t of tails) t.loosen();
   const figure = new Body(node, root, j),
     worn = new Worn(node, j, from, material),
-    lead = new Lead(j, skin);
+    lead = new Lead(j, skin),
+    head = new CrookHead(j, hook, skin),
+    plume = new Feather(j, skin);
   const dangles = [
     new Dangle(j.clapper, 0.13, 26, 0.7, 1.2),
     new Dangle(j.hairBack, 0.17, 260, 3, 0.36),
@@ -74,7 +79,8 @@ export async function makeHero(): Promise<Hero> {
     give = 0,
     giving = 0,
     spin = 0,
-    started = false;
+    started = false,
+    flame = false;
   const lastPos = new T.Vector3(),
     lastVel = new T.Vector3(),
     lastHips = new T.Vector3();
@@ -90,6 +96,7 @@ export async function makeHero(): Promise<Hero> {
     give: 0,
     flip: 9,
     kick: 9,
+    lit: 9,
     still: 0,
     lead: 0,
     near: (world, out) => out.copy(world).sub(node.position).applyAxisAngle(UP, -yaw),
@@ -187,6 +194,9 @@ export async function makeHero(): Promise<Hero> {
     s.time += dt;
     s.flip += dt;
     s.kick += dt;
+    s.lit += dt;
+    if (!!p.flame !== flame) s.lit = 0;
+    flame = !!p.flame;
     s.still = p.move === 'ground' && !p.crouch && !p.attack && gait.speed < 0.3 ? s.still + dt : 0;
 
     /* where: smooth over snaps to walls, bars and lips, but not over being put somewhere else */
@@ -243,6 +253,8 @@ export async function makeHero(): Promise<Hero> {
     was = now;
     worn.update(p.notions);
     lead.update(dt, !!p.deep);
+    head.update(p.crook);
+    plume.update(dt, !!p.lent || p.stitches.has('bias'), s);
 
     /* what hangs off it */
     node.updateMatrixWorld(true);
@@ -300,6 +312,8 @@ export async function makeHero(): Promise<Hero> {
       shadow?.dispose();
       worn.clear();
       lead.dispose();
+      head.dispose();
+      plume.dispose();
       for (const m of meshes) {
         m.geometry.dispose();
         m.skeleton.dispose();

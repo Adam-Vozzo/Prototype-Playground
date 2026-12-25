@@ -20,6 +20,8 @@ export interface Scene {
   /** Seconds since the last air jump and wall jump, large when long ago. */
   flip: number;
   kick: number;
+  /** Seconds since the wick was lit or put out. */
+  lit: number;
   /** Seconds since Ravel last did anything but stand. */
   still: number;
   /** Which leg leads in the air: 0 left, 1 right. */
@@ -56,7 +58,10 @@ export function cue(s: Scene): string {
   else if (p.aiming) doing = 'aim';
   else if (p.carrying) doing = 'carry';
   else if (p.line && p.move !== 'swing') doing = 'line-' + (p.line.mode ?? 'fire');
+  else if (p.unpicking) doing = p.unpicking.beat < 0.68 ? 'unpick' : 'unpicked';
+  else if (p.tolled && p.tolled.t < 0.42) doing = 'toll';
   else if (p.fumble) doing = 'fumble-' + p.fumble.id;
+  else if (s.lit < 0.42 && p.move !== 'cling' && p.move !== 'ledge') doing = 'wick';
   else if (base === 'ground') doing = idling(s);
   return base + '/' + doing;
 }
@@ -72,7 +77,8 @@ export function seam(cue: string, was: string): number {
   if (doing && doing === was.split('/')[1]) return 0.045; // same blow, different footing
   if (/slash|rise/.test(doing)) return 0.014;
   if (doing === 'throw') return 0.018;
-  if (/fumble/.test(doing)) return 0.03;
+  if (/fumble|unpick|wick/.test(doing)) return 0.03;
+  if (doing === 'toll') return 0.014;
   if (doing === 'plunge' || base === 'plunge') return 0.028;
   if (base === 'dash') return 0.022;
   if (/slash|rise/.test(was)) return 0.085;

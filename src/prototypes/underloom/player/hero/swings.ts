@@ -20,6 +20,10 @@ export interface Stroke {
   drift: number;
   /** The foot that steps into it: 0 left, 1 right. */
   lead: number;
+  /** Straight out from the hip instead of round. */
+  thrust?: boolean;
+  /** The whole body goes round with it. */
+  spin?: boolean;
 }
 export const strokes: Record<'slash1' | 'slash2' | 'slash3' | 'rise', Stroke> = {
   slash1: { roll: Math.PI - 0.35, from: 2.1, to: -2.2, time: 0.15, snap: 2.2, arm: 0.3, choke: 0.14, both: false, drift: 0.2, lead: 0 },

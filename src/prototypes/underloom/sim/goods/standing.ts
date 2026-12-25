@@ -128,7 +128,8 @@ const cut: Partial<Record<PlanItemKind, (c: Carve) => void>> = {
   },
 };
 /** The heads of the Crook, on a hand's breadth of shaft. Also how they look on Ravel's own (player/hero/crook.ts keeps to these outlines). */
-const tops: Record<string, (c: Carve) => void> = {
+/** Heads for the Crook, from where the iron leaves the wood. player/hero/crook.ts puts the same ones on the hero's. */
+export const tops: Record<string, (c: Carve) => void> = {
   teasel(c) {
     c.lathe(0, -0.1, 0, [[0, 0.07], [0.06, 0.13], [0.2, 0.15], [0.36, 0.11], [0.44, 0.04]], 8, { tile: 'wound', tint: 0xb08a52 });
     for (let i = 0; i < 40; i++) {
@@ -189,7 +190,7 @@ function read(item: ItemPlan): ScanCard {
     case 'notion':
       return card(id, notions[what]?.name ?? 'Notion', 'NOTION', 'use', notions[what]?.text ?? '', notions[what] ? [notions[what].effect] : []);
     case 'lint':
-      return card('lint-heap', 'Combed Lint', 'MONEY', 'use', 'A whole combing, tied and forgotten. Someone meant to come back for it.', [`Worth: ${item.what ?? 1}`]);
+      return card('lint-heap', 'Combed Lint', 'MONEY', 'use', 'A whole combing, tied in a knot nobody has used for forty years. It was for something.', [`Worth: ${item.what ?? 1}`]);
   }
 }
 

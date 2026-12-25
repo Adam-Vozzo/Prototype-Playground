@@ -7,6 +7,10 @@ import { applyElement } from '../sim/elements';
 import type { Bars } from './bars';
 import type { Hands } from './hands';
 import type { Moves } from './moves';
+import type { Tricks } from './tricks';
+import type { Wick } from './wick';
+import { headOf, type Cut, type Head } from './heads';
+import { TEMPER } from '../sim/notions';
 import { ahead, clamp, damp, DOWN, flat, headingOf, turnTo, UP, type Me } from './me';
 
 /** Giving blows and taking them: the Crook, the plunge, mending, being caught, dying. */
@@ -31,32 +35,11 @@ export interface Combat {
   mercy: number;
 }
 
-interface Swing {
-  hitAt: number;
-  active: number;
-  dur: number;
-  /** When the next move may cut in. */
-  cancel: number;
-  reach: number;
-  /** Cosine of half the arc. */
-  arc: number;
-  power: number;
-  knock: number;
-  stop: number;
-  /** Roll of the arc round the way it travels. The hook goes clockwise seen from the arc's `up`, as the hero's arm does. */
-  roll: number;
-}
-const swings: Record<'slash1' | 'slash2' | 'slash3' | 'rise', Swing> = {
-  slash1: { hitAt: 0.06, active: 0.09, dur: 0.32, cancel: 0.17, reach: 0, arc: 0.2, power: 1, knock: 1, stop: 1, roll: Math.PI - 0.35 },
-  slash2: { hitAt: 0.06, active: 0.09, dur: 0.34, cancel: 0.18, reach: 0.05, arc: 0.15, power: 1, knock: 1, stop: 1, roll: -0.4 },
-  slash3: { hitAt: 0.1, active: 0.11, dur: 0.46, cancel: 0.3, reach: 0.55, arc: 0.4, power: 1.6, knock: 1.8, stop: 1.7, roll: 1.4 },
-  rise: { hitAt: 0.07, active: 0.12, dur: 0.4, cancel: 0.24, reach: 0.15, arc: -0.1, power: 1, knock: 1.3, stop: 1.3, roll: -1.5 },
-};
 const DIVE = 25;
 
 export function makeCombat(
   me: Me,
-  parts: { moves(): Moves; bars(): Bars; hands(): Hands; pitch(): number },
+  parts: { moves(): Moves; bars(): Bars; hands(): Hands; pitch(): number; wick(): Wick; tricks(): Tricks },
 ): Combat {
   const { p, g } = me;
   const seen = new Set<Entity>();
@@ -66,7 +49,13 @@ export function makeCombat(
     to = new T.Vector3(),
     mid = new T.Vector3(),
     norm = new T.Vector3();
-  let combo = 0,
+  /** The head that was on when this blow began. */
+  let head: Head = headOf('plain'),
+    chain = 0, // plunges in a row without touching the floor
+    dropped = 0, // how high this one started
+    raked = 0,
+    combo = 0,
+    last = false, // the end of the row
     lull = 9,
     blows = 0,
     prey: Entity | null = null,
@@ -84,21 +73,25 @@ export function makeCombat(
 
   const c: Combat = { input, update, dive, bounce, slam, hurt, seize, held, free, strike, mercy: 0 };
 
+  /** What the Crook is worth, tempered as it is. */
+  const might = () => (me.t.combat.damage * TEMPER[clamp(g.save.kit?.tempers ?? 0, 0, TEMPER.length - 1)]) / TEMPER[0];
+  const half = (n: number) => Math.max(0.5, Math.round(n * 2) / 2);
   function strike(e: Entity, kind: HitKind, damage: number, dir: V3, knock: number, at?: V3, weight = 1): HitResult {
     const t = me.t.combat;
     const where = at ?? nearPoint(e, chest.copy(p.pos).addScaledVector(UP, 0.8), new T.Vector3());
     const hit: Hit = { kind, damage, from: p, at: where, dir: dir.clone(), knock };
+    if (kind === 'plunge' && head.plunge.pierce) hit.pierce = true;
     const r = e.hit!(hit, g);
     g.bus.emit('hit', { target: e, hit, result: r });
     if (r === 'hurt' || r === 'dead') {
       g.hitstop(t.hitstop * weight * (r === 'dead' ? 1.6 : 1));
       g.rigging.kick(hit.dir, 0.35 * weight + (r === 'dead' ? 0.35 : 0));
       if (r === 'dead') g.shake(0.45, where);
-      g.sound.play('hit', where, { pitch: 1.15 - weight * 0.12 });
+      g.sound.play(kind === 'pin' || kind === 'throw' ? 'hit' : 'hit-' + head.voice, where, { pitch: 1.15 - weight * 0.12, gain: me.notion('muffle') ? 0.35 : 1 });
       g.fx.burst('pinhit', where, { dir: hit.dir, count: 7 + Math.round(weight * 5), speed: 4 });
       if (e.tags.has('creature') || e.kind === 'target') {
         if (p.thread < p.threadMax) g.fx.burst('thread', where, { count: 3, dir: hit.dir.clone().negate(), color: 0xe9b44c });
-        p.thread = Math.min(p.threadMax, p.thread + t.threadPerHit);
+        p.thread = Math.min(p.threadMax, p.thread + t.threadPerHit * (kind === 'strike' ? head.thread : 1));
       }
     } else if (r === 'clink' || r === 'parry') {
       g.hitstop(0.035);
@@ -115,7 +108,10 @@ export function makeCombat(
         }
       }
     }
-    if (r !== 'none') me.since.hit = 0;
+    if (r !== 'none') {
+      me.since.hit = 0;
+      if (kind !== 'pin') parts.wick().touch(e, 1);
+    }
     return r;
   }
   /** Nearest point of a body's axis to `from`, brought out to its skin. */
@@ -150,8 +146,11 @@ export function makeCombat(
     return best;
   }
   function begin(kind: AttackKind) {
-    const s = swings[kind as keyof typeof swings];
+    head = headOf(p.crook);
+    const s = head.swings[kind as Cut];
     seen.clear();
+    raked = 0;
+    parts.tricks().begun();
     p.attack = { kind, t: 0, dur: s.dur, hitAt: s.hitAt };
     p.sprint = false;
     lull = 0;
@@ -162,7 +161,7 @@ export function makeCombat(
     // Step into it, but stop short of standing in them.
     ahead(p.yaw, fwd);
     const gap = e ? flat(q.copy(e.pos).sub(p.pos)) - e.radius - 0.85 : 0.6;
-    const lunge = clamp(gap * 7, 0, kind === 'slash3' ? 9 : 6);
+    const lunge = clamp(gap * 7, 0, s.lunge ?? (kind === 'slash3' ? 9 : 6));
     if (p.grounded || e) {
       const now = p.vel.x * fwd.x + p.vel.z * fwd.z;
       const more = Math.max(0, lunge - now) * (p.grounded ? 1 : 0.5);
@@ -170,11 +169,12 @@ export function makeCombat(
       p.vel.z += fwd.z * more;
     }
     if (!p.grounded && p.move !== 'pole') p.vel.y = Math.max(p.vel.y, -3);
-    g.sound.play('swing', p.pos, { pitch: kind === 'slash3' ? 0.85 : kind === 'slash2' ? 1.12 : 1 });
+    g.sound.play('swing-' + head.voice, p.pos, { gain: me.notion('muffle') ? 0.4 : 1, pitch: kind === 'slash3' ? 0.85 : kind === 'slash2' ? 1.12 : 1 });
     me.noise(4, 'swing');
   }
 
   function input(dt: number) {
+    if (p.grounded) chain = 0;
     c.mercy = Math.max(0, c.mercy - dt);
     p.mercy = c.mercy;
     lull += dt;
@@ -188,7 +188,7 @@ export function makeCombat(
       return;
     }
     const a = p.attack;
-    if (a && (a.kind === 'plunge' || a.t < (swings[a.kind as keyof typeof swings]?.cancel ?? 0.2))) return;
+    if (a && (a.kind === 'plunge' || a.t < (head.swings[a.kind as Cut]?.cancel ?? 0.2))) return;
     if (p.move === 'ledge' || p.move === 'swim' || p.move === 'cling' || p.move === 'swing' || (p.move === 'pole' && p.pole?.stance !== 'stand')) return;
     i.consume('strike');
     stopMending();
@@ -203,9 +203,12 @@ export function makeCombat(
     }
     if (lull > 0.55) combo = 0;
     // Out of a dash or a sprint, straight to the big one.
-    if (p.move === 'dash' || p.sprint) combo = 2;
-    begin((['slash1', 'slash2', 'slash3'] as const)[combo]);
-    combo = (combo + 1) % 3;
+    const { cuts } = headOf(p.crook);
+    if (p.move === 'dash' || p.sprint) combo = cuts.length - 1;
+    combo %= cuts.length;
+    last = combo === cuts.length - 1;
+    begin(cuts[combo]);
+    combo = (combo + 1) % cuts.length;
   }
 
   function update(dt: number) {
@@ -221,13 +224,19 @@ export function makeCombat(
       p.attack = null;
       return;
     }
-    const s = swings[a.kind as keyof typeof swings];
+    const s = head.swings[a.kind as Cut];
     if (!s) return;
     if (a.t >= s.hitAt && a.t - dt < s.hitAt) {
       ahead(p.yaw, fwd);
       chest.copy(p.pos).addScaledVector(UP, 0.72);
       norm.copy(UP).applyAxisAngle(fwd, s.roll);
-      g.fx.arc(chest.clone().addScaledVector(fwd, 0.25), fwd.clone(), norm.clone(), me.t.combat.reach + s.reach - 0.25);
+      if (s.arm?.thrust) g.fx.streaks(chest.clone().addScaledVector(fwd, 0.9), fwd.clone(), a.kind === 'slash3' ? 9 : 5);
+      else {
+        g.fx.arc(chest.clone().addScaledVector(fwd, 0.25), fwd.clone(), norm.clone(), me.t.combat.reach + s.reach - 0.25);
+        // All the way round takes two of them.
+        if (s.arc <= -1) g.fx.arc(chest.clone(), fwd.clone().negate(), norm.clone(), me.t.combat.reach + s.reach - 0.25);
+      }
+      parts.tricks().swung(s, me.t.combat.reach + s.reach, half(might() * s.power));
       if (a.kind === 'rise' && p.grounded) {
         parts.moves().toss(8.6);
         me.peak = p.pos.y;
@@ -235,11 +244,25 @@ export function makeCombat(
       if (a.kind === 'slash3') scratch();
     }
     if (a.t < s.hitAt || a.t > s.hitAt + s.active) return;
+    if (s.rakes && a.t - s.hitAt > ((raked + 1) * s.active) / s.rakes) {
+      raked++;
+      seen.clear();
+    }
     ahead(p.yaw, fwd);
     chest.copy(p.pos).addScaledVector(UP, 0.72);
     const reach = me.t.combat.reach + s.reach;
     for (const e of g.things.near(chest, reach)) {
-      if (seen.has(e) || !strikeable(e)) continue;
+      if (seen.has(e)) continue;
+      if (!strikeable(e)) {
+        // Cobweb and wax don't mind being hit. They do mind this.
+        if (p.flame && !e.hit && e.matter && !e.tags.has('npc') && !e.tags.has('player')) {
+          q.copy(e.pos).sub(p.pos);
+          if (q.x * fwd.x + q.z * fwd.z < 0) continue;
+          seen.add(e);
+          parts.wick().touch(e, 1);
+        }
+        continue;
+      }
       nearPoint(e, chest, mid);
       to.copy(mid).sub(chest);
       if (Math.abs(to.y) > (a.kind === 'rise' ? 2.4 : 1.6)) continue;
@@ -252,7 +275,8 @@ export function makeCombat(
       const dir = q.setY(0).lengthSq() > 1e-4 ? q.normalize().lerp(fwd, 0.35).normalize() : q.copy(fwd);
       if (a.kind === 'rise') dir.multiplyScalar(0.25).setY(1).normalize();
       else dir.y = 0.12;
-      const r = strike(e, 'strike', Math.round(me.t.combat.damage * s.power), dir, me.t.combat.knock * s.knock, mid.clone(), s.stop);
+      const r = strike(e, 'strike', half(might() * s.power * parts.tricks().worth(e, 'strike', d / reach)), dir, me.t.combat.knock * s.knock, mid.clone(), s.stop);
+      parts.tricks().landed(e, 'strike', mid, r, last && a.kind !== 'rise');
       if (r === 'none') continue;
       // A blow in the air holds you up for a breath.
       if (!p.grounded && r !== 'parry') p.vel.y = Math.max(p.vel.y, 2.4);
@@ -304,6 +328,9 @@ export function makeCombat(
   }
   function plunge(at: Entity | null) {
     prey = at;
+    head = headOf(p.crook);
+    dropped = p.pos.y;
+    parts.tricks().begun();
     seen.clear();
     p.attack = { kind: 'plunge', t: 0, dur: 0.9, hitAt: 0.05 };
     p.vel.x *= 0.4;
@@ -311,8 +338,10 @@ export function makeCombat(
     p.vel.y = Math.max(p.vel.y * 0.2, 1.5);
     me.rising = false;
     me.to('plunge');
-    g.sound.play('swing', p.pos, { pitch: 0.7 });
+    g.sound.play('swing-' + head.voice, p.pos, { pitch: 0.7 });
   }
+  /** Metres fallen, worth something only with lead on the belt. */
+  const fallen = () => (me.notion('sinker') ? clamp(dropped - p.pos.y, 0, 14) : 0);
   function dive(dt: number) {
     const a = p.attack;
     if (!a || a.kind !== 'plunge' || a.t > a.dur) {
@@ -338,8 +367,9 @@ export function makeCombat(
     for (const e of g.things.near(heel, 0.24 + Math.max(0, -p.vel.y) * dt)) {
       if (!strikeable(e) || seen.has(e)) continue;
       seen.add(e);
-      const n = me.notion('thimble');
-      const r = strike(e, 'plunge', me.t.combat.damage + 2 * n, DOWN, me.t.combat.knock * 0.4, undefined, 1.2);
+      const more = me.notion('thimble') * (2 + 1.5 * chain) + fallen() * 0.8,
+        r = strike(e, 'plunge', half(might() * head.plunge.power * parts.tricks().worth(e, 'plunge', 1) + more), DOWN, me.t.combat.knock * 0.4, undefined, 1.2 + chain * 0.1);
+      parts.tricks().landed(e, 'plunge', e.pos, r, false);
       if ((r !== 'none' && e.pogo !== false) || e.pogo) return bounce();
     }
     const b = g.solids.nearBar(p.pos, 0.36);
@@ -351,7 +381,8 @@ export function makeCombat(
   }
   function bounce(power = 1) {
     p.attack = null;
-    const up = me.t.jump.pogo * power * (1 + 0.12 * me.notion('thimble'));
+    chain = Math.min(chain + 1, 6);
+    const up = me.t.jump.pogo * power * head.plunge.bounce * (1 + me.notion('thimble') * (0.08 + 0.05 * Math.min(chain, 5)));
     parts.moves().refresh();
     parts.moves().leap('pogo', up);
     const run = me.t.move.run;
@@ -364,15 +395,25 @@ export function makeCombat(
   function slam() {
     p.attack = null;
     const at = p.pos.clone();
-    g.sound.play('plunge', at);
+    const quake = head.plunge.quake + fallen() * 0.3,
+      far = quake > 2;
+    g.sound.play(head.plunge.sound, at);
     g.fx.burst('dust', at, { count: 18, speed: 3.5 });
     g.rigging.kick(DOWN, 0.5);
+    if (far) {
+      // The floor passes it on.
+      g.fx.shockwave(at, quake);
+      g.shake(0.55, at);
+      g.hitstop(0.05);
+    }
     me.noise(10 * 0.8 ** me.notion('felt'), 'plunge');
-    for (const e of g.things.near(at, 1.2)) {
+    for (const e of g.things.near(at, quake)) {
+      if (far && Math.abs(e.pos.y - at.y) > 1.2) continue;
       if (!strikeable(e) || seen.has(e) || e.tags.has('npc')) continue;
       const dir = q.copy(e.pos).sub(at).setY(0);
       if (dir.lengthSq() < 1e-3) ahead(p.yaw, dir);
-      strike(e, 'plunge', Math.ceil(me.t.combat.damage * 0.4), dir.normalize().setY(0.5).normalize().clone(), me.t.combat.knock * 0.7);
+      const near = 1 - (0.5 * clamp(e.pos.distanceTo(at), 0, quake)) / quake;
+      strike(e, 'plunge', half(might() * (far ? 0.7 * near * head.plunge.power : 0.4) + fallen() * 0.5), dir.normalize().setY(far ? 1.1 : 0.5).normalize().clone(), me.t.combat.knock * (far ? 1.1 : 0.7));
     }
   }
 
@@ -405,6 +446,7 @@ export function makeCombat(
     p.mending = 0;
     p.thread -= t.mendCost;
     p.heal(t.mendHeal);
+    parts.tricks().mended();
     g.sound.play('mend', p.pos);
     g.fx.burst('thread', q.copy(p.pos).addScaledVector(UP, 0.8), { count: 20, color: 0xe9b44c, speed: 3 });
   }
@@ -417,7 +459,12 @@ export function makeCombat(
     // The first moments of a dash slip through teeth and claws, not through fire.
     if (!slow && (c.mercy > 0 || (p.move === 'dash' && me.since.dash < 0.14))) return 'none';
     if (slow && c.mercy > me.t.combat.mercy * 0.5) return 'none';
-    const dmg = Math.max(1, Math.round(hit.damage));
+    if (parts.tricks().spared(hit)) {
+      c.mercy = p.mercy = me.t.combat.mercy * 0.8;
+      return 'none';
+    }
+    // One stitch, unless whoever did it meant two and you could see it coming (docs/underloom/world.md §4).
+    const dmg = clamp(Math.round(hit.damage), 1, 2);
     p.hp = Math.max(0, p.hp - dmg);
     c.mercy = p.mercy = me.t.combat.mercy;
     stopMending();
@@ -428,6 +475,7 @@ export function makeCombat(
     g.shake(0.6 + 0.12 * dmg);
     p.skin?.flash(0.62); // held white by the pause that follows, so it starts nearly spent
     me.noise(6, 'hurt');
+    parts.tricks().hurt();
     if (p.hp <= 0) {
       if (p.seizedBy) free(false);
       die(hit);
@@ -515,7 +563,7 @@ export function makeCombat(
     let struggle = p.struggle ?? 0;
     if (kick) {
       // The longer the gather, the harder the kick, so a slow hand isn't lost.
-      struggle += 0.084 + 0.084 * Math.min(kicked, 0.5);
+      struggle += (0.084 + 0.084 * Math.min(kicked, 0.5)) * (1 + 1.6 * me.notion('soap'));
       kicked = 0;
       g.sound.play('swing', p.pos, { pitch: 1.4, gain: 0.5 });
       jerk = -jerk;
