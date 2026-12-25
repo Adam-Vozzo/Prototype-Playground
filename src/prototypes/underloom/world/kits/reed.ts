@@ -219,7 +219,7 @@ export function nook(m: Mason, r: Kit | null, x: number, y: number, z: number, k
       }
       m.box(s * 0.5, 0, 0, 0.7, 0.4, 0.5, { ...wood, cell: 99 }, 'b');
       m.box(s * 0.5, 0.4, 0.04, 0.4, 0.05, 0.34, deco({ tex: 'cloth', tint: 0xe8e4dc }), 'b');
-      decal(m, -s * 0.2, 0, 0.5, 1.2, 0.9, 0.4, { tex: 'stain', tint: 0x6a6660 });
+      decal(m, -s * 0.34, 0, -0.12, 1.3, 1, 0.4, { tex: 'stain', tint: 0x7a7670 }); // under the cans: beside them it looks like the shadow of one that floats
       lamp(m, r, s * 0.7, 0.4, -0.1, { kind: 'post', h: 0.55, size: 0.6, reach: 6, color: 0xfff0d0 });
     } else if (kind === 'ends') {
       // Ends of warp tied off in bundles, each on its peg.
