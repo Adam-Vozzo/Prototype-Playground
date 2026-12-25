@@ -28,7 +28,7 @@ export const places: { rooms: Record<string, { at: P3; size: P3 }>; doors: Recor
     'thrums.bellpull': { at: [-40, -68, 54], size: [20, 16, 20] },
     'thrums.pipe': { at: [60, -148, 76], size: [48, 12, 16] },
     'thrums.longdrop': { at: [18, -146, 70], size: [36, 88, 36] },
-    'thrums.landing': { at: [4, -124, 36], size: [40, 20, 32] },
+    'thrums.landing': { at: [4, -136, 36], size: [40, 32, 32] },
     'drifts.lintgate': { at: [84, -32, 72], size: [36, 28, 36] },
     'drifts.field': { at: [146, -58, 88], size: [88, 32, 88] },
     'drifts.fold': { at: [192, -64, 32], size: [24, 12, 24] },
