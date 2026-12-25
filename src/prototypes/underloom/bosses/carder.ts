@@ -151,7 +151,7 @@ function make(f: Fight): Body {
   const armed = (id: string) => id === 'rake' || id === 'card',
     ready = (i: number) => !wheel[i].off && wheel[i].jam <= 0;
 
-  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, pogo: true, soft: () => 0 });
+  const trunk = f.part({ name: 'trunk', on: mid, radius: 1.2, height: 4.4, lock: true, wall: 2.3, shade: 3.6, pogo: true, soft: () => 0 });
   trunk.skin = e.frame.skin;
   trunk.focus = (o) => at(o, 0, 0, 2.2);
   const gears = [0, 1, 2].map((i) =>

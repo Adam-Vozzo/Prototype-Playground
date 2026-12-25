@@ -9,6 +9,7 @@ import type { Loom } from '../game/game';
 import { focusOf, thing } from '../game/registry';
 import type { Entity, Events, Hit, HitResult, Player, Tag, V3 } from '../game/types';
 import type { Mark, P3 } from '../world/types';
+import { blobShadow, type Blob } from '../player/hero/shadow';
 import { reachOf, touches, type Move, type Phase } from './moves';
 
 /** Where a fight happens. A Room is one, and so is the yard (yard.ts). */
@@ -103,6 +104,8 @@ export interface Body {
   pin?(): Entity | null;
   /** And where it is best to stand while waiting. */
   stand?(out: V3): V3 | null;
+  /** For one that is climbed: where the feet go next, from where the hero is. Also for the bots. */
+  climb?(out: V3): V3 | null;
   /** Where the hero hangs when a move takes hold of them. */
   grip?: T.Object3D;
   /** Back to how it was before anybody came. */
@@ -150,6 +153,8 @@ export interface PartOptions {
   pogo?: boolean;
   /** Keeps the hero out of it. A number: this far, for one whose hittable middle is smaller than what there is to walk into. */
   wall?: boolean | number;
+  /** The shadow under it, metres from its middle to its edge. Without one it looks as if it floats. */
+  shade?: number;
   tags?: Tag[];
 }
 
@@ -284,6 +289,7 @@ export class Fight {
     ring.off(() => this.close());
   }
   private offs: (() => void)[] = [];
+  private blobs: Blob[] = [];
   /** Take it down altogether. */
   close() {
     if (this.shutDown) return;
@@ -292,6 +298,7 @@ export class Fight {
     this.quiet();
     this.music(null);
     for (const { e } of this.parts) e.gone = true;
+    for (const b of this.blobs) b.dispose();
     this.body.dispose();
   }
   /** Something of it that can be hit. Goes where `on` goes. */
@@ -316,10 +323,13 @@ export class Fight {
           const live = this.stage !== 'over' && (o.live?.() ?? true);
           e.hit = live ? blow : undefined;
           e.lockable = !!o.lock && live && this.stage !== 'asleep' && this.stage !== 'ends';
+          blob?.update(e.pos, o.shade!, this.game.solids, this.yaw);
           if (o.wall && live) this.keepOut(e, typeof o.wall === 'number' ? o.wall : e.radius, dt);
         },
       },
-      blow = (hit: Hit) => this.struck(e, o, hit);
+      blow = (hit: Hit) => this.struck(e, o, hit),
+      blob = o.shade ? blobShadow(this.game.scene) : null;
+    if (blob) this.blobs.push(blob);
     e.hit = blow;
     where(e.pos).y -= e.height / 2;
     this.parts.push({ e, o });
@@ -425,6 +435,7 @@ export class Fight {
     const { core } = body;
     core.target = this.on ? hero : null;
     core.menace = this.on ? 1 : 0;
+    if (this.due > 0 && --this.due === 0) this.dark?.hide();
     body.update(dt);
   }
   /** Asleep. Silence once somebody is in the room with it, and the fight when they are clear of the door. */
@@ -643,6 +654,13 @@ export class Fight {
     this.quiet();
     this.to('ends', this.plan.ends);
   }
+  /** Somebody has got to its ear: what is said there, and then it is over. */
+  hear() {
+    if (!this.on) return;
+    if (!this.voice || this.again) return this.settle();
+    this.music(null);
+    this.talk(this.voice.turn(), () => this.settle());
+  }
   /** They have parted without killing. */
   settle() {
     if (this.stage === 'over' || this.stage === 'ends' || this.stage === 'settles' || this.stage === 'lost') return;
@@ -714,6 +732,14 @@ export class Fight {
     this.game.sound.boss?.(phase === null ? null : this.plan.id, phase ?? undefined);
   }
   private tune: number | null = null;
+  /** The shadow of something on its way down, for as long as this is called every step. `k` 0..1: how near it is. */
+  omen(at: V3, r: number, k = 1) {
+    if (!this.dark) this.blobs.push((this.dark = blobShadow(this.game.scene)));
+    this.due = 2;
+    this.dark.update(w.copy(at).setY(this.floor + 0.05), r, this.game.solids, 0, 1, 0.35 + 0.65 * k);
+  }
+  private dark: Blob | null = null;
+  private due = 0;
   shake(n: number, at?: V3) {
     if (!this.still) this.game.shake(n, at);
   }

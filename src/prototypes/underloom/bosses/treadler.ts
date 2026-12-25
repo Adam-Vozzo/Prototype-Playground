@@ -1,0 +1,454 @@
+/**
+ * The Treadler, an old woman the size of a house, sitting on the bottom with one foot down. She won't hit you. She only stamps, and the
+ * water does the rest, and she would brush off anything that size without thinking. She is deaf in one ear. Climb to the other.
+ *
+ * Arena: she needs a floor 14 m wide and 22 m long, and 18 m of height.
+ *   'treadler'  where she sits, turned the way she faces. Her feet are 8 m in front of it. The way in should be in front of her
+ * Everything one climbs is part of her, and each step up is 1.7 m: the hems of her skirt, her lap, her arms, her shawl. No line is
+ * needed, but anybody with one gets up quicker, and it finds plenty to hold.
+ */
+import * as T from 'three';
+import type { Coat } from '../areas/mason';
+import { thing } from '../game/registry';
+import type { Entity, V3 } from '../game/types';
+import { away, piece, put, Wave } from './bits';
+import { clamp, damp, middle, type Body, type BossPlan, type Fight, type Ring } from './fight';
+
+const cloth = (tint: number) => ({ tex: 'silk', tint, cell: 6, solid: 'cloth' }) as const satisfies Coat,
+  skin = { tex: 'plain', tint: 0xd9b8a6, cell: 99, solid: false } as const satisfies Coat,
+  white = { tex: 'greyfelt', tint: 0xf4f2ee, cell: 99, solid: false } as const satisfies Coat,
+  shoe = { tex: 'greyfelt', tint: 0xb06a70, cell: 99, solid: false } as const satisfies Coat,
+  iron = { tex: 'treadplate', tint: 0x9aa39c, cell: 4 } as const satisfies Coat,
+  stone = { tex: 'quaystone', tint: 0x9aa79c, cell: 99, solid: false } as const satisfies Coat,
+  foam = { tex: 'plain', tint: 0xcfe6de, cell: 99, solid: false } as const satisfies Coat;
+/** The hems: how far out, and how high the top of each is. The last is her lap. */
+const HEMS = [
+    [6.2, 1.7],
+    [5, 3.4],
+    [3.9, 5.1],
+    [3, 6.8],
+  ] as const,
+  LAP = 6.8,
+  /** The steps after that, in her own frame: side, up, ahead. A forearm, an elbow's worth of shawl, and her shoulder. */
+  STEPS = [
+    [2.1, 8.4, 0.55],
+    [2.2, 10, -0.75],
+    [1.75, 11.6, -1.75],
+  ] as const,
+  EAR = 11.6,
+  /** The last of the steps. */
+  TOP = HEMS.length + STEPS.length,
+  /** Seconds there before she has heard. */
+  LISTEN = 13;
+const mix = (a: number, b: number, k: number) => a + (b - a) * k,
+  ease = (k: number) => k * k * (3 - 2 * k);
+
+/** Her. What one can stand on is laid down once and doesn't move. Her head, her hand and her left foot do. */
+function woman(ring: Ring, at: V3, yaw: number) {
+  const { m } = ring,
+    still = [
+      // Skirts, with a hem to each that hangs a little proud.
+      m.part(() => {
+        HEMS.forEach(([r, y], i) => {
+          const from = i ? HEMS[i - 1][1] : 0;
+          m.lathe(0, from, 0, [[0, r - 0.1], [y - from - 0.22, r - 0.05], [y - from - 0.18, r + 0.12], [y - from, r + 0.08], [y - from, 0]], 22, cloth([0x7f98b8, 0x93abc6, 0x7f98b8, 0xf0ebe0][i]), false);
+        });
+      }, true),
+      m.part(() => {
+        // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, with nothing hanging out over anything.
+        m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xa87a88), false);
+        const lap = (x: number, z: number, top: number, r: number, tint: number) => m.lathe(x, LAP - 0.1, z, [[0, r - 0.12], [top - LAP - 0.14, r - 0.06], [top - LAP - 0.1, r + 0.1], [top - LAP + 0.1, r + 0.06], [top - LAP + 0.1, 0]], 14, cloth(tint), false);
+        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => lap(s * x, z, top, 1.08 + i * 0.05, [0xa87a88, 0xd8a684, 0xe8bc94][i]));
+        m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xe8bc94), false);
+      }, true),
+      // One hand in her lap, palm up. The other belongs there as well.
+      m.part(() => {
+        m.lathe(-0.75, 0, 1.9, [[0, 0.55], [0.3, 0.85], [0.9, 0.8], [1.1, 0.5], [1.1, 0]], 12, skin);
+        for (let i = 0; i < 4; i++) m.bar([-0.2 + i * -0.34, 0.6, 2.4], [-0.1 + i * -0.36, 0.9, 3.2 - Math.abs(i - 1.4) * 0.14], 0.2, skin, 7, 0.17);
+      }),
+      // The board, and the foot that has held it down.
+      m.part(() => {
+        m.box(-1.8, 0, 8, 3, 0.35, 4.6, iron);
+        m.box(1.9, 0, 8, 3, 0.35, 4.6, iron);
+        m.bar([-1.7, 1.2, 5.2], [-1.8, 0.95, 7], 0.62, { ...shoe, solid: 'cloth' }, 9, 0.6);
+        m.bar([-1.8, 1, 6.9], [-1.8, 0.85, 9.3], 0.72, { ...shoe, solid: 'cloth' }, 10, 0.56);
+        m.lathe(-1.8, 1.42, 8.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
+      }, true),
+    ],
+    head = piece(m, () => {
+      m.lathe(0, 0, 0, [[0, 0.5], [0.35, 1.05], [1, 1.32], [1.75, 1.2], [2.35, 0.7], [2.5, 0]], 16, skin);
+      // A bun, a parting, two ears, one with a finger's width of cotton in it.
+      m.lathe(0, 0.95, -0.12, [[0, 1.4], [0.8, 1.36], [1.45, 0.85], [1.65, 0]], 16, white, false);
+      m.lathe(0, 2.35, -0.7, [[0, 0.5], [0.35, 0.72], [0.8, 0.5], [0.95, 0]], 12, white);
+      for (const s of [-1, 1]) {
+        m.box(s * 1.36, 0.8, 0, 0.22, 0.72, 0.5, skin);
+        m.box(s * 0.44, 1.18, 1.12, 0.46, 0.07, 0.14, { ...skin, tint: 0x7a5a52 });
+      }
+      m.box(-1.5, 1.02, 0.05, 0.2, 0.26, 0.26, white);
+      m.bar([0, 1.1, 1.18], [0, 0.78, 1.46], 0.2, skin, 7, 0.24);
+      m.box(0, 0.42, 1.12, 0.5, 0.06, 0.14, { ...skin, tint: 0x8a4a4a });
+    }),
+    // Holding her breath: two cheeks.
+    cheeks = piece(m, () => {
+      for (const s of [-1, 1]) m.lathe(s * 0.72, 0.28, 0.72, [[0, 0], [0.08, 0.34], [0.36, 0.5], [0.64, 0.34], [0.72, 0]], 10, { ...skin, tint: 0xe0a094 });
+    }),
+    foot = piece(m, () => {
+      m.bar([0, 0.65, -1.1], [0, 0.5, 1.3], 0.72, shoe, 10, 0.56);
+      m.lathe(0, 1.07, 0.9, [[0, 0.2], [0.18, 0.34], [0.4, 0.28], [0.5, 0]], 9, white);
+      m.bar([0, 0.8, -1.1], [0, 1.5, -3.2], 0.6, white, 9, 0.62);
+    }),
+    hand = piece(m, () => {
+      m.lathe(0, 0, 0, [[0, 0.5], [0.2, 0.82], [0.55, 0.84], [0.8, 0.5], [0.8, 0]], 12, skin);
+      for (let i = 0; i < 4; i++) m.bar([-0.6 + i * 0.4, 0.4, 0.6], [-0.62 + i * 0.41, 0.28, 1.65 - Math.abs(i - 1.4) * 0.14], 0.2, skin, 7, 0.17);
+      m.bar([0.7, 0.4, -0.1], [1.35, 0.35, 0.5], 0.21, skin, 7, 0.18);
+    }),
+    sleeve = piece(m, () => m.bar([0, 0, 0], [0, 0, 1], 0.62, { ...cloth(0xa87a88), solid: false }, 9, 0.42)),
+    all = [head, cheeks, foot, hand, sleeve],
+    elbow = new T.Vector3(),
+    wrist = new T.Vector3();
+  for (const q of still) {
+    m.place(q, 0, 0, 0);
+    q.node.position.copy(at);
+    q.node.rotation.set(0, yaw, 0);
+    q.node.updateMatrixWorld(true);
+  }
+  // One can't be shown through by the camera: she is what one is climbing.
+  for (const q of still) q.skin.uniforms.uThin.value = 0;
+  still[2].node.position.y += LAP - 0.3;
+  return {
+    still,
+    head,
+    foot,
+    hand,
+    /** `lift`: her left foot. `h`: where her right hand is, in the world, and which way its fingers point. */
+    pose(lift: number, h: V3, turn: number, nod: number, shake: number, puff: number) {
+      put(head.node, at, yaw, 0, 11.9 + nod * -0.2, -1.4, nod, shake, 0);
+      cheeks.node.position.copy(head.node.position);
+      cheeks.node.quaternion.copy(head.node.quaternion);
+      cheeks.node.scale.set(1, 1, 0.8 + puff * 0.25);
+      put(foot.node, at, yaw, 1.9, 0.35 + lift, 8, -Math.min(0.35, lift * 0.12));
+      hand.node.position.copy(h);
+      hand.node.rotation.set(0, turn, 0);
+      hand.node.scale.set(1.12, 0.62, 1.12);
+      put(sleeve.node, at, yaw, 2.5, 9.2, -0.2);
+      elbow.copy(sleeve.node.position);
+      wrist.copy(h).sub(elbow);
+      const long = wrist.length();
+      sleeve.node.quaternion.setFromUnitVectors(FORE, wrist.normalize());
+      sleeve.node.scale.set(1, 1, long);
+    },
+    dispose() {
+      away(...all);
+      for (const q of still) {
+        q.node.removeFromParent();
+        if (q.mover) ring.game.solids.removeMover(q.mover);
+      }
+    },
+  };
+}
+const FORE = new T.Vector3(0, 0, 1);
+
+function make(f: Fight): Body {
+  const { ring, game } = f,
+    seat = middle(ring, 'treadler'),
+    she = woman(ring, seat.at, seat.yaw),
+    wave = new Wave(ring.m, foam),
+    rock = piece(ring.m, () => m3(ring)),
+    s = Math.sin(seat.yaw),
+    c = Math.cos(seat.yaw),
+    /** A place in her frame. */
+    of = (o: V3, side: number, up: number, on: number) => o.set(seat.at.x + side * c + on * s, seat.at.y + up, seat.at.z - side * s + on * c),
+    face = new T.Object3D(),
+    palm = new T.Vector3(),
+    v = new T.Vector3(),
+    w = new T.Vector3();
+  let lift = 0,
+    nod = 0,
+    shake = 0,
+    puff = 0,
+    turn = 0,
+    time = 0,
+    by = 0,
+    level = 0,
+    first = true,
+    said = 0;
+  game.scene.add(face);
+  /** How high the hero has got, as the number of the step they are on. 0 the floor. */
+  const stepOf = (y: number) => {
+    const up = y - seat.at.y;
+    let n = 0;
+    for (const [, top] of HEMS) if (up > top - 0.35) n++;
+    for (const [, top] of STEPS) if (up > top - 0.35) n++;
+    return n;
+  };
+  const core = f.part({
+    name: 'face',
+    on: face,
+    radius: 1.5,
+    height: 2.6,
+    lock: true,
+    // Nothing one does to her with a stick is anything to her.
+    soft: () => 0,
+    struck() {
+      if (game.time - said > 6) (said = game.time), f.voice?.says('seen');
+      return 'clink';
+    },
+  });
+  core.skin = she.head.skin;
+  core.focus = (o) => o.copy(face.position);
+
+  return {
+    core,
+    climb(o) {
+      const p = f.hero.pos,
+        n = stepOf(p.y);
+      if (n < HEMS.length) {
+        // Straight in from here, on the side that is towards the front.
+        const x = p.x - seat.at.x,
+          z = p.z - seat.at.z,
+          side = clamp(x * c - z * s, -6, 6),
+          on = Math.max(1.5, x * s + z * c),
+          d = Math.hypot(side, on),
+          r = HEMS[n][0] - 0.55;
+        return of(o, (side / d) * r, HEMS[n][1], (on / d) * r);
+      }
+      const k = n - HEMS.length;
+      // From the lap: over to her left arm first.
+      if (k < STEPS.length) return of(o, STEPS[k][0], STEPS[k][1], STEPS[k][2]);
+      return of(o, 1.6, EAR, -1.2);
+    },
+    next() {
+      const n = stepOf(f.hero.pos.y),
+        there = n === 0 ? ['stamp', 'draw', 'stones'] : n >= TOP ? ['shake', 'shrug', 'pat'] : f.phase === 0 ? ['flap', 'puff', 'stones'] : n >= HEMS.length ? ['pat', 'brush', 'puff'] : ['brush', 'puff', 'flap', 'pat'],
+        could = there.filter((id) => f.now.moves[id]),
+        fit = could.filter((id) => id !== f.id);
+      const list = fit.length ? fit : could.length ? could : ['stamp'];
+      return list[Math.floor(f.rand() * list.length)];
+    },
+    warns(id) {
+      // The floor of a blow is whatever the hero is standing on.
+      const n = stepOf(f.hero.pos.y),
+        tops = [0, ...HEMS.map((h) => h[1]), ...STEPS.map((q) => q[1])];
+      f.floor = seat.at.y + (id === 'stamp' || id === 'draw' ? 0 : tops[n]);
+      if (id === 'stamp' || id === 'draw') (of(f.at, 1.9, 0, 8.2), f.voice?.says('stamp'));
+      else if (id === 'shake' || id === 'shrug') of(f.at, 0, 0, -1.6);
+      else f.at.copy(seat.at);
+      f.yaw = f.way = Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z);
+      by = f.rand() < 0.5 ? 1 : -1;
+    },
+    lands(id) {
+      if (id === 'stamp' || id === 'draw') {
+        f.shake(0.8);
+        game.fx.burst('dust', f.at, { count: 30, speed: 7 });
+        game.sound.play('door.shutter-down', f.at, { pitch: 0.5 });
+      } else if (id === 'stones') {
+        game.fx.burst('dust', f.aim, { count: 14, speed: 4 });
+        f.shake(0.3, f.aim);
+      } else if (id === 'pat') f.shake(0.3, f.aim);
+    },
+    turns(phase) {
+      f.voice?.says(phase === 1 ? 'half' : 'low');
+    },
+    update(dt) {
+      time += dt;
+      const { stage, id, k, t, dur } = f,
+        warn = stage === 'warn',
+        blow = stage === 'blow',
+        spent = stage === 'spent',
+        busy = warn || blow,
+        p = ease(clamp(k * 1.4)),
+        p0 = f.hero.pos,
+        dead = /ends|over|settles/.test(stage);
+
+      /* how far up, which is all that counts */
+      const n = stepOf(p0.y),
+        near = Math.hypot(p0.x - seat.at.x, p0.z - seat.at.z) < 7.5;
+      if (f.on && f.hero.grounded && near && n !== level) level = n;
+      if (f.on && near && f.hero.grounded) {
+        const total = f.now.hp,
+          done = f.phase === 0 ? n / HEMS.length : (n - HEMS.length) / STEPS.length,
+          left = total * (1 - clamp(done));
+        if (f.phase === 2) {
+          // Said straight into it, as long as you can stay.
+          if (n >= TOP) f.hp - (total * dt) / LISTEN <= 1 ? f.hear() : f.wound((total * dt) / LISTEN);
+        } else if (done >= 1) f.wound(9999);
+        else if (left < f.hp - 1) f.wound(f.hp - Math.max(1, left));
+      }
+
+      let up = 0,
+        fast = 6,
+        tn = 0.12,
+        ts = 0,
+        tp = 1 + 0.12 * Math.sin(time * 1.1);
+      // Where her hand is when it has nothing to do: in her lap, with the other.
+      of(v, 0.95, LAP + 0.1, 2);
+      let ht = seat.yaw - 0.9;
+      if (id === 'stamp' && (busy || spent)) {
+        up = warn ? 2.7 * p : 0;
+        fast = blow ? 60 : 6;
+        tn = 0.25;
+      } else if (id === 'draw' && (busy || spent)) {
+        up = warn ? 3.7 * ease(clamp(k * 1.15)) : 0;
+        fast = blow ? 60 : 5;
+        tn = 0.25;
+        if (warn && f.rand() < dt * 40) {
+          const a = f.rand() * 6.28,
+            r = 4 + f.rand() * 7;
+          game.fx.streaks(w.set(f.at.x + Math.sin(a) * r, seat.at.y + 0.3 + f.rand(), f.at.z + Math.cos(a) * r), palm.set(-Math.sin(a), 0, -Math.cos(a)).clone(), 2, 0xcfe6de);
+        }
+      } else if (id === 'pat' && (busy || spent)) {
+        // She has felt something. The hand comes up, and thinks, and comes down flat where it was.
+        const go = clamp((t - (dur - 0.3)) / 0.3);
+        v.copy(f.aim).y = f.floor + (warn ? mix(3.6 * p, 0.5, go * go) : blow ? 0.05 : 0.05 + 1.8 * k);
+        ht = f.way + Math.PI;
+        if (warn) f.omen(f.aim, mix(0.5, 1.3, p), k);
+        tn = 0.45;
+        fast = 14;
+      } else if (id === 'brush' && busy) {
+        const a = f.way + (((warn ? 100 * p : mix(100, -100, k)) * Math.PI) / 180) * 1;
+        v.set(seat.at.x + Math.sin(a) * 4, f.floor + 0.12, seat.at.z + Math.cos(a) * 4);
+        ht = a;
+        tn = 0.4;
+        fast = blow ? 60 : 9;
+      } else if (id === 'puff' && (busy || spent)) {
+        tp = warn ? 1 + 1.8 * p : blow ? 0.2 : 0.6;
+        tn = 0.55;
+        fast = 12;
+        if (blow && f.rand() < dt * 70) game.fx.streaks(w.copy(face.position), palm.copy(p0).sub(face.position).normalize().clone(), 3, 0xe6f4ee);
+      }
+      if (id === 'shake' && busy) [ts, tn, fast] = [warn ? 0.7 * p : mix(0.7, -0.7, k), 0.3, 12];
+      if (id === 'shrug' && busy) tn = warn ? 0.1 + 0.06 * Math.sin(time * 30) * p : 0.5;
+      if (id === 'flap' && busy && warn && f.rand() < dt * 30) game.fx.burst('lint', w.copy(p0).add(palm.set((f.rand() - 0.5) * 3, 0.1, (f.rand() - 0.5) * 3)), { count: 1, speed: 1 });
+      if (stage === 'turns') [ts, tn] = [0.22 * Math.sin(time * 5) * (1 - k), 0.4];
+      if (dead) [tn, ts, tp] = [0.2, -0.32, stage === 'settles' ? 1.6 * (1 - k) : 0];
+      if (stage === 'talks') [ts, tn] = [-0.3, 0.25];
+      // She looks at whatever it is, as well as she can.
+      if (f.on && !ts) ts = clamp(Math.atan2((p0.x - seat.at.x) * c - (p0.z - seat.at.z) * s, Math.max(1, (p0.x - seat.at.x) * s + (p0.z - seat.at.z) * c)) * 0.4, -0.5, 0.5);
+      if (first) palm.copy(v), hand.copy(v);
+      first = false;
+      lift += (up - lift) * damp(blow ? 60 : fast, dt);
+      hand.lerp(v, damp(id === 'brush' && blow ? 70 : id === 'pat' && busy ? 26 : 5, dt));
+      turn = ht;
+      nod += (tn - nod) * damp(3, dt);
+      shake += (ts - shake) * damp(id === 'shake' && busy ? 26 : 3.4, dt);
+      puff += (tp - puff) * damp(fast, dt);
+      she.pose(lift, hand, turn, nod, shake, puff);
+      face.position.copy(she.head.node.position).y += 1.2;
+      face.updateMatrixWorld();
+
+      const falls = id === 'stones' && busy;
+      rock.node.visible = falls || (id === 'stones' && spent && k < 0.5);
+      if (falls) {
+        const g = warn ? clamp((t - (dur - 0.55)) / 0.55) : 1;
+        rock.node.position.copy(f.aim).setY(f.floor + 0.4 + 15 * (1 - g * g));
+        rock.node.rotation.set(g * 3, 1, g * 2);
+        f.omen(f.aim, mix(0.5, 1.6, p), k);
+        if (warn && f.rand() < dt * 24) game.fx.burst('dust', w.copy(f.aim).setY(f.floor + 2.5 + f.rand() * 2), { count: 1, speed: 0.6 });
+      }
+      const d0 = blow && (id === 'stamp' || id === 'flap' || id === 'shrug') ? f.move.danger[0] : null;
+      if (d0 && d0.kind === 'ring') wave.set(w.copy(f.at).setY(f.floor), mix(d0.from, d0.to, k), d0.high);
+      else wave.hide();
+      void by;
+    },
+    reset() {
+      f.floor = seat.at.y;
+      of(f.at, 1.9, 0, 8.2);
+      f.yaw = f.way = seat.yaw;
+      level = 0;
+      lift = shake = 0;
+      first = true;
+    },
+    dispose() {
+      she.dispose();
+      away(rock);
+      wave.dispose();
+      face.removeFromParent();
+    },
+  };
+}
+const hand = new T.Vector3();
+const m3 = ({ m }: Ring) => {
+  m.lathe(0, 0, 0, [[-0.7, 0.3], [-0.45, 0.75], [0.1, 0.9], [0.55, 0.6], [0.75, 0]], 7, stone);
+};
+
+const stones = { does: 'It shakes something loose from the roof, and it comes down where you are.', active: 0.14, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1.2, high: 3 }], answers: ['away' as const] },
+  stamp = { active: 1.1, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 2.4, to: 24, thick: 0.5, high: 0.8 }], answers: ['jump' as const], far: 24 },
+  draw = { active: 0.2, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'it' as const, r: 3.4, high: 3 }], answers: ['away' as const], pulls: 2.4, far: 6.5 },
+  puff = { active: 0.4, harm: 1 as const, danger: [{ kind: 'lane' as const, long: 8, wide: 3, low: 0.92, high: 3 }], answers: ['duck' as const], far: 8 },
+  flap = { active: 0.6, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 0, to: 8, thick: 0.5, high: 0.55 }], answers: ['jump' as const], far: 8 },
+  pat = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 0.85, high: 2.4 }], answers: ['away' as const] },
+  brush = { active: 0.6, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 7, from: 100, to: -100, thick: 0.9, low: 0, high: 0.8 }], answers: ['jump' as const], far: 7 };
+const plan: BossPlan = {
+  id: 'treadler',
+  name: 'The Treadler',
+  flag: '#treadler',
+  wants: 'She has held the last step down for eleven generations and she is not going to stop now because something has got on to her skirt.',
+  owns: ['plumb'],
+  wakes: 2.6,
+  turns: 1,
+  keeps: 24,
+  ends: 3,
+  palette: 'treadles',
+  phases: [
+    {
+      says: 'She stamps, to keep things off the floor.',
+      hp: 200,
+      rest: 1,
+      moves: {
+        stamp: { ...stamp, does: 'The slipper goes up, and comes down, and the water that was under it goes out along the floor in a ridge.', tell: 1.2, recover: 1.2 },
+        draw: { ...draw, does: 'It goes up further, and the water runs in under it, with you, and then it comes down.', tell: 1.8, recover: 1.6 },
+        stones: { ...stones, tell: 1.3, sure: 0.45, recover: 1 },
+        flap: { ...flap, does: 'Shakes out her skirt, with you on it.', tell: 1, recover: 1.1 },
+        puff: { ...puff, does: 'Lets out a very little breath, at you.', tell: 1.1, recover: 1.1 },
+      },
+    },
+    {
+      says: 'Something is on her. She brushes it off, as you would a wasp.',
+      hp: 200,
+      rest: 0.8,
+      moves: {
+        pat: { ...pat, does: 'The hand comes up, and thinks, and comes down flat on you.', tell: 1.15, sure: 0.35, recover: 1.2 },
+        brush: { ...brush, does: 'Brushes her lap, all the way round in front.', tell: 1.05, recover: 1.1 },
+        puff: { ...puff, does: 'Another breath. She can\'t have many.', tell: 1, recover: 1.1 },
+        stamp: { ...stamp, does: 'If you are down there again.', tell: 1.1, recover: 1.1 },
+        flap: { ...flap, does: 'As before, sooner.', tell: 0.9, recover: 1 },
+      },
+    },
+    {
+      says: 'You are at her good ear, and it tickles.',
+      hp: 200,
+      rest: 0.8,
+      moves: {
+        shake: { does: 'Shakes her head at you, and the bun comes round.', tell: 1, active: 0.4, recover: 1.1, harm: 1, danger: [{ kind: 'sweep', long: 4.4, from: 110, to: -110, thick: 0.9, low: 0.92, high: 3 }], answers: ['duck'], far: 4.6 },
+        shrug: { does: 'Shrugs. It goes from her neck to the end of her shoulder.', tell: 1, active: 0.4, recover: 1.1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5, thick: 0.5, high: 0.6 }], answers: ['jump'], far: 5 },
+        pat: { ...pat, does: 'The hand comes up to see what it is.', tell: 1.15, sure: 0.4, recover: 1.2 },
+        brush: { ...brush, does: 'If you are in her lap again.', tell: 1, recover: 1.1 },
+        stamp: { ...stamp, does: 'If you are down there again.', tell: 1, recover: 1.1 },
+      },
+    },
+  ],
+  make: async (f) => make(f),
+  yard(m, mark) {
+    m.box(0, -1, 3, 46, 1, 52, { tex: 'algaetile', tint: 0xa8b4a8, cell: 6 });
+    mark('treadler', 0, 0, -11, 0);
+  },
+  /** Both feet up on the board, and her breath let out. */
+  after(r) {
+    const { at, yaw } = middle(r, 'treadler'),
+      she = woman(r, at, yaw),
+      h = new T.Vector3(at.x + 0.95 * Math.cos(yaw) + 2 * Math.sin(yaw), at.y + LAP + 0.1, at.z - 0.95 * Math.sin(yaw) + 2 * Math.cos(yaw));
+    let t = 0;
+    r.off(() => she.dispose());
+    return r.add({
+      ...(thing('scenery', new T.Group(), [], at.clone()) as Entity),
+      name: 'treadler',
+      radius: 6.4,
+      height: 14,
+      update(dt: number) {
+        t += dt;
+        she.pose(0.5, h, yaw - 0.9, 0.3 + 0.03 * Math.sin(t * 0.7), 0.05 * Math.sin(t * 0.3), 0.1 * Math.sin(t * 0.7));
+      },
+    });
+  },
+};
+export default plan;

@@ -22,10 +22,10 @@ const wood = { tex: 'plank', tint: 0xb07a50, cell: 99, solid: false } as const s
   yarn = (tint: number) => ({ tex: 'racked', tint, cell: 99, solid: false }) as const satisfies Coat,
   redThread = { tex: 'twist', tint: 0xd8402c, cell: 99, solid: false } as const satisfies Coat,
   cord = { tex: 'twist', tint: 0xc9b38a, cell: 99, solid: false } as const satisfies Coat,
-  gauze = { tex: 'wool', tint: 0xd9cbb4, cell: 99, solid: false } as const satisfies Coat,
-  dark = { tex: 'plain', tint: 0x120d10, cell: 99, solid: false } as const satisfies Coat;
+  gauze = { tex: 'wool', tint: 0xd9cbb4, cell: 99, solid: false } as const satisfies Coat;
+
 /** How much bigger than her daughters. */
-const BIG = 1.75,
+const BIG = 2.1,
   /** She keeps on the boards. */
   ROUND = 13;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k,
@@ -92,6 +92,7 @@ async function her(ring: Ring) {
       rig.node.rotation.set(0, yaw, 0);
       rig.node.updateMatrixWorld(true);
       rig.update(s);
+      rig.skin.light(ring.game.light, axis.copy(at).setY(at.y + 2), dt);
       const d = damp(quick, dt);
       now.neck += ((want.neck ?? 0) - now.neck) * d;
       now.nod += ((want.nod ?? 0) - now.nod) * d;
@@ -126,7 +127,6 @@ async function make(f: Fight): Promise<Body> {
     load = piece(m, () => {
       for (const [x, z, t] of [[0, 0.5, 0xb23a48], [0.5, -0.3, 0xe9b44c], [-0.5, -0.3, 0x4a7f86]]) bobbin(m, x, 0, z, t, 1.5);
     }),
-    shadow = piece(m, () => m.poly(Array.from({ length: 16 }, (_, i) => [Math.cos(-i * 0.3927), 0, Math.sin(-i * 0.3927)] as [number, number, number]), dark)),
     shelves = (ring.has('dowager.shelf') ? ring.marks('dowager.shelf').map((q) => q.at) : []).map((at, i) => {
       const part = m.part(() => {
         m.box(0, -0.16, 0, 3.4, 0.16, 2.4, { tex: 'plank', tint: 0xc48a5a, cell: 3 });
@@ -162,6 +162,7 @@ async function make(f: Fight): Promise<Body> {
     on: core3,
     radius: 0.85,
     height: 2.8,
+    shade: 1.3,
     lock: true,
     wall: true,
     pogo: true,
@@ -441,11 +442,9 @@ async function make(f: Fight): Promise<Body> {
       const falls = id === 'drop' && busy,
         near = falls ? (blow ? 1 : clamp((t - (dur - 0.45)) / 0.45)) : 0;
       load.node.visible = falls || (id === 'drop' && stuck && k < 0.6);
-      shadow.node.visible = falls;
       if (falls) {
         load.node.position.set(f.aim.x, f.floor + mix(13, 0, near * near), f.aim.z);
-        shadow.node.position.set(f.aim.x, f.floor + 0.04, f.aim.z);
-        shadow.node.scale.setScalar(mix(0.4, 1.9, clamp(k * 1.3)));
+        f.omen(f.aim, mix(0.6, 2.1, clamp(k * 1.3)), k);
         if (warn && f.rand() < dt * 26) game.fx.burst('lint', v.copy(f.aim).setY(f.floor + 2 + f.rand() * 2), { count: 1, speed: 0.6 });
       }
       const ringy = blow && (id === 'buffet' || id === 'gust') ? f.move.danger[0] : null;
@@ -462,7 +461,7 @@ async function make(f: Fight): Promise<Body> {
     },
     dispose() {
       she.dispose();
-      away(chandelier, load, shadow);
+      away(chandelier, load);
       wave.dispose();
       rise.dispose();
       fall.dispose();

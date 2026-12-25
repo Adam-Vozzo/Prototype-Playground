@@ -60,8 +60,8 @@ function lean(b: Bell, at: V3, high: number, yaw: number, pitch: number, roll: n
   if (spin) b.shell.node.quaternion.multiply(over.setFromAxisAngle(hang.set(0, 1, 0), spin));
   b.shell.node.updateMatrixWorld(true);
   b.tongue.node.position.copy(hang.set(0, 2.95, 0)).applyMatrix4(b.shell.node.matrixWorld);
-  // The tongue hangs straight down whatever the bell does, except as far as it is swung.
-  b.tongue.node.rotation.copy(euler.set(-swing, yaw, 0));
+  // The tongue hangs straight down as far as the shell lets it, and then lies against it.
+  b.tongue.node.quaternion.copy(b.shell.node.quaternion).multiply(over.setFromEuler(euler.set(clamp(-pitch - swing, -0.42, 0.42), 0, clamp(-roll, -0.42, 0.42))));
 }
 
 function make(f: Fight): Body {
@@ -102,6 +102,7 @@ function make(f: Fight): Body {
     on: mid,
     radius: 1.35,
     height: 3.4,
+    shade: 2.5,
     lock: true,
     wall: 1.5,
     pogo: true,

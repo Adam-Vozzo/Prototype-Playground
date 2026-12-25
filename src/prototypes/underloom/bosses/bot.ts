@@ -184,6 +184,18 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       if (aimed > 0) return;
     } else if (aimed > 0) aimed = 0;
     if (aimed < 0) aimed = Math.min(0, aimed + 1 / 60);
+    const step = f.body.climb?.(place);
+    if (step) {
+      // Up to the foot of it, and up.
+      v.down.clear();
+      const far = Math.hypot(step.x - p.pos.x, step.z - p.pos.z);
+      if (far > 0.25) go(Math.atan2(step.x - p.pos.x, step.z - p.pos.z));
+      else v.x = v.y = 0;
+      if (p.grounded && step.y > p.pos.y + 0.35 && far < 2.4) leapt = 0.5;
+      if (leapt > 0) v.down.add('jump');
+      leapt -= 1 / 60;
+      return;
+    }
     if (f.open || (target()?.worth ?? 0) > 0.6) return attack();
     // Between moves: stay near enough to come in.
     v.down.clear();

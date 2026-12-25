@@ -131,7 +131,7 @@ function make(f: Fight): Body {
   game.scene.add(mid);
   const dirs = (yaw: number) => (fwd.set(Math.sin(yaw), 0, Math.cos(yaw)), left.set(Math.cos(yaw), 0, -Math.sin(yaw))),
     at = (o: V3, on: number, side: number, up: number) => o.copy(f.at).addScaledVector(fwd, on).addScaledVector(left, side).setY(f.floor + up);
-  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, pogo: true });
+  const core = f.part({ name: 'vat', on: mid, radius: 1.5, height: 3, lock: true, wall: 1.75, shade: 2.5, pogo: true });
   core.skin = d.body.skin;
   core.focus = (o) => o.copy(f.at).setY(f.floor + 2.1);
 
@@ -361,6 +361,7 @@ const plan: BossPlan = {
         slap: { ...slap, does: 'The paddle goes right up over his head, and comes down flat.', tell: 1, sure: 0.3, recover: 1.6 },
         stir: { ...stir, does: 'He stirs the floor instead of the vat, at the ankle.', tell: 1, recover: 1.2 },
         ladle: { ...ladle, does: 'He throws you a sample.', tell: 1.3, sure: 0.5, recover: 1 },
+        wring: { ...wring, does: 'The paddle goes round at the height of a hat, dripping.', tell: 1.05, recover: 1.2, weight: 0.8 },
       },
     },
     {
@@ -369,7 +370,7 @@ const plan: BossPlan = {
       rest: 0.8,
       moves: {
         slop: { ...slop, does: 'He rocks the vat until it slops, and a ridge of blue goes out over the floor.', tell: 1.1, recover: 1.2 },
-        wring: { ...wring, does: 'The paddle goes round at the height of a hat, dripping.', tell: 0.95, recover: 1.2 },
+        wring: { ...wring, does: 'As before, sooner.', tell: 0.95, recover: 1.2 },
         slap: { ...slap, does: 'As before, sooner.', tell: 0.85, sure: 0.28, recover: 1.5 },
         ladle: { ...ladle, does: 'Another sample.', tell: 1.15, sure: 0.48, recover: 0.9 },
       },
