@@ -33,6 +33,8 @@ export interface EcosystemOptions {
 }
 export interface Warden {
   count(species: Species): number;
+  /** One more, by way of a den or a corner the hero can't see. null: there is no such place just now. `dark`: nobody is looking anywhere. */
+  admit(species: Species, dark?: boolean): Promise<void> | null;
   dispose(): void;
 }
 export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<Warden> {
@@ -161,6 +163,15 @@ export async function ecosystem(game: Game, opts: EcosystemOptions): Promise<War
   game.things.add(e);
   return {
     count,
+    admit(s, dark = false) {
+      if (gone || !made(s)) return null;
+      const den = vacancy(s);
+      for (let i = 0; i < 4; i++) {
+        const at = i || !den ? place(s, (society.rand() * 99) | 0) : den;
+        if (at && (dark || !watched(at))) return make(s, at.clone().setY(at.y + 0.05), at === den ? den : null);
+      }
+      return null;
+    },
     dispose() {
       gone = true;
       e.gone = true;

@@ -689,6 +689,8 @@ export class Creature implements Entity {
     }
     const from = hit.from,
       wild = from instanceof Creature;
+    // The room can't do without it until the hero has got through (world/life.ts).
+    if (wild && this.tags.has('kept')) return 'none';
     const through = this.nature.armour?.(this, hit) ?? 1;
     if (from && !wild) this.senses.told(from, from.pos, 0.95);
     if (through <= 0) {

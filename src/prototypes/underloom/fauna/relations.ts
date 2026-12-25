@@ -46,6 +46,7 @@ export function regard(self: Creature, other: Entity): Regard {
     }
     case 'eats':
     case 'mobs':
+      if (other.tags.has('kept')) return { bond: 'tolerates', force: 0 };
       return o > 0.6 ? { bond: 'tolerates', force: o } : { bond, force: clamp(force * (1 - Math.max(0, o)) - Math.min(0, o) * 0.2) };
     case 'rivals':
       return { bond, force: clamp(force - o * 0.7) };
