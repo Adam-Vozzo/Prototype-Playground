@@ -1,0 +1,168 @@
+# Underloom: the world
+
+The design of the full game. The rooms, doors, items and events themselves are data in `src/prototypes/underloom/world/plan/*.ts`: each region file opens with
+its rule, history, mood and flip, and every room has its idea in a sentence. Read your region's file as closely as this one. `node tools/underloom/plan.mjs`
+plays the plan; run it after any change. Research behind the numbers: `docs/underloom/research/`. How rooms are built: [engine.md](engine.md).
+
+## 1. The idea in one breath
+
+You are leftover thread that somebody could not bear to waste. The world is a cloth on a stopped loom; four old officials stopped it, because a finished
+cloth is cut. The thing that kills you every ten minutes is the loom trying to finish. Everyone you like is woven into it, and you are not.
+
+**What it is about:** things end, and whether that is a tragedy depends on who gets a say. Nobody in it is evil. Mr Snell is right, and so are the people who stopped him.
+
+## 2. What happened (the player learns this in about this order)
+
+1. The Beat presses the same unfinished row over and over. The cloth is wearing through. A dropped stitch is climbing towards Selvage. *(hour 0-1)*
+2. The stitch did not drop. It was cut. *(the Run, 3.5)*
+3. The Toll is not a threat. The Provost rings it so that people have time to hide. It was all they could do. *(Harness)*
+4. A finished cloth is cut off, rolled up and put away, with everybody in it. The four Hands of the loom saw the last card coming and each put in a **stay**:
+   the Dyer let the fires down, the Provost forbade the strings, the Treadler drowned the pedals, the Reader stopped reading. *(any order, 5-12)*
+5. The one cutting stays is **Mr Snell, the Finisher**, whose job this is, and who has waited eleven generations with great patience. *(met in four regions first)*
+6. There is no card for Ravel. They were made by Mother Oakum from the *thrums*, the ends left when the last cloth was cut. Belonging to no pattern is why
+   they can Unpick. *(the Blanks, then the Roll)*
+7. All four stays are out, and the loom still has not moved, because Ravel has been holding the dropped stitch since hour three: the saffron thread round the
+   left wrist, visible on the model from `#caught` on. The fifth stay is you. *(the Core)*
+8. You let go. The loom takes one step. You go up to the Reed to decide.
+
+**Endings** (in `reed.hook`): **Hold** it: Ravel becomes the last stay, a bell on a thread over the square; nothing ends, or grows up. **Finish** it: Snell cuts, kindly; the
+cloth is rolled; in the sweepings something with a bell on its head sits up. **Tie off** (needs Farthing home, all four Hands forgiven, and Pim, Madder and Wray in Selvage): everyone
+holds an end, Ravel ties the edge, the whole cloth is taken down *uncut* and hung out of doors. First wind. First weather in Selvage. Credits over washing on a line.
+
+**Opening:** ten seconds of dark and a bell; then the Sampler, under a white sky, with every stitch in your hands and no explanation: four minutes of flying. At the end of the row a tall
+figure with folded hands says "I am so sorry. Would you mind?" and there is a snip. You wake in the Heap with nothing.
+
+## 3. The stack
+
+North is what has not been woven yet, south is what has. East is the mill that fed the loom, west is what was neglected. Up is dry, bright and high-pitched; down is wet, dark and low.
+
+```
+   y 300            [ CROWN ]  weather, the Weathercock (landmark: top)
+     240  [ CARDS ]     |
+     180      |    [ HARNESS ]        [ REED ]   hangs from the Crown, beats in front of everything
+      60  [ CREEL ]     |                 |
+       0      |    [ SELVAGE ]   still heddle (landmark: middle)
+     -30      |     [ THRUMS ]  [ DRIFTS ] east     [ MOTHWOOD ] west
+    -130                |       [ DYEWORKS ] east   [ ROLL ] south, under the Reed
+    -250          [ TREADLES ]  the lamps under water (landmark: bottom)
+        north <---------------------------------> south
+```
+
+Three landmarks only, drawn on a layer fog doesn't eat (`world/vistas.ts`): the still heddle, the Weathercock, the drowned lamps. Every region also has one big silhouette of its own, seen
+from where its plan's `sees` says, at its true bearing.
+
+**Shape of the journey:** narrow (Thrums, the first sight of Selvage at 0:45, Drifts), a long climb (Creel) and the lift home at 3:30, wide (Harness, Dyeworks, Mothwood in any order), deep and
+high (Treadles, Cards, Crown in any order), narrow again (Roll, `#row`, Reed).
+
+## 4. How hard, how generous
+
+- **A stitch of damage** by default. Two only for a blow shown in glowing red; none of those before the Drifts, and never from standing next to an animal that isn't attacking.
+- **A bed** within 90 seconds of anywhere on known ground, and within 45 of any boss. Dying never costs a meal. Pins come back on every retry.
+- **Cover** from the Beat within 45 seconds' run of any spot on a main route. In the world the calm lasts 12 minutes; no boss starts during a Toll and no Toll starts during a boss.
+- **Every gate is seen before its key**, looks like what it is, and the Lens says in words what kind of thing would open it. You are stopped within two rooms of an entrance, never after a long walk.
+- **One idea per room**: shown safely, then with a price, then turned round; the idea is in the plan. Three things to notice in every room, one of them not needed. No corridor without something in it.
+- **Every fight has another way**: past it, over it, feed it, wait for it to leave, set something else on it. No main door is locked until everything is dead, bosses apart.
+- Rooms emptied stay empty until the next Beat. Then who comes back depends on who is left next door.
+- **Difficulty follows how many Hands are done**, by *who* turns up and what they do together, never by more hit points.
+- Lint: about 120 an hour early, 200 in the middle, 320 late. Needs are free (beds, first map of each region from finding its board, the shuttle). Wants cost.
+- If someone finds nothing new for 20 minutes, one of the people in Selvage has a rumour that names a place. Never sooner, never an arrow.
+
+**Growing:** patches 16 (3 make a stitch of health, 5 to 10), spools 6 (thread 9 to 15), tempers 5 (Crook 5, 6, 7.5, 9, 11, 13 damage), pins 2 to 7, pockets 5 (notions worn 3 to 8), three heads for the Crook, 10 stitches.
+A patch, spool or temper always comes with a small ceremony: you sit, and sew.
+
+## 5. Who lives where
+
+Two animals almost everywhere (Nib, Snips). The rest belong somewhere. Species and counts per room are in the plan's `life`.
+Nobody is a health bar with legs: each has something it wants, something it fears, something it does that you can use, and one thing worth telling a friend.
+
+| Species | Size, body | What it is | Use it | Eats / feared by |
+| --- | --- | --- | --- | --- |
+| **Nib** | 0.35 hopper | Lint-grazing prey in worried herds. Coat takes the region's colour. | carry, feed, follow | lint / nearly everyone |
+| **Shuttlejaw** | 2.4 crawler | The hunter of the middle storeys. | lead it into others | Nibs, you / Beadles, fire |
+| **Snips** | 1.0 flier | Cuts lines, steals shiny things. | throw it something | - / Shears |
+| **Heddle** | 6 strider | Harp on stilts, walks a round. | ride; hide under | dust |
+| **Beadle** | 2.3 biped | Enforces quiet on everybody. | make it hear someone else | - |
+| **Tangle** | 1-4 rooted | Looks like rope, a root or your own line. Holds what touches it until it tires. | feed it an enemy; it lets go of fire and wet | whatever touches it |
+| **Fleece** | 3.5 quadruped | Hill of wool that walks before you notice. Warm. Stands in a ring in the Beat with the small ones inside, you included. | walk in its lee, sleep against it | lint / Ermine |
+| **Teasel** | 0.8 roller | A burr with a face in it. Curls and rolls downhill at what startles it, sticks to anything woolly. | roll it at things | seeds |
+| **Ermine** | 2.2 crawler | White Shuttlejaw that swims *under* lint by feel. Can't find what stands still. No good on hard floor. | stand still; lure it onto boards | Fleece calves, Nibs / hard floors, fire |
+| **Quill** | 0.5-1.5 crab | Hermit in a bobbin. Always wants the next size up; will queue for it. | roll one; trade houses | crumbs / Shears |
+| **Spinner** | 1.6 eight legs | Lays lines you can walk and swing on, and feels you do it. Mends what is cut. | use her web; cut it to call her | Snips, moths / fire |
+| **Shears** | 2.6 flier | The Dowager's daughters. Pick up what dangles and drop it from high. | get carried | Quills, Snips |
+| **Mordant** | 1.1 crawler | Newt that wears the vat it slept in: red spits fire, blue shocks, yellow slicks. Rinse one and it is embarrassed. | bring it the wrong colour | Kermes / Tangle |
+| **Kermes** | 0.3 rooted | Round red mites that sit still for years. Food, dye, and a smell that calls Mordants. | throw as bait | the wall / Mordants |
+| **Scald** | 1.4 drifter | Balloon of hot breath. Rises, bursts, rains. Harmless if you let it be. | ride; pop over a fire | steam |
+| **Grub** | 0.6-1.4 case-worm | Builds a house from whatever is about, and that is its armour: buttons, bone, *your pins*. | leave it something to build with | cloth / Tatters farm it |
+| **Moth** | 0.7 flier | Comes to any light and puts it out by loving it. Its dust sends things to sleep. | light something elsewhere | nothing; no mouth / Spinner |
+| **Tatter** | 0.9 biped | Small people in rags of better cloth. Trade, farm, remember. Reputation needs a witness. | trade, hire, offend | mushrooms / Linkman |
+| **Linkman** | 2.8 stalker | Something thin that carries a lamp for you, civilly, to where the others are. Never seen without its light. | follow it to where the bones are: that's where things are | Tatters, Nibs, you / a second light |
+| **Verger** | 1.4 biped | Junior Beadle with a lamp. Sees, where Beadles hear. | dark and felt; borrow the lamp | - |
+| **Chorister** | 0.3 flier | Round birds, one note each, desperate to sing. | startle for a note | dust / Snips |
+| **Glim** | mote swarm | Fish that are mostly lamp. The shoal points away from trouble. | read the shoal | - / Eels |
+| **Eel** | 2.4 swimmer | Hangs in the current like washing. Shocks what splashes. | feed the Pike; charge a pool | Glim / Pike |
+| **Pike** | 9 crawler, swims | One to a water. You see what it is not eating go quiet first. | - | Eels, you |
+| **Deckle** | 1.8 folded paper | Wolf made of offcuts. From the front it is an outline; side on, a line. Wet ruins it. | keep in front of it; rain | each other / water, fire |
+| **Punch** | 1.0 walker | Stamps where the card says, in step with every other one. Doesn't know you are there. | read the card; ride | cards |
+| **Kite** | 5 flier | Cloth ray with a string nobody is holding. Take the string. | hang on | Filaments |
+| **Filament** | mote | A bit of lightning looking for somewhere to land. | earth it with a pin | - / Kites |
+| **Bristletail** | 1.0 case-worm, bare | Silverfish. Eats history, slowly, tidily. Eats Rubbings too, which is terrible to see. | lead it to a sewn door's threads | cloth / light |
+| **Rubbing** | 1.7 flat | A woven person. Moves only behind you. Some want to stop you; most want to be asked to dance. | the Lens holds them still | - / Bristletail |
+
+**Every region's web has** something that grows, a grazer, a swarm, a hunter, an ambusher, a cleaner-up, and something big that ignores you. One animal can be two.
+**Lineage:** where you keep killing, something worse moves in; where you spare or feed, something kinder. Quillon notices, and so do Tatters.
+
+## 6. People
+
+Prose rules from [design.md](design.md) §4 hold: a plain fact, then an odd one. Say less than you know. Jokes are dry and never at the expense of someone sad. Nobody explains the plot; they mention it.
+
+| Who | Where they go | What happens to them |
+| --- | --- | --- |
+| **Farthing**, a Nib with a notch in the brim | leads you through the Thrums; sulks if you eat Nibs in front of them; vanishes at the Fringe; under a cup in Mothwood | the Ha'penny Three's missing fourth, which the Three deny having. Home makes them a Penny. |
+| **Mother Oakum** | Selvage, always | made you. Has never said. Knows you know, after the Roll, and puts out a second bowl. |
+| **Quillon Tace** | Selvage, Creel, Cards | wants to have read everything. Gets to. Stays in the Cards to read to the Reader. The loft is empty; the spectacles are left for you. |
+| **Sexton Hob** | the gate, then the Harness refectory, then the Provost's court | left the office over the silence. Goes back to ring the Toll himself, better. |
+| **The Ha'penny Three** | a stall in every region, in a new disguise each time, same coat | down to two in Mothwood, up to four after. |
+| **Teasel Wray** | the Drifts; Selvage after `#carder` | combs, herds, says what she thinks. Will not leave without the last Fleece. |
+| **Pim Latchet** | Creel, Harness, the drowned square, Crown | steeplejack, brave out loud. Always one ledge past what he can do. In the Crown he can't go up or down, and tells you why. Come back with him or don't. (he/him) |
+| **Madder** | the Dyeworks; Selvage after `#dyer` | has no colour. Becomes all of them, badly, on the awnings, then properly. |
+| **Mr Snell**, the Finisher | seen across a gap at the Run; Harness confessional; a bench in the Dyeworks; the Treadles, holding an umbrella; his office; the Fell | courteous, tired, exact. Never lies to you. Offers you tea and means it. |
+| **The Hands**: Master Murrey, the Provost, the Treadler, the Reader | their rooms | each beaten, or talked to, or both. Forgiving them (a choice after, from something you found in their region) matters at the end. |
+
+**Selvage changes eight times:** 1 `#arrived` a thread runs loose across the square. 2 `#carder` Wray and Fleeces on the green; wool on the railings. 3 `#caught` bunting, a repaired crack with your
+stitch in it, the hoist running. 4 `#dyer` coloured awnings. 5 `#provost` singing from above at dusk; the choristers nest on the thimble roof. 6 `#treadler` the shuttle runs, and the wash floods the
+square: dark stoves, boats, everyone upstairs; Pim fixes the drain if fetched. 7 `#farthing` a fourth hat on the coat. 8 `#row` the town hangs four degrees out of true, the bunting points, Quillon's and Hob's places are empty, and everyone is packing, and nobody goes.
+
+**The shuttle** (after `#treadler`, hour 8-11): stops at Selvage, Fringe, Counting House, Mixing Floor, Moon Room, Mooring Head. You board it on foot and look out of the window. It does not run after `#row` until the end.
+
+**Commissions** (20, on the board; none asks for more than five of a thing; none hides a stitch): each changes something you can see and is about somebody. The four from the prototype stay.
+
+## 7. Bosses
+
+Each uses its region's rule and is beatable with that region's stitch. Tells are shape and sound before colour. Two or three phases, each a new sentence and not more of the last. Fifteen seconds from the bed to the fight, no second cutscene.
+Those marked ◇ can end without killing.
+
+Snarl · Carder · Dowager Shears ◇ · Master Murrey ◇ · Dam Tinea ◇ · the Provost ◇ · Old Pike (optional) ◇ · the Treadler ◇ · the Reader ◇ · the Old Kite ◇ · Mr Snell. What each does is in its event in the plan.
+Smaller set fights: Jaw Run, White Den, Washing Day, Vergers' Walk, Deckle Yard, the Long Dance, the Batten.
+
+## 8. Looks
+
+Style rules in [research-art.md](research-art.md). One hue family per place, fog does the work, shadows keep the hue, 32-48 texels a metre, one flat mega-silhouette per vista. The palettes are in `areas/palettes.ts`:
+
+| | Fog / light | Accent | Shapes that belong here only |
+| --- | --- | --- | --- |
+| Thrums | deep green, light from above | rust | cords, tassels, plumb-bobs, teacups |
+| Drifts | white to lilac | tan wool | soft banks, chimney tops, combs, coat hooks |
+| Creel | amber, dust in shafts | oxblood thread | racks, bobbins, spindles, tally marks |
+| Dyeworks | black, lit from the floor | red, blue, yellow | vats, gutters, hung bolts, tidemarks, brick |
+| Mothwood | blue-black, small cold lights | mushroom orange | folds, lace holes, buttons, cases |
+| Harness | bone and pale gold | grey felt | strings, tall windows, bells, slippers |
+| Treadles | green-black to teal | lamp yellow | cranks, chocks, rivets, pews |
+| Cards | sepia black, white dots | red sealing wax | card edges, drawers, punched light |
+| Crown | slate and clean white | copper green | gutters, masts, slates, rope |
+| Roll | warm brown, gilt | faded rose | woven figures, seams, carpet |
+| Reed | iron and glare | saffron | teeth, threads, nothing else |
+
+## 9. Sound
+
+Every region: a bed, a small life layer, two music layers that come and go, and a hunted layer on top, driven by real pursuit. **The Drifts and the Roll have no hunted music at all.** Down is low, up is high: the same six-note
+Selvage tune is hidden in every region's music at that region's pitch, and complete only in the last scene. Silence before a boss.

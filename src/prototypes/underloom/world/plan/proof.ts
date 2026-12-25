@@ -13,6 +13,11 @@ const proof: RegionPlan = {
   music: 'sampler',
   box: { min: [580, -20, -90], max: [720, 60, 30] },
   tint: 0x9a86c8,
+  rule: 'Every door does its one thing and nothing else.',
+  was: 'Nobody. It is a place for trying hinges.',
+  mood: 'Plain walls and even light, so that whatever is wrong shows.',
+  flip: '#proof-bell: the seal in the loft hears it and lets go.',
+  sees: [],
   rooms: {
     porch: {
       name: 'Porch',

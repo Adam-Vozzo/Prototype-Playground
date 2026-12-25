@@ -1,0 +1,85 @@
+import type { RegionPlan } from '../types';
+
+const roll: RegionPlan = {
+  id: 'roll',
+  title: 'The Roll',
+  subtitle: 'Finished',
+  palette: 'roll',
+  music: 'roll',
+  tint: 0xa88f78,
+  rule: 'What is behind you moves. The figures woven here go on with their day only while nobody looks; through the Lens you are nobody.',
+  was: 'Every cloth that was ever finished, rolled up, one inside the other, with everyone in it. It is not sad in here. It is very quiet and extremely full.',
+  mood: 'Your own footsteps, half a second late. Warm dark, gilt thread, faces.',
+  flip: '#truth: they know you. In every room of the Roll the woven people turn to look, and stand aside, and hold the doors.',
+  sees: ['outer: the Treadles\' lamps, north and down', 'office: the reed from below, up, like the keel of a ship'],
+  box: { min: [-150, -230, 90], max: [90, -30, 230] },
+  rooms: {
+    outer: {
+      name: 'The Outside of It', role: 'way', mins: 4, secs: 14,
+      idea: 'In through a red seam and between two layers. On your left, woven, a crowd at a station. On your right the backs of the same people.',
+      items: [{ id: 'ro-page-outer', kind: 'page', what: 'outer' }],
+      life: { rubbing: 3 },
+    },
+    galleries: {
+      name: 'Bristletail Galleries', role: 'way', mins: 5, secs: 18,
+      idea: 'Something silver has been eating history in neat round bites for a very long time, and has opinions about which parts.',
+      items: [{ id: 'ro-lint-1', kind: 'lint', what: 150 }],
+      life: { bristletail: 5 },
+    },
+    rubbings: {
+      name: 'The Long Dance', role: 'fight', mins: 5, secs: 16,
+      idea: 'A ballroom, flat. When you turn round they have all moved up one place, and there is a gap in the set, and it is your height.',
+      items: [{ id: 'ro-notion-partner', kind: 'notion', what: 'partner' }],
+      life: { rubbing: 6 },
+    },
+    before: {
+      name: 'Selvage, Before', role: 'story', mins: 7, secs: 20, bed: 'before',
+      idea: 'The town. The same square, the same stall, the same stove, in thread, in a cloth cut down long before yours. Somebody in it is wearing your hat.',
+      items: [{ id: 'ro-page-before', kind: 'page', what: 'before' }],
+      life: { rubbing: 5 },
+    },
+    names: {
+      name: 'The Selvedge List', role: 'story', mins: 6, secs: 12,
+      idea: 'Down the edge of every cloth the weavers sewed the names of the ends left over. The last list is short. It is one name, in Oakum\'s hand.',
+      events: [{ flag: '#truth', what: 'You read it. You are a thrum: the leftover of the cloth before, picked out of the sweepings and knotted together by someone who could not bear waste. That is why no card has you on it, and why you can take things apart.', mins: 4 }],
+      items: [{ id: 'ro-page-names', kind: 'page', what: 'names' }],
+    },
+    office: {
+      name: 'Mr Snell\'s Office', role: 'story', mins: 6, secs: 10, bed: 'office',
+      idea: 'A desk, a kettle, a coat-stand, two chairs. Mr Snell, Finisher, gets up when you come in. He has your file, and it is empty, and he is delighted.',
+      items: [{ id: 'ro-page-office', kind: 'page', what: 'office' }],
+    },
+    presser: {
+      name: 'The Pressing Room', role: 'test', mins: 5, secs: 16,
+      idea: 'Rollers, steam, and a very narrow gap, moving. Everything you have learned about being thin.',
+      items: [{ id: 'ro-patch-press', kind: 'patch' }],
+      life: { bristletail: 2 },
+    },
+    core: {
+      name: 'The Core', role: 'story', mins: 5, secs: 12,
+      idea: 'The first cloth of all, at the middle, no bigger than a handkerchief. A child\'s practice piece, with a mistake in it. The mistake is alive and lives upstairs.',
+      items: [{ id: 'ro-page-core', kind: 'page', what: 'core' }],
+      events: [{ flag: '#row', what: 'All four stays are out and the loom has still not moved, because you have been holding a stitch since the Creel. You let go. The loom takes one step. Act three.', needs: '#truth+#dyer+#provost+#treadler+#reader', mins: 6 }],
+    },
+    stairs: {
+      name: 'The Back Stairs', role: 'way', mins: 3, secs: 12,
+      idea: 'Carpeted. A hundred and four steps, up, towards the smell of soup.',
+    },
+  },
+  doors: [
+    { id: 'ro-moth', a: 'moth.hole', b: 'outer', kind: 'seal', needs: 'unpick', looks: 'A door sewn shut in red.' },
+    { id: 'ro-treadles', a: 'treadles.underbeam', b: 'galleries', kind: 'seal', needs: 'unpick', looks: 'A seam sewn shut in red, and wet.' },
+    { id: 'ro-1', a: 'outer', b: 'galleries', kind: 'arch' },
+    { id: 'ro-2', a: 'outer', b: 'rubbings', kind: 'shutter' },
+    { id: 'ro-3', a: 'rubbings', b: 'before', kind: 'arch' },
+    { id: 'ro-4', a: 'galleries', b: 'presser', kind: 'shutter', needs: 'running' },
+    { id: 'ro-5', a: 'presser', b: 'before', kind: 'arch' },
+    { id: 'ro-6', a: 'before', b: 'names', kind: 'seal', needs: 'unpick', looks: 'Oakum\'s stove, in thread. It is sewn on at the corners.' },
+    { id: 'ro-7', a: 'names', b: 'office', kind: 'shutter', looks: 'A door with frosted glass and gilt letters.' },
+    { id: 'ro-8', a: 'office', b: 'core', kind: 'shutter' },
+    { id: 'ro-9', a: 'names', b: 'stairs', kind: 'arch' },
+    { id: 'ro-10', a: 'core', b: 'stairs', kind: 'latch', from: 'core' },
+    { id: 'ro-cellar', a: 'stairs', b: 'selvage.cellar', kind: 'shutter', looks: 'A plain door with a draught excluder.' },
+  ],
+};
+export default roll;

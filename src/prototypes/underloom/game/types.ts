@@ -332,6 +332,7 @@ export type PlanItemKind =
   | 'notion'
   | 'pin'
   | 'key'
+  | 'head' // another way for the Crook to cut
   | 'page' // story to read and keep
   | 'lint'; // small change
 

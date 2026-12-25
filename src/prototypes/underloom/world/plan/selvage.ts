@@ -1,0 +1,53 @@
+import type { RegionPlan } from '../types';
+
+const selvage: RegionPlan = {
+  id: 'selvage',
+  title: 'Selvage',
+  subtitle: 'The edge that does not fray',
+  palette: 'selvage',
+  music: 'hub',
+  tint: 0xc9a86a,
+  rule: 'Nothing here will hurt you.',
+  was: 'Net-menders and lamp-lighters, who tied their town to the one thing that had stopped moving. They have been about to leave for eleven generations.',
+  mood: 'Stoves, washing, one low bell. Sepia, lamplit, late in the day whatever the time is.',
+  flip: 'Eight visible changes, one after each big thing you do: Wray\'s Fleeces on the green, Madder\'s colours on the awnings, the choir, the shuttle, Farthing home. After the Treadler the square is flooded and dark until someone fetches Pim. After #row the whole town hangs four degrees out of true, and Quillon\'s loft and Hob\'s gate are empty.',
+  sees: ['town: the reed, south, filling the sky', 'mooring: the Harness above, the Creel north', 'undercroft: the plumb-bob in the Thrums, straight down'],
+  box: { min: [-90, -30, -90], max: [90, 60, 90] },
+  rooms: {
+    town: {
+      name: 'Selvage', role: 'hub', mins: 14, secs: 25, bed: 'oakum',
+      idea: 'The market town on a stopped shuttle, moored to one still heddle. The only place in the game that is glad to see you. It changes eight times.',
+      items: [
+        { id: 'se-patch-roof', kind: 'patch', needs: 'catch', how: 'On the thimble roof over Quillon\'s loft, by the lamp rings.' },
+        { id: 'se-spool-kettle', kind: 'spool', needs: 'bell', how: 'Up the steam from Oakum\'s kettle, on the rim of the eyelet.' },
+      ],
+      events: [{ flag: '#arrived', what: 'You walk in under the toll arch and a loose thread runs across the square after you.', mins: 4 }],
+    },
+    undercroft: {
+      name: 'The Undercroft', role: 'way', mins: 3, secs: 12,
+      idea: 'Under the shuttle\'s belly, among mooring ropes as thick as houses. A hatch, a winch, and the first look straight down.',
+      items: [{ id: 'se-lint-moor', kind: 'lint', what: 40 }],
+    },
+    berth: {
+      name: 'The Berth', role: 'way', mins: 2, secs: 8,
+      idea: 'A platform with a timetable and no trains. When the Treadler lifts her foot the shuttle comes in, on time, eleven generations late.',
+    },
+    mooring: {
+      name: 'The Mooring', role: 'shaft', mins: 4, secs: 20,
+      idea: 'Up the still heddle by its rings, with the town getting small underneath. You climb past the washing, then past the weather.',
+      items: [{ id: 'se-page-mooring', kind: 'page', what: 'mooring', how: 'The harbour-master\'s log, tied to the ring it is about.' }],
+    },
+    cellar: {
+      name: 'Oakum\'s Cellar', role: 'story', mins: 4, secs: 10,
+      idea: 'Behind the stove, forty baskets of picked thread sorted by colour, one of them the colours of you. And a door she never mentioned, which goes to the bottom of the world.',
+      items: [{ id: 'se-pocket-cellar', kind: 'pocket', how: 'Sewn into a very small smock, one of several, all your size.' }],
+    },
+  },
+  doors: [
+    { id: 'se-hatch', a: 'town', b: 'undercroft', kind: 'shutter', looks: 'A trapdoor by the winch.' },
+    { id: 'se-berth', a: 'town', b: 'berth', kind: 'arch' },
+    { id: 'se-mooring', a: 'town', b: 'mooring', kind: 'arch', looks: 'Rings up the still heddle, the first one four metres off the roof.', needs: 'catch', back: '' },
+    { id: 'se-stove', a: 'town', b: 'cellar', kind: 'latch', from: 'cellar', looks: 'Oakum\'s stove. It is warmer behind than it should be.' },
+  ],
+};
+export default selvage;

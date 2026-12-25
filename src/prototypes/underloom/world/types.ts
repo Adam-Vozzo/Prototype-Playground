@@ -97,6 +97,16 @@ export interface RegionPlan {
   box: { min: P3; max: P3 };
   /** Colour on the map. */
   tint: number;
+  /** The one thing that is true here and nowhere else. Every room uses it. */
+  rule: string;
+  /** Who lived here, what stopped them, what the animals did after. */
+  was: string;
+  /** What you hear when nothing is happening, and what the light is like. */
+  mood: string;
+  /** The event that changes four or more built rooms, and how. */
+  flip: string;
+  /** Other places seen from here, from which room, and which way. True bearings. */
+  sees: string[];
   /** Room id without the region -> room. */
   rooms: Record<string, RoomPlan>;
   doors: DoorPlan[];
