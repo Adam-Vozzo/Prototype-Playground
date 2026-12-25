@@ -100,16 +100,21 @@ const shapes: Shapes = {
       for (let i = 1; i < line.length; i++) {
         const [z0, y0] = line[i - 1],
           [z1, y1] = line[i];
-        m.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z1], [x1, y1, z1], brick);
+        // Yellow year, blue year, red year, and above that brick that nobody has had to pay for.
+        const h = (y0 + y1) / 2,
+          dye = h < 2 ? 0xd8a840 : h < 4.4 ? 0x5a78a8 : h < 6.6 ? 0xb84a48 : 0x9a8478;
+        m.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z1], [x1, y1, z1], { ...brick, tint: c.shade(dye, 0.92 + ((j * 5) % 3) * 0.1) });
       }
       if (j) c.tube(m, line.map(([z, y]): P => [x0, y, z]), 0.3, { ...brick, tint: 0x767262, solid: false }, { n: 5 });
     }
     m.box(w[0] + 3, 0, w[2], 5, 2, 5, brick, 'bw');
     m.at(w[0] + 5.5, 0, w[2], Math.PI / 2, () => c.stair(m, 0, 0, 2.4, 3, 2, 2.4, brick));
     for (const s of [-1, 1]) m.box(3, 0, s * 5, 40, 0.7, 3.4, brick, 'b');
-    r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x5a3a4c, { shallow: true, flow: [-0.4, 0] });
+    r.water(3, 0.4, 0, 40, 6.6, 0.4, 0x5a3a4c, { shallow: true, flow: [-0.4, 0], mirror: 0x7a4a5c });
     for (const [x, z] of [[-6, 0], [8, 0]]) k.light(m, r, x, 9.4, z, { drop: 2 });
     m.lamp(20, 3, 0, 0xffa060, 12, 1);
+    // Wax, which has come under the door and made itself comfortable.
+    for (const [x, z, y, R, h] of [[22.3, -3.4, 0.7, 1.3, 1.5], [21.2, -5, 0.7, 0.8, 0.8], [22.2, 4.4, 0.7, 1.4, 2], [20.4, 5.6, 0.7, 0.6, 0.6], [22.9, -1.7, 0, 0.7, 2.6], [22.9, 2.3, 0, 0.6, 2.2]] as const) c.turned(m, x, y, z, [[0, R], [h * 0.3, R * 0.8], [h * 0.75, R * 0.5], [h, R * 0.12]], 8, { tex: 'plain', tint: 0xe8a858, glow: 0.22, solid: false, cell: 99 }, { caps: false });
     r.mark('tangle', 6, 0.7, 5);
     r.mark('mordant', -8, 0.7, -5);
     r.mark('page', 14, 0.7, 5);

@@ -276,6 +276,27 @@ export function litter(m: Mason, a: P, b: P, n: number, wide: number, tints: num
     m.at(p[0] + Math.cos(yaw) * q, p[1] + 0.03 + r() * 0.05, p[2] - Math.sin(yaw) * q, t, () => m.quad([-s, 0, s * 0.6], [s, r() * 0.12, s * 0.7], [s * 0.8, 0.02, -s * 0.6], [-s * 0.9, r() * 0.14, -s * 0.5], { tex: 'plain', tint: c.shade(c.pick(r, tints), 0.75 + r() * 0.4), solid: false, double: true, cell: 99 }));
   }
 }
+/** What a pair of beaks makes of a length of wallpaper: people hand in hand, along a line from a to b, `h` high. One in seven has been cut off. */
+export function dolls(m: Mason, a: P, b: P, tint: number, o: { h?: number; sag?: number } = {}) {
+  const h = o.h ?? 1.3,
+    n = Math.max(3, Math.round(c.dist(a, b) / (h * 0.72))),
+    line = c.sag(a, b, o.sag ?? 1.6, n);
+  c.tube(m, line.map(([x, y, z]): P => [x, y + h * 0.02, z]), 0.03, c.deco({ tex: 'twist', tint: 0x4a3c34 }), { n: 3, caps: false });
+  for (let i = 0; i < n; i++) {
+    const p = line[i],
+      q = line[i + 1],
+      yaw = Math.atan2(-(q[2] - p[2]), Math.hypot(q[0] - p[0], 0.001) * Math.sign(q[0] - p[0] || 1)),
+      w = Math.hypot(q[0] - p[0], q[2] - p[2]) / 2,
+      paper: Coat = { tex: 'plain', tint: c.shade(tint, i % 2 ? 0.86 : 1), solid: false, double: true, cell: 99 };
+    m.at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, yaw, () => {
+      const d = (q[1] - p[1]) / 2;
+      // Hands, then a coat, then a head, unless somebody was in a hurry.
+      m.quad([-w, -h * 0.5 - d, 0.03], [w, -h * 0.5 + d, 0.03], [w, -h * 0.4 + d, 0.03], [-w, -h * 0.4 - d, 0.03], paper);
+      m.quad([-w * 0.74, -h * 1.02, 0], [w * 0.74, -h * 1.02, 0], [w * 0.2, -h * 0.36, 0], [-w * 0.2, -h * 0.36, 0], paper);
+      if (i % 7 !== 4) m.quad([0, -h * 0.38, 0], [w * 0.34, -h * 0.2, 0], [0, -h * 0.02, 0.02], [-w * 0.34, -h * 0.2, 0], paper);
+    });
+  }
+}
 /** Small lamps on a line from a to b, `each` metres; every third is out. */
 export function festoon(m: Mason, r: ShapeKit, a: P, b: P, sag = 1.2, each = 1.9) {
   const n = Math.max(2, Math.round(c.dist(a, b) / each)),

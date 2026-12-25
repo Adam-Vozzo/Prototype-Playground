@@ -2,7 +2,7 @@
 import { frame, overhead } from '../../frame';
 import type { Shapes } from '../../types';
 import { boards, c, fold, k, lid, marks, oak, onWall, planks, road, shelf, skyhole, timbers, well, type Coat, type Mason, type P, type ShapeKit } from './bits';
-import { bundles, torn, type Hole } from './dress';
+import { bundles, torn, tree, verge, type Hole } from './dress';
 import { windings } from './opening';
 
 const deg = Math.PI / 180;
@@ -184,10 +184,17 @@ const shapes: Shapes = {
 
   /* 28 x 32 x 32. Eleven teacups on strings, one above another. In at the bottom, south; the last cup is the way up. */
   garden(m, r) {
-    r.floor({ ...k.floor, cell: 3 });
-    r.walls({ ...k.wall, tint: 0x8fa07e, cell: 3 });
-    timbers(m, r, 'nsew', { every: 9, rails: [16] });
+    // A parlour, once: blue paper on the walls, a rail to hang things from, and somebody who wouldn't be told it was no place for a garden.
+    const paper: Coat = { tex: 'damask', tint: 0xb4c4cc, solid: 'cloth', cell: 5 },
+      gap: Hole = ['w', 1.4, 11, 13.6, 25];
+    r.floor({ tex: 'turf', tint: 0xb8c08c, solid: 'cloth', foot: 0.3, cell: 4 });
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, paper);
+    torn(m, r, gap, paper, { edge: { ...paper, cell: 2 }, tint: 0x9cb06a, cords: 4, posts: 1, hang: 4 });
+    timbers(m, r, 'nsew', { every: 9, rails: [16], skip: (s, x) => s === 'w' && x > 0 && x < 12 });
     lid(m, r, { every: 3 });
+    for (const [x, z, h, R] of [[-10.4, -11.6, 9, 1.9], [10.6, 11.4, 7, 1.6], [-10.8, 11, 12, 2.1], [10.8, -12.4, 13, 1.7]]) tree(m, x, 30.4, z, h, R, 0x5f9440);
+    for (const [a, b] of [[[-13, 0, 15], [-1, 0, 15]], [[-13.1, 0, -14], [-13.1, 0, 14]], [[-12, 0, -15.1], [12, 0, -15.1]], [[13.1, 0, -1], [13.1, 0, 14]]] as [P, P][]) verge(m, a, b, { each: 0.8, h: 0.9, hang: 0 });
+    for (let i = 0; i < 16; i++) m.card(Math.sin(i * 2.4) * (5 + (i % 5) * 1.6), 0, Math.cos(i * 2.4) * (6 + (i % 4) * 2), 1.3, 1.2, i, { tex: 'meadowstalk', tint: 0xe4ecc4, cell: 99, sway: true });
     skyhole(m, r, 0, 30.6, 0, 10, 10, 27, { n: 4, power: 2 });
     for (let i = 0; i < 11; i++) {
       const [x, y, z, w] = cup(i);

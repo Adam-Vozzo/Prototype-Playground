@@ -58,7 +58,7 @@ const thrums: RegionPlan = {
       life: { nib: 4, snips: 2 },
     },
     warrens: {
-      name: 'Nib Warrens', role: 'den', mins: 4, secs: 16,
+      name: 'Nib Warrens', role: 'den', palette: 'thrumsMeadow', mins: 4, secs: 16,
       idea: 'A hill of holes, all of them occupied and all of them alarmed. Crouch, and they get used to you. A hunter does not crouch.',
       items: [{ id: 'th-pocket-warren', kind: 'pocket', needs: 'running', how: 'Slide down the hole that is a little too big for a Nib.' }],
       life: { nib: 9, shuttlejaw: 1 },
@@ -70,7 +70,7 @@ const thrums: RegionPlan = {
       life: { heddle: 1, nib: 4 },
     },
     garden: {
-      name: 'The Hanging Garden', role: 'secret', mins: 4, secs: 14,
+      name: 'The Hanging Garden', role: 'secret', palette: 'thrumsCups', mins: 4, secs: 14,
       idea: 'Somebody planted this, on purpose, in teacups on strings. Each cup you stand on tips, and pours into the next.',
       items: [
         { id: 'th-spool-garden', kind: 'spool', needs: 'catch' },
@@ -79,7 +79,7 @@ const thrums: RegionPlan = {
       life: { nib: 2, moth: 2 },
     },
     jawrun: {
-      name: 'Jaw Run', role: 'fight', mins: 5, secs: 18,
+      name: 'Jaw Run', role: 'fight', palette: 'thrumsBone', mins: 5, secs: 18,
       idea: 'A gully with bones sorted by size, and one still swinging at the mouth of it, which means later. The Shuttlejaw that lives here has a route, a den and a bad leg, and you can use any of them. You see it long before it sees you, and the way out to the Fringe is in plain view from inside.',
       items: [{ id: 'th-temper-den', kind: 'temper', how: 'In the den, under the biggest bones. You can fight it, feed it, or wait till it goes hunting.' }],
       life: { shuttlejaw: 1, nib: 3 },
@@ -94,7 +94,7 @@ const thrums: RegionPlan = {
       life: { snips: 2, tangle: 1 },
     },
     gallery: {
-      name: 'Snips\' Gallery', role: 'test', mins: 4, secs: 14, bed: 'gallery',
+      name: 'Snips\' Gallery', role: 'test', palette: 'thrumsPlush', mins: 4, secs: 14, bed: 'gallery',
       idea: 'Rings over a drop, and hanging among the rings, folded up neatly, the animals that cut things. Go when they are asleep, or be quick, or bring something shiny to throw.',
       items: [{ id: 'th-pin-gallery', kind: 'pin', needs: 'catch', how: 'In the Snips\' hoard, among the spoons.' }],
       life: { snips: 5 },
@@ -114,7 +114,7 @@ const thrums: RegionPlan = {
       ],
     },
     pipe: {
-      name: 'The Runoff', role: 'way', mins: 3, secs: 14,
+      name: 'The Runoff', role: 'way', palette: 'thrumsDyes', mins: 3, secs: 14,
       idea: 'A culvert stained in stripes, red over blue over yellow, by whatever was being made that year. Warm at one end. The far end is stopped with wax.',
       life: { tangle: 1, mordant: 1 },
     },

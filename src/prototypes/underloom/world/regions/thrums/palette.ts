@@ -37,6 +37,13 @@ const palettes: Record<string, Palette> = {
   thrumsJars: room(0x4e3c20, 0x8c754c, 0xae9a6c, 0x1e170f),
   /** From green at the top to nothing at the bottom. */
   thrumsDrop: room(0x1d2a22, 0x74896f, 0x98b298, 0x0f1612, { fogFar: 420, low: { y: 26, color: 0x101a16, thickness: 0.7, soften: 30 } }),
+  /** Blue paper, white cups, and green that was not invited. */
+  thrumsCups: room(0x34465c, 0xa4b8c4, 0xd4ecc0, 0x182230, { sunPower: 2.1 }),
+  /** A meadow, indoors: the lightest of them, for the smallest animals. */
+  thrumsMeadow: room(0x6a6838, 0xb0b078, 0xd8dc98, 0x282a16, { sunPower: 2.2 }),
+  thrumsBone: room(0x484656, 0xb4b0be, 0xe2d8ce, 0x201f29, { sunPower: 2.8 }),
+  thrumsPlush: room(0x46303a, 0xa88690, 0xc8a8a8, 0x24171d, { sunPower: 2.1 }),
+  thrumsDyes: room(0x33222e, 0xa08894, 0xc0a4a0, 0x1c1219),
   thrumsWater: room(0x16262a, 0x648083, 0x88a6a2, 0x0e1618),
 };
 export default palettes;

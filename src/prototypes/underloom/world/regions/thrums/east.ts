@@ -1,4 +1,5 @@
 /** The east side: the Warrens, Jawrun, the Fringe, the Snip Gallery. */
+import { bales, bundles, dolls, litter, torn, type Hole } from './dress';
 import { frame } from '../../frame';
 import type { Shapes } from '../../types';
 import { c, dark, fold, k, lid, oak, onWall, planks, road, shelf, skyhole, timbers, way, type Coat, type P } from './bits';
@@ -22,10 +23,22 @@ const shapes: Shapes = {
   /* 36 x 20 x 36. Nibs live here, round the foot of the north-east Post. In at the west, y 0; out at the east, y 8. */
   warrens(m, r) {
     frame(m, r);
-    r.walls({ ...k.wall, tint: 0x84906c, cell: 3 });
-    timbers(m, r, 'nsew', { every: 11, rails: [13] });
+    // A meadow with a lid on. The day comes in low from the south and lies along the hills.
+    const sack: Coat = { tex: 'weave', tint: 0xb8a868, solid: 'cloth', cell: 3 },
+      gap: Hole = ['s', -11, 6, 7.4, 16];
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, sack);
+    torn(m, r, gap, sack, { edge: { ...sack, cell: 2 }, tint: 0xb0b464, cords: 6, hang: 3 });
+    bales(m, r, 'nsew', [0xb0a05c, 0x98a05c, 0xc8b46c, 0xa88a50], { holes: [gap], tex: 'weave', h: 2.8, long: 6, tie: 0x7a5a3a });
+    timbers(m, r, 'nsew', { every: 11, rails: [13], skip: (s, x) => s === 's' && x > -12 && x < 7 });
     lid(m, r, { every: 3.4 });
-    c.lie(m, 0, 0, 35, 35, 40, 40, (u, v) => warrenAt(u * 17.5, v * 17.5) - 0.02, { ...k.litter, solid: 'cloth' });
+    c.lie(m, 0, 0, 35, 35, 40, 40, (u, v) => warrenAt(u * 17.5, v * 17.5) - 0.02, { tex: 'turf', tint: 0xd0c88c, solid: 'cloth', foot: 0.3, cell: 4 });
+    // It is let grow where nobody runs: between the hills and along the walls.
+    for (let i = 0; i < 54; i++) {
+      const x = Math.sin(i * 2.4) * (3 + ((i * 7) % 14)),
+        z = Math.cos(i * 2.4) * (3 + ((i * 7) % 14));
+      if (x > 8 && z < 2) continue;
+      m.card(x, warrenAt(x, z) - 0.05, z, 1 + (i % 3) * 0.3, 0.7 + (i % 4) * 0.2, i, { tex: i % 3 ? 'tuft' : 'meadowstalk', tint: i % 3 ? 0xb4b45c : 0xf0e8c0, cell: 99, sway: true });
+    }
     // The shelf by the east door, hollow underneath: the hole a little too big for a Nib.
     planks(m, 13, 8, -8.5, 8.8, 17.7, undefined, { open: 'en', top: { ...k.floor, cell: 2 } });
     m.box(8.5, 5.4, -5.4, 0.4, 2.2, 11.6, oak, 'tb');
@@ -77,10 +90,25 @@ const shapes: Shapes = {
 
   /* 28 x 20 x 56. A gully with a Shuttlejaw in it. In at the west, z 11, y 0; its den is at the north end; out at the south, y 12. */
   jawrun(m, r) {
-    r.floor({ ...k.floor, cell: 4 });
-    r.walls({ ...k.rock, cell: 3 });
-    timbers(m, r, 'nsew', { every: 9, from: 9, rails: [9.4, 15] });
+    // Horn, sawn and polished by going past. Cold in the shade; what sun there is gets as far as the den, and the owner lies in it.
+    const horn: Coat = { tex: 'buttonhorn', tint: 0xc8c4d0, solid: 'stone', foot: 0.4, cell: 6 },
+      gap: Hole = ['w', -7, 8, 12.8, 18.6],
+      bone: Coat = c.deco({ tex: 'bone', tint: 0xf0e6c8, cell: 1 });
+    r.floor({ ...k.floor, tint: 0xc8bca4, cell: 4 });
+    for (const s of ['n', 's', 'e'] as const) r.wall(s, horn);
+    torn(m, r, gap, horn, { edge: { ...horn, cell: 3 }, tint: 0x9a9080, cords: 4 });
+    timbers(m, r, 'nsew', { every: 9, from: 9, rails: [9.4, 15], skip: (s, x, y) => s === 'w' && x > -8 && x < 9 && y > 12 });
     lid(m, r, { along: 'x', every: 3.6 });
+    bundles(m, r, 7, [0xb8ac90, 0x8a7c6c], { low: 13.5, long: [1.5, 3] });
+    // Sorted by size, smallest to the door. The place for the next one is ready.
+    for (let i = 0; i < 15; i++) {
+      const L = 0.3 + i * i * 0.0125,
+        z = 7.4 - i * 0.62 - i * i * 0.03,
+        R = 0.03 + L * 0.045;
+      if (i === 12) continue;
+      m.bar([-7 - L * 0.5, R * 1.6, z], [-7 + L * 0.5, R * 1.6, z + 0.05], R, bone, 5);
+      for (const s of [-1, 1]) for (const q of [-1, 1]) c.turned(m, -7 + s * L * 0.5, 0, z + q * R * 0.9, [[0, R * 0.8], [R * 1.4, R * 1.5], [R * 3, R * 0.7]], 5, bone);
+    }
     // Banks down both sides, higher to the east, and a spine of clods to go round.
     c.lie(m, 0, 0, 26.8, 54.8, 26, 40, (u, v) => {
       const x = u * 13.4,
@@ -89,9 +117,9 @@ const shapes: Shapes = {
         w = 2.6 * smooth(-7.6, -12.6, x + Math.sin(z * 0.5) * 1) * (Math.abs(z - 11.3) < 4 ? 0 : 1) * smooth(18, 14, z),
         s = 1.9 * smooth(2.6, 0.6, Math.hypot((x + 1) * 1, Math.max(0, Math.abs(z + 2) - 7) * 0.8));
       return Math.max(e, w, s) - 0.05 + Math.sin(x * 1.3 + z) * 0.06;
-    }, { ...k.litter, solid: 'cloth' });
+    }, { ...k.litter, tint: 0xc0b09a, solid: 'cloth' });
     // Up at the south end: shelves with a jump between each.
-    for (const [x, z, y, w, d] of [[8, 16.6, 2.2, 7, 4], [10, 21, 4.4, 6, 4.2], [4.4, 24.6, 6.4, 5.4, 5.4], [-1.4, 24.8, 8.4, 5, 5], [-6, 21.4, 10.2, 4.6, 4.4], [-9.2, 25, 12, 7.8, 4.6]] as const) c.ledge(m, x, 0, z, w, y, d, { ...k.rock, cell: 2 }, { top: { ...k.floor, cell: 2 }, under: false });
+    for (const [x, z, y, w, d] of [[8, 16.6, 2.2, 7, 4], [10, 21, 4.4, 6, 4.2], [4.4, 24.6, 6.4, 5.4, 5.4], [-1.4, 24.8, 8.4, 5, 5], [-6, 21.4, 10.2, 4.6, 4.4], [-9.2, 25, 12, 7.8, 4.6]] as const) c.ledge(m, x, 0, z, w, y, d, { ...horn, cell: 3 }, { top: { ...k.floor, tint: 0xa8a090, cell: 2 }, under: false });
     r.mark('den', 0, 0, -23.6, 0);
     r.mark('temper', -5.6, 0.2, -25);
     for (const [x, z] of [[7, 8], [6, -8], [0, -20], [-7, -10], [-7, 4]]) r.mark('walk', x, 0.2, z);
@@ -107,9 +135,18 @@ const shapes: Shapes = {
     frame(m, r);
     const n = r.doors['cr-thrums'].at;
     r.floor({ ...k.floor, cell: 4 });
-    r.walls({ ...k.wall, tint: 0x83937a, cell: 3 });
-    timbers(m, r, 'nsew', { every: 9.6, rails: [11, 24, 36] });
+    // Curtains, floor to roof, and nothing left whole that hangs in reach of a beak.
+    const plush: Coat = { tex: 'velvet', tint: 0xc8b0b8, solid: 'cloth', cell: 6 },
+      gap: Hole = ['s', -2, 14, 13, 25];
+    for (const s of ['n', 'e', 'w'] as const) r.wall(s, plush);
+    torn(m, r, gap, plush, { edge: { ...plush, cell: 3 }, tint: 0xb07a80, cords: 5, posts: 1, hang: 4 });
+    timbers(m, r, 'nsew', { every: 9.6, rails: [11, 24, 36], skip: (s, x, y) => s === 's' && x > -3 && x < 15 && y !== 11 && y !== 36 });
     lid(m, r, { every: 4 });
+    dolls(m, [-23, 24, -6], [-4, 33, -15], 0xf0e6cc);
+    dolls(m, [23, 30, -10], [4, 26, -15], 0xe8c890, { h: 1.7 });
+    dolls(m, [-23, 15, 10], [-9, 19, 15], 0xc8d4dc, { h: 1.1 });
+    dolls(m, [-23, 36, 2], [23, 34, 9], 0xf0e6cc, { h: 1.5, sag: 4 });
+    litter(m, [-20, 0, 2], [20, 0, 2], 60, 26, [0xf0e6cc, 0xe8c890, 0xc8d4dc, 0xb8626a]);
     // Balconies: up the south side on foot, then nothing but rings.
     for (const [side, x, y, w, d] of [['s', 14, 2.2, 6, 4], ['s', 7, 4.4, 5, 4], ['s', 0.4, 6.6, 5, 4], ['s', -7, 8.8, 6, 4.4]] as const) shelf(m, r, side, x, y, w, d);
     shelf(m, r, 'n', n[0] + 2.4, n[1], 12.8, 5);
