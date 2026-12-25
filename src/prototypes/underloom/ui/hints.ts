@@ -208,8 +208,15 @@ export function makeHints(host: HTMLElement, game: Game) {
     at.copy(v).project(game.camera);
     return at.z < 1 && Math.abs(at.x) < 0.94 && Math.abs(at.y) < 0.9;
   }
-  /** On screen, with nothing solid between: no use teaching about a thing behind a wall. */
-  const plain = (e: Entity) => inView(focusOf(e, spot)) && game.solids.sight(at.copy(game.player.pos).setY(game.player.pos.y + 1), spot);
+  /** On screen, with nothing solid between: no use teaching about a thing behind a wall. Its own outside isn't in the way. */
+  function plain(e: Entity) {
+    if (!inView(focusOf(e, spot))) return false;
+    at.copy(game.player.pos).setY(game.player.pos.y + 1);
+    if (game.solids.sight(at, spot)) return true;
+    const far = at.distanceTo(spot),
+      wall = game.solids.ray(at, way.subVectors(spot, at).normalize(), far);
+    return !!wall && wall.distance > far - (e.radius ?? 0.5) - 0.3;
+  }
 
   /** What's about that a lesson might be for. */
   function survey(p: Player) {

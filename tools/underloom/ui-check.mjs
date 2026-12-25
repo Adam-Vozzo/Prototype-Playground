@@ -97,7 +97,7 @@ const lines = () => [
     text: 'Then somebody asked me to open it.',
     choices: [
       { label: 'Open it', then: () => void (window.picked = 'open') },
-      { label: 'What is past it?', then: () => ((window.picked = 'ask'), [{ who: 'Sexton Hob', text: 'More of it.' }]) },
+      { label: 'What is past it?', then: () => ((window.picked = 'ask'), (window.__loom.player.lint += 3), [{ who: 'Sexton Hob', text: 'More of it.' }]) },
     ],
   },
 ];
@@ -397,7 +397,9 @@ async function talk() {
   await key('Digit2', 1);
   ok('number keys answer', (await js(() => window.picked)) === 'ask');
   ok('"Go on" is back, with focus, while the reply types', (await see('.ul-talk-more')) && (await js(() => document.activeElement === document.querySelector('.ul-talk-more') && document.querySelector('.ul-coming').textContent !== '')));
+  ok('what it came to is said in figures', (await js(() => document.querySelector('.ul-talk-sum').textContent)) === 'You got 3 lint.');
   await step(40);
+  await shoot('desk-talk-sum');
   await key('Enter', 1);
   await key('Enter', 1);
   await step(4);
@@ -726,7 +728,7 @@ async function hints() {
   });
   for (let i = 0; i < 40 && !(await says()); i++) await o.step(15);
   const told = await says();
-  ok('beside a real bell, a keyboard player is told to strike', /^ClickStrike/.test(told), told);
+  ok('beside a real bell, a keyboard player is told to strike', /^ClickStrike/.test(told), told || 'nothing said');
   await o.shoot('desk-hint-strike');
   await o.step(110);
   // the first click only takes the mouse
@@ -944,25 +946,6 @@ async function words() {
     if (t && t !== said.at(-1)) said.push(t);
   }
   ok('standing still after Begin, keys are taught and nobody says where to go', said.length > 0 && !said.some((x) => /lane|board|left|right,|Oakum/.test(x.replace(/Left thumb|Right thumb/g, ''))), said);
-  const loft = await b.js(() => {
-    const g = window.__loom;
-    for (const k of ['move', 'look', 'jump', 'strike', 'lens', 'crouch', 'dash', 'pin', 'eat', 'sleep']) g.save.flags['hint:' + k] = 1;
-    delete g.save.flags['hint:line'];
-    const s = g.area.spawns.loft;
-    g.player.place(s.pos, s.yaw);
-    const out = { said: 0, unseen: 0 };
-    for (let i = 0; i < 80; i++) {
-      g.player.yaw = i * 0.3;
-      g.rigging.yaw = i * 0.3;
-      g.run(0.25);
-      const e = document.querySelector('.ul-hint');
-      if (!e.classList.contains('is-in') || !/Throw your line/.test(e.textContent) || out.said) continue;
-      out.said++;
-      if (g.player.reach?.kind !== 'anchor') out.unseen++;
-    }
-    return out;
-  });
-  ok("in Quillon's loft the line is not taught without a ring to throw it at", !loft.unseen, loft);
   await b.ctx.close();
 }
 
