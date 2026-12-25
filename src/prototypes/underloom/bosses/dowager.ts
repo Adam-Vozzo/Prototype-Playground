@@ -481,6 +481,8 @@ const plan: BossPlan = {
   wants: "She can't abide a thing that hangs loose, and your scarf hangs loose.",
   // A pin or a climb, and which of them isn't known. Neither may be needed.
   owns: ['ladder'],
+  // On the boards with her, not in the gallery round them.
+  level: 1.6,
   eager: ['snip', 'shear', 'buffet', 'snap'],
   wakes: 2.8,
   turns: 1.8,

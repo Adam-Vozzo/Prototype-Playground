@@ -8,6 +8,7 @@
  * can it be reached, does every way on open, and is all of that still so when they come back?
  * --query  kit=late   everything there is to know, and the other Hands gone already (else the least)
  *          lose=0     no dying first           door=th-3  the way in        tries=3   how often the careful hero may try
+ *          seed=1     another run of luck
  *          budget=80  seconds of real time; --visits 9 goes on with the next boss for as long as there are any
  */
 const q = new URLSearchParams(location.hash.split('?')[1]),
@@ -89,7 +90,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
     if (f?.above) {
       await d.wait(1.5);
       say(f.stage === 'asleep', `waits for the hero to come down to it (${f.stage})`);
-      const { at } = f.ring.mark(who);
+      const at = f.ring.mark([who, `${who}.floor`].find((m) => f.ring.has(m))).at;
       for (let i = 0; i < 3 && f.above; i++) if (!(await d.find([at.clone().add(new T.Vector3(7, 0, 0)), at.clone().add(new T.Vector3(-7, 0, 0)), at.clone().add(new T.Vector3(0, 0, 7))], 'its floor'))) break;
       say(!f.above, `the way down to it${f.above ? ': ' + d.failed.splice(n).join('; ') : ''}`);
     }
@@ -120,7 +121,7 @@ for (; so.i < names.length && !d.late(); so.i++) {
   }
   let r = null;
   for (let t = 0; t < +(q.get('tries') ?? 3); t++) {
-    f.rand = random(t * 77 + 9);
+    f.rand = random(t * 77 + 9 + +(q.get('seed') ?? 0));
     r = await play(g, f, 'careful', 240);
     say(r.won || t < 2, `careful: ${tale(r)}${r.won || r.how.startsWith('died') ? '' : ` at ${spot()}, ${p.move}, the boss ${f.stage} ${f.id}`}`);
     if (r.won || !r.how.startsWith('died')) break;

@@ -50,19 +50,21 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k,
 /** Her. What one can stand on is laid down once and doesn't move. Her head, her hand and her left foot do. */
 function woman(ring: Ring, at: V3, yaw: number) {
   const { m } = ring,
+    /** One round of cloth, from `h0` up to `h1`. What one bumps into leans in as it goes up, so that nobody jumps into the underside of a hem; the hem itself is only to look at. */
+    layer = (x: number, z: number, h0: number, h1: number, r: number, tint: number, n: number) => {
+      const h = h1 - h0;
+      m.lathe(x, h0, z, [[0, r + 0.1], [h, r + 0.02], [h, 0]], n, cloth(tint), false);
+      m.lathe(x, h0, z, [[h - 0.26, r + 0.04], [h - 0.2, r + 0.17], [h - 0.02, r + 0.15], [h + 0.015, r + 0.05], [h + 0.015, r - 0.1]], n, { ...cloth(tint), solid: false }, false);
+    },
     still = [
       // Skirts, with a hem to each that hangs a little proud.
       m.part(() => {
-        HEMS.forEach(([r, y], i) => {
-          const from = i ? HEMS[i - 1][1] : 0;
-          m.lathe(0, from, 0, [[0, r - 0.1], [y - from - 0.22, r - 0.05], [y - from - 0.18, r + 0.12], [y - from, r + 0.08], [y - from, 0]], 22, cloth([0x7f98b8, 0x93abc6, 0x7f98b8, 0xf0ebe0][i]), false);
-        });
+        HEMS.forEach(([r, y], i) => layer(0, 0, i ? HEMS[i - 1][1] : 0, y, r, [0x7f98b8, 0x93abc6, 0x7f98b8, 0xf0ebe0][i], 22));
       }, true),
       m.part(() => {
-        // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, with nothing hanging out over anything.
+        // What she has on over it: a bodice, and a shawl that comes down over each arm in three laps, like the skirt, on to the skirt, so that there is no going under it.
         m.lathe(0, LAP - 0.1, -1.6, [[0, 2], [2, 1.75], [4.2, 1.85], [4.9, 1.5], [5.3, 0.7]], 16, cloth(0xa87a88), false);
-        const lap = (x: number, z: number, top: number, r: number, tint: number) => m.lathe(x, LAP - 0.1, z, [[0, r - 0.12], [top - LAP - 0.14, r - 0.06], [top - LAP - 0.1, r + 0.1], [top - LAP + 0.1, r + 0.06], [top - LAP + 0.1, 0]], 14, cloth(tint), false);
-        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => lap(s * x, z, top, 1.08 + i * 0.05, [0xa87a88, 0xd8a684, 0xe8bc94][i]));
+        for (const s of [-1, 1]) STEPS.forEach(([x, top, z], i) => layer(s * x, z, HEMS[2][1] - 0.1, top, 1.08 + i * 0.05, [0xa87a88, 0xd8a684, 0xe8bc94][i], 14));
         m.lathe(0, 11.2, -1.6, [[0, 1.5], [0.5, 1.1], [0.9, 0.75]], 14, cloth(0xe8bc94), false);
       }, true),
       // One hand in her lap, palm up. The other belongs there as well.
@@ -212,13 +214,15 @@ function make(f: Fight): Body {
       const p = f.hero.pos,
         n = stepOf(p.y);
       if (n < HEMS.length) {
-        // Straight in from here, on the side that is towards the front.
+        // Straight in from here, on the side that is towards the front. On to her lap only from the front: to either side of that is an arm.
         const x = p.x - seat.at.x,
           z = p.z - seat.at.z,
-          side = clamp(x * c - z * s, -6, 6),
+          at = x * c - z * s,
+          side = clamp(at, -6, 6),
           on = Math.max(1.5, x * s + z * c),
           d = Math.hypot(side, on),
           r = HEMS[n][0] - 0.55;
+        if (n === 3) return Math.abs(at) > 1.3 ? of(o, Math.sign(at) * 1.1, HEMS[2][1], 3.35) : of(o, clamp(at, -0.7, 0.7), HEMS[3][1], 2.3);
         return of(o, (side / d) * r, HEMS[n][1], (on / d) * r);
       }
       const k = n - HEMS.length;
@@ -395,12 +399,12 @@ const m3 = ({ m }: Ring) => {
   m.lathe(0, 0, 0, [[-0.7, 0.3], [-0.45, 0.75], [0.1, 0.9], [0.55, 0.6], [0.75, 0]], 7, stone);
 };
 
-const stones = { does: 'It shakes something loose from the roof, and it comes down where you are.', active: 0.14, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1.2, high: 3 }], answers: ['away' as const] },
+const stones = { does: 'It shakes something loose from the roof, and it comes down where you are.', active: 0.14, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 1, high: 3 }], answers: ['away' as const] },
   stamp = { active: 1.1, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 2.4, to: 24, thick: 0.5, high: 0.8 }], answers: ['jump' as const], far: 24 },
   draw = { active: 0.2, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'it' as const, r: 3.2, high: 4 }], answers: ['away' as const], pulls: 1, far: 5 },
-  puff = { active: 0.4, harm: 1 as const, sure: 0.75, danger: [{ kind: 'lane' as const, long: 8, wide: 2.4, high: 4 }], answers: ['behind' as const, 'away' as const], far: 8 },
+  puff = { active: 0.4, harm: 1 as const, sure: 0.9, danger: [{ kind: 'lane' as const, long: 8, wide: 1.8, high: 4 }], answers: ['behind' as const, 'away' as const], far: 8 },
   flap = { active: 0.6, harm: 1 as const, danger: [{ kind: 'ring' as const, on: 'it' as const, from: 0, to: 8, thick: 0.5, high: 0.55 }], answers: ['jump' as const], far: 8 },
-  pat = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 0.85, high: 2.4 }], answers: ['beat' as const, 'away' as const], beat: 0.32 },
+  pat = { active: 0.16, harm: 1 as const, danger: [{ kind: 'disc' as const, on: 'aim' as const, r: 0.75, high: 2.4 }], answers: ['beat' as const, 'away' as const], beat: 0.32 },
   brush = { active: 0.6, harm: 1 as const, danger: [{ kind: 'sweep' as const, long: 7, from: 100, to: -100, thick: 0.9, low: 0, high: 0.8 }], answers: ['jump' as const], far: 7 };
 const plan: BossPlan = {
   id: 'treadler',
@@ -420,11 +424,11 @@ const plan: BossPlan = {
     {
       says: 'She stamps, to keep things off the floor.',
       hp: 200,
-      rest: 1,
+      rest: 1.6,
       moves: {
         stamp: { ...stamp, does: 'The slipper goes up, and comes down, and the water that was under it goes out along the floor in a ridge.', tell: 1.4, recover: 1.2 },
         draw: { ...draw, does: 'It goes up further, and the water runs in under it, with you, and then it comes down.', tell: 2.0, recover: 1.6 },
-        stones: { ...stones, tell: 1.6, sure: 0.62, recover: 1 },
+        stones: { ...stones, tell: 1.6, sure: 0.9, recover: 1 },
         flap: { ...flap, does: 'Shakes out her skirt, with you on it.', tell: 1.2, recover: 1.1 },
         puff: { ...puff, does: 'Lets out a very little breath, at you. Go round the side of her.', tell: 1.3, recover: 1.1 },
       },
@@ -432,9 +436,9 @@ const plan: BossPlan = {
     {
       says: 'Something is on her. She brushes it off, as you would a wasp.',
       hp: 200,
-      rest: 0.8,
+      rest: 1.4,
       moves: {
-        pat: { ...pat, does: 'The hand comes up, and thinks, and comes down flat on you. Rap it on the knuckles and it goes away.', tell: 1.45, sure: 0.5, recover: 1.2 },
+        pat: { ...pat, does: 'The hand comes up, and thinks, and comes down flat on you. Rap it on the knuckles and it goes away.', tell: 1.45, sure: 0.6, recover: 1.2 },
         brush: { ...brush, does: 'Brushes her lap, all the way round in front.', tell: 1.25, recover: 1.1 },
         puff: { ...puff, does: 'Another breath. She can\'t have many.', tell: 1.2, recover: 1.1 },
         stamp: { ...stamp, does: 'If you are down there again.', tell: 1.3, recover: 1.1 },
@@ -444,11 +448,11 @@ const plan: BossPlan = {
     {
       says: 'You are at her good ear, and it tickles.',
       hp: 200,
-      rest: 0.8,
+      rest: 1.4,
       moves: {
         shrug: { does: 'Shrugs. It goes from her neck to the end of her shoulder.', tell: 1.2, active: 0.4, recover: 1.1, harm: 1, danger: [{ kind: 'ring', on: 'it', from: 0, to: 5, thick: 0.5, high: 0.6 }], answers: ['jump'], far: 5 },
-        pat: { ...pat, does: 'The hand comes up to see what it is.', tell: 1.45, sure: 0.5, recover: 1.2 },
-        stones: { ...stones, tell: 1.6, sure: 0.62, recover: 1 },
+        pat: { ...pat, does: 'The hand comes up to see what it is.', tell: 1.45, sure: 0.6, recover: 1.2 },
+        stones: { ...stones, tell: 1.6, sure: 0.9, recover: 1 },
         brush: { ...brush, does: 'If you are in her lap again.', tell: 1.2, recover: 1.1 },
         stamp: { ...stamp, does: 'If you are down there again.', tell: 1.2, recover: 1.1 },
       },

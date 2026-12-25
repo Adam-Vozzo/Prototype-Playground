@@ -126,6 +126,9 @@ async function make(f: Fight): Promise<Body> {
   });
   core.skin = he.skin;
   core.focus = (o) => o.copy(pos).setY(f.floor + 1.9);
+  // For the scene when it is over. He has a stool with him.
+  let sits = false;
+  Object.assign(core, { play: (act: string) => void (act === 'sit' && (sits = true)) });
 
   return {
     core,
@@ -197,6 +200,8 @@ async function make(f: Fight): Promise<Body> {
       }
       he.acts.open = 0;
       he.acts.bow = 0;
+      he.acts.sit = sits ? 1 : 0;
+      he.acts.stand = sits ? 0 : 1;
 
       if (/^nod/.test(id) && (busy || spent)) {
         // From the ankles, all in one piece. It is a bow, and then it is a pair of scissors.
@@ -244,7 +249,7 @@ async function make(f: Fight): Promise<Body> {
         up = Math.sin(clamp((k - 0.3) / 0.6) * Math.PI) * 1.6;
         f.yaw += turnTo(f.yaw, Math.atan2(f.hero.pos.x - f.at.x, f.hero.pos.z - f.at.z)) * damp(5, dt);
       }
-      if (dead) stage === 'ends' && k < 0.35 ? Object.assign(want, { drop: 0.5, pitch: 0.15 }) : (he.acts.bow = 1);
+      if (dead) stage === 'ends' && k < 0.35 ? Object.assign(want, { drop: 0.5, pitch: 0.15 }) : (he.acts.bow = sits ? 0 : 1);
 
       const jump = id === 'needle' && warn;
       lunge = (blow && out) || jump ? out : lunge + (out - lunge) * damp(blow ? 34 : 10, dt);
@@ -276,6 +281,7 @@ async function make(f: Fight): Promise<Body> {
       f.at.copy(home.at);
       f.yaw = f.way = home.yaw;
       lunge = high = heat = 0;
+      sits = false;
       for (const q of more) q.k = 0;
     },
     dispose() {
@@ -349,10 +355,11 @@ const plan: BossPlan = {
     m.box(0, -0.35, 13, WIDE, 0.35, 34, row);
     mark('snell', 0, 0, 7, 0);
   },
-  /** Shut again, with his hands folded. */
+  /** Shut again, and still sitting there. */
   async after(r) {
     const he = await him(r),
       { at, yaw } = middle(r, 'snell');
+    he.acts.sit = 1;
     r.off(() => he.dispose());
     return r.add({ ...(thing('scenery', new T.Group(), [], at.clone()) as Entity), name: 'snell', radius: 0.5, height: 2.8, update: (dt: number) => he.step(dt, at, yaw, {}, 8) });
   },

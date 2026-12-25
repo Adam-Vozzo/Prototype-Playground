@@ -26,6 +26,7 @@ export interface Result {
 }
 const place = new Vector3(),
   toe = new Vector3(),
+  side = new Vector3(),
   DOWN = new Vector3(0, -1, 0);
 const ROUND = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
 
@@ -53,6 +54,8 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
   };
   /** Is there a floor, that far off in that direction? */
   const footing = (a: number, far: number) => !p.grounded || !!g.solids.ray(toe.set(p.pos.x + Math.sin(a) * far, p.pos.y + 0.7, p.pos.z + Math.cos(a) * far), DOWN, 3.4);
+  /** And no wall before that. */
+  const free = (a: number, far: number) => !g.solids.ray(toe.set(p.pos.x, p.pos.y + 0.6, p.pos.z), side.set(Math.sin(a), 0, Math.cos(a)), far + p.radius);
   const go = (heading: number, pace = 1) => {
     if (!footing(heading, 0.75)) {
       // Not over the edge. Back towards the middle.
@@ -132,7 +135,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
       left = f.stage === 'warn' ? f.dur - f.t : 0,
       home = middle(f.ring, f.plan.id).at,
       // Rather back into the middle than into a corner.
-      ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost).filter(({ a }) => footing(a, 1.7)),
+      ways = ROUND.map((a) => ({ a, cost: Math.hypot(p.pos.x + Math.sin(a) * 3 - home.x, p.pos.z + Math.cos(a) * 3 - home.z) })).sort((a, b) => a.cost - b.cost).filter(({ a }) => footing(a, 1.7) && free(a, 1)),
       far = ways.filter(({ a }) => footing(a, 3.1));
     const slack = { ...m, danger: m.danger.map((d) => ({ ...d, ...('r' in d && { r: d.r + 0.25 }), ...('wide' in d && { wide: d.wide + 0.4 }), high: d.high + 0.1 })) } as typeof m,
       ok = (q: Plan) => survives(slack, now, q, f.plan.legs);
@@ -142,8 +145,10 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     if (m.beat && left < m.beat * 0.7 && f.apart < 3.4) return null;
     // Jump at the last good moment, not the first.
     if (m.answers.includes('jump')) {
-      if (ok({ run: null, leap: now.t }) && !ok({ run: null, leap: now.t + 0.07 })) return { run: null, leap: now.t };
-      if (ok({ run: null, leap: now.t + 0.1 }) || ok({ run: null, leap: now.t + 0.2 }) || ok({ run: null, leap: now.t + 0.35 }) || ok({ run: null, leap: now.t + 0.6 })) return { run: null };
+      const later = [0.07, 0.1, 0.2, 0.35, 0.6].filter((s) => ok({ run: null, leap: now.t + s }));
+      if (ok({ run: null, leap: now.t }) && later[0] !== 0.07) return { run: null, leap: now.t };
+      if (later.length > 1 || (later.length && !ok({ run: null, leap: now.t }))) return { run: null };
+      if (later.length) return { run: null, leap: now.t };
     }
     if (m.answers[0] === 'duck' && ok({ run: null, duck: true })) return { run: null, duck: true };
     if (plan && plan.run !== null && plan.leap === undefined && ok({ run: plan.run })) return { run: plan.run };
@@ -197,7 +202,7 @@ export async function play(g: Loom & { run(s: number, each?: () => void): void }
     v.down.delete('mend');
     // Out of breath: to where the bubbles come up.
     if (p.deep && (p.breath ?? 1) < (airing ? 0.97 : p.pos.y > f.floor + 3 && f.phase === 2 ? 0.1 : 0.4)) {
-      const at = g.solids.zones.filter((z) => z.kind === 'air').map((z) => z.box.getCenter(new Vector3())).sort((a, b) => a.distanceTo(p.pos) - b.distanceTo(p.pos))[0];
+      const at = g.solids.zones.filter((z) => z.kind === 'air' && z.box.min.y < p.pos.y + 1.2 && z.box.max.y > p.pos.y + 0.6).map((z) => z.box.getCenter(new Vector3())).sort((a, b) => a.distanceTo(p.pos) - b.distanceTo(p.pos))[0];
       if (at) {
         airing = true;
         v.down.clear();

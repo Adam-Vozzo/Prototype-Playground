@@ -72,7 +72,7 @@ export interface BossPlan {
   keeps?: number;
   /**
    * Metres above its floor (or below) that still count as down there with it; 5 if left out. The fight begins when the hero has come down that far,
-   * and one who climbs out and stays out for six seconds is let go: it settles, and the doors open.
+   * and one who climbs out and stays out for ten seconds is let go: it settles, and the doors open.
    */
   level?: number;
   /** Kinds of creature that live in the room and may stay for the fight. Everybody else steps out. */
@@ -420,7 +420,7 @@ export class Fight {
     if (this.stage === 'asleep') this.wait();
     // Up on a ledge with their legs over the side: nobody has to go on being fought from there.
     this.aloft = this.on && hero.grounded && this.above ? this.aloft + dt : this.on && !hero.grounded ? this.aloft : 0;
-    if (this.aloft > 6 && !this.again) {
+    if (this.aloft > 10 && !this.again) {
       this.reset();
       this.music(null);
     }

@@ -54,7 +54,7 @@ export async function boss(r: Room | Ring, id: BossId, opts: BossOptions = {}): 
     // And whatever else in this room was only waiting for it: that lies there at once too, and not only when somebody comes back.
     prize = () => {
       if (opts.item && !lies(opts.item)) lay(opts.item);
-      for (const it of ring.plan?.items ?? []) if (it.needs === plan.flag && !lies(it.id)) lay(it.id, it.kind);
+      for (const it of ring.plan?.items ?? []) if (it.id !== opts.item && it.needs === plan.flag && !lies(it.id)) lay(it.id, it.kind);
     };
   if (ring.flag(plan.flag)) {
     if (opts.item) lay(opts.item);
@@ -83,7 +83,6 @@ async function stay(ring: Ring, plan: BossPlan, opts: BossOptions) {
   if (!bout || !ring.is(bout.needs)) return;
   let asking = false;
   const begun = async () => {
-      off();
       offers.delete(root(game));
       left.gone = true;
       const f = await begin(ring, plan, true);
@@ -109,15 +108,13 @@ async function stay(ring: Ring, plan: BossPlan, opts: BossOptions) {
       ]);
       asking = false;
       if (yes && !left.gone && !game.signal.aborted) await begun();
-    },
-    // One who talks asks when the talk is done. Anybody else is asked by walking up to them.
-    off = opts.voice ? game.bus.on('talk', ({ who, open }) => !open && who === left && !asking && void setTimeout(() => void ask())) : () => {};
+    };
   ring.off(() => {
-    off();
     if (offers.get(root(game)) === offer) offers.delete(root(game));
   });
   const offer: Offer = { asks: bout.asks, begin: begun };
   offers.set(root(game), offer);
+  // One who talks asks in their own words (story/bouts.ts), and takes up the offer. Anybody else is asked by walking up to them.
   if (!opts.voice) {
     left.tags.add('interact');
     left.interact = { label: `Talk to ${plan.name}`, radius: left.radius + 2, ready: () => !game.ui.busy && !asking, use: () => void ask() };
