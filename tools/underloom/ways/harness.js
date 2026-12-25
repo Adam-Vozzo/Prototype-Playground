@@ -88,10 +88,10 @@ const ring = (from, at, off) => async (d) => {
 const ascent = (x, z, [y0, y1, y2, y3], from = 1, rope = false) => [
   (d) => d.to(x + (d.p.has('ladder') ? 3 : -3), y0, z + 3 * from),
   (d) => (d.p.has('ladder') ? walls([x + 3, y0, z - 0.1], Math.PI / 2, y1 + 0.3, [x + 3, y1, z - 3])(d) : air([x - 3, y0 + 1, z], y1 + 1.5, [x - 3, y1, z - 3])(d)),
-  (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 2.4], [x - 3.5, y2 + 3.4, z + 0.9], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
+  (d) => (d.p.has('catch') ? ring([x - 2.5, y1, z - 4.6], [x - 3.5, y2 + 3.4, z + 0.9], [x - 2.5, y2, z + 3.6])(d) : air([x - 3, y0 + 1, z], y2 + 0.6, [x - 3, y2, z + 3])(d)),
   (d) => {
     const X = x + (rope ? 1 : -2);
-    return d.p.has('ladder') ? walls([x + 3, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 3, y2, z - 0.1])(d) : ring([X, y2, z + 2.2], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
+    return d.p.has('ladder') ? walls([x + 3.4, y2, z + 1.9], Math.PI / 2, y3 + 0.3, [x + 3, y3, z - 3], Math.PI, [x + 4.2, y2, z - 0.1])(d) : ring([X, y2, z + 3.6], [X, y3 + 2.9, z - 0.9], [X, y3, z - 3.4])(d);
   },
 ];
 /** On the pea, and off it at the ledge. */
@@ -105,7 +105,7 @@ const pea = async (d) => {
   return d.to(-2.7, 22, 9);
 };
 export default {
-  'harness.moorhead': { '>ha-19': [[8, 1, -4], ...ascent(8, -8, [1, 10, 19, 24], 1, true), [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6)] },
+  'harness.moorhead': { '>ha-19': [[8, 1, -4], ...ascent(8, -8, [1, 11, 18.4, 24], 1, true), [8.4, 24, -9.9], [8, 27.5, -8, 'climb'], (d) => d.until(() => d.w.here.id !== 'harness.moorhead', 6)] },
   'harness.crownstair': {
     'ha-19>ha-18': [[4, 0, 0], ...ascent(6, -6, [0, 8, 16, 24]), 'ha-18'],
     // There is a rope in the hole: let go of it at its end.

@@ -3,8 +3,8 @@ import * as T from 'three';
 import type { Creature } from '../../../fauna/creature';
 import type { Entity } from '../../../game/types';
 import type { Room } from '../../types';
-import { furnish, handle, marks, own, SCALE } from './moving';
-import { boards, deco, k, timber } from './office';
+import { handle, marks, own, SCALE } from './moving';
+import { NOTE, boards, deco, k, timber } from './office';
 
 interface Voice {
   at: T.Vector3;
@@ -98,6 +98,17 @@ export async function hushing(r: Room) {
     { at: q.at.clone().setY(q.at.y + 1), pitch: SCALE[3], on: () => !!him && !him.dead && !him.gone && him.asleep && !turned, title: 'A Beadle, Asleep', text: 'He hums on his back and stops on his side. Everybody in the office knows it, and nobody has written it down.' },
   ];
   voices.forEach((o, i) => r.read('ha-hum-' + i, o.at.clone().setY(o.at.y - 0.4), { title: o.title, sort: 'ONE OF FOUR', tone: 'use', text: o.text }, 0.9));
+  // The board under the landing: a lit eye for each that is still at it.
+  const eyes = marks(r, 'light').map((o, i) => {
+    const eye = m.part(() => {
+      const n = 10,
+        at = (a: number, R: number, z: number): [number, number, number] => [Math.sin((a / n) * 6.2832) * R, Math.cos((a / n) * 6.2832) * R, z];
+      m.poly(Array.from({ length: n }, (_, a) => at(n - a, 0.52, 0.04)), { tint: NOTE[i], glow: 0.9, solid: false });
+      m.poly(Array.from({ length: n }, (_, a) => at(n - a, 0.24, 0.07)), { tint: 0xfff0c8, glow: 1, solid: false });
+    }, false);
+    m.place(eye, ...own(r, o.at));
+    return { node: eye.node, s: done() ? 0 : 1 };
+  });
   let beat = 0,
     quiet = 0;
   const was = voices.map((o) => o.on());
@@ -110,6 +121,10 @@ export async function hushing(r: Room) {
       if (him.asleep) him.needs.tired = Math.max(him.needs.tired, 0.8);
       else if (turned && !done()) ((turned = false), r.set('sleeper', 0));
     }
+    eyes.forEach((o, i) => {
+      o.s += ((voices[i].on() && !done() ? 1 + 0.1 * Math.sin(game.time * 6 + i) : 0.1) - o.s) * (1 - Math.exp(-dt * 7));
+      o.node.scale.set(o.s, o.s, 1);
+    });
     if (done()) return;
     let n = 0;
     voices.forEach((o, i) => {
@@ -139,5 +154,4 @@ export async function hushing(r: Room) {
     }
   });
   if (done()) r.item('ha-pocket-tune', r.mark('pocket').at);
-  void furnish;
 }

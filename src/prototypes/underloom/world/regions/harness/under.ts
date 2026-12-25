@@ -158,6 +158,23 @@ const shapes: Shapes = {
       m.box(p[0], p[1] - 0.2, p[2], 1, 0.2, 2.2, timber);
       r.mark('perch', p[0], p[1] + 0.05, p[2]);
     }
+    // What it is tuned to, in feet, on the wood; and strips of felt that show which way the breath is going.
+    for (const [i, y] of [7, 16, 25.5, 35, 44.5].entries())
+      for (const [j, s] of (['n', 's', 'w', 'e'] as const).entries()) {
+        if (s === 'e' && y < 13) continue;
+        const u = -7.6 + ((i * 5 + j * 3.3) % 9) * 1.8,
+          at: P = s === 'n' ? [u, y, -11.3] : s === 's' ? [u, y, 11.3] : s === 'w' ? [-11.3, y, u] : [11.3, y, u];
+        if (s === 's' && y > 20 && y < 27) continue;
+        r.mark('strip', ...at);
+        const [dx, dz] = [s === 'w' ? 0.2 : s === 'e' ? -0.2 : 0, s === 'n' ? 0.2 : s === 's' ? -0.2 : 0];
+        m.bar(at, [at[0] + dx, y + 0.1, at[2] + dz], 0.07, deco({ tex: 'bellmetal', tint: k.hue.bell }), 5);
+      }
+    // The corners of it are pinned with long keys, one above another.
+    for (const [x, z] of [[-11.3, -11.3], [11.3, -11.3], [-11.3, 11.3], [11.3, 11.3]]) for (let y = 0; y < 60; y += 23.6) m.box(x, y, z, 0.9, 23.3, 0.9, { ...timber, solid: false, cell: 6 }, 'tb');
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) {
+      const y = 28 + i * 2.6;
+      turned(m, s * 4.4, y, -11.55, [[0, 0.01], [0.02, 0.34 - i * 0.02], [0.06, 0.34 - i * 0.02]], 9, deco({ tint: 0x3a2f2c }), { turn: 0 });
+    }
     m.lamp(0, 14, 0, k.hue.day, 18, 0.5);
     m.lamp(0, 40, 0, k.hue.day, 20, 0.4);
   },

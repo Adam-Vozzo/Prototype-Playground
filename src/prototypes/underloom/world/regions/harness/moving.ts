@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { root } from '../../../game/bus';
 import { thing } from '../../../game/registry';
+export { TUNE } from './tune';
 import type { Entity, Game, V3 } from '../../../game/types';
 import type { Mark, P3, Room } from '../../types';
 import { boards, deco, k, timber } from './office';
@@ -27,7 +28,6 @@ export function once(r: Room, flag: string, then: () => void) {
 }
 
 /** The tune everybody here knows, as places in a scale of five, breaths left out: what Choristers sing, and what a stair can be made to. */
-export const TUNE = [0, 2, 3, 2, 4, 3, 2, 1, 2, 0, 1, 3, 4, 3, 2, 1, 1, 0];
 export const SCALE = [0.75, 1, 9 / 8, 4 / 3, 3 / 2];
 /** One beat of it, in seconds, by the game's clock: birds, floors and Vergers all go by this. */
 export const BEAT = 0.42;
@@ -305,6 +305,39 @@ export function breathing(r: Room) {
       for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) m.quad(rows[j][i], rows[j][(i + 1) % n], rows[j - 1][(i + 1) % n], rows[j - 1][i], { ...k.felt, tint: 0x9a4d5c, cell: 3 });
       m.poly(ringOf(R * 0.7, -0.54).reverse(), { ...k.felt, tint: 0x7c3b4a, cell: 3 });
     }, true);
+  // Felt tied to the wall in strips, to show which way it is going. A child did that, to have something to watch.
+  const pegs = marks(r, 'strip').map((q) => ({ at: q.at, long: 3.4 + r.rand() * 3, late: r.rand() * 0.8, k: -1, wag: r.rand() * 6 })),
+    strips = m.part(() => {
+      pegs.forEach((_, i) => {
+        const tint = [0x96566f, 0xcdb27c, 0x7c8aa8, 0xb0606c][i % 4];
+        for (let j = 0; j < 6; j++) m.quad([i, -j - 1, -0.17], [i, -j - 1, 0.17], [i, -j, 0.17], [i, -j, -0.17], deco({ tex: 'greyfelt', tint, uv: 1, double: true }));
+      });
+    }, false),
+    cloth: { at: T.BufferAttribute; of: Float32Array }[] = [];
+  strips.node.traverse((o) => {
+    const at = (o as T.Mesh).geometry?.getAttribute('position') as T.BufferAttribute | undefined;
+    if (at) cloth.push({ at, of: Float32Array.from(at.array) });
+    o.frustumCulled = false;
+  });
+  const flutter = (dt: number, out: boolean) => {
+    for (const q of pegs) q.k += ((out ? 1 : -1) - q.k) * (1 - Math.exp(-dt * (2.6 - q.late)));
+    for (const { at, of } of cloth) {
+      for (let i = 0; i < at.count; i++) {
+        const q = pegs[Math.round(of[i * 3])];
+        if (!q) continue;
+        // Down against the wall, up against the wall, and between the two straight out of it.
+        const s = -of[i * 3 + 1] / 6,
+          turn = (q.k * 0.5 + 0.5) * 2.75 + Math.sin(game.time * 7 + q.wag + s * 5) * 0.16 * s * (q.k > 0 ? 1 : 0.3),
+          x0 = own(r, q.at),
+          wall = Math.abs(x0[0]) > Math.abs(x0[2]),
+          reach = (0.12 + Math.sin(turn) * s) * q.long * 0.7,
+          side = of[i * 3 + 2];
+        at.setXYZ(i, x0[0] + (wall ? -Math.sign(x0[0]) * reach : side), x0[1] - Math.cos(turn) * s * q.long, x0[2] + (wall ? side : -Math.sign(x0[2]) * reach));
+      }
+      at.needsUpdate = true;
+    }
+  };
+  m.place(strips, 0, 0, 0);
   let s = 0,
     last = -1,
     dust = 0;
@@ -327,6 +360,7 @@ export function breathing(r: Room) {
       out = t < OUT,
       going = Math.floor(game.time / OUT);
     wind.on = out;
+    flutter(dt, out);
     if (going !== last) {
       last = going;
       game.sound.play(out ? 'harness.breath-out' : 'harness.breath-in', r.mark('breath').at);

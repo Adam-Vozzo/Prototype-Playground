@@ -64,7 +64,7 @@ const shapes: Shapes = {
     // The feet of the Crown's stair, and a way up it that nobody recommends.
     tower(m, [2, 14], [-14, -2], Y, 28, { ties: [11.4, 21, 27.6], skip: (x, z) => x === 14 && z === -2 });
     m.box(14.6, Y, -2, 1.4, 27, 1, { ...timber, cell: 5 }, 'tb');
-    ascent(m, r, 8, -8, [Y, 10, 19, 24], laced, { rope: true });
+    ascent(m, r, 8, -8, [Y, 11, 18.4, 24], laced, { rope: true });
     k.sally(m, 8, 27.95, -8, 5.4);
     r.mark('rope', 8, 23, -8);
     spot(r, 'ha-lint-1', -12.4, Y + 0.05, 8.4);

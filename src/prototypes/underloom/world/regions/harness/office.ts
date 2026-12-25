@@ -439,6 +439,36 @@ export function lit(m: Mason, r: Kit | null, x: number, y: number, z: number, w:
     if (r) m.lamp(0, h * 0.5, 0.9, k.hue.lamp, 9, 1.1);
   });
 }
+/** Felt sewn in squares and hung flat on a wall, to keep a room from answering. */
+export function quilt(m: Mason, x: number, y: number, z: number, w: number, h: number, yaw: number, tint = k.hue.felt, seed = 0) {
+  const q = chance(m, x, y, z, seed),
+    a = Math.max(2, Math.round(w / 1.5)),
+    b = Math.max(2, Math.round(h / 1.5));
+  m.at(x, y, z, yaw, () => {
+    for (let i = 0; i < a; i++)
+      for (let j = 0; j < b; j++) {
+        const [X, Y, u, v] = [(-w / 2) + (i * w) / a, -(j * h) / b, w / a, h / b],
+          plum = q() < 0.14;
+        // Each square is stuffed, so its middle stands out.
+        const mid: P = [X + u / 2, Y - v / 2, 0.24],
+          c: P[] = [[X, Y - v, 0.08], [X + u, Y - v, 0.08], [X + u, Y, 0.08], [X, Y, 0.08]],
+          cloth = deco({ tex: 'greyfelt', tint: shade(plum ? k.hue.plum : tint, 0.86 + q() * 0.24), uv: 2 });
+        for (let n = 0; n < 4; n++) m.tri(c[n], c[(n + 1) % 4], mid, cloth);
+      }
+    m.bar([-w / 2 - 0.2, 0.06, 0.14], [w / 2 + 0.2, 0.06, 0.14], 0.08, deco(timber), 6);
+  });
+}
+/** Two prongs and a stalk, on a box that is as long as its note. */
+export function fork(m: Mason, x: number, y: number, z: number, h: number, yaw: number, tint = k.hue.bell) {
+  const t = Math.max(0.05, h * 0.035),
+    gap = h * 0.13,
+    steel = deco({ tex: 'bellmetal', tint });
+  m.at(x, y, z, yaw, () => {
+    m.box(0, 0, 0, h * 0.42, h * 0.16, h * 0.7, { ...timber, cell: 3 }, 'b');
+    m.bar([0, h * 0.16, 0], [0, h * 0.4, 0], t * 0.9, steel, 6);
+    tube(m, [[-gap, h * 1.16, 0], [-gap, h * 0.52, 0], [-gap * 0.7, h * 0.43, 0], [0, h * 0.39, 0], [gap * 0.7, h * 0.43, 0], [gap, h * 0.52, 0], [gap, h * 1.16, 0]], t, steel, { n: 4 });
+  });
+}
 /** A sheet of music that nobody has turned, flat on something. */
 export function sheet(m: Mason, x: number, y: number, z: number, yaw: number, s = 1) {
   m.at(x, y, z, yaw, () => {
@@ -513,7 +543,8 @@ export function ascent(m: Mason, r: Kit, x: number, z: number, y: [number, numbe
     deck(m, -5.5, 1.5, 5.5, 5.5, y2, { open: 's' });
     deck(m, o.rope ? -1.5 : -5.5, n, 5.5, -1.5, y3, { open: 'n' });
     chimney(y0, y1 + 0.3, 3);
-    chimney(y2 - 0.6, y3 + 0.3, 3);
+    // Begun well below its deck: one jumps in from the edge, and falls a bit before one has hold of anything.
+    chimney(y2 - 3.2, y3 + 0.3, 3);
     m.zone('updraft', -3, y0, 0, 3.4, y2 + 1.5 - y0, 3.4, { force: 34 });
     for (const q of [-1, 1]) beam(m, [-5.9, y2 + 5.4, q * 1.2 + 3], [5.9, y2 + 5.4, q * 1.2 + 3], 0.3, 0.4, deco(timber));
     // Each just short of its deck's edge, so a line from below to it doesn't meet the deck.

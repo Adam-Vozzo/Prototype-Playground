@@ -23,7 +23,8 @@ const parts = {
   // Down the way in from the Creel again.
   back: ['bell', 'bellmaker', 'ha-6', ['ha-8', 'ha-10', 'cr-wind']],
   // With the bell: up, hush, and to the Provost.
-  hush: ['bell', 'updraft', 'ha-8', ['ha-9', hush, 'ha-11', 'ha-12', provost, 'ha-15', 'ha-18']],
+  hush: ['bell', 'updraft', 'ha-8', ['ha-9', hush, 'ha-11', 'ha-12']],
+  after: ['bell', 'court', 'ha-12', [toll, 'ha-15', 'ha-18'], ['#tuned', '#provost']],
   chair: ['bell', 'court', 'ha-12', ['ha-14', 'ha-5'], ['#tuned', '#provost']],
   // The Crown's stair, by each two of three, both flights of it.
   crownLB: ['ladder+bell', 'crownstair', 'ha-18', ['kr-stair']],
@@ -52,8 +53,7 @@ async function hush(d) {
   if (!(await d.use('lever'))) return false;
   return d.until(() => g.save.events['#tuned'], 6, 'the door to let go');
 }
-async function provost(d) {
-  d.g.done('#provost');
+async function toll(d) {
   await d.wait(1);
   if (!d.g.things.all.some((e) => e.planned === 'toll')) return d.fail('there is no Toll for it');
   return true;

@@ -1,6 +1,7 @@
 /** Up under the trusses: the Tuning Room, the Penitents' Stair, the Provost's Court. */
 import type { Shapes } from '../../types';
-import { base, beam, boards, deck, deco, flight, four, hanging, k, lampHung, lid, plaster, plate, porches, row, shell, spot, stuffing, timber, trunk, type P } from './office';
+import { TUNE } from './tune';
+import { NOTE, banner, base, beam, boots, boards, corona, deck, deco, flight, fork, four, hanging, k, lampHung, lid, plaster, plate, porches, quilt, row, shade, sheet, shell, spot, stuffing, timber, trunk, turned, type P } from './office';
 
 /** Every step of the Penitents' Stair: middle and which way it is long. `live` plays them. */
 export const TREADS: { at: P; way: 'x' | 'z' }[] = (() => {
@@ -53,6 +54,37 @@ const shapes: Shapes = {
     for (const [cx, cz, yaw] of [[-12.6, 11.6, 0.2], [-11.2, 12.6, 0.7]]) r.mark('crate', cx, 0, cz, yaw);
     for (const p of [[-9, 23, -1], [6, 23, 6]]) r.mark('perch', p[0], 5, p[2]);
     lampHung(m, r, 6, 23.4, -4, 14, { reach: 14, power: 0.9 });
+    // Everything that could answer is under felt.
+    for (const [x0, w, h, i] of [[-12, 5.4, 9, 1], [-1, 5, 11, 2]]) quilt(m, x0, 18, -15.72, w, h, 0, undefined, i);
+    quilt(m, 15.72, 18.6, -1.6, 6, 12, -Math.PI / 2, 0xa8a0a4, 3);
+    quilt(m, -15.72, 18.6, 1.6, 6, 9, Math.PI / 2, 0xa8a0a4, 4);
+    // From each of the four a wire goes up over the wheels and to the board under the landing, where whoever keeps the door can see which it is.
+    const wires: [number, number, number][] = [[-6, 5.6, -10.6], [x, 21.6, z], [-9, 0.2, -4], [9.9, 0.6, -13.6]];
+    wires.forEach(([X, Y, Z], i) => {
+      const cord = deco({ tint: NOTE[i], glow: 0.3 }),
+        to: P = [5.6 + i * 2.2, 13.8, -9.62],
+        up: P = [X, 22.6, Z];
+      if (Y < 21) m.bar([X, Y, Z], up, 0.03, cord, 3);
+      m.bar(up, [to[0], 22.6, to[2]], 0.03, cord, 3);
+      m.bar([to[0], 22.6, to[2]], to, 0.03, cord, 3);
+      for (const q of [up, [to[0], 22.6, to[2]] as P]) turned(m, q[0], q[1] - 0.2, q[2], [[0, 0.05], [0.08, 0.17], [0.3, 0.17], [0.38, 0.05]], 6, deco({ tex: 'bellmetal', tint: k.hue.bell }));
+      r.mark('light', to[0], 12.7, -9.42);
+      // On the floor round each, its colour.
+      if (i < 3) for (let j = 0; j < 20; j++) {
+        const [a, b] = [j, j + 1].map((v) => (v / 20) * 6.2832),
+          c = [[-6, -10.6, 4.1], [x, z, 2.4], [-7, -2, 3.4]][i],
+          at = (t: number, R: number): P => [c[0] + Math.sin(t) * R, 0.02, c[1] + Math.cos(t) * R];
+        m.quad(at(a, c[2]), at(b, c[2]), at(b, c[2] - 0.34), at(a, c[2] - 0.34), deco({ tex: 'greyfelt', tint: NOTE[i], cell: 99 }));
+      }
+    });
+    m.box(8.9, 11.9, -9.62, 9, 1.8, 0.2, { ...timber, cell: 3 });
+    m.box(8.9, 13.7, -9.62, 9.4, 0.2, 0.4, deco(timber));
+    // What the room is for, when it isn't for waiting.
+    m.box(-14.3, 0, 0.4, 1.7, 0.7, 8.4, { ...timber, cell: 2 }, 'b');
+    for (let i = 0; i < 6; i++) fork(m, -14.3, 0.7, -3 + i * 1.32, 2.9 - i * 0.36, 0, shade(k.hue.bell, 0.9 + (i % 3) * 0.1));
+    boots(m, 10.9, 0, -11, 2.6, 1.7, 0x8a7060, 1);
+    k.nook(m, r, 6.6, 0, 12, 'books', { s: 3, yaw: Math.PI });
+    k.runner(m, [[13.3, 0, 13], [13.3, 0, 9.4]], 2.4);
   },
 
   penitents(m, r) {
@@ -81,6 +113,19 @@ const shapes: Shapes = {
     for (const p of [[8, -2], [8, 9], [-8, 9], [-8, -2]]) r.mark('walk', p[0] * 0.75, 0, p[1]);
     lampHung(m, r, 9.4, 47.4, 2, 34, { reach: 14, power: 0.9 });
     lampHung(m, r, -9.4, 47.4, -8, 28, { reach: 14, power: 0.9 });
+    // It is a tune, and it was written down on it, for beginners.
+    TREADS.forEach(({ at: [x, y, z], way }, i) => {
+      const tint = NOTE[TUNE[i % TUNE.length]],
+        u = way === 'x' ? 0.3 : 1.2,
+        v = way === 'x' ? 1.2 : 0.3;
+      m.quad([x - u, y + 0.02, z + v], [x + u, y + 0.02, z + v], [x + u, y + 0.02, z - v], [x - u, y + 0.02, z - v], deco({ tex: 'greyfelt', tint, cell: 99 }));
+    });
+    // The rest of the organ. This is the side of it that nobody was meant to see.
+    m.box(11, 11.6, 0.6, 1.6, 0.5, 23, { ...timber, cell: 4 });
+    k.pipes(m, 11, 12.1, 0.6, 22, 30, { yaw: -Math.PI / 2, n: 15, case: false });
+    for (const Z of [-9, 0.6, 10.2]) beam(m, [11.8, 9, Z], [10.6, 11.6, Z], 0.3, 0.4, deco(timber));
+    for (const [X, i] of [[-6.4, 0], [3.4, 1]]) banner(m, X, 45, -15.7, 3, 17, 0, i ? 0xb09a78 : k.hue.plum);
+    for (const [X, Z] of [[-4.6, 12.6], [-1.4, 12.2], [1.6, 12.7]]) turned(m, X, 0, Z, [[0, 0.5], [0.14, 0.58], [0.3, 0.5]], 9, { ...k.felt, tint: k.hue.plum, cell: 99 }, { caps: 'top' });
   },
 
   court(m, r) {
@@ -99,6 +144,7 @@ const shapes: Shapes = {
     // All the other storeys hang from this one, and this one hangs from the roof, by these.
     four(m, r);
     r.mark('provost', 0, 0, 1, 0);
+    r.mark('stitch', 0, 0.1, 6);
     r.mark('hob', 11.4, 0, 20.4, Math.PI);
     k.sally(m, 3.4, 31, 21.4, 30);
     r.mark('sally', 3.4, 3, 21.4);
@@ -107,8 +153,34 @@ const shapes: Shapes = {
     deck(m, -23.4, -23.4, -16.4, -17.6, 18, { open: 'nw', hung: 'es', to: 31 });
     lampHung(m, r, 0, 31.4, 0, 9, { reach: 26, power: 0.9, size: 2 });
     for (const [x, z] of [[-9, -14], [9, -14], [9, 12], [-9, 12]]) r.mark('beadle', x, 0, z);
-    void beam;
-    void deco;
+    // The floor is a bell seen from above, let into the stone.
+    const bronze = deco({ tex: 'bellmetal', tint: 0xb89a64, cell: 99 }),
+      flat = (R: number, w: number, n: number) => {
+        for (let i = 0; i < n; i++) {
+          const at = (j: number, q: number): P => [Math.sin((j / n) * 6.2832) * q, 0.02, 1 + Math.cos((j / n) * 6.2832) * q];
+          m.quad(at(i, R), at(i + 1, R), at(i + 1, R - w), at(i, R - w), bronze);
+        }
+      };
+    flat(15.5, 0.6, 44);
+    flat(14.5, 0.16, 44);
+    flat(6, 0.3, 28);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 6.2832 + 0.26,
+        [s, c] = [Math.sin(a), Math.cos(a)];
+      m.quad([s * 14.3 - c * 0.08, 0.021, 1 + c * 14.3 + s * 0.08], [s * 14.3 + c * 0.08, 0.021, 1 + c * 14.3 - s * 0.08], [s * 6.1 + c * 0.08, 0.021, 1 + c * 6.1 - s * 0.08], [s * 6.1 - c * 0.08, 0.021, 1 + c * 6.1 + s * 0.08], bronze);
+    }
+    // The chapter's seats, along two walls. The chapter was told to go home on the first day, quietly.
+    for (let i = 0; i < 11; i++) k.stall(m, 23.2, 0, -12 + i * 2.5, { yaw: -Math.PI / 2, w: 2.1, h: i === 5 ? 6 : 4.4 });
+    for (let i = 0; i < 9; i++) k.stall(m, -14.6 + i * 2.2, 0, 23.2, { yaw: Math.PI, w: 1.9, h: 4.4 });
+    m.box(22.1, 0, 0.5, 3.4, 0.24, 28, { ...timber, cell: 4 }, 'be');
+    for (const z of [-8.6, 0.5, 9.6]) banner(m, 23.7, 27, z, 3.4, 14, -Math.PI / 2, z === 0.5 ? k.hue.plum : 0xb09a78);
+    for (const x of [-2, 12]) banner(m, x, 29.5, -23.7, 3, 9, 0, k.hue.plum);
+    corona(m, r, 0, 17, 1, 5.4, 14.4, { n: 16, reach: 26, power: 1.1 });
+    // Where the minute is read out, and hasn't been.
+    m.box(-19.6, 0, 2, 3, 0.9, 5, { ...timber, cell: 3 }, 'b', { ...k.felt, tint: k.hue.plum });
+    m.box(-18.4, 0.9, 2, 0.5, 1.5, 2.6, { ...timber, cell: 3 }, 'b');
+    sheet(m, -18.4, 2.42, 1.6, 1.4, 1);
+    sheet(m, -18.4, 2.42, 2.5, 1.7, 1);
   },
 };
 export default shapes;
