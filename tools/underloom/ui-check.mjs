@@ -5,7 +5,7 @@
  *   node tools/underloom/ui-check.mjs [map|menu|basket|talk|lens|bench|hints|words|trips|slots|pad|touch|sizes|all] [--shots dir]
  *
  * Prints one line per check and exits 1 if any fail. Needs the dev server (UNDERLOOM_URL to point elsewhere).
- * Shares the browser queue with shot.mjs: at most three browsers at once.
+ * Shares the browser queue with shot.mjs (queue.mjs).
  */
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';

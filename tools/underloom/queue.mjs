@@ -1,8 +1,9 @@
-// At most three browsers at once, whoever starts them, first come first served: `await take()` before you open one, `drop()` when it is closed.
-// Blind ones (shot.mjs --blind) have a place and a queue to themselves, `take(true)`: a short walk doesn't wait behind an album.
+// At most two browsers that draw at once, whoever starts them, first come first served: `await take()` before you open one, `drop()` when it is closed.
+// Two more for blind ones (shot.mjs --blind), with a queue of their own, `take(true)`: a short walk doesn't wait behind an album.
 import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 
-const PLACES = ['0', '1', '2'],
+const PLACES = ['0', '1'],
+  BLIND = ['b', 'c'],
   dir = '/tmp/underloom-locks';
 let mine = null,
   ticket = null;
@@ -23,7 +24,7 @@ const alive = (pid) => {
 };
 export async function take(blind = false) {
   const wait = blind ? 'blind-' : 'wait-',
-    places = blind ? ['b'] : PLACES;
+    places = blind ? BLIND : PLACES;
   mkdirSync(dir, { recursive: true });
   ticket = `${wait}${Date.now()}-${process.pid}`;
   writeFileSync(`${dir}/${ticket}`, '');

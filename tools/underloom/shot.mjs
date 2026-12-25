@@ -24,7 +24,7 @@
  * --page "#/characters?name=Vey" opens another prototype.
  *
  * `g` is the Loom (game/game.ts) with run(seconds) and halt(). The page is started halted: time moves only when you call run().
- * At most three browsers run at once across everyone using this script; others wait their turn.
+ * At most two browsers that draw and two blind ones run at once across everyone using this script; others wait their turn.
  */
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
