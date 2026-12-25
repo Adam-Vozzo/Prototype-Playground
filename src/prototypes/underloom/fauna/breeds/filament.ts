@@ -5,11 +5,11 @@ const filament: Breed = {
   many: 'Filaments',
   sort: 'SPARK · LOOKING FOR EARTH',
   tone: 'use',
-  text: 'A bit of lightning that has not decided. It was on its way down when it met a needle, and it has been wound round it ever since. It jumps to metal, a few steps at a time, and gives whatever it lands on all it has; then it is empty for a while, and embarrassed. Hit one with the Crook and you will find out what the other end of the Crook is for.',
+  text: 'A bit of lightning that has not decided. It was on its way down when it met a needle, and it has been wound round it ever since. It jumps to metal, a few steps at a time, and gives whatever it lands on all it has; then it is empty for a while, and embarrassed. Hit one and you will find out what the other end of the Crook is for, unless you hit it just as it makes up its mind. Then it goes where you send it.',
   diet: ['nothing: it is the other way about'],
   dread: ['Kites', 'wool'],
   weak: 'a pin standing in the ground',
-  answer: 'stand a pin somewhere, and stand somewhere else',
+  answer: 'stand somewhere else, or hit it as it pulls in',
   names: ['Tick', 'Amber', 'Leyden', 'Fidget', 'Quick', 'Mr Static', 'Bodkin', 'Hither', 'Jot', 'Nearly', 'Tuesday', 'Glint'],
   histories: [
     'It has been in every rod on the roof and says that none of them was right.',

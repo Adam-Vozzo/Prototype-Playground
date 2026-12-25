@@ -104,6 +104,20 @@ function about(c: Creature): Behaviour {
   };
 }
 
+/** Somewhere in this room with water in it: the world is full of other people's. */
+function wet(c: Creature): V3 | null {
+  const { solids } = c.game,
+    room = c.home ?? c.game.area.bounds,
+    b = new T.Box3(),
+    pools = solids.zones.filter((z) => z.kind === 'water' && z.on !== false && z.box.intersectsBox(room) && z.box.max.y - z.box.min.y > 0.9);
+  for (let k = 0; k < 60 && pools.length; k++) {
+    b.copy(pools[(c.rand() * pools.length) | 0].box).intersect(room);
+    p.set(b.min.x + c.rand() * (b.max.x - b.min.x), 0, b.min.z + c.rand() * (b.max.z - b.min.z)).y = Math.max(b.min.y + 0.1, b.max.y - 1.1 - c.rand() * 2.5);
+    if (solids.fits(p, 0.5, 1)) return p.clone();
+  }
+  return null;
+}
+
 const glim: Nature = {
   species: 'glim',
   body: { radius: 0.35, height: 0.7, step: 0.2, up: 0, across: 0, drop: 0, climb: false, wade: 0 },
@@ -123,6 +137,8 @@ const glim: Nature = {
   voice: { hurt: 'glim.hurt', death: 'glim.death' },
   // Hit one and the rest have gone out.
   armour(c, hit) {
+    // They are mostly lamp. A shock is only good for them, and shows.
+    if (hit.kind === 'shock') return (c.rig.flash(0.6), 0);
     const s = minds.get(c);
     if (!s) return 1;
     s.scare = 5;
@@ -135,8 +151,7 @@ const glim: Nature = {
       s: Mind = { bad: null, scare: 0 };
     // Put down on the floor of a room, they are in the wrong part of it.
     if (!c.around.pool(p.copy(c.pos).setY(c.pos.y + 0.1))) {
-      c.around.tick();
-      const at = c.den && c.around.pool(c.den) ? c.den : c.haunts.find((h) => c.around.pool(h)) ?? c.around.drift(c.pos, 60, 0.6, 0.9, c.rand, (at) => !c.home || c.home.containsPoint(at));
+      const at = c.den && c.around.pool(c.den) ? c.den : (c.haunts.find((h) => c.around.pool(h)) ?? wet(c));
       if (at) c.pos.set(at.x + c.rand() - 0.5, at.y, at.z + c.rand() - 0.5);
     }
     const den = c.den ?? c.pos.clone();

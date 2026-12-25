@@ -1,6 +1,6 @@
 /**
  * Filaments go from metal to metal, say so 0.45 s before, hit whoever is still there and nobody who has walked off, go to earth down a planted pin,
- * run up whatever they are struck with, and leave nothing, not even their light.
+ * run up whatever they are struck with, go where they are sent if that is done just as they pull in, and leave nothing, not even their light.
  *   node tools/underloom/shot.mjs --area sampler --script tools/underloom/checks/filament.js     (`failed` should say 'nothing')
  */
 const { pen, run, V, cost, leftover } = await import('/tools/underloom/pen.ts');
@@ -85,6 +85,23 @@ c.hit({ kind: 'strike', damage: 2, from: p, at: c.pos.clone(), dir: V(0, 0, -1),
 g.run(0.6);
 out.struck = { dead: c.dead, cost: p.hpMax - p.hp };
 expect(c.dead && out.struck.cost === 1, 'can be hit for nothing');
+// Unless it is hit as it pulls in: then somebody else gets it.
+p.hp = p.hpMax;
+p.place(V(0, 0, 0), 0);
+g.run(1);
+const d = await spawn(g, 'filament', V(0, 1.2, 3)),
+  foe = await spawn(g, 'snips', V(0, 0, 9), { mood: 'asleep' }),
+  whole = foe.hp;
+for (let k = 0; k < 400 && !(d.act === 'windup' && d.actTime > 0.3); k++) g.run(1 / 30, () => p.pos.length() > 0.3 && p.place(V(0, 0, 0), 0));
+foe.pos.set(d.pos.x * 2.4, 0, d.pos.z * 2.4 + 1);
+const way = foe.pos.clone().sub(d.pos).setY(0).normalize();
+out.pulled = d.act;
+d.hit({ kind: 'strike', damage: 5, from: p, at: d.pos.clone(), dir: way, knock: 3 }, g);
+g.run(1.2);
+out.sent = { alive: !d.dead, foe: whole - foe.hp, hero: p.hpMax - p.hp };
+expect(out.sent.foe > 0 && !out.sent.hero && !d.dead, 'does not go where it is sent');
+d.gone = foe.gone = true;
+
 await run(g, 12, () => !leftover(g, bare).length, far);
 out.left = leftover(g, bare);
 expect(!out.left.length, 'something of them is left');

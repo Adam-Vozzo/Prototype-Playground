@@ -1,6 +1,7 @@
 /**
  * Filament: a bit of lightning that was on its way down when it met a needle, and has been wound round it ever since, looking for the rest of the
- * way. It goes from metal to metal, and what it touches gets all of it. A pin standing in the ground is what it has wanted all along.
+ * way. It goes from metal to metal, and what it touches gets all of it. A pin standing in the ground is what it has wanted all along. While it is
+ * making up its mind it can be told where to go, with a stick.
  */
 import * as T from 'three';
 import type { Loom } from '../game/game';
@@ -9,6 +10,7 @@ import { discharge } from '../sim/elements';
 import { dread, foremost, panic, type Behaviour } from './brain';
 import { Creature, type Nature } from './creature';
 import type { Spark } from './rigs/filament';
+import { clamp } from './society';
 
 /** How far it can jump; how long it takes to make up its mind; how long before the jump it stops following; and how long it is empty after. */
 const JUMP = 3.1,
@@ -31,7 +33,10 @@ interface Mind {
   empty: number;
   /** Where it has been, and when. */
   been: Map<Entity | V3, number>;
+  /** Somebody has hit it at the right moment, and this is where it is going. */
+  sent: { way: V3; by: Entity; left: number } | null;
 }
+const minds = new WeakMap<Creature, Mind>();
 /** A pin that has been put in something: the way down. */
 const stands = (e: Entity) => e.tags.has('pin') && e.tags.has('anchor');
 /** The part of a thing that it goes for. */
@@ -182,6 +187,42 @@ function jump(c: Creature, m: Mind): Behaviour {
 }
 const idleAt = new T.Vector3();
 
+/** Sent. Whatever it meets on the way gets what somebody else was going to. */
+function sent(c: Creature, m: Mind): Behaviour {
+  return {
+    name: 'going where it was sent',
+    urgent: true,
+    want: () => (m.sent ? 0.99 : 0),
+    enter() {
+      c.busy = 0.8;
+      m.rig.aim = null;
+      m.rig.tight = 0;
+      c.play('fly');
+    },
+    run(dt) {
+      const { game } = c,
+        s = m.sent;
+      // Got there; it is a moment before it thinks of something else.
+      if (!s) return;
+      s.left -= dt;
+      // Behind a tail of itself, and straight.
+      c.launch(s.way.x * 19, s.way.y * 19, s.way.z * 19, 0.1);
+      game.fx.burst('spark', p.copy(c.pos).setY(c.pos.y + 0.22), { count: 3, speed: 1.2, color: 0xdfeaff });
+      let met = s.left <= 0 || !!game.solids.ray(p, s.way, 0.4 + 19 * dt);
+      for (const e of c.society.bodies) met ||= e !== c && e !== s.by && !e.gone && e.hp !== 0 && Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z) < e.radius + 0.55 && c.pos.y + 0.6 > e.pos.y && c.pos.y - 0.3 < e.pos.y + e.height;
+      if (!met) return;
+      const far = p.distanceTo(middle(s.by, idleAt)) > 1.8;
+      m.sent = null;
+      m.empty = game.time + EMPTY * 1.6;
+      c.busy = 0;
+      c.launch(-s.way.x * 2, 1, -s.way.z * 2, 0.1);
+      c.say('filament.strike', 16, 'spark');
+      game.fx.burst('ring', p, { size: 1.3, color: 0xdfeaff });
+      if (far) discharge(game, p.clone(), 1, s.by);
+    },
+  };
+}
+
 /** Kites like them. They fizz. */
 function off(c: Creature): Behaviour {
   return {
@@ -217,8 +258,31 @@ const filament: Nature = {
   appetite: 0,
   voice: { hurt: 'filament.hurt', death: 'filament.death' },
   armour(c, hit) {
-    // It can't be burnt, or struck by itself.
+    const m = minds.get(c);
+    // It can't be burnt, or struck by itself. Another one's lightning is as good as its own, and it wants to be rid of it.
+    if (hit.kind === 'shock' && hit.from !== c && m) m.empty = Math.min(m.empty, c.game.time + 0.3 + 0.5 * c.rand());
     if (hit.kind === 'shock' || hit.kind === 'burn') return 0;
+    if (hit.kind === 'strike' && hit.from && m && c.act === 'windup') {
+      // It was going anyway. It is not particular.
+      const way = hit.dir.clone().setY(clamp(hit.dir.y, -0.05, 0.25)).normalize();
+      // Near enough is good enough: at whoever stands most nearly that way.
+      let best = 0.82;
+      for (const e of c.society.bodies) {
+        if (e === c || e === hit.from || e.gone || !e.hit || (e.hp ?? 1) <= 0) continue;
+        middle(e, p).sub(c.pos).y -= 0.22;
+        const far = p.length(),
+          near = (p.x * way.x + p.z * way.z) / Math.max(0.1, Math.hypot(p.x, p.z));
+        if (far > 13 || near < best) continue;
+        best = near;
+        d.copy(p).normalize();
+      }
+      if (best > 0.82) way.copy(d);
+      m.sent = { way, by: hit.from, left: 0.75 };
+      m.wish = null;
+      c.game.shake(0.3, c.pos);
+      c.game.sound.play('filament.strike', c.pos, { pitch: 1.35, gain: 0.7 });
+      return 1e-4;
+    }
     // Whatever it is struck with has another end, and somebody is holding that.
     if (hit.kind === 'strike' && hit.from && hit.from.matter && hit.from.pos.distanceTo(c.pos) < 3) {
       const at = middle(hit.from, new T.Vector3());
@@ -228,10 +292,11 @@ const filament: Nature = {
     return 1;
   },
   mind(c) {
-    const m: Mind = { rig: c.rig as Spark, wish: null, empty: c.game.time + 1 + 2 * c.rand(), been: new Map() },
+    const m: Mind = { rig: c.rig as Spark, wish: null, empty: c.game.time + 1 + 2 * c.rand(), been: new Map(), sent: null },
       { light } = c.game as Loom,
       lamp = light.lamp(c.pos.clone(), 0xcfdcff, 5.5, 0.9);
     lamp.live = true;
+    minds.set(c, m);
     c.each = () => {
       lamp.at.copy(c.pos).y += 0.3;
       lamp.power = 0.25 + 0.75 * m.rig.charge + 0.5 * m.rig.tight;
@@ -240,7 +305,7 @@ const filament: Nature = {
       const i = light.lamps.indexOf(lamp);
       if (i >= 0) light.lamps.splice(i, 1);
     };
-    return [panic(c), jump(c, m), off(c), drift(c, m)];
+    return [panic(c), sent(c, m), jump(c, m), off(c), drift(c, m)];
   },
 };
 export default filament;
