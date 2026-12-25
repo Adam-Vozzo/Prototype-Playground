@@ -27,8 +27,10 @@ const shapes: Shapes = {
     lid(m, r, { every: 3.4 });
     c.lie(m, 0, 0, 35, 35, 40, 40, (u, v) => warrenAt(u * 17.5, v * 17.5) - 0.02, { ...k.litter, solid: 'cloth' });
     // The shelf by the east door, hollow underneath: the hole a little too big for a Nib.
-    m.box(13, 7.6, -5.4, 8.8, 0.4, 11.6, { ...boards, cell: 2 }, 'e', { ...k.floor, cell: 2 });
+    m.box(13, 7.6, -8.5, 8.8, 0.4, 17.7, { ...boards, cell: 2 }, 'en', { ...k.floor, cell: 2 });
     m.box(8.5, 5.4, -5.4, 0.4, 2.2, 11.6, oak, 'tb');
+    m.box(8.9, 0.95, -14.2, 0.9, 6.65, 6.3, { ...k.litter, solid: 'cloth', cell: 2 }, 'n');
+    c.tube(m, [[8.4, 0.02, -15.4], [8.3, 0.9, -15.2], [8.35, 1.12, -14], [8.3, 0.9, -12.8], [8.4, 0.02, -12.6]], 0.16, c.deco({ tex: 'twist', tint: k.hue.old }), { n: 6 });
     for (const z of [-11, -5.4, 0.2]) m.box(16, 0, z, 0.8, 7.6, 0.8, oak, 'bt');
     r.mark('pocket', 13.6, 0.4, -14);
     for (const [x, z, yaw, s] of [[-9, -3.4, 0, 1.1], [-3, 6.6, 0, 1], [-13.6, 7, 0.4, 0.9], [-4.6, -9, -1.5, 1], [3.6, 10.4, -0.4, 1.1]]) {

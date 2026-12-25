@@ -106,7 +106,7 @@ export function swing(r: Room, at: P3, yaw: number, build: () => void, o: { each
 export function cups(r: Room, list: [number, number, number, number][]) {
   const { game: g } = r,
     all = list.map(([x, y, z, w], i) => {
-      const part = r.m.part(() => k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : i % 3 === 1 ? 'tea' : 'earth', strings: Math.min(4, 30 - y - w * 0.72) }), true);
+      const part = r.m.part(() => k.teacup(r.m, 0, 0, 0, w, { yaw: i * 0.9, fill: i === 10 ? 'none' : 'earth', strings: Math.min(4, 30 - y - w * 0.72) }), true);
       r.m.place(part, x, y, z);
       return { part, w, at: r.p(x, y, z), tip: 0, held: 0, to: i ? list[i - 1] : null, poured: false };
     }),

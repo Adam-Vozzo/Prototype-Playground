@@ -133,7 +133,7 @@ const shapes: Shapes = {
       r.mark('cup', x, y, z);
     }
     r.mark('ring', cup(0)[0], 7.4, cup(0)[2]);
-    r.mark('spool', ...cup(10).slice(0, 3).map((v, i) => (i === 1 ? v + 2.4 : v)) as P);
+    r.mark('spool', ...cup(10).slice(0, 3).map((v, i) => (i === 1 ? v + 0.8 : v)) as P);
     r.mark('page', 9, 0, 9);
     k.light(m, r, 5.2, 0, 13, { kind: 'post' });
     for (const [x, z] of [[-8, 8], [8, -10]]) r.mark('nib', x, 0, z);

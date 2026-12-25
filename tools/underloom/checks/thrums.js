@@ -40,6 +40,7 @@ async function to(x, y, z, how = '', next = null) {
     room = w.here.id,
     t0 = time,
     most = 9 + p.pos.distanceTo(at) / 2.5;
+  if (y === null) at.y = p.pos.y;
   let held = -1,
     stuck = 0,
     slid = 0;
@@ -48,6 +49,7 @@ async function to(x, y, z, how = '', next = null) {
   const climb = how.includes('climb');
   while (time - t0 < most) {
     dir.set(at.x - p.pos.x, 0, at.z - p.pos.z);
+    if (y === null) at.y = p.pos.y;
     const far = dir.length();
     dir.normalize();
     const on = p.grounded || p.move === 'pole';
@@ -272,6 +274,12 @@ const heap = [[-4.5, 3.2, 2.4], [-7.4, 4.1, 2.2], [-9.2, 5.3, -0.6], [-8.8, 6.4,
   walk2 = [[20, 22, -19.7], ...[402, 425, 453].map((a) => at(a)), at(462, 27.9), ...[472, 500, 528].map((a) => at(a)), [-20.6, 34, -3.7]],
   walk3 = [[-20.6, 34, -3.7], ...[534, 580, 626, 642, 670, 705].map((a) => at(a)), [20.6, 42, 3.3]];
 
+function cupAt(i) {
+  const a = i * 0.92 + 0.5,
+    q = 6.6 - (i % 2) * 0.8,
+    wide = 4.2 - (i % 3) * 0.35;
+  return [Math.sin(a) * q, 0.9 + i * 2.35 + wide * 0.6, Math.cos(a) * q];
+}
 const parts = {
   opening: async () => (await run('heap', [-4.5, 3.4, 2.4], heap)) && (await run('combings', 'th-1', comb)) && (await run('stair', 'th-2', stair)),
   heap: () => run('heap', [-4.5, 3.4, 2.4], heap),
@@ -313,6 +321,19 @@ const parts = {
   ringcr: () => run('gallery', 'th-10', [[-14, 0, 6], [-14, 2.2, 13, 'up'], [-7, 4.4, 13.4], [-0.4, 6.6, 13.4], [7, 8.8, 13.2], lines([[5, 17.8, 4], [12.6, 23, -7.4]], [15, 18, -13]), [14.3, 18, -13], 'cr-thrums'], 'catch'),
   ringdrop: () => run('longdrop', 'th-17', [[-4, 22, -13], lines([[2, 33, -4], [-4, 44, 3], [-1, 55, -6.6]], [-2, 46, -14]), [-2, 46, -14], 'th-11'], 'catch'),
   ring18: () => run('longdrop', [6, 0.4, 4], [[7, 0, 6.3], lines([[13.8, 7.6, 6.3]], [16, 0, 6.3]), 'th-18'], 'catch'),
+  moth: () => run('westfray', 'th-9', [[4, 0, 1.6], [-2, 0, 2], [-8, 0, -1.2], [-11.8, 0.1, -2.1], [-15.8, 0.1, -4.4], [-20, 0, -5.7], 'mo-road']),
+  async hole() {
+    if (!(await start('weights', [-3, 0, 2]))) return;
+    await to(-6, 0, -2);
+    for (let i = 0; i < 90 && w.here.id === 'thrums.weights'; i++) {
+      if (p.grounded && i % 30 < 2) hold('jump');
+      if (i % 30 === 14) g.input.press('jump', false);
+      await frame();
+    }
+    await until(() => w.here.id !== 'thrums.weights', 6, 'the boards to give');
+  },
+  cups: () => run('garden', 'th-14', [[2, 0, 13], lines([[cupAt(0)[0], 7.4, cupAt(0)[2]]], cupAt(0)), ...Array.from({ length: 11 }, (_, i) => cupAt(i))], 'catch'),
+  pocket: () => run('warrens', 'th-6', [[-8, 0.6, 11], [-6, 1.4, 3], [-6, null, -8], [-5.6, null, -15.8], [2, null, -15.6], [6.4, null, -14, 'slide'], [13.6, 0.4, -14, 'slide']], 'running'),
   bellpull: () => run('bellpull', 'th-19', [[0, 0, -2], [4, 0, 2], [0, 0, 7.4], [0.3, 0, -3], [0.3, 2, -8]]),
   pipe: () => run('pipe', 'th-18', [[-16, 0, 0], [0, 0, 0], [20, 0, 0]]),
   longdrop: () => run('longdrop', 'th-11', [[-1.7, 46, -13], [2, 0, 2, 'drop'], [7, 0, -6], [15.6, 2.2, -6, 'up'], [15.6, 4.4, -13], [9, 6.6, -15.4], [3.2, 8.8, -15.6], [-2.6, 11, -15.6], [-8.6, 13.2, -15.4], [-15.6, 15.4, -13.2], [-15.6, 17.6, -6.6], [-15.4, 19.8, -13.6], [-10.6, 22, -12.8], [-5.4, 22, -12.8], 'th-17']),
